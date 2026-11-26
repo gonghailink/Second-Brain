@@ -3,6 +3,10 @@
 // and per-deploy vars can override it.
 export interface Env extends Omit<Cloudflare.Env, "VECTORIZE_GRACE_MS"> {
   VECTORIZE_GRACE_MS?: string;
+  // Fork patch #3: bearer key for the external embeddings endpoint named by
+  // config EMBEDDING_API_BASE, used only when EMBEDDING_PROVIDER is "external".
+  // A Worker secret, never a wrangler var — it stays out of the repo.
+  EMBEDDING_API_KEY?: string;
 }
 
 // Worker version, echoed by GET /health. The desktop app compares this against

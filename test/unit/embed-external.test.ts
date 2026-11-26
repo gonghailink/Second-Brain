@@ -1,0 +1,118 @@
+import { describe, it, expect, vi, afterEach } from "vitest";
+import { embed, embedMany } from "../../src/lib/ai";
+import { DEFAULTS, type Config } from "../../src/config";
+import { makeTestEnv } from "../helpers/make-env";
+
+// Fork patch #3: the external embeddings path. Config points embedMany at an
+// OpenAI-compatible /embeddings endpoint (gw /v1 → NVIDIA NIM) whose model
+// emits more dimensions than Vectorize stores, so every returned vector is
+// truncated to EMBEDDING_DIM and re-normalized before it leaves ai.ts.
+const EXTERNAL: Config = {
+  ...DEFAULTS,
+  EMBEDDING_PROVIDER: "external",
+  EMBEDDING_MODEL: "nvidia/nemotron-3.5-embed-8b",
+  EMBEDDING_API_BASE: "https://gw.example.test/v1",
+  EMBEDDING_DIM: 2,
+};
+
+type Row = { index: number; embedding: number[] };
+
+function stubEmbeddingsFetch(rows: Row[] | ((input: string[]) => Row[])) {
+  const fn = vi.fn().mockImplementation(async (_url: string, init?: RequestInit) => {
+    const body = JSON.parse(String(init?.body ?? "{}"));
+    const data = typeof rows === "function" ? rows(body.input as string[]) : rows;
+    return { ok: true, status: 200, json: async () => ({ data }) };
+  });
+  vi.stubGlobal("fetch", fn);
+  return fn;
+}
+
+describe("embedMany() external provider (fork patch #3)", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("truncates each returned vector to EMBEDDING_DIM and re-normalizes it to unit length", async () => {
+    stubEmbeddingsFetch([{ index: 0, embedding: [3, 4, 99, 99] }]);
+    const env = makeTestEnv(undefined, { EMBEDDING_API_KEY: "test-key" });
+    const [vector] = await embedMany(["a"], env, EXTERNAL);
+    expect(vector).toHaveLength(2);
+    expect(vector[0]).toBeCloseTo(0.6);
+    expect(vector[1]).toBeCloseTo(0.8);
+    expect(Math.hypot(...vector)).toBeCloseTo(1);
+  });
+
+  it("matches response rows back to the batch by index, not by arrival order", async () => {
+    stubEmbeddingsFetch([
+      { index: 1, embedding: [0, 7, 0] },
+      { index: 0, embedding: [7, 0, 0] },
+    ]);
+    const env = makeTestEnv(undefined, { EMBEDDING_API_KEY: "test-key" });
+    const vectors = await embedMany(["a", "b"], env, EXTERNAL);
+    expect(vectors).toEqual([[1, 0], [0, 1]]);
+  });
+
+  it("throws when the endpoint returns fewer vectors than the batch", async () => {
+    stubEmbeddingsFetch([{ index: 0, embedding: [1, 0, 0] }]);
+    const env = makeTestEnv(undefined, { EMBEDDING_API_KEY: "test-key" });
+    await expect(embedMany(["a", "b"], env, EXTERNAL)).rejects.toThrow("embedMany: expected 2 vectors, got 1");
+  });
+
+  it("throws when the endpoint answers with an HTTP error", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, status: 503, json: async () => ({}) }));
+    const env = makeTestEnv(undefined, { EMBEDDING_API_KEY: "test-key" });
+    await expect(embedMany(["a"], env, EXTERNAL)).rejects.toThrow("embedMany: external embeddings endpoint returned HTTP 503");
+  });
+
+  it("sends model, input, input_type and the bearer key to {EMBEDDING_API_BASE}/embeddings", async () => {
+    const fetchMock = stubEmbeddingsFetch([{ index: 0, embedding: [1, 0, 0] }]);
+    const env = makeTestEnv(undefined, { EMBEDDING_API_KEY: "test-key" });
+    await embed("hello", env, EXTERNAL);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe("https://gw.example.test/v1/embeddings");
+    expect(init.method).toBe("POST");
+    expect(init.headers).toEqual(expect.objectContaining({ Authorization: "Bearer test-key" }));
+    expect(JSON.parse(String(init.body))).toEqual({
+      model: "nvidia/nemotron-3.5-embed-8b",
+      input: ["hello"],
+      input_type: "passage",
+      encoding_format: "float",
+    });
+  });
+
+  it("forwards kind as input_type, for embed() and embedMany() alike", async () => {
+    const fetchMock = stubEmbeddingsFetch(input => input.map((_, i) => ({ index: i, embedding: [1, 0, 0] })));
+    const env = makeTestEnv(undefined, { EMBEDDING_API_KEY: "test-key" });
+    await embed("q", env, EXTERNAL, "query");
+    expect(JSON.parse(String(fetchMock.mock.calls[0][1].body)).input_type).toBe("query");
+    await embedMany(["q1", "q2"], env, EXTERNAL, "query");
+    expect(JSON.parse(String(fetchMock.mock.calls[1][1].body)).input_type).toBe("query");
+  });
+
+  it("throws before any fetch when EMBEDDING_API_KEY is not set", async () => {
+    const fetchMock = stubEmbeddingsFetch([]);
+    const env = makeTestEnv();
+    await expect(embedMany(["a"], env, EXTERNAL)).rejects.toThrow(/EMBEDDING_API_KEY/);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("batches external calls at 25 texts per call", async () => {
+    const fetchMock = stubEmbeddingsFetch(input => input.map((_, i) => ({ index: i, embedding: [1, 0, 0] })));
+    const env = makeTestEnv(undefined, { EMBEDDING_API_KEY: "test-key" });
+    const texts = Array.from({ length: 30 }, (_, i) => `t${i}`);
+    const vectors = await embedMany(texts, env, EXTERNAL);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(vectors).toHaveLength(30);
+  });
+
+  it("keeps the Workers AI path for a @cf/ model even when the provider is external", async () => {
+    const fetchMock = stubEmbeddingsFetch([]);
+    const env = makeTestEnv(undefined, { EMBEDDING_API_KEY: "test-key" });
+    env.AI.run = vi.fn().mockResolvedValue({ data: [[1, 0]] });
+    const vectors = await embedMany(["a"], env, { ...EXTERNAL, EMBEDDING_MODEL: "@cf/baai/bge-m3" });
+    expect(vi.mocked(env.AI.run).mock.calls).toHaveLength(1);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(vectors).toEqual([[1, 0]]);
+  });
+});

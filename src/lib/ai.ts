@@ -78,12 +78,19 @@ export async function readStreamText(stream: ReadableStream): Promise<string> {
   return text;
 }
 
+/** Which side of an embeddings call a text sits on. Asymmetric-retrieval models
+ * embed stored text and search text differently, so callers say which they are
+ * holding; the Workers AI models have no such input, so only the external path
+ * (fork patch #3) forwards it, as `input_type`. */
+export type EmbedKind = "passage" | "query";
+
 export async function embed(
   text: string,
   env: Env,
   config: Readonly<Config> = DEFAULTS,
+  kind: EmbedKind = "passage",
 ): Promise<number[]> {
-  const [vector] = await embedMany([text], env, config);
+  const [vector] = await embedMany([text], env, config, kind);
   return vector;
 }
 
@@ -99,12 +106,26 @@ export function embedBatchSize(model: string): number {
  * gets truncate_inputs (it rejects over-length input otherwise; the bge-en models reject the field; #326
  * spec, 10.6). Throws if a call returns a count that does not match its batch, so a caller never pairs a
  * vector with the wrong text.
+ *
+ * Fork patch #3: when config.EMBEDDING_PROVIDER is "external" and the model is
+ * not a "@cf/" model, batches go to the external /embeddings endpoint instead
+ * (see embedExternalBatch); `kind` is forwarded there as `input_type` and
+ * ignored on the Workers AI path. The default provider keeps the shipped
+ * behaviour byte for byte.
  */
-export async function embedMany(texts: readonly string[], env: Env, config: Readonly<Config> = DEFAULTS): Promise<number[][]> {
-  const size = embedBatchSize(config.EMBEDDING_MODEL);
+export async function embedMany(texts: readonly string[], env: Env, config: Readonly<Config> = DEFAULTS, kind: EmbedKind = "passage"): Promise<number[][]> {
+  const external = config.EMBEDDING_PROVIDER === "external" && !config.EMBEDDING_MODEL.startsWith("@cf/");
+  // The external path batches at a conservative 25 whatever the model: the
+  // endpoint behind gw allows 40 calls/minute, and small batches keep a long
+  // note's chunks to a handful of calls.
+  const size = external ? 25 : embedBatchSize(config.EMBEDDING_MODEL);
   const out: number[][] = [];
   for (let i = 0; i < texts.length; i += size) {
     const batch = texts.slice(i, i + size);
+    if (external) {
+      out.push(...(await embedExternalBatch(batch, env, config, kind)));
+      continue;
+    }
     const input = config.EMBEDDING_MODEL === "@cf/baai/bge-m3" ? { text: batch, truncate_inputs: true } : { text: batch };
     // Workers AI requires `as any` here — the SDK types don't cover all models
     const result = (await env.AI.run(config.EMBEDDING_MODEL as any, input as any)) as any;
@@ -113,4 +134,43 @@ export async function embedMany(texts: readonly string[], env: Env, config: Read
     out.push(...data);
   }
   return out;
+}
+
+/**
+ * Fork patch #3: one batch against the external OpenAI-compatible /embeddings
+ * endpoint (config.EMBEDDING_API_BASE, reached through gw). Response rows are
+ * matched back to the batch by their `index`, then every vector is cut to
+ * config.EMBEDDING_DIM and re-normalized — the model emits more dimensions
+ * than Vectorize can store, and a truncated prefix only stays comparable
+ * (cosine) at unit length. Same contract as the Workers AI path above: a
+ * count mismatch throws rather than pairing a vector with the wrong text.
+ */
+async function embedExternalBatch(batch: readonly string[], env: Env, config: Readonly<Config>, kind: EmbedKind): Promise<number[][]> {
+  const key = env.EMBEDDING_API_KEY;
+  if (!key) throw new Error("embedMany: the external embedding provider is configured but the EMBEDDING_API_KEY secret is not set");
+  const response = await fetch(`${config.EMBEDDING_API_BASE}/embeddings`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
+    body: JSON.stringify({ model: config.EMBEDDING_MODEL, input: batch, input_type: kind, encoding_format: "float" }),
+  });
+  if (!response.ok) throw new Error(`embedMany: external embeddings endpoint returned HTTP ${response.status}`);
+  const payload = (await response.json()) as any;
+  const rows = payload?.data as { index?: number; embedding?: number[] }[] | undefined;
+  if (!Array.isArray(rows) || rows.length !== batch.length) throw new Error(`embedMany: expected ${batch.length} vectors, got ${rows?.length ?? 0}`);
+  const ordered = [...rows].sort((a, b) => (a.index ?? 0) - (b.index ?? 0));
+  return ordered.map(row => {
+    if (!Array.isArray(row.embedding)) throw new Error("embedMany: external embeddings response row has no embedding array");
+    return truncateRenormalize(row.embedding, config.EMBEDDING_DIM);
+  });
+}
+
+/** The first `dim` components of `vector`, scaled back to unit length. A
+ * zero-energy prefix is returned as-is rather than dividing by zero. */
+function truncateRenormalize(vector: readonly number[], dim: number): number[] {
+  const sliced = vector.slice(0, dim);
+  let sum = 0;
+  for (const v of sliced) sum += v * v;
+  const norm = Math.sqrt(sum);
+  if (norm === 0) return sliced;
+  return sliced.map(v => v / norm);
 }

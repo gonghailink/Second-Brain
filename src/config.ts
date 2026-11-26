@@ -103,6 +103,16 @@ export const DEFAULTS = {
   // ── Models (src/lib/ai.ts) ──
   LLM_MODEL: "@cf/meta/llama-4-scout-17b-16e-instruct",
   EMBEDDING_MODEL: "@cf/baai/bge-small-en-v1.5",
+  // Fork patch #3: where the embedding helpers in src/lib/ai.ts get their vectors. "workers-ai"
+  // (the default) is the shipped path — env.AI.run with a "@cf/" EMBEDDING_MODEL.
+  // "external" sends a non-"@cf/" EMBEDDING_MODEL to the OpenAI-compatible
+  // /embeddings endpoint at EMBEDDING_API_BASE instead (the gw /v1 route to
+  // NVIDIA NIM), truncating each returned vector to EMBEDDING_DIM and
+  // re-normalizing it: Vectorize stores at most 1536 dimensions and the
+  // external model emits more. The endpoint's key is the EMBEDDING_API_KEY
+  // Worker secret (src/env.ts), never a config value.
+  EMBEDDING_PROVIDER: "workers-ai",
+  EMBEDDING_API_BASE: "https://gw.333200.xyz/v1",
   // Used only by src/insight/reason.ts's pair-reasoning call — everything
   // else above keeps using LLM_MODEL. See the cost comment on
   // constants.INSIGHT_LLM_MODEL for why this is a separate setting.
@@ -194,7 +204,9 @@ export const DEFAULTS = {
   STANDING_MAX: 50,
   // Dimension of DEFAULTS.EMBEDDING_MODEL's vectors (bge-small-en-v1.5). Threaded explicitly
   // into the standing cache codec/build rather than hard-coded there, so a future embedding
-  // model change updates both together.
+  // model change updates both together. On the external path (fork patch #3, above) it is
+  // the stored dimension instead: longer returned vectors are truncated to it and
+  // re-normalized, so overriding it must land together with a Vectorize index built for it.
   EMBEDDING_DIM: 384,
 
   // ── Decision ledger (src/decisions/*, Track 7, T-0089.7.2) ──
@@ -277,6 +289,8 @@ export const RULES: Record<ConfigKey, Rule> = {
 
   LLM_MODEL: { kind: "string" },
   EMBEDDING_MODEL: { kind: "string" },
+  EMBEDDING_PROVIDER: { kind: "string" },
+  EMBEDDING_API_BASE: { kind: "string" },
   INSIGHT_LLM_MODEL: { kind: "string" },
   WHEN_LLM_MODEL: { kind: "string" },
   TEAM_DEFAULT_WORKSPACE: { kind: "string" },

@@ -1,0 +1,130 @@
+import { describe, it, expect, vi, afterEach } from "vitest";
+import { chatComplete, EXTERNAL_CHAT_MIN_MAX_TOKENS } from "../../src/lib/ai";
+import { classifyEntry } from "../../src/capture/classify";
+import { DEFAULTS, type Config } from "../../src/config";
+import { makeTestEnv } from "../helpers/make-env";
+
+// Fork patch #4: the external chat path. Config points chatComplete at an
+// OpenAI-compatible /chat/completions endpoint (gw /v1 → NVIDIA NIM) whose
+// reasoning models bill chain-of-thought against the completion budget, so
+// the request carries the gw supply-line recipe: max_tokens floored at 4000
+// and reasoning_effort "low" (Decider v1.1). The answer is message.content;
+// reasoning_content is never the answer.
+const EXTERNAL: Config = {
+  ...DEFAULTS,
+  CHAT_PROVIDER: "external",
+  CHAT_API_BASE: "https://gw.example.test/v1",
+  CHAT_MODEL: "nvidia/nemotron-3-ultra-550b-a55b",
+};
+
+const OPTS = {
+  model: "@cf/meta/llama-4-scout-17b-16e-instruct",
+  externalModel: "nvidia/nemotron-3-ultra-550b-a55b",
+  messages: [{ role: "user", content: "hello" }],
+  maxTokens: 80,
+};
+
+function stubChatFetch(content: string | null) {
+  const fn = vi.fn().mockImplementation(async () => ({
+    ok: true,
+    status: 200,
+    json: async () => ({
+      choices: [{ message: content === null ? { role: "assistant" } : { role: "assistant", content, reasoning_content: "thinking…" } }],
+    }),
+  }));
+  vi.stubGlobal("fetch", fn);
+  return fn;
+}
+
+describe("chatComplete() external provider (fork patch #4)", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("returns message.content and never the reasoning content", async () => {
+    stubChatFetch('{"importance": 4}');
+    const env = makeTestEnv(undefined, { CHAT_API_KEY: "test-key" });
+    const text = await chatComplete(env, EXTERNAL, OPTS);
+    expect(text).toBe('{"importance": 4}');
+  });
+
+  it("posts the recipe to {CHAT_API_BASE}/chat/completions: external model, floored max_tokens, reasoning_effort low, bearer key", async () => {
+    const fetchMock = stubChatFetch("ok");
+    const env = makeTestEnv(undefined, { CHAT_API_KEY: "test-key" });
+    await chatComplete(env, EXTERNAL, OPTS);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe("https://gw.example.test/v1/chat/completions");
+    expect(init.method).toBe("POST");
+    expect(init.headers).toEqual(expect.objectContaining({ Authorization: "Bearer test-key" }));
+    expect(JSON.parse(String(init.body))).toEqual({
+      model: "nvidia/nemotron-3-ultra-550b-a55b",
+      messages: [{ role: "user", content: "hello" }],
+      max_tokens: EXTERNAL_CHAT_MIN_MAX_TOKENS,
+      reasoning_effort: "low",
+    });
+  });
+
+  it("keeps a caller's larger max_tokens instead of flooring it down", async () => {
+    const fetchMock = stubChatFetch("ok");
+    const env = makeTestEnv(undefined, { CHAT_API_KEY: "test-key" });
+    await chatComplete(env, EXTERNAL, { ...OPTS, maxTokens: EXTERNAL_CHAT_MIN_MAX_TOKENS + 500 });
+    expect(JSON.parse(String(fetchMock.mock.calls[0][1].body)).max_tokens).toBe(EXTERNAL_CHAT_MIN_MAX_TOKENS + 500);
+  });
+
+  it("falls back to EMBEDDING_API_KEY when CHAT_API_KEY is not set", async () => {
+    const fetchMock = stubChatFetch("ok");
+    const env = makeTestEnv(undefined, { EMBEDDING_API_KEY: "embed-key" });
+    await chatComplete(env, EXTERNAL, OPTS);
+    expect(fetchMock.mock.calls[0][1].headers).toEqual(expect.objectContaining({ Authorization: "Bearer embed-key" }));
+  });
+
+  it("throws before any fetch when neither chat nor embedding key is set", async () => {
+    const fetchMock = stubChatFetch("ok");
+    const env = makeTestEnv();
+    await expect(chatComplete(env, EXTERNAL, OPTS)).rejects.toThrow(/CHAT_API_KEY/);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("throws when the endpoint answers with an HTTP error", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, status: 503, json: async () => ({}) }));
+    const env = makeTestEnv(undefined, { CHAT_API_KEY: "test-key" });
+    await expect(chatComplete(env, EXTERNAL, OPTS)).rejects.toThrow("chatComplete: external chat endpoint returned HTTP 503");
+  });
+
+  it("throws when the response carries no message content", async () => {
+    stubChatFetch(null);
+    const env = makeTestEnv(undefined, { CHAT_API_KEY: "test-key" });
+    await expect(chatComplete(env, EXTERNAL, OPTS)).rejects.toThrow(/no message content/);
+  });
+
+  it("keeps the Workers AI path by default: env.AI.run with the caller's model and budget, streamed", async () => {
+    const fetchMock = stubChatFetch("must not be called");
+    const env = makeTestEnv();
+    const text = await chatComplete(env, DEFAULTS, OPTS);
+    // makeAIMock's chat double streams {"response":"3"} — readStreamText output.
+    expect(text).toBe("3");
+    expect(fetchMock).not.toHaveBeenCalled();
+    const run = vi.mocked(env.AI.run);
+    expect(run.mock.calls).toHaveLength(1);
+    expect(run.mock.calls[0][0]).toBe(OPTS.model);
+    expect(run.mock.calls[0][1]).toEqual(expect.objectContaining({ max_tokens: 80, stream: true }));
+  });
+
+  it("keeps a slot on Workers AI when its external model is a @cf/ model, using that model", async () => {
+    const fetchMock = stubChatFetch("must not be called");
+    const env = makeTestEnv();
+    const text = await chatComplete(env, EXTERNAL, { ...OPTS, externalModel: "@cf/meta/llama-4-scout-17b-16e-instruct" });
+    expect(text).toBe("3");
+    expect(fetchMock).not.toHaveBeenCalled();
+    const run = vi.mocked(env.AI.run);
+    expect(run.mock.calls[0][0]).toBe("@cf/meta/llama-4-scout-17b-16e-instruct");
+  });
+
+  it("classifyEntry parses the external model's JSON exactly as it parsed Workers AI output", async () => {
+    stubChatFetch('{"importance": 5, "canonical": true, "kind": "episodic"}');
+    const env = makeTestEnv(undefined, { CHAT_API_KEY: "test-key" });
+    const result = await classifyEntry("We decided to ship the migration today.", env, EXTERNAL);
+    expect(result).toEqual({ importance: 5, canonical: true, kind: "episodic" });
+  });
+});

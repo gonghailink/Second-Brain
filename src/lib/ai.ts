@@ -78,6 +78,95 @@ export async function readStreamText(stream: ReadableStream): Promise<string> {
   return text;
 }
 
+/** One chat message, the shape every chat caller in the codebase already
+ * builds for Workers AI and the OpenAI-compatible endpoint alike. */
+export interface ChatMessage {
+  role: string;
+  content: string;
+}
+
+/**
+ * Fork patch #4: the floor under max_tokens on the external chat path. The
+ * external models are reasoning models: their chain-of-thought is billed
+ * against the same completion budget as the answer, so the small budgets the
+ * callers were tuned with on Workers AI (80–1200) truncate the answer
+ * mid-JSON more often than not. The gw supply-line recipe (Decider v1.1,
+ * live-fired through this same route) is max_tokens ≥ 4000 with
+ * reasoning_effort "low" — 1200 was measured there as a coin flip, so the
+ * floor is the recipe, not a guess. A caller asking for more keeps its own
+ * number; the floor only raises.
+ */
+export const EXTERNAL_CHAT_MIN_MAX_TOKENS = 4000;
+
+/**
+ * Fork patch #4: one chat completion, as text. Every background chat caller
+ * (classify, contradiction, smart merge, digest, recall synthesis, insight
+ * reasoning, commitment extraction) buffered the whole Workers AI stream
+ * through readStreamText anyway, so this returns the finished text and keeps
+ * each caller's parse/fallback behaviour exactly as it was.
+ *
+ * The default ("workers-ai") is the shipped path byte for byte: env.AI.run
+ * with the caller's Workers AI model, streamed through readStreamText. With
+ * config.CHAT_PROVIDER "external" the call goes instead to the
+ * OpenAI-compatible /chat/completions endpoint at config.CHAT_API_BASE (the
+ * gw /v1 route to NVIDIA NIM) with the caller's external model — the chat
+ * counterpart of patch #3's embeddings switch, flipped the same way and
+ * rolled back by flipping CHAT_PROVIDER back. The endpoint's key is the
+ * CHAT_API_KEY Worker secret, falling back to patch #3's EMBEDDING_API_KEY:
+ * both carry the same gw client key, and a brain that already has the
+ * embeddings secret set needs no second secret to light this up.
+ *
+ * The interactive POST /chat route (src/routes/recall.ts) does NOT come
+ * through here — it streams the raw provider response to the browser and
+ * stays on Workers AI.
+ *
+ * Per-slot opt-out, mirroring patch #3's rule for embeddings: with the
+ * provider external, a slot whose external model is itself a "@cf/" model
+ * stays on Workers AI with that model. CHAT_PROVIDER is one switch, but the
+ * three slots (chat / insight / when) are separate settings, so one slot can
+ * be held back — or rolled back — without holding the others.
+ */
+export async function chatComplete(
+  env: Env,
+  config: Readonly<Config>,
+  opts: { model: string; externalModel: string; messages: readonly ChatMessage[]; maxTokens: number },
+): Promise<string> {
+  if (config.CHAT_PROVIDER === "external" && !opts.externalModel.startsWith("@cf/")) return chatExternal(env, config, opts);
+  // Workers AI path: the shipped model by default; under an external
+  // provider, a slot held back by a "@cf/" external model uses that model.
+  const model = config.CHAT_PROVIDER === "external" ? opts.externalModel : opts.model;
+  const stream = await env.AI.run(model as any, {
+    messages: opts.messages,
+    max_tokens: opts.maxTokens,
+    stream: true,
+  });
+  return readStreamText(stream as ReadableStream);
+}
+
+async function chatExternal(
+  env: Env,
+  config: Readonly<Config>,
+  opts: { externalModel: string; messages: readonly ChatMessage[]; maxTokens: number },
+): Promise<string> {
+  const key = env.CHAT_API_KEY ?? env.EMBEDDING_API_KEY;
+  if (!key) throw new Error("chatComplete: the external chat provider is configured but neither the CHAT_API_KEY nor the EMBEDDING_API_KEY secret is set");
+  const response = await fetch(`${config.CHAT_API_BASE}/chat/completions`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
+    body: JSON.stringify({
+      model: opts.externalModel,
+      messages: opts.messages,
+      max_tokens: Math.max(opts.maxTokens, EXTERNAL_CHAT_MIN_MAX_TOKENS),
+      reasoning_effort: "low",
+    }),
+  });
+  if (!response.ok) throw new Error(`chatComplete: external chat endpoint returned HTTP ${response.status}`);
+  const payload = (await response.json()) as any;
+  const content = payload?.choices?.[0]?.message?.content;
+  if (typeof content !== "string") throw new Error("chatComplete: external chat response has no message content");
+  return content;
+}
+
 /** Which side of an embeddings call a text sits on. Asymmetric-retrieval models
  * embed stored text and search text differently, so callers say which they are
  * holding; the Workers AI models have no such input, so only the external path

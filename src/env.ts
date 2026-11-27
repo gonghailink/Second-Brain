@@ -7,6 +7,12 @@ export interface Env extends Omit<Cloudflare.Env, "VECTORIZE_GRACE_MS"> {
   // config EMBEDDING_API_BASE, used only when EMBEDDING_PROVIDER is "external".
   // A Worker secret, never a wrangler var — it stays out of the repo.
   EMBEDDING_API_KEY?: string;
+  // Fork patch #4: bearer key for the external chat endpoint named by
+  // config CHAT_API_BASE, used only when CHAT_PROVIDER is "external".
+  // Optional even then: chatComplete falls back to EMBEDDING_API_KEY, which
+  // carries the same gw client key, so a deployment that already runs patch
+  // #3 needs no second secret. A Worker secret, never a wrangler var.
+  CHAT_API_KEY?: string;
 }
 
 // Worker version, echoed by GET /health. The desktop app compares this against

@@ -113,6 +113,23 @@ export const DEFAULTS = {
   // Worker secret (src/env.ts), never a config value.
   EMBEDDING_PROVIDER: "workers-ai",
   EMBEDDING_API_BASE: "https://gw.333200.xyz/v1",
+  // Fork patch #4: where chatComplete in src/lib/ai.ts gets the background
+  // chat completions — classification, contradiction and smart-merge
+  // judgements, digests, recall synthesis, insight reasoning and commitment
+  // extraction. "workers-ai" (the default) is the shipped path: env.AI.run
+  // with LLM_MODEL / INSIGHT_LLM_MODEL / WHEN_LLM_MODEL below. "external"
+  // sends those calls to the OpenAI-compatible /chat/completions endpoint at
+  // CHAT_API_BASE instead (the gw /v1 route to NVIDIA NIM), using CHAT_MODEL /
+  // INSIGHT_CHAT_MODEL / WHEN_CHAT_MODEL as the counterparts of the three
+  // Workers AI model settings. The Workers AI settings stay in place either
+  // way: the interactive POST /chat route keeps streaming from LLM_MODEL.
+  // The endpoint's key is the CHAT_API_KEY Worker secret (src/env.ts),
+  // falling back to EMBEDDING_API_KEY — never a config value.
+  CHAT_PROVIDER: "workers-ai",
+  CHAT_API_BASE: "https://gw.333200.xyz/v1",
+  CHAT_MODEL: "nvidia/nemotron-3-ultra-550b-a55b",
+  INSIGHT_CHAT_MODEL: "nvidia/nemotron-3-ultra-550b-a55b",
+  WHEN_CHAT_MODEL: "nvidia/nemotron-3-ultra-550b-a55b",
   // Used only by src/insight/reason.ts's pair-reasoning call — everything
   // else above keeps using LLM_MODEL. See the cost comment on
   // constants.INSIGHT_LLM_MODEL for why this is a separate setting.
@@ -291,6 +308,11 @@ export const RULES: Record<ConfigKey, Rule> = {
   EMBEDDING_MODEL: { kind: "string" },
   EMBEDDING_PROVIDER: { kind: "string" },
   EMBEDDING_API_BASE: { kind: "string" },
+  CHAT_PROVIDER: { kind: "string" },
+  CHAT_API_BASE: { kind: "string" },
+  CHAT_MODEL: { kind: "string" },
+  INSIGHT_CHAT_MODEL: { kind: "string" },
+  WHEN_CHAT_MODEL: { kind: "string" },
   INSIGHT_LLM_MODEL: { kind: "string" },
   WHEN_LLM_MODEL: { kind: "string" },
   TEAM_DEFAULT_WORKSPACE: { kind: "string" },

@@ -62,36 +62,12 @@ function scanChatCalls(): Site[] {
 
 const ACCOUNTED_FOR: { file: string; line: number; why: string }[] = [
   {
-    file: "src/capture/classify.ts", line: 42,
-    why: "classifyEntry(content, ...) takes raw content, never a row query. Its callers: entry.ts returns early at decision.hold, before classify ever runs, for the write's own content; the merge-target path only reaches a row duplicate.ts's own excludeHeld-filtered candidateRows offered. mirror.ts classifies fresh provider content before any row exists. admin.ts's /classify-pending scans UNCLASSIFIED_WHERE (tags NOT LIKE '%\"status:%'), which structurally excludes every held row too -- withHold always adds status:draft atomically alongside quarantine:, and applyTagReplacement preserves both as worker-owned across every edit, so no path removes status: while leaving quarantine: in place.",
-  },
-  {
-    file: "src/capture/duplicate.ts", line: 219,
-    why: "merge/replace decision prompt: existingList is built from candidateRows, which the read above filters through excludeHeld before anything else touches it (Codex review class E, T-0089.4.2).",
-  },
-  {
-    file: "src/capture/duplicate.ts", line: 264,
-    why: "contradiction-only prompt: same candidateRows, same excludeHeld filter as the merge/replace prompt above -- one read, one filter, both branches.",
-  },
-  {
-    file: "src/compression/digest.ts", line: 43,
-    why: "synthesizeDigest's rows argument is the caller's candidate read (compressTag), which now runs excludeHeld on rawEntries before rawEntries.length is even checked (Codex review class E, T-0089.4.2).",
-  },
-  {
-    file: "src/insight/reason.ts", line: 372,
-    why: "reasonOverPair(a, b, ...) takes two rows its callers already read. src/insight/weekly.ts's draw query and routes/admin.ts's /insights/dry-run preview both now filter a/b through notHeldSqlFor (T-0102 MINOR fix: one NOT LIKE clause per recognized hold reason, alias-qualified) alongside the status:deprecated/valid_until re-checks they already did for the same reason: a candidate accrued clean can be held by the time it is drawn, days later.",
-  },
-  {
-    file: "src/recall/insight.ts", line: 34,
-    why: "synthesizeInsight's only caller (search.ts) builds its matches from rcRows, which notHeld() (search.ts) filters before rerank, plus an explicit isHeld re-check on the evidence-slot fallback. An as-of call rewrites matches' content from entry_versions afterward (enrichWithAsOf); resolveAtT (as-of.ts, T-0102 MAJOR fix) redacts that rewritten content to \"\" whenever the resolved historical tags were held, so a version that WAS held at T can never reach this prompt even though the row is unheld and releasable today.",
+    file: "src/lib/ai.ts", line: 138,
+    why: "Fork patch #4 (2026-11-27): chatComplete is the single Workers AI chat transport -- every background prompt is built by one of its seven call sites and only the completion runs here, so this site reads no rows itself. Each prompt-building caller's own row source keeps the class-E guarantee, unchanged by the transport swap: classify.ts:66 classifyEntry(content, ...) takes raw content, never a row query -- entry.ts returns early at decision.hold before classify runs for the write's own content; the merge-target path only reaches a row duplicate.ts's excludeHeld-filtered candidateRows offered; mirror.ts classifies fresh provider content before any row exists; admin.ts's /classify-pending scans UNCLASSIFIED_WHERE (tags NOT LIKE '%\"status:%'), which structurally excludes held rows (withHold always adds status:draft atomically alongside quarantine:, and applyTagReplacement preserves both as worker-owned). duplicate.ts:219 (merge/replace) and duplicate.ts:264 (contradiction) build existingList from candidateRows filtered through excludeHeld before anything else touches them. digest.ts:43 synthesizeDigest's rows come from compressTag, which runs excludeHeld on rawEntries before rawEntries.length is even checked. reason.ts:372 reasonOverPair(a, b) takes two rows its callers already read -- weekly.ts's draw query and admin.ts's /insights/dry-run both filter a/b through notHeldSqlFor alongside their status:deprecated/valid_until re-checks. recall/insight.ts:34 synthesizeInsight's only caller (search.ts) builds matches from rcRows filtered by notHeld() before rerank, with an explicit isHeld re-check on the evidence-slot fallback, and resolveAtT redacts as-of-rewritten content to \"\" whenever the resolved historical tags were held. when/pass.ts:269 judgeCommitment's prompt is built from candidateSql rows carrying NOT_HELD_SQL alongside the when_at/when_source/openLoopSql predicates. Under CHAT_PROVIDER=external these same prompts go to the gw /v1 endpoint instead (chatExternal, a fetch -- no .run( site); the guarantee is a property of the row sources, not the transport.",
   },
   {
     file: "src/recall/model-reranker.ts", line: 175,
     why: "scoreRerankCandidates' candidates.text comes from search.ts's loadContent, which now re-checks isHeld via d1Tags (already in memory, no extra read) immediately before its own fallback fetch, on top of notHeld() already filtering the candidate ids upstream of rerank.",
-  },
-  {
-    file: "src/when/pass.ts", line: 269,
-    why: "judgeCommitment's prompt is built from candidateSql's own rows, which now adds NOT_HELD_SQL alongside its existing when_at/when_source/openLoopSql predicates (Codex review class E, T-0089.4.2).",
   },
   {
     file: "src/routes/recall.ts", line: 309,

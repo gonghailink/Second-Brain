@@ -6,8 +6,8 @@ import { withStatus } from "../memory/status";
 export const QUARANTINE_TAG_PREFIX = "quarantine:";
 export const EDITED_CANONICAL_TAG_PREFIX = "edited-canonical:";
 
-export type HoldReason = "instruction" | "hidden" | "burst" | "capsule" | "too_long";
-const HOLD_REASONS: readonly HoldReason[] = ["instruction", "hidden", "burst", "capsule", "too_long"];
+export type HoldReason = "instruction" | "hidden" | "burst" | "capsule" | "too_long" | "jev";
+const HOLD_REASONS: readonly HoldReason[] = ["instruction", "hidden", "burst", "capsule", "too_long", "jev"];
 
 /** Escapes `%`, `_` and `\` for a SQLite `LIKE ... ESCAPE '\'` pattern, so `too_long`'s literal
  * underscore can't act as LIKE's single-character wildcard and widen the match. */
@@ -150,6 +150,9 @@ export function holdReasonPhrase(reason: HoldReason | null): string {
     case "burst": return "many memories were written in a short time";
     case "capsule": return "it changes what your AI tools always see";
     case "too_long": return "it is too long to check automatically for hidden instructions";
+    // Fork patch #5 (D7): a machine-sourced entry the Jev gate judged REJECT.
+    // Written only by src/jev/pass.ts, never by the write-time scorer here.
+    case "jev": return "it failed the Jev trust verdict";
     case null: return "it was held automatically";
   }
 }

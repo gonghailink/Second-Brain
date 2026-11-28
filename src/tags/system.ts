@@ -15,6 +15,7 @@
 // deliberately absent here: hiding a junk tag costs nothing, but treating it as
 // unowned would let an edit silently delete a tag that is genuinely stored.
 import { QUARANTINE_TAG_PREFIX, EDITED_CANONICAL_TAG_PREFIX, isHoldReasonValue, isEditedCanonicalDateValue } from "../quarantine/tags";
+import { JEV_TAG_PREFIX, isJevTagValue } from "../jev/tags";
 import {
   T7_TAG_PREFIXES, OWED_TO_ME_TAG,
   STANDING_TAG_PREFIX, LEDGER_TAG_PREFIX, CONFIDENCE_TAG_PREFIX, CONFIDENCE_SOURCE_TAG_PREFIX,
@@ -70,6 +71,7 @@ export const RESERVED_TAG_PREFIXES = [
   CAPSULE_SLOT_TAG_PREFIX,
   QUARANTINE_TAG_PREFIX,
   EDITED_CANONICAL_TAG_PREFIX,
+  JEV_TAG_PREFIX,
   ...T7_TAG_PREFIXES,
 ];
 
@@ -222,6 +224,8 @@ export function isRecognizedReservedTagFormat(tag: string): boolean {
   if (typeof tag !== "string") return false;
   const t = tag.trim().toLowerCase();
   if (t.startsWith(QUARANTINE_TAG_PREFIX)) return isHoldReasonValue(t.slice(QUARANTINE_TAG_PREFIX.length));
+  // Fork patch #5 (D7): the Jev gate's verdict tags, in the pass's own format.
+  if (t.startsWith(JEV_TAG_PREFIX)) return isJevTagValue(t.slice(JEV_TAG_PREFIX.length));
   if (t.startsWith(EDITED_CANONICAL_TAG_PREFIX)) return isEditedCanonicalDateValue(t.slice(EDITED_CANONICAL_TAG_PREFIX.length));
   if (t.startsWith(STANDING_TAG_PREFIX)) return isStandingValue(t.slice(STANDING_TAG_PREFIX.length));
   if (t.startsWith(LEDGER_TAG_PREFIX)) return isLedgerValue(t.slice(LEDGER_TAG_PREFIX.length));

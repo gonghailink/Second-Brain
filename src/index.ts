@@ -15,6 +15,7 @@ import { runWhenExtractPass } from "./when/pass";
 import { runFtsMaintenance } from "./db/fts-backfill";
 import { runNightlyCleanup } from "./memory/cleanup";
 import { runNightlyVectorizePending } from "./vectorize/pending";
+import { runJevPass } from "./jev/pass";
 import { nextWorkspace } from "./runtime/rotation";
 import { recordNightSummary } from "./runtime/night-summary";
 import { runInsightAccrual } from "./insight/candidates";
@@ -277,6 +278,22 @@ export default {
         await runNightlyVectorizePending(env, () => resolveConfig(env));
       } catch (e) {
         console.error("Nightly vectorize-pending failed (non-fatal):", e);
+      }
+
+      // Jev in-brain gate (fork patch #5, D7): judge the newest unjudged
+      // entries, tag the verdicts, and — only in "gate" mode and only for
+      // machine-sourced entries — hold a REJECT out of recall. No cron of
+      // its own (the trigger list is full); it rides this invocation last,
+      // sequentially and separately caught like the when pass, because each
+      // judgement is a slow external model call that must never delay or
+      // hide the passes above. Inert unless JEV_GATE_MODE is flipped on.
+      try {
+        const jev = await runJevPass(env);
+        if (jev.judged || jev.errors) {
+          console.log(`jev pass: judged=${jev.judged} held=${jev.held} errors=${jev.errors} mode=${jev.mode}`);
+        }
+      } catch (e) {
+        console.error("Jev pass failed (non-fatal):", e);
       }
 
       // No single workspace to attribute the summary to: an empty corpus (nothing

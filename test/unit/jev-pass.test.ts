@@ -27,7 +27,9 @@ class FakeDb {
         }
         if (sql.includes("WHERE id IN")) {
           const ids = args as string[];
-          return { results: ids.map(id => db.entries.get(id)).filter(Boolean) };
+          // Copies, like a real D1 read: a later stored-row mutation must
+          // NOT be visible through the candidate the pass already read.
+          return { results: ids.map(id => db.entries.get(id)).filter(Boolean).map(r => ({ ...r! })) };
         }
         // nightly candidate sweep
         const since = args[0] as number; const lim = args[1] as number;
@@ -35,8 +37,16 @@ class FakeDb {
         const rows = [...db.entries.values()]
           .filter(r => r.created_at >= since && !final.has(r.id))
           .sort((a, b) => a.created_at - b.created_at)
-          .slice(0, lim);
+          .slice(0, lim)
+          .map(r => ({ ...r }));
         return { results: rows };
+      },
+      async first() {
+        if (sql.includes("WHERE id = ?")) {
+          const r = db.entries.get(args[0] as string);
+          return r ? { ...r } : null;
+        }
+        throw new Error("FakeDb: unhandled first SQL: " + sql.slice(0, 60));
       },
       async run() {
         if (sql.startsWith("UPDATE entries SET tags")) {
@@ -162,6 +172,46 @@ describe("runJevPass modes (D7 two-stage gate)", () => {
     const s = await runJevPass(env, { now: NOW, judge: async () => { called++; return judgment("reject", 0); } });
     expect(called).toBe(0);
     expect(s.skipped).toBe(1);
+  });
+
+  it("CAS retry: tags moved during the judgement, content identical — the verdict commits against the fresh tags", async () => {
+    const { db, env } = await setup("tag");
+    add(db, { id: "m1", actor_id: ALADDIN, source: "aladdin-engine", tags: "[\"orig\"]" });
+    const s = await runJevPass(env, {
+      now: NOW,
+      judge: async () => {
+        // A concurrent writer (capture-time classify) retags mid-judgement.
+        db.entries.get("m1")!.tags = "[\"orig\",\"kind:episodic\"]";
+        return judgment("pass", 0.9);
+      },
+    });
+    expect(s.judged).toBe(1);
+    expect(s.passed).toBe(1);
+    expect(s.skipped).toBe(0);
+    const tags = JSON.parse(db.entries.get("m1")!.tags) as string[];
+    expect(tags).toContain("kind:episodic");
+    expect(tags).toContain("jev:pass");
+    expect(JSON.parse(db.events[0].payload).final).toBe(1);
+  });
+
+  it("CAS drop: content moved during the judgement — no verdict commits, the attempt stays on the record", async () => {
+    const { db, env } = await setup("gate");
+    add(db, { id: "m1", actor_id: ALADDIN, source: "aladdin-engine", tags: "[\"orig\"]" });
+    const s = await runJevPass(env, {
+      now: NOW,
+      judge: async () => {
+        db.entries.get("m1")!.content = "rewritten while the court deliberated";
+        return judgment("reject", 0.1);
+      },
+    });
+    expect(s.judged).toBe(0);
+    expect(s.rejected).toBe(0);
+    expect(s.held).toBe(0);
+    expect(s.skipped).toBe(1);
+    expect(JSON.parse(db.entries.get("m1")!.tags)).toEqual(["orig"]);
+    const ev = JSON.parse(db.events[0].payload);
+    expect(ev.final).toBe(0);
+    expect(ev.cas_conflict).toBe(true);
   });
 
   it("a judge failure is an audit row and a retry, never a verdict", async () => {

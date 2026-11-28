@@ -154,9 +154,12 @@ export async function runJevPass(env: Env, opts: JevPassOptions = {}): Promise<J
   }
 
   const judge = opts.judge ?? makeJevJudge(env, cfg);
+  let casDropped = 0;
 
   for (const row of rows) {
-    if (summary.judged + summary.errors >= limit) break;
+    // The per-run limit prices JUDGE CALLS (the expensive part), including
+    // calls whose verdict is later dropped by a CAS conflict.
+    if (summary.judged + summary.errors + casDropped >= limit) break;
     summary.examined++;
     const tags = parseTags(row.tags);
     if (neverJudge(row.id) || isHeld(tags)) {
@@ -179,46 +182,78 @@ export async function runJevPass(env: Env, opts: JevPassOptions = {}): Promise<J
       })]);
       continue;
     }
+    const hold = mode === "gate" && machine && judgment.verdict === "reject";
+    const action: JevPassResult["action"] = mode === "shadow" ? "shadow" : hold ? "held" : "tagged";
+
+    // Counters and the final audit event record COMMITTED verdicts only: a
+    // judgement whose write never lands is an attempt, not a verdict.
+    let committed = mode === "shadow";
+    let committedTags = tags;
+    if (mode !== "shadow") {
+      // The CAS guard covers tags, content, the vector_ids being replaced
+      // and the workspace pin: a verdict commits only against the exact
+      // row version that was judged. One retry is allowed when only the
+      // tags moved (a judgement takes ~a minute; capture-time classify or
+      // a concurrent edit can retag meanwhile) — the verdict is about the
+      // content, so a fresh-tags recompute against identical content is
+      // the same verdict, committed honestly.
+      let base: CandidateRow = row;
+      for (let attempt = 0; attempt < 2 && !committed; attempt++) {
+        if (attempt === 1) {
+          const fresh = await rereadRow(env, row.id);
+          if (!fresh || fresh.content !== row.content || isHeld(parseTags(fresh.tags))) break;
+          base = fresh;
+        }
+        const baseTags = parseTags(base.tags);
+        let nextTags = withJevVerdict(baseTags, judgment.verdict, judgment.score);
+        if (hold) nextTags = withHold(nextTags, "jev");
+        // versioning: exempt: verdict bookkeeping — the jev_verdict audit event is the version of record; a hold's release runs through undo, which snapshots on release
+        const stmt = env.DB.prepare(
+          `UPDATE entries SET tags = ?1, vector_ids = ?2 WHERE id = ?3 AND tags = ?4 AND content = ?5 AND vector_ids = ?6 AND workspace_id = ?7`,
+        ).bind(
+          JSON.stringify(nextTags),
+          hold ? "[]" : base.vector_ids,
+          base.id, base.tags, base.content, base.vector_ids, base.workspace_id,
+        );
+        const res = await stmt.run();
+        if (res.meta?.changes) {
+          committed = true;
+          committedTags = baseTags;
+          if (hold) {
+            summary.held++;
+            const vectorIds = parseTags(base.vector_ids);
+            if (vectorIds.length) {
+              const del = await deleteEntryVectors(env, [{ entryId: row.id, vectorIds }]);
+              if (!del.done && del.remaining.length) {
+                await persistPendingVectorDeletes(env, del.remaining);
+              }
+            }
+          }
+        }
+      }
+      if (!committed) {
+        // The row moved under the judgement in a way a verdict must not
+        // follow (content changed, or the row was held meanwhile). Leave
+        // the attempt on the record as a non-final event — the entry
+        // stays a candidate and retries on a later pass, bounded by the
+        // attempt cap — and count it as skipped, never as judged.
+        await env.DB.batch([auditEventStatement(env, {
+          entryId: row.id, actorId: "", event: "jev_verdict",
+          payload: {
+            final: 0, cas_conflict: true,
+            verdict: judgment.verdict, score: judgment.score,
+            machine, mode, criteria: JEV_CRITERIA_VERSION, judge: cfg.JEV_MODEL,
+          },
+        })]);
+        summary.skipped++;
+        casDropped++;
+        continue;
+      }
+    }
     summary.judged++;
     if (judgment.verdict === "pass") summary.passed++;
     else if (judgment.verdict === "review") summary.reviewed++;
     else summary.rejected++;
-
-    const hold = mode === "gate" && machine && judgment.verdict === "reject";
-    const action: JevPassResult["action"] = mode === "shadow" ? "shadow" : hold ? "held" : "tagged";
-
-    if (mode !== "shadow") {
-      let nextTags = withJevVerdict(tags, judgment.verdict, judgment.score);
-      if (hold) nextTags = withHold(nextTags, "jev");
-      // The CAS guard covers tags, content, the vector_ids being replaced
-      // and the workspace pin: a verdict commits only against the exact
-      // row version that was judged.
-      // versioning: exempt: verdict bookkeeping — the jev_verdict audit event is the version of record; a hold's release runs through undo, which snapshots on release
-      const stmt = env.DB.prepare(
-        `UPDATE entries SET tags = ?1, vector_ids = ?2 WHERE id = ?3 AND tags = ?4 AND content = ?5 AND vector_ids = ?6 AND workspace_id = ?7`,
-      ).bind(
-        JSON.stringify(nextTags),
-        hold ? "[]" : row.vector_ids,
-        row.id, row.tags, row.content, row.vector_ids, row.workspace_id,
-      );
-      const res = await stmt.run();
-      if (!res.meta?.changes) {
-        // Content or tags moved under the judgement: do not commit a verdict
-        // about a version nobody judged. It retries on a later pass.
-        summary.skipped++;
-        continue;
-      }
-      if (hold) {
-        summary.held++;
-        const vectorIds = parseTags(row.vector_ids);
-        if (vectorIds.length) {
-          const del = await deleteEntryVectors(env, [{ entryId: row.id, vectorIds }]);
-          if (!del.done && del.remaining.length) {
-            await persistPendingVectorDeletes(env, del.remaining);
-          }
-        }
-      }
-    }
 
     await env.DB.batch([auditEventStatement(env, {
       entryId: row.id, actorId: "", event: "jev_verdict",
@@ -235,10 +270,21 @@ export async function runJevPass(env: Env, opts: JevPassOptions = {}): Promise<J
         risks: judgment.risks.slice(0, 5).map(r => r.slice(0, 300)),
         machine, mode, action,
         criteria: JEV_CRITERIA_VERSION, judge: cfg.JEV_MODEL,
-        prior_verdict: jevVerdictOf(tags),
+        prior_verdict: jevVerdictOf(committedTags),
       },
     })]);
     summary.results.push({ entryId: row.id, verdict: judgment.verdict, score: judgment.score, machine, action });
   }
   return summary;
+}
+
+/** Fresh read of the one row a verdict is being committed against (CAS retry). */
+async function rereadRow(env: Env, id: string): Promise<CandidateRow | null> {
+  const r = await env.DB.prepare(
+    // scope-exempt: by-id: the single row whose commit just missed its CAS guard.
+    // validity: any: same reasoning as the candidate reads — the verdict is
+    // about the row's text as written, not its currency.
+    `SELECT id, content, tags, source, actor_id, vector_ids, workspace_id FROM entries WHERE id = ?1`,
+  ).bind(id).first<CandidateRow>();
+  return r ?? null;
 }

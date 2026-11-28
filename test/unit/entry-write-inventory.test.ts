@@ -169,7 +169,9 @@ const REVIEWED_TABLE: { file: string; line: number; kind: string; standing: stri
   // ADDED (fork patch #5, D7 Jev gate, 2026-11-28): the Jev pass's verdict write — worker-owned
   // jev:/quarantine:jev tag markers (and a held row's vector_ids) against a CAS guard; the
   // jev_verdict audit event is its version of record.
-  { file: 'src/jev/pass.ts', line: 198, kind: 'exempt', standing: 'exempt: verdict tag markers only — adds jev:/quarantine:jev, never removes standing:active' },
+  // MOVED 198 -> 212 (fork patch #5 fix, same day): the CAS-retry restructure added lines above
+  // the write; same verdict write throughout.
+  { file: 'src/jev/pass.ts', line: 212, kind: 'exempt', standing: 'exempt: verdict tag markers only — adds jev:/quarantine:jev, never removes standing:active' },
 ];
 
 /**
@@ -194,7 +196,7 @@ const HYGIENE_EXEMPT = new Set([
   // ADDED (fork patch #5, D7, 2026-11-28): the Jev pass's verdict tags are worker-owned
   // bookkeeping like the staleness markers — the verdict's undo story is the jev_verdict
   // audit event plus undo's release path for a hold, not a content snapshot.
-  "src/jev/pass.ts:198",
+  "src/jev/pass.ts:212",
 ]);
 
 const setClause = (sql: string) => (/\bSET\b([\s\S]*?)(?:\bWHERE\b|$)/i.exec(sql)?.[1] ?? "");

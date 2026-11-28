@@ -1268,7 +1268,7 @@ describe("the checker over the real source tree", () => {
   // annotations) against Design "Who can read history" (D-SH) and the trash/purge/removal flows:
   // none is a caller-reachable read with no scope. All 25 exemptions and the 1 checked marker
   // hold up; nothing here needed a code fix beyond the annotations themselves.
-  it("reports the checker's pinned totals (246 queries, 121 exceptions, 38 scope-checked, 1 outer-join)", () => {
+  it("reports the checker's pinned totals (247 queries, 122 exceptions, 38 scope-checked, 1 outer-join)", () => {
     const run = spawnSync("node", [resolve(ROOT, "scripts/check-scope.mjs")], {
       cwd: ROOT,
       encoding: "utf8",
@@ -1568,7 +1568,10 @@ describe("the checker over the real source tree", () => {
     // 2026-11-28): src/jev/pass.ts's candidate sweep (whole-corpus by design, scope-exempt) and its
     // by-id attempt-count read (scope-exempt). The pass's third read (by-id candidate fetch) is a
     // by-id form the checker does not count as a query, and its UPDATE is a writer, not a read.
-    ).toEqual({ queries: 246, exempt: 121, checked: 38, outerJoin: 1 });
+    //
+    // Deliberate: +1 query, +1 exempt (246/121/38 -> 247/122/38) for the same patch's CAS-retry
+    // re-read in src/jev/pass.ts (by-id, scope-exempt).
+    ).toEqual({ queries: 247, exempt: 122, checked: 38, outerJoin: 1 });
   });
 
   it("is wired into package.json and CI, or nothing runs it", () => {

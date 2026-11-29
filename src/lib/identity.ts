@@ -130,10 +130,40 @@ async function ensureIdentityReady(env: Env): Promise<void> {
   await ensureTenantBootstrap(env);
 }
 
+/**
+ * Constant-time equality for two secrets, compared through their SHA-256
+ * digests so the loop runs over a fixed 32 bytes whatever the input lengths.
+ * Used only for the AUTH_TOKEN passthrough below, where the presented value is
+ * compared against the deployment password itself rather than a stored hash.
+ */
+async function secretEquals(a: string, b: string): Promise<boolean> {
+  const enc = new TextEncoder();
+  const [da, db] = await Promise.all([
+    crypto.subtle.digest("SHA-256", enc.encode(a)),
+    crypto.subtle.digest("SHA-256", enc.encode(b)),
+  ]);
+  const va = new Uint8Array(da);
+  const vb = new Uint8Array(db);
+  let diff = 0;
+  for (let i = 0; i < va.length; i++) diff |= va[i] ^ vb[i];
+  return diff === 0;
+}
+
 /** Resolve identity from a bearer token string (no Request wrapper). */
 export async function resolveIdentityFromToken(token: string, env: Env): Promise<Identity | null> {
   if (!token) return null;
   await ensureIdentityReady(env);
+  // Deployment-token passthrough, mirroring the MCP edge (resolveExternalToken
+  // in src/index.ts) and the legacy guard in http.ts: both have always accepted
+  // AUTH_TOKEN as the owner. REST identity resolution only ever consulted the
+  // users table, whose owner row is seeded from AUTH_TOKEN once at tenant
+  // bootstrap and never tracks it again — so rotating the owner's member token
+  // silently broke the deployment password on every REST and web surface while
+  // it kept working over MCP. Check it first, exactly as the edge does, so the
+  // surfaces agree on what the deployment password means.
+  if (env.AUTH_TOKEN && (await secretEquals(token, env.AUTH_TOKEN))) {
+    return resolveIdentityByUserId(env, "owner");
+  }
   const tokenHash = await hashToken(token);
   const now = Date.now();
   try {

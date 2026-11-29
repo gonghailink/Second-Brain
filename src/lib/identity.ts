@@ -153,33 +153,35 @@ async function secretEquals(a: string, b: string): Promise<boolean> {
 export async function resolveIdentityFromToken(token: string, env: Env): Promise<Identity | null> {
   if (!token) return null;
   await ensureIdentityReady(env);
-  // Deployment-token passthrough, mirroring the MCP edge (resolveExternalToken
-  // in src/index.ts) and the legacy guard in http.ts: both have always accepted
-  // AUTH_TOKEN as the owner. REST identity resolution only ever consulted the
-  // users table, whose owner row is seeded from AUTH_TOKEN once at tenant
-  // bootstrap and never tracks it again — so rotating the owner's member token
-  // silently broke the deployment password on every REST and web surface while
-  // it kept working over MCP. Check it first, exactly as the edge does, so the
-  // surfaces agree on what the deployment password means.
-  if (env.AUTH_TOKEN && (await secretEquals(token, env.AUTH_TOKEN))) {
-    return resolveIdentityByUserId(env, "owner");
-  }
   const tokenHash = await hashToken(token);
   const now = Date.now();
+  let row: IdentityRow | undefined | null;
   try {
     // Read and stamp together to stay within the D1 subrequest budget.
     const [read] = await env.DB.batch<IdentityRow>([
       env.DB.prepare(IDENTITY_SQL).bind(tokenHash),
       env.DB.prepare(LAST_USED_UPDATE_SQL).bind(now, tokenHash, now, LAST_USED_THROTTLE_MS),
     ]);
-    const row = read?.results?.[0];
-    return row ? rowToIdentity(row) : null;
+    row = read?.results?.[0];
   } catch (e) {
     // A last-used write must not make authentication fail; retry the read alone.
     console.error("identity batch failed, retrying the read alone (non-fatal):", e);
-    const row = await env.DB.prepare(IDENTITY_SQL).bind(tokenHash).first<IdentityRow>();
-    return row ? rowToIdentity(row) : null;
+    row = await env.DB.prepare(IDENTITY_SQL).bind(tokenHash).first<IdentityRow>();
   }
+  if (row) return rowToIdentity(row);
+  // Deployment-token passthrough, mirroring the MCP edge (resolveExternalToken
+  // in src/index.ts) and the legacy guard in http.ts: both have always accepted
+  // AUTH_TOKEN as the owner. REST identity resolution otherwise only consults
+  // the users table, whose owner row is seeded from AUTH_TOKEN once at tenant
+  // bootstrap and never tracks it again \u2014 so rotating the owner's member token
+  // silently broke the deployment password on every REST and web surface while
+  // it kept working over MCP. The users table is consulted FIRST so a stored
+  // row always wins; AUTH_TOKEN only resolves when no row matches, which is
+  // exactly the rotated-owner case the seeding leaves behind.
+  if (env.AUTH_TOKEN && (await secretEquals(token, env.AUTH_TOKEN))) {
+    return resolveIdentityByUserId(env, "owner");
+  }
+  return null;
 }
 
 /**

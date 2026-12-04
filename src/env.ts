@@ -13,6 +13,11 @@ export interface Env extends Omit<Cloudflare.Env, "VECTORIZE_GRACE_MS"> {
   // carries the same gw client key, so a deployment that already runs patch
   // #3 needs no second secret. A Worker secret, never a wrangler var.
   CHAT_API_KEY?: string;
+  // Fork patch #7: the brain-activity announcer member's own token, used by
+  // POST /internal/announce to publish digests to the team mesh. A Worker
+  // secret, never a wrangler var. The member is an ordinary team member
+  // (大脑播报员), so this is a member credential, not a master key.
+  MESH_ANNOUNCE_TOKEN?: string;
 }
 
 // Worker version, echoed by GET /health and by MCP initialize (`serverInfo.version`).

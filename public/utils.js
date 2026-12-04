@@ -506,6 +506,8 @@ const NEW_RESERVED_TAG_PREFIXES = [
   // Track 4 (self-protecting): src/quarantine/tags.ts
   'quarantine:',
   'edited-canonical:',
+  // Fork patch #5 (D7 Jev gate): src/jev/tags.ts
+  'jev:',
   // Track 7 (standing memory, decision ledger, commitments): src/tags/t7.ts
   'standing:',
   'ledger:',
@@ -532,6 +534,12 @@ function isRecognizedNewReservedValue(t) {
   if (t.startsWith('quarantine:')) {
     const v = t.slice('quarantine:'.length)
     return v === 'instruction' || v === 'hidden' || v === 'burst' || v === 'capsule' || v === 'too_long'
+  }
+  if (t.startsWith('jev:')) {
+    const v = t.slice('jev:'.length)
+    if (v === 'pass' || v === 'review' || v === 'reject') return true
+    const m = /^score-(\d{1,3})$/.exec(v)
+    return m !== null && Number(m[1]) <= 100
   }
   if (t.startsWith('edited-canonical:')) return /^\d{4}-\d{2}-\d{2}$/.test(t.slice('edited-canonical:'.length))
   if (t.startsWith('standing:')) return t.slice('standing:'.length) === 'active'

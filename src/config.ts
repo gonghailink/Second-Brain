@@ -85,6 +85,21 @@ export const DEFAULTS = {
   // Status changes by one actor inside a 10-minute window before the brief groups them.
   QUARANTINE_STATUS_BURST: 10,
 
+  // ── Jev in-brain gate (src/jev/pass.ts, fork patch #5, PLAN.md D7) ──
+  // The master switch for the trust-verdict gate. "off" is the pre-patch
+  // world; "shadow" judges and audits without tagging or holding; "tag" is
+  // stage 1 (score & tag, never hold); "gate" is stage 2 (a machine-sourced
+  // REJECT is held out of recall). Human entries are never held in any mode.
+  // Flipping this back to "off" (or "tag") is the runtime rollback — no
+  // redeploy needed.
+  JEV_GATE_MODE: "off",
+  // Judgements per pass run. One judgement is one external chat call to the
+  // rule court (55b, ~a minute), so this stays small on purpose.
+  JEV_PASS_LIMIT: 3,
+  // The rule court's model on the external chat line (分庭定座： 规则型 →
+  // nemotron-3-ultra-550b resident via gw /v1).
+  JEV_MODEL: "nvidia/nemotron-3-ultra-550b-a55b",
+
   // ── Capture tuning (src/constants.ts) ──
   TAG_BOOST_STEP: 0.15,
   TAG_BOOST_MAX: 1.5,
@@ -103,6 +118,33 @@ export const DEFAULTS = {
   // ── Models (src/lib/ai.ts) ──
   LLM_MODEL: "@cf/meta/llama-4-scout-17b-16e-instruct",
   EMBEDDING_MODEL: "@cf/baai/bge-small-en-v1.5",
+  // Fork patch #3: where the embedding helpers in src/lib/ai.ts get their vectors. "workers-ai"
+  // (the default) is the shipped path — env.AI.run with a "@cf/" EMBEDDING_MODEL.
+  // "external" sends a non-"@cf/" EMBEDDING_MODEL to the OpenAI-compatible
+  // /embeddings endpoint at EMBEDDING_API_BASE instead (the gw /v1 route to
+  // NVIDIA NIM), truncating each returned vector to EMBEDDING_DIM and
+  // re-normalizing it: Vectorize stores at most 1536 dimensions and the
+  // external model emits more. The endpoint's key is the EMBEDDING_API_KEY
+  // Worker secret (src/env.ts), never a config value.
+  EMBEDDING_PROVIDER: "workers-ai",
+  EMBEDDING_API_BASE: "https://gw.333200.xyz/v1",
+  // Fork patch #4: where chatComplete in src/lib/ai.ts gets the background
+  // chat completions — classification, contradiction and smart-merge
+  // judgements, digests, recall synthesis, insight reasoning and commitment
+  // extraction. "workers-ai" (the default) is the shipped path: env.AI.run
+  // with LLM_MODEL / INSIGHT_LLM_MODEL / WHEN_LLM_MODEL below. "external"
+  // sends those calls to the OpenAI-compatible /chat/completions endpoint at
+  // CHAT_API_BASE instead (the gw /v1 route to NVIDIA NIM), using CHAT_MODEL /
+  // INSIGHT_CHAT_MODEL / WHEN_CHAT_MODEL as the counterparts of the three
+  // Workers AI model settings. The Workers AI settings stay in place either
+  // way: the interactive POST /chat route keeps streaming from LLM_MODEL.
+  // The endpoint's key is the CHAT_API_KEY Worker secret (src/env.ts),
+  // falling back to EMBEDDING_API_KEY — never a config value.
+  CHAT_PROVIDER: "workers-ai",
+  CHAT_API_BASE: "https://gw.333200.xyz/v1",
+  CHAT_MODEL: "nvidia/nemotron-3-ultra-550b-a55b",
+  INSIGHT_CHAT_MODEL: "nvidia/nemotron-3-ultra-550b-a55b",
+  WHEN_CHAT_MODEL: "nvidia/nemotron-3-ultra-550b-a55b",
   // Used only by src/insight/reason.ts's pair-reasoning call — everything
   // else above keeps using LLM_MODEL. See the cost comment on
   // constants.INSIGHT_LLM_MODEL for why this is a separate setting.
@@ -194,7 +236,9 @@ export const DEFAULTS = {
   STANDING_MAX: 50,
   // Dimension of DEFAULTS.EMBEDDING_MODEL's vectors (bge-small-en-v1.5). Threaded explicitly
   // into the standing cache codec/build rather than hard-coded there, so a future embedding
-  // model change updates both together.
+  // model change updates both together. On the external path (fork patch #3, above) it is
+  // the stored dimension instead: longer returned vectors are truncated to it and
+  // re-normalized, so overriding it must land together with a Vectorize index built for it.
   EMBEDDING_DIM: 384,
 
   // ── Decision ledger (src/decisions/*, Track 7, T-0089.7.2) ──
@@ -266,6 +310,10 @@ export const RULES: Record<ConfigKey, Rule> = {
   QUARANTINE_WRITE_BURST: { kind: "number", min: 5, max: 1000, integer: true },
   QUARANTINE_STATUS_BURST: { kind: "number", min: 3, max: 1000, integer: true },
 
+  JEV_GATE_MODE: { kind: "string" },
+  JEV_PASS_LIMIT: { kind: "number", min: 1, max: 20, integer: true },
+  JEV_MODEL: { kind: "string" },
+
   TAG_BOOST_STEP: { kind: "number", min: 0, max: 1 },
   TAG_BOOST_MAX: { kind: "number", min: 1, max: 5 },
   CONTRADICTION_IMPORTANCE_STEP: { kind: "number", min: 0, max: 5 },
@@ -277,6 +325,13 @@ export const RULES: Record<ConfigKey, Rule> = {
 
   LLM_MODEL: { kind: "string" },
   EMBEDDING_MODEL: { kind: "string" },
+  EMBEDDING_PROVIDER: { kind: "string" },
+  EMBEDDING_API_BASE: { kind: "string" },
+  CHAT_PROVIDER: { kind: "string" },
+  CHAT_API_BASE: { kind: "string" },
+  CHAT_MODEL: { kind: "string" },
+  INSIGHT_CHAT_MODEL: { kind: "string" },
+  WHEN_CHAT_MODEL: { kind: "string" },
   INSIGHT_LLM_MODEL: { kind: "string" },
   WHEN_LLM_MODEL: { kind: "string" },
   TEAM_DEFAULT_WORKSPACE: { kind: "string" },
@@ -313,6 +368,10 @@ function isValidTimeZone(value: string): boolean {
     return false;
   }
 }
+
+export const JEV_GATE_MODES = ["off", "shadow", "tag", "gate"] as const;
+export type JevGateMode = (typeof JEV_GATE_MODES)[number];
+export const isJevGateMode = (value: unknown): value is JevGateMode => (JEV_GATE_MODES as readonly unknown[]).includes(value);
 
 export const RERANK_MODES = ["off", "on", "auto"] as const;
 export type RerankMode = (typeof RERANK_MODES)[number];

@@ -130,26 +130,58 @@ async function ensureIdentityReady(env: Env): Promise<void> {
   await ensureTenantBootstrap(env);
 }
 
+/**
+ * Constant-time equality for two secrets, compared through their SHA-256
+ * digests so the loop runs over a fixed 32 bytes whatever the input lengths.
+ * Used only for the AUTH_TOKEN passthrough below, where the presented value is
+ * compared against the deployment password itself rather than a stored hash.
+ */
+async function secretEquals(a: string, b: string): Promise<boolean> {
+  const enc = new TextEncoder();
+  const [da, db] = await Promise.all([
+    crypto.subtle.digest("SHA-256", enc.encode(a)),
+    crypto.subtle.digest("SHA-256", enc.encode(b)),
+  ]);
+  const va = new Uint8Array(da);
+  const vb = new Uint8Array(db);
+  let diff = 0;
+  for (let i = 0; i < va.length; i++) diff |= va[i] ^ vb[i];
+  return diff === 0;
+}
+
 /** Resolve identity from a bearer token string (no Request wrapper). */
 export async function resolveIdentityFromToken(token: string, env: Env): Promise<Identity | null> {
   if (!token) return null;
   await ensureIdentityReady(env);
   const tokenHash = await hashToken(token);
   const now = Date.now();
+  let row: IdentityRow | undefined | null;
   try {
     // Read and stamp together to stay within the D1 subrequest budget.
     const [read] = await env.DB.batch<IdentityRow>([
       env.DB.prepare(IDENTITY_SQL).bind(tokenHash),
       env.DB.prepare(LAST_USED_UPDATE_SQL).bind(now, tokenHash, now, LAST_USED_THROTTLE_MS),
     ]);
-    const row = read?.results?.[0];
-    return row ? rowToIdentity(row) : null;
+    row = read?.results?.[0];
   } catch (e) {
     // A last-used write must not make authentication fail; retry the read alone.
     console.error("identity batch failed, retrying the read alone (non-fatal):", e);
-    const row = await env.DB.prepare(IDENTITY_SQL).bind(tokenHash).first<IdentityRow>();
-    return row ? rowToIdentity(row) : null;
+    row = await env.DB.prepare(IDENTITY_SQL).bind(tokenHash).first<IdentityRow>();
   }
+  if (row) return rowToIdentity(row);
+  // Deployment-token passthrough, mirroring the MCP edge (resolveExternalToken
+  // in src/index.ts) and the legacy guard in http.ts: both have always accepted
+  // AUTH_TOKEN as the owner. REST identity resolution otherwise only consults
+  // the users table, whose owner row is seeded from AUTH_TOKEN once at tenant
+  // bootstrap and never tracks it again \u2014 so rotating the owner's member token
+  // silently broke the deployment password on every REST and web surface while
+  // it kept working over MCP. The users table is consulted FIRST so a stored
+  // row always wins; AUTH_TOKEN only resolves when no row matches, which is
+  // exactly the rotated-owner case the seeding leaves behind.
+  if (env.AUTH_TOKEN && (await secretEquals(token, env.AUTH_TOKEN))) {
+    return resolveIdentityByUserId(env, "owner");
+  }
+  return null;
 }
 
 /**

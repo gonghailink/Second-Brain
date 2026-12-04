@@ -3,9 +3,25 @@
 // and per-deploy vars can override it.
 export interface Env extends Omit<Cloudflare.Env, "VECTORIZE_GRACE_MS"> {
   VECTORIZE_GRACE_MS?: string;
+  // Fork patch #3: bearer key for the external embeddings endpoint named by
+  // config EMBEDDING_API_BASE, used only when EMBEDDING_PROVIDER is "external".
+  // A Worker secret, never a wrangler var — it stays out of the repo.
+  EMBEDDING_API_KEY?: string;
+  // Fork patch #4: bearer key for the external chat endpoint named by
+  // config CHAT_API_BASE, used only when CHAT_PROVIDER is "external".
+  // Optional even then: chatComplete falls back to EMBEDDING_API_KEY, which
+  // carries the same gw client key, so a deployment that already runs patch
+  // #3 needs no second secret. A Worker secret, never a wrangler var.
+  CHAT_API_KEY?: string;
+  // Fork patch #7: the brain-activity announcer member's own token, used by
+  // POST /internal/announce to publish digests to the team mesh. A Worker
+  // secret, never a wrangler var. The member is an ordinary team member
+  // (大脑播报员), so this is a member credential, not a master key.
+  MESH_ANNOUNCE_TOKEN?: string;
 }
 
-// Worker version, echoed by GET /health. The desktop app compares this against
-// the version it bundles to offer a one-click "update your Second Brain".
+// Worker version, echoed by GET /health and by MCP initialize (`serverInfo.version`).
+// The desktop app compares this against the version it bundles to offer a one-click
+// "update your Second Brain", and the app version files carry this same number.
 // Bump (semver) when the Worker changes; see installer/README "Worker versioning".
-export const SB_VERSION = "4.0.3";
+export const SB_VERSION = "4.0.7";

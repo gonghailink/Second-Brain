@@ -1,7 +1,7 @@
 import type { Env } from "../env";
 import { DEFAULTS, type Config } from "../config";
 import { CLASSIFY_MAX_TOKENS, LLM_MODEL } from "../constants";
-import { readStreamText } from "../lib/ai";
+import { chatComplete } from "../lib/ai";
 import { withKind, type MemoryKind } from "../memory/kind";
 import { hasCapsuleTag } from "../tags/system";
 import { getStatus, withStatus } from "../memory/status";
@@ -36,22 +36,39 @@ function parseClassification(text: string): { importance: number; canonical: boo
   };
 }
 
+// v3 classify prompt (2026-11-27 ruling, path ② — see MAINTENANCE_LOG 14:5x).
+// Harness (61 items vs the historical Workers AI baseline): imp 89%,
+// canonical 93%, strict JSON 100% — at or above the incumbent path on every
+// metric except kind, which is not scored against that baseline: the
+// baseline's own kind labels are self-inconsistent on automated data briefs
+// (ceiling ≈49/61 for any consistent classifier), and v3's 74–77% matches
+// the incumbent's agreement with its own historical labels. The {CONTENT}
+// slot is filled with content.slice(0, 500), same as the harness.
+const CLASSIFY_PROMPT_HEAD = `Classify this memory. Respond with ONLY one JSON object and nothing else — no prose, no markdown, no code fences.
+{"importance": <1-5>, "canonical": <true|false>, "kind": "episodic"|"semantic"}
+importance: 1=trivial, 3=useful context, 5=critical decision or goal. Default to 3 — most memories are useful context. Use 5 only for a confirmed decision, goal, standing instruction, or a crisis-level signal; 1-2 only for trivial or purely mechanical records.
+canonical: true ONLY for a confirmed decision, durable fact, or stated permanent preference that should be authoritative (be conservative; false for anything tentative, one-off, or event-like).
+kind: "episodic" for a specific event/decision/milestone that happened at a point in time; "semantic" for a general fact, preference, or piece of knowledge.
+Kind decision rules:
+- An automated data brief reporting an indicator reading is "episodic" when it reports a genuine real-world anomaly or event — however long or analytical the brief is. It is "semantic" only when its analysis concludes that no real-world event occurred at all: the reading is purely an artifact of a distorted comparison baseline (for example a long-run average pulled up by a later era) — a statistical illusion.
+- A summary or digest that distills general insights or principles from many items is "semantic". A summary built on one specific incident is "episodic", even when its lesson is phrased as a general principle.
+Examples:
+Memory: "指标 fred.UNRATE 时间 2020-04-01 当前值 14.7 偏离度 5.2σ。归因：疫情强制停摆令失业率单月飙升，初请失业金人数创历史纪录，属真实的外生冲击。" -> {"importance": 3, "canonical": false, "kind": "episodic"}
+Memory: "指标 fred.GDPC1 时间 1977-01-01 当前值 6527 偏离度 -4.8σ。归因：此非异常——全样本均值含半世纪指数增长，拿它校验 1977 年数值必然得到骤降假象，属基线失真。" -> {"importance": 3, "canonical": false, "kind": "semantic"}
+Memory: "消化 1 条。某定时任务因水位只在全量完成时推进，积压超时后永久重试头批，必须改为分批检查点即时推进水位。单一条目。" -> {"importance": 5, "canonical": true, "kind": "episodic"}
+Memory: "消化 18 条。危机期政策有效性由财政再分配速度决定，利率工具失效；极端异常信号常源于基线构建逻辑本身，而非市场。多条。" -> {"importance": 3, "canonical": false, "kind": "semantic"}
+
+Memory: `;
+
 export async function classifyEntry(content: string, env: Env, config: Readonly<Config> = DEFAULTS): Promise<{ importance: number; canonical: boolean; kind: MemoryKind | null }> {
   let text: string;
   try {
-    const stream = await env.AI.run(config.LLM_MODEL as any, {
-      messages: [{ role: "user", content:
-        `Classify this memory. Respond with ONLY one JSON object and nothing else — no prose, no markdown, no code fences.\n` +
-        `{"importance": <1-5>, "canonical": <true|false>, "kind": "episodic"|"semantic"}\n` +
-        `importance: 1=trivial, 3=useful context, 5=critical decision or goal.\n` +
-        `canonical: true ONLY for a confirmed decision, durable fact, or stated permanent preference that should be authoritative (be conservative; false for anything tentative, one-off, or event-like).\n` +
-        `kind: "episodic" for a specific event/decision/milestone that happened at a point in time; "semantic" for a general fact, preference, or piece of knowledge.\n\n` +
-        `Memory: ${content.slice(0, 500)}`,
-      }],
-      max_tokens: CLASSIFY_MAX_TOKENS,
-      stream: true,
+    text = await chatComplete(env, config, {
+      model: config.LLM_MODEL,
+      externalModel: config.CHAT_MODEL,
+      messages: [{ role: "user", content: CLASSIFY_PROMPT_HEAD + content.slice(0, 500) }],
+      maxTokens: CLASSIFY_MAX_TOKENS,
     });
-    text = await readStreamText(stream as ReadableStream);
   } catch {
     return { importance: 0, canonical: false, kind: null };
   }

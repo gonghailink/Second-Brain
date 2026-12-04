@@ -30,7 +30,10 @@ export type EntryEventName =
   // Track 4 (16-t3-t4-trust-spec.md 5.4, 5.6): a write's scorer quarantined it out of recall, or a
   // person or agent released a hold via undo.
   | "held"
-  | "released";
+  | "released"
+  // Fork patch #5 (D7): the Jev gate pass judged this entry; the payload is
+  // the verdict of record (score, band, hard gate, court, criteria version).
+  | "jev_verdict";
 
 /** Where a change came from. Recorded on every version and on the events the domain layer writes. */
 export type AuditChannel = "rest" | "mcp" | `system:${string}` | "unspecified";

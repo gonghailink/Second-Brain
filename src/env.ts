@@ -15,7 +15,8 @@ export interface Env extends Omit<Cloudflare.Env, "VECTORIZE_GRACE_MS"> {
   CHAT_API_KEY?: string;
 }
 
-// Worker version, echoed by GET /health. The desktop app compares this against
-// the version it bundles to offer a one-click "update your Second Brain".
+// Worker version, echoed by GET /health and by MCP initialize (`serverInfo.version`).
+// The desktop app compares this against the version it bundles to offer a one-click
+// "update your Second Brain", and the app version files carry this same number.
 // Bump (semver) when the Worker changes; see installer/README "Worker versioning".
-export const SB_VERSION = "4.0.4";
+export const SB_VERSION = "4.0.7";

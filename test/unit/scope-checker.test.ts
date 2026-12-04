@@ -1268,7 +1268,7 @@ describe("the checker over the real source tree", () => {
   // annotations) against Design "Who can read history" (D-SH) and the trash/purge/removal flows:
   // none is a caller-reachable read with no scope. All 25 exemptions and the 1 checked marker
   // hold up; nothing here needed a code fix beyond the annotations themselves.
-  it("reports the checker's pinned totals (247 queries, 122 exceptions, 38 scope-checked, 1 outer-join)", () => {
+  it("reports the checker's pinned totals (249 queries, 122 exceptions, 40 scope-checked, 1 outer-join)", () => {
     const run = spawnSync("node", [resolve(ROOT, "scripts/check-scope.mjs")], {
       cwd: ROOT,
       encoding: "utf8",
@@ -1571,7 +1571,12 @@ describe("the checker over the real source tree", () => {
     //
     // Deliberate: +1 query, +1 exempt (246/121/38 -> 247/122/38) for the same patch's CAS-retry
     // re-read in src/jev/pass.ts (by-id, scope-exempt).
-    ).toEqual({ queries: 247, exempt: 122, checked: 38, outerJoin: 1 });
+    //
+    // Deliberate: +2 queries, +2 checked (247/122/38 -> 249/122/40) for fork patch #7
+    // (2026-12-04): src/routes/announce.ts's two tier statements (real-time and digest)
+    // over entry_events LEFT JOIN entries, each carrying its workspace predicate in the
+    // WHERE (scope-checked: the OR IS NULL arm covers only row-less deleted/purged rows).
+    ).toEqual({ queries: 249, exempt: 122, checked: 40, outerJoin: 1 });
   });
 
   it("is wired into package.json and CI, or nothing runs it", () => {

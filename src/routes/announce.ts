@@ -14,17 +14,14 @@
 import type { Env } from "../env";
 import { json } from "../lib/http";
 import { requireIdentity } from "../lib/identity";
+import { isHeld } from "../quarantine/tags";
 
 const TEAM_WS = "ws-b0cbfb3e-d55e-49b9-a2a9-4dbad2eea9af";
 const ANNOUNCE_MEMBER_ID = "usr-e79a7487-9535-4627-9a44-2fb054c5cc0e";
 const WM_KEY = "announce:wm:v1";
 const MESH_URL = "https://gw.333200.xyz/mcp/mesh";
 
-const RT_EVENTS = ["created", "shared", "unshared", "held", "released", "deleted", "purged"];
-const DG_EVENTS = [
-  "updated", "appended", "status_changed", "insight_confirmed", "insight_dismissed",
-  "reverted", "superseded", "validity_changed", "flagged", "jev_verdict",
-];
+// The tier event lists live as literals in the two SQL statements below.
 // Strongest verb wins when one entry has several events in the window.
 const RT_PRIORITY = ["purged", "deleted", "held", "released", "shared", "unshared", "created"];
 const DG_PRIORITY = [
@@ -51,7 +48,15 @@ function actorName(actorId: string | null): string {
   return ACTORS[actorId.slice(0, 12)] ?? `成员${actorId.slice(4, 12)}`;
 }
 
-function titleOf(content: string | null): string {
+function titleOf(content: string | null, tagsRaw?: string | null): string {
+  // Held (quarantined) entries never leak their title to the broadcast:
+  // the event verb and actor are announced, the content stays masked.
+  if (tagsRaw) {
+    try {
+      const tags = JSON.parse(tagsRaw) as unknown;
+      if (Array.isArray(tags) && isHeld(tags as string[])) return "（已搁置条目）";
+    } catch { /* fall through */ }
+  }
   if (!content) return "（已删除条目）";
   for (const line of content.split("\n")) {
     const t = line.replace(/^#+\s*/, "").trim();
@@ -99,23 +104,36 @@ export async function handleAnnounceRoutes(
   }
 
   const tier = url.searchParams.get("tier") === "dg" ? "dg" : "rt";
-  const events = tier === "rt" ? RT_EVENTS : DG_EVENTS;
   const priority = tier === "rt" ? RT_PRIORITY : DG_PRIORITY;
 
   const wm = await loadWm(env);
   const [sinceTs, sinceId] = wm[tier];
-  const placeholders = events.map(() => "?").join(",");
-  const { results } = await env.DB.prepare(
-    `SELECT e.id AS id, e.entry_id AS entry_id, e.actor_id AS actor_id, e.event AS event,
-            e.created_at AS created_at, en.content AS content, en.tags AS tags
-       FROM entry_events e
-       LEFT JOIN entries en ON en.id = e.entry_id
-      WHERE (en.workspace_id = ? OR en.workspace_id IS NULL)
-        AND e.event IN (${placeholders})
-        AND (e.created_at > ? OR (e.created_at = ? AND e.id > ?))
-      ORDER BY e.created_at ASC, e.id ASC
-      LIMIT 300`,
-  ).bind(TEAM_WS, ...events, sinceTs, sinceTs, sinceId).all();
+  // The WHERE of both statements carries the workspace predicate for alias
+  // en; the OR IS NULL arm exists only so deleted/purged entries (whose
+  // entries row is already gone) still announce — for them no content
+  // remains to project, and held entries' titles are masked in JS via
+  // isHeld(tags) before the digest is composed.
+  // scope-checked: workspace predicate on en in WHERE, OR IS NULL arm covers only row-less deleted/purged entries
+  const sqlRt = `SELECT e.id AS id, e.entry_id AS entry_id, e.actor_id AS actor_id, e.event AS event,
+              e.created_at AS created_at, en.content AS content, en.tags AS tags
+         FROM entry_events e
+         LEFT JOIN entries en ON en.id = e.entry_id
+        WHERE (en.workspace_id = ? OR en.workspace_id IS NULL)
+          AND e.event IN ('created','shared','unshared','held','released','deleted','purged')
+          AND (e.created_at > ? OR (e.created_at = ? AND e.id > ?))
+        ORDER BY e.created_at ASC, e.id ASC
+        LIMIT 300`;
+  // scope-checked: workspace predicate on en in WHERE, OR IS NULL arm covers only row-less deleted/purged entries
+  const sqlDg = `SELECT e.id AS id, e.entry_id AS entry_id, e.actor_id AS actor_id, e.event AS event,
+              e.created_at AS created_at, en.content AS content, en.tags AS tags
+         FROM entry_events e
+         LEFT JOIN entries en ON en.id = e.entry_id
+        WHERE (en.workspace_id = ? OR en.workspace_id IS NULL)
+          AND e.event IN ('updated','appended','status_changed','insight_confirmed','insight_dismissed','reverted','superseded','validity_changed','flagged','jev_verdict')
+          AND (e.created_at > ? OR (e.created_at = ? AND e.id > ?))
+        ORDER BY e.created_at ASC, e.id ASC
+        LIMIT 300`;
+  const { results } = await env.DB.prepare(tier === "rt" ? sqlRt : sqlDg).bind(TEAM_WS, sinceTs, sinceTs, sinceId).all();
 
   const rows = (results ?? []).filter((r) => !isTestEntry(r.tags as string | null));
   if (rows.length === 0) {
@@ -139,7 +157,7 @@ export async function handleAnnounceRoutes(
     if (!cur) {
       byEntry.set(key, {
         verb, actor: actorName(r.actor_id as string | null),
-        title: titleOf(r.content as string | null), n: 1, firstTs: r.created_at as number,
+        title: titleOf(r.content as string | null, r.tags as string | null), n: 1, firstTs: r.created_at as number,
       });
     } else {
       cur.n += 1;

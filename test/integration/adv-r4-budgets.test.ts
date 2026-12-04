@@ -165,7 +165,9 @@ describe("R4-B1 (re-graded MINOR): the whole scheduled() invocation's real cost,
     // MOVED 24 -> 25 (T-0089.2.3): the staleness pass now resolves config every night, for its own
     // volatility thresholds (STALE_AFTER_DAYS_VOLATILE/STATE), not only on a deferred-rows night.
     // MOVED 25 -> 26 (FX3 finding 2): runNightlyCleanup's unconditional PENDING_DELETES_KV_KEY read.
-    expect(L.kv.length).toBe(26);
+    // MOVED 26 -> 27 (fork patch #5, D7, 2026-11-28): the Jev pass resolves config every night
+    // (one KV read) for JEV_GATE_MODE; with the gate off that is its whole cost.
+    expect(L.kv.length).toBe(27);
     // The cron makes no external (non-Cloudflare) fetches at all, so it is nowhere near the
     // separate 50-external-fetch cap either.
     expect(fetchSpy).not.toHaveBeenCalled();
@@ -189,7 +191,8 @@ describe("R4-B1 (re-graded MINOR): the whole scheduled() invocation's real cost,
     // pass's own resolveConfig KV read, added then removed with rescan.ts itself.
     // MOVED 21 -> 22 (T-0089.2.3): the staleness pass now resolves config every night.
     // MOVED 22 -> 23 (FX3 finding 2): runNightlyCleanup's unconditional PENDING_DELETES_KV_KEY read.
-    expect(L.kv.length).toBe(23);
+    // MOVED 23 -> 24 (fork patch #5, D7, 2026-11-28): the Jev pass's nightly resolveConfig KV read.
+    expect(L.kv.length).toBe(24);
   });
 });
 

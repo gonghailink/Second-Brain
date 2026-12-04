@@ -69,8 +69,12 @@ describe("public/utils.js hides both prefixes", () => {
   });
 });
 
-describe("NOT_HELD_SQL excludes a row only for the five exact reasons this Worker writes", () => {
-  const REASONS = ["instruction", "hidden", "burst", "capsule", "too_long"];
+describe("NOT_HELD_SQL excludes a row only for the exact reasons this Worker writes", () => {
+  // Fork patch #5 (D7) spec revision: "jev" joins the original five — the Jev
+  // gate pass holds a machine-sourced REJECT under quarantine:jev, written
+  // only by src/jev/pass.ts. The invariant this suite guards is unchanged:
+  // exactly the reasons in HOLD_REASONS, nothing else, ever.
+  const REASONS = ["instruction", "hidden", "burst", "capsule", "too_long", "jev"];
 
   it("matches the exact literal: one exact-format NOT LIKE clause per HoldReason, ANDed, ESCAPEd", () => {
     expect(NOT_HELD_SQL).toBe(
@@ -117,7 +121,7 @@ describe("isHeld / heldReason / withHold", () => {
     // the earlier "defense in depth" version of this rule (this suite's own prior iteration) was
     // itself a cloud-review MAJOR: it let a 3.7 row that happened to carry BOTH a quarantine:-
     // prefixed tag and an unrelated status:draft (a capsule-defining row, for one) become
-    // permanently held. Simpler and correct: exactly the five reasons, nothing else, ever.
+    // permanently held. Simpler and correct: exactly the recognized reasons, nothing else, ever.
     expect(isHeld([`${QUARANTINE_TAG_PREFIX}some-future-reason`, "status:draft"])).toBe(false);
     expect(isHeld([`${QUARANTINE_TAG_PREFIX}some-future-reason`])).toBe(false);
     expect(heldReason([`${QUARANTINE_TAG_PREFIX}some-future-reason`, "status:draft"])).toBeNull();

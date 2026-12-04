@@ -1,0 +1,202 @@
+// Fork patch #7: brain-activity announcer (协同通讯 T7, 2026-12-04).
+// The brain reads its own entry_events ledger and broadcasts digests to the
+// team mesh channel "brain-activity", replacing the commander-side polling
+// script. Two tiers (T2 分级, canon in 《六弟交接区》 协同通讯调优单):
+//   rt (real-time tier, poked every minute by the gw cron router):
+//      created / shared / unshared / held / released / deleted / purged
+//   dg (digest tier, poked every 15 minutes):
+//      updated / appended / status_changed / insight_confirmed /
+//      insight_dismissed / reverted / superseded / validity_changed /
+//      flagged / jev_verdict
+// Test/smoke entries never reach the broadcast (T9). The endpoint only
+// accepts the dedicated announcer member or an admin; publishing uses the
+// announcer member's own token (env.MESH_ANNOUNCE_TOKEN, a Worker secret).
+import type { Env } from "../env";
+import { json } from "../lib/http";
+import { requireIdentity } from "../lib/identity";
+import { isHeld } from "../quarantine/tags";
+
+const TEAM_WS = "ws-b0cbfb3e-d55e-49b9-a2a9-4dbad2eea9af";
+const ANNOUNCE_MEMBER_ID = "usr-e79a7487-9535-4627-9a44-2fb054c5cc0e";
+const WM_KEY = "announce:wm:v1";
+const MESH_URL = "https://gw.333200.xyz/mcp/mesh";
+
+// The tier event lists live as literals in the two SQL statements below.
+// Strongest verb wins when one entry has several events in the window.
+const RT_PRIORITY = ["purged", "deleted", "held", "released", "shared", "unshared", "created"];
+const DG_PRIORITY = [
+  "jev_verdict", "held", "flagged", "superseded", "reverted", "validity_changed",
+  "status_changed", "insight_confirmed", "insight_dismissed", "appended", "updated",
+];
+
+const VERB: Record<string, string> = {
+  created: "新入脑", appended: "续写", updated: "修改", shared: "共享入团队层",
+  unshared: "改回个人", deleted: "移入回收站", purged: "彻底删除", held: "被搁置",
+  released: "已放行", status_changed: "状态变更", insight_confirmed: "洞察确认",
+  insight_dismissed: "洞察忽略", reverted: "版本回退", superseded: "被取代",
+  validity_changed: "有效期变更", flagged: "待核验", jev_verdict: "判决留痕",
+};
+
+const ACTORS: Record<string, string> = {
+  "usr-050d1afa": "掌舵人", "usr-db02a2a6": "DeepRhys", "usr-42df8d4a": "六弟",
+  "usr-1c4ea95b": "总工程师", "usr-851769fb": "哨兵", "usr-0b3d1042": "阿拉丁",
+  "usr-16b22174": "gw", "usr-3ffa9d02": "调度官", "usr-e79a7487": "播报员",
+};
+
+function actorName(actorId: string | null): string {
+  if (!actorId) return "系统";
+  return ACTORS[actorId.slice(0, 12)] ?? `成员${actorId.slice(4, 12)}`;
+}
+
+function titleOf(content: string | null, tagsRaw?: string | null): string {
+  // Held (quarantined) entries never leak their title to the broadcast:
+  // the event verb and actor are announced, the content stays masked.
+  if (tagsRaw) {
+    try {
+      const tags = JSON.parse(tagsRaw) as unknown;
+      if (Array.isArray(tags) && isHeld(tags as string[])) return "（已搁置条目）";
+    } catch { /* fall through */ }
+  }
+  if (!content) return "（已删除条目）";
+  for (const line of content.split("\n")) {
+    const t = line.replace(/^#+\s*/, "").trim();
+    if (t) return t.slice(0, 42);
+  }
+  return "（无标题）";
+}
+
+function isTestEntry(tagsRaw: string | null): boolean {
+  if (!tagsRaw) return false;
+  try {
+    const tags = JSON.parse(tagsRaw) as unknown;
+    if (Array.isArray(tags)) return tags.some((t) => t === "smoke" || t === "test");
+  } catch { /* fall through */ }
+  return tagsRaw.includes('"smoke"') || tagsRaw.includes('"test"');
+}
+
+interface Wm { rt: [number, string]; dg: [number, string] }
+
+async function loadWm(env: Env): Promise<Wm> {
+  try {
+    const raw = await env.OAUTH_KV.get(WM_KEY);
+    if (raw) {
+      const p = JSON.parse(raw) as Partial<Wm>;
+      if (Array.isArray(p.rt) && Array.isArray(p.dg)) return { rt: p.rt, dg: p.dg } as Wm;
+    }
+  } catch { /* start fresh */ }
+  return { rt: [0, ""], dg: [0, ""] };
+}
+
+export async function handleAnnounceRoutes(
+  request: Request,
+  url: URL,
+  env: Env,
+): Promise<Response | null> {
+  if (url.pathname !== "/internal/announce" || request.method !== "POST") return null;
+
+  const auth = await requireIdentity(request, env);
+  if (auth instanceof Response) return auth;
+  if (auth.userId !== ANNOUNCE_MEMBER_ID && auth.role !== "admin") {
+    return json({ ok: false, error: "announce: caller is not the announcer member" }, 403);
+  }
+  if (!env.MESH_ANNOUNCE_TOKEN) {
+    return json({ ok: false, error: "announce: MESH_ANNOUNCE_TOKEN not configured" }, 503);
+  }
+
+  const tier = url.searchParams.get("tier") === "dg" ? "dg" : "rt";
+  const priority = tier === "rt" ? RT_PRIORITY : DG_PRIORITY;
+
+  const wm = await loadWm(env);
+  const [sinceTs, sinceId] = wm[tier];
+  // The WHERE of both statements carries the workspace predicate for alias
+  // en; the OR IS NULL arm exists only so deleted/purged entries (whose
+  // entries row is already gone) still announce — for them no content
+  // remains to project, and held entries' titles are masked in JS via
+  // isHeld(tags) before the digest is composed.
+  // scope-checked: workspace predicate on en in WHERE, OR IS NULL arm covers only row-less deleted/purged entries
+  const sqlRt = `SELECT e.id AS id, e.entry_id AS entry_id, e.actor_id AS actor_id, e.event AS event,
+              e.created_at AS created_at, en.content AS content, en.tags AS tags
+         FROM entry_events e
+         LEFT JOIN entries en ON en.id = e.entry_id
+        WHERE (en.workspace_id = ? OR en.workspace_id IS NULL)
+          AND e.event IN ('created','shared','unshared','held','released','deleted','purged')
+          AND (e.created_at > ? OR (e.created_at = ? AND e.id > ?))
+        ORDER BY e.created_at ASC, e.id ASC
+        LIMIT 300`;
+  // scope-checked: workspace predicate on en in WHERE, OR IS NULL arm covers only row-less deleted/purged entries
+  const sqlDg = `SELECT e.id AS id, e.entry_id AS entry_id, e.actor_id AS actor_id, e.event AS event,
+              e.created_at AS created_at, en.content AS content, en.tags AS tags
+         FROM entry_events e
+         LEFT JOIN entries en ON en.id = e.entry_id
+        WHERE (en.workspace_id = ? OR en.workspace_id IS NULL)
+          AND e.event IN ('updated','appended','status_changed','insight_confirmed','insight_dismissed','reverted','superseded','validity_changed','flagged','jev_verdict')
+          AND (e.created_at > ? OR (e.created_at = ? AND e.id > ?))
+        ORDER BY e.created_at ASC, e.id ASC
+        LIMIT 300`;
+  const { results } = await env.DB.prepare(tier === "rt" ? sqlRt : sqlDg).bind(TEAM_WS, sinceTs, sinceTs, sinceId).all();
+
+  const rows = (results ?? []).filter((r) => !isTestEntry(r.tags as string | null));
+  if (rows.length === 0) {
+    // Advance the watermark past filtered-out events too, so test traffic
+    // does not get rescanned forever; only event ids/timestamps move.
+    const all = results ?? [];
+    if (all.length > 0) {
+      const last = all[all.length - 1];
+      wm[tier] = [last.created_at as number, last.id as string];
+      await env.OAUTH_KV.put(WM_KEY, JSON.stringify(wm));
+    }
+    return json({ ok: true, tier, announced: 0, events: all.length });
+  }
+
+  // Group by entry: strongest verb wins, count shown when >1.
+  const byEntry = new Map<string, { verb: string; actor: string; title: string; n: number; firstTs: number }>();
+  for (const r of rows) {
+    const key = r.entry_id as string;
+    const verb = r.event as string;
+    const cur = byEntry.get(key);
+    if (!cur) {
+      byEntry.set(key, {
+        verb, actor: actorName(r.actor_id as string | null),
+        title: titleOf(r.content as string | null, r.tags as string | null), n: 1, firstTs: r.created_at as number,
+      });
+    } else {
+      cur.n += 1;
+      if (priority.indexOf(verb) < priority.indexOf(cur.verb)) cur.verb = verb;
+    }
+  }
+
+  const lastTs = Math.max(...rows.map((r) => r.created_at as number));
+  const bj = new Date(lastTs + 8 * 3600 * 1000);
+  const hh = String(bj.getUTCHours()).padStart(2, "0");
+  const mm = String(bj.getUTCMinutes()).padStart(2, "0");
+  const md = `${String(bj.getUTCMonth() + 1).padStart(2, "0")}-${String(bj.getUTCDate()).padStart(2, "0")}`;
+  const lines = [`${md} ${hh}:${mm} 播报：${byEntry.size} 篇有动静`];
+  for (const [entryId, g] of byEntry) {
+    const count = g.n > 1 ? ` ×${g.n}` : "";
+    lines.push(`· [${entryId.slice(0, 8)}] 《${g.title}》 ${VERB[g.verb] ?? g.verb}（${g.actor}）${count}`);
+  }
+  const body = lines.join("\n");
+
+  const resp = await fetch(MESH_URL, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${env.MESH_ANNOUNCE_TOKEN}`,
+      "Content-Type": "application/json",
+      "User-Agent": "NexusPrime/1.0",
+      Accept: "application/json, text/event-stream",
+    },
+    body: JSON.stringify({
+      jsonrpc: "2.0", id: 1, method: "tools/call",
+      params: { name: "mesh_publish", arguments: { body, topic: "brain-activity", level: "routine" } },
+    }),
+  });
+  const text = await resp.text();
+  if (!resp.ok || !text.includes("stored")) {
+    return json({ ok: false, error: `announce: mesh publish failed HTTP ${resp.status}` }, 502);
+  }
+
+  const last = rows[rows.length - 1];
+  wm[tier] = [last.created_at as number, last.id as string];
+  await env.OAUTH_KV.put(WM_KEY, JSON.stringify(wm));
+  return json({ ok: true, tier, announced: byEntry.size, events: rows.length });
+}

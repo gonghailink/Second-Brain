@@ -1,7 +1,7 @@
 import type { Env } from "../env";
 import { DEFAULTS, type Config } from "../config";
 import { LLM_MODEL, INSIGHT_MAX_TOKENS } from "../constants";
-import { readStreamText } from "../lib/ai";
+import { chatComplete } from "../lib/ai";
 
 export async function synthesizeInsight(
   query: string,
@@ -31,12 +31,12 @@ Write a brief insight (2-4 sentences).`;
 
   let insight = "";
   try {
-    const stream = await (env.AI as any).run(config.LLM_MODEL as any, {
+    insight = await chatComplete(env, config, {
+      model: config.LLM_MODEL,
+      externalModel: config.CHAT_MODEL,
       messages: [{ role: "user", content: prompt }],
-      max_tokens: INSIGHT_MAX_TOKENS,
-      stream: true,
+      maxTokens: INSIGHT_MAX_TOKENS,
     });
-    insight = await readStreamText(stream as ReadableStream);
   } catch (e) {
     console.error("synthesizeInsight LLM call failed (non-fatal):", e);
   }

@@ -1,7 +1,8 @@
 import { hasCapsuleTag } from "../tags/system";
 import { deleteEntryVectors, persistPendingVectorDeletes } from "../vectorize/batch";
 import type { Env } from "../env";
-import { readOverrides, resetOverride, resolveConfig } from "../config";
+import { readOverrides, resetOverride, resolveConfig, isJevGateMode } from "../config";
+import { runJevPass } from "../jev/pass";
 import { SB_VERSION } from "../env";
 import { COMPRESSION_MIN_AGE_MS, compressionEligibilitySql, isTopicTagSql } from "../compression/eligibility";
 import { intParam, json } from "../lib/http";
@@ -1815,6 +1816,32 @@ export async function handleAdminRoutes(
     }
 
     return json({ ok: true, candidates });
+  }
+
+  // POST /jev/run, run one Jev gate pass on demand, right now (fork patch
+  // #5, PLAN.md D7). The nightly maintenance invocation runs the same
+  // function with config defaults; this route exists to prime and to trial
+  // the gate: the body may override the mode for this run only
+  // ({mode: "shadow"|"tag"|"gate"}), cap the judgements ({limit: n}), or
+  // name the exact entries to judge ({entry_ids: [...]}). The config switch
+  // JEV_GATE_MODE is NOT changed by this route — an override here never
+  // silently arms the nightly gate. (Placed last in the handler on purpose:
+  // this file's read/write sites are line-pinned by the inventory guards,
+  // and a route appended at the end moves none of them.)
+  if (url.pathname === "/jev/run" && request.method === "POST") {
+    const auth = await requireAdmin(request, env);
+    if (auth instanceof Response) return auth;
+
+    let body: { limit?: unknown; mode?: unknown; entry_ids?: unknown } = {};
+    try { body = await request.json(); } catch { /* an empty body means config defaults */ }
+    const mode = isJevGateMode(body.mode) ? body.mode : undefined;
+    const limit = typeof body.limit === "number" && Number.isFinite(body.limit) ? body.limit : undefined;
+    const entryIds = Array.isArray(body.entry_ids)
+      ? body.entry_ids.filter((x): x is string => typeof x === "string")
+      : undefined;
+
+    const summary = await runJevPass(env, { mode, limit, entryIds });
+    return json({ ok: true, ...summary });
   }
 
   return null;

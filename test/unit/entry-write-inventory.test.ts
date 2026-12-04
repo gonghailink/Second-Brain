@@ -114,8 +114,8 @@ const REVIEWED_TABLE: { file: string; line: number; kind: string; standing: stri
   // base — recomputed against the real scanner output on the merged tree, not hand-combined.
   // MOVED (round 7, R23 budget auditor BLOCK): comments above team-admin.ts's offboarding estimate
   // and trash.ts's PURGE_ROW_COST/purge estimate grew, shifting the sites below them.
-  { file: 'src/capture/classify.ts', line: 68, kind: 'exempt', standing: 'exempt: importance_score only, no tags column' },
-  { file: 'src/capture/classify.ts', line: 78, kind: 'exempt', standing: 'exempt: withKind/withStatus only add or replace the kind/canonical marker; standing:active (if present) survives unchanged either way' },
+  { file: 'src/capture/classify.ts', line: 85, kind: 'exempt', standing: 'exempt: importance_score only, no tags column' },
+  { file: 'src/capture/classify.ts', line: 95, kind: 'exempt', standing: 'exempt: withKind/withStatus only add or replace the kind/canonical marker; standing:active (if present) survives unchanged either way' },
   { file: 'src/capture/entry.ts', line: 370, kind: 'snapshot', standing: 'exempt: a system job merges only into what a system job wrote (isSystemRow), which a person\'s standing capture never is' },
   { file: 'src/capture/entry.ts', line: 414, kind: 'snapshot', standing: 'touch' },
   { file: 'src/capture/entry.ts', line: 538, kind: 'exempt', standing: 'touch' },
@@ -159,11 +159,19 @@ const REVIEWED_TABLE: { file: string; line: number; kind: string; standing: stri
   { file: 'src/memory/validity.ts', line: 643, kind: 'snapshot', standing: 'exempt: the propagate UPDATE moves a REPLACED row\'s own valid_until; a standing row is never itself in a supersede chain, and if it were, the primary row\'s own touch above plus the 24h revalidation (2.4) covers it' },
   { file: 'src/quarantine/hold.ts', line: 121, kind: 'snapshot', standing: 'exempt: Track 4\'s own quarantine hold/release wiring (spec 15 2.13, Task 16), not lane D' },
   { file: 'src/recall/search.ts', line: 1425, kind: 'exempt', standing: 'exempt: recall_count bookkeeping only, no tags column' },
-  { file: 'src/routes/admin.ts', line: 1595, kind: 'exempt', standing: 'exempt: same hygiene classify write as capture/classify.ts:78 (withKind/withStatus only), never touches standing:active' },
+  // MOVED 1595 -> 1596 (fork patch #5, D7, 2026-11-28): one import line added at the top of
+  // admin.ts for the /jev/run route; same hygiene classify write throughout.
+  { file: 'src/routes/admin.ts', line: 1596, kind: 'exempt', standing: 'exempt: same hygiene classify write as capture/classify.ts:95 (withKind/withStatus only), never touches standing:active' },
   { file: 'src/staleness/pass.ts', line: 91, kind: 'exempt', standing: 'exempt: a staleness marker addition, never removes standing:active, and hydration re-checks validity independently (2.4/2.6) regardless' },
   { file: 'src/staleness/pass.ts', line: 101, kind: 'exempt', standing: 'exempt: staleness_checked_at only, no tags column' },
   { file: 'src/vectorize/pending.ts', line: 168, kind: 'exempt', standing: 'exempt: vector_ids only, no tags column' },
   { file: 'src/when/pass.ts', line: 373, kind: 'exempt', standing: 'exempt: when_* only, no tags column' },
+  // ADDED (fork patch #5, D7 Jev gate, 2026-11-28): the Jev pass's verdict write — worker-owned
+  // jev:/quarantine:jev tag markers (and a held row's vector_ids) against a CAS guard; the
+  // jev_verdict audit event is its version of record.
+  // MOVED 198 -> 212 (fork patch #5 fix, same day): the CAS-retry restructure added lines above
+  // the write; same verdict write throughout.
+  { file: 'src/jev/pass.ts', line: 212, kind: 'exempt', standing: 'exempt: verdict tag markers only — adds jev:/quarantine:jev, never removes standing:active' },
 ];
 
 /**
@@ -177,12 +185,18 @@ const HYGIENE_EXEMPT = new Set([
   // MOVED (merge of release/v4 c870e5ac into v4/t34-w, T-0089.4.2): recomputed against the real
   // scanner output on the merged tree.
   "src/when/pass.ts:373",
-  "src/capture/classify.ts:78", "src/routes/admin.ts:1595", // /classify-pending and applyClassification (hygiene)
+  // MOVED 78 -> 95 (fork patch #4 v3 classify prompt, 2026-11-27): the v3 prompt block sits
+  // above applyClassification; same hygiene write throughout.
+  "src/capture/classify.ts:95", "src/routes/admin.ts:1596", // /classify-pending and applyClassification (hygiene; MOVED 1595 -> 1596 by fork patch #5's import line)
   // captureEntry retags its OWN new row before returning, while it has no version chain yet
   // (design row 18): the caller sees the final tags in the same response, nothing to undo.
   // MOVED 540/601 -> 589/650 -> 591/652 -> 598/659 -> 600/661 -> 604/665 (T-0089.4.2 Lane W, then
   // Task 12's merge-gate fix and supersede-close touch above them): same two sites throughout.
   "src/capture/entry.ts:604", "src/capture/entry.ts:665",
+  // ADDED (fork patch #5, D7, 2026-11-28): the Jev pass's verdict tags are worker-owned
+  // bookkeeping like the staleness markers — the verdict's undo story is the jev_verdict
+  // audit event plus undo's release path for a hold, not a content snapshot.
+  "src/jev/pass.ts:212",
 ]);
 
 const setClause = (sql: string) => (/\bSET\b([\s\S]*?)(?:\bWHERE\b|$)/i.exec(sql)?.[1] ?? "");

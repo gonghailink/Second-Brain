@@ -533,8 +533,8 @@ export async function recallEntries(
   const embedStep: Promise<{ values: number[]; standingVector?: number[] }> = arms === "keyword-only"
     ? Promise.resolve({ values: [] })
     : needsStandingEmbed
-      ? embedMany([embedQuery, profile.semanticQuery], env, cfg).then(([a, b]) => ({ values: a, standingVector: b }))
-      : embed(embedQuery, env, cfg).then(v => ({ values: v, standingVector: standingHasItems ? v : undefined }));
+      ? embedMany([embedQuery, profile.semanticQuery], env, cfg, "query").then(([a, b]) => ({ values: a, standingVector: b }))
+      : embed(embedQuery, env, cfg, "query").then(v => ({ values: v, standingVector: standingHasItems ? v : undefined }));
   const [{ values, standingVector }, queryTags] = await Promise.all([
     embedStep,
     inferQueryTags(lexicalQuery, env, ctx, identity),

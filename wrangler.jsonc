@@ -19,7 +19,7 @@
 	"vectorize": [
 		{
 			"binding": "VECTORIZE",
-			"index_name": "second-brain-vectors"
+			"index_name": "second-brain-vectors-nv1536"
 		}
 	],
 	"ai": {

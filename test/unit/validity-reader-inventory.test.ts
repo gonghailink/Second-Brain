@@ -130,7 +130,10 @@ const SHARED_FILE_EXEMPT_LINES: Record<string, number[]> = {
   // filter and FX3's own member-removal vector-delete cap are independently-tracked deltas from
   // the same base; recomputed against the real scanner output on the merged tree, not hand-combined.
   // MOVED -1 (7b69dde6 comment trim): a comment above admin.ts's own life filter shrank by 1 line.
-  "src/routes/admin.ts": [636, 649, 661, 686, 759, 784, 833, 882, 887, 1026, 1033, 1150, 1156, 1485, 1576, 1606, 1722],
+  // MOVED +1 (fork patch #5, D7, 2026-11-28): one import line added at the top of admin.ts for
+  // the /jev/run route shifted every read below it by one line; recomputed against the real
+  // scanner output.
+  "src/routes/admin.ts": [637, 650, 662, 687, 760, 785, 834, 883, 888, 1027, 1034, 1151, 1157, 1486, 1577, 1607, 1723],
   // MOVED +1 (R16): entries.ts imports supersededBySql.
   "src/routes/entries.ts": [42, 64, 95],
 };

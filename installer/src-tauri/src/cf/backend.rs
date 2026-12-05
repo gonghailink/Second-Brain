@@ -380,8 +380,12 @@ impl Backend for DryRunBackend {
             serde_json::json!({ "type": "kv_namespace", "name": "OAUTH_KV", "namespace_id": "dryrun-kv" }),
             // The vectorize binding matters in demo mode too: the embedding
             // migration reads it to show which index is bound, and without it the
-            // demo silently falls through to "none".
-            serde_json::json!({ "type": "vectorize", "name": "VECTORIZE", "index_name": "second-brain-vectors" }),
+            // demo silently falls through to "none". The name comes from the
+            // bundled manifest, not a literal: the shipped index was renamed
+            // (wrangler.jsonc now points at second-brain-vectors-nv1536) and a
+            // literal here kept describing the old index, so the demo brain
+            // stopped looking like a brain to `bindings_are_a_brains`.
+            serde_json::json!({ "type": "vectorize", "name": "VECTORIZE", "index_name": worker_bundle::manifest().vectorize_name }),
         ])
     }
     async fn sleep(&self, _duration: Duration) {}

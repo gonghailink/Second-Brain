@@ -141,7 +141,9 @@ mod tests {
         );
         assert_eq!(m.d1_binding, "DB");
         assert_eq!(m.vectorize_binding, "VECTORIZE");
-        assert_eq!(m.vectorize_name, "second-brain-vectors");
+        // Renamed with the live index (wrangler.jsonc, 2026-11-27): the
+        // production brain's embeddings now live in second-brain-vectors-nv1536.
+        assert_eq!(m.vectorize_name, "second-brain-vectors-nv1536");
         assert_eq!(m.vectorize_dimensions, 384);
         assert_eq!(m.vectorize_metric, "cosine");
         assert_eq!(m.kv_binding, "OAUTH_KV");

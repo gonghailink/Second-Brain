@@ -3,7 +3,7 @@ name: brain-backup
 # 灵魂保险（2026-11-22 掌舵人钦立）：每日全量快照 second-brain 档案到本仓 backups/
 # - 上游系统自带 Web 手动备份（导出 JSON/Markdown·从备份恢复），本 workflow 把它自动化
 # - **GPG 对称加密存储**：快照含密钥库条目等敏感内容，明文会被 GitHub 秘密扫描推送保护拦截（GH013 实锤）——密文入库
-# - 解密：gpg -d --batch --passphrase <BACKUP_PASS> brain-DATE.json.gpg（密码在 repo secret BACKUP_PASS + 本地 /root/.secrets/brain-backup-pass）
+# - 解密：gpg -d --batch --passphrase <BACKUP_PASS> brain-DATE.json.gpg（密码在 repo secret BACKUP_PASS + 《密钥库》业主层正本，2026-12-05 重铸）
 # - 恢复路径：解密得 JSON → Web 端「从备份恢复」上传，或 /import 端点
 # - 打卡纪律：解密后校验 entries>100，防把错误页当备份 commit
 # - 成本：~130 entries × 1 次/天，D1 行读几千/天（限额案 4dc381a7 资源闸预算内）

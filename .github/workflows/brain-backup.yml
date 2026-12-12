@@ -5,7 +5,7 @@ name: brain-backup
 # - **GPG 对称加密存储**：快照含密钥库条目等敏感内容，明文会被 GitHub 秘密扫描推送保护拦截（GH013 实锤）——密文入库
 # - 解密：gpg -d --batch --passphrase <BACKUP_PASS> brain-DATE.json.gpg（密码在 repo secret BACKUP_PASS + 《密钥库》业主层正本，2026-12-05 重铸）
 # - 恢复路径：解密得 JSON → Web 端「从备份恢复」上传，或 /import 端点
-# - 打卡纪律：解密后校验 entries>100，防把错误页当备份 commit
+# - 打卡纪律：解密后校验 entries>=30，防把错误页当备份 commit
 # - 成本：~130 entries × 1 次/天，D1 行读几千/天（限额案 4dc381a7 资源闸预算内）
 
 on:
@@ -53,7 +53,8 @@ jobs:
           import json, sys
           d = json.load(sys.stdin)
           entries = d.get("entries", d if isinstance(d, list) else [])
-          assert len(entries) > 100, f"entry count suspicious: {len(entries)}"
+          assert len(entries) >= 30, f"entry count suspicious: {len(entries)}"
+          print("WARNING: entries<100 (post-consolidation expected ~61)") if len(entries)<100 else None
           print(f"validated: {len(entries)} entries")'
 
       - name: commit snapshot

@@ -1,0 +1,32 @@
+name: aladdin-weekly
+
+# 大湾区周度点火（设计 doc 01M9CDMG42WKSSWR06EPTS222P，指挥官 2026-12-09 批准方案A）
+# 只含五腿 gba_*，永不进 aladdin-daily 每日 SRCS；每腿独立 invocation，勿合并。
+# 2026-12-13 12:00 兜底首打（指挥官开工信 01M9PDZ7FCCY51BF80170ZV02J）：
+# 周度自动化未验过，本轮只手工派发一轮逐腿对账；自动首轮顺延 2026-12-21，
+# schedule 与 gw 周度派发行在首轮前另行上线验证，本文件暂只留 workflow_dispatch。
+
+on:
+  workflow_dispatch: {}
+
+jobs:
+  ingest:
+    runs-on: ubuntu-latest
+    steps:
+      - name: engine weekly ignition (GBA five legs)
+        env:
+          ALADDIN_TOKEN: ${{ secrets.ALADDIN_TOKEN }}
+        run: |
+          BASE="https://aladdin.333200.xyz"
+          UA="Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/126 Safari/537.36"
+          WEEKLY_SRCS="gba_sz_land gba_gz_land gba_sz_deal gba_gz_deal gba_bond"
+          FAIL=0
+          for src in $WEEKLY_SRCS; do
+            echo "==> $src"
+            RESP=$(curl -sS -m 150 -H "Authorization: Bearer $ALADDIN_TOKEN" -H "User-Agent: $UA" "$BASE/ingest?source=$src" | head -c 600) || FAIL=1
+            echo "$RESP"
+            case "$RESP" in *'"error"'*) FAIL=1;; esac
+            sleep 3
+          done
+          echo "done (fail_flag=$FAIL)"
+          exit $FAIL

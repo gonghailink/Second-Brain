@@ -285,18 +285,13 @@ describe("lock lease and fence", () => {
 
   it("renews the lease during a slow live call, so a short stale time still gives one live call and one row", async () => {
     const root = tmp();
-    const live = { run: vi.fn(async () => { await sleep(400); return { data: [[1]] }; }) };
-    // lockStaleMs 300 (was 90): the lease renews every stale/3 = 100ms, so a loaded
-    // CI runner starving the timer for >90ms used to let the second caller take over
-    // mid-call (run 46130101209, 2026-11-28: one failure in 9,158 tests; the test
-    // itself took 610ms vs ~450ms expected). 300ms is still short against the 400ms
-    // live call, so without renewal the lock still goes stale mid-call and the test
-    // keeps its meaning; the change only widens the starvation headroom of the
-    // working case (a >300ms timer stall is far rarer than a >90ms one).
-    const a = makeReplayAi({ store: store(root, "s.jsonl", { lockStaleMs: 300 }), mode: "record", live });
-    const b = makeReplayAi({ store: store(root, "s.jsonl", { lockStaleMs: 300 }), mode: "record", live });
+    // The live call outlasts the lease, so a holder that never renews loses the lock to the contender.
+    // 600ms still covers a coverage-run stall between renewals; the old 90ms lease did not.
+    const live = { run: vi.fn(async () => { await sleep(1_800); return { data: [[1]] }; }) };
+    const a = makeReplayAi({ store: store(root, "s.jsonl", { lockStaleMs: 600 }), mode: "record", live });
+    const b = makeReplayAi({ store: store(root, "s.jsonl", { lockStaleMs: 600 }), mode: "record", live });
     const first = a.ai.run(MODEL as never, embedInput("x") as never);
-    await sleep(40);
+    await sleep(250);
     const second = b.ai.run(MODEL as never, embedInput("x") as never);
     const [ra, rb] = await Promise.all([first, second]);
     expect(rb).toEqual(ra);

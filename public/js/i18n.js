@@ -1318,6 +1318,8 @@ const I18N_EN = {
     sourceClaudeCode: 'claude code session',
     sourceCodexSession: 'codex session',
     sourceCursorSession: 'cursor session',
+    sourceDevinSession: 'devin session',
+    sourceOpenCodeSession: 'opencode session',
     invalidResponse: 'Invalid response',
   },
   danger: {
@@ -2634,6 +2636,8 @@ const I18N_IT = {
     sourceClaudeCode: 'sessione claude code',
     sourceCodexSession: 'sessione codex',
     sourceCursorSession: 'sessione cursor',
+    sourceDevinSession: 'sessione devin',
+    sourceOpenCodeSession: 'sessione opencode',
     invalidResponse: 'Risposta non valida',
   },
   danger: {

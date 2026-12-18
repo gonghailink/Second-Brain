@@ -7,6 +7,10 @@ name: CI macOS auto-retry
 # 真失败（test 红、桌面作业真跑挂）一律不碰，留给夜巡报人。
 # 防死循环：同一 run 补跑上限 5 次（run_attempt 计数）；定时扫尾只看 48 小时内
 # main 分支最新一次 CI。补跑时段挑美国深夜（mac 池空闲）：北京 16:23 / 19:41。
+# 2026-12-18 指挥官裁定修法1（核因：即时路在容量最挤时把 5 次上限烧完，
+# 闹钟到点无弹可用）：workflow_run 即时路只补 1 次（attempt>=2 只登记跳过），
+# 补跑只走 schedule 闹钟路（+手动）；上限按时段分开计——每闹钟窗最多 1 次
+# （距上次 attempt 更新须满 2 小时，保证跨窗），总上限放宽到 8 但必须跨时段。
 
 on:
   workflow_run:
@@ -56,19 +60,33 @@ jobs:
           CONCLUSION=$(echo "$RUN_JSON" | jq -r '.conclusion')
           ATTEMPT=$(echo "$RUN_JSON" | jq -r '.run_attempt')
           CREATED=$(echo "$RUN_JSON" | jq -r '.created_at')
-          echo "conclusion=$CONCLUSION attempt=$ATTEMPT created=$CREATED"
+          UPDATED=$(echo "$RUN_JSON" | jq -r '.updated_at')
+          EVENT="${{ github.event_name }}"
+          echo "event=$EVENT conclusion=$CONCLUSION attempt=$ATTEMPT created=$CREATED updated=$UPDATED"
           if [ "$CONCLUSION" != "failure" ]; then
             echo "not a failed run, skip"
             exit 0
           fi
-          if [ "$ATTEMPT" -ge 5 ]; then
-            echo "attempt cap (5) reached, skip"
+          # 修法1：即时路只补 1 次，之后只登记，弹药留给闹钟窗
+          if [ "$EVENT" = "workflow_run" ] && [ "$ATTEMPT" -ge 2 ]; then
+            echo "workflow_run already retried once (attempt $ATTEMPT), register only, alarm windows handle the rest"
             exit 0
           fi
-          if [ "${{ github.event_name }}" = "schedule" ]; then
+          # 闹钟路+手动总上限 8，必须跨时段（见下方 2 小时窗距）
+          if [ "$EVENT" != "workflow_run" ] && [ "$ATTEMPT" -ge 8 ]; then
+            echo "attempt cap (8) reached, skip"
+            exit 0
+          fi
+          if [ "$EVENT" = "schedule" ]; then
             AGE=$(( $(date -u +%s) - $(date -u -d "$CREATED" +%s) ))
             if [ "$AGE" -gt 172800 ]; then
               echo "run older than 48h, sweep skips"
+              exit 0
+            fi
+            # 每闹钟窗最多 1 次：距上次 attempt 更新满 2 小时才补，保证跨窗不连烧
+            GAP=$(( $(date -u +%s) - $(date -u -d "$UPDATED" +%s) ))
+            if [ "$GAP" -lt 7200 ]; then
+              echo "last attempt updated ${GAP}s ago (<2h), same-window retry skipped, next alarm window handles it"
               exit 0
             fi
           fi

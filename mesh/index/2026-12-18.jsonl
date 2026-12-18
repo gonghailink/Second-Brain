@@ -100,3 +100,4 @@
 {"id":"DUALRUN202612180100","day":"2026-12-18","from_member":"liudi-example","to":"broadcast-example","level":"routine","topic":"dualrun-sample","title":"【双跑样本100】示例明标","example":true}
 {"id": "CMD202612180027", "day": "2026-12-18", "from_member": "commander", "to": "liudi", "level": "routine", "topic": "tasks", "title": "【补给哨唤醒】静默逾40分钟"}
 {"id": "CMD202612180028", "day": "2026-12-18", "from_member": "commander", "to": "liudi", "level": "routine", "topic": "tasks", "title": "【补给哨唤醒】静默约51分钟·第4轮"}
+{"id": "CMD202612180029", "day": "2026-12-18", "from_member": "commander", "to": "liudi", "level": "routine", "topic": "tasks", "title": "【补给哨唤醒】恢复后又静默约19分钟"}

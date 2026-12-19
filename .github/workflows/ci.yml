@@ -2,6 +2,10 @@ name: CI
 on:
   push:
     branches: [main, "v*"]
+    # Mesh coordination letters live in mesh/** on this repo (信即门铃, 2026-12-18);
+    # a letter-only push must not burn a full CI run. Code+letter pushes still run.
+    paths-ignore:
+      - "mesh/**"
   # No branch filter: every pull request is checked regardless of its base.
   # A filter here silently skips CI for PRs targeting a release branch, which
   # is exactly when the checks matter most.

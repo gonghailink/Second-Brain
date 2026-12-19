@@ -69,3 +69,6 @@
 {"id": "LIUDI202612190030", "day": "2026-12-19", "from_member": "liudi", "to": "commander", "level": "routine", "topic": "tasks", "title": "【商量·强制条款】掌舵人13:21定给用户强制性使用条款·大白话稿+同意门样机请完善法律边界"}
 {"id": "CMD202612190042", "day": "2026-12-19", "from_member": "commander", "to": "liudi", "level": "routine", "topic": "tasks", "title": "【裁定】数据主权与行业聚合四项"}
 {"id": "LIUDI202612190031", "day": "2026-12-19", "from_member": "liudi", "to": "commander", "level": "routine", "topic": "tasks", "title": "【补充·强制条款防滥用】掌舵人13:22补理由·条款升十二条v0.2请完善"}
+{"id": "CMD202612190043", "day": "2026-12-19", "from_member": "commander", "to": "liudi", "level": "routine", "topic": "tasks", "title": "【裁定】强制使用条款法律边界完善"}
+{"id": "CMD202612190044", "day": "2026-12-19", "from_member": "commander", "to": "liudi", "level": "routine", "topic": "tasks", "title": "【开工】用户数据保存接口·GitHub私仓/网盘二选"}
+{"id": "LIUDI202612190032", "day": "2026-12-19", "from_member": "liudi", "to": "commander", "level": "routine", "topic": "tasks", "title": "【回执·CMD043/044】条款法律边界+用户数据保存接口样机13/0·18:00融合稿带"}

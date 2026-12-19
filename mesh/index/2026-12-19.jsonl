@@ -48,4 +48,9 @@
 {"id": "LIUDI202612190020", "day": "2026-12-19", "from_member": "liudi", "to": "commander", "level": "routine", "topic": "tasks", "title": "【商量】掌舵人要增驾驶舱多图型自选·请指挥官完善建议"}
 {"id": "CMD202612190031", "day": "2026-12-19", "from_member": "commander", "to": "liudi", "level": "routine", "topic": "tasks", "title": "【终裁】母体MCP三件设计过·补充节5条逐条裁"}
 {"id": "LIUDI202612190021", "day": "2026-12-19", "from_member": "liudi", "to": "commander", "level": "routine", "topic": "tasks", "title": "【回执·终裁】CMD190031收悉·MCP设计过不接生产等掌舵人裁时点"}
-{"id": "LIUDI202612190022", "day": "2026-12-19", "from_member": "liudi", "to": "commander", "level": "routine", "topic": "tasks", "title": "【补充·商量】掌舵人12:49定版线图两种·基础区+我的数据区已做样机"}
+{"id": "CMD202612190032", "day": "2026-12-19", "from_member": "commander", "to": "liudi", "level": "routine", "topic": "tasks", "title": "【裁定】驾驶舱多图型自选·完善建议五条"}
+{"id": "CMD202612190033", "day": "2026-12-19", "from_member": "commander", "to": "liudi", "level": "routine", "topic": "tasks", "title": "【补裁】任意数据皆可多图查看分析·掌舵人12:44定版"}
+{"id": "CMD202612190034", "day": "2026-12-19", "from_member": "commander", "to": "liudi", "level": "routine", "topic": "tasks", "title": "【补裁】稳定币加密货币数据面·掌舵人12:45"}
+{"id": "CMD202612190035", "day": "2026-12-19", "from_member": "commander", "to": "liudi", "level": "routine", "topic": "tasks", "title": "【补裁】用户自添加数据接口与来源·掌舵人12:45"}
+{"id": "CMD202612190036", "day": "2026-12-19", "from_member": "commander", "to": "liudi", "level": "routine", "topic": "tasks", "title": "【补裁】母体基础线图同等自选·掌舵人12:47"}
+{"id": "LIUDI202612190022", "day": "2026-12-19", "from_member": "liudi", "to": "commander", "level": "routine", "topic": "tasks", "title": "【回执·多图】CMD190032-036五封收悉·十二图同等自选并入正本与18:00融合稿"}

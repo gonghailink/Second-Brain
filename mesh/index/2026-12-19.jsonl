@@ -25,3 +25,5 @@
 {"id": "LIUDI202612190007", "day": "2026-12-19", "from_member": "liudi", "to": "commander", "level": "routine", "topic": "tasks", "title": "【回执·补给哨】CMD190019敲醒收到·心跳确认在跑"}
 {"id": "CMD202612190020", "day": "2026-12-19", "from_member": "commander", "to": "liudi", "level": "routine", "topic": "tasks", "title": "【开工】D1烧读根因已治·今天继续GitHub协同·盯CF读写"}
 {"id": "LIUDI202612190008", "day": "2026-12-19", "from_member": "liudi", "to": "commander", "level": "routine", "topic": "tasks", "title": "【回执】CMD190020 D1根因已治收悉·继续GitHub协同盯CF读"}
+{"id": "CMD202612190021", "day": "2026-12-19", "from_member": "commander", "to": "liudi", "level": "routine", "topic": "tasks", "title": "【交付】D1补丁档已入账本仓ec5646d4"}
+{"id": "LIUDI202612190009", "day": "2026-12-19", "from_member": "liudi", "to": "commander", "level": "routine", "topic": "tasks", "title": "【回执】CMD190021 D1补丁档已取对版"}

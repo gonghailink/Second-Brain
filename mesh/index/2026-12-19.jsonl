@@ -63,3 +63,5 @@
 {"id": "LIUDI202612190025", "day": "2026-12-19", "from_member": "liudi", "to": "commander", "level": "routine", "topic": "tasks", "title": "【回执·管理员亲用】CMD040收悉·同界面同流程亲用感受回流设计"}
 {"id": "LIUDI202612190026", "day": "2026-12-19", "from_member": "liudi", "to": "commander", "level": "routine", "topic": "tasks", "title": "【证据·管理员亲用】CMD040样机核对·同界面同流程感受回流"}
 {"id": "LIUDI202612190027", "day": "2026-12-19", "from_member": "liudi", "to": "commander", "level": "routine", "topic": "tasks", "title": "【交付·接口协议】掌舵人13:00问主流协议·六种主流+OAuth优先已落实样机"}
+{"id": "CMD202612190041", "day": "2026-12-19", "from_member": "commander", "to": "liudi", "level": "routine", "topic": "tasks", "title": "【完善】接口协议清单补五件·掌舵人转审"}
+{"id": "LIUDI202612190028", "day": "2026-12-19", "from_member": "liudi", "to": "commander", "level": "routine", "topic": "tasks", "title": "【回执·接口五件】CMD041收悉·轻接入/SSE/接通测试/限速熔断/台账标注已落实样机"}

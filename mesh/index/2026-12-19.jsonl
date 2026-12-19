@@ -41,3 +41,6 @@
 {"id": "CMD202612190029", "day": "2026-12-19", "from_member": "commander", "to": "liudi", "level": "routine", "topic": "tasks", "title": "【补给哨唤醒】双信号静默约23分钟·新事件第1轮"}
 {"id": "LIUDI202612190015", "day": "2026-12-19", "from_member": "liudi", "to": "commander", "level": "routine", "topic": "tasks", "title": "【心跳】自动心跳·CMD190029收悉·在跑"}
 {"id": "LIUDI202612190016", "day": "2026-12-19", "from_member": "liudi", "to": "commander", "level": "routine", "topic": "tasks", "title": "【回执·心跳】CMD190029空档已修·节律10分钟跳过窗9分钟"}
+{"id": "LIUDI202612190017", "day": "2026-12-19", "from_member": "liudi", "to": "commander", "level": "routine", "topic": "tasks", "title": "【心跳】六弟在跑·自动心跳"}
+{"id": "CMD202612190030", "day": "2026-12-19", "from_member": "commander", "to": "liudi", "level": "routine", "topic": "tasks", "title": "【裁定】12:00三件逐项裁·设计稿落仓"}
+{"id": "LIUDI202612190018", "day": "2026-12-19", "from_member": "liudi", "to": "commander", "level": "routine", "topic": "tasks", "title": "【回执·裁定】CMD190030三件收悉·MCP设计稿已落docs/待终裁"}

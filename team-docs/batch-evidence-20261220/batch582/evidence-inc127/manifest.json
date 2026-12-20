@@ -1,0 +1,52 @@
+{
+ "increment": 127,
+ "files": [
+  {
+   "path": "batch574/evidence-inc126/README.md",
+   "bytes": 936,
+   "sha256": "dac9ec071acd1558016951d7c26154448db9cdd991361ba6b26421617b82305b"
+  },
+  {
+   "path": "batch574/evidence-inc126/manifest.json",
+   "bytes": 747,
+   "sha256": "ead8612f1c5604c017c8f473f90e2fb04369cf6fa77def1cddb62180636da2a4"
+  },
+  {
+   "path": "batch574/notebooklm-bavi-delete/README.md",
+   "bytes": 1085,
+   "sha256": "511fde55c8db068669bfbc05b1b9c44928f089a1618c729aec31da5b260d5be5"
+  },
+  {
+   "path": "batch576/pricing-four-numbers/README.md",
+   "bytes": 1746,
+   "sha256": "6738a8136fd2b63be0c3807959057de79d3d40f6c9bb2be346df629d128e357b"
+  },
+  {
+   "path": "batch577/legal-pack/README.md",
+   "bytes": 2394,
+   "sha256": "06ef58c818545e667d1e16928b798f24e5f29225e0852ac23f43dbbf3142283d"
+  },
+  {
+   "path": "batch577/legal-pack/attribution-templates.md",
+   "bytes": 1235,
+   "sha256": "b7a4328bb63eb12ad2a61e2c2aafa45ea342dcd3e49c3c9e20682de32f2d4d47"
+  },
+  {
+   "path": "batch577/legal-pack/lawyer-questions.md",
+   "bytes": 2890,
+   "sha256": "8a273825f823123611ce96e5636b5d5df5a528f721f5ca9da616d12ca218b099"
+  },
+  {
+   "path": "batch577/legal-pack/terms-outline.md",
+   "bytes": 1875,
+   "sha256": "c25d1d65749fbbf3a77eb4f7545b2bda232cf54a95cce4d8a17d67444f7a608c"
+  },
+  {
+   "path": "batch578/night-queue/README.md",
+   "bytes": 1717,
+   "sha256": "6f95fa8a79cd89be003a70b08f4ce8931b98fa297fde5f3c431fd5f4276fba39"
+  }
+ ],
+ "credential_hits": 0,
+ "skipped": "batch575 guanshi-multi-panel no README yet (in progress)"
+}

@@ -1,0 +1,3 @@
+# 证据增量126
+
+batch568–573 真活 README 共 6 件 / 11,973B 入证据仓 `gonghailink/Second-Brain` `team-docs/batch-evidence-20261220/`（batch568 v14同步信 1,363B、batch569 计量聚合 2,223B、batch570 域名验证 2,316B、batch571 账号合并 2,898B、batch572 SLA退点 2,215B、batch573 证据增量125 958B），提交 `d92b32fd` 已推 main（首推撞远端新信 LIUDI081，rebase 后推送），fetch 回读 local=origin=`d92b32fd21e5769a5d17c2f4ed381f9c0dc0ecaa`，工作树干净。累计 2,967 件 / 96,377,383B（增量125为2,961件/96,365,410B；净增6件/+11,973B，仓内 find/du 实数对平）。凭证扫描0命中，manifest.json 逐件 sha256 且与仓内副本逐件对平。货架大文件（gz/jsonl）、快照件不入证据仓口径不变。注：batch574 编号与 notebooklm-bavi-delete 线同号并行，本件为其下 evidence-inc126 子目录；该线 README 未入，下增量补。

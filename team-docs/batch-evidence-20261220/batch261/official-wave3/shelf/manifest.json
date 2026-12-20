@@ -1,0 +1,60 @@
+{
+ "wave": 3,
+ "date": "2026-12-20",
+ "meta": {
+  "wto": {
+   "http": 401,
+   "error": "HTTP Error 401: Access Denied",
+   "seconds": 0.67
+  },
+  "eia": {
+   "http": 403,
+   "error": "HTTP Error 403: Forbidden",
+   "seconds": 0.51
+  },
+  "iea": {
+   "http": 200,
+   "content_type": "text/html",
+   "bytes": 249388,
+   "seconds": 0.58
+  },
+  "iata": {
+   "http": 200,
+   "content_type": "text/html",
+   "bytes": 125123,
+   "seconds": 1.58
+  },
+  "ecmwf": {
+   "http": 200,
+   "content_type": "application/json",
+   "bytes": 588897,
+   "seconds": 3.3
+  },
+  "wipo": {
+   "http": 200,
+   "content_type": "text/html",
+   "bytes": 6483,
+   "seconds": 0.76
+  },
+  "itu": {
+   "http": 403,
+   "error": "HTTP Error 403: Forbidden",
+   "seconds": 0.37
+  }
+ },
+ "shards": [
+  {
+   "file": "wave3-probe-registry.jsonl.gz",
+   "rows": 7,
+   "gz_bytes": 1285,
+   "sha256": "3d65176998d16aba528b19ec0e05f290a407440f3cff03bc9af365e3124db931"
+  },
+  {
+   "file": "ecmwf-cds-catalogue.jsonl.gz",
+   "rows": 148,
+   "gz_bytes": 16401,
+   "sha256": "74a4939ed3a113f84f0fdb32c45446744d151eb863c86ca5d2834ca3b255a0fd"
+  }
+ ],
+ "note": "paid/key sources registered only, zero fabricated data rows"
+}

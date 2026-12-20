@@ -19,6 +19,7 @@ permissions:
 jobs:
   backup:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: checkout
         uses: actions/checkout@v4

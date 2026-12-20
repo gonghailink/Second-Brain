@@ -7,12 +7,13 @@ name: aladdin-adsb
 
 on:
   schedule:
-    - cron: '13 * * * *'   # 每小时（UTC 分钟 13·避开整点拥堵）；样本按北京时间分日
+    - cron: '13 */3 * * *'   # 每3小时（CMD056三档减频，原每小时720次/月吃额度72%）；样本按北京时间分日
   workflow_dispatch: {}
 
 jobs:
   sample:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: checkout data lake (private)
         uses: actions/checkout@v4

@@ -14,7 +14,7 @@ name: aladdin-daily
 
 on:
   schedule:
-    - cron: '0 0,12 * * *'   # UTC 00/12 = 北京 08:00 / 20:00
+    - cron: '0 0 * * *'   # UTC 00 = 北京 08:00（CMD056三档：每日2次改1次）
   workflow_dispatch: {}
   push:
     branches: [main]
@@ -25,6 +25,7 @@ jobs:
   harvest:
     if: github.event_name != 'push'
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     steps:
       - name: checkout data lake (private)
         uses: actions/checkout@v4
@@ -55,6 +56,7 @@ jobs:
     needs: harvest
     if: always()
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: engine per-source ignition (25 sources / heartbeat=1)
         env:

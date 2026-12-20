@@ -12,6 +12,7 @@ on:
 jobs:
   ingest:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: engine weekly ignition (GBA five legs)
         env:

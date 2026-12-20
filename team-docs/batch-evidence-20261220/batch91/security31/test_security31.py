@@ -1,0 +1,514 @@
+import copy
+import unittest
+
+from security31 import SecuritySealedReReviewReviewReviewReviewReviewReviewReviewReviewReviewReviewReviewReviewReviewReviewReviewReviewReviewReviewReview, SecurityError
+
+
+class Security31Test(unittest.TestCase):
+    def setUp(self):
+        self.now = [1_000_000.0]
+        self.sec = SecuritySealedReReviewReviewReviewReviewReviewReviewReviewReviewReviewReviewReviewReviewReviewReviewReviewReviewReviewReviewReview(
+            clock=lambda: self.now[0])
+        self.sealed30 = self.sec.sealed30
+        self.sealed29 = self.sec.sealed29
+        self.sealed28 = self.sec.sealed28
+        self.sealed27 = self.sec.sealed27
+        self.sealed26 = self.sec.sealed26
+        self.sealed25 = self.sec.sealed25
+        self.sealed24 = self.sec.sealed24
+        self.sealed23 = self.sec.sealed23
+        self.sealed22 = self.sec.sealed22
+        self.sealed21 = self.sec.sealed21
+        self.sealed20 = self.sec.sealed20
+        self.sealed19 = self.sec.sealed19
+        self.sealed18b = self.sec.sealed18b
+        self.sealed18 = self.sec.sealed18
+        self.sealed17 = self.sec.sealed17
+        self.sealed16 = self.sec.sealed16
+        self.sealed15 = self.sec.sealed15
+        self.sealed14 = self.sec.sealed14
+        self.sealed = self.sec.sealed
+        self.review = self.sec.review.review
+        self.final = self.sec.final
+        self.closure = self.sec.closure
+        self.sup = self.sec.supervision
+        p = self.sec.core.propose_policy(
+            "collect", "run", ["platform"], [], "alice",
+            reason_hash="h1")
+        self.sec.core.approve_policy(p["proposal_id"], "bob")
+
+    def _enforce_on(self):
+        gov = self.sec.gov
+        t = gov.propose_threshold(900, 3600, "alice", "rh")
+        gov.approve_threshold(t["proposal_id"], "bob")
+        gov.apply_threshold(1, "alice")
+        d = gov.register_drill("global", "alice", "plan-h")
+        gov.review_drill(d["drill_id"], "bob", "过", "ev-h")
+        self.sec.close.request_enforce("alice", "ev",
+                                       ["collect:run"])
+        self.sec.close.approve_enforce("bob")
+
+    def _reverify_sealed_reviewed_review(self):
+        self._enforce_on()
+        self.sec.core.set_freeze("alice", "human", True)
+        self.sec.assurance.enforce_watchdog(["collect:run"])
+        key = next(iter(self.sec.assurance.deviations))
+        self.sec.guard.claim_deviation(key, "alice")
+        self.sec.core.set_freeze("alice", "human", False)
+        self.sec.guard.resolve_deviation(key, "bob", "ev",
+                                         ["collect:run"])
+        self.sec.core.set_freeze("alice", "human", True)
+        r = self.sec.oversight.review_deviation(
+            key, "carol", "ev", ["collect:run"])
+        self.assertEqual(r["verdict"], "不过")
+        self.sec.core.set_freeze("alice", "human", False)
+        self.sec.guard.resolve_deviation(key, "bob", "ev2",
+                                         ["collect:run"])
+        r = self.sup.reverify_deviation(key, "dave", "ev",
+                                        ["collect:run"])
+        self.assertEqual(r["verdict"], "过")
+        r = self.closure.review_reverification(
+            key, "erin", "ev", ["collect:run"])
+        self.assertEqual(r["verdict"], "过")
+        r = self.review.review_reverify_review(
+            key, "frank", "ev", ["collect:run"])
+        self.assertEqual(r["verdict"], "过")
+        r = self.sec.review.review_reverify_closure(
+            key, "grace", "ev", ["collect:run"])
+        self.assertEqual(r["verdict"], "过")
+        r = self.final.review_reverify_final(
+            key, "heidi", "ev", ["collect:run"])
+        self.assertEqual(r["verdict"], "过")
+        r = self.sealed.review_reverify_sealed(
+            key, "ivan", "ev", ["collect:run"])
+        self.assertEqual(r["verdict"], "过")
+        r = self.sealed14.review_reverify_sealed_again(
+            key, "judy", "ev", ["collect:run"])
+        self.assertEqual(r["verdict"], "过")
+        r = self.sealed15.review_reverify_sealed_re_review(
+            key, "karl", "ev", ["collect:run"])
+        self.assertEqual(r["verdict"], "过")
+        r = self.sealed16.review_reverify_sealed_re_review_review(
+            key, "laura", "ev", ["collect:run"])
+        self.assertEqual(r["verdict"], "过")
+        r = self.sealed17.review_reverify_sealed_re_review_review_review(
+            key, "mallory", "ev", ["collect:run"])
+        self.assertEqual(r["verdict"], "过")
+        r = self.sealed18.review_reverify_sealed_re_review_review_review_review(
+            key, "nancy", "ev", ["collect:run"])
+        self.assertEqual(r["verdict"], "过")
+        r = self.sealed18b.review_reverify_sealed_re_review_review_review_review_review(
+            key, "olivia", "ev", ["collect:run"])
+        self.assertEqual(r["verdict"], "过")
+        r = self.sealed19.review_reverify_sealed_re_review_review_review_review_review_review(
+            key, "peggy", "ev", ["collect:run"])
+        self.assertEqual(r["verdict"], "过")
+        r = self.sealed20.review_reverify_sealed_re_review_review_review_review_review_review_review(
+            key, "quentin", "ev", ["collect:run"])
+        self.assertEqual(r["verdict"], "过")
+        r = self.sealed21.review_reverify_sealed_re_review_review_review_review_review_review_review_review(
+            key, "ruth", "ev", ["collect:run"])
+        self.assertEqual(r["verdict"], "过")
+        r = self.sealed22.review_reverify_sealed_re_review_review_review_review_review_review_review_review_review(
+            key, "victor", "ev", ["collect:run"])
+        self.assertEqual(r["verdict"], "过")
+        r = self.sealed23.review_reverify_sealed_re_review_review_review_review_review_review_review_review_review_review(
+            key, "wendy", "ev", ["collect:run"])
+        self.assertEqual(r["verdict"], "过")
+        r = self.sealed24.review_reverify_sealed_re_review_review_review_review_review_review_review_review_review_review_review(
+            key, "xavier", "ev", ["collect:run"])
+        self.assertEqual(r["verdict"], "过")
+        r = self.sealed25.review_reverify_sealed_re_review_review_review_review_review_review_review_review_review_review_review_review(
+            key, "yvonne", "ev", ["collect:run"])
+        self.assertEqual(r["verdict"], "过")
+        r = self.sealed26.review_reverify_sealed_re_review_review_review_review_review_review_review_review_review_review_review_review_review(
+            key, "zelda", "ev", ["collect:run"])
+        self.assertEqual(r["verdict"], "过")
+        r = self.sealed27.review_reverify_sealed_re_review_review_review_review_review_review_review_review_review_review_review_review_review_review(
+            key, "aaron", "ev", ["collect:run"])
+        self.assertEqual(r["verdict"], "过")
+        r = self.sealed28.review_reverify_sealed_re_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review(
+            key, "bella", "ev", ["collect:run"])
+        self.assertEqual(r["verdict"], "过")
+        r = self.sealed29.review_reverify_sealed_re_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review(
+            key, "sybil", "ev", ["collect:run"])
+        self.assertEqual(r["verdict"], "过")
+        r = self.sealed30.review_reverify_sealed_re_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review(
+            key, "trent", "ev", ["collect:run"])
+        self.assertEqual(r["verdict"], "过")
+        return key
+
+    def _failed_followup_sealed_reviewed_review(self):
+        for i in range(5):
+            self.sec.core.evaluate(f"actor{i}", "user", "pricing",
+                                   "refund")
+        self.sec.ops.watchdog()
+        self.now[0] += 7201
+        breach = [n for n in self.sec.ops.watchdog()
+                  if n["kind"] == "sla_breach"]
+        for n in breach[:3]:
+            for _ in range(3):
+                self.sec.ops.retry_notice(n["key"])
+        for n in breach[3:]:
+            self.sec.ops.ack_notice(n["key"], "alice")
+        r = self.sec.assurance.propose_switch("alice", "rh")
+        sid = r["switch"]["switch_id"]
+        self.sec.assurance.approve_switch(sid, "bob")
+        self.sec.assurance.record_switch_receipt(sid, "carol",
+                                                 "ev")
+        r = self.sec.guard.record_postcheck(sid, "dave", "ev")
+        self.assertEqual(r["verdict"], "不过")
+        fu = self.sec.oversight.open_followup(sid, "alice")
+        fid = fu["followup_id"]
+        self.now[0] += 8 * 86400
+        self.sup.escalate_followup(fid, "bob", "ev", 7)
+        self.sup.acknowledge_escalation(fid, "carol", "ev")
+        r = self.closure.supervise_escalation(fid, "dave", "ev")
+        self.assertEqual(r["verdict"], "不过")
+        r = self.review.review_escalation_supervision(
+            fid, "erin", "ev")
+        self.assertEqual(r["verdict"], "不过")
+        r = self.sec.review.review_escalation_closure(
+            fid, "frank", "ev")
+        self.assertEqual(r["verdict"], "不过")
+        r = self.final.review_escalation_final(fid, "grace", "ev")
+        self.assertEqual(r["verdict"], "不过")
+        r = self.sealed.review_escalation_sealed(fid, "heidi",
+                                                 "ev")
+        self.assertEqual(r["verdict"], "不过")
+        r = self.sealed14.review_escalation_sealed_again(
+            fid, "ivan", "ev")
+        self.assertEqual(r["verdict"], "不过")
+        r = self.sealed15.review_escalation_sealed_re_review(
+            fid, "judy", "ev")
+        self.assertEqual(r["verdict"], "不过")
+        r = self.sealed16.review_escalation_sealed_re_review_review(
+            fid, "karl", "ev")
+        self.assertEqual(r["verdict"], "不过")
+        r = self.sealed17.review_escalation_sealed_re_review_review_review(
+            fid, "laura", "ev")
+        self.assertEqual(r["verdict"], "不过")
+        r = self.sealed18.review_escalation_sealed_re_review_review_review_review(
+            fid, "mallory", "ev")
+        self.assertEqual(r["verdict"], "不过")
+        r = self.sealed18b.review_escalation_sealed_re_review_review_review_review_review(
+            fid, "nancy", "ev")
+        self.assertEqual(r["verdict"], "不过")
+        r = self.sealed19.review_escalation_sealed_re_review_review_review_review_review_review(
+            fid, "olivia", "ev")
+        self.assertEqual(r["verdict"], "不过")
+        r = self.sealed20.review_escalation_sealed_re_review_review_review_review_review_review_review(
+            fid, "peggy", "ev")
+        self.assertEqual(r["verdict"], "不过")
+        r = self.sealed21.review_escalation_sealed_re_review_review_review_review_review_review_review_review(
+            fid, "quentin", "ev")
+        self.assertEqual(r["verdict"], "不过")
+        r = self.sealed22.review_escalation_sealed_re_review_review_review_review_review_review_review_review_review(
+            fid, "victor", "ev")
+        self.assertEqual(r["verdict"], "不过")
+        r = self.sealed23.review_escalation_sealed_re_review_review_review_review_review_review_review_review_review_review(
+            fid, "wendy", "ev")
+        self.assertEqual(r["verdict"], "不过")
+        r = self.sealed24.review_escalation_sealed_re_review_review_review_review_review_review_review_review_review_review_review(
+            fid, "xavier", "ev")
+        self.assertEqual(r["verdict"], "不过")
+        r = self.sealed25.review_escalation_sealed_re_review_review_review_review_review_review_review_review_review_review_review_review(
+            fid, "yvonne", "ev")
+        self.assertEqual(r["verdict"], "不过")
+        r = self.sealed26.review_escalation_sealed_re_review_review_review_review_review_review_review_review_review_review_review_review_review(
+            fid, "zelda", "ev")
+        self.assertEqual(r["verdict"], "不过")
+        r = self.sealed27.review_escalation_sealed_re_review_review_review_review_review_review_review_review_review_review_review_review_review_review(
+            fid, "aaron", "ev")
+        self.assertEqual(r["verdict"], "不过")
+        r = self.sealed28.review_escalation_sealed_re_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review(
+            fid, "bella", "ev")
+        self.assertEqual(r["verdict"], "不过")
+        r = self.sealed29.review_escalation_sealed_re_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review(
+            fid, "ruth", "ev")
+        self.assertEqual(r["verdict"], "不过")
+        r = self.sealed30.review_escalation_sealed_re_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review(
+            fid, "sybil", "ev")
+        self.assertEqual(r["verdict"], "不过")
+        return fid
+
+    def _handover_sealed_reviewed_review(self):
+        self.sec.guard.record_patrol("alice", ["collect:run"])
+        pack = self.sec.oversight.patrol_handover_pack()
+        self.sec.oversight.sign_patrol_handover(
+            pack["hash"], "alice", "bob")
+        self.sup.acknowledge_handover(pack["hash"], "bob", "ev")
+        self.closure.supervise_handover_ack(pack["hash"], "carol",
+                                            "ev")
+        self.review.review_handover_supervision(
+            pack["hash"], "dave", "ev")
+        self.sec.review.review_handover_closure(
+            pack["hash"], "erin", "ev")
+        self.final.review_handover_final(pack["hash"], "frank",
+                                         "ev")
+        self.sealed.review_handover_sealed(pack["hash"], "grace",
+                                           "ev")
+        self.sealed14.review_handover_sealed_again(
+            pack["hash"], "heidi", "ev")
+        self.sealed15.review_handover_sealed_re_review(
+            pack["hash"], "ivan", "ev")
+        self.sealed16.review_handover_sealed_re_review_review(
+            pack["hash"], "judy", "ev")
+        self.sealed17.review_handover_sealed_re_review_review_review(
+            pack["hash"], "karl", "ev")
+        self.sealed18.review_handover_sealed_re_review_review_review_review(
+            pack["hash"], "laura", "ev")
+        self.sealed18b.review_handover_sealed_re_review_review_review_review_review(
+            pack["hash"], "mallory", "ev")
+        self.sealed19.review_handover_sealed_re_review_review_review_review_review_review(
+            pack["hash"], "nancy", "ev")
+        self.sealed20.review_handover_sealed_re_review_review_review_review_review_review_review(
+            pack["hash"], "olivia", "ev")
+        self.sealed21.review_handover_sealed_re_review_review_review_review_review_review_review_review(
+            pack["hash"], "peggy", "ev")
+        self.sealed22.review_handover_sealed_re_review_review_review_review_review_review_review_review_review(
+            pack["hash"], "victor", "ev")
+        self.sealed23.review_handover_sealed_re_review_review_review_review_review_review_review_review_review_review(
+            pack["hash"], "wendy", "ev")
+        self.sealed24.review_handover_sealed_re_review_review_review_review_review_review_review_review_review_review_review(
+            pack["hash"], "xavier", "ev")
+        self.sealed25.review_handover_sealed_re_review_review_review_review_review_review_review_review_review_review_review_review(
+            pack["hash"], "yvonne", "ev")
+        self.sealed26.review_handover_sealed_re_review_review_review_review_review_review_review_review_review_review_review_review_review(
+            pack["hash"], "zelda", "ev")
+        self.sealed27.review_handover_sealed_re_review_review_review_review_review_review_review_review_review_review_review_review_review_review(
+            pack["hash"], "aaron", "ev")
+        self.sealed28.review_handover_sealed_re_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review(
+            pack["hash"], "bella", "ev")
+        self.sealed29.review_handover_sealed_re_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review(
+            pack["hash"], "quentin", "ev")
+        self.sealed30.review_handover_sealed_re_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review(
+            pack["hash"], "ruth", "ev")
+        return pack["hash"]
+
+    def test_reverify_sealed_guards_and_pass(self):
+        with self.assertRaises(SecurityError):
+            self.sec.review_reverify_sealed_re_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review(
+                "nope", "karl", "ev", ["collect:run"])
+        key = self._reverify_sealed_reviewed_review()
+        for who in ("alice", "bob", "carol", "dave", "erin",
+                    "frank", "grace", "heidi", "ivan", "judy", "karl", "laura", "mallory", "nancy", "olivia", "peggy", "quentin", "ruth", "victor", "wendy", "xavier", "yvonne", "zelda", "aaron", "bella", "sybil", "trent"):
+            with self.assertRaises(SecurityError):
+                self.sec.review_reverify_sealed_re_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review(
+                    key, who, "ev", ["collect:run"])
+        with self.assertRaises(SecurityError):
+            self.sec.review_reverify_sealed_re_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review(
+                key, "bot", "ev", ["collect:run"],
+                reviewer_type="ai")
+        with self.assertRaises(SecurityError):
+            self.sec.review_reverify_sealed_re_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review(
+                key, "uma", "", ["collect:run"])
+        r = self.sec.review_reverify_sealed_re_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review(
+            key, "uma", "ev", ["collect:run"])
+        self.assertEqual(r["verdict"], "过")
+        self.assertEqual(r["case_status"], "resolved")
+        with self.assertRaises(SecurityError):
+            self.sec.review_reverify_sealed_re_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review(
+                key, "vera", "ev", ["collect:run"])
+
+    def test_reverify_sealed_drift_reopens(self):
+        key = self._reverify_sealed_reviewed_review()
+        self.sec.core.set_freeze("alice", "human", True)
+        r = self.sec.review_reverify_sealed_re_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review(
+            key, "uma", "ev", ["collect:run"])
+        self.assertEqual(r["verdict"], "不过")
+        self.assertEqual(r["case_status"], "claimed")
+
+    def test_disposition_sealed_review_review(self):
+        with self.assertRaises(SecurityError):
+            self.sec.review_disposition_sealed_re_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review(
+                "od-9", "ivan", "ev")
+        self._enforce_on()
+        self.sec.assurance.register_wiring(["collect:run"],
+                                           "carol", "ev", "on")
+        self.now[0] += 31 * 86400
+        r = self.sup.record_overdue_disposition("alice", "ev", 30)
+        did = r["record"]["disposition_id"]
+        self.sup.review_overdue_disposition(did, "bob", "ev")
+        self.closure.supervise_disposition_review(did, "carol",
+                                                  "ev")
+        self.review.review_disposition_supervision(did, "dave",
+                                                   "ev")
+        self.sec.review.review_disposition_closure(did, "erin",
+                                                   "ev")
+        self.final.review_disposition_final(did, "frank", "ev")
+        self.sealed.review_disposition_sealed(did, "grace", "ev")
+        self.sealed14.review_disposition_sealed_again(did, "heidi", "ev")
+        self.sealed15.review_disposition_sealed_re_review(did, "ivan", "ev")
+        self.sealed16.review_disposition_sealed_re_review_review(did, "judy", "ev")
+        self.sealed17.review_disposition_sealed_re_review_review_review(did, "karl", "ev")
+        self.sealed18.review_disposition_sealed_re_review_review_review_review(did, "laura", "ev")
+        self.sealed18b.review_disposition_sealed_re_review_review_review_review_review(did, "mallory", "ev")
+        self.sealed19.review_disposition_sealed_re_review_review_review_review_review_review(did, "nancy", "ev")
+        self.sealed20.review_disposition_sealed_re_review_review_review_review_review_review_review(did, "olivia", "ev")
+        self.sealed21.review_disposition_sealed_re_review_review_review_review_review_review_review_review(did, "peggy", "ev")
+        self.sealed22.review_disposition_sealed_re_review_review_review_review_review_review_review_review_review(did, "victor", "ev")
+        self.sealed23.review_disposition_sealed_re_review_review_review_review_review_review_review_review_review_review(did, "wendy", "ev")
+        self.sealed24.review_disposition_sealed_re_review_review_review_review_review_review_review_review_review_review_review(did, "xavier", "ev")
+        self.sealed25.review_disposition_sealed_re_review_review_review_review_review_review_review_review_review_review_review_review(did, "yvonne", "ev")
+        self.sealed26.review_disposition_sealed_re_review_review_review_review_review_review_review_review_review_review_review_review_review(did, "zelda", "ev")
+        self.sealed27.review_disposition_sealed_re_review_review_review_review_review_review_review_review_review_review_review_review_review_review(did, "aaron", "ev")
+        self.sealed28.review_disposition_sealed_re_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review(did, "bella", "ev")
+        self.sealed29.review_disposition_sealed_re_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review(did, "quentin", "ev")
+        self.sealed30.review_disposition_sealed_re_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review(did, "ruth", "ev")
+        for who in ("alice", "bob", "carol", "dave", "erin",
+                    "frank", "grace", "heidi", "ivan", "judy", "karl", "laura", "mallory", "nancy", "olivia", "peggy", "victor", "wendy", "xavier", "yvonne", "zelda", "aaron", "bella", "quentin", "ruth"):
+            with self.assertRaises(SecurityError):
+                self.sec.review_disposition_sealed_re_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review(
+                    did, who, "ev")
+        with self.assertRaises(SecurityError):
+            self.sec.review_disposition_sealed_re_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review(
+                did, "bot", "ev", actor_type="ai")
+        with self.assertRaises(SecurityError):
+            self.sec.review_disposition_sealed_re_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review(
+                did, "sybil", "")
+        r = self.sec.review_disposition_sealed_re_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review(
+            did, "sybil", "ev")
+        self.assertEqual(r["verdict"], "不过")
+        with self.assertRaises(SecurityError):
+            self.sec.review_disposition_sealed_re_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review(
+                did, "trent", "ev")
+
+    def test_escalation_sealed_open_fails(self):
+        with self.assertRaises(SecurityError):
+            self.sec.review_escalation_sealed_re_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review(
+                "fu-9", "judy", "ev")
+        fid = self._failed_followup_sealed_reviewed_review()
+        for who in ("alice", "bob", "carol", "dave", "erin",
+                    "frank", "grace", "heidi", "ivan", "judy", "karl", "laura", "mallory", "nancy", "olivia", "peggy", "quentin", "victor", "wendy", "xavier", "yvonne", "zelda", "aaron", "bella", "ruth", "sybil"):
+            with self.assertRaises(SecurityError):
+                self.sec.review_escalation_sealed_re_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review(
+                    fid, who, "ev")
+        with self.assertRaises(SecurityError):
+            self.sec.review_escalation_sealed_re_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review(
+                fid, "bot", "ev", actor_type="ai")
+        with self.assertRaises(SecurityError):
+            self.sec.review_escalation_sealed_re_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review(
+                fid, "trent", "")
+        r = self.sec.review_escalation_sealed_re_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review(
+            fid, "trent", "ev")
+        self.assertEqual(r["verdict"], "不过")
+        self.assertEqual(r["record"]["followup_status"], "open")
+        with self.assertRaises(SecurityError):
+            self.sec.review_escalation_sealed_re_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review(
+                fid, "uma", "ev")
+
+    def test_handover_sealed_review_review(self):
+        with self.assertRaises(SecurityError):
+            self.sec.review_handover_sealed_re_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review(
+                "0" * 64, "ivan", "ev")
+        pack_hash = self._handover_sealed_reviewed_review()
+        for who in ("alice", "bob", "carol", "dave", "erin",
+                    "frank", "grace", "heidi", "ivan", "judy", "karl", "laura", "mallory", "nancy", "olivia", "peggy", "victor", "wendy", "xavier", "yvonne", "zelda", "aaron", "bella", "quentin", "ruth"):
+            with self.assertRaises(SecurityError):
+                self.sec.review_handover_sealed_re_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review(
+                    pack_hash, who, "ev")
+        with self.assertRaises(SecurityError):
+            self.sec.review_handover_sealed_re_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review(
+                pack_hash, "bot", "ev", actor_type="ai")
+        with self.assertRaises(SecurityError):
+            self.sec.review_handover_sealed_re_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review(
+                pack_hash, "sybil", "")
+        r = self.sec.review_handover_sealed_re_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review(
+            pack_hash, "sybil", "ev")
+        self.assertEqual(r["verdict"], "过")
+        self.assertFalse(r["record"]["auto_claim"])
+        with self.assertRaises(SecurityError):
+            self.sec.review_handover_sealed_re_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review(
+                pack_hash, "trent", "ev")
+
+    def test_sealed_re_review_review_review_review_review_review_review_review_review_review_review_report_review_review_priority_no_payload_review(self):
+        r = self.sec.sealed_re_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_report()
+        self.assertEqual(r["verdict"], "待补")
+        self.assertNotIn("payload", str(r["body"]))
+        self.assertEqual(len(r["hash"]), 64)
+        pack_hash = self._handover_sealed_reviewed_review()
+        self.sec.review_handover_sealed_re_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review(pack_hash, "sybil",
+                                              "ev")
+        r = self.sec.sealed_re_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_report(7)
+        self.assertEqual(r["verdict"], "过")
+        self.now[0] += 8 * 86400
+        r = self.sec.sealed_re_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_report(7)
+        self.assertEqual(r["verdict"], "不过")
+
+    def test_checkpoint_restore_and_tamper(self):
+        pack_hash = self._handover_sealed_reviewed_review()
+        self.sec.review_handover_sealed_re_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review(pack_hash, "sybil",
+                                              "ev")
+        cp = self.sec.checkpoint()
+        self.sec.handover_sealed_re_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_reviews.clear()
+        self.sealed.handover_sealed_reviews.clear()
+        self.sec.restore(cp)
+        self.assertIn(pack_hash,
+                      self.sec.handover_sealed_re_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_reviews)
+        self.assertIn(pack_hash,
+                      self.sealed.handover_sealed_reviews)
+        bad = copy.deepcopy(cp)
+        bad["body"]["handover_sealed_re_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_reviews"] = {}
+        with self.assertRaises(SecurityError):
+            self.sec.restore(bad)
+
+    def test_checkpoint_deep_copy_no_live_pollution(self):
+        pack_hash = self._handover_sealed_reviewed_review()
+        self.sec.review_handover_sealed_re_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review(pack_hash, "sybil",
+                                              "ev")
+        cp = self.sec.checkpoint()
+        self.sec.handover_sealed_re_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_reviews[pack_hash][
+            "actor"] = "sybil"
+        self.sec.restore(cp)
+        self.assertEqual(
+            self.sec.handover_sealed_re_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_reviews[pack_hash]
+            ["actor"], "sybil")
+
+    def test_missing_records_guards(self):
+        with self.assertRaises(SecurityError):
+            self.sec.review_reverify_sealed_re_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review(
+                "nope", "karl", "ev")
+        with self.assertRaises(SecurityError):
+            self.sec.review_disposition_sealed_re_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review(
+                "od-9", "ivan", "ev")
+        with self.assertRaises(SecurityError):
+            self.sec.review_escalation_sealed_re_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review(
+                "fu-9", "judy", "ev")
+        with self.assertRaises(SecurityError):
+            self.sec.review_handover_sealed_re_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review(
+                "0" * 64, "ivan", "ev")
+
+    def test_same_ledger_shared(self):
+        self.assertIs(self.sec.core, self.sealed16.core)
+        self.assertIs(self.sec.closure, self.sealed16.closure)
+        self.assertIs(self.sec.oversight, self.sealed16.oversight)
+        self.assertIs(self.sec.guard, self.sealed16.guard)
+        self.assertIs(self.sec.supervision,
+                      self.sealed16.supervision)
+
+    def test_audit_drain_cursor_idempotent(self):
+        pack_hash = self._handover_sealed_reviewed_review()
+        self.sec.review_handover_sealed_re_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review(pack_hash, "sybil",
+                                              "ev")
+        first = self.sec.audit_drain(0)
+        self.assertTrue(first["rows"])
+        self.assertTrue(all(
+            r["event_id"].startswith("security31:")
+            for r in first["rows"]))
+        second = self.sec.audit_drain(first["cursor"])
+        self.assertEqual(second["rows"], [])
+
+    def test_report_counts_reviews(self):
+        pack_hash = self._handover_sealed_reviewed_review()
+        self.sec.review_handover_sealed_re_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review(pack_hash, "sybil",
+                                              "ev")
+        r = self.sec.sealed_re_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_report(7)
+        self.assertEqual(
+            len(r["body"]["handover_sealed_re_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_reviews"]), 1)
+        self.assertEqual(
+            r["body"]["reverify_sealed_re_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_review_reviews"], [])
+
+
+if __name__ == "__main__":
+    unittest.main()

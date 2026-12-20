@@ -1,0 +1,31 @@
+{
+  "increment": 143,
+  "files": [
+    {
+      "path": "batch626/evidence-inc142/README.md",
+      "label": "batch626 evidence-inc142 README",
+      "bytes": 552,
+      "sha256": "4b886d65a559498c6d98d483a53ac2732ff1e5bc0a36d325c9bffb5a44e97bbc"
+    },
+    {
+      "path": "batch626/evidence-inc142/manifest.json",
+      "label": "batch626 evidence-inc142 manifest",
+      "bytes": 754,
+      "sha256": "42b3f1506cf5cc45cf6578200b53ab447328e71b40009397c9c9c5b0795b0b03"
+    },
+    {
+      "path": "batch627/erp-master-blueprint/README.md",
+      "label": "batch627 erp-master-blueprint README",
+      "bytes": 5902,
+      "sha256": "44804d1ae229cfed1b1b486fe6cb74028963c3c40bcbd96713d1f25aa421fa79"
+    },
+    {
+      "path": "batch628/daily-2200-prep2/README.md",
+      "label": "batch628 daily-2200-prep2 README",
+      "bytes": 1031,
+      "sha256": "95aefb4b52aec6350884a79ed65ad02d132a9cf5d6d9600df52bab6cfbe766ab"
+    }
+  ],
+  "total_files": 4,
+  "total_bytes": 8239
+}

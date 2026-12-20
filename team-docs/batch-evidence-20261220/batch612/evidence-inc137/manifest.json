@@ -1,0 +1,22 @@
+[
+  {
+    "bytes": 460,
+    "path": "batch609/evidence-inc136/README.md",
+    "sha256": "6f27df4c18dd90694d6594450dff90c1824791e5d5fdf3b4b5dd51db62b7fe26"
+  },
+  {
+    "bytes": 480,
+    "path": "batch609/evidence-inc136/manifest.json",
+    "sha256": "af522e830c6b22bedd33faba758b90605e68e4dcef7ed8c0d679845dfb33d9df"
+  },
+  {
+    "bytes": 3204,
+    "path": "batch610/erp-letter-ingest/README.md",
+    "sha256": "1689be1e281afc37012a4e1d0a99bfef15fbd9f21231cfb378d07dc449db5b63"
+  },
+  {
+    "bytes": 1074,
+    "path": "batch611/watch-threshold-6/README.md",
+    "sha256": "ec8ad9413f1b047e436eef34cffdbcb585d28743773066fe6cf72ee6ee58d817"
+  }
+]

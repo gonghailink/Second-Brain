@@ -32,8 +32,7 @@ concurrency:
 
 jobs:
   tag:
-    runs-on: ubuntu-slim
-    timeout-minutes: 15
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:

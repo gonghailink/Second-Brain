@@ -35,7 +35,7 @@ concurrency:
 
 jobs:
   retry:
-    runs-on: ubuntu-slim
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
       GH_TOKEN: ${{ github.token }}
@@ -93,13 +93,6 @@ jobs:
           JOBS=$(gh api "repos/$REPO/actions/runs/$RUN_ID/jobs?per_page=100")
           BAD=$(echo "$JOBS" | jq -r '[.jobs[] | select(.conclusion != "success" and .conclusion != "skipped" and .conclusion != null) | .name + "|" + .conclusion] | join(",")')
           echo "bad jobs: $BAD"
-          # concurrency新推取消旧跑也会让desktop cancelled：容量取消是零步骤，
-          # 已开跑被取消（steps>0）不是容量症，不补跑防误判白烧贵价分钟
-          DSTEPS=$(echo "$JOBS" | jq -r '[.jobs[] | select(.name=="desktop (macos-latest)")] | .[0].steps | length')
-          if [ "$DSTEPS" != "0" ]; then
-            echo "desktop cancelled after $DSTEPS steps (concurrency/superseded), not capacity pattern, skip"
-            exit 0
-          fi
           if [ "$BAD" != "desktop (macos-latest)|cancelled" ]; then
             echo "not the macOS-capacity pattern, skip"
             exit 0

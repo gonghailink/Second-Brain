@@ -8,8 +8,7 @@ on:
 
 jobs:
   probe:
-    runs-on: ubuntu-slim
-    timeout-minutes: 10
+    runs-on: ubuntu-latest
     steps:
       - name: probe
         run: |

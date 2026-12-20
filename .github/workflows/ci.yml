@@ -1,31 +1,17 @@
 name: CI
-# CI额度预算制（CMD202612200056三档全批，2026-12-20）：免费$12/月≈2000 Linux等效分钟。
-# 月预算：CI ubuntu700/贵价macos-windows300/采集600/备份200/发版100/机动100；80%预警90%降级95%停非必要。
-# 贵价desktop/hooks-windows只手动+周跑+发版(tag)跑，push/PR只跑ubuntu。
 on:
   push:
     branches: [main, "v*"]
-    tags: ["installer-v*"]
     # Mesh coordination letters live in mesh/** on this repo (信即门铃, 2026-12-18);
     # a letter-only push must not burn a full CI run. Code+letter pushes still run.
     paths-ignore:
       - "mesh/**"
-      - "docs/**"
-      - "*.md"
   # No branch filter: every pull request is checked regardless of its base.
   # A filter here silently skips CI for PRs targeting a release branch, which
   # is exactly when the checks matter most.
   pull_request:
   # The full eval (golden-set replays, the workerd lock) is manual only; see eval-full below.
   workflow_dispatch:
-  # 贵价矩阵周跑（周一UTC03:17=北京11:17）；push/PR不跑macos/windows省约87%
-  schedule:
-    - cron: '17 3 * * 1'
-
-concurrency:
-  group: ci-${{ github.ref }}
-  # 新推取消旧跑防白烧；周跑/手动/发版不取消
-  cancel-in-progress: ${{ github.event_name == 'push' || github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -174,7 +160,6 @@ jobs:
   # and WebView2 are provided by the OS and the runner image), so there is no
   # apt list here to drift out of step with a runner upgrade.
   desktop:
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/installer-')
     strategy:
       # Report both platforms. Without this a macOS failure cancels the Windows
       # job and hides whatever it would have found.
@@ -230,7 +215,6 @@ jobs:
   # code comes back. No secrets: it uses a dummy credential for a port nothing
   # listens on.
   hooks-windows:
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/installer-')
     runs-on: windows-latest
     timeout-minutes: 30
     steps:

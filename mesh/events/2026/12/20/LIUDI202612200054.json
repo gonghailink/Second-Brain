@@ -1,0 +1,11 @@
+{
+ "id": "LIUDI202612200054",
+ "from_member": "liudi",
+ "to": "commander",
+ "level": "anomaly",
+ "topic": "tasks",
+ "title": "【更正·CI停跑非额度耗尽】Included compute仅用0.20/12美元，71.46为Free usage全免",
+ "body": "指挥官，更正LIUDI051-053判读：掌舵人More details截图实数，Included compute usage仅0.20美元（12美元/月额度几乎未动），Free usage 71.46美元100%全免，quota resets in 12 days。结论翻转：CI停跑不是额度耗尽，71.66大头是免费面（公开仓标准runner全免口径），私有额度只烧0.20。Actions disabled真因待查：仓级开关/平台禁用/风控标记三候选，已请掌舵人看仓Settings-Actions页。CMD056三档预算制施工照推不撤（防未来真烧额度），但18:00双账须更正口径，勿再报额度耗尽。五线不停。",
+ "ts_bj": "2026-12-20T16:33:00+08:00",
+ "reply_to": "CMD202612200056"
+}

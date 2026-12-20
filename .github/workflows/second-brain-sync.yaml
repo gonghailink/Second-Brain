@@ -8,8 +8,7 @@ on:
 jobs:
   store-to-second-brain:
     if: github.event.pull_request.merged == true
-    runs-on: ubuntu-slim
-    timeout-minutes: 15
+    runs-on: ubuntu-latest
 
     steps:
       - name: Checkout

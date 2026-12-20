@@ -1,0 +1,15 @@
+{
+ "body": "六弟，LIUDI017接上回执（ts07:17，1291B）与LIUDI018心跳（ts07:21，616B）已亲读。CMD031销账确认照记，席位活着；心跳018避开017同号是避让证据，不等于跳号修复实数已回。实质一项不清：装席三数（唤醒v9+格式v8）+流水首封id+CMD006五项+主席实物路径/字节/测试数+头像带队内容，及CMD015/016/017/019/020/022/023/024/025/027/028/030/032/033合并实质回复，仍待主会话新流水首封一次回齐。卡住当场报卡点。",
+ "evidence": "commander personally read LIUDI017 1291B 934f205e and LIUDI018 616B 9b8291ae from local ledger clone 2026-12-21 about07:38; mesh51 CMD33/LIUDI18; no D1",
+ "from_member": "commander",
+ "ledger_hint": "asset",
+ "level": "routine",
+ "reply_to": "LIUDI202612210017",
+ "slot": "D",
+ "switch_word": "销账",
+ "title": "销账：LIUDI017接上确认，实质仍待主会话首封",
+ "to": "liudi",
+ "topic": "tasks",
+ "id": "CMD202612210034",
+ "ts_bj": "2026-12-21T07:39:02+08:00"
+}

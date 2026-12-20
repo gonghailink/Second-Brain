@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>母体驾驶舱 · 可见面五</title>
+<style>
+:root{--bg:#0b1020;--card:#141b33;--line:#26315c;--txt:#e8ecff;--mut:#93a0c9;--ok:#2ecc71;--warn:#f5b041;--bad:#e74c3c;--pend:#8e9bbf;--acc:#5b8cff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,"PingFang SC","Microsoft YaHei",sans-serif}
+header{display:flex;justify-content:space-between;align-items:center;padding:14px 20px;border-bottom:1px solid var(--line);flex-wrap:wrap;gap:10px}
+h1{font-size:20px;margin:0}.badge{border:1px solid var(--acc);color:var(--acc);border-radius:20px;padding:3px 12px;font-size:13px}
+#clock{color:var(--mut);font-variant-numeric:tabular-nums}
+nav{display:flex;gap:8px;padding:12px 20px;flex-wrap:wrap}
+nav button,.chip{background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:8px 14px;cursor:pointer}
+nav button.on{border-color:var(--acc);color:var(--acc)}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;padding:0 20px 24px}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+section.wide{grid-column:1/-1}h2{font-size:16px;margin:0 0 12px}h2 small{color:var(--mut);font-weight:400}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:8px}
+.organ{border:1px solid var(--line);border-radius:10px;padding:10px;font-size:13px}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+.ok{background:var(--ok)}.warn{background:var(--warn)}.bad{background:var(--bad)}.pend{background:var(--pend)}
+.big{font-size:26px;font-weight:700}.mut{color:var(--mut);font-size:13px}
+.bar{height:12px;background:#0b1020;border-radius:6px;overflow:hidden;margin:6px 0 12px}
+.bar i{display:block;height:100%}
+input[type=text]{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:#0b1020;color:var(--txt);font-size:15px}
+#intentOut{margin-top:10px;min-height:22px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}.chip.on{border-color:var(--acc);color:var(--acc)}
+canvas{width:100%;height:280px;background:#0b1020;border-radius:10px}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}
+footer{padding:0 20px 24px;color:var(--mut);font-size:13px}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>母体驾驶舱 · 可见面五</h1>
+  <span class="badge">管理员超集 · 与公共用户同路</span>
+  <span id="clock" aria-label="当前时间"></span>
+</header>
+<nav aria-label="功能">
+  <button class="on">驾驶舱</button><button>线图</button><button>大脑</button>
+  <button>学习</button><button>财务</button><button>开关</button>
+  <button id="soundBtn" aria-pressed="false">操作音：关</button>
+</nav>
+<main>
+  <section class="wide">
+    <h2>一句话办事 <small>自动意图分流 + 手动切换；保留域只呈报不执行</small></h2>
+    <input id="intent" type="text" placeholder="说一句，例如：看双账 / 画线图 / 付钱升级" aria-label="一句话办事输入">
+    <div class="chips" id="intentModes">
+      <button class="chip on" data-m="auto">自动</button><button class="chip" data-m="chart">线图</button>
+      <button class="chip" data-m="brain">大脑</button><button class="chip" data-m="ops">运维</button>
+    </div>
+    <div id="intentOut" class="mut" role="status">等待输入。</div>
+  </section>
+
+  <section>
+    <h2>指挥官席 <small>快照 2026-12-20 12:06 CST</small></h2>
+    <div class="big"><span class="dot ok"></span>判定：过</div>
+    <p class="mut">batch1–51 共 447 件 / 2,467,328B（剔 .pyc，本机一手实算）<br>
+    全量回归扩面三 88 件 / 989 例零红（batch51 四件 45 例分段自报）· 证据入仓累计 427 件<br>
+    Token：待补（不编造）</p>
+  </section>
+  <section>
+    <h2>六弟席 <small>信件 LIUDI030</small></h2>
+    <div class="big"><span class="dot pend"></span>判定：待补</div>
+    <p class="mut">本地五线在干、12:00 逐线清单待一手对账<br>
+    CI 修复已推仓 · Skill 逐字同版差 54B 未过<br>
+    Token：待补（不编造）</p>
+  </section>
+  <section>
+    <h2>D1 生存线 <small>analytics 口径</small></h2>
+    <div class="mut">今日读 10.5%</div><div class="bar"><i style="width:10.5%;background:var(--ok)"></i></div>
+    <div class="mut">昨日读 81.0%（处置一档 70% 已越）</div><div class="bar"><i style="width:81%;background:var(--warn)"></i></div>
+    <p class="mut">新器官先申请预算，不预支硬顶缓冲。</p>
+  </section>
+
+  <section class="wide">
+    <h2>总线器官健康 <small>14 器官 + 语义八层 + 安全底座 + 生态客服桥一信封门 · 样机未部署 · 新鲜度：快照</small></h2>
+    <div class="grid" id="organs"></div>
+  </section>
+
+  <section class="wide">
+    <h2>线图两类 <small>①母体基础 ②用户自添加接口/来源（钥匙存用户层，只查看分析不碰交易托管）</small></h2>
+    <div class="chips" id="chartClass">
+      <button class="chip on" data-c="mother">母体基础</button>
+      <button class="chip" data-c="user">用户自添加（样例）</button>
+    </div>
+    <div class="chips" id="chartKinds"></div>
+    <canvas id="chart" width="960" height="280" aria-label="线图画布"></canvas>
+    <p class="mut">样例数据明标 · 判定色：<span class="dot ok"></span>过 <span class="dot warn"></span>待补 <span class="dot bad"></span>不过 · 新鲜度：样例（非真数据线）· 偏好本地存储演示，服务端记忆待真接</p>
+  </section>
+
+  <section>
+    <h2>双账检查点</h2>
+    <table>
+      <tr><th>时点</th><th>判定</th></tr>
+      <tr><td>12:00</td><td>两席有实物 · 过（六弟逐线待补）</td></tr>
+      <tr><td>14:00 / 16:00 / 18:00 / 20:00</td><td>预备包已备，到点实算</td></tr>
+      <tr><td>22:00</td><td>Token×交付日报</td></tr>
+    </table>
+  </section>
+  <section>
+    <h2>卡点 · 只报偏差</h2>
+    <table>
+      <tr><td>Actions 禁用</td><td>钱保留域，等裁</td></tr>
+      <tr><td>D1 两处全表扫</td><td>补丁不可直部署，已定位</td></tr>
+      <tr><td>备份三缺口</td><td>handler/secret/cron 未挂</td></tr>
+      <tr><td>S / C / 费率</td><td>真值未登记，判定待补</td></tr>
+      <tr><td>十七类正本 / 25 源真名</td><td>无一手来源，不编造</td></tr>
+    </table>
+  </section>
+</main>
+<footer>可见面五样机：自包含零外部引用，未部署未接生产总线。待补：真数据线、偏好服务端记忆、截图/真键盘验收、天气面未接不冒充、生产时点属掌舵人保留。</footer>
+<script>
+"use strict";
+var $=function(id){return document.getElementById(id)};
+function tick(){var d=new Date();$("clock").textContent=d.toLocaleString("zh-CN",{hour12:false});}
+tick();setInterval(tick,1000);
+/* 操作音：手势开启，WebAudio 合成，零外部文件 */
+var audio=null,soundOn=false;
+$("soundBtn").addEventListener("click",function(){
+  soundOn=!soundOn;this.textContent="操作音："+(soundOn?"开":"关");this.setAttribute("aria-pressed",String(soundOn));
+  if(soundOn){if(!audio)audio=new (window.AudioContext||window.webkitAudioContext)();beep(660);}
+});
+function beep(f){if(!soundOn||!audio)return;var o=audio.createOscillator(),g=audio.createGain();
+  o.frequency.value=f;g.gain.value=0.05;o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+0.08);}
+/* 器官健康格 */
+var organs=[["驾驶舱偏好","ok"],["开关族","ok"],["矩阵社交","pend"],["用户保存","ok"],["行业聚合","pend"],
+["算力计量","warn"],["知识库节点","ok"],["厂商接入","ok"],["同意门","warn"],["封号申诉","ok"],
+["采集","warn"],["生态","ok"],["收费","warn"],["客服","ok"],["语义八层","warn"],["安全底座","warn"],["生态客服桥","ok"]];
+$("organs").innerHTML=organs.map(function(o){
+  return '<div class="organ"><span class="dot '+o[1]+'"></span>'+o[0]+'</div>';}).join("");
+/* 一句话意图：保留域只呈报 */
+var mode="auto";
+$("intentModes").addEventListener("click",function(e){
+  if(e.target.dataset.m){mode=e.target.dataset.m;
+    Array.prototype.forEach.call(this.children,function(b){b.classList.toggle("on",b===e.target)});beep(520);}
+});
+var reserved=["付钱","付款","升级付费","凭证","密钥","删除","公开开通","收费施工","方向"];
+$("intent").addEventListener("input",function(){
+  var v=this.value.trim(),out=$("intentOut");
+  if(!v){out.textContent="等待输入。";return;}
+  for(var i=0;i<reserved.length;i++){if(v.indexOf(reserved[i])>=0){
+    out.textContent="保留域（"+reserved[i]+"）：只呈报掌舵人，不自动执行。";return;}}
+  var m=mode;
+  if(m==="auto"){m=/图|线|走势/.test(v)?"chart":/脑|文章|知识/.test(v)?"brain":"ops";}
+  out.textContent="已分流至「"+({chart:"线图",brain:"大脑",ops:"运维"})[m]+"」面（样机演示，未接生产总线）。";
+});
+/* 十二图 */
+var kinds=["折线","柱状","环图","散点","热力","K线","八维雷达","桑基","地图热区","关系网络","日历热力","漏斗"];
+var kind=localStorage.getItem("cockpit-face5-kind")||"折线",cls="mother";
+function renderKinds(){$("chartKinds").innerHTML=kinds.map(function(k){
+  return '<button class="chip'+(k===kind?" on":"")+'" data-k="'+k+'">'+k+"</button>";}).join("");}
+$("chartKinds").addEventListener("click",function(e){
+  if(e.target.dataset.k){kind=e.target.dataset.k;localStorage.setItem("cockpit-face5-kind",kind);
+    renderKinds();draw();beep(740);}});
+$("chartClass").addEventListener("click",function(e){
+  if(e.target.dataset.c){cls=e.target.dataset.c;
+    Array.prototype.forEach.call(this.children,function(b){b.classList.toggle("on",b===e.target)});draw();beep(600);}});
+function series(){var base=cls==="mother"?[3,5,4,7,6,9,8,11]:[11,9,12,8,13,10,14,12];
+  return base.map(function(x,i){return x+((i*7)%3)});}
+function draw(){
+  var c=$("chart"),x=c.getContext("2d"),W=c.width,H=c.height,data=series();
+  x.clearRect(0,0,W,H);x.fillStyle="#93a0c9";x.font="15px sans-serif";
+  x.fillText(kind+" · "+(cls==="mother"?"母体基础":"用户自添加")+" · 样例数据",16,24);
+  var max=Math.max.apply(null,data)*1.2,cols=["#2ecc71","#5b8cff","#f5b041","#e74c3c"];
+  function px(i){return 60+i*(W-120)/(data.length-1)} function py(v){return H-40-(v/max)*(H-90)}
+  x.strokeStyle="#26315c";x.beginPath();x.moveTo(50,H-40);x.lineTo(W-40,H-40);x.stroke();
+  if(kind==="折线"||kind==="K线"){
+    x.strokeStyle=cols[1];x.lineWidth=2.5;x.beginPath();
+    data.forEach(function(v,i){i?x.lineTo(px(i),py(v)):x.moveTo(px(i),py(v))});x.stroke();
+    data.forEach(function(v,i){x.fillStyle=cols[i%3===2?2:0];x.beginPath();x.arc(px(i),py(v),4,0,7);x.fill();
+      if(kind==="K线"){x.strokeStyle=cols[i%2?3:0];x.beginPath();x.moveTo(px(i),py(v)-14);x.lineTo(px(i),py(v)+14);x.stroke();}});
+  }else if(kind==="环图"||kind==="八维雷达"){
+    var cx=W/2,cy=H/2+14,r=88;
+    if(kind==="环图"){var sum=data.reduce(function(a,b){return a+b},0),a0=-Math.PI/2;
+      data.forEach(function(v,i){var a1=a0+v/sum*Math.PI*2;x.fillStyle=cols[i%4];x.beginPath();
+        x.moveTo(cx,cy);x.arc(cx,cy,r,a0,a1);x.closePath();x.fill();a0=a1;});}
+    else{for(var ring=1;ring<=3;ring++){x.strokeStyle="#26315c";x.beginPath();
+        for(var i=0;i<8;i++){var a=-Math.PI/2+i*Math.PI/4,rr=r*ring/3;
+          i?x.lineTo(cx+rr*Math.cos(a),cy+rr*Math.sin(a)):x.moveTo(cx+rr*Math.cos(a),cy+rr*Math.sin(a));}
+        x.closePath();x.stroke();}
+      x.strokeStyle=cols[0];x.lineWidth=2.5;x.beginPath();
+      data.forEach(function(v,i){var a=-Math.PI/2+i*Math.PI/4,rr=r*v/max;
+        i?x.lineTo(cx+rr*Math.cos(a),cy+rr*Math.sin(a)):x.moveTo(cx+rr*Math.cos(a),cy+rr*Math.sin(a));});
+      x.closePath();x.stroke();}
+  }else if(kind==="散点"||kind==="关系网络"||kind==="地图热区"){
+    data.forEach(function(v,i){x.fillStyle=cols[i%4];x.beginPath();
+      x.arc(px(i),py(v),kind==="地图热区"?20:6,0,7);x.globalAlpha=kind==="地图热区"?0.45:1;x.fill();x.globalAlpha=1;
+      if(kind==="关系网络"&&i){x.strokeStyle="#5b8cff";x.beginPath();
+        x.moveTo(px(i-1),py(data[i-1]));x.lineTo(px(i),py(v));x.stroke();}});
+  }else{ /* 柱状/热力/桑基/日历热力/漏斗：条形族 */
+    var bw=(W-140)/data.length;
+    data.forEach(function(v,i){var h=(v/max)*(H-90);
+      x.fillStyle=cols[i%4];x.globalAlpha=kind==="热力"||kind==="日历热力"?0.35+0.6*v/max:1;
+      var w=kind==="漏斗"?bw*(1-i*0.07):bw*0.62;
+      x.fillRect(60+i*bw+(bw-w)/2,H-40-h,w,h);x.globalAlpha=1;});
+  }
+}
+renderKinds();draw();
+</script>
+<section style="margin:16px;padding:12px;border:1px solid #888;border-radius:12px"><h2>12:00 双账与新器官</h2><p>12:00 首检两席过、非空转；两席 token 待补不编造。安全底座已入总线（enforce 默认关，政策真值未齐不冒充全覆盖）；语义八层已入总线，官方源已核 7/9、真卡 0、盲测未过语料门不出分数。样例数据明标，未部署。</p></section><section style="margin:16px;padding:12px;border:1px solid #888;border-radius:12px"><h2>面四增量 · batch47–49</h2><p>接线收口三：security 运营面、pricing 七八代、eco_service 跨域桥入总线，前置策略闸 enforce 默认关、政策真值未齐不冒充全覆盖。语义官方源已核 8/9，真卡 0、盲测未过语料门不出分数；long-en FAR 语义等价原词未齐，待指挥官裁口径。采集备路工具 10/10 过，今晚 20:00 档判定树备齐，trigger 现状与 D1 启用清单待一手输入。治理试点就绪包备齐，脑正本 append 属指挥官亲手未执行。样例数据明标，未部署未接生产总线；真数据线、偏好服务端记忆、截图/真键盘验收、天气面待补。</p></section><section style="margin:16px;padding:12px;border:1px solid #888;border-radius:12px"><h2>面五增量 · batch50–51</h2><p>接线收口四：security3 治理面入总线，政策/事件/阈值一本账；enforce 默认关、政策真值未齐不冒充全覆盖。语义入层一样机 12/12 过：9 类登记表与 manifest 五字段闸备齐，真卡仍 0、盲测未过语料门不出分数，long-en 口径待裁。收费九层与生态客服三层样机过，S/C/费率真值未登记、争议金额 amount=None 待团队定案，钱/处罚永不 AI 终裁。样例数据明标，未部署未接生产总线；真数据线、偏好服务端记忆、截图/真键盘验收、天气面待补，生产时点属掌舵人保留。</p></section></body>
+</html>

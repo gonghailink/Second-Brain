@@ -1,0 +1,37 @@
+[
+  {
+    "path": "batch392/dual-1800-baseline/README.md",
+    "bytes": 3746,
+    "sha256": "12873385b2154c06f34446090445e63c2cc8160d22dad9cbdb7acb2e844df166"
+  },
+  {
+    "path": "batch393/slot-audit-live/audit-live-report.json",
+    "bytes": 8647,
+    "sha256": "f55de14e1afaa48650b3e043ad51201e7f6c712f8baa6c88d8ad9673b13acc63"
+  },
+  {
+    "path": "batch393/slot-audit-live/audit_live.py",
+    "bytes": 9289,
+    "sha256": "8673172554c6c6ae5f0b61c0a494bf9902eda6ee78d3311d16dd9e75372bc221"
+  },
+  {
+    "path": "batch393/slot-audit-live/test_audit_live.py",
+    "bytes": 3106,
+    "sha256": "d81b0898495c817250a18d0a70828a0ca5ebbdf4196709e1619287e6c832f271"
+  },
+  {
+    "path": "batch394/dual-1800-refresh/README.md",
+    "bytes": 2718,
+    "sha256": "5f3e4ba30a02bbc4733776cd0dc4c5ed26f2d74d76157b89f9600d90ec07840b"
+  },
+  {
+    "path": "batch394/dual-1800-refresh/numbers.json",
+    "bytes": 2479,
+    "sha256": "713c1b27fb589a44292661e39f6b24879b990728f7bbe3828a34a99b23334103"
+  },
+  {
+    "path": "batch439/cockpit-face190.html",
+    "bytes": 451260,
+    "sha256": "7f5d4df512796db8a0cf2b2ddd293227c9ec840a84353695ad595a9eb92fe773"
+  }
+]

@@ -1,0 +1,202 @@
+{
+ "comtrade": {
+  "file": "comtrade-total-2022-2024.jsonl.gz",
+  "rows": 204,
+  "bytes": 4108,
+  "sha256": "b02d4a40ae73dada67246c7c4545b16f6b3dc2de0a68de405a71a6f1c86cef3c",
+  "calls": 3,
+  "raw_bytes": 186791
+ },
+ "mirror_chn_usa": [
+  {
+   "year": 2022,
+   "exporter": "China",
+   "importer": "USA",
+   "export_reported_usd": 582756110047.0,
+   "import_reported_usd": 575688091172.0,
+   "import_fob_usd": 536732471721.0,
+   "gap_pct_vs_export": -1.21,
+   "note": "mirror pair, CIF/FOB + timing + re-export; label separately"
+  },
+  {
+   "year": 2023,
+   "exporter": "China",
+   "importer": "USA",
+   "export_reported_usd": 501220722660.0,
+   "import_reported_usd": 448017376384.0,
+   "import_fob_usd": 427211065635.0,
+   "gap_pct_vs_export": -10.61,
+   "note": "mirror pair, CIF/FOB + timing + re-export; label separately"
+  },
+  {
+   "year": 2024,
+   "exporter": "China",
+   "importer": "USA",
+   "export_reported_usd": 525648764497.0,
+   "import_reported_usd": 462620339617.0,
+   "import_fob_usd": 438929400074.0,
+   "gap_pct_vs_export": -11.99,
+   "note": "mirror pair, CIF/FOB + timing + re-export; label separately"
+  }
+ ],
+ "chokepoints": {
+  "file": "portwatch-chokepoints-30d.jsonl.gz",
+  "rows": 840,
+  "bytes": 38526,
+  "sha256": "b62f72bb33181e9b8bb156f1e140941df61e3a8f21b7acd35c296e1d9c6d484b",
+  "raw_bytes": 346160,
+  "window": "2026-11-14..2026-12-13",
+  "places": 28
+ },
+ "ports": {
+  "file": "portwatch-ports-top20-30d.jsonl.gz",
+  "rows": 600,
+  "bytes": 43838,
+  "sha256": "909f4299d21f49d13dfef1e41ec14051368add2867e143b3803fdb180432d70f",
+  "raw_bytes": 374757,
+  "window": "2026-11-12..2026-12-11",
+  "top20": [
+   {
+    "portid": "port1201",
+    "portname": "Singapore",
+    "country": "Singapore",
+    "ISO3": "SGP",
+    "portcalls": 113
+   },
+   {
+    "portid": "port1338",
+    "portname": "Ulsan",
+    "country": "Korea",
+    "ISO3": "KOR",
+    "portcalls": 79
+   },
+   {
+    "portid": "port1114",
+    "portname": "Rotterdam",
+    "country": "The Netherlands",
+    "ISO3": "NLD",
+    "portcalls": 73
+   },
+   {
+    "portid": "port1188",
+    "portname": "Shanghai",
+    "country": "China",
+    "ISO3": "CHN",
+    "portcalls": 64
+   },
+   {
+    "portid": "port57",
+    "portname": "Antwerp",
+    "country": "Belgium",
+    "ISO3": "BEL",
+    "portcalls": 60
+   },
+   {
+    "portid": "port1065",
+    "portname": "Busan",
+    "country": "Korea",
+    "ISO3": "KOR",
+    "portcalls": 55
+   },
+   {
+    "portid": "port786",
+    "portname": "Nagoya",
+    "country": "Japan",
+    "ISO3": "JPN",
+    "portcalls": 45
+   },
+   {
+    "portid": "port824",
+    "portname": "Ningbo",
+    "country": "China",
+    "ISO3": "CHN",
+    "portcalls": 40
+   },
+   {
+    "portid": "port1069",
+    "portname": "Qingdao Port",
+    "country": "China",
+    "ISO3": "CHN",
+    "portcalls": 39
+   },
+   {
+    "portid": "port1417",
+    "portname": "Yokohama",
+    "country": "Japan",
+    "ISO3": "JPN",
+    "portcalls": 39
+   },
+   {
+    "portid": "port239",
+    "portname": "Chiba",
+    "country": "Japan",
+    "ISO3": "JPN",
+    "portcalls": 39
+   },
+   {
+    "portid": "port752",
+    "portname": "Mizushima",
+    "country": "Japan",
+    "ISO3": "JPN",
+    "portcalls": 37
+   },
+   {
+    "portid": "port1291",
+    "portname": "Saigon",
+    "country": "Vietnam",
+    "ISO3": "VNM",
+    "portcalls": 36
+   },
+   {
+    "portid": "port432",
+    "portname": "Gwangyang (Kwangyang)",
+    "country": "Korea",
+    "ISO3": "KOR",
+    "portcalls": 36
+   },
+   {
+    "portid": "port474",
+    "portname": "Hong Kong",
+    "country": "Hong Kong SAR",
+    "ISO3": "HKG",
+    "portcalls": 35
+   },
+   {
+    "portid": "port960",
+    "portname": "Port Klang",
+    "country": "Malaysia",
+    "ISO3": "MYS",
+    "portcalls": 34
+   },
+   {
+    "portid": "port514",
+    "portname": "Tanjung Priok",
+    "country": "Indonesia",
+    "ISO3": "IDN",
+    "portcalls": 32
+   },
+   {
+    "portid": "port1297",
+    "portname": "Tianjin Xin Gang",
+    "country": "China",
+    "ISO3": "CHN",
+    "portcalls": 30
+   },
+   {
+    "portid": "port846",
+    "portname": "Oita",
+    "country": "Japan",
+    "ISO3": "JPN",
+    "portcalls": 30
+   },
+   {
+    "portid": "port425",
+    "portname": "Guangzhou (Nansha)",
+    "country": "China",
+    "ISO3": "CHN",
+    "portcalls": 29
+   }
+  ]
+ },
+ "elapsed_s": 16.83
+}

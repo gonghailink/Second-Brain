@@ -1,0 +1,321 @@
+{
+ "semantic_sources": [
+  {
+   "class": "cn-tax",
+   "status": "verified",
+   "registry_id": "semantic-legal",
+   "proposed_id": "sem-cn-tax",
+   "mount": "聚合挂(待注册表拆分)",
+   "url": "https://www.chinatax.gov.cn/chinatax/n810219/n810744/n3752930/n3752974/c3970366/content.html",
+   "country": "CN",
+   "lang": "zh",
+   "kind": "statute",
+   "basis": "batch44"
+  },
+  {
+   "class": "us-labor",
+   "status": "verified",
+   "registry_id": "semantic-legal",
+   "proposed_id": "sem-us-labor",
+   "mount": "聚合挂(待拆分;DOL!=BLS不挂bls-bea)",
+   "url": "https://www.dol.gov/general/topic/wages/minimumwage",
+   "country": "US",
+   "lang": "en",
+   "kind": "guidance",
+   "basis": "batch44"
+  },
+  {
+   "class": "cn-court",
+   "status": "verified",
+   "registry_id": "semantic-legal",
+   "proposed_id": "sem-cn-court",
+   "mount": "聚合挂(待拆分)",
+   "url": "http://gongbao.court.gov.cn/Details/9cb05785bb151f791c1634ed0d1b0b.html",
+   "country": "CN",
+   "lang": "zh",
+   "kind": "statute",
+   "basis": "batch46"
+  },
+  {
+   "class": "us-housing",
+   "status": "verified",
+   "registry_id": "semantic-legal",
+   "proposed_id": "sem-us-housing",
+   "mount": "聚合挂(待拆分)",
+   "url": "https://www.hud.gov/page/538",
+   "country": "US",
+   "lang": "en",
+   "kind": "guidance",
+   "basis": "batch46"
+  },
+  {
+   "class": "cn-health",
+   "status": "verified",
+   "registry_id": "semantic-legal",
+   "proposed_id": "sem-cn-health",
+   "mount": "聚合挂(待拆分)",
+   "url": "https://www.nhsa.gov.cn/attach/0/bab0c20ab5604f69ab84ae22ab520274.pdf",
+   "country": "CN",
+   "lang": "zh",
+   "kind": "regulation",
+   "basis": "batch47"
+  },
+  {
+   "class": "us-sec",
+   "status": "verified",
+   "registry_id": "sec-edgar",
+   "proposed_id": null,
+   "mount": "直挂",
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/0000320193-25-000079-index.htm",
+   "country": "US",
+   "lang": "en",
+   "kind": "filing_index",
+   "basis": "batch47"
+  },
+  {
+   "class": "eu-trade",
+   "status": "verified",
+   "registry_id": "eu-sanctions",
+   "proposed_id": "sem-eu-trade",
+   "mount": "直挂同机构(EUR-Lex原文语义/名单阿拉丁)",
+   "url": "https://eur-lex.europa.eu/eli/reg/2013/952/oj",
+   "country": "EU",
+   "lang": "en",
+   "kind": "regulation",
+   "basis": "batch47"
+  },
+  {
+   "class": "long-cn",
+   "status": "verified",
+   "registry_id": "gov-policy-cn",
+   "proposed_id": "sem-long-cn",
+   "mount": "直挂同机构(事件阿拉丁/原文语义;公报切段)",
+   "url": "http://www.npc.gov.cn/wxzlhgb/c27214/gb2024/202402/P020240202330064224451.pdf",
+   "country": "CN",
+   "lang": "zh",
+   "kind": "statute",
+   "basis": "batch49"
+  },
+  {
+   "class": "long-en",
+   "status": "pending_ruling",
+   "registry_id": "semantic-legal",
+   "proposed_id": "sem-long-en",
+   "mount": "待掌舵人裁(语义等价vs原词),裁前不入卡",
+   "url": "https://www.acquisition.gov/node/31867/printable/pdf",
+   "country": "US",
+   "lang": "en",
+   "kind": "contract_terms",
+   "basis": "batch49"
+  }
+ ],
+ "conflict_edges": [
+  {
+   "n": 1,
+   "from": "wb-wdi",
+   "to": "wb-ids",
+   "type": "同机构分工",
+   "rule": "宏观指标vs债务矩阵,债务只走IDS",
+   "from_exists": true,
+   "to_exists": true
+  },
+  {
+   "n": 2,
+   "from": "wb-ids",
+   "to": "imf-weo",
+   "type": "禁混算",
+   "rule": "债务三口径;另bis-tc同组",
+   "from_exists": true,
+   "to_exists": true
+  },
+  {
+   "n": 3,
+   "from": "imf-weo",
+   "to": "imf-gdd",
+   "type": "同机构分工",
+   "rule": "WEO主采,GDD只补部门拆分",
+   "from_exists": true,
+   "to_exists": true
+  },
+  {
+   "n": 4,
+   "from": "un-comtrade",
+   "to": "customs-cn",
+   "type": "镜像对照",
+   "rule": "同流向两数分标不合并",
+   "from_exists": true,
+   "to_exists": true
+  },
+  {
+   "n": 5,
+   "from": "wto",
+   "to": "un-comtrade",
+   "type": "分工",
+   "rule": "WTO关税规则,流量只走Comtrade",
+   "from_exists": true,
+   "to_exists": true
+  },
+  {
+   "n": 6,
+   "from": "oecd",
+   "to": "eurostat-trade",
+   "type": "禁双采",
+   "rule": "OECD深账vs Eurostat高频",
+   "from_exists": true,
+   "to_exists": true
+  },
+  {
+   "n": 7,
+   "from": "ecb",
+   "to": "frankfurter",
+   "type": "退役序",
+   "rule": "ECB直采后Frankfurter退役;ecb/eurostat分工",
+   "from_exists": true,
+   "to_exists": true
+  },
+  {
+   "n": 8,
+   "from": "fred",
+   "to": "bls-bea",
+   "type": "主采+对照",
+   "rule": "FRED主采,原始只作修订对照",
+   "from_exists": true,
+   "to_exists": true
+  },
+  {
+   "n": 9,
+   "from": "fao",
+   "to": "usda",
+   "type": "镜像禁混算",
+   "rule": "USDA快FAO慢同商品分标",
+   "from_exists": true,
+   "to_exists": true
+  },
+  {
+   "n": 10,
+   "from": "eia",
+   "to": "opec",
+   "type": "三方对照",
+   "rule": "EIA主采/OPEC语义抽数/IEA备查(iea同组)",
+   "from_exists": true,
+   "to_exists": true
+  },
+  {
+   "n": 11,
+   "from": "imf-portwatch",
+   "to": "scfi",
+   "type": "三面分标",
+   "rule": "流量/运价/IMO登记不替代(imo同组)",
+   "from_exists": true,
+   "to_exists": true
+  },
+  {
+   "n": 12,
+   "from": "caac",
+   "to": "adsb",
+   "type": "双路对照",
+   "rule": "IATA备查(iata同组)",
+   "from_exists": true,
+   "to_exists": true
+  },
+  {
+   "n": 13,
+   "from": "un-population",
+   "to": "wb-wdi",
+   "type": "只采原件",
+   "rule": "WDI引WPP只采WPP",
+   "from_exists": true,
+   "to_exists": true
+  },
+  {
+   "n": 14,
+   "from": "ilo",
+   "to": "bls-bea",
+   "type": "禁混算",
+   "rule": "ILO模型vs各国调查失业分标",
+   "from_exists": true,
+   "to_exists": true
+  },
+  {
+   "n": 15,
+   "from": "sec-edgar",
+   "to": "sec-edgar",
+   "type": "语义x阿拉丁分工",
+   "rule": "XBRL阿拉丁/原文语义不重复采",
+   "from_exists": true,
+   "to_exists": true
+  },
+  {
+   "n": 16,
+   "from": "eu-sanctions",
+   "to": "eu-sanctions",
+   "type": "语义x阿拉丁分工",
+   "rule": "EUR-Lex原文语义/名单阿拉丁",
+   "from_exists": true,
+   "to_exists": true
+  },
+  {
+   "n": 17,
+   "from": "gov-policy-cn",
+   "to": "gov-policy-cn",
+   "type": "语义x阿拉丁分工",
+   "rule": "政策事件阿拉丁/原文语义",
+   "from_exists": true,
+   "to_exists": true
+  },
+  {
+   "n": 18,
+   "from": "ofac",
+   "to": "eu-sanctions",
+   "type": "合并去重",
+   "rule": "三名单来源分标(un-sc-sanctions同组)",
+   "from_exists": true,
+   "to_exists": true
+  },
+  {
+   "n": 19,
+   "from": "eastmoney-coingecko-forbes",
+   "to": "fred",
+   "type": "对照不作底",
+   "rule": "非官方C级只对照",
+   "from_exists": true,
+   "to_exists": true
+  },
+  {
+   "n": 20,
+   "from": "wayback",
+   "to": "semantic-legal",
+   "type": "调度销账",
+   "rule": "yml25 vs parser30差5源不新增同名",
+   "from_exists": true,
+   "to_exists": true
+  },
+  {
+   "n": 21,
+   "from": "semantic-legal",
+   "to": "wb-wdi",
+   "type": "不重复登记",
+   "rule": "吸收台账=资讯,地图=采集源",
+   "from_exists": true,
+   "to_exists": true
+  },
+  {
+   "n": 22,
+   "from": "imf-portwatch",
+   "to": "imo",
+   "type": "承接",
+   "rule": "PortWatch承接AIS,不自建原始采集",
+   "from_exists": true,
+   "to_exists": true
+  }
+ ],
+ "engine_boundaries": {
+  "bawei": "仲裁层(引擎之上):融合判定,唯一可出八维判定",
+  "aladdin": "采集结构化数落货架,不出判定",
+  "semantic": "原文检索/摘要/双路核验副路,不存结构化数不出判定",
+  "guanshi": "问答选源呈现,不自采不判定",
+  "adjudicator": "数据信任分闸,不定方向",
+  "judge": "判官域判定,不采数",
+  "trading_shadow": "影子信号,不下单不判定方向"
+ }
+}

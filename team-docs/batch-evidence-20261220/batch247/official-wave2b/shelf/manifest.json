@@ -1,0 +1,65 @@
+{
+ "batch": "batch247/official-wave2b",
+ "collected": "2026-12-20",
+ "shards": {
+  "eurostat": {
+   "file": "eurostat-hicp-unemp.jsonl.gz",
+   "rows": 611,
+   "gz_bytes": 3684,
+   "sha256": "af02808eccdf5147cbf4b8e1bcf97adb0e4ee21a2a71a940b38c260f5ae3a304",
+   "prc_hicp_manr": {
+    "http": 200,
+    "raw_bytes": 8101,
+    "updated": "2026-02-06T23:00:00+0100"
+   },
+   "une_rt_m": {
+    "http": 200,
+    "raw_bytes": 8450,
+    "updated": "2026-12-18T23:00:00+0100"
+   }
+  },
+  "un-population": {
+   "file": "un-wpp2024-population.jsonl.gz",
+   "rows": 56055,
+   "gz_bytes": 610513,
+   "sha256": "b84aa985ecc955e5f24ac36cc88962502b374cb24bfae8fd820858946b0afc16",
+   "http": 200,
+   "raw_gz_bytes": 16980593,
+   "note": "dataportal data API 401 token; bulk original used"
+  },
+  "noaa-climate": {
+   "file": "noaa-climate.jsonl.gz",
+   "rows": 1098,
+   "gz_bytes": 8996,
+   "sha256": "fb88bdc2017cf4d8d2455f57113124e9ef163c137a768281371232cbc539a84c",
+   "ncei_global_temp": {
+    "http": 200,
+    "raw_bytes": 2000
+   },
+   "oni": {
+    "http": 200,
+    "raw_bytes": 23075
+   },
+   "co2_mlo": {
+    "http": 200,
+    "raw_bytes": 59846
+   }
+  },
+  "sanctions": {
+   "file": "un-sc-sanctions.jsonl.gz",
+   "rows": 1008,
+   "gz_bytes": 23521,
+   "sha256": "314cc0dbe7495b2e1f14d2e7ab4775267c454df2774785aefa9504405f4ae54b",
+   "un_sc": {
+    "http": 200,
+    "raw_bytes": 2186460,
+    "date_generated": "2026-12-20T00:00:00.927Z"
+   },
+   "eu_fsd": {
+    "error": "Remote end closed connection without response",
+    "note": "EU rows pending, not fabricated"
+   }
+  }
+ },
+ "elapsed_s": 43.77
+}

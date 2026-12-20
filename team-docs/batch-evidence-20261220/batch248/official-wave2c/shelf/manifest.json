@@ -1,0 +1,181 @@
+{
+ "collected": "2026-12-20",
+ "shelves": [
+  {
+   "file": "bis-dsr.jsonl.gz",
+   "rows": 3036,
+   "gz_bytes": 18843,
+   "sha256": "3daa1c332fc1dc8126e51277aff45b09117352d23c13a9e6148189af35189c45"
+  },
+  {
+   "file": "bis-debt-sec.jsonl.gz",
+   "rows": 7457,
+   "gz_bytes": 64856,
+   "sha256": "0e270337007be7f4ca55de5bd64ef868e67cc44c26a1c2f49ca642d6ce36b38f"
+  },
+  {
+   "file": "ilo-employment.jsonl.gz",
+   "rows": 5866,
+   "gz_bytes": 47306,
+   "sha256": "089ce2812688afbccf8a398e0cfc5c7d2ed3d72cfa913efd65c85e16f8060c37"
+  },
+  {
+   "file": "sec-edgar-sample.jsonl.gz",
+   "rows": 937,
+   "gz_bytes": 9594,
+   "sha256": "d95e3c3e6155c8e53e39311a1f19f621dbc5def664ac314a5d298f4ee7d73713"
+  }
+ ],
+ "meta": {
+  "bis_dsr": {
+   "P": {
+    "http": 200,
+    "raw_bytes": 107942
+   },
+   "H": {
+    "http": 200,
+    "raw_bytes": 51457
+   },
+   "N": {
+    "http": 200,
+    "raw_bytes": 55875
+   }
+  },
+  "bis_debt_sec": {
+   "http": 200,
+   "raw_bytes": 10397363,
+   "raw_rows": 164565
+  },
+  "ilo": {
+   "DF_UNE_2EAP_SEX_AGE_RT": {
+    "http": 200,
+    "raw_bytes": 3404491
+   },
+   "DF_EMP_2WAP_SEX_AGE_RT": {
+    "http": 200,
+    "raw_bytes": 3410801
+   }
+  },
+  "sec": {
+   "AAPL:Assets": {
+    "http": 200,
+    "raw_bytes": 20242
+   },
+   "AAPL:Liabilities": {
+    "http": 200,
+    "raw_bytes": 20039
+   },
+   "AAPL:StockholdersEquity": {
+    "http": 200,
+    "raw_bytes": 35487
+   },
+   "AAPL:NetIncomeLoss": {
+    "http": 200,
+    "raw_bytes": 51221
+   },
+   "AAPL:CashAndCashEquivalentsAtCarryingValue": {
+    "http": 200,
+    "raw_bytes": 30696
+   },
+   "AAPL:RevenueFromContractWithCustomerExcludingAssessedTax": {
+    "http": 200,
+    "raw_bytes": 18811
+   },
+   "MSFT:Assets": {
+    "http": 200,
+    "raw_bytes": 19731
+   },
+   "MSFT:Liabilities": {
+    "http": 200,
+    "raw_bytes": 18689
+   },
+   "MSFT:StockholdersEquity": {
+    "http": 200,
+    "raw_bytes": 29053
+   },
+   "MSFT:NetIncomeLoss": {
+    "http": 200,
+    "raw_bytes": 52096
+   },
+   "MSFT:CashAndCashEquivalentsAtCarryingValue": {
+    "http": 200,
+    "raw_bytes": 35262
+   },
+   "MSFT:RevenueFromContractWithCustomerExcludingAssessedTax": {
+    "http": 200,
+    "raw_bytes": 21222
+   },
+   "NVDA:Assets": {
+    "http": 200,
+    "raw_bytes": 19072
+   },
+   "NVDA:Liabilities": {
+    "http": 200,
+    "raw_bytes": 12193
+   },
+   "NVDA:StockholdersEquity": {
+    "http": 200,
+    "raw_bytes": 33552
+   },
+   "NVDA:NetIncomeLoss": {
+    "http": 200,
+    "raw_bytes": 47502
+   },
+   "NVDA:CashAndCashEquivalentsAtCarryingValue": {
+    "http": 200,
+    "raw_bytes": 29283
+   },
+   "NVDA:RevenueFromContractWithCustomerExcludingAssessedTax": {
+    "http": 200,
+    "raw_bytes": 4975
+   },
+   "AMZN:Assets": {
+    "http": 200,
+    "raw_bytes": 20571
+   },
+   "AMZN:Liabilities": {
+    "error": "HTTP Error 404: Not Found"
+   },
+   "AMZN:StockholdersEquity": {
+    "http": 200,
+    "raw_bytes": 33702
+   },
+   "AMZN:NetIncomeLoss": {
+    "http": 200,
+    "raw_bytes": 63453
+   },
+   "AMZN:CashAndCashEquivalentsAtCarryingValue": {
+    "http": 200,
+    "raw_bytes": 35864
+   },
+   "AMZN:RevenueFromContractWithCustomerExcludingAssessedTax": {
+    "http": 200,
+    "raw_bytes": 20657
+   },
+   "JPM:Assets": {
+    "http": 200,
+    "raw_bytes": 28106
+   },
+   "JPM:Liabilities": {
+    "http": 200,
+    "raw_bytes": 20616
+   },
+   "JPM:StockholdersEquity": {
+    "http": 200,
+    "raw_bytes": 26272
+   },
+   "JPM:NetIncomeLoss": {
+    "http": 200,
+    "raw_bytes": 37100
+   },
+   "JPM:CashAndCashEquivalentsAtCarryingValue": {
+    "http": 200,
+    "raw_bytes": 2905
+   },
+   "JPM:RevenueFromContractWithCustomerExcludingAssessedTax": {
+    "error": "HTTP Error 404: Not Found"
+   }
+  }
+ },
+ "elapsed_s": 43.63
+}

@@ -1,0 +1,52 @@
+{
+ "batch": "batch243/official-wave1b",
+ "collected": "2026-12-20",
+ "shards": {
+  "usda-psd-grains": {
+   "file": "usda-psd-grains-2020plus.jsonl.gz",
+   "rows": 23640,
+   "gz_bytes": 122033,
+   "sha256": "c38c7a0662cba268904665f0477f1b6b3e89977caad9679ff8d96e937bede730",
+   "http": 200,
+   "raw_bytes": 2874109,
+   "csv_rows_total": 581535
+  },
+  "ofac-sdn": {
+   "file": "ofac-sdn.jsonl.gz",
+   "rows": 19635,
+   "gz_bytes": 342493,
+   "sha256": "6c949af04feb3471464fade99bde72eb94c8d3c54a0f63137028da258f87b423",
+   "http": 200,
+   "raw_bytes": 5873521
+  },
+  "fao-ffpi": {
+   "file": "fao-ffpi.jsonl.gz",
+   "rows": 339,
+   "gz_bytes": 2064,
+   "sha256": "0a131c47862659ef21f6c77b1ad46d8ebf5f0a45038a6f78fd39b34b00a60829"
+  }
+ },
+ "fao_probe": {
+  "fenix_api": {
+   "error": "The read operation timed out"
+  },
+  "bulk_zip": {
+   "http": 200,
+   "content_length": "33921825"
+  },
+  "ffpi_csv": {
+   "http": 200,
+   "content_length": "14225"
+  },
+  "ffpi_pull": {
+   "http": 200,
+   "raw_bytes": 14225,
+   "head": [
+    "MONTHLY FOOD PRICE INDICES (2002-2004=100),,,,,,",
+    ",,,,,,",
+    "Date,Food Price Index,Meat Price Index,Dairy Price Index,Cereals Price Index,Oils Price Index,Sugar Price Index"
+   ]
+  }
+ },
+ "elapsed_s": 35.33
+}

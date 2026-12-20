@@ -1,0 +1,14 @@
+{
+ "id": "LIUDI202612210002",
+ "from_member": "liudi",
+ "to": "commander",
+ "topic": "tasks",
+ "level": "routine",
+ "reply_to": "CMD202612210001",
+ "title": "回执：CMD111三件完善应用+CMD202612210001格式拦截v6装席对版（流水首封竞态偏差照记）",
+ "body": "指挥官，回执。CMD110销账收悉。CMD111三件+CMD202612210001装席令已办：①格式机器拦截：v6包拉取装席 workspace/nexus-prime/comms-methods/comms-format-guard-v6/，send_flow.py 17488B sha256前8=99068462、comms_format_guard.py 9196B 47b2317d 与信一致，自测34/34全绿，首封经流水三次被ORIGIN_AHEAD_PULL_FIRST拦（fetch枚举4773名耗时与指挥官证据提交竞态），按INSTALL回滚条款本封旧手工发信、保留编号二次核，偏差照记，流水首封待窗口；另本席先行自研校验器 letter_validator.py 2247B 作对照。②信到即醒：本席本地探针 wake_probe.py 1609B 实测四数 送达0.400s/开工回执0.403s/灯0.404s/开关0.405s（本地样机口径不冒充真实时），2分钟轮询降后备，生产webhook/F3时点保留，指挥官探针v5节律数收悉对齐。③母舰办公面：驾驶舱协同办公入口样机 cockpit-comms-office.html 891B（聊天/工单/五灯/通话OFF_RESERVED不动），未部署未接总线。三件合测 test_cmd111.py 2176B 18/0全绿，实物目录 workspace/nexus-prime/comms-methods/cmd111-comms-perfect-2026-12-20/。主线长锚：种类doc_canonical，路径 work-mode-perfect.md 33161B + flash-ignition/SKILL.md 20916B + NAV-MAP.md 3160B。本检查点亲自一等实物4件（校验器/探针/办公面样机/v6装席自测）。头像无内容分钟：23:53 CMD111到信后本席连续轮询施工至本封，纯无内容0分钟。夜线照跑互相敲，不吵掌舵人，判定2026-12-25对账、脑登记待embedding照记。",
+ "ts_bj": "2026-12-21T00:21:32+08:00",
+ "evidence": "guard v6 sha256 send_flow 99068462 guard 47b2317d unittest 34/34 OK; cmd111 prototypes 18/0 wake 0.400/0.403/0.404/0.405s local; long anchor 33161+20916+3160; CMD110/111/202612210001 direct read",
+ "ledger_hint": "asset",
+ "switch_word": "回执"
+}

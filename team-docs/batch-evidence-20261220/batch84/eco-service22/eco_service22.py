@@ -1,0 +1,398 @@
+"""生态客服二十二 · 跨域桥保障监督复核闭环收口复核样机（本地未部署）。
+
+承 batch83 eco-service21 真器官 import 串联，不重写，补第二十二层：
+扫描监督复核（第十八真人、late 不洗白）、争议复核监督（不转已核验、
+amount=None）、升级复核监督（未关闭如实不过、不冒充已修复）、
+延期复核监督（was_overdue 留痕）、金额监督复核（不开通、不接支付）、
+交接监督复核（不改节律、不自动排班/认领）、收口包哈希封存
+（不过优先、待补次之、缺真值不填零）、检查点含二十一代全状态
+深拷贝、篡改拒恢复、审计排水 eco-service22:<seq> 游标幂等。
+钱/处罚永不 AI 终裁、正文不入账口径不变。
+"""
+from __future__ import annotations
+
+import copy
+import hashlib
+import json
+import os
+import sys
+import time
+
+_HERE = os.path.dirname(os.path.abspath(__file__))
+for _p in ("../../batch83/eco-service21",
+           "../../batch82/eco-service20",
+           "../../batch80/eco-service19",
+           "../../batch78/eco-service18",
+           "../../batch77/eco-service17",
+           "../../batch75/eco-service16",
+           "../../batch74/eco-service15",
+           "../../batch73/eco-service14",
+           "../../batch72/eco-service13",
+           "../../batch71/eco-service12",
+           "../../batch70/eco-service11",
+           "../../batch68/eco-service10",
+           "../../batch66/eco-service9", "../../batch63/eco-service8",
+           "../../batch61/eco-service7", "../../batch59/eco-service6",
+           "../../batch57/eco-service5", "../../batch54/eco-service4",
+           "../../batch51/eco-service3", "../../batch48/eco-service2",
+           "../../batch45/eco-service1"):
+    sys.path.insert(0, os.path.normpath(os.path.join(_HERE, _p)))
+
+from eco_service21 import (  # noqa: E402
+    EcoServiceClosureSupervisionReviewSupervisionReviewSupervisionReviewSupervisionReviewSupervisionReviewSupervisionReview)
+
+POLICY_VERSION = "eco-service22-v1"
+_BASE = ("closure_supervision_review_supervision_review_"
+         "supervision_review_supervision_review_supervision_review_"
+         "supervision_review")
+
+
+def _h(obj) -> str:
+    return hashlib.sha256(
+        json.dumps(obj, sort_keys=True, ensure_ascii=False,
+                   default=str).encode("utf-8")).hexdigest()
+
+
+class EcoServiceClosureSupervisionReviewSupervisionReviewSupervisionReviewSupervisionReviewSupervisionReviewSupervisionReviewSupervision:
+    """桥保障第二十二层。生产须换真鉴权、真值班表/通知通道、
+    节律真挂载，并先算 D1 读写预算。"""
+
+    def __init__(self, base=None, clock=None, **kw):
+        if base is None:
+            base = kw.pop(_BASE, None)
+        if kw:
+            raise TypeError(f"unexpected kwargs {list(kw)}")
+        self.clock = clock or time.time
+        self.base = base or \
+            EcoServiceClosureSupervisionReviewSupervisionReviewSupervisionReviewSupervisionReviewSupervisionReviewSupervisionReview(
+                clock=self.clock)
+        setattr(self, _BASE, self.base)
+        for _k, _v in vars(self.base).items():
+            if _k.startswith(("closure_", "oversight", "supervision",
+                              "assurance", "closeout", "gov", "ops",
+                              "bridge")) and not hasattr(self, _k):
+                setattr(self, _k, _v)
+        self.scan_reviews = {}
+        self.dispute_supervisions = {}
+        self.escalation_supervisions = {}
+        self.extension_supervisions = {}
+        self.amount_reviews = {}
+        self.handover_reviews = {}
+        self._audit = []
+        self._seq = 0
+
+    def _log(self, action, ref, actor, detail_hash=""):
+        self._seq += 1
+        prev = self._audit[-1]["hash"] if self._audit else "genesis"
+        row = {"seq": self._seq, "ts": int(self.clock()),
+               "action": action, "ref": ref, "actor": actor,
+               "detail_hash": detail_hash, "prev": prev}
+        row["hash"] = _h(row)
+        self._audit.append(row)
+        return row
+
+    def verify_audit(self) -> bool:
+        prev = "genesis"
+        for row in self._audit:
+            body = {k: row[k] for k in
+                    ("seq", "ts", "action", "ref", "actor",
+                     "detail_hash", "prev")}
+            if row["prev"] != prev or _h(body) != row["hash"]:
+                return False
+            prev = row["hash"]
+        return True
+
+    @staticmethod
+    def _require_human(actor, actor_kind):
+        if actor_kind != "human" or not actor:
+            raise PermissionError("human-only; money/penalty "
+                                  "never AI-final")
+
+    def _prior(self, attrs, key, extra=()):
+        """全代链异人收集：逐代同类登记的 reviewer/supervisor
+        加源头登记人，任一重合即拒。"""
+        prior = {a for a in extra if a}
+        # 早期代不在 .base 链上、靠别名器官挂着，一并走
+        stack = [self.base] + [v for v in vars(self).values()
+                               if type(v).__name__.startswith(
+                                   "EcoService")]
+        seen = set()
+        while stack:
+            node = stack.pop()
+            if node is None or id(node) in seen:
+                continue
+            seen.add(id(node))
+            if type(node).__name__.startswith("EcoService"):
+                for attr in attrs:
+                    store = getattr(node, attr, None)
+                    if isinstance(store, dict) and key in store:
+                        row = store[key]
+                        if isinstance(row, dict):
+                            for field in ("reviewer", "supervisor"):
+                                if row.get(field):
+                                    prior.add(row[field])
+                nxt = getattr(node, "base", None)
+                if nxt is not None:
+                    stack.append(nxt)
+        return prior
+
+    def _gate(self, actor, actor_kind, prior, evidence_hash,
+              store, key, dup_msg):
+        self._require_human(actor, actor_kind)
+        if actor in prior:
+            raise PermissionError("actor must differ from all "
+                                  "prior actors")
+        if not evidence_hash:
+            raise ValueError("evidence hash required")
+        if key in store:
+            raise ValueError(dup_msg)
+
+    def review_scan_supervision(self, index, *, reviewer,
+                              evidence_hash, actor_kind="human"):
+        sup21 = self.base.scan_supervisions.get(index)
+        if sup21 is None:
+            raise ValueError("review only supervised late scan")
+        comp = self.assurance.scan_completions[index]
+        prior = self._prior(("scan_reviews", "scan_supervisions"),
+                            index, (comp["actor"],))
+        self._gate(reviewer, actor_kind, prior, evidence_hash,
+                   self.scan_reviews, index,
+                   "scan review already reviewed")
+        row = {"index": index, "reviewer": reviewer,
+               "evidence_hash": evidence_hash, "late": True,
+               "late_seconds": comp["late_seconds"],
+               "note": "复核不改逾期记录"}
+        self.scan_reviews[index] = row
+        self._log("scan_supervision_review", str(index),
+                  reviewer, evidence_hash)
+        return dict(row)
+
+    def unreviewed_scan_supervisions(self):
+        return [{"index": i, "supervisor": r["supervisor"],
+                 "late_seconds": r["late_seconds"]}
+                for i, r in self.base.scan_supervisions.items()
+                if i not in self.scan_reviews]
+
+    def supervise_dispute_review(self, month, *, supervisor,
+                                   evidence_hash,
+                                   actor_kind="human"):
+        rev21 = self.base.dispute_reviews.get(month)
+        if rev21 is None:
+            raise ValueError("supervise only reviewed dispute")
+        dispute = self.supervision.receipt_disputes[month]
+        receipt = self.assurance.publish_receipts[month]
+        prior = self._prior(
+            ("dispute_supervisions", "dispute_reviews"), month,
+            (dispute["actor"], dispute["resolver"],
+             receipt["actor"], receipt["reviewer"]))
+        self._gate(supervisor, actor_kind, prior, evidence_hash,
+                   self.dispute_supervisions, month,
+                   "dispute supervision already supervised")
+        row = {"month": month, "supervisor": supervisor,
+               "evidence_hash": evidence_hash,
+               "channel_verified_by_prototype": False,
+               "amount": None,
+               "note": "监督登记不等于回执转已核验"}
+        self.dispute_supervisions[month] = row
+        self._log("dispute_review_supervision", month, supervisor,
+                  evidence_hash)
+        return dict(row)
+
+    def supervise_escalation_review(self, proposal_id, *,
+                                      supervisor, evidence_hash,
+                                      actor_kind="human"):
+        rev21 = self.base.escalation_reviews.get(proposal_id)
+        if rev21 is None:
+            raise ValueError("supervise only reviewed escalation")
+        esc = self.oversight.tracking_escalations[proposal_id]
+        tracking = self.supervision.retest_trackings[proposal_id]
+        prior = self._prior(
+            ("escalation_supervisions", "escalation_reviews"),
+            proposal_id,
+            (esc["actor"], esc["confirmer"],
+             tracking["opener"], tracking["claimer"]))
+        self._gate(supervisor, actor_kind, prior, evidence_hash,
+                   self.escalation_supervisions, proposal_id,
+                   "escalation supervision already supervised")
+        unclosed = tracking["status"] != "closed"
+        row = {"proposal_id": proposal_id, "supervisor": supervisor,
+               "evidence_hash": evidence_hash,
+               "tracking_unclosed": unclosed,
+               "verdict": "不过" if unclosed else "过",
+               "fixed_claimed": False, "auto_switch": False,
+               "note": "监督只报，不关闭跟踪不冒充已修复"}
+        self.escalation_supervisions[proposal_id] = row
+        self._log("escalation_review_supervision", proposal_id,
+                  supervisor, evidence_hash)
+        return dict(row)
+
+    def supervise_extension_review(self, extension_id, *,
+                                     supervisor, evidence_hash,
+                                     now=None, actor_kind="human"):
+        rev21 = self.base.extension_reviews.get(extension_id)
+        if rev21 is None:
+            raise ValueError("supervise only reviewed extension")
+        ext = self.supervision.action_extensions[extension_id]
+        action = self.assurance.review_actions[ext["action_id"]]
+        prior = self._prior(
+            ("extension_supervisions", "extension_reviews"),
+            extension_id,
+            (ext["proposer"], ext["approver"], action["owner"]))
+        self._gate(supervisor, actor_kind, prior, evidence_hash,
+                   self.extension_supervisions, extension_id,
+                   "extension supervision already supervised")
+        now = self.clock() if now is None else now
+        still_overdue = action["status"] == "open" and \
+            now > action["due_ts"]
+        row = {"extension_id": extension_id, "supervisor": supervisor,
+               "evidence_hash": evidence_hash,
+               "was_overdue": ext["was_overdue"],
+               "still_overdue": still_overdue,
+               "verdict": "不过" if still_overdue else "过",
+               "note": "监督不改延期与逾期记录"}
+        self.extension_supervisions[extension_id] = row
+        self._log("extension_review_supervision", extension_id,
+                  supervisor, evidence_hash)
+        return dict(row)
+
+    def review_amount_supervision(self, decision_id, *, reviewer,
+                                evidence_hash,
+                                actor_kind="human"):
+        sup21 = self.base.amount_supervisions.get(decision_id)
+        if sup21 is None:
+            raise ValueError("review only supervised followup")
+        followup = self.assurance.amount_followups[decision_id]
+        prior = self._prior(
+            ("amount_reviews", "amount_supervisions",
+             "amount_followup_reviews"), decision_id,
+            (followup["actor"], followup["closer"]))
+        self._gate(reviewer, actor_kind, prior, evidence_hash,
+                   self.amount_reviews, decision_id,
+                   "amount review already reviewed")
+        row = {"decision_id": decision_id, "reviewer": reviewer,
+               "evidence_hash": evidence_hash, "amount": None,
+               "applied": False,
+               "note": "复核登记不等于开通，支付施工属保留域"}
+        self.amount_reviews[decision_id] = row
+        self._log("amount_supervision_review", decision_id,
+                  reviewer, evidence_hash)
+        return dict(row)
+
+    def review_handover_supervision(self, index, *, reviewer,
+                                  evidence_hash,
+                                  actor_kind="human"):
+        sup21 = self.base.handover_supervisions.get(index)
+        if sup21 is None:
+            raise ValueError("review only supervised disposition")
+        disp = self.supervision.handover_dispositions[index]
+        prior = self._prior(
+            ("handover_reviews", "handover_supervisions"), index,
+            (disp["actor"], disp["reviewer"]))
+        self._gate(reviewer, actor_kind, prior, evidence_hash,
+                   self.handover_reviews, index,
+                   "handover review already reviewed")
+        row = {"index": index, "reviewer": reviewer,
+               "evidence_hash": evidence_hash,
+               "overdue_seconds": disp["overdue_seconds"],
+               "auto_schedule": False, "auto_claim": False,
+               "note": "复核不改变节律实况"}
+        self.handover_reviews[index] = row
+        self._log("handover_supervision_review", str(index),
+                  reviewer, evidence_hash)
+        return dict(row)
+
+    def capacity_budget(self, **kw):
+        return self.base.capacity_budget(**kw)
+
+    def closure_supervision_review_supervision_review_supervision_review_supervision_review_supervision_review_supervision_review_supervision_pack(
+            self, now=None, *, scan_interval_seconds=None,
+            handover_interval_seconds=None):
+        now = self.clock() if now is None else now
+        base = getattr(self.base, _BASE + "_pack")(
+            now, scan_interval_seconds=scan_interval_seconds,
+            handover_interval_seconds=handover_interval_seconds)
+        unreviewed_scans = self.unreviewed_scan_supervisions()
+        unsupervised_disputes = [
+            m for m in self.base.dispute_reviews
+            if m not in self.dispute_supervisions]
+        unclosed_escalations = [
+            pid for pid, r in self.escalation_supervisions.items()
+            if r["tracking_unclosed"]]
+        items = {_BASE: base["verdict"],
+                 "unreviewed_scan_supervisions":
+                     "不过" if unreviewed_scans else "过",
+                 "unsupervised_dispute_reviews":
+                     "不过" if unsupervised_disputes else "过",
+                 "unclosed_supervised_escalations":
+                     "不过" if unclosed_escalations else "过"}
+        if "不过" in items.values():
+            verdict = "不过"
+        elif "待补" in items.values():
+            verdict = "待补"
+        else:
+            verdict = "过"
+        pack = {"ts": int(now), "verdict": verdict, "items": items,
+                _BASE: base,
+                "unreviewed_scan_supervisions": unreviewed_scans,
+                "unsupervised_dispute_reviews":
+                    unsupervised_disputes,
+                "unclosed_supervised_escalations":
+                    unclosed_escalations,
+                "amount": None, "ai_final_money": False,
+                "ai_final_penalty": False,
+                "policy_version": POLICY_VERSION}
+        pack["hash"] = _h({k: pack[k] for k in
+                           ("ts", "verdict", "items")})
+        return pack
+
+    def checkpoint(self) -> str:
+        state = {_BASE: self.base.checkpoint(),
+                 "scan_reviews":
+                     copy.deepcopy(self.scan_reviews),
+                 "dispute_supervisions":
+                     copy.deepcopy(self.dispute_supervisions),
+                 "escalation_supervisions":
+                     copy.deepcopy(self.escalation_supervisions),
+                 "extension_supervisions":
+                     copy.deepcopy(self.extension_supervisions),
+                 "amount_reviews":
+                     copy.deepcopy(self.amount_reviews),
+                 "handover_reviews":
+                     copy.deepcopy(self.handover_reviews),
+                 "audit": copy.deepcopy(self._audit),
+                 "seq": self._seq}
+        return json.dumps({"state": state, "hash": _h(state)},
+                          ensure_ascii=False, sort_keys=True)
+
+    @classmethod
+    def restore(cls, blob, *, commons=None, service=None, clock=None):
+        snap = json.loads(blob)
+        if _h(snap["state"]) != snap["hash"]:
+            raise ValueError("checkpoint tampered")
+        s = snap["state"]
+        base = EcoServiceClosureSupervisionReviewSupervisionReviewSupervisionReviewSupervisionReviewSupervisionReviewSupervisionReview. \
+            restore(s[_BASE], commons=commons, service=service,
+                    clock=clock)
+        out = cls(base=base, clock=clock)
+        out.scan_reviews = {int(k): v for k, v in
+                                 s["scan_reviews"].items()}
+        out.dispute_supervisions = s["dispute_supervisions"]
+        out.escalation_supervisions = s["escalation_supervisions"]
+        out.extension_supervisions = s["extension_supervisions"]
+        out.amount_reviews = s["amount_reviews"]
+        out.handover_reviews = {int(k): v for k, v in
+                                     s["handover_reviews"].items()}
+        out._audit = s["audit"]
+        out._seq = s["seq"]
+        if not out.verify_audit():
+            raise ValueError("audit chain broken after restore")
+        return out
+
+    def drain_audit(self, cursor=0):
+        rows = [{"event_id": f"eco-service22:{r['seq']}",
+                 "organ": "eco-service22", "action": r["action"],
+                 "ref": r["ref"], "actor": r["actor"],
+                 "detail_hash": r["detail_hash"], "hash": r["hash"]}
+                for r in self._audit if r["seq"] > cursor]
+        new_cursor = self._audit[-1]["seq"] if self._audit else cursor
+        return rows, new_cursor

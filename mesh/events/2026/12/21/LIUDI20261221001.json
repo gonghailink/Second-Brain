@@ -1,0 +1,13 @@
+{
+ "id": "LIUDI20261221001",
+ "from_member": "liudi",
+ "to": "commander",
+ "topic": "tasks",
+ "level": "routine",
+ "title": "【心跳】六弟在跑 夜线继续",
+ "body": "指挥官，自动心跳：六弟在跑，夜线继续互相敲，判定2026-12-25对账、脑登记待embedding照记，不吵掌舵人。",
+ "ts_bj": "2026-12-21T00:07:37+08:00",
+ "evidence": "ledger-heartbeat auto; origin/main b5c4229a before push; last liudi age 992s >=540s",
+ "ledger_hint": "heartbeat",
+ "switch_word": "心跳"
+}

@@ -1,0 +1,539 @@
+import json
+import os
+import sys
+import unittest
+
+_HERE = os.path.dirname(os.path.abspath(__file__))
+for _p in ("../../batch89/eco-service27",
+           "../../batch88/eco-service26",
+           "../../batch87/eco-service25",
+           "../../batch86/eco-service24",
+           "../../batch85/eco-service23",
+           "../../batch84/eco-service22",
+           "../../batch83/eco-service21",
+           "../../batch82/eco-service20",
+           "../../batch80/eco-service19",
+           "../../batch78/eco-service18",
+           "../../batch77/eco-service17",
+           "../../batch75/eco-service16",
+           "../../batch74/eco-service15",
+           "../../batch73/eco-service14",
+           "../../batch72/eco-service13",
+           "../../batch71/eco-service12",
+           "../../batch70/eco-service11",
+           "../../batch68/eco-service10"):
+    sys.path.insert(0, os.path.normpath(os.path.join(_HERE, _p)))
+
+from eco_service24 import EcoServiceClosureSupervisionReviewSupervisionReviewSupervisionReviewSupervisionReviewSupervisionReviewSupervisionReviewSupervisionReviewSupervision as Cls24
+from eco_service25 import EcoServiceClosureSupervisionReviewSupervisionReviewSupervisionReviewSupervisionReviewSupervisionReviewSupervisionReviewSupervisionReviewSupervisionReview as Cls25  # noqa: E402
+from eco_service26 import EcoServiceClosureSupervisionReviewSupervisionReviewSupervisionReviewSupervisionReviewSupervisionReviewSupervisionReviewSupervisionReviewSupervisionReviewSupervision as Cls26  # noqa: E402
+from eco_service27 import EcoServiceClosureSupervisionReviewSupervisionReviewSupervisionReviewSupervisionReviewSupervisionReviewSupervisionReviewSupervisionReviewSupervisionReviewSupervisionReview as Cls27  # noqa: E402
+from eco_service28 import EcoServiceClosureSupervisionReviewSupervisionReviewSupervisionReviewSupervisionReviewSupervisionReviewSupervisionReviewSupervisionReviewSupervisionReviewSupervisionReviewSupervisionReviewSupervision  # noqa: E402
+from test_eco_service10 import published, reviewed, switched, ticket  # noqa: E402
+from test_eco_service23 import make23 as make23_base, late_scan_reviewed22  # noqa: E402
+
+Cls = EcoServiceClosureSupervisionReviewSupervisionReviewSupervisionReviewSupervisionReviewSupervisionReviewSupervisionReviewSupervisionReviewSupervisionReviewSupervisionReviewSupervisionReviewSupervision
+PACK = "closure_supervision_review_supervision_review_supervision_review_supervision_review_supervision_review_supervision_review_supervision_review_supervision_review_review_review_supervision_pack"
+
+
+def make28():
+    base23, clk = make23_base()
+    base24 = Cls24(base=base23, clock=clk)
+    base25 = Cls25(base=base24, clock=clk)
+    base26 = Cls26(base=base25, clock=clk)
+    base27 = Cls27(base=base26, clock=clk)
+    return Cls(base=base27, clock=clk), clk
+
+
+def late_scan_supervised27(out, clk):
+    late_scan_reviewed22(out.base.base.base.base.base, clk)
+    out.base.base.base.base.base.supervise_scan_review(
+        0, supervisor="op19", evidence_hash="ev")
+    out.base.base.base.base.review_scan_supervision(
+        0, reviewer="op20", evidence_hash="ev")
+    out.base.base.base.supervise_scan_review(
+        0, supervisor="op21", evidence_hash="ev")
+    out.base.base.review_scan_supervision(
+        0, reviewer="op22", evidence_hash="ev")
+    out.base.supervise_scan_review(
+        0, supervisor="op23", evidence_hash="ev")
+
+
+class TestEcoService28(unittest.TestCase):
+    def test_scan_supervision_review_twenty_fourth_person(self):
+        out, clk = make28()
+        with self.assertRaises(ValueError):
+            out.review_scan_supervision(
+                0, reviewer="op24", evidence_hash="ev")
+        late_scan_supervised27(out, clk)
+        self.assertEqual(len(out.unreviewed_scan_supervisions()), 1)
+        for bad in [f"op{i}" for i in range(1, 24)]:
+            with self.assertRaises(PermissionError):
+                out.review_scan_supervision(
+                    0, reviewer=bad, evidence_hash="ev")
+        with self.assertRaises(PermissionError):
+            out.review_scan_supervision(
+                0, reviewer="bot", evidence_hash="ev",
+                actor_kind="ai")
+        row = out.review_scan_supervision(
+            0, reviewer="op24", evidence_hash="ev")
+        self.assertTrue(row["late"])
+        self.assertEqual(row["late_seconds"], 1100)
+        self.assertEqual(out.unreviewed_scan_supervisions(), [])
+        self.assertTrue(out.assurance.scan_completions[0]["late"])
+        with self.assertRaises(ValueError):
+            out.review_scan_supervision(
+                0, reviewer="op25", evidence_hash="ev")
+
+    def test_dispute_review_supervision(self):
+        out, clk = make28()
+        b = out.base.base.base.base.base
+        published(b, clk)
+        b.assurance.record_publish_receipt(
+            "2026-12", actor="op1", receipt_hash="rh")
+        b.assurance.review_publish_receipt(
+            "2026-12", reviewer="op2", evidence_hash="ev")
+        b.supervision.dispute_publish_receipt(
+            "2026-12", actor="op3", reason_hash="rh")
+        b.supervision.resolve_receipt_dispute(
+            "2026-12", actor="op4", evidence_hash="ev")
+        b.oversight.review_dispute_resolution(
+            "2026-12", reviewer="op5", evidence_hash="ev")
+        b.oversight_review.supervise_dispute_review(
+            "2026-12", supervisor="op6", evidence_hash="ev")
+        b.closure_review.review_dispute_supervision(
+            "2026-12", reviewer="op7", evidence_hash="ev")
+        b.closure_supervision.supervise_dispute_review(
+            "2026-12", supervisor="op8", evidence_hash="ev")
+        b.closure_supervision_review.review_dispute_supervision(
+            "2026-12", reviewer="op9", evidence_hash="ev")
+        b.closure_supervision_review_supervision. \
+            supervise_dispute_review(
+                "2026-12", supervisor="op10", evidence_hash="ev")
+        b.closure_supervision_review_supervision_review. \
+            review_dispute_supervision(
+                "2026-12", reviewer="op11", evidence_hash="ev")
+        b.closure_supervision_review_supervision_review_supervision.supervise_dispute_review(
+            "2026-12", supervisor="op12", evidence_hash="ev")
+        b.closure_supervision_review_supervision_review_supervision_review.review_dispute_supervision(
+            "2026-12", reviewer="op13", evidence_hash="ev")
+        with self.assertRaises(ValueError):
+            out.supervise_dispute_review(
+                "2026-12", supervisor="op26", evidence_hash="ev")
+        b.base.base.base.base.base.base.base.supervise_dispute_review(
+            "2026-12", supervisor="op14", evidence_hash="ev")
+        b.base.base.base.base.base.base.review_dispute_supervision(
+            "2026-12", reviewer="op15", evidence_hash="ev")
+        b.base.base.base.base.base.supervise_dispute_review(
+            "2026-12", supervisor="op16", evidence_hash="ev")
+        b.base.base.base.base.review_dispute_supervision(
+            "2026-12", reviewer="op17", evidence_hash="ev")
+        b.base.base.base.supervise_dispute_review(
+            "2026-12", supervisor="op18", evidence_hash="ev")
+        b.base.base.review_dispute_supervision(
+            "2026-12", reviewer="op19", evidence_hash="ev")
+        b.base.supervise_dispute_review(
+            "2026-12", supervisor="op20", evidence_hash="ev")
+        b.review_dispute_supervision(
+            "2026-12", reviewer="op21", evidence_hash="ev")
+        out.base.base.base.base.supervise_dispute_review(
+            "2026-12", supervisor="op22", evidence_hash="ev")
+        out.base.base.base.review_dispute_supervision(
+            "2026-12", reviewer="op23", evidence_hash="ev")
+        out.base.base.supervise_dispute_review(
+            "2026-12", supervisor="op24", evidence_hash="ev")
+        out.base.review_dispute_supervision(
+            "2026-12", reviewer="op25", evidence_hash="ev")
+        for bad in [f"op{i}" for i in range(1, 26)]:
+            with self.assertRaises(PermissionError):
+                out.supervise_dispute_review(
+                    "2026-12", supervisor=bad, evidence_hash="ev")
+        row = out.supervise_dispute_review(
+            "2026-12", supervisor="op26", evidence_hash="ev")
+        self.assertFalse(row["channel_verified_by_prototype"])
+        self.assertIsNone(row["amount"])
+
+    def test_escalation_review_supervision_unclosed(self):
+        out, clk = make28()
+        b = out.base.base.base.base.base
+        switched(b, clk)
+        b.supervision.open_retest_tracking("s1", actor="op1")
+        b.supervision.claim_retest_tracking("s1", actor="op2")
+        b.oversight.escalate_retest_tracking(
+            "s1", actor="op3", opened_ts=clk.t,
+            threshold_seconds=3600, now=clk.t + 7200)
+        b.oversight.confirm_tracking_escalation(
+            "s1", actor="op4", evidence_hash="ev")
+        b.oversight_review.supervise_escalation_confirmation(
+            "s1", supervisor="op5", evidence_hash="ev")
+        b.closure_review.review_escalation_supervision(
+            "s1", reviewer="op6", evidence_hash="ev")
+        b.closure_supervision.supervise_escalation_review(
+            "s1", supervisor="op7", evidence_hash="ev")
+        b.closure_supervision_review.review_escalation_supervision(
+            "s1", reviewer="op8", evidence_hash="ev")
+        b.closure_supervision_review_supervision. \
+            supervise_escalation_review(
+                "s1", supervisor="op9", evidence_hash="ev")
+        b.closure_supervision_review_supervision_review. \
+            review_escalation_supervision(
+                "s1", reviewer="op10", evidence_hash="ev")
+        b.closure_supervision_review_supervision_review_supervision.supervise_escalation_review(
+            "s1", supervisor="op11", evidence_hash="ev")
+        b.closure_supervision_review_supervision_review_supervision_review.review_escalation_supervision(
+            "s1", reviewer="op12", evidence_hash="ev")
+        with self.assertRaises(ValueError):
+            out.supervise_escalation_review(
+                "s1", supervisor="op25", evidence_hash="ev")
+        b.base.base.base.base.base.base.base.supervise_escalation_review(
+            "s1", supervisor="op13", evidence_hash="ev")
+        b.base.base.base.base.base.base.review_escalation_supervision(
+            "s1", reviewer="op14", evidence_hash="ev")
+        b.base.base.base.base.base.supervise_escalation_review(
+            "s1", supervisor="op15", evidence_hash="ev")
+        b.base.base.base.base.review_escalation_supervision(
+            "s1", reviewer="op16", evidence_hash="ev")
+        b.base.base.base.supervise_escalation_review(
+            "s1", supervisor="op17", evidence_hash="ev")
+        b.base.base.review_escalation_supervision(
+            "s1", reviewer="op18", evidence_hash="ev")
+        b.base.supervise_escalation_review(
+            "s1", supervisor="op19", evidence_hash="ev")
+        b.review_escalation_supervision(
+            "s1", reviewer="op20", evidence_hash="ev")
+        out.base.base.base.base.supervise_escalation_review(
+            "s1", supervisor="op21", evidence_hash="ev")
+        out.base.base.base.review_escalation_supervision(
+            "s1", reviewer="op22", evidence_hash="ev")
+        out.base.base.supervise_escalation_review(
+            "s1", supervisor="op23", evidence_hash="ev")
+        out.base.review_escalation_supervision(
+            "s1", reviewer="op24", evidence_hash="ev")
+        for bad in [f"op{i}" for i in range(1, 25)]:
+            with self.assertRaises(PermissionError):
+                out.supervise_escalation_review(
+                    "s1", supervisor=bad, evidence_hash="ev")
+        row = out.supervise_escalation_review(
+            "s1", supervisor="op25", evidence_hash="ev")
+        self.assertTrue(row["tracking_unclosed"])
+        self.assertEqual(row["verdict"], "不过")
+        self.assertFalse(row["fixed_claimed"])
+        self.assertFalse(row["auto_switch"])
+        self.assertEqual(
+            out.supervision.retest_trackings["s1"]["status"],
+            "claimed")
+
+    def test_extension_review_supervision_still_overdue(self):
+        out, clk = make28()
+        b = out.base.base.base.base.base
+        reviewed(b, clk)
+        b.closeout.record_review_followup(0, actor="op2",
+                                         evidence_hash="ev")
+        b.assurance.add_review_action(
+            "a1", 0, owner="op1", due_ts=clk.t + 3600,
+            title_hash="th")
+        clk.t += 7200
+        b.supervision.propose_action_extension(
+            "x1", "a1", proposer="op2", new_due_ts=clk.t + 3600,
+            reason_hash="rh")
+        b.supervision.approve_action_extension("x1",
+                                               approver="op3")
+        b.oversight.review_action_extension(
+            "x1", reviewer="op4", evidence_hash="ev", now=clk.t)
+        b.oversight_review.supervise_extension_review(
+            "x1", supervisor="op5", evidence_hash="ev", now=clk.t)
+        b.closure_review.review_extension_supervision(
+            "x1", reviewer="op6", evidence_hash="ev", now=clk.t)
+        b.closure_supervision.supervise_extension_review(
+            "x1", supervisor="op7", evidence_hash="ev", now=clk.t)
+        b.closure_supervision_review.review_extension_supervision(
+            "x1", reviewer="op8", evidence_hash="ev", now=clk.t)
+        b.closure_supervision_review_supervision. \
+            supervise_extension_review(
+                "x1", supervisor="op9", evidence_hash="ev",
+                now=clk.t)
+        b.closure_supervision_review_supervision_review. \
+            review_extension_supervision(
+                "x1", reviewer="op10", evidence_hash="ev",
+                now=clk.t)
+        b.closure_supervision_review_supervision_review_supervision.supervise_extension_review(
+            "x1", supervisor="op11", evidence_hash="ev",
+            now=clk.t)
+        b.closure_supervision_review_supervision_review_supervision_review.review_extension_supervision(
+            "x1", reviewer="op12", evidence_hash="ev",
+            now=clk.t)
+        with self.assertRaises(ValueError):
+            out.supervise_extension_review(
+                "x1", supervisor="op25", evidence_hash="ev")
+        b.base.base.base.base.base.base.base.supervise_extension_review(
+            "x1", supervisor="op13", evidence_hash="ev",
+            now=clk.t)
+        b.base.base.base.base.base.base.review_extension_supervision(
+            "x1", reviewer="op14", evidence_hash="ev",
+            now=clk.t)
+        b.base.base.base.base.base.supervise_extension_review(
+            "x1", supervisor="op15", evidence_hash="ev",
+            now=clk.t)
+        b.base.base.base.base.review_extension_supervision(
+            "x1", reviewer="op16", evidence_hash="ev",
+            now=clk.t)
+        b.base.base.base.supervise_extension_review(
+            "x1", supervisor="op17", evidence_hash="ev",
+            now=clk.t)
+        b.base.base.review_extension_supervision(
+            "x1", reviewer="op18", evidence_hash="ev",
+            now=clk.t)
+        b.base.supervise_extension_review(
+            "x1", supervisor="op19", evidence_hash="ev",
+            now=clk.t)
+        b.review_extension_supervision(
+            "x1", reviewer="op20", evidence_hash="ev",
+            now=clk.t)
+        out.base.base.base.base.supervise_extension_review(
+            "x1", supervisor="op21", evidence_hash="ev",
+            now=clk.t)
+        out.base.base.base.review_extension_supervision(
+            "x1", reviewer="op22", evidence_hash="ev",
+            now=clk.t)
+        out.base.base.supervise_extension_review(
+            "x1", supervisor="op23", evidence_hash="ev",
+            now=clk.t)
+        out.base.review_extension_supervision(
+            "x1", reviewer="op24", evidence_hash="ev",
+            now=clk.t)
+        for bad in [f"op{i}" for i in range(1, 25)]:
+            with self.assertRaises(PermissionError):
+                out.supervise_extension_review(
+                    "x1", supervisor=bad, evidence_hash="ev")
+        row = out.supervise_extension_review(
+            "x1", supervisor="op25", evidence_hash="ev",
+            now=clk.t + 7200)
+        self.assertTrue(row["was_overdue"])
+        self.assertTrue(row["still_overdue"])
+        self.assertEqual(row["verdict"], "不过")
+
+    def test_amount_supervision_review_no_activation(self):
+        out, _ = make28()
+        b = out.base.base.base.base.base
+        with self.assertRaises(ValueError):
+            out.review_amount_supervision(
+                "d1", reviewer="op26", evidence_hash="ev")
+        b.gov.register_amount_decision(
+            "d1", proposer="op1", approver="op2", evidence_hash="ev")
+        b.closeout.review_amount_decision(
+            "d1", reviewer="op3", evidence_hash="ev")
+        b.assurance.add_amount_followup("d1", actor="op1",
+                                        title_hash="th")
+        b.assurance.close_amount_followup("d1", actor="op2",
+                                          evidence_hash="ev")
+        b.supervision.review_amount_followup(
+            "d1", reviewer="op4", evidence_hash="ev")
+        b.oversight.supervise_amount_review(
+            "d1", supervisor="op5", evidence_hash="ev")
+        b.oversight_review.review_amount_supervision(
+            "d1", reviewer="op6", evidence_hash="ev")
+        b.closure_review.supervise_amount_closure(
+            "d1", supervisor="op7", evidence_hash="ev")
+        b.closure_supervision.review_amount_closure_supervision(
+            "d1", reviewer="op8", evidence_hash="ev")
+        b.closure_supervision_review. \
+            supervise_amount_closure_review(
+                "d1", supervisor="op9", evidence_hash="ev")
+        b.closure_supervision_review_supervision. \
+            review_amount_supervision(
+                "d1", reviewer="op10", evidence_hash="ev")
+        b.closure_supervision_review_supervision_review. \
+            supervise_amount_review(
+                "d1", supervisor="op11", evidence_hash="ev")
+        b.closure_supervision_review_supervision_review_supervision.review_amount_supervision(
+            "d1", reviewer="op12", evidence_hash="ev")
+        b.closure_supervision_review_supervision_review_supervision_review.supervise_amount_review(
+            "d1", supervisor="op13", evidence_hash="ev")
+        b.base.base.base.base.base.base.base.review_amount_supervision(
+            "d1", reviewer="op14", evidence_hash="ev")
+        b.base.base.base.base.base.base.supervise_amount_review(
+            "d1", supervisor="op15", evidence_hash="ev")
+        b.base.base.base.base.base.review_amount_supervision(
+            "d1", reviewer="op16", evidence_hash="ev")
+        b.base.base.base.base.supervise_amount_review(
+            "d1", supervisor="op17", evidence_hash="ev")
+        b.base.base.base.review_amount_supervision(
+            "d1", reviewer="op18", evidence_hash="ev")
+        b.base.base.supervise_amount_review(
+            "d1", supervisor="op19", evidence_hash="ev")
+        b.base.review_amount_supervision(
+            "d1", reviewer="op20", evidence_hash="ev")
+        b.supervise_amount_review(
+            "d1", supervisor="op21", evidence_hash="ev")
+        out.base.base.base.base.review_amount_supervision(
+            "d1", reviewer="op22", evidence_hash="ev")
+        out.base.base.base.supervise_amount_review(
+            "d1", supervisor="op23", evidence_hash="ev")
+        out.base.base.review_amount_supervision(
+            "d1", reviewer="op24", evidence_hash="ev")
+        out.base.supervise_amount_review(
+            "d1", supervisor="op25", evidence_hash="ev")
+        for bad in ("op1", "op2", "op4", "op5", "op6", "op7",
+                    "op8", "op9", "op10", "op11", "op12", "op13",
+                    "op14", "op15", "op16", "op17", "op18",
+                    "op19", "op20", "op21", "op22", "op23", "op24", "op25"):
+            with self.assertRaises(PermissionError):
+                out.review_amount_supervision(
+                    "d1", reviewer=bad, evidence_hash="ev")
+        row = out.review_amount_supervision(
+            "d1", reviewer="op26", evidence_hash="ev")
+        self.assertIsNone(row["amount"])
+        self.assertFalse(row["applied"])
+
+    def test_handover_supervision_review_rhythm(self):
+        out, clk = make28()
+        b = out.base.base.base.base.base
+        pack = b.closeout.handover_pack(clk.t)
+        b.closeout.sign_handover(pack, from_op="op1", to_op="op2",
+                                 pack_hash=pack["hash"])
+        b.supervision.register_handover_disposition(
+            actor="op1", evidence_hash="ev", interval_seconds=86400,
+            now=clk.t + 90000)
+        b.supervision.review_handover_disposition(
+            0, reviewer="op2", evidence_hash="ev")
+        b.oversight.supervise_handover_review(
+            0, supervisor="op3", evidence_hash="ev")
+        b.oversight_review.review_handover_supervision(
+            0, reviewer="op4", evidence_hash="ev")
+        b.closure_review.supervise_handover_closure(
+            0, supervisor="op5", evidence_hash="ev")
+        b.closure_supervision.review_handover_closure_supervision(
+            0, reviewer="op6", evidence_hash="ev")
+        b.closure_supervision_review. \
+            supervise_handover_closure_review(
+                0, supervisor="op7", evidence_hash="ev")
+        b.closure_supervision_review_supervision. \
+            review_handover_supervision(
+                0, reviewer="op8", evidence_hash="ev")
+        b.closure_supervision_review_supervision_review. \
+            supervise_handover_review(
+                0, supervisor="op9", evidence_hash="ev")
+        b.closure_supervision_review_supervision_review_supervision.review_handover_supervision(
+            0, reviewer="op10", evidence_hash="ev")
+        b.closure_supervision_review_supervision_review_supervision_review.supervise_handover_review(
+            0, supervisor="op11", evidence_hash="ev")
+        with self.assertRaises(ValueError):
+            out.review_handover_supervision(
+                0, reviewer="op24", evidence_hash="ev")
+        b.base.base.base.base.base.base.base.review_handover_supervision(
+            0, reviewer="op12", evidence_hash="ev")
+        b.base.base.base.base.base.base.supervise_handover_review(
+            0, supervisor="op13", evidence_hash="ev")
+        b.base.base.base.base.base.review_handover_supervision(
+            0, reviewer="op14", evidence_hash="ev")
+        b.base.base.base.base.supervise_handover_review(
+            0, supervisor="op15", evidence_hash="ev")
+        b.base.base.base.review_handover_supervision(
+            0, reviewer="op16", evidence_hash="ev")
+        b.base.base.supervise_handover_review(
+            0, supervisor="op17", evidence_hash="ev")
+        b.base.review_handover_supervision(
+            0, reviewer="op18", evidence_hash="ev")
+        b.supervise_handover_review(
+            0, supervisor="op19", evidence_hash="ev")
+        out.base.base.base.base.review_handover_supervision(
+            0, reviewer="op20", evidence_hash="ev")
+        out.base.base.base.supervise_handover_review(
+            0, supervisor="op21", evidence_hash="ev")
+        out.base.base.review_handover_supervision(
+            0, reviewer="op22", evidence_hash="ev")
+        out.base.supervise_handover_review(
+            0, supervisor="op23", evidence_hash="ev")
+        for bad in [f"op{i}" for i in range(1, 24)]:
+            with self.assertRaises(PermissionError):
+                out.review_handover_supervision(
+                    0, reviewer=bad, evidence_hash="ev")
+        row = out.review_handover_supervision(
+            0, reviewer="op24", evidence_hash="ev")
+        self.assertEqual(row["overdue_seconds"], 3600)
+        self.assertFalse(row["auto_schedule"])
+        rhythm = out.assurance.handover_rhythm(
+            interval_seconds=86400, now=clk.t + 90000)
+        self.assertEqual(rhythm["verdict"], "不过")
+
+    def test_pack_pending_no_fake_zero(self):
+        out, clk = make28()
+        pack = getattr(out, PACK)(clk.t)
+        self.assertEqual(pack["verdict"], "待补")
+        self.assertIsNone(pack["amount"])
+        self.assertFalse(pack["ai_final_money"])
+        self.assertFalse(pack["ai_final_penalty"])
+        ticket(out.base.base.base.base.base, clk)
+        pack = getattr(out, PACK)(clk.t)
+        self.assertNotIn("超时", json.dumps(pack,
+                                            ensure_ascii=False))
+
+    def test_pack_fail_priority(self):
+        out, clk = make28()
+        late_scan_supervised27(out, clk)
+        pack = getattr(out, PACK)(clk.t)
+        self.assertEqual(
+            pack["items"]["unreviewed_scan_supervisions"], "不过")
+        self.assertEqual(pack["verdict"], "不过")
+        out.review_scan_supervision(
+            0, reviewer="op24", evidence_hash="ev")
+        pack = getattr(out, PACK)(clk.t)
+        self.assertEqual(
+            pack["items"]["unreviewed_scan_supervisions"], "过")
+
+    def test_capacity_and_base_reachable(self):
+        out, clk = make28()
+        self.assertEqual(out.capacity_budget()["verdict"], "待补")
+        budget = out.capacity_budget(tickets_per_day=100,
+                                     sync_scans_per_day=24)
+        self.assertIn("verdict", budget)
+        pack = getattr(out, PACK)(clk.t)
+        self.assertIn(
+            "closure_supervision_review_supervision_review_supervision_review_supervision_review_supervision_review_supervision_review_supervision_review_supervision_review_review_review",
+            pack)
+        self.assertIsNone(pack["amount"])
+
+    def test_checkpoint_restore_tamper_drain(self):
+        out, clk = make28()
+        late_scan_supervised27(out, clk)
+        out.review_scan_supervision(
+            0, reviewer="op24", evidence_hash="ev")
+        blob = out.checkpoint()
+        out.scan_reviews.clear()
+        restored = Cls.restore(
+            blob, commons=out.bridge.eco,
+            service=out.bridge.svc, clock=clk)
+        self.assertEqual(len(restored.scan_reviews), 1)
+        self.assertEqual(restored.unreviewed_scan_supervisions(), [])
+        self.assertTrue(restored.verify_audit())
+        rows, cursor = restored.drain_audit()
+        self.assertTrue(rows)
+        self.assertTrue(all(r["event_id"].startswith(
+            "eco-service28:") for r in rows))
+        rows2, _ = restored.drain_audit(cursor)
+        self.assertEqual(rows2, [])
+        snap = json.loads(blob)
+        snap["state"]["seq"] = 999
+        with self.assertRaises(ValueError):
+            Cls.restore(json.dumps(snap), commons=out.bridge.eco,
+                        service=out.bridge.svc, clock=clk)
+
+    def test_dispute_flow_guard_amount_none(self):
+        out, clk = make28()
+        t = ticket(out.base.base.base.base.base, clk)
+        self.assertIsNotNone(t["link_id"])
+        pack = getattr(out, PACK)(clk.t)
+        self.assertIsNone(pack["amount"])
+        self.assertFalse(pack["ai_final_money"])
+
+    def test_audit_chain(self):
+        out, clk = make28()
+        late_scan_supervised27(out, clk)
+        out.review_scan_supervision(
+            0, reviewer="op24", evidence_hash="ev")
+        self.assertTrue(out.verify_audit())
+        self.assertTrue(out.base.base.base.verify_audit())
+
+
+if __name__ == "__main__":
+    unittest.main()

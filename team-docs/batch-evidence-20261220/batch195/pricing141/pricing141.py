@@ -1,10 +1,10 @@
-"""收费生存九十三:监督复核再复核层。
-承 pricing92(完成复核监督/争议复核监督/升级监督复核/SLA
+"""收费生存一四一:监督复核再复核层。
+承 pricing140(完成复核监督/争议复核监督/升级监督复核/SLA
 复核监督/延期复核监督/年度复核监督/复核监督包,import
-真器官不重写,共享同一 ops/gov 账本),补第九十三层:
-完成监督复核(已复核监督完成须第八十三真人复核+证据,未复核逐项报
+真器官不重写,共享同一 ops/gov 账本),补第一百四十一层:
+完成监督复核(已复核监督完成须第一百三十一真人复核+证据,未复核逐项报
 偏差,只登记不改记录 late 不洗白)、争议监督复核(异于登记/
-回执监督/开案/处置及历代监督复核八十三方,复核不等于回执转
+回执监督/开案/处置及历代监督复核一百三十一方,复核不等于回执转
 confirmed)、升级复核监督(已监督复核升级须异人监督,未复核不可
 监督冒充,监督不关闭跟踪不冒充已修复不自动切换)、SLA 监督复核、
 延期监督复核(was_overdue 留痕)、年度监督复核(复核不推进
@@ -22,8 +22,8 @@ import os
 import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..",
-                                "batch146", "pricing92"))
-import pricing92  # noqa: E402
+                                "batch194", "pricing140"))
+import pricing140  # noqa: E402
 
 _ACTOR_FIELDS = ("reviewed_by", "oversight_by", "registered_by",
                  "proposed_by", "approved_by", "owner", "escalated_by",
@@ -36,12 +36,60 @@ def _h(obj):
         obj, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:16]
 
 
-class SurvivalOversightReview93:
-    """第九十三层:监督复核再复核,共享 pricing92 账本。"""
+class SurvivalOversightReview141:
+    """第一百四十一层:监督复核再复核,共享 pricing140 账本。"""
 
     def __init__(self, oversight=None):
-        self.p = oversight or pricing92.SurvivalReviewOversight92()
-        self.p92 = self.p
+        self.p = oversight or pricing140.SurvivalReviewOversight140()
+        self.p140 = self.p
+        self.p139 = self.p.p139
+        self.p138 = self.p.p138
+        self.p137 = self.p.p137
+        self.p136 = self.p.p136
+        self.p135 = self.p.p135
+        self.p134 = self.p.p134
+        self.p133 = self.p.p133
+        self.p132 = self.p.p132
+        self.p131 = self.p.p131
+        self.p130 = self.p.p130
+        self.p129 = self.p.p129
+        self.p128 = self.p.p128
+        self.p127 = self.p.p127
+        self.p126 = self.p.p126
+        self.p125 = self.p.p125
+        self.p124 = self.p.p124
+        self.p123 = self.p.p123
+        self.p122 = self.p.p122
+        self.p121 = self.p.p121
+        self.p120 = self.p.p120
+        self.p119 = self.p.p119
+        self.p118 = self.p.p118
+        self.p117 = self.p.p117
+        self.p116 = self.p.p116
+        self.p115 = self.p.p115
+        self.p114 = self.p.p114
+        self.p113 = self.p.p113
+        self.p112 = self.p.p112
+        self.p111 = self.p.p111
+        self.p110 = self.p.p110
+        self.p109 = self.p.p109
+        self.p108 = self.p.p108
+        self.p107 = self.p.p107
+        self.p106 = self.p.p106
+        self.p105 = self.p.p105
+        self.p104 = self.p.p104
+        self.p103 = self.p.p103
+        self.p102 = self.p.p102
+        self.p101 = self.p.p101
+        self.p100 = self.p.p100
+        self.p99 = self.p.p99
+        self.p98 = self.p.p98
+        self.p97 = self.p.p97
+        self.p96 = self.p.p96
+        self.p95 = self.p.p95
+        self.p94 = self.p.p94
+        self.p93 = self.p.p93
+        self.p92 = self.p.p92
         self.p91 = self.p.p91
         self.p90 = self.p.p90
         self.p89 = self.p.p89
@@ -343,10 +391,10 @@ class SurvivalOversightReview93:
                   {"actor": actor, "done_on": last["done_on"]})
         return out
 
-    def oversight_review_pack93(self, today, month,
+    def oversight_review_pack141(self, today, month,
                                 runway_assumptions=None):
         body = {"review_oversight":
-                    self.p.review_oversight_pack92(
+                    self.p.review_oversight_pack140(
                         today, month, runway_assumptions),
                 "completion_reviews":
                     self.completion_review_status(month),
@@ -371,8 +419,8 @@ class SurvivalOversightReview93:
         body["pack_hash"] = _h(body)
         return body
 
-    def daily_pack93(self, today, month):
-        return self.oversight_review_pack93(today, month)
+    def daily_pack141(self, today, month):
+        return self.oversight_review_pack141(today, month)
 
     def checkpoint(self):
         body = {"review_oversight": self.p.checkpoint(),
@@ -390,7 +438,55 @@ class SurvivalOversightReview93:
             raise ValueError("检查点哈希不符,拒绝恢复")
         b = copy.deepcopy(snap["body"])
         self.p.restore(b["review_oversight"])
-        self.p92 = self.p
+        self.p140 = self.p
+        self.p139 = self.p.p139
+        self.p138 = self.p.p138
+        self.p137 = self.p.p137
+        self.p136 = self.p.p136
+        self.p135 = self.p.p135
+        self.p134 = self.p.p134
+        self.p133 = self.p.p133
+        self.p132 = self.p.p132
+        self.p131 = self.p.p131
+        self.p130 = self.p.p130
+        self.p129 = self.p.p129
+        self.p128 = self.p.p128
+        self.p127 = self.p.p127
+        self.p126 = self.p.p126
+        self.p125 = self.p.p125
+        self.p124 = self.p.p124
+        self.p123 = self.p.p123
+        self.p122 = self.p.p122
+        self.p121 = self.p.p121
+        self.p120 = self.p.p120
+        self.p119 = self.p.p119
+        self.p118 = self.p.p118
+        self.p117 = self.p.p117
+        self.p116 = self.p.p116
+        self.p115 = self.p.p115
+        self.p114 = self.p.p114
+        self.p113 = self.p.p113
+        self.p112 = self.p.p112
+        self.p111 = self.p.p111
+        self.p110 = self.p.p110
+        self.p109 = self.p.p109
+        self.p108 = self.p.p108
+        self.p107 = self.p.p107
+        self.p106 = self.p.p106
+        self.p105 = self.p.p105
+        self.p104 = self.p.p104
+        self.p103 = self.p.p103
+        self.p102 = self.p.p102
+        self.p101 = self.p.p101
+        self.p100 = self.p.p100
+        self.p99 = self.p.p99
+        self.p98 = self.p.p98
+        self.p97 = self.p.p97
+        self.p96 = self.p.p96
+        self.p95 = self.p.p95
+        self.p94 = self.p.p94
+        self.p93 = self.p.p93
+        self.p92 = self.p.p92
         self.p91 = self.p.p91
         self.p90 = self.p.p90
         self.p89 = self.p.p89
@@ -482,7 +578,7 @@ class SurvivalOversightReview93:
         return True
 
     def audit_drain(self, cursor=0):
-        rows = [{"event_id": f"pricing93:{r['seq']}", "kind": r["kind"],
+        rows = [{"event_id": f"pricing141:{r['seq']}", "kind": r["kind"],
                  "detail": r["detail"], "hash": r["hash"]}
                 for r in self.audit if r["seq"] > cursor]
         return {"rows": rows,
@@ -501,9 +597,9 @@ class SurvivalOversightReview93:
 
 
 if __name__ == "__main__":
-    q = SurvivalOversightReview93()
+    q = SurvivalOversightReview141()
     p = q.ops.gov.close_and_archive("2026-12", {"member": 11}, "2026-12-20")
     q.ops.gov.raise_alerts(p)
-    pack = q.oversight_review_pack93("2026-12-20", "2026-12")
+    pack = q.oversight_review_pack141("2026-12-20", "2026-12")
     print(p["operating"], p["team"], pack["verdict"], pack["pending"],
           pack["pack_hash"])

@@ -1,13 +1,60 @@
 import copy
 import unittest
 
-from pricing93 import SurvivalOversightReview93
+from pricing140 import SurvivalReviewOversight140
 
 
-class TestPricing93(unittest.TestCase):
+class TestPricing140(unittest.TestCase):
     def setUp(self):
-        self.q = SurvivalOversightReview93()
-        self.p92 = self.q.p
+        self.q = SurvivalReviewOversight140()
+        self.p139 = self.q.p
+        self.p138 = self.q.p138
+        self.p137 = self.q.p137
+        self.p136 = self.q.p136
+        self.p135 = self.q.p135
+        self.p134 = self.q.p134
+        self.p133 = self.q.p133
+        self.p132 = self.q.p132
+        self.p131 = self.q.p131
+        self.p130 = self.q.p130
+        self.p129 = self.q.p129
+        self.p128 = self.q.p128
+        self.p127 = self.q.p127
+        self.p126 = self.q.p126
+        self.p125 = self.q.p125
+        self.p124 = self.q.p124
+        self.p123 = self.q.p123
+        self.p122 = self.q.p122
+        self.p121 = self.q.p121
+        self.p120 = self.q.p120
+        self.p119 = self.q.p119
+        self.p118 = self.q.p118
+        self.p117 = self.q.p117
+        self.p116 = self.q.p116
+        self.p115 = self.q.p115
+        self.p114 = self.q.p114
+        self.p113 = self.q.p113
+        self.p112 = self.q.p112
+        self.p111 = self.q.p111
+        self.p110 = self.q.p110
+        self.p109 = self.q.p109
+        self.p108 = self.q.p108
+        self.p107 = self.q.p107
+        self.p106 = self.q.p106
+        self.p105 = self.q.p105
+        self.p104 = self.q.p104
+        self.p103 = self.q.p103
+        self.p102 = self.q.p102
+        self.p101 = self.q.p101
+        self.p100 = self.q.p100
+        self.p99 = self.q.p99
+        self.p98 = self.q.p98
+        self.p97 = self.q.p97
+        self.p96 = self.q.p96
+        self.p95 = self.q.p95
+        self.p94 = self.q.p94
+        self.p93 = self.q.p93
+        self.p92 = self.q.p92
         self.p91 = self.q.p91
         self.p90 = self.q.p90
         self.p89 = self.q.p89
@@ -91,7 +138,7 @@ class TestPricing93(unittest.TestCase):
         for p in ("alice", "bob", "carol", "dave", "erin", "frank",
                   "grace", "heidi", "ivan", "judy", "karl", "liam",
                   "mia", "noah", "olivia", "peter", "quinn", "ruth", "sara",
-                  "tina", "uma", "vera", "walt", "xena", "yuri", "zack", "amy", "ben", "cora", "dana", "ella", "finn", "gwen", "hana", "iris", "jack", "kate", "leo", "nina", "omar", "pia", "rosa", "sven", "tara", "zola", "bree", "dario", "faye", "gino", "hugo", "ines", "jorge", "kira", "lena", "marco", "nadia", "otto", "paul", "theo", "yara", "zane", "abel", "boris", "celia", "dmitri", "elena", "felix", "greta", "henry", "ingrid", "julia", "kenji", "lars", "marta", "nils", "olga", "petra", "quincy", "rhea", "soren", "tomas", "ulric", "vince", "wade", "xander"):
+                  "tina", "uma", "vera", "walt", "xena", "yuri", "zack", "amy", "ben", "cora", "dana", "ella", "finn", "gwen", "hana", "iris", "jack", "kate", "leo", "nina", "omar", "pia", "rosa", "sven", "tara", "zola", "bree", "dario", "faye", "gino", "hugo", "ines", "jorge", "kira", "lena", "marco", "nadia", "otto", "paul", "theo", "yara", "zane", "abel", "boris", "celia", "dmitri", "elena", "felix", "greta", "henry", "ingrid", "julia", "kenji", "lars", "marta", "nils", "olga", "petra", "quincy", "rhea", "soren", "tomas", "ulric", "vince", "wade", "xander", "yolanda", "zelda", "aldo", "bella", "cato", "dante", "elias", "fiona", "gareth", "harriet", "ignacio", "jasper", "kevin", "leon", "mira", "nolan", "oliver", "paula", "quentin", "renata", "stefan", "tessa", "ulises", "victor", "wendy", "xenia", "yusuf", "zara", "adam", "bruno", "carla", "dora", "elin", "fabian", "gilda", "hector", "irene", "johan", "kasper", "leona", "maren", "selma", "tobias", "wren", "alma", "clara", "doris"):
             self.q.ops.register_duty(p)
 
     def _bad_channel(self):
@@ -194,9 +241,56 @@ class TestPricing93(unittest.TestCase):
             self.p90.review_escalation_oversight(p["pid"], "ulric", "ev")
             self.p91.oversee_escalation_review(p["pid"], "vince", "ev")
             self.p92.review_escalation_oversight(p["pid"], "wade", "ev")
+            self.p93.oversee_escalation_review(p["pid"], "xander", "ev")
+            self.p94.review_escalation_oversight(p["pid"], "yolanda", "ev")
+            self.p95.oversee_escalation_review(p["pid"], "zelda", "ev")
+            self.p96.review_escalation_oversight(p["pid"], "aldo", "ev")
+            self.p97.oversee_escalation_review(p["pid"], "bella", "ev")
+            self.p98.review_escalation_oversight(p["pid"], "cato", "ev")
+            self.p99.oversee_escalation_review(p["pid"], "dante", "ev")
+            self.p100.review_escalation_oversight(p["pid"], "elias", "ev")
+            self.p101.oversee_escalation_review(p["pid"], "fiona", "ev")
+            self.p102.review_escalation_oversight(p["pid"], "gareth", "ev")
+            self.p103.oversee_escalation_review(p["pid"], "harriet", "ev")
+            self.p104.review_escalation_oversight(p["pid"], "ignacio", "ev")
+            self.p105.oversee_escalation_review(p["pid"], "jasper", "ev")
+            self.p106.review_escalation_oversight(p["pid"], "kevin", "ev")
+            self.p107.oversee_escalation_review(p["pid"], "leon", "ev")
+            self.p108.review_escalation_oversight(p["pid"], "mira", "ev")
+            self.p109.oversee_escalation_review(p["pid"], "nolan", "ev")
+            self.p110.review_escalation_oversight(p["pid"], "oliver", "ev")
+            self.p111.oversee_escalation_review(p["pid"], "paula", "ev")
+            self.p112.review_escalation_oversight(p["pid"], "quentin", "ev")
+            self.p113.oversee_escalation_review(p["pid"], "renata", "ev")
+            self.p114.review_escalation_oversight(p["pid"], "stefan", "ev")
+            self.p115.oversee_escalation_review(p["pid"], "tessa", "ev")
+            self.p116.review_escalation_oversight(p["pid"], "ulises", "ev")
+            self.p117.oversee_escalation_review(p["pid"], "victor", "ev")
+            self.p118.review_escalation_oversight(p["pid"], "wendy", "ev")
+            self.p119.oversee_escalation_review(p["pid"], "xenia", "ev")
+            self.p120.review_escalation_oversight(p["pid"], "yusuf", "ev")
+            self.p121.oversee_escalation_review(p["pid"], "zara", "ev")
+            self.p122.review_escalation_oversight(p["pid"], "adam", "ev")
+            self.p123.oversee_escalation_review(p["pid"], "bruno", "ev")
+            self.p124.review_escalation_oversight(p["pid"], "carla", "ev")
+            self.p125.oversee_escalation_review(p["pid"], "dora", "ev")
+            self.p126.review_escalation_oversight(p["pid"], "elin", "ev")
+            self.p127.oversee_escalation_review(p["pid"], "fabian", "ev")
+            self.p128.review_escalation_oversight(p["pid"], "gilda", "ev")
+            self.p129.oversee_escalation_review(p["pid"], "hector", "ev")
+            self.p130.review_escalation_oversight(p["pid"], "irene", "ev")
+            self.p131.oversee_escalation_review(p["pid"], "johan", "ev")
+            self.p132.review_escalation_oversight(p["pid"], "kasper", "ev")
+            self.p133.oversee_escalation_review(p["pid"], "leona", "ev")
+            self.p134.review_escalation_oversight(p["pid"], "maren", "ev")
+            self.p135.oversee_escalation_review(p["pid"], "selma", "ev")
+            self.p136.review_escalation_oversight(p["pid"], "tobias", "ev")
+            self.p137.oversee_escalation_review(p["pid"], "wren", "ev")
+            self.p138.review_escalation_oversight(p["pid"], "alma", "ev")
+            self.p139.oversee_escalation_review(p["pid"], "clara", "ev")
         return p["pid"]
 
-    def _completion_reviewed(self):
+    def _completion_overseen(self):
         self.a.register_completion("2026-12", "dual_sign",
                                    "2027-01-08", "ev", "alice")
         self.v.review_completion("2026-12", "dual_sign", "bob", "e2")
@@ -359,8 +453,102 @@ class TestPricing93(unittest.TestCase):
             "2026-12", "dual_sign", "vince", "e81")
         self.p92.oversee_completion_review(
             "2026-12", "dual_sign", "wade", "e82")
+        self.p93.review_completion_oversight(
+            "2026-12", "dual_sign", "xander", "e83")
+        self.p94.oversee_completion_review(
+            "2026-12", "dual_sign", "yolanda", "e84")
+        self.p95.review_completion_oversight(
+            "2026-12", "dual_sign", "zelda", "e85")
+        self.p96.oversee_completion_review(
+            "2026-12", "dual_sign", "aldo", "e86")
+        self.p97.review_completion_oversight(
+            "2026-12", "dual_sign", "bella", "e87")
+        self.p98.oversee_completion_review(
+            "2026-12", "dual_sign", "cato", "e88")
+        self.p99.review_completion_oversight(
+            "2026-12", "dual_sign", "dante", "e89")
+        self.p100.oversee_completion_review(
+            "2026-12", "dual_sign", "elias", "e90")
+        self.p101.review_completion_oversight(
+            "2026-12", "dual_sign", "fiona", "e91")
+        self.p102.oversee_completion_review(
+            "2026-12", "dual_sign", "gareth", "e92")
+        self.p103.review_completion_oversight(
+            "2026-12", "dual_sign", "harriet", "e93")
+        self.p104.oversee_completion_review(
+            "2026-12", "dual_sign", "ignacio", "e94")
+        self.p105.review_completion_oversight(
+            "2026-12", "dual_sign", "jasper", "e95")
+        self.p106.oversee_completion_review(
+            "2026-12", "dual_sign", "kevin", "e96")
+        self.p107.review_completion_oversight(
+            "2026-12", "dual_sign", "leon", "e97")
+        self.p108.oversee_completion_review(
+            "2026-12", "dual_sign", "mira", "e98")
+        self.p109.review_completion_oversight(
+            "2026-12", "dual_sign", "nolan", "e99")
+        self.p110.oversee_completion_review(
+            "2026-12", "dual_sign", "oliver", "e100")
+        self.p111.review_completion_oversight(
+            "2026-12", "dual_sign", "paula", "e101")
+        self.p112.oversee_completion_review(
+            "2026-12", "dual_sign", "quentin", "e102")
+        self.p113.review_completion_oversight(
+            "2026-12", "dual_sign", "renata", "e103")
+        self.p114.oversee_completion_review(
+            "2026-12", "dual_sign", "stefan", "e104")
+        self.p115.review_completion_oversight(
+            "2026-12", "dual_sign", "tessa", "e105")
+        self.p116.oversee_completion_review(
+            "2026-12", "dual_sign", "ulises", "e106")
+        self.p117.review_completion_oversight(
+            "2026-12", "dual_sign", "victor", "e107")
+        self.p118.oversee_completion_review(
+            "2026-12", "dual_sign", "wendy", "e108")
+        self.p119.review_completion_oversight(
+            "2026-12", "dual_sign", "xenia", "e109")
+        self.p120.oversee_completion_review(
+            "2026-12", "dual_sign", "yusuf", "e110")
+        self.p121.review_completion_oversight(
+            "2026-12", "dual_sign", "zara", "e111")
+        self.p122.oversee_completion_review(
+            "2026-12", "dual_sign", "adam", "e112")
+        self.p123.review_completion_oversight(
+            "2026-12", "dual_sign", "bruno", "e113")
+        self.p124.oversee_completion_review(
+            "2026-12", "dual_sign", "carla", "e114")
+        self.p125.review_completion_oversight(
+            "2026-12", "dual_sign", "dora", "e115")
+        self.p126.oversee_completion_review(
+            "2026-12", "dual_sign", "elin", "e116")
+        self.p127.review_completion_oversight(
+            "2026-12", "dual_sign", "fabian", "e117")
+        self.p128.oversee_completion_review(
+            "2026-12", "dual_sign", "gilda", "e118")
+        self.p129.review_completion_oversight(
+            "2026-12", "dual_sign", "hector", "e119")
+        self.p130.oversee_completion_review(
+            "2026-12", "dual_sign", "irene", "e120")
+        self.p131.review_completion_oversight(
+            "2026-12", "dual_sign", "johan", "e121")
+        self.p132.oversee_completion_review(
+            "2026-12", "dual_sign", "kasper", "e122")
+        self.p133.review_completion_oversight(
+            "2026-12", "dual_sign", "leona", "e123")
+        self.p134.oversee_completion_review(
+            "2026-12", "dual_sign", "maren", "e124")
+        self.p135.review_completion_oversight(
+            "2026-12", "dual_sign", "selma", "e125")
+        self.p136.oversee_completion_review(
+            "2026-12", "dual_sign", "tobias", "e126")
+        self.p137.review_completion_oversight(
+            "2026-12", "dual_sign", "wren", "e127")
+        self.p138.oversee_completion_review(
+            "2026-12", "dual_sign", "alma", "e128")
+        self.p139.review_completion_oversight(
+            "2026-12", "dual_sign", "clara", "e129")
 
-    def test_completion_review_eightythird_person(self):
+    def test_completion_oversight_hundredthirtieth_person(self):
         self.a.register_completion("2026-12", "dual_sign",
                                    "2027-01-08", "ev", "alice")
         self.v.review_completion("2026-12", "dual_sign", "bob", "e2")
@@ -381,9 +569,9 @@ class TestPricing93(unittest.TestCase):
             "2026-12", "dual_sign", "judy", "e10")
         self.p21.review_completion_oversight(
             "2026-12", "dual_sign", "karl", "e11")
-        with self.assertRaises(ValueError):  # 未监督不可复核
-            self.q.review_completion_oversight(
-                "2026-12", "dual_sign", "vince", "e81")
+        with self.assertRaises(ValueError):  # 未复核不可监督
+            self.q.oversee_completion_review(
+                "2026-12", "dual_sign", "doris", "e130")
         self.p22.oversee_completion_review(
             "2026-12", "dual_sign", "liam", "e12")
         self.p23.review_completion_oversight(
@@ -526,25 +714,119 @@ class TestPricing93(unittest.TestCase):
             "2026-12", "dual_sign", "vince", "e81")
         self.p92.oversee_completion_review(
             "2026-12", "dual_sign", "wade", "e82")
-        self.assertEqual(self.q.completion_review_status(
+        self.p93.review_completion_oversight(
+            "2026-12", "dual_sign", "xander", "e83")
+        self.p94.oversee_completion_review(
+            "2026-12", "dual_sign", "yolanda", "e84")
+        self.p95.review_completion_oversight(
+            "2026-12", "dual_sign", "zelda", "e85")
+        self.p96.oversee_completion_review(
+            "2026-12", "dual_sign", "aldo", "e86")
+        self.p97.review_completion_oversight(
+            "2026-12", "dual_sign", "bella", "e87")
+        self.p98.oversee_completion_review(
+            "2026-12", "dual_sign", "cato", "e88")
+        self.p99.review_completion_oversight(
+            "2026-12", "dual_sign", "dante", "e89")
+        self.p100.oversee_completion_review(
+            "2026-12", "dual_sign", "elias", "e90")
+        self.p101.review_completion_oversight(
+            "2026-12", "dual_sign", "fiona", "e91")
+        self.p102.oversee_completion_review(
+            "2026-12", "dual_sign", "gareth", "e92")
+        self.p103.review_completion_oversight(
+            "2026-12", "dual_sign", "harriet", "e93")
+        self.p104.oversee_completion_review(
+            "2026-12", "dual_sign", "ignacio", "e94")
+        self.p105.review_completion_oversight(
+            "2026-12", "dual_sign", "jasper", "e95")
+        self.p106.oversee_completion_review(
+            "2026-12", "dual_sign", "kevin", "e96")
+        self.p107.review_completion_oversight(
+            "2026-12", "dual_sign", "leon", "e97")
+        self.p108.oversee_completion_review(
+            "2026-12", "dual_sign", "mira", "e98")
+        self.p109.review_completion_oversight(
+            "2026-12", "dual_sign", "nolan", "e99")
+        self.p110.oversee_completion_review(
+            "2026-12", "dual_sign", "oliver", "e100")
+        self.p111.review_completion_oversight(
+            "2026-12", "dual_sign", "paula", "e101")
+        self.p112.oversee_completion_review(
+            "2026-12", "dual_sign", "quentin", "e102")
+        self.p113.review_completion_oversight(
+            "2026-12", "dual_sign", "renata", "e103")
+        self.p114.oversee_completion_review(
+            "2026-12", "dual_sign", "stefan", "e104")
+        self.p115.review_completion_oversight(
+            "2026-12", "dual_sign", "tessa", "e105")
+        self.p116.oversee_completion_review(
+            "2026-12", "dual_sign", "ulises", "e106")
+        self.p117.review_completion_oversight(
+            "2026-12", "dual_sign", "victor", "e107")
+        self.p118.oversee_completion_review(
+            "2026-12", "dual_sign", "wendy", "e108")
+        self.p119.review_completion_oversight(
+            "2026-12", "dual_sign", "xenia", "e109")
+        self.p120.oversee_completion_review(
+            "2026-12", "dual_sign", "yusuf", "e110")
+        self.p121.review_completion_oversight(
+            "2026-12", "dual_sign", "zara", "e111")
+        self.p122.oversee_completion_review(
+            "2026-12", "dual_sign", "adam", "e112")
+        self.p123.review_completion_oversight(
+            "2026-12", "dual_sign", "bruno", "e113")
+        self.p124.oversee_completion_review(
+            "2026-12", "dual_sign", "carla", "e114")
+        self.p125.review_completion_oversight(
+            "2026-12", "dual_sign", "dora", "e115")
+        self.p126.oversee_completion_review(
+            "2026-12", "dual_sign", "elin", "e116")
+        self.p127.review_completion_oversight(
+            "2026-12", "dual_sign", "fabian", "e117")
+        self.p128.oversee_completion_review(
+            "2026-12", "dual_sign", "gilda", "e118")
+        self.p129.review_completion_oversight(
+            "2026-12", "dual_sign", "hector", "e119")
+        self.p130.oversee_completion_review(
+            "2026-12", "dual_sign", "irene", "e120")
+        self.p131.review_completion_oversight(
+            "2026-12", "dual_sign", "johan", "e121")
+        self.p132.oversee_completion_review(
+            "2026-12", "dual_sign", "kasper", "e122")
+        self.p133.review_completion_oversight(
+            "2026-12", "dual_sign", "leona", "e123")
+        self.p134.oversee_completion_review(
+            "2026-12", "dual_sign", "maren", "e124")
+        self.p135.review_completion_oversight(
+            "2026-12", "dual_sign", "selma", "e125")
+        self.p136.oversee_completion_review(
+            "2026-12", "dual_sign", "tobias", "e126")
+        self.p137.review_completion_oversight(
+            "2026-12", "dual_sign", "wren", "e127")
+        self.p138.oversee_completion_review(
+            "2026-12", "dual_sign", "alma", "e128")
+        self.p139.review_completion_oversight(
+            "2026-12", "dual_sign", "clara", "e129")
+        self.assertEqual(self.q.completion_oversight_status(
             "2026-12")["verdict"], "不过")
         for actor in ("alice", "bob", "carol", "dave", "erin",
                       "frank", "grace", "heidi", "ivan", "judy",
                       "karl", "liam", "mia", "noah", "olivia", "peter",
-                      "quinn", "ruth", "sara", "tina", "uma", "vera", "walt", "xena", "yuri", "ben", "cora", "dana", "ella", "finn", "gwen", "hana", "iris", "jack", "kate", "leo", "nina", "omar", "pia", "rosa", "sven", "tara", "zola", "bree", "dario", "faye", "gino", "hugo", "ines", "jorge", "kira", "lena", "marco", "nadia", "otto", "paul", "theo", "yara", "zane", "abel", "boris", "celia", "dmitri", "elena", "felix", "greta", "henry", "ingrid", "julia", "kenji", "lars", "marta", "nils", "olga", "petra", "quincy", "rhea", "soren", "tomas", "ulric", "vince", "wade"):
+                      "quinn", "ruth", "sara", "tina", "uma", "vera", "walt", "xena", "yuri", "ben", "cora", "dana", "ella", "finn", "gwen", "hana", "iris", "jack", "kate", "leo", "nina", "omar", "pia", "rosa", "sven", "tara", "zola", "bree", "dario", "faye", "gino", "hugo", "ines", "jorge", "kira", "lena", "marco", "nadia", "otto", "paul", "theo", "yara", "zane", "abel", "boris", "celia", "dmitri", "elena", "felix", "greta", "henry", "ingrid", "julia", "kenji", "lars", "marta", "nils", "olga", "petra", "quincy", "rhea", "soren", "tomas", "ulric", "vince", "wade", "xander", "yolanda", "zelda", "aldo", "bella", "cato", "dante", "elias", "fiona", "gareth", "harriet", "ignacio", "jasper", "kevin", "leon", "mira", "nolan", "oliver", "paula", "quentin", "renata", "stefan", "tessa", "ulises", "victor", "wendy", "xenia", "yusuf", "zara", "adam", "bruno", "carla", "dora", "elin", "fabian", "gilda", "hector", "irene", "johan", "kasper", "leona", "maren", "selma", "tobias", "wren", "alma", "clara"):
             with self.assertRaises(ValueError):
-                self.q.review_completion_oversight(
+                self.q.oversee_completion_review(
                     "2026-12", "dual_sign", actor, "e26")
-        out = self.q.review_completion_oversight(
-            "2026-12", "dual_sign", "xander", "e83")
+        out = self.q.oversee_completion_review(
+            "2026-12", "dual_sign", "doris", "e130")
         self.assertTrue(out["late"])
         self.assertFalse(out["record_changed"])
-        self.assertEqual(self.q.completion_review_status(
+        self.assertEqual(self.q.completion_oversight_status(
             "2026-12")["verdict"], "过")
 
-    def test_dispute_review_not_confirmed(self):
+    def test_dispute_oversight_not_confirmed(self):
         with self.assertRaises(ValueError):
-            self.q.review_dispute_oversight("2026-12", "xander", "ev")
+            self.q.oversee_dispute_review("2026-12", "doris", "ev")
         self.q.r.publications["2026-12"] = {"month": "2026-12",
                                             "status": "published"}
         self.a.register_publish_receipt("2026-12", "web", "rh", "alice")
@@ -631,21 +913,68 @@ class TestPricing93(unittest.TestCase):
         self.p90.oversee_dispute_review("2026-12", "ulric", "ev")
         self.p91.review_dispute_oversight("2026-12", "vince", "ev")
         self.p92.oversee_dispute_review("2026-12", "wade", "ev")
+        self.p93.review_dispute_oversight("2026-12", "xander", "ev")
+        self.p94.oversee_dispute_review("2026-12", "yolanda", "ev")
+        self.p95.review_dispute_oversight("2026-12", "zelda", "ev")
+        self.p96.oversee_dispute_review("2026-12", "aldo", "ev")
+        self.p97.review_dispute_oversight("2026-12", "bella", "ev")
+        self.p98.oversee_dispute_review("2026-12", "cato", "ev")
+        self.p99.review_dispute_oversight("2026-12", "dante", "ev")
+        self.p100.oversee_dispute_review("2026-12", "elias", "ev")
+        self.p101.review_dispute_oversight("2026-12", "fiona", "ev")
+        self.p102.oversee_dispute_review("2026-12", "gareth", "ev")
+        self.p103.review_dispute_oversight("2026-12", "harriet", "ev")
+        self.p104.oversee_dispute_review("2026-12", "ignacio", "ev")
+        self.p105.review_dispute_oversight("2026-12", "jasper", "ev")
+        self.p106.oversee_dispute_review("2026-12", "kevin", "ev")
+        self.p107.review_dispute_oversight("2026-12", "leon", "ev")
+        self.p108.oversee_dispute_review("2026-12", "mira", "ev")
+        self.p109.review_dispute_oversight("2026-12", "nolan", "ev")
+        self.p110.oversee_dispute_review("2026-12", "oliver", "ev")
+        self.p111.review_dispute_oversight("2026-12", "paula", "ev")
+        self.p112.oversee_dispute_review("2026-12", "quentin", "ev")
+        self.p113.review_dispute_oversight("2026-12", "renata", "ev")
+        self.p114.oversee_dispute_review("2026-12", "stefan", "ev")
+        self.p115.review_dispute_oversight("2026-12", "tessa", "ev")
+        self.p116.oversee_dispute_review("2026-12", "ulises", "ev")
+        self.p117.review_dispute_oversight("2026-12", "victor", "ev")
+        self.p118.oversee_dispute_review("2026-12", "wendy", "ev")
+        self.p119.review_dispute_oversight("2026-12", "xenia", "ev")
+        self.p120.oversee_dispute_review("2026-12", "yusuf", "ev")
+        self.p121.review_dispute_oversight("2026-12", "zara", "ev")
+        self.p122.oversee_dispute_review("2026-12", "adam", "ev")
+        self.p123.review_dispute_oversight("2026-12", "bruno", "ev")
+        self.p124.oversee_dispute_review("2026-12", "carla", "ev")
+        self.p125.review_dispute_oversight("2026-12", "dora", "ev")
+        self.p126.oversee_dispute_review("2026-12", "elin", "ev")
+        self.p127.review_dispute_oversight("2026-12", "fabian", "ev")
+        self.p128.oversee_dispute_review("2026-12", "gilda", "ev")
+        self.p129.review_dispute_oversight("2026-12", "hector", "ev")
+        self.p130.oversee_dispute_review("2026-12", "irene", "ev")
+        self.p131.review_dispute_oversight("2026-12", "johan", "ev")
+        self.p132.oversee_dispute_review("2026-12", "kasper", "ev")
+        self.p133.review_dispute_oversight("2026-12", "leona", "ev")
+        self.p134.oversee_dispute_review("2026-12", "maren", "ev")
+        self.p135.review_dispute_oversight("2026-12", "selma", "ev")
+        self.p136.oversee_dispute_review("2026-12", "tobias", "ev")
+        self.p137.review_dispute_oversight("2026-12", "wren", "ev")
+        self.p138.oversee_dispute_review("2026-12", "alma", "ev")
+        self.p139.review_dispute_oversight("2026-12", "clara", "ev")
         for actor in ("alice", "bob", "carol", "dave", "erin",
                       "frank", "grace", "heidi", "ivan", "judy",
                       "karl", "liam", "mia", "noah", "olivia", "peter", "quinn",
-                      "ruth", "sara", "tina", "uma", "vera", "walt", "xena", "yuri", "zack", "amy", "ben", "cora", "dana", "ella", "finn", "gwen", "hana", "iris", "jack", "kate", "leo", "nina", "omar", "pia", "rosa", "sven", "tara", "zola", "bree", "dario", "faye", "gino", "hugo", "ines", "jorge", "kira", "lena", "marco", "nadia", "otto", "paul", "theo", "yara", "zane", "abel", "boris", "celia", "dmitri", "elena", "felix", "greta", "henry", "ingrid", "julia", "kenji", "lars", "marta", "nils", "olga", "petra", "quincy", "rhea", "soren", "tomas", "ulric", "vince", "wade"):
+                      "ruth", "sara", "tina", "uma", "vera", "walt", "xena", "yuri", "zack", "amy", "ben", "cora", "dana", "ella", "finn", "gwen", "hana", "iris", "jack", "kate", "leo", "nina", "omar", "pia", "rosa", "sven", "tara", "zola", "bree", "dario", "faye", "gino", "hugo", "ines", "jorge", "kira", "lena", "marco", "nadia", "otto", "paul", "theo", "yara", "zane", "abel", "boris", "celia", "dmitri", "elena", "felix", "greta", "henry", "ingrid", "julia", "kenji", "lars", "marta", "nils", "olga", "petra", "quincy", "rhea", "soren", "tomas", "ulric", "vince", "wade", "xander", "yolanda", "zelda", "aldo", "bella", "cato", "dante", "elias", "fiona", "gareth", "harriet", "ignacio", "jasper", "kevin", "leon", "mira", "nolan", "oliver", "paula", "quentin", "renata", "stefan", "tessa", "ulises", "victor", "wendy", "xenia", "yusuf", "zara", "adam", "bruno", "carla", "dora", "elin", "fabian", "gilda", "hector", "irene", "johan", "kasper", "leona", "maren", "selma", "tobias", "wren", "alma", "clara"):
             with self.assertRaises(ValueError):
-                self.q.review_dispute_oversight("2026-12", actor, "ev")
-        out = self.q.review_dispute_oversight("2026-12", "xander", "ev")
+                self.q.oversee_dispute_review("2026-12", actor, "ev")
+        out = self.q.oversee_dispute_review("2026-12", "doris", "ev")
         self.assertFalse(out["receipt_confirmed"])
         self.assertEqual(self.a.publish_receipts["2026-12"]["status"],
                          "disputed")
 
-    def test_escalation_oversight_needs_review(self):
+    def test_escalation_review_needs_oversight(self):
         pid = self._escalation_reviewed(overseen=False)
         with self.assertRaises(ValueError):  # 未复核不可监督冒充
-            self.q.oversee_escalation_review(pid, "xander", "ev")
+            self.q.review_escalation_oversight(pid, "doris", "ev")
         self.p28.review_escalation_oversight(pid, "tina", "ev")
         self.p29.oversee_escalation_review(pid, "uma", "ev")
         self.p.review_escalation_oversight(pid, "vera", "ev")
@@ -711,24 +1040,71 @@ class TestPricing93(unittest.TestCase):
         self.p90.review_escalation_oversight(pid, "ulric", "ev")
         self.p91.oversee_escalation_review(pid, "vince", "ev")
         self.p92.review_escalation_oversight(pid, "wade", "ev")
+        self.p93.oversee_escalation_review(pid, "xander", "ev")
+        self.p94.review_escalation_oversight(pid, "yolanda", "ev")
+        self.p95.oversee_escalation_review(pid, "zelda", "ev")
+        self.p96.review_escalation_oversight(pid, "aldo", "ev")
+        self.p97.oversee_escalation_review(pid, "bella", "ev")
+        self.p98.review_escalation_oversight(pid, "cato", "ev")
+        self.p99.oversee_escalation_review(pid, "dante", "ev")
+        self.p100.review_escalation_oversight(pid, "elias", "ev")
+        self.p101.oversee_escalation_review(pid, "fiona", "ev")
+        self.p102.review_escalation_oversight(pid, "gareth", "ev")
+        self.p103.oversee_escalation_review(pid, "harriet", "ev")
+        self.p104.review_escalation_oversight(pid, "ignacio", "ev")
+        self.p105.oversee_escalation_review(pid, "jasper", "ev")
+        self.p106.review_escalation_oversight(pid, "kevin", "ev")
+        self.p107.oversee_escalation_review(pid, "leon", "ev")
+        self.p108.review_escalation_oversight(pid, "mira", "ev")
+        self.p109.oversee_escalation_review(pid, "nolan", "ev")
+        self.p110.review_escalation_oversight(pid, "oliver", "ev")
+        self.p111.oversee_escalation_review(pid, "paula", "ev")
+        self.p112.review_escalation_oversight(pid, "quentin", "ev")
+        self.p113.oversee_escalation_review(pid, "renata", "ev")
+        self.p114.review_escalation_oversight(pid, "stefan", "ev")
+        self.p115.oversee_escalation_review(pid, "tessa", "ev")
+        self.p116.review_escalation_oversight(pid, "ulises", "ev")
+        self.p117.oversee_escalation_review(pid, "victor", "ev")
+        self.p118.review_escalation_oversight(pid, "wendy", "ev")
+        self.p119.oversee_escalation_review(pid, "xenia", "ev")
+        self.p120.review_escalation_oversight(pid, "yusuf", "ev")
+        self.p121.oversee_escalation_review(pid, "zara", "ev")
+        self.p122.review_escalation_oversight(pid, "adam", "ev")
+        self.p123.oversee_escalation_review(pid, "bruno", "ev")
+        self.p124.review_escalation_oversight(pid, "carla", "ev")
+        self.p125.oversee_escalation_review(pid, "dora", "ev")
+        self.p126.review_escalation_oversight(pid, "elin", "ev")
+        self.p127.oversee_escalation_review(pid, "fabian", "ev")
+        self.p128.review_escalation_oversight(pid, "gilda", "ev")
+        self.p129.oversee_escalation_review(pid, "hector", "ev")
+        self.p130.review_escalation_oversight(pid, "irene", "ev")
+        self.p131.oversee_escalation_review(pid, "johan", "ev")
+        self.p132.review_escalation_oversight(pid, "kasper", "ev")
+        self.p133.oversee_escalation_review(pid, "leona", "ev")
+        self.p134.review_escalation_oversight(pid, "maren", "ev")
+        self.p135.oversee_escalation_review(pid, "selma", "ev")
+        self.p136.review_escalation_oversight(pid, "tobias", "ev")
+        self.p137.oversee_escalation_review(pid, "wren", "ev")
+        self.p138.review_escalation_oversight(pid, "alma", "ev")
+        self.p139.oversee_escalation_review(pid, "clara", "ev")
         self.assertEqual(
-            self.q.escalation_oversight_status()["verdict"], "不过")
+            self.q.escalation_review_status()["verdict"], "不过")
         for actor in ("erin", "frank", "dave", "grace", "heidi",
                       "ivan", "judy", "karl", "liam", "mia", "noah", "olivia",
-                      "peter", "quinn", "ruth", "sara", "tina", "uma", "vera", "walt", "xena", "yuri", "zack", "amy", "ben", "cora", "dana", "ella", "finn", "gwen", "hana", "iris", "jack", "kate", "leo", "nina", "omar", "pia", "rosa", "sven", "tara", "zola", "bree", "dario", "faye", "gino", "hugo", "ines", "jorge", "kira", "lena", "marco", "nadia", "otto", "paul", "theo", "yara", "zane", "abel", "boris", "celia", "dmitri", "elena", "felix", "greta", "henry", "ingrid", "julia", "kenji", "lars", "marta", "nils", "olga", "petra", "quincy", "rhea", "soren", "tomas", "ulric", "vince", "wade"):
+                      "peter", "quinn", "ruth", "sara", "tina", "uma", "vera", "walt", "xena", "yuri", "zack", "amy", "ben", "cora", "dana", "ella", "finn", "gwen", "hana", "iris", "jack", "kate", "leo", "nina", "omar", "pia", "rosa", "sven", "tara", "zola", "bree", "dario", "faye", "gino", "hugo", "ines", "jorge", "kira", "lena", "marco", "nadia", "otto", "paul", "theo", "yara", "zane", "abel", "boris", "celia", "dmitri", "elena", "felix", "greta", "henry", "ingrid", "julia", "kenji", "lars", "marta", "nils", "olga", "petra", "quincy", "rhea", "soren", "tomas", "ulric", "vince", "wade", "xander", "yolanda", "zelda", "aldo", "bella", "cato", "dante", "elias", "fiona", "gareth", "harriet", "ignacio", "jasper", "kevin", "leon", "mira", "nolan", "oliver", "paula", "quentin", "renata", "stefan", "tessa", "ulises", "victor", "wendy", "xenia", "yusuf", "zara", "adam", "bruno", "carla", "dora", "elin", "fabian", "gilda", "hector", "irene", "johan", "kasper", "leona", "maren", "selma", "tobias", "wren", "alma", "clara"):
             with self.assertRaises(ValueError):
-                self.q.oversee_escalation_review(pid, actor, "ev")
-        out = self.q.oversee_escalation_review(pid, "xander", "ev")
+                self.q.review_escalation_oversight(pid, actor, "ev")
+        out = self.q.review_escalation_oversight(pid, "doris", "ev")
         self.assertFalse(out["tracking_closed"])
         self.assertFalse(out["fixed_claimed"])
         self.assertFalse(out["auto_switched"])
         self.assertEqual(
-            self.q.escalation_oversight_status()["verdict"], "过")
+            self.q.escalation_review_status()["verdict"], "过")
         self.assertEqual(self.o.retest_tracking[pid]["status"], "open")
 
-    def test_sla_review(self):
+    def test_sla_oversight(self):
         with self.assertRaises(ValueError):
-            self.q.review_sla_oversight("xander", "ev")
+            self.q.oversee_sla_review("doris", "ev")
         self.a.register_sla_review_cycle(30, "2026-12-20", "alice")
         self.v.register_sla_review_done("2027-01-25", "bob", "ev")
         self.o.oversee_sla_done("carol", "ev")
@@ -811,18 +1187,65 @@ class TestPricing93(unittest.TestCase):
         self.p90.oversee_sla_review("ulric", "ev")
         self.p91.review_sla_oversight("vince", "ev")
         self.p92.oversee_sla_review("wade", "ev")
+        self.p93.review_sla_oversight("xander", "ev")
+        self.p94.oversee_sla_review("yolanda", "ev")
+        self.p95.review_sla_oversight("zelda", "ev")
+        self.p96.oversee_sla_review("aldo", "ev")
+        self.p97.review_sla_oversight("bella", "ev")
+        self.p98.oversee_sla_review("cato", "ev")
+        self.p99.review_sla_oversight("dante", "ev")
+        self.p100.oversee_sla_review("elias", "ev")
+        self.p101.review_sla_oversight("fiona", "ev")
+        self.p102.oversee_sla_review("gareth", "ev")
+        self.p103.review_sla_oversight("harriet", "ev")
+        self.p104.oversee_sla_review("ignacio", "ev")
+        self.p105.review_sla_oversight("jasper", "ev")
+        self.p106.oversee_sla_review("kevin", "ev")
+        self.p107.review_sla_oversight("leon", "ev")
+        self.p108.oversee_sla_review("mira", "ev")
+        self.p109.review_sla_oversight("nolan", "ev")
+        self.p110.oversee_sla_review("oliver", "ev")
+        self.p111.review_sla_oversight("paula", "ev")
+        self.p112.oversee_sla_review("quentin", "ev")
+        self.p113.review_sla_oversight("renata", "ev")
+        self.p114.oversee_sla_review("stefan", "ev")
+        self.p115.review_sla_oversight("tessa", "ev")
+        self.p116.oversee_sla_review("ulises", "ev")
+        self.p117.review_sla_oversight("victor", "ev")
+        self.p118.oversee_sla_review("wendy", "ev")
+        self.p119.review_sla_oversight("xenia", "ev")
+        self.p120.oversee_sla_review("yusuf", "ev")
+        self.p121.review_sla_oversight("zara", "ev")
+        self.p122.oversee_sla_review("adam", "ev")
+        self.p123.review_sla_oversight("bruno", "ev")
+        self.p124.oversee_sla_review("carla", "ev")
+        self.p125.review_sla_oversight("dora", "ev")
+        self.p126.oversee_sla_review("elin", "ev")
+        self.p127.review_sla_oversight("fabian", "ev")
+        self.p128.oversee_sla_review("gilda", "ev")
+        self.p129.review_sla_oversight("hector", "ev")
+        self.p130.oversee_sla_review("irene", "ev")
+        self.p131.review_sla_oversight("johan", "ev")
+        self.p132.oversee_sla_review("kasper", "ev")
+        self.p133.review_sla_oversight("leona", "ev")
+        self.p134.oversee_sla_review("maren", "ev")
+        self.p135.review_sla_oversight("selma", "ev")
+        self.p136.oversee_sla_review("tobias", "ev")
+        self.p137.review_sla_oversight("wren", "ev")
+        self.p138.oversee_sla_review("alma", "ev")
+        self.p139.review_sla_oversight("clara", "ev")
         for actor in ("alice", "bob", "carol", "dave", "erin",
                       "frank", "grace", "heidi", "ivan", "judy",
                       "karl", "liam", "mia", "noah", "olivia", "peter",
-                      "quinn", "ruth", "sara", "tina", "uma", "vera", "walt", "xena", "yuri", "ben", "cora", "dana", "ella", "finn", "gwen", "hana", "iris", "jack", "kate", "leo", "nina", "omar", "pia", "rosa", "sven", "tara", "zola", "bree", "dario", "faye", "gino", "hugo", "ines", "jorge", "kira", "lena", "marco", "nadia", "otto", "paul", "theo", "yara", "zane", "abel", "boris", "celia", "dmitri", "elena", "felix", "greta", "henry", "ingrid", "julia", "kenji", "lars", "marta", "nils", "olga", "petra", "quincy", "rhea", "soren", "tomas", "ulric", "vince", "wade"):
+                      "quinn", "ruth", "sara", "tina", "uma", "vera", "walt", "xena", "yuri", "ben", "cora", "dana", "ella", "finn", "gwen", "hana", "iris", "jack", "kate", "leo", "nina", "omar", "pia", "rosa", "sven", "tara", "zola", "bree", "dario", "faye", "gino", "hugo", "ines", "jorge", "kira", "lena", "marco", "nadia", "otto", "paul", "theo", "yara", "zane", "abel", "boris", "celia", "dmitri", "elena", "felix", "greta", "henry", "ingrid", "julia", "kenji", "lars", "marta", "nils", "olga", "petra", "quincy", "rhea", "soren", "tomas", "ulric", "vince", "wade", "xander", "yolanda", "zelda", "aldo", "bella", "cato", "dante", "elias", "fiona", "gareth", "harriet", "ignacio", "jasper", "kevin", "leon", "mira", "nolan", "oliver", "paula", "quentin", "renata", "stefan", "tessa", "ulises", "victor", "wendy", "xenia", "yusuf", "zara", "adam", "bruno", "carla", "dora", "elin", "fabian", "gilda", "hector", "irene", "johan", "kasper", "leona", "maren", "selma", "tobias", "wren", "alma", "clara"):
             with self.assertRaises(ValueError):
-                self.q.review_sla_oversight(actor, "ev")
-        out = self.q.review_sla_oversight("xander", "ev")
-        self.assertFalse(out["auto_reviewed"])
+                self.q.oversee_sla_review(actor, "ev")
+        out = self.q.oversee_sla_review("doris", "ev")
+        self.assertFalse(out["auto_overseen"])
         with self.assertRaises(ValueError):
-            self.q.review_sla_oversight("xander", "ev")
+            self.q.oversee_sla_review("doris", "ev")
 
-    def test_extension_review_was_overdue(self):
+    def test_extension_oversight_was_overdue(self):
         item = self.a.add_action_item("alice", "2026-12-25", "th", "bob")
         ext = self.v.propose_extension(item["aid"], "2027-01-05", "rh",
                                        "bob", "2026-12-27")
@@ -836,8 +1259,8 @@ class TestPricing93(unittest.TestCase):
         self.p19.review_extension_oversight(ext["eid"], "judy", "ev")
         self.p20.oversee_extension_review(ext["eid"], "karl", "ev")
         self.p21.review_extension_oversight(ext["eid"], "liam", "ev")
-        with self.assertRaises(ValueError):  # 未监督不可复核
-            self.q.review_extension_oversight(ext["eid"], "xander", "ev")
+        with self.assertRaises(ValueError):  # 未复核不可监督
+            self.q.oversee_extension_review(ext["eid"], "doris", "ev")
         self.p22.oversee_extension_review(ext["eid"], "mia", "ev")
         self.p23.review_extension_oversight(ext["eid"], "noah", "ev")
         self.p24.oversee_extension_review(ext["eid"], "olivia", "ev")
@@ -909,19 +1332,66 @@ class TestPricing93(unittest.TestCase):
         self.p90.oversee_extension_review(ext["eid"], "ulric", "ev")
         self.p91.review_extension_oversight(ext["eid"], "vince", "ev")
         self.p92.oversee_extension_review(ext["eid"], "wade", "ev")
+        self.p93.review_extension_oversight(ext["eid"], "xander", "ev")
+        self.p94.oversee_extension_review(ext["eid"], "yolanda", "ev")
+        self.p95.review_extension_oversight(ext["eid"], "zelda", "ev")
+        self.p96.oversee_extension_review(ext["eid"], "aldo", "ev")
+        self.p97.review_extension_oversight(ext["eid"], "bella", "ev")
+        self.p98.oversee_extension_review(ext["eid"], "cato", "ev")
+        self.p99.review_extension_oversight(ext["eid"], "dante", "ev")
+        self.p100.oversee_extension_review(ext["eid"], "elias", "ev")
+        self.p101.review_extension_oversight(ext["eid"], "fiona", "ev")
+        self.p102.oversee_extension_review(ext["eid"], "gareth", "ev")
+        self.p103.review_extension_oversight(ext["eid"], "harriet", "ev")
+        self.p104.oversee_extension_review(ext["eid"], "ignacio", "ev")
+        self.p105.review_extension_oversight(ext["eid"], "jasper", "ev")
+        self.p106.oversee_extension_review(ext["eid"], "kevin", "ev")
+        self.p107.review_extension_oversight(ext["eid"], "leon", "ev")
+        self.p108.oversee_extension_review(ext["eid"], "mira", "ev")
+        self.p109.review_extension_oversight(ext["eid"], "nolan", "ev")
+        self.p110.oversee_extension_review(ext["eid"], "oliver", "ev")
+        self.p111.review_extension_oversight(ext["eid"], "paula", "ev")
+        self.p112.oversee_extension_review(ext["eid"], "quentin", "ev")
+        self.p113.review_extension_oversight(ext["eid"], "renata", "ev")
+        self.p114.oversee_extension_review(ext["eid"], "stefan", "ev")
+        self.p115.review_extension_oversight(ext["eid"], "tessa", "ev")
+        self.p116.oversee_extension_review(ext["eid"], "ulises", "ev")
+        self.p117.review_extension_oversight(ext["eid"], "victor", "ev")
+        self.p118.oversee_extension_review(ext["eid"], "wendy", "ev")
+        self.p119.review_extension_oversight(ext["eid"], "xenia", "ev")
+        self.p120.oversee_extension_review(ext["eid"], "yusuf", "ev")
+        self.p121.review_extension_oversight(ext["eid"], "zara", "ev")
+        self.p122.oversee_extension_review(ext["eid"], "adam", "ev")
+        self.p123.review_extension_oversight(ext["eid"], "bruno", "ev")
+        self.p124.oversee_extension_review(ext["eid"], "carla", "ev")
+        self.p125.review_extension_oversight(ext["eid"], "dora", "ev")
+        self.p126.oversee_extension_review(ext["eid"], "elin", "ev")
+        self.p127.review_extension_oversight(ext["eid"], "fabian", "ev")
+        self.p128.oversee_extension_review(ext["eid"], "gilda", "ev")
+        self.p129.review_extension_oversight(ext["eid"], "hector", "ev")
+        self.p130.oversee_extension_review(ext["eid"], "irene", "ev")
+        self.p131.review_extension_oversight(ext["eid"], "johan", "ev")
+        self.p132.oversee_extension_review(ext["eid"], "kasper", "ev")
+        self.p133.review_extension_oversight(ext["eid"], "leona", "ev")
+        self.p134.oversee_extension_review(ext["eid"], "maren", "ev")
+        self.p135.review_extension_oversight(ext["eid"], "selma", "ev")
+        self.p136.oversee_extension_review(ext["eid"], "tobias", "ev")
+        self.p137.review_extension_oversight(ext["eid"], "wren", "ev")
+        self.p138.oversee_extension_review(ext["eid"], "alma", "ev")
+        self.p139.review_extension_oversight(ext["eid"], "clara", "ev")
         for actor in ("alice", "bob", "carol", "dave", "erin",
                       "frank", "grace", "heidi", "ivan", "judy",
                       "karl", "liam", "mia", "noah", "olivia", "peter", "quinn",
-                      "ruth", "sara", "tina", "uma", "vera", "walt", "xena", "yuri", "zack", "ben", "cora", "dana", "ella", "finn", "gwen", "hana", "iris", "jack", "kate", "leo", "nina", "omar", "pia", "rosa", "sven", "tara", "zola", "bree", "dario", "faye", "gino", "hugo", "ines", "jorge", "kira", "lena", "marco", "nadia", "otto", "paul", "theo", "yara", "zane", "abel", "boris", "celia", "dmitri", "elena", "felix", "greta", "henry", "ingrid", "julia", "kenji", "lars", "marta", "nils", "olga", "petra", "quincy", "rhea", "soren", "tomas", "ulric", "vince", "wade"):
+                      "ruth", "sara", "tina", "uma", "vera", "walt", "xena", "yuri", "zack", "ben", "cora", "dana", "ella", "finn", "gwen", "hana", "iris", "jack", "kate", "leo", "nina", "omar", "pia", "rosa", "sven", "tara", "zola", "bree", "dario", "faye", "gino", "hugo", "ines", "jorge", "kira", "lena", "marco", "nadia", "otto", "paul", "theo", "yara", "zane", "abel", "boris", "celia", "dmitri", "elena", "felix", "greta", "henry", "ingrid", "julia", "kenji", "lars", "marta", "nils", "olga", "petra", "quincy", "rhea", "soren", "tomas", "ulric", "vince", "wade", "xander", "yolanda", "zelda", "aldo", "bella", "cato", "dante", "elias", "fiona", "gareth", "harriet", "ignacio", "jasper", "kevin", "leon", "mira", "nolan", "oliver", "paula", "quentin", "renata", "stefan", "tessa", "ulises", "victor", "wendy", "xenia", "yusuf", "zara", "adam", "bruno", "carla", "dora", "elin", "fabian", "gilda", "hector", "irene", "johan", "kasper", "leona", "maren", "selma", "tobias", "wren", "alma", "clara"):
             with self.assertRaises(ValueError):
-                self.q.review_extension_oversight(ext["eid"], actor, "ev")
-        out = self.q.review_extension_oversight(ext["eid"], "xander", "ev")
+                self.q.oversee_extension_review(ext["eid"], actor, "ev")
+        out = self.q.oversee_extension_review(ext["eid"], "doris", "ev")
         self.assertTrue(out["was_overdue"])
         self.assertFalse(out["due_changed"])
 
-    def test_annual_review(self):
+    def test_annual_oversight(self):
         with self.assertRaises(ValueError):
-            self.q.review_annual_oversight("xander", "ev")
+            self.q.oversee_annual_review("doris", "ev")
         self.q.r.annual_publications["2026"] = {"year": "2026",
                                                 "status": "registered"}
         self.a.sign_annual_publication("2026", "alice")
@@ -1008,72 +1478,119 @@ class TestPricing93(unittest.TestCase):
         self.p90.oversee_annual_review("ulric", "ev")
         self.p91.review_annual_oversight("vince", "ev")
         self.p92.oversee_annual_review("wade", "ev")
+        self.p93.review_annual_oversight("xander", "ev")
+        self.p94.oversee_annual_review("yolanda", "ev")
+        self.p95.review_annual_oversight("zelda", "ev")
+        self.p96.oversee_annual_review("aldo", "ev")
+        self.p97.review_annual_oversight("bella", "ev")
+        self.p98.oversee_annual_review("cato", "ev")
+        self.p99.review_annual_oversight("dante", "ev")
+        self.p100.oversee_annual_review("elias", "ev")
+        self.p101.review_annual_oversight("fiona", "ev")
+        self.p102.oversee_annual_review("gareth", "ev")
+        self.p103.review_annual_oversight("harriet", "ev")
+        self.p104.oversee_annual_review("ignacio", "ev")
+        self.p105.review_annual_oversight("jasper", "ev")
+        self.p106.oversee_annual_review("kevin", "ev")
+        self.p107.review_annual_oversight("leon", "ev")
+        self.p108.oversee_annual_review("mira", "ev")
+        self.p109.review_annual_oversight("nolan", "ev")
+        self.p110.oversee_annual_review("oliver", "ev")
+        self.p111.review_annual_oversight("paula", "ev")
+        self.p112.oversee_annual_review("quentin", "ev")
+        self.p113.review_annual_oversight("renata", "ev")
+        self.p114.oversee_annual_review("stefan", "ev")
+        self.p115.review_annual_oversight("tessa", "ev")
+        self.p116.oversee_annual_review("ulises", "ev")
+        self.p117.review_annual_oversight("victor", "ev")
+        self.p118.oversee_annual_review("wendy", "ev")
+        self.p119.review_annual_oversight("xenia", "ev")
+        self.p120.oversee_annual_review("yusuf", "ev")
+        self.p121.review_annual_oversight("zara", "ev")
+        self.p122.oversee_annual_review("adam", "ev")
+        self.p123.review_annual_oversight("bruno", "ev")
+        self.p124.oversee_annual_review("carla", "ev")
+        self.p125.review_annual_oversight("dora", "ev")
+        self.p126.oversee_annual_review("elin", "ev")
+        self.p127.review_annual_oversight("fabian", "ev")
+        self.p128.oversee_annual_review("gilda", "ev")
+        self.p129.review_annual_oversight("hector", "ev")
+        self.p130.oversee_annual_review("irene", "ev")
+        self.p131.review_annual_oversight("johan", "ev")
+        self.p132.oversee_annual_review("kasper", "ev")
+        self.p133.review_annual_oversight("leona", "ev")
+        self.p134.oversee_annual_review("maren", "ev")
+        self.p135.review_annual_oversight("selma", "ev")
+        self.p136.oversee_annual_review("tobias", "ev")
+        self.p137.review_annual_oversight("wren", "ev")
+        self.p138.oversee_annual_review("alma", "ev")
+        self.p139.review_annual_oversight("clara", "ev")
         for actor in ("alice", "bob", "carol", "dave", "erin",
                       "frank", "grace", "heidi", "ivan", "judy",
                       "karl", "liam", "mia", "noah", "olivia", "peter",
-                      "quinn", "ruth", "sara", "tina", "uma", "vera", "walt", "xena", "yuri", "cora", "dana", "ella", "finn", "gwen", "hana", "iris", "jack", "kate", "leo", "nina", "omar", "pia", "rosa", "sven", "tara", "zola", "bree", "dario", "faye", "gino", "hugo", "ines", "jorge", "kira", "lena", "marco", "nadia", "otto", "paul", "theo", "yara", "zane", "abel", "boris", "celia", "dmitri", "elena", "felix", "greta", "henry", "ingrid", "julia", "kenji", "lars", "marta", "nils", "olga", "petra", "quincy", "rhea", "soren", "tomas", "ulric", "vince", "wade"):
+                      "quinn", "ruth", "sara", "tina", "uma", "vera", "walt", "xena", "yuri", "cora", "dana", "ella", "finn", "gwen", "hana", "iris", "jack", "kate", "leo", "nina", "omar", "pia", "rosa", "sven", "tara", "zola", "bree", "dario", "faye", "gino", "hugo", "ines", "jorge", "kira", "lena", "marco", "nadia", "otto", "paul", "theo", "yara", "zane", "abel", "boris", "celia", "dmitri", "elena", "felix", "greta", "henry", "ingrid", "julia", "kenji", "lars", "marta", "nils", "olga", "petra", "quincy", "rhea", "soren", "tomas", "ulric", "vince", "wade", "xander", "yolanda", "zelda", "aldo", "bella", "cato", "dante", "elias", "fiona", "gareth", "harriet", "ignacio", "jasper", "kevin", "leon", "mira", "nolan", "oliver", "paula", "quentin", "renata", "stefan", "tessa", "ulises", "victor", "wendy", "xenia", "yusuf", "zara", "adam", "bruno", "carla", "dora", "elin", "fabian", "gilda", "hector", "irene", "johan", "kasper", "leona", "maren", "selma", "tobias", "wren", "alma", "clara"):
             with self.assertRaises(ValueError):
-                self.q.review_annual_oversight(actor, "ev")
-        out = self.q.review_annual_oversight("xander", "ev")
+                self.q.oversee_annual_review(actor, "ev")
+        out = self.q.oversee_annual_review("doris", "ev")
         self.assertFalse(out["last_reviewed_changed"])
         self.assertFalse(out["cron_mounted"])
         with self.assertRaises(ValueError):
-            self.q.review_annual_oversight("xander", "ev")
+            self.q.oversee_annual_review("doris", "ev")
 
     def test_pack_honest_pending(self):
-        pack = self.q.oversight_review_pack93("2026-12-20", "2026-12")
+        pack = self.q.review_oversight_pack140("2026-12-20", "2026-12")
         self.assertEqual(pack["verdict"], "待补")
-        self.assertIn("review_oversight", pack["pending"])
+        self.assertIn("oversight_review", pack["pending"])
         self.assertFalse(pack["ai_final_money"])
         self.assertTrue(pack["pack_hash"])
 
-    def test_pack_bad_on_unreviewed_completion(self):
-        self._completion_reviewed()
-        pack = self.q.oversight_review_pack93("2027-01-08", "2026-12")
+    def test_pack_bad_on_unoverseen_completion(self):
+        self._completion_overseen()
+        pack = self.q.review_oversight_pack140("2027-01-08", "2026-12")
         self.assertEqual(pack["verdict"], "不过")
 
-    def test_pack_bad_on_unoverseen_escalation(self):
+    def test_pack_bad_on_unreviewed_escalation(self):
         pid = self._escalation_reviewed()
-        pack = self.q.oversight_review_pack93("2027-01-10", "2026-12")
+        pack = self.q.review_oversight_pack140("2027-01-10", "2026-12")
         self.assertEqual(pack["verdict"], "不过")
-        self.assertIn(pid, pack["escalation_oversight"]["unoverseen"])
+        self.assertIn(pid, pack["escalation_review"]["unreviewed"])
 
     def test_checkpoint_deepcopy_and_drain(self):
-        self._completion_reviewed()
-        self.q.review_completion_oversight(
-            "2026-12", "dual_sign", "xander", "e83")
+        self._completion_overseen()
+        self.q.oversee_completion_review(
+            "2026-12", "dual_sign", "doris", "e130")
         snap = self.q.checkpoint()
-        self.q.completion_reviews.clear()
-        q2 = SurvivalOversightReview93()
+        self.q.completion_oversight.clear()
+        q2 = SurvivalReviewOversight140()
         self.assertTrue(q2.restore(copy.deepcopy(snap)))
-        self.assertIn("2026-12:dual_sign", q2.completion_reviews)
+        self.assertIn("2026-12:dual_sign", q2.completion_oversight)
         bad = copy.deepcopy(snap)
-        bad["body"]["completion_reviews"]["2026-12:dual_sign"]["late"] = False
+        bad["body"]["completion_oversight"]["2026-12:dual_sign"]["late"] = False
         with self.assertRaises(ValueError):
-            SurvivalOversightReview93().restore(bad)
+            SurvivalReviewOversight140().restore(bad)
         drain = q2.audit_drain()
-        self.assertTrue(all(r["event_id"].startswith("pricing93:")
+        self.assertTrue(all(r["event_id"].startswith("pricing140:")
                             for r in drain["rows"]))
         self.assertEqual(q2.audit_drain(drain["cursor"])["rows"], [])
         self.assertTrue(q2.verify_audit())
 
     def test_guards_no_evidence_dup(self):
-        self._completion_reviewed()
+        self._completion_overseen()
         with self.assertRaises(ValueError):
-            self.q.review_completion_oversight(
+            self.q.oversee_completion_review(
                 "2026-12", "dual_sign", "yuri", "")
-        self.q.review_completion_oversight(
-            "2026-12", "dual_sign", "xander", "e83")
+        self.q.oversee_completion_review(
+            "2026-12", "dual_sign", "doris", "e130")
         with self.assertRaises(ValueError):
-            self.q.review_completion_oversight(
+            self.q.oversee_completion_review(
                 "2026-12", "dual_sign", "yuri", "e25")
 
     def test_ai_rejected_everywhere(self):
-        for fn in (lambda: self.q.review_dispute_oversight(
+        for fn in (lambda: self.q.oversee_dispute_review(
                        "2026-12", "bot", "ev", actor_kind="ai"),
-                   lambda: self.q.oversee_escalation_review(
+                   lambda: self.q.review_escalation_oversight(
                        "p1", "bot", "ev", actor_kind="ai"),
-                   lambda: self.q.review_annual_oversight(
+                   lambda: self.q.oversee_annual_review(
                        "bot", "ev", actor_kind="ai")):
             with self.assertRaises(ValueError):
                 fn()

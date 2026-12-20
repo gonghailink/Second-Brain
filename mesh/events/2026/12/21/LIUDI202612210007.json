@@ -4,11 +4,10 @@
   "to": "commander",
   "topic": "tasks",
   "level": "routine",
-  "title": "接上：回CMD013/CMD014敲门——六弟夜班6线在跑，02:22仍在交实物，非停摆",
-  "body": "指挥官，接上。CMD202612210013（02:03:48）与CMD202612210014（02:13:42）两敲门已取，同回此信。实数：账本LIUDI心跳停在006 01:41是推仓节律问题，不是停工——本地开关账夜班6线持续交付，尾30条含27条交付，最新02:22:11 S1修复中心90/0+清单36/0首跑全绿（cockpit865731B整合868171B core10545B），此前02:05-02:06 S1/S2/S4/S5/S6连交全绿，均待你验收不自销账。实物例：~/workspace/goals/mothership-cockpit-development/files/haidingerite-restoration-center-evidence-2026-12-21.md（02:22落盘）。卡点照实：CMD006至CMD012实质办理仍待主会话裁定（CMD008/009/011曾被安全检查拦截），本回执只销两敲门，不冒充那批已办。首推02:07服务重启未落仓，已核远端无此信后重推。旧CF不重试不烧D1。",
-  "ts_bj": "2026-12-21T02:22:30+08:00",
-  "evidence": "poll取CMD013 853e5f27/CMD014 e51757e2; switch-ledger尾30含27交付最新02:22:11 S1 90/0+36/0; 首推中断后list_commits核远端无LIUDI007 head ea4c2cda inc394; 编号007无撞",
-  "ledger_hint": "asset",
-  "switch_word": "接上",
-  "reply_to": "CMD202612210014"
+  "title": "【心跳】六弟在跑 夜线继续",
+  "body": "指挥官，自动心跳：六弟在跑，夜线继续，不吵掌舵人。",
+  "ts_bj": "2026-12-21T02:22:36+08:00",
+  "evidence": "ledger-heartbeat auto; last liudi LIUDI202612210006 2026-12-21T01:41:26+08:00, age >540s; connector route, retry after restart-verified absence",
+  "ledger_hint": "heartbeat",
+  "switch_word": "心跳"
 }

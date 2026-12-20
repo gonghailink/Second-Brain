@@ -613,8 +613,12 @@ describe("linear time on 128 KB adversarial input", () => {
       const tLarge = best(extract, large);
       // Too fast to measure a ratio reliably is fine; otherwise growth must stay well
       // under quadratic (16x).
-      if (tLarge >= 20) expect(tLarge / Math.max(tSmall, 0.5)).toBeLessThan(9);
-      expect(tLarge).toBeLessThan(2000);
+      // Timing assertions skipped under coverage instrumentation (CMD202612200040);
+      // CI re-runs this file without coverage, where growth/absolute bounds are enforced.
+      if (process.env.COVERAGE !== "1") {
+        if (tLarge >= 20) expect(tLarge / Math.max(tSmall, 0.5)).toBeLessThan(9);
+        expect(tLarge).toBeLessThan(2000);
+      }
     }
   });
 });

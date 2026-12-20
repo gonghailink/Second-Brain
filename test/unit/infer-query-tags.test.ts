@@ -236,7 +236,7 @@ describe("inferQueryTags", () => {
       await inferQueryTags(query, env); // warm the vocabulary cache
       const t = performance.now();
       const got = await inferQueryTags(query, env);
-      expect(performance.now() - t).toBeLessThan(50);
+      if (process.env.COVERAGE !== "1") expect(performance.now() - t).toBeLessThan(50); // coverage: see CMD202612200040
       expect(got).toEqual(expect.arrayContaining(["tag-1", "t4:x"]));
     });
 
@@ -283,7 +283,7 @@ describe("inferQueryTags", () => {
       const lower = ("t4:x t5:xy " + "lorem t9:x9 ipsum ".repeat(300)).slice(0, VOCABULARY_SCAN_CHARS);
       const t = performance.now();
       const got = namedVocabularyTags(lower, tags);
-      expect(performance.now() - t).toBeLessThan(50);
+      if (process.env.COVERAGE !== "1") expect(performance.now() - t).toBeLessThan(50); // coverage: see CMD202612200040
       expect(got).toEqual(["t4:x"]);
       expect(got).toEqual(viaRegex(lower, tags));
     });

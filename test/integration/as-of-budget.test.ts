@@ -72,6 +72,10 @@ describe("as-of's own D1 and KV cost (5.7 items 5 and 8)", () => {
 
 describe("as-of's reconstruction CPU (5.7 item 9)", () => {
   it("23 chains of 20 deltas over ~100 KB ASCII stay under the CPU pin", async (testCtx) => {
+    if (process.env.COVERAGE === "1") {
+      testCtx.skip(true, "CPU budget not meaningful under v8 coverage instrumentation (CMD202612200040)");
+      return;
+    }
     const scale = Number(process.env.VERSIONS_CPU_SCALE ?? 1);
     const base = "a".repeat(100_000);
     const asOf = 0; // every delta retires "after" T=0, forcing full reconstruction to the oldest kept version

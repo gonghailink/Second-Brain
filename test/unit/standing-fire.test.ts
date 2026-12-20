@@ -81,6 +81,8 @@ describe("selectStandingFires CPU budget", () => {
     for (let i = 0; i < 20; i++) run(); // warm the JIT before timing, as a cold interpreted pass dwarfs the real cost
     const start = performance.now();
     run();
-    expect(performance.now() - start).toBeLessThan(50);
+    // Timing assertion skipped under coverage instrumentation (CMD202612200040);
+    // CI re-runs this file without coverage, where the budget is enforced.
+    if (process.env.COVERAGE !== "1") expect(performance.now() - start).toBeLessThan(50);
   });
 });

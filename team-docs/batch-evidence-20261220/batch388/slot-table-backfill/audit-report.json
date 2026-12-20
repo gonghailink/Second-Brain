@@ -1,0 +1,164 @@
+{
+  "audited": "batch381/slot-table-reserve/slot-table.json",
+  "at": "2026-12-20T09:54:32+00:00",
+  "audit": {
+    "verdict": "不过",
+    "gaps": [
+      {
+        "slot": "S1",
+        "kind": "running_missing",
+        "field": "started_at",
+        "generation_id": "eco-service165"
+      },
+      {
+        "slot": "S1",
+        "kind": "running_missing",
+        "field": "output_path",
+        "generation_id": "eco-service165"
+      },
+      {
+        "slot": "S1",
+        "kind": "running_missing",
+        "field": "last_artifact_at",
+        "generation_id": "eco-service165"
+      },
+      {
+        "slot": "S1",
+        "kind": "running_without_assign_event",
+        "generation_id": "eco-service165"
+      },
+      {
+        "slot": "S2",
+        "kind": "running_missing",
+        "field": "started_at",
+        "generation_id": "pricing236"
+      },
+      {
+        "slot": "S2",
+        "kind": "running_missing",
+        "field": "output_path",
+        "generation_id": "pricing236"
+      },
+      {
+        "slot": "S2",
+        "kind": "running_missing",
+        "field": "last_artifact_at",
+        "generation_id": "pricing236"
+      },
+      {
+        "slot": "S2",
+        "kind": "running_without_assign_event",
+        "generation_id": "pricing236"
+      },
+      {
+        "slot": "S3",
+        "kind": "running_missing",
+        "field": "started_at",
+        "generation_id": "security142"
+      },
+      {
+        "slot": "S3",
+        "kind": "running_missing",
+        "field": "output_path",
+        "generation_id": "security142"
+      },
+      {
+        "slot": "S3",
+        "kind": "running_missing",
+        "field": "last_artifact_at",
+        "generation_id": "security142"
+      },
+      {
+        "slot": "S3",
+        "kind": "running_without_assign_event",
+        "generation_id": "security142"
+      },
+      {
+        "slot": "S4",
+        "kind": "running_missing",
+        "field": "started_at",
+        "generation_id": "wire-close186"
+      },
+      {
+        "slot": "S4",
+        "kind": "running_missing",
+        "field": "output_path",
+        "generation_id": "wire-close186"
+      },
+      {
+        "slot": "S4",
+        "kind": "running_missing",
+        "field": "last_artifact_at",
+        "generation_id": "wire-close186"
+      },
+      {
+        "slot": "S4",
+        "kind": "running_without_assign_event",
+        "generation_id": "wire-close186"
+      },
+      {
+        "slot": "S5",
+        "kind": "running_missing",
+        "field": "started_at",
+        "generation_id": "govern-exec159"
+      },
+      {
+        "slot": "S5",
+        "kind": "running_missing",
+        "field": "output_path",
+        "generation_id": "govern-exec159"
+      },
+      {
+        "slot": "S5",
+        "kind": "running_missing",
+        "field": "last_artifact_at",
+        "generation_id": "govern-exec159"
+      },
+      {
+        "slot": "S5",
+        "kind": "running_without_assign_event",
+        "generation_id": "govern-exec159"
+      },
+      {
+        "slot": "S6",
+        "kind": "running_missing",
+        "field": "started_at",
+        "generation_id": "slot-table-reserve"
+      },
+      {
+        "slot": "S6",
+        "kind": "running_missing",
+        "field": "output_path",
+        "generation_id": "slot-table-reserve"
+      },
+      {
+        "slot": "S6",
+        "kind": "running_missing",
+        "field": "last_artifact_at",
+        "generation_id": "slot-table-reserve"
+      },
+      {
+        "slot": "S6",
+        "kind": "running_without_assign_event",
+        "generation_id": "slot-table-reserve"
+      },
+      {
+        "slot": "S7",
+        "kind": "empty_without_emptied_at",
+        "note": "空槽时钟未起，卡死判定无从算起"
+      }
+    ],
+    "gap_count": 25,
+    "occupancy": "6/7",
+    "events": 1,
+    "updated_at": "2026-12-20T09:52:48+00:00"
+  },
+  "refill": {
+    "delays": [],
+    "violations": [],
+    "still_empty": [],
+    "max_delay_seconds": null
+  },
+  "discipline": "派单即回填/交付即回填同一轮补位/只补空不改实/审计不过拒落盘/空槽>120s判卡死",
+  "note": "起表缺口如实列不过，不填零不洗白；主会话按 backfill_running 逐槽补实数后审计转过才可作补位哨判定正本。"
+}

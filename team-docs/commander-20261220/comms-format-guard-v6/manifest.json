@@ -1,0 +1,39 @@
+{
+  "pack": "comms-format-guard-v6",
+  "code_version": "v5 (batch1645, verbatim)",
+  "source": "workspace/brain-maintenance/batch1645/comms-format-guard-v5",
+  "ledger_path": "team-docs/commander-20261220/comms-format-guard-v6",
+  "tests": "34/34",
+  "receipt_three_numbers": [
+    "send_flow.py sha256[:8]=99068462",
+    "self-test 34/34",
+    "first letter id sent via flow"
+  ],
+  "files": [
+    {
+      "name": "send_flow.py",
+      "bytes": 17488,
+      "sha256": "990684623cbf19060786005a05a4a9cf3163dad90a72d905a6699140ab4d951e"
+    },
+    {
+      "name": "comms_format_guard.py",
+      "bytes": 9196,
+      "sha256": "47b2317db9fc0577190b5f00d6cfded877e8e71dbd7a0f0d6d006034b5e60aa3"
+    },
+    {
+      "name": "test_send_flow.py",
+      "bytes": 15621,
+      "sha256": "bacbfc3893037a2fac80141471cdfcbb371a81d07d5fef34c0bb52cb708b7e5d"
+    },
+    {
+      "name": "test_comms_format_guard.py",
+      "bytes": 4763,
+      "sha256": "1d05cf75c9e9dc0ef1ac236b4be6a8a8ec8f16dcb54c9e1d7edbeebf787ab20c"
+    },
+    {
+      "name": "INSTALL.md",
+      "bytes": 4218,
+      "sha256": "5ab45c6510170c57c9e38ede7f9f80b7765d02c26ddaa5b599b1381401969ce8"
+    }
+  ]
+}

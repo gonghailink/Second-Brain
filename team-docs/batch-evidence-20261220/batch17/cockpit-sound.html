@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>母体驾驶舱 · 声音与操作状态样机</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--card:#131e33;--line:#26365a;--txt:#e8eefc;--mut:#93a4c4;--ok:#2ecc71;--run:#38bdf8;--warn:#f5b041;--err:#e74c3c;--idle:#7f8c9b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.55 system-ui,"PingFang SC","Microsoft YaHei",sans-serif}
+header{padding:16px 20px;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+h1{font-size:19px;margin:0}.sub{color:var(--mut);font-size:13px}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:14px;padding:16px 20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.card h2{font-size:15px;margin:0 0 10px}
+.seat{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px dashed var(--line)}
+.seat:last-child{border:0}.avatar{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:700;background:#1d2c4d;border:2px solid var(--line)}
+.dot{width:11px;height:11px;border-radius:50%;background:var(--idle);flex:none}
+.dot.running{background:var(--run);box-shadow:0 0 10px var(--run);animation:pulse 1.2s infinite}
+.dot.done{background:var(--ok)}.dot.blocked{background:var(--warn)}.dot.error{background:var(--err)}
+@keyframes pulse{50%{opacity:.35}}
+@media(prefers-reduced-motion:reduce){.dot.running{animation:none}}
+.task{color:var(--mut);font-size:13px;word-break:break-all}
+button{background:#1d2c4d;color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:9px 13px;cursor:pointer;font:inherit}
+button:hover{border-color:var(--run)}button:focus-visible{outline:2px solid var(--run);outline-offset:2px}
+button[aria-pressed="true"]{background:#14532d;border-color:var(--ok)}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+label{color:var(--mut);font-size:13px}input[type=range]{accent-color:var(--run)}
+#log{margin:0;padding-left:20px;max-height:260px;overflow:auto;font-size:13px}
+#log li{margin:5px 0}.t{color:var(--mut);font-variant-numeric:tabular-nums}
+.badge{display:inline-block;padding:1px 8px;border-radius:999px;border:1px solid var(--line);font-size:12px;color:var(--mut)}
+.note{color:var(--warn);font-size:13px}
+</style></head><body>
+<header>
+<div><h1>母体驾驶舱 · 声音与操作状态</h1>
+<div class="sub">样机未部署 · 样本状态诚实标注 · 声音须用户手势开启（浏览器自动播放规矩）</div></div>
+<div class="row" role="group" aria-label="声音总开关">
+<button id="soundBtn" aria-pressed="false">开启声音</button>
+<button id="muteBtn" aria-pressed="false">静音</button>
+<label>音量 <input id="vol" type="range" min="0" max="100" value="60" aria-label="音量"></label>
+</div></header>
+<main>
+<section class="card" aria-label="双席操作状态">
+<h2>双席操作状态 <span class="badge">状态透明：谁在做什么、卡在哪、实物在哪</span></h2>
+<div class="seat"><div class="avatar" aria-hidden="true">指</div><span class="dot running" id="dotCmd"></span>
+<div><b>指挥官 DeepRhys</b> · <span id="stCmd">运行中</span>
+<div class="task" id="taskCmd">当前重活：五线十七批第3线 驾驶舱声音状态样机<br>实物：batch17/cockpit-sound.html</div></div></div>
+<div class="seat"><div class="avatar" aria-hidden="true">六</div><span class="dot idle" id="dotLiu"></span>
+<div><b>六弟</b> · <span id="stLiu">待接（样本）</span>
+<div class="task">当前重活：以账本心跳为准，本页不冒充实时<br>实物：待心跳带路径/提交</div></div></div>
+<p class="note">判定待补：真心跳/账本接线后，两席状态与实物路径由真源驱动；静默超 15 分钟自动转「卡点」色并鸣警（接线后）。</p>
+</section>
+
+<section class="card" aria-label="声音事件试听">
+<h2>声音事件（WebAudio 合成，零外部音频文件）</h2>
+<div class="row">
+<button data-snd="click">按钮点击</button>
+<button data-snd="start">开工</button>
+<button data-snd="tick">自动操作滴答</button>
+<button data-snd="done">交付完成</button>
+<button data-snd="blocked">卡点警示</button>
+<button data-snd="error">错误</button>
+</div>
+<div class="row">
+<button id="autoBtn" aria-pressed="false">模拟自动操作（每 2 秒滴答+状态推进）</button>
+</div>
+<p class="sub">设计口径：按钮音短促低打扰；自动操作音只在状态变化时响，不做持续背景噪；卡点/错误音可区分；静音与音量本地记忆，服务端偏好待施工。</p>
+</section>
+
+<section class="card" aria-label="操作日志">
+<h2>操作日志 <span class="badge">每条带时间与状态</span></h2>
+<ol id="log" aria-live="polite"></ol>
+</section>
+</main>
+<script>
+"use strict";
+let ctx=null,muted=localStorage.getItem("cockpit-muted")==="1";
+const $=id=>document.getElementById(id),logEl=$("log");
+$("vol").value=localStorage.getItem("cockpit-vol")||60;
+function stamp(){return new Date().toLocaleTimeString("zh-CN",{hour12:false})}
+function log(msg){const li=document.createElement("li");li.innerHTML='<span class="t"></span> ';li.firstChild.textContent=stamp();li.append(msg);logEl.prepend(li);while(logEl.children.length>50)logEl.lastChild.remove()}
+function ensureCtx(){if(!ctx)ctx=new (window.AudioContext||window.webkitAudioContext)();if(ctx.state==="suspended")ctx.resume();return ctx}
+const NOTES={click:[[660,.05,"sine"]],start:[[523,.09,"sine"],[784,.12,"sine"]],
+tick:[[880,.04,"triangle"]],done:[[523,.1,"sine"],[659,.1,"sine"],[784,.18,"sine"]],
+blocked:[[392,.16,"square"],[392,.16,"square"]],error:[[220,.22,"sawtooth"],[185,.3,"sawtooth"]]};
+function play(kind){
+  if(!ctx||muted){log("声音未开/已静音，事件仅入日志："+kind);return}
+  const vol=$("vol").value/100*.25;let t=ctx.currentTime;
+  for(const[f,d,type]of NOTES[kind]||NOTES.click){
+    const o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.value=f;
+    g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+    o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+d);t+=d*.85;
+  }
+  log("播放声音事件："+kind);
+}
+function setSeat(dot,st,cls,text){$(dot).className="dot "+cls;$(st).textContent=text}
+$("soundBtn").onclick=e=>{ensureCtx();e.currentTarget.setAttribute("aria-pressed","true");e.currentTarget.textContent="声音已开启";play("start");log("用户手势开启声音（自动播放规矩）")};
+function syncMute(){$("muteBtn").setAttribute("aria-pressed",String(muted));$("muteBtn").textContent=muted?"取消静音":"静音"}
+$("muteBtn").onclick=()=>{muted=!muted;localStorage.setItem("cockpit-muted",muted?"1":"0");syncMute();log(muted?"已静音":"已取消静音")};syncMute();
+$("vol").onchange=e=>localStorage.setItem("cockpit-vol",e.target.value);
+document.querySelectorAll("[data-snd]").forEach(b=>b.onclick=()=>{
+  const k=b.dataset.snd;play(k);
+  if(k==="done")setSeat("dotCmd","stCmd","done","已交付（样本）");
+  if(k==="blocked")setSeat("dotCmd","stCmd","blocked","卡点（样本）");
+  if(k==="error")setSeat("dotCmd","stCmd","error","错误（样本）");
+  if(k==="start")setSeat("dotCmd","stCmd","running","运行中");
+});
+let timer=null,step=0;const STEPS=["读取任务","施工中","自测中","交付一包"];
+$("autoBtn").onclick=e=>{
+  const on=!timer;e.currentTarget.setAttribute("aria-pressed",String(on));
+  if(on){step=0;setSeat("dotCmd","stCmd","running","运行中");
+    timer=setInterval(()=>{play("tick");$("taskCmd").innerHTML="自动操作："+STEPS[step]+"<br>实物：batch17/cockpit-sound.html";
+      log("自动操作推进："+STEPS[step]);step++;
+      if(step>=STEPS.length){clearInterval(timer);timer=null;e.currentTarget.setAttribute("aria-pressed","false");
+        setSeat("dotCmd","stCmd","done","已交付（样本）");play("done")}},2000);
+    log("模拟自动操作开始");
+  }else{clearInterval(timer);timer=null;log("模拟自动操作停止")}
+};
+log("样机载入：状态为样本，真源接线待补");
+</script></body></html>

@@ -1,0 +1,33 @@
+<!DOCTYPE html><html lang=zh-CN><head><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'>
+<title>ERP 一屏 · D1 派生视图</title><style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,'PingFang SC',sans-serif;background:#0b1020;color:#e8ecf8}
+.wrap{max-width:1100px;margin:auto;padding:20px}h1{font-size:22px;margin:0 0 4px}.sub{color:#93a0c2;font-size:13px;margin-bottom:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.card{background:#151c33;border:1px solid #26325a;border-radius:14px;padding:16px}.k{color:#93a0c2;font-size:13px}
+.v{font-size:30px;font-weight:700;margin:6px 0}.ok{color:#3ddc97}.warn{color:#ffb454}
+.gauge{height:10px;background:#232d4d;border-radius:99px;overflow:hidden}.gauge i{display:block;height:100%;background:linear-gradient(90deg,#4da3ff,#3ddc97)}
+table{width:100%;border-collapse:collapse;margin-top:16px;background:#151c33;border-radius:14px;overflow:hidden}
+th,td{padding:11px 14px;text-align:left;border-bottom:1px solid #26325a;font-size:14px}th{color:#93a0c2}
+.bar{height:8px;background:#232d4d;border-radius:99px;min-width:120px}.bar i{display:block;height:100%;background:#4da3ff;border-radius:99px}
+.note{color:#93a0c2;font-size:12px;margin-top:14px;line-height:1.7}
+</style></head><body><div class=wrap>
+<h1>ERP 一屏 · D1 派生视图样机</h1>
+<div class=sub>真数据 · d1_usage_check 口径（d1AnalyticsAdaptiveGroups）· 生成 2026-12-20 11:21 CST · UTC 日 = CST 08:00 起</div>
+<div class=grid>
+<div class=card><div class=k>今日读总量 / 免费档 500万</div><div class='v ok'>486,527</div><div class=gauge><i style='width:9.7%'></i></div><div class=k>9.7% · 预警线 400万 · 判定 OK</div></div>
+<div class=card><div class=k>今日写总量 / 免费档 10万</div><div class='v ok'>1,927</div><div class=gauge><i style='width:1.9%'></i></div><div class=k>1.9% · 预警 7万 / 熔断 9万</div></div>
+<div class=card><div class=k>全日投影（已运行 3.35h 线性外推）</div><div class='v ok'>3,482,059</div><div class=k>投影读 · 投影写 13,791 · 仅派生估算非实测</div></div>
+<div class=card><div class=k>昨日读总量（对照）</div><div class='v warn'>4,052,347</div><div class=k>81.0% · 判定 WARN · 写 12,905</div></div>
+</div>
+<table><tr><th>数据库</th><th>今日读</th><th>占比</th><th>分布</th><th>今日写</th><th>昨日读</th></tr><tr><td>gonghai-gw</td><td>390,684</td><td>80.3%</td><td><div class=bar><i style='width:80.3%'></i></div></td><td>1,833</td><td>2,891,180</td></tr><tr><td>second-brain-db</td><td>88,669</td><td>18.2%</td><td><div class=bar><i style='width:18.2%'></i></div></td><td>94</td><td>654,939</td></tr><tr><td>aladdin-db</td><td>7,128</td><td>1.5%</td><td><div class=bar><i style='width:1.5%'></i></div></td><td>0</td><td>504,918</td></tr><tr><td>cee8e91c</td><td>37</td><td>0.0%</td><td><div class=bar><i style='width:0.0%'></i></div></td><td>0</td><td>1,248</td></tr><tr><td>57990104</td><td>9</td><td>0.0%</td><td><div class=bar><i style='width:0.0%'></i></div></td><td>0</td><td>62</td></tr></table>
+<div class=note>派生口径：占比=该库今日读/今日读总量；投影=今日累计÷已运行小时×24，线性外推仅作预警参考。数据一手来源：python3 ~/workspace/brain-maintenance/d1_usage_check.py 2026-12-20 与 2026-12-19 实跑输出。样机本地文件，未部署。</div>
+
+<h2 style='font-size:18px;margin:22px 0 4px'>双账真数据 · 今日批次交付计数</h2>
+<div class=sub>实数 · 本地文件系统实查（排除 __pycache__）· 生成 2026-12-20 11:22 CST · token 数取不到标待补不编</div>
+<div class=grid>
+<div class=card><div class=k>今日批次交付文件（batch1–4）</div><div class='v ok'>26</div><div class=k>合计 57,074 B</div></div>
+<div class=card><div class=k>今日协同信（账本仓 mesh）</div><div class='v ok'>65</div><div class=k>指挥官 CMD 40 · 六弟 LIUDI 25</div></div>
+<div class=card><div class=k>双账判定</div><div class='v ok'>有实物</div><div class=k>token 变化待补 · 实物增量已实查</div></div>
+</div>
+<table><tr><th>批次</th><th>交付文件数</th><th>字节</th><th>分布</th></tr>
+<tr><td>batch1</td><td>5</td><td>11,994</td><td><div class=bar><i style='width:50.1%'></i></div></td></tr><tr><td>batch2</td><td>5</td><td>10,411</td><td><div class=bar><i style='width:43.5%'></i></div></td></tr><tr><td>batch3</td><td>5</td><td>10,719</td><td><div class=bar><i style='width:44.8%'></i></div></td></tr><tr><td>batch4</td><td>11</td><td>23,950</td><td><div class=bar><i style='width:100.0%'></i></div></td></tr><tr><td><b>合计</b></td><td><b>26</b></td><td><b>57,074</b></td><td></td></tr></table><div class=note>口径：批次文件为指挥官席今日五线批次产物实查；协同信为账本仓 mesh/events/2026/12/20 实查。心跳/看信/转报不计开发。</div></div></body></html>

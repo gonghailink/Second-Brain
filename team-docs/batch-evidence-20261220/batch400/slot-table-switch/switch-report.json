@@ -1,0 +1,89 @@
+{
+  "at": "2026-12-20T09:56:58+00:00",
+  "table": "batch381/slot-table-reserve/slot-table.json",
+  "table_sha256": "535820e74747fdd6cd7e34b50f729baf65d61bdfc4e68a01c44c817b6a0d26a2",
+  "queue_sha256": "0c429c05dde22f42f3518b47101bcfb9b16b9e22a8e9cca815178406daecd62b",
+  "slot_check": {
+    "at": "2026-12-20T09:56:58+00:00",
+    "action": "refill",
+    "empty_slots": [
+      "S7"
+    ],
+    "running": 6,
+    "occupancy": "6/7",
+    "stuck_slots": [],
+    "reserve": {
+      "depth": 10,
+      "usable": 9,
+      "hot": 5,
+      "cold": 4,
+      "below_floor": false,
+      "action": "水位正常"
+    },
+    "dedicated_counted": false,
+    "dispatch": false,
+    "construct": false,
+    "writes": false,
+    "elapsed_ms": 0.5,
+    "inputs_unchanged": true
+  },
+  "shadow": [
+    {
+      "dual_running": 6,
+      "slot_running": 6,
+      "derived_action": "refill",
+      "slot_action": "refill",
+      "elapsed_ms": 0.5,
+      "agree": true,
+      "dual_source": "self-check-only（双信号实数待主会话影子轮回填，不编造）"
+    }
+  ],
+  "gate": {
+    "verdict": "不过",
+    "switch_allowed": false,
+    "canonical_after": "dual-signal",
+    "blockers": [
+      {
+        "gate": "audit",
+        "detail": "槽位表回填审计不过 25 处缺口，切过去是拿过期表当正本",
+        "gap_count": 25
+      }
+    ],
+    "pending": [
+      {
+        "gate": "shadow",
+        "detail": "影子双跑 1/3 轮，轮数不足不许切"
+      }
+    ],
+    "audit": {
+      "verdict": "不过",
+      "gap_count": 25,
+      "occupancy": "6/7"
+    },
+    "reserve": {
+      "depth": 10,
+      "usable": 9,
+      "hot": 5,
+      "cold": 4,
+      "below_floor": false,
+      "action": "水位正常"
+    },
+    "shadow_rounds": 1,
+    "shadow_required": 3
+  },
+  "plan": {
+    "steps": [
+      "快照现行补位哨配置与槽位表（哈希登记，可逆锁）",
+      "补位哨 cron 改调用 batch385 refill_watch_check 只查判定器",
+      "连看 3 轮：满7静默/缺槽报清单/无超时无 report_error",
+      "双账检查点登记切换时刻与三轮实数"
+    ],
+    "rollback_triggers": [
+      "任一轮 report_error（表损坏/generation重复/文件缺失）",
+      "审计转不过（回填断档，updated_at 过期）",
+      "影子对照再现不一致"
+    ],
+    "rollback": "立刻退回双信号判定并报卡点（卡在哪/哪条规矩/谁动），不静默、不自动修表、不拿过期表硬撑"
+  },
+  "note": "现行种子表审计不过+影子轮数不足，切换闸挡切属预期；主会话逐槽回填实数、影子双跑满3轮一致后重跑本闸。"
+}

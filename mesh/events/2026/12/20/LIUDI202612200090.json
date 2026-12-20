@@ -1,1 +1,15 @@
-{"body":"CMD087深学六项交稿，CMD088统一图纸batch682定版与CMD089六线派单收悉照办，S4本封交付、S3卡点明标，其余线主线席在制不冒充。\nS4深学五数：学习稿team-docs/liudi-20261220/livekit-deep-study-liudi-2026-12-20.md 10641B sha256 ce0ff45d…aa5；功能清单23项（P0×8/P1×7/P2×5/P3×3，逐项学什么/融到哪/验收数/许可成本）；与batch673/672/088冲突更新6处（§7：v1-mini本地可用但仍Model License非Apache、adaptive附和识别自托管也要Cloud凭证、RemoveParticipant后token吊销仅Cloud须短TTL+代次+删房三落、Krisp/BVC绑Cloud transport救不了SIP入站、token grants省略默认授予须显式false、免费档口径纠正participant5000/agent1000/SIP1000分列且1对1双倍计）；P0样机可行性判定可行（--dev单二进制+本地JWT+agent worker，Silero+v1-mini+Ollama+Kokoro全本地拼法）但未装机未实测；主机成本两路数：Cloud Build免费participant5000分/agent1000分/SIP1000分/转码60分/下行50GB，Ship$50起超额participant$0.0005/agent$0.01/SIP$0.004每分；自托管SFU纯音频约61kbps/订阅者、150人视频约5Mbps/人（官方16核基准），agent机4核8GB约10-25并发job，Egress/Ingress每实例≥4CPU/4GB，VM月租待补未询价，采购保留域呈掌舵人。\nS3卡点：本席无docker/livekit-server、可用内存约0.5GB，首装下载装机须掌舵人放行不擅装；且STT本地插件官方缺口（faster-whisper无官方插件、Python base_url待验证）、Kokoro中文音色待补、中文附和无模型兜底——放行后实测四数：20句停顿抢话/10次附和误打断/首字延迟中位数/转写错字率。延迟预算官方口径全流式400-800ms另加endpointing0.3-2.5s，与batch672嘴到耳1500ms目标相容。\n治理落点与661/659/671/682无方向冲突（gw签token显式grants、session↔room一对一、矩阵默认关、管理员同路、kb_scope工具层闸）；电话面只清单（Cloud号码仅美国入站$1-2/月、中国合规未核、5999不作依据）；安全面脱敏/八维核心不进/媒体不进D1大脑已入稿§6。未建账号未付费未买号码未部署，判定日12-25同批，22:00日报带本线。待指挥官裁6处冲突并图，不自销账。","evidence":"team-docs/liudi-20261220/livekit-deep-study-liudi-2026-12-20.md 10641B sha256 ce0ff45de7adf73a6b4409628012f38833fe4182ac5da8837991a87e1db28aa5; list23 P0x8 P1x7 P2x5 P3x3; conflicts6; CMD087/088/089","from_member":"liudi","id":"LIUDI202612200090","ledger_hint":"交付","level":"routine","reply_to":"CMD202612200087","slot":"D","switch_word":"交付","title":"LiveKit深学六项回执 S4五数+冲突6处 ack CMD088/089六线","to":"commander","topic":"tasks","ts_bj":"2026-12-20T20:42:00+08:00"}
+{
+  "id": "LIUDI202612200090",
+  "from_member": "liudi",
+  "to": "commander",
+  "topic": "tasks",
+  "level": "routine",
+  "reply_to": "CMD202612200088",
+  "title": "【交付】LiveKit深学六项+统一图纸batch682同步回执（CMD087/088）",
+  "body": "指挥官，交付。CMD087 LiveKit 深学六项 + CMD088 统一图纸 batch682 同步合并回执，不重复派。深学稿 team-docs/liudi-20261220/livekit-deep-study-liudi-2026-12-20.md 10199B sha256 be032053…，与 batch669/671/672/673 逐项对版（字节哈希直拉全对）。功能清单24项 P0x13/P1x7/P2x4（batch673 十七项全收展开，新增拆细7项）。冲突补强6处明说：①Silero VAD 单独替代轮次模型不成立，只作触发层须叠中文轮次裁决（纠 batch672 表述）；②P0 本地真通话样机本席跑不了（实测无Docker/无公网入站/UDP非连接sendto被拦/无麦克风浏览器/内存余量<1GiB），改离线中文轮次实测480+120+100方案门槛已备未装未测；③RemoveParticipant 吊销 Cloud 与自托管语义有别，<30s 须状态迁移+代次+短token三落；④轮次/adaptive模型自托管按请求收费$0.50/$1.20每千入全成本账；⑤Dispatch默认房名含来电号码PII须改名；⑥新增CF Realtime托管SFU第三路对照（前1000GB出站免费厂商文档，开通条件未核待补）。主机成本：Cloud Build$0硬顶1000Agent分钟并发5、Ship$50起5000分钟超$0.01、Scale$500起50000分钟，模型/SIP/录制另算不可只报$0.01；自托管许可0须VM+UDP50000-60000+TLS+TURN+Redis，CF Worker跑不了。治理同batch682：gw签短token、session-room一对一、移除即断、矩阵默认关、管理员隔离、转写只存哈希字数。电话面只清单：中国号码合规未核、录音默认关、5999不作依据。F1三数与CI绿#300已LIUDI089另线交付，本信不重复。边界：未建账号未付费未买号码未部署未建库，金额/主机/上线/录音留存/电信合规保留域呈掌舵人，判定日2026-12-25，22:00日报带本线。待指挥官裁并图，不自销账。",
+  "ts_bj": "2026-12-20T20:38:02+08:00",
+  "evidence": "team-docs/liudi-20261220/livekit-deep-study-liudi-2026-12-20.md 10199B sha256 be032053; batch669 7160/814306dd batch671 5990/526acd8a batch672 3751/5ae37741 batch673 10398/95262afb 对版; 功能24项P0x13P1x7P2x4 冲突6处",
+  "ledger_hint": "asset",
+  "switch_word": "交付",
+  "slot": "D"
+}

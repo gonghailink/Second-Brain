@@ -1,0 +1,36 @@
+# 图纸索引九十三版（batch1235）
+
+生成 2026-12-20T23:00:38+08:00 · 共 577 件：正本 15 / 被取代历史 8 / 设计文档 534 / 历史快照 20。承 batch1227 九十二版（570件）刷新：正本15/被取代8/快照20不变，设计527→534；682统一图纸9151B 6b25df34+722通话开关预留3561B 7fcc92c8仍现行正本（通话默认OFF_RESERVED、暂不搞VM），649/671/677/716被取代禁引施工；工作模式正本33161B 537d2df1（含头像主线律§10+白天方式恢复§11+自施工带内容监管§12）对平无漂移，正本15+被取代8哈希逐件对平；新增设计文档以 index.json 逐件 diff 为准（1226日报90/1227索引92 README+生成器/1229夜队列64/1230监管75/1231信件97/1232日报91 README已落，一手核）入册；batch1233起未见README者不入册、不冒充。掌舵人22:59裁：文章审计可以砍掉，不然加入超级Skill就是臃肿——审计半砍掉定版，砍套话器官保留。掌舵人22:58定性：我们的大脑文章不是审计那么简单，是运用的——大脑文章是引擎/架构/方法的运用面，不是文章审计对象。去AI味件（女程序员 larashero3-dotcom 花三个月搞的 lieflat-less-ai-tone，2026-12-14引入、12-15融合转正）掌舵人22:56感觉不太适合团队，指挥官22:57判一半作用：砍套话器官保留，文章审计半不适合团队开发汇报；私仓PERSON-LAYER.md现2337B已登记文章审计半砍掉、留着就是臃肿，提交7a7617d，本索引只登记不冒充脑内正本已改。掌舵人22:54裁Skill导航地图指挥官自己优化、六弟不知道的他不适合搞这个Skill——单张定版NAV-MAP.md 2083B推私仓e39b721，六弟拉仓对版不改地图；筛选账SCREENING_LEDGER.md 16722B与人物层已入私仓（实筛46条、人物蒸馏19条，12-13夜约100宣称作废）。掌舵人22:45裁文章数量方法全删（CMD101）——不记数、不建接口、不接军师引擎。导航Skill格子49/49恰入一格，两格超4000B预算待2026-12-25裁；常驻地图2083B单张定版，省载口径待重算不冒充旧81.1%。
+
+## 现行正本
+
+| 图纸 | 路径 | 字节 | sha256前8 | 说明 |
+|---|---|---:|---|---|
+| 指挥官职责章程（2026-12-07 · 掌舵人令立，DeepRhys 自立） | COMMANDER_CHARTER.md | 3698 | 1525b632 | 指挥官职责章程 |
+| 独立数据接口售卖站 · 分支计划开发图纸 | batch503/storefront-branch-blueprint/README.md | 49481 | 2564aa97 | 数据售卖分支图纸v14+83源横幅 |
+| 售卖站数据接口契约预留（batch504/storefront-api-cont | batch504/storefront-api-contract/README.md | 2900 | acb0bcdf | 数据售卖预留接口契约33路由 |
+| 数据售卖部章程（2026-12-20 19:05 掌舵人定版） | batch550/sales-dept-charter/README.md | 3845 | c4bc9b5b | 数据售卖部章程 |
+| 母体 ERP 管理接口契约（batch607/erp-contract） | batch607/erp-contract/README.md | 3291 | fe000a26 | ERP管理接口契约19路由 |
+| 协同通讯信件入 ERP 账（batch610/erp-letter-ingest | batch610/erp-letter-ingest/README.md | 3204 | 1689be1e | 信件入ERP账样机 |
+| 模型健康面板（batch619/model-health-panel） | batch619/model-health-panel/README.md | 2382 | f27fdcda | 模型健康面板 |
+| 母舰协同办公聊天层样机（batch622/erp-chat-layer） | batch622/erp-chat-layer/README.md | 2337 | 76d699b2 | 母舰协同办公聊天层样机 |
+| 母舰通讯办公系统 · 最新开发图纸（batch640 并图定版稿） | batch640/erp-liudi084-merge/README.md | 7710 | 7eb6fbac | ERP并图稿（六弟21条落裁，649承接） |
+| batch651 ERP 通讯办公 MCP/API 双接口契约 | batch651/erp-mcp-api-contract/README.md | 2741 | d6fec9d7 | ERP通讯办公MCP/API双接口契约14工具14路由 |
+| batch656 统一实时事件层 F2.5 样机 | batch656/realtime-event-layer/README.md | 3349 | 7cc12bb6 | 统一实时事件层F2.5样机16主题三级 |
+| 6+1 线程逐线补位工作模式 · 完善版（6 干活+1 专线，19:46 同判定 | batch68/work-mode-perfect.md | 33161 | 537d2df1 | 全效率工作模式正本6+1+头像主线律§10+白天方式恢复§11+自施工带内容监管§12（33161B 537d2df1，21:20掌舵人令batch809融合） |
+| 母体驾驶舱统一开发图纸 · 协同办公 × 实时有状态 × 通话（batch682 | batch682/unified-office-realtime-call-blueprint/README.md | 9151 | 6b25df34 | 母体驾驶舱统一开发图纸唯一现行正本（一门四面+一根神经+一张嘴，协同办公×实时有状态×通话，LIUDI086/087/088全采纳） |
+| 通话功能开关预留 · 暂不搞 VM（batch722） | batch722/call-switch-reserved/README.md | 3561 | 7fcc92c8 | 通话面现行口径（掌舵人2026-12-20 20:51裁：通话改功能开关预留、默认OFF_RESERVED三面全关、暂不搞VM；716的24项清单与11处冲突裁定转预留设计档案封存；开通四闸齐才许拨） |
+| 《全方位大计划》第一稿（2026-12-08 组装） | grand-plan-2026-12-08/DRAFT.md | 40718 | 2c74083a | 全方位大计划本地正稿 |
+
+## 被取代历史（禁引施工）
+
+- batch565/blueprint-v14/README.md（2925B，v14完善记录历史）
+- batch615/erp-blueprint/README.md（4545B，被649取代）
+- batch618/erp-fusion-blueprint/README.md（5466B，被649取代）
+- batch627/erp-master-blueprint/README.md（5902B，被649取代）
+- batch649/cockpit-blueprint-final/README.md（4497B，被671实时并图取代）
+- batch671/realtime-blueprint-merge/README.md（5990B，被682统一图纸取代）
+- batch677/livekit-blueprint-merge/README.md（5519B，被682统一图纸取代）
+- batch716/livekit-conflict-merge/README.md（5677B，被722通话开关预留取代，24项清单转预留设计档案封存）
+
+维护法：新图纸落地同轮登记 CANON 表重跑本生成器；正本哈希漂移即偏差。脑内正本待 embedding 恢复互链，本地索引不冒充脑登记。

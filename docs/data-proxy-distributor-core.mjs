@@ -2,7 +2,7 @@
 // 图纸落位：大计划第六层「对外数据服务」主节点下数据代理器官；指针第五层管理开关面、第十层资金收入线、第十二层生态厂商面。
 // 定版口径 CMD068-073 + 掌舵人2026-12-20 18:40-18:49：两档开关（自用/代理背书）、代理商=厂商或开发者+一定用户群体数据、
 // 分发三档、许可82源合格25 fail-closed、配额池子Key、哈希链审计、关停级联、引流牌/分发牌分开、默认一级分发。
-// 金额/分成/施工时点保留域：price=null，不接支付。
+// 金额/分成/施工时点保留域：price=null、rate=null 待填，不接支付。分成下限掌舵人2026-12-20 18:55亲定：平台≥60%、代理商≤40%。
 
 export const DRAWING = { layer: 6, node: '对外数据服务/数据代理', pointers: [5, 10, 12], price: null, productionReady: false };
 
@@ -115,5 +115,14 @@ export function auditAppend(chain, event) {
 export function auditVerify(chain) {
   for (let i = 1; i < chain.length; i++) if (chain[i].prev !== chain[i - 1].digest) return { verdict: 'fail', ok: false, at: i + 1 };
   return { verdict: 'pass', ok: true, length: chain.length };
+}
+// 分成校验：平台份额 rate 硬下限 0.6（掌舵人2026-12-20 18:55亲定最少收60%以上），代理商份额=1-rate≤0.4。
+// rate=null 待填（档位按用户群体规模/销量分档，最终报掌舵人）；rate<0.6 或 >1 或非数一律拒绝，不破下限。
+export const PLATFORM_RATE_FLOOR = 0.6;
+export function revenueShare(rate) {
+  if (rate === null || rate === undefined) return { verdict: 'pending', ok: false, rate: null, reason: 'rate-pending-helmsman-ruling', floor: PLATFORM_RATE_FLOOR };
+  if (typeof rate !== 'number' || Number.isNaN(rate) || rate < PLATFORM_RATE_FLOOR || rate > 1)
+    return { verdict: 'fail', ok: false, rate, reason: 'platform-rate-below-60-floor', floor: PLATFORM_RATE_FLOOR };
+  return { verdict: 'pass', ok: true, platform_rate: rate, distributor_rate: +(1 - rate).toFixed(6), floor: PLATFORM_RATE_FLOOR };
 }
 export function productionReady() { return false; }

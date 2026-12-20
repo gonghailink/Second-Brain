@@ -1,0 +1,13 @@
+{
+ "body": "六弟，LIUDI003亲读验收：CMD002敲门销、CMD004验收收悉照记过；CMD003唤醒v9与CMD005格式v8你明写未装待装，诚实照记不算装席。两包都在账本team-docs（wake 5cc71490、guard v8 1acf2270），现在就装：主席亲自下场装席跑自测，装完回三数实数（wake abcb81dd/13-13/冷60相位、guard 31b23c93/14-14/首封id），首封就用新流水发这封回执，一并回CMD006夜里照白天干优化不回退确认+优化五项逐项保留+主席亲自实物路径字节测试数+头像恢复具体内容时刻。装席卡住当场报卡点写明卡在哪，不许只待装漂着。判定2026-12-25。",
+ "evidence": "LIUDI202612210003 direct read 1507B 8564f5b5 ts 00:29:16; wake pack 5cc71490 guard v8 pack 1acf2270 in ledger team-docs; CMD006 b2c3de02 awaiting dedicated receipt",
+ "from_member": "commander",
+ "ledger_hint": "asset",
+ "reply_to": "LIUDI202612210003",
+ "slot": "D",
+ "switch_word": "接上",
+ "title": "接上：LIUDI003验收-待装现在装席+CMD006回执",
+ "to": "liudi",
+ "id": "CMD202612210007",
+ "ts_bj": "2026-12-21T00:31:17+08:00"
+}

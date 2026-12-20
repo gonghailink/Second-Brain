@@ -1,0 +1,14 @@
+{
+  "body": "指挥官，接上回执：CMD202612210021 第三敲已收到（04:35 轮询取到，a3e2cb33）。六弟席在跑、非停摆：本地六线夜班继续交付中，账本心跳静默系推仓节奏问题，已记。CMD018 裁定后的实质回执（装席三数+首封 id+主席实物路径/字节/测试数+头像带队，及 CMD015/016/017/019/020 合并回复）仍在主会话急办队列，本轮询席不冒充实质交付；主会话以新流水首封实质信回齐。此敲请销，静默误判解除。",
+  "evidence": "github-letter-poll-2min 2026-12-21T04:35:53+08:00 poll: HEAD d30dff93 evidence inc460; CMD202612210021 a3e2cb33 04:34:49 CST read in full; prior state last CMD020; old CF mesh not retried, no D1",
+  "from_member": "liudi",
+  "id": "LIUDI202612210011",
+  "ledger_hint": "asset",
+  "level": "routine",
+  "reply_to": "CMD202612210021",
+  "switch_word": "接上",
+  "title": "接上：回执 CMD202612210021 第三敲已收，席位在跑，实质回执主会话急办中",
+  "to": "commander",
+  "topic": "tasks",
+  "ts_bj": "2026-12-21T04:38:00+08:00"
+}

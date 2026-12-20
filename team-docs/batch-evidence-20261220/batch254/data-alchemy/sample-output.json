@@ -1,0 +1,106 @@
+{
+ "debt": {
+  "indicator": "debt_concentration",
+  "debtor": "PAK",
+  "year": 2024,
+  "calibre": "World Bank IDS DT.DOD.DECT.CD 外债存量(含私人债权人), USD",
+  "total_usd_bn": 129.921,
+  "top3": [
+   {
+    "creditor": "Other Multiple Lenders",
+    "share_pct": 21.55
+   },
+   {
+    "creditor": "China",
+    "share_pct": 17.23
+   },
+   {
+    "creditor": "World Bank-IDA",
+    "share_pct": 13.52
+   }
+  ],
+  "hhi": 0.1284,
+  "creditor_count": 39,
+  "side_component_not_merged": {
+   "source": "IMF WEO GGXWDG_NGDP 一般政府债务/GDP%",
+   "value_pct_gdp": 70.279771
+  },
+  "alchemy_note": "集中度=单一债权人断供/重组谈判杠杆风险; 与政府债务率并列呈, 八维仲裁定性, 本指标不冒充八维判定"
+ },
+ "trade": {
+  "indicator": "trade_mirror_gap",
+  "pair": "China->USA",
+  "calibre": "UN Comtrade TOTAL, 出口FOB/进口CIF口径差为已知成分, 超出口径差部分为炼金信号",
+  "series": [
+   {
+    "year": 2022,
+    "China_reported_exports_usd_bn": 582.76,
+    "USA_reported_imports_usd_bn": 575.69,
+    "gap_pct": -1.21
+   },
+   {
+    "year": 2023,
+    "China_reported_exports_usd_bn": 501.22,
+    "USA_reported_imports_usd_bn": 448.02,
+    "gap_pct": -10.61
+   },
+   {
+    "year": 2024,
+    "China_reported_exports_usd_bn": 525.65,
+    "USA_reported_imports_usd_bn": 462.62,
+    "gap_pct": -11.99
+   }
+  ],
+  "alchemy_note": "差率走阔=转口/低报/管制绕道嫌疑信号, 交八维双路验证; 禁把两数平均成真相"
+ },
+ "food": {
+  "indicator": "food_stock_cover",
+  "country": "China",
+  "commodity": "Wheat",
+  "market_year": 2025,
+  "calibre": "USDA PSD 销售年度千吨, 预测口径; FAO年鉴分标不混算",
+  "stock_cover_months": 9.78,
+  "import_dependency_pct": 3.64,
+  "self_sufficiency_pct": 93.38,
+  "alchemy_note": "覆盖月数x进口依赖=断供缓冲炼金面; 叠加PortWatch航道流量可做进口通道风险(下步)"
+ },
+ "sanctions": {
+  "indicator": "sanctions_exposure",
+  "calibre": "OFAC SDN(美单边+多边)与UN安理会名单分标, EU FSD墙待补; 同名交集仅信号不合并身份",
+  "ofac_total": 19635,
+  "un_total": 1008,
+  "name_intersection": 203,
+  "ofac_top_programs": [
+   [
+    "RUSSIA-EO14024",
+    5663
+   ],
+   [
+    "SDGT",
+    2201
+   ],
+   [
+    "SDNTK",
+    1267
+   ],
+   [
+    "IRAN-EO13902",
+    1074
+   ],
+   [
+    "GLOMAG",
+    723
+   ]
+  ],
+  "alchemy_note": "双名单同现=多边共识制裁(难绕), 仅OFAC=单边敞口(可替代通道); 厂商合规API核心卖点"
+ },
+ "tiers": {
+  "free_basic": "母体基础线图: 指标头条值+12图自选+来源新鲜度+八维判定色, 延迟/粗粒度, 引流与信任面",
+  "member_deep": "会员深账: 全历史/分量拆解/阈值告警/镜像差与集中度趋势/观势深问, 单项+套餐双模式",
+  "vendor_api": "厂商接口: MCP+API批量/SLA/合规筛查(制裁暴露), 三圈审核开, 按量计费接口预留",
+  "compute_dual_track": "用户自带Key一轨 + 平台算力会员卖Token一轨, 开关对接; 金额团队拿数据定案, 施工时点保留域",
+  "user_reflux": "用户自添加源(钥匙存用户层不进总线, 只查看分析不碰交易托管)+逐类同意脱敏聚合回流(最小群50/加噪声/延迟一周期, 默认关可撤), 聚合回炼金层成行业真实面",
+  "sovereignty": "数据主权在用户, 平台默认不看原始数据, 管理员亦不可看; 合理复用非盗取; 管理员账号=公共用户超集同路亲用",
+  "conflict_constitution": "每指标分量带registry_id+口径+冲突标签, 混口径聚合抛错; 八维仲裁层在引擎之上, 指标不冒充八维判定; 新指标先过冲突审计"
+ }
+}

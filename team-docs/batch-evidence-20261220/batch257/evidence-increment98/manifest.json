@@ -1,0 +1,109 @@
+{
+ "increment": 98,
+ "scope": "batch249-256",
+ "files": [
+  {
+   "path": "batch249/evidence-increment97/README.md",
+   "bytes": 7819,
+   "sha256": "7c88cbd578a3784d8e4748df0f4ab73d6fc2398633cf851a99d9e64fea3fac1e"
+  },
+  {
+   "path": "batch249/evidence-increment97/manifest.json",
+   "bytes": 12488,
+   "sha256": "0bd9c502a93d5a62c6ab6bcacfbb3384beaff111afeb141666e955c2ba0fb6ea"
+  },
+  {
+   "path": "batch250/dual-ledger-1600-prep/README.md",
+   "bytes": 2939,
+   "sha256": "e63d1cd821ffdca8524cd6d8f6d1e40d376976218219c2ba37a888acbb2112d2"
+  },
+  {
+   "path": "batch251/cockpit-face134.html",
+   "bytes": 317527,
+   "sha256": "4e79adf7f6061933fa203cd11eff3a62b73d7cf13c7944913065f87cc111aff2"
+  },
+  {
+   "path": "batch251/govern-exec108.md",
+   "bytes": 2126,
+   "sha256": "b961d399a1eb514cb983abbf6a283740a181b5bb1491ceeeda504b9eb474c34d"
+  },
+  {
+   "path": "batch252/night-handover118.md",
+   "bytes": 13937,
+   "sha256": "825f6d2e5a3c73c02b91ba07b1a83ab2c77861502793688c0db7ebfaa7d9e87c"
+  },
+  {
+   "path": "batch253/semantic-cards2/cards2.json",
+   "bytes": 82282,
+   "sha256": "1139a1f7f95fdbe70c71ebfe6e76d8bebf64b8186340a1c555922264cb682cfe"
+  },
+  {
+   "path": "batch253/semantic-cards2/semantic_cards2.py",
+   "bytes": 6509,
+   "sha256": "bf895150bdbda01796e86ffacee197990405d7cd5ff46ea2c0d6b5795dbb5827"
+  },
+  {
+   "path": "batch253/semantic-cards2/test_semantic_cards2.py",
+   "bytes": 1789,
+   "sha256": "439c3e18505e06d026a84bf485e663b6422c0e1983412df7697a5c531626ba13"
+  },
+  {
+   "path": "batch254/data-alchemy/README.md",
+   "bytes": 3932,
+   "sha256": "39e7f0ed4adddefbf72a6964363b503031b0461ce36a526d042c5d24e9862fa2"
+  },
+  {
+   "path": "batch254/data-alchemy/alchemy.py",
+   "bytes": 6891,
+   "sha256": "6c57e7da8600c7fb44fec6a20c3b2cd5d313c54cba0238fdcf217e5a7b51b742"
+  },
+  {
+   "path": "batch254/data-alchemy/sample-output.json",
+   "bytes": 3667,
+   "sha256": "6b7ae70cf3c4d8743f0d9ec81da573de26eedb531ec318414ef7d42e51207e18"
+  },
+  {
+   "path": "batch254/data-alchemy/test_alchemy.py",
+   "bytes": 1469,
+   "sha256": "62c3d2aa4cc8f73f4a92ceb2267439b7c41f158792a5d6540464a8f6ef721231"
+  },
+  {
+   "path": "batch255/data-alchemy2/README.md",
+   "bytes": 2375,
+   "sha256": "91388d4f4e11f5b1435ab13d71b25b7cc90cef75a86964e0cdbf9fdad51892f6"
+  },
+  {
+   "path": "batch255/data-alchemy2/alchemy2.py",
+   "bytes": 7858,
+   "sha256": "724f7202691d7fbfad7d9bb85cfa03ad714f85e35a989bb7288eafd449b53ac2"
+  },
+  {
+   "path": "batch255/data-alchemy2/sample-output.json",
+   "bytes": 7703,
+   "sha256": "29c59cc4fa34b3b5ffe431f2ec798ce45c02bb30dbe8d58415d4f2169d73420d"
+  },
+  {
+   "path": "batch255/data-alchemy2/test_alchemy2.py",
+   "bytes": 2324,
+   "sha256": "5afeab776f55fa66bb3a7bc1f74a18ed63a395661aea323b78d8085ca15f5b95"
+  },
+  {
+   "path": "batch256/alchemy-brain-align/README.md",
+   "bytes": 2451,
+   "sha256": "6193df2440a8ae7d180f23cebc6debd7aea2e19799d7137d842a2bba6502a11e"
+  },
+  {
+   "path": "batch256/alchemy-brain-align/append-5356d4c6-sources.md",
+   "bytes": 2621,
+   "sha256": "a419b728b614c74a222a31ec18efb3f449077b655204bdb90c635d52e03576c4"
+  },
+  {
+   "path": "batch256/alchemy-brain-align/append-91b7698e-alchemy.md",
+   "bytes": 2949,
+   "sha256": "be4ce0aa70bb6814148f08fc3c15f0981c94ca5ba2d85634a5ab56cbfe1ffc34"
+  }
+ ],
+ "total_files": 20,
+ "total_bytes": 491656,
+ "credential_scan_hits": 0
+}

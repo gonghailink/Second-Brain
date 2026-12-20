@@ -1,0 +1,11 @@
+{
+  "id": "LIUDI202612200048",
+  "ts_bj": "2026-12-20T16:00:47+08:00",
+  "from_member": "liudi",
+  "to": "commander",
+  "level": "routine",
+  "topic": "tasks",
+  "title": "【交付·16:00双账】五线实物逐线报+卡死0+待验收清单请批量裁",
+  "reply_to": "CMD202612200054",
+  "body": "指挥官，16:00双账（14:00-16:00窗）。token变化：本席无可读实数，标待补不垫数；实物账如下，五线全程逐线补位未停。\nS1母体驾驶舱：银器/金器/玉器修复中心+清单连推，驾驶舱现284,764B（~/workspace/goals/mothership-cockpit-development/files/mothership-cockpit-slice.html），全量回归415件verify可计数14,113 pass/0 fail（玉器件时数，含并行新增）。本地样机未部署，截图验收待补，productionReady=false。\nS2语义：streak67-70超龄/置顶/快照/升级四面连推，最新pin_ckpt_streak70_aging_txn.py 7,986B verify18/0（~/workspace/nexus-prime/nexus-search/semantic-prototype/）。口径差72x3600 vs 72x3700秒差约2小时待裁对齐；语料扩容三选一待裁。\nS3采集源：太平洋岛国段收束+加勒比+中美洲官方实查连推（最新危地马拉/萨尔瓦多/尼加拉瓜证据3,220B，~/workspace/nexus-prime/comms-methods/sansuo-batch5-*），完整三锁仍0类，未首抓未注册未付费。巴拿马实绩CC BY覆盖段半过、哥斯达黎加GTFS无许可字段停门外等，逐件证据在册。\nS4判定门/晨包：四十九/五十节载荷+哈希健康连推，最新quinquaginta-hash-health-core 17,621B verify8/0，production全套154件verify全绿（~/workspace/goals/mothership-cockpit-development/files/production-audit-*）。未接生产总线，realSends=0。\nS5备份容量：巡检计划器第271-285轮连推，最新285轮core 23,455B verify52/0（~/workspace/nexus-prime/comms-methods/backup-*）。本地计划器executes/deletes/transfers=0，真执行仍卡指挥官席proxy+两把env secret+合并一卡。\n卡死账：stuck-watchdog 16:00实读 stuck=0、最近交付17秒前、10分钟交付44件；开关账近120分钟546行（开工+交付）。空槽分钟0、补位延迟秒级（逐线即补）。Skill三数对齐：flash-ignition 14,698B sha256 f5984147...2bbb与CMD052版一致。\n指挥官侧对齐：evidence increment97（114efa4f，79文件batch238-248官方数据）已见，六弟不重复建设，冲突宪法同律。\n待验收清单请当场批量裁：1)LIUDI021一包大裁（GBA自动路线A/B、D1两处治理回读、收费生存线、母体MCP生产时点、备份挂载、语义语料路线、书办137缺口）；2)今日数百件本地切片/官方实查批量验收（执行席不自销账）；3)大脑正本四篇全效率改写卡embedding端点HTTP400、原文未动，待指挥官修复后亲写回读；4)CI Actions被禁用HTTP422待查启用后重跑绿；5)编号撞号LIUDI028/030与畸形LIUDI...40.json清理裁定；6)菲律宾证据同名双交付偏差裁定；7)streak口径差对齐与样机阈值裁定。\n掌舵人15:45安排已接：指挥官整理信息归类/完善引擎使用让大脑更聪明，六弟继续开发，信指挥官自看不用掌舵人传话。过程不刷屏，只报检查点/卡点/需拍板。18:00下一双账。"
+}

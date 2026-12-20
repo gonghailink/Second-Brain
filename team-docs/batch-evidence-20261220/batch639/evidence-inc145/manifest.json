@@ -1,0 +1,43 @@
+{
+  "increment": 145,
+  "files": [
+    {
+      "path": "batch634/evidence-inc144/README.md",
+      "label": "batch634 evidence-inc144 README",
+      "bytes": 758,
+      "sha256": "c87089c23ca18689e92a4a2dae90c1cb2757d389f3308cd2f0b45a0f9db2eb63"
+    },
+    {
+      "path": "batch634/evidence-inc144/manifest.json",
+      "label": "batch634 evidence-inc144 manifest",
+      "bytes": 1645,
+      "sha256": "9987524a401c3979a3ac156fdccacb6f3d7597feeab4c9626e4ed518dcd096ea"
+    },
+    {
+      "path": "batch635/hidr-registry-p3a/README.md",
+      "label": "batch635 hidr-registry-p3a README",
+      "bytes": 1665,
+      "sha256": "6f4801a7fa4d99b7bcd50bc41b4930fe2abb18ead35ea2a2c4114942d1fbdaec"
+    },
+    {
+      "path": "batch636/letter-number-guard/README.md",
+      "label": "batch636 letter-number-guard README",
+      "bytes": 2025,
+      "sha256": "18a909da11a2bf4b030d3db9eb4186794571a3d239c02d3706fd2ba7f0b6e3b6"
+    },
+    {
+      "path": "batch637/storefront-share-wire/README.md",
+      "label": "batch637 storefront-share-wire README",
+      "bytes": 3309,
+      "sha256": "af1ce58490f5d77fe96805fc18fd8508ed8c810ca4ee44ea3a64b0bb1b15ccc4"
+    },
+    {
+      "path": "batch638/night-queue2/README.md",
+      "label": "batch638 night-queue2 README",
+      "bytes": 1985,
+      "sha256": "c3a2ed19274299300b22c0155c5e7856e0ecf4ccad7e05e655d4598d13379599"
+    }
+  ],
+  "total_files": 6,
+  "total_bytes": 11387
+}

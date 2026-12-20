@@ -1,0 +1,38 @@
+{
+  "increment": 201,
+  "segment": "batch950-955",
+  "files": [
+    {
+      "path": "batch950/night-queue36/README.md",
+      "bytes": 5942,
+      "sha256": "8efcaa452dba43f38464e3482390ef0af32e8cdc1808487773a34e12012e6bb5"
+    },
+    {
+      "path": "batch951/letter-check46/README.md",
+      "bytes": 1654,
+      "sha256": "085d10ffb15fa537d7b718a3629d489cda5763ba443169941677ebb6d4decad1"
+    },
+    {
+      "path": "batch952/supervision-check26/README.md",
+      "bytes": 2610,
+      "sha256": "1c32fcb34538072ac6f8218b5f280ebe100cd11528b1586c4e8ed98baf18dac3"
+    },
+    {
+      "path": "batch953/blueprint-index46/README.md",
+      "bytes": 4580,
+      "sha256": "211c7d154cc0d36b70bd9745c53c4f116dbb98fd236a32e4ea35c8858c88ce4d"
+    },
+    {
+      "path": "batch954/letter-check47/README.md",
+      "bytes": 1809,
+      "sha256": "a9f01e9610e2c6ae2b1ba8afaca64da816cec380d052776ba73a34af42cb9e84"
+    },
+    {
+      "path": "batch955/night-queue37/README.md",
+      "bytes": 5977,
+      "sha256": "35395b7fa825307a687a21d8b4eab652454890994824e37307113cedc3309749"
+    }
+  ],
+  "total_files": 6,
+  "total_bytes": 22572
+}

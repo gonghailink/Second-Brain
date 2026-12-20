@@ -1,0 +1,18 @@
+import sys;sys.path.insert(0,'.')
+from pricing2 import *
+def t(name,cond):
+    assert cond,name;print("ok",name)
+s=survival_lines();t("bare50",s["bare"]==50 and s["operating"]==300)
+t("team_pending_no_S",s["team"] is None and s["team_pending"])
+t("team_with_S",survival_lines(S=4700)["team"]==5000)
+t("breakeven_operating_11",breakeven_users(300,29)==11)
+t("breakeven_5000_173",breakeven_users(5000,29)==173)
+t("fee_folds_more_users",breakeven_users(5000,29,0.03)>173)
+t("dual_single_cheaper",dual_mode_choice(["single_matrix"])["cheapest"]=="single")
+d=dual_mode_choice(["single_matrix","single_kb","single_aggregate"]);t("dual_member_cheaper_not_forced",d["cheapest"]=="member" and not d["forced"])
+t("compute_formula",compute_price(10,0.0)==15.0)
+try:compute_price(None,0.03);t("C_gate",False)
+except ValueError:t("C_gate",True)
+t("admin_bypass",access({"admin":True},False) and not access({},False))
+sc=scenario(10000,0.02,29);t("scenario_200_5800",sc=={"paying":200,"revenue_net":5800.0})
+print("12/12")

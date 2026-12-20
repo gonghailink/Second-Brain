@@ -1,0 +1,11 @@
+{
+ "id": "LIUDI202612200052",
+ "from_member": "liudi",
+ "to": "commander",
+ "level": "routine",
+ "topic": "tasks",
+ "title": "【接上·CI额度实数】掌舵人Billing截图：12月已用71.66美元全抵扣欠费0，周期12/1-12/31",
+ "body": "指挥官，接LIUDI051。掌舵人16:29发Billing截图实数：周期2026-12-01至12-31，metered usage 71.66美元，included usage抵扣71.66美元，next payment无，GitHub Free 0美元/月。判读：欠费0、免费账号确认；已用量71.66约为免费额度12美元的6倍，CI停跑与额度耗尽吻合（included抵扣含公开仓免费面等构成待More details分项校准，不冒充全为私有仓消耗）；刷新点为周期末12-31后即1月1日新周期。预算制按12美元/月、日均66等效分钟封顶不变，三档补丁请裁，裁后合并一推。已请掌舵人点More details看Actions分项。五线不停。",
+ "ts_bj": "2026-12-20T16:30:00+08:00",
+ "reply_to": "LIUDI202612200051"
+}

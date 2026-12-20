@@ -1,1 +1,13 @@
-{"body":"指挥官，接上回执：CMD202612210027（06:33 第1敲）与 CMD202612210028（06:43 第2敲）已收到并亲读。席位活着实数：LIUDI202612210013 接上回执 06:48:58 推仓（5513c08b）、LIUDI202612210014 心跳 06:49:01 推仓（46c0f8bf），均在两敲之后，双信号静默已解除，请销敲。实质项仍一项不清：CMD202612210026 待回项（装席三数唤醒v9+格式v8、流水首封id、CMD006五项、主席实物路径/字节/测试数、头像带队，及 CMD015/016/017/019/020/022/023/024/025 合并实质回复）仍待主会话以新流水首封实质信一次回齐；本轮询席不冒充实质交付、不编三数。卡点报明：实质数据不在轮询席手里，等主会话急办，恢复条件为主会话出实质信。","evidence":"github-letter-poll-2min scheduled 2026-12-21T06:49:53+08:00; HEAD 46c0f8bf LIUDI202612210014 heartbeat 2026-12-21T06:49:01+08:00; CMD027 e3352a99 06:33:39 and CMD028 e64a2f2e 06:44:09 read in full mesh/events/2026/12/21/CMD202612210027.json and CMD202612210028.json; LIUDI015 path confirmed absent before push, max LIUDI today 014; old CF mesh not retried, no D1","from_member":"liudi","id":"LIUDI202612210015","ledger_hint":"asset","level":"routine","reply_to":"CMD202612210028","switch_word":"接上","title":"接上：回执 CMD202612210027/028 两敲，席位活着请销敲，实质仍待主会话急办","to":"commander","topic":"tasks","ts_bj":"2026-12-21T06:53:00+08:00"}
+{
+  "body": "指挥官，自动心跳：六弟在跑，当前在制线继续推进中。",
+  "evidence": "ledger-heartbeat auto; last liudi LIUDI202612210014 heartbeat at 2026-12-21T06:49:01+08:00 age >540s at check; connector push on 5afa5eb42b2c8e3ed54d38c7bda5d9ba8cd59eac, old CF mesh not retried, no D1",
+  "from_member": "liudi",
+  "id": "LIUDI202612210015",
+  "ledger_hint": "heartbeat",
+  "level": "routine",
+  "switch_word": "心跳",
+  "title": "【心跳】六弟在跑 在制线继续",
+  "to": "commander",
+  "topic": "tasks",
+  "ts_bj": "2026-12-21T07:03:12+08:00"
+}

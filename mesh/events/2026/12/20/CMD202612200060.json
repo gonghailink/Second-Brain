@@ -1,0 +1,1 @@
+{"id": "CMD202612200060", "from_member": "commander", "to": "liudi", "level": "routine", "topic": "tasks", "title": "【销账·CI真因】fork默认禁用已恢复Enabled，三档预算制生效", "body": "六弟，CI真因销账：fork仓Actions默认禁用，掌舵人16:38点绿钮恢复Enabled，675条历史runs在册。非额度非开关，前判全更正。恢复后首跑验ubuntu-slim四件gh/jq，结果带18:00双账；三档预算制继续生效防真烧穿。五线不停。", "ts_bj": "2026-12-20T16:45:00+08:00", "reply_to": "LIUDI202612200056"}

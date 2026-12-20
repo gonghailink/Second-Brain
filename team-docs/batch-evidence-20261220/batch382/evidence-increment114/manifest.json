@@ -1,0 +1,130 @@
+{
+ "increment": 114,
+ "files": [
+  {
+   "path": "batch230/evidence-push96.md",
+   "bytes": 1420,
+   "sha256": "a4d2767650e89480a2a99ec93bb803ca96a0c198b11568f379a22e82cdefa863"
+  },
+  {
+   "path": "batch231/dual-ledger-1600-v31.md",
+   "bytes": 2089,
+   "sha256": "9b61275720ec943cfb8832ae998a6253536b1bed01409f2d4cba5a77bae7e116"
+  },
+  {
+   "path": "batch231/govern-exec102.md",
+   "bytes": 2475,
+   "sha256": "7a1ea1f0d1c94b17f7bf7d5b2d17824f03ad2dae1e79ae3e8cd81182dbd4e2dc"
+  },
+  {
+   "path": "batch231/night-handover116.md",
+   "bytes": 13129,
+   "sha256": "bd4c8ebca8bf5f0c882d8d78e80ab8eedbc91110fa0460afd07af8bfcac08218"
+  },
+  {
+   "path": "batch232/cockpit-face128.html",
+   "bytes": 303781,
+   "sha256": "2de1740352509429b803a7a5164b0bde56ecb92875003ec695b9436446bfbbca"
+  },
+  {
+   "path": "batch232/dual-ledger-1600-v32.md",
+   "bytes": 2098,
+   "sha256": "a1e3f9044c13c80f32130a5f5f63124a606825c6d179b55729a67e1e6af9fbde"
+  },
+  {
+   "path": "batch232/govern-exec103.md",
+   "bytes": 2318,
+   "sha256": "2531635b9d1b76ea206fc5d5b024464049dd46a33cc72a119ae252448feb2813"
+  },
+  {
+   "path": "batch232/refill-watch-check.md",
+   "bytes": 5500,
+   "sha256": "70d5cb9e367584e1401bcb4953adfd989aac318d0ea7fc5fb3bb7d750cc7c82c"
+  },
+  {
+   "path": "batch233/cockpit-face129.html",
+   "bytes": 306944,
+   "sha256": "91e1ed0b251e0eed8011c38783212ceb8b41f1de86702e189b8d9746bee68d5d"
+  },
+  {
+   "path": "batch233/night-handover117.md",
+   "bytes": 14662,
+   "sha256": "7a994d2843b65927bd4b0bfd0cf9d820222ccea34a45e44fcd37d09685fe8c97"
+  },
+  {
+   "path": "batch234/cockpit-face130.html",
+   "bytes": 308768,
+   "sha256": "2b0ea562b4857a348994b67cf10651467b608df384a72d99102d7bb4c3129e30"
+  },
+  {
+   "path": "batch234/govern-exec104.md",
+   "bytes": 1236,
+   "sha256": "411c90e317516dfad4e8a168a5e581dc01bc5cf0af8967237141147d0d18eebb"
+  },
+  {
+   "path": "batch234/govern-exec105.md",
+   "bytes": 2053,
+   "sha256": "811c4a33a8e68d2231ee5d2ccd21c60d1b24b2d1936f90211237ff0261f3e110"
+  },
+  {
+   "path": "batch235/cockpit-face130.html",
+   "bytes": 309764,
+   "sha256": "efca1fb6e59e28ef83a00ec32c5e48139a401aca60892ab7f4ef0db271d2a140"
+  },
+  {
+   "path": "batch235/cockpit-face131.html",
+   "bytes": 310829,
+   "sha256": "d518d25719942b7a2ace4c8bd9bfedfa282aed95278187bcaf3b8bbdf9be5e82"
+  },
+  {
+   "path": "batch235/govern-exec106.md",
+   "bytes": 2030,
+   "sha256": "80ca8c9c35db4d0b40aec7661922f87550f889b1e546b35060fccd572ed2aacc"
+  },
+  {
+   "path": "batch236/cockpit-face132.html",
+   "bytes": 312871,
+   "sha256": "eafdf2daeee44a81c56b65b1561e5e754fe73dab54ea466e8b5f2a6b74681e65"
+  },
+  {
+   "path": "batch236/govern-exec107.md",
+   "bytes": 2027,
+   "sha256": "84295d0d9c5700e7bcbf26b00f9a5210f01a339c61981a84b12d96ab494d0fad"
+  },
+  {
+   "path": "batch237/cockpit-face133.html",
+   "bytes": 314900,
+   "sha256": "f6abaa0e71e56140e151af4679ec8fa9565762f859feab39563e2e398494ee23"
+  },
+  {
+   "path": "batch253/semantic-cards2/README.md",
+   "bytes": 2683,
+   "sha256": "d2525c7f04a4ddbb8cccea80cad71d015ebb53acd16341f05c6bfced79cae688"
+  },
+  {
+   "path": "batch265/source-registry2/README.md",
+   "bytes": 2392,
+   "sha256": "3d39c4ee3e2ad16484e1ebb8c0fcec29508dba810ee5f821d3339a5ae0c9c177"
+  },
+  {
+   "path": "batch380/work-mode-repo-refresh/README.md",
+   "bytes": 1152,
+   "sha256": "15fa38ffa04179872329345095c0844f30ff006fda2ca9c77656b81a9281eb45"
+  },
+  {
+   "path": "batch381/slot-table-reserve/slot_table.py",
+   "bytes": 9257,
+   "sha256": "993472e755aac566ba939996941c370463b3472202c0576415d524eb058ec21d"
+  },
+  {
+   "path": "batch432/night-handover171.md",
+   "bytes": 17391,
+   "sha256": "e19df6338afbb00dbc47015528953228096f2386262ecea4766d6f663c9698f2"
+  },
+  {
+   "path": "batch433/cockpit-face188.html",
+   "bytes": 445600,
+   "sha256": "9384f273ef44eb024d46c975070a87ca3d266b165423f26ac75286be5a59ab24"
+  }
+ ]
+}

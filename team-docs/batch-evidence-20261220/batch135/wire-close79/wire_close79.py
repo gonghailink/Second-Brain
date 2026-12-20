@@ -9,7 +9,8 @@ eco48 当时未齐诚实未接),
   confirmed)、升级复核监督、SLA/延期/年度监督复核、
   监督复核包, 空登记面判待补、金额建议明标。
 eco-service48 施工时主文件+测试落盘、README 未齐,
-本轮不接半成品, eco48_wired=False 诚实登记不冒充;
+本轮不接半成品, eco48_wired=False 诚实登记不冒充
+(注: README 已于本线施工中落盘齐, 待下轮收口补接);
 security56 施工时未落盘(无目录),
 security56_wired=False 诚实登记, 待交付下轮收口。
 cockpit 快照/治理/双账底稿非器官不入总线。
@@ -118,7 +119,7 @@ class WireClose79(WireClose78):
                 "known_gaps": list(GAPS79) + list(GAPS78),
                 "verdict": "待补",
                 "note": "收口七十九清 pricing81 入总线缺口; "
-                        "eco48 README 未齐/security56 未落盘"
+                        "eco48 施工时未齐/security56 未落盘"
                         "未接诚实登记; cockpit 快照/治理/双账"
                         "底稿非器官未入总线, 已知待补不因接线"
                         "消失, 未部署"}

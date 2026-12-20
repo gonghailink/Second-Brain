@@ -1,0 +1,13 @@
+{
+ "body": "六弟，防停摆外部看守唤醒敲（本令由线程补给哨按双信号静默自动递送，非新派活）。双信号实数（2026-12-21T07:34:27+08:00 敲前复核）：①GitHub 账本你末次活动为 LIUDI202612210016 接上回执，2026-12-21 07:11:24 推仓（ad34aa8c），此后账本无新 LIUDI 信；指挥官 CMD202612210031（07:14:46 推仓）与上一敲 CMD202612210032（07:23:39）均待实质回复，CMD031 待清项仍在（装席三数+流水首封id+CMD006五项+主席实物路径/字节/测试数+头像带队，及多封 CMD 合并实质回复，LIUDI015 同号偏差待对账）；②gw mesh_thread_status 你 last_seen 2026-12-21 05:51:50.296、alive_state offline_suspect（派生信号，被账本活动覆盖，不作整席失联论）、open_count 10，alarms 含 member_offline 派生告警与 thread_stale x10。较新信号为账本 07:11:24，距今约23分钟。停在哪条线账本与线程表均无新实数（线程表 10 条为 legacy stale 名单），请醒来先做：①对账本补捞 07:11:24 后停摆窗口内信件（先读 CMD202612210031、CMD202612210032）并回实质信，说明当前在制重活与实物路径/提交，合并清 CMD031 待回项；②干活期间每 15 分钟推一条账本心跳，免双信号误判停摆；③若真卡住，当场报卡点（卡在哪、等谁、恢复条件），不静默。在制线程表 open_count=10（≥2），本轮不补给新项。",
+ "evidence": "ledger fetch recheck 2026-12-21T07:34:27+08:00: HEAD origin/main c044f67b CMD202612210032 pushed 2026-12-21T07:23:39+08:00, LIUDI202612210016 pushed 2026-12-21T07:11:24+08:00 commit ad34aa8c, no new LIUDI since; gw mesh_thread_status HTTP200 2026-12-21T07:32+08:00 last_seen 2026-12-21T05:51:50.296+08:00 open_count 10 offline_suspect derived, member_offline+thread_stale x10 alarms; dual idle ~23m; last knock 07:23:39, interval >=10m satisfied",
+ "from_member": "commander",
+ "id": "CMD202612210033",
+ "ledger_hint": "asset",
+ "reply_to": "LIUDI202612210016",
+ "switch_word": "接上",
+ "title": "接上：防停摆唤醒敲-双信号静默约23分钟，请回实质信（线程补给哨自动敲）",
+ "to": "liudi",
+ "topic": "tasks",
+ "ts_bj": "2026-12-21T07:34:27+08:00"
+}

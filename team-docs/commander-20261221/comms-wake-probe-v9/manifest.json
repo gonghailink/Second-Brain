@@ -1,0 +1,32 @@
+{
+ "pack": "comms-wake-probe-v9",
+ "cold_candidate_s": 60,
+ "production_decision": false,
+ "realtime_claim": false,
+ "files": {
+  "batch1627/comms-wake-probe-v4/comms_wake_probe_v4.py": {
+   "bytes": 12274,
+   "sha256": "d80e5d397f2496df9cb643d7772880b8c19306d90359b8fa8a6af58be5b35b26"
+  },
+  "batch1655/comms-wake-probe-v5/comms_wake_probe_v5.py": {
+   "bytes": 8373,
+   "sha256": "f80ded9c3649b1260772673d6d1120986dbab6bff3c4a8adc0f3991a012d6c4a"
+  },
+  "batch1663/comms-wake-probe-v6/comms_wake_probe_v6.py": {
+   "bytes": 10917,
+   "sha256": "0cfedaf18b9e6b53ef76d3435bd7ce2870ae8e0eb2fb43b8899a3b023415bda5"
+  },
+  "batch1687/comms-wake-probe-v7/comms_wake_probe_v7.py": {
+   "bytes": 13311,
+   "sha256": "83d36b51facd2c8298a97521a712624e2262dd13cef19bb8b47a4a5d08959403"
+  },
+  "batch1705/comms-wake-probe-v8/comms_wake_probe_v8.py": {
+   "bytes": 10096,
+   "sha256": "abcb81dd00cca8bd624795bb42cbb4e94e0acf07fe9cef03a57dd17a9a569da0"
+  },
+  "batch1705/comms-wake-probe-v8/test_comms_wake_probe_v8.py": {
+   "bytes": 6251,
+   "sha256": "63df8fdfec3c643e91c1828ec33b7417e06b9af8fb67f85d582a2e988705a8cf"
+  }
+ }
+}

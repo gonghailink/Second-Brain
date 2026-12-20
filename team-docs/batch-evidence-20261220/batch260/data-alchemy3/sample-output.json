@@ -1,0 +1,622 @@
+{
+ "catalog_version": "alchemy3-2026-12-20",
+ "as_of": "2026-12-20",
+ "indicator_count": 7,
+ "indicators": [
+  {
+   "id": "debt_concentration",
+   "name": "债务债权人集中风险",
+   "formula": "HHI = Σ(各债权人外债份额)², IDS 口径内",
+   "components": [
+    {
+     "registry_id": "world-bank-ids",
+     "calibre": "IDS DT.DOD.DECT.CD 外债存量 USD"
+    },
+    {
+     "registry_id": "imf-weo",
+     "calibre": "政府债务/GDP% 仅并列分标不混算"
+    }
+   ],
+   "conflict_label": "IDS×IMF×BIS 债务三口径禁混算",
+   "anchor": {
+    "entity": "PAK 2024",
+    "value": 0.1284,
+    "unit": "HHI"
+   },
+   "calibration": {
+    "method": "134 债务国 HHI 全样本分位",
+    "distribution": {
+     "n": 134,
+     "min": 0.0791,
+     "p10": 0.1321,
+     "p25": 0.1571,
+     "p50": 0.2421,
+     "p75": 0.316,
+     "p90": 0.4391,
+     "p95": 0.5256,
+     "max": 0.7156
+    }
+   },
+   "direction": "high_bad",
+   "freshness": {
+    "data_vintage": "2024-12-31",
+    "as_of": "2026-12-20",
+    "age_days": 719,
+    "cadence_days": 365,
+    "status": "aging",
+    "lag_note": "IDS 年更, 源更新 2026-11-05, 数据年 2024",
+    "rule": "stale 仍可呈但判定色降置信并明标; 缺失才灰"
+   },
+   "verdict": {
+    "color": "green",
+    "label": "绿·常态",
+    "cuts": [
+     0.2421,
+     0.316,
+     0.4391
+    ],
+    "note": "分位位置标注, 非八维判定; 定性交八维仲裁"
+   },
+   "tiers": {
+    "free_basic": [
+     "headline_value",
+     "verdict_color",
+     "freshness_status",
+     "anchor_entity",
+     "calibre_short"
+    ],
+    "member_deep": [
+     "full_distribution",
+     "threshold_cuts",
+     "component_breakdown",
+     "history_series",
+     "threshold_alert",
+     "cross_indicator_link",
+     "guanshi_deep_ask"
+    ],
+    "vendor_api": [
+     "bulk_api",
+     "sla",
+     "compliance_screening",
+     "custom_threshold_webhook"
+    ],
+    "rule": "免费给头条+色+新鲜度引流建信任; 会员给分布/拆解/告警/深问; 厂商给批量/SLA/合规筛查. 金额团队拿数据定案报掌舵人, 收费施工时点保留域; 管理员=公共用户超集同路"
+   },
+   "eight_dim_note": "判定色=分位位置证据标注, 定性交八维仲裁, 引擎不冒充八维判定"
+  },
+  {
+   "id": "trade_mirror_gap",
+   "name": "贸易镜像差偏离",
+   "formula": "|镜像差率 − 全样本中位差率|; 中位为正=CIF 运保费系统性成分",
+   "components": [
+    {
+     "registry_id": "un-comtrade",
+     "calibre": "TOTAL 出口FOB/进口CIF 两数分标不平均"
+    }
+   ],
+   "conflict_label": "Comtrade 镜像×各国海关一手分标; 差率走阔交八维双路验证",
+   "anchor": {
+    "entity": "China->USA 2024 差率-11.99%",
+    "value": 19.44,
+    "unit": "偏离中位百分点"
+   },
+   "calibration": {
+    "method": "2024 全部镜像对差率偏离中位分布 (n=20 小样本, 分位粗, 扩记者后重校准; 中美偏离19.44落黄带是校准实况不硬调红)",
+    "distribution": {
+     "n": 20,
+     "min": 0.0,
+     "p10": 1.2647,
+     "p25": 2.8135,
+     "p50": 11.7954,
+     "p75": 23.645,
+     "p90": 56.7336,
+     "p95": 60.1525,
+     "max": 60.1525
+    },
+    "gap_distribution": {
+     "n": 20,
+     "min": -11.9906,
+     "p10": -6.9357,
+     "p25": 2.5607,
+     "p50": 7.4499,
+     "p75": 31.0949,
+     "p90": 64.1835,
+     "p95": 67.6024,
+     "max": 67.6024
+    }
+   },
+   "direction": "high_bad",
+   "freshness": {
+    "data_vintage": "2024-12-31",
+    "as_of": "2026-12-20",
+    "age_days": 719,
+    "cadence_days": 365,
+    "status": "aging",
+    "lag_note": "Comtrade 年更预览门, 数据年 2024",
+    "rule": "stale 仍可呈但判定色降置信并明标; 缺失才灰"
+   },
+   "verdict": {
+    "color": "yellow",
+    "label": "黄·关注",
+    "cuts": [
+     11.7954,
+     23.645,
+     56.7336
+    ],
+    "note": "分位位置标注, 非八维判定; 定性交八维仲裁"
+   },
+   "tiers": {
+    "free_basic": [
+     "headline_value",
+     "verdict_color",
+     "freshness_status",
+     "anchor_entity",
+     "calibre_short"
+    ],
+    "member_deep": [
+     "full_distribution",
+     "threshold_cuts",
+     "component_breakdown",
+     "history_series",
+     "threshold_alert",
+     "cross_indicator_link",
+     "guanshi_deep_ask"
+    ],
+    "vendor_api": [
+     "bulk_api",
+     "sla",
+     "compliance_screening",
+     "custom_threshold_webhook"
+    ],
+    "rule": "免费给头条+色+新鲜度引流建信任; 会员给分布/拆解/告警/深问; 厂商给批量/SLA/合规筛查. 金额团队拿数据定案报掌舵人, 收费施工时点保留域; 管理员=公共用户超集同路"
+   },
+   "eight_dim_note": "判定色=分位位置证据标注, 定性交八维仲裁, 引擎不冒充八维判定"
+  },
+  {
+   "id": "food_stock_cover",
+   "name": "粮食库存覆盖",
+   "formula": "期末库存/国内消费×12 (月); 辅: 进口依赖%",
+   "components": [
+    {
+     "registry_id": "usda-psd",
+     "calibre": "PSD 销售年度千吨预测口径"
+    },
+    {
+     "registry_id": "fao",
+     "calibre": "FAO 年鉴分标不混算"
+    }
+   ],
+   "conflict_label": "USDA 预测×FAO 统计分开",
+   "anchor": {
+    "entity": "China Wheat 2025",
+    "value": 9.78,
+    "unit": "覆盖月数"
+   },
+   "calibration": {
+    "method": "547 国×粮种覆盖月数全样本分位 (零库存进口国占大头, 中位仅约1月)",
+    "distribution": {
+     "n": 547,
+     "min": 0.0,
+     "p10": 0.0,
+     "p25": 0.0,
+     "p50": 1.0467,
+     "p75": 1.9954,
+     "p90": 3.5571,
+     "p95": 5.2138,
+     "max": 31.2
+    },
+    "import_dependency_distribution": {
+     "n": 547,
+     "min": 0.0,
+     "p10": 0.0,
+     "p25": 2.1053,
+     "p50": 33.3333,
+     "p75": 96.2162,
+     "p90": 100.0,
+     "p95": 108.6667,
+     "max": 166.6667
+    }
+   },
+   "direction": "low_bad",
+   "freshness": {
+    "data_vintage": "2025-12-31",
+    "as_of": "2026-12-20",
+    "age_days": 354,
+    "cadence_days": 180,
+    "status": "aging",
+    "lag_note": "USDA PSD 月更预测, 销售年度 2025",
+    "rule": "stale 仍可呈但判定色降置信并明标; 缺失才灰"
+   },
+   "verdict": {
+    "color": "green",
+    "label": "绿·常态",
+    "cuts": [
+     1.0467,
+     0.0,
+     0.0
+    ],
+    "note": "分位位置标注, 非八维判定; 定性交八维仲裁"
+   },
+   "tiers": {
+    "free_basic": [
+     "headline_value",
+     "verdict_color",
+     "freshness_status",
+     "anchor_entity",
+     "calibre_short"
+    ],
+    "member_deep": [
+     "full_distribution",
+     "threshold_cuts",
+     "component_breakdown",
+     "history_series",
+     "threshold_alert",
+     "cross_indicator_link",
+     "guanshi_deep_ask"
+    ],
+    "vendor_api": [
+     "bulk_api",
+     "sla",
+     "compliance_screening",
+     "custom_threshold_webhook"
+    ],
+    "rule": "免费给头条+色+新鲜度引流建信任; 会员给分布/拆解/告警/深问; 厂商给批量/SLA/合规筛查. 金额团队拿数据定案报掌舵人, 收费施工时点保留域; 管理员=公共用户超集同路"
+   },
+   "eight_dim_note": "判定色=分位位置证据标注, 定性交八维仲裁, 引擎不冒充八维判定"
+  },
+  {
+   "id": "sanctions_exposure",
+   "name": "制裁暴露面",
+   "formula": "OFAC 程序条目数分布 + OFAC/UN 同名交集 (仅信号不合并身份)",
+   "components": [
+    {
+     "registry_id": "ofac-sdn",
+     "calibre": "OFAC SDN 名单计数"
+    },
+    {
+     "registry_id": "un-sc-sanctions",
+     "calibre": "UN 安理会名单分标, EU FSD 墙待补"
+    }
+   ],
+   "conflict_label": "OFAC×UN×EU 名单分标不合并",
+   "anchor": {
+    "entity": "RUSSIA-EO14024",
+    "value": 5663,
+    "unit": "OFAC 条目"
+   },
+   "calibration": {
+    "method": "246 个 OFAC 程序条目数分布 (长尾: 中位3, 头部5663)",
+    "distribution": {
+     "n": 246,
+     "min": 1,
+     "p10": 1,
+     "p25": 1,
+     "p50": 3,
+     "p75": 23,
+     "p90": 133,
+     "p95": 317,
+     "max": 5663
+    }
+   },
+   "direction": "high_bad",
+   "freshness": {
+    "data_vintage": "2026-12-20",
+    "as_of": "2026-12-20",
+    "age_days": 0,
+    "cadence_days": 30,
+    "status": "fresh",
+    "lag_note": "名单近实时, 采集 2026-12-20",
+    "rule": "stale 仍可呈但判定色降置信并明标; 缺失才灰"
+   },
+   "verdict": {
+    "color": "red",
+    "label": "红·高位",
+    "cuts": [
+     3,
+     23,
+     133
+    ],
+    "note": "分位位置标注, 非八维判定; 定性交八维仲裁"
+   },
+   "tiers": {
+    "free_basic": [
+     "headline_value",
+     "verdict_color",
+     "freshness_status",
+     "anchor_entity",
+     "calibre_short"
+    ],
+    "member_deep": [
+     "full_distribution",
+     "threshold_cuts",
+     "component_breakdown",
+     "history_series",
+     "threshold_alert",
+     "cross_indicator_link",
+     "guanshi_deep_ask"
+    ],
+    "vendor_api": [
+     "bulk_api",
+     "sla",
+     "compliance_screening",
+     "custom_threshold_webhook"
+    ],
+    "rule": "免费给头条+色+新鲜度引流建信任; 会员给分布/拆解/告警/深问; 厂商给批量/SLA/合规筛查. 金额团队拿数据定案报掌舵人, 收费施工时点保留域; 管理员=公共用户超集同路"
+   },
+   "eight_dim_note": "判定色=分位位置证据标注, 定性交八维仲裁, 引擎不冒充八维判定"
+  },
+  {
+   "id": "chokepoint_x_grain",
+   "name": "航道×粮食暴露",
+   "formula": "进口依赖% × 干散货前三航道集中度 36.32% (全球集中度代理, 非航线专属)",
+   "components": [
+    {
+     "registry_id": "imf-portwatch",
+     "calibre": "航道流量容量 30日窗, 滞后7-9日"
+    },
+    {
+     "registry_id": "usda-psd",
+     "calibre": "PSD 进口依赖预测口径"
+    }
+   ],
+   "conflict_label": "PortWatch 流量×SCFI 价格分开; 代理明标不冒充航线映射",
+   "anchor": {
+    "entity": "ID Wheat 2025",
+    "value": 38.77,
+    "unit": "暴露代理"
+   },
+   "calibration": {
+    "method": "547 国×粮种进口依赖分布×0.3632 平移",
+    "distribution": {
+     "n": 547,
+     "min": 0.0,
+     "p10": 0.0,
+     "p25": 0.76,
+     "p50": 12.11,
+     "p75": 34.95,
+     "p90": 36.32,
+     "p95": 39.47,
+     "max": 60.53
+    }
+   },
+   "direction": "high_bad",
+   "freshness": {
+    "data_vintage": "2026-12-13",
+    "as_of": "2026-12-20",
+    "age_days": 7,
+    "cadence_days": 30,
+    "status": "fresh",
+    "lag_note": "PortWatch 窗口至 2026-12-13, 滞后7-9日明标非实时",
+    "rule": "stale 仍可呈但判定色降置信并明标; 缺失才灰"
+   },
+   "verdict": {
+    "color": "red",
+    "label": "红·高位",
+    "cuts": [
+     12.11,
+     34.95,
+     36.32
+    ],
+    "note": "分位位置标注, 非八维判定; 定性交八维仲裁"
+   },
+   "tiers": {
+    "free_basic": [
+     "headline_value",
+     "verdict_color",
+     "freshness_status",
+     "anchor_entity",
+     "calibre_short"
+    ],
+    "member_deep": [
+     "full_distribution",
+     "threshold_cuts",
+     "component_breakdown",
+     "history_series",
+     "threshold_alert",
+     "cross_indicator_link",
+     "guanshi_deep_ask"
+    ],
+    "vendor_api": [
+     "bulk_api",
+     "sla",
+     "compliance_screening",
+     "custom_threshold_webhook"
+    ],
+    "rule": "免费给头条+色+新鲜度引流建信任; 会员给分布/拆解/告警/深问; 厂商给批量/SLA/合规筛查. 金额团队拿数据定案报掌舵人, 收费施工时点保留域; 管理员=公共用户超集同路"
+   },
+   "eight_dim_note": "判定色=分位位置证据标注, 定性交八维仲裁, 引擎不冒充八维判定"
+  },
+  {
+   "id": "debt_x_sanctions",
+   "name": "债务×制裁同表",
+   "formula": "外债存量 (IDS) 与 OFAC/UN 条目数同表并列, 不合成单分",
+   "components": [
+    {
+     "registry_id": "world-bank-ids",
+     "calibre": "IDS 外债 2024, 发达/俄等未覆盖=缺失非零"
+    },
+    {
+     "registry_id": "ofac-sdn",
+     "calibre": "程序关键词映射代理"
+    },
+    {
+     "registry_id": "un-sc-sanctions",
+     "calibre": "UN regime 分标"
+    }
+   ],
+   "conflict_label": "三口径/三名单全分标; 缺失灰色不填零",
+   "anchor": {
+    "entity": "RUS",
+    "value": 6426,
+    "unit": "OFAC 条目 (外债 IDS 未覆盖=灰)"
+   },
+   "calibration": {
+    "method": "复用 sanctions 程序分布作条目数分位参照",
+    "distribution": {
+     "n": 246,
+     "min": 1,
+     "p10": 1,
+     "p25": 1,
+     "p50": 3,
+     "p75": 23,
+     "p90": 133,
+     "p95": 317,
+     "max": 5663
+    }
+   },
+   "direction": "high_bad",
+   "freshness": {
+    "data_vintage": "2024-12-31",
+    "as_of": "2026-12-20",
+    "age_days": 719,
+    "cadence_days": 365,
+    "status": "aging",
+    "lag_note": "债务年更 2024 × 名单 2026-12-20, 双 vintage 明标",
+    "rule": "stale 仍可呈但判定色降置信并明标; 缺失才灰"
+   },
+   "verdict": {
+    "color": "red",
+    "label": "红·高位",
+    "cuts": [
+     3,
+     23,
+     133
+    ],
+    "note": "分位位置标注, 非八维判定; 定性交八维仲裁"
+   },
+   "tiers": {
+    "free_basic": [
+     "headline_value",
+     "verdict_color",
+     "freshness_status",
+     "anchor_entity",
+     "calibre_short"
+    ],
+    "member_deep": [
+     "full_distribution",
+     "threshold_cuts",
+     "component_breakdown",
+     "history_series",
+     "threshold_alert",
+     "cross_indicator_link",
+     "guanshi_deep_ask"
+    ],
+    "vendor_api": [
+     "bulk_api",
+     "sla",
+     "compliance_screening",
+     "custom_threshold_webhook"
+    ],
+    "rule": "免费给头条+色+新鲜度引流建信任; 会员给分布/拆解/告警/深问; 厂商给批量/SLA/合规筛查. 金额团队拿数据定案报掌舵人, 收费施工时点保留域; 管理员=公共用户超集同路"
+   },
+   "eight_dim_note": "判定色=分位位置证据标注, 定性交八维仲裁, 引擎不冒充八维判定"
+  },
+  {
+   "id": "population_x_employment",
+   "name": "人口×就业压力",
+   "formula": "失业率 × (1+max(2024→2050 人口增幅,0)) 劳动压力代理",
+   "components": [
+    {
+     "registry_id": "un-population",
+     "calibre": "WPP2024 估算, 2050 预测标注"
+    },
+    {
+     "registry_id": "ilo",
+     "calibre": "ILO 模型估算, 与各国劳动力调查分标"
+    }
+   ],
+   "conflict_label": "WPP 原件防 WDI 双采; ILO 模型×各国调查禁混算",
+   "anchor": {
+    "entity": "CHN 2024",
+    "value": 4.59,
+    "unit": "压力代理"
+   },
+   "calibration": {
+    "method": "175 国 join 全样本分位",
+    "distribution": {
+     "n": 175,
+     "min": 0.1407,
+     "p10": 2.5507,
+     "p25": 3.9161,
+     "p50": 5.8325,
+     "p75": 9.0879,
+     "p90": 18.0481,
+     "p95": 27.3309,
+     "max": 48.7205
+    }
+   },
+   "direction": "high_bad",
+   "freshness": {
+    "data_vintage": "2024-12-31",
+    "as_of": "2026-12-20",
+    "age_days": 719,
+    "cadence_days": 730,
+    "status": "fresh",
+    "lag_note": "WPP 两年一版/ILO 年更模型, 数据年 2024",
+    "rule": "stale 仍可呈但判定色降置信并明标; 缺失才灰"
+   },
+   "verdict": {
+    "color": "green",
+    "label": "绿·常态",
+    "cuts": [
+     5.8325,
+     9.0879,
+     18.0481
+    ],
+    "note": "分位位置标注, 非八维判定; 定性交八维仲裁"
+   },
+   "tiers": {
+    "free_basic": [
+     "headline_value",
+     "verdict_color",
+     "freshness_status",
+     "anchor_entity",
+     "calibre_short"
+    ],
+    "member_deep": [
+     "full_distribution",
+     "threshold_cuts",
+     "component_breakdown",
+     "history_series",
+     "threshold_alert",
+     "cross_indicator_link",
+     "guanshi_deep_ask"
+    ],
+    "vendor_api": [
+     "bulk_api",
+     "sla",
+     "compliance_screening",
+     "custom_threshold_webhook"
+    ],
+    "rule": "免费给头条+色+新鲜度引流建信任; 会员给分布/拆解/告警/深问; 厂商给批量/SLA/合规筛查. 金额团队拿数据定案报掌舵人, 收费施工时点保留域; 管理员=公共用户超集同路"
+   },
+   "eight_dim_note": "判定色=分位位置证据标注, 定性交八维仲裁, 引擎不冒充八维判定"
+  }
+ ],
+ "threshold_rule": "绿≤p50<黄≤p75<橙≤p90<红 (low_bad 反向 p50/p25/p10); 缺失灰待补; 阈值随货架更新重校准, 校准样本 n 与分布随目录发布可复算",
+ "tier_split": {
+  "free_basic": [
+   "headline_value",
+   "verdict_color",
+   "freshness_status",
+   "anchor_entity",
+   "calibre_short"
+  ],
+  "member_deep": [
+   "full_distribution",
+   "threshold_cuts",
+   "component_breakdown",
+   "history_series",
+   "threshold_alert",
+   "cross_indicator_link",
+   "guanshi_deep_ask"
+  ],
+  "vendor_api": [
+   "bulk_api",
+   "sla",
+   "compliance_screening",
+   "custom_threshold_webhook"
+  ],
+  "rule": "免费给头条+色+新鲜度引流建信任; 会员给分布/拆解/告警/深问; 厂商给批量/SLA/合规筛查. 金额团队拿数据定案报掌舵人, 收费施工时点保留域; 管理员=公共用户超集同路"
+ }
+}

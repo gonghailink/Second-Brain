@@ -1,4 +1,4 @@
-"""接线收口三十五 (batch91 逐线补位线): security31/pricing37 入总线。
+"""接线收口三十五 (batch91 逐线补位线): eco27/security31/pricing37 入总线。
 
 承 batch90 收口三十四(eco26/security30/pricing36 入总线),
 清此后已落盘未入总线真器官缺口, import 真器官不重写:
@@ -11,13 +11,16 @@
   完成监督复核(late 不洗白)、争议监督复核(不转
   confirmed)、升级复核监督、SLA/延期/年度监督复核、
   监督复核包, 空登记面判待补、金额建议明标。
-eco-service27 施工中(本席实跑其自测 1 失败 9 错误未绿、
-README 未落盘), 本轮无 eco 新层可接, eco27_wired=False
-诚实登记不冒充, 待其交付下轮收口。cockpit 快照/治理/
+- batch89 eco-service27 二十七层挂 eco_service 器官
+  (base=收口三十四同一 eco26, 全代同账): 扫描监督复核
+  (不洗白 late)、争议/升级/延期复核监督(amount=None,
+  was_overdue 留痕)、金额/交接监督复核、收口包。
+  (施工中一度自测未绿, 转绿 12/12 且 README 落盘后本轮接。)
+cockpit 快照/治理/
 双账/夜交接底稿非器官不入总线。
 身份只来自令牌(监督/复核人一律令牌 actor, payload 自报剥离);
 秘钥扫描/幂等/熔断/审计链承收口一至三十四; security 豁免前置
-策略闸承收口二, pricing 先过前置闸。恢复不走总线。
+策略闸承收口二, eco/pricing 先过前置闸。恢复不走总线。
 本地样机未部署, 未接生产总线; 金额建议非定案, 钱/处罚永不
 AI 终裁, 正文不入账。
 """
@@ -26,7 +29,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-for p in ("batch90/wire-close34", "batch91/pricing37",
+for p in ("batch90/wire-close34", "batch89/eco-service27", "batch91/pricing37",
           "batch91/security31", "batch31/mother-wire2"):
     sys.path.insert(0, str(ROOT / p))
 from wire_close34 import WireClose34, GAPS34        # noqa: E402
@@ -40,8 +43,20 @@ def _cls(mod_name, prefix):
     return getattr(mod, max(names, key=len))
 
 
+Eco27 = _cls("eco_service27", "EcoServiceClosure")
 Security31 = _cls("security31", "SecuritySealed")
 
+ECO27_ACTIONS = (
+    "eco27_supervise_scan_review",
+    "eco27_unsupervised_scan_reviews",
+    "eco27_review_dispute_supervision",
+    "eco27_review_escalation_supervision",
+    "eco27_review_extension_supervision",
+    "eco27_supervise_amount_review",
+    "eco27_supervise_handover_review",
+    "eco27_capacity_budget",
+    "eco27_closure_pack",
+    "eco27_checkpoint", "eco27_audit_drain", "eco27_verify")
 _R = "_review" * 18
 _RR = "_review" * 19
 SEC31_ACTIONS = (
@@ -64,12 +79,14 @@ PRICING37_ACTIONS = (
     "p37_checkpoint", "p37_audit_drain", "p37_verify")
 USER_OK35 = {("security", "closeout35_inventory"),
              ("security", "sec31_sealed_re" + _RR + "_report"),
+             ("eco_service", "eco27_unsupervised_scan_reviews"),
+             ("eco_service", "eco27_capacity_budget"),
+             ("eco_service", "eco27_closure_pack"),
              ("pricing", "p37_completion_review_status"),
              ("pricing", "p37_escalation_oversight_status"),
              ("pricing", "p37_oversight_review_pack"),
              ("pricing", "p37_daily_pack")}
-GAPS35 = ("eco-service27 施工中自测未绿, 落盘交付后下轮接线",
-          "政策真值未登记齐 enforce 默认关(承收口二至三十四)",
+GAPS35 = ("政策真值未登记齐 enforce 默认关(承收口二至三十四)",
           "扫描/交接/复核/监督/升级节律真挂载未接",
           "S/C/费率与三指标真值未登记, 金额建议非定案",
           "争议金额团队定案真值与支付施工属保留域",
@@ -83,6 +100,7 @@ GAPS35 = ("eco-service27 施工中自测未绿, 落盘交付后下轮接线",
 class WireClose35(WireClose34):
     def __init__(self, **kw):
         super().__init__(**kw)
+        self.eco27 = Eco27(base=self.eco26)
         self.security31 = Security31(sealed30=self.security30)
         self.survival_oversight_review37 = \
             SurvivalOversightReview37(
@@ -90,8 +108,9 @@ class WireClose35(WireClose34):
 
     def health(self):
         h = super().health()
-        h["gen_close35_layers"] = ["security31", "pricing37"]
-        h["eco27_wired"] = False
+        h["gen_close35_layers"] = ["eco27", "security31",
+                                   "pricing37"]
+        h["eco27_wired"] = True
         h["pricing37_wired"] = True
         h["security31_wired"] = True
         return h
@@ -104,7 +123,10 @@ class WireClose35(WireClose34):
                     action == "closeout35_inventory"
                     or action in SEC31_ACTIONS):
                 return self._handle_close3(envelope, organ, action)
-            if organ == "pricing" and action in PRICING37_ACTIONS:
+            if (organ == "eco_service"
+                    and action in ECO27_ACTIONS) or \
+                    (organ == "pricing"
+                     and action in PRICING37_ACTIONS):
                 denied = self._gate(envelope)
                 if denied is not None:
                     return denied
@@ -115,6 +137,8 @@ class WireClose35(WireClose34):
         mine = ((organ == "security"
                     and (action == "closeout35_inventory"
                          or action in SEC31_ACTIONS))
+                or (organ == "eco_service"
+                    and action in ECO27_ACTIONS)
                 or (organ == "pricing"
                     and action in PRICING37_ACTIONS))
         if mine:
@@ -126,6 +150,8 @@ class WireClose35(WireClose34):
                 if action == "closeout35_inventory":
                     return self._inventory35()
                 return self._security31(action, p, who["actor"])
+            if organ == "eco_service":
+                return self._eco27(action, p, who["actor"])
             return self._pricing37(action, p, who["actor"])
         return super()._dispatch3(organ, action, p, who)
 
@@ -137,7 +163,7 @@ class WireClose35(WireClose34):
         return {"wired_organs": h.get("wired", []),
                 "missing_organs": h.get("missing", []),
                 "gen_close35_layers": h["gen_close35_layers"],
-                "eco27_wired": False,
+                "eco27_wired": True,
                 "pricing37_wired": True,
                 "security31_wired": True,
                 "security_enforce": self.security_enforce,
@@ -150,10 +176,58 @@ class WireClose35(WireClose34):
                 "policies": len(self.security.policies),
                 "known_gaps": list(GAPS35) + list(GAPS34),
                 "verdict": "待补",
-                "note": "收口三十五清 security31/pricing37 "
-                        "入总线缺口; eco27 施工中未绿未接, "
-                        "cockpit 快照/治理/双账底稿非器官未入"
+                "note": "收口三十五清 eco27/security31/"
+                        "pricing37 入总线缺口; cockpit 快照/"
+                        "治理/双账底稿非器官未入"
                         "总线, 已知待补不因接线消失, 未部署"}
+
+    def _eco27(self, a, p, actor):
+        e = self.eco27
+        if a == "eco27_supervise_scan_review":
+            return e.supervise_scan_review(
+                p["index"], supervisor=actor,
+                evidence_hash=p["evidence_hash"])
+        if a == "eco27_unsupervised_scan_reviews":
+            return {"unsupervised": e.unsupervised_scan_reviews()}
+        if a == "eco27_review_dispute_supervision":
+            return e.review_dispute_supervision(
+                p["month"], reviewer=actor,
+                evidence_hash=p["evidence_hash"])
+        if a == "eco27_review_escalation_supervision":
+            return e.review_escalation_supervision(
+                p["proposal_id"], reviewer=actor,
+                evidence_hash=p["evidence_hash"])
+        if a == "eco27_review_extension_supervision":
+            return e.review_extension_supervision(
+                p["extension_id"], reviewer=actor,
+                evidence_hash=p["evidence_hash"], now=p.get("now"))
+        if a == "eco27_supervise_amount_review":
+            return e.supervise_amount_review(
+                p["decision_id"], supervisor=actor,
+                evidence_hash=p["evidence_hash"])
+        if a == "eco27_supervise_handover_review":
+            return e.supervise_handover_review(
+                p["index"], supervisor=actor,
+                evidence_hash=p["evidence_hash"])
+        if a == "eco27_capacity_budget":
+            return e.capacity_budget(**(p.get("assumptions") or {}))
+        if a == "eco27_closure_pack":
+            pack = next(getattr(e, n) for n in dir(e)
+                        if n.startswith("closure_")
+                        and n.endswith("_pack"))
+            return pack(
+                now=p.get("now"),
+                scan_interval_seconds=p.get("scan_interval_seconds"),
+                handover_interval_seconds=p.get(
+                    "handover_interval_seconds"))
+        if a == "eco27_checkpoint":
+            return {"checkpoint": e.checkpoint()}
+        if a == "eco27_audit_drain":
+            rows, cursor = e.drain_audit(cursor=p.get("cursor", 0))
+            return {"rows": rows, "cursor": cursor}
+        if a == "eco27_verify":
+            return {"verify": e.verify_audit()}
+        raise WireError(f"unknown eco-service27 action {a}")
 
     def _security31(self, a, p, actor):
         s = self.security31

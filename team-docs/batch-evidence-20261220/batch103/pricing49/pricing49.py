@@ -1,17 +1,17 @@
-"""收费生存四十九:复核复核再复核层。
-承 pricing48(完成复核复核/争议复核复核/升级复核复核/SLA
-复核复核/延期复核复核/年度复核复核/复核复核包,import
+"""收费生存四十九:监督复核再复核层。
+承 pricing48(完成复核监督/争议复核监督/升级监督复核/SLA
+复核监督/延期复核监督/年度复核监督/复核监督包,import
 真器官不重写,共享同一 ops/gov 账本),补第四十九层:
-完成复核复核(已复核复核完成须第三十九真人复核+证据,未复核逐项报
-偏差,只登记不改记录 late 不洗白)、争议复核复核(异于登记/
-回执复核/开案/处置及历代复核复核三十九方,复核不等于回执转
-confirmed)、升级复核复核(已复核复核升级须异人复核,未复核不可
-复核冒充,复核不关闭跟踪不冒充已修复不自动切换)、SLA 复核复核、
-延期复核复核(was_overdue 留痕)、年度复核复核(复核不推进
-last_reviewed、不挂 cron)、复核复核包(不过优先待补次之)、
+完成监督复核(已复核监督完成须第三十九真人复核+证据,未复核逐项报
+偏差,只登记不改记录 late 不洗白)、争议监督复核(异于登记/
+回执监督/开案/处置及历代监督复核三十九方,复核不等于回执转
+confirmed)、升级复核监督(已复核监督升级须异人监督,未复核不可
+监督冒充,监督不关闭跟踪不冒充已修复不自动切换)、SLA 监督复核、
+延期监督复核(was_overdue 留痕)、年度监督复核(复核不推进
+last_reviewed、不挂 cron)、监督复核包(不过优先待补次之)、
 检查点(深拷贝)/审计排水。异人闸全代链收集(历代器官
 completion/dispute/escalation/sla/extension/annual 记录的
-reviewed_by/reviewed_by 及登记/提案/升级等原始方全收集,
+reviewed_by/oversight_by 及登记/提案/升级等原始方全收集,
 不漏早期代)。口径:生存第一;金额建议非定案;
 钱永不 AI 终裁;S/C/费率与三指标无真值判待补不编造。
 未部署未接生产总线未挂真 cron。"""
@@ -25,7 +25,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..",
                                 "batch102", "pricing48"))
 import pricing48  # noqa: E402
 
-_ACTOR_FIELDS = ("reviewed_by", "reviewed_by", "registered_by",
+_ACTOR_FIELDS = ("reviewed_by", "oversight_by", "registered_by",
                  "proposed_by", "approved_by", "owner", "escalated_by",
                  "confirmed_by", "claimed_by", "opened_by",
                  "resolved_by", "signed_by", "done_by")
@@ -37,7 +37,7 @@ def _h(obj):
 
 
 class SurvivalOversightReview49:
-    """第四十九层:复核复核再复核,共享 pricing48 账本。"""
+    """第四十九层:监督复核再复核,共享 pricing48 账本。"""
 
     def __init__(self, oversight=None):
         self.p = oversight or pricing48.SurvivalReviewOversight48()
@@ -126,22 +126,22 @@ class SurvivalOversightReview49:
         if actor_kind != "human":
             raise ValueError(f"AI {what}拒绝:钱永不 AI 终裁")
 
-    def review_completion_reviews(self, month, task, actor,
+    def review_completion_oversight(self, month, task, actor,
                                   evidence_hash, actor_kind="human"):
-        self._human(actor_kind, "复核完成复核复核")
+        self._human(actor_kind, "复核完成复核监督")
         key = f"{month}:{task}"
-        rev = self.p.completion_reviews.get(key)
+        rev = self.p.completion_oversight.get(key)
         if rev is None:
-            raise ValueError("完成复核复核未复核不可复核")
+            raise ValueError("完成复核监督未监督不可复核")
         if not evidence_hash:
-            raise ValueError("完成复核复核须证据哈希")
+            raise ValueError("完成监督复核须证据哈希")
         prior = self._prior_actors(
-            ("completions", "completion_reviews", "completion_reviews",
+            ("completions", "completion_oversight", "completion_reviews",
              "completion_closure"), key)
         if actor in prior:
-            raise ValueError("复核人须异于登记/复核/复核及历代复核复核人")
+            raise ValueError("复核人须异于登记/复核/监督及历代监督复核人")
         if key in self.completion_reviews:
-            raise ValueError("完成复核复核已复核")
+            raise ValueError("完成复核监督已复核")
         rec = self.a.completions[key]
         out = {"key": key, "reviewed_by": actor,
                "evidence_hash": evidence_hash, "late": rec["late"],
@@ -151,31 +151,31 @@ class SurvivalOversightReview49:
                   {"key": key, "actor": actor, "late": rec["late"]})
         return out
 
-    def completion_reviews_status(self, month):
-        reviewed = [k for k in self.p.completion_reviews
+    def completion_review_status(self, month):
+        overseen = [k for k in self.p.completion_oversight
                     if k.startswith(month + ":")]
-        unreviewed = [k for k in reviewed
+        unreviewed = [k for k in overseen
                       if k not in self.completion_reviews]
-        return {"reviewed": reviewed, "unreviewed": unreviewed,
+        return {"overseen": overseen, "unreviewed": unreviewed,
                 "verdict": "不过" if unreviewed else "过",
                 "auto_reviewed": False}
 
-    def review_dispute_reviews(self, month, actor, evidence_hash,
+    def review_dispute_oversight(self, month, actor, evidence_hash,
                                actor_kind="human"):
-        self._human(actor_kind, "复核争议复核复核")
-        rev = self.p.dispute_reviews.get(month)
+        self._human(actor_kind, "复核争议复核监督")
+        rev = self.p.dispute_oversight.get(month)
         if rev is None:
-            raise ValueError("争议复核复核未复核不可复核")
+            raise ValueError("争议复核监督未监督不可复核")
         if not evidence_hash:
-            raise ValueError("争议复核复核须证据哈希")
+            raise ValueError("争议监督复核须证据哈希")
         prior = self._prior_actors(
-            ("publish_receipts", "dispute_cases", "dispute_reviews",
+            ("publish_receipts", "dispute_cases", "dispute_oversight",
              "dispute_reviews", "dispute_closure"), month)
         if actor in prior:
-            raise ValueError("复核人须异于登记/回执复核/开案/处置"
-                             "及历代复核复核人")
+            raise ValueError("复核人须异于登记/回执监督/开案/处置"
+                             "及历代监督复核人")
         if month in self.dispute_reviews:
-            raise ValueError("争议复核复核已复核")
+            raise ValueError("争议复核监督已复核")
         out = {"month": month, "reviewed_by": actor,
                "evidence_hash": evidence_hash,
                "receipt_confirmed": False}
@@ -184,57 +184,57 @@ class SurvivalOversightReview49:
                   {"month": month, "actor": actor})
         return out
 
-    def oversee_escalation_oversight(self, pid, actor, evidence_hash,
+    def oversee_escalation_review(self, pid, actor, evidence_hash,
                                     actor_kind="human"):
-        self._human(actor_kind, "复核复测升级复核复核")
-        ov = self.p.escalation_oversight.get(pid)
+        self._human(actor_kind, "监督复测升级复核监督")
+        ov = self.p.escalation_review.get(pid)
         if ov is None:
-            raise ValueError("复测升级复核复核未复核不可复核")
+            raise ValueError("复测升级复核监督未复核不可监督")
         if not evidence_hash:
-            raise ValueError("升级复核复核须证据哈希")
+            raise ValueError("升级复核监督须证据哈希")
         prior = self._prior_actors(
             ("retest_escalations", "retest_tracking",
-             "escalation_oversight", "escalation_oversight"), pid)
+             "escalation_review", "escalation_oversight"), pid)
         if actor in prior:
-            raise ValueError("复核人须异于升级/确认/跟踪认领"
-                             "及历代复核复核人")
+            raise ValueError("监督人须异于升级/确认/跟踪认领"
+                             "及历代监督复核人")
         if pid in self.escalation_oversight:
-            raise ValueError("复测升级复核复核已复核")
+            raise ValueError("复测升级复核监督已监督")
         tr = self.o.retest_tracking[pid]
-        out = {"pid": pid, "reviewed_by": actor,
+        out = {"pid": pid, "oversight_by": actor,
                "evidence_hash": evidence_hash,
                "tracking_closed": tr["status"] != "open",
                "auto_switched": False, "fixed_claimed": False}
         self.escalation_oversight[pid] = out
-        self._log("retest_escalation_oversight_review",
+        self._log("retest_escalation_review_review",
                   {"pid": pid, "actor": actor})
         return out
 
     def escalation_oversight_status(self):
-        reviewed = list(self.p.escalation_oversight)
-        unreviewed = [p for p in reviewed
+        reviewed = list(self.p.escalation_review)
+        unoverseen = [p for p in reviewed
                       if p not in self.escalation_oversight]
-        return {"reviewed": overseen, "unreviewed": unreviewed,
-                "verdict": "不过" if unreviewed else "过",
-                "auto_reviewed": False}
+        return {"reviewed": reviewed, "unoverseen": unoverseen,
+                "verdict": "不过" if unoverseen else "过",
+                "auto_overseen": False}
 
-    def review_sla_reviews(self, actor, evidence_hash,
+    def review_sla_oversight(self, actor, evidence_hash,
                            actor_kind="human"):
-        self._human(actor_kind, "复核 SLA 复核复核")
-        if not self.p.sla_reviews:
-            raise ValueError("SLA 复核复核未复核不可复核")
+        self._human(actor_kind, "复核 SLA 复核监督")
+        if not self.p.sla_oversight:
+            raise ValueError("SLA 复核监督未监督不可复核")
         if not evidence_hash:
-            raise ValueError("SLA 复核复核须证据哈希")
-        last = self.p.sla_reviews[-1]
+            raise ValueError("SLA 监督复核须证据哈希")
+        last = self.p.sla_oversight[-1]
         prior = self._prior_actors(
             ("sla_review", "sla_review_done", "sla_done",
-             "sla_reviews", "sla_reviews", "sla_closure"))
+             "sla_oversight", "sla_reviews", "sla_closure"))
         if actor in prior:
             raise ValueError("复核人须异于完成登记/周期登记"
-                             "及历代复核复核人")
+                             "及历代监督复核人")
         if any(r["done_on"] == last["done_on"]
                for r in self.sla_reviews):
-            raise ValueError("该次 SLA 复核复核已复核")
+            raise ValueError("该次 SLA 复核监督已复核")
         out = {"done_on": last["done_on"], "reviewed_by": actor,
                "evidence_hash": evidence_hash, "auto_reviewed": False}
         self.sla_reviews.append(out)
@@ -242,26 +242,26 @@ class SurvivalOversightReview49:
                   {"actor": actor, "done_on": last["done_on"]})
         return out
 
-    def review_extension_reviews(self, eid, actor, evidence_hash,
+    def review_extension_oversight(self, eid, actor, evidence_hash,
                                  actor_kind="human"):
-        self._human(actor_kind, "复核延期复核复核")
-        rev = self.p.extension_reviews.get(eid)
+        self._human(actor_kind, "复核延期复核监督")
+        rev = self.p.extension_oversight.get(eid)
         if rev is None:
-            raise ValueError("延期复核复核未复核不可复核")
+            raise ValueError("延期复核监督未监督不可复核")
         if not evidence_hash:
-            raise ValueError("延期复核复核须证据哈希")
+            raise ValueError("延期监督复核须证据哈希")
         ext = self.v.extensions[eid]
         prior = self._prior_actors(
-            ("extensions", "extension_reviews", "extension_reviews",
+            ("extensions", "extension_oversight", "extension_reviews",
              "extension_closure"), eid)
         item = self.a.action_items.get(ext["aid"], {})
         if item.get("owner"):
             prior.add(item["owner"])
         if actor in prior:
             raise ValueError("复核人须异于提案/批准/负责人"
-                             "及历代复核复核人")
+                             "及历代监督复核人")
         if eid in self.extension_reviews:
-            raise ValueError("延期复核复核已复核")
+            raise ValueError("延期复核监督已复核")
         out = {"eid": eid, "reviewed_by": actor,
                "evidence_hash": evidence_hash,
                "was_overdue": ext["was_overdue"], "due_changed": False}
@@ -271,26 +271,26 @@ class SurvivalOversightReview49:
                    "was_overdue": ext["was_overdue"]})
         return out
 
-    def review_annual_reviews(self, actor, evidence_hash,
+    def review_annual_oversight(self, actor, evidence_hash,
                               actor_kind="human"):
-        self._human(actor_kind, "复核年度复核复核")
-        if not self.p.annual_reviews:
-            raise ValueError("年度复核复核未复核不可复核")
+        self._human(actor_kind, "复核年度复核监督")
+        if not self.p.annual_oversight:
+            raise ValueError("年度复核监督未监督不可复核")
         if not evidence_hash:
-            raise ValueError("年度复核复核须证据哈希")
-        last = self.p.annual_reviews[-1]
+            raise ValueError("年度监督复核须证据哈希")
+        last = self.p.annual_oversight[-1]
         prior = self._prior_actors(
-            ("annual_done", "annual_reviews", "annual_reviews",
+            ("annual_done", "annual_oversight", "annual_reviews",
              "annual_closure"))
         cycle = getattr(self.v, "annual_review", None)
         if isinstance(cycle, dict) and cycle.get("registered_by"):
             prior.add(cycle["registered_by"])
         if actor in prior:
             raise ValueError("复核人须异于完成登记/周期登记"
-                             "及历代复核复核人")
+                             "及历代监督复核人")
         if any(r["done_on"] == last["done_on"]
                for r in self.annual_reviews):
-            raise ValueError("该次年度复核复核已复核")
+            raise ValueError("该次年度复核监督已复核")
         out = {"done_on": last["done_on"], "reviewed_by": actor,
                "evidence_hash": evidence_hash, "auto_reviewed": False,
                "last_reviewed_changed": False, "cron_mounted": False}
@@ -301,11 +301,11 @@ class SurvivalOversightReview49:
 
     def oversight_review_pack49(self, today, month,
                                 runway_assumptions=None):
-        body = {"oversight_review":
-                    self.p.oversight_review_pack47(
+        body = {"review_oversight":
+                    self.p.review_oversight_pack48(
                         today, month, runway_assumptions),
                 "completion_reviews":
-                    self.completion_reviews_status(month),
+                    self.completion_review_status(month),
                 "dispute_reviewed": sorted(self.dispute_reviews),
                 "escalation_oversight":
                     self.escalation_oversight_status(),
@@ -313,11 +313,11 @@ class SurvivalOversightReview49:
                 "amounts_are_suggestions": True, "ai_final_money": False,
                 "cron_mounted": False}
         pending = []
-        if body["oversight_review"]["verdict"] == "待补":
-            pending.append("oversight_review")
+        if body["review_oversight"]["verdict"] == "待补":
+            pending.append("review_oversight")
         bad = []
-        if body["oversight_review"]["verdict"] == "不过":
-            bad.append("oversight_review")
+        if body["review_oversight"]["verdict"] == "不过":
+            bad.append("review_oversight")
         if body["completion_reviews"]["verdict"] == "不过":
             bad.append("completion_reviews")
         if body["escalation_oversight"]["verdict"] == "不过":
@@ -331,7 +331,7 @@ class SurvivalOversightReview49:
         return self.oversight_review_pack49(today, month)
 
     def checkpoint(self):
-        body = {"oversight_review": self.p.checkpoint(),
+        body = {"review_oversight": self.p.checkpoint(),
                 "completion_reviews": self.completion_reviews,
                 "dispute_reviews": self.dispute_reviews,
                 "escalation_oversight": self.escalation_oversight,
@@ -345,7 +345,7 @@ class SurvivalOversightReview49:
         if _h(snap["body"]) != snap["hash"]:
             raise ValueError("检查点哈希不符,拒绝恢复")
         b = copy.deepcopy(snap["body"])
-        self.p.restore(b["oversight_review"])
+        self.p.restore(b["review_oversight"])
         self.p48 = self.p
         self.p47 = self.p.p
         self.p46 = self.p.p46

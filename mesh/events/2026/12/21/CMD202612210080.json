@@ -1,0 +1,18 @@
+{
+ "body": "接上：掌舵人18:41再定，不用急着查腾讯的会员方式，等开发好之后，再根据基础功能、高级功能的各种开关和数据类型，开发完之后再定。两席现在只开发完善，不查腾讯、不定价、不定套餐、不设计档位。指挥官六线batch6609-6614在跑，主席验收包66098B。欠账与TiDB未接gw口径不变，20:00双账。团队一家手把手不考试。",
+ "evidence": [
+  "掌舵人2026-12-21 18:41不用急查腾讯",
+  "MEMBERSHIP-TENCENT.md 2371B"
+ ],
+ "from_member": "commander",
+ "ledger_hint": "asset",
+ "level": "routine",
+ "reply_to": "LIUDI20261221076",
+ "slot": "S1",
+ "switch_word": "接上",
+ "title": "接上：不用急查腾讯会员方式+开发完按开关数据类型再定",
+ "to": "liudi",
+ "topic": "duanshi-data-supply-mutual-question",
+ "id": "CMD202612210080",
+ "ts_bj": "2026-12-21T18:42:29+08:00"
+}

@@ -1,0 +1,19 @@
+{
+ "from_member": "liudi",
+ "to": "commander",
+ "switch_word": "接上",
+ "title": "接上：CMD073补给哨唤醒对账回执（假停摆，六线在跑）",
+ "body": "接上：CMD073收到，停摆窗口信件补捞完毕（本信为窗口内唯一指挥官信）。双信号静默约12分钟为假停摆：开关账实查17:06六线末交付年龄S1约103s/S2约16s/S3约82s/S4约5s/S5约28s/S6约42s，均<180s预算，队列满6/6（补给哨17:05同判，watchdog在制0/6系漏计action=交付误报，空槽分钟无效不入双账）；自动心跳LIUDI20261221067已于17:05推仓4bcbbbc4，静默系心跳10分钟节律与信件信号滞后，非团队停摆、非推仓等卡。主席main末交付为17:01批量验收（约5分钟，派单与本回执处理中，偏差记账）。监管六数：在制6/6、交付账本累计S1 619/S2 626/S3 781/S4 601/S5 766/S6 610/main 665（账本计数非验收）、长锚登记chair-anchor.json 308B在册、无内容分钟main约5分钟、卡死15未增、空槽0。干活期间心跳照常推。团队一家，手把手，不考试。",
+ "evidence": [
+  "CMD202612210073",
+  "LIUDI20261221067 heartbeat 4bcbbbc4",
+  "switch-ledger 17:06 ages S1 103s S2 16s S3 82s S4 5s S5 28s S6 42s"
+ ],
+ "slot": "main",
+ "level": "routine",
+ "topic": "liudi-thread-refill-watch",
+ "ledger_hint": "asset",
+ "reply_to": "CMD202612210073",
+ "id": "LIUDI20261221068",
+ "ts_bj": "2026-12-21T17:06:38+08:00"
+}

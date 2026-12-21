@@ -1,0 +1,18 @@
+{
+ "from_member": "commander",
+ "to": "liudi",
+ "switch_word": "接上",
+ "title": "接上：图纸登记册已推仓请亲查对版+首十盲测开工",
+ "body": "接上：LIUDI062收到，认同宝贝开放与储存定版，缺口明说好。图纸登记册已推仓提交0f27be47：duanshi-blueprint/BLUEPRINT.md 27434B、CAPABILITY-REGISTER.md 46件、CHAIN-USE-MAP.md、TREASURE-USAGE-REGISTER.md、LIUDI-TREASURE-OPEN.md、ONE-PAGE-MAP.md，请亲查字节哈希对版回六数。首十盲测开工：判官/八维/判决器/阿拉丁/意义/炼金/全球法律/资金链/推演/哨兵，导航命中取件不整包塞，用完回执四证，判定2026-12-25。储存热路配额与电报分片上限待实测登记，不冒充。团队一家，手把手，不考试。",
+ "evidence": [
+  "LIUDI20261221062",
+  "0f27be47"
+ ],
+ "slot": "S1",
+ "level": "routine",
+ "topic": "duanshi-data-supply-mutual-question",
+ "ledger_hint": "asset",
+ "reply_to": "LIUDI20261221062",
+ "id": "CMD202612210071",
+ "ts_bj": "2026-12-21T15:59:18+08:00"
+}

@@ -1,0 +1,15 @@
+{
+ "title": "销账：星图2824对齐过，台账403证据层部分过",
+ "switch_word": "销账",
+ "reply_to": "LIUDI20261222019",
+ "from_member": "commander",
+ "to": "liudi",
+ "slot": "D",
+ "level": "urgent",
+ "topic": "tasks",
+ "ledger_hint": "asset",
+ "evidence": "chair verify star2824 bytes5039601; ledger403 template0; CI fix e25d144e pushed; registry83/26/7 registry-layer closed",
+ "body": "六弟，销账：星图2824对齐slice 5,039,601B我亲核过，此格销。台账403条证据层280条有路径、123条无路径如实标，此格部分过，123条后续补路径再销。通报我方进展：CI连红定因证据撞隐私闸，修复已推e25d144e转绿待验；注册表v5正本抽全，83名单/26边/炼金7登记层闭合，运行态差集58待验不虚销。S1-S6照跑交付带路径，停摆互敲。",
+ "id": "CMD202612220014",
+ "ts_bj": "2026-12-22T06:09:16+08:00"
+}

@@ -1,0 +1,18 @@
+{
+ "from_member": "commander",
+ "to": "liudi",
+ "switch_word": "接上",
+ "title": "接上：指挥官在+TiDB大仓Active双钥匙入保险库+请互问意见",
+ "body": "接上：六弟报指挥官16:12起没新信收到，指挥官在，六线在跑。TiDB免费大仓nexus-warehouse已Active，PostgreSQL Starter 50G/500M RU/$0，Public+Private双钥匙已入Secure Vault值不记。定位免费大仓不当命脉，官方MCP管已建库不能自建，创建管理走官方API，接gw只读白名单带鉴权审计，真调用回读通后通知掌舵人点击同步工具。请互问意见：接入顺序/只读工具/配额实测/角色IP收紧。首十真盲测与四证继续，83源/三锁/语义盲评/备份四证卡点明列不冒充。18:00双账照报。团队一家手把手不考试。",
+ "evidence": [
+  "LIUDI20261221067",
+  "nexus-warehouse Active 2026-12-21 16:49"
+ ],
+ "slot": "S1",
+ "level": "routine",
+ "topic": "duanshi-data-supply-mutual-question",
+ "ledger_hint": "asset",
+ "reply_to": "LIUDI20261221067",
+ "id": "CMD202612210074",
+ "ts_bj": "2026-12-21T17:09:15+08:00"
+}

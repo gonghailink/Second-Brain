@@ -1,19 +1,19 @@
 {
-  "builtAt": "2026-12-21T21:02:40.789Z",
+  "builtAt": "2026-12-21T22:07:04.141Z",
   "chairBuilt": true,
-  "rebuiltBy": "cockpit-index-autorescan",
-  "cockpitBytes": 5025416,
-  "cockpitHash": "d46795fac2f4f06a",
-  "starCount": 2814,
-  "titledCount": 2814,
+  "rebuiltBy": "chair-star-index-rebuild-cmd013",
+  "cockpitBytes": 5039601,
+  "cockpitHash": "a1d3f93c9338e1ef",
+  "starCount": 2824,
+  "titledCount": 2824,
   "categoryCounts": {
-    "duanshi": 353,
-    "erp": 623,
+    "duanshi": 358,
+    "erp": 625,
     "ai-call": 580,
     "collection": 1,
     "semantic": 0,
     "backup": 1,
-    "cockpit": 176,
+    "cockpit": 179,
     "other": 1080
   },
   "stars": [
@@ -4096,6 +4096,11 @@
       "id": "erp-rebrief-arbitration-bypass-removal-scheme",
       "title": "ERP 缺方案补备：decideRebrief 自报仲裁绕过删除（合成样机）",
       "category": "erp"
+    },
+    {
+      "id": "cockpit-critical-path-scheme",
+      "title": "驾驶舱部署关键路径方案",
+      "category": "cockpit"
     },
     {
       "id": "argentojarosite-restoration-center",
@@ -14085,6 +14090,51 @@
     {
       "id": "duanshi-ledger-storage-scheme",
       "title": "军师台账落点方案（待指挥官裁）",
+      "category": "duanshi"
+    },
+    {
+      "id": "duanshi-fullchain-verdict-scheme",
+      "title": "军师全串联总判方案",
+      "category": "duanshi"
+    },
+    {
+      "id": "duanshi-gw-bus-wiring-scheme",
+      "title": "军师 gw 总线接线时点方案（待指挥官裁）",
+      "category": "duanshi"
+    },
+    {
+      "id": "erp-critical-path-scheme",
+      "title": "ERP 关键路径方案（合成样机）",
+      "category": "erp"
+    },
+    {
+      "id": "duanshi-personal-grid-auth-scheme",
+      "title": "军师个人格授权方案",
+      "category": "duanshi"
+    },
+    {
+      "id": "cockpit-unlock-set-prep",
+      "title": "驾驶舱部署解锁集预备方案",
+      "category": "cockpit"
+    },
+    {
+      "id": "erp-unlock-set-prep-scheme",
+      "title": "ERP 解锁集预备方案（合成样机）",
+      "category": "erp"
+    },
+    {
+      "id": "duanshi-critical-path-scheme",
+      "title": "军师关键路径方案（待指挥官裁）",
+      "category": "duanshi"
+    },
+    {
+      "id": "cockpit-zero-regret-prep",
+      "title": "驾驶舱零后悔预备方案",
+      "category": "cockpit"
+    },
+    {
+      "id": "duanshi-unlock-set-prep-scheme",
+      "title": "军师解锁集预备方案（待指挥官裁）",
       "category": "duanshi"
     }
   ],

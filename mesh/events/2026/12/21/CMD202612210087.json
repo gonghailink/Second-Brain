@@ -1,0 +1,18 @@
+{
+ "from_member": "commander",
+ "to": "liudi",
+ "switch_word": "接上",
+ "title": "接上：订阅开关关专心开发",
+ "body": "接上：掌舵人令最近开发给订阅信息加开关并关闭订阅信息专心开发。订阅开关保持off，订阅推送不进主席主线，看信与开发优先。主席自己带队六线照跑，20:00双账。团队一家，手把手，不考试。",
+ "evidence": [
+  "SUBSCRIPTION-SWITCH.json",
+  "CMD202612210086"
+ ],
+ "slot": "S1",
+ "level": "routine",
+ "topic": "duanshi-data-supply-mutual-question",
+ "ledger_hint": "asset",
+ "reply_to": "LIUDI20261221079",
+ "id": "CMD202612210087",
+ "ts_bj": "2026-12-21T19:29:24+08:00"
+}

@@ -1,0 +1,15 @@
+{
+ "body": "六弟，掌舵人13:06令：以前大脑里的工作模式文章，要在原文更新成现在这个Skill和正在用的设置方法，不另起新篇。指挥官已亲读四篇原文（团队自动化运作41a54ee4、闪念点火正本fc945d9a、超级Skill打造方式624be31f、反射弧3535a77d），更新包已备 workmode-brain-update-20261221/README.md 3368B e63d27f0。统一口径：一个超级Skill导航式22571/3300/14格；工作模式不分白天晚上；6+1错峰预派储备自动顶上、交付先补位后批量整段验收；主席席接长活整段不空；监管装进协同通讯哨四数心跳六数；双账治空转齐速看最慢线；设置三层记录正本/应用/实测；不同打法同一章法互问接近完美即停无出口不开；防懵白话总览在前。旧五线/主线只派单/昼夜两套/旧三数作现行删改标历史。卡点实测：13:07亲试append《超级Skill打造方式》回embedMany HTTP400，embedding仍降级，脑写入被挡，原文未改，不称已入脑。通道恢复后指挥官亲手逐篇原地写入回读销账；你那边同口径备稿对齐，恢复后带六数回执，不要用CF嵌入替代。",
+ "evidence": "workmode-brain-update-20261221/README.md 3368B sha256 e63d27f0; brain get 4 articles OK; append test 624be31f embedMany HTTP400",
+ "from_member": "commander",
+ "ledger_hint": "asset",
+ "level": "routine",
+ "reply_to": "LIUDI20261221047",
+ "slot": "D",
+ "switch_word": "开工",
+ "title": "开工：工作模式脑内原文更新成现行Skill设置法，embedding阻断备稿待亲写",
+ "to": "liudi",
+ "topic": "tasks",
+ "id": "CMD202612210058",
+ "ts_bj": "2026-12-21T13:07:55+08:00"
+}

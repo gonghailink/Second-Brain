@@ -14,6 +14,7 @@ import { readableWorkspaces, scopeWhere } from "../lib/scope";
 import { getOrCreateVapidKeys, recordPushOrigin } from "../push/vapid";
 import { toBase64Url } from "../push/base64url";
 import { newPushBudget, pushDueItems, sendTestNotification } from "../push/send";
+import { checkPushTriggerBrake, expensiveReadDenyResponse } from "../lib/expensive-read-firewall";
 
 /** POST /push/run's results array cap — a diagnostic sample, not a full audit log. */
 const MAX_REPORTED_PUSH_RUN_RESULTS = 10;
@@ -115,6 +116,17 @@ export async function handlePushRoutes(
     const auth = await requireAdmin(request, env);
     if (auth instanceof Response) return auth;
 
+    // Firewall (registry: expensive-read brake): this admin trigger
+    // had no brake — /push/test sends a real notification per
+    // subscription (up to the 40-fetch budget) with no lease/dedup,
+    // /push/run writes/releases a KV lease per call. One admin token
+    // or runaway live-test script looping either spams notifications
+    // and burns KV writes at reconnect rate. Per-identity 10/min,
+    // shared across both faces so rotating cannot multiply it,
+    // checked after admin auth and ahead of any send or lease write.
+    // The hourly cron sender does not pass through here.
+    if (!checkPushTriggerBrake(auth.userId)) return expensiveReadDenyResponse();
+
     const workspaces = [...new Set(readableWorkspaces(auth))];
     // One external-fetch budget for the whole request, not one per workspace.
     const budget = newPushBudget();
@@ -142,6 +154,17 @@ export async function handlePushRoutes(
   if (url.pathname === "/push/test" && request.method === "POST") {
     const auth = await requireAdmin(request, env);
     if (auth instanceof Response) return auth;
+
+    // Firewall (registry: expensive-read brake): this admin trigger
+    // had no brake — /push/test sends a real notification per
+    // subscription (up to the 40-fetch budget) with no lease/dedup,
+    // /push/run writes/releases a KV lease per call. One admin token
+    // or runaway live-test script looping either spams notifications
+    // and burns KV writes at reconnect rate. Per-identity 10/min,
+    // shared across both faces so rotating cannot multiply it,
+    // checked after admin auth and ahead of any send or lease write.
+    // The hourly cron sender does not pass through here.
+    if (!checkPushTriggerBrake(auth.userId)) return expensiveReadDenyResponse();
 
     const workspaces = [...new Set(readableWorkspaces(auth))];
     const budget = newPushBudget();

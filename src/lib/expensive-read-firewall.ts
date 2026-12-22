@@ -96,7 +96,17 @@
  * face, with no brake. They share one bucket at 120/min: a gateway
  * revalidating a stable prompt prefix with ETags gets ample room,
  * while a miss-forcing loop is bounded and rotating faces cannot
- * multiply the allowance.
+ * multiply the allowance. The admin push triggers (POST /push/run,
+ * POST /push/test) are the same shape off the read path: test sends a
+ * real notification to every readable subscription (up to the
+ * 40-fetch per-request budget) with no lease and no dedup, and run
+ * fires the hourly sender on demand, writing and releasing a KV
+ * lease per call — neither had a brake, so one admin token or a
+ * runaway live-test script loops notification spam, external fetches
+ * and KV writes (the 1,000/day free allowance) at reconnect rate.
+ * They share one bucket at 10/min (explicit manual live-test actions
+ * like export; the hourly cron sender does not pass through here and
+ * is unaffected), so rotating faces cannot multiply the allowance.
  * Per-isolate burst brake,
  * same MembershipRateLimiter as the membership/cockpit faces;
  * distributed quota still belongs to CF edge rules (commander, unset).
@@ -119,6 +129,7 @@ export const GRAPH_VIEW_LIMIT_PER_MINUTE = 60;
 export const ADMIN_BATCH_LIMIT_PER_MINUTE = 10;
 export const BRIEF_LIMIT_PER_MINUTE = 30;
 export const PROMPT_CAPSULE_LIMIT_PER_MINUTE = 120;
+export const PUSH_TRIGGER_LIMIT_PER_MINUTE = 10;
 
 const exportLimiter = new MembershipRateLimiter(EXPORT_LIMIT_PER_MINUTE);
 const tagCountsLimiter = new MembershipRateLimiter(TAG_COUNTS_LIMIT_PER_MINUTE);
@@ -136,6 +147,7 @@ const graphViewLimiter = new MembershipRateLimiter(GRAPH_VIEW_LIMIT_PER_MINUTE);
 const adminBatchLimiter = new MembershipRateLimiter(ADMIN_BATCH_LIMIT_PER_MINUTE);
 const briefLimiter = new MembershipRateLimiter(BRIEF_LIMIT_PER_MINUTE);
 const promptCapsuleLimiter = new MembershipRateLimiter(PROMPT_CAPSULE_LIMIT_PER_MINUTE);
+const pushTriggerLimiter = new MembershipRateLimiter(PUSH_TRIGGER_LIMIT_PER_MINUTE);
 
 /** True when this identity may run another whole-brain export now. */
 export function checkExportBrake(
@@ -261,6 +273,17 @@ export function checkBriefBrake(
 export function checkPromptCapsuleBrake(
   userId: string,
   limiter: MembershipRateLimiter = promptCapsuleLimiter,
+): boolean {
+  return limiter.check(userId);
+}
+
+/**
+ * True when this identity may fire another admin push trigger now
+ * (POST /push/run and /push/test share this bucket).
+ */
+export function checkPushTriggerBrake(
+  userId: string,
+  limiter: MembershipRateLimiter = pushTriggerLimiter,
 ): boolean {
   return limiter.check(userId);
 }

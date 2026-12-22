@@ -29,6 +29,7 @@ import {
   checkAdminBatchBrake,
   checkBriefBrake,
   checkPromptCapsuleBrake,
+  checkPushTriggerBrake,
   expensiveReadDenyResponse,
   EXPORT_LIMIT_PER_MINUTE,
   TAG_COUNTS_LIMIT_PER_MINUTE,
@@ -46,6 +47,7 @@ import {
   ADMIN_BATCH_LIMIT_PER_MINUTE,
   BRIEF_LIMIT_PER_MINUTE,
   PROMPT_CAPSULE_LIMIT_PER_MINUTE,
+  PUSH_TRIGGER_LIMIT_PER_MINUTE,
 } from "../../src/lib/expensive-read-firewall";
 import { MembershipRateLimiter } from "../../src/lib/membership-firewall";
 
@@ -233,6 +235,17 @@ describe("expensive-read brake", () => {
     expect(checkPromptCapsuleBrake("usr-b", limiter)).toBe(true);
     expect(PROMPT_CAPSULE_LIMIT_PER_MINUTE).toBeGreaterThan(BRIEF_LIMIT_PER_MINUTE);
     expect(checkBriefBrake("usr-a")).toBe(true);
+  });
+
+  it("admin push triggers share one tight bucket, separate from capsule", () => {
+    const limiter = new MembershipRateLimiter(PUSH_TRIGGER_LIMIT_PER_MINUTE);
+    for (let i = 0; i < PUSH_TRIGGER_LIMIT_PER_MINUTE; i++) {
+      expect(checkPushTriggerBrake("usr-a", limiter)).toBe(true);
+    }
+    expect(checkPushTriggerBrake("usr-a", limiter)).toBe(false);
+    expect(checkPushTriggerBrake("usr-b", limiter)).toBe(true);
+    expect(PUSH_TRIGGER_LIMIT_PER_MINUTE).toBeLessThan(PROMPT_CAPSULE_LIMIT_PER_MINUTE);
+    expect(checkPromptCapsuleBrake("usr-a")).toBe(true);
   });
 
   it("deny response is 429 private no-store, Retry-After, no CORS wildcard", async () => {

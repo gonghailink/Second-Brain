@@ -5,6 +5,8 @@ import {
   createCockpitNavigationLimiter,
   COCKPIT_LOGOUT_LIMIT_PER_MINUTE,
   createCockpitLogoutLimiter,
+  COCKPIT_SESSION_MISS_LIMIT_PER_MINUTE,
+  createCockpitSessionMissLimiter,
   isCockpitSessionId,
   decideGate,
   isCockpitLoginRequest,
@@ -146,5 +148,22 @@ describe("cockpit gate", () => {
     expect(isCockpitSessionId("g".repeat(64))).toBe(false);
     expect(isCockpitSessionId("")).toBe(false);
     expect(isCockpitSessionId(null)).toBe(false);
+  });
+  it("session-miss brake: 60 failed gate KV reads/min per IP, failure-only", () => {
+    // The gate resolves the session cookie with a KV get on every
+    // cockpit request. Login/logout/navigation all brake, the gate
+    // read did not: a well-formed fake sid loop burned one KV read
+    // per request at reconnect rate, unauthenticated. Failure-only
+    // (peek isBlocked before the get, record only misses) so a live
+    // session's subresource burst never counts.
+    let t = 3_000_000;
+    const limiter = createCockpitSessionMissLimiter(() => t);
+    expect(COCKPIT_SESSION_MISS_LIMIT_PER_MINUTE).toBe(60);
+    expect(limiter.isBlocked("203.0.113.1")).toBe(false);
+    for (let i = 0; i < 60; i++) expect(limiter.check("203.0.113.1")).toBe(true);
+    expect(limiter.isBlocked("203.0.113.1")).toBe(true);
+    expect(limiter.isBlocked("203.0.113.2")).toBe(false);
+    t += 60_000;
+    expect(limiter.isBlocked("203.0.113.1")).toBe(false);
   });
 });

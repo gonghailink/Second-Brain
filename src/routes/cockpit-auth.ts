@@ -15,6 +15,7 @@ import {
   clearCookieHeader,
   cockpitLogoutLimiter,
   cockpitNavigationLimiter,
+  cockpitSessionMissLimiter,
   isCockpitSessionId,
   decideGate,
   isAdminCockpitPath,
@@ -301,9 +302,23 @@ export async function handleCockpitRoutes(
   }
 
   const sid = parseCookie(request.headers.get("cookie"), COCKPIT_COOKIE);
-  const session = isCockpitSessionId(sid)
-    ? parseSession(await cenv.OAUTH_KV.get(SESSION_KV_PREFIX + sid))
-    : null;
+  // Firewall: the gate session KV read is failure-braked per IP —
+  // a well-formed fake sid loop otherwise burns one KV read per
+  // request unauthenticated (login/logout/navigation all brake,
+  // this read did not). Peek before the get, record only misses
+  // (absent/expired session); a live session never counts, and
+  // absent/malformed cookies never reach KV or the brake.
+  let session: CockpitSession | null = null;
+  if (isCockpitSessionId(sid)) {
+    const ip = request.headers.get("cf-connecting-ip") ?? "unknown";
+    if (cockpitSessionMissLimiter.isBlocked(ip)) {
+      return jsonError(429, "rate_limited");
+    }
+    session = parseSession(await cenv.OAUTH_KV.get(SESSION_KV_PREFIX + sid));
+    if (!session || session.exp <= Math.floor(Date.now() / 1000)) {
+      cockpitSessionMissLimiter.check(ip);
+    }
+  }
   const decision = decideGate(
     url.pathname,
     session,

@@ -42,6 +42,25 @@ export function createCockpitLogoutLimiter(
 }
 export const cockpitLogoutLimiter = createCockpitLogoutLimiter();
 
+/** Per-IP failure-only brake for the gate session KV read. Every
+ *  cockpit request resolves the session cookie with one KV get;
+ *  login/logout/navigation all brake, the gate read did not — a
+ *  well-formed fake sid loop burned one KV read per request at
+ *  reconnect rate, unauthenticated (malformed sids already never
+ *  reach KV). Failure-only: peek isBlocked before the get and record
+ *  only misses (absent/expired session), so a live session's
+ *  subresource burst never counts; once the allowance is spent the
+ *  refusal lands before KV. 60 misses/min per IP is ample for an
+ *  expired-cookie browser behind a NAT. Per-isolate best-effort,
+ *  same honest limit as the other brakes. */
+export const COCKPIT_SESSION_MISS_LIMIT_PER_MINUTE = 60;
+export function createCockpitSessionMissLimiter(
+  now: () => number = Date.now,
+): MembershipRateLimiter {
+  return new MembershipRateLimiter(COCKPIT_SESSION_MISS_LIMIT_PER_MINUTE, now);
+}
+export const cockpitSessionMissLimiter = createCockpitSessionMissLimiter();
+
 /** Session ids are minted as 32 random bytes in lowercase hex
  *  (handleLogin). Anything else in the cookie can never name a
  *  session, so it must not reach KV as a get/delete key at all. */

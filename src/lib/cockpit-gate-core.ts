@@ -1,5 +1,6 @@
 // Cockpit gate core — pure logic, no bindings. Ruling 2026-12-22: session 7d,
 // member full access, admin superset (admin-only /cockpit/admin*).
+import { MembershipRateLimiter } from "./membership-firewall";
 export const COCKPIT_COOKIE = "sb_cockpit";
 export const SESSION_TTL_SECONDS = 7 * 24 * 3600;
 export const SESSION_KV_PREFIX = "cockpit-session:";
@@ -7,6 +8,22 @@ export const LOGIN_RATE_LIMIT = 10; // attempts per window per IP
 export const LOGIN_RATE_WINDOW_SECONDS = 600;
 export const LOGIN_MAX_BODY_BYTES = 4096;
 export const LOGIN_MAX_TOKEN_CHARS = 512;
+
+/** Per-session-user brake for cockpit navigation. Navigation re-reads
+ *  the users row (D1 survival line) and forwards to the asset layer;
+ *  status/intent/ticket/generic-API all brake per user before their
+ *  re-reads, navigation did not — one session rotating IPs could burn
+ *  the re-read plus asset fetch unbounded. 60/min is ample for human
+ *  page loads/reloads; subresources carry no D1 read and stay
+ *  unbraked. Checked before the re-read, keyed by session userId.
+ *  Per-isolate best-effort, same honest limit as the other brakes. */
+export const COCKPIT_NAVIGATION_LIMIT_PER_MINUTE = 60;
+export function createCockpitNavigationLimiter(
+  now: () => number = Date.now,
+): MembershipRateLimiter {
+  return new MembershipRateLimiter(COCKPIT_NAVIGATION_LIMIT_PER_MINUTE, now);
+}
+export const cockpitNavigationLimiter = createCockpitNavigationLimiter();
 
 /** Login POST face check: the login page is a same-origin browser fetch,
  *  so a missing/foreign Origin or a non-JSON content type is not the

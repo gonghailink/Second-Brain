@@ -13,6 +13,7 @@ import {
   SESSION_KV_PREFIX,
   SESSION_TTL_SECONDS,
   clearCookieHeader,
+  cockpitNavigationLimiter,
   decideGate,
   isAdminCockpitPath,
   isCockpitPath,
@@ -363,6 +364,14 @@ export async function handleCockpitRoutes(
         return jsonError(405, "method_not_allowed");
       }
       if (isNavigationRequest(request)) {
+        // Firewall: navigation brake before the users-row re-read
+        // (same order as status/intent/ticket/API faces) — the
+        // re-read is a D1 read, so a brake after it would still let
+        // one session rotating IPs burn it plus the asset fetch
+        // unbounded. Subresources skip both brake and re-read.
+        if (!cockpitNavigationLimiter.check(decision.session.userId)) {
+          return jsonError(429, "rate_limited");
+        }
         let effective: CockpitSession | null;
         try {
           const row = await cenv.DB.prepare(

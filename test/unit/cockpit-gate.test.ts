@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  COCKPIT_NAVIGATION_LIMIT_PER_MINUTE,
   LOGIN_MAX_TOKEN_CHARS,
+  createCockpitNavigationLimiter,
   decideGate,
   isCockpitLoginRequest,
   isSameOriginJsonRequest,
@@ -103,5 +105,20 @@ describe("cockpit gate", () => {
     expect(parseLoginToken(JSON.stringify({ token: "x".repeat(LOGIN_MAX_TOKEN_CHARS) }))).toHaveLength(LOGIN_MAX_TOKEN_CHARS);
     expect(parseLoginToken("not-json")).toBeNull();
     expect(parseLoginToken('["token"]')).toBeNull();
+  });
+  it("navigation brake: 60/min per session user, separate users, window resets", () => {
+    // Navigation re-reads the users row (D1) and forwards to the asset
+    // layer; every data face brakes per user before its re-read, the
+    // navigation face did not — one session rotating IPs could burn
+    // the re-read + asset fetch unbounded. Subresources carry no D1
+    // read and stay unbraked (route checks navigation only).
+    let t = 1_000_000;
+    const limiter = createCockpitNavigationLimiter(() => t);
+    expect(COCKPIT_NAVIGATION_LIMIT_PER_MINUTE).toBe(60);
+    for (let i = 0; i < 60; i++) expect(limiter.check("usr-m")).toBe(true);
+    expect(limiter.check("usr-m")).toBe(false);
+    expect(limiter.check("usr-a")).toBe(true);
+    t += 60_000;
+    expect(limiter.check("usr-m")).toBe(true);
   });
 });

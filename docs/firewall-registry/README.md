@@ -1,0 +1,52 @@
+# 防火墙登记册
+
+> 掌舵人 2026-12-22 19:25 令：我们在哪里设置了防火墙都要记录好，不然到时不知道怎么回事。
+> 本册是防火墙位置、作用、状态、验收的唯一登记。新增/修改/部署防火墙，必须同步更新本册；大脑文章待 embedding 恢复后由指挥官亲写回读，登记入脑前不冒充已入脑。
+
+## 总口径
+
+- 母体自带：防火墙 + 支付系统 + 总线系统 + 主大脑母舰 + 数据总线。
+- 会员/套餐藏在母体里面，只拉一条线到母体驾驶舱；不把会员系统暴露到外面，防黑客攻击。
+- 开关归会员件；总线不设数据开关，只验票、路由、审计。
+- 当前真状态（2026-12-22 19:25 核）：下列新防火墙代码已入仓/本地提交，但母体与 gw 新版尚未部署，生产仍是旧版；`price=null`、`sellable=0`、真支付未开。
+
+## 一、母体面（second-brain 仓）
+
+| 位置 | 文件 | 做什么 | 提交 | 状态 |
+|---|---|---|---|---|
+| 母体全站安全头 | `src/lib/security-headers.ts`、`public/_headers`、`src/index.ts` 唯一出口 | CSP、X-Frame DENY、nosniff、Referrer no-referrer、Permissions 全关、HSTS（https） | `9b604ecf` | 已推仓，未部署；生产根页安全头仍缺 |
+| 会员防火墙闸 | `src/lib/membership-firewall.ts` | 对外只放三条窄口：驾驶舱建购买意图、看本人会员状态、渠道签名 webhook；内部面 grant/admin/db/orders/direct_grant 通用 404，不泄存在性；客户端塞权益字段拒绝；探针路径 404；限流刹车 | `e2816f90`，挂入口 `852abd1d` | 已推仓，未部署 |
+| 会员三条窄口路由 | `src/lib/membership-routes-core.ts`、`src/routes/cockpit-auth.ts` | status 只回本人；intent 目录空/价 null/无渠道 503 fail-closed，不发权益；webhook 在会话门前但无签名/无验签器 fail-closed | `fd7b5588` | 已推仓，未部署 |
+| Stripe webhook 验签 | `src/lib/stripe-webhook-verify.ts`、`src/env.ts` 的 `STRIPE_WEBHOOK_SECRET` 声明 | HMAC-SHA256、300 秒容忍、多密钥轮换、常时比较；无密钥/错签/过期全拒 | `cca99bea` | 已推仓，未注密钥，未部署；apply 未接，webhook 仍 503 |
+| 驾驶舱取票面 | `src/lib/panel-ticket-core.ts`、`public/js/panel-ticket-client.js` | 母体服务端签 5 分钟能力票，面板只拿短票；亮灯 = 会员开关 ∩ gw 角色，防假亮 | `e81ee53c`、`27d9136b`、`6fecd5db` | 已推仓，未部署；`CAPABILITY_TICKET_SECRET` 未注入母体+gw |
+
+## 二、总线面（octafuse-gateway 仓，分支 upgrade-2.23-20261218）
+
+| 位置 | 文件 | 做什么 | 提交 | 状态 |
+|---|---|---|---|---|
+| gw proxy 安全头 | `packages/proxy/src/middleware/security-headers.ts` | API 默认 CSP `default-src 'none'`、frame-ancestors none、X-Frame DENY、nosniff、Referrer、Permissions、https HSTS；错误/404/CORS 预检同带；自设头不覆盖；101 不改头 | `684f8403` | 本地提交，未推仓，未部署；生产 gw 仍 `1dbea6a0` 版 |
+| gw-admin 安全头 | `packages/admin/lib/security-headers.ts`、`packages/admin/worker.ts`、`packages/admin/next.config.mjs` | 后台 CSP、frame-ancestors none、X-Frame DENY、nosniff、Referrer、Permissions、https HSTS；剥 `x-powered-by` 框架指纹 | `cf58cc97` | 本地提交，未推仓，未部署；生产 admin 安全头仍缺 |
+| gw 验票寿命天花板 | `packages/proxy/src/routes/engines.ts` | 票寿命 ≤10 分钟、恰两段、caps 类型/数量校验、未来 iat 拒、畸形票拒 | `61084a3a` | 本地提交，未推仓，未部署 |
+| gw 票面工作区绑定 | `packages/proxy/src/routes/engines.ts` | 票面 `ws` 必须验 `sub` 是该工作区成员，非成员 403；semantic 按票面工作区收窄 | `9b6c6afd` | 本地提交，未推仓，未部署 |
+
+## 三、还没设的（明标，不冒充）
+
+- Cloudflare 边缘 WAF / HSTS / 限流规则：账号级设置，指挥官亲手，未设。
+- `CAPABILITY_TICKET_SECRET`：母体+gw 同值注入，指挥官亲手，未注；票面未通前 API key/MCP 面不受影响。
+- `STRIPE_WEBHOOK_SECRET` 与真支付：保留域，未注、未开；定价未定，目录空。
+- 母体部署：须用 v3 个人部署模板填 DB/OAUTH_KV 两 ID 后 `sh deploy-personal.sh`，裸 `npm run deploy` 不许；未部署。
+- gw 分支推仓：走 workflow 权限凭证，指挥官亲手；未推。
+
+## 四、部署后验收（逐项打勾才算生效）
+
+1. 母体根页/cockpit 五安全头齐全；取票客户端 200；未登录取票非 404。
+2. 登录取票 200 → semantic 真调用带 execution.hash → locked 403 → 伪造/过期/长命票 401 → 他人工作区票 403。
+3. 会员内部面 grant/admin/db/orders/direct_grant 外网仍通用 404；intent 未登录拒；webhook 无签名拒、无验签器 503。
+4. gw `/health`、`/engines` 安全头齐全；gw-admin 引擎器官栏目安全头齐全、`x-powered-by` 消失、页面不破版。
+5. 验收探针全过后，更新本册状态为已部署，并登记版本号与回滚点。
+
+## 五、维护律
+
+- 新增防火墙：先登记本册（位置/文件/作用/提交/状态），再施工；部署后回读生产并更新状态。
+- 改防火墙：同批更新本册，不许代码与登记漂移。
+- 本册与大脑正本对齐：embedding 恢复后指挥官亲写大脑文章并回读销书办。

@@ -73,6 +73,15 @@ describe("POST /push/subscribe", () => {
     for (const endpoint of [
       "http://push.example.com/s1",
       "https://user:pass@push.example.com/s1",
+      // Private/loopback literal endpoints: the sender POSTs verbatim,
+      // so a planted one aims the Worker at internal addresses (SSRF),
+      // the same shape the calendar feed check refuses.
+      "https://127.0.0.1/s1",
+      "https://10.0.0.5/s1",
+      "https://192.168.1.1/s1",
+      "https://169.254.169.254/latest/meta-data",
+      "https://[::1]/s1",
+      "https://localhost/s1",
       "not a url",
       `https://push.example.com/${"a".repeat(2048)}`,
     ]) {

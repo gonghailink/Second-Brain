@@ -15,6 +15,7 @@ import { getOrCreateVapidKeys, recordPushOrigin } from "../push/vapid";
 import { toBase64Url } from "../push/base64url";
 import { newPushBudget, pushDueItems, sendTestNotification } from "../push/send";
 import { checkEntryWriteBrake, checkPushTriggerBrake, checkVapidKeyBrake, expensiveReadDenyResponse } from "../lib/expensive-read-firewall";
+import { isPublicHttpsUrl } from "../lib/public-https-url";
 
 /** POST /push/run's results array cap — a diagnostic sample, not a full audit log. */
 const MAX_REPORTED_PUSH_RUN_RESULTS = 10;
@@ -40,9 +41,11 @@ const BASE64URL = /^[A-Za-z0-9_-]+={0,2}$/;
 // an unvalidated endpoint let any member plant an http:// or
 // credentialed URL for the Worker to POST to, and the whole caller
 // object was stored as-is — extra fields up to the 2MiB body cap
-// landed in the subscription row. Only a bounded https endpoint
-// with bounded base64url keys is a subscription; only those three
-// fields are stored.
+// landed in the subscription row. Only a bounded public https
+// endpoint (no credentials, no loopback/private literal — a planted
+// one aims the sender's POST at internal addresses, the SSRF shape
+// the calendar feed check refuses) with bounded base64url keys is a
+// subscription; only those three fields are stored.
 function validSubscription(body: SubscriptionBody): body is Required<SubscriptionBody> & { subscription: { endpoint: string; keys: { p256dh: string; auth: string } } } {
   const sub = body.subscription;
   if (!sub || typeof sub.endpoint !== "string" || sub.endpoint.length > PUSH_ENDPOINT_MAX_CHARS) return false;
@@ -52,7 +55,7 @@ function validSubscription(body: SubscriptionBody): body is Required<Subscriptio
   } catch {
     return false;
   }
-  if (endpoint.protocol !== "https:" || endpoint.username || endpoint.password) return false;
+  if (!isPublicHttpsUrl(endpoint)) return false;
   return !!sub.keys
     && typeof sub.keys.p256dh === "string" && sub.keys.p256dh.length <= PUSH_P256DH_MAX_CHARS && BASE64URL.test(sub.keys.p256dh)
     && typeof sub.keys.auth === "string" && sub.keys.auth.length <= PUSH_AUTH_MAX_CHARS && BASE64URL.test(sub.keys.auth);

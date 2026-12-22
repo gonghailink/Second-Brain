@@ -20,6 +20,7 @@ import type {
   SyncOutcome,
 } from "./framework";
 import { ItemMapDeltas, loadIntegration, updateIntegration } from "./framework";
+import { isPublicHttpsUrl } from "../lib/public-https-url";
 
 // ── Tunable constants ──────────────────────────────────────────────────────
 const DAY_MS = 86_400_000;
@@ -498,27 +499,7 @@ const ICS_FETCH_HEADERS = {
 function assertPublicHttpsUrl(u: URL): void {
   if (u.protocol !== "https:") throw new Error("Calendar link must be an https:// or webcal:// URL.");
   if (u.username || u.password) throw new Error("Calendar link must not contain credentials.");
-  const host = u.hostname.toLowerCase().replace(/^\[|\]$/g, "").replace(/%.*$/, "");
-  if (host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local")) {
-    throw new Error("Calendar link must be a public https:// URL.");
-  }
-  const v4 = host.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
-  if (v4) {
-    const [a, b] = [Number(v4[1]), Number(v4[2])];
-    const priv =
-      a === 0 || a === 10 || a === 127 || a >= 224 ||
-      (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) ||
-      (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127) ||
-      (a === 198 && (b === 18 || b === 19));
-    if (priv) throw new Error("Calendar link must be a public https:// URL.");
-  }
-  if (host.includes(":")) {
-    const priv =
-      host === "::" || host === "::1" ||
-      /^f[cd]/.test(host) || /^fe[89ab]/.test(host) || host.startsWith("ff") ||
-      host.startsWith("2001:db8");
-    if (priv) throw new Error("Calendar link must be a public https:// URL.");
-  }
+  if (!isPublicHttpsUrl(u)) throw new Error("Calendar link must be a public https:// URL.");
 }
 
 function normalizeUrl(raw: string): string {

@@ -13,6 +13,7 @@ import { vapidAuthHeader } from "./vapid";
 import { fromBase64Url } from "./base64url";
 import { OWED_TO_ME_TAG, COUNTERPARTY_TAG_PREFIX, counterpartyName } from "../commitments/direction";
 import { reviewLabel } from "../decisions/capture";
+import { isPublicHttpsUrl } from "../lib/public-https-url";
 
 // Literal for now, not imported from a shared reserved-tag list: Track 7's
 // Lane A (src/tags/t7.ts) owns that list and lands separately. Reconcile once
@@ -383,11 +384,12 @@ async function sendOne(env: Env, sub: PushSubscriptionRow, payload: Record<strin
   try {
     // Inside the try: a malformed stored subscription is one failed send, never an aborted run.
     const subscription = JSON.parse(sub.subscription_json) as { endpoint: string; keys: { p256dh: string; auth: string } };
-    // Firewall: subscribe now only stores bounded https endpoints,
-    // but rows planted before that check must not make the sender
-    // POST to an http:// or credentialed URL either.
+    // Firewall: subscribe now only stores bounded public https
+    // endpoints, but rows planted before that check must not make
+    // the sender POST to an http://, credentialed, or
+    // loopback/private-literal URL either.
     const endpoint = new URL(subscription.endpoint);
-    if (endpoint.protocol !== "https:" || endpoint.username || endpoint.password) {
+    if (!isPublicHttpsUrl(endpoint)) {
       return { result: "failed", httpStatus: null };
     }
     const encrypted = await encryptWebPush({
@@ -405,10 +407,18 @@ async function sendOne(env: Env, sub: PushSubscriptionRow, payload: Record<strin
         Authorization: await vapidAuthHeader(env, subscription.endpoint),
       },
       body: encrypted.body,
+      // Real push services answer 201 directly; following a redirect
+      // would let a planted public endpoint bounce the POST (VAPID
+      // header and all) to an http:// or private-literal target the
+      // check above never saw.
+      redirect: "manual",
     });
   } catch {
     return { result: "failed", httpStatus: null };
   }
+  // Only the status is read; cancel the body so a planted endpoint
+  // cannot hold the connection open streaming at the isolate.
+  await res.body?.cancel().catch(() => {});
   if (res.status === 404 || res.status === 410) return { result: "gone", httpStatus: res.status };
   return { result: res.ok ? "ok" : "failed", httpStatus: res.status };
 }

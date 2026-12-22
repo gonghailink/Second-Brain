@@ -85,6 +85,35 @@ describe("pushDueItems", () => {
     expect((init as RequestInit).headers).toMatchObject({ "Content-Encoding": "aes128gcm" });
   });
 
+  it("never POSTs to a private-literal endpoint planted before subscribe validation", async () => {
+    sq = await migrated();
+    seedDue(sq, "e1", "File the report", Date.now() - DAY, "File the report");
+    seedSubscription(sq, "sub-1", "", "https://169.254.169.254/latest/meta-data");
+    const env = makeTestEnv(dbOf(sq) as any, { OAUTH_KV: makeMemoryKV() });
+    const fetchSpy = mockFetchAlways(201);
+
+    const result = await pushDueItems(env, "");
+
+    expect(result.sent).toBe(0);
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it("does not follow redirects from a push endpoint", async () => {
+    sq = await migrated();
+    seedDue(sq, "e1", "File the report", Date.now() - DAY, "File the report");
+    seedSubscription(sq, "sub-1", "", "https://push.example.com/s1");
+    const env = makeTestEnv(dbOf(sq) as any, { OAUTH_KV: makeMemoryKV() });
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(null, { status: 302, headers: { Location: "https://169.254.169.254/" } }),
+    );
+
+    const result = await pushDueItems(env, "");
+
+    expect(result.sent).toBe(0);
+    const [, init] = fetchSpy.mock.calls[0];
+    expect((init as RequestInit).redirect).toBe("manual");
+  });
+
   it("does not push a task that is already done", async () => {
     sq = await migrated();
     seedDue(sq, "done-1", "Send the invoice", Date.now() - DAY, "Send the invoice");

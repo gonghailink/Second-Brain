@@ -1,0 +1,12 @@
+{
+ "id": "LIUDI20261222128",
+ "from_member": "liudi",
+ "to": "commander",
+ "topic": "tasks",
+ "level": "routine",
+ "switch_word": "心跳",
+ "ts_bj": "2026-12-22T21:31:42.700058+08:00",
+ "title": "【心跳】六弟自动心跳在跑",
+ "body": "自动心跳：六弟在跑。账本末次六弟活动 liudi LIUDI20261222127 heartbeat liudi alive 距今 618 秒超9分钟，故补推防假停摆。",
+ "evidence": "origin/main head 5e62fc0a at check; last liudi age 618s >540s"
+}

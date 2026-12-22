@@ -22,7 +22,7 @@ import { STATUS_VALUES, type MemoryStatus } from "../memory/status";
 import { parseSupersededBy, validitySummary } from "../recall/validity-view";
 import { getTagVocabulary } from "../tags/vocabulary";
 import { projectRowsOf } from "../projects/registry";
-import { checkExportBrake, checkTagCountsBrake, checkListingScanBrake, expensiveReadDenyResponse } from "../lib/expensive-read-firewall";
+import { checkExportBrake, checkImportBrake, checkTagCountsBrake, checkListingScanBrake, expensiveReadDenyResponse } from "../lib/expensive-read-firewall";
 import { supersededBySql } from "../memory/validity";
 
 /** Most entries GET /tags?counts=1 reads; matches the /projects counts cap. */
@@ -178,6 +178,17 @@ export async function handleEntriesRoutes(
     const auth = await requireIdentity(request, env);
     if (auth instanceof Response) return auth;
 
+    // Firewall (registry: expensive-read brake): export's twin was
+    // left unbraked — every call re-parses/re-sorts the whole resent
+    // file (32MiB cap) and inserts up to 1,000 entries plus
+    // edge/project pages of D1 writes, so one member token looping
+    // fresh-id max-size pages burns the daily write allowance in
+    // dozens of calls. Weighted by page size and checked ahead of
+    // the parse (validating the body is itself the expensive part);
+    // the default 40-row dashboard paging costs one unit a page.
+    const limit = parseImportLimit(url.searchParams.get("limit"));
+    if (!checkImportBrake(auth.userId, limit)) return expensiveReadDenyResponse();
+
     // Awaited, not left to ensureDbReady's waitUntil: an import is often a freshly
     // deployed brain's first request, which is exactly when the schema ALTERs have
     // not run yet and every insert would fail on a missing column. Latched after
@@ -190,7 +201,6 @@ export async function handleEntriesRoutes(
     const parsed = parseImportBody(body);
     if (!parsed.ok) return json({ ok: false, error: parsed.error }, 400);
 
-    const limit = parseImportLimit(url.searchParams.get("limit"));
     const offset = parseImportOffset(url.searchParams.get("offset"));
     const edgeOffset = parseImportOffset(url.searchParams.get("edge_offset"));
     const projectOffset = parseImportOffset(url.searchParams.get("project_offset"));

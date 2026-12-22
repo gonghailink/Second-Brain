@@ -169,7 +169,18 @@
  * rate. They share one bucket at 10/min (legitimate drains are
  * latency-bound by their own batch, like the admin batch-AI faces),
  * so rotating actions or providers cannot multiply the allowance;
- * the cheap layer switch stays unbraked.
+ * the cheap layer switch stays unbraked. POST /import is
+ * GET /export's twin and was left when export was braked: every
+ * call re-parses and re-sorts the whole resent file (32MiB body
+ * cap) and inserts a page of up to 1,000 entries plus edge/project
+ * pages, each row a D1 write against the 100k/day free allowance,
+ * so one member token looping fresh-id max-size pages burns the
+ * survival line in dozens of calls. Its bucket is weighted by
+ * page size — 150 units/min, a default 40-row page costing 1 unit
+ * (the documented dashboard restore of a 5,000-entry file is ~125
+ * sequential default pages) and a limit=1000 page costing 25 — so
+ * legitimate paging keeps working while a loop is bounded to
+ * roughly 6,000 imported rows a minute per identity per isolate.
  * Per-isolate burst brake,
  * same MembershipRateLimiter as the membership/cockpit faces;
  * distributed quota still belongs to CF edge rules (commander, unset).
@@ -199,6 +210,9 @@ export const DECISIONS_LIMIT_PER_MINUTE = 60;
 export const LISTING_SCAN_LIMIT_PER_MINUTE = 60;
 export const ANNOUNCE_LIMIT_PER_MINUTE = 10;
 export const INTEGRATION_BATCH_LIMIT_PER_MINUTE = 10;
+/** Weighted units/min for POST /import; one unit per 40 page rows. */
+export const IMPORT_LIMIT_UNITS_PER_MINUTE = 150;
+export const IMPORT_PAGE_UNIT_ROWS = 40;
 
 const exportLimiter = new MembershipRateLimiter(EXPORT_LIMIT_PER_MINUTE);
 const tagCountsLimiter = new MembershipRateLimiter(TAG_COUNTS_LIMIT_PER_MINUTE);
@@ -223,6 +237,7 @@ const decisionsLimiter = new MembershipRateLimiter(DECISIONS_LIMIT_PER_MINUTE);
 const listingScanLimiter = new MembershipRateLimiter(LISTING_SCAN_LIMIT_PER_MINUTE);
 const announceLimiter = new MembershipRateLimiter(ANNOUNCE_LIMIT_PER_MINUTE);
 const integrationBatchLimiter = new MembershipRateLimiter(INTEGRATION_BATCH_LIMIT_PER_MINUTE);
+const importLimiter = new MembershipRateLimiter(IMPORT_LIMIT_UNITS_PER_MINUTE);
 
 /** True when this identity may run another whole-brain export now. */
 export function checkExportBrake(
@@ -428,6 +443,19 @@ export function checkIntegrationBatchBrake(
   limiter: MembershipRateLimiter = integrationBatchLimiter,
 ): boolean {
   return limiter.check(userId);
+}
+
+/**
+ * True when this identity may run another import page now, charged
+ * by page size (one unit per IMPORT_PAGE_UNIT_ROWS rows, rounded
+ * up) so rotating page sizes cannot multiply the allowance.
+ */
+export function checkImportBrake(
+  userId: string,
+  pageLimit: number,
+  limiter: MembershipRateLimiter = importLimiter,
+): boolean {
+  return limiter.check(userId, Math.max(1, Math.ceil(pageLimit / IMPORT_PAGE_UNIT_ROWS)));
 }
 
 /** Private, no-store 429 — never cached, never the shared CORS wildcard. */

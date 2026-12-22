@@ -268,7 +268,10 @@ export class MembershipRateLimiter {
     if (!cur || this.now() - cur.windowStart >= 60_000) return false;
     return cur.count >= this.limitPerMinute;
   }
-  check(key: string): boolean {
+  /** Record one hit of `cost` units (default 1; weighted faces like
+   *  POST /import charge by page size so a max-size page cannot buy
+   *  the same allowance as a default-size one). */
+  check(key: string, cost = 1): boolean {
     const t = this.now();
     const cur = this.hits.get(key);
     if (!cur || t - cur.windowStart >= 60_000) {
@@ -282,10 +285,10 @@ export class MembershipRateLimiter {
           this.hits.delete(oldest);
         }
       }
-      this.hits.set(key, { windowStart: t, count: 1 });
-      return true;
+      this.hits.set(key, { windowStart: t, count: cost });
+      return cost <= this.limitPerMinute;
     }
-    cur.count += 1;
+    cur.count += cost;
     return cur.count <= this.limitPerMinute;
   }
 }

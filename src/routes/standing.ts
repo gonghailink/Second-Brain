@@ -14,6 +14,7 @@ import { lookupActorLabels, resolveActorLabel } from "../lib/actors";
 import { isHeld } from "../quarantine/tags";
 import { readStandingCaches, type StandingCacheConfig } from "../standing/cache";
 import { currentValidityAt } from "../memory/validity";
+import { checkStandingBrake, expensiveReadDenyResponse } from "../lib/expensive-read-firewall";
 
 export async function handleStandingRoutes(
   request: Request,
@@ -31,6 +32,14 @@ export async function handleStandingRoutes(
     if (workspace instanceof Response) return workspace;
     const team = readTeamQueryParam(url, identity, workspace);
     if (team instanceof Response) return team;
+
+    // Firewall (registry: expensive-read brake): instr(lower(tags), …)
+    // cannot use a tag index, so the query below visits every scoped
+    // entry before its LIMIT, then bulk-reads standing caches. One
+    // member token looping it burns D1 reads at reconnect rate and IP
+    // rotation does not help. Per-identity, after parameter validation
+    // (bad parameters do not burn allowance), ahead of config/cache/scan.
+    if (!checkStandingBrake(identity.userId)) return expensiveReadDenyResponse();
 
     const cfg = await resolveConfig(env);
     const readScope = { layer: workspace, teamId: team };

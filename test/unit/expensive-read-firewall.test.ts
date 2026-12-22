@@ -21,6 +21,7 @@ import {
   checkStatsBrake,
   checkRecalledBrake,
   checkActivityBrake,
+  checkStandingBrake,
   expensiveReadDenyResponse,
   EXPORT_LIMIT_PER_MINUTE,
   TAG_COUNTS_LIMIT_PER_MINUTE,
@@ -30,6 +31,7 @@ import {
   STATS_LIMIT_PER_MINUTE,
   RECALLED_LIMIT_PER_MINUTE,
   ACTIVITY_LIMIT_PER_MINUTE,
+  STANDING_LIMIT_PER_MINUTE,
 } from "../../src/lib/expensive-read-firewall";
 import { MembershipRateLimiter } from "../../src/lib/membership-firewall";
 
@@ -131,6 +133,17 @@ describe("expensive-read brake", () => {
     expect(checkActivityBrake("usr-b", limiter)).toBe(true);
     // Default activity bucket is separate from recalled state.
     expect(checkRecalledBrake("usr-a")).toBe(true);
+  });
+
+  it("standing tag scan carries its own allowance, separate from activity", () => {
+    const limiter = new MembershipRateLimiter(STANDING_LIMIT_PER_MINUTE);
+    for (let i = 0; i < STANDING_LIMIT_PER_MINUTE; i++) {
+      expect(checkStandingBrake("usr-a", limiter)).toBe(true);
+    }
+    expect(checkStandingBrake("usr-a", limiter)).toBe(false);
+    expect(checkStandingBrake("usr-b", limiter)).toBe(true);
+    // Default standing bucket is separate from activity state.
+    expect(checkActivityBrake("usr-a")).toBe(true);
   });
 
   it("deny response is 429 private no-store, Retry-After, no CORS wildcard", async () => {

@@ -1695,7 +1695,16 @@ export function buildMcpServer(
         tags,
         supersededBy: parseSupersededBy(row.superseded_by_json as string | null | undefined),
       });
-      const bracket = validityBracket(validity, (await resolveConfig(env)).TIMEZONE);
+      // Firewall (registry: expensive-read brake): plain get is
+      // unbraked, but it resolved config from KV on every call just
+      // to hand TIMEZONE to validityBracket, which only formats a
+      // date for ended/replaced rows. Current and marked-wrong rows
+      // never read it, so looping plain get on a current row burned
+      // one config KV read per call. Resolve only when a date will
+      // actually be formatted.
+      const bracket = validity.validityState === "ended" || validity.validityState === "replaced"
+        ? validityBracket(validity, (await resolveConfig(env)).TIMEZONE)
+        : validityBracket(validity, "UTC");
       return {
         content: [{ type: "text", text: `${heldWarning}[${memoryHeader({
           createdAt: row.created_at as number,

@@ -189,3 +189,38 @@ describe("handleOAuthAuthorize brake wiring", () => {
     expect(parseAuthRequest.mock.calls.length).toBe(callsBefore);
   });
 });
+
+describe("handleOAuthAuthorize deployment-token compare", () => {
+  function envWith(authToken: string) {
+    const env = makeTestEnv() as Env;
+    (env as any).AUTH_TOKEN = authToken;
+    const completeAuthorization = vi.fn().mockResolvedValue({ redirectTo: "https://client.example/cb" });
+    (env as any).OAUTH_PROVIDER = {
+      parseAuthRequest: vi.fn().mockResolvedValue({ clientId: "client-1", scope: [] }),
+      lookupClient: vi.fn().mockResolvedValue({}),
+      completeAuthorization,
+    };
+    return { env, completeAuthorization };
+  }
+  function post(ip: string, body: string) {
+    return new Request("http://localhost/oauth/authorize", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded", "cf-connecting-ip": ip },
+      body,
+    });
+  }
+
+  it("empty deployment token never grants owner to an empty password", async () => {
+    const { env, completeAuthorization } = envWith("");
+    const res = await handleOAuthAuthorize(post("198.51.100.78", "other=1"), env);
+    expect(res.status).toBe(401);
+    expect(completeAuthorization).not.toHaveBeenCalled();
+  });
+
+  it("the real deployment token still grants", async () => {
+    const { env, completeAuthorization } = envWith("test-token");
+    const res = await handleOAuthAuthorize(post("198.51.100.79", "password=" + "test-token"), env);
+    expect(res.status).toBe(302);
+    expect(completeAuthorization).toHaveBeenCalledTimes(1);
+  });
+});

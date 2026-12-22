@@ -1,5 +1,5 @@
 import type { Env } from "../env";
-import { resolveIdentityFromToken } from "../lib/identity";
+import { resolveIdentityFromToken, secretEquals } from "../lib/identity";
 import { authorizeErrorHint, authorizeErrorHtml, loginHtml } from "./pages";
 import { checkOAuthAuthorizeBrake, oauthDenyResponse, parseAuthorizePassword } from "../lib/oauth-firewall";
 
@@ -28,7 +28,14 @@ export async function handleOAuthAuthorize(request: Request, env: Env): Promise<
     if (password === null) return oauthDenyResponse(413, "payload_too_large");
     let grantUserId = "owner";
     let propsUserId = "owner";
-    if (password !== env.AUTH_TOKEN) {
+    // Constant-time compare, same secretEquals the REST/MCP
+    // AUTH_TOKEN passthroughs use: this was the last plain !==
+    // against the deployment password, leaking the matching
+    // prefix through timing. The non-empty guard matters too —
+    // with AUTH_TOKEN unset/empty, an empty password field
+    // compared equal and granted owner outright.
+    const isDeploymentToken = Boolean(env.AUTH_TOKEN) && (await secretEquals(password, env.AUTH_TOKEN));
+    if (!isDeploymentToken) {
       const identity = await resolveIdentityFromToken(password, env);
       if (!identity) {
         return new Response(loginHtml("Invalid token"), {

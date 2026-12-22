@@ -20,7 +20,7 @@ import { ensureTenantBootstrap } from "../lib/tenancy";
 import { DISCONNECT_PURGE_PAGE, VECTORIZE_GET_BY_IDS_BATCH } from "../constants";
 import { trashMirroredEntries } from "../memory/trash";
 import { scopeWhere } from "../lib/scope";
-import { checkIntegrationBatchBrake, expensiveReadDenyResponse } from "../lib/expensive-read-firewall";
+import { checkIntegrationBatchBrake, checkIntegrationStatusBrake, expensiveReadDenyResponse } from "../lib/expensive-read-firewall";
 
 // Batch size for POST /integrations/:provider/move. No external fetch on this
 // path (unlike a sync batch), so the item-count ceiling is sized for D1 cost
@@ -48,6 +48,12 @@ export async function handleIntegrationsRoutes(
   if (url.pathname === "/integrations" && request.method === "GET") {
     const auth = await requireIdentity(request, env);
     if (auth instanceof Response) return auth;
+    // Firewall (registry: expensive-read brake): one KV record read
+    // per provider plus the roster join below, open to every member,
+    // had no brake while the batch actions did. Own bucket 60/min,
+    // checked after identity resolution and ahead of any KV/D1 read;
+    // unauthenticated calls burn no allowance.
+    if (!checkIntegrationStatusBrake(auth.userId)) return expensiveReadDenyResponse();
     const integrations = [];
     for (const provider of Object.values(INTEGRATION_PROVIDERS)) {
       integrations.push(integrationStatus(provider, await loadIntegration(env, provider.id)));
@@ -223,6 +229,14 @@ export async function handleIntegrationsRoutes(
       if (next === current) {
         return json({ ok: true, provider: provider.id, mirrorWorkspace: current, changed: false });
       }
+      // Firewall (registry: expensive-read brake): an actual change
+      // rewrites the KV record and writes an audit row, so
+      // alternating personal/company burns KV writes (free
+      // 1,000/day) and D1 audit writes at reconnect rate. Rides the
+      // integration-batch bucket, checked only once the value
+      // actually changes — the no-op above writes nothing and burns
+      // no allowance.
+      if (!checkIntegrationBatchBrake(auth.userId)) return expensiveReadDenyResponse();
       const saved = await updateIntegration(env, provider.id, (r) => {
         r.config = { ...r.config, mirrorWorkspace: next };
         r.updatedAt = Date.now();

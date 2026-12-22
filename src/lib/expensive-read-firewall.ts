@@ -303,7 +303,20 @@
  * member-creatable, so a large scope costs its whole project
  * count in D1 rows read per call, on either face. They ride the
  * project-counts bucket, so rotating plain/counts/REST/MCP cannot
- * multiply the allowance.
+ * multiply the allowance. The integration status face
+ * (GET /integrations) reads one KV record per provider and
+ * resolves connector names through the roster join
+ * (users×memberships for the caller's teams) on every call, open
+ * to every member, and had no brake while the batch actions
+ * below it did; it gets its own bucket at 60/min (dashboard
+ * integrations screen refreshes get ample room). An actual
+ * POST /integrations/:provider/layer change rewrites the KV
+ * record and writes an audit row, so alternating
+ * personal/company burns KV writes (free 1,000/day) and D1
+ * audit writes at reconnect rate; it rides the
+ * integration-batch bucket, checked only once the value
+ * actually changes — a same-value no-op writes nothing and
+ * burns no allowance.
  * Per-isolate burst brake,
  * same MembershipRateLimiter as the membership/cockpit faces;
  * distributed quota still belongs to CF edge rules (commander, unset).
@@ -341,6 +354,7 @@ export const MIGRATION_LIMIT_PER_MINUTE = 10;
 export const OAUTH_REVOKE_LIMIT_PER_MINUTE = 10;
 export const ENTRY_HISTORY_LIMIT_PER_MINUTE = 60;
 export const TEAM_DIRECTORY_LIMIT_PER_MINUTE = 60;
+export const INTEGRATION_STATUS_LIMIT_PER_MINUTE = 60;
 
 const exportLimiter = new MembershipRateLimiter(EXPORT_LIMIT_PER_MINUTE);
 const tagCountsLimiter = new MembershipRateLimiter(TAG_COUNTS_LIMIT_PER_MINUTE);
@@ -371,6 +385,7 @@ const migrationLimiter = new MembershipRateLimiter(MIGRATION_LIMIT_PER_MINUTE);
 const oauthRevokeLimiter = new MembershipRateLimiter(OAUTH_REVOKE_LIMIT_PER_MINUTE);
 const entryHistoryLimiter = new MembershipRateLimiter(ENTRY_HISTORY_LIMIT_PER_MINUTE);
 const teamDirectoryLimiter = new MembershipRateLimiter(TEAM_DIRECTORY_LIMIT_PER_MINUTE);
+const integrationStatusLimiter = new MembershipRateLimiter(INTEGRATION_STATUS_LIMIT_PER_MINUTE);
 
 /** True when this identity may run another whole-brain export now. */
 export function checkExportBrake(
@@ -660,6 +675,14 @@ export function checkEntryHistoryBrake(
 export function checkTeamDirectoryBrake(
   userId: string,
   limiter: MembershipRateLimiter = teamDirectoryLimiter,
+): boolean {
+  return limiter.check(userId);
+}
+
+/** True when this identity may run another integration-status read now. */
+export function checkIntegrationStatusBrake(
+  userId: string,
+  limiter: MembershipRateLimiter = integrationStatusLimiter,
 ): boolean {
   return limiter.check(userId);
 }

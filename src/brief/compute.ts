@@ -10,7 +10,7 @@ import { STALE_REVIEW_SQL, STALE_AS_OF } from "../memory/stale";
 import { openLoopSql } from "../memory/loops";
 import { openOutboundSql, openInboundSql, OWED_TO_ME_SQL } from "../commitments/direction";
 import { LEDGER_TAG } from "../tags/t7";
-import { resolveConfig } from "../config";
+import { resolveConfig, type Config } from "../config";
 import { calibrationQuery, decisionsActionable, parseDecisionOutcomeRow } from "../decisions/queries";
 import { calibrate, type CalibrationResult } from "../decisions/calibration";
 import { readStandingCaches } from "../standing/cache";
@@ -528,12 +528,12 @@ export function formatAgentBrief(data: AgentBriefData, extraSections: string[] =
 async function standingBriefItems(
   env: Env, ctx: { waitUntil: (p: Promise<unknown>) => void }, auth: Identity,
   projectRows: ProjectRow[] | undefined, layer: "personal" | "company" | undefined, teamId: string | undefined,
+  cfg: Readonly<Config>,
 ): Promise<{ id: string; content: string }[]> {
   if (!projectRows?.length) return [];
   const slugs = new Set<string>();
   for (const p of projectRows) { slugs.add(p.id); for (const alias of p.aliases) slugs.add(alias); }
 
-  const cfg = await resolveConfig(env);
   const workspaceIds = readScopeWorkspaces(auth, { layer, teamId });
   const caches = await readStandingCaches(env, ctx, cfg, workspaceIds);
   const matches: { id: string; createdAt: number }[] = [];
@@ -572,10 +572,13 @@ export async function computeAgentBrief(
   env: Env, ctx: { waitUntil: (p: Promise<unknown>) => void }, auth: Identity,
   projectRows?: ProjectRow[], layer?: "personal" | "company", teamId?: string,
 ): Promise<string> {
+  // Firewall (registry: expensive-read brake): resolved once and
+  // threaded through standing/calibration/changes — standing used
+  // to resolve the same blob again whenever a project was given.
   const cfg = await resolveConfig(env);
   const [data, standingItems, calibration, changes] = await Promise.all([
     readAgentBrief(env, auth, { parts: ["due", "loops", "stale", "insights"], projectRows, layer, teamId }),
-    standingBriefItems(env, ctx, auth, projectRows, layer, teamId),
+    standingBriefItems(env, ctx, auth, projectRows, layer, teamId, cfg),
     calibrationLine(env, auth, cfg),
     // S2, T-0089.4.3: +1 statement, deliberately (spec Budget note).
     getChanges(env, auth, BRIEF_CHANGES_WINDOW_HOURS, cfg, layer, teamId),
@@ -603,11 +606,15 @@ export async function computeLeanBrief(
   env: Env, ctx: { waitUntil: (p: Promise<unknown>) => void }, auth: Identity,
   projectRows?: ProjectRow[], layer?: "personal" | "company", teamId?: string,
 ) {
+  // Firewall (registry: expensive-read brake): one config resolve
+  // threaded through standing and changes — each used to resolve
+  // the same blob separately whenever a project was given.
+  const cfg = await resolveConfig(env);
   const [{ due, loops, owed_to_you }, standingItems, changes] = await Promise.all([
     readAgentBrief(env, auth, { parts: ["due", "loops"], projectRows, layer, teamId }),
-    standingBriefItems(env, ctx, auth, projectRows, layer, teamId),
+    standingBriefItems(env, ctx, auth, projectRows, layer, teamId, cfg),
     // S2, T-0089.4.3, Q-H approved: +1 statement, counts and groups only, never items (6.2).
-    getChanges(env, auth, BRIEF_CHANGES_WINDOW_HOURS, undefined, layer, teamId),
+    getChanges(env, auth, BRIEF_CHANGES_WINDOW_HOURS, cfg, layer, teamId),
   ]);
   return {
     ok: true,

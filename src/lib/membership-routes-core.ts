@@ -56,6 +56,34 @@ export interface MembershipRouteDeps {
 
 const defaultIntentLimiter = new MembershipRateLimiter(10);
 
+/** Payment channels the mother actually knows how to settle. The env
+ *  hot-plug list is operator-typed: a typo or a stale name must not be
+ *  reflected to the cockpit as an open channel, and once pricing opens
+ *  an intent must never be created against a channel with no verifier /
+ *  apply path behind it. Unknown names are dropped (fail-closed), known
+ *  names deduped in env order; adding a channel means registering it
+ *  here together with its verifier, not just typing it into env. */
+export const KNOWN_PAYMENT_CHANNELS: ReadonlySet<string> = new Set([
+  "stripe",
+  "usdt",
+  "alipay",
+  "paypal",
+]);
+
+export function sanitizeEnabledChannels(
+  channels: readonly string[],
+): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const raw of channels) {
+    const name = raw.trim().toLowerCase();
+    if (!KNOWN_PAYMENT_CHANNELS.has(name) || seen.has(name)) continue;
+    seen.add(name);
+    out.push(name);
+  }
+  return out;
+}
+
 function json(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), {
     status,
@@ -103,7 +131,15 @@ export async function handleMembershipWebhook(
   } catch {
     return json(400, { ok: false, error: "bad_encoding" });
   }
-  const result = await deps.applyWebhook(rawBody);
+  // Apply failure is fail-closed and retryable: a private 503 (channel
+  // retries, idempotency there absorbs the replay), never an unhandled
+  // throw surfacing as an opaque 500 without the private/no-store face.
+  let result: { applied: boolean };
+  try {
+    result = await deps.applyWebhook(rawBody);
+  } catch {
+    return json(503, { ok: false, error: "payment_apply_failed" });
+  }
   return json(200, { ok: true, applied: result.applied });
 }
 
@@ -118,15 +154,21 @@ export async function handleMembershipSessionRoute(
 
   if (path === `${MEMBERSHIP_PREFIX}/status` && request.method === "GET") {
     const features: Record<string, unknown> = {};
-    for (const feature of deps.features) {
-      features[feature] = await deps.canUse(feature, session);
+    try {
+      for (const feature of deps.features) {
+        features[feature] = await deps.canUse(feature, session);
+      }
+    } catch {
+      // Backend fault must not surface as an unhandled 500 or a partial
+      // feature map the panel could misread as lit/locked truth.
+      return json(503, { ok: false, error: "membership_backend_unavailable" });
     }
     return json(200, {
       ok: true,
       user_id: session.userId,
       role: session.role,
       features,
-      channels: deps.enabledChannels,
+      channels: sanitizeEnabledChannels(deps.enabledChannels),
       price: null,
     });
   }
@@ -156,7 +198,8 @@ export async function handleMembershipSessionRoute(
     if (entry.price === null) {
       return json(503, { ok: false, error: "pricing_not_set", price: null });
     }
-    if (deps.enabledChannels.length === 0) {
+    const channels = sanitizeEnabledChannels(deps.enabledChannels);
+    if (channels.length === 0) {
       return json(503, { ok: false, error: "payment_channel_closed" });
     }
     return json(201, {
@@ -164,7 +207,7 @@ export async function handleMembershipSessionRoute(
       intent_id: (deps.newIntentId ?? (() => crypto.randomUUID()))(),
       package_id: entry.packageId,
       features: entry.features,
-      channel: deps.enabledChannels[0],
+      channel: channels[0],
       granted: false,
     });
   }

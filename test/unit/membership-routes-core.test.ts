@@ -112,6 +112,42 @@ describe("membership narrow routes", () => {
     expect(bigWebhook.status).toBe(413);
   });
 
+  it("unknown env channels are dropped, never reflected or intented", async () => {
+    const url = new URL("https://brain.333200.xyz/cockpit/api/membership/intent");
+    const typoOnly = { ...deps, enabledChannels: ["strpie", "evil-pay", ""], intentLimiter: new MembershipRateLimiter(10) };
+    const refused = await handleMembershipSessionRoute(
+      post("/cockpit/api/membership/intent", { package_id: "pkg_priced" }), url, session, typoOnly);
+    expect(refused?.status).toBe(503);
+    const statusUrl = new URL("https://brain.333200.xyz/cockpit/api/membership/status");
+    const status = await handleMembershipSessionRoute(
+      req("/cockpit/api/membership/status"), statusUrl, session,
+      { ...deps, enabledChannels: [" Stripe ", "stripe", "unknown-x", "USDT"] });
+    expect(((await status!.json()) as any).channels).toEqual(["stripe", "usdt"]);
+    const mixed = await handleMembershipSessionRoute(
+      post("/cockpit/api/membership/intent", { package_id: "pkg_priced" }), url, session,
+      { ...deps, enabledChannels: ["unknown-x", "usdt"], intentLimiter: new MembershipRateLimiter(10) });
+    expect(mixed?.status).toBe(201);
+    expect(((await mixed!.json()) as any).channel).toBe("usdt");
+  });
+
+  it("dependency faults fail closed private 503, never unhandled 500", async () => {
+    const wired = {
+      ...deps,
+      verifyWebhook: async () => true,
+      applyWebhook: async () => { throw new Error("db down"); },
+    };
+    const res = await handleMembershipWebhook(
+      post("/cockpit/api/membership/webhook", "{}", { "stripe-signature": "good" }), wired);
+    expect(res.status).toBe(503);
+    expect(res.headers.get("cache-control")).toContain("no-store");
+    expect(res.headers.get("access-control-allow-origin")).toBeNull();
+    const statusUrl = new URL("https://brain.333200.xyz/cockpit/api/membership/status");
+    const status = await handleMembershipSessionRoute(
+      req("/cockpit/api/membership/status"), statusUrl, session,
+      { ...deps, canUse: async () => { throw new Error("backend down"); } });
+    expect(status?.status).toBe(503);
+  });
+
   it("intent brake is per session user, status unaffected", async () => {
     const url = new URL("https://brain.333200.xyz/cockpit/api/membership/intent");
     const limited = {

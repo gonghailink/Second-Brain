@@ -33,6 +33,7 @@ import { adminAuditEvent } from "../lib/admin-audit";
 import { auditEvent, auditEvents, type AuditEventInput } from "../lib/audit";
 import { resolveEntryAction, applyInsightResolution } from "../memory/actions";
 import { createMember, listMembers, listRoster, listTeamWorkspaces, lookupAuditNames, removeMember, renameTeamWorkspace, rotateMemberToken, setMemberDefaultShare, setMemberProfile, setMemberSuspended, isTeamBrain, TeamAdminError } from "../lib/team-admin";
+import { checkGraphDeepBrake, checkGraphStatsBrake, expensiveReadDenyResponse } from "../lib/expensive-read-firewall";
 import { readNightSummary, type NightSummary } from "../runtime/night-summary";
 import { readWhenCursor, fetchWhenCandidates, judgeCommitment } from "../when/pass";
 import { DUE_WITHIN_MS, dueSql, parseExplicitWhen } from "../when/input";
@@ -721,6 +722,19 @@ export async function handleAdminRoutes(
     const auth = await requireAdmin(request, env);
     if (auth instanceof Response) return auth;
 
+    // Firewall (registry: expensive-read brake): the histogram below is
+    // a grouped scan over the whole edge table and ?deep=1 adds four
+    // more full scans (~5M row visits at ~800k edges — the comment
+    // above says manual audit, do not poll, but nothing enforced it).
+    // Per-identity brakes ahead of any scan, deep in its own tighter
+    // bucket checked first so a refused deep run does not even burn
+    // the histogram scan; a deep run does not drain the histogram
+    // allowance the dashboard navigation rides on.
+    const deep = url.searchParams.get("deep") === "1";
+    if (deep ? !checkGraphDeepBrake(auth.userId) : !checkGraphStatsBrake(auth.userId)) {
+      return expensiveReadDenyResponse();
+    }
+
     // edges.workspace_id is denormalized from the source entry, so scoping the
     // edge reads needs no join back to entries.
     const edgeScope = scopeWhere(auth, undefined, "edges.workspace_id");
@@ -730,7 +744,7 @@ export async function handleAdminRoutes(
     const edgeTypes: Record<string, number> = {};
     for (const r of typeRows.results as any[]) edgeTypes[r.type as string] = Number(r.n);
 
-    if (url.searchParams.get("deep") !== "1") return json({ ok: true, deep: false, edgeTypes });
+    if (!deep) return json({ ok: true, deep: false, edgeTypes });
 
     // Edges with an endpoint that is not a live entry OF THE EDGE'S OWN
     // WORKSPACE.

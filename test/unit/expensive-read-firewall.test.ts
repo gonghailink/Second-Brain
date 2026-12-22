@@ -16,10 +16,14 @@ import {
   checkExportBrake,
   checkTagCountsBrake,
   checkProjectCountsBrake,
+  checkGraphStatsBrake,
+  checkGraphDeepBrake,
   expensiveReadDenyResponse,
   EXPORT_LIMIT_PER_MINUTE,
   TAG_COUNTS_LIMIT_PER_MINUTE,
   PROJECT_COUNTS_LIMIT_PER_MINUTE,
+  GRAPH_STATS_LIMIT_PER_MINUTE,
+  GRAPH_DEEP_LIMIT_PER_MINUTE,
 } from "../../src/lib/expensive-read-firewall";
 import { MembershipRateLimiter } from "../../src/lib/membership-firewall";
 
@@ -65,6 +69,29 @@ describe("expensive-read brake", () => {
     expect(checkProjectCountsBrake("usr-b", limiter)).toBe(true);
     // Default project-counts bucket is separate from tag-counts state.
     expect(checkTagCountsBrake("usr-a")).toBe(true);
+  });
+
+  it("graph-stats histogram scan carries its own allowance, separate from counts", () => {
+    const limiter = new MembershipRateLimiter(GRAPH_STATS_LIMIT_PER_MINUTE);
+    for (let i = 0; i < GRAPH_STATS_LIMIT_PER_MINUTE; i++) {
+      expect(checkGraphStatsBrake("usr-a", limiter)).toBe(true);
+    }
+    expect(checkGraphStatsBrake("usr-a", limiter)).toBe(false);
+    expect(checkGraphStatsBrake("usr-b", limiter)).toBe(true);
+    // Default graph-stats bucket is separate from tag-counts state.
+    expect(checkTagCountsBrake("usr-a")).toBe(true);
+  });
+
+  it("graph deep audit is braked tighter than the histogram it rides on", () => {
+    const limiter = new MembershipRateLimiter(GRAPH_DEEP_LIMIT_PER_MINUTE);
+    for (let i = 0; i < GRAPH_DEEP_LIMIT_PER_MINUTE; i++) {
+      expect(checkGraphDeepBrake("usr-a", limiter)).toBe(true);
+    }
+    expect(checkGraphDeepBrake("usr-a", limiter)).toBe(false);
+    expect(checkGraphDeepBrake("usr-b", limiter)).toBe(true);
+    expect(GRAPH_DEEP_LIMIT_PER_MINUTE).toBeLessThan(GRAPH_STATS_LIMIT_PER_MINUTE);
+    // Default deep bucket is separate from histogram state.
+    expect(checkGraphStatsBrake("usr-a")).toBe(true);
   });
 
   it("deny response is 429 private no-store, Retry-After, no CORS wildcard", async () => {

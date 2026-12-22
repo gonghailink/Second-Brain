@@ -98,6 +98,7 @@ export async function handleAdminRoutes(
     if (body.role !== undefined && body.role !== "admin" && body.role !== "member") {
       return json({ ok: false, error: 'role must be "admin" or "member"' }, 400);
     }
+    if (!checkEntryWriteBrake(auth.userId)) return expensiveReadDenyResponse();
     try {
       const { member, token } = await createMember(env, {
         name: body.name,
@@ -131,6 +132,7 @@ export async function handleAdminRoutes(
     let body: { id?: string };
     try { body = await request.json(); } catch { return json({ ok: false, error: "Invalid JSON" }, 400); }
     if (!body.id?.trim()) return json({ ok: false, error: "id is required" }, 400);
+    if (!checkEntryWriteBrake(auth.userId)) return expensiveReadDenyResponse();
     try {
       const token = await rotateMemberToken(env, body.id.trim());
       // Deliberately an empty payload: that the rotation happened, to whom and by
@@ -153,6 +155,7 @@ export async function handleAdminRoutes(
     let body: { id?: string; suspended?: boolean };
     try { body = await request.json(); } catch { return json({ ok: false, error: "Invalid JSON" }, 400); }
     if (!body.id?.trim()) return json({ ok: false, error: "id is required" }, 400);
+    if (!checkEntryWriteBrake(auth.userId)) return expensiveReadDenyResponse();
     try {
       const suspended = body.suspended !== false;
       await setMemberSuspended(env, auth.userId, body.id.trim(), suspended);
@@ -182,6 +185,7 @@ export async function handleAdminRoutes(
     if (body.default !== "personal" && body.default !== "company" && body.default !== "inherit") {
       return json({ ok: false, error: 'default must be "personal", "company", or "inherit"' }, 400);
     }
+    if (!checkEntryWriteBrake(auth.userId)) return expensiveReadDenyResponse();
     try {
       await setMemberDefaultShare(env, body.id.trim(), body.default as "personal" | "company" | "inherit");
       // Where a member's future captures land is a visibility decision, so the
@@ -219,6 +223,7 @@ export async function handleAdminRoutes(
     if (body.default !== "personal" && body.default !== "company" && body.default !== "inherit") {
       return json({ ok: false, error: 'default must be "personal", "company", or "inherit"' }, 400);
     }
+    if (!checkEntryWriteBrake(auth.userId)) return expensiveReadDenyResponse();
     // setMemberDefaultShare throws TeamAdminError(404) when no row changed, and
     // that cannot happen here: requireIdentity already resolved this row. No
     // try/catch, the same argument GET /team/me's unreachable 404 records
@@ -255,6 +260,7 @@ export async function handleAdminRoutes(
     let body: { id?: string };
     try { body = await request.json(); } catch { return json({ ok: false, error: "Invalid JSON" }, 400); }
     if (!body.id?.trim()) return json({ ok: false, error: "id is required" }, 400);
+    if (!checkEntryWriteBrake(auth.userId)) return expensiveReadDenyResponse();
     try {
       const result = await removeMember(env, auth.userId, body.id.trim());
       // History remains: nothing is audited or deleted from the index yet. The dashboard calls
@@ -394,6 +400,7 @@ export async function handleAdminRoutes(
     if (!id || !auth.companyWorkspaceIds.includes(id)) {
       return json({ ok: false, error: "No team found with that ID" }, 404);
     }
+    if (!checkEntryWriteBrake(auth.userId)) return expensiveReadDenyResponse();
     try {
       const name = await renameTeamWorkspace(env, id, body.name ?? "");
       // The only administration event whose subject is a workspace rather than a
@@ -422,6 +429,7 @@ export async function handleAdminRoutes(
     if (targetId !== auth.userId && auth.role !== "admin") {
       return json({ ok: false, error: "Forbidden" }, 403);
     }
+    if (!checkEntryWriteBrake(auth.userId)) return expensiveReadDenyResponse();
     try {
       await setMemberProfile(env, targetId, { name: body.name, email: body.email });
       // `self` separates a member renaming themselves, routine, and the common

@@ -223,6 +223,15 @@
  * every patch/reset) — one token looping fresh project slugs
  * or fresh push endpoints burns D1 writes and KV writes
  * (1,000/day) at reconnect rate. They ride the same bucket.
+ * The team administration write faces (POST /team/members,
+ * /team/members/token, /team/members/suspend,
+ * /team/members/default-share, /team/me/default-share,
+ * /team/members/remove, /team/workspaces/rename, /team/profile)
+ * were left the same way: each writes D1 rows (member/workspace
+ * rows plus an audit event; remove also deletes a personal
+ * workspace and its entries) — one token looping fresh members
+ * or profile renames burns D1 writes at reconnect rate. They
+ * ride the same bucket.
  * Per-isolate burst brake,
  * same MembershipRateLimiter as the membership/cockpit faces;
  * distributed quota still belongs to CF edge rules (commander, unset).
@@ -507,7 +516,9 @@ export function checkImportBrake(
  * (REST capture/append/update, forget/restore/undo,
  * status/share/link/unlink, the review-action faces, the
  * registry write faces (projects CRUD, push subscribe/
- * unsubscribe, config patch/reset) and MCP
+ * unsubscribe, config patch/reset), the team administration
+ * write faces (members/token/suspend/default-share/remove,
+ * workspace rename, profile) and MCP
  * remember/append/update/forget/undo/set_status/share/link/
  * unlink/resolve share this bucket; undo/group passes its page
  * size and patterns/resolve its id count as cost).

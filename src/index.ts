@@ -29,6 +29,7 @@ import { ensureOAuthNoExpiryMigration } from "./oauth/no-expiry-migration";
 import { defaultHandler } from "./routes";
 import { classifyD1DailyLimitError, dailyLimitMcpResponse, dailyLimitRestResponse } from "./lib/daily-limit";
 import { json } from "./lib/http";
+import { withSecurityHeaders } from "./lib/security-headers";
 import { ScopeWriteError, ScopeReadError } from "./lib/scope";
 
 export type { Env } from "./env";
@@ -91,11 +92,15 @@ export default {
     const env = withFtsWriteGuard(rawEnv);
     const url = new URL(req.url);
     try {
+      // Every Worker-generated response carries the cockpit security headers
+      // (src/lib/security-headers.ts); static assets get the same set from
+      // public/_headers. One choke point here covers cockpit, OAuth, MCP
+      // and REST alike, including the error responses below.
       if (url.pathname === "/oauth/register" && req.method === "POST") {
         const augmented = await augmentOAuthRegistrationRequest(req);
-        return await oauthProvider.fetch(augmented, env as any, ctx);
+        return withSecurityHeaders(await oauthProvider.fetch(augmented, env as any, ctx), req.url);
       }
-      return await oauthProvider.fetch(req, env as any, ctx);
+      return withSecurityHeaders(await oauthProvider.fetch(req, env as any, ctx), req.url);
     } catch (e) {
       // R3 (budget audit, MAJOR): once the account's daily D1 cap is spent, D1 hard-fails every
       // query — including identity resolution, which every authenticated route runs first — and
@@ -103,10 +108,15 @@ export default {
       // with no wording about the limit. Caught once, here, for every route including /mcp: the
       // MCP surface's own pre-dispatch identity check is itself a D1 read and fails the same way.
       const kind = classifyD1DailyLimitError(e);
-      if (kind) return url.pathname === "/mcp" ? dailyLimitMcpResponse(kind) : dailyLimitRestResponse(kind);
+      if (kind) {
+        return withSecurityHeaders(
+          url.pathname === "/mcp" ? dailyLimitMcpResponse(kind) : dailyLimitRestResponse(kind),
+          req.url,
+        );
+      }
       // Map a typed scope refusal (write or read) to a 400 for REST only; a plain Error still rethrows.
       if ((e instanceof ScopeWriteError || e instanceof ScopeReadError) && url.pathname !== "/mcp") {
-        return json({ ok: false, error: e.message }, e.status);
+        return withSecurityHeaders(json({ ok: false, error: e.message }, e.status), req.url);
       }
       throw e;
     } finally {

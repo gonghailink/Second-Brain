@@ -28,7 +28,7 @@ import { STATUS_VALUES, type MemoryStatus } from "../memory/status";
 import { VOLATILITY_VALUES, withVolatility, type Volatility } from "../memory/volatility";
 import { WHEN_KIND_VALUES, parseExplicitWhen } from "../when/input";
 import { recallEntries } from "../recall/search";
-import { checkBriefBrake, checkPromptCapsuleBrake, checkRecallBrake, checkListingScanBrake, checkEntryWriteBrake } from "../lib/expensive-read-firewall";
+import { checkBriefBrake, checkPromptCapsuleBrake, checkRecallBrake, checkListingScanBrake, checkEntryWriteBrake, checkGraphViewBrake } from "../lib/expensive-read-firewall";
 import { maybeMarkFollowed, maybeMarkFollowedMany } from "../recall/log";
 import { renderRecallText, memoryHeader, validityBracket, standingSection } from "../recall/render";
 import { parseSupersededBy, validitySummary } from "../recall/validity-view";
@@ -1806,6 +1806,12 @@ export function buildMcpServer(
       annotations: { readOnlyHint: true },
     },
     async ({ id, type }) => {
+      // Firewall (registry: expensive-read brake): same unbounded
+      // hub-edge scan as GET /connections; shares the graph-view
+      // bucket so rotating faces cannot multiply the allowance.
+      if (!checkGraphViewBrake(identity?.userId ?? writeCtx.actorId)) {
+        return { isError: true, content: [{ type: "text", text: "Rate limited: too many graph calls. Wait a minute and try again." }] };
+      }
       const connections = await getConnections(id, type, env, await resolveConfig(env), identity);
       if (!connections.length) {
         return { content: [{ type: "text", text: `No connections found for ${id}.` }] };

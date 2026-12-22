@@ -108,6 +108,15 @@ export async function handleGraphRoutes(
     if (!id) return json({ ok: false, error: "id is required" }, 400);
     const type = url.searchParams.get("type")?.trim() || undefined;
 
+    // Firewall (registry: expensive-read brake): expandGraph's edge
+    // scan has no LIMIT — every edge touching the seed is read back
+    // and sorted by weight, then all but the fanout cap of 8 are
+    // discarded, so a hub entry costs its whole degree in D1 rows
+    // read per call. GET /graph was braked and this 1-hop twin was
+    // left; same bucket, checked after parameter validation (bad
+    // params burn no allowance), ahead of the config read and scan.
+    if (!checkGraphViewBrake(auth.userId)) return expensiveReadDenyResponse();
+
     const connections = await getConnections(id, type, env, await resolveConfig(env), auth);
     return json({ ok: true, id, connections });
   }

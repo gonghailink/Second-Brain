@@ -68,7 +68,14 @@
  * read) then hydrates up to 1,500 nodes — the /stats/graph
  * histogram was braked and the view itself was left. It rides
  * dashboard navigation at 60/min, its own bucket so a graph-view
- * loop never eats the histogram allowance. The admin batch-AI faces
+ * loop never eats the histogram allowance. The connections faces
+ * (GET /connections and the MCP `connections` tool) are its 1-hop
+ * twin and were left when the view was braked: expandGraph's edge
+ * scan has no LIMIT, so every edge touching the seed is read back
+ * and sorted by weight and all but the fanout cap of 8 are
+ * discarded — a hub entry costs its whole degree in D1 rows read
+ * per call, on either face. They ride the graph-view bucket so
+ * rotating graph faces cannot multiply the allowance. The admin batch-AI faces
  * (POST /vectorize-pending, /classify-pending, /insights/accrue,
  * GET /insights/dry-run, POST /jev/run) each run up to ~25 model
  * calls per request — embedding, classification, pair reasoning or
@@ -409,7 +416,11 @@ export function checkDigestBrake(
   return limiter.check(userId);
 }
 
-/** True when this identity may run another /graph view scan now. */
+/**
+ * True when this identity may run another graph scan now
+ * (GET /graph, GET /connections and the MCP connections tool
+ * share this bucket).
+ */
 export function checkGraphViewBrake(
   userId: string,
   limiter: MembershipRateLimiter = graphViewLimiter,

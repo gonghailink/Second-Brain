@@ -1,7 +1,8 @@
 // Cockpit UI production backends — column-by-column real injection
 // (skeleton-first ruling 2026-12-22; UI only calls column interfaces).
 // Batch: health (batch 1) + brain-article/audit/chart (batch UI注入三)
-// + semantic-column/auth/admin-superset (batch UI注入二续).
+// + semantic-column/auth/admin-superset (batch UI注入二续)
+// + membership-switch/call-placeholder (batch UI注入四).
 // Every backend is read-only and scoped to the session user's workspaces
 // via memberships; no entry content or event payload ever leaves here.
 // Columns/methods not injected stay 503 fail-closed in the core.
@@ -9,6 +10,7 @@ import type { Env } from "../env";
 import type { CockpitSession } from "./cockpit-gate-core";
 import { UI_COLUMNS, type UiBackends } from "./cockpit-ui-api-core";
 import { resolveIdentityByUserId } from "./identity";
+import { buildCockpitBackendsBatch4 } from "./cockpit-ui-backends-batch4";
 
 type Ctx = { session: CockpitSession };
 
@@ -217,5 +219,6 @@ export function buildCockpitBackends(env: Env): UiBackends {
         };
       },
     },
+    ...buildCockpitBackendsBatch4(env),
   };
 }

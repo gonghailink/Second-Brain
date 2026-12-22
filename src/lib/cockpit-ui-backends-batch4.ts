@@ -1,0 +1,65 @@
+// Cockpit UI production backends, batch UI注入四 — next columns after
+// health + brain-article/audit/chart (batch 三): membership-switch + call-placeholder
+// (semantic/auth claimed by batch 二续, not duplicated here). Membership advanced features stay switch_off (PRICE=None,
+// payment reserved); call stays OFF_RESERVED grey placeholder for every
+// role including admin (ruling 2026-12-20/21).
+import type { Env } from "../env";
+import type { CockpitSession } from "./cockpit-gate-core";
+import type { UiBackends } from "./cockpit-ui-api-core";
+
+type Ctx = { session: CockpitSession };
+
+function ctxOf(args: unknown[]): Ctx {
+  const last = args[args.length - 1] as Ctx | undefined;
+  if (!last?.session?.userId) throw new Error("no_session");
+  return last;
+}
+
+const BASIC_FEATURES = ["chart_basic", "brain_navigate"];
+const ADVANCED_FEATURES = [
+  "matrix_social",
+  "data_sale",
+  "byo_key_ai",
+  "platform_compute",
+  "advanced_charts",
+];
+
+export function buildCockpitBackendsBatch4(_env: Env): UiBackends {
+  return {
+    "membership-switch": {
+      can_use: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const feature = typeof args[0] === "string" ? args[0] : "";
+        if (session.role === "admin") {
+          return { allowed: true, feature, reason: "admin_superset_no_membership_gate" };
+        }
+        if (BASIC_FEATURES.includes(feature)) {
+          return { allowed: true, feature, tier: "basic_free" };
+        }
+        if (ADVANCED_FEATURES.includes(feature)) {
+          return {
+            allowed: false,
+            feature,
+            tier: "advanced",
+            reason: "switch_off",
+            price: null,
+          };
+        }
+        return { allowed: false, feature, reason: "unknown_feature" };
+      },
+    },
+    "call-placeholder": {
+      placeholder: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        return {
+          state: "OFF_RESERVED",
+          visible: true,
+          grey: true,
+          enabled: false,
+          role: session.role,
+          gates_required: ["helmsman_order", "host_price", "full_cost_ledger", "compliance_list"],
+        };
+      },
+    },
+  };
+}

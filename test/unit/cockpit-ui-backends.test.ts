@@ -40,15 +40,17 @@ function fakeEnv() {
 }
 
 describe("cockpit UI backends (UI注入三)", () => {
-  it("connects health+brain-article/audit/chart+semantic/auth/admin = 7/20", () => {
+  it("connects 7 + membership/call (batch4) = 9/20", () => {
     const { env } = fakeEnv();
     expect(connectedColumns(buildCockpitBackends(env))).toEqual([
       "admin-superset",
       "audit",
       "auth",
       "brain-article",
+      "call-placeholder",
       "chart",
       "health",
+      "membership-switch",
       "semantic-column",
     ]);
   });

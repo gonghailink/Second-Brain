@@ -571,6 +571,15 @@ export async function handleEntriesRoutes(
     const seq = seqParam === null ? NaN : Number(seqParam);
     if (!Number.isInteger(seq) || seq < 1) return json({ ok: false, error: "seq must be a positive integer" }, 400);
 
+    // Firewall (registry: expensive-read brake): readEntryVersion
+    // reads the entry row plus the whole kept version chain
+    // (loadHistory, up to VERSION_KEEP rows — config max 500, each
+    // carrying its content/diff) and reconstructs the text per
+    // call; GET /entry was braked and this twin was left. Rides
+    // the entry-history bucket, checked after parameter
+    // validation, ahead of the config/chain reads.
+    if (!checkEntryHistoryBrake(auth.userId)) return expensiveReadDenyResponse();
+
     const config = await resolveConfig(env);
     const result = await readEntryVersion(env, auth, id, seq, config);
     if (!result.ok) {

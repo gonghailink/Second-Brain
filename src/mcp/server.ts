@@ -1578,6 +1578,15 @@ export function buildMcpServer(
     async ({ id, version }) => {
       if (version !== undefined) {
         if (!identity) return { content: [{ type: "text", text: "get(id, version) requires an authenticated identity." }] };
+        // Firewall (registry: expensive-read brake): the version
+        // branch reads the whole kept version chain per call (see
+        // GET /entry/version); the history tool was braked and this
+        // twin was left. Rides the entry-history bucket, checked
+        // ahead of the config/chain reads. Plain get (single row)
+        // stays unbraked.
+        if (!checkEntryHistoryBrake(identity.userId)) {
+          return { isError: true, content: [{ type: "text", text: "Rate limited: too many history calls. Wait a minute and try again." }] };
+        }
         const config = await resolveConfig(env);
         const result = await readEntryVersion(env, identity, id, version, config);
         if (!result.ok) {

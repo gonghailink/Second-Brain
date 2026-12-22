@@ -285,6 +285,14 @@
  * neither had a brake. They share one bucket at 60/min
  * (dashboard tap-to-open and agent history checks get ample
  * room), so rotating faces cannot multiply the allowance. The
+ * entry-version faces (GET /entry/version and MCP
+ * `get(id, version)`) are the version-chain twin left when the
+ * history faces were braked: readEntryVersion reads the entry
+ * row plus the whole kept version chain (loadHistory, up to
+ * VERSION_KEEP rows — config max 500, each carrying its
+ * content/diff) and reconstructs the requested text per call.
+ * They ride the same entry-history bucket; plain MCP `get`
+ * (single row) stays unbraked. The
  * team-directory faces (GET /team/members, GET /team/roster,
  * GET /team/workspaces and the MCP `list_teams` tool) are the
  * unbounded-directory shape: the admin member list runs a
@@ -658,7 +666,8 @@ export function checkOAuthRevokeBrake(
 
 /**
  * True when this identity may run another entry-history read now
- * (GET /entry and the MCP `history` tool share this bucket).
+ * (GET /entry, GET /entry/version, the MCP `history` tool and
+ * MCP `get(id, version)` share this bucket).
  */
 export function checkEntryHistoryBrake(
   userId: string,

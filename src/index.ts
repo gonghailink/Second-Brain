@@ -30,7 +30,7 @@ import { defaultHandler } from "./routes";
 import { classifyD1DailyLimitError, dailyLimitMcpResponse, dailyLimitRestResponse } from "./lib/daily-limit";
 import { json } from "./lib/http";
 import { withSecurityHeaders } from "./lib/security-headers";
-import { inspectMembershipRequest, MembershipRateLimiter, MEMBERSHIP_PREFIX } from "./lib/membership-firewall";
+import { inspectMembershipRequest, MembershipRateLimiter, MEMBERSHIP_PREFIX, MEMBERSHIP_ROUTES, readBodyCapped } from "./lib/membership-firewall";
 import { COCKPIT_COOKIE } from "./lib/cockpit-gate-core";
 import { ScopeWriteError, ScopeReadError } from "./lib/scope";
 
@@ -113,15 +113,34 @@ export default {
         if (!membershipLimiter.check(ip)) {
           return withSecurityHeaders(json({ ok: false, error: "rate_limited" }, 429), req.url);
         }
+        // Case-insensitive route match (the gate lowercases paths, so an
+        // uppercase INTENT must not skip the smuggled-field scan), and the
+        // body is measured on the actual stream — content-length alone is
+        // bypassed by chunked/headerless bodies.
         let body: unknown;
-        if (req.method === "POST" && url.pathname === `${MEMBERSHIP_PREFIX}/intent`) {
-          body = await req.clone().json().catch(() => undefined);
+        let measuredLength = Number(req.headers.get("content-length")) || null;
+        const intentRoute = MEMBERSHIP_ROUTES.find((r) => r.kind === "intent")!;
+        if (
+          req.method === "POST" &&
+          url.pathname.toLowerCase() === intentRoute.path
+        ) {
+          const raw = await readBodyCapped(req.clone(), intentRoute.maxBodyBytes);
+          if (raw === null) {
+            measuredLength = intentRoute.maxBodyBytes + 1;
+          } else {
+            measuredLength = new TextEncoder().encode(raw).byteLength;
+            try {
+              body = JSON.parse(raw);
+            } catch {
+              body = undefined;
+            }
+          }
         }
         const verdict = inspectMembershipRequest({
           method: req.method,
           pathname: url.pathname,
           contentType: req.headers.get("content-type"),
-          contentLength: Number(req.headers.get("content-length")) || null,
+          contentLength: measuredLength,
           hasSession: (req.headers.get("cookie") ?? "").includes(`${COCKPIT_COOKIE}=`),
           origin: req.headers.get("origin"),
           selfOrigin: url.origin,

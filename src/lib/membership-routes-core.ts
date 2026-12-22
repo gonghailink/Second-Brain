@@ -13,7 +13,15 @@
 // price stays null until pricing is decided. Entitlement issuance itself
 // lives in the payment layer injected here; this core never grants.
 import type { CockpitSession } from "./cockpit-gate-core";
-import { MEMBERSHIP_PREFIX } from "./membership-firewall";
+import {
+  MEMBERSHIP_PREFIX,
+  MEMBERSHIP_ROUTES,
+  readBodyCapped,
+} from "./membership-firewall";
+
+function maxBodyBytes(kind: string): number {
+  return MEMBERSHIP_ROUTES.find((r) => r.kind === kind)?.maxBodyBytes ?? 0;
+}
 
 export interface MembershipCatalogueEntry {
   packageId: string;
@@ -63,7 +71,10 @@ export async function handleMembershipWebhook(
   if (!deps.verifyWebhook || !deps.applyWebhook) {
     return json(503, { ok: false, error: "payment_channel_closed" });
   }
-  const rawBody = await request.text();
+  // Measure the actual stream: a missing/lying content-length must not
+  // let an unbounded body into signature verification.
+  const rawBody = await readBodyCapped(request, maxBodyBytes("webhook"));
+  if (rawBody === null) return json(413, { ok: false, error: "body_too_large" });
   let verified = false;
   try {
     verified = await deps.verifyWebhook(rawBody, signature);
@@ -100,9 +111,11 @@ export async function handleMembershipSessionRoute(
   }
 
   if (path === `${MEMBERSHIP_PREFIX}/intent` && request.method === "POST") {
+    const raw = await readBodyCapped(request, maxBodyBytes("intent"));
+    if (raw === null) return json(413, { ok: false, error: "body_too_large" });
     let body: { package_id?: unknown };
     try {
-      body = (await request.json()) as typeof body;
+      body = JSON.parse(raw) as typeof body;
     } catch {
       return json(400, { ok: false, error: "bad_json" });
     }

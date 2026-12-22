@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   inspectMembershipRequest,
   MembershipRateLimiter,
+  readBodyCapped,
 } from "../../src/lib/membership-firewall";
 
 const base = {
@@ -56,5 +57,23 @@ describe("membership firewall gate", () => {
     expect(rl.check("b")).toBe(true);
     t = 61_000;
     expect(rl.check("a")).toBe(true);
+  });
+
+  it("rate limiter table stays bounded under key spray", () => {
+    const rl = new MembershipRateLimiter(60, () => 0, 100);
+    for (let i = 0; i < 5_000; i++) rl.check(`ip-${i}`);
+    expect(rl.size).toBeLessThanOrEqual(100);
+  });
+
+  it("readBodyCapped measures the stream, not the header", async () => {
+    const small = new Request("https://x.example/", { method: "POST", body: "hello" });
+    expect(await readBodyCapped(small, 16)).toBe("hello");
+    const big = new Request("https://x.example/", {
+      method: "POST",
+      body: "x".repeat(1_000),
+    });
+    expect(await readBodyCapped(big, 16)).toBeNull();
+    const exact = new Request("https://x.example/", { method: "POST", body: "x".repeat(16) });
+    expect(await readBodyCapped(exact, 16)).toBe("x".repeat(16));
   });
 });

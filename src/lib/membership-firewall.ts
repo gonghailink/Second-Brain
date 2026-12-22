@@ -125,17 +125,66 @@ export function inspectMembershipRequest(input: {
   return { allow: true, route };
 }
 
-/** Per-isolate burst brake: fixed window, keyed by caller-supplied id hash. */
+/**
+ * Read a request body with a hard byte cap on the actual stream.
+ * The content-length header alone is not a cap: chunked or headerless
+ * bodies bypass it, so every membership body is measured as it arrives.
+ * Returns the decoded text, or null when the cap is exceeded.
+ */
+export async function readBodyCapped(
+  request: Request,
+  maxBytes: number,
+): Promise<string | null> {
+  if (!request.body) return "";
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > maxBytes) {
+      await reader.cancel().catch(() => undefined);
+      return null;
+    }
+    chunks.push(value);
+  }
+  const buf = new Uint8Array(total);
+  let off = 0;
+  for (const c of chunks) {
+    buf.set(c, off);
+    off += c.byteLength;
+  }
+  return new TextDecoder().decode(buf);
+}
+
+/** Per-isolate burst brake: fixed window, keyed by caller-supplied id hash.
+ *  The table is bounded: an IP spray must not grow isolate memory without
+ *  limit, so expired windows are swept and the oldest entry is evicted. */
 export class MembershipRateLimiter {
   private hits = new Map<string, { windowStart: number; count: number }>();
   constructor(
     private limitPerMinute: number,
     private now: () => number = Date.now,
+    private maxKeys = 10_000,
   ) {}
+  get size(): number {
+    return this.hits.size;
+  }
   check(key: string): boolean {
     const t = this.now();
     const cur = this.hits.get(key);
     if (!cur || t - cur.windowStart >= 60_000) {
+      if (!cur && this.hits.size >= this.maxKeys) {
+        for (const [k, v] of this.hits) {
+          if (t - v.windowStart >= 60_000) this.hits.delete(k);
+        }
+        while (this.hits.size >= this.maxKeys) {
+          const oldest = this.hits.keys().next().value;
+          if (oldest === undefined) break;
+          this.hits.delete(oldest);
+        }
+      }
       this.hits.set(key, { windowStart: t, count: 1 });
       return true;
     }

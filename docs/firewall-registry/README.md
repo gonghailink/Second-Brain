@@ -15,7 +15,7 @@
 | 位置 | 文件 | 做什么 | 提交 | 状态 |
 |---|---|---|---|---|
 | 母体全站安全头 | `src/lib/security-headers.ts`、`public/_headers`、`src/index.ts` 唯一出口 | CSP、X-Frame DENY、nosniff、Referrer no-referrer、Permissions 全关、HSTS（https） | `9b604ecf` | 已推仓，未部署；生产根页安全头仍缺 |
-| 会员防火墙闸 | `src/lib/membership-firewall.ts` | 对外只放三条窄口：驾驶舱建购买意图、看本人会员状态、渠道签名 webhook；内部面 grant/admin/db/orders/direct_grant 通用 404，不泄存在性；客户端塞权益字段拒绝；探针路径 404；限流刹车 | `e2816f90`，挂入口 `852abd1d` | 已推仓，未部署 |
+| 会员防火墙闸 | `src/lib/membership-firewall.ts` | 对外只放三条窄口：驾驶舱建购买意图、看本人会员状态、渠道签名 webhook；内部面 grant/admin/db/orders/direct_grant 通用 404，不泄存在性；客户端塞权益字段拒绝；探针路径 404；限流刹车（表有界，防 IP 喷洒涨内存）；body 上限按实际字节流测量，不信 content-length（chunked/无头不可绕）；intent 大小写路径同扫塞字段 | `e2816f90`，挂入口 `852abd1d`，字节上限加固见本册同批提交 | 已推仓，未部署 |
 | 会员三条窄口路由 | `src/lib/membership-routes-core.ts`、`src/routes/cockpit-auth.ts` | status 只回本人；intent 目录空/价 null/无渠道 503 fail-closed，不发权益；webhook 在会话门前但无签名/无验签器 fail-closed | `fd7b5588` | 已推仓，未部署 |
 | Stripe webhook 验签 | `src/lib/stripe-webhook-verify.ts`、`src/env.ts` 的 `STRIPE_WEBHOOK_SECRET` 声明 | HMAC-SHA256、300 秒容忍、多密钥轮换、常时比较；无密钥/错签/过期全拒 | `cca99bea` | 已推仓，未注密钥，未部署；apply 未接，webhook 仍 503 |
 | 驾驶舱取票面 | `src/lib/panel-ticket-core.ts`、`public/js/panel-ticket-client.js` | 母体服务端签 5 分钟能力票，面板只拿短票；亮灯 = 会员开关 ∩ gw 角色，防假亮 | `e81ee53c`、`27d9136b`、`6fecd5db` | 已推仓，未部署；`CAPABILITY_TICKET_SECRET` 未注入母体+gw |

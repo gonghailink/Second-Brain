@@ -79,4 +79,20 @@ describe("membership narrow routes", () => {
     expect(good.status).toBe(200);
     expect(((await good.json()) as any).applied).toBe(true);
   });
+
+  it("oversized bodies are refused on actual bytes, header or not", async () => {
+    const url = new URL("https://brain.333200.xyz/cockpit/api/membership/intent");
+    const bigIntent = await handleMembershipSessionRoute(
+      post("/cockpit/api/membership/intent", "x".repeat(20_000)), url, session, deps);
+    expect(bigIntent?.status).toBe(413);
+    const wired = {
+      ...deps,
+      verifyWebhook: async () => true,
+      applyWebhook: async () => ({ applied: true }),
+    };
+    const bigWebhook = await handleMembershipWebhook(
+      post("/cockpit/api/membership/webhook", "x".repeat(300_000),
+        { "stripe-signature": "good" }), wired);
+    expect(bigWebhook.status).toBe(413);
+  });
 });

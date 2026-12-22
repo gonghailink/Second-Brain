@@ -1,6 +1,7 @@
 import type { Env } from "../env";
 import type { Identity } from "./identity";
 import { listRoster } from "./team-admin";
+import { isActorMissBlocked, recordActorMiss } from "./expensive-read-firewall";
 
 const SYSTEM_SOURCES = new Set(["system"]);
 
@@ -81,7 +82,9 @@ export function channelNoun(channel: string): string {
  * message the surface should show. Never a list and never a set of ids, because
  * what reaches SQL has to stay ONE predicate with ONE binding — see below.
  */
-export type ActorFilter = { ok: true; actorId: string } | { ok: false; error: string };
+export type ActorFilter =
+  | { ok: true; actorId: string }
+  | { ok: false; error: string; status?: 400 | 429 };
 
 /**
  * Turn what a caller typed — a user id, a display name as printed in the
@@ -123,6 +126,14 @@ export async function resolveActorFilter(
   if (!value) return { ok: false, error: NOT_A_TEAM_MEMBER };
   if (value.toLowerCase() === "me") return { ok: true, actorId: identity.userId };
 
+  // Firewall (registry: expensive-read brake): unknown-actor
+  // resolution pays the roster join and 400s ahead of every face
+  // brake; peek the per-identity miss brake before the roster read.
+  // `me` above pays no read and is never blocked by a spent miss
+  // allowance.
+  if (isActorMissBlocked(identity.userId)) {
+    return { ok: false, error: "rate_limited", status: 429 };
+  }
   const roster = await listRoster(env, identity.companyWorkspaceIds);
   const byId = roster.find((r) => r.userId === value);
   if (byId) return { ok: true, actorId: byId.userId };
@@ -130,5 +141,6 @@ export async function resolveActorFilter(
   const byName = roster.find((r) => r.name.toLowerCase() === lower);
   if (byName) return { ok: true, actorId: byName.userId };
 
+  recordActorMiss(identity.userId);
   return { ok: false, error: NOT_A_TEAM_MEMBER };
 }

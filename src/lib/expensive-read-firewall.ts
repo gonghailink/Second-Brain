@@ -418,6 +418,7 @@ export const VAPID_KEY_LIMIT_PER_MINUTE = 60;
 export const TEAM_ME_LIMIT_PER_MINUTE = 60;
 export const MIGRATION_STATUS_LIMIT_PER_MINUTE = 60;
 export const PROJECT_MISS_LIMIT_PER_MINUTE = 30;
+export const ACTOR_MISS_LIMIT_PER_MINUTE = 30;
 
 const exportLimiter = new MembershipRateLimiter(EXPORT_LIMIT_PER_MINUTE);
 const tagCountsLimiter = new MembershipRateLimiter(TAG_COUNTS_LIMIT_PER_MINUTE);
@@ -457,6 +458,7 @@ const vapidKeyLimiter = new MembershipRateLimiter(VAPID_KEY_LIMIT_PER_MINUTE);
 const teamMeLimiter = new MembershipRateLimiter(TEAM_ME_LIMIT_PER_MINUTE);
 const migrationStatusLimiter = new MembershipRateLimiter(MIGRATION_STATUS_LIMIT_PER_MINUTE);
 const projectMissLimiter = new MembershipRateLimiter(PROJECT_MISS_LIMIT_PER_MINUTE);
+const actorMissLimiter = new MembershipRateLimiter(ACTOR_MISS_LIMIT_PER_MINUTE);
 
 /** True when this identity may run another whole-brain export now. */
 export function checkExportBrake(
@@ -716,6 +718,33 @@ export function isProjectMissBlocked(
 export function recordProjectMiss(
   userId: string,
   limiter: MembershipRateLimiter = projectMissLimiter,
+): void {
+  limiter.check(userId);
+}
+
+/**
+ * Unknown-actor miss brake: the actor-filtered listings (GET /list
+ * and the MCP list_recent / explore_memory tools) resolve ?actor=
+ * against the caller's roster before the listing-scan brake
+ * (parameter validation first, so bad input burns no allowance),
+ * but an unknown actor is not free validation — resolution pays
+ * the identity read plus the roster join (users × memberships),
+ * then 400s ahead of every brake, so looping invented actor names
+ * burned D1 reads unbraked. Peek per identity inside resolution;
+ * count only unknown-actor refusals, so known actors and `me`
+ * (which pays no roster read) burn nothing. Not one of the
+ * thirty-six expensive-read buckets.
+ */
+export function isActorMissBlocked(
+  userId: string,
+  limiter: MembershipRateLimiter = actorMissLimiter,
+): boolean {
+  return limiter.isBlocked(userId);
+}
+
+export function recordActorMiss(
+  userId: string,
+  limiter: MembershipRateLimiter = actorMissLimiter,
 ): void {
   limiter.check(userId);
 }

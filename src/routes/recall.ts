@@ -88,7 +88,10 @@ export async function handleRecallRoutes(
     let actor: string | undefined;
     if (actorParam) {
       const resolved = await resolveActorFilter(env, identity, actorParam);
-      if (!resolved.ok) return json({ ok: false, error: resolved.error }, 400);
+      if (!resolved.ok) {
+        if (resolved.status === 429) return expensiveReadDenyResponse();
+        return json({ ok: false, error: resolved.error }, 400);
+      }
       actor = resolved.actorId;
     }
 

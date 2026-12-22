@@ -1396,7 +1396,12 @@ export function buildMcpServer(
     let actorId: string | undefined;
     if (actorQuery && identity) {
       const resolved = await resolveActorFilter(env, identity, actorQuery);
-      if (!resolved.ok) return `${resolved.error}.`;
+      if (!resolved.ok) {
+        if (resolved.status === 429) {
+          return "Rate limited: too many unknown-actor listing calls. Wait a minute and try again.";
+        }
+        return `${resolved.error}.`;
+      }
       actorId = resolved.actorId;
     }
     // Same inline scoping as GET /list (src/routes/recall.ts): the filter

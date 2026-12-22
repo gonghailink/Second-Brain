@@ -26,6 +26,8 @@ docs/*
 !docs/liudi-evidence-2026-12-22/**
 !docs/storage-production/
 !docs/storage-production/**
+!docs/engine-module-pilot/
+!docs/engine-module-pilot/**
 .claude/
 # .cursor/** rather than .cursor/* so anything else added anywhere under
 # .cursor stays ignored. Only the shipped memory rule is re-included:

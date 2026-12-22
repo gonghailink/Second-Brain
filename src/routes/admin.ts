@@ -1373,6 +1373,14 @@ export async function handleAdminRoutes(
   if (url.pathname === "/due" && request.method === "GET") {
     const auth = await requireIdentity(request, env);
     if (auth instanceof Response) return auth;
+    // Firewall (registry: expensive-read brake): the fourth review
+    // queue — patterns/stale/loops were braked and this feed was
+    // left. Four scoped queries per call (overdue page + COUNT,
+    // upcoming page + COUNT) behind dueSql's leading-wildcard tags
+    // LIKE predicates; the COUNTs visit every overdue/upcoming row
+    // in scope. Rides the review-queue bucket so rotating queue
+    // faces cannot multiply the allowance.
+    if (!checkReviewQueueBrake(auth.userId)) return expensiveReadDenyResponse();
 
     const scope = scopeWhere(auth);
     const now = Date.now();

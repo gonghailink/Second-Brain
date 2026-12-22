@@ -114,7 +114,12 @@
  * the brief/stats/standing faces were braked one by one and these
  * three were left. They share one bucket at 60/min (dashboard review
  * paging across the three queues gets ample room), so rotating faces
- * cannot multiply the allowance. GET /team/activity is the same
+ * cannot multiply the allowance. GET /due is the fourth review
+ * queue and was left when the three were braked: four scoped queries
+ * per call (overdue page plus COUNT, upcoming page plus COUNT)
+ * behind dueSql's leading-wildcard tags LIKE predicates, the COUNTs
+ * visiting every overdue/upcoming row in scope. It rides the same
+ * bucket. GET /team/activity is the same
  * shape on the audit trails: one compound UNION ALL over
  * admin_events and entry_events (joined to scoped entries, with a
  * correlated life-end subquery per entry row), sorted whole before

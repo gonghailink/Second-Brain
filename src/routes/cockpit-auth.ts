@@ -14,7 +14,9 @@ import {
   SESSION_TTL_SECONDS,
   clearCookieHeader,
   decideGate,
+  isAdminCockpitPath,
   isCockpitPath,
+  isSafeCockpitAssetMethod,
   isNavigationRequest,
   parseCookie,
   parseSession,
@@ -343,7 +345,39 @@ export async function handleCockpitRoutes(
         const apiRes = await handleCockpitApi(request, url, effective, backends);
         if (apiRes) return apiRes;
       }
-      const res = await cenv.ASSETS.fetch(request);
+      // Static asset face: read methods only (a write method falling
+      // through the API faces is refused, not forwarded with a body),
+      // and navigation re-reads the users row like every data face —
+      // a frozen account or demoted admin must not keep opening the
+      // cockpit (admin) pages on the 7-day snapshot. Subresource
+      // assets carry no data and skip the D1 read (quota); the session
+      // cookie / authorization never forward to the asset layer.
+      if (!isSafeCockpitAssetMethod(request.method)) {
+        return jsonError(405, "method_not_allowed");
+      }
+      if (isNavigationRequest(request)) {
+        let effective: CockpitSession | null;
+        try {
+          const row = await cenv.DB.prepare(
+            `SELECT role, suspended, removed_at FROM users WHERE id = ? LIMIT 1`,
+          )
+            .bind(decision.session.userId)
+            .first<{ role: string; suspended: number; removed_at: number | null }>();
+          effective = resolveTicketSession(decision.session, row);
+        } catch {
+          return jsonError(503, "cockpit_backend_unavailable");
+        }
+        if (!effective) return jsonError(403, "account_frozen");
+        if (isAdminCockpitPath(url.pathname) && effective.role !== "admin") {
+          return jsonError(403, "forbidden");
+        }
+      }
+      const assetHeaders = new Headers(request.headers);
+      assetHeaders.delete("cookie");
+      assetHeaders.delete("authorization");
+      const res = await cenv.ASSETS.fetch(
+        new Request(request.url, { method: request.method, headers: assetHeaders }),
+      );
       const out = new Response(res.body, res);
       out.headers.set("cache-control", "private, no-cache");
       return out;

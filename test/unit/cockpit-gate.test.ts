@@ -7,6 +7,8 @@ import {
   isSameOriginRequest,
   parseTicketMintBody,
   parseLoginToken,
+  isAdminCockpitPath,
+  isSafeCockpitAssetMethod,
   parseCookie,
   parseSession,
   sessionCookieHeader,
@@ -31,6 +33,25 @@ describe("cockpit gate", () => {
     expect(decideGate("/cockpit/admin", member, true, now).action).toBe("forbidden");
     expect(decideGate("/cockpit/admin", admin, true, now).action).toBe("allow");
     expect(decideGate("/cockpit/", admin, true, now).action).toBe("allow");
+  });
+  it("admin surface: encoded/traversal spellings cannot bypass, boundary respected", () => {
+    // Asset layer decodes %61 -> a, so the gate must judge the decoded
+    // path or a member reaches admin assets the plain spelling forbids.
+    expect(decideGate("/cockpit/%61dmin", member, true, now).action).toBe("forbidden");
+    expect(decideGate("/cockpit/admin%2fsecret.html", member, false, now).action).toBe("forbidden");
+    expect(decideGate("/cockpit/x/../admin", member, true, now).action).toBe("forbidden");
+    expect(decideGate("/cockpit/%2e%2e/cockpit/admin", member, true, now).action).toBe("forbidden");
+    expect(isAdminCockpitPath("/cockpit/admin/panel.html")).toBe(true);
+    expect(isAdminCockpitPath("/cockpit/administrator")).toBe(false);
+    expect(decideGate("/cockpit/administrator", member, true, now).action).toBe("allow");
+    expect(decideGate("/cockpit/%61dmin", admin, true, now).action).toBe("allow");
+  });
+  it("static asset face: read methods only", () => {
+    expect(isSafeCockpitAssetMethod("GET")).toBe(true);
+    expect(isSafeCockpitAssetMethod("HEAD")).toBe(true);
+    expect(isSafeCockpitAssetMethod("POST")).toBe(false);
+    expect(isSafeCockpitAssetMethod("PUT")).toBe(false);
+    expect(isSafeCockpitAssetMethod("DELETE")).toBe(false);
   });
   it("expired session = anonymous", () => {
     const dead = { ...member, exp: now - 1 };

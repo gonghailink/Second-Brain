@@ -96,6 +96,40 @@ export function isCockpitPath(pathname: string): boolean {
   return pathname === "/cockpit" || pathname.startsWith("/cockpit/");
 }
 
+/** Normalized path segments for gate decisions: the asset layer decodes
+ *  percent-escapes and resolves dot segments before serving, so judging
+ *  the raw spelling lets /cockpit/%61dmin or /cockpit/x/../admin reach
+ *  admin assets the plain spelling forbids a member. Decode each segment
+ *  (encoded slashes/backslashes split too), then resolve . and .. */
+export function normalizedPathSegments(pathname: string): string[] {
+  const out: string[] = [];
+  for (const raw of pathname.split("/")) {
+    let decoded = raw;
+    try {
+      decoded = decodeURIComponent(raw);
+    } catch {
+      /* malformed escape: judge the raw segment */
+    }
+    for (const seg of decoded.split(/[\\/]/)) {
+      if (seg === "" || seg === ".") continue;
+      if (seg === "..") out.pop();
+      else out.push(seg);
+    }
+  }
+  return out;
+}
+
+export function isAdminCockpitPath(pathname: string): boolean {
+  const segs = normalizedPathSegments(pathname);
+  return segs[0] === "cockpit" && segs[1] === "admin";
+}
+
+/** Static cockpit assets are read-only: a write method falling through
+ *  the API faces must not be forwarded to the asset layer with a body. */
+export function isSafeCockpitAssetMethod(method: string): boolean {
+  return method === "GET" || method === "HEAD";
+}
+
 export function parseCookie(header: string | null, name: string): string | null {
   if (!header) return null;
   for (const part of header.split(";")) {
@@ -136,7 +170,7 @@ export function decideGate(
   if (!live) {
     return navigation ? { action: "redirect-login" } : { action: "unauthorized" };
   }
-  if (pathname.startsWith("/cockpit/admin") && session.role !== "admin") {
+  if (isAdminCockpitPath(pathname) && session.role !== "admin") {
     return { action: "forbidden" };
   }
   return { action: "allow", session };

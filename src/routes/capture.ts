@@ -31,8 +31,12 @@ export async function writeContextFor(
   identity: Identity,
   target?: unknown,
   team?: unknown,
+  // A caller that already resolved config for this request hands it
+  // in, so the org-default lookup does not pay a second KV read of
+  // the same blob (registry: entry-write config single-read).
+  cfg?: Readonly<Config>,
 ): Promise<WriteContext | Response> {
-  const orgDefault = (await resolveConfig(env)).TEAM_DEFAULT_WORKSPACE;
+  const orgDefault = (cfg ?? await resolveConfig(env)).TEAM_DEFAULT_WORKSPACE;
   const resolvedTarget = effectiveWriteTarget(identity, target, orgDefault);
   const teamRead = readTeamParam(team, identity, resolvedTarget);
   if (teamRead.error) return json({ ok: false, error: teamRead.error }, 400);
@@ -94,6 +98,15 @@ export async function handleCaptureRoutes(
     // bucket still burned them per looped call. Peek first; counts nothing.
     if (isEntryWriteBlocked(identity.userId)) return expensiveReadDenyResponse();
 
+    // Firewall (registry: entry-write config single-read): this face
+    // resolved the same config blob up to four times per call
+    // (when timezone, validity timezone even with no validity
+    // fields, write-context org default, captureEntry's own read).
+    // Resolve once, lazily — bad params ahead of any need pay zero —
+    // and thread it through every consumer below.
+    let cfgPromise: ReturnType<typeof resolveConfig> | undefined;
+    const getCfg = () => (cfgPromise ??= resolveConfig(env));
+
     let body: {
       content?: string; tags?: string[]; source?: string; volatility?: unknown; workspace?: unknown; team?: unknown; project?: unknown; when?: unknown; when_kind?: unknown;
       standing?: unknown; decision?: unknown; confidence?: unknown; confidence_source?: unknown; review_by?: unknown; owed_by?: unknown; owed_to?: unknown;
@@ -147,7 +160,7 @@ export async function handleCaptureRoutes(
       const effectiveKind = body.when_kind ?? (hasCommitment ? "due" : undefined);
       if (body.when !== undefined && body.when !== null) {
         if (typeof body.when !== "string") return json({ ok: false, error: "when must be a string" }, 400);
-        const parsed = parseExplicitWhen(body.when, effectiveKind, undefined, (await resolveConfig(env)).TIMEZONE);
+        const parsed = parseExplicitWhen(body.when, effectiveKind, undefined, (await getCfg()).TIMEZONE);
         if (parsed.error) return json({ ok: false, error: parsed.error }, 400);
         when = parsed.value;
       } else if (body.when_kind !== undefined) {
@@ -156,7 +169,12 @@ export async function handleCaptureRoutes(
     }
 
     // T-0089.2.1: when the fact became and stopped being true, as the user said it.
-    const validity = parseValidityInput(body, Date.now(), (await resolveConfig(env)).TIMEZONE, { allowNull: false });
+    // No validity fields, no timezone needed: parseValidityInput only
+    // reads it for a present field, so a plain capture skips the read.
+    const hasValidity = body.valid_from !== undefined || body.valid_until !== undefined;
+    const validity = hasValidity
+      ? parseValidityInput(body, Date.now(), (await getCfg()).TIMEZONE, { allowNull: false })
+      : { value: {} };
     if ("error" in validity) return json({ ok: false, error: validity.error, field: validity.field }, 400);
 
     // Empty means absent, like every other optional param. A bad slug is bad input, not an
@@ -184,14 +202,15 @@ export async function handleCaptureRoutes(
     const { ignored: allIgnoredTags } = stripNewReservedTags(body.tags ?? []);
     const { t7Notes, otherIgnored: ignoredReservedTags } = partitionIgnoredTags(body.tags ?? [], allIgnoredTags);
 
-    const writeCtx = await writeContextFor(env, identity, body.workspace, body.team);
+    const cfg = await getCfg();
+    const writeCtx = await writeContextFor(env, identity, body.workspace, body.team, cfg);
     if (writeCtx instanceof Response) return writeCtx;
 
     // Firewall (registry: expensive-read brake): entry writes embed +
     // classify/infer + D1-write per call and had no brake. Checked
     // after validation so bad input burns no allowance.
     if (!checkEntryWriteBrake(identity.userId)) return expensiveReadDenyResponse();
-    const result = await captureEntry(body.content, captureTags, body.source ?? "api", env, ctx, undefined, writeCtx, when, { channel: "rest", t7: t7Input, validity: validity.value });
+    const result = await captureEntry(body.content, captureTags, body.source ?? "api", env, ctx, cfg, writeCtx, when, { channel: "rest", t7: t7Input, validity: validity.value });
 
     if (result.status === "t7_refused") {
       return json({ ok: false, error: result.error }, 400);
@@ -232,7 +251,7 @@ export async function handleCaptureRoutes(
       });
     }
     const t7Message = async () => result.t7 && t7ReplyText(result.id, result.t7, {
-      timezone: (await resolveConfig(env)).TIMEZONE, hasProject: !!projectSlug, commitmentWhenAt: when?.at,
+      timezone: cfg.TIMEZONE, hasProject: !!projectSlug, commitmentWhenAt: when?.at,
     });
     if (result.status === "contradiction") {
       const supersede = result.supersede
@@ -334,7 +353,7 @@ export async function handleCaptureRoutes(
     const cfg = await resolveConfig(env);
     let appendResult: Awaited<ReturnType<typeof appendToEntry>>;
     try {
-      const writeCtx = await writeContextFor(env, identity);
+      const writeCtx = await writeContextFor(env, identity, undefined, undefined, cfg);
       if (writeCtx instanceof Response) return writeCtx;
       if (!checkEntryWriteBrake(identity.userId)) return expensiveReadDenyResponse();
       appendResult = await appendToEntry(env, id, existingContent, addition, tags, source, cfg, appendVol.value, writeCtx, { actorId: identity.userId, channel: "rest" }, undefined, row.workspace_id as string, ctx);
@@ -396,11 +415,16 @@ export async function handleCaptureRoutes(
     const tenCatError = tenCategoryGate(body.tags);
     if (tenCatError) return json({ ok: false, error: tenCatError }, 400);
     if (body.content !== undefined && body.valid_from !== undefined) return json({ ok: false, error: VALIDITY_WITH_CONTENT_ERROR, field: "valid_from" }, 400);
-    const validityCfg = hasValidity ? await resolveConfig(env) : null;
+    // Firewall (registry: entry-write config single-read): validity,
+    // write-context and content paths each resolved the same blob.
+    // One lazy resolution per call, threaded through all three.
+    let cfgPromise: ReturnType<typeof resolveConfig> | undefined;
+    const getCfg = () => (cfgPromise ??= resolveConfig(env));
+    const validityCfg = hasValidity ? await getCfg() : null;
     const validity = hasValidity ? parseValidityInput(body, Date.now(), (validityCfg as Config).TIMEZONE, { allowNull: true }) : null;
     if (validity && "error" in validity) return json({ ok: false, error: validity.error, field: validity.field }, 400);
-    const setValidity = (workspaceId: string) =>
-      updateEntryValidity(env, body.id!.trim(), validity!.value as { from?: number | null; until?: number | null }, { actorId: identity.userId, channel: "rest" }, validityCfg as Config, workspaceId, ctx);
+    const setValidity = async (workspaceId: string) =>
+      updateEntryValidity(env, body.id!.trim(), validity!.value as { from?: number | null; until?: number | null }, { actorId: identity.userId, channel: "rest" }, await getCfg(), workspaceId, ctx);
     const validityBody = (r: UpdateValidityResult): { status: number; body: Record<string, unknown> } => {
       if (r.status === "updated") return { status: 200, body: { validity: { valid_from: r.effectiveFrom, valid_from_stated: r.validFrom !== null, valid_until: r.validUntil, propagated: r.propagated } } };
       if (r.status === "refused") return { status: 400, body: { ok: false, error: r.error, field: r.field } };
@@ -472,7 +496,8 @@ export async function handleCaptureRoutes(
       return json({ ok: false, error: mirrorEditError(row.source as string) }, 409);
     }
 
-    const writeCtx = await writeContextFor(env, identity);
+    const cfg = await getCfg();
+    const writeCtx = await writeContextFor(env, identity, undefined, undefined, cfg);
     if (writeCtx instanceof Response) return writeCtx;
 
     // Computed on the caller's raw tags — updateEntryContent strips these again on its
@@ -480,7 +505,6 @@ export async function handleCaptureRoutes(
     // Absent (undefined) means "leave the tags alone", so nothing was ignored.
     const { ignored: ignoredReservedTags } = stripNewReservedTags(replaceTags ?? []);
 
-    const cfg = await resolveConfig(env);
     if (!checkEntryWriteBrake(identity.userId)) return expensiveReadDenyResponse();
     const result = await updateEntryContent(env, id, newContent, cfg, updateVol.value, replaceTags, writeCtx, { actorId: identity.userId, channel: "rest" }, row.workspace_id as string, ctx);
 

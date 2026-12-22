@@ -832,6 +832,12 @@ export function buildMcpServer(
       // resolveConfig KV reads ahead of the entry-write brake, so a spent
       // bucket still burned them per looped call. Peek first; counts nothing.
       if (isEntryWriteBlocked(identity?.userId ?? writeCtx.actorId)) return { isError: true, content: [{ type: "text", text: "Rate limited: too many entry writes. Wait a minute and try again." }] };
+      // Firewall (registry: entry-write config single-read): same
+      // shape as REST /capture — when/validity/org-default/
+      // captureEntry each resolved the same blob. One lazy
+      // resolution per call, threaded through.
+      let cfgPromise: ReturnType<typeof resolveConfig> | undefined;
+      const getCfg = () => (cfgPromise ??= resolveConfig(env));
       // Same grammar checks, same messages, as POST /capture. Bad input fails before any write.
       const badProjectTag = tags === undefined ? null : projectTagError(tags);
       if (badProjectTag) return { content: [{ type: "text", text: badProjectTag }] };
@@ -852,7 +858,7 @@ export function buildMcpServer(
         const hasCommitment = owed_by !== undefined || owed_to !== undefined;
         const effectiveKind = when_kind ?? (hasCommitment ? "due" : undefined);
         if (when !== undefined) {
-          const parsed = parseExplicitWhen(when, effectiveKind, undefined, (await resolveConfig(env)).TIMEZONE);
+          const parsed = parseExplicitWhen(when, effectiveKind, undefined, (await getCfg()).TIMEZONE);
           if (parsed.error) return { content: [{ type: "text", text: parsed.error }] };
           whenInput = parsed.value;
         } else if (when_kind !== undefined) {
@@ -860,7 +866,10 @@ export function buildMcpServer(
         }
       }
       // T-0089.2.1: what the user said about when this was true, checked before any write.
-      const validity = parseValidityInput({ valid_from, valid_until }, Date.now(), (await resolveConfig(env)).TIMEZONE, { allowNull: false });
+      // No validity fields, no timezone read (same as REST /capture).
+      const validity = valid_from !== undefined || valid_until !== undefined
+        ? parseValidityInput({ valid_from, valid_until }, Date.now(), (await getCfg()).TIMEZONE, { allowNull: false })
+        : { value: {} };
       if ("error" in validity) return { content: [{ type: "text", text: validity.error }] };
       const projectSlug = project?.trim() || undefined;
       const badSlug = projectSlug ? projectSlugError(projectSlug) : null;
@@ -885,7 +894,8 @@ export function buildMcpServer(
       const noteSuffix = notes.length ? ` ${notes.join(" ")}` : "";
       const withVerdictOnly = volatility ? withVolatility(baseTags, volatility as Volatility) : baseTags;
       const withVerdict = projectSlug ? withProjectTag(withVerdictOnly, projectSlug) : withVerdictOnly;
-      const orgDefault = (await resolveConfig(env)).TEAM_DEFAULT_WORKSPACE;
+      const cfg = await getCfg();
+      const orgDefault = cfg.TEAM_DEFAULT_WORKSPACE;
       let targetCtx = writeCtx;
       if (identity) {
         const resolvedTarget = effectiveWriteTarget(identity, workspace, orgDefault);
@@ -905,7 +915,7 @@ export function buildMcpServer(
       // the entry-write bucket with REST capture/append/update.
       if (!checkEntryWriteBrake(identity?.userId ?? writeCtx.actorId)) return { isError: true, content: [{ type: "text", text: "Rate limited: too many entry writes. Wait a minute and try again." }] };
       const client = identity ? await resolveClient(extra) : undefined;
-      const result = await captureEntry(content, withVerdict, source ?? "claude", env, ctx, undefined, targetCtx, whenInput,
+      const result = await captureEntry(content, withVerdict, source ?? "claude", env, ctx, cfg, targetCtx, whenInput,
         { ...(identity ? { channel: "mcp" as const } : {}), t7: t7Input, validity: validity.value });
       // Silent, after the write: a lost registry row never fails the memory.
       if (identity && projectSlug && result.status !== "blocked" && result.status !== "t7_refused") {
@@ -943,7 +953,7 @@ export function buildMcpServer(
         return { content: [{ type: "text", text }] };
       }
       if (result.status === "contradiction" || result.status === "contradiction_protected") {
-        const timezone = (await resolveConfig(env)).TIMEZONE;
+        const timezone = cfg.TIMEZONE;
         const t7Note = result.t7 ? ` ${t7ReplyText(result.id, result.t7, { timezone, hasProject: !!projectSlug, commitmentWhenAt: whenInput?.at })}` : "";
         if (result.status === "contradiction") {
           const text = result.supersede
@@ -969,13 +979,13 @@ export function buildMcpServer(
       }
       if (result.status === "flagged") {
         if (result.t7) {
-          const timezone = (await resolveConfig(env)).TIMEZONE;
+          const timezone = cfg.TIMEZONE;
           return { content: [{ type: "text", text: `${t7ReplyText(result.id, result.t7, { timezone, hasProject: !!projectSlug, commitmentWhenAt: whenInput?.at })}${noteSuffix}` }] };
         }
         return { content: [{ type: "text", text: `Stored. ID: ${result.id}. A similar memory exists (${(result.score * 100).toFixed(0)}% match, ID: ${result.matchId}), so this one is tagged duplicate-candidate.${noteSuffix}` }] };
       }
       if (result.t7) {
-        const timezone = (await resolveConfig(env)).TIMEZONE;
+        const timezone = cfg.TIMEZONE;
         return { content: [{ type: "text", text: `${t7ReplyText(result.id, result.t7, { timezone, hasProject: !!projectSlug, commitmentWhenAt: whenInput?.at })}${noteSuffix}` }] };
       }
       return { content: [{ type: "text", text: `Stored. ID: ${result.id}${noteSuffix}` }] };
@@ -995,6 +1005,11 @@ export function buildMcpServer(
       // resolveConfig KV reads ahead of the entry-write brake, so a spent
       // bucket still burned them per looped call. Peek first; counts nothing.
       if (isEntryWriteBlocked(identity?.userId ?? writeCtx.actorId)) return { isError: true, content: [{ type: "text", text: "Rate limited: too many entry writes. Wait a minute and try again." }] };
+      // Firewall (registry: entry-write config single-read): the
+      // when timezone and appendToEntry's cfg were two reads of
+      // one blob; resolve once, lazily.
+      let cfgPromise: ReturnType<typeof resolveConfig> | undefined;
+      const getCfg = () => (cfgPromise ??= resolveConfig(env));
       const row = await getReadableEntry(env, identity, id, "id, workspace_id, actor_id, content, tags, source");
 
       if (!row) {
@@ -1010,7 +1025,7 @@ export function buildMcpServer(
 
       let whenInput: { at: number; kind: "due" | "event" | "wake"; source: "explicit" } | undefined;
       if (when !== undefined) {
-        const parsed = parseExplicitWhen(when, when_kind, undefined, (await resolveConfig(env)).TIMEZONE);
+        const parsed = parseExplicitWhen(when, when_kind, undefined, (await getCfg()).TIMEZONE);
         if (parsed.error) return { content: [{ type: "text", text: parsed.error }] };
         whenInput = parsed.value;
       } else if (when_kind !== undefined) {
@@ -1041,7 +1056,7 @@ export function buildMcpServer(
 
       if (!checkEntryWriteBrake(identity?.userId ?? writeCtx.actorId)) return { isError: true, content: [{ type: "text", text: "Rate limited: too many entry writes. Wait a minute and try again." }] };
       const client = identity ? await resolveClient(extra) : undefined;
-      const cfg = await resolveConfig(env);
+      const cfg = await getCfg();
       let appendResult: Awaited<ReturnType<typeof appendToEntry>>;
       try {
         appendResult = await appendToEntry(env, id, existingContent, a, tags, source, cfg, volatility as Volatility | undefined, writeCtx, { ...mcpChange, client }, whenInput, row.workspace_id as string, ctx);
@@ -1108,12 +1123,18 @@ export function buildMcpServer(
       if (content === undefined && !hasValidity) return { content: [{ type: "text", text: "Nothing to update: pass content, valid_from or valid_until." }] };
       if (content === undefined && (tags !== undefined || volatility !== undefined)) return { content: [{ type: "text", text: "To change tags or volatility, pass content too." }] };
       if (content !== undefined && valid_from !== undefined) return { content: [{ type: "text", text: VALIDITY_WITH_CONTENT_ERROR }] };
-      const validityCfg = hasValidity ? await resolveConfig(env) : null;
+      // Firewall (registry: entry-write config single-read): validity
+      // and content paths each resolved the same blob; one lazy
+      // resolution per call.
+      let cfgPromise: ReturnType<typeof resolveConfig> | undefined;
+      const getCfg = () => (cfgPromise ??= resolveConfig(env));
+      const validityCfg = hasValidity ? await getCfg() : null;
       const validity = hasValidity ? parseValidityInput({ valid_from, valid_until }, Date.now(), (validityCfg as Config).TIMEZONE, { allowNull: true }) : null;
       if (validity && "error" in validity) return { content: [{ type: "text", text: validity.error }] };
       const setValidity = async (workspaceId: string): Promise<string> => {
-        const r = await updateEntryValidity(env, id, validity!.value as { from?: number | null; until?: number | null }, mcpChange, validityCfg as Config, workspaceId, ctx);
-        if (r.status === "updated") return updateValidityReply(id, r, (validityCfg as Config).TIMEZONE);
+        const cfg = await getCfg();
+        const r = await updateEntryValidity(env, id, validity!.value as { from?: number | null; until?: number | null }, mcpChange, cfg, workspaceId, ctx);
+        if (r.status === "updated") return updateValidityReply(id, r, cfg.TIMEZONE);
         if (r.status === "refused") return r.error;
         if (r.status === "no_change") return `Memory ${id} already has those dates; nothing changed.`;
         if (r.status === "conflict") return `Memory ${id} changed while saving, so nothing was written. Please try again.`;
@@ -1164,7 +1185,7 @@ export function buildMcpServer(
 
       if (!checkEntryWriteBrake(identity?.userId ?? writeCtx.actorId)) return { isError: true, content: [{ type: "text", text: "Rate limited: too many entry writes. Wait a minute and try again." }] };
       const client = identity ? await resolveClient(extra) : undefined;
-      const cfg = await resolveConfig(env);
+      const cfg = await getCfg();
       const result = await updateEntryContent(env, id, newContent, cfg, volatility as Volatility | undefined, tags, writeCtx, { ...mcpChange, client }, row.workspace_id as string, ctx);
 
       // Only reachable if the entry was deleted between the guard read and the write.

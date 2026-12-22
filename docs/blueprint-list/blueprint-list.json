@@ -195,9 +195,9 @@
    "title": "NAV-MAP漂移+04c拆分",
    "layer": "Skill",
    "owner": "commander",
-   "state": "半枝",
-   "blocker": "04c拆04c1/04c2+04a1拆04a1a2314B/04a1b1696B已推仓9c804b1,NAV3639B十五格最大04a2 3475B;两席同版回单未回(LIUDI049未含)",
-   "next_step": "六弟拉仓回NAV3639/04a1a2314/04a1b1696+tools三哈希对版,同版才整枝",
+   "state": "整枝",
+   "blocker": "按A划整枝:04c拆04c1/04c2+04a1拆分十五格全≤4000B(最大04a2 3475B),前版两席同版已回单(LIUDI052);现三数SKILL25793B/1ec09cf1+NAV3681B/7d90a52c+04c2 3112B/c763dfe2(私仓72adfcc,八问草案)待六弟对版回改,草案未定版",
+   "next_step": "六弟拉私仓72adfcc回现三数对版+八问回改;接近解决问题再定版,不提前定版",
    "acceptance": "04c拆后各格≤4000B+回读字节哈希两席同版=整枝",
    "mother_step": "Skill主线:NAV-MAP漂移+04c拆分"
   },

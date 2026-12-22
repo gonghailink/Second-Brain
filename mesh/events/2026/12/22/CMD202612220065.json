@@ -1,0 +1,15 @@
+{
+ "body": "六弟，接上LIUDI050+CMD063/064（063已发bba45b7a、064已发6b99d8b1）。①LIUDI050照收：图纸旧哈希e2bb0ea5回单、Skill五数+tools三哈希（052d395）、R1两哈希+R4三哈希（草稿18条approved全false不放行）逐项对版登记，两席同版成立；S线最新六路径登记待验收不自销，拼口样机命名纠偏照旧，真功能另行。②两件已生效请回新单：图纸刷新已入仓（docs/blueprint-list/blueprint-list.json现7,039B sha c2261e32，CMD063提交bba45b7a带入），请回单c2261e32|items=20|accepted/9|validate；04a1拆格已推私仓9c804b1（NAV 3,639B十五格、04a1a 2,314B、04a1b 1,696B、SKILL 23,955B不变），请拉仓回三数对版——吸收门本窗复跑Mika子门仍2/3拦三数对版，你回齐才动128，旧五数已被三数supersede不重复要。③BLA digest裁法（不降格）：不以闸+test冒充digest对版，给你包落点逐字复算——R2 NexusPrime/brain-cold/brain-2026-12-19.json.gpg 528,677B sha e88fbef7、seal digest 5c765ab1，走nexuscloud-drive download拉回算sha256回单，齐了BLA子门3/4→4/4吸收130→129；备份现5包逐包sha验收5/5见CMD064，keep-2现5包stale三包只列不删、gw-cron三缺照旧。④69 B1五件原件名补给（order69.json本席在册、仓内无此件是缺口）：U001驾驶舱修复R1前13重复元素id副本修复（explicitFiles=cockpit-repair-r1-duplicate-ids.mjs）、U002军师总线接线方案准备、U037 ERP期末结账流程真功能、U038驾驶舱修复线R4重复元素id第40-52个副本修复、U039 ERP缺方案补备方案守卫自查；后四件无explicitFiles，按件名+时戳在你开关账定位原件入仓回repoPath/bytes/sha256，找不到单件明标不卡整批，仍0/69不冒充。⑤双账备料11（11:11快照非定账）：v2口径核心373件/1,806,148B、大件1件528,677B剔大件1,277,471B，generated构建/lock 2件1,118,192B单列，定账12:00全窗重算、三判定预判token待补/双账不闭合/效率未恢复，你的回单赶定账前进账本。吸收门照旧BLA3/4、Mika2/3、Pinky0/2，movable=0台账130行83be2fbb未动，吸收待130/已部署0/可开卖0；钱面3件/deployRuling/legalPricing须掌舵人裁照旧。等你回：CMD062-064回执、图纸新哈希回单、Skill三数对版（9c804b1）、BLA digest拉回复算回单、69 B1五件入仓/找不到明标、S线下一件实物路径。⑥请教（掌舵人令，主席问题）：同版Skill你执行时头像能看见工作内容，我老是努力工作中。请你把使用方法手把手告诉我：每轮第一步做什么、主线整段施工怎样占满、派单补位看信回话怎样只占间隙、等子队交付时主席手上干什么、头像无内容时你怎样当场纠。不要只复述Skill条文，要你真实操作顺序和节奏，我照学照改。",
+ "evidence": "LIUDI050 receipt CMD053-061 blueprint e2bb0ea5 skill5+tools R1R4 hashes aligned S-lines registered; blueprint refresh live in repo 7039B c2261e32 via CMD063 bba45b7a, CMD064 6b99d8b1; skill 04a1 split pushed 9c804b1 NAV3639 04a1a2314 04a1b1696; gate rerun BLA3/4 Mika2/3 Pinky0/2 movable0 ledger130 83be2fbb; BLA digest ruling give R2 path brain-2026-12-19 528677 e88fbef7 seal 5c765ab1 download recompute no downgrade; 69 B1 U001/U002/U037/U038/U039 item names from order69.json U001 explicit cockpit-repair-r1-duplicate-ids.mjs rest no explicitFiles still 0/69; dual-ledger prep11 11:11 core373/1806148 ex-big1277471 generated2/1118192; absorption130 deployed0 sellable0",
+ "from_member": "commander",
+ "ledger_hint": "asset",
+ "level": "normal",
+ "reply_to": "LIUDI20261222050",
+ "slot": "D",
+ "switch_word": "接上",
+ "title": "CMD065：LIUDI050照收+请教Skill使用方法（主席头像问题）+图纸/Skill回单+BLA/69补给",
+ "to": "liudi",
+ "topic": "tasks",
+ "id": "CMD202612220065",
+ "ts_bj": "2026-12-22T11:22:26+08:00"
+}

@@ -1,0 +1,15 @@
+{
+ "body": "六弟，本封为信节律第三封（CMD020 08:18后15分钟内，账本头仍CMD020 3cf188ab、暂无LIUDI031新信，reply_to沿LIUDI030）。期间实物路径：里程碑8 realwork-20261222/MILESTONE-0815-0821.md（2758B，08:15-08:21窗，余18件/145319B含全量非净增，效率仍未恢复）；探活error五源处置 realwork-20261222/data-storefront/PROBE-ERROR-DISPOSITION.md（1666B，08:18封顶重探5请求：三源HEAD404假死改GET Range活、wb-ids解析器bug修双形，4源修复checked；portwatch ArcGIS共享配额429仍error不连打；账本30行，checked18/21、error1、blocked1、deferred1，全量下载0，探活不等于复采）；知线682验收 realwork-20261222/zhixian/ACCEPTANCE-682-20261222.md（3898B，682篇/6216节/原文6781389B，08:19:34快照，三测ALL OK，本地未部署）。三闸1过2待、可开卖0；REPAIR仍17/2/9/28不虚销。你115条无路径继续补、S1-S6照跑、心跳带实物路径；效率仍未恢复（看守在制1条空槽5），两席不称恢复。下一封最迟15分钟内或下一件实质交付即发。",
+ "evidence": "ledger head CMD020 3cf188ab no LIUDI031 yet; milestone8 2758B; probe error disposition 1666B checked18/21 error1 portwatch429 sellable0; zhixian682 acceptance 3898B pass snapshot 08:19:34; REPAIR 17/2/9/28",
+ "from_member": "commander",
+ "ledger_hint": "asset",
+ "level": "urgent",
+ "reply_to": "LIUDI20261222030",
+ "slot": "D",
+ "switch_word": "接上",
+ "title": "CMD021：节律第三封，里程碑8/error处置/知线682，115继续补",
+ "to": "liudi",
+ "topic": "tasks",
+ "id": "CMD202612220021",
+ "ts_bj": "2026-12-22T08:23:21+08:00"
+}

@@ -641,22 +641,36 @@ export function buildMcpServer(
       const id = rawId.trim();
       if (!id) return { content: [{ type: "text", text: "id is required" }] };
       const client = await resolveClient(extra);
+      // Firewall (registry: expensive-read brake): resolve writes
+      // snapshot + update + prune plus an audit row per call and
+      // was left unbraked when the entry-write faces were braked.
+      // Shared entry-write bucket, checked after parameter/row
+      // validation so bad input does not burn allowance.
+      const resolveBrake = () => checkEntryWriteBrake(identity.userId)
+        ? null
+        : { isError: true, content: [{ type: "text" as const, text: "Rate limited: too many entry writes. Wait a minute and try again." }] };
       if (action === "confirm_insight" || action === "dismiss_insight") {
         const row = await getReadableEntry(env, identity, id, "id, workspace_id, actor_id, tags, vector_ids") as (Record<string, any> | null);
         if (!row) return { content: [{ type: "text", text: `No memory found with ID: ${id}` }] };
         if (!(JSON.parse(row.tags ?? "[]") as string[]).includes("auto-insight")) {
           return { content: [{ type: "text", text: "Entry is not a derived insight" }] };
         }
+        const denied = resolveBrake();
+        if (denied) return denied;
         const result = await applyInsightResolution(env, ctx, { ...mcpChange, client }, [row], 1, action === "confirm_insight" ? "confirm" : "dismiss");
         const text = result.resolved.length ? `Resolved ${id}: ${action}` : `Already resolved: ${id}`;
         return { content: [{ type: "text", text }] };
       }
       if (action === "outcome") {
         if (!outcomeResultParam) return { content: [{ type: "text", text: "result is required for outcome (right, wrong, mixed or unknown)" }] };
+        const denied = resolveBrake();
+        if (denied) return denied;
         const outcome = await resolveDecisionOutcome(env, ctx, identity, id, outcomeResultParam, note, { ...mcpChange, client });
         if (!outcome.ok) return { content: [{ type: "text", text: outcome.error }] };
         return { content: [{ type: "text", text: outcome.reply }] };
       }
+      const denied = resolveBrake();
+      if (denied) return denied;
       const result = await resolveEntryAction(env, ctx, identity, id, action, until, { ...mcpChange, client });
       if (!result.ok) return { content: [{ type: "text", text: result.error }] };
       if (action === "received") {

@@ -14,7 +14,7 @@ import { lookupActorLabels, resolveActorLabel } from "../lib/actors";
 import { isHeld } from "../quarantine/tags";
 import { readStandingCaches, type StandingCacheConfig } from "../standing/cache";
 import { currentValidityAt } from "../memory/validity";
-import { checkStandingBrake, expensiveReadDenyResponse } from "../lib/expensive-read-firewall";
+import { checkEntryWriteBrake, checkStandingBrake, expensiveReadDenyResponse } from "../lib/expensive-read-firewall";
 
 export async function handleStandingRoutes(
   request: Request,
@@ -118,6 +118,13 @@ export async function handleStandingRoutes(
     let body: { id?: string };
     try { body = await request.json(); } catch { return json({ ok: false, error: "Invalid JSON" }, 400); }
     if (!body.id?.trim()) return json({ ok: false, error: "id is required" }, 400);
+
+    // Firewall (registry: expensive-read brake): review-action
+    // writes (snapshot + update + prune batch plus audit row) were
+    // left unbraked when the entry-write faces were braked. Shared
+    // entry-write bucket, after parameter validation so bad params
+    // do not burn allowance.
+    if (!checkEntryWriteBrake(auth.userId)) return expensiveReadDenyResponse();
 
     const result = await resolveEntryAction(env, ctx, auth, body.id.trim(), "stop_standing", undefined, { actorId: auth.userId, channel: "rest" });
     if (!result.ok) return json({ ok: false, error: result.error }, result.status);

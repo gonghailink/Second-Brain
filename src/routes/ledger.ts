@@ -16,7 +16,7 @@ import {
 } from "../decisions/queries";
 import { calibrate } from "../decisions/calibration";
 import { resolveConfig } from "../config";
-import { checkDecisionsBrake, expensiveReadDenyResponse } from "../lib/expensive-read-firewall";
+import { checkDecisionsBrake, checkEntryWriteBrake, expensiveReadDenyResponse } from "../lib/expensive-read-firewall";
 
 const OUTCOME_RESULTS = new Set(["right", "wrong", "mixed", "unknown"]);
 const DECISION_STATES: ReadonlySet<string> = new Set(["open", "resolved", "all"]);
@@ -115,6 +115,13 @@ export async function handleLedgerRoutes(
     if (body.note !== undefined && (typeof body.note !== "string" || body.note.length > 1000)) {
       return json({ ok: false, error: "note must be a string of at most 1000 characters" }, 400);
     }
+
+    // Firewall (registry: expensive-read brake): review-action
+    // writes (snapshot + update + prune batch plus audit row) were
+    // left unbraked when the entry-write faces were braked. Shared
+    // entry-write bucket, after parameter validation so bad params
+    // do not burn allowance.
+    if (!checkEntryWriteBrake(auth.userId)) return expensiveReadDenyResponse();
 
     const outcome = await resolveDecisionOutcome(
       env, ctx, auth, body.id.trim(), body.result as DecisionOutcomeResult, body.note, { actorId: auth.userId, channel: "rest" },

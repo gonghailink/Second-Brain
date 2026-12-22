@@ -205,6 +205,16 @@
  * Vectorize re-stamp, link/unlink insert/delete edge rows — one
  * token looping deprecated<->canonical, personal<->company or
  * link<->unlink burns the same quotas. They ride the same bucket.
+ * The review-action write faces (REST POST /stale/keep,
+ * /loops/resolve, /due/snooze, /due/clear, /patterns/resolve,
+ * /standing/stop, /decisions/outcome, /resurface/dismiss and the
+ * MCP resolve tool) were left the same way: each action writes a
+ * version snapshot, the entry update and a prune in one D1 batch
+ * plus an audit event row — patterns/resolve for up to ~98 ids a
+ * call (dismiss also deletes vectors), resurface/dismiss writes
+ * KV state — so one token looping snooze with alternating dates
+ * burns D1 writes at reconnect rate. They ride the same bucket,
+ * patterns/resolve charged its id count.
  * Per-isolate burst brake,
  * same MembershipRateLimiter as the membership/cockpit faces;
  * distributed quota still belongs to CF edge rules (commander, unset).
@@ -487,9 +497,10 @@ export function checkImportBrake(
 /**
  * True when this identity may run another entry write now
  * (REST capture/append/update, forget/restore/undo,
- * status/share/link/unlink and MCP remember/append/update/
- * forget/undo/set_status/share/link/unlink share this bucket;
- * undo/group passes its page size as cost).
+ * status/share/link/unlink, the review-action faces and MCP
+ * remember/append/update/forget/undo/set_status/share/link/
+ * unlink/resolve share this bucket; undo/group passes its page
+ * size and patterns/resolve its id count as cost).
  */
 export function checkEntryWriteBrake(
   userId: string,

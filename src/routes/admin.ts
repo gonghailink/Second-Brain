@@ -33,7 +33,7 @@ import { adminAuditEvent } from "../lib/admin-audit";
 import { auditEvent, auditEvents, type AuditEventInput } from "../lib/audit";
 import { resolveEntryAction, applyInsightResolution } from "../memory/actions";
 import { createMember, listMembers, listRoster, listTeamWorkspaces, lookupAuditNames, removeMember, renameTeamWorkspace, rotateMemberToken, setMemberDefaultShare, setMemberProfile, setMemberSuspended, isTeamBrain, TeamAdminError } from "../lib/team-admin";
-import { checkActivityBrake, checkAdminBatchBrake, checkGraphDeepBrake, checkGraphStatsBrake, checkRecalledBrake, checkReviewQueueBrake, checkStatsBrake, checkTeamActivityBrake, expensiveReadDenyResponse } from "../lib/expensive-read-firewall";
+import { checkActivityBrake, checkAdminBatchBrake, checkEntryWriteBrake, checkGraphDeepBrake, checkGraphStatsBrake, checkRecalledBrake, checkReviewQueueBrake, checkStatsBrake, checkTeamActivityBrake, expensiveReadDenyResponse } from "../lib/expensive-read-firewall";
 import { readNightSummary, type NightSummary } from "../runtime/night-summary";
 import { readWhenCursor, fetchWhenCandidates, judgeCommitment } from "../when/pass";
 import { DUE_WITHIN_MS, dueSql, parseExplicitWhen } from "../when/input";
@@ -1249,6 +1249,13 @@ export async function handleAdminRoutes(
     try { body = await request.json(); } catch { return json({ ok: false, error: "Invalid JSON" }, 400); }
     if (!body.id?.trim()) return json({ ok: false, error: "id is required" }, 400);
 
+    // Firewall (registry: expensive-read brake): review-action
+    // writes (snapshot + update + prune batch plus audit row) were
+    // left unbraked when the entry-write faces were braked. Shared
+    // entry-write bucket, after parameter validation so bad params
+    // do not burn allowance.
+    if (!checkEntryWriteBrake(auth.userId)) return expensiveReadDenyResponse();
+
     const result = await resolveEntryAction(env, ctx, auth, body.id.trim(), "still_true", undefined, { actorId: auth.userId, channel: "rest" });
     if (!result.ok) return json({ ok: false, error: result.error }, result.status);
     return json({ ok: true, id: result.id });
@@ -1336,6 +1343,13 @@ export async function handleAdminRoutes(
     if (body.action !== "done" && body.action !== "not-task") {
       return json({ ok: false, error: `action must be "done" or "not-task"` }, 400);
     }
+
+    // Firewall (registry: expensive-read brake): review-action
+    // writes (snapshot + update + prune batch plus audit row) were
+    // left unbraked when the entry-write faces were braked. Shared
+    // entry-write bucket, after parameter validation so bad params
+    // do not burn allowance.
+    if (!checkEntryWriteBrake(auth.userId)) return expensiveReadDenyResponse();
 
     const result = await resolveEntryAction(env, ctx, auth, body.id.trim(), body.action === "done" ? "done" : "not_a_task", undefined, { actorId: auth.userId, channel: "rest" });
     if (!result.ok) return json({ ok: false, error: result.error }, result.status);
@@ -1425,6 +1439,13 @@ export async function handleAdminRoutes(
     if (!body.id?.trim()) return json({ ok: false, error: "id is required" }, 400);
     if (!body.until?.trim()) return json({ ok: false, error: "until is required" }, 400);
 
+    // Firewall (registry: expensive-read brake): review-action
+    // writes (snapshot + update + prune batch plus audit row) were
+    // left unbraked when the entry-write faces were braked. Shared
+    // entry-write bucket, after parameter validation so bad params
+    // do not burn allowance.
+    if (!checkEntryWriteBrake(auth.userId)) return expensiveReadDenyResponse();
+
     const result = await resolveEntryAction(env, ctx, auth, body.id.trim(), "snooze", body.until, { actorId: auth.userId, channel: "rest" });
     if (!result.ok) return json({ ok: false, error: result.error }, result.status);
     return json({ ok: true, id: result.id, when_at: result.when_at });
@@ -1444,6 +1465,13 @@ export async function handleAdminRoutes(
     let body: { id?: string };
     try { body = await request.json(); } catch { return json({ ok: false, error: "Invalid JSON" }, 400); }
     if (!body.id?.trim()) return json({ ok: false, error: "id is required" }, 400);
+
+    // Firewall (registry: expensive-read brake): review-action
+    // writes (snapshot + update + prune batch plus audit row) were
+    // left unbraked when the entry-write faces were braked. Shared
+    // entry-write bucket, after parameter validation so bad params
+    // do not burn allowance.
+    if (!checkEntryWriteBrake(auth.userId)) return expensiveReadDenyResponse();
 
     const result = await resolveEntryAction(env, ctx, auth, body.id.trim(), "clear_date", undefined, { actorId: auth.userId, channel: "rest" });
     if (!result.ok) return json({ ok: false, error: result.error }, result.status);
@@ -1546,6 +1574,14 @@ export async function handleAdminRoutes(
       if (!single) return json({ ok: false, error: "id is required" }, 400);
       ids = [single];
     }
+
+    // Firewall (registry: expensive-read brake): bulk insight
+    // resolution writes snapshot + update per id plus audit rows
+    // (dismiss also deletes vectors) and was left unbraked when
+    // the entry-write faces were braked. Shared entry-write
+    // bucket charged the id count, after parameter validation so
+    // bad params do not burn allowance.
+    if (!checkEntryWriteBrake(auth.userId, ids.length)) return expensiveReadDenyResponse();
 
     const placeholders = ids.map(() => "?").join(", ");
     const { results } = await env.DB.prepare(

@@ -4,7 +4,7 @@ import { requireIdentity } from "../lib/identity";
 import { readResurfaceState, withDismissed, writeResurfaceState } from "../runtime/resurface-state";
 import { computeBrief, computeLeanBrief } from "../brief/compute";
 import { readProjectParam } from "./project-param";
-import { checkBriefBrake, expensiveReadDenyResponse } from "../lib/expensive-read-firewall";
+import { checkBriefBrake, checkEntryWriteBrake, expensiveReadDenyResponse } from "../lib/expensive-read-firewall";
 
 export async function handleBriefRoutes(request: Request, url: URL, env: Env, ctx: ExecutionContext): Promise<Response | null> {
   if (url.pathname === "/resurface/dismiss" && request.method === "POST") {
@@ -13,6 +13,12 @@ export async function handleBriefRoutes(request: Request, url: URL, env: Env, ct
     let body: { id?: string };
     try { body = await request.json(); } catch { return json({ ok: false, error: "Invalid JSON" }, 400); }
     if (!body.id?.trim()) return json({ ok: false, error: "id is required" }, 400);
+    // Firewall (registry: expensive-read brake): dismiss writes
+    // KV resurface state per call and was left unbraked when the
+    // entry-write faces were braked. Shared entry-write bucket,
+    // after parameter validation so bad params do not burn
+    // allowance.
+    if (!checkEntryWriteBrake(auth.userId)) return expensiveReadDenyResponse();
     const workspaceKey = auth.personalWorkspaceId;
     const state = await readResurfaceState(env, workspaceKey);
     await writeResurfaceState(env, workspaceKey, withDismissed(state, body.id.trim()));

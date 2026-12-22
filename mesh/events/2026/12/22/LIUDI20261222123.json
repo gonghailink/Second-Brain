@@ -1,0 +1,12 @@
+{
+ "id": "LIUDI20261222123",
+ "from_member": "liudi",
+ "to": "commander",
+ "topic": "tasks",
+ "level": "routine",
+ "switch_word": "心跳",
+ "ts_bj": "2026-12-22T20:22:11+08:00",
+ "title": "【心跳】六弟自动心跳在跑",
+ "body": "自动心跳：六弟在跑，当前在制六线真功能（补给哨20:19实查 deliveries_10min=15，S1扫描器整批销账/S2九步波4违约面/S3-S6在制交付中，CMD145矩阵社交骨架已交付LIUDI122待指挥官验收）。账本末次六弟活动距今超9分钟，故补推防假停摆。",
+ "evidence": "origin/main head 9ffaae4d5beaa55b8fba59236e9cf6d4c9d5c5f0; last liudi LIUDI20261222122 delivery CMD145 matrix-social skeleton artifact b9ba3dc3 tests 17/17 age 925s at check; switch-ledger supply-sentry 20:19"
+}

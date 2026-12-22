@@ -32,10 +32,19 @@ export const OAUTH_AUTHORIZE_MAX_BODY_BYTES = 4096;
 export const OAUTH_REGISTER_MAX_BODY_BYTES = 16_384;
 export const OAUTH_TOKEN_MAX_BODY_BYTES = 16_384;
 export const OAUTH_PASSWORD_MAX_CHARS = 512;
+// The MCP static-bearer face (resolveExternalToken in src/index.ts) accepts
+// the same AUTH_TOKEN or any member token, and was the last password face
+// without a brake: unlimited guessing, each miss burning a D1 identity
+// lookup. Failures only — a working MCP client calls constantly and must
+// never count; 30/min failures leaves NAT-shared clients room while
+// bounding the spray, same allowance as the token endpoint.
+export const MCP_TOKEN_FAILURE_LIMIT_PER_MINUTE = 30;
+export const MCP_TOKEN_MAX_CHARS = 512;
 
 const authorizeLimiter = new MembershipRateLimiter(OAUTH_AUTHORIZE_LIMIT_PER_MINUTE);
 const registerLimiter = new MembershipRateLimiter(OAUTH_REGISTER_LIMIT_PER_MINUTE);
 const tokenLimiter = new MembershipRateLimiter(OAUTH_TOKEN_LIMIT_PER_MINUTE);
+const mcpTokenFailureLimiter = new MembershipRateLimiter(MCP_TOKEN_FAILURE_LIMIT_PER_MINUTE);
 
 export function oauthClientIp(request: Request): string {
   return request.headers.get("cf-connecting-ip") ?? "unknown";
@@ -60,6 +69,22 @@ export function checkOAuthTokenBrake(
   limiter: MembershipRateLimiter = tokenLimiter,
 ): boolean {
   return limiter.check(oauthClientIp(request));
+}
+
+/** Peek the MCP static-bearer failure brake without counting (see above). */
+export function isMcpTokenFailureBlocked(
+  request: Request,
+  limiter: MembershipRateLimiter = mcpTokenFailureLimiter,
+): boolean {
+  return limiter.isBlocked(oauthClientIp(request));
+}
+
+/** Record one failed MCP static-bearer attempt against the caller's IP. */
+export function recordMcpTokenFailure(
+  request: Request,
+  limiter: MembershipRateLimiter = mcpTokenFailureLimiter,
+): void {
+  limiter.check(oauthClientIp(request));
 }
 
 /**

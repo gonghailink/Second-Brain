@@ -136,7 +136,7 @@ async function ensureIdentityReady(env: Env): Promise<void> {
  * Used only for the AUTH_TOKEN passthrough below, where the presented value is
  * compared against the deployment password itself rather than a stored hash.
  */
-async function secretEquals(a: string, b: string): Promise<boolean> {
+export async function secretEquals(a: string, b: string): Promise<boolean> {
   const enc = new TextEncoder();
   const [da, db] = await Promise.all([
     crypto.subtle.digest("SHA-256", enc.encode(a)),

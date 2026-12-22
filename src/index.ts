@@ -22,10 +22,10 @@ import { runInsightAccrual } from "./insight/candidates";
 import { companyWorkspaceIds, runWeeklyInsights } from "./insight/weekly";
 import { INSIGHT_ACCRUAL_CRON, INSIGHT_TEAM_WEEKLY_CRON, INSIGHT_WEEKLY_CRON } from "./insight/schedule";
 import { resolveConfig } from "./config";
-import { resolveIdentityFromToken } from "./lib/identity";
+import { resolveIdentityFromToken, secretEquals } from "./lib/identity";
 import { apiHandler } from "./mcp/handler";
 import { augmentOAuthRegistrationRequest } from "./oauth/register";
-import { capOAuthTokenRequest, checkOAuthRegisterBrake, checkOAuthTokenBrake, oauthDenyResponse } from "./lib/oauth-firewall";
+import { capOAuthTokenRequest, checkOAuthRegisterBrake, checkOAuthTokenBrake, isMcpTokenFailureBlocked, MCP_TOKEN_MAX_CHARS, oauthDenyResponse, recordMcpTokenFailure } from "./lib/oauth-firewall";
 import { ensureOAuthNoExpiryMigration } from "./oauth/no-expiry-migration";
 import { defaultHandler } from "./routes";
 import { classifyD1DailyLimitError, dailyLimitMcpResponse, dailyLimitRestResponse } from "./lib/daily-limit";
@@ -48,13 +48,25 @@ export type { Env } from "./env";
  * only ever calls this through its own `fetch`, which needs a live KV-backed
  * provider this codebase's tests do not stand up.
  */
-export async function resolveExternalToken({ token, env }: { token: string; request: Request; env: unknown }) {
+export async function resolveExternalToken({ token, request, env }: { token: string; request: Request; env: unknown }) {
   const e = env as Env;
-  if (token === e.AUTH_TOKEN) {
+  // Firewall (registry: MCP static-bearer face): this accepts the
+  // deployment-wide AUTH_TOKEN or any member token and was the last
+  // password face without a brake — unlimited guessing, each miss
+  // burning a D1 identity lookup, compared with ===. Failures only,
+  // per cf-connecting-ip; once spent, even a correct token waits out
+  // the window, and the refusal happens before any D1 work.
+  if (isMcpTokenFailureBlocked(request)) return null;
+  if (!token || token.length > MCP_TOKEN_MAX_CHARS) {
+    recordMcpTokenFailure(request);
+    return null;
+  }
+  if (e.AUTH_TOKEN && (await secretEquals(token, e.AUTH_TOKEN))) {
     return { props: { userId: "owner", via: "token" as const } };
   }
   const identity = await resolveIdentityFromToken(token, e);
   if (identity) return { props: { userId: identity.userId, via: "token" as const } };
+  recordMcpTokenFailure(request);
   return null;
 }
 

@@ -28,7 +28,7 @@ import { STATUS_VALUES, type MemoryStatus } from "../memory/status";
 import { VOLATILITY_VALUES, withVolatility, type Volatility } from "../memory/volatility";
 import { WHEN_KIND_VALUES, parseExplicitWhen } from "../when/input";
 import { recallEntries } from "../recall/search";
-import { checkBriefBrake, checkPromptCapsuleBrake, checkRecallBrake, isRecallBlocked, checkListingScanBrake, checkEntryWriteBrake, isEntryWriteBlocked, checkGraphViewBrake, checkEntryHistoryBrake, checkTeamDirectoryBrake, checkProjectCountsBrake } from "../lib/expensive-read-firewall";
+import { checkBriefBrake, isBriefBlocked, checkPromptCapsuleBrake, checkRecallBrake, isRecallBlocked, checkListingScanBrake, isListingScanBlocked, checkEntryWriteBrake, isEntryWriteBlocked, checkGraphViewBrake, checkEntryHistoryBrake, checkTeamDirectoryBrake, checkProjectCountsBrake } from "../lib/expensive-read-firewall";
 import { maybeMarkFollowed, maybeMarkFollowedMany } from "../recall/log";
 import { renderRecallText, memoryHeader, validityBracket, standingSection } from "../recall/render";
 import { parseSupersededBy, validitySummary } from "../recall/validity-view";
@@ -627,6 +627,13 @@ export function buildMcpServer(
       if (!identity) return { content: [{ type: "text", text: "Brief requires an authenticated identity." }] };
       const teamRead = readTeamParam(team, identity, workspace);
       if (teamRead.error) return { content: [{ type: "text", text: teamRead.error }] };
+      // Firewall (registry: expensive-read brake): project resolution
+      // pays a registry read ahead of the brief brake, so a spent
+      // bucket still burned it per looped call. Peek first; counts
+      // nothing.
+      if (isBriefBlocked(identity.userId)) {
+        return { isError: true, content: [{ type: "text", text: "Rate limited: too many brief calls. Wait a minute and try again." }] };
+      }
       const projectRows = await resolveProjectArg(project, workspace, teamRead.teamId);
       if (typeof projectRows === "string") return { content: [{ type: "text", text: projectRows }] };
       // Firewall (registry: expensive-read brake): brief is a
@@ -717,6 +724,13 @@ export function buildMcpServer(
       }
       const teamRead = readTeamParam(team, identity, workspace);
       if (teamRead.error) return { content: [{ type: "text", text: teamRead.error }] };
+      // Firewall (registry: expensive-read brake): project resolution
+      // pays a registry read ahead of the listing brake, so a spent
+      // bucket still burned it per looped call. Peek first; counts
+      // nothing.
+      if (isListingScanBlocked(identity.userId)) {
+        return { isError: true, content: [{ type: "text", text: "Rate limited: too many digest calls. Wait a minute and try again." }] };
+      }
       if (slug) {
         const projectRows = await resolveProjectArg(slug, workspace, teamRead.teamId);
         if (typeof projectRows === "string") return { content: [{ type: "text", text: projectRows }] };
@@ -1402,6 +1416,14 @@ export function buildMcpServer(
   async function listRecentText({ n, tag, after, before, workspace, team, actor, project }: Omit<z.infer<z.ZodObject<typeof listRecentInput>>, "in_trash">): Promise<string> {
     const teamRead = identity ? readTeamParam(team, identity, workspace) : {};
     if (teamRead.error) return teamRead.error;
+    // Firewall (registry: expensive-read brake): project/actor
+    // resolution pays registry/roster reads ahead of the listing
+    // brake, so a spent bucket still burned them per looped filtered
+    // call. Peek first when a filter is present (unfiltered listing
+    // stays unbraked); counts nothing.
+    if ((tag || project?.trim() || actor?.trim()) && isListingScanBlocked(identity?.userId ?? "legacy-owner")) {
+      return "Rate limited: too many filtered listing calls. Wait a minute and try again.";
+    }
     const projectRows = await resolveProjectArg(project, workspace, teamRead.teamId);
     if (typeof projectRows === "string") return projectRows;
     // The same author filter GET /list takes, through the same resolver, so a

@@ -610,6 +610,25 @@ export function checkBriefBrake(
   return limiter.check(userId);
 }
 
+/**
+ * Brake-spent parse-read precheck: REST /brief and filtered /list
+ * (plus the MCP brief/list_recent/digest twins) resolve ?project= /
+ * ?actor= against the registry/roster before their brake, so a known
+ * name still pays that D1 read on every call. Once the bucket is
+ * spent, looping a valid filtered request burns the parse read ahead
+ * of the brake that refuses it. Peek after identity/cheap validation,
+ * before project/actor resolution; the peek counts nothing, so bad
+ * input while unspent still burns no allowance, and while spent even
+ * bad input waits the window (same calibre as the config-read
+ * precheck above).
+ */
+export function isBriefBlocked(
+  userId: string,
+  limiter: MembershipRateLimiter = briefLimiter,
+): boolean {
+  return limiter.isBlocked(userId);
+}
+
 /** True when this identity may run another prompt capsule read now. */
 export function checkPromptCapsuleBrake(
   userId: string,
@@ -673,6 +692,14 @@ export function checkListingScanBrake(
   limiter: MembershipRateLimiter = listingScanLimiter,
 ): boolean {
   return limiter.check(userId);
+}
+
+/** Brake-spent parse-read precheck for the listing bucket (see isBriefBlocked). */
+export function isListingScanBlocked(
+  userId: string,
+  limiter: MembershipRateLimiter = listingScanLimiter,
+): boolean {
+  return limiter.isBlocked(userId);
 }
 
 /**

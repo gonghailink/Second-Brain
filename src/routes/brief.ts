@@ -4,7 +4,7 @@ import { requireIdentity } from "../lib/identity";
 import { readResurfaceState, withDismissed, writeResurfaceState } from "../runtime/resurface-state";
 import { computeBrief, computeLeanBrief } from "../brief/compute";
 import { readProjectParam } from "./project-param";
-import { checkBriefBrake, checkEntryWriteBrake, expensiveReadDenyResponse } from "../lib/expensive-read-firewall";
+import { checkBriefBrake, checkEntryWriteBrake, isBriefBlocked, expensiveReadDenyResponse } from "../lib/expensive-read-firewall";
 
 export async function handleBriefRoutes(request: Request, url: URL, env: Env, ctx: ExecutionContext): Promise<Response | null> {
   if (url.pathname === "/resurface/dismiss" && request.method === "POST") {
@@ -34,6 +34,11 @@ export async function handleBriefRoutes(request: Request, url: URL, env: Env, ct
     if (layer instanceof Response) return layer;
     const teamId = readTeamQueryParam(url, auth, layer);
     if (teamId instanceof Response) return teamId;
+    // Firewall (registry: expensive-read brake): project resolution
+    // pays a registry read ahead of the brief brake, so a spent
+    // bucket still burned it per looped call. Peek first; counts
+    // nothing.
+    if (isBriefBlocked(auth.userId)) return expensiveReadDenyResponse();
     const projectRows = await readProjectParam(env, auth, url, { layer, teamId });
     if (projectRows instanceof Response) return projectRows;
     // Firewall (registry: expensive-read brake): REST /brief runs the
@@ -45,6 +50,9 @@ export async function handleBriefRoutes(request: Request, url: URL, env: Env, ct
     if (!checkBriefBrake(auth.userId)) return expensiveReadDenyResponse();
     return json(await computeLeanBrief(env, ctx, auth, projectRows, layer, teamId));
   }
+  // Firewall (registry: expensive-read brake): same spent-bucket
+  // parse-read precheck as the lean branch above.
+  if (isBriefBlocked(auth.userId)) return expensiveReadDenyResponse();
   const projectRows = await readProjectParam(env, auth, url);
   if (projectRows instanceof Response) return projectRows;
   if (!checkBriefBrake(auth.userId)) return expensiveReadDenyResponse();

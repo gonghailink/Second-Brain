@@ -16,7 +16,7 @@ import { allowanceFor, snippetOf } from "../recall/snippet";
 import { editedCanonicalAt } from "../quarantine/tags";
 import { parseSupersededBy, validitySummary } from "../recall/validity-view";
 import { parseValidityDate } from "../memory/validity";
-import { checkChatBrake, checkRecallBrake, isRecallBlocked, checkDigestBrake, checkListingScanBrake, expensiveReadDenyResponse } from "../lib/expensive-read-firewall";
+import { checkChatBrake, checkRecallBrake, isRecallBlocked, checkDigestBrake, checkListingScanBrake, isListingScanBlocked, expensiveReadDenyResponse } from "../lib/expensive-read-firewall";
 
 /**
  * Add the caller's workspace predicate before ORDER BY and LIMIT.
@@ -85,6 +85,14 @@ export async function handleRecallRoutes(
     // SQL is always a user id from the caller's own roster, so `?actor=` can
     // narrow the scoped listing and can never reach outside it.
     const actorParam = url.searchParams.get("actor")?.trim();
+    // Firewall (registry: expensive-read brake): actor/project
+    // resolution pays roster/registry reads ahead of the listing
+    // brake, so a spent bucket still burned them per looped filtered
+    // call. Peek first when a filter is present (unfiltered listing
+    // stays unbraked); counts nothing.
+    if ((tag || actorParam || url.searchParams.get("project")?.trim()) && isListingScanBlocked(identity.userId)) {
+      return expensiveReadDenyResponse();
+    }
     let actor: string | undefined;
     if (actorParam) {
       const resolved = await resolveActorFilter(env, identity, actorParam);

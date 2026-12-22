@@ -22,7 +22,7 @@ import { STATUS_VALUES, type MemoryStatus } from "../memory/status";
 import { parseSupersededBy, validitySummary } from "../recall/validity-view";
 import { getTagVocabulary } from "../tags/vocabulary";
 import { projectRowsOf } from "../projects/registry";
-import { checkExportBrake, checkImportBrake, checkTagCountsBrake, checkListingScanBrake, checkEntryWriteBrake, expensiveReadDenyResponse } from "../lib/expensive-read-firewall";
+import { checkExportBrake, checkImportBrake, checkTagCountsBrake, checkListingScanBrake, checkEntryWriteBrake, checkEntryHistoryBrake, expensiveReadDenyResponse } from "../lib/expensive-read-firewall";
 import { supersededBySql } from "../memory/validity";
 
 /** Most entries GET /tags?counts=1 reads; matches the /projects counts cap. */
@@ -456,6 +456,14 @@ export async function handleEntriesRoutes(
 
     const id = url.searchParams.get("id")?.trim();
     if (!id) return json({ ok: false, error: "id is required" }, 400);
+
+    // Firewall (registry: expensive-read brake): the timeline read
+    // below is unbounded (readEntryTimeline limit=undefined), so an
+    // event-heavy entry costs its whole event count in D1 rows read
+    // per call. Shares one bucket with the MCP history tool so
+    // rotating faces cannot multiply it; checked after parameter
+    // validation, ahead of the row/timeline reads.
+    if (!checkEntryHistoryBrake(auth.userId)) return expensiveReadDenyResponse();
 
     // Everything the brain knows about one memory, in the one row read it was
     // already doing. The dashboard's detail view shows what the pipeline

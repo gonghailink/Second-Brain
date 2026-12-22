@@ -28,7 +28,7 @@ import { STATUS_VALUES, type MemoryStatus } from "../memory/status";
 import { VOLATILITY_VALUES, withVolatility, type Volatility } from "../memory/volatility";
 import { WHEN_KIND_VALUES, parseExplicitWhen } from "../when/input";
 import { recallEntries } from "../recall/search";
-import { checkBriefBrake, checkPromptCapsuleBrake, checkRecallBrake, checkListingScanBrake, checkEntryWriteBrake, checkGraphViewBrake } from "../lib/expensive-read-firewall";
+import { checkBriefBrake, checkPromptCapsuleBrake, checkRecallBrake, checkListingScanBrake, checkEntryWriteBrake, checkGraphViewBrake, checkEntryHistoryBrake } from "../lib/expensive-read-firewall";
 import { maybeMarkFollowed, maybeMarkFollowedMany } from "../recall/log";
 import { renderRecallText, memoryHeader, validityBracket, standingSection } from "../recall/render";
 import { parseSupersededBy, validitySummary } from "../recall/validity-view";
@@ -748,6 +748,16 @@ export function buildMcpServer(
       if (!identity) return { content: [{ type: "text", text: "History requires an authenticated identity." }] };
       const id = rawId.trim();
       if (!id) return { content: [{ type: "text", text: "id is required" }] };
+      // Firewall (registry: expensive-read brake): readEntryHistory
+      // reads the entry's whole event timeline unbounded
+      // (limit=undefined) plus the version chain and supersedes
+      // edges, so an event-heavy entry costs its whole event count
+      // in D1 rows read per call. Shares one bucket with GET
+      // /entry so rotating faces cannot multiply it; checked after
+      // parameter validation, ahead of the reads.
+      if (!checkEntryHistoryBrake(identity.userId)) {
+        return { isError: true, content: [{ type: "text", text: "Rate limited: too many history calls. Wait a minute and try again." }] };
+      }
       const history = await readEntryHistory(env, identity, id);
       if (!history) return { content: [{ type: "text", text: `No memory found with ID: ${id}` }] };
       const text = formatHistoryReply(id, history.history, history.edges);

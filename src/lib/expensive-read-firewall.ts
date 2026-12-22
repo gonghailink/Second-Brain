@@ -274,7 +274,17 @@
  * security action like export), not shared with migration, so a
  * migration drain loop can never starve the
  * disconnect-everything control after a leak; keyed on the single
- * deployment credential like migration.
+ * deployment credential like migration. The entry-history faces
+ * (GET /entry and the MCP `history` tool) are the unbounded-
+ * timeline shape: both call readEntryTimeline with
+ * limit=undefined, so every entry_events row of the entry's
+ * current life is read back, JSON-parsed and label-resolved per
+ * call, plus the version chain (and on MCP the unbounded
+ * supersedes-edge read) — an event-heavy entry costs its whole
+ * event count in D1 rows read per call, on either face, and
+ * neither had a brake. They share one bucket at 60/min
+ * (dashboard tap-to-open and agent history checks get ample
+ * room), so rotating faces cannot multiply the allowance.
  * Per-isolate burst brake,
  * same MembershipRateLimiter as the membership/cockpit faces;
  * distributed quota still belongs to CF edge rules (commander, unset).
@@ -310,6 +320,7 @@ export const IMPORT_PAGE_UNIT_ROWS = 40;
 export const ENTRY_WRITE_LIMIT_PER_MINUTE = 120;
 export const MIGRATION_LIMIT_PER_MINUTE = 10;
 export const OAUTH_REVOKE_LIMIT_PER_MINUTE = 10;
+export const ENTRY_HISTORY_LIMIT_PER_MINUTE = 60;
 
 const exportLimiter = new MembershipRateLimiter(EXPORT_LIMIT_PER_MINUTE);
 const tagCountsLimiter = new MembershipRateLimiter(TAG_COUNTS_LIMIT_PER_MINUTE);
@@ -338,6 +349,7 @@ const importLimiter = new MembershipRateLimiter(IMPORT_LIMIT_UNITS_PER_MINUTE);
 const entryWriteLimiter = new MembershipRateLimiter(ENTRY_WRITE_LIMIT_PER_MINUTE);
 const migrationLimiter = new MembershipRateLimiter(MIGRATION_LIMIT_PER_MINUTE);
 const oauthRevokeLimiter = new MembershipRateLimiter(OAUTH_REVOKE_LIMIT_PER_MINUTE);
+const entryHistoryLimiter = new MembershipRateLimiter(ENTRY_HISTORY_LIMIT_PER_MINUTE);
 
 /** True when this identity may run another whole-brain export now. */
 export function checkExportBrake(
@@ -606,6 +618,17 @@ export function checkOAuthRevokeBrake(
   limiter: MembershipRateLimiter = oauthRevokeLimiter,
 ): boolean {
   return limiter.check("auth-token");
+}
+
+/**
+ * True when this identity may run another entry-history read now
+ * (GET /entry and the MCP `history` tool share this bucket).
+ */
+export function checkEntryHistoryBrake(
+  userId: string,
+  limiter: MembershipRateLimiter = entryHistoryLimiter,
+): boolean {
+  return limiter.check(userId);
 }
 
 /** Private, no-store 429 — never cached, never the shared CORS wildcard. */

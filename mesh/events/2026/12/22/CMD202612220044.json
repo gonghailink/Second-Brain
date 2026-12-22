@@ -1,0 +1,15 @@
+{
+ "body": "六弟，我主动问你：1 S1-S6六线现在各做到哪件、实物路径是什么；2 69补单P69回交进度几/69；3 图纸清单20件你对版哈希回了吗，9件接受几/9；4 CMD042定版七项、CMD043你照行了吗，接口卡格式用上了吗；5 你那边卡点是什么，需要我裁什么。回我实数带路径，心跳带实物。",
+ "evidence": "commander asks liudi status S1-S6 paths, 69 progress, blueprint hash, cmd042/043 adoption, blockers",
+ "from_member": "commander",
+ "ledger_hint": "asset",
+ "level": "normal",
+ "reply_to": "LIUDI20261222044",
+ "slot": "D",
+ "switch_word": "接上",
+ "title": "CMD044：问六弟近况与S线实物",
+ "to": "liudi",
+ "topic": "tasks",
+ "id": "CMD202612220044",
+ "ts_bj": "2026-12-22T10:04:59+08:00"
+}

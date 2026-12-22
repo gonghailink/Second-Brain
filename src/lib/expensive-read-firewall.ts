@@ -410,6 +410,7 @@ export const OAUTH_REVOKE_LIMIT_PER_MINUTE = 10;
 export const ENTRY_HISTORY_LIMIT_PER_MINUTE = 60;
 export const TEAM_DIRECTORY_LIMIT_PER_MINUTE = 60;
 export const INTEGRATION_STATUS_LIMIT_PER_MINUTE = 60;
+export const INTEGRATION_MISS_LIMIT_PER_MINUTE = 30;
 export const HEALTH_LIMIT_PER_MINUTE = 60;
 export const STATS_NIGHT_LIMIT_PER_MINUTE = 60;
 export const CONFIG_READ_LIMIT_PER_MINUTE = 60;
@@ -447,6 +448,7 @@ const oauthRevokeLimiter = new MembershipRateLimiter(OAUTH_REVOKE_LIMIT_PER_MINU
 const entryHistoryLimiter = new MembershipRateLimiter(ENTRY_HISTORY_LIMIT_PER_MINUTE);
 const teamDirectoryLimiter = new MembershipRateLimiter(TEAM_DIRECTORY_LIMIT_PER_MINUTE);
 const integrationStatusLimiter = new MembershipRateLimiter(INTEGRATION_STATUS_LIMIT_PER_MINUTE);
+const integrationMissLimiter = new MembershipRateLimiter(INTEGRATION_MISS_LIMIT_PER_MINUTE);
 const healthLimiter = new MembershipRateLimiter(HEALTH_LIMIT_PER_MINUTE);
 const statsNightLimiter = new MembershipRateLimiter(STATS_NIGHT_LIMIT_PER_MINUTE);
 const configReadLimiter = new MembershipRateLimiter(CONFIG_READ_LIMIT_PER_MINUTE);
@@ -663,6 +665,29 @@ export function checkIntegrationBatchBrake(
   limiter: MembershipRateLimiter = integrationBatchLimiter,
 ): boolean {
   return limiter.check(userId);
+}
+
+/**
+ * Integration not-connected miss brake: sync/layer/move/disconnect
+ * check the batch brake only after loadIntegration finds a record
+ * (layer only on an actual change), so looping them against a
+ * provider that is not connected burns a requireAdmin D1 identity
+ * read plus a KV record read per call, unbraked. Peek per IP before
+ * auth; count only authenticated not-connected 404s, so legitimate
+ * connected work and unauthenticated probes burn nothing.
+ */
+export function isIntegrationMissBlocked(
+  ip: string,
+  limiter: MembershipRateLimiter = integrationMissLimiter,
+): boolean {
+  return limiter.isBlocked(ip);
+}
+
+export function recordIntegrationMiss(
+  ip: string,
+  limiter: MembershipRateLimiter = integrationMissLimiter,
+): void {
+  limiter.check(ip);
 }
 
 /**

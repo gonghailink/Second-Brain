@@ -20,7 +20,7 @@ import { ensureTenantBootstrap } from "../lib/tenancy";
 import { DISCONNECT_PURGE_PAGE, VECTORIZE_GET_BY_IDS_BATCH } from "../constants";
 import { trashMirroredEntries } from "../memory/trash";
 import { scopeWhere } from "../lib/scope";
-import { checkIntegrationBatchBrake, checkIntegrationStatusBrake, expensiveReadDenyResponse } from "../lib/expensive-read-firewall";
+import { checkIntegrationBatchBrake, checkIntegrationStatusBrake, expensiveReadDenyResponse, isIntegrationMissBlocked, recordIntegrationMiss } from "../lib/expensive-read-firewall";
 
 // Batch size for POST /integrations/:provider/move. No external fetch on this
 // path (unlike a sync batch), so the item-count ceiling is sized for D1 cost
@@ -108,6 +108,15 @@ export async function handleIntegrationsRoutes(
   // current contract either way.
   const integrationRoute = url.pathname.match(/^\/integrations\/([a-z0-9-]+)\/(connect|sync|disconnect|layer|move)$/);
   if (integrationRoute && request.method === "POST") {
+    // Firewall (registry: expensive-read brake): the batch brake below
+    // runs only once a record exists, so looping sync/layer/move/
+    // disconnect against a not-connected provider burns a requireAdmin
+    // D1 read plus a KV record read per call. Peek the per-IP miss
+    // brake before auth; only authenticated not-connected 404s count.
+    const missIp = request.headers.get("cf-connecting-ip") ?? "unknown";
+    if (integrationRoute[2] !== "connect" && isIntegrationMissBlocked(missIp)) {
+      return expensiveReadDenyResponse();
+    }
     const auth = await requireAdmin(request, env);
     if (auth instanceof Response) return auth;
     const provider = getProvider(integrationRoute[1]);
@@ -185,7 +194,8 @@ export async function handleIntegrationsRoutes(
     if (action === "sync") {
       const record = await loadIntegration(env, provider.id);
       if (!record) {
-        return json({ ok: false, error: `${provider.name} is not connected` }, 404);
+        recordIntegrationMiss(missIp);
+      return json({ ok: false, error: `${provider.name} is not connected` }, 404);
       }
       if (record.disconnecting) {
         return json({ ok: false, error: `${provider.name} is being disconnected` }, 409);
@@ -219,7 +229,8 @@ export async function handleIntegrationsRoutes(
       try { body = await request.json(); } catch { return json({ ok: false, error: "Invalid JSON" }, 400); }
       const record = await loadIntegration(env, provider.id);
       if (!record) {
-        return json({ ok: false, error: `${provider.name} is not connected` }, 404);
+        recordIntegrationMiss(missIp);
+      return json({ ok: false, error: `${provider.name} is not connected` }, 404);
       }
       // Same narrowing on the way in as connect uses, and the same narrowing
       // applied to the STORED value before comparing — a malformed config
@@ -241,7 +252,10 @@ export async function handleIntegrationsRoutes(
         r.config = { ...r.config, mirrorWorkspace: next };
         r.updatedAt = Date.now();
       });
-      if (!saved) return json({ ok: false, error: `${provider.name} is not connected` }, 404);
+      if (!saved) {
+        recordIntegrationMiss(missIp);
+        return json({ ok: false, error: `${provider.name} is not connected` }, 404);
+      }
       // Own event name, not integration_connected with a boolean — the
       // member_suspended/member_unsuspended precedent (see disconnect below).
       adminAuditEvent(env, ctx, {
@@ -277,7 +291,10 @@ export async function handleIntegrationsRoutes(
       }
 
       const record = await loadIntegration(env, provider.id);
-      if (!record) return json({ ok: false, error: `${provider.name} is not connected` }, 404);
+      if (!record) {
+        recordIntegrationMiss(missIp);
+        return json({ ok: false, error: `${provider.name} is not connected` }, 404);
+      }
 
       const target = narrowMirrorLayer(record.config?.mirrorWorkspace);
 
@@ -449,7 +466,10 @@ export async function handleIntegrationsRoutes(
     let body: { purge?: boolean; cursor?: unknown } = {};
     try { body = await request.json(); } catch { /* empty body — keep memories */ }
     const record = await loadIntegration(env, provider.id);
-    if (!record) return json({ ok: false, error: `${provider.name} is not connected` }, 404);
+    if (!record) {
+      recordIntegrationMiss(missIp);
+      return json({ ok: false, error: `${provider.name} is not connected` }, 404);
+    }
 
     // A purge goes through the trash in bounded, resumable pages: at most DISCONNECT_PURGE_PAGE ids a call,
     // each answered 202 { done: false, next_cursor } until the last page, which removes the connection.

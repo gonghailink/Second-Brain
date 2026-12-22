@@ -1,0 +1,74 @@
+/**
+ * Integration not-connected miss brake (registry: docs/firewall-registry/README.md).
+ *
+ * sync/layer/move/disconnect check the integration-batch brake only
+ * after loadIntegration finds a record (layer only on an actual
+ * change), so looping any of them against a provider that is not
+ * connected burns a requireAdmin D1 identity read plus a KV record
+ * read per call, unbraked. A per-IP miss brake peeks before auth and
+ * counts only authenticated not-connected 404s.
+ */
+import { describe, it, expect, afterEach } from "vitest";
+import worker from "../../src/index";
+import { makeSqliteD1, type SqliteD1 } from "../helpers/sqlite-d1";
+import { makeTestEnv, makeMemoryKV } from "../helpers/make-env";
+import { initializeDatabase, resetDatabaseInit } from "../../src/db/init";
+import { setDbReady } from "../../src/runtime/state";
+import { ensureTenantBootstrap } from "../../src/lib/tenancy";
+import type { Env } from "../../src/env";
+
+const ctx = { waitUntil: (_: Promise<unknown>) => {} } as any;
+
+let sq: SqliteD1 | null = null;
+afterEach(() => { sq?.close(); sq = null; setDbReady(false); });
+
+function dbOf(s: SqliteD1) {
+  return { prepare: (sql: string) => s.db.prepare(sql), exec: (sql: string) => s.db.exec(sql), batch: (stmts: any[]) => s.db.batch(stmts) };
+}
+
+function post(path: string, ip: string, token: string | null = "test-token") {
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    "cf-connecting-ip": ip,
+  };
+  if (token !== null) headers["Authorization"] = `Bearer ${token}`;
+  return new Request(`http://localhost${path}`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify({ workspace: "personal" }),
+  });
+}
+
+describe("integration not-connected miss brake (30/min per IP)", () => {
+  it("unauthenticated burns nothing; looping sync/layer 404s gets 429; other IP unaffected", async () => {
+    sq = makeSqliteD1();
+    resetDatabaseInit();
+    await initializeDatabase({ DB: dbOf(sq) } as unknown as Env);
+    setDbReady(true);
+    const env = makeTestEnv(dbOf(sq) as any, { OAUTH_KV: makeMemoryKV() });
+    await ensureTenantBootstrap(env);
+
+    for (let i = 0; i < 40; i++) {
+      const res = await worker.fetch(post("/integrations/notion/sync", "203.0.113.9", null), env, ctx);
+      expect(res.status).toBe(401);
+    }
+
+    let deny: Response | undefined;
+    let misses = 0;
+    for (let i = 0; i < 40; i++) {
+      const action = i % 2 === 0 ? "sync" : "layer";
+      const res = await worker.fetch(post(`/integrations/notion/${action}`, "203.0.113.9"), env, ctx);
+      if (res.status === 429) { deny = res; break; }
+      expect(res.status).toBe(404);
+      misses++;
+    }
+    expect(deny, "not-connected loop never braked").toBeDefined();
+    expect(misses).toBeLessThanOrEqual(30);
+    expect(deny!.headers.get("Cache-Control")).toBe("private, no-store");
+    expect(deny!.headers.get("Retry-After")).toBe("60");
+    expect(deny!.headers.get("Access-Control-Allow-Origin")).toBeNull();
+
+    const other = await worker.fetch(post("/integrations/notion/sync", "203.0.113.10"), env, ctx);
+    expect(other.status).toBe(404);
+  });
+});

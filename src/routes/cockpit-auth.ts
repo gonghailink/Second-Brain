@@ -42,6 +42,18 @@ function membershipDeps(cenv: CockpitEnv): MembershipRouteDeps {
         ? canUse(feature, { session })
         : { allowed: false, feature, reason: "backend_not_connected", price: null },
     features: [...MEMBERSHIP_BASIC_FEATURES, ...MEMBERSHIP_ADVANCED_FEATURES],
+    // Effective session from the users row, same re-read as ticket
+    // minting: the 7-day session snapshot must not let a frozen
+    // account read status / create intents, nor a demoted admin keep
+    // the snapshot role can_use treats as admin-superset direct.
+    resolveEffectiveSession: async (session) => {
+      const row = await cenv.DB.prepare(
+        `SELECT role, suspended, removed_at FROM users WHERE id = ? LIMIT 1`,
+      )
+        .bind(session.userId)
+        .first<{ role: string; suspended: number; removed_at: number | null }>();
+      return resolveTicketSession(session, row);
+    },
     catalogue: [],
     enabledChannels: (cenv.PAYMENT_CHANNELS_ENABLED ?? "")
       .split(",")

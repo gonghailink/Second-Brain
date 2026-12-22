@@ -220,4 +220,61 @@ describe("membership narrow routes", () => {
       req("/cockpit/api/membership/status"), statusUrl, session, limited);
     expect(other?.status).toBe(200);
   });
+
+  it("frozen account snapshot gets no status or intent, demoted admin loses snapshot role", async () => {
+    const statusUrl = new URL("https://brain.333200.xyz/cockpit/api/membership/status");
+    const intentUrl = new URL("https://brain.333200.xyz/cockpit/api/membership/intent");
+    const adminSnapshot = { userId: "usr-admin", role: "admin" as const, exp: 9999999999 };
+    let canUseCalls = 0;
+    const frozen = {
+      ...deps,
+      enabledChannels: ["stripe"],
+      intentLimiter: new MembershipRateLimiter(10),
+      canUse: async (feature: string) => {
+        canUseCalls += 1;
+        return { allowed: true, feature, price: null };
+      },
+      resolveEffectiveSession: async () => null,
+    };
+    const status = await handleMembershipSessionRoute(
+      req("/cockpit/api/membership/status"), statusUrl, adminSnapshot, frozen);
+    expect(status?.status).toBe(403);
+    expect(status?.headers.get("access-control-allow-origin")).toBeNull();
+    const intent = await handleMembershipSessionRoute(
+      post("/cockpit/api/membership/intent", { package_id: "pkg_priced" }),
+      intentUrl, adminSnapshot, frozen);
+    expect(intent?.status).toBe(403);
+    // Frozen refusal happens before any entitlement backend read.
+    expect(canUseCalls).toBe(0);
+
+    // Demoted after login: row role wins over the admin snapshot, and
+    // can_use sees the effective (member) session, never the snapshot.
+    const seenRoles: string[] = [];
+    const demoted = {
+      ...deps,
+      canUse: async (feature: string, s: { role: string }) => {
+        seenRoles.push(s.role);
+        return { allowed: s.role === "admin", feature, price: null };
+      },
+      resolveEffectiveSession: async (s: { userId: string; exp: number }) =>
+        ({ ...s, role: "member" as const }),
+    };
+    const demotedStatus = await handleMembershipSessionRoute(
+      req("/cockpit/api/membership/status"), statusUrl, adminSnapshot, demoted);
+    expect(demotedStatus?.status).toBe(200);
+    const body = (await demotedStatus!.json()) as any;
+    expect(body.role).toBe("member");
+    expect(body.features.matrix_social.allowed).toBe(false);
+    expect(seenRoles.every((r) => r === "member")).toBe(true);
+
+    // Resolver fault fails closed private 503, never snapshot fallback.
+    const fault = {
+      ...deps,
+      resolveEffectiveSession: async () => { throw new Error("db down"); },
+    };
+    const faultStatus = await handleMembershipSessionRoute(
+      req("/cockpit/api/membership/status"), statusUrl, adminSnapshot, fault);
+    expect(faultStatus?.status).toBe(503);
+    expect(faultStatus?.headers.get("cache-control")).toContain("no-store");
+  });
 });

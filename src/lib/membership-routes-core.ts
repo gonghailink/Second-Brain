@@ -59,6 +59,18 @@ export interface MembershipRouteDeps {
    *  entitlement backend (D1 reads) unbounded; the session user is
    *  the accountable key, same as intent. */
   statusLimiter?: { check(key: string): boolean };
+  /** Re-read the account row and return the effective session (role from
+   *  the row), or null when suspended/removed/missing. The cockpit
+   *  session is a 7-day login snapshot: without this, a frozen account
+   *  keeps reading membership status and creating checkout intents, and
+   *  a demoted admin keeps the snapshot role can_use treats as
+   *  admin-superset direct — the ticket face already re-reads the row
+   *  at mint time, the membership face must not trust the snapshot
+   *  either. Production wiring always supplies this; absent only in
+   *  unit tests of the core in isolation. */
+  resolveEffectiveSession?: (
+    session: CockpitSession,
+  ) => Promise<CockpitSession | null>;
 }
 
 const defaultIntentLimiter = new MembershipRateLimiter(10);
@@ -159,10 +171,28 @@ export async function handleMembershipSessionRoute(
   deps: MembershipRouteDeps,
 ): Promise<Response | null> {
   const path = url.pathname.toLowerCase();
+  const isStatus = path === `${MEMBERSHIP_PREFIX}/status` && request.method === "GET";
+  const isIntent = path === `${MEMBERSHIP_PREFIX}/intent` && request.method === "POST";
+  if (!isStatus && !isIntent) return null;
 
-  if (path === `${MEMBERSHIP_PREFIX}/status` && request.method === "GET") {
+  // Effective session from the account row, never the login snapshot:
+  // frozen/removed accounts get nothing, demoted admins lose the
+  // snapshot role before can_use sees it. Resolver fault fails closed.
+  let effective = session;
+  if (deps.resolveEffectiveSession) {
+    let resolved: CockpitSession | null;
+    try {
+      resolved = await deps.resolveEffectiveSession(session);
+    } catch {
+      return json(503, { ok: false, error: "membership_backend_unavailable" });
+    }
+    if (!resolved) return json(403, { ok: false, error: "account_frozen" });
+    effective = resolved;
+  }
+
+  if (isStatus) {
     const limiter = deps.statusLimiter ?? defaultStatusLimiter;
-    if (!limiter.check(session.userId)) {
+    if (!limiter.check(effective.userId)) {
       return json(429, { ok: false, error: "rate_limited" });
     }
     const features: Record<string, unknown> = {};
@@ -170,7 +200,7 @@ export async function handleMembershipSessionRoute(
       // Dedupe before fan-out: a duplicated feature name in config must
       // not multiply backend reads per status call.
       for (const feature of new Set(deps.features)) {
-        features[feature] = await deps.canUse(feature, session);
+        features[feature] = await deps.canUse(feature, effective);
       }
     } catch {
       // Backend fault must not surface as an unhandled 500 or a partial
@@ -179,17 +209,17 @@ export async function handleMembershipSessionRoute(
     }
     return json(200, {
       ok: true,
-      user_id: session.userId,
-      role: session.role,
+      user_id: effective.userId,
+      role: effective.role,
       features,
       channels: sanitizeEnabledChannels(deps.enabledChannels),
       price: null,
     });
   }
 
-  if (path === `${MEMBERSHIP_PREFIX}/intent` && request.method === "POST") {
+  if (isIntent) {
     const limiter = deps.intentLimiter ?? defaultIntentLimiter;
-    if (!limiter.check(session.userId)) {
+    if (!limiter.check(effective.userId)) {
       return json(429, { ok: false, error: "rate_limited" });
     }
     const raw = await readBodyCapped(request, maxBodyBytes("intent"));

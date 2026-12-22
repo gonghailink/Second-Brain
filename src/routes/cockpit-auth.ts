@@ -14,6 +14,7 @@ import {
   parseSession,
   sessionCookieHeader,
 } from "../lib/cockpit-gate-core";
+import { handleCockpitApi, type UiBackends } from "../lib/cockpit-ui-api-core";
 
 // Cockpit auth gate (ruling 2026-12-22: 7d session, member full, admin superset).
 // Requires wrangler assets: { binding: "ASSETS", run_worker_first: ["/cockpit/*"] }
@@ -122,6 +123,33 @@ export async function handleCockpitRoutes(
     case "forbidden":
       return jsonError(403, "forbidden");
     case "allow": {
+      // Unified UI production API (skeleton-first: UI only calls column
+      // interfaces). Backends are injected column by column; only health
+      // is wired so far (real D1 probe), the rest fail closed 503 in the
+      // core. production_connected therefore reads 1/20 until more land.
+      if (url.pathname.startsWith("/cockpit/api/")) {
+        const backends: UiBackends = {
+          health: {
+            check: async () => {
+              const row = await cenv.DB.prepare("SELECT 1 AS ok").first<{
+                ok: number;
+              }>();
+              return {
+                ok: row?.ok === 1,
+                d1: row?.ok === 1 ? "reachable" : "unreachable",
+                checked_at: new Date().toISOString(),
+              };
+            },
+          },
+        };
+        const apiRes = await handleCockpitApi(
+          request,
+          url,
+          decision.session,
+          backends,
+        );
+        if (apiRes) return apiRes;
+      }
       const res = await cenv.ASSETS.fetch(request);
       const out = new Response(res.body, res);
       out.headers.set("cache-control", "private, no-cache");

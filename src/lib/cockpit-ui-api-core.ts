@@ -1,0 +1,117 @@
+// Cockpit UI production API core — one face, whitelist-only calls into the
+// 20 column skeletons (skeleton-first ruling 2026-12-22: all skeletons
+// first, unified UI last, UI only calls interfaces).
+// Pure logic, no bindings: session verification and column backends are
+// injected by src/routes/cockpit-auth.ts. Fail-closed throughout:
+// unknown column 404, non-whitelist method 403, backend not injected
+// 503 (never fake success). production_connected counts only columns
+// with a real injected backend.
+import type { CockpitSession } from "./cockpit-gate-core";
+
+export const UI_WHITELIST: Record<string, readonly string[]> = {
+  "admin-superset": ["can_use", "superset_check", "audit_log"],
+  "audit": ["query", "verify_chain", "audit_log"],
+  "auth": ["register", "login", "verify_session", "logout", "authorize", "audit_log"],
+  "backup": ["verify_readback", "keep2_plan", "audit_log"],
+  "brain-article": ["navigate", "read", "audit_log"],
+  "call-placeholder": ["placeholder", "audit_log"],
+  "chart": ["add_source", "render", "set_pref"],
+  "collab-chat": ["create_channel", "join", "leave", "post", "poll", "heartbeat", "status_light", "audit_log"],
+  "collection": ["catalogue", "audit_log"],
+  "data-sale": ["catalogue", "sellable_gate", "attribution"],
+  "developer-ecosystem": ["apply", "call_interface"],
+  "erp": ["create", "assign", "advance", "approve", "reject", "audit_log"],
+  "guanshi": ["ask", "audit_log"],
+  "health": ["check", "audit_log"],
+  "junshi": ["assess", "audit_log"],
+  "matrix-social": ["create_group", "add_member", "remove_member", "post", "audit_log"],
+  "membership-switch": ["can_use"],
+  "notification": ["notify", "list_inbox", "ack", "unread", "set_pref", "audit_log"],
+  "semantic-column": ["search"],
+  "user-data-sovereignty": ["put", "read_raw", "export", "set_consent", "aggregate", "audit_log"],
+};
+
+export const UI_COLUMNS: readonly string[] = Object.keys(UI_WHITELIST).sort();
+
+export type UiBackendFn = (
+  ...args: unknown[]
+) => Promise<unknown> | unknown;
+export type UiBackends = Partial<Record<string, Record<string, UiBackendFn>>>;
+
+function json(status: number, body: unknown): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: {
+      "content-type": "application/json",
+      "cache-control": "private, no-cache",
+    },
+  });
+}
+
+export function connectedColumns(backends: UiBackends): string[] {
+  return UI_COLUMNS.filter(
+    (c) => backends[c] && Object.keys(backends[c] as object).length > 0,
+  );
+}
+
+/** Handle /cockpit/api/* for an already gate-approved session.
+ *  Returns null for non-API paths so static assets keep serving. */
+export async function handleCockpitApi(
+  request: Request,
+  url: URL,
+  session: CockpitSession,
+  backends: UiBackends,
+): Promise<Response | null> {
+  if (!url.pathname.startsWith("/cockpit/api/")) return null;
+  const connected = connectedColumns(backends);
+  const productionConnected = `${connected.length}/${UI_COLUMNS.length}`;
+
+  if (url.pathname === "/cockpit/api/columns" && request.method === "GET") {
+    return json(200, {
+      ok: true,
+      columns: UI_COLUMNS,
+      whitelist: UI_WHITELIST,
+      production_connected: productionConnected,
+      connected,
+      role: session.role,
+    });
+  }
+
+  if (url.pathname === "/cockpit/api/call" && request.method === "POST") {
+    let d: { column?: unknown; method?: unknown; args?: unknown };
+    try {
+      d = (await request.json()) as typeof d;
+    } catch {
+      return json(400, { ok: false, error: "bad_json" });
+    }
+    const column = typeof d?.column === "string" ? d.column : "";
+    const method = typeof d?.method === "string" ? d.method : "";
+    const args = Array.isArray(d?.args) ? d.args : [];
+    if (!UI_COLUMNS.includes(column)) {
+      return json(404, { ok: false, error: `unknown_column:${column}` });
+    }
+    if (!UI_WHITELIST[column].includes(method)) {
+      return json(403, { ok: false, error: `ui_cannot_call:${column}.${method}` });
+    }
+    const fn = backends[column]?.[method];
+    if (typeof fn !== "function") {
+      return json(503, {
+        ok: false,
+        error: `backend_not_connected:${column}`,
+        production_connected: productionConnected,
+      });
+    }
+    try {
+      const result = await fn(...args, { session });
+      return json(200, { ok: true, column, method, result });
+    } catch (e) {
+      const err = e as Error;
+      return json(400, {
+        ok: false,
+        error: `${err?.name ?? "Error"}: ${err?.message ?? String(e)}`,
+      });
+    }
+  }
+
+  return json(404, { ok: false, error: "not_found" });
+}

@@ -74,6 +74,113 @@ function parsePayload(raw: string): Record<string, unknown> {
   }
 }
 
+type EntitlementLatest = { row: EventRow; payload: Record<string, unknown> } | null;
+
+function canUseVerdict(
+  session: CockpitSession,
+  feature: string,
+  latest: EntitlementLatest,
+): Record<string, unknown> {
+  if (session.role === "admin") {
+    return {
+      allowed: true,
+      feature,
+      reason: "admin_superset_no_membership_gate",
+      price: null,
+    };
+  }
+  if (BASIC.has(feature)) {
+    return { allowed: true, feature, tier: "basic_free", price: null };
+  }
+  if (!ADVANCED.has(feature)) {
+    return { allowed: false, feature, reason: "unknown_feature", price: null };
+  }
+  const expiresAt =
+    typeof latest?.payload.expires_at === "number"
+      ? latest.payload.expires_at
+      : null;
+  if (
+    latest?.payload.action === "grant" &&
+    (expiresAt === null || expiresAt > Date.now())
+  ) {
+    return {
+      allowed: true,
+      feature,
+      tier: "advanced_entitlement",
+      expires_at: expiresAt,
+      quota: latest.payload.quota ?? null,
+      price: null,
+    };
+  }
+  return {
+    allowed: false,
+    feature,
+    tier: "advanced",
+    reason:
+      latest?.payload.action === "grant" ? "entitlement_expired" : "switch_off",
+    price: null,
+  };
+}
+
+/**
+ * Batch can_use for the status/ticket faces (firewall registry:
+ * expensive-read brake). Looping can_use paid one latest-entitlement
+ * D1 query per advanced feature — five per status call at its
+ * 60/min brake, two per ticket mint. One query now takes the latest
+ * row per requested advanced feature (same per-feature newest-first
+ * rule as latestEntitlement: rowid breaks created_at ties, CASE
+ * guards json_extract against a non-JSON payload); admin, basic and
+ * unknown verdicts pay no query at all.
+ */
+export async function membershipCanUseMany(
+  env: Env,
+  session: CockpitSession,
+  features: readonly string[],
+): Promise<Record<string, Record<string, unknown>>> {
+  const wanted = [...new Set(features.map((f) => str(f)))];
+  const advanced =
+    session.role === "admin"
+      ? []
+      : wanted.filter((f) => ADVANCED.has(f));
+  const latestByFeature = new Map<string, EntitlementLatest>();
+  if (advanced.length) {
+    const placeholders = advanced.map(() => "?").join(", ");
+    const { results } = await env.DB.prepare(
+      `SELECT id, actor_id, target_user_id, workspace_id, event, payload, created_at
+         FROM (
+           SELECT *, ROW_NUMBER() OVER (
+             PARTITION BY CASE WHEN json_valid(payload)
+                               THEN json_extract(payload, '$.feature') END
+             ORDER BY created_at DESC, rowid DESC
+           ) AS rn
+             FROM admin_events
+            WHERE target_user_id = ? AND event = 'membership_entitlement_set'
+              AND CASE WHEN json_valid(payload)
+                       THEN json_extract(payload, '$.feature') END IN (${placeholders})
+         )
+        WHERE rn = 1`,
+    )
+      .bind(session.userId, ...advanced)
+      .all<EventRow>();
+    for (const row of results ?? []) {
+      const payload = parsePayload(row.payload);
+      const feature = typeof payload.feature === "string" ? payload.feature : "";
+      // First row per feature wins: the SQL already keeps rn = 1, and
+      // this keeps the verdict newest-first even if a reader ever
+      // returns the unwindowed set.
+      if (feature && !latestByFeature.has(feature)) {
+        latestByFeature.set(feature, { row, payload });
+      }
+    }
+  }
+  return Object.fromEntries(
+    wanted.map((feature) => [
+      feature,
+      canUseVerdict(session, feature, latestByFeature.get(feature) ?? null),
+    ]),
+  );
+}
+
 export function buildCockpitBackendsBatch10(env: Env): UiBackends {
   const db = env.DB;
 
@@ -125,46 +232,11 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
       can_use: async (...args: unknown[]) => {
         const { session } = ctxOf(args);
         const feature = str(args[0]);
-        if (session.role === "admin") {
-          return {
-            allowed: true,
-            feature,
-            reason: "admin_superset_no_membership_gate",
-            price: null,
-          };
-        }
-        if (BASIC.has(feature)) {
-          return { allowed: true, feature, tier: "basic_free", price: null };
-        }
-        if (!ADVANCED.has(feature)) {
-          return { allowed: false, feature, reason: "unknown_feature", price: null };
-        }
-        const latest = await latestEntitlement(session.userId, feature);
-        const expiresAt =
-          typeof latest?.payload.expires_at === "number"
-            ? latest.payload.expires_at
+        const latest =
+          session.role !== "admin" && ADVANCED.has(feature)
+            ? await latestEntitlement(session.userId, feature)
             : null;
-        if (
-          latest?.payload.action === "grant" &&
-          (expiresAt === null || expiresAt > Date.now())
-        ) {
-          return {
-            allowed: true,
-            feature,
-            tier: "advanced_entitlement",
-            expires_at: expiresAt,
-            quota: latest.payload.quota ?? null,
-            price: null,
-          };
-        }
-        return {
-          allowed: false,
-          feature,
-          tier: "advanced",
-          reason:
-            latest?.payload.action === "grant" ? "entitlement_expired" : "switch_off",
-          price: null,
-        };
+        return canUseVerdict(session, feature, latest);
       },
 
       panel: async (...args: unknown[]) => {

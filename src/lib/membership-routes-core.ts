@@ -37,6 +37,14 @@ export interface MembershipCatalogueEntry {
 export interface MembershipRouteDeps {
   /** membership-switch can_use, session-scoped by the backend itself. */
   canUse: (feature: string, session: CockpitSession) => Promise<unknown>;
+  /** Batch can_use: one entitlement read for the whole feature set.
+   *  Status used to loop canUse per feature — five latest-entitlement
+   *  D1 queries per status call at its 60/min brake. Production
+   *  wiring always supplies this; absent only in unit tests. */
+  canUseMany?: (
+    features: readonly string[],
+    session: CockpitSession,
+  ) => Promise<Record<string, unknown>>;
   features: readonly string[];
   catalogue: readonly MembershipCatalogueEntry[];
   /** Enabled payment channel names only (env hot-plug); never secrets. */
@@ -204,12 +212,19 @@ export async function handleMembershipSessionRoute(
   }
 
   if (isStatus) {
-    const features: Record<string, unknown> = {};
+    let features: Record<string, unknown> = {};
     try {
       // Dedupe before fan-out: a duplicated feature name in config must
-      // not multiply backend reads per status call.
-      for (const feature of new Set(deps.features)) {
-        features[feature] = await deps.canUse(feature, effective);
+      // not multiply backend reads per status call. The batch read
+      // resolves every advanced feature in one entitlement query;
+      // the per-feature loop is the unit-test fallback only.
+      const wanted = [...new Set(deps.features)];
+      if (deps.canUseMany) {
+        features = await deps.canUseMany(wanted, effective);
+      } else {
+        for (const feature of wanted) {
+          features[feature] = await deps.canUse(feature, effective);
+        }
       }
     } catch {
       // Backend fault must not surface as an unhandled 500 or a partial

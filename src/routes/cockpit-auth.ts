@@ -29,7 +29,7 @@ import {
 } from "../lib/cockpit-gate-core";
 import { cockpitApiLimiter, handleCockpitApi } from "../lib/cockpit-ui-api-core";
 import { buildCockpitBackends } from "../lib/cockpit-ui-backends";
-import { decideLitNodes, mintPanelTicket, resolveGwEnginesBase, resolveTicketSession, ticketMintLimiter } from "../lib/panel-ticket-core";
+import { PANEL_NODE_GATES, decideLitNodes, mintPanelTicket, resolveGwEnginesBase, resolveTicketSession, ticketMintLimiter } from "../lib/panel-ticket-core";
 import type { CockpitSession } from "../lib/cockpit-gate-core";
 import {
   handleMembershipSessionRoute,
@@ -41,6 +41,7 @@ import { readBodyCapped } from "../lib/membership-firewall";
 import {
   MEMBERSHIP_ADVANCED_FEATURES,
   MEMBERSHIP_BASIC_FEATURES,
+  membershipCanUseMany,
 } from "../lib/cockpit-ui-backends-batch10";
 
 // Membership narrow routes behind the firewall gate: catalogue is empty
@@ -55,6 +56,10 @@ function membershipDeps(cenv: CockpitEnv): MembershipRouteDeps {
       typeof canUse === "function"
         ? canUse(feature, { session })
         : { allowed: false, feature, reason: "backend_not_connected", price: null },
+    // One entitlement query for the whole status feature set, not
+    // one latest-entitlement query per advanced feature.
+    canUseMany: (features, session) =>
+      membershipCanUseMany(cenv, session, features),
     features: [...MEMBERSHIP_BASIC_FEATURES, ...MEMBERSHIP_ADVANCED_FEATURES],
     // Effective session from the users row, same re-read as ticket
     // minting: the 7-day session snapshot must not let a frozen
@@ -231,13 +236,19 @@ async function handleGwTicket(
   if (!effective) return jsonError(403, "account_frozen");
   if (!row?.workspace_id) return jsonError(403, "no_personal_workspace");
   const ws = { id: row.workspace_id };
-  const backends = buildCockpitBackends(env);
-  const canUseFn = backends["membership-switch"]?.can_use;
-  const decision = await decideLitNodes(effective, async (feature) => {
-    if (!canUseFn) return { allowed: false };
-    const r = (await canUseFn(feature, { session: effective })) as { allowed?: boolean };
-    return { allowed: r?.allowed === true };
-  });
+  // One batch entitlement read for every advanced node's feature,
+  // not one latest-entitlement query per advanced node per mint.
+  const advancedFeatures = [
+    ...new Set(
+      PANEL_NODE_GATES.flatMap((n) =>
+        n.gate === "advanced" && n.feature ? [n.feature] : [],
+      ),
+    ),
+  ];
+  const verdicts = await membershipCanUseMany(env, effective, advancedFeatures);
+  const decision = await decideLitNodes(effective, async (feature) => ({
+    allowed: verdicts[feature]?.allowed === true,
+  }));
   const minted = await mintPanelTicket({
     session: effective,
     workspaceId: ws.id,

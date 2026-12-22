@@ -49,9 +49,9 @@ describe("cockpit UI backends batch8 (UI注入七)", () => {
     ]);
   });
 
-  it("full factory now connects 19/20 columns", () => {
+  it("full factory now connects 20/20 columns", () => {
     const { env } = fakeEnv();
-    expect(connectedColumns(buildCockpitBackends(env))).toHaveLength(19);
+    expect(connectedColumns(buildCockpitBackends(env))).toHaveLength(20);
   });
 
   it("erp audit face is session-scoped metadata, writes stay 503", async () => {

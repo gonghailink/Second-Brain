@@ -48,9 +48,9 @@ describe("cockpit UI backends batch6 (UI注入五续)", () => {
     ]);
   });
 
-  it("full factory now connects 19/20 columns", () => {
+  it("full factory now connects 20/20 columns", () => {
     const { env } = fakeEnv();
-    expect(connectedColumns(buildCockpitBackends(env))).toHaveLength(19);
+    expect(connectedColumns(buildCockpitBackends(env))).toHaveLength(20);
   });
 
   it("backup readback is session-scoped metadata, R2 honestly unverified", async () => {

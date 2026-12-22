@@ -128,7 +128,7 @@ export async function handleCockpitRoutes(
       // interfaces). Backends are injected column by column (see
       // cockpit-ui-backends.ts: health + brain-article/audit/chart read
       // real D1, session-workspace scoped); the rest fail closed 503 in
-      // the core. production_connected therefore reads 19/20.
+      // the core. production_connected therefore reads 20/20.
       if (url.pathname.startsWith("/cockpit/api/")) {
         const backends = buildCockpitBackends(cenv);
         const apiRes = await handleCockpitApi(

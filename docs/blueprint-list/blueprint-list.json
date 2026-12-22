@@ -75,21 +75,21 @@
    "layer": "借智",
    "owner": "commander",
    "state": "半枝",
-   "blocker": "冲突终裁",
-   "next_step": "逐件终裁融合",
-   "acceptance": "融合入器官+测试",
+   "blocker": "融合四裁R1-R4指挥官已批准(10:33);逐件落地未施工,吸收待130",
+   "next_step": "按施工序R1 BLA/R2 Mika+agy入格/R4 dsh扫描/R3 Pinky接gw逐件落地回读,吸收130→129→128→127",
+   "acceptance": "融合入器官+回读+吸收数动=整枝",
    "mother_step": "借智主线:影子P0五件转正"
   },
   {
    "id": "B08",
-   "title": "影子P1/P2原型续批",
+   "title": "影子P1/P2对照选强融合",
    "layer": "借智",
    "owner": "commander",
    "state": "半枝",
-   "blocker": "P2余49",
-   "next_step": "续批原型+对照",
-   "acceptance": "覆盖数上升test过",
-   "mother_step": "借智主线:影子P1/P2原型续批"
+   "blocker": "对照池53/53闭合(胜41/平局偏胜9/平1);P1/P2逐件融合裁未下,吸收待130",
+   "next_step": "逐批胜件报融合裁,弱者备查不融",
+   "acceptance": "融合入器官才销B08,原型/对照齐不算整枝",
+   "mother_step": "借智主线:影子P1/P2对照选强融合"
   },
   {
    "id": "B09",
@@ -196,9 +196,9 @@
    "layer": "Skill",
    "owner": "commander",
    "state": "半枝",
-   "blocker": "04c余2B",
-   "next_step": "主席亲改",
-   "acceptance": "回读字节哈希",
+   "blocker": "接口卡已入格亲改推仓f3ea1ea;04c3998B余2B拆格模拟已备(2032+2065B),六弟三数对版未回",
+   "next_step": "04c拆分主席亲改+六弟拉仓回三数(SKILL23515/NAV3327/04a1 3504)",
+   "acceptance": "04c拆后各格≤4000B+回读字节哈希两席同版=整枝",
    "mother_step": "Skill主线:NAV-MAP漂移+04c拆分"
   },
   {

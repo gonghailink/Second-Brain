@@ -72,7 +72,10 @@
  * (POST /vectorize-pending, /classify-pending, /insights/accrue,
  * GET /insights/dry-run, POST /jev/run) each run up to ~25 model
  * calls per request — embedding, classification, pair reasoning or
- * judge calls — and had no brake: a looping admin token or a runaway
+ * judge calls — and had no brake; GET /extract/dry-run is the sixth
+ * face of the same shape (up to 10 judgeCommitment LLM calls per
+ * request) and was left when the other five were braked: a looping
+ * admin token or a runaway
  * priming script burns embedding/LLM quota at reconnect rate. They
  * share ONE bucket at 10/min (explicit manual/priming actions like
  * export; a legitimate drain loop is latency-bound by its own batch,

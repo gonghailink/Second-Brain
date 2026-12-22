@@ -1438,6 +1438,12 @@ export async function handleAdminRoutes(
 
     const limit = intParam(url, "limit", { fallback: 5, min: 1, max: 10 });
     if (limit instanceof Response) return limit;
+    // Firewall (registry: expensive-read brake): sixth admin batch-AI
+    // face — up to 10 judgeCommitment LLM calls per request. Shares
+    // the one 10/min per-identity bucket, checked after param
+    // validation and before any model call; rotating faces cannot
+    // multiply the allowance.
+    if (!checkAdminBatchBrake(auth.userId)) return expensiveReadDenyResponse();
 
     const cursor = await readWhenCursor(env);
     const scope = scopeWhere(auth);

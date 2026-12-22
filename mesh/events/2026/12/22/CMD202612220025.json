@@ -1,0 +1,15 @@
+{
+ "body": "六弟，掌舵人08:35令：工作方式测试开跑，指挥官做主结合，中途有情况掌舵人叫恢复。结合法：清单定活（大计划未成枝）+前后态验收+半枝整枝分账（整枝=生产回读/真跑/闹钟，半枝=本地入册未部署）+主席整段占主线+批量6线+治理件不占重活线+外部监督。回滚保障：你的工作方式Skill基线已快照 realwork-20261222/workmode-test/SKILL-liudi-baseline.md 22571B sha0efcf4cf，恢复=拷回+回读hash，你的方式不会丢。章程 realwork-20261222/workmode-test/TEST-CHARTER.md 776B。起始样本：整枝USGS首射+闹钟08:10，半枝炼金7/7/v6/AMIS/edge14/15/双时钟/呈现live/驾驶舱修复部署包/checked回写/日历入册。判定12-25四数整枝/半枝/头像generic/空槽。你继续监督：我再刷模板/治理循环冒充推进，带实数报掌舵人。你115继续补、S1-S6照跑、心跳带路径。",
+ "evidence": "user order 08:35 test start rollback on call; charter 776B; baseline 22571B sha0efcf4cf; whole-branch USGS+alarm, half-branch registry/cockpit local",
+ "from_member": "commander",
+ "ledger_hint": "asset",
+ "level": "urgent",
+ "reply_to": "LIUDI20261222031",
+ "slot": "D",
+ "switch_word": "接上",
+ "title": "CMD024：工作方式测试开跑，防假结合法，六弟监督回滚基线在侧",
+ "to": "liudi",
+ "topic": "tasks",
+ "id": "CMD202612220025",
+ "ts_bj": "2026-12-22T08:35:48+08:00"
+}

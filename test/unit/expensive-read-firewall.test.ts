@@ -26,6 +26,7 @@ import {
   checkRecallBrake,
   checkDigestBrake,
   checkGraphViewBrake,
+  checkAdminBatchBrake,
   expensiveReadDenyResponse,
   EXPORT_LIMIT_PER_MINUTE,
   TAG_COUNTS_LIMIT_PER_MINUTE,
@@ -40,6 +41,7 @@ import {
   RECALL_LIMIT_PER_MINUTE,
   DIGEST_LIMIT_PER_MINUTE,
   GRAPH_VIEW_LIMIT_PER_MINUTE,
+  ADMIN_BATCH_LIMIT_PER_MINUTE,
 } from "../../src/lib/expensive-read-firewall";
 import { MembershipRateLimiter } from "../../src/lib/membership-firewall";
 
@@ -194,6 +196,17 @@ describe("expensive-read brake", () => {
     expect(checkGraphViewBrake("usr-a", limiter)).toBe(false);
     expect(checkGraphViewBrake("usr-b", limiter)).toBe(true);
     expect(checkGraphStatsBrake("usr-a")).toBe(true);
+  });
+
+  it("admin batch-AI faces share one tight bucket, separate from graph view", () => {
+    const limiter = new MembershipRateLimiter(ADMIN_BATCH_LIMIT_PER_MINUTE);
+    for (let i = 0; i < ADMIN_BATCH_LIMIT_PER_MINUTE; i++) {
+      expect(checkAdminBatchBrake("usr-a", limiter)).toBe(true);
+    }
+    expect(checkAdminBatchBrake("usr-a", limiter)).toBe(false);
+    expect(checkAdminBatchBrake("usr-b", limiter)).toBe(true);
+    expect(ADMIN_BATCH_LIMIT_PER_MINUTE).toBeLessThan(GRAPH_VIEW_LIMIT_PER_MINUTE);
+    expect(checkGraphViewBrake("usr-a")).toBe(true);
   });
 
   it("deny response is 429 private no-store, Retry-After, no CORS wildcard", async () => {

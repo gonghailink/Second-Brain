@@ -33,7 +33,7 @@ import { adminAuditEvent } from "../lib/admin-audit";
 import { auditEvent, auditEvents, type AuditEventInput } from "../lib/audit";
 import { resolveEntryAction, applyInsightResolution } from "../memory/actions";
 import { createMember, listMembers, listRoster, listTeamWorkspaces, lookupAuditNames, removeMember, renameTeamWorkspace, rotateMemberToken, setMemberDefaultShare, setMemberProfile, setMemberSuspended, isTeamBrain, TeamAdminError } from "../lib/team-admin";
-import { checkActivityBrake, checkGraphDeepBrake, checkGraphStatsBrake, checkRecalledBrake, checkStatsBrake, expensiveReadDenyResponse } from "../lib/expensive-read-firewall";
+import { checkActivityBrake, checkAdminBatchBrake, checkGraphDeepBrake, checkGraphStatsBrake, checkRecalledBrake, checkStatsBrake, expensiveReadDenyResponse } from "../lib/expensive-read-firewall";
 import { readNightSummary, type NightSummary } from "../runtime/night-summary";
 import { readWhenCursor, fetchWhenCandidates, judgeCommitment } from "../when/pass";
 import { DUE_WITHIN_MS, dueSql, parseExplicitWhen } from "../when/input";
@@ -1547,6 +1547,10 @@ export async function handleAdminRoutes(
   if (url.pathname === "/vectorize-pending" && request.method === "POST") {
     const auth = await requireAdmin(request, env);
     if (auth instanceof Response) return auth;
+    // Firewall (registry: expensive-read brake): admin batch-AI faces
+    // share one 10/min per-identity bucket, checked before any model
+    // call; rotating faces cannot multiply the allowance.
+    if (!checkAdminBatchBrake(auth.userId)) return expensiveReadDenyResponse();
 
     const graceCutoff = Date.now() - graceMs(env);
 
@@ -1605,6 +1609,10 @@ export async function handleAdminRoutes(
   if (url.pathname === "/classify-pending" && request.method === "POST") {
     const auth = await requireAdmin(request, env);
     if (auth instanceof Response) return auth;
+    // Firewall (registry: expensive-read brake): admin batch-AI faces
+    // share one 10/min per-identity bucket, checked before any model
+    // call; rotating faces cannot multiply the allowance.
+    if (!checkAdminBatchBrake(auth.userId)) return expensiveReadDenyResponse();
 
     const UNCLASSIFIED_WHERE = `tags NOT LIKE '%"status:%' AND tags NOT LIKE '%"kind:%'`;
 
@@ -1666,6 +1674,10 @@ export async function handleAdminRoutes(
   if (url.pathname === "/insights/accrue" && request.method === "POST") {
     const auth = await requireAdmin(request, env);
     if (auth instanceof Response) return auth;
+    // Firewall (registry: expensive-read brake): admin batch-AI faces
+    // share one 10/min per-identity bucket, checked before any model
+    // call; rotating faces cannot multiply the allowance.
+    if (!checkAdminBatchBrake(auth.userId)) return expensiveReadDenyResponse();
 
     const pendingCount = () =>
       env.DB.prepare(`SELECT COUNT(*) AS n FROM insight_candidates WHERE status = 'pending'`)
@@ -1706,6 +1718,10 @@ export async function handleAdminRoutes(
 
     const limit = intParam(url, "limit", { fallback: 10, min: 1, max: 25 });
     if (limit instanceof Response) return limit;
+    // Firewall (registry: expensive-read brake): admin batch-AI faces
+    // share one 10/min per-identity bucket, checked before any model
+    // call; rotating faces cannot multiply the allowance.
+    if (!checkAdminBatchBrake(auth.userId)) return expensiveReadDenyResponse();
 
     // a.tags/b.tags added so this can apply the same D1 pair rule the weekly
     // pass applies (src/insight/weekly.ts), without them, this endpoint
@@ -1867,6 +1883,10 @@ export async function handleAdminRoutes(
   if (url.pathname === "/jev/run" && request.method === "POST") {
     const auth = await requireAdmin(request, env);
     if (auth instanceof Response) return auth;
+    // Firewall (registry: expensive-read brake): admin batch-AI faces
+    // share one 10/min per-identity bucket, checked before any model
+    // call; rotating faces cannot multiply the allowance.
+    if (!checkAdminBatchBrake(auth.userId)) return expensiveReadDenyResponse();
 
     let body: { limit?: unknown; mode?: unknown; entry_ids?: unknown } = {};
     try { body = await request.json(); } catch { /* an empty body means config defaults */ }

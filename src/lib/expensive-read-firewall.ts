@@ -68,7 +68,16 @@
  * read) then hydrates up to 1,500 nodes — the /stats/graph
  * histogram was braked and the view itself was left. It rides
  * dashboard navigation at 60/min, its own bucket so a graph-view
- * loop never eats the histogram allowance.
+ * loop never eats the histogram allowance. The admin batch-AI faces
+ * (POST /vectorize-pending, /classify-pending, /insights/accrue,
+ * GET /insights/dry-run, POST /jev/run) each run up to ~25 model
+ * calls per request — embedding, classification, pair reasoning or
+ * judge calls — and had no brake: a looping admin token or a runaway
+ * priming script burns embedding/LLM quota at reconnect rate. They
+ * share ONE bucket at 10/min (explicit manual/priming actions like
+ * export; a legitimate drain loop is latency-bound by its own batch,
+ * so ten batches a minute is ample) so rotating faces cannot
+ * multiply the allowance.
  * Per-isolate burst brake,
  * same MembershipRateLimiter as the membership/cockpit faces;
  * distributed quota still belongs to CF edge rules (commander, unset).
@@ -88,6 +97,7 @@ export const CHAT_LIMIT_PER_MINUTE = 30;
 export const RECALL_LIMIT_PER_MINUTE = 60;
 export const DIGEST_LIMIT_PER_MINUTE = 10;
 export const GRAPH_VIEW_LIMIT_PER_MINUTE = 60;
+export const ADMIN_BATCH_LIMIT_PER_MINUTE = 10;
 
 const exportLimiter = new MembershipRateLimiter(EXPORT_LIMIT_PER_MINUTE);
 const tagCountsLimiter = new MembershipRateLimiter(TAG_COUNTS_LIMIT_PER_MINUTE);
@@ -102,6 +112,7 @@ const chatLimiter = new MembershipRateLimiter(CHAT_LIMIT_PER_MINUTE);
 const recallLimiter = new MembershipRateLimiter(RECALL_LIMIT_PER_MINUTE);
 const digestLimiter = new MembershipRateLimiter(DIGEST_LIMIT_PER_MINUTE);
 const graphViewLimiter = new MembershipRateLimiter(GRAPH_VIEW_LIMIT_PER_MINUTE);
+const adminBatchLimiter = new MembershipRateLimiter(ADMIN_BATCH_LIMIT_PER_MINUTE);
 
 /** True when this identity may run another whole-brain export now. */
 export function checkExportBrake(
@@ -203,6 +214,14 @@ export function checkDigestBrake(
 export function checkGraphViewBrake(
   userId: string,
   limiter: MembershipRateLimiter = graphViewLimiter,
+): boolean {
+  return limiter.check(userId);
+}
+
+/** True when this identity may run another admin batch-AI pass now. */
+export function checkAdminBatchBrake(
+  userId: string,
+  limiter: MembershipRateLimiter = adminBatchLimiter,
 ): boolean {
   return limiter.check(userId);
 }

@@ -40,7 +40,7 @@ function fakeEnv() {
 }
 
 describe("cockpit UI backends (UI注入三)", () => {
-  it("connects 14 + guanshi/junshi/matrix-social (batch7) = 17/20", () => {
+  it("connects 17 + erp/data-sale (batch8) = 19/20", () => {
     const { env } = fakeEnv();
     expect(connectedColumns(buildCockpitBackends(env))).toEqual([
       "admin-superset",
@@ -52,6 +52,8 @@ describe("cockpit UI backends (UI注入三)", () => {
       "chart",
       "collab-chat",
       "collection",
+      "data-sale",
+      "erp",
       "guanshi",
       "health",
       "junshi",

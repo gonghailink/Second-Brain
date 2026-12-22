@@ -54,9 +54,9 @@ describe("cockpit UI backends batch5 (UI注入五)", () => {
     ]);
   });
 
-  it("full factory now connects 17/20 columns (batch6+batch7 added 5)", () => {
+  it("full factory now connects 19/20 columns (batch6+batch7+batch8 added 7)", () => {
     const { env } = fakeEnv();
-    expect(connectedColumns(buildCockpitBackends(env))).toHaveLength(17);
+    expect(connectedColumns(buildCockpitBackends(env))).toHaveLength(19);
   });
 
   it("collection catalogue is session-scoped, read-only, no content", async () => {

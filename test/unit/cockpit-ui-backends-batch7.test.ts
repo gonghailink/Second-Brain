@@ -51,9 +51,9 @@ describe("cockpit UI backends batch7 (UI注入六)", () => {
     ]);
   });
 
-  it("full factory now connects 17/20 columns", () => {
+  it("full factory now connects 19/20 columns", () => {
     const { env } = fakeEnv();
-    expect(connectedColumns(buildCockpitBackends(env))).toHaveLength(17);
+    expect(connectedColumns(buildCockpitBackends(env))).toHaveLength(19);
   });
 
   it("guanshi ask is screening-only, scoped, no content selected", async () => {

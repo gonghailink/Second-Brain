@@ -13,7 +13,12 @@ export const CORS_HEADERS = {
 export function json(data: unknown, status = 200): Response {
   return new Response(JSON.stringify(data, null, 2), {
     status,
-    headers: { "Content-Type": "application/json", ...CORS_HEADERS },
+    // Firewall (registry: REST response cache face): every REST route
+    // answers through here — authenticated brain data. Deny faces and
+    // the prompt-capsule success face already set private cache
+    // headers; this shared helper set none, leaving authenticated
+    // responses to heuristic browser/shared-cache storage.
+    headers: { "Content-Type": "application/json", "Cache-Control": "private, no-store", ...CORS_HEADERS },
   });
 }
 

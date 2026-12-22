@@ -19,6 +19,7 @@ import { handleStandingRoutes } from "./standing";
 import { handleLedgerRoutes } from "./ledger";
 import { handleAnnounceRoutes } from "./announce";
 import { handleCockpitRoutes } from "./cockpit-auth";
+import { capRestWriteBody, restBodyDenyResponse } from "../lib/rest-body-cap";
 
 type RouteHandler = (
   request: Request,
@@ -63,8 +64,16 @@ export function createDefaultHandler() {
         return new Response(null, { headers: CORS_HEADERS });
       }
 
+      // Firewall (registry: REST write-body cap): write routes read
+      // request.json() unbounded, so an oversize body reached isolate
+      // memory (and a D1 identity read) before any field limit ran.
+      // Capped here, on the actual stream, ahead of routing; /import
+      // and the tighter-capped cockpit/OAuth faces are exempt.
+      const capped = await capRestWriteBody(request, url.pathname);
+      if (capped === null) return restBodyDenyResponse();
+
       for (const handler of routeHandlers) {
-        const response = await handler(request, url, env, ctx);
+        const response = await handler(capped, url, env, ctx);
         if (response) return response;
       }
 

@@ -9,7 +9,7 @@ import { intParam, json } from "../lib/http";
 import { D1_MAX_BOUND_PARAMS, VECTORIZE_DELETE_MAX_IDS_PER_CALL, VECTORIZE_WORKSPACE_FILTER_UNSUPPORTED_KV_KEY, VERSIONS_SINCE_KV_KEY } from "../constants";
 import { requireAdmin, requireIdentity, type Identity } from "../lib/identity";
 import { effectiveWriteTarget, layerOf, primaryCompanyWorkspaceId, readableWorkspaces, scopeWhere, scopeWhereForIdRead } from "../lib/scope";
-import { lookupActorLabels, resolveActorLabel } from "../lib/actors";
+import { actorLabelNeedsLookup, lookupActorLabels, resolveActorLabel } from "../lib/actors";
 import { ensureTenantBootstrap } from "../lib/tenancy";
 import { graceMs } from "../lib/ai";
 import { classifyEntry } from "../capture/classify";
@@ -1185,9 +1185,16 @@ export async function handleAdminRoutes(
     // rather than skipped on that basis: "every row here is system-authored"
     // is an invariant of a different file, and the cost of not relying on it
     // is zero.
+    // Firewall (registry: expensive-read brake): own/system/legacy
+    // rows resolve their label without the map
+    // (actorLabelNeedsLookup), so only ids whose label comes from
+    // users are looked up.
     const labelMap = await lookupActorLabels(
       env,
-      pageRows.filter(r => layerOf(auth, r.workspace_id) === "company").map(r => String(r.actor_id ?? "")),
+      pageRows
+        .filter(r => layerOf(auth, r.workspace_id) === "company")
+        .filter(r => actorLabelNeedsLookup(String(r.actor_id ?? ""), { viewerId: auth.userId, source: String(r.source ?? "") }))
+        .map(r => String(r.actor_id ?? "")),
     );
 
     return json({

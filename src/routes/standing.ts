@@ -10,7 +10,7 @@ import { requireIdentity } from "../lib/identity";
 import { resolveEntryAction } from "../memory/actions";
 import { resolveConfig } from "../config";
 import { layerOf, readScopeWorkspaces, scopeWhereForRead } from "../lib/scope";
-import { lookupActorLabels, resolveActorLabel } from "../lib/actors";
+import { actorLabelNeedsLookup, lookupActorLabels, resolveActorLabel } from "../lib/actors";
 import { isHeld } from "../quarantine/tags";
 import { readStandingCaches, type StandingCacheConfig } from "../standing/cache";
 import { currentValidityAt } from "../memory/validity";
@@ -71,7 +71,13 @@ export async function handleStandingRoutes(
     }
 
     const companyRows = rows.filter(r => layerOf(identity, r.workspace_id) === "company");
-    const labelMap = await lookupActorLabels(env, companyRows.map(r => r.actor_id ?? ""));
+    // Firewall (registry: expensive-read brake): own/legacy rows
+    // resolve their label without the map (actorLabelNeedsLookup),
+    // so only ids whose label comes from users are looked up — a
+    // page of only own rows paid a users D1 read per call.
+    const labelMap = await lookupActorLabels(env, companyRows
+      .map(r => r.actor_id ?? "")
+      .filter(id => actorLabelNeedsLookup(id, { viewerId: identity.userId })));
 
     return json({
       ok: true,

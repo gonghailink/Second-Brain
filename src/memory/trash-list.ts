@@ -1,7 +1,7 @@
 import type { Env } from "../env";
 import type { Identity } from "../lib/identity";
 import { scopeWorkspaces, layerOf } from "../lib/scope";
-import { lookupActorLabels, resolveActorLabel } from "../lib/actors";
+import { actorLabelNeedsLookup, lookupActorLabels, resolveActorLabel } from "../lib/actors";
 import type { Config } from "../config";
 import { Params } from "./params";
 import type { TrashReason } from "./trash";
@@ -219,7 +219,11 @@ export async function listTrash(
   }
 
   const layerOfRow = (row: TrashRow) => layerOf(identity, row.workspace_id);
-  const companyDeletedBy = page.filter((r) => layerOfRow(r) === "company").map((r) => r.deleted_by);
+  // Firewall (registry: expensive-read brake): own/legacy deleters
+  // resolve their label without the map (actorLabelNeedsLookup),
+  // so only ids whose label comes from users are looked up.
+  const companyDeletedBy = page.filter((r) => layerOfRow(r) === "company").map((r) => r.deleted_by)
+    .filter((id) => actorLabelNeedsLookup(id, { viewerId: identity.userId }));
   const labels = companyDeletedBy.length ? await lookupActorLabels(env, companyDeletedBy) : new Map<string, string>();
 
   const now = Date.now();

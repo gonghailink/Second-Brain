@@ -1,5 +1,5 @@
 import type { Env } from "../env";
-import { lookupActorLabels, resolveActorLabel } from "../lib/actors";
+import { actorLabelNeedsLookup, lookupActorLabels, resolveActorLabel } from "../lib/actors";
 import type { Identity } from "../lib/identity";
 import { getReadableEntry } from "../lib/entry-access";
 import { scopeWhereForRead } from "../lib/scope";
@@ -99,9 +99,18 @@ export async function readEntryTimeline(
     cut = visible.cut;
   }
 
+  // Firewall (registry: expensive-read brake): own/legacy actors
+  // resolve their label without the map (actorLabelNeedsLookup;
+  // the entry actor also when its source is system), so only ids
+  // whose label comes from users are looked up — an own entry's
+  // timeline paid a users D1 read per call.
   const labelMap = inlineLabels
     ? new Map(rows.filter(e => e.actor_id && e.user_name).map(e => [e.actor_id, e.user_name!]))
-    : await lookupActorLabels(env, [entryActorId, ...rows.map(e => e.actor_id), ...extraLabelActorIds]);
+    : await lookupActorLabels(env, [
+        ...(actorLabelNeedsLookup(entryActorId, { viewerId: identity.userId, source: entrySource }) ? [entryActorId] : []),
+        ...[...rows.map(e => e.actor_id), ...extraLabelActorIds]
+          .filter(id => actorLabelNeedsLookup(id, { viewerId: identity.userId })),
+      ]);
   const timeline = rows.map(e => ({
     event: e.event,
     created_at: e.created_at,

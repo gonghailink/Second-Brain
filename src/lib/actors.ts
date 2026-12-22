@@ -52,8 +52,9 @@ export async function lookupActorLabels(env: Env, actorIds: string[]): Promise<M
  * Whether resolveActorLabel will actually read the lookup map for this
  * row: system source, the viewer's own row, and an empty actor all
  * resolve before the map is touched, so their ids must not be sent to
- * lookupActorLabels — on the unbraked plain-get / unfiltered-list
- * faces that query was a D1 read per call for a label already known.
+ * lookupActorLabels — that query was a D1 read per call for a
+ * label already known (unbraked plain-get / unfiltered-list
+ * first, then every remaining label caller).
  */
 export function actorLabelNeedsLookup(
   actorId: string,

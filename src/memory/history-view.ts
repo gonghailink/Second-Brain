@@ -3,7 +3,7 @@ import type { Identity } from "../lib/identity";
 import { ensureTenantBootstrap } from "../lib/tenancy";
 import { getReadableEntry } from "../lib/entry-access";
 import type { Config } from "../config";
-import { lookupActorLabels, resolveActorLabel } from "../lib/actors";
+import { actorLabelNeedsLookup, lookupActorLabels, resolveActorLabel } from "../lib/actors";
 import { getStatus } from "./status";
 import {
   canRevert, loadHistory, getVersionsSince, textHeldAt, wasReleasedContent,
@@ -275,7 +275,10 @@ export async function readEntryVersionFromRow(
     return { ok: false, reason: "no_version" };
   }
 
-  const labelMap = await lookupActorLabels(env, [target.actor_id]);
+  // Firewall (registry: expensive-read brake): own/legacy version
+  // actors resolve without the map, so their id is not looked up.
+  const labelMap = await lookupActorLabels(env,
+    actorLabelNeedsLookup(target.actor_id, { viewerId: identity.userId }) ? [target.actor_id] : []);
   const meta = parseJsonObject(target.meta);
   const tags = parseTags(target.tags);
   // Cloud re-review MAJOR (T-0102, on top of 0b970baa): the same wasReleasedContent rule

@@ -13,7 +13,7 @@ import {
 import { isRerankMode, resolveConfig, type Config, type RerankMode } from "../config";
 import { embed, embedMany } from "../lib/ai";
 import type { Identity } from "../lib/identity";
-import { lookupActorLabels, resolveActorLabel } from "../lib/actors";
+import { actorLabelNeedsLookup, lookupActorLabels, resolveActorLabel } from "../lib/actors";
 import { layerOf, readScopeWorkspaces, scopeWhereForIdRead, scopeWhereForRead } from "../lib/scope";
 import { expandGraph } from "../graph/traverse";
 import type { GraphNeighbor } from "../graph/types";
@@ -1455,7 +1455,14 @@ export async function recallEntries(
       ?? (candidateSignalById.get(id) as { actor_id?: string } | undefined)?.actor_id
       ?? "";
     const companyMatches = matches.filter((m) => m.workspace === "company");
-    const labelMap = await lookupActorLabels(env, companyMatches.map((m) => actorIdFor(m.id)));
+    // Firewall (registry: expensive-read brake): own/system/legacy
+    // matches resolve their label without the map
+    // (actorLabelNeedsLookup), so only ids whose label comes from
+    // users are looked up — a page of only own matches paid a
+    // users D1 read per recall.
+    const labelMap = await lookupActorLabels(env, companyMatches
+      .filter((m) => actorLabelNeedsLookup(actorIdFor(m.id), { viewerId: identity.userId, source: m.source }))
+      .map((m) => actorIdFor(m.id)));
     for (const m of companyMatches) {
       m.actorName = resolveActorLabel(actorIdFor(m.id), labelMap, { viewerId: identity.userId, source: m.source });
     }

@@ -18,6 +18,7 @@ import { handleOAuthRevokeRoutes } from "./oauth-revoke";
 import { handleStandingRoutes } from "./standing";
 import { handleLedgerRoutes } from "./ledger";
 import { handleAnnounceRoutes } from "./announce";
+import { handleCockpitRoutes } from "./cockpit-auth";
 
 type RouteHandler = (
   request: Request,
@@ -43,6 +44,7 @@ const routeHandlers: RouteHandler[] = [
   handleStandingRoutes,
   handleLedgerRoutes,
   handleAnnounceRoutes,
+  handleCockpitRoutes,
 ];
 
 export function createDefaultHandler() {

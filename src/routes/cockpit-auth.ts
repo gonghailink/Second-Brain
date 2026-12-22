@@ -1,0 +1,133 @@
+import type { Env } from "../env";
+import { resolveIdentityFromToken } from "../lib/identity";
+import {
+  COCKPIT_COOKIE,
+  LOGIN_RATE_LIMIT,
+  LOGIN_RATE_WINDOW_SECONDS,
+  SESSION_KV_PREFIX,
+  SESSION_TTL_SECONDS,
+  clearCookieHeader,
+  decideGate,
+  isCockpitPath,
+  isNavigationRequest,
+  parseCookie,
+  parseSession,
+  sessionCookieHeader,
+} from "../lib/cockpit-gate-core";
+
+// Cockpit auth gate (ruling 2026-12-22: 7d session, member full, admin superset).
+// Requires wrangler assets: { binding: "ASSETS", run_worker_first: ["/cockpit/*"] }
+// so every /cockpit/* request passes here before static assets are served.
+// Login reuses the existing member token; no new keys are issued.
+type CockpitEnv = Env & { ASSETS: { fetch: (req: Request) => Promise<Response> } };
+
+const LOGIN_HTML = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>驾驶舱登录</title></head>
+<body><main><h1>驾驶舱</h1><p>用现有成员令牌登录（与仪表盘同一把）。</p>
+<form id="f"><input id="t" type="password" autocomplete="current-password" placeholder="成员令牌" required>
+<button>登录</button></form><p id="e" role="alert"></p></main>
+<script>
+document.getElementById('f').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const r = await fetch('/cockpit/login', { method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ token: document.getElementById('t').value }) });
+  if (r.ok) location.href = '/cockpit/';
+  else document.getElementById('e').textContent = '令牌无效';
+});
+</script></body></html>`;
+
+function jsonError(status: number, code: string): Response {
+  return new Response(JSON.stringify({ error: code }), {
+    status,
+    headers: { "content-type": "application/json", "cache-control": "private, no-cache" },
+  });
+}
+
+async function handleLogin(request: Request, env: CockpitEnv): Promise<Response> {
+  if (request.method === "GET") {
+    return new Response(LOGIN_HTML, {
+      headers: { "content-type": "text/html; charset=utf-8", "cache-control": "private, no-cache" },
+    });
+  }
+  if (request.method !== "POST") return jsonError(405, "method_not_allowed");
+
+  // Rate limit per IP in KV; uniform invalid_token either way (no existence leak).
+  const ip = request.headers.get("cf-connecting-ip") ?? "unknown";
+  const rateKey = `cockpit-login-rate:${ip}`;
+  const attempts = Number((await env.OAUTH_KV.get(rateKey)) ?? "0");
+  if (attempts >= LOGIN_RATE_LIMIT) return jsonError(429, "invalid_token");
+  await env.OAUTH_KV.put(rateKey, String(attempts + 1), {
+    expirationTtl: LOGIN_RATE_WINDOW_SECONDS,
+  });
+
+  let token = "";
+  try {
+    token = String(((await request.json()) as { token?: unknown }).token ?? "");
+  } catch {
+    /* fall through to invalid_token */
+  }
+  const identity = token ? await resolveIdentityFromToken(token, env) : null;
+  if (!identity) return jsonError(401, "invalid_token");
+
+  const sessionId = [...crypto.getRandomValues(new Uint8Array(32))]
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+  const exp = Math.floor(Date.now() / 1000) + SESSION_TTL_SECONDS;
+  await env.OAUTH_KV.put(
+    SESSION_KV_PREFIX + sessionId,
+    JSON.stringify({ userId: identity.userId, role: identity.role, exp }),
+    { expirationTtl: SESSION_TTL_SECONDS },
+  );
+  await env.OAUTH_KV.delete(rateKey);
+  return new Response(JSON.stringify({ ok: true, role: identity.role }), {
+    headers: {
+      "content-type": "application/json",
+      "cache-control": "private, no-cache",
+      "set-cookie": sessionCookieHeader(sessionId),
+    },
+  });
+}
+
+export async function handleCockpitRoutes(
+  request: Request,
+  url: URL,
+  env: Env,
+): Promise<Response | null> {
+  if (!isCockpitPath(url.pathname)) return null;
+  const cenv = env as CockpitEnv;
+
+  if (url.pathname === "/cockpit/login") return handleLogin(request, cenv);
+  if (url.pathname === "/cockpit/logout" && request.method === "POST") {
+    const sid = parseCookie(request.headers.get("cookie"), COCKPIT_COOKIE);
+    if (sid) await cenv.OAUTH_KV.delete(SESSION_KV_PREFIX + sid);
+    return new Response(JSON.stringify({ ok: true }), {
+      headers: { "content-type": "application/json", "set-cookie": clearCookieHeader() },
+    });
+  }
+
+  const sid = parseCookie(request.headers.get("cookie"), COCKPIT_COOKIE);
+  const session = sid ? parseSession(await cenv.OAUTH_KV.get(SESSION_KV_PREFIX + sid)) : null;
+  const decision = decideGate(
+    url.pathname,
+    session,
+    isNavigationRequest(request),
+    Math.floor(Date.now() / 1000),
+  );
+  switch (decision.action) {
+    case "redirect-login":
+      return Response.redirect(new URL("/cockpit/login", url.origin).toString(), 302);
+    case "unauthorized":
+      return jsonError(401, "unauthorized");
+    case "forbidden":
+      return jsonError(403, "forbidden");
+    case "allow": {
+      const res = await cenv.ASSETS.fetch(request);
+      const out = new Response(res.body, res);
+      out.headers.set("cache-control", "private, no-cache");
+      return out;
+    }
+    default:
+      return null;
+  }
+}

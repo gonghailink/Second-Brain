@@ -18,7 +18,7 @@ import type { Env } from "../env";
 import { json } from "../lib/http";
 import { requireAdmin, requireIdentity } from "../lib/identity";
 import { countActiveMembers } from "../lib/team-admin";
-import { checkEntryWriteBrake, expensiveReadDenyResponse } from "../lib/expensive-read-firewall";
+import { checkConfigReadBrake, checkEntryWriteBrake, expensiveReadDenyResponse } from "../lib/expensive-read-firewall";
 import {
   DEFAULTS,
   readOverrides,
@@ -38,6 +38,14 @@ export async function handleConfigRoutes(
   if (url.pathname === "/config" && request.method === "GET") {
     const auth = await requireIdentity(request, env);
     if (auth instanceof Response) return auth;
+
+    // Firewall (registry: config-read brake): this read looks
+    // cheap but every call reads the same override blob from KV
+    // twice (resolveConfig + readOverrides), open to every
+    // member, with no brake — one member token looping burns KV
+    // reads at reconnect rate. Own 60/min bucket, after auth,
+    // before either KV read; unauthenticated burns nothing.
+    if (!checkConfigReadBrake(auth.userId)) return expensiveReadDenyResponse();
 
     const [config, overrides] = await Promise.all([resolveConfig(env), readOverrides(env)]);
     return json({ ok: true, config, overrides, defaults: DEFAULTS });

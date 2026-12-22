@@ -342,7 +342,12 @@
  * team, admins also the legacy "" bucket) in one Promise.all
  * fan-out, open to every member, with no brake while the rest
  * of the /stats family had one; it gets its own bucket at
- * 60/min (dashboard reads it on open).
+ * 60/min (dashboard reads it on open). GET /config also looks
+ * cheap but every call reads the same override blob from KV
+ * twice (resolveConfig plus readOverrides in parallel), open
+ * to every member, with no brake while its PATCH/DELETE write
+ * faces rode the entry-write bucket; it gets its own bucket
+ * at 60/min (settings screen reads it on open).
  * Per-isolate burst brake,
  * same MembershipRateLimiter as the membership/cockpit faces;
  * distributed quota still belongs to CF edge rules (commander, unset).
@@ -383,6 +388,7 @@ export const TEAM_DIRECTORY_LIMIT_PER_MINUTE = 60;
 export const INTEGRATION_STATUS_LIMIT_PER_MINUTE = 60;
 export const HEALTH_LIMIT_PER_MINUTE = 60;
 export const STATS_NIGHT_LIMIT_PER_MINUTE = 60;
+export const CONFIG_READ_LIMIT_PER_MINUTE = 60;
 
 const exportLimiter = new MembershipRateLimiter(EXPORT_LIMIT_PER_MINUTE);
 const tagCountsLimiter = new MembershipRateLimiter(TAG_COUNTS_LIMIT_PER_MINUTE);
@@ -416,6 +422,7 @@ const teamDirectoryLimiter = new MembershipRateLimiter(TEAM_DIRECTORY_LIMIT_PER_
 const integrationStatusLimiter = new MembershipRateLimiter(INTEGRATION_STATUS_LIMIT_PER_MINUTE);
 const healthLimiter = new MembershipRateLimiter(HEALTH_LIMIT_PER_MINUTE);
 const statsNightLimiter = new MembershipRateLimiter(STATS_NIGHT_LIMIT_PER_MINUTE);
+const configReadLimiter = new MembershipRateLimiter(CONFIG_READ_LIMIT_PER_MINUTE);
 
 /** True when this identity may run another whole-brain export now. */
 export function checkExportBrake(
@@ -730,6 +737,14 @@ export function checkHealthBrake(
 export function checkStatsNightBrake(
   userId: string,
   limiter: MembershipRateLimiter = statsNightLimiter,
+): boolean {
+  return limiter.check(userId);
+}
+
+/** True when this identity may run another config read now. */
+export function checkConfigReadBrake(
+  userId: string,
+  limiter: MembershipRateLimiter = configReadLimiter,
 ): boolean {
   return limiter.check(userId);
 }

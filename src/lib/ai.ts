@@ -143,6 +143,53 @@ export async function chatComplete(
   return readStreamText(stream as ReadableStream);
 }
 
+
+/**
+ * Firewall: the external chat/embeddings endpoints sit behind gw, but their
+ * responses are still upstream-controlled bytes — `response.json()` buffered
+ * a huge (or endless) body whole into isolate memory, the same hole the ICS
+ * and IMAP caps closed for user-supplied servers. Member actions (capture,
+ * recall) trigger these calls, so a broken or compromised upstream could
+ * OOM the isolate on demand. Caps are generous against legitimate payloads:
+ * chat is floored at 4000 max_tokens (reasoning included), and an embeddings
+ * batch is 25 high-dimension float vectors as JSON text.
+ */
+export const MAX_EXTERNAL_CHAT_RESPONSE_BYTES = 4 * 1024 * 1024;
+export const MAX_EXTERNAL_EMBEDDING_RESPONSE_BYTES = 16 * 1024 * 1024;
+
+async function readJsonCapped(response: Response, maxBytes: number, label: string): Promise<any> {
+  const declared = Number(response.headers?.get?.("content-length"));
+  if (Number.isFinite(declared) && declared > maxBytes) {
+    await response.body?.cancel().catch(() => {});
+    throw new Error(`${label}: response too large (over ${maxBytes} bytes)`);
+  }
+  if (!response.body) {
+    // No stream to count (e.g. a 204-style empty body): fall back to json()
+    // only when nothing was declared over the cap.
+    return response.json();
+  }
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > maxBytes) {
+      await reader.cancel().catch(() => {});
+      throw new Error(`${label}: response too large (over ${maxBytes} bytes)`);
+    }
+    chunks.push(value);
+  }
+  const merged = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    merged.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return JSON.parse(new TextDecoder().decode(merged));
+}
+
 async function chatExternal(
   env: Env,
   config: Readonly<Config>,
@@ -160,8 +207,11 @@ async function chatExternal(
       reasoning_effort: "low",
     }),
   });
-  if (!response.ok) throw new Error(`chatComplete: external chat endpoint returned HTTP ${response.status}`);
-  const payload = (await response.json()) as any;
+  if (!response.ok) {
+    await response.body?.cancel().catch(() => {});
+    throw new Error(`chatComplete: external chat endpoint returned HTTP ${response.status}`);
+  }
+  const payload = await readJsonCapped(response, MAX_EXTERNAL_CHAT_RESPONSE_BYTES, "chatComplete: external chat");
   const content = payload?.choices?.[0]?.message?.content;
   if (typeof content !== "string") throw new Error("chatComplete: external chat response has no message content");
   return content;
@@ -242,8 +292,11 @@ async function embedExternalBatch(batch: readonly string[], env: Env, config: Re
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
     body: JSON.stringify({ model: config.EMBEDDING_MODEL, input: batch, input_type: kind, encoding_format: "float" }),
   });
-  if (!response.ok) throw new Error(`embedMany: external embeddings endpoint returned HTTP ${response.status}`);
-  const payload = (await response.json()) as any;
+  if (!response.ok) {
+    await response.body?.cancel().catch(() => {});
+    throw new Error(`embedMany: external embeddings endpoint returned HTTP ${response.status}`);
+  }
+  const payload = await readJsonCapped(response, MAX_EXTERNAL_EMBEDDING_RESPONSE_BYTES, "embedMany: external embeddings");
   const rows = payload?.data as { index?: number; embedding?: number[] }[] | undefined;
   if (!Array.isArray(rows) || rows.length !== batch.length) throw new Error(`embedMany: expected ${batch.length} vectors, got ${rows?.length ?? 0}`);
   const ordered = [...rows].sort((a, b) => (a.index ?? 0) - (b.index ?? 0));

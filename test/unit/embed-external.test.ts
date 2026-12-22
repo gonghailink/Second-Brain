@@ -21,7 +21,7 @@ function stubEmbeddingsFetch(rows: Row[] | ((input: string[]) => Row[])) {
   const fn = vi.fn().mockImplementation(async (_url: string, init?: RequestInit) => {
     const body = JSON.parse(String(init?.body ?? "{}"));
     const data = typeof rows === "function" ? rows(body.input as string[]) : rows;
-    return { ok: true, status: 200, json: async () => ({ data }) };
+    return new Response(JSON.stringify({ data }), { status: 200, headers: { "Content-Type": "application/json" } });
   });
   vi.stubGlobal("fetch", fn);
   return fn;
@@ -59,7 +59,7 @@ describe("embedMany() external provider (fork patch #3)", () => {
   });
 
   it("throws when the endpoint answers with an HTTP error", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, status: 503, json: async () => ({}) }));
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("{}", { status: 503 })));
     const env = makeTestEnv(undefined, { EMBEDDING_API_KEY: "test-key" });
     await expect(embedMany(["a"], env, EXTERNAL)).rejects.toThrow("embedMany: external embeddings endpoint returned HTTP 503");
   });
@@ -104,6 +104,13 @@ describe("embedMany() external provider (fork patch #3)", () => {
     const vectors = await embedMany(texts, env, EXTERNAL);
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(vectors).toHaveLength(30);
+  });
+
+  it("refuses an oversized external embeddings response instead of buffering it whole", async () => {
+    const huge = JSON.stringify({ data: [{ index: 0, embedding: [1, 0], pad: "x".repeat(17 * 1024 * 1024) }] });
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(huge, { status: 200, headers: { "Content-Type": "application/json" } })));
+    const env = makeTestEnv(undefined, { EMBEDDING_API_KEY: "test-key" });
+    await expect(embedMany(["a"], env, EXTERNAL)).rejects.toThrow(/too large/);
   });
 
   it("keeps the Workers AI path for a @cf/ model even when the provider is external", async () => {

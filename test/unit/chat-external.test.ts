@@ -25,13 +25,9 @@ const OPTS = {
 };
 
 function stubChatFetch(content: string | null) {
-  const fn = vi.fn().mockImplementation(async () => ({
-    ok: true,
-    status: 200,
-    json: async () => ({
-      choices: [{ message: content === null ? { role: "assistant" } : { role: "assistant", content, reasoning_content: "thinking…" } }],
-    }),
-  }));
+  const fn = vi.fn().mockImplementation(async () => new Response(JSON.stringify({
+    choices: [{ message: content === null ? { role: "assistant" } : { role: "assistant", content, reasoning_content: "thinking…" } }],
+  }), { status: 200, headers: { "Content-Type": "application/json" } }));
   vi.stubGlobal("fetch", fn);
   return fn;
 }
@@ -87,7 +83,7 @@ describe("chatComplete() external provider (fork patch #4)", () => {
   });
 
   it("throws when the endpoint answers with an HTTP error", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, status: 503, json: async () => ({}) }));
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("{}", { status: 503 })));
     const env = makeTestEnv(undefined, { CHAT_API_KEY: "test-key" });
     await expect(chatComplete(env, EXTERNAL, OPTS)).rejects.toThrow("chatComplete: external chat endpoint returned HTTP 503");
   });
@@ -119,6 +115,13 @@ describe("chatComplete() external provider (fork patch #4)", () => {
     expect(fetchMock).not.toHaveBeenCalled();
     const run = vi.mocked(env.AI.run);
     expect(run.mock.calls[0][0]).toBe("@cf/meta/llama-4-scout-17b-16e-instruct");
+  });
+
+  it("refuses an oversized external chat response instead of buffering it whole", async () => {
+    const huge = JSON.stringify({ choices: [{ message: { role: "assistant", content: "x".repeat(5 * 1024 * 1024) } }] });
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(huge, { status: 200, headers: { "Content-Type": "application/json" } })));
+    const env = makeTestEnv(undefined, { CHAT_API_KEY: "test-key" });
+    await expect(chatComplete(env, EXTERNAL, OPTS)).rejects.toThrow(/too large/);
   });
 
   it("classifyEntry parses the external model's JSON exactly as it parsed Workers AI output", async () => {

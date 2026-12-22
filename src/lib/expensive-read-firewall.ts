@@ -77,7 +77,10 @@
  * share ONE bucket at 10/min (explicit manual/priming actions like
  * export; a legitimate drain loop is latency-bound by its own batch,
  * so ten batches a minute is ample) so rotating faces cannot
- * multiply the allowance.
+ * multiply the allowance. The MCP recall tool embeds the query and
+ * runs the same semantic/keyword search as GET /recall, but only the
+ * REST face was braked; it now shares the recall bucket so rotating
+ * between faces cannot multiply that allowance either.
  * Per-isolate burst brake,
  * same MembershipRateLimiter as the membership/cockpit faces;
  * distributed quota still belongs to CF edge rules (commander, unset).

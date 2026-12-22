@@ -28,6 +28,7 @@ import { STATUS_VALUES, type MemoryStatus } from "../memory/status";
 import { VOLATILITY_VALUES, withVolatility, type Volatility } from "../memory/volatility";
 import { WHEN_KIND_VALUES, parseExplicitWhen } from "../when/input";
 import { recallEntries } from "../recall/search";
+import { checkRecallBrake } from "../lib/expensive-read-firewall";
 import { maybeMarkFollowed, maybeMarkFollowedMany } from "../recall/log";
 import { renderRecallText, memoryHeader, validityBracket, standingSection } from "../recall/render";
 import { parseSupersededBy, validitySummary } from "../recall/validity-view";
@@ -1269,6 +1270,16 @@ export function buildMcpServer(
         const parsed = parseValidityDate(as_of, Date.now(), cfg.TIMEZONE, "end");
         if (typeof parsed !== "number") return { content: [{ type: "text", text: parsed.error }] };
         asOf = parsed;
+      }
+      // Firewall (registry: expensive-read brake): MCP recall embeds the
+      // query and runs the same semantic/keyword search as GET /recall,
+      // but only the REST face was braked — one member token looping the
+      // tool burned embedding quota and D1 reads at reconnect rate, and
+      // rotating between faces multiplied the allowance. Share the REST
+      // recall bucket, checked after parameter validation (bad input
+      // burns no allowance) and ahead of the search itself.
+      if (!checkRecallBrake(identity?.userId ?? "legacy-owner")) {
+        return { isError: true, content: [{ type: "text", text: "Rate limited: too many recall calls. Wait a minute and try again." }] };
       }
       const { matches, insight, semanticUnavailable, queryTokens, compoundStale, asOf: asOfHeader, standing, receipt } = await recallEntries({ query, topK, tag, after, before, kind: kind as MemoryKind | undefined, hops, synthesize: false, project: projectRows, explain, channel: "mcp" }, env, ctx, cfg, { identity, workspaceFilter: workspace, teamId: teamRead.teamId, asOf });
 

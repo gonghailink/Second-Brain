@@ -22,7 +22,7 @@ import { STATUS_VALUES, type MemoryStatus } from "../memory/status";
 import { parseSupersededBy, validitySummary } from "../recall/validity-view";
 import { getTagVocabulary } from "../tags/vocabulary";
 import { projectRowsOf } from "../projects/registry";
-import { checkExportBrake, checkImportBrake, checkTagCountsBrake, checkListingScanBrake, checkEntryWriteBrake, checkEntryHistoryBrake, expensiveReadDenyResponse } from "../lib/expensive-read-firewall";
+import { checkExportBrake, checkImportBrake, checkTagCountsBrake, checkListingScanBrake, checkEntryWriteBrake, isEntryWriteBlocked, checkEntryHistoryBrake, expensiveReadDenyResponse } from "../lib/expensive-read-firewall";
 import { supersededBySql } from "../memory/validity";
 
 /** Most entries GET /tags?counts=1 reads; matches the /projects counts cap. */
@@ -238,10 +238,23 @@ export async function handleEntriesRoutes(
         return json({ ok: false, error: "nonce is required: Delete forever works on a trash row only. Forget the memory first, then delete it from the trash." }, 400);
       }
 
+      // Firewall (registry: expensive-read brake): the target-row
+      // read below is paid ahead of the entry-write brake and the
+      // no-work answers return before it, so looping an invented id
+      // burned a D1 row read per call and the bucket never spent.
+      // Peek a spent bucket before the read; count the miss below
+      // (same calibre as the integration miss brakes).
+      if (isEntryWriteBlocked(auth.userId)) return expensiveReadDenyResponse();
       const trashed = await getTrashedEntry(env, auth, id);
-      if (!trashed || trashed.nonce !== nonce) return json({ ok: false, error: `No trashed entry found with ID: ${id}` }, 404);
+      if (!trashed || trashed.nonce !== nonce) {
+        if (!checkEntryWriteBrake(auth.userId)) return expensiveReadDenyResponse();
+        return json({ ok: false, error: `No trashed entry found with ID: ${id}` }, 404);
+      }
       const denied = assertCanMutateEntry(auth, trashed);
-      if (denied) return json({ ok: false, error: denied.message }, 403);
+      if (denied) {
+        if (!checkEntryWriteBrake(auth.userId)) return expensiveReadDenyResponse();
+        return json({ ok: false, error: denied.message }, 403);
+      }
       if (!checkEntryWriteBrake(auth.userId)) return expensiveReadDenyResponse();
 
       const result = await deleteForever(env, id, { actorId: auth.userId, channel: "rest" }, trashed.workspace_id, nonce);
@@ -249,10 +262,23 @@ export async function handleEntriesRoutes(
       return json({ ok: true, id, permanent: true, deletedVectors: result.deletedVectors });
     }
 
+    // Firewall (registry: expensive-read brake): the target-row
+    // read below is paid ahead of the entry-write brake and the
+    // no-work answers return before it, so looping an invented id
+    // burned a D1 row read per call and the bucket never spent.
+    // Peek a spent bucket before the read; count the miss below
+    // (same calibre as the integration miss brakes).
+    if (isEntryWriteBlocked(auth.userId)) return expensiveReadDenyResponse();
     const row = await getReadableEntry(env, auth, id);
-    if (!row) return json({ ok: false, error: `No memory found with ID: ${id}` }, 404);
+    if (!row) {
+      if (!checkEntryWriteBrake(auth.userId)) return expensiveReadDenyResponse();
+      return json({ ok: false, error: `No memory found with ID: ${id}` }, 404);
+    }
     const denied = assertCanMutateEntry(auth, row);
-    if (denied) return json({ ok: false, error: denied.message }, 403);
+    if (denied) {
+      if (!checkEntryWriteBrake(auth.userId)) return expensiveReadDenyResponse();
+      return json({ ok: false, error: denied.message }, 403);
+    }
     if (!checkEntryWriteBrake(auth.userId)) return expensiveReadDenyResponse();
 
     const cfg = await resolveConfig(env);
@@ -286,11 +312,24 @@ export async function handleEntriesRoutes(
     const nonce = optionalNonce(body);
     if (nonce === null) return json({ ok: false, error: "nonce must be a non-empty string" }, 400);
 
+    // Firewall (registry: expensive-read brake): the target-row
+    // read below is paid ahead of the entry-write brake and the
+    // no-work answers return before it, so looping an invented id
+    // burned a D1 row read per call and the bucket never spent.
+    // Peek a spent bucket before the read; count the miss below
+    // (same calibre as the integration miss brakes).
+    if (isEntryWriteBlocked(auth.userId)) return expensiveReadDenyResponse();
     const trashed = await getTrashedEntry(env, auth, id);
     // With a nonce, only that exact trash row: a stale view never restores a row that replaced it.
-    if (!trashed || (nonce !== undefined && trashed.nonce !== nonce)) return json({ ok: false, error: `No trashed entry found with ID: ${id}` }, 404);
+    if (!trashed || (nonce !== undefined && trashed.nonce !== nonce)) {
+      if (!checkEntryWriteBrake(auth.userId)) return expensiveReadDenyResponse();
+      return json({ ok: false, error: `No trashed entry found with ID: ${id}` }, 404);
+    }
     const denied = assertCanMutateEntry(auth, trashed);
-    if (denied) return json({ ok: false, error: denied.message }, 403);
+    if (denied) {
+      if (!checkEntryWriteBrake(auth.userId)) return expensiveReadDenyResponse();
+      return json({ ok: false, error: denied.message }, 403);
+    }
     if (!checkEntryWriteBrake(auth.userId)) return expensiveReadDenyResponse();
 
     const cfg = await resolveConfig(env);
@@ -381,6 +420,10 @@ export async function handleEntriesRoutes(
     // same reason forgetEntry, updateEntryContent and appendToEntry all take this same parameter).
     // No permission check here: revertEntry's own canRevert applies rule (b) (a member's own newest
     // change on a company row), which assertCanMutateEntry alone would wrongly refuse.
+    // Firewall (registry: expensive-read brake): the scope reads
+    // below are paid ahead of the entry-write brake, so a spent
+    // bucket still burned them per looped call. Peek first.
+    if (isEntryWriteBlocked(auth.userId)) return expensiveReadDenyResponse();
     const liveRow = await getReadableEntry(env, auth, id, "id, workspace_id");
     const trashedRow = liveRow ? null : await getTrashedEntry(env, auth, id);
     const authorizedWorkspaceId = (liveRow?.workspace_id ?? trashedRow?.workspace_id) as string | undefined;
@@ -665,10 +708,23 @@ export async function handleEntriesRoutes(
 
     const id = body.id.trim();
     const status = body.status as MemoryStatus;
+    // Firewall (registry: expensive-read brake): the target-row
+    // read below is paid ahead of the entry-write brake and the
+    // no-work answers return before it, so looping an invented id
+    // burned a D1 row read per call and the bucket never spent.
+    // Peek a spent bucket before the read; count the miss below
+    // (same calibre as the integration miss brakes).
+    if (isEntryWriteBlocked(auth.userId)) return expensiveReadDenyResponse();
     const row = await getReadableEntry(env, auth, id);
-    if (!row) return json({ ok: false, error: `No memory found with ID: ${id}` }, 404);
+    if (!row) {
+      if (!checkEntryWriteBrake(auth.userId)) return expensiveReadDenyResponse();
+      return json({ ok: false, error: `No memory found with ID: ${id}` }, 404);
+    }
     const denied = assertCanMutateEntry(auth, row);
-    if (denied) return json({ ok: false, error: denied.message }, 403);
+    if (denied) {
+      if (!checkEntryWriteBrake(auth.userId)) return expensiveReadDenyResponse();
+      return json({ ok: false, error: denied.message }, 403);
+    }
 
     // Firewall (registry: expensive-read brake): leaving
     // "deprecated" re-embeds the full content, entering it deletes

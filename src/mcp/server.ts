@@ -520,6 +520,17 @@ export function buildMcpServer(
     : { workspaceId: "", actorId: "" };
   // Who and which surface made a change, recorded on the versions it writes.
   const mcpChange: ChangeContext = { actorId: identity?.userId ?? writeCtx.actorId, channel: "mcp" };
+  // Firewall (registry: expensive-read brake): target-row write
+  // tools read the target row ahead of the entry-write brake and
+  // their no-work answers (not found / forbidden / cross-workspace
+  // / kind mismatch / mirror / too large) returned before it, so
+  // looping an invented id burned D1 row reads per call and the
+  // bucket never spent. Peek a spent bucket before the row read;
+  // count the miss against the same bucket (integration-miss
+  // calibre). Honest typos stay far under the limit.
+  const entryWriteDeny = () => ({ isError: true, content: [{ type: "text" as const, text: "Rate limited: too many entry writes. Wait a minute and try again." }] });
+  const peekEntryWrite = () => isEntryWriteBlocked(identity?.userId ?? writeCtx.actorId) ? entryWriteDeny() : null;
+  const countTargetRowMiss = () => checkEntryWriteBrake(identity?.userId ?? writeCtx.actorId) ? null : entryWriteDeny();
 
   /**
    * The calling AI tool's label (BE-5), resolved fresh per call: `extra` is
@@ -671,10 +682,12 @@ export function buildMcpServer(
         ? null
         : { isError: true, content: [{ type: "text" as const, text: "Rate limited: too many entry writes. Wait a minute and try again." }] };
       if (action === "confirm_insight" || action === "dismiss_insight") {
+        const peeked = peekEntryWrite();
+        if (peeked) return peeked;
         const row = await getReadableEntry(env, identity, id, "id, workspace_id, actor_id, tags, vector_ids") as (Record<string, any> | null);
-        if (!row) return { content: [{ type: "text", text: `No memory found with ID: ${id}` }] };
+        if (!row) return countTargetRowMiss() ?? { content: [{ type: "text", text: `No memory found with ID: ${id}` }] };
         if (!(JSON.parse(row.tags ?? "[]") as string[]).includes("auto-insight")) {
-          return { content: [{ type: "text", text: "Entry is not a derived insight" }] };
+          return countTargetRowMiss() ?? { content: [{ type: "text", text: "Entry is not a derived insight" }] };
         }
         const denied = resolveBrake();
         if (denied) return denied;
@@ -972,14 +985,14 @@ export function buildMcpServer(
       const row = await getReadableEntry(env, identity, id, "id, workspace_id, actor_id, content, tags, source");
 
       if (!row) {
-        return {
+        return countTargetRowMiss() ?? {
           content: [{ type: "text", text: `No memory found with ID: ${id}` }],
         };
       }
 
       const denied = assertCanEditContent(identity, row);
       if (denied) {
-        return { content: [{ type: "text", text: denied.message }] };
+        return countTargetRowMiss() ?? { content: [{ type: "text", text: denied.message }] };
       }
 
       let whenInput: { at: number; kind: "due" | "event" | "wake"; source: "explicit" } | undefined;
@@ -1003,14 +1016,14 @@ export function buildMcpServer(
       }
 
       if (await isManagedMirror(source, env)) {
-        return { content: [{ type: "text", text: mirrorEditError(source) }] };
+        return countTargetRowMiss() ?? { content: [{ type: "text", text: mirrorEditError(source) }] };
       }
 
       // Rahil's decision (18-copy-deck.md 6.8): checks the RESULTING total, not the addition
       // alone, and reads "Not added" rather than "Not saved" — the new text is what could not
       // be added, the existing memory is untouched.
       if (contentByteLength(existingContent) + contentByteLength(a) > MAX_CONTENT_BYTES) {
-        return { content: [{ type: "text", text: tooLargeMcpMessage("append") }] };
+        return countTargetRowMiss() ?? { content: [{ type: "text", text: tooLargeMcpMessage("append") }] };
       }
 
       if (!checkEntryWriteBrake(identity?.userId ?? writeCtx.actorId)) return { isError: true, content: [{ type: "text", text: "Rate limited: too many entry writes. Wait a minute and try again." }] };
@@ -1095,9 +1108,9 @@ export function buildMcpServer(
       };
       if (content === undefined) {
         const target = await getReadableEntry(env, identity, id, "id, workspace_id, actor_id");
-        if (!target) return { content: [{ type: "text", text: `No memory found with ID: ${id}` }] };
+        if (!target) return countTargetRowMiss() ?? { content: [{ type: "text", text: `No memory found with ID: ${id}` }] };
         const refused = assertCanEditContent(identity, target);
-        if (refused) return { content: [{ type: "text", text: refused.message }] };
+        if (refused) return countTargetRowMiss() ?? { content: [{ type: "text", text: refused.message }] };
         // Firewall (registry: expensive-read brake): validity-only
         // update writes D1 rows but returned ahead of the content
         // path's entry-write brake (REST twin likewise); same
@@ -1118,16 +1131,16 @@ export function buildMcpServer(
       const row = await getReadableEntry(env, identity, id, "id, workspace_id, actor_id, source");
 
       if (!row) {
-        return { content: [{ type: "text", text: `No memory found with ID: ${id}` }] };
+        return countTargetRowMiss() ?? { content: [{ type: "text", text: `No memory found with ID: ${id}` }] };
       }
 
       const denied = assertCanEditContent(identity, row);
       if (denied) {
-        return { content: [{ type: "text", text: denied.message }] };
+        return countTargetRowMiss() ?? { content: [{ type: "text", text: denied.message }] };
       }
 
       if (await isManagedMirror(row.source as string, env)) {
-        return { content: [{ type: "text", text: mirrorEditError(row.source as string) }] };
+        return countTargetRowMiss() ?? { content: [{ type: "text", text: mirrorEditError(row.source as string) }] };
       }
 
       // Computed on the caller's raw tags — updateEntryContent strips these again on its
@@ -1225,10 +1238,12 @@ export function buildMcpServer(
       inputSchema: setStatusInput,
     },
     async ({ id, status }, extra) => {
+      const peeked = peekEntryWrite();
+      if (peeked) return peeked;
       const row = await getReadableEntry(env, identity, id);
-      if (!row) return { content: [{ type: "text", text: `No memory found with ID: ${id}` }] };
+      if (!row) return countTargetRowMiss() ?? { content: [{ type: "text", text: `No memory found with ID: ${id}` }] };
       const denied = assertCanMutateEntry(identity, row);
-      if (denied) return { content: [{ type: "text", text: denied.message }] };
+      if (denied) return countTargetRowMiss() ?? { content: [{ type: "text", text: denied.message }] };
 
       // Firewall (registry: expensive-read brake): MCP set_status
       // shares the entry-write bucket with REST /status.
@@ -1727,10 +1742,12 @@ export function buildMcpServer(
       annotations: { destructiveHint: true },
     },
     async ({ id }, extra) => {
+      const peeked = peekEntryWrite();
+      if (peeked) return peeked;
       const row = await getReadableEntry(env, identity, id);
-      if (!row) return { content: [{ type: "text", text: `No memory found with ID: ${id}` }] };
+      if (!row) return countTargetRowMiss() ?? { content: [{ type: "text", text: `No memory found with ID: ${id}` }] };
       const denied = assertCanMutateEntry(identity, row);
-      if (denied) return { content: [{ type: "text", text: denied.message }] };
+      if (denied) return countTargetRowMiss() ?? { content: [{ type: "text", text: denied.message }] };
       if (!checkEntryWriteBrake(identity?.userId ?? writeCtx.actorId)) return { isError: true, content: [{ type: "text", text: "Rate limited: too many entry writes. Wait a minute and try again." }] };
 
       const cfg = await resolveConfig(env);
@@ -1795,6 +1812,8 @@ export function buildMcpServer(
       // landing. No permission check here: revertEntry's own canRevert applies rule (b) (a
       // member's own newest change on a company row), which assertCanMutateEntry alone would
       // wrongly refuse.
+      const peeked = peekEntryWrite();
+      if (peeked) return peeked;
       const liveRow = await getReadableEntry(env, identity, id, "id, workspace_id");
       const trashedRow = liveRow ? null : await getTrashedEntry(env, identity, id);
       const authorizedWorkspaceId = (liveRow?.workspace_id ?? trashedRow?.workspace_id) as string | undefined;
@@ -1848,18 +1867,20 @@ export function buildMcpServer(
       inputSchema: linkInput,
     },
     async ({ source_id, target_id, type }) => {
+      const peeked = peekEntryWrite();
+      if (peeked) return peeked;
       // tags ride along on the reads this tool already makes, for the kind gate below.
       const source = await getReadableEntry(env, identity, source_id, "id, workspace_id, actor_id, tags");
-      if (!source) return { content: [{ type: "text", text: `No memory found with ID: ${source_id}` }] };
+      if (!source) return countTargetRowMiss() ?? { content: [{ type: "text", text: `No memory found with ID: ${source_id}` }] };
       const target = await getReadableEntry(env, identity, target_id, "id, workspace_id, actor_id, tags");
-      if (!target) return { content: [{ type: "text", text: `No memory found with ID: ${target_id}` }] };
+      if (!target) return countTargetRowMiss() ?? { content: [{ type: "text", text: `No memory found with ID: ${target_id}` }] };
       // Same rule and same sentence as POST /link — see CROSS_WORKSPACE_LINK_MESSAGE.
       if (source.workspace_id !== target.workspace_id) {
-        return { content: [{ type: "text", text: CROSS_WORKSPACE_LINK_MESSAGE }] };
+        return countTargetRowMiss() ?? { content: [{ type: "text", text: CROSS_WORKSPACE_LINK_MESSAGE }] };
       }
       // Same gate as POST /link, same sentence — see kindMismatchMessage.
       if (isValidEdgeType(type) && !kindsAllowEdge(type, kindOfRow(source), kindOfRow(target))) {
-        return { content: [{ type: "text", text: kindMismatchMessage(type) }] };
+        return countTargetRowMiss() ?? { content: [{ type: "text", text: kindMismatchMessage(type) }] };
       }
 
       // Firewall (registry: expensive-read brake): MCP link/unlink
@@ -1885,10 +1906,12 @@ export function buildMcpServer(
       inputSchema: unlinkInput,
     },
     async ({ source_id, target_id, type }) => {
+      const peeked = peekEntryWrite();
+      if (peeked) return peeked;
       const source = await getReadableEntry(env, identity, source_id);
-      if (!source) return { content: [{ type: "text", text: `No memory found with ID: ${source_id}` }] };
+      if (!source) return countTargetRowMiss() ?? { content: [{ type: "text", text: `No memory found with ID: ${source_id}` }] };
       const target = await getReadableEntry(env, identity, target_id);
-      if (!target) return { content: [{ type: "text", text: `No memory found with ID: ${target_id}` }] };
+      if (!target) return countTargetRowMiss() ?? { content: [{ type: "text", text: `No memory found with ID: ${target_id}` }] };
 
       if (!checkEntryWriteBrake(identity?.userId ?? writeCtx.actorId)) return { isError: true, content: [{ type: "text", text: "Rate limited: too many entry writes. Wait a minute and try again." }] };
       const deleted = await deleteEdge(source_id, target_id, type, env);

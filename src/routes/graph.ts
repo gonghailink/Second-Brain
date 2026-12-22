@@ -9,7 +9,7 @@ import { buildGraph, getConnections } from "../graph/traverse";
 import { resolveConfig } from "../config";
 import { readProjectParam } from "./project-param";
 import { maybeMarkFollowedMany } from "../recall/log";
-import { checkGraphViewBrake, checkEntryWriteBrake, expensiveReadDenyResponse } from "../lib/expensive-read-firewall";
+import { checkGraphViewBrake, checkEntryWriteBrake, isEntryWriteBlocked, expensiveReadDenyResponse } from "../lib/expensive-read-firewall";
 
 export async function handleGraphRoutes(
   request: Request,
@@ -33,12 +33,25 @@ export async function handleGraphRoutes(
     }
     if (sourceId === targetId) return json({ ok: false, error: "Cannot link an entry to itself" }, 400);
 
+    // Firewall (registry: expensive-read brake): the target-row
+    // reads below are paid ahead of the entry-write brake and the
+    // no-work answers return before it, so looping invented ids
+    // burned D1 row reads per call and the bucket never spent.
+    // Peek a spent bucket before the reads; count the miss below
+    // (same calibre as the integration miss brakes).
+    if (isEntryWriteBlocked(auth.userId)) return expensiveReadDenyResponse();
     // tags ride along on the reads this route already makes, so the kind gate
     // below costs no extra query.
     const source = await getReadableEntry(env, auth, sourceId, "id, workspace_id, actor_id, tags");
-    if (!source) return json({ ok: false, error: `No memory found with ID: ${sourceId}` }, 404);
+    if (!source) {
+      if (!checkEntryWriteBrake(auth.userId)) return expensiveReadDenyResponse();
+      return json({ ok: false, error: `No memory found with ID: ${sourceId}` }, 404);
+    }
     const target = await getReadableEntry(env, auth, targetId, "id, workspace_id, actor_id, tags");
-    if (!target) return json({ ok: false, error: `No memory found with ID: ${targetId}` }, 404);
+    if (!target) {
+      if (!checkEntryWriteBrake(auth.userId)) return expensiveReadDenyResponse();
+      return json({ ok: false, error: `No memory found with ID: ${targetId}` }, 404);
+    }
     // Same-workspace only. edges.workspace_id is one denormalized column copied
     // from the source entry, and a share re-stamps it to follow the entry that
     // moved — so an edge whose endpoints started in different workspaces has no
@@ -47,6 +60,7 @@ export async function handleGraphRoutes(
     // gives an instruction the user can act on instead of a link that silently
     // vanishes from their graph. Costs nothing on a solo brain: one workspace.
     if (source.workspace_id !== target.workspace_id) {
+      if (!checkEntryWriteBrake(auth.userId)) return expensiveReadDenyResponse();
       return json({ ok: false, error: CROSS_WORKSPACE_LINK_MESSAGE, code: "cross_workspace_link" }, 400);
     }
 
@@ -55,6 +69,7 @@ export async function handleGraphRoutes(
     // did not would be the one writer able to create the edge the type exists
     // to exclude.
     if (!kindsAllowEdge(type, kindOfRow(source), kindOfRow(target))) {
+      if (!checkEntryWriteBrake(auth.userId)) return expensiveReadDenyResponse();
       return json({ ok: false, error: kindMismatchMessage(type), code: "kind_not_allowed" }, 400);
     }
 
@@ -89,10 +104,23 @@ export async function handleGraphRoutes(
       return json({ ok: false, error: `type must be one of: ${Object.keys(EDGE_TYPES).join(", ")}` }, 400);
     }
 
+    // Firewall (registry: expensive-read brake): the target-row
+    // reads below are paid ahead of the entry-write brake and the
+    // no-work answers return before it, so looping invented ids
+    // burned D1 row reads per call and the bucket never spent.
+    // Peek a spent bucket before the reads; count the miss below
+    // (same calibre as the integration miss brakes).
+    if (isEntryWriteBlocked(auth.userId)) return expensiveReadDenyResponse();
     const source = await getReadableEntry(env, auth, sourceId);
-    if (!source) return json({ ok: false, error: `No memory found with ID: ${sourceId}` }, 404);
+    if (!source) {
+      if (!checkEntryWriteBrake(auth.userId)) return expensiveReadDenyResponse();
+      return json({ ok: false, error: `No memory found with ID: ${sourceId}` }, 404);
+    }
     const target = await getReadableEntry(env, auth, targetId);
-    if (!target) return json({ ok: false, error: `No memory found with ID: ${targetId}` }, 404);
+    if (!target) {
+      if (!checkEntryWriteBrake(auth.userId)) return expensiveReadDenyResponse();
+      return json({ ok: false, error: `No memory found with ID: ${targetId}` }, 404);
+    }
 
     if (!checkEntryWriteBrake(auth.userId)) return expensiveReadDenyResponse();
     const deleted = await deleteEdge(sourceId, targetId, type, env);

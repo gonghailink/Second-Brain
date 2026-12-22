@@ -299,16 +299,27 @@ export async function handleCaptureRoutes(
     const id = body.id.trim();
     const addition = body.addition.trim();
 
+    // Firewall (registry: expensive-read brake): target-row miss
+    // counts — the row read is paid ahead of the brake and the
+    // no-work answers return before it, so looping an invented
+    // id burned a D1 row read per call, bucket never spent.
     const row = await getReadableEntry(env, identity, id, "id, workspace_id, actor_id, content, tags, source");
-    if (!row) return json({ ok: false, error: `No memory found with ID: ${id}` }, 404);
+    if (!row) {
+      if (!checkEntryWriteBrake(identity.userId)) return expensiveReadDenyResponse();
+      return json({ ok: false, error: `No memory found with ID: ${id}` }, 404);
+    }
     const denied = assertCanEditContent(identity, row);
-    if (denied) return json({ ok: false, error: denied.message }, 403);
+    if (denied) {
+      if (!checkEntryWriteBrake(identity.userId)) return expensiveReadDenyResponse();
+      return json({ ok: false, error: denied.message }, 403);
+    }
 
     const existingContent = row.content as string;
     const tags: string[] = JSON.parse(row.tags ?? "[]");
     const source = row.source as string;
 
     if (await isManagedMirror(source, env)) {
+      if (!checkEntryWriteBrake(identity.userId)) return expensiveReadDenyResponse();
       return json({ ok: false, error: mirrorEditError(source) }, 409);
     }
 
@@ -316,6 +327,7 @@ export async function handleCaptureRoutes(
     // alone — an append that would push an already-large memory over 128 KB is refused before
     // anything is written, same as a fresh capture or a full replacement.
     if (contentByteLength(existingContent) + contentByteLength(addition) > MAX_CONTENT_BYTES) {
+      if (!checkEntryWriteBrake(identity.userId)) return expensiveReadDenyResponse();
       return json(tooLargeRestBody(), 413);
     }
 
@@ -398,9 +410,15 @@ export async function handleCaptureRoutes(
     };
     if (body.content === undefined) {
       const target = await getReadableEntry(env, identity, body.id.trim(), "id, workspace_id, actor_id");
-      if (!target) return json({ ok: false, error: `No entry found with ID: ${body.id.trim()}` }, 404);
+      if (!target) {
+        if (!checkEntryWriteBrake(identity.userId)) return expensiveReadDenyResponse();
+        return json({ ok: false, error: `No entry found with ID: ${body.id.trim()}` }, 404);
+      }
       const refused = assertCanEditContent(identity, target);
-      if (refused) return json({ ok: false, error: refused.message }, 403);
+      if (refused) {
+        if (!checkEntryWriteBrake(identity.userId)) return expensiveReadDenyResponse();
+        return json({ ok: false, error: refused.message }, 403);
+      }
       // Firewall (registry: expensive-read brake): the validity-only
       // branch writes D1 rows (entry update + event + propagation)
       // but returned ahead of the content path's entry-write brake,
@@ -439,11 +457,18 @@ export async function handleCaptureRoutes(
     // the rest for itself, and keeping the mirror guard out here is what stops
     // capture/store.ts having to depend on the integrations registry (see #289).
     const row = await getReadableEntry(env, identity, id, "id, workspace_id, actor_id, source");
-    if (!row) return json({ ok: false, error: `No memory found with ID: ${id}` }, 404);
+    if (!row) {
+      if (!checkEntryWriteBrake(identity.userId)) return expensiveReadDenyResponse();
+      return json({ ok: false, error: `No memory found with ID: ${id}` }, 404);
+    }
     const denied = assertCanEditContent(identity, row);
-    if (denied) return json({ ok: false, error: denied.message }, 403);
+    if (denied) {
+      if (!checkEntryWriteBrake(identity.userId)) return expensiveReadDenyResponse();
+      return json({ ok: false, error: denied.message }, 403);
+    }
 
     if (await isManagedMirror(row.source as string, env)) {
+      if (!checkEntryWriteBrake(identity.userId)) return expensiveReadDenyResponse();
       return json({ ok: false, error: mirrorEditError(row.source as string) }, 409);
     }
 

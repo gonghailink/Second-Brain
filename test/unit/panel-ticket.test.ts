@@ -37,18 +37,22 @@ describe("panel true ticket", () => {
       .toEqual([8, 2, 9, 1]);
   });
 
-  it("member no grant: lit basic8, advanced/team/off withheld, caps basic only", async () => {
+  it("member no grant: lit basic7 (brain-article role_not_in_gw), rest withheld", async () => {
     const d = await decideLitNodes(member, noGrant);
-    expect(d.lit).toHaveLength(8);
-    expect(d.withheld).toHaveLength(12);
+    expect(d.lit).toHaveLength(7);
+    expect(d.withheld).toHaveLength(13);
+    expect(d.withheld).toContainEqual({ id: "brain-article", reason: "role_not_in_gw" });
+    expect(d.caps).not.toContain("d1:read:articles");
     expect(d.caps).not.toContain("switch:read:data_sale");
     expect(d.caps).not.toContain("registry:read:call_gates");
     expect(d.caps).toContain("d1:read:series");
   });
 
-  it("member with grants: advanced lit, team/off still withheld", async () => {
+  it("member with grants: data-sale lit, matrix-social role_not_in_gw, team/off withheld", async () => {
     const d = await decideLitNodes(member, allGrant);
-    expect(d.lit).toHaveLength(10);
+    expect(d.lit).toHaveLength(8);
+    expect(d.withheld).toContainEqual({ id: "matrix-social", reason: "role_not_in_gw" });
+    expect(d.caps).not.toContain("d1:read:audit_metadata");
     expect(d.caps).toContain("switch:read:data_sale");
     expect(d.withheld.map((w) => w.id)).toContain("call-placeholder");
   });

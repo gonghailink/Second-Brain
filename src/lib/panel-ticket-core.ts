@@ -41,6 +41,36 @@ export const PANEL_NODE_GATES: ReadonlyArray<{
   { id: "call-placeholder", gate: "platform_off", capabilities: ["registry:read:call_gates"] },
 ];
 
+// gw manifest roles mirrored (octafuse-gateway engine-modules/manifest.ts).
+// Membership lighting alone is not enough: gw also gates on ticket role,
+// so a member ticket (role "user") lit for a team/admin-only module is a
+// false light -- panel shows on, gw answers 403. decideLitNodes therefore
+// intersects membership lighting with gw roles; brain-article (basic) and
+// matrix-social (advanced) stay withheld for members as role_not_in_gw
+// until a ruling either adds "user" in gw or re-gates them team_only here.
+export const GW_MODULE_ROLES: Readonly<Record<string, readonly string[]>> = {
+  "semantic-column": ["user", "team", "admin"],
+  chart: ["user", "team", "admin"],
+  "collab-chat": ["user", "team", "admin"],
+  notification: ["user", "team", "admin"],
+  "brain-article": ["team", "admin"],
+  "user-data-sovereignty": ["user", "team", "admin"],
+  auth: ["public", "user", "team", "admin"],
+  "membership-switch": ["public", "user", "team", "admin"],
+  "data-sale": ["user", "developer", "team", "admin"],
+  "matrix-social": ["team", "admin"],
+  health: ["team", "admin"],
+  junshi: ["team", "admin"],
+  guanshi: ["team", "admin"],
+  audit: ["team", "admin"],
+  "developer-ecosystem": ["developer", "vendor", "team", "admin"],
+  erp: ["user", "team", "admin"],
+  "admin-superset": ["team", "admin"],
+  collection: ["team", "admin"],
+  backup: ["team", "admin"],
+  "call-placeholder": ["user", "team", "admin"],
+};
+
 export const TICKET_TTL_MS = 5 * 60_000;
 
 // The panel lives on the mother origin, gw on its own origin: gw_base must
@@ -87,6 +117,12 @@ export async function decideLitNodes(
     } else if (node.gate === "advanced" && node.feature) {
       on = (await canUse(node.feature)).allowed;
       reason = on ? "advanced_entitlement" : "switch_off";
+    }
+    // Intersect with gw role gate: member ticket role is "user"; a module
+    // whose gw roles exclude it would 403 despite membership lighting.
+    if (on && session.role !== "admin" && !(GW_MODULE_ROLES[node.id] ?? []).includes("user")) {
+      on = false;
+      reason = "role_not_in_gw";
     }
     if (on) {
       lit.push(node.id);

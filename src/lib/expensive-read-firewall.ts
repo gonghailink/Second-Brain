@@ -21,7 +21,7 @@
  * source and day over a window of up to 365 days — the index seeks the
  * workspace, but every entry created in the window is still visited and
  * grouped per call, the last unbraked face of the /stats family
- * (/stats/night reads KV and stays cheap), and GET /standing searches
+ * (the /stats/night KV fan-out is braked below), and GET /standing searches
  * tags with instr(lower(tags), …) — no tag index can serve that
  * predicate, so every scoped entry is visited before the LIMIT, then
  * standing caches are bulk-read from KV. POST /chat is the same shape
@@ -330,6 +330,12 @@
  * two more KV markers, open to every member for the dashboard
  * banner and external uptime checks, with no brake; it gets its
  * own bucket at 60/min (uptime polls about once a minute).
+ * GET /stats/night also looks cheap but every call reads one KV
+ * record per readable workspace (personal plus every company
+ * team, admins also the legacy "" bucket) in one Promise.all
+ * fan-out, open to every member, with no brake while the rest
+ * of the /stats family had one; it gets its own bucket at
+ * 60/min (dashboard reads it on open).
  * Per-isolate burst brake,
  * same MembershipRateLimiter as the membership/cockpit faces;
  * distributed quota still belongs to CF edge rules (commander, unset).
@@ -369,6 +375,7 @@ export const ENTRY_HISTORY_LIMIT_PER_MINUTE = 60;
 export const TEAM_DIRECTORY_LIMIT_PER_MINUTE = 60;
 export const INTEGRATION_STATUS_LIMIT_PER_MINUTE = 60;
 export const HEALTH_LIMIT_PER_MINUTE = 60;
+export const STATS_NIGHT_LIMIT_PER_MINUTE = 60;
 
 const exportLimiter = new MembershipRateLimiter(EXPORT_LIMIT_PER_MINUTE);
 const tagCountsLimiter = new MembershipRateLimiter(TAG_COUNTS_LIMIT_PER_MINUTE);
@@ -401,6 +408,7 @@ const entryHistoryLimiter = new MembershipRateLimiter(ENTRY_HISTORY_LIMIT_PER_MI
 const teamDirectoryLimiter = new MembershipRateLimiter(TEAM_DIRECTORY_LIMIT_PER_MINUTE);
 const integrationStatusLimiter = new MembershipRateLimiter(INTEGRATION_STATUS_LIMIT_PER_MINUTE);
 const healthLimiter = new MembershipRateLimiter(HEALTH_LIMIT_PER_MINUTE);
+const statsNightLimiter = new MembershipRateLimiter(STATS_NIGHT_LIMIT_PER_MINUTE);
 
 /** True when this identity may run another whole-brain export now. */
 export function checkExportBrake(
@@ -707,6 +715,14 @@ export function checkIntegrationStatusBrake(
 export function checkHealthBrake(
   userId: string,
   limiter: MembershipRateLimiter = healthLimiter,
+): boolean {
+  return limiter.check(userId);
+}
+
+/** True when this identity may run another night-summary read now. */
+export function checkStatsNightBrake(
+  userId: string,
+  limiter: MembershipRateLimiter = statsNightLimiter,
 ): boolean {
   return limiter.check(userId);
 }

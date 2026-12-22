@@ -33,7 +33,7 @@ import { adminAuditEvent } from "../lib/admin-audit";
 import { auditEvent, auditEvents, type AuditEventInput } from "../lib/audit";
 import { resolveEntryAction, applyInsightResolution } from "../memory/actions";
 import { createMember, listMembers, listRoster, listTeamWorkspaces, lookupAuditNames, removeMember, renameTeamWorkspace, rotateMemberToken, setMemberDefaultShare, setMemberProfile, setMemberSuspended, isTeamBrain, TeamAdminError } from "../lib/team-admin";
-import { checkActivityBrake, checkAdminBatchBrake, checkEntryWriteBrake, checkGraphDeepBrake, checkGraphStatsBrake, checkRecalledBrake, checkReviewQueueBrake, checkStatsBrake, checkHealthBrake, checkTeamActivityBrake, checkTeamDirectoryBrake, expensiveReadDenyResponse } from "../lib/expensive-read-firewall";
+import { checkActivityBrake, checkAdminBatchBrake, checkEntryWriteBrake, checkGraphDeepBrake, checkGraphStatsBrake, checkRecalledBrake, checkReviewQueueBrake, checkStatsBrake, checkHealthBrake, checkStatsNightBrake, checkTeamActivityBrake, checkTeamDirectoryBrake, expensiveReadDenyResponse } from "../lib/expensive-read-firewall";
 import { readNightSummary, type NightSummary } from "../runtime/night-summary";
 import { readWhenCursor, fetchWhenCandidates, judgeCommitment } from "../when/pass";
 import { DUE_WITHIN_MS, dueSql, parseExplicitWhen } from "../when/input";
@@ -975,6 +975,12 @@ export async function handleAdminRoutes(
   if (url.pathname === "/stats/night" && request.method === "GET") {
     const auth = await requireIdentity(request, env);
     if (auth instanceof Response) return auth;
+    // Firewall (registry: stats-night brake): every call reads one
+    // KV record per readable workspace in one fan-out, open to
+    // every member, with no brake while the rest of the /stats
+    // family had one. Own 60/min bucket, checked ahead of the
+    // fan-out; unauthenticated burns nothing.
+    if (!checkStatsNightBrake(auth.userId)) return expensiveReadDenyResponse();
 
     // readableWorkspaces, not a hand-built list: it appends "" for admins,
     // the legacy pre-team bucket the maintenance rotation can still land on

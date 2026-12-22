@@ -11,7 +11,7 @@
  * session — neither carries a body worth capping).
  */
 import { describe, it, expect } from "vitest";
-import { capMcpRequestBody, MCP_MAX_BODY_BYTES } from "../../src/lib/oauth-firewall";
+import { capMcpRequestBody, isMcpApiPath, MCP_MAX_BODY_BYTES } from "../../src/lib/oauth-firewall";
 
 function mcpPost(body: BodyInit): Request {
   return new Request("http://localhost/mcp", {
@@ -54,6 +54,19 @@ describe("MCP body cap", () => {
       const req = new Request("http://localhost/mcp", { method });
       expect(await capMcpRequestBody(req)).toBe(req);
     }
+  });
+
+  it("path gate mirrors the provider's prefix match (suffix paths are MCP too)", () => {
+    // The provider's matchApiRoute is pathname.startsWith("/mcp"), so
+    // /mcp/anything and /mcpfoo dispatch to the MCP handler exactly like
+    // /mcp. A cap gated on the exact path alone is bypassed by suffix.
+    expect(isMcpApiPath("/mcp")).toBe(true);
+    expect(isMcpApiPath("/mcp/")).toBe(true);
+    expect(isMcpApiPath("/mcp/session")).toBe(true);
+    expect(isMcpApiPath("/mcpfoo")).toBe(true);
+    expect(isMcpApiPath("/mc")).toBe(false);
+    expect(isMcpApiPath("/oauth/token")).toBe(false);
+    expect(isMcpApiPath("/")).toBe(false);
   });
 
   it("empty POST body passes (provider answers its own protocol error)", async () => {

@@ -169,6 +169,18 @@ export async function capOAuthTokenRequest(request: Request): Promise<Request | 
  * Reads the original, not a clone, for the same tee-hang reason as
  * registration.
  */
+/**
+ * Is this pathname dispatched to the MCP apiHandler? The provider's
+ * matchApiRoute is a PREFIX match (pathname.startsWith("/mcp")), so
+ * /mcp/anything and /mcpfoo reach the MCP handler exactly like /mcp —
+ * a body cap gated on the exact path alone is bypassed by suffix, and
+ * the handler itself never checks the pathname. Mirror the provider's
+ * own match here so the cap covers every path it dispatches.
+ */
+export function isMcpApiPath(pathname: string): boolean {
+  return pathname.startsWith("/mcp");
+}
+
 export async function capMcpRequestBody(request: Request): Promise<Request | null> {
   if (request.method !== "POST") return request;
   const raw = await readBodyCappedBytes(request, MCP_MAX_BODY_BYTES);

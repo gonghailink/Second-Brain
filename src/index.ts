@@ -25,7 +25,7 @@ import { resolveConfig } from "./config";
 import { resolveIdentityFromToken, secretEquals } from "./lib/identity";
 import { apiHandler } from "./mcp/handler";
 import { augmentOAuthRegistrationRequest } from "./oauth/register";
-import { capMcpRequestBody, capOAuthTokenRequest, checkOAuthRegisterBrake, checkOAuthTokenBrake, isMcpTokenFailureBlocked, MCP_TOKEN_MAX_CHARS, oauthDenyResponse, recordMcpTokenFailure } from "./lib/oauth-firewall";
+import { capMcpRequestBody, capOAuthTokenRequest, checkOAuthRegisterBrake, checkOAuthTokenBrake, isMcpApiPath, isMcpTokenFailureBlocked, MCP_TOKEN_MAX_CHARS, oauthDenyResponse, recordMcpTokenFailure } from "./lib/oauth-firewall";
 import { ensureOAuthNoExpiryMigration } from "./oauth/no-expiry-migration";
 import { defaultHandler } from "./routes";
 import { classifyD1DailyLimitError, dailyLimitMcpResponse, dailyLimitRestResponse } from "./lib/daily-limit";
@@ -191,11 +191,13 @@ export default {
         }
         return withSecurityHeaders(await oauthProvider.fetch(capped, env as any, ctx), req.url);
       }
-      if (url.pathname === "/mcp" && req.method === "POST") {
+      if (isMcpApiPath(url.pathname) && req.method === "POST") {
         // Firewall: /mcp never reaches the default handler, so the REST
         // write-body cap does not cover it — cap the JSON-RPC body here,
         // on the actual stream, before the provider parses it unbounded
-        // (registry: MCP face).
+        // (registry: MCP face). The provider prefix-matches the API
+        // route, so suffix paths (/mcp/anything, /mcpfoo) dispatch to
+        // the same handler and must eat the same cap.
         const capped = await capMcpRequestBody(req);
         if (capped === null) {
           return withSecurityHeaders(oauthDenyResponse(413, "payload_too_large"), req.url);
@@ -212,12 +214,12 @@ export default {
       const kind = classifyD1DailyLimitError(e);
       if (kind) {
         return withSecurityHeaders(
-          url.pathname === "/mcp" ? dailyLimitMcpResponse(kind) : dailyLimitRestResponse(kind),
+          isMcpApiPath(url.pathname) ? dailyLimitMcpResponse(kind) : dailyLimitRestResponse(kind),
           req.url,
         );
       }
       // Map a typed scope refusal (write or read) to a 400 for REST only; a plain Error still rethrows.
-      if ((e instanceof ScopeWriteError || e instanceof ScopeReadError) && url.pathname !== "/mcp") {
+      if ((e instanceof ScopeWriteError || e instanceof ScopeReadError) && !isMcpApiPath(url.pathname)) {
         return withSecurityHeaders(json({ ok: false, error: e.message }, e.status), req.url);
       }
       throw e;

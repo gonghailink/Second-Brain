@@ -40,14 +40,28 @@ export const OAUTH_PASSWORD_MAX_CHARS = 512;
 // bounding the spray, same allowance as the token endpoint.
 export const MCP_TOKEN_FAILURE_LIMIT_PER_MINUTE = 30;
 export const MCP_TOKEN_MAX_CHARS = 512;
+// The REST identity face (requireIdentity in src/lib/identity.ts, guarding
+// every REST route) accepts the same AUTH_TOKEN or any member token and
+// was the remaining password face without a brake once the MCP static
+// bearer got one: unlimited guessing, each miss burning a D1 identity
+// lookup plus a failure-classification read, token length unbounded.
+// Failures only, own bucket so REST guessing never locks out MCP clients
+// behind the same NAT (or vice versa); same allowance as the MCP face.
+export const REST_TOKEN_FAILURE_LIMIT_PER_MINUTE = 30;
+export const REST_TOKEN_MAX_CHARS = 512;
 
 const authorizeLimiter = new MembershipRateLimiter(OAUTH_AUTHORIZE_LIMIT_PER_MINUTE);
 const registerLimiter = new MembershipRateLimiter(OAUTH_REGISTER_LIMIT_PER_MINUTE);
 const tokenLimiter = new MembershipRateLimiter(OAUTH_TOKEN_LIMIT_PER_MINUTE);
 const mcpTokenFailureLimiter = new MembershipRateLimiter(MCP_TOKEN_FAILURE_LIMIT_PER_MINUTE);
+const restTokenFailureLimiter = new MembershipRateLimiter(REST_TOKEN_FAILURE_LIMIT_PER_MINUTE);
 
 export function oauthClientIp(request: Request): string {
-  return request.headers.get("cf-connecting-ip") ?? "unknown";
+  // A caller that hands us no request (a provider version that does not
+  // pass one to resolveExternalToken) degrades to the shared "unknown"
+  // bucket — the brake still bounds guessing, it just cannot tell IPs
+  // apart. Crashing here would 500 the whole password face instead.
+  return request?.headers.get("cf-connecting-ip") ?? "unknown";
 }
 
 export function checkOAuthAuthorizeBrake(
@@ -83,6 +97,22 @@ export function isMcpTokenFailureBlocked(
 export function recordMcpTokenFailure(
   request: Request,
   limiter: MembershipRateLimiter = mcpTokenFailureLimiter,
+): void {
+  limiter.check(oauthClientIp(request));
+}
+
+/** Peek the REST identity failure brake without counting (see above). */
+export function isRestTokenFailureBlocked(
+  request: Request,
+  limiter: MembershipRateLimiter = restTokenFailureLimiter,
+): boolean {
+  return limiter.isBlocked(oauthClientIp(request));
+}
+
+/** Record one failed REST identity attempt against the caller's IP. */
+export function recordRestTokenFailure(
+  request: Request,
+  limiter: MembershipRateLimiter = restTokenFailureLimiter,
 ): void {
   limiter.check(oauthClientIp(request));
 }

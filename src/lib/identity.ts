@@ -1,5 +1,10 @@
 import type { Env } from "../env";
 import { json } from "./http";
+import {
+  isRestTokenFailureBlocked,
+  recordRestTokenFailure,
+  REST_TOKEN_MAX_CHARS,
+} from "./oauth-firewall";
 import { ensureTenantBootstrap } from "./tenancy";
 
 /** Request identity resolved at the edge and passed into domain code. */
@@ -308,9 +313,38 @@ async function classifyAuthFailureByUserId(userId: string, env: Env): Promise<Au
  * The 401 body every auth guard in this file returns. Shared so the three
  * surfaces (REST, MCP, and the legacy AUTH_TOKEN guard in http.ts) cannot drift
  * into different shapes.
+ *
+ * Private, no-store, and no CORS wildcard (registry: REST identity face):
+ * the shared json() helper's `Access-Control-Allow-Origin: *` let any
+ * origin read this refusal — including the suspended/removed
+ * classification — as an oracle for guessed tokens. Same refusal shape
+ * the AUTH_TOKEN-only guard in http.ts already returns; only the headers
+ * change, the body is bit-for-bit what it was.
  */
 function authFailureResponse(code: AuthFailureCode): Response {
-  return json({ ok: false, error: AUTH_FAILURE_MESSAGE[code], code }, 401);
+  return new Response(
+    JSON.stringify({ ok: false, error: AUTH_FAILURE_MESSAGE[code], code }),
+    {
+      status: 401,
+      headers: {
+        "Content-Type": "application/json",
+        "Cache-Control": "private, no-store",
+      },
+    },
+  );
+}
+
+/** The 429 twin of authFailureResponse, for a spent REST failure brake. */
+function authRateLimitedResponse(): Response {
+  const code: AuthFailureCode = "invalid_token";
+  return new Response(JSON.stringify({ ok: false, error: "rate_limited", code }), {
+    status: 429,
+    headers: {
+      "Content-Type": "application/json",
+      "Cache-Control": "private, no-store",
+      "Retry-After": "60",
+    },
+  });
 }
 
 /** Classify the request's bearer token, skipping the query when there is none. */
@@ -322,10 +356,28 @@ async function unauthorized(request: Request, env: Env): Promise<Response> {
 /**
  * The requireAuth twin: resolves identity or returns the 401 Response to send back.
  * Used as `const auth = await requireIdentity(req, env); if (auth instanceof Response) return auth;`
+ *
+ * Firewall (registry: REST identity face): this accepts the deployment-wide
+ * AUTH_TOKEN or any member token on every REST route and was the remaining
+ * password face without a brake once the MCP static bearer got one —
+ * unlimited guessing, each miss burning a D1 identity lookup plus the
+ * classification read below. Failures only, per cf-connecting-ip; once
+ * spent, even a correct token waits out the window, and the refusal
+ * happens before any D1 work. A request with no token at all is not a
+ * guess and burns no D1 read, so it never counts — a tokenless probe
+ * behind a NAT must not lock out the members sharing it.
  */
 export async function requireIdentity(request: Request, env: Env): Promise<Identity | Response> {
+  const token = extractToken(request);
+  if (!token) return authFailureResponse("invalid_token");
+  if (isRestTokenFailureBlocked(request)) return authRateLimitedResponse();
+  if (token.length > REST_TOKEN_MAX_CHARS) {
+    recordRestTokenFailure(request);
+    return authFailureResponse("invalid_token");
+  }
   const identity = await resolveIdentity(request, env);
   if (identity) return identity;
+  recordRestTokenFailure(request);
   return unauthorized(request, env);
 }
 

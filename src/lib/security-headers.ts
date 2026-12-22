@@ -67,6 +67,17 @@ export function withSecurityHeaders(response: Response, requestUrl: string): Res
   for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
     out.headers.set(name, value);
   }
+  // Firewall (registry: response-cache face): every Worker response is
+  // authenticated brain data, an issued token, or a login page — none of
+  // it may sit in a browser/shared cache. Routes that set their own
+  // Cache-Control (prompt-capsule revalidation, cockpit no-cache, the
+  // shared json() helper's no-store) keep it; everything else — the
+  // /chat SSE stream, MCP JSON/SSE, OAuth token/register, the authorize
+  // page, plain 404s — gets private, no-store by default here at the
+  // single exit instead of relying on each face remembering.
+  if (!out.headers.has("cache-control")) {
+    out.headers.set("Cache-Control", "private, no-store");
+  }
   if (requestUrl.startsWith("https://")) {
     out.headers.set("Strict-Transport-Security", HSTS_HEADER_VALUE);
   }

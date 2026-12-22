@@ -36,6 +36,21 @@ describe("security headers", () => {
     expect(res.headers.get("access-control-allow-origin")).toBe("*");
   });
 
+  it("defaults cache-control to private, no-store when a route set none", () => {
+    // /chat SSE stream, MCP JSON/SSE, OAuth token/register and the
+    // authorize page never pass through the shared json() helper, so
+    // authenticated brain data and issued tokens left the Worker with
+    // no Cache-Control at all — heuristic browser/shared-cache storage.
+    for (const headers of [
+      { "content-type": "text/event-stream" },
+      { "content-type": "application/json" },
+      { "content-type": "text/html; charset=utf-8" },
+    ]) {
+      const res = withSecurityHeaders(new Response("ok", { headers }), HTTPS);
+      expect(res.headers.get("cache-control")).toBe("private, no-store");
+    }
+  });
+
   it("omits HSTS on http so local dev never pins itself to https", () => {
     const res = withSecurityHeaders(new Response("ok"), HTTP);
     expect(res.headers.get("strict-transport-security")).toBeNull();

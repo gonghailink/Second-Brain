@@ -18,6 +18,7 @@ import type { Env } from "../env";
 import { json, requireAuth } from "../lib/http";
 import {
   checkMigrationBrake,
+  checkMigrationStatusBrake,
   expensiveReadDenyResponse,
 } from "../lib/expensive-read-firewall";
 import { resolveConfig } from "../config";
@@ -62,6 +63,12 @@ export async function handleMigrationRoutes(
   if (url.pathname === "/migration/status" && request.method === "GET") {
     const authErr = requireAuth(request, env);
     if (authErr) return authErr;
+    // Firewall (registry: expensive-read brake): status reads the
+    // ledger KV plus the config KV per call and was left unbraked
+    // when the action faces were braked; own bucket so neither a
+    // status loop nor a drain can starve the other. Checked after
+    // auth, ahead of both KV reads.
+    if (!checkMigrationStatusBrake()) return expensiveReadDenyResponse();
 
     const state = await readMigration(env);
     const cfg = await resolveConfig(env);

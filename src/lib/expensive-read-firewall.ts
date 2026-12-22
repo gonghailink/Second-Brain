@@ -271,7 +271,7 @@
  * actions like the admin batch faces; a legitimate drain loop
  * is latency-bound by its own batch), keyed on the single
  * deployment credential so IP rotation cannot reset it.
- * GET /migration/status is a cheap KV read and stays unbraked.
+ * GET /migration/status was left as a cheap KV read (see below).
  * POST /oauth/revoke-all is the other AUTH_TOKEN-only face and
  * was left when migration was braked: every call pages KV list()
  * over both the grant: and token: prefixes and deletes every key
@@ -361,7 +361,17 @@
  * reads the caller's users row again, open to every member,
  * with no brake while the team-directory faces around it had
  * one; it gets its own bucket at 60/min (settings/profile
- * screens read it on open).
+ * screens read it on open). GET /migration/status was left
+ * when the migration action faces were braked as a cheap KV
+ * read, but every call reads the migration ledger KV plus the
+ * config override KV (two KV reads) and requireAuth counts
+ * failures only, so a runaway desktop-app loop or a leaked
+ * deployment token burns KV reads at reconnect rate; it gets
+ * its own bucket at 60/min (the app polls it to resume/show
+ * progress), not shared with the migration action bucket, so
+ * a status loop cannot starve a drain and a drain cannot
+ * starve the progress read; keyed on the single deployment
+ * credential like migration.
  * Per-isolate burst brake,
  * same MembershipRateLimiter as the membership/cockpit faces;
  * distributed quota still belongs to CF edge rules (commander, unset).
@@ -405,6 +415,7 @@ export const STATS_NIGHT_LIMIT_PER_MINUTE = 60;
 export const CONFIG_READ_LIMIT_PER_MINUTE = 60;
 export const VAPID_KEY_LIMIT_PER_MINUTE = 60;
 export const TEAM_ME_LIMIT_PER_MINUTE = 60;
+export const MIGRATION_STATUS_LIMIT_PER_MINUTE = 60;
 
 const exportLimiter = new MembershipRateLimiter(EXPORT_LIMIT_PER_MINUTE);
 const tagCountsLimiter = new MembershipRateLimiter(TAG_COUNTS_LIMIT_PER_MINUTE);
@@ -441,6 +452,7 @@ const statsNightLimiter = new MembershipRateLimiter(STATS_NIGHT_LIMIT_PER_MINUTE
 const configReadLimiter = new MembershipRateLimiter(CONFIG_READ_LIMIT_PER_MINUTE);
 const vapidKeyLimiter = new MembershipRateLimiter(VAPID_KEY_LIMIT_PER_MINUTE);
 const teamMeLimiter = new MembershipRateLimiter(TEAM_ME_LIMIT_PER_MINUTE);
+const migrationStatusLimiter = new MembershipRateLimiter(MIGRATION_STATUS_LIMIT_PER_MINUTE);
 
 /** True when this identity may run another whole-brain export now. */
 export function checkExportBrake(
@@ -781,6 +793,16 @@ export function checkTeamMeBrake(
   limiter: MembershipRateLimiter = teamMeLimiter,
 ): boolean {
   return limiter.check(userId);
+}
+
+/** True when another migration-status read may run now (GET
+ * /migration/status). Own bucket, not shared with the migration
+ * action faces, so neither can starve the other; keyed on the
+ * single deployment credential like migration. */
+export function checkMigrationStatusBrake(
+  limiter: MembershipRateLimiter = migrationStatusLimiter,
+): boolean {
+  return limiter.check("auth-token");
 }
 
 /** Private, no-store 429 — never cached, never the shared CORS wildcard. */

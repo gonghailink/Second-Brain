@@ -14,7 +14,7 @@
  * bucket at 10/min (explicit manual migration actions like the admin
  * batch faces; a legitimate drain loop is latency-bound by its own
  * 25-entry batch) so rotating faces cannot multiply the allowance.
- * GET /migration/status is a cheap KV read and stays unbraked.
+ * GET /migration/status has its own bucket (migration-status-brake.test.ts).
  */
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { createDefaultHandler } from "../../src/routes/index";
@@ -49,7 +49,7 @@ describe("migration brake", () => {
     );
   }
 
-  it("brakes estimate/reembed/reset on one shared bucket; unauthenticated burns nothing; status stays cheap", async () => {
+  it("brakes estimate/reembed/reset on one shared bucket; unauthenticated burns nothing; status own bucket not starved", async () => {
     // Unauthenticated calls are refused by requireAuth before the
     // brake and must not burn the allowance (distinct IPs so the
     // per-IP failure brake does not mask the result).
@@ -78,7 +78,7 @@ describe("migration brake", () => {
     expect((await req("POST", "/migration/reembed")).status).toBe(429);
     expect((await req("POST", "/migration/reset")).status).toBe(429);
 
-    // The cheap ledger read is not braked.
+    // The status read rides its own bucket: a drain loop cannot starve it.
     expect((await req("GET", "/migration/status")).status).toBe(200);
   });
 });

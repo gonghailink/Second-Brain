@@ -23,6 +23,7 @@ import {
   handleMembershipWebhook,
   type MembershipRouteDeps,
 } from "../lib/membership-routes-core";
+import { verifyStripeWebhookSignature } from "../lib/stripe-webhook-verify";
 import {
   MEMBERSHIP_ADVANCED_FEATURES,
   MEMBERSHIP_BASIC_FEATURES,
@@ -46,6 +47,15 @@ function membershipDeps(cenv: CockpitEnv): MembershipRouteDeps {
       .split(",")
       .map((s) => s.trim().toLowerCase())
       .filter(Boolean),
+    // Verifier wired only when the chair has injected the channel
+    // secret; apply stays unwired until pricing/catalogue land, so the
+    // webhook still fails closed 503 and can never fake-grant.
+    ...(cenv.STRIPE_WEBHOOK_SECRET
+      ? {
+          verifyWebhook: (rawBody: string, signature: string) =>
+            verifyStripeWebhookSignature(rawBody, signature, cenv.STRIPE_WEBHOOK_SECRET),
+        }
+      : {}),
   };
 }
 

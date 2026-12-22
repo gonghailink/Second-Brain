@@ -30,6 +30,10 @@ export interface Env extends Omit<Cloudflare.Env, "VECTORIZE_GRACE_MS"> {
   // intent fails closed. Channel secrets are separate secret bindings,
   // never vars, never shown in the panel.
   PAYMENT_CHANNELS_ENABLED?: string;
+  // Stripe webhook endpoint secret. A Worker secret injected by the
+  // chair only when the stripe channel is opened; absent = webhook
+  // verification impossible and the route fails closed 503.
+  STRIPE_WEBHOOK_SECRET?: string;
 }
 
 // Worker version, echoed by GET /health and by MCP initialize (`serverInfo.version`).

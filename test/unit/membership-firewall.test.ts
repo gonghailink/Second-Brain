@@ -61,6 +61,33 @@ describe("membership firewall gate", () => {
     expect(findForbiddenField({ package_id: "pkg_basic" })).toBeNull();
   });
 
+  it("intent body is a strict whitelist: only package_id", () => {
+    const intent = "/cockpit/api/membership/intent";
+    // Fields no blocklist enumerates must still be refused, not ignored.
+    for (const body of [
+      { package_id: "pkg_basic", coupon: "FREE100" },
+      { package_id: "pkg_basic", channel: "stripe" },
+      { package_id: "pkg_basic", discount: 100 },
+      // Wire bodies arrive via JSON.parse, where __proto__ is an own key.
+      JSON.parse('{"package_id":"pkg_basic","__proto__":{"isAdmin":true}}'),
+      { package_id: "pkg_basic", nested: { anything: 1 } },
+      [{ package_id: "pkg_basic" }],
+      null,
+      "pkg_basic",
+      { package_id: 42 },
+      { package_id: "" },
+      { package_id: "x".repeat(129) },
+      {},
+    ]) {
+      const v = inspectMembershipRequest({ ...base, method: "POST", pathname: intent, body });
+      expect(v.allow).toBe(false);
+      if (!v.allow) expect(v.status).toBe(400);
+    }
+    expect(
+      inspectMembershipRequest({ ...base, method: "POST", pathname: intent, body: { package_id: "pkg_basic" } }).allow,
+    ).toBe(true);
+  });
+
   it("prefix boundary: sibling routes are not membership surface", () => {
     expect(isMembershipPath("/cockpit/api/membership")).toBe(true);
     expect(isMembershipPath("/cockpit/api/membership/intent")).toBe(true);

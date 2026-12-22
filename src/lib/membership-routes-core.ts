@@ -18,6 +18,7 @@ import {
   MEMBERSHIP_PREFIX,
   MEMBERSHIP_ROUTES,
   readBodyCapped,
+  validateIntentBody,
 } from "./membership-firewall";
 
 function maxBodyBytes(kind: string): number {
@@ -120,7 +121,12 @@ export async function handleMembershipSessionRoute(
     } catch {
       return json(400, { ok: false, error: "bad_json" });
     }
-    const packageId = typeof body?.package_id === "string" ? body.package_id : "";
+    // Second layer behind the gate: strict whitelist, unknown fields
+    // refused rather than ignored, so a future payment-layer field can
+    // never be smuggled in through the cockpit line.
+    const invalid = validateIntentBody(body);
+    if (invalid) return json(400, { ok: false, error: invalid });
+    const packageId = body.package_id as string;
     const entry = deps.catalogue.find((e) => e.packageId === packageId);
     if (!entry) return json(404, { ok: false, error: "unknown_package" });
     // Pricing undecided or no channel hot-plugged in: refuse, grant nothing.

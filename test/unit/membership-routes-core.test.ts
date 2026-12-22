@@ -59,6 +59,21 @@ describe("membership narrow routes", () => {
     expect(((await open!.json()) as any).granted).toBe(false);
   });
 
+  it("intent refuses unknown fields even when priced and channel open", async () => {
+    const url = new URL("https://brain.333200.xyz/cockpit/api/membership/intent");
+    const open = { ...deps, enabledChannels: ["stripe"] };
+    for (const body of [
+      { package_id: "pkg_priced", coupon: "FREE100" },
+      { package_id: "pkg_priced", channel: "usdt" },
+      { package_id: "pkg_priced", price: 0 },
+      [{ package_id: "pkg_priced" }],
+    ]) {
+      const res = await handleMembershipSessionRoute(
+        post("/cockpit/api/membership/intent", body), url, session, open);
+      expect(res?.status).toBe(400);
+    }
+  });
+
   it("webhook: unsigned 401, unconfigured 503, bad signature 401, verified applies", async () => {
     const unsigned = await handleMembershipWebhook(
       post("/cockpit/api/membership/webhook", "{}"), deps);

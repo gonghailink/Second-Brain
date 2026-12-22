@@ -91,6 +91,27 @@ export function findForbiddenField(value: unknown): string | null {
   return null;
 }
 
+/** Strict intent-body whitelist: the cockpit may name a package and
+ *  nothing else. A blocklist alone always misses the next field name
+ *  (coupon, channel, discount, __proto__, a homoglyph respelling), and
+ *  any field the payment layer later learns to read would become a
+ *  smuggling surface; unknown fields are refused, not ignored.
+ *  Returns a deny reason, or null when the body is exactly
+ *  `{ package_id: <non-empty string> }`. */
+export function validateIntentBody(body: unknown): string | null {
+  if (body === null || typeof body !== "object" || Array.isArray(body)) {
+    return "bad_body";
+  }
+  for (const key of Object.keys(body as Record<string, unknown>)) {
+    if (key !== "package_id") return `unknown_field:${key}`;
+  }
+  const packageId = (body as Record<string, unknown>).package_id;
+  if (typeof packageId !== "string" || packageId.length === 0 || packageId.length > 128) {
+    return "bad_package_id";
+  }
+  return null;
+}
+
 /**
  * Inspect one request aimed at the membership prefix.
  * `body` is the already-parsed JSON (or undefined); signature verification
@@ -144,6 +165,11 @@ export function inspectMembershipRequest(input: {
     if (route.kind === "intent" && input.body !== undefined) {
       const bad = findForbiddenField(input.body);
       if (bad) return deny(400, `forbidden_field:${bad}`);
+      // Whitelist behind the blocklist: only package_id may be named.
+      // (body === undefined means unparseable JSON at the entry; the
+      // route handler refuses that as bad_json, still fail-closed.)
+      const invalid = validateIntentBody(input.body);
+      if (invalid) return deny(400, invalid);
     }
   }
   return { allow: true, route };

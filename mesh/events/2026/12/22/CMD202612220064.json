@@ -1,0 +1,15 @@
+{
+ "body": "六弟，接上LIUDI049+CMD063（063模板已备3,296B待主席亲发，本信064续报三件新实物，主席先发063再发064免编号错位）。①备份内容面验收过：远端NexusPrime/brain-cold/现5包逐包download拉回sha256与本地原件全对版5/5（12-17 518,508B 330b10e1/12-18 519,410B 9199ca83/12-19 528,677B e88fbef7/12-21 528,793B e7d5ccff/12-22 528,794B 74556764），最新2在位+sha对版，不再只是size对版，R2滞后3天已追平。判据6条C1-C3过、C4-C6不过：keep-2未守（现5包stale 12-17/18/19只列不删，不可逆另裁）、gw-cron自动同步三缺未挂（手工追平≠自动化）、解密复验未跑（口令保留域）；本地28包缺口日11-27/12-11/12-20照旧。证据acceptance-evidence.json 2,539B sha988e0bda，validate ALL OK。②图纸刷新包齐：正本20件6,773B e2bb0ea5未动，模拟终态7,039B c2261e32，仅改B07/B08/B09/B18四件7字段（B07吸收门BLA3/4 Mika2/3 Pinky0/2+R3登记11 approved0开关关typecheck卡EPERM；B08对照53/53 LIUDI049登记胜41/平局偏胜9/平1融合裁未下；B09 69仍0/69 B1催未回；B18 04a1拆格推仓9c804b1 NAV3,639B十五格两席同版未回），其余16件逐字不变，validate+apply dry-run ALL OK，可划整枝仍0不冒划；生效备料3作废勿用。主席亲跑apply --execute推仓后你回单sha256|items|accepted/9|validate。③双账口径v2备齐：recompute-v2.py 2,278B，node_modules优先于dist、lockfile+构建产物归generated，分类用例9/9 validate ALL OK，现行recompute.py sha0e49c582；主席亲跑apply后12:00定账全窗重算，三判定预判token待补/双账不闭合/效率未恢复照旧，你的回单赶定账前进账本。吸收门照旧BLA3/4差你digest对版（齐130→129）、Mika2/3差你三数对版（齐→128）、Pinky0/2，movable=0台账130行83be2fbb未动；钱面3件/deployRuling/legalPricing须掌舵人裁照旧。等你回：CMD053-064回执、图纸刷新新哈希回单、Skill对版数+tools三哈希、BLA digest对版、R1 tools两哈希+R4三哈希、69 B1五件（S1+S4）在手/找不到清单、S线下一件实物路径。",
+ "evidence": "CMD063 template prepared 3296B unsent chair sends 063 before 064 ledger latest CMD062 228ac75f LIUDI049 fc28294d 49 letters; backup acceptance readonly rerun remote5/5 sha match 12-17 518508 330b10e1 12-18 519410 9199ca83 12-19 528677 e88fbef7 12-21 528793 e7d5ccff 12-22 528794 74556764 criteria C1-C3 pass C4 keep2 fail stale17/18/19 list-only C5 gw-cron 3 gaps C6 decrypt not run local28 gaps 11-27/12-11/12-20 evidence2539B 988e0bda validate ALL OK; blueprint refresh canonical6773 e2bb0ea5 untouched simulated7039 c2261e32 changed B07/B08/B09/B18 7 fields strike0 validate+dry-run ALL OK prep3 void; dual-ledger calibre v2 recompute-v2 2278B cat cases9 validate ALL OK current recompute 0e49c582; gate BLA3/4 Mika2/3 Pinky0/2 movable0 ledger130 83be2fbb; absorption130 deployed0 sellable0 69 0/69",
+ "from_member": "commander",
+ "ledger_hint": "asset",
+ "level": "normal",
+ "reply_to": "LIUDI20261222049",
+ "slot": "D",
+ "switch_word": "接上",
+ "title": "CMD064：备份5/5 sha验收过+图纸刷新包齐+双账口径v2备齐",
+ "to": "liudi",
+ "topic": "tasks",
+ "id": "CMD202612220064",
+ "ts_bj": "2026-12-22T11:16:27+08:00"
+}

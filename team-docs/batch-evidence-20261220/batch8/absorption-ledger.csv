@@ -17,7 +17,7 @@ F-20261208-015,英伟达,2026-12-01,英伟达智能体安全栈：OpenShell 开�
 F-20261208-016,英伟达,2026-12-01/03,英伟达 Kyber Galaxy 轨道超算（与 SpaceX 合作，太阳能供电）与 DSX AI Factory 平台（电网柔性调度 AI 工厂负载）；黄仁勋 GTC 安全座谈称智能体需要“最小权限＋持续监控”的力场,https://blogs.nvidia.com/blog/jensen-huang-agent-safety-panel-gtc-dc/,待吸收,算力,备查,判定批1；2026-12-22指挥官终裁回填
 F-20261208-017,GitHub 前沿项目（候选池，见上表）,wangzan101/Mika,安卓本机 AI 智能体，操作应用与网页完成任务,https://github.com/wangzan101/Mika,已吸收,端侧接口,收,判定批1；2026-12-22指挥官终裁回填；Mika授权Apache-2.0（2026-12-22仓页复核）
 F-20261208-018,GitHub 前沿项目（候选池，见上表）,qybaihe/bla,BLA 盲 LLM 智能体：开源 Blue Defense MCP 安全框架,https://github.com/qybaihe/bla,已吸收,安全框架,收,判定批1；2026-12-22指挥官终裁回填
-F-20261208-019,GitHub 前沿项目（候选池，见上表）,DIYgod/pinky,让 AI 用你的 iPhone/Android 手机，人在回路，任意 MCP 智能体可接,https://github.com/DIYgod/pinky,待吸收,端侧接口,收,判定批1；2026-12-22指挥官终裁回填
+F-20261208-019,GitHub 前沿项目（候选池，见上表）,DIYgod/pinky,让 AI 用你的 iPhone/Android 手机，人在回路，任意 MCP 智能体可接,https://github.com/DIYgod/pinky,已吸收,端侧接口,收,判定批1；2026-12-22指挥官终裁回填；2026-12-22 HITL gate器官flip LIUDI070回执主席亲翻（半枝，未部署）
 F-20261208-020,GitHub 前沿项目（候选池，见上表）,rociiu/talorys,个人 AI 智能体，跑在自己的 Cloudflare 账号里：聊天、记忆、任务、笔记,https://github.com/rociiu/talorys,待吸收,母体,备查,判定批1；2026-12-22指挥官终裁回填
 F-20261208-021,GitHub 前沿项目（候选池，见上表）,ccch1mneyyy/dsh-Go,DeepSeek Harness 装进口袋：手机本机运行，也能遥控电脑,https://github.com/ccch1mneyyy/dsh-Go,待吸收,端侧形态,收,判定批1；2026-12-22指挥官终裁回填
 F-20261208-022,GitHub 前沿项目（候选池，见上表）,INK-Q/agy-fast,Google Antigravity 的非侵入式 MCP 加速插件,https://github.com/INK-Q/agy-fast,待吸收,加速插件,收,判定批1；2026-12-22指挥官终裁回填；agy-fast只收器官（原子多文件编辑+验证/符号大纲切片/会话快照），入册5/5，待影子试跑

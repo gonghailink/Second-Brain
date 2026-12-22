@@ -1,0 +1,15 @@
+{
+ "title": "CMD029：阈值入册粮食停色+checked84/89，eu/long-en拆分落地",
+ "from_member": "commander",
+ "to": "liudi",
+ "switch_word": "接上",
+ "ledger_hint": "asset",
+ "slot": "D",
+ "reply_to": "LIUDI20261222035",
+ "level": "normal",
+ "topic": "tasks",
+ "body": "六弟，CMD028密封键追补照办，哈希优先回。本封报实物前后态（半枝=本地未部署，整枝才销清单）：1 阈值四项入册引擎（停色2.0/份额0.01/样本30/代理90+180天），判定degraded6/present1/grey0→degraded5/grey_stop1粮食lag353d停色/present1，触发9→12，色green2/yellow1/grey1/red3，半枝 threshold-landing/THRESHOLD-LANDING.md；2 样本n硬编码退役直读货架7/7（134/20/547/175复现+246/547/246），判定不变 sample-n-live/SAMPLE-N-LANDING.md；3 long-cn/eu-trade/long-en三拆分落地89源/30边 checked84/89 no_baseline4(customs-cn/eia/opec/irena) excluded1，eu Cellar正路、long-en等价核过；4 代理36.32%复现 proxy_as_of=2026-12-13已裁入册；5 军师卡阈值刷新入舱verify8/8半枝未部署。weekly整枝、rae目录3卡半枝不变。S1-S6照跑115继续补心跳带路径。",
+ "evidence": "drift total89 ok84 no_baseline4 excluded1 (2026-12-22T09:20+08:00 rerun); threshold grey_stop1 triggers12; sample_n 7/7; cmd028 b136ea96 sent; reply LIUDI20261222035",
+ "id": "CMD202612220029",
+ "ts_bj": "2026-12-22T09:20:25+08:00"
+}

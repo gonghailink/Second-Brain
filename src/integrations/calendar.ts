@@ -510,13 +510,53 @@ function icloudCalendarsFallbackUrl(url: string): string | null {
   }
 }
 
+// The feed URL is user-supplied and its server is untrusted: cap the body
+// while streaming so a huge (or endless) response cannot buffer whole into
+// isolate memory. Real secret-address feeds are far under this.
+export const MAX_ICS_BYTES = 10 * 1024 * 1024;
+
+async function readIcsBody(res: Response): Promise<string> {
+  const declared = Number(res.headers?.get?.("content-length"));
+  if (Number.isFinite(declared) && declared > MAX_ICS_BYTES) {
+    await res.body?.cancel().catch(() => {});
+    throw new Error(`calendar feed too large (over ${MAX_ICS_BYTES} bytes)`);
+  }
+  if (!res.body) {
+    const text = await res.text();
+    if (new TextEncoder().encode(text).byteLength > MAX_ICS_BYTES) {
+      throw new Error(`calendar feed too large (over ${MAX_ICS_BYTES} bytes)`);
+    }
+    return text;
+  }
+  const reader = res.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > MAX_ICS_BYTES) {
+      await reader.cancel().catch(() => {});
+      throw new Error(`calendar feed too large (over ${MAX_ICS_BYTES} bytes)`);
+    }
+    chunks.push(value);
+  }
+  const merged = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    merged.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder().decode(merged);
+}
+
 async function getIcsOnce(url: string): Promise<{ ok: boolean; status: number; body: string }> {
   const res = await fetch(url, {
     method: "GET",
     redirect: "follow",
     headers: ICS_FETCH_HEADERS,
   });
-  const body = stripBom(await res.text());
+  const body = stripBom(await readIcsBody(res));
   return { ok: res.ok, status: res.status, body };
 }
 

@@ -764,6 +764,17 @@ describe("validateCalendarUrl", () => {
     );
   });
 
+  it("rejects an oversized ICS body instead of buffering it whole", async () => {
+    const huge =
+      "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nX-WR-CALNAME:Huge\r\nX-PAD:" +
+      "a".repeat(11 * 1024 * 1024) +
+      "\r\nEND:VCALENDAR";
+    stubFetch(() => ({ ok: true, status: 200, text: async () => huge }));
+    await expect(validateCalendarUrl("https://example.com/huge.ics")).rejects.toThrow(
+      /Couldn't reach that calendar link.*too large/i,
+    );
+  });
+
   it("uses a distinct error when BEGIN:VCALENDAR is present but still unparseable after sanitization", async () => {
     // Truncated mid-component: looks like ICS but cannot form a closed VCALENDAR.
     stubFetch(() => ({

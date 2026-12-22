@@ -181,11 +181,11 @@ export function inspectMembershipRequest(input: {
  * bodies bypass it, so every membership body is measured as it arrives.
  * Returns the decoded text, or null when the cap is exceeded.
  */
-export async function readBodyCapped(
+export async function readBodyCappedBytes(
   request: Request,
   maxBytes: number,
-): Promise<string | null> {
-  if (!request.body) return "";
+): Promise<Uint8Array | null> {
+  if (!request.body) return new Uint8Array(0);
   const reader = request.body.getReader();
   const chunks: Uint8Array[] = [];
   let total = 0;
@@ -205,7 +205,19 @@ export async function readBodyCapped(
     buf.set(c, off);
     off += c.byteLength;
   }
-  return new TextDecoder().decode(buf);
+  return buf;
+}
+
+/** String form for JSON routes. Webhook signature verification must use
+ *  readBodyCappedBytes instead: decoding first collapses distinct invalid
+ *  UTF-8 byte sequences to U+FFFD, so the HMAC would be checked over a
+ *  lossy re-encoding, not the bytes the channel actually signed. */
+export async function readBodyCapped(
+  request: Request,
+  maxBytes: number,
+): Promise<string | null> {
+  const buf = await readBodyCappedBytes(request, maxBytes);
+  return buf === null ? null : new TextDecoder().decode(buf);
 }
 
 /** Per-isolate burst brake: fixed window, keyed by caller-supplied id hash.

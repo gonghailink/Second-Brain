@@ -13,8 +13,13 @@
 // chair; it is never a var, never logged, never sent to the panel.
 
 export const STRIPE_WEBHOOK_TOLERANCE_SECONDS = 300;
+/** Header bounds: rotation needs a handful of v1 values, not thousands.
+ *  An unbounded header is free CPU for an unsigned attacker. */
+export const STRIPE_SIGNATURE_MAX_HEADER_CHARS = 1024;
+export const STRIPE_SIGNATURE_MAX_V1 = 8;
 
 function parseHeader(header: string): { t: string; v1: string[] } | null {
+  if (header.length > STRIPE_SIGNATURE_MAX_HEADER_CHARS) return null;
   let t = "";
   const v1: string[] = [];
   for (const part of header.split(",")) {
@@ -25,7 +30,7 @@ function parseHeader(header: string): { t: string; v1: string[] } | null {
     if (key === "t" && !t) t = value;
     else if (key === "v1" && value) v1.push(value);
   }
-  if (!/^\d+$/.test(t) || v1.length === 0) return null;
+  if (!/^\d+$/.test(t) || v1.length === 0 || v1.length > STRIPE_SIGNATURE_MAX_V1) return null;
   return { t, v1 };
 }
 
@@ -49,7 +54,7 @@ function timingSafeEqual(a: Uint8Array, b: Uint8Array): boolean {
 }
 
 export async function verifyStripeWebhookSignature(
-  rawBody: string,
+  rawBody: string | Uint8Array,
   signatureHeader: string,
   secret: string | undefined,
   nowSeconds: number = Math.floor(Date.now() / 1000),
@@ -70,9 +75,15 @@ export async function verifyStripeWebhookSignature(
     false,
     ["sign"],
   );
-  const mac = new Uint8Array(
-    await crypto.subtle.sign("HMAC", key, enc.encode(`${parsed.t}.${rawBody}`)),
-  );
+  // Signed payload is `${t}.` + the exact raw bytes. A string body is
+  // UTF-8 encoded (JSON routes); bytes pass through untouched so invalid
+  // UTF-8 cannot collapse into a colliding decoded form.
+  const bodyBytes = typeof rawBody === "string" ? enc.encode(rawBody) : rawBody;
+  const prefix = enc.encode(`${parsed.t}.`);
+  const payload = new Uint8Array(prefix.length + bodyBytes.length);
+  payload.set(prefix);
+  payload.set(bodyBytes, prefix.length);
+  const mac = new Uint8Array(await crypto.subtle.sign("HMAC", key, payload));
   for (const candidate of parsed.v1) {
     const bytes = hexToBytes(candidate);
     if (bytes && timingSafeEqual(mac, bytes)) return true;

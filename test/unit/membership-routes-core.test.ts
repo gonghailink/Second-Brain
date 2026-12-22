@@ -83,7 +83,7 @@ describe("membership narrow routes", () => {
     expect(unconfigured.status).toBe(503);
     const wired = {
       ...deps,
-      verifyWebhook: async (_raw: string, sig: string) => sig === "good",
+      verifyWebhook: async (_raw: Uint8Array, sig: string) => sig === "good",
       applyWebhook: async () => ({ applied: true }),
     };
     const bad = await handleMembershipWebhook(

@@ -18,6 +18,7 @@ import {
   MEMBERSHIP_PREFIX,
   MEMBERSHIP_ROUTES,
   readBodyCapped,
+  readBodyCappedBytes,
   validateIntentBody,
 } from "./membership-firewall";
 
@@ -40,7 +41,7 @@ export interface MembershipRouteDeps {
   /** Enabled payment channel names only (env hot-plug); never secrets. */
   enabledChannels: readonly string[];
   /** Payment layer: verify signature over the raw body. Absent = closed. */
-  verifyWebhook?: (rawBody: string, signature: string) => Promise<boolean>;
+  verifyWebhook?: (rawBody: Uint8Array, signature: string) => Promise<boolean>;
   /** Payment layer: apply a verified event (idempotent there). */
   applyWebhook?: (rawBody: string) => Promise<{ applied: boolean }>;
   newIntentId?: () => string;
@@ -75,15 +76,24 @@ export async function handleMembershipWebhook(
   }
   // Measure the actual stream: a missing/lying content-length must not
   // let an unbounded body into signature verification.
-  const rawBody = await readBodyCapped(request, maxBodyBytes("webhook"));
-  if (rawBody === null) return json(413, { ok: false, error: "body_too_large" });
+  // Verify over the exact signed bytes, never a decoded string: lossy
+  // UTF-8 decoding collapses distinct byte sequences (U+FFFD) and would
+  // check the HMAC over bytes the channel never signed.
+  const rawBytes = await readBodyCappedBytes(request, maxBodyBytes("webhook"));
+  if (rawBytes === null) return json(413, { ok: false, error: "body_too_large" });
   let verified = false;
   try {
-    verified = await deps.verifyWebhook(rawBody, signature);
+    verified = await deps.verifyWebhook(rawBytes, signature);
   } catch {
     verified = false;
   }
   if (!verified) return json(401, { ok: false, error: "bad_signature" });
+  let rawBody: string;
+  try {
+    rawBody = new TextDecoder("utf-8", { fatal: true, ignoreBOM: false }).decode(rawBytes);
+  } catch {
+    return json(400, { ok: false, error: "bad_encoding" });
+  }
   const result = await deps.applyWebhook(rawBody);
   return json(200, { ok: true, applied: result.applied });
 }

@@ -52,7 +52,7 @@ function membershipDeps(cenv: CockpitEnv): MembershipRouteDeps {
     // webhook still fails closed 503 and can never fake-grant.
     ...(cenv.STRIPE_WEBHOOK_SECRET
       ? {
-          verifyWebhook: (rawBody: string, signature: string) =>
+          verifyWebhook: (rawBody: Uint8Array, signature: string) =>
             verifyStripeWebhookSignature(rawBody, signature, cenv.STRIPE_WEBHOOK_SECRET),
         }
       : {}),

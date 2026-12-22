@@ -39,6 +39,33 @@ describe("stripe webhook verify", () => {
     expect(await verifyStripeWebhookSignature(BODY, good, "", NOW)).toBe(false);
   });
 
+  it("verifies exact raw bytes: invalid UTF-8 cannot collapse-collide", async () => {
+    const enc = new TextEncoder();
+    const signBytes = async (bytes: Uint8Array) => {
+      const key = await crypto.subtle.importKey(
+        "raw", enc.encode(SECRET), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+      const prefix = enc.encode(`${NOW}.`);
+      const payload = new Uint8Array(prefix.length + bytes.length);
+      payload.set(prefix); payload.set(bytes, prefix.length);
+      const mac = new Uint8Array(await crypto.subtle.sign("HMAC", key, payload));
+      return `t=${NOW},v1=${[...mac].map((b) => b.toString(16).padStart(2, "0")).join("")}`;
+    };
+    // Two distinct invalid-UTF-8 bodies that decode to the same string.
+    const a = new Uint8Array([0x7b, 0xff, 0x7d]);
+    const b = new Uint8Array([0x7b, 0xfe, 0x7d]);
+    expect(new TextDecoder().decode(a)).toBe(new TextDecoder().decode(b));
+    const header = await signBytes(a);
+    expect(await verifyStripeWebhookSignature(a, header, SECRET, NOW)).toBe(true);
+    expect(await verifyStripeWebhookSignature(b, header, SECRET, NOW)).toBe(false);
+  });
+
+  it("rejects oversized signature headers and v1 floods", async () => {
+    const good = await sign(BODY, NOW);
+    const flood = `t=${NOW},` + Array.from({ length: 64 }, () => `v1=${"0".repeat(64)}`).join(",") + `,${good.split(",")[1]}`;
+    expect(await verifyStripeWebhookSignature(BODY, flood, SECRET, NOW)).toBe(false);
+    expect(await verifyStripeWebhookSignature(BODY, good + " ".repeat(2000), SECRET, NOW)).toBe(false);
+  });
+
   it("rejects garbled headers", async () => {
     for (const h of ["", "good", "t=abc,v1=zz", `v1=${"a".repeat(64)}`, `t=${NOW}`, `t=${NOW},v1=xyz`]) {
       expect(await verifyStripeWebhookSignature(BODY, h, SECRET, NOW)).toBe(false);

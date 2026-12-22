@@ -417,6 +417,7 @@ export const CONFIG_READ_LIMIT_PER_MINUTE = 60;
 export const VAPID_KEY_LIMIT_PER_MINUTE = 60;
 export const TEAM_ME_LIMIT_PER_MINUTE = 60;
 export const MIGRATION_STATUS_LIMIT_PER_MINUTE = 60;
+export const PROJECT_MISS_LIMIT_PER_MINUTE = 30;
 
 const exportLimiter = new MembershipRateLimiter(EXPORT_LIMIT_PER_MINUTE);
 const tagCountsLimiter = new MembershipRateLimiter(TAG_COUNTS_LIMIT_PER_MINUTE);
@@ -455,6 +456,7 @@ const configReadLimiter = new MembershipRateLimiter(CONFIG_READ_LIMIT_PER_MINUTE
 const vapidKeyLimiter = new MembershipRateLimiter(VAPID_KEY_LIMIT_PER_MINUTE);
 const teamMeLimiter = new MembershipRateLimiter(TEAM_ME_LIMIT_PER_MINUTE);
 const migrationStatusLimiter = new MembershipRateLimiter(MIGRATION_STATUS_LIMIT_PER_MINUTE);
+const projectMissLimiter = new MembershipRateLimiter(PROJECT_MISS_LIMIT_PER_MINUTE);
 
 /** True when this identity may run another whole-brain export now. */
 export function checkExportBrake(
@@ -688,6 +690,34 @@ export function recordIntegrationMiss(
   limiter: MembershipRateLimiter = integrationMissLimiter,
 ): void {
   limiter.check(ip);
+}
+
+/**
+ * Unknown-project miss brake: the project-filtered reads resolve
+ * ?project= against the registry before their expensive-read brake
+ * (parameter validation first, so bad input burns no allowance),
+ * but an unknown slug is not free validation — resolution pays the
+ * identity read plus getProject and the known-slugs lookup, then
+ * 404s ahead of every brake, so looping a nonexistent project
+ * across /list, /recall, /graph, /brief (and the MCP twins, which
+ * share resolveProjectRead) burned D1 reads unbraked. Peek per
+ * identity inside resolution; count only unknown-project 404s (and
+ * the too-many-aliases 400, which also paid the registry read), so
+ * known projects and grammar errors burn nothing. Not one of the
+ * thirty-six expensive-read buckets.
+ */
+export function isProjectMissBlocked(
+  userId: string,
+  limiter: MembershipRateLimiter = projectMissLimiter,
+): boolean {
+  return limiter.isBlocked(userId);
+}
+
+export function recordProjectMiss(
+  userId: string,
+  limiter: MembershipRateLimiter = projectMissLimiter,
+): void {
+  limiter.check(userId);
 }
 
 /**

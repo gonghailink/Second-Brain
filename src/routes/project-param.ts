@@ -3,6 +3,7 @@ import { json } from "../lib/http";
 import type { Identity } from "../lib/identity";
 import { resolveProjectRead } from "../projects/resolve";
 import type { ProjectRow } from "../projects/registry";
+import { expensiveReadDenyResponse } from "../lib/expensive-read-firewall";
 
 /**
  * The `?project=` read param shared by /list, /recall, /digest and /graph.
@@ -19,6 +20,7 @@ export async function readProjectParam(
   if (!raw) return undefined;
   const resolved = await resolveProjectRead(env, identity, raw, opts);
   if (resolved.ok) return resolved.rows;
+  if (resolved.status === 429) return expensiveReadDenyResponse();
   return json({
     ok: false,
     error: resolved.error,

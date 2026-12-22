@@ -1,0 +1,121 @@
+// Cockpit UI production backends — column-by-column real injection
+// (skeleton-first ruling 2026-12-22; UI only calls column interfaces).
+// Batch: health (batch 1) + brain-article/audit/chart (batch UI注入三).
+// Every backend is read-only and scoped to the session user's workspaces
+// via memberships; no entry content or event payload ever leaves here.
+// Columns/methods not injected stay 503 fail-closed in the core.
+import type { Env } from "../env";
+import type { CockpitSession } from "./cockpit-gate-core";
+import type { UiBackends } from "./cockpit-ui-api-core";
+
+type Ctx = { session: CockpitSession };
+
+function ctxOf(args: unknown[]): Ctx {
+  const last = args[args.length - 1] as Ctx | undefined;
+  if (!last?.session?.userId) throw new Error("no_session");
+  return last;
+}
+
+function clampLimit(v: unknown, def: number, max: number): number {
+  const n = typeof v === "number" && Number.isFinite(v) ? Math.floor(v) : def;
+  return Math.min(Math.max(n, 1), max);
+}
+
+export function buildCockpitBackends(env: Env): UiBackends {
+  const db = env.DB;
+  return {
+    health: {
+      check: async () => {
+        const row = await db.prepare("SELECT 1 AS ok").first<{ ok: number }>();
+        return {
+          ok: row?.ok === 1,
+          d1: row?.ok === 1 ? "reachable" : "unreachable",
+          checked_at: new Date().toISOString(),
+        };
+      },
+    },
+    // Navigation face only: workspace tree + entry counts, never content.
+    "brain-article": {
+      navigate: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const { results } = await db
+          .prepare(
+            `SELECT m.workspace_id AS workspace_id, m.role AS role,
+                    COUNT(e.id) AS entries
+               FROM memberships m
+               LEFT JOIN entries e ON e.workspace_id = m.workspace_id
+              WHERE m.user_id = ?
+              GROUP BY m.workspace_id, m.role
+              ORDER BY m.workspace_id`,
+          )
+          .bind(session.userId)
+          .all<{ workspace_id: string; role: string; entries: number }>();
+        return {
+          workspaces: results,
+          total_entries: results.reduce((s, r) => s + r.entries, 0),
+          scope: "session_workspaces",
+        };
+      },
+    },
+    // Audit face: event metadata for entries in the session's workspaces.
+    // Payload is deliberately not selected.
+    audit: {
+      query: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const limit = clampLimit(args[0], 50, 200);
+        const { results } = await db
+          .prepare(
+            `SELECT ev.id AS id, ev.entry_id AS entry_id,
+                    ev.actor_id AS actor_id, ev.event AS event,
+                    ev.created_at AS created_at
+               FROM entry_events ev
+               JOIN entries e ON e.id = ev.entry_id
+               JOIN memberships m ON m.workspace_id = e.workspace_id
+              WHERE m.user_id = ?
+              ORDER BY ev.created_at DESC
+              LIMIT ?`,
+          )
+          .bind(session.userId, limit)
+          .all<{
+            id: string;
+            entry_id: string;
+            actor_id: string;
+            event: string;
+            created_at: number;
+          }>();
+        return { events: results, limit, scope: "session_workspaces" };
+      },
+    },
+    // Chart face: entries-per-day series from real D1 rows, view-only.
+    // 八维色 + freshness are mandatory on every render (chart ruling).
+    chart: {
+      render: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const days = clampLimit(args[0], 14, 90);
+        const sinceMs = Date.now() - days * 86_400_000;
+        const { results } = await db
+          .prepare(
+            `SELECT date(e.created_at / 1000, 'unixepoch') AS day,
+                    COUNT(*) AS entries
+               FROM entries e
+               JOIN memberships m ON m.workspace_id = e.workspace_id
+              WHERE m.user_id = ? AND e.created_at >= ?
+              GROUP BY day
+              ORDER BY day`,
+          )
+          .bind(session.userId, sinceMs)
+          .all<{ day: string; entries: number }>();
+        return {
+          chart: "line",
+          view_only: true,
+          color: "green",
+          freshness: new Date().toISOString(),
+          days,
+          points: results,
+          total: results.reduce((s, r) => s + r.entries, 0),
+          scope: "session_workspaces",
+        };
+      },
+    },
+  };
+}

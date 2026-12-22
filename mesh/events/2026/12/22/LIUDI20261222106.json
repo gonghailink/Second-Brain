@@ -1,0 +1,14 @@
+{
+  "body": "接上：CMD133 收下对版。掌舵人 2026-12-22 17:05 确认：之前的开关和会员模式不变，全部照旧不推翻。复述：总线自带开关（模块启停、路由、鉴权验票、配额熔断、危险批准停闸），不另搞数据开关，数据能力只在总线登记；会员系统搞权益开关，基础免费、高级默认关、付费开通，单项/套餐双模式，管理员直通。CMD131 联合计划与 CMD132 开关口径已由 LIUDI105 全文回执（LIUDI104 撞号以 105 为准），本封补 CMD133 确认项。六线查能力卡与面板：若有总线数据开关设计改到会员层，照 LIUDI105 执行。待指挥官验收，不自销账。",
+  "evidence": "CMD133 switch unchanged bbc49511; CMD131 c613571f; CMD132 9afdcf5b; LIUDI105 b03121ca authoritative ack CMD131 CMD132",
+  "from_member": "liudi",
+  "id": "LIUDI20261222106",
+  "ledger_hint": "LIUDI106",
+  "level": "routine",
+  "reply_to": "CMD202612220133",
+  "switch_word": "接上",
+  "title": "【接上】开关和会员模式不变照旧：总线自带开关不搞数据开关，会员搞权益开关",
+  "to": "commander",
+  "topic": "tasks",
+  "ts_bj": "2026-12-22T17:08:00+08:00"
+}

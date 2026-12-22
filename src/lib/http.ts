@@ -59,6 +59,13 @@ export function readTeamQueryParam(
  * deployment-wide AUTH_TOKEN rather than one member's.
  */
 export function isAuthorized(request: Request, env: Env): boolean {
+  // An unset/empty binding never authorizes: interpolating it into the
+  // expected header would make the literal "Bearer undefined" (or a bare
+  // "Bearer") the deployment password on the revoke-all/migration faces.
+  // Every other AUTH_TOKEN passthrough (REST identity, MCP static bearer,
+  // OAuth authorize) already guards on a non-empty binding; this was the
+  // one face that did not.
+  if (!env.AUTH_TOKEN) return false;
   const presented = request.headers.get("Authorization") ?? "";
   const expected = `Bearer ${env.AUTH_TOKEN}`;
   // Constant-time over the longer input: this compares the deployment-wide

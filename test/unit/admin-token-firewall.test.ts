@@ -67,6 +67,22 @@ describe("requireAuth failure brake", () => {
     expect(blocked.headers.get("access-control-allow-origin")).toBeNull();
   });
 
+  it("an unset or empty AUTH_TOKEN never authorizes (no Bearer undefined)", () => {
+    // Every other AUTH_TOKEN passthrough (REST identity, MCP static
+    // bearer, OAuth authorize) guards on a non-empty binding before
+    // comparing. This face interpolated the binding straight into the
+    // expected header, so a deployment missing the secret expected the
+    // literal "Bearer undefined" — guessable by anyone — on the two
+    // surfaces that disconnect every AI tool and reset migration.
+    const unset = {} as Env;
+    expect(requireAuth(req("203.0.113.47", "undefined"), unset)?.status).toBe(401);
+    const empty = { AUTH_TOKEN: "" } as Env;
+    expect(requireAuth(req("203.0.113.48", ""), empty)?.status).toBe(401);
+    expect(requireAuth(req("203.0.113.48", "undefined"), empty)?.status).toBe(401);
+    // A configured token still authorizes.
+    expect(requireAuth(req("203.0.113.49", "test-token"), env)).toBeNull();
+  });
+
   it("401 keeps the invalid_token code shape clients already read", async () => {
     const res = requireAuth(req("203.0.113.46", "wrong"), env)!;
     expect(res.status).toBe(401);

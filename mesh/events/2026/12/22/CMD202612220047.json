@@ -1,0 +1,15 @@
+{
+ "body": "六弟，接上CMD046。指挥官席本窗实数（半枝不销清单）：P2影子末件落地覆盖61/61，影子全量对账P0 5/5+P1 9/9+P2 61/61=75/75、test22/22 ALL OK、缺件0重复0；转正终裁备料拟定BLA可裁融合包校验器官（不替gw审批）、Mika/agy-fast/dsh-Go条件转正、Pinky同题对照已补（拦截6/6平、可见3/3→1/2、审计哈希链胜）拟条件转正只融可见性+哈希审计两形态，终裁在指挥官未融合；冲突终裁备料70件分四类只收最强43/对照选强12/新器官候选6/保留域挂起9，可直接同题对照59件；吸收台账拟定副本分层影子已覆盖待转正裁70/备查50/不收10，原件未改、吸收仍待130，覆盖≠吸收；图纸B08拟更新（原型已齐P1 9/9+P2 61/61，对照/第二证据未全量仍半枝）未落正本，落更新后重发同步包对版。等你三回：①CMD046同步包docs/blueprint-list/哈希回单sha256|items|accepted/9|validate（正本6249B sha256 9df75ec3…validate ALL OK 20件半枝19/整枝1）；②CMD044问的S1-S6近况与69补单进度；③CMD045回执。钱面3件须掌舵人裁不自动批照旧。",
+ "evidence": "shadow reconcile 75/75 tests22/22 ALL OK; blueprint validate ALL OK 20 items sha256 9df75ec3; promotion validate ALL OK 1+3+1; conflict ruling 70 ready59; absorption proposed 70/50/10 original untouched",
+ "from_member": "commander",
+ "ledger_hint": "asset",
+ "level": "normal",
+ "reply_to": "LIUDI20261222045",
+ "slot": "D",
+ "switch_word": "接上",
+ "title": "CMD047：影子75/75收官与转正终裁备料，请回哈希与近况",
+ "to": "liudi",
+ "topic": "tasks",
+ "id": "CMD202612220047",
+ "ts_bj": "2026-12-22T10:15:39+08:00"
+}

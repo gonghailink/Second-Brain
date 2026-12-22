@@ -120,6 +120,11 @@ export async function handleIntegrationsRoutes(
     // so the count is actually enforced there. Sync against a
     // disconnecting record is the same no-work loop one state later
     // (409 ahead of the batch brake), so it counts as a miss too.
+    // Move's no-work refusals are the same shape: non-owner 403 and
+    // expectedTarget-mismatch 409 both answer ahead of the batch
+    // brake after identity/bootstrap (and, for the 409, KV record)
+    // reads, so they count as misses too; a legitimate owner move
+    // page is unaffected.
     const missIp = request.headers.get("cf-connecting-ip") ?? "unknown";
     if (isIntegrationMissBlocked(missIp)) {
       return expensiveReadDenyResponse();
@@ -295,6 +300,7 @@ export async function handleIntegrationsRoutes(
 
       const roots = await ensureTenantBootstrap(env);
       if (auth.userId !== roots.ownerUserId) {
+        recordIntegrationMiss(missIp);
         return json(
           { ok: false, error: "Only the brain's owner can move memories this connection already synced: they live in the owner's own workspace." },
           403,
@@ -315,6 +321,7 @@ export async function handleIntegrationsRoutes(
       // mid-drain and this page must not silently move into the new target.
       // Nothing moves for this page; the caller must re-confirm.
       if (body.expectedTarget && body.expectedTarget !== target) {
+        recordIntegrationMiss(missIp);
         return json(
           { ok: false, error: "The layer changed since this move was confirmed. Reconfirm to continue." },
           409,

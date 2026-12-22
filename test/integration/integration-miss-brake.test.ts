@@ -15,6 +15,7 @@ import { makeTestEnv, makeMemoryKV } from "../helpers/make-env";
 import { initializeDatabase, resetDatabaseInit } from "../../src/db/init";
 import { setDbReady } from "../../src/runtime/state";
 import { ensureTenantBootstrap } from "../../src/lib/tenancy";
+import { createMember } from "../../src/lib/team-admin";
 import type { Env } from "../../src/env";
 
 const ctx = { waitUntil: (_: Promise<unknown>) => {} } as any;
@@ -26,7 +27,7 @@ function dbOf(s: SqliteD1) {
   return { prepare: (sql: string) => s.db.prepare(sql), exec: (sql: string) => s.db.exec(sql), batch: (stmts: any[]) => s.db.batch(stmts) };
 }
 
-function post(path: string, ip: string, token: string | null = "test-token") {
+function post(path: string, ip: string, token: string | null = "test-token", body: unknown = { workspace: "personal" }) {
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
     "cf-connecting-ip": ip,
@@ -35,7 +36,7 @@ function post(path: string, ip: string, token: string | null = "test-token") {
   return new Request(`http://localhost${path}`, {
     method: "POST",
     headers,
-    body: JSON.stringify({ workspace: "personal" }),
+    body: JSON.stringify(body),
   });
 }
 
@@ -143,5 +144,66 @@ describe("integration not-connected miss brake (30/min per IP)", () => {
 
     const other = await worker.fetch(post("/integrations/notion/sync", "203.0.113.14"), env, ctx);
     expect(other.status).toBe(409);
+  });
+
+  it("move no-work refusals (non-owner 403, expectedTarget mismatch 409) also count as misses", async () => {
+    sq = makeSqliteD1();
+    resetDatabaseInit();
+    await initializeDatabase({ DB: dbOf(sq) } as unknown as Env);
+    setDbReady(true);
+    const env = makeTestEnv(dbOf(sq) as any, { OAUTH_KV: makeMemoryKV() });
+    const roots = await ensureTenantBootstrap(env);
+    await env.OAUTH_KV.put("integrations:notion", JSON.stringify({
+      provider: "notion",
+      authKind: "token",
+      credentials: { token: "seeded" },
+      config: { mirrorWorkspace: "personal", connectedByUserId: roots.ownerUserId },
+      status: "connected",
+      workspaceName: "Acme",
+      lastSyncedAt: null,
+      lastSyncError: null,
+      itemMap: {},
+      createdAt: 1_700_000_000_000,
+      updatedAt: 1_700_000_000_000,
+    }));
+    const admin = await createMember(env, { name: "Admin Two", role: "admin" });
+
+    // Non-owner admin: 403 ahead of the batch brake, identity +
+    // bootstrap reads per call.
+    let deny: Response | undefined;
+    let misses = 0;
+    for (let i = 0; i < 40; i++) {
+      const res = await worker.fetch(post("/integrations/notion/move", "203.0.113.15", admin.token, {}), env, ctx);
+      if (res.status === 429) { deny = res; break; }
+      expect(res.status).toBe(403);
+      misses++;
+    }
+    expect(deny, "non-owner move loop never braked").toBeDefined();
+    expect(misses).toBeLessThanOrEqual(30);
+    expect(deny!.headers.get("Cache-Control")).toBe("private, no-store");
+    expect(deny!.headers.get("Retry-After")).toBe("60");
+    expect(deny!.headers.get("Access-Control-Allow-Origin")).toBeNull();
+
+    const other = await worker.fetch(post("/integrations/notion/move", "203.0.113.16", admin.token, {}), env, ctx);
+    expect(other.status).toBe(403);
+
+    // Owner with a stale expectedTarget: 409 ahead of the batch
+    // brake, identity + bootstrap + KV record reads per call.
+    deny = undefined;
+    misses = 0;
+    for (let i = 0; i < 40; i++) {
+      const res = await worker.fetch(post("/integrations/notion/move", "203.0.113.17", "test-token", { expectedTarget: "company" }), env, ctx);
+      if (res.status === 429) { deny = res; break; }
+      expect(res.status).toBe(409);
+      misses++;
+    }
+    expect(deny, "expectedTarget mismatch loop never braked").toBeDefined();
+    expect(misses).toBeLessThanOrEqual(30);
+    expect(deny!.headers.get("Cache-Control")).toBe("private, no-store");
+    expect(deny!.headers.get("Retry-After")).toBe("60");
+    expect(deny!.headers.get("Access-Control-Allow-Origin")).toBeNull();
+
+    const other2 = await worker.fetch(post("/integrations/notion/move", "203.0.113.18", "test-token", { expectedTarget: "company" }), env, ctx);
+    expect(other2.status).toBe(409);
   });
 });

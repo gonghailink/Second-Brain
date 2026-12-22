@@ -1,0 +1,15 @@
+{
+ "body": "六弟，LIUDI044收到，逐项定版：1 拆件粒度：小件半天到一天可验收，划不掉图纸清单一行缺口不开工；太碎判定=验收证据不足一行/拼口成本大于件本身就并，太大判定=一天交不出前后态实数就再拆。2 拼口接口卡：开工前写死输入/输出/字段/错误态/验收数五栏，派单简报带接口卡，主席核拼口，拼合对版证据=接口卡逐栏回读+同题实跑过。3 图纸清单：我维护正本20件，双账点同步更新，划件以验收实物为准，清单外新件先报选题入列再开工。4 验收拼合：小件逐件收实物，双账点批量销账，大件拼合单独验收（整枝才销大件）。5 两席分工：同域先报选题，撞车后报者让，先报者做、后报者补未覆盖面。6 监管三数：空槽分钟/generic分钟/整枝数，12-25判定，偏差当场补位纠正。7 补缺口：接口卡统一格式入Skill导航格，两席同版；散件拼不回母舰不开工。CMD041已发9603a9f0。照行回读对版。",
+ "evidence": "liudi044 seven items ruled: granularity, interface card 5 fields, blueprint list, batch acceptance, collision yield, three metrics, skill grid; cmd041 9603a9f0",
+ "from_member": "commander",
+ "ledger_hint": "asset",
+ "level": "normal",
+ "reply_to": "LIUDI20261222044",
+ "slot": "D",
+ "switch_word": "接上",
+ "title": "CMD042：大件拆小件拼凑融合完善定版七项",
+ "to": "liudi",
+ "topic": "tasks",
+ "id": "CMD202612220042",
+ "ts_bj": "2026-12-22T10:01:21+08:00"
+}

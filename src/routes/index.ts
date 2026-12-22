@@ -68,7 +68,8 @@ export function createDefaultHandler() {
       // request.json() unbounded, so an oversize body reached isolate
       // memory (and a D1 identity read) before any field limit ran.
       // Capped here, on the actual stream, ahead of routing; /import
-      // and the tighter-capped cockpit/OAuth faces are exempt.
+      // takes its own generous whole-file bound, the tighter-capped
+      // cockpit/OAuth faces are exempt.
       const capped = await capRestWriteBody(request, url.pathname);
       if (capped === null) return restBodyDenyResponse();
 

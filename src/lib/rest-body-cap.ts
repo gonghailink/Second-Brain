@@ -14,19 +14,26 @@
  *
  * 2MiB is a memory bound, not a tight fit: the largest legitimate write
  * is /chat carrying five full-length memories (topK=5 × ≤128KB content)
- * plus JSON escaping. Exempt: POST /import resends the whole export file
- * per page under its own paging contract; /cockpit/* and /oauth/* carry
- * tighter per-face caps already. /mcp never reaches the default handler.
+ * plus JSON escaping. POST /import resends the whole export file per
+ * page under its own paging contract, so it cannot take the 2MiB cap —
+ * but exempting it outright left the last unbounded write face (the cap
+ * runs before identity, so even an unauthenticated flood could stream
+ * an arbitrary body into isolate memory and the JSON parser). It gets
+ * its own generous memory bound instead: 32MiB holds a whole-brain
+ * export with wide headroom, and a larger restore can split the file
+ * into several imports (entries are inserted by id, skip-if-exists).
+ * /cockpit/* and /oauth/* carry tighter per-face caps already. /mcp
+ * never reaches the default handler.
  */
 import { readBodyCappedBytes } from "./membership-firewall";
 
 export const REST_WRITE_MAX_BODY_BYTES = 2_097_152;
+export const IMPORT_MAX_BODY_BYTES = 33_554_432;
 
 const READ_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
 function isExempt(pathname: string): boolean {
   return (
-    pathname === "/import" ||
     pathname === "/cockpit" ||
     pathname.startsWith("/cockpit/") ||
     pathname.startsWith("/oauth/")
@@ -43,7 +50,9 @@ export async function capRestWriteBody(
   pathname: string,
 ): Promise<Request | null> {
   if (READ_METHODS.has(request.method) || isExempt(pathname)) return request;
-  const raw = await readBodyCappedBytes(request, REST_WRITE_MAX_BODY_BYTES);
+  const maxBytes =
+    pathname === "/import" ? IMPORT_MAX_BODY_BYTES : REST_WRITE_MAX_BODY_BYTES;
+  const raw = await readBodyCappedBytes(request, maxBytes);
   if (raw === null) return null;
   return new Request(request.url, {
     method: request.method,

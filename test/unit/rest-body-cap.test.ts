@@ -9,15 +9,19 @@
  * runs. The cap sits in the default handler, measured on the actual byte
  * stream, before identity resolution burns a D1 read.
  *
- * Exempt by design: POST /import resends the whole export file per page
- * (its own paging contract), /cockpit/* and /oauth/* already carry
- * tighter per-face caps.
+ * POST /import resends the whole export file per page (its own paging
+ * contract), so it carries its own generous memory bound instead of the
+ * 2MiB write cap — but it was the last unbounded write face: a member
+ * token (or unauthenticated flood, since the cap runs before identity)
+ * could stream an arbitrarily large body into isolate memory and the
+ * JSON parser. /cockpit/* and /oauth/* already carry tighter caps.
  */
 import { describe, it, expect } from "vitest";
 import {
   capRestWriteBody,
   restBodyDenyResponse,
   REST_WRITE_MAX_BODY_BYTES,
+  IMPORT_MAX_BODY_BYTES,
 } from "../../src/lib/rest-body-cap";
 
 function post(path: string, body: BodyInit): Request {
@@ -62,12 +66,31 @@ describe("REST write-body cap", () => {
     expect(await capRestWriteBody(req, "/list")).toBe(req);
   });
 
-  it("exempts /import (whole-file resend paging) and the tighter-capped faces", async () => {
+  it("exempts the tighter-capped faces", async () => {
     const big = "x".repeat(REST_WRITE_MAX_BODY_BYTES + 1);
-    for (const path of ["/import", "/cockpit/api/call", "/oauth/token"]) {
+    for (const path of ["/cockpit/api/call", "/oauth/token"]) {
       const req = post(path, big);
       expect(await capRestWriteBody(req, path)).toBe(req);
     }
+  });
+
+  it("/import keeps its whole-file paging headroom above the write cap", async () => {
+    const body = "x".repeat(REST_WRITE_MAX_BODY_BYTES + 1);
+    const capped = await capRestWriteBody(post("/import", body), "/import");
+    expect(capped).not.toBeNull();
+    expect((await capped!.text()).length).toBe(body.length);
+  });
+
+  it("/import refuses a body past its own memory bound, measured on the stream", async () => {
+    const chunk = new Uint8Array(IMPORT_MAX_BODY_BYTES / 2 + 1);
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(chunk);
+        controller.enqueue(chunk);
+        controller.close();
+      },
+    });
+    expect(await capRestWriteBody(post("/import", stream), "/import")).toBeNull();
   });
 
   it("denial is 413, private no-store, and carries no CORS wildcard", async () => {

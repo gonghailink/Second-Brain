@@ -15,6 +15,7 @@
 import type { CockpitSession } from "./cockpit-gate-core";
 import {
   isMembershipPath,
+  MembershipRateLimiter,
   MEMBERSHIP_PREFIX,
   MEMBERSHIP_ROUTES,
   readBodyCapped,
@@ -45,7 +46,15 @@ export interface MembershipRouteDeps {
   /** Payment layer: apply a verified event (idempotent there). */
   applyWebhook?: (rawBody: string) => Promise<{ applied: boolean }>;
   newIntentId?: () => string;
+  /** Per-user intent brake; injectable for tests. Default: shared
+   *  per-isolate limiter, 10 intents/minute/session user. The gate's
+   *  per-IP brake alone lets one account behind many IPs (or one NAT
+   *  starving many accounts) create checkout intents unbounded once
+   *  pricing opens; the session user is the accountable key. */
+  intentLimiter?: { check(key: string): boolean };
 }
+
+const defaultIntentLimiter = new MembershipRateLimiter(10);
 
 function json(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), {
@@ -123,6 +132,10 @@ export async function handleMembershipSessionRoute(
   }
 
   if (path === `${MEMBERSHIP_PREFIX}/intent` && request.method === "POST") {
+    const limiter = deps.intentLimiter ?? defaultIntentLimiter;
+    if (!limiter.check(session.userId)) {
+      return json(429, { ok: false, error: "rate_limited" });
+    }
     const raw = await readBodyCapped(request, maxBodyBytes("intent"));
     if (raw === null) return json(413, { ok: false, error: "body_too_large" });
     let body: { package_id?: unknown };

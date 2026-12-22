@@ -3,6 +3,7 @@ import {
   findForbiddenField,
   inspectMembershipRequest,
   isMembershipPath,
+  membershipDenyResponse,
   MembershipRateLimiter,
   readBodyCapped,
 } from "../../src/lib/membership-firewall";
@@ -136,5 +137,13 @@ describe("membership firewall gate", () => {
     expect(await readBodyCapped(big, 16)).toBeNull();
     const exact = new Request("https://x.example/", { method: "POST", body: "x".repeat(16) });
     expect(await readBodyCapped(exact, 16)).toBe("x".repeat(16));
+  });
+
+  it("deny responses are private and CORS-free (no denial oracle)", async () => {
+    const res = membershipDenyResponse(404, "not_found");
+    expect(res.status).toBe(404);
+    expect(res.headers.get("access-control-allow-origin")).toBeNull();
+    expect(res.headers.get("cache-control")).toBe("private, no-store");
+    expect(((await res.json()) as any).error).toBe("not_found");
   });
 });

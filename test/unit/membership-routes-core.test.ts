@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { MembershipRateLimiter } from "../../src/lib/membership-firewall";
 import {
   handleMembershipSessionRoute,
   handleMembershipWebhook,
@@ -109,5 +110,32 @@ describe("membership narrow routes", () => {
       post("/cockpit/api/membership/webhook", "x".repeat(300_000),
         { "stripe-signature": "good" }), wired);
     expect(bigWebhook.status).toBe(413);
+  });
+
+  it("intent brake is per session user, status unaffected", async () => {
+    const url = new URL("https://brain.333200.xyz/cockpit/api/membership/intent");
+    const limited = {
+      ...deps,
+      enabledChannels: ["stripe"],
+      intentLimiter: new MembershipRateLimiter(3),
+    };
+    const spammer = { userId: "usr-spam", role: "member" as const, exp: 9999999999 };
+    for (let i = 0; i < 3; i++) {
+      const res = await handleMembershipSessionRoute(
+        post("/cockpit/api/membership/intent", { package_id: "pkg_priced" }), url, spammer, limited);
+      expect(res?.status).toBe(201);
+    }
+    const fourth = await handleMembershipSessionRoute(
+      post("/cockpit/api/membership/intent", { package_id: "pkg_priced" }), url, spammer, limited);
+    expect(fourth?.status).toBe(429);
+    // Another account is not starved by the spammer's brake.
+    const other = await handleMembershipSessionRoute(
+      post("/cockpit/api/membership/intent", { package_id: "pkg_priced" }), url, session, limited);
+    expect(other?.status).toBe(201);
+    // Status reads do not consume the intent brake.
+    const statusUrl = new URL("https://brain.333200.xyz/cockpit/api/membership/status");
+    const status = await handleMembershipSessionRoute(
+      req("/cockpit/api/membership/status"), statusUrl, spammer, limited);
+    expect(status?.status).toBe(200);
   });
 });

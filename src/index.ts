@@ -30,7 +30,7 @@ import { defaultHandler } from "./routes";
 import { classifyD1DailyLimitError, dailyLimitMcpResponse, dailyLimitRestResponse } from "./lib/daily-limit";
 import { json } from "./lib/http";
 import { withSecurityHeaders } from "./lib/security-headers";
-import { inspectMembershipRequest, isMembershipPath, MembershipRateLimiter, MEMBERSHIP_ROUTES, readBodyCapped } from "./lib/membership-firewall";
+import { inspectMembershipRequest, isMembershipPath, membershipDenyResponse, MembershipRateLimiter, MEMBERSHIP_ROUTES, readBodyCapped } from "./lib/membership-firewall";
 import { COCKPIT_COOKIE } from "./lib/cockpit-gate-core";
 import { ScopeWriteError, ScopeReadError } from "./lib/scope";
 
@@ -111,7 +111,7 @@ export default {
       if (isMembershipPath(url.pathname)) {
         const ip = req.headers.get("cf-connecting-ip") ?? "unknown";
         if (!membershipLimiter.check(ip)) {
-          return withSecurityHeaders(json({ ok: false, error: "rate_limited" }, 429), req.url);
+          return withSecurityHeaders(membershipDenyResponse(429, "rate_limited"), req.url);
         }
         // Case-insensitive route match (the gate lowercases paths, so an
         // uppercase INTENT must not skip the smuggled-field scan), and the
@@ -149,7 +149,7 @@ export default {
           body,
         });
         if (!verdict.allow) {
-          return withSecurityHeaders(json({ ok: false, error: verdict.reason }, verdict.status), req.url);
+          return withSecurityHeaders(membershipDenyResponse(verdict.status, verdict.reason), req.url);
         }
       }
       if (url.pathname === "/oauth/register" && req.method === "POST") {

@@ -220,6 +220,21 @@ export async function readBodyCapped(
   return buf === null ? null : new TextDecoder().decode(buf);
 }
 
+/** Denial response for the membership prefix: private and CORS-free.
+ *  The shared json() helper adds Access-Control-Allow-Origin: *, which
+ *  would let any origin read membership denial oracles (which fields /
+ *  paths are refused) from a browser; the membership surface is hidden
+ *  inside the mother and only the cockpit line may read it. */
+export function membershipDenyResponse(status: number, reason: string): Response {
+  return new Response(JSON.stringify({ ok: false, error: reason }), {
+    status,
+    headers: {
+      "content-type": "application/json",
+      "cache-control": "private, no-store",
+    },
+  });
+}
+
 /** Per-isolate burst brake: fixed window, keyed by caller-supplied id hash.
  *  The table is bounded: an IP spray must not grow isolate memory without
  *  limit, so expired windows are swept and the oldest entry is evicted. */

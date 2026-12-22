@@ -190,4 +190,34 @@ describe("membership narrow routes", () => {
       req("/cockpit/api/membership/status"), statusUrl, spammer, limited);
     expect(status?.status).toBe(200);
   });
+
+  it("status brake is per session user, dedupes feature fan-out", async () => {
+    const statusUrl = new URL("https://brain.333200.xyz/cockpit/api/membership/status");
+    let canUseCalls = 0;
+    const limited = {
+      ...deps,
+      features: ["chart_basic", "chart_basic", "matrix_social"],
+      canUse: async (feature: string) => {
+        canUseCalls += 1;
+        return { allowed: false, feature, price: null };
+      },
+      statusLimiter: new MembershipRateLimiter(2),
+    };
+    const spammer = { userId: "usr-status-spam", role: "member" as const, exp: 9999999999 };
+    for (let i = 0; i < 2; i++) {
+      const res = await handleMembershipSessionRoute(
+        req("/cockpit/api/membership/status"), statusUrl, spammer, limited);
+      expect(res?.status).toBe(200);
+    }
+    // Duplicate feature names fan out once per call, not twice.
+    expect(canUseCalls).toBe(4);
+    const third = await handleMembershipSessionRoute(
+      req("/cockpit/api/membership/status"), statusUrl, spammer, limited);
+    expect(third?.status).toBe(429);
+    expect(third?.headers.get("access-control-allow-origin")).toBeNull();
+    // Another account is not starved by the spammer's brake.
+    const other = await handleMembershipSessionRoute(
+      req("/cockpit/api/membership/status"), statusUrl, session, limited);
+    expect(other?.status).toBe(200);
+  });
 });

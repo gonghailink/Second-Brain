@@ -52,9 +52,17 @@ export interface MembershipRouteDeps {
    *  starving many accounts) create checkout intents unbounded once
    *  pricing opens; the session user is the accountable key. */
   intentLimiter?: { check(key: string): boolean };
+  /** Per-user status brake; injectable for tests. Default: shared
+   *  per-isolate limiter, 60 status reads/minute/session user. Status
+   *  fans out to one canUse backend read per feature, so the gate's
+   *  per-IP brake alone lets one account rotating IPs hammer the
+   *  entitlement backend (D1 reads) unbounded; the session user is
+   *  the accountable key, same as intent. */
+  statusLimiter?: { check(key: string): boolean };
 }
 
 const defaultIntentLimiter = new MembershipRateLimiter(10);
+const defaultStatusLimiter = new MembershipRateLimiter(60);
 
 /** Payment channels the mother actually knows how to settle. The env
  *  hot-plug list is operator-typed: a typo or a stale name must not be
@@ -153,9 +161,15 @@ export async function handleMembershipSessionRoute(
   const path = url.pathname.toLowerCase();
 
   if (path === `${MEMBERSHIP_PREFIX}/status` && request.method === "GET") {
+    const limiter = deps.statusLimiter ?? defaultStatusLimiter;
+    if (!limiter.check(session.userId)) {
+      return json(429, { ok: false, error: "rate_limited" });
+    }
     const features: Record<string, unknown> = {};
     try {
-      for (const feature of deps.features) {
+      // Dedupe before fan-out: a duplicated feature name in config must
+      // not multiply backend reads per status call.
+      for (const feature of new Set(deps.features)) {
         features[feature] = await deps.canUse(feature, session);
       }
     } catch {

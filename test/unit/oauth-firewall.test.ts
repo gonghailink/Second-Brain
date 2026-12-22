@@ -1,0 +1,142 @@
+/**
+ * OAuth face firewall: authorize password brake + capped body, register
+ * brake + capped body. Registry: docs/firewall-registry/README.md.
+ */
+import { describe, it, expect, vi } from "vitest";
+import {
+  checkOAuthAuthorizeBrake,
+  checkOAuthRegisterBrake,
+  oauthDenyResponse,
+  parseAuthorizePassword,
+  OAUTH_AUTHORIZE_LIMIT_PER_MINUTE,
+  OAUTH_REGISTER_LIMIT_PER_MINUTE,
+} from "../../src/lib/oauth-firewall";
+import { MembershipRateLimiter } from "../../src/lib/membership-firewall";
+import { augmentOAuthRegistrationRequest, CURSOR_MCP_REDIRECT_URIS } from "../../src/oauth/register";
+import { handleOAuthAuthorize } from "../../src/oauth/authorize";
+import { makeTestEnv } from "../helpers/make-env";
+import type { Env } from "../../src/env";
+
+function req(ip: string, path = "/oauth/authorize") {
+  return new Request(`http://localhost${path}`, {
+    method: "POST",
+    headers: { "cf-connecting-ip": ip },
+  });
+}
+
+describe("oauth brakes", () => {
+  it("authorize brake allows the limit then refuses, per IP", () => {
+    const limiter = new MembershipRateLimiter(OAUTH_AUTHORIZE_LIMIT_PER_MINUTE);
+    for (let i = 0; i < OAUTH_AUTHORIZE_LIMIT_PER_MINUTE; i++) {
+      expect(checkOAuthAuthorizeBrake(req("203.0.113.1"), limiter)).toBe(true);
+    }
+    expect(checkOAuthAuthorizeBrake(req("203.0.113.1"), limiter)).toBe(false);
+    expect(checkOAuthAuthorizeBrake(req("203.0.113.2"), limiter)).toBe(true);
+  });
+
+  it("register brake allows the limit then refuses, per IP", () => {
+    const limiter = new MembershipRateLimiter(OAUTH_REGISTER_LIMIT_PER_MINUTE);
+    for (let i = 0; i < OAUTH_REGISTER_LIMIT_PER_MINUTE; i++) {
+      expect(checkOAuthRegisterBrake(req("203.0.113.3", "/oauth/register"), limiter)).toBe(true);
+    }
+    expect(checkOAuthRegisterBrake(req("203.0.113.3", "/oauth/register"), limiter)).toBe(false);
+    expect(checkOAuthRegisterBrake(req("203.0.113.4", "/oauth/register"), limiter)).toBe(true);
+  });
+
+  it("deny response is private no-store, 429 carries Retry-After, no CORS wildcard", () => {
+    const res = oauthDenyResponse(429, "rate_limited");
+    expect(res.headers.get("cache-control")).toBe("private, no-store");
+    expect(res.headers.get("retry-after")).toBe("60");
+    expect(res.headers.get("access-control-allow-origin")).toBeNull();
+  });
+});
+
+describe("parseAuthorizePassword", () => {
+  function post(body: string) {
+    return new Request("http://localhost/oauth/authorize", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body,
+    });
+  }
+
+  it("reads and trims the password", async () => {
+    expect(await parseAuthorizePassword(post("password=%20secret%20"))).toBe("secret");
+  });
+
+  it("missing field is empty, not null", async () => {
+    expect(await parseAuthorizePassword(post("other=1"))).toBe("");
+  });
+
+  it("oversize body refuses instead of unbounded formData", async () => {
+    expect(await parseAuthorizePassword(post(`password=${"x".repeat(5000)}`))).toBeNull();
+  });
+
+  it("password over 512 chars refuses, exactly 512 passes", async () => {
+    expect(await parseAuthorizePassword(post(`password=${"x".repeat(513)}`))).toBeNull();
+    expect(await parseAuthorizePassword(post(`password=${"x".repeat(512)}`))).toBe("x".repeat(512));
+  });
+});
+
+describe("augmentOAuthRegistrationRequest body cap", () => {
+  it("oversize registration body returns null (413 upstream), no KV-bound request built", async () => {
+    const res = await augmentOAuthRegistrationRequest(new Request("http://localhost/oauth/register", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ client_name: "x".repeat(20_000), redirect_uris: [] }),
+    }));
+    expect(res).toBeNull();
+  });
+
+  it("normal registration still merges the Cursor redirect URIs", async () => {
+    const res = await augmentOAuthRegistrationRequest(new Request("http://localhost/oauth/register", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ client_name: "c", redirect_uris: ["https://a.example/cb"] }),
+    }));
+    expect(res).not.toBeNull();
+    const body = await res!.json() as any;
+    expect(body.redirect_uris).toContain("https://a.example/cb");
+    for (const uri of CURSOR_MCP_REDIRECT_URIS) expect(body.redirect_uris).toContain(uri);
+  });
+
+  it("non-JSON body passes through for the provider to refuse in its own shape", async () => {
+    const original = new Request("http://localhost/oauth/register", {
+      method: "POST",
+      headers: { "Content-Type": "text/plain" },
+      body: "not json",
+    });
+    const res = await augmentOAuthRegistrationRequest(original);
+    expect(res).not.toBeNull();
+    expect(await res!.text()).toBe("not json");
+  });
+});
+
+describe("handleOAuthAuthorize brake wiring", () => {
+  it("the 11th password POST from one IP is 429 before any provider/D1 work", async () => {
+    const env = makeTestEnv() as Env;
+    const parseAuthRequest = vi.fn().mockResolvedValue({ clientId: "client-1", scope: [] });
+    (env as any).OAUTH_PROVIDER = {
+      parseAuthRequest,
+      lookupClient: vi.fn().mockResolvedValue({}),
+      completeAuthorization: vi.fn().mockResolvedValue({ redirectTo: "https://client.example/cb" }),
+    };
+    const post = () => new Request("http://localhost/oauth/authorize", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/x-www-form-urlencoded",
+        "cf-connecting-ip": "198.51.100.77",
+      },
+      body: "password=wrong",
+    });
+    for (let i = 0; i < OAUTH_AUTHORIZE_LIMIT_PER_MINUTE; i++) {
+      const res = await handleOAuthAuthorize(post(), env);
+      expect(res.status).toBe(401);
+    }
+    const callsBefore = parseAuthRequest.mock.calls.length;
+    const blocked = await handleOAuthAuthorize(post(), env);
+    expect(blocked.status).toBe(429);
+    expect(blocked.headers.get("cache-control")).toBe("private, no-store");
+    expect(parseAuthRequest.mock.calls.length).toBe(callsBefore);
+  });
+});

@@ -25,6 +25,7 @@ import { resolveConfig } from "./config";
 import { resolveIdentityFromToken } from "./lib/identity";
 import { apiHandler } from "./mcp/handler";
 import { augmentOAuthRegistrationRequest } from "./oauth/register";
+import { checkOAuthRegisterBrake, oauthDenyResponse } from "./lib/oauth-firewall";
 import { ensureOAuthNoExpiryMigration } from "./oauth/no-expiry-migration";
 import { defaultHandler } from "./routes";
 import { classifyD1DailyLimitError, dailyLimitMcpResponse, dailyLimitRestResponse } from "./lib/daily-limit";
@@ -153,7 +154,16 @@ export default {
         }
       }
       if (url.pathname === "/oauth/register" && req.method === "POST") {
+        // Firewall: unauthenticated registration writes a never-expiring
+        // KV client record per acceptance — per-IP brake before any KV
+        // work, body cap inside the augment step (registry: OAuth face).
+        if (!checkOAuthRegisterBrake(req)) {
+          return withSecurityHeaders(oauthDenyResponse(429, "rate_limited"), req.url);
+        }
         const augmented = await augmentOAuthRegistrationRequest(req);
+        if (augmented === null) {
+          return withSecurityHeaders(oauthDenyResponse(413, "payload_too_large"), req.url);
+        }
         return withSecurityHeaders(await oauthProvider.fetch(augmented, env as any, ctx), req.url);
       }
       return withSecurityHeaders(await oauthProvider.fetch(req, env as any, ctx), req.url);

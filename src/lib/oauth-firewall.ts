@@ -1,0 +1,73 @@
+/**
+ * OAuth face firewall (registry: docs/firewall-registry/README.md).
+ *
+ * The cockpit login face has a per-IP brake, but the OAuth authorize
+ * password POST — which accepts the deployment-wide AUTH_TOKEN or any
+ * member token — had none: unlimited online guessing, each attempt
+ * burning a D1 identity lookup, with an unbounded formData() read.
+ * Dynamic client registration (/oauth/register) is unauthenticated by
+ * design and every accepted registration writes a KV client record that
+ * never expires (clientRegistrationTTL is undefined), so unbraked spray
+ * is unbounded KV writes; its body was also read unbounded.
+ *
+ * Brakes are per-isolate burst protection (same MembershipRateLimiter
+ * the membership/cockpit faces use), keyed by cf-connecting-ip only —
+ * the edge-set header, never a client-supplied forwarding header.
+ * Distributed quota still belongs to CF edge rules (commander, unset).
+ */
+import { MembershipRateLimiter, readBodyCapped } from "./membership-firewall";
+
+export const OAUTH_AUTHORIZE_LIMIT_PER_MINUTE = 10;
+export const OAUTH_REGISTER_LIMIT_PER_MINUTE = 10;
+export const OAUTH_AUTHORIZE_MAX_BODY_BYTES = 4096;
+export const OAUTH_REGISTER_MAX_BODY_BYTES = 16_384;
+export const OAUTH_PASSWORD_MAX_CHARS = 512;
+
+const authorizeLimiter = new MembershipRateLimiter(OAUTH_AUTHORIZE_LIMIT_PER_MINUTE);
+const registerLimiter = new MembershipRateLimiter(OAUTH_REGISTER_LIMIT_PER_MINUTE);
+
+export function oauthClientIp(request: Request): string {
+  return request.headers.get("cf-connecting-ip") ?? "unknown";
+}
+
+export function checkOAuthAuthorizeBrake(
+  request: Request,
+  limiter: MembershipRateLimiter = authorizeLimiter,
+): boolean {
+  return limiter.check(oauthClientIp(request));
+}
+
+export function checkOAuthRegisterBrake(
+  request: Request,
+  limiter: MembershipRateLimiter = registerLimiter,
+): boolean {
+  return limiter.check(oauthClientIp(request));
+}
+
+/** Private, no-store denial — OAuth refusals never enter a cache and
+ *  never carry the shared CORS wildcard. */
+export function oauthDenyResponse(status: number, error: string): Response {
+  return new Response(JSON.stringify({ ok: false, error }), {
+    status,
+    headers: {
+      "Content-Type": "application/json",
+      "Cache-Control": "private, no-store",
+      ...(status === 429 ? { "Retry-After": "60" } : {}),
+    },
+  });
+}
+
+/**
+ * Read the authorize password from a capped urlencoded body (the login
+ * form's default encoding). Returns the trimmed password ("" when the
+ * field is absent), or null when the body exceeds the cap or the
+ * password exceeds the length bound — callers refuse, never truncate
+ * a credential into a different one.
+ */
+export async function parseAuthorizePassword(request: Request): Promise<string | null> {
+  const raw = await readBodyCapped(request, OAUTH_AUTHORIZE_MAX_BODY_BYTES);
+  if (raw === null) return null;
+  const password = (new URLSearchParams(raw).get("password") ?? "").trim();
+  if (password.length > OAUTH_PASSWORD_MAX_CHARS) return null;
+  return password;
+}

@@ -1,8 +1,15 @@
 import type { Env } from "../env";
 import { resolveIdentityFromToken } from "../lib/identity";
 import { authorizeErrorHint, authorizeErrorHtml, loginHtml } from "./pages";
+import { checkOAuthAuthorizeBrake, oauthDenyResponse, parseAuthorizePassword } from "../lib/oauth-firewall";
 
 export async function handleOAuthAuthorize(request: Request, env: Env): Promise<Response> {
+  // Firewall (docs/firewall-registry/README.md): the password POST accepts
+  // the AUTH_TOKEN or any member token, so it gets the same per-IP brake
+  // discipline as the cockpit login face — checked before any KV/D1 work.
+  if (request.method === "POST" && !checkOAuthAuthorizeBrake(request)) {
+    return oauthDenyResponse(429, "rate_limited");
+  }
   let oauthReq: any;
   try {
     // workers-oauth-provider mis-parses POST bodies; pass a URL-only GET clone
@@ -17,8 +24,8 @@ export async function handleOAuthAuthorize(request: Request, env: Env): Promise<
     });
   }
   if (request.method === "POST") {
-    const form = await request.formData();
-    const password = String(form.get("password") ?? "").trim();
+    const password = await parseAuthorizePassword(request);
+    if (password === null) return oauthDenyResponse(413, "payload_too_large");
     let grantUserId = "owner";
     let propsUserId = "owner";
     if (password !== env.AUTH_TOKEN) {

@@ -49,6 +49,22 @@ export async function lookupActorLabels(env: Env, actorIds: string[]): Promise<M
 }
 
 /**
+ * Whether resolveActorLabel will actually read the lookup map for this
+ * row: system source, the viewer's own row, and an empty actor all
+ * resolve before the map is touched, so their ids must not be sent to
+ * lookupActorLabels — on the unbraked plain-get / unfiltered-list
+ * faces that query was a D1 read per call for a label already known.
+ */
+export function actorLabelNeedsLookup(
+  actorId: string,
+  opts?: { viewerId?: string; source?: string },
+): boolean {
+  if (opts?.source && SYSTEM_SOURCES.has(opts.source.toLowerCase())) return false;
+  if (!actorId) return false;
+  return actorId !== opts?.viewerId;
+}
+
+/**
  * Turn an actor_id (+ optional source) into a human label for recall, lists, and
  * entry detail. Empty actor_id is the legacy single-owner brain — "Owner".
  */

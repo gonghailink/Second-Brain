@@ -13,7 +13,7 @@ import { getTrashedEntry } from "../memory/trash";
 import { revertEntry, undoGroup, undoGroupMcpReply, goneMessage, prunedMessage, restoredMessage, revertedMessage, unreadableMessage } from "../memory/undo";
 import { moveEntry, restampVectorWorkspace } from "../capture/share";
 import { auditEvent, type ChangeContext } from "../lib/audit";
-import { channelNoun, lookupActorLabels, resolveActorFilter, resolveActorLabel } from "../lib/actors";
+import { actorLabelNeedsLookup, channelNoun, lookupActorLabels, resolveActorFilter, resolveActorLabel } from "../lib/actors";
 import { readEntryVersion } from "../memory/history-view";
 import { createEdge, deleteEdge, edgeLabel, isValidEdgeType, kindMismatchMessage, kindOfRow, kindsAllowEdge, CROSS_WORKSPACE_LINK_MESSAGE } from "../graph/edges";
 import { EDGE_TYPES } from "../graph/types";
@@ -281,7 +281,20 @@ async function labelsForRows(
 ): Promise<(row: Record<string, any>) => string | null> {
   const company = rows.filter((r) => layerOfRow(identity, r) === "company");
   if (!company.length) return () => null;
-  const map = await lookupActorLabels(env, company.map((r) => String(r.actor_id ?? "")));
+  // Firewall (registry: expensive-read brake): own/system/legacy
+  // labels resolve without the map (actorLabelNeedsLookup), so only
+  // ids whose name actually comes from users are looked up — plain
+  // get and unfiltered list_recent are unbraked, and a page of only
+  // own rows paid this D1 read per call for "You".
+  const map = await lookupActorLabels(
+    env,
+    company
+      .filter((r) => actorLabelNeedsLookup(String(r.actor_id ?? ""), {
+        viewerId: identity?.userId,
+        source: String(r.source ?? ""),
+      }))
+      .map((r) => String(r.actor_id ?? "")),
+  );
   return (row) =>
     layerOfRow(identity, row) === "company"
       ? resolveActorLabel(String(row.actor_id ?? ""), map, {

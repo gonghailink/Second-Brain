@@ -7,7 +7,7 @@ import { CORS_HEADERS, intParam, json, readWorkspaceParam, readTeamQueryParam } 
 import { requireIdentity, type Identity } from "../lib/identity";
 import { assertCanMutateEntry } from "../lib/entry-access";
 import { layerOf, scopeWhereForRead, readScopeWorkspaces } from "../lib/scope";
-import { lookupActorLabels, resolveActorFilter, resolveActorLabel } from "../lib/actors";
+import { actorLabelNeedsLookup, lookupActorLabels, resolveActorFilter, resolveActorLabel } from "../lib/actors";
 import { KIND_VALUES, type MemoryKind } from "../memory/kind";
 import { recallEntries } from "../recall/search";
 import type { StandingFire } from "../recall/types";
@@ -125,9 +125,18 @@ export async function handleRecallRoutes(
     // Each row reports its layer so the dashboard can badge cards and offer
     // share/unshare without knowing the caller's workspace ids itself.
     const companyRows = rows.filter((r) => layerOf(identity, r.workspace_id) === "company");
+    // Firewall (registry: expensive-read brake): same lazy label
+    // lookup as MCP labelsForRows — own/system/legacy labels never
+    // read the map, and unfiltered /list is unbraked, so only ids
+    // whose name comes from users are looked up.
     const labelMap = await lookupActorLabels(
       env,
-      companyRows.map((r) => String(r.actor_id ?? "")),
+      companyRows
+        .filter((r) => actorLabelNeedsLookup(String(r.actor_id ?? ""), {
+          viewerId: identity.userId,
+          source: String(r.source ?? ""),
+        }))
+        .map((r) => String(r.actor_id ?? "")),
     );
     return json(rows.map((r) => {
       const layer = layerOf(identity, r.workspace_id);

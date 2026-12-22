@@ -168,9 +168,13 @@ describe("GET /list?actor= — narrowing the shared layer by author", () => {
     // Identity resolution reads `users` and `memberships` on every request; the
     // roster does too, and is told apart by its own three-column projection.
     // Nothing beyond what an unfiltered listing already costs may appear here.
+    // The me page is in fact one statement CHEAPER now: its only company
+    // row is Alice's own, whose "You" label needs no users lookup, while
+    // the unfiltered page still looks Bob's name up (actor-label lazy).
     const roster = withMe.filter((s) => s.includes("u.name AS name"));
     expect(roster).toEqual([]);
-    expect(withMe.length).toBe(withoutFilter.length);
+    expect(withMe.filter((s) => /SELECT id, name\s+FROM users WHERE id IN/.test(s))).toEqual([]);
+    expect(withMe.length).toBeLessThanOrEqual(withoutFilter.length);
   });
 
   it("rejects a name nobody on the team answers to", async () => {

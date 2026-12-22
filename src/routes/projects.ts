@@ -18,7 +18,7 @@ import {
 } from "../projects/registry";
 import { PROJECT_TAG_PREFIX } from "../tags/system";
 import { writeContextFor } from "./capture";
-import { checkEntryWriteBrake, checkProjectCountsBrake, expensiveReadDenyResponse } from "../lib/expensive-read-firewall";
+import { checkEntryWriteBrake, checkProjectCountsBrake, isEntryWriteBlocked, expensiveReadDenyResponse } from "../lib/expensive-read-firewall";
 
 const PROJECT_PATH = /^\/projects\/([^/]+)$/;
 /** Rows the counts scan may read; past it the tally is flagged approximate. */
@@ -96,23 +96,52 @@ async function tallyMembers(env: Env, identity: Identity, opts: { layer?: "perso
  * as a capture's would. Without them the slug must be unambiguous among the caller's
  * readable rows, so a company project is editable without restating its layer.
  */
-async function targetWorkspace(env: Env, identity: Identity, url: URL, slug: string): Promise<string | Response> {
+type TargetWorkspace =
+  | { workspaceId: string }
+  // paidRead: the refusal cost a config/registry read, so it counts
+  // against the entry-write brake (see the PATCH/DELETE faces below);
+  // a cheap parameter refusal paid nothing and burns no allowance.
+  | { response: Response; paidRead: boolean };
+
+async function targetWorkspace(env: Env, identity: Identity, url: URL, slug: string): Promise<TargetWorkspace> {
   const workspace = url.searchParams.get("workspace") ?? undefined;
   const team = url.searchParams.get("team") ?? undefined;
   if (workspace !== undefined && workspace !== "personal" && workspace !== "company") {
-    return json({ ok: false, error: 'workspace must be "personal" or "company"' }, 400);
+    return { response: json({ ok: false, error: 'workspace must be "personal" or "company"' }, 400), paidRead: false };
   }
   if (workspace !== undefined || team !== undefined) {
     // A bare team implies the company layer.
     const writeCtx = await writeContextFor(env, identity, workspace ?? "company", team);
-    return writeCtx instanceof Response ? writeCtx : writeCtx.workspaceId;
+    return writeCtx instanceof Response
+      ? { response: writeCtx, paidRead: true }
+      : { workspaceId: writeCtx.workspaceId };
   }
   const rows = await getProject(env.DB, readScopeWorkspaces(identity), slug);
-  if (rows.length === 0) return json({ ok: false, error: `unknown project "${slug}"` }, 404);
+  if (rows.length === 0) return { response: json({ ok: false, error: `unknown project "${slug}"` }, 404), paidRead: true };
   if (rows.length > 1) {
-    return json({ ok: false, error: `project "${slug}" exists in more than one workspace; pass workspace (and team)` }, 400);
+    return { response: json({ ok: false, error: `project "${slug}" exists in more than one workspace; pass workspace (and team)` }, 400), paidRead: true };
   }
-  return rows[0].workspace_id;
+  return { workspaceId: rows[0].workspace_id };
+}
+
+/**
+ * Firewall (registry: expensive-read brake): the project write
+ * faces resolve their target ahead of the entry-write brake —
+ * PATCH/DELETE pay a getProject registry read for an unknown or
+ * ambiguous slug, POST pays a resolveConfig KV read in
+ * writeContextFor — and the no-work answers returned before the
+ * brake, so looping invented slugs burned a read per call and the
+ * bucket never spent. Peek a spent bucket before the resolution
+ * read; count paid-read refusals against the shared bucket (same
+ * calibre as the target-row miss brake). Returns the response to
+ * send, or null to proceed.
+ */
+function peekProjectWrite(userId: string): Response | null {
+  return isEntryWriteBlocked(userId) ? expensiveReadDenyResponse() : null;
+}
+
+function countProjectWriteMiss(userId: string, response: Response): Response {
+  return checkEntryWriteBrake(userId) ? response : expensiveReadDenyResponse();
 }
 
 function decodeSlug(raw: string): string | Response {
@@ -179,8 +208,10 @@ export async function handleProjectsRoutes(
     if (body.workspace !== undefined && body.workspace !== "personal" && body.workspace !== "company") {
       return json({ ok: false, error: 'workspace must be "personal" or "company"' }, 400);
     }
+    const peeked = peekProjectWrite(auth.userId);
+    if (peeked) return peeked;
     const writeCtx = await writeContextFor(env, auth, body.workspace, body.team);
-    if (writeCtx instanceof Response) return writeCtx;
+    if (writeCtx instanceof Response) return countProjectWriteMiss(auth.userId, writeCtx);
 
     // Firewall (registry: registry-write brake): project create
     // writes a D1 row plus an audit event and had no brake — one
@@ -212,8 +243,13 @@ export async function handleProjectsRoutes(
     let body: ProjectPatch;
     try { body = await request.json(); } catch { return json({ ok: false, error: "Invalid JSON" }, 400); }
     if (body === null || typeof body !== "object" || Array.isArray(body)) return json({ ok: false, error: "Invalid JSON" }, 400);
-    const target = await targetWorkspace(env, auth, url, slug);
-    if (target instanceof Response) return target;
+    const peeked = peekProjectWrite(auth.userId);
+    if (peeked) return peeked;
+    const resolved = await targetWorkspace(env, auth, url, slug);
+    if ("response" in resolved) {
+      return resolved.paidRead ? countProjectWriteMiss(auth.userId, resolved.response) : resolved.response;
+    }
+    const target = resolved.workspaceId;
 
     // Only the four editable fields count; anything else in the body is ignored.
     const patch: ProjectPatch = {};
@@ -238,8 +274,13 @@ export async function handleProjectsRoutes(
     if (auth instanceof Response) return auth;
     const slug = decodeSlug(item[1]);
     if (slug instanceof Response) return slug;
-    const target = await targetWorkspace(env, auth, url, slug);
-    if (target instanceof Response) return target;
+    const peeked = peekProjectWrite(auth.userId);
+    if (peeked) return peeked;
+    const resolved = await targetWorkspace(env, auth, url, slug);
+    if ("response" in resolved) {
+      return resolved.paidRead ? countProjectWriteMiss(auth.userId, resolved.response) : resolved.response;
+    }
+    const target = resolved.workspaceId;
 
     // Firewall (registry: registry-write brake): same bucket and
     // order as create — after target resolution, before the write.

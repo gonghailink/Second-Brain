@@ -1,0 +1,42 @@
+{
+  "README.md": {
+    "bytes": 1359,
+    "sha256": "0b6f4d6c8c7955e0b015973a2c01de6e6ce7af320a9ec7c7ed6f55852ce7cc6b"
+  },
+  "cockpit-membership.png": {
+    "bytes": 238169,
+    "sha256": "1a81db5a518757d0b53d07092744084534512542a39bbf486d50edd34d5e4b35"
+  },
+  "cockpit.mjs": {
+    "bytes": 10943,
+    "sha256": "c9be8587c4a8d38bb4a858947cd8d380d69a8cfac0adcbc24194228b29124fbd"
+  },
+  "entitlement-migration.sql": {
+    "bytes": 5232,
+    "sha256": "9b8545abaf7b15b46217d5807750d008ef687eafe56103d8ee62c2d18e357cdd"
+  },
+  "membership-backend.mjs": {
+    "bytes": 10827,
+    "sha256": "5b036dfbf23b9e852a627d0a03e3fdf5a1d608f4e19009172f500c6d7f48accf"
+  },
+  "membership-column-zh.html": {
+    "bytes": 7902,
+    "sha256": "f2e49be69176454ff146d6ec8a622eba85c8e2249baafba0695b4d56b0e42823"
+  },
+  "panel-data.json": {
+    "bytes": 3272,
+    "sha256": "e24ad58eb8a5fa7052dac3e4ac588ae228c332cdfb0f8c2881a4b8f90577b2bc"
+  },
+  "panel20-server.mjs": {
+    "bytes": 7303,
+    "sha256": "b6d753880fbbb46c0f7adddb147edbdcc6b45a99f98d3087eadb906ce7da2223"
+  },
+  "test-cockpit.mjs": {
+    "bytes": 4219,
+    "sha256": "bc6c3df204c2d3958e2fe06a59a760b4d881f176acae7b62e36c02a1ef25c470"
+  },
+  "test-panel20.mjs": {
+    "bytes": 4763,
+    "sha256": "4156a6029a3cda1d7adea38845c9622ed028a5fd2a7f4dc2328039069fe198e9"
+  }
+}

@@ -195,7 +195,14 @@ export async function handleMembershipSessionRoute(
     const entry = deps.catalogue.find((e) => e.packageId === packageId);
     if (!entry) return json(404, { ok: false, error: "unknown_package" });
     // Pricing undecided or no channel hot-plugged in: refuse, grant nothing.
-    if (entry.price === null) {
+    // A non-null price is not automatically a sane price: a catalogue
+    // misconfiguration (0 / negative / NaN / Infinity) must fail closed
+    // the same way, never mint a free or nonsense checkout intent.
+    if (
+      entry.price === null ||
+      !Number.isFinite(entry.price) ||
+      entry.price <= 0
+    ) {
       return json(503, { ok: false, error: "pricing_not_set", price: null });
     }
     const channels = sanitizeEnabledChannels(deps.enabledChannels);

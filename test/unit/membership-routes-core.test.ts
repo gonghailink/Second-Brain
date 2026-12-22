@@ -60,6 +60,22 @@ describe("membership narrow routes", () => {
     expect(((await open!.json()) as any).granted).toBe(false);
   });
 
+  it("intent refuses insane catalogue prices even when channel open", async () => {
+    const url = new URL("https://brain.333200.xyz/cockpit/api/membership/intent");
+    for (const price of [0, -100, Number.NaN, Number.POSITIVE_INFINITY]) {
+      const bad = {
+        ...deps,
+        intentLimiter: new MembershipRateLimiter(100),
+        enabledChannels: ["stripe"],
+        catalogue: [{ packageId: "pkg_bad", features: ["matrix_social"], price }],
+      };
+      const res = await handleMembershipSessionRoute(
+        post("/cockpit/api/membership/intent", { package_id: "pkg_bad" }), url, session, bad);
+      expect(res?.status).toBe(503);
+      expect(((await res!.json()) as any).granted).toBeUndefined();
+    }
+  });
+
   it("intent refuses unknown fields even when priced and channel open", async () => {
     const url = new URL("https://brain.333200.xyz/cockpit/api/membership/intent");
     const open = { ...deps, enabledChannels: ["stripe"] };

@@ -146,6 +146,17 @@ export function inspectMembershipRequest(input: {
     if (input.origin && input.selfOrigin && input.origin !== input.selfOrigin) {
       return deny(403, "cross_origin");
     }
+    // Intent is state-changing and cockpit-browser-only: a browser POST
+    // always carries Origin, so a missing Origin is not a cockpit call.
+    // Treating absent Origin as "no opinion" would let the cross-origin
+    // check be skipped entirely, leaving only a presence-only CSRF header
+    // (any value passes) between a forged request and checkout intent.
+    if (
+      route.kind === "intent" &&
+      (!input.origin || !input.selfOrigin || input.origin !== input.selfOrigin)
+    ) {
+      return deny(403, "cross_origin");
+    }
     if (route.kind === "intent" && !input.csrfHeader) return deny(403, "csrf");
   } else if (!input.signatureHeader) {
     return deny(401, "unsigned_webhook");

@@ -106,6 +106,13 @@ describe("membership firewall gate", () => {
     const intent = "/cockpit/api/membership/intent";
     expect(inspectMembershipRequest({ ...base, method: "POST", pathname: intent, hasSession: false })).toMatchObject({ status: 401 });
     expect(inspectMembershipRequest({ ...base, method: "POST", pathname: intent, origin: "https://evil.example" })).toMatchObject({ status: 403 });
+    // Missing Origin must not skip the cross-origin check on the
+    // state-changing intent route (browser POST always carries it);
+    // a presence-only CSRF header alone is not the defence.
+    expect(inspectMembershipRequest({ ...base, method: "POST", pathname: intent, origin: null })).toMatchObject({ status: 403 });
+    expect(inspectMembershipRequest({ ...base, method: "POST", pathname: intent, selfOrigin: null })).toMatchObject({ status: 403 });
+    // Status is a read: absent Origin stays allowed, mismatch still denied.
+    expect(inspectMembershipRequest({ ...base, method: "GET", pathname: "/cockpit/api/membership/status", origin: null }).allow).toBe(true);
     expect(inspectMembershipRequest({ ...base, method: "POST", pathname: intent, csrfHeader: null })).toMatchObject({ status: 403 });
     expect(inspectMembershipRequest({ ...base, method: "POST", pathname: "/cockpit/api/membership/webhook" })).toMatchObject({ status: 401 });
     expect(inspectMembershipRequest({ ...base, method: "POST", pathname: intent, contentType: "text/plain" })).toMatchObject({ status: 415 });

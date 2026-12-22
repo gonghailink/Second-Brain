@@ -95,7 +95,19 @@ export async function handleConfigRoutes(
     // it. "on" and "auto" are never blocked: the first only ever adds the
     // shared layer, and the second hands the decision back to what is actually
     // there.
+    // Firewall (registry: registry-write brake): the headcount below
+    // is a D1 read paid ahead of the entry-write brake, and the
+    // refusal returns before that brake is ever checked — looping
+    // the refused patch burned a headcount per call unbounded, the
+    // bucket never spending because the refusing branch never
+    // reached it. Count the branch against the shared bucket before
+    // the read (no-work answers that pay a read count, same calibre
+    // as the integration miss brakes); a successful "off" patch
+    // counts here once and skips the second check below.
+    let brakeCounted = false;
     if (patch.TEAM_MODE === "off") {
+      if (!checkEntryWriteBrake(auth.userId)) return expensiveReadDenyResponse();
+      brakeCounted = true;
       const activeMembers = await countActiveMembers(env);
       if (activeMembers > 1) {
         return json({
@@ -111,8 +123,9 @@ export async function handleConfigRoutes(
     // rewrites the override blob in KV on every call and had no
     // brake — one admin token looping patches burns KV writes
     // (1,000/day) at reconnect rate. Shared entry-write bucket,
-    // after body and TEAM_MODE validation, before the KV write.
-    if (!checkEntryWriteBrake(auth.userId)) return expensiveReadDenyResponse();
+    // after body and TEAM_MODE validation, before the KV write
+    // (already counted above when the TEAM_MODE headcount ran).
+    if (!brakeCounted && !checkEntryWriteBrake(auth.userId)) return expensiveReadDenyResponse();
 
     const result = await writeOverrides(env, patch as never);
     // 400 rather than 422: the message names the offending key or the invariant

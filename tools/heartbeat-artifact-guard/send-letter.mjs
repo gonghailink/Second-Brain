@@ -5,6 +5,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { checkHeartbeat } from './guard.mjs';
+import { validateLetter } from './letter-schema.mjs';
 
 export function letterRelPath(letter) {
   const ts = letter?.ts_bj ?? new Date().toISOString();
@@ -14,6 +15,8 @@ export function letterRelPath(letter) {
 
 export function sendLetter(letter, { repoRoot, previousArtifactSha = null, dryRun = false } = {}) {
   if (!letter?.id) return { ok: false, reason: 'missing-id' };
+  const schema = validateLetter(letter);
+  if (!schema.ok) return { ok: false, reason: schema.reason, schema };
   const gate = checkHeartbeat(letter, { previousArtifactSha });
   if (!gate.ok) return { ok: false, reason: gate.reason, gate };
   const rel = letterRelPath(letter);

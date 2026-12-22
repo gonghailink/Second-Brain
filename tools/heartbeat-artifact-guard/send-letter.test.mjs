@@ -6,7 +6,7 @@ import path from 'node:path';
 import { sendLetter } from './send-letter.mjs';
 
 function tmpRepo() { return fs.mkdtempSync(path.join(os.tmpdir(), 'send-letter-')); }
-const base = { from_member: 'liudi', to: 'commander', topic: 'tasks', level: 'routine', ts_bj: '2026-12-23T02:55:00+08:00' };
+const base = { from_member: 'liudi', to: 'commander', topic: 'tasks', level: 'routine', switch_word: '交付', ts_bj: '2026-12-23T02:55:00+08:00' };
 
 test('pure heartbeat refused and nothing written', () => {
   const root = tmpRepo();
@@ -22,7 +22,7 @@ test('heartbeat with artifact path written to mesh/events', () => {
 });
 test('heartbeat repeating old sha only refused', () => {
   const root = tmpRepo();
-  const r = sendLetter({ ...base, id: 'LIUDI20261223903', title: '【心跳】实物09da36a1', body: '' }, { repoRoot: root, previousArtifactSha: '09da36a1' });
+  const r = sendLetter({ ...base, id: 'LIUDI20261223903', title: '【心跳】实物09da36a1', body: '逐线补位' }, { repoRoot: root, previousArtifactSha: '09da36a1' });
   assert.equal(r.ok, false); assert.equal(r.reason, 'repeats-old-artifact-only');
 });
 test('non-heartbeat substantive letter written', () => {

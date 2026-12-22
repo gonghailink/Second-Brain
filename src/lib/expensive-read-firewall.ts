@@ -258,6 +258,16 @@
  * is latency-bound by its own batch), keyed on the single
  * deployment credential so IP rotation cannot reset it.
  * GET /migration/status is a cheap KV read and stays unbraked.
+ * POST /oauth/revoke-all is the other AUTH_TOKEN-only face and
+ * was left when migration was braked: every call pages KV list()
+ * over both the grant: and token: prefixes and deletes every key
+ * found, so a runaway script or a leaked deployment token looping
+ * it burns KV list/delete quota (1,000/day free writes) at
+ * reconnect rate. Its own bucket at 10/min (an explicit, rare
+ * security action like export), not shared with migration, so a
+ * migration drain loop can never starve the
+ * disconnect-everything control after a leak; keyed on the single
+ * deployment credential like migration.
  * Per-isolate burst brake,
  * same MembershipRateLimiter as the membership/cockpit faces;
  * distributed quota still belongs to CF edge rules (commander, unset).
@@ -292,6 +302,7 @@ export const IMPORT_LIMIT_UNITS_PER_MINUTE = 150;
 export const IMPORT_PAGE_UNIT_ROWS = 40;
 export const ENTRY_WRITE_LIMIT_PER_MINUTE = 120;
 export const MIGRATION_LIMIT_PER_MINUTE = 10;
+export const OAUTH_REVOKE_LIMIT_PER_MINUTE = 10;
 
 const exportLimiter = new MembershipRateLimiter(EXPORT_LIMIT_PER_MINUTE);
 const tagCountsLimiter = new MembershipRateLimiter(TAG_COUNTS_LIMIT_PER_MINUTE);
@@ -319,6 +330,7 @@ const integrationBatchLimiter = new MembershipRateLimiter(INTEGRATION_BATCH_LIMI
 const importLimiter = new MembershipRateLimiter(IMPORT_LIMIT_UNITS_PER_MINUTE);
 const entryWriteLimiter = new MembershipRateLimiter(ENTRY_WRITE_LIMIT_PER_MINUTE);
 const migrationLimiter = new MembershipRateLimiter(MIGRATION_LIMIT_PER_MINUTE);
+const oauthRevokeLimiter = new MembershipRateLimiter(OAUTH_REVOKE_LIMIT_PER_MINUTE);
 
 /** True when this identity may run another whole-brain export now. */
 export function checkExportBrake(
@@ -572,6 +584,18 @@ export function checkEntryWriteBrake(
  */
 export function checkMigrationBrake(
   limiter: MembershipRateLimiter = migrationLimiter,
+): boolean {
+  return limiter.check("auth-token");
+}
+
+/**
+ * True when another OAuth revoke-all may run now (POST
+ * /oauth/revoke-all). Own bucket, not shared with migration, so
+ * a migration drain cannot starve this security control; keyed
+ * on the single deployment credential like migration.
+ */
+export function checkOAuthRevokeBrake(
+  limiter: MembershipRateLimiter = oauthRevokeLimiter,
 ): boolean {
   return limiter.check("auth-token");
 }

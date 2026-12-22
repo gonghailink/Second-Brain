@@ -46,6 +46,10 @@
  */
 import type { Env } from "../env";
 import { json, requireAuth } from "../lib/http";
+import {
+  checkOAuthRevokeBrake,
+  expensiveReadDenyResponse,
+} from "../lib/expensive-read-firewall";
 
 /**
  * The key families that constitute a live OAuth connection. Everything else in
@@ -73,6 +77,13 @@ export async function handleOAuthRevokeRoutes(
   if (url.pathname === "/oauth/revoke-all" && request.method === "POST") {
     const authErr = requireAuth(request, env);
     if (authErr) return authErr;
+    // Firewall (registry: expensive-read brake): every call pages
+    // KV list() over both prefixes and deletes every key found;
+    // the requireAuth brake counts failures only, so a looping
+    // caller was unbounded. Checked after auth, ahead of any KV
+    // list/delete, on its own bucket so a migration drain cannot
+    // starve this security control.
+    if (!checkOAuthRevokeBrake()) return expensiveReadDenyResponse();
 
     let revoked = 0;
     let failed = 0;

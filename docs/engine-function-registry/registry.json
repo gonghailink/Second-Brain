@@ -1,0 +1,217 @@
+{
+  "registry": "engine-function-registry",
+  "date": "2026-12-22",
+  "ruling": "掌舵人2026-12-22 18:04 备注好各个引擎的功能，不然失忆了不知道就麻烦了",
+  "counts": {
+    "total": 20,
+    "A_bus": 17,
+    "B_isolated_execution": 3,
+    "basic": 8,
+    "advanced": 2,
+    "team_only": 9,
+    "platform_off": 1
+  },
+  "state": "本地真适配器20/20 engines26/26(2026-12-22 17:36)；生产gw 0/20未部署(部署已点头在制)；price=null",
+  "engines": [
+    {
+      "id": "health",
+      "name_zh": "健康",
+      "function_zh": "总线/引擎健康检查，团队内部面",
+      "route": "/engines/health/check",
+      "mcp_tool": "health__check",
+      "tier": "A_bus",
+      "membership_gate": "team_only",
+      "feature": null
+    },
+    {
+      "id": "semantic-column",
+      "name_zh": "意义引擎",
+      "function_zh": "本人workspace条目检索（标题/来源，不出正文）；embedding故障时关键词降级明标",
+      "route": "/engines/semantic-column/search",
+      "mcp_tool": "semantic_column__search",
+      "tier": "B_isolated_execution",
+      "membership_gate": "basic",
+      "feature": null
+    },
+    {
+      "id": "junshi",
+      "name_zh": "军师",
+      "function_zh": "炼金信号采集→判决闸：≥3带标签新鲜信号无红才过，否则待补；不卖、掌舵人终裁",
+      "route": "/engines/junshi/assess",
+      "mcp_tool": "junshi__assess",
+      "tier": "A_bus",
+      "membership_gate": "team_only",
+      "feature": null
+    },
+    {
+      "id": "chart",
+      "name_zh": "线图",
+      "function_zh": "本人数据按日出图，十二图型、八维判定色+新鲜度，只看不交易",
+      "route": "/engines/chart/render",
+      "mcp_tool": "chart__render",
+      "tier": "A_bus",
+      "membership_gate": "basic",
+      "feature": "chart_basic/advanced_charts"
+    },
+    {
+      "id": "guanshi",
+      "name_zh": "观势",
+      "function_zh": "大脑唯一问答面（团队内部）：证据筛选+判决呈现，恒待补、55B只筛选",
+      "route": "/engines/guanshi/ask",
+      "mcp_tool": "guanshi__ask",
+      "tier": "A_bus",
+      "membership_gate": "team_only",
+      "feature": null
+    },
+    {
+      "id": "audit",
+      "name_zh": "审计",
+      "function_zh": "本人workspace事件审计查询，payload永不出",
+      "route": "/engines/audit/query",
+      "mcp_tool": "audit__query",
+      "tier": "A_bus",
+      "membership_gate": "team_only",
+      "feature": null
+    },
+    {
+      "id": "collab-chat",
+      "name_zh": "协同聊天",
+      "function_zh": "mesh事件增量轮询（2分钟节律，非真实时），凭证类主题拒绝",
+      "route": "/engines/collab-chat/poll",
+      "mcp_tool": "collab_chat__poll",
+      "tier": "A_bus",
+      "membership_gate": "basic",
+      "feature": null
+    },
+    {
+      "id": "notification",
+      "name_zh": "通知",
+      "function_zh": "本人收件箱：他人动作事件元数据，payload不出",
+      "route": "/engines/notification/list-inbox",
+      "mcp_tool": "notification__list_inbox",
+      "tier": "A_bus",
+      "membership_gate": "basic",
+      "feature": null
+    },
+    {
+      "id": "data-sale",
+      "name_zh": "数据售卖",
+      "function_zh": "数据目录聚合（不出内容）；定价未定、不可售、交易0",
+      "route": "/engines/data-sale/catalogue",
+      "mcp_tool": "data_sale__catalogue",
+      "tier": "A_bus",
+      "membership_gate": "advanced",
+      "feature": "data_sale"
+    },
+    {
+      "id": "developer-ecosystem",
+      "name_zh": "开发者生态",
+      "function_zh": "开发者/厂商申请状态检查；生态开关默认关，厂商永不碰总线/大脑/凭证",
+      "route": "/engines/developer-ecosystem/status-check",
+      "mcp_tool": "developer_ecosystem__status_check",
+      "tier": "A_bus",
+      "membership_gate": "team_only",
+      "feature": null
+    },
+    {
+      "id": "erp",
+      "name_zh": "ERP工单",
+      "function_zh": "工单锚点+审计链只读；手动/半自动/全自动三档，保留动作永不自动",
+      "route": "/engines/erp/audit-log",
+      "mcp_tool": "erp__audit_log",
+      "tier": "A_bus",
+      "membership_gate": "team_only",
+      "feature": null
+    },
+    {
+      "id": "matrix-social",
+      "name_zh": "矩阵社交",
+      "function_zh": "多AI群聊审计面；平台/厂商/用户三开关默认全关，第三方AI标身份可审计可移除",
+      "route": "/engines/matrix-social/audit_log",
+      "mcp_tool": "matrix_social__audit_log",
+      "tier": "A_bus",
+      "membership_gate": "advanced",
+      "feature": "matrix_social"
+    },
+    {
+      "id": "brain-article",
+      "name_zh": "大脑文章",
+      "function_zh": "本人workspace文章树/计数/元数据导航，正文不出；embedding故障期写阻断",
+      "route": "/engines/brain-article/navigate",
+      "mcp_tool": "brain_article__navigate",
+      "tier": "A_bus",
+      "membership_gate": "basic",
+      "feature": "brain_navigate"
+    },
+    {
+      "id": "user-data-sovereignty",
+      "name_zh": "数据主权",
+      "function_zh": "本人数据导出摘要；他人原始数据连管理员不可见，聚合逐类同意默认关",
+      "route": "/engines/user-data-sovereignty/export-summary",
+      "mcp_tool": "user_data_sovereignty__export_summary",
+      "tier": "A_bus",
+      "membership_gate": "basic",
+      "feature": null
+    },
+    {
+      "id": "auth",
+      "name_zh": "认证",
+      "function_zh": "会话校验（token只比哈希、永不回显），冻结/移除拒绝",
+      "route": "/engines/auth/verify-session",
+      "mcp_tool": "auth__verify_session",
+      "tier": "A_bus",
+      "membership_gate": "basic",
+      "feature": null
+    },
+    {
+      "id": "membership-switch",
+      "name_zh": "会员开关",
+      "function_zh": "权益判定can_use：基础免费/高级默认关需有效授权/管理员直通；开关归会员件、总线无数据开关",
+      "route": "/engines/membership-switch/can-use",
+      "mcp_tool": "membership_switch__can_use",
+      "tier": "A_bus",
+      "membership_gate": "basic",
+      "feature": null
+    },
+    {
+      "id": "admin-superset",
+      "name_zh": "管理员超集",
+      "function_zh": "管理员=公共用户全部功能+管理面自检，无会员门、同界面同路径",
+      "route": "/engines/admin-superset/superset-check",
+      "mcp_tool": "admin_superset__superset_check",
+      "tier": "A_bus",
+      "membership_gate": "team_only",
+      "feature": null
+    },
+    {
+      "id": "collection",
+      "name_zh": "阿拉丁采集",
+      "function_zh": "采集源注册表/目录只读；点火须指挥官令，注册≠运行",
+      "route": "/engines/collection/catalogue",
+      "mcp_tool": "collection__catalogue",
+      "tier": "B_isolated_execution",
+      "membership_gate": "team_only",
+      "feature": null
+    },
+    {
+      "id": "backup",
+      "name_zh": "备份",
+      "function_zh": "备份清单+保留最新2份计划；删除须掌舵人批准",
+      "route": "/engines/backup/keep2-plan",
+      "mcp_tool": "backup__keep2_plan",
+      "tier": "B_isolated_execution",
+      "membership_gate": "team_only",
+      "feature": null
+    },
+    {
+      "id": "call-placeholder",
+      "name_zh": "通话占位",
+      "function_zh": "通话面OFF_RESERVED灰显占位，含管理员全关；开通四闸齐才许拨",
+      "route": "/engines/call-placeholder/placeholder",
+      "mcp_tool": "call_placeholder__placeholder",
+      "tier": "A_bus",
+      "membership_gate": "platform_off",
+      "feature": null
+    }
+  ]
+}

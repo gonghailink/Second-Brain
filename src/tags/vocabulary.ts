@@ -263,66 +263,128 @@ async function rebuildWorkspaces(env: Env, workspaceIds: string[]): Promise<Map<
  * If KV is unavailable entirely, every call lands here with nothing cached and
  * rebuilds: the pre-cache cost, exactly, and not a byte worse.
  *
- * Not single-flighted. Two requests that both find the vocabulary aged out before
- * either refresh lands will each scan. The window is one scan wide and opens once a
- * day, against a brain that recalls a few hundred times a day — so the collision is
- * rare and its cost is one extra scan, which is what every recall used to cost. Add
- * an isolate-scoped guard if that ever shows up in a bill, not before.
+ * Single-flighted per isolate. The /tags brake bounds one identity, but in the
+ * aged-out window every identity that read before a refresh landed used to queue
+ * its own full scan behind its response — N members, N concurrent scans against
+ * the D1 rows-read survival line this cache exists to defend. Now at most one
+ * rebuild runs per isolate: a stale reader serves its last good list and queues
+ * nothing while a rebuild is in flight (the next read after it lands queues the
+ * refresh for whatever it did not cover), and a cold reader — nothing cached, so
+ * the answer cannot be served stale — waits for the in-flight rebuild and
+ * re-checks the cache before scanning itself, so identical concurrent cold reads
+ * share one scan and overlapping ones never scan at the same time.
  */
+let rebuildInFlight: Promise<unknown> | null = null;
+
+/** Start a rebuild if none is running in this isolate; null when one already is. */
+function startRebuild<T>(run: () => Promise<T>): Promise<T> | null {
+  if (rebuildInFlight) return null;
+  const flight = (async () => run())();
+  rebuildInFlight = flight;
+  const clear = () => { if (rebuildInFlight === flight) rebuildInFlight = null; };
+  flight.then(clear, clear);
+  return flight;
+}
+
+/**
+ * How many in-flight rebuilds a cold reader waits out before scanning directly.
+ * Each wait is a rebuild that landed (refreshing something) or failed; the cap
+ * only guards against a stream of unrelated cold workspaces starving this one,
+ * and falling back is the pre-single-flight behaviour, not an error.
+ */
+const MAX_REBUILD_WAITS = 4;
+
 export async function getTagVocabulary(env: Env, ctx?: ExecutionContext, identity?: Identity, only?: "personal" | "company"): Promise<string[]> {
   // No identity means system code with no reader to leak to — background jobs and
   // the pre-team single-owner path. Keep the corpus-wide key and scan they had.
   if (!identity) {
-    const cached = await readCache(env, TAG_VOCABULARY_KEY);
-    if (cached && Date.now() - cached.rebuiltAt < TAG_VOCABULARY_MAX_AGE_MS) return cached.tags;
-    if (cached && ctx) {
-      ctx.waitUntil(
-        rebuildTagVocabulary(env, TAG_VOCABULARY_KEY)
-          .catch(e => console.error("Tag vocabulary rebuild failed (non-fatal):", e)),
-      );
-      return cached.tags;
-    }
-    try {
-      return await rebuildTagVocabulary(env, TAG_VOCABULARY_KEY);
-    } catch (e) {
-      console.error("Tag vocabulary rebuild failed (non-fatal):", e);
-      return cached?.tags ?? [];
+    for (let waits = 0; ; waits++) {
+      const cached = await readCache(env, TAG_VOCABULARY_KEY);
+      if (cached && Date.now() - cached.rebuiltAt < TAG_VOCABULARY_MAX_AGE_MS) return cached.tags;
+      if (cached && ctx) {
+        const flight = startRebuild(() => rebuildTagVocabulary(env, TAG_VOCABULARY_KEY));
+        if (flight) {
+          ctx.waitUntil(
+            flight.catch(e => console.error("Tag vocabulary rebuild failed (non-fatal):", e)),
+          );
+        }
+        return cached.tags;
+      }
+      const flight = startRebuild(() => rebuildTagVocabulary(env, TAG_VOCABULARY_KEY));
+      if (flight) {
+        try {
+          return await flight;
+        } catch (e) {
+          console.error("Tag vocabulary rebuild failed (non-fatal):", e);
+          return cached?.tags ?? [];
+        }
+      }
+      if (waits >= MAX_REBUILD_WAITS) {
+        try {
+          return await rebuildTagVocabulary(env, TAG_VOCABULARY_KEY);
+        } catch (e) {
+          console.error("Tag vocabulary rebuild failed (non-fatal):", e);
+          return cached?.tags ?? [];
+        }
+      }
+      await rebuildInFlight?.catch(() => {});
     }
   }
 
   const workspaces = scopeWorkspaces(identity, only);
-  const cached = await Promise.all(
-    workspaces.map(async w => [w, await readCache(env, tagVocabularyKey(w))] as const),
-  );
-
-  const fresh = Date.now();
-  const stale = cached.filter(([, c]) => !c || fresh - c.rebuiltAt >= TAG_VOCABULARY_MAX_AGE_MS);
   const union = (lists: string[][]) => [...new Set(lists.flat())].sort();
 
-  // Everything current: no D1 at all, which is the steady state this cache is for.
-  if (!stale.length) return union(cached.map(([, c]) => c!.tags));
-
-  // Something aged out but every workspace still has a last-good value, and there is
-  // somewhere to hang the work: serve what we have and refresh behind the response.
-  // One statement covers all the stale workspaces together.
-  const staleIds = stale.map(([w]) => w);
-  if (stale.every(([, c]) => c) && ctx) {
-    ctx.waitUntil(
-      rebuildWorkspaces(env, staleIds)
-        .catch(e => console.error("Tag vocabulary rebuild failed (non-fatal):", e)),
+  for (let waits = 0; ; waits++) {
+    const cached = await Promise.all(
+      workspaces.map(async w => [w, await readCache(env, tagVocabularyKey(w))] as const),
     );
-    return union(cached.map(([, c]) => c!.tags));
-  }
 
-  // A workspace with nothing cached at all — a brain's first request, or KV having
-  // lost a key — has to scan inline: an empty answer from `GET /tags` is not a
-  // degraded answer, it is a wrong one.
-  try {
-    const rebuilt = await rebuildWorkspaces(env, staleIds);
-    return union(cached.map(([w, c]) => rebuilt.get(w) ?? c?.tags ?? []));
-  } catch (e) {
-    console.error("Tag vocabulary rebuild failed (non-fatal):", e);
-    return union(cached.map(([, c]) => c?.tags ?? []));
+    const fresh = Date.now();
+    const stale = cached.filter(([, c]) => !c || fresh - c.rebuiltAt >= TAG_VOCABULARY_MAX_AGE_MS);
+
+    // Everything current: no D1 at all, which is the steady state this cache is for.
+    if (!stale.length) return union(cached.map(([, c]) => c!.tags));
+
+    // Something aged out but every workspace still has a last-good value, and there is
+    // somewhere to hang the work: serve what we have and refresh behind the response.
+    // One statement covers all the stale workspaces together. While another rebuild
+    // is in flight nothing is queued — see the single-flight note above.
+    const staleIds = stale.map(([w]) => w);
+    if (stale.every(([, c]) => c) && ctx) {
+      const flight = startRebuild(() => rebuildWorkspaces(env, staleIds));
+      if (flight) {
+        ctx.waitUntil(
+          flight.catch(e => console.error("Tag vocabulary rebuild failed (non-fatal):", e)),
+        );
+      }
+      return union(cached.map(([, c]) => c!.tags));
+    }
+
+    // A workspace with nothing cached at all — a brain's first request, or KV having
+    // lost a key — has to scan inline: an empty answer from `GET /tags` is not a
+    // degraded answer, it is a wrong one. If a rebuild is already in flight, wait
+    // for it and re-check: it may have covered these workspaces, and what remains
+    // stale scans next, never concurrently.
+    const flight = startRebuild(() => rebuildWorkspaces(env, staleIds));
+    if (flight) {
+      try {
+        const rebuilt = await flight;
+        return union(cached.map(([w, c]) => rebuilt.get(w) ?? c?.tags ?? []));
+      } catch (e) {
+        console.error("Tag vocabulary rebuild failed (non-fatal):", e);
+        return union(cached.map(([, c]) => c?.tags ?? []));
+      }
+    }
+    if (waits >= MAX_REBUILD_WAITS) {
+      try {
+        const rebuilt = await rebuildWorkspaces(env, staleIds);
+        return union(cached.map(([w, c]) => rebuilt.get(w) ?? c?.tags ?? []));
+      } catch (e) {
+        console.error("Tag vocabulary rebuild failed (non-fatal):", e);
+        return union(cached.map(([, c]) => c?.tags ?? []));
+      }
+    }
+    await rebuildInFlight?.catch(() => {});
   }
 }
 

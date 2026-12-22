@@ -9,7 +9,9 @@
  * readable workspace per call and, in the 24h stale window, queues a
  * full json_each rebuild scan behind every response — counts was
  * braked after that read, plain was not braked at all; both faces now
- * share the tag-counts bucket ahead of the vocabulary read),
+ * share the tag-counts bucket ahead of the vocabulary read, and the
+ * rebuild itself is single-flighted per isolate in tags/vocabulary.ts
+ * so many identities in the stale window cannot each queue a scan),
  * GET /projects?counts=1 scans up to 5,000
  * project-tagged rows, and GET /stats/graph runs a grouped scan over
  * the whole edge table — its ?deep=1 audit half is four more full

@@ -33,7 +33,7 @@ import { adminAuditEvent } from "../lib/admin-audit";
 import { auditEvent, auditEvents, type AuditEventInput } from "../lib/audit";
 import { resolveEntryAction, applyInsightResolution } from "../memory/actions";
 import { createMember, listMembers, listRoster, listTeamWorkspaces, lookupAuditNames, removeMember, renameTeamWorkspace, rotateMemberToken, setMemberDefaultShare, setMemberProfile, setMemberSuspended, isTeamBrain, TeamAdminError } from "../lib/team-admin";
-import { checkGraphDeepBrake, checkGraphStatsBrake, expensiveReadDenyResponse } from "../lib/expensive-read-firewall";
+import { checkGraphDeepBrake, checkGraphStatsBrake, checkStatsBrake, expensiveReadDenyResponse } from "../lib/expensive-read-firewall";
 import { readNightSummary, type NightSummary } from "../runtime/night-summary";
 import { readWhenCursor, fetchWhenCandidates, judgeCommitment } from "../when/pass";
 import { DUE_WITHIN_MS, dueSql, parseExplicitWhen } from "../when/input";
@@ -611,6 +611,12 @@ export async function handleAdminRoutes(
   if (url.pathname === "/stats" && request.method === "GET") {
     const auth = await requireAdmin(request, env);
     if (auth instanceof Response) return auth;
+    // Firewall (registry: expensive-read brake): three full-corpus
+    // scans below (summary aggregate + two json_each tag expansions)
+    // plus up to ten LIKE probes — the graph-stats sibling was braked
+    // last batch, this face was not. Per-identity brake ahead of any
+    // scan; dashboard navigation allowance, its own bucket.
+    if (!checkStatsBrake(auth.userId)) return expensiveReadDenyResponse();
     const graceCutoff = Date.now() - graceMs(env);
     // This route answers two different questions and they need two different
     // scopes, which is why the first query carries the scope as a CASE rather

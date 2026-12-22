@@ -18,12 +18,14 @@ import {
   checkProjectCountsBrake,
   checkGraphStatsBrake,
   checkGraphDeepBrake,
+  checkStatsBrake,
   expensiveReadDenyResponse,
   EXPORT_LIMIT_PER_MINUTE,
   TAG_COUNTS_LIMIT_PER_MINUTE,
   PROJECT_COUNTS_LIMIT_PER_MINUTE,
   GRAPH_STATS_LIMIT_PER_MINUTE,
   GRAPH_DEEP_LIMIT_PER_MINUTE,
+  STATS_LIMIT_PER_MINUTE,
 } from "../../src/lib/expensive-read-firewall";
 import { MembershipRateLimiter } from "../../src/lib/membership-firewall";
 
@@ -91,6 +93,17 @@ describe("expensive-read brake", () => {
     expect(checkGraphDeepBrake("usr-b", limiter)).toBe(true);
     expect(GRAPH_DEEP_LIMIT_PER_MINUTE).toBeLessThan(GRAPH_STATS_LIMIT_PER_MINUTE);
     // Default deep bucket is separate from histogram state.
+    expect(checkGraphStatsBrake("usr-a")).toBe(true);
+  });
+
+  it("stats full-corpus scan carries its own allowance, separate from graph stats", () => {
+    const limiter = new MembershipRateLimiter(STATS_LIMIT_PER_MINUTE);
+    for (let i = 0; i < STATS_LIMIT_PER_MINUTE; i++) {
+      expect(checkStatsBrake("usr-a", limiter)).toBe(true);
+    }
+    expect(checkStatsBrake("usr-a", limiter)).toBe(false);
+    expect(checkStatsBrake("usr-b", limiter)).toBe(true);
+    // Default stats bucket is separate from graph-stats state.
     expect(checkGraphStatsBrake("usr-a")).toBe(true);
   });
 

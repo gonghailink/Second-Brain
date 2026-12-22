@@ -1,0 +1,144 @@
+// Cockpit UI production backends, batch UI注入五 — next columns after
+// batch 四 (9/20): collection + notification + user-data-sovereignty.
+// All read-only, scoped to the session user's workspaces via
+// memberships; no entry content or event payload ever leaves here.
+// Collection catalogue is a read face only — ignition stays commander
+// order. Notification has no read-state table yet, so unread counts
+// events since a caller timestamp (default 24h) and ack stays 503.
+// Sovereignty export is metadata counts of the caller's own workspaces
+// only; platform/admin reading others' raw data stays refused by scope.
+import type { Env } from "../env";
+import type { CockpitSession } from "./cockpit-gate-core";
+import type { UiBackends } from "./cockpit-ui-api-core";
+
+type Ctx = { session: CockpitSession };
+
+function ctxOf(args: unknown[]): Ctx {
+  const last = args[args.length - 1] as Ctx | undefined;
+  if (!last?.session?.userId) throw new Error("no_session");
+  return last;
+}
+
+function clampLimit(v: unknown, def: number, max: number): number {
+  const n = typeof v === "number" && Number.isFinite(v) ? Math.floor(v) : def;
+  return Math.min(Math.max(n, 1), max);
+}
+
+export function buildCockpitBackendsBatch5(env: Env): UiBackends {
+  const db = env.DB;
+  return {
+    // Collection catalogue face: real per-source entry counts and
+    // freshness inside the session's workspaces. Read-only; collecting
+    // (ignition) is never triggered from the UI.
+    collection: {
+      catalogue: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const { results } = await db
+          .prepare(
+            `SELECT e.source AS source, COUNT(*) AS entries,
+                    MAX(e.created_at) AS latest_at
+               FROM entries e
+               JOIN memberships m ON m.workspace_id = e.workspace_id
+              WHERE m.user_id = ?
+              GROUP BY e.source
+              ORDER BY entries DESC`,
+          )
+          .bind(session.userId)
+          .all<{ source: string; entries: number; latest_at: number }>();
+        return {
+          sources: results,
+          source_count: results.length,
+          total_entries: results.reduce((s, r) => s + r.entries, 0),
+          ignition: "commander_order_only",
+          scope: "session_workspaces",
+        };
+      },
+    },
+    // Notification inbox face: recent entry_events by other actors in
+    // the session's workspaces, metadata only (payload not selected).
+    notification: {
+      list_inbox: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const limit = clampLimit(args[0], 50, 200);
+        const { results } = await db
+          .prepare(
+            `SELECT ev.id AS id, ev.entry_id AS entry_id,
+                    ev.actor_id AS actor_id, ev.event AS event,
+                    ev.created_at AS created_at
+               FROM entry_events ev
+               JOIN entries e ON e.id = ev.entry_id
+               JOIN memberships m ON m.workspace_id = e.workspace_id
+              WHERE m.user_id = ? AND ev.actor_id != ?
+              ORDER BY ev.created_at DESC
+              LIMIT ?`,
+          )
+          .bind(session.userId, session.userId, limit)
+          .all<{
+            id: string;
+            entry_id: string;
+            actor_id: string;
+            event: string;
+            created_at: number;
+          }>();
+        return { inbox: results, limit, scope: "session_workspaces" };
+      },
+      unread: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const since =
+          typeof args[0] === "number" && Number.isFinite(args[0])
+            ? Math.floor(args[0])
+            : Date.now() - 86_400_000;
+        const row = await db
+          .prepare(
+            `SELECT COUNT(*) AS n
+               FROM entry_events ev
+               JOIN entries e ON e.id = ev.entry_id
+               JOIN memberships m ON m.workspace_id = e.workspace_id
+              WHERE m.user_id = ? AND ev.actor_id != ?
+                AND ev.created_at >= ?`,
+          )
+          .bind(session.userId, session.userId, since)
+          .first<{ n: number }>();
+        return {
+          unread: row?.n ?? 0,
+          since,
+          read_state: "no_table_yet_since_window",
+          scope: "session_workspaces",
+        };
+      },
+    },
+    // Sovereignty export face: metadata counts of the caller's own
+    // workspaces only. No raw content, no other user's data — the
+    // membership scope is the refusal (admin included, same path).
+    "user-data-sovereignty": {
+      export: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const { results } = await db
+          .prepare(
+            `SELECT e.workspace_id AS workspace_id, e.source AS source,
+                    COUNT(*) AS entries, MAX(e.created_at) AS latest_at
+               FROM entries e
+               JOIN memberships m ON m.workspace_id = e.workspace_id
+              WHERE m.user_id = ?
+              GROUP BY e.workspace_id, e.source
+              ORDER BY e.workspace_id, entries DESC`,
+          )
+          .bind(session.userId)
+          .all<{
+            workspace_id: string;
+            source: string;
+            entries: number;
+            latest_at: number;
+          }>();
+        return {
+          owner: session.userId,
+          groups: results,
+          total_entries: results.reduce((s, r) => s + r.entries, 0),
+          raw_content_included: false,
+          admin_can_read_others_raw: false,
+          scope: "session_workspaces",
+        };
+      },
+    },
+  };
+}

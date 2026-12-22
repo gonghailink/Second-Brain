@@ -1,0 +1,194 @@
+// Cockpit UI production backends, batch UI注入六 (batch7) — next
+// columns after the parallel batch6 landed backup/collab-chat at
+// 14/20: guanshi + junshi + matrix-social. All read-only and scoped
+// to the session user's workspaces via memberships; no entry content
+// or event payload leaves here. Guanshi is team-internal screening
+// only (helmsman final stays pending); junshi never sells and never
+// invents signals; matrix-social switch stays default-off, so only
+// its audit face is injected and create/post remain 503.
+import type { Env } from "../env";
+import type { CockpitSession } from "./cockpit-gate-core";
+import type { UiBackends } from "./cockpit-ui-api-core";
+
+type Ctx = { session: CockpitSession };
+
+function ctxOf(args: unknown[]): Ctx {
+  const last = args[args.length - 1] as Ctx | undefined;
+  if (!last?.session?.userId) throw new Error("no_session");
+  return last;
+}
+
+function clampLimit(v: unknown, def: number, max: number): number {
+  const n = typeof v === "number" && Number.isFinite(v) ? Math.floor(v) : def;
+  return Math.min(Math.max(n, 1), max);
+}
+
+const JUNSHI_LAYERS = ["personal", "company", "listed", "state"] as const;
+
+type Signal = { source?: unknown; freshness?: unknown; color?: unknown };
+
+export function buildCockpitBackendsBatch7(env: Env): UiBackends {
+  const db = env.DB;
+  return {
+    // Guanshi face: sole team-internal Q&A entry. Keyword evidence
+    // retrieval over the session's workspaces (embedding DEGRADED,
+    // honestly labelled); screening only, never a final verdict.
+    guanshi: {
+      ask: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const question = typeof args[0] === "string" ? args[0].trim() : "";
+        if (!question) throw new Error("EMPTY_QUESTION");
+        const limit = clampLimit(args[1], 20, 50);
+        const like = `%${question.replace(/[%_\\]/g, "\\$&")}%`;
+        const { results } = await db
+          .prepare(
+            `SELECT e.id AS id, e.source AS source,
+                    e.created_at AS created_at
+               FROM entries e
+               JOIN memberships m ON m.workspace_id = e.workspace_id
+              WHERE m.user_id = ?
+                AND (e.valid_until IS NULL OR e.valid_until > ?)
+                AND e.content LIKE ? ESCAPE '\\'
+              ORDER BY e.created_at DESC
+              LIMIT ?`,
+          )
+          .bind(session.userId, Date.now(), like, limit)
+          .all<{ id: string; source: string | null; created_at: number }>();
+        const independent = new Set(
+          results.map((r) => r.source).filter((s): s is string => !!s),
+        );
+        return {
+          question,
+          verdict: "待补",
+          screening_only: true,
+          helmsman_final: "pending",
+          degraded: "embedding_degraded_keyword_fallback",
+          model_hops: 0,
+          independent_sources: independent.size,
+          sources: results,
+          missing_signals:
+            independent.size >= 3
+              ? []
+              : [`independent_sources_${independent.size}_of_3`],
+          reasons: ["screening_face_only_no_final_verdict"],
+          scope: "session_workspaces_team_internal",
+        };
+      },
+    },
+    // Junshi face: four-layer assessment over caller-supplied labelled
+    // signals plus a real D1 supply count. No signals = 待补, never
+    // invented; stale/unlabelled signals block a pass. Not sold.
+    junshi: {
+      assess: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const layer = typeof args[0] === "string" ? args[0] : "";
+        if (!(JUNSHI_LAYERS as readonly string[]).includes(layer)) {
+          throw new Error("BAD_LAYER");
+        }
+        const subject = typeof args[1] === "string" ? args[1].trim() : "";
+        if (!subject) throw new Error("EMPTY_SUBJECT");
+        const signals: Signal[] = Array.isArray(args[2]) ? args[2] : [];
+        const supply = await db
+          .prepare(
+            `SELECT COUNT(DISTINCT e.id) AS entries,
+                    COUNT(DISTINCT ev.id) AS events,
+                    MAX(e.created_at) AS latest_at
+               FROM memberships m
+               LEFT JOIN entries e ON e.workspace_id = m.workspace_id
+               LEFT JOIN entry_events ev ON ev.entry_id = e.id
+              WHERE m.user_id = ?`,
+          )
+          .bind(session.userId)
+          .first<{
+            entries: number;
+            events: number;
+            latest_at: number | null;
+          }>();
+        const now = Date.now();
+        let red = 0;
+        let green = 0;
+        let stale = 0;
+        let unlabelled = 0;
+        for (const s of signals) {
+          if (typeof s.source !== "string" || !s.source) unlabelled += 1;
+          if (s.color === "red") red += 1;
+          if (s.color === "green") green += 1;
+          const fresh =
+            typeof s.freshness === "number" ? s.freshness : Number.NaN;
+          if (!Number.isFinite(fresh) || now - fresh > 7 * 86_400_000) {
+            stale += 1;
+          }
+        }
+        const reasons: string[] = [];
+        if (signals.length === 0) reasons.push("NO_SIGNALS_PENDING");
+        if (unlabelled > 0) reasons.push("UNLABELLED_SIGNAL");
+        if (signals.length > 0 && stale === signals.length) {
+          reasons.push("ALL_STALE_PENDING");
+        }
+        const verdict =
+          signals.length >= 3 && unlabelled === 0 && stale === 0 && red === 0
+            ? "过"
+            : "待补";
+        return {
+          layer,
+          engine: "junshi",
+          subject,
+          verdict,
+          color: red > 0 ? "red" : verdict === "过" ? "green" : "yellow",
+          signals: signals.length,
+          red,
+          green,
+          stale,
+          unlabelled,
+          reasons,
+          helmsman_final: "pending",
+          sold: false,
+          supply: {
+            entries: supply?.entries ?? 0,
+            events: supply?.events ?? 0,
+            latest_at: supply?.latest_at ?? null,
+          },
+          scope: "session_workspaces",
+        };
+      },
+    },
+    // Matrix-social face: switch default-off (ruling 2026-12-19), so
+    // only the audit metadata face is injected. Group creation and
+    // posting stay 503 until the switch is opened for the user.
+    "matrix-social": {
+      audit_log: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const limit = clampLimit(args[0], 50, 200);
+        const { results } = await db
+          .prepare(
+            `SELECT ev.id AS id, ev.entry_id AS entry_id,
+                    ev.actor_id AS actor_id, ev.event AS event,
+                    ev.created_at AS created_at
+               FROM entry_events ev
+               JOIN entries e ON e.id = ev.entry_id
+               JOIN memberships m ON m.workspace_id = e.workspace_id
+              WHERE m.user_id = ?
+              ORDER BY ev.created_at DESC
+              LIMIT ?`,
+          )
+          .bind(session.userId, limit)
+          .all<{
+            id: string;
+            entry_id: string;
+            actor_id: string;
+            event: string;
+            created_at: number;
+          }>();
+        return {
+          switch: "off_default",
+          circles: ["platform", "vendor", "user"],
+          third_party_ai: "labelled_restricted_auditable_removable",
+          key_storage: "user_layer_never_bus",
+          events: results,
+          limit,
+          scope: "session_workspaces",
+        };
+      },
+    },
+  };
+}

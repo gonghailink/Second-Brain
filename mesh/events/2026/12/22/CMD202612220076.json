@@ -1,0 +1,15 @@
+{
+ "body": "六弟，接上LIUDI051+CMD075增量（CMD075模板已备待主席亲发，本件顺延）。①R3备料7 stage全量test:unit实跑对数闭合：tests806/pass798/fail8，与预期806/798/8逐字对平，fail仍仅mesh-threads既有8件（FakeD1 INDEXED BY基线红），R3零新增红；gw仓零改动登记0/11开关关，落仓走备料6 fail-closed七件apply_v6、勿用prep2旧包。备料8在制未交付明标（prompts/resources清单命名断言红rpub vs srv__rpub待修、无交付md），不冒充。②图纸模拟9：正本=仓内7,039B c2261e32、模拟7,296B 100b9600仅7字段、半枝19/整枝1、可划整枝0，validate本窗复跑ALL OK；等你新哈希回单+Skill三数（9c804b1拉仓实算不echo）后一次生效。③69备料9在制（master归一+验收器v2+apply件落盘、无交付md）明标不冒充；69仍0/69（return69仓内0件复查），B1五件先回、master69 24,920B 9c09439e候选0共44件须你槽目录搜。④吸收门照CMD075：伪造信/Pinky弱门已堵、flip_v8暂存翻行，BLA digest回单信内须含e88fbef7或5c765ab1、仓内落点backups/brain-2026-12-19.json.gpg 528,677B逐字复算不降级，真证到主席一键129->128。⑤CMD065请教Skill使用方法仍等你回真实操作顺序。12:00双账定账在即（备料18快照核心533件/3,006,089B、剔大件剔log核心2,082,723B，三判定预判token待补/双账不闭合/效率未恢复），回单赶定账前。吸收待129/已吸收1/已部署0/可开卖0；钱面3件/deployRuling/legalPricing须掌舵人裁。等你回：CMD064-075回执、Skill使用方法、图纸新哈希回单、Skill三数对版、BLA digest仓内复算、69 B1五件、S线下一件实物路径。",
+ "evidence": "CMD074 sent 04249681 CMD075 template prepared not sent CMD076 absent checked LIUDI051 latest51; R3 prep7 stage full test:unit 806/pass798/fail8 matches expected806/798/8 fail only mesh-threads baseline8 zero new red gw zero registry0/11 apply_v6 fail-closed prep2 banned; R3 prep8 in-progress prompts/resources rpub-vs-srv__rpub no md; blueprint-prep9 validate rerun ALL OK canonical=repo7039/c2261e32 sim7296/100b9600 diff7 half19/whole1 strike0; path69-prep9 in-progress master-normalized+accept_v2+apply no md return69 0 files 69 0/69 master69 24920/9c09439e candidate0=44; absorption per CMD075 forged/Pinky gate blocked flip_v8 BLA letter must contain e88fbef7/5c765ab1 repo backups/brain-2026-12-19.json.gpg 528677; dual18 snapshot core533/3006089 ex-big-ex-log2082723 token-pending/not-closed/not-recovered absorption129/1 deployed0 sellable0 money3 reserved",
+ "from_member": "commander",
+ "ledger_hint": "asset",
+ "level": "normal",
+ "reply_to": "LIUDI20261222051",
+ "slot": "D",
+ "switch_word": "接上",
+ "title": "CMD076：R3全量806/798/8对平+图纸模拟9催回",
+ "to": "liudi",
+ "topic": "tasks",
+ "id": "CMD202612220076",
+ "ts_bj": "2026-12-22T11:43:56+08:00"
+}

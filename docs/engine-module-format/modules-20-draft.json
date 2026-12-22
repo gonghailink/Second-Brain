@@ -1,0 +1,1287 @@
+{
+  "version": 1,
+  "status": "draft_not_importable",
+  "count": 20,
+  "modules": [
+    {
+      "id": "admin-superset",
+      "version": "0.1.0-draft",
+      "kind": "TBD",
+      "runtime_tier": "TBD",
+      "entry": "admin-superset.run",
+      "route": "/engines/admin-superset/run",
+      "tool": "admin-superset__run",
+      "roles": [
+        "admin"
+      ],
+      "title": "管理员超集栏目骨架",
+      "blueprint_line": "SOCK-16 admin superset: admin=all public features+management, same path no membership gate; permission:管理员全功能无会员门同路;管理面仅管理员; switch:无会员门; ui:最后统一贴只调接口",
+      "inputs_from_card": [
+        "register_feature(name,public,advanced)",
+        "can_use(actor,feature,entitled)",
+        "superset_check()",
+        "admin_action(actor,action,target)"
+      ],
+      "outputs_from_card": [
+        "ok/reason/via",
+        "missing",
+        "audit_log"
+      ],
+      "fields_from_card": [
+        "feature",
+        "public",
+        "advanced",
+        "actor",
+        "entitled",
+        "state=骨架半枝"
+      ],
+      "errors_from_card": [
+        "unknown_feature",
+        "not_public",
+        "needs_entitlement",
+        "admin_only",
+        "unknown_action"
+      ],
+      "acceptance_from_card": {
+        "metric": "skeleton_pieces",
+        "note": "超集检查missing=0+测试全过",
+        "production_connected": 0,
+        "target": 20,
+        "tests": "all_pass"
+      },
+      "gaps": [
+        "kind",
+        "runtime_tier",
+        "roles",
+        "input_schema",
+        "output_schema",
+        "timeout_ms",
+        "retry",
+        "cost",
+        "capabilities",
+        "secrets_refs",
+        "health",
+        "handler_or_upstream"
+      ]
+    },
+    {
+      "id": "audit",
+      "version": "0.1.0-draft",
+      "kind": "TBD",
+      "runtime_tier": "TBD",
+      "entry": "audit.run",
+      "route": "/engines/audit/run",
+      "tool": "audit__run",
+      "roles": [
+        "admin"
+      ],
+      "title": "审计栏目骨架 append-only hash链",
+      "blueprint_line": "cross-cutting: all column skeletons audit_log land here; Sentinel pre-review + dual-ledger evidence; agentgateway Allow/Require/Deny organ (idea only)",
+      "inputs_from_card": [
+        "record(actor,action,target,decision=allow,evidence_ref?,detail?,ts?)",
+        "query(actor_role,actor?,action?,decision?)",
+        "verify_chain()",
+        "export(actor_role)"
+      ],
+      "outputs_from_card": [
+        "entry{seq,hash,prev_hash}",
+        "verify{ok,entries,head}|{ok:false,broken_at_seq}",
+        "rows[]",
+        "export json"
+      ],
+      "fields_from_card": [
+        "seq",
+        "ts",
+        "actor",
+        "action",
+        "target",
+        "decision(allow|require|deny)",
+        "evidence_ref",
+        "detail",
+        "prev_hash",
+        "hash"
+      ],
+      "errors_from_card": [
+        "ACTOR_ACTION_TARGET_REQUIRED",
+        "BAD_DECISION",
+        "EVIDENCE_REQUIRED",
+        "PERMISSION_DENIED",
+        "APPEND_ONLY",
+        "APPEND_ONLY_DELETE_RESERVED"
+      ],
+      "acceptance_from_card": {
+        "metric": "skeleton_pieces",
+        "production_connected": 0,
+        "target": 20,
+        "tests": "all_pass"
+      },
+      "gaps": [
+        "kind",
+        "runtime_tier",
+        "roles",
+        "input_schema",
+        "output_schema",
+        "timeout_ms",
+        "retry",
+        "cost",
+        "capabilities",
+        "secrets_refs",
+        "health",
+        "handler_or_upstream"
+      ]
+    },
+    {
+      "id": "auth",
+      "version": "0.1.0-draft",
+      "kind": "TBD",
+      "runtime_tier": "TBD",
+      "entry": "auth.run",
+      "route": "/engines/auth/run",
+      "tool": "auth__run",
+      "roles": [
+        "admin"
+      ],
+      "title": "auth栏目骨架 鉴权/会话",
+      "blueprint_line": "SOCK-01 auth gate/session, dual auth OAuth-main token-backup",
+      "inputs_from_card": [
+        "register(email,password,role=user)",
+        "login(email,password,via=oauth)",
+        "verify_session(token)",
+        "issue_token(session,scopes=[read])",
+        "authorize(credential,scope)",
+        "grant_role/freeze(admin actor)"
+      ],
+      "outputs_from_card": [
+        "session token",
+        "api token(read/write_own only)",
+        "authorize allow{email,role,scope}",
+        "audit_log"
+      ],
+      "fields_from_card": [
+        "email(normalised)",
+        "role",
+        "status",
+        "session",
+        "scopes",
+        "via"
+      ],
+      "errors_from_card": [
+        "BAD_EMAIL",
+        "EMAIL_ALREADY_REGISTERED",
+        "WEAK_PASSWORD",
+        "ROLE_NOT_SELF_SERVE",
+        "BAD_CREDENTIALS",
+        "ACCOUNT_FROZEN",
+        "NO_SESSION",
+        "SESSION_EXPIRED",
+        "MANAGEMENT_SCOPE_NOT_PUBLIC",
+        "BAD_SCOPE",
+        "NO_SUCH_TOKEN",
+        "PERMISSION_DENIED",
+        "BAD_ROLE",
+        "NO_SUCH_USER",
+        "BAD_VIA"
+      ],
+      "acceptance_from_card": {
+        "metric": "skeleton_pieces",
+        "production_connected": 0,
+        "target": 16,
+        "tests": "all_pass"
+      },
+      "gaps": [
+        "kind",
+        "runtime_tier",
+        "roles",
+        "input_schema",
+        "output_schema",
+        "timeout_ms",
+        "retry",
+        "cost",
+        "capabilities",
+        "secrets_refs",
+        "health",
+        "handler_or_upstream"
+      ]
+    },
+    {
+      "id": "backup",
+      "version": "0.1.0-draft",
+      "kind": "TBD",
+      "runtime_tier": "TBD",
+      "entry": "backup.run",
+      "route": "/engines/backup/run",
+      "tool": "backup__run",
+      "roles": [
+        "admin"
+      ],
+      "title": "备份栏目骨架 冷存/keep2/保留域删除",
+      "blueprint_line": "backup cold store via gw bus, keep latest 2 encrypted, daily 05:30 CST, flash excluded",
+      "inputs_from_card": [
+        "create_package(actor,manifest,payload)",
+        "register_upload(actor,pkg_id,channel=gw_bus)",
+        "verify_readback(actor,pkg_id,remote_sha256)",
+        "keep2_plan(actor)",
+        "approve_delete(helmsman,pkg_id)",
+        "decrypt_check(actor,pkg_id,vault_ref)"
+      ],
+      "outputs_from_card": [
+        "package record",
+        "keep2 plan{keep,pending_delete_approval}",
+        "readback bool",
+        "audit_log"
+      ],
+      "fields_from_card": [
+        "id",
+        "sha256",
+        "bytes",
+        "encrypted",
+        "uploaded",
+        "readback_ok",
+        "deleted"
+      ],
+      "errors_from_card": [
+        "PERMISSION_DENIED",
+        "MUST_ENCRYPT",
+        "FLASH_EXCLUDED",
+        "BUS_ONLY",
+        "NOT_UPLOADED",
+        "RESERVED_HELMSMAN_ONLY",
+        "NOT_IN_DELETE_PLAN",
+        "NO_RAW_PASSPHRASE",
+        "VAULT_REF_REQUIRED",
+        "NO_SUCH_PACKAGE"
+      ],
+      "acceptance_from_card": {
+        "metric": "skeleton_pieces",
+        "production_connected": 0,
+        "target": 19,
+        "tests": "all_pass"
+      },
+      "gaps": [
+        "kind",
+        "runtime_tier",
+        "roles",
+        "input_schema",
+        "output_schema",
+        "timeout_ms",
+        "retry",
+        "cost",
+        "capabilities",
+        "secrets_refs",
+        "health",
+        "handler_or_upstream"
+      ]
+    },
+    {
+      "id": "brain-article",
+      "version": "0.1.0-draft",
+      "kind": "TBD",
+      "runtime_tier": "TBD",
+      "entry": "brain-article.run",
+      "route": "/engines/brain-article/run",
+      "tool": "brain-article__run",
+      "roles": [
+        "admin"
+      ],
+      "title": "大脑文章栏目骨架",
+      "blueprint_line": "brain articles engines/architectures/methods; handmade brain, machine shelf pointer",
+      "inputs_from_card": [
+        "actor(member|team|admin)",
+        "article_id",
+        "title",
+        "body",
+        "kind(handmade|machine)",
+        "verified",
+        "tags[]",
+        "align_main?"
+      ],
+      "outputs_from_card": [
+        "article",
+        "tree",
+        "edit_in_place",
+        "readback_chars",
+        "audit"
+      ],
+      "fields_from_card": [
+        "id",
+        "title",
+        "body",
+        "tags",
+        "align_main",
+        "edit_in_place",
+        "readback_chars"
+      ],
+      "errors_from_card": [
+        "PERMISSION_DENIED",
+        "NOT_FOUND",
+        "MACHINE_ARTICLE_TO_SHELF_POINTER_ONLY",
+        "UNVERIFIED_NOT_IN_BRAIN",
+        "TAG_GATE",
+        "EMBEDDING_DEGRADED_WRITE_BLOCKED",
+        "D1_WRITE_BUDGET",
+        "MERGE_TARGET_REQUIRED"
+      ],
+      "acceptance_from_card": {
+        "metric": "skeleton_pieces",
+        "production_connected": 0,
+        "target": 11,
+        "tests": "all_pass"
+      },
+      "gaps": [
+        "kind",
+        "runtime_tier",
+        "roles",
+        "input_schema",
+        "output_schema",
+        "timeout_ms",
+        "retry",
+        "cost",
+        "capabilities",
+        "secrets_refs",
+        "health",
+        "handler_or_upstream"
+      ]
+    },
+    {
+      "id": "call-placeholder",
+      "version": "0.1.0-draft",
+      "kind": "TBD",
+      "runtime_tier": "TBD",
+      "entry": "call-placeholder.run",
+      "route": "/engines/call-placeholder/run",
+      "tool": "call-placeholder__run",
+      "roles": [
+        "admin"
+      ],
+      "title": "通话占位栏目骨架 OFF_RESERVED",
+      "blueprint_line": "蓝图682 通话面 OFF_RESERVED灰显/2026-12-21 CF Realtime团队测试免费硬条件",
+      "inputs_from_card": [
+        "actor_role",
+        "room_id",
+        "four_gates",
+        "scope",
+        "paid",
+        "usage_gb",
+        "public_gates"
+      ],
+      "outputs_from_card": [
+        "placeholder_grey",
+        "state=OFF_RESERVED",
+        "warn_900gb",
+        "auto_stop_950gb"
+      ],
+      "fields_from_card": [
+        "state",
+        "usage_gb",
+        "audit"
+      ],
+      "errors_from_card": [
+        "OFF_RESERVED",
+        "DENIED_NOT_HELMSMAN",
+        "FOUR_GATES_MISSING",
+        "PAID_DENIED",
+        "PUBLIC_GATES_MISSING"
+      ],
+      "acceptance_from_card": {
+        "metric": "skeleton_pieces",
+        "production_connected": 0,
+        "target": 17,
+        "tests": "all_pass"
+      },
+      "gaps": [
+        "kind",
+        "runtime_tier",
+        "roles",
+        "input_schema",
+        "output_schema",
+        "timeout_ms",
+        "retry",
+        "cost",
+        "capabilities",
+        "secrets_refs",
+        "health",
+        "handler_or_upstream"
+      ]
+    },
+    {
+      "id": "chart",
+      "version": "0.1.0-draft",
+      "kind": "TBD",
+      "runtime_tier": "TBD",
+      "entry": "chart.run",
+      "route": "/engines/chart/run",
+      "tool": "chart__run",
+      "roles": [
+        "admin"
+      ],
+      "title": "线图栏目骨架 母体基础+用户自添加",
+      "blueprint_line": "SOCK-05 mother basic + SOCK-06 user-added sources, twelve charts, bazi colour+freshness mandatory, view-only no trading",
+      "inputs_from_card": [
+        "add_source(actor,sid,kind,key_ref?)",
+        "render(actor,sid,shape,series,color,freshness,chart?)",
+        "set_pref(actor,chart)",
+        "trade(actor) always deny"
+      ],
+      "outputs_from_card": [
+        "render{chart,shape,color,freshness}",
+        "pref memory",
+        "deny{ok:false,why}"
+      ],
+      "fields_from_card": [
+        "sid",
+        "kind(mother|user)",
+        "key_ref(pointer only)",
+        "chart(12 types)",
+        "color",
+        "freshness"
+      ],
+      "errors_from_card": [
+        "bad_kind",
+        "mother_platform_only",
+        "user_key_ref_required",
+        "no_source",
+        "not_owner",
+        "bazi_color_required",
+        "freshness_required",
+        "empty_series",
+        "bad_chart",
+        "view_only_no_trading"
+      ],
+      "acceptance_from_card": {
+        "metric": "interface_cards",
+        "production_connected": 0,
+        "target": 20,
+        "tests": "all_pass"
+      },
+      "gaps": [
+        "kind",
+        "runtime_tier",
+        "roles",
+        "input_schema",
+        "output_schema",
+        "timeout_ms",
+        "retry",
+        "cost",
+        "capabilities",
+        "secrets_refs",
+        "health",
+        "handler_or_upstream"
+      ]
+    },
+    {
+      "id": "collab-chat",
+      "version": "0.1.0-draft",
+      "kind": "TBD",
+      "runtime_tier": "TBD",
+      "entry": "collab-chat.run",
+      "route": "/engines/collab-chat/run",
+      "tool": "collab-chat__run",
+      "roles": [
+        "admin"
+      ],
+      "title": "协同聊天栏目骨架",
+      "blueprint_line": "蓝图682 一门四面聊天面/统一事件层gw总线",
+      "inputs_from_card": [
+        "channel_id",
+        "author_id",
+        "author_role",
+        "body",
+        "switch_word",
+        "since_seq"
+      ],
+      "outputs_from_card": [
+        "seq",
+        "messages",
+        "next_cursor",
+        "realtime_tier=poll_2min",
+        "status_light"
+      ],
+      "fields_from_card": [
+        "seq",
+        "channel_id",
+        "author_id",
+        "author_role",
+        "body",
+        "switch_word",
+        "reply_to",
+        "idempotency_key"
+      ],
+      "errors_from_card": [
+        "PERMISSION_DENIED",
+        "THIRD_PARTY_UNLABELLED",
+        "BAD_SWITCH_WORD",
+        "EMPTY_BODY"
+      ],
+      "acceptance_from_card": {
+        "metric": "skeleton_pieces",
+        "target": 9,
+        "tests": "all_pass",
+        "production_connected": 0
+      },
+      "gaps": [
+        "kind",
+        "runtime_tier",
+        "roles",
+        "input_schema",
+        "output_schema",
+        "timeout_ms",
+        "retry",
+        "cost",
+        "capabilities",
+        "secrets_refs",
+        "health",
+        "handler_or_upstream"
+      ]
+    },
+    {
+      "id": "collection",
+      "version": "0.1.0-draft",
+      "kind": "TBD",
+      "runtime_tier": "TBD",
+      "entry": "collection.run",
+      "route": "/engines/collection/run",
+      "tool": "collection__run",
+      "roles": [
+        "admin"
+      ],
+      "title": "数据源注册表/阿拉丁采集栏目骨架",
+      "blueprint_line": "SOCK-07 collection registry 89/30/7 checked89/89; gates:no_ignition_without_order,d1_write_70k_warn_90k_fuse,licence_before_sellable,model_hops<=3,gw_bus_only; permission:platform register/collect, public catalogue read-only; ui:last_unified",
+      "inputs_from_card": [
+        "register_source(actor,source_id,name,licence,door,freshness_cadence,stance)",
+        "check_source(actor,source_id,licence_pass)",
+        "collect(actor,source_id,commander_order,d1_writes_today,model_hops)",
+        "catalogue()",
+        "audit_log()"
+      ],
+      "outputs_from_card": [
+        "registered",
+        "checked/total",
+        "run{via=gw_bus,tags}",
+        "catalogue",
+        "audit_log"
+      ],
+      "fields_from_card": [
+        "source_id",
+        "name",
+        "licence",
+        "door",
+        "cadence",
+        "stance",
+        "checked",
+        "sellable",
+        "last_run"
+      ],
+      "errors_from_card": [
+        "platform_only_register",
+        "fields_required",
+        "legitimate_door_only",
+        "duplicate_source",
+        "platform_only_check",
+        "unknown_source",
+        "platform_only_collect",
+        "no_ignition_without_order",
+        "d1_write_fuse_90k",
+        "model_chain_over_3"
+      ],
+      "acceptance_from_card": {
+        "metric": "skeleton_pieces",
+        "production_connected": 0,
+        "target": 18,
+        "tests": "all_pass"
+      },
+      "gaps": [
+        "kind",
+        "runtime_tier",
+        "roles",
+        "input_schema",
+        "output_schema",
+        "timeout_ms",
+        "retry",
+        "cost",
+        "capabilities",
+        "secrets_refs",
+        "health",
+        "handler_or_upstream"
+      ]
+    },
+    {
+      "id": "data-sale",
+      "version": "0.1.0-draft",
+      "kind": "TBD",
+      "runtime_tier": "TBD",
+      "entry": "data-sale.run",
+      "route": "/engines/data-sale/run",
+      "tool": "data-sale__run",
+      "roles": [
+        "admin"
+      ],
+      "title": "数据售卖部栏目骨架",
+      "blueprint_line": "数据炼金/售卖部 层6",
+      "inputs_from_card": [
+        "licence-pool-17.json",
+        "role",
+        "agent_switch"
+      ],
+      "outputs_from_card": [
+        "catalogue",
+        "sellable_gate",
+        "attribution"
+      ],
+      "fields_from_card": [
+        "family",
+        "name",
+        "bytes",
+        "rows",
+        "sha256",
+        "sellable",
+        "pricing"
+      ],
+      "errors_from_card": [
+        "NOT_UPLOADED",
+        "PRICING_NULL",
+        "NO_PERMISSION",
+        "AGENT_SWITCH_OFF"
+      ],
+      "acceptance_from_card": "17分片目录可读; sellable0闸全拦; 署名随商品; UI后贴统一接",
+      "gaps": [
+        "kind",
+        "runtime_tier",
+        "roles",
+        "input_schema",
+        "output_schema",
+        "timeout_ms",
+        "retry",
+        "cost",
+        "capabilities",
+        "secrets_refs",
+        "health",
+        "handler_or_upstream"
+      ]
+    },
+    {
+      "id": "developer-ecosystem",
+      "version": "0.1.0-draft",
+      "kind": "TBD",
+      "runtime_tier": "TBD",
+      "entry": "developer-ecosystem.run",
+      "route": "/engines/developer-ecosystem/run",
+      "tool": "developer-ecosystem__run",
+      "roles": [
+        "admin"
+      ],
+      "title": "开发者生态骨架 全同吃 interface only",
+      "blueprint_line": "SOCK-18 developer/vendor ecosystem, capability+compliance no size threshold, interface only never gw/brain/credentials",
+      "inputs_from_card": [
+        "enable/disable(actor_circle)",
+        "apply(dev_id,capability_ok,compliance_ok,scopes,size?)",
+        "review(actor_circle,dev_id,approve)",
+        "call_interface(dev_id,scope)",
+        "suspend/promote_ladder(actor_circle,dev_id)"
+      ],
+      "outputs_from_card": [
+        "application status",
+        "interface call allow/deny",
+        "ladder level",
+        "audit log"
+      ],
+      "fields_from_card": [
+        "dev_id",
+        "circle",
+        "scopes(public_api|mcp_interface|catalogue_card|own_data)",
+        "status",
+        "ladder"
+      ],
+      "errors_from_card": [
+        "SWITCH_OFF",
+        "PLATFORM_ONLY",
+        "SELF_REVIEW_DENIED",
+        "CAPABILITY_GATE",
+        "COMPLIANCE_GATE",
+        "FORBIDDEN_SCOPE",
+        "NOT_APPROVED",
+        "SUSPENDED"
+      ],
+      "acceptance_from_card": {
+        "metric": "interface_cards",
+        "production_connected": 0,
+        "target": 20,
+        "tests": "all_pass"
+      },
+      "gaps": [
+        "kind",
+        "runtime_tier",
+        "roles",
+        "input_schema",
+        "output_schema",
+        "timeout_ms",
+        "retry",
+        "cost",
+        "capabilities",
+        "secrets_refs",
+        "health",
+        "handler_or_upstream"
+      ]
+    },
+    {
+      "id": "erp",
+      "version": "0.1.0-draft",
+      "kind": "TBD",
+      "runtime_tier": "TBD",
+      "entry": "erp.run",
+      "route": "/engines/erp/run",
+      "tool": "erp__run",
+      "roles": [
+        "admin"
+      ],
+      "title": "ERP工单骨架 半自动三档",
+      "blueprint_line": "SOCK-12 ERP work orders blueprint682 three tiers, reserved actions never auto, no self-approve",
+      "inputs_from_card": [
+        "set_tier(actor_role,tier)",
+        "create(creator_id,creator_role,title,action?)",
+        "assign(oid,actor_role,assignee_id)",
+        "advance(oid,actor_id)",
+        "approve/reject(oid,actor_id,actor_role,reason?)",
+        "audit_log(oid)"
+      ],
+      "outputs_from_card": [
+        "order{oid,status,tier}",
+        "audit_log"
+      ],
+      "fields_from_card": [
+        "oid",
+        "tier(manual|semi_auto|full_auto)",
+        "action(internal|reserved)",
+        "status",
+        "assignee",
+        "reason"
+      ],
+      "errors_from_card": [
+        "BAD_TIER",
+        "PERMISSION_DENIED",
+        "RESERVED_NEVER_AUTO",
+        "SELF_APPROVE_DENIED",
+        "REASON_REQUIRED",
+        "NO_SUCH_ORDER",
+        "BAD_STATE"
+      ],
+      "acceptance_from_card": {
+        "metric": "interface_cards",
+        "production_connected": 0,
+        "target": 20,
+        "tests": "all_pass"
+      },
+      "gaps": [
+        "kind",
+        "runtime_tier",
+        "roles",
+        "input_schema",
+        "output_schema",
+        "timeout_ms",
+        "retry",
+        "cost",
+        "capabilities",
+        "secrets_refs",
+        "health",
+        "handler_or_upstream"
+      ]
+    },
+    {
+      "id": "guanshi",
+      "version": "0.1.0-draft",
+      "kind": "TBD",
+      "runtime_tier": "TBD",
+      "entry": "guanshi.run",
+      "route": "/engines/guanshi/run",
+      "tool": "guanshi__run",
+      "roles": [
+        "admin"
+      ],
+      "title": "观势栏目骨架",
+      "blueprint_line": "观势 sole QA via gw",
+      "inputs_from_card": [
+        "actor(team|admin)",
+        "question",
+        "sources[source,independence,stance,freshness,signal?]",
+        "seat_verdict(过|不过|待补)?",
+        "screening(55B筛选件,无终判)?",
+        "expected_signals[]?"
+      ],
+      "outputs_from_card": [
+        "verdict(过|不过|待补)",
+        "independent_sources",
+        "missing_signals",
+        "reasons",
+        "helmsman_final(pending)"
+      ],
+      "fields_from_card": [
+        "question",
+        "verdict",
+        "independent_sources",
+        "sources",
+        "stale",
+        "missing_signals",
+        "screening_only",
+        "seat_verdict",
+        "helmsman_final",
+        "reasons"
+      ],
+      "errors_from_card": [
+        "PERMISSION_DENIED",
+        "EMPTY_QUESTION",
+        "SCREENING_FINAL_VERDICT_FORBIDDEN",
+        "SOURCE_UNLABELLED",
+        "BAD_SEAT_VERDICT"
+      ],
+      "acceptance_from_card": {
+        "metric": "skeleton_pieces",
+        "production_connected": 0,
+        "target": 6,
+        "tests": "all_pass"
+      },
+      "gaps": [
+        "kind",
+        "runtime_tier",
+        "roles",
+        "input_schema",
+        "output_schema",
+        "timeout_ms",
+        "retry",
+        "cost",
+        "capabilities",
+        "secrets_refs",
+        "health",
+        "handler_or_upstream"
+      ]
+    },
+    {
+      "id": "health",
+      "version": "0.1.0-draft",
+      "kind": "TBD",
+      "runtime_tier": "TBD",
+      "entry": "health.run",
+      "route": "/engines/health/run",
+      "tool": "health__run",
+      "roles": [
+        "admin"
+      ],
+      "title": "母舰健康骨架 D1熔断 embedding报警",
+      "blueprint_line": "cross-cutting mothership health: D1 write/read 70 warn 90 circuit, embedding degraded alarm, team/admin internal",
+      "inputs_from_card": [
+        "check(actor,metrics)",
+        "audit_log()"
+      ],
+      "outputs_from_card": [
+        "{alarms[],ok}",
+        "audit_log"
+      ],
+      "fields_from_card": [
+        "d1_write_pct",
+        "d1_read_pct",
+        "embedding",
+        "alarms"
+      ],
+      "errors_from_card": [
+        "health internal (PermissionError)",
+        "d1_write_warn",
+        "d1_write_circuit",
+        "d1_read_warn",
+        "d1_read_circuit",
+        "embedding_degraded"
+      ],
+      "acceptance_from_card": {
+        "metric": "interface_cards",
+        "production_connected": 0,
+        "target": 20,
+        "tests": "all_pass"
+      },
+      "gaps": [
+        "kind",
+        "runtime_tier",
+        "roles",
+        "input_schema",
+        "output_schema",
+        "timeout_ms",
+        "retry",
+        "cost",
+        "capabilities",
+        "secrets_refs",
+        "health",
+        "handler_or_upstream"
+      ]
+    },
+    {
+      "id": "junshi",
+      "version": "0.1.0-draft",
+      "kind": "TBD",
+      "runtime_tier": "TBD",
+      "entry": "junshi.run",
+      "route": "/engines/junshi/run",
+      "tool": "junshi__run",
+      "roles": [
+        "admin"
+      ],
+      "title": "军师骨架 四层研判 不卖只卖数据",
+      "blueprint_line": "junshi four layers personal/company/listed/state, signals need source+freshness+colour, verdict pass/fail/pending only",
+      "inputs_from_card": [
+        "assess(actor,layer,subject,signals)",
+        "audit_log()"
+      ],
+      "outputs_from_card": [
+        "{layer,engine,subject,verdict,color,signals,red,green,stale}",
+        "audit_log"
+      ],
+      "fields_from_card": [
+        "layer",
+        "subject",
+        "signals[source,freshness,color]",
+        "verdict",
+        "stale"
+      ],
+      "errors_from_card": [
+        "PUBLIC_DENIED junshi not sold",
+        "BAD_LAYER",
+        "EMPTY_SUBJECT",
+        "NO_SIGNALS_PENDING",
+        "UNLABELLED_SIGNAL",
+        "ALL_STALE_PENDING"
+      ],
+      "acceptance_from_card": {
+        "metric": "interface_cards",
+        "production_connected": 0,
+        "target": 20,
+        "tests": "all_pass"
+      },
+      "gaps": [
+        "kind",
+        "runtime_tier",
+        "roles",
+        "input_schema",
+        "output_schema",
+        "timeout_ms",
+        "retry",
+        "cost",
+        "capabilities",
+        "secrets_refs",
+        "health",
+        "handler_or_upstream"
+      ]
+    },
+    {
+      "id": "matrix-social",
+      "version": "0.1.0-draft",
+      "kind": "TBD",
+      "runtime_tier": "TBD",
+      "entry": "matrix-social.run",
+      "route": "/engines/matrix-social/run",
+      "tool": "matrix-social__run",
+      "roles": [
+        "admin"
+      ],
+      "title": "矩阵社交骨架 开关默认关 三圈",
+      "blueprint_line": "SOCK-13 matrix social switch default off, three circles, BYO key_ref user layer, third-party AI labelled restricted",
+      "inputs_from_card": [
+        "enable(actor_circle,circles)/disable(actor_circle)",
+        "create_group(owner_id,owner_circle)",
+        "add_member/remove_member(gid,actor_id,member)",
+        "set_knowledge_scope(gid,user_id,scope)",
+        "post(gid,user_id,text)",
+        "audit_log(gid)"
+      ],
+      "outputs_from_card": [
+        "group{gid,members,scope}",
+        "post with identity label",
+        "audit_log"
+      ],
+      "fields_from_card": [
+        "gid",
+        "circle(platform|vendor|user)",
+        "member kind(human|byo_ai|third_party_ai)",
+        "key_ref(pointer only)",
+        "knowledge_scope"
+      ],
+      "errors_from_card": [
+        "SWITCH_OFF",
+        "PLATFORM_REVIEW_REQUIRED",
+        "OWNER_ONLY",
+        "NOT_MEMBER",
+        "SCOPE_SELF_ONLY",
+        "THIRD_PARTY_RESTRICTED"
+      ],
+      "acceptance_from_card": {
+        "metric": "interface_cards",
+        "production_connected": 0,
+        "target": 20,
+        "tests": "all_pass"
+      },
+      "gaps": [
+        "kind",
+        "runtime_tier",
+        "roles",
+        "input_schema",
+        "output_schema",
+        "timeout_ms",
+        "retry",
+        "cost",
+        "capabilities",
+        "secrets_refs",
+        "health",
+        "handler_or_upstream"
+      ]
+    },
+    {
+      "id": "membership-switch",
+      "version": "0.1.0-draft",
+      "kind": "TBD",
+      "runtime_tier": "TBD",
+      "entry": "membership-switch.run",
+      "route": "/engines/membership-switch/run",
+      "tool": "membership-switch__run",
+      "roles": [
+        "admin"
+      ],
+      "title": "会员/开关骨架 双模式 管理员无门",
+      "blueprint_line": "SOCK-15 membership switches basic free advanced default off, single+bundle dual mode, admin superset no gate, PRICE=None",
+      "inputs_from_card": [
+        "can_use(user,role,feature,now?)",
+        "set_switch(actor_role,feature,on)",
+        "grant(user,kind,features,payment_verified?,expires_at?)",
+        "revoke(user,kind?)"
+      ],
+      "outputs_from_card": [
+        "can_use allow/deny",
+        "FEATURES registry for UI",
+        "audit log"
+      ],
+      "fields_from_card": [
+        "feature",
+        "tier(basic|advanced)",
+        "kind(single|bundle)",
+        "expires_at",
+        "PRICE=None"
+      ],
+      "errors_from_card": [
+        "SWITCH_OFF",
+        "PLATFORM_ONLY",
+        "NO_ENTITLEMENT",
+        "EXPIRED",
+        "PAYMENT_NOT_VERIFIED",
+        "BAD_FEATURE"
+      ],
+      "acceptance_from_card": {
+        "metric": "interface_cards",
+        "production_connected": 0,
+        "target": 20,
+        "tests": "all_pass"
+      },
+      "gaps": [
+        "kind",
+        "runtime_tier",
+        "roles",
+        "input_schema",
+        "output_schema",
+        "timeout_ms",
+        "retry",
+        "cost",
+        "capabilities",
+        "secrets_refs",
+        "health",
+        "handler_or_upstream"
+      ]
+    },
+    {
+      "id": "notification",
+      "version": "0.1.0-draft",
+      "kind": "TBD",
+      "runtime_tier": "TBD",
+      "entry": "notification.run",
+      "route": "/engines/notification/run",
+      "tool": "notification__run",
+      "roles": [
+        "admin"
+      ],
+      "title": "通知/提醒栏目骨架",
+      "blueprint_line": "SOCK-20 notification levels=milestone/deviation/blocker/reserved silent=verified/heartbeat/routine channels=in_app/letter external=reserved_pending_approval; permission:platform broadcast/member self/admin count only; ui:last_unified",
+      "inputs_from_card": [
+        "notify(actor,to_user,level,title,dedupe_key,channel,evidence)",
+        "set_pref(actor,level,on)",
+        "list_inbox(actor,user)",
+        "ack(actor,index)",
+        "audit_log()"
+      ],
+      "outputs_from_card": [
+        "unread",
+        "notes",
+        "pending_external",
+        "audit_log"
+      ],
+      "fields_from_card": [
+        "level",
+        "title",
+        "channel",
+        "evidence",
+        "read",
+        "dedupe_key",
+        "prefs"
+      ],
+      "errors_from_card": [
+        "bad_level",
+        "critical_cannot_mute",
+        "silent_level_no_notify",
+        "title_and_dedupe_required",
+        "evidence_required",
+        "member_self_only",
+        "external_reserved_pending_approval",
+        "duplicate_suppressed",
+        "muted_by_pref",
+        "not_owner",
+        "bad_index"
+      ],
+      "acceptance_from_card": {
+        "metric": "skeleton_pieces",
+        "production_connected": 0,
+        "target": 20,
+        "tests": "all_pass"
+      },
+      "gaps": [
+        "kind",
+        "runtime_tier",
+        "roles",
+        "input_schema",
+        "output_schema",
+        "timeout_ms",
+        "retry",
+        "cost",
+        "capabilities",
+        "secrets_refs",
+        "health",
+        "handler_or_upstream"
+      ]
+    },
+    {
+      "id": "semantic-column",
+      "version": "0.1.0-draft",
+      "kind": "TBD",
+      "runtime_tier": "TBD",
+      "entry": "semantic-column.run",
+      "route": "/engines/semantic-column/run",
+      "tool": "semantic-column__run",
+      "roles": [
+        "admin"
+      ],
+      "title": "语义搜索栏目骨架",
+      "blueprint_line": "语义引擎/驾驶舱搜索框",
+      "inputs_from_card": [
+        "query",
+        "scope(team|public)",
+        "user_lang",
+        "country"
+      ],
+      "outputs_from_card": [
+        "ranked_results",
+        "degraded_flag",
+        "door_trace"
+      ],
+      "fields_from_card": [
+        "title",
+        "url",
+        "source_door",
+        "original_lang",
+        "freshness",
+        "score",
+        "scope"
+      ],
+      "errors_from_card": [
+        "PERMISSION_DENIED",
+        "DOOR_NOT_REGISTERED",
+        "EMBEDDING_DEGRADED_FALLBACK",
+        "EMPTY_QUERY"
+      ],
+      "acceptance_from_card": {
+        "metric": "skeleton_pieces",
+        "target": 4,
+        "tests": "all_pass",
+        "production_connected": 0
+      },
+      "gaps": [
+        "kind",
+        "runtime_tier",
+        "roles",
+        "input_schema",
+        "output_schema",
+        "timeout_ms",
+        "retry",
+        "cost",
+        "capabilities",
+        "secrets_refs",
+        "health",
+        "handler_or_upstream"
+      ]
+    },
+    {
+      "id": "user-data-sovereignty",
+      "version": "0.1.0-draft",
+      "kind": "TBD",
+      "runtime_tier": "TBD",
+      "entry": "user-data-sovereignty.run",
+      "route": "/engines/user-data-sovereignty/run",
+      "tool": "user-data-sovereignty__run",
+      "roles": [
+        "admin"
+      ],
+      "title": "用户数据主权/导出栏目骨架",
+      "blueprint_line": "SOCK-17 user data sovereignty ui_face=数据设置面 status=骨架半枝; permission:主权用户/用户层隔离/平台管理员不看原始/聚合逐类同意默认关可撤最小群50噪声延迟",
+      "inputs_from_card": [
+        "put(actor,owner,category,record)",
+        "read_raw(actor,owner,category)",
+        "export(actor,owner,destination)",
+        "delete(actor,owner,category)",
+        "set_consent(actor,owner,category,granted)",
+        "aggregate(category,noise,delay_cycles)",
+        "audit_log()"
+      ],
+      "outputs_from_card": [
+        "records(owner only)",
+        "export to user_github_private/user_drive/download",
+        "aggregate{contributors,total_records,raw_exposed=false}",
+        "audit_log"
+      ],
+      "fields_from_card": [
+        "owner",
+        "category",
+        "record",
+        "consent(default off)",
+        "destination"
+      ],
+      "errors_from_card": [
+        "only owner writes own layer",
+        "raw data owner-only, admin included",
+        "export owner-only",
+        "export only to user-owned destination",
+        "delete owner-only",
+        "consent owner-only",
+        "group<50",
+        "noise+delay required"
+      ],
+      "acceptance_from_card": {
+        "metric": "skeleton_pieces",
+        "production_connected": 0,
+        "target": 20,
+        "tests": "all_pass"
+      },
+      "gaps": [
+        "kind",
+        "runtime_tier",
+        "roles",
+        "input_schema",
+        "output_schema",
+        "timeout_ms",
+        "retry",
+        "cost",
+        "capabilities",
+        "secrets_refs",
+        "health",
+        "handler_or_upstream"
+      ]
+    }
+  ]
+}

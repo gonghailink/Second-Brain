@@ -34,3 +34,4 @@ docs/bus-wiring/** -text
 docs/production-connect/** -text
 docs/bus-production/** -text
 docs/storage-production/** -text
+docs/engine-module-format/** -text

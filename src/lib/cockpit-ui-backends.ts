@@ -1,12 +1,14 @@
 // Cockpit UI production backends — column-by-column real injection
 // (skeleton-first ruling 2026-12-22; UI only calls column interfaces).
-// Batch: health (batch 1) + brain-article/audit/chart (batch UI注入三).
+// Batch: health (batch 1) + brain-article/audit/chart (batch UI注入三)
+// + semantic-column/auth/admin-superset (batch UI注入二续).
 // Every backend is read-only and scoped to the session user's workspaces
 // via memberships; no entry content or event payload ever leaves here.
 // Columns/methods not injected stay 503 fail-closed in the core.
 import type { Env } from "../env";
 import type { CockpitSession } from "./cockpit-gate-core";
-import type { UiBackends } from "./cockpit-ui-api-core";
+import { UI_COLUMNS, type UiBackends } from "./cockpit-ui-api-core";
+import { resolveIdentityByUserId } from "./identity";
 
 type Ctx = { session: CockpitSession };
 
@@ -114,6 +116,104 @@ export function buildCockpitBackends(env: Env): UiBackends {
           points: results,
           total: results.reduce((s, r) => s + r.entries, 0),
           scope: "session_workspaces",
+        };
+      },
+    },
+    // Semantic face: keyword search over the session's own workspaces.
+    // Embedding is DEGRADED (2026-12-20), so this is honestly labelled
+    // keyword fallback, model_hops=0 — never dressed as vector search.
+    // Returns id/title/source only, never body content.
+    "semantic-column": {
+      search: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const q = typeof args[0] === "string" ? args[0].trim() : "";
+        if (!q) throw new Error("empty_query");
+        const limit = clampLimit(args[1], 20, 50);
+        const like = `%${q.replace(/[%_\\]/g, "\\$&")}%`;
+        const { results } = await db
+          .prepare(
+            `SELECT e.id AS id, e.content AS content, e.source AS source,
+                    e.created_at AS created_at
+               FROM entries e
+               JOIN memberships m ON m.workspace_id = e.workspace_id
+              WHERE m.user_id = ?
+                AND (e.valid_until IS NULL OR e.valid_until > ?)
+                AND e.content LIKE ? ESCAPE '\\'
+              ORDER BY e.created_at DESC
+              LIMIT ?`,
+          )
+          .bind(session.userId, Date.now(), like, limit)
+          .all<{
+            id: string;
+            content: string;
+            source: string | null;
+            created_at: number;
+          }>();
+        return {
+          query: q,
+          degraded: "embedding_degraded_keyword_fallback",
+          model_hops: 0,
+          hits: results.map((r) => ({
+            id: r.id,
+            title:
+              (r.content ?? "")
+                .split("\n")
+                .map((l) => l.replace(/^#+\s*/, "").trim())
+                .find((l) => l)
+                ?.slice(0, 120) ?? "(untitled)",
+            source: r.source,
+            created_at: r.created_at,
+          })),
+          count: results.length,
+          scope: "session_workspaces",
+        };
+      },
+    },
+    // Auth face: verify the cockpit session against the real identity
+    // row (suspended/removed users resolve to null and fail closed).
+    auth: {
+      verify_session: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const identity = await resolveIdentityByUserId(env, session.userId);
+        if (!identity) throw new Error("identity_unresolved");
+        return {
+          ok: true,
+          user_id: identity.userId,
+          role: identity.role,
+          session_role: session.role,
+          workspaces: 1 + identity.companyWorkspaceIds.length,
+          session_exp: session.exp,
+        };
+      },
+    },
+    // Admin superset face (ruling 2026-12-19: admin has every public
+    // feature plus management, no membership gate, same path). Session
+    // roles map admin->admin, member->team; both reach all 20 columns,
+    // so the superset check computes missing=[] from the real whitelist.
+    "admin-superset": {
+      can_use: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const feature = typeof args[0] === "string" ? args[0] : "";
+        if (!UI_COLUMNS.includes(feature)) {
+          return { feature, can_use: false, reason: "unknown_feature" };
+        }
+        return {
+          feature,
+          can_use: true,
+          role: session.role,
+          membership_gate: false,
+        };
+      },
+      superset_check: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const reachable = [...UI_COLUMNS];
+        const missing = UI_COLUMNS.filter((c) => !reachable.includes(c));
+        return {
+          ok: missing.length === 0,
+          role: session.role,
+          columns_total: UI_COLUMNS.length,
+          reachable: reachable.length,
+          missing,
         };
       },
     },

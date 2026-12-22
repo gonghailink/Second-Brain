@@ -13,6 +13,7 @@ function fakeEnv() {
       { id: "ev1", entry_id: "e1", actor_id: "usr-m", event: "created", created_at: 1 },
     ],
     chart: [{ day: "2026-12-22", entries: 3 }],
+    search: [{ id: "e9", content: "# 债务标题\nbody", source: "manual", created_at: 2 }],
   };
   const DB = {
     prepare(sql: string) {
@@ -29,6 +30,7 @@ function fakeEnv() {
         async all() {
           if (sql.includes("entry_events")) return { results: rows.entry_events };
           if (sql.includes("date(")) return { results: rows.chart };
+          if (sql.includes("LIKE")) return { results: rows.search };
           return { results: rows.memberships };
         },
       };
@@ -38,14 +40,40 @@ function fakeEnv() {
 }
 
 describe("cockpit UI backends (UI注入三)", () => {
-  it("connects exactly health + brain-article/audit/chart = 4/20", () => {
+  it("connects health+brain-article/audit/chart+semantic/auth/admin = 7/20", () => {
     const { env } = fakeEnv();
     expect(connectedColumns(buildCockpitBackends(env))).toEqual([
+      "admin-superset",
       "audit",
+      "auth",
       "brain-article",
       "chart",
       "health",
+      "semantic-column",
     ]);
+  });
+
+  it("semantic search is scoped, degraded-labelled, title only", async () => {
+    const { env, calls } = fakeEnv();
+    const b = buildCockpitBackends(env);
+    const r = (await b["semantic-column"]!.search("债务", 20, ctx)) as {
+      degraded: string; model_hops: number;
+      hits: { id: string; title: string }[];
+    };
+    expect(r.degraded).toContain("keyword_fallback");
+    expect(r.model_hops).toBe(0);
+    expect(r.hits).toEqual([{ id: "e9", title: "债务标题", source: "manual", created_at: 2 }]);
+    expect(calls[0].binds[0]).toBe("usr-m");
+    await expect(b["semantic-column"]!.search("  ", 20, ctx)).rejects.toThrow("empty_query");
+  });
+
+  it("admin-superset: can_use all columns, missing empty, unknown refused", async () => {
+    const { env } = fakeEnv();
+    const b = buildCockpitBackends(env);
+    const adminCtx = { session: { ...session, role: "admin" as const } };
+    expect(await b["admin-superset"]!.can_use("chart", adminCtx)).toMatchObject({ can_use: true, membership_gate: false });
+    expect(await b["admin-superset"]!.can_use("nope", adminCtx)).toMatchObject({ can_use: false });
+    expect(await b["admin-superset"]!.superset_check(adminCtx)).toMatchObject({ ok: true, missing: [], reachable: 20 });
   });
 
   it("brain-article.navigate is workspace-scoped, counts only", async () => {

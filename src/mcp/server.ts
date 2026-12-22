@@ -28,7 +28,7 @@ import { STATUS_VALUES, type MemoryStatus } from "../memory/status";
 import { VOLATILITY_VALUES, withVolatility, type Volatility } from "../memory/volatility";
 import { WHEN_KIND_VALUES, parseExplicitWhen } from "../when/input";
 import { recallEntries } from "../recall/search";
-import { checkBriefBrake, checkPromptCapsuleBrake, checkRecallBrake, checkListingScanBrake } from "../lib/expensive-read-firewall";
+import { checkBriefBrake, checkPromptCapsuleBrake, checkRecallBrake, checkListingScanBrake, checkEntryWriteBrake } from "../lib/expensive-read-firewall";
 import { maybeMarkFollowed, maybeMarkFollowedMany } from "../recall/log";
 import { renderRecallText, memoryHeader, validityBracket, standingSection } from "../recall/render";
 import { parseSupersededBy, validitySummary } from "../recall/validity-view";
@@ -819,6 +819,9 @@ export function buildMcpServer(
       // Not threaded into captureEntry's own CaptureOptions (its internal
       // ChangeContext feeds version snapshots — BE-6, Builder A): only this
       // tool's own "created"/"updated" audit event below is BE-5's to touch.
+      // Firewall (registry: expensive-read brake): MCP remember shares
+      // the entry-write bucket with REST capture/append/update.
+      if (!checkEntryWriteBrake(identity?.userId ?? writeCtx.actorId)) return { isError: true, content: [{ type: "text", text: "Rate limited: too many entry writes. Wait a minute and try again." }] };
       const client = identity ? await resolveClient(extra) : undefined;
       const result = await captureEntry(content, withVerdict, source ?? "claude", env, ctx, undefined, targetCtx, whenInput,
         { ...(identity ? { channel: "mcp" as const } : {}), t7: t7Input, validity: validity.value });
@@ -950,6 +953,7 @@ export function buildMcpServer(
         return { content: [{ type: "text", text: tooLargeMcpMessage("append") }] };
       }
 
+      if (!checkEntryWriteBrake(identity?.userId ?? writeCtx.actorId)) return { isError: true, content: [{ type: "text", text: "Rate limited: too many entry writes. Wait a minute and try again." }] };
       const client = identity ? await resolveClient(extra) : undefined;
       const cfg = await resolveConfig(env);
       let appendResult: Awaited<ReturnType<typeof appendToEntry>>;
@@ -1063,6 +1067,7 @@ export function buildMcpServer(
       const { ignored: ignoredReservedTags } = stripNewReservedTags(tags ?? []);
       const noteSuffix = ignoredReservedTags.length ? ` ${reservedTagsNote(ignoredReservedTags)}` : "";
 
+      if (!checkEntryWriteBrake(identity?.userId ?? writeCtx.actorId)) return { isError: true, content: [{ type: "text", text: "Rate limited: too many entry writes. Wait a minute and try again." }] };
       const client = identity ? await resolveClient(extra) : undefined;
       const cfg = await resolveConfig(env);
       const result = await updateEntryContent(env, id, newContent, cfg, volatility as Volatility | undefined, tags, writeCtx, { ...mcpChange, client }, row.workspace_id as string, ctx);

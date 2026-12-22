@@ -181,6 +181,15 @@
  * sequential default pages) and a limit=1000 page costing 25 — so
  * legitimate paging keeps working while a loop is bounded to
  * roughly 6,000 imported rows a minute per identity per isolate.
+ * The entry-write faces (REST POST /capture, /append, /update and
+ * MCP remember/append/update) are the same shape on the write path:
+ * every call embeds the content, schedules classify plus
+ * edge-inference model calls, and writes D1 rows against the
+ * 100k/day free allowance — the scan/inference faces were braked
+ * one by one and the core write faces were left, so one member
+ * token looping captures burns embedding/LLM quota and D1 writes
+ * at reconnect rate. They share one bucket at 120/min (agent write
+ * bursts get ample room), so rotating faces cannot multiply it.
  * Per-isolate burst brake,
  * same MembershipRateLimiter as the membership/cockpit faces;
  * distributed quota still belongs to CF edge rules (commander, unset).
@@ -213,6 +222,7 @@ export const INTEGRATION_BATCH_LIMIT_PER_MINUTE = 10;
 /** Weighted units/min for POST /import; one unit per 40 page rows. */
 export const IMPORT_LIMIT_UNITS_PER_MINUTE = 150;
 export const IMPORT_PAGE_UNIT_ROWS = 40;
+export const ENTRY_WRITE_LIMIT_PER_MINUTE = 120;
 
 const exportLimiter = new MembershipRateLimiter(EXPORT_LIMIT_PER_MINUTE);
 const tagCountsLimiter = new MembershipRateLimiter(TAG_COUNTS_LIMIT_PER_MINUTE);
@@ -238,6 +248,7 @@ const listingScanLimiter = new MembershipRateLimiter(LISTING_SCAN_LIMIT_PER_MINU
 const announceLimiter = new MembershipRateLimiter(ANNOUNCE_LIMIT_PER_MINUTE);
 const integrationBatchLimiter = new MembershipRateLimiter(INTEGRATION_BATCH_LIMIT_PER_MINUTE);
 const importLimiter = new MembershipRateLimiter(IMPORT_LIMIT_UNITS_PER_MINUTE);
+const entryWriteLimiter = new MembershipRateLimiter(ENTRY_WRITE_LIMIT_PER_MINUTE);
 
 /** True when this identity may run another whole-brain export now. */
 export function checkExportBrake(
@@ -456,6 +467,18 @@ export function checkImportBrake(
   limiter: MembershipRateLimiter = importLimiter,
 ): boolean {
   return limiter.check(userId, Math.max(1, Math.ceil(pageLimit / IMPORT_PAGE_UNIT_ROWS)));
+}
+
+/**
+ * True when this identity may run another entry write now
+ * (REST capture/append/update and MCP remember/append/update
+ * share this bucket).
+ */
+export function checkEntryWriteBrake(
+  userId: string,
+  limiter: MembershipRateLimiter = entryWriteLimiter,
+): boolean {
+  return limiter.check(userId);
 }
 
 /** Private, no-store 429 — never cached, never the shared CORS wildcard. */

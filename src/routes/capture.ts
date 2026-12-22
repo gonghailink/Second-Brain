@@ -16,6 +16,7 @@ import { maybeMarkFollowed } from "../recall/log";
 import { VOLATILITY_VALUES, withVolatility, type Volatility } from "../memory/volatility";
 import { parseExplicitWhen } from "../when/input";
 import { contentByteLength, isOverContentLimit, tooLargeRestBody, MAX_CONTENT_BYTES } from "../lib/content-size";
+import { checkEntryWriteBrake, expensiveReadDenyResponse } from "../lib/expensive-read-firewall";
 import { parseValidityInput, updateEntryValidity, VALIDITY_WITH_CONTENT_ERROR, type UpdateValidityResult } from "../memory/validity";
 
 // Copy deck 9.1 (T-0089.4.2): too_long's own REST message, ahead of any T7 reply text or the
@@ -182,6 +183,10 @@ export async function handleCaptureRoutes(
     const writeCtx = await writeContextFor(env, identity, body.workspace, body.team);
     if (writeCtx instanceof Response) return writeCtx;
 
+    // Firewall (registry: expensive-read brake): entry writes embed +
+    // classify/infer + D1-write per call and had no brake. Checked
+    // after validation so bad input burns no allowance.
+    if (!checkEntryWriteBrake(identity.userId)) return expensiveReadDenyResponse();
     const result = await captureEntry(body.content, captureTags, body.source ?? "api", env, ctx, undefined, writeCtx, when, { channel: "rest", t7: t7Input, validity: validity.value });
 
     if (result.status === "t7_refused") {
@@ -311,6 +316,7 @@ export async function handleCaptureRoutes(
     try {
       const writeCtx = await writeContextFor(env, identity);
       if (writeCtx instanceof Response) return writeCtx;
+      if (!checkEntryWriteBrake(identity.userId)) return expensiveReadDenyResponse();
       appendResult = await appendToEntry(env, id, existingContent, addition, tags, source, cfg, appendVol.value, writeCtx, { actorId: identity.userId, channel: "rest" }, undefined, row.workspace_id as string, ctx);
     } catch (e) {
       if (e instanceof WriteConflictError) return json({ ok: false, error: "Entry changed while saving, try again" }, 409);
@@ -432,6 +438,7 @@ export async function handleCaptureRoutes(
     const { ignored: ignoredReservedTags } = stripNewReservedTags(replaceTags ?? []);
 
     const cfg = await resolveConfig(env);
+    if (!checkEntryWriteBrake(identity.userId)) return expensiveReadDenyResponse();
     const result = await updateEntryContent(env, id, newContent, cfg, updateVol.value, replaceTags, writeCtx, { actorId: identity.userId, channel: "rest" }, row.workspace_id as string, ctx);
 
     // Only reachable if the entry was deleted between the guard read and the write.

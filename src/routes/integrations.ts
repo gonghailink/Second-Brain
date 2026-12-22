@@ -117,7 +117,9 @@ export async function handleIntegrationsRoutes(
     // 404s right after requireAdmin, ahead of every brake, so rotating
     // invented names (connect included) looped the identity read
     // unbraked; it counts as a miss too, and the peek covers connect
-    // so the count is actually enforced there.
+    // so the count is actually enforced there. Sync against a
+    // disconnecting record is the same no-work loop one state later
+    // (409 ahead of the batch brake), so it counts as a miss too.
     const missIp = request.headers.get("cf-connecting-ip") ?? "unknown";
     if (isIntegrationMissBlocked(missIp)) {
       return expensiveReadDenyResponse();
@@ -206,6 +208,7 @@ export async function handleIntegrationsRoutes(
       return json({ ok: false, error: `${provider.name} is not connected` }, 404);
       }
       if (record.disconnecting) {
+        recordIntegrationMiss(missIp);
         return json({ ok: false, error: `${provider.name} is being disconnected` }, 409);
       }
       if (!checkIntegrationBatchBrake(auth.userId)) return expensiveReadDenyResponse();

@@ -104,4 +104,44 @@ describe("integration not-connected miss brake (30/min per IP)", () => {
     const other = await worker.fetch(post("/integrations/nope-0/connect", "203.0.113.12"), env, ctx);
     expect(other.status).toBe(404);
   });
+
+  it("sync against a disconnecting record (409) also counts as a miss", async () => {
+    sq = makeSqliteD1();
+    resetDatabaseInit();
+    await initializeDatabase({ DB: dbOf(sq) } as unknown as Env);
+    setDbReady(true);
+    const env = makeTestEnv(dbOf(sq) as any, { OAUTH_KV: makeMemoryKV() });
+    const roots = await ensureTenantBootstrap(env);
+    await env.OAUTH_KV.put("integrations:notion", JSON.stringify({
+      provider: "notion",
+      authKind: "token",
+      credentials: { token: "seeded" },
+      config: { mirrorWorkspace: "personal", connectedByUserId: roots.ownerUserId },
+      status: "connected",
+      workspaceName: "Acme",
+      lastSyncedAt: null,
+      lastSyncError: null,
+      itemMap: {},
+      disconnecting: { purged: 0, skipped: 0 },
+      createdAt: 1_700_000_000_000,
+      updatedAt: 1_700_000_000_000,
+    }));
+
+    let deny: Response | undefined;
+    let misses = 0;
+    for (let i = 0; i < 40; i++) {
+      const res = await worker.fetch(post("/integrations/notion/sync", "203.0.113.13"), env, ctx);
+      if (res.status === 429) { deny = res; break; }
+      expect(res.status).toBe(409);
+      misses++;
+    }
+    expect(deny, "disconnecting sync loop never braked").toBeDefined();
+    expect(misses).toBeLessThanOrEqual(30);
+    expect(deny!.headers.get("Cache-Control")).toBe("private, no-store");
+    expect(deny!.headers.get("Retry-After")).toBe("60");
+    expect(deny!.headers.get("Access-Control-Allow-Origin")).toBeNull();
+
+    const other = await worker.fetch(post("/integrations/notion/sync", "203.0.113.14"), env, ctx);
+    expect(other.status).toBe(409);
+  });
 });

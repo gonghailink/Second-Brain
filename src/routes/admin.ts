@@ -33,7 +33,7 @@ import { adminAuditEvent } from "../lib/admin-audit";
 import { auditEvent, auditEvents, type AuditEventInput } from "../lib/audit";
 import { resolveEntryAction, applyInsightResolution } from "../memory/actions";
 import { createMember, listMembers, listRoster, listTeamWorkspaces, lookupAuditNames, removeMember, renameTeamWorkspace, rotateMemberToken, setMemberDefaultShare, setMemberProfile, setMemberSuspended, isTeamBrain, TeamAdminError } from "../lib/team-admin";
-import { checkActivityBrake, checkAdminBatchBrake, checkGraphDeepBrake, checkGraphStatsBrake, checkRecalledBrake, checkReviewQueueBrake, checkStatsBrake, expensiveReadDenyResponse } from "../lib/expensive-read-firewall";
+import { checkActivityBrake, checkAdminBatchBrake, checkGraphDeepBrake, checkGraphStatsBrake, checkRecalledBrake, checkReviewQueueBrake, checkStatsBrake, checkTeamActivityBrake, expensiveReadDenyResponse } from "../lib/expensive-read-firewall";
 import { readNightSummary, type NightSummary } from "../runtime/night-summary";
 import { readWhenCursor, fetchWhenCandidates, judgeCommitment } from "../when/pass";
 import { DUE_WITHIN_MS, dueSql, parseExplicitWhen } from "../when/input";
@@ -523,6 +523,12 @@ export async function handleAdminRoutes(
     if (limit instanceof Response) return limit;
     const offset = intParam(url, "offset", { fallback: 0, min: 0 });
     if (offset instanceof Response) return offset;
+    // Firewall (registry: expensive-read brake): the compound below
+    // UNIONs and sorts both audit trails whole before LIMIT/OFFSET,
+    // offset unbounded — a deep page re-scans both trails per call.
+    // Brake after param validation (bad params burn no allowance),
+    // before the scan.
+    if (!checkTeamActivityBrake(auth.userId)) return expensiveReadDenyResponse();
     const scope = scopeWhere(auth);
     // ONE compound statement, not two selects merged in JavaScript. Paging is
     // the reason: LIMIT/OFFSET over a merged list is only correct if the merge

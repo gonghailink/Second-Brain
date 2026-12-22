@@ -30,6 +30,8 @@ import {
   checkBriefBrake,
   checkPromptCapsuleBrake,
   checkPushTriggerBrake,
+  checkReviewQueueBrake,
+  checkTeamActivityBrake,
   expensiveReadDenyResponse,
   EXPORT_LIMIT_PER_MINUTE,
   TAG_COUNTS_LIMIT_PER_MINUTE,
@@ -48,6 +50,8 @@ import {
   BRIEF_LIMIT_PER_MINUTE,
   PROMPT_CAPSULE_LIMIT_PER_MINUTE,
   PUSH_TRIGGER_LIMIT_PER_MINUTE,
+  REVIEW_QUEUE_LIMIT_PER_MINUTE,
+  TEAM_ACTIVITY_LIMIT_PER_MINUTE,
 } from "../../src/lib/expensive-read-firewall";
 import { MembershipRateLimiter } from "../../src/lib/membership-firewall";
 
@@ -246,6 +250,26 @@ describe("expensive-read brake", () => {
     expect(checkPushTriggerBrake("usr-b", limiter)).toBe(true);
     expect(PUSH_TRIGGER_LIMIT_PER_MINUTE).toBeLessThan(PROMPT_CAPSULE_LIMIT_PER_MINUTE);
     expect(checkPromptCapsuleBrake("usr-a")).toBe(true);
+  });
+
+  it("review queues share one bucket, separate from push triggers", () => {
+    const limiter = new MembershipRateLimiter(REVIEW_QUEUE_LIMIT_PER_MINUTE);
+    for (let i = 0; i < REVIEW_QUEUE_LIMIT_PER_MINUTE; i++) {
+      expect(checkReviewQueueBrake("usr-a", limiter)).toBe(true);
+    }
+    expect(checkReviewQueueBrake("usr-a", limiter)).toBe(false);
+    expect(checkReviewQueueBrake("usr-b", limiter)).toBe(true);
+    expect(checkPushTriggerBrake("usr-a")).toBe(true);
+  });
+
+  it("team-activity compound scan carries its own allowance, separate from review queues", () => {
+    const limiter = new MembershipRateLimiter(TEAM_ACTIVITY_LIMIT_PER_MINUTE);
+    for (let i = 0; i < TEAM_ACTIVITY_LIMIT_PER_MINUTE; i++) {
+      expect(checkTeamActivityBrake("usr-a", limiter)).toBe(true);
+    }
+    expect(checkTeamActivityBrake("usr-a", limiter)).toBe(false);
+    expect(checkTeamActivityBrake("usr-b", limiter)).toBe(true);
+    expect(checkReviewQueueBrake("usr-a")).toBe(true);
   });
 
   it("deny response is 429 private no-store, Retry-After, no CORS wildcard", async () => {

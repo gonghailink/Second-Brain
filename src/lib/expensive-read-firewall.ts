@@ -114,7 +114,15 @@
  * the brief/stats/standing faces were braked one by one and these
  * three were left. They share one bucket at 60/min (dashboard review
  * paging across the three queues gets ample room), so rotating faces
- * cannot multiply the allowance.
+ * cannot multiply the allowance. GET /team/activity is the same
+ * shape on the audit trails: one compound UNION ALL over
+ * admin_events and entry_events (joined to scoped entries, with a
+ * correlated life-end subquery per entry row), sorted whole before
+ * LIMIT/OFFSET with offset unbounded, so a deep page re-scans and
+ * re-sorts both trails per call — the review queues were braked and
+ * this compliance feed was left. It rides dashboard paging at
+ * 60/min, its own bucket so an activity-feed loop never eats a
+ * review-queue allowance.
  * Per-isolate burst brake,
  * same MembershipRateLimiter as the membership/cockpit faces;
  * distributed quota still belongs to CF edge rules (commander, unset).
@@ -139,6 +147,7 @@ export const BRIEF_LIMIT_PER_MINUTE = 30;
 export const PROMPT_CAPSULE_LIMIT_PER_MINUTE = 120;
 export const PUSH_TRIGGER_LIMIT_PER_MINUTE = 10;
 export const REVIEW_QUEUE_LIMIT_PER_MINUTE = 60;
+export const TEAM_ACTIVITY_LIMIT_PER_MINUTE = 60;
 
 const exportLimiter = new MembershipRateLimiter(EXPORT_LIMIT_PER_MINUTE);
 const tagCountsLimiter = new MembershipRateLimiter(TAG_COUNTS_LIMIT_PER_MINUTE);
@@ -158,6 +167,7 @@ const briefLimiter = new MembershipRateLimiter(BRIEF_LIMIT_PER_MINUTE);
 const promptCapsuleLimiter = new MembershipRateLimiter(PROMPT_CAPSULE_LIMIT_PER_MINUTE);
 const pushTriggerLimiter = new MembershipRateLimiter(PUSH_TRIGGER_LIMIT_PER_MINUTE);
 const reviewQueueLimiter = new MembershipRateLimiter(REVIEW_QUEUE_LIMIT_PER_MINUTE);
+const teamActivityLimiter = new MembershipRateLimiter(TEAM_ACTIVITY_LIMIT_PER_MINUTE);
 
 /** True when this identity may run another whole-brain export now. */
 export function checkExportBrake(
@@ -305,6 +315,17 @@ export function checkPushTriggerBrake(
 export function checkReviewQueueBrake(
   userId: string,
   limiter: MembershipRateLimiter = reviewQueueLimiter,
+): boolean {
+  return limiter.check(userId);
+}
+
+/**
+ * True when this identity may run another team-activity compound
+ * scan now (GET /team/activity).
+ */
+export function checkTeamActivityBrake(
+  userId: string,
+  limiter: MembershipRateLimiter = teamActivityLimiter,
 ): boolean {
   return limiter.check(userId);
 }

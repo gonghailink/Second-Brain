@@ -129,7 +129,13 @@ export async function handleIntegrationsRoutes(
     // idempotent repeat-cursor 202 replay both answer ahead of the
     // batch brake after identity + KV record reads, so they count
     // as misses too; one honest retry is far under the limit and
-    // an actual purge page is unaffected.
+    // an actual purge page is unaffected. The remaining no-work
+    // answers are the same shape: a same-value layer no-op 200
+    // (identity + KV record reads, writes nothing) and connect/
+    // layer bad-body 400s (invalid JSON, missing token — identity
+    // read already paid), so they count as misses too; an honest
+    // no-op or typo is far under the limit and an actual layer
+    // change or connect is unaffected.
     const missIp = request.headers.get("cf-connecting-ip") ?? "unknown";
     if (isIntegrationMissBlocked(missIp)) {
       return expensiveReadDenyResponse();
@@ -148,9 +154,9 @@ export async function handleIntegrationsRoutes(
     // it works.
     if (action === "connect") {
       let body: { token?: string; workspace?: string };
-      try { body = await request.json(); } catch { return json({ ok: false, error: "Invalid JSON" }, 400); }
+      try { body = await request.json(); } catch { recordIntegrationMiss(missIp); return json({ ok: false, error: "Invalid JSON" }, 400); }
       const token = body.token?.trim();
-      if (!token) return json({ ok: false, error: "token is required" }, 400);
+      if (!token) { recordIntegrationMiss(missIp); return json({ ok: false, error: "token is required" }, 400); }
       // Firewall (registry: expensive-read brake): connect validates
       // against the provider API and saves the KV record; sync/move/
       // disconnect below are bounded batches the caller loops. None
@@ -247,7 +253,7 @@ export async function handleIntegrationsRoutes(
       // back over (#348). The 404 below doesn't depend on the body, so
       // parsing it first costs nothing.
       let body: { workspace?: string };
-      try { body = await request.json(); } catch { return json({ ok: false, error: "Invalid JSON" }, 400); }
+      try { body = await request.json(); } catch { recordIntegrationMiss(missIp); return json({ ok: false, error: "Invalid JSON" }, 400); }
       const record = await loadIntegration(env, provider.id);
       if (!record) {
         recordIntegrationMiss(missIp);
@@ -259,6 +265,7 @@ export async function handleIntegrationsRoutes(
       const next = narrowMirrorLayer(body.workspace);
       const current = narrowMirrorLayer(record.config?.mirrorWorkspace);
       if (next === current) {
+        recordIntegrationMiss(missIp);
         return json({ ok: true, provider: provider.id, mirrorWorkspace: current, changed: false });
       }
       // Firewall (registry: expensive-read brake): an actual change
@@ -267,7 +274,7 @@ export async function handleIntegrationsRoutes(
       // 1,000/day) and D1 audit writes at reconnect rate. Rides the
       // integration-batch bucket, checked only once the value
       // actually changes — the no-op above writes nothing and burns
-      // no allowance.
+      // no batch allowance (it counts as a per-IP miss instead).
       if (!checkIntegrationBatchBrake(auth.userId)) return expensiveReadDenyResponse();
       const saved = await updateIntegration(env, provider.id, (r) => {
         r.config = { ...r.config, mirrorWorkspace: next };

@@ -267,4 +267,76 @@ describe("integration not-connected miss brake (30/min per IP)", () => {
     const other2 = await worker.fetch(post("/integrations/notion/disconnect", "203.0.113.22", "test-token", { purge: true, cursor: 42 }), env, ctx);
     expect(other2.status).toBe(400);
   });
+
+  it("layer no-op 200 and connect/layer bad-body 400 also count as misses", async () => {
+    sq = makeSqliteD1();
+    resetDatabaseInit();
+    await initializeDatabase({ DB: dbOf(sq) } as unknown as Env);
+    setDbReady(true);
+    const env = makeTestEnv(dbOf(sq) as any, { OAUTH_KV: makeMemoryKV() });
+    const roots = await ensureTenantBootstrap(env);
+    await env.OAUTH_KV.put("integrations:notion", JSON.stringify({
+      provider: "notion",
+      authKind: "token",
+      credentials: { token: "seeded" },
+      config: { mirrorWorkspace: "personal", connectedByUserId: roots.ownerUserId },
+      status: "connected",
+      workspaceName: "Acme",
+      lastSyncedAt: null,
+      lastSyncError: null,
+      itemMap: {},
+      createdAt: 1_700_000_000_000,
+      updatedAt: 1_700_000_000_000,
+    }));
+
+    const rawPost = (path: string, ip: string, body: string) => new Request(`http://localhost${path}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "cf-connecting-ip": ip, Authorization: "Bearer test-token" },
+      body,
+    });
+
+    // Same-value layer no-op: 200 ahead of the batch brake, identity
+    // + KV record reads per call, writes nothing.
+    let deny: Response | undefined;
+    let misses = 0;
+    for (let i = 0; i < 40; i++) {
+      const res = await worker.fetch(post("/integrations/notion/layer", "203.0.113.23", "test-token", { workspace: "personal" }), env, ctx);
+      if (res.status === 429) { deny = res; break; }
+      expect(res.status).toBe(200);
+      misses++;
+    }
+    expect(deny, "layer no-op loop never braked").toBeDefined();
+    expect(misses).toBeLessThanOrEqual(30);
+    expect(deny!.headers.get("Cache-Control")).toBe("private, no-store");
+    expect(deny!.headers.get("Retry-After")).toBe("60");
+    expect(deny!.headers.get("Access-Control-Allow-Origin")).toBeNull();
+
+    const other = await worker.fetch(post("/integrations/notion/layer", "203.0.113.24", "test-token", { workspace: "personal" }), env, ctx);
+    expect(other.status).toBe(200);
+
+    // Bad-body 400s: connect missing token / invalid JSON and layer
+    // invalid JSON all answer after the identity read, ahead of
+    // every brake.
+    deny = undefined;
+    misses = 0;
+    for (let i = 0; i < 40; i++) {
+      const req = i % 3 === 0
+        ? post("/integrations/notion/connect", "203.0.113.25", "test-token", {})
+        : i % 3 === 1
+          ? rawPost("/integrations/notion/connect", "203.0.113.25", "{not json")
+          : rawPost("/integrations/notion/layer", "203.0.113.25", "{not json");
+      const res = await worker.fetch(req, env, ctx);
+      if (res.status === 429) { deny = res; break; }
+      expect(res.status).toBe(400);
+      misses++;
+    }
+    expect(deny, "bad-body loop never braked").toBeDefined();
+    expect(misses).toBeLessThanOrEqual(30);
+    expect(deny!.headers.get("Cache-Control")).toBe("private, no-store");
+    expect(deny!.headers.get("Retry-After")).toBe("60");
+    expect(deny!.headers.get("Access-Control-Allow-Origin")).toBeNull();
+
+    const other2 = await worker.fetch(post("/integrations/notion/connect", "203.0.113.26", "test-token", {}), env, ctx);
+    expect(other2.status).toBe(400);
+  });
 });

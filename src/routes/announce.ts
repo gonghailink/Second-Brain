@@ -14,6 +14,7 @@
 import type { Env } from "../env";
 import { json } from "../lib/http";
 import { requireIdentity } from "../lib/identity";
+import { checkAnnounceBrake, expensiveReadDenyResponse } from "../lib/expensive-read-firewall";
 import { isHeld } from "../quarantine/tags";
 
 const TEAM_WS = "ws-b0cbfb3e-d55e-49b9-a2a9-4dbad2eea9af";
@@ -102,6 +103,18 @@ export async function handleAnnounceRoutes(
   if (!env.MESH_ANNOUNCE_TOKEN) {
     return json({ ok: false, error: "announce: MESH_ANNOUNCE_TOKEN not configured" }, 503);
   }
+  // Firewall (registry: expensive-read brake): this admin trigger had
+  // no brake — every call reads the watermark KV and scans
+  // entry_events, and with events pending publishes to the mesh over
+  // an external fetch and writes the watermark KV. The push triggers
+  // were braked for that shape; this one was left, so one admin token
+  // or a runaway cron poker loops KV writes and external fetches at
+  // reconnect rate. Checked after the announcer/token gates (refused
+  // callers burn no allowance) and ahead of any KV/D1 work; rt and dg
+  // share one bucket so rotating tiers cannot multiply it. A braked
+  // poke advances no watermark, so the next scheduled poke still
+  // announces everything pending.
+  if (!checkAnnounceBrake(auth.userId)) return expensiveReadDenyResponse();
 
   const tier = url.searchParams.get("tier") === "dg" ? "dg" : "rt";
   const priority = tier === "rt" ? RT_PRIORITY : DG_PRIORITY;

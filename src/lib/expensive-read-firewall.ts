@@ -144,7 +144,20 @@
  * leading-wildcard tags LIKE predicates over the scope before its
  * LIMIT 1, so looping a nonexistent tag visits every scoped entry
  * per call — and was left when the listing scans were braked; it
- * shares the listing-scan bucket.
+ * shares the listing-scan bucket. The announce trigger
+ * (POST /internal/announce, rt and dg tiers) is the push-trigger
+ * shape again: admin/announcer-only, but every call reads the
+ * watermark KV and scans entry_events joined to entries, and when
+ * events are pending it publishes to the team mesh over an external
+ * fetch and writes the watermark KV — the push triggers were braked
+ * for external fetch plus KV write per call and this trigger was
+ * left, so one admin token or a runaway cron poker loops KV writes
+ * (the 1,000/day free allowance), external fetches and D1 reads at
+ * reconnect rate. Its own bucket at 10/min (legitimate cadence is
+ * rt once a minute plus dg every fifteen, so retries get ample
+ * room), so a push loop never starves the announcer and an announce
+ * loop never eats the push allowance; both tiers share it so
+ * rotating tiers cannot multiply it.
  * Per-isolate burst brake,
  * same MembershipRateLimiter as the membership/cockpit faces;
  * distributed quota still belongs to CF edge rules (commander, unset).
@@ -172,6 +185,7 @@ export const REVIEW_QUEUE_LIMIT_PER_MINUTE = 60;
 export const TEAM_ACTIVITY_LIMIT_PER_MINUTE = 60;
 export const DECISIONS_LIMIT_PER_MINUTE = 60;
 export const LISTING_SCAN_LIMIT_PER_MINUTE = 60;
+export const ANNOUNCE_LIMIT_PER_MINUTE = 10;
 
 const exportLimiter = new MembershipRateLimiter(EXPORT_LIMIT_PER_MINUTE);
 const tagCountsLimiter = new MembershipRateLimiter(TAG_COUNTS_LIMIT_PER_MINUTE);
@@ -194,6 +208,7 @@ const reviewQueueLimiter = new MembershipRateLimiter(REVIEW_QUEUE_LIMIT_PER_MINU
 const teamActivityLimiter = new MembershipRateLimiter(TEAM_ACTIVITY_LIMIT_PER_MINUTE);
 const decisionsLimiter = new MembershipRateLimiter(DECISIONS_LIMIT_PER_MINUTE);
 const listingScanLimiter = new MembershipRateLimiter(LISTING_SCAN_LIMIT_PER_MINUTE);
+const announceLimiter = new MembershipRateLimiter(ANNOUNCE_LIMIT_PER_MINUTE);
 
 /** True when this identity may run another whole-brain export now. */
 export function checkExportBrake(
@@ -375,6 +390,17 @@ export function checkDecisionsBrake(
 export function checkListingScanBrake(
   userId: string,
   limiter: MembershipRateLimiter = listingScanLimiter,
+): boolean {
+  return limiter.check(userId);
+}
+
+/**
+ * True when this identity may fire another announce trigger now
+ * (POST /internal/announce rt and dg tiers share this bucket).
+ */
+export function checkAnnounceBrake(
+  userId: string,
+  limiter: MembershipRateLimiter = announceLimiter,
 ): boolean {
   return limiter.check(userId);
 }

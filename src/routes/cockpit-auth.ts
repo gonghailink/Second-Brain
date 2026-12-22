@@ -6,6 +6,9 @@ import {
   LOGIN_RATE_LIMIT,
   LOGIN_RATE_WINDOW_SECONDS,
   isCockpitLoginRequest,
+  isSameOriginJsonRequest,
+  isSameOriginRequest,
+  parseTicketMintBody,
   parseLoginToken,
   SESSION_KV_PREFIX,
   SESSION_TTL_SECONDS,
@@ -167,9 +170,27 @@ async function handleLogin(request: Request, env: CockpitEnv): Promise<Response>
 // can_use lighting -> short-lived capability ticket for gw /engines.
 // The secret never leaves the server; absent secret = 503 fail-closed.
 async function handleGwTicket(
+  request: Request,
   env: CockpitEnv,
   session: CockpitSession,
 ): Promise<Response> {
+  // Same-origin JSON only, before secret/brake/D1: minting issues a
+  // credential and burns users/workspace + can_use reads, so it gets
+  // the login/call face — a cross-site simple request riding the
+  // session cookie must not mint, and the body is exactly `{}` (caps
+  // come from membership lighting server-side, never the request).
+  if (
+    !isSameOriginJsonRequest(
+      request.headers.get("origin"),
+      new URL(request.url).origin,
+      request.headers.get("content-type"),
+    )
+  ) {
+    return jsonError(403, "cross_origin");
+  }
+  const raw = await readBodyCapped(request, 1024);
+  if (raw === null) return jsonError(413, "body_too_large");
+  if (!parseTicketMintBody(raw)) return jsonError(400, "bad_body");
   if (!env.CAPABILITY_TICKET_SECRET) {
     return jsonError(503, "ticket_channel_closed");
   }
@@ -246,11 +267,21 @@ export async function handleCockpitRoutes(
     return handleMembershipWebhook(request, membershipDeps(cenv));
   }
   if (url.pathname === "/cockpit/login") return handleLogin(request, cenv);
-  if (url.pathname === "/cockpit/logout" && request.method === "POST") {
+  if (url.pathname === "/cockpit/logout") {
+    if (request.method !== "POST") return jsonError(405, "method_not_allowed");
+    // Same-origin only: a cross-site simple request must not kill the
+    // session (logout CSRF); SameSite=Lax is one layer, Origin the next.
+    if (!isSameOriginRequest(request.headers.get("origin"), url.origin)) {
+      return jsonError(403, "cross_origin");
+    }
     const sid = parseCookie(request.headers.get("cookie"), COCKPIT_COOKIE);
     if (sid) await cenv.OAUTH_KV.delete(SESSION_KV_PREFIX + sid);
     return new Response(JSON.stringify({ ok: true }), {
-      headers: { "content-type": "application/json", "set-cookie": clearCookieHeader() },
+      headers: {
+        "content-type": "application/json",
+        "cache-control": "private, no-store",
+        "set-cookie": clearCookieHeader(),
+      },
     });
   }
 
@@ -277,7 +308,7 @@ export async function handleCockpitRoutes(
       // the core. production_connected therefore reads 20/20.
       if (url.pathname === "/cockpit/api/gw-ticket") {
         if (request.method !== "POST") return jsonError(405, "method_not_allowed");
-        return handleGwTicket(cenv, decision.session);
+        return handleGwTicket(request, cenv, decision.session);
       }
       if (url.pathname.toLowerCase().startsWith("/cockpit/api/membership/")) {
         const membershipRes = await handleMembershipSessionRoute(

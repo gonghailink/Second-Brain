@@ -14,14 +14,48 @@ export const LOGIN_MAX_TOKEN_CHARS = 512;
  *  (text/plain, no preflight) can POST an attacker's token and plant a
  *  session cookie in the victim's browser (login CSRF), and the body
  *  was read unbounded before the token ever reached identity lookup. */
+export function isSameOriginRequest(
+  origin: string | null,
+  selfOrigin: string,
+): boolean {
+  return !!origin && origin === selfOrigin;
+}
+
+export function isSameOriginJsonRequest(
+  origin: string | null,
+  selfOrigin: string,
+  contentType: string | null,
+): boolean {
+  if (!isSameOriginRequest(origin, selfOrigin)) return false;
+  const ct = (contentType ?? "").split(";")[0].trim().toLowerCase();
+  return ct === "application/json";
+}
+
 export function isCockpitLoginRequest(
   origin: string | null,
   selfOrigin: string,
   contentType: string | null,
 ): boolean {
-  if (!origin || origin !== selfOrigin) return false;
-  const ct = (contentType ?? "").split(";")[0].trim().toLowerCase();
-  return ct === "application/json";
+  return isSameOriginJsonRequest(origin, selfOrigin, contentType);
+}
+
+/** Ticket-mint body: the panel sends exactly `{}`; anything else
+ *  (smuggled caps/role/workspace fields, arrays, junk) is refused,
+ *  not ignored — mint parameters come from the session + membership
+ *  lighting server-side, never from the request body. */
+export function parseTicketMintBody(raw: string): boolean {
+  let body: unknown;
+  try {
+    body = JSON.parse(raw);
+  } catch {
+    return false;
+  }
+  return (
+    !!body &&
+    typeof body === "object" &&
+    !Array.isArray(body) &&
+    Object.keys(body as Record<string, unknown>).length === 0
+  );
 }
 
 /** Strict login body: exactly one string field, bounded length. Extra

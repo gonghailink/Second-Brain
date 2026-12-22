@@ -30,7 +30,8 @@
     function fetchTicket() {
       return fetchImpl(ticketEndpoint, {
         method: 'POST', credentials: 'same-origin',
-        headers: { accept: 'application/json' },
+        headers: { accept: 'application/json', 'content-type': 'application/json' },
+        body: '{}',
       }).then(function (res) {
         return res.json().catch(function () { return null; }).then(function (data) {
           if (!res.ok || !data || data.ok !== true ||

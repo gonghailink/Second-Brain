@@ -39,6 +39,9 @@ describe("panel ticket client (shipped public/js)", () => {
     ]);
     expect(a.ok && b.ok).toBe(true);
     expect(calls.filter(([u]) => u.includes("gw-ticket"))).toHaveLength(1); // single-flight
+    const mint = calls.find(([u]) => u.includes("gw-ticket"));
+    expect(mint[1].headers["content-type"]).toBe("application/json");
+    expect(mint[1].body).toBe("{}");
     const gw = calls.filter(([u]) => u.startsWith("https://gw.333200.xyz/engines/"));
     expect(gw).toHaveLength(2);
     expect(gw[0][1].headers["x-capability-ticket"]).toBe("t.sig");

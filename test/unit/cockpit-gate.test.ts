@@ -3,6 +3,9 @@ import {
   LOGIN_MAX_TOKEN_CHARS,
   decideGate,
   isCockpitLoginRequest,
+  isSameOriginJsonRequest,
+  isSameOriginRequest,
+  parseTicketMintBody,
   parseLoginToken,
   parseCookie,
   parseSession,
@@ -54,6 +57,21 @@ describe("cockpit gate", () => {
     expect(isCockpitLoginRequest("https://evil.example", self, "application/json")).toBe(false);
     expect(isCockpitLoginRequest(self, self, "text/plain")).toBe(false);
     expect(isCockpitLoginRequest(self, self, null)).toBe(false);
+  });
+  it("ticket/logout faces: same-origin (JSON for mint), mint body exactly {}", () => {
+    const self = "https://brain.example";
+    expect(isSameOriginRequest(self, self)).toBe(true);
+    expect(isSameOriginRequest(null, self)).toBe(false);
+    expect(isSameOriginRequest("https://evil.example", self)).toBe(false);
+    expect(isSameOriginJsonRequest(self, self, "application/json")).toBe(true);
+    expect(isSameOriginJsonRequest(self, self, "text/plain")).toBe(false);
+    expect(isSameOriginJsonRequest(null, self, "application/json")).toBe(false);
+    expect(parseTicketMintBody("{}")).toBe(true);
+    expect(parseTicketMintBody('{"caps":["admin"]}')).toBe(false);
+    expect(parseTicketMintBody('{"role":"admin"}')).toBe(false);
+    expect(parseTicketMintBody("[]")).toBe(false);
+    expect(parseTicketMintBody("")).toBe(false);
+    expect(parseTicketMintBody("not-json")).toBe(false);
   });
   it("login body: strict one-field whitelist, bounded token", () => {
     expect(parseLoginToken('{"token":"abc"}')).toBe("abc");

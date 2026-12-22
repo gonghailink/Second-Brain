@@ -33,7 +33,7 @@ import { adminAuditEvent } from "../lib/admin-audit";
 import { auditEvent, auditEvents, type AuditEventInput } from "../lib/audit";
 import { resolveEntryAction, applyInsightResolution } from "../memory/actions";
 import { createMember, listMembers, listRoster, listTeamWorkspaces, lookupAuditNames, removeMember, renameTeamWorkspace, rotateMemberToken, setMemberDefaultShare, setMemberProfile, setMemberSuspended, isTeamBrain, TeamAdminError } from "../lib/team-admin";
-import { checkActivityBrake, checkAdminBatchBrake, checkEntryWriteBrake, checkGraphDeepBrake, checkGraphStatsBrake, checkRecalledBrake, checkReviewQueueBrake, checkStatsBrake, checkTeamActivityBrake, checkTeamDirectoryBrake, expensiveReadDenyResponse } from "../lib/expensive-read-firewall";
+import { checkActivityBrake, checkAdminBatchBrake, checkEntryWriteBrake, checkGraphDeepBrake, checkGraphStatsBrake, checkRecalledBrake, checkReviewQueueBrake, checkStatsBrake, checkHealthBrake, checkTeamActivityBrake, checkTeamDirectoryBrake, expensiveReadDenyResponse } from "../lib/expensive-read-firewall";
 import { readNightSummary, type NightSummary } from "../runtime/night-summary";
 import { readWhenCursor, fetchWhenCandidates, judgeCommitment } from "../when/pass";
 import { DUE_WITHIN_MS, dueSql, parseExplicitWhen } from "../when/input";
@@ -1004,6 +1004,12 @@ export async function handleAdminRoutes(
   if (url.pathname === "/health" && request.method === "GET") {
     const auth = await requireIdentity(request, env);
     if (auth instanceof Response) return auth;
+    // Firewall (registry: health brake): every call runs Vectorize
+    // describe(), team-mode resolution (config KV read plus a
+    // member-count D1 read) and two KV marker reads, open to every
+    // member, with no brake. Own 60/min bucket, checked ahead of
+    // any of that work; unauthenticated burns nothing.
+    if (!checkHealthBrake(auth.userId)) return expensiveReadDenyResponse();
     const vectorize = await checkVectorizeHealth(env);
     // "team" is the dashboard's signal to show the layer controls (capture
     // target, share actions, layer filters). Layers exist on every v3 brain,

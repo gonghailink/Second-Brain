@@ -324,7 +324,12 @@
  * audit writes at reconnect rate; it rides the
  * integration-batch bucket, checked only once the value
  * actually changes — a same-value no-op writes nothing and
- * burns no allowance.
+ * burns no allowance. GET /health looks cheap but every call
+ * runs Vectorize describe(), resolves team mode (config KV read
+ * plus, unless TEAM_MODE=on, a member-count D1 read) and reads
+ * two more KV markers, open to every member for the dashboard
+ * banner and external uptime checks, with no brake; it gets its
+ * own bucket at 60/min (uptime polls about once a minute).
  * Per-isolate burst brake,
  * same MembershipRateLimiter as the membership/cockpit faces;
  * distributed quota still belongs to CF edge rules (commander, unset).
@@ -363,6 +368,7 @@ export const OAUTH_REVOKE_LIMIT_PER_MINUTE = 10;
 export const ENTRY_HISTORY_LIMIT_PER_MINUTE = 60;
 export const TEAM_DIRECTORY_LIMIT_PER_MINUTE = 60;
 export const INTEGRATION_STATUS_LIMIT_PER_MINUTE = 60;
+export const HEALTH_LIMIT_PER_MINUTE = 60;
 
 const exportLimiter = new MembershipRateLimiter(EXPORT_LIMIT_PER_MINUTE);
 const tagCountsLimiter = new MembershipRateLimiter(TAG_COUNTS_LIMIT_PER_MINUTE);
@@ -394,6 +400,7 @@ const oauthRevokeLimiter = new MembershipRateLimiter(OAUTH_REVOKE_LIMIT_PER_MINU
 const entryHistoryLimiter = new MembershipRateLimiter(ENTRY_HISTORY_LIMIT_PER_MINUTE);
 const teamDirectoryLimiter = new MembershipRateLimiter(TEAM_DIRECTORY_LIMIT_PER_MINUTE);
 const integrationStatusLimiter = new MembershipRateLimiter(INTEGRATION_STATUS_LIMIT_PER_MINUTE);
+const healthLimiter = new MembershipRateLimiter(HEALTH_LIMIT_PER_MINUTE);
 
 /** True when this identity may run another whole-brain export now. */
 export function checkExportBrake(
@@ -692,6 +699,14 @@ export function checkTeamDirectoryBrake(
 export function checkIntegrationStatusBrake(
   userId: string,
   limiter: MembershipRateLimiter = integrationStatusLimiter,
+): boolean {
+  return limiter.check(userId);
+}
+
+/** True when this identity may run another health read now. */
+export function checkHealthBrake(
+  userId: string,
+  limiter: MembershipRateLimiter = healthLimiter,
 ): boolean {
   return limiter.check(userId);
 }

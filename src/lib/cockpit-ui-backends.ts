@@ -21,6 +21,7 @@ import { buildCockpitBackendsBatch6 } from "./cockpit-ui-backends-batch6";
 import { buildCockpitBackendsBatch7 } from "./cockpit-ui-backends-batch7";
 import { buildCockpitBackendsBatch8 } from "./cockpit-ui-backends-batch8";
 import { buildCockpitBackendsBatch9 } from "./cockpit-ui-backends-batch9";
+import { buildCockpitBackendsBatch10 } from "./cockpit-ui-backends-batch10";
 
 type Ctx = { session: CockpitSession };
 
@@ -235,5 +236,8 @@ export function buildCockpitBackends(env: Env): UiBackends {
     ...buildCockpitBackendsBatch7(env),
     ...buildCockpitBackendsBatch8(env),
     ...buildCockpitBackendsBatch9(env),
+    // Batch10 replaces membership-switch with management panel backend
+    // (entitlements/data permissions/audit) while preserving can_use.
+    ...buildCockpitBackendsBatch10(env),
   };
 }

@@ -26,7 +26,7 @@ export const UI_WHITELIST: Record<string, readonly string[]> = {
   "health": ["check", "audit_log"],
   "junshi": ["assess", "audit_log"],
   "matrix-social": ["create_group", "add_member", "remove_member", "post", "audit_log"],
-  "membership-switch": ["can_use"],
+  "membership-switch": ["can_use", "panel", "set_entitlement", "set_data_permission", "audit_log"],
   "notification": ["notify", "list_inbox", "ack", "unread", "set_pref", "audit_log"],
   "semantic-column": ["search"],
   "user-data-sovereignty": ["put", "read_raw", "export", "set_consent", "aggregate", "audit_log"],

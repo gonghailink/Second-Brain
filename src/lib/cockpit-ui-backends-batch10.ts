@@ -1,0 +1,382 @@
+// Cockpit membership management panel backend (batch10).
+// Membership manages entitlements + data-permission settings; it does not
+// replace identity/security gates. Settings are insert-only admin_events
+// rows, price stays null, admin is direct-through with no membership gate,
+// and forbidden scopes are rejected even for admin.
+import type { Env } from "../env";
+import type { CockpitSession } from "./cockpit-gate-core";
+import type { UiBackends } from "./cockpit-ui-api-core";
+
+type Ctx = { session: CockpitSession };
+function ctxOf(args: unknown[]): Ctx {
+  const last = args[args.length - 1] as Ctx | undefined;
+  if (!last?.session?.userId) throw new Error("no_session");
+  return last;
+}
+function str(v: unknown, max = 80): string {
+  return typeof v === "string" ? v.trim().slice(0, max) : "";
+}
+function clamp(v: unknown, def: number, max: number): number {
+  const n = typeof v === "number" && Number.isFinite(v) ? Math.floor(v) : def;
+  return Math.min(Math.max(n, 1), max);
+}
+
+export const MEMBERSHIP_BASIC_FEATURES = ["chart_basic", "brain_navigate"] as const;
+export const MEMBERSHIP_ADVANCED_FEATURES = [
+  "matrix_social",
+  "data_sale",
+  "byo_key_ai",
+  "platform_compute",
+  "advanced_charts",
+] as const;
+export const MEMBERSHIP_DATA_SCOPES = [
+  "own_workspace_read",
+  "own_data_export",
+  "aggregate_opt_in",
+  "advanced_charts",
+  "data_sale_catalogue",
+] as const;
+export const MEMBERSHIP_FORBIDDEN_SCOPES = [
+  "gw_bus",
+  "brain_body",
+  "credentials",
+  "user_raw_data",
+  "other_user_raw",
+  "admin_grant",
+  "payment",
+  "deploy",
+  "delete",
+] as const;
+
+const BASIC = new Set<string>(MEMBERSHIP_BASIC_FEATURES);
+const ADVANCED = new Set<string>(MEMBERSHIP_ADVANCED_FEATURES);
+const SCOPES = new Set<string>(MEMBERSHIP_DATA_SCOPES);
+const FORBIDDEN = new Set<string>(MEMBERSHIP_FORBIDDEN_SCOPES);
+
+type EventRow = {
+  id: string;
+  actor_id: string;
+  target_user_id: string;
+  workspace_id: string;
+  event: string;
+  payload: string;
+  created_at: number;
+};
+
+function parsePayload(raw: string): Record<string, unknown> {
+  try {
+    const v = JSON.parse(raw) as unknown;
+    return v && typeof v === "object" && !Array.isArray(v)
+      ? (v as Record<string, unknown>)
+      : {};
+  } catch {
+    return {};
+  }
+}
+
+export function buildCockpitBackendsBatch10(env: Env): UiBackends {
+  const db = env.DB;
+
+  async function writeEvent(
+    actorId: string,
+    targetUserId: string,
+    workspaceId: string,
+    event: string,
+    payload: Record<string, unknown>,
+  ): Promise<string> {
+    const id = crypto.randomUUID();
+    await db
+      .prepare(
+        `INSERT INTO admin_events
+           (id, actor_id, target_user_id, workspace_id, event, payload, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .bind(id, actorId, targetUserId, workspaceId, event, JSON.stringify(payload), Date.now())
+      .run();
+    return id;
+  }
+
+  async function latestEntitlement(userId: string, feature: string) {
+    const row = await db
+      .prepare(
+        `SELECT id, actor_id, target_user_id, workspace_id, event, payload, created_at
+           FROM admin_events
+          WHERE target_user_id = ? AND event = 'membership_entitlement_set'
+          ORDER BY created_at DESC
+          LIMIT 50`,
+      )
+      .bind(userId)
+      .all<EventRow>();
+    for (const r of row.results) {
+      const p = parsePayload(r.payload);
+      if (p.feature === feature) return { row: r, payload: p };
+    }
+    return null;
+  }
+
+  return {
+    "membership-switch": {
+      can_use: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const feature = str(args[0]);
+        if (session.role === "admin") {
+          return {
+            allowed: true,
+            feature,
+            reason: "admin_superset_no_membership_gate",
+            price: null,
+          };
+        }
+        if (BASIC.has(feature)) {
+          return { allowed: true, feature, tier: "basic_free", price: null };
+        }
+        if (!ADVANCED.has(feature)) {
+          return { allowed: false, feature, reason: "unknown_feature", price: null };
+        }
+        const latest = await latestEntitlement(session.userId, feature);
+        const expiresAt =
+          typeof latest?.payload.expires_at === "number"
+            ? latest.payload.expires_at
+            : null;
+        if (
+          latest?.payload.action === "grant" &&
+          (expiresAt === null || expiresAt > Date.now())
+        ) {
+          return {
+            allowed: true,
+            feature,
+            tier: "advanced_entitlement",
+            expires_at: expiresAt,
+            quota: latest.payload.quota ?? null,
+            price: null,
+          };
+        }
+        return {
+          allowed: false,
+          feature,
+          tier: "advanced",
+          reason:
+            latest?.payload.action === "grant" ? "entitlement_expired" : "switch_off",
+          price: null,
+        };
+      },
+
+      panel: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const limit = clamp(args[0], 50, 200);
+        const users =
+          session.role === "admin"
+            ? (
+                await db
+                  .prepare(
+                    `SELECT u.id AS user_id, u.role AS role, u.suspended AS suspended,
+                            COUNT(m.workspace_id) AS workspaces
+                       FROM users u
+                       LEFT JOIN memberships m ON m.user_id = u.id
+                      GROUP BY u.id, u.role, u.suspended
+                      ORDER BY u.created_at ASC
+                      LIMIT ?`,
+                  )
+                  .bind(limit)
+                  .all<{
+                    user_id: string;
+                    role: string;
+                    suspended: number;
+                    workspaces: number;
+                  }>()
+              ).results
+            : (
+                await db
+                  .prepare(
+                    `SELECT u.id AS user_id, u.role AS role, u.suspended AS suspended,
+                            COUNT(m.workspace_id) AS workspaces
+                       FROM users u
+                       LEFT JOIN memberships m ON m.user_id = u.id
+                      WHERE u.id = ?
+                      GROUP BY u.id, u.role, u.suspended`,
+                  )
+                  .bind(session.userId)
+                  .all<{
+                    user_id: string;
+                    role: string;
+                    suspended: number;
+                    workspaces: number;
+                  }>()
+              ).results;
+        return {
+          panel: "membership_management",
+          role: session.role,
+          admin_direct: session.role === "admin",
+          membership_gate_for_admin: false,
+          basic_features: [...MEMBERSHIP_BASIC_FEATURES],
+          advanced_features: [...MEMBERSHIP_ADVANCED_FEATURES],
+          data_scopes: [...MEMBERSHIP_DATA_SCOPES],
+          forbidden_scopes: [...MEMBERSHIP_FORBIDDEN_SCOPES],
+          price: null,
+          tier: null,
+          package: null,
+          users,
+          scope: session.role === "admin" ? "admin_panel" : "session_user",
+        };
+      },
+
+      set_entitlement: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        if (session.role !== "admin") {
+          return { ok: false, reason: "admin_only", price: null };
+        }
+        const targetUserId = str(args[0]) || session.userId;
+        const feature = str(args[1]);
+        const action = str(args[2]);
+        const expiresAt =
+          typeof args[3] === "number" && Number.isFinite(args[3])
+            ? Math.floor(args[3])
+            : null;
+        const quota =
+          typeof args[4] === "number" && Number.isFinite(args[4])
+            ? Math.max(0, Math.floor(args[4]))
+            : null;
+        if (!ADVANCED.has(feature)) {
+          return { ok: false, reason: "unknown_or_basic_feature", feature, price: null };
+        }
+        if (action !== "grant" && action !== "revoke") {
+          return { ok: false, reason: "invalid_action", action, price: null };
+        }
+        if (expiresAt !== null && expiresAt <= Date.now()) {
+          return { ok: false, reason: "expires_at_in_past", price: null };
+        }
+        const target = await db
+          .prepare(`SELECT id, suspended FROM users WHERE id = ?`)
+          .bind(targetUserId)
+          .first<{ id: string; suspended: number }>();
+        if (!target || target.suspended) {
+          return { ok: false, reason: "target_unresolved", target_user_id: targetUserId, price: null };
+        }
+        const eventId = await writeEvent(
+          session.userId,
+          targetUserId,
+          "",
+          "membership_entitlement_set",
+          { feature, action, expires_at: expiresAt, quota, price: null },
+        );
+        return {
+          ok: true,
+          event_id: eventId,
+          target_user_id: targetUserId,
+          feature,
+          action,
+          expires_at: expiresAt,
+          quota,
+          price: null,
+          audit: "admin_events",
+        };
+      },
+
+      set_data_permission: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const targetUserId = str(args[0]) || session.userId;
+        const workspaceId = str(args[1]);
+        const scopes = Array.isArray(args[2])
+          ? [...new Set(args[2].filter((s): s is string => typeof s === "string"))]
+          : [];
+        const forbidden = scopes.filter((s) => FORBIDDEN.has(s));
+        if (forbidden.length > 0) {
+          const eventId = await writeEvent(
+            session.userId,
+            targetUserId,
+            workspaceId,
+            "membership_data_permission_denied",
+            { scopes, forbidden, reason: "FORBIDDEN_SCOPE", price: null },
+          );
+          return {
+            ok: false,
+            reason: "FORBIDDEN_SCOPE",
+            forbidden,
+            event_id: eventId,
+            price: null,
+          };
+        }
+        const unknown = scopes.filter((s) => !SCOPES.has(s));
+        if (scopes.length === 0 || unknown.length > 0) {
+          return { ok: false, reason: "unknown_scope", unknown, price: null };
+        }
+        if (session.role !== "admin" && targetUserId !== session.userId) {
+          return { ok: false, reason: "cannot_set_other_user", price: null };
+        }
+        if (workspaceId) {
+          const member = await db
+            .prepare(
+              `SELECT user_id FROM memberships WHERE user_id = ? AND workspace_id = ?`,
+            )
+            .bind(targetUserId, workspaceId)
+            .first<{ user_id: string }>();
+          if (!member) {
+            return { ok: false, reason: "workspace_not_member", workspace_id: workspaceId, price: null };
+          }
+        }
+        const eventId = await writeEvent(
+          session.userId,
+          targetUserId,
+          workspaceId,
+          "membership_data_permission_set",
+          { scopes: [...scopes].sort(), price: null },
+        );
+        return {
+          ok: true,
+          event_id: eventId,
+          target_user_id: targetUserId,
+          workspace_id: workspaceId,
+          scopes: [...scopes].sort(),
+          price: null,
+          audit: "admin_events",
+        };
+      },
+
+      audit_log: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const limit = clamp(args[0], 50, 200);
+        const rows =
+          session.role === "admin"
+            ? (
+                await db
+                  .prepare(
+                    `SELECT id, actor_id, target_user_id, workspace_id, event, payload, created_at
+                       FROM admin_events
+                      WHERE event LIKE 'membership_%'
+                      ORDER BY created_at DESC
+                      LIMIT ?`,
+                  )
+                  .bind(limit)
+                  .all<EventRow>()
+              ).results
+            : (
+                await db
+                  .prepare(
+                    `SELECT id, actor_id, target_user_id, workspace_id, event, payload, created_at
+                       FROM admin_events
+                      WHERE event LIKE 'membership_%'
+                        AND (actor_id = ? OR target_user_id = ?)
+                      ORDER BY created_at DESC
+                      LIMIT ?`,
+                  )
+                  .bind(session.userId, session.userId, limit)
+                  .all<EventRow>()
+              ).results;
+        return {
+          events: rows.map((r) => ({
+            id: r.id,
+            actor_id: r.actor_id,
+            target_user_id: r.target_user_id,
+            workspace_id: r.workspace_id,
+            event: r.event,
+            payload: parsePayload(r.payload),
+            created_at: r.created_at,
+          })),
+          limit,
+          scope: session.role === "admin" ? "admin_panel" : "session_user",
+          price: null,
+        };
+      },
+    },
+  };
+}

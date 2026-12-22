@@ -26,3 +26,6 @@
 team-docs/batch-evidence-20261220/batch8/absorption-ledger.csv -text
 docs/absorption/** -text
 docs/skeleton/** -text
+docs/ui-unified/** -text
+
+docs/three-place-record/** -text

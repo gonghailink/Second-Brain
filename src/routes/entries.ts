@@ -22,7 +22,7 @@ import { STATUS_VALUES, type MemoryStatus } from "../memory/status";
 import { parseSupersededBy, validitySummary } from "../recall/validity-view";
 import { getTagVocabulary } from "../tags/vocabulary";
 import { projectRowsOf } from "../projects/registry";
-import { checkExportBrake, checkTagCountsBrake, expensiveReadDenyResponse } from "../lib/expensive-read-firewall";
+import { checkExportBrake, checkTagCountsBrake, checkListingScanBrake, expensiveReadDenyResponse } from "../lib/expensive-read-firewall";
 import { supersededBySql } from "../memory/validity";
 
 /** Most entries GET /tags?counts=1 reads; matches the /projects counts cap. */
@@ -38,6 +38,11 @@ export async function handleEntriesRoutes(
   if (url.pathname === "/count" && request.method === "GET") {
     const auth = await requireIdentity(request, env);
     if (auth instanceof Response) return auth;
+    // Firewall (registry: expensive-read brake): COUNT(*) over the
+    // whole readable scope visits every scoped entry per call; the
+    // ledger faces were braked and this count was left. Shares the
+    // filtered-listing bucket so rotating faces cannot multiply it.
+    if (!checkListingScanBrake(auth.userId)) return expensiveReadDenyResponse();
     const scope = scopeWhere(auth);
     const row = await env.DB.prepare(
       `SELECT COUNT(*) as count FROM entries WHERE ${scope.clause}`

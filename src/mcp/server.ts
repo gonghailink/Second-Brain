@@ -28,7 +28,7 @@ import { STATUS_VALUES, type MemoryStatus } from "../memory/status";
 import { VOLATILITY_VALUES, withVolatility, type Volatility } from "../memory/volatility";
 import { WHEN_KIND_VALUES, parseExplicitWhen } from "../when/input";
 import { recallEntries } from "../recall/search";
-import { checkBriefBrake, checkPromptCapsuleBrake, checkRecallBrake } from "../lib/expensive-read-firewall";
+import { checkBriefBrake, checkPromptCapsuleBrake, checkRecallBrake, checkListingScanBrake } from "../lib/expensive-read-firewall";
 import { maybeMarkFollowed, maybeMarkFollowedMany } from "../recall/log";
 import { renderRecallText, memoryHeader, validityBracket, standingSection } from "../recall/render";
 import { parseSupersededBy, validitySummary } from "../recall/validity-view";
@@ -1352,6 +1352,18 @@ export function buildMcpServer(
     // The outer " ORDER BY" is always the LAST one; the subquery's own FROM
     // is "FROM edges g JOIN entries s", never the literal "FROM entries", so
     // the last occurrence of that is always the outer one too.
+    // Firewall (registry: expensive-read brake): a tag/project/actor
+    // filter scans the whole readable scope behind leading-wildcard
+    // tags LIKE / unindexed actor predicates before LIMIT, the same
+    // query GET /list runs; only the REST face was braked, so looping
+    // the tool burned D1 reads at reconnect rate and rotating faces
+    // multiplied the allowance. Share the REST listing-scan bucket,
+    // checked after parameter validation (bad input burns no
+    // allowance) and ahead of the scan; unfiltered listing rides the
+    // workspace_created index and stays unbraked.
+    if ((tag || projectRows || actorId) && !checkListingScanBrake(identity?.userId ?? "legacy-owner")) {
+      return "Rate limited: too many filtered listing calls. Wait a minute and try again.";
+    }
     let { sql, bindings } = buildEntryFilterQuery({ n, tag, after, before, actor: actorId, project: projectRows });
     if (identity) {
       const scope = scopeWhereForRead(identity, { layer: workspace, teamId: teamRead.teamId });

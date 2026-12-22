@@ -16,7 +16,7 @@ import { allowanceFor, snippetOf } from "../recall/snippet";
 import { editedCanonicalAt } from "../quarantine/tags";
 import { parseSupersededBy, validitySummary } from "../recall/validity-view";
 import { parseValidityDate } from "../memory/validity";
-import { checkChatBrake, checkRecallBrake, checkDigestBrake, expensiveReadDenyResponse } from "../lib/expensive-read-firewall";
+import { checkChatBrake, checkRecallBrake, checkDigestBrake, checkListingScanBrake, expensiveReadDenyResponse } from "../lib/expensive-read-firewall";
 
 /**
  * Add the caller's workspace predicate before ORDER BY and LIMIT.
@@ -96,6 +96,17 @@ export async function handleRecallRoutes(
     // exists in a colleague's personal workspace is unknown here, never a silent empty list.
     const project = await readProjectParam(env, identity, url, { layer: workspace, teamId: team });
     if (project instanceof Response) return project;
+
+    // Firewall (registry: expensive-read brake): a tag/project/actor
+    // filter scans the whole readable scope behind leading-wildcard
+    // tags LIKE / unindexed actor predicates before LIMIT (looping a
+    // nonexistent tag visits every scoped entry per call); the ledger
+    // faces were braked and this listing was left. Brake by identity
+    // after parameter validation (bad params burn no allowance),
+    // ahead of the scan; unfiltered listing rides the
+    // workspace_created index and stays unbraked. Shares the /count
+    // and MCP list_recent bucket so rotating faces cannot multiply it.
+    if ((tag || project || actor) && !checkListingScanBrake(identity.userId)) return expensiveReadDenyResponse();
 
     const { sql, bindings } = scopeEntryFilterQuery(identity, buildEntryFilterQuery({ n, tag, after, before, actor, project }), workspace, team);
     const { results } = await env.DB.prepare(sql).bind(...bindings).all();

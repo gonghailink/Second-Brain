@@ -130,7 +130,17 @@
  * before its LIMIT 500 — the review queues and team activity were
  * braked and these two were left. They share one bucket at 60/min
  * (dashboard ledger paging plus calibration refresh gets ample
- * room), so rotating faces cannot multiply the allowance.
+ * room), so rotating faces cannot multiply the allowance. The
+ * listing scans are the same shape: GET /count counts every row in
+ * the caller's scope per call, and a filtered listing (GET /list or
+ * MCP list_recent with a tag/project/actor filter) scans the scope
+ * behind leading-wildcard tags LIKE / unindexed actor predicates
+ * before its LIMIT — the ledger faces were braked and these were
+ * left, so looping a nonexistent tag burned D1 reads at reconnect
+ * rate. They share one bucket at 60/min (dashboard/agent filtered
+ * browsing gets ample room), so rotating faces cannot multiply the
+ * allowance; unfiltered /list rides the workspace_created index and
+ * stays unbraked.
  * Per-isolate burst brake,
  * same MembershipRateLimiter as the membership/cockpit faces;
  * distributed quota still belongs to CF edge rules (commander, unset).
@@ -157,6 +167,7 @@ export const PUSH_TRIGGER_LIMIT_PER_MINUTE = 10;
 export const REVIEW_QUEUE_LIMIT_PER_MINUTE = 60;
 export const TEAM_ACTIVITY_LIMIT_PER_MINUTE = 60;
 export const DECISIONS_LIMIT_PER_MINUTE = 60;
+export const LISTING_SCAN_LIMIT_PER_MINUTE = 60;
 
 const exportLimiter = new MembershipRateLimiter(EXPORT_LIMIT_PER_MINUTE);
 const tagCountsLimiter = new MembershipRateLimiter(TAG_COUNTS_LIMIT_PER_MINUTE);
@@ -178,6 +189,7 @@ const pushTriggerLimiter = new MembershipRateLimiter(PUSH_TRIGGER_LIMIT_PER_MINU
 const reviewQueueLimiter = new MembershipRateLimiter(REVIEW_QUEUE_LIMIT_PER_MINUTE);
 const teamActivityLimiter = new MembershipRateLimiter(TEAM_ACTIVITY_LIMIT_PER_MINUTE);
 const decisionsLimiter = new MembershipRateLimiter(DECISIONS_LIMIT_PER_MINUTE);
+const listingScanLimiter = new MembershipRateLimiter(LISTING_SCAN_LIMIT_PER_MINUTE);
 
 /** True when this identity may run another whole-brain export now. */
 export function checkExportBrake(
@@ -347,6 +359,17 @@ export function checkTeamActivityBrake(
 export function checkDecisionsBrake(
   userId: string,
   limiter: MembershipRateLimiter = decisionsLimiter,
+): boolean {
+  return limiter.check(userId);
+}
+
+/**
+ * True when this identity may run another listing scan now
+ * (GET /count and filtered GET /list / MCP list_recent share this bucket).
+ */
+export function checkListingScanBrake(
+  userId: string,
+  limiter: MembershipRateLimiter = listingScanLimiter,
 ): boolean {
   return limiter.check(userId);
 }

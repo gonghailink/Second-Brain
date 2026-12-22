@@ -49,6 +49,15 @@ export const MCP_TOKEN_MAX_CHARS = 512;
 // behind the same NAT (or vice versa); same allowance as the MCP face.
 export const REST_TOKEN_FAILURE_LIMIT_PER_MINUTE = 30;
 export const REST_TOKEN_MAX_CHARS = 512;
+// The MCP face (/mcp) never reaches the default handler, so the REST
+// write-body cap (src/lib/rest-body-cap.ts) does not cover it: the
+// provider dispatches straight to the MCP apiHandler, which parses the
+// JSON-RPC body unbounded — a member token could stream an arbitrarily
+// large body into isolate memory before the per-note content limit
+// (128KB) ever runs. Same 2MiB memory bound as the REST write face;
+// the largest legitimate MCP call carries one full-length note plus
+// JSON-RPC framing and escaping.
+export const MCP_MAX_BODY_BYTES = 2_097_152;
 
 const authorizeLimiter = new MembershipRateLimiter(OAUTH_AUTHORIZE_LIMIT_PER_MINUTE);
 const registerLimiter = new MembershipRateLimiter(OAUTH_REGISTER_LIMIT_PER_MINUTE);
@@ -128,6 +137,26 @@ export function recordRestTokenFailure(
  */
 export async function capOAuthTokenRequest(request: Request): Promise<Request | null> {
   const raw = await readBodyCappedBytes(request, OAUTH_TOKEN_MAX_BODY_BYTES);
+  if (raw === null) return null;
+  return new Request(request.url, {
+    method: "POST",
+    headers: request.headers,
+    body: raw.byteLength > 0 ? raw : undefined,
+  });
+}
+
+/**
+ * Cap the MCP POST body on the actual byte stream (never
+ * content-length) and rebuild the request byte-faithfully for the
+ * provider. Returns null when over the cap (caller refuses 413 before
+ * any provider/D1 work). GET (SSE stream) and DELETE (session
+ * termination) carry no body worth capping and pass through untouched.
+ * Reads the original, not a clone, for the same tee-hang reason as
+ * registration.
+ */
+export async function capMcpRequestBody(request: Request): Promise<Request | null> {
+  if (request.method !== "POST") return request;
+  const raw = await readBodyCappedBytes(request, MCP_MAX_BODY_BYTES);
   if (raw === null) return null;
   return new Request(request.url, {
     method: "POST",

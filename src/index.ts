@@ -25,7 +25,7 @@ import { resolveConfig } from "./config";
 import { resolveIdentityFromToken, secretEquals } from "./lib/identity";
 import { apiHandler } from "./mcp/handler";
 import { augmentOAuthRegistrationRequest } from "./oauth/register";
-import { capOAuthTokenRequest, checkOAuthRegisterBrake, checkOAuthTokenBrake, isMcpTokenFailureBlocked, MCP_TOKEN_MAX_CHARS, oauthDenyResponse, recordMcpTokenFailure } from "./lib/oauth-firewall";
+import { capMcpRequestBody, capOAuthTokenRequest, checkOAuthRegisterBrake, checkOAuthTokenBrake, isMcpTokenFailureBlocked, MCP_TOKEN_MAX_CHARS, oauthDenyResponse, recordMcpTokenFailure } from "./lib/oauth-firewall";
 import { ensureOAuthNoExpiryMigration } from "./oauth/no-expiry-migration";
 import { defaultHandler } from "./routes";
 import { classifyD1DailyLimitError, dailyLimitMcpResponse, dailyLimitRestResponse } from "./lib/daily-limit";
@@ -186,6 +186,17 @@ export default {
           return withSecurityHeaders(oauthDenyResponse(429, "rate_limited"), req.url);
         }
         const capped = await capOAuthTokenRequest(req);
+        if (capped === null) {
+          return withSecurityHeaders(oauthDenyResponse(413, "payload_too_large"), req.url);
+        }
+        return withSecurityHeaders(await oauthProvider.fetch(capped, env as any, ctx), req.url);
+      }
+      if (url.pathname === "/mcp" && req.method === "POST") {
+        // Firewall: /mcp never reaches the default handler, so the REST
+        // write-body cap does not cover it — cap the JSON-RPC body here,
+        // on the actual stream, before the provider parses it unbounded
+        // (registry: MCP face).
+        const capped = await capMcpRequestBody(req);
         if (capped === null) {
           return withSecurityHeaders(oauthDenyResponse(413, "payload_too_large"), req.url);
         }

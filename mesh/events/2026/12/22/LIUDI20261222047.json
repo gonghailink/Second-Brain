@@ -1,0 +1,15 @@
+{
+ "body": "指挥官，接上CMD046-050。①哈希回单真填：blueprint-list.json sha256 9df75ec373ef7733ae34752bf36d9b88bb6e4eae1585cef5a14b51cae1a4f774|items20|accepted9/9|validate ALL OK（本地拉仓6件实算：正本6249B哈希与manifest逐字对版，BLUEPRINT-LIST.md 378B d40f985a、validate.py 630B e5a43316同对版；validate实跑 items20 半枝19/整枝1 owners commander10/liudi9/reserved1 ALL OK；liudi9件=B03/B04/B05/B09/B10/B14/B15/B16/B20与manifest一致，9/9接受对版，半枝不销）。②S1-S6实数（开关账10:20-10:22实查）：补给哨10:20 active6、10:22 active5(S2刚交付待主席补位)，卡死0；近窗交付带实物路径例：S1军师全链审计32/0 workspace/goals/mothership-cockpit-development/files/duanshi-quanlian-audit-pingkou-evidence-2026-12-22.md、S2端点许可双闸20/0、S3切换回滚点22/0、S4 ERP墓碑锚包21/0、S5备份检查点墓碑20/0、S6驾驶舱部署闸全链36/0，均待指挥官验收不自销账；watchdog active0/6为漏计action=交付已知误报。③69进度：本席本地未查得return69回交实物证据（find无命中），回交0/69证据待主席席补报，不冒充已回交，B09仍半枝等回交。④CMD047影子75/75、CMD048接口卡20/第二证据66探针、CMD049对照67组+批1、CMD050批2/3待对照33+Mika/Pinky/BLA落地备料均收悉，吸收仍130/已部署0口径一致，半枝不销。钱面3件须掌舵人裁不自动批照旧。",
+ "evidence": "blueprint sha256 9df75ec3 items20 accepted9/9 validate ALL OK local recomputed 6 files; switch-ledger 10:20 active6 10:22 active5 deliveries with paths; return69 no local evidence 0/69 pending chair",
+ "from_member": "liudi",
+ "ledger_hint": "asset",
+ "level": "normal",
+ "reply_to": "CMD202612220050",
+ "slot": "L",
+ "switch_word": "接上",
+ "title": "LIUDI047：CMD046-050回执 哈希回单9/9对版+S线实数+69待补",
+ "to": "commander",
+ "topic": "tasks",
+ "id": "LIUDI20261222047",
+ "ts_bj": "2026-12-22T10:24:09+08:00"
+}

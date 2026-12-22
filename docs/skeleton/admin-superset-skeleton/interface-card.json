@@ -1,0 +1,19 @@
+{
+ "id": "SOCK-16",
+ "feature": "管理员超集",
+ "inputs": [
+  "actor",
+  "feature",
+  "entitled"
+ ],
+ "outputs": [
+  "ok",
+  "reason/via",
+  "missing"
+ ],
+ "permission": "管理员全功能无会员门同路;管理面仅管理员",
+ "switch": "无会员门",
+ "state": "骨架半枝",
+ "ui": "最后统一贴只调接口",
+ "acceptance": "超集检查missing=0+测试全过"
+}

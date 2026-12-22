@@ -1,0 +1,1 @@
+{"socket":"SOCK-20","name":"通知/提醒","interface":["notify","set_pref","list_inbox","ack","audit_log"],"levels":["milestone","deviation","blocker","reserved"],"silent":["verified","heartbeat","routine"],"channels":["in_app","letter"],"external":"reserved_pending_approval","permission":"platform broadcast/member self/admin count only","ui":"last_unified"}

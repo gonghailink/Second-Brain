@@ -1,0 +1,17 @@
+{
+  "socket": "SOCK-17",
+  "name": "用户数据主权/导出",
+  "ui_face": "数据设置面",
+  "interface": [
+    "put",
+    "read_raw",
+    "export",
+    "delete",
+    "set_consent",
+    "aggregate",
+    "audit_log"
+  ],
+  "permission": "主权用户/用户层隔离/平台管理员不看原始/聚合逐类同意默认关可撤最小群50噪声延迟",
+  "status": "骨架半枝",
+  "production_connected": 0
+}

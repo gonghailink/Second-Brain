@@ -1,0 +1,80 @@
+import { describe, expect, it } from "vitest";
+import {
+  PANEL_NODE_GATES,
+  decideLitNodes,
+  mintPanelTicket,
+} from "../../src/lib/panel-ticket-core";
+
+const member = { userId: "usr-m", role: "member" as const, exp: 1_900_000_000 };
+const admin = { userId: "usr-a", role: "admin" as const, exp: 1_900_000_000 };
+const noGrant = async () => ({ allowed: false });
+const allGrant = async () => ({ allowed: true });
+
+// Independent verifier mirroring gw verifyCapabilityTicket (engines.ts).
+async function gwVerify(ticket: string, secret: string, now = Date.now()) {
+  const [body, sig] = ticket.split(".");
+  const b64 = (s: string) =>
+    Uint8Array.from(
+      atob(s.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(s.length / 4) * 4, "=")),
+      (ch) => ch.charCodeAt(0),
+    );
+  const key = await crypto.subtle.importKey(
+    "raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["verify"],
+  );
+  const ok = await crypto.subtle.verify("HMAC", key, b64(sig), new TextEncoder().encode(body));
+  if (!ok) return null;
+  const p = JSON.parse(new TextDecoder().decode(b64(body)));
+  if (!p.sub || !p.ws || !Array.isArray(p.caps) || p.exp < now) return null;
+  return p;
+}
+
+describe("panel true ticket", () => {
+  it("gate table is 20 = basic8 + advanced2 + team9 + platform_off1", () => {
+    expect(PANEL_NODE_GATES).toHaveLength(20);
+    const count = (g: string) => PANEL_NODE_GATES.filter((n) => n.gate === g).length;
+    expect([count("basic"), count("advanced"), count("team_only"), count("platform_off")])
+      .toEqual([8, 2, 9, 1]);
+  });
+
+  it("member no grant: lit basic8, advanced/team/off withheld, caps basic only", async () => {
+    const d = await decideLitNodes(member, noGrant);
+    expect(d.lit).toHaveLength(8);
+    expect(d.withheld).toHaveLength(12);
+    expect(d.caps).not.toContain("switch:read:data_sale");
+    expect(d.caps).not.toContain("registry:read:call_gates");
+    expect(d.caps).toContain("d1:read:series");
+  });
+
+  it("member with grants: advanced lit, team/off still withheld", async () => {
+    const d = await decideLitNodes(member, allGrant);
+    expect(d.lit).toHaveLength(10);
+    expect(d.caps).toContain("switch:read:data_sale");
+    expect(d.withheld.map((w) => w.id)).toContain("call-placeholder");
+  });
+
+  it("admin direct: lit19, platform_off blocks even admin", async () => {
+    const d = await decideLitNodes(admin, noGrant);
+    expect(d.lit).toHaveLength(19);
+    expect(d.withheld).toEqual([{ id: "call-placeholder", reason: "platform_off" }]);
+  });
+
+  it("minted ticket verifies with gw algorithm; member maps to user role", async () => {
+    const d = await decideLitNodes(member, noGrant);
+    const m = await mintPanelTicket({
+      session: member, workspaceId: "ws-1", caps: d.caps, secret: "test-secret",
+    });
+    const p = await gwVerify(m.ticket, "test-secret");
+    expect(p.sub).toBe("usr-m");
+    expect(p.ws).toBe("ws-1");
+    expect(p.role).toBe("user");
+    expect(p.caps).toEqual(d.caps);
+    expect(await gwVerify(m.ticket, "wrong-secret")).toBeNull();
+    expect(await gwVerify(m.ticket, "test-secret", m.exp + 1)).toBeNull();
+  });
+
+  it("no secret fails closed", async () => {
+    await expect(
+      mintPanelTicket({ session: member, workspaceId: "ws-1", caps: [], secret: undefined }),
+    ).rejects.toThrow("ticket_secret_missing_fail_closed");
+  });
+});

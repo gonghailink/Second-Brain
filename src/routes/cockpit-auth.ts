@@ -16,6 +16,8 @@ import {
 } from "../lib/cockpit-gate-core";
 import { handleCockpitApi } from "../lib/cockpit-ui-api-core";
 import { buildCockpitBackends } from "../lib/cockpit-ui-backends";
+import { decideLitNodes, mintPanelTicket } from "../lib/panel-ticket-core";
+import type { CockpitSession } from "../lib/cockpit-gate-core";
 
 // Cockpit auth gate (ruling 2026-12-22: 7d session, member full, admin superset).
 // Requires wrangler assets: { binding: "ASSETS", run_worker_first: ["/cockpit/*"] }
@@ -91,6 +93,57 @@ async function handleLogin(request: Request, env: CockpitEnv): Promise<Response>
   });
 }
 
+// Panel true-ticket endpoint: session (already gate-verified) + membership
+// can_use lighting -> short-lived capability ticket for gw /engines.
+// The secret never leaves the server; absent secret = 503 fail-closed.
+async function handleGwTicket(
+  env: CockpitEnv,
+  session: CockpitSession,
+): Promise<Response> {
+  if (!env.CAPABILITY_TICKET_SECRET) {
+    return jsonError(503, "ticket_channel_closed");
+  }
+  const ws = await env.DB.prepare(
+    `SELECT p.id AS id FROM memberships m
+       JOIN workspaces p ON p.id = m.workspace_id AND p.kind = 'personal'
+      WHERE m.user_id = ? LIMIT 1`,
+  )
+    .bind(session.userId)
+    .first<{ id: string }>();
+  if (!ws?.id) return jsonError(403, "no_personal_workspace");
+  const backends = buildCockpitBackends(env);
+  const canUseFn = backends["membership-switch"]?.can_use;
+  const decision = await decideLitNodes(session, async (feature) => {
+    if (!canUseFn) return { allowed: false };
+    const r = (await canUseFn(feature, { session })) as { allowed?: boolean };
+    return { allowed: r?.allowed === true };
+  });
+  const minted = await mintPanelTicket({
+    session,
+    workspaceId: ws.id,
+    caps: decision.caps,
+    secret: env.CAPABILITY_TICKET_SECRET,
+  });
+  return new Response(
+    JSON.stringify({
+      ok: true,
+      ticket: minted.ticket,
+      exp: minted.exp,
+      role: minted.role,
+      lit: decision.lit,
+      withheld: decision.withheld,
+      gw_base: "/engines",
+      header: "x-capability-ticket",
+    }),
+    {
+      headers: {
+        "content-type": "application/json",
+        "cache-control": "private, no-store",
+      },
+    },
+  );
+}
+
 export async function handleCockpitRoutes(
   request: Request,
   url: URL,
@@ -129,6 +182,10 @@ export async function handleCockpitRoutes(
       // cockpit-ui-backends.ts: health + brain-article/audit/chart read
       // real D1, session-workspace scoped); the rest fail closed 503 in
       // the core. production_connected therefore reads 20/20.
+      if (url.pathname === "/cockpit/api/gw-ticket") {
+        if (request.method !== "POST") return jsonError(405, "method_not_allowed");
+        return handleGwTicket(cenv, decision.session);
+      }
       if (url.pathname.startsWith("/cockpit/api/")) {
         const backends = buildCockpitBackends(cenv);
         const apiRes = await handleCockpitApi(

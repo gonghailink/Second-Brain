@@ -1,0 +1,125 @@
+// Panel true-ticket wiring (ruling 2026-12-22: bus registers capabilities,
+// membership piece owns switches, panel holds no keys).
+// Mother server side only: cockpit session + membership can_use lighting
+// decide which engine capabilities enter a short-lived HMAC capability
+// ticket; the panel then calls gw /engines with x-capability-ticket and
+// gw verifies (verifyCapabilityTicket in octafuse-gateway engines.ts).
+// Locked / team-only / platform-off nodes never contribute caps.
+// No secret configured = fail-closed, no ticket is minted.
+import type { CockpitSession } from "./cockpit-gate-core";
+
+export type NodeGate = "basic" | "advanced" | "team_only" | "platform_off";
+
+// Single source mirrored from gw engine manifest capabilities +
+// engine-function-registry membership gates (basic8/advanced2/team9/off1).
+// Change an engine: update gw manifest + registry first, then this table.
+export const PANEL_NODE_GATES: ReadonlyArray<{
+  id: string;
+  gate: NodeGate;
+  feature?: string; // membership feature for advanced nodes
+  capabilities: readonly string[];
+}> = [
+  { id: "semantic-column", gate: "basic", capabilities: ["registry:read:sources", "embedding:call:gw", "rerank:call:gw"] },
+  { id: "chart", gate: "basic", capabilities: ["d1:read:series"] },
+  { id: "collab-chat", gate: "basic", capabilities: ["d1:read:mesh_events"] },
+  { id: "notification", gate: "basic", capabilities: ["d1:read:inbox"] },
+  { id: "brain-article", gate: "basic", capabilities: ["d1:read:articles"] },
+  { id: "user-data-sovereignty", gate: "basic", capabilities: ["user_layer:read:own"] },
+  { id: "auth", gate: "basic", capabilities: ["d1:read:users"] },
+  { id: "membership-switch", gate: "basic", capabilities: ["registry:read:switches"] },
+  { id: "data-sale", gate: "advanced", feature: "data_sale", capabilities: ["registry:read:licence_pool", "switch:read:data_sale"] },
+  { id: "matrix-social", gate: "advanced", feature: "matrix_social", capabilities: ["d1:read:audit_metadata"] },
+  { id: "health", gate: "team_only", capabilities: ["d1:read:usage", "probe:embedding"] },
+  { id: "junshi", gate: "team_only", capabilities: ["registry:read:alchemy", "model:call:judgement", "d1:write:execution_ledger"] },
+  { id: "guanshi", gate: "team_only", capabilities: ["d1:read:entries", "registry:read:sources"] },
+  { id: "audit", gate: "team_only", capabilities: ["d1:read:audit"] },
+  { id: "developer-ecosystem", gate: "team_only", capabilities: ["registry:read:developers"] },
+  { id: "erp", gate: "team_only", capabilities: ["d1:read:work_orders"] },
+  { id: "admin-superset", gate: "team_only", capabilities: ["registry:read:features"] },
+  { id: "collection", gate: "team_only", capabilities: ["registry:read:sources"] },
+  { id: "backup", gate: "team_only", capabilities: ["r2:list:cold", "d1:read:backup_manifest"] },
+  { id: "call-placeholder", gate: "platform_off", capabilities: ["registry:read:call_gates"] },
+];
+
+export const TICKET_TTL_MS = 5 * 60_000;
+
+export interface LitDecision {
+  lit: string[];
+  withheld: Array<{ id: string; reason: string }>;
+  caps: string[];
+}
+
+// canUse(feature) is the membership piece verdict (batch10 can_use);
+// admin is direct-through with no membership gate, platform_off blocks all.
+export async function decideLitNodes(
+  session: CockpitSession,
+  canUse: (feature: string) => Promise<{ allowed: boolean }>,
+): Promise<LitDecision> {
+  const lit: string[] = [];
+  const withheld: Array<{ id: string; reason: string }> = [];
+  const caps = new Set<string>();
+  for (const node of PANEL_NODE_GATES) {
+    let on = false;
+    let reason: string = node.gate;
+    if (node.gate === "platform_off") {
+      on = false;
+    } else if (session.role === "admin") {
+      on = true;
+    } else if (node.gate === "basic") {
+      on = true;
+    } else if (node.gate === "advanced" && node.feature) {
+      on = (await canUse(node.feature)).allowed;
+      reason = on ? "advanced_entitlement" : "switch_off";
+    }
+    if (on) {
+      lit.push(node.id);
+      for (const c of node.capabilities) caps.add(c);
+    } else {
+      withheld.push({ id: node.id, reason });
+    }
+  }
+  return { lit, withheld, caps: [...caps].sort() };
+}
+
+function b64url(bytes: Uint8Array): string {
+  let s = "";
+  for (const b of bytes) s += String.fromCharCode(b);
+  return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+// Ticket shape is gw's CapabilityTicket {sub, ws, role, caps, iat, exp}
+// (epoch ms); signature is HMAC-SHA256 over the base64url body, matching
+// gw verifyCapabilityTicket exactly. Member maps to gw role "user".
+export async function mintPanelTicket(args: {
+  session: CockpitSession;
+  workspaceId: string;
+  caps: string[];
+  secret: string | undefined;
+  now?: number;
+  ttlMs?: number;
+}): Promise<{ ticket: string; exp: number; role: "admin" | "user" }> {
+  if (!args.secret) throw new Error("ticket_secret_missing_fail_closed");
+  if (!args.session?.userId || !args.workspaceId) {
+    throw new Error("session_or_workspace_missing");
+  }
+  const now = args.now ?? Date.now();
+  const role = args.session.role === "admin" ? "admin" : "user";
+  const payload = {
+    sub: args.session.userId,
+    ws: args.workspaceId,
+    role,
+    caps: [...args.caps].sort(),
+    iat: now,
+    exp: now + (args.ttlMs ?? TICKET_TTL_MS),
+  };
+  const body = b64url(new TextEncoder().encode(JSON.stringify(payload)));
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(args.secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(body));
+  return { ticket: `${body}.${b64url(new Uint8Array(sig))}`, exp: payload.exp, role };
+}

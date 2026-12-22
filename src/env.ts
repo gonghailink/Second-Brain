@@ -18,6 +18,10 @@ export interface Env extends Omit<Cloudflare.Env, "VECTORIZE_GRACE_MS"> {
   // secret, never a wrangler var. The member is an ordinary team member
   // (大脑播报员), so this is a member credential, not a master key.
   MESH_ANNOUNCE_TOKEN?: string;
+  // Panel true-ticket: shared HMAC secret with gw (same value injected on
+  // both sides by the chair). Absent = ticket endpoint fail-closed 503.
+  // A Worker secret, never a wrangler var, never sent to the panel.
+  CAPABILITY_TICKET_SECRET?: string;
 }
 
 // Worker version, echoed by GET /health and by MCP initialize (`serverInfo.version`).

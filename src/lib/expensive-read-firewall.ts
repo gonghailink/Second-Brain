@@ -156,7 +156,14 @@
  * leading-wildcard tags LIKE predicates over the scope before its
  * LIMIT 1, so looping a nonexistent tag visits every scoped entry
  * per call — and was left when the listing scans were braked; it
- * shares the listing-scan bucket. The announce trigger
+ * shares the listing-scan bucket. The trash listing (GET /trash
+ * and MCP list_recent in_trash) is the same shape again: each
+ * workspace page walks the trash index, but a non-admin member's
+ * company page carries the residual actor_id predicate the index
+ * cannot serve, so a member who deleted little scans the whole
+ * company trash before LIMIT answers, then pays the deleted-event
+ * lookup on top — the listing scans were braked and this twin was
+ * left; both faces share the listing-scan bucket. The announce trigger
  * (POST /internal/announce, rt and dg tiers) is the push-trigger
  * shape again: admin/announcer-only, but every call reads the
  * watermark KV and scans entry_events joined to entries, and when
@@ -510,8 +517,9 @@ export function checkDecisionsBrake(
 
 /**
  * True when this identity may run another listing scan now
- * (GET /count, filtered GET /list / MCP list_recent and the MCP
- * digest tag scan share this bucket).
+ * (GET /count, filtered GET /list / MCP list_recent, the MCP
+ * digest tag scan and the trash listing GET /trash / MCP
+ * list_recent in_trash share this bucket).
  */
 export function checkListingScanBrake(
   userId: string,

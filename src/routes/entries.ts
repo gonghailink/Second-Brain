@@ -326,6 +326,17 @@ export async function handleEntriesRoutes(
       return json({ ok: false, error: 'layer must be "personal" or "company"' }, 400);
     }
 
+    // Firewall (registry: expensive-read brake): the trash listing
+    // walks each workspace's trash index, but a non-admin member's
+    // company page carries the residual actor_id predicate the index
+    // cannot serve, so a member who deleted little scans the whole
+    // company trash before LIMIT answers, then pays the
+    // deleted-event lookup on top. It was left when the listing
+    // scans were braked; rides the listing-scan bucket (shared with
+    // the MCP list_recent in_trash twin), checked after parameter
+    // validation so bad params burn no allowance.
+    if (!checkListingScanBrake(auth.userId)) return expensiveReadDenyResponse();
+
     const cfg = await resolveConfig(env);
     const { items, nextCursor } = await listTrash(env, auth, {
       limit, cursor: cursorParam, layer: layerParam as "personal" | "company" | undefined, config: cfg,

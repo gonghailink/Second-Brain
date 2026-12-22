@@ -1481,6 +1481,15 @@ export function buildMcpServer(
           return { content: [{ type: "text", text: "in_trash works with n and workspace only." }] };
         }
         if (!identity) return { content: [{ type: "text", text: "list_recent(in_trash) requires an authenticated identity." }] };
+        // Firewall (registry: expensive-read brake): the in_trash
+        // listing is GET /trash's twin — same per-workspace trash
+        // walk, same unindexed actor residual for a non-admin
+        // member's company page — and was left when the listing
+        // scans were braked. Shares the listing-scan bucket so
+        // rotating REST/MCP cannot multiply the allowance.
+        if (!checkListingScanBrake(identity.userId)) {
+          return { isError: true, content: [{ type: "text", text: "Rate limited: too many listing scans. Wait a minute and try again." }] };
+        }
         const cfg = await resolveConfig(env);
         const { items } = await listTrash(env, identity, { limit: n, layer: workspace, config: cfg });
         if (!items.length) return { content: [{ type: "text", text: "The trash is empty." }] };

@@ -16,6 +16,7 @@ import {
 } from "../decisions/queries";
 import { calibrate } from "../decisions/calibration";
 import { resolveConfig } from "../config";
+import { checkDecisionsBrake, expensiveReadDenyResponse } from "../lib/expensive-read-firewall";
 
 const OUTCOME_RESULTS = new Set(["right", "wrong", "mixed", "unknown"]);
 const DECISION_STATES: ReadonlySet<string> = new Set(["open", "resolved", "all"]);
@@ -42,6 +43,14 @@ export async function handleLedgerRoutes(
     if (limit instanceof Response) return limit;
     const offset = intParam(url, "offset", { fallback: 0, min: 0 });
     if (offset instanceof Response) return offset;
+
+    // Firewall (registry: expensive-read brake): page + COUNT are two
+    // scoped scans behind leading-wildcard tags LIKE predicates, with
+    // an EXISTS per row and an unbounded offset; the review queues
+    // were braked and this ledger face was left. Per-identity, after
+    // parameter validation so bad params do not burn the allowance,
+    // ahead of the scans; shares its bucket with calibration below.
+    if (!checkDecisionsBrake(auth.userId)) return expensiveReadDenyResponse();
 
     const scope = scopeWhere(auth);
     const actionable = decisionsActionable(auth);
@@ -73,6 +82,13 @@ export async function handleLedgerRoutes(
 
     const source = url.searchParams.get("source") ?? "all";
     if (!CALIBRATION_SOURCES.has(source)) return json({ ok: false, error: "source must be one of: all, stated, inferred" }, 400);
+
+    // Firewall (registry: expensive-read brake): calibration scans
+    // and sorts every resolved ledger row before its LIMIT 500.
+    // Per-identity, after parameter validation, ahead of the config
+    // read and the scan; shares its bucket with /decisions above so
+    // rotating faces cannot multiply the allowance.
+    if (!checkDecisionsBrake(auth.userId)) return expensiveReadDenyResponse();
 
     const cfg = await resolveConfig(env);
     const scope = scopeWhere(auth);

@@ -122,7 +122,15 @@
  * re-sorts both trails per call — the review queues were braked and
  * this compliance feed was left. It rides dashboard paging at
  * 60/min, its own bucket so an activity-feed loop never eats a
- * review-queue allowance.
+ * review-queue allowance. The decision-ledger faces (GET /decisions,
+ * GET /decisions/calibration) are the same scan shape: decisions runs
+ * two scoped scans per call (page plus COUNT) behind leading-wildcard
+ * tags LIKE predicates with an EXISTS per row and an unbounded
+ * offset, and calibration scans and sorts every resolved ledger row
+ * before its LIMIT 500 — the review queues and team activity were
+ * braked and these two were left. They share one bucket at 60/min
+ * (dashboard ledger paging plus calibration refresh gets ample
+ * room), so rotating faces cannot multiply the allowance.
  * Per-isolate burst brake,
  * same MembershipRateLimiter as the membership/cockpit faces;
  * distributed quota still belongs to CF edge rules (commander, unset).
@@ -148,6 +156,7 @@ export const PROMPT_CAPSULE_LIMIT_PER_MINUTE = 120;
 export const PUSH_TRIGGER_LIMIT_PER_MINUTE = 10;
 export const REVIEW_QUEUE_LIMIT_PER_MINUTE = 60;
 export const TEAM_ACTIVITY_LIMIT_PER_MINUTE = 60;
+export const DECISIONS_LIMIT_PER_MINUTE = 60;
 
 const exportLimiter = new MembershipRateLimiter(EXPORT_LIMIT_PER_MINUTE);
 const tagCountsLimiter = new MembershipRateLimiter(TAG_COUNTS_LIMIT_PER_MINUTE);
@@ -168,6 +177,7 @@ const promptCapsuleLimiter = new MembershipRateLimiter(PROMPT_CAPSULE_LIMIT_PER_
 const pushTriggerLimiter = new MembershipRateLimiter(PUSH_TRIGGER_LIMIT_PER_MINUTE);
 const reviewQueueLimiter = new MembershipRateLimiter(REVIEW_QUEUE_LIMIT_PER_MINUTE);
 const teamActivityLimiter = new MembershipRateLimiter(TEAM_ACTIVITY_LIMIT_PER_MINUTE);
+const decisionsLimiter = new MembershipRateLimiter(DECISIONS_LIMIT_PER_MINUTE);
 
 /** True when this identity may run another whole-brain export now. */
 export function checkExportBrake(
@@ -326,6 +336,17 @@ export function checkReviewQueueBrake(
 export function checkTeamActivityBrake(
   userId: string,
   limiter: MembershipRateLimiter = teamActivityLimiter,
+): boolean {
+  return limiter.check(userId);
+}
+
+/**
+ * True when this identity may run another decision-ledger scan now
+ * (GET /decisions and /decisions/calibration share this bucket).
+ */
+export function checkDecisionsBrake(
+  userId: string,
+  limiter: MembershipRateLimiter = decisionsLimiter,
 ): boolean {
   return limiter.check(userId);
 }

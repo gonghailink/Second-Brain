@@ -383,6 +383,13 @@ async function sendOne(env: Env, sub: PushSubscriptionRow, payload: Record<strin
   try {
     // Inside the try: a malformed stored subscription is one failed send, never an aborted run.
     const subscription = JSON.parse(sub.subscription_json) as { endpoint: string; keys: { p256dh: string; auth: string } };
+    // Firewall: subscribe now only stores bounded https endpoints,
+    // but rows planted before that check must not make the sender
+    // POST to an http:// or credentialed URL either.
+    const endpoint = new URL(subscription.endpoint);
+    if (endpoint.protocol !== "https:" || endpoint.username || endpoint.password) {
+      return { result: "failed", httpStatus: null };
+    }
     const encrypted = await encryptWebPush({
       plaintext: new TextEncoder().encode(JSON.stringify(payload)),
       subscriptionPublicKey: fromBase64Url(subscription.keys.p256dh),

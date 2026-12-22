@@ -29,11 +29,33 @@ async function sha256Hex(value: string): Promise<string> {
   return [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, "0")).join("");
 }
 
+/** Real push endpoints are short https URLs; keys are fixed-size base64url. */
+const PUSH_ENDPOINT_MAX_CHARS = 2048;
+const PUSH_P256DH_MAX_CHARS = 128;
+const PUSH_AUTH_MAX_CHARS = 64;
+const BASE64URL = /^[A-Za-z0-9_-]+={0,2}$/;
+
+// Firewall (registry: push subscribe face): the sender fetches the
+// stored endpoint verbatim (hourly cron and the admin triggers), so
+// an unvalidated endpoint let any member plant an http:// or
+// credentialed URL for the Worker to POST to, and the whole caller
+// object was stored as-is — extra fields up to the 2MiB body cap
+// landed in the subscription row. Only a bounded https endpoint
+// with bounded base64url keys is a subscription; only those three
+// fields are stored.
 function validSubscription(body: SubscriptionBody): body is Required<SubscriptionBody> & { subscription: { endpoint: string; keys: { p256dh: string; auth: string } } } {
   const sub = body.subscription;
-  return !!sub && typeof sub.endpoint === "string" && !!sub.endpoint.trim()
-    && !!sub.keys && typeof sub.keys.p256dh === "string" && !!sub.keys.p256dh.trim()
-    && typeof sub.keys.auth === "string" && !!sub.keys.auth.trim();
+  if (!sub || typeof sub.endpoint !== "string" || sub.endpoint.length > PUSH_ENDPOINT_MAX_CHARS) return false;
+  let endpoint: URL;
+  try {
+    endpoint = new URL(sub.endpoint);
+  } catch {
+    return false;
+  }
+  if (endpoint.protocol !== "https:" || endpoint.username || endpoint.password) return false;
+  return !!sub.keys
+    && typeof sub.keys.p256dh === "string" && sub.keys.p256dh.length <= PUSH_P256DH_MAX_CHARS && BASE64URL.test(sub.keys.p256dh)
+    && typeof sub.keys.auth === "string" && sub.keys.auth.length <= PUSH_AUTH_MAX_CHARS && BASE64URL.test(sub.keys.auth);
 }
 
 export async function handlePushRoutes(
@@ -98,7 +120,10 @@ export async function handlePushRoutes(
          fail_count = 0`,
     ).bind(
       crypto.randomUUID(), workspaceId, endpointHash,
-      JSON.stringify(body.subscription), body.content_free ? 1 : 0, Date.now(),
+      JSON.stringify({
+        endpoint: body.subscription.endpoint,
+        keys: { p256dh: body.subscription.keys.p256dh, auth: body.subscription.keys.auth },
+      }), body.content_free ? 1 : 0, Date.now(),
     ).run();
 
     return json({ ok: true });
@@ -114,7 +139,7 @@ export async function handlePushRoutes(
 
     let body: { endpoint?: string };
     try { body = await request.json(); } catch { return json({ ok: false, error: "Invalid JSON" }, 400); }
-    if (!body.endpoint?.trim()) return json({ ok: false, error: "endpoint is required" }, 400);
+    if (!body.endpoint?.trim() || body.endpoint.length > PUSH_ENDPOINT_MAX_CHARS) return json({ ok: false, error: "endpoint is required" }, 400);
 
     // Firewall (registry: registry-write brake): same bucket and
     // order as subscribe — after parameter validation, before

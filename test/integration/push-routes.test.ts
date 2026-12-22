@@ -68,6 +68,41 @@ describe("POST /push/subscribe", () => {
     expect(res.status).toBe(400);
   });
 
+  it("rejects a non-https or credentialed endpoint (sender fetches it verbatim)", async () => {
+    sq = await migrated();
+    for (const endpoint of [
+      "http://push.example.com/s1",
+      "https://user:pass@push.example.com/s1",
+      "not a url",
+      `https://push.example.com/${"a".repeat(2048)}`,
+    ]) {
+      const res = await worker.fetch(req("POST", "/push/subscribe", {
+        body: { subscription: { ...VALID_SUBSCRIPTION, endpoint } },
+      }), envOf(sq), ctx);
+      expect(res.status).toBe(400);
+    }
+    const rows = (await sq.db.prepare(`SELECT id FROM push_subscriptions`).all()).results as any[];
+    expect(rows).toHaveLength(0);
+  });
+
+  it("rejects oversize subscription keys", async () => {
+    sq = await migrated();
+    const res = await worker.fetch(req("POST", "/push/subscribe", {
+      body: { subscription: { endpoint: VALID_SUBSCRIPTION.endpoint, keys: { p256dh: "A".repeat(129), auth: VALID_SUBSCRIPTION.keys.auth } } },
+    }), envOf(sq), ctx);
+    expect(res.status).toBe(400);
+  });
+
+  it("stores only endpoint and keys, not caller-supplied extra fields", async () => {
+    sq = await migrated();
+    const res = await worker.fetch(req("POST", "/push/subscribe", {
+      body: { subscription: { ...VALID_SUBSCRIPTION, blob: "x".repeat(100_000) } },
+    }), envOf(sq), ctx);
+    expect((await res.json() as any).ok).toBe(true);
+    const row = (await sq.db.prepare(`SELECT subscription_json FROM push_subscriptions`).first()) as any;
+    expect(JSON.parse(row.subscription_json)).toEqual(VALID_SUBSCRIPTION);
+  });
+
   it("stores a new subscription", async () => {
     sq = await migrated();
     const res = await worker.fetch(req("POST", "/push/subscribe", { body: { subscription: VALID_SUBSCRIPTION } }), envOf(sq), ctx);

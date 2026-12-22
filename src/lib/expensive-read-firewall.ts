@@ -284,6 +284,17 @@
  * event count in D1 rows read per call, on either face, and
  * neither had a brake. They share one bucket at 60/min
  * (dashboard tap-to-open and agent history checks get ample
+ * room), so rotating faces cannot multiply the allowance. The
+ * team-directory faces (GET /team/members, GET /team/roster,
+ * GET /team/workspaces and the MCP `list_teams` tool) are the
+ * unbounded-directory shape: the admin member list runs a
+ * correlated COUNT over every member's personal entries with no
+ * LIMIT, the roster joins users×memberships for the caller's
+ * teams, and the workspace list COUNTs DISTINCT members per team
+ * — a large team costs its whole membership (and, on the admin
+ * face, every member's entry count) in D1 rows read per call, on
+ * any face, and none had a brake. They share one bucket at
+ * 60/min (dashboard team screen and agent team checks get ample
  * room), so rotating faces cannot multiply the allowance.
  * Per-isolate burst brake,
  * same MembershipRateLimiter as the membership/cockpit faces;
@@ -321,6 +332,7 @@ export const ENTRY_WRITE_LIMIT_PER_MINUTE = 120;
 export const MIGRATION_LIMIT_PER_MINUTE = 10;
 export const OAUTH_REVOKE_LIMIT_PER_MINUTE = 10;
 export const ENTRY_HISTORY_LIMIT_PER_MINUTE = 60;
+export const TEAM_DIRECTORY_LIMIT_PER_MINUTE = 60;
 
 const exportLimiter = new MembershipRateLimiter(EXPORT_LIMIT_PER_MINUTE);
 const tagCountsLimiter = new MembershipRateLimiter(TAG_COUNTS_LIMIT_PER_MINUTE);
@@ -350,6 +362,7 @@ const entryWriteLimiter = new MembershipRateLimiter(ENTRY_WRITE_LIMIT_PER_MINUTE
 const migrationLimiter = new MembershipRateLimiter(MIGRATION_LIMIT_PER_MINUTE);
 const oauthRevokeLimiter = new MembershipRateLimiter(OAUTH_REVOKE_LIMIT_PER_MINUTE);
 const entryHistoryLimiter = new MembershipRateLimiter(ENTRY_HISTORY_LIMIT_PER_MINUTE);
+const teamDirectoryLimiter = new MembershipRateLimiter(TEAM_DIRECTORY_LIMIT_PER_MINUTE);
 
 /** True when this identity may run another whole-brain export now. */
 export function checkExportBrake(
@@ -627,6 +640,18 @@ export function checkOAuthRevokeBrake(
 export function checkEntryHistoryBrake(
   userId: string,
   limiter: MembershipRateLimiter = entryHistoryLimiter,
+): boolean {
+  return limiter.check(userId);
+}
+
+/**
+ * True when this identity may run another team-directory read now
+ * (GET /team/members, /team/roster, /team/workspaces and the MCP
+ * `list_teams` tool share this bucket).
+ */
+export function checkTeamDirectoryBrake(
+  userId: string,
+  limiter: MembershipRateLimiter = teamDirectoryLimiter,
 ): boolean {
   return limiter.check(userId);
 }

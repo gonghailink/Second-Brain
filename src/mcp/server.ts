@@ -28,7 +28,7 @@ import { STATUS_VALUES, type MemoryStatus } from "../memory/status";
 import { VOLATILITY_VALUES, withVolatility, type Volatility } from "../memory/volatility";
 import { WHEN_KIND_VALUES, parseExplicitWhen } from "../when/input";
 import { recallEntries } from "../recall/search";
-import { checkBriefBrake, checkPromptCapsuleBrake, checkRecallBrake, checkListingScanBrake, checkEntryWriteBrake, checkGraphViewBrake, checkEntryHistoryBrake } from "../lib/expensive-read-firewall";
+import { checkBriefBrake, checkPromptCapsuleBrake, checkRecallBrake, checkListingScanBrake, checkEntryWriteBrake, checkGraphViewBrake, checkEntryHistoryBrake, checkTeamDirectoryBrake } from "../lib/expensive-read-firewall";
 import { maybeMarkFollowed, maybeMarkFollowedMany } from "../recall/log";
 import { renderRecallText, memoryHeader, validityBracket, standingSection } from "../recall/render";
 import { parseSupersededBy, validitySummary } from "../recall/validity-view";
@@ -563,6 +563,12 @@ export function buildMcpServer(
       }
       if (!identity.companyWorkspaceIds.length) {
         return { content: [{ type: "text", text: formatTeamsList([], "") }] };
+      }
+      // Firewall (registry: expensive-read brake): list_teams runs
+      // the same per-team member COUNT as GET /team/workspaces;
+      // shared team-directory bucket, checked ahead of the read.
+      if (!checkTeamDirectoryBrake(identity.userId)) {
+        return { isError: true, content: [{ type: "text", text: "Rate limited: too many team-directory reads. Wait a minute and try again." }] };
       }
       const teams = await listTeamWorkspaces(env, identity.companyWorkspaceIds);
       return {

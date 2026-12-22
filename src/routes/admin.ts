@@ -33,7 +33,7 @@ import { adminAuditEvent } from "../lib/admin-audit";
 import { auditEvent, auditEvents, type AuditEventInput } from "../lib/audit";
 import { resolveEntryAction, applyInsightResolution } from "../memory/actions";
 import { createMember, listMembers, listRoster, listTeamWorkspaces, lookupAuditNames, removeMember, renameTeamWorkspace, rotateMemberToken, setMemberDefaultShare, setMemberProfile, setMemberSuspended, isTeamBrain, TeamAdminError } from "../lib/team-admin";
-import { checkActivityBrake, checkAdminBatchBrake, checkEntryWriteBrake, checkGraphDeepBrake, checkGraphStatsBrake, checkRecalledBrake, checkReviewQueueBrake, checkStatsBrake, checkTeamActivityBrake, expensiveReadDenyResponse } from "../lib/expensive-read-firewall";
+import { checkActivityBrake, checkAdminBatchBrake, checkEntryWriteBrake, checkGraphDeepBrake, checkGraphStatsBrake, checkRecalledBrake, checkReviewQueueBrake, checkStatsBrake, checkTeamActivityBrake, checkTeamDirectoryBrake, expensiveReadDenyResponse } from "../lib/expensive-read-firewall";
 import { readNightSummary, type NightSummary } from "../runtime/night-summary";
 import { readWhenCursor, fetchWhenCandidates, judgeCommitment } from "../when/pass";
 import { DUE_WITHIN_MS, dueSql, parseExplicitWhen } from "../when/input";
@@ -68,6 +68,11 @@ export async function handleAdminRoutes(
   if (url.pathname === "/team/members" && request.method === "GET") {
     const auth = await requireAdmin(request, env);
     if (auth instanceof Response) return auth;
+    // Firewall (registry: expensive-read brake): the admin member
+    // list runs a correlated COUNT over every member's personal
+    // entries with no LIMIT and had no brake; team-directory
+    // bucket, checked after auth and ahead of the directory read.
+    if (!checkTeamDirectoryBrake(auth.userId)) return expensiveReadDenyResponse();
     return json({ ok: true, members: await listMembers(env), you: auth.userId });
   }
 
@@ -76,6 +81,9 @@ export async function handleAdminRoutes(
   if (url.pathname === "/team/roster" && request.method === "GET") {
     const auth = await requireIdentity(request, env);
     if (auth instanceof Response) return auth;
+    // Firewall: roster shares the team-directory bucket (see
+    // GET /team/members), checked ahead of the directory reads.
+    if (!checkTeamDirectoryBrake(auth.userId)) return expensiveReadDenyResponse();
     // These independent reads share the same resolved workspace list.
     const [teams, members] = await Promise.all([
       listTeamWorkspaces(env, auth.companyWorkspaceIds),
@@ -379,6 +387,9 @@ export async function handleAdminRoutes(
   if (url.pathname === "/team/workspaces" && request.method === "GET") {
     const auth = await requireIdentity(request, env);
     if (auth instanceof Response) return auth;
+    // Firewall: workspace list shares the team-directory bucket
+    // (see GET /team/members), checked ahead of the count read.
+    if (!checkTeamDirectoryBrake(auth.userId)) return expensiveReadDenyResponse();
     return json({
       ok: true,
       teams: await listTeamWorkspaces(env, auth.companyWorkspaceIds),

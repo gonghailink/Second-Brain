@@ -81,6 +81,10 @@
  * runs the same semantic/keyword search as GET /recall, but only the
  * REST face was braked; it now shares the recall bucket so rotating
  * between faces cannot multiply that allowance either. The prompt
+ * brief faces (REST GET /brief, lean and full, and MCP brief) run the
+ * same multi-query computation, but only the MCP tool was braked; the
+ * REST face now shares the brief bucket (30/min) so rotating faces
+ * cannot multiply that allowance. The prompt
  * capsule faces (REST /prompt-capsules/* and MCP get_prompt_capsule)
  * look cheap on a cache hit — one indexed revision row plus a KV
  * read — but caller-chosen project ids are never cached while empty,
@@ -242,7 +246,7 @@ export function checkAdminBatchBrake(
   return limiter.check(userId);
 }
 
-/** True when this identity may run another MCP brief multi-query read now. */
+/** True when this identity may run another brief multi-query read now (REST+MCP shared). */
 export function checkBriefBrake(
   userId: string,
   limiter: MembershipRateLimiter = briefLimiter,

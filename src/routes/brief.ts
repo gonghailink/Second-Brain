@@ -4,6 +4,7 @@ import { requireIdentity } from "../lib/identity";
 import { readResurfaceState, withDismissed, writeResurfaceState } from "../runtime/resurface-state";
 import { computeBrief, computeLeanBrief } from "../brief/compute";
 import { readProjectParam } from "./project-param";
+import { checkBriefBrake, expensiveReadDenyResponse } from "../lib/expensive-read-firewall";
 
 export async function handleBriefRoutes(request: Request, url: URL, env: Env, ctx: ExecutionContext): Promise<Response | null> {
   if (url.pathname === "/resurface/dismiss" && request.method === "POST") {
@@ -29,10 +30,18 @@ export async function handleBriefRoutes(request: Request, url: URL, env: Env, ct
     if (teamId instanceof Response) return teamId;
     const projectRows = await readProjectParam(env, auth, url, { layer, teamId });
     if (projectRows instanceof Response) return projectRows;
+    // Firewall (registry: expensive-read brake): REST /brief runs the
+    // same multi-query brief computation the MCP brief tool was braked
+    // for, but this face was left unbraked — one member token looping
+    // it (or rotating REST/MCP) burned D1 reads at reconnect rate.
+    // Shares the MCP brief bucket; checked after parameter validation
+    // (bad input burns no allowance), ahead of the computation.
+    if (!checkBriefBrake(auth.userId)) return expensiveReadDenyResponse();
     return json(await computeLeanBrief(env, ctx, auth, projectRows, layer, teamId));
   }
   const projectRows = await readProjectParam(env, auth, url);
   if (projectRows instanceof Response) return projectRows;
+  if (!checkBriefBrake(auth.userId)) return expensiveReadDenyResponse();
   // reveal_held (5.8/P7 follow-up, R21 review): REST auth is one bearer token per user with no
   // separate dashboard-session concept, so a held item's own text stays back unless the caller
   // opts in explicitly and by name -- never on by default, and never conflated with `preview`

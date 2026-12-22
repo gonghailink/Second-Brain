@@ -58,16 +58,22 @@ export async function handleEntriesRoutes(
   if (url.pathname === "/tags" && request.method === "GET") {
     const auth = await requireIdentity(request, env);
     if (auth instanceof Response) return auth;
+
+    // Firewall (registry: expensive-read brake): counts=1 scans up to
+    // TAG_COUNTS_SCAN_LIMIT rows per call and was braked, but plain
+    // /tags was not — and the counts brake sat after the vocabulary
+    // read, so even a braked call first paid it. Plain /tags reads
+    // one KV blob per readable workspace per call, and in the stale
+    // window (24h) every call also queues a full json_each rebuild
+    // scan behind the response. One member token looping burns KV
+    // reads plus repeated rebuild scans at reconnect rate. Both
+    // faces share the tag-counts bucket, checked before the
+    // vocabulary read so rotating plain/counts cannot multiply it.
+    if (!checkTagCountsBrake(auth.userId)) return expensiveReadDenyResponse();
+
     const tags = await getTagVocabulary(env, ctx, auth);
     const counts = url.searchParams.get("counts");
     if (counts !== "1" && counts !== "true") return json(tags);
-
-    // Firewall (registry: expensive-read brake): the counts scan below
-    // reads up to TAG_COUNTS_SCAN_LIMIT rows per call and had no brake —
-    // one member token looping it burns D1 reads at reconnect rate.
-    // Per-identity, ahead of the scan; the cached vocabulary above is
-    // cheap and stays unbraked.
-    if (!checkTagCountsBrake(auth.userId)) return expensiveReadDenyResponse();
 
     // counts=1: the same tags with how many memories carry each. One bounded scan of
     // the caller's rows, tallied here; the cached vocabulary keeps the tag set and order.

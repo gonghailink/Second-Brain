@@ -32,11 +32,28 @@ export const MEMBERSHIP_ROUTES: readonly MembershipRoute[] = [
   { method: "POST", path: `${MEMBERSHIP_PREFIX}/webhook`, kind: "webhook", maxBodyBytes: 262_144 },
 ];
 
-/** Fields a client may never supply: the server catalogue decides grants. */
+/** Fields a client may never supply: the server catalogue decides grants.
+ *  Compared after normalising case and [_-] separators, so Price /
+ *  IS-ADMIN / isAdmin cannot slip past the scan by respelling. Identity
+ *  binding fields are included: an intent is always for the session user
+ *  and workspace, never for a client-named other. */
 export const FORBIDDEN_CLIENT_FIELDS: ReadonlySet<string> = new Set([
   "features", "points", "price", "amount", "grant", "grants", "role",
-  "is_admin", "isAdmin", "entitlement", "entitlements", "balance",
+  "isadmin", "entitlement", "entitlements", "balance",
+  "userid", "workspaceid",
 ]);
+
+function normalizeFieldKey(key: string): string {
+  return key.toLowerCase().replace(/[_-]/g, "");
+}
+
+/** True only for the membership prefix itself or paths under it; a sibling
+ *  like /cockpit/api/membership-status is not membership surface and must
+ *  not be hijacked (or rate-limited) by this gate. */
+export function isMembershipPath(pathname: string): boolean {
+  const path = pathname.toLowerCase();
+  return path === MEMBERSHIP_PREFIX || path.startsWith(`${MEMBERSHIP_PREFIX}/`);
+}
 
 const PROBE_MARKERS = [
   ".env", ".git", "wp-admin", "wp-login", "backup.sql", "phpmyadmin",
@@ -51,20 +68,25 @@ function deny(status: number, reason: string): FirewallVerdict {
   return { allow: false, status, reason };
 }
 
-/** Recursive scan for smuggled entitlement fields in a parsed JSON body. */
-export function findForbiddenField(value: unknown, depth = 0): string | null {
-  if (depth > 8 || value === null || typeof value !== "object") return null;
-  if (Array.isArray(value)) {
-    for (const item of value) {
-      const hit = findForbiddenField(item, depth + 1);
-      if (hit) return hit;
+/** Scan for smuggled entitlement fields in a parsed JSON body. Iterative
+ *  with no depth cap: a depth limit is a bypass (nest the field one level
+ *  deeper), and the 16KB intent cap already bounds the work. Cycle-safe
+ *  for non-JSON callers. */
+export function findForbiddenField(value: unknown): string | null {
+  const seen = new WeakSet<object>();
+  const stack: unknown[] = [value];
+  while (stack.length > 0) {
+    const cur = stack.pop();
+    if (cur === null || typeof cur !== "object" || seen.has(cur)) continue;
+    seen.add(cur);
+    if (Array.isArray(cur)) {
+      stack.push(...cur);
+      continue;
     }
-    return null;
-  }
-  for (const [key, child] of Object.entries(value as Record<string, unknown>)) {
-    if (FORBIDDEN_CLIENT_FIELDS.has(key)) return key;
-    const hit = findForbiddenField(child, depth + 1);
-    if (hit) return hit;
+    for (const [key, child] of Object.entries(cur as Record<string, unknown>)) {
+      if (FORBIDDEN_CLIENT_FIELDS.has(normalizeFieldKey(key))) return key;
+      stack.push(child);
+    }
   }
   return null;
 }
@@ -89,7 +111,7 @@ export function inspectMembershipRequest(input: {
 }): FirewallVerdict {
   const path = input.pathname.toLowerCase();
   if (PROBE_MARKERS.some((m) => path.includes(m))) return deny(404, "not_found");
-  if (!path.startsWith(MEMBERSHIP_PREFIX)) return deny(404, "not_found");
+  if (!isMembershipPath(path)) return deny(404, "not_found");
 
   const route = MEMBERSHIP_ROUTES.find(
     (r) => r.method === input.method && r.path === path,
@@ -109,8 +131,10 @@ export function inspectMembershipRequest(input: {
   }
 
   if (route.method === "POST") {
-    const ct = (input.contentType ?? "").toLowerCase();
-    if (!ct.startsWith("application/json")) return deny(415, "content_type");
+    // Exact media type, parameters allowed: a prefix match would also
+    // admit lookalikes such as application/jsonx.
+    const ct = (input.contentType ?? "").toLowerCase().split(";")[0].trim();
+    if (ct !== "application/json") return deny(415, "content_type");
     if (
       typeof input.contentLength === "number" &&
       input.contentLength > route.maxBodyBytes

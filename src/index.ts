@@ -30,7 +30,7 @@ import { defaultHandler } from "./routes";
 import { classifyD1DailyLimitError, dailyLimitMcpResponse, dailyLimitRestResponse } from "./lib/daily-limit";
 import { json } from "./lib/http";
 import { withSecurityHeaders } from "./lib/security-headers";
-import { inspectMembershipRequest, MembershipRateLimiter, MEMBERSHIP_PREFIX, MEMBERSHIP_ROUTES, readBodyCapped } from "./lib/membership-firewall";
+import { inspectMembershipRequest, isMembershipPath, MembershipRateLimiter, MEMBERSHIP_ROUTES, readBodyCapped } from "./lib/membership-firewall";
 import { COCKPIT_COOKIE } from "./lib/cockpit-gate-core";
 import { ScopeWriteError, ScopeReadError } from "./lib/scope";
 
@@ -108,7 +108,7 @@ export default {
       // presence here is only the outer brake — real cockpit auth still
       // runs downstream; webhook signature verification stays in the
       // payment layer, this gate only refuses unsigned traffic.
-      if (url.pathname.toLowerCase().startsWith(MEMBERSHIP_PREFIX)) {
+      if (isMembershipPath(url.pathname)) {
         const ip = req.headers.get("cf-connecting-ip") ?? "unknown";
         if (!membershipLimiter.check(ip)) {
           return withSecurityHeaders(json({ ok: false, error: "rate_limited" }, 429), req.url);

@@ -14,6 +14,7 @@
 // lives in the payment layer injected here; this core never grants.
 import type { CockpitSession } from "./cockpit-gate-core";
 import {
+  isMembershipPath,
   MEMBERSHIP_PREFIX,
   MEMBERSHIP_ROUTES,
   readBodyCapped,
@@ -55,7 +56,7 @@ function json(status: number, body: unknown): Response {
 }
 
 export function isMembershipRoute(pathname: string): boolean {
-  return pathname.toLowerCase().startsWith(MEMBERSHIP_PREFIX);
+  return isMembershipPath(pathname);
 }
 
 /** Webhook: no cockpit session exists for a payment channel, so this runs

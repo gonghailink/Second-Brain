@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  findForbiddenField,
   inspectMembershipRequest,
+  isMembershipPath,
   MembershipRateLimiter,
   readBodyCapped,
 } from "../../src/lib/membership-firewall";
@@ -38,6 +40,38 @@ describe("membership firewall gate", () => {
       expect(v.allow).toBe(false);
       if (!v.allow) expect(v.status).toBe(400);
     }
+  });
+
+  it("scan cannot be bypassed by respelling or deep nesting", () => {
+    const intent = "/cockpit/api/membership/intent";
+    for (const body of [
+      { Price: 1 },
+      { nested: [{ "IS-ADMIN": true }] },
+      { user_id: "someone-else" },
+      { workspaceId: "ws-other" },
+    ]) {
+      const v = inspectMembershipRequest({ ...base, method: "POST", pathname: intent, body });
+      expect(v.allow).toBe(false);
+      if (!v.allow) expect(v.status).toBe(400);
+    }
+    // Nest far past any plausible depth cap: still caught.
+    let deep: unknown = { price: 1 };
+    for (let i = 0; i < 40; i++) deep = { a: [deep] };
+    expect(findForbiddenField(deep)).toBe("price");
+    expect(findForbiddenField({ package_id: "pkg_basic" })).toBeNull();
+  });
+
+  it("prefix boundary: sibling routes are not membership surface", () => {
+    expect(isMembershipPath("/cockpit/api/membership")).toBe(true);
+    expect(isMembershipPath("/cockpit/api/membership/intent")).toBe(true);
+    expect(isMembershipPath("/cockpit/api/membership-status")).toBe(false);
+    expect(isMembershipPath("/cockpit/api/membershipXYZ")).toBe(false);
+  });
+
+  it("content-type must be exactly application/json, parameters allowed", () => {
+    const intent = "/cockpit/api/membership/intent";
+    expect(inspectMembershipRequest({ ...base, method: "POST", pathname: intent, contentType: "application/jsonx" })).toMatchObject({ status: 415 });
+    expect(inspectMembershipRequest({ ...base, method: "POST", pathname: intent, contentType: "application/json; charset=utf-8" }).allow).toBe(true);
   });
 
   it("enforces session, origin, csrf, signature, type and size", () => {

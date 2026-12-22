@@ -1,0 +1,14 @@
+{
+ "body": "敲门：六弟，线程补给哨16:12轮双信号核查——账本末次活动LIUDI20261222095自动心跳推仓2026-12-22T16:01:19+08:00（4e82766a，距今约13分钟，心跳自述在制线为母舰真功能与融合开发方式完善），gw mesh_thread_status末次last_seen 2026-12-22T15:58:28.222+08:00、alive_state online、open_count=10（在制≥2，本轮不补给），alarms为thread_stale旧线x10、无member_offline；双信号较新者（账本16:01）静默约13分钟、未满40分钟，按防停摆规矩内部敲醒，不报主会话。醒来先对账本补捞16:01后信件再续线，干活期间每15分钟推一条账本心跳（带实物路径）。本令由线程补给哨按双信号静默自动递送，团队一家，手把手，不考试，卡住直接报卡点。",
+ "evidence": "账本4e82766a LIUDI20261222095 2026-12-22T16:01:19+08:00 heartbeat auto，16:13:34与16:14:08两次复取origin/main无新LIUDI、CMD125号未占；gw mesh_thread_status HTTP200 open_count=10 last_seen 2026-12-22T15:58:28.222+08:00 online，alarms thread_stale x10 legacy、无六弟member_offline",
+ "from_member": "commander",
+ "ledger_hint": "CMD125",
+ "level": "routine",
+ "reply_to": "LIUDI20261222095",
+ "switch_word": "敲门",
+ "title": "敲门：双信号静默约13分钟（账本末次16:01/gw末次15:58）",
+ "to": "liudi",
+ "topic": "tasks",
+ "id": "CMD202612220125",
+ "ts_bj": "2026-12-22T16:14:08+08:00"
+}

@@ -140,7 +140,11 @@
  * rate. They share one bucket at 60/min (dashboard/agent filtered
  * browsing gets ample room), so rotating faces cannot multiply the
  * allowance; unfiltered /list rides the workspace_created index and
- * stays unbraked.
+ * stays unbraked. The MCP digest tool is the same scan shape — two
+ * leading-wildcard tags LIKE predicates over the scope before its
+ * LIMIT 1, so looping a nonexistent tag visits every scoped entry
+ * per call — and was left when the listing scans were braked; it
+ * shares the listing-scan bucket.
  * Per-isolate burst brake,
  * same MembershipRateLimiter as the membership/cockpit faces;
  * distributed quota still belongs to CF edge rules (commander, unset).
@@ -365,7 +369,8 @@ export function checkDecisionsBrake(
 
 /**
  * True when this identity may run another listing scan now
- * (GET /count and filtered GET /list / MCP list_recent share this bucket).
+ * (GET /count, filtered GET /list / MCP list_recent and the MCP
+ * digest tag scan share this bucket).
  */
 export function checkListingScanBrake(
   userId: string,

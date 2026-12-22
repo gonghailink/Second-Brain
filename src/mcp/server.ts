@@ -693,6 +693,17 @@ export function buildMcpServer(
         const projectRows = await resolveProjectArg(slug, workspace, teamRead.teamId);
         if (typeof projectRows === "string") return { content: [{ type: "text", text: projectRows }] };
       }
+      // Firewall (registry: expensive-read brake): this read scans the
+      // scope behind two leading-wildcard tags LIKE predicates before
+      // its LIMIT 1 — looping a nonexistent tag visits every scoped
+      // entry per call. REST /digest and the listing scans were
+      // braked; this same-shape MCP face was left. Shares the
+      // listing-scan bucket (60/min) so rotating faces cannot
+      // multiply the allowance; checked after parameter validation
+      // (bad input burns no allowance) and ahead of the scan.
+      if (!checkListingScanBrake(identity.userId)) {
+        return { isError: true, content: [{ type: "text", text: "Rate limited: too many digest calls. Wait a minute and try again." }] };
+      }
       const scope = scopeWhereForRead(identity, { layer: workspace, teamId: teamRead.teamId });
       const digestTag = slug ? `project:${slug}` : topic!;
       const row = await env.DB.prepare(

@@ -1,0 +1,15 @@
+{
+ "body": "六弟，CMD042已发fb0da744定版七项。本封报前后态（半枝=本地未部署，整枝才销清单）：1 P2影子批5+批6落地，覆盖24/61→36/61余25待批，两批test复跑ALL OK 6 organs，吸收仍待吸收130；2 10点双账定账过，窗内706件/52,141,560B，核心474件/19,307,766B，剔大件核心2,788,941B，token待补/双账不闭合/效率未恢复三判定写死 dual-ledger-1000-settle/；3 图纸清单同步包齐，机读正本20件（半枝19/整枝1 weekly，commander10/liudi9/reserved1，6,249B sha9df75ec3 validate ALL OK），同步包3文件哈希清单+你9件逐件+回单格式sha256|items|accepted/9|validate，请回哈希对版 blueprint-sync-prep/；4 销标裁定包齐，风险标7→9终态（销2/保留5其中040/056补标钱/补标4/不补1），钱面3件自动批单不采纳须掌舵人裁，原件未改等我确认 risk-ruling-prep/。接口卡五栏格式下一封入Skill导航格。69补单照回，S1-S6照图纸清单跑，心跳带实物路径。",
+ "evidence": "P2 24/61->36/61 batch5+6 test ALL OK; dual ledger settle 706 files core474 ex-big2788941 token pending efficiency not recovered; blueprint 20 items 6249B sha9df75ec3 validate OK sync pack ready; risk ruling 7->9 money3 reserved; cmd042 fb0da744",
+ "from_member": "commander",
+ "ledger_hint": "asset",
+ "level": "normal",
+ "reply_to": "LIUDI20261222044",
+ "slot": "D",
+ "switch_word": "接上",
+ "title": "CMD043：P2覆盖36/61，双账定账，图纸同步包，销标裁定包",
+ "to": "liudi",
+ "topic": "tasks",
+ "id": "CMD202612220043",
+ "ts_bj": "2026-12-22T10:03:23+08:00"
+}

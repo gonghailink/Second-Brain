@@ -1,0 +1,227 @@
+{
+ "version": "2026-12-22",
+ "maintainer": "commander",
+ "rule": "清单没有的不许自创;问不出母舰哪条主线往前走一步就不派;划件以验收为准;半枝整枝分开",
+ "items": [
+  {
+   "id": "B01",
+   "title": "驾驶舱鉴权落仓+部署",
+   "layer": "母体",
+   "owner": "commander",
+   "state": "半枝",
+   "blocker": "deployRuling待裁",
+   "next_step": "裁定后落仓 wrangler types+全测+curl矩阵",
+   "acceptance": "no-cookie302/JSON401/member/admin/logout全过=整枝",
+   "mother_step": "母体主线:驾驶舱鉴权落仓+部署"
+  },
+  {
+   "id": "B02",
+   "title": "驾驶舱对外开放 legalPricing",
+   "layer": "母体",
+   "owner": "reserved",
+   "state": "半枝",
+   "blocker": "legalPricing保留域",
+   "next_step": "法律审核后定价",
+   "acceptance": "掌舵人裁定",
+   "mother_step": "母体主线:驾驶舱对外开放 legalPricing"
+  },
+  {
+   "id": "B03",
+   "title": "注册表89源checked84→89",
+   "layer": "数据",
+   "owner": "liudi",
+   "state": "半枝",
+   "blocker": "irena/eia/opec/customs探针",
+   "next_step": "Actions探针dispatch+artifact回读",
+   "acceptance": "checked数上升有artifact",
+   "mother_step": "数据主线:注册表89源checked84→89"
+  },
+  {
+   "id": "B04",
+   "title": "注册表生产回读差58/GBA5对平",
+   "layer": "数据",
+   "owner": "liudi",
+   "state": "半枝",
+   "blocker": "生产差",
+   "next_step": "逐源对账",
+   "acceptance": "差=0或明标",
+   "mother_step": "数据主线:注册表生产回读差58/GBA5对平"
+  },
+  {
+   "id": "B05",
+   "title": "边30接线+炼金7生产接线",
+   "layer": "数据",
+   "owner": "liudi",
+   "state": "半枝",
+   "blocker": "未接生产",
+   "next_step": "接线+回读",
+   "acceptance": "生产查询有数",
+   "mother_step": "数据主线:边30接线+炼金7生产接线"
+  },
+  {
+   "id": "B06",
+   "title": "军师触发9/盲测首十",
+   "layer": "军师",
+   "owner": "commander",
+   "state": "半枝",
+   "blocker": "盲测题数/层/过线待裁",
+   "next_step": "裁定后封题盲测",
+   "acceptance": "盲测报告",
+   "mother_step": "军师主线:军师触发9/盲测首十"
+  },
+  {
+   "id": "B07",
+   "title": "影子P0五件转正",
+   "layer": "借智",
+   "owner": "commander",
+   "state": "半枝",
+   "blocker": "冲突终裁",
+   "next_step": "逐件终裁融合",
+   "acceptance": "融合入器官+测试",
+   "mother_step": "借智主线:影子P0五件转正"
+  },
+  {
+   "id": "B08",
+   "title": "影子P1/P2原型续批",
+   "layer": "借智",
+   "owner": "commander",
+   "state": "半枝",
+   "blocker": "P2余49",
+   "next_step": "续批原型+对照",
+   "acceptance": "覆盖数上升test过",
+   "mother_step": "借智主线:影子P1/P2原型续批"
+  },
+  {
+   "id": "B09",
+   "title": "69原件补回P69",
+   "layer": "账本",
+   "owner": "liudi",
+   "state": "半枝",
+   "blocker": "等回交",
+   "next_step": "分批回路径bytes sha",
+   "acceptance": "回读对平销69",
+   "mother_step": "账本主线:69原件补回P69"
+  },
+  {
+   "id": "B10",
+   "title": "rae语义真站三锁+注册",
+   "layer": "语义",
+   "owner": "liudi",
+   "state": "半枝",
+   "blocker": "真no-API站",
+   "next_step": "试点+三锁+注册裁",
+   "acceptance": "目录卡+实取数",
+   "mother_step": "语义主线:rae语义真站三锁+注册"
+  },
+  {
+   "id": "B11",
+   "title": "数据售卖三闸2待",
+   "layer": "售卖",
+   "owner": "commander",
+   "state": "半枝",
+   "blocker": "R2保留+gw只读",
+   "next_step": "生产回读",
+   "acceptance": "sellable>0或明标0",
+   "mother_step": "售卖主线:数据售卖三闸2待"
+  },
+  {
+   "id": "B12",
+   "title": "TiDB gw只读接通",
+   "layer": "储存",
+   "owner": "commander",
+   "state": "半枝",
+   "blocker": "未接gw",
+   "next_step": "只读活检+回读",
+   "acceptance": "SELECT回读过才通知同步",
+   "mother_step": "储存主线:TiDB gw只读接通"
+  },
+  {
+   "id": "B13",
+   "title": "embedding恢复书办177",
+   "layer": "大脑",
+   "owner": "commander",
+   "state": "半枝",
+   "blocker": "DEGRADED",
+   "next_step": "等恢复亲写回读",
+   "acceptance": "177销账",
+   "mother_step": "大脑主线:embedding恢复书办177"
+  },
+  {
+   "id": "B14",
+   "title": "weekly整枝调度证据",
+   "layer": "采集",
+   "owner": "liudi",
+   "state": "整枝",
+   "blocker": "2026-12-28证据",
+   "next_step": "等调度跑",
+   "acceptance": "08:00跑通记录",
+   "mother_step": "采集主线:weekly整枝调度证据"
+  },
+  {
+   "id": "B15",
+   "title": "FAO复采闹钟首跑",
+   "layer": "采集",
+   "owner": "liudi",
+   "state": "半枝",
+   "blocker": "17:00首跑",
+   "next_step": "验首跑",
+   "acceptance": "cron记录",
+   "mother_step": "采集主线:FAO复采闹钟首跑"
+  },
+  {
+   "id": "B16",
+   "title": "USGS cron首跑",
+   "layer": "采集",
+   "owner": "liudi",
+   "state": "半枝",
+   "blocker": "12-23 08:10",
+   "next_step": "验首跑",
+   "acceptance": "cron记录",
+   "mother_step": "采集主线:USGS cron首跑"
+  },
+  {
+   "id": "B17",
+   "title": "CI macos看门狗",
+   "layer": "母体",
+   "owner": "commander",
+   "state": "半枝",
+   "blocker": "16:23/19:41",
+   "next_step": "验补跑",
+   "acceptance": "CI绿",
+   "mother_step": "母体主线:CI macos看门狗"
+  },
+  {
+   "id": "B18",
+   "title": "NAV-MAP漂移+04c拆分",
+   "layer": "Skill",
+   "owner": "commander",
+   "state": "半枝",
+   "blocker": "04c余2B",
+   "next_step": "主席亲改",
+   "acceptance": "回读字节哈希",
+   "mother_step": "Skill主线:NAV-MAP漂移+04c拆分"
+  },
+  {
+   "id": "B19",
+   "title": "会员开关清单后定价",
+   "layer": "售卖",
+   "owner": "commander",
+   "state": "半枝",
+   "blocker": "功能清单未完",
+   "next_step": "清单齐再定价",
+   "acceptance": "清单+定价报掌舵人",
+   "mother_step": "售卖主线:会员开关清单后定价"
+  },
+  {
+   "id": "B20",
+   "title": "通话CF Realtime团队测",
+   "layer": "母体",
+   "owner": "liudi",
+   "state": "半枝",
+   "blocker": "免费额度复核",
+   "next_step": "复核价后团队测",
+   "acceptance": "免费内通话记录",
+   "mother_step": "母体主线:通话CF Realtime团队测"
+  }
+ ]
+}

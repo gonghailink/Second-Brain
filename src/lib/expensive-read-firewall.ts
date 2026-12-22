@@ -157,7 +157,19 @@
  * rt once a minute plus dg every fifteen, so retries get ample
  * room), so a push loop never starves the announcer and an announce
  * loop never eats the push allowance; both tiers share it so
- * rotating tiers cannot multiply it.
+ * rotating tiers cannot multiply it. The admin integration actions
+ * are the same bounded-batch shape: sync fetches from the provider
+ * and mirrors 5-10 items a call (embedding plus D1/KV writes), move
+ * walks 10 mirrored entries with D1 writes and Vectorize re-stamps,
+ * disconnect purge trashes a 200-id page, and connect validates a
+ * token against the provider API and saves the KV record — the
+ * admin batch-AI faces and push/announce triggers were braked and
+ * these were left, so one admin token or a runaway drain script
+ * loops provider fetches, embedding and KV/D1 writes at reconnect
+ * rate. They share one bucket at 10/min (legitimate drains are
+ * latency-bound by their own batch, like the admin batch-AI faces),
+ * so rotating actions or providers cannot multiply the allowance;
+ * the cheap layer switch stays unbraked.
  * Per-isolate burst brake,
  * same MembershipRateLimiter as the membership/cockpit faces;
  * distributed quota still belongs to CF edge rules (commander, unset).
@@ -186,6 +198,7 @@ export const TEAM_ACTIVITY_LIMIT_PER_MINUTE = 60;
 export const DECISIONS_LIMIT_PER_MINUTE = 60;
 export const LISTING_SCAN_LIMIT_PER_MINUTE = 60;
 export const ANNOUNCE_LIMIT_PER_MINUTE = 10;
+export const INTEGRATION_BATCH_LIMIT_PER_MINUTE = 10;
 
 const exportLimiter = new MembershipRateLimiter(EXPORT_LIMIT_PER_MINUTE);
 const tagCountsLimiter = new MembershipRateLimiter(TAG_COUNTS_LIMIT_PER_MINUTE);
@@ -209,6 +222,7 @@ const teamActivityLimiter = new MembershipRateLimiter(TEAM_ACTIVITY_LIMIT_PER_MI
 const decisionsLimiter = new MembershipRateLimiter(DECISIONS_LIMIT_PER_MINUTE);
 const listingScanLimiter = new MembershipRateLimiter(LISTING_SCAN_LIMIT_PER_MINUTE);
 const announceLimiter = new MembershipRateLimiter(ANNOUNCE_LIMIT_PER_MINUTE);
+const integrationBatchLimiter = new MembershipRateLimiter(INTEGRATION_BATCH_LIMIT_PER_MINUTE);
 
 /** True when this identity may run another whole-brain export now. */
 export function checkExportBrake(
@@ -401,6 +415,17 @@ export function checkListingScanBrake(
 export function checkAnnounceBrake(
   userId: string,
   limiter: MembershipRateLimiter = announceLimiter,
+): boolean {
+  return limiter.check(userId);
+}
+
+/**
+ * True when this identity may run another admin integration batch now
+ * (connect/sync/move/disconnect share this bucket).
+ */
+export function checkIntegrationBatchBrake(
+  userId: string,
+  limiter: MembershipRateLimiter = integrationBatchLimiter,
 ): boolean {
   return limiter.check(userId);
 }

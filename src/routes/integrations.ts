@@ -20,6 +20,7 @@ import { ensureTenantBootstrap } from "../lib/tenancy";
 import { DISCONNECT_PURGE_PAGE, VECTORIZE_GET_BY_IDS_BATCH } from "../constants";
 import { trashMirroredEntries } from "../memory/trash";
 import { scopeWhere } from "../lib/scope";
+import { checkIntegrationBatchBrake, expensiveReadDenyResponse } from "../lib/expensive-read-firewall";
 
 // Batch size for POST /integrations/:provider/move. No external fetch on this
 // path (unlike a sync batch), so the item-count ceiling is sized for D1 cost
@@ -115,6 +116,13 @@ export async function handleIntegrationsRoutes(
       try { body = await request.json(); } catch { return json({ ok: false, error: "Invalid JSON" }, 400); }
       const token = body.token?.trim();
       if (!token) return json({ ok: false, error: "token is required" }, 400);
+      // Firewall (registry: expensive-read brake): connect validates
+      // against the provider API and saves the KV record; sync/move/
+      // disconnect below are bounded batches the caller loops. None
+      // had a brake. Shared bucket 10/min, checked after parameter
+      // validation (bad input burns no allowance) and ahead of any
+      // external fetch or write.
+      if (!checkIntegrationBatchBrake(auth.userId)) return expensiveReadDenyResponse();
       const mirrorWorkspace = narrowMirrorLayer(body.workspace);
 
       let workspaceName: string;
@@ -176,6 +184,7 @@ export async function handleIntegrationsRoutes(
       if (record.disconnecting) {
         return json({ ok: false, error: `${provider.name} is being disconnected` }, 409);
       }
+      if (!checkIntegrationBatchBrake(auth.userId)) return expensiveReadDenyResponse();
       // The same context the nightly cron uses. Built from the caller before,
       // which meant one connection mirrored into different workspaces depending
       // on who pressed "Sync now" — so a page synced by hand and the same page
@@ -269,6 +278,7 @@ export async function handleIntegrationsRoutes(
           409,
         );
       }
+      if (!checkIntegrationBatchBrake(auth.userId)) return expensiveReadDenyResponse();
 
       // Stateless cursor: no progress is ever written back to the integration
       // record (#348 is about that record's own writers; this feature adds no
@@ -449,6 +459,9 @@ export async function handleIntegrationsRoutes(
       if (repeat) {
         ({ purged, skipped } = record.disconnecting!);
       } else {
+        // Brake only actual page work: bad cursor and idempotent
+        // repeat-cursor replays above burn no allowance.
+        if (!checkIntegrationBatchBrake(auth.userId)) return expensiveReadDenyResponse();
         // A restart without a cursor (the dashboard reloaded mid-purge and called back in from
         // scratch) resets the running total to zero, not to `record`'s own disconnecting field —
         // that field is this same record, loaded before the reset below runs, so it still carries

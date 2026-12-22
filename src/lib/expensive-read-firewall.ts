@@ -343,11 +343,13 @@
  * fan-out, open to every member, with no brake while the rest
  * of the /stats family had one; it gets its own bucket at
  * 60/min (dashboard reads it on open). GET /config also looks
- * cheap but every call reads the same override blob from KV
- * twice (resolveConfig plus readOverrides in parallel), open
+ * cheap but every call reads the override blob from KV, open
  * to every member, with no brake while its PATCH/DELETE write
  * faces rode the entry-write bucket; it gets its own bucket
- * at 60/min (settings screen reads it on open). GET
+ * at 60/min (settings screen reads it on open). The route now
+ * derives config+overrides from one snapshot read (was two
+ * parallel reads of the same blob, which could also disagree
+ * when a PATCH landed between them). GET
  * /push/vapid-public-key also looks cheap but every call reads
  * the stored VAPID key pair from KV (and on first use generates
  * a P-256 pair and writes it back), open to every member, with

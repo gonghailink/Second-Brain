@@ -21,7 +21,7 @@ import { countActiveMembers } from "../lib/team-admin";
 import { checkConfigReadBrake, checkEntryWriteBrake, expensiveReadDenyResponse } from "../lib/expensive-read-firewall";
 import {
   DEFAULTS,
-  readOverrides,
+  readConfigSnapshot,
   resetOverride,
   resolveConfig,
   writeOverrides,
@@ -40,14 +40,15 @@ export async function handleConfigRoutes(
     if (auth instanceof Response) return auth;
 
     // Firewall (registry: config-read brake): this read looks
-    // cheap but every call reads the same override blob from KV
-    // twice (resolveConfig + readOverrides), open to every
-    // member, with no brake — one member token looping burns KV
-    // reads at reconnect rate. Own 60/min bucket, after auth,
-    // before either KV read; unauthenticated burns nothing.
+    // cheap but every call reads the override blob from KV, open
+    // to every member — one member token looping burns KV reads
+    // at reconnect rate. Own 60/min bucket, after auth, before
+    // the KV read; unauthenticated burns nothing. One snapshot
+    // read derives both config and overrides (was two parallel
+    // reads of the same blob, which could also disagree).
     if (!checkConfigReadBrake(auth.userId)) return expensiveReadDenyResponse();
 
-    const [config, overrides] = await Promise.all([resolveConfig(env), readOverrides(env)]);
+    const { config, overrides } = await readConfigSnapshot(env);
     return json({ ok: true, config, overrides, defaults: DEFAULTS });
   }
 

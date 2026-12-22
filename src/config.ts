@@ -475,19 +475,36 @@ export const INVARIANT_RULES = INVARIANTS;
  * version must never be able to take recall down.
  */
 export async function resolveConfig(env: Env): Promise<Readonly<Config>> {
+  return (await readConfigSnapshot(env)).config;
+}
+
+/**
+ * One KV read, one snapshot: the effective config and the sparse
+ * overrides derived from the SAME blob. GET /config used to call
+ * resolveConfig + readOverrides in parallel — two reads of one blob,
+ * and a PATCH landing between them made `config` and `overrides` in
+ * a single response disagree. Failure modes degrade exactly as
+ * resolveConfig/readOverrides always have: defaults + no overrides.
+ */
+export async function readConfigSnapshot(
+  env: Env,
+): Promise<{ config: Readonly<Config>; overrides: Partial<Config> }> {
   const resolved: Config = { ...DEFAULTS };
 
   let stored: unknown;
   try {
     const raw = await env.OAUTH_KV.get(CONFIG_KEY);
-    if (!raw) return Object.freeze(resolved);
+    if (!raw) return { config: Object.freeze(resolved), overrides: {} };
     stored = JSON.parse(raw);
   } catch {
     // KV unreachable or the blob is unparseable — ship the defaults.
-    return Object.freeze(resolved);
+    return { config: Object.freeze(resolved), overrides: {} };
   }
 
-  if (!isRecord(stored)) return Object.freeze(resolved);
+  if (!isRecord(stored)) return { config: Object.freeze(resolved), overrides: {} };
+
+  const overrides: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(stored)) if (k in DEFAULTS) overrides[k] = v;
 
   const notes: string[] = [];
 
@@ -510,7 +527,7 @@ export async function resolveConfig(env: Env): Promise<Readonly<Config>> {
 
   if (notes.length) console.warn(`[config] ${notes.join("; ")}`);
 
-  return Object.freeze(resolved);
+  return { config: Object.freeze(resolved), overrides: overrides as Partial<Config> };
 }
 
 function isRecord(v: unknown): v is Record<string, unknown> {
@@ -528,17 +545,7 @@ export type WriteResult = { ok: true } | { ok: false; error: string };
 
 /** Reads the raw sparse blob. Any failure reads as "no overrides". */
 export async function readOverrides(env: Env): Promise<Partial<Config>> {
-  try {
-    const raw = await env.OAUTH_KV.get(CONFIG_KEY);
-    if (!raw) return {};
-    const parsed = JSON.parse(raw);
-    if (!isRecord(parsed)) return {};
-    const out: Record<string, unknown> = {};
-    for (const [k, v] of Object.entries(parsed)) if (k in DEFAULTS) out[k] = v;
-    return out as Partial<Config>;
-  } catch {
-    return {};
-  }
+  return (await readConfigSnapshot(env)).overrides;
 }
 
 /** Strict per-key check. Returns an error message, or null when acceptable. */

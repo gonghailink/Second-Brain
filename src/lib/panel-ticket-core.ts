@@ -43,6 +43,23 @@ export const PANEL_NODE_GATES: ReadonlyArray<{
 
 export const TICKET_TTL_MS = 5 * 60_000;
 
+// The panel lives on the mother origin, gw on its own origin: gw_base must
+// be absolute or the browser calls the mother /engines (wrong door).
+// GW_ENGINES_BASE may override per deploy; only https bases are honoured,
+// anything else falls back to the production bus (fail-closed, no http).
+export const DEFAULT_GW_ENGINES_BASE = "https://gw.333200.xyz/engines";
+export function resolveGwEnginesBase(override: string | undefined): string {
+  const v = (override ?? "").trim().replace(/\/+$/, "");
+  if (!v) return DEFAULT_GW_ENGINES_BASE;
+  try {
+    const u = new URL(v);
+    if (u.protocol !== "https:") return DEFAULT_GW_ENGINES_BASE;
+    return v;
+  } catch {
+    return DEFAULT_GW_ENGINES_BASE;
+  }
+}
+
 export interface LitDecision {
   lit: string[];
   withheld: Array<{ id: string; reason: string }>;

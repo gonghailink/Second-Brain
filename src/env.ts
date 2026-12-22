@@ -22,6 +22,9 @@ export interface Env extends Omit<Cloudflare.Env, "VECTORIZE_GRACE_MS"> {
   // both sides by the chair). Absent = ticket endpoint fail-closed 503.
   // A Worker secret, never a wrangler var, never sent to the panel.
   CAPABILITY_TICKET_SECRET?: string;
+  // Panel ticket: gw engines base handed to the panel in the ticket
+  // response. Optional var; unset = https://gw.333200.xyz/engines.
+  GW_ENGINES_BASE?: string;
 }
 
 // Worker version, echoed by GET /health and by MCP initialize (`serverInfo.version`).

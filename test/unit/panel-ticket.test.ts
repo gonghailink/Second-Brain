@@ -3,6 +3,7 @@ import {
   PANEL_NODE_GATES,
   decideLitNodes,
   mintPanelTicket,
+  resolveGwEnginesBase,
 } from "../../src/lib/panel-ticket-core";
 
 const member = { userId: "usr-m", role: "member" as const, exp: 1_900_000_000 };
@@ -70,6 +71,16 @@ describe("panel true ticket", () => {
     expect(p.caps).toEqual(d.caps);
     expect(await gwVerify(m.ticket, "wrong-secret")).toBeNull();
     expect(await gwVerify(m.ticket, "test-secret", m.exp + 1)).toBeNull();
+  });
+
+  it("gw_base is absolute https (panel origin != gw origin)", () => {
+    expect(resolveGwEnginesBase(undefined)).toBe("https://gw.333200.xyz/engines");
+    expect(resolveGwEnginesBase("https://gw.example.com/engines/"))
+      .toBe("https://gw.example.com/engines");
+    expect(resolveGwEnginesBase("/engines")).toBe("https://gw.333200.xyz/engines");
+    expect(resolveGwEnginesBase("http://gw.333200.xyz/engines"))
+      .toBe("https://gw.333200.xyz/engines");
+    expect(resolveGwEnginesBase("not a url")).toBe("https://gw.333200.xyz/engines");
   });
 
   it("no secret fails closed", async () => {

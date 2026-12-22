@@ -16,7 +16,7 @@ import {
 } from "../lib/cockpit-gate-core";
 import { handleCockpitApi } from "../lib/cockpit-ui-api-core";
 import { buildCockpitBackends } from "../lib/cockpit-ui-backends";
-import { decideLitNodes, mintPanelTicket } from "../lib/panel-ticket-core";
+import { decideLitNodes, mintPanelTicket, resolveGwEnginesBase } from "../lib/panel-ticket-core";
 import type { CockpitSession } from "../lib/cockpit-gate-core";
 
 // Cockpit auth gate (ruling 2026-12-22: 7d session, member full, admin superset).
@@ -132,7 +132,7 @@ async function handleGwTicket(
       role: minted.role,
       lit: decision.lit,
       withheld: decision.withheld,
-      gw_base: "/engines",
+      gw_base: resolveGwEnginesBase(env.GW_ENGINES_BASE),
       header: "x-capability-ticket",
     }),
     {

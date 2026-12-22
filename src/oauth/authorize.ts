@@ -1,13 +1,19 @@
 import type { Env } from "../env";
 import { resolveIdentityFromToken, secretEquals } from "../lib/identity";
 import { authorizeErrorHint, authorizeErrorHtml, loginHtml } from "./pages";
-import { checkOAuthAuthorizeBrake, oauthDenyResponse, parseAuthorizePassword } from "../lib/oauth-firewall";
+import { checkOAuthAuthorizeBrake, checkOAuthAuthorizePageBrake, oauthDenyResponse, parseAuthorizePassword } from "../lib/oauth-firewall";
 
 export async function handleOAuthAuthorize(request: Request, env: Env): Promise<Response> {
   // Firewall (docs/firewall-registry/README.md): the password POST accepts
   // the AUTH_TOKEN or any member token, so it gets the same per-IP brake
   // discipline as the cockpit login face — checked before any KV/D1 work.
   if (request.method === "POST" && !checkOAuthAuthorizeBrake(request)) {
+    return oauthDenyResponse(429, "rate_limited");
+  }
+  // The page load itself is unauthenticated and parseAuthRequest
+  // below looks the client_id up in KV per load — braked on its own
+  // bucket (see oauth-firewall.ts), checked before any provider work.
+  if (request.method !== "POST" && !checkOAuthAuthorizePageBrake(request)) {
     return oauthDenyResponse(429, "rate_limited");
   }
   let oauthReq: any;

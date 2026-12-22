@@ -20,6 +20,13 @@
 import { MembershipRateLimiter, readBodyCapped, readBodyCappedBytes } from "./membership-firewall";
 
 export const OAUTH_AUTHORIZE_LIMIT_PER_MINUTE = 10;
+// The authorize PAGE (GET) is unauthenticated and parseAuthRequest
+// looks the client_id up in KV on every load — the password POST was
+// braked, the page load was not, so a client_id loop burned KV reads
+// at reconnect rate. Own bucket so a page flood cannot lock the
+// password POST out for NAT-shared callers; a legit connect loads
+// the page once, 30/min per IP leaves ample retry room.
+export const OAUTH_AUTHORIZE_PAGE_LIMIT_PER_MINUTE = 30;
 export const OAUTH_REGISTER_LIMIT_PER_MINUTE = 10;
 // Token exchange/refresh is unauthenticated by design (the code, refresh
 // token or client secret in the body is the credential), so it reached
@@ -60,6 +67,7 @@ export const REST_TOKEN_MAX_CHARS = 512;
 export const MCP_MAX_BODY_BYTES = 2_097_152;
 
 const authorizeLimiter = new MembershipRateLimiter(OAUTH_AUTHORIZE_LIMIT_PER_MINUTE);
+const authorizePageLimiter = new MembershipRateLimiter(OAUTH_AUTHORIZE_PAGE_LIMIT_PER_MINUTE);
 const registerLimiter = new MembershipRateLimiter(OAUTH_REGISTER_LIMIT_PER_MINUTE);
 const tokenLimiter = new MembershipRateLimiter(OAUTH_TOKEN_LIMIT_PER_MINUTE);
 const mcpTokenFailureLimiter = new MembershipRateLimiter(MCP_TOKEN_FAILURE_LIMIT_PER_MINUTE);
@@ -76,6 +84,13 @@ export function oauthClientIp(request: Request): string {
 export function checkOAuthAuthorizeBrake(
   request: Request,
   limiter: MembershipRateLimiter = authorizeLimiter,
+): boolean {
+  return limiter.check(oauthClientIp(request));
+}
+
+export function checkOAuthAuthorizePageBrake(
+  request: Request,
+  limiter: MembershipRateLimiter = authorizePageLimiter,
 ): boolean {
   return limiter.check(oauthClientIp(request));
 }

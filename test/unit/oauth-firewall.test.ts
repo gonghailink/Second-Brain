@@ -11,6 +11,7 @@ import {
   oauthDenyResponse,
   parseAuthorizePassword,
   OAUTH_AUTHORIZE_LIMIT_PER_MINUTE,
+  OAUTH_AUTHORIZE_PAGE_LIMIT_PER_MINUTE,
   OAUTH_REGISTER_LIMIT_PER_MINUTE,
   OAUTH_TOKEN_LIMIT_PER_MINUTE,
   OAUTH_TOKEN_MAX_BODY_BYTES,
@@ -184,6 +185,30 @@ describe("handleOAuthAuthorize brake wiring", () => {
     }
     const callsBefore = parseAuthRequest.mock.calls.length;
     const blocked = await handleOAuthAuthorize(post(), env);
+    expect(blocked.status).toBe(429);
+    expect(blocked.headers.get("cache-control")).toBe("private, no-store");
+    expect(parseAuthRequest.mock.calls.length).toBe(callsBefore);
+  });
+});
+
+describe("handleOAuthAuthorize page brake wiring", () => {
+  it("the 31st authorize-page GET from one IP is 429 before any provider/KV work", async () => {
+    const env = makeTestEnv() as Env;
+    const parseAuthRequest = vi.fn().mockResolvedValue({ clientId: "client-1", scope: [] });
+    (env as any).OAUTH_PROVIDER = {
+      parseAuthRequest,
+      lookupClient: vi.fn().mockResolvedValue({}),
+      completeAuthorization: vi.fn().mockResolvedValue({ redirectTo: "https://client.example/cb" }),
+    };
+    const get = () => new Request("http://localhost/oauth/authorize?client_id=client-1", {
+      headers: { "cf-connecting-ip": "198.51.100.80" },
+    });
+    for (let i = 0; i < OAUTH_AUTHORIZE_PAGE_LIMIT_PER_MINUTE; i++) {
+      const res = await handleOAuthAuthorize(get(), env);
+      expect(res.status).toBe(200);
+    }
+    const callsBefore = parseAuthRequest.mock.calls.length;
+    const blocked = await handleOAuthAuthorize(get(), env);
     expect(blocked.status).toBe(429);
     expect(blocked.headers.get("cache-control")).toBe("private, no-store");
     expect(parseAuthRequest.mock.calls.length).toBe(callsBefore);

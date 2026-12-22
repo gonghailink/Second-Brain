@@ -1,0 +1,32 @@
+{
+  "connected": "health-skeleton <- CF D1 analytics (read-only)",
+  "production_connected": "1/20",
+  "deployed": 0,
+  "production_ui": "0/20",
+  "utc_day": "2026-12-22",
+  "d1_write": 4818,
+  "d1_write_limit": 100000,
+  "d1_read": 744161,
+  "d1_read_limit": 5000000,
+  "metrics": {
+    "d1_write_pct": 4.82,
+    "d1_read_pct": 14.88,
+    "embedding": "degraded"
+  },
+  "embedding_source_checked_at_cst": "2026-12-22T07:38:06.671566+08:00",
+  "health_result": {
+    "alarms": [
+      "embedding_degraded"
+    ],
+    "ok": false
+  },
+  "audit": [
+    [
+      "team",
+      [
+        "embedding_degraded"
+      ]
+    ]
+  ],
+  "ran_at_cst": "2026-12-22T15:31:07.498725+08:00"
+}

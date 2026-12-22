@@ -1,0 +1,22 @@
+{
+  "registry_sha256": "8db0c448f548734667c50d543e686a84193afd1b0e30d132cb6adde8d8593158",
+  "registry_bytes": 450500,
+  "counts_declared": {
+    "sources": 89,
+    "edges": 30,
+    "alchemy_indicators": 7
+  },
+  "sources": 89,
+  "edges": 30,
+  "alchemy": 7,
+  "registered_in_skeleton": 89,
+  "register_fail": 0,
+  "checked_in_skeleton": 89,
+  "catalogue_public": 89,
+  "sellable_flag_in_skeleton": 45,
+  "ignition_without_order": {
+    "ok": false,
+    "why": "no_ignition_without_order"
+  },
+  "audit_entries": 179
+}

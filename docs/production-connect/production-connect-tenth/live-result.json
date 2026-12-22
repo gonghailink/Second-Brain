@@ -1,0 +1,86 @@
+{
+  "skeleton": "user-data-sovereignty SOCK-17",
+  "user_files": 398,
+  "total_bytes": 76221244,
+  "categories": {
+    "user_files_gz": {
+      "files": 1,
+      "bytes": 4941
+    },
+    "user_files_jpg": {
+      "files": 14,
+      "bytes": 4781655
+    },
+    "user_files_md": {
+      "files": 11,
+      "bytes": 164401
+    },
+    "user_files_png": {
+      "files": 369,
+      "bytes": 69774378
+    },
+    "user_files_webp": {
+      "files": 3,
+      "bytes": 1495869
+    }
+  },
+  "export_categories": {
+    "user_files_gz": {
+      "files": 1,
+      "bytes": 4941
+    },
+    "user_files_jpg": {
+      "files": 14,
+      "bytes": 4781655
+    },
+    "user_files_md": {
+      "files": 11,
+      "bytes": 164401
+    },
+    "user_files_png": {
+      "files": 369,
+      "bytes": 69774378
+    },
+    "user_files_webp": {
+      "files": 3,
+      "bytes": 1495869
+    }
+  },
+  "export_files": 398,
+  "export_bytes": 76221244,
+  "denied": {
+    "platform_read_raw": "raw data owner-only, admin included",
+    "admin_read_raw": "raw data owner-only, admin included",
+    "other_export": "export owner-only",
+    "bad_destination": "export only to user-owned destination",
+    "other_put": "only owner writes own layer",
+    "other_delete": "delete owner-only",
+    "aggregate_default_off": "group 0<50",
+    "aggregate_below_min_group": "group 1<50"
+  },
+  "consent_category": "user_files_gz",
+  "temp_delete_ok": true,
+  "audit_entries": 408,
+  "completed_dirs_before_this": [
+    "production-connect-eighth",
+    "production-connect-eleventh",
+    "production-connect-fifteenth",
+    "production-connect-fifth",
+    "production-connect-first",
+    "production-connect-fourteenth",
+    "production-connect-fourth",
+    "production-connect-ninth",
+    "production-connect-second",
+    "production-connect-seventh",
+    "production-connect-sixteenth",
+    "production-connect-sixth",
+    "production-connect-third",
+    "production-connect-thirteenth",
+    "production-connect-twelfth"
+  ],
+  "evidenced_connected_after_this": 16,
+  "total_sockets": 20,
+  "deployed": 0,
+  "production_ui_connected": 0,
+  "sellable": 0
+}

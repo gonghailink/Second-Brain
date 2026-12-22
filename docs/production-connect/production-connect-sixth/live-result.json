@@ -1,0 +1,41 @@
+{
+  "date": "2026-12-22",
+  "ledger_files": 217,
+  "letters_parsed": 217,
+  "parse_errors": [],
+  "posted": 217,
+  "by_actor": {
+    "commander": 124,
+    "liudi": 93
+  },
+  "switch_mapped": {
+    "交付": 3,
+    "开工": 7,
+    "接上": 180,
+    "销账": 4
+  },
+  "switch_unmapped_kept_as_plain": {
+    "(none)": 9,
+    "敲门": 12,
+    "补充": 1,
+    "请教": 1
+  },
+  "seq_first": 1,
+  "seq_last": 217,
+  "poll_cursor": 217,
+  "poll_tail_empty": true,
+  "realtime_tier": "poll_2min",
+  "idempotent_repost_seq": 1,
+  "idempotent_ok": true,
+  "denied": {
+    "outsider_poll": "非成员不可读"
+  },
+  "flush_batch": {
+    "flushed": 217,
+    "pending": 0,
+    "cap_per_day": 1000
+  },
+  "audit_entries": 219,
+  "latest_letter_id": "LIUDI20261222093",
+  "latest_ts_bj": "2026-12-22T15:32:07.261531+08:00"
+}

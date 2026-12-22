@@ -1,0 +1,19 @@
+{
+  "letters_total": 217,
+  "letters_parsed": 217,
+  "parse_errors": [],
+  "by_actor": {
+    "commander": 124,
+    "liudi": 93
+  },
+  "chain": {
+    "ok": true,
+    "entries": 217,
+    "head": "0c8951ed798a09588e5aaa0e6f0a97659af90ee3d9f9f12408722aebb88d711b"
+  },
+  "denied": {
+    "public_query": "PERMISSION_DENIED",
+    "delete": "APPEND_ONLY_DELETE_RESERVED"
+  },
+  "audit_entries": 217
+}

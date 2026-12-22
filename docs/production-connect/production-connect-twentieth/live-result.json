@@ -1,0 +1,100 @@
+{
+  "column": "call-placeholder SOCK-11",
+  "interface_cards": 20,
+  "unique_card_ids": 20,
+  "call_card_errors": [
+    "OFF_RESERVED",
+    "DENIED_NOT_HELMSMAN",
+    "FOUR_GATES_MISSING",
+    "PAID_DENIED",
+    "PUBLIC_GATES_MISSING"
+  ],
+  "role_reachable_grey": {
+    "admin": true,
+    "team": true,
+    "user": true,
+    "public": true
+  },
+  "state_default": "OFF_RESERVED",
+  "placeholder": {
+    "admin": {
+      "visible": true,
+      "grey": true,
+      "enabled": false,
+      "state": "OFF_RESERVED",
+      "reason": "OFF_RESERVED"
+    },
+    "team": {
+      "visible": true,
+      "grey": true,
+      "enabled": false,
+      "state": "OFF_RESERVED",
+      "reason": "OFF_RESERVED"
+    },
+    "user": {
+      "visible": true,
+      "grey": true,
+      "enabled": false,
+      "state": "OFF_RESERVED",
+      "reason": "OFF_RESERVED"
+    },
+    "public": {
+      "visible": true,
+      "grey": true,
+      "enabled": false,
+      "state": "OFF_RESERVED",
+      "reason": "OFF_RESERVED"
+    },
+    "helmsman": {
+      "visible": true,
+      "grey": true,
+      "enabled": false,
+      "state": "OFF_RESERVED",
+      "reason": "OFF_RESERVED"
+    }
+  },
+  "start_denied": {
+    "admin": "OFF_RESERVED: call face closed for all roles incl admin",
+    "team": "OFF_RESERVED: call face closed for all roles incl admin",
+    "user": "OFF_RESERVED: call face closed for all roles incl admin",
+    "public": "OFF_RESERVED: call face closed for all roles incl admin",
+    "helmsman": "OFF_RESERVED: call face closed for all roles incl admin"
+  },
+  "join_denied_admin": "OFF_RESERVED: call face closed for all roles incl admin",
+  "provision_denied": {
+    "vm": "provision vm reserved: no VM/account/number/SIP before gates",
+    "account": "provision account reserved: no VM/account/number/SIP before gates",
+    "number": "provision number reserved: no VM/account/number/SIP before gates",
+    "sip": "provision sip reserved: no VM/account/number/SIP before gates"
+  },
+  "enable_by_admin": "only helmsman order opens call face",
+  "enable_gates_missing": "four gates missing: ['host_real_price', 'full_cost_ledger', 'compliance_checklist']",
+  "enable_paid": "free-only hard condition: paid CF call not developed",
+  "enable_public_scope": "enable scope team_test only; public needs public gates",
+  "usage_while_off": "OFF_RESERVED: no usage to record",
+  "public_open_missing_gates": "public gates missing: ['billing', 'per_user_quota', 'metering', 'hard_cap']",
+  "probe_enable": {
+    "state": "TEAM_TEST_FREE_ONLY"
+  },
+  "probe_team_start": {
+    "room_id": "room-probe",
+    "state": "TEAM_TEST_FREE_ONLY",
+    "media_in_d1": false
+  },
+  "probe_user_denied": "team-test free-only: public/vendor/user denied",
+  "probe_usage_warn": {
+    "usage_gb": 900.0,
+    "level": "WARN",
+    "state": "TEAM_TEST_FREE_ONLY"
+  },
+  "probe_usage_stop": {
+    "usage_gb": 950.0,
+    "level": "STOP",
+    "state": "OFF_RESERVED"
+  },
+  "state_after_stop": "OFF_RESERVED",
+  "audit_count": 20,
+  "production_state": "OFF_RESERVED_not_opened",
+  "deployed": 0,
+  "sellable": 0
+}

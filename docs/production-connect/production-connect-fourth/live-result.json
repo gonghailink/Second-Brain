@@ -1,0 +1,31 @@
+{
+  "connected": "data-sale-skeleton <- licence-pool-17 real shards (read-only verify)",
+  "pool": "licence-pass-17",
+  "shards_declared": 17,
+  "items": 17,
+  "catalogue_items": 17,
+  "total_bytes_declared": 6435138,
+  "total_bytes_items_sum": 6435138,
+  "total_rows_declared": 313792,
+  "total_rows_items_sum": 313792,
+  "files_checked": 17,
+  "bytes_ok": 17,
+  "sha256_ok": 17,
+  "missing": [],
+  "mismatch": [],
+  "sellable_gate": {
+    "sellable": 0,
+    "blocked": [
+      "NOT_UPLOADED",
+      "PRICING_NULL"
+    ],
+    "platform_share": [
+      0.6,
+      0.7
+    ]
+  },
+  "sellable": 0,
+  "uploaded": false,
+  "pricing": null,
+  "ran_at_cst": "2026-12-22T15:45:43.321984+08:00"
+}

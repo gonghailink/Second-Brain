@@ -4,12 +4,16 @@
  */
 import { describe, it, expect, vi } from "vitest";
 import {
+  capOAuthTokenRequest,
   checkOAuthAuthorizeBrake,
   checkOAuthRegisterBrake,
+  checkOAuthTokenBrake,
   oauthDenyResponse,
   parseAuthorizePassword,
   OAUTH_AUTHORIZE_LIMIT_PER_MINUTE,
   OAUTH_REGISTER_LIMIT_PER_MINUTE,
+  OAUTH_TOKEN_LIMIT_PER_MINUTE,
+  OAUTH_TOKEN_MAX_BODY_BYTES,
 } from "../../src/lib/oauth-firewall";
 import { MembershipRateLimiter } from "../../src/lib/membership-firewall";
 import { augmentOAuthRegistrationRequest, CURSOR_MCP_REDIRECT_URIS } from "../../src/oauth/register";
@@ -41,6 +45,15 @@ describe("oauth brakes", () => {
     }
     expect(checkOAuthRegisterBrake(req("203.0.113.3", "/oauth/register"), limiter)).toBe(false);
     expect(checkOAuthRegisterBrake(req("203.0.113.4", "/oauth/register"), limiter)).toBe(true);
+  });
+
+  it("token brake allows the limit then refuses, per IP", () => {
+    const limiter = new MembershipRateLimiter(OAUTH_TOKEN_LIMIT_PER_MINUTE);
+    for (let i = 0; i < OAUTH_TOKEN_LIMIT_PER_MINUTE; i++) {
+      expect(checkOAuthTokenBrake(req("203.0.113.5", "/oauth/token"), limiter)).toBe(true);
+    }
+    expect(checkOAuthTokenBrake(req("203.0.113.5", "/oauth/token"), limiter)).toBe(false);
+    expect(checkOAuthTokenBrake(req("203.0.113.6", "/oauth/token"), limiter)).toBe(true);
   });
 
   it("deny response is private no-store, 429 carries Retry-After, no CORS wildcard", () => {
@@ -109,6 +122,42 @@ describe("augmentOAuthRegistrationRequest body cap", () => {
     const res = await augmentOAuthRegistrationRequest(original);
     expect(res).not.toBeNull();
     expect(await res!.text()).toBe("not json");
+  });
+});
+
+describe("capOAuthTokenRequest body cap", () => {
+  function tokenPost(body: BodyInit) {
+    return new Request("http://localhost/oauth/token", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body,
+    });
+  }
+
+  it("oversize token body returns null (413 upstream), no provider-bound request built", async () => {
+    const res = await capOAuthTokenRequest(tokenPost(`refresh_token=${"x".repeat(OAUTH_TOKEN_MAX_BODY_BYTES)}`));
+    expect(res).toBeNull();
+  });
+
+  it("normal exchange body passes byte-faithfully with headers preserved", async () => {
+    const body = "grant_type=refresh_token&refresh_token=abc%2Bdef&client_id=c1";
+    const res = await capOAuthTokenRequest(tokenPost(body));
+    expect(res).not.toBeNull();
+    expect(await res!.text()).toBe(body);
+    expect(res!.headers.get("content-type")).toBe("application/x-www-form-urlencoded");
+  });
+
+  it("invalid UTF-8 bytes are not collapsed by a decode round-trip", async () => {
+    const raw = new Uint8Array([0x63, 0x6f, 0x64, 0x65, 0x3d, 0xff, 0xfe]); // "code=" + invalid bytes
+    const res = await capOAuthTokenRequest(tokenPost(raw));
+    expect(res).not.toBeNull();
+    expect(new Uint8Array(await res!.arrayBuffer())).toEqual(raw);
+  });
+
+  it("empty body rebuilds without a body for the provider to refuse in its own shape", async () => {
+    const res = await capOAuthTokenRequest(new Request("http://localhost/oauth/token", { method: "POST" }));
+    expect(res).not.toBeNull();
+    expect(await res!.text()).toBe("");
   });
 });
 

@@ -8,23 +8,34 @@
  * Dynamic client registration (/oauth/register) is unauthenticated by
  * design and every accepted registration writes a KV client record that
  * never expires (clientRegistrationTTL is undefined), so unbraked spray
- * is unbounded KV writes; its body was also read unbounded.
+ * is unbounded KV writes; its body was also read unbounded. The token
+ * endpoint (/oauth/token) is likewise unauthenticated — the credential
+ * rides in the body — and reached the provider unbraked, unbounded.
  *
  * Brakes are per-isolate burst protection (same MembershipRateLimiter
  * the membership/cockpit faces use), keyed by cf-connecting-ip only —
  * the edge-set header, never a client-supplied forwarding header.
  * Distributed quota still belongs to CF edge rules (commander, unset).
  */
-import { MembershipRateLimiter, readBodyCapped } from "./membership-firewall";
+import { MembershipRateLimiter, readBodyCapped, readBodyCappedBytes } from "./membership-firewall";
 
 export const OAUTH_AUTHORIZE_LIMIT_PER_MINUTE = 10;
 export const OAUTH_REGISTER_LIMIT_PER_MINUTE = 10;
+// Token exchange/refresh is unauthenticated by design (the code, refresh
+// token or client secret in the body is the credential), so it reached
+// the provider unbraked with an unbounded body: unlimited guessing
+// spray, each attempt burning KV lookups. Legit clients exchange once
+// and refresh on an hourly cadence; 30/min per IP leaves NAT-shared
+// clients ample room while bounding the spray.
+export const OAUTH_TOKEN_LIMIT_PER_MINUTE = 30;
 export const OAUTH_AUTHORIZE_MAX_BODY_BYTES = 4096;
 export const OAUTH_REGISTER_MAX_BODY_BYTES = 16_384;
+export const OAUTH_TOKEN_MAX_BODY_BYTES = 16_384;
 export const OAUTH_PASSWORD_MAX_CHARS = 512;
 
 const authorizeLimiter = new MembershipRateLimiter(OAUTH_AUTHORIZE_LIMIT_PER_MINUTE);
 const registerLimiter = new MembershipRateLimiter(OAUTH_REGISTER_LIMIT_PER_MINUTE);
+const tokenLimiter = new MembershipRateLimiter(OAUTH_TOKEN_LIMIT_PER_MINUTE);
 
 export function oauthClientIp(request: Request): string {
   return request.headers.get("cf-connecting-ip") ?? "unknown";
@@ -42,6 +53,32 @@ export function checkOAuthRegisterBrake(
   limiter: MembershipRateLimiter = registerLimiter,
 ): boolean {
   return limiter.check(oauthClientIp(request));
+}
+
+export function checkOAuthTokenBrake(
+  request: Request,
+  limiter: MembershipRateLimiter = tokenLimiter,
+): boolean {
+  return limiter.check(oauthClientIp(request));
+}
+
+/**
+ * Cap the token-endpoint body on the actual byte stream (never
+ * content-length) and rebuild the request byte-faithfully for the
+ * provider — decoding first would collapse invalid UTF-8 in a client
+ * secret/code into U+FFFD and change the credential being checked.
+ * Returns null when over the cap (caller refuses 413 before any KV
+ * work). Reads the original, not a clone, for the same tee-hang reason
+ * as registration.
+ */
+export async function capOAuthTokenRequest(request: Request): Promise<Request | null> {
+  const raw = await readBodyCappedBytes(request, OAUTH_TOKEN_MAX_BODY_BYTES);
+  if (raw === null) return null;
+  return new Request(request.url, {
+    method: "POST",
+    headers: request.headers,
+    body: raw.byteLength > 0 ? raw : undefined,
+  });
 }
 
 /** Private, no-store denial — OAuth refusals never enter a cache and

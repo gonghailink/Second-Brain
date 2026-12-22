@@ -25,7 +25,7 @@ import { resolveConfig } from "./config";
 import { resolveIdentityFromToken } from "./lib/identity";
 import { apiHandler } from "./mcp/handler";
 import { augmentOAuthRegistrationRequest } from "./oauth/register";
-import { checkOAuthRegisterBrake, oauthDenyResponse } from "./lib/oauth-firewall";
+import { capOAuthTokenRequest, checkOAuthRegisterBrake, checkOAuthTokenBrake, oauthDenyResponse } from "./lib/oauth-firewall";
 import { ensureOAuthNoExpiryMigration } from "./oauth/no-expiry-migration";
 import { defaultHandler } from "./routes";
 import { classifyD1DailyLimitError, dailyLimitMcpResponse, dailyLimitRestResponse } from "./lib/daily-limit";
@@ -165,6 +165,19 @@ export default {
           return withSecurityHeaders(oauthDenyResponse(413, "payload_too_large"), req.url);
         }
         return withSecurityHeaders(await oauthProvider.fetch(augmented, env as any, ctx), req.url);
+      }
+      if (url.pathname === "/oauth/token" && req.method === "POST") {
+        // Firewall: token exchange/refresh is unauthenticated (credential
+        // in body) — per-IP brake before any KV work, body capped on the
+        // actual stream (registry: OAuth face).
+        if (!checkOAuthTokenBrake(req)) {
+          return withSecurityHeaders(oauthDenyResponse(429, "rate_limited"), req.url);
+        }
+        const capped = await capOAuthTokenRequest(req);
+        if (capped === null) {
+          return withSecurityHeaders(oauthDenyResponse(413, "payload_too_large"), req.url);
+        }
+        return withSecurityHeaders(await oauthProvider.fetch(capped, env as any, ctx), req.url);
       }
       return withSecurityHeaders(await oauthProvider.fetch(req, env as any, ctx), req.url);
     } catch (e) {

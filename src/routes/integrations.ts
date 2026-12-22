@@ -124,7 +124,12 @@ export async function handleIntegrationsRoutes(
     // expectedTarget-mismatch 409 both answer ahead of the batch
     // brake after identity/bootstrap (and, for the 409, KV record)
     // reads, so they count as misses too; a legitimate owner move
-    // page is unaffected.
+    // page is unaffected. Disconnect purge's no-work answers are
+    // the same shape one action later: bad-cursor 400 and the
+    // idempotent repeat-cursor 202 replay both answer ahead of the
+    // batch brake after identity + KV record reads, so they count
+    // as misses too; one honest retry is far under the limit and
+    // an actual purge page is unaffected.
     const missIp = request.headers.get("cf-connecting-ip") ?? "unknown";
     if (isIntegrationMissBlocked(missIp)) {
       return expensiveReadDenyResponse();
@@ -495,6 +500,7 @@ export async function handleIntegrationsRoutes(
     let skipped = 0;
     if (body.purge) {
       if (body.cursor !== undefined && typeof body.cursor !== "string") {
+        recordIntegrationMiss(missIp);
         return json({ ok: false, error: "cursor must be a string" }, 400);
       }
       const cursor = body.cursor;
@@ -505,14 +511,16 @@ export async function handleIntegrationsRoutes(
       // same answer this page already produced, unchanged.
       const repeat = cursor !== undefined && record.disconnecting?.fromCursor === cursor;
       if (repeat && record.disconnecting!.nextCursor !== undefined) {
+        recordIntegrationMiss(missIp);
         const { purged: p, skipped: s, nextCursor } = record.disconnecting!;
         return json({ ok: true, done: false, purged: p, skipped: s, next_cursor: nextCursor }, 202);
       }
       if (repeat) {
         ({ purged, skipped } = record.disconnecting!);
       } else {
-        // Brake only actual page work: bad cursor and idempotent
-        // repeat-cursor replays above burn no allowance.
+        // Brake only actual page work here: bad cursor and
+        // idempotent repeat-cursor replays above burn no batch
+        // allowance (they count as per-IP misses instead).
         if (!checkIntegrationBatchBrake(auth.userId)) return expensiveReadDenyResponse();
         // A restart without a cursor (the dashboard reloaded mid-purge and called back in from
         // scratch) resets the running total to zero, not to `record`'s own disconnecting field —

@@ -206,4 +206,65 @@ describe("integration not-connected miss brake (30/min per IP)", () => {
     const other2 = await worker.fetch(post("/integrations/notion/move", "203.0.113.18", "test-token", { expectedTarget: "company" }), env, ctx);
     expect(other2.status).toBe(409);
   });
+
+  it("disconnect purge no-work answers (repeat-cursor 202, bad-cursor 400) also count as misses", async () => {
+    sq = makeSqliteD1();
+    resetDatabaseInit();
+    await initializeDatabase({ DB: dbOf(sq) } as unknown as Env);
+    setDbReady(true);
+    const env = makeTestEnv(dbOf(sq) as any, { OAUTH_KV: makeMemoryKV() });
+    const roots = await ensureTenantBootstrap(env);
+    await env.OAUTH_KV.put("integrations:notion", JSON.stringify({
+      provider: "notion",
+      authKind: "token",
+      credentials: { token: "seeded" },
+      config: { mirrorWorkspace: "personal", connectedByUserId: roots.ownerUserId },
+      status: "connected",
+      workspaceName: "Acme",
+      lastSyncedAt: null,
+      lastSyncError: null,
+      itemMap: {},
+      disconnecting: { purged: 5, skipped: 1, fromCursor: "k1", nextCursor: "k2" },
+      createdAt: 1_700_000_000_000,
+      updatedAt: 1_700_000_000_000,
+    }));
+
+    // Idempotent repeat-cursor replay: 202 ahead of the batch brake,
+    // identity + KV record reads per call. One honest retry is far
+    // under 30/min; a loop is not.
+    let deny: Response | undefined;
+    let misses = 0;
+    for (let i = 0; i < 40; i++) {
+      const res = await worker.fetch(post("/integrations/notion/disconnect", "203.0.113.19", "test-token", { purge: true, cursor: "k1" }), env, ctx);
+      if (res.status === 429) { deny = res; break; }
+      expect(res.status).toBe(202);
+      misses++;
+    }
+    expect(deny, "repeat-cursor replay loop never braked").toBeDefined();
+    expect(misses).toBeLessThanOrEqual(30);
+    expect(deny!.headers.get("Cache-Control")).toBe("private, no-store");
+    expect(deny!.headers.get("Retry-After")).toBe("60");
+    expect(deny!.headers.get("Access-Control-Allow-Origin")).toBeNull();
+
+    const other = await worker.fetch(post("/integrations/notion/disconnect", "203.0.113.20", "test-token", { purge: true, cursor: "k1" }), env, ctx);
+    expect(other.status).toBe(202);
+
+    // Bad-cursor 400: same reads, same loop.
+    deny = undefined;
+    misses = 0;
+    for (let i = 0; i < 40; i++) {
+      const res = await worker.fetch(post("/integrations/notion/disconnect", "203.0.113.21", "test-token", { purge: true, cursor: 42 }), env, ctx);
+      if (res.status === 429) { deny = res; break; }
+      expect(res.status).toBe(400);
+      misses++;
+    }
+    expect(deny, "bad-cursor loop never braked").toBeDefined();
+    expect(misses).toBeLessThanOrEqual(30);
+    expect(deny!.headers.get("Cache-Control")).toBe("private, no-store");
+    expect(deny!.headers.get("Retry-After")).toBe("60");
+    expect(deny!.headers.get("Access-Control-Allow-Origin")).toBeNull();
+
+    const other2 = await worker.fetch(post("/integrations/notion/disconnect", "203.0.113.22", "test-token", { purge: true, cursor: 42 }), env, ctx);
+    expect(other2.status).toBe(400);
+  });
 });

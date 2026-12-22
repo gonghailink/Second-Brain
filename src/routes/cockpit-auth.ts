@@ -18,6 +18,36 @@ import { handleCockpitApi } from "../lib/cockpit-ui-api-core";
 import { buildCockpitBackends } from "../lib/cockpit-ui-backends";
 import { decideLitNodes, mintPanelTicket, resolveGwEnginesBase } from "../lib/panel-ticket-core";
 import type { CockpitSession } from "../lib/cockpit-gate-core";
+import {
+  handleMembershipSessionRoute,
+  handleMembershipWebhook,
+  type MembershipRouteDeps,
+} from "../lib/membership-routes-core";
+import {
+  MEMBERSHIP_ADVANCED_FEATURES,
+  MEMBERSHIP_BASIC_FEATURES,
+} from "../lib/cockpit-ui-backends-batch10";
+
+// Membership narrow routes behind the firewall gate: catalogue is empty
+// and price null until pricing is decided, channels come from the env
+// hot-plug names only, and no webhook verifier is wired until a channel
+// secret is injected by the chair — every path fails closed meanwhile.
+function membershipDeps(cenv: CockpitEnv): MembershipRouteDeps {
+  const backends = buildCockpitBackends(cenv);
+  const canUse = backends["membership-switch"]?.can_use;
+  return {
+    canUse: async (feature, session) =>
+      typeof canUse === "function"
+        ? canUse(feature, { session })
+        : { allowed: false, feature, reason: "backend_not_connected", price: null },
+    features: [...MEMBERSHIP_BASIC_FEATURES, ...MEMBERSHIP_ADVANCED_FEATURES],
+    catalogue: [],
+    enabledChannels: (cenv.PAYMENT_CHANNELS_ENABLED ?? "")
+      .split(",")
+      .map((s) => s.trim().toLowerCase())
+      .filter(Boolean),
+  };
+}
 
 // Cockpit auth gate (ruling 2026-12-22: 7d session, member full, admin superset).
 // Requires wrangler assets: { binding: "ASSETS", run_worker_first: ["/cockpit/*"] }
@@ -152,6 +182,14 @@ export async function handleCockpitRoutes(
   if (!isCockpitPath(url.pathname)) return null;
   const cenv = env as CockpitEnv;
 
+  // Payment webhook: channels carry no cockpit session, so this one
+  // narrow route runs before the session gate. The firewall gate in
+  // src/index.ts has already refused unsigned/oversized traffic; the
+  // core refuses again and fails closed while no verifier is wired.
+  if (url.pathname.toLowerCase() === "/cockpit/api/membership/webhook") {
+    if (request.method !== "POST") return jsonError(405, "method_not_allowed");
+    return handleMembershipWebhook(request, membershipDeps(cenv));
+  }
   if (url.pathname === "/cockpit/login") return handleLogin(request, cenv);
   if (url.pathname === "/cockpit/logout" && request.method === "POST") {
     const sid = parseCookie(request.headers.get("cookie"), COCKPIT_COOKIE);
@@ -185,6 +223,16 @@ export async function handleCockpitRoutes(
       if (url.pathname === "/cockpit/api/gw-ticket") {
         if (request.method !== "POST") return jsonError(405, "method_not_allowed");
         return handleGwTicket(cenv, decision.session);
+      }
+      if (url.pathname.toLowerCase().startsWith("/cockpit/api/membership/")) {
+        const membershipRes = await handleMembershipSessionRoute(
+          request,
+          url,
+          decision.session,
+          membershipDeps(cenv),
+        );
+        if (membershipRes) return membershipRes;
+        return jsonError(404, "not_found");
       }
       if (url.pathname.startsWith("/cockpit/api/")) {
         const backends = buildCockpitBackends(cenv);

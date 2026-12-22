@@ -25,6 +25,11 @@ export interface Env extends Omit<Cloudflare.Env, "VECTORIZE_GRACE_MS"> {
   // Panel ticket: gw engines base handed to the panel in the ticket
   // response. Optional var; unset = https://gw.333200.xyz/engines.
   GW_ENGINES_BASE?: string;
+  // Payment hot-plug: comma-separated enabled channel NAMES only
+  // (e.g. "stripe,usdt"). Unset/empty = every channel closed, membership
+  // intent fails closed. Channel secrets are separate secret bindings,
+  // never vars, never shown in the panel.
+  PAYMENT_CHANNELS_ENABLED?: string;
 }
 
 // Worker version, echoed by GET /health and by MCP initialize (`serverInfo.version`).

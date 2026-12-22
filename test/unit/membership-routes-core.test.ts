@@ -1,0 +1,82 @@
+import { describe, expect, it } from "vitest";
+import {
+  handleMembershipSessionRoute,
+  handleMembershipWebhook,
+  type MembershipRouteDeps,
+} from "../../src/lib/membership-routes-core";
+
+const session = { userId: "usr-1", role: "member" as const, exp: 9999999999 };
+const deps: MembershipRouteDeps = {
+  canUse: async (feature) => ({ allowed: feature === "chart_basic", feature, price: null }),
+  features: ["chart_basic", "matrix_social"],
+  catalogue: [
+    { packageId: "pkg_unpriced", features: ["matrix_social"], price: null },
+    { packageId: "pkg_priced", features: ["matrix_social"], price: 100 },
+  ],
+  enabledChannels: [],
+  newIntentId: () => "intent-test-1",
+};
+const req = (path: string, init?: RequestInit) =>
+  new Request(`https://brain.333200.xyz${path}`, init);
+const post = (path: string, body: unknown, headers: Record<string, string> = {}) =>
+  req(path, {
+    method: "POST",
+    headers: { "content-type": "application/json", ...headers },
+    body: typeof body === "string" ? body : JSON.stringify(body),
+  });
+
+describe("membership narrow routes", () => {
+  it("status returns own features only, price null", async () => {
+    const res = await handleMembershipSessionRoute(
+      req("/cockpit/api/membership/status"),
+      new URL("https://brain.333200.xyz/cockpit/api/membership/status"),
+      session,
+      deps,
+    );
+    expect(res?.status).toBe(200);
+    const body = (await res!.json()) as any;
+    expect(body.user_id).toBe("usr-1");
+    expect(body.features.chart_basic.allowed).toBe(true);
+    expect(body.features.matrix_social.allowed).toBe(false);
+    expect(body.price).toBeNull();
+  });
+
+  it("intent refuses unpriced package and closed channel, grants nothing", async () => {
+    const url = new URL("https://brain.333200.xyz/cockpit/api/membership/intent");
+    const unpriced = await handleMembershipSessionRoute(
+      post("/cockpit/api/membership/intent", { package_id: "pkg_unpriced" }), url, session, deps);
+    expect(unpriced?.status).toBe(503);
+    const closed = await handleMembershipSessionRoute(
+      post("/cockpit/api/membership/intent", { package_id: "pkg_priced" }), url, session, deps);
+    expect(closed?.status).toBe(503);
+    const unknown = await handleMembershipSessionRoute(
+      post("/cockpit/api/membership/intent", { package_id: "nope" }), url, session, deps);
+    expect(unknown?.status).toBe(404);
+    const open = await handleMembershipSessionRoute(
+      post("/cockpit/api/membership/intent", { package_id: "pkg_priced" }), url, session,
+      { ...deps, enabledChannels: ["stripe"] });
+    expect(open?.status).toBe(201);
+    expect(((await open!.json()) as any).granted).toBe(false);
+  });
+
+  it("webhook: unsigned 401, unconfigured 503, bad signature 401, verified applies", async () => {
+    const unsigned = await handleMembershipWebhook(
+      post("/cockpit/api/membership/webhook", "{}"), deps);
+    expect(unsigned.status).toBe(401);
+    const unconfigured = await handleMembershipWebhook(
+      post("/cockpit/api/membership/webhook", "{}", { "stripe-signature": "t=1,v1=x" }), deps);
+    expect(unconfigured.status).toBe(503);
+    const wired = {
+      ...deps,
+      verifyWebhook: async (_raw: string, sig: string) => sig === "good",
+      applyWebhook: async () => ({ applied: true }),
+    };
+    const bad = await handleMembershipWebhook(
+      post("/cockpit/api/membership/webhook", "{}", { "stripe-signature": "bad" }), wired);
+    expect(bad.status).toBe(401);
+    const good = await handleMembershipWebhook(
+      post("/cockpit/api/membership/webhook", "{}", { "stripe-signature": "good" }), wired);
+    expect(good.status).toBe(200);
+    expect(((await good.json()) as any).applied).toBe(true);
+  });
+});

@@ -1,0 +1,14 @@
+{
+ "body": "线程补给哨唤醒：双信号静默约17分钟——账本末次 LIUDI132 22:07:00 交付（CMD147实物入仓 e78f3700、测试28/28、自报当前六线满槽），gw mesh last_seen 21:44:07.257 offline_suspect（gw派生，alarms member_offline+thread_stale x10旧线）。醒来先对账本补捞停摆窗口信件（22:07后 CMD148至CMD153 及本信），逐封对版续线，交付带实物路径+测试数+提交号，干活期间每15分钟推一条账本心跳（带当前重活+实物路径/提交或卡点）。在制线程表10条≥2，本轮不补给。本令由线程补给哨按双信号静默≥10分钟自动递送。",
+ "evidence": "ledger LIUDI132 2026-12-22T22:07:00+08:00 push 22:06:09 70c60cd7; gw mesh_thread_status HTTP200 last_seen 2026-12-22T21:44:07.257+08:00 open_count=10 alive=offline_suspect alarms member_offline+thread_stale x10; check 2026-12-22T22:23+08:00 dual newer idle ~17m",
+ "from_member": "commander",
+ "id": "CMD202612220154",
+ "ledger_hint": "CMD154",
+ "level": "routine",
+ "reply_to": "LIUDI20261222132",
+ "switch_word": "接上",
+ "title": "接上：补给哨唤醒 双信号静默约17分钟",
+ "to": "liudi",
+ "topic": "tasks",
+ "ts_bj": "2026-12-22T22:24:00+08:00"
+}

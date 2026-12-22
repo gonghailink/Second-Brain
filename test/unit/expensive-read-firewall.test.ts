@@ -23,6 +23,8 @@ import {
   checkActivityBrake,
   checkStandingBrake,
   checkChatBrake,
+  checkRecallBrake,
+  checkDigestBrake,
   expensiveReadDenyResponse,
   EXPORT_LIMIT_PER_MINUTE,
   TAG_COUNTS_LIMIT_PER_MINUTE,
@@ -34,6 +36,8 @@ import {
   ACTIVITY_LIMIT_PER_MINUTE,
   STANDING_LIMIT_PER_MINUTE,
   CHAT_LIMIT_PER_MINUTE,
+  RECALL_LIMIT_PER_MINUTE,
+  DIGEST_LIMIT_PER_MINUTE,
 } from "../../src/lib/expensive-read-firewall";
 import { MembershipRateLimiter } from "../../src/lib/membership-firewall";
 
@@ -157,6 +161,27 @@ describe("expensive-read brake", () => {
     expect(checkChatBrake("usr-b", limiter)).toBe(true);
     // Default chat bucket is separate from standing state.
     expect(checkStandingBrake("usr-a")).toBe(true);
+  });
+
+  it("recall semantic+synthesis carries its own allowance, separate from chat", () => {
+    const limiter = new MembershipRateLimiter(RECALL_LIMIT_PER_MINUTE);
+    for (let i = 0; i < RECALL_LIMIT_PER_MINUTE; i++) {
+      expect(checkRecallBrake("usr-a", limiter)).toBe(true);
+    }
+    expect(checkRecallBrake("usr-a", limiter)).toBe(false);
+    expect(checkRecallBrake("usr-b", limiter)).toBe(true);
+    expect(checkChatBrake("usr-a")).toBe(true);
+  });
+
+  it("digest LLM compression is braked tighter than recall, separate bucket", () => {
+    const limiter = new MembershipRateLimiter(DIGEST_LIMIT_PER_MINUTE);
+    for (let i = 0; i < DIGEST_LIMIT_PER_MINUTE; i++) {
+      expect(checkDigestBrake("usr-a", limiter)).toBe(true);
+    }
+    expect(checkDigestBrake("usr-a", limiter)).toBe(false);
+    expect(checkDigestBrake("usr-b", limiter)).toBe(true);
+    expect(DIGEST_LIMIT_PER_MINUTE).toBeLessThan(RECALL_LIMIT_PER_MINUTE);
+    expect(checkRecallBrake("usr-a")).toBe(true);
   });
 
   it("deny response is 429 private no-store, Retry-After, no CORS wildcard", async () => {

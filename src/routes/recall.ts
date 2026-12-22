@@ -16,7 +16,7 @@ import { allowanceFor, snippetOf } from "../recall/snippet";
 import { editedCanonicalAt } from "../quarantine/tags";
 import { parseSupersededBy, validitySummary } from "../recall/validity-view";
 import { parseValidityDate } from "../memory/validity";
-import { checkChatBrake, expensiveReadDenyResponse } from "../lib/expensive-read-firewall";
+import { checkChatBrake, checkRecallBrake, checkDigestBrake, expensiveReadDenyResponse } from "../lib/expensive-read-firewall";
 
 /**
  * Add the caller's workspace predicate before ORDER BY and LIMIT.
@@ -203,6 +203,15 @@ export async function handleRecallRoutes(
       if (typeof parsed !== "number") return json({ ok: false, error: parsed.error }, 400);
       asOf = parsed;
     }
+    // Firewall (registry: expensive-read brake): recallEntries embeds
+    // the query, searches, and by default runs an LLM synthesis.
+    // Chat was braked last batch; this inference face was left, so
+    // one member token looping it burns embedding/LLM quota and D1
+    // reads at reconnect rate. Per-identity 60/min, after parameter
+    // validation (bad parameters do not burn allowance), ahead of
+    // the search/synthesis itself.
+    if (!checkRecallBrake(identity.userId)) return expensiveReadDenyResponse();
+
     const { matches, insight, semanticUnavailable, queryUsed, queryTokens, compoundStale, asOf: asOfHeader, standing, receipt } = await recallEntries({ query, topK, tag, after, before, kind, hops, project, explain, synthesize, channel: "rest" }, env, ctx, cfg, { identity, workspaceFilter: workspace, teamId: team, asOf });
 
     if (!matches.length) {
@@ -344,6 +353,14 @@ Be specific and complete. Concision means leaving out filler, never leaving out 
     if (workspaceFilter instanceof Response) return workspaceFilter;
     const team = readTeamQueryParam(url, identity, workspaceFilter);
     if (team instanceof Response) return team;
+
+    // Firewall (registry: expensive-read brake): compressTag runs an
+    // LLM compression and writes a synthesis entry, marking sources
+    // rolled up. Chat/recall braked, this write-bearing inference
+    // face was left. Per-identity 10/min (explicit manual action,
+    // like export/deep audit), after parameter validation, ahead of
+    // project resolution and compression.
+    if (!checkDigestBrake(identity.userId)) return expensiveReadDenyResponse();
 
     if (projectParam) {
       const rows = await readProjectParam(env, identity, url, { layer: workspaceFilter, teamId: team });

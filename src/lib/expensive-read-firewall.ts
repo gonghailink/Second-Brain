@@ -56,7 +56,13 @@
  * is human-paced dashboard conversation, so 30/min is ample for a
  * person and bounds an inference loop to thirty LLM runs a minute
  * per identity per isolate, its own bucket so a chat loop never eats
- * a scan allowance.
+ * a scan allowance. GET /recall is the same inference shape (query
+ * embedding + vector/keyword search + LLM synthesis by default) and
+ * GET /digest runs an LLM compression that also writes a synthesis
+ * entry and marks sources rolled up; both were left unbraked when
+ * chat was braked. Recall rides dashboard/agent use at 60/min;
+ * digest is an explicit manual compression like export/deep audit
+ * at 10/min, each its own bucket.
  * Per-isolate burst brake,
  * same MembershipRateLimiter as the membership/cockpit faces;
  * distributed quota still belongs to CF edge rules (commander, unset).
@@ -73,6 +79,8 @@ export const RECALLED_LIMIT_PER_MINUTE = 60;
 export const ACTIVITY_LIMIT_PER_MINUTE = 60;
 export const STANDING_LIMIT_PER_MINUTE = 60;
 export const CHAT_LIMIT_PER_MINUTE = 30;
+export const RECALL_LIMIT_PER_MINUTE = 60;
+export const DIGEST_LIMIT_PER_MINUTE = 10;
 
 const exportLimiter = new MembershipRateLimiter(EXPORT_LIMIT_PER_MINUTE);
 const tagCountsLimiter = new MembershipRateLimiter(TAG_COUNTS_LIMIT_PER_MINUTE);
@@ -84,6 +92,8 @@ const recalledLimiter = new MembershipRateLimiter(RECALLED_LIMIT_PER_MINUTE);
 const activityLimiter = new MembershipRateLimiter(ACTIVITY_LIMIT_PER_MINUTE);
 const standingLimiter = new MembershipRateLimiter(STANDING_LIMIT_PER_MINUTE);
 const chatLimiter = new MembershipRateLimiter(CHAT_LIMIT_PER_MINUTE);
+const recallLimiter = new MembershipRateLimiter(RECALL_LIMIT_PER_MINUTE);
+const digestLimiter = new MembershipRateLimiter(DIGEST_LIMIT_PER_MINUTE);
 
 /** True when this identity may run another whole-brain export now. */
 export function checkExportBrake(
@@ -161,6 +171,22 @@ export function checkStandingBrake(
 export function checkChatBrake(
   userId: string,
   limiter: MembershipRateLimiter = chatLimiter,
+): boolean {
+  return limiter.check(userId);
+}
+
+/** True when this identity may run another /recall semantic+synthesis call now. */
+export function checkRecallBrake(
+  userId: string,
+  limiter: MembershipRateLimiter = recallLimiter,
+): boolean {
+  return limiter.check(userId);
+}
+
+/** True when this identity may run another /digest LLM compression now. */
+export function checkDigestBrake(
+  userId: string,
+  limiter: MembershipRateLimiter = digestLimiter,
 ): boolean {
   return limiter.check(userId);
 }

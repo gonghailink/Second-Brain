@@ -22,7 +22,7 @@ import { STATUS_VALUES, type MemoryStatus } from "../memory/status";
 import { parseSupersededBy, validitySummary } from "../recall/validity-view";
 import { getTagVocabulary } from "../tags/vocabulary";
 import { projectRowsOf } from "../projects/registry";
-import { checkExportBrake, checkImportBrake, checkTagCountsBrake, checkListingScanBrake, expensiveReadDenyResponse } from "../lib/expensive-read-firewall";
+import { checkExportBrake, checkImportBrake, checkTagCountsBrake, checkListingScanBrake, checkEntryWriteBrake, expensiveReadDenyResponse } from "../lib/expensive-read-firewall";
 import { supersededBySql } from "../memory/validity";
 
 /** Most entries GET /tags?counts=1 reads; matches the /projects counts cap. */
@@ -236,6 +236,7 @@ export async function handleEntriesRoutes(
       if (!trashed || trashed.nonce !== nonce) return json({ ok: false, error: `No trashed entry found with ID: ${id}` }, 404);
       const denied = assertCanMutateEntry(auth, trashed);
       if (denied) return json({ ok: false, error: denied.message }, 403);
+      if (!checkEntryWriteBrake(auth.userId)) return expensiveReadDenyResponse();
 
       const result = await deleteForever(env, id, { actorId: auth.userId, channel: "rest" }, trashed.workspace_id, nonce);
       if (result.status === "not_found") return json({ ok: false, error: `No trashed entry found with ID: ${id}` }, 404);
@@ -246,6 +247,7 @@ export async function handleEntriesRoutes(
     if (!row) return json({ ok: false, error: `No memory found with ID: ${id}` }, 404);
     const denied = assertCanMutateEntry(auth, row);
     if (denied) return json({ ok: false, error: denied.message }, 403);
+    if (!checkEntryWriteBrake(auth.userId)) return expensiveReadDenyResponse();
 
     const cfg = await resolveConfig(env);
     const result = await forgetEntry(id, env, { actorId: auth.userId, channel: "rest" }, { reason: "forget", config: cfg }, row.workspace_id as string, ctx);
@@ -283,6 +285,7 @@ export async function handleEntriesRoutes(
     if (!trashed || (nonce !== undefined && trashed.nonce !== nonce)) return json({ ok: false, error: `No trashed entry found with ID: ${id}` }, 404);
     const denied = assertCanMutateEntry(auth, trashed);
     if (denied) return json({ ok: false, error: denied.message }, 403);
+    if (!checkEntryWriteBrake(auth.userId)) return expensiveReadDenyResponse();
 
     const cfg = await resolveConfig(env);
     const result = await restoreEntry(env, trashed, { actorId: auth.userId, channel: "rest" }, cfg, ctx);
@@ -364,6 +367,7 @@ export async function handleEntriesRoutes(
     const liveRow = await getReadableEntry(env, auth, id, "id, workspace_id");
     const trashedRow = liveRow ? null : await getTrashedEntry(env, auth, id);
     const authorizedWorkspaceId = (liveRow?.workspace_id ?? trashedRow?.workspace_id) as string | undefined;
+    if (!checkEntryWriteBrake(auth.userId)) return expensiveReadDenyResponse();
 
     const cfg = await resolveConfig(env);
     const result = await revertEntry(env, auth, id, { actorId: auth.userId, channel: "rest" }, cfg, toVersion, authorizedWorkspaceId ?? "", nonce, ctx);
@@ -422,6 +426,8 @@ export async function handleEntriesRoutes(
     try { body = await request.json(); } catch { return json({ ok: false, error: "Invalid JSON" }, 400); }
     if (body.id !== undefined) return json({ ok: false, error: "Pass either id (POST /undo) or group, not both." }, 400);
     if (typeof body.group !== "string" || !body.group.trim()) return json({ ok: false, error: "group is required" }, 400);
+    // Charged the UNDO_GROUP_PAGE of five reverts a call can run.
+    if (!checkEntryWriteBrake(auth.userId, 5)) return expensiveReadDenyResponse();
 
     const cfg = await resolveConfig(env);
     const result = await undoGroup(env, auth, body.group.trim(), { actorId: auth.userId, channel: "rest" }, cfg, ctx);

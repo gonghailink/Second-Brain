@@ -1610,6 +1610,7 @@ export function buildMcpServer(
       if (!row) return { content: [{ type: "text", text: `No memory found with ID: ${id}` }] };
       const denied = assertCanMutateEntry(identity, row);
       if (denied) return { content: [{ type: "text", text: denied.message }] };
+      if (!checkEntryWriteBrake(identity?.userId ?? writeCtx.actorId)) return { isError: true, content: [{ type: "text", text: "Rate limited: too many entry writes. Wait a minute and try again." }] };
 
       const cfg = await resolveConfig(env);
       const client = identity ? await resolveClient(extra) : undefined;
@@ -1657,6 +1658,8 @@ export function buildMcpServer(
       }
       if (group !== undefined) {
         if (!identity) return { content: [{ type: "text", text: FORBIDDEN_MSG }] };
+        // Charged the UNDO_GROUP_PAGE of five reverts a call can run.
+        if (!checkEntryWriteBrake(identity.userId, 5)) return { isError: true, content: [{ type: "text", text: "Rate limited: too many entry writes. Wait a minute and try again." }] };
         const cfg = await resolveConfig(env);
         const client = await resolveClient(extra);
         const result = await undoGroup(env, identity, group, { actorId: identity.userId, channel: "mcp", client }, cfg, ctx);
@@ -1674,6 +1677,7 @@ export function buildMcpServer(
       const liveRow = await getReadableEntry(env, identity, id, "id, workspace_id");
       const trashedRow = liveRow ? null : await getTrashedEntry(env, identity, id);
       const authorizedWorkspaceId = (liveRow?.workspace_id ?? trashedRow?.workspace_id) as string | undefined;
+      if (!checkEntryWriteBrake(identity?.userId ?? writeCtx.actorId)) return { isError: true, content: [{ type: "text", text: "Rate limited: too many entry writes. Wait a minute and try again." }] };
 
       const cfg = await resolveConfig(env);
       const client = identity ? await resolveClient(extra) : undefined;

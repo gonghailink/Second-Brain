@@ -190,6 +190,14 @@
  * token looping captures burns embedding/LLM quota and D1 writes
  * at reconnect rate. They share one bucket at 120/min (agent write
  * bursts get ample room), so rotating faces cannot multiply it.
+ * The lifecycle write faces (REST POST /forget, /restore, /undo,
+ * /undo/group and MCP forget/undo) are the same shape and were
+ * left when capture/append/update were braked: restore/undo
+ * re-embed the full content, forget deletes vectors and writes
+ * trash/audit rows, undo/group reverts a page of five per call —
+ * one token looping forget+restore on one entry burns the same
+ * quotas. They ride the same entry-write bucket, undo/group
+ * charged its page of five.
  * Per-isolate burst brake,
  * same MembershipRateLimiter as the membership/cockpit faces;
  * distributed quota still belongs to CF edge rules (commander, unset).
@@ -471,14 +479,16 @@ export function checkImportBrake(
 
 /**
  * True when this identity may run another entry write now
- * (REST capture/append/update and MCP remember/append/update
- * share this bucket).
+ * (REST capture/append/update, forget/restore/undo and MCP
+ * remember/append/update/forget/undo share this bucket;
+ * undo/group passes its page size as cost).
  */
 export function checkEntryWriteBrake(
   userId: string,
+  cost = 1,
   limiter: MembershipRateLimiter = entryWriteLimiter,
 ): boolean {
-  return limiter.check(userId);
+  return limiter.check(userId, Math.max(1, cost));
 }
 
 /** Private, no-store 429 — never cached, never the shared CORS wildcard. */

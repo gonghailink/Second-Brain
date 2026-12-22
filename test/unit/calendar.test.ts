@@ -646,7 +646,7 @@ describe("validateCalendarUrl", () => {
 
   const icsHeaders = expect.objectContaining({
     method: "GET",
-    redirect: "follow",
+    redirect: "manual",
     headers: expect.objectContaining({
       Accept: "text/calendar, text/plain, */*",
       "User-Agent": "CalendarAgent/1.0 SecondBrain/2",
@@ -773,6 +773,57 @@ describe("validateCalendarUrl", () => {
     await expect(validateCalendarUrl("https://example.com/huge.ics")).rejects.toThrow(
       /Couldn't reach that calendar link.*too large/i,
     );
+  });
+
+  it("refuses a redirect that downgrades https to http or a private address", async () => {
+    const fetchMock = stubFetch((url) => {
+      if (url.includes("example.com")) {
+        return {
+          ok: false,
+          status: 302,
+          headers: { get: (n: string) => (n === "location" ? "http://169.254.169.254/latest/meta-data" : null) },
+          text: async () => "",
+        } as any;
+      }
+      return { ok: true, status: 200, text: async () => "secret" };
+    });
+    await expect(validateCalendarUrl("https://example.com/cal.ics")).rejects.toThrow(
+      /Couldn't reach that calendar link/,
+    );
+    // The downgrade/private target is never fetched.
+    expect(fetchMock.mock.calls.map((c) => c[0])).toEqual(["https://example.com/cal.ics"]);
+  });
+
+  it("follows an https redirect to a public host, bounded", async () => {
+    const fetchMock = stubFetch((url) => {
+      if (url.includes("example.com")) {
+        return {
+          ok: false,
+          status: 301,
+          headers: { get: (n: string) => (n === "location" ? "https://cal.example.org/feed.ics" : null) },
+          text: async () => "",
+        } as any;
+      }
+      return {
+        ok: true,
+        status: 200,
+        text: async () =>
+          ["BEGIN:VCALENDAR", "VERSION:2.0", "X-WR-CALNAME:Redirected Cal", "END:VCALENDAR"].join("\r\n"),
+      };
+    });
+    await expect(validateCalendarUrl("https://example.com/cal.ics")).resolves.toBe("Redirected Cal");
+    expect(fetchMock.mock.calls.map((c) => c[0])).toEqual([
+      "https://example.com/cal.ics",
+      "https://cal.example.org/feed.ics",
+    ]);
+  });
+
+  it("refuses a credentialed or private-literal feed URL up front", async () => {
+    const fetchMock = stubFetch(() => ({ ok: true, status: 200, text: async () => "" }));
+    await expect(validateCalendarUrl("https://user:pass@example.com/cal.ics")).rejects.toThrow();
+    await expect(validateCalendarUrl("https://127.0.0.1/cal.ics")).rejects.toThrow();
+    await expect(validateCalendarUrl("https://[::1]/cal.ics")).rejects.toThrow();
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("uses a distinct error when BEGIN:VCALENDAR is present but still unparseable after sanitization", async () => {

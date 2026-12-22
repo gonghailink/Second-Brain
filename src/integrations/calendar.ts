@@ -490,10 +490,41 @@ const ICS_FETCH_HEADERS = {
   "User-Agent": "CalendarAgent/1.0 SecondBrain/2",
 };
 
+// The feed URL is member-supplied: the Worker fetches it on connect and
+// hourly, so it must never point at a credentialed, loopback, or private
+// literal address (SSRF into metadata/internal services). DNS names cannot
+// be resolved ahead of fetch in Workers, so this guards the literal forms;
+// every redirect hop is re-checked the same way (see getIcsOnce).
+function assertPublicHttpsUrl(u: URL): void {
+  if (u.protocol !== "https:") throw new Error("Calendar link must be an https:// or webcal:// URL.");
+  if (u.username || u.password) throw new Error("Calendar link must not contain credentials.");
+  const host = u.hostname.toLowerCase().replace(/^\[|\]$/g, "").replace(/%.*$/, "");
+  if (host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local")) {
+    throw new Error("Calendar link must be a public https:// URL.");
+  }
+  const v4 = host.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  if (v4) {
+    const [a, b] = [Number(v4[1]), Number(v4[2])];
+    const priv =
+      a === 0 || a === 10 || a === 127 || a >= 224 ||
+      (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) ||
+      (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127) ||
+      (a === 198 && (b === 18 || b === 19));
+    if (priv) throw new Error("Calendar link must be a public https:// URL.");
+  }
+  if (host.includes(":")) {
+    const priv =
+      host === "::" || host === "::1" ||
+      /^f[cd]/.test(host) || /^fe[89ab]/.test(host) || host.startsWith("ff") ||
+      host.startsWith("2001:db8");
+    if (priv) throw new Error("Calendar link must be a public https:// URL.");
+  }
+}
+
 function normalizeUrl(raw: string): string {
   const swapped = raw.trim().replace(/^webcal:\/\//i, "https://");
   const u = new URL(swapped); // throws on garbage
-  if (u.protocol !== "https:") throw new Error("Calendar link must be an https:// or webcal:// URL.");
+  assertPublicHttpsUrl(u);
   return u.toString();
 }
 
@@ -550,14 +581,32 @@ async function readIcsBody(res: Response): Promise<string> {
   return new TextDecoder().decode(merged);
 }
 
+const MAX_ICS_REDIRECTS = 5;
+
 async function getIcsOnce(url: string): Promise<{ ok: boolean; status: number; body: string }> {
-  const res = await fetch(url, {
-    method: "GET",
-    redirect: "follow",
-    headers: ICS_FETCH_HEADERS,
-  });
-  const body = stripBom(await readIcsBody(res));
-  return { ok: res.ok, status: res.status, body };
+  // Redirects are followed manually, re-checking every hop: redirect:"follow"
+  // would let a public https feed bounce the Worker to http:// or a private
+  // literal address, bypassing normalizeUrl's check entirely.
+  let current = url;
+  for (let hop = 0; ; hop++) {
+    const res = await fetch(current, {
+      method: "GET",
+      redirect: "manual",
+      headers: ICS_FETCH_HEADERS,
+    });
+    const location = [301, 302, 303, 307, 308].includes(res.status)
+      ? res.headers?.get?.("location")
+      : null;
+    if (!location) {
+      const body = stripBom(await readIcsBody(res));
+      return { ok: res.ok, status: res.status, body };
+    }
+    await res.body?.cancel().catch(() => {});
+    if (hop >= MAX_ICS_REDIRECTS) throw new Error("calendar feed redirected too many times");
+    const next = new URL(location, current);
+    assertPublicHttpsUrl(next);
+    current = next.toString();
+  }
 }
 
 /**

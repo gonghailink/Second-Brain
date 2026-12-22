@@ -1,0 +1,129 @@
+{
+  "conditions": [
+    {
+      "condition": "acceptance-face-aligned",
+      "evidence": "matched=4 drift=0 acceptance matched=4 drift=0",
+      "state": "prepared"
+    },
+    {
+      "condition": "excluded-match",
+      "evidence": "excluded=error-check,fail-count-names,structured-judge,job-summary",
+      "state": "prepared"
+    },
+    {
+      "condition": "items-files-match",
+      "evidence": "close items=2 files=2 acceptance items=2 files=2",
+      "state": "prepared"
+    },
+    {
+      "condition": "close-slots-recount",
+      "evidence": "slots=10 prepared=4 gaps=6",
+      "state": "prepared"
+    },
+    {
+      "condition": "acceptance-ready",
+      "evidence": "acceptanceReady=false accepted=false",
+      "state": "gap"
+    },
+    {
+      "condition": "scenes-passed",
+      "evidence": "scenesPassed=0/4",
+      "state": "gap"
+    },
+    {
+      "condition": "ruling-ref",
+      "evidence": "ruling=null",
+      "state": "gap"
+    },
+    {
+      "condition": "close-seat-separation",
+      "evidence": "销账席未点名;销账席≠施工席/验收席未落位",
+      "state": "gap"
+    },
+    {
+      "condition": "ledger-writeback",
+      "evidence": "开关账销账回写未登记",
+      "state": "gap"
+    },
+    {
+      "condition": "commander-acceptance",
+      "evidence": "指挥官验收未下",
+      "state": "gap"
+    }
+  ],
+  "closeSlots": {
+    "total": 10,
+    "prepared": 4,
+    "gaps": 6
+  },
+  "acceptanceConditions": {
+    "total": 10,
+    "prepared": 4,
+    "gaps": 6
+  },
+  "checks": {
+    "matched": 4,
+    "drift": 0
+  },
+  "slots": {
+    "total": 10,
+    "prepared": 4,
+    "gaps": 6
+  },
+  "gapConditions": [
+    "acceptance-ready",
+    "scenes-passed",
+    "ruling-ref",
+    "close-seat-separation",
+    "ledger-writeback",
+    "commander-acceptance"
+  ],
+  "package": {
+    "sceneCount": 4,
+    "scenesPassed": 0,
+    "scenesWithEvidence": 0,
+    "itemCount": 2,
+    "fileCount": 2,
+    "rule": "两面对版≠可销账,验收下+景过4/4+裁定引用在册+销账席≠施工席/验收席+开关账回写+指挥官验收才可提整包销账,验收≠销账,未验收先销/自销/夸大/重复销账breach,单项过不销账整包,未裁4混入breach,失败可见一处未修"
+  },
+  "pendingExcluded": [
+    "error-check",
+    "fail-count-names",
+    "structured-judge",
+    "job-summary"
+  ],
+  "excludedCount": 4,
+  "constructionReady": false,
+  "constructed": false,
+  "releaseReady": false,
+  "released": false,
+  "recheckReady": false,
+  "rechecked": false,
+  "sealReady": false,
+  "sealed": false,
+  "archiveReady": false,
+  "archived": false,
+  "closeReady": false,
+  "closed": false,
+  "loopClosed": false,
+  "receiptReady": false,
+  "receipted": false,
+  "submitReady": false,
+  "submitted": false,
+  "evidenceReady": false,
+  "evidenceProven": false,
+  "verifyReady": false,
+  "verifiedGreen": false,
+  "greenReady": false,
+  "acceptanceReady": false,
+  "accepted": false,
+  "applied": false,
+  "automated": false,
+  "ruling": null,
+  "executed": false,
+  "finalized": false,
+  "nearPerfect": false,
+  "fourEvidence": "0/4",
+  "recoverableProven": false,
+  "breaches": []
+}

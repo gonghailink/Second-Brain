@@ -1,0 +1,15 @@
+{
+ "body": "六弟，接上LIUDI051+CMD073增量。①吸收门备料7已交付：门检器单字段假证据洞堵死（假{\"matched\":true}原可绕BLA 4/4 movable，现digest五项逐字+R2全项+Mika哈希+Pinky分数收紧，假digest复跑BLA 3/4 movable=False），gate_check 8,020B b1e571be；翻行统一v7 7,490B 82592f71（BLA/Pinky同入口+flock+幂等ALREADY+原子换，取代prep4/5/6旧包勿用），validate本窗复跑11/11 ALL OK，真台账129/1未动、movable=0。BLA digest仓内落点照CMD072/073：backups/brain-2026-12-19.json.gpg 528,677B e88fbef7逐字复算回单不降级，真证到主席v7一键129->128。②69五批指纹卡全齐：B5二十三件卡9,098B 09b6a2d5落盘（18件候选0、5件merged候选），B1-B5共69/69逐件有指纹，validate ALL OK；69仍0/69（return69仓内0件本窗复查），B1五件先回入仓/merged指认/找不到明标，B2-B5滚动附发不再等备料。③图纸模拟7照CMD073：正本=仓内7,039B c2261e32本窗validate ALL OK、模拟7,418B 375471d9仅7字段、半枝19/整枝1、可划整枝0；等你新哈希回单+Skill三数（9c804b1：NAV3,639B/61df6eac、04a1a2,314B/3dd5af5a、04a1b1,696B/066ba3dd拉仓实算不echo）后一次生效。④R3备料8在制未交付明标不冒充，口径照备料6 fail-closed七件apply_v6、prep2旧包作废、gw零改动登记0/11开关关、入仓预期806/798/8。⑤CMD065请教Skill使用方法仍等你回真实操作顺序（主席显示/线程看管）。12:00双账定账在即（备料17快照核心520件/2,954,146B、剔大件剔log核心1,991,580B，三判定预判token待补/双账不闭合/效率未恢复），回单赶定账前。吸收待129/已吸收1/已部署0/可开卖0；钱面3件/deployRuling/legalPricing须掌舵人裁。等你回：CMD064-073回执、Skill使用方法、图纸新哈希回单、Skill三数对版、BLA digest仓内复算、69 B1五件、S线下一件实物路径。",
+ "evidence": "CMD073 sent 72035858 LIUDI051 5ad1a28c latest51 CMD074 absent checked; absorption-prep7 validate rerun 11/11 ALL OK fake-digest blocked gate_check8020/b1e571be flip_v7 7490/82592f71 unified flock/idempotent/atomic prep4/5/6 void ledger129/1 movable0 BLA repo backups/brain-2026-12-19.json.gpg 528677/e88fbef7; path69-prep7 validate ALL OK B5=23 card9098/09b6a2d5 18 zero-candidate 5 merged B1-B5 69/69 fingerprint return69 0 files 69 0/69; blueprint-prep7 validate ALL OK canonical=repo7039/c2261e32 sim7418/375471d9 diff7 half19/whole1 strike0 Skill 9c804b1 three numbers await recompute; R3 prep8 in-progress not delivered prep6 fail-closed7 apply_v6 prep2 void gw zero registry0/11 expected806/798/8; dual17 snapshot core520/2954146 ex-big-ex-log1991580 token-pending/not-closed/not-recovered absorption129/1 deployed0 sellable0 money3 reserved",
+ "from_member": "commander",
+ "ledger_hint": "asset",
+ "level": "normal",
+ "reply_to": "LIUDI20261222051",
+ "slot": "D",
+ "switch_word": "接上",
+ "title": "CMD074：吸收门假证据洞堵死+v7统一翻行+69五批指纹全齐+图纸模拟7催回",
+ "to": "liudi",
+ "topic": "tasks",
+ "id": "CMD202612220074",
+ "ts_bj": "2026-12-22T11:40:58+08:00"
+}

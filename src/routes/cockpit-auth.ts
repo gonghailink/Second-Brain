@@ -16,7 +16,7 @@ import {
 } from "../lib/cockpit-gate-core";
 import { handleCockpitApi } from "../lib/cockpit-ui-api-core";
 import { buildCockpitBackends } from "../lib/cockpit-ui-backends";
-import { decideLitNodes, mintPanelTicket, resolveGwEnginesBase, resolveTicketSession } from "../lib/panel-ticket-core";
+import { decideLitNodes, mintPanelTicket, resolveGwEnginesBase, resolveTicketSession, ticketMintLimiter } from "../lib/panel-ticket-core";
 import type { CockpitSession } from "../lib/cockpit-gate-core";
 import {
   handleMembershipSessionRoute,
@@ -96,7 +96,9 @@ document.getElementById('f').addEventListener('submit', async (ev) => {
 function jsonError(status: number, code: string): Response {
   return new Response(JSON.stringify({ error: code }), {
     status,
-    headers: { "content-type": "application/json", "cache-control": "private, no-cache" },
+    // no-store, not no-cache: ticket/membership refusals must never be
+    // stored by any cache layer (same face as membership json()).
+    headers: { "content-type": "application/json", "cache-control": "private, no-store" },
   });
 }
 
@@ -154,6 +156,13 @@ async function handleGwTicket(
 ): Promise<Response> {
   if (!env.CAPABILITY_TICKET_SECRET) {
     return jsonError(503, "ticket_channel_closed");
+  }
+  // Per-user mint brake before the D1 re-read below: status/intent brake
+  // per session user, the ticket face must too, or one session rotating
+  // IPs re-mints unbounded and hammers the users/workspace read plus the
+  // can_use fan-out. Key is the session-bound userId.
+  if (!ticketMintLimiter.check(session.userId)) {
+    return jsonError(429, "rate_limited");
   }
   // Re-read the users row at mint time: session role is a 7-day login
   // snapshot, so suspended/removed/demoted accounts must stop minting

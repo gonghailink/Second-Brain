@@ -7,6 +7,7 @@
 // Locked / team-only / platform-off nodes never contribute caps.
 // No secret configured = fail-closed, no ticket is minted.
 import type { CockpitSession } from "./cockpit-gate-core";
+import { MembershipRateLimiter } from "./membership-firewall";
 
 export type NodeGate = "basic" | "advanced" | "team_only" | "platform_off";
 
@@ -72,6 +73,23 @@ export const GW_MODULE_ROLES: Readonly<Record<string, readonly string[]>> = {
 };
 
 export const TICKET_TTL_MS = 5 * 60_000;
+
+// Per-user mint brake: status/intent already brake per session user, the
+// ticket face did not -- one valid session rotating IPs could re-mint
+// unbounded, each mint burning the users/workspace D1 re-read plus the
+// can_use fan-out (shared D1 read quota, the survival line), and stocking
+// fresh 5-minute tickets faster than gw's per-ticket call brake assumes.
+// Legit panel use is one mint per ~4 minutes (client single-flight +
+// cache); 30/minute/user is generous headroom, checked BEFORE the D1
+// re-read so the brake protects that read too. Per-isolate best-effort,
+// same honest limit as the membership brakes.
+export const TICKET_MINT_LIMIT_PER_MINUTE = 30;
+export function createTicketMintLimiter(
+  now: () => number = Date.now,
+): MembershipRateLimiter {
+  return new MembershipRateLimiter(TICKET_MINT_LIMIT_PER_MINUTE, now);
+}
+export const ticketMintLimiter = createTicketMintLimiter();
 
 // The panel lives on the mother origin, gw on its own origin: gw_base must
 // be absolute or the browser calls the mother /engines (wrong door).

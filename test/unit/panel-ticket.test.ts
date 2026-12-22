@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   PANEL_NODE_GATES,
+  TICKET_MINT_LIMIT_PER_MINUTE,
+  createTicketMintLimiter,
   decideLitNodes,
   mintPanelTicket,
   resolveGwEnginesBase,
@@ -105,5 +107,19 @@ describe("panel true ticket", () => {
     const m = await mintPanelTicket({ session: demoted!, workspaceId: "ws-1", caps: d.caps, secret: "test-secret" });
     expect((await gwVerify(m.ticket, "test-secret")).role).toBe("user");
     expect(resolveTicketSession(member, { role: "admin", suspended: 0 })?.role).toBe("admin");
+  });
+
+  it("mint brake: per-user cap, other user unaffected, window resets", () => {
+    // Gap this closes: status/intent brake per session user, the ticket
+    // face re-minted unbounded (each mint = D1 re-read + can_use fan-out).
+    let t = 1_000_000;
+    const limiter = createTicketMintLimiter(() => t);
+    for (let i = 0; i < TICKET_MINT_LIMIT_PER_MINUTE; i++) {
+      expect(limiter.check("usr-m")).toBe(true);
+    }
+    expect(limiter.check("usr-m")).toBe(false);
+    expect(limiter.check("usr-other")).toBe(true);
+    t += 60_000;
+    expect(limiter.check("usr-m")).toBe(true);
   });
 });

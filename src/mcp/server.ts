@@ -1072,6 +1072,11 @@ export function buildMcpServer(
         if (!target) return { content: [{ type: "text", text: `No memory found with ID: ${id}` }] };
         const refused = assertCanEditContent(identity, target);
         if (refused) return { content: [{ type: "text", text: refused.message }] };
+        // Firewall (registry: expensive-read brake): validity-only
+        // update writes D1 rows but returned ahead of the content
+        // path's entry-write brake (REST twin likewise); same
+        // bucket, after target/permission validation.
+        if (!checkEntryWriteBrake(identity?.userId ?? writeCtx.actorId)) return { isError: true, content: [{ type: "text", text: "Rate limited: too many entry writes. Wait a minute and try again." }] };
         return { content: [{ type: "text", text: await setValidity(target.workspace_id as string) }] };
       }
       const newContent = content.trim();

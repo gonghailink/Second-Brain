@@ -389,6 +389,12 @@ export async function handleCaptureRoutes(
       if (!target) return json({ ok: false, error: `No entry found with ID: ${body.id.trim()}` }, 404);
       const refused = assertCanEditContent(identity, target);
       if (refused) return json({ ok: false, error: refused.message }, 403);
+      // Firewall (registry: expensive-read brake): the validity-only
+      // branch writes D1 rows (entry update + event + propagation)
+      // but returned ahead of the content path's entry-write brake,
+      // so alternating two dates looped real writes unbraked. Same
+      // bucket, after target/permission validation.
+      if (!checkEntryWriteBrake(identity.userId)) return expensiveReadDenyResponse();
       const out = validityBody(await setValidity(target.workspace_id as string));
       return json(out.status === 200 ? { ok: true, id: body.id.trim(), ...out.body } : out.body, out.status);
     }

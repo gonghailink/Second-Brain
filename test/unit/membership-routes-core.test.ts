@@ -277,4 +277,45 @@ describe("membership narrow routes", () => {
     expect(faultStatus?.status).toBe(503);
     expect(faultStatus?.headers.get("cache-control")).toContain("no-store");
   });
+
+  it("per-user brake fires before the account-row re-read, not after", async () => {
+    // The re-read is itself a D1 read: a brake checked after it would
+    // leave that read hammerable by one session rotating IPs.
+    const statusUrl = new URL("https://brain.333200.xyz/cockpit/api/membership/status");
+    const intentUrl = new URL("https://brain.333200.xyz/cockpit/api/membership/intent");
+    let resolverCalls = 0;
+    const counted = {
+      ...deps,
+      enabledChannels: ["stripe"],
+      statusLimiter: new MembershipRateLimiter(2),
+      intentLimiter: new MembershipRateLimiter(1),
+      resolveEffectiveSession: async (s: { userId: string; role: "admin" | "member"; exp: number }) => {
+        resolverCalls += 1;
+        return s;
+      },
+    };
+    const spammer = { userId: "usr-brake-first", role: "member" as const, exp: 9999999999 };
+    for (let i = 0; i < 2; i++) {
+      const res = await handleMembershipSessionRoute(
+        req("/cockpit/api/membership/status"), statusUrl, spammer, counted);
+      expect(res?.status).toBe(200);
+    }
+    expect(resolverCalls).toBe(2);
+    const third = await handleMembershipSessionRoute(
+      req("/cockpit/api/membership/status"), statusUrl, spammer, counted);
+    expect(third?.status).toBe(429);
+    // Over-limit refusal never touched the account row.
+    expect(resolverCalls).toBe(2);
+
+    const firstIntent = await handleMembershipSessionRoute(
+      post("/cockpit/api/membership/intent", { package_id: "pkg_priced" }),
+      intentUrl, spammer, counted);
+    expect(firstIntent?.status).toBe(201);
+    expect(resolverCalls).toBe(3);
+    const secondIntent = await handleMembershipSessionRoute(
+      post("/cockpit/api/membership/intent", { package_id: "pkg_priced" }),
+      intentUrl, spammer, counted);
+    expect(secondIntent?.status).toBe(429);
+    expect(resolverCalls).toBe(3);
+  });
 });

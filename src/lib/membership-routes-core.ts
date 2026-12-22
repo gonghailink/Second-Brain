@@ -175,6 +175,19 @@ export async function handleMembershipSessionRoute(
   const isIntent = path === `${MEMBERSHIP_PREFIX}/intent` && request.method === "POST";
   if (!isStatus && !isIntent) return null;
 
+  // Per-user brake BEFORE the account-row re-read below: that re-read is
+  // itself a backend (D1) read, so a brake checked after it protects
+  // can_use but leaves the users-row read hammerable by one valid
+  // session rotating IPs past the gate's per-IP brake. The key is the
+  // session-bound userId (identity fixed at login); role/frozen truth
+  // still comes from the row re-read, never the snapshot.
+  const limiter = isStatus
+    ? (deps.statusLimiter ?? defaultStatusLimiter)
+    : (deps.intentLimiter ?? defaultIntentLimiter);
+  if (!limiter.check(session.userId)) {
+    return json(429, { ok: false, error: "rate_limited" });
+  }
+
   // Effective session from the account row, never the login snapshot:
   // frozen/removed accounts get nothing, demoted admins lose the
   // snapshot role before can_use sees it. Resolver fault fails closed.
@@ -191,10 +204,6 @@ export async function handleMembershipSessionRoute(
   }
 
   if (isStatus) {
-    const limiter = deps.statusLimiter ?? defaultStatusLimiter;
-    if (!limiter.check(effective.userId)) {
-      return json(429, { ok: false, error: "rate_limited" });
-    }
     const features: Record<string, unknown> = {};
     try {
       // Dedupe before fan-out: a duplicated feature name in config must
@@ -218,10 +227,6 @@ export async function handleMembershipSessionRoute(
   }
 
   if (isIntent) {
-    const limiter = deps.intentLimiter ?? defaultIntentLimiter;
-    if (!limiter.check(effective.userId)) {
-      return json(429, { ok: false, error: "rate_limited" });
-    }
     const raw = await readBodyCapped(request, maxBodyBytes("intent"));
     if (raw === null) return json(413, { ok: false, error: "body_too_large" });
     let body: { package_id?: unknown };

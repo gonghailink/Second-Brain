@@ -22,6 +22,8 @@ export function createDb() {
   `);
   const migration = readFileSync(new URL('./entitlement-migration.sql', import.meta.url), 'utf8');
   db.exec(migration); db.exec(migration); // 幂等双跑
+  const columnMigration = readFileSync(new URL('./column-migration.sql', import.meta.url), 'utf8');
+  db.exec(columnMigration); db.exec(columnMigration); // 七区真账表，幂等双跑
   const ins = db.prepare('INSERT INTO users(id,role,suspended,created_at) VALUES(?,?,0,?)');
   ins.run('admin1', 'admin', 1); ins.run('user1', 'user', 2); ins.run('user2', 'user', 3);
   db.prepare('INSERT INTO memberships VALUES(?,?)').run('user1', 'ws1');
@@ -117,9 +119,157 @@ export function createBackend(db = createDb()) {
       if (session.role !== 'admin' && targetUserId !== session.userId) return { ok: false, reason: 'cannot_set_other_user', price: null };
       if (workspaceId && !db.prepare('SELECT 1 FROM memberships WHERE user_id=? AND workspace_id=?').get(targetUserId, workspaceId))
         return { ok: false, reason: 'workspace_not_member', workspace_id: workspaceId, price: null };
+      const now = Date.now();
+      for (const scope of DATA_SCOPES) {
+        db.prepare(`INSERT INTO data_permissions VALUES(?,?,?,?,?)
+          ON CONFLICT(user_id,workspace_id,scope) DO UPDATE SET enabled=excluded.enabled, updated_at=excluded.updated_at`)
+          .run(targetUserId, workspaceId, scope, clean.includes(scope) ? 1 : 0, now);
+      }
       const eventId = writeEvent(session.userId, targetUserId, workspaceId, 'membership_data_permission_set',
         { scopes: [...clean].sort(), price: null });
       return { ok: true, event_id: eventId, target_user_id: targetUserId, workspace_id: workspaceId, scopes: [...clean].sort(), price: null, audit: 'admin_events' };
+    },
+
+    // ---- 七区真数据：全由账表派生，无写死演示数 ----
+    column(session, targetUserId = null) {
+      const target = targetUserId || session.userId;
+      if (session.role !== 'admin' && target !== session.userId)
+        return { ok: false, reason: 'cannot_view_other_user', price: null };
+      const user = db.prepare('SELECT id,role,suspended FROM users WHERE id=?').get(target);
+      if (!user) return { ok: false, reason: 'user_unresolved', price: null };
+      const now = Date.now();
+      const workspaces = db.prepare('SELECT workspace_id FROM memberships WHERE user_id=?').all(target).map((r) => r.workspace_id);
+      const grants = db.prepare(`SELECT feature_key,source,starts_at,expires_at,quota_limit FROM entitlement_grants
+        WHERE subject_type='user' AND subject_id=? AND status='active' AND starts_at<=? AND (expires_at IS NULL OR expires_at>?)
+        ORDER BY created_at DESC`).all(target, now, now);
+      const walletBalance = db.prepare('SELECT COALESCE(SUM(points),0) s FROM wallet_ledger WHERE user_id=?').get(target).s;
+      const walletRecent = db.prepare('SELECT event,points,ref,created_at FROM wallet_ledger WHERE user_id=? ORDER BY created_at DESC,rowid DESC LIMIT 10').all(target);
+      const enabledChannels = (process.env.PAYMENT_CHANNELS_ENABLED || '').split(',').map((s) => s.trim()).filter(Boolean);
+      const channels = ['stripe', 'usdt'].map((name) => ({
+        name, enabled: enabledChannels.includes(name),
+        mode: process.env[`PAYMENT_CHANNEL_${name.toUpperCase()}_MODE`] || 'off', // 只显名/启停，永不显密钥值
+      }));
+      const orders = db.prepare(`SELECT id,feature_key,period,channel,status,created_at,paid_at,expires_at
+        FROM membership_orders WHERE user_id=? ORDER BY created_at DESC LIMIT 20`).all(target);
+      const agents = db.prepare('SELECT agent_id,name,workspace_id,caps_json,price_points,daily_quota_points,enabled FROM agents WHERE user_id=? ORDER BY created_at').all(target)
+        .map((a) => ({ ...a, caps: JSON.parse(a.caps_json), caps_json: undefined, enabled: !!a.enabled }));
+      const dayStart = new Date(); dayStart.setHours(0, 0, 0, 0);
+      const agentSpentToday = db.prepare(`SELECT COALESCE(SUM(points),0) s FROM agent_executions
+        WHERE user_id=? AND status='charged' AND created_at>=?`).get(target, dayStart.getTime()).s;
+      const agentRecent = db.prepare(`SELECT execution_id,agent_id,capability,points,status,created_at
+        FROM agent_executions WHERE user_id=? ORDER BY created_at DESC,rowid DESC LIMIT 10`).all(target);
+      const permRows = db.prepare('SELECT scope,enabled FROM data_permissions WHERE user_id=? AND workspace_id=?').all(target, workspaces[0] || '');
+      const permMap = Object.fromEntries(permRows.map((r) => [r.scope, !!r.enabled]));
+      const referralBalance = db.prepare('SELECT COALESCE(SUM(points),0) s FROM referral_ledger WHERE inviter_id=?').get(target).s;
+      const referralRecent = db.prepare(`SELECT invitee_id,order_ref,event,points,created_at FROM referral_ledger
+        WHERE inviter_id=? ORDER BY created_at DESC,rowid DESC LIMIT 10`).all(target);
+      const bound = db.prepare('SELECT inviter_id FROM referral_bindings WHERE invitee_id=?').get(target);
+      const invitees = db.prepare('SELECT COUNT(*) c FROM referral_bindings WHERE inviter_id=?').get(target).c;
+      const self = { userId: target, role: user.role };
+      return {
+        ok: true, data_source: 'ledger', demo: false, price: null, user_id: target,
+        my_membership: { role: user.role, suspended: !!user.suspended, workspaces,
+          admin_direct: user.role === 'admin', basic_features: BASIC, active_grants: grants },
+        wallet: { balance_points: walletBalance, recent: walletRecent, channels,
+          recharge_open: channels.some((c) => c.enabled && c.mode !== 'off') },
+        switches: [...BASIC, ...ADVANCED].map((f) => methods.can_use(self, f)),
+        orders: { list: orders, active_subscriptions: orders.filter((o) => o.status === 'fulfilled' && (!o.expires_at || o.expires_at > now)).length },
+        agent_wallet: { agents, spent_today_points: agentSpentToday, recent: agentRecent,
+          switch: methods.can_use(self, 'platform_compute') },
+        data_permission: { own_workspace_read: permMap.own_workspace_read ?? true,
+          own_data_export: permMap.own_data_export ?? true,
+          aggregate_opt_in: permMap.aggregate_opt_in ?? false,
+          other_user_raw: false, admin_reads_raw: false },
+        referral: { balance_points: referralBalance, invitees, bound_inviter: bound?.inviter_id ?? null,
+          recent: referralRecent, withdrawal: 'manual_approval' },
+      };
+    },
+
+    // 账本写入面（系统/管理员事件入账；真支付回调生产走 gw 验票后同形入账）
+    wallet_event(session, targetUserId, event, points, idempotencyKey, ref = '') {
+      if (session.role !== 'admin') return { ok: false, reason: 'admin_only', price: null };
+      if (!['recharge', 'charge', 'refund', 'adjust'].includes(event) || !Number.isSafeInteger(points) || points === 0)
+        return { ok: false, reason: 'invalid_event', price: null };
+      if ((event === 'recharge' || event === 'refund') && points < 0) return { ok: false, reason: 'sign_mismatch', price: null };
+      if (event === 'charge' && points > 0) return { ok: false, reason: 'sign_mismatch', price: null };
+      const dup = db.prepare('SELECT id FROM wallet_ledger WHERE idempotency_key=?').get(idempotencyKey);
+      if (dup) return { ok: true, duplicate: true, price: null };
+      const balance = db.prepare('SELECT COALESCE(SUM(points),0) s FROM wallet_ledger WHERE user_id=?').get(targetUserId).s;
+      if (balance + points < 0) return { ok: false, reason: 'insufficient_balance', balance_points: balance, price: null };
+      db.prepare('INSERT INTO wallet_ledger VALUES(?,?,?,?,?,?,?)')
+        .run(randomUUID(), targetUserId, event, points, ref, idempotencyKey, Date.now());
+      return { ok: true, duplicate: false, balance_points: balance + points, price: null };
+    },
+
+    record_order(session, targetUserId, feature, period, status, channel = '', expiresAt = null) {
+      if (session.role !== 'admin') return { ok: false, reason: 'admin_only', price: null };
+      if (!ADVANCED.includes(feature) || !['month', 'quarter', 'year', 'lifetime'].includes(period)
+        || !['pending', 'paid', 'fulfilled', 'expired', 'refunded', 'cancelled'].includes(status))
+        return { ok: false, reason: 'invalid_order', price: null };
+      const id = randomUUID(); const now = Date.now();
+      db.prepare('INSERT INTO membership_orders VALUES(?,?,?,?,?, ?,NULL,?,?,?)')
+        .run(id, targetUserId, feature, period, channel, status, now,
+          ['paid', 'fulfilled'].includes(status) ? now : null, expiresAt);
+      let grantId = null;
+      if (status === 'fulfilled') { // 履约发权益，与开关同账
+        grantId = randomUUID();
+        db.prepare(`INSERT INTO entitlement_grants(id,subject_type,subject_id,feature_key,source,status,starts_at,expires_at,quota_limit,quota_period,granted_by,grant_reason,idempotency_key,created_at,updated_at)
+          VALUES(?,'user',?,?,'import','active',?,?,NULL,'',?,'order_fulfilled',?,?,?)`)
+          .run(grantId, targetUserId, feature, now, expiresAt, session.userId, `order:${id}`, now, now);
+        auditEntitlement(db, session.userId, targetUserId, feature, grantId, 'granted', now);
+      }
+      return { ok: true, order_id: id, grant_id: grantId, status, price: null };
+    },
+
+    register_agent(session, targetUserId, name, caps = [], pricePoints = 1, dailyQuotaPoints = 100, keyRef = null) {
+      if (session.role !== 'admin' && targetUserId !== session.userId)
+        return { ok: false, reason: 'cannot_register_for_other', price: null };
+      if (!Number.isSafeInteger(pricePoints) || pricePoints <= 0 || dailyQuotaPoints < pricePoints)
+        return { ok: false, reason: 'bad_price_or_quota', price: null };
+      if (keyRef && !keyRef.startsWith('vault:')) return { ok: false, reason: 'key_ref_must_be_vault_pointer', price: null };
+      const agentId = 'agt_' + randomUUID().slice(0, 8);
+      const ws = db.prepare('SELECT workspace_id FROM memberships WHERE user_id=? LIMIT 1').get(targetUserId)?.workspace_id || '';
+      db.prepare('INSERT INTO agents VALUES(?,?,?,?,?,?,?,?,1,?)')
+        .run(agentId, targetUserId, ws, name, JSON.stringify(caps), pricePoints, dailyQuotaPoints, keyRef, Date.now());
+      return { ok: true, agent_id: agentId, price: null };
+    },
+
+    agent_execution(session, executionId, agentId, capability) {
+      if (session.role !== 'admin') return { ok: false, reason: 'admin_only', price: null };
+      const dup = db.prepare('SELECT status,points FROM agent_executions WHERE execution_id=?').get(executionId);
+      if (dup) return { ok: true, duplicate: true, ...dup, price: null };
+      const agent = db.prepare('SELECT * FROM agents WHERE agent_id=?').get(agentId);
+      if (!agent || !agent.enabled) return { ok: false, reason: 'agent_unresolved_or_disabled', price: null };
+      const gate = methods.can_use({ userId: agent.user_id, role: 'user' }, 'platform_compute');
+      if (!gate.allowed) return { ok: false, reason: 'membership_switch_off', price: null };
+      const charge = methods.wallet_event(session, agent.user_id, 'charge', -agent.price_points,
+        `agent-exec:${executionId}`, executionId);
+      if (!charge.ok) return { ok: false, reason: charge.reason, price: null };
+      db.prepare('INSERT INTO agent_executions VALUES(?,?,?,?,?,?,?)')
+        .run(executionId, agentId, agent.user_id, capability, agent.price_points, 'charged', Date.now());
+      return { ok: true, duplicate: false, points: agent.price_points, balance_points: charge.balance_points, price: null };
+    },
+
+    referral_event(session, inviterId, inviteeId, event, points, idempotencyKey, orderRef = '') {
+      if (session.role !== 'admin') return { ok: false, reason: 'admin_only', price: null };
+      if (!['accrued', 'released', 'clawback', 'withdrawn'].includes(event) || !Number.isSafeInteger(points) || points === 0)
+        return { ok: false, reason: 'invalid_event', price: null };
+      const dup = db.prepare('SELECT id FROM referral_ledger WHERE idempotency_key=?').get(idempotencyKey);
+      if (dup) return { ok: true, duplicate: true, price: null };
+      db.prepare('INSERT INTO referral_ledger VALUES(?,?,?,?,?,?,?,?)')
+        .run(randomUUID(), inviterId, inviteeId, orderRef, event, points, idempotencyKey, Date.now());
+      const balance = db.prepare('SELECT COALESCE(SUM(points),0) s FROM referral_ledger WHERE inviter_id=?').get(inviterId).s;
+      return { ok: true, duplicate: false, balance_points: balance, price: null };
+    },
+
+    bind_referral(session, inviteeId, inviterId, inviteCode = '') {
+      if (session.role !== 'admin' && inviteeId !== session.userId)
+        return { ok: false, reason: 'cannot_bind_other', price: null };
+      if (inviteeId === inviterId) return { ok: false, reason: 'self_referral', price: null };
+      const existing = db.prepare('SELECT inviter_id FROM referral_bindings WHERE invitee_id=?').get(inviteeId);
+      if (existing) return { ok: existing.inviter_id === inviterId, already_bound: true, inviter_id: existing.inviter_id, price: null };
+      db.prepare('INSERT INTO referral_bindings VALUES(?,?,?,?)').run(inviteeId, inviterId, inviteCode, Date.now());
+      return { ok: true, already_bound: false, price: null };
     },
 
     audit_log(session, limit = 50) {

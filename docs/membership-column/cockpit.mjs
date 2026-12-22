@@ -46,33 +46,19 @@ button,select,input{background:#24306b;color:#fff;border:1px solid #3b4a8f;borde
 <p class="note">面板不直连数据库<br>面板不持钥匙<br>总线验票执行</p></aside>
 <main>
 <h1 id="title">会员栏目</h1>
-<div class="sub">基础版（免费）· 高级功能默认关 · 单项/套餐开关归会员系统 · 价格待定（price=null）· 演示数据/本地半枝未部署</div>
+<div class="sub">基础版（免费）· 高级功能默认关 · 单项/套餐开关归会员系统 · 价格待定（price=null）· 真账本数据/本地半枝未部署</div>
 <div>演示用户（多用户切换）：
 <select id="user"><option value="admin1|admin">admin1 管理员</option>
 <option value="user1|user">user1 普通用户</option><option value="user2|user">user2 普通用户</option></select>
 <button id="lang">English</button><span id="msg"></span></div>
 <div class="grid" style="margin-top:12px">
 <section data-section="my-membership"><h3>我的会员</h3><div id="me">加载中…</div></section>
-<section data-section="wallet"><h3>钱包点数</h3>
-<div class="row"><span>钱包余额</span><b>970 点（演示）</b></div>
-<div class="row"><span>充值渠道（环境变量热插拔）</span><span>Stripe / USDT · 未开通</span></div>
-<div class="row"><span>按次扣点</span><span>智能体调用自动扣</span></div>
-<button disabled>使用 Stripe 充值（支付待开通）</button></section>
+<section data-section="wallet"><h3>钱包点数</h3><div id="wallet">加载中…</div></section>
 <section data-section="switches"><h3>功能开关（单项 / 套餐）</h3><div id="switches">加载中…</div></section>
-<section data-section="orders"><h3>订单与订阅</h3>
-<div class="row"><span>订阅周期</span><span>月 / 季 / 年</span></div>
-<div class="row"><span>到期宽限</span><span>宽限期保留，过期关高级</span></div>
-<div class="row"><span>价格</span><span>待定</span></div></section>
-<section data-section="agent-wallet"><h3>智能体钱包</h3>
-<div class="row"><span>API + MCP 接总线扣点</span><span class="badge lock">未开通</span></div>
-<div class="row"><span>团队全权限管理</span><span>启停 / 配额 / 审计</span></div></section>
-<section data-section="data-permission"><h3>数据权限</h3>
-<div class="row"><span>本人数据</span><span>可看可导出</span></div>
-<div class="row"><span>他人原始数据</span><span>不可见（含管理员）</span></div>
-<div class="row"><span>脱敏聚合</span><span>逐类同意，默认关</span></div></section>
-<section data-section="referral"><h3>邀请返佣</h3>
-<div class="row"><span>返佣余额</span><span>0 点（演示）</span></div>
-<div class="row"><span>提现</span><span>人工批准</span></div></section>
+<section data-section="orders"><h3>订单与订阅</h3><div id="orders">加载中…</div></section>
+<section data-section="agent-wallet"><h3>智能体钱包</h3><div id="agentWallet">加载中…</div></section>
+<section data-section="data-permission"><h3>数据权限</h3><div id="dataPerm">加载中…</div></section>
+<section data-section="referral"><h3>邀请返佣</h3><div id="referral">加载中…</div></section>
 <section data-section="admin-write" id="adminWrite"><h3>会员管理（管理员写面）</h3><div id="writeBody">加载中…</div></section>
 </div>
 <h3 id="organs" style="margin-top:20px">引擎器官 20 · A总线内 17 · B防爆舱 3</h3>
@@ -103,6 +89,23 @@ async function refresh(){
         +(c.allowed?'已开通':'未开通')+'</span></div>';
     }
     $('switches').innerHTML=rows+'<div class="row"><span>高级价格</span><span>待定</span></div>';
+    const col=await call('column');
+    const badge=(on,txt)=>'<span class="badge '+(on?'lit':'lock')+'">'+txt+'</span>';
+    $('wallet').innerHTML='<div class="row"><span>钱包余额（真账本）</span><b>'+col.wallet.balance_points+' 点</b></div>'
+      +col.wallet.channels.map(c=>'<div class="row"><span>充值渠道 '+c.name+'</span>'+badge(c.enabled&&c.mode!=='off',c.enabled?c.mode:'未开通')+'</div>').join('')
+      +col.wallet.recent.map(r=>'<div class="row"><span>'+r.event+'</span><span>'+r.points+' 点</span></div>').join('');
+    $('orders').innerHTML='<div class="row"><span>生效订阅</span><span>'+col.orders.active_subscriptions+'</span></div>'
+      +(col.orders.list.length?col.orders.list.map(o=>'<div class="row"><span>'+(FEATURE_ZH[o.feature_key]||o.feature_key)+' · '+o.period+'</span><span>'+o.status+'</span></div>').join(''):'<div class="row"><span>订单</span><span>暂无（价格待定）</span></div>');
+    $('agentWallet').innerHTML='<div class="row"><span>平台算力开关</span>'+badge(col.agent_wallet.switch.allowed,col.agent_wallet.switch.allowed?'已开通':'未开通')+'</div>'
+      +'<div class="row"><span>今日扣点</span><span>'+col.agent_wallet.spent_today_points+' 点</span></div>'
+      +(col.agent_wallet.agents.length?col.agent_wallet.agents.map(a=>'<div class="row"><span>'+a.name+'</span>'+badge(a.enabled,a.enabled?'启用':'停用')+'</div>').join(''):'<div class="row"><span>智能体</span><span>暂无</span></div>');
+    $('dataPerm').innerHTML='<div class="row"><span>本人数据可看</span>'+badge(col.data_permission.own_workspace_read,col.data_permission.own_workspace_read?'开':'关')+'</div>'
+      +'<div class="row"><span>本人数据可导出</span>'+badge(col.data_permission.own_data_export,col.data_permission.own_data_export?'开':'关')+'</div>'
+      +'<div class="row"><span>脱敏聚合同意</span>'+badge(col.data_permission.aggregate_opt_in,col.data_permission.aggregate_opt_in?'开':'关（默认）')+'</div>'
+      +'<div class="row"><span>他人原始数据</span><span>不可见（含管理员）</span></div>';
+    $('referral').innerHTML='<div class="row"><span>返佣余额（真账本）</span><b>'+col.referral.balance_points+' 点</b></div>'
+      +'<div class="row"><span>邀请人数</span><span>'+col.referral.invitees+'</span></div>'
+      +'<div class="row"><span>提现</span><span>人工批准</span></div>';
     if(p.role==='admin'){
       $('writeBody').innerHTML='<select id="tgt">'+p.users.filter(u=>u.role!=='admin').map(u=>'<option>'+u.user_id+'</option>').join('')+'</select>'
         +'<select id="feat">'+ADVANCED.map(f=>'<option value="'+f+'">'+(FEATURE_ZH[f]||f)+'</option>').join('')+'</select>'

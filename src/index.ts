@@ -30,6 +30,8 @@ import { defaultHandler } from "./routes";
 import { classifyD1DailyLimitError, dailyLimitMcpResponse, dailyLimitRestResponse } from "./lib/daily-limit";
 import { json } from "./lib/http";
 import { withSecurityHeaders } from "./lib/security-headers";
+import { inspectMembershipRequest, MembershipRateLimiter, MEMBERSHIP_PREFIX } from "./lib/membership-firewall";
+import { COCKPIT_COOKIE } from "./lib/cockpit-gate-core";
 import { ScopeWriteError, ScopeReadError } from "./lib/scope";
 
 export type { Env } from "./env";
@@ -82,6 +84,10 @@ const oauthProvider = new OAuthProvider({
   refreshTokenTTL: undefined,
 });
 
+// Per-isolate burst brake for the membership prefix (best-effort, see
+// src/lib/membership-firewall.ts); keyed by caller IP in memory only.
+const membershipLimiter = new MembershipRateLimiter(60);
+
 export default {
   fetch: async (req: Request, rawEnv: Env, ctx: ExecutionContext) => {
     // Every entries write in this Worker — capture, MCP remember/append/update/
@@ -96,6 +102,37 @@ export default {
       // (src/lib/security-headers.ts); static assets get the same set from
       // public/_headers. One choke point here covers cockpit, OAuth, MCP
       // and REST alike, including the error responses below.
+      // Membership firewall gate: packages live inside the mother, only
+      // three narrow routes face out (intent/status/webhook); every other
+      // membership path is a generic 404 with no existence leak. Session
+      // presence here is only the outer brake — real cockpit auth still
+      // runs downstream; webhook signature verification stays in the
+      // payment layer, this gate only refuses unsigned traffic.
+      if (url.pathname.toLowerCase().startsWith(MEMBERSHIP_PREFIX)) {
+        const ip = req.headers.get("cf-connecting-ip") ?? "unknown";
+        if (!membershipLimiter.check(ip)) {
+          return withSecurityHeaders(json({ ok: false, error: "rate_limited" }, 429), req.url);
+        }
+        let body: unknown;
+        if (req.method === "POST" && url.pathname === `${MEMBERSHIP_PREFIX}/intent`) {
+          body = await req.clone().json().catch(() => undefined);
+        }
+        const verdict = inspectMembershipRequest({
+          method: req.method,
+          pathname: url.pathname,
+          contentType: req.headers.get("content-type"),
+          contentLength: Number(req.headers.get("content-length")) || null,
+          hasSession: (req.headers.get("cookie") ?? "").includes(`${COCKPIT_COOKIE}=`),
+          origin: req.headers.get("origin"),
+          selfOrigin: url.origin,
+          csrfHeader: req.headers.get("x-csrf-token"),
+          signatureHeader: req.headers.get("stripe-signature") ?? req.headers.get("x-signature"),
+          body,
+        });
+        if (!verdict.allow) {
+          return withSecurityHeaders(json({ ok: false, error: verdict.reason }, verdict.status), req.url);
+        }
+      }
       if (url.pathname === "/oauth/register" && req.method === "POST") {
         const augmented = await augmentOAuthRegistrationRequest(req);
         return withSecurityHeaders(await oauthProvider.fetch(augmented, env as any, ctx), req.url);

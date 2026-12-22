@@ -190,4 +190,19 @@ describe("readStreamText()", () => {
     );
     expect(result).toBe("Auth strategy settled on JWT with short-lived refresh tokens.");
   });
+
+  it("rejects an oversize stream with no newline instead of buffering it whole", async () => {
+    // Firewall: the stream bytes are upstream-controlled; a broken or
+    // compromised stream that never sends a newline grew the line buffer
+    // (and the accumulated text) without bound in isolate memory.
+    const chunk = new Uint8Array(1024 * 1024).fill(97); // 1MiB of "a", no newline
+    const stream = streamFromChunks([chunk, chunk, chunk, chunk, chunk]);
+    await expect(readStreamText(stream)).rejects.toThrow(/too large/);
+  });
+
+  it("rejects oversize accumulated answer text across many small lines", async () => {
+    const line = `data: {"response":"${"x".repeat(64 * 1024)}"}\n`;
+    const stream = streamFromStrings(Array.from({ length: 80 }, () => line));
+    await expect(readStreamText(stream)).rejects.toThrow(/too large/);
+  });
 });

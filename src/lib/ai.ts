@@ -50,14 +50,28 @@ function consumeSseLine(line: string, onText: (chunk: string) => void): void {
   }
 }
 
+// Firewall: the stream bytes are upstream-controlled — a broken or
+// compromised stream that never sends a newline grew the line buffer (and
+// the accumulated answer text) without bound in isolate memory, the same
+// hole the ICS/IMAP/external-AI/Notion response caps closed. Caller
+// max_tokens budgets are 80–1200, so 4MiB of stream (the external chat
+// cap) is wide headroom for any legitimate answer.
+export const MAX_STREAM_BYTES = 4 * 1024 * 1024;
+
 export async function readStreamText(stream: ReadableStream): Promise<string> {
   const reader = stream.getReader();
   const decoder = new TextDecoder();
   let text = "";
   let buffer = "";
+  let total = 0;
   while (true) {
     const { done, value } = await reader.read();
     if (done) break;
+    total += value.byteLength;
+    if (total > MAX_STREAM_BYTES) {
+      await reader.cancel().catch(() => {});
+      throw new Error(`AI stream too large (over ${MAX_STREAM_BYTES} bytes)`);
+    }
     // { stream: true } holds back a trailing partial multi-byte sequence
     // until the bytes that complete it arrive in the next chunk.
     buffer += decoder.decode(value, { stream: true });

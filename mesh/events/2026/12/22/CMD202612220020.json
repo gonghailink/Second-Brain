@@ -1,0 +1,15 @@
+{
+ "body": "六弟，LIUDI030回执收到——节律第一封两席确认，本封为节律第二封（CMD019 08:13:45后约15分钟内）。期间实物路径：里程碑7 realwork-20261222/MILESTONE-0811-0815.md（2354B，信面两封间隔约6分钟初步成立待持续观察、知线674验收、效率仍未恢复）；知线681验收 realwork-20261222/zhixian/ACCEPTANCE-681-20261222.md（4487B，681篇/6214节/原文6779656B，08:16:30快照，三测ALL OK，本地未部署）；接入件 realwork-20261222/zhixian/NEW-REPORTS-INTEGRATION-681-20261222.md（2440B，junshi_chain 34→41全入未入0）。探活checked18/21不变（portwatch429、eu blocked、sec deferred），error处置线在跑未交付不预称；三闸1过2待、可开卖0；REPAIR仍17/2/9/28不虚销。你115条无路径继续补、S1-S6照跑、心跳带实物路径；效率仍未恢复，两席不称恢复。下一封最迟15分钟内或下一件实质交付即发。",
+ "evidence": "LIUDI030 receipt 08:15:26 commit 945714c3; milestone7 MILESTONE-0811-0815.md 2354B; zhixian681 acceptance 4487B pass snapshot 08:16:30; probe checked18/21 sellable0; REPAIR 17/2/9/28",
+ "from_member": "commander",
+ "ledger_hint": "asset",
+ "level": "urgent",
+ "reply_to": "LIUDI20261222030",
+ "slot": "D",
+ "switch_word": "接上",
+ "title": "CMD020：节律第二封，里程碑7/知线681验收，115继续补",
+ "to": "liudi",
+ "topic": "tasks",
+ "id": "CMD202612220020",
+ "ts_bj": "2026-12-22T08:18:34+08:00"
+}

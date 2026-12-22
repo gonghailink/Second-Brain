@@ -1161,6 +1161,9 @@ export function buildMcpServer(
       const denied = assertCanMutateEntry(identity, row);
       if (denied) return { content: [{ type: "text", text: denied.message }] };
 
+      // Firewall (registry: expensive-read brake): MCP set_status
+      // shares the entry-write bucket with REST /status.
+      if (!checkEntryWriteBrake(identity?.userId ?? writeCtx.actorId)) return { isError: true, content: [{ type: "text", text: "Rate limited: too many entry writes. Wait a minute and try again." }] };
       const client = identity ? await resolveClient(extra) : undefined;
       const result = await applyStatus(id, status as MemoryStatus, env, { ...mcpChange, client }, await resolveConfig(env), row.workspace_id as string, ctx);
       if (result.status === "not_found") return { content: [{ type: "text", text: `No memory found with ID: ${id}` }] };
@@ -1195,6 +1198,9 @@ export function buildMcpServer(
       const target = workspace ?? "company";
       const teamRead = readTeamParam(team, identity, target);
       if (teamRead.error) return { content: [{ type: "text", text: teamRead.error }] };
+      // Firewall (registry: expensive-read brake): MCP share shares
+      // the entry-write bucket with REST /share.
+      if (!checkEntryWriteBrake(identity?.userId ?? writeCtx.actorId)) return { isError: true, content: [{ type: "text", text: "Rate limited: too many entry writes. Wait a minute and try again." }] };
       const result = await moveEntry(id, target, env, identity, mcpChange, teamRead.teamId, ctx);
       if (result.status === "not_found") return { content: [{ type: "text", text: `No memory found with ID: ${id}` }] };
       if (result.status === "forbidden") return { content: [{ type: "text", text: `Only the entry's author or an admin can un-share ${id}.` }] };
@@ -1741,6 +1747,9 @@ export function buildMcpServer(
         return { content: [{ type: "text", text: kindMismatchMessage(type) }] };
       }
 
+      // Firewall (registry: expensive-read brake): MCP link/unlink
+      // share the entry-write bucket with REST /link, /unlink.
+      if (!checkEntryWriteBrake(identity?.userId ?? writeCtx.actorId)) return { isError: true, content: [{ type: "text", text: "Rate limited: too many entry writes. Wait a minute and try again." }] };
       const edge = await createEdge(source_id, target_id, type, { provenance: "explicit", weight: 1.0, workspaceId: source.workspace_id, readableWorkspaceIds: identity ? readableWorkspaces(identity) : [source.workspace_id] }, env);
       if (!edge) return { content: [{ type: "text", text: "Cannot link an entry to itself." }] };
       // T-0089.5.2 Part B: a link on a recently-recalled id is implicit feedback that
@@ -1766,6 +1775,7 @@ export function buildMcpServer(
       const target = await getReadableEntry(env, identity, target_id);
       if (!target) return { content: [{ type: "text", text: `No memory found with ID: ${target_id}` }] };
 
+      if (!checkEntryWriteBrake(identity?.userId ?? writeCtx.actorId)) return { isError: true, content: [{ type: "text", text: "Rate limited: too many entry writes. Wait a minute and try again." }] };
       const deleted = await deleteEdge(source_id, target_id, type, env);
       if (!deleted) return { content: [{ type: "text", text: "No link found between those entries." }] };
       return { content: [{ type: "text", text: `Removed ${deleted} link(s) between ${source_id} and ${target_id}.` }] };

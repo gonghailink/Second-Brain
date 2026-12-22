@@ -9,7 +9,7 @@ import { buildGraph, getConnections } from "../graph/traverse";
 import { resolveConfig } from "../config";
 import { readProjectParam } from "./project-param";
 import { maybeMarkFollowedMany } from "../recall/log";
-import { checkGraphViewBrake, expensiveReadDenyResponse } from "../lib/expensive-read-firewall";
+import { checkGraphViewBrake, checkEntryWriteBrake, expensiveReadDenyResponse } from "../lib/expensive-read-firewall";
 
 export async function handleGraphRoutes(
   request: Request,
@@ -58,6 +58,10 @@ export async function handleGraphRoutes(
       return json({ ok: false, error: kindMismatchMessage(type), code: "kind_not_allowed" }, 400);
     }
 
+    // Firewall (registry: expensive-read brake): link/unlink write
+    // edge rows per call and were left when the entry-write faces
+    // were braked; same bucket, checked after validation/reads.
+    if (!checkEntryWriteBrake(auth.userId)) return expensiveReadDenyResponse();
     const edge = await createEdge(sourceId, targetId, type, { provenance: "explicit", weight: 1.0, workspaceId: source.workspace_id, readableWorkspaceIds: readableWorkspaces(auth) }, env);
     if (!edge) return json({ ok: false, error: "Cannot link an entry to itself" }, 400);
     // T-0089.5.2 Part B: a link on a recently-recalled id is implicit feedback that
@@ -90,6 +94,7 @@ export async function handleGraphRoutes(
     const target = await getReadableEntry(env, auth, targetId);
     if (!target) return json({ ok: false, error: `No memory found with ID: ${targetId}` }, 404);
 
+    if (!checkEntryWriteBrake(auth.userId)) return expensiveReadDenyResponse();
     const deleted = await deleteEdge(sourceId, targetId, type, env);
     return json({ ok: true, deleted });
   }

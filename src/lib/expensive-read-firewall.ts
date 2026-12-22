@@ -197,7 +197,14 @@
  * trash/audit rows, undo/group reverts a page of five per call —
  * one token looping forget+restore on one entry burns the same
  * quotas. They ride the same entry-write bucket, undo/group
- * charged its page of five.
+ * charged its page of five. The remaining entry-mutation faces
+ * (REST POST /status, /share, /link, /unlink and MCP
+ * set_status/share/link/unlink) were left the same way: leaving
+ * "deprecated" re-embeds the full content and entering it deletes
+ * vectors, share runs a D1 batch (event + entry + edges) plus a
+ * Vectorize re-stamp, link/unlink insert/delete edge rows — one
+ * token looping deprecated<->canonical, personal<->company or
+ * link<->unlink burns the same quotas. They ride the same bucket.
  * Per-isolate burst brake,
  * same MembershipRateLimiter as the membership/cockpit faces;
  * distributed quota still belongs to CF edge rules (commander, unset).
@@ -479,8 +486,9 @@ export function checkImportBrake(
 
 /**
  * True when this identity may run another entry write now
- * (REST capture/append/update, forget/restore/undo and MCP
- * remember/append/update/forget/undo share this bucket;
+ * (REST capture/append/update, forget/restore/undo,
+ * status/share/link/unlink and MCP remember/append/update/
+ * forget/undo/set_status/share/link/unlink share this bucket;
  * undo/group passes its page size as cost).
  */
 export function checkEntryWriteBrake(

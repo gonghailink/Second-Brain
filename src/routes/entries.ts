@@ -590,6 +590,11 @@ export async function handleEntriesRoutes(
     if (teamRead.error) return json({ ok: false, error: teamRead.error }, 400);
 
     const id = body.id.trim();
+    // Firewall (registry: expensive-read brake): share runs a D1
+    // batch plus a Vectorize re-stamp per call and was left when
+    // the entry-write faces were braked; same bucket, checked
+    // after parameter validation.
+    if (!checkEntryWriteBrake(auth.userId)) return expensiveReadDenyResponse();
     const result = await moveEntry(id, target, env, auth, { actorId: auth.userId, channel: "rest" }, teamRead.teamId, ctx);
 
     if (result.status === "not_found") {
@@ -631,6 +636,11 @@ export async function handleEntriesRoutes(
     const denied = assertCanMutateEntry(auth, row);
     if (denied) return json({ ok: false, error: denied.message }, 403);
 
+    // Firewall (registry: expensive-read brake): leaving
+    // "deprecated" re-embeds the full content, entering it deletes
+    // vectors; status was left when the entry-write faces were
+    // braked. Same bucket, after permission checks.
+    if (!checkEntryWriteBrake(auth.userId)) return expensiveReadDenyResponse();
     const result = await applyStatus(id, status, env, { actorId: auth.userId, channel: "rest" }, await resolveConfig(env), row.workspace_id as string, ctx);
 
     if (result.status === "not_found") {

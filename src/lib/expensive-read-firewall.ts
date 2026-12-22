@@ -295,7 +295,15 @@
  * face, every member's entry count) in D1 rows read per call, on
  * any face, and none had a brake. They share one bucket at
  * 60/min (dashboard team screen and agent team checks get ample
- * room), so rotating faces cannot multiply the allowance.
+ * room), so rotating faces cannot multiply the allowance. The
+ * plain project-list faces (GET /projects without counts and the
+ * MCP `list_projects` tool) were left when only counts=1 was
+ * braked, but listProjects has no LIMIT: every project row in
+ * scope is read back per call, and project rows are
+ * member-creatable, so a large scope costs its whole project
+ * count in D1 rows read per call, on either face. They ride the
+ * project-counts bucket, so rotating plain/counts/REST/MCP cannot
+ * multiply the allowance.
  * Per-isolate burst brake,
  * same MembershipRateLimiter as the membership/cockpit faces;
  * distributed quota still belongs to CF edge rules (commander, unset).

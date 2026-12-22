@@ -28,7 +28,7 @@ import { STATUS_VALUES, type MemoryStatus } from "../memory/status";
 import { VOLATILITY_VALUES, withVolatility, type Volatility } from "../memory/volatility";
 import { WHEN_KIND_VALUES, parseExplicitWhen } from "../when/input";
 import { recallEntries } from "../recall/search";
-import { checkBriefBrake, checkPromptCapsuleBrake, checkRecallBrake, checkListingScanBrake, checkEntryWriteBrake, checkGraphViewBrake, checkEntryHistoryBrake, checkTeamDirectoryBrake } from "../lib/expensive-read-firewall";
+import { checkBriefBrake, checkPromptCapsuleBrake, checkRecallBrake, checkListingScanBrake, checkEntryWriteBrake, checkGraphViewBrake, checkEntryHistoryBrake, checkTeamDirectoryBrake, checkProjectCountsBrake } from "../lib/expensive-read-firewall";
 import { maybeMarkFollowed, maybeMarkFollowedMany } from "../recall/log";
 import { renderRecallText, memoryHeader, validityBracket, standingSection } from "../recall/render";
 import { parseSupersededBy, validitySummary } from "../recall/validity-view";
@@ -592,6 +592,14 @@ export function buildMcpServer(
       }
       const teamRead = readTeamParam(team, identity, workspace);
       if (teamRead.error) return { content: [{ type: "text", text: teamRead.error }] };
+      // Firewall (registry: expensive-read brake): listProjects has no
+      // LIMIT — every project row in scope is read back per call, the
+      // same unbounded list the plain REST face was left with when only
+      // counts=1 was braked. Shares the project-counts bucket, checked
+      // after parameter validation and ahead of the list.
+      if (!checkProjectCountsBrake(identity.userId)) {
+        return { isError: true, content: [{ type: "text", text: "Rate limited: too many project list calls. Wait a minute and try again." }] };
+      }
       const projects = await listProjects(
         env.DB,
         readScopeWorkspaces(identity, { layer: workspace, teamId: teamRead.teamId }),

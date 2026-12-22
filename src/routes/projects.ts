@@ -147,9 +147,14 @@ export async function handleProjectsRoutes(
     // Firewall (registry: expensive-read brake): counts=1 tallies up to
     // COUNTS_SCAN_LIMIT project-tagged rows per call and had no brake —
     // the same 5,000-row scan /tags?counts=1 was braked for, left open
-    // here. Per-identity, ahead of the project list and the tally; the
-    // plain project list stays unbraked.
-    if (withCounts && !checkProjectCountsBrake(auth.userId)) return expensiveReadDenyResponse();
+    // here. The plain list was left unbraked then, but listProjects has
+    // no LIMIT: every project row in scope is read back per call, and
+    // project rows are member-creatable, so a large scope costs its
+    // whole project count in D1 rows per call. Both faces now ride the
+    // project-counts bucket (MCP list_projects too), checked after
+    // parameter validation and ahead of the list/tally, so rotating
+    // plain/counts/REST/MCP cannot multiply the allowance.
+    if (!checkProjectCountsBrake(auth.userId)) return expensiveReadDenyResponse();
 
     const rows = await listProjects(env.DB, readScopeWorkspaces(auth, readOpts), {
       includeArchived: truthy(url.searchParams.get("include_archived")),

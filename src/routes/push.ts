@@ -14,7 +14,7 @@ import { readableWorkspaces, scopeWhere } from "../lib/scope";
 import { getOrCreateVapidKeys, recordPushOrigin } from "../push/vapid";
 import { toBase64Url } from "../push/base64url";
 import { newPushBudget, pushDueItems, sendTestNotification } from "../push/send";
-import { checkPushTriggerBrake, expensiveReadDenyResponse } from "../lib/expensive-read-firewall";
+import { checkEntryWriteBrake, checkPushTriggerBrake, expensiveReadDenyResponse } from "../lib/expensive-read-firewall";
 
 /** POST /push/run's results array cap — a diagnostic sample, not a full audit log. */
 const MAX_REPORTED_PUSH_RUN_RESULTS = 10;
@@ -65,6 +65,14 @@ export async function handlePushRoutes(
       return json({ ok: false, error: "subscription.endpoint and subscription.keys.{p256dh,auth} are required" }, 400);
     }
 
+    // Firewall (registry: registry-write brake): subscribe writes
+    // the push-origin KV on every call plus a subscription upsert
+    // and had no brake — one token looping fresh endpoints burns
+    // KV writes (1,000/day) and D1 writes at reconnect rate.
+    // Shared entry-write bucket, after parameter validation,
+    // before any KV/D1 write.
+    if (!checkEntryWriteBrake(auth.userId)) return expensiveReadDenyResponse();
+
     const endpointHash = await sha256Hex(body.subscription.endpoint);
     const workspaceId = auth.personalWorkspaceId;
 
@@ -99,6 +107,11 @@ export async function handlePushRoutes(
     let body: { endpoint?: string };
     try { body = await request.json(); } catch { return json({ ok: false, error: "Invalid JSON" }, 400); }
     if (!body.endpoint?.trim()) return json({ ok: false, error: "endpoint is required" }, 400);
+
+    // Firewall (registry: registry-write brake): same bucket and
+    // order as subscribe — after parameter validation, before
+    // the delete.
+    if (!checkEntryWriteBrake(auth.userId)) return expensiveReadDenyResponse();
 
     const endpointHash = await sha256Hex(body.endpoint.trim());
     const scope = scopeWhere(auth);

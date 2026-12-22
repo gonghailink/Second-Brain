@@ -18,7 +18,7 @@ import {
 } from "../projects/registry";
 import { PROJECT_TAG_PREFIX } from "../tags/system";
 import { writeContextFor } from "./capture";
-import { checkProjectCountsBrake, expensiveReadDenyResponse } from "../lib/expensive-read-firewall";
+import { checkEntryWriteBrake, checkProjectCountsBrake, expensiveReadDenyResponse } from "../lib/expensive-read-firewall";
 
 const PROJECT_PATH = /^\/projects\/([^/]+)$/;
 /** Rows the counts scan may read; past it the tally is flagged approximate. */
@@ -177,6 +177,13 @@ export async function handleProjectsRoutes(
     const writeCtx = await writeContextFor(env, auth, body.workspace, body.team);
     if (writeCtx instanceof Response) return writeCtx;
 
+    // Firewall (registry: registry-write brake): project create
+    // writes a D1 row plus an audit event and had no brake — one
+    // token looping fresh slugs burns D1 writes at reconnect
+    // rate. Shared entry-write bucket, checked after parameter
+    // and workspace validation, before the insert.
+    if (!checkEntryWriteBrake(auth.userId)) return expensiveReadDenyResponse();
+
     try {
       const row = await createProject(env.DB, writeCtx.workspaceId, {
         id: body.id as string | undefined,
@@ -208,6 +215,9 @@ export async function handleProjectsRoutes(
     for (const key of ["name", "description", "aliases", "status"] as const) {
       if (body[key] !== undefined) (patch as Record<string, unknown>)[key] = body[key];
     }
+    // Firewall (registry: registry-write brake): same bucket and
+    // order as create — after target resolution, before the write.
+    if (!checkEntryWriteBrake(auth.userId)) return expensiveReadDenyResponse();
     try {
       const row = await updateProject(env.DB, target, slug, patch);
       adminAuditEvent(env, ctx, { actorId: auth.userId, workspaceId: row.workspace_id, event: "project_updated", payload: { slug, fields: Object.keys(patch) } });
@@ -225,6 +235,10 @@ export async function handleProjectsRoutes(
     if (slug instanceof Response) return slug;
     const target = await targetWorkspace(env, auth, url, slug);
     if (target instanceof Response) return target;
+
+    // Firewall (registry: registry-write brake): same bucket and
+    // order as create — after target resolution, before the write.
+    if (!checkEntryWriteBrake(auth.userId)) return expensiveReadDenyResponse();
 
     if (!(await deleteProject(env.DB, target, slug))) return json({ ok: false, error: `unknown project "${slug}"` }, 404);
     adminAuditEvent(env, ctx, { actorId: auth.userId, workspaceId: target, event: "project_deleted", payload: { slug } });

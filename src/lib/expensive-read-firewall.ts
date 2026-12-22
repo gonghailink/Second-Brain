@@ -214,7 +214,15 @@
  * call (dismiss also deletes vectors), resurface/dismiss writes
  * KV state — so one token looping snooze with alternating dates
  * burns D1 writes at reconnect rate. They ride the same bucket,
- * patterns/resolve charged its id count.
+ * patterns/resolve charged its id count. The registry write
+ * faces (POST/PATCH/DELETE /projects, POST /push/subscribe,
+ * POST /push/unsubscribe, PATCH /config, DELETE /config/:key)
+ * were left the same way: each writes D1 rows (project row plus
+ * audit event, subscription upsert/delete) or KV state (the
+ * push origin on every subscribe, the config override blob on
+ * every patch/reset) — one token looping fresh project slugs
+ * or fresh push endpoints burns D1 writes and KV writes
+ * (1,000/day) at reconnect rate. They ride the same bucket.
  * Per-isolate burst brake,
  * same MembershipRateLimiter as the membership/cockpit faces;
  * distributed quota still belongs to CF edge rules (commander, unset).
@@ -497,7 +505,9 @@ export function checkImportBrake(
 /**
  * True when this identity may run another entry write now
  * (REST capture/append/update, forget/restore/undo,
- * status/share/link/unlink, the review-action faces and MCP
+ * status/share/link/unlink, the review-action faces, the
+ * registry write faces (projects CRUD, push subscribe/
+ * unsubscribe, config patch/reset) and MCP
  * remember/append/update/forget/undo/set_status/share/link/
  * unlink/resolve share this bucket; undo/group passes its page
  * size and patterns/resolve its id count as cost).

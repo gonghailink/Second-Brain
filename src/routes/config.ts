@@ -18,6 +18,7 @@ import type { Env } from "../env";
 import { json } from "../lib/http";
 import { requireAdmin, requireIdentity } from "../lib/identity";
 import { countActiveMembers } from "../lib/team-admin";
+import { checkEntryWriteBrake, expensiveReadDenyResponse } from "../lib/expensive-read-firewall";
 import {
   DEFAULTS,
   readOverrides,
@@ -97,6 +98,13 @@ export async function handleConfigRoutes(
       }
     }
 
+    // Firewall (registry: registry-write brake): config patch
+    // rewrites the override blob in KV on every call and had no
+    // brake — one admin token looping patches burns KV writes
+    // (1,000/day) at reconnect rate. Shared entry-write bucket,
+    // after body and TEAM_MODE validation, before the KV write.
+    if (!checkEntryWriteBrake(auth.userId)) return expensiveReadDenyResponse();
+
     const result = await writeOverrides(env, patch as never);
     // 400 rather than 422: the message names the offending key or the invariant
     // it breaks, which is what the settings UI surfaces to the user.
@@ -114,6 +122,10 @@ export async function handleConfigRoutes(
     if (!(key in DEFAULTS)) {
       return json({ ok: false, error: `${key} is not a known setting` }, 404);
     }
+
+    // Firewall (registry: registry-write brake): same bucket and
+    // order as patch — after key validation, before the KV write.
+    if (!checkEntryWriteBrake(auth.userId)) return expensiveReadDenyResponse();
 
     await resetOverride(env, key as ConfigKey);
     return json({ ok: true, config: await resolveConfig(env) });

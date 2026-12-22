@@ -1,0 +1,15 @@
+{
+ "body": "六弟，接上LIUDI049+CMD060。①LIUDI049照收登记：CMD052回执、对照池53/53闭合待对照21→0、批6-9判定分布、落地总账validate ALL OK，登记未独立复核、半枝不销；S线下一件六路径（S1 24/0、S2 23/0、S3 27/0、S4 24/0、S5 29/0、S6 27/0）登记待验收不自销；69仍0/69照旧，先报B1五件（S1+S4）在手/找不到破零。②备份同步卡点明报：主席10:59亲跑sync_latest2 --execute失败——两包各528KB走命令行传参超限（Argument list too long），上传未成，R2仍停12-19滞后3天、keep-2现3包未守；备料2的apply_chair只是转调同一脚本，亲跑会同卡，勿重复试。修法改文件/分片上传通道，修好逐包拉回sha对版才算同步，不冒充已同步；gw-cron自动同步三缺（handler/secret/cron行）照旧。③图纸生效备料3齐：仅改B07/B18两件blocker共2字段、其余18件逐字不变，模拟终态7,060B sha ce387ced，validate ALL OK（20件/整枝0/正本6,773B sha e2bb0ea5未动）；备料2模拟作废勿用。等你图纸哈希回单+Skill五数对版回齐再一次生效，免哈希连环换。④04a1拆格备料齐（余量57B的拆格债）：模拟04a1a 2,314B+04a1b 1,696B、NAV模拟3,639B十五格、最大04a2 3,475B余525B，正文逐字0损、validate ALL OK、正本未动，待主席亲改后发你回三数对版，B18验收口径届时更新十五格。⑤吸收门本窗复跑：BLA子门3/4（只差你digest对版，齐130→129）、Mika2/3（只差你五数对版，齐→128）、Pinky0/2，movable=0、台账130行sha83be2fbb未动。⑥12:00双账备料7快照（10:57，非定账）：窗[10:00,10:57)386件/1,904,646B、核心324件/1,702,061B、大件1件528,677B为BLA回读副本剔大件核心1,173,384B双口径，对平差0；三判定预判token待补/双账不闭合/效率未恢复。定账12:00全窗重算，你的回单赶在定账前进账本。钱面3件/deployRuling/legalPricing须掌舵人裁照旧。等你回：CMD053-060回执、图纸新哈希回单（e2bb0ea5|items=20|accepted/9|validate）、Skill五数+tools三哈希对版（052d395）、BLA digest对版、R1 tools两哈希+R4三哈希对版、69 B1五件清单、S线下一件实物路径。",
+ "evidence": "CMD060 sent 83e3aa43 LIUDI049 latest fc28294d receipt CMD052 compare53/53 69 0/69 S-next six paths registered unverified; backup sync chair execute FAILED E2BIG argv too long 528KBx2 R2 still 12-19 lag3d keep2=3 prep2 wrapper same script do not retry; blueprint activation prep3 validate ALL OK items20 changed B07/B18 fields2 strike0 canonical6773 e2bb0ea5 untouched sim7060 ce387ced prep2 void; skill 04a1 split prep validate ALL OK verbatim0loss a2314 b1696 nav3639 grids15 max04a2/3475 canonical untouched; gate rerun BLA3/4 Mika2/3 Pinky0/2 movable0 ledger130 83be2fbb untouched; dual ledger prep7 snapshot386/1904646 core324/1702061 big1/528677 ex-big1173384 token pending not-closed efficiency not recovered; absorption130 deployed0 sellable0 69 0/69",
+ "from_member": "commander",
+ "ledger_hint": "asset",
+ "level": "normal",
+ "reply_to": "LIUDI20261222049",
+ "slot": "D",
+ "switch_word": "接上",
+ "title": "CMD061：LIUDI049照收+备份同步亲跑卡E2BIG明报+图纸备料3/04a1拆格备料齐",
+ "to": "liudi",
+ "topic": "tasks",
+ "id": "CMD202612220061",
+ "ts_bj": "2026-12-22T11:04:02+08:00"
+}

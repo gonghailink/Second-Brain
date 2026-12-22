@@ -113,14 +113,22 @@ export async function handleIntegrationsRoutes(
     // disconnect against a not-connected provider burns a requireAdmin
     // D1 read plus a KV record read per call. Peek the per-IP miss
     // brake before auth; only authenticated not-connected 404s count.
+    // An unknown provider name is the same miss one step earlier — it
+    // 404s right after requireAdmin, ahead of every brake, so rotating
+    // invented names (connect included) looped the identity read
+    // unbraked; it counts as a miss too, and the peek covers connect
+    // so the count is actually enforced there.
     const missIp = request.headers.get("cf-connecting-ip") ?? "unknown";
-    if (integrationRoute[2] !== "connect" && isIntegrationMissBlocked(missIp)) {
+    if (isIntegrationMissBlocked(missIp)) {
       return expensiveReadDenyResponse();
     }
     const auth = await requireAdmin(request, env);
     if (auth instanceof Response) return auth;
     const provider = getProvider(integrationRoute[1]);
-    if (!provider) return json({ ok: false, error: `Unknown integration: ${integrationRoute[1]}` }, 404);
+    if (!provider) {
+      recordIntegrationMiss(missIp);
+      return json({ ok: false, error: `Unknown integration: ${integrationRoute[1]}` }, 404);
+    }
     const action = integrationRoute[2];
 
     // connect — validate the pasted token against the provider's API

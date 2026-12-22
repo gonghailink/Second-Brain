@@ -71,4 +71,37 @@ describe("integration not-connected miss brake (30/min per IP)", () => {
     const other = await worker.fetch(post("/integrations/notion/sync", "203.0.113.10"), env, ctx);
     expect(other.status).toBe(404);
   });
+
+  it("unknown-provider loop (rotating names, incl. connect) also counts as a miss", async () => {
+    sq = makeSqliteD1();
+    resetDatabaseInit();
+    await initializeDatabase({ DB: dbOf(sq) } as unknown as Env);
+    setDbReady(true);
+    const env = makeTestEnv(dbOf(sq) as any, { OAUTH_KV: makeMemoryKV() });
+    await ensureTenantBootstrap(env);
+
+    // Unauthenticated unknown-provider probes burn no allowance.
+    for (let i = 0; i < 40; i++) {
+      const res = await worker.fetch(post(`/integrations/nope-${i}/connect`, "203.0.113.11", null), env, ctx);
+      expect(res.status).toBe(401);
+    }
+
+    let deny: Response | undefined;
+    let misses = 0;
+    for (let i = 0; i < 40; i++) {
+      const action = i % 2 === 0 ? "connect" : "sync";
+      const res = await worker.fetch(post(`/integrations/nope-${i}/${action}`, "203.0.113.11"), env, ctx);
+      if (res.status === 429) { deny = res; break; }
+      expect(res.status).toBe(404);
+      misses++;
+    }
+    expect(deny, "unknown-provider loop never braked").toBeDefined();
+    expect(misses).toBeLessThanOrEqual(30);
+    expect(deny!.headers.get("Cache-Control")).toBe("private, no-store");
+    expect(deny!.headers.get("Retry-After")).toBe("60");
+    expect(deny!.headers.get("Access-Control-Allow-Origin")).toBeNull();
+
+    const other = await worker.fetch(post("/integrations/nope-0/connect", "203.0.113.12"), env, ctx);
+    expect(other.status).toBe(404);
+  });
 });

@@ -15,9 +15,11 @@ import { describe, it, expect } from "vitest";
 import {
   checkExportBrake,
   checkTagCountsBrake,
+  checkProjectCountsBrake,
   expensiveReadDenyResponse,
   EXPORT_LIMIT_PER_MINUTE,
   TAG_COUNTS_LIMIT_PER_MINUTE,
+  PROJECT_COUNTS_LIMIT_PER_MINUTE,
 } from "../../src/lib/expensive-read-firewall";
 import { MembershipRateLimiter } from "../../src/lib/membership-firewall";
 
@@ -51,6 +53,17 @@ describe("expensive-read brake", () => {
     for (let i = 0; i < EXPORT_LIMIT_PER_MINUTE; i++) checkExportBrake("usr-a", exportLimiter);
     expect(checkExportBrake("usr-a", exportLimiter)).toBe(false);
     // Default tag-counts bucket is separate state: still open.
+    expect(checkTagCountsBrake("usr-a")).toBe(true);
+  });
+
+  it("project-counts scan carries its own allowance, separate from tag counts", () => {
+    const limiter = new MembershipRateLimiter(PROJECT_COUNTS_LIMIT_PER_MINUTE);
+    for (let i = 0; i < PROJECT_COUNTS_LIMIT_PER_MINUTE; i++) {
+      expect(checkProjectCountsBrake("usr-a", limiter)).toBe(true);
+    }
+    expect(checkProjectCountsBrake("usr-a", limiter)).toBe(false);
+    expect(checkProjectCountsBrake("usr-b", limiter)).toBe(true);
+    // Default project-counts bucket is separate from tag-counts state.
     expect(checkTagCountsBrake("usr-a")).toBe(true);
   });
 

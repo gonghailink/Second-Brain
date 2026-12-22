@@ -18,6 +18,7 @@ import {
 } from "../projects/registry";
 import { PROJECT_TAG_PREFIX } from "../tags/system";
 import { writeContextFor } from "./capture";
+import { checkProjectCountsBrake, expensiveReadDenyResponse } from "../lib/expensive-read-firewall";
 
 const PROJECT_PATH = /^\/projects\/([^/]+)$/;
 /** Rows the counts scan may read; past it the tally is flagged approximate. */
@@ -142,11 +143,18 @@ export async function handleProjectsRoutes(
     const teamId = readTeamQueryParam(url, auth, layer);
     if (teamId instanceof Response) return teamId;
     const readOpts = { layer, teamId };
+    const withCounts = truthy(url.searchParams.get("counts"));
+    // Firewall (registry: expensive-read brake): counts=1 tallies up to
+    // COUNTS_SCAN_LIMIT project-tagged rows per call and had no brake —
+    // the same 5,000-row scan /tags?counts=1 was braked for, left open
+    // here. Per-identity, ahead of the project list and the tally; the
+    // plain project list stays unbraked.
+    if (withCounts && !checkProjectCountsBrake(auth.userId)) return expensiveReadDenyResponse();
 
     const rows = await listProjects(env.DB, readScopeWorkspaces(auth, readOpts), {
       includeArchived: truthy(url.searchParams.get("include_archived")),
     });
-    if (!truthy(url.searchParams.get("counts"))) {
+    if (!withCounts) {
       return json({ projects: rows.map(r => view(auth, r)) });
     }
     const { counts, approximate } = await tallyMembers(env, auth, readOpts);

@@ -231,7 +231,21 @@
  * rows plus an audit event; remove also deletes a personal
  * workspace and its entries) — one token looping fresh members
  * or profile renames burns D1 writes at reconnect rate. They
- * ride the same bucket.
+ * ride the same bucket. The AUTH_TOKEN migration faces
+ * (GET /migration/estimate, POST /migration/reembed,
+ * POST /migration/reset) are the admin batch-AI shape on the
+ * deployment credential: estimate full-scans every entry
+ * computing LENGTH(content), reembed re-embeds a 25-entry batch
+ * (embedding plus Vectorize and D1/KV writes) per call, reset
+ * deletes the ledger KV so the whole rebuild can be re-run —
+ * the requireAuth brake counts failures only, so a runaway
+ * desktop-app loop or a leaked deployment token looping reembed
+ * burns embedding quota and D1/KV writes at reconnect rate.
+ * They share one bucket at 10/min (explicit manual migration
+ * actions like the admin batch faces; a legitimate drain loop
+ * is latency-bound by its own batch), keyed on the single
+ * deployment credential so IP rotation cannot reset it.
+ * GET /migration/status is a cheap KV read and stays unbraked.
  * Per-isolate burst brake,
  * same MembershipRateLimiter as the membership/cockpit faces;
  * distributed quota still belongs to CF edge rules (commander, unset).
@@ -265,6 +279,7 @@ export const INTEGRATION_BATCH_LIMIT_PER_MINUTE = 10;
 export const IMPORT_LIMIT_UNITS_PER_MINUTE = 150;
 export const IMPORT_PAGE_UNIT_ROWS = 40;
 export const ENTRY_WRITE_LIMIT_PER_MINUTE = 120;
+export const MIGRATION_LIMIT_PER_MINUTE = 10;
 
 const exportLimiter = new MembershipRateLimiter(EXPORT_LIMIT_PER_MINUTE);
 const tagCountsLimiter = new MembershipRateLimiter(TAG_COUNTS_LIMIT_PER_MINUTE);
@@ -291,6 +306,7 @@ const announceLimiter = new MembershipRateLimiter(ANNOUNCE_LIMIT_PER_MINUTE);
 const integrationBatchLimiter = new MembershipRateLimiter(INTEGRATION_BATCH_LIMIT_PER_MINUTE);
 const importLimiter = new MembershipRateLimiter(IMPORT_LIMIT_UNITS_PER_MINUTE);
 const entryWriteLimiter = new MembershipRateLimiter(ENTRY_WRITE_LIMIT_PER_MINUTE);
+const migrationLimiter = new MembershipRateLimiter(MIGRATION_LIMIT_PER_MINUTE);
 
 /** True when this identity may run another whole-brain export now. */
 export function checkExportBrake(
@@ -529,6 +545,19 @@ export function checkEntryWriteBrake(
   limiter: MembershipRateLimiter = entryWriteLimiter,
 ): boolean {
   return limiter.check(userId, Math.max(1, cost));
+}
+
+/**
+ * True when another migration action may run now (GET
+ * /migration/estimate, POST /migration/reembed and POST
+ * /migration/reset share this bucket). Keyed on the single
+ * deployment credential — AUTH_TOKEN has no userId, and keying
+ * by IP would let rotation reset the allowance.
+ */
+export function checkMigrationBrake(
+  limiter: MembershipRateLimiter = migrationLimiter,
+): boolean {
+  return limiter.check("auth-token");
 }
 
 /** Private, no-store 429 — never cached, never the shared CORS wildcard. */

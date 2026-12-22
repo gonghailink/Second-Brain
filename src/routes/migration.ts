@@ -16,6 +16,10 @@
  */
 import type { Env } from "../env";
 import { json, requireAuth } from "../lib/http";
+import {
+  checkMigrationBrake,
+  expensiveReadDenyResponse,
+} from "../lib/expensive-read-firewall";
 import { resolveConfig } from "../config";
 import {
   clearMigration,
@@ -36,6 +40,10 @@ export async function handleMigrationRoutes(
   if (url.pathname === "/migration/estimate" && request.method === "GET") {
     const authErr = requireAuth(request, env);
     if (authErr) return authErr;
+    // Firewall (registry: expensive-read brake): estimate full-scans
+    // every entry computing LENGTH(content); checked after auth and
+    // ahead of the scan, sharing the migration bucket.
+    if (!checkMigrationBrake()) return expensiveReadDenyResponse();
 
     const cfg = await resolveConfig(env);
     const { entries, chunks } = await estimate(env);
@@ -71,6 +79,11 @@ export async function handleMigrationRoutes(
   if (url.pathname === "/migration/reembed" && request.method === "POST") {
     const authErr = requireAuth(request, env);
     if (authErr) return authErr;
+    // Firewall (registry: expensive-read brake): one batch re-embeds
+    // 25 entries (embedding + Vectorize + D1/KV writes); the
+    // requireAuth brake counts failures only, so a looping caller
+    // was unbounded. Checked after auth, ahead of the batch.
+    if (!checkMigrationBrake()) return expensiveReadDenyResponse();
 
     const cfg = await resolveConfig(env);
     const result = await runBatch(env, cfg);
@@ -83,6 +96,10 @@ export async function handleMigrationRoutes(
   if (url.pathname === "/migration/reset" && request.method === "POST") {
     const authErr = requireAuth(request, env);
     if (authErr) return authErr;
+    // Firewall (registry: expensive-read brake): reset deletes the
+    // ledger KV so the whole rebuild can be re-run; same bucket so
+    // rotating faces cannot multiply the allowance.
+    if (!checkMigrationBrake()) return expensiveReadDenyResponse();
 
     await clearMigration(env);
     return json({ ok: true });

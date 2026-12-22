@@ -28,7 +28,7 @@ import { STATUS_VALUES, type MemoryStatus } from "../memory/status";
 import { VOLATILITY_VALUES, withVolatility, type Volatility } from "../memory/volatility";
 import { WHEN_KIND_VALUES, parseExplicitWhen } from "../when/input";
 import { recallEntries } from "../recall/search";
-import { checkBriefBrake, checkRecallBrake } from "../lib/expensive-read-firewall";
+import { checkBriefBrake, checkPromptCapsuleBrake, checkRecallBrake } from "../lib/expensive-read-firewall";
 import { maybeMarkFollowed, maybeMarkFollowedMany } from "../recall/log";
 import { renderRecallText, memoryHeader, validityBracket, standingSection } from "../recall/render";
 import { parseSupersededBy, validitySummary } from "../recall/validity-view";
@@ -1213,6 +1213,13 @@ export function buildMcpServer(
             error: "Prompt Capsule retrieval requires an authenticated identity.",
           }) }],
         };
+      }
+
+      // Firewall (registry: expensive-read brake): same miss-forcing
+      // candidate scan as REST /prompt-capsules/*, shared bucket so
+      // rotating faces cannot multiply the allowance.
+      if (!checkPromptCapsuleBrake(identity.userId)) {
+        return { isError: true, content: [{ type: "text", text: "Rate limited: too many prompt capsule calls. Wait a minute and try again." }] };
       }
 
       try {

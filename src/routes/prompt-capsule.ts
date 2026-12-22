@@ -1,6 +1,7 @@
 import type { Env } from "../env";
 import { CORS_HEADERS, json, readWorkspaceParam } from "../lib/http";
 import { requireIdentity } from "../lib/identity";
+import { checkPromptCapsuleBrake, expensiveReadDenyResponse } from "../lib/expensive-read-firewall";
 import { buildPromptCapsule } from "../prompt-capsule/build";
 import { ifNoneMatchMatches } from "../prompt-capsule/etag";
 import { PROJECT_SLUG_RE } from "../tags/system";
@@ -82,6 +83,15 @@ async function handlePromptCapsuleRequest(
   // A capsule is a reusable prompt prefix, so the privacy-safe default is one
   // private workspace, never the caller's personal + every shared team union.
   const workspace = workspaceRead ?? "personal";
+  // Firewall (registry: expensive-read brake): a cache hit is one
+  // revision row plus KV, but arbitrary project ids are never cached
+  // while empty — looping them forces a candidate scan per call.
+  // Shared with MCP get_prompt_capsule so rotating faces cannot
+  // multiply the allowance; checked after parameter validation
+  // (bad input burns no allowance) and ahead of the build.
+  if (!checkPromptCapsuleBrake(auth.userId)) {
+    return withoutHeadBody(request, expensiveReadDenyResponse());
+  }
   const built = await buildPromptCapsule(env, auth, {
     kind: target.kind,
     projectId: target.kind === "project" ? target.projectId : undefined,

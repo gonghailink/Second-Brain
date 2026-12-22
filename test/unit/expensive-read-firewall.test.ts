@@ -28,6 +28,7 @@ import {
   checkGraphViewBrake,
   checkAdminBatchBrake,
   checkBriefBrake,
+  checkPromptCapsuleBrake,
   expensiveReadDenyResponse,
   EXPORT_LIMIT_PER_MINUTE,
   TAG_COUNTS_LIMIT_PER_MINUTE,
@@ -44,6 +45,7 @@ import {
   GRAPH_VIEW_LIMIT_PER_MINUTE,
   ADMIN_BATCH_LIMIT_PER_MINUTE,
   BRIEF_LIMIT_PER_MINUTE,
+  PROMPT_CAPSULE_LIMIT_PER_MINUTE,
 } from "../../src/lib/expensive-read-firewall";
 import { MembershipRateLimiter } from "../../src/lib/membership-firewall";
 
@@ -220,6 +222,17 @@ describe("expensive-read brake", () => {
     expect(checkBriefBrake("usr-b", limiter)).toBe(true);
     expect(BRIEF_LIMIT_PER_MINUTE).toBeLessThan(RECALL_LIMIT_PER_MINUTE);
     expect(checkRecallBrake("usr-a")).toBe(true);
+  });
+
+  it("prompt capsule faces share one roomy bucket, separate from brief", () => {
+    const limiter = new MembershipRateLimiter(PROMPT_CAPSULE_LIMIT_PER_MINUTE);
+    for (let i = 0; i < PROMPT_CAPSULE_LIMIT_PER_MINUTE; i++) {
+      expect(checkPromptCapsuleBrake("usr-a", limiter)).toBe(true);
+    }
+    expect(checkPromptCapsuleBrake("usr-a", limiter)).toBe(false);
+    expect(checkPromptCapsuleBrake("usr-b", limiter)).toBe(true);
+    expect(PROMPT_CAPSULE_LIMIT_PER_MINUTE).toBeGreaterThan(BRIEF_LIMIT_PER_MINUTE);
+    expect(checkBriefBrake("usr-a")).toBe(true);
   });
 
   it("deny response is 429 private no-store, Retry-After, no CORS wildcard", async () => {

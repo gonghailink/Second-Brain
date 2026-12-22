@@ -80,7 +80,16 @@
  * multiply the allowance. The MCP recall tool embeds the query and
  * runs the same semantic/keyword search as GET /recall, but only the
  * REST face was braked; it now shares the recall bucket so rotating
- * between faces cannot multiply that allowance either.
+ * between faces cannot multiply that allowance either. The prompt
+ * capsule faces (REST /prompt-capsules/* and MCP get_prompt_capsule)
+ * look cheap on a cache hit — one indexed revision row plus a KV
+ * read — but caller-chosen project ids are never cached while empty,
+ * so looping arbitrary ids forces a cache miss and a candidate scan
+ * over the workspace's capsule-tagged rows on every call, on either
+ * face, with no brake. They share one bucket at 120/min: a gateway
+ * revalidating a stable prompt prefix with ETags gets ample room,
+ * while a miss-forcing loop is bounded and rotating faces cannot
+ * multiply the allowance.
  * Per-isolate burst brake,
  * same MembershipRateLimiter as the membership/cockpit faces;
  * distributed quota still belongs to CF edge rules (commander, unset).
@@ -102,6 +111,7 @@ export const DIGEST_LIMIT_PER_MINUTE = 10;
 export const GRAPH_VIEW_LIMIT_PER_MINUTE = 60;
 export const ADMIN_BATCH_LIMIT_PER_MINUTE = 10;
 export const BRIEF_LIMIT_PER_MINUTE = 30;
+export const PROMPT_CAPSULE_LIMIT_PER_MINUTE = 120;
 
 const exportLimiter = new MembershipRateLimiter(EXPORT_LIMIT_PER_MINUTE);
 const tagCountsLimiter = new MembershipRateLimiter(TAG_COUNTS_LIMIT_PER_MINUTE);
@@ -118,6 +128,7 @@ const digestLimiter = new MembershipRateLimiter(DIGEST_LIMIT_PER_MINUTE);
 const graphViewLimiter = new MembershipRateLimiter(GRAPH_VIEW_LIMIT_PER_MINUTE);
 const adminBatchLimiter = new MembershipRateLimiter(ADMIN_BATCH_LIMIT_PER_MINUTE);
 const briefLimiter = new MembershipRateLimiter(BRIEF_LIMIT_PER_MINUTE);
+const promptCapsuleLimiter = new MembershipRateLimiter(PROMPT_CAPSULE_LIMIT_PER_MINUTE);
 
 /** True when this identity may run another whole-brain export now. */
 export function checkExportBrake(
@@ -235,6 +246,14 @@ export function checkAdminBatchBrake(
 export function checkBriefBrake(
   userId: string,
   limiter: MembershipRateLimiter = briefLimiter,
+): boolean {
+  return limiter.check(userId);
+}
+
+/** True when this identity may run another prompt capsule read now. */
+export function checkPromptCapsuleBrake(
+  userId: string,
+  limiter: MembershipRateLimiter = promptCapsuleLimiter,
 ): boolean {
   return limiter.check(userId);
 }

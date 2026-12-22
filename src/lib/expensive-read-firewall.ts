@@ -356,9 +356,9 @@
  * no brake while the push subscribe/unsubscribe write faces and
  * the admin push triggers had one; it gets its own bucket at
  * 60/min (a client fetches it when enabling notifications).
- * GET /team/me also looks cheap but every call resolves config
- * from KV (handleAdminRoutes), resolves identity in D1, then
- * reads the caller's users row again, open to every member,
+ * GET /team/me also looks cheap but every call resolves identity
+ * in D1, reads the caller's users row again and resolves config
+ * from KV, open to every member,
  * with no brake while the team-directory faces around it had
  * one; it gets its own bucket at 60/min (settings/profile
  * screens read it on open). GET /migration/status was left

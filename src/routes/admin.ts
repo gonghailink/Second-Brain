@@ -62,7 +62,16 @@ export async function handleAdminRoutes(
   env: Env,
   ctx: ExecutionContext,
 ): Promise<Response | null> {
-  const cfg = await resolveConfig(env);
+  // Firewall: config resolves lazily. Only six of this handler's
+  // faces read it (team/me, team/me/default-share, stats and the
+  // vectorize/classify/insights-dry-run batch faces), but it
+  // used to resolve as the first line — before path matching, auth
+  // and every brake — so unknown paths, unauthenticated probes and
+  // brake-spent calls each paid a config KV read the brake was
+  // supposed to refuse ahead of. Memoised per request so a face
+  // reading it twice still pays once.
+  let cfgPromise: ReturnType<typeof resolveConfig> | undefined;
+  const getCfg = () => (cfgPromise ??= resolveConfig(env));
   // Team administration requires admin access; roster and workspace reads only
   // require a member identity and are scoped to that identity.
   if (url.pathname === "/team/members" && request.method === "GET") {
@@ -237,7 +246,7 @@ export async function handleAdminRoutes(
     // try/catch, the same argument GET /team/me's unreachable 404 records
     // above. If the invariant ever breaks, it should reach the 500 handler.
     await setMemberDefaultShare(env, auth.userId, body.default);
-    const orgDefault = cfg.TEAM_DEFAULT_WORKSPACE === "company" ? "company" : "personal";
+    const orgDefault = (await getCfg()).TEAM_DEFAULT_WORKSPACE === "company" ? "company" : "personal";
     const defaultShare = body.default === "inherit" ? "" : body.default;
     // Audited like the admin twin, with self: true. Where a person's captures
     // land is a visibility decision whether or not an admin made it, so the
@@ -323,7 +332,7 @@ export async function handleAdminRoutes(
     const auth = await requireIdentity(request, env);
     if (auth instanceof Response) return auth;
     // Firewall: profile read on its own bucket, checked ahead of
-    // the users-row read (config/identity reads already paid).
+    // the users-row and config reads (identity read already paid).
     if (!checkTeamMeBrake(auth.userId)) return expensiveReadDenyResponse();
     const row = await env.DB.prepare(
       `SELECT id AS userId, name, email, role FROM users WHERE id = ? AND (removed_at IS NULL OR removed_at = 0)`,
@@ -345,7 +354,7 @@ export async function handleAdminRoutes(
     // TEAM_DEFAULT_WORKSPACE is a free-text config key, so it is narrowed to the
     // enum here rather than passed through: anything that is not "company" is
     // private-by-default, matching effectiveWriteTarget's own reading of it.
-    const orgDefault = cfg.TEAM_DEFAULT_WORKSPACE === "company" ? "company" : "personal";
+    const orgDefault = (await getCfg()).TEAM_DEFAULT_WORKSPACE === "company" ? "company" : "personal";
     // Who owns the deployment, the one thing `role` cannot say. tenancy.ts
     // hashes this brain's AUTH_TOKEN into a users row with role 'admin'
     // (invariant 4), and rowToIdentity narrows role to "admin" | "member", so
@@ -645,6 +654,7 @@ export async function handleAdminRoutes(
     // last batch, this face was not. Per-identity brake ahead of any
     // scan; dashboard navigation allowance, its own bucket.
     if (!checkStatsBrake(auth.userId)) return expensiveReadDenyResponse();
+    const cfg = await getCfg();
     const graceCutoff = Date.now() - graceMs(env);
     // This route answers two different questions and they need two different
     // scopes, which is why the first query carries the scope as a CASE rather
@@ -1659,6 +1669,7 @@ export async function handleAdminRoutes(
     // share one 10/min per-identity bucket, checked before any model
     // call; rotating faces cannot multiply the allowance.
     if (!checkAdminBatchBrake(auth.userId)) return expensiveReadDenyResponse();
+    const cfg = await getCfg();
 
     const graceCutoff = Date.now() - graceMs(env);
 
@@ -1721,6 +1732,7 @@ export async function handleAdminRoutes(
     // share one 10/min per-identity bucket, checked before any model
     // call; rotating faces cannot multiply the allowance.
     if (!checkAdminBatchBrake(auth.userId)) return expensiveReadDenyResponse();
+    const cfg = await getCfg();
 
     const UNCLASSIFIED_WHERE = `tags NOT LIKE '%"status:%' AND tags NOT LIKE '%"kind:%'`;
 
@@ -1830,6 +1842,7 @@ export async function handleAdminRoutes(
     // share one 10/min per-identity bucket, checked before any model
     // call; rotating faces cannot multiply the allowance.
     if (!checkAdminBatchBrake(auth.userId)) return expensiveReadDenyResponse();
+    const cfg = await getCfg();
 
     // a.tags/b.tags added so this can apply the same D1 pair rule the weekly
     // pass applies (src/insight/weekly.ts), without them, this endpoint

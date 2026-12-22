@@ -5,6 +5,44 @@ export const SESSION_TTL_SECONDS = 7 * 24 * 3600;
 export const SESSION_KV_PREFIX = "cockpit-session:";
 export const LOGIN_RATE_LIMIT = 10; // attempts per window per IP
 export const LOGIN_RATE_WINDOW_SECONDS = 600;
+export const LOGIN_MAX_BODY_BYTES = 4096;
+export const LOGIN_MAX_TOKEN_CHARS = 512;
+
+/** Login POST face check: the login page is a same-origin browser fetch,
+ *  so a missing/foreign Origin or a non-JSON content type is not the
+ *  cockpit calling. Without this, a cross-site simple request
+ *  (text/plain, no preflight) can POST an attacker's token and plant a
+ *  session cookie in the victim's browser (login CSRF), and the body
+ *  was read unbounded before the token ever reached identity lookup. */
+export function isCockpitLoginRequest(
+  origin: string | null,
+  selfOrigin: string,
+  contentType: string | null,
+): boolean {
+  if (!origin || origin !== selfOrigin) return false;
+  const ct = (contentType ?? "").split(";")[0].trim().toLowerCase();
+  return ct === "application/json";
+}
+
+/** Strict login body: exactly one string field, bounded length. Extra
+ *  fields are refused, not ignored, same whitelist face as membership
+ *  intent; an oversized token never reaches hashing / D1 lookup. */
+export function parseLoginToken(raw: string): string | null {
+  let body: unknown;
+  try {
+    body = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  if (!body || typeof body !== "object" || Array.isArray(body)) return null;
+  const keys = Object.keys(body as Record<string, unknown>);
+  if (keys.length !== 1 || keys[0] !== "token") return null;
+  const token = (body as { token?: unknown }).token;
+  if (typeof token !== "string" || token.length === 0 || token.length > LOGIN_MAX_TOKEN_CHARS) {
+    return null;
+  }
+  return token;
+}
 
 export interface CockpitSession {
   userId: string;

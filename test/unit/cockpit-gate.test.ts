@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  LOGIN_MAX_TOKEN_CHARS,
   decideGate,
+  isCockpitLoginRequest,
+  parseLoginToken,
   parseCookie,
   parseSession,
   sessionCookieHeader,
@@ -42,5 +45,24 @@ describe("cockpit gate", () => {
     expect(parseSession('{"userId":"u","role":"member","exp":1}')).not.toBeNull();
     expect(parseSession('{"userId":"u","role":"root","exp":1}')).toBeNull();
     expect(parseSession("not-json")).toBeNull();
+  });
+  it("login face: same-origin JSON only (login CSRF / simple-request refused)", () => {
+    const self = "https://brain.example";
+    expect(isCockpitLoginRequest(self, self, "application/json")).toBe(true);
+    expect(isCockpitLoginRequest(self, self, "application/json; charset=utf-8")).toBe(true);
+    expect(isCockpitLoginRequest(null, self, "application/json")).toBe(false);
+    expect(isCockpitLoginRequest("https://evil.example", self, "application/json")).toBe(false);
+    expect(isCockpitLoginRequest(self, self, "text/plain")).toBe(false);
+    expect(isCockpitLoginRequest(self, self, null)).toBe(false);
+  });
+  it("login body: strict one-field whitelist, bounded token", () => {
+    expect(parseLoginToken('{"token":"abc"}')).toBe("abc");
+    expect(parseLoginToken('{"token":"abc","role":"admin"}')).toBeNull();
+    expect(parseLoginToken('{"token":123}')).toBeNull();
+    expect(parseLoginToken('{"token":""}')).toBeNull();
+    expect(parseLoginToken(JSON.stringify({ token: "x".repeat(LOGIN_MAX_TOKEN_CHARS + 1) }))).toBeNull();
+    expect(parseLoginToken(JSON.stringify({ token: "x".repeat(LOGIN_MAX_TOKEN_CHARS) }))).toHaveLength(LOGIN_MAX_TOKEN_CHARS);
+    expect(parseLoginToken("not-json")).toBeNull();
+    expect(parseLoginToken('["token"]')).toBeNull();
   });
 });

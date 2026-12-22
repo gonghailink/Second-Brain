@@ -2,8 +2,11 @@ import type { Env } from "../env";
 import { resolveIdentityFromToken } from "../lib/identity";
 import {
   COCKPIT_COOKIE,
+  LOGIN_MAX_BODY_BYTES,
   LOGIN_RATE_LIMIT,
   LOGIN_RATE_WINDOW_SECONDS,
+  isCockpitLoginRequest,
+  parseLoginToken,
   SESSION_KV_PREFIX,
   SESSION_TTL_SECONDS,
   clearCookieHeader,
@@ -24,6 +27,7 @@ import {
   type MembershipRouteDeps,
 } from "../lib/membership-routes-core";
 import { verifyStripeWebhookSignature } from "../lib/stripe-webhook-verify";
+import { readBodyCapped } from "../lib/membership-firewall";
 import {
   MEMBERSHIP_ADVANCED_FEATURES,
   MEMBERSHIP_BASIC_FEATURES,
@@ -110,6 +114,19 @@ async function handleLogin(request: Request, env: CockpitEnv): Promise<Response>
   }
   if (request.method !== "POST") return jsonError(405, "method_not_allowed");
 
+  // Same-origin JSON only, before any KV/D1 work: a cross-site simple
+  // request must not plant a session (login CSRF), and a non-cockpit
+  // caller gets the same uniform refusal as a bad token.
+  if (
+    !isCockpitLoginRequest(
+      request.headers.get("origin"),
+      new URL(request.url).origin,
+      request.headers.get("content-type"),
+    )
+  ) {
+    return jsonError(401, "invalid_token");
+  }
+
   // Rate limit per IP in KV; uniform invalid_token either way (no existence leak).
   const ip = request.headers.get("cf-connecting-ip") ?? "unknown";
   const rateKey = `cockpit-login-rate:${ip}`;
@@ -119,12 +136,11 @@ async function handleLogin(request: Request, env: CockpitEnv): Promise<Response>
     expirationTtl: LOGIN_RATE_WINDOW_SECONDS,
   });
 
-  let token = "";
-  try {
-    token = String(((await request.json()) as { token?: unknown }).token ?? "");
-  } catch {
-    /* fall through to invalid_token */
-  }
+  // Body measured on the actual stream and capped, strict one-field
+  // whitelist, token length bounded: an unbounded body / giant token
+  // must not reach hashing or the D1 identity lookup.
+  const raw = await readBodyCapped(request, LOGIN_MAX_BODY_BYTES);
+  const token = raw === null ? null : parseLoginToken(raw);
   const identity = token ? await resolveIdentityFromToken(token, env) : null;
   if (!identity) return jsonError(401, "invalid_token");
 
@@ -141,7 +157,7 @@ async function handleLogin(request: Request, env: CockpitEnv): Promise<Response>
   return new Response(JSON.stringify({ ok: true, role: identity.role }), {
     headers: {
       "content-type": "application/json",
-      "cache-control": "private, no-cache",
+      "cache-control": "private, no-store",
       "set-cookie": sessionCookieHeader(sessionId),
     },
   });

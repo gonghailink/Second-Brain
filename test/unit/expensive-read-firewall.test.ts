@@ -1,0 +1,65 @@
+/**
+ * Expensive-read brake firewall (registry: docs/firewall-registry/README.md).
+ *
+ * Every password face carries a failure brake and every write face a body
+ * cap, but the authenticated full-scan reads had no brake at all:
+ * GET /export runs three unbounded SELECTs (every readable entry, edge
+ * and project) and GET /tags?counts=1 scans up to 5,000 rows — one member
+ * token looping either burns D1 reads (the survival line) at whatever
+ * rate it can reconnect, from as many IPs as it likes. The brake is
+ * per-identity (keyed by userId after auth, so IP rotation does not
+ * reset it) and sits ahead of the scan; identity resolution itself is
+ * one indexed read, the scan is the expensive part.
+ */
+import { describe, it, expect } from "vitest";
+import {
+  checkExportBrake,
+  checkTagCountsBrake,
+  expensiveReadDenyResponse,
+  EXPORT_LIMIT_PER_MINUTE,
+  TAG_COUNTS_LIMIT_PER_MINUTE,
+} from "../../src/lib/expensive-read-firewall";
+import { MembershipRateLimiter } from "../../src/lib/membership-firewall";
+
+describe("expensive-read brake", () => {
+  it("allows EXPORT_LIMIT_PER_MINUTE exports per identity, then refuses", () => {
+    const limiter = new MembershipRateLimiter(EXPORT_LIMIT_PER_MINUTE);
+    for (let i = 0; i < EXPORT_LIMIT_PER_MINUTE; i++) {
+      expect(checkExportBrake("usr-a", limiter)).toBe(true);
+    }
+    expect(checkExportBrake("usr-a", limiter)).toBe(false);
+  });
+
+  it("keys by identity: another member's allowance is untouched", () => {
+    const limiter = new MembershipRateLimiter(EXPORT_LIMIT_PER_MINUTE);
+    for (let i = 0; i < EXPORT_LIMIT_PER_MINUTE; i++) checkExportBrake("usr-a", limiter);
+    expect(checkExportBrake("usr-a", limiter)).toBe(false);
+    expect(checkExportBrake("usr-b", limiter)).toBe(true);
+  });
+
+  it("tag-counts scan carries its own, roomier allowance", () => {
+    const limiter = new MembershipRateLimiter(TAG_COUNTS_LIMIT_PER_MINUTE);
+    for (let i = 0; i < TAG_COUNTS_LIMIT_PER_MINUTE; i++) {
+      expect(checkTagCountsBrake("usr-a", limiter)).toBe(true);
+    }
+    expect(checkTagCountsBrake("usr-a", limiter)).toBe(false);
+    expect(TAG_COUNTS_LIMIT_PER_MINUTE).toBeGreaterThan(EXPORT_LIMIT_PER_MINUTE);
+  });
+
+  it("export and tag-counts buckets do not drain each other", () => {
+    const exportLimiter = new MembershipRateLimiter(EXPORT_LIMIT_PER_MINUTE);
+    for (let i = 0; i < EXPORT_LIMIT_PER_MINUTE; i++) checkExportBrake("usr-a", exportLimiter);
+    expect(checkExportBrake("usr-a", exportLimiter)).toBe(false);
+    // Default tag-counts bucket is separate state: still open.
+    expect(checkTagCountsBrake("usr-a")).toBe(true);
+  });
+
+  it("deny response is 429 private no-store, Retry-After, no CORS wildcard", async () => {
+    const res = expensiveReadDenyResponse();
+    expect(res.status).toBe(429);
+    expect(res.headers.get("Cache-Control")).toBe("private, no-store");
+    expect(res.headers.get("Retry-After")).toBe("60");
+    expect(res.headers.get("Access-Control-Allow-Origin")).toBeNull();
+    expect(await res.json()).toEqual({ ok: false, error: "rate_limited" });
+  });
+});

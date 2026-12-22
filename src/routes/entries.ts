@@ -22,6 +22,7 @@ import { STATUS_VALUES, type MemoryStatus } from "../memory/status";
 import { parseSupersededBy, validitySummary } from "../recall/validity-view";
 import { getTagVocabulary } from "../tags/vocabulary";
 import { projectRowsOf } from "../projects/registry";
+import { checkExportBrake, checkTagCountsBrake, expensiveReadDenyResponse } from "../lib/expensive-read-firewall";
 import { supersededBySql } from "../memory/validity";
 
 /** Most entries GET /tags?counts=1 reads; matches the /projects counts cap. */
@@ -56,6 +57,13 @@ export async function handleEntriesRoutes(
     const counts = url.searchParams.get("counts");
     if (counts !== "1" && counts !== "true") return json(tags);
 
+    // Firewall (registry: expensive-read brake): the counts scan below
+    // reads up to TAG_COUNTS_SCAN_LIMIT rows per call and had no brake —
+    // one member token looping it burns D1 reads at reconnect rate.
+    // Per-identity, ahead of the scan; the cached vocabulary above is
+    // cheap and stays unbraked.
+    if (!checkTagCountsBrake(auth.userId)) return expensiveReadDenyResponse();
+
     // counts=1: the same tags with how many memories carry each. One bounded scan of
     // the caller's rows, tallied here; the cached vocabulary keeps the tag set and order.
     // A capped scan undercounts, so it says so in a header rather than the body shape.
@@ -87,6 +95,13 @@ export async function handleEntriesRoutes(
   if (url.pathname === "/export" && request.method === "GET") {
     const auth = await requireIdentity(request, env);
     if (auth instanceof Response) return auth;
+    // Firewall (registry: expensive-read brake): three unbounded
+    // SELECTs below dump the caller's whole readable brain per call
+    // and had no brake — one member token looping /export burns D1
+    // reads (the survival line) from as many IPs as it likes, and the
+    // per-IP failure brakes never see it because every request
+    // authenticates. Per-identity, ahead of the scan.
+    if (!checkExportBrake(auth.userId)) return expensiveReadDenyResponse();
     // A member's backup is their readable set — personal plus company — not the
     // whole deployment. Same unbounded-SELECT budget note as below applies.
     const scope = scopeWhere(auth);

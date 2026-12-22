@@ -15,7 +15,7 @@
 | 位置 | 文件 | 做什么 | 提交 | 状态 |
 |---|---|---|---|---|
 | 母体全站安全头 | `src/lib/security-headers.ts`、`public/_headers`、`src/index.ts` 唯一出口 | CSP、X-Frame DENY、nosniff、Referrer no-referrer、Permissions 全关、HSTS（https） | `9b604ecf` | 已推仓，未部署；生产根页安全头仍缺 |
-| 会员防火墙闸 | `src/lib/membership-firewall.ts` | 对外只放三条窄口：驾驶舱建购买意图、看本人会员状态、渠道签名 webhook；内部面 grant/admin/db/orders/direct_grant 通用 404，不泄存在性；客户端塞权益字段拒绝；探针路径 404；限流刹车（表有界，防 IP 喷洒涨内存）；body 上限按实际字节流测量，不信 content-length（chunked/无头不可绕）；intent 大小写路径同扫塞字段 | `e2816f90`，挂入口 `852abd1d`，字节上限加固见本册同批提交 | 已推仓，未部署 |
+| 会员防火墙闸 | `src/lib/membership-firewall.ts` | 对外只放三条窄口：驾驶舱建购买意图、看本人会员状态、渠道签名 webhook；内部面 grant/admin/db/orders/direct_grant 通用 404，不泄存在性；客户端塞权益字段拒绝；探针路径 404；限流刹车（表有界，防 IP 喷洒涨内存）；body 上限按实际字节流测量，不信 content-length（chunked/无头不可绕）；intent 大小写路径同扫塞字段 | `e2816f90`，挂入口 `852abd1d`，body 实测上限/限流有界 `66349645`，字节上限加固见本册同批提交 | 已推仓，未部署 |
 | 会员三条窄口路由 | `src/lib/membership-routes-core.ts`、`src/routes/cockpit-auth.ts` | status 只回本人；intent 目录空/价 null/无渠道 503 fail-closed，不发权益；webhook 在会话门前但无签名/无验签器 fail-closed | `fd7b5588` | 已推仓，未部署 |
 | Stripe webhook 验签 | `src/lib/stripe-webhook-verify.ts`、`src/env.ts` 的 `STRIPE_WEBHOOK_SECRET` 声明 | HMAC-SHA256、300 秒容忍、多密钥轮换、常时比较；无密钥/错签/过期全拒 | `cca99bea` | 已推仓，未注密钥，未部署；apply 未接，webhook 仍 503 |
 | 驾驶舱取票面 | `src/lib/panel-ticket-core.ts`、`public/js/panel-ticket-client.js` | 母体服务端签 5 分钟能力票，面板只拿短票；亮灯 = 会员开关 ∩ gw 角色，防假亮 | `e81ee53c`、`27d9136b`、`6fecd5db` | 已推仓，未部署；`CAPABILITY_TICKET_SECRET` 未注入母体+gw |
@@ -27,6 +27,7 @@
 | gw proxy 安全头 | `packages/proxy/src/middleware/security-headers.ts` | API 默认 CSP `default-src 'none'`、frame-ancestors none、X-Frame DENY、nosniff、Referrer、Permissions、https HSTS；错误/404/CORS 预检同带；自设头不覆盖；101 不改头 | `684f8403` | 本地提交，未推仓，未部署；生产 gw 仍 `1dbea6a0` 版 |
 | gw-admin 安全头 | `packages/admin/lib/security-headers.ts`、`packages/admin/worker.ts`、`packages/admin/next.config.mjs` | 后台 CSP、frame-ancestors none、X-Frame DENY、nosniff、Referrer、Permissions、https HSTS；剥 `x-powered-by` 框架指纹 | `cf58cc97` | 本地提交，未推仓，未部署；生产 admin 安全头仍缺 |
 | gw 验票寿命天花板 | `packages/proxy/src/routes/engines.ts` | 票寿命 ≤10 分钟、恰两段、caps 类型/数量校验、未来 iat 拒、畸形票拒 | `61084a3a` | 本地提交，未推仓，未部署 |
+| MCP 会员闸 | `packages/proxy/src/routes/engines.ts`、`mcp.ts` | MCP 面高级模块按会员开关闸，`MEMBERSHIP_GATE_MODE=off\|shadow\|enforce` 默认 off；enforce 无权益拒，team/admin 绕过 | 未提交（工作树） | 代码已测 28/28，未提交未部署；会员迁移后先 shadow 对账再 enforce |
 | gw 票面工作区绑定 | `packages/proxy/src/routes/engines.ts` | 票面 `ws` 必须验 `sub` 是该工作区成员，非成员 403；semantic 按票面工作区收窄 | `9b6c6afd` | 本地提交，未推仓，未部署 |
 
 ## 三、还没设的（明标，不冒充）

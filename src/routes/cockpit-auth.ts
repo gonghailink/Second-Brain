@@ -13,7 +13,9 @@ import {
   SESSION_KV_PREFIX,
   SESSION_TTL_SECONDS,
   clearCookieHeader,
+  cockpitLogoutLimiter,
   cockpitNavigationLimiter,
+  isCockpitSessionId,
   decideGate,
   isAdminCockpitPath,
   isCockpitPath,
@@ -278,7 +280,17 @@ export async function handleCockpitRoutes(
       return jsonError(403, "cross_origin");
     }
     const sid = parseCookie(request.headers.get("cookie"), COCKPIT_COOKIE);
-    if (sid) await cenv.OAUTH_KV.delete(SESSION_KV_PREFIX + sid);
+    // Firewall: logout deletes a KV key per call and needs no auth,
+    // so an arbitrary-sid loop burned KV deletes (free write quota
+    // 1,000/day) unbounded. Brake per IP before the delete, and only
+    // a well-formed sid (64 lowercase hex, as minted) reaches KV —
+    // absent/malformed cookies keep the same ok answer, burn no
+    // allowance, and leak no existence oracle.
+    if (isCockpitSessionId(sid)) {
+      const ip = request.headers.get("cf-connecting-ip") ?? "unknown";
+      if (!cockpitLogoutLimiter.check(ip)) return jsonError(429, "rate_limited");
+      await cenv.OAUTH_KV.delete(SESSION_KV_PREFIX + sid);
+    }
     return new Response(JSON.stringify({ ok: true }), {
       headers: {
         "content-type": "application/json",
@@ -289,7 +301,9 @@ export async function handleCockpitRoutes(
   }
 
   const sid = parseCookie(request.headers.get("cookie"), COCKPIT_COOKIE);
-  const session = sid ? parseSession(await cenv.OAUTH_KV.get(SESSION_KV_PREFIX + sid)) : null;
+  const session = isCockpitSessionId(sid)
+    ? parseSession(await cenv.OAUTH_KV.get(SESSION_KV_PREFIX + sid))
+    : null;
   const decision = decideGate(
     url.pathname,
     session,

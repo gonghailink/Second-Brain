@@ -3,6 +3,9 @@ import {
   COCKPIT_NAVIGATION_LIMIT_PER_MINUTE,
   LOGIN_MAX_TOKEN_CHARS,
   createCockpitNavigationLimiter,
+  COCKPIT_LOGOUT_LIMIT_PER_MINUTE,
+  createCockpitLogoutLimiter,
+  isCockpitSessionId,
   decideGate,
   isCockpitLoginRequest,
   isSameOriginJsonRequest,
@@ -120,5 +123,28 @@ describe("cockpit gate", () => {
     expect(limiter.check("usr-a")).toBe(true);
     t += 60_000;
     expect(limiter.check("usr-m")).toBe(true);
+  });
+  it("logout brake: 30/min per IP, separate IPs, window resets; session id is 64 lowercase hex", () => {
+    // Logout is unauthenticated by design (it kills whatever session
+    // the cookie names) and every call deleted a KV key: an arbitrary
+    // sid loop burned KV deletes (free write quota 1,000/day) at
+    // reconnect rate, no brake anywhere on the face. Login/navigation
+    // brake; logout did not. Malformed sids never reach KV at all.
+    let t = 2_000_000;
+    const limiter = createCockpitLogoutLimiter(() => t);
+    expect(COCKPIT_LOGOUT_LIMIT_PER_MINUTE).toBe(30);
+    for (let i = 0; i < 30; i++) expect(limiter.check("203.0.113.1")).toBe(true);
+    expect(limiter.check("203.0.113.1")).toBe(false);
+    expect(limiter.check("203.0.113.2")).toBe(true);
+    t += 60_000;
+    expect(limiter.check("203.0.113.1")).toBe(true);
+    expect(isCockpitSessionId("a".repeat(64))).toBe(true);
+    expect(isCockpitSessionId("0123456789abcdef".repeat(4))).toBe(true);
+    expect(isCockpitSessionId("a".repeat(63))).toBe(false);
+    expect(isCockpitSessionId("a".repeat(65))).toBe(false);
+    expect(isCockpitSessionId("A".repeat(64))).toBe(false);
+    expect(isCockpitSessionId("g".repeat(64))).toBe(false);
+    expect(isCockpitSessionId("")).toBe(false);
+    expect(isCockpitSessionId(null)).toBe(false);
   });
 });

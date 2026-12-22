@@ -25,6 +25,30 @@ export function createCockpitNavigationLimiter(
 }
 export const cockpitNavigationLimiter = createCockpitNavigationLimiter();
 
+/** Per-IP brake for cockpit logout. Logout is unauthenticated by
+ *  design (it kills whatever session the cookie names) and every call
+ *  deleted a KV key, so an arbitrary-sid loop burned KV deletes
+ *  (free write quota 1,000/day) at reconnect rate with no brake on
+ *  the face. Login brakes per IP in KV, navigation per user; logout
+ *  did neither. 30/min per IP is ample for human logouts behind a
+ *  NAT; checked only when a well-formed sid would actually delete,
+ *  so absent/malformed cookies burn no allowance and no KV.
+ *  Per-isolate best-effort, same honest limit as the other brakes. */
+export const COCKPIT_LOGOUT_LIMIT_PER_MINUTE = 30;
+export function createCockpitLogoutLimiter(
+  now: () => number = Date.now,
+): MembershipRateLimiter {
+  return new MembershipRateLimiter(COCKPIT_LOGOUT_LIMIT_PER_MINUTE, now);
+}
+export const cockpitLogoutLimiter = createCockpitLogoutLimiter();
+
+/** Session ids are minted as 32 random bytes in lowercase hex
+ *  (handleLogin). Anything else in the cookie can never name a
+ *  session, so it must not reach KV as a get/delete key at all. */
+export function isCockpitSessionId(sid: string | null): sid is string {
+  return !!sid && /^[0-9a-f]{64}$/.test(sid);
+}
+
 /** Login POST face check: the login page is a same-origin browser fetch,
  *  so a missing/foreign Origin or a non-JSON content type is not the
  *  cockpit calling. Without this, a cross-site simple request

@@ -356,6 +356,12 @@
  * no brake while the push subscribe/unsubscribe write faces and
  * the admin push triggers had one; it gets its own bucket at
  * 60/min (a client fetches it when enabling notifications).
+ * GET /team/me also looks cheap but every call resolves config
+ * from KV (handleAdminRoutes), resolves identity in D1, then
+ * reads the caller's users row again, open to every member,
+ * with no brake while the team-directory faces around it had
+ * one; it gets its own bucket at 60/min (settings/profile
+ * screens read it on open).
  * Per-isolate burst brake,
  * same MembershipRateLimiter as the membership/cockpit faces;
  * distributed quota still belongs to CF edge rules (commander, unset).
@@ -398,6 +404,7 @@ export const HEALTH_LIMIT_PER_MINUTE = 60;
 export const STATS_NIGHT_LIMIT_PER_MINUTE = 60;
 export const CONFIG_READ_LIMIT_PER_MINUTE = 60;
 export const VAPID_KEY_LIMIT_PER_MINUTE = 60;
+export const TEAM_ME_LIMIT_PER_MINUTE = 60;
 
 const exportLimiter = new MembershipRateLimiter(EXPORT_LIMIT_PER_MINUTE);
 const tagCountsLimiter = new MembershipRateLimiter(TAG_COUNTS_LIMIT_PER_MINUTE);
@@ -433,6 +440,7 @@ const healthLimiter = new MembershipRateLimiter(HEALTH_LIMIT_PER_MINUTE);
 const statsNightLimiter = new MembershipRateLimiter(STATS_NIGHT_LIMIT_PER_MINUTE);
 const configReadLimiter = new MembershipRateLimiter(CONFIG_READ_LIMIT_PER_MINUTE);
 const vapidKeyLimiter = new MembershipRateLimiter(VAPID_KEY_LIMIT_PER_MINUTE);
+const teamMeLimiter = new MembershipRateLimiter(TEAM_ME_LIMIT_PER_MINUTE);
 
 /** True when this identity may run another whole-brain export now. */
 export function checkExportBrake(
@@ -763,6 +771,14 @@ export function checkConfigReadBrake(
 export function checkVapidKeyBrake(
   userId: string,
   limiter: MembershipRateLimiter = vapidKeyLimiter,
+): boolean {
+  return limiter.check(userId);
+}
+
+/** True when this identity may run another team-me profile read now. */
+export function checkTeamMeBrake(
+  userId: string,
+  limiter: MembershipRateLimiter = teamMeLimiter,
 ): boolean {
   return limiter.check(userId);
 }

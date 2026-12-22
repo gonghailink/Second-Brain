@@ -33,7 +33,7 @@ import { adminAuditEvent } from "../lib/admin-audit";
 import { auditEvent, auditEvents, type AuditEventInput } from "../lib/audit";
 import { resolveEntryAction, applyInsightResolution } from "../memory/actions";
 import { createMember, listMembers, listRoster, listTeamWorkspaces, lookupAuditNames, removeMember, renameTeamWorkspace, rotateMemberToken, setMemberDefaultShare, setMemberProfile, setMemberSuspended, isTeamBrain, TeamAdminError } from "../lib/team-admin";
-import { checkActivityBrake, checkAdminBatchBrake, checkEntryWriteBrake, checkGraphDeepBrake, checkGraphStatsBrake, checkRecalledBrake, checkReviewQueueBrake, checkStatsBrake, checkHealthBrake, checkStatsNightBrake, checkTeamActivityBrake, checkTeamDirectoryBrake, expensiveReadDenyResponse } from "../lib/expensive-read-firewall";
+import { checkActivityBrake, checkAdminBatchBrake, checkEntryWriteBrake, checkGraphDeepBrake, checkGraphStatsBrake, checkRecalledBrake, checkReviewQueueBrake, checkStatsBrake, checkHealthBrake, checkStatsNightBrake, checkTeamActivityBrake, checkTeamDirectoryBrake, checkTeamMeBrake, expensiveReadDenyResponse } from "../lib/expensive-read-firewall";
 import { readNightSummary, type NightSummary } from "../runtime/night-summary";
 import { readWhenCursor, fetchWhenCandidates, judgeCommitment } from "../when/pass";
 import { DUE_WITHIN_MS, dueSql, parseExplicitWhen } from "../when/input";
@@ -322,6 +322,9 @@ export async function handleAdminRoutes(
   if (url.pathname === "/team/me" && request.method === "GET") {
     const auth = await requireIdentity(request, env);
     if (auth instanceof Response) return auth;
+    // Firewall: profile read on its own bucket, checked ahead of
+    // the users-row read (config/identity reads already paid).
+    if (!checkTeamMeBrake(auth.userId)) return expensiveReadDenyResponse();
     const row = await env.DB.prepare(
       `SELECT id AS userId, name, email, role FROM users WHERE id = ? AND (removed_at IS NULL OR removed_at = 0)`,
     ).bind(auth.userId).first<{ userId: string; name: string; email: string | null; role: string }>();

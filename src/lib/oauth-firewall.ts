@@ -125,6 +125,34 @@ export function recordMcpTokenFailure(
   limiter.check(oauthClientIp(request));
 }
 
+/**
+ * Entry precheck for internal-format MCP bearers: the provider treats
+ * any three-part bearer as possibly its own grant token and pays an
+ * OAUTH_KV get (`token:user:grant:id`) before resolveExternalToken
+ * ever peeks the failure brake above, so looping invented three-part
+ * tokens burned one KV read per call even after the brake was spent —
+ * the brake bounded the D1 identity lookup behind it, never the KV
+ * read in front of it. Refuse at the entry, before the provider,
+ * only for that shape (static tokens pay no provider KV read and the
+ * existing peek bounds them; no bearer keeps the provider's
+ * discovery challenge). Calibre matches the static face: failures
+ * only, and once spent even a correct token from that IP waits out
+ * the window — a legitimate OAuth client behind the same NAT waits
+ * the same minute a legitimate static-token client already did.
+ */
+export function mcpTokenFailurePrecheck(
+  request: Request,
+  pathname: string,
+  limiter: MembershipRateLimiter = mcpTokenFailureLimiter,
+): Response | null {
+  if (!isMcpApiPath(pathname)) return null;
+  const authHeader = request.headers.get("authorization");
+  if (!authHeader || !authHeader.startsWith("Bearer ")) return null;
+  if (authHeader.substring(7).split(":").length !== 3) return null;
+  if (!limiter.isBlocked(oauthClientIp(request))) return null;
+  return oauthDenyResponse(401, "invalid_token");
+}
+
 /** Peek the REST identity failure brake without counting (see above). */
 export function isRestTokenFailureBlocked(
   request: Request,

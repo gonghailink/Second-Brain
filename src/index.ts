@@ -25,7 +25,7 @@ import { resolveConfig } from "./config";
 import { resolveIdentityFromToken, secretEquals } from "./lib/identity";
 import { apiHandler } from "./mcp/handler";
 import { augmentOAuthRegistrationRequest } from "./oauth/register";
-import { capMcpRequestBody, capOAuthTokenRequest, checkOAuthRegisterBrake, checkOAuthTokenBrake, isMcpApiPath, isMcpTokenFailureBlocked, MCP_TOKEN_MAX_CHARS, oauthDenyResponse, recordMcpTokenFailure } from "./lib/oauth-firewall";
+import { capMcpRequestBody, capOAuthTokenRequest, checkOAuthRegisterBrake, checkOAuthTokenBrake, isMcpApiPath, isMcpTokenFailureBlocked, MCP_TOKEN_MAX_CHARS, mcpTokenFailurePrecheck, oauthDenyResponse, recordMcpTokenFailure } from "./lib/oauth-firewall";
 import { ensureOAuthNoExpiryMigration } from "./oauth/no-expiry-migration";
 import { defaultHandler } from "./routes";
 import { classifyD1DailyLimitError, dailyLimitMcpResponse, dailyLimitRestResponse } from "./lib/daily-limit";
@@ -190,6 +190,15 @@ export default {
           return withSecurityHeaders(oauthDenyResponse(413, "payload_too_large"), req.url);
         }
         return withSecurityHeaders(await oauthProvider.fetch(capped, env as any, ctx), req.url);
+      }
+      // Firewall: a three-part bearer makes the provider pay an OAUTH_KV
+      // get before resolveExternalToken peeks the MCP failure brake, so
+      // invented internal-format tokens burned a KV read per call even
+      // with the brake spent. Refuse that shape at the entry once spent
+      // (registry: MCP face; see mcpTokenFailurePrecheck for calibre).
+      const mcpPrecheck = mcpTokenFailurePrecheck(req, url.pathname);
+      if (mcpPrecheck) {
+        return withSecurityHeaders(mcpPrecheck, req.url);
       }
       if (isMcpApiPath(url.pathname) && req.method === "POST") {
         // Firewall: /mcp never reaches the default handler, so the REST

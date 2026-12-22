@@ -107,6 +107,14 @@
  * They share one bucket at 10/min (explicit manual live-test actions
  * like export; the hourly cron sender does not pass through here and
  * is unaffected), so rotating faces cannot multiply the allowance.
+ * The review queues (GET /patterns, GET /stale, GET /loops) are the
+ * same scan shape as standing: each runs two scoped scans per call
+ * (page plus COUNT) behind leading-wildcard tags LIKE predicates no
+ * index can serve, so every scoped entry is visited twice per call —
+ * the brief/stats/standing faces were braked one by one and these
+ * three were left. They share one bucket at 60/min (dashboard review
+ * paging across the three queues gets ample room), so rotating faces
+ * cannot multiply the allowance.
  * Per-isolate burst brake,
  * same MembershipRateLimiter as the membership/cockpit faces;
  * distributed quota still belongs to CF edge rules (commander, unset).
@@ -130,6 +138,7 @@ export const ADMIN_BATCH_LIMIT_PER_MINUTE = 10;
 export const BRIEF_LIMIT_PER_MINUTE = 30;
 export const PROMPT_CAPSULE_LIMIT_PER_MINUTE = 120;
 export const PUSH_TRIGGER_LIMIT_PER_MINUTE = 10;
+export const REVIEW_QUEUE_LIMIT_PER_MINUTE = 60;
 
 const exportLimiter = new MembershipRateLimiter(EXPORT_LIMIT_PER_MINUTE);
 const tagCountsLimiter = new MembershipRateLimiter(TAG_COUNTS_LIMIT_PER_MINUTE);
@@ -148,6 +157,7 @@ const adminBatchLimiter = new MembershipRateLimiter(ADMIN_BATCH_LIMIT_PER_MINUTE
 const briefLimiter = new MembershipRateLimiter(BRIEF_LIMIT_PER_MINUTE);
 const promptCapsuleLimiter = new MembershipRateLimiter(PROMPT_CAPSULE_LIMIT_PER_MINUTE);
 const pushTriggerLimiter = new MembershipRateLimiter(PUSH_TRIGGER_LIMIT_PER_MINUTE);
+const reviewQueueLimiter = new MembershipRateLimiter(REVIEW_QUEUE_LIMIT_PER_MINUTE);
 
 /** True when this identity may run another whole-brain export now. */
 export function checkExportBrake(
@@ -284,6 +294,17 @@ export function checkPromptCapsuleBrake(
 export function checkPushTriggerBrake(
   userId: string,
   limiter: MembershipRateLimiter = pushTriggerLimiter,
+): boolean {
+  return limiter.check(userId);
+}
+
+/**
+ * True when this identity may run another review-queue scan now
+ * (GET /patterns, /stale and /loops share this bucket).
+ */
+export function checkReviewQueueBrake(
+  userId: string,
+  limiter: MembershipRateLimiter = reviewQueueLimiter,
 ): boolean {
   return limiter.check(userId);
 }

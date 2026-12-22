@@ -33,7 +33,7 @@ import { adminAuditEvent } from "../lib/admin-audit";
 import { auditEvent, auditEvents, type AuditEventInput } from "../lib/audit";
 import { resolveEntryAction, applyInsightResolution } from "../memory/actions";
 import { createMember, listMembers, listRoster, listTeamWorkspaces, lookupAuditNames, removeMember, renameTeamWorkspace, rotateMemberToken, setMemberDefaultShare, setMemberProfile, setMemberSuspended, isTeamBrain, TeamAdminError } from "../lib/team-admin";
-import { checkActivityBrake, checkAdminBatchBrake, checkGraphDeepBrake, checkGraphStatsBrake, checkRecalledBrake, checkStatsBrake, expensiveReadDenyResponse } from "../lib/expensive-read-firewall";
+import { checkActivityBrake, checkAdminBatchBrake, checkGraphDeepBrake, checkGraphStatsBrake, checkRecalledBrake, checkReviewQueueBrake, checkStatsBrake, expensiveReadDenyResponse } from "../lib/expensive-read-firewall";
 import { readNightSummary, type NightSummary } from "../runtime/night-summary";
 import { readWhenCursor, fetchWhenCandidates, judgeCommitment } from "../when/pass";
 import { DUE_WITHIN_MS, dueSql, parseExplicitWhen } from "../when/input";
@@ -1047,6 +1047,14 @@ export async function handleAdminRoutes(
     const offset = intParam(url, "offset", { fallback: 0, min: 0 });
     if (offset instanceof Response) return offset;
 
+    // Firewall (registry: expensive-read brake): page + COUNT behind a
+    // leading-wildcard tags LIKE predicate visit every scoped entry
+    // twice per call, with no brake — the brief/stats/standing scan
+    // faces were braked and the review queues were left. Shared bucket
+    // with /stale and /loops; checked after parameter validation so
+    // bad params do not burn allowance.
+    if (!checkReviewQueueBrake(auth.userId)) return expensiveReadDenyResponse();
+
     // Scoped, like every other route that returns memory content. This queue is
     // admin-only, but "admin" does not mean "may read a member's personal
     // workspace" anywhere else in this codebase: the same token gets a 404 from
@@ -1177,6 +1185,11 @@ export async function handleAdminRoutes(
     const offset = intParam(url, "offset", { fallback: 0, min: 0 });
     if (offset instanceof Response) return offset;
 
+    // Firewall (registry: expensive-read brake): same review-queue
+    // scan shape as /patterns, shared bucket, after parameter
+    // validation so bad params do not burn allowance.
+    if (!checkReviewQueueBrake(auth.userId)) return expensiveReadDenyResponse();
+
     // Scoped for the same reason as /patterns: this queue prints memory content,
     // and an admin gets a 404 from GET /entry for a member's personal row. The
     // reviewer confirms or corrects their own claims, not a colleague's.
@@ -1255,6 +1268,11 @@ export async function handleAdminRoutes(
     if (direction !== "out" && direction !== "in" && direction !== "all") {
       return json({ ok: false, error: 'direction must be "out", "in" or "all"' }, 400);
     }
+    // Firewall (registry: expensive-read brake): same review-queue
+    // scan shape as /patterns, shared bucket, after parameter
+    // validation (limit/offset/direction) so bad params do not burn
+    // allowance.
+    if (!checkReviewQueueBrake(auth.userId)) return expensiveReadDenyResponse();
     const now = Date.now();
     const directionSql = direction === "out" ? openOutboundSql(now) : direction === "in" ? openInboundSql(now) : openLoopSql(now);
 

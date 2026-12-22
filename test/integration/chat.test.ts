@@ -62,4 +62,24 @@ describe("POST /chat", () => {
     expect(userMsg).toContain(query);
     expect(userMsg).toContain(memories);
   });
+
+  it("brakes a looping identity per minute: LLM runs stop, 429 private no-store no CORS", async () => {
+    const statuses: number[] = [];
+    let deny: Response | undefined;
+    for (let i = 0; i < 40; i++) {
+      const res = await worker.fetch(
+        req("POST", "/chat", { body: { query: "loop", memories: "m" } }),
+        env, ctx
+      );
+      statuses.push(res.status);
+      if (res.status === 429) { deny = res; break; }
+    }
+    expect(deny).toBeDefined();
+    expect(statuses.filter((s) => s === 200).length).toBeLessThanOrEqual(30);
+    expect(deny!.headers.get("Cache-Control")).toBe("private, no-store");
+    expect(deny!.headers.get("Retry-After")).toBe("60");
+    expect(deny!.headers.get("Access-Control-Allow-Origin")).toBeNull();
+    const aiMock = env.AI.run as ReturnType<typeof import("vitest").vi.fn>;
+    expect(aiMock.mock.calls.length).toBe(statuses.filter((s) => s === 200).length);
+  });
 });

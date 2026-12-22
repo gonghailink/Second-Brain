@@ -22,6 +22,7 @@ import {
   checkRecalledBrake,
   checkActivityBrake,
   checkStandingBrake,
+  checkChatBrake,
   expensiveReadDenyResponse,
   EXPORT_LIMIT_PER_MINUTE,
   TAG_COUNTS_LIMIT_PER_MINUTE,
@@ -32,6 +33,7 @@ import {
   RECALLED_LIMIT_PER_MINUTE,
   ACTIVITY_LIMIT_PER_MINUTE,
   STANDING_LIMIT_PER_MINUTE,
+  CHAT_LIMIT_PER_MINUTE,
 } from "../../src/lib/expensive-read-firewall";
 import { MembershipRateLimiter } from "../../src/lib/membership-firewall";
 
@@ -144,6 +146,17 @@ describe("expensive-read brake", () => {
     expect(checkStandingBrake("usr-b", limiter)).toBe(true);
     // Default standing bucket is separate from activity state.
     expect(checkActivityBrake("usr-a")).toBe(true);
+  });
+
+  it("chat LLM inference carries its own allowance, separate from standing", () => {
+    const limiter = new MembershipRateLimiter(CHAT_LIMIT_PER_MINUTE);
+    for (let i = 0; i < CHAT_LIMIT_PER_MINUTE; i++) {
+      expect(checkChatBrake("usr-a", limiter)).toBe(true);
+    }
+    expect(checkChatBrake("usr-a", limiter)).toBe(false);
+    expect(checkChatBrake("usr-b", limiter)).toBe(true);
+    // Default chat bucket is separate from standing state.
+    expect(checkStandingBrake("usr-a")).toBe(true);
   });
 
   it("deny response is 429 private no-store, Retry-After, no CORS wildcard", async () => {

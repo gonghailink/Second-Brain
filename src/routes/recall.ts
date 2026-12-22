@@ -16,6 +16,7 @@ import { allowanceFor, snippetOf } from "../recall/snippet";
 import { editedCanonicalAt } from "../quarantine/tags";
 import { parseSupersededBy, validitySummary } from "../recall/validity-view";
 import { parseValidityDate } from "../memory/validity";
+import { checkChatBrake, expensiveReadDenyResponse } from "../lib/expensive-read-firewall";
 
 /**
  * Add the caller's workspace predicate before ORDER BY and LIMIT.
@@ -276,10 +277,21 @@ export async function handleRecallRoutes(
   if (url.pathname === "/chat" && request.method === "POST") {
     const auth = await requireIdentity(request, env);
     if (auth instanceof Response) return auth;
+    const identity = auth;
 
     let body: { query?: string; memories?: string };
     try { body = await request.json(); } catch { return json({ ok: false, error: "Invalid JSON" }, 400); }
     if (!body.query?.trim()) return json({ ok: false, error: "query is required" }, 400);
+
+    // Firewall (registry: expensive-read brake): every call below runs a
+    // full LLM inference over caller-supplied memories. The full-scan
+    // read faces were braked one by one; this inference face had no
+    // brake at all, so one member token looping it burns Workers AI
+    // quota at reconnect rate and IP rotation does not help (every
+    // request authenticates). Per-identity 30/min (human-paced chat),
+    // after body validation (bad parameters do not burn allowance),
+    // ahead of config and the AI run.
+    if (!checkChatBrake(identity.userId)) return expensiveReadDenyResponse();
 
     // The memories arrive numbered, dated and attributed (see the client's
     // serializer in public/js/recall.js and the MCP tool's mirror of it), so

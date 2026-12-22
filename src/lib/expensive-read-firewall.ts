@@ -24,7 +24,10 @@
  * (/stats/night reads KV and stays cheap), and GET /standing searches
  * tags with instr(lower(tags), …) — no tag index can serve that
  * predicate, so every scoped entry is visited before the LIMIT, then
- * standing caches are bulk-read from KV.
+ * standing caches are bulk-read from KV. POST /chat is the same shape
+ * one layer up: every call runs a full LLM inference (env.AI.run,
+ * streamed) over caller-supplied memories, with no brake at all — the
+ * scan faces were braked one by one and the inference face was left.
  * One member token looping any burns D1
  * reads — the survival line — at reconnect rate, from as many IPs as
  * it likes; the per-IP failure brakes never see it because every
@@ -49,7 +52,11 @@
  * rides dashboard navigation the same way (60/min), its own bucket so
  * an activity loop never eats the recalled allowance. The standing
  * list rides dashboard navigation the same way (60/min), its own
- * bucket so a standing loop never eats the activity allowance.
+ * bucket so a standing loop never eats the activity allowance. Chat
+ * is human-paced dashboard conversation, so 30/min is ample for a
+ * person and bounds an inference loop to thirty LLM runs a minute
+ * per identity per isolate, its own bucket so a chat loop never eats
+ * a scan allowance.
  * Per-isolate burst brake,
  * same MembershipRateLimiter as the membership/cockpit faces;
  * distributed quota still belongs to CF edge rules (commander, unset).
@@ -65,6 +72,7 @@ export const STATS_LIMIT_PER_MINUTE = 60;
 export const RECALLED_LIMIT_PER_MINUTE = 60;
 export const ACTIVITY_LIMIT_PER_MINUTE = 60;
 export const STANDING_LIMIT_PER_MINUTE = 60;
+export const CHAT_LIMIT_PER_MINUTE = 30;
 
 const exportLimiter = new MembershipRateLimiter(EXPORT_LIMIT_PER_MINUTE);
 const tagCountsLimiter = new MembershipRateLimiter(TAG_COUNTS_LIMIT_PER_MINUTE);
@@ -75,6 +83,7 @@ const statsLimiter = new MembershipRateLimiter(STATS_LIMIT_PER_MINUTE);
 const recalledLimiter = new MembershipRateLimiter(RECALLED_LIMIT_PER_MINUTE);
 const activityLimiter = new MembershipRateLimiter(ACTIVITY_LIMIT_PER_MINUTE);
 const standingLimiter = new MembershipRateLimiter(STANDING_LIMIT_PER_MINUTE);
+const chatLimiter = new MembershipRateLimiter(CHAT_LIMIT_PER_MINUTE);
 
 /** True when this identity may run another whole-brain export now. */
 export function checkExportBrake(
@@ -144,6 +153,14 @@ export function checkActivityBrake(
 export function checkStandingBrake(
   userId: string,
   limiter: MembershipRateLimiter = standingLimiter,
+): boolean {
+  return limiter.check(userId);
+}
+
+/** True when this identity may run another /chat LLM inference now. */
+export function checkChatBrake(
+  userId: string,
+  limiter: MembershipRateLimiter = chatLimiter,
 ): boolean {
   return limiter.check(userId);
 }

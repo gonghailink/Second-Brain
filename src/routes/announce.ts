@@ -22,6 +22,49 @@ const ANNOUNCE_MEMBER_ID = "usr-e79a7487-9535-4627-9a44-2fb054c5cc0e";
 const WM_KEY = "announce:wm:v1";
 const MESH_URL = "https://gw.333200.xyz/mcp/mesh";
 
+// Firewall (registry: announce mesh response body cap): the mesh
+// endpoint is our own gateway, but the reply bytes are still
+// upstream-controlled and only checked for "stored" — an unbounded
+// resp.text() buffered a huge (or endless) body whole into isolate
+// memory on every poke, the same shape capped on the ICS/IMAP/
+// external-AI/Notion/Workers-AI faces. The real ack is a small
+// JSON-RPC/SSE reply, far under this cap. An over-cap reply fails
+// the publish and does not advance the watermark, so the next
+// scheduled poke retries.
+export const MAX_ANNOUNCE_RESPONSE_BYTES = 64 * 1024;
+
+async function readAnnounceBody(resp: Response): Promise<string | null> {
+  const declared = Number(resp.headers?.get?.("content-length"));
+  if (Number.isFinite(declared) && declared > MAX_ANNOUNCE_RESPONSE_BYTES) {
+    await resp.body?.cancel().catch(() => {});
+    return null;
+  }
+  if (!resp.body) {
+    const text = await resp.text();
+    return new TextEncoder().encode(text).byteLength > MAX_ANNOUNCE_RESPONSE_BYTES ? null : text;
+  }
+  const reader = resp.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > MAX_ANNOUNCE_RESPONSE_BYTES) {
+      await reader.cancel().catch(() => {});
+      return null;
+    }
+    chunks.push(value);
+  }
+  const merged = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    merged.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder().decode(merged);
+}
+
 // The tier event lists live as literals in the two SQL statements below.
 // Strongest verb wins when one entry has several events in the window.
 const RT_PRIORITY = ["purged", "deleted", "held", "released", "shared", "unshared", "created"];
@@ -203,8 +246,8 @@ export async function handleAnnounceRoutes(
       params: { name: "mesh_publish", arguments: { body, topic: "brain-activity", level: "routine" } },
     }),
   });
-  const text = await resp.text();
-  if (!resp.ok || !text.includes("stored")) {
+  const text = await readAnnounceBody(resp);
+  if (!resp.ok || text === null || !text.includes("stored")) {
     return json({ ok: false, error: `announce: mesh publish failed HTTP ${resp.status}` }, 502);
   }
 

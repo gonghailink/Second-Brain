@@ -13,7 +13,11 @@
  * (the route comment says manual audit, do not poll — but nothing
  * enforced that), and GET /stats runs three full-corpus scans per
  * call — a corpus-wide summary aggregate plus two json_each tag
- * expansions — then up to ten LIKE probes for digest candidates.
+ * expansions — then up to ten LIKE probes for digest candidates, and
+ * GET /stats/recalled runs two scoped scans with no recall_count index:
+ * an ORDER BY recall_count sort of the caller's rows plus a SUM over
+ * the same set (the route comment accepts that cost once per dashboard
+ * open, but nothing bounded a loop).
  * One member token looping any burns D1
  * reads — the survival line — at reconnect rate, from as many IPs as
  * it likes; the per-IP failure brakes never see it because every
@@ -32,7 +36,9 @@
  * its own bucket so a deep run never eats the histogram allowance
  * and a histogram loop never eats the audit's. The /stats summary
  * rides dashboard navigation the same way (60/min), its own bucket
- * so a stats loop never eats the graph allowance. Per-isolate burst brake,
+ * so a stats loop never eats the graph allowance. The recalled panel
+ * rides dashboard navigation the same way (60/min), its own bucket so
+ * a recalled loop never eats the stats allowance. Per-isolate burst brake,
  * same MembershipRateLimiter as the membership/cockpit faces;
  * distributed quota still belongs to CF edge rules (commander, unset).
  */
@@ -44,6 +50,7 @@ export const PROJECT_COUNTS_LIMIT_PER_MINUTE = 60;
 export const GRAPH_STATS_LIMIT_PER_MINUTE = 60;
 export const GRAPH_DEEP_LIMIT_PER_MINUTE = 10;
 export const STATS_LIMIT_PER_MINUTE = 60;
+export const RECALLED_LIMIT_PER_MINUTE = 60;
 
 const exportLimiter = new MembershipRateLimiter(EXPORT_LIMIT_PER_MINUTE);
 const tagCountsLimiter = new MembershipRateLimiter(TAG_COUNTS_LIMIT_PER_MINUTE);
@@ -51,6 +58,7 @@ const projectCountsLimiter = new MembershipRateLimiter(PROJECT_COUNTS_LIMIT_PER_
 const graphStatsLimiter = new MembershipRateLimiter(GRAPH_STATS_LIMIT_PER_MINUTE);
 const graphDeepLimiter = new MembershipRateLimiter(GRAPH_DEEP_LIMIT_PER_MINUTE);
 const statsLimiter = new MembershipRateLimiter(STATS_LIMIT_PER_MINUTE);
+const recalledLimiter = new MembershipRateLimiter(RECALLED_LIMIT_PER_MINUTE);
 
 /** True when this identity may run another whole-brain export now. */
 export function checkExportBrake(
@@ -96,6 +104,14 @@ export function checkGraphDeepBrake(
 export function checkStatsBrake(
   userId: string,
   limiter: MembershipRateLimiter = statsLimiter,
+): boolean {
+  return limiter.check(userId);
+}
+
+/** True when this identity may run another /stats/recalled scan now. */
+export function checkRecalledBrake(
+  userId: string,
+  limiter: MembershipRateLimiter = recalledLimiter,
 ): boolean {
   return limiter.check(userId);
 }

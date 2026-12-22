@@ -19,6 +19,7 @@ import {
   checkGraphStatsBrake,
   checkGraphDeepBrake,
   checkStatsBrake,
+  checkRecalledBrake,
   expensiveReadDenyResponse,
   EXPORT_LIMIT_PER_MINUTE,
   TAG_COUNTS_LIMIT_PER_MINUTE,
@@ -26,6 +27,7 @@ import {
   GRAPH_STATS_LIMIT_PER_MINUTE,
   GRAPH_DEEP_LIMIT_PER_MINUTE,
   STATS_LIMIT_PER_MINUTE,
+  RECALLED_LIMIT_PER_MINUTE,
 } from "../../src/lib/expensive-read-firewall";
 import { MembershipRateLimiter } from "../../src/lib/membership-firewall";
 
@@ -105,6 +107,17 @@ describe("expensive-read brake", () => {
     expect(checkStatsBrake("usr-b", limiter)).toBe(true);
     // Default stats bucket is separate from graph-stats state.
     expect(checkGraphStatsBrake("usr-a")).toBe(true);
+  });
+
+  it("stats-recalled scan carries its own allowance, separate from stats", () => {
+    const limiter = new MembershipRateLimiter(RECALLED_LIMIT_PER_MINUTE);
+    for (let i = 0; i < RECALLED_LIMIT_PER_MINUTE; i++) {
+      expect(checkRecalledBrake("usr-a", limiter)).toBe(true);
+    }
+    expect(checkRecalledBrake("usr-a", limiter)).toBe(false);
+    expect(checkRecalledBrake("usr-b", limiter)).toBe(true);
+    // Default recalled bucket is separate from stats state.
+    expect(checkStatsBrake("usr-a")).toBe(true);
   });
 
   it("deny response is 429 private no-store, Retry-After, no CORS wildcard", async () => {

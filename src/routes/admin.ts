@@ -33,7 +33,7 @@ import { adminAuditEvent } from "../lib/admin-audit";
 import { auditEvent, auditEvents, type AuditEventInput } from "../lib/audit";
 import { resolveEntryAction, applyInsightResolution } from "../memory/actions";
 import { createMember, listMembers, listRoster, listTeamWorkspaces, lookupAuditNames, removeMember, renameTeamWorkspace, rotateMemberToken, setMemberDefaultShare, setMemberProfile, setMemberSuspended, isTeamBrain, TeamAdminError } from "../lib/team-admin";
-import { checkGraphDeepBrake, checkGraphStatsBrake, checkStatsBrake, expensiveReadDenyResponse } from "../lib/expensive-read-firewall";
+import { checkGraphDeepBrake, checkGraphStatsBrake, checkRecalledBrake, checkStatsBrake, expensiveReadDenyResponse } from "../lib/expensive-read-firewall";
 import { readNightSummary, type NightSummary } from "../runtime/night-summary";
 import { readWhenCursor, fetchWhenCandidates, judgeCommitment } from "../when/pass";
 import { DUE_WITHIN_MS, dueSql, parseExplicitWhen } from "../when/input";
@@ -889,6 +889,14 @@ export async function handleAdminRoutes(
 
     const limit = intParam(url, "limit", { fallback: 5, min: 1, max: 20 });
     if (limit instanceof Response) return limit;
+
+    // Firewall (registry: expensive-read brake): no recall_count index,
+    // so both queries below scan/sort the caller's scoped rows — the
+    // /stats sibling was braked last batch, this face was not.
+    // Per-identity brake ahead of any scan (parameter validation first,
+    // so a bad limit does not burn allowance); dashboard navigation
+    // allowance, its own bucket.
+    if (!checkRecalledBrake(auth.userId)) return expensiveReadDenyResponse();
 
     const scope = scopeWhere(auth);
     // Same exclusions as /stats' digest-candidate query above: rollups,

@@ -291,4 +291,10 @@ export class MembershipRateLimiter {
     cur.count += cost;
     return cur.count <= this.limitPerMinute;
   }
+  /** Forget a key's window (cockpit login success, mirroring the KV
+   *  counter delete there) so a shared-NAT success does not leave the
+   *  next legitimate login throttled by earlier attempts. */
+  reset(key: string): void {
+    this.hits.delete(key);
+  }
 }

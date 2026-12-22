@@ -13,6 +13,7 @@ import {
   SESSION_KV_PREFIX,
   SESSION_TTL_SECONDS,
   clearCookieHeader,
+  cockpitLoginLimiter,
   cockpitLogoutLimiter,
   cockpitNavigationLimiter,
   cockpitSessionMissLimiter,
@@ -136,8 +137,14 @@ async function handleLogin(request: Request, env: CockpitEnv): Promise<Response>
     return jsonError(401, "invalid_token");
   }
 
-  // Rate limit per IP in KV; uniform invalid_token either way (no existence leak).
+  // Firewall: in-memory pre-brake counted synchronously before any
+  // KV work — the KV counter below costs a get + put per attempt,
+  // spent-allowance attempts still paid the get per request, and its
+  // get-then-put is non-atomic under a concurrent burst. Same
+  // allowance, same uniform invalid_token; KV stays cross-isolate.
   const ip = request.headers.get("cf-connecting-ip") ?? "unknown";
+  if (!cockpitLoginLimiter.check(ip)) return jsonError(429, "invalid_token");
+  // Rate limit per IP in KV; uniform invalid_token either way (no existence leak).
   const rateKey = `cockpit-login-rate:${ip}`;
   const attempts = Number((await env.OAUTH_KV.get(rateKey)) ?? "0");
   if (attempts >= LOGIN_RATE_LIMIT) return jsonError(429, "invalid_token");
@@ -163,6 +170,7 @@ async function handleLogin(request: Request, env: CockpitEnv): Promise<Response>
     { expirationTtl: SESSION_TTL_SECONDS },
   );
   await env.OAUTH_KV.delete(rateKey);
+  cockpitLoginLimiter.reset(ip);
   return new Response(JSON.stringify({ ok: true, role: identity.role }), {
     headers: {
       "content-type": "application/json",

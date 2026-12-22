@@ -61,6 +61,26 @@ export function createCockpitSessionMissLimiter(
 }
 export const cockpitSessionMissLimiter = createCockpitSessionMissLimiter();
 
+/** Per-IP in-memory pre-brake for cockpit login attempts, ahead of
+ *  the KV counter. The KV brake itself costs a get + put per attempt,
+ *  attempts past the spent allowance still pay the get per request at
+ *  reconnect rate, and its get-then-put counter is non-atomic — a
+ *  concurrent burst all reads the same count and sails past the
+ *  10-attempt allowance into the D1 identity lookup. Counting
+ *  synchronously here (before any await) bounds the KV traffic and
+ *  closes the intra-isolate race at the same allowance; the KV
+ *  counter stays as the cross-isolate backstop (10 per 10 minutes),
+ *  and success resets both, as the route already deletes the KV
+ *  counter on success. Per-isolate best-effort, same honest limit as
+ *  the other brakes. */
+export const COCKPIT_LOGIN_LIMIT_PER_MINUTE = LOGIN_RATE_LIMIT;
+export function createCockpitLoginLimiter(
+  now: () => number = Date.now,
+): MembershipRateLimiter {
+  return new MembershipRateLimiter(COCKPIT_LOGIN_LIMIT_PER_MINUTE, now);
+}
+export const cockpitLoginLimiter = createCockpitLoginLimiter();
+
 /** Session ids are minted as 32 random bytes in lowercase hex
  *  (handleLogin). Anything else in the cookie can never name a
  *  session, so it must not reach KV as a get/delete key at all. */

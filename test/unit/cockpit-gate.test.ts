@@ -7,6 +7,8 @@ import {
   createCockpitLogoutLimiter,
   COCKPIT_SESSION_MISS_LIMIT_PER_MINUTE,
   createCockpitSessionMissLimiter,
+  COCKPIT_LOGIN_LIMIT_PER_MINUTE,
+  createCockpitLoginLimiter,
   isCockpitSessionId,
   decideGate,
   isCockpitLoginRequest,
@@ -165,5 +167,27 @@ describe("cockpit gate", () => {
     expect(limiter.isBlocked("203.0.113.2")).toBe(false);
     t += 60_000;
     expect(limiter.isBlocked("203.0.113.1")).toBe(false);
+  });
+  it("login pre-brake: 10 attempts/min per IP counted synchronously before KV, reset on success", () => {
+    // The login brake itself lives in KV: every attempt pays a KV
+    // get + put, attempts past the spent allowance still pay the get
+    // per request at reconnect rate, and the get-then-put counter is
+    // non-atomic — a concurrent burst all reads the same count and
+    // sails past the 10-attempt allowance into the D1 identity
+    // lookup. An in-memory pre-brake counted synchronously (before
+    // any await) bounds the KV traffic and closes the intra-isolate
+    // race at the same allowance; the KV counter stays as the
+    // cross-isolate backstop, and success resets both (the route
+    // already deletes the KV counter on success).
+    let t = 4_000_000;
+    const limiter = createCockpitLoginLimiter(() => t);
+    expect(COCKPIT_LOGIN_LIMIT_PER_MINUTE).toBe(10);
+    for (let i = 0; i < 10; i++) expect(limiter.check("203.0.113.1")).toBe(true);
+    expect(limiter.check("203.0.113.1")).toBe(false);
+    expect(limiter.check("203.0.113.2")).toBe(true);
+    limiter.reset("203.0.113.1");
+    expect(limiter.check("203.0.113.1")).toBe(true);
+    t += 60_000;
+    expect(limiter.check("203.0.113.1")).toBe(true);
   });
 });

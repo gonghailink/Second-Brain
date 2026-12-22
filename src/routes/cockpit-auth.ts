@@ -290,13 +290,26 @@ export async function handleCockpitRoutes(
         return jsonError(404, "not_found");
       }
       if (url.pathname.startsWith("/cockpit/api/")) {
+        // Effective session from the users row, same re-read as ticket
+        // minting and membership status/intent: the generic call face
+        // reaches state-changing whitelist methods (membership
+        // set_entitlement is admin-only by session role), so a frozen
+        // account or a demoted admin must not keep acting on the 7-day
+        // login snapshot until expiry. Resolver fault fails closed.
+        let effective: CockpitSession | null;
+        try {
+          const row = await cenv.DB.prepare(
+            `SELECT role, suspended, removed_at FROM users WHERE id = ? LIMIT 1`,
+          )
+            .bind(decision.session.userId)
+            .first<{ role: string; suspended: number; removed_at: number | null }>();
+          effective = resolveTicketSession(decision.session, row);
+        } catch {
+          return jsonError(503, "cockpit_backend_unavailable");
+        }
+        if (!effective) return jsonError(403, "account_frozen");
         const backends = buildCockpitBackends(cenv);
-        const apiRes = await handleCockpitApi(
-          request,
-          url,
-          decision.session,
-          backends,
-        );
+        const apiRes = await handleCockpitApi(request, url, effective, backends);
         if (apiRes) return apiRes;
       }
       const res = await cenv.ASSETS.fetch(request);

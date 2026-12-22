@@ -16,7 +16,7 @@ function req(path: string, init?: RequestInit): Request {
 function call(body: unknown): Request {
   return req("/cockpit/api/call", {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    headers: { "content-type": "application/json", origin: "https://brain.example" },
     body: JSON.stringify(body),
   });
 }
@@ -97,6 +97,52 @@ describe("cockpit UI production API", () => {
       health,
     );
     expect(r!.status).toBe(404);
+  });
+
+
+  it("call face: missing/foreign Origin or non-JSON refused before backend", async () => {
+    let ran = false;
+    const backends = { health: { check: async () => { ran = true; return { ok: true }; } } };
+    const url = new URL("https://brain.example/cockpit/api/call");
+    const body = JSON.stringify({ column: "health", method: "check" });
+    const headerSets: Record<string, string>[] = [
+      { "content-type": "application/json" },
+      { "content-type": "application/json", origin: "https://evil.example" },
+      { "content-type": "text/plain", origin: "https://brain.example" },
+    ];
+    for (const headers of headerSets) {
+      const r = await handleCockpitApi(
+        req("/cockpit/api/call", { method: "POST", headers, body }),
+        url, session, backends,
+      );
+      expect(r!.status).toBe(403);
+      expect(r!.headers.get("cache-control")).toBe("private, no-store");
+    }
+    expect(ran).toBe(false);
+  });
+
+  it("call face: oversized body, unknown field, bad args refused", async () => {
+    const url = new URL("https://brain.example/cockpit/api/call");
+    const big = await handleCockpitApi(
+      call({ column: "health", method: "check", args: ["x".repeat(70_000)] }),
+      url, session, health,
+    );
+    expect(big!.status).toBe(413);
+    const smuggled = await handleCockpitApi(
+      call({ column: "health", method: "check", role: "admin" }),
+      url, session, health,
+    );
+    expect(smuggled!.status).toBe(400);
+    const badArgs = await handleCockpitApi(
+      call({ column: "health", method: "check", args: "nope" }),
+      url, session, health,
+    );
+    expect(badArgs!.status).toBe(400);
+    const manyArgs = await handleCockpitApi(
+      call({ column: "health", method: "check", args: Array(17).fill(1) }),
+      url, session, health,
+    );
+    expect(manyArgs!.status).toBe(400);
   });
 
   it("non-API cockpit paths untouched (static assets keep serving)", async () => {

@@ -8,6 +8,10 @@
 // with a real injected backend.
 import type { CockpitSession } from "./cockpit-gate-core";
 import { buildMotherPanelData } from "./mother-panel-core";
+import { readBodyCapped } from "./membership-firewall";
+
+export const COCKPIT_CALL_MAX_BODY_BYTES = 65_536;
+export const COCKPIT_CALL_MAX_ARGS = 16;
 
 export const UI_WHITELIST: Record<string, readonly string[]> = {
   "admin-superset": ["can_use", "superset_check", "audit_log"],
@@ -44,7 +48,7 @@ function json(status: number, body: unknown): Response {
     status,
     headers: {
       "content-type": "application/json",
-      "cache-control": "private, no-cache",
+      "cache-control": "private, no-store",
     },
   });
 }
@@ -85,11 +89,44 @@ export async function handleCockpitApi(
   }
 
   if (url.pathname === "/cockpit/api/call" && request.method === "POST") {
+    // Same-origin JSON only, before any backend runs: this face can call
+    // state-changing whitelist methods (membership set_entitlement,
+    // set_data_permission, erp advance, ...), so it gets the same face
+    // as login/intent — a browser POST always carries Origin, a missing
+    // or foreign one is not the cockpit, and a text/plain simple request
+    // must not reach a backend on the session cookie alone.
+    const ct = (request.headers.get("content-type") ?? "")
+      .split(";")[0]
+      .trim()
+      .toLowerCase();
+    if (request.headers.get("origin") !== url.origin || ct !== "application/json") {
+      return json(403, { ok: false, error: "cross_origin" });
+    }
+    // Body measured on the actual stream and capped, strict top-level
+    // whitelist: request.json() read unbounded, and unknown fields were
+    // ignored — a giant body must not reach JSON parsing / backends, and
+    // a smuggled field (session/role/...) is refused, not dropped.
+    const raw = await readBodyCapped(request, COCKPIT_CALL_MAX_BODY_BYTES);
+    if (raw === null) return json(413, { ok: false, error: "body_too_large" });
     let d: { column?: unknown; method?: unknown; args?: unknown };
     try {
-      d = (await request.json()) as typeof d;
+      d = JSON.parse(raw) as typeof d;
     } catch {
       return json(400, { ok: false, error: "bad_json" });
+    }
+    if (!d || typeof d !== "object" || Array.isArray(d)) {
+      return json(400, { ok: false, error: "bad_body" });
+    }
+    for (const key of Object.keys(d)) {
+      if (key !== "column" && key !== "method" && key !== "args") {
+        return json(400, { ok: false, error: `unknown_field:${key}` });
+      }
+    }
+    if (
+      d.args !== undefined &&
+      (!Array.isArray(d.args) || d.args.length > COCKPIT_CALL_MAX_ARGS)
+    ) {
+      return json(400, { ok: false, error: "bad_args" });
     }
     const column = typeof d?.column === "string" ? d.column : "";
     const method = typeof d?.method === "string" ? d.method : "";

@@ -17,7 +17,11 @@
  * GET /stats/recalled runs two scoped scans with no recall_count index:
  * an ORDER BY recall_count sort of the caller's rows plus a SUM over
  * the same set (the route comment accepts that cost once per dashboard
- * open, but nothing bounded a loop).
+ * open, but nothing bounded a loop), and GET /stats/activity GROUP BYs
+ * source and day over a window of up to 365 days — the index seeks the
+ * workspace, but every entry created in the window is still visited and
+ * grouped per call, the last unbraked face of the /stats family
+ * (/stats/night reads KV and stays cheap).
  * One member token looping any burns D1
  * reads — the survival line — at reconnect rate, from as many IPs as
  * it likes; the per-IP failure brakes never see it because every
@@ -38,7 +42,9 @@
  * rides dashboard navigation the same way (60/min), its own bucket
  * so a stats loop never eats the graph allowance. The recalled panel
  * rides dashboard navigation the same way (60/min), its own bucket so
- * a recalled loop never eats the stats allowance. Per-isolate burst brake,
+ * a recalled loop never eats the stats allowance. The activity series
+ * rides dashboard navigation the same way (60/min), its own bucket so
+ * an activity loop never eats the recalled allowance. Per-isolate burst brake,
  * same MembershipRateLimiter as the membership/cockpit faces;
  * distributed quota still belongs to CF edge rules (commander, unset).
  */
@@ -51,6 +57,7 @@ export const GRAPH_STATS_LIMIT_PER_MINUTE = 60;
 export const GRAPH_DEEP_LIMIT_PER_MINUTE = 10;
 export const STATS_LIMIT_PER_MINUTE = 60;
 export const RECALLED_LIMIT_PER_MINUTE = 60;
+export const ACTIVITY_LIMIT_PER_MINUTE = 60;
 
 const exportLimiter = new MembershipRateLimiter(EXPORT_LIMIT_PER_MINUTE);
 const tagCountsLimiter = new MembershipRateLimiter(TAG_COUNTS_LIMIT_PER_MINUTE);
@@ -59,6 +66,7 @@ const graphStatsLimiter = new MembershipRateLimiter(GRAPH_STATS_LIMIT_PER_MINUTE
 const graphDeepLimiter = new MembershipRateLimiter(GRAPH_DEEP_LIMIT_PER_MINUTE);
 const statsLimiter = new MembershipRateLimiter(STATS_LIMIT_PER_MINUTE);
 const recalledLimiter = new MembershipRateLimiter(RECALLED_LIMIT_PER_MINUTE);
+const activityLimiter = new MembershipRateLimiter(ACTIVITY_LIMIT_PER_MINUTE);
 
 /** True when this identity may run another whole-brain export now. */
 export function checkExportBrake(
@@ -112,6 +120,14 @@ export function checkStatsBrake(
 export function checkRecalledBrake(
   userId: string,
   limiter: MembershipRateLimiter = recalledLimiter,
+): boolean {
+  return limiter.check(userId);
+}
+
+/** True when this identity may run another /stats/activity window scan now. */
+export function checkActivityBrake(
+  userId: string,
+  limiter: MembershipRateLimiter = activityLimiter,
 ): boolean {
   return limiter.check(userId);
 }

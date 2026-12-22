@@ -33,7 +33,7 @@ import { adminAuditEvent } from "../lib/admin-audit";
 import { auditEvent, auditEvents, type AuditEventInput } from "../lib/audit";
 import { resolveEntryAction, applyInsightResolution } from "../memory/actions";
 import { createMember, listMembers, listRoster, listTeamWorkspaces, lookupAuditNames, removeMember, renameTeamWorkspace, rotateMemberToken, setMemberDefaultShare, setMemberProfile, setMemberSuspended, isTeamBrain, TeamAdminError } from "../lib/team-admin";
-import { checkGraphDeepBrake, checkGraphStatsBrake, checkRecalledBrake, checkStatsBrake, expensiveReadDenyResponse } from "../lib/expensive-read-firewall";
+import { checkActivityBrake, checkGraphDeepBrake, checkGraphStatsBrake, checkRecalledBrake, checkStatsBrake, expensiveReadDenyResponse } from "../lib/expensive-read-firewall";
 import { readNightSummary, type NightSummary } from "../runtime/night-summary";
 import { readWhenCursor, fetchWhenCandidates, judgeCommitment } from "../when/pass";
 import { DUE_WITHIN_MS, dueSql, parseExplicitWhen } from "../when/input";
@@ -842,6 +842,14 @@ export async function handleAdminRoutes(
 
     const days = intParam(url, "days", { fallback: 90, min: 7, max: 365 });
     if (days instanceof Response) return days;
+
+    // Firewall (registry: expensive-read brake): the GROUP BY below
+    // visits every entry created in a window of up to 365 days — the
+    // /stats, /stats/graph and /stats/recalled siblings were braked in
+    // earlier batches, this face was not. Per-identity brake ahead of
+    // the scan (parameter validation first, so a bad days value does
+    // not burn allowance); dashboard navigation allowance, its own bucket.
+    if (!checkActivityBrake(auth.userId)) return expensiveReadDenyResponse();
 
     const scope = scopeWhere(auth);
     const now = Date.now();

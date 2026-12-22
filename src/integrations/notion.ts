@@ -26,6 +26,44 @@ const ROOT_BLOCK_REQUESTS = 2;     // ≤ 200 top-level blocks per page
 const NESTED_BLOCK_REQUESTS = 4;   // one level of children for the first 4 nested blocks
 const MAX_PAGE_CONTENT_CHARS = 8000;
 
+// Firewall: api.notion.com is a fixed official domain and page_size bounds
+// every listing (≤100 pages/blocks per response), but the response bytes are
+// still upstream-controlled — `res.json()` buffered a huge (or endless) body
+// whole into isolate memory, the same hole the ICS/IMAP/external-AI caps
+// closed. Member connect/sync actions trigger these calls, so a broken or
+// compromised upstream could OOM the isolate on demand. 8MiB is generous
+// against a legitimate 100-item page/block listing.
+export const MAX_NOTION_RESPONSE_BYTES = 8 * 1024 * 1024;
+
+async function readNotionJsonCapped(res: Response): Promise<any> {
+  const declared = Number(res.headers?.get?.("content-length"));
+  if (Number.isFinite(declared) && declared > MAX_NOTION_RESPONSE_BYTES) {
+    await res.body?.cancel().catch(() => {});
+    throw new Error(`Notion: response too large (over ${MAX_NOTION_RESPONSE_BYTES} bytes)`);
+  }
+  if (!res.body) return res.json();
+  const reader = res.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > MAX_NOTION_RESPONSE_BYTES) {
+      await reader.cancel().catch(() => {});
+      throw new Error(`Notion: response too large (over ${MAX_NOTION_RESPONSE_BYTES} bytes)`);
+    }
+    chunks.push(value);
+  }
+  const merged = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    merged.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return JSON.parse(new TextDecoder().decode(merged));
+}
+
 async function notionFetch(token: string, path: string, init?: RequestInit): Promise<any> {
   const res = await fetch(`${NOTION_API_BASE}${path}`, {
     ...init,
@@ -38,12 +76,12 @@ async function notionFetch(token: string, path: string, init?: RequestInit): Pro
   if (!res.ok) {
     let message = `Notion API error (${res.status})`;
     try {
-      const body = await res.json() as any;
-      if (body?.message) message = `Notion: ${body.message}`;
-    } catch { /* non-JSON error body — keep the status message */ }
+      const body = await readNotionJsonCapped(res);
+      if (body?.message) message = `Notion: ${String(body.message).slice(0, 500)}`;
+    } catch { /* non-JSON/oversized error body — keep the status message */ }
     throw new Error(message);
   }
-  return res.json();
+  return readNotionJsonCapped(res);
 }
 
 // Validate an internal-connection token and return the workspace name for the

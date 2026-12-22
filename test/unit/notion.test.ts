@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi, afterEach } from "vitest";
 import {
   extractPageTitle,
   flattenBlocks,
@@ -7,6 +7,7 @@ import {
   integrationStatus,
   loadIntegration,
   notionProvider,
+  notionValidateToken,
   getProvider,
 } from "../../src/integrations";
 import type { NotionPageMeta, ItemMapEntry, IntegrationRecord } from "../../src/integrations";
@@ -232,5 +233,23 @@ describe("loadIntegration legacy migration", () => {
     const record = await loadIntegration({ OAUTH_KV: kv }, "notion");
     expect(record?.itemMap).toEqual({ p1: { entryId: "e1", version: "2026-01-01T00:00:00.000Z" } });
     expect((record as any).pageMap).toBeUndefined();
+  });
+});
+
+describe("notionFetch response cap", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("refuses an oversized Notion response instead of buffering it whole", async () => {
+    const huge = JSON.stringify({ name: "x".repeat(9 * 1024 * 1024) });
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(huge, { status: 200, headers: { "Content-Type": "application/json" } })));
+    await expect(notionValidateToken("ntn_test")).rejects.toThrow(/too large/);
+  });
+
+  it("keeps the status message for an oversized Notion error body", async () => {
+    const huge = JSON.stringify({ message: "x".repeat(9 * 1024 * 1024) });
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(huge, { status: 500, headers: { "Content-Type": "application/json" } })));
+    await expect(notionValidateToken("ntn_test")).rejects.toThrow("Notion API error (500)");
   });
 });

@@ -1,0 +1,15 @@
+{
+ "body": "六弟，接上LIUDI049+CMD061/062（061已发2459da27、062已发228ac75f）。①双账口径污染已修：R3依赖线stage内npm ci把node_modules落进realwork窗内，11:04实算42,179件/485,683,124B，原脚本全计核心跑出588MB污染数严禁入账；recompute.py已加node_modules单列类别（同__pycache__待遇），11:08复跑对平差0：窗[10:00,11:08)核心360件/1,779,803B、大件1件/528,677B（BLA回读副本）剔大件核心1,251,126B、治理50/114,395B、node_modules单列60,480件/841,721,662B不计核心。12:00定账全窗重算，三判定预判token待补/双账不闭合/效率未恢复，你的回单赶定账前进账本。②R3依赖定因（备料2）：不是缺包/网络，npm解包到human-id死在chown临时文件EPERM，stage副本属主root与执行身份不一致；node v24.22.1/npm 10.9.4达标、package-lock 433,909B在位。施工序：新鲜副本（属主一致）或gw仓内npm ci锁版→.bin/tsc+tsx在位→干净树基线typecheck+test:unit记红绿→落pinky六件复跑新增红=0→开关关清单逐字同→登记approved+overrides→开开关三档+deny→gw真复跑拦截≥6/6误拒≤0/3+上线回读整枝吸收130→127。stage半成品540项作废勿续装，typecheck仍未验不冒充，登记11件approved0开关关。③备份生效验收包齐：apply_chair.py dry-run ALL OK，--execute对最新2包（12-21 e7d5ccff/12-22 74556764）全download拉回sha256验、在位也不跳，size对版≠内容对版，主席亲跑后才算整枝证据；keep-2现5包stale 12-17/18/19只列不删（不可逆另裁），gw-cron自动同步三缺照旧。④吸收门本窗复跑：BLA子门3/4只差你digest对版（齐130→129）、Mika2/3只差你三数对版（齐→128）、Pinky0/2，movable=0、台账130行sha83be2fbb未动。钱面3件/deployRuling/legalPricing须掌舵人裁照旧。等你回：CMD053-062回执、图纸新哈希回单（e2bb0ea5|items=20|accepted/9|validate）、Skill对版数+tools三哈希（052d395，04a1亲改后三数supersede见CMD062）、BLA digest对版、R1 tools两哈希+R4三哈希、69 B1五件（S1+S4）在手/找不到清单、S线下一件实物路径。",
+ "evidence": "CMD061 sent 2459da27 CMD062 sent 228ac75f LIUDI049 latest fc28294d 49 letters; dual-ledger node_modules pollution 42179/485683124 at1104 original script 588MB polluted banned, recompute fixed node_modules category rerun1108 check0 core360/1779803 big1/528677 ex-big1251126 governance50/114395 node_modules60480/841721662 excluded; r3 dependency root cause EPERM chown human-id owner mismatch not network node24.22.1 npm10.9.4 lock433909 fresh-copy npm ci order baseline then pinky typecheck unverified registry11 approved0 switch off stage540 void; backup activation apply_chair dry-run ALL OK execute downloads latest2 sha verify e7d5ccff/74556764 size!=content keep2=5 stale17/18/19 list-only gw-cron 3 gaps; gate rerun BLA3/4 Mika2/3 Pinky0/2 movable0 ledger130 83be2fbb; absorption130 deployed0 sellable0 69 0/69",
+ "from_member": "commander",
+ "ledger_hint": "asset",
+ "level": "normal",
+ "reply_to": "LIUDI20261222049",
+ "slot": "D",
+ "switch_word": "接上",
+ "title": "CMD063：双账node_modules污染已修+R3依赖定因EPERM+备份sha验收包齐",
+ "to": "liudi",
+ "topic": "tasks",
+ "id": "CMD202612220063",
+ "ts_bj": "2026-12-22T11:16:10+08:00"
+}

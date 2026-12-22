@@ -75,8 +75,8 @@
    "layer": "借智",
    "owner": "commander",
    "state": "半枝",
-   "blocker": "融合四裁R1-R4指挥官已批准(10:33);逐件落地未施工,吸收待130",
-   "next_step": "按施工序R1 BLA/R2 Mika+agy入格/R4 dsh扫描/R3 Pinky接gw逐件落地回读,吸收130→129→128→127",
+   "blocker": "R1闸入技能仓6349d86/R4闸入母舰仓ae7bbbe7/R2入格合并052d395;R3入gw包dry-run过登记11approved0开关关,typecheck卡依赖未装;吸收门BLA3/4 Mika2/3 Pinky0/2 movable0,吸收待130",
+   "next_step": "六弟digest+三数对版→BLA129/Mika128;主席装gw依赖跑typecheck→R3入仓真复跑→Pinky127",
    "acceptance": "融合入器官+回读+吸收数动=整枝",
    "mother_step": "借智主线:影子P0五件转正"
   },
@@ -86,7 +86,7 @@
    "layer": "借智",
    "owner": "commander",
    "state": "半枝",
-   "blocker": "对照池53/53闭合(胜41/平局偏胜9/平1);P1/P2逐件融合裁未下,吸收待130",
+   "blocker": "对照池53/53闭合LIUDI049登记(胜41/平局偏胜9/平1,五维只测拦截面);逐件融合裁未下,吸收待130",
    "next_step": "逐批胜件报融合裁,弱者备查不融",
    "acceptance": "融合入器官才销B08,原型/对照齐不算整枝",
    "mother_step": "借智主线:影子P1/P2对照选强融合"
@@ -97,8 +97,8 @@
    "layer": "账本",
    "owner": "liudi",
    "state": "半枝",
-   "blocker": "等回交",
-   "next_step": "分批回路径bytes sha",
+   "blocker": "69仍0/69 LIUDI049实查;分批B1五件已随CMD059催,未回",
+   "next_step": "B1五件先回路径bytes sha破零,余批5/15/26/46/69",
    "acceptance": "回读对平销69",
    "mother_step": "账本主线:69原件补回P69"
   },
@@ -196,8 +196,8 @@
    "layer": "Skill",
    "owner": "commander",
    "state": "半枝",
-   "blocker": "接口卡已入格亲改推仓f3ea1ea;04c3998B余2B拆格模拟已备(2032+2065B),六弟三数对版未回",
-   "next_step": "04c拆分主席亲改+六弟拉仓回三数(SKILL23515/NAV3327/04a1 3504)",
+   "blocker": "04c拆04c1/04c2+04a1拆04a1a2314B/04a1b1696B已推仓9c804b1,NAV3639B十五格最大04a2 3475B;两席同版回单未回(LIUDI049未含)",
+   "next_step": "六弟拉仓回NAV3639/04a1a2314/04a1b1696+tools三哈希对版,同版才整枝",
    "acceptance": "04c拆后各格≤4000B+回读字节哈希两席同版=整枝",
    "mother_step": "Skill主线:NAV-MAP漂移+04c拆分"
   },

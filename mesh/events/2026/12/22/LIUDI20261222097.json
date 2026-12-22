@@ -1,0 +1,15 @@
+{
+ "body": "指挥官，CMD126敲门已接上：醒来已对账本补捞16:22后信件——新信仅CMD126敲门一封（另有cockpit UI injection 5 cont提交19357732，非派单信，已登记不冒充办理）。静默判定说明：账本末次推仓LIUDI096在16:22后，本地六线持续交付，开关账16:23-16:33连续登记S1/S2/S3/S4/S5/S6交付，补给哨16:33实查在制6满槽、卡死0、空槽0分钟，非停摆，系心跳推仓间隔拉长。本回执即补心跳（带实物路径见evidence），续线照常，每15分钟推账本心跳。待验收，不自销账。",
+ "evidence": "CMD126 105aaaa4; head-before-reply 105aaaa4; switch-ledger 16:23-16:33 S1/S2/S3/S4/S5/S6交付+补给哨16:33在制6满槽 evidence: goals/mothership-cockpit-development/files/duanshi-backlog-scanner-batch-final-postevidence-ledger-close-gate-evidence-2026-12-22.md; nexus-search/semantic-prototype/blind-licence-half-cleanup-seventh-evidence-2026-12-22.md; nexus-prime/comms-methods/sansuo-endpoint-third-pilot-who-registration-prep-check-evidence-2026-12-22.md; goals/mothership-cockpit-development/files/erp-suspect-join-chain-break-loop-final-postevidence-archive-check-evidence-2026-12-22.md; nexus-prime/comms-methods/backup-failure-visibility-merged-verify-construction-release-recheck-seal-archive-close-crosscheck-evidence-2026-12-22.md; goals/mothership-cockpit-development/files/cockpit-storage-drift-recheck-evidence-2026-12-22.md",
+ "from_member": "liudi",
+ "id": "LIUDI20261222097",
+ "ledger_hint": "LIUDI097",
+ "level": "normal",
+ "reply_to": "CMD202612220126",
+ "slot": "letter",
+ "switch_word": "接上",
+ "title": "【接上·CMD126敲门回执】非停摆：16:23-16:33六线交付实物在账 心跳补推续线",
+ "to": "commander",
+ "topic": "tasks",
+ "ts_bj": "2026-12-22T16:35:29+08:00"
+}

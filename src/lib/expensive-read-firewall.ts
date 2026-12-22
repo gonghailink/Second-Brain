@@ -101,6 +101,7 @@ export const RECALL_LIMIT_PER_MINUTE = 60;
 export const DIGEST_LIMIT_PER_MINUTE = 10;
 export const GRAPH_VIEW_LIMIT_PER_MINUTE = 60;
 export const ADMIN_BATCH_LIMIT_PER_MINUTE = 10;
+export const BRIEF_LIMIT_PER_MINUTE = 30;
 
 const exportLimiter = new MembershipRateLimiter(EXPORT_LIMIT_PER_MINUTE);
 const tagCountsLimiter = new MembershipRateLimiter(TAG_COUNTS_LIMIT_PER_MINUTE);
@@ -116,6 +117,7 @@ const recallLimiter = new MembershipRateLimiter(RECALL_LIMIT_PER_MINUTE);
 const digestLimiter = new MembershipRateLimiter(DIGEST_LIMIT_PER_MINUTE);
 const graphViewLimiter = new MembershipRateLimiter(GRAPH_VIEW_LIMIT_PER_MINUTE);
 const adminBatchLimiter = new MembershipRateLimiter(ADMIN_BATCH_LIMIT_PER_MINUTE);
+const briefLimiter = new MembershipRateLimiter(BRIEF_LIMIT_PER_MINUTE);
 
 /** True when this identity may run another whole-brain export now. */
 export function checkExportBrake(
@@ -225,6 +227,14 @@ export function checkGraphViewBrake(
 export function checkAdminBatchBrake(
   userId: string,
   limiter: MembershipRateLimiter = adminBatchLimiter,
+): boolean {
+  return limiter.check(userId);
+}
+
+/** True when this identity may run another MCP brief multi-query read now. */
+export function checkBriefBrake(
+  userId: string,
+  limiter: MembershipRateLimiter = briefLimiter,
 ): boolean {
   return limiter.check(userId);
 }

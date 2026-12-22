@@ -27,6 +27,7 @@ import {
   checkDigestBrake,
   checkGraphViewBrake,
   checkAdminBatchBrake,
+  checkBriefBrake,
   expensiveReadDenyResponse,
   EXPORT_LIMIT_PER_MINUTE,
   TAG_COUNTS_LIMIT_PER_MINUTE,
@@ -42,6 +43,7 @@ import {
   DIGEST_LIMIT_PER_MINUTE,
   GRAPH_VIEW_LIMIT_PER_MINUTE,
   ADMIN_BATCH_LIMIT_PER_MINUTE,
+  BRIEF_LIMIT_PER_MINUTE,
 } from "../../src/lib/expensive-read-firewall";
 import { MembershipRateLimiter } from "../../src/lib/membership-firewall";
 
@@ -207,6 +209,17 @@ describe("expensive-read brake", () => {
     expect(checkAdminBatchBrake("usr-b", limiter)).toBe(true);
     expect(ADMIN_BATCH_LIMIT_PER_MINUTE).toBeLessThan(GRAPH_VIEW_LIMIT_PER_MINUTE);
     expect(checkGraphViewBrake("usr-a")).toBe(true);
+  });
+
+  it("MCP brief multi-query read carries its own allowance, separate from recall", () => {
+    const limiter = new MembershipRateLimiter(BRIEF_LIMIT_PER_MINUTE);
+    for (let i = 0; i < BRIEF_LIMIT_PER_MINUTE; i++) {
+      expect(checkBriefBrake("usr-a", limiter)).toBe(true);
+    }
+    expect(checkBriefBrake("usr-a", limiter)).toBe(false);
+    expect(checkBriefBrake("usr-b", limiter)).toBe(true);
+    expect(BRIEF_LIMIT_PER_MINUTE).toBeLessThan(RECALL_LIMIT_PER_MINUTE);
+    expect(checkRecallBrake("usr-a")).toBe(true);
   });
 
   it("deny response is 429 private no-store, Retry-After, no CORS wildcard", async () => {

@@ -28,7 +28,7 @@ import { STATUS_VALUES, type MemoryStatus } from "../memory/status";
 import { VOLATILITY_VALUES, withVolatility, type Volatility } from "../memory/volatility";
 import { WHEN_KIND_VALUES, parseExplicitWhen } from "../when/input";
 import { recallEntries } from "../recall/search";
-import { checkRecallBrake } from "../lib/expensive-read-firewall";
+import { checkBriefBrake, checkRecallBrake } from "../lib/expensive-read-firewall";
 import { maybeMarkFollowed, maybeMarkFollowedMany } from "../recall/log";
 import { renderRecallText, memoryHeader, validityBracket, standingSection } from "../recall/render";
 import { parseSupersededBy, validitySummary } from "../recall/validity-view";
@@ -615,6 +615,15 @@ export function buildMcpServer(
       if (teamRead.error) return { content: [{ type: "text", text: teamRead.error }] };
       const projectRows = await resolveProjectArg(project, workspace, teamRead.teamId);
       if (typeof projectRows === "string") return { content: [{ type: "text", text: projectRows }] };
+      // Firewall (registry: expensive-read brake): brief is a
+      // once-per-session multi-query read (aggregates plus a dozen
+      // scoped section queries) with no brake — one member token
+      // looping the tool burned D1 reads at reconnect rate. Checked
+      // after parameter validation (bad input burns no allowance)
+      // and ahead of the brief computation itself.
+      if (!checkBriefBrake(identity.userId)) {
+        return { isError: true, content: [{ type: "text", text: "Rate limited: too many brief calls. Wait a minute and try again." }] };
+      }
       return { content: [{ type: "text", text: await computeAgentBrief(env, ctx, identity, projectRows, workspace, teamRead.teamId) }] };
     },
   );

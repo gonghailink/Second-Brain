@@ -1,0 +1,20 @@
+{
+ "id": "F-20261208-019",
+ "tests": "13/13",
+ "sample_ok": "8/8",
+ "files": {
+  "hitl_gate.py": {
+   "bytes": 3558,
+   "sha256": "4d78ba22d36371ec77b400ddc016eb79ba2ac7b37a0ede32fcc1a8ac06b2fb17"
+  },
+  "test_hitl_gate.py": {
+   "bytes": 1600,
+   "sha256": "b73b979722cffe9b6eaf3d43c9e9bacdd978ca37ce9577f03e1da9984c78f88a"
+  },
+  "real-sample-report.json": {
+   "bytes": 924,
+   "sha256": "c4dae847f7beceb717393a85adb808da28d07e7be52b782e15c8a6afd38ee7dc"
+  }
+ },
+ "same_family_unflipped_gate": "003/005/060/004/010 organs evidence-ready, absorption pending128/absorbed2 unchanged; this 019 is 6th unflipped same-family organ - draft rule4 (3 unflipped stop) already exceeded, flip backlog is the gate"
+}

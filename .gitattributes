@@ -21,3 +21,7 @@
 *.dll binary
 *.so binary
 *.dylib binary
+
+# Absorption ledger/evidence: preserve exact bytes for hash verification
+team-docs/batch-evidence-20261220/batch8/absorption-ledger.csv -text
+docs/absorption/** -text

@@ -7,6 +7,7 @@
 // 503 (never fake success). production_connected counts only columns
 // with a real injected backend.
 import type { CockpitSession } from "./cockpit-gate-core";
+import { buildMotherPanelData } from "./mother-panel-core";
 
 export const UI_WHITELIST: Record<string, readonly string[]> = {
   "admin-superset": ["can_use", "superset_check", "audit_log"],
@@ -75,6 +76,12 @@ export async function handleCockpitApi(
       connected,
       role: session.role,
     });
+  }
+
+  // Mother panel organ graph: derived from injected backends, addressed
+  // only by gw route contract; panel never touches DB or holds keys.
+  if (url.pathname === "/cockpit/api/panel" && request.method === "GET") {
+    return json(200, buildMotherPanelData(backends, session.role));
   }
 
   if (url.pathname === "/cockpit/api/call" && request.method === "POST") {

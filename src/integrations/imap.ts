@@ -16,6 +16,16 @@ const CR = 13;
 const LF = 10;
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const READ_TIMEOUT_MS = 12_000;
+// The IMAP host is user-supplied and its server is untrusted (same posture as
+// the calendar ICS feed): without caps a malicious/compromised server can
+// stream unbounded bytes into isolate memory inside the read timeout — a
+// line that never ends, or a giant declared literal. RFC822.SIZE is also
+// server-declared, so the caller's size skip cannot be the only guard.
+// 1MiB line still fits a SEARCH reply naming ~150k UIDs; 2MiB literal covers
+// the caller's 1MB message cap with margin.
+export const MAX_IMAP_LINE_BYTES = 1024 * 1024;
+export const MAX_IMAP_LITERAL_BYTES = 2 * 1024 * 1024;
+const MAX_UNTAGGED_LINES = 10_000;
 
 // ─── Low-level buffered socket reader ───────────────────────────────────────
 
@@ -26,17 +36,22 @@ interface RawConn {
   close(): Promise<void>;
 }
 
-async function openConn(host: string, port: number): Promise<RawConn> {
-  const socket: any = connect({ hostname: host, port }, { secureTransport: "on", allowHalfOpen: false });
-  const reader = socket.readable.getReader();
-  const writer = socket.writable.getWriter();
-  const enc = new TextEncoder();
+export interface BufferedReader {
+  readLine(timeoutMs?: number): Promise<string>;
+  readBytes(n: number, timeoutMs?: number): Promise<Uint8Array>;
+}
+
+// Buffered line/literal reader over a chunk source (null = server closed).
+// Exported for tests; openConn wires it to the socket with read timeouts.
+export function createBufferedReader(
+  nextChunk: (deadline: number) => Promise<Uint8Array | null>,
+): BufferedReader {
   const dec = new TextDecoder();
   let buf = new Uint8Array(0);
-  // A read timeout/error poisons the connection: the abandoned reader.read() may
-  // still deliver a chunk we can no longer re-associate, so any later read would
-  // be desynchronized. Fail fast instead — the caller opens a fresh connection,
-  // and unprocessed messages are retried on the next sync.
+  // A read timeout/error poisons the connection: the abandoned read may
+  // still deliver a chunk we can no longer re-associate, so any later read
+  // would be desynchronized. Fail fast instead — the caller opens a fresh
+  // connection, and unprocessed messages are retried on the next sync.
   let poisoned: string | null = null;
 
   function ensureUsable(): void {
@@ -44,21 +59,14 @@ async function openConn(host: string, port: number): Promise<RawConn> {
   }
 
   async function fill(deadline: number): Promise<void> {
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    let res: ReadableStreamReadResult<Uint8Array>;
+    let chunk: Uint8Array | null;
     try {
-      const to = new Promise<never>((_, rej) => {
-        timer = setTimeout(() => rej(new Error("IMAP read timeout")), Math.max(0, deadline - Date.now()));
-      });
-      res = (await Promise.race([reader.read(), to])) as ReadableStreamReadResult<Uint8Array>;
+      chunk = await nextChunk(deadline);
     } catch (e) {
       poisoned = errMsg(e);
       throw e;
-    } finally {
-      if (timer !== undefined) clearTimeout(timer);
     }
-    if (res.done) { poisoned = "server closed the connection"; throw new Error("IMAP socket closed by server"); }
-    const chunk = res.value;
+    if (chunk === null) { poisoned = "server closed the connection"; throw new Error("IMAP socket closed by server"); }
     const next = new Uint8Array(buf.length + chunk.length);
     next.set(buf);
     next.set(chunk, buf.length);
@@ -73,27 +81,64 @@ async function openConn(host: string, port: number): Promise<RawConn> {
   }
 
   return {
-    async send(text: string) {
-      ensureUsable();
-      await writer.write(enc.encode(text));
-    },
     async readLine(timeoutMs = READ_TIMEOUT_MS) {
       ensureUsable();
       const deadline = Date.now() + timeoutMs;
       let idx: number;
-      while ((idx = crlfIndex()) < 0) await fill(deadline);
+      while ((idx = crlfIndex()) < 0) {
+        if (buf.length > MAX_IMAP_LINE_BYTES) {
+          poisoned = "line too large";
+          throw new Error(`IMAP line too large (>${MAX_IMAP_LINE_BYTES} bytes without CRLF)`);
+        }
+        await fill(deadline);
+      }
+      if (idx > MAX_IMAP_LINE_BYTES) {
+        poisoned = "line too large";
+        throw new Error(`IMAP line too large (${idx} bytes)`);
+      }
       const line = dec.decode(buf.slice(0, idx));
       buf = buf.slice(idx + 2);
       return line;
     },
     async readBytes(n: number, timeoutMs = READ_TIMEOUT_MS) {
       ensureUsable();
+      if (!Number.isFinite(n) || n < 0 || n > MAX_IMAP_LITERAL_BYTES) {
+        poisoned = "literal too large";
+        throw new Error(`IMAP literal too large (${n} bytes declared)`);
+      }
       const deadline = Date.now() + timeoutMs;
       while (buf.length < n) await fill(deadline);
       const out = buf.slice(0, n);
       buf = buf.slice(n);
       return out;
     },
+  };
+}
+
+async function openConn(host: string, port: number): Promise<RawConn> {
+  const socket: any = connect({ hostname: host, port }, { secureTransport: "on", allowHalfOpen: false });
+  const reader = socket.readable.getReader();
+  const writer = socket.writable.getWriter();
+  const enc = new TextEncoder();
+  const buffered = createBufferedReader(async (deadline) => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      const to = new Promise<never>((_, rej) => {
+        timer = setTimeout(() => rej(new Error("IMAP read timeout")), Math.max(0, deadline - Date.now()));
+      });
+      const res = (await Promise.race([reader.read(), to])) as ReadableStreamReadResult<Uint8Array>;
+      return res.done ? null : res.value;
+    } finally {
+      if (timer !== undefined) clearTimeout(timer);
+    }
+  });
+
+  return {
+    async send(text: string) {
+      await writer.write(enc.encode(text));
+    },
+    readLine: (timeoutMs?: number) => buffered.readLine(timeoutMs),
+    readBytes: (n: number, timeoutMs?: number) => buffered.readBytes(n, timeoutMs),
     async close() {
       try { reader.releaseLock(); } catch { /* noop */ }
       try { await socket.close(); } catch { /* noop */ }
@@ -140,6 +185,8 @@ export class ImapClient {
         if (!/OK/i.test(done[1])) throw new Error(`IMAP ${tag} ${line.slice(tag.length + 1)}`);
         return lines;
       }
+      // Untrusted server: bound stored untagged lines, not just line length.
+      if (lines.length >= MAX_UNTAGGED_LINES) throw new Error("IMAP response too large (untagged line flood)");
       lines.push(line);
     }
   }
@@ -182,6 +229,8 @@ export class ImapClient {
   private async uidFetch(set: string, what: string, kind: "headers" | "raw"): Promise<FetchedMessage[]> {
     const tag = await this.send(`UID FETCH ${set} (UID ${what})`);
     const out: FetchedMessage[] = [];
+    // Untrusted server: never store more items than were requested.
+    const maxItems = set.split(",").length;
     for (;;) {
       const line = await this.conn.readLine();
       const done = new RegExp(`^${tag} (OK|NO|BAD)\\b`, "i").exec(line);
@@ -199,6 +248,7 @@ export class ImapClient {
         // consume the trailing `)` line that closes this FETCH item
         await this.conn.readLine().catch(() => "");
         if (Number.isFinite(uid)) {
+          if (out.length >= maxItems) throw new Error("IMAP response too large (more FETCH items than requested)");
           out.push(kind === "raw"
             ? { uid, size, headers: {}, raw: payload }
             : { uid, size, headers: parseHeaders(this.dec.decode(payload)) });

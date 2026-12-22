@@ -134,6 +134,25 @@ export async function decideLitNodes(
   return { lit, withheld, caps: [...caps].sort() };
 }
 
+// Session role is a 7-day KV snapshot taken at login. Minting must not
+// trust it: a suspended/removed user, or an admin demoted after login,
+// would otherwise keep minting tickets (admin tickets!) until session
+// expiry. The route re-reads the users row at mint time and passes it
+// here; frozen/missing row = no ticket, role comes from the row.
+export interface TicketUserRow {
+  role?: unknown;
+  suspended?: unknown;
+  removed_at?: unknown;
+}
+export function resolveTicketSession(
+  session: CockpitSession,
+  row: TicketUserRow | null | undefined,
+): CockpitSession | null {
+  if (!row) return null;
+  if (Number(row.removed_at ?? 0) > 0 || Number(row.suspended ?? 0) !== 0) return null;
+  return { ...session, role: row.role === "admin" ? "admin" : "member" };
+}
+
 function b64url(bytes: Uint8Array): string {
   let s = "";
   for (const b of bytes) s += String.fromCharCode(b);

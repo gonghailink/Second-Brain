@@ -16,7 +16,7 @@ import {
 } from "../lib/cockpit-gate-core";
 import { handleCockpitApi } from "../lib/cockpit-ui-api-core";
 import { buildCockpitBackends } from "../lib/cockpit-ui-backends";
-import { decideLitNodes, mintPanelTicket, resolveGwEnginesBase } from "../lib/panel-ticket-core";
+import { decideLitNodes, mintPanelTicket, resolveGwEnginesBase, resolveTicketSession } from "../lib/panel-ticket-core";
 import type { CockpitSession } from "../lib/cockpit-gate-core";
 import {
   handleMembershipSessionRoute,
@@ -143,23 +143,31 @@ async function handleGwTicket(
   if (!env.CAPABILITY_TICKET_SECRET) {
     return jsonError(503, "ticket_channel_closed");
   }
-  const ws = await env.DB.prepare(
-    `SELECT p.id AS id FROM memberships m
-       JOIN workspaces p ON p.id = m.workspace_id AND p.kind = 'personal'
-      WHERE m.user_id = ? LIMIT 1`,
+  // Re-read the users row at mint time: session role is a 7-day login
+  // snapshot, so suspended/removed/demoted accounts must stop minting
+  // (admin) tickets immediately, not at session expiry.
+  const row = await env.DB.prepare(
+    `SELECT u.role AS role, u.suspended AS suspended, u.removed_at AS removed_at,
+            (SELECT p.id FROM memberships m
+               JOIN workspaces p ON p.id = m.workspace_id AND p.kind = 'personal'
+              WHERE m.user_id = u.id LIMIT 1) AS workspace_id
+       FROM users u WHERE u.id = ? LIMIT 1`,
   )
     .bind(session.userId)
-    .first<{ id: string }>();
-  if (!ws?.id) return jsonError(403, "no_personal_workspace");
+    .first<{ role: string; suspended: number; removed_at: number | null; workspace_id: string | null }>();
+  const effective = resolveTicketSession(session, row);
+  if (!effective) return jsonError(403, "account_frozen");
+  if (!row?.workspace_id) return jsonError(403, "no_personal_workspace");
+  const ws = { id: row.workspace_id };
   const backends = buildCockpitBackends(env);
   const canUseFn = backends["membership-switch"]?.can_use;
-  const decision = await decideLitNodes(session, async (feature) => {
+  const decision = await decideLitNodes(effective, async (feature) => {
     if (!canUseFn) return { allowed: false };
-    const r = (await canUseFn(feature, { session })) as { allowed?: boolean };
+    const r = (await canUseFn(feature, { session: effective })) as { allowed?: boolean };
     return { allowed: r?.allowed === true };
   });
   const minted = await mintPanelTicket({
-    session,
+    session: effective,
     workspaceId: ws.id,
     caps: decision.caps,
     secret: env.CAPABILITY_TICKET_SECRET,

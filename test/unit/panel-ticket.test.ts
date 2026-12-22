@@ -4,6 +4,7 @@ import {
   decideLitNodes,
   mintPanelTicket,
   resolveGwEnginesBase,
+  resolveTicketSession,
 } from "../../src/lib/panel-ticket-core";
 
 const member = { userId: "usr-m", role: "member" as const, exp: 1_900_000_000 };
@@ -91,5 +92,18 @@ describe("panel true ticket", () => {
     await expect(
       mintPanelTicket({ session: member, workspaceId: "ws-1", caps: [], secret: undefined }),
     ).rejects.toThrow("ticket_secret_missing_fail_closed");
+  });
+
+  it("mint re-reads users row: frozen/demoted session snapshot cannot mint admin", async () => {
+    // Session snapshot says admin (7-day KV); row is truth at mint time.
+    expect(resolveTicketSession(admin, null)).toBeNull();
+    expect(resolveTicketSession(admin, { role: "admin", suspended: 1 })).toBeNull();
+    expect(resolveTicketSession(admin, { role: "admin", removed_at: 123 })).toBeNull();
+    const demoted = resolveTicketSession(admin, { role: "member", suspended: 0, removed_at: null });
+    expect(demoted?.role).toBe("member");
+    const d = await decideLitNodes(demoted!, noGrant);
+    const m = await mintPanelTicket({ session: demoted!, workspaceId: "ws-1", caps: d.caps, secret: "test-secret" });
+    expect((await gwVerify(m.ticket, "test-secret")).role).toBe("user");
+    expect(resolveTicketSession(member, { role: "admin", suspended: 0 })?.role).toBe("admin");
   });
 });

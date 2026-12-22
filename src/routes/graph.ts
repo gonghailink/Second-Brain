@@ -9,6 +9,7 @@ import { buildGraph, getConnections } from "../graph/traverse";
 import { resolveConfig } from "../config";
 import { readProjectParam } from "./project-param";
 import { maybeMarkFollowedMany } from "../recall/log";
+import { checkGraphViewBrake, expensiveReadDenyResponse } from "../lib/expensive-read-firewall";
 
 export async function handleGraphRoutes(
   request: Request,
@@ -123,6 +124,14 @@ export async function handleGraphRoutes(
     if (workspace instanceof Response) return workspace;
     const team = readTeamQueryParam(url, auth, workspace);
     if (team instanceof Response) return team;
+
+    // Firewall (registry: expensive-read brake): unseeded, buildGraph
+    // full-scans and sorts the whole edges table (weight has no index)
+    // then hydrates up to 1,500 nodes; the /stats/graph histogram was
+    // braked and this view was left. Brake by identity after parameter
+    // validation (bad params burn no allowance), ahead of the project
+    // read and the scan.
+    if (!checkGraphViewBrake(auth.userId)) return expensiveReadDenyResponse();
 
     // Restricts the unseeded view to a project's members; an explicit seed walks from that seed regardless.
     const project = await readProjectParam(env, auth, url, { layer: workspace, teamId: team });

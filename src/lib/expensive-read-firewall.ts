@@ -62,7 +62,13 @@
  * entry and marks sources rolled up; both were left unbraked when
  * chat was braked. Recall rides dashboard/agent use at 60/min;
  * digest is an explicit manual compression like export/deep audit
- * at 10/min, each its own bucket.
+ * at 10/min, each its own bucket. GET /graph is the dashboard graph
+ * view: unseeded it full-scans and sorts the whole edges table
+ * (weight has no index, so the LIMIT bounds rows returned, not rows
+ * read) then hydrates up to 1,500 nodes — the /stats/graph
+ * histogram was braked and the view itself was left. It rides
+ * dashboard navigation at 60/min, its own bucket so a graph-view
+ * loop never eats the histogram allowance.
  * Per-isolate burst brake,
  * same MembershipRateLimiter as the membership/cockpit faces;
  * distributed quota still belongs to CF edge rules (commander, unset).
@@ -81,6 +87,7 @@ export const STANDING_LIMIT_PER_MINUTE = 60;
 export const CHAT_LIMIT_PER_MINUTE = 30;
 export const RECALL_LIMIT_PER_MINUTE = 60;
 export const DIGEST_LIMIT_PER_MINUTE = 10;
+export const GRAPH_VIEW_LIMIT_PER_MINUTE = 60;
 
 const exportLimiter = new MembershipRateLimiter(EXPORT_LIMIT_PER_MINUTE);
 const tagCountsLimiter = new MembershipRateLimiter(TAG_COUNTS_LIMIT_PER_MINUTE);
@@ -94,6 +101,7 @@ const standingLimiter = new MembershipRateLimiter(STANDING_LIMIT_PER_MINUTE);
 const chatLimiter = new MembershipRateLimiter(CHAT_LIMIT_PER_MINUTE);
 const recallLimiter = new MembershipRateLimiter(RECALL_LIMIT_PER_MINUTE);
 const digestLimiter = new MembershipRateLimiter(DIGEST_LIMIT_PER_MINUTE);
+const graphViewLimiter = new MembershipRateLimiter(GRAPH_VIEW_LIMIT_PER_MINUTE);
 
 /** True when this identity may run another whole-brain export now. */
 export function checkExportBrake(
@@ -187,6 +195,14 @@ export function checkRecallBrake(
 export function checkDigestBrake(
   userId: string,
   limiter: MembershipRateLimiter = digestLimiter,
+): boolean {
+  return limiter.check(userId);
+}
+
+/** True when this identity may run another /graph view scan now. */
+export function checkGraphViewBrake(
+  userId: string,
+  limiter: MembershipRateLimiter = graphViewLimiter,
 ): boolean {
   return limiter.check(userId);
 }

@@ -25,6 +25,7 @@ import {
   checkChatBrake,
   checkRecallBrake,
   checkDigestBrake,
+  checkGraphViewBrake,
   expensiveReadDenyResponse,
   EXPORT_LIMIT_PER_MINUTE,
   TAG_COUNTS_LIMIT_PER_MINUTE,
@@ -38,6 +39,7 @@ import {
   CHAT_LIMIT_PER_MINUTE,
   RECALL_LIMIT_PER_MINUTE,
   DIGEST_LIMIT_PER_MINUTE,
+  GRAPH_VIEW_LIMIT_PER_MINUTE,
 } from "../../src/lib/expensive-read-firewall";
 import { MembershipRateLimiter } from "../../src/lib/membership-firewall";
 
@@ -182,6 +184,16 @@ describe("expensive-read brake", () => {
     expect(checkDigestBrake("usr-b", limiter)).toBe(true);
     expect(DIGEST_LIMIT_PER_MINUTE).toBeLessThan(RECALL_LIMIT_PER_MINUTE);
     expect(checkRecallBrake("usr-a")).toBe(true);
+  });
+
+  it("graph view scan carries its own allowance, separate from graph stats", () => {
+    const limiter = new MembershipRateLimiter(GRAPH_VIEW_LIMIT_PER_MINUTE);
+    for (let i = 0; i < GRAPH_VIEW_LIMIT_PER_MINUTE; i++) {
+      expect(checkGraphViewBrake("usr-a", limiter)).toBe(true);
+    }
+    expect(checkGraphViewBrake("usr-a", limiter)).toBe(false);
+    expect(checkGraphViewBrake("usr-b", limiter)).toBe(true);
+    expect(checkGraphStatsBrake("usr-a")).toBe(true);
   });
 
   it("deny response is 429 private no-store, Retry-After, no CORS wildcard", async () => {

@@ -22,7 +22,7 @@ import {
   parseSession,
   sessionCookieHeader,
 } from "../lib/cockpit-gate-core";
-import { handleCockpitApi } from "../lib/cockpit-ui-api-core";
+import { cockpitApiLimiter, handleCockpitApi } from "../lib/cockpit-ui-api-core";
 import { buildCockpitBackends } from "../lib/cockpit-ui-backends";
 import { decideLitNodes, mintPanelTicket, resolveGwEnginesBase, resolveTicketSession, ticketMintLimiter } from "../lib/panel-ticket-core";
 import type { CockpitSession } from "../lib/cockpit-gate-core";
@@ -323,6 +323,13 @@ export async function handleCockpitRoutes(
         return jsonError(404, "not_found");
       }
       if (url.pathname.startsWith("/cockpit/api/")) {
+        // Per-user brake before the users-row re-read below (same order
+        // as status/intent/ticket): the re-read itself is a D1 read, so
+        // a brake after it would still let one session rotating IPs
+        // burn it unbounded, plus backend work on every call.
+        if (!cockpitApiLimiter.check(decision.session.userId, request.method)) {
+          return jsonError(429, "rate_limited");
+        }
         // Effective session from the users row, same re-read as ticket
         // minting and membership status/intent: the generic call face
         // reaches state-changing whitelist methods (membership

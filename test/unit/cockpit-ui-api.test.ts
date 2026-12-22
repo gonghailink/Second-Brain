@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   UI_COLUMNS,
   connectedColumns,
+  createCockpitApiLimiter,
   handleCockpitApi,
 } from "../../src/lib/cockpit-ui-api-core";
 
@@ -143,6 +144,20 @@ describe("cockpit UI production API", () => {
       url, session, health,
     );
     expect(manyArgs!.status).toBe(400);
+  });
+
+  it("per-user brake: call 60/min and read 120/min separate buckets", () => {
+    let t = 1_000_000;
+    const limiter = createCockpitApiLimiter(() => t);
+    for (let i = 0; i < 60; i++) expect(limiter.check("usr-a", "POST")).toBe(true);
+    expect(limiter.check("usr-a", "POST")).toBe(false);
+    // Reads are a separate bucket: call spam does not eat panel polling,
+    // and another user is unaffected.
+    for (let i = 0; i < 120; i++) expect(limiter.check("usr-a", "GET")).toBe(true);
+    expect(limiter.check("usr-a", "GET")).toBe(false);
+    expect(limiter.check("usr-b", "POST")).toBe(true);
+    t += 60_000;
+    expect(limiter.check("usr-a", "POST")).toBe(true);
   });
 
   it("non-API cockpit paths untouched (static assets keep serving)", async () => {

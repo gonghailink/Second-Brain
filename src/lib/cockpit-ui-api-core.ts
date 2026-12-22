@@ -8,10 +8,33 @@
 // with a real injected backend.
 import type { CockpitSession } from "./cockpit-gate-core";
 import { buildMotherPanelData } from "./mother-panel-core";
-import { readBodyCapped } from "./membership-firewall";
+import { MembershipRateLimiter, readBodyCapped } from "./membership-firewall";
 
 export const COCKPIT_CALL_MAX_BODY_BYTES = 65_536;
 export const COCKPIT_CALL_MAX_ARGS = 16;
+export const COCKPIT_CALL_LIMIT_PER_MINUTE = 60;
+export const COCKPIT_READ_LIMIT_PER_MINUTE = 120;
+
+/** Per-session-user burst brake for the generic API face. Status (60),
+ *  intent (10) and ticket mint (30) already brake per user before their
+ *  D1 re-reads; this face did not — one session rotating IPs could call
+ *  state-changing whitelist methods (or columns/panel reads) unbounded,
+ *  each hit burning the route's users-row re-read plus backend D1 work.
+ *  The route checks this before that re-read, keyed by the session-bound
+ *  userId; write calls and reads get separate buckets so panel polling
+ *  cannot starve calls, nor call spam hide inside the read allowance. */
+export function createCockpitApiLimiter(now: () => number = Date.now): {
+  check(userId: string, method: string): boolean;
+} {
+  const calls = new MembershipRateLimiter(COCKPIT_CALL_LIMIT_PER_MINUTE, now);
+  const reads = new MembershipRateLimiter(COCKPIT_READ_LIMIT_PER_MINUTE, now);
+  return {
+    check(userId: string, method: string): boolean {
+      return method === "POST" ? calls.check(userId) : reads.check(userId);
+    },
+  };
+}
+export const cockpitApiLimiter = createCockpitApiLimiter();
 
 export const UI_WHITELIST: Record<string, readonly string[]> = {
   "admin-superset": ["can_use", "superset_check", "audit_log"],

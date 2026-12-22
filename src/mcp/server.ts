@@ -28,7 +28,7 @@ import { STATUS_VALUES, type MemoryStatus } from "../memory/status";
 import { VOLATILITY_VALUES, withVolatility, type Volatility } from "../memory/volatility";
 import { WHEN_KIND_VALUES, parseExplicitWhen } from "../when/input";
 import { recallEntries } from "../recall/search";
-import { checkBriefBrake, checkPromptCapsuleBrake, checkRecallBrake, checkListingScanBrake, checkEntryWriteBrake, checkGraphViewBrake, checkEntryHistoryBrake, checkTeamDirectoryBrake, checkProjectCountsBrake } from "../lib/expensive-read-firewall";
+import { checkBriefBrake, checkPromptCapsuleBrake, checkRecallBrake, isRecallBlocked, checkListingScanBrake, checkEntryWriteBrake, isEntryWriteBlocked, checkGraphViewBrake, checkEntryHistoryBrake, checkTeamDirectoryBrake, checkProjectCountsBrake } from "../lib/expensive-read-firewall";
 import { maybeMarkFollowed, maybeMarkFollowedMany } from "../recall/log";
 import { renderRecallText, memoryHeader, validityBracket, standingSection } from "../recall/render";
 import { parseSupersededBy, validitySummary } from "../recall/validity-view";
@@ -788,6 +788,10 @@ export function buildMcpServer(
       inputSchema: rememberInput,
     },
     async ({ content, tags, project, source, volatility, workspace, team, when, when_kind, standing, decision, confidence, confidence_source, review_by, owed_by, owed_to, valid_from, valid_until }, extra) => {
+      // Firewall (registry: expensive-read brake): validation below pays
+      // resolveConfig KV reads ahead of the entry-write brake, so a spent
+      // bucket still burned them per looped call. Peek first; counts nothing.
+      if (isEntryWriteBlocked(identity?.userId ?? writeCtx.actorId)) return { isError: true, content: [{ type: "text", text: "Rate limited: too many entry writes. Wait a minute and try again." }] };
       // Same grammar checks, same messages, as POST /capture. Bad input fails before any write.
       const badProjectTag = tags === undefined ? null : projectTagError(tags);
       if (badProjectTag) return { content: [{ type: "text", text: badProjectTag }] };
@@ -947,6 +951,10 @@ export function buildMcpServer(
       inputSchema: appendInput,
     },
     async ({ id, addition, volatility, when, when_kind }, extra) => {
+      // Firewall (registry: expensive-read brake): validation below pays
+      // resolveConfig KV reads ahead of the entry-write brake, so a spent
+      // bucket still burned them per looped call. Peek first; counts nothing.
+      if (isEntryWriteBlocked(identity?.userId ?? writeCtx.actorId)) return { isError: true, content: [{ type: "text", text: "Rate limited: too many entry writes. Wait a minute and try again." }] };
       const row = await getReadableEntry(env, identity, id, "id, workspace_id, actor_id, content, tags, source");
 
       if (!row) {
@@ -1051,6 +1059,10 @@ export function buildMcpServer(
       inputSchema: updateInput,
     },
     async ({ id, content, volatility, tags, valid_from, valid_until }, extra) => {
+      // Firewall (registry: expensive-read brake): validation below pays
+      // resolveConfig KV reads ahead of the entry-write brake, so a spent
+      // bucket still burned them per looped call. Peek first; counts nothing.
+      if (isEntryWriteBlocked(identity?.userId ?? writeCtx.actorId)) return { isError: true, content: [{ type: "text", text: "Rate limited: too many entry writes. Wait a minute and try again." }] };
       // T-0089.2.1: validity fields, checked before any write (P5 future dates, P6 no start with new text).
       const hasValidity = valid_from !== undefined || valid_until !== undefined;
       if (content === undefined && !hasValidity) return { content: [{ type: "text", text: "Nothing to update: pass content, valid_from or valid_until." }] };
@@ -1340,6 +1352,12 @@ export function buildMcpServer(
       annotations: { readOnlyHint: true },
     },
     async ({ query, topK, tag, after, before, kind, hops, workspace, team, project, explain, as_of }) => {
+      // Firewall (registry: expensive-read brake): validation below pays a
+      // resolveConfig KV read ahead of the recall brake, so a spent bucket
+      // still burned it per looped call. Peek first; counts nothing.
+      if (isRecallBlocked(identity?.userId ?? "legacy-owner")) {
+        return { isError: true, content: [{ type: "text", text: "Rate limited: too many recall calls. Wait a minute and try again." }] };
+      }
       const teamRead = identity ? readTeamParam(team, identity, workspace) : {};
       if (teamRead.error) return { content: [{ type: "text", text: teamRead.error }] };
       const projectRows = await resolveProjectArg(project, workspace, teamRead.teamId);

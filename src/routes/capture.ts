@@ -16,7 +16,7 @@ import { maybeMarkFollowed } from "../recall/log";
 import { VOLATILITY_VALUES, withVolatility, type Volatility } from "../memory/volatility";
 import { parseExplicitWhen } from "../when/input";
 import { contentByteLength, isOverContentLimit, tooLargeRestBody, MAX_CONTENT_BYTES } from "../lib/content-size";
-import { checkEntryWriteBrake, expensiveReadDenyResponse } from "../lib/expensive-read-firewall";
+import { checkEntryWriteBrake, isEntryWriteBlocked, expensiveReadDenyResponse } from "../lib/expensive-read-firewall";
 import { parseValidityInput, updateEntryValidity, VALIDITY_WITH_CONTENT_ERROR, type UpdateValidityResult } from "../memory/validity";
 
 // Copy deck 9.1 (T-0089.4.2): too_long's own REST message, ahead of any T7 reply text or the
@@ -89,6 +89,10 @@ export async function handleCaptureRoutes(
     const auth = await requireIdentity(request, env);
     if (auth instanceof Response) return auth;
     const identity = auth;
+    // Firewall (registry: expensive-read brake): validation below pays
+    // resolveConfig KV reads ahead of the entry-write brake, so a spent
+    // bucket still burned them per looped call. Peek first; counts nothing.
+    if (isEntryWriteBlocked(identity.userId)) return expensiveReadDenyResponse();
 
     let body: {
       content?: string; tags?: string[]; source?: string; volatility?: unknown; workspace?: unknown; team?: unknown; project?: unknown; when?: unknown; when_kind?: unknown;
@@ -278,6 +282,10 @@ export async function handleCaptureRoutes(
     const auth = await requireIdentity(request, env);
     if (auth instanceof Response) return auth;
     const identity = auth;
+    // Firewall (registry: expensive-read brake): validation below pays
+    // resolveConfig KV reads ahead of the entry-write brake, so a spent
+    // bucket still burned them per looped call. Peek first; counts nothing.
+    if (isEntryWriteBlocked(identity.userId)) return expensiveReadDenyResponse();
 
     let body: { id?: string; addition?: string; volatility?: unknown };
     try { body = await request.json(); } catch { return json({ ok: false, error: "Invalid JSON" }, 400); }
@@ -360,6 +368,10 @@ export async function handleCaptureRoutes(
     const auth = await requireIdentity(request, env);
     if (auth instanceof Response) return auth;
     const identity = auth;
+    // Firewall (registry: expensive-read brake): validation below pays
+    // resolveConfig KV reads ahead of the entry-write brake, so a spent
+    // bucket still burned them per looped call. Peek first; counts nothing.
+    if (isEntryWriteBlocked(identity.userId)) return expensiveReadDenyResponse();
 
     let body: { id?: string; content?: string; volatility?: unknown; tags?: unknown; valid_from?: unknown; valid_until?: unknown };
     try { body = await request.json(); } catch { return json({ ok: false, error: "Invalid JSON" }, 400); }

@@ -16,7 +16,7 @@ import { allowanceFor, snippetOf } from "../recall/snippet";
 import { editedCanonicalAt } from "../quarantine/tags";
 import { parseSupersededBy, validitySummary } from "../recall/validity-view";
 import { parseValidityDate } from "../memory/validity";
-import { checkChatBrake, checkRecallBrake, checkDigestBrake, checkListingScanBrake, expensiveReadDenyResponse } from "../lib/expensive-read-firewall";
+import { checkChatBrake, checkRecallBrake, isRecallBlocked, checkDigestBrake, checkListingScanBrake, expensiveReadDenyResponse } from "../lib/expensive-read-firewall";
 
 /**
  * Add the caller's workspace predicate before ORDER BY and LIMIT.
@@ -172,6 +172,10 @@ export async function handleRecallRoutes(
     const auth = await requireIdentity(request, env);
     if (auth instanceof Response) return auth;
     const identity = auth;
+    // Firewall (registry: expensive-read brake): validation below pays a
+    // resolveConfig KV read ahead of the recall brake, so a spent bucket
+    // still burned it per looped call. Peek first; counts nothing.
+    if (isRecallBlocked(identity.userId)) return expensiveReadDenyResponse();
 
     const query = url.searchParams.get("query")?.trim();
     if (!query) return json({ ok: false, error: "query is required" }, 400);

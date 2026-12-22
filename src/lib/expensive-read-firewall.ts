@@ -548,6 +548,32 @@ export function checkRecallBrake(
   return limiter.check(userId);
 }
 
+/**
+ * Brake-spent config-read precheck: REST capture/append/update,
+ * REST recall and MCP remember/append/update/recall check their
+ * brake only after parameter validation, but validation itself
+ * pays resolveConfig KV reads (capture two or three, recall one),
+ * so once the bucket is spent, looping a valid request still
+ * burns those KV reads ahead of the brake that refuses it. Peek
+ * right after identity resolution, before body/config work; the
+ * peek counts nothing, so bad input while unspent still burns no
+ * allowance, and while spent even bad input waits the window
+ * (same calibre as the MCP internal-token precheck).
+ */
+export function isEntryWriteBlocked(
+  userId: string,
+  limiter: MembershipRateLimiter = entryWriteLimiter,
+): boolean {
+  return limiter.isBlocked(userId);
+}
+
+export function isRecallBlocked(
+  userId: string,
+  limiter: MembershipRateLimiter = recallLimiter,
+): boolean {
+  return limiter.isBlocked(userId);
+}
+
 /** True when this identity may run another /digest LLM compression now. */
 export function checkDigestBrake(
   userId: string,

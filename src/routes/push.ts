@@ -14,7 +14,7 @@ import { readableWorkspaces, scopeWhere } from "../lib/scope";
 import { getOrCreateVapidKeys, recordPushOrigin } from "../push/vapid";
 import { toBase64Url } from "../push/base64url";
 import { newPushBudget, pushDueItems, sendTestNotification } from "../push/send";
-import { checkEntryWriteBrake, checkPushTriggerBrake, expensiveReadDenyResponse } from "../lib/expensive-read-firewall";
+import { checkEntryWriteBrake, checkPushTriggerBrake, checkVapidKeyBrake, expensiveReadDenyResponse } from "../lib/expensive-read-firewall";
 
 /** POST /push/run's results array cap — a diagnostic sample, not a full audit log. */
 const MAX_REPORTED_PUSH_RUN_RESULTS = 10;
@@ -46,6 +46,14 @@ export async function handlePushRoutes(
   if (url.pathname === "/push/vapid-public-key" && request.method === "GET") {
     const auth = await requireIdentity(request, env);
     if (auth instanceof Response) return auth;
+
+    // Firewall (registry: vapid-key brake): every call reads the
+    // stored key pair from KV (first use generates and writes it)
+    // and had no brake — one token looping burns KV reads at
+    // reconnect rate. Own 60/min bucket, after identity
+    // resolution, before the KV read; unauthenticated burns
+    // nothing.
+    if (!checkVapidKeyBrake(auth.userId)) return expensiveReadDenyResponse();
 
     const keys = await getOrCreateVapidKeys(env);
     return json({ ok: true, publicKey: toBase64Url(keys.publicKeyRaw) });

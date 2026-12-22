@@ -347,7 +347,13 @@
  * twice (resolveConfig plus readOverrides in parallel), open
  * to every member, with no brake while its PATCH/DELETE write
  * faces rode the entry-write bucket; it gets its own bucket
- * at 60/min (settings screen reads it on open).
+ * at 60/min (settings screen reads it on open). GET
+ * /push/vapid-public-key also looks cheap but every call reads
+ * the stored VAPID key pair from KV (and on first use generates
+ * a P-256 pair and writes it back), open to every member, with
+ * no brake while the push subscribe/unsubscribe write faces and
+ * the admin push triggers had one; it gets its own bucket at
+ * 60/min (a client fetches it when enabling notifications).
  * Per-isolate burst brake,
  * same MembershipRateLimiter as the membership/cockpit faces;
  * distributed quota still belongs to CF edge rules (commander, unset).
@@ -389,6 +395,7 @@ export const INTEGRATION_STATUS_LIMIT_PER_MINUTE = 60;
 export const HEALTH_LIMIT_PER_MINUTE = 60;
 export const STATS_NIGHT_LIMIT_PER_MINUTE = 60;
 export const CONFIG_READ_LIMIT_PER_MINUTE = 60;
+export const VAPID_KEY_LIMIT_PER_MINUTE = 60;
 
 const exportLimiter = new MembershipRateLimiter(EXPORT_LIMIT_PER_MINUTE);
 const tagCountsLimiter = new MembershipRateLimiter(TAG_COUNTS_LIMIT_PER_MINUTE);
@@ -423,6 +430,7 @@ const integrationStatusLimiter = new MembershipRateLimiter(INTEGRATION_STATUS_LI
 const healthLimiter = new MembershipRateLimiter(HEALTH_LIMIT_PER_MINUTE);
 const statsNightLimiter = new MembershipRateLimiter(STATS_NIGHT_LIMIT_PER_MINUTE);
 const configReadLimiter = new MembershipRateLimiter(CONFIG_READ_LIMIT_PER_MINUTE);
+const vapidKeyLimiter = new MembershipRateLimiter(VAPID_KEY_LIMIT_PER_MINUTE);
 
 /** True when this identity may run another whole-brain export now. */
 export function checkExportBrake(
@@ -745,6 +753,14 @@ export function checkStatsNightBrake(
 export function checkConfigReadBrake(
   userId: string,
   limiter: MembershipRateLimiter = configReadLimiter,
+): boolean {
+  return limiter.check(userId);
+}
+
+/** True when this identity may run another VAPID public-key read now. */
+export function checkVapidKeyBrake(
+  userId: string,
+  limiter: MembershipRateLimiter = vapidKeyLimiter,
 ): boolean {
   return limiter.check(userId);
 }

@@ -38,6 +38,18 @@ function fakeEnv() {
           return { success: true };
         },
         async first() {
+          if (sql.includes("event = 'membership_entitlement_set'")) {
+            // Simulate the SQL-side feature filter (json_extract on
+            // payload.feature = binds[1]) + newest-first LIMIT 1.
+            return (
+              events.find(
+                (e) =>
+                  e.target_user_id === call.binds[0] &&
+                  e.event === "membership_entitlement_set" &&
+                  JSON.parse(String(e.payload)).feature === call.binds[1],
+              ) ?? null
+            );
+          }
           if (sql.includes("FROM users WHERE id")) {
             return users.find((u) => u.id === call.binds[0]) ?? null;
           }
@@ -57,13 +69,15 @@ function fakeEnv() {
             };
           }
           if (sql.includes("event = 'membership_entitlement_set'")) {
-            return {
-              results: events.filter(
-                (e) =>
-                  e.target_user_id === call.binds[0] &&
-                  e.event === "membership_entitlement_set",
-              ),
-            };
+            // Faithful D1 simulation: honour the SQL LIMIT window, or a
+            // window-overflow bug in the reader can never reproduce here.
+            const limit = /LIMIT (\d+)/.exec(sql);
+            const rows = events.filter(
+              (e) =>
+                e.target_user_id === call.binds[0] &&
+                e.event === "membership_entitlement_set",
+            );
+            return { results: limit ? rows.slice(0, Number(limit[1])) : rows };
           }
           if (sql.includes("event LIKE 'membership_%'")) {
             return {
@@ -130,6 +144,29 @@ describe("cockpit membership management panel backend batch10", () => {
     });
     expect(((await b.can_use("matrix_social", { session: member })) as any).allowed).toBe(false);
     expect(events.filter((e) => e.event === "membership_entitlement_set")).toHaveLength(2);
+  });
+
+  it("valid grant survives newer events overflowing any read window; revoke still wins", async () => {
+    const { env } = fakeEnv();
+    const b = buildCockpitBackendsBatch10(env)["membership-switch"]!;
+    await b.set_entitlement("usr-m", "matrix_social", "grant", null, null, {
+      session: admin,
+    });
+    // 50 newer entitlement events for OTHER features (admin changes today,
+    // payment-apply writes tomorrow) must not push the valid grant out of
+    // the reader's window and silently switch the entitlement off.
+    for (let i = 0; i < 50; i++) {
+      await b.set_entitlement("usr-m", "data_sale", "grant", null, null, {
+        session: admin,
+      });
+    }
+    expect(((await b.can_use("matrix_social", { session: member })) as any).allowed).toBe(true);
+    expect(((await b.can_use("data_sale", { session: member })) as any).allowed).toBe(true);
+    // And a later revoke is still the latest word for its feature.
+    await b.set_entitlement("usr-m", "matrix_social", "revoke", null, null, {
+      session: admin,
+    });
+    expect(((await b.can_use("matrix_social", { session: member })) as any).allowed).toBe(false);
   });
 
   it("data permissions: forbidden denied even admin and audited; own scope set", async () => {

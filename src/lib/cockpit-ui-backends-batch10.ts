@@ -97,21 +97,27 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
   }
 
   async function latestEntitlement(userId: string, feature: string) {
-    const row = await db
+    // Filter by feature in SQL and take only the latest row: a fixed
+    // newest-50 window across ALL features silently switches a valid
+    // grant off once 50 newer entitlement events (other features, admin
+    // changes, payment-apply writes) push it out of the window, and
+    // reads 50 rows per can_use to do it. rowid breaks created_at ties
+    // (same-millisecond grant/revoke, isolate clock skew) in insertion
+    // order. CASE guards json_extract against a non-JSON payload, which
+    // must never throw here (same rule as entry_events readers).
+    const r = await db
       .prepare(
         `SELECT id, actor_id, target_user_id, workspace_id, event, payload, created_at
            FROM admin_events
           WHERE target_user_id = ? AND event = 'membership_entitlement_set'
-          ORDER BY created_at DESC
-          LIMIT 50`,
+            AND CASE WHEN json_valid(payload)
+                     THEN json_extract(payload, '$.feature') END = ?
+          ORDER BY created_at DESC, rowid DESC
+          LIMIT 1`,
       )
-      .bind(userId)
-      .all<EventRow>();
-    for (const r of row.results) {
-      const p = parsePayload(r.payload);
-      if (p.feature === feature) return { row: r, payload: p };
-    }
-    return null;
+      .bind(userId, feature)
+      .first<EventRow>();
+    return r ? { row: r, payload: parsePayload(r.payload) } : null;
   }
 
   return {

@@ -1,0 +1,74 @@
+{
+  "stores_total": 6,
+  "stores_connected": 3,
+  "stores": {
+    "d1": {
+      "job": "index",
+      "connected": true,
+      "evidence": {
+        "writes": 5664,
+        "reads": 884504,
+        "verdict": "OK"
+      }
+    },
+    "r2": {
+      "job": "hot_body",
+      "connected": true,
+      "evidence": {
+        "packs": 5,
+        "sha_three_way": 5,
+        "keep_latest2": [
+          "brain-2026-12-21.json.gpg",
+          "brain-2026-12-22.json.gpg"
+        ],
+        "pending_delete_approval": 3
+      }
+    },
+    "github": {
+      "job": "code_shelf",
+      "connected": true,
+      "evidence": {
+        "head": "1baa70d2",
+        "production_connect_tracked_files": 81
+      }
+    },
+    "kv": {
+      "job": "auth_index",
+      "connected": false,
+      "reason": "auth_index design only, no KV readback today"
+    },
+    "tidb": {
+      "job": "copy_analysis",
+      "connected": false,
+      "reason": "instance Active only, not on gw, no readback; copy probe truth=False"
+    },
+    "telegram": {
+      "job": "cold_shards",
+      "connected": false,
+      "reason": "no cold shards evidence; encryption gate probe only"
+    }
+  },
+  "puts": 7,
+  "denies": {
+    "per_event_d1": "PER_EVENT_D1_FORBIDDEN",
+    "admin_read_others_raw": "OWNER_ISOLATION",
+    "delete_reserved": "RESERVED_HELMSMAN_ONLY",
+    "cold_shard_unencrypted": "MUST_ENCRYPT",
+    "unknown_kind": "NO_TRUTH_STORE"
+  },
+  "tidb_copy_probe": {
+    "store": "tidb",
+    "source_store": "d1",
+    "key": "d1-usage-2026-12-22",
+    "truth": false
+  },
+  "d1_status": {
+    "writes": 5665,
+    "warn": false,
+    "stop": false,
+    "limit": 100000
+  },
+  "audit_entries": 7,
+  "deployed": 0,
+  "sellable": 0
+}

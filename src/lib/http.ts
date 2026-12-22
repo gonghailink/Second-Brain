@@ -1,5 +1,6 @@
 import type { Env } from "../env";
 import type { AuthFailureCode, Identity } from "./identity";
+import { MembershipRateLimiter } from "./membership-firewall";
 import { readTeamParam } from "./scope";
 
 export const CORS_HEADERS = {
@@ -58,7 +59,47 @@ export function readTeamQueryParam(
  * deployment-wide AUTH_TOKEN rather than one member's.
  */
 export function isAuthorized(request: Request, env: Env): boolean {
-  return request.headers.get("Authorization") === `Bearer ${env.AUTH_TOKEN}`;
+  const presented = request.headers.get("Authorization") ?? "";
+  const expected = `Bearer ${env.AUTH_TOKEN}`;
+  // Constant-time over the longer input: this compares the deployment-wide
+  // password, and a short-circuiting === leaks the matching prefix length
+  // through response timing to an unbraked guesser.
+  let diff = presented.length ^ expected.length;
+  const n = Math.max(presented.length, expected.length);
+  for (let i = 0; i < n; i++) {
+    diff |= (presented.charCodeAt(i) || 0) ^ (expected.charCodeAt(i) || 0);
+  }
+  return diff === 0;
+}
+
+/**
+ * Failure brake for the AUTH_TOKEN-only surfaces (registry:
+ * docs/firewall-registry/README.md). requireAuth guards POST
+ * /oauth/revoke-all and /migration/* with the deployment-wide password;
+ * the cockpit login and OAuth authorize password faces both carry per-IP
+ * brakes, this face had none — unlimited online guessing of the one
+ * credential that disconnects every AI tool and resets migration.
+ *
+ * Failures only, keyed by cf-connecting-ip (edge-set, never a
+ * client-supplied forwarding header): migration reembed is a legitimate
+ * loop-until-done caller, so successes must never count. Once an IP has
+ * spent its failures, even a correct token waits out the window —
+ * otherwise guessing is never actually bounded. Per-isolate burst
+ * protection, same limiter as the membership/cockpit faces.
+ */
+export const ADMIN_TOKEN_FAILURE_LIMIT_PER_MINUTE = 10;
+const adminTokenFailureLimiter = new MembershipRateLimiter(ADMIN_TOKEN_FAILURE_LIMIT_PER_MINUTE);
+
+function adminTokenDeny(status: number, error: string): Response {
+  const code: AuthFailureCode = "invalid_token";
+  return new Response(JSON.stringify({ ok: false, error, code }), {
+    status,
+    headers: {
+      "Content-Type": "application/json",
+      "Cache-Control": "private, no-store",
+      ...(status === 429 ? { "Retry-After": "60" } : {}),
+    },
+  });
 }
 
 // Returns a 401 Response if the request lacks a valid token, otherwise null —
@@ -71,9 +112,13 @@ export function isAuthorized(request: Request, env: Env): boolean {
 // compile time, so naming AuthFailureCode here costs no runtime cycle with
 // identity.ts (which imports json from this file).
 export function requireAuth(request: Request, env: Env): Response | null {
+  const ip = request.headers.get("cf-connecting-ip") ?? "unknown";
+  if (adminTokenFailureLimiter.isBlocked(ip)) {
+    return adminTokenDeny(429, "rate_limited");
+  }
   if (isAuthorized(request, env)) return null;
-  const code: AuthFailureCode = "invalid_token";
-  return json({ ok: false, error: "Unauthorized", code }, 401);
+  adminTokenFailureLimiter.check(ip);
+  return adminTokenDeny(401, "Unauthorized");
 }
 
 // Anchored so the whole value has to be an integer. parseInt stops at the first

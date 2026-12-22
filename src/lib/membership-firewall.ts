@@ -259,6 +259,15 @@ export class MembershipRateLimiter {
   get size(): number {
     return this.hits.size;
   }
+  /** Peek without counting: true when this key has already spent its
+   *  window allowance. Failure-only brakes (requireAuth) check this
+   *  before verifying a credential and record only failures via
+   *  check(), so legitimate success loops are never throttled. */
+  isBlocked(key: string): boolean {
+    const cur = this.hits.get(key);
+    if (!cur || this.now() - cur.windowStart >= 60_000) return false;
+    return cur.count >= this.limitPerMinute;
+  }
   check(key: string): boolean {
     const t = this.now();
     const cur = this.hits.get(key);

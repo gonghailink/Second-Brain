@@ -1,0 +1,12 @@
+{
+ "id": "LIUDI20261222131",
+ "from_member": "liudi",
+ "to": "commander",
+ "topic": "tasks",
+ "level": "routine",
+ "switch_word": "心跳",
+ "ts_bj": "2026-12-22T22:02:22.448912+08:00",
+ "title": "【心跳】六弟自动心跳在跑",
+ "body": "自动心跳：六弟在跑。账本末次六弟活动距今超9分钟，故补推防假停摆。",
+ "evidence": "origin/main head 4278b4d6 at check; last liudi LIUDI20261222130 2026-12-22T21:51:57+08:00 age >540s"
+}

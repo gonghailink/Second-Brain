@@ -573,6 +573,49 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         // and still rejects ORDER_NOT_SELLABLE — sellable=0,
         // real channel closed until 掌舵人 opens payment.
         // Corrupt config fails closed, never invents a price.
+        // Data-pack single-buy gate (数据包单独购买): page
+        // rows carry order_sku pack:<key> from the pricing
+        // config; unknown pack rejects before any order,
+        // unset price ORDER_PRICE_PENDING, free tier has no
+        // data interface (entry one source, medium/advanced
+        // selective), priced+eligible still ORDER_NOT_SELLABLE
+        // — sellable=0 until 掌舵人 opens payment. No row.
+        if (sku.startsWith("pack:")) {
+          const pack = sku.slice(5);
+          const packReject = (reason: string, code: string, message: string, cents: number | null) => ({
+            ...reject(reason, code, message),
+            pack, configured_monthly_cents: cents, sellable: 0,
+          });
+          const { config: pricing } = await resolveFlexiblePricing(env.DB);
+          if (!pricing) {
+            return packReject("pricing_config_invalid", "ORDER_CONFIG_INVALID", "定价配置无效，暂不可下单", null);
+          }
+          if (!Object.prototype.hasOwnProperty.call(pricing.data_pack_monthly_cents, pack)) {
+            return packReject("unknown_sku", "ORDER_UNKNOWN_SKU", "数据包不存在", null);
+          }
+          const cents = pricing.data_pack_monthly_cents[pack];
+          if (cents == null) {
+            return packReject("price_null_not_purchasable", "ORDER_PRICE_PENDING", "价格待定，暂不可下单", null);
+          }
+          if (session.role !== "admin") {
+            const v = await membershipCanUseMany(env, session, ["iot_connect"]);
+            if (v["iot_connect"]?.allowed !== true) {
+              return packReject("tier_not_eligible", "ORDER_NOT_ELIGIBLE", "免费档无数据接口，升级后可单独购买数据包", cents);
+            }
+          }
+          const existingPack = (await freshPendingBySku(session.userId)).get(sku);
+          if (existingPack) {
+            return {
+              ok: true, duplicate: true, duplicate_reason: "pending_exists",
+              code: "ORDER_PENDING_EXISTS", message: "已有待支付订单，不重复下单",
+              sku, pack, configured_monthly_cents: cents, sellable: 0,
+              purchasable: false, order_id: existingPack.id, status: "pending",
+              pending_expires_at: existingPack.created_at + PENDING_ORDER_TTL_MS,
+              price: null,
+            };
+          }
+          return packReject("sellable_off", "ORDER_NOT_SELLABLE", "该数据包暂未开放购买", cents);
+        }
         if (sku.startsWith("tier:")) {
           const tier = sku.slice(5);
           const TIERS = ["free", "entry", "medium", "advanced"];

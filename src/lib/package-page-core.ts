@@ -488,6 +488,38 @@ export function planPackagePage(input: PackagePageInput = {}) {
           cta: { label_zh: "价格待定", disabled: true as const },
         }))
       : [],
+    // Data-pack single-buy entry (数据包单独购买, 四档定版):
+    // pricing config carried data_pack_monthly_cents and the
+    // quote gated tier eligibility, but the page listed no
+    // packs and place_order knew no pack sku — medium/
+    // advanced selective single-buy and entry one-source had
+    // no entry. List derives from the same pricing config
+    // (admin adds/prices packs, 改数值不发版); unset pack
+    // price honestly pending, corrupt pricing/config lists
+    // none. Entry exists, sale does not: price=null.
+    data_packs_heading_zh: plan.config_valid && pricing_valid
+      ? "数据包 · 单独购买（选择性）" : null,
+    data_pack_count: plan.config_valid && pricing_valid
+      ? Object.keys((pricing as FlexiblePricingConfig).data_pack_monthly_cents).length : 0,
+    data_packs_summary_zh: !plan.config_valid || !pricing_valid ? null
+      : Object.keys((pricing as FlexiblePricingConfig).data_pack_monthly_cents).length === 0
+        ? "暂无数据包上架 · 管理员设定后显示"
+        : `共${Object.keys((pricing as FlexiblePricingConfig).data_pack_monthly_cents).length}个数据包 · 单独购买 · 尚未开售`,
+    data_packs: plan.config_valid && pricing_valid
+      ? Object.entries((pricing as FlexiblePricingConfig).data_pack_monthly_cents)
+          .sort(([a], [b]) => a.localeCompare(b))
+          .map(([pack, cents]) => ({
+            pack,
+            order_sku: `pack:${pack}`,
+            monthly_cents: cents,
+            price_zh: cents == null ? "价格待定" : `${cents}美分/月（尚未开售）`,
+            eligibility_zh: "入门选1个数据源 · 中级/高级选择性单独购买",
+            eligible_for_current: current_tier !== "free",
+            price: null,
+            purchasable: false as const,
+            cta: { label_zh: cents == null ? "价格待定" : "尚未开售", disabled: true as const },
+          }))
+      : [],
     region_tier,
     region_tier_zh: REGION_PRICING_TIERS.find((t) => t.tier === region_tier)?.label_zh ?? null,
     region_basis: "billing_country" as const,

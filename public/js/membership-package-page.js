@@ -56,7 +56,7 @@
   // discount on the envelope or a card, cta/checklist/band/
   // annual extras must fail closed, never ride beside
   // price=null. Numeric values stay unpinned (改数值不发版).
-  var TOP_KEYS = "ok,state,state_zh,config_invalid_reason,config_invalid_reason_zh,summary_zh,current_tier,current_tier_zh,recommended_tier,recommended_tier_zh,recommended_tiers_above,recommended_tiers_above_zh,next_tier,next_tier_zh,tiers_above_current,tiers_above_current_zh,tiers_below_current,tiers_below_current_zh,cards,annual,billing_terms,billing_terms_zh,addons_heading_zh,addon_count,addons_summary_zh,addons,region_tier,region_tier_zh,region_basis,billing_country,region_needs_classification,pricing_config_version,pricing_valid,config_version,config_version_zh,config_valid,price,purchasable,sellable";
+  var TOP_KEYS = "ok,state,state_zh,config_invalid_reason,config_invalid_reason_zh,summary_zh,current_tier,current_tier_zh,recommended_tier,recommended_tier_zh,recommended_tiers_above,recommended_tiers_above_zh,next_tier,next_tier_zh,tiers_above_current,tiers_above_current_zh,tiers_below_current,tiers_below_current_zh,cards,annual,billing_terms,billing_terms_zh,addons_heading_zh,addon_count,addons_summary_zh,addons,data_packs_heading_zh,data_pack_count,data_packs_summary_zh,data_packs,region_tier,region_tier_zh,region_basis,billing_country,region_needs_classification,pricing_config_version,pricing_valid,config_version,config_version_zh,config_valid,price,purchasable,sellable";
   var CARD_KEYS = "tier,label_zh,audience_zh,audience_line_zh,capacity_label,storage_quota_bytes,iot_device_quota,group_quota,data_source_quota,data_mode,data_line_zh,quota_line_zh,candidate_anchor_band_usd_monthly,anchor_line_zh,anchor_is_final_price,configured_monthly_cents,configured_monthly_price_zh,checklist,checklist_line_zh,recommended,is_current,relation_zh,vs_current_line_zh,monthly_price_cents,term_prices,price_line_zh,cta,order_sku,price,purchasable";
   function validatePackagePage(r) {
     if (!r || Object.keys(r).join(",") !== TOP_KEYS ||
@@ -399,6 +399,32 @@
           !x.cta || x.cta.label_zh !== "价格待定" || x.cta.disabled !== true ||
           !Array.isArray(x.included_in_tiers) || x.included_in_tiers.length !== 0) bad();
     });
+    // Data-pack single-buy list mirrors backend derivation
+    // from pricing config: sorted pack keys, order_sku
+    // pack:<key>, price line from monthly_cents, eligibility
+    // pinned, free tier not eligible. Corrupt pricing/config
+    // lists none; tampered cents/sku fails closed.
+    var packsOk = r.config_valid === true && r.pricing_valid === true;
+    if (!Array.isArray(r.data_packs) || r.data_pack_count !== r.data_packs.length) bad();
+    if (r.data_packs_heading_zh !== (packsOk ? "数据包 · 单独购买（选择性）" : null)) bad();
+    if (r.data_packs_summary_zh !== (!packsOk ? null
+      : r.data_pack_count === 0 ? "暂无数据包上架 · 管理员设定后显示"
+      : "共" + r.data_pack_count + "个数据包 · 单独购买 · 尚未开售")) bad();
+    if (!packsOk && r.data_packs.length !== 0) bad();
+    var prevPack = null;
+    r.data_packs.forEach(function (x) {
+      if (!x || Object.keys(x).join(",") !== "pack,order_sku,monthly_cents,price_zh,eligibility_zh,eligible_for_current,price,purchasable,cta" ||
+          !x.cta || Object.keys(x.cta).join(",") !== "label_zh,disabled") bad();
+      if (typeof x.pack !== "string" || !x.pack || (prevPack !== null && x.pack <= prevPack)) bad();
+      prevPack = x.pack;
+      if (x.order_sku !== "pack:" + x.pack) bad();
+      if (!(x.monthly_cents === null || (Number.isSafeInteger(x.monthly_cents) && x.monthly_cents > 0))) bad();
+      if (x.price_zh !== (x.monthly_cents === null ? "价格待定" : x.monthly_cents + "美分/月（尚未开售）")) bad();
+      if (x.eligibility_zh !== "入门选1个数据源 · 中级/高级选择性单独购买") bad();
+      if (x.eligible_for_current !== (r.current_tier !== "free")) bad();
+      if (x.price !== null || x.purchasable !== false || x.cta.disabled !== true ||
+          x.cta.label_zh !== (x.monthly_cents === null ? "价格待定" : "尚未开售")) bad();
+    });
     return r;
   }
   function esc(s) {
@@ -449,6 +475,15 @@
           "</span><span>" + esc(x.eligibility_zh) +
           '</span><button disabled aria-label="' + esc(x.label_zh + " " + x.cta.label_zh) + '">' + esc(x.cta.label_zh) + "</button></div>";
       }).join("");
+    var packs = (r.data_packs_heading_zh
+      ? '<div class="data-packs-heading">' + esc(r.data_packs_heading_zh) + "</div>" +
+        '<div class="data-packs-summary">' + esc(r.data_packs_summary_zh) + "</div>" : "") +
+      r.data_packs.map(function (x) {
+        return '<div class="row" data-pack="' + esc(x.pack) + '"><span>' + esc(x.pack) + "</span><span>" +
+          esc(x.price_zh) + "</span><span>" + esc(x.eligibility_zh) +
+          '</span><button disabled aria-label="' + esc(x.pack + " " + x.cta.label_zh) +
+          '" data-order-sku="' + esc(x.order_sku) + '">' + esc(x.cta.label_zh) + "</button></div>";
+      }).join("");
     return '<div class="package-page" data-screenshot="membership-package-page" data-screenshot-ready="true"><h3>套餐</h3><div>' + esc(r.summary_zh) +
       (r.config_valid === false ? "（" + esc(r.config_invalid_reason_zh) + "）" : "") + "</div>" +
       '<div class="package-state">' + esc(r.state_zh) + "</div>" +
@@ -462,7 +497,7 @@
       '<div class="tiers-below">' + esc(r.tiers_below_current_zh) + "</div>" +
       (r.config_version_zh ? '<div class="config-version">' + esc(r.config_version_zh) + "</div>" : "") +
       (r.billing_terms_zh ? '<div class="billing-terms">' + esc(r.billing_terms_zh) + "</div>" : "") +
-      cards + addons + "</div>";
+      cards + addons + packs + "</div>";
   }
   async function mount(el, msgEl, fetchFn) {
     try {

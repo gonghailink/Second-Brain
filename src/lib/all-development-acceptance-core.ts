@@ -240,6 +240,10 @@ export function evaluateAllDevelopmentAcceptance(
       current_label_zh: curIdx >= 0 ? deployOrder.stages[curIdx].label_zh : "",
       next_label_zh: curIdx >= 0 && deployOrder.stages[curIdx + 1] ? deployOrder.stages[curIdx + 1].label_zh : "",
       summary_segments_zh: summarySegments,
+      // Segment kinds+count parallel to segments: scan tells which
+      // group each segment is; reorder/count drift fail-closed.
+      summary_segment_kinds_zh: ["已完成", "进行中", "待保留", "部署顺序已过", "部署顺序未到", "当前阶段", "下一阶段"],
+      summary_segment_count: summarySegments.length,
       summary_zh: `五阶段：${summarySegments.join(" · ")}`,
     };
   })();
@@ -515,6 +519,8 @@ export function evaluateAllDevelopmentAcceptance(
           deploy_not_yet_labels_zh: ["驾驶舱UI+公共会员收尾", "部署", "开收入"],
           current_label_zh: "驾驶舱UI+公共会员收尾", next_label_zh: "部署",
           summary_segments_zh: ["已完成1（骨架）", "进行中2（器官、驾驶舱UI+公共会员收尾）", "待保留2（部署、开收入）", "部署顺序已过2（骨架、器官）", "未到3（驾驶舱UI+公共会员收尾、部署、开收入）", "当前第3阶段（驾驶舱UI+公共会员收尾）", "下一阶段（部署）"],
+          summary_segment_kinds_zh: ["已完成", "进行中", "待保留", "部署顺序已过", "部署顺序未到", "当前阶段", "下一阶段"],
+          summary_segment_count: 7,
           summary_zh: "五阶段：已完成1（骨架） · 进行中2（器官、驾驶舱UI+公共会员收尾） · 待保留2（部署、开收入） · 部署顺序已过2（骨架、器官） · 未到3（驾驶舱UI+公共会员收尾、部署、开收入） · 当前第3阶段（驾驶舱UI+公共会员收尾） · 下一阶段（部署）",
         }) &&
         stageStatusSummary.done_labels_zh.length === stageStatusSummary.done &&
@@ -523,6 +529,8 @@ export function evaluateAllDevelopmentAcceptance(
         stageStatusSummary.deploy_passed_labels_zh.length === stageStatusSummary.deploy_passed &&
         stageStatusSummary.deploy_not_yet_labels_zh.length === stageStatusSummary.deploy_not_yet &&
         stageStatusSummary.summary_segments_zh.length === 7 &&
+        stageStatusSummary.summary_segment_count === stageStatusSummary.summary_segments_zh.length &&
+        stageStatusSummary.summary_segment_kinds_zh.length === stageStatusSummary.summary_segment_count &&
         `五阶段：${stageStatusSummary.summary_segments_zh.join(" · ")}` === stageStatusSummary.summary_zh &&
         stageStatusSummary.done + stageStatusSummary.in_progress + stageStatusSummary.pending_reserved === stageStatusSummary.total &&
         stageStatusSummary.deploy_passed + stageStatusSummary.deploy_not_yet === stageStatusSummary.total &&

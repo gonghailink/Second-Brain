@@ -603,3 +603,45 @@ describe("tier config frontend monthly price render", () => {
     expect(html).not.toContain("可购买");
   });
 });
+
+describe("tier config face configured/unconfigured tiers summary", () => {
+  it("names changed tiers and still-default complement, frontend pins and renders", () => {
+    const d = planTierConfigFace() as any;
+    expect(d.configured_tiers).toEqual([]);
+    expect(d.configured_tiers_zh).toBe("");
+    expect(d.unconfigured_tiers).toEqual(["free", "entry", "medium", "advanced"]);
+    expect(d.unconfigured_tier_count).toBe(4);
+    expect(d.unconfigured_tiers_zh).toBe("免费档、入门档、中级档、高级档");
+    expect(client.renderTierConfig(d)).toContain("仍为默认档位免费档、入门档、中级档、高级档");
+    const c1 = adminSetTierValue(defaultTierConfig(), {
+      actor_is_admin: true, actor: "admin", field: "medium:iot_device_quota",
+      value: 8, at: "2026-12-23T16:40:00+08:00", reason: "已改档位汇总验证",
+    });
+    expect(c1.ok).toBe(true); if (!c1.ok) return;
+    const r = planTierConfigFace(c1.config) as any;
+    expect(r.configured_tiers).toEqual(["medium"]);
+    expect(r.configured_tier_count).toBe(1);
+    expect(r.configured_tiers_zh).toBe("中级档");
+    expect(r.unconfigured_tiers).toEqual(["free", "entry", "advanced"]);
+    expect(r.unconfigured_tier_count).toBe(3);
+    expect(r.unconfigured_tiers_zh).toBe("免费档、入门档、高级档");
+    expect(client.renderTierConfig(r)).toContain("已改档位中级档");
+    expect(client.renderTierConfig(r)).toContain("仍为默认档位免费档、入门档、高级档");
+    for (const bad of [
+      { ...r, configured_tiers: ["advanced"] },
+      { ...r, configured_tiers_zh: "高级档" },
+      { ...r, unconfigured_tiers: ["free", "entry", "medium", "advanced"], unconfigured_tier_count: 4 },
+      { ...r, unconfigured_tier_count: 4 },
+      { ...r, unconfigured_tiers_zh: "免费档" },
+      { ...d, configured_tiers: ["free"], configured_tiers_zh: "免费档" },
+    ]) expect(() => client.validateTierConfig(bad)).toThrow("bad_tier_config_response");
+    const badFace = planTierConfigFace({ ...defaultTierConfig(), sellable: 1 } as any) as any;
+    expect(badFace.configured_tiers).toBeNull();
+    expect(badFace.configured_tiers_zh).toBeNull();
+    expect(badFace.unconfigured_tiers).toBeNull();
+    expect(badFace.unconfigured_tier_count).toBeNull();
+    expect(badFace.unconfigured_tiers_zh).toBeNull();
+    expect(r.price).toBeNull();
+    expect(r.sellable).toBe(0);
+  });
+});

@@ -50,6 +50,11 @@ export function planTierConfigFace(config: TierConfig = defaultTierConfig()) {
       audit_count: null,
       config_source: null,
       configured_tier_count: null,
+      configured_tiers: null,
+      configured_tiers_zh: null,
+      unconfigured_tiers: null,
+      unconfigured_tier_count: null,
+      unconfigured_tiers_zh: null,
       audit_latest_at: null,
       configured_field_count: null,
       summary_zh: "档位数值配置无效，已整面拒绝，不显示任何数值",
@@ -128,6 +133,11 @@ export function planTierConfigFace(config: TierConfig = defaultTierConfig()) {
   // recount the complement (and cannot drift from it).
   const unconfigured_field_types = editable_fields
     .filter((f) => !f.configured).map((f) => f.field);
+  // Tier-level summary, same single source as the field types:
+  // which tiers the admin changed and which are still default,
+  // named (not just counted) so the cockpit need not recount.
+  const configured_tiers = tiers.filter((t) => t.configured).map((t) => t.tier);
+  const unconfigured_tiers = tiers.filter((t) => !t.configured).map((t) => t.tier);
   return {
     ok: true,
     config_valid: true,
@@ -149,7 +159,12 @@ export function planTierConfigFace(config: TierConfig = defaultTierConfig()) {
     config_version: config.version,
     audit_count: config.audit.length,
     config_source: config.version > 0 ? "admin_set" : "default",
-    configured_tier_count: tiers.filter((t) => t.configured).length,
+    configured_tier_count: configured_tiers.length,
+    configured_tiers,
+    configured_tiers_zh: tiers.filter((t) => t.configured).map((t) => t.label_zh).join("、"),
+    unconfigured_tiers,
+    unconfigured_tier_count: unconfigured_tiers.length,
+    unconfigured_tiers_zh: tiers.filter((t) => !t.configured).map((t) => t.label_zh).join("、"),
     // Last numeric-change timestamp straight from the audit
     // chain (null until the first admin change).
     audit_latest_at: config.audit.length

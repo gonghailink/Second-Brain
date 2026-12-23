@@ -116,7 +116,9 @@
        "configured_field_types_zh", "unconfigured_field_types",
        "unconfigured_field_type_count", "unconfigured_field_types_zh",
        "config_version", "audit_count", "config_source",
-       "configured_tier_count", "audit_latest_at",
+       "configured_tier_count", "configured_tiers", "configured_tiers_zh",
+       "unconfigured_tiers", "unconfigured_tier_count", "unconfigured_tiers_zh",
+       "audit_latest_at",
        "configured_field_count"].forEach(function (k) {
         if (r[k] !== null) bad();
       });
@@ -221,6 +223,15 @@
       return r.editable_fields[FIELDS.indexOf(f)].label_zh;
     }).join("、");
     if (r.unconfigured_field_types_zh !== wantDefaultZh) bad();
+    // Tier-level summary must be exactly derived from the
+    // per-tier configured marks, never a second truth.
+    var wantCfgTiers = ORDER.filter(function (tier, i) { return r.tiers[i].configured === true; });
+    if (JSON.stringify(r.configured_tiers) !== JSON.stringify(wantCfgTiers)) bad();
+    if (r.configured_tiers_zh !== wantCfgTiers.map(function (t) { return LABELS[ORDER.indexOf(t)]; }).join("、")) bad();
+    var wantDefTiers = ORDER.filter(function (tier, i) { return r.tiers[i].configured !== true; });
+    if (JSON.stringify(r.unconfigured_tiers) !== JSON.stringify(wantDefTiers)) bad();
+    if (r.unconfigured_tier_count !== wantDefTiers.length) bad();
+    if (r.unconfigured_tiers_zh !== wantDefTiers.map(function (t) { return LABELS[ORDER.indexOf(t)]; }).join("、")) bad();
     r.editable_fields.forEach(function (f) {
       var wantTiers = ORDER.filter(function (tier, i) {
         return r.tiers[i].configured_fields.indexOf(f.field) >= 0;
@@ -280,6 +291,8 @@
       '<div class="row"><span>数值可设置 · 管理员后台修改 · 不用重新发布版本 · 配置版本' +
       r.config_version + " · 改动留痕" + r.audit_count + "条 · " +
       (r.audit_latest_at ? "最后修改" + esc(formatAuditTime(r.audit_latest_at)) : "暂无修改") + " · " +
+      (r.configured_tier_count > 0 ? "已改档位" + esc(r.configured_tiers_zh) : "暂无档位改动") + " · " +
+      (r.unconfigured_tier_count > 0 ? "仍为默认档位" + esc(r.unconfigured_tiers_zh) : "全部档位已改") + " · " +
       (r.configured_field_type_count > 0 ? "已改字段" + esc(r.configured_field_types_zh) : "暂无字段改动") + " · " +
       (r.unconfigured_field_type_count > 0 ? "仍为默认字段" + esc(r.unconfigured_field_types_zh) : "全部字段已改") +
       "</span><span>价格待定</span></div></div>";

@@ -429,3 +429,24 @@ describe("tier config face still-default field complement", () => {
     expect(badFace.unconfigured_field_types_zh).toBeNull();
   });
 });
+
+describe("tier config frontend field label/unit exact", () => {
+  it("refuses swapped/padded field labels or units fail-closed, numerics unpinned", () => {
+    const r = planTierConfigFace() as any;
+    expect(r.editable_fields.map((f: any) => [f.label_zh, f.unit_zh])).toEqual([
+      ["储存容量", "字节"], ["万物互联设备台数", "台"], ["群数量", "个"],
+      ["数据源个数", "个"], ["月价", "分"],
+    ]);
+    for (const bad of [
+      // storage/iot labels swapped: admin told device count changed when capacity did
+      { ...r, editable_fields: r.editable_fields.map((f: any, i: number) =>
+        i === 0 ? { ...f, label_zh: "万物互联设备台数" } :
+        i === 1 ? { ...f, label_zh: "储存容量" } : f) },
+      { ...r, editable_fields: r.editable_fields.map((f: any, i: number) =>
+        i === 4 ? { ...f, unit_zh: "元" } : f) },
+      { ...r, editable_fields: r.editable_fields.map((f: any, i: number) =>
+        i === 2 ? { ...f, label_zh: " 群数量 " } : f) },
+    ]) expect(() => client.validateTierConfig(bad)).toThrow("bad_tier_config_response");
+    expect(r.price).toBeNull();
+  });
+});

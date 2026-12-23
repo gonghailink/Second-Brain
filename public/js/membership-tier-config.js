@@ -16,6 +16,11 @@
   // vendors) fails closed. Numerics stay unpinned/configurable.
   var AUDIENCES = ["普通用户", "个人用户", "入门开发者", "有用户体量的开发者和厂商"];
   var FIELDS = ["storage_quota_bytes", "iot_device_quota", "group_quota", "data_source_quota", "monthly_cents"];
+  // Field labels/units are identity too: pin exact per field so
+  // swapped labels cannot tell the admin the wrong numeric
+  // changed. The values themselves stay configurable.
+  var FIELD_LABELS = ["储存容量", "万物互联设备台数", "群数量", "数据源个数", "月价"];
+  var FIELD_UNITS = ["字节", "台", "个", "个", "分"];
   function bad() { throw new Error("bad_tier_config_response"); }
   function numOrNull(v) { return v === null || (typeof v === "number" && isFinite(v) && v >= 0); }
   // Mirror the backend strict audit clock: canonical ISO with
@@ -80,7 +85,7 @@
       if (r.audit_latest_at !== null) bad();
     } else if (!strictAuditTime(r.audit_latest_at)) bad();
     if (!Array.isArray(r.editable_fields) || r.editable_fields.length !== FIELDS.length) bad();
-    r.editable_fields.forEach(function (f, i) { if (!f || f.field !== FIELDS[i] || typeof f.label_zh !== "string" || !f.label_zh.trim() || typeof f.unit_zh !== "string" || !f.unit_zh.trim()) bad(); });
+    r.editable_fields.forEach(function (f, i) { if (!f || f.field !== FIELDS[i] || f.label_zh !== FIELD_LABELS[i] || f.unit_zh !== FIELD_UNITS[i]) bad(); });
     if (r.config_source !== (r.config_version > 0 ? "admin_set" : "default")) bad();
     if (!Number.isInteger(r.configured_tier_count) || r.configured_tier_count < 0 || r.configured_tier_count > 4) bad();
     if (!Array.isArray(r.tiers) || r.tiers.length !== 4) bad();

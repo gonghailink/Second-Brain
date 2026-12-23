@@ -7,6 +7,7 @@ import type { Env } from "../env";
 import type { CockpitSession } from "./cockpit-gate-core";
 import type { UiBackends } from "./cockpit-ui-api-core";
 import { planRepoProvision } from "./user-repo-provision-core";
+import { planDeletionLifecycle } from "./deletion-lifecycle-core";
 
 type Ctx = { session: CockpitSession };
 function ctxOf(args: unknown[]): Ctx {
@@ -689,6 +690,23 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
           freeQuotaBytes: STORAGE_FREE_QUOTA_BYTES,
           expandedQuotaBytes: STORAGE_EXPANDED_QUOTA_BYTES,
         });
+      },
+
+      // Deletion lifecycle face (掌舵人 2026-12-23, LIUDI073):
+      // refund/expiry downgrades readonly+export, active account
+      // deletion retains 30 days recoverable then eligible with
+      // audit. Plan-only: deletes nothing, session-scoped to self.
+      deletion_lifecycle: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const rest = args.slice(0, -1);
+        return {
+          user_id: session.userId,
+          ...planDeletionLifecycle({
+            trigger: rest[0],
+            requestedAt: rest[1],
+            now: rest[2],
+          }),
+        };
       },
 
       // Late payment-callback gate (docs skeleton payment_event into

@@ -582,6 +582,29 @@ export function evaluateCockpitCloseGrandAcceptance(
         sameLedger.derived_allocation.shares_are_candidate_not_final === true &&
         renewal.derived_allocation.shares_are_candidate_not_final === true,
     },
+    // Cap headroom per book: share 10% vs cap 20% left the
+    // margin (10pp, 50% of cap) invisible on the grand face;
+    // derive it from both books, never hardcode the values.
+    owner_cap_headroom_summary: (() => {
+      const head = (a: typeof sameLedger.derived_allocation) =>
+        a.owner_share_max - a.owner_share_of_platform_net;
+      const util = (a: typeof sameLedger.derived_allocation) =>
+        a.owner_share_max > 0 ? a.owner_share_of_platform_net / a.owner_share_max : null;
+      const sh = head(sameLedger.derived_allocation);
+      const rh = head(renewal.derived_allocation);
+      const su = util(sameLedger.derived_allocation);
+      const ru = util(renewal.derived_allocation);
+      return {
+        same_ledger_headroom: sh,
+        renewal_headroom: rh,
+        same_ledger_cap_utilization: su,
+        renewal_cap_utilization: ru,
+        books_agree: sh === rh && su === ru,
+        shares_are_candidate_not_final:
+          sameLedger.derived_allocation.shares_are_candidate_not_final === true &&
+          renewal.derived_allocation.shares_are_candidate_not_final === true,
+      };
+    })(),
     same_ledger_actual_shares: (sameLedger.derived_allocation as any).actual_shares_of_platform_net,
     renewal_ledger_actual_shares: (renewal.derived_allocation as any).actual_shares_of_platform_net,
     shares_are_candidate_not_final:

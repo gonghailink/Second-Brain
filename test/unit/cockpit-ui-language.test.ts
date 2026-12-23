@@ -32,3 +32,24 @@ describe("cockpit ui language", () => {
     expect(planCockpitUiLanguageFace().current_language).toBe("en");
   });
 });
+
+describe("nine-language core dictionary", () => {
+  it("ja/ko/de/fr/es/pt/nl/sv/pl carry expanded core keys", async () => {
+    const fs = await import("node:fs");
+    const src = fs.readFileSync("public/js/i18n.js", "utf8");
+    const core = [
+      "justNow", "minutesAgo", "greetingMorning", "greetingEvening",
+      "willSearch", "willRemember", "groupData", "backupJson",
+      "themeDark", "disconnect", "connecting", "invalidToken",
+      "sessionExpired", "backHome", "allTags", "youAsked", "statusCount",
+    ];
+    for (const code of ["JA", "KO", "DE", "FR", "ES", "PT", "NL", "SV", "PL"]) {
+      const m = src.match(new RegExp("const I18N_" + code + " = (\\{.*\\})"));
+      expect(m, code).toBeTruthy();
+      const dict = JSON.parse(m![1]);
+      const flat = JSON.stringify(dict);
+      for (const k of core) expect(flat, code + "." + k).toContain('"' + k + '"');
+      expect(Object.keys(dict).length, code).toBeGreaterThanOrEqual(6);
+    }
+  });
+});

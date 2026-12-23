@@ -37,7 +37,7 @@ export function createCockpitApiLimiter(now: () => number = Date.now): {
 export const cockpitApiLimiter = createCockpitApiLimiter();
 
 export const UI_WHITELIST: Record<string, readonly string[]> = {
-  "admin-superset": ["can_use", "superset_check", "cockpit_final_acceptance", "cockpit_finish_record", "development_progress_record", "progress_record_alignment", "progress_alignment_acceptance", "cockpit_acceptance_close", "admin_action", "audit_log"],
+  "admin-superset": ["can_use", "superset_check", "cockpit_final_acceptance", "cockpit_finish_record", "development_progress_record", "progress_record_alignment", "progress_alignment_acceptance", "cockpit_acceptance_close", "mothership_close", "admin_action", "audit_log"],
   "audit": ["query", "verify_chain", "audit_log"],
   "auth": ["register", "login", "verify_session", "logout", "authorize", "audit_log"],
   "backup": ["verify_readback", "keep2_plan", "audit_log"],

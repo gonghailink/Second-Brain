@@ -1,0 +1,104 @@
+// Mothership close 母舰收尾总核 (掌舵人 2026-12-23 顺序不乱:
+// 骨架→器官→驾驶舱UI+公共会员收尾→部署→开收入): ONE top
+// verdict over the four closing faces — cockpit acceptance
+// close, package final acceptance, revenue ledger acceptance
+// (labelled sample, transactions=0), copy final audit. Pass
+// means faces agree and reserved pending is honest; never
+// deployable/purchasable: can_deploy/can_open_income false,
+// price=null, sellable=0, deployed=false until helmsman nods.
+import type { UiBackends } from "./cockpit-ui-api-core";
+import { evaluateCockpitAcceptanceClose } from "./cockpit-acceptance-close-core";
+import { planPackageFinalAcceptance } from "./package-final-acceptance-core";
+import { evaluateRevenueLedgerAcceptance } from "./revenue-ledger-acceptance-core";
+import { planCopyFinalAudit } from "./copy-final-audit-core";
+
+const PENDING = ["deployment", "final_price", "payment_opening", "call_opening"];
+
+export function evaluateMothershipClose(
+  backends: UiBackends,
+  input: Record<string, unknown> = {},
+) {
+  if (!input || typeof input !== "object" || Array.isArray(input)) {
+    throw new Error("bad_mothership_close_input");
+  }
+  const cockpit = evaluateCockpitAcceptanceClose(backends, input);
+  const pkg = planPackageFinalAcceptance();
+  // Labelled sample only: proves ledger identity/survival wiring,
+  // not real revenue — transactions stay 0, sellable stays 0.
+  const revenue = evaluateRevenueLedgerAcceptance({
+    counts: { annual: 10, monthly: 5 },
+    monthly_burn_units: 1,
+    addon_rows: [
+      { source: "shop", cash_units: 4, recognized_units: 4, deferred_units: 0, refunded_units: 0 },
+    ],
+  });
+  const copy = planCopyFinalAudit();
+  const checks = [
+    { name: "cockpit_close_pass", pass: cockpit.close_pass && cockpit.checks.every((c) => c.pass) },
+    { name: "package_final_aligned", pass: pkg.aligned && pkg.checks.every((c) => c.pass) },
+    {
+      name: "revenue_sample_accepted",
+      pass: revenue.accepted && revenue.failed_checks.length === 0 && revenue.check_results.every((c) => c.pass),
+    },
+    { name: "copy_final_aligned", pass: copy.aligned && copy.checks.every((c) => c.pass) && !copy.cost_exposed },
+    {
+      name: "pending_reserved_only",
+      pass:
+        JSON.stringify(cockpit.pending) === JSON.stringify(PENDING) &&
+        JSON.stringify([...pkg.pending].sort()) ===
+          JSON.stringify(["deployment", "final_price", "payment_opening"].sort()) &&
+        JSON.stringify([...revenue.pending].sort()) ===
+          JSON.stringify(["deployment", "final_price", "payment_opening"].sort()),
+    },
+    {
+      name: "deploy_not_ready_honest",
+      pass:
+        cockpit.ready_for_deploy === false &&
+        cockpit.post_deploy_acceptance_passed === false &&
+        cockpit.blockers.length >= 1,
+    },
+    {
+      name: "no_face_claims_deployed_or_purchasable",
+      pass:
+        cockpit.deployed === false &&
+        cockpit.purchasable === false &&
+        pkg.purchasable === false &&
+        revenue.purchasable === false &&
+        copy.purchasable === false &&
+        cockpit.can_deploy === false &&
+        cockpit.can_open_income === false,
+    },
+    {
+      name: "price_null_sellable_zero",
+      pass:
+        cockpit.price === null && pkg.price === null && revenue.price === null && copy.price === null,
+    },
+  ];
+  const pass = checks.every((c) => c.pass);
+  return {
+    ok: true as const,
+    close_pass: pass,
+    aligned: pass,
+    record_date: cockpit.record_date,
+    settled_count: cockpit.settled_count,
+    pending_count: PENDING.length,
+    pending: [...PENDING],
+    blockers: [...cockpit.blockers],
+    revenue_sample: true,
+    checks,
+    can_deploy: false,
+    can_open_income: false,
+    sellable: 0,
+    transactions: 0,
+    price: null,
+    purchasable: false,
+    deployed: false,
+  };
+}
+
+export function planMothershipClose(backends: UiBackends, today?: string) {
+  const day =
+    today ??
+    new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Shanghai" }).format(new Date());
+  return evaluateMothershipClose(backends, { today: day });
+}

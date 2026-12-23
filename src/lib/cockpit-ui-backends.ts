@@ -47,6 +47,7 @@ import { planProgressRecordAlignment } from "./progress-record-alignment-core";
 import { planProgressAlignmentAcceptance } from "./progress-alignment-acceptance-core";
 import { planCockpitAcceptanceClose } from "./cockpit-acceptance-close-core";
 import { planProgressRecordAcceptance } from "./progress-record-acceptance-core";
+import { planMothershipClose } from "./mothership-close-core";
 import { buildCockpitBackendsBatch11 } from "./cockpit-ui-backends-batch11";
 import { fetchWeather } from "./weather-core";
 import { fetchChartSource } from "./chart-source-fetch-core";
@@ -606,6 +607,13 @@ export function buildCockpitBackends(env: Env): UiBackends {
     backends["admin-superset"].cockpit_acceptance_close = async (...args: unknown[]) => {
       ctxOf(args);
       return planCockpitAcceptanceClose(backends);
+    };
+    // Mothership close 母舰收尾总核 (2026-12-23): top verdict
+    // over cockpit/package/revenue-sample/copy closing faces.
+    // Read-only, price=null, sellable=0, deployed=false.
+    backends["admin-superset"].mothership_close = async (...args: unknown[]) => {
+      ctxOf(args);
+      return planMothershipClose(backends);
     };
   }
   // Progress record acceptance 进展记录验收 (2026-12-23): one

@@ -65,7 +65,7 @@
     validateSplit(d, "bad_revenue_true_close_response");
     validateOwner(d, "bad_revenue_true_close_response");
     var a = d.actual_shares_of_platform_net;
-    if (d.shares_are_candidate_not_final !== true || !a || Object.keys(a).length !== 5) throw new Error("bad_revenue_true_close_response");
+    if (d.shares_are_candidate_not_final !== true || !a || typeof a !== "object" || Array.isArray(a) || JSON.stringify(Object.keys(a)) !== JSON.stringify(["running_costs", "development_token", "survival_reserve", "owner_living_small_share", "cashout"])) throw new Error("bad_revenue_true_close_response");
     var pairs = [[a.running_costs, d.running_cost_units], [a.development_token, d.development_units], [a.survival_reserve, d.survival_reserve_units], [a.owner_living_small_share, d.owner_living_units], [a.cashout, d.cashout_units]];
     if (pairs.some(function (pr) { return typeof pr[0] !== "number" || !isFinite(pr[0]) || pr[0] < 0 || Math.abs(pr[0] - pr[1] / d.platform_net_units) > 2e-4; })) throw new Error("bad_revenue_true_close_response");
     if (Math.abs(a.running_costs + a.development_token + a.survival_reserve + a.owner_living_small_share + a.cashout - 1) > 1e-3 || a.cashout !== 0) throw new Error("bad_revenue_true_close_response");

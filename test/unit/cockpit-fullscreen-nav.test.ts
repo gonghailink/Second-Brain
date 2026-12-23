@@ -33,6 +33,22 @@ describe("cockpit fullscreen nav", () => {
     expect(b.motion_enabled).toBe(false);
     expect(b.fullscreen.height).toBe("100dvh");
   });
+  it("mobile same hologram, phone layout only", () => {
+    const r = planCockpitFullscreenNav({});
+    if (!r.ok) throw new Error("expected ok");
+    expect(r.mobile.same_hologram).toBe(true);
+    expect(r.mobile.edge_to_edge).toBe(true);
+    expect(r.mobile.width).toBe("100dvw");
+    expect(r.mobile.height).toBe("100dvh");
+    expect(r.mobile.glass_columns).toBe("above_panel_buttons");
+    expect(r.mobile.min_touch_px).toBeGreaterThanOrEqual(44);
+    expect(r.mobile.horizontal_overflow).toBe(false);
+    const css = readFileSync(join(process.cwd(), "public/css/main.css"), "utf8");
+    expect(css).toContain("[data-cockpit-title-search]{top:calc(68px");
+    expect(css).toContain("[data-glass-column]{bottom:calc(168px");
+    const js = readFileSync(join(process.cwd(), "public/js/cockpit-fullscreen-nav.js"), "utf8");
+    expect(js).toContain("m.same_hologram !== true");
+  });
   it("garbage rejected", () => {
     expect(planCockpitFullscreenNav({ density: "ultra" as never }).ok).toBe(false);
     expect(planCockpitFullscreenNav({ motion: "yes" as never }).ok).toBe(false);

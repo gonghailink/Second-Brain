@@ -49,6 +49,20 @@ export function planCockpitFullscreenNav(opts: {
       items: ["home", "memories", "projects", "team"],
       panel_buttons: ["Status", "Market", "Medals", "Theme", "Nebula", "Control"],
     },
+    // Mobile parity: same hologram, same chrome, phone
+    // layout only — title/search below floating topbar,
+    // glass columns above panel buttons, brain full-bleed.
+    mobile: {
+      breakpoint_px: 767, same_hologram: true,
+      width: "100dvw", height: "100dvh", edge_to_edge: true,
+      title_top: "calc(68px + env(safe-area-inset-top))",
+      search_width: "calc(100% - 24px)",
+      glass_columns: "above_panel_buttons",
+      glass_bottom: "calc(168px + env(safe-area-inset-bottom))",
+      glass_width: "calc(50% - 14px)", glass_max_height: "28dvh",
+      panel_buttons_bottom: "calc(76px + env(safe-area-inset-bottom))",
+      min_touch_px: 44, horizontal_overflow: false,
+    },
     motion_enabled: motionEnabled,
     solid_fill: false, solid_border: false,
     asset_source: "procedural" as const, external_assets: [] as string[],

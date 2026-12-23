@@ -15,6 +15,10 @@
     if (!n || n.position !== "fixed" || n.min_touch_px < 44) return false;
     if (n.pointer_events_container !== "none" || n.pointer_events_nav !== "auto") return false;
     if (!(n.glass_blur_px >= 4 && n.glass_blur_px <= 24)) return false;
+    var m = r.mobile;
+    if (!m || m.same_hologram !== true || m.edge_to_edge !== true) return false;
+    if (m.width !== "100dvw" || m.height !== "100dvh" || m.min_touch_px < 44) return false;
+    if (m.horizontal_overflow !== false || m.glass_columns !== "above_panel_buttons") return false;
     if (r.solid_fill !== false || r.solid_border !== false) return false;
     return Array.isArray(r.external_assets) && r.external_assets.length === 0;
   }

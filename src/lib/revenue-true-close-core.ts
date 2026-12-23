@@ -15,7 +15,7 @@ import { evaluateRevenueFinalAcceptance, type AllocationShares } from "./revenue
 import { evaluateIncomeAllocation, type IncomeAllocationInput } from "./income-allocation-acceptance-core";
 import { evaluateRevenueAllocationTotal } from "./revenue-allocation-total-core";
 import { evaluateRevenueTotalAcceptance } from "./revenue-total-acceptance-core";
-import { planRevenueFuel } from "./revenue-fuel-core";
+import { candidateSharesExactKeyOrder, planRevenueFuel } from "./revenue-fuel-core";
 
 function bad(): never {
   throw new Error("bad_revenue_true_close_input");
@@ -106,6 +106,7 @@ export function evaluateRevenueTrueClose(input: RevenueTrueCloseInput) {
       // Candidate shares pinned exact (候选份额非定版): drifted shares
       // with buckets recomputed consistently must fail this check by name,
       // not only via a downstream face.
+      candidateSharesExactKeyOrder(shares) &&
       shares.running_costs === planRevenueFuel().candidate_shares.running_costs &&
       shares.development_token === planRevenueFuel().candidate_shares.development_token &&
       shares.survival_reserve === planRevenueFuel().candidate_shares.survival_reserve &&

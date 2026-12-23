@@ -21,6 +21,14 @@ export const REVENUE_FUEL_CANDIDATE_SHARES = {
 
 export const REVENUE_FUEL_OWNER_SHARE_MAX = 0.2;
 
+// Backend exact key order for candidate shares: shared by every
+// evaluator accepting allocation_shares, so reordered/ghost/array
+// shares fail by name on each face, not only downstream.
+export function candidateSharesExactKeyOrder(shares: unknown): boolean {
+  return !!shares && typeof shares === "object" && !Array.isArray(shares) &&
+    JSON.stringify(Object.keys(shares)) === JSON.stringify(Object.keys(REVENUE_FUEL_CANDIDATE_SHARES));
+}
+
 export function planRevenueFuel() {
   return {
     ok: true as const,
@@ -142,8 +150,7 @@ export function evaluateAllocationShares(shares: AllocationSharesInput) {
   if (!shares || typeof shares !== "object") bad();
   // Exact key order (候选份额键序): value pins alone let reordered /
   // ghost-bucket / array shares pass as candidate-exact.
-  const exactKeyOrder = !Array.isArray(shares) &&
-    JSON.stringify(Object.keys(shares)) === JSON.stringify(Object.keys(REVENUE_FUEL_CANDIDATE_SHARES));
+  const exactKeyOrder = candidateSharesExactKeyOrder(shares);
   if (Array.isArray(shares)) {
     return { ok: true as const, accepted: false, failed_checks: ["shares_exact_key_order"],
       checks: { shares_exact_key_order: false, shares_sum_100: false, cashout_zero: false,

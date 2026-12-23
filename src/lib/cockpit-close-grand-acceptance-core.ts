@@ -666,6 +666,13 @@ export function evaluateCockpitCloseGrandAcceptance(
       ]),
     ),
     pending: [...PENDING],
+    // Pending zh + blocker sentence single-source from close
+    // total: the grand dropped them, so the client hardcoded
+    // 部署/定价/付费/通话 and never named why deploy is blocked.
+    pending_zh: [...total.pending_zh],
+    blockers: [...total.blockers],
+    blocker_count: total.blocker_count,
+    blockers_zh: total.blockers_zh,
     checks,
     can_deploy: false,
     can_open_income: false,

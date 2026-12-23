@@ -217,6 +217,33 @@ function allocationBucketsDirectOnlyExact(): boolean {
   return bookOk(same) && bookOk(renewal);
 }
 
+// Owner actual-share pin at the total layer: bucket pins bound
+// owner units at candidate 10% but the total verdict never named
+// or exposed the owner's actual share of platform net, so a
+// derived-share regression (actual drifting toward the 20% cap,
+// or last-smallest flipping) stayed invisible at total. Both
+// books: actual = owner/platform_net = candidate 10%, <= cap
+// 20%, owner last-smallest, candidate-not-final honest.
+function ownerActualShareTotal(
+  same: ReturnType<typeof planRevenueSameLedger>,
+  renewal: ReturnType<typeof planRevenueRenewalLedger>,
+): boolean {
+  const bookOk = (book: typeof same | typeof renewal) => {
+    const a = book.derived_allocation as any;
+    return (
+      a.owner_share_max === 0.2 &&
+      typeof a.owner_share_of_platform_net === "number" &&
+      Number.isFinite(a.owner_share_of_platform_net) &&
+      Math.abs(a.owner_share_of_platform_net - a.owner_living_units / a.platform_net_units) <= 2e-4 &&
+      Math.abs(a.owner_share_of_platform_net - 0.1) <= 2e-4 &&
+      a.owner_share_of_platform_net <= a.owner_share_max + 1e-9 &&
+      a.owner_last_smallest === true &&
+      a.shares_are_candidate_not_final === true
+    );
+  };
+  return bookOk(same) && bookOk(renewal);
+}
+
 export function evaluateMothershipTotalAcceptance(
   backends: UiBackends,
   input: Record<string, unknown> = {},
@@ -282,6 +309,10 @@ export function evaluateMothershipTotalAcceptance(
       pass: allocationBucketsDirectOnlyExact(),
     },
     {
+      name: "owner_actual_share_total",
+      pass: ownerActualShareTotal(same, renewal),
+    },
+    {
       name: "pending_reserved_only",
       pass:
         JSON.stringify(closeout.pending) === JSON.stringify(PENDING) &&
@@ -321,6 +352,9 @@ export function evaluateMothershipTotalAcceptance(
     pending: [...PENDING],
     blockers: [...closeout.blockers],
     checks,
+    owner_share_of_platform_net: (same.derived_allocation as any).owner_share_of_platform_net,
+    owner_share_max: (same.derived_allocation as any).owner_share_max,
+    shares_are_candidate_not_final: true,
     can_deploy: false,
     can_open_income: false,
     sellable: 0,

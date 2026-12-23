@@ -522,3 +522,25 @@ describe("capacity pool warn excess past line (price=null)", () => {
     expect(ok.warn_legs_past_count).toBe(0);
   });
 });
+describe("capacity pool warn excess severity share (price=null)", () => {
+  it("absolute excess incomparable across legs: share of budget + worst leg", () => {
+    const r = meterCapacityPool({
+      repos: Array.from({ length: 600 }, () => ({ tier: "free", usedBytes: 0 })),
+      opsUsedToday: 400, poolWarnRatio: 0.5,
+    }) as any;
+    expect(r.warn_excess_share).toEqual({ pool: 0, ops: 0, repos: 0.1 });
+    expect(r.warn_worst_leg).toBe("repos");
+    expect(r.warn_worst_excess_share).toBe(0.1);
+    const full = meterCapacityPool({
+      repos: Array.from({ length: 1000 }, () => ({ tier: "free", usedBytes: 100000 })),
+      opsUsedToday: 1000,
+    }) as any;
+    expect(full.warn_excess_share).toEqual({ pool: 0.2, ops: 0.2, repos: 0.2 });
+    expect(full.warn_worst_leg).toBe("pool");
+    expect(full.warn_worst_excess_share).toBe(0.2);
+    const ok = meterCapacityPool({ repos: [], opsUsedToday: 0 }) as any;
+    expect(ok.warn_excess_share).toEqual({ pool: 0, ops: 0, repos: 0 });
+    expect(ok.warn_worst_leg).toBeNull();
+    expect(ok.warn_worst_excess_share).toBe(0);
+  });
+});

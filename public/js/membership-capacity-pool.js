@@ -45,6 +45,10 @@
     if(r.repo_warn_excess!==Math.max(r.repo_count-Math.ceil(r.pool_max_repos*r.pool_warn_ratio),0))bad();
     var wantPast=[];if(r.used_bytes>=Math.ceil(r.pool_free_bytes*r.pool_warn_ratio))wantPast.push("pool");if(r.ops_used_today>=Math.ceil(r.ops_budget_per_day*r.pool_warn_ratio))wantPast.push("ops");if(r.repo_count>=Math.ceil(r.pool_max_repos*r.pool_warn_ratio))wantPast.push("repos");
     if(JSON.stringify(r.warn_legs_past)!==JSON.stringify(wantPast)||r.warn_legs_past_count!==wantPast.length)bad();
+    var wantShare={pool:r.warn_excess_bytes/r.pool_free_bytes,ops:r.ops_warn_excess_today/r.ops_budget_per_day,repos:r.repo_warn_excess/r.pool_max_repos};
+    if(!r.warn_excess_share||["pool","ops","repos"].some(function(k){return typeof r.warn_excess_share[k]!=="number"||Math.abs(r.warn_excess_share[k]-wantShare[k])>1e-9;}))bad();
+    var wantWorst=wantPast.length===0?null:wantPast.reduce(function(a,b){return wantShare[b]>wantShare[a]?b:a;});
+    if(r.warn_worst_leg!==wantWorst||typeof r.warn_worst_excess_share!=="number"||Math.abs(r.warn_worst_excess_share-Math.max(wantShare.pool,wantShare.ops,wantShare.repos))>1e-9)bad();
     var wantOver=(r.logical_committed_bytes!==null&&r.used_bytes>0)?
       r.logical_committed_bytes/r.used_bytes:null;
     if(wantOver===null?r.oversubscription_ratio!==null:
@@ -268,7 +272,7 @@
       ["利用率",(r.utilization_ratio*100).toFixed(1)+"% · "+stateZh],
       ["预警线",(r.pool_warn_ratio*100).toFixed(1)+"%"+(r.pool_warn_ratio_configured?"（管理员设置）":"（默认）")],
       ["距预警线","空间还差 "+mb(r.warn_headroom_bytes)+" · 今日操作还差 "+r.ops_warn_headroom_today+" 次 · 仓数量还差 "+r.repo_warn_headroom+" 个（仓数量"+({ok:"正常",warn:"接近上限",full:"已满"})[r.repos_state]+"）"],
-      ["已过预警线",r.warn_legs_past_count===0?"无":r.warn_legs_past.map(function(l){return {pool:"空间已过 "+mb(r.warn_excess_bytes),ops:"今日操作已过 "+r.ops_warn_excess_today+" 次",repos:"仓数量已过 "+r.repo_warn_excess+" 个"}[l];}).join(" · ")+"（共"+r.warn_legs_past_count+"腿）"],
+      ["已过预警线",r.warn_legs_past_count===0?"无":r.warn_legs_past.map(function(l){return {pool:"空间已过 "+mb(r.warn_excess_bytes),ops:"今日操作已过 "+r.ops_warn_excess_today+" 次",repos:"仓数量已过 "+r.repo_warn_excess+" 个"}[l]+"（占预算"+(r.warn_excess_share[l]*100).toFixed(1)+"%）";}).join(" · ")+"（共"+r.warn_legs_past_count+"腿 · 最重"+({pool:"空间",ops:"今日操作",repos:"仓数量"})[r.warn_worst_leg]+"已过预算"+(r.warn_worst_excess_share*100).toFixed(1)+"%）"],
       ["超额",mb(r.overage_bytes)+(r.paid_coverage_required?" · 需付费覆盖":"")],
       ["逻辑承诺",r.logical_committed_bytes===null?"待接线":gb(r.logical_committed_bytes)],
       ["超订倍数",r.oversubscription_ratio===null?"待接线":r.oversubscription_ratio.toFixed(1)+"x（逻辑/物理·池化复用）"],

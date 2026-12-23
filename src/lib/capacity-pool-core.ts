@@ -483,6 +483,33 @@ export function meterCapacityPool(input: {
       (used >= Math.ceil(poolFreeBytes * poolWarnRatio) ? 1 : 0) +
       (ops >= Math.ceil(poolFreeOpsPerDay * poolWarnRatio) ? 1 : 0) +
       (repoCount >= Math.ceil(poolMaxRepos * poolWarnRatio) ? 1 : 0),
+    // Absolute excess is incomparable across legs (bytes vs ops
+    // vs repos): severity is excess as share of each leg budget,
+    // worst leg named (tie pool/ops/repos order), null when none
+    // past, worst share honest 0 then.
+    warn_excess_share: {
+      pool: Math.max(used - Math.ceil(poolFreeBytes * poolWarnRatio), 0) / poolFreeBytes,
+      ops: Math.max(ops - Math.ceil(poolFreeOpsPerDay * poolWarnRatio), 0) / poolFreeOpsPerDay,
+      repos: Math.max(repoCount - Math.ceil(poolMaxRepos * poolWarnRatio), 0) / poolMaxRepos,
+    },
+    warn_worst_leg: (() => {
+      const s = [
+        ["pool", Math.max(used - Math.ceil(poolFreeBytes * poolWarnRatio), 0) / poolFreeBytes],
+        ["ops", Math.max(ops - Math.ceil(poolFreeOpsPerDay * poolWarnRatio), 0) / poolFreeOpsPerDay],
+        ["repos", Math.max(repoCount - Math.ceil(poolMaxRepos * poolWarnRatio), 0) / poolMaxRepos],
+      ] as const;
+      const past = s.filter(([k]) =>
+        k === "pool" ? used >= Math.ceil(poolFreeBytes * poolWarnRatio)
+        : k === "ops" ? ops >= Math.ceil(poolFreeOpsPerDay * poolWarnRatio)
+        : repoCount >= Math.ceil(poolMaxRepos * poolWarnRatio));
+      return past.length === 0 ? null
+        : past.reduce((a, b) => (b[1] > a[1] ? b : a))[0];
+    })(),
+    warn_worst_excess_share: Math.max(
+      Math.max(used - Math.ceil(poolFreeBytes * poolWarnRatio), 0) / poolFreeBytes,
+      Math.max(ops - Math.ceil(poolFreeOpsPerDay * poolWarnRatio), 0) / poolFreeOpsPerDay,
+      Math.max(repoCount - Math.ceil(poolMaxRepos * poolWarnRatio), 0) / poolMaxRepos,
+    ),
     state: overage > 0 ? "over_free_pool" : ratio >= poolWarnRatio ? "warn" : "ok",
     // New free repo only while the unified pool can actually hold
     // its quota and ops remain; otherwise queue, never overcommit.

@@ -4,9 +4,9 @@ import { evaluateAllDevelopmentAcceptance } from "../../src/lib/all-development-
 import { buildCockpitBackends } from "../../src/lib/cockpit-ui-backends";
 const fakeEnv = () => ({ DB: { prepare: () => ({ bind() { return this; }, async all() { return { results: [] }; }, async first() { return null; }, async run() { return { success: true }; } }) } }) as never;
 describe("all-development upstream faces exact order (price=null)", () => {
-  it("seven upstream faces pinned exact 9/9/7/8/18/7/6=64, filler/reorder/extra/fail rejected", () => {
+  it("seven upstream faces pinned exact 9/9/7/8/18/7/7=65, filler/reorder/extra/fail rejected", () => {
     expect(Object.keys(UPSTREAM_ORDERS_ALL_DEV)).toEqual(["close", "mothership_final", "progress", "ops", "membership_close", "cockpit_total", "stage_record"]);
-    expect(Object.values(UPSTREAM_ORDERS_ALL_DEV).map((o) => o.length)).toEqual([9, 9, 7, 8, 18, 7, 6]);
+    expect(Object.values(UPSTREAM_ORDERS_ALL_DEV).map((o) => o.length)).toEqual([9, 9, 7, 8, 18, 7, 7]);
     for (const order of Object.values(UPSTREAM_ORDERS_ALL_DEV)) {
       const good = order.map((n) => ({ name: n, pass: true }));
       expect(exactChecks(good, "name", order)).toBe(true);

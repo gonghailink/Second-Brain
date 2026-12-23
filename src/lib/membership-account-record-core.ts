@@ -742,6 +742,24 @@ export function queryAccountRecord(
         (tiersBelowPeak === 0 ? " · 当前在最高档"
           : ` · 当前低${tiersBelowPeak}档`),
   };
+  // Account-age face: registered_at/last_event_at alone
+  // never said how old the account is or how long it has
+  // been dormant — win-back / old-user treatment recomputed
+  // day counts outside and drifted on rounding. Derived
+  // here from the same query clock (whole days, floor);
+  // no clock stays honestly unknown, never invented.
+  const accountAgeDays = nowMs === null ? null
+    : Math.floor((nowMs - Date.parse(events[0].at)) / DAY);
+  const daysSinceLastEvent = nowMs === null ? null
+    : Math.floor(
+        (nowMs - Date.parse(events[events.length - 1].at)) / DAY);
+  const accountAge = {
+    account_age_days: accountAgeDays,
+    days_since_last_event: daysSinceLastEvent,
+    account_age_zh: accountAgeDays === null
+      ? "账号年龄未知（未提供当前时间）"
+      : `账号已注册${accountAgeDays}天 · 距最近记录${daysSinceLastEvent}天`,
+  };
   const switchFace = recordFace("switch", "开关");
   const capacityFace = recordFace("capacity", "容量");
   const switchCapacityRecord = {
@@ -959,6 +977,7 @@ export function queryAccountRecord(
       ...switchCapacityRecord,
       ...tierMoveHistory,
       ...peakRecord,
+      ...accountAge,
       expires_at: expiresAt,
       paid_term: paidTerm,
       order_count: events.filter((e) => e.kind === "order").length,

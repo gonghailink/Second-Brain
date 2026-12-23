@@ -460,6 +460,12 @@ describe("all development acceptance 全部开发验收 (price=null)", () => {
     expect(()=>client.validateAllDevelopmentAcceptance(statusLie)).toThrow();
     const statusMissing={...r,direct_only_summary:{...r.direct_only_summary,books:r.direct_only_summary.books.map((x:any)=>({...x,deferred_reciprocal_status:undefined}))}};
     expect(()=>client.validateAllDevelopmentAcceptance(statusMissing)).toThrow();
+    // backend Chinese naming: frontend BOOK_ZH/status ternary alone can drift from backend truth
+    expect(r.direct_only_summary.books.map((x:any)=>[x.name_zh,x.deferred_reciprocal_status_zh])).toEqual([["真判定账","互为倒数"],["同账12月","无递延"],["续费24月","无递延"]]);
+    const nameZhLie={...r,direct_only_summary:{...r.direct_only_summary,books:r.direct_only_summary.books.map((x:any,i:number)=>i===0?{...x,name_zh:"同账12月",deferred_reciprocal_status_zh:"无递延"}:x)}};
+    expect(()=>client.validateAllDevelopmentAcceptance(nameZhLie)).toThrow();
+    const nameZhMissing={...r,direct_only_summary:{...r.direct_only_summary,books:r.direct_only_summary.books.map((x:any)=>({...x,name_zh:undefined,deferred_reciprocal_status_zh:undefined}))}};
+    expect(()=>client.validateAllDevelopmentAcceptance(nameZhMissing)).toThrow();
     // per-book status vs summary counts/named: derived separately, no agreement proof
     // agreement counts alone hide the total and each status share of books
     expect(r.direct_only_summary.deferred_reciprocal_status_agreement).toEqual({status_reciprocal_books:1,status_no_deferred_books:2,status_total_books:3,status_reciprocal_share:0.3333,status_no_deferred_share:0.6667,status_share_sum:1,status_dominant:"no_deferred",status_dominant_share:0.6667,status_share_margin:0.3334,status_dominant_books:2,status_minority:"reciprocal",status_minority_books:1,status_minority_share:0.3333,status_dominant_book_margin:1,status_dominant_to_minority_ratio:2,status_dominant_book_keys:["revenue_same_ledger","revenue_renewal_ledger"],status_minority_book_keys:["revenue_true_close"],agrees_with_counts:true,agrees_with_named:true});

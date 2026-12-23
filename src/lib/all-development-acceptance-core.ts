@@ -138,8 +138,16 @@ function allocationBucketsDirectOnly() {
     allocOk(truth.derived_allocation, truth.totals.recognized_units, truth.totals.deferred_units) &&
     truth.price === null && truth.purchasable === false &&
     bookOk(same, 12) && bookOk(renewal, 24);
+  const BOOK_NAME_ZH: Record<string, string> = {
+    revenue_true_close: "真判定账",
+    revenue_same_ledger: "同账12月",
+    revenue_renewal_ledger: "续费24月",
+  };
   const book = (key: string, months: number | null, a: any, checkResults: Array<{name:string;pass:boolean}>) => ({
     key, months,
+    // Chinese book name derived backend-side: frontend BOOK_ZH alone
+    // can drift from backend truth with no agreement proof.
+    name_zh: BOOK_NAME_ZH[key] ?? "未知账",
     // Exact check count + all-pass exposed: backend pins name
     // order, payload must show how many checks each book passed.
     check_count: checkResults.length,
@@ -195,6 +203,7 @@ function allocationBucketsDirectOnly() {
     // Per-book named status derived from deferred itself, so each row
     // is labelled, not only the summary reciprocal/no-deferred lists.
     deferred_reciprocal_status: a.deferred_reserved_units > 0 ? "reciprocal" : "no_deferred",
+    deferred_reciprocal_status_zh: a.deferred_reserved_units > 0 ? "互为倒数" : "无递延",
     owner_last_smallest: a.owner_last_smallest,
   });
   const books = [

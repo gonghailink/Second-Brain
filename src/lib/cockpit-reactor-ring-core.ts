@@ -42,7 +42,8 @@ export function planCockpitReactorRing(opts: {
       colors: ["#22d3ee", "#f59e0b", "#a78bfa"],
       colorful: true,
       rotation_deg_per_s: luxury ? 6 : 3,
-      counter_ring: luxury, // inner ring counter-rotates
+      counter_ring: false, // removed with outer ring (helmsman 2026-12-24 02:21)
+      visible: false, // both dashed big circles outside brain deleted
     },
     breath: {
       idle: true,
@@ -74,7 +75,7 @@ export function planCockpitReactorRing(opts: {
     asset_source: "procedural" as const,
     external_assets: [] as string[],
     summary_zh:
-      `反应环声驱 · 发光大脑外环${luxury ? 72 : 36}段 · ` +
+      `声驱 · 大脑外虚线大圆已删 · ` +
       `闲时呼吸 · 声波驱动${opts.voiceOptIn ? "已开" : "默认关用户亲手开"}`,
     price: null, purchasable: false,
   };

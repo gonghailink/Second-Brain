@@ -36,6 +36,7 @@
     if (bc.render !== "ring" || bc.solid_core !== false) return false;
     if (!(bc.core_r_max > 0 && bc.core_r_max <= 6)) return false;
     if (!(bc.scale_cap > 0 && bc.scale_cap <= 1)) return false;
+    if (!Array.isArray(r.rings) || r.rings.length !== 0) return false;
     for (var j = 0; j < r.edges.length; j++) {
       var e = r.edges[j];
       if (!e || !ids[e.from] || !ids[e.to]) return false;
@@ -47,15 +48,8 @@
     var cx = cfg.center.x * w, cy = cfg.center.y * h;
     var byId = {};
     cfg.nodes.forEach(function (n) { byId[n.id] = n; });
-    // orbit rings
-    ctx.lineWidth = 1;
-    (cfg.rings || []).forEach(function (ring, ri) {
-      // outer rings fade out: ellipse must not dominate brain
-      ctx.strokeStyle = "rgba(34,211,238," + Math.max(0.03, 0.1 - ri * 0.035) + ")";
-      ctx.beginPath();
-      ctx.ellipse(cx, cy, ring * w, ring * h * 0.8, 0, 0, Math.PI * 2);
-      ctx.stroke();
-    });
+    // No outer orbit/dashed circles around the brain
+    // (helmsman 2026-12-24 02:21: both big rings removed).
     // Node unit never exceeds the 520px design baseline:
     // uncapped min(w,h)/520 inflated every node on desktop.
     var bc = cfg.brain_node_clear || {};

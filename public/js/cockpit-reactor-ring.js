@@ -9,6 +9,9 @@
     if (r.layer_name !== "reactor_ring" || r.center !== "glowing_brain") return false;
     if (r.target_id !== "cockpit-hologram-brain") return false;
     if (!r.ring || !(r.ring.segments >= 12) || r.ring.colorful !== true) return false;
+    // Both dashed big circles outside the brain deleted
+    // (helmsman 2026-12-24 02:21): ring must stay invisible.
+    if (r.ring.visible !== false || r.ring.counter_ring !== false) return false;
     if (!Array.isArray(r.ring.colors) || r.ring.colors.length < 3) return false;
     var v = r.voice_drive;
     if (!v || v.opt_in_default !== false || !v.requires_user_gesture) return false;
@@ -25,15 +28,20 @@
     if (host.getAttribute("data-reactor-ring")) return host;
     host.setAttribute("data-reactor-ring", cfg.density);
     if (getComputedStyle(host).position === "static") host.style.position = "relative";
-    var canvas = doc.createElement("canvas");
-    canvas.className = "cockpit-reactor-ring";
-    canvas.setAttribute("aria-hidden", "true");
-    canvas.style.cssText = "position:absolute;inset:0;width:100%;height:100%;" +
-      "pointer-events:none;z-index:2;";
-    host.appendChild(canvas);
+    // Ring deleted: no canvas, no dashed big circles.
+    // Voice button stays for local-only voice drive.
+    var canvas = null;
+    if (cfg.ring.visible) {
+      canvas = doc.createElement("canvas");
+      canvas.className = "cockpit-reactor-ring";
+      canvas.setAttribute("aria-hidden", "true");
+      canvas.style.cssText = "position:absolute;inset:0;width:100%;height:100%;" +
+        "pointer-events:none;z-index:2;";
+      host.appendChild(canvas);
+    }
     var btn = doc.createElement("button");
     btn.type = "button"; btn.textContent = "🎙";
-    btn.title = "Voice-drive reactor ring (local only)";
+    btn.title = "Voice drive (local only)";
     btn.style.cssText = "position:absolute;right:10px;bottom:10px;z-index:45;" +
       "min-width:44px;min-height:44px;border-radius:50%;cursor:pointer;" +
       "background:rgba(8,20,32,.55);color:var(--holo-cyan);border:1px solid var(--holo-cyan);";
@@ -57,8 +65,9 @@
       }).catch(function () { /* denied: idle breath continues */ });
     });
     doc.addEventListener("cockpit-sound-cue", function () { cuePulse = 1; });
-    var ctx2 = canvas.getContext("2d"), t0 = performance.now(), raf = 0;
+    var ctx2 = canvas ? canvas.getContext("2d") : null, t0 = performance.now(), raf = 0;
     function frame(now) {
+      if (!canvas || !ctx2) return; // ring deleted, nothing to draw
       var w = host.clientWidth, h = host.clientHeight;
       if (w > 0 && h > 0) {
         if (canvas.width !== w) { canvas.width = w; canvas.height = h; }

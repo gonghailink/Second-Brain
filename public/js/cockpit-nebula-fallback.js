@@ -86,7 +86,7 @@
     var motif = { type: kind };
     if (kind === "hologram-brain") {
       motif.center = { x: 0.5, y: 0.5 };
-      motif.orbit_rings = [0.15, 0.24];
+      motif.orbit_rings = []; // no dashed big circles outside brain (2026-12-24 02:21)
       motif.satellites = [];
       for (var k = 0; k < 8; k++) {
         var a = (k / 8) * Math.PI * 2;

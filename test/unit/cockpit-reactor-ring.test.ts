@@ -2,14 +2,15 @@ import { describe, expect, it } from "vitest";
 import { planCockpitReactorRing } from "../../src/lib/cockpit-reactor-ring-core";
 
 describe("cockpit reactor ring voice-drive", () => {
-  it("segmented colorful ring around glowing brain, not earth", () => {
+  it("dashed big circles outside brain deleted, not earth", () => {
     const r = planCockpitReactorRing({ density: "luxury" });
     if (!r.ok) throw new Error("expected ok");
     expect(r.center).toBe("glowing_brain");
     expect(r.ring.segments).toBe(72);
     expect(r.ring.colorful).toBe(true);
     expect(r.ring.colors).toHaveLength(3);
-    expect(r.ring.counter_ring).toBe(true);
+    expect(r.ring.counter_ring).toBe(false);
+    expect(r.ring.visible).toBe(false);
     expect(r.breath.idle).toBe(true);
     expect(r.price).toBeNull();
     expect(r.purchasable).toBe(false);

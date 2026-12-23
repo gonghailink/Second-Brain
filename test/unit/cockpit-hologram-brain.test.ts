@@ -64,6 +64,8 @@ describe("cockpit hologram brain center", () => {
     expect(client.validHologramBrain({ ...r, brain_node_clear: { ...r.brain_node_clear, render: "disc" } })).toBe(false);
     expect(client.validHologramBrain({ ...r, brain_node_clear: { ...r.brain_node_clear, solid_core: true } })).toBe(false);
     expect(client.validHologramBrain({ ...r, brain_node_clear: { ...r.brain_node_clear, scale_cap: 2 } })).toBe(false);
+    expect(r.rings).toEqual([]);
+    expect(client.validHologramBrain({ ...r, rings: [0.26, 0.39] })).toBe(false);
     expect(client.validHologramBrain(null)).toBe(false);
   });
   it("desktop draw: brain is ring+small core, no inflated solid disc", () => {

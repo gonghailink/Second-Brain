@@ -12,20 +12,40 @@
 (function (global) {
   'use strict';
 
-  var TONES = {
-    click: [{ freq: 660, ms: 40 }],
-    success: [{ freq: 660, ms: 70 }, { freq: 990, ms: 90 }],
-    error: [{ freq: 220, ms: 140 }],
-    notify: [{ freq: 880, ms: 70 }, { freq: 880, ms: 70 }],
+  // Designed cue catalog mirrors cockpit-sound-design-core
+  // (operation / ritual / notify), synthesized, no audio files.
+  var CUES = {
+    click: ['operation', [[660, 40, 0.04]]],
+    toggle_on: ['operation', [[523, 60], [784, 80]]],
+    toggle_off: ['operation', [[784, 60], [523, 80]]],
+    success: ['operation', [[660, 70], [990, 90]]],
+    error: ['operation', [[220, 140, 0.07]]],
+    opening: ['ritual', [[262, 160], [392, 160], [523, 200], [784, 320, 0.08]]],
+    lightup_switch: ['ritual', [[880, 90], [1175, 140]]],
+    lightup_tier: ['ritual', [[523, 110], [659, 110], [784, 110], [1047, 260, 0.08]]],
+    complete: ['ritual', [[784, 80], [988, 80], [1319, 160]]],
+    notify: ['notify', [[880, 70], [880, 70]]],
+    message: ['notify', [[1047, 60, 0.05], [1319, 90, 0.05]]],
+    alert: ['notify', [[440, 120, 0.08], [440, 120, 0.08], [440, 180, 0.08]]],
   };
+  var TONES = {};
+  Object.keys(CUES).forEach(function (k) {
+    TONES[k] = CUES[k][1].map(function (t) {
+      return { freq: t[0], ms: t[1], gain: t[2] || 0.06 };
+    });
+  });
   var MAX_GAIN = 0.08;
 
   var enabled = false;
   var ctx = null;
+  var volume = 40;
+  var categories = { operation: true, ritual: true, notify: true };
 
   function tonePlan(kind) {
     var plan = TONES[kind];
-    return plan ? plan.map(function (t) { return { freq: t.freq, ms: t.ms }; }) : null;
+    return plan ? plan.map(function (t) {
+      return { freq: t.freq, ms: t.ms, gain: t.gain };
+    }) : null;
   }
 
   function setEnabled(on, audioCtx) {
@@ -41,16 +61,29 @@
 
   function isEnabled() { return enabled; }
 
+  function setVolume(v) {
+    if (typeof v !== 'number' || v % 1 !== 0 || v < 0 || v > 100) return false;
+    volume = v; return true;
+  }
+  function setCategory(cat, on) {
+    if (!(cat in categories) || typeof on !== 'boolean') return false;
+    categories[cat] = on; return true;
+  }
+  function cueAllowed(kind) {
+    return enabled && volume > 0 && !!CUES[kind] &&
+      categories[CUES[kind][0]] === true;
+  }
+
   function play(kind) {
     var plan = tonePlan(kind);
-    if (!enabled || !plan || !ctx) return false;
+    if (!cueAllowed(kind) || !plan || !ctx) return false;
     try {
       var at = ctx.currentTime || 0;
       plan.forEach(function (t) {
         var osc = ctx.createOscillator();
         var gain = ctx.createGain();
         osc.frequency.value = t.freq;
-        gain.gain.value = MAX_GAIN;
+        gain.gain.value = Math.min(MAX_GAIN, t.gain) * volume / 100;
         osc.connect(gain);
         gain.connect(ctx.destination);
         osc.start(at);
@@ -155,6 +188,10 @@
     loadPref: loadPref,
     persistPref: persistPref,
     mountToggle: mountToggle,
+    CUES: CUES,
+    setVolume: setVolume,
+    setCategory: setCategory,
+    cueAllowed: cueAllowed,
   };
 
   if (typeof document !== 'undefined' && document.addEventListener) {

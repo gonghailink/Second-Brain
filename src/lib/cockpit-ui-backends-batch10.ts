@@ -84,6 +84,9 @@ import {
   decideLightupSeen, planLightupFace,
 } from "./membership-lightup-moment-core";
 import {
+  getSoundDesign, planSoundDesignFace, setSoundDesign,
+} from "./cockpit-sound-design-core";
+import {
   BUSINESS_ASSISTANT_FEATURE, decideBusinessAssistantDispatch,
   planBusinessAssistantFace,
 } from "./membership-business-assistant-face-core";
@@ -1899,6 +1902,19 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
           });
         return { ok: true, moment_id: gate.moment_id,
           already_seen: false, price: null };
+      },
+
+      // Sound design face （声音设计面）: synthesized cue
+      // catalog + own settings, master off by default,
+      // volume/category toggles persisted own-row.
+      sound_design_face: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        return planSoundDesignFace(
+          await getSoundDesign(db, session.userId));
+      },
+      sound_design_set: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        return setSoundDesign(db, session.userId, args[0]);
       },
 
       // Customer service face (客服开关面): advanced switch

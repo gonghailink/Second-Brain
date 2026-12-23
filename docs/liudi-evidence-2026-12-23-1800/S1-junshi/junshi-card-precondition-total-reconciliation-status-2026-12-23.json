@@ -1,0 +1,1087 @@
+{
+ "operator": "liudi-s1",
+ "organ": "军师+面板",
+ "date": "2026-12-23",
+ "layers": [
+  {
+   "id": "plan",
+   "files": [
+    {
+     "file": "junshi-approval-card-merge-plan-precondition-core.mjs",
+     "present": true,
+     "bytes": 16042
+    },
+    {
+     "file": "verify-junshi-approval-card-merge-plan-precondition.mjs",
+     "present": true,
+     "bytes": 6758
+    },
+    {
+     "file": "junshi-approval-card-merge-plan-precondition-status-2026-12-23.json",
+     "present": true,
+     "bytes": 16888
+    },
+    {
+     "file": "junshi-approval-card-merge-plan-precondition-page-2026-12-23.md",
+     "present": true,
+     "bytes": 626
+    },
+    {
+     "file": "junshi-approval-card-merge-plan-precondition-evidence-2026-12-23.md",
+     "present": true,
+     "bytes": 4673
+    }
+   ],
+   "present": 5,
+   "validatePass": true,
+   "totals": {
+    "cards": 10,
+    "panelCards": 5,
+    "roadCards": 5,
+    "surfaces": 6,
+    "retainedCards": 1,
+    "pairs": 45,
+    "mergeablePairs": 0,
+    "sessions": 10,
+    "maxCardsPerSession": 1,
+    "multiCardSessions": 0,
+    "minCalendarRounds": 5,
+    "receiptsOnFile": 0,
+    "readyCards": 0,
+    "blockedCards": 10,
+    "releasedRoads": 0,
+    "releasedWaves": 0,
+    "litDesks": 0,
+    "trueRoadsConnected": 0,
+    "orderSteps": 71,
+    "criticalPath": 21
+   },
+   "fingerprint": null
+  },
+  {
+   "id": "scripts",
+   "files": [
+    {
+     "file": "junshi-merged-script-registry-precondition-core.mjs",
+     "present": true,
+     "bytes": 18058
+    },
+    {
+     "file": "verify-junshi-merged-script-registry-precondition.mjs",
+     "present": true,
+     "bytes": 8430
+    },
+    {
+     "file": "junshi-merged-script-registry-precondition-status-2026-12-23.json",
+     "present": true,
+     "bytes": 23287
+    },
+    {
+     "file": "junshi-merged-script-registry-precondition-page-2026-12-23.md",
+     "present": true,
+     "bytes": 559
+    },
+    {
+     "file": "junshi-merged-script-registry-precondition-evidence-2026-12-23.md",
+     "present": true,
+     "bytes": 3454
+    }
+   ],
+   "present": 5,
+   "validatePass": true,
+   "totals": {
+    "specs": 10,
+    "panelSpecs": 5,
+    "roadSpecs": 5,
+    "surfaces": 6,
+    "retainedSpecs": 1,
+    "totalCards": 10,
+    "specErrTotal": 0,
+    "uniqueHashes": 10,
+    "registeredOnFile": 0,
+    "readyCards": 0,
+    "blockedCards": 10,
+    "receiptsOnFile": 0,
+    "releasedRoads": 0,
+    "releasedWaves": 0,
+    "litDesks": 0,
+    "trueRoadsConnected": 0,
+    "planCards": 10,
+    "mergeablePairs": 0
+   },
+   "fingerprint": "3bf24b242a97"
+  },
+  {
+   "id": "announces",
+   "files": [
+    {
+     "file": "junshi-card-announce-phrasing-registry-precondition-core.mjs",
+     "present": true,
+     "bytes": 22080
+    },
+    {
+     "file": "verify-junshi-card-announce-phrasing-registry-precondition.mjs",
+     "present": true,
+     "bytes": 6851
+    },
+    {
+     "file": "junshi-card-announce-phrasing-registry-precondition-status-2026-12-23.json",
+     "present": true,
+     "bytes": 26961
+    },
+    {
+     "file": "junshi-card-announce-phrasing-registry-precondition-page-2026-12-23.md",
+     "present": true,
+     "bytes": 589
+    },
+    {
+     "file": "junshi-card-announce-phrasing-registry-precondition-evidence-2026-12-23.md",
+     "present": true,
+     "bytes": 3920
+    }
+   ],
+   "present": 5,
+   "validatePass": true,
+   "totals": {
+    "announces": 10,
+    "panelAnnounces": 5,
+    "roadAnnounces": 5,
+    "surfaces": 6,
+    "retainedAnnounces": 1,
+    "totalCards": 10,
+    "announceErrTotal": 0,
+    "uniqueHashes": 10,
+    "sentenceCharsTotal": 1782,
+    "registeredOnFile": 0,
+    "readyCards": 0,
+    "blockedCards": 10,
+    "receiptsOnFile": 0,
+    "releasedRoads": 0,
+    "releasedWaves": 0,
+    "litDesks": 0,
+    "trueRoadsConnected": 0
+   },
+   "fingerprint": "32db34728472"
+  }
+ ],
+ "rows": [
+  {
+   "stepId": "panel-w1-append",
+   "session": 1,
+   "axis": "panel",
+   "surface": "cockpit-body-append",
+   "ruler": "commander",
+   "retained": false,
+   "round": 1,
+   "cards": 1,
+   "specHash": "f437193afd83529b",
+   "announceHash": "6314b0db779110cc",
+   "checks": [
+    {
+     "name": "step",
+     "ok": true
+    },
+    {
+     "name": "session",
+     "ok": true
+    },
+    {
+     "name": "surface",
+     "ok": true
+    },
+    {
+     "name": "ruler",
+     "ok": true
+    },
+    {
+     "name": "retained",
+     "ok": true
+    },
+    {
+     "name": "round",
+     "ok": true
+    },
+    {
+     "name": "cards",
+     "ok": true
+    },
+    {
+     "name": "spec-hash-pin",
+     "ok": true
+    }
+   ],
+   "aligned": true,
+   "registered": false,
+   "status": "blocked-awaiting-receipts-and-registrations",
+   "executable": false
+  },
+  {
+   "stepId": "panel-w2-append",
+   "session": 2,
+   "axis": "panel",
+   "surface": "cockpit-body-append",
+   "ruler": "commander",
+   "retained": false,
+   "round": 2,
+   "cards": 1,
+   "specHash": "e9b2c290c360011c",
+   "announceHash": "e3413dfb3030371a",
+   "checks": [
+    {
+     "name": "step",
+     "ok": true
+    },
+    {
+     "name": "session",
+     "ok": true
+    },
+    {
+     "name": "surface",
+     "ok": true
+    },
+    {
+     "name": "ruler",
+     "ok": true
+    },
+    {
+     "name": "retained",
+     "ok": true
+    },
+    {
+     "name": "round",
+     "ok": true
+    },
+    {
+     "name": "cards",
+     "ok": true
+    },
+    {
+     "name": "spec-hash-pin",
+     "ok": true
+    }
+   ],
+   "aligned": true,
+   "registered": false,
+   "status": "blocked-awaiting-receipts-and-registrations",
+   "executable": false
+  },
+  {
+   "stepId": "panel-w3-append",
+   "session": 3,
+   "axis": "panel",
+   "surface": "cockpit-body-append",
+   "ruler": "commander",
+   "retained": false,
+   "round": 3,
+   "cards": 1,
+   "specHash": "af83dd75675f44db",
+   "announceHash": "f6ae363ff4fcdc92",
+   "checks": [
+    {
+     "name": "step",
+     "ok": true
+    },
+    {
+     "name": "session",
+     "ok": true
+    },
+    {
+     "name": "surface",
+     "ok": true
+    },
+    {
+     "name": "ruler",
+     "ok": true
+    },
+    {
+     "name": "retained",
+     "ok": true
+    },
+    {
+     "name": "round",
+     "ok": true
+    },
+    {
+     "name": "cards",
+     "ok": true
+    },
+    {
+     "name": "spec-hash-pin",
+     "ok": true
+    }
+   ],
+   "aligned": true,
+   "registered": false,
+   "status": "blocked-awaiting-receipts-and-registrations",
+   "executable": false
+  },
+  {
+   "stepId": "panel-w4-append",
+   "session": 4,
+   "axis": "panel",
+   "surface": "cockpit-body-append",
+   "ruler": "commander",
+   "retained": false,
+   "round": 4,
+   "cards": 1,
+   "specHash": "f320a6956fbae47a",
+   "announceHash": "20127576464693d9",
+   "checks": [
+    {
+     "name": "step",
+     "ok": true
+    },
+    {
+     "name": "session",
+     "ok": true
+    },
+    {
+     "name": "surface",
+     "ok": true
+    },
+    {
+     "name": "ruler",
+     "ok": true
+    },
+    {
+     "name": "retained",
+     "ok": true
+    },
+    {
+     "name": "round",
+     "ok": true
+    },
+    {
+     "name": "cards",
+     "ok": true
+    },
+    {
+     "name": "spec-hash-pin",
+     "ok": true
+    }
+   ],
+   "aligned": true,
+   "registered": false,
+   "status": "blocked-awaiting-receipts-and-registrations",
+   "executable": false
+  },
+  {
+   "stepId": "panel-w5-append",
+   "session": 5,
+   "axis": "panel",
+   "surface": "cockpit-body-append",
+   "ruler": "commander",
+   "retained": false,
+   "round": 5,
+   "cards": 1,
+   "specHash": "afe2565698b1e5ad",
+   "announceHash": "1f54bbb77ef0f8a1",
+   "checks": [
+    {
+     "name": "step",
+     "ok": true
+    },
+    {
+     "name": "session",
+     "ok": true
+    },
+    {
+     "name": "surface",
+     "ok": true
+    },
+    {
+     "name": "ruler",
+     "ok": true
+    },
+    {
+     "name": "retained",
+     "ok": true
+    },
+    {
+     "name": "round",
+     "ok": true
+    },
+    {
+     "name": "cards",
+     "ok": true
+    },
+    {
+     "name": "spec-hash-pin",
+     "ok": true
+    }
+   ],
+   "aligned": true,
+   "registered": false,
+   "status": "blocked-awaiting-receipts-and-registrations",
+   "executable": false
+  },
+  {
+   "stepId": "road-aladdin-collection-connect",
+   "session": 6,
+   "axis": "road",
+   "surface": "collection-source-connect",
+   "ruler": "commander",
+   "retained": false,
+   "round": 1,
+   "cards": 1,
+   "specHash": "b59b624f7d70a2f7",
+   "announceHash": "377b55e884a57674",
+   "checks": [
+    {
+     "name": "step",
+     "ok": true
+    },
+    {
+     "name": "session",
+     "ok": true
+    },
+    {
+     "name": "surface",
+     "ok": true
+    },
+    {
+     "name": "ruler",
+     "ok": true
+    },
+    {
+     "name": "retained",
+     "ok": true
+    },
+    {
+     "name": "round",
+     "ok": true
+    },
+    {
+     "name": "cards",
+     "ok": true
+    },
+    {
+     "name": "spec-hash-pin",
+     "ok": true
+    }
+   ],
+   "aligned": true,
+   "registered": false,
+   "status": "blocked-awaiting-receipts-and-registrations",
+   "executable": false
+  },
+  {
+   "stepId": "road-meaning-inlet-connect",
+   "session": 7,
+   "axis": "road",
+   "surface": "semantic-inlet-connect",
+   "ruler": "commander",
+   "retained": false,
+   "round": 1,
+   "cards": 1,
+   "specHash": "5493f58c0f00aaa5",
+   "announceHash": "7dfb8fdf9a859d1d",
+   "checks": [
+    {
+     "name": "step",
+     "ok": true
+    },
+    {
+     "name": "session",
+     "ok": true
+    },
+    {
+     "name": "surface",
+     "ok": true
+    },
+    {
+     "name": "ruler",
+     "ok": true
+    },
+    {
+     "name": "retained",
+     "ok": true
+    },
+    {
+     "name": "round",
+     "ok": true
+    },
+    {
+     "name": "cards",
+     "ok": true
+    },
+    {
+     "name": "spec-hash-pin",
+     "ok": true
+    }
+   ],
+   "aligned": true,
+   "registered": false,
+   "status": "blocked-awaiting-receipts-and-registrations",
+   "executable": false
+  },
+  {
+   "stepId": "road-alchemy-connect",
+   "session": 8,
+   "axis": "road",
+   "surface": "alchemy-feed-connect",
+   "ruler": "commander",
+   "retained": false,
+   "round": 1,
+   "cards": 1,
+   "specHash": "33d8c85f6aa2d46d",
+   "announceHash": "a1e009a4745bffe2",
+   "checks": [
+    {
+     "name": "step",
+     "ok": true
+    },
+    {
+     "name": "session",
+     "ok": true
+    },
+    {
+     "name": "surface",
+     "ok": true
+    },
+    {
+     "name": "ruler",
+     "ok": true
+    },
+    {
+     "name": "retained",
+     "ok": true
+    },
+    {
+     "name": "round",
+     "ok": true
+    },
+    {
+     "name": "cards",
+     "ok": true
+    },
+    {
+     "name": "spec-hash-pin",
+     "ok": true
+    }
+   ],
+   "aligned": true,
+   "registered": false,
+   "status": "blocked-awaiting-receipts-and-registrations",
+   "executable": false
+  },
+  {
+   "stepId": "road-user-auth-connect",
+   "session": 9,
+   "axis": "road",
+   "surface": "user-auth-data-connect",
+   "ruler": "james",
+   "retained": true,
+   "round": 1,
+   "cards": 1,
+   "specHash": "04f8e4a7ad8ee382",
+   "announceHash": "8f1d98ed2270fe02",
+   "checks": [
+    {
+     "name": "step",
+     "ok": true
+    },
+    {
+     "name": "session",
+     "ok": true
+    },
+    {
+     "name": "surface",
+     "ok": true
+    },
+    {
+     "name": "ruler",
+     "ok": true
+    },
+    {
+     "name": "retained",
+     "ok": true
+    },
+    {
+     "name": "round",
+     "ok": true
+    },
+    {
+     "name": "cards",
+     "ok": true
+    },
+    {
+     "name": "spec-hash-pin",
+     "ok": true
+    }
+   ],
+   "aligned": true,
+   "registered": false,
+   "status": "blocked-awaiting-receipts-and-registrations",
+   "executable": false
+  },
+  {
+   "stepId": "road-case-reflow-connect",
+   "session": 10,
+   "axis": "road",
+   "surface": "case-reflow-connect",
+   "ruler": "commander",
+   "retained": false,
+   "round": 1,
+   "cards": 1,
+   "specHash": "73ec272547ee2cb0",
+   "announceHash": "e7d4bfc15f281dbc",
+   "checks": [
+    {
+     "name": "step",
+     "ok": true
+    },
+    {
+     "name": "session",
+     "ok": true
+    },
+    {
+     "name": "surface",
+     "ok": true
+    },
+    {
+     "name": "ruler",
+     "ok": true
+    },
+    {
+     "name": "retained",
+     "ok": true
+    },
+    {
+     "name": "round",
+     "ok": true
+    },
+    {
+     "name": "cards",
+     "ok": true
+    },
+    {
+     "name": "spec-hash-pin",
+     "ok": true
+    }
+   ],
+   "aligned": true,
+   "registered": false,
+   "status": "blocked-awaiting-receipts-and-registrations",
+   "executable": false
+  }
+ ],
+ "receiptLedger": [
+  {
+   "stepId": "panel-w1-append",
+   "kind": "construction-receipt",
+   "seat": "commander",
+   "onFile": false
+  },
+  {
+   "stepId": "panel-w1-append",
+   "kind": "script-registration",
+   "seat": "commander",
+   "onFile": false
+  },
+  {
+   "stepId": "panel-w1-append",
+   "kind": "announce-registration",
+   "seat": "commander",
+   "onFile": false
+  },
+  {
+   "stepId": "panel-w2-append",
+   "kind": "construction-receipt",
+   "seat": "commander",
+   "onFile": false
+  },
+  {
+   "stepId": "panel-w2-append",
+   "kind": "script-registration",
+   "seat": "commander",
+   "onFile": false
+  },
+  {
+   "stepId": "panel-w2-append",
+   "kind": "announce-registration",
+   "seat": "commander",
+   "onFile": false
+  },
+  {
+   "stepId": "panel-w3-append",
+   "kind": "construction-receipt",
+   "seat": "commander",
+   "onFile": false
+  },
+  {
+   "stepId": "panel-w3-append",
+   "kind": "script-registration",
+   "seat": "commander",
+   "onFile": false
+  },
+  {
+   "stepId": "panel-w3-append",
+   "kind": "announce-registration",
+   "seat": "commander",
+   "onFile": false
+  },
+  {
+   "stepId": "panel-w4-append",
+   "kind": "construction-receipt",
+   "seat": "commander",
+   "onFile": false
+  },
+  {
+   "stepId": "panel-w4-append",
+   "kind": "script-registration",
+   "seat": "commander",
+   "onFile": false
+  },
+  {
+   "stepId": "panel-w4-append",
+   "kind": "announce-registration",
+   "seat": "commander",
+   "onFile": false
+  },
+  {
+   "stepId": "panel-w5-append",
+   "kind": "construction-receipt",
+   "seat": "commander",
+   "onFile": false
+  },
+  {
+   "stepId": "panel-w5-append",
+   "kind": "script-registration",
+   "seat": "commander",
+   "onFile": false
+  },
+  {
+   "stepId": "panel-w5-append",
+   "kind": "announce-registration",
+   "seat": "commander",
+   "onFile": false
+  },
+  {
+   "stepId": "road-aladdin-collection-connect",
+   "kind": "construction-receipt",
+   "seat": "commander",
+   "onFile": false
+  },
+  {
+   "stepId": "road-aladdin-collection-connect",
+   "kind": "script-registration",
+   "seat": "commander",
+   "onFile": false
+  },
+  {
+   "stepId": "road-aladdin-collection-connect",
+   "kind": "announce-registration",
+   "seat": "commander",
+   "onFile": false
+  },
+  {
+   "stepId": "road-meaning-inlet-connect",
+   "kind": "construction-receipt",
+   "seat": "commander",
+   "onFile": false
+  },
+  {
+   "stepId": "road-meaning-inlet-connect",
+   "kind": "script-registration",
+   "seat": "commander",
+   "onFile": false
+  },
+  {
+   "stepId": "road-meaning-inlet-connect",
+   "kind": "announce-registration",
+   "seat": "commander",
+   "onFile": false
+  },
+  {
+   "stepId": "road-alchemy-connect",
+   "kind": "construction-receipt",
+   "seat": "commander",
+   "onFile": false
+  },
+  {
+   "stepId": "road-alchemy-connect",
+   "kind": "script-registration",
+   "seat": "commander",
+   "onFile": false
+  },
+  {
+   "stepId": "road-alchemy-connect",
+   "kind": "announce-registration",
+   "seat": "commander",
+   "onFile": false
+  },
+  {
+   "stepId": "road-user-auth-connect",
+   "kind": "construction-receipt",
+   "seat": "james",
+   "onFile": false
+  },
+  {
+   "stepId": "road-user-auth-connect",
+   "kind": "script-registration",
+   "seat": "james",
+   "onFile": false
+  },
+  {
+   "stepId": "road-user-auth-connect",
+   "kind": "announce-registration",
+   "seat": "james",
+   "onFile": false
+  },
+  {
+   "stepId": "road-case-reflow-connect",
+   "kind": "construction-receipt",
+   "seat": "commander",
+   "onFile": false
+  },
+  {
+   "stepId": "road-case-reflow-connect",
+   "kind": "script-registration",
+   "seat": "commander",
+   "onFile": false
+  },
+  {
+   "stepId": "road-case-reflow-connect",
+   "kind": "announce-registration",
+   "seat": "commander",
+   "onFile": false
+  }
+ ],
+ "scenarios": [
+  {
+   "id": "no-receipt-no-registration",
+   "simOnly": true,
+   "valid": true,
+   "scriptRegistered": 0,
+   "announceRegistered": 0,
+   "invalid": 0,
+   "invalidReasons": [],
+   "readyCards": [],
+   "pendingJames": [],
+   "blockedCount": 10,
+   "executable": false
+  },
+  {
+   "id": "receipts-only",
+   "simOnly": true,
+   "valid": true,
+   "scriptRegistered": 0,
+   "announceRegistered": 0,
+   "invalid": 0,
+   "invalidReasons": [],
+   "readyCards": [],
+   "pendingJames": [],
+   "blockedCount": 10,
+   "executable": false
+  },
+  {
+   "id": "script-registration-only",
+   "simOnly": true,
+   "valid": true,
+   "scriptRegistered": 10,
+   "announceRegistered": 0,
+   "invalid": 0,
+   "invalidReasons": [],
+   "readyCards": [],
+   "pendingJames": [],
+   "blockedCount": 10,
+   "executable": false
+  },
+  {
+   "id": "announce-registration-only",
+   "simOnly": true,
+   "valid": true,
+   "scriptRegistered": 0,
+   "announceRegistered": 10,
+   "invalid": 0,
+   "invalidReasons": [],
+   "readyCards": [],
+   "pendingJames": [],
+   "blockedCount": 10,
+   "executable": false
+  },
+  {
+   "id": "all-layers-ready",
+   "simOnly": true,
+   "valid": true,
+   "scriptRegistered": 10,
+   "announceRegistered": 10,
+   "invalid": 0,
+   "invalidReasons": [],
+   "readyCards": [
+    "panel-w1-append",
+    "road-aladdin-collection-connect",
+    "road-meaning-inlet-connect",
+    "road-alchemy-connect",
+    "road-user-auth-connect",
+    "road-case-reflow-connect"
+   ],
+   "pendingJames": [],
+   "blockedCount": 4,
+   "executable": false
+  },
+  {
+   "id": "all-layers-night",
+   "simOnly": true,
+   "valid": true,
+   "scriptRegistered": 10,
+   "announceRegistered": 10,
+   "invalid": 0,
+   "invalidReasons": [],
+   "readyCards": [],
+   "pendingJames": [],
+   "blockedCount": 10,
+   "executable": false
+  },
+  {
+   "id": "all-layers-james-offline",
+   "simOnly": true,
+   "valid": true,
+   "scriptRegistered": 10,
+   "announceRegistered": 10,
+   "invalid": 0,
+   "invalidReasons": [],
+   "readyCards": [
+    "panel-w1-append",
+    "road-aladdin-collection-connect",
+    "road-meaning-inlet-connect",
+    "road-alchemy-connect",
+    "road-case-reflow-connect"
+   ],
+   "pendingJames": [
+    "road-user-auth-connect"
+   ],
+   "blockedCount": 5,
+   "executable": false
+  },
+  {
+   "id": "all-layers-not-locally-verified",
+   "simOnly": true,
+   "valid": true,
+   "scriptRegistered": 10,
+   "announceRegistered": 10,
+   "invalid": 0,
+   "invalidReasons": [],
+   "readyCards": [],
+   "pendingJames": [],
+   "blockedCount": 10,
+   "executable": false
+  },
+  {
+   "id": "w1-all-layers",
+   "simOnly": true,
+   "valid": true,
+   "scriptRegistered": 1,
+   "announceRegistered": 1,
+   "invalid": 0,
+   "invalidReasons": [],
+   "readyCards": [
+    "panel-w1-append"
+   ],
+   "pendingJames": [],
+   "blockedCount": 9,
+   "executable": false
+  },
+  {
+   "id": "duplicate-script-registration",
+   "simOnly": true,
+   "valid": false,
+   "scriptRegistered": 10,
+   "announceRegistered": 10,
+   "invalid": 1,
+   "invalidReasons": [
+    "duplicate-registration",
+    "duplicate-hash"
+   ],
+   "readyCards": [
+    "panel-w1-append",
+    "road-aladdin-collection-connect",
+    "road-meaning-inlet-connect",
+    "road-alchemy-connect",
+    "road-user-auth-connect",
+    "road-case-reflow-connect"
+   ],
+   "pendingJames": [],
+   "blockedCount": 4,
+   "executable": false
+  },
+  {
+   "id": "announce-hash-drift",
+   "simOnly": true,
+   "valid": false,
+   "scriptRegistered": 10,
+   "announceRegistered": 9,
+   "invalid": 1,
+   "invalidReasons": [
+    "hash-drift"
+   ],
+   "readyCards": [
+    "road-aladdin-collection-connect",
+    "road-meaning-inlet-connect",
+    "road-alchemy-connect",
+    "road-user-auth-connect",
+    "road-case-reflow-connect"
+   ],
+   "pendingJames": [],
+   "blockedCount": 5,
+   "executable": false
+  }
+ ],
+ "totals": {
+  "layers": 3,
+  "layersComplete": 3,
+  "layerFiles": 15,
+  "layerBytes": 159176,
+  "upstreamValidatePass": 3,
+  "sessions": 10,
+  "alignedSessions": 10,
+  "checksPerSession": 8,
+  "checksTotal": 80,
+  "checksPass": 80,
+  "surfaces": 6,
+  "retainedSessions": 1,
+  "totalCards": 10,
+  "uniqueSpecHashes": 10,
+  "uniqueAnnounceHashes": 10,
+  "requiredReceipts": 30,
+  "commanderReceipts": 27,
+  "jamesReceipts": 3,
+  "receiptsOnFile": 0,
+  "registrationsOnFile": 0,
+  "readyCards": 0,
+  "blockedCards": 10,
+  "releasedRoads": 0,
+  "releasedWaves": 0,
+  "litDesks": 0,
+  "trueRoadsConnected": 0,
+  "mergeablePairs": 0,
+  "minCalendarRounds": 5
+ },
+ "fingerprint": "d08c6d034b24",
+ "bodyBytes": 7522363,
+ "boundary": {
+  "deployed": false,
+  "registeredOnBus": false,
+  "apiForSale": false,
+  "accepted": false,
+  "executed": false,
+  "appendedToBody": false,
+  "lit": false,
+  "released": false,
+  "dispatched": false,
+  "connectedToTrueSource": false,
+  "cardShown": false,
+  "announced": false,
+  "scriptWritten": false,
+  "registered": false,
+  "skeletonOnly": true,
+  "synthetic": true,
+  "finalRuling": "james",
+  "conclusion": null,
+  "trueRoadsConnected": 0,
+  "ruling": null
+ },
+ "judgement": "card-precondition-layers-aligned-awaiting-receipts-and-registrations",
+ "note": "总对账齐≠回执已到≠已登记≠已预告≠已弹卡≠已放行≠已接真源(真路0); 三层逐场对版,必需回执30封(指挥官27/James3)在册0,双登记+回执+本地验齐才喂开卡,单登记不算,夜里不弹新卡,不在线保留域挂pending-james; user-auth升James,API不外卖,终裁James"
+}

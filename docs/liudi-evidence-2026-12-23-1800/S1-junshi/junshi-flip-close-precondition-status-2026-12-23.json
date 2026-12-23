@@ -1,0 +1,457 @@
+{
+  "operator": "liudi-s1",
+  "organ": "军师+面板",
+  "date": "2026-12-23",
+  "flips": [
+    {
+      "stepId": "panel-w1-append",
+      "axis": "panel",
+      "retained": false,
+      "flipSeat": "commander",
+      "desks": 4,
+      "flipMeaning": "wave-lighting-qualification-only",
+      "status": "blocked-awaiting-readback-close-and-flip-receipt",
+      "executable": false
+    },
+    {
+      "stepId": "panel-w2-append",
+      "axis": "panel",
+      "retained": false,
+      "flipSeat": "commander",
+      "desks": 6,
+      "flipMeaning": "wave-lighting-qualification-only",
+      "status": "blocked-awaiting-readback-close-and-flip-receipt",
+      "executable": false
+    },
+    {
+      "stepId": "panel-w3-append",
+      "axis": "panel",
+      "retained": false,
+      "flipSeat": "commander",
+      "desks": 8,
+      "flipMeaning": "wave-lighting-qualification-only",
+      "status": "blocked-awaiting-readback-close-and-flip-receipt",
+      "executable": false
+    },
+    {
+      "stepId": "panel-w4-append",
+      "axis": "panel",
+      "retained": false,
+      "flipSeat": "commander",
+      "desks": 7,
+      "flipMeaning": "wave-lighting-qualification-only",
+      "status": "blocked-awaiting-readback-close-and-flip-receipt",
+      "executable": false
+    },
+    {
+      "stepId": "panel-w5-append",
+      "axis": "panel",
+      "retained": false,
+      "flipSeat": "commander",
+      "desks": 6,
+      "flipMeaning": "wave-lighting-qualification-only",
+      "status": "blocked-awaiting-readback-close-and-flip-receipt",
+      "executable": false
+    },
+    {
+      "stepId": "road-aladdin-collection-connect",
+      "axis": "road",
+      "retained": false,
+      "flipSeat": "commander",
+      "desks": null,
+      "flipMeaning": "road-release-qualification-only",
+      "status": "blocked-awaiting-readback-close-and-flip-receipt",
+      "executable": false
+    },
+    {
+      "stepId": "road-meaning-inlet-connect",
+      "axis": "road",
+      "retained": false,
+      "flipSeat": "commander",
+      "desks": null,
+      "flipMeaning": "road-release-qualification-only",
+      "status": "blocked-awaiting-readback-close-and-flip-receipt",
+      "executable": false
+    },
+    {
+      "stepId": "road-alchemy-connect",
+      "axis": "road",
+      "retained": false,
+      "flipSeat": "commander",
+      "desks": null,
+      "flipMeaning": "road-release-qualification-only",
+      "status": "blocked-awaiting-readback-close-and-flip-receipt",
+      "executable": false
+    },
+    {
+      "stepId": "road-user-auth-connect",
+      "axis": "road",
+      "retained": true,
+      "flipSeat": "james",
+      "desks": null,
+      "flipMeaning": "road-release-qualification-only",
+      "status": "blocked-awaiting-readback-close-and-flip-receipt",
+      "executable": false
+    },
+    {
+      "stepId": "road-case-reflow-connect",
+      "axis": "road",
+      "retained": false,
+      "flipSeat": "commander",
+      "desks": null,
+      "flipMeaning": "road-release-qualification-only",
+      "status": "blocked-awaiting-readback-close-and-flip-receipt",
+      "executable": false
+    }
+  ],
+  "closeCriteria": [
+    "all-ten-steps-flipped",
+    "close-receipt-approved",
+    "evidence-package-ref",
+    "switch-ledger-ref",
+    "open-blockers-zero",
+    "registrar-not-ruler"
+  ],
+  "scenarios": [
+    {
+      "id": "no-receipt-no-flip",
+      "simOnly": true,
+      "valid": true,
+      "readbackReady": 0,
+      "flipped": 0,
+      "flippedPanel": 0,
+      "flippedRoad": 0,
+      "litDeskQualification": 0,
+      "readyForClose": false,
+      "invalid": 0,
+      "invalidReasons": [],
+      "blockers": [
+        "not-all-ten-flipped",
+        "close-receipt-missing"
+      ],
+      "executable": false
+    },
+    {
+      "id": "flip-receipts-no-readback",
+      "simOnly": true,
+      "valid": true,
+      "readbackReady": 0,
+      "flipped": 0,
+      "flippedPanel": 0,
+      "flippedRoad": 0,
+      "litDeskQualification": 0,
+      "readyForClose": false,
+      "invalid": 0,
+      "invalidReasons": [],
+      "blockers": [
+        "not-all-ten-flipped",
+        "close-receipt-missing"
+      ],
+      "executable": false
+    },
+    {
+      "id": "readback-ready-no-flip-receipt",
+      "simOnly": true,
+      "valid": true,
+      "readbackReady": 6,
+      "flipped": 0,
+      "flippedPanel": 0,
+      "flippedRoad": 0,
+      "litDeskQualification": 0,
+      "readyForClose": false,
+      "invalid": 0,
+      "invalidReasons": [],
+      "blockers": [
+        "not-all-ten-flipped",
+        "close-receipt-missing"
+      ],
+      "executable": false
+    },
+    {
+      "id": "first-open-six-flipped",
+      "simOnly": true,
+      "valid": true,
+      "readbackReady": 6,
+      "flipped": 6,
+      "flippedPanel": 1,
+      "flippedRoad": 5,
+      "litDeskQualification": 4,
+      "readyForClose": false,
+      "invalid": 0,
+      "invalidReasons": [],
+      "blockers": [
+        "not-all-ten-flipped",
+        "close-receipt-missing"
+      ],
+      "executable": false
+    },
+    {
+      "id": "panel-axis-only-flipped",
+      "simOnly": true,
+      "valid": true,
+      "readbackReady": 1,
+      "flipped": 5,
+      "flippedPanel": 5,
+      "flippedRoad": 0,
+      "litDeskQualification": 31,
+      "readyForClose": false,
+      "invalid": 0,
+      "invalidReasons": [],
+      "blockers": [
+        "not-all-ten-flipped"
+      ],
+      "executable": false
+    },
+    {
+      "id": "road-axis-only-flipped",
+      "simOnly": true,
+      "valid": true,
+      "readbackReady": 5,
+      "flipped": 5,
+      "flippedPanel": 0,
+      "flippedRoad": 5,
+      "litDeskQualification": 0,
+      "readyForClose": false,
+      "invalid": 0,
+      "invalidReasons": [],
+      "blockers": [
+        "not-all-ten-flipped"
+      ],
+      "executable": false
+    },
+    {
+      "id": "nine-flipped-close-attempt",
+      "simOnly": true,
+      "valid": true,
+      "readbackReady": 6,
+      "flipped": 9,
+      "flippedPanel": 5,
+      "flippedRoad": 4,
+      "litDeskQualification": 31,
+      "readyForClose": false,
+      "invalid": 0,
+      "invalidReasons": [],
+      "blockers": [
+        "not-all-ten-flipped"
+      ],
+      "executable": false
+    },
+    {
+      "id": "ten-flipped-no-close-receipt",
+      "simOnly": true,
+      "valid": true,
+      "readbackReady": 6,
+      "flipped": 10,
+      "flippedPanel": 5,
+      "flippedRoad": 5,
+      "litDeskQualification": 31,
+      "readyForClose": false,
+      "invalid": 0,
+      "invalidReasons": [],
+      "blockers": [
+        "close-receipt-missing"
+      ],
+      "executable": false
+    },
+    {
+      "id": "ten-flipped-close-ready",
+      "simOnly": true,
+      "valid": true,
+      "readbackReady": 6,
+      "flipped": 10,
+      "flippedPanel": 5,
+      "flippedRoad": 5,
+      "litDeskQualification": 31,
+      "readyForClose": true,
+      "invalid": 0,
+      "invalidReasons": [],
+      "blockers": [],
+      "executable": false
+    },
+    {
+      "id": "retained-flip-wrong-seat",
+      "simOnly": true,
+      "valid": false,
+      "readbackReady": 1,
+      "flipped": 0,
+      "flippedPanel": 0,
+      "flippedRoad": 0,
+      "litDeskQualification": 0,
+      "readyForClose": false,
+      "invalid": 1,
+      "invalidReasons": [
+        "wrong-flip-seat"
+      ],
+      "blockers": [
+        "not-all-ten-flipped",
+        "close-receipt-missing"
+      ],
+      "executable": false
+    },
+    {
+      "id": "flip-conditional",
+      "simOnly": true,
+      "valid": false,
+      "readbackReady": 1,
+      "flipped": 0,
+      "flippedPanel": 0,
+      "flippedRoad": 0,
+      "litDeskQualification": 0,
+      "readyForClose": false,
+      "invalid": 1,
+      "invalidReasons": [
+        "flip-conditional"
+      ],
+      "blockers": [
+        "not-all-ten-flipped",
+        "close-receipt-missing"
+      ],
+      "executable": false
+    },
+    {
+      "id": "duplicate-flip-receipt",
+      "simOnly": true,
+      "valid": false,
+      "readbackReady": 1,
+      "flipped": 1,
+      "flippedPanel": 1,
+      "flippedRoad": 0,
+      "litDeskQualification": 4,
+      "readyForClose": false,
+      "invalid": 1,
+      "invalidReasons": [
+        "duplicate-flip-receipt"
+      ],
+      "blockers": [
+        "not-all-ten-flipped",
+        "close-receipt-missing"
+      ],
+      "executable": false
+    },
+    {
+      "id": "letter-ref-reused-across-steps",
+      "simOnly": true,
+      "valid": false,
+      "readbackReady": 1,
+      "flipped": 0,
+      "flippedPanel": 0,
+      "flippedRoad": 0,
+      "litDeskQualification": 0,
+      "readyForClose": false,
+      "invalid": 1,
+      "invalidReasons": [
+        "letter-ref-reused-across-steps"
+      ],
+      "blockers": [
+        "not-all-ten-flipped",
+        "close-receipt-missing"
+      ],
+      "executable": false
+    },
+    {
+      "id": "close-with-open-blockers",
+      "simOnly": true,
+      "valid": false,
+      "readbackReady": 6,
+      "flipped": 10,
+      "flippedPanel": 5,
+      "flippedRoad": 5,
+      "litDeskQualification": 31,
+      "readyForClose": false,
+      "invalid": 0,
+      "invalidReasons": [
+        "open-blockers-nonzero"
+      ],
+      "blockers": [
+        "open-blockers-nonzero"
+      ],
+      "executable": false
+    },
+    {
+      "id": "close-no-evidence-package",
+      "simOnly": true,
+      "valid": false,
+      "readbackReady": 6,
+      "flipped": 10,
+      "flippedPanel": 5,
+      "flippedRoad": 5,
+      "litDeskQualification": 31,
+      "readyForClose": false,
+      "invalid": 0,
+      "invalidReasons": [
+        "evidence-package-ref-missing"
+      ],
+      "blockers": [
+        "evidence-package-ref-missing"
+      ],
+      "executable": false
+    },
+    {
+      "id": "prior-flipped-without-receipt",
+      "simOnly": true,
+      "valid": true,
+      "readbackReady": 1,
+      "flipped": 1,
+      "flippedPanel": 1,
+      "flippedRoad": 0,
+      "litDeskQualification": 4,
+      "readyForClose": false,
+      "invalid": 0,
+      "invalidReasons": [],
+      "blockers": [
+        "not-all-ten-flipped",
+        "close-receipt-missing"
+      ],
+      "executable": false
+    }
+  ],
+  "totals": {
+    "steps": 10,
+    "panelSteps": 5,
+    "roadSteps": 5,
+    "desksTotal": 31,
+    "closeCriteria": 6,
+    "commanderFlip": 9,
+    "jamesFlip": 1,
+    "upstreamValidatePass": 1,
+    "receiptsOnFile": 0,
+    "flipReceiptsOnFile": 0,
+    "closeReceiptsOnFile": 0,
+    "flipped": 0,
+    "flippedPanel": 0,
+    "flippedRoad": 0,
+    "litDesks": 0,
+    "releasedRoads": 0,
+    "releasedWaves": 0,
+    "readyForClose": false,
+    "trueRoadsConnected": 0
+  },
+  "fingerprint": "f108d4435a18",
+  "bodyBytes": 7522363,
+  "boundary": {
+    "deployed": false,
+    "registeredOnBus": false,
+    "apiForSale": false,
+    "accepted": false,
+    "executed": false,
+    "appendedToBody": false,
+    "lit": false,
+    "released": false,
+    "dispatched": false,
+    "connectedToTrueSource": false,
+    "cardShown": false,
+    "announced": false,
+    "scriptWritten": false,
+    "registered": false,
+    "flipped": false,
+    "closed": false,
+    "skeletonOnly": true,
+    "synthetic": true,
+    "finalRuling": "james",
+    "conclusion": null,
+    "trueRoadsConnected": 0,
+    "ruling": null
+  },
+  "judgement": "flip-close-precondition-awaiting-flip-receipts",
+  "note": "翻牌闸齐≠已翻牌≠已放行≠已点亮≠已接真源(真路0)≠已关闭; 逐歩回读关闭资格+翻牌回执approved非附条件席位对才翻,十歩全翻+关闭判据6项全过才ready关闭,保留域user-auth翻牌归James;API不外卖,终裁James"
+}

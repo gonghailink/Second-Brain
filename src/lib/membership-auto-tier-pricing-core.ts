@@ -187,10 +187,24 @@ export function planPricedAutoTier(input: {
       region_tier: input.region_tier,
       data_packs: packs,
     });
-    if (quote.price_cents === null)
-      // Carry the quote's pending legs: the bare reason left
-      // the caller unable to name what the admin must set.
-      return { ok: false as const, reason: "price_pending_no_upgrade", pending_legs: quote.pending_legs, pending_zh: quote.pending_zh };
+    if (quote.price_cents === null) {
+      // Only a genuinely pending basket is price-pending. Every
+      // other null quote — corrupt config, malformed basket,
+      // overflow, below-minimum — collapsed into
+      // price_pending_no_upgrade, so the admin waited to set a
+      // price already set while the real cause stayed
+      // invisible. Keep the quote's own reason, fail-closed
+      // either way; pending carries its named legs so the
+      // caller can say what the admin must set.
+      const pending = quote.reason === "price_pending" ||
+        quote.reason === "pack_price_pending";
+      return {
+        ok: false as const,
+        reason: pending ? "price_pending_no_upgrade" : quote.reason,
+        pending_legs: quote.pending_legs,
+        pending_zh: quote.pending_zh,
+      };
+    }
     if (input.quote_config_version !== quote.config_version)
       return { ok: false as const, reason: "quote_config_version_stale" };
     // Renewal due price: current quote, capped by the old-user

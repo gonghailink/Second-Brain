@@ -8,7 +8,7 @@
 (function () {
   "use strict";
   var FEATURE_ZH = {
-    matrix_social: "矩阵社交",
+    matrix_social: "矩阵社交群聊（付费）",
     data_sale: "数据售卖",
     byo_key_ai: "自带Key AI",
     platform_compute: "平台算力",

@@ -15,6 +15,7 @@ import { planTierAccess } from "./tier-access-core";
 import { planStorageStickiness } from "./storage-stickiness-core";
 import { planPriceAnchor } from "./price-anchor-core";
 import { planVirtualShopAds } from "./virtual-shop-ads-core";
+import { planMatrixGroupChat } from "./matrix-group-chat-core";
 
 type Ctx = { session: CockpitSession };
 function ctxOf(args: unknown[]): Ctx {
@@ -816,6 +817,18 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         return planTierAccess({
           iot_connect: v["iot_connect"]?.allowed === true,
           data_interface: v["data_interface"]?.allowed === true,
+        });
+      },
+
+      // Matrix group-chat switch (掌舵人 2026-12-23): single
+      // chat free, group chat paid matrix_social; without it no
+      // matrix dev/use. Read-only face, price=null.
+      matrix_group_chat: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const v = await membershipCanUseMany(env, session, ["matrix_social"]);
+        return planMatrixGroupChat({
+          role: session.role,
+          entitlements: { matrix_social: v["matrix_social"]?.allowed === true },
         });
       },
 

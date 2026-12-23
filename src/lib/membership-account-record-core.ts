@@ -653,6 +653,45 @@ export function queryAccountRecord(
         ? `已连设备${deviceDistinct}台 · 配额${effDeviceQuota}台 · 超配额${deviceOverBy}台`
         : `已连设备${deviceDistinct}台 · 配额${effDeviceQuota}台 · 剩余${effDeviceQuota - deviceDistinct}台`,
   };
+  // Switch/capacity record face, same derivation as data
+  // packs/devices: those rows had summary faces, but switch
+  // rows (the paid-switch core of membership) and capacity
+  // rows were invisible in the summary — which switch last
+  // changed, how capacity last moved, and duplicate rows
+  // could only be rebuilt by scanning events and drifting.
+  // Detail text is the record, never parsed into invented
+  // on/off state; no rows stays honestly empty, latest null.
+  const recordFace = (kind: AccountRecordEventKind, labelZh: string) => {
+    const rows = events.filter((e) => e.kind === kind)
+      .map((e) => e.detail_zh);
+    const distinct = new Set(rows).size;
+    const duplicate = rows.length - distinct;
+    const latest = rows.length ? rows[rows.length - 1] : null;
+    return {
+      rows, event_count: rows.length, distinct_count: distinct,
+      duplicate_count: duplicate, latest_zh: latest,
+      record_zh: rows.length === 0 ? `无${labelZh}记录`
+        : `${labelZh}记录${rows.length}条 · 不同${distinct}项` +
+          (duplicate ? ` · 重复${duplicate}条` : "") +
+          ` · 最近：${latest}`,
+    };
+  };
+  const switchFace = recordFace("switch", "开关");
+  const capacityFace = recordFace("capacity", "容量");
+  const switchCapacityRecord = {
+    switches: switchFace.rows,
+    switch_event_count: switchFace.event_count,
+    switch_distinct_count: switchFace.distinct_count,
+    switch_duplicate_count: switchFace.duplicate_count,
+    switch_latest_zh: switchFace.latest_zh,
+    switch_record_zh: switchFace.record_zh,
+    capacity_records: capacityFace.rows,
+    capacity_event_count: capacityFace.event_count,
+    capacity_distinct_count: capacityFace.distinct_count,
+    capacity_duplicate_count: capacityFace.duplicate_count,
+    capacity_latest_zh: capacityFace.latest_zh,
+    capacity_record_zh: capacityFace.record_zh,
+  };
   // Payment/order linkage audit: counts alone never said
   // whether money rows link to an order. A payment naming an
   // order_ref with no order row moved money with no audit
@@ -851,6 +890,7 @@ export function queryAccountRecord(
       data_packs: dataPacks,
       ...dataSourceUsage,
       ...deviceUsage,
+      ...switchCapacityRecord,
       expires_at: expiresAt,
       paid_term: paidTerm,
       order_count: events.filter((e) => e.kind === "order").length,

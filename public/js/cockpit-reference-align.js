@@ -93,6 +93,10 @@
     if (ws.density_taper !== "near_brain") return false;
     if (!(ws.landing_spread >= 0.2) || !(ws.outer_reach >= 0.3)) return false;
     if (!(ws.vertical_fan >= 0.25) || !(ws.hub_every >= 5)) return false;
+    // Fan must clear the columns, never land under them.
+    if (ws.column_clearance !== true || ws.nodes_under_columns !== 0) return false;
+    if (!(ws.clearance_margin_px >= 8 && ws.clearance_margin_px <= 40)) return false;
+    if (ws.mobile_lift_above_columns !== true) return false;
     if (!(ws.hub_radius_scale >= 1.5)) return false;
     if (ws.single_point_convergence !== false) return false;
     var wm = r.constellation.mount;
@@ -149,12 +153,34 @@
       var hub = i % 9 === 0;
       out.push({
         x: side === "left" ? 0.44 - dist * 0.36 : 0.56 + dist * 0.36,
+        d: dist,
         y: Math.max(0.14, Math.min(0.88, y)),
         r: (1.2 + rnd() * 2.8) * (hub ? 1.9 : 1),
         tw: rnd() * 6.28, tint: i, hub: hub,
       });
     }
     return out;
+  }
+  // Pixel point for a wing node that never lands under a
+  // glass column. Desktop: fan outer reach stops at the
+  // column inner edge (14px inset + column width) plus
+  // margin, recomputed per width so narrow desktops keep
+  // the fan in the open gap. Mobile: columns stack at the
+  // bottom, so nodes that would fall in that band fold
+  // upward above it (spread preserved, no flat clamp line).
+  function wingPoint(n, side, w, h, columnWidthPx, marginPx) {
+    var d = typeof n.d === "number" ? n.d
+      : Math.min(1, Math.abs(n.x - (side === "left" ? 0.44 : 0.56)) / 0.36);
+    var y = n.y * h;
+    if (w >= 768) {
+      var clear = 14 + (columnWidthPx || 232) + (marginPx || 18);
+      var root = (side === "left" ? 0.44 : 0.56) * w;
+      var outer = side === "left" ? clear : w - clear;
+      return { x: root + (outer - root) * d, y: y };
+    }
+    var bandTop = h - 188 - h * 0.36;
+    if (y > bandTop - 14) y = bandTop - 14 - (y - (bandTop - 14)) * 0.35;
+    return { x: n.x * w, y: Math.max(70, y) };
   }
   function mount(doc, cfg) {
     if (!validAlign(cfg)) return null;
@@ -171,6 +197,7 @@
       cfg.constellation.left.nodes + ":" + cfg.constellation.right.nodes);
     canvas.setAttribute("aria-hidden", "true");
     canvas.setAttribute("data-edges-into-brain", "visible");
+    canvas.setAttribute("data-wing-column-clearance", "clear");
     canvas.style.cssText = "position:absolute;inset:0;width:100%;height:100%;" +
       "display:block;visibility:visible;opacity:1;z-index:" +
       cfg.constellation.mount.canvas_z_index;
@@ -522,7 +549,10 @@
       ctx.globalCompositeOperation = "lighter";
       function wing(nodes, palette, side) {
         var pts = nodes.map(function (n) {
-          return { x: n.x * w, y: n.y * h, r: n.r, tw: n.tw,
+          var pt = wingPoint(n, side, w, h,
+            cfg.glass_panels.width_px,
+            cfg.constellation.wing_shape.clearance_margin_px);
+          return { x: pt.x, y: pt.y, r: n.r, tw: n.tw,
             tint: palette[n.tint % palette.length] };
         });
         pts.forEach(function (p, i) {
@@ -663,7 +693,10 @@
         wing_shape: { fan: true, root_at_brain_side: true,
           density_taper: "near_brain", landing_spread: 0.34,
           outer_reach: 0.42, vertical_fan: 0.38, hub_every: 9,
-          hub_radius_scale: 1.9, single_point_convergence: false },
+          hub_radius_scale: 1.9, single_point_convergence: false,
+          column_clearance: true, clearance_margin_px: 18,
+          nodes_under_columns: 0,
+          mobile_lift_above_columns: true },
         mount: { fallback_on_config_failure: true, first_frame_static: true,
           edges_visible_in_frame: true, canvas_z_index: 3, edge_alpha_min: 0.3 } },
       left_panels: [
@@ -743,5 +776,5 @@
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", load);
     else load();
   }
-  if (typeof module !== "undefined") module.exports = { validAlign: validAlign, mount: mount, wingNodes: wingNodes, fallbackCfg: fallbackCfg };
+  if (typeof module !== "undefined") module.exports = { validAlign: validAlign, mount: mount, wingNodes: wingNodes, wingPoint: wingPoint, fallbackCfg: fallbackCfg };
 })();

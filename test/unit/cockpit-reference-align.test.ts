@@ -370,3 +370,44 @@ describe("title/search capsule hologram texture （胶囊全息质感）", () =>
     expect(src).toContain("sheen.animate");
   });
 });
+
+describe("wing fan never lands under columns", () => {
+  it("core pins clearance, client geometry clears columns", () => {
+    const r = planCockpitReferenceAlign({});
+    if (!r.ok) throw new Error(r.reason);
+    const ws = r.constellation.wing_shape;
+    expect(ws.column_clearance).toBe(true);
+    expect(ws.nodes_under_columns).toBe(0);
+    expect(ws.clearance_margin_px).toBeGreaterThanOrEqual(8);
+    expect(ws.mobile_lift_above_columns).toBe(true);
+    const req = createRequire(import.meta.url);
+    const client = req("../../public/js/cockpit-reference-align.js");
+    // Desktop widths: every node (hubs included) sits in
+    // the open gap, clear of 14px inset + 232px column.
+    for (const w of [1600, 1280, 1024, 768]) {
+      for (const side of ["left", "right"]) {
+        for (const n of client.wingNodes(20261223, 46, side)) {
+          const pt = client.wingPoint(n, side, w, 1000, 232, 18);
+          if (side === "left") expect(pt.x).toBeGreaterThanOrEqual(264);
+          else expect(pt.x).toBeLessThanOrEqual(w - 264);
+        }
+      }
+    }
+    // Mobile: no node inside the stacked column band.
+    const bandTop = 844 - 188 - 844 * 0.36;
+    for (const side of ["left", "right"]) {
+      for (const n of client.wingNodes(20261223, 46, side)) {
+        const pt = client.wingPoint(n, side, 390, 844, 0, 18);
+        expect(pt.y).toBeLessThan(bandTop);
+      }
+    }
+    const fb = client.fallbackCfg(false, 1440);
+    expect(client.validAlign(fb)).toBe(true);
+    const swallowed = JSON.parse(JSON.stringify(fb));
+    swallowed.constellation.wing_shape.nodes_under_columns = 6;
+    expect(client.validAlign(swallowed)).toBe(false);
+    const noClear = JSON.parse(JSON.stringify(fb));
+    noClear.constellation.wing_shape.column_clearance = false;
+    expect(client.validAlign(noClear)).toBe(false);
+  });
+});

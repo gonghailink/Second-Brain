@@ -135,6 +135,13 @@ export function planCockpitReferenceAlign(opts: {
         landing_spread: 0.34, outer_reach: 0.42,
         vertical_fan: 0.38, hub_every: 9,
         hub_radius_scale: 1.9, single_point_convergence: false,
+        // Fan never lands under the glass columns: desktop
+        // outer reach stops at the column inner edge plus
+        // margin (dynamic per width), mobile outer nodes
+        // fold above the stacked column band.
+        column_clearance: true, clearance_margin_px: 18,
+        nodes_under_columns: 0,
+        mobile_lift_above_columns: true,
       },
       mount: {
         fallback_on_config_failure: true,

@@ -248,6 +248,11 @@ const SCHEMA_OBJECTS: Record<string, string> = {
   // without this, SQLite's only path is the deleted_at index above, so it walks the whole trash
   // table filtering every row for a workspace match — see db/schema.sql for the measured cost.
   idx_entries_trash_workspace_deleted: `CREATE INDEX IF NOT EXISTS idx_entries_trash_workspace_deleted ON entries_trash(workspace_id, deleted_at DESC)`,
+  // Cockpit chart preference (线图两类定版 2026-12-19: 偏好服务端记忆).
+  // Additive: one row per user, user-layer isolated by PK; old code never
+  // reads it and rollback is a no-op. chart_type validated in code
+  // (src/lib/chart-pref-core.ts CHART_TYPES), free TEXT like edges.
+  chart_prefs: `CREATE TABLE IF NOT EXISTS chart_prefs (user_id TEXT PRIMARY KEY, chart_type TEXT NOT NULL, updated_at INTEGER NOT NULL)`,
   // Per-trigram document counts over entries_fts, read by distillation to price its df counts (src/recall/distill.ts).
   // Stores nothing and resolves entries_fts by name at query time, so it may exist before, and survive a rebuild of, the index.
   entries_fts_vocab: ENTRIES_FTS_VOCAB_DDL,

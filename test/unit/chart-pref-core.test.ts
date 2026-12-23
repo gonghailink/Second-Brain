@@ -1,0 +1,133 @@
+import { describe, expect, it } from "vitest";
+import {
+  CHART_SHAPES,
+  CHART_TYPES,
+  getChartPref,
+  parseChartRenderArgs,
+  resolveChart,
+  setChartPref,
+} from "../../src/lib/chart-pref-core";
+import { buildCockpitBackends } from "../../src/lib/cockpit-ui-backends";
+
+const session = { userId: "usr-m", role: "member" as const, exp: 1_900_000_000 };
+const ctx = { session };
+
+function fakeEnv() {
+  const calls: { sql: string; binds: unknown[] }[] = [];
+  const prefs = new Map<string, string>();
+  const DB = {
+    prepare(sql: string) {
+      const call = { sql, binds: [] as unknown[] };
+      calls.push(call);
+      return {
+        bind(...b: unknown[]) {
+          call.binds = b;
+          return this;
+        },
+        async first() {
+          if (sql.includes("chart_prefs")) {
+            const v = prefs.get(String(call.binds[0]));
+            return v ? { chart_type: v } : null;
+          }
+          return { ok: 1 };
+        },
+        async all() {
+          if (sql.includes("date("))
+            return { results: [{ day: "2026-12-22", entries: 3 }] };
+          return { results: [] };
+        },
+        async run() {
+          if (sql.startsWith("INSERT INTO chart_prefs"))
+            prefs.set(String(call.binds[0]), String(call.binds[1]));
+          if (sql.startsWith("DELETE FROM chart_prefs"))
+            prefs.delete(String(call.binds[0]));
+          return { success: true };
+        },
+      };
+    },
+  };
+  return { env: { DB } as never, calls, prefs };
+}
+
+describe("chart pref core (十二图/形状/偏好落表)", () => {
+  it("twelve charts, twelve shapes, recommend covers all", () => {
+    expect(CHART_TYPES).toHaveLength(12);
+    expect(CHART_SHAPES).toHaveLength(12);
+    for (const shape of CHART_SHAPES) {
+      const r = resolveChart({ explicit: null, pref: null, shape });
+      expect(CHART_TYPES).toContain(r.chart);
+      expect(r.chart_source).toBe("recommend");
+    }
+  });
+
+  it("precedence explicit > pref > recommend", () => {
+    expect(resolveChart({ explicit: "bar", pref: "heatmap", shape: "time_series" }))
+      .toEqual({ chart: "bar", chart_source: "explicit" });
+    expect(resolveChart({ explicit: null, pref: "heatmap", shape: "time_series" }))
+      .toEqual({ chart: "heatmap", chart_source: "pref" });
+    expect(resolveChart({ explicit: null, pref: null, shape: "ohlc" }))
+      .toEqual({ chart: "candlestick", chart_source: "recommend" });
+  });
+
+  it("parse: legacy days, positional, options object; garbage refused", () => {
+    expect(parseChartRenderArgs([14])).toEqual({ days: 14, chart: null, shape: "time_series" });
+    expect(parseChartRenderArgs([7, "bar", "category"]))
+      .toEqual({ days: 7, chart: "bar", shape: "category" });
+    expect(parseChartRenderArgs([{ days: 999, chart: "funnel", shape: "conversion" }]))
+      .toEqual({ days: 90, chart: "funnel", shape: "conversion" });
+    expect(parseChartRenderArgs([])).toEqual({ days: 14, chart: null, shape: "time_series" });
+    expect(() => parseChartRenderArgs([{ chart: "pie" }])).toThrow("bad_chart");
+    expect(() => parseChartRenderArgs([{ shape: "blob" }])).toThrow("bad_shape");
+    expect(() => parseChartRenderArgs([{ days: "14" }])).toThrow("bad_days");
+    expect(() => parseChartRenderArgs([{ chart: "bar", role: "admin" }]))
+      .toThrow("unknown_field:role");
+    expect(() => parseChartRenderArgs([["bar"]])).toThrow("bad_render_args");
+  });
+
+  it("pref table skeleton: set/get/clear roundtrip, bad chart pre-write", async () => {
+    const { env, calls, prefs } = fakeEnv();
+    const db = (env as { DB: never }).DB;
+    expect(await getChartPref(db, "usr-m")).toBeNull();
+    expect(await setChartPref(db, "usr-m", "heatmap", 123)).toEqual({ pref: "heatmap" });
+    expect(prefs.get("usr-m")).toBe("heatmap");
+    expect(calls.some((c) => c.sql.startsWith("CREATE TABLE IF NOT EXISTS chart_prefs"))).toBe(true);
+    expect(await getChartPref(db, "usr-m")).toBe("heatmap");
+    expect(await getChartPref(db, "usr-other")).toBeNull();
+    await expect(setChartPref(db, "usr-m", "pie")).rejects.toThrow("bad_chart");
+    expect(prefs.get("usr-m")).toBe("heatmap");
+    expect(await setChartPref(db, "usr-m", null)).toEqual({ pref: null });
+    expect(await getChartPref(db, "usr-m")).toBeNull();
+  });
+
+  it("backend render收chart/shape, set_pref落表后render命中偏好", async () => {
+    const { env, calls } = fakeEnv();
+    const b = buildCockpitBackends(env);
+    // legacy call still line via recommend
+    const r0 = (await b.chart!.render(14, ctx)) as { chart: string; chart_source: string };
+    expect(r0).toMatchObject({ chart: "line", chart_source: "recommend" });
+    // explicit chart + shape
+    const r1 = (await b.chart!.render({ days: 7, chart: "bar", shape: "category" }, ctx)) as {
+      chart: string; chart_source: string; shape: string; view_only: boolean; color: string;
+    };
+    expect(r1).toMatchObject({ chart: "bar", chart_source: "explicit", shape: "category", view_only: true, color: "green" });
+    // shape recommend
+    const r2 = (await b.chart!.render({ shape: "flow" }, ctx)) as { chart: string };
+    expect(r2.chart).toBe("sankey");
+    // set_pref then render hits pref; explicit overrides pref
+    expect(await b.chart!.set_pref("heatmap", ctx)).toMatchObject({ ok: true, pref: "heatmap" });
+    const r3 = (await b.chart!.render(14, ctx)) as { chart: string; chart_source: string; pref: string };
+    expect(r3).toMatchObject({ chart: "heatmap", chart_source: "pref", pref: "heatmap" });
+    const r4 = (await b.chart!.render({ chart: "bar" }, ctx)) as { chart: string; chart_source: string };
+    expect(r4).toMatchObject({ chart: "bar", chart_source: "explicit" });
+    // garbage refused before series query
+    const before = calls.filter((c) => c.sql.includes("date(")).length;
+    await expect(b.chart!.render({ chart: "pie" }, ctx)).rejects.toThrow("bad_chart");
+    await expect(b.chart!.render({ shape: "blob" }, ctx)).rejects.toThrow("bad_shape");
+    await expect(b.chart!.set_pref("pie", ctx)).rejects.toThrow("bad_chart");
+    expect(calls.filter((c) => c.sql.includes("date(")).length).toBe(before);
+    // clear restores recommend
+    expect(await b.chart!.set_pref(null, ctx)).toMatchObject({ ok: true, pref: null });
+    const r5 = (await b.chart!.render(14, ctx)) as { chart: string; chart_source: string };
+    expect(r5).toMatchObject({ chart: "line", chart_source: "recommend" });
+  });
+});

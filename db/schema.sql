@@ -439,3 +439,8 @@ CREATE TRIGGER IF NOT EXISTS entry_counts_delete
       INSERT INTO entry_counts (workspace_id, n) VALUES (OLD.workspace_id, -1)
       ON CONFLICT(workspace_id) DO UPDATE SET n = n - 1;
     END;
+
+-- Cockpit chart preference (线图两类定版 2026-12-19: 偏好服务端记忆).
+-- Additive: one row per user, user-layer isolated by PK. Must stay in
+-- step with src/db/init.ts chart_prefs.
+CREATE TABLE IF NOT EXISTS chart_prefs (user_id TEXT PRIMARY KEY, chart_type TEXT NOT NULL, updated_at INTEGER NOT NULL);

@@ -22,6 +22,12 @@ import { buildCockpitBackendsBatch7 } from "./cockpit-ui-backends-batch7";
 import { buildCockpitBackendsBatch8 } from "./cockpit-ui-backends-batch8";
 import { buildCockpitBackendsBatch9 } from "./cockpit-ui-backends-batch9";
 import { buildCockpitBackendsBatch10 } from "./cockpit-ui-backends-batch10";
+import {
+  getChartPref,
+  parseChartRenderArgs,
+  resolveChart,
+  setChartPref,
+} from "./chart-pref-core";
 
 type Ctx = { session: CockpitSession };
 
@@ -103,10 +109,21 @@ export function buildCockpitBackends(env: Env): UiBackends {
     },
     // Chart face: entries-per-day series from real D1 rows, view-only.
     // 八维色 + freshness are mandatory on every render (chart ruling).
+    // render收chart+shape: 显式 chart > 服务端偏好 (chart_prefs) >
+    // 形状推荐; bad chart/shape refuses before any D1 read.
     chart: {
       render: async (...args: unknown[]) => {
         const { session } = ctxOf(args);
-        const days = clampLimit(args[0], 14, 90);
+        const parsed = parseChartRenderArgs(args.slice(0, -1));
+        const days = parsed.days;
+        const pref = parsed.chart
+          ? null
+          : await getChartPref(db, session.userId);
+        const { chart, chart_source } = resolveChart({
+          explicit: parsed.chart,
+          pref,
+          shape: parsed.shape,
+        });
         const sinceMs = Date.now() - days * 86_400_000;
         const { results } = await db
           .prepare(
@@ -121,7 +138,10 @@ export function buildCockpitBackends(env: Env): UiBackends {
           .bind(session.userId, sinceMs)
           .all<{ day: string; entries: number }>();
         return {
-          chart: "line",
+          chart,
+          chart_source,
+          shape: parsed.shape,
+          pref,
           view_only: true,
           color: "green",
           freshness: new Date().toISOString(),
@@ -130,6 +150,13 @@ export function buildCockpitBackends(env: Env): UiBackends {
           total: results.reduce((s, r) => s + r.entries, 0),
           scope: "session_workspaces",
         };
+      },
+      // 偏好落表: 本人写本人 chart_prefs 行 (管理员超集同路, 同样只写
+      // 自己行); null 清除恢复形状推荐. Bad chart refuses pre-write.
+      set_pref: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const { pref } = await setChartPref(db, session.userId, args[0] ?? null);
+        return { ok: true, pref, scope: "own_user" };
       },
     },
     // Semantic face: keyword search over the session's own workspaces.

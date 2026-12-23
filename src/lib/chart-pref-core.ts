@@ -1,0 +1,166 @@
+// Cockpit chart preference core — 十二图自选 + 形状推荐 + 偏好落表
+// (线图两类定版 2026-12-19: 两类同等自选十二图、形状推荐、偏好服务端
+// 记忆、八维判定色+来源新鲜度必带; 只查看分析不交易托管).
+// Pure validation/resolution plus a minimal D1-shaped table skeleton:
+// chart_prefs is additive (old code never reads it, rollback is a no-op),
+// one row per user, user-layer isolated by user_id primary key.
+export const CHART_TYPES = [
+  "line",
+  "bar",
+  "ring",
+  "scatter",
+  "heatmap",
+  "candlestick",
+  "bazi_radar",
+  "sankey",
+  "map_heat",
+  "network",
+  "calendar_heat",
+  "funnel",
+] as const;
+export type ChartType = (typeof CHART_TYPES)[number];
+
+/** 数据形状 -> 推荐图 (skeleton chart.py RECOMMEND, same 12 shapes). */
+export const CHART_SHAPE_RECOMMEND: Record<string, ChartType> = {
+  time_series: "line",
+  category: "bar",
+  share: "ring",
+  correlation: "scatter",
+  matrix: "heatmap",
+  ohlc: "candlestick",
+  dimensions: "bazi_radar",
+  flow: "sankey",
+  geo: "map_heat",
+  relations: "network",
+  daily: "calendar_heat",
+  conversion: "funnel",
+};
+export const CHART_SHAPES: readonly string[] = Object.keys(
+  CHART_SHAPE_RECOMMEND,
+);
+
+export function isChartType(v: unknown): v is ChartType {
+  return typeof v === "string" && (CHART_TYPES as readonly string[]).includes(v);
+}
+
+export function isChartShape(v: unknown): v is string {
+  return typeof v === "string" && v in CHART_SHAPE_RECOMMEND;
+}
+
+export interface ChartRenderArgs {
+  days: number;
+  chart: ChartType | null;
+  shape: string;
+}
+
+/** Parse chart.render args before any D1 read: garbage chart/shape must
+ *  400 without burning the series query. Accepts the legacy positional
+ *  days number, positional (days, chart, shape), or one options object
+ *  {days?, chart?, shape?} with a strict field whitelist. */
+export function parseChartRenderArgs(args: unknown[]): ChartRenderArgs {
+  let days: unknown = 14;
+  let chart: unknown = null;
+  let shape: unknown = "time_series";
+  const first = args[0];
+  if (first !== undefined && first !== null && typeof first === "object") {
+    if (Array.isArray(first)) throw new Error("bad_render_args");
+    const o = first as Record<string, unknown>;
+    for (const key of Object.keys(o)) {
+      if (key !== "days" && key !== "chart" && key !== "shape") {
+        throw new Error(`unknown_field:${key}`);
+      }
+    }
+    if (o.days !== undefined) days = o.days;
+    if (o.chart !== undefined) chart = o.chart;
+    if (o.shape !== undefined) shape = o.shape;
+  } else {
+    if (first !== undefined) days = first;
+    if (args[1] !== undefined) chart = args[1];
+    if (args[2] !== undefined) shape = args[2];
+  }
+  if (typeof days !== "number" || !Number.isFinite(days)) {
+    throw new Error("bad_days");
+  }
+  if (chart !== null && !isChartType(chart)) throw new Error("bad_chart");
+  if (!isChartShape(shape)) throw new Error("bad_shape");
+  return {
+    days: Math.min(Math.max(Math.floor(days), 1), 90),
+    chart: chart as ChartType | null,
+    shape: shape as string,
+  };
+}
+
+export type ChartSource = "explicit" | "pref" | "recommend";
+
+/** 显式 chart > 服务端偏好记忆 > 形状推荐 (skeleton render precedence). */
+export function resolveChart(input: {
+  explicit: ChartType | null;
+  pref: ChartType | null;
+  shape: string;
+}): { chart: ChartType; chart_source: ChartSource } {
+  if (input.explicit) return { chart: input.explicit, chart_source: "explicit" };
+  if (input.pref) return { chart: input.pref, chart_source: "pref" };
+  return {
+    chart: CHART_SHAPE_RECOMMEND[input.shape] ?? "line",
+    chart_source: "recommend",
+  };
+}
+
+export const CHART_PREFS_DDL =
+  "CREATE TABLE IF NOT EXISTS chart_prefs (user_id TEXT PRIMARY KEY, chart_type TEXT NOT NULL, updated_at INTEGER NOT NULL)";
+
+interface PrefDb {
+  prepare(sql: string): {
+    bind(...b: unknown[]): {
+      first<T>(): Promise<T | null>;
+      run(): Promise<unknown>;
+    };
+    run(): Promise<unknown>;
+  };
+}
+
+/** Read the stored preference. A missing table (pre-migration brain)
+ *  reads as no preference rather than failing the render; a stored
+ *  value outside the twelve is ignored, never rendered. */
+export async function getChartPref(
+  db: PrefDb,
+  userId: string,
+): Promise<ChartType | null> {
+  try {
+    const row = await db
+      .prepare("SELECT chart_type FROM chart_prefs WHERE user_id = ?")
+      .bind(userId)
+      .first<{ chart_type: unknown }>();
+    return isChartType(row?.chart_type) ? row.chart_type : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Persist (or clear, with null) the caller's own preference. The table
+ *  skeleton is ensured here on the write path only, so renders stay
+ *  read-only. Returns the stored value. */
+export async function setChartPref(
+  db: PrefDb,
+  userId: string,
+  chart: unknown,
+  now: number = Date.now(),
+): Promise<{ pref: ChartType | null }> {
+  if (chart !== null && !isChartType(chart)) throw new Error("bad_chart");
+  await db.prepare(CHART_PREFS_DDL).run();
+  if (chart === null) {
+    await db
+      .prepare("DELETE FROM chart_prefs WHERE user_id = ?")
+      .bind(userId)
+      .run();
+    return { pref: null };
+  }
+  await db
+    .prepare(
+      "INSERT INTO chart_prefs (user_id, chart_type, updated_at) VALUES (?, ?, ?) " +
+        "ON CONFLICT(user_id) DO UPDATE SET chart_type = excluded.chart_type, updated_at = excluded.updated_at",
+    )
+    .bind(userId, chart, now)
+    .run();
+  return { pref: chart };
+}

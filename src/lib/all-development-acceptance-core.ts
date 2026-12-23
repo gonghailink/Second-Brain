@@ -289,6 +289,12 @@ export function evaluateAllDevelopmentAcceptance(
       // Explicit kind+segment pairs exposed: consumers render pairs
       // directly, never zip two parallel arrays by index.
       summary_segment_pairs_zh: summarySegmentPairs.map((x, i) => ({ position: i + 1, kind_zh: x[0], segment_zh: x[1] })),
+      // Position list derived from pairs: contiguity/first/last visible
+      // without scanning every pair; gap/dup drift fail-closed.
+      summary_segment_positions: summarySegmentPairs.map((_, i) => i + 1),
+      summary_segment_positions_contiguous: summarySegmentPairs.map((_, i) => i + 1).every((x, i) => x === i + 1),
+      summary_segment_first_position: summarySegmentPairs.length ? 1 : 0,
+      summary_segment_last_position: summarySegmentPairs.length,
       summary_zh: `五阶段：${summarySegments.join(" · ")}`,
     };
   })();
@@ -578,6 +584,10 @@ export function evaluateAllDevelopmentAcceptance(
             {"position":6,"kind_zh":"当前阶段","segment_zh":"当前第3阶段（驾驶舱UI+公共会员收尾）"},
             {"position":7,"kind_zh":"下一阶段","segment_zh":"下一阶段（部署）"},
           ],
+          summary_segment_positions: [1,2,3,4,5,6,7],
+          summary_segment_positions_contiguous: true,
+          summary_segment_first_position: 1,
+          summary_segment_last_position: 7,
           summary_zh: "五阶段：已完成1（骨架） · 进行中2（器官、驾驶舱UI+公共会员收尾） · 待保留2（部署、开收入） · 部署顺序已过2（骨架、器官） · 未到3（驾驶舱UI+公共会员收尾、部署、开收入） · 当前第3阶段（驾驶舱UI+公共会员收尾） · 下一阶段（部署）",
         }) &&
         stageStatusSummary.done_labels_zh.length === stageStatusSummary.done &&
@@ -592,6 +602,10 @@ export function evaluateAllDevelopmentAcceptance(
         stageStatusSummary.summary_segment_kinds_unique === (stageStatusSummary.summary_segment_kind_distinct_count === stageStatusSummary.summary_segment_count) &&
         stageStatusSummary.summary_segment_pairs_zh.length === stageStatusSummary.summary_segment_count &&
         stageStatusSummary.summary_segment_pairs_zh.every((x, i) => x.position === i + 1 && x.kind_zh === stageStatusSummary.summary_segment_kinds_zh[i] && x.segment_zh === stageStatusSummary.summary_segments_zh[i]) &&
+        JSON.stringify(stageStatusSummary.summary_segment_positions) === JSON.stringify(stageStatusSummary.summary_segment_pairs_zh.map((x) => x.position)) &&
+        stageStatusSummary.summary_segment_positions_contiguous === stageStatusSummary.summary_segment_positions.every((x, i) => x === i + 1) &&
+        stageStatusSummary.summary_segment_first_position === (stageStatusSummary.summary_segment_positions[0] ?? 0) &&
+        stageStatusSummary.summary_segment_last_position === stageStatusSummary.summary_segment_count &&
         `五阶段：${stageStatusSummary.summary_segments_zh.join(" · ")}` === stageStatusSummary.summary_zh &&
         stageStatusSummary.done + stageStatusSummary.in_progress + stageStatusSummary.pending_reserved === stageStatusSummary.total &&
         stageStatusSummary.deploy_passed + stageStatusSummary.deploy_not_yet === stageStatusSummary.total &&

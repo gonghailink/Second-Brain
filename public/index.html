@@ -104,6 +104,7 @@
             <div class="topbar-status" id="topbar-status" data-i18n="nav.statusEmpty">always remembers</div>
           </div>
           <div class="cockpit-header" id="cockpit-header" aria-label="Date and weather"></div>
+          <div class="cockpit-offline-banner" id="cockpit-offline" role="status" aria-live="polite" hidden>离线中 · 数据可能不是最新，恢复连接后自动收起</div>
           <button class="topbar-menu refresh-now" onclick="refreshAll()" aria-label="Refresh" data-i18n="nav.refresh" data-i18n-attr="aria-label"><i class="ti ti-refresh"></i></button>
           <button class="topbar-menu" onclick="openMenu()"><i class="ti ti-dots"></i></button>
         </div>
@@ -1210,6 +1211,7 @@
     <script src="js/cockpit-call.js" defer></script>
     <script src="js/cockpit-auth.js" defer></script>
     <script src="js/cockpit-health.js" defer></script>
+    <script src="js/cockpit-offline.js" defer></script>
     <script src="js/cockpit-junshi.js" defer></script>
     <script src="js/cockpit-guanshi.js" defer></script>
     <script src="js/cockpit-brain.js" defer></script>

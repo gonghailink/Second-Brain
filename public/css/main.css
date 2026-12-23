@@ -5292,3 +5292,7 @@
 
 /* Cockpit accessibility: keyboard focus ring on all cockpit controls. */
 .cockpit-column-entry:focus-visible,.cockpit-home-section button:focus-visible,.cockpit-home-section select:focus-visible,.cockpit-home-section input:focus-visible,.cockpit-home-section a:focus-visible,.cockpit-sound-toggle:focus-visible,.cockpit-voice-btn:focus-visible{outline:2px solid var(--accent-ink,#888);outline-offset:2px}
+
+/* 驾驶舱离线横幅: 断网诚实明示,主题变量双套跟随 */
+.cockpit-offline-banner { background: var(--bg); color: var(--danger); border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; font-size: 13px; }
+.cockpit-offline-banner[hidden] { display: none; }

@@ -43,6 +43,7 @@ import { checkAdminSuperset } from "./admin-superset-core";
 import { planCockpitFinalAcceptance } from "./cockpit-final-acceptance-core";
 import { planCockpitFinishRecord } from "./cockpit-finish-record-core";
 import { planDevelopmentProgressRecord } from "./development-progress-record-core";
+import { planProgressRecordAlignment } from "./progress-record-alignment-core";
 import { buildCockpitBackendsBatch11 } from "./cockpit-ui-backends-batch11";
 import { fetchWeather } from "./weather-core";
 import { fetchChartSource } from "./chart-source-fetch-core";
@@ -580,6 +581,13 @@ export function buildCockpitBackends(env: Env): UiBackends {
     backends["admin-superset"].development_progress_record = async (...args: unknown[]) => {
       ctxOf(args);
       return planDevelopmentProgressRecord(backends);
+    };
+    // Progress record alignment 进展记录对齐核查 (2026-12-23):
+    // record vs final acceptance/deploy order/rollback + freshness.
+    // Read-only, price=null, deployed=false.
+    backends["admin-superset"].progress_record_alignment = async (...args: unknown[]) => {
+      ctxOf(args);
+      return planProgressRecordAlignment(backends);
     };
   }
   return backends;

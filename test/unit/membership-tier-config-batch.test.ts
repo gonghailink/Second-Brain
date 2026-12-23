@@ -180,3 +180,30 @@ describe("数值配置批量预览方向差值 (preview direction+delta)", () =>
     expect(pv.preview.summary_zh).toContain("清除为未定1项");
   });
 });
+
+describe("数值配置批量预览原始序", () => {
+  it("preview keeps typed input_position beside safe order, moved_count", () => {
+    const pv = planTierConfigBatchPreview(defaultTierConfig(), {
+      ...base,
+      changes: [
+        { field: "entry:iot_device_quota", value: 10 },
+        { field: "medium:iot_device_quota", value: 12 },
+        { field: "advanced:group_quota", value: 5 },
+      ],
+    });
+    expect(pv.ok).toBe(true);
+    if (!pv.ok) return;
+    const by = Object.fromEntries(pv.preview.changes.map((c:any)=>[c.field,c]));
+    expect(by["medium:iot_device_quota"].input_position).toBe(2);
+    expect(by["entry:iot_device_quota"].input_position).toBe(1);
+    expect(by["advanced:group_quota"].input_position).toBe(3);
+    expect((pv.preview as any).moved_count).toBe(2);
+  });
+  it("moved_count zero when typed order already safe", () => {
+    const pv = planTierConfigBatchPreview(defaultTierConfig(), base);
+    expect(pv.ok).toBe(true);
+    if (!pv.ok) return;
+    expect((pv.preview as any).moved_count).toBe(0);
+    expect(pv.preview.changes.map((c:any)=>c.input_position)).toEqual([1,2]);
+  });
+});

@@ -193,9 +193,17 @@ function zhChange(
 }
 function previewZh(
   config: TierConfig,
-  preview: { changes: Array<{ field: string; old_value: number | null; new_value: number | null }> },
+  preview: {
+    changes: Array<{ field: string; old_value: number | null; new_value: number | null;
+      input_position?: number; moved?: boolean }>;
+    order_adjusted?: boolean; moved_count?: number;
+  },
 ) {
-  const changes = preview.changes.map((c, i) => zhChange(config, c, i + 1));
+  const changes = preview.changes.map((c, i) => ({
+    ...zhChange(config, c, i + 1),
+    input_position: c.input_position ?? i + 1,
+    moved: c.moved ?? false,
+  }));
   // Preview receipt in Chinese (批量中文回执): top-level summary
   // says 未生效/未保存 so a preview is never mistaken for the
   // applied receipt; saved/applied flags pin it machine-side too.
@@ -208,7 +216,10 @@ function previewZh(
     // machine-side, admin reads 第1项中级档… in landing order.
     applied_order_zh: changes
       .map((c) => `第${c.position}项${c.tier_zh}·${c.field_zh}`).join("，"),
-    summary_zh: `批量预览${changes.length}项（未生效，未保存）：${changes.map((c) => c.summary_zh).join("；")}；确认无误后提交生效，改数值不发版，价格未定不开售`,
+    // Core summary names the auto-adjustment but this receipt
+    // overwrites it; repeat it here or the admin never sees
+    // their typed order was rearranged into safe order.
+    summary_zh: `批量预览${changes.length}项（未生效，未保存）${preview.order_adjusted ? `，顺序已自动调整为安全顺序（${preview.moved_count ?? 0}项位置变化）` : ""}：${changes.map((c) => c.summary_zh).join("；")}；确认无误后提交生效，改数值不发版，价格未定不开售`,
   };
 }
 // Batch apply receipt in Chinese listing every applied change

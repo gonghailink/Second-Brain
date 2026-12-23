@@ -115,9 +115,9 @@ export function planTierConfigBatchPreview(
   if (!r.ok) return r;
   // Preview in the safe applied order (== audit order), not the
   // typed input order: what the admin confirms is what lands.
-  const byField = new Map(input.changes.map((c) => [c.field, c]));
-  const changes = r.applied_order.map((f) => {
-    const c = byField.get(f)!;
+  const byField = new Map(input.changes.map((c, i) => [c.field, { c, input_position: i + 1 }]));
+  const changes = r.applied_order.map((f, i) => {
+    const { c, input_position } = byField.get(f)!;
     const [tier, field] = c.field.split(":");
     const old_value =
       (config.tiers as Record<string, Record<string, number | null>>)[tier][field];
@@ -137,6 +137,11 @@ export function planTierConfigBatchPreview(
       new_value: c.value,
       delta: old_value !== null && c.value !== null ? c.value - old_value : null,
       direction,
+      // Typed position beside safe position (i+1): when order
+      // is auto-adjusted the admin can still reconcile each
+      // preview row with the row they typed.
+      input_position,
+      moved: input_position !== i + 1,
     };
   });
   const countOf = (d: string) => changes.filter((c) => c.direction === d).length;
@@ -152,6 +157,7 @@ export function planTierConfigBatchPreview(
   ].filter(Boolean).join("、");
   const order_adjusted =
     r.applied_order.some((f, i) => f !== input.changes[i].field);
+  const moved_count = changes.filter((c) => c.moved).length;
   return {
     ok: true as const,
     preview: {
@@ -163,6 +169,7 @@ export function planTierConfigBatchPreview(
       changes,
       applied_order: r.applied_order,
       order_adjusted,
+      moved_count,
       from_version: config.version,
       to_version: r.config.version,
       summary_zh: `批量修改${changes.length}项数值（${direction_zh}）${order_adjusted ? "（顺序已自动调整为安全顺序）" : ""}，确认后生效不发版；价格未定不开售`,

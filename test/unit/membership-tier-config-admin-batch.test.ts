@@ -334,3 +334,22 @@ describe("数值配置批量预览方向中文 (preview direction zh)", () => {
     expect(h.saves).toHaveLength(0);
   });
 });
+
+describe("数值配置批量预览原序中文", () => {
+  it("preview summary says order adjusted, changes carry input_position", async () => {
+    const h = harness();
+    const b: any = await (await handleTierConfigAdminRoute(req({
+      changes: [
+        { field: "entry:iot_device_quota", value: 10 },
+        { field: "medium:iot_device_quota", value: 12 },
+      ],
+      reason: "运营批量调数值", expected_version: 0, preview: true,
+    }), admin, h.deps)).json();
+    expect(b.preview.order_adjusted).toBe(true);
+    expect(b.preview.moved_count).toBe(2);
+    expect(b.preview.summary_zh).toContain("顺序已自动调整");
+    expect(b.preview.changes[0]).toMatchObject({ position: 1, input_position: 2 });
+    expect(b.preview.changes[1]).toMatchObject({ position: 2, input_position: 1 });
+    expect(h.saves).toHaveLength(0);
+  });
+});

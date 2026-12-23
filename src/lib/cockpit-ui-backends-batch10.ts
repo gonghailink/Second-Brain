@@ -46,6 +46,7 @@ import { planAdminAuditFace } from "./membership-admin-audit-face-core";
 import { planMaintenanceInspectionFace } from "./membership-maintenance-inspection-face-core";
 import { planCreationCenterFace } from "./membership-creation-center-face-core";
 import { planWorksShelfFace } from "./membership-works-shelf-face-core";
+import { planCockpitStarfield } from "./cockpit-starfield-core";
 import {
   DOCUMENT_CREATION_ADVANCED_FEATURE, planDocumentCreation,
 } from "./membership-document-creation-core";
@@ -1759,6 +1760,17 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         return planWorksShelfFace(
           db, session, str(args[0], 128) || undefined,
           str(args[1], 32) || undefined);
+      },
+
+      // Luxury starfield (奢侈驾驶舱星场): deep-space main
+      // visual config, seeded layers + nebula. price=null.
+      cockpit_starfield: async (...args: unknown[]) => {
+        ctxOf(args);
+        return planCockpitStarfield({
+          density: (str(args[0], 16) || "luxury") as never,
+          motion: args[1] as never,
+          reducedMotion: args[2] as never,
+        });
       },
 
       // Marketing copy face （营销文案创作）: advanced switch

@@ -14,6 +14,7 @@ import { evaluateCollectionSteady } from "./collection-steady-core";
 import { evaluateCollectionCadence, CADENCE_WINDOW_DAYS } from "./collection-cadence-core";
 import { evaluateCollectionRhythm } from "./collection-rhythm-acceptance-core";
 import { evaluateDataFreshness } from "./data-freshness-core";
+import { evaluateDataRhythm, DATA_RHYTHM_WINDOW_DAYS } from "./data-rhythm-core";
 
 type Ctx = { session: CockpitSession };
 
@@ -210,6 +211,64 @@ export function buildCockpitBackendsBatch5(env: Env): UiBackends {
         return {
           ...evaluateDataFreshness(rows, Date.now()),
           basis: "caller_cadence_or_daily_default",
+          cadence_defaulted: defaulted,
+          scope: "session_workspaces",
+        };
+      },
+      // Data rhythm check per-source interval: freshness AND rhythm
+      // judged by each source's own expected interval (caller map,
+      // daily default named in cadence_defaulted). Day buckets over
+      // the rhythm window, entry_day_proxy. Read-only, sellable=0.
+      data_rhythm: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const cadence = (args[0] ?? {}) as Record<string, unknown>;
+        if (typeof cadence !== "object" || Array.isArray(cadence))
+          throw new Error("bad_data_rhythm_input");
+        const now = Date.now();
+        const since = now - DATA_RHYTHM_WINDOW_DAYS * 86400_000;
+        const { results: sourceRows } = await db
+          .prepare(
+            `SELECT e.source AS source, COUNT(*) AS entries,
+                    MAX(e.created_at) AS latest_at
+               FROM entries e
+               JOIN memberships m ON m.workspace_id = e.workspace_id
+              WHERE m.user_id = ?
+              GROUP BY e.source
+              ORDER BY e.source`,
+          )
+          .bind(session.userId)
+          .all<{ source: string; entries: number; latest_at: number | null }>();
+        const { results: buckets } = await db
+          .prepare(
+            `SELECT e.source AS source,
+                    CAST(e.created_at / 86400000 AS INTEGER) AS day_idx,
+                    COUNT(*) AS entries
+               FROM entries e
+               JOIN memberships m ON m.workspace_id = e.workspace_id
+              WHERE m.user_id = ? AND e.created_at >= ?
+              GROUP BY e.source, day_idx`,
+          )
+          .bind(session.userId, since)
+          .all<{ source: string; day_idx: number; entries: number }>();
+        const bySource = new Map<string, number[]>(
+          sourceRows.map((r) => [r.source, []]),
+        );
+        for (const b of buckets) {
+          const list = bySource.get(b.source);
+          if (list) list.push(b.day_idx * 86400_000);
+        }
+        const defaulted: string[] = [];
+        const rows = sourceRows.map((r) => {
+          const v = cadence[r.source];
+          if (v === undefined) defaulted.push(r.source);
+          return {
+            source: r.source, entries: r.entries, latest_at: r.latest_at,
+            active_at: bySource.get(r.source) ?? [],
+            expected_interval_days: (v === undefined ? 1 : v) as number,
+          };
+        });
+        return {
+          ...evaluateDataRhythm(rows, now),
           cadence_defaulted: defaulted,
           scope: "session_workspaces",
         };

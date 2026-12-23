@@ -193,6 +193,47 @@
       " · 可售 0</span></div>"
     );
   }
+
+  function validateDataRhythm(r) {
+    if (
+      !r || r.ok !== true ||
+      ["steady", "degraded", "not_steady", "no_sources"].indexOf(r.verdict) < 0 ||
+      r.acceptance !== (r.verdict === "steady" ? "pass" : "fail") ||
+      r.sellable !== 0 ||
+      r.ignition !== "commander_order_only" ||
+      r.scope !== "session_workspaces" ||
+      r.basis !== "entry_day_proxy" ||
+      typeof r.window_days !== "number" ||
+      !Array.isArray(r.mismatches) || !Array.isArray(r.attention) ||
+      !Array.isArray(r.cadence_defaulted) ||
+      !r.counts || typeof r.source_count !== "number"
+    ) bad();
+    var sum = r.counts.pass + r.counts.degraded + r.counts.fail;
+    if (sum !== r.source_count) bad();
+    return r;
+  }
+  function renderDataRhythm(r) {
+    validateDataRhythm(r);
+    var label = { steady: "节律稳", degraded: "节律降级", not_steady: "节律未稳", no_sources: "暂无采集源" }[r.verdict];
+    return (
+      '<div class="row"><span>数据节律核查</span><span>' + esc(label) +
+      " · 按源节律 · 近" + esc(r.window_days) + "天 · 过 " + esc(r.counts.pass) +
+      " · 降级 " + esc(r.counts.degraded) +
+      " · 未过 " + esc(r.counts.fail) +
+      " · 对不上 " + esc(r.mismatches.length) +
+      " · 条目日代理 · 可售 0</span></div>"
+    );
+  }
+  async function callDataRhythm(fetchFn) {
+    var res = await fetchFn("/cockpit/api/call", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ column: "collection", method: "data_rhythm", args: [{}] }),
+    });
+    var j = await res.json();
+    if (!j.ok) throw new Error(j.reason || res.status);
+    return validateDataRhythm(j.result);
+  }
   async function callFreshness(fetchFn) {
     var res = await fetchFn("/cockpit/api/call", {
       method: "POST",
@@ -252,6 +293,8 @@
         if (rhythmHost) rhythmHost.innerHTML = renderRhythm(await callRhythm(fetchFn || fetch));
         var freshnessHost = document.getElementById("cockpit-collection-freshness");
         if (freshnessHost) freshnessHost.innerHTML = renderFreshness(await callFreshness(fetchFn || fetch));
+        var dataRhythmHost = document.getElementById("cockpit-collection-data-rhythm");
+        if (dataRhythmHost) dataRhythmHost.innerHTML = renderDataRhythm(await callDataRhythm(fetchFn || fetch));
         if (msgEl) msgEl.textContent = "";
       } catch (e) {
         out.innerHTML =
@@ -277,6 +320,9 @@
     callFreshness: callFreshness,
     renderFreshness: renderFreshness,
     validateFreshness: validateFreshness,
+    callDataRhythm: callDataRhythm,
+    renderDataRhythm: renderDataRhythm,
+    validateDataRhythm: validateDataRhythm,
     mount: mount,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;

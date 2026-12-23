@@ -34,6 +34,7 @@ import { planRenewalPriceLock } from "./renewal-price-lock-core";
 import { planPrepaidCashflow } from "./prepaid-cashflow-core";
 import { planExpiryRenewal } from "./expiry-renewal-core";
 import { planTermAcceptance } from "./term-acceptance-core";
+import { planOldUserLockCopy } from "./old-user-lock-copy-core";
 
 type Ctx = { session: CockpitSession };
 function ctxOf(args: unknown[]): Ctx {
@@ -981,6 +982,14 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
       term_acceptance: async (...args: unknown[]) => {
         ctxOf(args);
         return planTermAcceptance();
+      },
+
+      // Old-user price-lock copy (老用户锁价文案, 2026-12-23):
+      // plain generous wording from lock constants, cost never
+      // exposed. Read-only, price=null.
+      old_user_lock_copy: async (...args: unknown[]) => {
+        ctxOf(args);
+        return planOldUserLockCopy();
       },
 
       price_adjustment: async (...args: unknown[]) => {

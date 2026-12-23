@@ -149,6 +149,21 @@ describe("cockpit glow brain center", () => {
     expect(p2.particles[0]).toEqual(p.particles[0]);
     expect(p2.particles[6999]).toEqual(p.particles[6999]);
   });
+  it("neural relation lines visible in frame, fallback guaranteed", () => {
+    const p = planCockpitGlowBrain({});
+    if (!p.ok) throw new Error("plan failed");
+    const nl = p.particle_spec.render.neural_links;
+    expect(nl.visible_in_frame).toBe(true);
+    expect(p.synapse_count).toBeGreaterThanOrEqual(nl.min_synapse_count);
+    expect(nl.alpha_floor).toBeGreaterThanOrEqual(0.3);
+    expect(nl.alpha_cap).toBeLessThanOrEqual(0.8);
+    expect(nl.line_width_px).toBeGreaterThanOrEqual(1.2);
+    expect(nl.additive).toBe(true);
+    expect(nl.first_frame_static).toBe(true);
+    expect(nl.fallback_on_config_failure).toBe(true);
+    expect(p.particle_spec.render.desktop.exposure.synapse_alpha_scale).toBeGreaterThanOrEqual(0.9);
+    expect(p.particle_spec.render.mobile.exposure.synapse_alpha_scale).toBeGreaterThanOrEqual(0.6);
+  });
   it("tamper inputs rejected named", () => {
     expect(planCockpitGlowBrain({ density: "earth" as never }))
       .toMatchObject({ ok: false, reason: "unknown_density", price: null });

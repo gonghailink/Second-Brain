@@ -158,6 +158,21 @@ export function planCockpitGlowBrain(opts: {
       // they can never wash the 7000 points into a light ball.
       render: {
         subject: "particles" as const, light_ball: false as const,
+        // Neural relation lines in frame: synapse web was
+        // alpha 0.07-0.22 at 1px and vanished in screenshots,
+        // and a failed config call left no lines at all.
+        // Lines now carry a visible alpha floor + width,
+        // draw additive on the first static frame, and the
+        // client mounts a local fallback web on failure.
+        neural_links: {
+          visible_in_frame: true as const,
+          min_synapse_count: 50,
+          alpha_floor: 0.34, alpha_cap: 0.72,
+          line_width_px: 1.4, mobile_line_width_px: 1.1,
+          additive: true as const,
+          first_frame_static: true as const,
+          fallback_on_config_failure: true as const,
+        },
         halo_alpha_cap: 0.08, fresnel_alpha_cap: 0.18,
         hemisphere_fill_alpha: 0.02,
         particle_size_scale: 2.6, particle_alpha_floor: 0.4,
@@ -186,7 +201,7 @@ export function planCockpitGlowBrain(opts: {
             fresnel_alpha_cap: 0.12, hemisphere_fill_alpha: 0,
             particle_alpha_floor: 0.26, particle_alpha_cap: 0.58,
             particle_size_scale: 1.5, white_core_alpha: 0.45,
-            synapse_alpha_scale: 0.6, neuron_alpha_scale: 0.65,
+            synapse_alpha_scale: 1, neuron_alpha_scale: 0.85,
           },
           star_points: {
             shape: "circle" as const, square: false as const,
@@ -222,7 +237,7 @@ export function planCockpitGlowBrain(opts: {
             fresnel_alpha_cap: 0.1, hemisphere_fill_alpha: 0,
             particle_alpha_floor: 0.18, particle_alpha_cap: 0.42,
             particle_size_scale: 1.15, white_core_alpha: 0.3,
-            synapse_alpha_scale: 0.35, neuron_alpha_scale: 0.45,
+            synapse_alpha_scale: 0.7, neuron_alpha_scale: 0.65,
           },
           // Star points, not a light ball (手机粒子细化):
           // portrait frame packs 7000 additive squares plus

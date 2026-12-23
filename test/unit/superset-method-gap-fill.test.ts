@@ -54,12 +54,12 @@ const admin = { session: { userId: "usr-a", role: "admin" as const, exp: 1_900_0
 const member = { session: { userId: "usr-m", role: "member" as const, exp: 1_900_000_000 } };
 
 describe("superset method-gap fill (batch11)", () => {
-  it("all 163 whitelist methods injected, complete=true", () => {
+  it("all 164 whitelist methods injected, complete=true", () => {
     const { db } = fakeDb();
     const b = buildCockpitBackends({ DB: db } as never);
     const r = checkAdminSuperset(b);
-    expect(r.methods_total).toBe(163);
-    expect(r.methods_injected).toBe(163);
+    expect(r.methods_total).toBe(164);
+    expect(r.methods_injected).toBe(164);
     expect(r.missing_methods).toEqual([]);
     expect(r.complete).toBe(true);
     expect(r.ok).toBe(true);

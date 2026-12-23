@@ -1,0 +1,46 @@
+import { describe, expect, it } from "vitest";
+import { evaluateMothershipTotalAcceptance, planMothershipTotalAcceptance } from "../../src/lib/mothership-total-acceptance-core";
+import { buildCockpitBackends } from "../../src/lib/cockpit-ui-backends";
+import { UI_WHITELIST } from "../../src/lib/cockpit-ui-api-core";
+// @ts-expect-error plain JS client
+import client from "../../public/js/mothership-total-acceptance.js";
+import { readFileSync } from "node:fs";
+const member = { session: { userId: "usr-m", role: "member" as const, exp: 1900000000 } };
+const fakeEnv = () => ({ DB: { prepare: () => ({ bind() { return this; }, async all() { return { results: [] }; }, async first() { return null; }, async run() { return { success: true }; } }) } }) as never;
+describe("mothership total acceptance 母舰验收总核 (price=null)", () => {
+  it("true-runs closeout + all-dev + membership-cockpit + membership-close, deploy blocked", () => {
+    const b = buildCockpitBackends(fakeEnv()) as any;
+    const r = evaluateMothershipTotalAcceptance(b, { today: "2026-12-23" }) as any;
+    expect(r.ok).toBe(true); expect(r.total_pass).toBe(true); expect(r.aligned).toBe(true);
+    expect(r.price).toBeNull(); expect(r.deployed).toBe(false); expect(r.purchasable).toBe(false);
+    expect(r.can_deploy).toBe(false); expect(r.can_open_income).toBe(false);
+    expect(r.sellable).toBe(0); expect(r.transactions).toBe(0);
+    expect(r.pending).toEqual(["deployment", "final_price", "payment_opening", "call_opening"]);
+    expect(r.faces).toEqual(["mothership_acceptance_closeout", "all_development_acceptance", "membership_cockpit_close_check", "membership_close"]);
+    expect(r.checks.every((c: any) => c.pass === true)).toBe(true);
+    expect(r.blockers.length).toBeGreaterThanOrEqual(1);
+  });
+  it("stale fails, deploy claim and garbage throw", () => {
+    const b = buildCockpitBackends(fakeEnv()) as any;
+    expect(evaluateMothershipTotalAcceptance(b, { today: "2026-12-26" }).total_pass).toBe(false);
+    expect(() => evaluateMothershipTotalAcceptance(b, { can_deploy: true })).toThrow();
+    expect(() => evaluateMothershipTotalAcceptance(b, [] as never)).toThrow();
+    expect(planMothershipTotalAcceptance(b, "2026-12-24").total_pass).toBe(true);
+  });
+  it("backend whitelisted read-only", async () => {
+    expect(UI_WHITELIST["admin-superset"]).toContain("mothership_total_acceptance");
+    const b = buildCockpitBackends(fakeEnv()) as any;
+    const r = await b["admin-superset"].mothership_total_acceptance(member);
+    expect(r.price).toBeNull(); expect(r.deployed).toBe(false);
+  });
+  it("frontend fail-closed and index wired", () => {
+    const b = buildCockpitBackends(fakeEnv()) as any;
+    const r = evaluateMothershipTotalAcceptance(b, { today: "2026-12-23" }) as any;
+    expect(client.renderMothershipTotalAcceptance(r)).toContain("母舰验收总核");
+    for (const bad of [{ price: 1 }, { deployed: true }, { can_deploy: true }, { total_pass: false }, { sellable: 1 }, { pending: [] }])
+      expect(() => client.validateMothershipTotalAcceptance({ ...r, ...bad })).toThrow();
+    const html = readFileSync("public/index.html", "utf8");
+    expect(html).toContain('id="mothership-total-acceptance"');
+    expect(html).toContain('src="js/mothership-total-acceptance.js" defer');
+  });
+});

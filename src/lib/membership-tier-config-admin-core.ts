@@ -280,7 +280,11 @@ function face(config: TierConfig, source: "stored" | "default") {
     audit_latest: config.audit.length
       ? auditLatestZh(config)
       : null,
-    summary_zh: `四档数值可设置，已改${configured_field_count}项，曾改${ever_changed_field_count}项，从未改${never_changed_field_count}项，改数值不发版；${price_zh}`,
+    // Summary names all four counts (cockpit footer parity):
+    // omitting 仍默认 left 已改+仍默认=20 unreconcilable from
+    // the summary alone. A reverted field reads still-default
+    // and ever-changed here, same single sources as the lists.
+    summary_zh: `四档数值可设置，已改${configured_field_count}项，仍默认${unconfigured_field_count}项，曾改${ever_changed_field_count}项，从未改${never_changed_field_count}项，改数值不发版；${price_zh}`,
     price: null,
     purchasable: false,
     sellable: 0,

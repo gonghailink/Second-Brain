@@ -16,10 +16,10 @@ describe("membership close 会员收尾总核 (price=null)", () => {
     expect(r.sellable).toBe(0); expect(r.can_open_income).toBe(false);
     expect(r.pending).toEqual(["final_price", "payment_opening", "deployment"]);
     expect(r.current_stage).toBe("cockpit_ui_membership");
-    expect(r.checks.length).toBeGreaterThanOrEqual(10);
+    expect(r.checks.length).toBeGreaterThanOrEqual(11);
     expect(r.checks.every((c: any) => c.pass === true)).toBe(true);
     const names = r.checks.map((c: any) => c.name);
-    for (const n of ["package_final_aligned", "copy_final_aligned", "revenue_ledger_accepted", "progress_acceptance_aligned", "pending_agree_all_faces", "no_face_claims_purchasable_or_deployed", "price_null_sellable_zero", "package_close_aligned", "revenue_six_faces_accepted", "membership_ops_wired"]) expect(names).toContain(n);
+    for (const n of ["package_final_aligned", "copy_final_aligned", "revenue_ledger_accepted", "progress_acceptance_aligned", "pending_agree_all_faces", "no_face_claims_purchasable_or_deployed", "price_null_sellable_zero", "package_close_aligned", "revenue_six_faces_accepted", "membership_ops_wired", "newer_faces_pending_honest"]) expect(names).toContain(n);
   });
   it("stale progress record fails close, garbage throws", () => {
     const b = buildCockpitBackends(fakeEnv()) as any;
@@ -44,7 +44,7 @@ describe("membership close 会员收尾总核 (price=null)", () => {
     expect(() => client.validateMembershipClose({ ...r, close_pass: false })).toThrow();
     expect(() => client.validateMembershipClose({ ...r, pending: [] })).toThrow();
     expect(() => client.validateMembershipClose({ ...r, sellable: 1 })).toThrow();
-    expect(() => client.validateMembershipClose({ ...r, checks: r.checks.slice(0, 7) })).toThrow();
+    expect(() => client.validateMembershipClose({ ...r, checks: r.checks.slice(0, 10) })).toThrow();
     const html = readFileSync("public/index.html", "utf8");
     expect(html).toContain('id="cockpit-membership-close"');
     expect(html).toContain('href="#cockpit-membership-close-head"');

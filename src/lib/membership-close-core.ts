@@ -15,7 +15,7 @@ import { planCopyFinalAudit } from "./copy-final-audit-core";
 import { evaluateRevenueLedgerAcceptance, planRevenueLedgerAcceptance } from "./revenue-ledger-acceptance-core";
 import { evaluateProgressRecordAcceptance } from "./progress-record-acceptance-core";
 import { planPackageClose } from "./package-close-core";
-import { planRevenueTotalAcceptance } from "./revenue-total-acceptance-core";
+import { evaluateRevenueTotalAcceptance, planRevenueTotalAcceptance } from "./revenue-total-acceptance-core";
 import { planMembershipCockpitCloseCheck } from "./membership-cockpit-close-check-core";
 
 const PENDING = ["final_price", "payment_opening", "deployment"];
@@ -45,6 +45,16 @@ export function evaluateMembershipClose(
   // unwired or a revenue face regressed.
   const pkgClose = planPackageClose();
   const revTotal = planRevenueTotalAcceptance();
+  // 补核: plan face_verdicts alone never ran the total
+  // evaluator's own checks (identity/allocation/survival/
+  // pending) — truly evaluate it on the canonical balanced
+  // sample (relative units, sample only, transactions=0).
+  const revTotalEval = evaluateRevenueTotalAcceptance({
+    recognized_units: 100, deferred_reserved_units: 900, refunded_units: 5,
+    agent_channel_recognized_units: 40, platform_from_agent_units: 26,
+    agent_share_units: 14, running_cost_units: 34.4, development_units: 25.8,
+    survival_reserve_units: 17.2, owner_living_units: 8.6, cashout_units: 0,
+  });
   const ops = planMembershipCockpitCloseCheck(backends);
   const checks = [
     {
@@ -68,14 +78,20 @@ export function evaluateMembershipClose(
       pass:
         JSON.stringify(pkg.pending) === JSON.stringify(PENDING) &&
         JSON.stringify(rev.pending) === JSON.stringify(PENDING) &&
-        JSON.stringify(revPlan.pending) === JSON.stringify(PENDING),
+        JSON.stringify(revPlan.pending) === JSON.stringify(PENDING) &&
+        JSON.stringify(pkgClose.pending) === JSON.stringify(PENDING) &&
+        JSON.stringify(revTotal.pending) === JSON.stringify(PENDING) &&
+        JSON.stringify(revTotalEval.pending) === JSON.stringify(PENDING),
     },
     {
       name: "no_face_claims_purchasable_or_deployed",
       pass:
         pkg.purchasable === false && copy.purchasable === false &&
         rev.purchasable === false && prog.purchasable === false &&
-        prog.deployed === false,
+        prog.deployed === false &&
+        pkgClose.purchasable === false && pkgClose.deployed === false &&
+        revTotal.purchasable === false && revTotalEval.purchasable === false &&
+        ops.purchasable === false && ops.deployed === false,
     },
     {
       name: "package_close_aligned",
@@ -85,7 +101,24 @@ export function evaluateMembershipClose(
       name: "revenue_six_faces_accepted",
       pass:
         Object.values(revTotal.face_verdicts).every((v) => v === true) &&
+        Object.values(revTotalEval.face_verdicts).every((v) => v === true) &&
+        revTotalEval.accepted && revTotalEval.failed_checks.length === 0 &&
         revTotal.price === null && revTotal.purchasable === false,
+    },
+    {
+      // 补核: newer faces' reserved/honest fields were not
+      // cross-checked — ops pending is the reserved superset
+      // (adds call_opening), sellable/transactions stay 0,
+      // cost never exposed, income never openable here.
+      name: "newer_faces_pending_honest",
+      pass:
+        ops.pending.length === 4 &&
+        PENDING.every((p) => (ops.pending as readonly string[]).includes(p)) &&
+        (ops.pending as readonly string[]).includes("call_opening") &&
+        ops.sellable === 0 && ops.can_open_income === false && ops.price === null &&
+        pkgClose.cost_exposed === false &&
+        revTotal.sellable === 0 && revTotal.transactions === 0 &&
+        revTotal.cost_exposed === false && revTotal.final_pending_matches === true,
     },
     {
       name: "membership_ops_wired",
@@ -98,7 +131,9 @@ export function evaluateMembershipClose(
       name: "price_null_sellable_zero",
       pass:
         pkg.price === null && copy.price === null && rev.price === null &&
-        prog.price === null && prog.sellable === 0,
+        prog.price === null && prog.sellable === 0 &&
+        pkgClose.price === null && revTotal.price === null &&
+        revTotalEval.price === null && ops.price === null && ops.sellable === 0,
     },
   ];
   const pass = checks.every((c) => c.pass);

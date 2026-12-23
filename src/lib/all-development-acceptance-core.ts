@@ -222,6 +222,11 @@ function allocationBucketsDirectOnly() {
       check_count_total: books.reduce((n: number, b: any) => n + b.check_count, 0),
       checks_passed_total: books.reduce((n: number, b: any) => n + b.checks_passed_count, 0),
       checks_all_pass: books.every((b: any) => b.checks_all_pass === true),
+      // Counts alone hide WHICH book is reciprocal vs honest no-deferred.
+      deferred_ratio_reciprocal_named: {
+        reciprocal_book_keys: books.filter((b: any) => b.deferred_reserved_units > 0).map((b: any) => b.key),
+        no_deferred_book_keys: books.filter((b: any) => b.deferred_reserved_units === 0).map((b: any) => b.key),
+      },
       books,
     },
   };

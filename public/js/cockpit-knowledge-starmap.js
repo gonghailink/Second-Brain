@@ -12,6 +12,12 @@
       Array.isArray(r.web_edges) && r.web_edge_count === r.web_edges.length &&
       Array.isArray(r.edge_tints) &&
       typeof r.motion_enabled === "boolean" &&
+      !!r.touch && r.touch.enabled === true &&
+      r.touch.event === "knowledge-star-open" &&
+      r.touch.hit_radius_px >= 24 && r.touch.brighten >= 1.5 &&
+      r.touch.neighbor_light === true && r.touch.label === true &&
+      r.touch.persist_selected === true &&
+      r.touch.dim_others > 0 && r.touch.dim_others < 1 &&
       r.stars.every(function (s) {
         return s && typeof s.entry_id === "string" && s.x >= 0 && s.x < 1 &&
           s.y >= 0 && s.y < 1 && s.r > 0 && s.brightness > 0 && s.brightness <= 1 &&
@@ -28,7 +34,20 @@
           /^#[0-9a-f]{6}$/i.test(e.tint_b) && e.alpha > 0 && e.alpha <= 1;
       });
   }
-  function draw(ctx, w, h, cfg, t) {
+  function litNeighbors(cfg, idx) {
+    var out = [];
+    if (idx == null || idx < 0) return out;
+    var all = cfg.edges.concat(cfg.web_edges);
+    for (var i = 0; i < all.length; i++) {
+      if (all[i].a === idx && out.indexOf(all[i].b) < 0) out.push(all[i].b);
+      if (all[i].b === idx && out.indexOf(all[i].a) < 0) out.push(all[i].a);
+    }
+    return out;
+  }
+  function draw(ctx, w, h, cfg, t, state) {
+    state = state || {};
+    var sel = state.selected != null ? state.selected : state.hover;
+    var lit = litNeighbors(cfg, sel);
     ctx.clearRect(0, 0, w, h);
     var g = ctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, Math.max(w, h) * 0.7);
     g.addColorStop(0, "rgba(34,211,238,0.10)"); g.addColorStop(1, "rgba(0,0,0,0)");
@@ -38,14 +57,18 @@
       var we = cfg.web_edges[k], wa = cfg.stars[we.a], wb = cfg.stars[we.b];
       var wg = ctx.createLinearGradient(wa.x * w, wa.y * h, wb.x * w, wb.y * h);
       wg.addColorStop(0, we.tint_a); wg.addColorStop(1, we.tint_b);
-      ctx.globalAlpha = we.alpha; ctx.strokeStyle = wg; ctx.lineWidth = 1;
+      var weLit = sel != null && (we.a === sel || we.b === sel);
+      ctx.globalAlpha = sel == null ? we.alpha : weLit ? Math.min(1, we.alpha * 2.4) : we.alpha * cfg.touch.dim_others;
+      ctx.strokeStyle = wg; ctx.lineWidth = weLit ? 2 : 1;
       ctx.beginPath(); ctx.moveTo(wa.x * w, wa.y * h); ctx.lineTo(wb.x * w, wb.y * h); ctx.stroke();
     }
     for (var i = 0; i < cfg.edges.length; i++) {
       var e = cfg.edges[i], a = cfg.stars[e.a], b = cfg.stars[e.b];
       var eg = ctx.createLinearGradient(a.x * w, a.y * h, b.x * w, b.y * h);
       eg.addColorStop(0, a.tint); eg.addColorStop(0.5, e.tint); eg.addColorStop(1, b.tint);
-      ctx.globalAlpha = e.alpha; ctx.strokeStyle = eg; ctx.lineWidth = e.width;
+      var eLit = sel != null && (e.a === sel || e.b === sel);
+      ctx.globalAlpha = sel == null ? e.alpha : eLit ? Math.min(1, e.alpha * 1.8) : e.alpha * cfg.touch.dim_others;
+      ctx.strokeStyle = eg; ctx.lineWidth = eLit ? e.width * 1.9 : e.width;
       ctx.shadowColor = e.tint; ctx.shadowBlur = 6;
       ctx.beginPath(); ctx.moveTo(a.x * w, a.y * h); ctx.lineTo(b.x * w, b.y * h); ctx.stroke();
     }
@@ -53,11 +76,40 @@
     for (var j = 0; j < cfg.stars.length; j++) {
       var s = cfg.stars[j];
       var tw = cfg.motion_enabled ? 0.8 + 0.2 * Math.sin(t * 0.001 * s.twinkle + s.phase) : 1;
-      ctx.globalAlpha = Math.min(1, s.brightness * tw);
+      var isSel = j === sel, isLit = lit.indexOf(j) >= 0;
+      var boost = isSel ? cfg.touch.brighten : isLit ? 1.6 : sel == null ? 1 : cfg.touch.dim_others;
+      ctx.globalAlpha = Math.min(1, s.brightness * tw * boost);
       ctx.fillStyle = s.tint;
-      ctx.beginPath(); ctx.arc(s.x * w, s.y * h, s.r, 0, Math.PI * 2); ctx.fill();
-      ctx.globalAlpha = 0.16 * s.brightness * tw;
-      ctx.beginPath(); ctx.arc(s.x * w, s.y * h, s.r * 3.4, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(s.x * w, s.y * h, s.r * (isSel ? 1.9 : isLit ? 1.35 : 1), 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = Math.min(0.85, 0.16 * s.brightness * tw * boost * (isSel ? 2.6 : 1));
+      ctx.beginPath(); ctx.arc(s.x * w, s.y * h, s.r * (isSel ? 7 : 3.4), 0, Math.PI * 2); ctx.fill();
+      if (isSel) {
+        ctx.globalAlpha = 0.95; ctx.fillStyle = "white";
+        ctx.beginPath(); ctx.arc(s.x * w, s.y * h, s.r * 0.9, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = 0.9; ctx.strokeStyle = s.tint; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.arc(s.x * w, s.y * h, s.r * 3.1, 0, Math.PI * 2); ctx.stroke();
+      }
+    }
+    if (sel != null && cfg.stars[sel]) {
+      var ss = cfg.stars[sel], sx = ss.x * w, sy = ss.y * h;
+      if (cfg.touch.ripple_ms > 0 && state.rippleAt != null) {
+        var rp = (t - state.rippleAt) / cfg.touch.ripple_ms;
+        if (rp >= 0 && rp < 1) {
+          ctx.globalAlpha = 0.75 * (1 - rp); ctx.strokeStyle = ss.tint; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(sx, sy, 8 + rp * 64, 0, Math.PI * 2); ctx.stroke();
+        }
+      }
+      if (cfg.touch.label && ss.title) {
+        ctx.font = "600 14px sans-serif"; ctx.textAlign = "center";
+        var label = String(ss.title).slice(0, 42);
+        var twd = ctx.measureText(label).width + 22;
+        var lx = Math.max(twd / 2 + 4, Math.min(w - twd / 2 - 4, sx));
+        var ly = Math.max(26, sy - ss.r * 4 - 16);
+        ctx.globalAlpha = 0.32; ctx.fillStyle = ss.tint;
+        ctx.beginPath(); ctx.roundRect(lx - twd / 2, ly - 15, twd, 24, 12); ctx.fill();
+        ctx.globalAlpha = 0.98; ctx.fillStyle = "white";
+        ctx.fillText(label, lx, ly + 2);
+      }
     }
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
     if (cfg.star_count === 0) {
@@ -83,25 +135,46 @@
     canvas.setAttribute("aria-label", cfg.summary_zh || "知识库星图");
     el.appendChild(canvas);
     var ctx = canvas.getContext("2d");
+    canvas.style.touchAction = "manipulation";
+    canvas.style.cursor = "pointer";
+    var state = { selected: null, hover: null, rippleAt: null };
     var raf = 0, running = true;
     function resize() {
       var dpr = Math.min(2, window.devicePixelRatio || 1);
       canvas.width = Math.max(1, el.clientWidth * dpr);
       canvas.height = Math.max(1, el.clientHeight * dpr);
       canvas.style.width = "100%"; canvas.style.height = "100%";
-      if (!cfg.motion_enabled) draw(ctx, canvas.width, canvas.height, cfg, 0);
+      if (!cfg.motion_enabled) draw(ctx, canvas.width, canvas.height, cfg, 0, state);
     }
     function frame(t) {
       if (!running) return;
-      draw(ctx, canvas.width, canvas.height, cfg, t);
+      draw(ctx, canvas.width, canvas.height, cfg, t, state);
       raf = requestAnimationFrame(frame);
     }
-    canvas.addEventListener("pointerdown", function (ev) {
+    function pick(ev) {
       var rect = canvas.getBoundingClientRect();
       var dpr = canvas.width / Math.max(1, rect.width);
-      var star = nearestStar(cfg, (ev.clientX - rect.left) * dpr,
-        (ev.clientY - rect.top) * dpr, canvas.width, canvas.height, 28 * dpr);
-      if (!star) return;
+      return nearestStar(cfg, (ev.clientX - rect.left) * dpr,
+        (ev.clientY - rect.top) * dpr, canvas.width, canvas.height,
+        cfg.touch.hit_radius_px * dpr);
+    }
+    canvas.addEventListener("pointermove", function (ev) {
+      if (ev.pointerType === "touch") return;
+      var star = pick(ev);
+      var idx = star ? cfg.stars.indexOf(star) : null;
+      if (idx !== state.hover) {
+        state.hover = idx;
+        if (!cfg.motion_enabled) draw(ctx, canvas.width, canvas.height, cfg, 0, state);
+      }
+    });
+    canvas.addEventListener("pointerleave", function () { state.hover = null; });
+    canvas.addEventListener("pointerdown", function (ev) {
+      var star = pick(ev);
+      if (!star) { state.selected = null; return; }
+      state.selected = cfg.stars.indexOf(star);
+      state.rippleAt = performance.now();
+      canvas.setAttribute("data-lit-star", star.entry_id);
+      if (!cfg.motion_enabled) draw(ctx, canvas.width, canvas.height, cfg, 0, state);
       var detail = { entry_id: star.entry_id, title: star.title };
       el.dispatchEvent(new CustomEvent("knowledge-star-open", { detail: detail, bubbles: true }));
       if (typeof onOpen === "function") onOpen(detail);
@@ -126,7 +199,7 @@
     if (!res.ok || !validKnowledgeStarmap(result)) throw new Error("bad_knowledge_starmap_response");
     return mount(el, result, onOpen);
   }
-  var api = { validKnowledgeStarmap: validKnowledgeStarmap, mount: mount, load: load, draw: draw, nearestStar: nearestStar };
+  var api = { validKnowledgeStarmap: validKnowledgeStarmap, mount: mount, load: load, draw: draw, nearestStar: nearestStar, litNeighbors: litNeighbors };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (typeof window !== "undefined") {
     window.CockpitKnowledgeStarmap = api;

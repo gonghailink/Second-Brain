@@ -106,6 +106,15 @@ export async function planKnowledgeStarmapFace(
   density_level:dens.level,density_level_zh:dens.level_zh,growth_hint_zh:dens.hint_zh,
   brightest_title:brightest?brightest.title:null,
   motion_enabled:motionEnabled,
+  // Touch-a-star lights the knowledge (触摸星星互动）: tap/hover
+  // brightens that star, its constellation neighbours and edges
+  // light with it, the rest dim, title label shows, ripple ring
+  // pulses from the touch point; selection persists until the
+  // next star. Works still under reduced motion (no ripple).
+  touch:{enabled:true,event:"knowledge-star-open",
+   hit_radius_px:32,hover_light:true,brighten:2.2,
+   neighbor_light:true,dim_others:0.35,label:true,
+   ripple_ms:motionEnabled?900:0,persist_selected:true},
   summary_zh:rows.length===0?dens.hint_zh:
    `知识库星图 · ${rows.length} 颗知识星 · ${edges.length} 条星座连线 · ${dens.level_zh}——星星就是你的知识库，越用越亮越密，摸星直达知识`,
   price:null,purchasable:false};

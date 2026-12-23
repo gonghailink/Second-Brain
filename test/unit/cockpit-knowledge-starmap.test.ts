@@ -79,4 +79,26 @@ describe("knowledge starmap face", () => {
     expect(hit.entry_id).toBe(s0.entry_id);
     expect((client as any).nearestStar(r, -500, -500, 1000, 600, 28)).toBeNull();
   });
+  it("touch a star lights the knowledge: contract, neighbours, tamper rejected", async () => {
+    const r: any = await planKnowledgeStarmapFace(fakeDb(rows), { userId: "u1", role: "member" }, undefined, true, false, NOW);
+    expect(r.touch.enabled).toBe(true);
+    expect(r.touch.event).toBe("knowledge-star-open");
+    expect(r.touch.hit_radius_px).toBeGreaterThanOrEqual(24);
+    expect(r.touch.brighten).toBeGreaterThanOrEqual(1.5);
+    expect(r.touch.neighbor_light).toBe(true);
+    expect(r.touch.label).toBe(true);
+    expect(r.touch.persist_selected).toBe(true);
+    expect(r.touch.ripple_ms).toBeGreaterThan(0);
+    // e1 (idx0) shares a tag with e2 (idx1): touching e1 lights e2
+    const lit = (client as any).litNeighbors(r, 0);
+    expect(lit).toContain(1);
+    expect((client as any).litNeighbors(r, null)).toEqual([]);
+    expect((client as any).validKnowledgeStarmap(r)).toBe(true);
+    expect((client as any).validKnowledgeStarmap({ ...r, touch: { ...r.touch, enabled: false } })).toBe(false);
+    expect((client as any).validKnowledgeStarmap({ ...r, touch: { ...r.touch, brighten: 1 } })).toBe(false);
+    expect((client as any).validKnowledgeStarmap({ ...r, touch: undefined })).toBe(false);
+    const still: any = await planKnowledgeStarmapFace(fakeDb(rows), { userId: "u1", role: "member" }, undefined, true, true, NOW);
+    expect(still.touch.enabled).toBe(true); // reduced motion: touch still lights
+    expect(still.touch.ripple_ms).toBe(0);
+  });
 });

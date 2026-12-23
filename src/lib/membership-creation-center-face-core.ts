@@ -1,0 +1,160 @@
+// Creation center cockpit face (用户AI创作中心·创作中心面
+// 2026-12-23, LIUDI108 five faces): everything the user's AI
+// made — work-order outcomes, collab channels, brain
+// documents/pages/images — in one cockpit face, aggregated
+// from the existing ledgers only (admin_events erp_order_* /
+// collab_channel_created, entries in the user's workspaces).
+// No new store, no content body leaves: entries expose the
+// title line only. Membership switch decides depth: free
+// tier basic view (latest 20), paid tiers and admin full.
+// price=null, purchasable=false until payment opening.
+import { planAccountRecordFace } from "./membership-account-record-face-core";
+
+type CreationDb = {
+  prepare(sql: string): {
+    bind(...args: unknown[]): {
+      all<T>(): Promise<{ results?: T[] }>;
+    };
+  };
+};
+
+export const CREATION_FREE_LIMIT = 20;
+const FULL_LIMIT = 200;
+const ERP_STATE_ZH: Record<string, string> = {
+  erp_order_created: "已建单",
+  erp_order_assigned: "已指派",
+  erp_order_advanced: "推进中",
+  erp_order_approved: "已批准",
+  erp_order_rejected: "已驳回",
+};
+const KIND_ZH = {
+  work_order: "工单成果", channel: "协同频道",
+  document: "文档", page: "页面", image: "图片",
+} as const;
+type Kind = keyof typeof KIND_ZH;
+
+function titleLine(content: string): string {
+  const line = content.split("\n").map((s) => s.trim())
+    .find((s) => s.length > 0) ?? "";
+  return line.replace(/^#+\s*/, "").slice(0, 80) || "未命名创作";
+}
+function entryKind(tagsJson: string): Kind {
+  let tags: unknown = [];
+  try { tags = JSON.parse(tagsJson); } catch { /* honest document */ }
+  const t = Array.isArray(tags) ? tags.map(String) : [];
+  if (t.includes("image") || t.includes("图片")) return "image";
+  if (t.includes("page") || t.includes("页面")) return "page";
+  return "document";
+}
+
+export async function planCreationCenterFace(
+  db: CreationDb,
+  session: { userId: string; role: string },
+  targetUserId?: string,
+  nowMs: number = Date.now(),
+) {
+  const accountId = targetUserId || session.userId;
+  if (session.role !== "admin" && accountId !== session.userId) {
+    return { ok: false as const, reason: "cannot_read_other_user", price: null };
+  }
+  const events = (
+    await db.prepare(
+      `SELECT actor_id, event, payload, created_at FROM admin_events
+        WHERE (event LIKE 'erp_order_%' OR event = 'collab_channel_created')
+          AND (actor_id = ?
+               OR CASE WHEN json_valid(payload)
+                       THEN json_extract(payload, '$.creator') END = ?)
+        ORDER BY created_at DESC, rowid DESC LIMIT 400`,
+    ).bind(accountId, accountId)
+      .all<{ actor_id: string; event: string; payload: string; created_at: number }>()
+  ).results ?? [];
+  type Item = {
+    kind: Kind; kind_zh: string; id: string; title: string;
+    state_zh: string | null; created_at: number;
+  };
+  const items: Item[] = [];
+  events.sort((a, b) => b.created_at - a.created_at);
+  const seenOrders = new Set<string>();
+  const seenChannels = new Set<string>();
+  for (const row of events) {
+    let p: Record<string, unknown>;
+    try { p = JSON.parse(row.payload); } catch { continue; }
+    if (row.event.startsWith("erp_order_")) {
+      if (p.creator !== accountId) continue;
+      const orderId = typeof p.order_id === "string" ? p.order_id : "";
+      if (!orderId || seenOrders.has(orderId)) continue;
+      seenOrders.add(orderId);
+      items.push({
+        kind: "work_order", kind_zh: KIND_ZH.work_order, id: orderId,
+        title: typeof p.title === "string" && p.title ? p.title.slice(0, 80) : orderId,
+        state_zh: ERP_STATE_ZH[row.event] ?? row.event,
+        created_at: row.created_at,
+      });
+    } else if (row.event === "collab_channel_created" && row.actor_id === accountId) {
+      const channelId = typeof p.channel_id === "string" ? p.channel_id : "";
+      if (!channelId || seenChannels.has(channelId)) continue;
+      seenChannels.add(channelId);
+      items.push({
+        kind: "channel", kind_zh: KIND_ZH.channel, id: channelId,
+        title: channelId, state_zh: null, created_at: row.created_at,
+      });
+    }
+  }
+  const entries = (
+    await db.prepare(
+      `SELECT e.id, e.content, e.tags, e.source, e.created_at
+         FROM entries e
+         JOIN memberships m ON m.workspace_id = e.workspace_id
+        WHERE m.user_id = ?
+          AND (e.valid_until IS NULL OR e.valid_until > ?)
+        ORDER BY e.created_at DESC LIMIT 200`,
+    ).bind(accountId, nowMs)
+      .all<{ id: string; content: string; tags: string; source: string; created_at: number }>()
+  ).results ?? [];
+  for (const e of entries) {
+    const kind = entryKind(e.tags);
+    items.push({
+      kind, kind_zh: KIND_ZH[kind], id: e.id,
+      title: titleLine(e.content), state_zh: null,
+      created_at: e.created_at,
+    });
+  }
+  items.sort((a, b) => b.created_at - a.created_at);
+  const counts: Record<Kind, number> = {
+    work_order: 0, channel: 0, document: 0, page: 0, image: 0,
+  };
+  for (const i of items) counts[i.kind]++;
+
+  const record: any = await planAccountRecordFace(
+    db as never, session, targetUserId, new Date(nowMs).toISOString());
+  const summary = record.ok ? record.summary : null;
+  const tier = summary ? (summary.tier_effective_now ?? summary.tier) : null;
+  const isAdmin = session.role === "admin";
+  const canViewFull = isAdmin ? true : tier === null ? null : tier !== "free";
+  const limit = canViewFull ? FULL_LIMIT : CREATION_FREE_LIMIT;
+  const shown = items.slice(0, limit);
+  return {
+    ok: true as const,
+    account_id: accountId,
+    scope: isAdmin && accountId !== session.userId ? "admin_panel" : "session_user",
+    current_tier: tier,
+    current_tier_zh: record.ok ? record.current_tier_zh : "档位未知",
+    can_view_full: canViewFull,
+    can_view_reason: isAdmin
+      ? "admin_superset_no_membership_gate"
+      : canViewFull === null ? "tier_unknown"
+      : canViewFull ? "paid_tier_full_creation_center"
+      : "free_tier_basic_creation_center",
+    items: shown,
+    total_count: items.length,
+    counts,
+    truncated: shown.length < items.length,
+    summary_zh:
+      `创作中心共${items.length}件` +
+      `（工单${counts.work_order} · 文档${counts.document}` +
+      ` · 页面${counts.page} · 图片${counts.image} · 频道${counts.channel}）` +
+      (canViewFull ? "" : ` · 免费基础版只看最近${CREATION_FREE_LIMIT}件，升级会员看全部`),
+    price: null,
+    purchasable: false,
+  };
+}

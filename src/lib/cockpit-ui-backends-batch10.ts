@@ -43,6 +43,7 @@ import { planFirstComeCareCopyAudit } from "./first-come-care-copy-audit-core";
 import { planPanelDeployChecklist } from "./panel-deploy-checklist-core";
 import { planDeployOrderCheck } from "./deploy-order-core";
 import { planGenerousDecentCopyAudit } from "./generous-decent-copy-audit-core";
+import { planDeployRollbackCheck } from "./deploy-rollback-core";
 
 type Ctx = { session: CockpitSession };
 function ctxOf(args: unknown[]): Ctx {
@@ -1070,6 +1071,13 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
       deploy_order_check: async (...args: unknown[]) => {
         ctxOf(args);
         return planDeployOrderCheck();
+      },
+      // Deploy rollback check (部署准备, 2026-12-23): seven
+      // rollback checks must be provable before deploy nod.
+      // Read-only, never deploys/rolls back, price=null.
+      deploy_rollback_check: async (...args: unknown[]) => {
+        ctxOf(args);
+        return planDeployRollbackCheck();
       },
 
       // Generous decent copy audit (大方体面文案核查,

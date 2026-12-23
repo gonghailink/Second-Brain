@@ -145,6 +145,7 @@ function allocationBucketsDirectOnly() {
     check_count: checkResults.length,
     checks_all_pass: checkResults.every((c) => c.pass === true),
     checks_passed_count: checkResults.filter((c) => c.pass === true).length,
+    checks_failed_count: checkResults.filter((c) => c.pass !== true).length,
     // Actual shares of platform net, derived from the book's own
     // units (never hand-claimed): candidate 40/30/20/10/0 today.
     actual_shares_of_platform_net: {
@@ -227,6 +228,8 @@ function allocationBucketsDirectOnly() {
         reciprocal_book_keys: books.filter((b: any) => b.deferred_reserved_units > 0).map((b: any) => b.key),
         no_deferred_book_keys: books.filter((b: any) => b.deferred_reserved_units === 0).map((b: any) => b.key),
       },
+      checks_failed_total: books.reduce((n: number, b: any) => n + b.checks_failed_count, 0),
+      checks_passed_share: books.reduce((n: number, b: any) => n + b.check_count, 0) > 0 ? books.reduce((n: number, b: any) => n + b.checks_passed_count, 0) / books.reduce((n: number, b: any) => n + b.check_count, 0) : null,
       books,
     },
   };

@@ -234,6 +234,12 @@ describe("all development acceptance 全部开发验收 (price=null)", () => {
     expect(r.direct_only_summary.checks_passed_total).toBe(26);
     expect(r.direct_only_summary.checks_all_pass).toBe(true);
     expect(rendered).toContain("三账核26项全过");
+    expect(r.direct_only_summary.books.map((x:any)=>x.checks_failed_count)).toEqual([0,0,0]);
+    expect(r.direct_only_summary.checks_failed_total).toBe(0);
+    expect(r.direct_only_summary.checks_passed_share).toBe(1);
+    expect(rendered).toContain("未过0项");
+    const failedLie={...r,direct_only_summary:{...r.direct_only_summary,checks_failed_total:1}};
+    expect(()=>client.validateAllDevelopmentAcceptance(failedLie)).toThrow();
     const totalLie={...r,direct_only_summary:{...r.direct_only_summary,check_count_total:25}};
     expect(()=>client.validateAllDevelopmentAcceptance(totalLie)).toThrow();
     const passedLie={...r,direct_only_summary:{...r.direct_only_summary,checks_passed_total:25}};

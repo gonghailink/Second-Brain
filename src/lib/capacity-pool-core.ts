@@ -650,7 +650,7 @@ export function meterCapacityPool(input: {
           (poolMaxRepos - Math.ceil(poolMaxRepos * poolWarnRatio)) : null,
     },
     warn_buffer_most_consumed_leg: (() => {
-      const c = ([
+      const c: ReadonlyArray<readonly [string, number]> = ([
         ["pool", poolFreeBytes - Math.ceil(poolFreeBytes * poolWarnRatio) > 0
           ? Math.max(used - Math.ceil(poolFreeBytes * poolWarnRatio), 0) /
             (poolFreeBytes - Math.ceil(poolFreeBytes * poolWarnRatio)) : null],
@@ -660,7 +660,7 @@ export function meterCapacityPool(input: {
         ["repos", poolMaxRepos - Math.ceil(poolMaxRepos * poolWarnRatio) > 0
           ? Math.max(repoCount - Math.ceil(poolMaxRepos * poolWarnRatio), 0) /
             (poolMaxRepos - Math.ceil(poolMaxRepos * poolWarnRatio)) : null],
-      ] as const).filter((x): x is readonly [string, number] =>
+      ] as ReadonlyArray<readonly [string, number | null]>).filter((x): x is readonly [string, number] =>
         x[1] !== null && x[1] > 0);
       return c.length === 0 ? null
         : c.reduce((a, b) => (b[1] > a[1] ? b : a))[0];
@@ -681,7 +681,7 @@ export function meterCapacityPool(input: {
     // pool/ops/repos): min consumed share among buffer>0 legs,
     // no-early legs excluded; all no-early honest null/null.
     warn_buffer_least_consumed_leg: (() => {
-      const c = ([
+      const c: ReadonlyArray<readonly [string, number]> = ([
         ["pool", poolFreeBytes - Math.ceil(poolFreeBytes * poolWarnRatio) > 0
           ? Math.max(used - Math.ceil(poolFreeBytes * poolWarnRatio), 0) /
             (poolFreeBytes - Math.ceil(poolFreeBytes * poolWarnRatio)) : null],
@@ -691,7 +691,7 @@ export function meterCapacityPool(input: {
         ["repos", poolMaxRepos - Math.ceil(poolMaxRepos * poolWarnRatio) > 0
           ? Math.max(repoCount - Math.ceil(poolMaxRepos * poolWarnRatio), 0) /
             (poolMaxRepos - Math.ceil(poolMaxRepos * poolWarnRatio)) : null],
-      ] as const).filter((x): x is readonly [string, number] => x[1] !== null);
+      ] as ReadonlyArray<readonly [string, number | null]>).filter((x): x is readonly [string, number] => x[1] !== null);
       return c.length === 0 ? null
         : c.reduce((a, b) => (b[1] < a[1] ? b : a))[0];
     })(),

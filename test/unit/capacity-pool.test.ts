@@ -838,3 +838,28 @@ describe("capacity pool paid coverage legs (price=null)", () => {
     expect(both.price).toBeNull();
   });
 });
+describe("capacity pool overage cost legs monthly share (price=null)", () => {
+  it("storage monthly vs ops daily asymmetry hid which leg eats income", () => {
+    const repos = Array.from({ length: 6 }, () => ({ tier: "expanded", usedBytes: 32 * MiB }));
+    const both = meterCapacityPool({ repos, opsUsedToday: 2000, monthlyRevenueCents: 100 } as any) as any;
+    const storage = both.overage_storage_cost_cents_per_month;
+    const opsMonthly = both.ops_overage_cost_cents_today * 30;
+    expect(both.overage_ops_cost_cents_per_month).toBeCloseTo(opsMonthly, 9);
+    expect(storage + both.overage_ops_cost_cents_per_month)
+      .toBeCloseTo(both.overage_total_estimated_cents_per_month, 9);
+    expect(both.overage_storage_cost_share_of_total)
+      .toBeCloseTo(storage / both.overage_total_estimated_cents_per_month, 9);
+    expect(both.overage_ops_cost_share_of_total)
+      .toBeCloseTo(opsMonthly / both.overage_total_estimated_cents_per_month, 9);
+    expect(both.overage_storage_cost_share_of_total + both.overage_ops_cost_share_of_total)
+      .toBeCloseTo(1, 9);
+    expect(both.overage_dominant_cost_leg)
+      .toBe(storage >= opsMonthly ? "storage" : "ops");
+    const free = meterCapacityPool({ repos: [], opsUsedToday: 0 } as any) as any;
+    expect(free.overage_ops_cost_cents_per_month).toBe(0);
+    expect(free.overage_storage_cost_share_of_total).toBeNull();
+    expect(free.overage_ops_cost_share_of_total).toBeNull();
+    expect(free.overage_dominant_cost_leg).toBeNull();
+    expect(both.price).toBeNull();
+  });
+});

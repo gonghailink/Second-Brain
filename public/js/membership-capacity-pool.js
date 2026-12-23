@@ -304,6 +304,16 @@
     if(wantShareRev===null?r.overage_cost_share_of_revenue!==null:typeof r.overage_cost_share_of_revenue!=="number"||Math.abs(r.overage_cost_share_of_revenue-wantShareRev)>1e-9)bad();
     if(wantNet===null?(r.overage_income_net_cents_per_month!==null||r.overage_income_net_cents_per_year!==null):typeof r.overage_income_net_cents_per_month!=="number"||Math.abs(r.overage_income_net_cents_per_month-wantNet)>1e-9||typeof r.overage_income_net_cents_per_year!=="number"||Math.abs(r.overage_income_net_cents_per_year-wantNet*12)>1e-9)bad();
     if(r.overage_break_even_monthly_revenue_cents!==Math.ceil(wantCost))bad();
+    // Per-leg monthly cost/share/dominant: storage monthly vs
+    // ops daily asymmetry hid which leg eats income. Pin exact.
+    var wantOpsMonthly=wantOpsCost*30;
+    var wantStorageShare=wantCost===0?null:wantStorageCost/wantCost;
+    var wantOpsShare=wantCost===0?null:wantOpsMonthly/wantCost;
+    var wantDominantLeg=wantCost===0?null:wantStorageCost>=wantOpsMonthly?"storage":"ops";
+    if(typeof r.overage_ops_cost_cents_per_month!=="number"||Math.abs(r.overage_ops_cost_cents_per_month-wantOpsMonthly)>1e-9)bad();
+    if(wantStorageShare===null?r.overage_storage_cost_share_of_total!==null:typeof r.overage_storage_cost_share_of_total!=="number"||Math.abs(r.overage_storage_cost_share_of_total-wantStorageShare)>1e-9)bad();
+    if(wantOpsShare===null?r.overage_ops_cost_share_of_total!==null:typeof r.overage_ops_cost_share_of_total!=="number"||Math.abs(r.overage_ops_cost_share_of_total-wantOpsShare)>1e-9)bad();
+    if(r.overage_dominant_cost_leg!==wantDominantLeg)bad();
     if(!int0(r.pool_repo_cap_bytes)||r.pool_repo_cap_bytes===0)bad();
     if(!int0(r.largest_repo_bytes)||r.largest_repo_bytes>r.pool_repo_cap_bytes||
        (r.repo_count===0&&r.largest_repo_bytes!==0)||(r.used_bytes===0&&r.largest_repo_bytes!==0)||
@@ -339,7 +349,7 @@
       ["已过预警线",r.warn_legs_past_count===0?"无":r.warn_legs_past.map(function(l){return {pool:"空间已过 "+mb(r.warn_excess_bytes),ops:"今日操作已过 "+r.ops_warn_excess_today+" 次",repos:"仓数量已过 "+r.repo_warn_excess+" 个"}[l]+"（占预算"+(r.warn_excess_share[l]*100).toFixed(1)+"%）";}).join(" · ")+"（共"+r.warn_legs_past_count+"腿 · 最重"+({pool:"空间",ops:"今日操作",repos:"仓数量"})[r.warn_worst_leg]+"已过预算"+(r.warn_worst_excess_share*100).toFixed(1)+"%）"],
       ["未过预警线",r.warn_legs_remaining_count===0?"无（已过3/3腿）":r.warn_legs_remaining.map(function(l){return {pool:"空间",ops:"今日操作",repos:"仓数量"}[l];}).join("、")+"（已过"+r.warn_legs_past_count+"/3腿 · 最近预警"+({pool:"空间",ops:"今日操作",repos:"仓数量"})[r.warn_closest_leg]+"距预警线占预算"+(r.warn_closest_headroom_share*100).toFixed(1)+"%）"],
       ["超额",mb(r.overage_bytes)+" · "+r.paid_coverage_summary_zh],
-      ["超额成本",r.overage_cost_summary_zh+"（储存"+r.overage_storage_cents_per_gb_month+"美分/GB·月"+(r.overage_storage_cents_per_gb_month_configured?"管理员设置":"默认")+" · 操作"+r.overage_ops_cents_per_thousand+"美分/千次"+(r.overage_ops_cents_per_thousand_configured?"管理员设置":"默认")+"）"],
+      ["超额成本",r.overage_cost_summary_zh+" · 储存超额成本每月"+r.overage_storage_cost_cents_per_month.toFixed(1)+"美分（占"+(r.overage_storage_cost_share_of_total===null?"—":(r.overage_storage_cost_share_of_total*100).toFixed(1)+"%")+"）· 操作超额成本每月"+r.overage_ops_cost_cents_per_month.toFixed(1)+"美分（占"+(r.overage_ops_cost_share_of_total===null?"—":(r.overage_ops_cost_share_of_total*100).toFixed(1)+"%")+"）"+(r.overage_dominant_cost_leg===null?"":" · 主成本腿"+(r.overage_dominant_cost_leg==="storage"?"储存":"操作"))+"（储存"+r.overage_storage_cents_per_gb_month+"美分/GB·月"+(r.overage_storage_cents_per_gb_month_configured?"管理员设置":"默认")+" · 操作"+r.overage_ops_cents_per_thousand+"美分/千次"+(r.overage_ops_cents_per_thousand_configured?"管理员设置":"默认")+"）"],
       ["收入覆盖",r.overage_income_coverage_summary_zh+(r.monthly_revenue_cents===null?"":"（月收入"+r.monthly_revenue_cents+"美分"+(r.overage_income_coverage_ratio===null?"":" · 覆盖"+(r.overage_income_coverage_ratio*100).toFixed(1)+"%")+"）")+" · 超额成本占月收入"+(r.overage_cost_share_of_revenue===null?"—":(r.overage_cost_share_of_revenue*100).toFixed(1)+"%")+" · 每月净额"+(r.overage_income_net_cents_per_month===null?"未知":r.overage_income_net_cents_per_month.toFixed(1)+"美分（每年"+r.overage_income_net_cents_per_year.toFixed(1)+"美分）")+" · 盈亏平衡月收入"+r.overage_break_even_monthly_revenue_cents+"美分"],
       ["逻辑承诺",r.logical_committed_bytes===null?"待接线":gb(r.logical_committed_bytes)],
       ["超订倍数",r.oversubscription_ratio===null?"待接线":r.oversubscription_ratio.toFixed(1)+"x（逻辑/物理·池化复用）"],

@@ -1160,3 +1160,20 @@ describe("capacity pool income burden frontend pin (price=null)", () => {
     expect(plan.price).toBeNull();
   });
 });
+describe("capacity pool overage cost legs frontend pin (price=null)", () => {
+  it("per-leg monthly cost/share tamper fail-closed, rendered", () => {
+    const repos = Array.from({ length: 6 }, () => ({ tier: "expanded", usedBytes: 32 * 1024 * 1024 }));
+    const plan: any = meterCapacityPool({ repos, opsUsedToday: 2000, monthlyRevenueCents: 100 } as any);
+    const html = client.renderCapacityPool(plan);
+    expect(html).toContain("储存超额成本每月");
+    expect(html).toContain("操作超额成本每月");
+    for (const bad of [
+      { ...plan, overage_ops_cost_cents_per_month: 0 },
+      { ...plan, overage_storage_cost_share_of_total: 1 },
+      { ...plan, overage_ops_cost_share_of_total: null },
+      { ...plan, overage_dominant_cost_leg: plan.overage_dominant_cost_leg === "ops" ? "storage" : "ops" },
+      { ...plan, overage_dominant_cost_leg: undefined },
+    ]) expect(() => client.validateCapacityPool(bad)).toThrow();
+    expect(plan.price).toBeNull();
+  });
+});

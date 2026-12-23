@@ -833,6 +833,34 @@ export function meterCapacityPool(input: {
     overage_total_estimated_cents_per_month:
       overage / 1_000_000_000 * storageRateS.value +
       Math.max(ops - poolFreeOpsPerDay, 0) / 1000 * opsRateS.value * 30,
+    // Storage cost was monthly but ops cost only daily: which
+    // leg eats the income (and by how much monthly) was
+    // invisible, legs named without amounts. Ops monthlyized
+    // at today's volume x30 (same estimate as total); shares
+    // of total null when no cost, dominant leg null then too.
+    overage_ops_cost_cents_per_month:
+      Math.max(ops - poolFreeOpsPerDay, 0) / 1000 * opsRateS.value * 30,
+    overage_storage_cost_share_of_total:
+      overage / 1_000_000_000 * storageRateS.value +
+        Math.max(ops - poolFreeOpsPerDay, 0) / 1000 * opsRateS.value * 30 === 0
+        ? null
+        : overage / 1_000_000_000 * storageRateS.value /
+          (overage / 1_000_000_000 * storageRateS.value +
+            Math.max(ops - poolFreeOpsPerDay, 0) / 1000 * opsRateS.value * 30),
+    overage_ops_cost_share_of_total:
+      overage / 1_000_000_000 * storageRateS.value +
+        Math.max(ops - poolFreeOpsPerDay, 0) / 1000 * opsRateS.value * 30 === 0
+        ? null
+        : Math.max(ops - poolFreeOpsPerDay, 0) / 1000 * opsRateS.value * 30 /
+          (overage / 1_000_000_000 * storageRateS.value +
+            Math.max(ops - poolFreeOpsPerDay, 0) / 1000 * opsRateS.value * 30),
+    overage_dominant_cost_leg:
+      overage / 1_000_000_000 * storageRateS.value +
+        Math.max(ops - poolFreeOpsPerDay, 0) / 1000 * opsRateS.value * 30 === 0
+        ? null
+        : overage / 1_000_000_000 * storageRateS.value >=
+            Math.max(ops - poolFreeOpsPerDay, 0) / 1000 * opsRateS.value * 30
+          ? "storage" : "ops",
     overage_cost_summary_zh:
       overage === 0 && ops <= poolFreeOpsPerDay
         ? "无超额成本 · 免费池内"

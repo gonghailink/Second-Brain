@@ -42,6 +42,20 @@ import { DEVELOPED_ANCHOR_BAND_USD_MONTHLY, ADVANCED_ANCHOR_BAND_USD_MONTHLY } f
 // and the band mixes annual low with monthly high, so the
 // category stays needs_first_hand_check and fully-closed
 // categories remain 0/4 until a same-basis check closes it.
+//
+// Third first-hand check 2026-12-24: AI subscription official
+// pages opened directly (crawled 2026-12-23T18:12Z): ChatGPT
+// Plus $20/mo monthly, no annual billing (OpenAI Help);
+// Claude Pro $20/mo US, annual discount exists but amount not
+// disclosed on the official page (Anthropic support, updated
+// 2026-12-18; AU GST-inclusive prices excluded, not US basis);
+// Google AI Pro $19.99/mo, annual $199.99 (~$16.67/mo) with
+// 5TB (one.google.com). This closes the ai_subscription band
+// HIGH end (20) first-hand. Band low end 17 stays second-hand:
+// Google annual equiv 16.67 is first-hand and below 17, but
+// Claude annual amount is undisclosed, so the category stays
+// needs_first_hand_check and fully-closed categories remain
+// 0/4. Tax basis not yet unified (US tax mostly added).
 export const BIG_FACTORY_FIRST_HAND_CHECKS = [
   {
     vendor: "Slack", category: "team_chat", plan: "Pro",
@@ -66,6 +80,20 @@ export const BIG_FACTORY_FIRST_HAND_CHECKS = [
     source: "official_pricing_page",
     checked_at: "2026-12-23T18:06:00Z",
     closes: "team_chat_band_low_end",
+  },
+  {
+    vendor: "OpenAI/Anthropic/Google", category: "ai_subscription",
+    plan: "ChatGPT Plus / Claude Pro / Google AI Pro",
+    chatgpt_plus_monthly_usd: 20,
+    chatgpt_plus_annual_available: false,
+    claude_pro_monthly_usd: 20,
+    claude_pro_annual_amount_disclosed: false,
+    google_ai_pro_monthly_usd: 19.99,
+    google_ai_pro_annual_usd: 199.99,
+    google_ai_pro_annual_monthly_equiv_usd: 16.67,
+    source: "official_pages",
+    checked_at: "2026-12-23T18:12:00Z",
+    closes: "ai_band_high_end",
   },
 ] as const;
 export const BIG_FACTORY_REFERENCE_CATEGORIES = [

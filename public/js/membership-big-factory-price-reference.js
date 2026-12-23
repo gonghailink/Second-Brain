@@ -25,7 +25,7 @@
         throw new Error("bad_big_factory_price_reference_response");
     }
     var fh = r.first_hand_checks;
-    if (!Array.isArray(fh) || fh.length !== 2 || !fh[0] || !fh[1] ||
+    if (!Array.isArray(fh) || fh.length !== 3 || !fh[0] || !fh[1] || !fh[2] ||
         fh[0].vendor !== "Slack" || fh[0].category !== "team_chat" ||
         fh[0].monthly_usd_per_person !== 8.75 ||
         fh[0].annual_usd_per_person_monthly !== 7.25 ||
@@ -34,8 +34,15 @@
         fh[1].plan !== "Teams Essentials" ||
         fh[1].annual_usd_per_person_monthly !== 4 ||
         fh[1].source !== "official_pricing_page" ||
+        fh[2].vendor !== "OpenAI/Anthropic/Google" || fh[2].category !== "ai_subscription" ||
+        fh[2].chatgpt_plus_monthly_usd !== 20 ||
+        fh[2].claude_pro_monthly_usd !== 20 ||
+        fh[2].google_ai_pro_monthly_usd !== 19.99 ||
+        fh[2].google_ai_pro_annual_usd !== 199.99 ||
+        fh[2].source !== "official_pages" ||
+        fh[2].closes !== "ai_band_high_end" ||
         !r.first_hand_coverage ||
-        r.first_hand_coverage.checked_entries !== 2 ||
+        r.first_hand_coverage.checked_entries !== 3 ||
         r.first_hand_coverage.categories_total !== 4 ||
         r.first_hand_coverage.categories_fully_closed !== 0)
       throw new Error("bad_big_factory_price_reference_response");

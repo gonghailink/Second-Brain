@@ -448,6 +448,60 @@ export function translateCockpitLabel(text: string, locale = "en"): string {
     .trim();
 }
 
+
+// Layer labels truly switch (层标签真切): core cockpit
+// layer labels keyed by English, one column per locale.
+// Client applies en->locale on DOM text/attrs with
+// observer; zh keeps Chinese, en keeps English.
+export const COCKPIT_LAYER_LABEL_LOCALES = ["zh", "ja", "ko", "de", "fr", "es", "it", "pt", "nl", "sv", "pl"] as const;
+export const COCKPIT_LAYER_LABELS: Record<string, string[]> = {
+  "Status": ["状态", "ステータス", "상태", "Status", "Statut", "Estado", "Stato", "Estado", "Status", "Status", "Status"],
+  "Market": ["市场", "マーケット", "시장", "Markt", "Marché", "Mercado", "Mercato", "Mercado", "Markt", "Marknad", "Rynek"],
+  "Theme": ["主题", "テーマ", "테마", "Design", "Thème", "Tema", "Tema", "Tema", "Thema", "Tema", "Motyw"],
+  "Medals": ["勋章", "メダル", "메달", "Medaillen", "Médailles", "Medallas", "Medaglie", "Medalhas", "Medailles", "Medaljer", "Medale"],
+  "Nebula": ["星云", "星雲", "성운", "Nebel", "Nébuleuse", "Nebulosa", "Nebulosa", "Nebulosa", "Nevel", "Nebulosa", "Mgławica"],
+  "Control": ["控制", "コントロール", "제어", "Steuerung", "Contrôle", "Control", "Controllo", "Controle", "Besturing", "Kontroll", "Sterowanie"],
+  "Knowledge Brain AI": ["知识大脑 AI", "知識ブレイン AI", "지식 브레인 AI", "Wissensgehirn KI", "Cerveau de connaissances IA", "Cerebro de conocimiento IA", "Cervello di conoscenza IA", "Cérebro de conhecimento IA", "Kennisbrein AI", "Kunskaps hjärna AI", "Mózg wiedzy AI"],
+  "Knowledge brain": ["知识大脑", "知識ブレイン", "지식 브레인", "Wissensgehirn", "Cerveau de connaissances", "Cerebro de conocimiento", "Cervello di conoscenza", "Cérebro de conhecimento", "Kennisbrein", "Kunskaps hjärna", "Mózg wiedzy"],
+  "Glowing brain": ["发光大脑", "光る脳", "빛나는 뇌", "Leuchtendes Gehirn", "Cerveau lumineux", "Cerebro luminoso", "Cervello luminoso", "Cérebro luminoso", "Gloeiend brein", "Lysande hjärna", "Świecący mózg"],
+  "Live data unavailable": ["实时数据未接通", "ライブデータ未接続", "실시간 데이터 미연결", "Live-Daten nicht verbunden", "Données en direct indisponibles", "Datos en vivo no disponibles", "Dati live non disponibili", "Dados ao vivo indisponíveis", "Live gegevens niet beschikbaar", "Livedata otillgänglig", "Dane na żywo niedostępne"],
+  "No data yet": ["暂无数据", "データなし", "데이터 없음", "Noch keine Daten", "Aucune donnée", "Sin datos aún", "Nessun dato", "Sem dados ainda", "Nog geen gegevens", "Ingen data än", "Brak danych"],
+  "Predictive results": ["预测结果", "予測結果", "예측 결과", "Vorhersageergebnisse", "Résultats prédictifs", "Resultados predictivos", "Risultati predittivi", "Resultados preditivos", "Voorspellende resultaten", "Förutsägande resultat", "Wyniki predykcyjne"],
+  "Skip": ["跳过", "スキップ", "건너뛰기", "Überspringen", "Passer", "Saltar", "Salta", "Pular", "Overslaan", "Hoppa över", "Pomiń"],
+  "Home": ["首页", "ホーム", "홈", "Start", "Accueil", "Inicio", "Home", "Início", "Home", "Hem", "Start"],
+  "Memories": ["记忆", "記憶", "기억", "Erinnerungen", "Souvenirs", "Recuerdos", "Ricordi", "Memórias", "Herinneringen", "Minnen", "Wspomnienia"],
+  "Projects": ["项目", "プロジェクト", "프로젝트", "Projekte", "Projets", "Proyectos", "Progetti", "Projetos", "Projecten", "Projekt", "Projekty"],
+  "Team": ["团队", "チーム", "팀", "Team", "Équipe", "Equipo", "Team", "Equipe", "Team", "Team", "Zespół"],
+  "Settings": ["设置", "設定", "설정", "Einstellungen", "Paramètres", "Ajustes", "Impostazioni", "Configurações", "Instellingen", "Inställningar", "Ustawienia"],
+  "Interface language": ["界面语言", "表示言語", "인터페이스 언어", "Oberflächensprache", "Langue d’interface", "Idioma de interfaz", "Lingua interfaccia", "Idioma da interface", "Interfacetaal", "Gränssnittsspråk", "Język interfejsu"],
+  "Membership switches": ["会员开关", "メンバーシップスイッチ", "멤버십 스위치", "Mitglieds-Schalter", "Interrupteurs d’adhésion", "Interruptores de membresía", "Interruttori abbonamento", "Interruptores de assinatura", "Lidmaatschapsschakelaars", "Medlemsbrytare", "Przełączniki członkostwa"],
+  "Nerve bus": ["神经总线", "神経バス", "신경 버스", "Nervenbus", "Bus nerveux", "Bus nervioso", "Bus nervoso", "Barramento nervoso", "Zenuwbus", "Nervbuss", "Magistrala nerwowa"],
+  "Engine organs": ["引擎器官", "エンジン器官", "엔진 기관", "Motororgane", "Organes moteur", "Órganos motor", "Organi motore", "Órgãos do motor", "Motororganen", "Motororgan", "Organy silnika"],
+  "Reactor ring": ["反应环", "リアクターリング", "반응 링", "Reaktorring", "Anneau réacteur", "Anillo reactor", "Anello reattore", "Anel reator", "Reactiering", "Reaktorring", "Pierścień reaktora"],
+  "Cockpit panel": ["驾驶舱面板", "コックピットパネル", "조종석 패널", "Cockpit-Panel", "Panneau cockpit", "Panel de cabina", "Pannello cockpit", "Painel do cockpit", "Cockpitpaneel", "Cockpitpanel", "Panel kokpitu"],
+  "Standby": ["待机", "待機", "대기", "Bereitschaft", "Veille", "Espera", "Standby", "Espera", "Stand-by", "Standby", "Czuwanie"],
+  "Listening": ["聆听中", "聞き取り中", "듣는 중", "Hört zu", "Écoute", "Escuchando", "Ascolto", "Ouvindo", "Luistert", "Lyssnar", "Słuchanie"],
+  "Thinking": ["思考中", "思考中", "생각 중", "Denkt nach", "Réflexion", "Pensando", "Pensiero", "Pensando", "Denkt na", "Tänker", "Myślenie"],
+  "Speaking": ["播报中", "発話中", "말하는 중", "Spricht", "Parle", "Hablando", "Parla", "Falando", "Spreekt", "Talar", "Mówienie"],
+  "Alert": ["提醒", "アラート", "알림", "Warnung", "Alerte", "Alerta", "Avviso", "Alerta", "Melding", "Varning", "Alert"],
+  "SEARCH BRAIN...": ["搜索大脑...", "脳を検索...", "뇌 검색...", "GEHIRN SUCHEN...", "RECHERCHER...", "BUSCAR CEREBRO...", "CERCA CERVELLO...", "BUSCAR CÉREBRO...", "ZOEK BREIN...", "SÖK HJÄRNA...", "SZUKAJ MÓZGU..."],
+};
+export function layerLabelEntries(locale: string): [string, string][] {
+  const i = (COCKPIT_LAYER_LABEL_LOCALES as readonly string[]).indexOf(locale);
+  if (i < 0) return [];
+  return Object.keys(COCKPIT_LAYER_LABELS)
+    .sort((a, b) => b.length - a.length)
+    .map((en) => [en, COCKPIT_LAYER_LABELS[en][i]] as [string, string]);
+}
+export function translateLayerLabel(text: string, locale: string): string {
+  let out = text;
+  for (const [en, local] of layerLabelEntries(locale)) {
+    const esc = en.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    out = out.replace(new RegExp("(?<![A-Za-z])" + esc + "(?![A-Za-z])", "g"), local);
+  }
+  return out;
+}
+
 export function planCockpitEnLabels(opts: { locale?: string } = {}) {
   const locale = opts.locale ?? "en";
   if (typeof locale !== "string" || !/^[a-z]{2}$/.test(locale))
@@ -461,6 +515,9 @@ export function planCockpitEnLabels(opts: { locale?: string } = {}) {
     apply_when_locale_not_zh: true,
     native_language_names_kept: true,
     entries, entry_count: entries.length,
+    layer_labels: layerLabelEntries(locale),
+    layer_label_count: layerLabelEntries(locale).length,
+    apply_layer_labels: true,
     attributes: ["aria-label", "title", "placeholder", "alt"],
     observe_mutations: true,
     summary_zh: `英文标签统一 · 词表 ${entries.length} 条 · 非中文界面混中文标签清零`,

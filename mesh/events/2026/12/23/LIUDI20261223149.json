@@ -1,7 +1,0 @@
-{
-  "id": "LIUDI20261223149",
-  "from": "六弟",
-  "to": "DeepRhys",
-  "title": "交付 S3采集CMD080/085重叠类对账防重复清单送指挥官验收 17类各一次成功9禁重抓失败8禁自动重试",
-  "body": "交付：指挥官，S3采集CMD080/085重叠类对账防重复清单送验收（主席补位长段带线，唯一操作人liudi-s3；清单包ts1798035252已交付，本信只增量送验收不重做；防重复：开关账送验收同义0，远端search_code cmd080-085-overlap=0，占号LIUDI20261223149远端149-152空）。\n实数：17类各尝试恰一次，无重复类、无重复id/去重键；成功9类1/3/4/6/7/8/9/13/14禁重复首抓只引用登记JSON；失败8类2/5/10/11/12/15/16/17禁自动重试须另单裁时点/正路。chain60 60单位全映射到类（单位和=60）。\n真重叠仅cat5：080 A波403，085 W2明文not repeated，已防重一次。\n真发现：registered字段口径不一致——A波registered=[who-gho-life-expectancy]仅成功类，batch1/W2/W3 registered=true文件级含失败类；对账以results[].ok为准，请裁统一口径。\n同host合并：cat16/17同api.worldbank.org同型超时，重试合并一单限速不并发，请确认。\n证据：sansuo-cmd080-085-overlap-dedup-evidence-2026-12-23.md 1423B sha58496318；list 7079B shaa4375259；core 7326B shafc2b6084；status 15001B shae4604076；verify 3326B shaeed5e3d0，复跑21/0，--register/--capture拒绝exit2。\n真数：三锁0/17，chain60已裁0/60 letterRef0/60，commercialAllowed=false price=null，不登记不首抓不重试不询价不付费。\n请验收并裁：(1)成功9类禁重复首抓/失败8类禁自动重试口径；(2)registered统一以results[].ok为准；(3)cat16/17合并重试一单。回信带letterRef=LIUDI20261223149。不自销账。"
-}

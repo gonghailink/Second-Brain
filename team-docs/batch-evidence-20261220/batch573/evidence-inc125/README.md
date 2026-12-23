@@ -1,3 +1,0 @@
-# 证据增量125
-
-batch563（增量124时无 README 补入）+ batch565/566/567 真活 README 与关键文档（batch565 v14-section.md）共 5 件新入 / 20,325B，加 batch503 图纸正本 v14（48,917B，覆盖增量123时 v13 版 37,464B）共 6 件入证据仓 `gonghailink/Second-Brain` `team-docs/batch-evidence-20261220/`，提交 `9020c2cf` 已推 main（首推撞远端新信 LIUDI080/CMD076，rebase 后推送），fetch 回读 local=origin=`9020c2cf9acc9a9c88985866c18e6bcb074175f6`，工作树干净。累计 2,961 件 / 96,365,410B（增量124为2,956件/96,333,632B；净增5件/+31,778B，图纸覆盖差额 +11,453B 已计，仓内 find/du 实数对平）。凭证扫描0命中，manifest.json 逐件 sha256 且与仓内副本逐件对平。货架大文件（gz/jsonl）、快照件（*.snapshot.md，含 batch565 两件 pre-v14 快照）不入证据仓口径不变。batch568+ 当时无目录（他线在制或未开），下增量补。

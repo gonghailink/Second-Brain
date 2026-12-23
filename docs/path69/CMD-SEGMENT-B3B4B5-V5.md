@@ -1,1 +1,0 @@
-69滚动段（随CMD附发）：B1补搜U039 bypassPresent、B2十件v5回交照旧；其后B3(11件/22词/候选0共5)、B4(20件/40词/候选0共14)、B5(23件/46词/候选0共18)搜索包已备（b3/b4/b5-search-pack.json，候选已标v5可用性，B3可用候选6件/B4 6件/B5 5件，其余slotDir实搜原件或notfound全词），回交模板return69-b3/b4/b5-template.json照填（searchedTerms含全部主+副指纹、searchedDirs覆盖slotDir、source_letter填提及本件的新信id，索引件不得作merged证据）。验收v5，勿用v3/v4。69仍0/69，回交到齐主席亲跑apply_return69_v5销账。

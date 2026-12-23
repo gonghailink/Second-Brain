@@ -4,6 +4,10 @@ import { join } from "node:path";
 import {
   planCockpitEnLabels,
   translateCockpitLabel,
+  translateLayerLabel,
+  layerLabelEntries,
+  COCKPIT_LAYER_LABELS,
+  COCKPIT_LAYER_LABEL_LOCALES,
 } from "../../src/lib/cockpit-en-labels-core";
 
 const CJK = /[\u4e00-\u9fff]/;
@@ -78,5 +82,28 @@ describe("cockpit en labels", () => {
     expect(translateCockpitLabel("会员套餐", "en")).toContain("Membership");
     expect(planCockpitEnLabels({ locale: "english" }).ok).toBe(false);
     expect(planCockpitEnLabels({ locale: 7 as never }).ok).toBe(false);
+  });
+
+  it("layer labels truly switch per locale", () => {
+    expect(COCKPIT_LAYER_LABEL_LOCALES).toEqual(
+      ["zh","ja","ko","de","fr","es","it","pt","nl","sv","pl"]);
+    for (const vals of Object.values(COCKPIT_LAYER_LABELS))
+      expect(vals.length).toBe(11);
+    expect(translateLayerLabel("Status Market Control", "zh"))
+      .toBe("状态 市场 控制");
+    expect(translateLayerLabel("Status", "ja")).toBe("ステータス");
+    expect(translateLayerLabel("Market", "de")).toBe("Markt");
+    expect(translateLayerLabel("Status", "en")).toBe("Status");
+    expect(translateLayerLabel("StatusBar", "zh")).toBe("StatusBar");
+    const zh = planCockpitEnLabels({ locale: "zh" });
+    if (!zh.ok) throw new Error("zh ok");
+    expect(zh.apply_layer_labels).toBe(true);
+    expect(zh.layer_label_count).toBeGreaterThanOrEqual(24);
+    expect(zh.layer_labels).toContainEqual(["Status", "状态"]);
+    expect(layerLabelEntries("en")).toEqual([]);
+    const client = readFileSync(
+      join(__dirname, "../../public/js/cockpit-en-labels.js"), "utf8");
+    expect(client).toContain("makeLayerTranslator");
+    expect(client).not.toContain("zh-kept");
   });
 });

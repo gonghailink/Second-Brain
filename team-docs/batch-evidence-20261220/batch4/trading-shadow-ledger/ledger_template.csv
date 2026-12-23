@@ -1,2 +1,0 @@
-ts,signal_id,symbol,side,entry,exit,qty,fees,pnl,reason,source
-# 2026-12-20T12:00:00+08:00,SIG-001,EXAMPLE,long,100,102,1,0.1,1.9,示例行删除后使用,manual

@@ -56,6 +56,7 @@ import { planCockpitHoloInteract } from "./cockpit-holo-interact-core";
 import { planCockpitGlowBrain } from "./cockpit-glow-brain-core";
 import { planCockpitNeuralSignal } from "./cockpit-neural-signal-core";
 import { planCockpitBloomGlow } from "./cockpit-bloom-glow-core";
+import { planCockpitEnLabels } from "./cockpit-en-labels-core";
 import { planCockpitReactorRing } from "./cockpit-reactor-ring-core";
 import { planCockpitWaveformBars } from "./cockpit-waveform-bars-core";
 import { planCockpitStageColor } from "./cockpit-stage-color-core";
@@ -1961,6 +1962,15 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
           density: (str(args[0], 16) || "luxury") as never,
           motion: args[1] as never,
           reducedMotion: args[2] as never,
+        });
+      },
+
+      // English label unification （英文标签统一）: glossary
+      // translating hardcoded Chinese cockpit labels in the
+      // default-English main interface. price=null.
+      cockpit_en_labels: async (...args: unknown[]) => {
+        return planCockpitEnLabels({
+          locale: (str(args[0], 8) || "en") as never,
         });
       },
 

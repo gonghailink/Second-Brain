@@ -1,0 +1,66 @@
+import { describe, expect, it } from "vitest";
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+import {
+  planCockpitEnLabels,
+  translateCockpitLabel,
+} from "../../src/lib/cockpit-en-labels-core";
+
+const CJK = /[\u4e00-\u9fff]/;
+const NATIVE = new Set(["中文", "日本語"]);
+
+function zhSegments(): string[] {
+  const segs = new Set<string>();
+  const add = (t: string) => {
+    for (const m of t.matchAll(/[\u4e00-\u9fff][\u4e00-\u9fff0-9A-Za-z ·/：:，、（）()-]*/g)) {
+      const s = m[0].replace(/^[ ·/：:，、（）()-]+|[ ·/：:，、（）()-]+$/g, "");
+      if (s) segs.add(s);
+    }
+  };
+  const root = join(__dirname, "../..");
+  add(readFileSync(join(root, "public/index.html"), "utf8")
+    .replace(/<!--[\s\S]*?-->/g, ""));
+  for (const f of readdirSync(join(root, "public/js"))
+    .filter((x) => x.startsWith("cockpit-") && x.endsWith(".js"))) {
+    const t = readFileSync(join(root, "public/js", f), "utf8")
+      .replace(/\/\*[\s\S]*?\*\//g, "")
+      .replace(/^\s*\/\/.*$/gm, "");
+    for (const lit of t.matchAll(/"([^"\\]*(?:\\.[^"\\]*)*)"|'([^'\\]*(?:\\.[^'\\]*)*)'|`([^`\\]*(?:\\.[^`\\]*)*)`/g)) {
+      const s = lit[1] ?? lit[2] ?? lit[3] ?? "";
+      if (CJK.test(s)) add(s);
+    }
+  }
+  return [...segs];
+}
+
+describe("cockpit en labels", () => {
+  it("glossary plan ok, sorted longest-first, price null", () => {
+    const r = planCockpitEnLabels({});
+    if (!r.ok) throw new Error("expected ok");
+    expect(r.layer_name).toBe("en_labels");
+    expect(r.entry_count).toBeGreaterThanOrEqual(200);
+    expect(r.entry_count).toBe(r.entries.length);
+    expect(r.apply_when_locale_not_zh).toBe(true);
+    expect(r.native_language_names_kept).toBe(true);
+    expect(r.price).toBeNull();
+    expect(r.purchasable).toBe(false);
+    for (let i = 1; i < r.entries.length; i++)
+      expect(r.entries[i - 1][0].length).toBeGreaterThanOrEqual(r.entries[i][0].length);
+    for (const [, en] of r.entries) expect(CJK.test(en)).toBe(false);
+  });
+  it("every hardcoded Chinese cockpit label translates to zero CJK", () => {
+    const segs = zhSegments().filter((s) => !NATIVE.has(s));
+    expect(segs.length).toBeGreaterThan(300);
+    const bad = segs
+      .map((s) => [s, translateCockpitLabel(s, "en")] as const)
+      .filter(([, out]) => CJK.test(out));
+    expect(bad).toEqual([]);
+  });
+  it("zh locale kept, english untouched, garbage rejected", () => {
+    expect(translateCockpitLabel("会员套餐", "zh")).toBe("会员套餐");
+    expect(translateCockpitLabel("Status", "en")).toBe("Status");
+    expect(translateCockpitLabel("会员套餐", "en")).toContain("Membership");
+    expect(planCockpitEnLabels({ locale: "english" }).ok).toBe(false);
+    expect(planCockpitEnLabels({ locale: 7 as never }).ok).toBe(false);
+  });
+});

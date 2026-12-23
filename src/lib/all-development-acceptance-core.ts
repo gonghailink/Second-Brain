@@ -253,6 +253,30 @@ function allocationBucketsDirectOnly() {
             ) * 1e4,
           ) / 1e4
         : null,
+    // Dominant alone hides the minority side and the count margin:
+    // 67% vs 33% is 2 books vs 1, dominant twice the minority.
+    status_dominant_books: Math.max(statusReciprocalKeys.length, statusNoDeferredKeys.length),
+    status_minority:
+      statusReciprocalKeys.length === statusNoDeferredKeys.length
+        ? "tie"
+        : statusReciprocalKeys.length < statusNoDeferredKeys.length
+          ? "reciprocal"
+          : "no_deferred",
+    status_minority_books: Math.min(statusReciprocalKeys.length, statusNoDeferredKeys.length),
+    status_minority_share:
+      books.length > 0
+        ? Math.round((Math.min(statusReciprocalKeys.length, statusNoDeferredKeys.length) / books.length) * 1e4) / 1e4
+        : null,
+    status_dominant_book_margin: Math.abs(statusNoDeferredKeys.length - statusReciprocalKeys.length),
+    // Minority=0 has no finite multiple, honest null not fake infinity.
+    status_dominant_to_minority_ratio:
+      Math.min(statusReciprocalKeys.length, statusNoDeferredKeys.length) > 0
+        ? Math.round(
+            (Math.max(statusReciprocalKeys.length, statusNoDeferredKeys.length) /
+              Math.min(statusReciprocalKeys.length, statusNoDeferredKeys.length)) *
+              1e4,
+          ) / 1e4
+        : null,
     agrees_with_counts:
       statusReciprocalKeys.length === books.filter((b: any) => b.deferred_reserved_units > 0).length &&
       statusNoDeferredKeys.length === books.filter((b: any) => b.deferred_reserved_units === 0).length &&
@@ -291,7 +315,27 @@ function allocationBucketsDirectOnly() {
             deferredReciprocalStatusAgreement.status_no_deferred_share -
               deferredReciprocalStatusAgreement.status_reciprocal_share,
           ),
-      ) < 2e-4,
+      ) < 2e-4 &&
+      deferredReciprocalStatusAgreement.status_dominant_books +
+        deferredReciprocalStatusAgreement.status_minority_books ===
+        books.length &&
+      deferredReciprocalStatusAgreement.status_dominant_book_margin ===
+        deferredReciprocalStatusAgreement.status_dominant_books -
+          deferredReciprocalStatusAgreement.status_minority_books &&
+      deferredReciprocalStatusAgreement.status_minority_share !== null &&
+      Math.abs(
+        deferredReciprocalStatusAgreement.status_dominant_share +
+          deferredReciprocalStatusAgreement.status_minority_share -
+          1,
+      ) < 2e-4 &&
+      (deferredReciprocalStatusAgreement.status_minority_books > 0
+        ? deferredReciprocalStatusAgreement.status_dominant_to_minority_ratio !== null &&
+          Math.abs(
+            deferredReciprocalStatusAgreement.status_dominant_to_minority_ratio -
+              deferredReciprocalStatusAgreement.status_dominant_books /
+                deferredReciprocalStatusAgreement.status_minority_books,
+          ) < 2e-4
+        : deferredReciprocalStatusAgreement.status_dominant_to_minority_ratio === null),
     summary: {
       agent_channel_share_of_recognized: 0,
       platform_share_of_agent_pct: null,

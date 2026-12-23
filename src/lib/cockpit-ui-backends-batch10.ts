@@ -20,6 +20,7 @@ import { planTierPricingTable } from "./tier-pricing-table-core";
 import { planTencentTierFusion, TENCENT_TIER_SWITCHES } from "./tencent-tier-fusion-core";
 import { planSellFunctionDataSecret } from "./sell-function-data-secret-core";
 import { planGroupQuota } from "./group-quota-core";
+import { planPackageAlignment } from "./package-alignment-core";
 import { planPriceAdjustment } from "./price-adjustment-core";
 import { planDataSourceTier } from "./data-source-tier-core";
 import { planVanityPrestige } from "./vanity-prestige-core";
@@ -898,6 +899,14 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
       // launch vs big-factory reference, raise only after
       // users rooted + scale, approval-gated. Read-only,
       // price=null.
+      // Package complete-alignment acceptance (掌舵人
+      // 2026-12-23): cross-checks all package faces.
+      // Read-only, price=null.
+      package_alignment: async (...args: unknown[]) => {
+        ctxOf(args);
+        return planPackageAlignment();
+      },
+
       price_adjustment: async (...args: unknown[]) => {
         ctxOf(args);
         return planPriceAdjustment();

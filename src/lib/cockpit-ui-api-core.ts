@@ -53,7 +53,7 @@ export const UI_WHITELIST: Record<string, readonly string[]> = {
   "health": ["check", "weather", "get_sound_pref", "set_sound_pref", "audit_log"],
   "junshi": ["assess", "audit_log"],
   "matrix-social": ["create_group", "add_member", "remove_member", "post", "audit_log"],
-  "membership-switch": ["can_use", "panel", "package_area", "place_order", "cancel_order", "expire_stale_pending_orders", "my_orders", "storage_quota", "storage_stickiness", "capacity_pool", "region_pricing", "price_feel", "price_anchor", "tier_pricing_table", "virtual_shop_ads", "tier_access", "matrix_group_chat", "tencent_tier_fusion", "sell_function_data_secret", "price_adjustment", "data_source_tier", "vanity_prestige", "repo_provision", "deletion_lifecycle", "payment_event", "set_entitlement", "set_data_permission", "audit_log", "group_quota"],
+  "membership-switch": ["can_use", "panel", "package_area", "place_order", "cancel_order", "expire_stale_pending_orders", "my_orders", "storage_quota", "storage_stickiness", "capacity_pool", "region_pricing", "price_feel", "price_anchor", "tier_pricing_table", "virtual_shop_ads", "tier_access", "matrix_group_chat", "tencent_tier_fusion", "sell_function_data_secret", "price_adjustment", "package_alignment", "data_source_tier", "vanity_prestige", "repo_provision", "deletion_lifecycle", "payment_event", "set_entitlement", "set_data_permission", "audit_log", "group_quota"],
   "notification": ["notify", "list_inbox", "ack", "unread", "set_pref", "audit_log"],
   "semantic-column": ["search"],
   "user-data-sovereignty": ["put", "read_raw", "export", "set_consent", "aggregate", "audit_log"],

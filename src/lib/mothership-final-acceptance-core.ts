@@ -129,7 +129,14 @@ export function evaluateMothershipFinalAcceptance(
     settled_count: close.settled_count,
     pending_count: PENDING.length,
     pending: [...PENDING],
+    // Chinese pending/blocker names pass through the mothership
+    // close verdict single-source: this top face dropped them,
+    // frontend hardcoded 部署/定价/付费/通话 and never named
+    // why deploy is blocked.
+    pending_zh: [...close.pending_zh],
     blockers: [...close.blockers],
+    blocker_count: close.blocker_count,
+    blockers_zh: close.blockers_zh,
     income_sample: true,
     // Candidate body beside the flag at the top face too: flag
     // alone hid 40/30/20/10/0 (candidate, not final定版).

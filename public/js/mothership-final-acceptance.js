@@ -31,7 +31,9 @@
     if(r.can_deploy!==false||r.can_open_income!==false||r.sellable!==0||r.transactions!==0)throw new Error("bad_mothership_final_acceptance_response");
     if(JSON.stringify(r.pending)!==JSON.stringify(["deployment","final_price","payment_opening","call_opening"]))throw new Error("bad_mothership_final_acceptance_response");
     if(!(r.settled_count>=8)||r.pending_count!==4)throw new Error("bad_mothership_final_acceptance_response");
-    if(!Array.isArray(r.blockers)||r.blockers.length<1)throw new Error("bad_mothership_final_acceptance_response");
+    if(JSON.stringify(r.pending_zh)!==JSON.stringify(["部署","定价","付费","通话"]))throw new Error("bad_mothership_final_acceptance_response");
+    if(!Array.isArray(r.blockers)||r.blockers.length<1||r.blocker_count!==r.blockers.length)throw new Error("bad_mothership_final_acceptance_response");
+    if(r.blockers_zh!=="部署阻断"+r.blockers.length+"项 · 全部开发完并经掌舵人点头前不部署")throw new Error("bad_mothership_final_acceptance_response");
     if(!Array.isArray(r.checks)||r.checks.map(function(c){return c&&c.name;}).join()!==CHECK_ORDER.join()||r.checks.some(function(c){return !c||c.pass!==true;}))throw new Error("bad_mothership_final_acceptance_response");
     if(r.shares_are_candidate_not_final!==true||JSON.stringify(r.candidate_shares)!==JSON.stringify({running_costs:40,development_token:30,survival_reserve:20,owner_living_small_share:10,cashout:0}))throw new Error("bad_mothership_final_acceptance_response");
     return r;
@@ -41,7 +43,7 @@
   function renderMothershipFinalAcceptance(r){
     validateMothershipFinalAcceptance(r);
     var rows=r.checks.map(function(c){return "<li>"+esc(CHECK_ZH[c.name]||"未知核查")+" · 过</li>";}).join("");
-    return '<div class="mothership-final-acceptance"><h3>母舰总验收</h3><p>记录 '+esc(r.record_date)+' · 已收尾 '+esc(r.settled_count)+' 件 · 待掌舵人 '+esc(r.pending_count)+' 件（部署/定价/付费/通话）· 总验收过 · 候选份额运行40%/开发30%/储备20%/店主10%/套现0%(候选未定版) · 未部署, 价格待定</p><ul>'+rows+"</ul></div>";
+    return '<div class="mothership-final-acceptance"><h3>母舰总验收</h3><p>记录 '+esc(r.record_date)+' · 已收尾 '+esc(r.settled_count)+' 件 · 待掌舵人 '+esc(r.pending_count)+' 件（'+esc(r.pending_zh.join("/"))+'）· '+esc(r.blockers_zh)+' · 总验收过 · 候选份额运行40%/开发30%/储备20%/店主10%/套现0%(候选未定版) · 未部署, 价格待定</p><ul>'+rows+"</ul></div>";
   }
   async function callMothershipFinalAcceptance(fetchFn){
     var res=await fetchFn("/cockpit/api/call",{

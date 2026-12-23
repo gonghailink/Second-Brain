@@ -104,4 +104,53 @@ describe("membership order history frontend", () => {
       html.indexOf("cockpit-membership-packages-wrap"),
     );
   });
+
+  it("pending row wires cancel button, settled rows do not", () => {
+    const html = client.renderOrders([
+      order(),
+      order({ order_id: "ord-2", status: "fulfilled", pending_expires_at: null }),
+      order({ order_id: "ord-3", status: "cancelled", pending_expires_at: null }),
+    ]);
+    expect(html).toContain('data-cancel-order="ord-1"');
+    expect(html).toContain("取消订单");
+    expect(html).not.toContain('data-cancel-order="ord-2"');
+    expect(html).not.toContain('data-cancel-order="ord-3"');
+  });
+
+  it("callCancelOrder posts membership-switch/cancel_order, fail-closed bad payload", async () => {
+    let body: any;
+    const fakeFetch = async (_url: string, init: any) => {
+      body = JSON.parse(init.body);
+      return { ok: true, json: async () => ({ ok: true, result: { ok: true, order_id: "ord-1", status: "cancelled", price: null } }) };
+    };
+    const r = await client.callCancelOrder(fakeFetch, "ord-1");
+    expect(body).toEqual({ column: "membership-switch", method: "cancel_order", args: ["ord-1"] });
+    expect(r.status).toBe("cancelled");
+    const bad = (result: unknown) => async () => ({ ok: true, json: async () => ({ ok: true, result }) });
+    await expect(client.callCancelOrder(bad({ ok: true, order_id: "ord-1", status: "cancelled", price: 100 }), "ord-1")).rejects.toThrow("bad_cancel_order_response");
+    await expect(client.callCancelOrder(bad({ ok: true, order_id: "ord-9", status: "cancelled", price: null }), "ord-1")).rejects.toThrow("bad_cancel_order_response");
+    await expect(client.callCancelOrder(fakeFetch, "")).rejects.toThrow("bad_cancel_order_response");
+  });
+
+  it("mount click on cancel button cancels then refreshes list", async () => {
+    const calls: any[] = [];
+    let handler: any;
+    const el: any = { innerHTML: "", addEventListener: (_t: string, fn: any) => { handler = fn; } };
+    const msg = { textContent: "" };
+    const fakeFetch = async (_url: string, init: any) => {
+      const body = JSON.parse(init.body); calls.push(body.method);
+      const result = body.method === "cancel_order"
+        ? { ok: true, order_id: "ord-1", status: "cancelled", price: null }
+        : { ok: true, orders: calls.length > 1 ? [order({ status: "cancelled", pending_expires_at: null })] : [order()], price: null };
+      return { ok: true, json: async () => ({ ok: true, result }) };
+    };
+    await client.mount(el, msg, fakeFetch);
+    expect(el.innerHTML).toContain('data-cancel-order="ord-1"');
+    const btn = { dataset: { cancelOrder: "ord-1" }, disabled: false, closest: () => btn };
+    await handler({ target: btn });
+    expect(calls).toEqual(["my_orders", "cancel_order", "my_orders"]);
+    expect(el.innerHTML).toContain("已取消");
+    expect(el.innerHTML).not.toContain("data-cancel-order");
+    expect(msg.textContent).toContain("已取消");
+  });
 });

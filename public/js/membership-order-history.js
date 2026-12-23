@@ -4,7 +4,9 @@
 // own orders (backend session-scopes it). price=null rows render
 // 价格待定; a malformed payload (non-array orders, non-null price,
 // missing id/status) is refused whole — fail-closed, no fake rows.
-// No polling, no keys, read-only.
+// Pending rows wire the backend cancel_order face (own pending
+// only, price=null, no money moves); settled rows get no button.
+// No polling, no keys.
 (function () {
   "use strict";
   var FEATURE_ZH = {
@@ -78,6 +80,33 @@
     validateOrders(j.result);
     return j.result;
   }
+  function validateCancel(result, orderId) {
+    if (
+      !result ||
+      result.ok !== true ||
+      result.order_id !== orderId ||
+      result.status !== "cancelled" ||
+      result.price !== null
+    )
+      throw new Error("bad_cancel_order_response");
+    return result;
+  }
+  async function callCancelOrder(fetchFn, orderId) {
+    if (typeof orderId !== "string" || !orderId)
+      throw new Error("bad_cancel_order_response");
+    var res = await fetchFn("/cockpit/api/call", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        column: "membership-switch",
+        method: "cancel_order",
+        args: [orderId],
+      }),
+    });
+    var j = await res.json();
+    if (!j.ok) throw new Error(j.reason || res.status);
+    return validateCancel(j.result, orderId);
+  }
   function renderOrders(orders) {
     if (!orders || !orders.length)
       return '<div class="row"><span>暂无订单</span></div>';
@@ -101,14 +130,44 @@
           (o.status === "fulfilled" ? "lit" : "lock") +
           '">' +
           esc(status) +
-          '</span> <span class="digest-note">价格待定</span></span></div>'
+          '</span> <span class="digest-note">价格待定</span>' +
+          (o.status === "pending"
+            ? ' <button type="button" class="btn" data-cancel-order="' +
+              esc(o.order_id) +
+              '">取消订单</button>'
+            : "") +
+          "</span></div>"
         );
       })
       .join("");
   }
   async function mount(el, msgEl, fetchFn) {
+    var f = fetchFn || fetch;
+    if (el && typeof el.addEventListener === "function" && !el.__cancelWired) {
+      el.__cancelWired = true;
+      el.addEventListener("click", async function (ev) {
+        var btn =
+          ev && ev.target && typeof ev.target.closest === "function"
+            ? ev.target.closest("[data-cancel-order]")
+            : null;
+        if (!btn || btn.disabled) return;
+        var orderId = btn.dataset && btn.dataset.cancelOrder;
+        if (!orderId) return;
+        btn.disabled = true;
+        try {
+          await callCancelOrder(f, orderId);
+          if (msgEl) msgEl.textContent = "订单已取消";
+          await mount(el, msgEl, f);
+          if (msgEl) msgEl.textContent = "订单已取消";
+        } catch (e) {
+          btn.disabled = false;
+          if (msgEl)
+            msgEl.textContent = "取消失败 fail-closed：" + e.message;
+        }
+      });
+    }
     try {
-      var r = await callMyOrders(fetchFn || fetch);
+      var r = await callMyOrders(f);
       el.innerHTML = renderOrders(r.orders);
       return r;
     } catch (e) {
@@ -120,6 +179,8 @@
   }
   var api = {
     callMyOrders: callMyOrders,
+    callCancelOrder: callCancelOrder,
+    validateCancel: validateCancel,
     renderOrders: renderOrders,
     validateOrders: validateOrders,
     fmtTime: fmtTime,

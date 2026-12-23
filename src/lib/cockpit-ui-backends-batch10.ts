@@ -60,6 +60,7 @@ import { planCockpitBodyLightup } from "./cockpit-body-lightup-core";
 import { planCockpitBodySound } from "./cockpit-body-sound-core";
 import { planCockpitBodyStardust } from "./cockpit-body-stardust-core";
 import { planCockpitBodyMotion } from "./cockpit-body-motion-core";
+import { planCockpitGlassPanel } from "./cockpit-glass-panel-core";
 import { planCockpitBodyTypography } from "./cockpit-body-typography-core";
 import { planCockpitBodyEvolution } from "./cockpit-body-evolution-core";
 import { planCockpitBrand } from "./cockpit-brand-core";
@@ -1996,6 +1997,18 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         ctxOf(args);
         return planCockpitBodyEvolution({
           enableReserved: args[0] as never,
+        });
+      },
+
+      // Chamfered glass HUD panel (切角玻璃面板):
+      // cut-corner glass button overlays, scan on open.
+      // price=null.
+      cockpit_glass_panel: async (...args: unknown[]) => {
+        ctxOf(args);
+        return planCockpitGlassPanel({
+          density: (str(args[0], 16) || "luxury") as never,
+          motion: args[1] as never,
+          reducedMotion: args[2] as never,
         });
       },
 

@@ -314,3 +314,33 @@ describe("tier config price monotonicity across unpriced middle tier", () => {
     expect(set(r2.config, "medium:monthly_cents", 4000).ok).toBe(true);
   });
 });
+
+describe("tier config audit signature: no invisible/bidi spoofing chars", () => {
+  it("actor/reason with bidi, zero-width, C1 or soft-hyphen chars refused at write", () => {
+    const c = defaultTierConfig();
+    for (const extra of [
+      { actor: "own\u202eer" }, { actor: "own\u200ber" },
+      { actor: "\ufeffowner" }, { actor: "own\u2066er\u2069" },
+      { actor: "own\u0085er" }, { reason: "改\u00ad数值" },
+      { reason: "改\u061c数值" }, { actor: "own\u200fer" },
+    ]) {
+      expect(set(c, "medium:iot_device_quota", 8, extra).ok).toBe(false);
+    }
+    // Ordinary Chinese/ASCII signature still passes.
+    expect(set(c, "medium:iot_device_quota", 8, { actor: "掌舵人 owner-1" }).ok).toBe(true);
+  });
+
+  it("stored audit with spoofing signature fails validation", () => {
+    const r = set(defaultTierConfig(), "medium:iot_device_quota", 8);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    for (const mutate of [
+      (a: any) => { a.actor = "own\u202eer"; },
+      (a: any) => { a.reason = "改\u200b数值"; },
+    ]) {
+      const bad = JSON.parse(JSON.stringify(r.config));
+      mutate(bad.audit[0]);
+      expect(validateTierConfig(bad).ok).toBe(false);
+    }
+  });
+});

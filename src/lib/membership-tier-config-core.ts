@@ -156,9 +156,14 @@ function unpadded(v: unknown): boolean {
 // rendering/log lines, unbounded length bloats the audit row.
 // Same bound as flexible-pricing attribution (<=500, no
 // control chars), fail-closed at write and on stored replay.
+// Invisible/bidi format chars (zero-width, bidi overrides and
+// isolates, BOM, soft hyphen, Arabic letter mark) and C1
+// controls are also refused: they let a signature render as a
+// different actor than the stored bytes (spoofing), e.g.
+// "own<U+202E>er" displays reversed in the admin summary.
 function attribution(v: unknown): boolean {
   return unpadded(v) && (v as string).length <= 500 &&
-    !/[\u0000-\u001f\u007f]/.test(v as string);
+    !/[\u0000-\u001f\u007f-\u009f\u00ad\u061c\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff]/.test(v as string);
 }
 
 export function validateTierConfig(

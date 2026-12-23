@@ -20,6 +20,21 @@ import { planRevenueSameLedger } from "./revenue-same-ledger-core";
 import { planRevenueRenewalLedger } from "./revenue-renewal-ledger-core";
 
 const PENDING = ["deployment", "final_price", "payment_opening", "call_opening"];
+// Each listed face is bound to exactly one verdict check:
+// the ten-face list can never drift from the checks that
+// actually ran (a dropped face check fails ten_faces_listed).
+const FACE_CHECKS = [
+  { face: "all_development_close", check: "all_development_close_pass" },
+  { face: "mothership_final_acceptance", check: "mothership_final_pass" },
+  { face: "progress_alignment_acceptance", check: "progress_alignment_pass" },
+  { face: "revenue_total_acceptance", check: "revenue_total_honest" },
+  { face: "membership_cockpit_close_check", check: "membership_cockpit_ops_wired" },
+  { face: "membership_close", check: "membership_close_pass" },
+  { face: "revenue_true_close", check: "revenue_true_close_accepted" },
+  { face: "cockpit_close_total_acceptance", check: "cockpit_close_total_pass" },
+  { face: "revenue_same_ledger", check: "revenue_same_ledger_monthly" },
+  { face: "revenue_renewal_ledger", check: "revenue_renewal_ledger_monthly" },
+];
 const FACES = [
   "all_development_close",
   "mothership_final_acceptance",
@@ -152,13 +167,7 @@ export function evaluateAllDevelopmentAcceptance(
             JSON.stringify(["final_price", "payment_opening", "deployment"]),
         ),
     },
-    {
-      name: "ten_faces_listed",
-      pass:
-        FACES.length === 10 && new Set(FACES).size === 10 &&
-        FACES.includes("revenue_same_ledger") &&
-        FACES.includes("revenue_renewal_ledger"),
-    },
+    { name: "ten_faces_listed", pass: false },
     {
       name: "record_fresh_not_stale",
       pass:
@@ -200,6 +209,18 @@ export function evaluateAllDevelopmentAcceptance(
         sameLedger.price === null && renewalLedger.price === null,
     },
   ];
+  const tenFaces = checks.find((c) => c.name === "ten_faces_listed");
+  if (tenFaces) {
+    tenFaces.pass =
+      FACES.length === 10 && new Set(FACES).size === 10 &&
+      FACE_CHECKS.length === 10 &&
+      FACE_CHECKS.every((fc, i) => fc.face === FACES[i]) &&
+      new Set(FACE_CHECKS.map((fc) => fc.check)).size === 10 &&
+      FACE_CHECKS.every(
+        (fc) => checks.filter((c) => c.name === fc.check && c.pass).length === 1,
+      ) &&
+      new Set(checks.map((c) => c.name)).size === checks.length;
+  }
   const pass = checks.every((c) => c.pass);
   return {
     ok: true as const,
@@ -207,6 +228,7 @@ export function evaluateAllDevelopmentAcceptance(
     aligned: pass,
     development_complete: pass && close.development_complete,
     faces: [...FACES],
+    face_checks: FACE_CHECKS.map((fc) => ({ ...fc })),
     record_date: close.record_date,
     settled_count: close.settled_count,
     pending_count: PENDING.length,

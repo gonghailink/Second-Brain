@@ -12,7 +12,12 @@
     if(JSON.stringify(r.faces)!==JSON.stringify(["all_development_close","mothership_final_acceptance","progress_alignment_acceptance","revenue_total_acceptance","membership_cockpit_close_check","membership_close","revenue_true_close","cockpit_close_total_acceptance","revenue_same_ledger","revenue_renewal_ledger"]))throw new Error("bad_all_development_acceptance_response");
     if(!(r.settled_count>=8)||r.pending_count!==4)throw new Error("bad_all_development_acceptance_response");
     if(!Array.isArray(r.blockers)||r.blockers.length<1)throw new Error("bad_all_development_acceptance_response");
+    if(JSON.stringify(r.face_checks)!==JSON.stringify([{face:"all_development_close",check:"all_development_close_pass"},{face:"mothership_final_acceptance",check:"mothership_final_pass"},{face:"progress_alignment_acceptance",check:"progress_alignment_pass"},{face:"revenue_total_acceptance",check:"revenue_total_honest"},{face:"membership_cockpit_close_check",check:"membership_cockpit_ops_wired"},{face:"membership_close",check:"membership_close_pass"},{face:"revenue_true_close",check:"revenue_true_close_accepted"},{face:"cockpit_close_total_acceptance",check:"cockpit_close_total_pass"},{face:"revenue_same_ledger",check:"revenue_same_ledger_monthly"},{face:"revenue_renewal_ledger",check:"revenue_renewal_ledger_monthly"}]))throw new Error("bad_all_development_acceptance_response");
     if(!Array.isArray(r.checks)||r.checks.length<17||r.checks.some(function(c){return !c||c.pass!==true;}))throw new Error("bad_all_development_acceptance_response");
+    var names=r.checks.map(function(c){return c.name;});
+    if(new Set(names).size!==names.length)throw new Error("bad_all_development_acceptance_response");
+    if(r.face_checks.some(function(fc){return names.filter(function(n){return n===fc.check;}).length!==1;}))throw new Error("bad_all_development_acceptance_response");
+    if(names.filter(function(n){return n==="ten_faces_listed";}).length!==1)throw new Error("bad_all_development_acceptance_response");
     return r;
   }
   function renderAllDevelopmentAcceptance(r){

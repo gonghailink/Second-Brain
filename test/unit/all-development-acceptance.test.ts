@@ -18,6 +18,18 @@ describe("all development acceptance 全部开发验收 (price=null)", () => {
     expect(r.sellable).toBe(0); expect(r.transactions).toBe(0);
     expect(r.pending).toEqual(["deployment", "final_price", "payment_opening", "call_opening"]);
     expect(r.faces).toEqual(["all_development_close", "mothership_final_acceptance", "progress_alignment_acceptance", "revenue_total_acceptance", "membership_cockpit_close_check", "membership_close", "revenue_true_close", "cockpit_close_total_acceptance", "revenue_same_ledger", "revenue_renewal_ledger"]);
+    expect(r.face_checks).toEqual([
+      { face: "all_development_close", check: "all_development_close_pass" },
+      { face: "mothership_final_acceptance", check: "mothership_final_pass" },
+      { face: "progress_alignment_acceptance", check: "progress_alignment_pass" },
+      { face: "revenue_total_acceptance", check: "revenue_total_honest" },
+      { face: "membership_cockpit_close_check", check: "membership_cockpit_ops_wired" },
+      { face: "membership_close", check: "membership_close_pass" },
+      { face: "revenue_true_close", check: "revenue_true_close_accepted" },
+      { face: "cockpit_close_total_acceptance", check: "cockpit_close_total_pass" },
+      { face: "revenue_same_ledger", check: "revenue_same_ledger_monthly" },
+      { face: "revenue_renewal_ledger", check: "revenue_renewal_ledger_monthly" },
+    ]);
     expect(r.checks.length).toBeGreaterThanOrEqual(17);
     expect(r.checks.every((c: any) => c.pass === true)).toBe(true);
     const names = r.checks.map((c: any) => c.name);
@@ -47,6 +59,9 @@ describe("all development acceptance 全部开发验收 (price=null)", () => {
     expect(() => client.validateAllDevelopmentAcceptance({ ...r, acceptance_pass: false })).toThrow();
     expect(() => client.validateAllDevelopmentAcceptance({ ...r, pending: [] })).toThrow();
     expect(() => client.validateAllDevelopmentAcceptance({ ...r, faces: r.faces.slice(0, 8) })).toThrow();
+    expect(() => client.validateAllDevelopmentAcceptance({ ...r, face_checks: r.face_checks.slice(0, 9) })).toThrow();
+    expect(() => client.validateAllDevelopmentAcceptance({ ...r, checks: r.checks.filter((c: any) => c.name !== "revenue_renewal_ledger_monthly").concat([{ name: "filler", pass: true }]) })).toThrow();
+    expect(() => client.validateAllDevelopmentAcceptance({ ...r, checks: r.checks.concat([{ name: "ten_faces_listed", pass: true }]) })).toThrow();
     const html = readFileSync("public/index.html", "utf8");
     expect(html).toContain('id="all-development-acceptance"');
     expect(html).toContain('src="js/all-development-acceptance.js" defer');

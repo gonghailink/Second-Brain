@@ -1128,6 +1128,21 @@ export function meterCapacityPool(input: {
         : Math.max(Math.ceil((overage / 1_000_000_000 * storageRateS.value +
             Math.max(ops - poolFreeOpsPerDay, 0) / 1000 * opsRateS.value * 30) /
           (monthlyRevenueCents / byTier.expanded)) - byTier.expanded, 0),
+    // Additional-needed clamps at 0 once covered: exactly
+    // break-even and several repos of churn headroom read
+    // identical. Signed margin = expanded - break-even count
+    // (negative = shortfall repos, mirror of additional);
+    // revenue unknown / no paid repos / zero revenue honest
+    // null, no cost margin is every expanded repo.
+    overage_expanded_repo_margin:
+      overage / 1_000_000_000 * storageRateS.value +
+        Math.max(ops - poolFreeOpsPerDay, 0) / 1000 * opsRateS.value * 30 === 0
+        ? byTier.expanded
+        : monthlyRevenueCents === null || byTier.expanded === 0 ||
+            monthlyRevenueCents === 0 ? null
+        : byTier.expanded - Math.ceil((overage / 1_000_000_000 * storageRateS.value +
+            Math.max(ops - poolFreeOpsPerDay, 0) / 1000 * opsRateS.value * 30) /
+          (monthlyRevenueCents / byTier.expanded)),
     overage_income_coverage_summary_zh:
       overage / 1_000_000_000 * storageRateS.value +
         Math.max(ops - poolFreeOpsPerDay, 0) / 1000 * opsRateS.value * 30 === 0

@@ -266,6 +266,22 @@ export function planPackagePage(input: PackagePageInput = {}) {
     recommended_tier_zh: cards.find((c) => c.recommended)
       ? `推荐套餐：${cards.find((c) => c.recommended)!.label_zh}`
       : null,
+    // Recommendation distance was named nowhere: a free user
+    // is recommended medium while the next tier is entry, so
+    // the recommendation silently skips a tier. Derive from
+    // the card badge single source — distance above current,
+    // naming skipped tiers; honestly null with no badge.
+    recommended_tiers_above: cards.findIndex((c) => c.recommended) >= 0
+      ? cards.findIndex((c) => c.recommended) - current_index
+      : null,
+    recommended_tiers_above_zh: (() => {
+      const rec = cards.findIndex((c) => c.recommended);
+      if (rec < 0) return null;
+      const dist = rec - current_index;
+      if (dist === 1) return "推荐套餐即下一档";
+      const skipped = cards.slice(current_index + 1, rec).map((c) => c.label_zh).join("、");
+      return `推荐套餐在当前之上${dist}档（跳过${skipped}）`;
+    })(),
     // Next tier was named nowhere: a free user is recommended
     // medium yet the adjacent entry tier never appears as the
     // upgrade path, and advanced gets no "already highest".

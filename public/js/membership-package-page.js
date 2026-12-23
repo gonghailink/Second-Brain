@@ -56,7 +56,7 @@
   // discount on the envelope or a card, cta/checklist/band/
   // annual extras must fail closed, never ride beside
   // price=null. Numeric values stay unpinned (改数值不发版).
-  var TOP_KEYS = "ok,state,state_zh,config_invalid_reason,config_invalid_reason_zh,summary_zh,current_tier,current_tier_zh,recommended_tier,recommended_tier_zh,next_tier,next_tier_zh,tiers_above_current,tiers_above_current_zh,tiers_below_current,tiers_below_current_zh,cards,annual,billing_terms,billing_terms_zh,addons_heading_zh,addon_count,addons_summary_zh,addons,config_version,config_version_zh,config_valid,price,purchasable,sellable";
+  var TOP_KEYS = "ok,state,state_zh,config_invalid_reason,config_invalid_reason_zh,summary_zh,current_tier,current_tier_zh,recommended_tier,recommended_tier_zh,recommended_tiers_above,recommended_tiers_above_zh,next_tier,next_tier_zh,tiers_above_current,tiers_above_current_zh,tiers_below_current,tiers_below_current_zh,cards,annual,billing_terms,billing_terms_zh,addons_heading_zh,addon_count,addons_summary_zh,addons,config_version,config_version_zh,config_valid,price,purchasable,sellable";
   var CARD_KEYS = "tier,label_zh,audience_zh,audience_line_zh,capacity_label,storage_quota_bytes,iot_device_quota,group_quota,data_source_quota,data_mode,data_line_zh,quota_line_zh,candidate_anchor_band_usd_monthly,anchor_line_zh,anchor_is_final_price,checklist,checklist_line_zh,recommended,is_current,relation_zh,vs_current_line_zh,cta,price,purchasable";
   function validatePackagePage(r) {
     if (!r || Object.keys(r).join(",") !== TOP_KEYS ||
@@ -134,6 +134,16 @@
       (r.current_tier === "free" || r.current_tier === "entry");
     if (r.recommended_tier !== (recommend ? "medium" : null) ||
         r.recommended_tier_zh !== (recommend ? "推荐套餐：中级档" : null)) bad();
+    // Recommended distance mirrors the backend badge
+    // derivation exact against current_tier: free is
+    // recommended medium two tiers up, skipping entry — a
+    // tampered distance hiding the skip fails closed; no
+    // recommendation honestly null.
+    var REC_DIST = { free: [2, "推荐套餐在当前之上2档（跳过入门档）"],
+      entry: [1, "推荐套餐即下一档"], medium: [null, null], advanced: [null, null] };
+    var recDist = r.config_valid === true ? REC_DIST[r.current_tier] : [null, null];
+    if (r.recommended_tiers_above !== recDist[0] ||
+        r.recommended_tiers_above_zh !== recDist[1]) bad();
     // Next tier mirrors the backend card-order derivation
     // exact against current_tier: the adjacent upgrade path
     // (free→entry even though medium is recommended), or
@@ -370,6 +380,7 @@
       '<div class="package-state">' + esc(r.state_zh) + "</div>" +
       '<div class="current-tier">' + esc(r.current_tier_zh) + "</div>" +
       (r.recommended_tier_zh ? '<div class="recommended-tier">' + esc(r.recommended_tier_zh) + "</div>" : "") +
+      (r.recommended_tiers_above_zh ? '<div class="recommended-distance">' + esc(r.recommended_tiers_above_zh) + "</div>" : "") +
       '<div class="next-tier">' + esc(r.next_tier_zh) + "</div>" +
       '<div class="tiers-above">' + esc(r.tiers_above_current_zh) + "</div>" +
       '<div class="tiers-below">' + esc(r.tiers_below_current_zh) + "</div>" +

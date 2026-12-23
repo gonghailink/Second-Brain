@@ -85,6 +85,16 @@ export function planAutoTier(input: {
   // charged as if it extended expiry. Undated: null.
   let upgrade_term_days: number | null = null;
   let upgrade_overlap_days: number | null = null;
+  // Overlap share of the paid term (round4, added share is the
+  // exact complement so the pair sums to 1) plus fully-
+  // overlapped naming: overlap days alone left consumers to
+  // divide and judge whether a paid term added nothing at
+  // all — the honoured summary hid a fully overlapped term.
+  // Undated/non-upgrade: honest null.
+  let upgrade_overlap_share: number | null = null;
+  let upgrade_added_share: number | null = null;
+  let upgrade_fully_overlapped: boolean | null = null;
+  let upgrade_overlap_zh: string | null = null;
   let grace_ends_at: string | null = null;
   let reminder_days: number | null = null;
   let grace_days: number | null = null;
@@ -277,6 +287,11 @@ export function planAutoTier(input: {
       upgrade_added_days = expiry_days_from_now - previous_remaining_days;
       upgrade_term_days = wholeDays(now_at, fromNow);
       upgrade_overlap_days = upgrade_term_days - upgrade_added_days;
+      upgrade_overlap_share = Math.round((upgrade_overlap_days / upgrade_term_days) * 10000) / 10000;
+      upgrade_added_share = Math.round((1 - upgrade_overlap_share) * 10000) / 10000;
+      upgrade_fully_overlapped = upgrade_overlap_days === upgrade_term_days;
+      upgrade_overlap_zh = upgrade_fully_overlapped ? "新时效全重叠"
+        : upgrade_overlap_days > 0 ? "新时效部分重叠" : "新时效无重叠";
       deriveReminderGrace(new_expires_at, now_at);
     }
   } else if (input.event === "refund" || input.event === "expire") {
@@ -370,6 +385,10 @@ export function planAutoTier(input: {
     upgrade_added_days,
     upgrade_term_days,
     upgrade_overlap_days,
+    upgrade_overlap_share,
+    upgrade_added_share,
+    upgrade_fully_overlapped,
+    upgrade_overlap_zh,
     lapsed_days,
     expiry_reminder_at,
     expiry_reminder_due_now,
@@ -382,7 +401,7 @@ export function planAutoTier(input: {
     reminder_days: new_expires_at ? reminder_days : null,
     grace_days: new_expires_at ? grace_days : null,
     summary_zh: new_expires_at && grace_ends_at
-      ? `${input.event === "renew" ? "续费" : "升级"}后到期 ${new_expires_at.slice(0, 10)}${previous_term_honoured ? "（已付时效保留）" : upgrade_overlap_days ? `（与已付时效重叠${upgrade_overlap_days}天）` : ""}，${expiry_reminder_due_now ? "立即提醒" : `到期前${reminder_days}天提醒`}，宽限至 ${grace_ends_at!.slice(0, 10)}`
+      ? `${input.event === "renew" ? "续费" : "升级"}后到期 ${new_expires_at.slice(0, 10)}${previous_term_honoured ? `（已付时效保留·新时效全重叠${upgrade_overlap_days}天）` : upgrade_overlap_days ? `（与已付时效重叠${upgrade_overlap_days}天，占新时效${Math.round(upgrade_overlap_share! * 100)}%）` : ""}，${expiry_reminder_due_now ? "立即提醒" : `到期前${reminder_days}天提醒`}，宽限至 ${grace_ends_at!.slice(0, 10)}`
       : null,
     price: null,
     purchasable: false,

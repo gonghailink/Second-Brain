@@ -513,3 +513,40 @@ describe("membership auto tier payment backing kind", () => {
     expect(reg.ok && reg.payment_backing).toBe("none");
   });
 });
+describe("membership auto tier upgrade overlap share", () => {
+  it("derives overlap/added share and fully-overlapped naming", () => {
+    // Fully overlapped: paid term adds 0 days — share 1, named,
+    // summary must not hide it behind honoured-term wording.
+    const eq = planAutoTier({ event: "payment_succeeded", userId: "usr-abc123", currentTier: "entry", targetTier: "medium", paymentVerified: true, currentExpiresAt: "2027-01-23T00:00:00.000Z", termMonths: 1, now: "2026-12-23T00:00:00.000Z" });
+    expect(eq.ok).toBe(true); if (!eq.ok) return;
+    expect(eq.upgrade_overlap_share).toBe(1);
+    expect(eq.upgrade_added_share).toBe(0);
+    expect(eq.upgrade_fully_overlapped).toBe(true);
+    expect(eq.upgrade_overlap_zh).toBe("新时效全重叠");
+    expect(eq.summary_zh).toContain("全重叠31天");
+    // Partial: 10 of 90 paid days overlap.
+    const s = planAutoTier({ event: "payment_succeeded", userId: "usr-abc123", currentTier: "entry", targetTier: "medium", paymentVerified: true, currentExpiresAt: "2027-01-02T00:00:00.000Z", termMonths: 3, now: "2026-12-23T00:00:00.000Z" });
+    expect(s.ok).toBe(true); if (!s.ok) return;
+    expect(s.upgrade_term_days).toBe(90);
+    expect(s.upgrade_overlap_share).toBe(0.1111);
+    expect(s.upgrade_added_share).toBe(0.8889);
+    expect(s.upgrade_overlap_share! + s.upgrade_added_share!).toBe(1);
+    expect(s.upgrade_fully_overlapped).toBe(false);
+    expect(s.upgrade_overlap_zh).toBe("新时效部分重叠");
+    expect(s.summary_zh).toContain("占新时效11%");
+    // No previous term: share honestly 0.
+    const n = planAutoTier({ event: "payment_succeeded", userId: "usr-abc123", currentTier: "free", targetTier: "entry", paymentVerified: true, termMonths: 1, now: "2026-12-23T00:00:00.000Z" });
+    expect(n.ok && n.upgrade_overlap_share).toBe(0);
+    expect(n.ok && n.upgrade_added_share).toBe(1);
+    expect(n.ok && n.upgrade_fully_overlapped).toBe(false);
+    expect(n.ok && n.upgrade_overlap_zh).toBe("新时效无重叠");
+    // Undated / non-upgrade: honest null.
+    const u = planAutoTier({ event: "payment_succeeded", userId: "usr-abc123", currentTier: "free", targetTier: "entry", paymentVerified: true });
+    expect(u.ok && u.upgrade_overlap_share).toBeNull();
+    expect(u.ok && u.upgrade_fully_overlapped).toBeNull();
+    expect(u.ok && u.upgrade_overlap_zh).toBeNull();
+    const r = planAutoTier({ event: "register", userId: "usr-abc123" });
+    expect(r.ok && r.upgrade_overlap_share).toBeNull();
+    expect(r.ok && r.upgrade_overlap_zh).toBeNull();
+  });
+});

@@ -58,6 +58,7 @@ import { planCockpitOpeningCeremony } from "./cockpit-opening-ceremony-core";
 import { planCockpitCursorStardust } from "./cockpit-cursor-stardust-core";
 import { planCockpitEmptyNebula } from "./cockpit-empty-nebula-core";
 import { planFleetMedalFace } from "./cockpit-fleet-medal-rank-core";
+import { planCockpitEvolutionInterface } from "./cockpit-evolution-interface-core";
 import {
   DOCUMENT_CREATION_ADVANCED_FEATURE, planDocumentCreation,
 } from "./membership-document-creation-core";
@@ -1936,6 +1937,16 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         const { session } = ctxOf(args);
         const target = str(args[0], 128) || undefined;
         return planFleetMedalFace(db, session, target);
+      },
+
+      // Evolution interface （演进接口）: holographic control
+      // layer pluggable — touch active, gesture/voice/eye/
+      // AI-agent reserved on the same intent bus. price=null.
+      cockpit_evolution_interface: async (...args: unknown[]) => {
+        ctxOf(args);
+        return planCockpitEvolutionInterface({
+          enableReserved: args[0] as never,
+        });
       },
 
       // Marketing copy face （营销文案创作）: advanced switch

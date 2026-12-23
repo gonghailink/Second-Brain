@@ -146,23 +146,37 @@ function auditLatestZh(config: TierConfig) {
 // Batch preview diff in Chinese per change, so the admin sees
 // 中级档·物联设备台数 5 改为 8 instead of raw field keys
 // (数值配置后台批量中文; single-value face already zh).
+function zhChange(
+  config: TierConfig,
+  c: { field: string; old_value: number | null; new_value: number | null },
+) {
+  const tiers = planPackageFourTierWithConfig(config).tiers;
+  const fmt = (v: number | null) => (v === null ? "未定" : String(v));
+  const [tier, field] = c.field.split(":");
+  const tier_zh = tiers.find((t) => t.tier === tier)?.label_zh ?? "未知档位";
+  const field_zh = ADMIN_FIELDS.find((f) => f.field === field)?.label_zh ?? "未知字段";
+  return {
+    ...c, tier_zh, field_zh,
+    summary_zh: `${tier_zh}·${field_zh} ${fmt(c.old_value)} 改为 ${fmt(c.new_value)}`,
+  };
+}
 function previewZh(
   config: TierConfig,
   preview: { changes: Array<{ field: string; old_value: number | null; new_value: number | null }> },
 ) {
-  const tiers = planPackageFourTierWithConfig(config).tiers;
-  const fmt = (v: number | null) => (v === null ? "未定" : String(v));
+  return { ...preview, changes: preview.changes.map((c) => zhChange(config, c)) };
+}
+// Batch apply receipt in Chinese listing every applied change
+// (from the actual audit tail, so order-independent safe order
+// is what the admin reads back) — face() alone only exposes
+// the latest single change, hiding the rest of the batch.
+function appliedZh(config: TierConfig, changeCount: number) {
+  const changes = config.audit.slice(-changeCount).map((a) =>
+    zhChange(config, { field: a.field, old_value: a.old_value, new_value: a.new_value }));
   return {
-    ...preview,
-    changes: preview.changes.map((c) => {
-      const [tier, field] = c.field.split(":");
-      const tier_zh = tiers.find((t) => t.tier === tier)?.label_zh ?? "未知档位";
-      const field_zh = ADMIN_FIELDS.find((f) => f.field === field)?.label_zh ?? "未知字段";
-      return {
-        ...c, tier_zh, field_zh,
-        summary_zh: `${tier_zh}·${field_zh} ${fmt(c.old_value)} 改为 ${fmt(c.new_value)}`,
-      };
-    }),
+    change_count: changes.length,
+    changes,
+    summary_zh: `批量修改${changes.length}项已生效：${changes.map((c) => c.summary_zh).join("；")}；改数值不发版，价格未定不开售`,
   };
 }
 
@@ -266,7 +280,10 @@ export async function handleTierConfigAdminRoute(
     } catch {
       return fail(503, "config_save_failed");
     }
-    return json(200, face(applied.config, "stored"));
+    return json(200, {
+      ...face(applied.config, "stored"),
+      applied: appliedZh(applied.config, input.changes.length),
+    });
   }
   const allowed = ["expected_version", "field", "reason", "value"];
   // Exact shape: forged actor/at or any extra key refuses.

@@ -101,6 +101,46 @@ describe("membership tier-config admin batch route", () => {
     }
     expect(h.saves).toHaveLength(0);
   });
+
+  it("batch apply returns Chinese receipt listing every applied change", async () => {
+    const h = harness();
+    const r = await handleTierConfigAdminRoute(req(batch), admin, h.deps);
+    expect(r.status).toBe(200);
+    const b: any = await r.json();
+    expect(b.applied.change_count).toBe(2);
+    expect(b.applied.changes).toEqual(expect.arrayContaining([
+      expect.objectContaining({
+        tier_zh: "中级档", field_zh: "物联设备台数",
+        summary_zh: "中级档·物联设备台数 5 改为 8",
+      }),
+      expect.objectContaining({
+        tier_zh: "入门档", field_zh: "群数量",
+        summary_zh: "入门档·群数量 0 改为 1",
+      }),
+    ]));
+    expect(b.applied.summary_zh).toContain("批量修改2项已生效");
+    expect(b.applied.summary_zh).toContain("中级档·物联设备台数 5 改为 8");
+    expect(b.price).toBeNull();
+    expect(h.saves).toHaveLength(1);
+  });
+
+  it("broken server clock refuses batch and single in Chinese, saves nothing", async () => {
+    const saves: any[] = [];
+    const deps = {
+      loadConfig: async () => defaultTierConfig(),
+      saveConfig: async (c: any) => { saves.push(c); },
+      now: () => { throw new Error("clock down"); },
+    };
+    for (const body of [batch, { ...batch, preview: true },
+      { field: "medium:iot_device_quota", value: 8, reason: "调数值" }]) {
+      const r = await handleTierConfigAdminRoute(req(body), admin, deps);
+      expect(r.status).toBe(503);
+      const b: any = await r.json();
+      expect(b.reason).toBe("clock_unavailable");
+      expect(b.reason_zh).toBe("服务器时间暂时读不到，未作修改");
+    }
+    expect(saves).toHaveLength(0);
+  });
 });
 
 describe("数值配置后台批量中文 (batch refusals + preview zh)", () => {

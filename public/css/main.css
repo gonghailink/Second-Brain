@@ -5560,3 +5560,10 @@ body.cockpit-fullscreen-nav #main-panel{border-left:0;border-right:0}
 #topbar .topbar-menu{border:1px solid transparent;background:linear-gradient(rgba(11,18,38,.55),rgba(11,18,38,.55)) padding-box,linear-gradient(135deg,rgba(34,211,238,.6),rgba(192,132,252,.6)) border-box;color:var(--holo-cyan-pale);backdrop-filter:blur(8px) saturate(1.4);-webkit-backdrop-filter:blur(8px) saturate(1.4)}
 #topbar .topbar-menu:hover{box-shadow:0 0 12px rgba(129,140,248,.5)}
 @media (prefers-reduced-motion:reduce){#topbar::before{animation:none;background-position:50% 0}}
+/* Starmap touch layer blends into the face: host-filling wrap,
+   transparent canvas, glass motion pill inside — never an abrupt
+   dark rectangle card at top-left. price=null. */
+.cockpit-hologram-starmap{position:relative;width:100%;height:100%;min-height:0;background:transparent}
+.cockpit-hologram-canvas{display:block;background:transparent!important;max-width:100%}
+.cockpit-hologram-motion{position:absolute;right:10px;bottom:10px;z-index:2;border-radius:999px;background:rgba(5,10,24,.42);backdrop-filter:blur(10px) saturate(1.4);-webkit-backdrop-filter:blur(10px) saturate(1.4)}
+#cockpit-hologram-brain .cockpit-body-starmap{background:transparent}

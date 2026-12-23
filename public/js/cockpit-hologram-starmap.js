@@ -181,14 +181,27 @@
     el.innerHTML = '';
     var wrap = document.createElement('div');
     wrap.className = 'cockpit-hologram-starmap';
+    // Fill the host face, never a floating dark card: the touch
+    // layer blends into the hologram (transparent canvas, glass
+    // toggle pill inside), so no abrupt rectangle at top-left.
+    wrap.style.cssText = 'position:relative;width:100%;height:100%;min-height:0';
+    wrap.setAttribute('data-starmap-fill', 'host');
+    wrap.setAttribute('data-starmap-solid-fill', 'none');
     var canvas = document.createElement('canvas');
     canvas.className = 'cockpit-hologram-canvas';
     canvas.setAttribute('role', 'img');
     canvas.setAttribute('aria-label', isZh() ? '全息星图：拖动平移，双指或滚轮缩放，点节点传光' : 'Holographic starmap: drag to pan, pinch or scroll to zoom, tap a node to send light');
     canvas.style.touchAction = 'none';
+    canvas.style.display = 'block';
+    canvas.style.background = 'transparent';
     var toggle = document.createElement('button');
     toggle.type = 'button';
     toggle.className = 'cockpit-hologram-motion';
+    toggle.style.cssText = 'position:absolute;right:10px;bottom:10px;z-index:2;' +
+      'min-height:32px;padding:4px 12px;border-radius:999px;cursor:pointer;' +
+      'border:1px solid rgba(64,224,255,.45);background:rgba(5,10,24,.42);' +
+      'color:inherit;backdrop-filter:blur(10px) saturate(1.4);' +
+      '-webkit-backdrop-filter:blur(10px) saturate(1.4)';
     function paintToggle() { toggle.textContent = isZh() ? (motion ? '动效：开' : '动效：关') : (motion ? 'Motion: On' : 'Motion: Off'); }
     paintToggle();
     toggle.addEventListener('click', function () {
@@ -200,10 +213,15 @@
     wrap.appendChild(canvas);
     wrap.appendChild(toggle);
     el.appendChild(wrap);
+    if (typeof window !== 'undefined' && window.addEventListener) {
+      window.addEventListener('resize', function () { draw(performance.now()); });
+    }
 
     function size() {
       var w = el.clientWidth || 360;
-      var h = Math.round(w * 0.62);
+      // Host with a real height (fullscreen brain face) fills it
+      // edge to edge; only the standalone section keeps 0.62.
+      var h = el.clientHeight > 40 ? el.clientHeight : Math.round(w * 0.62);
       var dpr = (typeof window !== 'undefined' && window.devicePixelRatio) || 1;
       canvas.width = w * dpr;
       canvas.height = h * dpr;
@@ -217,10 +235,10 @@
       var ctx = canvas.getContext('2d');
       if (!ctx) return;
       ctx.setTransform(s.dpr, 0, 0, s.dpr, 0, 0);
-      // Deep-space cabin window + cyan hologram grid.
-      ctx.fillStyle = holoVar("--holo-abyss");
-      ctx.fillRect(0, 0, s.w, s.h);
-      ctx.strokeStyle = 'rgba(64,224,255,0.06)';
+      // Transparent blend into the hologram face: no solid dark
+      // rectangle, only a faint grid over whatever is beneath.
+      ctx.clearRect(0, 0, s.w, s.h);
+      ctx.strokeStyle = 'rgba(64,224,255,0.04)';
       ctx.lineWidth = 1;
       for (var gx = 0; gx <= s.w; gx += 56) {
         ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, s.h); ctx.stroke();

@@ -92,4 +92,20 @@ describe("cockpit hologram starmap touch face (shipped public/js)", () => {
     expect(h.hitNode(h.NODES, s, 400, 300, 2, 2)).toBeNull();
     expect(h.hitNode([], s, 400, 300, p.x, p.y)).toBeNull();
   });
+
+  it("blends into the face: host fill, transparent canvas, glass pill, no dark card", () => {
+    const js = readFileSync("public/js/cockpit-hologram-starmap.js", "utf8");
+    const css = readFileSync("public/css/main.css", "utf8");
+    // fills host height edge to edge, 0.62 only for standalone section
+    expect(js).toContain("el.clientHeight > 40 ? el.clientHeight");
+    expect(js).toContain('data-starmap-fill');
+    expect(js).toContain('data-starmap-solid-fill');
+    // no solid abyss rectangle painted over the hologram
+    expect(js).toContain("ctx.clearRect(0, 0, s.w, s.h)");
+    expect(js).not.toContain('fillStyle = holoVar("--holo-abyss")');
+    // motion toggle is a glass pill inside, not flow text under a card
+    expect(js).toContain("position:absolute;right:10px;bottom:10px");
+    expect(css).toContain(".cockpit-hologram-canvas{display:block;background:transparent!important");
+    expect(css).toContain(".cockpit-hologram-starmap{position:relative;width:100%;height:100%");
+  });
 });

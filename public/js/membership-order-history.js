@@ -81,6 +81,16 @@
     return j.result;
   }
   function validateCancel(result, orderId) {
+    // Backend reject (not cancellable / not found / external) rides
+    // result.ok=false with a zh message under the wrapper ok=true;
+    // surface that message instead of a generic bad-payload error.
+    if (result && result.ok === false && result.price === null) {
+      var m =
+        typeof result.message === "string" && result.message
+          ? result.message.slice(0, 120)
+          : "订单不可取消";
+      throw new Error(m);
+    }
     if (
       !result ||
       result.ok !== true ||
@@ -141,8 +151,17 @@
       })
       .join("");
   }
-  async function mount(el, msgEl, fetchFn) {
+  async function mount(el, msgEl, fetchFn, opts) {
     var f = fetchFn || fetch;
+    var confirmFn =
+      opts && typeof opts.confirm === "function"
+        ? opts.confirm
+        : typeof window !== "undefined" &&
+            typeof window.confirm === "function"
+          ? function (t) {
+              return window.confirm(t);
+            }
+          : null;
     if (el && typeof el.addEventListener === "function" && !el.__cancelWired) {
       el.__cancelWired = true;
       el.addEventListener("click", async function (ev) {
@@ -153,11 +172,14 @@
         if (!btn || btn.disabled) return;
         var orderId = btn.dataset && btn.dataset.cancelOrder;
         if (!orderId) return;
+        // Misclick guard: cancelling is one-way, confirm first;
+        // declining sends nothing and leaves the button live.
+        if (confirmFn && !confirmFn("确定取消这笔待支付订单？")) return;
         btn.disabled = true;
         try {
           await callCancelOrder(f, orderId);
           if (msgEl) msgEl.textContent = "订单已取消";
-          await mount(el, msgEl, f);
+          await mount(el, msgEl, f, opts);
           if (msgEl) msgEl.textContent = "订单已取消";
         } catch (e) {
           btn.disabled = false;

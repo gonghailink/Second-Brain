@@ -110,13 +110,21 @@ describe("structural: every insert into entries or entries_trash keeps ids uniqu
   });
 
   // A fresh random id: the file mints it with crypto.randomUUID() for exactly this insert.
-  const FRESH = new Set(["capture/entry.ts", "integrations/mirror.ts", "memory/undo.ts"]);
+  const FRESH = new Set(["capture/entry.ts", "integrations/mirror.ts", "memory/undo.ts",
+    // batch10 creation faces (document/dev/design/image) + batch11 sovereignty_put:
+    // each insert binds a crypto.randomUUID() minted in the same handler.
+    "lib/cockpit-ui-backends-batch10.ts", "lib/cockpit-ui-backends-batch11.ts"]);
 
   it("finds the reviewed insert sites and no others", () => {
     expect(sites.map((s) => `${s.file}:${s.table}`).sort()).toEqual([
       "capture/entry.ts:entries",
       "entries/import.ts:entries",
       "integrations/mirror.ts:entries",
+      "lib/cockpit-ui-backends-batch10.ts:entries",
+      "lib/cockpit-ui-backends-batch10.ts:entries",
+      "lib/cockpit-ui-backends-batch10.ts:entries",
+      "lib/cockpit-ui-backends-batch10.ts:entries",
+      "lib/cockpit-ui-backends-batch11.ts:entries",
       "memory/trash.ts:entries",
       "memory/trash.ts:entries_trash",
       "memory/undo.ts:entries",

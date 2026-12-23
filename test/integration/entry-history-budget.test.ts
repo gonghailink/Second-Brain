@@ -42,13 +42,13 @@ const seedRow = (id: string, content: string, over: Record<string, unknown> = {}
 
 const row = async (id: string) => (await sqlite.db.prepare(`SELECT * FROM entries WHERE id = ?`).bind(id).first()) as Record<string, any>;
 
-async function edit(id: string, next: string, over: { reason?: VersionReason; now?: number; tags?: string[] } = {}) {
+async function edit(id: string, next: string, over: { reason?: VersionReason; now?: number; tags?: string[]; actorId?: string } = {}) {
   const current = await row(id);
   const tags = over.tags ?? JSON.parse(current.tags ?? "[]");
   const now = over.now ?? 1000;
   await sqlite.db.batch([
     snapshotStatement(env, {
-      entryId: id, reason: over.reason ?? "update", change: { actorId: ownerId, channel: "rest" },
+      entryId: id, reason: over.reason ?? "update", change: { actorId: over.actorId ?? ownerId, channel: "rest" },
       content: { kind: "next", content: next }, nextTags: tags, now,
     }),
     sqlite.db.prepare(`UPDATE entries SET content = ?, tags = ?, updated_at = ? WHERE id = ?`).bind(next, JSON.stringify(tags), now, id),
@@ -66,10 +66,11 @@ describe("GET /entry: history and timeline", () => {
     sqlite.issued.length = 0;
     const res = await worker.fetch(req("GET", "/entry?id=e1"), env, ctx);
     expect(res.status).toBe(200);
-    // Before BE-7: identity's own token-update BATCH (1) + entries read (1) + entry_events read (1)
-    // + users lookup for the actor (1) = 4. After: +1 for the entry_versions read (loadHistory) = 5.
+    // identity's token-update BATCH (1) + entries read (1) + entry_events read (1)
+    // + entry_versions read (loadHistory, BE-7's one new statement) = 4. The actor is the
+    // viewer, so actorLabelNeedsLookup skips the users lookup entirely (label is "You").
     // No "" workspace version exists here, so the conditional tenant bootstrap statement does not fire.
-    expect(sqlite.issued).toHaveLength(5);
+    expect(sqlite.issued).toHaveLength(4);
   });
 
   it("timeline stays byte-compatible: same event shape, same content, for old clients", async () => {
@@ -100,12 +101,17 @@ describe("GET /entry: history and timeline", () => {
   it("history's version actor names resolve in the same users read as the events', not a second one", async () => {
     await seedRow("e4", "first");
     await worker.fetch(req("POST", "/share", { body: { id: "e4", workspace: "company" } }), env, ctx);
-    await edit("e4", "second", { now: 2000 });
+    // Version actor is someone else, so its label really needs the users read (the viewer's
+    // own label resolves as "You" with no lookup — actorLabelNeedsLookup).
+    await sqlite.db.prepare(
+      `INSERT INTO users (id, name, email, role, token_hash, suspended, created_at) VALUES (?, ?, ?, 'member', 'x', 0, 1000)`,
+    ).bind("other-user", "Other Member", "other@example.com").run();
+    await edit("e4", "second", { now: 2000, actorId: "other-user" });
 
     sqlite.issued.length = 0;
     const res = await worker.fetch(req("GET", "/entry?id=e4"), env, ctx);
     const data = await res.json() as any;
-    expect(data.entry.history.items.find((i: any) => i.kind === "change").actor_name).toBe("You");
+    expect(data.entry.history.items.find((i: any) => i.kind === "change").actor_name).toBe("Other Member");
     // entries (1) + entry_versions (1) + entry_events (1, its own users lookup covers version
     // actors too via extraLabelActorIds) = 3. No separate users statement for version actors.
     expect(sqlite.issued.filter(s => s.includes("FROM users"))).toHaveLength(1);

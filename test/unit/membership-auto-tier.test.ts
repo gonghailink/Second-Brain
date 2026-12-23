@@ -134,3 +134,23 @@ describe("membership auto tier renewal date completeness", () => {
     expect(r.effective_at).toBe("2026-12-23T00:00:00.000Z");
   });
 });
+
+describe("membership auto tier date integrity strict", () => {
+  it("non-ISO / impossible calendar dates rejected, not normalized", () => {
+    for (const bad of ["2027-02-30T00:00:00.000Z", "Jan 1 2027", "2027/01/01", "2027-01-01"]) {
+      expect(planAutoTier({ event: "renew", userId: "usr-abc123", currentTier: "medium", targetTier: "medium", paymentVerified: true, currentExpiresAt: bad, termMonths: 3 }).ok).toBe(false);
+    }
+    expect(planAutoTier({ event: "renew", userId: "usr-abc123", currentTier: "medium", targetTier: "medium", paymentVerified: true, currentExpiresAt: "2027-06-15T00:00:00.000Z", termMonths: 3, now: "2026-02-30T00:00:00.000Z" }).ok).toBe(false);
+  });
+  it("upgrade with only half of now/term rejected fail-closed", () => {
+    expect(planAutoTier({ event: "payment_succeeded", userId: "usr-abc123", currentTier: "free", targetTier: "entry", paymentVerified: true, termMonths: 6 }).ok).toBe(false);
+    expect(planAutoTier({ event: "payment_succeeded", userId: "usr-abc123", currentTier: "free", targetTier: "entry", paymentVerified: true, now: "2026-12-23T00:00:00.000Z" }).ok).toBe(false);
+  });
+  it("expire before expiry rejected; downgrade past expiry effective now", () => {
+    expect(planAutoTier({ event: "expire", userId: "usr-abc123", currentTier: "medium", currentExpiresAt: "2027-06-15T00:00:00.000Z", now: "2026-12-23T00:00:00.000Z" }).ok).toBe(false);
+    const e = planAutoTier({ event: "expire", userId: "usr-abc123", currentTier: "medium", currentExpiresAt: "2026-06-15T00:00:00.000Z", now: "2026-12-23T00:00:00.000Z" });
+    expect(e.ok).toBe(true);
+    const d = planAutoTier({ event: "downgrade", userId: "usr-abc123", currentTier: "advanced", targetTier: "entry", currentExpiresAt: "2026-06-15T00:00:00.000Z", now: "2026-12-23T00:00:00.000Z" });
+    expect(d.ok && d.effective_at).toBe("2026-12-23T00:00:00.000Z");
+  });
+});

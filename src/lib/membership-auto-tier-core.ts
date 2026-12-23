@@ -50,7 +50,14 @@ export function planAutoTier(input: {
   let was_lapsed = false;
   let now_at: string | null = null;
   const parseIso = (v: unknown): Date | null => {
+    // Strict ISO only: loose formats / impossible dates (Feb 30)
+    // must fail closed, never silently normalize to another day.
     if (typeof v !== "string") return null;
+    const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(\.\d{1,3})?(Z|[+-]\d{2}:\d{2})$/.exec(v);
+    if (!m) return null;
+    const [y, mo, da, h, mi, se] = m.slice(1, 7).map(Number);
+    const days = new Date(Date.UTC(y, mo, 0)).getUTCDate();
+    if (mo < 1 || mo > 12 || da < 1 || da > days || h > 23 || mi > 59 || se > 59) return null;
     const d = new Date(v);
     return Number.isNaN(d.getTime()) ? null : d;
   };
@@ -111,7 +118,10 @@ export function planAutoTier(input: {
     readonly = next === "free";
     lifecycle_action = "downgrade_at_term_end";
     pending_tier = input.targetTier;
-    effective_at = previous_expires_at;
+    // Already past expiry: downgrade is effective now, not in
+    // the past (pending-forever / backdated entitlement).
+    effective_at = previous_expires_at && now_at && previous_expires_at < now_at
+      ? now_at : previous_expires_at;
   } else if (input.event === "payment_succeeded") {
     // Unverified money never opens switches (fail-closed).
     if (input.paymentVerified !== true) return { ok: false as const, reason: "payment_not_verified" };
@@ -119,6 +129,8 @@ export function planAutoTier(input: {
       return { ok: false as const, reason: "unknown_tier" };
     if (ORDER.indexOf(input.targetTier) <= ORDER.indexOf(input.currentTier))
       return { ok: false as const, reason: "not_an_upgrade" };
+    if ((now_at === null) !== (term_months === null))
+      return { ok: false as const, reason: "incomplete_upgrade_dates" };
     next = input.targetTier;
     lifecycle_action = "upgrade_on_payment";
     if (now_at && term_months) {
@@ -128,6 +140,8 @@ export function planAutoTier(input: {
   } else if (input.event === "refund" || input.event === "expire") {
     if (!isTier(input.currentTier) || input.currentTier === "free")
       return { ok: false as const, reason: "nothing_to_downgrade" };
+    if (input.event === "expire" && previous_expires_at && now_at && now_at < previous_expires_at)
+      return { ok: false as const, reason: "not_yet_expired" };
     next = "free";
     readonly = true; // downgrade keeps data, readonly + export
     lifecycle_action = input.event === "refund" ? "refund_downgrade_free" : "expire_downgrade_free";

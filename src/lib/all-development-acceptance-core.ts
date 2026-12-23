@@ -210,8 +210,29 @@ function allocationBucketsDirectOnly() {
       ? Math.abs(b.deferred_to_recognized_ratio * b.recognized_to_deferred_ratio - 1) < 2e-3
       : b.deferred_to_recognized_ratio === 0 && b.recognized_to_deferred_ratio === null,
   );
+  // Per-book status is derived from deferred, counts/named separately:
+  // prove they agree instead of trusting three parallel derivations.
+  const statusReciprocalKeys = books.filter((b: any) => b.deferred_reciprocal_status === "reciprocal").map((b: any) => b.key);
+  const statusNoDeferredKeys = books.filter((b: any) => b.deferred_reciprocal_status === "no_deferred").map((b: any) => b.key);
+  const deferredReciprocalStatusAgreement = {
+    status_reciprocal_books: statusReciprocalKeys.length,
+    status_no_deferred_books: statusNoDeferredKeys.length,
+    agrees_with_counts:
+      statusReciprocalKeys.length === books.filter((b: any) => b.deferred_reserved_units > 0).length &&
+      statusNoDeferredKeys.length === books.filter((b: any) => b.deferred_reserved_units === 0).length &&
+      statusReciprocalKeys.length + statusNoDeferredKeys.length === books.length,
+    agrees_with_named:
+      JSON.stringify(statusReciprocalKeys) ===
+        JSON.stringify(books.filter((b: any) => b.deferred_reserved_units > 0).map((b: any) => b.key)) &&
+      JSON.stringify(statusNoDeferredKeys) ===
+        JSON.stringify(books.filter((b: any) => b.deferred_reserved_units === 0).map((b: any) => b.key)),
+  };
   return {
-    pass: pass && deferredRatioReciprocalConsistent,
+    pass:
+      pass &&
+      deferredRatioReciprocalConsistent &&
+      deferredReciprocalStatusAgreement.agrees_with_counts &&
+      deferredReciprocalStatusAgreement.agrees_with_named,
     summary: {
       agent_channel_share_of_recognized: 0,
       platform_share_of_agent_pct: null,
@@ -234,6 +255,7 @@ function allocationBucketsDirectOnly() {
         reciprocal_book_keys: books.filter((b: any) => b.deferred_reserved_units > 0).map((b: any) => b.key),
         no_deferred_book_keys: books.filter((b: any) => b.deferred_reserved_units === 0).map((b: any) => b.key),
       },
+      deferred_reciprocal_status_agreement: deferredReciprocalStatusAgreement,
       checks_failed_total: books.reduce((n: number, b: any) => n + b.checks_failed_count, 0),
       checks_passed_share: books.reduce((n: number, b: any) => n + b.check_count, 0) > 0 ? books.reduce((n: number, b: any) => n + b.checks_passed_count, 0) / books.reduce((n: number, b: any) => n + b.check_count, 0) : null,
       books,

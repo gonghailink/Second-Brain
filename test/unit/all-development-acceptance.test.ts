@@ -377,6 +377,13 @@ describe("all development acceptance 全部开发验收 (price=null)", () => {
     expect(()=>client.validateAllDevelopmentAcceptance(statusLie)).toThrow();
     const statusMissing={...r,direct_only_summary:{...r.direct_only_summary,books:r.direct_only_summary.books.map((x:any)=>({...x,deferred_reciprocal_status:undefined}))}};
     expect(()=>client.validateAllDevelopmentAcceptance(statusMissing)).toThrow();
+    // per-book status vs summary counts/named: derived separately, no agreement proof
+    expect(r.direct_only_summary.deferred_reciprocal_status_agreement).toEqual({status_reciprocal_books:1,status_no_deferred_books:2,agrees_with_counts:true,agrees_with_named:true});
+    expect(rendered).toContain("逐账状态与汇总一致");
+    const agreeLie={...r,direct_only_summary:{...r.direct_only_summary,deferred_reciprocal_status_agreement:{status_reciprocal_books:2,status_no_deferred_books:1,agrees_with_counts:true,agrees_with_named:true}}};
+    expect(()=>client.validateAllDevelopmentAcceptance(agreeLie)).toThrow();
+    const agreeMissing={...r,direct_only_summary:{...r.direct_only_summary,deferred_reciprocal_status_agreement:undefined}};
+    expect(()=>client.validateAllDevelopmentAcceptance(agreeMissing)).toThrow();
     const html = readFileSync("public/index.html", "utf8");
     expect(html).toContain('id="all-development-acceptance"');
     expect(html).toContain('src="js/all-development-acceptance.js" defer');

@@ -158,6 +158,13 @@ describe("all development acceptance 全部开发验收 (price=null)", () => {
     for(const bk of r.direct_only_summary.books){expect(bk.agent_share_units).toBe(0);expect(bk.cashout_units).toBe(0);expect(bk.platform_net_units).toBeGreaterThan(0);expect(Math.abs(bk.running_cost_units+bk.development_units+bk.survival_reserve_units+bk.owner_living_units-bk.platform_net_units)).toBeLessThan(2e-3);}
     expect(rendered).toContain("直营无代理");
     expect(rendered).toContain("候选份额未定版");
+    expect(rendered).toContain("直营证据");
+    expect(rendered).toContain("真判定账");
+    expect(rendered).toContain("同账12月");
+    expect(rendered).toContain("续费24月");
+    expect(rendered).toContain("平台净");
+    expect(rendered).toContain("代理0");
+    expect(rendered).not.toContain("revenue_true_close");
     expect(()=>client.validateAllDevelopmentAcceptance({...r,direct_only_summary:{...r.direct_only_summary,agent_channel_share_of_recognized:0.4}})).toThrow();
     expect(()=>client.validateAllDevelopmentAcceptance({...r,direct_only_summary:{...r.direct_only_summary,platform_share_of_agent_pct:100}})).toThrow();
     expect(()=>client.validateAllDevelopmentAcceptance({...r,direct_only_summary:undefined})).toThrow();

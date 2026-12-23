@@ -33,8 +33,10 @@
   function renderAllDevelopmentAcceptance(r){
     validateAllDevelopmentAcceptance(r);
     var rows=r.checks.map(function(c){return "<li>"+esc(CHECK_ZH[c.name]||"未知核查")+" · 过</li>";}).join("");
+    var BOOK_ZH={revenue_true_close:"真判定账",revenue_same_ledger:"同账12月",revenue_renewal_ledger:"续费24月"};
+    var directRows=r.direct_only_summary.books.map(function(x){return "<li>直营证据 · "+esc(BOOK_ZH[x.key]||"未知账")+" · 平台净 "+esc(x.platform_net_units.toFixed(2))+" · 运行 "+esc(x.running_cost_units.toFixed(2))+" · 开发 "+esc(x.development_units.toFixed(2))+" · 储备 "+esc(x.survival_reserve_units.toFixed(2))+" · 店主 "+esc(x.owner_living_units.toFixed(2))+" · 代理0 · 套现0</li>";}).join("");
     var stageRows=r.stage_table.map(function(x){return "<li>"+esc(x.deploy_label_zh)+"（"+esc(x.date)+" · "+esc(x.status_zh)+" · "+esc(x.deploy_state_zh)+"）："+esc(x.summary_zh)+" · 证据 "+esc(x.evidence)+"</li>";}).join("");
-    return '<div class="all-development-acceptance"><h3>全部开发验收</h3><p>记录 '+esc(r.record_date)+' · 已收尾 '+esc(r.settled_count)+' 件 · 骨架已成（2026-12-22）· 器官在长（2026-12-22） · 当前阶段 驾驶舱与会员收尾 · 下一阶段部署 · 收入待保留 · 全部开发完才部署 · 待掌舵人 '+esc(r.pending_count)+' 件（部署/定价/付费/通话）· 具名阻断 '+esc(r.blockers.length)+' 件 · 直营无代理 · 候选份额未定版（运行40/开发30/储备20/店主10）· 未部署, 价格待定</p><ul>'+stageRows+"</ul><ul>"+rows+"</ul></div>";
+    return '<div class="all-development-acceptance"><h3>全部开发验收</h3><p>记录 '+esc(r.record_date)+' · 已收尾 '+esc(r.settled_count)+' 件 · 骨架已成（2026-12-22）· 器官在长（2026-12-22） · 当前阶段 驾驶舱与会员收尾 · 下一阶段部署 · 收入待保留 · 全部开发完才部署 · 待掌舵人 '+esc(r.pending_count)+' 件（部署/定价/付费/通话）· 具名阻断 '+esc(r.blockers.length)+' 件 · 直营无代理 · 候选份额未定版（运行40/开发30/储备20/店主10）· 未部署, 价格待定</p><ul>'+stageRows+"</ul><ul>"+directRows+"</ul><ul>"+rows+"</ul></div>";
   }
   async function callAllDevelopmentAcceptance(fetchFn){
     var res=await fetchFn("/cockpit/api/call",{

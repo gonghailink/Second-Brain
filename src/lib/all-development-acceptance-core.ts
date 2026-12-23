@@ -39,13 +39,14 @@ const FACE_CHECKS = [
 // second hand-kept list that can drift from FACE_CHECKS.
 const FACES = FACE_CHECKS.map((fc) => fc.face);
 // Exact check order: ten bound face checks first (binding order),
-// then the seven cross-face checks. Extra filler / reorder fails.
+// then the eight cross-face checks. Extra filler / reorder fails.
 const CHECK_ORDER = [
   ...FACE_CHECKS.map((fc) => fc.check),
   "pending_reserved_only",
   "pending_price_all_faces_honest",
   "ten_faces_listed",
   "record_fresh_not_stale",
+  "record_settled_blockers_exact",
   "deploy_after_all_dev_only",
   "no_face_claims_deployed_or_purchasable",
   "price_null_sellable_zero",
@@ -177,6 +178,19 @@ export function evaluateAllDevelopmentAcceptance(
         close.record_date === mothership.record_date &&
         close.record_date === progress.record_date &&
         progress.stale === false,
+    },
+    {
+      // Exact record pin: date/settled count/blocker names are
+      // source facts, not loose ranges a drifted face can hide in.
+      name: "record_settled_blockers_exact",
+      pass:
+        close.record_date === "2026-12-23" &&
+        close.settled_count === 10 &&
+        close.blockers.length >= 1 &&
+        new Set(close.blockers).size === close.blockers.length &&
+        close.blockers.every((b: string) =>
+          /^(cockpit_final|package_final|progress_alignment|deploy_acceptance):.+/.test(b),
+        ),
     },
     {
       name: "deploy_after_all_dev_only",

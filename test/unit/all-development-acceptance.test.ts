@@ -62,8 +62,26 @@ describe("all development acceptance 全部开发验收 (price=null)", () => {
     expect(() => client.validateAllDevelopmentAcceptance({ ...r, face_checks: r.face_checks.slice(0, 9) })).toThrow();
     expect(() => client.validateAllDevelopmentAcceptance({ ...r, checks: r.checks.filter((c: any) => c.name !== "revenue_renewal_ledger_monthly").concat([{ name: "filler", pass: true }]) })).toThrow();
     expect(() => client.validateAllDevelopmentAcceptance({ ...r, checks: r.checks.concat([{ name: "ten_faces_listed", pass: true }]) })).toThrow();
+    // exact record/settled/blockers: loose >=8 / any-nonempty / unvalidated date must fail closed
+    expect(r.record_date).toBe("2026-12-23");
+    expect(r.settled_count).toBe(10);
+    expect(r.blockers.length).toBeGreaterThanOrEqual(1);
+    expect(r.blockers.every((b: string) => /^(cockpit_final|package_final|progress_alignment|deploy_acceptance):.+/.test(b))).toBe(true);
+    expect(r.checks.map((c: any) => c.name)).toContain("record_settled_blockers_exact");
+    expect(() => client.validateAllDevelopmentAcceptance({ ...r, record_date: "2020-01-01" })).toThrow();
+    expect(() => client.validateAllDevelopmentAcceptance({ ...r, record_date: "garbage" })).toThrow();
+    expect(() => client.validateAllDevelopmentAcceptance({ ...r, settled_count: 8 })).toThrow();
+    expect(() => client.validateAllDevelopmentAcceptance({ ...r, settled_count: 99 })).toThrow();
+    expect(() => client.validateAllDevelopmentAcceptance({ ...r, blockers: ["x"] })).toThrow();
+    expect(() => client.validateAllDevelopmentAcceptance({ ...r, blockers: [r.blockers[0], r.blockers[0]] })).toThrow();
+    expect(() => client.validateAllDevelopmentAcceptance({ ...r, blockers: [] })).toThrow();
+    // render zh only: no raw english check names leak to user
+    const rendered = client.renderAllDevelopmentAcceptance(r);
+    expect(rendered).toContain("十面清单精确");
+    expect(rendered).not.toContain("ten_faces_listed");
+    expect(rendered).not.toContain("all_development_close_pass");
     // exact binding: extra filler or reordered checks must fail closed
-    expect(r.checks.length).toBe(17);
+    expect(r.checks.length).toBe(18);
     expect(() => client.validateAllDevelopmentAcceptance({ ...r, checks: r.checks.concat([{ name: "filler_extra", pass: true }]) })).toThrow();
     expect(() => client.validateAllDevelopmentAcceptance({ ...r, checks: [...r.checks].reverse() })).toThrow();
     expect(r.checks.slice(0, 10).map((c: any) => c.name)).toEqual(r.face_checks.map((fc: any) => fc.check));

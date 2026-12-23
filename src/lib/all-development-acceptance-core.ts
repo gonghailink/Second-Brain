@@ -258,6 +258,10 @@ function allocationBucketsDirectOnly() {
       deferred_reciprocal_status_agreement: deferredReciprocalStatusAgreement,
       checks_failed_total: books.reduce((n: number, b: any) => n + b.checks_failed_count, 0),
       checks_passed_share: books.reduce((n: number, b: any) => n + b.check_count, 0) > 0 ? books.reduce((n: number, b: any) => n + b.checks_passed_count, 0) / books.reduce((n: number, b: any) => n + b.check_count, 0) : null,
+      // Weighted total alone hides the weakest book: expose the
+      // minimum per-book pass rate and how many books are full-pass.
+      checks_passed_share_min: books.length > 0 && books.every((b: any) => typeof b.checks_passed_share === "number") ? Math.min(...books.map((b: any) => b.checks_passed_share)) : null,
+      books_full_pass_count: books.filter((b: any) => b.checks_passed_share === 1).length,
       books,
     },
   };

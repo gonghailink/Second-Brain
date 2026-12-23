@@ -709,6 +709,39 @@ export function queryAccountRecord(
     tier_move_zh: latestMove === null ? "无档位变动记录"
       : `档位变动${tierMoves.length}次 · 最近：${latestMove.detail_zh}`,
   };
+  // Peak-tier face: current tier alone erases history — an
+  // account that once paid for advanced and later downgraded
+  // or expired read exactly like one that never paid, so
+  // win-back / old-user treatment had to rescan events and
+  // drift. Peak is the highest tier any row ever landed on
+  // (first reached instant kept on re-reach); at/below peak
+  // reads off the effective tier, so a pending downgrade
+  // still sits at its peak until the honoured term ends and
+  // past grace honestly falls below. Values stay tier
+  // ranks, never hardcoded quotas.
+  let peakTier: PackageFourTierName = "free";
+  let peakFirstReachedAt = events[0].at;
+  for (const e of events) {
+    const landed = e.kind === "expire" ? "free" : e.tier;
+    if (landed && rank(landed) > rank(peakTier)) {
+      peakTier = landed;
+      peakFirstReachedAt = e.at;
+    }
+  }
+  const tiersBelowPeak = rank(peakTier) - rank(effectiveTier);
+  const peakRecord = {
+    peak_tier: peakTier,
+    peak_tier_zh: tierLabelZh(peakTier),
+    peak_first_reached_at: peakFirstReachedAt,
+    ever_paid: rank(peakTier) > 0,
+    at_peak_tier: tiersBelowPeak === 0,
+    tiers_below_peak: tiersBelowPeak,
+    peak_record_zh: rank(peakTier) === 0
+      ? "历史最高免费档 · 从未付费"
+      : `历史最高${tierLabelZh(peakTier)} · 曾付费` +
+        (tiersBelowPeak === 0 ? " · 当前在最高档"
+          : ` · 当前低${tiersBelowPeak}档`),
+  };
   const switchFace = recordFace("switch", "开关");
   const capacityFace = recordFace("capacity", "容量");
   const switchCapacityRecord = {
@@ -925,6 +958,7 @@ export function queryAccountRecord(
       ...deviceUsage,
       ...switchCapacityRecord,
       ...tierMoveHistory,
+      ...peakRecord,
       expires_at: expiresAt,
       paid_term: paidTerm,
       order_count: events.filter((e) => e.kind === "order").length,

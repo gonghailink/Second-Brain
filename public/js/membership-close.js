@@ -11,7 +11,7 @@
     if(r.sellable!==0||r.can_open_income!==false)throw new Error("bad_membership_close_response");
     if(JSON.stringify(r.pending)!==JSON.stringify(["final_price","payment_opening","deployment"]))throw new Error("bad_membership_close_response");
     if(r.current_stage!=="cockpit_ui_membership")throw new Error("bad_membership_close_response");
-    if(!Array.isArray(r.checks)||r.checks.length<13||r.checks.some(function(c){return !c||c.pass!==true;}))throw new Error("bad_membership_close_response");
+    if(!Array.isArray(r.checks)||r.checks.length<14||r.checks.some(function(c){return !c||c.pass!==true;}))throw new Error("bad_membership_close_response");
     return r;
   }
   function renderMembershipClose(r){

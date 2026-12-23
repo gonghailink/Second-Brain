@@ -191,6 +191,39 @@ export function evaluateMembershipClose(
       })(),
     },
     {
+      // 逐行复核补核: rows reverified above never checked
+      // that allocation derives from the FINAL ROW's cum
+      // recognised/refunded (not totals/flags), nor that no
+      // month recognises a negative amount. Allocation from
+      // deferred/refunded or a negative-recognition row
+      // would pass the identity yet break 先收未来钱纪律.
+      name: "revenue_monthly_allocation_from_final_row",
+      pass: (() => {
+        const eps = 2e-3;
+        const allocOk = (
+          months: readonly { recognized_month_units: number; cum_recognized_units: number; cum_refunded_units: number }[],
+          alloc: { recognized_units: number; refunded_units: number; platform_net_units: number; cashout_units: number },
+        ) => {
+          const last = months[months.length - 1];
+          return (
+            months.every((m, i) =>
+              m.recognized_month_units >= 0 &&
+              m.cum_recognized_units >= (i === 0 ? 0 : months[i - 1].cum_recognized_units) - eps,
+            ) &&
+            Math.abs(alloc.recognized_units - last.cum_recognized_units) < eps &&
+            Math.abs(alloc.refunded_units - last.cum_refunded_units) < eps &&
+            alloc.platform_net_units > 0 &&
+            alloc.platform_net_units <= alloc.recognized_units + eps &&
+            alloc.cashout_units === 0
+          );
+        };
+        return (
+          allocOk(sameLedger.months, sameLedger.derived_allocation) &&
+          allocOk(renewalLedger.months, renewalLedger.derived_allocation)
+        );
+      })(),
+    },
+    {
       name: "price_null_sellable_zero",
       pass:
         pkg.price === null && copy.price === null && rev.price === null &&

@@ -57,6 +57,23 @@ export function meterCapacityPool(input: {
   // invalid rejects fail-closed. price=null, nothing charged.
   monthlyRevenueCents?: unknown;
 }) {
+  // Exact input shape: ghost keys (sellable/purchasable/price,
+  // typo'd monthlyRevenue) were silently swallowed — caller
+  // believed sale/revenue took effect while core planned
+  // price=null with revenue unknown; non-object input threw.
+  // Declared keys only (undefined optional keys fine), rest
+  // fail-closed. Values stay admin-configurable, not hardcoded.
+  const declaredKeys = new Set([
+    "repos", "opsUsedToday", "logicalQuotas", "poolFreeBytes",
+    "poolMaxRepos", "poolFreeOpsPerDay", "poolRepoCapBytes",
+    "freeQuotaBytes", "poolWarnRatio",
+    "overageStorageCentsPerGbMonth", "overageOpsCentsPerThousand",
+    "monthlyRevenueCents",
+  ]);
+  if (!input || typeof input !== "object" || Array.isArray(input) ||
+      Object.keys(input).some((k) => !declaredKeys.has(k))) {
+    return { ok: false as const, reason: "unexpected_input_keys", price: null };
+  }
   const poolFreeBytesConfigured = input.poolFreeBytes !== undefined;
   if (poolFreeBytesConfigured &&
       (typeof input.poolFreeBytes !== "number" ||

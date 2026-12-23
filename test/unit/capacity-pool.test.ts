@@ -879,3 +879,18 @@ describe("capacity pool waived-rate cost summary (price=null)", () => {
     expect(half.price).toBeNull();
   });
 });
+describe("capacity pool input exact shape (price=null)", () => {
+  it("ghost keys and non-object input fail closed, never fake sellable", () => {
+    const ghost = meterCapacityPool({ repos: [], opsUsedToday: 0, monthlyRevenueCents: 100, sellable: true, purchasable: true } as any) as any;
+    expect(ghost).toMatchObject({ ok: false, reason: "unexpected_input_keys", price: null });
+    const typo = meterCapacityPool({ repos: [], opsUsedToday: 0, monthlyRevenue: 100 } as any) as any;
+    expect(typo).toMatchObject({ ok: false, reason: "unexpected_input_keys", price: null });
+    for (const badInput of [null, undefined, 42, "x", []] as any[]) {
+      const r = meterCapacityPool(badInput) as any;
+      expect(r).toMatchObject({ ok: false, reason: "unexpected_input_keys", price: null });
+    }
+    const ok = meterCapacityPool({ repos: [], opsUsedToday: 0, monthlyRevenueCents: undefined } as any) as any;
+    expect(ok.ok).toBe(true);
+    expect(ok.price).toBeNull();
+  });
+});

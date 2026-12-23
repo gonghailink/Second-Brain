@@ -1,7 +1,7 @@
 // Bindings come from the generated Cloudflare.Env (see `wrangler types`);
 // VECTORIZE_GRACE_MS is widened from its generated literal default so tests
 // and per-deploy vars can override it.
-export interface Env extends Omit<Cloudflare.Env, "VECTORIZE_GRACE_MS" | "ASSETS"> {
+export interface Env extends Omit<Cloudflare.Env, "VECTORIZE_GRACE_MS" | "ASSETS" | "EMBEDDING_API_KEY" | "CHAT_API_KEY" | "MESH_ANNOUNCE_TOKEN" | "CAPABILITY_TICKET_SECRET" | "STRIPE_WEBHOOK_SECRET"> {
   VECTORIZE_GRACE_MS?: string;
   // Static-assets binding from wrangler.jsonc. Optional in the type so
   // generated-types drift (CI regenerates, local may lag) cannot break

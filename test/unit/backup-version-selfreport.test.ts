@@ -3,7 +3,6 @@ import { createHash } from "node:crypto";
 import { BRAIN_VERSION, EXPORT_SCHEMA_VERSION, buildExportMeta, exportVersionHeaders } from "../../src/version";
 import { SB_VERSION } from "../../src/env";
 import { parseImportBody } from "../../src/entries/import";
-// @ts-expect-error plain mjs script, no types
 import { buildManifest } from "../../scripts/backup-manifest.mjs";
 
 const entries = Array.from({ length: 40 }, (_, i) => ({ id: `e${i}` }));

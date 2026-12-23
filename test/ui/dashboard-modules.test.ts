@@ -42,7 +42,7 @@ function loadDashboardSource({ runInit = false }: { runInit?: boolean } = {}) {
   return src;
 }
 
-function makeFakeDocument() {
+function makeFakeDocument(): Record<string, any> {
   const doc: Record<string, unknown> = {};
   const el = (): Record<string, unknown> => ({
     style: {} as Record<string, string>,
@@ -76,7 +76,6 @@ function makeFakeDocument() {
     cloneNode: () => el(),
     dispatchEvent: () => true,
     removeEventListener() {},
-    hasAttribute: () => false,
     removeAttribute() {},
     toggleAttribute() {},
     contains: () => false,

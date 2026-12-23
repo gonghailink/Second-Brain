@@ -13,7 +13,7 @@
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 
-export function buildManifest({ exportJson, ciphertext, date, gitSha, runId, gatewayVersion }) {
+export function buildManifest({ exportJson, ciphertext, date, gitSha, runId, gatewayVersion = null }) {
   const meta = exportJson?._meta;
   if (!meta || typeof meta !== "object") {
     throw new Error("export has no _meta (legacy_unversioned); refusing to fabricate a manifest");

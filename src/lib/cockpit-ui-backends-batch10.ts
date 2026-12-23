@@ -11,6 +11,7 @@ import { planDeletionLifecycle } from "./deletion-lifecycle-core";
 import { meterCapacityPool } from "./capacity-pool-core";
 import { planRegionPricing } from "./region-pricing-core";
 import { planPriceFeel } from "./price-feel-core";
+import { planStorageStickiness } from "./storage-stickiness-core";
 
 type Ctx = { session: CockpitSession };
 function ctxOf(args: unknown[]): Ctx {
@@ -708,6 +709,41 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         };
       },
 
+
+      // Paid 1G use-freely stickiness face (掌舵人 2026-12-23:
+      // 付费后1G随便用): same entitlement truth as storage_quota,
+      // read-only, no throttling, warn only at 90%, downgrade
+      // keeps data readonly+export. price=null.
+      storage_stickiness: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const used = args[0];
+        const items = args[1] === undefined ? 0 : args[1];
+        if (typeof used !== "number" || !Number.isFinite(used) || used < 0 ||
+            typeof items !== "number" || !Number.isInteger(items) ||
+            items < 0 || items > 100_000_000) {
+          return { ok: false, reason: "invalid_usage", price: null };
+        }
+        if (session.role === "admin") {
+          return planStorageStickiness({
+            tier: "admin", quotaBytes: null,
+            usedBytes: Math.floor(used), itemCount: items,
+          });
+        }
+        const v = await membershipCanUseMany(env, session, [
+          "storage_expanded", "data_sale",
+        ]);
+        const expanded = v["storage_expanded"]?.allowed === true;
+        const dataTier = expanded && v["data_sale"]?.allowed === true;
+        return planStorageStickiness({
+          tier: dataTier ? "data_expanded" : expanded ? "expanded" : "free",
+          quotaBytes: dataTier
+            ? STORAGE_DATA_PAID_QUOTA_BYTES
+            : expanded
+              ? STORAGE_EXPANDED_QUOTA_BYTES
+              : STORAGE_FREE_QUOTA_BYTES,
+          usedBytes: Math.floor(used), itemCount: items,
+        });
+      },
 
       // Capacity-pool unified metering: CF free capacity is one
       // account pool; paid tiers only raise logical quota.

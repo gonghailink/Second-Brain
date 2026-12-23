@@ -99,10 +99,10 @@ function serverNow(deps: TierConfigAdminDeps): string | null {
   if (typeof at !== "string" || !at || at !== at.trim()) return null;
   return at;
 }
-function coreFail(reason: string): Response {
+function coreFail(reason: string, extra: object = {}): Response {
   return reason === "audit_time_invalid"
     ? fail(503, "clock_unavailable")
-    : fail(400, reason);
+    : fail(400, reason, extra);
 }
 
 function json(status: number, body: unknown): Response {
@@ -249,6 +249,39 @@ function previewZh(
     // core summary is overwritten here, so without this the
     // admin setting prices still reads 价格未定 (批量预览月价触碰).
     summary_zh: `批量预览${changes.length}项（${direction_zh}，未生效，未保存）${preview.order_adjusted ? `，顺序已自动调整为安全顺序（${preview.moved_count ?? 0}项位置变化）` : ""}：${changes.map((c) => c.summary_zh).join("；")}；确认无误后提交生效，改数值不发版，${preview.touches_price ? `含月价${preview.price_change_count ?? 0}项、配额${preview.quota_change_count ?? 0}项，月价数值设定后仍未开售` : "不含月价变动，价格未定不开售"}`,
+  };
+}
+// Batch refusal pinpoint (批量保存拒绝指明字段): the core
+// names the offending field + typed position; render it in
+// Chinese beside the unchanged reason_zh so the admin fixes
+// that one row instead of bisecting the batch. Whole batch
+// refused, nothing saved — summary says so.
+function refusalExtra(
+  config: TierConfig,
+  r: {
+    reason: string;
+    refused_field?: string;
+    refused_input_position?: number;
+    refused_fields?: string[];
+  },
+) {
+  if (!r.refused_field) return {};
+  const tiers = planPackageFourTierWithConfig(config).tiers;
+  const zhOf = (f: string) => {
+    const [tier, field] = f.split(":");
+    const tier_zh = tiers.find((t) => t.tier === tier)?.label_zh ?? "未知档位";
+    const field_zh = ADMIN_FIELDS.find((x) => x.field === field)?.label_zh ?? "未知字段";
+    return `${tier_zh}·${field_zh}`;
+  };
+  const refused_field_zh = zhOf(r.refused_field);
+  const reason_zh = REASON_ZH[r.reason] ?? "档位数值修改被拒绝";
+  return {
+    refused_field: r.refused_field,
+    refused_input_position: r.refused_input_position,
+    ...(r.refused_fields ? { refused_fields: r.refused_fields } : {}),
+    refused_field_zh,
+    refused_summary_zh:
+      `第${r.refused_input_position}项 ${refused_field_zh}：${reason_zh}，整批未生效，未保存`,
   };
 }
 // Batch apply receipt in Chinese listing every applied change
@@ -416,14 +449,14 @@ export async function handleTierConfigAdminRoute(
     };
     if (bb.preview === true) {
       const pv = planTierConfigBatchPreview(config, input);
-      if (!pv.ok) return coreFail(pv.reason);
+      if (!pv.ok) return coreFail(pv.reason, refusalExtra(config, pv));
       return json(200, {
         ok: true, preview: previewZh(config, pv.preview),
         price: null, purchasable: false, sellable: 0,
       });
     }
     const applied = adminSetTierValuesBatch(config, input);
-    if (!applied.ok) return coreFail(applied.reason);
+    if (!applied.ok) return coreFail(applied.reason, refusalExtra(config, applied));
     const batchSaveFail = await trySaveConfig(deps, applied.config, config.version);
     if (batchSaveFail) return batchSaveFail;
     const appliedReceipt = appliedZh(

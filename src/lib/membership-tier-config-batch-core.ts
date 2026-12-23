@@ -28,7 +28,18 @@ export interface TierConfigBatchInput {
   changes: { field: string; value: number | null }[];
 }
 
-type Refused = { ok: false; reason: string };
+// A batch refusal must name the offending change (批量保存拒绝
+// 指明字段): reason alone left the admin bisecting a dozen
+// typed rows to find the one bad value. refused_field +
+// refused_input_position (typed order, 1-based) pinpoint it;
+// monotonicity-stuck also lists every stuck field.
+type Refused = {
+  ok: false;
+  reason: string;
+  refused_field?: string;
+  refused_input_position?: number;
+  refused_fields?: string[];
+};
 
 const INPUT_KEYS = ["actor_is_admin", "actor", "at", "reason", "expected_version", "changes"];
 const CHANGE_KEYS = ["field", "value"];
@@ -50,11 +61,22 @@ function checkInput(config: TierConfig, input: TierConfigBatchInput): Refused | 
     return { ok: false, reason: "changes_empty" };
   }
   const seen = new Set<string>();
-  for (const c of input.changes) {
+  for (let i = 0; i < input.changes.length; i++) {
+    const c = input.changes[i];
     if (!exactKeys(c, CHANGE_KEYS) || typeof c.field !== "string" || !c.field) {
-      return { ok: false, reason: "input_invalid" };
+      return {
+        ok: false, reason: "input_invalid",
+        ...(typeof c?.field === "string" && c.field
+          ? { refused_field: c.field } : {}),
+        refused_input_position: i + 1,
+      };
     }
-    if (seen.has(c.field)) return { ok: false, reason: "duplicate_field" };
+    if (seen.has(c.field)) {
+      return {
+        ok: false, reason: "duplicate_field",
+        refused_field: c.field, refused_input_position: i + 1,
+      };
+    }
     seen.add(c.field);
   }
   return null;
@@ -99,10 +121,21 @@ function applyBatch(
         progressed = true;
         break;
       }
-      if (r.reason !== "superset_monotonicity_broken") return r;
-      firstRefusal ??= r;
+      const refused: Refused = {
+        ok: false, reason: r.reason,
+        refused_field: c.field,
+        refused_input_position:
+          input.changes.findIndex((x) => x.field === c.field) + 1,
+      };
+      if (r.reason !== "superset_monotonicity_broken") return refused;
+      firstRefusal ??= refused;
     }
-    if (!progressed) return firstRefusal ?? { ok: false, reason: "superset_monotonicity_broken" };
+    if (!progressed) {
+      return {
+        ...(firstRefusal ?? { ok: false as const, reason: "superset_monotonicity_broken" }),
+        refused_fields: pending.map((c) => c.field),
+      };
+    }
   }
   return { ok: true, config: next, applied_order };
 }

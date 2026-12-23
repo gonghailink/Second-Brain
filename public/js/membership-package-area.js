@@ -22,6 +22,20 @@
     iot_connect: "万物互联",
     data_interface: "数据接口",
   };
+  // User-facing errors stay zh (对齐订单历史): internal codes /
+  // network english never leak raw; backend zh reason passes
+  // through. Fail-closed semantics unchanged, wording human.
+  function zhError(e) {
+    var m = e && e.message ? String(e.message) : "";
+    if (
+      m === "bad_packages" ||
+      m === "bad_package_row" ||
+      m === "bad_price"
+    )
+      return "套餐数据异常，已拦截显示，请稍后重试";
+    if (/[\u4e00-\u9fff]/.test(m)) return m.slice(0, 120);
+    return "网络或服务异常，请稍后重试";
+  }
   function esc(s) {
     return String(s == null ? "" : s)
       .replace(/&/g, "&amp;")
@@ -147,10 +161,10 @@
       return pkg;
     } catch (e) {
       el.innerHTML =
-        '<div class="row"><span>套餐区加载失败（fail-closed）</span></div>';
+        '<div class="row"><span>套餐区加载失败，已拦截显示</span></div>';
       if (typeof window !== "undefined" && window.CockpitSounds)
         window.CockpitSounds.play("error");
-      if (msgEl) msgEl.textContent = "契约失败 fail-closed：" + e.message;
+      if (msgEl) msgEl.textContent = zhError(e);
       return null;
     }
   }

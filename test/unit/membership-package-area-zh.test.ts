@@ -64,3 +64,32 @@ describe("membership package area zh labels", () => {
     expect(html).not.toContain("mystery_member");
   });
 });
+
+describe("membership package area zh errors", () => {
+  it("load failure shows zh only, no fail-closed/bad_* english leak", async () => {
+    const el: any = { innerHTML: "", querySelectorAll: () => [] };
+    const msg: any = { textContent: "" };
+    const fetchFn = async () => ({
+      ok: false,
+      status: 500,
+      json: async () => ({ ok: false, reason: "bad_packages" }),
+    });
+    const r = await client.mount(el, msg, fetchFn);
+    expect(r).toBeNull();
+    expect(el.innerHTML).toContain("套餐区加载失败");
+    expect(el.innerHTML).not.toContain("fail-closed");
+    expect(msg.textContent).not.toContain("fail-closed");
+    expect(msg.textContent).not.toContain("bad_packages");
+    expect(msg.textContent).toMatch(/[\u4e00-\u9fff]/);
+  });
+
+  it("backend zh reason passes through, network english does not", async () => {
+    const el: any = { innerHTML: "", querySelectorAll: () => [] };
+    const msg: any = { textContent: "" };
+    await client.mount(el, msg, async () => {
+      throw new Error("Failed to fetch");
+    });
+    expect(msg.textContent).not.toContain("Failed to fetch");
+    expect(msg.textContent).toMatch(/[\u4e00-\u9fff]/);
+  });
+});

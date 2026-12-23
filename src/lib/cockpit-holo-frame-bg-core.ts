@@ -28,9 +28,15 @@ export function planCockpitHoloFrameBg(opts: {
     background: {
       holographic: true as const,
       nebula_layers: luxury ? 6 : 4,
-      palette: ["#22d3ee", "#a78bfa", "#e879f9", "#34d399", "#fbbf24", "#38bdf8"],
+      palette: ["#06b6d4", "#8b5cf6", "#d946ef", "#10b981", "#6366f1", "#0ea5e9"],
       colorful: true as const, monochrome: false as const,
-      visible_alpha: luxury ? 0.3 : 0.26,
+      // Deep-space exposure: 6 screen-blended layers at 0.3
+      // with a plateau gradient stacked to a pale cyan-yellow
+      // wash (side-profile reshot 2026-12-24). Cap per-layer
+      // alpha at deep-space level; color stays, wash goes.
+      visible_alpha: luxury ? 0.14 : 0.11,
+      exposure: { deep_space: true as const, washed_white: false as const,
+        stacked_alpha_cap: 0.42, falloff_stop: 0.3 },
       float_amplitude_px: luxury ? 26 : 14,
       float_period_ms: luxury ? 9000 : 12000,
       depth_parallax: true as const,

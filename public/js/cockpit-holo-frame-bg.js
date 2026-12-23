@@ -13,7 +13,11 @@
     if (r.mode !== "single_face" || r.side_columns !== 0) return false;
     if (!r.background || r.background.holographic !== true || r.background.colorful !== true) return false;
     if (r.background.monochrome !== false || r.background.solid_fill !== false) return false;
-    if (!(r.background.visible_alpha >= 0.26 && r.background.visible_alpha <= 0.4)) return false;
+    if (!(r.background.visible_alpha >= 0.08 && r.background.visible_alpha <= 0.18)) return false; // deep-space cap: >0.18 screen-stacks to wash
+    var ex = r.background.exposure;
+    if (!ex || ex.deep_space !== true || ex.washed_white !== false) return false;
+    if (!(ex.stacked_alpha_cap > 0 && ex.stacked_alpha_cap <= 0.5)) return false;
+    if (!(ex.falloff_stop > 0 && ex.falloff_stop <= 0.4)) return false;
     if (!Array.isArray(r.background.palette) || r.background.palette.length < 5) return false;
     if (!(r.background.nebula_layers >= 3 && r.background.nebula_layers <= 10)) return false;
     var bx = r.background.bottom_row_exposure;
@@ -44,8 +48,9 @@
       ok: true, layer_name: "holo_frame_bg", target_id: "cockpit-control-room",
       mode: "single_face", side_columns: 0, density: "luxury",
       background: { holographic: true, nebula_layers: 6,
-        palette: ["cyan", "violet", "magenta", "springgreen", "gold", "deepskyblue"],
-        colorful: true, monochrome: false, visible_alpha: 0.3, float_amplitude_px: 26,
+        palette: ["darkturquoise", "mediumpurple", "orchid", "mediumseagreen", "slateblue", "dodgerblue"],
+        colorful: true, monochrome: false, visible_alpha: 0.14, float_amplitude_px: 26,
+        exposure: { deep_space: true, washed_white: false, stacked_alpha_cap: 0.42, falloff_stop: 0.3 },
         float_period_ms: 9000, depth_parallax: true,
         grid: { enabled: true, gap_px: 72, alpha: 0.05, perspective: true },
         vignette: true,
@@ -113,7 +118,7 @@
         var cx = a.x * w + dx, cy = a.y * h + dy, rad = a.r * Math.max(w, h);
         var g = ctx.createRadialGradient(cx, cy, 0, cx, cy, rad);
         var col = cfg.background.palette[i % cfg.background.palette.length];
-        g.addColorStop(0, col); g.addColorStop(0.55, col); g.addColorStop(1, "transparent");
+        g.addColorStop(0, col); g.addColorStop(cfg.background.exposure.falloff_stop, col); g.addColorStop(1, "transparent"); // early falloff, no plateau wash
         ctx.globalAlpha = cfg.background.visible_alpha;
         ctx.fillStyle = g;
         ctx.fillRect(0, 0, w, h);
@@ -128,6 +133,13 @@
         for (var gy = gap; gy < h; gy += gap) { ctx.moveTo(0, gy); ctx.lineTo(w, gy); }
         ctx.stroke();
       }
+      // Deep-space vignette: darken corners back to void so
+      // nebula color floats on darkness, never a pale field.
+      var vg = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.32, w / 2, h / 2, Math.max(w, h) * 0.72);
+      vg.addColorStop(0, "transparent");
+      vg.addColorStop(1, holoVar("--holo-void") || "black");
+      ctx.globalAlpha = 0.55; ctx.fillStyle = vg; ctx.fillRect(0, 0, w, h);
+      ctx.globalAlpha = 1;
       // Bottom-row exposure cap: erase nebula wash across the
       // bottom zone (destination-out) so stacked screen layers
       // cannot wash to a white band behind the button row.

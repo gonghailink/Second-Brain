@@ -98,19 +98,31 @@ describe("frame visible in screenshot 边框辉光入镜", () => {
   it("multicolor rim, visible nebula alpha, tamper rejected", () => {
     const r = planCockpitHoloFrameBg({});
     if (!r.ok) throw new Error("expected ok");
-    expect(r.background.visible_alpha).toBeGreaterThanOrEqual(0.26);
+    expect(r.background.visible_alpha).toBeGreaterThanOrEqual(0.08);
+    expect(r.background.visible_alpha).toBeLessThanOrEqual(0.18); // deep-space cap, no wash
+    expect(r.background.exposure.deep_space).toBe(true);
+    expect(r.background.exposure.washed_white).toBe(false);
+    expect(r.background.exposure.stacked_alpha_cap).toBeLessThanOrEqual(0.5);
+    expect(r.background.exposure.falloff_stop).toBeLessThanOrEqual(0.4);
+    expect(r.background.palette).not.toContain("#fbbf24"); // gold layer washed pale yellow
     expect(r.border.multicolor).toBe(true);
     expect(r.border.rim_width_px).toBeGreaterThanOrEqual(3);
     expect(r.border.glow_px).toBeGreaterThanOrEqual(36);
     const client = require("../../public/js/cockpit-holo-frame-bg.js");
     expect(client.validHoloFrameBg(r)).toBe(true);
     expect(client.validHoloFrameBg(client.fallbackCfg(false))).toBe(true);
-    const dim = JSON.parse(JSON.stringify(r)); dim.background.visible_alpha = 0.1;
+    const dim = JSON.parse(JSON.stringify(r)); dim.background.visible_alpha = 0.05;
     expect(client.validHoloFrameBg(dim)).toBe(false);
     const mono = JSON.parse(JSON.stringify(r)); mono.border.multicolor = false;
     expect(client.validHoloFrameBg(mono)).toBe(false);
     const js = readFileSync("public/js/cockpit-holo-frame-bg.js", "utf8");
     expect(js).toContain("rimGrad");
     expect(js).toContain("visible_alpha");
+    expect(js).toContain("falloff_stop");
+    expect(js).toContain("Deep-space vignette");
+    const wash = JSON.parse(JSON.stringify(r)); wash.background.visible_alpha = 0.3;
+    expect(client.validHoloFrameBg(wash)).toBe(false); // old wash level rejected
+    const pale = JSON.parse(JSON.stringify(r)); pale.background.exposure.washed_white = true;
+    expect(client.validHoloFrameBg(pale)).toBe(false);
   });
 });

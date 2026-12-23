@@ -87,6 +87,10 @@ import { appendAccountRecordEvent, recordMembershipCancel, recordPaidTierGrant, 
   CUSTOMER_SERVICE_FEATURE,
 } from "./membership-customer-service-face-core";
 import {
+  decideLearningProgress, planLearningCenterFace,
+  LEARNING_CENTER_FEATURE,
+} from "./membership-learning-center-face-core";
+import {
   decideContentReviewDecision, decideContentReviewSubmit,
   planContentReviewFace, CONTENT_REVIEW_FEATURE,
 } from "./membership-content-review-face-core";
@@ -185,8 +189,13 @@ export const MEMBERSHIP_ADVANCED_FEATURES = [
   "content_review",
   // 开发助手高级开关默认关: project/api/automation.
   "dev_assistant_advanced",
+<<<<<<< HEAD
   // 健康中心入口开关: advanced, default off.
   "health_center",
+=======
+  // 学习中心入口开关: advanced, default off.
+  "learning_center",
+>>>>>>> bea64cf3 (feat(membership): 学习中心面 高级开关默认关会员决定学习进度 price=null未部署)
   // 万物互联 at medium tier to attract the ecosystem
   // (掌舵人 2026-12-23); Tencent-style switches fused
   // into the three tiers, not a separate system.
@@ -1815,6 +1824,40 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         return { ok: true, ticket_id: ticketId, topic: gate.topic,
           topic_zh: gate.topic_zh, title: gate.title,
           needs_human_review: gate.needs_human_review, price: null };
+      },
+      // Learning center face （学习中心）: advanced switch
+      // learning_center decides; off previews categories only.
+      learning_center_face: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const target = str(args[0], 128) || undefined;
+        const subject = target && target !== session.userId
+          ? { ...session, userId: target, role: "member" as const }
+          : session;
+        const latest = subject.role === "admin" ? null
+          : await latestEntitlement(subject.userId, LEARNING_CENTER_FEATURE);
+        return planLearningCenterFace(db, session,
+          canUseVerdict(subject, LEARNING_CENTER_FEATURE, latest), target);
+      },
+      learning_center_progress: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const latest = session.role === "admin" ? null
+          : await latestEntitlement(session.userId, LEARNING_CENTER_FEATURE);
+        const verdict = canUseVerdict(session, LEARNING_CENTER_FEATURE, latest);
+        const gate = decideLearningProgress(verdict, args[0], args[1], args[2]);
+        if (!gate.ok) return gate;
+        const lessonId = str(args[3], 128)
+          || `ln-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+        await writeEvent(session.userId, session.userId, "",
+          gate.action === "complete"
+            ? "learning_lesson_completed" : "learning_lesson_started", {
+            lesson_id: lessonId, category: gate.category,
+            title: gate.title, price: null,
+          });
+        return { ok: true, lesson_id: lessonId, action: gate.action,
+          category: gate.category, category_zh: gate.category_zh,
+          title: gate.title,
+          status: gate.action === "complete" ? "completed" : "in_progress",
+          price: null };
       },
       // Content review face （内容审核）: advanced switch
       // content_review decides; off previews categories only.

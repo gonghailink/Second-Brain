@@ -1,0 +1,131 @@
+// Learning center switch face （学习中心面 2026-12-23):
+// user learning entry, membership switch decides — advanced
+// switch `learning_center` default off, switch off previews
+// categories only and recording progress is refused named;
+// switch on (or admin superset) starts/completes lessons and
+// lists own progress from the admin_events ledger single
+// source (started + completed events, latest status wins).
+// Cockpit design fused: 学习 = brain knowledge, categories
+// mirror brain/skill/data/business/creation knowledge lines.
+// price=null, purchasable=false until payment opening.
+
+export const LEARNING_CENTER_FEATURE = "learning_center";
+export const LEARNING_CATEGORIES = [
+  { key: "brain", name_zh: "大脑知识" },
+  { key: "skill", name_zh: "技能运用" },
+  { key: "data", name_zh: "数据分析" },
+  { key: "business", name_zh: "经营营销" },
+  { key: "creation", name_zh: "创作设计" },
+] as const;
+const CATEGORY: Record<string, (typeof LEARNING_CATEGORIES)[number]> =
+  Object.fromEntries(LEARNING_CATEGORIES.map((c) => [c.key, c]));
+
+type Verdict = { allowed?: unknown; reason?: unknown } | null | undefined;
+
+export function decideLearningProgress(
+  verdict: Verdict, action: unknown, category: unknown, title: unknown,
+) {
+  if (!verdict || verdict.allowed !== true) {
+    return { ok: false as const, reason: "learning_center_switch_off", price: null };
+  }
+  if (action !== "start" && action !== "complete") {
+    return { ok: false as const, reason: "unknown_learning_action", price: null };
+  }
+  if (typeof category !== "string" || !(category in CATEGORY)) {
+    return { ok: false as const, reason: "unknown_learning_category", price: null };
+  }
+  const t = typeof title === "string" ? title.trim().slice(0, 80) : "";
+  if (!t) return { ok: false as const, reason: "invalid_lesson_title", price: null };
+  return {
+    ok: true as const, action, category,
+    category_zh: CATEGORY[category].name_zh, title: t, price: null,
+  };
+}
+
+type FaceDb = {
+  prepare(sql: string): {
+    bind(...args: unknown[]): {
+      all<T>(): Promise<{ results?: T[] }>;
+    };
+  };
+};
+
+export async function planLearningCenterFace(
+  db: FaceDb,
+  session: { userId: string; role: string },
+  verdict: Verdict,
+  targetUserId?: string,
+) {
+  const accountId = targetUserId || session.userId;
+  if (session.role !== "admin" && accountId !== session.userId) {
+    return { ok: false as const, reason: "cannot_read_other_user", price: null };
+  }
+  const canLearn = session.role === "admin" || verdict?.allowed === true;
+  const counts: Record<string, number> = Object.fromEntries(
+    LEARNING_CATEGORIES.map((c) => [c.key, 0]));
+  type Lesson = {
+    lesson_id: string; category: string; category_zh: string;
+    title: string; status: "in_progress" | "completed";
+    updated_at: number;
+  };
+  const byId = new Map<string, Lesson>();
+  if (canLearn) {
+    const rows = (
+      await db.prepare(
+        `SELECT event, payload, created_at FROM admin_events
+          WHERE event IN ('learning_lesson_started',
+                          'learning_lesson_completed')
+            AND actor_id = ?
+          ORDER BY created_at ASC, rowid ASC LIMIT 400`,
+      ).bind(accountId)
+        .all<{ event: string; payload: string; created_at: number }>()
+    ).results ?? [];
+    rows.sort((a, b) => a.created_at - b.created_at);
+    for (const row of rows) {
+      let p: Record<string, unknown>;
+      try { p = JSON.parse(row.payload); } catch { continue; }
+      const id = typeof p.lesson_id === "string" ? p.lesson_id : "";
+      const category = typeof p.category === "string" ? p.category : "";
+      if (!id || !(category in CATEGORY)) continue;
+      const status = row.event === "learning_lesson_completed"
+        ? "completed" as const : "in_progress" as const;
+      const prev = byId.get(id);
+      // Completed is terminal: a later duplicate start never
+      // regresses a finished lesson.
+      if (prev?.status === "completed" && status === "in_progress") continue;
+      byId.set(id, {
+        lesson_id: id, category, category_zh: CATEGORY[category].name_zh,
+        title: typeof p.title === "string" && p.title
+          ? p.title.slice(0, 80) : prev?.title ?? id,
+        status, updated_at: row.created_at,
+      });
+    }
+  }
+  const lessons = [...byId.values()]
+    .sort((a, b) => b.updated_at - a.updated_at);
+  for (const l of lessons) counts[l.category]++;
+  const completed = lessons.filter((l) => l.status === "completed").length;
+  return {
+    ok: true as const,
+    account_id: accountId,
+    feature: LEARNING_CENTER_FEATURE,
+    can_learn: canLearn,
+    can_learn_reason: session.role === "admin"
+      ? "admin_superset_no_membership_gate"
+      : canLearn ? "advanced_entitlement"
+      : typeof verdict?.reason === "string" ? verdict.reason : "switch_off",
+    categories: LEARNING_CATEGORIES.map((c) => ({
+      ...c, count: counts[c.key],
+    })),
+    lessons,
+    total_count: lessons.length,
+    completed_count: completed,
+    in_progress_count: lessons.length - completed,
+    counts,
+    summary_zh: canLearn
+      ? `学习共${lessons.length}课，完成${completed}课`
+      : "学习中心开关未开通：可看分类，开通会员后学习",
+    price: null,
+    purchasable: false,
+  };
+}

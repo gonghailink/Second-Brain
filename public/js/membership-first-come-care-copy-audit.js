@@ -15,7 +15,28 @@
     var rows=r.checks.map(function(c){return '<div class="row"><span>'+esc(c.key)+" ✓</span></div>";}).join("");
     return '<div class="first-come-care-copy-audit"><h3>'+esc(r.headline_zh)+"</h3>"+rows+"</div>";
   }
-  var api={validateFirstComeCareCopyAudit:validateFirstComeCareCopyAudit,renderFirstComeCareCopyAudit:renderFirstComeCareCopyAudit};
+  async function mount(el, msgEl, fetchFn) {
+    try {
+      var res = await (fetchFn || fetch)("/cockpit/api/call", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ column: "membership-switch", method: "first_come_care_copy_audit", args: [] }),
+      });
+      var j = await res.json();
+      if (!j.ok) throw new Error(j.reason || res.status);
+      el.innerHTML = renderFirstComeCareCopyAudit(j.result);
+      if (msgEl) msgEl.textContent = "";
+    } catch (e) {
+      if (msgEl) msgEl.textContent = "先来先照顾文案核查暂不可用";
+    }
+  }
+  var api={validateFirstComeCareCopyAudit:validateFirstComeCareCopyAudit,renderFirstComeCareCopyAudit:renderFirstComeCareCopyAudit,mount:mount};
   if(typeof module!=="undefined"&&module.exports)module.exports=api;
-  if(typeof window!=="undefined")window.MembershipFirstComeCareCopyAudit=api;
+  if(typeof window!=="undefined"){
+    window.MembershipFirstComeCareCopyAudit=api;
+    document.addEventListener("DOMContentLoaded", function () {
+      var el = document.getElementById("cockpit-membership-first-come-care-copy-audit");
+      if (el) mount(el, document.getElementById("cockpit-membership-first-come-care-copy-audit-msg"));
+    });
+  }
 })();

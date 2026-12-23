@@ -20,7 +20,28 @@
     }).join("");
     return '<div class="development-progress"><h3>开发进展记录</h3><p>'+esc(r.record_date)+" 进展: 已成 "+r.done_count+" / 进行中 "+r.in_progress_count+" / 待掌舵人 "+r.pending_count+", 未部署, 价格待定</p>"+rows+"</div>";
   }
-  var api={validateDevelopmentProgress:validateDevelopmentProgress,renderDevelopmentProgress:renderDevelopmentProgress};
+  async function mount(el, msgEl, fetchFn) {
+    try {
+      var res = await (fetchFn || fetch)("/cockpit/api/call", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ column: "membership-switch", method: "development_progress", args: [] }),
+      });
+      var j = await res.json();
+      if (!j.ok) throw new Error(j.reason || res.status);
+      el.innerHTML = renderDevelopmentProgress(j.result);
+      if (msgEl) msgEl.textContent = "";
+    } catch (e) {
+      if (msgEl) msgEl.textContent = "开发进展记录暂不可用";
+    }
+  }
+  var api={validateDevelopmentProgress:validateDevelopmentProgress,renderDevelopmentProgress:renderDevelopmentProgress,mount:mount};
   if(typeof module!=="undefined"&&module.exports)module.exports=api;
-  if(typeof window!=="undefined")window.MembershipDevelopmentProgress=api;
+  if(typeof window!=="undefined"){
+    window.MembershipDevelopmentProgress=api;
+    document.addEventListener("DOMContentLoaded", function () {
+      var el = document.getElementById("cockpit-membership-development-progress");
+      if (el) mount(el, document.getElementById("cockpit-membership-development-progress-msg"));
+    });
+  }
 })();

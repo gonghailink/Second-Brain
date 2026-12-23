@@ -19,7 +19,28 @@
     }).join("");
     return '<div class="progress-record-acceptance"><h3>进展记录验收</h3><p>'+esc(r.record_date)+" 六阶段会员面与五阶段总记录对齐, 当前驾驶舱UI+公共会员收尾, 未部署, 价格待定</p>"+rows+"</div>";
   }
-  var api={validateProgressRecordAcceptance:validateProgressRecordAcceptance,renderProgressRecordAcceptance:renderProgressRecordAcceptance};
+  async function mount(el, msgEl, fetchFn) {
+    try {
+      var res = await (fetchFn || fetch)("/cockpit/api/call", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ column: "membership-switch", method: "progress_record_acceptance", args: [] }),
+      });
+      var j = await res.json();
+      if (!j.ok) throw new Error(j.reason || res.status);
+      el.innerHTML = renderProgressRecordAcceptance(j.result);
+      if (msgEl) msgEl.textContent = "";
+    } catch (e) {
+      if (msgEl) msgEl.textContent = "进展记录验收暂不可用";
+    }
+  }
+  var api={validateProgressRecordAcceptance:validateProgressRecordAcceptance,renderProgressRecordAcceptance:renderProgressRecordAcceptance,mount:mount};
   if(typeof module!=="undefined"&&module.exports)module.exports=api;
-  if(typeof window!=="undefined")window.MembershipProgressRecordAcceptance=api;
+  if(typeof window!=="undefined"){
+    window.MembershipProgressRecordAcceptance=api;
+    document.addEventListener("DOMContentLoaded", function () {
+      var el = document.getElementById("cockpit-membership-progress-record-acceptance");
+      if (el) mount(el, document.getElementById("cockpit-membership-progress-record-acceptance-msg"));
+    });
+  }
 })();

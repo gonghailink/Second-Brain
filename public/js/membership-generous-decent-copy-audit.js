@@ -15,7 +15,28 @@
     var rows=r.checks.map(function(c){return '<div class="row"><span>'+esc(c.key)+" ✓</span></div>";}).join("");
     return '<div class="generous-decent-copy-audit"><h3>'+esc(r.headline_zh)+"</h3>"+rows+"</div>";
   }
-  var api={validateGenerousDecentCopyAudit:validateGenerousDecentCopyAudit,renderGenerousDecentCopyAudit:renderGenerousDecentCopyAudit};
+  async function mount(el, msgEl, fetchFn) {
+    try {
+      var res = await (fetchFn || fetch)("/cockpit/api/call", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ column: "membership-switch", method: "generous_decent_copy_audit", args: [] }),
+      });
+      var j = await res.json();
+      if (!j.ok) throw new Error(j.reason || res.status);
+      el.innerHTML = renderGenerousDecentCopyAudit(j.result);
+      if (msgEl) msgEl.textContent = "";
+    } catch (e) {
+      if (msgEl) msgEl.textContent = "大方体面文案核查暂不可用";
+    }
+  }
+  var api={validateGenerousDecentCopyAudit:validateGenerousDecentCopyAudit,renderGenerousDecentCopyAudit:renderGenerousDecentCopyAudit,mount:mount};
   if(typeof module!=="undefined"&&module.exports)module.exports=api;
-  if(typeof window!=="undefined")window.MembershipGenerousDecentCopyAudit=api;
+  if(typeof window!=="undefined"){
+    window.MembershipGenerousDecentCopyAudit=api;
+    document.addEventListener("DOMContentLoaded", function () {
+      var el = document.getElementById("cockpit-membership-generous-decent-copy-audit");
+      if (el) mount(el, document.getElementById("cockpit-membership-generous-decent-copy-audit-msg"));
+    });
+  }
 })();

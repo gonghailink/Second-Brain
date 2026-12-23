@@ -17,7 +17,7 @@ describe("mothership total acceptance 母舰验收总核 (price=null)", () => {
     expect(r.sellable).toBe(0); expect(r.transactions).toBe(0);
     expect(r.pending).toEqual(["deployment", "final_price", "payment_opening", "call_opening"]);
     expect(r.faces).toEqual(["mothership_acceptance_closeout", "all_development_acceptance", "membership_cockpit_close_check", "membership_close", "revenue_renewal_ledger", "revenue_same_ledger"]);
-    expect(r.checks).toHaveLength(14); expect(r.checks.find((c: any) => c.name === "revenue_allocation_buckets_exact")?.pass).toBe(true); expect(r.checks.find((c: any) => c.name === "revenue_monthly_rows_exact_phase")?.pass).toBe(true); expect(r.checks.find((c: any) => c.name === "revenue_monthly_rows_reverified")?.pass).toBe(true); expect(r.checks.find((c: any) => c.name === "revenue_renewal_ledger_monthly")?.pass).toBe(true); expect(r.checks.find((c: any) => c.name === "revenue_same_ledger_monthly")?.pass).toBe(true); expect(r.checks.every((c: any) => c.pass === true)).toBe(true);
+    expect(r.checks).toHaveLength(15); expect(r.checks.find((c: any) => c.name === "revenue_allocation_buckets_direct_only_exact")?.pass).toBe(true); expect(r.checks.find((c: any) => c.name === "revenue_allocation_buckets_exact")?.pass).toBe(true); expect(r.checks.find((c: any) => c.name === "revenue_monthly_rows_exact_phase")?.pass).toBe(true); expect(r.checks.find((c: any) => c.name === "revenue_monthly_rows_reverified")?.pass).toBe(true); expect(r.checks.find((c: any) => c.name === "revenue_renewal_ledger_monthly")?.pass).toBe(true); expect(r.checks.find((c: any) => c.name === "revenue_same_ledger_monthly")?.pass).toBe(true); expect(r.checks.every((c: any) => c.pass === true)).toBe(true);
     expect(r.blockers.length).toBeGreaterThanOrEqual(1);
   });
   it("stale fails, deploy claim and garbage throw", () => {
@@ -37,10 +37,10 @@ describe("mothership total acceptance 母舰验收总核 (price=null)", () => {
     const b = buildCockpitBackends(fakeEnv()) as any;
     const r = evaluateMothershipTotalAcceptance(b, { today: "2026-12-23" }) as any;
     const html2 = client.renderMothershipTotalAcceptance(r);
-    expect(html2).toContain("母舰验收总核"); expect(html2).toContain("收入分配桶精确钉"); expect(html2).not.toContain("revenue_allocation_buckets_exact");
+    expect(html2).toContain("母舰验收总核"); expect(html2).toContain("收入分配桶精确钉"); expect(html2).toContain("直营分配桶精确钉"); expect(html2).not.toContain("revenue_allocation_buckets_direct_only_exact"); expect(html2).not.toContain("revenue_allocation_buckets_exact");
     expect(client.zhError(new Error("bad_mothership_total_acceptance_response"))).not.toContain("bad_");
     expect(client.zhError(new Error("Failed to fetch"))).toContain("网络或服务异常");
-    for (const bad of [{ price: 1 }, { deployed: true }, { can_deploy: true }, { total_pass: false }, { sellable: 1 }, { pending: [] }, { checks: r.checks.slice(0, 13) }, { checks: [...r.checks, { name: "filler", pass: true }] }, { checks: [...r.checks].reverse() }, { faces: [...r.faces].reverse() }, { settled_count: 0 }, { record_date: "垃圾" }])
+    for (const bad of [{ price: 1 }, { deployed: true }, { can_deploy: true }, { total_pass: false }, { sellable: 1 }, { pending: [] }, { checks: r.checks.slice(0, 14) }, { checks: [...r.checks, { name: "filler", pass: true }] }, { checks: [...r.checks].reverse() }, { faces: [...r.faces].reverse() }, { settled_count: 0 }, { record_date: "垃圾" }])
       expect(() => client.validateMothershipTotalAcceptance({ ...r, ...bad })).toThrow();
     const html = readFileSync("public/index.html", "utf8");
     expect(html).toContain('id="mothership-total-acceptance"');

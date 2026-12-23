@@ -6,6 +6,7 @@ import {
 } from "../constants";
 import type { OwnedVectors } from "../vectorize/batch";
 import { standingTouched } from "../standing/cache";
+import { canonicalEmail } from "./email-alias-core";
 
 /** Team membership, workspace, and offboarding operations. */
 
@@ -263,6 +264,36 @@ function validateMemberEmail(email: string): string {
   return email;
 }
 
+/** Canonical stored form; alias variants are the same account. */
+function canonicalMemberEmail(email: string): string {
+  const canonical = canonicalEmail(email);
+  if (!canonical) throw new TeamAdminError(400, "That does not look like an email address");
+  return canonical;
+}
+
+/**
+ * Alias-aware duplicate check: stored rows are canonical going
+ * forward, but legacy rows may hold a raw alias, so compare
+ * canonical forms across the same domain family (gmail twin
+ * included). Tombstones included, matching idx_users_email.
+ */
+async function emailAccountExists(
+  env: Env, canonical: string, excludeUserId?: string,
+): Promise<boolean> {
+  const domain = canonical.slice(canonical.lastIndexOf("@") + 1);
+  const domains = domain === "gmail.com" ? ["gmail.com", "googlemail.com"] : [domain];
+  for (const d of domains) {
+    const { results } = await env.DB.prepare(
+      `SELECT id, email FROM users WHERE email IS NOT NULL AND lower(email) LIKE ?`,
+    ).bind(`%@${d}`).all<{ id: string; email: string }>();
+    for (const r of results ?? []) {
+      if (excludeUserId && r.id === excludeUserId) continue;
+      if (canonicalEmail(r.email) === canonical) return true;
+    }
+  }
+  return false;
+}
+
 /**
  * The one INSERT/UPDATE failure that is a member-visible refusal rather than a
  * fault: idx_users_email (db/schema.sql) said no. Both D1 and node:sqlite surface
@@ -278,12 +309,12 @@ export async function createMember(
 ): Promise<{ member: TeamMember; token: string }> {
   const name = validateMemberName(input.name?.trim() ?? "");
   const role = input.role === "admin" ? "admin" : "member";
-  const email = input.email?.trim() || null;
-  if (email) validateMemberEmail(email);
+  const rawEmail = input.email?.trim() || null;
+  if (rawEmail) validateMemberEmail(rawEmail);
+  const email = rawEmail ? canonicalMemberEmail(rawEmail) : null;
 
-  if (email) {
-    const existing = await env.DB.prepare(`SELECT id FROM users WHERE email = ?`).bind(email).first();
-    if (existing) throw new TeamAdminError(409, `A member with that email already exists`);
+  if (email && await emailAccountExists(env, email)) {
+    throw new TeamAdminError(409, `A member with that email already exists`);
   }
 
   const now = Date.now();
@@ -656,8 +687,10 @@ export async function setMemberProfile(
   input: { name?: string; email?: string | null },
 ): Promise<void> {
   const name = input.name === undefined ? undefined : validateMemberName(input.name.trim());
-  const email = input.email === undefined ? undefined : (input.email?.trim() || null);
-  if (email) validateMemberEmail(email);
+  const rawEmail = input.email === undefined ? undefined : (input.email?.trim() || null);
+  if (rawEmail) validateMemberEmail(rawEmail);
+  const email = rawEmail === undefined ? undefined
+    : rawEmail ? canonicalMemberEmail(rawEmail) : null;
   if (name === undefined && email === undefined) {
     throw new TeamAdminError(400, "name or email is required");
   }
@@ -665,10 +698,9 @@ export async function setMemberProfile(
     // Unlike the roster's exclusions this lookup deliberately INCLUDES removed
     // rows, matching idx_users_email, which covers tombstones too: the loser of
     // that race gets the friendly 409 here rather than the constraint's.
-    const existing = await env.DB.prepare(
-      `SELECT id FROM users WHERE email = ? AND id != ?`,
-    ).bind(email, userId).first();
-    if (existing) throw new TeamAdminError(409, "A member with that email already exists");
+    if (await emailAccountExists(env, email, userId)) {
+      throw new TeamAdminError(409, "A member with that email already exists");
+    }
   }
 
   const sets: string[] = [];

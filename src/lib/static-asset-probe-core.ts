@@ -79,6 +79,7 @@ export const STATIC_ASSET_PATHS = [
   "js/cockpit-motion-light.js",
   "js/cockpit-mount-guard.js",
   "js/cockpit-nebula-fallback.js",
+  "js/cockpit-nebula-webgl.js",
   "js/cockpit-neural-signal.js",
   "js/cockpit-notification.js",
   "js/cockpit-offline.js",

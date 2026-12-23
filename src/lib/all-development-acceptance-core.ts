@@ -125,7 +125,13 @@ function allocationBucketsDirectOnly() {
     book.accepted === true && book.months.length === months &&
     allocOk(book.derived_allocation, book.months[months - 1].cum_recognized_units, 0) &&
     book.price === null && book.purchasable === false;
+  // Direct-only books pin exact check-name order too (same lists
+  // as the ten-face gate): accepted alone lets renamed/filler
+  // check names drift behind this gate. Fail-closed; price=null.
   const pass = sharesExact &&
+    exactChecks(truth.check_results, "name", UPSTREAM_ORDERS_ALL_DEV_REVENUE.revenue_true_close) &&
+    exactChecks(same.check_results, "name", UPSTREAM_ORDERS_ALL_DEV_REVENUE.revenue_same_ledger) &&
+    exactChecks(renewal.check_results, "name", UPSTREAM_ORDERS_ALL_DEV_REVENUE.revenue_renewal_ledger) &&
     truth.accepted === true && truth.failed_checks.length === 0 &&
     Object.values(truth.face_verdicts).every((v) => v === true) &&
     JSON.stringify(truth.allocation_shares) === JSON.stringify(shares) &&

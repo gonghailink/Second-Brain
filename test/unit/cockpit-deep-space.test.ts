@@ -7,9 +7,9 @@ describe("cockpit deep-space imagery", () => {
     const a = generateDeepSpace("nexus", "luxury");
     const b = generateDeepSpace("nexus", "luxury");
     expect(a).toEqual(b);
-    expect(a.cores.length).toBe(7);
-    expect(a.puffs.length).toBe(7 * 26);
-    expect(a.dust.length).toBe(5);
+    expect(a.cores.length).toBe(10);
+    expect(a.puffs.length).toBe(10 * 40);
+    expect(a.dust.length).toBe(8);
     expect(new Set(a.puffs.map((p: any) => p.octave))).toEqual(new Set([0, 1, 2]));
     for (const p of a.puffs) {
       expect(p.x).toBeGreaterThanOrEqual(0); expect(p.x).toBeLessThanOrEqual(1);

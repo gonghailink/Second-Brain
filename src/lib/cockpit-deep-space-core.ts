@@ -9,8 +9,8 @@
 // canvas client renders only. price=null.
 export type DeepSpaceDensity = "basic" | "luxury";
 const SPEC: Record<DeepSpaceDensity, { clusters: number; puffs: number; dust: number }> = {
-  basic: { clusters: 4, puffs: 14, dust: 3 },
-  luxury: { clusters: 7, puffs: 26, dust: 5 },
+  basic: { clusters: 6, puffs: 22, dust: 5 },
+  luxury: { clusters: 10, puffs: 40, dust: 8 },
 };
 // Gas palette 绚丽多彩 (掌舵人2026-12-23: 全息背景是绚丽多彩的):
 // cyan / violet / magenta / emerald / gold / rose / teal /

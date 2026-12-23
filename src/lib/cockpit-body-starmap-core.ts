@@ -42,7 +42,7 @@ export function planCockpitBodyStarmap(opts: {
     return { ok: false as const, reason: "seed_must_be_string", price: null };
   // Deterministic satellite knowledge stars on a ring around
   // the brain (golden-angle spread, no RNG drift).
-  const satelliteCount = density === "luxury" ? 36 : 14;
+  const satelliteCount = density === "luxury" ? 120 : 48;
   const satellites = Array.from({ length: satelliteCount }, (_, i) => {
     const a = i * 2.399963;
     const r = 0.3 + 0.13 * ((i * 7) % 5) / 4;

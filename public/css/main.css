@@ -5395,8 +5395,8 @@
 #cockpit-control-room[data-first-screen="true"]>.cockpit-home-section{position:relative;z-index:1;width:100%;max-width:100%;box-sizing:border-box;min-width:0;overflow:visible}
 #cockpit-hologram-brain{order:-1;height:min(52dvh,420px);min-height:340px!important}
 #cockpit-left-column,#cockpit-right-market{min-height:180px}
-.cockpit-panel-buttons{display:flex;gap:12px;flex-wrap:wrap;position:relative;z-index:2}
-.cockpit-panel-buttons>button{min-width:44px;min-height:44px;padding:10px 22px;border-radius:999px;border:1px solid rgba(34,211,238,.55);background:rgba(11,18,38,.72);color:#a5f3fc;cursor:pointer}
+.cockpit-panel-buttons{display:flex;flex-direction:row;gap:8px;flex-wrap:wrap;align-items:center;align-self:start;justify-content:center;position:relative;z-index:2;height:auto}
+.cockpit-panel-buttons>button{flex:0 0 auto;width:auto;height:44px;min-width:44px;min-height:44px;max-height:44px;padding:0 16px;font-size:13px;line-height:1;border-radius:999px;border:1px solid rgba(34,211,238,.55);background:rgba(11,18,38,.72);color:#a5f3fc;cursor:pointer}
 .cockpit-button-panel[hidden]{display:none!important}
 #cockpit-left-column *,#cockpit-right-market *{max-width:100%;box-sizing:border-box;overflow-wrap:anywhere}
 /* Mobile nebula overlay in-flow: fallback canvas reserves its own
@@ -5413,6 +5413,6 @@ canvas.cockpit-nebula-fallback{position:relative!important;inset:auto!important;
 }
 
 /* Single-face button panels (主界面单面化): status/market behind buttons inside the one main face. */
-.cockpit-panel-buttons{display:flex;gap:12px;flex-wrap:wrap;position:relative;z-index:2}
-.cockpit-panel-buttons>button{min-width:44px;min-height:44px;padding:10px 22px;border-radius:999px;border:1px solid rgba(34,211,238,.55);background:rgba(11,18,38,.72);color:#a5f3fc;cursor:pointer}
+.cockpit-panel-buttons{display:flex;flex-direction:row;gap:8px;flex-wrap:wrap;align-items:center;align-self:start;justify-content:center;position:relative;z-index:2;height:auto}
+.cockpit-panel-buttons>button{flex:0 0 auto;width:auto;height:44px;min-width:44px;min-height:44px;max-height:44px;padding:0 16px;font-size:13px;line-height:1;border-radius:999px;border:1px solid rgba(34,211,238,.55);background:rgba(11,18,38,.72);color:#a5f3fc;cursor:pointer}
 .cockpit-button-panel[hidden]{display:none!important}

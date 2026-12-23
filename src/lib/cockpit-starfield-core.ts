@@ -6,7 +6,7 @@
 // honoured. Pure config core; canvas client renders only.
 // No external assets (no licence risk). price=null.
 export type StarDensity = "basic" | "luxury";
-const DENSITY_COUNT: Record<StarDensity, number> = { basic: 220, luxury: 520 };
+const DENSITY_COUNT: Record<StarDensity, number> = { basic: 380, luxury: 900 };
 const LAYER = [
   { share: 0.55, rMin: 0.4, rMax: 0.9, parallax: 0.15, alpha: 0.55 },
   { share: 0.32, rMin: 0.8, rMax: 1.5, parallax: 0.4, alpha: 0.8 },

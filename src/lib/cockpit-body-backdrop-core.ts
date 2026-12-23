@@ -11,7 +11,7 @@ import { generateStars } from "./cockpit-starfield-core";
 import { COLORFUL_BACKGROUND, generateDeepSpace } from "./cockpit-deep-space-core";
 
 export type BackdropDensity = "basic" | "luxury";
-const STAR_COUNT: Record<BackdropDensity, number> = { basic: 220, luxury: 520 };
+const STAR_COUNT: Record<BackdropDensity, number> = { basic: 380, luxury: 900 };
 export const BACKDROP_TARGET_ID = "cockpit-control-room";
 export const BACKDROP_COLUMN_IDS = [
   "cockpit-left-column", "cockpit-hologram-brain", "cockpit-right-market",

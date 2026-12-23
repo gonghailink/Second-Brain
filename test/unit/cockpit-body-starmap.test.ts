@@ -16,10 +16,10 @@ describe("cockpit body starmap layer 3", () => {
     const brain = r.nodes.find((n) => n.id === "brain");
     expect(brain).toMatchObject({ x: 0.5, y: 0.5 });
     expect(r.skeleton_count).toBe(5);
-    expect(r.satellite_count).toBe(36);
-    expect(r.node_count).toBe(41);
-    expect(r.nodes).toHaveLength(41);
-    expect(new Set(r.nodes.map((n) => n.id)).size).toBe(41);
+    expect(r.satellite_count).toBe(120);
+    expect(r.node_count).toBe(125);
+    expect(r.nodes).toHaveLength(125);
+    expect(new Set(r.nodes.map((n) => n.id)).size).toBe(125);
     const ids = new Set(r.nodes.map((n) => n.id));
     for (const [a, b] of r.links) { expect(ids.has(a)).toBe(true); expect(ids.has(b)).toBe(true); }
     expect(r.touch.hit_radius_px).toBeGreaterThanOrEqual(44);
@@ -33,7 +33,7 @@ describe("cockpit body starmap layer 3", () => {
     const a = planCockpitBodyStarmap({ density: "basic" });
     const b = planCockpitBodyStarmap({ density: "basic" });
     if (!a.ok || !b.ok) throw new Error("expected ok");
-    expect(a.satellite_count).toBe(14);
+    expect(a.satellite_count).toBe(48);
     expect(a.nodes).toEqual(b.nodes);
     expect(a.links).toEqual(b.links);
   });

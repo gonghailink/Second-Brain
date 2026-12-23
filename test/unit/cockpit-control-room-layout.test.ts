@@ -76,6 +76,12 @@ describe("cockpit control room single-face layout", () => {
     expect(css).not.toContain("minmax(220px,22fr)");
     expect(css).toContain(".cockpit-button-panel[hidden]{display:none!important}");
     expect(css).toContain("calc(100dvh - 84px)");
+    // 好看大方: small horizontal button row, never giant
+    // vertical capsules stretched by the grid.
+    expect(css).toContain(".cockpit-panel-buttons{display:flex;flex-direction:row");
+    expect(css).toContain("align-self:start;justify-content:center");
+    expect(css).toContain(".cockpit-panel-buttons>button{flex:0 0 auto;width:auto;height:44px");
+    expect(css).toContain("max-height:44px;padding:0 16px;font-size:13px");
   });
   it("mobile single face keeps height/overlay/header guards", () => {
     const css = readFileSync("public/css/main.css", "utf8");

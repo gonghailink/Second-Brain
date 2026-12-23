@@ -14,10 +14,10 @@ describe("cockpit body backdrop layer 1", () => {
     expect(r.pointer_events).toBe("none");
     expect(r.solid_fill).toBe(false);
     expect(r.solid_border).toBe(false);
-    expect(r.star_count).toBe(520);
-    expect(r.stars).toHaveLength(520);
-    expect(r.core_count).toBe(7);
-    expect(r.puff_count).toBe(182);
+    expect(r.star_count).toBe(900);
+    expect(r.stars).toHaveLength(900);
+    expect(r.core_count).toBe(10);
+    expect(r.puff_count).toBe(400);
     expect(r.external_assets).toEqual([]);
     expect(r.price).toBeNull();
     expect(r.purchasable).toBe(false);
@@ -26,7 +26,7 @@ describe("cockpit body backdrop layer 1", () => {
     const a = planCockpitBodyBackdrop({ density: "basic" });
     const b = planCockpitBodyBackdrop({ density: "basic" });
     if (!a.ok || !b.ok) throw new Error("expected ok");
-    expect(a.star_count).toBe(220);
+    expect(a.star_count).toBe(380);
     expect(a.stars).toEqual(b.stars);
     expect(a.puffs).toEqual(b.puffs);
   });

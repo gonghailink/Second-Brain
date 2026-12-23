@@ -225,6 +225,16 @@ export function planCockpitReferenceAlign(opts: {
       wings_visible_through: true, wing_occlusion: "none" as const,
       panel_bg_alpha: 0.26, panel_blur_px: 5,
       panel_text_shadow: true,
+      // Column text never washes out （四栏目文字可读）:
+      // translucent glass over bright nebula left 10px
+      // soft headers + .8-opacity labels unreadable.
+      // Backdrop brightness dims what is BEHIND the
+      // glass (wings still show, darker) instead of a
+      // heavier fill; text runs full opacity, header
+      // >=11px semibold, dark halo shadow stack.
+      text_contrast_guard: true,
+      panel_backdrop_brightness: 0.72,
+      text_opacity_floor: 1, header_min_px: 11,
       number_format: "grouped" as const, labels_en: true,
     },
     button_min_touch_px: 44,

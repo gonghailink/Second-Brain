@@ -133,6 +133,14 @@
     if (!(r.glass_panels.panel_bg_alpha >= 0.12 && r.glass_panels.panel_bg_alpha <= 0.3)) return false;
     if (!(r.glass_panels.panel_blur_px >= 0 && r.glass_panels.panel_blur_px <= 6)) return false;
     if (r.glass_panels.panel_text_shadow !== true) return false;
+    // Column text contrast guard: backdrop must dim
+    // (brightness <= .8) and text never faded — a
+    // washed-out column config rejects whole.
+    if (r.glass_panels.text_contrast_guard !== true) return false;
+    if (!(r.glass_panels.panel_backdrop_brightness >= 0.5 &&
+          r.glass_panels.panel_backdrop_brightness <= 0.8)) return false;
+    if (r.glass_panels.text_opacity_floor !== 1) return false;
+    if (!(r.glass_panels.header_min_px >= 11)) return false;
     if (r.glass_panels.number_format !== "grouped" || r.glass_panels.labels_en !== true) return false;
     if (r.left_panels.some(function (p) { return p.data_source !== "cockpit_left_column"; })) return false;
     if (r.right_panels.some(function (p) { return p.data_source !== "cockpit_right_market"; })) return false;
@@ -423,30 +431,37 @@
       el.setAttribute("data-panel-anchor", panel.id);
       el.setAttribute("data-panel-state", "loading");
       el.setAttribute("data-wings-through", "visible");
+      el.setAttribute("data-text-readable", "contrast");
       el.setAttribute("aria-label", panel.header_en);
       el.style.cssText = "border:1px solid " + cfg.panel_style.border_color +
         ";border-radius:" + cfg.panel_style.corner_radius_px + "px;" +
         "background:rgba(2,12,24," + cfg.glass_panels.panel_bg_alpha + ");" +
-        "backdrop-filter:blur(" + cfg.glass_panels.panel_blur_px + "px);padding:10px 12px;" +
-        "text-shadow:0 1px 6px var(--holo-void),0 0 2px var(--holo-void);" +
-        "color:var(--holo-sky-pale);pointer-events:auto;flex:none;visibility:visible;opacity:1;" +
+        "backdrop-filter:blur(" + cfg.glass_panels.panel_blur_px + "px) " +
+        "brightness(" + cfg.glass_panels.panel_backdrop_brightness + ") saturate(1.15);" +
+        "-webkit-backdrop-filter:blur(" + cfg.glass_panels.panel_blur_px + "px) " +
+        "brightness(" + cfg.glass_panels.panel_backdrop_brightness + ") saturate(1.15);" +
+        "padding:10px 12px;" +
+        "text-shadow:0 1px 2px var(--holo-void),0 0 8px var(--holo-void),0 0 2px var(--holo-void);" +
+        "color:var(--holo-cyan-50);pointer-events:auto;flex:none;visibility:visible;opacity:1;" +
         "box-shadow:0 0 18px rgba(34,211,238,.18) inset";
       var head3 = doc.createElement("div");
       head3.textContent = panel.header_en;
-      head3.style.cssText = "font-size:10px;letter-spacing:.16em;color:" +
+      head3.style.cssText = "font-size:" + cfg.glass_panels.header_min_px +
+        "px;font-weight:600;letter-spacing:.16em;color:" +
         (side === "left" ? "var(--holo-cyan-soft)" : "var(--holo-purple-pale)") + ";margin-bottom:8px";
       el.appendChild(head3);
       var body = doc.createElement("div");
       body.setAttribute("data-glass-body", panel.id);
       body.textContent = cfg.glass_panels.unavailable_label_en;
-      body.style.cssText = "font-size:12px;opacity:.85";
+      body.style.cssText = "font-size:12px;opacity:1;line-height:1.45";
       el.appendChild(body);
       return el;
     }
     function row(label, value) {
       var d = doc.createElement("div");
       d.style.cssText = "display:flex;justify-content:space-between;gap:8px;padding:3px 0";
-      var a = doc.createElement("span"); a.textContent = label; a.style.opacity = ".8";
+      var a = doc.createElement("span"); a.textContent = label;
+      a.style.cssText = "opacity:1;color:var(--holo-sky-pale)";
       var b = doc.createElement("strong"); b.textContent = String(value);
       b.style.cssText = "font-variant-numeric:tabular-nums;color:var(--holo-cyan-50)";
       d.appendChild(a); d.appendChild(b); return d;
@@ -732,6 +747,9 @@
         wings_visible_through: true, wing_occlusion: "none",
         panel_bg_alpha: 0.26, panel_blur_px: 5,
         panel_text_shadow: true,
+        text_contrast_guard: true,
+        panel_backdrop_brightness: 0.72,
+        text_opacity_floor: 1, header_min_px: 11,
         number_format: "grouped", labels_en: true },
       external_assets: [],
     };

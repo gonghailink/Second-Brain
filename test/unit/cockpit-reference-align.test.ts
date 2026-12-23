@@ -71,6 +71,30 @@ describe("cockpit reference align （照电脑参考图对齐）", () => {
     expect(client.validAlign(noRetry)).toBe(false);
     expect(narrow.glass_panels.columns_always_visible).toBe(true);
   });
+  it("column text readable: backdrop dims, text full opacity", () => {
+    const r = planCockpitReferenceAlign({});
+    if (!r.ok) throw new Error(r.reason);
+    expect(r.glass_panels.text_contrast_guard).toBe(true);
+    expect(r.glass_panels.panel_backdrop_brightness).toBeLessThanOrEqual(0.8);
+    expect(r.glass_panels.panel_backdrop_brightness).toBeGreaterThanOrEqual(0.5);
+    expect(r.glass_panels.text_opacity_floor).toBe(1);
+    expect(r.glass_panels.header_min_px).toBeGreaterThanOrEqual(11);
+    // Wings still shine through: fill stays translucent.
+    expect(r.glass_panels.panel_bg_alpha).toBeLessThanOrEqual(0.3);
+    const req = createRequire(import.meta.url);
+    const client = req("../../public/js/cockpit-reference-align.js");
+    const fb = client.fallbackCfg(false, 1440);
+    expect(client.validAlign(fb)).toBe(true);
+    for (const mutate of [
+      (t: any) => { t.glass_panels.panel_backdrop_brightness = 1; },
+      (t: any) => { t.glass_panels.text_opacity_floor = 0.8; },
+      (t: any) => { t.glass_panels.header_min_px = 10; },
+      (t: any) => { delete t.glass_panels.text_contrast_guard; },
+    ]) {
+      const t = JSON.parse(JSON.stringify(fb)); mutate(t);
+      expect(client.validAlign(t)).toBe(false);
+    }
+  });
   it("wings colorful in-frame: palettes, curved gradient pulses into brain", () => {
     const r = planCockpitReferenceAlign({});
     if (!r.ok) throw new Error(r.reason);

@@ -56,6 +56,7 @@ import { planCockpitHoloInteract } from "./cockpit-holo-interact-core";
 import { planCockpitGlowBrain } from "./cockpit-glow-brain-core";
 import { planCockpitNeuralSignal } from "./cockpit-neural-signal-core";
 import { planCockpitBloomGlow } from "./cockpit-bloom-glow-core";
+import { planCockpitFpsGuard } from "./cockpit-fps-guard-core";
 import { planCockpitEnLabels } from "./cockpit-en-labels-core";
 import { planCockpitMountGuard } from "./cockpit-mount-guard-core";
 import { planCockpitReactorRing } from "./cockpit-reactor-ring-core";
@@ -1951,6 +1952,17 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         return planCockpitMountGuard({
           deadlineMs: args[0] as never,
           silent: args[1] as never,
+        });
+      },
+
+      // Facade FPS guard （门面性能帧率）: 7000-particle
+      // brain degradation tiers, hysteresis anti-flap.
+      // price=null.
+      cockpit_fps_guard: async (...args: unknown[]) => {
+        return planCockpitFpsGuard({
+          density: (str(args[0], 16) || "luxury") as never,
+          motion: args[1] as never,
+          reducedMotion: args[2] as never,
         });
       },
 

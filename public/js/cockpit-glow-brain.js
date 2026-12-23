@@ -45,7 +45,8 @@
     var t0 = performance.now();
     function frame(now) {
       if (document.hidden) { requestAnimationFrame(frame); return; }
-      var dpr = Math.min(window.devicePixelRatio || 1, 2);
+      var guard = window.__cockpitFpsGuard;
+      var dpr = Math.min(window.devicePixelRatio || 1, guard ? guard.dpr_cap : 2);
       var W = host.clientWidth, H = host.clientHeight;
       if (canvas.width !== W * dpr) { canvas.width = W * dpr; canvas.height = H * dpr; }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -108,7 +109,9 @@
       var yaw = plan.motion && !reduced ? Math.sin(t * 0.35) * 0.38 : 0.18;
       var cosY = Math.cos(yaw), sinY = Math.sin(yaw);
       ctx.globalCompositeOperation = "lighter";
-      for (var pi = 0; pi < plan.particles.length; pi++) {
+      var budget = guard ? guard.particle_budget : plan.particles.length;
+      var stride = Math.max(1, Math.ceil(plan.particles.length / budget));
+      for (var pi = 0; pi < plan.particles.length; pi += stride) {
         var pt = plan.particles[pi];
         var px0 = (pt.x - 0.5) * bw * 1.9;
         var pz0 = pt.z * bw * 0.55;

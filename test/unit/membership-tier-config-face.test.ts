@@ -282,5 +282,23 @@ describe("tier config face field-level configured summary", () => {
     const badFace = planTierConfigFace(tampered) as any;
     expect(badFace.configured_field_types).toBeNull();
     expect(badFace.editable_fields[1].configured_tier_count).toBeNull();
+describe("tier config frontend audience exact per tier", () => {
+  it("renders exact audiences and refuses swapped/padded/wrong audience fail-closed", () => {
+    const r = planTierConfigFace() as any;
+    expect(r.tiers.map((t: any) => t.audience_zh)).toEqual([
+      "普通用户", "个人用户", "入门开发者", "有用户体量的开发者和厂商",
+    ]);
+    const html = client.renderTierConfig(r);
+    for (const s of ["免费档 · 普通用户", "入门档 · 个人用户", "中级档 · 入门开发者", "高级档 · 有用户体量的开发者和厂商"])
+      expect(html).toContain(s);
+    for (const bad of [
+      // medium/advanced audiences swapped: entry devs told they are volume vendors
+      { ...r, tiers: r.tiers.map((t: any, i: number) =>
+        i === 2 ? { ...t, audience_zh: "有用户体量的开发者和厂商" } :
+        i === 3 ? { ...t, audience_zh: "入门开发者" } : t) },
+      { ...r, tiers: r.tiers.map((t: any, i: number) => i === 0 ? { ...t, audience_zh: " 个人用户 " } : t) },
+      { ...r, tiers: r.tiers.map((t: any, i: number) => i === 1 ? { ...t, audience_zh: "所有人" } : t) },
+    ]) expect(() => client.validateTierConfig(bad)).toThrow("bad_tier_config_response");
+    expect(r.price).toBeNull();
   });
 });

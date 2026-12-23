@@ -81,3 +81,20 @@ describe("package page display, four cards (price=null)", () => {
     expect(html).toContain('<script src="js/membership-package-page.js" defer></script>');
   });
 });
+
+describe("package page frontend audience exact per tier", () => {
+  it("renders exact audiences, swapped audience refused fail-closed", () => {
+    const r = planPackagePage() as any;
+    expect(r.cards.map((c: any) => c.audience_zh)).toEqual([
+      "普通用户", "个人用户", "入门开发者", "有用户体量的开发者和厂商",
+    ]);
+    const html = client.renderPackagePage(r);
+    for (const s of ["普通用户", "个人用户", "入门开发者", "有用户体量的开发者和厂商"])
+      expect(html).toContain(s);
+    const swapped = JSON.parse(JSON.stringify(r));
+    swapped.cards[2].audience_zh = "有用户体量的开发者和厂商";
+    swapped.cards[3].audience_zh = "入门开发者";
+    expect(() => client.validatePackagePage(swapped)).toThrow("bad_package_page_response");
+    expect(r.price).toBeNull();
+  });
+});

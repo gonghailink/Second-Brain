@@ -11,6 +11,10 @@
   "use strict";
   var ORDER = ["free", "entry", "medium", "advanced"];
   var LABELS = ["免费档", "入门档", "中级档", "高级档"];
+  // Audience is identity, not a numeric: pin exact per tier so a
+  // swapped audience (medium entry developers shown as volume
+  // vendors) fails closed. Numerics stay unpinned/configurable.
+  var AUDIENCES = ["普通用户", "个人用户", "入门开发者", "有用户体量的开发者和厂商"];
   var FIELDS = ["storage_quota_bytes", "iot_device_quota", "group_quota", "data_source_quota", "monthly_cents"];
   function bad() { throw new Error("bad_tier_config_response"); }
   function numOrNull(v) { return v === null || (typeof v === "number" && isFinite(v) && v >= 0); }
@@ -60,7 +64,7 @@
     if (r.tiers.reduce(function (n, t) { return n + (t && Number.isInteger(t.configured_field_count) ? t.configured_field_count : -99); }, 0) !== r.configured_field_count) bad();
     r.tiers.forEach(function (t, i) {
       if (!t || t.tier !== ORDER[i] || t.label_zh !== LABELS[i]) bad();
-      if (typeof t.audience_zh !== "string" || !t.audience_zh.trim()) bad();
+      if (t.audience_zh !== AUDIENCES[i]) bad();
       if (t.price !== null || t.purchasable !== false) bad();
       if (typeof t.configured !== "boolean") bad();
       if (!Array.isArray(t.configured_fields) || !Number.isInteger(t.configured_field_count)) bad();

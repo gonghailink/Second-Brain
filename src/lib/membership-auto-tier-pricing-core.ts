@@ -78,8 +78,19 @@ export function planPricedAutoTier(input: {
       return { ok: false as const, reason: "quote_inputs_required" };
     if (input.termMonths !== undefined && input.termMonths !== termMonths)
       return { ok: false as const, reason: "term_months_mismatch_quote" };
+    // Half a date context must not be silently swallowed: an
+    // upgrade carrying only the old expiry (no now) or a renewal
+    // carrying only now (no old expiry) cannot derive the new
+    // expiry the caller plainly expects — fail closed instead of
+    // returning a plan with new_expires_at=null.
+    if (input.event === "renew" &&
+        (input.currentExpiresAt === undefined) !== (input.now === undefined))
+      return { ok: false as const, reason: "incomplete_renewal_dates" };
+    if (input.event === "payment_succeeded" &&
+        input.currentExpiresAt !== undefined && input.now === undefined)
+      return { ok: false as const, reason: "incomplete_upgrade_dates" };
     // Forward the derived months only with a date context (upgrade:
-    // now, renew: currentExpiresAt): planAutoTier fail-closes a
+    // now, renew: currentExpiresAt+now): planAutoTier fail-closes a
     // half date pair, and a dateless priced plan must not be
     // rejected for a term the quote itself proves. The quoted
     // term/months are still exposed on the plan either way.

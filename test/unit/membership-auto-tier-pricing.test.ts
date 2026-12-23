@@ -120,3 +120,41 @@ describe("四档自动分档×灵活定价对齐 (price=null未开售)", () => {
     expect(r.new_expires_at).toBeNull();
   });
 });
+
+describe("定价时效半对日期 fail-closed", () => {
+  it("升级只有旧到期无now: 不静默吞日期", () => {
+    const c = pricedConfig();
+    const r = planPricedAutoTier({
+      event: "payment_succeeded", userId: "usr-abc123", currentTier: "entry", targetTier: "medium",
+      paymentVerified: true, config: c, term: "monthly", region_tier: "developed",
+      data_packs: [], paid_cents: 2500, quote_config_version: c.version,
+      currentExpiresAt: "2027-06-23T00:00:00.000Z",
+    });
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.reason).toBe("incomplete_upgrade_dates");
+  });
+  it("续费只有now无旧到期: 不静默吞日期", () => {
+    const c = pricedConfig();
+    const r = planPricedAutoTier({
+      event: "renew", userId: "usr-abc123", currentTier: "medium", targetTier: "medium",
+      paymentVerified: true, config: c, term: "annual", region_tier: "developed",
+      data_packs: [], paid_cents: 25000, quote_config_version: c.version,
+      now: "2026-12-23T00:00:00.000Z",
+    });
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.reason).toBe("incomplete_renewal_dates");
+  });
+  it("续费日期齐全: 年付派生到期不缩水", () => {
+    const c = pricedConfig();
+    const r = planPricedAutoTier({
+      event: "renew", userId: "usr-abc123", currentTier: "medium", targetTier: "medium",
+      paymentVerified: true, config: c, term: "annual", region_tier: "developed",
+      data_packs: [], paid_cents: 25000, quote_config_version: c.version,
+      currentExpiresAt: "2027-01-23T00:00:00.000Z", now: "2026-12-23T00:00:00.000Z",
+    });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.new_expires_at).toBe("2028-01-23T00:00:00.000Z");
+    expect(r.term_months).toBe(12);
+  });
+});

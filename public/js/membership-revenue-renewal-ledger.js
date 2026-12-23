@@ -39,6 +39,9 @@
     if (!(d.owner_living_units < d.survival_reserve_units)) throw new Error(err);
     if (d.owner_living_units > d.development_units || d.owner_living_units > d.running_cost_units) throw new Error(err);
     if (d.owner_living_units > d.platform_net_units * d.owner_share_max + 1e-9) throw new Error(err);
+    if (typeof d.owner_share_of_platform_net !== "number" || !isFinite(d.owner_share_of_platform_net) || !(d.platform_net_units > 0)) throw new Error(err);
+    if (Math.abs(d.owner_share_of_platform_net - d.owner_living_units / d.platform_net_units) > 2e-4) throw new Error(err);
+    if (d.owner_share_of_platform_net > d.owner_share_max + 1e-9) throw new Error(err);
   }
   function splitText(d) {
     return d.direct_only_no_agent_split ? "无代理渠道时不分成, 平台全额" : "平台占代理" + d.platform_share_of_agent_pct + "%";
@@ -60,7 +63,7 @@
     validateRevenueRenewalLedger(r);
     return '<div class="revenue-renewal-ledger"><h3>收入续费逐月真判定</h3>' +
       "<p>同一本账跑满24个月两周期: 续费现金只来自续费者锁价付10用12, " +
-      "流失者停确认, 二年退款只退未赚部分, 每月现金=已确认+递延+已退款, " + splitText(r.derived_allocation) + ", 候选份额运行40%·开发30%·生存储备20%·店主10%不套现, 店主份额不超过20%且最小最后, 价格待定</p></div>";
+      "流失者停确认, 二年退款只退未赚部分, 每月现金=已确认+递延+已退款, " + splitText(r.derived_allocation) + ", 候选份额运行40%·开发30%·生存储备20%·店主10%不套现, " + "店主实际占平台净" + Math.round(r.derived_allocation.owner_share_of_platform_net * 1000) / 10 + "%, 店主份额不超过20%且最小最后, 价格待定</p></div>";
   }
   async function mount(el, msgEl, fetchFn) {
     try {

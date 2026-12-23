@@ -189,6 +189,7 @@ export function evaluateRevenueRenewalLedger(input: RevenueRenewalLedgerInput) {
       survival_reserve_units: round4(derived.survival_reserve_units),
       owner_living_units: round4(derived.owner_living_units),
       owner_share_max: 0.2,
+      owner_share_of_platform_net: alloc.platform_net_units > 0 ? round4(derived.owner_living_units / alloc.platform_net_units) : null,
       owner_last_smallest: derived.owner_living_units < derived.survival_reserve_units && derived.owner_living_units <= derived.development_units && derived.owner_living_units <= derived.running_cost_units && derived.owner_living_units <= alloc.platform_net_units * 0.2 + 1e-9,
     },
     pending: ["final_price", "payment_opening", "deployment"],

@@ -27,6 +27,9 @@
     if (!(d.owner_living_units < d.survival_reserve_units)) throw new Error(err);
     if (d.owner_living_units > d.development_units || d.owner_living_units > d.running_cost_units) throw new Error(err);
     if (d.owner_living_units > d.platform_net_units * d.owner_share_max + 1e-9) throw new Error(err);
+    if (typeof d.owner_share_of_platform_net !== "number" || !isFinite(d.owner_share_of_platform_net) || !(d.platform_net_units > 0)) throw new Error(err);
+    if (Math.abs(d.owner_share_of_platform_net - d.owner_living_units / d.platform_net_units) > 2e-4) throw new Error(err);
+    if (d.owner_share_of_platform_net > d.owner_share_max + 1e-9) throw new Error(err);
   }
   function splitText(d) {
     return d.direct_only_no_agent_split ? "无代理渠道时不分成, 平台全额" : "平台占代理" + d.platform_share_of_agent_pct + "%";
@@ -69,7 +72,7 @@
     validateRevenueTrueClose(r);
     return '<div class="revenue-true-close"><h3>收入真判定收尾</h3>' +
       "<p>分配数从总账同数派生, 总账/收尾/核查/分配/分配总核/总核六面同账真判定: " +
-      "递延未来钱不分配, " + splitText(r.derived_allocation) + ", 候选份额运行40%·开发30%·生存储备20%·店主10%, 生存优先不套现, 店主份额不超过20%且最小最后, 价格待定</p></div>";
+      "递延未来钱不分配, " + splitText(r.derived_allocation) + ", 候选份额运行40%·开发30%·生存储备20%·店主10%, 生存优先不套现, " + "店主实际占平台净" + Math.round(r.derived_allocation.owner_share_of_platform_net * 1000) / 10 + "%, 店主份额不超过20%且最小最后, 价格待定</p></div>";
   }
   async function mount(el, msgEl, fetchFn) {
     try {

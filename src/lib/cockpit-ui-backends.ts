@@ -37,6 +37,7 @@ import {
   resolveChart,
   setChartPref,
 } from "./chart-pref-core";
+import { checkAdminSuperset } from "./admin-superset-core";
 
 type Ctx = { session: CockpitSession };
 
@@ -53,7 +54,7 @@ function clampLimit(v: unknown, def: number, max: number): number {
 
 export function buildCockpitBackends(env: Env): UiBackends {
   const db = env.DB;
-  return {
+  const backends: UiBackends = {
     health: {
       check: async () => {
         const row = await db.prepare("SELECT 1 AS ok").first<{ ok: number }>();
@@ -258,8 +259,8 @@ export function buildCockpitBackends(env: Env): UiBackends {
     },
     // Admin superset face (ruling 2026-12-19: admin has every public
     // feature plus management, no membership gate, same path). Session
-    // roles map admin->admin, member->team; both reach all 20 columns,
-    // so the superset check computes missing=[] from the real whitelist.
+    // roles map admin->admin, member->team; superset_check (assigned
+    // after assembly below) verifies injected columns/methods for real.
     "admin-superset": {
       // Gap2 alignment (2026-12-23): member advanced columns/features
       // go through the batch10 entitlement verdict (switch_off /
@@ -437,18 +438,6 @@ export function buildCockpitBackends(env: Env): UiBackends {
           price: null,
         };
       },
-      superset_check: async (...args: unknown[]) => {
-        const { session } = ctxOf(args);
-        const reachable = [...UI_COLUMNS];
-        const missing = UI_COLUMNS.filter((c) => !reachable.includes(c));
-        return {
-          ok: missing.length === 0,
-          role: session.role,
-          columns_total: UI_COLUMNS.length,
-          reachable: reachable.length,
-          missing,
-        };
-      },
     },
     ...buildCockpitBackendsBatch4(env),
     ...buildCockpitBackendsBatch5(env),
@@ -460,4 +449,20 @@ export function buildCockpitBackends(env: Env): UiBackends {
     // (entitlements/data permissions/audit) while preserving can_use.
     ...buildCockpitBackendsBatch10(env),
   };
+  // superset_check真查 (2026-12-23): reconciles the whitelist against
+  // the actually assembled backends above (batch spreads included) and
+  // an optional external public catalog arg — never UI_COLUMNS against
+  // itself. Method gaps are listed with complete=false, not hidden.
+  if (backends["admin-superset"]) {
+    backends["admin-superset"].superset_check = async (...args: unknown[]) => {
+      const { session } = ctxOf(args);
+      const catalog = args.length > 1 ? args[0] : undefined;
+      return {
+        ...checkAdminSuperset(backends, catalog),
+        role: session.role,
+        price: null,
+      };
+    };
+  }
+  return backends;
 }

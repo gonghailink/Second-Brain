@@ -1,0 +1,130 @@
+// Cockpit membership package area client (套餐区前端接后端).
+// Reads the mother-internal package_area face through the cockpit UI
+// call line (session cookie, same origin); renders single-feature
+// cards only. price=null / purchasable=false cards show 价格待定 and
+// the order button is intercepted client-side with the backend block
+// message — no request is sent, and the backend intent face refuses
+// the same way if bypassed. Admin cards render 已开通 (direct-through).
+(function () {
+  "use strict";
+  var FEATURE_ZH = {
+    matrix_social: "矩阵社交",
+    data_sale: "数据售卖",
+    byo_key_ai: "自带Key AI",
+    platform_compute: "平台算力",
+    advanced_charts: "高级线图",
+  };
+  function esc(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+  async function callPackageArea(fetchFn) {
+    var res = await fetchFn("/cockpit/api/call", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        column: "membership-switch",
+        method: "package_area",
+        args: [],
+      }),
+    });
+    var j = await res.json();
+    if (!j.ok) throw new Error(j.reason || res.status);
+    return j.result;
+  }
+  function renderPackages(packages) {
+    if (!packages || !packages.length)
+      return '<div class="row"><span>暂无可售行</span></div>';
+    return packages
+      .map(function (p) {
+        var label =
+          (FEATURE_ZH[p.sku] || p.sku) +
+          (p.kind === "bundle"
+            ? "（套餐：" +
+              (p.members || [])
+                .map(function (m) {
+                  return FEATURE_ZH[m] || m;
+                })
+                .join("+") +
+              "）"
+            : "");
+        var badge = p.owned
+          ? "已开通"
+          : p.purchasable
+            ? "可购买"
+            : "价格待定";
+        var btn = p.owned
+          ? "已开通"
+          : p.has_pending
+            ? "已有待支付订单"
+            : p.purchasable
+              ? "下单"
+              : "价格待定";
+        return (
+          '<div class="row"><span>' +
+          esc(label) +
+          '</span><span><span class="badge ' +
+          (p.owned ? "lit" : "lock") +
+          '">' +
+          badge +
+          '</span><button data-sku="' +
+          esc(p.sku) +
+          '" data-purchasable="' +
+          !!p.purchasable +
+          '" data-owned="' +
+          !!p.owned +
+          '" data-pending="' +
+          !!p.has_pending +
+          '" data-block-message="' +
+          esc(p.order_block_message || "") +
+          '">' +
+          btn +
+          "</button></span></div>"
+        );
+      })
+      .join("");
+  }
+  // Order gate (frontend face): owned / pending / not purchasable are
+  // intercepted with the backend message, nothing is sent.
+  function orderGate(btn) {
+    if (btn.dataset.owned === "true")
+      return { send: false, message: "已开通，无需重复下单" };
+    if (btn.dataset.pending === "true")
+      return { send: false, message: "已有待支付订单，不重复下单" };
+    if (btn.dataset.purchasable !== "true")
+      return {
+        send: false,
+        message: btn.dataset.blockMessage || "价格待定，暂不可下单",
+      };
+    return { send: true, message: "" };
+  }
+  async function mount(el, msgEl, fetchFn) {
+    try {
+      var pkg = await callPackageArea(fetchFn || fetch);
+      el.innerHTML = renderPackages(pkg.packages);
+      el.querySelectorAll("button[data-sku]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var gate = orderGate(btn);
+          if (!gate.send && msgEl) msgEl.textContent = gate.message;
+        });
+      });
+      return pkg;
+    } catch (e) {
+      el.innerHTML =
+        '<div class="row"><span>套餐区加载失败（fail-closed）</span></div>';
+      if (msgEl) msgEl.textContent = "契约失败 fail-closed：" + e.message;
+      return null;
+    }
+  }
+  var api = {
+    callPackageArea: callPackageArea,
+    renderPackages: renderPackages,
+    orderGate: orderGate,
+    mount: mount,
+  };
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  if (typeof window !== "undefined") window.MembershipPackageArea = api;
+})();

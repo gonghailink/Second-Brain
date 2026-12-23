@@ -298,6 +298,43 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         };
       },
 
+      // Cockpit package area (套餐区): the frontend package cards read
+      // this face. Single-feature rows only — bundle rows stay
+      // sellable=0 and never render (CMD027, no mis-sale surface);
+      // price=null means purchasable=false and the card shows 价格待定,
+      // owned comes from the same entitlement truth as can_use (one
+      // batch read), admin is direct-through owned. No order is
+      // created here; ordering stays behind the intent face.
+      package_area: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const verdicts = await membershipCanUseMany(
+          env,
+          session,
+          MEMBERSHIP_ADVANCED_FEATURES,
+        );
+        const packages = MEMBERSHIP_ADVANCED_FEATURES.map((feature) => {
+          const owned = verdicts[feature]?.allowed === true;
+          return {
+            sku: feature,
+            kind: "single",
+            tier: "advanced",
+            members: [feature],
+            price: null,
+            purchasable: false,
+            owned,
+            has_pending: false,
+            pending_order_id: null,
+            state: owned ? "owned" : "price_pending",
+            order_blocked: true,
+            order_block_code: owned ? "already_owned" : "price_pending",
+            order_block_message: owned
+              ? "已开通，无需重复下单"
+              : "价格待定，暂不可下单",
+          };
+        });
+        return { ok: true, packages, price: null };
+      },
+
       set_entitlement: async (...args: unknown[]) => {
         const { session } = ctxOf(args);
         if (session.role !== "admin") {

@@ -47,6 +47,7 @@ import { planMaintenanceInspectionFace } from "./membership-maintenance-inspecti
 import { planCreationCenterFace } from "./membership-creation-center-face-core";
 import { planWorksShelfFace } from "./membership-works-shelf-face-core";
 import { planCockpitStarfield } from "./cockpit-starfield-core";
+import { planCockpitLuxuryFrame } from "./cockpit-luxury-frame-core";
 import {
   DOCUMENT_CREATION_ADVANCED_FEATURE, planDocumentCreation,
 } from "./membership-document-creation-core";
@@ -1767,6 +1768,17 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
       cockpit_starfield: async (...args: unknown[]) => {
         ctxOf(args);
         return planCockpitStarfield({
+          density: (str(args[0], 16) || "luxury") as never,
+          motion: args[1] as never,
+          reducedMotion: args[2] as never,
+        });
+      },
+
+      // Luxury frame （奢侈边框光纹）: cyan circuit traces on
+      // the porthole border. price=null.
+      cockpit_luxury_frame: async (...args: unknown[]) => {
+        ctxOf(args);
+        return planCockpitLuxuryFrame({
           density: (str(args[0], 16) || "luxury") as never,
           motion: args[1] as never,
           reducedMotion: args[2] as never,

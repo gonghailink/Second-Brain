@@ -135,3 +135,28 @@ describe("capacity pool tier share wiring", () => {
     ]) expect(() => client.validateCapacityPool(bad)).toThrow();
   });
 });
+
+describe("capacity pool share render completion", () => {
+  it("renders pool share, per-repo avg and dominant share; empty tier avg honest", () => {
+    const plan: any = meterCapacityPool({ repos: [
+      { tier: "free", usedBytes: 4 * 1024 * 1024 },
+      { tier: "free", usedBytes: 2 * 1024 * 1024 },
+      { tier: "expanded", usedBytes: 32 * 1024 * 1024 },
+    ], opsUsedToday: 0 });
+    const html = client.renderCapacityPool(plan);
+    // pool_share_by_tier / avg_used_bytes_by_tier were validated
+    // but never rendered — invisible metering is no metering.
+    expect(html).toContain("分档占池");
+    expect(html).toContain("33.6%"); // expanded 32MiB / 100MB pool
+    expect(html).toContain("分档仓均");
+    expect(html).toContain("3.1MB"); // free avg 3MiB
+    expect(html).toContain("管理员 无仓");
+    expect(html).toMatch(/最大用量档<\/span><span>付费（占已用 84\.2%）/);
+    expect(html).not.toContain("undefined");
+    expect(html).not.toContain("NaN");
+    const empty: any = meterCapacityPool({ repos: [], opsUsedToday: 0 });
+    const emptyHtml = client.renderCapacityPool(empty);
+    expect(emptyHtml).toContain("暂无用量");
+    expect(emptyHtml).not.toContain("NaN");
+  });
+});

@@ -19,6 +19,18 @@
       if (Math.abs(d.platform_from_agent_units - (d.agent_channel_recognized_units * pct) / 100) > tol) throw new Error(err);
     }
   }
+  function validateBuckets(r, err) {
+    var d = r.derived_allocation, t = r.totals, tol = 1e-3;
+    if (!d || !t) throw new Error(err);
+    var nums = [d.recognized_units, d.refunded_units, d.deferred_reserved_units, d.platform_net_units, d.running_cost_units, d.development_units, d.survival_reserve_units, d.owner_living_units, t.recognized_units, t.refunded_units];
+    if (nums.some(function (n) { return typeof n !== "number" || !isFinite(n) || n < 0; })) throw new Error(err);
+    if (Math.abs(d.recognized_units - t.recognized_units) > tol) throw new Error(err);
+    if (Math.abs(d.refunded_units - t.refunded_units) > tol) throw new Error(err);
+    if (d.deferred_reserved_units > tol) throw new Error(err);
+    var shares = [[d.running_cost_units, 0.4], [d.development_units, 0.3], [d.survival_reserve_units, 0.2], [d.owner_living_units, 0.1]];
+    if (Math.abs(shares.reduce(function (s, x) { return s + x[0]; }, 0) - d.platform_net_units) > tol) throw new Error(err);
+    if (shares.some(function (x) { return Math.abs(x[0] - d.platform_net_units * x[1]) > tol; })) throw new Error(err);
+  }
   function splitText(d) {
     return d.direct_only_no_agent_split ? "无代理渠道时不分成, 平台全额" : "平台占代理" + d.platform_share_of_agent_pct + "%";
   }
@@ -30,6 +42,7 @@
     if (!r.totals || Math.abs(r.totals.recognized_units + r.totals.refunded_units - r.totals.cash_units) > 0.001) throw new Error("bad_revenue_renewal_ledger_response");
     if (!r.derived_allocation || r.derived_allocation.cashout_units !== 0) throw new Error("bad_revenue_renewal_ledger_response");
     validateSplit(r.derived_allocation, "bad_revenue_renewal_ledger_response");
+    validateBuckets(r, "bad_revenue_renewal_ledger_response");
     if (!Array.isArray(r.pending) || r.pending.indexOf("final_price") < 0) throw new Error("bad_revenue_renewal_ledger_response");
     return r;
   }
@@ -37,7 +50,7 @@
     validateRevenueRenewalLedger(r);
     return '<div class="revenue-renewal-ledger"><h3>收入续费逐月真判定</h3>' +
       "<p>同一本账跑满24个月两周期: 续费现金只来自续费者锁价付10用12, " +
-      "流失者停确认, 二年退款只退未赚部分, 每月现金=已确认+递延+已退款, " + splitText(r.derived_allocation) + ", 价格待定</p></div>";
+      "流失者停确认, 二年退款只退未赚部分, 每月现金=已确认+递延+已退款, " + splitText(r.derived_allocation) + ", 候选份额运行40%·开发30%·生存储备20%·店主10%不套现, 价格待定</p></div>";
   }
   async function mount(el, msgEl, fetchFn) {
     try {

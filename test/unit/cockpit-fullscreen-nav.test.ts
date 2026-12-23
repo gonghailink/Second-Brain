@@ -70,6 +70,33 @@ describe("cockpit fullscreen nav", () => {
     const js = readFileSync(join(process.cwd(), "public/js/cockpit-fullscreen-nav.js"), "utf8");
     expect(js).toContain("m.same_hologram !== true");
   });
+  it("bottom six buttons fully exposed, never covered", () => {
+    const r = planCockpitFullscreenNav({});
+    if (!r.ok) throw new Error("expected ok");
+    const b = r.nav.bottom_buttons;
+    expect(r.nav.panel_buttons).toHaveLength(6);
+    expect(b.count).toBe(6);
+    expect(b.fully_visible).toBe(true);
+    expect(b.covered_by).toBe("none");
+    expect(b.z_index).toBeGreaterThan(b.above_glass_z_index);
+    expect(b.above_canvas).toBe(true);
+    // No height cap: wrapped rows grow up, never spill down.
+    expect(b.height).toBe("auto");
+    expect(b.max_height).toBe("none");
+    expect(b.overflow).toBe("visible");
+    expect(b.flex_shrink).toBe(0);
+    expect(b.first_paint_visible).toBe(true);
+    expect(b.mount_gate).toBe(false);
+    const css = readFileSync(join(process.cwd(), "public/css/main.css"), "utf8");
+    expect(css).not.toContain("max-height:96px;overflow:visible");
+    expect(css).toContain(">.cockpit-panel-buttons{z-index:70;visibility:visible;opacity:1;height:auto;max-height:none;overflow:visible;flex-wrap:wrap}");
+    const js = readFileSync(join(process.cwd(), "public/js/cockpit-fullscreen-nav.js"), "utf8");
+    expect(js).toContain("b.fully_visible !== true");
+    expect(js).toContain('data-bottom-buttons", "6-visible"');
+    const html = readFileSync(join(process.cwd(), "public/index.html"), "utf8");
+    for (const id of ["status", "market", "medals", "theme", "nebula", "control"])
+      expect(html).toContain(`id="cockpit-panel-btn-${id}"`);
+  });
   it("garbage rejected", () => {
     expect(planCockpitFullscreenNav({ density: "ultra" as never }).ok).toBe(false);
     expect(planCockpitFullscreenNav({ motion: "yes" as never }).ok).toBe(false);

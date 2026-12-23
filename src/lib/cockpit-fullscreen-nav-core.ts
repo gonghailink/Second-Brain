@@ -60,6 +60,22 @@ export function planCockpitFullscreenNav(opts: {
       safe_area: true,
       items: ["home", "memories", "projects", "team"],
       panel_buttons: ["Status", "Market", "Medals", "Theme", "Nebula", "Control"],
+      // Bottom row: all six buttons fully exposed, never
+      // covered — above glass columns (z40), canvases and
+      // frame; container height is auto (no max-height cap)
+      // so wrapped rows grow UP from the bottom anchor
+      // instead of spilling down under the bottom nav.
+      bottom_buttons: {
+        count: 6, fully_visible: true, covered_by: "none" as const,
+        z_index: 70, above_glass_z_index: 40, above_canvas: true,
+        height: "auto" as const, max_height: "none" as const,
+        overflow: "visible" as const, flex_wrap: true,
+        flex_shrink: 0, visibility: "visible" as const, opacity: 1,
+        pointer_events: "auto" as const, min_touch_px: 44,
+        desktop_bottom: "calc(14px + env(safe-area-inset-bottom))",
+        mobile_bottom: "calc(76px + env(safe-area-inset-bottom))",
+        first_paint_visible: true, mount_gate: false,
+      },
     },
     // Mobile parity: same hologram, same chrome, phone
     // layout only — title/search below floating topbar,

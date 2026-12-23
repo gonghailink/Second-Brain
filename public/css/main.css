@@ -5466,7 +5466,7 @@ body.cockpit-fullscreen-nav #main-panel{border-left:0;border-right:0}
 #cockpit-control-room[data-fullscreen-nav] [data-glass-column="left"]{left:8px!important}
 #cockpit-control-room[data-fullscreen-nav] [data-glass-column="right"]{right:8px!important}
 #cockpit-control-room[data-fullscreen-nav] [data-glass-panel]{padding:8px!important}
-#cockpit-control-room[data-fullscreen-nav]>.cockpit-panel-buttons{bottom:calc(76px + env(safe-area-inset-bottom));max-height:96px;overflow:visible;z-index:70}
+#cockpit-control-room[data-fullscreen-nav]>.cockpit-panel-buttons{bottom:calc(76px + env(safe-area-inset-bottom));height:auto;max-height:none;overflow:visible;z-index:70}
 }
 /* Mobile edge-to-edge from first paint, ungated on the async
    fullscreen config mount: container inset cleared and the
@@ -5477,7 +5477,7 @@ body.cockpit-fullscreen-nav #main-panel{border-left:0;border-right:0}
 #recall-messages{padding:0;gap:0}
 #cockpit-control-room[data-first-screen="true"]{width:100dvw;height:100dvh;min-height:100dvh;margin:0 0 0 calc(50% - 50dvw);padding:0;gap:0;border-radius:0;overflow:hidden;grid-template-rows:minmax(0,1fr)}
 #cockpit-control-room[data-first-screen="true"]>#cockpit-hologram-brain{position:absolute;inset:0;width:100%;height:100%;min-height:0!important;border-radius:0!important}
-#cockpit-control-room[data-first-screen="true"]>.cockpit-panel-buttons{position:absolute;left:0;right:0;bottom:calc(76px + env(safe-area-inset-bottom));max-height:96px;overflow:visible;z-index:70;justify-content:center;padding:0 12px;margin-bottom:0}
+#cockpit-control-room[data-first-screen="true"]>.cockpit-panel-buttons{position:absolute;left:0;right:0;bottom:calc(76px + env(safe-area-inset-bottom));height:auto;max-height:none;overflow:visible;z-index:70;justify-content:center;padding:0 12px;margin-bottom:0}
 }
 /* Desktop edge-to-edge from first paint, ungated on the async
    fullscreen config mount: container inset cleared and the
@@ -5507,3 +5507,9 @@ body.cockpit-fullscreen-nav #main-panel{border-left:0;border-right:0}
 /* Holo bg+frame in frame: nebula z0, glow border z4, never flattened */
 #cockpit-control-room>canvas.cockpit-body-backdrop{z-index:0!important}
 #cockpit-control-room>canvas[data-cockpit-holo-frame-bg]{z-index:4!important}
+/* Bottom six buttons fully exposed, never covered: pinned
+   above glass columns/canvas/frame from first paint (no
+   mount gate); height auto so wrapped rows grow up from
+   the bottom anchor, never spill down under the nav. */
+#cockpit-control-room[data-first-screen="true"]>.cockpit-panel-buttons,#cockpit-control-room[data-fullscreen-nav]>.cockpit-panel-buttons{z-index:70;visibility:visible;opacity:1;height:auto;max-height:none;overflow:visible;flex-wrap:wrap}
+#cockpit-control-room>.cockpit-panel-buttons>button{flex:0 0 auto;visibility:visible;opacity:1;pointer-events:auto}

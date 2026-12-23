@@ -19,6 +19,14 @@
     if (n.topbar_top_px !== 0 || n.topbar_mount_gate !== false || n.z_index < 60) return false;
     if (n.pointer_events_container !== "none" || n.pointer_events_nav !== "auto") return false;
     if (!(n.glass_blur_px >= 4 && n.glass_blur_px <= 24)) return false;
+    var b = n.bottom_buttons;
+    if (!b || b.count !== 6 || !Array.isArray(n.panel_buttons) || n.panel_buttons.length !== 6) return false;
+    if (b.fully_visible !== true || b.covered_by !== "none" || b.above_canvas !== true) return false;
+    if (!(b.z_index >= 70) || !(b.z_index > b.above_glass_z_index)) return false;
+    if (b.height !== "auto" || b.max_height !== "none" || b.overflow !== "visible") return false;
+    if (b.flex_wrap !== true || b.flex_shrink !== 0 || b.visibility !== "visible" || b.opacity !== 1) return false;
+    if (b.pointer_events !== "auto" || b.min_touch_px < 44) return false;
+    if (b.first_paint_visible !== true || b.mount_gate !== false) return false;
     var m = r.mobile;
     if (!m || m.same_hologram !== true || m.edge_to_edge !== true) return false;
     if (m.width !== "100dvw" || m.height !== "100dvh" || m.min_touch_px < 44) return false;
@@ -40,7 +48,10 @@
     var topbar = doc.getElementById(cfg.nav.topbar_id);
     if (topbar) topbar.setAttribute("data-floating-nav", "top");
     var buttons = room.querySelector("." + cfg.nav.panel_buttons_class);
-    if (buttons) buttons.setAttribute("data-floating-nav", "bottom");
+    if (buttons) {
+      buttons.setAttribute("data-floating-nav", "bottom");
+      buttons.setAttribute("data-bottom-buttons", "6-visible");
+    }
     return room;
   }
   function boot() {

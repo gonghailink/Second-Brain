@@ -19,8 +19,18 @@
       checklist: [true, true, true, true, true, true] },
   ];
   function capLabel(bytes) {
-    var mib = bytes / (1024 * 1024);
-    return mib >= 1024 ? (mib / 1024) + " GB" : mib + " MB";
+    // Exact only, same rule as backend package-page/numeric
+    // face: admin-set bytes never render as floating MB/GB
+    // (1025MB is "1025 MB", not "1.0009765625 GB"; non-round
+    // bytes show the exact byte count). 改数值不发版.
+    var gb = 1024 * 1024 * 1024;
+    var mb = 1024 * 1024;
+    if (bytes >= gb && (bytes * 10) % gb === 0) {
+      var v = bytes / gb;
+      return (Number.isInteger(v) ? v : v.toFixed(1)) + " GB";
+    }
+    if (bytes >= mb && bytes % mb === 0) return (bytes / mb) + " MB";
+    return bytes + " 字节";
   }
   function isQuota(v) { return Number.isSafeInteger(v) && v >= 0; }
   function bad() { throw new Error("bad_package_page_response"); }

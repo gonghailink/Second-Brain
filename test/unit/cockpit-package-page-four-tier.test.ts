@@ -79,4 +79,27 @@ describe("cockpit package page four-tier config face", () => {
     noAudience.cards[2].audience_zh = "";
     expect(() => client.renderPackagePage(noAudience)).toThrow();
   });
+
+  it("frontend capLabel exact: admin-set non-round/1025MB renders, tampered label rejected", () => {
+    let cfg = defaultTierConfig();
+    for (const [field, value] of [
+      ["entry:storage_quota_bytes", 300 * 1024 * 1024 + 12345],
+      ["medium:storage_quota_bytes", 1025 * 1024 * 1024],
+    ] as const) {
+      const set = adminSetTierValue(cfg, {
+        actor_is_admin: true, field, value,
+        actor: "admin", reason: "test", at: "2026-12-23T17:10:00+08:00",
+      });
+      if (!set.ok) throw new Error(set.reason);
+      cfg = set.config;
+    }
+    const page: any = planPackagePage({ config: cfg } as any);
+    const html = client.renderPackagePage(page);
+    expect(html).toContain(`${300 * 1024 * 1024 + 12345} 字节`);
+    expect(html).toContain("1025 MB");
+    expect(html).not.toContain("1.0009765625 GB");
+    const drift = JSON.parse(JSON.stringify(page));
+    drift.cards[2].capacity_label = "1.0009765625 GB";
+    expect(() => client.renderPackagePage(drift)).toThrow();
+  });
 });

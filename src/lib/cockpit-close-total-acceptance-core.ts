@@ -86,7 +86,13 @@ export function evaluateCockpitCloseTotalAcceptance(
     settled_count: stage.settled_count,
     pending_count: PENDING.length,
     pending: [...PENDING],
+    // Pending zh + blocker sentence single-source from closing
+    // stage: the total dropped them, so the client hardcoded
+    // 部署/定价/付费/通话 and never named why deploy is blocked.
+    pending_zh: [...stage.pending_zh],
     blockers: [...stage.blockers],
+    blocker_count: stage.blocker_count,
+    blockers_zh: stage.blockers_zh,
     checks,
     can_deploy: false,
     can_open_income: false,

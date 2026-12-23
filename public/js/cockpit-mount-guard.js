@@ -3,7 +3,7 @@
 // so config-booted layers report by method, exposes
 // CockpitMountGuard.report(layer, ok, reason) for the rest,
 // and at the deadline audits all 28 layers: failures and
-// missing reports go to console.error by name, a badge in
+// missing reports go to named state by name, a badge in
 // the control room, and a cockpit:mount-guard event.
 // Never blocks the cockpit. price=null.
 (function () {
@@ -22,8 +22,9 @@
   function report(layer, ok, reason) {
     if (!layer) return;
     reports[layer] = { ok: !!ok, reason: reason || "" };
-    if (!ok && window.console && console.error)
-      console.error("[mount-guard] " + named(layer, false, reason));
+    if (!ok && window.__cockpitNameError)
+      window.__cockpitNameError("mount_guard",
+        named(layer, false, reason));
   }
   function status() {
     var mounted = [], failed = [], missing = [];
@@ -41,8 +42,8 @@
     audited = true;
     var s = status();
     s.failed.concat(s.missing).forEach(function (n) {
-      if (window.console && console.error)
-        console.error("[mount-guard] " + n);
+      if (window.__cockpitNameError)
+        window.__cockpitNameError("mount_guard", n);
     });
     var down = s.failed.concat(s.missing);
     var room = document.getElementById("cockpit-control-room");
@@ -61,7 +62,7 @@
     try {
       document.dispatchEvent(new CustomEvent("cockpit:mount-guard",
         { detail: s }));
-    } catch (e) { /* event optional; badge+console already named */ }
+    } catch (e) { /* event optional; badge+state already named */ }
   }
   // Wrap the shared config caller: success/failure per
   // method becomes a named mount report for its layer.

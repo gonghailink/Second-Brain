@@ -1,6 +1,6 @@
 // Endpoint guard client: wraps fetch once. A wrong known
 // address is rewritten to the real route and NAMED in
-// console + cockpit:endpoint-guard event; an unknown
+// named state + cockpit:endpoint-guard event; an unknown
 // same-origin /api path is named, never silent.
 (function () {
   if (typeof window === "undefined" || window.__endpointGuard) return;
@@ -8,7 +8,8 @@
   var BANNED = {}; BANNED["/api/" + "cockpit-ui"] = "/cockpit/api/call"; BANNED["/api/ui"] = "/cockpit/api/call"; BANNED["/cockpit-ui"] = "/cockpit/api/call";
   var orig = window.fetch.bind(window);
   function name(kind, path) {
-    console.error("[endpoint-guard] " + kind + ":" + path);
+    if (window.__cockpitNameError)
+      window.__cockpitNameError("endpoint_guard", kind + ":" + path);
     try { window.dispatchEvent(new CustomEvent("cockpit:endpoint-guard", { detail: { kind: kind, path: path } })); } catch (e) {}
   }
   window.fetch = function (input, init) {

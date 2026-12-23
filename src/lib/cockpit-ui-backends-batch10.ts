@@ -60,6 +60,7 @@ import { planCockpitFpsGuard } from "./cockpit-fps-guard-core";
 import { planCockpitEnLabels } from "./cockpit-en-labels-core";
 import { planCockpitMountGuard } from "./cockpit-mount-guard-core";
 import { planCockpitEndpointGuard } from "./cockpit-endpoint-guard-core";
+import { planCockpitConsoleZero } from "./cockpit-console-zero-core";
 import { planCockpitRecurrenceGuard } from "./cockpit-recurrence-guard-core";
 import { planCockpitReactorRing } from "./cockpit-reactor-ring-core";
 import { planCockpitWaveformBars } from "./cockpit-waveform-bars-core";
@@ -1964,6 +1965,15 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
       // wrong address named never silent. price=null.
       cockpit_endpoint_guard: async (...args: unknown[]) => {
         return planCockpitEndpointGuard({ silent: args[0] as never });
+      },
+
+      // Console-zero guard: clean console, failures named
+      // in state/event/badge, never console. price=null.
+      cockpit_console_zero: async (...args: unknown[]) => {
+        return planCockpitConsoleZero({
+          silent: args[0] as never,
+          consoleErrorAllowed: args[1] as never,
+        });
       },
 
       // Recurrence guard: hardcoded color / endpoint

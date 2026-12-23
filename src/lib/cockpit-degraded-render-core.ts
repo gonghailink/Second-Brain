@@ -66,6 +66,7 @@ export const DEGRADED_VISUAL_METHODS: readonly string[] = [
   "cockpit_left_column",
   "cockpit_right_market",
   "cockpit_degraded_render",
+  "cockpit_console_zero",
 ] as const;
 
 const DEGRADED_SET = new Set(DEGRADED_VISUAL_METHODS);

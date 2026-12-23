@@ -103,6 +103,11 @@ export function meterCapacityPool(input: {
       : admissionBlockers.includes("ops_exhausted") ? "next_day_reset"
       : "release_or_upgrade",
     ops_excess_today: Math.max(ops - POOL_FREE_OPS_PER_DAY, 0),
+    // Excess alone lies at exactly budget: ops=1000 blocks with
+    // excess 0. Reduction needed to admit today (ops must fall
+    // below budget; only the daily reset actually clears it)
+    // quantifies the leg at every blocked level.
+    ops_reduction_needed_today: Math.max(ops - (POOL_FREE_OPS_PER_DAY - 1), 0),
     // Which legs survive each clearing path, named: after
     // tomorrow's ops reset the space/count legs still queue;
     // after release/upgrade the ops leg still queues. Horizon
@@ -129,6 +134,8 @@ export function meterCapacityPool(input: {
     remaining_after_release_or_upgrade: {
       ops_excess_today: admissionBlockers.includes("ops_exhausted")
         ? Math.max(ops - POOL_FREE_OPS_PER_DAY, 0) : 0,
+      ops_reduction_needed_today: admissionBlockers.includes("ops_exhausted")
+        ? Math.max(ops - (POOL_FREE_OPS_PER_DAY - 1), 0) : 0,
     },
   };
   // Dominant truth once, shared by every field below:

@@ -375,11 +375,11 @@ describe("capacity pool admission queue summary", () => {
       all_blockers_must_clear: false, upgrade_alone_admits: false,
       retry_next_day_alone_admits: false,
       space_shortfall_bytes: 0, repo_slots_to_free: 0,
-      clearing_horizon: "none", ops_excess_today: 0,
+      clearing_horizon: "none", ops_excess_today: 0, ops_reduction_needed_today: 0,
       blockers_after_ops_reset: [], blockers_after_release_or_upgrade: [],
       admits_after_ops_reset: true, admits_after_release_or_upgrade: true,
       remaining_after_ops_reset: { space_shortfall_bytes: 0, repo_slots_to_free: 0 },
-      remaining_after_release_or_upgrade: { ops_excess_today: 0 },
+      remaining_after_release_or_upgrade: { ops_excess_today: 0, ops_reduction_needed_today: 0 },
     });
     const ops: any = meterCapacityPool({ repos: [], opsUsedToday: 1000 });
     expect(ops.admission_queue_summary.actions).toEqual(["retry_next_day"]);
@@ -597,12 +597,12 @@ describe("capacity queue remaining legs quantified (price=null, not deployed)", 
     expect(ok.admission_queue_summary.remaining_after_ops_reset)
       .toEqual({ space_shortfall_bytes: 0, repo_slots_to_free: 0 });
     expect(ok.admission_queue_summary.remaining_after_release_or_upgrade)
-      .toEqual({ ops_excess_today: 0 });
+      .toEqual({ ops_excess_today: 0, ops_reduction_needed_today: 0 });
     const ops: any = meterCapacityPool({ repos: [], opsUsedToday: 1005 });
     expect(ops.admission_queue_summary.admits_after_ops_reset).toBe(true);
     expect(ops.admission_queue_summary.admits_after_release_or_upgrade).toBe(false);
     expect(ops.admission_queue_summary.remaining_after_release_or_upgrade)
-      .toEqual({ ops_excess_today: 5 });
+      .toEqual({ ops_excess_today: 5, ops_reduction_needed_today: 6 });
     const full: any = meterCapacityPool({
       repos: Array.from({ length: 1000 }, () => ({ tier: "expanded", usedBytes: 1024 * 1024 })),
       opsUsedToday: 1000,
@@ -621,6 +621,34 @@ describe("capacity queue remaining legs quantified (price=null, not deployed)", 
       { ...full, admission_queue_summary: { ...s, admits_after_release_or_upgrade: true } },
       { ...full, admission_queue_summary: { ...s, remaining_after_ops_reset: { space_shortfall_bytes: 0, repo_slots_to_free: 0 } } },
       { ...ops, admission_queue_summary: { ...ops.admission_queue_summary, remaining_after_release_or_upgrade: { ops_excess_today: 0 } } },
+    ]) expect(() => client.validateCapacityPool(bad)).toThrow();
+  });
+});
+
+describe("capacity queue ops reduction needed (price=null, not deployed)", () => {
+  it("ops exactly at budget quantifies reduction needed, never 超预算0次", () => {
+    // ops_excess_today is 0 at exactly 1000 yet the ops leg still
+    // blocks: remaining quantification said 超预算 0 次 while queued.
+    const exact: any = meterCapacityPool({ repos: [], opsUsedToday: 1000 });
+    expect(exact.admission_queue_summary.ops_excess_today).toBe(0);
+    expect(exact.admission_queue_summary.ops_reduction_needed_today).toBe(1);
+    expect(exact.admission_queue_summary.remaining_after_release_or_upgrade)
+      .toEqual({ ops_excess_today: 0, ops_reduction_needed_today: 1 });
+    const html = client.renderCapacityPool(exact);
+    expect(html).toContain("今日操作须降 1 次");
+    expect(html).not.toContain("超预算 0 次");
+    const over: any = meterCapacityPool({ repos: [], opsUsedToday: 1250 });
+    expect(over.admission_queue_summary.ops_reduction_needed_today).toBe(251);
+    expect(client.renderCapacityPool(over)).toContain("今日操作须降 251 次");
+    const ok: any = meterCapacityPool({ repos: [], opsUsedToday: 999 });
+    expect(ok.admission_queue_summary.ops_reduction_needed_today).toBe(0);
+    expect(ok.admission_queue_summary.remaining_after_release_or_upgrade)
+      .toEqual({ ops_excess_today: 0, ops_reduction_needed_today: 0 });
+    for (const bad of [
+      { ...exact, admission_queue_summary: { ...exact.admission_queue_summary, ops_reduction_needed_today: 0 } },
+      { ...exact, admission_queue_summary: { ...exact.admission_queue_summary,
+        remaining_after_release_or_upgrade: { ops_excess_today: 0, ops_reduction_needed_today: 0 } } },
+      { ...ok, admission_queue_summary: { ...ok.admission_queue_summary, ops_reduction_needed_today: 1 } },
     ]) expect(() => client.validateCapacityPool(bad)).toThrow();
   });
 });

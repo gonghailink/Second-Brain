@@ -369,6 +369,12 @@ export function evaluateCockpitCloseGrandAcceptance(
         poolOpsExhausted.admission_queue_summary.clearing_horizon === "next_day_reset" &&
         poolAllBlocked.admission_queue_summary.clearing_horizon === "next_day_and_release" &&
         poolAllBlocked.admission_queue_summary.ops_excess_today === 0 &&
+        // Exactly at budget excess is 0 yet ops leg blocks:
+        // reduction needed quantifies it (1), never 超预算0次.
+        poolAllBlocked.admission_queue_summary.ops_reduction_needed_today === 1 &&
+        poolAllBlocked.admission_queue_summary
+          .remaining_after_release_or_upgrade.ops_reduction_needed_today === 1 &&
+        poolExact.admission_queue_summary.ops_reduction_needed_today === 0 &&
         JSON.stringify(poolAllBlocked.admission_queue_summary.blockers_after_ops_reset) ===
           '["repo_count_full","headroom_below_free_quota"]' &&
         JSON.stringify(poolAllBlocked.admission_queue_summary.blockers_after_release_or_upgrade) ===

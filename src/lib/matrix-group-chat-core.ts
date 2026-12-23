@@ -5,14 +5,17 @@
 // only. Medium (iot_connect): limited small groups, no multi-AI
 // matrix, no matrix dev/use. Advanced (iot+data, or the paid
 // matrix_social switch, or admin superset): matrix group chat.
-// Limits are mechanism defaults, not pricing: price=null,
-// purchasable=false. Non-boolean entitlements fail closed.
+// Group counts unified 0/1/10 (掌舵人 2026-12-23: 中等给建一个群,
+// 高级10个群显示大方) via GROUP_QUOTAS single source, same as
+// group_quota face. price=null, purchasable=false.
+import { GROUP_QUOTAS } from "./group-quota-core";
+
 export const MATRIX_GROUP_FEATURE = "matrix_social";
 
 const TIERS = [
-  { tier: "basic", label_zh: "普通", level: "none", max_groups: 0, max_members: 0, multi_ai: false },
-  { tier: "medium", label_zh: "中等", level: "limited", max_groups: 1, max_members: 10, multi_ai: false },
-  { tier: "advanced", label_zh: "高级", level: "matrix", max_groups: 10, max_members: 200, multi_ai: true },
+  { tier: "basic", label_zh: "普通", level: "none", max_groups: GROUP_QUOTAS.basic, max_members: 0, multi_ai: false },
+  { tier: "medium", label_zh: "中等", level: "limited", max_groups: GROUP_QUOTAS.medium, max_members: 10, multi_ai: false },
+  { tier: "advanced", label_zh: "高级", level: "matrix", max_groups: GROUP_QUOTAS.advanced, max_members: 200, multi_ai: true },
 ] as const;
 
 export function planMatrixGroupChat(input: {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { planMatrixGroupChat } from "../../src/lib/matrix-group-chat-core";
+import { GROUP_QUOTAS } from "../../src/lib/group-quota-core";
 import { buildCockpitBackendsBatch10, MEMBERSHIP_ADVANCED_FEATURES } from "../../src/lib/cockpit-ui-backends-batch10";
 import { UI_WHITELIST } from "../../src/lib/cockpit-ui-api-core";
 import client from "../../public/js/membership-matrix-group-chat.js";
@@ -87,6 +88,7 @@ describe("中等群聊有限制 高级矩阵 (掌舵人 2026-12-23)", () => {
     expect(a.group.max_groups).toBe(10);
     expect(a.group.max_members).toBeGreaterThan(m.group.max_members);
     expect(a.matrix_dev_use.allowed).toBe(true);
+    for (const r of [b, m, a]) for (const t of r.tiers) expect(t.max_groups).toBe(GROUP_QUOTAS[t.tier as keyof typeof GROUP_QUOTAS]);
     for (const r of [b, m, a]) { expect(r.price).toBeNull(); expect(r.purchasable).toBe(false); expect(r.tiers).toHaveLength(3); }
   });
   it("frontend renders三档限制, 中等冒充矩阵整包拒", () => {

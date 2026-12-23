@@ -147,3 +147,45 @@ describe("tier config face configured/source marks", () => {
     ]) expect(() => client.validateTierConfig(bad)).toThrow("bad_tier_config_response");
   });
 });
+
+describe("tier config face: latest change timestamp", () => {
+  it("exposes audit_latest_at, null before any change and on invalid config", () => {
+    expect((planTierConfigFace() as any).audit_latest_at).toBeNull();
+    const r = adminSetTierValue(defaultTierConfig(), {
+      actor_is_admin: true, actor: "owner",
+      field: "medium:iot_device_quota", value: 8,
+      at: "2026-12-23T16:40:00+08:00", reason: "数值可设置",
+    });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    const face = planTierConfigFace(r.config) as any;
+    expect(face.audit_latest_at).toBe("2026-12-23T16:40:00+08:00");
+    expect(face.price).toBeNull();
+    const tampered = JSON.parse(JSON.stringify(r.config));
+    tampered.tiers.medium.iot_device_quota = 999;
+    expect((planTierConfigFace(tampered) as any).audit_latest_at).toBeNull();
+  });
+});
+
+describe("tier config client: latest change timestamp", () => {
+  it("renders last-change time and refuses inconsistent audit_latest_at", () => {
+    const r = adminSetTierValue(defaultTierConfig(), {
+      actor_is_admin: true, actor: "owner",
+      field: "medium:iot_device_quota", value: 8,
+      at: "2026-12-23T16:40:00+08:00", reason: "数值可设置",
+    });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    const face = planTierConfigFace(r.config) as any;
+    expect(client.renderTierConfig(face)).toContain("最后修改2026-12-23T16:40:00+08:00");
+    for (const badAt of [null, "", 123, "not-a-time"]) {
+      expect(() => client.validateTierConfig({ ...face, audit_latest_at: badAt }))
+        .toThrow("bad_tier_config_response");
+    }
+    const fresh = planTierConfigFace() as any;
+    expect(client.renderTierConfig(fresh)).toContain("暂无修改");
+    expect(() => client.validateTierConfig({
+      ...fresh, audit_latest_at: "2026-12-23T16:40:00+08:00",
+    })).toThrow("bad_tier_config_response");
+  });
+});

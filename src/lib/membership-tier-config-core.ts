@@ -105,7 +105,10 @@ function parseAuditTime(at: unknown, nowMs: number): number {
   if (day < 1 || day > daysInMonth) return NaN;
   if (sign) {
     const offsetMin = +oh * 60 + +om;
-    if (+om > 59 || offsetMin > 14 * 60) return NaN;
+    // Real timezone offsets run -12:00..+14:00; -13/-14 are
+    // fake zones that would shift the audit instant silently.
+    const maxOffsetMin = sign === "-" ? 12 * 60 : 14 * 60;
+    if (+om > 59 || offsetMin > maxOffsetMin) return NaN;
   }
   const ms = Date.parse(at);
   if (!Number.isFinite(ms) || ms > nowMs + AUDIT_FUTURE_TOLERANCE_MS) return NaN;
@@ -149,6 +152,10 @@ export function validateTierConfig(
   nowMs: number = Date.now(),
 ): { ok: true } | { ok: false; reason: string } {
   const bad = (reason: string) => ({ ok: false as const, reason });
+  // A non-finite validation clock (NaN/Infinity from a broken
+  // caller) must never bypass the future-timestamp gate:
+  // ms > NaN is false, so future audit entries would pass.
+  if (!Number.isFinite(nowMs)) return bad("audit_time_invalid");
   // Malformed stored config (wrong types from JSON/DB) must
   // fail closed with a reason, never throw.
   if (!config || typeof config !== "object" || Array.isArray(config)) return bad("config_missing");

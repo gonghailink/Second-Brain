@@ -179,3 +179,17 @@ describe("tier-config admin backend zh errors (no english-only reasons)", () => 
     expect(b.price).toBeNull();
   });
 });
+
+describe("tier config admin: server clock failure", () => {
+  it("throwing clock refuses 503 and never saves", async () => {
+    const h = harness();
+    const deps = { ...h.deps, now: () => { throw new Error("clock down"); } };
+    const r = await handleTierConfigAdminRoute(
+      req("POST", { field: "medium:iot_device_quota", value: 8, reason: "x" }),
+      admin, deps as any,
+    );
+    expect(r.status).toBe(503);
+    expect((await r.json() as any).reason).toBe("clock_unavailable");
+    expect(h.saves.length).toBe(0);
+  });
+});

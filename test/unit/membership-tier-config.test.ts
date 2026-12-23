@@ -241,3 +241,31 @@ describe("tier config audit time strict + invalid plan fail-closed", () => {
     }
   });
 });
+
+describe("tier config timestamp: real offsets + finite validation clock", () => {
+  it("fake negative offsets beyond -12:00 refused, -12:00 accepted", () => {
+    const c = defaultTierConfig();
+    for (const at of [
+      "2026-12-22T16:30:00-12:01",
+      "2026-12-22T16:30:00-13:00",
+      "2026-12-22T16:30:00-14:00",
+    ]) {
+      expect(set(c, "medium:iot_device_quota", 8, { at }).ok, at).toBe(false);
+    }
+    expect(set(c, "medium:iot_device_quota", 8, {
+      at: "2026-12-22T16:30:00-12:00",
+    }).ok).toBe(true);
+  });
+
+  it("non-finite validation clock never bypasses the future gate", () => {
+    const r = set(defaultTierConfig(), "medium:iot_device_quota", 8);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    const future = JSON.parse(JSON.stringify(r.config));
+    future.audit[0].at = "2999-01-01T00:00:00Z";
+    for (const nowMs of [NaN, Infinity, -Infinity]) {
+      expect(validateTierConfig(future, nowMs).ok).toBe(false);
+      expect(validateTierConfig(r.config, nowMs).ok).toBe(false);
+    }
+  });
+});

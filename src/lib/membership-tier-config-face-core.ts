@@ -40,6 +40,7 @@ export function planTierConfigFace(config: TierConfig = defaultTierConfig()) {
       audit_count: null,
       config_source: null,
       configured_tier_count: null,
+      audit_latest_at: null,
       summary_zh: "档位数值配置无效，已整面拒绝，不显示任何数值",
       price: null,
       purchasable: false,
@@ -89,6 +90,11 @@ export function planTierConfigFace(config: TierConfig = defaultTierConfig()) {
     audit_count: config.audit.length,
     config_source: config.version > 0 ? "admin_set" : "default",
     configured_tier_count: tiers.filter((t) => t.configured).length,
+    // Last numeric-change timestamp straight from the audit
+    // chain (null until the first admin change).
+    audit_latest_at: config.audit.length
+      ? config.audit[config.audit.length - 1].at
+      : null,
     summary_zh:
       "四档数值可设置：容量、设备台数、群数量、数据源、价格全由管理员后台修改，改完即生效，不用重新发布版本，老用户权益不缩水",
     price: null,

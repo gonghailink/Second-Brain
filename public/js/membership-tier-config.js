@@ -21,6 +21,12 @@
     if (r.change_requires_release !== false) bad();
     if (!Number.isInteger(r.config_version) || r.config_version < 0) bad();
     if (!Number.isInteger(r.audit_count) || r.audit_count !== r.config_version) bad();
+    // Latest-change timestamp must agree with the audit count:
+    // null before any change, a real timestamp afterwards.
+    if (r.audit_count === 0) {
+      if (r.audit_latest_at !== null) bad();
+    } else if (typeof r.audit_latest_at !== "string" || !r.audit_latest_at ||
+        !isFinite(Date.parse(r.audit_latest_at))) bad();
     if (!Array.isArray(r.editable_fields) || r.editable_fields.length !== FIELDS.length) bad();
     r.editable_fields.forEach(function (f, i) { if (!f || f.field !== FIELDS[i]) bad(); });
     if (r.config_source !== (r.config_version > 0 ? "admin_set" : "default")) bad();
@@ -70,7 +76,9 @@
     }).join("");
     return '<div class="tier-config"><h3>四档数值可设置</h3>' + rows +
       '<div class="row"><span>数值可设置 · 管理员后台修改 · 不用重新发布版本 · 配置版本' +
-      r.config_version + " · 改动留痕" + r.audit_count + "条</span><span>价格待定</span></div></div>";
+      r.config_version + " · 改动留痕" + r.audit_count + "条 · " +
+      (r.audit_latest_at ? "最后修改" + esc(r.audit_latest_at) : "暂无修改") +
+      "</span><span>价格待定</span></div></div>";
   }
   async function mount(el, msgEl, fetchFn) {
     try {

@@ -272,12 +272,20 @@ export async function handleTierConfigAdminRoute(
     return fail(409, "version_conflict", { config_version: config.version });
   }
 
+  let at: string;
+  try {
+    at = deps.now ? deps.now() : new Date().toISOString();
+  } catch {
+    // Broken server clock: refuse, never save an unaudited
+    // or mis-timestamped change.
+    return json(503, { ok: false, reason: "clock_unavailable" });
+  }
   const result = adminSetTierValue(config, {
     actor_is_admin: true,
     actor: effective.userId,
     field: b.field,
     value: b.value as number | null,
-    at: deps.now ? deps.now() : new Date().toISOString(),
+    at,
     reason: b.reason,
   });
   if (!result.ok) return fail(400, result.reason);

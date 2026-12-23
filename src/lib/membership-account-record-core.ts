@@ -313,11 +313,19 @@ export function queryAccountRecord(
   // broken superset ladder fails closed — never silently
   // fall back to defaults and hand out wrong quotas.
   const QUOTA_FIELDS = ["storage_quota_bytes", "iot_device_quota",
-    "group_quota"] as const;
+    "group_quota", "data_source_quota"] as const;
+  // Data-source quota is configurable like the rest (default
+  // free 0 / entry 1 / medium+advanced null=unlimited, the
+  // tier-config defaults); null counts as infinity on the
+  // superset ladder, so unlimited free above finite entry
+  // is an inversion, never a silent default.
+  const DATA_SOURCE_DEFAULTS: Record<PackageFourTierName, number | null> =
+    { free: 0, entry: 1, medium: null, advanced: null };
   const quotas: Record<PackageFourTierName,
-    Record<(typeof QUOTA_FIELDS)[number], number>> =
+    Record<(typeof QUOTA_FIELDS)[number], number | null>> =
     Object.fromEntries(TIERS.map((t) =>
-      [t, { ...PACKAGE_FOUR_TIER_QUOTAS[t] }])) as never;
+      [t, { ...PACKAGE_FOUR_TIER_QUOTAS[t],
+        data_source_quota: DATA_SOURCE_DEFAULTS[t] }])) as never;
   if (input.quotas !== undefined) {
     const bad = { ok: false as const, reason: "invalid_quota_config" };
     if (typeof input.quotas !== "object" || input.quotas === null ||
@@ -327,14 +335,18 @@ export function queryAccountRecord(
           override === null || Array.isArray(override)) return bad;
       for (const [field, value] of Object.entries(override)) {
         if (!(QUOTA_FIELDS as readonly string[]).includes(field) ||
-            typeof value !== "number" || !Number.isSafeInteger(value) ||
-            value < 0) return bad;
-        quotas[tierName][field as (typeof QUOTA_FIELDS)[number]] = value;
+            !(value === null && field === "data_source_quota" ||
+              typeof value === "number" && Number.isSafeInteger(value) &&
+              value >= 0)) return bad;
+        quotas[tierName][field as (typeof QUOTA_FIELDS)[number]] =
+          value as number | null;
       }
     }
+    const rankValue = (v: number | null) => v === null ? Infinity : v;
     for (const field of QUOTA_FIELDS)
       for (let i = 1; i < TIERS.length; i++)
-        if (quotas[TIERS[i]][field] < quotas[TIERS[i - 1]][field])
+        if (rankValue(quotas[TIERS[i]][field]) <
+            rankValue(quotas[TIERS[i - 1]][field]))
           return bad;
   }
   const quotaSource = input.quotas === undefined ? "default" : "configured";
@@ -402,6 +414,7 @@ export function queryAccountRecord(
     effective_storage_quota_bytes: effectiveQuota.storage_quota_bytes,
     effective_iot_device_quota: effectiveQuota.iot_device_quota,
     effective_group_quota: effectiveQuota.group_quota,
+    effective_data_source_quota: effectiveQuota.data_source_quota,
     readonly: paidState === "grace" || paidState === "expired",
     summary_zh: paidState === "free" ? "免费档，无付费时效"
       : paidState === "unknown" ? "付费时效未知（未提供当前时间）"
@@ -421,9 +434,11 @@ export function queryAccountRecord(
       storage_quota_bytes: quota.storage_quota_bytes,
       iot_device_quota: quota.iot_device_quota,
       group_quota: quota.group_quota,
+      data_source_quota: quota.data_source_quota,
       effective_storage_quota_bytes: paidTerm.effective_storage_quota_bytes,
       effective_iot_device_quota: paidTerm.effective_iot_device_quota,
       effective_group_quota: paidTerm.effective_group_quota,
+      effective_data_source_quota: paidTerm.effective_data_source_quota,
       quota_source: quotaSource,
       data_packs: dataPacks,
       expires_at: expiresAt,

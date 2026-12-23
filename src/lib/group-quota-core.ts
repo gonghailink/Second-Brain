@@ -44,6 +44,8 @@ export function planGroupQuota(grants: {
   groups_used?: unknown;
   /** Admin-persisted tier config; undefined = defaults. */
   config?: TierConfig | null;
+  /** Where config came from (resolveTierConfig); default derives. */
+  config_source?: "stored" | "default";
 } = {}) {
   const quotas = groupQuotasFromConfig(grants.config);
   const currentTier = resolveTier({
@@ -75,6 +77,11 @@ export function planGroupQuota(grants: {
       price: null,
       purchasable: false,
     })),
+    // Source/version exposed like the storage face so the
+    // frontend can tell admin-retuned numbers from defaults
+    // and pin the version (数值不写死, 改数值不发版).
+    config_source: grants.config_source ?? (grants.config ? "stored" : "default"),
+    config_version: grants.config?.version ?? 0,
     current_tier: currentTier,
     quota,
     groups_used: groupsUsed,

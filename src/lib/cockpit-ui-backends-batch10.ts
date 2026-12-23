@@ -985,14 +985,15 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
       // entitlements, read-only, price=null.
       group_quota: async (...args: unknown[]) => {
         const { session } = ctxOf(args);
-        const { config } = await resolveTierConfig(env.DB);
+        const { config, source } = await resolveTierConfig(env.DB);
         if (!config) return { ok: false, reason: "tier_config_invalid", price: null, purchasable: false };
-        if (session.role === "admin") return planGroupQuota({ admin: true, config });
+        if (session.role === "admin") return planGroupQuota({ admin: true, config, config_source: source === "stored" ? "stored" : "default" });
         const v = await membershipCanUseMany(env, session, ["iot_connect", "data_interface"]);
         return planGroupQuota({
           iot_connect: v["iot_connect"]?.allowed === true,
           data_interface: v["data_interface"]?.allowed === true,
           config,
+          config_source: source === "stored" ? "stored" : "default",
         });
       },
 
@@ -1322,6 +1323,7 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
           iot_connect: v["iot_connect"]?.allowed === true,
           data_interface: v["data_interface"]?.allowed === true,
           config,
+          config_source: source === "stored" ? "stored" : "default",
         });
       },
 

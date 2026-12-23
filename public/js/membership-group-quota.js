@@ -26,6 +26,9 @@
       if (t.tier === r.current_tier) current = t;
     }
     if (!current || r.quota !== current.group_quota) bad();
+    if ((r.config_source !== "stored" && r.config_source !== "default") ||
+        !Number.isSafeInteger(r.config_version) || r.config_version < 0 ||
+        (r.config_source === "default" && r.config_version !== 0)) bad();
     if (!Number.isSafeInteger(r.groups_used) || r.groups_used < 0 ||
         !Number.isSafeInteger(r.remaining) || r.remaining < 0 ||
         r.remaining !== Math.max(0, r.quota - r.groups_used) ||
@@ -57,6 +60,8 @@
       row("高级 " + q.advanced + "个群", state("advanced")) +
       row("已建 " + r.groups_used + " 个 · 还可建 " + r.remaining + " 个",
           verdict + " · 价格待定") +
+      row("数值来源", r.config_source === "stored"
+        ? "管理员设置 · 版本" + r.config_version : "默认数值") +
       "</div>";
   }
   async function mount(el, msgEl, fetchFn) {

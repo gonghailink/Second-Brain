@@ -979,3 +979,33 @@ describe("tier config face per-tier never-changed fields", () => {
     expect(r.values_hardcoded).toBe(false);
   });
 });
+
+describe("tier config face per-tier ever-changed fields zh", () => {
+  it("names ever-changed fields per tier from backend single source", () => {
+    const d = planTierConfigFace() as any;
+    for (const t of d.tiers) expect(t.ever_changed_fields_zh).toBe("");
+    const c1 = adminSetTierValue(defaultTierConfig(), {
+      actor_is_admin: true, actor: "admin", field: "medium:iot_device_quota",
+      value: 8, at: "2026-12-23T18:34:00+08:00", reason: "逐档曾改中文名验证",
+    });
+    expect(c1.ok).toBe(true); if (!c1.ok) return;
+    const c2 = adminSetTierValue(c1.config, {
+      actor_is_admin: true, actor: "admin", field: "medium:iot_device_quota",
+      value: 5, at: "2026-12-23T18:35:00+08:00", reason: "改回默认验证",
+    });
+    expect(c2.ok).toBe(true); if (!c2.ok) return;
+    const r = planTierConfigFace(c2.config) as any;
+    expect(r.tiers[2].ever_changed_fields_zh).toBe("万物互联设备台数");
+    expect(r.tiers[0].ever_changed_fields_zh).toBe("");
+    const html = client.renderTierConfig(r);
+    expect(html).toContain("曾改（万物互联设备台数）· 现为默认值");
+    for (const bad of [
+      { ...r, tiers: r.tiers.map((t: any, i: number) => i === 2 ? { ...t, ever_changed_fields_zh: "储存容量" } : t) },
+      { ...r, tiers: r.tiers.map((t: any, i: number) => i === 2 ? { ...t, ever_changed_fields_zh: "" } : t) },
+      { ...r, tiers: r.tiers.map((t: any, i: number) => i === 0 ? { ...t, ever_changed_fields_zh: "月价" } : t) },
+    ]) expect(() => client.validateTierConfig(bad)).toThrow("bad_tier_config_response");
+    expect(r.price).toBeNull();
+    expect(r.sellable).toBe(0);
+    expect(r.values_hardcoded).toBe(false);
+  });
+});

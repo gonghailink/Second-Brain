@@ -205,6 +205,7 @@
         everIdx = idx;
       });
       if (t.ever_changed_field_count !== t.ever_changed_fields.length) bad();
+      if (t.ever_changed_fields_zh !== t.ever_changed_fields.map(function (f) { return FIELD_LABELS[FIELDS.indexOf(f)]; }).join("、")) bad();
       if (t.configured_fields.some(function (f) {
         return t.ever_changed_fields.indexOf(f) < 0;
       })) bad();
@@ -425,7 +426,7 @@
             return "默认" + esc(labelByField[f] || f) + zh;
           }).join("、") +
           (t.unconfigured_field_count > 0 ? " · 仍默认（" + t.unconfigured_fields.map(function (f) { return esc(labelByField[f] || f); }).join("、") + "）" : " · 全部字段已改") :
-          t.ever_changed_field_count > 0 ? "曾改（" + t.ever_changed_fields.map(function (f) { return esc(labelByField[f] || f); }).join("、") + "）· 现为默认值" : "默认值") +
+          t.ever_changed_field_count > 0 ? "曾改（" + esc(t.ever_changed_fields_zh) + "）· 现为默认值" : "默认值") +
         (t.never_changed_field_count > 0 ? " · 从未改动（" + esc(t.never_changed_fields_zh) + "）" : " · 全部字段曾改") +
         (t.fixed_fields.length ? " · 免费档无数据接口、月价固定为零不可改" : "") +
         "</span><span>" + priceZh + "</span></div>";

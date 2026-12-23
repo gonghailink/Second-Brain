@@ -16,13 +16,17 @@
       if (r.checks[i] !== CHECKS[i]) throw new Error("bad_survival_cashflow_audit_response");
     if (r.reserve_policy !== "deferred_liability_fully_reserved")
       throw new Error("bad_survival_cashflow_audit_response");
+    if (JSON.stringify(r.candidate_shares) !== JSON.stringify({running_costs:40,development_token:30,survival_reserve:20,owner_living_small_share:10,cashout:0}))
+      throw new Error("bad_survival_cashflow_audit_response");
+    if (r.shares_are_candidate_not_final !== true) throw new Error("bad_survival_cashflow_audit_response");
     return r;
   }
   function renderSurvivalCashflowAudit(r) {
     validateSurvivalCashflowAudit(r);
     return '<div class="survival-cashflow-audit"><h3>生存第一 · 现金流核查</h3>' +
       "<p>生存第一: 预收未来钱全额预留退款负债, 能花的只算已赚的; " +
-      "核查六项全过才算账对, 价格待定</p></div>";
+      "核查六项全过才算账对, 价格待定</p>" +
+      "<p>候选份额运行40%/开发30%/储备20%/店主10%/套现0%(候选未定版)</p></div>";
   }
   async function mount(el, msgEl, fetchFn) {
     try {

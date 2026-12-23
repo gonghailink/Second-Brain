@@ -13,7 +13,7 @@
     { id: 'auth', label: '账号', icon: 'ti-user-circle' },
     { id: 'backup', label: '备份', icon: 'ti-database-export', target: 'cockpit-backup-wrap' },
     { id: 'brain-article', label: '大脑', icon: 'ti-brain', target: 'cockpit-brain-wrap' },
-    { id: 'call-placeholder', label: '通话', icon: 'ti-phone' },
+    { id: 'call-placeholder', label: '通话', icon: 'ti-phone', target: 'cockpit-call-wrap' },
     { id: 'chart', label: '线图', icon: 'ti-chart-line', target: 'cockpit-chart-section' },
     { id: 'collab-chat', label: '协同', icon: 'ti-messages', target: 'cockpit-collab-wrap' },
     { id: 'collection', label: '采集', icon: 'ti-radar-2', target: 'cockpit-collection-wrap' },

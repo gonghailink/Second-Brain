@@ -208,3 +208,38 @@ describe("dark deep-space base, never light base", () => {
     expect(css).toContain("#02030c 100%)!important");
   });
 });
+
+describe("desktop deep-space 桌面降曝回深空", () => {
+  it("fullscreen backdrop damps desktop glow, geometric radii, tamper rejected", () => {
+    const r: any = planCockpitBodyBackdrop({ density: "luxury" });
+    const d = r.exposure.desktop;
+    expect(d.deep_space).toBe(true);
+    expect(d.washed_white).toBe(false);
+    expect(d.radius_basis).toBe("geometric_mean");
+    expect(d.alpha_scale).toBeLessThanOrEqual(0.5);
+    expect(Math.max(...r.nebula_wash.map((w: any) => w.alpha)) * d.alpha_scale)
+      .toBeLessThanOrEqual(d.wash_alpha_cap + 0.001);
+    expect(Math.max(...r.puffs.map((p: any) => p.alpha)) * d.alpha_scale)
+      .toBeLessThanOrEqual(d.puff_alpha_cap + 0.001);
+    expect(Math.max(...r.aurora.map((a: any) => a.alpha)) * d.alpha_scale)
+      .toBeLessThanOrEqual(d.aurora_alpha_cap + 0.001);
+    expect((client as any).validBackdrop(r)).toBe(true);
+    expect((client as any).validBackdrop((client as any).fallbackCfg(false))).toBe(true);
+    const hot = { ...r, exposure: { ...r.exposure,
+      desktop: { ...d, alpha_scale: 1, washed_white: true } } };
+    expect((client as any).validBackdrop(hot)).toBe(false);
+    const js = readFileSync("public/js/cockpit-body-backdrop.js", "utf8");
+    expect(js).toContain("desktopDeepSpace");
+    expect(js).toContain("Math.sqrt(w * h)");
+    expect(js).not.toContain("var glow = mobile ? mx.alpha_scale : 1");
+  });
+});
+
+describe("backdrop canvas size sync 1x1白像素拉满全屏", () => {
+  it("frame syncs size, ResizeObserver watches wrap, tiny canvas never draws", () => {
+    const js = readFileSync("public/js/cockpit-body-backdrop.js", "utf8");
+    expect(js).toContain("ResizeObserver");
+    expect(js).toContain("canvas.width > 8 && canvas.height > 8");
+    expect(js).toContain("if (canvas.width !== W || canvas.height !== H)");
+  });
+});

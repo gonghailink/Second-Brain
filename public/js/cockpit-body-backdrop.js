@@ -42,6 +42,12 @@
     if (!ex || ex.deep_space !== true || ex.washed_white !== false) return false;
     if (!(ex.wash_alpha_cap <= 0.06 && ex.puff_alpha_cap <= 0.08)) return false;
     if (!(ex.aurora_alpha_cap <= 0.06 && ex.core_alpha_cap <= 0.09)) return false;
+    var dx = ex.desktop;
+    if (!dx || dx.deep_space !== true || dx.washed_white !== false) return false;
+    if (dx.radius_basis !== "geometric_mean") return false;
+    if (!(dx.alpha_scale > 0.2 && dx.alpha_scale <= 0.5)) return false;
+    if (!(dx.wash_alpha_cap <= 0.02 && dx.puff_alpha_cap <= 0.025)) return false;
+    if (!(dx.aurora_alpha_cap <= 0.02 && dx.core_alpha_cap <= 0.03)) return false;
     var mx = ex.mobile;
     if (!mx || mx.deep_space !== true || mx.washed_white !== false) return false;
     if (mx.radius_basis !== "short_edge") return false;
@@ -103,6 +109,9 @@
       mount: { fallback_on_config_failure: true, first_frame_static: true, nebula_in_frame: true },
       exposure: { deep_space: true, washed_white: false, wash_alpha_cap: 0.06,
         puff_alpha_cap: 0.08, aurora_alpha_cap: 0.06, core_alpha_cap: 0.09,
+        desktop: { alpha_scale: 0.35, wash_alpha_cap: 0.02,
+          puff_alpha_cap: 0.025, aurora_alpha_cap: 0.02, core_alpha_cap: 0.03,
+          radius_basis: "geometric_mean", deep_space: true, washed_white: false },
         mobile: { max_width_px: 640, alpha_scale: 0.55, wash_alpha_cap: 0.04,
           puff_alpha_cap: 0.05, aurora_alpha_cap: 0.04, core_alpha_cap: 0.06,
           radius_basis: "short_edge", deep_space: true, washed_white: false } },
@@ -122,12 +131,13 @@
     // Mobile deep-space: narrow frame -> glow alphas scale
     // down, radii key to short edge, no white wash. Stars
     // and stardust keep twinkling at full strength.
-    var mx = cfg.exposure.mobile;
+    var mx = cfg.exposure.mobile, dx = cfg.exposure.desktop;
     var cssW = canvas.clientWidth || w;
     var mobile = cssW <= mx.max_width_px;
-    var glow = mobile ? mx.alpha_scale : 1;
-    var basis = mobile ? Math.min(w, h) * 1.4 : Math.max(w, h);
-    if (canvas.dataset) canvas.dataset.mobileDeepSpace = mobile ? "1" : "0";
+    var glow = mobile ? mx.alpha_scale : dx.alpha_scale;
+    var basis = mobile ? Math.min(w, h) * 1.4 : Math.sqrt(w * h);
+    if (canvas.dataset) { canvas.dataset.mobileDeepSpace = mobile ? "1" : "0";
+      canvas.dataset.desktopDeepSpace = mobile ? "0" : "1"; }
     // Aurora ribbons: flowing emerald-cyan-violet-magenta bands.
     ctx.globalCompositeOperation = "screen";
     (cfg.nebula_wash || []).forEach(function (wb) {
@@ -235,15 +245,27 @@
       if (id === "cockpit-hologram-brain") el.style.background = "transparent";
     });
     var dpr = Math.min(2, window.devicePixelRatio || 1);
+    // Size sync (desktop washed-white root cause 2026-12-24):
+    // mount can run before the room is laid out, clientWidth
+    // 0 -> canvas 1x1; every glow screen-stacks into that one
+    // pixel (near-white) and CSS stretches it fullscreen.
+    // Mobile passed only when layout beat the mount. Sync on
+    // every frame + ResizeObserver, never trust mount size.
     function resize() {
-      canvas.width = Math.max(1, wrap.clientWidth * dpr);
-      canvas.height = Math.max(1, wrap.clientHeight * dpr);
+      var W = Math.max(1, Math.round(wrap.clientWidth * dpr));
+      var H = Math.max(1, Math.round(wrap.clientHeight * dpr));
+      if (canvas.width !== W || canvas.height !== H) {
+        canvas.width = W; canvas.height = H; return true;
+      }
+      return false;
     }
     resize();
     var ctx = canvas.getContext("2d");
     var raf = 0;
     function frame(t) {
-      draw(ctx, canvas.width, canvas.height, cfg, t || 0, canvas);
+      resize();
+      if (canvas.width > 8 && canvas.height > 8)
+        draw(ctx, canvas.width, canvas.height, cfg, t || 0, canvas);
       if (cfg.motion_enabled && !doc.hidden) raf = requestAnimationFrame(frame);
     }
     frame(0);
@@ -251,6 +273,8 @@
       if (!doc.hidden && cfg.motion_enabled) { cancelAnimationFrame(raf); frame(performance.now()); }
     });
     window.addEventListener("resize", function () { resize(); frame(performance.now()); });
+    if (typeof ResizeObserver !== "undefined")
+      new ResizeObserver(function () { if (resize()) frame(performance.now()); }).observe(wrap);
     wrap.setAttribute("data-body-backdrop", cfg.density);
     return canvas;
   }

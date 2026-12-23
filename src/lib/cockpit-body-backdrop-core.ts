@@ -150,6 +150,21 @@ export function planCockpitBodyBackdrop(opts: {
       // the long edge cover the whole screen — screen
       // stacking washes to white. Narrow frames scale
       // every glow alpha down and key radii to short edge.
+      // Desktop deep-space: this backdrop IS the fullscreen
+      // facade layer (measured mean brightness 68 vs <=17 for
+      // every other canvas, 2026-12-24); undamped glow=1 on a
+      // max-edge radius basis screen-stacks wash+400 puffs+
+      // aurora+cores to near-white. The earlier desktop
+      // downshift landed on the deep-space section, not this
+      // layer, so it never reached the visual stack. Desktop
+      // now damps like mobile, radii on geometric mean.
+      desktop: {
+        alpha_scale: 0.35,
+        wash_alpha_cap: 0.02, puff_alpha_cap: 0.025,
+        aurora_alpha_cap: 0.02, core_alpha_cap: 0.03,
+        radius_basis: "geometric_mean" as const,
+        deep_space: true as const, washed_white: false as const,
+      },
       mobile: {
         max_width_px: 640, alpha_scale: 0.55,
         wash_alpha_cap: 0.04, puff_alpha_cap: 0.05,

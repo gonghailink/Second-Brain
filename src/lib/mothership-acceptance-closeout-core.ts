@@ -107,7 +107,13 @@ export function evaluateMothershipAcceptanceCloseout(
     settled_count: fin.settled_count,
     pending_count: PENDING.length,
     pending: [...PENDING],
+    // Chinese pending/blocker names pass through the mothership
+    // final face single source; closeout dropped them and the
+    // frontend hardcoded the pending names, never naming blockers.
+    pending_zh: [...fin.pending_zh],
     blockers: [...deploy.blockers],
+    blocker_count: fin.blocker_count,
+    blockers_zh: fin.blockers_zh,
     // Candidate body beside the closing verdict (mothership
     // final/total expose it; closeout hid it entirely).
     candidate_shares: { ...planRevenueFuel().candidate_shares },

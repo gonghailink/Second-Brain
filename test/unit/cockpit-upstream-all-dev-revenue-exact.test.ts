@@ -9,7 +9,7 @@ describe("all-development revenue upstream exact name order (price=null)", () =>
     expect(Object.values(UPSTREAM_ORDERS_ALL_DEV_REVENUE).map((o) => o.length)).toEqual([8, 6, 9, 8, 9]);
     for (const order of Object.values(UPSTREAM_ORDERS_ALL_DEV_REVENUE)) {
       expect(exactNames([...order], order)).toBe(true);
-      const filler = [...order]; filler[0] = "filler_check";
+      const filler: string[] = [...order]; filler[0] = "filler_check";
       expect(exactNames(filler, order)).toBe(false);
       const swapped = [...order]; [swapped[0], swapped[1]] = [swapped[1], swapped[0]];
       expect(exactNames(swapped, order)).toBe(false);

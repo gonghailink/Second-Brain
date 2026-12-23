@@ -10,7 +10,7 @@ describe("all-development upstream faces exact order (price=null)", () => {
     for (const order of Object.values(UPSTREAM_ORDERS_ALL_DEV)) {
       const good = order.map((n) => ({ name: n, pass: true }));
       expect(exactChecks(good, "name", order)).toBe(true);
-      const filler = good.map((c) => ({ ...c })); filler[0].name = "filler_check";
+      const filler: { name: string; pass: boolean }[] = good.map((c) => ({ ...c })); filler[0].name = "filler_check";
       expect(exactChecks(filler, "name", order)).toBe(false);
       const swapped = [...good]; [swapped[0], swapped[1]] = [swapped[1], swapped[0]];
       expect(exactChecks(swapped, "name", order)).toBe(false);

@@ -12,7 +12,7 @@ describe("all-development direct-only revenue books exact check names (price=nul
     expect(gate).toContain("exactChecks(same.check_results, \"name\", UPSTREAM_ORDERS_ALL_DEV_REVENUE.revenue_same_ledger)");
     expect(gate).toContain("exactChecks(renewal.check_results, \"name\", UPSTREAM_ORDERS_ALL_DEV_REVENUE.revenue_renewal_ledger)");
     for (const order of [UPSTREAM_ORDERS_ALL_DEV_REVENUE.revenue_true_close, UPSTREAM_ORDERS_ALL_DEV_REVENUE.revenue_same_ledger, UPSTREAM_ORDERS_ALL_DEV_REVENUE.revenue_renewal_ledger]) {
-      const filler = [...order]; filler[0] = "filler_check";
+      const filler: string[] = [...order]; filler[0] = "filler_check";
       expect(exactNames(filler, order)).toBe(false);
     }
   });

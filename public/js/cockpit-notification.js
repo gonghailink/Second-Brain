@@ -9,6 +9,26 @@
 // keys, price stays null.
 (function () {
   "use strict";
+  // Chinese purification: internal codes (bad_*/ALL_CAPS/fail-closed)
+  // and English network errors never reach the user; backend Chinese
+  // reasons pass through stripped of any code prefix.
+  function zhText(m, fallback) {
+    var s = String(m == null ? "" : m)
+      .replace(/\bbad_[a-z0-9_]+\b/g, " ")
+      .replace(/\b[A-Z][A-Z0-9_]{2,}\b/g, " ")
+      .replace(/fail-closed/gi, " ")
+      .replace(/\s+/g, " ")
+      .replace(/^[\s:\uFF1A,\uFF0C;\uFF1B-]+|[\s:\uFF1A,\uFF0C;\uFF1B-]+$/g, "")
+      .trim();
+    if (/[\u4e00-\u9fff]/.test(s)) return s.slice(0, 120);
+    return fallback;
+  }
+  function zhError(e) {
+    var m = e && e.message ? String(e.message) : "";
+    if (/^(bad_|invalid_)/.test(m))
+      return "数据异常，已拦截显示，请稍后重试";
+    return zhText(m, "网络或服务异常，请稍后重试");
+  }
   function esc(s) {
     return String(s == null ? "" : s)
       .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
@@ -82,8 +102,8 @@
         out.innerHTML = render(r);
         if (msgEl) msgEl.textContent = "";
       }).catch(function (e) {
-        out.innerHTML = '<div class="row"><span>通知读取失败（fail-closed）</span></div>';
-        if (msgEl) msgEl.textContent = "契约失败 fail-closed：" + e.message;
+        out.innerHTML = '<div class="row"><span>通知读取失败，已拦截显示</span></div>';
+        if (msgEl) msgEl.textContent = zhError(e);
       });
     }
     var unreadBtn = el.querySelector("#cockpit-notification-unread");
@@ -98,7 +118,7 @@
   }
   var api = { callInbox: callInbox, callUnread: callUnread,
     renderInbox: renderInbox, renderUnread: renderUnread,
-    validateInbox: validateInbox, validateUnread: validateUnread, mount: mount };
+    validateInbox: validateInbox, validateUnread: validateUnread, zhError: zhError, mount: mount };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (typeof window !== "undefined") window.CockpitNotification = api;
   if (typeof document !== "undefined") {

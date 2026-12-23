@@ -10,6 +10,8 @@
 (function () {
   "use strict";
   var FEATURE_ZH = {
+    chart_basic: "基础线图",
+    brain_navigate: "大脑导航",
     matrix_social: "矩阵社交群聊",
     data_sale: "数据售卖",
     byo_key_ai: "自带Key AI",

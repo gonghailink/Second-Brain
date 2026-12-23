@@ -311,4 +311,16 @@ describe("order chinese UI no raw english leak", () => {
     expect(html).not.toContain("iot_connect");
     expect(html).not.toContain("data_interface");
   });
+
+  it("basic catalogue chart/brain render zh, not placeholder", () => {
+    const html = client.renderOrders([
+      order({ order_id: "ord-chart", sku: "chart_basic", feature_key: "chart_basic", status: "fulfilled", pending_expires_at: null }),
+      order({ order_id: "ord-brain", sku: "brain_navigate", feature_key: "brain_navigate", status: "fulfilled", pending_expires_at: null }),
+    ]);
+    expect(html).toContain("基础线图");
+    expect(html).toContain("大脑导航");
+    expect(html).not.toContain("未知功能");
+    expect(html).not.toContain("chart_basic");
+    expect(html).not.toContain("brain_navigate");
+  });
 });

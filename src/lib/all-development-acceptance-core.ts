@@ -16,6 +16,7 @@ import { planMembershipClose } from "./membership-close-core";
 import { planRevenueTrueClose } from "./revenue-true-close-core";
 import { planCockpitCloseTotalAcceptance } from "./cockpit-close-total-acceptance-core";
 import { planRevenueSameLedger } from "./revenue-same-ledger-core";
+import { planRevenueRenewalLedger } from "./revenue-renewal-ledger-core";
 
 const PENDING = ["deployment", "final_price", "payment_opening", "call_opening"];
 const FACES = [
@@ -49,6 +50,7 @@ export function evaluateAllDevelopmentAcceptance(
   const revenueTrue = planRevenueTrueClose();
   const cockpitTotal = planCockpitCloseTotalAcceptance(backends, today);
   const sameLedger = planRevenueSameLedger();
+  const renewalLedger = planRevenueRenewalLedger();
   const checks = [
     { name: "all_development_close_pass", pass: close.close_pass && close.checks.every((c) => c.pass) },
     {
@@ -106,6 +108,20 @@ export function evaluateAllDevelopmentAcceptance(
         sameLedger.sellable === 0 && sameLedger.transactions === 0,
     },
     {
+      name: "revenue_renewal_ledger_monthly",
+      pass:
+        renewalLedger.accepted && renewalLedger.months.length === 24 &&
+        renewalLedger.months[11].deferred_end_units === 0 &&
+        renewalLedger.months[23].deferred_end_units === 0 &&
+        Math.abs(
+          renewalLedger.totals.recognized_units + renewalLedger.totals.refunded_units -
+            renewalLedger.totals.cash_units,
+        ) < 1e-3 &&
+        renewalLedger.derived_allocation.cashout_units === 0 &&
+        renewalLedger.cost_exposed === false && renewalLedger.price === null &&
+        renewalLedger.sellable === 0 && renewalLedger.transactions === 0,
+    },
+    {
       name: "pending_reserved_only",
       pass:
         JSON.stringify(close.pending) === JSON.stringify(PENDING) &&
@@ -140,7 +156,8 @@ export function evaluateAllDevelopmentAcceptance(
         membershipClose.deployed === false && membershipClose.purchasable === false &&
         revenueTrue.purchasable === false &&
         cockpitTotal.deployed === false && cockpitTotal.purchasable === false &&
-        sameLedger.purchasable === false,
+        sameLedger.purchasable === false &&
+        renewalLedger.purchasable === false,
     },
     {
       name: "price_null_sellable_zero",
@@ -150,7 +167,8 @@ export function evaluateAllDevelopmentAcceptance(
         close.sellable === 0 && close.transactions === 0 &&
         revenue.sellable === 0 && revenue.transactions === 0 &&
         opsCheck.price === null && membershipClose.price === null &&
-        revenueTrue.price === null && cockpitTotal.price === null,
+        revenueTrue.price === null && cockpitTotal.price === null &&
+        renewalLedger.price === null,
     },
   ];
   const pass = checks.every((c) => c.pass);

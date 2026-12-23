@@ -12,7 +12,7 @@
     if(JSON.stringify(r.faces)!==JSON.stringify(["all_development_close","mothership_final_acceptance","progress_alignment_acceptance","revenue_total_acceptance","membership_cockpit_close_check","membership_close","revenue_true_close","cockpit_close_total_acceptance"]))throw new Error("bad_all_development_acceptance_response");
     if(!(r.settled_count>=8)||r.pending_count!==4)throw new Error("bad_all_development_acceptance_response");
     if(!Array.isArray(r.blockers)||r.blockers.length<1)throw new Error("bad_all_development_acceptance_response");
-    if(!Array.isArray(r.checks)||r.checks.length<14||r.checks.some(function(c){return !c||c.pass!==true;}))throw new Error("bad_all_development_acceptance_response");
+    if(!Array.isArray(r.checks)||r.checks.length<15||r.checks.some(function(c){return !c||c.pass!==true;}))throw new Error("bad_all_development_acceptance_response");
     return r;
   }
   function renderAllDevelopmentAcceptance(r){

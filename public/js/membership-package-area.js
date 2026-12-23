@@ -8,6 +8,8 @@
 (function () {
   "use strict";
   var FEATURE_ZH = {
+    chart_basic: "基础线图",
+    brain_navigate: "大脑导航",
     matrix_social: "矩阵社交群聊（付费）",
     data_sale: "数据售卖",
     byo_key_ai: "自带Key AI",
@@ -17,6 +19,8 @@
     virtual_shop: "虚拟世界店铺（另外收费）",
     virtual_ads: "广告位（另外收费）",
     bundle_data_charts: "数据+线图",
+    iot_connect: "万物互联",
+    data_interface: "数据接口",
   };
   function esc(s) {
     return String(s == null ? "" : s)
@@ -62,12 +66,12 @@
     return packages
       .map(function (p) {
         var label =
-          (FEATURE_ZH[p.sku] || p.sku) +
+          (FEATURE_ZH[p.sku] || "未知功能") +
           (p.kind === "bundle"
             ? "（套餐：" +
               (p.members || [])
                 .map(function (m) {
-                  return FEATURE_ZH[m] || m;
+                  return FEATURE_ZH[m] || "未知功能";
                 })
                 .join("+") +
               "）"

@@ -148,6 +148,24 @@ export function planPackagePage(input: PackagePageInput = {}) {
     current_tier,
     cards,
     annual: plan.config_valid ? planTierPricingTable().annual : null,
+    // 四档时效 (月付/三个月付/半年付/年付) from the pricing
+    // table single source: the page only exposed the annual
+    // pair, quarterly/semiannual never reached users. Exact
+    // shape, no spread; quarterly/semiannual months_paid stays
+    // null (discount pending, never invented). Invalid config
+    // exposes no terms, same as annual.
+    billing_terms: plan.config_valid
+      ? planTierPricingTable().billing_terms.map((t) => ({
+          term: t.term,
+          label_zh: t.label_zh,
+          months_paid: t.months_paid,
+          months_granted: t.months_granted,
+          discount_pending_pricing: t.discount_pending_pricing,
+          prepaid_future_money: t.prepaid_future_money,
+          price: null,
+          purchasable: false as const,
+        }))
+      : [],
     // Addons are a separate extra-charge section, never part
     // of any tier: heading/count say so, each addon carries
     // the same disabled 价格待定 CTA as the cards so it never

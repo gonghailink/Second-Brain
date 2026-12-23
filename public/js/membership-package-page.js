@@ -56,7 +56,7 @@
   // discount on the envelope or a card, cta/checklist/band/
   // annual extras must fail closed, never ride beside
   // price=null. Numeric values stay unpinned (改数值不发版).
-  var TOP_KEYS = "ok,state,config_invalid_reason,config_invalid_reason_zh,summary_zh,current_tier,cards,annual,addons_heading_zh,addon_count,addons_summary_zh,addons,config_version,config_version_zh,config_valid,price,purchasable,sellable";
+  var TOP_KEYS = "ok,state,config_invalid_reason,config_invalid_reason_zh,summary_zh,current_tier,cards,annual,billing_terms,addons_heading_zh,addon_count,addons_summary_zh,addons,config_version,config_version_zh,config_valid,price,purchasable,sellable";
   var CARD_KEYS = "tier,label_zh,audience_zh,audience_line_zh,capacity_label,storage_quota_bytes,iot_device_quota,group_quota,data_source_quota,data_mode,candidate_anchor_band_usd_monthly,anchor_is_final_price,checklist,recommended,is_current,cta,price,purchasable";
   function validatePackagePage(r) {
     if (!r || Object.keys(r).join(",") !== TOP_KEYS ||
@@ -67,6 +67,26 @@
     if (r.config_valid === false ? r.annual !== null
         : (!r.annual || r.annual.months_paid !== 10 || r.annual.months_used !== 12)) bad();
     if (typeof r.config_valid !== "boolean") bad();
+    // 四档时效 exact: monthly 付1用1, quarterly/semiannual
+    // discount pending (months_paid null, never invented),
+    // annual 付10用12. A tampered months_paid or ghost
+    // discount key fails closed; invalid config exposes none.
+    var TERMS = [
+      ["monthly", "月付", 1, 1, false, false],
+      ["quarterly", "三个月付", null, 3, true, true],
+      ["semiannual", "半年付", null, 6, true, true],
+      ["annual", "年付", 10, 12, false, true],
+    ];
+    if (!Array.isArray(r.billing_terms) ||
+        r.billing_terms.length !== (r.config_valid === false ? 0 : 4)) bad();
+    r.billing_terms.forEach(function (t, j) {
+      if (!t || Object.keys(t).join(",") !== "term,label_zh,months_paid,months_granted,discount_pending_pricing,prepaid_future_money,price,purchasable" ||
+          t.term !== TERMS[j][0] || t.label_zh !== TERMS[j][1] ||
+          t.months_paid !== TERMS[j][2] || t.months_granted !== TERMS[j][3] ||
+          t.discount_pending_pricing !== TERMS[j][4] ||
+          t.prepaid_future_money !== TERMS[j][5] ||
+          t.price !== null || t.purchasable !== false) bad();
+    });
     // Config version mirrors backend: valid config carries a
     // safe-integer version, invalid carries null — never a
     // string/null version on a valid page (改数值不发版靠版本对账).
@@ -241,6 +261,10 @@
     return '<div class="package-page" data-screenshot="membership-package-page" data-screenshot-ready="true"><h3>套餐</h3><div>' + esc(r.summary_zh) +
       (r.config_valid === false ? "（" + esc(r.config_invalid_reason_zh) + "）" : "") + "</div>" +
       (r.config_version_zh ? '<div class="config-version">' + esc(r.config_version_zh) + "</div>" : "") +
+      (r.billing_terms.length ? '<div class="billing-terms">' + r.billing_terms.map(function (t) {
+        return esc(t.label_zh) + (t.discount_pending_pricing
+          ? "折扣待定" : "付" + t.months_paid + "用" + t.months_granted);
+      }).join(" · ") + " · 价格待定</div>" : "") +
       cards + addons + "</div>";
   }
   async function mount(el, msgEl, fetchFn) {

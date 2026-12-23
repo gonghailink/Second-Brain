@@ -205,7 +205,18 @@ export async function handleRecallRoutes(
     const before = intParam(url, "before");
     if (before instanceof Response) return before;
     const kindParam = url.searchParams.get("kind")?.trim();
-    const kind = kindParam && (KIND_VALUES as readonly string[]).includes(kindParam) ? kindParam as MemoryKind : undefined;
+    // Firewall (registry: expensive-read brake): the MCP recall
+    // tool's kind schema is an enum, but this face silently dropped
+    // an unknown kind to undefined and ran the full recall — brake
+    // allowance, a config KV read, query embedding, search and LLM
+    // synthesis — returning unfiltered results. Looping a garbage
+    // kind burned the recall bucket and inference quota for a
+    // no-work answer; refuse it before any of that, bad params
+    // burn nothing (same calibre as connections ?type=).
+    if (kindParam && !(KIND_VALUES as readonly string[]).includes(kindParam)) {
+      return json({ ok: false, error: `kind must be one of: ${KIND_VALUES.join(", ")}` }, 400);
+    }
+    const kind = kindParam ? kindParam as MemoryKind : undefined;
     const hops = intParam(url, "hops", { fallback: 0, min: 0, max: 3 });
     if (hops instanceof Response) return hops;
     const workspace = readWorkspaceParam(url);

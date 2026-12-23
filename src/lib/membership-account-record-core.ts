@@ -53,7 +53,11 @@ const isIso = (v: unknown): v is string =>
 // those fields off every row, so a switch row landing on
 // "free" or a payment row carrying a far-future expiry
 // would move state around the direction checks entirely.
-// Registration likewise carries no expiry.
+// Registration likewise carries no expiry. Expiry also has a
+// direction: an upgrade cannot land already expired, a move
+// down cannot extend the paid term (or land on free still
+// carrying one), and a renewal must extend past the current
+// expiry, never shrink it.
 const rank = (t: PackageFourTierName) => TIERS.indexOf(t);
 const currentTier = (events: AccountRecordEvent[]): PackageFourTierName => {
   let tier: PackageFourTierName = "free";
@@ -63,23 +67,43 @@ const currentTier = (events: AccountRecordEvent[]): PackageFourTierName => {
   }
   return tier;
 };
+const currentExpiry = (events: AccountRecordEvent[]): string | null => {
+  let expiresAt: string | null = null;
+  for (const e of events) {
+    if (e.expires_at) expiresAt = e.expires_at;
+    if (e.kind === "expire" || e.tier === "free") expiresAt = null;
+  }
+  return expiresAt;
+};
 const kindShapeOk = (
   kind: string, tier: unknown, detailZh: unknown, orderRef: unknown,
   at?: unknown, expiresAt?: unknown,
   prevTier: PackageFourTierName = "free",
+  prevExpiresAt: string | null = null,
 ) => {
   const noTierNoExpiry =
     (tier === undefined || tier === null) &&
     (expiresAt === undefined || expiresAt === null);
+  const noExpiry = expiresAt === undefined || expiresAt === null;
+  const futureExpiry = isIso(at) && isIso(expiresAt) &&
+    Date.parse(expiresAt) > Date.parse(at);
+  // Moving up may set a fresh future term; moving down may
+  // only keep or shorten the term already paid for, and
+  // landing on free carries no term at all.
+  const upExpiryOk = noExpiry || futureExpiry;
+  const downExpiryOk = (t: PackageFourTierName) =>
+    noExpiry || (rank(t) > 0 && futureExpiry && prevExpiresAt !== null &&
+      isIso(expiresAt) && Date.parse(expiresAt) <= Date.parse(prevExpiresAt));
   if (kind === "order" || kind === "payment")
     return typeof orderRef === "string" && orderRef.trim().length > 0 &&
       noTierNoExpiry;
   if (kind === "upgrade")
-    return isTier(tier) && rank(tier) > rank(prevTier);
+    return isTier(tier) && rank(tier) > rank(prevTier) && upExpiryOk;
   if (kind === "downgrade")
-    return isTier(tier) && rank(tier) < rank(prevTier);
+    return isTier(tier) && rank(tier) < rank(prevTier) && downExpiryOk(tier);
   if (kind === "tier_change")
-    return isTier(tier) && tier !== prevTier;
+    return isTier(tier) && tier !== prevTier &&
+      (rank(tier) > rank(prevTier) ? upExpiryOk : downExpiryOk(tier));
   if (kind === "data_pack" || kind === "switch" ||
       kind === "capacity" || kind === "device")
     return typeof detailZh === "string" && detailZh.trim().length > 0 &&
@@ -87,6 +111,8 @@ const kindShapeOk = (
   if (kind === "renew")
     return isIso(at) && isIso(expiresAt) &&
       Date.parse(expiresAt) > Date.parse(at) &&
+      (prevExpiresAt === null ||
+        Date.parse(expiresAt) > Date.parse(prevExpiresAt)) &&
       rank(prevTier) > 0 &&
       (tier === undefined || tier === null || tier === prevTier);
   if (kind === "register")
@@ -140,7 +166,7 @@ export function appendAccountRecord(
       (input.orderRef !== undefined && input.orderRef !== null &&
         typeof input.orderRef !== "string") ||
       !kindShapeOk(input.kind, input.tier, input.detailZh, input.orderRef,
-        input.at, input.expiresAt, currentTier(mine)))
+        input.at, input.expiresAt, currentTier(mine), currentExpiry(mine)))
     return { ok: false as const, reason: "bad_kind_shape" };
   const event: AccountRecordEvent = {
     seq: (last?.seq ?? 0) + 1,
@@ -182,6 +208,7 @@ export function verifyAccountLedger(
     "detail_zh", "order_ref", "expires_at"];
   let prevAt = -Infinity;
   let prevTier: PackageFourTierName = "free";
+  let prevExpiresAt: string | null = null;
   for (let i = 0; i < mine.length; i++) {
     const e = mine[i];
     if (typeof e !== "object" || e === null ||
@@ -203,13 +230,15 @@ export function verifyAccountLedger(
       return { ok: false as const, reason: "bad_time", at_seq: e.seq };
     if (e.expires_at !== null && !isIso(e.expires_at))
       return { ok: false as const, reason: "bad_expiry", at_seq: e.seq };
-    if (!kindShapeOk(e.kind, e.tier, e.detail_zh, e.order_ref, e.at, e.expires_at, prevTier))
+    if (!kindShapeOk(e.kind, e.tier, e.detail_zh, e.order_ref, e.at, e.expires_at, prevTier, prevExpiresAt))
       return { ok: false as const, reason: "bad_kind_shape", at_seq: e.seq };
     const at = Date.parse(e.at);
     if (at < prevAt)
       return { ok: false as const, reason: "time_goes_backwards", at_seq: e.seq };
     prevAt = at;
     if (e.tier) prevTier = e.tier;
+    if (e.expires_at) prevExpiresAt = e.expires_at;
+    if (e.kind === "expire" || e.tier === "free") prevExpiresAt = null;
     if (e.kind === "expire") prevTier = "free";
   }
   return { ok: true as const, event_count: mine.length, last_seq: mine.length };
@@ -234,6 +263,7 @@ export function queryAccountRecord(
   for (const e of events) {
     if (e.tier) tier = e.tier;
     if (e.expires_at) expiresAt = e.expires_at;
+    if (e.tier === "free") expiresAt = null;
     if (e.kind === "data_pack" && e.detail_zh) dataPacks.push(e.detail_zh);
     if (e.kind === "expire") { tier = "free"; expiresAt = null; }
   }

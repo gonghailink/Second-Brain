@@ -1,27 +1,27 @@
 {
   "README.md": {
-    "bytes": 1834,
-    "sha256": "0a68b8ce3230f48cbb3e162d61f63321992f0c57dedcf030f8e92131e5ed4664"
+    "bytes": 2330,
+    "sha256": "9fe834eae0da2a33fe89ee3407ade8ef97b43cbf1e7eedcc46113e7d359dd63c"
   },
   "cockpit-membership.png": {
     "bytes": 238169,
     "sha256": "1a81db5a518757d0b53d07092744084534512542a39bbf486d50edd34d5e4b35"
   },
   "cockpit.mjs": {
-    "bytes": 12374,
-    "sha256": "abde644efb62200b43a8707e8508f6219b093ccdb5939f4961c1a4b49fc9f368"
+    "bytes": 14641,
+    "sha256": "9f6464a6ee96f663dddf7d1c980df8266dffe4595eee9354be297dc7887a55b5"
   },
   "column-migration.sql": {
-    "bytes": 3955,
-    "sha256": "f386f9d74d6b77c468c1da40147c8a6e68398994067b7a491446288ed743201c"
+    "bytes": 4818,
+    "sha256": "f03e24cce13935eeb6a4f8baad30bef4fcf7d86ac5c675b24109974c736a71b8"
   },
   "entitlement-migration.sql": {
-    "bytes": 5232,
-    "sha256": "9b8545abaf7b15b46217d5807750d008ef687eafe56103d8ee62c2d18e357cdd"
+    "bytes": 6575,
+    "sha256": "d8c06410c15f2420be3949a901206dce58ad33e9d6d7ebe9114c7377284176f9"
   },
   "membership-backend.mjs": {
-    "bytes": 22897,
-    "sha256": "ad444f83a11620150aa29f18bbabb14ccdb8b2f2c5bb5aa08cff2334b840039e"
+    "bytes": 44727,
+    "sha256": "fbec864c18e53262e7c3e77efeec34e36e50372c8b480cdce9dade69ae1c24e7"
   },
   "membership-column-zh.html": {
     "bytes": 7902,
@@ -35,13 +35,53 @@
     "bytes": 7303,
     "sha256": "b6d753880fbbb46c0f7adddb147edbdcc6b45a99f98d3087eadb906ce7da2223"
   },
+  "production/README.md": {
+    "bytes": 1829,
+    "sha256": "63ae057bc4ce5bf1d7e4435712e841db932d344b863459ffcde1fa0f32ea543f"
+  },
+  "production/migration.sql": {
+    "bytes": 9493,
+    "sha256": "e8387d3b71faabe789c3436c4b911eae96ba0fd0380a658adc5867bed80c2dc0"
+  },
+  "production/readback.sql": {
+    "bytes": 664,
+    "sha256": "ff59690650ebf3730b8cf4bd1b0e6f245354ba123708fe2fba2cfc1e732b72c2"
+  },
   "test-cockpit.mjs": {
-    "bytes": 4221,
-    "sha256": "54f18dd738a50d85bc3dbd8de9b2aeea55ecbd1b23f74e270269a5fafb1af158"
+    "bytes": 4235,
+    "sha256": "26e16b0c0893caa2eea52f49d42b6426f7740a8d6bafc8a323fda97b732b9429"
   },
   "test-column-true-data.mjs": {
     "bytes": 5957,
     "sha256": "f35ef9a908c4897ed665eb0b575fe4e4ab5eedc7107904a2fad66cb9598a8ab3"
+  },
+  "test-membership-cockpit-gw.mjs": {
+    "bytes": 3870,
+    "sha256": "6efb9429a20ad5b23b3ef091c019c4218f6fffa0017f9c6511c30aca10694d9e"
+  },
+  "test-membership-merge.mjs": {
+    "bytes": 5862,
+    "sha256": "e9e0589a4df7632fbf44c55c9dce8e45a4a02a365d8c8ea9440ee8217d8e3e5a"
+  },
+  "test-membership-order-cancel.mjs": {
+    "bytes": 4707,
+    "sha256": "25bdb8fe4695207fec2f35c2cb91b9876b2171b05371d3d4903619f54cb30b88"
+  },
+  "test-membership-order-dedupe.mjs": {
+    "bytes": 5169,
+    "sha256": "2cb9134b099562226c3874a13f5779751f05dc7a7cabf93f9f8ccd6e9890f929"
+  },
+  "test-membership-order-expire.mjs": {
+    "bytes": 4620,
+    "sha256": "62395872bd625c9a429d6336f9ccd22a48fc4a5a8d9f1e3ec3bf909a434cfbf0"
+  },
+  "test-membership-order-gate.mjs": {
+    "bytes": 5397,
+    "sha256": "36feddfba63352fde7cce7853bc866c55ad4bdf3c2e9da9fc656f1c43a2ae167"
+  },
+  "test-membership-order-late-paid.mjs": {
+    "bytes": 5921,
+    "sha256": "5250681502ddb9083fed9b8b710033cefaa2b93964768dbfb7d17381bd240023"
   },
   "test-panel20.mjs": {
     "bytes": 4763,

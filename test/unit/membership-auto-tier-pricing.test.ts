@@ -158,3 +158,49 @@ describe("定价时效半对日期 fail-closed", () => {
     expect(r.term_months).toBe(12);
   });
 });
+
+describe("定价层非付费事件半对日期 fail-closed", () => {
+  it("降档只有now无旧到期: 不静默排期", () => {
+    const r = planPricedAutoTier({
+      event: "downgrade", userId: "usr-abc123", currentTier: "advanced", targetTier: "medium",
+      config: defaultFlexiblePricing(), now: "2026-12-23T00:00:00.000Z",
+    });
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.reason).toBe("incomplete_downgrade_dates");
+  });
+  it("到期只有now无旧到期: 不凭半对日期降免费", () => {
+    const r = planPricedAutoTier({
+      event: "expire", userId: "usr-abc123", currentTier: "medium",
+      config: defaultFlexiblePricing(), now: "2026-12-23T00:00:00.000Z",
+    });
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.reason).toBe("incomplete_expire_dates");
+  });
+  it("注册/退款带时效月数: 不静默吞", () => {
+    const reg = planPricedAutoTier({
+      event: "register", userId: "usr-abc123", config: defaultFlexiblePricing(), termMonths: 12,
+    });
+    expect(reg.ok).toBe(false);
+    if (!reg.ok) expect(reg.reason).toBe("term_months_not_applicable");
+    const ref = planPricedAutoTier({
+      event: "refund", userId: "usr-abc123", currentTier: "medium",
+      config: defaultFlexiblePricing(), termMonths: 12,
+    });
+    expect(ref.ok).toBe(false);
+    if (!ref.ok) expect(ref.reason).toBe("term_months_not_applicable");
+  });
+  it("降档日期齐全仍可排期, 无日期降档不误拒", () => {
+    const dated = planPricedAutoTier({
+      event: "downgrade", userId: "usr-abc123", currentTier: "advanced", targetTier: "medium",
+      config: defaultFlexiblePricing(),
+      currentExpiresAt: "2027-01-23T00:00:00.000Z", now: "2026-12-23T00:00:00.000Z",
+    });
+    expect(dated.ok).toBe(true);
+    if (dated.ok) expect(dated.effective_at).toBe("2027-01-23T00:00:00.000Z");
+    const dateless = planPricedAutoTier({
+      event: "downgrade", userId: "usr-abc123", currentTier: "advanced", targetTier: "medium",
+      config: defaultFlexiblePricing(),
+    });
+    expect(dateless.ok).toBe(true);
+  });
+});

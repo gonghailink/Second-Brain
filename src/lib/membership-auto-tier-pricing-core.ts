@@ -44,6 +44,10 @@ export function planPricedAutoTier(input: {
   const packs = [...new Set(input.data_packs ?? [])];
 
   if (input.event === "register") {
+    // A term on a free registration derives nothing — reject
+    // instead of silently swallowing the caller's expectation.
+    if (input.termMonths !== undefined)
+      return { ok: false as const, reason: "term_months_not_applicable" };
     if (packs.length > 0) return { ok: false as const, reason: "free_tier_no_data_packs" };
     const r = planAutoTier({ event: "register", userId: input.userId });
     if (!r.ok) return r;
@@ -103,7 +107,17 @@ export function planPricedAutoTier(input: {
   }
 
   // refund / expire / downgrade move no money: no quote needed,
-  // tier lifecycle rules in planAutoTier still fail-closed.
+  // tier lifecycle rules in planAutoTier still fail-closed. Half
+  // a date pair here is just as silent: downgrade with only now
+  // cannot schedule its effective date, expire with only now
+  // proves nothing about the old expiry — fail closed. A stray
+  // termMonths derives no expiry on these events either.
+  if (input.termMonths !== undefined)
+    return { ok: false as const, reason: "term_months_not_applicable" };
+  if ((input.event === "downgrade" || input.event === "expire") &&
+      (input.currentExpiresAt === undefined) !== (input.now === undefined))
+    return { ok: false as const, reason: input.event === "downgrade"
+      ? "incomplete_downgrade_dates" : "incomplete_expire_dates" };
   const r = planAutoTier(input);
   if (!r.ok) return r;
   return { ...r, quoted_price_cents: null, config_version: input.config?.version ?? null };

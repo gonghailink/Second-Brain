@@ -6,6 +6,7 @@
 // whenever locale is not zh. Native language names in the
 // language selector stay native by design. price=null.
 export const COCKPIT_EN_LABEL_GLOSSARY: Record<string, string> = {
+  "离线中 · 数据可能不是最新，恢复连接后自动收起": "Offline · Data may not be up to date; this banner clears when the connection returns",
   "已拦截显示": "display blocked", "请稍后重试": "please retry later", "数据异常": "data error",
   "网络或服务异常": "network or service error", "读取失败": "load failed", "操作失败": "action failed",
   "暂无": "no ", "未接通": "not connected", "真数据": "live data",

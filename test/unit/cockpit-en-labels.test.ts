@@ -56,6 +56,22 @@ describe("cockpit en labels", () => {
       .filter(([, out]) => CJK.test(out));
     expect(bad).toEqual([]);
   });
+  it("offline banner defaults to English, Chinese only in zh", () => {
+    const root = join(__dirname, "../..");
+    const html = readFileSync(join(root, "public/index.html"), "utf8");
+    const banner = html.match(/id="cockpit-offline"[^>]*>([^<]*)</)?.[1] ?? "";
+    expect(banner).toContain("Offline");
+    expect(CJK.test(banner)).toBe(false);
+    const js = readFileSync(join(root, "public/js/cockpit-offline.js"), "utf8");
+    expect(js).toContain("Offline · Data may not be up to date");
+    expect(js).toContain('lang === "zh"');
+    expect(
+      translateCockpitLabel("离线中 · 数据可能不是最新，恢复连接后自动收起", "en"),
+    ).toBe("Offline · Data may not be up to date; this banner clears when the connection returns");
+    expect(
+      translateCockpitLabel("离线中 · 数据可能不是最新，恢复连接后自动收起", "zh"),
+    ).toContain("离线中");
+  });
   it("zh locale kept, english untouched, garbage rejected", () => {
     expect(translateCockpitLabel("会员套餐", "zh")).toBe("会员套餐");
     expect(translateCockpitLabel("Status", "en")).toBe("Status");

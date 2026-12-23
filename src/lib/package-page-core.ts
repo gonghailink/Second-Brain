@@ -92,7 +92,8 @@ export function planPackagePage(input: PackagePageInput = {}) {
     : input.config) as TierConfig;
   const verdict = validateTierConfig(config);
   const plan = planPackageFourTierWithConfig(config);
-  const cards = plan.tiers.map((t: any) => {
+  const current_index = plan.tiers.findIndex((t: any) => t.tier === current_tier);
+  const cards = plan.tiers.map((t: any, i: number) => {
     const is_current = t.tier === current_tier;
     const capacity_label = capacityLabel(t.storage_quota_bytes);
     // Data line single source: the frontend rebuilt it and
@@ -159,6 +160,17 @@ export function planPackagePage(input: PackagePageInput = {}) {
         t.tier === "medium" &&
         (current_tier === "free" || current_tier === "entry"),
       is_current,
+      // Relation to current tier single source: lower cards
+      // carried the same 价格待定/免费档 CTA as the upgrade
+      // card, reading as a separate purchase — against the
+      // superset rule (高档包含低档所有功能). Name it:
+      // current / already included / above current. Depends
+      // on entitlement only, so invalid config still names it.
+      relation_zh: is_current
+        ? "当前套餐"
+        : i < current_index
+          ? "已包含在当前套餐内"
+          : "高于当前套餐",
       cta: {
         // Free tier monthly price is fixed zero, never pending:
         // a non-current free card must not carry the paid

@@ -57,7 +57,7 @@
   // annual extras must fail closed, never ride beside
   // price=null. Numeric values stay unpinned (改数值不发版).
   var TOP_KEYS = "ok,state,config_invalid_reason,config_invalid_reason_zh,summary_zh,current_tier,current_tier_zh,recommended_tier,recommended_tier_zh,cards,annual,billing_terms,billing_terms_zh,addons_heading_zh,addon_count,addons_summary_zh,addons,config_version,config_version_zh,config_valid,price,purchasable,sellable";
-  var CARD_KEYS = "tier,label_zh,audience_zh,audience_line_zh,capacity_label,storage_quota_bytes,iot_device_quota,group_quota,data_source_quota,data_mode,data_line_zh,quota_line_zh,candidate_anchor_band_usd_monthly,anchor_line_zh,anchor_is_final_price,checklist,recommended,is_current,cta,price,purchasable";
+  var CARD_KEYS = "tier,label_zh,audience_zh,audience_line_zh,capacity_label,storage_quota_bytes,iot_device_quota,group_quota,data_source_quota,data_mode,data_line_zh,quota_line_zh,candidate_anchor_band_usd_monthly,anchor_line_zh,anchor_is_final_price,checklist,recommended,is_current,relation_zh,cta,price,purchasable";
   function validatePackagePage(r) {
     if (!r || Object.keys(r).join(",") !== TOP_KEYS ||
         r.ok !== true || r.price !== null || r.purchasable !== false || r.sellable !== 0) bad();
@@ -214,6 +214,14 @@
         if (!x || Object.keys(x).join(",") !== "key,label_zh,included" ||
             x.key !== CHECKLIST[j][0] || x.label_zh !== CHECKLIST[j][1] || x.included !== e.checklist[j]) bad();
       });
+      // Relation mirrors the backend single source exact
+      // against current_tier: lower tiers are already
+      // included (superset), never a separate purchase — a
+      // tampered relation fails closed. Invalid config
+      // still names it (entitlement, not config numerics).
+      var curIdx = EXPECTED.findIndex(function (x) { return x.tier === r.current_tier; });
+      if (c.relation_zh !== (i === curIdx ? "当前套餐"
+        : i < curIdx ? "已包含在当前套餐内" : "高于当前套餐")) bad();
       if (c.is_current === true) {
         current++;
         if (r.current_tier !== c.tier) bad();
@@ -280,7 +288,7 @@
       // cards share the 价格待定 label, so the button aria-label
       // names its tier or a screen reader cannot tell them apart.
       return '<div class="package-card" data-tier="' + esc(c.tier) + '" data-screenshot-card="' + esc(c.tier) + '"><h4>' + esc(c.label_zh) + " " + badges +
-        "</h4><div>" + esc(c.audience_line_zh) + "</div><div>" + quotaLine + "</div><div>" + bandLine +
+        '</h4><div class="relation">' + esc(c.relation_zh) + "</div><div>" + esc(c.audience_line_zh) + "</div><div>" + quotaLine + "</div><div>" + bandLine +
         "</div><ul>" + items + '</ul><button disabled aria-label="' +
         esc(c.label_zh + " " + c.cta.label_zh) + '">' + esc(c.cta.label_zh) + "</button></div>";
     }).join("");

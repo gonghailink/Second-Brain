@@ -77,6 +77,8 @@ export function planExpiryRenewal(input: ExpiryRenewalInput = {}) {
     next_reminder_at,
     periods: [
       { key: "monthly", label_zh: "月付", valid_days: 30, months_paid: 1, months_used: 1, price: null, purchasable: false },
+      { key: "quarterly", label_zh: "三个月付", valid_days: 90, months_paid: null, months_used: 3, price: null, purchasable: false },
+      { key: "semiannual", label_zh: "半年付", valid_days: 182, months_paid: null, months_used: 6, price: null, purchasable: false },
       { key: "annual", label_zh: "年付", valid_days: 365, months_paid: 10, months_used: 12, price: null, purchasable: false },
       { key: "trial", label_zh: "高级试用", valid_days: 7, months_paid: 0, months_used: 0, price: null, purchasable: false },
     ],

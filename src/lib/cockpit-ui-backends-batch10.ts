@@ -32,6 +32,7 @@ import { planAnnualTerm } from "./annual-term-core";
 import { planBillingPeriodLadder } from "./billing-period-ladder-core";
 import { planRenewalPriceLock } from "./renewal-price-lock-core";
 import { planExpiryRenewal } from "./expiry-renewal-core";
+import { planTermAcceptance } from "./term-acceptance-core";
 
 type Ctx = { session: CockpitSession };
 function ctxOf(args: unknown[]): Ctx {
@@ -962,6 +963,14 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
           data_interface: v["data_interface"]?.allowed === true,
           expires_at, now,
         });
+      },
+
+      // Term complete acceptance (套餐时效完整验收,
+      // 2026-12-23): cross-checks all term faces.
+      // Read-only, price=null.
+      term_acceptance: async (...args: unknown[]) => {
+        ctxOf(args);
+        return planTermAcceptance();
       },
 
       price_adjustment: async (...args: unknown[]) => {

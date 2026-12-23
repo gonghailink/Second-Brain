@@ -7,6 +7,8 @@
   var REMINDERS = [30, 7, 3, 1, 0];
   var PERIODS = [
     { key: "monthly", valid_days: 30, months_paid: 1, months_used: 1 },
+    { key: "quarterly", valid_days: 90, months_paid: null, months_used: 3 },
+    { key: "semiannual", valid_days: 182, months_paid: null, months_used: 6 },
     { key: "annual", valid_days: 365, months_paid: 10, months_used: 12 },
     { key: "trial", valid_days: 7, months_paid: 0, months_used: 0 },
   ];
@@ -20,7 +22,7 @@
     if (!Array.isArray(r.reminder_days_before) ||
         r.reminder_days_before.length !== REMINDERS.length ||
         r.reminder_days_before.some(function (d, i) { return d !== REMINDERS[i]; })) bad();
-    if (!Array.isArray(r.periods) || r.periods.length !== 3) bad();
+    if (!Array.isArray(r.periods) || r.periods.length !== 5) bad();
     r.periods.forEach(function (p, i) {
       var e = PERIODS[i];
       if (!p || p.key !== e.key || p.valid_days !== e.valid_days ||
@@ -48,7 +50,9 @@
     validateExpiryRenewal(r);
     var periods = r.periods.map(function (p) {
       var note = p.key === "annual" ? "年付付10用12" :
-        p.key === "trial" ? "试用7天" : "月付30天";
+        p.key === "trial" ? "试用7天" :
+        p.key === "quarterly" ? "三个月付折扣待定" :
+        p.key === "semiannual" ? "半年付折扣待定" : "月付30天";
       return '<div class="row"><span>' + esc(p.label_zh) + " · " + note +
         "</span><span>价格待定</span></div>";
     }).join("");

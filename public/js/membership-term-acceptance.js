@@ -1,0 +1,26 @@
+// Term acceptance client: bad payload (price not null /
+// not aligned / check failing / term drift) throws fail-closed.
+(function () {
+  "use strict";
+  function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
+  var WANT=[["monthly",1,1],["quarterly",null,3],["semiannual",null,6],["annual",10,12]];
+  function validateTermAcceptance(r){
+    if(!r||r.ok!==true||r.aligned!==true||r.price!==null||r.purchasable!==false)throw new Error("bad_term_acceptance_response");
+    if(!Array.isArray(r.checks)||r.checks.length<8||r.checks.some(function(c){return !c||c.pass!==true;}))throw new Error("bad_term_acceptance_response");
+    if(!Array.isArray(r.terms)||r.terms.length!==4)throw new Error("bad_term_acceptance_response");
+    for(var i=0;i<4;i++){var t=r.terms[i];if(!t||t.term!==WANT[i][0]||t.months_paid!==WANT[i][1]||t.months_granted!==WANT[i][2]||t.price!==null||t.purchasable!==false)throw new Error("bad_term_acceptance_response");}
+    if(JSON.stringify(r.reminder_days_before)!=="[30,7,3,1,0]"||r.grace_days!==7)throw new Error("bad_term_acceptance_response");
+    return r;
+  }
+  function renderTermAcceptance(r){
+    validateTermAcceptance(r);
+    var rows=r.terms.map(function(t){
+      var note=t.term==="annual"?"付10用12 · 先收未来钱":t.months_paid===null?"折扣待定价":"基础档";
+      return '<div class="row"><span>'+esc(t.label_zh)+" · "+note+'</span><span>价格待定</span></div>';
+    }).join("");
+    return '<div class="term-acceptance"><h3>套餐时效完整验收</h3><p>月付/三个月付/半年付/年付四档已对齐验收, 周期越长越划算, 最终价格待定</p>'+rows+"</div>";
+  }
+  var api={validateTermAcceptance:validateTermAcceptance,renderTermAcceptance:renderTermAcceptance};
+  if(typeof module!=="undefined"&&module.exports)module.exports=api;
+  if(typeof window!=="undefined")window.MembershipTermAcceptance=api;
+})();

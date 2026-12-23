@@ -176,7 +176,7 @@ function allocationBucketsExact(
 // stayed silent at total. Both canonical books at share 0:
 // platform net = full recognised unsplit, agent fields 0, split
 // rate honest null (never fake 100%), buckets candidate-exact.
-function allocationBucketsDirectOnlyExact(): boolean {
+function directOnlyBooks() {
   const same = evaluateRevenueSameLedger({
     counts: { annual: 10, semiannual: 4, quarterly: 6, monthly: 5 },
     monthly_burn_units: 1,
@@ -191,6 +191,11 @@ function allocationBucketsDirectOnlyExact(): boolean {
     agent_channel_share_of_recognized: 0,
     platform_share_of_agent_pct: 65,
   });
+  return { same, renewal };
+}
+
+function allocationBucketsDirectOnlyExact(): boolean {
+  const { same, renewal } = directOnlyBooks();
   const near = (a: number, b: number) => Math.abs(a - b) < 2e-3;
   const bookOk = (book: typeof same | typeof renewal) => {
     const a = book.derived_allocation;
@@ -216,6 +221,33 @@ function allocationBucketsDirectOnlyExact(): boolean {
     );
   };
   return bookOk(same) && bookOk(renewal);
+}
+
+// Direct-only summary body: the check above only reported
+// pass/fail, so the direct-only facts themselves (agent share
+// 0 both books, platform = full recognised, split rate honest
+// null never fake 100%) were invisible at total/frontend.
+function directOnlySummary() {
+  const { same, renewal } = directOnlyBooks();
+  const eq = (book: typeof same | typeof renewal) =>
+    Math.abs(book.derived_allocation.platform_net_units -
+      book.months[book.months.length - 1].cum_recognized_units) < 2e-3;
+  const sa = same.derived_allocation, ra = renewal.derived_allocation;
+  return {
+    same_ledger_agent_share_units: sa.agent_share_units,
+    renewal_agent_share_units: ra.agent_share_units,
+    same_ledger_platform_share_of_agent_pct: sa.platform_share_of_agent_pct,
+    renewal_platform_share_of_agent_pct: ra.platform_share_of_agent_pct,
+    same_ledger_platform_equals_recognized: eq(same),
+    renewal_platform_equals_recognized: eq(renewal),
+    books_agree:
+      sa.agent_share_units === ra.agent_share_units &&
+      sa.platform_share_of_agent_pct === ra.platform_share_of_agent_pct &&
+      eq(same) === eq(renewal) &&
+      sa.direct_only_no_agent_split === true &&
+      ra.direct_only_no_agent_split === true,
+    summary_zh: "直营双账代理份额0 · 平台全额 · 分成率诚实空",
+  };
 }
 
 // Owner actual-share pin at the total layer: bucket pins bound
@@ -436,6 +468,7 @@ export function evaluateMothershipTotalAcceptance(
     })(),
     // Candidate body beside actual shares (membership-close
     // exposes it; total hid it behind the candidate flag).
+    direct_only_summary: directOnlySummary(),
     candidate_shares: { ...planRevenueFuel().candidate_shares },
     shares_are_candidate_not_final:
       (same.derived_allocation as any).shares_are_candidate_not_final === true &&

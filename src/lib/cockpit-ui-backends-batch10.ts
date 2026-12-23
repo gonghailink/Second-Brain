@@ -19,6 +19,7 @@ import { planMatrixGroupChat } from "./matrix-group-chat-core";
 import { planTierPricingTable } from "./tier-pricing-table-core";
 import { planTencentTierFusion, TENCENT_TIER_SWITCHES } from "./tencent-tier-fusion-core";
 import { planSellFunctionDataSecret } from "./sell-function-data-secret-core";
+import { planGroupQuota } from "./group-quota-core";
 
 type Ctx = { session: CockpitSession };
 function ctxOf(args: unknown[]): Ctx {
@@ -872,6 +873,19 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         const v = await membershipCanUseMany(env, session, ["data_interface"]);
         return planSellFunctionDataSecret({
           entitlements: { data_interface: v["data_interface"]?.allowed === true },
+        });
+      },
+
+      // Group-count quota (掌舵人 2026-12-23): medium 1 group,
+      // advanced 10 groups shown generously. Tier from
+      // entitlements, read-only, price=null.
+      group_quota: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        if (session.role === "admin") return planGroupQuota({ admin: true });
+        const v = await membershipCanUseMany(env, session, ["iot_connect", "data_interface"]);
+        return planGroupQuota({
+          iot_connect: v["iot_connect"]?.allowed === true,
+          data_interface: v["data_interface"]?.allowed === true,
         });
       },
 

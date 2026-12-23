@@ -281,7 +281,12 @@ export function evaluateCockpitCloseGrandAcceptance(
         const bookOk = (book: typeof sameLedger | typeof renewal) => {
           const a = book.derived_allocation as any;
           const sh = a.actual_shares_of_platform_net;
-          if (!sh || typeof sh !== "object") return false;
+          if (!sh || typeof sh !== "object" || Array.isArray(sh)) return false;
+          // Exact keys: a ghost bucket riding along with the five
+          // candidate shares must fail the grand check, not pass
+          // unnamed (frontend already exact-keys the payload).
+          if (Object.keys(sh).length !== Object.keys(want).length ||
+              !Object.keys(want).every((k) => k in sh)) return false;
           const units: Record<string, number> = {
             running_costs: a.running_cost_units, development_token: a.development_units,
             survival_reserve: a.survival_reserve_units,

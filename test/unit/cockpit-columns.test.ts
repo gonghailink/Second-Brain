@@ -43,7 +43,7 @@ describe("cockpit column icon entries (20 columns)", () => {
       action: "scroll",
       target: "cockpit-membership-packages-wrap",
     });
-    const pending = columns.entryPlan("audit");
+    const pending = columns.entryPlan("backup");
     expect(pending.action).toBe("pending");
     expect(pending.message).toContain("待接");
     expect(columns.entryPlan("nope")).toBeNull();

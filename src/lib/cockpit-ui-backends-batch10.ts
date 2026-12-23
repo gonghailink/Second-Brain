@@ -56,6 +56,7 @@ import { planCockpitHoloInteract } from "./cockpit-holo-interact-core";
 import { planCockpitGlowBrain } from "./cockpit-glow-brain-core";
 import { planCockpitReactorRing } from "./cockpit-reactor-ring-core";
 import { planCockpitStageColor } from "./cockpit-stage-color-core";
+import { planCockpitBootSequence } from "./cockpit-boot-sequence-core";
 import { planCockpitBodyLightup } from "./cockpit-body-lightup-core";
 import { planCockpitBodySound } from "./cockpit-body-sound-core";
 import { planCockpitBodyStardust } from "./cockpit-body-stardust-core";
@@ -1922,12 +1923,27 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
           motion: args[1] as never,
           reducedMotion: args[2] as never,
           voiceOptIn: args[3] as never,
+        });
+      },
+
       // Stage color system （阶段色）: standby cyan /
       // listening white-cyan / thinking amber / speaking
       // gold / alert red driving mothership glow. price=null.
       cockpit_stage_color: async (...args: unknown[]) => {
         return planCockpitStageColor({
           stage: (str(args[0], 16) || "standby") as never,
+        });
+      },
+
+      // Boot sequence (boot启动序列): Jarvis-style power-on
+      // self-check scan lines in the single face, stage walk
+      // thinking -> speaking -> standby. price=null.
+      cockpit_boot_sequence: async (...args: unknown[]) => {
+        ctxOf(args);
+        return planCockpitBootSequence({
+          density: (str(args[0], 16) || "luxury") as never,
+          motion: args[1] as never,
+          reducedMotion: args[2] as never,
         });
       },
 

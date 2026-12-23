@@ -1,0 +1,42 @@
+// Big-factory price reference client: renders reference anchors
+// with 价格待定. Bad payload (price not null / purchasable /
+// reference claimed final / verification waived / category count
+// wrong) throws fail-closed — reference bands are never shown as
+// verified current prices or our final price.
+(function () {
+  "use strict";
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+  function validateBigFactoryPriceReference(r) {
+    if (!r || r.ok !== true || r.price !== null || r.purchasable !== false)
+      throw new Error("bad_big_factory_price_reference_response");
+    if (r.reference_is_final_price !== false || r.verification_required_before_pricing !== true)
+      throw new Error("bad_big_factory_price_reference_response");
+    if (!Array.isArray(r.references) || r.references.length !== 4)
+      throw new Error("bad_big_factory_price_reference_response");
+    var want = ["ai_subscription", "cloud_storage", "brain_notes", "team_chat"];
+    for (var i = 0; i < want.length; i++) {
+      var x = r.references[i];
+      if (!x || x.category !== want[i] || x.verification_status !== "needs_first_hand_check")
+        throw new Error("bad_big_factory_price_reference_response");
+      var b = x.candidate_band_usd_monthly;
+      if (!b || !(b.low > 0) || !(b.high > b.low))
+        throw new Error("bad_big_factory_price_reference_response");
+    }
+    return r;
+  }
+  function renderBigFactoryPriceReference(r) {
+    validateBigFactoryPriceReference(r);
+    var rows = r.references.map(function (x) {
+      return '<div class="row"><span>' + esc(x.label_zh) + " · " + esc(x.note_zh) +
+        '</span><span>参考锚 $' + esc(x.candidate_band_usd_monthly.low) + "–$" +
+        esc(x.candidate_band_usd_monthly.high) + "</span></div>";
+    }).join("");
+    return '<div class="big-factory-price-reference"><h3>大厂价格参考锚</h3>' +
+      "<p>参考大厂价格定竞争力价, 参考锚不是最终价, 定价前须一手核实; 我们的价格待定</p>" + rows + "</div>";
+  }
+  var api = { validateBigFactoryPriceReference: validateBigFactoryPriceReference, renderBigFactoryPriceReference: renderBigFactoryPriceReference };
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  if (typeof window !== "undefined") window.MembershipBigFactoryPriceReference = api;
+})();

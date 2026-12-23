@@ -1,0 +1,72 @@
+import { describe, expect, it } from "vitest";
+import { planBigFactoryPriceReference, evaluateAgainstBigFactory } from "../../src/lib/big-factory-price-reference-core";
+import { buildCockpitBackendsBatch10 } from "../../src/lib/cockpit-ui-backends-batch10";
+import { UI_WHITELIST } from "../../src/lib/cockpit-ui-api-core";
+// @ts-expect-error plain JS client
+import client from "../../public/js/membership-big-factory-price-reference.js";
+import { readFileSync } from "node:fs";
+
+const member = { userId: "usr-m", role: "member" as const, exp: 1_900_000_000 };
+const fakeEnv = () => ({ DB: { prepare: () => ({ bind() { return this; }, async all() { return { results: [] }; }, async first() { return null; }, async run() { return { success: true }; } }) } }) as never;
+
+describe("big-factory price reference anchors, competitive not final (price=null)", () => {
+  it("reference categories anchor our bands, unverified prices never final", () => {
+    const r = planBigFactoryPriceReference() as any;
+    expect(r.ok).toBe(true);
+    expect(r.price).toBeNull();
+    expect(r.purchasable).toBe(false);
+    expect(r.reference_is_final_price).toBe(false);
+    expect(r.verification_required_before_pricing).toBe(true);
+    expect(r.references.map((x: any) => x.category)).toEqual([
+      "ai_subscription", "cloud_storage", "brain_notes", "team_chat",
+    ]);
+    for (const x of r.references) {
+      expect(x.verification_status).toBe("needs_first_hand_check");
+      expect(x.candidate_band_usd_monthly.low).toBeGreaterThan(0);
+      expect(x.candidate_band_usd_monthly.high).toBeGreaterThan(x.candidate_band_usd_monthly.low);
+    }
+    // our anchors sit against the comparable stack, generous capacity
+    expect(r.our_anchor_band_usd_monthly).toEqual({ low: 20, high: 30, mid: 25 });
+    expect(r.our_advanced_anchor_band_usd_monthly).toEqual({ low: 50, high: 60, mid: 55 });
+    expect(r.competitive_rule).toBe("at_or_below_comparable_stack_more_generous");
+    expect(r.region_basis).toBe("billing_country");
+  });
+
+  it("candidate price judged vs comparable stack, garbage rejected", () => {
+    const ok = evaluateAgainstBigFactory({ candidate_usd_monthly: 25 }) as any;
+    expect(ok.competitive).toBe(true);
+    expect(ok.price).toBeNull();
+    const high = evaluateAgainstBigFactory({ candidate_usd_monthly: 999 }) as any;
+    expect(high.competitive).toBe(false);
+    expect(() => evaluateAgainstBigFactory({ candidate_usd_monthly: -1 })).toThrow();
+    expect(() => evaluateAgainstBigFactory({ candidate_usd_monthly: "25" as never })).toThrow();
+  });
+
+  it("backend face whitelisted, price null", async () => {
+    expect(UI_WHITELIST["membership-switch"]).toContain("big_factory_price_reference");
+    const b = buildCockpitBackendsBatch10(fakeEnv())["membership-switch"]!;
+    const r = (await b.big_factory_price_reference({ session: member })) as any;
+    expect(r.ok).toBe(true);
+    expect(r.price).toBeNull();
+    expect(r.references).toHaveLength(4);
+  });
+
+  it("frontend validates fail-closed and renders reference anchors", () => {
+    const r = planBigFactoryPriceReference() as any;
+    const html = client.renderBigFactoryPriceReference(r);
+    expect(html).toContain("大厂");
+    expect(html).toContain("参考锚");
+    expect(html).toContain("价格待定");
+    for (const bad of [
+      { ...r, price: 25 },
+      { ...r, purchasable: true },
+      { ...r, reference_is_final_price: true },
+      { ...r, verification_required_before_pricing: false },
+      { ...r, references: r.references.slice(0, 3) },
+      null,
+    ]) expect(() => client.validateBigFactoryPriceReference(bad)).toThrow("bad_big_factory_price_reference_response");
+    const page = readFileSync("public/index.html", "utf8");
+    expect(page).toContain('id="cockpit-membership-big-factory-price-reference"');
+    expect(page).toContain('<script src="js/membership-big-factory-price-reference.js" defer></script>');
+  });
+});

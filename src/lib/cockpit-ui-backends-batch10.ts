@@ -23,6 +23,7 @@ import { planGroupQuota } from "./group-quota-core";
 import { planPackageAlignment } from "./package-alignment-core";
 import { planPriceAdjustment } from "./price-adjustment-core";
 import { planRootingStickiness } from "./rooting-stickiness-core";
+import { planBigFactoryPriceReference } from "./big-factory-price-reference-core";
 import { planDataSourceTier } from "./data-source-tier-core";
 import { planVanityPrestige } from "./vanity-prestige-core";
 import { planPackagePage } from "./package-page-core";
@@ -929,6 +930,15 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
       rooting_stickiness: async (...args: unknown[]) => {
         ctxOf(args);
         return planRootingStickiness();
+      },
+
+      // Big-factory price reference anchors (掌舵人 2026-12-23):
+      // comparable-category candidate bands anchor competitive
+      // launch pricing; unverified, never final. Read-only,
+      // price=null.
+      big_factory_price_reference: async (...args: unknown[]) => {
+        ctxOf(args);
+        return planBigFactoryPriceReference();
       },
 
       // Data-source tiers (掌舵人 2026-12-23): medium brings

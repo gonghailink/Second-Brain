@@ -11,6 +11,8 @@
 // Mechanism only: price null, nothing purchasable, anchors are
 // candidate bands not final prices. Non-boolean entitlements
 // fail closed; admin direct-through (superset).
+import { PACKAGE_FOUR_TIER_QUOTAS as Q } from "./package-four-tier-core";
+
 export const TENCENT_TIER_SWITCHES = [
   { feature: "virtual_buy", label_zh: "购买商品", min_tier: "ordinary", extra_fee: false },
   { feature: "single_chat", label_zh: "单聊", min_tier: "ordinary", extra_fee: false },
@@ -26,9 +28,9 @@ export const TENCENT_TIER_SWITCHES = [
 ] as const;
 
 const TIERS = [
-  { tier: "ordinary", label_zh: "普通", storage_bytes: 4 * 1024 * 1024, anchor_usd_month: [0, 0] },
-  { tier: "medium", label_zh: "中等", storage_bytes: 1024 * 1024 * 1024, anchor_usd_month: [20, 30] },
-  { tier: "advanced", label_zh: "高级", storage_bytes: 10 * 1024 * 1024 * 1024, anchor_usd_month: [50, 60] },
+  { tier: "ordinary", label_zh: "普通", storage_bytes: Q.free.storage_quota_bytes, anchor_usd_month: [0, 0] },
+  { tier: "medium", label_zh: "中等", storage_bytes: Q.medium.storage_quota_bytes, anchor_usd_month: [20, 30] },
+  { tier: "advanced", label_zh: "高级", storage_bytes: Q.advanced.storage_quota_bytes, anchor_usd_month: [50, 60] },
 ] as const;
 
 export function planTencentTierFusion(input: {

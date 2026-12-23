@@ -18,11 +18,10 @@
 import { DEVELOPED_ANCHOR_BAND_USD_MONTHLY } from "./price-anchor-core";
 import { PRICE_FEEL_ANNUAL } from "./price-feel-core";
 import { GROUP_QUOTAS } from "./group-quota-core";
-import { planPackageFourTier } from "./package-four-tier-core";
+import { PACKAGE_FOUR_TIER_QUOTAS as Q, planPackageFourTier } from "./package-four-tier-core";
 
 export const ADVANCED_ANCHOR_BAND_USD_MONTHLY = { low: 50, high: 60 } as const;
 
-const MiB = 1024 * 1024;
 
 export function planTierPricingTable() {
   const tier = (
@@ -79,18 +78,18 @@ export function planTierPricingTable() {
       auto_renew: false,
     },
     tiers: [
-      tier("ordinary", "普通用户", 4 * MiB, {
+      tier("ordinary", "普通用户", Q.free.storage_quota_bytes, {
         buy_goods: true, single_chat: true, group_chat: false,
         iot_connect: false, data_interface: false, matrix_group_chat: false,
       }, null, GROUP_QUOTAS.basic, "none"),
-      tier("middle", "中等用户", 1024 * MiB, {
+      tier("middle", "中等用户", Q.medium.storage_quota_bytes, {
         buy_goods: true, single_chat: true, group_chat: true,
         iot_connect: true, data_interface: false, matrix_group_chat: false,
       }, {
         low: DEVELOPED_ANCHOR_BAND_USD_MONTHLY.low,
         high: DEVELOPED_ANCHOR_BAND_USD_MONTHLY.high,
       }, GROUP_QUOTAS.medium, "self_brought"),
-      tier("advanced", "高级用户", 10 * 1024 * MiB, {
+      tier("advanced", "高级用户", Q.advanced.storage_quota_bytes, {
         buy_goods: true, single_chat: true, group_chat: true,
         iot_connect: true, data_interface: true, matrix_group_chat: true,
       }, { ...ADVANCED_ANCHOR_BAND_USD_MONTHLY }, GROUP_QUOTAS.advanced, "ours"),

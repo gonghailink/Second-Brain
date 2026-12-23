@@ -7,11 +7,13 @@
 // non-boolean grants fail closed. Mechanism only: price=null,
 // purchasable=false until 掌舵人 opens payment.
 import { resolveTier, type TierName } from "./tier-access-core";
+import { PACKAGE_FOUR_TIER_QUOTAS as Q } from "./package-four-tier-core";
 
+// Derived from the four-tier single truth (basic = free tier).
 export const GROUP_QUOTAS: Record<TierName, number> = {
-  basic: 0,
-  medium: 1,
-  advanced: 10,
+  basic: Q.free.group_quota,
+  medium: Q.medium.group_quota,
+  advanced: Q.advanced.group_quota,
 };
 
 const TIER_LABELS: Record<TierName, string> = {

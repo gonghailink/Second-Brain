@@ -3,6 +3,8 @@
 // abuse control / upgrade-downgrade-refund / trial+annual /
 // shop-ads split / junshi boundary. Copy says generous+decent,
 // cost never exposed. Read-only plan, price=null.
+import { PACKAGE_FOUR_TIER_QUOTAS as Q } from "./package-four-tier-core";
+
 export function planPackageDetails() {
   return {
     ok: true as const,
@@ -14,9 +16,9 @@ export function planPackageDetails() {
         keys_in: "user_layer", keys_on_bus: false,
         reject: ["ssrf", "private_network", "credentials"] },
       { key: "iot_device_count", label_zh: "万物互联设备数",
-        devices: { free: 0, entry: 2, medium: 5, advanced: 100 } },
+        devices: { free: Q.free.iot_device_quota, entry: Q.entry.iot_device_quota, medium: Q.medium.iot_device_quota, advanced: Q.advanced.iot_device_quota } },
       { key: "free_abuse_control", label_zh: "免费滥用风控",
-        one_email_one_account: true, storage_cap_mib: 4,
+        one_email_one_account: true, storage_cap_mib: Q.free.storage_quota_bytes / (1024 * 1024),
         rate_limited: true, freeze_with_audit: true },
       { key: "upgrade_downgrade_refund", label_zh: "升降级退款",
         upgrade: "immediate_prorated", downgrade: "at_expiry",

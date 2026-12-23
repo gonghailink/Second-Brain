@@ -34,8 +34,19 @@
 	"vars": {
 		"VECTORIZE_GRACE_MS": "300000"
 	},
+	// Secret NAMES only — values live in Worker secrets, never in the repo.
+	// Every secret-typed field in src/env.ts must be declared here so a
+	// deploy missing one fails loud instead of fail-closed at runtime;
+	// test/unit/wrangler-secrets-required.test.ts pins the two lists equal.
 	"secrets": {
-		"required": ["AUTH_TOKEN"]
+		"required": [
+			"AUTH_TOKEN",
+			"EMBEDDING_API_KEY",
+			"CHAT_API_KEY",
+			"MESH_ANNOUNCE_TOKEN",
+			"CAPABILITY_TICKET_SECRET",
+			"STRIPE_WEBHOOK_SECRET"
+		]
 	},
 	"assets": {
 		"directory": "./public",

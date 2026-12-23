@@ -34,7 +34,8 @@ export interface PackagePageInput {
   admin?: boolean;
   iot_connect?: boolean;
   data_interface?: boolean;
-  config?: TierConfig;
+  /** Undefined = defaults; null = corrupt stored config (fail closed). */
+  config?: TierConfig | null;
 }
 
 export function planPackagePage(input: PackagePageInput = {}) {
@@ -48,7 +49,9 @@ export function planPackagePage(input: PackagePageInput = {}) {
       : input.iot_connect === true
         ? "medium"
         : "free";
-  const config = input.config ?? defaultTierConfig();
+  const config = (input.config === undefined
+    ? defaultTierConfig()
+    : input.config) as TierConfig;
   const verdict = validateTierConfig(config);
   const plan = planPackageFourTierWithConfig(config);
   const cards = plan.tiers.map((t: any) => {

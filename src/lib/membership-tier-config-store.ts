@@ -1,0 +1,85 @@
+// Stored tier numeric config (数值配置持久层): one D1 row holds
+// the whole config JSON + audit, written by the admin route and
+// read by every consumer face (tier_config / package page) so an
+// admin retune takes effect with no new release (掌舵人
+// 2026-12-23 16:29 所有档次的数值都不要写死 / 16:30 改数值
+// 不发版). Absent row = core defaults. A corrupt row never
+// falls back to defaults silently — consumers get config=null
+// and fail closed with no invented values; the admin route
+// refuses to overwrite it. Setting values never opens payment:
+// price=null, sellable=0.
+import {
+  defaultTierConfig,
+  validateTierConfig,
+  type TierConfig,
+} from "./membership-tier-config-core";
+
+type TierConfigDb = {
+  prepare(sql: string): {
+    bind(...args: unknown[]): {
+      first<T>(): Promise<T | null>;
+      run(): Promise<{ meta?: { changes?: number } }>;
+    };
+    first<T>(): Promise<T | null>;
+  };
+};
+
+/** Raw stored config, or null when never set. Corrupt JSON throws. */
+export async function loadStoredTierConfig(
+  db: TierConfigDb,
+): Promise<TierConfig | null> {
+  const row = await db
+    .prepare(
+      `SELECT config_json FROM membership_tier_config WHERE id = 1 LIMIT 1`,
+    )
+    .first<{ config_json: string }>();
+  if (!row) return null;
+  return JSON.parse(row.config_json) as TierConfig;
+}
+
+/**
+ * Version-conditional save: two admins cannot silently overwrite
+ * each other (the admin core's expected_version check runs
+ * first; this is the storage-layer race guard).
+ */
+export async function saveStoredTierConfig(
+  db: TierConfigDb,
+  config: TierConfig,
+): Promise<void> {
+  const res = await db
+    .prepare(
+      `INSERT INTO membership_tier_config (id, config_json, version, updated_at)
+       VALUES (1, ?, ?, ?)
+       ON CONFLICT(id) DO UPDATE SET
+         config_json = excluded.config_json,
+         version = excluded.version,
+         updated_at = excluded.updated_at
+       WHERE membership_tier_config.version = excluded.version - 1`,
+    )
+    .bind(JSON.stringify(config), config.version, Date.now())
+    .run();
+  if ((res.meta?.changes ?? 0) === 0) {
+    throw new Error("tier_config_version_race");
+  }
+}
+
+export interface ResolvedTierConfig {
+  /** Null only when the stored row is corrupt/invalid. */
+  config: TierConfig | null;
+  source: "stored" | "default" | "invalid";
+}
+
+/** Consumer-face resolution: stored > defaults, corrupt = null. */
+export async function resolveTierConfig(
+  db: TierConfigDb,
+): Promise<ResolvedTierConfig> {
+  let stored: TierConfig | null;
+  try {
+    stored = await loadStoredTierConfig(db);
+  } catch {
+    return { config: null, source: "invalid" };
+  }
+  if (stored === null) return { config: defaultTierConfig(), source: "default" };
+  if (!validateTierConfig(stored).ok) return { config: null, source: "invalid" };
+  return { config: stored, source: "stored" };
+}

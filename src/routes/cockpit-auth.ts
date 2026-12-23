@@ -41,6 +41,10 @@ import {
   TIER_CONFIG_ADMIN_PATH,
   type TierConfigAdminDeps,
 } from "../lib/membership-tier-config-admin-core";
+import {
+  loadStoredTierConfig,
+  saveStoredTierConfig,
+} from "../lib/membership-tier-config-store";
 import { verifyStripeWebhookSignature } from "../lib/stripe-webhook-verify";
 import { readBodyCapped } from "../lib/membership-firewall";
 import {
@@ -104,29 +108,8 @@ function membershipDeps(cenv: CockpitEnv): MembershipRouteDeps {
 // overwritten. Setting values never opens payment: price=null.
 function tierConfigAdminDeps(cenv: CockpitEnv): TierConfigAdminDeps {
   return {
-    loadConfig: async () => {
-      const row = await cenv.DB.prepare(
-        `SELECT config_json FROM membership_tier_config WHERE id = 1 LIMIT 1`,
-      ).first<{ config_json: string }>();
-      if (!row) return null;
-      return JSON.parse(row.config_json);
-    },
-    saveConfig: async (config) => {
-      const res = await cenv.DB.prepare(
-        `INSERT INTO membership_tier_config (id, config_json, version, updated_at)
-         VALUES (1, ?, ?, ?)
-         ON CONFLICT(id) DO UPDATE SET
-           config_json = excluded.config_json,
-           version = excluded.version,
-           updated_at = excluded.updated_at
-         WHERE membership_tier_config.version = excluded.version - 1`,
-      )
-        .bind(JSON.stringify(config), config.version, Date.now())
-        .run();
-      if ((res.meta?.changes ?? 0) === 0) {
-        throw new Error("tier_config_version_race");
-      }
-    },
+    loadConfig: () => loadStoredTierConfig(cenv.DB),
+    saveConfig: (config) => saveStoredTierConfig(cenv.DB, config),
     resolveEffectiveSession: async (session) => {
       const row = await cenv.DB.prepare(
         `SELECT role, suspended, removed_at FROM users WHERE id = ? LIMIT 1`,

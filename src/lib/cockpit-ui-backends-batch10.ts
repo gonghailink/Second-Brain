@@ -18,6 +18,8 @@ import { planVirtualShopAds } from "./virtual-shop-ads-core";
 import { planMatrixGroupChat } from "./matrix-group-chat-core";
 import { planTierPricingTable } from "./tier-pricing-table-core";
 import { planTierConfigFace } from "./membership-tier-config-face-core";
+import { resolveTierConfig } from "./membership-tier-config-store";
+import type { TierConfig } from "./membership-tier-config-core";
 import { planTencentTierFusion, TENCENT_TIER_SWITCHES } from "./tencent-tier-fusion-core";
 import { planSellFunctionDataSecret } from "./sell-function-data-secret-core";
 import { planGroupQuota } from "./group-quota-core";
@@ -872,12 +874,13 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
       // 16:29-16:30): every tier value (capacity/devices/
       // groups/data sources/price) is admin-settable config,
       // never hardcoded — changing values needs no new
-      // release. Read-only face over the tier-config core
-      // defaults until admin config is persisted; tampered
-      // config fails closed inside the core. price=null.
+      // release. Reads the admin-persisted config row (absent
+      // row = defaults); a corrupt row fails closed inside
+      // the core with no values shown. price=null.
       tier_config: async (...args: unknown[]) => {
         ctxOf(args);
-        return planTierConfigFace();
+        const { config } = await resolveTierConfig(env.DB);
+        return planTierConfigFace(config as TierConfig);
       },
 
       // Virtual-world shop/ads switches (掌舵人 2026-12-23):
@@ -1294,11 +1297,16 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
       // highlight, disabled CTA. Read-only, price=null.
       package_page: async (...args: unknown[]) => {
         const { session } = ctxOf(args);
-        if (session.role === "admin") return planPackagePage({ admin: true });
+        // Cards follow the admin-persisted tier config (改数值
+        // 不发版); corrupt row = config_valid false, no values.
+        const { config } = await resolveTierConfig(env.DB);
+        const cfg = config as TierConfig;
+        if (session.role === "admin") return planPackagePage({ admin: true, config: cfg });
         const v = await membershipCanUseMany(env, session, ["iot_connect", "data_interface"]);
         return planPackagePage({
           iot_connect: v["iot_connect"]?.allowed === true,
           data_interface: v["data_interface"]?.allowed === true,
+          config: cfg,
         });
       },
 

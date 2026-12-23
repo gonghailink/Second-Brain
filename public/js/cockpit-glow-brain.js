@@ -122,10 +122,15 @@
       p.particle_spec.render.desktop.center_glow === true &&
       p.particle_spec.render.desktop.min_width_px > p.particle_spec.render.mobile.max_width_px &&
       p.particle_spec.render.desktop.frame_center_x === 0.5 &&
-      p.particle_spec.render.desktop.frame_width_ratio >= 0.55 &&
-      p.particle_spec.render.desktop.frame_width_ratio <= 0.6 &&
-      p.particle_spec.render.desktop.frame_height_ratio >= 0.55 &&
-      p.particle_spec.render.desktop.frame_height_ratio <= 0.6 &&
+      p.particle_spec.render.desktop.frame_width_ratio >= 0.44 &&
+      p.particle_spec.render.desktop.frame_width_ratio <= 0.52 &&
+      p.particle_spec.render.desktop.frame_height_ratio >= 0.54 &&
+      p.particle_spec.render.desktop.frame_height_ratio <= 0.62 &&
+      p.particle_spec.render.desktop.profile_aspect &&
+      p.particle_spec.render.desktop.profile_aspect.narrowed === true &&
+      p.particle_spec.render.desktop.profile_aspect.desktop_only === true &&
+      p.particle_spec.render.desktop.profile_aspect.width_height_max <= 1.1 &&
+      p.particle_spec.render.desktop.profile_aspect.frame_width_cap_h <= 0.62 &&
       p.particle_spec.render.desktop.frame_center_y >= 0.5 &&
       p.particle_spec.render.desktop.frame_center_y <= 0.54 &&
       p.particle_spec.render.desktop.exposure &&
@@ -204,9 +209,10 @@
       // title; mobile portrait widens/lifts so the particle
       // brain mounts center-frame above the glass columns.
       var bw = (mob ? W * fr2.mobile.frame_width_ratio
-        : Math.min(W * fr2.frame_width_ratio, H * 0.75)) * breathe;
+        : Math.min(W * fr2.desktop.frame_width_ratio,
+            H * fr2.desktop.profile_aspect.frame_width_cap_h)) * breathe;
       var bh = (mob ? W * fr2.mobile.frame_height_width_ratio
-        : Math.min(H * fr2.frame_height_ratio, W * 0.52)) * breathe;
+        : Math.min(H * fr2.desktop.frame_height_ratio, W * 0.52)) * breathe;
       // Mobile contrast scrim: dark radial backing so bright
       // particles read against a washed background; adds no
       // light, desktop untouched.
@@ -381,7 +387,7 @@
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, W, H);
       ctx.globalCompositeOperation = "lighter";
-      var bw = Math.min(W * 0.6, H * 0.75), bh = Math.min(H * 0.6, W * 0.52);
+      var bw = W <= 640 ? Math.min(W * 0.6, H * 0.75) : Math.min(W * 0.48, H * 0.62), bh = Math.min(H * 0.58, W * 0.52);
       var pos = nodes.map(function (n) { return { x: W / 2 + (n.x - 0.5) * bw * 1.3, y: H * 0.52 + (n.y - 0.56) * bh * 1.3 }; });
       ctx.lineWidth = W <= 640 ? 1.1 : 1.4;
       ctx.shadowColor = holoVar("--holo-cyan"); ctx.shadowBlur = 4;

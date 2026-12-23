@@ -1143,6 +1143,20 @@ export function meterCapacityPool(input: {
         : byTier.expanded - Math.ceil((overage / 1_000_000_000 * storageRateS.value +
             Math.max(ops - poolFreeOpsPerDay, 0) / 1000 * opsRateS.value * 30) /
           (monthlyRevenueCents / byTier.expanded)),
+    // Margin count alone hides resilience scale: margin 2 of
+    // 4 paid repos (50% can churn) vs 2 of 200 (1%) read
+    // identical. Signed share = margin / expanded; null
+    // mirrors margin, no cost share is 1 with paid repos,
+    // null with none (never fake 0/div0).
+    overage_expanded_repo_margin_share:
+      byTier.expanded === 0 ? null
+        : overage / 1_000_000_000 * storageRateS.value +
+            Math.max(ops - poolFreeOpsPerDay, 0) / 1000 * opsRateS.value * 30 === 0
+          ? 1
+          : monthlyRevenueCents === null || monthlyRevenueCents === 0 ? null
+          : (byTier.expanded - Math.ceil((overage / 1_000_000_000 * storageRateS.value +
+              Math.max(ops - poolFreeOpsPerDay, 0) / 1000 * opsRateS.value * 30) /
+            (monthlyRevenueCents / byTier.expanded))) / byTier.expanded,
     overage_income_coverage_summary_zh:
       overage / 1_000_000_000 * storageRateS.value +
         Math.max(ops - poolFreeOpsPerDay, 0) / 1000 * opsRateS.value * 30 === 0

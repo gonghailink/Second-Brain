@@ -4,7 +4,7 @@
 // nodes + synapse links with light pulses, colorful cyan/gold/
 // violet glow. No earth/globe anywhere. Pure config core;
 // canvas client renders only. price=null, not deployed.
-import { AI_BRAIN_ASSET, AI_BRAIN_POINTS } from "./cockpit-ai-brain-asset";
+import { AI_BRAIN_ASSET, AI_BRAIN_POINTS, AI_BRAIN_MESH_VERTICES_B64, AI_BRAIN_MESH_INDICES_B64 } from "./cockpit-ai-brain-asset";
 export type GlowDensity = "basic" | "luxury";
 const NEURONS: Record<GlowDensity, number> = { basic: 42, luxury: 96 };
 const PARTICLES: Record<GlowDensity, number> = { basic: 4200, luxury: 10500 };
@@ -239,9 +239,29 @@ export function planCockpitGlowBrain(opts: {
         depth_axis: "x_left_right" as const,
         front_view: false as const,
         yaw_base_rad: 1.5708, yaw_sway_rad: 0.12,
-        horizontal_scale: 0.3, depth_scale: 0.55,
+        horizontal_scale: 0.3, depth_scale: 0.78,
         cerebellum_side: "right" as const,
-        outline: "single_profile" as const,
+        // Real mesh silhouette (真网格轮廓): hand-drawn
+        // ellipse outline deleted; the simplified anatomical
+        // surface itself is the silhouette, auto-rotating a
+        // full yaw turn from the reference side profile
+        // (掌舵人补:形状像参考图优先,自动旋转).
+        outline: "mesh_silhouette" as const,
+        rotation: {
+          auto: true as const, axis: "yaw" as const,
+          full_turn: true as const, period_ms: 36000,
+          start: "side_profile_frontal_left" as const,
+          reduced_motion_static: true as const,
+          hidden_pause: true as const,
+        },
+        mesh: {
+          vertices_b64: AI_BRAIN_MESH_VERTICES_B64,
+          indices_b64: AI_BRAIN_MESH_INDICES_B64,
+          vertex_count: AI_BRAIN_ASSET.mesh_vertices,
+          triangle_count: AI_BRAIN_ASSET.mesh_triangles,
+          surface: "translucent_cyan" as const,
+          gyri_edges: true as const,
+        },
       },
       fissure_gap: 0.014, earth: false as const,
       // Particles ARE the subject (粒子替光球): halo/fresnel/
@@ -292,6 +312,10 @@ export function planCockpitGlowBrain(opts: {
         // buried the bottom button row. Span 1.3 inside a
         // 0.49x0.49 frame centered 0.52 keeps the lowest
         // brainstem point at <=0.82H, bottom row revealed.
+        // Vertical span recalibrated for the anatomical
+        // asset (y span 0.875 vs old 0.626): 0.93 keeps the
+        // on-screen brain height identical (大小已确认合适).
+        vertical_span_factor: 0.93,
         frame_extent: {
           scale: 0.49, span_factor: 1.3,
           max_width_ratio: 0.49, max_height_ratio: 0.49,

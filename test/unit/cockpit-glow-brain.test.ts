@@ -67,7 +67,11 @@ describe("cockpit glow brain center", () => {
       base_removed: true, pedestal: false,
     });
     expect(p.particle_spec.asset.sampled_points).toBeGreaterThanOrEqual(3000);
-    expect(p.particle_spec.asset.dropped_base_vertices).toBeGreaterThan(500);
+    // anatomical asset: no pedestal exists to drop; mesh
+    // silhouette + auto-rotation replace the ellipse outline
+    expect(p.particle_spec.asset.source).toBe("mint_anatomical_human_brain");
+    expect(p.particle_spec.asset.mesh_vertices).toBeGreaterThanOrEqual(2000);
+    expect(p.particle_spec.asset.mesh_triangles).toBeGreaterThanOrEqual(4000);
     // dense + bright formed shape, interpolated unique fill
     expect(p.particle_spec.density).toMatchObject({
       interpolated_surface: true, unique_fill: true,
@@ -81,9 +85,18 @@ describe("cockpit glow brain center", () => {
       facing: "frontal_left", horizontal_axis: "neg_z_front_back",
       vertical_axis: "y", depth_axis: "x_left_right",
       front_view: false, cerebellum_side: "right",
-      outline: "single_profile",
+      outline: "mesh_silhouette",
     });
-    expect(p.particle_spec.orientation.yaw_sway_rad).toBeLessThanOrEqual(0.15);
+    expect(p.particle_spec.orientation.rotation).toMatchObject({
+      auto: true, axis: "yaw", full_turn: true,
+      start: "side_profile_frontal_left",
+      reduced_motion_static: true,
+    });
+    expect(p.particle_spec.orientation.rotation.period_ms).toBeGreaterThanOrEqual(12000);
+    expect(p.particle_spec.orientation.mesh.vertex_count).toBe(p.particle_spec.asset.mesh_vertices);
+    expect(p.particle_spec.orientation.mesh.triangle_count).toBe(p.particle_spec.asset.mesh_triangles);
+    expect(p.particle_spec.orientation.mesh.vertices_b64.length).toBeGreaterThan(10000);
+    expect(p.particle_spec.orientation.mesh.indices_b64.length).toBeGreaterThan(10000);
     // cerebellum particles (z back) project to the right
     const cereb = p.particles.filter((q) => q.region === "cerebellum");
     expect(cereb.length).toBeGreaterThan(0);
@@ -95,8 +108,10 @@ describe("cockpit glow brain center", () => {
     expect(p.particle_spec.asset.auto_twinkle).toMatchObject({
       auto: true, mode: "breathing", per_particle_phase: true,
     });
-    // no base slab: lowest particle stays above the cut plane
-    expect(Math.max(...p.particles.map((q) => q.y))).toBeLessThan(0.83);
+    // brainstem tip is the lowest point (no base slab);
+    // vertical span recalibrated so on-screen size is kept
+    expect(Math.max(...p.particles.map((q) => q.y))).toBeLessThan(0.95);
+    expect(p.particle_spec.render.vertical_span_factor).toBeLessThan(1);
     expect(p.particle_spec.render.halo_alpha_cap).toBeLessThanOrEqual(0.1);
     expect(p.particle_spec.render.fresnel_alpha_cap).toBeLessThanOrEqual(0.2);
     // glow capped, exposure down; brain ~49% reveals title
@@ -176,7 +191,7 @@ describe("cockpit glow brain center", () => {
     expect(ext.bottom_edge_max_ratio).toBeLessThanOrEqual(0.82);
     const maxDy = Math.max(...p.particles.map((q) => q.y - 0.5));
     const maxDx = Math.max(...p.particles.map((q) => Math.abs(q.x - 0.5)));
-    const bottomEdge = desk.frame_center_y + maxDy * desk.frame_height_ratio * ext.span_factor;
+    const bottomEdge = desk.frame_center_y + maxDy * desk.frame_height_ratio * p.particle_spec.render.vertical_span_factor;
     expect(bottomEdge).toBeLessThanOrEqual(ext.bottom_edge_max_ratio);
     expect(2 * maxDx * desk.frame_width_ratio * ext.span_factor).toBeLessThanOrEqual(0.52);
     // desktop star points: round capped stars, no light ball
@@ -192,8 +207,8 @@ describe("cockpit glow brain center", () => {
     const regions = new Set(p.particles.map((q) => q.region));
     expect(regions).toEqual(new Set(["cerebrum", "cerebellum", "brainstem"]));
     for (const q of p.particles) {
-      expect(q.x).toBeGreaterThan(0.1); expect(q.x).toBeLessThan(0.9);
-      expect(q.y).toBeGreaterThan(0.15); expect(q.y).toBeLessThan(0.92);
+      expect(q.x).toBeGreaterThan(0.05); expect(q.x).toBeLessThan(0.95);
+      expect(q.y).toBeGreaterThan(0.05); expect(q.y).toBeLessThan(0.95);
       expect(q.z).toBeGreaterThanOrEqual(-1.1); expect(q.z).toBeLessThanOrEqual(1.1);
       if (q.region === "cerebrum")
         expect(Math.abs(q.x - 0.5)).toBeGreaterThanOrEqual(0.0139);

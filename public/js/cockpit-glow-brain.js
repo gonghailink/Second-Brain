@@ -44,7 +44,18 @@
       p.particle_spec.orientation.front_view === false &&
       p.particle_spec.orientation.yaw_sway_rad <= 0.15 &&
       p.particle_spec.orientation.cerebellum_side === "right" &&
-      p.particle_spec.orientation.outline === "single_profile" &&
+      p.particle_spec.orientation.outline === "mesh_silhouette" &&
+      p.particle_spec.orientation.rotation &&
+      p.particle_spec.orientation.rotation.auto === true &&
+      p.particle_spec.orientation.rotation.full_turn === true &&
+      p.particle_spec.orientation.rotation.period_ms >= 12000 &&
+      p.particle_spec.orientation.rotation.period_ms <= 60000 &&
+      p.particle_spec.orientation.rotation.start === "side_profile_frontal_left" &&
+      p.particle_spec.orientation.mesh &&
+      p.particle_spec.orientation.mesh.vertex_count >= 2000 &&
+      p.particle_spec.orientation.mesh.triangle_count >= 4000 &&
+      typeof p.particle_spec.orientation.mesh.vertices_b64 === "string" &&
+      typeof p.particle_spec.orientation.mesh.indices_b64 === "string" &&
       p.particle_count >= 4200 &&
       p.particle_spec.earth === false &&
       p.particle_spec.render && p.particle_spec.render.subject === "particles" &&
@@ -157,20 +168,17 @@
       Array.isArray(p.brain.fresnel.curve) && p.brain.fresnel.curve.length === 9 &&
       p.brain.fresnel.curve[0].factor === 0 && p.brain.fresnel.curve[8].factor === 1;
   }
-  function brainPath(ctx, cx, cy, w, h) {
-    // Single side profile (照参考图): frontal lobe left,
-    // domed cerebrum, occipital right, cerebellum bump
-    // lower-right, brainstem notch bottom-center-right.
-    ctx.beginPath();
-    ctx.moveTo(cx - w * 0.40, cy + h * 0.10);
-    ctx.bezierCurveTo(cx - w * 0.46, cy - h * 0.18, cx - w * 0.30, cy - h * 0.42, cx - w * 0.08, cy - h * 0.46);
-    ctx.bezierCurveTo(cx + w * 0.16, cy - h * 0.50, cx + w * 0.38, cy - h * 0.38, cx + w * 0.43, cy - h * 0.14);
-    ctx.bezierCurveTo(cx + w * 0.46, cy + h * 0.02, cx + w * 0.40, cy + h * 0.10, cx + w * 0.34, cy + h * 0.14);
-    ctx.bezierCurveTo(cx + w * 0.44, cy + h * 0.20, cx + w * 0.42, cy + h * 0.34, cx + w * 0.30, cy + h * 0.38);
-    ctx.bezierCurveTo(cx + w * 0.20, cy + h * 0.41, cx + w * 0.14, cy + h * 0.34, cx + w * 0.12, cy + h * 0.26);
-    ctx.bezierCurveTo(cx - w * 0.02, cy + h * 0.36, cx - w * 0.24, cy + h * 0.34, cx - w * 0.34, cy + h * 0.24);
-    ctx.bezierCurveTo(cx - w * 0.40, cy + h * 0.18, cx - w * 0.41, cy + h * 0.14, cx - w * 0.40, cy + h * 0.10);
-    ctx.closePath();
+  var meshCache = null, projCache = null, orderCache = null;
+  function decodeMesh(mesh) {
+    function bytes(b64) {
+      var bin = atob(b64), out = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+      return out;
+    }
+    return {
+      verts: new Int16Array(bytes(mesh.vertices_b64).buffer),
+      idx: new Uint16Array(bytes(mesh.indices_b64).buffer),
+    };
   }
   function mount(plan) {
     var host = document.getElementById("cockpit-control-room");
@@ -184,6 +192,8 @@
     canvas.dataset.synapses = String(plan.synapses.length);
     canvas.dataset.neuralLinks = "visible";
     canvas.dataset.orientation = plan.particle_spec.orientation.view;
+    canvas.dataset.rotation = "auto_yaw";
+    canvas.dataset.meshTriangles = String(plan.particle_spec.orientation.mesh.triangle_count);
     canvas.dataset.gyri = plan.particle_spec.render.gyri.texture;
     host.appendChild(canvas);
     var ctx = canvas.getContext("2d");
@@ -234,46 +244,64 @@
         ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
       });
       ctx.globalAlpha = 1;
-      // hemisphere outlines + fill
-      ["profile"].forEach(function () {
-        brainPath(ctx, cx, cy, bw, bh);
-        ctx.fillStyle = "rgba(34,211,238," + ex.hemisphere_fill_alpha + ")"; ctx.fill();
-        ctx.strokeStyle = "rgba(103,232,249," + sp.outline_alpha_cap + ")";
-        ctx.lineWidth = 1; ctx.shadowColor = holoVar("--holo-cyan"); ctx.shadowBlur = sp.shadow_blur_px;
-        ctx.stroke(); ctx.shadowBlur = 0;
-        // Fresnel rim: clip to hemisphere, radial gradient
-        // transparent at face-on center -> bright at grazing
-        // silhouette edge, layered tints, additive composite.
-        var fr = plan.brain.fresnel;
-        ctx.save();
-        brainPath(ctx, cx, cy, bw, bh);
-        ctx.clip();
-        ctx.globalCompositeOperation = "lighter";
-        fr.tints.slice(0, fr.layers).forEach(function (tint, li) {
-          var rr = bw * (0.56 - li * fr.rim_width * 0.35);
-          var fg = ctx.createRadialGradient(cx, cy, rr * (1 - fr.rim_width * 2.2), cx, cy, rr);
-          fg.addColorStop(0, tint + "00");
-          fg.addColorStop(0.72, tint + "22");
-          fg.addColorStop(1, tint + "66");
-          ctx.globalAlpha = Math.min(ex.fresnel_alpha_cap, fr.intensity * glow * (0.3 - li * 0.06));
-          ctx.fillStyle = fg;
-          ctx.fillRect(cx - bw, cy - bh, bw * 2, bh * 2);
-        });
-        ctx.restore();
-        ctx.globalAlpha = 1;
-        // rim edge stroke: brightest line on the silhouette
-        brainPath(ctx, cx, cy, bw, bh);
-        ctx.strokeStyle = "rgba(165,243,252," + sp.rim_alpha_cap + ")";
-        ctx.lineWidth = 1.4; ctx.shadowColor = holoVar("--holo-cyan-soft");
-        ctx.shadowBlur = sp.shadow_blur_px;
-        ctx.stroke(); ctx.shadowBlur = 0;
+      // Real anatomical mesh (真立体大脑): translucent cyan
+      // surface + gyri edges, painter-sorted, auto-rotating
+      // full yaw from the reference side profile. The old
+      // hand-drawn ellipse outline is gone; silhouette is
+      // the asset itself (frontal left, cerebellum right).
+      var ori = plan.particle_spec.orientation;
+      var rot = ori.rotation;
+      var yaw = plan.motion && !reduced
+        ? ((now - t0) / rot.period_ms * Math.PI * 2) % (Math.PI * 2) : 0;
+      var cosY = Math.cos(yaw), sinY = Math.sin(yaw);
+      if (!meshCache) meshCache = decodeMesh(ori.mesh);
+      var mv = meshCache.verts, mi = meshCache.idx;
+      var nv = mv.length / 3;
+      if (!projCache || projCache.length < nv * 3) projCache = new Float32Array(nv * 3);
+      for (var vi = 0; vi < nv; vi++) {
+        var hx = -mv[vi * 3 + 2] / 1000 * bw * 0.39;
+        var dep = (mv[vi * 3] - 500) / 1000 * bw * ori.depth_scale;
+        projCache[vi * 3] = cx + hx * cosY + dep * sinY;
+        projCache[vi * 3 + 1] = cy + (mv[vi * 3 + 1] - 500) / 1000 * bh * fr2.vertical_span_factor;
+        projCache[vi * 3 + 2] = -hx * sinY + dep * cosY;
+      }
+      var nt = mi.length / 3;
+      if (!orderCache || orderCache.length < nt) orderCache = new Uint32Array(nt);
+      for (var ti2 = 0; ti2 < nt; ti2++) orderCache[ti2] = ti2;
+      var ord = Array.prototype.slice.call(orderCache.subarray(0, nt));
+      ord.sort(function (a2, b2) {
+        return (projCache[mi[a2 * 3] * 3 + 2] + projCache[mi[a2 * 3 + 1] * 3 + 2] + projCache[mi[a2 * 3 + 2] * 3 + 2]) -
+               (projCache[mi[b2 * 3] * 3 + 2] + projCache[mi[b2 * 3 + 1] * 3 + 2] + projCache[mi[b2 * 3 + 2] * 3 + 2]);
       });
+      var edgeStride = mob ? 2 : 1;
+      ctx.globalCompositeOperation = "source-over";
+      for (var oi = 0; oi < nt; oi++) {
+        var tix = ord[oi] * 3;
+        var i0 = mi[tix] * 3, i1 = mi[tix + 1] * 3, i2 = mi[tix + 2] * 3;
+        var dz = (projCache[i0 + 2] + projCache[i1 + 2] + projCache[i2 + 2]) / 3;
+        var dn = Math.max(0, Math.min(1, dz / (bw * 0.55) + 0.5));
+        ctx.beginPath();
+        ctx.moveTo(projCache[i0], projCache[i0 + 1]);
+        ctx.lineTo(projCache[i1], projCache[i1 + 1]);
+        ctx.lineTo(projCache[i2], projCache[i2 + 1]);
+        ctx.closePath();
+        ctx.globalAlpha = 0.1 + dn * 0.22;
+        ctx.fillStyle = "rgba(8,80,140,1)";
+        ctx.fill();
+        if (oi % edgeStride === 0) {
+          ctx.globalCompositeOperation = "lighter";
+          ctx.globalAlpha = 0.04 + dn * 0.2;
+          ctx.strokeStyle = "rgba(125,230,255,1)";
+          ctx.lineWidth = 0.6;
+          ctx.stroke();
+          ctx.globalCompositeOperation = "source-over";
+        }
+      }
+      ctx.globalCompositeOperation = "source-over";
+      ctx.globalAlpha = 1;
       // 7000-particle brain: additive glowing points, slow yaw
       // sway gives depth; z drives size/alpha. fillRect for perf,
       // no per-particle shadow (halo+fresnel carry the glow).
-      var ori = fr2.orientation || plan.particle_spec.orientation;
-      var yaw = plan.motion && !reduced ? Math.sin(t * 0.35) * ori.yaw_sway_rad : 0;
-      var cosY = Math.cos(yaw), sinY = Math.sin(yaw);
       ctx.globalCompositeOperation = "lighter";
       var budget = guard ? guard.particle_budget : plan.particles.length;
       var stride = Math.max(1, Math.ceil(plan.particles.length / budget));
@@ -298,7 +326,7 @@
           Math.min(ex.particle_alpha_cap, depth * tw2 * shade) * glow);
         ctx.fillStyle = pt.tint;
         var sz = pt.r * depth * pscale * fsize;
-        var py = cy + (pt.y - 0.5) * bh * fr2.frame_extent.span_factor;
+        var py = cy + (pt.y - 0.5) * bh * fr2.vertical_span_factor;
         // round star, diameter hard-capped, both frames
         var rad = Math.min(sz * 1.6, sp.max_diameter_px) / 2; // true star diameter, not halved faint
         ctx.beginPath(); ctx.arc(cx + rx, py, rad, 0, Math.PI * 2); ctx.fill();
@@ -314,7 +342,7 @@
       ctx.globalAlpha = 1;
       // synapse links with travelling light pulses
       var pos = plan.neurons.map(function (n) {
-        return { x: cx + (n.x - 0.5) * bw * 1.35 * fr2.frame_extent.span_factor, y: cy + (n.y - 0.5) * bh * fr2.frame_extent.span_factor };
+        return { x: cx + (n.x - 0.5) * bw * 0.72, y: cy + (n.y - 0.5) * bh * 0.62 };
       });
       var nl = fr2.neural_links;
       ctx.globalCompositeOperation = "lighter";

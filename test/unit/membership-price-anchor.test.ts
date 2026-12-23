@@ -93,3 +93,34 @@ describe("advanced $50-60 price anchor (price=null)", () => {
     ]) expect(() => client.validatePriceAnchor(bad)).toThrow("bad_price_anchor_response");
   });
 });
+
+describe("entry $10-15 price anchor (price=null)", () => {
+  it("entry band is USD 10-15/month candidate only, below medium", () => {
+    const r = planPriceAnchor() as any;
+    expect(r.entry_anchor_band_usd_monthly).toEqual({ low: 10, high: 15, mid: 12.5 });
+    expect(r.entry_anchor_band_usd_monthly.high).toBeLessThan(r.anchor_band_usd_monthly.low);
+    expect(r.entry_includes).toEqual(["storage_300m", "one_data_source", "iot_2_devices"]);
+    expect(r.price).toBeNull();
+    expect(r.purchasable).toBe(false);
+  });
+  it("entry tiers step down by region coefficient, annual pay10get12", () => {
+    const r = planPriceAnchor() as any;
+    expect(r.entry_tiers.map((t: any) => t.candidate_band_usd_monthly)).toEqual([
+      { low: 10, high: 15 }, { low: 6, high: 9 }, { low: 3.5, high: 5.25 }, { low: 2, high: 3 },
+    ]);
+    for (const t of r.entry_tiers) { expect(t.price).toBeNull(); expect(t.purchasable).toBe(false); }
+    expect(r.entry_annual_anchor_usd).toEqual({ anchor_low: 120, anchor_high: 180, candidate_low: 100, candidate_high: 150, saving_low: 20, saving_high: 30 });
+  });
+  it("frontend validates entry band fail-closed and renders it", () => {
+    const r = planPriceAnchor() as any;
+    const html = client.renderPriceAnchor(r);
+    expect(html).toContain("入门");
+    expect(html).toContain("10");
+    expect(html).toContain("15");
+    for (const bad of [
+      { ...r, entry_anchor_band_usd_monthly: { low: 20, high: 30, mid: 25 } },
+      { ...r, entry_tiers: r.entry_tiers.slice(0, 2) },
+      { ...r, entry_tiers: r.entry_tiers.map((t: any) => ({ ...t, purchasable: true })) },
+    ]) expect(() => client.validatePriceAnchor(bad)).toThrow("bad_price_anchor_response");
+  });
+});

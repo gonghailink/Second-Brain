@@ -13,6 +13,14 @@ import { PRICE_FEEL_ANNUAL } from "./price-feel-core";
 
 export const DEVELOPED_ANCHOR_BAND_USD_MONTHLY = { low: 20, high: 30, mid: 25 } as const;
 
+// Entry tier anchor (2026-12-24 入门锚补: four-tier ladder had
+// only medium/advanced anchors). Entry = 300M storage, self-chosen
+// 1 data source, IoT 2 devices, no group — half the medium band.
+// Candidate USD 10-15/month, anchor only: price stays null,
+// nothing purchasable until the team sets amounts from data.
+export const ENTRY_ANCHOR_BAND_USD_MONTHLY = { low: 10, high: 15, mid: 12.5 } as const;
+export const ENTRY_INCLUDES = ["storage_300m", "one_data_source", "iot_2_devices"] as const;
+
 // Advanced tier anchor (掌舵人 2026-12-23: 如果我们的高级功能加上去，
 // 收五六十美刀都很正常; 高级用户有数据接口和万物互联, 想要强大的
 // 数据支援就需要开通数据功能). Candidate band USD 50-60/month,
@@ -50,6 +58,10 @@ export function planPriceAnchor() {
     ip_alone_sufficient: false,
     annual_anchor_usd: annualAnchor(DEVELOPED_ANCHOR_BAND_USD_MONTHLY),
     tiers: tiersFor(DEVELOPED_ANCHOR_BAND_USD_MONTHLY),
+    entry_anchor_band_usd_monthly: { ...ENTRY_ANCHOR_BAND_USD_MONTHLY },
+    entry_includes: [...ENTRY_INCLUDES],
+    entry_annual_anchor_usd: annualAnchor(ENTRY_ANCHOR_BAND_USD_MONTHLY),
+    entry_tiers: tiersFor(ENTRY_ANCHOR_BAND_USD_MONTHLY),
     advanced_anchor_band_usd_monthly: { ...ADVANCED_ANCHOR_BAND_USD_MONTHLY },
     advanced_includes: [...ADVANCED_INCLUDES],
     advanced_annual_anchor_usd: annualAnchor(ADVANCED_ANCHOR_BAND_USD_MONTHLY),

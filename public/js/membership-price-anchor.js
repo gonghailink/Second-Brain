@@ -17,6 +17,20 @@
       throw new Error("bad_price_anchor_response");
     if (!Array.isArray(r.tiers) || r.tiers.length !== 4)
       throw new Error("bad_price_anchor_response");
+    var eb = r.entry_anchor_band_usd_monthly;
+    if (!eb || eb.low !== 10 || eb.high !== 15 || eb.mid !== 12.5)
+      throw new Error("bad_price_anchor_response");
+    if (!Array.isArray(r.entry_tiers) || r.entry_tiers.length !== 4)
+      throw new Error("bad_price_anchor_response");
+    var eprev = Infinity;
+    r.entry_tiers.forEach(function (t) {
+      if (!t || t.price !== null || t.purchasable !== false)
+        throw new Error("bad_price_anchor_response");
+      var c = t.candidate_band_usd_monthly;
+      if (!c || !(c.low > 0) || !(c.high >= c.low) || c.high > eprev)
+        throw new Error("bad_price_anchor_response");
+      eprev = c.high;
+    });
     var ab = r.advanced_anchor_band_usd_monthly;
     if (!ab || ab.low !== 50 || ab.high !== 60 || ab.mid !== 55)
       throw new Error("bad_price_anchor_response");
@@ -50,6 +64,7 @@
         '</span><span>价格待定</span></div>';
     }).join("");
     return '<div class="price-anchor"><h3>价格锚</h3>' +
+      "<p>入门参考锚 $10–$15/月，300M容量+自选1个数据源+万物互联2台，最终价格待定</p>" +
       "<p>发达国家参考锚 $20–$30/月，1G容量随便用，最终价格待定</p>" + rows +
       "<p>高级参考锚 $50–$60/月，数据接口+万物互联，最终价格待定</p></div>";
   }

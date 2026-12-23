@@ -42,23 +42,49 @@ const isIso = (v: unknown): v is string =>
 // capacity/device rows name what changed, and register/
 // expire rows land on the free tier only (registration is
 // auto-free, expiry downgrades to free). A row missing its
-// kind's field is not a record of anything.
+// kind's field is not a record of anything. Tier moves also
+// carry direction against the current tier: an upgrade lands
+// higher, a downgrade lower, a tier_change elsewhere; a
+// renewal renews the current paid tier only (never free,
+// never a disguised tier move), and an expire row cannot
+// carry a future expiry.
+const rank = (t: PackageFourTierName) => TIERS.indexOf(t);
+const currentTier = (events: AccountRecordEvent[]): PackageFourTierName => {
+  let tier: PackageFourTierName = "free";
+  for (const e of events) {
+    if (e.tier) tier = e.tier;
+    if (e.kind === "expire") tier = "free";
+  }
+  return tier;
+};
 const kindShapeOk = (
   kind: string, tier: unknown, detailZh: unknown, orderRef: unknown,
   at?: unknown, expiresAt?: unknown,
+  prevTier: PackageFourTierName = "free",
 ) => {
   if (kind === "order" || kind === "payment")
     return typeof orderRef === "string" && orderRef.trim().length > 0;
-  if (kind === "tier_change" || kind === "upgrade" || kind === "downgrade")
-    return isTier(tier);
+  if (kind === "upgrade")
+    return isTier(tier) && rank(tier) > rank(prevTier);
+  if (kind === "downgrade")
+    return isTier(tier) && rank(tier) < rank(prevTier);
+  if (kind === "tier_change")
+    return isTier(tier) && tier !== prevTier;
   if (kind === "data_pack" || kind === "switch" ||
       kind === "capacity" || kind === "device")
     return typeof detailZh === "string" && detailZh.trim().length > 0;
   if (kind === "renew")
     return isIso(at) && isIso(expiresAt) &&
-      Date.parse(expiresAt) > Date.parse(at);
-  if (kind === "register" || kind === "expire")
+      Date.parse(expiresAt) > Date.parse(at) &&
+      rank(prevTier) > 0 &&
+      (tier === undefined || tier === null || tier === prevTier);
+  if (kind === "register")
     return tier === undefined || tier === null || tier === "free";
+  if (kind === "expire")
+    return (tier === undefined || tier === null || tier === "free") &&
+      (expiresAt === undefined || expiresAt === null ||
+        (isIso(at) && isIso(expiresAt) &&
+          Date.parse(expiresAt) <= Date.parse(at)));
   return true;
 };
 
@@ -102,7 +128,7 @@ export function appendAccountRecord(
       (input.orderRef !== undefined && input.orderRef !== null &&
         typeof input.orderRef !== "string") ||
       !kindShapeOk(input.kind, input.tier, input.detailZh, input.orderRef,
-        input.at, input.expiresAt))
+        input.at, input.expiresAt, currentTier(mine)))
     return { ok: false as const, reason: "bad_kind_shape" };
   const event: AccountRecordEvent = {
     seq: (last?.seq ?? 0) + 1,
@@ -143,6 +169,7 @@ export function verifyAccountLedger(
   const KEYS = ["seq", "account_id", "kind", "at", "tier",
     "detail_zh", "order_ref", "expires_at"];
   let prevAt = -Infinity;
+  let prevTier: PackageFourTierName = "free";
   for (let i = 0; i < mine.length; i++) {
     const e = mine[i];
     if (typeof e !== "object" || e === null ||
@@ -164,12 +191,14 @@ export function verifyAccountLedger(
       return { ok: false as const, reason: "bad_time", at_seq: e.seq };
     if (e.expires_at !== null && !isIso(e.expires_at))
       return { ok: false as const, reason: "bad_expiry", at_seq: e.seq };
-    if (!kindShapeOk(e.kind, e.tier, e.detail_zh, e.order_ref, e.at, e.expires_at))
+    if (!kindShapeOk(e.kind, e.tier, e.detail_zh, e.order_ref, e.at, e.expires_at, prevTier))
       return { ok: false as const, reason: "bad_kind_shape", at_seq: e.seq };
     const at = Date.parse(e.at);
     if (at < prevAt)
       return { ok: false as const, reason: "time_goes_backwards", at_seq: e.seq };
     prevAt = at;
+    if (e.tier) prevTier = e.tier;
+    if (e.kind === "expire") prevTier = "free";
   }
   return { ok: true as const, event_count: mine.length, last_seq: mine.length };
 }
@@ -194,7 +223,7 @@ export function queryAccountRecord(
     if (e.tier) tier = e.tier;
     if (e.expires_at) expiresAt = e.expires_at;
     if (e.kind === "data_pack" && e.detail_zh) dataPacks.push(e.detail_zh);
-    if (e.kind === "expire" || e.kind === "downgrade") { tier = "free"; expiresAt = null; }
+    if (e.kind === "expire") { tier = "free"; expiresAt = null; }
   }
   const quota = PACKAGE_FOUR_TIER_QUOTAS[tier];
   return {

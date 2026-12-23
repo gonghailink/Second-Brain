@@ -118,5 +118,9 @@ VALUES
   ('advanced_charts',   'advanced', 'off', '',      'feature', 0, '[]', NULL, NULL, 0, 0),
   ('data_access',       'advanced', 'off', '',      'feature', 1, '[]', NULL, NULL, 0, 0),
   ('semantic_advanced', 'advanced', 'off', '',      'feature', 1, '[]', NULL, NULL, 0, 0),
-  ('bundle_data_semantic', 'advanced', 'off', '',   'bundle',  1, '["data_access","semantic_advanced"]', NULL, NULL, 0, 0)
+  ('bundle_data_semantic', 'advanced', 'off', '',   'bundle',  0, '["data_access","semantic_advanced"]', NULL, NULL, 0, 0)
 ON CONFLICT(feature_key) DO NOTHING;
+
+-- CMD027 Q2：bundle 行 sellable 先改 0 防误售，套餐打包售卖后加时再开；
+-- 存量库重跑迁移也强制关（将来开售须先撤此守卫再改行）。
+UPDATE entitlement_catalog SET sellable=0 WHERE kind='bundle';

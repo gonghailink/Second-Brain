@@ -18,7 +18,7 @@ const t = (name, cond) => { cond ? pass++ : fail++; log.push(`${cond ? 'PASS' : 
 
 const html = await (await fetch(`${base}/`)).text();
 t('驾驶舱页含会员栏目', html.includes('会员栏目') && html.includes('母体驾驶舱'));
-t('7区+管理写面在页', (html.match(/data-section=/g) || []).length === 8);
+t('8区(含套餐区)+管理写面在页', (html.match(/data-section=/g) || []).length === 9);
 t('中文默认+语言按钮', html.includes('lang="zh-CN"') && html.includes('English'));
 t('钱包真账本/价格待定明标', html.includes('真账本数据') && !html.includes('970 点') && html.includes('价格待定'));
 t('不直连DB不持钥匙', html.includes('面板不直连数据库') && html.includes('面板不持钥匙'));

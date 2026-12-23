@@ -18,16 +18,22 @@ t('price=null真渠道不可购', methods.create_order(user, 'data_access', 'mon
 t('未知sku拒', methods.create_order(user, 'nope', 'month', 'mock').reason === 'unknown_sku');
 t('军师/通话不入catalog', !methods.catalog_list(user).catalog.some((r) => ['strategist', 'call'].includes(r.feature_key)));
 
+// CMD027 Q2：bundle sellable 先改 0 防误售，下单拒；打包售卖后加时再开（此处模拟开售）
+t('bundle默认sellable=0不可下单', methods.create_order(user, 'bundle_data_semantic', 'month', 'mock').reason === 'sellable_off');
+db.prepare(`UPDATE entitlement_catalog SET sellable=1 WHERE feature_key='bundle_data_semantic'`).run();
 // ① mock 下单 bundle -> paid 回调展开两 feature，source=payment、order_ref 落账
 const ord = methods.create_order(user, 'bundle_data_semantic', 'month', 'mock', 'idem-1');
 t('mock下单bundle pending', ord.ok && ord.status === 'pending' && ord.kind === 'bundle');
 t('下单幂等键重放同单', methods.create_order(user, 'bundle_data_semantic', 'month', 'mock', 'idem-1').order_id === ord.order_id);
 t('未购开关关', methods.can_use(user, 'data_access').allowed === false);
-const paid = methods.payment_event(admin, ord.order_id, 'paid', 'pi_mock_1', 'evt_paid_1', exp);
+const paid = methods.payment_event(admin, ord.order_id, 'paid', 'pi_mock_1', 'evt_paid_1', exp, 'cs_mock_1');
 t('paid履约展开2件', paid.ok && paid.features.length === 2 && paid.grant_ids.length === 2);
 t('展开后两开关亮', methods.can_use(user, 'data_access').allowed && methods.can_use(user, 'semantic_advanced').allowed);
 const srcRows = db.prepare(`SELECT source,order_ref FROM entitlement_grants WHERE order_ref=?`).all(ord.order_id);
 t('grants source=payment+order_ref', srcRows.length === 2 && srcRows.every((r) => r.source === 'payment'));
+// CMD027 Q1：session_id 与 payment_intent 分开存两列
+const ordRow = db.prepare(`SELECT provider_order_id,provider_session_id FROM membership_orders WHERE id=?`).get(ord.order_id);
+t('provider_session_id与payment_intent分开存', ordRow.provider_order_id === 'pi_mock_1' && ordRow.provider_session_id === 'cs_mock_1');
 
 // ② 重复回调幂等：不重复发权益
 const dup = methods.payment_event(admin, ord.order_id, 'paid', 'pi_mock_1', 'evt_paid_1', exp);

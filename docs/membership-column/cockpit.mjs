@@ -18,6 +18,8 @@ const FEATURE_ZH = {
   chart_basic: '基础线图', brain_navigate: '大脑导航',
   advanced_charts: '高级线图', matrix_social: '矩阵社交', data_sale: '数据售卖代理',
   byo_key_ai: '自带 Key 大模型', platform_compute: '平台算力',
+  data_access: '数据接入', semantic_advanced: '语义高级',
+  bundle_data_semantic: '数据+语义套餐',
 };
 
 export function cockpitHtml() {
@@ -55,6 +57,7 @@ button,select,input{background:#24306b;color:#fff;border:1px solid #3b4a8f;borde
 <section data-section="my-membership"><h3>我的会员</h3><div id="me">加载中…</div></section>
 <section data-section="wallet"><h3>钱包点数</h3><div id="wallet">加载中…</div></section>
 <section data-section="switches"><h3>功能开关（单项 / 套餐）</h3><div id="switches">加载中…</div></section>
+<section data-section="packages"><h3>套餐区（可售行）</h3><div id="packages">加载中…</div></section>
 <section data-section="orders"><h3>订单与订阅</h3><div id="orders">加载中…</div></section>
 <section data-section="agent-wallet"><h3>智能体钱包</h3><div id="agentWallet">加载中…</div></section>
 <section data-section="data-permission"><h3>数据权限</h3><div id="dataPerm">加载中…</div></section>
@@ -89,6 +92,12 @@ async function refresh(){
         +(c.allowed?'已开通':'未开通')+'</span></div>';
     }
     $('switches').innerHTML=rows+'<div class="row"><span>高级价格</span><span>待定</span></div>';
+    const pkg=await call('package_area');
+    $('packages').innerHTML=pkg.packages.length?pkg.packages.map(p=>'<div class="row"><span>'
+      +(FEATURE_ZH[p.sku]||p.sku)+(p.kind==='bundle'?'（套餐：'+p.members.map(m=>FEATURE_ZH[m]||m).join('+')+'）':'')
+      +'</span><span class="badge '+(p.owned?'lit':'lock')+'">'
+      +(p.owned?'已开通':(p.purchasable?'可购买':'价格待定'))+'</span></div>').join('')
+      :'<div class="row"><span>暂无可售行</span></div>';
     const col=await call('column');
     const badge=(on,txt)=>'<span class="badge '+(on?'lit':'lock')+'">'+txt+'</span>';
     $('wallet').innerHTML='<div class="row"><span>钱包余额（真账本）</span><b>'+col.wallet.balance_points+' 点</b></div>'

@@ -5,7 +5,7 @@
 // 生产须换母体真 session + gw capability 票；price=null、无支付、未部署。
 import http from 'node:http';
 import { DatabaseSync } from 'node:sqlite';
-import { createHash, randomUUID } from 'node:crypto';
+import { createHash, createHmac, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 
 export const BASIC = ['chart_basic', 'brain_navigate'];
@@ -44,6 +44,14 @@ function auditEntitlement(db, actor, subjectId, feature, grantId, action, now) {
 }
 
 export function createBackend(db = createDb()) {
+  // gw 短票签发密钥：生产走环境注入，本地无注入时进程内临时密钥（重启即失效，不落盘不进日志）
+  const ticketSecret = process.env.GW_TICKET_SECRET || randomBytes(32).toString('hex');
+  const ticketSecretSource = process.env.GW_TICKET_SECRET ? 'env' : 'ephemeral_local';
+  const signTicket = (payload) => {
+    const body = Buffer.from(JSON.stringify(payload)).toString('base64url');
+    const sig = createHmac('sha256', ticketSecret).update(body).digest('base64url');
+    return `${body}.${sig}`;
+  };
   const writeEvent = (actor, target, ws, event, payload) => {
     const id = randomUUID();
     db.prepare('INSERT INTO admin_events VALUES(?,?,?,?,?,?,?)')
@@ -111,23 +119,28 @@ export function createBackend(db = createDb()) {
         if (dup) return { ok: true, duplicate: true, order_id: dup.id, status: dup.status, sku, price: null };
       }
       const id = randomUUID(); const now = Date.now();
-      db.prepare(`INSERT INTO membership_orders(id,user_id,feature_key,period,channel,status,price_cents,sku,provider,provider_order_id,idempotency_key,created_at,paid_at,expires_at)
-        VALUES(?,?,?,?,?,'pending',NULL,?,?,NULL,?,?,NULL,NULL)`)
+      db.prepare(`INSERT INTO membership_orders(id,user_id,feature_key,period,channel,status,price_cents,sku,provider,provider_order_id,provider_session_id,idempotency_key,created_at,paid_at,expires_at)
+        VALUES(?,?,?,?,?,'pending',NULL,?,?,NULL,NULL,?,?,NULL,NULL)`)
         .run(id, session.userId, sku, period, channel, sku, channel, idempotencyKey, now);
       return { ok: true, duplicate: false, order_id: id, status: 'pending', sku, kind: item.kind, price: null };
     },
 
     // 支付事件履约一条链（admin/系统面；生产由 verify_webhook 验签后同形调用）。
     // nexus-membership 亲读口径：paid 以 session_id 幂等、退款以 payment_intent
-    // 查单+event_id 幂等；此处 providerOrderId 即 payment_intent，eventKey 即事件幂等键。
-    payment_event(session, orderId, event, providerOrderId = null, eventKey = null, expiresAt = null) {
+    // 查单+event_id 幂等；providerOrderId=payment_intent、providerSessionId=session_id
+    // 分开存两列（CMD027 Q1），eventKey 即事件幂等键。
+    payment_event(session, orderId, event, providerOrderId = null, eventKey = null, expiresAt = null, providerSessionId = null) {
       if (session.role !== 'admin') return { ok: false, reason: 'admin_only', price: null };
       if (!['paid', 'refunded'].includes(event)) return { ok: false, reason: 'invalid_event', price: null };
       const order = db.prepare('SELECT * FROM membership_orders WHERE id=?').get(orderId);
       if (!order) return { ok: false, reason: 'order_unresolved', price: null };
       const now = Date.now();
       if (event === 'paid') {
-        if (order.status === 'fulfilled') return { ok: true, duplicate: true, order_id: orderId, status: 'fulfilled', price: null };
+        if (order.status === 'fulfilled') {
+          if (providerSessionId && !order.provider_session_id)
+            db.prepare(`UPDATE membership_orders SET provider_session_id=? WHERE id=?`).run(providerSessionId, orderId);
+          return { ok: true, duplicate: true, order_id: orderId, status: 'fulfilled', price: null };
+        }
         if (order.status !== 'pending') return { ok: false, reason: `order_${order.status}`, price: null };
         const item = db.prepare('SELECT * FROM entitlement_catalog WHERE feature_key=?').get(order.sku || order.feature_key);
         const features = item.kind === 'bundle' ? JSON.parse(item.bundle_members) : [item.feature_key];
@@ -144,8 +157,9 @@ export function createBackend(db = createDb()) {
             grantIds.push(gid);
           }
           db.prepare(`UPDATE membership_orders SET status='fulfilled',paid_at=?,expires_at=?,
-            provider_order_id=COALESCE(?,provider_order_id) WHERE id=?`)
-            .run(now, expiresAt, providerOrderId, orderId);
+            provider_order_id=COALESCE(?,provider_order_id),
+            provider_session_id=COALESCE(?,provider_session_id) WHERE id=?`)
+            .run(now, expiresAt, providerOrderId, providerSessionId, orderId);
           db.exec('COMMIT');
         } catch (e) { db.exec('ROLLBACK'); throw e; }
         return { ok: true, duplicate: false, order_id: orderId, status: 'fulfilled', features, grant_ids: grantIds, price: null };
@@ -243,7 +257,7 @@ export function createBackend(db = createDb()) {
         name, enabled: enabledChannels.includes(name),
         mode: process.env[`PAYMENT_CHANNEL_${name.toUpperCase()}_MODE`] || 'off', // 只显名/启停，永不显密钥值
       }));
-      const orders = db.prepare(`SELECT id,feature_key,sku,period,channel,status,created_at,paid_at,expires_at
+      const orders = db.prepare(`SELECT id,feature_key,sku,period,channel,status,provider,provider_order_id,provider_session_id,created_at,paid_at,expires_at
         FROM membership_orders WHERE user_id=? ORDER BY created_at DESC LIMIT 20`).all(target);
       const agents = db.prepare('SELECT agent_id,name,workspace_id,caps_json,price_points,daily_quota_points,enabled FROM agents WHERE user_id=? ORDER BY created_at').all(target)
         .map((a) => ({ ...a, caps: JSON.parse(a.caps_json), caps_json: undefined, enabled: !!a.enabled }));
@@ -301,8 +315,8 @@ export function createBackend(db = createDb()) {
         || !['pending', 'paid', 'fulfilled', 'expired', 'refunded', 'cancelled'].includes(status))
         return { ok: false, reason: 'invalid_order', price: null };
       const id = randomUUID(); const now = Date.now();
-      db.prepare(`INSERT INTO membership_orders(id,user_id,feature_key,period,channel,status,price_cents,sku,provider,provider_order_id,idempotency_key,created_at,paid_at,expires_at)
-        VALUES(?,?,?,?,?,?,NULL,?,?,NULL,NULL,?,?,?)`)
+      db.prepare(`INSERT INTO membership_orders(id,user_id,feature_key,period,channel,status,price_cents,sku,provider,provider_order_id,provider_session_id,idempotency_key,created_at,paid_at,expires_at)
+        VALUES(?,?,?,?,?,?,NULL,?,?,NULL,NULL,NULL,?,?,?)`)
         .run(id, targetUserId, feature, period, channel, status, feature, channel, now,
           ['paid', 'fulfilled'].includes(status) ? now : null, expiresAt);
       let grantId = null;
@@ -366,6 +380,67 @@ export function createBackend(db = createDb()) {
       if (existing) return { ok: existing.inviter_id === inviterId, already_bound: true, inviter_id: existing.inviter_id, price: null };
       db.prepare('INSERT INTO referral_bindings VALUES(?,?,?,?)').run(inviteeId, inviterId, inviteCode, Date.now());
       return { ok: true, already_bound: false, price: null };
+    },
+
+    // 驾驶舱套餐区：只渲染 sellable 行（bundle sellable=0 不露面防误售，CMD027）；
+    // price=null 时 purchasable=false 只显价格待定；owned 由 can_use 真账判定。
+    package_area(session) {
+      if (!['user', 'admin'].includes(session.role))
+        return { ok: false, reason: 'external_forbidden', price: null };
+      const rows = db.prepare(`SELECT feature_key,tier,kind,bundle_members,price_cents
+        FROM entitlement_catalog WHERE sellable=1 ORDER BY tier, feature_key`).all();
+      const packages = rows.map((r) => {
+        const members = JSON.parse(r.bundle_members);
+        const owned = r.kind === 'bundle'
+          ? members.length > 0 && members.every((m) => methods.can_use(session, m).allowed)
+          : methods.can_use(session, r.feature_key).allowed;
+        return { sku: r.feature_key, kind: r.kind, tier: r.tier, members,
+          price: r.price_cents, purchasable: r.price_cents !== null, owned,
+          state: owned ? 'owned' : (r.price_cents === null ? 'price_pending' : 'available') };
+      });
+      return { ok: true, packages, price: null };
+    },
+
+    // gw 短票签发面：会员系统签、总线验（总线不设数据开关）；短时效+验票时复查
+    // can_use，退款/撤销后旧票立即失效。price=null、无部署，本地骨架。
+    issue_gw_ticket(session, feature, mode = 'read', ttlSeconds = 300) {
+      if (!['user', 'admin'].includes(session.role))
+        return { ok: false, reason: 'external_forbidden', price: null };
+      if (!['read', 'write'].includes(mode)) return { ok: false, reason: 'invalid_mode', price: null };
+      if (!Number.isSafeInteger(ttlSeconds) || ttlSeconds < 30 || ttlSeconds > 900)
+        return { ok: false, reason: 'invalid_ttl', ttl_seconds: ttlSeconds, price: null };
+      const gate = methods.can_use(session, feature, mode);
+      if (!gate.allowed) return { ok: false, reason: gate.reason || 'switch_off', feature, price: null };
+      const now = Date.now();
+      const payload = { v: 1, sub: session.userId, feature, mode,
+        iat: now, exp: now + ttlSeconds * 1000, jti: randomUUID() };
+      const ticket = signTicket(payload);
+      writeEvent(session.userId, session.userId, '', 'membership_gw_ticket_issued',
+        { feature, mode, ttl_seconds: ttlSeconds, jti: payload.jti, price: null });
+      return { ok: true, ticket, feature, mode, expires_at: payload.exp,
+        ttl_seconds: ttlSeconds, secret_source: ticketSecretSource, price: null };
+    },
+
+    verify_gw_ticket(session, ticket) {
+      if (!['user', 'admin'].includes(session.role))
+        return { ok: false, reason: 'external_forbidden', price: null };
+      const parts = String(ticket || '').split('.');
+      if (parts.length !== 2) return { ok: false, reason: 'bad_ticket', price: null };
+      const expect = createHmac('sha256', ticketSecret).update(parts[0]).digest('base64url');
+      const a = Buffer.from(parts[1]); const b = Buffer.from(expect);
+      if (a.length !== b.length || !timingSafeEqual(a, b))
+        return { ok: false, reason: 'bad_signature', price: null };
+      let p; try { p = JSON.parse(Buffer.from(parts[0], 'base64url').toString('utf8')); }
+      catch { return { ok: false, reason: 'bad_ticket', price: null }; }
+      if (p.v !== 1 || !p.sub || !p.feature) return { ok: false, reason: 'bad_ticket', price: null };
+      if (p.exp <= Date.now()) return { ok: false, reason: 'ticket_expired', feature: p.feature, price: null };
+      if (session.role !== 'admin' && p.sub !== session.userId)
+        return { ok: false, reason: 'subject_mismatch', price: null };
+      const subject = db.prepare('SELECT role FROM users WHERE id=?').get(p.sub);
+      if (!subject) return { ok: false, reason: 'subject_unresolved', price: null };
+      const gate = methods.can_use({ userId: p.sub, role: subject.role }, p.feature, p.mode || 'read');
+      if (!gate.allowed) return { ok: false, reason: 'revoked_or_off', feature: p.feature, price: null };
+      return { ok: true, sub: p.sub, feature: p.feature, mode: p.mode, expires_at: p.exp, jti: p.jti, price: null };
     },
 
     audit_log(session, limit = 50) {

@@ -57,6 +57,7 @@ import { planCockpitGlowBrain } from "./cockpit-glow-brain-core";
 import { planCockpitNeuralSignal } from "./cockpit-neural-signal-core";
 import { planCockpitBloomGlow } from "./cockpit-bloom-glow-core";
 import { planCockpitEnLabels } from "./cockpit-en-labels-core";
+import { planCockpitMountGuard } from "./cockpit-mount-guard-core";
 import { planCockpitReactorRing } from "./cockpit-reactor-ring-core";
 import { planCockpitWaveformBars } from "./cockpit-waveform-bars-core";
 import { planCockpitStageColor } from "./cockpit-stage-color-core";
@@ -1940,6 +1941,15 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
           density: (str(args[0], 16) || "luxury") as never,
           motion: args[1] as never,
           reducedMotion: args[2] as never,
+        });
+      },
+
+      // Mount guard （各层挂载守卫）: 28 layers, mount
+      // failure named never silent. price=null.
+      cockpit_mount_guard: async (...args: unknown[]) => {
+        return planCockpitMountGuard({
+          deadlineMs: args[0] as never,
+          silent: args[1] as never,
         });
       },
 

@@ -87,7 +87,7 @@
       var moment = face.pending[0];
       if (!play(document, cfg, moment)) return;
       await call("lightup_moment_seen", [moment.moment_id]);
-    } catch (e) { /* ceremony is decorative; stay silent */ }
+    } catch (e) { if (window.CockpitMountGuard) window.CockpitMountGuard.report("body_lightup", false, e && e.message); }
   }
   if (typeof document !== "undefined" && document.readyState !== "loading") mount();
   else if (typeof document !== "undefined")

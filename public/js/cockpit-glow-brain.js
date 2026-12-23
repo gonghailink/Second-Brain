@@ -153,7 +153,7 @@
   function boot() {
     var call = window.cockpitCall || window.__cockpitCall;
     if (typeof call !== "function") return;
-    call("cockpit_glow_brain", ["luxury", true, false]).then(mount).catch(function () {});
+    call("cockpit_glow_brain", ["luxury", true, false]).then(mount).catch(function (e) { if (window.CockpitMountGuard) window.CockpitMountGuard.report("glow_brain", false, e && e.message); });
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
   else boot();

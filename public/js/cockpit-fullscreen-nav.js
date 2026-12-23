@@ -37,7 +37,7 @@
         args: ["luxury", true, !!reduced] }),
     }).then(function (r) { return r.json(); })
       .then(function (cfg) { mount(document, cfg); })
-      .catch(function () { /* framed face beats fake fullscreen */ });
+      .catch(function (e) { if (window.CockpitMountGuard) window.CockpitMountGuard.report("fullscreen_nav", false, e && e.message); });
   }
   if (typeof module !== "undefined" && module.exports) {
     module.exports = { validNav: validNav, mount: mount };

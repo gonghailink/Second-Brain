@@ -99,7 +99,7 @@
         method: "cockpit_glass_panel", args: ["luxury", true, reduced] }) })
       .then(function (r) { return r.json(); })
       .then(function (r) { mount(document, r && r.result ? r.result : r); })
-      .catch(function () { /* glass is decoration; never block cockpit */ });
+      .catch(function (e) { if (window.CockpitMountGuard) window.CockpitMountGuard.report("glass_panel", false, e && e.message); });
   }
   if (document.readyState === "loading")
     document.addEventListener("DOMContentLoaded", boot);

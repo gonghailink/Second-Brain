@@ -1,0 +1,48 @@
+import { describe, expect, it } from "vitest";
+import {
+  MOUNT_LAYERS, judgeMountReports, planCockpitMountGuard,
+} from "../../src/lib/cockpit-mount-guard-core";
+
+describe("cockpit mount guard", () => {
+  it("registry holds 28 named layers, required face organs marked", () => {
+    const p = planCockpitMountGuard({});
+    expect(p.ok).toBe(true);
+    if (!p.ok) return;
+    expect(p.price).toBeNull();
+    expect(p.layer_count).toBe(28);
+    expect(new Set(MOUNT_LAYERS.map((l) => l.layer)).size).toBe(28);
+    expect(p.required_count).toBeGreaterThanOrEqual(5);
+    expect(p.silent).toBe(false);
+    expect(p.surface.blocks_cockpit).toBe(false);
+    expect(p.surface.badge_in_control_room).toBe(true);
+  });
+  it("silent guard and out-of-band deadline are rejected whole", () => {
+    expect(planCockpitMountGuard({ silent: true }).ok).toBe(false);
+    expect(planCockpitMountGuard({ deadlineMs: 10 }).ok).toBe(false);
+    expect(planCockpitMountGuard({ deadlineMs: 6000 }).ok).toBe(true);
+  });
+  it("failure and missing are named, never assumed mounted", () => {
+    const j = judgeMountReports({
+      glow_brain: { ok: false, reason: "cockpit_call_500" },
+      body_backdrop: { ok: true },
+    });
+    expect(j.mounted).toEqual(["body_backdrop"]);
+    expect(j.failed[0].named).toBe("mount_failed:glow_brain:cockpit_call_500");
+    expect(j.missing_count).toBe(26);
+    expect(j.missing[0].named).toContain("mount_missing:");
+    expect(j.face_ok).toBe(false);
+    expect(j.required_down.join(" ")).toContain("glow_brain");
+    expect(j.silent).toBe(false);
+  });
+  it("all mounted passes; optional down is named but face stands", () => {
+    const all: Record<string, { ok: boolean; reason?: string }> = {};
+    for (const l of MOUNT_LAYERS) all[l.layer] = { ok: true };
+    const j = judgeMountReports(all);
+    expect(j.mounted_count).toBe(28);
+    expect(j.face_ok).toBe(true);
+    all.bloom_glow = { ok: false, reason: "boom" };
+    const j2 = judgeMountReports(all);
+    expect(j2.failed[0].named).toBe("mount_failed:bloom_glow:boom");
+    expect(j2.face_ok).toBe(true);
+  });
+});

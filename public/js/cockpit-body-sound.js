@@ -63,7 +63,7 @@
       var cfg = await call("cockpit_body_sound", []);
       if (!validCfg(cfg)) return;
       wire(document, cfg);
-    } catch (e) { /* silent: sound never blocks cockpit */ }
+    } catch (e) { if (window.CockpitMountGuard) window.CockpitMountGuard.report("body_sound", false, e && e.message); }
   }
   if (typeof document !== "undefined") {
     if (document.readyState === "loading")

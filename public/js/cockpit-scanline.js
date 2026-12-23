@@ -70,7 +70,7 @@
         args: ["luxury", true, !!reduced] }),
     }).then(function (r) { return r.json(); })
       .then(function (cfg) { mount(document, cfg); })
-      .catch(function () { /* no scanlines beats fake hologram */ });
+      .catch(function (e) { if (window.CockpitMountGuard) window.CockpitMountGuard.report("scanline", false, e && e.message); });
   }
   if (typeof window !== "undefined" && typeof document !== "undefined") {
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", load);

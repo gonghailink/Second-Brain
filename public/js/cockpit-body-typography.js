@@ -94,7 +94,7 @@
       var cfg = await call("cockpit_body_typography", []);
       if (!validCfg(cfg)) return;
       wire(document, cfg);
-    } catch (e) { /* silent: type never blocks cockpit */ }
+    } catch (e) { if (window.CockpitMountGuard) window.CockpitMountGuard.report("body_typography", false, e && e.message); }
   }
   if (typeof document !== "undefined") {
     if (document.readyState === "loading")

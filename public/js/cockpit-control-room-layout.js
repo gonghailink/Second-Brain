@@ -102,7 +102,7 @@
   if (typeof window !== "undefined") {
     window.CockpitControlRoomLayout = api;
     document.addEventListener("DOMContentLoaded", function () {
-      load(document).catch(function () { /* honest: single face stays usable */ });
+      load(document).catch(function (e) { if (window.CockpitMountGuard) window.CockpitMountGuard.report("control_room_layout", false, e && e.message); });
     });
   }
 })();

@@ -98,7 +98,7 @@
         el.hidden = !open;
         btn.setAttribute("aria-expanded", open ? "true" : "false");
       });
-      if (el) load(el).catch(function () { /* honest: no fake skin on failure */ });
+      if (el) load(el).catch(function (e) { if (window.CockpitMountGuard) window.CockpitMountGuard.report("theme_skin", false, e && e.message); });
     });
   }
 })();

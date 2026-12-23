@@ -128,7 +128,7 @@
         args: ["luxury", true, !!reduced] }),
     }).then(function (r) { return r.json(); })
       .then(function (cfg) { mount(document, cfg, window.sessionStorage); })
-      .catch(function () { /* boot overlay optional, never block cockpit */ });
+      .catch(function (e) { if (window.CockpitMountGuard) window.CockpitMountGuard.report("boot_sequence", false, e && e.message); });
   }
   if (typeof module !== "undefined" && module.exports) {
     module.exports = { validBoot: validBoot, mount: mount };

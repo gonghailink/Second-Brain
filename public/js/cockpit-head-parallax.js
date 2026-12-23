@@ -92,7 +92,7 @@
     var call = window.cockpitCall || window.__cockpitCall;
     if (typeof call !== "function") return;
     call("cockpit_head_parallax", ["luxury", true, false, false])
-      .then(function (r) { mount(document, r); }).catch(function () {});
+      .then(function (r) { mount(document, r); }).catch(function (e) { if (window.CockpitMountGuard) window.CockpitMountGuard.report("head_parallax", false, e && e.message); });
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", load);
   else load();

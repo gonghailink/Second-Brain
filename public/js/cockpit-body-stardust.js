@@ -139,7 +139,7 @@
       var cfg = await call(["luxury", true, reduced, fine]);
       if (!validCfg(cfg)) return;
       wire(document, cfg);
-    } catch (e) { /* silent: stardust never blocks cockpit */ }
+    } catch (e) { if (window.CockpitMountGuard) window.CockpitMountGuard.report("body_stardust", false, e && e.message); }
   }
   if (typeof document !== "undefined") {
     if (document.readyState === "loading")

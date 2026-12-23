@@ -57,7 +57,7 @@
         args: ["standby", true, !!reduced] }),
     }).then(function (r) { return r.json(); })
       .then(function (cfg) { mount(document, cfg); })
-      .catch(function () { /* glow keeps organ defaults, never fake stage */ });
+      .catch(function (e) { if (window.CockpitMountGuard) window.CockpitMountGuard.report("stage_color", false, e && e.message); });
   }
   if (typeof module !== "undefined" && module.exports) {
     module.exports = { validStageColor: validStageColor, apply: apply, mount: mount };

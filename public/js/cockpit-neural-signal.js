@@ -96,7 +96,7 @@
   function boot() {
     var call = window.cockpitCall || window.__cockpitCall;
     if (typeof call !== "function") return;
-    call("cockpit_neural_signal", ["luxury", true, false]).then(mount).catch(function () {});
+    call("cockpit_neural_signal", ["luxury", true, false]).then(mount).catch(function (e) { if (window.CockpitMountGuard) window.CockpitMountGuard.report("neural_signal", false, e && e.message); });
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
   else boot();

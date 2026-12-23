@@ -127,7 +127,7 @@
     window.CockpitDeepSpace = api;
     document.addEventListener("DOMContentLoaded", function () {
       var el = document.getElementById("cockpit-deep-space");
-      if (el) load(el).catch(function () { if (window.CockpitNebulaFallback) window.CockpitNebulaFallback.mount(el, "deep-space"); });
+      if (el) load(el).catch(function (e) { if (window.CockpitMountGuard) window.CockpitMountGuard.report("deep_space", false, e && e.message); if (window.CockpitNebulaFallback) window.CockpitNebulaFallback.mount(el, "deep-space"); });
     });
   }
 })();

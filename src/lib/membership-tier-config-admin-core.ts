@@ -1,0 +1,148 @@
+// Admin backend face for tier numeric config (数值配置后台).
+//
+// 掌舵人 2026-12-23 16:29: 所有档次的数值都不要写死 —
+// capacity / devices / groups / data sources / price are
+// admin-settable so later tuning needs no new release
+// (16:30). The config core (membership-tier-config-core)
+// holds values + audit; this is the mother-internal admin
+// route behind it:
+//   GET  /cockpit/admin/api/membership/tier-config  read config+plan
+//   POST /cockpit/admin/api/membership/tier-config  set one value
+// Admin-only (the /cockpit/admin gate already forbids members;
+// re-checked here fail-closed). Actor and timestamp are
+// server-side — the client sends only field/value/reason and
+// an optional expected_version optimistic lock so two admins
+// cannot silently overwrite each other. A corrupt stored
+// config refuses 503 and is never overwritten. Setting values
+// never opens payment: price=null, purchasable=false,
+// sellable=0 until the reserved payment opening.
+import type { CockpitSession } from "./cockpit-gate-core";
+import {
+  adminSetTierValue,
+  defaultTierConfig,
+  planPackageFourTierWithConfig,
+  validateTierConfig,
+  type TierConfig,
+} from "./membership-tier-config-core";
+
+export const TIER_CONFIG_ADMIN_PATH =
+  "/cockpit/admin/api/membership/tier-config";
+
+export interface TierConfigAdminDeps {
+  /** Stored config, or null when never set (defaults apply). */
+  loadConfig: () => Promise<TierConfig | null>;
+  saveConfig: (config: TierConfig) => Promise<void>;
+  /** Server clock for the audit timestamp; injectable for tests. */
+  now?: () => string;
+  /** Re-read account row (role from row, not login snapshot). */
+  resolveEffectiveSession?: (
+    session: CockpitSession,
+  ) => Promise<CockpitSession | null>;
+}
+
+const MAX_BODY_BYTES = 4096;
+
+function json(status: number, body: unknown): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: {
+      "content-type": "application/json",
+      "cache-control": "private, no-store",
+    },
+  });
+}
+
+function face(config: TierConfig, source: "stored" | "default") {
+  return {
+    ok: true,
+    config,
+    config_source: source,
+    plan: planPackageFourTierWithConfig(config),
+    price: null,
+    purchasable: false,
+    sellable: 0,
+  };
+}
+
+export async function handleTierConfigAdminRoute(
+  request: Request,
+  session: CockpitSession | null,
+  deps: TierConfigAdminDeps,
+): Promise<Response> {
+  if (!session) return json(401, { ok: false, reason: "unauthorized" });
+  const effective = deps.resolveEffectiveSession
+    ? await deps.resolveEffectiveSession(session)
+    : session;
+  if (!effective) return json(401, { ok: false, reason: "unauthorized" });
+  if (effective.role !== "admin") {
+    return json(403, { ok: false, reason: "admin_only" });
+  }
+  if (request.method !== "GET" && request.method !== "POST") {
+    return json(405, { ok: false, reason: "method_not_allowed" });
+  }
+
+  let stored: TierConfig | null;
+  try {
+    stored = await deps.loadConfig();
+  } catch {
+    return json(503, { ok: false, reason: "config_unavailable" });
+  }
+  const source = stored === null ? "default" : "stored";
+  const config = stored ?? defaultTierConfig();
+  if (!validateTierConfig(config).ok) {
+    // Silent edit / corruption: refuse, never overwrite evidence.
+    return json(503, { ok: false, reason: "config_invalid" });
+  }
+  if (request.method === "GET") return json(200, face(config, source));
+
+  const raw = await request.text();
+  if (raw.length > MAX_BODY_BYTES) {
+    return json(413, { ok: false, reason: "body_too_large" });
+  }
+  let body: unknown;
+  try {
+    body = JSON.parse(raw);
+  } catch {
+    return json(400, { ok: false, reason: "body_invalid" });
+  }
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return json(400, { ok: false, reason: "body_invalid" });
+  }
+  const keys = Object.keys(body as object).sort();
+  const allowed = ["expected_version", "field", "reason", "value"];
+  // Exact shape: forged actor/at or any extra key refuses.
+  if (keys.some((k) => !allowed.includes(k)) ||
+      !["field", "reason", "value"].every((k) => keys.includes(k))) {
+    return json(400, { ok: false, reason: "body_invalid" });
+  }
+  const b = body as Record<string, unknown>;
+  if (typeof b.field !== "string" || typeof b.reason !== "string" ||
+      (b.value !== null && typeof b.value !== "number")) {
+    return json(400, { ok: false, reason: "body_invalid" });
+  }
+  if (b.expected_version !== undefined &&
+      (!Number.isInteger(b.expected_version) || (b.expected_version as number) < 0)) {
+    return json(400, { ok: false, reason: "body_invalid" });
+  }
+  if (b.expected_version !== undefined && b.expected_version !== config.version) {
+    return json(409, {
+      ok: false, reason: "version_conflict", config_version: config.version,
+    });
+  }
+
+  const result = adminSetTierValue(config, {
+    actor_is_admin: true,
+    actor: effective.userId,
+    field: b.field,
+    value: b.value as number | null,
+    at: deps.now ? deps.now() : new Date().toISOString(),
+    reason: b.reason,
+  });
+  if (!result.ok) return json(400, { ok: false, reason: result.reason });
+  try {
+    await deps.saveConfig(result.config);
+  } catch {
+    return json(503, { ok: false, reason: "config_save_failed" });
+  }
+  return json(200, face(result.config, "stored"));
+}

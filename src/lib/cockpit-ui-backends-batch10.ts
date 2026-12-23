@@ -17,6 +17,7 @@ import { planPriceAnchor } from "./price-anchor-core";
 import { planVirtualShopAds } from "./virtual-shop-ads-core";
 import { planMatrixGroupChat } from "./matrix-group-chat-core";
 import { planTierPricingTable } from "./tier-pricing-table-core";
+import { planTencentTierFusion, TENCENT_TIER_SWITCHES } from "./tencent-tier-fusion-core";
 
 type Ctx = { session: CockpitSession };
 function ctxOf(args: unknown[]): Ctx {
@@ -47,6 +48,9 @@ export const MEMBERSHIP_ADVANCED_FEATURES = [
   "virtual_ads",
   "iot_connect",
   "data_interface",
+  // 万物互联 at medium tier to attract the ecosystem
+  // (掌舵人 2026-12-23); Tencent-style switches fused
+  // into the three tiers, not a separate system.
 ] as const;
 // Storage tiers (掌舵人 2026-12-23: free 4M is reasonable; basic
 // paid gives 1G — users rarely use 1G and CF capacity we buy is
@@ -839,6 +843,19 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
           role: session.role,
           entitlements: { matrix_social: v["matrix_social"]?.allowed === true },
         });
+      },
+
+      // Tencent-style switches fused into three tiers
+      // (掌舵人 2026-12-23): ordinary buy/single-chat,
+      // medium 万物互联, advanced data+matrix group;
+      // shop/ads merchant extra. Read-only, price=null.
+      tencent_tier_fusion: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const feats = TENCENT_TIER_SWITCHES.filter((s) => s.min_tier !== "ordinary").map((s) => s.feature);
+        const v = await membershipCanUseMany(env, session, feats);
+        const entitlements: Record<string, boolean> = {};
+        for (const f of feats) entitlements[f] = v[f]?.allowed === true;
+        return planTencentTierFusion({ role: session.role, entitlements });
       },
 
       // Registration auto-provision skeleton: free repo on signup,

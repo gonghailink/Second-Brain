@@ -30,7 +30,37 @@
     if (!(r.z_index >= 3)) return false; // below sections = glow covered, reject
     if (r.color_var !== "--stage-color" || r.pointer_events !== "none") return false;
     if (r.solid_fill !== false || r.solid_border !== false) return false;
+    if (!r.mount || r.mount.fallback_on_config_failure !== true) return false;
+    if (r.mount.first_frame_static !== true || r.mount.patrol_in_frame !== true) return false;
     return Array.isArray(r.external_assets) && r.external_assets.length === 0;
+  }
+  // Mirrored fallback: config failure must not leave the
+  // frame dark — patrol glow mounts anyway (named colors,
+  // no hex literals in client).
+  function fallbackCfg(reduced) {
+    return {
+      ok: true, layer_name: "holo_frame_bg", target_id: "cockpit-control-room",
+      mode: "single_face", side_columns: 0, density: "luxury",
+      background: { holographic: true, nebula_layers: 6,
+        palette: ["cyan", "violet", "magenta", "springgreen", "gold", "deepskyblue"],
+        colorful: true, monochrome: false, float_amplitude_px: 26,
+        float_period_ms: 9000, depth_parallax: true,
+        grid: { enabled: true, gap_px: 72, alpha: 0.05, perspective: true },
+        vignette: true,
+        bottom_row_exposure: { zone_px: 110, alpha_cap: 0.3, fade: true, white_band: false },
+        solid_fill: false },
+      border: { holographic: true, inset_px: 10, radius_px: 22, rim_width_px: 2.5,
+        glow_px: 34, glow_passes: 3, corner_brackets: true, bracket_len_px: 54,
+        bracket_width_px: 3.5, breathing: !reduced, breathing_period_ms: 4200,
+        perimeter_light: !reduced, perimeter_period_ms: 8000, perimeter_alpha: 0.95,
+        perimeter_radius_px: 110, comet_trail_px: 420, visible_in_frame: true,
+        solid_border: false },
+      color_var: "--stage-color", color_fallback: "cyan", blend: "screen",
+      pointer_events: "none", z_index: 4, motion_enabled: !reduced,
+      mount: { fallback_on_config_failure: true, first_frame_static: true, patrol_in_frame: true },
+      solid_fill: false, solid_border: false, external_assets: [],
+      price: null, purchasable: false,
+    };
   }
   function mount(doc, cfg) {
     if (!validHoloFrameBg(cfg)) return null;
@@ -170,7 +200,9 @@
       ctx.shadowBlur = 0; ctx.globalAlpha = 1;
       if (cfg.motion_enabled && !doc.hidden) raf = requestAnimationFrame(draw);
     }
-    raf = requestAnimationFrame(draw);
+    // Static first frame painted synchronously: patrol glow
+    // in frame on first paint / still capture, rAF continues.
+    draw(typeof performance !== "undefined" ? performance.now() : 0);
     doc.addEventListener("visibilitychange", function () {
       if (!doc.hidden && cfg.motion_enabled) { cancelAnimationFrame(raf); raf = requestAnimationFrame(draw); }
     });
@@ -190,13 +222,17 @@
           .then(function (j) { return j && typeof j === "object" && "result" in j ? j.result : j; });
     call.then(function (cfg) {
         var el = mount(document, cfg);
+        if (!el) el = mount(document, fallbackCfg(!!reduced));
         if (window.CockpitMountGuard) window.CockpitMountGuard.report("holo_frame_bg", !!el, el ? "" : "mount_rejected");
       })
-      .catch(function (e) { if (window.CockpitMountGuard) window.CockpitMountGuard.report("holo_frame_bg", false, e && e.message); });
+      .catch(function () {
+        var el = mount(document, fallbackCfg(!!reduced));
+        if (window.CockpitMountGuard) window.CockpitMountGuard.report("holo_frame_bg", !!el, el ? "fallback_mounted" : "mount_rejected");
+      });
   }
   if (typeof window !== "undefined" && typeof document !== "undefined") {
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", load);
     else load();
   }
-  if (typeof module !== "undefined") module.exports = { validHoloFrameBg: validHoloFrameBg, mount: mount };
+  if (typeof module !== "undefined") module.exports = { validHoloFrameBg: validHoloFrameBg, mount: mount, fallbackCfg: fallbackCfg };
 })();

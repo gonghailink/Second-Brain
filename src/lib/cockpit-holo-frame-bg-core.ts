@@ -73,6 +73,15 @@ export function planCockpitHoloFrameBg(opts: {
     pointer_events: "none" as const,
     z_index: 4, // above section backgrounds, below title/buttons: border glow stays in frame
     motion_enabled: motionEnabled,
+    // Mount guarantee: patrol glow must be in frame even if
+    // the config call fails (401/429/network) — client mounts
+    // a mirrored fallback and paints a static first frame
+    // synchronously, never waiting on rAF alone.
+    mount: {
+      fallback_on_config_failure: true as const,
+      first_frame_static: true as const,
+      patrol_in_frame: true as const,
+    },
     solid_fill: false, solid_border: false,
     asset_source: "procedural" as const, external_assets: [] as string[],
     summary_zh: `背景边框全息 · ${luxury ? "奢侈" : "基础"} ${luxury ? 6 : 4}层浮动多彩星云 · 辉光边框角括号呼吸巡光 · 整屏投影`,

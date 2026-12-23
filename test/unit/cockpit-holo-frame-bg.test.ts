@@ -71,6 +71,22 @@ describe("cockpit hologram background + border", () => {
     bad.background.bottom_row_exposure.alpha_cap = 0.95;
     expect(client.validHoloFrameBg(bad)).toBe(false);
   });
+  it("mount guarantee: fallback mounts patrol, first frame static", () => {
+    const r = planCockpitHoloFrameBg({});
+    if (!r.ok) throw new Error("expected ok");
+    expect(r.mount.fallback_on_config_failure).toBe(true);
+    expect(r.mount.first_frame_static).toBe(true);
+    expect(r.mount.patrol_in_frame).toBe(true);
+    const client = require("../../public/js/cockpit-holo-frame-bg.js");
+    expect(client.validHoloFrameBg(client.fallbackCfg(false))).toBe(true);
+    expect(client.validHoloFrameBg(client.fallbackCfg(true))).toBe(true);
+    const bad = JSON.parse(JSON.stringify(r));
+    bad.mount.fallback_on_config_failure = false;
+    expect(client.validHoloFrameBg(bad)).toBe(false);
+    const js = readFileSync("public/js/cockpit-holo-frame-bg.js", "utf8");
+    expect(js).toContain("fallback_mounted");
+    expect(js).toContain("Static first frame painted synchronously");
+  });
   it("garbage rejected", () => {
     expect(planCockpitHoloFrameBg({ density: "ultra" as never }).ok).toBe(false);
     expect(planCockpitHoloFrameBg({ motion: "yes" as never }).ok).toBe(false);

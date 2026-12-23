@@ -18,13 +18,17 @@
     var s = r.survival_line || {};
     if (s.coverage_ratio_min !== 1 || s.runway_months_min !== 6)
       throw new Error("bad_cashflow_survival_response");
+    if (JSON.stringify(r.candidate_shares) !== JSON.stringify({running_costs:40,development_token:30,survival_reserve:20,owner_living_small_share:10,cashout:0}))
+      throw new Error("bad_cashflow_survival_response");
+    if (r.shares_are_candidate_not_final !== true) throw new Error("bad_cashflow_survival_response");
     return r;
   }
   function renderCashflowSurvival(r) {
     validateCashflowSurvival(r);
     return '<div class="cashflow-survival"><h3>现金流生存线</h3>' +
       "<p>生存第一: 预收未来钱先扣退款负债, 剩下才是能花的; " +
-      "每月确认收入盖住每月开支、能花现金撑满6个月, 才算过生存线, 价格待定</p></div>";
+      "每月确认收入盖住每月开支、能花现金撑满6个月, 才算过生存线, 价格待定</p>" +
+      "<p>候选份额运行40%/开发30%/储备20%/店主10%/套现0%(候选未定版)</p></div>";
   }
   async function mount(el, msgEl, fetchFn) {
     try {

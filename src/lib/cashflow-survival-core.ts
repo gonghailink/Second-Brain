@@ -8,6 +8,8 @@
 // recognised per month / burn. Survival line met only when
 // coverage >= 1 AND runway >= 6 months. Nothing purchasable
 // until 掌舵人 opens payment and sets price.
+import { planRevenueFuel } from "./revenue-fuel-core";
+
 const round4 = (n: number) => Math.round(n * 10000) / 10000;
 
 function bad(): never {
@@ -15,6 +17,7 @@ function bad(): never {
 }
 
 export function planCashflowSurvival() {
+  const fuel = planRevenueFuel();
   return {
     ok: true as const,
     state: "price_pending" as const,
@@ -24,6 +27,11 @@ export function planCashflowSurvival() {
     spend_unearned_as_earned: false,
     runway_thresholds_months: { danger_below: 3, tight_below: 6, stable_below: 12 },
     survival_line: { coverage_ratio_min: 1, runway_months_min: 6 },
+    // Candidate shares body (fuel face single source): survival
+    // audit exposed it, this survival face did not, so
+    // 40/30/20/10/0 was invisible where survival is judged.
+    candidate_shares: { ...fuel.candidate_shares },
+    shares_are_candidate_not_final: true,
     price: null,
     purchasable: false,
   };
@@ -55,6 +63,8 @@ export function evaluateCashflowSurvival(input: {
     monthly_shortfall_units: round4(Math.max(0, burn - recognised)),
     status,
     survival_line_met: coverage >= 1 && runway >= 6,
+    candidate_shares: { ...planRevenueFuel().candidate_shares },
+    shares_are_candidate_not_final: true,
     price: null,
     purchasable: false,
   };

@@ -64,6 +64,7 @@ import { planCockpitStageColor } from "./cockpit-stage-color-core";
 import { planCockpitScanline } from "./cockpit-scanline-core";
 import { planCockpitFullscreenNav } from "./cockpit-fullscreen-nav-core";
 import { planCockpitReferenceAlign } from "./cockpit-reference-align-core";
+import { planCockpitFirstScreenHierarchy } from "./cockpit-first-screen-hierarchy-core";
 import { planCockpitBootSequence } from "./cockpit-boot-sequence-core";
 import { planCockpitBodyLightup } from "./cockpit-body-lightup-core";
 import { planCockpitBodySound } from "./cockpit-body-sound-core";
@@ -2029,6 +2030,17 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
           motion: args[1] as never,
           reducedMotion: args[2] as never,
           viewportWidth: typeof args[3] === "number" ? args[3] : undefined,
+        });
+      },
+
+      // First-screen three-second hierarchy （首屏三秒层级）:
+      // brain first, nav second, buttons third. price=null.
+      cockpit_first_screen_hierarchy: async (...args: unknown[]) => {
+        ctxOf(args);
+        return planCockpitFirstScreenHierarchy({
+          density: (str(args[0], 16) || "luxury") as never,
+          motion: args[1] as never,
+          reducedMotion: args[2] as never,
         });
       },
 

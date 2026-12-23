@@ -5445,3 +5445,13 @@ body.cockpit-fullscreen-nav #topbar{position:fixed;top:0;left:0;right:0;z-index:
 #cockpit-control-room[data-fullscreen-nav]{height:100dvh;min-height:100dvh;padding:0;gap:0;overflow:hidden;grid-template-rows:minmax(0,1fr)}
 #cockpit-control-room[data-fullscreen-nav]>.cockpit-panel-buttons{bottom:calc(76px + env(safe-area-inset-bottom))}
 }
+
+/* First-screen three-second hierarchy: brain first, nav
+   second, buttons third; settled inside 3s. */
+@keyframes hierarchy-rise{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
+[data-hierarchy-tier].hierarchy-enter{animation:hierarchy-rise var(--hierarchy-ms,700ms) ease-out var(--hierarchy-delay,0ms) both;filter:brightness(var(--hierarchy-brightness,1))}
+[data-hierarchy-tier].hierarchy-settled{opacity:1;filter:brightness(var(--hierarchy-brightness,1))}
+[data-hierarchy-role="brain"]{z-index:2}
+[data-hierarchy-role="nav"]{z-index:60}
+[data-hierarchy-role="buttons"]{z-index:60}
+@media (prefers-reduced-motion:reduce){[data-hierarchy-tier].hierarchy-enter{animation:none;opacity:1}}

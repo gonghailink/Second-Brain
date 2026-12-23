@@ -1,0 +1,86 @@
+// Knowledge starmap face (知识库星图 2026-12-23, CMD075):
+// the sparkling stars ARE the user's own knowledge graph,
+// not decoration. Each star = one knowledge entry (entries
+// single source, own workspace only); shared tags draw
+// constellation edges; brightness grows with recency +
+// connections + substance, so the map gets brighter and
+// denser the more the user accumulates. Touching a star
+// opens that knowledge entry. Empty map = nebula guide.
+// price=null, purchasable=false.
+type Db={prepare(sql:string):{bind(...a:unknown[]):{all<T>():Promise<{results?:T[]}>}}};
+export const KB_STAR_CAP=300;
+const EDGE_CAP=600;
+const TINTS=["#22d3ee","#f59e0b","#a78bfa","#34d399","#f472b6","#93c5fd"];
+function seedHash(s:string):number{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
+function rng(seed:string){let s=seedHash(seed)||1;return()=>{s^=s<<13;s^=s>>>17;s^=s<<5;return(s>>>0)/4294967296;};}
+function titleLine(content:string):string{
+ const line=(content||"").split("\n").map(s=>s.trim()).find(s=>s.length>0)??"";
+ return line.replace(/^#+\s*/,"").slice(0,80)||"未命名知识";
+}
+function parseTags(raw:string):string[]{
+ try{const t=JSON.parse(raw);return Array.isArray(t)?t.map(x=>String(x).trim().toLowerCase()).filter(Boolean).slice(0,12):[];}
+ catch{return[];}
+}
+export function densityLevel(count:number){
+ if(count===0)return{level:"empty",level_zh:"星云待点亮",hint_zh:"你的知识星图还是一片星云——记下第一条知识，点亮第一颗星"};
+ if(count<10)return{level:"sprout",level_zh:"萌芽",hint_zh:"星星开始亮了，继续积累，星图会越用越亮越密"};
+ if(count<50)return{level:"growing",level_zh:"生长",hint_zh:"星座正在成形，同类知识会自动连成星群"};
+ if(count<150)return{level:"dense",level_zh:"繁盛",hint_zh:"知识星图繁盛，摸任意一颗星直达那条知识"};
+ return{level:"galaxy",level_zh:"星系",hint_zh:"已成星系——这是你越用越亮的知识资产"};
+}
+export async function planKnowledgeStarmapFace(
+ db:Db,session:{userId:string;role:string},targetUserId?:string,
+ motion?:boolean,reducedMotion?:boolean,nowMs:number=Date.now()){
+ if(motion!==undefined&&typeof motion!=="boolean")
+  return{ok:false as const,reason:"motion_must_be_boolean",price:null};
+ if(reducedMotion!==undefined&&typeof reducedMotion!=="boolean")
+  return{ok:false as const,reason:"reduced_motion_must_be_boolean",price:null};
+ const accountId=targetUserId||session.userId;
+ if(session.role!=="admin"&&accountId!==session.userId)
+  return{ok:false as const,reason:"cannot_read_other_user",price:null};
+ const rows=(await db.prepare(
+  `SELECT e.id,e.content,e.tags,e.created_at FROM entries e
+   JOIN memberships m ON m.workspace_id=e.workspace_id
+   WHERE m.user_id=? AND (e.valid_until IS NULL OR e.valid_until>?)
+   ORDER BY e.created_at DESC LIMIT 400`).bind(accountId,nowMs)
+  .all<{id:string;content:string;tags:string;created_at:number}>()).results??[];
+ const shown=rows.slice(0,KB_STAR_CAP);
+ const tagSets=shown.map(e=>new Set(parseTags(e.tags)));
+ const degree=new Array(shown.length).fill(0);
+ const edges:{a:number;b:number;weight:number}[]=[];
+ for(let i=0;i<shown.length&&edges.length<EDGE_CAP;i++)
+  for(let j=i+1;j<shown.length&&edges.length<EDGE_CAP;j++){
+   let shared=0;for(const t of tagSets[i])if(tagSets[j].has(t))shared++;
+   if(shared>0){edges.push({a:i,b:j,weight:shared});degree[i]++;degree[j]++;}
+  }
+ const DAY=86400000;
+ const stars=shown.map((e,i)=>{
+  const rand=rng("kb-star:"+e.id);
+  const ageDays=Math.max(0,(nowMs-e.created_at)/DAY);
+  const recency=Math.exp(-ageDays/30);
+  const substance=Math.min(1,(e.content||"").length/2000);
+  const brightness=Math.min(1,0.3+0.35*recency+0.08*Math.min(degree[i],5)+0.15*substance);
+  const firstTag=[...tagSets[i]][0];
+  return{entry_id:e.id,title:titleLine(e.content),
+   x:0.04+rand()*0.92,y:0.06+rand()*0.88,
+   r:+(1+brightness*2.4).toFixed(2),brightness:+brightness.toFixed(3),
+   degree:degree[i],tags:[...tagSets[i]].slice(0,6),
+   tint:firstTag?TINTS[seedHash(firstTag)%TINTS.length]:"#cfe4ff",
+   twinkle:+(0.4+rand()*1.6).toFixed(2),phase:+(rand()*Math.PI*2).toFixed(3),
+   created_at:e.created_at,
+   open:{entry_id:e.id,title:titleLine(e.content),action:"open_knowledge_entry"}};
+ });
+ const dens=densityLevel(rows.length);
+ const brightest=stars.length?[...stars].sort((a,b)=>b.brightness-a.brightness)[0]:null;
+ const motionEnabled=(motion??true)&&!(reducedMotion??false);
+ return{ok:true as const,account_id:accountId,
+  scope:session.role==="admin"&&accountId!==session.userId?"admin_panel":"session_user",
+  stars,star_count:stars.length,total_count:rows.length,
+  truncated:rows.length>stars.length,edges,edge_count:edges.length,
+  density_level:dens.level,density_level_zh:dens.level_zh,growth_hint_zh:dens.hint_zh,
+  brightest_title:brightest?brightest.title:null,
+  motion_enabled:motionEnabled,
+  summary_zh:rows.length===0?dens.hint_zh:
+   `知识库星图 · ${rows.length} 颗知识星 · ${edges.length} 条星座连线 · ${dens.level_zh}——星星就是你的知识库，越用越亮越密，摸星直达知识`,
+  price:null,purchasable:false};
+}

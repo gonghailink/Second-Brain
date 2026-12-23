@@ -184,6 +184,17 @@ export function meterCapacityPool(input: {
     dominant_tie: dominantTiers.length > 1,
     dominant_used_bytes: used === 0 ? null : sortedUsed[0],
     dominant_margin_bytes: used === 0 ? null : sortedUsed[0] - sortedUsed[1],
+    // Margin bytes alone never said WHO is second or how close
+    // the lead is: name the distinct runner-up tiers (empty on
+    // a tie — no distinct second place; both zero tiers named
+    // when only one tier is used), their bytes, and the margin
+    // as a share of used. Empty pool null/[]/null, never fake 0.
+    runner_up_tiers: used === 0 ? []
+      : tierOrder.filter((k) => usedByTier[k] === sortedUsed[1] &&
+          !dominantTiers.includes(k)),
+    runner_up_used_bytes: used === 0 ? null : sortedUsed[1],
+    dominant_margin_share_of_used:
+      used === 0 ? null : (sortedUsed[0] - sortedUsed[1]) / used,
     repo_headroom: Math.max(POOL_MAX_REPOS - repoCount, 0),
     logical_vs_pool_ratio:
       logicalCommitted !== null ? logicalCommitted / POOL_FREE_BYTES : null,

@@ -67,6 +67,17 @@
     if(r.used_bytes===0?(r.dominant_used_bytes!==null||r.dominant_margin_bytes!==null):
        (r.dominant_used_bytes!==sortedUsed[0]||
         r.dominant_margin_bytes!==sortedUsed[0]-sortedUsed[1]))bad();
+    var wantRunner=r.used_bytes===0?[]:tiers.filter(function(k){
+      return u[k]===sortedUsed[1]&&wantTiers.indexOf(k)<0;});
+    if(!Array.isArray(r.runner_up_tiers)||
+       r.runner_up_tiers.length!==wantRunner.length||
+       r.runner_up_tiers.some(function(k,i){return k!==wantRunner[i];}))bad();
+    if(r.used_bytes===0?(r.runner_up_used_bytes!==null||
+         r.dominant_margin_share_of_used!==null):
+       (r.runner_up_used_bytes!==sortedUsed[1]||
+        typeof r.dominant_margin_share_of_used!=="number"||
+        Math.abs(r.dominant_margin_share_of_used-
+          (sortedUsed[0]-sortedUsed[1])/r.used_bytes)>1e-9))bad();
     var wantAdm=r.repo_count<1000&&r.headroom_bytes>=4*1024*1024&&r.ops_used_today<1000;
     if(r.admission_new_free_repo!==wantAdm)bad();
     var wantBlockers=[];
@@ -129,7 +140,7 @@
     var tiedTiers=r.dominant_tiers;
     var dominantLabel=r.dominant_tier===null?"暂无用量":
       tiedTiers.length>1?tiedTiers.map(function(k){return tierZh[k];}).join(" · ")+" 并列最大（各占已用 "+(r.used_share_by_tier[r.dominant_tier]*100).toFixed(1)+"%）":
-      tierZh[r.dominant_tier]+"（占已用 "+(r.used_share_by_tier[r.dominant_tier]*100).toFixed(1)+"% · 领先第二名 "+mb(r.dominant_margin_bytes)+"）";
+      tierZh[r.dominant_tier]+"（占已用 "+(r.used_share_by_tier[r.dominant_tier]*100).toFixed(1)+"% · 领先第二名"+r.runner_up_tiers.map(function(k){return tierZh[k];}).join(" · ")+" "+mb(r.dominant_margin_bytes)+" · 领先幅度占已用 "+(r.dominant_margin_share_of_used*100).toFixed(1)+"%）";
     var rows=[
       ["免费统一容量池",mb(r.pool_free_bytes)],
       ["已用（用量待用户仓接线）",mb(r.used_bytes)],

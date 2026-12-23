@@ -137,3 +137,33 @@ describe("capacity dominant margin backend truth (price=null, not deployed)", ()
     expect(empty.price).toBeNull();
   });
 });
+
+describe("capacity dominant margin runner-up named (price=null, not deployed)", () => {
+  it("runner-up tiers/bytes + margin share; tie no distinct runner-up; empty null", () => {
+    const solo = meterCapacityPool({ repos: [
+      { tier: "free", usedBytes: MiB }, { tier: "expanded", usedBytes: 8 * MiB },
+      { tier: "admin", usedBytes: 3 * MiB },
+    ], opsUsedToday: 0 }) as any;
+    expect(solo.runner_up_tiers).toEqual(["admin"]);
+    expect(solo.runner_up_used_bytes).toBe(3 * MiB);
+    expect(solo.dominant_margin_share_of_used).toBeCloseTo(5 / 12, 12);
+    const only = meterCapacityPool({ repos: [
+      { tier: "free", usedBytes: 4 * MiB },
+    ], opsUsedToday: 0 }) as any;
+    expect(only.runner_up_tiers).toEqual(["expanded", "admin"]);
+    expect(only.runner_up_used_bytes).toBe(0);
+    expect(only.dominant_margin_share_of_used).toBe(1);
+    const tie = meterCapacityPool({ repos: [
+      { tier: "free", usedBytes: 4 * MiB }, { tier: "admin", usedBytes: 4 * MiB },
+      { tier: "expanded", usedBytes: MiB },
+    ], opsUsedToday: 0 }) as any;
+    expect(tie.runner_up_tiers).toEqual([]);
+    expect(tie.runner_up_used_bytes).toBe(4 * MiB);
+    expect(tie.dominant_margin_share_of_used).toBe(0);
+    const empty = meterCapacityPool({ repos: [], opsUsedToday: 0 }) as any;
+    expect(empty.runner_up_tiers).toEqual([]);
+    expect(empty.runner_up_used_bytes).toBeNull();
+    expect(empty.dominant_margin_share_of_used).toBeNull();
+    expect(empty.price).toBeNull();
+  });
+});

@@ -49,6 +49,7 @@ import { planWorksShelfFace } from "./membership-works-shelf-face-core";
 import { planCockpitStarfield } from "./cockpit-starfield-core";
 import { planCockpitLuxuryTypography } from "./cockpit-luxury-typography-core";
 import { planKnowledgeStarmapFace } from "./cockpit-knowledge-starmap-core";
+import { planCockpitMotionLight } from "./cockpit-motion-light-core";
 import { planCockpitLuxuryFrame } from "./cockpit-luxury-frame-core";
 import { planCockpitHologramBrain } from "./cockpit-hologram-brain-core";
 import { planCockpitLeftColumnStatus } from "./cockpit-left-column-status-core";
@@ -1818,6 +1819,18 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         return planKnowledgeStarmapFace(
           db, session, str(args[0], 128) || undefined,
           args[1] as never, args[2] as never);
+      },
+
+      // Motion light （动效光感）: light pulses flow along
+      // circuit paths between skeleton nodes; switchable,
+      // anti-dizzy caps, reduced-motion static. price=null.
+      cockpit_motion_light: async (...args: unknown[]) => {
+        ctxOf(args);
+        return planCockpitMotionLight({
+          density: (str(args[0], 16) || "luxury") as never,
+          motion: args[1] as never,
+          reducedMotion: args[2] as never,
+        });
       },
 
       // Luxury frame （奢侈边框光纹）: cyan circuit traces on

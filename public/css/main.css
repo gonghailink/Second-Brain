@@ -5300,3 +5300,19 @@
 /* 驾驶舱套餐区统一导航: 子面锚点芯片,主题变量,触控44px */
 .cockpit-package-nav{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
 .cockpit-package-nav a{display:inline-flex;align-items:center;min-height:44px;padding:6px 10px;border:1px solid var(--border,#ccc);border-radius:999px;color:var(--ink,inherit);text-decoration:none;font-size:13px}
+
+/* 套餐页卡片布局+移动端核查: 桌面三列、手机单列堆叠不横溢,
+   CTA触控44px,导航芯片手机横滑不占满屏。price=null不变。 */
+.package-page{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;min-width:0}
+.package-page>h3{grid-column:1/-1;margin:0}
+.package-card{border:1px solid var(--border,#ccc);border-radius:12px;padding:12px;min-width:0;overflow-wrap:anywhere}
+.package-card ul{margin:8px 0;padding-left:18px}
+.package-card button{min-height:44px;padding:10px 14px}
+@media (max-width: 640px){
+.package-page{grid-template-columns:1fr}
+.package-card{padding:10px}
+.package-card li{overflow-wrap:anywhere}
+.package-card button{width:100%;min-height:44px}
+.cockpit-package-nav{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:4px}
+.cockpit-package-nav a{flex:0 0 auto;white-space:nowrap}
+}

@@ -266,3 +266,22 @@ describe("数值配置批量路由时钟输出畸形fail-closed", () => {
     expect(h.saves).toHaveLength(1);
   });
 });
+
+describe("数值配置批量中文回执 (preview receipt zh)", () => {
+  it("preview receipt says not applied/not saved in Chinese, saves nothing", async () => {
+    const h = harness();
+    const r = await handleTierConfigAdminRoute(req({ ...batch, preview: true }), admin, h.deps);
+    expect(r.status).toBe(200);
+    const b: any = await r.json();
+    expect(b.preview.saved).toBe(false);
+    expect(b.preview.applied).toBe(false);
+    expect(b.preview.summary_zh).toContain("批量预览2项");
+    expect(b.preview.summary_zh).toContain("未生效");
+    expect(b.preview.summary_zh).toContain("未保存");
+    expect(b.preview.summary_zh).toContain("中级档·物联设备台数 5 改为 8");
+    expect(b.preview.summary_zh).toContain("价格未定不开售");
+    expect(b.preview.summary_zh).not.toMatch(/[A-Za-z]/);
+    expect(h.saves).toHaveLength(0);
+    expect(h.stored.version).toBe(0);
+  });
+});

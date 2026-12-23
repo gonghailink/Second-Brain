@@ -187,7 +187,17 @@ function previewZh(
   config: TierConfig,
   preview: { changes: Array<{ field: string; old_value: number | null; new_value: number | null }> },
 ) {
-  return { ...preview, changes: preview.changes.map((c) => zhChange(config, c)) };
+  const changes = preview.changes.map((c) => zhChange(config, c));
+  // Preview receipt in Chinese (批量中文回执): top-level summary
+  // says 未生效/未保存 so a preview is never mistaken for the
+  // applied receipt; saved/applied flags pin it machine-side too.
+  return {
+    ...preview,
+    changes,
+    saved: false,
+    applied: false,
+    summary_zh: `批量预览${changes.length}项（未生效，未保存）：${changes.map((c) => c.summary_zh).join("；")}；确认无误后提交生效，改数值不发版，价格未定不开售`,
+  };
 }
 // Batch apply receipt in Chinese listing every applied change
 // (from the actual audit tail, so order-independent safe order

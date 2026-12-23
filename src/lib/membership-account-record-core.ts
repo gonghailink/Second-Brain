@@ -1,7 +1,7 @@
 // Membership account record (掌舵人 2026-12-23 16:20):
 // every account carries a full queryable record — tier,
 // switches, orders, payments, upgrades/downgrades, capacity,
-// devices, data packs, expiry and renewals. Append-only
+// devices, data packs, groups, expiry and renewals. Append-only
 // ledger derived inside the payment-derived membership
 // system: the owner reads their own record, an admin audits
 // any account, everyone else is denied (fail-closed).
@@ -11,7 +11,7 @@ import { PACKAGE_FOUR_TIER_QUOTAS, planPackageFourTier, type PackageFourTierName
 
 export type AccountRecordEventKind =
   | "register" | "tier_change" | "switch" | "order" | "payment"
-  | "upgrade" | "downgrade" | "capacity" | "device" | "data_pack"
+  | "upgrade" | "downgrade" | "capacity" | "device" | "data_pack" | "group"
   | "expire" | "renew";
 
 export interface AccountRecordEvent {
@@ -27,7 +27,7 @@ export interface AccountRecordEvent {
 
 const KINDS: AccountRecordEventKind[] = [
   "register", "tier_change", "switch", "order", "payment",
-  "upgrade", "downgrade", "capacity", "device", "data_pack",
+  "upgrade", "downgrade", "capacity", "device", "data_pack", "group",
   "expire", "renew",
 ];
 const TIERS = Object.keys(PACKAGE_FOUR_TIER_QUOTAS) as PackageFourTierName[];
@@ -219,7 +219,7 @@ const kindShapeOk = (
     return isTier(tier) && tier !== prevTier && noOrderRef &&
       (rank(tier) > rank(prevTier) ? upExpiryOk : downExpiryOk(tier));
   if (kind === "data_pack" || kind === "switch" ||
-      kind === "capacity" || kind === "device")
+      kind === "capacity" || kind === "device" || kind === "group")
     return typeof detailZh === "string" && detailZh.trim().length > 0 &&
       noTierNoExpiry && noOrderRef;
   if (kind === "renew")
@@ -653,6 +653,36 @@ export function queryAccountRecord(
         ? `已连设备${deviceDistinct}台 · 配额${effDeviceQuota}台 · 超配额${deviceOverBy}台`
         : `已连设备${deviceDistinct}台 · 配额${effDeviceQuota}台 · 剩余${effDeviceQuota - deviceDistinct}台`,
   };
+  // Group usage vs effective group quota, same face as
+  // devices/data sources: matrix group chat is a paid switch
+  // (medium default 1 group, advanced 10, configurable) and
+  // effective_group_quota was exposed, but the ledger had no
+  // group row kind at all — how many groups the account
+  // actually built, duplicate rows, and overage once past
+  // grace (effective free 0) were invisible. Distinct group
+  // rows are the built groups; remaining/over read off the
+  // effective quota. Values stay configurable, never pinned.
+  const groups = events.filter((e) => e.kind === "group")
+    .map((e) => e.detail_zh);
+  const groupDistinct = new Set(groups).size;
+  const effGroupQuota = effectiveQuota.group_quota;
+  const groupOverBy = effGroupQuota === null ? 0
+    : Math.max(0, groupDistinct - effGroupQuota);
+  const groupUsage = {
+    groups,
+    group_event_count: groups.length,
+    group_distinct_count: groupDistinct,
+    group_duplicate_count: groups.length - groupDistinct,
+    group_quota_remaining: effGroupQuota === null ? null
+      : Math.max(0, effGroupQuota - groupDistinct),
+    group_over_quota: groupOverBy > 0,
+    group_over_by: groupOverBy,
+    group_usage_zh: effGroupQuota === null
+      ? `已建群${groupDistinct}个 · 配额不限`
+      : groupOverBy > 0
+        ? `已建群${groupDistinct}个 · 配额${effGroupQuota}个 · 超配额${groupOverBy}个`
+        : `已建群${groupDistinct}个 · 配额${effGroupQuota}个 · 剩余${effGroupQuota - groupDistinct}个`,
+  };
   // Switch/capacity record face, same derivation as data
   // packs/devices: those rows had summary faces, but switch
   // rows (the paid-switch core of membership) and capacity
@@ -974,6 +1004,7 @@ export function queryAccountRecord(
       data_packs: dataPacks,
       ...dataSourceUsage,
       ...deviceUsage,
+      ...groupUsage,
       ...switchCapacityRecord,
       ...tierMoveHistory,
       ...peakRecord,

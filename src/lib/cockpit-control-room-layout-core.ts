@@ -13,6 +13,7 @@ const PANELS = [
   { id: "market_panel", section_id: "cockpit-right-market", button_id: "cockpit-panel-btn-market", label_en: "Market", label_zh: "市场" },
   { id: "theme_panel", section_id: "cockpit-theme-skin", button_id: "cockpit-panel-btn-theme", label_en: "Theme", label_zh: "主题皮肤" },
   { id: "medal_panel", section_id: "cockpit-fleet-medal-rank", button_id: "cockpit-panel-btn-medals", label_en: "Medals", label_zh: "勋章军衔" },
+  { id: "nebula_panel", section_id: "cockpit-empty-nebula", button_id: "cockpit-panel-btn-nebula", label_en: "Nebula", label_zh: "空状态星云" },
 ] as const;
 
 export function planCockpitControlRoomLayout(opts: {

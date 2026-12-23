@@ -15,7 +15,8 @@ describe("cockpit control room single-face layout", () => {
       expect(r.center.ratio).toBe(1);
       expect(r.grid_template_columns).toBe("minmax(0,1fr)");
       expect(r.button_panels.map((p: any) => p.section_id)).toEqual([
-        "cockpit-left-column", "cockpit-right-market", "cockpit-theme-skin", "cockpit-fleet-medal-rank"]);
+        "cockpit-left-column", "cockpit-right-market", "cockpit-theme-skin", "cockpit-fleet-medal-rank", "cockpit-empty-nebula"]);
+      expect(r.panel_count).toBe(5);
       expect(r.button_panels.every((p: any) => p.default_open === false)).toBe(true);
       expect(r.max_open_panels).toBe(1);
       expect(r.button_min_touch_px).toBeGreaterThanOrEqual(44);
@@ -60,6 +61,10 @@ describe("cockpit control room single-face layout", () => {
     expect(wrap).toContain('id="cockpit-panel-btn-medals"');
     expect(wrap).toContain('aria-controls="cockpit-fleet-medal-rank"');
     expect(html.split('id="cockpit-fleet-medal-rank"').length).toBe(2);
+    expect(wrap).toContain('id="cockpit-panel-btn-nebula"');
+    expect(wrap).toContain('aria-controls="cockpit-empty-nebula"');
+    expect(wrap).toMatch(/id="cockpit-empty-nebula"[^>]*hidden/);
+    expect(html.split('id="cockpit-empty-nebula"').length).toBe(2);
     expect(wrap).toContain('aria-controls="cockpit-left-column"');
     expect(wrap).toContain('aria-controls="cockpit-right-market"');
     expect(wrap).toMatch(/id="cockpit-left-column"[^>]*hidden/);

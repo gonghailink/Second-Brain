@@ -14,6 +14,12 @@
       Array.isArray(p.particles) && p.particle_count === p.particles.length &&
       p.particle_count >= 1000 &&
       p.particle_spec && p.particle_spec.model === "particle_brain" &&
+      p.particle_spec.asset && p.particle_spec.asset.license === "CC0-1.0" &&
+      p.particle_spec.asset.base_removed === true && p.particle_spec.asset.pedestal === false &&
+      p.particle_spec.asset.sampled_points >= 3000 &&
+      p.particle_spec.asset.auto_twinkle && p.particle_spec.asset.auto_twinkle.auto === true &&
+      p.particle_spec.asset.auto_twinkle.mode === "breathing" &&
+      p.particle_spec.asset.auto_twinkle.per_particle_phase === true &&
       p.particle_spec.earth === false &&
       p.particle_spec.render && p.particle_spec.render.subject === "particles" &&
       p.particle_spec.render.light_ball === false &&
@@ -211,7 +217,7 @@
         var rx = px0 * cosY + pz0 * sinY;
         var rz = -px0 * sinY + pz0 * cosY;
         var depth = 0.55 + (rz / (bw * 0.9) + 0.5) * 0.65;
-        var tw2 = plan.motion && !reduced ? 0.75 + 0.25 * Math.sin(t * 2.4 + pt.phase) : 1;
+        var tw2 = plan.motion && !reduced ? 0.55 + 0.45 * Math.sin(t * 2.4 + pt.phase) : 1;
         var pscale = ex.particle_size_scale;
         ctx.globalAlpha = Math.max(ex.particle_alpha_floor, Math.min(ex.particle_alpha_cap, depth * tw2) * glow);
         ctx.fillStyle = pt.tint;

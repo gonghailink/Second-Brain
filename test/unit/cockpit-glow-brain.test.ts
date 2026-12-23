@@ -61,6 +61,18 @@ describe("cockpit glow brain center", () => {
     // particles are the subject, never a washed-out light ball
     expect(p.particle_spec.render.subject).toBe("particles");
     expect(p.particle_spec.render.light_ball).toBe(false);
+    // AI brain asset installed, base removed, auto-twinkle
+    expect(p.particle_spec.asset).toMatchObject({
+      license: "CC0-1.0", attribution_required: false,
+      base_removed: true, pedestal: false,
+    });
+    expect(p.particle_spec.asset.sampled_points).toBeGreaterThanOrEqual(3000);
+    expect(p.particle_spec.asset.dropped_base_vertices).toBeGreaterThan(500);
+    expect(p.particle_spec.asset.auto_twinkle).toMatchObject({
+      auto: true, mode: "breathing", per_particle_phase: true,
+    });
+    // no base slab: lowest particle stays above the cut plane
+    expect(Math.max(...p.particles.map((q) => q.y))).toBeLessThan(0.83);
     expect(p.particle_spec.render.halo_alpha_cap).toBeLessThanOrEqual(0.1);
     expect(p.particle_spec.render.fresnel_alpha_cap).toBeLessThanOrEqual(0.2);
     // glow capped, exposure down; brain 55-65% reveals title

@@ -4,6 +4,7 @@
 // nodes + synapse links with light pulses, colorful cyan/gold/
 // violet glow. No earth/globe anywhere. Pure config core;
 // canvas client renders only. price=null, not deployed.
+import { AI_BRAIN_ASSET, AI_BRAIN_POINTS } from "./cockpit-ai-brain-asset";
 export type GlowDensity = "basic" | "luxury";
 const NEURONS: Record<GlowDensity, number> = { basic: 42, luxury: 96 };
 const PARTICLES: Record<GlowDensity, number> = { basic: 2800, luxury: 7000 };
@@ -29,40 +30,20 @@ export interface BrainParticle {
 }
 const r4 = (v: number) => Math.round(v * 10000) / 10000;
 function brainParticles(count: number, rand: () => number): BrainParticle[] {
+  // Real AI brain asset surface (去底座粒子): sampled CC0 GLB
+  // vertices, cycled with sub-milli jitter; each point carries
+  // its own twinkle phase so the brain auto-flashes (自动闪烁).
   const out: BrainParticle[] = [];
+  const total = AI_BRAIN_POINTS.length / 3;
   for (let i = 0; i < count; i++) {
-    const pick = rand();
-    let x = 0.5, y = 0.5, z = 0;
-    let region: BrainParticle["region"] = "cerebrum";
-    if (pick < 0.88) {
-      const side = i % 2 === 0 ? -1 : 1;
-      const theta = rand() * Math.PI * 2;
-      const phi = Math.acos(2 * rand() - 1);
-      // 70% cortex shell, 30% inner volume
-      const shell = rand() < 0.7 ? 0.82 + rand() * 0.18 : Math.sqrt(rand()) * 0.82;
-      // cortex folds: ridged displacement by direction
-      const fold = 1 + 0.045 * Math.sin(theta * 7 + phi * 5) * Math.sin(phi * 9);
-      const rr = shell * fold;
-      x = 0.5 + side * 0.105 + Math.sin(phi) * Math.cos(theta) * rr * 0.185;
-      y = 0.47 + Math.cos(phi) * rr * 0.21;
-      z = Math.sin(phi) * Math.sin(theta) * rr;
-      // center fissure: no particle crosses the midline gap
-      if (Math.abs(x - 0.5) < 0.014) x = 0.5 + side * 0.014;
-    } else if (pick < 0.96) {
-      region = "cerebellum";
-      const theta = rand() * Math.PI * 2;
-      const phi = Math.acos(2 * rand() - 1);
-      const rr = 0.75 + rand() * 0.25;
-      x = 0.5 + Math.sin(phi) * Math.cos(theta) * rr * 0.13;
-      y = 0.71 + Math.cos(phi) * rr * 0.055 + 0.008 * Math.sin(theta * 12);
-      z = Math.sin(phi) * Math.sin(theta) * rr * 0.7 - 0.25;
-    } else {
-      region = "brainstem";
-      const t = rand();
-      x = 0.5 + (rand() - 0.5) * 0.035;
-      y = 0.66 + t * 0.2;
-      z = (rand() - 0.5) * 0.3 - 0.1;
-    }
+    const k = (i % total) * 3;
+    let x = AI_BRAIN_POINTS[k] / 1000 + (rand() - 0.5) * 0.004;
+    if (Math.abs(x - 0.5) < 0.014) x = 0.5 + (x >= 0.5 ? 0.014 : -0.014);
+    const y = AI_BRAIN_POINTS[k + 1] / 1000 + (rand() - 0.5) * 0.004;
+    const z = AI_BRAIN_POINTS[k + 2] / 1000;
+    const region: BrainParticle["region"] =
+      y > 0.72 && Math.abs(x - 0.5) < 0.05 ? "brainstem"
+      : y > 0.66 && z < -0.2 ? "cerebellum" : "cerebrum";
     out.push({
       x: r4(x), y: r4(y), z: r4(z),
       r: r4(0.6 + rand() * 1.3),
@@ -151,6 +132,16 @@ export function planCockpitGlowBrain(opts: {
     particle_count: PARTICLES[density],
     particle_spec: {
       model: "particle_brain" as const,
+      // Installed AI brain asset, base removed, auto-twinkle.
+      asset: {
+        ...AI_BRAIN_ASSET,
+        auto_twinkle: {
+          auto: true as const, mode: "breathing" as const,
+          per_particle_phase: true as const,
+          alpha_floor_ratio: 0.55, alpha_peak_ratio: 1,
+          reduced_motion_static: true as const,
+        },
+      },
       regions: ["cerebrum", "cerebellum", "brainstem"] as const,
       fissure_gap: 0.014, earth: false as const,
       // Particles ARE the subject (粒子替光球): halo/fresnel/

@@ -139,3 +139,43 @@ describe("tier-config admin face zh fields (frontend need not hardcode)", () => 
     expect(b.audit_latest).toMatchObject({ field: "medium:iot_device_quota", old_value: 5, new_value: 8 });
   });
 });
+
+describe("tier-config admin backend zh errors (no english-only reasons)", () => {
+  it("every refusal carries reason_zh chinese, reason code kept", async () => {
+    const h = harness();
+    const cases: Array<[Response, string]> = [
+      [await handleTierConfigAdminRoute(req("GET"), null, h.deps), "未登录"],
+      [await handleTierConfigAdminRoute(req("GET"), member, h.deps), "管理员"],
+      [await handleTierConfigAdminRoute(req("DELETE"), admin, h.deps), "方法"],
+      [await handleTierConfigAdminRoute(req("POST", { field: "medium:iot_device_quota", value: 8, reason: "x", expected_version: 7 }), admin, h.deps), "版本"],
+      [await handleTierConfigAdminRoute(req("POST", { field: "medium:nope", value: 8, reason: "x" }), admin, h.deps), "字段"],
+      [await handleTierConfigAdminRoute(req("POST", { field: "free:monthly_cents", value: 100, reason: "x" }), admin, h.deps), "免费档"],
+      [await handleTierConfigAdminRoute(req("POST", { field: "medium:iot_device_quota", value: 5, reason: "x" }), admin, h.deps), "未变化"],
+    ];
+    for (const [r, word] of cases) {
+      const b: any = await r.json();
+      expect(b.ok).toBe(false);
+      expect(typeof b.reason).toBe("string");
+      expect(b.reason_zh, b.reason).toContain(word);
+      expect(b.reason_zh).not.toMatch(/[a-z_]{4,}/);
+    }
+    expect(h.saves).toHaveLength(0);
+  });
+
+  it("face carries config_source_zh and audit_latest summary_zh in chinese", async () => {
+    const h = harness(null);
+    const b0: any = await (await handleTierConfigAdminRoute(req("GET"), admin, h.deps)).json();
+    expect(b0.config_source_zh).toContain("默认");
+    const r = await handleTierConfigAdminRoute(
+      req("POST", { field: "medium:iot_device_quota", value: 8, reason: "生态扩容", expected_version: 0 }),
+      admin, h.deps);
+    const b: any = await r.json();
+    expect(b.config_source_zh).toContain("已保存");
+    expect(b.audit_latest.summary_zh).toContain("中级档");
+    expect(b.audit_latest.summary_zh).toContain("物联设备台数");
+    expect(b.audit_latest.summary_zh).toContain("5");
+    expect(b.audit_latest.summary_zh).toContain("8");
+    expect(b.audit_latest.summary_zh).not.toContain("iot_device_quota");
+    expect(b.price).toBeNull();
+  });
+});

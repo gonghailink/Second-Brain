@@ -46,6 +46,36 @@ export interface TierConfigAdminDeps {
 
 const MAX_BODY_BYTES = 16384; // batch changes need headroom
 
+// Every refusal carries a Chinese reason_zh beside the stable
+// reason code, so the admin backend never shows English-only
+// errors to the operator (数值配置后台中文).
+const REASON_ZH: Record<string, string> = {
+  unauthorized: "未登录，不能修改档位数值",
+  admin_only: "只有管理员能修改档位数值",
+  method_not_allowed: "请求方法不对",
+  config_unavailable: "档位数值配置暂时读不到，未作修改",
+  config_invalid: "档位数值配置已损坏，拒绝覆盖，请先核查",
+  body_too_large: "提交内容太大",
+  body_invalid: "提交内容格式不对",
+  version_conflict: "配置版本已变化，请刷新后重试",
+  config_save_failed: "档位数值保存失败，未生效",
+  input_invalid: "提交内容不完整",
+  audit_attribution_required: "改动必须留痕，署名和理由不能为空",
+  audit_time_invalid: "改动时间不对",
+  unknown_field: "字段不存在，不能修改",
+  no_op: "数值未变化，不重复留痕",
+  free_tier_fixed_zero: "免费档月价固定为零，不能修改",
+  invalid_value: "数值不合法",
+  superset_monotonicity_broken: "高档数值不能低于低档",
+};
+function fail(status: number, reason: string, extra: object = {}): Response {
+  return json(status, {
+    ok: false, reason,
+    reason_zh: REASON_ZH[reason] ?? "档位数值修改被拒绝",
+    ...extra,
+  });
+}
+
 function json(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), {
     status,
@@ -82,11 +112,12 @@ function face(config: TierConfig, source: "stored" | "default") {
     ok: true,
     config,
     config_source: source,
+    config_source_zh: source === "stored" ? "已保存的配置" : "默认配置（尚未修改）",
     plan,
     admin_fields: adminFields,
     audit_count: config.audit.length,
     audit_latest: config.audit.length
-      ? { ...config.audit[config.audit.length - 1] }
+      ? auditLatestZh(config)
       : null,
     summary_zh: "四档数值可设置，改数值不发版；价格未定不开售",
     price: null,
@@ -95,49 +126,62 @@ function face(config: TierConfig, source: "stored" | "default") {
   };
 }
 
+function auditLatestZh(config: TierConfig) {
+  const a = config.audit[config.audit.length - 1];
+  const [tier, field] = a.field.split(":");
+  const tierZh = planPackageFourTierWithConfig(config).tiers
+    .find((t) => t.tier === tier)?.label_zh ?? "未知档位";
+  const fieldZh = ADMIN_FIELDS.find((f) => f.field === field)?.label_zh ?? "未知字段";
+  const fmt = (v: number | null) => (v === null ? "未定" : String(v));
+  return {
+    ...a,
+    summary_zh: `最近改动：${tierZh}·${fieldZh} ${fmt(a.old_value)} 改为 ${fmt(a.new_value)}，理由：${a.reason}`,
+  };
+}
+
 export async function handleTierConfigAdminRoute(
   request: Request,
   session: CockpitSession | null,
   deps: TierConfigAdminDeps,
 ): Promise<Response> {
-  if (!session) return json(401, { ok: false, reason: "unauthorized" });
+  if (!session) return fail(401, "unauthorized");
   const effective = deps.resolveEffectiveSession
     ? await deps.resolveEffectiveSession(session)
     : session;
-  if (!effective) return json(401, { ok: false, reason: "unauthorized" });
+  if (!effective) return fail(401, "unauthorized");
   if (effective.role !== "admin") {
-    return json(403, { ok: false, reason: "admin_only" });
+    return fail(403, "admin_only");
   }
   if (request.method !== "GET" && request.method !== "POST") {
-    return json(405, { ok: false, reason: "method_not_allowed" });
+    return fail(405, "method_not_allowed");
   }
 
   let stored: TierConfig | null;
   try {
     stored = await deps.loadConfig();
   } catch {
-    return json(503, { ok: false, reason: "config_unavailable" });
+    return fail(503, "config_unavailable");
   }
   const source = stored === null ? "default" : "stored";
   const config = stored ?? defaultTierConfig();
   if (!validateTierConfig(config).ok) {
     // Silent edit / corruption: refuse, never overwrite evidence.
-    return json(503, { ok: false, reason: "config_invalid" });
+    return fail(503, "config_invalid");
   }
   if (request.method === "GET") return json(200, face(config, source));
 
   const raw = await request.text();
   if (raw.length > MAX_BODY_BYTES) {
-    return json(413, { ok: false, reason: "body_too_large" });
+    return fail(413, "body_too_large");
   }
   let body: unknown;
   try {
     body = JSON.parse(raw);
   } catch {
-    return json(400, { ok: false, reason: "body_invalid" });
+    return fail(400, "body_invalid");
   }
   if (!body || typeof body !== "object" || Array.isArray(body)) {
-    return json(400, { ok: false, reason: "body_invalid" });
+    return fail(400, "body_invalid");
   }
   const keys = Object.keys(body as object).sort();
   // Batch retune (数值配置批量): {changes:[{field,value}],reason,
@@ -189,21 +233,19 @@ export async function handleTierConfigAdminRoute(
   // Exact shape: forged actor/at or any extra key refuses.
   if (keys.some((k) => !allowed.includes(k)) ||
       !["field", "reason", "value"].every((k) => keys.includes(k))) {
-    return json(400, { ok: false, reason: "body_invalid" });
+    return fail(400, "body_invalid");
   }
   const b = body as Record<string, unknown>;
   if (typeof b.field !== "string" || typeof b.reason !== "string" ||
       (b.value !== null && typeof b.value !== "number")) {
-    return json(400, { ok: false, reason: "body_invalid" });
+    return fail(400, "body_invalid");
   }
   if (b.expected_version !== undefined &&
       (!Number.isInteger(b.expected_version) || (b.expected_version as number) < 0)) {
-    return json(400, { ok: false, reason: "body_invalid" });
+    return fail(400, "body_invalid");
   }
   if (b.expected_version !== undefined && b.expected_version !== config.version) {
-    return json(409, {
-      ok: false, reason: "version_conflict", config_version: config.version,
-    });
+    return fail(409, "version_conflict", { config_version: config.version });
   }
 
   const result = adminSetTierValue(config, {
@@ -214,11 +256,11 @@ export async function handleTierConfigAdminRoute(
     at: deps.now ? deps.now() : new Date().toISOString(),
     reason: b.reason,
   });
-  if (!result.ok) return json(400, { ok: false, reason: result.reason });
+  if (!result.ok) return fail(400, result.reason);
   try {
     await deps.saveConfig(result.config);
   } catch {
-    return json(503, { ok: false, reason: "config_save_failed" });
+    return fail(503, "config_save_failed");
   }
   return json(200, face(result.config, "stored"));
 }

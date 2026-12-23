@@ -10,6 +10,10 @@
       p.center.x === 0.5 && p.center.y === 0.5 &&
       Array.isArray(p.neurons) && Array.isArray(p.synapses) &&
       p.neuron_count === p.neurons.length &&
+      Array.isArray(p.particles) && p.particle_count === p.particles.length &&
+      p.particle_count >= 1000 &&
+      p.particle_spec && p.particle_spec.model === "particle_brain" &&
+      p.particle_spec.earth === false &&
       p.brain && p.brain.hemispheres === 2 &&
       p.brain.fresnel && p.brain.fresnel.model === "fresnel_rim" &&
       p.brain.fresnel.exponent >= 2 && p.brain.fresnel.exponent <= 3 &&
@@ -95,6 +99,27 @@
         ctx.shadowBlur = 26 * glow * fr.intensity;
         ctx.stroke(); ctx.shadowBlur = 0;
       });
+      // 7000-particle brain: additive glowing points, slow yaw
+      // sway gives depth; z drives size/alpha. fillRect for perf,
+      // no per-particle shadow (halo+fresnel carry the glow).
+      var yaw = plan.motion && !reduced ? Math.sin(t * 0.35) * 0.38 : 0.18;
+      var cosY = Math.cos(yaw), sinY = Math.sin(yaw);
+      ctx.globalCompositeOperation = "lighter";
+      for (var pi = 0; pi < plan.particles.length; pi++) {
+        var pt = plan.particles[pi];
+        var px0 = (pt.x - 0.5) * bw * 1.9;
+        var pz0 = pt.z * bw * 0.55;
+        var rx = px0 * cosY + pz0 * sinY;
+        var rz = -px0 * sinY + pz0 * cosY;
+        var depth = 0.55 + (rz / (bw * 0.9) + 0.5) * 0.65;
+        var tw2 = plan.motion && !reduced ? 0.75 + 0.25 * Math.sin(t * 2.4 + pt.phase) : 1;
+        ctx.globalAlpha = Math.min(1, depth * tw2) * glow;
+        ctx.fillStyle = pt.tint;
+        var sz = pt.r * depth * 1.5;
+        ctx.fillRect(cx + rx - sz / 2, cy + (pt.y - 0.5) * bh * 1.9 - sz / 2, sz, sz);
+      }
+      ctx.globalCompositeOperation = "source-over";
+      ctx.globalAlpha = 1;
       // synapse links with travelling light pulses
       var pos = plan.neurons.map(function (n) {
         return { x: cx + (n.x - 0.5) * bw * 1.9, y: cy + (n.y - 0.5) * bh * 1.9 };

@@ -52,6 +52,32 @@ describe("cockpit glow brain center", () => {
     if (!b.ok) throw new Error("plan failed");
     expect(b.brain.fresnel.layers).toBeLessThan(f.layers);
   });
+  it("7000-particle brain coordinates form the shape, no earth", () => {
+    const p = planCockpitGlowBrain({});
+    if (!p.ok) throw new Error("plan failed");
+    expect(p.particle_count).toBe(7000);
+    expect(p.particles).toHaveLength(7000);
+    expect(p.particle_spec).toMatchObject({ model: "particle_brain", earth: false });
+    const regions = new Set(p.particles.map((q) => q.region));
+    expect(regions).toEqual(new Set(["cerebrum", "cerebellum", "brainstem"]));
+    for (const q of p.particles) {
+      expect(q.x).toBeGreaterThan(0.1); expect(q.x).toBeLessThan(0.9);
+      expect(q.y).toBeGreaterThan(0.15); expect(q.y).toBeLessThan(0.92);
+      expect(q.z).toBeGreaterThanOrEqual(-1.1); expect(q.z).toBeLessThanOrEqual(1.1);
+      if (q.region === "cerebrum")
+        expect(Math.abs(q.x - 0.5)).toBeGreaterThanOrEqual(0.0139);
+    }
+    const left = p.particles.filter((q) => q.x < 0.5).length;
+    expect(left).toBeGreaterThan(2800); expect(left).toBeLessThan(4200);
+    const b = planCockpitGlowBrain({ density: "basic" });
+    if (!b.ok) throw new Error("plan failed");
+    expect(b.particle_count).toBe(2800);
+    // deterministic: same seed, same coordinates
+    const p2 = planCockpitGlowBrain({});
+    if (!p2.ok) throw new Error("plan failed");
+    expect(p2.particles[0]).toEqual(p.particles[0]);
+    expect(p2.particles[6999]).toEqual(p.particles[6999]);
+  });
   it("tamper inputs rejected named", () => {
     expect(planCockpitGlowBrain({ density: "earth" as never }))
       .toMatchObject({ ok: false, reason: "unknown_density", price: null });

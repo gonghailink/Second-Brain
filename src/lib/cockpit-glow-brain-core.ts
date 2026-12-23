@@ -6,6 +6,7 @@
 // canvas client renders only. price=null, not deployed.
 export type GlowDensity = "basic" | "luxury";
 const NEURONS: Record<GlowDensity, number> = { basic: 42, luxury: 96 };
+const PARTICLES: Record<GlowDensity, number> = { basic: 2800, luxury: 7000 };
 const TINTS = ["#22d3ee", "#fbbf24", "#a78bfa", "#34d399", "#f0abfc"] as const;
 function seedHash(seed: string): number {
   let h = 2166136261;
@@ -18,6 +19,60 @@ function rng(seed: string) {
 }
 export interface Neuron { id: number; x: number; y: number; r: number; tint: string; phase: number; hemi: "left" | "right" }
 export interface Synapse { from: number; to: number; strength: number; pulse_speed: number }
+// Particle brain coordinates (粒子大脑 2026-12-23): 7000 points
+// (luxury) forming the brain shape itself — cerebrum twin
+// hemispheres with cortex-fold displacement + center fissure,
+// cerebellum, brainstem. x/y normalized 0..1, z depth -1..1.
+export interface BrainParticle {
+  x: number; y: number; z: number; r: number; tint: string;
+  phase: number; region: "cerebrum" | "cerebellum" | "brainstem";
+}
+const r4 = (v: number) => Math.round(v * 10000) / 10000;
+function brainParticles(count: number, rand: () => number): BrainParticle[] {
+  const out: BrainParticle[] = [];
+  for (let i = 0; i < count; i++) {
+    const pick = rand();
+    let x = 0.5, y = 0.5, z = 0;
+    let region: BrainParticle["region"] = "cerebrum";
+    if (pick < 0.88) {
+      const side = i % 2 === 0 ? -1 : 1;
+      const theta = rand() * Math.PI * 2;
+      const phi = Math.acos(2 * rand() - 1);
+      // 70% cortex shell, 30% inner volume
+      const shell = rand() < 0.7 ? 0.82 + rand() * 0.18 : Math.sqrt(rand()) * 0.82;
+      // cortex folds: ridged displacement by direction
+      const fold = 1 + 0.045 * Math.sin(theta * 7 + phi * 5) * Math.sin(phi * 9);
+      const rr = shell * fold;
+      x = 0.5 + side * 0.105 + Math.sin(phi) * Math.cos(theta) * rr * 0.185;
+      y = 0.47 + Math.cos(phi) * rr * 0.21;
+      z = Math.sin(phi) * Math.sin(theta) * rr;
+      // center fissure: no particle crosses the midline gap
+      if (Math.abs(x - 0.5) < 0.014) x = 0.5 + side * 0.014;
+    } else if (pick < 0.96) {
+      region = "cerebellum";
+      const theta = rand() * Math.PI * 2;
+      const phi = Math.acos(2 * rand() - 1);
+      const rr = 0.75 + rand() * 0.25;
+      x = 0.5 + Math.sin(phi) * Math.cos(theta) * rr * 0.13;
+      y = 0.71 + Math.cos(phi) * rr * 0.055 + 0.008 * Math.sin(theta * 12);
+      z = Math.sin(phi) * Math.sin(theta) * rr * 0.7 - 0.25;
+    } else {
+      region = "brainstem";
+      const t = rand();
+      x = 0.5 + (rand() - 0.5) * 0.035;
+      y = 0.66 + t * 0.2;
+      z = (rand() - 0.5) * 0.3 - 0.1;
+    }
+    out.push({
+      x: r4(x), y: r4(y), z: r4(z),
+      r: r4(0.6 + rand() * 1.3),
+      tint: TINTS[Math.floor(rand() * TINTS.length)],
+      phase: r4(rand() * Math.PI * 2),
+      region,
+    });
+  }
+  return out;
+}
 export function planCockpitGlowBrain(opts: {
   density?: GlowDensity; motion?: boolean; reducedMotion?: boolean; seed?: string;
 } = {}) {
@@ -92,6 +147,13 @@ export function planCockpitGlowBrain(opts: {
     },
     neurons, synapses,
     neuron_count: neurons.length, synapse_count: synapses.length,
+    particles: brainParticles(PARTICLES[density], rand),
+    particle_count: PARTICLES[density],
+    particle_spec: {
+      model: "particle_brain" as const,
+      regions: ["cerebrum", "cerebellum", "brainstem"] as const,
+      fissure_gap: 0.014, earth: false as const,
+    },
     motion: motionOn,
   };
 }

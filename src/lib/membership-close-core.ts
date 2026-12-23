@@ -17,6 +17,8 @@ import { evaluateProgressRecordAcceptance } from "./progress-record-acceptance-c
 import { planPackageClose } from "./package-close-core";
 import { evaluateRevenueTotalAcceptance, planRevenueTotalAcceptance } from "./revenue-total-acceptance-core";
 import { planMembershipCockpitCloseCheck } from "./membership-cockpit-close-check-core";
+import { planRevenueSameLedger } from "./revenue-same-ledger-core";
+import { planRevenueRenewalLedger } from "./revenue-renewal-ledger-core";
 
 const PENDING = ["final_price", "payment_opening", "deployment"];
 
@@ -56,6 +58,12 @@ export function evaluateMembershipClose(
     survival_reserve_units: 17.2, owner_living_units: 8.6, cashout_units: 0,
   });
   const ops = planMembershipCockpitCloseCheck(backends);
+  // 真跑补核: same-ledger 12-month and renewal 24-month
+  // monthly faces landed after this verdict; without truly
+  // running them here their regression would not fail the
+  // membership total (canonical samples, transactions=0).
+  const sameLedger = planRevenueSameLedger();
+  const renewalLedger = planRevenueRenewalLedger();
   const checks = [
     {
       name: "package_final_aligned",
@@ -81,7 +89,9 @@ export function evaluateMembershipClose(
         JSON.stringify(revPlan.pending) === JSON.stringify(PENDING) &&
         JSON.stringify(pkgClose.pending) === JSON.stringify(PENDING) &&
         JSON.stringify(revTotal.pending) === JSON.stringify(PENDING) &&
-        JSON.stringify(revTotalEval.pending) === JSON.stringify(PENDING),
+        JSON.stringify(revTotalEval.pending) === JSON.stringify(PENDING) &&
+        JSON.stringify(sameLedger.pending) === JSON.stringify(PENDING) &&
+        JSON.stringify(renewalLedger.pending) === JSON.stringify(PENDING),
     },
     {
       name: "no_face_claims_purchasable_or_deployed",
@@ -91,7 +101,8 @@ export function evaluateMembershipClose(
         prog.deployed === false &&
         pkgClose.purchasable === false && pkgClose.deployed === false &&
         revTotal.purchasable === false && revTotalEval.purchasable === false &&
-        ops.purchasable === false && ops.deployed === false,
+        ops.purchasable === false && ops.deployed === false &&
+        sameLedger.purchasable === false && renewalLedger.purchasable === false,
     },
     {
       name: "package_close_aligned",
@@ -128,12 +139,27 @@ export function evaluateMembershipClose(
         ops.summary.membership_ops_total > 0,
     },
     {
+      name: "revenue_monthly_ledgers_accepted",
+      pass:
+        sameLedger.accepted && renewalLedger.accepted &&
+        sameLedger.months.length === 12 && renewalLedger.months.length === 24 &&
+        sameLedger.totals.deferred_end_units === 0 &&
+        renewalLedger.totals.deferred_end_units === 0 &&
+        Math.abs(sameLedger.totals.cash_units - sameLedger.totals.recognized_units - sameLedger.totals.refunded_units) < 1e-3 &&
+        Math.abs(renewalLedger.totals.cash_units - renewalLedger.totals.recognized_units - renewalLedger.totals.refunded_units) < 1e-3 &&
+        sameLedger.derived_allocation.cashout_units === 0 &&
+        renewalLedger.derived_allocation.cashout_units === 0 &&
+        sameLedger.sellable === 0 && sameLedger.transactions === 0 && sameLedger.cost_exposed === false &&
+        renewalLedger.sellable === 0 && renewalLedger.transactions === 0 && renewalLedger.cost_exposed === false,
+    },
+    {
       name: "price_null_sellable_zero",
       pass:
         pkg.price === null && copy.price === null && rev.price === null &&
         prog.price === null && prog.sellable === 0 &&
         pkgClose.price === null && revTotal.price === null &&
-        revTotalEval.price === null && ops.price === null && ops.sellable === 0,
+        revTotalEval.price === null && ops.price === null && ops.sellable === 0 &&
+        sameLedger.price === null && renewalLedger.price === null,
     },
   ];
   const pass = checks.every((c) => c.pass);

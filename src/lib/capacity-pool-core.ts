@@ -575,6 +575,39 @@ export function meterCapacityPool(input: {
         ? Math.max(repoCount - Math.ceil(poolMaxRepos * poolWarnRatio), 0) /
           (poolMaxRepos - Math.ceil(poolMaxRepos * poolWarnRatio)) : 0,
     ),
+    // Most-consumed named, but least-consumed buffer leg was
+    // invisible (which leg still has the widest buffer, tie
+    // pool/ops/repos): min consumed share among buffer>0 legs,
+    // no-early legs excluded; all no-early honest null/null.
+    warn_buffer_least_consumed_leg: (() => {
+      const c = ([
+        ["pool", poolFreeBytes - Math.ceil(poolFreeBytes * poolWarnRatio) > 0
+          ? Math.max(used - Math.ceil(poolFreeBytes * poolWarnRatio), 0) /
+            (poolFreeBytes - Math.ceil(poolFreeBytes * poolWarnRatio)) : null],
+        ["ops", poolFreeOpsPerDay - Math.ceil(poolFreeOpsPerDay * poolWarnRatio) > 0
+          ? Math.max(ops - Math.ceil(poolFreeOpsPerDay * poolWarnRatio), 0) /
+            (poolFreeOpsPerDay - Math.ceil(poolFreeOpsPerDay * poolWarnRatio)) : null],
+        ["repos", poolMaxRepos - Math.ceil(poolMaxRepos * poolWarnRatio) > 0
+          ? Math.max(repoCount - Math.ceil(poolMaxRepos * poolWarnRatio), 0) /
+            (poolMaxRepos - Math.ceil(poolMaxRepos * poolWarnRatio)) : null],
+      ] as const).filter((x): x is readonly [string, number] => x[1] !== null);
+      return c.length === 0 ? null
+        : c.reduce((a, b) => (b[1] < a[1] ? b : a))[0];
+    })(),
+    warn_buffer_least_consumed_share: (() => {
+      const c = [
+        poolFreeBytes - Math.ceil(poolFreeBytes * poolWarnRatio) > 0
+          ? Math.max(used - Math.ceil(poolFreeBytes * poolWarnRatio), 0) /
+            (poolFreeBytes - Math.ceil(poolFreeBytes * poolWarnRatio)) : null,
+        poolFreeOpsPerDay - Math.ceil(poolFreeOpsPerDay * poolWarnRatio) > 0
+          ? Math.max(ops - Math.ceil(poolFreeOpsPerDay * poolWarnRatio), 0) /
+            (poolFreeOpsPerDay - Math.ceil(poolFreeOpsPerDay * poolWarnRatio)) : null,
+        poolMaxRepos - Math.ceil(poolMaxRepos * poolWarnRatio) > 0
+          ? Math.max(repoCount - Math.ceil(poolMaxRepos * poolWarnRatio), 0) /
+            (poolMaxRepos - Math.ceil(poolMaxRepos * poolWarnRatio)) : null,
+      ].filter((x): x is number => x !== null);
+      return c.length === 0 ? null : Math.min(...c);
+    })(),
     // Exhausted legs named, but buffer-zone legs (past warn,
     // below full) and untouched legs were invisible: partial
     // reads same as exhausted in past-leg lists. Untouched =

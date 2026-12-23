@@ -12,8 +12,8 @@ import {
 // Tier sku = tier:<tier> (flexible-pricing leg naming). Price
 // unset (monthly_cents null) rejects ORDER_PRICE_PENDING with
 // no order row; admin-set price walks the order gate (owned /
-// dedup) and still rejects ORDER_NOT_SELLABLE sellable=0 —
-// real channel stays closed, price=null, nothing written.
+// dedup) and lands a pending order row — sellable=0 keeps the
+// real payment channel closed, price=null, purchasable=false.
 const member = { userId: "usr-m", role: "member" as const, exp: 1_900_000_000 };
 const admin = { userId: "usr-a", role: "admin" as const, exp: 1_900_000_000 };
 
@@ -82,19 +82,19 @@ describe("package page order entry -> place_order gate", () => {
     expect(writes).toHaveLength(0);
   });
 
-  it("price set: walks gate, sellable=0 still rejects real channel, no write", async () => {
+  it("price set: lands pending order, sellable=0 keeps payment closed", async () => {
     const { b, writes } = backend(pricedJson(1200));
     const r: any = await b.place_order("tier:entry", { session: member });
-    expect(r.ok).toBe(false);
-    expect(r.code).toBe("ORDER_NOT_SELLABLE");
-    expect(r.reason).toBe("sellable_off");
+    expect(r.ok).toBe(true);
+    expect(r.code).toBe("ORDER_PENDING_CREATED");
+    expect(r.status).toBe("pending");
     expect(r.tier).toBe("entry");
     expect(r.configured_monthly_cents).toBe(1200);
     expect(r.sellable).toBe(0);
     expect(r.purchasable).toBe(false);
     expect(r.price).toBeNull();
-    expect(r.order_id).toBeNull();
-    expect(writes).toHaveLength(0);
+    expect(r.order_id).toBeTruthy();
+    expect(writes.some((w) => w.includes("INSERT INTO membership_orders"))).toBe(true);
   });
 
   it("already at/above tier rejected already_owned even when priced; free/unknown tier sku rejected", async () => {

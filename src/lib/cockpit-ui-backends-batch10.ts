@@ -545,8 +545,9 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
       // unknown/junk skus reject ORDER_UNKNOWN_SKU before any D1
       // read, already-owned members reject ORDER_ALREADY_OWNED
       // (admin direct-through falls to price_pending, docs parity).
-      // No order row is created and nothing is written; real order
-      // creation stays behind pricing + 掌舵人点头 (reserved).
+      // Feature skus never land a row (price pending); tier skus
+      // with admin-set price land a pending row, payment stays
+      // behind sellable + 掌舵人点头 (reserved).
       place_order: async (...args: unknown[]) => {
         const { session } = ctxOf(args);
         const sku = str(args[0]);
@@ -570,8 +571,8 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         // Price unset (monthly_cents null) rejects
         // ORDER_PRICE_PENDING, no order row; price set walks
         // the gate (already at/above tier, fresh-pending dedup)
-        // and still rejects ORDER_NOT_SELLABLE — sellable=0,
-        // real channel closed until 掌舵人 opens payment.
+        // then lands a pending order row; sellable=0 keeps the
+        // real payment channel closed until 掌舵人 opens it.
         // Corrupt config fails closed, never invents a price.
         // Data-pack single-buy gate (数据包单独购买): page
         // rows carry order_sku pack:<key> from the pricing
@@ -661,7 +662,58 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
               price: null,
             };
           }
-          return tierReject("sellable_off", "ORDER_NOT_SELLABLE", "该套餐暂未开放购买", cents);
+          // 落单写入: price set lands a pending order row (待付单)
+          // before the sellable gate — dedup/expire/my_orders read
+          // this table, which nobody wrote before. sellable=0 keeps
+          // payment closed (purchasable=false, price=null,
+          // price_cents CHECK NULL); the row expires in 30min via
+          // the existing sweep. INSERT..WHERE NOT EXISTS makes the
+          // dedup atomic against double-click races.
+          const now = Date.now();
+          const orderId = crypto.randomUUID();
+          const ins = await db
+            .prepare(
+              `INSERT INTO membership_orders
+                 (id, user_id, feature_key, period, channel, status,
+                  price_cents, sku, provider, idempotency_key,
+                  created_at, expires_at)
+               SELECT ?, ?, ?, ?, ?, 'pending', NULL, ?, '', ?, ?, ?
+                WHERE NOT EXISTS (
+                  SELECT 1 FROM membership_orders
+                   WHERE user_id = ? AND sku = ? AND status = 'pending'
+                     AND created_at > ?)`,
+            )
+            .bind(orderId, session.userId, sku, "month", "", sku,
+              `place:${orderId}`, now, now + PENDING_ORDER_TTL_MS,
+              session.userId, sku, now - PENDING_ORDER_TTL_MS)
+            .run();
+          if ((ins as { meta?: { changes?: number } }).meta?.changes === 0) {
+            const raced = (await freshPendingBySku(session.userId)).get(sku);
+            if (raced) {
+              return {
+                ok: true, duplicate: true, duplicate_reason: "pending_exists",
+                code: "ORDER_PENDING_EXISTS", message: "已有待支付订单，不重复下单",
+                sku, tier, configured_monthly_cents: cents, sellable: 0,
+                purchasable: false, order_id: raced.id, status: "pending",
+                pending_expires_at: raced.created_at + PENDING_ORDER_TTL_MS,
+                price: null,
+              };
+            }
+            return tierReject("sellable_off", "ORDER_NOT_SELLABLE", "该套餐暂未开放购买", cents);
+          }
+          const eventId = await writeEvent(session.userId, session.userId, "", "membership_order_created", {
+            order_id: orderId, sku, tier, configured_monthly_cents: cents,
+            sellable: 0, price: null,
+          });
+          return {
+            ok: true, duplicate: false,
+            code: "ORDER_PENDING_CREATED",
+            message: "待支付订单已创建，支付暂未开放",
+            sku, tier, configured_monthly_cents: cents, sellable: 0,
+            purchasable: false, order_id: orderId, status: "pending",
+            pending_expires_at: now + PENDING_ORDER_TTL_MS,
+            event_id: eventId, price: null,
+          };
         }
         if (!sku || (!ADVANCED.has(sku) && !BASIC.has(sku) && !BUNDLES.has(sku))) {
           return reject("unknown_sku", "ORDER_UNKNOWN_SKU", "套餐不存在");

@@ -232,6 +232,15 @@ export function planPackagePage(input: PackagePageInput = {}) {
     recommended_tier_zh: cards.find((c) => c.recommended)
       ? `推荐套餐：${cards.find((c) => c.recommended)!.label_zh}`
       : null,
+    // Next tier was named nowhere: a free user is recommended
+    // medium yet the adjacent entry tier never appears as the
+    // upgrade path, and advanced gets no "already highest".
+    // Derive from card order single source; entitlement only,
+    // so invalid config still names it.
+    next_tier: cards[current_index + 1]?.tier ?? null,
+    next_tier_zh: cards[current_index + 1]
+      ? `下一档：${cards[current_index + 1].label_zh}`
+      : "已是最高档",
     cards,
     annual: plan.config_valid ? planTierPricingTable().annual : null,
     // 四档时效 (月付/三个月付/半年付/年付) from the pricing

@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { planCockpitFullscreenNav } from "../../src/lib/cockpit-fullscreen-nav-core";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 
 describe("cockpit fullscreen nav", () => {
   it("whole screen hologram, nav floats on top", () => {
@@ -11,6 +13,8 @@ describe("cockpit fullscreen nav", () => {
     expect(r.fullscreen.border_radius_px).toBe(0);
     expect(r.fullscreen.padding_px).toBe(0);
     expect(r.fullscreen.gap_px).toBe(0);
+    expect(r.fullscreen.edge_to_edge).toBe(true);
+    expect(r.fullscreen.inset_px).toBe(0);
     expect(r.nav.position).toBe("fixed");
     expect(r.nav.min_touch_px).toBeGreaterThanOrEqual(44);
     expect(r.nav.pointer_events_container).toBe("none");
@@ -32,5 +36,13 @@ describe("cockpit fullscreen nav", () => {
   it("garbage rejected", () => {
     expect(planCockpitFullscreenNav({ density: "ultra" as never }).ok).toBe(false);
     expect(planCockpitFullscreenNav({ motion: "yes" as never }).ok).toBe(false);
+  });
+  it("client fetches real endpoint and CSS clears container inset", () => {
+    const js = readFileSync(join(process.cwd(), "public/js/cockpit-fullscreen-nav.js"), "utf8");
+    expect(js).toContain('"/cockpit/api/call"');
+    expect(js).not.toContain('"/api/cockpit-ui"');
+    const css = readFileSync(join(process.cwd(), "public/css/main.css"), "utf8");
+    expect(css).toContain("body.cockpit-fullscreen-nav #recall-messages{padding:0;gap:0}");
+    expect(css).toContain("#cockpit-control-room[data-fullscreen-nav]{width:100dvw;height:100dvh");
   });
 });

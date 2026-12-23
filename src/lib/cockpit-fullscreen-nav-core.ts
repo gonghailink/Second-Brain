@@ -31,7 +31,7 @@ export function planCockpitFullscreenNav(opts: {
       breakout_margin: "calc(50% - 50dvw)",
       border_radius_px: 0, padding_px: 0, margin_bottom_px: 0,
       gap_px: 0, grid_template_rows: "minmax(0,1fr)",
-      brain_inset: 0,
+      brain_inset: 0, edge_to_edge: true, inset_px: 0,
     },
     // Navigation floats above the hologram, never in layout:
     // top glass bar + bottom panel row, safe-area aware.

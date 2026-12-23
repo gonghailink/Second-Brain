@@ -11,6 +11,7 @@
     var f = r.fullscreen, n = r.nav;
     if (!f || f.width !== "100dvw" || f.height !== "100dvh") return false;
     if (f.border_radius_px !== 0 || f.padding_px !== 0 || f.gap_px !== 0) return false;
+    if (f.edge_to_edge !== true || f.inset_px !== 0 || f.brain_inset !== 0) return false;
     if (!n || n.position !== "fixed" || n.min_touch_px < 44) return false;
     if (n.pointer_events_container !== "none" || n.pointer_events_nav !== "auto") return false;
     if (!(n.glass_blur_px >= 4 && n.glass_blur_px <= 24)) return false;
@@ -31,7 +32,7 @@
   }
   function boot() {
     var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    fetch("/api/cockpit-ui", {
+    fetch("/cockpit/api/call", {
       method: "POST", headers: { "content-type": "application/json" },
       body: JSON.stringify({ column: "membership-switch", method: "cockpit_fullscreen_nav",
         args: ["luxury", true, !!reduced] }),

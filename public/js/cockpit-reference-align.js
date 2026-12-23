@@ -138,7 +138,7 @@
   }
   function load() {
     var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    fetch("/api/cockpit-ui", {
+    fetch("/cockpit/api/call", {
       method: "POST", headers: { "content-type": "application/json" },
       body: JSON.stringify({ column: "membership-switch", method: "cockpit_reference_align",
         args: ["luxury", true, !!reduced, window.innerWidth || 1440] }),

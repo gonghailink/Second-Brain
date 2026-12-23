@@ -106,7 +106,7 @@
     return changed;
   }
   function load() {
-    fetch("/api/cockpit-ui", {
+    fetch("/cockpit/api/call", {
       method: "POST", headers: { "content-type": "application/json" },
       body: JSON.stringify({ column: "membership-switch",
         method: "cockpit_en_labels", args: [locale()] }),

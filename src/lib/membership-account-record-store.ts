@@ -259,3 +259,40 @@ export async function recordDataPackReclaim(
     at: input.at, detailZh: input.detailZh,
   });
 }
+
+// Membership cancel-restore record: the ledger face must show
+// the tier coming back inside the 30-day window, same single
+// write path. Detail names the cancel audit event so a later
+// cancel/restore cycle is a new row; a ledger already at or
+// above the restored tier (grant truth ahead) records a
+// capacity note instead of a shape-invalid upgrade.
+export async function recordMembershipRestore(
+  db: LedgerDb,
+  input: { accountId: string; tier: string; at: string; cancelEventId: string },
+) {
+  const opened = await ensureRegistered(db, input.accountId, input.at);
+  if (!opened.ok) return opened;
+  const rows = await loadRows(db, input.accountId);
+  const detail = `取消恢复·30天内恢复至${input.tier}·取消事件${input.cancelEventId}`;
+  if (rows.some((r) => r.detail_zh === detail))
+    return { ok: true as const, duplicate: true, price: null };
+  const order = ["free", "entry", "medium", "advanced"];
+  const current = [...rows].reverse().find((r) => r.tier)?.tier ?? "free";
+  // Restore hands back the term already paid for: the last
+  // expiry the chain carried before the cancel downgrade.
+  // No live term on the chain -> capacity note, never an
+  // invented expiry (upgrade shape requires a future term).
+  const term = [...rows].reverse().find((r) => r.expires_at)?.expires_at ?? null;
+  const liveTerm = term && Date.parse(term) > Date.parse(input.at) ? term : null;
+  const move = order.indexOf(current) >= order.indexOf(input.tier) || !liveTerm
+    ? await appendAccountRecordEvent(db, {
+        accountId: input.accountId, kind: "capacity", at: input.at,
+        detailZh: detail,
+      })
+    : await appendAccountRecordEvent(db, {
+        accountId: input.accountId, kind: "upgrade", at: input.at,
+        tier: input.tier, detailZh: detail, expiresAt: liveTerm,
+      });
+  if (!move.ok) return move;
+  return { ok: true as const, duplicate: move.duplicate, price: null };
+}

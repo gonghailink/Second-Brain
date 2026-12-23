@@ -61,9 +61,11 @@ import {
   decideMarketingCopyCreate, planMarketingCopyFace,
   MARKETING_COPY_FEATURE,
 } from "./membership-marketing-copy-face-core";
-import { appendAccountRecordEvent, recordMembershipCancel, recordPaidTierGrant, recordRefundDowngrade, recordScheduledDowngrade } from "./membership-account-record-store";
+import { appendAccountRecordEvent, recordMembershipCancel, recordPaidTierGrant, recordRefundDowngrade, recordScheduledDowngrade, recordMembershipRestore } from "./membership-account-record-store";
 import { decideMembershipCancel } from "./membership-cancel-core";
 import { decideSanction, decideAppeal, decideAppealReview, deriveModerationState } from "./membership-moderation-core";
+import { decideMembershipRestore } from "./membership-cancel-restore-core";
+import {  } from "./membership-account-record-store";
 import { planPackageDetails } from "./package-details-core";
 import { planAnnualTerm } from "./annual-term-core";
 import { planPackageRevenueAudit } from "./package-revenue-audit-core";
@@ -2695,6 +2697,77 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
           })),
           export_available: true, data_deleted: false,
           price: null, purchasable: false,
+        };
+      },
+
+      // Cancel-restore enforcement （取消恢复执法）: the
+      // 30-day recoverable promise cancel_membership makes,
+      // actually enforced — read the newest cancel/restore
+      // audit row; inside the window re-grant exactly the
+      // switches cancel revoked (same entitlement truth
+      // can_use reads), quota returns to the cancelled tier,
+      // ledger records the upgrade. Already-restored (newest
+      // row is the restore), expired window, no cancel and
+      // admin are named rejects that write nothing.
+      restore_membership: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        if (session.role === "admin")
+          return { ok: false, reason: "admin_no_membership_to_restore", data_deleted: false, price: null, sellable: 0 };
+        const { results } = await db
+          .prepare(
+            `SELECT id, actor_id, target_user_id, workspace_id, event, payload, created_at
+               FROM admin_events
+              WHERE target_user_id = ?
+                AND event IN ('membership_cancelled', 'membership_restored')
+              ORDER BY created_at DESC, rowid DESC
+              LIMIT 1`,
+          )
+          .bind(session.userId)
+          .all<EventRow>();
+        const latest = results?.[0] ?? null;
+        if (latest?.event === "membership_restored")
+          return { ok: false, reason: "already_restored", data_deleted: false, price: null, sellable: 0 };
+        const { config, source } = await resolveTierConfig(db);
+        if (!config || source === "invalid")
+          return { ok: false, reason: "tier_config_invalid", data_deleted: false, price: null, sellable: 0 };
+        const now = Date.now();
+        const decision = decideMembershipRestore({
+          role: session.role,
+          cancel: latest ? parsePayload(latest.payload) : null,
+          allowedFeatures: MEMBERSHIP_ADVANCED_FEATURES,
+          config, now,
+        });
+        if (!decision.ok) return { ...decision, sellable: 0 };
+        for (const feature of decision.restored_features) {
+          await writeEvent(session.userId, session.userId, "", "membership_entitlement_set", {
+            feature, action: "grant", expires_at: null, quota: null,
+            source: "membership_cancel_restore", price: null,
+          });
+        }
+        const eventId = await writeEvent(session.userId, session.userId, "", "membership_restored", {
+          tier_before: "free", tier_after: decision.tier_after,
+          quota_before_bytes: decision.quota_before_bytes,
+          quota_after_bytes: decision.quota_after_bytes,
+          restored_bytes: decision.restored_bytes,
+          restored_features: decision.restored_features,
+          cancel_event_id: latest!.id,
+          recoverable_until: new Date(decision.recoverable_until).toISOString(),
+          data_deleted: false, price: null,
+        });
+        let accountRecorded = false;
+        try {
+          const rec = await recordMembershipRestore(db, {
+            accountId: session.userId, tier: decision.tier_after,
+            at: new Date(now).toISOString(), cancelEventId: latest!.id,
+          });
+          accountRecorded = rec.ok;
+        } catch { accountRecorded = false; }
+        return {
+          ...decision, event_id: eventId,
+          cancel_event_id: latest!.id,
+          account_recorded: accountRecorded,
+          message: "会员已恢复，付费开关已重开，扩容空间已回原档",
+          sellable: 0, purchasable: false,
         };
       },
 

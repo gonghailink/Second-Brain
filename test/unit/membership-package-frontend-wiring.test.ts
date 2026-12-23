@@ -25,8 +25,9 @@ const CONTAINER: Record<string, string> = {
 };
 // tier-config-admin-form 走管理员专路 /cockpit/admin/api/... (admin-only),
 // 不走 /cockpit/api/call 白名单; 单独钉其专路存在于后端核心。
-const ADMIN_PATH_CLIENTS: Record<string, string> = {
-  "tier-config-admin-form": "/cockpit/admin/api/membership/tier-config",
+const ADMIN_PATH_CLIENTS: Record<string, { path: string; core: string }> = {
+  "tier-config-admin-form": { path: "/cockpit/admin/api/membership/tier-config", core: "src/lib/membership-tier-config-admin-core.ts" },
+  "flexible-pricing-admin-form": { path: "/cockpit/admin/api/membership/flexible-pricing", core: "src/lib/membership-flexible-pricing-admin-core.ts" },
 };
 
 describe("package frontend full wiring (price=null)", () => {
@@ -45,11 +46,11 @@ describe("package frontend full wiring (price=null)", () => {
       if (!html.includes(`src="js/${f}"`)) bad.push(`${name}:no-script`);
       if (!html.includes(`id="${container}"`)) bad.push(`${name}:no-container`);
       if (!html.includes(`id="${container}-msg"`)) bad.push(`${name}:no-msg`);
-      const adminPath = ADMIN_PATH_CLIENTS[name];
-      if (adminPath) {
-        if (!js.includes(adminPath)) bad.push(`${name}:no-admin-path`);
-        const core = readFileSync("src/lib/membership-tier-config-admin-core.ts", "utf8");
-        if (!core.includes(adminPath)) bad.push(`${name}:admin-path-not-in-core`);
+      const admin = ADMIN_PATH_CLIENTS[name];
+      if (admin) {
+        if (!js.includes(admin.path)) bad.push(`${name}:no-admin-path`);
+        const core = readFileSync(admin.core, "utf8");
+        if (!core.includes(admin.path)) bad.push(`${name}:admin-path-not-in-core`);
       } else {
         if (!js.includes("/cockpit/api/call")) bad.push(`${name}:no-call`);
         if (!js.includes(`method: "${method}"`) && !js.includes(`method:"${method}"`)) bad.push(`${name}:no-method-${method}`);

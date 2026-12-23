@@ -51,6 +51,31 @@ export function evaluateAllDevelopmentClose(
   if ((input as any)["can_deploy"] === true || (input as any)["deployed"] === true) {
     throw new Error("all_development_close_violation:deploy_claimed_before_nod");
   }
+  // Exact input shape: only optional today (same gate as closing
+  // stage / all-dev acceptance). Ghost claim keys
+  // (sellable/purchasable/price/can_open_income/transactions/
+  // total_ready/development_complete) were silently swallowed and
+  // a deploy sub-object was forwarded to deploy total, so a caller
+  // could believe a claim took effect; fake calendar dates
+  // (2026-02-30) rode downstream format-only checks.
+  if (Object.keys(input).some((k) => k !== "today")) {
+    throw new Error("bad_all_development_close_input");
+  }
+  const todayRaw = input["today"];
+  if (todayRaw !== undefined) {
+    const m = typeof todayRaw === "string" && /^(\d{4})-(\d{2})-(\d{2})$/.exec(todayRaw);
+    const real =
+      m &&
+      (() => {
+        const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+        return (
+          d.getUTCFullYear() === +m[1] &&
+          d.getUTCMonth() === +m[2] - 1 &&
+          d.getUTCDate() === +m[3]
+        );
+      })();
+    if (!real) throw new Error("bad_all_development_close_input");
+  }
   const mothership = evaluateMothershipClose(backends, input);
   const cockpitMembership = planCockpitMembershipFinalAcceptance(backends);
   const pkgTotal = planPackageTotalAcceptance();

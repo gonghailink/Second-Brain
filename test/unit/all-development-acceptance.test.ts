@@ -348,6 +348,19 @@ describe("all development acceptance 全部开发验收 (price=null)", () => {
     expect(()=>client.validateAllDevelopmentAcceptance(nonMinLie)).toThrow();
     const nonMaxKeysLie={...r,direct_only_summary:{...r.direct_only_summary,checks_passed_share_non_max_book_keys:["revenue_true_close"]}};
     expect(()=>client.validateAllDevelopmentAcceptance(nonMaxKeysLie)).toThrow();
+    // complements alone hide the overlap: all tied means every book is BOTH max and min, none is neither
+    expect(r.direct_only_summary.checks_passed_share_both_max_min_books_count).toBe(3);
+    expect(r.direct_only_summary.checks_passed_share_both_max_min_books_share).toBe(1);
+    expect(r.direct_only_summary.checks_passed_share_both_max_min_book_keys).toEqual(["revenue_true_close","revenue_same_ledger","revenue_renewal_ledger"]);
+    expect(r.direct_only_summary.checks_passed_share_neither_max_nor_min_books_count).toBe(0);
+    expect(r.direct_only_summary.checks_passed_share_neither_max_nor_min_books_share).toBe(0);
+    expect(r.direct_only_summary.checks_passed_share_neither_max_nor_min_book_keys).toEqual([]);
+    expect(rendered).toContain("同为最高最低账占100%");
+    expect(rendered).toContain("居中账占0%");
+    const bothLie={...r,direct_only_summary:{...r.direct_only_summary,checks_passed_share_both_max_min_books_share:0.3333}};
+    expect(()=>client.validateAllDevelopmentAcceptance(bothLie)).toThrow();
+    const neitherKeysLie={...r,direct_only_summary:{...r.direct_only_summary,checks_passed_share_neither_max_nor_min_book_keys:["revenue_true_close"]}};
+    expect(()=>client.validateAllDevelopmentAcceptance(neitherKeysLie)).toThrow();
     const failedLie={...r,direct_only_summary:{...r.direct_only_summary,checks_failed_total:1}};
     expect(()=>client.validateAllDevelopmentAcceptance(failedLie)).toThrow();
     const totalLie={...r,direct_only_summary:{...r.direct_only_summary,check_count_total:25}};

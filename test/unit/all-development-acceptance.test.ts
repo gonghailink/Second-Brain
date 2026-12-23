@@ -366,6 +366,18 @@ describe("all development acceptance 全部开发验收 (price=null)", () => {
     expect(()=>client.validateAllDevelopmentAcceptance(bothLie)).toThrow();
     const neitherKeysLie={...r,direct_only_summary:{...r.direct_only_summary,checks_passed_share_neither_max_nor_min_book_keys:["revenue_true_close"]}};
     expect(()=>client.validateAllDevelopmentAcceptance(neitherKeysLie)).toThrow();
+    // both/neither alone hide the union: books at either extreme (max OR min) unnamed;
+    // union + neither must partition all books, max + min = union + both (inclusion-exclusion)
+    expect(r.direct_only_summary.checks_passed_share_either_max_or_min_books_count).toBe(3);
+    expect(r.direct_only_summary.checks_passed_share_either_max_or_min_books_share).toBe(1);
+    expect(r.direct_only_summary.checks_passed_share_either_max_or_min_book_keys).toEqual(["revenue_true_close","revenue_same_ledger","revenue_renewal_ledger"]);
+    expect(r.direct_only_summary.checks_passed_share_either_max_or_min_books_count+r.direct_only_summary.checks_passed_share_neither_max_nor_min_books_count).toBe(3);
+    expect(r.direct_only_summary.checks_passed_share_max_books_count+r.direct_only_summary.checks_passed_share_min_books_count).toBe(r.direct_only_summary.checks_passed_share_either_max_or_min_books_count+r.direct_only_summary.checks_passed_share_both_max_min_books_count);
+    expect(rendered).toContain("最高或最低账占100%");
+    const eitherLie={...r,direct_only_summary:{...r.direct_only_summary,checks_passed_share_either_max_or_min_books_share:0.6667}};
+    expect(()=>client.validateAllDevelopmentAcceptance(eitherLie)).toThrow();
+    const eitherKeysLie={...r,direct_only_summary:{...r.direct_only_summary,checks_passed_share_either_max_or_min_book_keys:["revenue_true_close"]}};
+    expect(()=>client.validateAllDevelopmentAcceptance(eitherKeysLie)).toThrow();
     const failedLie={...r,direct_only_summary:{...r.direct_only_summary,checks_failed_total:1}};
     expect(()=>client.validateAllDevelopmentAcceptance(failedLie)).toThrow();
     const totalLie={...r,direct_only_summary:{...r.direct_only_summary,check_count_total:25}};

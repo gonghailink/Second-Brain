@@ -207,7 +207,7 @@ export function evaluateAllDevelopmentAcceptance(
       deploy_not_yet_labels_zh: deployLabels(false),
       current_label_zh: curIdx >= 0 ? deployOrder.stages[curIdx].label_zh : "",
       next_label_zh: curIdx >= 0 && deployOrder.stages[curIdx + 1] ? deployOrder.stages[curIdx + 1].label_zh : "",
-      summary_zh: `五阶段：已完成${done}（${labels("done").join("、")}） · 进行中${doing}（${labels("in_progress").join("、")}） · 待保留${pending}（${labels("pending_reserved").join("、")}） · 部署顺序已过${passed} · 未到${deployOrder.stages.length - passed} · 当前第${current ? current.order : 0}阶段`,
+      summary_zh: `五阶段：已完成${done}（${labels("done").join("、")}） · 进行中${doing}（${labels("in_progress").join("、")}） · 待保留${pending}（${labels("pending_reserved").join("、")}） · 部署顺序已过${passed}（${deployLabels(true).join("、")}） · 未到${deployOrder.stages.length - passed}（${deployLabels(false).join("、")}） · 当前第${current ? current.order : 0}阶段（${curIdx >= 0 ? deployOrder.stages[curIdx].label_zh : ""}） · 下一阶段（${curIdx >= 0 && deployOrder.stages[curIdx + 1] ? deployOrder.stages[curIdx + 1].label_zh : ""}）`,
     };
   })();
   const checks = [
@@ -481,7 +481,7 @@ export function evaluateAllDevelopmentAcceptance(
           deploy_passed_labels_zh: ["骨架", "器官"],
           deploy_not_yet_labels_zh: ["驾驶舱UI+公共会员收尾", "部署", "开收入"],
           current_label_zh: "驾驶舱UI+公共会员收尾", next_label_zh: "部署",
-          summary_zh: "五阶段：已完成1（骨架） · 进行中2（器官、驾驶舱UI+公共会员收尾） · 待保留2（部署、开收入） · 部署顺序已过2 · 未到3 · 当前第3阶段",
+          summary_zh: "五阶段：已完成1（骨架） · 进行中2（器官、驾驶舱UI+公共会员收尾） · 待保留2（部署、开收入） · 部署顺序已过2（骨架、器官） · 未到3（驾驶舱UI+公共会员收尾、部署、开收入） · 当前第3阶段（驾驶舱UI+公共会员收尾） · 下一阶段（部署）",
         }) &&
         stageStatusSummary.done_labels_zh.length === stageStatusSummary.done &&
         stageStatusSummary.in_progress_labels_zh.length === stageStatusSummary.in_progress &&

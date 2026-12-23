@@ -525,6 +525,57 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         return { ok: true, expired: expiredIds.length, order_ids: expiredIds, ttl_ms: PENDING_ORDER_TTL_MS, price: null };
       },
 
+      // Own-orders read face (public membership gap): the order
+      // chain could place/cancel/expire but a member had no way to
+      // see their own orders. Session-scoped: member reads only
+      // their own rows (asking for another user refuses), admin may
+      // read a target user for support. Provider refs and
+      // idempotency keys never leave the mother; price stays null.
+      my_orders: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const limit = clamp(args[0], 50, 200);
+        const targetUserId = str(args[1], 128) || session.userId;
+        if (session.role !== "admin" && targetUserId !== session.userId) {
+          return { ok: false, reason: "cannot_read_other_user", price: null };
+        }
+        const rows = (
+          await db
+            .prepare(
+              `SELECT id, user_id, feature_key, sku, status, created_at
+                 FROM membership_orders
+                WHERE user_id = ?
+                ORDER BY created_at DESC
+                LIMIT ?`,
+            )
+            .bind(targetUserId, limit)
+            .all<{
+              id: string; user_id: string; feature_key: string;
+              sku: string; status: string; created_at: number;
+            }>()
+        ).results;
+        return {
+          ok: true,
+          orders: rows.map((o) => ({
+            order_id: o.id,
+            sku: o.sku || o.feature_key,
+            feature_key: o.feature_key,
+            status: o.status,
+            created_at: o.created_at,
+            pending_expires_at:
+              o.status === "pending"
+                ? o.created_at + PENDING_ORDER_TTL_MS
+                : null,
+            price: null,
+          })),
+          limit,
+          scope:
+            session.role === "admin" && targetUserId !== session.userId
+              ? "admin_panel"
+              : "session_user",
+          price: null,
+        };
+      },
+
       // Late payment-callback gate (docs skeleton payment_event into
       // mother): admin/system face only, member callbacks refuse
       // admin_only without touching the order. A paid callback on a

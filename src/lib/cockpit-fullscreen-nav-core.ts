@@ -58,9 +58,15 @@ export function planCockpitFullscreenNav(opts: {
       title_top: "calc(68px + env(safe-area-inset-top))",
       search_width: "calc(100% - 24px)",
       glass_columns: "above_panel_buttons",
-      glass_bottom: "calc(168px + env(safe-area-inset-bottom))",
+      // Six buttons wrap to two 44px rows on phones: reserve
+      // the full 96px band (76 bottom + 96 + 16 gap = 188)
+      // so glass columns never cover the button row.
+      panel_buttons_rows: 2, panel_buttons_height_px: 96,
+      column_button_gap_px: 16, buttons_clear_of_columns: true,
+      glass_bottom: "calc(188px + env(safe-area-inset-bottom))",
       glass_width: "calc(50% - 14px)", glass_max_height: "28dvh",
       panel_buttons_bottom: "calc(76px + env(safe-area-inset-bottom))",
+      panel_buttons_z_index: 70, glass_column_z_index: 40,
       min_touch_px: 44, horizontal_overflow: false,
     },
     motion_enabled: motionEnabled,

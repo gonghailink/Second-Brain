@@ -5461,11 +5461,11 @@ body.cockpit-fullscreen-nav #topbar{position:fixed;top:0;left:0;right:0;z-index:
 body.cockpit-fullscreen-nav #topbar{min-height:56px;padding-left:10px;padding-right:10px}
 #cockpit-control-room[data-fullscreen-nav] [data-cockpit-title-search]{top:calc(68px + env(safe-area-inset-top))!important;width:calc(100% - 24px)!important;max-width:520px}
 #cockpit-control-room[data-fullscreen-nav] [data-cockpit-title]{font-size:17px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#cockpit-control-room[data-fullscreen-nav] [data-glass-column]{bottom:calc(168px + env(safe-area-inset-bottom))!important;width:calc(50% - 14px)!important;max-height:28dvh!important;overflow:auto!important;scrollbar-width:none}
+#cockpit-control-room[data-fullscreen-nav] [data-glass-column]{bottom:calc(188px + env(safe-area-inset-bottom))!important;width:calc(50% - 14px)!important;max-height:28dvh!important;overflow:auto!important;scrollbar-width:none;z-index:40}
 #cockpit-control-room[data-fullscreen-nav] [data-glass-column="left"]{left:8px!important}
 #cockpit-control-room[data-fullscreen-nav] [data-glass-column="right"]{right:8px!important}
 #cockpit-control-room[data-fullscreen-nav] [data-glass-panel]{padding:8px!important}
-#cockpit-control-room[data-fullscreen-nav]>.cockpit-panel-buttons{bottom:calc(76px + env(safe-area-inset-bottom));max-height:84px;overflow:visible}
+#cockpit-control-room[data-fullscreen-nav]>.cockpit-panel-buttons{bottom:calc(76px + env(safe-area-inset-bottom));max-height:96px;overflow:visible;z-index:70}
 }
 
 /* First-screen three-second hierarchy: brain first, nav

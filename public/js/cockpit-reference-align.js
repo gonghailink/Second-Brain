@@ -229,7 +229,7 @@
       var col = doc.createElement("div");
       col.setAttribute("data-glass-column", side);
       col.style.cssText = narrow
-        ? "position:absolute;bottom:76px;" + side + ":8px;width:46%;display:flex;" +
+        ? "position:absolute;bottom:188px;" + side + ":8px;width:46%;display:flex;z-index:40;" +
           "flex-direction:column;gap:8px;max-height:36%;overflow:auto;pointer-events:none"
         : "position:absolute;top:118px;bottom:76px;" + side + ":14px;width:" +
           cfg.glass_panels.width_px + "px;display:flex;flex-direction:column;" +

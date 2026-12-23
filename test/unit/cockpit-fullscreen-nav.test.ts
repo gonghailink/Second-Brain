@@ -45,7 +45,13 @@ describe("cockpit fullscreen nav", () => {
     expect(r.mobile.horizontal_overflow).toBe(false);
     const css = readFileSync(join(process.cwd(), "public/css/main.css"), "utf8");
     expect(css).toContain("[data-cockpit-title-search]{top:calc(68px");
-    expect(css).toContain("[data-glass-column]{bottom:calc(168px");
+    expect(css).toContain("[data-glass-column]{bottom:calc(188px");
+    expect(r.mobile.buttons_clear_of_columns).toBe(true);
+    expect(r.mobile.panel_buttons_rows).toBe(2);
+    expect(r.mobile.panel_buttons_height_px).toBeGreaterThanOrEqual(96);
+    expect(r.mobile.panel_buttons_z_index).toBeGreaterThan(r.mobile.glass_column_z_index);
+    const align = readFileSync(join(process.cwd(), "public/js/cockpit-reference-align.js"), "utf8");
+    expect(align).toContain("bottom:188px");
     const js = readFileSync(join(process.cwd(), "public/js/cockpit-fullscreen-nav.js"), "utf8");
     expect(js).toContain("m.same_hologram !== true");
   });

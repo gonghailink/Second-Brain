@@ -35,6 +35,14 @@ export function planCockpitHoloFrameBg(opts: {
       depth_parallax: true as const,
       grid: { enabled: true as const, gap_px: luxury ? 72 : 96, alpha: 0.05, perspective: true as const },
       vignette: true as const,
+      // Bottom-row exposure cap: screen-blended nebula layers
+      // stack to a white band behind the bottom button row;
+      // fade the wash out across the bottom zone so buttons
+      // sit on deep space, never on washed-out white.
+      bottom_row_exposure: {
+        zone_px: 110, alpha_cap: 0.3, fade: true as const,
+        white_band: false as const,
+      },
       solid_fill: false as const,
     },
     // Border: glowing hologram frame — rounded glow rim,

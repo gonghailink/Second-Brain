@@ -108,6 +108,12 @@ export function planCockpitBodyBackdrop(opts: {
     nebula_coverage: nebula.coverage, full_screen_nebula: true as const,
     band: { angle: -0.42, width: 0.34, alpha: density === "luxury" ? 0.1 : 0.06 },
     vignette: 0.55,
+    // Bottom-row exposure cap (see holo-frame-bg): wash,
+    // aurora and puffs fade across the bottom zone.
+    bottom_row_exposure: {
+      zone_px: 110, alpha_cap: 0.3, fade: true as const,
+      white_band: false as const,
+    },
     // 绚丽多彩: violet/magenta/cyan/emerald/gold glow wash.
     background: COLORFUL_BACKGROUND,
     asset_source: "procedural" as const, external_assets: [] as string[],

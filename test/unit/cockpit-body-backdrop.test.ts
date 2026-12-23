@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
 import client from "../../public/js/cockpit-body-backdrop.js";
 import { planCockpitBodyBackdrop } from "../../src/lib/cockpit-body-backdrop-core";
 
@@ -100,5 +101,16 @@ describe("full-screen nebula wash 背景绚丽入镜", () => {
     const mono = { ...r, nebula_wash: r.nebula_wash.map((w: any) => ({ ...w, rgb: [34, 211, 238] })) };
     expect((client as any).validBackdrop(mono)).toBe(false);
     expect((client as any).validBackdrop({ ...r, nebula_coverage: 0.5 })).toBe(false);
+  });
+  it("bottom-row exposure cap: wash fades, no white band", () => {
+    const r: any = planCockpitBodyBackdrop({ density: "luxury" });
+    expect(r.bottom_row_exposure.fade).toBe(true);
+    expect(r.bottom_row_exposure.white_band).toBe(false);
+    expect(r.bottom_row_exposure.alpha_cap).toBeLessThanOrEqual(0.4);
+    expect((client as any).validBackdrop(r)).toBe(true);
+    const bad = { ...r, bottom_row_exposure: { ...r.bottom_row_exposure, alpha_cap: 0.95 } };
+    expect((client as any).validBackdrop(bad)).toBe(false);
+    const js = readFileSync("public/js/cockpit-body-backdrop.js", "utf8");
+    expect(js).toContain("destination-out");
   });
 });

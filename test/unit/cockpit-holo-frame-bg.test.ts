@@ -53,6 +53,24 @@ describe("cockpit hologram background + border", () => {
     expect(js).toContain('"result" in j');
     expect(js).toContain("comet_trail_px");
   });
+  it("bottom-row exposure cap: no white band behind buttons", () => {
+    const r = planCockpitHoloFrameBg({});
+    if (!r.ok) throw new Error("expected ok");
+    const bx = r.background.bottom_row_exposure;
+    expect(bx.fade).toBe(true);
+    expect(bx.white_band).toBe(false);
+    expect(bx.zone_px).toBeGreaterThanOrEqual(64);
+    expect(bx.alpha_cap).toBeLessThanOrEqual(0.4);
+    const js = readFileSync("public/js/cockpit-holo-frame-bg.js", "utf8");
+    expect(js).toContain("bottom_row_exposure");
+    expect(js).toContain("destination-out");
+    // Tampered cap rejected whole by client validator.
+    const client = require("../../public/js/cockpit-holo-frame-bg.js");
+    expect(client.validHoloFrameBg(r)).toBe(true);
+    const bad = JSON.parse(JSON.stringify(r));
+    bad.background.bottom_row_exposure.alpha_cap = 0.95;
+    expect(client.validHoloFrameBg(bad)).toBe(false);
+  });
   it("garbage rejected", () => {
     expect(planCockpitHoloFrameBg({ density: "ultra" as never }).ok).toBe(false);
     expect(planCockpitHoloFrameBg({ motion: "yes" as never }).ok).toBe(false);

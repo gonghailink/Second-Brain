@@ -31,6 +31,10 @@
     if (!r.nebula_wash.every(function (w) { if (w && Array.isArray(w.rgb)) washHues[w.rgb.join(",")] = 1;
       return w && w.radius >= 0.35 && w.alpha >= 0.15 && w.alpha <= 0.35; })) return false;
     if (Object.keys(washHues).length < 6) return false;
+    var bx = r.bottom_row_exposure;
+    if (!bx || bx.fade !== true || bx.white_band !== false) return false;
+    if (!(bx.zone_px >= 64 && bx.zone_px <= 160)) return false;
+    if (!(bx.alpha_cap > 0 && bx.alpha_cap <= 0.4)) return false;
     if (typeof r.motion_enabled !== "boolean" || typeof r.background !== "string") return false;
     return true;
   }
@@ -87,6 +91,17 @@
       ctx.fillStyle = cg;
       ctx.beginPath(); ctx.arc(c.x * w, c.y * h, rad, 0, 6.2832); ctx.fill();
     });
+    // Bottom-row exposure cap: erase wash/aurora/puffs across
+    // the bottom zone so screen stacking cannot wash to a
+    // white band behind the button row. Stars draw after.
+    var bx = cfg.bottom_row_exposure;
+    var zone = Math.min(bx.zone_px * (canvas.width / Math.max(1, canvas.clientWidth || canvas.width)), h);
+    var fade = ctx.createLinearGradient(0, h - zone, 0, h);
+    fade.addColorStop(0, "transparent");
+    fade.addColorStop(1, holoVar("--holo-void") || "black");
+    ctx.globalCompositeOperation = "destination-out";
+    ctx.globalAlpha = 1 - bx.alpha_cap; ctx.fillStyle = fade;
+    ctx.fillRect(0, h - zone, w, zone);
     ctx.globalCompositeOperation = "source-over";
     cfg.stars.forEach(function (s, i) {
       var tw = cfg.motion_enabled ? 0.72 + 0.28 * Math.sin(t / 1400 + i * 1.7) : 1;

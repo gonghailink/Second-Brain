@@ -15,6 +15,10 @@
     if (r.background.monochrome !== false || r.background.solid_fill !== false) return false;
     if (!Array.isArray(r.background.palette) || r.background.palette.length < 5) return false;
     if (!(r.background.nebula_layers >= 3 && r.background.nebula_layers <= 10)) return false;
+    var bx = r.background.bottom_row_exposure;
+    if (!bx || bx.fade !== true || bx.white_band !== false) return false;
+    if (!(bx.zone_px >= 64 && bx.zone_px <= 160)) return false;
+    if (!(bx.alpha_cap > 0 && bx.alpha_cap <= 0.4)) return false;
     if (!r.border || r.border.holographic !== true || r.border.solid_border !== false) return false;
     if (r.border.corner_brackets !== true) return false;
     if (!(r.border.glow_px >= 8 && r.border.glow_px <= 48)) return false;
@@ -92,6 +96,19 @@
         for (var gy = gap; gy < h; gy += gap) { ctx.moveTo(0, gy); ctx.lineTo(w, gy); }
         ctx.stroke();
       }
+      // Bottom-row exposure cap: erase nebula wash across the
+      // bottom zone (destination-out) so stacked screen layers
+      // cannot wash to a white band behind the button row.
+      // Border glow below draws after, stays in frame.
+      var bx = cfg.background.bottom_row_exposure;
+      var zone = Math.min(bx.zone_px, h);
+      var fade = ctx.createLinearGradient(0, h - zone, 0, h);
+      fade.addColorStop(0, "transparent");
+      fade.addColorStop(1, holoVar("--holo-void") || "black");
+      ctx.globalCompositeOperation = "destination-out";
+      ctx.globalAlpha = 1 - bx.alpha_cap; ctx.fillStyle = fade;
+      ctx.fillRect(0, h - zone, w, zone);
+      ctx.globalCompositeOperation = "source-over";
       // Glowing border frame + breathing + corner brackets.
       var b = cfg.border, inset = b.inset_px;
       var breath = b.breathing ? 0.75 + 0.25 * Math.sin((t / b.breathing_period_ms) * Math.PI * 2) : 0.9;

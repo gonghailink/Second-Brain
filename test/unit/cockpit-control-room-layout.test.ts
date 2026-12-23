@@ -114,6 +114,10 @@ describe("cockpit control room single-face layout", () => {
     expect(mobile).toContain("min-height:340px!important");
     expect(mobile).toContain("pointer-events:none;z-index:0");
     expect(mobile).toContain(".topbar-menu{flex:none;width:44px;height:44px}");
+    // 手机按钮避底栏: bottom reserve keeps wrapped second row clear.
+    expect(mobile).toContain("padding:12px 12px calc(76px + env(safe-area-inset-bottom))");
+    expect(mobile).toContain("scroll-margin-bottom:calc(84px + env(safe-area-inset-bottom))");
+    expect(mobile).toContain("margin-bottom:calc(8px + env(safe-area-inset-bottom))");
     const layout = readFileSync("public/js/cockpit-control-room-layout.js", "utf8");
     expect(layout).toContain("max_open_panels");
     expect(layout).toContain("aria-expanded");

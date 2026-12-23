@@ -159,6 +159,12 @@ function allocationBucketsDirectOnly() {
       a.platform_net_units + a.deferred_reserved_units > 0
         ? Math.round((a.deferred_reserved_units / (a.platform_net_units + a.deferred_reserved_units)) * 1e4) / 1e4
         : null,
+    // Recognised complement of the deferred share: the two must
+    // sum to 1, so neither side can be inflated alone.
+    recognized_share_of_recognized_plus_deferred:
+      a.platform_net_units + a.deferred_reserved_units > 0
+        ? Math.round((a.platform_net_units / (a.platform_net_units + a.deferred_reserved_units)) * 1e4) / 1e4
+        : null,
     owner_last_smallest: a.owner_last_smallest,
   });
   return {

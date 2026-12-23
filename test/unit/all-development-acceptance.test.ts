@@ -247,6 +247,15 @@ describe("all development acceptance 全部开发验收 (price=null)", () => {
     }
     expect(r.direct_only_summary.books[0].deferred_share_of_recognized_plus_deferred).toBeGreaterThan(0);
     expect(rendered).toContain("递延占已确认加递延");
+    // recognised complement: recognised share exposed, sums with deferred share to 1, lie rejected
+    for(const bk of r.direct_only_summary.books){
+      expect(bk.recognized_share_of_recognized_plus_deferred).toBeCloseTo(bk.recognized_units/(bk.recognized_units+bk.deferred_reserved_units),4);
+      expect(bk.recognized_share_of_recognized_plus_deferred+bk.deferred_share_of_recognized_plus_deferred).toBeCloseTo(1,4);
+    }
+    expect(r.direct_only_summary.books[1].recognized_share_of_recognized_plus_deferred).toBe(1);
+    expect(rendered).toContain("已确认占已确认加递延");
+    const recognizedShareLie={...r,direct_only_summary:{...r.direct_only_summary,books:r.direct_only_summary.books.map((x:any,i:number)=>i===0?{...x,recognized_share_of_recognized_plus_deferred:0.5}:x)}};
+    expect(()=>client.validateAllDevelopmentAcceptance(recognizedShareLie)).toThrow();
     const deferredBigLie={...r,direct_only_summary:{...r.direct_only_summary,books:r.direct_only_summary.books.map((x:any,i:number)=>i===0?{...x,deferred_reserved_units:999}:x)}};
     expect(()=>client.validateAllDevelopmentAcceptance(deferredBigLie)).toThrow();
     const html = readFileSync("public/index.html", "utf8");

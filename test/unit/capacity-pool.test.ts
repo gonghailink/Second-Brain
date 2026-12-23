@@ -642,3 +642,26 @@ describe("capacity pool warn buffer remaining (price=null)", () => {
     expect(c.warn_buffer_remaining_bytes).toBe(0);
   });
 });
+describe("capacity pool warn buffer remaining share (price=null)", () => {
+  it("consumed share alone hid remaining share and most-consumed leg", () => {
+    const ok = meterCapacityPool({ repos: [], opsUsedToday: 0 }) as any;
+    expect(ok.warn_buffer_remaining_share).toEqual({ pool: 1, ops: 1, repos: 1 });
+    expect(ok.warn_buffer_most_consumed_leg).toBeNull();
+    expect(ok.warn_buffer_most_consumed_share).toBe(0);
+    const r = meterCapacityPool({
+      repos: Array.from({ length: 900 }, () => ({ tier: "free", usedBytes: 100000 })),
+      opsUsedToday: 1000,
+    }) as any;
+    expect(r.warn_buffer_remaining_share).toEqual({ pool: 0.5, ops: 0, repos: 0.5 });
+    expect(r.warn_buffer_most_consumed_leg).toBe("ops");
+    expect(r.warn_buffer_most_consumed_share).toBe(1);
+    const c = meterCapacityPool({
+      repos: [], opsUsedToday: 0, poolWarnRatio: 0.8,
+      poolFreeBytes: 3, poolFreeOpsPerDay: 3, poolMaxRepos: 333,
+    }) as any;
+    expect(c.warn_buffer_remaining_share.pool).toBeNull();
+    expect(c.warn_buffer_remaining_share.ops).toBeNull();
+    expect(c.warn_buffer_remaining_share.repos).toBe(1);
+    expect(c.warn_buffer_most_consumed_leg).toBeNull();
+  });
+});

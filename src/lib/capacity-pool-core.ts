@@ -529,6 +529,52 @@ export function meterCapacityPool(input: {
       (used >= poolFreeBytes ? 1 : 0) +
       (ops >= poolFreeOpsPerDay ? 1 : 0) +
       (repoCount >= poolMaxRepos ? 1 : 0),
+    // Consumed share alone hid the remaining share per leg
+    // and which leg's buffer is most eaten (comparable across
+    // bytes/ops/repos): remaining/buffer (null no-early),
+    // most-consumed leg named tie pool/ops/repos, null when
+    // nothing consumed, share honest 0 then.
+    warn_buffer_remaining_share: {
+      pool: poolFreeBytes - Math.ceil(poolFreeBytes * poolWarnRatio) > 0
+        ? Math.max(poolFreeBytes - Math.ceil(poolFreeBytes * poolWarnRatio) -
+            Math.max(used - Math.ceil(poolFreeBytes * poolWarnRatio), 0), 0) /
+          (poolFreeBytes - Math.ceil(poolFreeBytes * poolWarnRatio)) : null,
+      ops: poolFreeOpsPerDay - Math.ceil(poolFreeOpsPerDay * poolWarnRatio) > 0
+        ? Math.max(poolFreeOpsPerDay - Math.ceil(poolFreeOpsPerDay * poolWarnRatio) -
+            Math.max(ops - Math.ceil(poolFreeOpsPerDay * poolWarnRatio), 0), 0) /
+          (poolFreeOpsPerDay - Math.ceil(poolFreeOpsPerDay * poolWarnRatio)) : null,
+      repos: poolMaxRepos - Math.ceil(poolMaxRepos * poolWarnRatio) > 0
+        ? Math.max(poolMaxRepos - Math.ceil(poolMaxRepos * poolWarnRatio) -
+            Math.max(repoCount - Math.ceil(poolMaxRepos * poolWarnRatio), 0), 0) /
+          (poolMaxRepos - Math.ceil(poolMaxRepos * poolWarnRatio)) : null,
+    },
+    warn_buffer_most_consumed_leg: (() => {
+      const c = ([
+        ["pool", poolFreeBytes - Math.ceil(poolFreeBytes * poolWarnRatio) > 0
+          ? Math.max(used - Math.ceil(poolFreeBytes * poolWarnRatio), 0) /
+            (poolFreeBytes - Math.ceil(poolFreeBytes * poolWarnRatio)) : null],
+        ["ops", poolFreeOpsPerDay - Math.ceil(poolFreeOpsPerDay * poolWarnRatio) > 0
+          ? Math.max(ops - Math.ceil(poolFreeOpsPerDay * poolWarnRatio), 0) /
+            (poolFreeOpsPerDay - Math.ceil(poolFreeOpsPerDay * poolWarnRatio)) : null],
+        ["repos", poolMaxRepos - Math.ceil(poolMaxRepos * poolWarnRatio) > 0
+          ? Math.max(repoCount - Math.ceil(poolMaxRepos * poolWarnRatio), 0) /
+            (poolMaxRepos - Math.ceil(poolMaxRepos * poolWarnRatio)) : null],
+      ] as const).filter((x): x is readonly [string, number] =>
+        x[1] !== null && x[1] > 0);
+      return c.length === 0 ? null
+        : c.reduce((a, b) => (b[1] > a[1] ? b : a))[0];
+    })(),
+    warn_buffer_most_consumed_share: Math.max(0,
+      poolFreeBytes - Math.ceil(poolFreeBytes * poolWarnRatio) > 0
+        ? Math.max(used - Math.ceil(poolFreeBytes * poolWarnRatio), 0) /
+          (poolFreeBytes - Math.ceil(poolFreeBytes * poolWarnRatio)) : 0,
+      poolFreeOpsPerDay - Math.ceil(poolFreeOpsPerDay * poolWarnRatio) > 0
+        ? Math.max(ops - Math.ceil(poolFreeOpsPerDay * poolWarnRatio), 0) /
+          (poolFreeOpsPerDay - Math.ceil(poolFreeOpsPerDay * poolWarnRatio)) : 0,
+      poolMaxRepos - Math.ceil(poolMaxRepos * poolWarnRatio) > 0
+        ? Math.max(repoCount - Math.ceil(poolMaxRepos * poolWarnRatio), 0) /
+          (poolMaxRepos - Math.ceil(poolMaxRepos * poolWarnRatio)) : 0,
+    ),
     warn_headroom_bytes:
       Math.max(Math.ceil(poolFreeBytes * poolWarnRatio) - used, 0),
     ops_warn_headroom_today:

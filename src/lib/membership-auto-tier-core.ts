@@ -238,6 +238,11 @@ export function planAutoTier(input: {
       // Upgrade never shrinks the remaining already-paid term.
       new_expires_at = previous_expires_at && previous_expires_at > fromNow
         ? previous_expires_at : fromNow;
+      // Whole days to expiry derived like renewal, so the
+      // reminder lead reconciles (from-now + lead = expiry
+      // days) even when a longer paid term is honoured —
+      // schedulers must not recompute it and drift.
+      expiry_days_from_now = wholeDays(now_at, new_expires_at);
       deriveReminderGrace(new_expires_at, now_at);
     }
   } else if (input.event === "refund" || input.event === "expire") {

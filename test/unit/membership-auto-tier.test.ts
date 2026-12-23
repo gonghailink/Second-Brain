@@ -361,3 +361,18 @@ describe("membership auto tier order ref shape", () => {
     expect(ref.ok && ref.order_ref).toBe("ord-1");
   });
 });
+describe("membership auto tier upgrade expiry days from now", () => {
+  it("dated upgrade derives expiry days so lead reconciles, honoured term included", () => {
+    const r = planAutoTier({ event: "payment_succeeded", userId: "usr-abc123", currentTier: "free", targetTier: "entry", paymentVerified: true, termMonths: 1, now: "2026-12-23T00:00:00.000Z", reminderDays: 90, graceDays: 7 });
+    expect(r.ok).toBe(true); if (!r.ok) return;
+    expect(r.expiry_days_from_now).toBe(31);
+    expect(r.reminder_days_from_now! + r.expiry_reminder_lead_days!).toBe(r.expiry_days_from_now);
+    // Already-paid longer term honoured: expiry stays, days count to it.
+    const h = planAutoTier({ event: "payment_succeeded", userId: "usr-abc123", currentTier: "entry", targetTier: "medium", paymentVerified: true, currentExpiresAt: "2027-12-23T00:00:00.000Z", termMonths: 1, now: "2026-12-23T00:00:00.000Z", reminderDays: 7 });
+    expect(h.ok && h.new_expires_at).toBe("2027-12-23T00:00:00.000Z");
+    expect(h.ok && h.expiry_days_from_now).toBe(365);
+    expect(h.ok && h.reminder_days_from_now).toBe(358);
+    const u = planAutoTier({ event: "payment_succeeded", userId: "usr-abc123", currentTier: "free", targetTier: "entry", paymentVerified: true });
+    expect(u.ok && u.expiry_days_from_now).toBeNull();
+  });
+});

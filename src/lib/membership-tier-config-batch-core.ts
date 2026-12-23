@@ -119,24 +119,53 @@ export function planTierConfigBatchPreview(
   const changes = r.applied_order.map((f) => {
     const c = byField.get(f)!;
     const [tier, field] = c.field.split(":");
+    const old_value =
+      (config.tiers as Record<string, Record<string, number | null>>)[tier][field];
+    // Direction + delta derived server-side so the admin reads
+    // 调高/调低 how much without mental subtraction, and an
+    // unset->set / set->unset price change is named as such
+    // instead of looking like a numeric move. No-op cannot
+    // reach here (refused upstream), so no "same" direction.
+    const direction =
+      old_value === null ? "set" as const
+      : c.value === null ? "clear" as const
+      : c.value > old_value ? "raise" as const
+      : "lower" as const;
     return {
       field: c.field,
-      old_value: (config.tiers as Record<string, Record<string, number | null>>)[tier][field],
+      old_value,
       new_value: c.value,
+      delta: old_value !== null && c.value !== null ? c.value - old_value : null,
+      direction,
     };
   });
+  const countOf = (d: string) => changes.filter((c) => c.direction === d).length;
+  const raise_count = countOf("raise");
+  const lower_count = countOf("lower");
+  const set_count = countOf("set");
+  const clear_count = countOf("clear");
+  const direction_zh = [
+    raise_count ? `调高${raise_count}项` : "",
+    lower_count ? `调低${lower_count}项` : "",
+    set_count ? `新设定${set_count}项` : "",
+    clear_count ? `清除为未定${clear_count}项` : "",
+  ].filter(Boolean).join("、");
   const order_adjusted =
     r.applied_order.some((f, i) => f !== input.changes[i].field);
   return {
     ok: true as const,
     preview: {
       change_count: changes.length,
+      raise_count,
+      lower_count,
+      set_count,
+      clear_count,
       changes,
       applied_order: r.applied_order,
       order_adjusted,
       from_version: config.version,
       to_version: r.config.version,
-      summary_zh: `批量修改${changes.length}项数值${order_adjusted ? "（顺序已自动调整为安全顺序）" : ""}，确认后生效不发版；价格未定不开售`,
+      summary_zh: `批量修改${changes.length}项数值（${direction_zh}）${order_adjusted ? "（顺序已自动调整为安全顺序）" : ""}，确认后生效不发版；价格未定不开售`,
       price: null,
       purchasable: false,
       sellable: 0 as const,

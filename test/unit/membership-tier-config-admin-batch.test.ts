@@ -111,11 +111,11 @@ describe("membership tier-config admin batch route", () => {
     expect(b.applied.changes).toEqual(expect.arrayContaining([
       expect.objectContaining({
         tier_zh: "中级档", field_zh: "物联设备台数",
-        summary_zh: "第1项 中级档·物联设备台数 5 改为 8",
+        summary_zh: "第1项 中级档·物联设备台数 5 改为 8（调高3）",
       }),
       expect.objectContaining({
         tier_zh: "入门档", field_zh: "群数量",
-        summary_zh: "第2项 入门档·群数量 0 改为 1",
+        summary_zh: "第2项 入门档·群数量 0 改为 1（调高1）",
       }),
     ]));
     expect(b.applied.summary_zh).toContain("批量修改2项已生效");
@@ -183,11 +183,11 @@ describe("数值配置后台批量中文 (batch refusals + preview zh)", () => {
     const b: any = await r.json();
     expect(b.preview.changes[0]).toMatchObject({
       tier_zh: "中级档", field_zh: "物联设备台数",
-      summary_zh: "第1项 中级档·物联设备台数 5 改为 8",
+      summary_zh: "第1项 中级档·物联设备台数 5 改为 8（调高3）",
     });
     expect(b.preview.changes[1]).toMatchObject({
       tier_zh: "入门档", field_zh: "群数量",
-      summary_zh: "第2项 入门档·群数量 0 改为 1",
+      summary_zh: "第2项 入门档·群数量 0 改为 1（调高1）",
     });
     expect(h.saves).toHaveLength(0);
   });
@@ -318,5 +318,19 @@ describe("数值配置批量中文回执 (preview receipt zh)", () => {
     expect(b.preview.summary_zh).not.toMatch(/[A-Za-z]/);
     expect(h.saves).toHaveLength(0);
     expect(h.stored.version).toBe(0);
+  });
+});
+
+describe("数值配置批量预览方向中文 (preview direction zh)", () => {
+  it("preview zh says raise amount, saves nothing", async () => {
+    const h = harness();
+    const r = await handleTierConfigAdminRoute(req({ ...batch, preview: true }), admin, h.deps);
+    expect(r.status).toBe(200);
+    const b: any = await r.json();
+    expect(b.preview.changes[0]).toMatchObject({ delta: 3, direction: "raise" });
+    expect(b.preview.changes[0].summary_zh).toContain("调高3");
+    expect(b.preview.summary_zh).toContain("调高3");
+    expect(b.preview.raise_count).toBe(2);
+    expect(h.saves).toHaveLength(0);
   });
 });

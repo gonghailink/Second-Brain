@@ -140,3 +140,43 @@ describe("membership tier config batch admin", () => {
     expect(pv.preview.applied_order).toEqual(base.changes.map((c) => c.field));
   });
 });
+
+describe("数值配置批量预览方向差值 (preview direction+delta)", () => {
+  it("preview derives raise/lower/set delta per change and counts", () => {
+    const pv = planTierConfigBatchPreview(defaultTierConfig(), {
+      ...base,
+      changes: [
+        { field: "medium:iot_device_quota", value: 3 },
+        { field: "advanced:iot_device_quota", value: 120 },
+        { field: "entry:monthly_cents", value: 900 },
+      ],
+    });
+    expect(pv.ok).toBe(true);
+    if (!pv.ok) return;
+    const by = Object.fromEntries(pv.preview.changes.map((c) => [c.field, c]));
+    expect(by["medium:iot_device_quota"]).toMatchObject({ delta: -2, direction: "lower" });
+    expect(by["advanced:iot_device_quota"]).toMatchObject({ delta: 20, direction: "raise" });
+    expect(by["entry:monthly_cents"]).toMatchObject({ old_value: null, delta: null, direction: "set" });
+    expect(pv.preview).toMatchObject({ raise_count: 1, lower_count: 1, set_count: 1, clear_count: 0 });
+    expect(pv.preview.summary_zh).toContain("调高1项");
+    expect(pv.preview.summary_zh).toContain("调低1项");
+    expect(pv.preview.summary_zh).toContain("新设定1项");
+  });
+
+  it("preview derives clear when a set value returns to unset", () => {
+    const set = adminSetTierValuesBatch(defaultTierConfig(), {
+      ...base, changes: [{ field: "entry:monthly_cents", value: 900 }],
+    });
+    expect(set.ok).toBe(true);
+    if (!set.ok) return;
+    const pv = planTierConfigBatchPreview(set.config, {
+      ...base, expected_version: set.config.version,
+      changes: [{ field: "entry:monthly_cents", value: null }],
+    });
+    expect(pv.ok).toBe(true);
+    if (!pv.ok) return;
+    expect(pv.preview.changes[0]).toMatchObject({ delta: null, direction: "clear" });
+    expect(pv.preview.clear_count).toBe(1);
+    expect(pv.preview.summary_zh).toContain("清除为未定1项");
+  });
+});

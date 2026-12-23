@@ -41,6 +41,7 @@ import {
 } from "./chart-pref-core";
 import { checkAdminSuperset } from "./admin-superset-core";
 import { planCockpitFinalAcceptance } from "./cockpit-final-acceptance-core";
+import { planCockpitFinishRecord } from "./cockpit-finish-record-core";
 import { buildCockpitBackendsBatch11 } from "./cockpit-ui-backends-batch11";
 import { fetchWeather } from "./weather-core";
 import { fetchChartSource } from "./chart-source-fetch-core";
@@ -564,6 +565,13 @@ export function buildCockpitBackends(env: Env): UiBackends {
     backends["admin-superset"].cockpit_final_acceptance = async (...args: unknown[]) => {
       ctxOf(args);
       return planCockpitFinalAcceptance(backends);
+    };
+    // Cockpit finish record 驾驶舱收尾记录 (2026-12-23): dated
+    // ledger cross-checked against final acceptance above.
+    // Read-only, price=null, deployed=false.
+    backends["admin-superset"].cockpit_finish_record = async (...args: unknown[]) => {
+      ctxOf(args);
+      return planCockpitFinishRecord(backends);
     };
   }
   return backends;

@@ -1188,7 +1188,13 @@ export function evaluateAllDevelopmentAcceptance(
     settled_count: close.settled_count,
     pending_count: PENDING.length,
     pending: [...PENDING],
+    // Pending/blockers zh single-source from close face: this
+    // total dropped them, frontend hardcoded 部署/定价/付费/通话
+    // and never named deploy blockers — drift had no truth to pin.
+    pending_zh: [...close.pending_zh],
     blockers: [...close.blockers],
+    blocker_count: close.blocker_count,
+    blockers_zh: close.blockers_zh,
     checks,
     can_deploy: false,
     can_open_income: false,

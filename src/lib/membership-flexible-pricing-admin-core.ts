@@ -157,6 +157,30 @@ function face(config: FlexiblePricingConfig, source: "default" | "stored") {
     ...pendingTerms.map((t) => `term:${t}`),
     ...pendingPacks.map((k) => `pack:${k}`),
   ];
+  // Priced legs complement, same road as the tier-config
+  // backend configured/unconfigured pair: pending legs got a
+  // machine list, priced legs stayed counts only, so a
+  // consumer rendering the set-forms still had to re-scan the
+  // config for non-nulls to name what is already priced, free
+  // to drift from the pending list beside it. Derive both
+  // sides from the same config read; priced + pending is the
+  // whole leg set, and a leg cleared back to null leaves the
+  // priced list the same round it rejoins pending.
+  const pricedTiers = (Object.keys(TIER_ZH) as (keyof typeof TIER_ZH)[])
+    .filter((t) => config.tier_monthly_cents[t] !== null);
+  const pricedTerms = (Object.keys(TERM_ZH) as (keyof typeof TERM_ZH)[])
+    .filter((t) => config.term_months_paid[t] !== null);
+  const pricedPacks = packEntries.filter(([, v]) => v !== null).map(([k]) => k);
+  const pricedLegs = [
+    ...pricedTiers.map((t) => `tier:${t}`),
+    ...pricedTerms.map((t) => `term:${t}`),
+    ...pricedPacks.map((k) => `pack:${k}`),
+  ];
+  const pricedZh = [
+    ...pricedTiers.map((t) => `${TIER_ZH[t]}已定价`),
+    ...pricedTerms.map((t) => `${TERM_ZH[t]}时效已定`),
+    ...pricedPacks.map((k) => `数据包${k}已定价`),
+  ].join(" · ");
   return {
     ok: true,
     source,
@@ -173,6 +197,12 @@ function face(config: FlexiblePricingConfig, source: "default" | "stored") {
     pending_legs: pendingLegs,
     pending_leg_count: pendingLegs.length,
     pending_zh: pendingZh,
+    priced_tiers: pricedTiers,
+    priced_terms: pricedTerms,
+    priced_packs: pricedPacks,
+    priced_legs: pricedLegs,
+    priced_leg_count: pricedLegs.length,
+    priced_zh: pricedZh,
     audit_count: config.audit.length,
     audit_latest: config.audit.length ? auditLatestZh(config) : null,
     summary_zh: (priced === 0

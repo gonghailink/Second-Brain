@@ -21,7 +21,7 @@
     if (!Array.isArray(r.column_ids) || r.column_ids.length !== 3) return false;
     // 绚丽多彩: aurora ribbons + multi-hue puffs required.
     if (!Array.isArray(r.aurora) || r.aurora_count !== r.aurora.length || r.aurora.length < 2) return false;
-    if (!r.aurora.every(function (a) { return a && Array.isArray(a.stops) && a.stops.length >= 4 && a.alpha > 0 && a.alpha <= 0.25; })) return false;
+    if (!r.aurora.every(function (a) { return a && Array.isArray(a.stops) && a.stops.length >= 4 && a.alpha > 0 && a.alpha <= 0.14; })) return false;
     var hues = {};
     r.puffs.forEach(function (p) { if (p && Array.isArray(p.rgb)) hues[p.rgb.join(",")] = 1; });
     if (Object.keys(hues).length < 5) return false;
@@ -29,13 +29,18 @@
     if (!Array.isArray(r.nebula_wash) || r.nebula_wash_count !== r.nebula_wash.length || r.nebula_wash.length < 6) return false;
     var washHues = {};
     if (!r.nebula_wash.every(function (w) { if (w && Array.isArray(w.rgb)) washHues[w.rgb.join(",")] = 1;
-      return w && w.radius >= 0.35 && w.alpha >= 0.15 && w.alpha <= 0.35; })) return false;
+      return w && w.radius >= 0.35 && w.alpha >= 0.06 && w.alpha <= 0.16; })) return false;
     if (Object.keys(washHues).length < 6) return false;
     var nm = r.nebula_mount;
     if (!nm || nm.visible_in_frame !== true ||
         nm.brain_surface_transparent !== true || nm.opaque_cover !== false) return false;
     if (!r.mount || r.mount.fallback_on_config_failure !== true) return false;
     if (r.mount.first_frame_static !== true || r.mount.nebula_in_frame !== true) return false;
+    var ex = r.exposure;
+    if (!ex || ex.deep_space !== true || ex.washed_white !== false) return false;
+    if (!(ex.wash_alpha_cap <= 0.16 && ex.puff_alpha_cap <= 0.2)) return false;
+    if (!(ex.aurora_alpha_cap <= 0.14 && ex.core_alpha_cap <= 0.2)) return false;
+    if (!r.puffs.every(function (p) { return p.alpha <= 0.2; })) return false;
     var bx = r.bottom_row_exposure;
     if (!bx || bx.fade !== true || bx.white_band !== false) return false;
     if (!(bx.zone_px >= 64 && bx.zone_px <= 160)) return false;
@@ -59,14 +64,14 @@
       rgb: pick(j), alpha: 0.3 + rnd() * 0.6, twinkle: 0.5 + rnd() * 2,
       phase: rnd() * 6.28, drift: (rnd() - 0.5) * 0.01 });
     for (var k = 0; k < 60; k++) puffs.push({ x: rnd(), y: rnd(), radius: 0.08 + rnd() * 0.2,
-      rgb: pick(k), alpha: 0.12 + rnd() * 0.16, drift: rnd() });
+      rgb: pick(k), alpha: 0.05 + rnd() * 0.09, drift: rnd() });
     for (var gy = 0; gy < 3; gy++) for (var gx = 0; gx < 4; gx++) {
       var wi = gy * 4 + gx;
       wash.push({ x: (gx + 0.5) / 4, y: (gy + 0.5) / 3, radius: 0.5,
-        alpha: 0.3, rgb: pick(wi), phase: wi * 0.9 });
+        alpha: 0.12, rgb: pick(wi), phase: wi * 0.9 });
     }
     for (var a = 0; a < 3; a++) aurora.push({ y: 0.18 + a * 0.28, width: 0.16,
-      amplitude: 0.03, phase: a * 2.1, alpha: 0.2,
+      amplitude: 0.03, phase: a * 2.1, alpha: 0.1,
       stops: HUES.slice(0, 5).map(function (rgb, si) { return { at: si / 4, rgb: rgb.slice() }; }) });
     for (var c = 0; c < 6; c++) cores.push({ x: 0.15 + 0.14 * c, y: 0.25 + 0.11 * (c % 3),
       radius: 0.09, rgb: pick(c + 2) });
@@ -82,6 +87,8 @@
       nebula_coverage: 1, full_screen_nebula: true,
       nebula_mount: { visible_in_frame: true, brain_surface_transparent: true, opaque_cover: false },
       mount: { fallback_on_config_failure: true, first_frame_static: true, nebula_in_frame: true },
+      exposure: { deep_space: true, washed_white: false, wash_alpha_cap: 0.14,
+        puff_alpha_cap: 0.18, aurora_alpha_cap: 0.11, core_alpha_cap: 0.18 },
       bottom_row_exposure: { zone_px: 110, alpha_cap: 0.3, fade: true, white_band: false },
       background: "transparent", motion_enabled: !reduced,
       price: null, purchasable: false };
@@ -133,8 +140,8 @@
     (cfg.cores || []).forEach(function (c) {
       var rad = Math.max(10, c.radius * Math.max(w, h) * 1.6);
       var cg = ctx.createRadialGradient(c.x * w, c.y * h, 0, c.x * w, c.y * h, rad);
-      cg.addColorStop(0, "rgba(" + c.rgb.join(",") + ",0.4)");
-      cg.addColorStop(0.45, "rgba(" + c.rgb.join(",") + ",0.14)");
+      cg.addColorStop(0, "rgba(" + c.rgb.join(",") + ",0.18)");
+      cg.addColorStop(0.45, "rgba(" + c.rgb.join(",") + ",0.06)");
       cg.addColorStop(1, "rgba(" + c.rgb.join(",") + ",0)");
       ctx.fillStyle = cg;
       ctx.beginPath(); ctx.arc(c.x * w, c.y * h, rad, 0, 6.2832); ctx.fill();

@@ -57,7 +57,7 @@ export function generateNebulaWash(seed: string, density: BackdropDensity) {
       x: (gx + 0.5) / cols + (rand() - 0.5) * 0.12,
       y: (gy + 0.5) / rows + (rand() - 0.5) * 0.12,
       radius: 0.42 + rand() * 0.24,
-      alpha: 0.26 + rand() * 0.08,
+      alpha: 0.1 + rand() * 0.04,
       rgb: [...STARDUST_HUES[i % STARDUST_HUES.length]],
       phase: rand() * Math.PI * 2,
     });
@@ -86,7 +86,15 @@ export function planCockpitBodyBackdrop(opts: {
   const seed = opts.seed || "nexus-body-backdrop";
   const stars = generateStars(seed, STAR_COUNT[density]);
   const stardust = generateStardust(seed, STARDUST_COUNT[density]);
-  const deep = generateDeepSpace(seed, density);
+  const deepRaw = generateDeepSpace(seed, density);
+  // Deep-space exposure: screen-stacking wash+puffs+aurora+
+  // cores washed the frame to pale grey. Cap every layer so
+  // hues glow on a dark base instead of summing to white.
+  const deep = {
+    ...deepRaw,
+    puffs: deepRaw.puffs.map((p) => ({ ...p, alpha: Math.min(0.18, p.alpha * 0.45) })),
+    aurora: deepRaw.aurora.map((a) => ({ ...a, alpha: Math.min(0.11, a.alpha * 0.5) })),
+  };
   const nebula = generateNebulaWash(seed, density);
   const motionEnabled = (opts.motion ?? true) && !(opts.reducedMotion ?? false);
   return {
@@ -133,7 +141,13 @@ export function planCockpitBodyBackdrop(opts: {
       white_band: false as const,
     },
     // 绚丽多彩: violet/magenta/cyan/emerald/gold glow wash.
-    background: COLORFUL_BACKGROUND,
+    exposure: {
+      deep_space: true as const, washed_white: false as const,
+      wash_alpha_cap: 0.14, puff_alpha_cap: 0.18,
+      aurora_alpha_cap: 0.11, core_alpha_cap: 0.18,
+    },
+    background: COLORFUL_BACKGROUND.replace(/0\.(38|32|28|22)/g,
+      (m) => String(Number(m) / 2)),
     asset_source: "procedural" as const, external_assets: [] as string[],
     motion_enabled: motionEnabled,
     summary_zh:

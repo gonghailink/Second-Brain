@@ -54,7 +54,7 @@ describe("colorful holographic backdrop 绚丽多彩", () => {
     expect(r.aurora[0].stops.length).toBeGreaterThanOrEqual(5);
     for (const glow of ["167,139,250", "232,121,249", "34,211,238", "52,211,153", "251,191,36"])
       expect(r.background).toContain(glow);
-    expect(Math.max(...r.puffs.map((p: any) => p.alpha))).toBeGreaterThan(0.2);
+    expect(Math.max(...r.puffs.map((p: any) => p.alpha))).toBeLessThanOrEqual(0.18);
     expect((client as any).validBackdrop(r)).toBe(true);
     expect((client as any).validBackdrop({ ...r, aurora: [], aurora_count: 0 })).toBe(false);
     const mono = { ...r, puffs: r.puffs.map((p: any) => ({ ...p, rgb: [34, 211, 238] })) };
@@ -93,8 +93,8 @@ describe("full-screen nebula wash 背景绚丽入镜", () => {
     expect(new Set(r.nebula_wash.map((w: any) => w.rgb.join(","))).size).toBeGreaterThanOrEqual(6);
     for (const w of r.nebula_wash) {
       expect(w.radius).toBeGreaterThanOrEqual(0.35);
-      expect(w.alpha).toBeGreaterThanOrEqual(0.15);
-      expect(w.alpha).toBeLessThanOrEqual(0.35);
+      expect(w.alpha).toBeGreaterThanOrEqual(0.1);
+      expect(w.alpha).toBeLessThanOrEqual(0.14);
     }
     expect((client as any).validBackdrop(r)).toBe(true);
     expect((client as any).validBackdrop({ ...r, nebula_wash: [], nebula_wash_count: 0 })).toBe(false);
@@ -134,7 +134,7 @@ describe("backdrop mount guarantee 背景兜底入镜", () => {
     const r: any = planCockpitBodyBackdrop({ density: "luxury" });
     expect(r.mount.fallback_on_config_failure).toBe(true);
     expect(r.mount.nebula_in_frame).toBe(true);
-    expect(Math.min(...r.nebula_wash.map((w: any) => w.alpha))).toBeGreaterThanOrEqual(0.26);
+    expect(Math.min(...r.nebula_wash.map((w: any) => w.alpha))).toBeGreaterThanOrEqual(0.1);
     expect((client as any).validBackdrop((client as any).fallbackCfg(false))).toBe(true);
     expect((client as any).validBackdrop((client as any).fallbackCfg(true))).toBe(true);
     const bad = { ...r, mount: { ...r.mount, fallback_on_config_failure: false } };
@@ -143,5 +143,25 @@ describe("backdrop mount guarantee 背景兜底入镜", () => {
     expect(js).toContain("fallbackCfg(reduced)");
     const css = readFileSync("public/css/main.css", "utf8");
     expect(css).toContain("canvas[data-cockpit-holo-frame-bg]{z-index:4!important}");
+  });
+});
+
+describe("deep-space exposure 背景降曝回深空", () => {
+  it("caps every layer, hues kept, tamper rejected", () => {
+    const r: any = planCockpitBodyBackdrop({ density: "luxury" });
+    expect(r.exposure.deep_space).toBe(true);
+    expect(r.exposure.washed_white).toBe(false);
+    expect(Math.max(...r.nebula_wash.map((w: any) => w.alpha))).toBeLessThanOrEqual(0.14);
+    expect(Math.max(...r.puffs.map((p: any) => p.alpha))).toBeLessThanOrEqual(0.18);
+    expect(Math.max(...r.aurora.map((a: any) => a.alpha))).toBeLessThanOrEqual(0.11);
+    expect(new Set(r.nebula_wash.map((w: any) => w.rgb.join(","))).size).toBeGreaterThanOrEqual(6);
+    expect(r.background).toContain("167,139,250");
+    expect(r.background).not.toContain("0.38");
+    expect((client as any).validBackdrop(r)).toBe(true);
+    expect((client as any).validBackdrop((client as any).fallbackCfg(false))).toBe(true);
+    const hot = { ...r, exposure: { ...r.exposure, washed_white: true } };
+    expect((client as any).validBackdrop(hot)).toBe(false);
+    const bright = { ...r, nebula_wash: r.nebula_wash.map((w: any) => ({ ...w, alpha: 0.3 })) };
+    expect((client as any).validBackdrop(bright)).toBe(false);
   });
 });

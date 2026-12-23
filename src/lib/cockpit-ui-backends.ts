@@ -49,6 +49,7 @@ import { planCockpitAcceptanceClose } from "./cockpit-acceptance-close-core";
 import { planProgressRecordAcceptance } from "./progress-record-acceptance-core";
 import { planMothershipClose } from "./mothership-close-core";
 import { planCockpitMembershipFinalAcceptance } from "./cockpit-membership-final-acceptance-core";
+import { planDeployTotalAcceptance } from "./deploy-total-acceptance-core";
 import { buildCockpitBackendsBatch11 } from "./cockpit-ui-backends-batch11";
 import { fetchWeather } from "./weather-core";
 import { fetchChartSource } from "./chart-source-fetch-core";
@@ -633,6 +634,13 @@ export function buildCockpitBackends(env: Env): UiBackends {
     backends["membership-switch"].progress_record_acceptance = async (...args: unknown[]) => {
       ctxOf(args);
       return planProgressRecordAcceptance(backends);
+    };
+    // Deploy TOTAL acceptance 部署总验收 (2026-12-23): cockpit
+    // final + package final + progress alignment + deploy
+    // acceptance one verdict. Read-only, price=null, no deploy.
+    backends["admin-superset"].deploy_total_acceptance = async (...args: unknown[]) => {
+      ctxOf(args);
+      return planDeployTotalAcceptance(backends);
     };
   }
   return backends;

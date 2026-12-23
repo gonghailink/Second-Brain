@@ -1155,6 +1155,10 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         ctxOf(args);
         return planDeployAcceptanceCheck();
       },
+      revenue_fuel: async (...args: unknown[]) => { ctxOf(args); return planRevenueFuel(); },
+      development_progress: async (...args: unknown[]) => { ctxOf(args); return planDevelopmentProgress(); },
+      copy_final_audit: async (...args: unknown[]) => { ctxOf(args); return planCopyFinalAudit(); },
+      deploy_acceptance_check: async (...args: unknown[]) => { ctxOf(args); return planDeployAcceptanceCheck(); },
 
       // Generous decent copy audit (大方体面文案核查,
       // 2026-12-23): vanity/page/details wording cross-check,

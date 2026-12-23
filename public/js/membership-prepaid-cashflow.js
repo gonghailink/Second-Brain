@@ -10,12 +10,20 @@
     ["semiannual", 6, 5.4],
     ["annual", 12, 10],
   ];
+  var SHARE_KEYS = ["running_costs", "development_token", "survival_reserve", "owner_living_small_share", "cashout"];
+  var SHARE_VALS = [40, 30, 20, 10, 0];
   function validatePrepaidCashflow(r) {
     if (!r || r.ok !== true || r.price !== null || r.purchasable !== false)
       throw new Error("bad_prepaid_cashflow_response");
     if (r.cash_collected_upfront !== true || r.revenue_recognition !== "deferred_monthly")
       throw new Error("bad_prepaid_cashflow_response");
     if (r.auto_renew !== false || !Array.isArray(r.periods) || r.periods.length !== 4)
+      throw new Error("bad_prepaid_cashflow_response");
+    var cs = r.candidate_shares;
+    if (!cs || typeof cs !== "object" || Array.isArray(cs) ||
+        r.shares_are_candidate_not_final !== true ||
+        JSON.stringify(Object.keys(cs)) !== JSON.stringify(SHARE_KEYS) ||
+        SHARE_KEYS.some(function (k, i) { return cs[k] !== SHARE_VALS[i]; }))
       throw new Error("bad_prepaid_cashflow_response");
     for (var i = 0; i < 4; i++) {
       var p = r.periods[i];
@@ -29,7 +37,8 @@
     validatePrepaidCashflow(r);
     return '<div class="prepaid-cashflow"><h3>预收未来钱 · 现金流</h3>' +
       "<p>月付/三个月付/半年付/年付一次付清先收未来钱, 收入按月确认, " +
-      "没用完的部分是递延负债不算赚到, 退款按未用部分人工批准, 价格待定</p></div>";
+      "没用完的部分是递延负债不算赚到, 退款按未用部分人工批准, 价格待定</p>" +
+      "<p>候选份额运行40%/开发30%/储备20%/店主10%/套现0%(候选未定版)</p></div>";
   }
   async function mount(el, msgEl, fetchFn) {
     try {

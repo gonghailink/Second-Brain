@@ -13,6 +13,16 @@
 // it month by month. Nothing purchasable until 掌舵人 opens
 // payment and sets price.
 import { BILLING_PERIODS } from "./billing-period-ladder-core";
+import { REVENUE_FUEL_CANDIDATE_SHARES } from "./revenue-fuel-core";
+
+// Candidate shares body (fuel face single source): prepaid
+// future-money face exposed no candidate_shares, so how
+// recognised revenue would be allocated 40/30/20/10/0 was
+// invisible here while sibling survival faces exposed it.
+const candidateShares = () => ({
+  candidate_shares: { ...REVENUE_FUEL_CANDIDATE_SHARES },
+  shares_are_candidate_not_final: true,
+});
 
 const round4 = (n: number) => Math.round(n * 10000) / 10000;
 
@@ -37,6 +47,7 @@ export function planPrepaidCashflow() {
     revenue_recognition: "deferred_monthly" as const,
     refund_liability_basis: "deferred_unearned_human_approved" as const,
     auto_renew: false,
+    ...candidateShares(),
     periods: BILLING_PERIODS.map((p) => {
       const perMonth = p.months_paid / p.months_granted;
       return {
@@ -72,6 +83,7 @@ export function evaluatePrepaidCashflow(input: { period: PeriodKey; months_elaps
     recognised_units: round4(recognised),
     deferred_liability_units: round4(deferred),
     refund_liability_units: round4(deferred),
+    ...candidateShares(),
     price: null,
     purchasable: false,
   };
@@ -102,6 +114,7 @@ export function aggregatePrepaidCashflow(counts: Partial<Record<PeriodKey, numbe
     deferred_liability_units: round4(deferred),
     refund_liability_units: round4(deferred),
     future_money_share: round4(deferred / cash),
+    ...candidateShares(),
     price: null,
     purchasable: false,
   };

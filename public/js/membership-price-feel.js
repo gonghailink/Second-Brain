@@ -1,0 +1,39 @@
+// Price-feel client: renders anchor-first annual discount scheme
+// with 价格待定. Bad payload (price not null / purchasable /
+// annual not pay-10-get-12 / plan count wrong) throws fail-closed.
+(function () {
+  "use strict";
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+  function validatePriceFeel(r) {
+    if (!r || r.ok !== true || r.price !== null || r.purchasable !== false)
+      throw new Error("bad_price_feel_response");
+    var a = r.annual;
+    if (!a || a.months_paid !== 10 || a.months_granted !== 12 || a.anchor_months !== 12)
+      throw new Error("bad_price_feel_response");
+    if (!Array.isArray(r.plans) || r.plans.length !== 3)
+      throw new Error("bad_price_feel_response");
+    r.plans.forEach(function (p) {
+      if (!p || p.price !== null || p.purchasable !== false || !(p.capacity_bytes > 0))
+        throw new Error("bad_price_feel_response");
+    });
+    return r;
+  }
+  function capZh(bytes) {
+    if (bytes >= 1024 * 1024 * 1024) return Math.round(bytes / (1024 * 1024 * 1024)) + "G";
+    return Math.round(bytes / (1024 * 1024)) + "M";
+  }
+  function renderPriceFeel(r) {
+    validatePriceFeel(r);
+    var rows = r.plans.map(function (p) {
+      return '<div class="row"><span>' + esc(p.label_zh) + " · " + capZh(p.capacity_bytes) +
+        (p.best_value ? "（最划算）" : "") + '</span><span>价格待定</span></div>';
+    }).join("");
+    return '<div class="price-feel"><h3>价格方案</h3>' +
+      '<p>年付付10个月用12个月，同等容量最便宜</p>' + rows + "</div>";
+  }
+  var api = { validatePriceFeel: validatePriceFeel, renderPriceFeel: renderPriceFeel };
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  if (typeof window !== "undefined") window.MembershipPriceFeel = api;
+})();

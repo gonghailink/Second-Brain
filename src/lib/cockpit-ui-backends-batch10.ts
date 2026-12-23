@@ -10,6 +10,7 @@ import { planRepoProvision } from "./user-repo-provision-core";
 import { planDeletionLifecycle } from "./deletion-lifecycle-core";
 import { meterCapacityPool } from "./capacity-pool-core";
 import { planRegionPricing } from "./region-pricing-core";
+import { planPriceFeel } from "./price-feel-core";
 
 type Ctx = { session: CockpitSession };
 function ctxOf(args: unknown[]): Ctx {
@@ -707,6 +708,14 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
       region_pricing: async (...args: unknown[]) => {
         ctxOf(args);
         return planRegionPricing({ country: args[0] });
+      },
+
+      // Price-feel scheme (掌舵人 2026-12-23): anchor-first annual
+      // discount, cheapest same-capacity feeling. Relative units
+      // only, read-only, price=null.
+      price_feel: async (...args: unknown[]) => {
+        ctxOf(args);
+        return planPriceFeel();
       },
 
       // Registration auto-provision skeleton: free repo on signup,

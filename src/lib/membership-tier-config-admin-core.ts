@@ -52,12 +52,39 @@ function json(status: number, body: unknown): Response {
   });
 }
 
+const ADMIN_FIELDS = [
+  { field: "storage_quota_bytes", label_zh: "容量（字节）" },
+  { field: "iot_device_quota", label_zh: "物联设备台数" },
+  { field: "group_quota", label_zh: "群数量" },
+  { field: "data_source_quota", label_zh: "数据源个数" },
+  { field: "monthly_cents", label_zh: "月价（分）" },
+] as const;
+
 function face(config: TierConfig, source: "stored" | "default") {
+  const plan = planPackageFourTierWithConfig(config);
+  // Zh-labelled editable fields derived server-side so the admin
+  // frontend hardcodes neither labels nor the free-price rule.
+  const adminFields = plan.tiers.map((t) => ({
+    tier: t.tier,
+    label_zh: t.label_zh,
+    fields: ADMIN_FIELDS.map(({ field, label_zh }) => ({
+      field,
+      label_zh,
+      value: config.tiers[t.tier as keyof TierConfig["tiers"]][field],
+      editable: !(t.tier === "free" && field === "monthly_cents"),
+    })),
+  }));
   return {
     ok: true,
     config,
     config_source: source,
-    plan: planPackageFourTierWithConfig(config),
+    plan,
+    admin_fields: adminFields,
+    audit_count: config.audit.length,
+    audit_latest: config.audit.length
+      ? { ...config.audit[config.audit.length - 1] }
+      : null,
+    summary_zh: "四档数值可设置，改数值不发版；价格未定不开售",
     price: null,
     purchasable: false,
     sellable: 0,

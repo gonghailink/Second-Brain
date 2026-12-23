@@ -113,3 +113,29 @@ describe("membership tier-config admin backend", () => {
     expect(b.config_source).toBe("default");
   });
 });
+
+describe("tier-config admin face zh fields (frontend need not hardcode)", () => {
+  it("GET face carries zh-labelled editable fields per tier + audit summary", async () => {
+    const h = harness();
+    const b: any = await (await handleTierConfigAdminRoute(req("GET"), admin, h.deps)).json();
+    expect(b.admin_fields.map((t: any) => t.label_zh)).toEqual(["免费档", "入门档", "中级档", "高级档"]);
+    const devices = b.admin_fields[2].fields.find((f: any) => f.field === "iot_device_quota");
+    expect(devices).toMatchObject({ label_zh: "物联设备台数", value: 5, editable: true });
+    const freePrice = b.admin_fields[0].fields.find((f: any) => f.field === "monthly_cents");
+    expect(freePrice).toMatchObject({ value: 0, editable: false });
+    expect(b.audit_count).toBe(0);
+    expect(b.audit_latest).toBeNull();
+    expect(b.summary_zh).toContain("数值可设置");
+  });
+
+  it("POST face reflects new value and latest audit entry", async () => {
+    const h = harness();
+    const r = await handleTierConfigAdminRoute(
+      req("POST", { field: "medium:iot_device_quota", value: 8, reason: "生态扩容", expected_version: 0 }),
+      admin, h.deps);
+    const b: any = await r.json();
+    expect(b.admin_fields[2].fields.find((f: any) => f.field === "iot_device_quota").value).toBe(8);
+    expect(b.audit_count).toBe(1);
+    expect(b.audit_latest).toMatchObject({ field: "medium:iot_device_quota", old_value: 5, new_value: 8 });
+  });
+});

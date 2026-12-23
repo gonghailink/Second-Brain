@@ -37,7 +37,8 @@
   function validatePackagePage(r) {
     if (!r || r.ok !== true || r.price !== null || r.purchasable !== false) bad();
     if (!Array.isArray(r.cards) || r.cards.length !== 4) bad();
-    if (!r.annual || r.annual.months_paid !== 10 || r.annual.months_used !== 12) bad();
+    if (r.config_valid === false ? r.annual !== null
+        : (!r.annual || r.annual.months_paid !== 10 || r.annual.months_used !== 12)) bad();
     if (typeof r.config_valid !== "boolean") bad();
     if (r.config_valid === false && r.state !== "config_invalid") bad();
     if (r.config_valid === true && r.state !== "price_pending") bad();
@@ -69,9 +70,10 @@
       }
       if (c.anchor_is_final_price !== false) bad();
       var b = c.candidate_anchor_band_usd_monthly;
-      if (e.band === null ? b !== null : (!b || b.low !== e.band.low || b.high !== e.band.high)) bad();
+      if (r.config_valid === false ? b !== null
+          : (e.band === null ? b !== null : (!b || b.low !== e.band.low || b.high !== e.band.high))) bad();
       if (!c.cta || c.cta.disabled !== true || typeof c.cta.label_zh !== "string") bad();
-      if (c.recommended !== (e.tier === "medium")) bad();
+      if (c.recommended !== (r.config_valid === true && e.tier === "medium")) bad();
       if (!Array.isArray(c.checklist) || c.checklist.length !== 6) bad();
       c.checklist.forEach(function (x, j) {
         if (!x || x.included !== e.checklist[j]) bad();
@@ -82,7 +84,7 @@
       }
     });
     if (current !== 1) bad();
-    if (!Array.isArray(r.addons) || r.addons.length !== 2) bad();
+    if (!Array.isArray(r.addons) || r.addons.length !== (r.config_valid === false ? 0 : 2)) bad();
     r.addons.forEach(function (x) {
       if (!x || x.extra_charge !== true || x.price !== null || x.purchasable !== false) bad();
     });
@@ -94,7 +96,8 @@
   function renderPackagePage(r) {
     validatePackagePage(r);
     var cards = r.cards.map(function (c) {
-      var band = c.candidate_anchor_band_usd_monthly
+      var band = r.config_valid === false ? "数值配置无效"
+        : c.candidate_anchor_band_usd_monthly
         ? "参考锚 $" + c.candidate_anchor_band_usd_monthly.low + "–$" + c.candidate_anchor_band_usd_monthly.high + "/月 · 年付付10用12"
         : "免费";
       var items = c.checklist.map(function (x) {

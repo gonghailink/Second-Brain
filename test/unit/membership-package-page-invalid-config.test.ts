@@ -82,3 +82,36 @@ describe("package page explicit null config + data-source quota shape", () => {
     expect(() => client.renderPackagePage(shrink)).toThrow();
   });
 });
+
+describe("package page invalid config leaks no price-like numbers", () => {
+  it("invalid: anchors/recommended/annual/addons suppressed, html has no $ band", () => {
+    const p: any = planPackagePage({ config: null } as any);
+    expect(p.cards.every((c: any) => c.candidate_anchor_band_usd_monthly === null)).toBe(true);
+    expect(p.cards.every((c: any) => c.recommended === false)).toBe(true);
+    expect(p.annual).toBeNull();
+    expect(p.addons).toEqual([]);
+    const html = client.renderPackagePage(p);
+    expect(html).not.toContain("参考锚");
+    expect(html).not.toContain("$");
+    expect(html).not.toContain("推荐");
+    expect(html).not.toContain("另外收费");
+    // frontend fail-closed if backend leaks them back
+    const leak = JSON.parse(JSON.stringify(p));
+    leak.cards[2].candidate_anchor_band_usd_monthly = { low: 20, high: 30 };
+    expect(() => client.renderPackagePage(leak)).toThrow();
+    const leak2 = JSON.parse(JSON.stringify(p));
+    leak2.annual = { months_paid: 10, months_used: 12 };
+    expect(() => client.renderPackagePage(leak2)).toThrow();
+    const leak3 = JSON.parse(JSON.stringify(p));
+    leak3.cards[2].recommended = true;
+    expect(() => client.renderPackagePage(leak3)).toThrow();
+  });
+  it("valid config unchanged: anchors/annual/addons/recommended present", () => {
+    const p: any = planPackagePage();
+    expect(p.cards[2].candidate_anchor_band_usd_monthly).toEqual({ low: 20, high: 30 });
+    expect(p.cards[2].recommended).toBe(true);
+    expect(p.annual.months_paid).toBe(10);
+    expect(p.addons.length).toBe(2);
+    expect(client.renderPackagePage(p)).toContain("参考锚");
+  });
+});

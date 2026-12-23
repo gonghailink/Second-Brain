@@ -5504,3 +5504,6 @@ body.cockpit-fullscreen-nav #main-panel{border-left:0;border-right:0}
 @media (prefers-reduced-motion:reduce){[data-hierarchy-tier].hierarchy-enter{animation:none;opacity:1}}
 /* Nebula mount: brain face transparent so z0 colorful nebula shows */
 #cockpit-control-room>#cockpit-hologram-brain{background:transparent!important}
+/* Holo bg+frame in frame: nebula z0, glow border z4, never flattened */
+#cockpit-control-room>canvas.cockpit-body-backdrop{z-index:0!important}
+#cockpit-control-room>canvas[data-cockpit-holo-frame-bg]{z-index:4!important}

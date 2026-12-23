@@ -34,12 +34,57 @@
     var nm = r.nebula_mount;
     if (!nm || nm.visible_in_frame !== true ||
         nm.brain_surface_transparent !== true || nm.opaque_cover !== false) return false;
+    if (!r.mount || r.mount.fallback_on_config_failure !== true) return false;
+    if (r.mount.first_frame_static !== true || r.mount.nebula_in_frame !== true) return false;
     var bx = r.bottom_row_exposure;
     if (!bx || bx.fade !== true || bx.white_band !== false) return false;
     if (!(bx.zone_px >= 64 && bx.zone_px <= 160)) return false;
     if (!(bx.alpha_cap > 0 && bx.alpha_cap <= 0.4)) return false;
     if (typeof r.motion_enabled !== "boolean" || typeof r.background !== "string") return false;
     return true;
+  }
+
+  // Mirrored fallback: config failure (401/429/network)
+  // must not leave the background near-black — colorful
+  // nebula mounts anyway (rgb arrays, no hex literals).
+  function fallbackCfg(reduced) {
+    var s = 987654321;
+    function rnd() { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; return (s >>> 0) / 4294967296; }
+    var HUES = [[34,211,238],[167,139,250],[232,121,249],[52,211,153],
+      [251,191,36],[244,114,182],[96,165,250],[45,212,191]];
+    function pick(i) { return HUES[i % HUES.length].slice(); }
+    var stars = [], stardust = [], puffs = [], wash = [], aurora = [], cores = [];
+    for (var i = 0; i < 500; i++) stars.push({ x: rnd(), y: rnd(), r: 0.5 + rnd(), alpha: 0.4 + rnd() * 0.6 });
+    for (var j = 0; j < 900; j++) stardust.push({ x: rnd(), y: rnd(), r: 0.3 + rnd(),
+      rgb: pick(j), alpha: 0.3 + rnd() * 0.6, twinkle: 0.5 + rnd() * 2,
+      phase: rnd() * 6.28, drift: (rnd() - 0.5) * 0.01 });
+    for (var k = 0; k < 60; k++) puffs.push({ x: rnd(), y: rnd(), radius: 0.08 + rnd() * 0.2,
+      rgb: pick(k), alpha: 0.12 + rnd() * 0.16, drift: rnd() });
+    for (var gy = 0; gy < 3; gy++) for (var gx = 0; gx < 4; gx++) {
+      var wi = gy * 4 + gx;
+      wash.push({ x: (gx + 0.5) / 4, y: (gy + 0.5) / 3, radius: 0.5,
+        alpha: 0.3, rgb: pick(wi), phase: wi * 0.9 });
+    }
+    for (var a = 0; a < 3; a++) aurora.push({ y: 0.18 + a * 0.28, width: 0.16,
+      amplitude: 0.03, phase: a * 2.1, alpha: 0.2,
+      stops: HUES.slice(0, 5).map(function (rgb, si) { return { at: si / 4, rgb: rgb.slice() }; }) });
+    for (var c = 0; c < 6; c++) cores.push({ x: 0.15 + 0.14 * c, y: 0.25 + 0.11 * (c % 3),
+      radius: 0.09, rgb: pick(c + 2) });
+    return { ok: true, density: "luxury", layer: 1, target_id: "cockpit-control-room",
+      column_ids: ["cockpit-left-column", "cockpit-hologram-brain", "cockpit-right-market"],
+      z_index: 0, column_z_index: 1, pointer_events: "none",
+      solid_fill: false, solid_border: false,
+      stars: stars, star_count: stars.length,
+      stardust: stardust, stardust_count: stardust.length,
+      puffs: puffs, puff_count: puffs.length, cores: cores,
+      aurora: aurora, aurora_count: aurora.length,
+      nebula_wash: wash, nebula_wash_count: wash.length,
+      nebula_coverage: 1, full_screen_nebula: true,
+      nebula_mount: { visible_in_frame: true, brain_surface_transparent: true, opaque_cover: false },
+      mount: { fallback_on_config_failure: true, first_frame_static: true, nebula_in_frame: true },
+      bottom_row_exposure: { zone_px: 110, alpha_cap: 0.3, fade: true, white_band: false },
+      background: "transparent", motion_enabled: !reduced,
+      price: null, purchasable: false };
   }
   function draw(ctx, w, h, cfg, t, canvas) {
     ctx.clearRect(0, 0, w, h);
@@ -171,20 +216,26 @@
   }
   async function load(doc) {
     var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    var res = await fetch("/cockpit/api/call", {
-      method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ column: "membership-switch", method: "cockpit_body_backdrop",
-        args: ["luxury", true, reduced] }),
-    });
-    var cfg = await res.json();
-    cfg = cfg && cfg.ok === true && "result" in cfg ? cfg.result : cfg;
-    if (!validBackdrop(cfg)) return null;
-    return mount(doc, cfg);
+    var el = null;
+    try {
+      var res = await fetch("/cockpit/api/call", {
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ column: "membership-switch", method: "cockpit_body_backdrop",
+          args: ["luxury", true, reduced] }),
+      });
+      var cfg = await res.json();
+      cfg = cfg && cfg.ok === true && "result" in cfg ? cfg.result : cfg;
+      if (validBackdrop(cfg)) el = mount(doc, cfg);
+    } catch (e) { el = null; }
+    if (!el) el = mount(doc, fallbackCfg(reduced));
+    if (window.CockpitMountGuard)
+      window.CockpitMountGuard.report("body_backdrop", !!el, el ? "" : "mount_rejected");
+    return el;
   }
   if (typeof document !== "undefined") {
     if (document.readyState === "loading")
       document.addEventListener("DOMContentLoaded", function () { load(document); });
     else load(document);
   }
-  if (typeof module !== "undefined") module.exports = { validBackdrop, mount };
+  if (typeof module !== "undefined") module.exports = { validBackdrop, mount, fallbackCfg };
 })();

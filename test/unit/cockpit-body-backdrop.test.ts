@@ -128,3 +128,20 @@ describe("full-screen nebula wash 背景绚丽入镜", () => {
     expect(js).toContain("destination-out");
   });
 });
+
+describe("backdrop mount guarantee 背景兜底入镜", () => {
+  it("fallback colorful nebula mounts on config failure", () => {
+    const r: any = planCockpitBodyBackdrop({ density: "luxury" });
+    expect(r.mount.fallback_on_config_failure).toBe(true);
+    expect(r.mount.nebula_in_frame).toBe(true);
+    expect(Math.min(...r.nebula_wash.map((w: any) => w.alpha))).toBeGreaterThanOrEqual(0.26);
+    expect((client as any).validBackdrop((client as any).fallbackCfg(false))).toBe(true);
+    expect((client as any).validBackdrop((client as any).fallbackCfg(true))).toBe(true);
+    const bad = { ...r, mount: { ...r.mount, fallback_on_config_failure: false } };
+    expect((client as any).validBackdrop(bad)).toBe(false);
+    const js = readFileSync("public/js/cockpit-body-backdrop.js", "utf8");
+    expect(js).toContain("fallbackCfg(reduced)");
+    const css = readFileSync("public/css/main.css", "utf8");
+    expect(css).toContain("canvas[data-cockpit-holo-frame-bg]{z-index:4!important}");
+  });
+});

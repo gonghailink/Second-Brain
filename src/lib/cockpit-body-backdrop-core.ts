@@ -57,7 +57,7 @@ export function generateNebulaWash(seed: string, density: BackdropDensity) {
       x: (gx + 0.5) / cols + (rand() - 0.5) * 0.12,
       y: (gy + 0.5) / rows + (rand() - 0.5) * 0.12,
       radius: 0.42 + rand() * 0.24,
-      alpha: 0.2 + rand() * 0.1,
+      alpha: 0.26 + rand() * 0.08,
       rgb: [...STARDUST_HUES[i % STARDUST_HUES.length]],
       phase: rand() * Math.PI * 2,
     });
@@ -114,6 +114,15 @@ export function planCockpitBodyBackdrop(opts: {
       visible_in_frame: true as const,
       brain_surface_transparent: true as const,
       opaque_cover: false as const,
+    },
+    // Mount guarantee: config failure (401/429/network)
+    // must not leave the background near-black — client
+    // mounts a mirrored colorful fallback, first frame
+    // painted synchronously, nebula in frame regardless.
+    mount: {
+      fallback_on_config_failure: true as const,
+      first_frame_static: true as const,
+      nebula_in_frame: true as const,
     },
     band: { angle: -0.42, width: 0.34, alpha: density === "luxury" ? 0.1 : 0.06 },
     vignette: 0.55,

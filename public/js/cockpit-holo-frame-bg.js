@@ -13,6 +13,7 @@
     if (r.mode !== "single_face" || r.side_columns !== 0) return false;
     if (!r.background || r.background.holographic !== true || r.background.colorful !== true) return false;
     if (r.background.monochrome !== false || r.background.solid_fill !== false) return false;
+    if (!(r.background.visible_alpha >= 0.26 && r.background.visible_alpha <= 0.4)) return false;
     if (!Array.isArray(r.background.palette) || r.background.palette.length < 5) return false;
     if (!(r.background.nebula_layers >= 3 && r.background.nebula_layers <= 10)) return false;
     var bx = r.background.bottom_row_exposure;
@@ -23,7 +24,8 @@
     if (r.border.corner_brackets !== true) return false;
     if (!(r.border.glow_px >= 8 && r.border.glow_px <= 48)) return false;
     if (!(r.border.perimeter_alpha > 0 && r.border.perimeter_alpha <= 1)) return false;
-    if (r.border.visible_in_frame !== true) return false;
+    if (r.border.visible_in_frame !== true || r.border.multicolor !== true) return false;
+    if (!(r.border.rim_width_px >= 3)) return false;
     if (!(r.border.glow_passes >= 2 && r.border.glow_passes <= 5)) return false;
     if (!(r.border.comet_trail_px >= 120)) return false;
     if (!(r.border.perimeter_radius_px >= 60)) return false;
@@ -43,15 +45,15 @@
       mode: "single_face", side_columns: 0, density: "luxury",
       background: { holographic: true, nebula_layers: 6,
         palette: ["cyan", "violet", "magenta", "springgreen", "gold", "deepskyblue"],
-        colorful: true, monochrome: false, float_amplitude_px: 26,
+        colorful: true, monochrome: false, visible_alpha: 0.3, float_amplitude_px: 26,
         float_period_ms: 9000, depth_parallax: true,
         grid: { enabled: true, gap_px: 72, alpha: 0.05, perspective: true },
         vignette: true,
         bottom_row_exposure: { zone_px: 110, alpha_cap: 0.3, fade: true, white_band: false },
         solid_fill: false },
-      border: { holographic: true, inset_px: 10, radius_px: 22, rim_width_px: 2.5,
-        glow_px: 34, glow_passes: 3, corner_brackets: true, bracket_len_px: 54,
-        bracket_width_px: 3.5, breathing: !reduced, breathing_period_ms: 4200,
+      border: { holographic: true, inset_px: 10, radius_px: 22, rim_width_px: 3.5,
+        multicolor: true, glow_px: 42, glow_passes: 3, corner_brackets: true, bracket_len_px: 54,
+        bracket_width_px: 4.5, breathing: !reduced, breathing_period_ms: 4200,
         perimeter_light: !reduced, perimeter_period_ms: 8000, perimeter_alpha: 0.95,
         perimeter_radius_px: 110, comet_trail_px: 420, visible_in_frame: true,
         solid_border: false },
@@ -111,8 +113,8 @@
         var cx = a.x * w + dx, cy = a.y * h + dy, rad = a.r * Math.max(w, h);
         var g = ctx.createRadialGradient(cx, cy, 0, cx, cy, rad);
         var col = cfg.background.palette[i % cfg.background.palette.length];
-        g.addColorStop(0, col); g.addColorStop(1, "transparent");
-        ctx.globalAlpha = 0.16;
+        g.addColorStop(0, col); g.addColorStop(0.55, col); g.addColorStop(1, "transparent");
+        ctx.globalAlpha = cfg.background.visible_alpha;
         ctx.fillStyle = g;
         ctx.fillRect(0, 0, w, h);
       }
@@ -142,8 +144,12 @@
       // Glowing border frame + breathing + corner brackets.
       var b = cfg.border, inset = b.inset_px;
       var breath = b.breathing ? 0.75 + 0.25 * Math.sin((t / b.breathing_period_ms) * Math.PI * 2) : 0.9;
-      ctx.globalAlpha = 0.9 * breath;
-      ctx.strokeStyle = stageColor();
+      ctx.globalAlpha = 0.95 * breath;
+      var rimGrad = ctx.createLinearGradient(0, 0, w, h);
+      cfg.background.palette.forEach(function (col, pi) {
+        rimGrad.addColorStop(pi / Math.max(1, cfg.background.palette.length - 1), col);
+      });
+      ctx.strokeStyle = rimGrad;
       ctx.lineWidth = b.rim_width_px;
       ctx.shadowColor = stageColor();
       ctx.shadowBlur = b.glow_px * breath;

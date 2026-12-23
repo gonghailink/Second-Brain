@@ -93,3 +93,24 @@ describe("cockpit hologram background + border", () => {
     expect(planCockpitHoloFrameBg({ reducedMotion: 1 as never }).ok).toBe(false);
   });
 });
+
+describe("frame visible in screenshot 边框辉光入镜", () => {
+  it("multicolor rim, visible nebula alpha, tamper rejected", () => {
+    const r = planCockpitHoloFrameBg({});
+    if (!r.ok) throw new Error("expected ok");
+    expect(r.background.visible_alpha).toBeGreaterThanOrEqual(0.26);
+    expect(r.border.multicolor).toBe(true);
+    expect(r.border.rim_width_px).toBeGreaterThanOrEqual(3);
+    expect(r.border.glow_px).toBeGreaterThanOrEqual(36);
+    const client = require("../../public/js/cockpit-holo-frame-bg.js");
+    expect(client.validHoloFrameBg(r)).toBe(true);
+    expect(client.validHoloFrameBg(client.fallbackCfg(false))).toBe(true);
+    const dim = JSON.parse(JSON.stringify(r)); dim.background.visible_alpha = 0.1;
+    expect(client.validHoloFrameBg(dim)).toBe(false);
+    const mono = JSON.parse(JSON.stringify(r)); mono.border.multicolor = false;
+    expect(client.validHoloFrameBg(mono)).toBe(false);
+    const js = readFileSync("public/js/cockpit-holo-frame-bg.js", "utf8");
+    expect(js).toContain("rimGrad");
+    expect(js).toContain("visible_alpha");
+  });
+});

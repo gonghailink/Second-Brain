@@ -66,6 +66,18 @@ export function planCockpitBodyOpening(opts: {
       uncovers: "fullscreen_single_face" as const,
       remove_after: true,
     },
+    // Mobile auto-disperse: on narrow screens the opening
+    // layer must scatter away by itself at a hard cap, even
+    // if rAF is throttled and the ceremony never reports
+    // done -- no tap on Skip required to reach the cockpit.
+    mobile_auto_dismiss: {
+      breakpoint_px: 767,
+      auto: true,
+      requires_tap: false,
+      max_hold_ms: ceremony.total_ms,
+      disperse_ms: ceremony.motion_enabled ? 600 : 0,
+      disperse: "scale_blur_fade" as const,
+    },
     once_per_session: true,
     session_key: "cockpit-opening-done",
     replay_allowed: true,

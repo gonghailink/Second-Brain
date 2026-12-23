@@ -24,10 +24,24 @@
     if (!r.reveal || r.reveal.on !== "hatch_open" || r.reveal.remove_after !== true) return false;
     if (r.pointer_events_after !== "none" || !(r.skip_target_px >= 44)) return false;
     if (r.once_per_session !== true || typeof r.session_key !== "string") return false;
+    var m = r.mobile_auto_dismiss;
+    if (!m || m.breakpoint_px !== 767 || m.auto !== true ||
+        m.requires_tap !== false || m.disperse !== "scale_blur_fade" ||
+        !(m.max_hold_ms >= 0 && m.max_hold_ms <= 3000) ||
+        !(m.disperse_ms >= 0 && m.disperse_ms <= 600)) return false;
     var c = r.ceremony;
+    if (!c || m.max_hold_ms !== c.total_ms) return false;
     return !!c && c.ok === true && c.price === null && c.purchasable === false &&
       c.skip_allowed === true && Array.isArray(c.phases) && c.phase_count === 3 &&
       Array.isArray(c.stars) && c.star_count === c.stars.length;
+  }
+  // Mobile (<= breakpoint) hard cap: ms after mount when the
+  // layer auto-disperses on its own; null on desktop, where
+  // the ceremony hatch reveal governs as before.
+  function mobileAutoDismissMs(cfg, width) {
+    if (!validBodyOpening(cfg)) return null;
+    if (!(width > 0) || width > cfg.mobile_auto_dismiss.breakpoint_px) return null;
+    return cfg.mobile_auto_dismiss.max_hold_ms;
   }
   function mount(doc, cfg, ceremonyApi) {
     if (!validBodyOpening(cfg)) throw new Error("bad_body_opening_response");
@@ -64,17 +78,43 @@
     var canvas = overlay.querySelector("canvas");
     if (canvas) canvas.style.cssText = "position:absolute;inset:0";
     var revealed = false;
-    function reveal() {
+    var view = doc.defaultView ||
+      (typeof window !== "undefined" ? window : null);
+    var autoMs = mobileAutoDismissMs(cfg, view && view.innerWidth);
+    function reveal(auto) {
       if (revealed) return; revealed = true;
+      clearInterval(poll); clearTimeout(autoTimer);
       overlay.style.pointerEvents = cfg.pointer_events_after;
+      if (auto) {
+        // Scatter: stars blow outward (canvas scale), layer
+        // blurs and fades -- gone without any tap.
+        var ms = cfg.mobile_auto_dismiss.disperse_ms;
+        overlay.style.transition = "opacity " + ms + "ms ease," +
+          "transform " + ms + "ms ease,filter " + ms + "ms ease";
+        overlay.style.opacity = "0";
+        overlay.style.transform = "scale(1.12)";
+        overlay.style.filter = "blur(18px)";
+        if (canvas) {
+          canvas.style.transition = "transform " + ms + "ms ease";
+          canvas.style.transform = "scale(1.25)";
+        }
+        overlay.setAttribute("data-ceremony", "auto-dispersed");
+        overlay.setAttribute("data-mobile-auto-dismiss", "dispersed");
+        setTimeout(function () { overlay.remove(); }, ms);
+        return;
+      }
       overlay.style.opacity = "0";
       overlay.style.transform = "scale(" + cfg.reveal.scale_from + ")";
       overlay.setAttribute("data-ceremony", "revealed");
       setTimeout(function () { overlay.remove(); }, cfg.reveal.fade_ms);
     }
     var poll = setInterval(function () {
-      if (handle.isDone()) { clearInterval(poll); reveal(); }
+      if (handle.isDone()) reveal(false);
     }, 60);
+    var autoTimer = autoMs === null ? null :
+      setTimeout(function () { reveal(true); }, autoMs);
+    if (autoMs !== null)
+      overlay.setAttribute("data-mobile-auto-dismiss", "armed");
     return { overlay: overlay, reveal: reveal,
       isRevealed: function () { return revealed; } };
   }
@@ -94,7 +134,8 @@
     if (handle && storage) storage.setItem(result.session_key, "1");
     return handle;
   }
-  var api = { validBodyOpening: validBodyOpening, mount: mount, load: load };
+  var api = { validBodyOpening: validBodyOpening, mount: mount, load: load,
+    mobileAutoDismissMs: mobileAutoDismissMs };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (typeof window !== "undefined") {
     window.CockpitBodyOpening = api;

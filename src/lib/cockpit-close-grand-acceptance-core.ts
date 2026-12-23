@@ -613,6 +613,10 @@ export function evaluateCockpitCloseGrandAcceptance(
         cap_utilization_delta_relative: su !== null && ru !== null ? (su !== 0 ? (ru - su) / Math.abs(su) : ru === su ? 0 : null) : null,
         cap_utilization_delta_direction: su === null || ru === null ? null : ru === su ? "equal" : ru > su ? "renewal_higher" : "renewal_lower",
         headroom_delta_direction: rh === sh ? "equal" : rh > sh ? "renewal_higher" : "renewal_lower",
+        cap_to_share_ratio_delta_relative: sc !== null && rc !== null ? (sc !== 0 ? (rc - sc) / Math.abs(sc) : rc === sc ? 0 : null) : null,
+        headroom_to_share_ratio_delta_relative: sr !== null && rr !== null ? (sr !== 0 ? (rr - sr) / Math.abs(sr) : rr === sr ? 0 : null) : null,
+        cap_to_share_ratio_delta_direction: sc === null || rc === null ? null : rc === sc ? "equal" : rc > sc ? "renewal_higher" : "renewal_lower",
+        headroom_to_share_ratio_delta_direction: sr === null || rr === null ? null : rr === sr ? "equal" : rr > sr ? "renewal_higher" : "renewal_lower",
         books_agree: sh === rh && su === ru && sr === rr && sc === rc,
         shares_are_candidate_not_final:
           sameLedger.derived_allocation.shares_are_candidate_not_final === true &&

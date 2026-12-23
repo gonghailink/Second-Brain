@@ -27,7 +27,7 @@ describe("owner renewal headroom delta relative 店主续费余量差相对差�
       expect(h.cap_utilization_delta_relative).toBeCloseTo(h.cap_utilization_delta / Math.abs(h.same_ledger_cap_utilization), 12);
       expect(h.cap_utilization_delta_relative).toBeCloseTo(0, 12);
       expect(h.headroom_delta_direction).toBe("equal");
-      expect(Object.keys(h).slice(-6)).toEqual(["headroom_delta_relative", "cap_utilization_delta_relative", "cap_utilization_delta_direction", "headroom_delta_direction", "books_agree", "shares_are_candidate_not_final"]);
+      expect(Object.keys(h).slice(-10)).toEqual(["headroom_delta_relative", "cap_utilization_delta_relative", "cap_utilization_delta_direction", "headroom_delta_direction", "cap_to_share_ratio_delta_relative", "headroom_to_share_ratio_delta_relative", "cap_to_share_ratio_delta_direction", "headroom_to_share_ratio_delta_direction", "books_agree", "shares_are_candidate_not_final"]);
       const rendered = client[render](r);
       expect(rendered).toContain("续费余量相对差0%");
       expect(rendered).toContain("续费占上限相对差0%");

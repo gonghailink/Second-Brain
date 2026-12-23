@@ -158,7 +158,11 @@ export async function handleIntegrationsRoutes(
     if (action === "connect") {
       let body: { token?: string; workspace?: string };
       try { body = await request.json(); } catch { recordIntegrationMiss(missIp); return json({ ok: false, error: "Invalid JSON" }, 400); }
-      const token = body.token?.trim();
+      // Firewall (registry: push/integration input validation): a
+      // numeric token crashed `.trim()` (500), a null/array body
+      // crashed on field access — 400 (counted as a miss, same as
+      // missing token) before the batch brake or provider fetch.
+      const token = body && typeof body === "object" && !Array.isArray(body) && typeof body.token === "string" ? body.token.trim() : undefined;
       if (!token) { recordIntegrationMiss(missIp); return json({ ok: false, error: "token is required" }, 400); }
       // Firewall (registry: expensive-read brake): connect validates
       // against the provider API and saves the KV record; sync/move/
@@ -257,6 +261,10 @@ export async function handleIntegrationsRoutes(
       // parsing it first costs nothing.
       let body: { workspace?: string };
       try { body = await request.json(); } catch { recordIntegrationMiss(missIp); return json({ ok: false, error: "Invalid JSON" }, 400); }
+      // Firewall (registry: push/integration input validation): a
+      // null/array body crashed on `body.workspace` (500) after the
+      // record read — 400 before any paid read, counted as a miss.
+      if (!body || typeof body !== "object" || Array.isArray(body)) { recordIntegrationMiss(missIp); return json({ ok: false, error: "Invalid JSON" }, 400); }
       const record = await loadIntegration(env, provider.id);
       if (!record) {
         recordIntegrationMiss(missIp);

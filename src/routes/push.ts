@@ -47,6 +47,9 @@ const BASE64URL = /^[A-Za-z0-9_-]+={0,2}$/;
 // the calendar feed check refuses) with bounded base64url keys is a
 // subscription; only those three fields are stored.
 function validSubscription(body: SubscriptionBody): body is Required<SubscriptionBody> & { subscription: { endpoint: string; keys: { p256dh: string; auth: string } } } {
+  // Firewall (registry: push/integration input validation): a
+  // null/array/string body crashed here on field access (500).
+  if (!body || typeof body !== "object" || Array.isArray(body)) return false;
   const sub = body.subscription;
   if (!sub || typeof sub.endpoint !== "string" || sub.endpoint.length > PUSH_ENDPOINT_MAX_CHARS) return false;
   let endpoint: URL;
@@ -142,7 +145,11 @@ export async function handlePushRoutes(
 
     let body: { endpoint?: string };
     try { body = await request.json(); } catch { return json({ ok: false, error: "Invalid JSON" }, 400); }
-    if (!body.endpoint?.trim() || body.endpoint.length > PUSH_ENDPOINT_MAX_CHARS) return json({ ok: false, error: "endpoint is required" }, 400);
+    // Firewall (registry: push/integration input validation): a
+    // numeric endpoint crashed `.trim()` (500), a null/array body
+    // crashed on field access — 400 before the brake, garbage
+    // burns nothing.
+    if (!body || typeof body !== "object" || Array.isArray(body) || typeof body.endpoint !== "string" || !body.endpoint.trim() || body.endpoint.length > PUSH_ENDPOINT_MAX_CHARS) return json({ ok: false, error: "endpoint is required" }, 400);
 
     // Firewall (registry: registry-write brake): same bucket and
     // order as subscribe — after parameter validation, before

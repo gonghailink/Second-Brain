@@ -19,6 +19,15 @@
       if (Math.abs(d.platform_from_agent_units - (d.agent_channel_recognized_units * pct) / 100) > tol) throw new Error(err);
     }
   }
+  function validateOwner(d, err) {
+    if (!d || d.owner_share_max !== 0.2 || d.owner_last_smallest !== true) throw new Error(err);
+    var b = [d.running_cost_units, d.development_units, d.survival_reserve_units, d.owner_living_units];
+    if (b.some(function (n) { return typeof n !== "number" || !isFinite(n) || n < 0; })) throw new Error(err);
+    if (Math.abs(b[0] + b[1] + b[2] + b[3] - d.platform_net_units) > 1e-3) throw new Error(err);
+    if (!(d.owner_living_units < d.survival_reserve_units)) throw new Error(err);
+    if (d.owner_living_units > d.development_units || d.owner_living_units > d.running_cost_units) throw new Error(err);
+    if (d.owner_living_units > d.platform_net_units * d.owner_share_max + 1e-9) throw new Error(err);
+  }
   function splitText(d) {
     return d.direct_only_no_agent_split ? "无代理渠道时不分成, 平台全额" : "平台占代理" + d.platform_share_of_agent_pct + "%";
   }
@@ -41,6 +50,7 @@
     if (Math.abs(d.platform_net_units + d.agent_share_units - d.recognized_units) > tol) throw new Error("bad_revenue_true_close_response");
     if (Math.abs(d.agent_channel_recognized_units - (d.platform_from_agent_units + d.agent_share_units)) > tol) throw new Error("bad_revenue_true_close_response");
     validateSplit(d, "bad_revenue_true_close_response");
+    validateOwner(d, "bad_revenue_true_close_response");
     if (!Array.isArray(r.pending) || r.pending.indexOf("final_price") < 0) throw new Error("bad_revenue_true_close_response");
     return r;
   }
@@ -48,7 +58,7 @@
     validateRevenueTrueClose(r);
     return '<div class="revenue-true-close"><h3>收入真判定收尾</h3>' +
       "<p>分配数从总账同数派生, 总账/收尾/核查/分配/分配总核/总核六面同账真判定: " +
-      "递延未来钱不分配, " + splitText(r.derived_allocation) + ", 生存优先不套现, 价格待定</p></div>";
+      "递延未来钱不分配, " + splitText(r.derived_allocation) + ", 生存优先不套现, 店主份额不超过20%且最小最后, 价格待定</p></div>";
   }
   async function mount(el, msgEl, fetchFn) {
     try {

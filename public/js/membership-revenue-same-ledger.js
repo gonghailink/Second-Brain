@@ -31,6 +31,15 @@
     if (Math.abs(shares.reduce(function (s, x) { return s + x[0]; }, 0) - d.platform_net_units) > tol) throw new Error(err);
     if (shares.some(function (x) { return Math.abs(x[0] - d.platform_net_units * x[1]) > tol; })) throw new Error(err);
   }
+  function validateOwner(d, err) {
+    if (!d || d.owner_share_max !== 0.2 || d.owner_last_smallest !== true) throw new Error(err);
+    var b = [d.running_cost_units, d.development_units, d.survival_reserve_units, d.owner_living_units];
+    if (b.some(function (n) { return typeof n !== "number" || !isFinite(n) || n < 0; })) throw new Error(err);
+    if (Math.abs(b[0] + b[1] + b[2] + b[3] - d.platform_net_units) > 1e-3) throw new Error(err);
+    if (!(d.owner_living_units < d.survival_reserve_units)) throw new Error(err);
+    if (d.owner_living_units > d.development_units || d.owner_living_units > d.running_cost_units) throw new Error(err);
+    if (d.owner_living_units > d.platform_net_units * d.owner_share_max + 1e-9) throw new Error(err);
+  }
   function splitText(d) {
     return d.direct_only_no_agent_split ? "无代理渠道时不分成, 平台全额" : "平台占代理" + d.platform_share_of_agent_pct + "%";
   }
@@ -43,6 +52,7 @@
     if (!r.derived_allocation || r.derived_allocation.cashout_units !== 0) throw new Error("bad_revenue_same_ledger_response");
     validateSplit(r.derived_allocation, "bad_revenue_same_ledger_response");
     validateBuckets(r, "bad_revenue_same_ledger_response");
+    validateOwner(r.derived_allocation, "bad_revenue_same_ledger_response");
     if (!Array.isArray(r.pending) || r.pending.indexOf("final_price") < 0) throw new Error("bad_revenue_same_ledger_response");
     return r;
   }
@@ -50,7 +60,7 @@
     validateRevenueSameLedger(r);
     return '<div class="revenue-same-ledger"><h3>收入同账逐月真判定</h3>' +
       "<p>同一本账跑满12个月: 递延逐月释放, 中途退款只退未赚部分, " +
-      "每月现金=已确认+递延+已退款, 分配只从已确认派生不套现, " + splitText(r.derived_allocation) + ", 候选份额运行40%·开发30%·生存储备20%·店主10%不套现, 价格待定</p></div>";
+      "每月现金=已确认+递延+已退款, 分配只从已确认派生不套现, " + splitText(r.derived_allocation) + ", 候选份额运行40%·开发30%·生存储备20%·店主10%不套现, 店主份额不超过20%且最小最后, 价格待定</p></div>";
   }
   async function mount(el, msgEl, fetchFn) {
     try {

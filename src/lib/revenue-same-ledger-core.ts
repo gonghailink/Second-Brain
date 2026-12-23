@@ -184,6 +184,8 @@ export function evaluateRevenueSameLedger(input: RevenueSameLedgerInput) {
       development_units: round4(derived.development_units),
       survival_reserve_units: round4(derived.survival_reserve_units),
       owner_living_units: round4(derived.owner_living_units),
+      owner_share_max: 0.2,
+      owner_last_smallest: derived.owner_living_units < derived.survival_reserve_units && derived.owner_living_units <= derived.development_units && derived.owner_living_units <= derived.running_cost_units && derived.owner_living_units <= alloc.platform_net_units * 0.2 + 1e-9,
     },
     survival_line_met: surv.survival_line_met,
     pending: ["final_price", "payment_opening", "deployment"],

@@ -22,8 +22,8 @@ describe("cockpit close grand acceptance 收尾大总核 (price=null)", () => {
     expect(r.summary.columns).toBe(20);
     expect(r.checks.every((c: any) => c.pass === true)).toBe(true);
     const names = r.checks.map((c: any) => c.name);
-    for (const n of ["close_total_pass", "membership_close_pass", "membership_cockpit_check_aligned", "pending_cross_face_consistent", "stage_before_deploy", "no_face_claims_deployed_or_purchasable", "price_null_sellable_zero", "all_development_acceptance_pass", "mothership_total_pass", "revenue_renewal_ledger_accepted", "revenue_same_ledger_monthly", "capacity_pool_unified_direct", "capacity_pool_admission_headroom_direct", "capacity_pool_admission_boundary_direct", "capacity_pool_admission_blockers_direct", "capacity_pool_admission_guidance_direct", "revenue_allocation_buckets_exact", "capacity_pool_admission_queue_summary_direct"]) expect(names).toContain(n);
-    expect(r.checks.length).toBe(18);
+    for (const n of ["close_total_pass", "membership_close_pass", "membership_cockpit_check_aligned", "pending_cross_face_consistent", "stage_before_deploy", "no_face_claims_deployed_or_purchasable", "price_null_sellable_zero", "all_development_acceptance_pass", "mothership_total_pass", "revenue_renewal_ledger_accepted", "revenue_same_ledger_monthly", "capacity_pool_unified_direct", "capacity_pool_admission_headroom_direct", "capacity_pool_admission_boundary_direct", "capacity_pool_admission_blockers_direct", "capacity_pool_admission_guidance_direct", "revenue_allocation_buckets_exact", "revenue_allocation_buckets_direct_only_exact", "capacity_pool_admission_queue_summary_direct"]) expect(names).toContain(n);
+    expect(r.checks.length).toBe(19);
   });
   it("stale record fails grand, garbage throws, plan passes in grace", () => {
     const b = buildCockpitBackends(fakeEnv()) as any;
@@ -50,9 +50,11 @@ describe("cockpit close grand acceptance 收尾大总核 (price=null)", () => {
     expect(() => client.validateCockpitCloseGrandAcceptance({ ...r, checks: r.checks.slice(0, 15) })).toThrow();
     expect(() => client.validateCockpitCloseGrandAcceptance({ ...r, checks: [...r.checks, { name: "filler", pass: true }] })).toThrow();
     expect(() => client.validateCockpitCloseGrandAcceptance({ ...r, checks: [...r.checks].reverse() })).toThrow();
-    expect(() => client.validateCockpitCloseGrandAcceptance({ ...r, checks: r.checks.map((c: any, i: number) => i === 17 ? { name: "renamed", pass: true } : c) })).toThrow();
+    expect(() => client.validateCockpitCloseGrandAcceptance({ ...r, checks: r.checks.map((c: any, i: number) => i === 18 ? { name: "renamed", pass: true } : c) })).toThrow();
     const rendered = client.renderCockpitCloseGrandAcceptance(r);
     expect(rendered).toContain("分配桶");
+    expect(rendered).toContain("直营");
+    expect(rendered).not.toContain("revenue_allocation_buckets_direct_only_exact");
     expect(rendered).not.toContain("revenue_allocation_buckets_exact");
     expect(rendered).not.toContain("capacity_pool_admission_guidance_direct");
     const html = readFileSync("public/index.html", "utf8");

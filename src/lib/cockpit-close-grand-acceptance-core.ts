@@ -14,8 +14,8 @@ import { evaluateMembershipClose } from "./membership-close-core";
 import { planMembershipCockpitCloseCheck } from "./membership-cockpit-close-check-core";
 import { evaluateAllDevelopmentAcceptance } from "./all-development-acceptance-core";
 import { evaluateMothershipTotalAcceptance } from "./mothership-total-acceptance-core";
-import { planRevenueRenewalLedger } from "./revenue-renewal-ledger-core";
-import { planRevenueSameLedger } from "./revenue-same-ledger-core";
+import { evaluateRevenueRenewalLedger, planRevenueRenewalLedger } from "./revenue-renewal-ledger-core";
+import { evaluateRevenueSameLedger, planRevenueSameLedger } from "./revenue-same-ledger-core";
 import { meterCapacityPool } from "./capacity-pool-core";
 import { planRevenueFuel } from "./revenue-fuel-core";
 
@@ -36,7 +36,16 @@ function allocationBucketsExact(
   same: ReturnType<typeof planRevenueSameLedger>,
   renewal: ReturnType<typeof planRevenueRenewalLedger>,
 ): boolean {
-  const shares = planRevenueFuel().candidate_shares;
+  const fuel = planRevenueFuel();
+  const shares = fuel.candidate_shares;
+  // Shares were read from the fuel face unpinned: share drift
+  // with both books following it would pass. Pin the canonical
+  // candidate sample exactly (candidate, not final).
+  if (
+    shares.running_costs !== 40 || shares.development_token !== 30 ||
+    shares.survival_reserve !== 20 || shares.owner_living_small_share !== 10 ||
+    shares.cashout !== 0 || fuel.shares_are_candidate_not_final !== true
+  ) return false;
   const near = (a: number, b: number) => Math.abs(a - b) < 2e-3;
   const bookOk = (book: typeof same | typeof renewal) => {
     const a = book.derived_allocation;
@@ -54,7 +63,51 @@ function allocationBucketsExact(
       near(a.development_units, pct(shares.development_token)) &&
       near(a.survival_reserve_units, pct(shares.survival_reserve)) &&
       near(a.owner_living_units, pct(shares.owner_living_small_share)) &&
-      a.deferred_reserved_units === 0 && shares.cashout === 0 && a.cashout_units === 0
+      a.deferred_reserved_units === 0 && a.cashout_units === 0
+    );
+  };
+  return bookOk(same) && bookOk(renewal);
+}
+
+// Direct-only (no agent channel, mother-ship early state just
+// landed in both books) was in no grand direct face: run both
+// canonical books at agent share 0 — platform net is the full
+// recognised amount unsplit, agent fields 0, split rate honest
+// null (never fake 100%), buckets still candidate-exact.
+function allocationBucketsDirectOnlyExact(): boolean {
+  const same = evaluateRevenueSameLedger({
+    counts: { annual: 10, semiannual: 4, quarterly: 6, monthly: 5 },
+    monthly_burn_units: 1,
+    refund: { period: "annual", subscribers: 2, at_month: 6 },
+    agent_channel_share_of_recognized: 0,
+    platform_share_of_agent_pct: 65,
+  });
+  const renewal = evaluateRevenueRenewalLedger({
+    annual_subscribers: 10,
+    renewers: 7,
+    refund_cycle2: { subscribers: 1, at_month: 18 },
+    agent_channel_share_of_recognized: 0,
+    platform_share_of_agent_pct: 65,
+  });
+  const near = (a: number, b: number) => Math.abs(a - b) < 2e-3;
+  const bookOk = (book: typeof same | typeof renewal) => {
+    const a = book.derived_allocation;
+    const recognised = book.months[book.months.length - 1].cum_recognized_units;
+    const pct = (share: number) => (a.platform_net_units * share) / 100;
+    return (
+      book.accepted === true &&
+      a.direct_only_no_agent_split === true &&
+      a.platform_share_of_agent_pct === null &&
+      a.agent_channel_recognized_units === 0 &&
+      a.platform_from_agent_units === 0 &&
+      a.agent_share_units === 0 &&
+      near(a.platform_net_units, recognised) &&
+      near(a.running_cost_units, pct(40)) &&
+      near(a.development_units, pct(30)) &&
+      near(a.survival_reserve_units, pct(20)) &&
+      near(a.owner_living_units, pct(10)) &&
+      a.deferred_reserved_units === 0 && a.cashout_units === 0 &&
+      book.price === null && book.purchasable === false
     );
   };
   return bookOk(same) && bookOk(renewal);
@@ -183,6 +236,10 @@ export function evaluateCockpitCloseGrandAcceptance(
     {
       name: "revenue_allocation_buckets_exact",
       pass: allocationBucketsExact(sameLedger, renewal),
+    },
+    {
+      name: "revenue_allocation_buckets_direct_only_exact",
+      pass: allocationBucketsDirectOnlyExact(),
     },
     {
       name: "capacity_pool_unified_direct",

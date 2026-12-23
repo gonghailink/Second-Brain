@@ -100,6 +100,31 @@ export function planCockpitFullscreenNav(opts: {
         desktop_bottom: "calc(14px + env(safe-area-inset-bottom))",
         mobile_bottom: "calc(76px + env(safe-area-inset-bottom))",
         first_paint_visible: true, mount_gate: false,
+        // Bottom six hologram texture （底行六钮全息质感）:
+        // same family as topbar/capsule — gradient border
+        // cyan -> indigo -> purple (hue walks across the row
+        // like the wings), layered glass fill + faint
+        // scanlines, inner highlight, label glow, hover lit,
+        // expanded (aria-expanded) brightest, slow sheen
+        // sweep (static under reduced motion). Flat solid
+        // pill / single-color border = fail. First-paint
+        // CSS, never gated on this config mount; paint only,
+        // height/layout untouched.
+        holo: {
+          gradient_border: true, border_from: "#22d3ee",
+          border_via: "#818cf8", border_to: "#c084fc",
+          row_hue_walk: true,
+          glass_fill: true, fill_top_alpha: luxury ? 0.18 : 0.12,
+          fill_bottom_alpha: 0.42, inner_highlight: true,
+          scanlines: true, scanline_alpha: 0.05,
+          backdrop_blur_px: luxury ? 14 : 8, saturate_pct: 160,
+          label_glow: true,
+          hover_glow_px: luxury ? 12 : 8,
+          expanded_glow_px: luxury ? 16 : 10,
+          sheen_sweep: true, sheen_period_s: 9,
+          reduced_motion_static: true,
+          pseudo_pointer_events: "none" as const,
+        },
       },
     },
     // Mobile parity: same hologram, same chrome, phone

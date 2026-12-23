@@ -47,6 +47,24 @@
     if (b.flex_wrap !== true || b.flex_shrink !== 0 || b.visibility !== "visible" || b.opacity !== 1) return false;
     if (b.pointer_events !== "auto" || b.min_touch_px < 44) return false;
     if (b.first_paint_visible !== true || b.mount_gate !== false) return false;
+    // Bottom six hologram texture enforcement: gradient
+    // border, layered glass, label glow, hover/expanded
+    // lit, sheen — flat solid pill rejects whole.
+    var bh = b.holo;
+    if (!bh || bh.gradient_border !== true || bh.glass_fill !== true) return false;
+    if (bh.inner_highlight !== true || bh.scanlines !== true) return false;
+    if (bh.row_hue_walk !== true || bh.label_glow !== true) return false;
+    if (bh.sheen_sweep !== true || bh.reduced_motion_static !== true) return false;
+    if (bh.pseudo_pointer_events !== "none") return false;
+    if (!bh.border_from || !bh.border_via || !bh.border_to) return false;
+    if (bh.border_from === bh.border_to) return false;
+    if (!(bh.fill_top_alpha > 0 && bh.fill_top_alpha <= 0.3)) return false;
+    if (!(bh.fill_bottom_alpha >= 0.3 && bh.fill_bottom_alpha <= 0.8)) return false;
+    if (!(bh.scanline_alpha > 0 && bh.scanline_alpha <= 0.12)) return false;
+    if (!(bh.backdrop_blur_px >= 8) || !(bh.saturate_pct >= 120)) return false;
+    if (!(bh.hover_glow_px >= 6)) return false;
+    if (!(bh.expanded_glow_px > bh.hover_glow_px)) return false;
+    if (!(bh.sheen_period_s >= 4 && bh.sheen_period_s <= 14)) return false;
     var m = r.mobile;
     if (!m || m.same_hologram !== true || m.edge_to_edge !== true) return false;
     if (m.width !== "100dvw" || m.height !== "100dvh" || m.min_touch_px < 44) return false;
@@ -126,6 +144,7 @@
     if (buttons) {
       buttons.setAttribute("data-floating-nav", "bottom");
       buttons.setAttribute("data-bottom-buttons", "6-visible");
+      buttons.setAttribute("data-bottom-holo", "gradient-border");
     }
     if (typeof window !== "undefined") watchChatBars(doc, window);
     return room;

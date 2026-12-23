@@ -138,6 +138,35 @@ describe("cockpit fullscreen nav", () => {
     expect(js).toContain("th.gradient_edge !== true");
     expect(js).toContain('data-topbar-holo", "gradient-edge"');
   });
+  it("bottom six hologram texture, flat pill rejected", () => {
+    const r = planCockpitFullscreenNav({});
+    if (!r.ok) throw new Error("expected ok");
+    const bh = r.nav.bottom_buttons.holo;
+    expect(bh.gradient_border).toBe(true);
+    expect(bh.border_from).not.toBe(bh.border_to);
+    expect(bh.row_hue_walk).toBe(true);
+    expect(bh.glass_fill).toBe(true);
+    expect(bh.scanlines).toBe(true);
+    expect(bh.label_glow).toBe(true);
+    expect(bh.expanded_glow_px).toBeGreaterThan(bh.hover_glow_px);
+    expect(bh.sheen_sweep).toBe(true);
+    expect(bh.reduced_motion_static).toBe(true);
+    expect(bh.pseudo_pointer_events).toBe("none");
+    const b = planCockpitFullscreenNav({ density: "basic" });
+    if (!b.ok) throw new Error("expected ok");
+    expect(b.nav.bottom_buttons.holo.hover_glow_px).toBeLessThan(bh.hover_glow_px);
+    const css = readFileSync(join(process.cwd(), "public/css/main.css"), "utf8");
+    expect(css).toContain("@keyframes bottom-six-sheen");
+    expect(css).toContain('.cockpit-panel-buttons>button[aria-expanded="true"]{');
+    expect(css).toContain("prefers-reduced-motion:reduce){.cockpit-panel-buttons>button::before{animation:none");
+    // Paint only: texture block must not move/resize the row.
+    const block = css.slice(css.indexOf("Bottom six hologram texture"));
+    expect(block).not.toContain("height:");
+    expect(block).not.toContain("bottom:");
+    const js = readFileSync(join(process.cwd(), "public/js/cockpit-fullscreen-nav.js"), "utf8");
+    expect(js).toContain("bh.gradient_border !== true");
+    expect(js).toContain('data-bottom-holo", "gradient-border"');
+  });
   it("garbage rejected", () => {
     expect(planCockpitFullscreenNav({ density: "ultra" as never }).ok).toBe(false);
     expect(planCockpitFullscreenNav({ motion: "yes" as never }).ok).toBe(false);

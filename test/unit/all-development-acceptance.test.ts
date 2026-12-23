@@ -431,12 +431,17 @@ describe("all development acceptance 全部开发验收 (price=null)", () => {
     expect(()=>client.validateAllDevelopmentAcceptance(statusMissing)).toThrow();
     // per-book status vs summary counts/named: derived separately, no agreement proof
     // agreement counts alone hide the total and each status share of books
-    expect(r.direct_only_summary.deferred_reciprocal_status_agreement).toEqual({status_reciprocal_books:1,status_no_deferred_books:2,status_total_books:3,status_reciprocal_share:0.3333,status_no_deferred_share:0.6667,status_share_sum:1,status_dominant:"no_deferred",status_dominant_share:0.6667,status_share_margin:0.3334,status_dominant_books:2,status_minority:"reciprocal",status_minority_books:1,status_minority_share:0.3333,status_dominant_book_margin:1,status_dominant_to_minority_ratio:2,agrees_with_counts:true,agrees_with_named:true});
+    expect(r.direct_only_summary.deferred_reciprocal_status_agreement).toEqual({status_reciprocal_books:1,status_no_deferred_books:2,status_total_books:3,status_reciprocal_share:0.3333,status_no_deferred_share:0.6667,status_share_sum:1,status_dominant:"no_deferred",status_dominant_share:0.6667,status_share_margin:0.3334,status_dominant_books:2,status_minority:"reciprocal",status_minority_books:1,status_minority_share:0.3333,status_dominant_book_margin:1,status_dominant_to_minority_ratio:2,status_dominant_book_keys:["revenue_same_ledger","revenue_renewal_ledger"],status_minority_book_keys:["revenue_true_close"],agrees_with_counts:true,agrees_with_named:true});
     expect(rendered).toContain("状态占比和100%");
     expect(rendered).toContain("主导状态无递延占67%");
     expect(rendered).toContain("状态占比差33%");
     expect(rendered).toContain("主导多1账");
     expect(rendered).toContain("主导为次要状态2倍");
+    expect(rendered).toContain("次要状态互为倒数占33%");
+    expect(rendered).toContain("次要账真判定账");
+    expect(rendered).toContain("主导账同账12月、续费24月");
+    const agreeMinorityKeysLie={...r,direct_only_summary:{...r.direct_only_summary,deferred_reciprocal_status_agreement:{...r.direct_only_summary.deferred_reciprocal_status_agreement,status_minority_book_keys:["revenue_same_ledger"]}}};
+    expect(()=>client.validateAllDevelopmentAcceptance(agreeMinorityKeysLie)).toThrow();
     const agreeMinorityLie={...r,direct_only_summary:{...r.direct_only_summary,deferred_reciprocal_status_agreement:{...r.direct_only_summary.deferred_reciprocal_status_agreement,status_minority:"no_deferred",status_dominant_book_margin:0,status_dominant_to_minority_ratio:1}}};
     expect(()=>client.validateAllDevelopmentAcceptance(agreeMinorityLie)).toThrow();
     const agreeDominantLie={...r,direct_only_summary:{...r.direct_only_summary,deferred_reciprocal_status_agreement:{...r.direct_only_summary.deferred_reciprocal_status_agreement,status_dominant:"reciprocal",status_dominant_share:0.3333,status_share_margin:0}}};

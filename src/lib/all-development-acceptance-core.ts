@@ -277,6 +277,20 @@ function allocationBucketsDirectOnly() {
               1e4,
           ) / 1e4
         : null,
+    // Dominant/minority status names alone hide WHICH books they are:
+    // name them; a tie has no dominant/minority side, honest empty.
+    status_dominant_book_keys:
+      statusReciprocalKeys.length === statusNoDeferredKeys.length
+        ? []
+        : statusReciprocalKeys.length > statusNoDeferredKeys.length
+          ? [...statusReciprocalKeys]
+          : [...statusNoDeferredKeys],
+    status_minority_book_keys:
+      statusReciprocalKeys.length === statusNoDeferredKeys.length
+        ? []
+        : statusReciprocalKeys.length < statusNoDeferredKeys.length
+          ? [...statusReciprocalKeys]
+          : [...statusNoDeferredKeys],
     agrees_with_counts:
       statusReciprocalKeys.length === books.filter((b: any) => b.deferred_reserved_units > 0).length &&
       statusNoDeferredKeys.length === books.filter((b: any) => b.deferred_reserved_units === 0).length &&
@@ -335,7 +349,17 @@ function allocationBucketsDirectOnly() {
               deferredReciprocalStatusAgreement.status_dominant_books /
                 deferredReciprocalStatusAgreement.status_minority_books,
           ) < 2e-4
-        : deferredReciprocalStatusAgreement.status_dominant_to_minority_ratio === null),
+        : deferredReciprocalStatusAgreement.status_dominant_to_minority_ratio === null) &&
+      (deferredReciprocalStatusAgreement.status_dominant === "tie"
+        ? deferredReciprocalStatusAgreement.status_dominant_book_keys.length === 0 &&
+          deferredReciprocalStatusAgreement.status_minority_book_keys.length === 0
+        : deferredReciprocalStatusAgreement.status_dominant_book_keys.length ===
+            deferredReciprocalStatusAgreement.status_dominant_books &&
+          deferredReciprocalStatusAgreement.status_minority_book_keys.length ===
+            deferredReciprocalStatusAgreement.status_minority_books &&
+          JSON.stringify(
+            [...deferredReciprocalStatusAgreement.status_dominant_book_keys, ...deferredReciprocalStatusAgreement.status_minority_book_keys].sort(),
+          ) === JSON.stringify(books.map((b: any) => b.key).sort())),
     summary: {
       agent_channel_share_of_recognized: 0,
       platform_share_of_agent_pct: null,

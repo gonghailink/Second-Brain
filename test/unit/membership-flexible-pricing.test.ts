@@ -441,10 +441,24 @@ describe("flexible pricing numeric boundary: exact half-cent rounding", () => {
     expect(q.price_cents).toBe(4101);
     expect(q.purchasable).toBe(false);
   });
-  it("renewal +10% cap rounds exact .5 cents up and huge cycles stay bounded", () => {
-    // 5 * 1.1 = 5.5 exactly; float 5.500000000000001/5.4999.. must not drift.
-    expect(resolveRenewalPrice({ locked_cents: 5, current_cents: 100, cycles_since_lock: 3 })).toBe(6);
-    expect(resolveRenewalPrice({ locked_cents: 15, current_cents: 100, cycles_since_lock: 3 })).toBe(17);
+  it("renewal +10% cap rounds exact .5 cents down and huge cycles stay bounded", () => {
+    // 5 * 1.1 = 5.5 exactly; a cap is a maximum, so floor to 5
+    // (half-up to 6 would be a +20% rise, breaching the cap).
+    expect(resolveRenewalPrice({ locked_cents: 5, current_cents: 100, cycles_since_lock: 3 })).toBe(5);
+    expect(resolveRenewalPrice({ locked_cents: 15, current_cents: 100, cycles_since_lock: 3 })).toBe(16);
+    expect(resolveRenewalPrice({ locked_cents: 1, current_cents: 100, cycles_since_lock: 1000000 })).toBe(100);
+  });
+});
+
+describe("flexible pricing exact rounding: renewal cap never exceeds +10%", () => {
+  it("cap rounds down: half-up would breach the +10%/cycle promise", () => {
+    // 5 * 1.1 = 5.5 -> 6 is +20%, over the stated cap; floor to 5.
+    expect(resolveRenewalPrice({ locked_cents: 5, current_cents: 100, cycles_since_lock: 3 })).toBe(5);
+    // 15 * 1.1 = 16.5 -> 17 is +13.3%; floor to 16 (+6.7% <= cap).
+    expect(resolveRenewalPrice({ locked_cents: 15, current_cents: 100, cycles_since_lock: 3 })).toBe(16);
+    // Exact caps unchanged; current below cap still wins.
+    expect(resolveRenewalPrice({ locked_cents: 2500, current_cents: 4000, cycles_since_lock: 3 })).toBe(2750);
+    expect(resolveRenewalPrice({ locked_cents: 15, current_cents: 16, cycles_since_lock: 3 })).toBe(16);
     expect(resolveRenewalPrice({ locked_cents: 1, current_cents: 100, cycles_since_lock: 1000000 })).toBe(100);
   });
 });

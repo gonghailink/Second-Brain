@@ -415,13 +415,15 @@ export function resolveRenewalPrice(input: {
   // both-zero stays honest free.
   if (input.locked_cents === 0 && input.current_cents > 0) return null;
   if (input.cycles_since_lock <= 2) return Math.min(input.locked_cents, input.current_cents);
-  // Exact +10% cap: locked * 11^n / 10^n in integers, half up;
-  // float pow drifts on exact .5 cents. Beyond 400 cycles the cap
-  // exceeds every safe-integer current price, so current wins
-  // without computing an unbounded power.
+  // Exact +10% cap: locked * 11^n / 10^n in integers, rounded
+  // DOWN. A cap is a maximum: half-up breached the promise on
+  // small locks (5 -> 5.5 -> 6 is +20%, not +10%). Floor keeps
+  // every renewal rise at or under +10%/cycle. Beyond 400 cycles
+  // the cap exceeds every safe-integer current price, so current
+  // wins without computing an unbounded power.
   const n = input.cycles_since_lock - 2;
   if (n >= 400) return input.current_cents;
   const den = 10n ** BigInt(n);
-  const cap = (BigInt(input.locked_cents) * 11n ** BigInt(n) + den / 2n) / den;
+  const cap = (BigInt(input.locked_cents) * 11n ** BigInt(n)) / den;
   return cap >= BigInt(input.current_cents) ? input.current_cents : Number(cap);
 }

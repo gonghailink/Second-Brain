@@ -30,7 +30,7 @@ import { planPackagePage } from "./package-page-core";
 import { planPackageDetails } from "./package-details-core";
 import { planAnnualTerm } from "./annual-term-core";
 import { planPackageRevenueAudit } from "./package-revenue-audit-core";
-import { planRevenueFuel } from "./revenue-fuel-core";
+import { planRevenueLedgerAcceptance } from "./revenue-ledger-acceptance-core";
 import { planBillingPeriodLadder } from "./billing-period-ladder-core";
 import { planRenewalPriceLock } from "./renewal-price-lock-core";
 import { planPrepaidCashflow } from "./prepaid-cashflow-core";
@@ -40,16 +40,13 @@ import { planExpiryRenewal } from "./expiry-renewal-core";
 import { planTermAcceptance } from "./term-acceptance-core";
 import { planPackageFinalAcceptance } from "./package-final-acceptance-core";
 import { planPackageRecord } from "./package-record-core";
-import { planDevelopmentProgress } from "./development-progress-core";
 import { planOldUserLockCopy } from "./old-user-lock-copy-core";
 import { planFirstComeCareCopyAudit } from "./first-come-care-copy-audit-core";
 import { planPanelDeployChecklist } from "./panel-deploy-checklist-core";
 import { planDeployOrderCheck } from "./deploy-order-core";
 import { planGenerousDecentCopyAudit } from "./generous-decent-copy-audit-core";
-import { planCopyFinalAudit } from "./copy-final-audit-core";
 import { planDeployRollbackCheck } from "./deploy-rollback-core";
 import { planDeployProbeCheck } from "./deploy-probe-core";
-import { planDeployAcceptanceCheck } from "./deploy-acceptance-core";
 
 type Ctx = { session: CockpitSession };
 function ctxOf(args: unknown[]): Ctx {
@@ -969,17 +966,16 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         return planPackageRevenueAudit();
       },
 
+      // Revenue ledger acceptance: prepaid + addon + survival
+      // end-to-end, pending price/payment/deployment. Read-only.
+      revenue_ledger_acceptance: async (...args: unknown[]) => {
+        ctxOf(args);
+        return planRevenueLedgerAcceptance();
+      },
+
       annual_term: async (...args: unknown[]) => {
         ctxOf(args);
         return planAnnualTerm();
-      },
-
-      // Revenue fuel audit (营业只是开始我们是永久的, 生存第一):
-      // recognised revenue allocated survival-first, cash-out
-      // zero. Read-only, price=null.
-      revenue_fuel: async (...args: unknown[]) => {
-        ctxOf(args);
-        return planRevenueFuel();
       },
 
       // Billing period ladder (掌舵人 2026-12-23: 月付/三个月付/
@@ -1067,14 +1063,6 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         return planPackageRecord();
       },
 
-      // Development progress 开发进展记录 (2026-12-23):
-      // stage order ledger, never claims deployed.
-      // Read-only, price=null.
-      development_progress: async (...args: unknown[]) => {
-        ctxOf(args);
-        return planDevelopmentProgress();
-      },
-
       old_user_lock_copy: async (...args: unknown[]) => {
         ctxOf(args);
         return planOldUserLockCopy();
@@ -1117,28 +1105,12 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         return planDeployProbeCheck();
       },
 
-      // Deploy acceptance check (部署验收核查, 2026-12-23):
-      // aggregate order/checklist/rollback/probe verdict,
-      // cross-face lies throw. Read-only, no deploy, price=null.
-      deploy_acceptance_check: async (...args: unknown[]) => {
-        ctxOf(args);
-        return planDeployAcceptanceCheck();
-      },
-
       // Generous decent copy audit (大方体面文案核查,
       // 2026-12-23): vanity/page/details wording cross-check,
       // drift fails loudly. Read-only, price=null.
       generous_decent_copy_audit: async (...args: unknown[]) => {
         ctxOf(args);
         return planGenerousDecentCopyAudit();
-      },
-
-      // Copy FINAL audit (文案核查收尾, 2026-12-23): closing
-      // verdict over every membership copy face, drift fails
-      // loudly. Read-only, price=null.
-      copy_final_audit: async (...args: unknown[]) => {
-        ctxOf(args);
-        return planCopyFinalAudit();
       },
 
       price_adjustment: async (...args: unknown[]) => {

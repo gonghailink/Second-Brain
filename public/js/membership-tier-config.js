@@ -28,7 +28,7 @@
     } else if (typeof r.audit_latest_at !== "string" || !r.audit_latest_at ||
         !isFinite(Date.parse(r.audit_latest_at))) bad();
     if (!Array.isArray(r.editable_fields) || r.editable_fields.length !== FIELDS.length) bad();
-    r.editable_fields.forEach(function (f, i) { if (!f || f.field !== FIELDS[i]) bad(); });
+    r.editable_fields.forEach(function (f, i) { if (!f || f.field !== FIELDS[i] || typeof f.label_zh !== "string" || !f.label_zh.trim() || typeof f.unit_zh !== "string" || !f.unit_zh.trim()) bad(); });
     if (r.config_source !== (r.config_version > 0 ? "admin_set" : "default")) bad();
     if (!Number.isInteger(r.configured_tier_count) || r.configured_tier_count < 0 || r.configured_tier_count > 4) bad();
     if (!Array.isArray(r.tiers) || r.tiers.length !== 4) bad();
@@ -36,6 +36,7 @@
     if (r.config_version === 0 && r.configured_tier_count !== 0) bad();
     r.tiers.forEach(function (t, i) {
       if (!t || t.tier !== ORDER[i] || t.label_zh !== LABELS[i]) bad();
+      if (typeof t.audience_zh !== "string" || !t.audience_zh.trim()) bad();
       if (t.price !== null || t.purchasable !== false) bad();
       if (typeof t.configured !== "boolean") bad();
       if (!(typeof t.storage_quota_bytes === "number" && t.storage_quota_bytes > 0)) bad();
@@ -61,8 +62,10 @@
     return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   }
   function cap(bytes) {
-    if (bytes >= 1024 * 1024 * 1024) return (bytes / (1024 * 1024 * 1024)) + "G";
-    if (bytes >= 1024 * 1024) return (bytes / (1024 * 1024)) + "M";
+    // Exact only: admin may set non-round bytes; never render a
+    // long float or rounded capacity the user does not have.
+    if (bytes % (1024 * 1024 * 1024) === 0) return (bytes / (1024 * 1024 * 1024)) + "G";
+    if (bytes % (1024 * 1024) === 0) return (bytes / (1024 * 1024)) + "M";
     return bytes + "字节";
   }
   function renderTierConfig(r) {

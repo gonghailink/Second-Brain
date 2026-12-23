@@ -189,3 +189,20 @@ describe("tier config client: latest change timestamp", () => {
     })).toThrow("bad_tier_config_response");
   });
 });
+
+describe("tier config client audience + exact capacity", () => {
+  it("missing audience refused, non-round bytes rendered exact not float", () => {
+    const r = planTierConfigFace() as any;
+    for (const bad of [
+      { ...r, tiers: r.tiers.map((t: any, i: number) => i === 0 ? { ...t, audience_zh: undefined } : t) },
+      { ...r, tiers: r.tiers.map((t: any, i: number) => i === 1 ? { ...t, audience_zh: "" } : t) },
+      { ...r, editable_fields: r.editable_fields.map((f: any, i: number) => i === 0 ? { ...f, label_zh: "" } : f) },
+    ]) expect(() => client.validateTierConfig(bad)).toThrow("bad_tier_config_response");
+    const odd = { ...r, tiers: r.tiers.map((t: any, i: number) =>
+      i === 0 ? { ...t, storage_quota_bytes: 1500000 } : t) };
+    const html = client.renderTierConfig(odd);
+    expect(html).toContain("1500000字节");
+    expect(html).not.toContain("1.4305");
+    expect(html).not.toContain("undefined");
+  });
+});

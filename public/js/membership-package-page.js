@@ -1,33 +1,36 @@
-// Package page display client (套餐页展示): three tier cards
-// 普通4MB/中等1GB/高级10GB with checklist, current-tier badge,
-// recommended middle card and disabled CTA. Bad payload (price
+// Package page display client (套餐页展示): four tier cards
+// 免费4MB/入门300MB/中级1GB/高级10GB (values from admin tier
+// config, defaults pinned here) with checklist, current-tier
+// badge, recommended medium card and disabled CTA. Bad payload (price
 // not null / purchasable / quota-group-anchor drift / CTA enabled)
 // throws fail-closed — anchors never shown as final prices.
 (function () {
   "use strict";
   var EXPECTED = [
-    { tier: "ordinary", cap: "4 MB", quota: 4 * 1024 * 1024, groups: 0, band: null,
+    { tier: "free", cap: "4 MB", quota: 4 * 1024 * 1024, devices: 0, groups: 0, band: null,
       checklist: [true, true, false, false, false, false] },
-    { tier: "middle", cap: "1 GB", quota: 1024 * 1024 * 1024, groups: 1, band: { low: 20, high: 30 },
+    { tier: "entry", cap: "300 MB", quota: 300 * 1024 * 1024, devices: 2, groups: 0, band: { low: 9, high: 15 },
+      checklist: [true, true, true, false, false, false] },
+    { tier: "medium", cap: "1 GB", quota: 1024 * 1024 * 1024, devices: 5, groups: 1, band: { low: 20, high: 30 },
       checklist: [true, true, true, true, false, false] },
-    { tier: "advanced", cap: "10 GB", quota: 10 * 1024 * 1024 * 1024, groups: 10, band: { low: 50, high: 60 },
+    { tier: "advanced", cap: "10 GB", quota: 10 * 1024 * 1024 * 1024, devices: 100, groups: 10, band: { low: 50, high: 60 },
       checklist: [true, true, true, true, true, true] },
   ];
   function bad() { throw new Error("bad_package_page_response"); }
   function validatePackagePage(r) {
     if (!r || r.ok !== true || r.price !== null || r.purchasable !== false) bad();
-    if (!Array.isArray(r.cards) || r.cards.length !== 3) bad();
+    if (!Array.isArray(r.cards) || r.cards.length !== 4) bad();
     if (!r.annual || r.annual.months_paid !== 10 || r.annual.months_used !== 12) bad();
     var current = 0;
     r.cards.forEach(function (c, i) {
       var e = EXPECTED[i];
       if (!c || c.tier !== e.tier || c.price !== null || c.purchasable !== false) bad();
       if (c.capacity_label !== e.cap || c.storage_quota_bytes !== e.quota) bad();
-      if (c.group_quota !== e.groups || c.anchor_is_final_price !== false) bad();
+      if (c.iot_device_quota !== e.devices || c.group_quota !== e.groups || c.anchor_is_final_price !== false) bad();
       var b = c.candidate_anchor_band_usd_monthly;
       if (e.band === null ? b !== null : (!b || b.low !== e.band.low || b.high !== e.band.high)) bad();
       if (!c.cta || c.cta.disabled !== true || typeof c.cta.label_zh !== "string") bad();
-      if (c.recommended !== (e.tier === "middle")) bad();
+      if (c.recommended !== (e.tier === "medium")) bad();
       if (!Array.isArray(c.checklist) || c.checklist.length !== 6) bad();
       c.checklist.forEach(function (x, j) {
         if (!x || x.included !== e.checklist[j]) bad();

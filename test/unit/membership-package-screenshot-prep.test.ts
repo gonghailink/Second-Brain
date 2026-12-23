@@ -36,7 +36,7 @@ describe("cockpit package screenshot acceptance prep (price=null)", () => {
     const out = client.renderPackagePage(planPackagePage({ iot_connect: true }));
     expect(out).toContain('data-screenshot="membership-package-page"');
     expect(out).toContain('data-screenshot-ready="true"');
-    for (const tier of ["ordinary", "middle", "advanced"])
+    for (const tier of ["free", "entry", "medium", "advanced"])
       expect(out).toContain(`data-screenshot-card="${tier}"`);
     expect(html).toContain('data-screenshot="membership-package-area"');
   });

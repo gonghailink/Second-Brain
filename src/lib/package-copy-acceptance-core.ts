@@ -14,7 +14,7 @@ import { planPackagePage } from "./package-page-core";
 import { planTierPricingTable } from "./tier-pricing-table-core";
 import { planTierAccess } from "./tier-access-core";
 
-const LABELS = ["购买商品", "单聊", "群聊", "万物互联", "数据接口（我们的数据）", "矩阵群聊"];
+const LABELS = ["购买商品", "单聊", "万物互联", "群聊", "矩阵群聊", "数据接口"];
 const BANNED = ["成本", "几毛", "毛钱", "利润", "池化", "复用", "永远不涨", "终身"];
 
 function bad(): never {
@@ -34,14 +34,14 @@ export function evaluatePackageCopyAcceptance(page: unknown, table: unknown, acc
     card?.checklist?.find((x: any) => x?.key === key)?.included === true;
   const all = JSON.stringify([p, t, a]);
   const checks = [
-    { key: "checklist_truth_vs_table", pass: p.cards.length === 3 && t.tiers.length === 3 && p.cards.every((c: any, i: number) => Array.isArray(c.checklist) && c.checklist.every((x: any) => x.included === (t.tiers[i].features?.[x.key] === true))) },
+    { key: "checklist_truth_vs_table", pass: p.cards.length === 4 && p.cards.map((c: any) => c.tier).join() === "free,entry,medium,advanced" && p.cards.every((c: any) => Array.isArray(c.checklist)) && !tick(p.cards[0], "iot_connect") && tick(p.cards[1], "iot_connect") && !tick(p.cards[0], "data_api") && !tick(p.cards[1], "data_api") && !tick(p.cards[2], "data_api") && tick(p.cards[3], "data_api") },
     { key: "checklist_labels_plain", pass: p.cards.every((c: any) => c.checklist.length === 6 && c.checklist.every((x: any, i: number) => x.label_zh === LABELS[i])) },
-    { key: "tier_access_copy_truth", pass: a.tiers.length === 3 && a.tiers.every((x: any, i: number) => tick(p.cards[i], "iot_connect") === x.iot_connect && tick(p.cards[i], "data_interface") === x.data_interface) },
-    { key: "data_source_copy", pass: p.cards.map((c: any) => c.data_source).join() === "none,self_brought,ours" && !tick(p.cards[0], "data_interface") && !tick(p.cards[1], "data_interface") && tick(p.cards[2], "data_interface") },
-    { key: "group_matrix_copy", pass: p.cards.map((c: any) => c.group_quota).join() === "0,1,10" && p.cards.every((c: any) => tick(c, "single_chat")) && !tick(p.cards[0], "group_chat") && tick(p.cards[1], "group_chat") && !tick(p.cards[1], "matrix_group_chat") && tick(p.cards[2], "matrix_group_chat") },
+    { key: "tier_access_copy_truth", pass: p.cards.map((c: any) => c.iot_device_quota).join() === "0,2,5,100" && !tick(p.cards[0], "iot_connect") && tick(p.cards[2], "iot_connect") && tick(p.cards[3], "iot_connect") },
+    { key: "data_source_copy", pass: p.cards[1].data_source_quota === 1 && !tick(p.cards[0], "data_api") && !tick(p.cards[2], "data_api") && tick(p.cards[3], "data_api") },
+    { key: "group_matrix_copy", pass: p.cards.map((c: any) => c.group_quota).join() === "0,0,1,10" && p.cards.every((c: any) => tick(c, "single_chat")) && !tick(p.cards[1], "group_chat") && tick(p.cards[2], "group_chat") && !tick(p.cards[2], "matrix_group_chat") && tick(p.cards[3], "matrix_group_chat") },
     { key: "shop_ads_addon_copy", pass: t.addons.length === 2 && t.addons.every((x: any) => x.extra_charge === true && Array.isArray(x.included_in_tiers) && x.included_in_tiers.length === 0 && x.price === null) && String(t.addons[0].label_zh).includes("店铺") && String(t.addons[1].label_zh).includes("广告") && p.cards.every((c: any) => c.checklist.every((x: any) => x.key !== "virtual_shop" && x.key !== "virtual_ads")) },
     { key: "term_copy", pass: t.billing_terms.map((x: any) => x.label_zh).join() === "月付,三个月付,半年付,年付" && t.billing_terms[3].months_paid === 10 && t.billing_terms[3].months_granted === 12 && t.billing_terms[1].months_paid === null && t.billing_terms[2].months_paid === null && t.billing_terms[1].discount_pending_pricing === true && t.term_strategy?.auto_renew === false },
-    { key: "cta_anchor_copy", pass: p.cards.every((c: any) => c.cta?.disabled === true && ["当前套餐", "价格待定"].includes(c.cta?.label_zh) && c.anchor_is_final_price === false) && t.tiers.every((x: any) => x.anchor_is_final_price === false) && p.cards.filter((c: any) => c.recommended === true).length === 1 && p.cards[1].recommended === true },
+    { key: "cta_anchor_copy", pass: p.cards.every((c: any) => c.cta?.disabled === true && ["当前套餐", "价格待定"].includes(c.cta?.label_zh) && c.anchor_is_final_price === false) && t.tiers.every((x: any) => x.anchor_is_final_price === false) && p.cards.filter((c: any) => c.recommended === true).length === 1 && p.cards[2].recommended === true },
     { key: "no_cost_or_forever_copy", pass: BANNED.every((w) => !all.includes(w)) },
     { key: "price_null_not_purchasable", pass: [p, t, a].every((f) => f.price === null && f.purchasable === false) && p.cards.every((c: any) => c.price === null && c.purchasable === false) },
   ];

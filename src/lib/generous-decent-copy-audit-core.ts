@@ -32,7 +32,7 @@ export function evaluateGenerousDecentCopy(vanity: unknown, page: unknown, detai
     { key: "capacity_generous_visible", pass: v.capacity_visible === true && v.display_generous === true && v.tiers.every((t: any, i: number) => t.capacity_label === CAPACITY[i]) },
     { key: "group_quota_visible", pass: v.group_quota_visible === true && v.tiers.every((t: any, i: number) => t.group_quota === GROUPS[i]) },
     { key: "advanced_luxury_badge", pass: String(v.tiers[2]?.badge_zh ?? "").includes("奢侈不缺钱") && String(v.tiers[2]?.badge_zh ?? "").includes("10 GB") },
-    { key: "page_cards_match_vanity", pass: p.cards.length === 3 && p.cards.every((c: any, i: number) => c.capacity_label === CAPACITY[i] && c.group_quota === GROUPS[i]) },
+    { key: "page_cards_match_vanity", pass: p.cards.length === 4 && [0, 2, 3].every((ci, i) => p.cards[ci].capacity_label === CAPACITY[i] && p.cards[ci].group_quota === GROUPS[i]) && p.cards[1].capacity_label === "300 MB" },
     { key: "details_copy_generous_decent", pass: d.copy?.generous_decent === true && d.copy?.cost_exposed === false },
     { key: "no_cost_leak", pass: BANNED.every((w) => !all.includes(w)) },
     { key: "anchors_candidate_not_final", pass: p.cards.every((c: any) => c.anchor_is_final_price === false) },

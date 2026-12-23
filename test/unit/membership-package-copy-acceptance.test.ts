@@ -17,7 +17,7 @@ describe("membership package copy acceptance 套餐文案验收", () => {
   });
   it("checklist lying about data interface fails", () => {
     const page: any = planPackagePage();
-    page.cards[0].checklist.find((x: any) => x.key === "data_interface").included = true;
+    page.cards[0].checklist.find((x: any) => x.key === "data_api").included = true;
     const r = evaluatePackageCopyAcceptance(page, planTierPricingTable(), planTierAccess());
     expect(r.aligned).toBe(false);
     expect(r.checks.find((c) => c.key === "checklist_truth_vs_table")?.pass).toBe(false);

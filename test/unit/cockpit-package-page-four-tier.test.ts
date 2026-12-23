@@ -1,0 +1,42 @@
+import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { planPackagePage } from "../../src/lib/package-page-core";
+import {
+  adminSetTierValue,
+  defaultTierConfig,
+} from "../../src/lib/membership-tier-config-core";
+
+describe("cockpit package page four-tier config face", () => {
+  it("shows four tiers free/entry/medium/advanced with default values", () => {
+    const p: any = planPackagePage();
+    expect(p.cards.map((c: any) => c.tier)).toEqual(["free", "entry", "medium", "advanced"]);
+    expect(p.cards.map((c: any) => c.iot_device_quota)).toEqual([0, 2, 5, 100]);
+    expect(p.cards.map((c: any) => c.group_quota)).toEqual([0, 0, 1, 10]);
+    expect(p.cards[1].capacity_label).toBe("300 MB");
+    expect(p.current_tier).toBe("free");
+    expect(p.cards.filter((c: any) => c.is_current)).toHaveLength(1);
+    expect(p.price).toBeNull();
+    expect(p.purchasable).toBe(false);
+    expect(p.cards.every((c: any) => c.price === null && c.purchasable === false)).toBe(true);
+  });
+
+  it("values follow admin config, not hardcoded", () => {
+    const set = adminSetTierValue(defaultTierConfig(), {
+      actor_is_admin: true,
+      field: "medium:iot_device_quota", value: 8,
+      actor: "admin", reason: "test", at: "2026-12-23T16:50:00+08:00",
+    });
+    if (!set.ok) throw new Error(set.reason);
+    const cfg = set.config;
+    const p: any = planPackagePage({ config: cfg } as any);
+    expect(p.cards[2].iot_device_quota).toBe(8);
+    expect(p.config_valid).toBe(true);
+  });
+
+  it("frontend validates four cards exactly fail-closed", () => {
+    const js = readFileSync("public/js/membership-package-page.js", "utf8");
+    expect(js).toContain('"entry"');
+    expect(js).toContain("300 * 1024 * 1024");
+    expect(js).not.toContain('"ordinary"');
+  });
+});

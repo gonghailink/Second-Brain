@@ -35,7 +35,7 @@ export function evaluateCopyFinalAudit(generous: unknown, firstCome: unknown, ol
     { key: "old_user_copy_honest", pass: old.cost_exposed === false && old.forever_price_promised === false && old.auto_raise === false && old.requires_approval === true && old.lines.length === 5 },
     { key: "no_cost_leak_any_face", pass: BANNED.every((w) => !all.includes(w)) },
     { key: "no_forever_promise_any_face", pass: FOREVER.every((w) => !all.includes(w)) },
-    { key: "anchors_candidate_not_final", pass: p.cards.length === 3 && p.cards.every((c: any) => c.anchor_is_final_price === false) },
+    { key: "anchors_candidate_not_final", pass: p.cards.length === 4 && p.cards.every((c: any) => c.anchor_is_final_price === false) },
     { key: "cta_disabled_price_pending", pass: p.cards.every((c: any) => c.cta?.disabled === true && c.price === null && c.purchasable === false) },
     { key: "price_null_every_face", pass: faces.every((f) => f.price === null && f.purchasable === false) },
   ];

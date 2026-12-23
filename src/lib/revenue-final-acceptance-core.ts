@@ -126,6 +126,13 @@ export function evaluateRevenueFinalAcceptance(input: {
       unallocated_units: fuel.unallocated_units,
       fuel_ratio: fuel.fuel_ratio,
     },
+    // Expose the shares actually evaluated + key-order verdict:
+    // consumer must see which share set was checked, not guess.
+    // Array/garbage shares echo null (fail-closed, never fake).
+    allocation_shares: rawShares && typeof rawShares === "object" && !Array.isArray(rawShares)
+      ? { ...rawShares } : null,
+    allocation_shares_exact_key_order: sharesExactKeyOrder,
+    shares_are_candidate_not_final: true,
     survival_line_met: ledger.survival_line_met,
     runway_months: ledger.runway_months,
     coverage_ratio: ledger.coverage_ratio,

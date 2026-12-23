@@ -1216,6 +1216,20 @@ export function meterCapacityPool(input: {
         : monthlyRevenueCents === null ? null
         : Math.max(Math.max(ops - poolFreeOpsPerDay, 0) / 1000 *
             opsRateS.value * 30 - monthlyRevenueCents, 0),
+    // Leg-alone covered+shortfall read identical whether
+    // revenue barely covers a leg or far exceeds it, unlike
+    // the total face (shortfall+surplus). Per-leg surplus:
+    // shortfall leg honest 0, leg cost 0 surplus is the whole
+    // revenue, revenue unknown honest null (never fake 0).
+    overage_storage_leg_alone_surplus_cents_per_month:
+      monthlyRevenueCents === null ? null
+        : Math.max(monthlyRevenueCents -
+            overage / 1_000_000_000 * storageRateS.value, 0),
+    overage_ops_leg_alone_surplus_cents_per_month:
+      monthlyRevenueCents === null ? null
+        : Math.max(monthlyRevenueCents -
+            Math.max(ops - poolFreeOpsPerDay, 0) / 1000 *
+              opsRateS.value * 30, 0),
     overage_income_coverage_summary_zh:
       overage / 1_000_000_000 * storageRateS.value +
         Math.max(ops - poolFreeOpsPerDay, 0) / 1000 * opsRateS.value * 30 === 0

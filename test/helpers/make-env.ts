@@ -118,6 +118,9 @@ export function makeTestEnv(db?: D1Mock, overrides: Partial<Env> = {}): Env {
     AI: makeAIMock(),
     AUTH_TOKEN: "test-token",
     OAUTH_KV: makeKVMock(),
+    // CI typecheck generates Env from wrangler.jsonc, which binds ASSETS;
+    // local types may not require it. Stub keeps both green.
+    ASSETS: { fetch: async () => new Response("not found", { status: 404 }) } as unknown as Fetcher,
     ...overrides,
   };
   // Vectors a row lists exist and belong to it (see indexedGetByIds); a double with no getByIds gets it too.

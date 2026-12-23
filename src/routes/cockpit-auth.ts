@@ -439,6 +439,7 @@ export async function handleCockpitRoutes(
       const assetHeaders = new Headers(request.headers);
       assetHeaders.delete("cookie");
       assetHeaders.delete("authorization");
+      if (!cenv.ASSETS) return jsonError(503, "cockpit_assets_unavailable");
       const res = await cenv.ASSETS.fetch(
         new Request(request.url, { method: request.method, headers: assetHeaders }),
       );

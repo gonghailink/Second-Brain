@@ -1,8 +1,13 @@
 // Bindings come from the generated Cloudflare.Env (see `wrangler types`);
 // VECTORIZE_GRACE_MS is widened from its generated literal default so tests
 // and per-deploy vars can override it.
-export interface Env extends Omit<Cloudflare.Env, "VECTORIZE_GRACE_MS"> {
+export interface Env extends Omit<Cloudflare.Env, "VECTORIZE_GRACE_MS" | "ASSETS"> {
   VECTORIZE_GRACE_MS?: string;
+  // Static-assets binding from wrangler.jsonc. Optional in the type so
+  // generated-types drift (CI regenerates, local may lag) cannot break
+  // typecheck, and a deploy without the binding fails closed at the one
+  // call site instead of crashing.
+  ASSETS?: Fetcher;
   // Fork patch #3: bearer key for the external embeddings endpoint named by
   // config EMBEDDING_API_BASE, used only when EMBEDDING_PROVIDER is "external".
   // A Worker secret, never a wrangler var — it stays out of the repo.

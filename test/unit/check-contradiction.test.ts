@@ -26,6 +26,7 @@ function makeEnv(aiResponse: string, vectorMatches: any[] = [], dbEntries: any[]
       }),
     } as unknown as Ai,
     AUTH_TOKEN: "test-token",
+    ASSETS: { fetch: async () => new Response("not found", { status: 404 }) } as unknown as Fetcher,
     OAUTH_KV: makeKVMock(),
   };
 }
@@ -103,6 +104,7 @@ describe("checkDuplicateAndContradiction()", () => {
         }),
       } as unknown as Ai,
       AUTH_TOKEN: "test-token",
+    ASSETS: { fetch: async () => new Response("not found", { status: 404 }) } as unknown as Fetcher,
       OAUTH_KV: makeKVMock(),
     };
     const { contradiction } = await checkDuplicateAndContradiction("I moved to LA", env);
@@ -187,6 +189,7 @@ describe("checkDuplicateAndContradiction()", () => {
         }),
       } as unknown as Ai,
       AUTH_TOKEN: "test-token",
+    ASSETS: { fetch: async () => new Response("not found", { status: 404 }) } as unknown as Fetcher,
       OAUTH_KV: makeKVMock(),
     };
     const { mergeAction } = await checkDuplicateAndContradiction("I like dark mode", env);

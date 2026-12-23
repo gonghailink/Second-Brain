@@ -12,6 +12,9 @@ import type { UiBackends } from "./cockpit-ui-api-core";
 import { evaluateCockpitCloseTotalAcceptance } from "./cockpit-close-total-acceptance-core";
 import { evaluateMembershipClose } from "./membership-close-core";
 import { planMembershipCockpitCloseCheck } from "./membership-cockpit-close-check-core";
+import { evaluateAllDevelopmentAcceptance } from "./all-development-acceptance-core";
+import { evaluateMothershipTotalAcceptance } from "./mothership-total-acceptance-core";
+import { planRevenueRenewalLedger } from "./revenue-renewal-ledger-core";
 
 const PENDING = ["deployment", "final_price", "payment_opening", "call_opening"];
 const MEMBERSHIP_PENDING = ["final_price", "payment_opening", "deployment"];
@@ -26,6 +29,13 @@ export function evaluateCockpitCloseGrandAcceptance(
   const total = evaluateCockpitCloseTotalAcceptance(backends, input);
   const membership = evaluateMembershipClose(backends, input);
   const wiring = planMembershipCockpitCloseCheck(backends);
+  // Newer faces landed after the grand verdict (all-development
+  // acceptance incl. same-ledger monthly, mothership total,
+  // revenue renewal 24-month) were in no grand total — a
+  // regression in any would stay silent. Run all three for real.
+  const allDev = evaluateAllDevelopmentAcceptance(backends, input);
+  const mothershipTotal = evaluateMothershipTotalAcceptance(backends, input);
+  const renewal = planRevenueRenewalLedger();
   const checks = [
     { name: "close_total_pass", pass: total.total_pass && total.checks.every((c) => c.pass) },
     { name: "membership_close_pass", pass: membership.close_pass && membership.checks.every((c) => c.pass) },
@@ -38,12 +48,27 @@ export function evaluateCockpitCloseGrandAcceptance(
         wiring.summary.cockpit_ui_wired === wiring.summary.cockpit_ui_total &&
         wiring.summary.columns === 20,
     },
+    { name: "all_development_acceptance_pass", pass: allDev.acceptance_pass && allDev.checks.every((c) => c.pass) && allDev.can_deploy === false && allDev.price === null },
+    { name: "mothership_total_pass", pass: mothershipTotal.total_pass && mothershipTotal.checks.every((c) => c.pass) && mothershipTotal.can_deploy === false && mothershipTotal.price === null },
+    {
+      name: "revenue_renewal_ledger_accepted",
+      pass:
+        renewal.accepted === true &&
+        renewal.months.length === 24 &&
+        renewal.totals.deferred_end_units === 0 &&
+        renewal.cost_exposed === false &&
+        renewal.price === null &&
+        renewal.sellable === 0 &&
+        renewal.pending.every((x) => PENDING.includes(x)),
+    },
     {
       name: "pending_cross_face_consistent",
       pass:
         JSON.stringify(total.pending) === JSON.stringify(PENDING) &&
         JSON.stringify([...wiring.pending]) === JSON.stringify(PENDING) &&
         JSON.stringify(membership.pending) === JSON.stringify(MEMBERSHIP_PENDING) &&
+        JSON.stringify(allDev.pending) === JSON.stringify(PENDING) &&
+        JSON.stringify(mothershipTotal.pending) === JSON.stringify(PENDING) &&
         membership.pending.every((p) => PENDING.includes(p)),
     },
     {
@@ -60,14 +85,19 @@ export function evaluateCockpitCloseGrandAcceptance(
         total.deployed === false && membership.deployed === false && wiring.deployed === false &&
         total.purchasable === false && membership.purchasable === false && wiring.purchasable === false &&
         total.can_deploy === false && wiring.can_deploy === false &&
-        total.can_open_income === false && membership.can_open_income === false && wiring.can_open_income === false,
+        total.can_open_income === false && membership.can_open_income === false && wiring.can_open_income === false &&
+        allDev.deployed === false && mothershipTotal.deployed === false &&
+        allDev.purchasable === false && mothershipTotal.purchasable === false && renewal.purchasable === false &&
+        allDev.can_open_income === false && mothershipTotal.can_open_income === false,
     },
     {
       name: "price_null_sellable_zero",
       pass:
         total.price === null && membership.price === null && wiring.price === null &&
         total.sellable === 0 && membership.sellable === 0 && wiring.sellable === 0 &&
-        total.transactions === 0 && wiring.transactions === 0,
+        total.transactions === 0 && wiring.transactions === 0 &&
+        allDev.sellable === 0 && mothershipTotal.sellable === 0 &&
+        allDev.transactions === 0 && mothershipTotal.transactions === 0 && renewal.transactions === 0,
     },
   ];
   const pass = checks.every((c) => c.pass);

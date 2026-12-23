@@ -155,3 +155,31 @@ describe("price-feel capacity follows tier config (数值不写死)", () => {
     ]) expect(() => client.validatePriceFeel(tampered)).toThrow("bad_price_feel_response");
   });
 });
+
+describe("price-feel relative-unit arithmetic pinned (最划算 claim backed)", () => {
+  it("tampered relative units / per-GB / saving / state rejected fail-closed", () => {
+    const r = planPriceFeel() as any;
+    const tamperPlan = (i: number, patch: any) => ({
+      ...r, plans: r.plans.map((p: any, j: number) => j === i ? { ...p, ...patch } : p),
+    });
+    for (const bad of [
+      tamperPlan(1, { monthly_relative_units: 100 }),
+      tamperPlan(2, { monthly_relative_units: 0.01 }),
+      tamperPlan(1, { annual_relative_units: 1 }),
+      tamperPlan(1, { anchor_annual_relative_units: 10 }),
+      tamperPlan(1, { monthly_units_per_gb: 0.001 }),
+      tamperPlan(1, { annual_units_per_gb: 0.001 }),
+      tamperPlan(0, { monthly_relative_units: 1 }),
+      { ...r, annual: { ...r.annual, saving_months: 99 } },
+      { ...r, state: "on_sale" },
+      { ...r, anchor_first: false },
+      { ...r, feel: ["anchor_first"] },
+    ]) expect(() => client.validatePriceFeel(bad)).toThrow("bad_price_feel_response");
+    // honest retuned capacity: per-GB follows configured capacity, still renders
+    const MiB = 1024 * 1024;
+    const tuned = planPriceFeel({ free: 8 * MiB, basic: 1025 * MiB, dataPlus: 20 * 1024 * MiB, configSource: "stored", configVersion: 3 }) as any;
+    expect(client.renderPriceFeel(tuned)).toContain("1025 MB");
+    expect(() => planPriceFeel({ free: 8 * MiB, basic: 1025 * MiB, dataPlus: 20 * 1024 * MiB, configSource: "invented" as never, configVersion: 3 })).toThrow("bad_price_feel_capacities");
+    expect(() => planPriceFeel({ free: 8 * MiB, basic: 1025 * MiB, dataPlus: 20 * 1024 * MiB, configSource: "stored", configVersion: -1 })).toThrow("bad_price_feel_capacities");
+  });
+});

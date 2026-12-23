@@ -44,6 +44,8 @@ export function planPriceFeel(caps?: PriceFeelCapacities) {
     ? [caps.free, caps.basic, caps.dataPlus]
     : PLANS.map((p) => p.capacity_bytes);
   if (
+    (caps?.configSource !== undefined && caps.configSource !== "default" && caps.configSource !== "stored") ||
+    (caps?.configVersion !== undefined && (!Number.isSafeInteger(caps.configVersion) || caps.configVersion < 0)) ||
     capacities.some((c) => !Number.isSafeInteger(c) || c <= 0) ||
     capacities[0]! > capacities[1]! ||
     capacities[1]! > capacities[2]!

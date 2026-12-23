@@ -7,25 +7,37 @@
     return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   }
   function validatePriceFeel(r) {
-    if (!r || r.ok !== true || r.price !== null || r.purchasable !== false)
+    if (!r || r.ok !== true || r.price !== null || r.purchasable !== false ||
+        r.state !== "price_pending" || r.anchor_first !== true ||
+        JSON.stringify(r.feel) !== JSON.stringify(["anchor_first", "annual_discount", "cheapest_same_capacity", "capacity_visible"]))
       throw new Error("bad_price_feel_response");
     var a = r.annual;
-    if (!a || a.months_paid !== 10 || a.months_granted !== 12 || a.anchor_months !== 12)
+    if (!a || a.months_paid !== 10 || a.months_granted !== 12 || a.anchor_months !== 12 || a.saving_months !== 2)
       throw new Error("bad_price_feel_response");
     if (!Array.isArray(r.plans) || r.plans.length !== 3)
       throw new Error("bad_price_feel_response");
     if ((r.config_source !== "default" && r.config_source !== "stored") ||
         !Number.isSafeInteger(r.config_version) || r.config_version < 0)
       throw new Error("bad_price_feel_response");
+    // Relative units are the price-feel mechanism (not tier
+    // values): pin them + derived annual/anchor/per-GB arithmetic
+    // so a tampered payload cannot render 最划算/同等容量最便宜
+    // unbacked. Capacity stays admin-settable; per-GB follows it.
     var EXPECTED = [
-      { plan: "free", label_zh: "免费", best_value: false },
-      { plan: "basic", label_zh: "基础付费", best_value: true },
-      { plan: "data_plus", label_zh: "数据叠加", best_value: false },
+      { plan: "free", label_zh: "免费", best_value: false, monthly_relative_units: 0 },
+      { plan: "basic", label_zh: "基础付费", best_value: true, monthly_relative_units: 1 },
+      { plan: "data_plus", label_zh: "数据叠加", best_value: false, monthly_relative_units: 1.6 },
     ];
+    var GiB = 1024 * 1024 * 1024;
     r.plans.forEach(function (p, i) {
       var e = EXPECTED[i];
       if (!p || p.plan !== e.plan || p.label_zh !== e.label_zh || p.best_value !== e.best_value ||
-          p.price !== null || p.purchasable !== false || !Number.isSafeInteger(p.capacity_bytes) || p.capacity_bytes <= 0)
+          p.price !== null || p.purchasable !== false || !Number.isSafeInteger(p.capacity_bytes) || p.capacity_bytes <= 0 ||
+          p.monthly_relative_units !== e.monthly_relative_units ||
+          p.annual_relative_units !== e.monthly_relative_units * 10 ||
+          p.anchor_annual_relative_units !== e.monthly_relative_units * 12 ||
+          p.monthly_units_per_gb !== (e.monthly_relative_units === 0 ? 0 : e.monthly_relative_units / (p.capacity_bytes / GiB)) ||
+          p.annual_units_per_gb !== (e.monthly_relative_units === 0 ? 0 : e.monthly_relative_units * 10 / 12 / (p.capacity_bytes / GiB)))
         throw new Error("bad_price_feel_response");
       if (i > 0 && p.capacity_bytes < r.plans[i - 1].capacity_bytes)
         throw new Error("bad_price_feel_response");

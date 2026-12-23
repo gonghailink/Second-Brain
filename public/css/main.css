@@ -5363,3 +5363,13 @@
 .capacity-mini-label{flex:0 0 4em}
 .capacity-mini-pct{flex:0 0 3.6em;text-align:right;font-variant-numeric:tabular-nums}
 @media (forced-colors:active){.capacity-bar,.capacity-mini-bar{border-color:CanvasText}.capacity-bar-seg,.capacity-mini-fill,.capacity-legend-swatch{forced-color-adjust:none}}
+
+/* Control room first screen: three-column luxury hologram is the
+   home screen itself, not buried under greeting/demo sections.
+   CSS mirrors layout-core breakpoints so first paint (pre-JS) is
+   already three-column; client mount refines inline. price=null. */
+#cockpit-control-room[data-first-screen="true"]{display:grid;gap:18px;position:relative;border:none;border-radius:20px;padding:18px;margin:0 0 14px;min-height:min(880px,calc(100dvh - 84px));align-items:stretch;background:radial-gradient(90% 70% at 50% 38%,rgba(34,211,238,.10) 0%,rgba(11,18,38,0) 55%),radial-gradient(120% 90% at 50% 0%,var(--holo-navy,#0b1226) 0%,var(--holo-void,#05070f) 55%,var(--holo-deep,#02030a) 100%);box-shadow:inset 0 0 0 1px rgba(34,211,238,.35),inset 0 0 42px rgba(34,211,238,.12)}
+#cockpit-control-room[data-first-screen="true"]>.cockpit-home-section{margin:0;border:none;min-height:0}
+@media (min-width:1200px){#cockpit-control-room[data-first-screen="true"]{grid-template-columns:minmax(220px,22fr) minmax(420px,56fr) minmax(220px,22fr)}}
+@media (min-width:768px) and (max-width:1199px){#cockpit-control-room[data-first-screen="true"]{grid-template-columns:1fr 1fr;min-height:0}#cockpit-hologram-brain{grid-column:1/-1;order:-1}}
+@media (max-width:767px){#cockpit-control-room[data-first-screen="true"]{grid-template-columns:1fr;min-height:0;padding:12px;gap:12px}#cockpit-hologram-brain{order:-1;min-height:340px}}

@@ -47,4 +47,25 @@ describe("cockpit control room three-column layout", () => {
     for (const id of ["cockpit-left-column", "cockpit-hologram-brain", "cockpit-right-market"])
       expect(html.indexOf(`id="${id}"`)).toBeGreaterThan(wrapAt);
   });
+
+  it("control room is the first screen, before greeting and demo sections", () => {
+    const html = readFileSync("public/index.html", "utf8");
+    const css = readFileSync("public/css/main.css", "utf8");
+    const wrapAt = html.indexOf('id="cockpit-control-room"');
+    expect(html).toContain('data-first-screen="true"');
+    expect(wrapAt).toBeGreaterThan(html.indexOf('id="screen-home"'));
+    for (const id of ["home", "board-tiles", "cockpit-opening-ceremony",
+      "cockpit-knowledge-starmap", "cockpit-evolution-interface",
+      "cockpit-membership-packages-wrap"])
+      expect(wrapAt, id).toBeLessThan(html.indexOf(`id="${id}"`));
+    // Only the three columns live in the wrap; intent faces stay out.
+    const wrap = html.slice(wrapAt, html.indexOf('id="home"'));
+    for (const id of ["cockpit-left-column", "cockpit-hologram-brain", "cockpit-right-market"])
+      expect(wrap).toContain(`id="${id}"`);
+    for (const id of ["cockpit-evolution-interface", "cockpit-gesture-intent", "cockpit-voice-intent"])
+      expect(wrap).not.toContain(`id="${id}"`);
+    expect(css).toContain('#cockpit-control-room[data-first-screen="true"]');
+    expect(css).toContain("calc(100dvh - 84px)");
+    expect(css).toContain("minmax(220px,22fr) minmax(420px,56fr) minmax(220px,22fr)");
+  });
 });

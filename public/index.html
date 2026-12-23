@@ -114,6 +114,14 @@
             <div id="recall-messages">
               <!-- The home composition: greeting + command bar, top-anchored as a
                    dashboard header. Hidden the moment a conversation starts. -->
+              <!-- First screen: three-column luxury hologram control room
+                   (left status / center knowledge-brain starmap / right market).
+                   Greeting, composer and demo sections follow below. -->
+              <div id="cockpit-control-room" data-first-screen="true" aria-label="驾驶舱控制室三栏">
+              <section class="cockpit-home-section" id="cockpit-left-column" aria-label="左栏状态" style="position:relative;border-radius:16px;overflow:hidden;background:radial-gradient(120% 90% at 50% 0%,#0b1226 0%,#05070f 55%,#02030a 100%)"></section>
+              <section class="cockpit-home-section" id="cockpit-hologram-brain" aria-label="全息大脑中心" style="position:relative;min-height:420px;border-radius:16px;overflow:hidden;background:radial-gradient(120% 90% at 50% 0%,#0b1226 0%,#05070f 55%,#02030a 100%)"></section>
+              <section class="cockpit-home-section" id="cockpit-right-market" aria-label="右栏市场商店" style="position:relative;border-radius:16px;overflow:hidden;background:radial-gradient(120% 90% at 50% 0%,#0b1226 0%,#05070f 55%,#02030a 100%)"></section>
+              </div>
               <div class="home" id="home">
                 <div class="home-head">
                   <h1 class="home-greet">
@@ -201,14 +209,9 @@
               <section class="cockpit-home-section cockpit-fleet-medal-rank" id="cockpit-fleet-medal-rank" aria-label="舰队勋章军衔" style="position:relative;min-height:200px;border-radius:16px;overflow:hidden;background:radial-gradient(120% 90% at 50% 0%, #0b1226 0%, #05070f 55%, #02030a 100%)"></section>
               <section class="cockpit-home-section cockpit-starfield" id="cockpit-starfield" aria-label="深空星场" style="position:relative;min-height:220px;border-radius:16px;overflow:hidden"></section>
               <section class="cockpit-home-section" id="cockpit-knowledge-starmap" aria-label="知识库星图" style="position:relative;min-height:320px;border-radius:16px;overflow:hidden;background:radial-gradient(120% 90% at 50% 0%,#0b1226 0%,#05070f 55%,#02030a 100%)"></section>
-              <div id="cockpit-control-room" aria-label="驾驶舱控制室三栏">
-              <section class="cockpit-home-section" id="cockpit-left-column" aria-label="左栏状态" style="position:relative;border-radius:16px;overflow:hidden;background:radial-gradient(120% 90% at 50% 0%,#0b1226 0%,#05070f 55%,#02030a 100%)"></section>
               <section class="cockpit-home-section" id="cockpit-evolution-interface" aria-label="全息控制演进接口" style="position:relative;border-radius:16px;overflow:hidden;background:radial-gradient(120% 90% at 50% 0%,#0b1226 0%,#05070f 55%,#02030a 100%)"></section>
               <section class="cockpit-home-section" id="cockpit-gesture-intent" aria-label="手势意图" style="position:relative;border-radius:16px;overflow:hidden;background:radial-gradient(120% 90% at 50% 0%,#0b1226 0%,#05070f 55%,#02030a 100%)"></section>
               <section class="cockpit-home-section" id="cockpit-voice-intent" aria-label="语音意图" style="position:relative;border-radius:16px;overflow:hidden;background:radial-gradient(120% 90% at 50% 0%,#0b1226 0%,#05070f 55%,#02030a 100%)"></section>
-              <section class="cockpit-home-section" id="cockpit-hologram-brain" aria-label="全息大脑中心" style="position:relative;min-height:340px;border-radius:16px;overflow:hidden;background:radial-gradient(120% 90% at 50% 0%,#0b1226 0%,#05070f 55%,#02030a 100%)"></section>
-              <section class="cockpit-home-section" id="cockpit-right-market" aria-label="右栏市场商店" style="position:relative;border-radius:16px;overflow:hidden;background:radial-gradient(120% 90% at 50% 0%,#0b1226 0%,#05070f 55%,#02030a 100%)"></section>
-              </div>
               <section class="cockpit-home-section" id="cockpit-avatars-wrap" aria-label="双头像声波">
                 <div class="cockpit-avatars" id="cockpit-avatars"></div>
                 <div class="cockpit-sounds" id="cockpit-sounds"></div>

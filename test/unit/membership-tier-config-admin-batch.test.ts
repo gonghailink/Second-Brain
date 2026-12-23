@@ -78,6 +78,29 @@ describe("membership tier-config admin batch route", () => {
       req({ ...batch, actor: "evil" }), admin, h.deps)).status).toBe(400);
     expect(h.saves).toHaveLength(0);
   });
+
+  it("batch refusals carry reason_zh, preview diff labelled zh", async () => {
+    const h = harness();
+    const pv: any = await (await handleTierConfigAdminRoute(
+      req({ ...batch, preview: true }), admin, h.deps)).json();
+    expect(pv.preview.changes[0].summary_zh).toContain("中级档");
+    expect(pv.preview.changes[0].summary_zh).toContain("物联设备台数");
+    const cases: [unknown, number][] = [
+      [{ ...batch, actor: "evil" }, 400],
+      [{ ...batch, expected_version: 9 }, 409],
+      [{ ...batch, changes: [] }, 400],
+      [{ ...batch, changes: [batch.changes[0], batch.changes[0]] }, 400],
+      [{ ...batch, changes: [{ field: "free:monthly_cents", value: 100 }] }, 400],
+    ];
+    for (const [body, status] of cases) {
+      const r = await handleTierConfigAdminRoute(req(body), admin, h.deps);
+      expect(r.status).toBe(status);
+      const b: any = await r.json();
+      expect(b.reason_zh, b.reason).toMatch(/[一-鿿]/);
+      expect(b.reason_zh).not.toMatch(/[a-z_]{4,}/);
+    }
+    expect(h.saves).toHaveLength(0);
+  });
 });
 
 describe("数值配置后台批量中文 (batch refusals + preview zh)", () => {

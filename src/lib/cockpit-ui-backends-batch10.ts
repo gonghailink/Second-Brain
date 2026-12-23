@@ -117,6 +117,24 @@ export const STORAGE_EXPANDED_QUOTA_BYTES = 1024 * 1024 * 1024;
 export const STORAGE_DATA_PAID_QUOTA_BYTES = 10 * 1024 * 1024 * 1024;
 export const STORAGE_ADVANCED_QUOTA_BYTES = STORAGE_DATA_PAID_QUOTA_BYTES;
 export const STORAGE_REPO_CAP_BYTES = 32 * 1024 * 1024;
+
+// Storage consumer faces read the admin-persisted tier config
+// (数值配置消费面接线): free/expanded/data quotas derive from
+// free/medium/advanced storage_quota_bytes so an admin retune
+// takes effect with no release; absent row = defaults (the
+// STORAGE_* constants above mirror them), corrupt row = null
+// and callers fail closed with no invented quota. price=null.
+async function storageTierQuotas(db: Env["DB"]) {
+  const { config, source } = await resolveTierConfig(db);
+  if (!config) return null;
+  return {
+    free: config.tiers.free.storage_quota_bytes,
+    expanded: config.tiers.medium.storage_quota_bytes,
+    data: config.tiers.advanced.storage_quota_bytes,
+    source,
+    version: config.version,
+  };
+}
 // Bundle rows (套餐行): mechanism only, sellable=0 until bundle
 // selling is opened (CMD027 no mis-sale) — rows render in the
 // package area as 暂未开放, price=null, purchasable=false, owned
@@ -741,6 +759,8 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
             upgrade_sku: "storage_expanded", price: null, purchasable: false,
           };
         }
+        const quotas = await storageTierQuotas(env.DB);
+        if (!quotas) return { ok: false, reason: "tier_config_invalid", quota_bytes: null, price: null, purchasable: false };
         const verdicts = await membershipCanUseMany(env, session, [
           "storage_expanded", "data_sale",
         ]);
@@ -754,23 +774,18 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
           verdict.quota > 0
             ? Math.floor(verdict.quota)
             : null;
-        const tierCap = dataTier
-          ? STORAGE_DATA_PAID_QUOTA_BYTES
-          : STORAGE_EXPANDED_QUOTA_BYTES;
+        const tierCap = dataTier ? quotas.data : quotas.expanded;
         const quotaBytes = expanded
-          ? Math.min(
-              Math.max(payloadQuota ?? tierCap, STORAGE_FREE_QUOTA_BYTES),
-              tierCap,
-            )
-          : STORAGE_FREE_QUOTA_BYTES;
+          ? Math.min(Math.max(payloadQuota ?? tierCap, quotas.free), tierCap)
+          : quotas.free;
         return {
           ok: true,
           tier: dataTier ? "data_expanded" : expanded ? "expanded" : "free",
           data_paid: dataPaid,
           data_upgrade_available: expanded && !dataPaid,
           data_upgrade_sku: "data_sale",
-          next_tier_quota_bytes: expanded && !dataPaid
-            ? STORAGE_DATA_PAID_QUOTA_BYTES : null,
+          next_tier_quota_bytes: expanded && !dataPaid ? quotas.data : null,
+          config_source: quotas.source, config_version: quotas.version,
           quota_bytes: quotaBytes,
           logical_quota_bytes: quotaBytes,
           // Pooled reuse: 1G logical, zero bytes physically
@@ -811,6 +826,8 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
             usedBytes: Math.floor(used), itemCount: items,
           });
         }
+        const quotas = await storageTierQuotas(env.DB);
+        if (!quotas) return { ok: false, reason: "tier_config_invalid", quota_bytes: null, price: null };
         const v = await membershipCanUseMany(env, session, [
           "storage_expanded", "data_sale",
         ]);
@@ -818,11 +835,7 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         const dataTier = expanded && v["data_sale"]?.allowed === true;
         return planStorageStickiness({
           tier: dataTier ? "data_expanded" : expanded ? "expanded" : "free",
-          quotaBytes: dataTier
-            ? STORAGE_DATA_PAID_QUOTA_BYTES
-            : expanded
-              ? STORAGE_EXPANDED_QUOTA_BYTES
-              : STORAGE_FREE_QUOTA_BYTES,
+          quotaBytes: dataTier ? quotas.data : expanded ? quotas.expanded : quotas.free,
           usedBytes: Math.floor(used), itemCount: items,
         });
       },
@@ -1323,11 +1336,13 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
           if (v["storage_expanded"]?.allowed === true)
             tier = v["data_sale"]?.allowed === true ? "data_expanded" : "expanded";
         }
+        const quotas = await storageTierQuotas(env.DB);
+        if (!quotas) return { ok: false, reason: "tier_config_invalid", quota_bytes: null, price: null };
         return planRepoProvision({
           userId: session.userId, tier, existingRepo: existing,
-          freeQuotaBytes: STORAGE_FREE_QUOTA_BYTES,
-          expandedQuotaBytes: STORAGE_EXPANDED_QUOTA_BYTES,
-          dataQuotaBytes: STORAGE_DATA_PAID_QUOTA_BYTES,
+          freeQuotaBytes: quotas.free,
+          expandedQuotaBytes: quotas.expanded,
+          dataQuotaBytes: quotas.data,
         });
       },
 

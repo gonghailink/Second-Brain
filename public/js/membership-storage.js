@@ -60,14 +60,23 @@
           r.allocation !== "admin_unlimited" || r.max_repo_count !== null ||
           r.over_quota !== false || r.repo_count !== 1) throw new Error("bad_storage_quota_response");
     } else {
-      if (!(r.quota_bytes > 0) || r.quota_bytes > 10 * 1024 * 1024 * 1024 ||
+      // Quota values are admin-settable config (数值不写死):
+      // validate shape/relations only, never pin the numbers —
+      // a retune (中档 1G→2G) must render without a new release.
+      if (!Number.isSafeInteger(r.quota_bytes) || !(r.quota_bytes > 0) ||
           r.logical_quota_bytes !== r.quota_bytes ||
           !(r.remaining_bytes >= 0) || typeof r.over_quota !== "boolean" ||
           r.repo_count !== 1 ||
           r.max_repo_count !== Math.ceil(r.quota_bytes / (32 * 1024 * 1024)) ||
-          (r.tier === "free" && (r.quota_bytes !== 4 * 1024 * 1024 || r.allocation !== "single_repo")) ||
-          (r.tier === "expanded" && (r.quota_bytes !== 1024 * 1024 * 1024 || r.allocation !== "pooled_logical")) ||
-          (r.tier === "data_expanded" && (r.quota_bytes !== 10 * 1024 * 1024 * 1024 || r.allocation !== "pooled_logical")))
+          (r.next_tier_quota_bytes != null &&
+            !(Number.isSafeInteger(r.next_tier_quota_bytes) &&
+              r.next_tier_quota_bytes > r.quota_bytes)) ||
+          (r.config_source != null && r.config_source !== "default" &&
+            r.config_source !== "stored") ||
+          (r.config_version != null &&
+            !(Number.isSafeInteger(r.config_version) && r.config_version >= 0)) ||
+          (r.tier === "free" && r.allocation !== "single_repo") ||
+          (r.tier !== "free" && r.allocation !== "pooled_logical"))
         throw new Error("bad_storage_quota_response");
     }
     if (!(r.used_bytes >= 0)) throw new Error("bad_storage_quota_response");

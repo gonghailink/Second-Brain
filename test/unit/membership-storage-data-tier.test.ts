@@ -39,7 +39,10 @@ describe("data paid stacks capacity tier (掌舵人 2026-12-23 混加数据付�
       price: null, purchasable: false,
     });
     expect(storageClient.renderQuota(storageClient.validateQuota(r))).toContain("10 GB");
-    expect(() => storageClient.validateQuota({ ...r, quota_bytes: GiB, logical_quota_bytes: GiB, max_repo_count: 32 }))
+    // Quota values are admin-settable config (数值不写死): a
+    // retuned quota renders; broken relations still fail closed.
+    expect(storageClient.validateQuota({ ...r, quota_bytes: GiB, logical_quota_bytes: GiB, max_repo_count: 32 }).quota_bytes).toBe(GiB);
+    expect(() => storageClient.validateQuota({ ...r, logical_quota_bytes: GiB }))
       .toThrow("bad_storage_quota_response");
   });
 

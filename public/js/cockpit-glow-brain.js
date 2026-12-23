@@ -74,23 +74,23 @@
       p.particle_spec.render.fresnel_alpha_cap <= 0.2 &&
       p.particle_spec.render.particle_alpha_cap <= 0.85 &&
       p.particle_spec.render.exposure_cap <= 0.85 &&
-      p.particle_spec.render.frame_width_ratio >= 0.55 && p.particle_spec.render.frame_width_ratio <= 0.6 &&
-      p.particle_spec.render.frame_height_ratio >= 0.55 && p.particle_spec.render.frame_height_ratio <= 0.6 &&
+      p.particle_spec.render.frame_width_ratio >= 0.45 && p.particle_spec.render.frame_width_ratio <= 0.52 &&
+      p.particle_spec.render.frame_height_ratio >= 0.45 && p.particle_spec.render.frame_height_ratio <= 0.52 &&
       p.particle_spec.render.frame_center_y >= 0.5 && p.particle_spec.render.frame_center_y <= 0.54 && p.particle_spec.render.title_clear === true &&
-      p.particle_spec.render.frame_extent && p.particle_spec.render.frame_extent.scale === 0.6 &&
+      p.particle_spec.render.frame_extent && p.particle_spec.render.frame_extent.scale === 0.49 &&
       p.particle_spec.render.frame_extent.span_factor <= 1.3 &&
-      p.particle_spec.render.frame_extent.max_width_ratio <= 0.6 &&
-      p.particle_spec.render.frame_extent.max_height_ratio <= 0.6 &&
+      p.particle_spec.render.frame_extent.max_width_ratio <= 0.52 &&
+      p.particle_spec.render.frame_extent.max_height_ratio <= 0.52 &&
       p.particle_spec.render.frame_extent.bottom_clear === true &&
       p.particle_spec.render.frame_extent.bottom_edge_max_ratio <= 0.82 &&
       p.particle_spec.render.particle_size_scale >= 2 &&
       p.particle_spec.render.mobile && p.particle_spec.render.mobile.mounted === true &&
       p.particle_spec.render.mobile.center_glow === true &&
       p.particle_spec.render.mobile.max_width_px >= 390 &&
-      p.particle_spec.render.mobile.frame_width_ratio >= 0.85 &&
-      p.particle_spec.render.mobile.frame_width_ratio <= 0.92 &&
-      p.particle_spec.render.mobile.frame_height_width_ratio >= 0.68 &&
-      p.particle_spec.render.mobile.frame_height_width_ratio <= 0.76 &&
+      p.particle_spec.render.mobile.frame_width_ratio >= 0.66 &&
+      p.particle_spec.render.mobile.frame_width_ratio <= 0.74 &&
+      p.particle_spec.render.mobile.frame_height_width_ratio >= 0.53 &&
+      p.particle_spec.render.mobile.frame_height_width_ratio <= 0.61 &&
       p.particle_spec.render.mobile.contrast_scrim &&
       p.particle_spec.render.mobile.contrast_scrim.dark === true &&
       p.particle_spec.render.mobile.contrast_scrim.alpha_cap <= 0.4 &&

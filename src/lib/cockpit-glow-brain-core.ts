@@ -283,18 +283,18 @@ export function planCockpitGlowBrain(opts: {
         hemisphere_fill_alpha: 0.02,
         particle_size_scale: 2.6, particle_alpha_floor: 0.4,
         particle_alpha_cap: 0.8, exposure_cap: 0.8,
-        // Brain shrinks to 55-65% and drops below center so
+        // Brain shrinks to ~49% (掌舵人令调小) below center so
         // the top-center title + search pill stay revealed.
-        frame_width_ratio: 0.6, frame_height_ratio: 0.6,
+        frame_width_ratio: 0.49, frame_height_ratio: 0.49,
         frame_center_y: 0.52, title_clear: true as const,
-        // Shrink to 60% + reveal bottom row: particle span
+        // Shrink to 49% + reveal bottom row: particle span
         // factor 1.9 stretched the 0.62 frame to 0.98H and
         // buried the bottom button row. Span 1.3 inside a
-        // 0.6x0.6 frame centered 0.52 keeps the lowest
+        // 0.49x0.49 frame centered 0.52 keeps the lowest
         // brainstem point at <=0.82H, bottom row revealed.
         frame_extent: {
-          scale: 0.6, span_factor: 1.3,
-          max_width_ratio: 0.6, max_height_ratio: 0.6,
+          scale: 0.49, span_factor: 1.3,
+          max_width_ratio: 0.49, max_height_ratio: 0.49,
           bottom_clear: true as const,
           bottom_edge_max_ratio: 0.82,
         },
@@ -356,13 +356,13 @@ export function planCockpitGlowBrain(opts: {
           // Contrast + unsqueeze (手机大脑对比增强不被栏目挤):
           // 0.6W frame made the side-profile span only ~90px
           // wide on 390px phones, faint behind glass columns.
-          // Widen to 0.88W/0.72W (390x844: bottom 520<656
-          // columns, top 200>190 title band) and raise only
+          // 掌舵人令调小: 0.70W/0.57W (390x844: bottom ~440<656
+          // columns, top ~218>190 title band) and raise only
           // particle/rim contrast; wash sources (halo/fresnel/
           // fill) stay capped, plus a dark scrim behind the
           // brain so points read against a bright background.
-          frame_width_ratio: 0.88,
-          frame_height_width_ratio: 0.72,
+          frame_width_ratio: 0.7,
+          frame_height_width_ratio: 0.57,
           frame_center_y: 0.39,
           contrast_scrim: {
             mobile_only: true as const, dark: true as const,

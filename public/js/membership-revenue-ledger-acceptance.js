@@ -14,13 +14,17 @@
     if (JSON.stringify(r.pending) !== JSON.stringify(["final_price","payment_opening","deployment"]))
       throw new Error("bad_revenue_ledger_acceptance_response");
     if (r.cost_exposed !== false) throw new Error("bad_revenue_ledger_acceptance_response");
+    if (JSON.stringify(r.candidate_shares) !== JSON.stringify({running_costs:40,development_token:30,survival_reserve:20,owner_living_small_share:10,cashout:0}))
+      throw new Error("bad_revenue_ledger_acceptance_response");
+    if (r.shares_are_candidate_not_final !== true) throw new Error("bad_revenue_ledger_acceptance_response");
     return r;
   }
   function renderRevenueLedgerAcceptance(r) {
     validateRevenueLedgerAcceptance(r);
     return '<div class="revenue-ledger-acceptance"><h3>收入总账验收</h3>' +
       "<p>预收未来钱 + 店铺广告另外收费 + 生存核查串成一张总账: 现金 = 已确认 + 递延 + 退款, " +
-      "普通免费零收入, 未来钱全额留准备不算已赚; 定价/付费接入/部署待掌舵人</p></div>";
+      "普通免费零收入, 未来钱全额留准备不算已赚; 定价/付费接入/部署待掌舵人</p>" +
+      "<p>候选份额运行40%/开发30%/储备20%/店主10%/套现0%(候选未定版)</p></div>";
   }
   async function mount(el, msgEl, fetchFn) {
     try {

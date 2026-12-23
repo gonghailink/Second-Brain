@@ -28,7 +28,16 @@ export const MEMBERSHIP_ADVANCED_FEATURES = [
   "byo_key_ai",
   "platform_compute",
   "advanced_charts",
+  "storage_expanded",
 ] as const;
+// Storage tiers (掌舵人 2026-12-23: free capacity is deliberately
+// small, powerful features need the upgrade): free users live in a
+// small Artifacts repo quota, the storage_expanded entitlement
+// raises it to the Artifacts single-repo cap (32MB, official free
+// tier verified 2026-12-23). Constants are mechanism defaults, not
+// pricing — price stays null until 掌舵人 opens payment.
+export const STORAGE_FREE_QUOTA_BYTES = 4 * 1024 * 1024;
+export const STORAGE_EXPANDED_QUOTA_BYTES = 32 * 1024 * 1024;
 // Bundle rows (套餐行): mechanism only, sellable=0 until bundle
 // selling is opened (CMD027 no mis-sale) — rows render in the
 // package area as 暂未开放, price=null, purchasable=false, owned
@@ -605,6 +614,59 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
               ? "admin_panel"
               : "session_user",
           price: null,
+        };
+      },
+
+      // Storage quota face (public membership gap): free capacity
+      // is small on purpose, upgrading membership expands it
+      // (掌舵人 2026-12-23). Read-only verdict from the same
+      // entitlement truth as can_use; an entitlement payload quota
+      // may raise the expanded tier but never past the Artifacts
+      // single-repo cap. Admin direct-through is unlimited.
+      // price=null: upgrade is shown, never purchasable yet.
+      storage_quota: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const used = args[0];
+        if (typeof used !== "number" || !Number.isFinite(used) || used < 0) {
+          return { ok: false, reason: "invalid_used_bytes", price: null };
+        }
+        const usedBytes = Math.floor(used);
+        if (session.role === "admin") {
+          return {
+            ok: true, tier: "admin", quota_bytes: null,
+            used_bytes: usedBytes, remaining_bytes: null,
+            over_quota: false, upgrade_available: false,
+            upgrade_sku: "storage_expanded", price: null, purchasable: false,
+          };
+        }
+        const verdict = (
+          await membershipCanUseMany(env, session, ["storage_expanded"])
+        )["storage_expanded"];
+        const expanded = verdict?.allowed === true;
+        const payloadQuota =
+          typeof verdict?.quota === "number" &&
+          Number.isFinite(verdict.quota) &&
+          verdict.quota > 0
+            ? Math.floor(verdict.quota)
+            : null;
+        const quotaBytes = expanded
+          ? Math.min(
+              Math.max(payloadQuota ?? STORAGE_EXPANDED_QUOTA_BYTES, STORAGE_FREE_QUOTA_BYTES),
+              STORAGE_EXPANDED_QUOTA_BYTES,
+            )
+          : STORAGE_FREE_QUOTA_BYTES;
+        return {
+          ok: true,
+          tier: expanded ? "expanded" : "free",
+          quota_bytes: quotaBytes,
+          used_bytes: usedBytes,
+          remaining_bytes: Math.max(quotaBytes - usedBytes, 0),
+          over_quota: usedBytes > quotaBytes,
+          usage_ratio: quotaBytes ? usedBytes / quotaBytes : null,
+          upgrade_available: !expanded,
+          upgrade_sku: "storage_expanded",
+          price: null,
+          purchasable: false,
         };
       },
 

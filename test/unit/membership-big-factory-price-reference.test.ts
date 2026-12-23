@@ -50,6 +50,13 @@ describe("big-factory price reference anchors, competitive not final (price=null
     // Pro 20/mo US annual amount undisclosed, Google AI Pro
     // 19.99/mo annual 199.99 (~16.67/mo). Closes AI band high
     // end 20; low end 17 stays second-hand, fully closed 0/4.
+    // Cloud storage first-hand check 2026-12-24 (official
+    // pages, crawled 2026-12-23T18:16Z): Apple iCloud+ 2TB
+    // 9.99/mo monthly-only no annual, Dropbox Plus annual
+    // equiv 9.99 restored from promo footnote (promo 7.99
+    // excluded), Dropbox monthly 11.99 and Google AI Plus 2TB
+    // 9.99/99.99 second-hand excluded. Closes cloud band low
+    // end at 9.99; high end 12 second-hand, fully closed 0/4.
     expect(r.first_hand_checks).toEqual([{
       vendor: "Slack", category: "team_chat", plan: "Pro",
       monthly_usd_per_person: 8.75,
@@ -85,9 +92,22 @@ describe("big-factory price reference anchors, competitive not final (price=null
       source: "official_pages",
       checked_at: "2026-12-23T18:12:00Z",
       closes: "ai_band_high_end",
+    }, {
+      vendor: "Apple/Dropbox/Google", category: "cloud_storage",
+      plan: "iCloud+ 2TB / Dropbox Plus 2TB / Google AI Plus 2TB",
+      apple_icloud_plus_2tb_monthly_usd: 9.99,
+      apple_annual_available: false,
+      dropbox_plus_annual_monthly_equiv_usd: 9.99,
+      dropbox_promo_excluded_usd_monthly: 7.99,
+      dropbox_monthly_second_hand_excluded_usd: 11.99,
+      google_ai_plus_2tb_monthly_second_hand_excluded_usd: 9.99,
+      google_ai_plus_2tb_annual_second_hand_excluded_usd: 99.99,
+      source: "official_pages",
+      checked_at: "2026-12-23T18:16:00Z",
+      closes: "cloud_storage_band_low_end",
     }]);
     expect(r.first_hand_coverage).toEqual({
-      checked_entries: 3, categories_total: 4, categories_fully_closed: 0,
+      checked_entries: 4, categories_total: 4, categories_fully_closed: 0,
     });
     expect(r.competitive_rule).toBe("at_or_below_comparable_stack_more_generous");
     expect(r.region_basis).toBe("billing_country");
@@ -125,11 +145,12 @@ describe("big-factory price reference anchors, competitive not final (price=null
       { ...r, verification_required_before_pricing: false },
       { ...r, references: r.references.slice(0, 3) },
       { ...r, first_hand_checks: [] },
-      { ...r, first_hand_checks: [{ ...r.first_hand_checks[0], monthly_usd_per_person: 4.38 }, r.first_hand_checks[1], r.first_hand_checks[2]] },
-      { ...r, first_hand_checks: [r.first_hand_checks[0], { ...r.first_hand_checks[1], annual_usd_per_person_monthly: 4.8 }, r.first_hand_checks[2]] },
-      { ...r, first_hand_checks: [r.first_hand_checks[0], r.first_hand_checks[1], { ...r.first_hand_checks[2], chatgpt_plus_monthly_usd: 25 }] },
-      { ...r, first_hand_checks: r.first_hand_checks.slice(0, 2) },
-      { ...r, first_hand_coverage: { checked_entries: 3, categories_total: 4, categories_fully_closed: 1 } },
+      { ...r, first_hand_checks: [{ ...r.first_hand_checks[0], monthly_usd_per_person: 4.38 }, r.first_hand_checks[1], r.first_hand_checks[2], r.first_hand_checks[3]] },
+      { ...r, first_hand_checks: [r.first_hand_checks[0], { ...r.first_hand_checks[1], annual_usd_per_person_monthly: 4.8 }, r.first_hand_checks[2], r.first_hand_checks[3]] },
+      { ...r, first_hand_checks: [r.first_hand_checks[0], r.first_hand_checks[1], { ...r.first_hand_checks[2], chatgpt_plus_monthly_usd: 25 }, r.first_hand_checks[3]] },
+      { ...r, first_hand_checks: [r.first_hand_checks[0], r.first_hand_checks[1], r.first_hand_checks[2], { ...r.first_hand_checks[3], apple_icloud_plus_2tb_monthly_usd: 7.99 }] },
+      { ...r, first_hand_checks: r.first_hand_checks.slice(0, 3) },
+      { ...r, first_hand_coverage: { checked_entries: 4, categories_total: 4, categories_fully_closed: 1 } },
       null,
     ]) expect(() => client.validateBigFactoryPriceReference(bad)).toThrow("bad_big_factory_price_reference_response");
     const page = readFileSync("public/index.html", "utf8");

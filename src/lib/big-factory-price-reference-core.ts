@@ -56,6 +56,23 @@ import { DEVELOPED_ANCHOR_BAND_USD_MONTHLY, ADVANCED_ANCHOR_BAND_USD_MONTHLY } f
 // Claude annual amount is undisclosed, so the category stays
 // needs_first_hand_check and fully-closed categories remain
 // 0/4. Tax basis not yet unified (US tax mostly added).
+//
+// Fourth first-hand check 2026-12-24: cloud storage official
+// pages opened directly (crawled 2026-12-23T18:16Z): Apple
+// iCloud+ 2TB $9.99/mo US, monthly billing only, no annual
+// plan (Apple support, published 2026-12-14; some states add
+// tax); Dropbox Plus 2TB annual equiv $9.99/mo restored from
+// the official promo footnote (displayed $7.99 = annual price
+// / 15 incl. 3 free months, promo excluded from the band);
+// Google AI Plus 2TB price did NOT render on the official
+// page (JS), so its $9.99/mo / $99.99 annual stays second-hand
+// excluded, as does Dropbox monthly $11.99 (not on the page).
+// This closes the cloud_storage band LOW end first-hand at
+// 9.99 (band low 10 within 0.01); high end 12 still rests on
+// second-hand 11.99, so the category stays
+// needs_first_hand_check and fully-closed categories remain
+// 0/4 (brain_notes not yet checked). Recheck Dropbox plans
+// page after the promo ends (Jan 1 per footnote).
 export const BIG_FACTORY_FIRST_HAND_CHECKS = [
   {
     vendor: "Slack", category: "team_chat", plan: "Pro",
@@ -94,6 +111,20 @@ export const BIG_FACTORY_FIRST_HAND_CHECKS = [
     source: "official_pages",
     checked_at: "2026-12-23T18:12:00Z",
     closes: "ai_band_high_end",
+  },
+  {
+    vendor: "Apple/Dropbox/Google", category: "cloud_storage",
+    plan: "iCloud+ 2TB / Dropbox Plus 2TB / Google AI Plus 2TB",
+    apple_icloud_plus_2tb_monthly_usd: 9.99,
+    apple_annual_available: false,
+    dropbox_plus_annual_monthly_equiv_usd: 9.99,
+    dropbox_promo_excluded_usd_monthly: 7.99,
+    dropbox_monthly_second_hand_excluded_usd: 11.99,
+    google_ai_plus_2tb_monthly_second_hand_excluded_usd: 9.99,
+    google_ai_plus_2tb_annual_second_hand_excluded_usd: 99.99,
+    source: "official_pages",
+    checked_at: "2026-12-23T18:16:00Z",
+    closes: "cloud_storage_band_low_end",
   },
 ] as const;
 export const BIG_FACTORY_REFERENCE_CATEGORIES = [

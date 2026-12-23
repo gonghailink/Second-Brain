@@ -25,7 +25,7 @@
         throw new Error("bad_big_factory_price_reference_response");
     }
     var fh = r.first_hand_checks;
-    if (!Array.isArray(fh) || fh.length !== 3 || !fh[0] || !fh[1] || !fh[2] ||
+    if (!Array.isArray(fh) || fh.length !== 4 || !fh[0] || !fh[1] || !fh[2] || !fh[3] ||
         fh[0].vendor !== "Slack" || fh[0].category !== "team_chat" ||
         fh[0].monthly_usd_per_person !== 8.75 ||
         fh[0].annual_usd_per_person_monthly !== 7.25 ||
@@ -41,8 +41,13 @@
         fh[2].google_ai_pro_annual_usd !== 199.99 ||
         fh[2].source !== "official_pages" ||
         fh[2].closes !== "ai_band_high_end" ||
+        fh[3].vendor !== "Apple/Dropbox/Google" || fh[3].category !== "cloud_storage" ||
+        fh[3].apple_icloud_plus_2tb_monthly_usd !== 9.99 ||
+        fh[3].dropbox_plus_annual_monthly_equiv_usd !== 9.99 ||
+        fh[3].source !== "official_pages" ||
+        fh[3].closes !== "cloud_storage_band_low_end" ||
         !r.first_hand_coverage ||
-        r.first_hand_coverage.checked_entries !== 3 ||
+        r.first_hand_coverage.checked_entries !== 4 ||
         r.first_hand_coverage.categories_total !== 4 ||
         r.first_hand_coverage.categories_fully_closed !== 0)
       throw new Error("bad_big_factory_price_reference_response");

@@ -6,6 +6,7 @@ import {
   judgeCorrespondence,
   judgeEndpointText,
   judgeHardcodedColor,
+  judgeHoloVarDefined,
   judgeTruncation,
   planCockpitRecurrenceGuard,
 } from "../../src/lib/cockpit-recurrence-guard-core";
@@ -31,6 +32,12 @@ describe("cockpit recurrence guard", () => {
       "hardcoded_color",
     );
     expect(judgeHardcodedColor("fill:holoVar('--holo-cyan')").ok).toBe(true);
+    expect(judgeHoloVarDefined("x.js", "holoVar('--holo-cyan')").named).toBe(
+      "holovar_undefined:x.js",
+    );
+    expect(
+      judgeHoloVarDefined("x.js", "function holoVar(n){return '';} holoVar('--holo-cyan')").ok,
+    ).toBe(true);
     expect(judgeEndpointText('fetch("/api/cockpit-ui")').named).toContain(
       "endpoint_wrong",
     );
@@ -68,6 +75,8 @@ describe("cockpit recurrence guard", () => {
       if (f !== "cockpit-endpoint-guard.js")
         expect(judgeEndpointText(t).ok, f).toBe(true);
       expect(judgeTruncation(t).ok, f).toBe(true);
+      const hv = judgeHoloVarDefined(f, t);
+      expect(hv.ok, hv.named).toBe(true);
     }
   });
 

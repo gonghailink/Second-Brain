@@ -166,6 +166,20 @@ export function judgeCorrespondence(
   return { ok: true, count: seen.size };
 }
 
+/** Every client layer that calls holoVar must define it in-file:
+ *  layers are IIFEs, a sibling layer's definition is not in scope,
+ *  so a missing definition is a runtime ReferenceError that kills
+ *  the draw loop (hologram-starmap, 2026-12-23). */
+export function judgeHoloVarDefined(file: unknown, text: unknown) {
+  if (typeof file !== "string" || typeof text !== "string")
+    return { ok: false, named: "holovar_not_text" };
+  const uses = (text.match(/\bholoVar\s*\(/g) ?? []).length;
+  const defs = (text.match(/function\s+holoVar\s*\(/g) ?? []).length;
+  if (uses > 0 && defs === 0)
+    return { ok: false, named: "holovar_undefined:" + file, uses };
+  return { ok: true, uses, defs };
+}
+
 export function planCockpitRecurrenceGuard(input: { silent?: unknown } = {}) {
   if (input.silent === true)
     throw new Error("recurrence_guard_silent_forbidden");
@@ -174,6 +188,7 @@ export function planCockpitRecurrenceGuard(input: { silent?: unknown } = {}) {
     hardcoded_color: "clients_use_holo_vars_only",
     endpoint: "registered_or_named_never_silent",
     truncation: "balanced_and_corresponding_or_named",
+    holovar: "defined_in_every_layer_that_calls_it",
     silent: false,
     price: null,
   };

@@ -12,6 +12,7 @@
 (function (global) {
   'use strict';
 
+  function holoVar(name){try{return getComputedStyle(document.documentElement).getPropertyValue(name).trim();}catch(e){return "";}}
   var MIN_SCALE = 0.5;
   var MAX_SCALE = 3;
   var RIPPLE_MS = 700;

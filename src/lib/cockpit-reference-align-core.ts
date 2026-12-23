@@ -89,6 +89,18 @@ export function planCockpitReferenceAlign(opts: {
       // synchronously (still capture / hidden tab never
       // blank), edges into the brain stay visible in-frame
       // above the brain layer at readable alpha.
+      // Wing shape （大脑两侧图谱翼照参考图）: wings fan
+      // out from the brain sides — dense near the brain,
+      // tapering outward, vertical spread widening with
+      // distance; edges land spread along the brain edge
+      // (never one convergence point); hub nodes bigger.
+      wing_shape: {
+        fan: true, root_at_brain_side: true,
+        density_taper: "near_brain" as const,
+        landing_spread: 0.34, outer_reach: 0.42,
+        vertical_fan: 0.38, hub_every: 9,
+        hub_radius_scale: 1.9, single_point_convergence: false,
+      },
       mount: {
         fallback_on_config_failure: true,
         first_frame_static: true,

@@ -198,3 +198,52 @@ describe("constellation wings mount （星座翼挂载）", () => {
     expect(client.validAlign(narrow)).toBe(true);
   });
 });
+
+describe("brain side graph wings （大脑两侧图谱翼）", () => {
+  it("core pins fan shape, landing spread, hubs", () => {
+    const r = planCockpitReferenceAlign({});
+    if (!r.ok) throw new Error(r.reason);
+    const ws = r.constellation.wing_shape;
+    expect(ws.fan).toBe(true);
+    expect(ws.root_at_brain_side).toBe(true);
+    expect(ws.density_taper).toBe("near_brain");
+    expect(ws.landing_spread).toBeGreaterThanOrEqual(0.2);
+    expect(ws.single_point_convergence).toBe(false);
+    expect(r.price).toBeNull();
+  });
+  it("wing nodes fan: near-brain dense, spread widens, hubs", () => {
+    const req = createRequire(import.meta.url);
+    const client = req("../../public/js/cockpit-reference-align.js");
+    for (const side of ["left", "right"]) {
+      const nodes = client.wingNodes(20261223, 46, side);
+      expect(nodes).toHaveLength(46);
+      const near = nodes.filter((n: any) =>
+        side === "left" ? n.x > 0.32 : n.x < 0.68).length;
+      const far = nodes.filter((n: any) =>
+        side === "left" ? n.x < 0.2 : n.x > 0.8).length;
+      expect(near).toBeGreaterThan(far);
+      for (const n of nodes) {
+        if (side === "left") expect(n.x).toBeLessThan(0.5);
+        else expect(n.x).toBeGreaterThan(0.5);
+        expect(n.y).toBeGreaterThanOrEqual(0.14);
+        expect(n.y).toBeLessThanOrEqual(0.88);
+      }
+      expect(nodes.some((n: any) => n.hub && n.r > 2.5)).toBe(true);
+    }
+  });
+  it("client fallback valid, tampered wing shape rejected", () => {
+    const req = createRequire(import.meta.url);
+    const client = req("../../public/js/cockpit-reference-align.js");
+    const fb = client.fallbackCfg(false, 1440);
+    expect(client.validAlign(fb)).toBe(true);
+    const noFan = JSON.parse(JSON.stringify(fb));
+    delete noFan.constellation.wing_shape;
+    expect(client.validAlign(noFan)).toBe(false);
+    const point = JSON.parse(JSON.stringify(fb));
+    point.constellation.wing_shape.single_point_convergence = true;
+    expect(client.validAlign(point)).toBe(false);
+    const flat = JSON.parse(JSON.stringify(fb));
+    flat.constellation.wing_shape.landing_spread = 0.02;
+    expect(client.validAlign(flat)).toBe(false);
+  });
+});

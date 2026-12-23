@@ -60,6 +60,15 @@
     // Wings mount guarantee: fallback on config failure,
     // synchronous first frame, edges visible in-frame —
     // tampered mount spec rejects whole.
+    // Wing shape fan from brain sides, landing spread
+    // along the brain edge — single-point spokes reject.
+    var ws = r.constellation.wing_shape;
+    if (!ws || ws.fan !== true || ws.root_at_brain_side !== true) return false;
+    if (ws.density_taper !== "near_brain") return false;
+    if (!(ws.landing_spread >= 0.2) || !(ws.outer_reach >= 0.3)) return false;
+    if (!(ws.vertical_fan >= 0.25) || !(ws.hub_every >= 5)) return false;
+    if (!(ws.hub_radius_scale >= 1.5)) return false;
+    if (ws.single_point_convergence !== false) return false;
     var wm = r.constellation.mount;
     if (!wm || wm.fallback_on_config_failure !== true) return false;
     if (wm.first_frame_static !== true || wm.edges_visible_in_frame !== true) return false;
@@ -94,13 +103,19 @@
     var s = seed + (side === "left" ? 11 : 97), out = [];
     function rnd() { s = (s * 1103515245 + 12345) % 2147483648; return s / 2147483648; }
     for (var i = 0; i < count; i++) {
-      var t = rnd();
-      // Concentrate beside the brain (visible between the
-      // glass panels and the center), fanning outward.
+      // Fan from the brain side: distance tapered so
+      // nodes cluster near the brain and thin outward;
+      // vertical spread widens with distance (reference
+      // wings), hub nodes every 9th read bigger.
+      var dist = Math.pow(rnd(), 1.35);
+      var spread = 0.09 + dist * 0.3;
+      var y = 0.54 + (rnd() * 2 - 1) * spread;
+      var hub = i % 9 === 0;
       out.push({
-        x: side === "left" ? 0.1 + t * 0.3 : 0.6 + t * 0.3,
-        y: 0.22 + rnd() * 0.6, r: 1.2 + rnd() * 2.8, tw: rnd() * 6.28,
-        tint: i,
+        x: side === "left" ? 0.44 - dist * 0.36 : 0.56 + dist * 0.36,
+        y: Math.max(0.14, Math.min(0.88, y)),
+        r: (1.2 + rnd() * 2.8) * (hub ? 1.9 : 1),
+        tw: rnd() * 6.28, tint: i, hub: hub,
       });
     }
     return out;
@@ -318,7 +333,7 @@
       // the brain, light pulses travelling inward along
       // them, nearest-neighbour weave inside each wing.
       ctx.globalCompositeOperation = "lighter";
-      function wing(nodes, palette) {
+      function wing(nodes, palette, side) {
         var pts = nodes.map(function (n) {
           return { x: n.x * w, y: n.y * h, r: n.r, tw: n.tw,
             tint: palette[n.tint % palette.length] };
@@ -339,8 +354,12 @@
           // Curved gradient edge into the brain: control
           // point pulled toward the center line so lines
           // sweep in like the reference, not straight spokes.
-          var mx = (p.x + cx) / 2, my = (p.y + cy) / 2 + (p.y - cy) * 0.18;
-          var grad = ctx.createLinearGradient(p.x, p.y, cx, cy);
+          // Land spread along the brain side edge, not
+          // one convergence point (reference wings).
+          var lx = cx + (side === "left" ? -1 : 1) * w * 0.1;
+          var ly = cy + Math.max(-h * 0.17, Math.min(h * 0.17, (p.y - cy) * 0.45));
+          var mx = (p.x + lx) / 2, my = (p.y + ly) / 2 + (p.y - ly) * 0.18;
+          var grad = ctx.createLinearGradient(p.x, p.y, lx, ly);
           grad.addColorStop(0, p.tint);
           grad.addColorStop(0.65, palette[(i + 2) % palette.length]);
           grad.addColorStop(1, cfg.center_brain.glow);
@@ -352,13 +371,13 @@
             0.5 - dist * 0.2);
           ctx.lineWidth = 1.6 - dist * 0.5;
           ctx.beginPath(); ctx.moveTo(p.x, p.y);
-          ctx.quadraticCurveTo(mx, my, cx, cy); ctx.stroke();
+          ctx.quadraticCurveTo(mx, my, lx, ly); ctx.stroke();
           // Pulse travelling into the brain along the curve.
           if (cfg.motion_enabled && i % (cfg.constellation.pulse_every || 3) === 0) {
             var t = ((now / 2600) + i * 0.173) % 1;
             var u = 1 - t;
-            var px = u * u * p.x + 2 * u * t * mx + t * t * cx;
-            var py = u * u * p.y + 2 * u * t * my + t * t * cy;
+            var px = u * u * p.x + 2 * u * t * mx + t * t * lx;
+            var py = u * u * p.y + 2 * u * t * my + t * t * ly;
             ctx.globalAlpha = 0.25 + t * 0.75;
             ctx.fillStyle = t > 0.8 ? holoVar("--holo-yellow-pale") : p.tint;
             ctx.shadowColor = p.tint; ctx.shadowBlur = 10;
@@ -374,13 +393,15 @@
           ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 0.38, 0, 6.29); ctx.fill();
         });
       }
-      wing(left, cfg.constellation.left.palette);
-      wing(right, cfg.constellation.right.palette);
+      wing(left, cfg.constellation.left.palette, "left");
+      wing(right, cfg.constellation.right.palette, "right");
       // Convergence glow where every edge lands in the
       // brain — the into-brain endpoint reads in-frame.
       ctx.globalAlpha = 0.85; ctx.fillStyle = cfg.center_brain.glow;
       ctx.shadowColor = cfg.center_brain.glow; ctx.shadowBlur = 18;
-      ctx.beginPath(); ctx.arc(cx, cy, 3.2, 0, 6.29); ctx.fill();
+      [-1, 1].forEach(function (sgn) {
+        ctx.beginPath(); ctx.arc(cx + sgn * w * 0.1, cy, 3.2, 0, 6.29); ctx.fill();
+      });
       ctx.shadowBlur = 0;
       ctx.globalCompositeOperation = "source-over";
       ctx.globalAlpha = 1;
@@ -431,6 +452,10 @@
         edges_into_brain: true, deterministic_seed: 20261223,
         edge_style: "curved_gradient", pulses_into_brain: true,
         pulse_every: 3, neighbor_edges: 2, monochrome_wings: false,
+        wing_shape: { fan: true, root_at_brain_side: true,
+          density_taper: "near_brain", landing_spread: 0.34,
+          outer_reach: 0.42, vertical_fan: 0.38, hub_every: 9,
+          hub_radius_scale: 1.9, single_point_convergence: false },
         mount: { fallback_on_config_failure: true, first_frame_static: true,
           edges_visible_in_frame: true, canvas_z_index: 3, edge_alpha_min: 0.3 } },
       left_panels: [

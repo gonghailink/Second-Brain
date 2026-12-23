@@ -648,8 +648,23 @@ export function queryAccountRecord(
   // counting hides it — name distinct/duplicate and count it
   // in the audit gap, same as duplicate payments.
   const orderDuplicateCount = orderRefs.length - orderRefSet.size;
+  // Linkage is temporal too: set-joining refs counted a
+  // payment preceding its order row as linked, but money
+  // moved before the order existed is the same audit gap as
+  // no order at all. A later second payment never erases it;
+  // a payment with no order row stays unlinked only.
+  const firstOrderSeq = new Map<string, number>();
+  for (const e of events)
+    if (e.kind === "order" && !firstOrderSeq.has(e.order_ref!))
+      firstOrderSeq.set(e.order_ref!, e.seq);
+  const paymentBeforeOrderRefs = events
+    .filter((e) => e.kind === "payment" &&
+      firstOrderSeq.has(e.order_ref!) &&
+      e.seq < firstOrderSeq.get(e.order_ref!)!)
+    .map((e) => e.order_ref!);
   const paymentAuditGap = paymentUnlinkedRefs.length > 0 ||
-    paymentDuplicateCount > 0 || orderDuplicateCount > 0;
+    paymentDuplicateCount > 0 || orderDuplicateCount > 0 ||
+    paymentBeforeOrderRefs.length > 0;
   const paymentLinkage = {
     payment_linked_count: paymentRefs.length -
       paymentRefs.filter((r) => !orderRefSet.has(r)).length,
@@ -657,6 +672,8 @@ export function queryAccountRecord(
       paymentRefs.filter((r) => !orderRefSet.has(r)).length,
     payment_unlinked_refs: paymentUnlinkedRefs,
     payment_duplicate_count: paymentDuplicateCount,
+    payment_before_order_count: paymentBeforeOrderRefs.length,
+    payment_before_order_refs: [...new Set(paymentBeforeOrderRefs)],
     order_distinct_count: orderRefSet.size,
     order_duplicate_count: orderDuplicateCount,
     order_unpaid_count: orderUnpaidRefs.length,
@@ -670,6 +687,8 @@ export function queryAccountRecord(
             ? `同订单重复付款${paymentDuplicateCount}笔` : "",
           orderDuplicateCount
             ? `同订单重复下单${orderDuplicateCount}笔` : "",
+          paymentBeforeOrderRefs.length
+            ? `付款先于订单${paymentBeforeOrderRefs.length}笔` : "",
         ].filter(Boolean).join(" · ")}`
       : orderUnpaidRefs.length
         ? `无审计缺口 · 未付订单${orderUnpaidRefs.length}笔`

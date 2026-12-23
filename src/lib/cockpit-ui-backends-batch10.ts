@@ -43,6 +43,8 @@ import { planDataCenterFace } from "./membership-data-center-face-core";
 import { planCreationCenterFace } from "./membership-creation-center-face-core";
 import { planMemberCenterFace } from "./membership-member-center-face-core";
 import { planUpgradeProration } from "./membership-upgrade-proration-core";
+import { buildFiveFaceOverview } from "./five-face-overview-core";
+import { buildTaskCenter, TASK_CENTER_FEATURE, type TaskOrder } from "./task-center-core";
 import { appendAccountRecordEvent, recordRefundDowngrade } from "./membership-account-record-store";
 import { planPackageDetails } from "./package-details-core";
 import { planAnnualTerm } from "./annual-term-core";
@@ -1295,6 +1297,72 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
           ...MEMBERSHIP_BASIC_FEATURES, ...MEMBERSHIP_ADVANCED_FEATURES,
         ]);
         return planMemberCenterFace(db, session, target, verdicts);
+      },
+
+      // Five-face overview navigation (AI创作中心五面总览):
+      // one entry counting skill/data/creation/task/member
+      // from each face's own single source. Skill face not
+      // wired yet stays honestly unavailable. price=null.
+      five_face_overview: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const target = str(args[0], 128) || undefined;
+        const subject = target && target !== session.userId
+          ? { ...session, userId: target, role: "member" } : session;
+        const [data, creation, verdicts, ordersRes, unreadRow] =
+          await Promise.all([
+            planDataCenterFace(db, session, target),
+            planCreationCenterFace(db, session, target),
+            membershipCanUseMany(env, subject, [
+              ...MEMBERSHIP_BASIC_FEATURES, ...MEMBERSHIP_ADVANCED_FEATURES,
+              TASK_CENTER_FEATURE]),
+            db.prepare(
+              `SELECT event, payload, created_at FROM (
+                 SELECT *, ROW_NUMBER() OVER (
+                   PARTITION BY json_extract(payload, '$.order_id')
+                   ORDER BY created_at DESC, rowid DESC) AS rn
+                   FROM admin_events
+                  WHERE event LIKE 'erp_order_%' AND json_valid(payload)
+                    AND (? = 'admin'
+                         OR json_extract(payload, '$.creator') = ?
+                         OR json_extract(payload, '$.assignee') = ?)
+               ) WHERE rn = 1 ORDER BY created_at DESC LIMIT 200`,
+            ).bind(session.role, session.userId, session.userId)
+             .all<{ event: string; payload: string; created_at: number }>(),
+            db.prepare(
+              `SELECT COUNT(*) AS n FROM entry_events ev
+                 JOIN entries e ON e.id = ev.entry_id
+                 JOIN memberships m ON m.workspace_id = e.workspace_id
+                WHERE m.user_id = ? AND ev.actor_id != ?
+                  AND NOT EXISTS (SELECT 1 FROM admin_events ack
+                                   WHERE ack.actor_id = ?
+                                     AND ack.event = 'notification_ack'
+                                     AND json_extract(ack.payload, '$.ack_event_id') = ev.id)`,
+            ).bind(session.userId, session.userId, session.userId)
+             .first<{ n: number }>(),
+          ]);
+        const member = await planMemberCenterFace(db, session, target, verdicts);
+        const orders: TaskOrder[] = [];
+        for (const r of ordersRes.results ?? []) {
+          try {
+            const p = JSON.parse(r.payload) as Record<string, unknown>;
+            orders.push({
+              order_id: String(p.order_id ?? ""), title: String(p.title ?? ""),
+              creator: String(p.creator ?? ""), assignee: String(p.assignee ?? ""),
+              state: r.event, updated_at: r.created_at,
+              scheduled_at: typeof p.scheduled_at === "number" ? p.scheduled_at : null,
+            });
+          } catch { /* corrupt ledger row skipped, never faked */ }
+        }
+        const task = buildTaskCenter({
+          orders,
+          notifications: Array.from({ length: unreadRow?.n ?? 0 },
+            (_, i) => ({ id: `unread-${i}`, event: "unread", created_at: 0, read: false })),
+          switchAllowed: session.role === "admin" ||
+            verdicts[TASK_CENTER_FEATURE]?.allowed === true,
+          now: Date.now(),
+        });
+        return buildFiveFaceOverview({
+          skill: null, data, creation, task, member });
       },
 
       // Storage quota face (public membership gap): free capacity

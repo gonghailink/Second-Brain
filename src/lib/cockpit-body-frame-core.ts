@@ -44,6 +44,7 @@ export function planCockpitBodyFrame(opts: {
     traces: frame.traces, trace_count: frame.trace_count,
     via_count: frame.via_count, corners: frame.corners,
     frame_inset: frame.inset, rail: frame.rail, glow: frame.glow,
+    prominence: frame.prominence,
     pulse_ms: frame.pulse_ms, motion_enabled: frame.motion_enabled,
     asset_source: "procedural" as const, external_assets: [] as string[],
     summary_zh:

@@ -4,9 +4,9 @@ import { generateTraces, perimeterPoint, planCockpitLuxuryFrame } from "../../sr
 
 describe("luxury cockpit frame", () => {
   it("deterministic cyan circuit traces on the porthole rail", () => {
-    const a = generateTraces("nexus", 30), b = generateTraces("nexus", 30);
-    expect(a).toEqual(b); expect(a.length).toBe(30);
-    expect(generateTraces("other", 30)).not.toEqual(a);
+    const a = generateTraces("nexus", 20), b = generateTraces("nexus", 20);
+    expect(a).toEqual(b); expect(a.length).toBe(20);
+    expect(generateTraces("other", 20)).not.toEqual(a);
     for (const t of a) {
       expect(t.points.length).toBe(5); expect(t.vias.length).toBe(3);
       expect(t.tint).toMatch(/^#(22d3ee|67e8f9|0ea5e9|a5f3fc)$/);
@@ -45,5 +45,20 @@ describe("luxury cockpit frame", () => {
     expect((client as any).validFrame({ ...r, via_count: 0 })).toBe(false);
     expect((client as any).validFrame({ ...r, price: 9 })).toBe(false);
     expect((client as any).validFrame(null)).toBe(false);
+    // brain-first: brighter-than-brain payloads rejected whole
+    const bright = { ...r, traces: r.traces.map((t: any) => ({ ...t, alpha: 0.95 })) };
+    expect((client as any).validFrame(bright)).toBe(false);
+    expect((client as any).validFrame({ ...r, prominence: undefined })).toBe(false);
+  });
+  it("brain-first budget: circuit dimmer than brain particle floor", () => {
+    const r: any = planCockpitLuxuryFrame({ density: "luxury" });
+    expect(r.prominence.brain_first).toBe(true);
+    expect(r.prominence.trace_alpha_cap).toBeLessThan(0.45);
+    for (const t of r.traces) {
+      expect(t.alpha).toBeLessThanOrEqual(0.42);
+      expect(t.width).toBeLessThanOrEqual(1.4);
+    }
+    expect(r.trace_count).toBe(20);
+    expect(r.glow).toContain("3px");
   });
 });

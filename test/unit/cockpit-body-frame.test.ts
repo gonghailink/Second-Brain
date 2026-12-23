@@ -14,9 +14,9 @@ describe("cockpit body frame layer 2", () => {
     expect(r.pointer_events).toBe("none");
     expect(r.solid_fill).toBe(false);
     expect(r.solid_border).toBe(false);
-    expect(r.trace_count).toBe(30);
-    expect(r.traces).toHaveLength(30);
-    expect(r.via_count).toBe(90);
+    expect(r.trace_count).toBe(20);
+    expect(r.traces).toHaveLength(20);
+    expect(r.via_count).toBe(60);
     expect(r.corners).toHaveLength(4);
     expect(r.external_assets).toEqual([]);
     expect(r.price).toBeNull();
@@ -26,7 +26,7 @@ describe("cockpit body frame layer 2", () => {
     const a = planCockpitBodyFrame({ density: "basic" });
     const b = planCockpitBodyFrame({ density: "basic" });
     if (!a.ok || !b.ok) throw new Error("expected ok");
-    expect(a.trace_count).toBe(14);
+    expect(a.trace_count).toBe(10);
     expect(a.traces).toEqual(b.traces);
   });
   it("reduced motion stills the frame pulses", () => {

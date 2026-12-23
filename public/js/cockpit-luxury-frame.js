@@ -13,9 +13,13 @@
       Array.isArray(r.corners) && r.corners.length === 4 &&
       typeof r.motion_enabled === "boolean" && r.pulse_ms > 0 &&
       r.via_count === r.traces.reduce(function (n, t) { return n + (t.vias ? t.vias.length : 0); }, 0) &&
+      !!r.prominence && r.prominence.brain_first === true &&
+      r.prominence.trace_alpha_cap <= 0.42 && r.prominence.trace_width_cap <= 1.4 &&
+      r.prominence.glow_px <= 3 &&
       r.traces.every(function (t) {
         return t && Array.isArray(t.points) && t.points.length >= 3 &&
-          t.points.every(inBox) && t.vias.every(inBox) && t.width > 0;
+          t.points.every(inBox) && t.vias.every(inBox) &&
+          t.width > 0 && t.width <= 1.4 && t.alpha > 0 && t.alpha <= 0.42;
       });
   }
   var NS = "http://www.w3.org/2000/svg";
@@ -33,7 +37,7 @@
       "pointer-events:none;filter:" + cfg.glow + ";z-index:3";
     var inset = cfg.inset * 1000;
     svg.appendChild(el("rect", { x: inset, y: inset, width: 1000 - inset * 2,
-      height: 1000 - inset * 2, rx: 26, fill: "none", stroke: cfg.rail, "stroke-width": 2 }));
+      height: 1000 - inset * 2, rx: 26, fill: "none", stroke: cfg.rail, "stroke-width": 1.2 }));
     cfg.traces.forEach(function (t) {
       var d = t.points.map(function (p, i) {
         return (i ? "L" : "M") + (p.x * 1000).toFixed(1) + " " + (p.y * 1000).toFixed(1);
@@ -41,20 +45,20 @@
       svg.appendChild(el("path", { d: d, fill: "none", stroke: t.tint,
         "stroke-width": t.width, opacity: t.alpha, "stroke-linejoin": "round" }));
       t.vias.forEach(function (v) {
-        svg.appendChild(el("circle", { cx: v.x * 1000, cy: v.y * 1000, r: 3.2,
-          fill: holoVar("--holo-teal-dark"), stroke: t.tint, "stroke-width": 1.4, opacity: t.alpha }));
+        svg.appendChild(el("circle", { cx: v.x * 1000, cy: v.y * 1000, r: 2.3,
+          fill: holoVar("--holo-teal-dark"), stroke: t.tint, "stroke-width": 1, opacity: t.alpha }));
       });
     });
     cfg.corners.forEach(function (c) {
       var x = c.x * 1000, y = c.y * 1000, arm = c.arm * 1000;
-      svg.appendChild(el("path", { fill: "none", stroke: holoVar("--holo-cyan-pale"), "stroke-width": 3.4,
+      svg.appendChild(el("path", { fill: "none", stroke: holoVar("--holo-cyan-pale"), "stroke-width": 2.1, opacity: cfg.prominence.corner_alpha,
         "stroke-linecap": "round",
         d: "M" + (x + c.dx * arm) + " " + y + " L" + x + " " + y + " L" + x + " " + (y + c.dy * arm) }));
     });
     var pulses = [];
     if (cfg.motion_enabled) {
       for (var i = 0; i < 4; i++) {
-        var dot = el("circle", { r: 5, fill: holoVar("--holo-ice") });
+        var dot = el("circle", { r: 3.2, fill: holoVar("--holo-ice"), opacity: 0.55 });
         svg.appendChild(dot); pulses.push(dot);
       }
     }

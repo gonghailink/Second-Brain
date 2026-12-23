@@ -20,10 +20,12 @@
     if (typeof r.motion_enabled !== "boolean" || !(r.pulse_ms > 0)) return false;
     if (r.via_count !== r.traces.reduce(function (n, t) {
       return n + (t && t.vias ? t.vias.length : 0); }, 0)) return false;
+    if (!r.prominence || r.prominence.brain_first !== true ||
+        r.prominence.trace_alpha_cap > 0.42 || r.prominence.glow_px > 3) return false;
     return r.traces.every(function (t) {
       return t && Array.isArray(t.points) && t.points.length >= 3 &&
         t.points.every(inBox) && Array.isArray(t.vias) && t.vias.every(inBox) &&
-        t.width > 0;
+        t.width > 0 && t.width <= 1.4 && t.alpha > 0 && t.alpha <= 0.42;
     });
   }
   var NS = "http://www.w3.org/2000/svg";
@@ -47,7 +49,7 @@
     var inset = cfg.frame_inset * 1000;
     svg.appendChild(el("rect", { x: inset, y: inset, width: 1000 - inset * 2,
       height: 1000 - inset * 2, rx: 26, fill: "none", stroke: cfg.rail,
-      "stroke-width": 2 }));
+      "stroke-width": 1.2 }));
     var pulses = [];
     cfg.traces.forEach(function (t) {
       var d = t.points.map(function (p, i) {
@@ -58,14 +60,14 @@
       svg.appendChild(path);
       pulses.push({ path: path, phase: t.pulse_phase || 0, base: t.alpha });
       t.vias.forEach(function (v) {
-        svg.appendChild(el("circle", { cx: v.x * 1000, cy: v.y * 1000, r: 3.2,
-          fill: holoVar("--holo-teal-dark"), stroke: t.tint, "stroke-width": 1.4, opacity: t.alpha }));
+        svg.appendChild(el("circle", { cx: v.x * 1000, cy: v.y * 1000, r: 2.3,
+          fill: holoVar("--holo-teal-dark"), stroke: t.tint, "stroke-width": 1, opacity: t.alpha }));
       });
     });
     cfg.corners.forEach(function (c) {
       var x = c.x * 1000, y = c.y * 1000, arm = c.arm * 1000;
       svg.appendChild(el("path", { fill: "none", stroke: holoVar("--holo-cyan-pale"),
-        "stroke-width": 3.4, "stroke-linecap": "round",
+        "stroke-width": 2.1, opacity: cfg.prominence.corner_alpha, "stroke-linecap": "round",
         d: "M" + (x + c.dx * arm) + " " + y + " L" + x + " " + y +
            " L" + x + " " + (y + c.dy * arm) }));
     });
@@ -73,7 +75,7 @@
     var raf = 0;
     function frame(now) {
       pulses.forEach(function (p) {
-        var wave = 0.55 + 0.45 * Math.sin((now / cfg.pulse_ms + p.phase) * 6.2832);
+        var wave = 0.45 + 0.35 * Math.sin((now / cfg.pulse_ms + p.phase) * 6.2832);
         p.path.setAttribute("opacity", (p.base * wave).toFixed(3));
       });
       if (cfg.motion_enabled && !doc.hidden) raf = requestAnimationFrame(frame);

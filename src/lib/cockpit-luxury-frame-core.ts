@@ -5,7 +5,13 @@
 // pulses travel the perimeter. Pure geometry core; SVG client
 // renders only. Reduced-motion honoured. price=null.
 export type FrameDensity = "basic" | "luxury";
-const TRACE_COUNT: Record<FrameDensity, number> = { basic: 14, luxury: 30 };
+// Brain-first prominence budget (2026-12-24): frame circuit
+// stays dimmer than the brain particle alpha floor (0.45) so
+// the border never steals the centre. Caps are hard: client
+// rejects any payload brighter than these.
+export const FRAME_ALPHA_CAP = 0.42;
+export const FRAME_WIDTH_CAP = 1.4;
+const TRACE_COUNT: Record<FrameDensity, number> = { basic: 10, luxury: 20 };
 export const FRAME_INSET = 0.018;
 const CYAN = ["#22d3ee", "#67e8f9", "#0ea5e9", "#a5f3fc"] as const;
 
@@ -36,7 +42,7 @@ export interface FrameTrace {
 export function generateTraces(seed: string, count: number): FrameTrace[] {
   const rand = rng(seed), out: FrameTrace[] = [];
   for (let i = 0; i < count; i++) {
-    const start = rand(), span = 0.03 + rand() * 0.1, jog = 0.012 + rand() * 0.03;
+    const start = rand(), span = 0.03 + rand() * 0.1, jog = 0.006 + rand() * 0.016;
     const a = perimeterPoint(start), b = perimeterPoint(start + span * 0.45);
     const c = perimeterPoint(start + span);
     const inw = INWARD[a.edge];
@@ -48,7 +54,7 @@ export function generateTraces(seed: string, count: number): FrameTrace[] {
       .map(p => ({ x: p.x, y: p.y }));
     out.push({
       points: pts, vias: [pts[0], pts[2], pts[4]],
-      width: 0.8 + rand() * 1.4, alpha: 0.35 + rand() * 0.6,
+      width: 0.6 + rand() * 0.8, alpha: 0.16 + rand() * 0.26,
       tint: CYAN[Math.floor(rand() * CYAN.length)], pulse_phase: rand(),
     });
   }
@@ -75,9 +81,11 @@ export function planCockpitLuxuryFrame(opts: {
   return {
     ok: true as const, density, traces, trace_count: traces.length,
     via_count: traces.reduce((n, t) => n + t.vias.length, 0),
-    corners: CORNERS.map(c => ({ ...c, arm: 0.07 })),
-    inset: FRAME_INSET, rail: "rgba(34,211,238,0.55)",
-    glow: "drop-shadow(0 0 6px rgba(34,211,238,0.8))",
+    corners: CORNERS.map(c => ({ ...c, arm: 0.055 })),
+    inset: FRAME_INSET, rail: "rgba(34,211,238,0.3)",
+    glow: "drop-shadow(0 0 3px rgba(34,211,238,0.32))",
+    prominence: { brain_first: true, trace_alpha_cap: FRAME_ALPHA_CAP,
+      trace_width_cap: FRAME_WIDTH_CAP, glow_px: 3, corner_alpha: 0.62 },
     pulse_ms: 5200, motion_enabled: motionEnabled,
     summary_zh: `深空舱窗边框 · 青色电路光纹 ${traces.length} 条 · 焊点 ${traces.length * 3} · 四角锚框` +
       (motionEnabled ? " · 光脉巡行" : " · 静止（减少动态）"),

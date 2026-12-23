@@ -49,7 +49,8 @@ import { planUpgradeProration } from "./membership-upgrade-proration-core";
 import { buildFiveFaceOverview } from "./five-face-overview-core";
 import { buildTaskCenter, TASK_CENTER_FEATURE, type TaskOrder } from "./task-center-core";
 import { planSkillCenterFace } from "./membership-skill-center-face-core";
-import { appendAccountRecordEvent, recordRefundDowngrade, recordScheduledDowngrade } from "./membership-account-record-store";
+import { appendAccountRecordEvent, recordMembershipCancel, recordRefundDowngrade, recordScheduledDowngrade } from "./membership-account-record-store";
+import { decideMembershipCancel } from "./membership-cancel-core";
 import { planPackageDetails } from "./package-details-core";
 import { planAnnualTerm } from "./annual-term-core";
 import { planPackageRevenueAudit } from "./package-revenue-audit-core";
@@ -2331,6 +2332,63 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
             requestedAt: rest[1],
             now: rest[2],
           }),
+        };
+      },
+
+      // Cancel membership enforcement （取消会员执法）: revoke
+      // every granted paid switch (same entitlement truth
+      // can_use reads), quota falls back to free releasing the
+      // paid expansion, and the deletion lifecycle's 30-day
+      // retention makes it recoverable — nothing is deleted.
+      // Self only; admin/free named rejects write nothing, so
+      // a repeat cancel is already_free with no second audit.
+      cancel_membership: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const verdicts = await membershipCanUseMany(env, session, [...MEMBERSHIP_ADVANCED_FEATURES]);
+        const entitlements = Object.fromEntries(
+          MEMBERSHIP_ADVANCED_FEATURES.map((f) => [f, verdicts[f]?.allowed === true]),
+        );
+        const { config, source } = await resolveTierConfig(db);
+        if (!config || source === "invalid")
+          return { ok: false, reason: "tier_config_invalid", data_deleted: false, price: null };
+        const now = Date.now();
+        const decision = decideMembershipCancel({
+          role: session.role, entitlements, config, requestedAt: now, now,
+        });
+        if (!decision.ok) return { ...decision, sellable: 0 };
+        const revoked = MEMBERSHIP_ADVANCED_FEATURES.filter((f) => entitlements[f]);
+        for (const feature of revoked) {
+          await writeEvent(session.userId, session.userId, "", "membership_entitlement_set", {
+            feature, action: "revoke", expires_at: null, quota: null,
+            source: "membership_cancel", price: null,
+          });
+        }
+        const recoverableUntil = new Date(decision.recoverable_until).toISOString();
+        const eventId = await writeEvent(session.userId, session.userId, "", "membership_cancelled", {
+          tier_before: decision.tier_before, tier_after: "free",
+          quota_before_bytes: decision.quota_before_bytes,
+          quota_after_bytes: decision.quota_after_bytes,
+          released_bytes: decision.released_bytes,
+          revoked_features: revoked,
+          retention_days: decision.retention_days,
+          recoverable_until: recoverableUntil,
+          data_deleted: false, price: null,
+        });
+        let accountRecorded = false;
+        try {
+          const rec = await recordMembershipCancel(db, {
+            accountId: session.userId,
+            at: new Date(now).toISOString(),
+            recoverableUntil,
+          });
+          accountRecorded = rec.ok;
+        } catch { accountRecorded = false; }
+        return {
+          ...decision, revoked_features: revoked, event_id: eventId,
+          recoverable_until_iso: recoverableUntil,
+          account_recorded: accountRecorded,
+          message: "会员已取消，付费开关已回收，扩容空间已释放，30天内可恢复",
+          sellable: 0, purchasable: false,
         };
       },
 

@@ -212,3 +212,34 @@ export async function recordScheduledDowngrade(
     pending_tier: honoured ? input.targetTier : null,
     effective_at: honoured ?? input.at, price: null };
 }
+
+// Membership cancel record: the account ledger face must show
+// the cancel downgrade to free with its 30-day recoverable
+// window, same single write path. Pre-ledger accounts open
+// their chain first; a ledger already at free (grant truth
+// ahead of the ledger) records a capacity note instead of a
+// shape-invalid downgrade. Detail names the recoverable
+// deadline so a later re-cancel after re-upgrade is a new row.
+export async function recordMembershipCancel(
+  db: LedgerDb,
+  input: { accountId: string; at: string; recoverableUntil: string },
+) {
+  const opened = await ensureRegistered(db, input.accountId, input.at);
+  if (!opened.ok) return opened;
+  const rows = await loadRows(db, input.accountId);
+  const detail = `取消会员降至免费档·30天内可恢复至${input.recoverableUntil}`;
+  if (rows.some((r) => r.detail_zh === detail))
+    return { ok: true as const, duplicate: true, price: null };
+  const current = [...rows].reverse().find((r) => r.tier)?.tier ?? "free";
+  const move = current === "free"
+    ? await appendAccountRecordEvent(db, {
+        accountId: input.accountId, kind: "capacity", at: input.at,
+        detailZh: detail,
+      })
+    : await appendAccountRecordEvent(db, {
+        accountId: input.accountId, kind: "downgrade", at: input.at,
+        tier: "free", detailZh: detail,
+      });
+  if (!move.ok) return move;
+  return { ok: true as const, duplicate: move.duplicate, price: null };
+}

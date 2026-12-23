@@ -11,11 +11,13 @@ const DAY_MS = 86_400_000;
 
 export type DeletionTrigger =
   | "user_delete_account"
+  | "membership_cancel"
   | "refund"
   | "entitlement_expired";
 
 const TRIGGERS = new Set<string>([
   "user_delete_account",
+  "membership_cancel",
   "refund",
   "entitlement_expired",
 ]);
@@ -33,7 +35,7 @@ export function planDeletionLifecycle(input: {
   if (!TRIGGERS.has(trigger)) {
     return { ok: false as const, reason: "invalid_trigger", data_deleted: false, price: null };
   }
-  if (trigger !== "user_delete_account") {
+  if (trigger === "refund" || trigger === "entitlement_expired") {
     // Refund / expiry: downgrade first, export stays available,
     // no deletion clock starts here.
     return {

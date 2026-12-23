@@ -72,7 +72,7 @@
       if (t.configured !== (t.configured_fields.length > 0)) bad();
       var lastIdx = -1;
       t.configured_fields.forEach(function (f) { var idx = FIELDS.indexOf(f); if (idx <= lastIdx) bad(); lastIdx = idx; });
-      if (!(typeof t.storage_quota_bytes === "number" && t.storage_quota_bytes > 0)) bad();
+      if (!Number.isSafeInteger(t.storage_quota_bytes) || t.storage_quota_bytes <= 0) bad();
       if (!Number.isInteger(t.iot_device_quota) || t.iot_device_quota < 0) bad();
       if (!Number.isInteger(t.group_quota) || t.group_quota < 0) bad();
       if (!numOrNull(t.data_source_quota) || !numOrNull(t.price_cents)) bad();
@@ -115,11 +115,18 @@
     return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   }
   function cap(bytes) {
-    // Exact only: admin may set non-round bytes; never render a
-    // long float or rounded capacity the user does not have.
-    if (bytes % (1024 * 1024 * 1024) === 0) return (bytes / (1024 * 1024 * 1024)) + "G";
-    if (bytes % (1024 * 1024) === 0) return (bytes / (1024 * 1024)) + "M";
-    return bytes + "字节";
+    // Exact only, same rule as backend numeric/package faces:
+    // 0.1GB steps keep the short GB label (1.5 GB, not 1536M),
+    // whole MB short, anything else the exact byte count.
+    // Never render a long float or rounded capacity.
+    var gb = 1024 * 1024 * 1024;
+    var mb = 1024 * 1024;
+    if (bytes >= gb && (bytes * 10) % gb === 0) {
+      var v = bytes / gb;
+      return (Number.isInteger(v) ? v : v.toFixed(1)) + " GB";
+    }
+    if (bytes >= mb && bytes % mb === 0) return (bytes / mb) + " MB";
+    return bytes + " 字节";
   }
   function renderTierConfig(r) {
     validateTierConfig(r);

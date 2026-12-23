@@ -207,7 +207,7 @@ describe("tier config client audience + exact capacity", () => {
     const odd = { ...r, tiers: r.tiers.map((t: any, i: number) =>
       i === 0 ? { ...t, storage_quota_bytes: 1500000 } : t) };
     const html = client.renderTierConfig(odd);
-    expect(html).toContain("1500000字节");
+    expect(html).toContain("1500000 字节");
     expect(html).not.toContain("1.4305");
     expect(html).not.toContain("undefined");
   });
@@ -300,5 +300,28 @@ describe("tier config frontend audience exact per tier", () => {
       { ...r, tiers: r.tiers.map((t: any, i: number) => i === 1 ? { ...t, audience_zh: "所有人" } : t) },
     ]) expect(() => client.validateTierConfig(bad)).toThrow("bad_tier_config_response");
     expect(r.price).toBeNull();
+  });
+});
+
+describe("tier config client capacity label matches backend rule", () => {
+  it("0.1GB steps and GB/MB spacing same as numeric/package faces, float bytes refused", () => {
+    const r = planTierConfigFace() as any;
+    const gb = 1024 * 1024 * 1024;
+    const odd = { ...r, tiers: r.tiers.map((t: any, i: number) =>
+      i === 2 ? { ...t, storage_quota_bytes: 1.5 * gb } : t) };
+    const html = client.renderTierConfig(odd);
+    expect(html).toContain("4 MB");
+    expect(html).toContain("300 MB");
+    expect(html).toContain("1.5 GB");
+    expect(html).toContain("10 GB");
+    expect(html).not.toContain("1536M");
+    const oddBytes = { ...r, tiers: r.tiers.map((t: any, i: number) =>
+      i === 0 ? { ...t, storage_quota_bytes: 1500000 } : t) };
+    expect(client.renderTierConfig(oddBytes)).toContain("1500000 字节");
+    for (const badBytes of [1.5, Number.MAX_SAFE_INTEGER + 1, NaN]) {
+      const bad = { ...r, tiers: r.tiers.map((t: any, i: number) =>
+        i === 0 ? { ...t, storage_quota_bytes: badBytes } : t) };
+      expect(() => client.validateTierConfig(bad)).toThrow("bad_tier_config_response");
+    }
   });
 });

@@ -264,9 +264,16 @@ export type EntryVersionResult =
  * reconstruction runs only for this one seq.
  */
 export async function readEntryVersionFromRow(
-  env: Env, identity: Identity, row: EntryHistoryRow, seq: number, config: Config,
+  env: Env, identity: Identity, row: EntryHistoryRow, seq: number,
+  // Firewall (registry: expensive-read brake): config may arrive as a lazy
+  // getter so an unreadable/invented id answers not_visible in
+  // readEntryVersion below without paying the config KV read; only a
+  // readable row's chain resolves it. A plain config object (tests) is
+  // used as-is.
+  config: Config | (() => Promise<Config>),
 ): Promise<EntryVersionResult> {
-  const chain = await loadHistory(env, identity, { id: row.id, content: row.content }, config.VERSION_KEEP);
+  const cfg = typeof config === "function" ? await config() : config;
+  const chain = await loadHistory(env, identity, { id: row.id, content: row.content }, cfg.VERSION_KEEP);
   const target = chain.rows.find(r => r.seq === seq);
   if (!target) {
     if (chain.truncatedAt === "unreadable") return { ok: false, reason: "not_visible" };
@@ -306,7 +313,8 @@ export async function readEntryVersionFromRow(
  * own reads, three statements total.
  */
 export async function readEntryVersion(
-  env: Env, identity: Identity, entryId: string, seq: number, config: Config,
+  env: Env, identity: Identity, entryId: string, seq: number,
+  config: Config | (() => Promise<Config>),
 ): Promise<EntryVersionResult> {
   const row = await getReadableEntry(env, identity, entryId, "id, workspace_id, actor_id, content");
   if (!row) return { ok: false, reason: "not_visible" };

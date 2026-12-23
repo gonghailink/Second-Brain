@@ -1686,11 +1686,15 @@ export function buildMcpServer(
         if (!checkEntryHistoryBrake(identity.userId)) {
           return { isError: true, content: [{ type: "text", text: "Rate limited: too many history calls. Wait a minute and try again." }] };
         }
-        const config = await resolveConfig(env);
-        const result = await readEntryVersion(env, identity, id, version, config);
+        // Firewall (registry: expensive-read brake): config resolves
+        // lazily inside readEntryVersion, only for a readable row — an
+        // invented id's not_visible answer pays no config KV read. The
+        // pruned message still names VERSION_KEEP, resolved then.
+        const result = await readEntryVersion(env, identity, id, version, () => resolveConfig(env));
         if (!result.ok) {
+          const versionKeep = result.reason === "pruned" ? (await resolveConfig(env)).VERSION_KEEP : 0;
           const messages: Record<typeof result.reason, string> = {
-            pruned: `Version ${version} of entry ${id} is no longer kept (only the last ${config.VERSION_KEEP} changes are). The oldest kept is version ${result.oldestKept}.`,
+            pruned: `Version ${version} of entry ${id} is no longer kept (only the last ${versionKeep} changes are). The oldest kept is version ${result.oldestKept}.`,
             not_visible: `No version ${version} of entry ${id} is visible to you.`,
             no_version: `Entry ${id} has no version ${version}.`,
           };

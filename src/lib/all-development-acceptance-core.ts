@@ -563,6 +563,13 @@ export function evaluateAllDevelopmentAcceptance(
       summary_segment_count: summarySegments.length,
       summary_segment_kind_distinct_count: new Set(summarySegmentKinds).size,
       summary_segment_kinds_unique: new Set(summarySegmentKinds).size === summarySegments.length,
+      // Kind density mirrors position density: distinct count alone
+      // hides kind fill ratio and duplicate margin; sum pins 1.
+      summary_segment_kind_density: summarySegments.length ? new Set(summarySegmentKinds).size / summarySegments.length : 0,
+      summary_segment_kind_duplicate_count: summarySegments.length - new Set(summarySegmentKinds).size,
+      summary_segment_kind_duplicate_density: summarySegments.length ? (summarySegments.length - new Set(summarySegmentKinds).size) / summarySegments.length : 0,
+      summary_segment_kind_density_sum: summarySegments.length ? 1 : 0,
+      summary_segment_kind_minus_duplicate_density: summarySegments.length ? (2 * new Set(summarySegmentKinds).size - summarySegments.length) / summarySegments.length : 0,
       // Explicit kind+segment pairs exposed: consumers render pairs
       // directly, never zip two parallel arrays by index.
       summary_segment_pairs_zh: summarySegmentPairs.map((x, i) => ({ position: i + 1, kind_zh: x[0], segment_zh: x[1] })),
@@ -922,6 +929,11 @@ export function evaluateAllDevelopmentAcceptance(
           summary_segment_count: 7,
           summary_segment_kind_distinct_count: 7,
           summary_segment_kinds_unique: true,
+          summary_segment_kind_density: 1,
+          summary_segment_kind_duplicate_count: 0,
+          summary_segment_kind_duplicate_density: 0,
+          summary_segment_kind_density_sum: 1,
+          summary_segment_kind_minus_duplicate_density: 1,
           summary_segment_pairs_zh: [
             {"position":1,"kind_zh":"已完成","segment_zh":"已完成1（骨架）"},
             {"position":2,"kind_zh":"进行中","segment_zh":"进行中2（器官、驾驶舱UI+公共会员收尾）"},
@@ -990,6 +1002,11 @@ export function evaluateAllDevelopmentAcceptance(
         stageStatusSummary.summary_segment_kinds_zh.length === stageStatusSummary.summary_segment_count &&
         stageStatusSummary.summary_segment_kind_distinct_count === new Set(stageStatusSummary.summary_segment_kinds_zh).size &&
         stageStatusSummary.summary_segment_kinds_unique === (stageStatusSummary.summary_segment_kind_distinct_count === stageStatusSummary.summary_segment_count) &&
+        stageStatusSummary.summary_segment_kind_density === (stageStatusSummary.summary_segment_count ? stageStatusSummary.summary_segment_kind_distinct_count / stageStatusSummary.summary_segment_count : 0) &&
+        stageStatusSummary.summary_segment_kind_duplicate_count === stageStatusSummary.summary_segment_count - stageStatusSummary.summary_segment_kind_distinct_count &&
+        stageStatusSummary.summary_segment_kind_duplicate_density === (stageStatusSummary.summary_segment_count ? stageStatusSummary.summary_segment_kind_duplicate_count / stageStatusSummary.summary_segment_count : 0) &&
+        stageStatusSummary.summary_segment_kind_density_sum === stageStatusSummary.summary_segment_kind_density + stageStatusSummary.summary_segment_kind_duplicate_density &&
+        stageStatusSummary.summary_segment_kind_minus_duplicate_density === stageStatusSummary.summary_segment_kind_density - stageStatusSummary.summary_segment_kind_duplicate_density &&
         stageStatusSummary.summary_segment_pairs_zh.length === stageStatusSummary.summary_segment_count &&
         stageStatusSummary.summary_segment_pairs_zh.every((x, i) => x.position === i + 1 && x.kind_zh === stageStatusSummary.summary_segment_kinds_zh[i] && x.segment_zh === stageStatusSummary.summary_segments_zh[i]) &&
         JSON.stringify(stageStatusSummary.summary_segment_positions) === JSON.stringify(stageStatusSummary.summary_segment_pairs_zh.map((x) => x.position)) &&

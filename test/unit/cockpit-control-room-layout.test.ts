@@ -89,7 +89,9 @@ describe("cockpit control room single-face layout", () => {
     const css = readFileSync("public/css/main.css", "utf8");
     const mobile = css.slice(css.indexOf("@media (max-width:767px)"));
     expect(mobile).toContain("grid-template-columns:minmax(0,1fr)");
-    expect(mobile).toContain("height:min(52dvh,420px)");
+    expect(mobile).toContain("min-height:calc(100dvh - 84px)");
+    expect(mobile).toContain("grid-template-rows:minmax(340px,1fr) auto");
+    expect(mobile).not.toContain("align-content:start;height:auto;min-height:0");
     expect(mobile).toContain("min-height:340px!important");
     expect(mobile).toContain("pointer-events:none;z-index:0");
     expect(mobile).toContain(".topbar-menu{flex:none;width:44px;height:44px}");

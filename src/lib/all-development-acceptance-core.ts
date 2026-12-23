@@ -399,6 +399,9 @@ function allocationBucketsDirectOnly() {
       checks_passed_share_max_book_keys: books.length > 0 && books.every((b: any) => typeof b.checks_passed_share === "number") ? books.filter((b: any) => b.checks_passed_share === Math.max(...books.map((x: any) => x.checks_passed_share))).map((b: any) => b.key) : [],
       checks_passed_share_max_books_count: books.length > 0 && books.every((b: any) => typeof b.checks_passed_share === "number") ? books.filter((b: any) => b.checks_passed_share === Math.max(...books.map((x: any) => x.checks_passed_share))).length : 0,
       checks_passed_share_min_books_share: books.length > 0 && books.every((b: any) => typeof b.checks_passed_share === "number") ? Math.round((books.filter((b: any) => b.checks_passed_share === Math.min(...books.map((x: any) => x.checks_passed_share))).length / books.length) * 10000) / 10000 : null,
+      // Min-book share alone is asymmetric: expose the max-book
+      // share too, derived the same way from the books.
+      checks_passed_share_max_books_share: books.length > 0 && books.every((b: any) => typeof b.checks_passed_share === "number") ? Math.round((books.filter((b: any) => b.checks_passed_share === Math.max(...books.map((x: any) => x.checks_passed_share))).length / books.length) * 10000) / 10000 : null,
       books_full_pass_count: books.filter((b: any) => b.checks_passed_share === 1).length,
       books,
     },

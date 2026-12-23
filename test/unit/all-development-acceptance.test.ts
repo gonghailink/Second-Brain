@@ -299,6 +299,11 @@ describe("all development acceptance 全部开发验收 (price=null)", () => {
     expect(()=>client.validateAllDevelopmentAcceptance(maxKeysLie)).toThrow();
     const minShareLie={...r,direct_only_summary:{...r.direct_only_summary,checks_passed_share_min_books_share:0.3333}};
     expect(()=>client.validateAllDevelopmentAcceptance(minShareLie)).toThrow();
+    // min-book share exposed but max-book share missing: strongest books' share of all books hidden
+    expect(r.direct_only_summary.checks_passed_share_max_books_share).toBe(1);
+    expect(rendered).toContain("最高账占100%");
+    const maxShareLie={...r,direct_only_summary:{...r.direct_only_summary,checks_passed_share_max_books_share:0.3333}};
+    expect(()=>client.validateAllDevelopmentAcceptance(maxShareLie)).toThrow();
     const failedLie={...r,direct_only_summary:{...r.direct_only_summary,checks_failed_total:1}};
     expect(()=>client.validateAllDevelopmentAcceptance(failedLie)).toThrow();
     const totalLie={...r,direct_only_summary:{...r.direct_only_summary,check_count_total:25}};

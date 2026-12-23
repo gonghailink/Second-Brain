@@ -443,7 +443,12 @@ export function quoteFlexiblePrice(
     !TIERS.includes(input.tier) || !TERMS.includes(input.term) ||
     typeof input.region_tier !== "string" || !ownKey(config.region_coefficient, input.region_tier) ||
     !Array.isArray(input.data_packs) || input.data_packs.length > MAX_QUOTE_PACKS ||
-    !input.data_packs.every((p) => typeof p === "string" && p.length <= 64)
+    // Same SKU gate as admin pack keys: length alone let "",
+    // "Trade", " trade", "trade:energy" and "__proto__" through
+    // as pack_price_pending and counted padded variants as
+    // distinct sources in tier eligibility. Malformed SKU is
+    // quote_input_invalid, never an unpriced pack.
+    !input.data_packs.every((p) => typeof p === "string" && PACK_KEY_RE.test(p) && !RESERVED_KEYS.has(p))
   ) {
     return { price_cents: null, purchasable: false, reason: "quote_input_invalid", config_version: config.version, breakdown: null };
   }

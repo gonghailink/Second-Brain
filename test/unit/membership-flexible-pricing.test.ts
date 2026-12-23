@@ -285,7 +285,9 @@ describe("flexible pricing audit shape: prototype-chain field keys", () => {
     for (const pack of ["__proto__", "constructor", "toString"]) {
       const q = quoteFlexiblePrice(r.config, { tier: "medium", term: "monthly", region_tier: "developed", data_packs: [pack], now: NOW });
       expect(q.price_cents).toBeNull();
-      expect(q.reason).toBe("pack_price_pending");
+      // Quote pack entries pass the admin SKU gate: reserved /
+      // non-SKU names are malformed input, not unpriced packs.
+      expect(q.reason).toBe("quote_input_invalid");
     }
   });
 });

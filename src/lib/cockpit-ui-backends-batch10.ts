@@ -47,6 +47,7 @@ import { planMaintenanceInspectionFace } from "./membership-maintenance-inspecti
 import { planCreationCenterFace } from "./membership-creation-center-face-core";
 import { planWorksShelfFace } from "./membership-works-shelf-face-core";
 import { planCockpitStarfield } from "./cockpit-starfield-core";
+import { planCockpitLuxuryTypography } from "./cockpit-luxury-typography-core";
 import { planCockpitLuxuryFrame } from "./cockpit-luxury-frame-core";
 import { planCockpitHologramBrain } from "./cockpit-hologram-brain-core";
 import { planCockpitOpeningCeremony } from "./cockpit-opening-ceremony-core";
@@ -1792,6 +1793,16 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
           density: (str(args[0], 16) || "luxury") as never,
           motion: args[1] as never,
           reducedMotion: args[2] as never,
+        });
+      },
+
+      // Luxury icons + typography (奢侈图标排版): thin-line
+      // icon set + serif wide-tracking type scale. price=null.
+      cockpit_luxury_typography: async (...args: unknown[]) => {
+        ctxOf(args);
+        return planCockpitLuxuryTypography({
+          density: (str(args[0], 16) || "luxury") as never,
+          strokeWidth: args[1] as never,
         });
       },
 

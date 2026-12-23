@@ -57,6 +57,10 @@ import { buildFiveFaceOverview } from "./five-face-overview-core";
 import { buildTaskCenter, TASK_CENTER_FEATURE, type TaskOrder } from "./task-center-core";
 import { planSkillCenterFace } from "./membership-skill-center-face-core";
 import { planDocTemplateLibraryFace, planDocTemplateApply } from "./membership-doc-template-library-core";
+import {
+  decideMarketingCopyCreate, planMarketingCopyFace,
+  MARKETING_COPY_FEATURE,
+} from "./membership-marketing-copy-face-core";
 import { appendAccountRecordEvent, recordMembershipCancel, recordPaidTierGrant, recordRefundDowngrade, recordScheduledDowngrade } from "./membership-account-record-store";
 import { decideMembershipCancel } from "./membership-cancel-core";
 import { planPackageDetails } from "./package-details-core";
@@ -131,6 +135,8 @@ export const MEMBERSHIP_ADVANCED_FEATURES = [
   "task_center",
   // 文档创作高级开关默认关: spreadsheet/presentation/PDF.
   "document_creation_advanced",
+  // 营销文案创作开关: advanced, default off.
+  "marketing_copy",
   // 万物互联 at medium tier to attract the ecosystem
   // (掌舵人 2026-12-23); Tencent-style switches fused
   // into the three tiers, not a separate system.
@@ -1482,6 +1488,36 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         return planWorksShelfFace(
           db, session, str(args[0], 128) || undefined,
           str(args[1], 32) || undefined);
+      },
+
+      // Marketing copy face （营销文案创作）: advanced switch
+      // marketing_copy decides; off previews categories only.
+      marketing_copy_face: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const target = str(args[0], 128) || undefined;
+        const subject = target && target !== session.userId
+          ? { ...session, userId: target, role: "member" as const }
+          : session;
+        const latest = subject.role === "admin" ? null
+          : await latestEntitlement(subject.userId, MARKETING_COPY_FEATURE);
+        return planMarketingCopyFace(db, session,
+          canUseVerdict(subject, MARKETING_COPY_FEATURE, latest), target);
+      },
+      marketing_copy_create: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const latest = session.role === "admin" ? null
+          : await latestEntitlement(session.userId, MARKETING_COPY_FEATURE);
+        const verdict = canUseVerdict(session, MARKETING_COPY_FEATURE, latest);
+        const gate = decideMarketingCopyCreate(verdict, args[0], args[1]);
+        if (!gate.ok) return gate;
+        const copyId = `mc-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+        await writeEvent(session.userId, session.userId, "",
+          "marketing_copy_created", {
+            copy_id: copyId, category: gate.category,
+            title: gate.title, price: null,
+          });
+        return { ok: true, copy_id: copyId, category: gate.category,
+          category_zh: gate.category_zh, title: gate.title, price: null };
       },
 
       skill_center: async (...args: unknown[]) => {

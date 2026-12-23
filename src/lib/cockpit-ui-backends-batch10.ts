@@ -48,6 +48,9 @@ import { planWorksShelfFace } from "./membership-works-shelf-face-core";
 import {
   DOCUMENT_CREATION_ADVANCED_FEATURE, planDocumentCreation,
 } from "./membership-document-creation-core";
+import {
+  DESIGN_CREATION_ADVANCED_FEATURE, planDesignCreation,
+} from "./membership-design-creation-core";
 import { planMemberCenterFace } from "./membership-member-center-face-core";
 import { decideGraceAction } from "./membership-grace-readonly-core";
 import { planRefundReclaim, refundCoveredByOtherOrder } from "./membership-refund-reclaim-core";
@@ -119,6 +122,8 @@ export const MEMBERSHIP_BASIC_FEATURES = [
   "chart_basic", "brain_navigate",
   // 文档创作基础免费 (LIUDI110): document kind free for all.
   "document_creation",
+  // 设计创作基础免费: single-page design free for all.
+  "design_creation",
 ] as const;
 export const MEMBERSHIP_ADVANCED_FEATURES = [
   "matrix_social",
@@ -140,6 +145,8 @@ export const MEMBERSHIP_ADVANCED_FEATURES = [
   "document_creation_advanced",
   // 营销文案创作开关: advanced, default off.
   "marketing_copy",
+  // 设计创作高级开关默认关: site/poster/banner.
+  "design_creation_advanced",
   // 万物互联 at medium tier to attract the ecosystem
   // (掌舵人 2026-12-23); Tencent-style switches fused
   // into the three tiers, not a separate system.
@@ -1453,6 +1460,71 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
           Date.now(), member.workspace_id, session.userId).run();
         await writeEvent(session.userId, session.userId,
           member.workspace_id, "document_created", {
+            entry_id: id, kind: verdict.kind, title, price: null,
+          });
+        return {
+          ok: true, id, kind: verdict.kind, kind_zh: verdict.kind_zh,
+          tier: verdict.tier, workspace_id: member.workspace_id,
+          stored_in: "user_repo", price: null, purchasable: false,
+        };
+      },
+
+
+      // Design creation face (设计创作面): single-page design
+      // basic free, site/poster/banner advanced switch default
+      // off, monthly quota, work stored in the user's own repo
+      // (tagged page, creation center reads it back as 页面).
+      // Video creation refused by name. price=null.
+      design_create: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const kind = str(args[0], 32);
+        const title = str(args[1], 80);
+        const content = typeof args[2] === "string" ? args[2] : "";
+        if (!title || !content.trim()) {
+          return { ok: false, reason: "invalid_args", price: null };
+        }
+        const verdicts = await membershipCanUseMany(env, session, [
+          DESIGN_CREATION_ADVANCED_FEATURE]);
+        const since = Date.now() - 30 * 86400000;
+        const usedRow = await db.prepare(
+          `SELECT COUNT(*) AS n FROM admin_events
+            WHERE actor_id = ? AND event = 'design_created'
+              AND created_at >= ?`,
+        ).bind(session.userId, since).first<{ n: number }>();
+        const verdict = planDesignCreation({
+          kind,
+          advancedAllowed:
+            verdicts[DESIGN_CREATION_ADVANCED_FEATURE]?.allowed === true,
+          isAdmin: session.role === "admin",
+          usedThisMonth: usedRow?.n ?? 0,
+        });
+        if (!verdict.ok) return { ...verdict, purchasable: false };
+        if (content.length > verdict.content_max) {
+          return { ok: false, reason: "content_too_large", price: null };
+        }
+        const wantedWs = str(args[3], 120);
+        const member = await db.prepare(
+          wantedWs
+            ? `SELECT workspace_id FROM memberships
+                WHERE user_id = ? AND workspace_id = ?`
+            : `SELECT workspace_id FROM memberships
+                WHERE user_id = ? ORDER BY workspace_id LIMIT 1`,
+        ).bind(session.userId, ...(wantedWs ? [wantedWs] : []))
+          .first<{ workspace_id: string }>();
+        if (!member) {
+          return { ok: false, reason: "no_user_repo", price: null };
+        }
+        const id = crypto.randomUUID();
+        await db.prepare(
+          `INSERT INTO entries
+             (id, content, tags, source, created_at, vector_ids,
+              workspace_id, actor_id)
+           VALUES (?, ?, ?, 'design_creation', ?, '[]', ?, ?)`,
+        ).bind(id, `# ${title}\n\n${content}`,
+          JSON.stringify(["design_creation", verdict.kind, "page"]),
+          Date.now(), member.workspace_id, session.userId).run();
+        await writeEvent(session.userId, session.userId,
+          member.workspace_id, "design_created", {
             entry_id: id, kind: verdict.kind, title, price: null,
           });
         return {

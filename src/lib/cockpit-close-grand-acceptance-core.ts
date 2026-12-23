@@ -265,6 +265,45 @@ export function evaluateCockpitCloseGrandAcceptance(
         renewal.derived_allocation.owner_share_of_platform_net,
     },
     {
+      // All-bucket actual shares were only carried via the
+      // mothership-total boolean; grand direct faces pinned
+      // bucket units + owner share only, so a running/development
+      // actual-share swap keeping owner 10% passed unnamed here
+      // and the grand payload exposed no shares. Reverify both
+      // books: five actual shares = bucket/platform_net, pinned
+      // 40/30/20/10/0 candidate, sum=1, cashout 0, books agree.
+      name: "revenue_all_bucket_actual_shares_grand_direct",
+      pass: (() => {
+        const want: Record<string, number> = {
+          running_costs: 0.4, development_token: 0.3, survival_reserve: 0.2,
+          owner_living_small_share: 0.1, cashout: 0,
+        };
+        const bookOk = (book: typeof sameLedger | typeof renewal) => {
+          const a = book.derived_allocation as any;
+          const sh = a.actual_shares_of_platform_net;
+          if (!sh || typeof sh !== "object") return false;
+          const units: Record<string, number> = {
+            running_costs: a.running_cost_units, development_token: a.development_units,
+            survival_reserve: a.survival_reserve_units,
+            owner_living_small_share: a.owner_living_units, cashout: a.cashout_units,
+          };
+          return (
+            a.platform_net_units > 0 &&
+            Object.keys(want).every((k) =>
+              typeof sh[k] === "number" && Number.isFinite(sh[k]) &&
+              Math.abs(sh[k] - want[k]) <= 2e-4 &&
+              Math.abs(sh[k] - units[k] / a.platform_net_units) <= 2e-4) &&
+            Math.abs(Object.keys(want).reduce((t, k) => t + sh[k], 0) - 1) <= 2e-4 &&
+            a.shares_are_candidate_not_final === true
+          );
+        };
+        const ss = (sameLedger.derived_allocation as any).actual_shares_of_platform_net;
+        const rs = (renewal.derived_allocation as any).actual_shares_of_platform_net;
+        return bookOk(sameLedger) && bookOk(renewal) && !!ss && !!rs &&
+          Object.keys(want).every((k) => Math.abs(ss[k] - rs[k]) <= 2e-4);
+      })(),
+    },
+    {
       name: "capacity_pool_unified_direct",
       pass:
         pool.ok === true &&
@@ -504,7 +543,9 @@ export function evaluateCockpitCloseGrandAcceptance(
         sameLedger.derived_allocation.shares_are_candidate_not_final === true &&
         renewal.derived_allocation.shares_are_candidate_not_final === true,
     },
-    pending: [...PENDING],
+    same_ledger_actual_shares: (sameLedger.derived_allocation as any).actual_shares_of_platform_net,
+    renewal_ledger_actual_shares: (renewal.derived_allocation as any).actual_shares_of_platform_net,
+    shares_are_candidate_not_final: true,    pending: [...PENDING],
     checks,
     can_deploy: false,
     can_open_income: false,

@@ -33,6 +33,7 @@ import { planBillingPeriodLadder } from "./billing-period-ladder-core";
 import { planRenewalPriceLock } from "./renewal-price-lock-core";
 import { planPrepaidCashflow } from "./prepaid-cashflow-core";
 import { planCashflowSurvival } from "./cashflow-survival-core";
+import { planSurvivalCashflowAudit } from "./survival-cashflow-audit-core";
 import { planExpiryRenewal } from "./expiry-renewal-core";
 import { planTermAcceptance } from "./term-acceptance-core";
 import { planPackageFinalAcceptance } from "./package-final-acceptance-core";
@@ -988,6 +989,14 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
       cashflow_survival: async (...args: unknown[]) => {
         ctxOf(args);
         return planCashflowSurvival();
+      },
+
+      // Survival-first cashflow audit (生存第一核查): prepaid
+      // ledger -> survival judgement invariants. Read-only,
+      // price=null.
+      survival_cashflow_audit: async (...args: unknown[]) => {
+        ctxOf(args);
+        return planSurvivalCashflowAudit();
       },
 
       // Expiry renewal reminder (套餐时效, 掌舵人 2026-12-23):

@@ -29,6 +29,7 @@ import { planVanityPrestige } from "./vanity-prestige-core";
 import { planPackagePage } from "./package-page-core";
 import { planPackageDetails } from "./package-details-core";
 import { planAnnualTerm } from "./annual-term-core";
+import { planExpiryRenewal } from "./expiry-renewal-core";
 
 type Ctx = { session: CockpitSession };
 function ctxOf(args: unknown[]): Ctx {
@@ -925,6 +926,24 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
       annual_term: async (...args: unknown[]) => {
         ctxOf(args);
         return planAnnualTerm();
+      },
+
+      // Expiry renewal reminder (套餐时效, 掌舵人 2026-12-23):
+      // monthly 30d / annual pay10-use12 / trial 7d, reminders
+      // 30/7/3/1/0d in-app, expired readonly-export no delete,
+      // no auto-charge. Read-only, price=null.
+      expiry_renewal: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const rest = args.slice(0, -1);
+        const expires_at = typeof rest[0] === "number" ? rest[0] : null;
+        const now = typeof rest[1] === "number" ? rest[1] : undefined;
+        if (session.role === "admin") return planExpiryRenewal({ admin: true, now });
+        const v = await membershipCanUseMany(env, session, ["iot_connect", "data_interface"]);
+        return planExpiryRenewal({
+          iot_connect: v["iot_connect"]?.allowed === true,
+          data_interface: v["data_interface"]?.allowed === true,
+          expires_at, now,
+        });
       },
 
       price_adjustment: async (...args: unknown[]) => {

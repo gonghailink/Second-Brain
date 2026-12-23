@@ -7,7 +7,25 @@
 // whole. No fake search results. price=null, not deployed.
 (function () {
   "use strict";
-  function holoVar(name){try{return getComputedStyle(document.documentElement).getPropertyValue(name).trim();}catch(e){return "";}}
+  // CSS var first; named-colour fallback when the sheet is
+  // absent (node tests / CSS failed) so fallbackCfg still
+  // passes validAlign (distinct palettes, left != right)
+  // and canvas stops stay valid. No hex literals in JS.
+  var HOLO_FALLBACK = {
+    "--holo-cyan": "cyan", "--holo-sky": "deepskyblue",
+    "--holo-teal": "mediumturquoise", "--holo-indigo": "mediumslateblue",
+    "--holo-gold": "gold", "--holo-purple": "violet",
+    "--holo-pink": "hotpink", "--holo-fuchsia": "orchid",
+    "--holo-emerald": "mediumseagreen", "--holo-white": "white",
+    "--holo-yellow-pale": "lightyellow"
+  };
+  function holoVar(name){
+    try {
+      var v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+      if (v) return v;
+    } catch (e) { /* fall through to named fallback */ }
+    return HOLO_FALLBACK[name] || "cyan";
+  }
   function validAlign(r) {
     if (!r || r.ok !== true || r.price !== null || r.purchasable !== false) return false;
     if (r.layer_name !== "reference_align" || r.target_id !== "cockpit-control-room") return false;

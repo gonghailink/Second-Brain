@@ -47,9 +47,14 @@ describe("cockpit column icon entries (20 columns)", () => {
       action: "scroll",
       target: "cockpit-backup-wrap",
     });
-    const pending = columns.entryPlan("developer-ecosystem");
-    expect(pending.action).toBe("pending");
-    expect(pending.message).toContain("待接");
+    // All 20 columns wired (health last): every entry scrolls.
+    for (const c of columns.COLUMNS) {
+      expect(columns.entryPlan(c.id).action, c.id).toBe("scroll");
+    }
+    expect(columns.entryPlan("health")).toEqual({
+      action: "scroll",
+      target: "cockpit-health-wrap",
+    });
     expect(columns.entryPlan("nope")).toBeNull();
   });
 

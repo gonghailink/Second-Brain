@@ -21,7 +21,7 @@
     { id: 'developer-ecosystem', label: '开发者', icon: 'ti-code', target: 'cockpit-developer-wrap' },
     { id: 'erp', label: '工单', icon: 'ti-clipboard-list', target: 'cockpit-erp-wrap' },
     { id: 'guanshi', label: '观势', icon: 'ti-eye', target: 'cockpit-guanshi-wrap' },
-    { id: 'health', label: '健康', icon: 'ti-heartbeat' },
+    { id: 'health', label: '健康', icon: 'ti-heartbeat', target: 'cockpit-health-wrap' },
     { id: 'junshi', label: '军师', icon: 'ti-chess-knight', target: 'cockpit-junshi-wrap' },
     { id: 'matrix-social', label: '矩阵社交', icon: 'ti-users-group', target: 'cockpit-matrix-wrap' },
     { id: 'membership-switch', label: '会员套餐', icon: 'ti-crown', target: 'cockpit-membership-packages-wrap' },

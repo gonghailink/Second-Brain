@@ -51,6 +51,7 @@ import { planCockpitLuxuryTypography } from "./cockpit-luxury-typography-core";
 import { planKnowledgeStarmapFace } from "./cockpit-knowledge-starmap-core";
 import { planCockpitLuxuryFrame } from "./cockpit-luxury-frame-core";
 import { planCockpitHologramBrain } from "./cockpit-hologram-brain-core";
+import { planCockpitLeftColumnStatus } from "./cockpit-left-column-status-core";
 import { planCockpitOpeningCeremony } from "./cockpit-opening-ceremony-core";
 import { planCockpitCursorStardust } from "./cockpit-cursor-stardust-core";
 import { planCockpitEmptyNebula } from "./cockpit-empty-nebula-core";
@@ -1851,6 +1852,15 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
           motion: args[1] as never,
           reducedMotion: args[2] as never,
         });
+      },
+
+      // Left-column status （左栏状态）: agent metrics +
+      // knowledge mini map from real entries/edges scoped
+      // to session workspaces. price=null.
+      cockpit_left_column: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const target = str(args[0], 128) || undefined;
+        return planCockpitLeftColumnStatus(db as never, session, target);
       },
 
       // Cursor stardust （光标星尘）: pointer trail + magnetic

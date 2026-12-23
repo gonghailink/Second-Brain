@@ -147,6 +147,7 @@ function face(config: TierConfig, source: "stored" | "default") {
         value: config.tiers[t.tier as keyof TierConfig["tiers"]][field],
         editable: fixed_zh === null,
         fixed_zh,
+        fixed_reason_zh: fixed_zh,
       };
     }),
   }));

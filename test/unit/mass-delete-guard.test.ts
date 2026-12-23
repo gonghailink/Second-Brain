@@ -36,3 +36,14 @@ describe("mass-delete guard", () => {
     expect(v.overridden).toBe(true);
   });
 });
+
+describe("mass-delete guard CI wiring", () => {
+  it("ci.yml runs the guard server-side on push and PR", async () => {
+    const { readFileSync } = await import("node:fs");
+    const ci = readFileSync(new URL("../../.github/workflows/ci.yml", import.meta.url), "utf8");
+    expect(ci).toContain("mass-delete-guard:");
+    expect(ci).toContain("node scripts/mass-delete-guard.mjs");
+    expect(ci).toContain("fetch-depth: 0");
+    expect(ci).not.toContain("ALLOW_MASS_DELETE=");
+  });
+});

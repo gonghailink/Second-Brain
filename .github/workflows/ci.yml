@@ -68,6 +68,36 @@ jobs:
         if: github.event_name == 'pull_request'
         uses: davelosert/vitest-coverage-report-action@v2
 
+  # Server-side mass-delete fallback (2026-12-24 incident 684c144ef deleted
+  # 8,251 files incl. all mesh letters). The local pre-push hook does not fire
+  # on every seat (agent git wrapper pins core.hooksPath=/dev/null), so CI is
+  # the backstop that always runs: any push/PR whose diff deletes >50 files,
+  # >5,000 lines, >2% of the tree, or >10 protected-path files fails here.
+  # No override in CI on purpose: a deliberate mass cleanup must be split or
+  # ruled on, never waved through silently.
+  mass-delete-guard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Mass-delete guard
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+        run: |
+          BASE="$PR_BASE"
+          if [ -z "$BASE" ]; then BASE="$PUSH_BEFORE"; fi
+          if [ -z "$BASE" ] || [ "$BASE" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            BASE="HEAD^1"
+          fi
+          echo "mass-delete base=$BASE head=$GITHUB_SHA"
+          node scripts/mass-delete-guard.mjs "$BASE" "$GITHUB_SHA"
+
   # Runs the Worker the way it runs in production and uses it the way an AI
   # client does. The unit suite above replaces `agents/mcp` and the OAuth
   # provider with stand-ins (vitest.setup.ts), so a dependency upgrade can pass

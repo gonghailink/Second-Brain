@@ -309,8 +309,46 @@
       });
     }
 
+    // 自添加源数据接 render: sid+series 成对送后端验归属, 本地先验
+    // 形状零请求拒垃圾; 回包须带 source 与真实 points, 缺一整包拒.
+    function renderSource(sid, series, renderOpts) {
+      renderOpts = renderOpts || {};
+      if (typeof sid !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(sid)) {
+        return Promise.reject(ChartError('bad_sid', 400));
+      }
+      if (!Array.isArray(series) || series.length === 0 || series.length > 366 ||
+          !series.every(function (pt) {
+            return pt && typeof pt.day === 'string' &&
+              /^\d{4}-\d{2}-\d{2}$/.test(pt.day) &&
+              typeof (pt.entries !== undefined ? pt.entries : pt.value) === 'number' &&
+              isFinite(pt.entries !== undefined ? pt.entries : pt.value) &&
+              (pt.entries !== undefined ? pt.entries : pt.value) >= 0;
+          })) {
+        return Promise.reject(ChartError('bad_series', 400));
+      }
+      var chart = renderOpts.chart === undefined ? null : renderOpts.chart;
+      var shape = renderOpts.shape || state.shape;
+      if (chart !== null && !isChartType(chart)) {
+        return Promise.reject(ChartError('bad_chart', 400));
+      }
+      if (!Object.prototype.hasOwnProperty.call(SHAPE_RECOMMEND, shape)) {
+        return Promise.reject(ChartError('bad_shape', 400));
+      }
+      var args = { sid: sid, series: series, shape: shape };
+      if (chart !== null) args.chart = chart;
+      if (renderOpts.days !== undefined) args.days = renderOpts.days;
+      return call('render', [args]).then(function (r) {
+        if (!r || !isChartType(r.chart) || !r.color || !r.freshness ||
+            r.view_only !== true || !isValidPoints(r.points) ||
+            !r.source || r.source.sid !== sid) {
+          throw ChartError('bad_render_response', 502);
+        }
+        return r;
+      });
+    }
+
     return {
-      render: render, switchTo: switchTo,
+      render: render, renderSource: renderSource, switchTo: switchTo,
       state: function () {
         return {
           chart: state.chart, chart_source: state.chart_source,

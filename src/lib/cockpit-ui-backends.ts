@@ -31,6 +31,8 @@ import {
   addChartSource,
   fillChartSeries,
   getChartPref,
+  getChartSourceForRender,
+  normalizeSourceSeries,
   judgeChartColor,
   parseChartAddSourceArgs,
   parseChartRenderArgs,
@@ -134,6 +136,36 @@ export function buildCockpitBackends(env: Env): UiBackends {
           pref,
           shape: parsed.shape,
         });
+        // 自添加源数据接 render: sid+series 成对 (parse 已验), 查登记
+        // 表验归属 (本人/母体/管理员超集), 他人源与不存在同码不露
+        // 存在性; series 照真实点归一绘制, 八维色同判定面.
+        if (parsed.sid !== null && parsed.series !== null) {
+          const src = await getChartSourceForRender(
+            db, session.userId, session.role === "admin", parsed.sid,
+          );
+          if (!src) throw new Error("source_not_found");
+          const points = normalizeSourceSeries(parsed.series);
+          const judgedSrc = judgeChartColor(points, days);
+          return {
+            chart,
+            chart_source,
+            shape: parsed.shape,
+            pref,
+            view_only: true,
+            color: judgedSrc.color,
+            verdict: judgedSrc.verdict,
+            color_reasons: judgedSrc.reasons,
+            color_signals: judgedSrc.signals,
+            freshness: new Date().toISOString(),
+            data_freshness: judgedSrc.signals.latest_day,
+            days,
+            series: `source:${src.sid}`,
+            source: src,
+            points,
+            total: points.reduce((sum, pt) => sum + pt.entries, 0),
+            scope: "own_user",
+          };
+        }
         const sinceMs = Date.now() - days * 86_400_000;
         const { results } = await db
           .prepare(

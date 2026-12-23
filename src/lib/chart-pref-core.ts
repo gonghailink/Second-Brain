@@ -47,10 +47,14 @@ export function isChartShape(v: unknown): v is string {
   return typeof v === "string" && v in CHART_SHAPE_RECOMMEND;
 }
 
+export interface ChartPoint { day: string; entries: number }
+
 export interface ChartRenderArgs {
   days: number;
   chart: ChartType | null;
   shape: string;
+  sid: string | null;
+  series: ChartPoint[] | null;
 }
 
 /** Parse chart.render args before any D1 read: garbage chart/shape must
@@ -61,18 +65,23 @@ export function parseChartRenderArgs(args: unknown[]): ChartRenderArgs {
   let days: unknown = 14;
   let chart: unknown = null;
   let shape: unknown = "time_series";
+  let sid: unknown = null;
+  let series: unknown = null;
   const first = args[0];
   if (first !== undefined && first !== null && typeof first === "object") {
     if (Array.isArray(first)) throw new Error("bad_render_args");
     const o = first as Record<string, unknown>;
     for (const key of Object.keys(o)) {
-      if (key !== "days" && key !== "chart" && key !== "shape") {
+      if (key !== "days" && key !== "chart" && key !== "shape" &&
+          key !== "sid" && key !== "series") {
         throw new Error(`unknown_field:${key}`);
       }
     }
     if (o.days !== undefined) days = o.days;
     if (o.chart !== undefined) chart = o.chart;
     if (o.shape !== undefined) shape = o.shape;
+    if (o.sid !== undefined) sid = o.sid;
+    if (o.series !== undefined) series = o.series;
   } else {
     if (first !== undefined) days = first;
     if (args[1] !== undefined) chart = args[1];
@@ -83,10 +92,40 @@ export function parseChartRenderArgs(args: unknown[]): ChartRenderArgs {
   }
   if (chart !== null && !isChartType(chart)) throw new Error("bad_chart");
   if (!isChartShape(shape)) throw new Error("bad_shape");
+  // 自添加源数据接 render (骨架 render(actor,sid,shape,series,...)):
+  // sid 与 series 必须成对; 无 sid 的 series 无归属可验, 有 sid 无
+  // series 则源数据抓取面未接, 明拒不拿母体序列冒充源数据.
+  if (series !== null && sid === null) throw new Error("series_requires_source");
+  if (sid !== null && series === null) throw new Error("source_series_required");
+  let parsedSeries: ChartPoint[] | null = null;
+  if (sid !== null) {
+    if (typeof sid !== "string" || !SOURCE_ID_RE.test(sid)) throw new Error("bad_sid");
+    if (!Array.isArray(series) || series.length === 0) throw new Error("empty_series");
+    if (series.length > 366) throw new Error("series_too_large");
+    parsedSeries = series.map((pt) => {
+      if (!pt || typeof pt !== "object" || Array.isArray(pt))
+        throw new Error("bad_series_point");
+      const o = pt as Record<string, unknown>;
+      for (const key of Object.keys(o)) {
+        if (key !== "day" && key !== "entries" && key !== "value")
+          throw new Error(`unknown_field:${key}`);
+      }
+      const day = o.day;
+      const value = o.entries !== undefined ? o.entries : o.value;
+      if (typeof day !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(day) ||
+          Number.isNaN(Date.parse(`${day}T00:00:00Z`)) ||
+          new Date(`${day}T00:00:00Z`).toISOString().slice(0, 10) !== day ||
+          typeof value !== "number" || !Number.isFinite(value) || value < 0)
+        throw new Error("bad_series_point");
+      return { day, entries: value };
+    });
+  }
   return {
     days: Math.min(Math.max(Math.floor(days), 1), 90),
     chart: chart as ChartType | null,
     shape: shape as string,
+    sid: sid as string | null,
+    series: parsedSeries,
   };
 }
 
@@ -239,7 +278,6 @@ export async function addChartSource(
   return { sid: input.sid, kind: input.kind, key_ref: input.keyRef };
 }
 export type ChartColor = "green" | "yellow" | "red";
-export interface ChartPoint { day: string; entries: number }
 
 /** 真实序列零填: D1 GROUP BY 只回有数据的日子, 缺日若直接连线会把
  *  断流画成连续。render 前按 UTC 日窗补齐 days 个点, 缺日 entries=0
@@ -328,4 +366,47 @@ export function judgeChartColor(
     return { color: "yellow", verdict: "待补", reasons, signals };
   }
   return { color: "green", verdict: "过", reasons: ["active_fresh_vs_baseline"], signals };
+}
+
+interface SourceLookupDb {
+  prepare(sql: string): {
+    bind(...b: unknown[]): {
+      all<T>(): Promise<{ results: T[] }>;
+    };
+  };
+}
+
+/** Resolve a registered chart source for render. Own row wins, then a
+ *  mother (platform) row readable by any member, then admin superset
+ *  any row. Another member's user source resolves to null exactly like
+ *  a missing sid, so existence never leaks. Missing table = null. */
+export async function getChartSourceForRender(
+  db: SourceLookupDb, userId: string, isAdmin: boolean, sid: string,
+): Promise<{ sid: string; kind: string; owner_scope: "own" | "mother" | "admin" } | null> {
+  let rows: { user_id: string; sid: string; kind: string }[];
+  try {
+    const r = await db
+      .prepare("SELECT user_id, sid, kind FROM chart_sources WHERE sid = ?")
+      .bind(sid)
+      .all<{ user_id: string; sid: string; kind: string }>();
+    rows = r.results ?? [];
+  } catch {
+    return null;
+  }
+  const own = rows.find((r) => r.user_id === userId);
+  if (own) return { sid: own.sid, kind: own.kind, owner_scope: "own" };
+  const mother = rows.find((r) => r.kind === "mother");
+  if (mother) return { sid: mother.sid, kind: mother.kind, owner_scope: "mother" };
+  if (isAdmin && rows.length > 0)
+    return { sid: rows[0].sid, kind: rows[0].kind, owner_scope: "admin" };
+  return null;
+}
+
+/** Normalize caller-supplied source series: sort by day, same-day sum. */
+export function normalizeSourceSeries(series: ChartPoint[]): ChartPoint[] {
+  const byDay = new Map<string, number>();
+  for (const pt of series) byDay.set(pt.day, (byDay.get(pt.day) ?? 0) + pt.entries);
+  return [...byDay.entries()]
+    .sort((a, b) => a[0].localeCompare(b[0]))
+    .map(([day, entries]) => ({ day, entries }));
 }

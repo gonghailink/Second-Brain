@@ -63,21 +63,21 @@ describe("chart pref core (十二图/形状/偏好落表)", () => {
   });
 
   it("precedence explicit > pref > recommend", () => {
-    expect(resolveChart({ explicit: "bar", pref: "heatmap", shape: "time_series" }))
+    expect(resolveChart({ explicit: "bar", pref: "heatmap", shape: "time_series", sid: null, series: null }))
       .toEqual({ chart: "bar", chart_source: "explicit" });
-    expect(resolveChart({ explicit: null, pref: "heatmap", shape: "time_series" }))
+    expect(resolveChart({ explicit: null, pref: "heatmap", shape: "time_series", sid: null, series: null }))
       .toEqual({ chart: "heatmap", chart_source: "pref" });
     expect(resolveChart({ explicit: null, pref: null, shape: "ohlc" }))
       .toEqual({ chart: "candlestick", chart_source: "recommend" });
   });
 
   it("parse: legacy days, positional, options object; garbage refused", () => {
-    expect(parseChartRenderArgs([14])).toEqual({ days: 14, chart: null, shape: "time_series" });
+    expect(parseChartRenderArgs([14])).toEqual({ days: 14, chart: null, shape: "time_series", sid: null, series: null });
     expect(parseChartRenderArgs([7, "bar", "category"]))
-      .toEqual({ days: 7, chart: "bar", shape: "category" });
+      .toEqual({ days: 7, chart: "bar", shape: "category", sid: null, series: null });
     expect(parseChartRenderArgs([{ days: 999, chart: "funnel", shape: "conversion" }]))
-      .toEqual({ days: 90, chart: "funnel", shape: "conversion" });
-    expect(parseChartRenderArgs([])).toEqual({ days: 14, chart: null, shape: "time_series" });
+      .toEqual({ days: 90, chart: "funnel", shape: "conversion", sid: null, series: null });
+    expect(parseChartRenderArgs([])).toEqual({ days: 14, chart: null, shape: "time_series", sid: null, series: null });
     expect(() => parseChartRenderArgs([{ chart: "pie" }])).toThrow("bad_chart");
     expect(() => parseChartRenderArgs([{ shape: "blob" }])).toThrow("bad_shape");
     expect(() => parseChartRenderArgs([{ days: "14" }])).toThrow("bad_days");

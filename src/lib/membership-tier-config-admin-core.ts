@@ -225,6 +225,20 @@ function zhChange(
     summary_zh: `${position ? `第${position}项 ` : ""}${tier_zh}·${field_zh} ${valueZh(field, c.old_value)} 改为 ${valueZh(field, c.new_value)}（${dir_zh}）`,
   };
 }
+// Price-touch naming for every receipt (批量预览月价触碰 only
+// fixed preview): batch-apply and single preview/apply still
+// claimed 价格未定 while the admin was setting monthly_cents.
+function priceTouch(fields: string[]) {
+  const price_change_count = fields.filter((f) => f.endsWith(":monthly_cents")).length;
+  const quota_change_count = fields.length - price_change_count;
+  const touches_price = price_change_count > 0;
+  return {
+    price_change_count, quota_change_count, touches_price,
+    zh: touches_price
+      ? `含月价${price_change_count}项、配额${quota_change_count}项，月价数值设定后仍未开售`
+      : "不含月价变动，价格未定不开售",
+  };
+}
 function previewZh(
   config: TierConfig,
   preview: {
@@ -324,13 +338,17 @@ function appliedZh(
   // not read back the landing order or that it was rearranged.
   const moved_count = appliedOrder.filter(
     (f, i) => f !== inputFields[i]).length;
+  const pt = priceTouch(appliedOrder);
   return {
     change_count: changes.length,
     changes,
     moved_count,
+    price_change_count: pt.price_change_count,
+    quota_change_count: pt.quota_change_count,
+    touches_price: pt.touches_price,
     applied_order_zh: changes
       .map((c) => `第${c.position}项${c.tier_zh}·${c.field_zh}`).join("，"),
-    summary_zh: `批量修改${changes.length}项已生效${moved_count ? `，顺序已自动调整为安全顺序（${moved_count}项位置变化）` : ""}：${changes.map((c) => c.summary_zh).join("；")}；改数值不发版，价格未定不开售`,
+    summary_zh: `批量修改${changes.length}项已生效${moved_count ? `，顺序已自动调整为安全顺序（${moved_count}项位置变化）` : ""}：${changes.map((c) => c.summary_zh).join("；")}；改数值不发版，${pt.zh}`,
   };
 }
 
@@ -536,6 +554,7 @@ export async function handleTierConfigAdminRoute(
   const change = zhChange(result.config, {
     field: tail.field, old_value: tail.old_value, new_value: tail.new_value,
   });
+  const pt = priceTouch([tail.field]);
   if (b.preview === true) {
     return json(200, {
       ok: true,
@@ -543,8 +562,11 @@ export async function handleTierConfigAdminRoute(
         change,
         saved: false,
         applied: false,
+        price_change_count: pt.price_change_count,
+        quota_change_count: pt.quota_change_count,
+        touches_price: pt.touches_price,
         config_version: config.version,
-        summary_zh: `单值预览（未生效，未保存）：${change.summary_zh}；确认无误后提交生效，改数值不发版，价格未定不开售`,
+        summary_zh: `单值预览（未生效，未保存）：${change.summary_zh}；确认无误后提交生效，改数值不发版，${pt.zh}`,
       },
       price: null, purchasable: false, sellable: 0,
     });
@@ -556,7 +578,10 @@ export async function handleTierConfigAdminRoute(
     applied: {
       change_count: 1,
       changes: [change],
-      summary_zh: `单值修改已生效：${change.summary_zh}；改数值不发版，价格未定不开售`,
+      price_change_count: pt.price_change_count,
+      quota_change_count: pt.quota_change_count,
+      touches_price: pt.touches_price,
+      summary_zh: `单值修改已生效：${change.summary_zh}；改数值不发版，${pt.zh}`,
     },
   });
 }

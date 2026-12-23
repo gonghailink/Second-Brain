@@ -439,7 +439,7 @@ describe("capacity legend tie all tiers (price=null, not deployed)", () => {
     expect(legend).toMatch(/付费占池[^<]*并列最大/);
     expect(legend).not.toMatch(/管理员占池[^<]*最大/);
     // Row must not crown a single tier on a tie.
-    expect(html).toMatch(/最大用量档<\/span><span>免费 · 付费 并列最大（各占已用 44\.4% · 各占免费池 4\.2% · 并列最大合计占免费池 8\.4% · 合计占已用 88\.9% · 并列外其余档（管理员 1\.0MB 占已用 11\.1% 占并列外 100\.0% 占免费池 1\.0%）合计 1\.0MB · 占已用 11\.1% · 占免费池 1\.0% · 合计对并列外差占已用 77\.8% · 已超过并列外合计 · 其余档（付费 4\.2MB 占已用 44\.4% 占其余档 80.0% 占免费池 4.2% · 管理员 1\.0MB 占已用 11\.1% 占其余档 20.0% 占免费池 1.0%）合计 5\.2MB · 占已用 55\.6% · 占免费池 5.2% · 对余档差占已用 -11\.1% · 未超过其余档合计）/);
+    expect(html).toMatch(/最大用量档<\/span><span>免费 · 付费 并列最大（各占已用 44\.4% · 各占免费池 4\.2% · 并列最大合计占免费池 8\.4% · 合计占已用 88\.9% · 并列外其余档（管理员 1\.0MB 占已用 11\.1% 占并列外 100\.0% 占免费池 1\.0%）合计 1\.0MB · 占已用 11\.1% · 占免费池 1\.0% · 合计对并列外差 7\.3MB · 占已用 77\.8% · 已超过并列外合计 · 其余档（付费 4\.2MB 占已用 44\.4% 占其余档 80.0% 占免费池 4.2% · 管理员 1\.0MB 占已用 11\.1% 占其余档 20.0% 占免费池 1.0%）合计 5\.2MB · 占已用 55\.6% · 占免费池 5.2% · 对余档差占已用 -11\.1% · 未超过其余档合计）/);
     // Three-way tie: all three labelled, row names all three.
     const tie3: any = meterCapacityPool({
       repos: [
@@ -452,7 +452,7 @@ describe("capacity legend tie all tiers (price=null, not deployed)", () => {
     const html3 = client.renderCapacityPool(tie3);
     const legend3 = html3.slice(html3.indexOf("capacity-legend"), html3.indexOf("capacity-mini"));
     expect(legend3.match(/并列最大/g)).toHaveLength(3);
-    expect(html3).toMatch(/最大用量档<\/span><span>免费 · 付费 · 管理员 并列最大（各占已用 33\.3% · 各占免费池 2\.1% · 并列最大合计占免费池 6\.3% · 合计占已用 100\.0% · 并列外其余档（无）合计 0\.0MB · 占已用 0\.0% · 占免费池 0\.0% · 合计对并列外差占已用 100\.0% · 已超过并列外合计 · 其余档（付费 2\.1MB 占已用 33\.3% 占其余档 50.0% 占免费池 2.1% · 管理员 2\.1MB 占已用 33\.3% 占其余档 50.0% 占免费池 2.1%）合计 4\.2MB · 占已用 66\.7% · 占免费池 4.2% · 对余档差占已用 -33\.3% · 未超过其余档合计）/);
+    expect(html3).toMatch(/最大用量档<\/span><span>免费 · 付费 · 管理员 并列最大（各占已用 33\.3% · 各占免费池 2\.1% · 并列最大合计占免费池 6\.3% · 合计占已用 100\.0% · 并列外其余档（无）合计 0\.0MB · 占已用 0\.0% · 占免费池 0\.0% · 合计对并列外差 6\.3MB · 占已用 100\.0% · 已超过并列外合计 · 其余档（付费 2\.1MB 占已用 33\.3% 占其余档 50.0% 占免费池 2.1% · 管理员 2\.1MB 占已用 33\.3% 占其余档 50.0% 占免费池 2.1%）合计 4\.2MB · 占已用 66\.7% · 占免费池 4.2% · 对余档差占已用 -33\.3% · 未超过其余档合计）/);
     // No tie: single 最大 stays single, row unchanged.
     const solo: any = meterCapacityPool({
       repos: [

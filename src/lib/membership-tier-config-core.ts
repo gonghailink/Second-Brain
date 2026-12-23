@@ -102,20 +102,24 @@ function monotonic(tiers: Record<PackageFourTierName, TierValues>): boolean {
   return true;
 }
 
+// Exact shape: ghost keys anywhere fail closed.
+function exactKeys(obj: unknown, keys: readonly string[]): boolean {
+  return !!obj && typeof obj === "object" && !Array.isArray(obj) &&
+    Object.keys(obj as object).length === keys.length &&
+    keys.every((k) => k in (obj as object));
+}
+
 export function validateTierConfig(
   config: TierConfig,
 ): { ok: true } | { ok: false; reason: string } {
   const bad = (reason: string) => ({ ok: false as const, reason });
-  if (!config || typeof config !== "object") return bad("config_missing");
+  // Malformed stored config (wrong types from JSON/DB) must
+  // fail closed with a reason, never throw.
+  if (!config || typeof config !== "object" || Array.isArray(config)) return bad("config_missing");
   if (config.sellable !== 0) return bad("sellable_not_zero");
   if (!Array.isArray(config.audit) || config.version !== config.audit.length) {
     return bad("version_audit_mismatch");
   }
-  // Exact shape: ghost keys anywhere fail closed.
-  const exactKeys = (obj: unknown, keys: readonly string[]) =>
-    !!obj && typeof obj === "object" && !Array.isArray(obj) &&
-    Object.keys(obj as object).length === keys.length &&
-    keys.every((k) => k in (obj as object));
   if (!exactKeys(config, ["version", "tiers", "audit", "sellable"])) return bad("config_shape_invalid");
   if (!exactKeys(config.tiers, TIER_ORDER)) return bad("config_shape_invalid");
   for (const tier of TIER_ORDER) {
@@ -133,9 +137,13 @@ export function validateTierConfig(
   let prevAt = -Infinity;
   for (let i = 0; i < config.audit.length; i++) {
     const a = config.audit[i];
-    const atMs = Date.parse(a.at);
+    const atMs = typeof a?.at === "string" ? Date.parse(a.at) : NaN;
     if (!exactKeys(a, ["seq", "actor", "field", "old_value", "new_value", "at", "reason"]) ||
-        a.seq !== i + 1 || !a.actor?.trim() || !a.field || !a.reason?.trim() ||
+        a.seq !== i + 1 ||
+        typeof a.actor !== "string" || !a.actor.trim() ||
+        typeof a.field !== "string" || !a.field ||
+        typeof a.reason !== "string" || !a.reason.trim() ||
+        typeof a.at !== "string" ||
         !Number.isFinite(atMs) || atMs < prevAt || a.old_value === a.new_value) {
       return bad("audit_entry_invalid");
     }
@@ -174,8 +182,14 @@ export function adminSetTierValue(
     reason: string;
   },
 ): { ok: true; config: TierConfig } | { ok: false; reason: string } {
-  if (!input.actor_is_admin) return { ok: false, reason: "admin_only" };
-  if (!input.actor?.trim() || !input.reason?.trim() || !input.at?.trim()) {
+  if (!input || typeof input !== "object" || Array.isArray(input)) {
+    return { ok: false, reason: "input_invalid" };
+  }
+  if (input.actor_is_admin !== true) return { ok: false, reason: "admin_only" };
+  if (typeof input.actor !== "string" || !input.actor.trim() ||
+      typeof input.reason !== "string" || !input.reason.trim() ||
+      typeof input.at !== "string" || !input.at.trim() ||
+      typeof input.field !== "string" || !input.field) {
     return { ok: false, reason: "audit_attribution_required" };
   }
   if (!validateTierConfig(config).ok) return { ok: false, reason: "config_invalid" };
@@ -226,6 +240,15 @@ export function effectiveTierValues(
   tier: PackageFourTierName,
   grandfathered: TierValues | null,
 ): TierValues {
+  // Integrity gate: a silently edited config or a malformed
+  // grandfathered snapshot must never silently take effect.
+  if (!validateTierConfig(config).ok) throw new Error("tier_config_invalid");
+  if (!TIER_ORDER.includes(tier)) throw new Error("tier_unknown");
+  if (grandfathered !== null &&
+      (!exactKeys(grandfathered, FIELDS) ||
+       FIELDS.some((f) => !valueValid(tier, f, grandfathered[f])))) {
+    throw new Error("grandfathered_snapshot_invalid");
+  }
   const cur = config.tiers[tier];
   if (!grandfathered) return { ...cur };
   const maxNum = (a: number, b: number) => Math.max(a, b);

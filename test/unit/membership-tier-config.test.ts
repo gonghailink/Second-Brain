@@ -122,3 +122,52 @@ describe("tier config integrity hardening", () => {
     expect(set(r.config, "medium:iot_device_quota", 9, { at: "2026-12-23T16:31:00+08:00" }).ok).toBe(true);
   });
 });
+
+describe("tier config integrity: malformed types fail closed, never throw", () => {
+  it("validate refuses non-string audit fields / malformed shapes without throwing", () => {
+    const r = set(defaultTierConfig(), "medium:iot_device_quota", 8);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    for (const mutate of [
+      (c: any) => { c.audit[0].actor = 123; },
+      (c: any) => { c.audit[0].reason = {}; },
+      (c: any) => { c.audit[0].field = 123; },
+      (c: any) => { c.audit[0].at = 123; },
+      (c: any) => { c.audit[0] = "medium:iot_device_quota"; },
+      (c: any) => { c.tiers.medium = "8 devices"; },
+      (c: any) => { c.audit = {}; },
+      (c: any) => { c.version = "1"; },
+    ]) {
+      const c = JSON.parse(JSON.stringify(r.config));
+      mutate(c);
+      expect(() => validateTierConfig(c)).not.toThrow();
+      expect(validateTierConfig(c).ok).toBe(false);
+    }
+    expect(validateTierConfig(null as any).ok).toBe(false);
+    expect(validateTierConfig([] as any).ok).toBe(false);
+  });
+
+  it("admin set refuses malformed input without throwing", () => {
+    const c = defaultTierConfig();
+    expect(() => adminSetTierValue(c, null as any)).not.toThrow();
+    expect(adminSetTierValue(c, null as any).ok).toBe(false);
+    expect(set(c, 123 as any, 8).ok).toBe(false);
+    expect(set(c, "medium:iot_device_quota", 8, { actor: 123 }).ok).toBe(false);
+    expect(set(c, "medium:iot_device_quota", 8, { at: 123 }).ok).toBe(false);
+    expect(set(c, "medium:iot_device_quota", 8, { reason: {} }).ok).toBe(false);
+    expect(set(null as any, "medium:iot_device_quota", 8).ok).toBe(false);
+  });
+
+  it("effective values refuse invalid config / grandfathered snapshot", () => {
+    const c = defaultTierConfig();
+    const good = { ...c.tiers.medium, monthly_cents: 2000 };
+    expect(effectiveTierValues(c, "medium", good).iot_device_quota).toBe(5);
+    const tampered = JSON.parse(JSON.stringify(c));
+    tampered.tiers.medium.iot_device_quota = 999; // silent edit, no audit
+    expect(() => effectiveTierValues(tampered, "medium", null)).toThrow();
+    expect(() => effectiveTierValues(c, "medium", { ...good, iot_device_quota: -1 })).toThrow();
+    expect(() => effectiveTierValues(c, "medium", { ...good, monthly_cents: -5 })).toThrow();
+    expect(() => effectiveTierValues(c, "medium", { ...good, ghost: 1 } as any)).toThrow();
+    expect(() => effectiveTierValues(c, "nope" as any, null)).toThrow();
+  });
+});

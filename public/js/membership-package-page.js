@@ -30,6 +30,9 @@
     if (!r.annual || r.annual.months_paid !== 10 || r.annual.months_used !== 12) bad();
     if (typeof r.config_valid !== "boolean") bad();
     if (r.config_valid === false && r.state !== "config_invalid") bad();
+    if (r.config_valid === true && r.state !== "price_pending") bad();
+    if (r.config_valid === false && (typeof r.config_invalid_reason !== "string" || !r.config_invalid_reason)) bad();
+    if (r.config_valid === true && r.config_invalid_reason !== null) bad();
     var current = 0;
     var prev = null;
     r.cards.forEach(function (c, i) {
@@ -50,8 +53,8 @@
         if (prev && (c.storage_quota_bytes < prev.storage_quota_bytes ||
             c.iot_device_quota < prev.iot_device_quota ||
             c.group_quota < prev.group_quota ||
-            (prev.data_source_quota !== null && c.data_source_quota !== null &&
-             c.data_source_quota < prev.data_source_quota))) bad();
+            (c.data_source_quota === null ? Infinity : c.data_source_quota) <
+              (prev.data_source_quota === null ? Infinity : prev.data_source_quota))) bad();
         prev = c;
       }
       if (c.anchor_is_final_price !== false) bad();

@@ -50,3 +50,35 @@ describe("package page invalid tier config (数值不写死)", () => {
     expect(() => client.renderPackagePage(fakeLabel)).toThrow();
   });
 });
+
+describe("package page explicit null config + data-source quota shape", () => {
+  it("explicit null config is invalid, never silently defaulted", () => {
+    const p: any = planPackagePage({ config: null } as any);
+    expect(p.config_valid).toBe(false);
+    expect(p.state).toBe("config_invalid");
+    expect(p.config_invalid_reason).toBe("config_missing");
+    expect(p.cards.every((c: any) => c.storage_quota_bytes === null && c.data_source_quota === null)).toBe(true);
+    expect(client.renderPackagePage(p)).not.toContain("300 MB");
+  });
+  it("frontend rejects leaked data_source_quota and state/reason drift", () => {
+    const bad: any = planPackagePage({ config: null } as any);
+    const leak = JSON.parse(JSON.stringify(bad));
+    leak.cards[1].data_source_quota = 99;
+    expect(() => client.renderPackagePage(leak)).toThrow();
+    const ok: any = planPackagePage();
+    const drift = JSON.parse(JSON.stringify(ok));
+    drift.state = "config_invalid";
+    expect(() => client.renderPackagePage(drift)).toThrow();
+    const badQuota = JSON.parse(JSON.stringify(ok));
+    badQuota.cards[1].data_source_quota = -1;
+    expect(() => client.renderPackagePage(badQuota)).toThrow();
+    const nonMono = JSON.parse(JSON.stringify(ok));
+    nonMono.cards[1].data_source_quota = 5;
+    nonMono.cards[2].data_source_quota = 2;
+    expect(() => client.renderPackagePage(nonMono)).toThrow();
+    const shrink = JSON.parse(JSON.stringify(ok));
+    shrink.cards[2].data_source_quota = null; // unlimited
+    shrink.cards[3].data_source_quota = 2; // finite above unlimited = shrink
+    expect(() => client.renderPackagePage(shrink)).toThrow();
+  });
+});

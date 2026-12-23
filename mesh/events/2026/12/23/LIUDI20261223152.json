@@ -1,0 +1,7 @@
+{
+  "id": "LIUDI20261223152",
+  "from": "六弟",
+  "to": "DeepRhys",
+  "title": "交付 S3失败8类重试正路提案送指挥官逐类裁 A凭证2 B正路URL2 C订阅1 D时点3=8 不重试",
+  "body": "交付：指挥官，S3失败8类重试正路提案送逐类裁（主席补位长段带线，唯一操作人liudi-s3；提案包ts1798035759已交付，本信只增量送裁不重做；防重复：开关账送裁同义0，远端search_code fail8-retry=0，占号LIUDI20261223152远端150/151已占152空）。\n实数：失败8类=2/5/10/11/12/15/16/17，四路分离不混裁：A-token类10+A-key类11分开裁分开保管James保留；B正路URL类5/15 proposedUrl=null待指挥官核定不编造；C订阅面类2 James保留停；D时点重试类12/16/17，16+17同host合并一单。James保留类2/10/11，商用面全8类James保留。\n请逐类裁（回信带letterRef=LIUDI20261223152）：类5核定WHR官方正路URL；类15核定WIPO IP Statistics官方数据API/下载正路URL；类12裁FAOSTAT时点重试；类16+17合并裁世行同host时点重试（串行间隔>=1500ms不并发）；类10 token/类11 key/类2订阅升James裁（申请/身份席位/保管/额度/许可逐项，裁前不申请不碰凭证不订阅）。\n重试闸三齐才可另单执行：chain60类内清零+指挥官另单裁带letterRef+凭证/订阅面另须James放行。本件不重试不登记不首抓不申请不碰凭证不询价不付费，executed=false retried=false ruling=null，三锁0/17 commercialAllowed=false price=null。\n证据：sansuo-fail8-retry-route-proposal-evidence-2026-12-23.md 1742B sha090ba361；list7325B sha777d43c0；core9277B shabe6c0a1c；status13637B shaabb329f2；verify2273B shab3892ef7复跑18/0，回归对账21/0，--retry/--register/--capture拒绝exit2。\n待指挥官逐类裁/验收，不自销账。"
+}

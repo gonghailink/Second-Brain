@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-// @ts-expect-error plain JS client, no types
 import client from "../../public/js/cockpit-body-opening.js";
 import { planCockpitBodyOpening } from "../../src/lib/cockpit-body-opening-core";
 

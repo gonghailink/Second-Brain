@@ -307,6 +307,15 @@ export function planAutoTier(input: {
     ? wholeDays(now_at, expiry_reminder_at) : null;
   const grace_days_from_now = grace_ends_at !== null && now_at !== null
     ? wholeDays(now_at, grace_ends_at) : null;
+  // Machine-readable backing kind from the same derivation as
+  // the zh label, so consumers never parse Chinese to tell an
+  // unlinked refund (audit gap) from plain no-backing moves.
+  const payment_backing =
+    input.event === "payment_succeeded" || input.event === "renew"
+      ? order_ref !== null ? "verified_linked" : "verified_unlinked"
+      : input.event === "refund"
+        ? order_ref !== null ? "refund_linked" : "refund_unlinked"
+        : "none";
   const face = tierFace(next);
   const repo = planRepoProvision({
     userId: input.userId,
@@ -339,11 +348,13 @@ export function planAutoTier(input: {
     // order_ref alone. Refund linkage is not new payment.
     payment_verified: input.event === "payment_succeeded" || input.event === "renew",
     order_linked: order_ref !== null,
+    payment_backing,
     payment_backing_zh:
-      input.event === "payment_succeeded" || input.event === "renew"
-        ? order_ref !== null ? "付款已核验·订单已关联" : "付款已核验·未关联订单"
-        : input.event === "refund" && order_ref !== null
-          ? "退款关联原订单·无新付款" : "无付款背书",
+      payment_backing === "verified_linked" ? "付款已核验·订单已关联"
+      : payment_backing === "verified_unlinked" ? "付款已核验·未关联订单"
+      : payment_backing === "refund_linked" ? "退款关联原订单·无新付款"
+      : payment_backing === "refund_unlinked" ? "退款未关联原订单·无新付款"
+      : "无付款背书",
     term_months,
     previous_expires_at,
     new_expires_at,

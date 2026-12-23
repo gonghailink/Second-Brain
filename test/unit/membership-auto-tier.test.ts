@@ -496,3 +496,20 @@ describe("membership auto tier upgrade term overlap", () => {
     expect(r.ok && r.upgrade_overlap_days).toBeNull();
   });
 });
+
+describe("membership auto tier payment backing kind", () => {
+  it("exposes a machine-readable backing kind; unlinked refund is distinct from no backing", () => {
+    const linked = planAutoTier({ event: "payment_succeeded", userId: "usr-abc123", currentTier: "free", targetTier: "entry", paymentVerified: true, orderRef: "ord-1" });
+    expect(linked.ok && linked.payment_backing).toBe("verified_linked");
+    const unlinked = planAutoTier({ event: "renew", userId: "usr-abc123", currentTier: "medium", targetTier: "medium", paymentVerified: true });
+    expect(unlinked.ok && unlinked.payment_backing).toBe("verified_unlinked");
+    const refundLinked = planAutoTier({ event: "refund", userId: "usr-abc123", currentTier: "entry", orderRef: "ord-1" });
+    expect(refundLinked.ok && refundLinked.payment_backing).toBe("refund_linked");
+    const refundUnlinked = planAutoTier({ event: "refund", userId: "usr-abc123", currentTier: "entry" });
+    expect(refundUnlinked.ok).toBe(true); if (!refundUnlinked.ok) return;
+    expect(refundUnlinked.payment_backing).toBe("refund_unlinked");
+    expect(refundUnlinked.payment_backing_zh).toBe("退款未关联原订单·无新付款");
+    const reg = planAutoTier({ event: "register", userId: "usr-abc123" });
+    expect(reg.ok && reg.payment_backing).toBe("none");
+  });
+});

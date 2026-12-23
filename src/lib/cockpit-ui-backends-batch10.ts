@@ -22,6 +22,7 @@ import { planSellFunctionDataSecret } from "./sell-function-data-secret-core";
 import { planGroupQuota } from "./group-quota-core";
 import { planPriceAdjustment } from "./price-adjustment-core";
 import { planDataSourceTier } from "./data-source-tier-core";
+import { planVanityPrestige } from "./vanity-prestige-core";
 
 type Ctx = { session: CockpitSession };
 function ctxOf(args: unknown[]): Ctx {
@@ -911,6 +912,19 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         if (session.role === "admin") return planDataSourceTier({ admin: true });
         const v = await membershipCanUseMany(env, session, ["iot_connect", "data_interface"]);
         return planDataSourceTier({
+          iot_connect: v["iot_connect"]?.allowed === true,
+          data_interface: v["data_interface"]?.allowed === true,
+        });
+      },
+
+      // Vanity prestige display (掌舵人 2026-12-23): generous
+      // capacity/group numbers shown big, advanced 10GB luxury
+      // prestige. Tier from entitlements, read-only, price=null.
+      vanity_prestige: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        if (session.role === "admin") return planVanityPrestige({ admin: true });
+        const v = await membershipCanUseMany(env, session, ["iot_connect", "data_interface"]);
+        return planVanityPrestige({
           iot_connect: v["iot_connect"]?.allowed === true,
           data_interface: v["data_interface"]?.allowed === true,
         });

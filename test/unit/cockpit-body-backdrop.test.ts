@@ -60,3 +60,25 @@ describe("colorful holographic backdrop 绚丽多彩", () => {
     expect((client as any).validBackdrop(mono)).toBe(false);
   });
 });
+
+describe("colorful stardust field 多彩星尘加密", () => {
+  it("dense eight-hue grains along band, deterministic, tamper rejected", () => {
+    const r: any = planCockpitBodyBackdrop({ density: "luxury" });
+    const b: any = planCockpitBodyBackdrop({ density: "basic" });
+    expect(r.stardust_count).toBe(1800);
+    expect(b.stardust_count).toBe(700);
+    expect(r.stardust).toEqual(planCockpitBodyBackdrop({ density: "luxury" }).ok
+      ? (planCockpitBodyBackdrop({ density: "luxury" }) as any).stardust : []);
+    const hues = new Set(r.stardust.map((d: any) => d.rgb.join(",")));
+    expect(hues.size).toBe(8);
+    for (const d of r.stardust) {
+      expect(d.x).toBeGreaterThanOrEqual(0); expect(d.x).toBeLessThanOrEqual(1);
+      expect(d.y).toBeGreaterThanOrEqual(0); expect(d.y).toBeLessThanOrEqual(1);
+      expect(d.r).toBeLessThanOrEqual(1.4);
+    }
+    expect((client as any).validBackdrop(r)).toBe(true);
+    expect((client as any).validBackdrop({ ...r, stardust: [], stardust_count: 0 })).toBe(false);
+    const mono = { ...r, stardust: r.stardust.map((d: any) => ({ ...d, rgb: [34, 211, 238] })) };
+    expect((client as any).validBackdrop(mono)).toBe(false);
+  });
+});

@@ -12,6 +12,10 @@
     if (r.pointer_events !== "none" || r.solid_fill !== false || r.solid_border !== false) return false;
     if (!(r.z_index < r.column_z_index)) return false;
     if (!Array.isArray(r.stars) || r.star_count !== r.stars.length) return false;
+    if (!Array.isArray(r.stardust) || r.stardust_count !== r.stardust.length || r.stardust.length < 500) return false;
+    var dustHues = {};
+    r.stardust.forEach(function (d) { if (d && Array.isArray(d.rgb)) dustHues[d.rgb.join(",")] = 1; });
+    if (Object.keys(dustHues).length < 6) return false;
     if (!Array.isArray(r.puffs) || r.puff_count !== r.puffs.length) return false;
     if (!Array.isArray(r.column_ids) || r.column_ids.length !== 3) return false;
     // 绚丽多彩: aurora ribbons + multi-hue puffs required.
@@ -75,6 +79,17 @@
       ctx.arc(s.x * w, s.y * h, Math.max(0.4, (s.r || 1) * (canvas.width / 900)), 0, 6.2832);
       ctx.fill();
     });
+    ctx.globalCompositeOperation = "screen";
+    (cfg.stardust || []).forEach(function (d, i) {
+      var tw = cfg.motion_enabled ? 0.65 + 0.35 * Math.sin(t / 1100 * d.twinkle + d.phase) : 1;
+      var dx = cfg.motion_enabled ? Math.sin(t / 12000 + d.phase) * d.drift : 0;
+      ctx.globalAlpha = Math.min(1, d.alpha * tw);
+      ctx.fillStyle = "rgb(" + d.rgb.join(",") + ")";
+      ctx.beginPath();
+      ctx.arc((d.x + dx) * w, d.y * h, Math.max(0.3, d.r * (canvas.width / 1100)), 0, 6.2832);
+      ctx.fill();
+    });
+    ctx.globalCompositeOperation = "source-over";
     ctx.globalAlpha = 1;
   }
   function mount(doc, cfg) {

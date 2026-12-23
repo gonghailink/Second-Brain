@@ -12,6 +12,37 @@ import { COLORFUL_BACKGROUND, generateDeepSpace } from "./cockpit-deep-space-cor
 
 export type BackdropDensity = "basic" | "luxury";
 const STAR_COUNT: Record<BackdropDensity, number> = { basic: 380, luxury: 900 };
+// Colorful stardust field (多彩星尘加密): fine grains in
+// eight hues clustered along the galactic band, denser than
+// stars, twinkle+slow drift. Procedural, no external asset.
+const STARDUST_COUNT: Record<BackdropDensity, number> = { basic: 700, luxury: 1800 };
+export const STARDUST_HUES = [
+  [34,211,238],[167,139,250],[232,121,249],[52,211,153],
+  [251,191,36],[244,114,182],[96,165,250],[45,212,191],
+] as const;
+function dustRng(seed: string) {
+  let h = 2166136261;
+  for (let i = 0; i < seed.length; i++) { h ^= seed.charCodeAt(i); h = Math.imul(h, 16777619); }
+  let s = (h >>> 0) || 1;
+  return () => { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; return (s >>> 0) / 4294967296; };
+}
+export function generateStardust(seed: string, count: number) {
+  const rand = dustRng(seed + ":stardust");
+  return Array.from({ length: count }, () => {
+    const x = rand();
+    // Cluster near diagonal galactic band y = 0.85 - 0.7x.
+    const bandY = 0.85 - 0.7 * x;
+    const spread = (rand() + rand() + rand()) / 3 - 0.5;
+    const y = Math.min(1, Math.max(0, bandY + spread * 0.9));
+    return {
+      x, y, r: 0.3 + rand() * 1.1,
+      rgb: [...STARDUST_HUES[Math.floor(rand() * STARDUST_HUES.length)]],
+      alpha: 0.25 + rand() * 0.65,
+      twinkle: 0.5 + rand() * 2, phase: rand() * Math.PI * 2,
+      drift: (rand() - 0.5) * 0.01,
+    };
+  });
+}
 export const BACKDROP_TARGET_ID = "cockpit-control-room";
 export const BACKDROP_COLUMN_IDS = [
   "cockpit-left-column", "cockpit-hologram-brain", "cockpit-right-market",
@@ -32,6 +63,7 @@ export function planCockpitBodyBackdrop(opts: {
     return { ok: false as const, reason: "seed_must_be_string", price: null };
   const seed = opts.seed || "nexus-body-backdrop";
   const stars = generateStars(seed, STAR_COUNT[density]);
+  const stardust = generateStardust(seed, STARDUST_COUNT[density]);
   const deep = generateDeepSpace(seed, density);
   const motionEnabled = (opts.motion ?? true) && !(opts.reducedMotion ?? false);
   return {
@@ -44,6 +76,7 @@ export function planCockpitBodyBackdrop(opts: {
     position: "absolute" as const, inset: 0, overflow: "hidden" as const,
     solid_fill: false, solid_border: false,
     stars, star_count: stars.length, star_layers: 3,
+    stardust, stardust_count: stardust.length, stardust_hues: STARDUST_HUES.length,
     puffs: deep.puffs, puff_count: deep.puffs.length,
     cores: deep.cores, core_count: deep.cores.length,
     dust: deep.dust, dust_count: deep.dust.length,
@@ -55,7 +88,7 @@ export function planCockpitBodyBackdrop(opts: {
     asset_source: "procedural" as const, external_assets: [] as string[],
     motion_enabled: motionEnabled,
     summary_zh:
-      `本体第一层 · 绚丽多彩全息背景接控制室 · ${stars.length} 星 · 星云 ${deep.cores.length} 团 · 极光带 ${deep.aurora.length} 条` +
+      `本体第一层 · 绚丽多彩全息背景接控制室 · ${stars.length} 星 · 多彩星尘 ${stardust.length} 粒 · 星云 ${deep.cores.length} 团 · 极光带 ${deep.aurora.length} 条` +
       (motionEnabled ? " · 缓慢漂移闪烁" : " · 静止（减少动态）"),
     price: null, purchasable: false,
   };

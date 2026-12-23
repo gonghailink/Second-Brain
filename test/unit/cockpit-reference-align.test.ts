@@ -40,6 +40,31 @@ describe("cockpit reference align （照电脑参考图对齐）", () => {
     expect(r.left_panels[1].metric_keys).toContain("mini_edges");
     expect(r.right_panels[1].rows_en).toContain("My Stores");
   });
+  it("glass columns always in frame both sides above glow", () => {
+    const r = planCockpitReferenceAlign({});
+    if (!r.ok) throw new Error(r.reason);
+    expect(r.glass_panels.columns_always_visible).toBe(true);
+    expect(r.glass_panels.column_sides).toEqual(["left", "right"]);
+    expect(r.glass_panels.panels_per_side).toBe(2);
+    expect(r.glass_panels.column_z_index).toBeGreaterThanOrEqual(7);
+    expect(r.glass_panels.column_display).toBe("flex");
+    expect(r.glass_panels.column_visibility).toBe("visible");
+    expect(r.glass_panels.column_opacity).toBe(1);
+    expect(r.glass_panels.hidden_behind_buttons).toBe(false);
+    const req = createRequire(import.meta.url);
+    const client = req("../../public/js/cockpit-reference-align.js");
+    const fb = client.fallbackCfg(false, 1440);
+    expect(client.validAlign(fb)).toBe(true);
+    const tampered = JSON.parse(JSON.stringify(fb));
+    tampered.glass_panels.columns_always_visible = false;
+    expect(client.validAlign(tampered)).toBe(false);
+    const lowZ = JSON.parse(JSON.stringify(fb));
+    lowZ.glass_panels.column_z_index = 3;
+    expect(client.validAlign(lowZ)).toBe(false);
+    const narrow = client.fallbackCfg(true, 390);
+    expect(client.validAlign(narrow)).toBe(true);
+    expect(narrow.glass_panels.columns_always_visible).toBe(true);
+  });
   it("wings colorful in-frame: palettes, curved gradient pulses into brain", () => {
     const r = planCockpitReferenceAlign({});
     if (!r.ok) throw new Error(r.reason);

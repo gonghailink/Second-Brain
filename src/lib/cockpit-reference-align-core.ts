@@ -126,6 +126,17 @@ export function planCockpitReferenceAlign(opts: {
     // unavailable/empty states are named, never fake numbers.
     glass_panels: {
       always_visible: true, real_data: true, fake_data: false,
+      // Glass columns in frame （左右玻璃栏目常显）: both
+      // columns mount on first paint above glow/bloom
+      // layers (z 40 > bloom/neural 3), never display:none,
+      // never opacity-faded, two panels per side; narrow
+      // screens keep both columns compact above buttons.
+      columns_always_visible: true,
+      column_sides: ["left", "right"] as const,
+      panels_per_side: 2, column_z_index: 40,
+      column_display: "flex" as const,
+      column_visibility: "visible" as const,
+      column_opacity: 1, hidden_behind_buttons: false,
       width_px: narrow ? 0 : 232, narrow_mode: "stacked_compact" as const,
       unavailable_label_en: "Live data unavailable",
       empty_label_en: "No data yet",

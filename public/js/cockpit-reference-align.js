@@ -58,6 +58,17 @@
     if (!r.panel_style || r.panel_style.glass !== true || r.panel_style.solid_fill !== false) return false;
     if (!r.glass_panels || r.glass_panels.always_visible !== true ||
         r.glass_panels.real_data !== true || r.glass_panels.fake_data !== false) return false;
+    // Glass columns always in frame: both sides, two
+    // panels each, above glow layers, never hidden.
+    if (r.glass_panels.columns_always_visible !== true) return false;
+    if (!Array.isArray(r.glass_panels.column_sides) ||
+        r.glass_panels.column_sides.join(",") !== "left,right") return false;
+    if (r.glass_panels.panels_per_side !== 2) return false;
+    if (!(r.glass_panels.column_z_index >= 7)) return false;
+    if (r.glass_panels.column_display !== "flex" ||
+        r.glass_panels.column_visibility !== "visible" ||
+        r.glass_panels.column_opacity !== 1 ||
+        r.glass_panels.hidden_behind_buttons !== false) return false;
     if (r.left_panels.some(function (p) { return p.data_source !== "cockpit_left_column"; })) return false;
     if (r.right_panels.some(function (p) { return p.data_source !== "cockpit_right_market"; })) return false;
     return Array.isArray(r.external_assets) && r.external_assets.length === 0;
@@ -197,7 +208,8 @@
       el.style.cssText = "border:1px solid " + cfg.panel_style.border_color +
         ";border-radius:" + cfg.panel_style.corner_radius_px + "px;" +
         "background:rgba(2,12,24,.52);backdrop-filter:blur(10px);padding:10px 12px;" +
-        "color:var(--holo-sky-pale);pointer-events:auto;box-shadow:0 0 18px rgba(34,211,238,.18) inset";
+        "color:var(--holo-sky-pale);pointer-events:auto;flex:none;visibility:visible;opacity:1;" +
+        "box-shadow:0 0 18px rgba(34,211,238,.18) inset";
       var head3 = doc.createElement("div");
       head3.textContent = panel.header_en;
       head3.style.cssText = "font-size:10px;letter-spacing:.16em;color:" +
@@ -229,11 +241,13 @@
       var col = doc.createElement("div");
       col.setAttribute("data-glass-column", side);
       col.style.cssText = narrow
-        ? "position:absolute;bottom:188px;" + side + ":8px;width:46%;display:flex;z-index:40;" +
-          "flex-direction:column;gap:8px;max-height:36%;overflow:auto;pointer-events:none"
+        ? "position:absolute;bottom:188px;" + side + ":8px;width:46%;display:flex;" +
+          "flex-direction:column;gap:8px;max-height:36%;overflow:auto;pointer-events:none;" +
+          "z-index:" + cfg.glass_panels.column_z_index + ";visibility:visible;opacity:1"
         : "position:absolute;top:118px;bottom:76px;" + side + ":14px;width:" +
           cfg.glass_panels.width_px + "px;display:flex;flex-direction:column;" +
-          "justify-content:space-between;gap:12px;z-index:40;pointer-events:none";
+          "justify-content:space-between;gap:12px;pointer-events:none;" +
+          "z-index:" + cfg.glass_panels.column_z_index + ";visibility:visible;opacity:1";
       panels.forEach(function (panel) {
         var el = glassPanel(panel, side);
         bodies[panel.id] = el.querySelector("[data-glass-body]");
@@ -405,6 +419,10 @@
         palette: [holoVar("--holo-cyan"), holoVar("--holo-indigo"), holoVar("--holo-purple"), holoVar("--holo-pink"), holoVar("--holo-gold"), holoVar("--holo-emerald")],
         solid_fill: false },
       glass_panels: { always_visible: true, real_data: true, fake_data: false,
+        columns_always_visible: true, column_sides: ["left", "right"],
+        panels_per_side: 2, column_z_index: 40, column_display: "flex",
+        column_visibility: "visible", column_opacity: 1,
+        hidden_behind_buttons: false,
         width_px: narrow ? 0 : 232, narrow_mode: "stacked_compact",
         unavailable_label_en: "Live data unavailable", empty_label_en: "No data yet",
         sources: ["cockpit_left_column", "cockpit_right_market"] },

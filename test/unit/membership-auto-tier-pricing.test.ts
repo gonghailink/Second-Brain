@@ -305,3 +305,62 @@ describe("定价层 null 日期按缺席处理半对日期 fail-closed", () => {
     expect(down.ok).toBe(true);
   });
 });
+
+describe("定价层提醒宽限日期配置透传不写死", () => {
+  it("续费带提醒/宽限天数: 按设置派生日期不取默认", () => {
+    const c = pricedConfig();
+    const r = planPricedAutoTier({
+      event: "renew", userId: "usr-abc123", currentTier: "medium", targetTier: "medium",
+      paymentVerified: true, config: c, term: "monthly", region_tier: "developed",
+      data_packs: [], paid_cents: 2500, quote_config_version: c.version,
+      currentExpiresAt: "2027-01-23T00:00:00.000Z", now: "2026-12-23T00:00:00.000Z",
+      reminderDays: 3, graceDays: 14,
+    } as never);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.new_expires_at).toBe("2027-02-23T00:00:00.000Z");
+    expect(r.expiry_reminder_at).toBe("2027-02-20T00:00:00.000Z");
+    expect(r.grace_ends_at).toBe("2027-03-09T00:00:00.000Z");
+    expect(r.reminder_days).toBe(3);
+    expect(r.grace_days).toBe(14);
+  });
+  it("升级带非法提醒天数/非付费事件带配置: fail-closed不静默吞", () => {
+    const c = pricedConfig();
+    const bad = planPricedAutoTier({
+      event: "payment_succeeded", userId: "usr-abc123", currentTier: "free", targetTier: "medium",
+      paymentVerified: true, config: c, term: "monthly", region_tier: "developed",
+      data_packs: [], paid_cents: 2500, quote_config_version: c.version,
+      now: "2026-12-23T00:00:00.000Z", reminderDays: 91,
+    } as never);
+    expect(bad.ok).toBe(false);
+    if (!bad.ok) expect(bad.reason).toBe("invalid_day_config");
+    const stray = planPricedAutoTier({
+      event: "refund", userId: "usr-abc123", currentTier: "medium",
+      config: defaultFlexiblePricing(), graceDays: 7,
+    } as never);
+    expect(stray.ok).toBe(false);
+    if (!stray.ok) expect(stray.reason).toBe("unexpected_day_config");
+    const reg = planPricedAutoTier({
+      event: "register", userId: "usr-abc123", config: defaultFlexiblePricing(), reminderDays: 7,
+    } as never);
+    expect(reg.ok).toBe(false);
+    if (!reg.ok) expect(reg.reason).toBe("unexpected_day_config");
+  });
+  it("提醒/宽限null与termMonths null按缺席: 不误拒", () => {
+    const c = pricedConfig();
+    const r = planPricedAutoTier({
+      event: "renew", userId: "usr-abc123", currentTier: "medium", targetTier: "medium",
+      paymentVerified: true, config: c, term: "monthly", region_tier: "developed",
+      data_packs: [], paid_cents: 2500, quote_config_version: c.version,
+      currentExpiresAt: "2027-01-23T00:00:00.000Z", now: "2026-12-23T00:00:00.000Z",
+      reminderDays: null, graceDays: null, termMonths: null,
+    } as never);
+    expect(r.ok).toBe(true);
+    if (r.ok) { expect(r.reminder_days).toBe(7); expect(r.grace_days).toBe(7); }
+    const reg = planPricedAutoTier({
+      event: "register", userId: "usr-abc123", config: defaultFlexiblePricing(),
+      termMonths: null, reminderDays: null,
+    } as never);
+    expect(reg.ok).toBe(true);
+  });
+});

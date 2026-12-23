@@ -14,6 +14,9 @@
 // (monthly/quarterly/semiannual/annual = 1/3/6/12): a caller
 // termMonths that disagrees with the quoted term is rejected, so
 // paying a monthly quote can never mint a 12-month expiry.
+// Reminder/grace day config forwards to the lifecycle core
+// (configurable, defaults only); stray config on non-paid
+// events fails closed there instead of being dropped here.
 // Pricing still never opens payment by itself:
 // price=null, purchasable=false, sellable=0 until opening.
 import { planAutoTier, type AutoTierEvent } from "./membership-auto-tier-core";
@@ -40,6 +43,8 @@ export function planPricedAutoTier(input: {
   currentExpiresAt?: unknown;
   termMonths?: unknown;
   now?: unknown;
+  reminderDays?: unknown;
+  graceDays?: unknown;
 }) {
   const packs = [...new Set(input.data_packs ?? [])];
   // JSON callers send null for an absent date: null is absence,
@@ -49,15 +54,23 @@ export function planPricedAutoTier(input: {
   // supported shape) was rejected outright.
   const hasExpiry = input.currentExpiresAt !== undefined && input.currentExpiresAt !== null;
   const hasNow = input.now !== undefined && input.now !== null;
+  // Same null-is-absence rule for the date config: JSON null
+  // termMonths/reminderDays/graceDays must not read as a stray
+  // term or an invalid day config.
   const dated = { ...input,
     currentExpiresAt: hasExpiry ? input.currentExpiresAt : undefined,
-    now: hasNow ? input.now : undefined };
+    now: hasNow ? input.now : undefined,
+    termMonths: input.termMonths ?? undefined,
+    reminderDays: input.reminderDays ?? undefined,
+    graceDays: input.graceDays ?? undefined };
 
   if (input.event === "register") {
     // A term on a free registration derives nothing — reject
     // instead of silently swallowing the caller's expectation.
-    if (input.termMonths !== undefined)
+    if (dated.termMonths !== undefined)
       return { ok: false as const, reason: "term_months_not_applicable" };
+    if (dated.reminderDays !== undefined || dated.graceDays !== undefined)
+      return { ok: false as const, reason: "unexpected_day_config" };
     // Registration has no expiry context: half (or all) of a date
     // pair was dropped here before planAutoTier could reject it,
     // silently swallowing the caller's expectation.
@@ -95,7 +108,7 @@ export function planPricedAutoTier(input: {
     const termMonths = TERM_MONTHS[input.term];
     if (termMonths === undefined)
       return { ok: false as const, reason: "quote_inputs_required" };
-    if (input.termMonths !== undefined && input.termMonths !== termMonths)
+    if (dated.termMonths !== undefined && dated.termMonths !== termMonths)
       return { ok: false as const, reason: "term_months_mismatch_quote" };
     // Half a date context must not be silently swallowed: an
     // upgrade carrying only the old expiry (no now) or a renewal
@@ -123,7 +136,7 @@ export function planPricedAutoTier(input: {
   // cannot schedule its effective date, expire with only now
   // proves nothing about the old expiry — fail closed. A stray
   // termMonths derives no expiry on these events either.
-  if (input.termMonths !== undefined)
+  if (dated.termMonths !== undefined)
     return { ok: false as const, reason: "term_months_not_applicable" };
   if ((input.event === "downgrade" || input.event === "expire") && hasExpiry !== hasNow)
     return { ok: false as const, reason: input.event === "downgrade"

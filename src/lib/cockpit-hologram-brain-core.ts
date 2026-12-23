@@ -6,14 +6,15 @@
 // hologram too (starfield + luxury frame faces). Pure config
 // core; canvas client renders only. price=null, not deployed.
 export type BrainDensity = "basic" | "luxury";
-const SATELLITES: Record<BrainDensity, number> = { basic: 14, luxury: 36 };
+const SATELLITES: Record<BrainDensity, number> = { basic: 36, luxury: 96 };
+const STARDUST: Record<BrainDensity, number> = { basic: 60, luxury: 180 };
 // Five-skeleton organs (大脑/总线/面板/会员/器官): brain
 // center, four organs on the inner orbit.
 const ORGANS = [
-  { id: "bus", label_zh: "总线", angle: -90, ring: 0.30, r: 13, tint: "#22d3ee" },
-  { id: "panel", label_zh: "面板", angle: 0, ring: 0.34, r: 11, tint: "#38bdf8" },
-  { id: "membership", label_zh: "会员", angle: 90, ring: 0.30, r: 11, tint: "#f0abfc" },
-  { id: "organ", label_zh: "器官", angle: 180, ring: 0.34, r: 12, tint: "#34d399" },
+  { id: "bus", label_zh: "总线", angle: -90, ring: 0.26, r: 13, tint: "#22d3ee" },
+  { id: "panel", label_zh: "面板", angle: 0, ring: 0.26, r: 11, tint: "#38bdf8" },
+  { id: "membership", label_zh: "会员", angle: 90, ring: 0.26, r: 11, tint: "#f0abfc" },
+  { id: "organ", label_zh: "器官", angle: 180, ring: 0.30, r: 12, tint: "#34d399" },
 ] as const;
 const SAT_TINTS = ["#67e8f9", "#a5b4fc", "#f0abfc", "#6ee7b7"] as const;
 
@@ -52,7 +53,7 @@ export function planCockpitHologramBrain(opts: {
   const rand = rng(opts.seed || "nexus-hologram-brain");
   const nodes: BrainNode[] = [{
     id: "brain", label_zh: "大脑", kind: "brain",
-    x: 0.5, y: 0.5, r: 34, tint: "#22d3ee", pulse: 1, phase: 0,
+    x: 0.5, y: 0.5, r: 42, tint: "#22d3ee", pulse: 1, phase: 0,
   }];
   const edges: BrainEdge[] = [];
   for (const o of ORGANS) {
@@ -70,28 +71,52 @@ export function planCockpitHologramBrain(opts: {
       from: ORGANS[i].id, to: ORGANS[(i + 1) % ORGANS.length].id,
       strength: 0.45, pulse_speed: 0.3 + rand() * 0.4,
     });
+  // Dense satellite knowledge stars on three even golden-angle
+  // rings around the dead-center brain: no random clumping, no
+  // edge clamping (outer ring 0.47 keeps every star in frame).
   const satCount = SATELLITES[density];
+  const SAT_RINGS = [0.36, 0.42, 0.47];
   for (let i = 0; i < satCount; i++) {
-    const ring = i % 2 === 0 ? 0.44 : 0.52;
-    const a = rand() * Math.PI * 2;
+    const ring = SAT_RINGS[i % SAT_RINGS.length];
+    const a = i * 2.399963229728653 + (rand() - 0.5) * 0.08;
     const id = `sat-${i}`;
     nodes.push({
       id, label_zh: "", kind: "satellite",
-      x: Math.min(0.97, Math.max(0.03, 0.5 + Math.cos(a) * ring)),
-      y: Math.min(0.95, Math.max(0.05, 0.5 + Math.sin(a) * ring * 0.8)),
-      r: 2 + rand() * 2.6, tint: SAT_TINTS[i % SAT_TINTS.length],
+      x: 0.5 + Math.cos(a) * ring,
+      y: 0.5 + Math.sin(a) * ring * 0.8,
+      r: 1.8 + rand() * 2.4, tint: SAT_TINTS[i % SAT_TINTS.length],
       pulse: 0.4 + rand() * 1.4, phase: rand() * Math.PI * 2,
     });
     const anchor = ORGANS[i % ORGANS.length].id;
-    edges.push({ from: anchor, to: id, strength: 0.3, pulse_speed: 0.4 + rand() * 0.8 });
+    edges.push({ from: anchor, to: id, strength: 0.22, pulse_speed: 0.4 + rand() * 0.8 });
   }
+  // Stardust field: fine golden-spiral dust filling the disc
+  // between brain and satellites so the center reads dense,
+  // not five sparse nodes on black.
+  const dustCount = STARDUST[density];
+  const stardust = Array.from({ length: dustCount }, (_, i) => {
+    const frac = (i + 0.5) / dustCount;
+    const radius = 0.10 + 0.38 * Math.sqrt(frac);
+    const a = i * 2.399963229728653 + 0.7;
+    return {
+      x: 0.5 + Math.cos(a) * radius,
+      y: 0.5 + Math.sin(a) * radius * 0.8,
+      r: 0.7 + rand() * 1.3,
+      tint: SAT_TINTS[i % SAT_TINTS.length],
+      alpha: 0.25 + rand() * 0.55,
+      phase: rand() * Math.PI * 2,
+    };
+  });
   const motionEnabled = (opts.motion ?? true) && !(opts.reducedMotion ?? false);
   return {
     ok: true as const, density,
     center: { x: 0.5, y: 0.5 },
+    center_locked: true,
+    satellite_count: satCount,
+    stardust, stardust_count: stardust.length,
     nodes, node_count: nodes.length,
     edges, edge_count: edges.length,
-    rings: [0.30, 0.44, 0.52],
+    rings: [0.28, 0.36, 0.42, 0.47],
     motion_enabled: motionEnabled,
     summary_zh: `全息大脑中心 · 大脑居中 · 四器官环绕 · 节点 ${nodes.length} · 连线 ${edges.length}` +
       (motionEnabled ? " · 光脉流动" : " · 静止（减少动态）"),

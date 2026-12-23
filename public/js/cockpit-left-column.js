@@ -30,17 +30,17 @@
     return true;
   }
   function render(el, r) {
-    var html = '<div style="padding:14px;color:var(--holo-cyan-mist);font-family:inherit">' +
+    var html = '<div style="padding:14px;color:var(--holo-cyan-mist);font-family:inherit;box-sizing:border-box;min-width:0;max-width:100%;overflow:hidden">' +
       '<div style="letter-spacing:.35em;font-size:12px;color:var(--holo-cyan-soft)">左栏状态</div>';
     r.metrics.forEach(function (m) {
-      html += '<div style="display:flex;justify-content:space-between;margin-top:10px">' +
-        '<span style="color:var(--holo-cyan-pale)">' + m.label_zh + '</span>' +
-        '<strong style="color:var(--holo-ice);font-size:20px">' + m.value + '</strong></div>';
+      html += '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-top:10px;min-width:0">' +
+        '<span style="color:var(--holo-cyan-pale);flex:1 1 auto;min-width:0;overflow-wrap:anywhere">' + m.label_zh + '</span>' +
+        '<strong style="color:var(--holo-ice);font-size:20px;flex:0 0 auto;font-variant-numeric:tabular-nums">' + m.value + '</strong></div>';
     });
     if (r.nebula_guide) {
       html += '<p style="color:var(--holo-indigo-pale);margin-top:14px">知识库还空着，星云等你点亮第一颗星。</p>';
     }
-    html += '<canvas width="260" height="200" style="width:100%;margin-top:12px" aria-label="知识图谱小图"></canvas></div>';
+    html += '<canvas width="260" height="200" style="display:block;width:100%;max-width:100%;height:auto;aspect-ratio:13/10;margin-top:12px" aria-label="知识图谱小图"></canvas></div>';
     el.innerHTML = html;
     var canvas = el.querySelector("canvas");
     if (!canvas) return;

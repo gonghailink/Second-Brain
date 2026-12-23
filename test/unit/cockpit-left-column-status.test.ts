@@ -54,6 +54,10 @@ describe("cockpit left-column status face", () => {
     expect(center.x).toBe(0.5);
     expect(center.y).toBe(0.5);
     expect(center.brightness).toBeGreaterThan(r.mini_graph.nodes[1].brightness);
+    for (const n of r.mini_graph.nodes) {
+      expect(n.x).toBeGreaterThanOrEqual(0.15); expect(n.x).toBeLessThanOrEqual(0.85);
+      expect(n.y).toBeGreaterThanOrEqual(0.2); expect(n.y).toBeLessThanOrEqual(0.8);
+    }
     expect(client.validLeftColumn(r)).toBe(true);
     expect(client.validLeftColumn({ ...r, price: 9 })).toBe(false);
     expect(client.validLeftColumn({

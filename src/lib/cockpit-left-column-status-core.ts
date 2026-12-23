@@ -108,7 +108,7 @@ export async function planCockpitLeftColumnStatus(
 
   const maxDegree = Math.max(1, ...topRows.map((r) => r.degree));
   const miniNodes = topRows.map((r, i) => {
-    const ring = topRows.length > 1 ? 0.36 : 0;
+    const ring = topRows.length > 1 ? 0.31 : 0;
     const angle = topRows.length > 1
       ? ((i - 1) / Math.max(1, topRows.length - 1)) * Math.PI * 2 - Math.PI / 2
       : 0;

@@ -12,6 +12,13 @@
     if (!Array.isArray(r.nodes) || r.node_count !== r.nodes.length) return false;
     if (!Array.isArray(r.edges) || r.edge_count !== r.edges.length) return false;
     if (typeof r.motion_enabled !== "boolean") return false;
+    if (r.center_locked !== true) return false;
+    if (!Array.isArray(r.stardust) || r.stardust_count !== r.stardust.length) return false;
+    if (!(r.satellite_count >= 36)) return false;
+    for (var d = 0; d < r.stardust.length; d++) {
+      var dust = r.stardust[d];
+      if (!dust || !(dust.x >= 0.01 && dust.x <= 0.99 && dust.y >= 0.05 && dust.y <= 0.95 && dust.r > 0)) return false;
+    }
     var ids = {};
     for (var i = 0; i < r.nodes.length; i++) {
       var n = r.nodes[i];
@@ -35,9 +42,19 @@
     ctx.strokeStyle = "rgba(34,211,238,0.14)"; ctx.lineWidth = 1;
     (cfg.rings || []).forEach(function (ring) {
       ctx.beginPath();
-      ctx.ellipse(cx, cy, ring * w, ring * w * 0.82, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx, cy, ring * w, ring * h * 0.8, 0, 0, Math.PI * 2);
       ctx.stroke();
     });
+    // stardust field under links/nodes
+    (cfg.stardust || []).forEach(function (dust) {
+      var tw = cfg.motion_enabled ? 0.75 + 0.25 * Math.sin(t * 0.002 + dust.phase) : 1;
+      ctx.globalAlpha = dust.alpha * tw;
+      ctx.fillStyle = dust.tint;
+      ctx.beginPath();
+      ctx.arc(dust.x * w, dust.y * h, Math.max(0.7, dust.r * Math.min(w, h) / 520), 0, Math.PI * 2);
+      ctx.fill();
+    });
+    ctx.globalAlpha = 1;
     // links + travelling pulses
     cfg.edges.forEach(function (e) {
       var a = byId[e.from], b = byId[e.to];

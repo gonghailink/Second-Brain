@@ -15,13 +15,36 @@
   var deadlineMs = 6000;
   var audited = false;
   var pending = {}; // method results before registry lands
+  var fallbackMounted = {};
+  // Every registered layer maps to a nebula fallback kind:
+  // config failure / mount rejection / missing report all
+  // mount fallback behind the particle brain, never dark.
+  var FALLBACK_KIND = {
+    glow_brain: "hologram-brain", body_backdrop: "deep-space",
+    deep_space: "deep-space", luxury_frame: "luxury-frame",
+    body_frame: "luxury-frame", hologram_starmap: "knowledge-starmap",
+    knowledge_starmap: "knowledge-starmap", body_starmap: "knowledge-starmap"
+  };
+  function mountFallback(layer) {
+    if (!layer || fallbackMounted[layer]) return !!fallbackMounted[layer];
+    var room = document.getElementById("cockpit-control-room");
+    var fb = window.CockpitNebulaFallback;
+    if (!room || !fb || typeof fb.mount !== "function") return false;
+    var kind = FALLBACK_KIND[layer] || "starfield";
+    try { fb.mount(room, kind); } catch (e) { return false; }
+    fallbackMounted[layer] = kind;
+    room.setAttribute("data-mount-fallback",
+      Object.keys(fallbackMounted).join(","));
+    return true;
+  }
   function named(layer, ok, reason) {
     return (ok ? "mounted:" : "mount_failed:") + layer +
       (ok ? "" : ":" + (reason || "unknown"));
   }
   function report(layer, ok, reason) {
     if (!layer) return;
-    reports[layer] = { ok: !!ok, reason: reason || "" };
+    var fb = !ok ? mountFallback(layer) : false;
+    reports[layer] = { ok: !!ok, reason: reason || "", fallback: fb };
     if (!ok && window.__cockpitNameError)
       window.__cockpitNameError("mount_guard",
         named(layer, false, reason));
@@ -34,12 +57,26 @@
       else if (r) failed.push(named(l.layer, false, r.reason));
       else missing.push("mount_missing:" + l.layer + ":no_report_by_deadline");
     });
+    var fbList = Object.keys(fallbackMounted).map(function (l) {
+      return "fallback_mounted:" + l;
+    });
     return { mounted: mounted, failed: failed, missing: missing,
+      fallback_mounted: fbList,
+      never_dark: failed.length + missing.length === 0 ||
+        fbList.length + missing.length >= failed.length + missing.length,
       layer_count: layers.length, silent: false };
   }
   function audit() {
     if (audited) return;
     audited = true;
+    // Missing report by deadline: fallback mounts too.
+    layers.forEach(function (l) {
+      var r = reports[l.layer];
+      if (!r || (!r.ok && !r.fallback)) {
+        var fb = mountFallback(l.layer);
+        if (r && fb) r.fallback = true;
+      }
+    });
     var s = status();
     s.failed.concat(s.missing).forEach(function (n) {
       if (window.__cockpitNameError)
@@ -84,7 +121,8 @@
       });
     };
   }
-  window.CockpitMountGuard = { report: report, status: status, audit: audit };
+  window.CockpitMountGuard = { report: report, status: status, audit: audit,
+    mountFallback: mountFallback };
   function boot() {
     var call = orig;
     var start = function () { setTimeout(audit, deadlineMs); };
@@ -95,6 +133,8 @@
     }
     call("cockpit_mount_guard", []).then(function (cfg) {
       if (!cfg || cfg.ok !== true || cfg.silent !== false ||
+          !cfg.fallback || cfg.fallback.never_dark !== true ||
+          cfg.fallback.on_failure !== true || cfg.fallback.on_missing !== true ||
           !Array.isArray(cfg.layers) || cfg.layers.length !== 28) {
         report("mount_guard", false, "guard_config_rejected");
         start();

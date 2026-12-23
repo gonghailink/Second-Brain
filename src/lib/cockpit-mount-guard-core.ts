@@ -41,7 +41,7 @@ export const MOUNT_LAYERS: MountLayer[] = [
   { layer: "fullscreen_nav", method: "cockpit_fullscreen_nav", required: true },
   { layer: "boot_sequence", method: "cockpit_boot_sequence", required: false },
 ];
-export type MountReport = { ok: boolean; reason?: string };
+export type MountReport = { ok: boolean; reason?: string; fallback?: boolean };
 // Pure judgement: every layer lands in exactly one named
 // bucket. Missing report at deadline = named failure,
 // never silently assumed mounted.
@@ -67,8 +67,18 @@ export function judgeMountReports(
       });
   }
   const requiredDown = [...failed, ...missing].filter((x) => x.required);
+  // All-layer fallback mount: a down layer with fallback
+  // mounted is named degraded, never a dark face. Missing
+  // reports get fallback at audit deadline too.
+  const fallbackMounted = layers
+    .filter((l) => { const r = reports[l.layer]; return r && !r.ok && r.fallback; })
+    .map((l) => "fallback_mounted:" + l.layer);
+  const downCount = failed.length + missing.length;
   return {
     mounted, failed, missing,
+    fallback_mounted: fallbackMounted,
+    degraded: downCount > 0,
+    never_dark: downCount === 0 || fallbackMounted.length + missing.length >= downCount,
     mounted_count: mounted.length,
     failed_count: failed.length,
     missing_count: missing.length,
@@ -80,8 +90,12 @@ export function judgeMountReports(
   };
 }
 export function planCockpitMountGuard(opts: {
-  deadlineMs?: number; silent?: boolean;
+  deadlineMs?: number; silent?: boolean; fallback?: boolean;
 } = {}) {
+  // Tamper gate: fallback mount may never be switched off;
+  // a failed layer must never leave the face dark.
+  if (opts.fallback !== undefined && opts.fallback !== true)
+    return { ok: false as const, reason: "mount_fallback_never_off", price: null };
   // Tamper gate: a guard that may stay silent is no guard.
   if (opts.silent !== undefined && opts.silent !== false)
     return { ok: false as const, reason: "mount_guard_never_silent", price: null };
@@ -98,6 +112,12 @@ export function planCockpitMountGuard(opts: {
     naming: {
       failed: "mount_failed:<layer>:<reason>",
       missing: "mount_missing:<layer>:no_report_by_deadline",
+    },
+    fallback: {
+      on_failure: true, on_missing: true, never_dark: true,
+      organ: "cockpit_nebula_fallback",
+      behind_particle_brain: true, covers_particle_brain: false,
+      named: "fallback_mounted:<layer>",
     },
     surface: {
       console_error_each: true,

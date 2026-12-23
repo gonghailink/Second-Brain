@@ -192,12 +192,15 @@
   function mount(el, kind) {
     var scene = buildScene(kind);
     if (!scene || !el || typeof document === "undefined") return null;
-    if (el.querySelector(".cockpit-nebula-fallback")) return null;
+    var existing = el.querySelectorAll(".cockpit-nebula-fallback");
+    for (var i = 0; i < existing.length; i++)
+      if (existing[i].getAttribute("data-fallback-kind") === kind) return null;
     if (getComputedStyle(el).position === "static") el.style.position = "relative";
     el.style.background = scene.background;
     el.setAttribute("data-nebula-fallback", kind);
     var canvas = document.createElement("canvas");
     canvas.className = "cockpit-nebula-fallback";
+    canvas.setAttribute("data-fallback-kind", kind);
     canvas.setAttribute("aria-hidden", "true");
     canvas.style.cssText = "position:absolute;inset:0;width:100%;height:100%;" +
       "pointer-events:none;z-index:0";
@@ -205,7 +208,8 @@
     var chip = document.createElement("div");
     chip.className = "cockpit-nebula-fallback-label";
     chip.textContent = labelFor(kind, currentLocale());
-    chip.style.cssText = "position:absolute;left:12px;bottom:10px;z-index:45;" +
+    chip.style.cssText = "position:absolute;left:12px;bottom:" +
+      (10 + existing.length * 22) + "px;z-index:45;" +
       "pointer-events:none;font-size:12px;letter-spacing:.08em;" +
       "color:rgba(165,243,252,.92);text-shadow:0 1px 6px rgba(0,0,0,.8)";
     el.appendChild(chip);

@@ -36,7 +36,8 @@
     if(!r.checks.some(function(c){return c.name==="revenue_all_bucket_actual_shares_reverified";}))throw new Error("bad_membership_close_response");
     if(r.owner_share_of_platform_net!==0.1||r.owner_share_max!==0.2||r.owner_share_of_platform_net>r.owner_share_max)throw new Error("bad_membership_close_response");
     var os=r.owner_share_summary;
-    if(!os||os.same_ledger_share!==0.1||os.renewal_share!==0.1||os.books_agree!==true||os.same_ledger_owner_share_max!==0.2||os.renewal_owner_share_max!==0.2||os.same_ledger_owner_last_smallest!==true||os.renewal_owner_last_smallest!==true||os.shares_are_candidate_not_final!==true)throw new Error("bad_membership_close_response");
+    var OS_KEYS=["same_ledger_share","renewal_share","books_agree","same_ledger_owner_share_max","renewal_owner_share_max","same_ledger_owner_last_smallest","renewal_owner_last_smallest","shares_are_candidate_not_final"];
+    if(!os||typeof os!=="object"||Array.isArray(os)||JSON.stringify(Object.keys(os))!==JSON.stringify(OS_KEYS)||os.same_ledger_share!==0.1||os.renewal_share!==0.1||os.books_agree!==true||os.same_ledger_owner_share_max!==0.2||os.renewal_owner_share_max!==0.2||os.same_ledger_owner_last_smallest!==true||os.renewal_owner_last_smallest!==true||os.shares_are_candidate_not_final!==true)throw new Error("bad_membership_close_response");
     var ash=r.actual_shares_of_platform_net;
     if(!ash||ash.running_costs!==0.4||ash.development_token!==0.3||ash.survival_reserve!==0.2||ash.owner_living_small_share!==0.1||ash.cashout!==0)throw new Error("bad_membership_close_response");
     if(r.shares_are_candidate_not_final!==true)throw new Error("bad_membership_close_response");

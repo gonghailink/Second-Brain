@@ -27,7 +27,7 @@ const INLINE_CALL_DENYLIST = new Set(["return", "false", "true"]);
 function extractInlineHandlerNames(html: string): string[] {
   const names = new Set<string>();
   const attrPattern = /\bon\w+\s*=\s*"([^"]+)"/g;
-  const callPattern = /\b([A-Za-z_$][\w$]*)\s*\(/g;
+  const callPattern = /(?<![\w$.])([A-Za-z_$][\w$]*)\s*\(/g;
   for (const [, expr] of html.matchAll(attrPattern)) {
     for (const [, fn] of expr.matchAll(callPattern)) {
       if (!INLINE_CALL_DENYLIST.has(fn)) names.add(fn);
@@ -43,7 +43,8 @@ function loadDashboardSource({ runInit = false }: { runInit?: boolean } = {}) {
 }
 
 function makeFakeDocument() {
-  const el = () => ({
+  const doc: Record<string, unknown> = {};
+  const el = (): Record<string, unknown> => ({
     style: {} as Record<string, string>,
     classList: { add() {}, remove() {}, toggle() {} },
     addEventListener() {},
@@ -64,8 +65,32 @@ function makeFakeDocument() {
     disabled: false,
     scrollHeight: 0,
     offsetHeight: 24,
+    ownerDocument: doc,
+    insertBefore: (n: unknown) => n,
+    insertAdjacentHTML() {},
+    getContext: () => new Proxy({}, { get: (_t, k) => (k === "canvas" ? el() : () => ({ width: 0, addColorStop() {} })) }),
+    getBoundingClientRect: () => ({ top: 0, left: 0, right: 0, bottom: 0, width: 0, height: 0 }),
+    children: [],
+    firstChild: null,
+    parentNode: null,
+    cloneNode: () => el(),
+    dispatchEvent: () => true,
+    removeEventListener() {},
+    hasAttribute: () => false,
+    removeAttribute() {},
+    toggleAttribute() {},
+    contains: () => false,
+    matches: () => false,
+    scrollIntoView() {},
+    click() {},
+    blur() {},
+    select() {},
+    width: 300,
+    height: 150,
+    clientWidth: 0,
+    clientHeight: 0,
   });
-  return {
+  Object.assign(doc, {
     documentElement: { lang: "en", setAttribute() {}, getAttribute: () => null },
     querySelector: () => el(),
     querySelectorAll: () => [],
@@ -76,8 +101,18 @@ function makeFakeDocument() {
     // document without these throws before any handler is defined.
     addEventListener() {},
     removeEventListener() {},
-    body: { style: {}, appendChild() {} },
-  };
+    body: { style: {}, appendChild() {}, classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, dataset: {} },
+    head: { appendChild() {} },
+    createElementNS: () => el(),
+    createTextNode: () => el(),
+    createDocumentFragment: () => el(),
+    readyState: "complete",
+    visibilityState: "visible",
+    hidden: false,
+    cookie: "",
+    title: "",
+  });
+  return doc as ReturnType<typeof makeFakeDocument>;
 }
 
 describe("dashboard modules", () => {
@@ -107,7 +142,33 @@ describe("dashboard modules", () => {
     sandbox.window = {
       location: { origin: "http://localhost" },
       matchMedia: () => ({ matches: false, addEventListener() {} }),
+      addEventListener() {},
+      removeEventListener() {},
+      dispatchEvent: () => true,
+      setTimeout,
+      clearTimeout,
+      setInterval,
+      clearInterval,
+      requestAnimationFrame: (cb: () => void) => setTimeout(cb, 0),
+      cancelAnimationFrame: (id: ReturnType<typeof setTimeout>) => clearTimeout(id),
+      innerWidth: 1280,
+      innerHeight: 800,
+      devicePixelRatio: 1,
+      navigator: { language: "en-US", userAgent: "vitest" },
+      localStorage: sandbox.localStorage,
+      document: sandbox.document,
+      fetch: sandbox.fetch,
     };
+    sandbox.addEventListener = () => {};
+    sandbox.removeEventListener = () => {};
+    sandbox.setTimeout = setTimeout;
+    sandbox.clearTimeout = clearTimeout;
+    sandbox.setInterval = setInterval;
+    sandbox.clearInterval = clearInterval;
+    sandbox.requestAnimationFrame = (cb: () => void) => setTimeout(cb, 0);
+    sandbox.navigator = { language: "en-US", userAgent: "vitest" };
+    sandbox.getComputedStyle = () => new Proxy({}, { get: () => "" });
+    (sandbox.window as Record<string, unknown>).getComputedStyle = sandbox.getComputedStyle;
     vm.createContext(sandbox);
     vm.runInContext(loadDashboardSource(), sandbox);
     for (const name of requiredGlobals) {

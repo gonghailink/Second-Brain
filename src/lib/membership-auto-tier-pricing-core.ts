@@ -188,7 +188,9 @@ export function planPricedAutoTier(input: {
       data_packs: packs,
     });
     if (quote.price_cents === null)
-      return { ok: false as const, reason: "price_pending_no_upgrade" };
+      // Carry the quote's pending legs: the bare reason left
+      // the caller unable to name what the admin must set.
+      return { ok: false as const, reason: "price_pending_no_upgrade", pending_legs: quote.pending_legs, pending_zh: quote.pending_zh };
     if (input.quote_config_version !== quote.config_version)
       return { ok: false as const, reason: "quote_config_version_stale" };
     // Renewal due price: current quote, capped by the old-user

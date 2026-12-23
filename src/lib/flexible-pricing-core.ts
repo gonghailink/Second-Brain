@@ -521,6 +521,27 @@ export function adminSetPrices(
   return { ok: true, config: next };
 }
 
+const TIER_ZH: Record<string, string> = {
+  entry: "入门档", medium: "中级档", advanced: "高级档",
+};
+const TERM_ZH: Record<string, string> = {
+  monthly: "月付", quarterly: "三个月付",
+  semiannual: "半年付", annual: "年付",
+};
+// Pending legs of one quote basket, named from the config
+// itself: a pending quote used to name no leg at all — tier
+// price null, term discount null and unpriced packs collapsed
+// into price_pending/pack_price_pending, and the first unpriced
+// pack masked every other pending leg, so the consumer could
+// not tell the admin what to set. Every quote return carries
+// pending_legs/pending_zh ([]/"" when nothing is pending).
+const pendingZh = (legs: string[]): string => legs.map((leg) => {
+  const [kind, key] = leg.split(":");
+  return kind === "tier" ? `${TIER_ZH[key]}价格待定`
+    : kind === "term" ? `${TERM_ZH[key]}时效待定`
+    : `数据包${key}价格待定`;
+}).join(" · ");
+
 export function quoteFlexiblePrice(
   config: FlexiblePricingConfig,
   input: { tier: FlexTier; term: FlexTerm; region_tier: string; data_packs: string[]; now?: string | number },
@@ -529,7 +550,7 @@ export function quoteFlexiblePrice(
     // An invalid config lends no version: echoing config.version
     // verbatim let a tampered config (version 999, a string, an
     // object) read downstream as the current pricing version.
-    return { price_cents: null, purchasable: false, reason: "config_invalid", config_version: null, breakdown: null };
+    return { price_cents: null, purchasable: false, reason: "config_invalid", config_version: null, breakdown: null, pending_legs: [] as string[], pending_zh: "" };
   }
   // Quote input shape: tier/term were indexed directly, so a
   // prototype/unknown tier ("__proto__"/"constructor"/"gold") read
@@ -554,7 +575,7 @@ export function quoteFlexiblePrice(
     // quote_input_invalid, never an unpriced pack.
     !input.data_packs.every((p) => typeof p === "string" && PACK_KEY_RE.test(p) && !RESERVED_KEYS.has(p))
   ) {
-    return { price_cents: null, purchasable: false, reason: "quote_input_invalid", config_version: config.version, breakdown: null };
+    return { price_cents: null, purchasable: false, reason: "quote_input_invalid", config_version: config.version, breakdown: null, pending_legs: [] as string[], pending_zh: "" };
   }
   const distinctPacks = [...new Set(input.data_packs)];
   // Tier pack eligibility (four-tier定版): free has no data
@@ -566,10 +587,10 @@ export function quoteFlexiblePrice(
   // (it checks before quoting). Distinct packs count — a repeat
   // of the chosen source is still one source.
   if (input.tier === "free" && distinctPacks.length > 0) {
-    return { price_cents: null, purchasable: false, reason: "free_tier_no_data_packs", config_version: config.version, breakdown: null };
+    return { price_cents: null, purchasable: false, reason: "free_tier_no_data_packs", config_version: config.version, breakdown: null, pending_legs: [] as string[], pending_zh: "" };
   }
   if (input.tier === "entry" && distinctPacks.length > 1) {
-    return { price_cents: null, purchasable: false, reason: "entry_one_data_source_only", config_version: config.version, breakdown: null };
+    return { price_cents: null, purchasable: false, reason: "entry_one_data_source_only", config_version: config.version, breakdown: null, pending_legs: [] as string[], pending_zh: "" };
   }
   const tierCents = config.tier_monthly_cents[input.tier];
   const monthsPaid = config.term_months_paid[input.term];
@@ -592,28 +613,44 @@ export function quoteFlexiblePrice(
         months_paid: monthsPaid,
         region_coefficient: config.region_coefficient[input.region_tier],
       },
+      pending_legs: [] as string[],
+      pending_zh: "",
     };
   }
   const coeff = ownKey(config.region_coefficient, input.region_tier)
     ? config.region_coefficient[input.region_tier] : undefined;
+  // Collect every pending leg before refusing: returning on
+  // the first unpriced pack masked a pending tier/term beside
+  // it, so fixing the named pack still left the basket
+  // unquotable with no named cause.
+  const pendingLegs: string[] = [];
+  if (typeof tierCents !== "number" || !Number.isFinite(tierCents)) pendingLegs.push(`tier:${input.tier}`);
+  if (typeof monthsPaid !== "number" || !Number.isFinite(monthsPaid)) pendingLegs.push(`term:${input.term}`);
   let packCents = 0;
   for (const p of distinctPacks) {
     const pc = ownKey(config.data_pack_monthly_cents, p)
       ? config.data_pack_monthly_cents[p] : undefined;
     if (typeof pc !== "number" || !Number.isFinite(pc)) {
-      return { price_cents: null, purchasable: false, reason: "pack_price_pending", config_version: config.version, breakdown: null };
+      pendingLegs.push(`pack:${p}`);
+    } else {
+      packCents += pc;
     }
-    packCents += pc;
   }
-  if (typeof tierCents !== "number" || !Number.isFinite(tierCents) || typeof monthsPaid !== "number" || !Number.isFinite(monthsPaid) || coeff === undefined) {
-    return { price_cents: null, purchasable: false, reason: "price_pending", config_version: config.version, breakdown: null };
+  if (pendingLegs.length > 0 || coeff === undefined) {
+    return {
+      price_cents: null, purchasable: false,
+      reason: pendingLegs.some((l) => l.startsWith("pack:"))
+        ? "pack_price_pending" : "price_pending",
+      config_version: config.version, breakdown: null,
+      pending_legs: pendingLegs, pending_zh: pendingZh(pendingLegs),
+    };
   }
   // Pre-scale boundary: the tier+pack sum itself must stay a safe
   // integer. Tiny multipliers (term 0.01 x region 0.01) could scale
   // an unsafe sum back into safe range, quoting a price derived
   // from already-lost cents.
   if (!Number.isSafeInteger(packCents) || !Number.isSafeInteger(tierCents + packCents)) {
-    return { price_cents: null, purchasable: false, reason: "price_overflow", config_version: config.version, breakdown: null };
+    return { price_cents: null, purchasable: false, reason: "price_overflow", config_version: config.version, breakdown: null, pending_legs: [] as string[], pending_zh: "" };
   }
   // Exact half-cent rounding: both multipliers are hundredth
   // precision, so quote = sum * months*100 * coeff*100 / 10000 in
@@ -623,14 +660,14 @@ export function quoteFlexiblePrice(
   // Safe-integer prices can still overflow when summed/scaled;
   // an unsafe total silently loses cents, so fail closed.
   if (quotedBig > BigInt(Number.MAX_SAFE_INTEGER)) {
-    return { price_cents: null, purchasable: false, reason: "price_overflow", config_version: config.version, breakdown: null };
+    return { price_cents: null, purchasable: false, reason: "price_overflow", config_version: config.version, breakdown: null, pending_legs: [] as string[], pending_zh: "" };
   }
   const quoted = Number(quotedBig);
   // A paid quote must never round down to free: 1 cent in a 0.2
   // region is below the minimum chargeable cent, fail closed
   // instead of quoting 0. Free tier with no packs quotes honest 0.
   if (quoted === 0 && tierCents + packCents > 0) {
-    return { price_cents: null, purchasable: false, reason: "price_below_minimum", config_version: config.version, breakdown: null };
+    return { price_cents: null, purchasable: false, reason: "price_below_minimum", config_version: config.version, breakdown: null, pending_legs: [] as string[], pending_zh: "" };
   }
   return {
     price_cents: quoted,
@@ -645,6 +682,8 @@ export function quoteFlexiblePrice(
       months_paid: monthsPaid,
       region_coefficient: coeff,
     },
+    pending_legs: [] as string[],
+    pending_zh: "",
   };
 }
 

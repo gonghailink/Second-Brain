@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { planCockpitGlassPanel } from "../../src/lib/cockpit-glass-panel-core";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 
 describe("cockpit chamfered glass HUD panel", () => {
   it("cut-corner glass, scan on open, single face", () => {
@@ -32,6 +34,33 @@ describe("cockpit chamfered glass HUD panel", () => {
     expect(p.motion_enabled).toBe(false);
     expect(p.scan.enabled).toBe(false);
     expect(p.glass.blur_px).toBeGreaterThan(0);
+  });
+  it("hologram texture: gradient edge family, never flat", () => {
+    const p = planCockpitGlassPanel({});
+    if (!p.ok) throw new Error("plan failed");
+    expect(p.holo.gradient_edge).toBe(true);
+    expect(p.holo.flat_edge).toBe(false);
+    expect(p.holo.edge_gradient).toContain("#22d3ee");
+    expect(p.holo.edge_gradient).toContain("#818cf8");
+    expect(p.holo.edge_gradient).toContain("#c084fc");
+    expect(p.holo.layered_glass).toBe(true);
+    expect(p.holo.scanlines).toBe(true);
+    expect(p.holo.inner_highlight).toBe(true);
+    expect(p.holo.sheen).toBe(true);
+    expect(p.holo.heading_glow).toBe(true);
+    expect(p.holo.inner_buttons_gradient_border).toBe(true);
+    expect(p.holo.first_paint_css).toBe(true);
+    expect(p.holo.mount_gate).toBe(false);
+    const css = readFileSync(join(process.cwd(), "public/css/main.css"), "utf8");
+    expect(css).toContain(".cockpit-button-panel:not([hidden])");
+    expect(css).toContain("panel-holo-sheen");
+    expect(css).toContain("linear-gradient(135deg,#22d3ee,#818cf8,#c084fc) border-box");
+    const js = readFileSync(join(process.cwd(), "public/js/cockpit-glass-panel.js"), "utf8");
+    expect(js).toContain("r.holo.gradient_edge === true");
+    expect(js).toContain('el.dataset.panelHolo = "gradient_edge"');
+    // Glass client must not flatten bottom-six holo paint.
+    expect(js).not.toContain("btn.style.background = cfg.glass.tint_rgba");
+    expect(js).not.toContain("btn.style.border");
   });
   it("tamper inputs rejected named", () => {
     expect(planCockpitGlassPanel({ density: "earth" as never }))

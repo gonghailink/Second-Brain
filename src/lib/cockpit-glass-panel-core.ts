@@ -70,6 +70,28 @@ export function planCockpitGlassPanel(opts: {
       // Anti-strobe: alpha capped, sweep is a glide.
       max_alpha: 0.9,
     },
+    // Hologram texture, same family as topbar/capsule/
+    // bottom six: gradient edge cyan -> indigo -> purple
+    // (never the old flat single-cyan edge), layered
+    // glass fill + faint scanlines, inner highlight,
+    // slow sheen sweep, glowing headings, gradient-
+    // border inner buttons. Paint only; chamfer/scan/
+    // layout untouched.
+    holo: {
+      gradient_edge: true,
+      edge_gradient:
+        "linear-gradient(135deg,#22d3ee,#818cf8,#c084fc)",
+      flat_edge: false,
+      layered_glass: true,
+      scanlines: true,
+      inner_highlight: true,
+      sheen: true,
+      sheen_ms: lux ? 9000 : 12000,
+      heading_glow: true,
+      inner_buttons_gradient_border: true,
+      first_paint_css: true,
+      mount_gate: false,
+    },
     corner_ticks: {
       enabled: true,
       length_px: lux ? 14 : 10,

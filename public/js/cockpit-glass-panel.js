@@ -22,20 +22,41 @@
       r.scan.max_alpha > 0 && r.scan.max_alpha <= 0.9 &&
       r.scan.open_sweep_ms >= 300 && r.scan.open_sweep_ms <= 2000 &&
       r.touch_target_min_px >= 44 &&
-      typeof r.motion_enabled === "boolean";
+      typeof r.motion_enabled === "boolean" &&
+      r.holo && r.holo.gradient_edge === true &&
+      r.holo.flat_edge === false &&
+      typeof r.holo.edge_gradient === "string" &&
+      r.holo.edge_gradient.indexOf("#22d3ee") >= 0 &&
+      r.holo.edge_gradient.indexOf("#818cf8") >= 0 &&
+      r.holo.edge_gradient.indexOf("#c084fc") >= 0 &&
+      r.holo.layered_glass === true &&
+      r.holo.scanlines === true &&
+      r.holo.inner_highlight === true &&
+      r.holo.sheen === true &&
+      r.holo.heading_glow === true &&
+      r.holo.inner_buttons_gradient_border === true;
   }
   function stylePanel(el, cfg) {
     el.style.clipPath = cfg.clip_path;
-    el.style.background = cfg.glass.tint_rgba;
+    // Gradient edge via padding/border-box layers over
+    // layered glass + scanlines (topbar/capsule family);
+    // chamfer clip-path still cuts the corners.
+    el.style.background =
+      "repeating-linear-gradient(0deg,rgba(165,243,252,.05) 0 1px,transparent 1px 3px) padding-box," +
+      "linear-gradient(180deg,rgba(56,189,248,.16),rgba(99,102,241,.10) 55%," +
+      cfg.glass.tint_rgba + ") padding-box," +
+      cfg.holo.edge_gradient + " border-box";
     el.style.backdropFilter = "blur(" + cfg.glass.blur_px + "px) saturate(" +
       cfg.glass.saturate + ")";
     el.style.webkitBackdropFilter = el.style.backdropFilter;
-    el.style.border = cfg.glass.edge_px + "px solid " + cfg.glass.edge_rgba;
-    el.style.boxShadow = "inset 0 0 24px " + cfg.glass.inner_glow_rgba +
-      ", 0 0 18px rgba(34,211,238,0.22)";
+    el.style.border = cfg.glass.edge_px + "px solid transparent";
+    el.style.boxShadow = "inset 0 1px 0 rgba(224,242,254,.35)," +
+      "inset 0 0 24px " + cfg.glass.inner_glow_rgba +
+      ", 0 0 18px rgba(129,140,248,0.35)";
     el.style.position = "relative";
     el.style.overflow = "hidden";
-    el.dataset.glassPanel = "chamfered";
+    el.dataset.glassPanel = "chamfered_holo";
+    el.dataset.panelHolo = "gradient_edge";
   }
   function scanOnce(doc, el, cfg) {
     if (!cfg.scan.enabled || el.hidden) return;
@@ -81,8 +102,8 @@
       doc.querySelectorAll(cfg.button_selector), function (btn) {
         btn.style.clipPath = cfg.clip_path;
         btn.style.minHeight = cfg.touch_target_min_px + "px";
-        btn.style.background = cfg.glass.tint_rgba;
-        btn.style.border = cfg.glass.edge_px + "px solid " + cfg.glass.edge_rgba;
+        // Paint stays with the bottom-six hologram CSS
+        // (gradient border); no flat tint/edge override.
       });
     return panels.length;
   }

@@ -5600,3 +5600,19 @@ body.cockpit-fullscreen-nav #main-panel{border-left:0;border-right:0}
 .cockpit-panel-buttons>button:focus-visible{outline:2px solid rgba(34,211,238,.85);outline-offset:2px}
 .cockpit-panel-buttons>button[aria-expanded="true"]{background:repeating-linear-gradient(0deg,rgba(165,243,252,.05) 0 1px,transparent 1px 3px) padding-box,linear-gradient(180deg,rgba(14,42,67,.72),rgba(46,16,101,.62)) padding-box,linear-gradient(90deg,#22d3ee,#818cf8,#c084fc) border-box;box-shadow:inset 0 1px 0 rgba(224,242,254,.45),inset 0 0 12px rgba(34,211,238,.35),0 0 16px rgba(129,140,248,.65);color:#e0f2fe;text-shadow:0 0 8px rgba(34,211,238,.6)}
 @media (prefers-reduced-motion:reduce){.cockpit-panel-buttons>button::before{animation:none;background-position:50% 0}}
+/* Expanded column panel hologram texture: gradient edge
+   cyan -> indigo -> purple, layered glass + faint
+   scanlines, inner highlight, slow sheen sweep, glowing
+   headings, gradient-border inner buttons. Same family
+   as topbar/capsule/bottom six; first-paint CSS, never
+   gated on config mount. Paint only: chamfer clip,
+   layout, hidden state untouched; pseudo layers never
+   take touches. price=null. */
+#cockpit-control-room .cockpit-button-panel:not([hidden]){border:1px solid transparent!important;background:repeating-linear-gradient(0deg,rgba(165,243,252,.05) 0 1px,transparent 1px 3px) padding-box,linear-gradient(180deg,rgba(56,189,248,.16),rgba(99,102,241,.10) 55%,rgba(10,32,48,.42)) padding-box,linear-gradient(135deg,#22d3ee,#818cf8,#c084fc) border-box!important;backdrop-filter:blur(14px) saturate(1.6);-webkit-backdrop-filter:blur(14px) saturate(1.6);box-shadow:inset 0 1px 0 rgba(224,242,254,.35),inset 0 0 24px rgba(34,211,238,.18),0 0 18px rgba(129,140,248,.35)!important}
+#cockpit-control-room .cockpit-button-panel:not([hidden])::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,transparent 42%,rgba(165,243,252,.10) 50%,transparent 58%);background-size:250% 100%;background-position:120% 0;animation:panel-holo-sheen 9s ease-in-out infinite}
+@keyframes panel-holo-sheen{0%,55%{background-position:120% 0}85%,100%{background-position:-120% 0}}
+#cockpit-control-room .cockpit-button-panel h2,#cockpit-control-room .cockpit-button-panel h3{background:linear-gradient(90deg,#e0f2fe,#22d3ee 55%,#c084fc);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 6px rgba(34,211,238,.45))}
+#cockpit-control-room .cockpit-button-panel button{border:1px solid transparent;background:repeating-linear-gradient(0deg,rgba(165,243,252,.05) 0 1px,transparent 1px 3px) padding-box,linear-gradient(180deg,rgba(56,189,248,.16),rgba(5,10,24,.42)) padding-box,linear-gradient(90deg,rgba(34,211,238,.65),rgba(192,132,252,.65)) border-box;color:var(--holo-cyan-pale);text-shadow:0 0 8px rgba(34,211,238,.45);box-shadow:inset 0 1px 0 rgba(224,242,254,.3);transition:box-shadow .25s ease,color .25s ease}
+#cockpit-control-room .cockpit-button-panel button:hover{box-shadow:inset 0 1px 0 rgba(224,242,254,.45),0 0 12px rgba(129,140,248,.5);color:#e0f2fe}
+#cockpit-control-room .cockpit-button-panel button:focus-visible{outline:2px solid rgba(34,211,238,.85);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){#cockpit-control-room .cockpit-button-panel:not([hidden])::after{animation:none;background-position:50% 0}}

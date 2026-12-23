@@ -39,6 +39,7 @@
       }
 
       :root {
+        color-scheme: light;
         /* surfaces */
         --bg: #ffffff;
         --bg-card: #ffffff;
@@ -156,6 +157,7 @@
       }
 
       html[data-theme='dark'] {
+        color-scheme: dark;
         --bg: #17181b;
         --bg-card: #1e1f23;
         --bg-tag: #24262b;
@@ -5266,7 +5268,7 @@
 
 .cockpit-sounds{margin-top:6px}.cockpit-sound-toggle{font-size:12px;padding:4px 10px;border-radius:999px;border:1px solid var(--border,#ccc);background:transparent;cursor:pointer}
 
-.cockpit-voice{display:inline-flex}.cockpit-voice-btn{font-size:12px;padding:4px 10px;border-radius:999px;border:1px solid var(--border,#ccc);background:transparent;cursor:pointer;white-space:nowrap}.cockpit-voice-btn.is-listening{border-color:#c0392b;color:#c0392b}.cockpit-voice-btn:disabled{opacity:.55;cursor:not-allowed}
+.cockpit-voice{display:inline-flex}.cockpit-voice-btn{font-size:12px;padding:4px 10px;border-radius:999px;border:1px solid var(--border,#ccc);background:transparent;cursor:pointer;white-space:nowrap}.cockpit-voice-btn.is-listening{border-color:var(--danger);color:var(--danger)}.cockpit-voice-btn:disabled{opacity:.55;cursor:not-allowed}
 
 .cockpit-column-entries{display:flex;flex-wrap:wrap;gap:8px}
 .cockpit-column-entry{display:inline-flex;align-items:center;gap:6px}

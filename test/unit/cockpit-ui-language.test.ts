@@ -124,7 +124,7 @@ describe("offline sync english default (client i18n.js executed)", () => {
 });
 
 describe("nine-language core completion", () => {
-  it("ja/ko/de/fr/es/pt/nl/sv/pl carry all 216 core keys with placeholders", async () => {
+  it("ja/ko/de/fr/es/pt/nl/sv/pl carry all 276 core keys with placeholders", async () => {
     const fs = await import("node:fs");
     const src = fs.readFileSync("public/js/i18n.js", "utf8");
     const grab = (code: string) => {
@@ -140,17 +140,20 @@ describe("nine-language core completion", () => {
       }
       return r;
     };
-    const secs = ["auth","nav","home","recall","menu","common","settingsPanel","status","graph","updateBanner","limits","danger","download","invite","whatsNew"];
+    const secs = ["auth","nav","home","recall","menu","common","settingsPanel","status","graph","updateBanner","limits","danger","download","invite","whatsNew","held","undo","trash"];
     for (const code of ["JA","KO","DE","FR","ES","PT","NL","SV","PL"]) {
       const d = grab(code);
       for (const sec of secs) expect(d[sec], code + "." + sec).toBeTruthy();
       const f = flat(d);
-      expect(Object.keys(f).length, code).toBe(216);
+      expect(Object.keys(f).length, code).toBe(276);
       for (const [k, v] of Object.entries(f)) expect(v.trim().length, code + "." + k).toBeGreaterThan(0);
       expect(f["auth.serverError"]).toContain("{status}");
       expect(f["nav.statusCount.other"]).toContain("{n}");
       expect(f["invite.body"]).toContain("{token}");
       expect(f["limits.bannerWrite"]).toContain("{time}");
+      expect(f["held.banner"]).toContain("{reason}");
+      expect(f["undo.bulkSummary"]).toContain("{total}");
+      expect(f["trash.intro.other"]).toContain("{n}");
     }
   });
 });

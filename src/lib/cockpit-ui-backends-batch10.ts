@@ -48,6 +48,7 @@ import { planCreationCenterFace } from "./membership-creation-center-face-core";
 import { planWorksShelfFace } from "./membership-works-shelf-face-core";
 import { planCockpitStarfield } from "./cockpit-starfield-core";
 import { planCockpitLuxuryFrame } from "./cockpit-luxury-frame-core";
+import { planCockpitOpeningCeremony } from "./cockpit-opening-ceremony-core";
 import {
   DOCUMENT_CREATION_ADVANCED_FEATURE, planDocumentCreation,
 } from "./membership-document-creation-core";
@@ -1788,6 +1789,17 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
           density: (str(args[0], 16) || "luxury") as never,
           motion: args[1] as never,
           reducedMotion: args[2] as never,
+      // Opening ceremony (开舱仪式): login star-map converges
+      // into the tier badge, badge ignites, hatch opens.
+      // Skip always allowed, reduced-motion instant. price=null.
+      cockpit_opening_ceremony: async (...args: unknown[]) => {
+        ctxOf(args);
+        return planCockpitOpeningCeremony({
+          tier: (str(args[0], 16) || "free") as never,
+          admin: args[1] as never,
+          firstLogin: args[2] as never,
+          motion: args[3] as never,
+          reducedMotion: args[4] as never,
         });
       },
 

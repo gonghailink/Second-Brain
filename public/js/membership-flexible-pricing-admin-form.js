@@ -31,6 +31,10 @@
     ["semiannual", "半年付付月数", false, ""],
     ["annual", "年付付月数", false, ""],
   ];
+  var ADDONS = [
+    ["virtual_shop", "虚拟世界店铺月价（美分）"],
+    ["virtual_ads", "广告位月价（美分）"],
+  ];
   var REGIONS = [
     ["developed", "发达国家系数"],
     ["upper_middle", "中等偏上收入系数"],
@@ -75,6 +79,15 @@
     for (var k in c.data_pack_monthly_cents) {
       if (!isPrice(c.data_pack_monthly_cents[k])) return false;
     }
+    // Merchant addon leg: legacy config without the map reads
+    // both price-pending; present map must price-check exact.
+    if (c.addon_monthly_cents !== undefined) {
+      if (!c.addon_monthly_cents || typeof c.addon_monthly_cents !== "object" ||
+          Array.isArray(c.addon_monthly_cents)) return false;
+      for (var a = 0; a < ADDONS.length; a++) {
+        if (!isPrice(c.addon_monthly_cents[ADDONS[a][0]])) return false;
+      }
+    }
     if (!c.region_coefficient) return false;
     for (var m = 0; m < REGIONS.length; m++) {
       var rv = c.region_coefficient[REGIONS[m][0]];
@@ -101,6 +114,11 @@
         fixed: false, fixed_zh: "", kind: "cents",
         value: c.data_pack_monthly_cents[k] });
     });
+    ADDONS.forEach(function (t) {
+      out.push({ field: "addon:" + t[0], label: t[1], fixed: false,
+        fixed_zh: "", kind: "cents",
+        value: (c.addon_monthly_cents || {})[t[0]] ?? null });
+    });
     REGIONS.forEach(function (t) {
       out.push({ field: "region:" + t[0], label: t[1], fixed: false,
         fixed_zh: "", kind: "coefficient", value: c.region_coefficient[t[0]] });
@@ -121,7 +139,7 @@
     if (!validateAdminFace(r)) return "";
     var html = '<form class="flexible-pricing-admin-form" data-config-version="' +
       r.config.version + '">';
-    html += "<p>管理员设定档价/时效折扣/数据包价/地区系数，保存即生效、套餐页读新价，改数值不发版；" +
+    html += "<p>管理员设定档价/时效折扣/数据包价/店铺广告价/地区系数，保存即生效、套餐页读新价，改数值不发版；" +
       esc(r.summary_zh || "价格待定，未开售") + "</p>";
     legs(r).forEach(function (l) {
       html += '<label>' + esc(l.label) +

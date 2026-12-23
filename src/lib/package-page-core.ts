@@ -493,7 +493,10 @@ export function planPackagePage(input: PackagePageInput = {}) {
     // visible in the same words the frontend pins. Invalid
     // config exposes no summary (no fake section).
     addons_summary_zh: plan.config_valid
-      ? `共${planTierPricingTable().addons.length}项附加项 · 另外收费 · 价格待定`
+      ? `共${planTierPricingTable().addons.length}项附加项 · 另外收费 · ${
+          pricing_valid && planTierPricingTable().addons.every(
+            (a) => ((pricing as FlexiblePricingConfig).addon_monthly_cents ?? {})[a.sku] != null)
+            ? "尚未开售" : "价格待定"}`
       : null,
     addons: plan.config_valid
       ? planTierPricingTable().addons.map((a) => ({
@@ -513,9 +516,23 @@ export function planPackagePage(input: PackagePageInput = {}) {
           eligibility_zh: a.eligibility_zh,
           extra_charge: a.extra_charge,
           included_in_tiers: a.included_in_tiers,
+          // Merchant addon price single source: admin-set in
+          // flexible pricing (addon leg, 改数值不发版); unset or
+          // corrupt pricing honestly pending, priced still
+          // 尚未开售 (sellable=0), never purchasable here.
+          configured_monthly_cents: pricing_valid
+            ? ((pricing as FlexiblePricingConfig).addon_monthly_cents ?? {})[a.sku] ?? null
+            : null,
+          price_zh: pricing_valid &&
+              ((pricing as FlexiblePricingConfig).addon_monthly_cents ?? {})[a.sku] != null
+            ? `${((pricing as FlexiblePricingConfig).addon_monthly_cents ?? {})[a.sku]}美分/月（尚未开售）`
+            : "价格待定",
+          order_sku: a.sku,
           price: null,
           purchasable: false as const,
-          cta: { label_zh: "价格待定", disabled: true as const },
+          cta: { label_zh: pricing_valid &&
+              ((pricing as FlexiblePricingConfig).addon_monthly_cents ?? {})[a.sku] != null
+              ? "尚未开售" : "价格待定", disabled: true as const },
         }))
       : [],
     // Data-pack single-buy entry (数据包单独购买, 四档定版):

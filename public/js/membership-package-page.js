@@ -392,12 +392,14 @@
     // Summary mirrors backend derivation from the addon
     // count: a tampered count-in-words fails closed.
     if (r.addons_summary_zh !== (r.config_valid
-      ? "共" + r.addon_count + "项附加项 · 另外收费 · 价格待定" : null)) bad();
+      ? "共" + r.addon_count + "项附加项 · 另外收费 · " +
+        (r.addons.every(function (x) { return x.configured_monthly_cents != null; })
+          ? "尚未开售" : "价格待定") : null)) bad();
     var ADDONS = [
       ["virtual_shop", "虚拟世界店铺", "在虚拟世界开店卖商品", "开店卖商品 · 商家开关单独开通 · 另外收费 · 价格待定", "普通用户可买商品，开店须单独开通商家开关"],
       ["virtual_ads", "广告位", "在虚拟世界投放广告", "投放广告 · 商家开关单独开通 · 另外收费 · 价格待定", "普通用户可买商品，打广告须单独开通商家开关"],
     ];
-    var ADDON_KEYS = "sku,label_zh,description_zh,switch_kind,note_zh,eligibility_zh,extra_charge,included_in_tiers,price,purchasable,cta";
+    var ADDON_KEYS = "sku,label_zh,description_zh,switch_kind,note_zh,eligibility_zh,extra_charge,included_in_tiers,configured_monthly_cents,price_zh,order_sku,price,purchasable,cta";
     r.addons.forEach(function (x, j) {
       // Exact keys: ghost sellable/free/discount or cta extras
       // must fail closed, never ride silently beside price=null.
@@ -413,7 +415,13 @@
           x.switch_kind !== "merchant_paid" ||
           x.note_zh !== ADDONS[j][3] || x.eligibility_zh !== ADDONS[j][4] ||
           x.extra_charge !== true || x.price !== null || x.purchasable !== false ||
-          !x.cta || x.cta.label_zh !== "价格待定" || x.cta.disabled !== true ||
+          x.order_sku !== x.sku ||
+          !(x.configured_monthly_cents === null ||
+            (Number.isSafeInteger(x.configured_monthly_cents) && x.configured_monthly_cents > 0)) ||
+          x.price_zh !== (x.configured_monthly_cents === null ? "价格待定"
+            : x.configured_monthly_cents + "美分/月（尚未开售）") ||
+          !x.cta || x.cta.label_zh !== (x.configured_monthly_cents === null ? "价格待定" : "尚未开售") ||
+          x.cta.disabled !== true ||
           !Array.isArray(x.included_in_tiers) || x.included_in_tiers.length !== 0) bad();
     });
     // Data-pack single-buy list mirrors backend derivation
@@ -495,7 +503,9 @@
         return '<div class="row" data-addon-sku="' + esc(x.sku) + '"><span>' + esc(x.label_zh) + "</span><span>" +
           esc(x.description_zh) + "</span><span>" + esc(x.note_zh) +
           "</span><span>" + esc(x.eligibility_zh) +
-          '</span><button disabled aria-label="' + esc(x.label_zh + " " + x.cta.label_zh) + '">' + esc(x.cta.label_zh) + "</button></div>";
+          "</span><span>" + esc(x.price_zh) +
+          '</span><button disabled aria-label="' + esc(x.label_zh + " " + x.cta.label_zh) +
+          '" data-order-sku="' + esc(x.order_sku) + '">' + esc(x.cta.label_zh) + "</button></div>";
       }).join("");
     var packs = (r.data_packs_heading_zh
       ? '<div class="data-packs-heading">' + esc(r.data_packs_heading_zh) + "</div>" +

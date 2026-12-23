@@ -6,7 +6,7 @@ import { planPackagePage } from "../../src/lib/package-page-core";
 // checks let ghost keys (sellable/free/discount, cta extras)
 // ride silently — page could claim an addon is sellable/free
 // while price=null. Pin exact keys both sides, render sku.
-const ADDON_KEYS = ["sku","label_zh","description_zh","switch_kind","note_zh","eligibility_zh","extra_charge","included_in_tiers","price","purchasable","cta"];
+const ADDON_KEYS = ["sku","label_zh","description_zh","switch_kind","note_zh","eligibility_zh","extra_charge","included_in_tiers","configured_monthly_cents","price_zh","order_sku","price","purchasable","cta"];
 describe("cockpit package page addon exact shape", () => {
   it("addons carry exact keys + rendered data-addon-sku", () => {
     const p: any = planPackagePage();

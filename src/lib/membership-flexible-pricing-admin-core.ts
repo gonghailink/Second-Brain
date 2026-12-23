@@ -109,6 +109,7 @@ function fieldZhOf(field: string): string {
   const [kind, key] = field.split(":");
   return kind === "tier" ? `${TIER_ZH[key as keyof typeof TIER_ZH] ?? "未知档位"}月价`
     : kind === "pack" ? `数据包${key}月价`
+    : kind === "addon" ? `${key === "virtual_shop" ? "虚拟世界店铺" : key === "virtual_ads" ? "广告位" : "未知附加项"}月价`
     : kind === "term" ? `${TERM_ZH[key.replace(/_months_paid$/, "") as keyof typeof TERM_ZH] ?? "未知时效"}付月数`
     : kind === "region" ? `${REGION_PRICING_TIERS.find((t) => t.tier === key)?.label_zh ?? "未知地区"}系数`
     : "未知字段";
@@ -116,7 +117,7 @@ function fieldZhOf(field: string): string {
 function valueZhOf(field: string, v: number | null): string {
   const kind = field.split(":")[0];
   return v === null ? "待定"
-    : kind === "tier" || kind === "pack" ? `${v}美分`
+    : kind === "tier" || kind === "pack" || kind === "addon" ? `${v}美分`
     : String(v);
 }
 function auditLatestZh(config: FlexiblePricingConfig) {
@@ -137,6 +138,8 @@ function face(config: FlexiblePricingConfig, source: "default" | "stored") {
     .filter((t) => config.tier_monthly_cents[t] === null);
   const packEntries = Object.entries(config.data_pack_monthly_cents);
   const pendingPacks = packEntries.filter(([, v]) => v === null).map(([k]) => k);
+  const addonEntries = Object.entries(config.addon_monthly_cents ?? { virtual_shop: null, virtual_ads: null });
+  const pendingAddons = addonEntries.filter(([, v]) => v === null).map(([k]) => k);
   const pendingTerms = (Object.keys(TERM_ZH) as (keyof typeof TERM_ZH)[])
     .filter((t) => config.term_months_paid[t] === null);
   const priced = 3 - pendingTiers.length;
@@ -144,6 +147,7 @@ function face(config: FlexiblePricingConfig, source: "default" | "stored") {
     ...pendingTiers.map((t) => `${TIER_ZH[t]}价格待定`),
     ...pendingTerms.map((t) => `${TERM_ZH[t]}时效待定`),
     ...pendingPacks.map((k) => `数据包${k}价格待定`),
+    ...pendingAddons.map((k) => `${k === "virtual_shop" ? "虚拟世界店铺" : "广告位"}价格待定`),
   ].join(" · ");
   // Pending legs machine list, same naming as the quote face
   // (pending_legs tier:/term:/pack:): the admin face carried
@@ -156,6 +160,7 @@ function face(config: FlexiblePricingConfig, source: "default" | "stored") {
     ...pendingTiers.map((t) => `tier:${t}`),
     ...pendingTerms.map((t) => `term:${t}`),
     ...pendingPacks.map((k) => `pack:${k}`),
+    ...pendingAddons.map((k) => `addon:${k}`),
   ];
   // Priced legs complement, same road as the tier-config
   // backend configured/unconfigured pair: pending legs got a
@@ -171,15 +176,18 @@ function face(config: FlexiblePricingConfig, source: "default" | "stored") {
   const pricedTerms = (Object.keys(TERM_ZH) as (keyof typeof TERM_ZH)[])
     .filter((t) => config.term_months_paid[t] !== null);
   const pricedPacks = packEntries.filter(([, v]) => v !== null).map(([k]) => k);
+  const pricedAddons = addonEntries.filter(([, v]) => v !== null).map(([k]) => k);
   const pricedLegs = [
     ...pricedTiers.map((t) => `tier:${t}`),
     ...pricedTerms.map((t) => `term:${t}`),
     ...pricedPacks.map((k) => `pack:${k}`),
+    ...pricedAddons.map((k) => `addon:${k}`),
   ];
   const pricedZh = [
     ...pricedTiers.map((t) => `${TIER_ZH[t]}已定价`),
     ...pricedTerms.map((t) => `${TERM_ZH[t]}时效已定`),
     ...pricedPacks.map((k) => `数据包${k}已定价`),
+    ...pricedAddons.map((k) => `${k === "virtual_shop" ? "虚拟世界店铺" : "广告位"}已定价`),
   ].join(" · ");
   // Ever/never-changed legs, same road as the tier-config
   // backend ever/never pair: priced/pending name only the
@@ -201,6 +209,7 @@ function face(config: FlexiblePricingConfig, source: "default" | "stored") {
     ...(Object.keys(TIER_ZH) as string[]).map((t) => `tier:${t}`),
     ...(Object.keys(TERM_ZH) as string[]).map((t) => `term:${t}`),
     ...packEntries.map(([k]) => `pack:${k}`),
+    ...addonEntries.map(([k]) => `addon:${k}`),
     ...REGION_PRICING_TIERS.map((t) => `region:${t.tier}`),
   ];
   const everChangedLegs = allLegs.filter((l) => everSet.has(l));
@@ -218,6 +227,10 @@ function face(config: FlexiblePricingConfig, source: "default" | "stored") {
     pending_tier_count: pendingTiers.length,
     priced_pack_count: packEntries.length - pendingPacks.length,
     pending_pack_count: pendingPacks.length,
+    priced_addon_count: addonEntries.length - pendingAddons.length,
+    pending_addon_count: pendingAddons.length,
+    pending_addons: pendingAddons,
+    priced_addons: pricedAddons,
     pending_term_count: pendingTerms.length,
     pending_tiers: pendingTiers,
     pending_terms: pendingTerms,
@@ -242,7 +255,7 @@ function face(config: FlexiblePricingConfig, source: "default" | "stored") {
     summary_zh: (priced === 0
       ? "四档价格待定"
       : `已定价${priced}档`) +
-      `，时效待定${pendingTerms.length}项，数据包待定${pendingPacks.length}个，改数值不发版，未开售`,
+      `，时效待定${pendingTerms.length}项，数据包待定${pendingPacks.length}个，店铺广告待定${pendingAddons.length}项，改数值不发版，未开售`,
     price: null,
     purchasable: false,
     sellable: 0,

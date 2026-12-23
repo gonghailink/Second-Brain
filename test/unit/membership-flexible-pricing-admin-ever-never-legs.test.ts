@@ -34,6 +34,7 @@ describe("灵活定价后台曾改/从未改腿名单单源 (price=null未开售
     expect(b.never_changed_legs).toEqual([
       "tier:entry", "tier:medium", "tier:advanced",
       "term:monthly", "term:quarterly", "term:semiannual", "term:annual",
+      "addon:virtual_shop", "addon:virtual_ads",
       "region:developed", "region:upper_middle",
       "region:lower_middle", "region:low",
     ]);

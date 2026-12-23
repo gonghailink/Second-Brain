@@ -26,6 +26,9 @@ export interface FlexiblePricingConfig {
   version: number;
   tier_monthly_cents: Record<FlexTier, number | null>;
   data_pack_monthly_cents: Record<string, number | null>;
+  // Merchant addon switches (店铺/广告位另外收费): fixed two
+  // keys, admin-set monthly cents, null = price pending.
+  addon_monthly_cents: Record<string, number | null>;
   term_months_paid: Record<FlexTerm, number | null>;
   region_coefficient: Record<string, number>;
   audit: PriceAuditEntry[];
@@ -37,6 +40,7 @@ export function defaultFlexiblePricing(): FlexiblePricingConfig {
     version: 0,
     tier_monthly_cents: { free: 0, entry: null, medium: null, advanced: null },
     data_pack_monthly_cents: {},
+    addon_monthly_cents: { virtual_shop: null, virtual_ads: null },
     term_months_paid: { monthly: 1, quarterly: null, semiannual: null, annual: 10 },
     region_coefficient: Object.fromEntries(
       REGION_PRICING_TIERS.map((t) => [t.tier, t.relative_coefficient]),
@@ -242,9 +246,16 @@ export function validateFlexiblePricingConfig(
   if (!config || typeof config !== "object" || Array.isArray(config)) return bad("config_missing");
   // Top-level shape exact: a ghost key (e.g. purchasable:true smuggled
   // into stored config) or a missing map must never validate.
-  const CONFIG_KEYS = ["version", "tier_monthly_cents", "data_pack_monthly_cents", "term_months_paid", "region_coefficient", "audit", "sellable"];
-  if (Object.keys(config).length !== CONFIG_KEYS.length || !CONFIG_KEYS.every((k) => k in config)) return bad("config_shape_invalid");
-  for (const m of [config.tier_monthly_cents, config.data_pack_monthly_cents, config.term_months_paid, config.region_coefficient]) {
+  const CONFIG_KEYS = ["version", "tier_monthly_cents", "data_pack_monthly_cents", "addon_monthly_cents", "term_months_paid", "region_coefficient", "audit", "sellable"];
+  // Legacy stored config (pre-addon leg) lacks the map: read as
+  // both addons price-pending, never as priced. Any other
+  // missing/ghost key still fails closed.
+  const hasAddon = "addon_monthly_cents" in config;
+  const wantKeys = hasAddon ? CONFIG_KEYS : CONFIG_KEYS.filter((k) => k !== "addon_monthly_cents");
+  if (Object.keys(config).length !== wantKeys.length || !wantKeys.every((k) => k in config)) return bad("config_shape_invalid");
+  const addonMap: Record<string, number | null> = hasAddon
+    ? config.addon_monthly_cents : { virtual_shop: null, virtual_ads: null };
+  for (const m of [config.tier_monthly_cents, config.data_pack_monthly_cents, addonMap, config.term_months_paid, config.region_coefficient]) {
     if (!m || typeof m !== "object" || Array.isArray(m)) return bad("config_shape_invalid");
   }
   const nowMs = resolveNowMs(now);
@@ -284,6 +295,10 @@ export function validateFlexiblePricingConfig(
   for (const v of Object.values(config.data_pack_monthly_cents ?? {})) {
     if (v !== null && (!Number.isSafeInteger(v) || (v as number) <= 0)) return bad("pack_price_invalid");
   }
+  if (Object.keys(addonMap).sort().join(",") !== "virtual_ads,virtual_shop") return bad("addon_price_invalid");
+  for (const v of Object.values(addonMap)) {
+    if (v !== null && (!Number.isSafeInteger(v) || (v as number) <= 0)) return bad("addon_price_invalid");
+  }
   for (const term of TERMS) {
     const v = config.term_months_paid?.[term as FlexTerm];
     if (v !== null && (!isHundredth(v) || !(v > 0) || v > TERM_MONTHS[term as FlexTerm])) return bad("term_discount_invalid");
@@ -314,6 +329,12 @@ export function validateFlexiblePricingConfig(
       if (value !== null && (!Number.isSafeInteger(value) || value <= 0)) return null;
       const old = ownKey(replay.data_pack_monthly_cents, key) ? replay.data_pack_monthly_cents[key] : null;
       replay.data_pack_monthly_cents[key] = value;
+      return { old };
+    }
+    if (kind === "addon" && (key === "virtual_shop" || key === "virtual_ads")) {
+      if (value !== null && (!Number.isSafeInteger(value) || value <= 0)) return null;
+      const old = replay.addon_monthly_cents[key];
+      replay.addon_monthly_cents[key] = value;
       return { old };
     }
     if (kind === "term" && key?.endsWith("_months_paid") && TERMS.includes(key.slice(0, -12))) {
@@ -357,6 +378,7 @@ export function validateFlexiblePricingConfig(
   if (
     !sameMap(replay.tier_monthly_cents, config.tier_monthly_cents) ||
     !sameMap(replay.data_pack_monthly_cents, config.data_pack_monthly_cents ?? {}) ||
+    !sameMap(replay.addon_monthly_cents, addonMap) ||
     !sameMap(replay.term_months_paid, config.term_months_paid) ||
     !sameMap(replay.region_coefficient, config.region_coefficient ?? {})
   ) return bad("audit_replay_mismatch");
@@ -386,6 +408,11 @@ function applyPriceField(
     if (v !== null && (!Number.isSafeInteger(v) || v <= 0)) return { ok: false, reason: "invalid_price" };
     old = ownKey(next.data_pack_monthly_cents, key) ? next.data_pack_monthly_cents[key] : null;
     next.data_pack_monthly_cents[key] = v;
+  } else if (kind === "addon" && (key === "virtual_shop" || key === "virtual_ads")) {
+    if (v !== null && (!Number.isSafeInteger(v) || v <= 0)) return { ok: false, reason: "invalid_price" };
+    if (!next.addon_monthly_cents) next.addon_monthly_cents = { virtual_shop: null, virtual_ads: null };
+    old = next.addon_monthly_cents[key];
+    next.addon_monthly_cents[key] = v;
   } else if (kind === "term" && key?.endsWith("_months_paid") && TERMS.includes(key.slice(0, -12))) {
     const term = key.slice(0, -12) as FlexTerm;
     if (v !== null && (!isHundredth(v) || !(v > 0) || v > TERM_MONTHS[term])) return { ok: false, reason: "invalid_term_discount" };

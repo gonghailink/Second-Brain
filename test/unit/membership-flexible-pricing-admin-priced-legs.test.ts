@@ -33,7 +33,7 @@ describe("灵活定价后台已定价腿机器名单单源 (price=null未开售)
     expect(b.priced_packs).toEqual([]);
     expect(b.priced_legs).toEqual(["term:monthly", "term:annual"]);
     expect(b.priced_leg_count).toBe(2);
-    expect(b.priced_leg_count + b.pending_leg_count).toBe(7);
+    expect(b.priced_leg_count + b.pending_leg_count).toBe(9);
     expect(b.priced_zh).toContain("月付");
     expect(b.price).toBeNull();
     expect(b.purchasable).toBe(false);

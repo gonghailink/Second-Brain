@@ -14,7 +14,7 @@ import { planPriceFeel } from "./price-feel-core";
 import { planTierAccess } from "./tier-access-core";
 import { planStorageStickiness } from "./storage-stickiness-core";
 import { planPriceAnchor } from "./price-anchor-core";
-import { planVirtualShopAds } from "./virtual-shop-ads-core";
+import { planVirtualShopAds, planMerchantGrant, merchantFeatureOfSku } from "./virtual-shop-ads-core";
 import { planMatrixGroupChat } from "./matrix-group-chat-core";
 import { planTierPricingTable } from "./tier-pricing-table-core";
 import { planTierConfigFace } from "./membership-tier-config-face-core";
@@ -789,6 +789,46 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
             };
           }
           return packReject("sellable_off", "ORDER_NOT_SELLABLE", "该数据包暂未开放购买", cents);
+        }
+        // Merchant shop/ads order gate (店铺/广告位付费开关):
+        // ordinary buy stays basic/free; opening a shop or
+        // advertising is an extra-charge addon whose monthly
+        // price is admin-set in flexible pricing (addon leg).
+        // Unset price honest ORDER_PRICE_PENDING, already-open
+        // switch ORDER_ALREADY_OWNED, fresh-pending dedup, and
+        // priced still ORDER_NOT_SELLABLE — sellable=0 until
+        // 掌舵人 opens payment. No order row lands here.
+        if (merchantFeatureOfSku(sku)) {
+          const mReject = (reason: string, code: string, message: string, cents: number | null) => ({
+            ...reject(reason, code, message),
+            feature: sku, configured_monthly_cents: cents, sellable: 0,
+          });
+          const { config: pricing } = await resolveFlexiblePricing(env.DB);
+          if (!pricing) {
+            return mReject("pricing_config_invalid", "ORDER_CONFIG_INVALID", "定价配置无效，暂不可下单", null);
+          }
+          const cents = (pricing.addon_monthly_cents ?? {})[sku] ?? null;
+          if (cents == null) {
+            return mReject("price_null_not_purchasable", "ORDER_PRICE_PENDING", "价格待定，暂不可下单", null);
+          }
+          if (session.role !== "admin") {
+            const latest = await latestEntitlement(session.userId, sku);
+            if (canUseVerdict(session, sku, latest).allowed === true) {
+              return mReject("already_owned", "ORDER_ALREADY_OWNED", "已开通，无需重复下单", cents);
+            }
+          }
+          const existingM = (await freshPendingBySku(session.userId)).get(sku);
+          if (existingM) {
+            return {
+              ok: true, duplicate: true, duplicate_reason: "pending_exists",
+              code: "ORDER_PENDING_EXISTS", message: "已有待支付订单，不重复下单",
+              sku, feature: sku, configured_monthly_cents: cents, sellable: 0,
+              purchasable: false, order_id: existingM.id, status: "pending",
+              pending_expires_at: existingM.created_at + PENDING_ORDER_TTL_MS,
+              price: null,
+            };
+          }
+          return mReject("sellable_off", "ORDER_NOT_SELLABLE", "该商家开关暂未开放购买", cents);
         }
         if (sku.startsWith("tier:")) {
           const tier = sku.slice(5);
@@ -2029,6 +2069,53 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
           });
           return {
             ok: true, duplicate: false, order_id: orderId, sku, pack: packKey,
+            status: "fulfilled", grant: { feature: plan.feature, expires_at: plan.expires_at, term_months: plan.term_months, extends_existing: plan.extends_existing },
+            grant_event_id: grantEventId, event_id: eventId, sellable: 0, price: null,
+          };
+        }
+        // Merchant shop/ads paid fulfilment: same road as the
+        // data-pack grant — addon price unset refuses with no
+        // grant and the order stays pending (不假履约); priced
+        // grants the switch entitlement (extends live expiry),
+        // repeat paid is duplicate via status, refund revokes
+        // via the ADVANCED-feature revoke above.
+        const merchantFeature = merchantFeatureOfSku(sku);
+        if (merchantFeature) {
+          const { config: pricing } = await resolveFlexiblePricing(env.DB);
+          if (!pricing) {
+            return { ok: false, reason: "pricing_config_invalid", code: "ORDER_CONFIG_INVALID", message: "定价配置无效，不履约", order_id: orderId, sku, status: "pending", price: null };
+          }
+          const existing = await latestEntitlement(order.user_id, merchantFeature);
+          const plan = planMerchantGrant({
+            sku,
+            configuredMonthlyCents: (pricing.addon_monthly_cents ?? {})[merchantFeature] ?? null,
+            termMonths: args[2] === undefined ? undefined : args[2],
+            nowMs: Date.now(),
+            existingExpiresAt: existing?.payload.action === "grant" ? existing.payload.expires_at : null,
+          });
+          if (!plan.ok) {
+            const code = plan.reason === "price_pending_no_grant" ? "ORDER_PRICE_PENDING" : "ORDER_GRANT_INVALID";
+            return { ok: false, reason: plan.reason, code, message: "价格待定，不授予商家开关", order_id: orderId, sku, feature: merchantFeature, status: "pending", grant: null, price: null };
+          }
+          const upd = await db
+            .prepare(`UPDATE membership_orders SET status = 'fulfilled' WHERE id = ? AND status = 'pending'`)
+            .bind(orderId)
+            .run();
+          if ((upd as { meta?: { changes?: number } }).meta?.changes === 0) {
+            return { ok: false, duplicate: true, reason: "order_not_payable", code: "ORDER_NOT_PAYABLE", message: "该订单已生效或已结束，不可支付", order_id: orderId, sku, price: null };
+          }
+          const grantEventId = await writeEvent(session.userId, order.user_id, "", "membership_entitlement_set", {
+            feature: plan.feature, action: "grant", expires_at: plan.expires_at,
+            quota: null, source: "merchant_paid", order_id: orderId,
+            term_months: plan.term_months,
+            configured_monthly_cents: plan.configured_monthly_cents, price: null,
+          });
+          const eventId = await writeEvent(session.userId, order.user_id, "", "membership_order_fulfilled", {
+            order_id: orderId, sku, feature: plan.feature,
+            expires_at: plan.expires_at, extends_existing: plan.extends_existing, price: null,
+          });
+          return {
+            ok: true, duplicate: false, order_id: orderId, sku,
             status: "fulfilled", grant: { feature: plan.feature, expires_at: plan.expires_at, term_months: plan.term_months, extends_existing: plan.extends_existing },
             grant_event_id: grantEventId, event_id: eventId, sellable: 0, price: null,
           };

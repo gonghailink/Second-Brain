@@ -34,10 +34,11 @@ describe("灵活定价后台待定腿机器名单单源 (price=null未开售)", 
     expect(b.pending_legs).toEqual([
       "tier:entry", "tier:medium", "tier:advanced",
       "term:quarterly", "term:semiannual",
+      "addon:virtual_shop", "addon:virtual_ads",
     ]);
-    expect(b.pending_leg_count).toBe(5);
+    expect(b.pending_leg_count).toBe(7);
     expect(b.pending_leg_count).toBe(
-      b.pending_tier_count + b.pending_term_count + b.pending_pack_count,
+      b.pending_tier_count + b.pending_term_count + b.pending_pack_count + b.pending_addon_count,
     );
     expect(b.price).toBeNull();
     expect(b.purchasable).toBe(false);
@@ -68,8 +69,8 @@ describe("灵活定价后台待定腿机器名单单源 (price=null未开售)", 
     expect(b.pending_tiers).toEqual([]);
     expect(b.pending_terms).toEqual([]);
     expect(b.pending_packs).toEqual(["energy"]);
-    expect(b.pending_legs).toEqual(["pack:energy"]);
-    expect(b.pending_leg_count).toBe(1);
+    expect(b.pending_legs).toEqual(["pack:energy", "addon:virtual_shop", "addon:virtual_ads"]);
+    expect(b.pending_leg_count).toBe(3);
     expect(b.pending_zh).toContain("energy");
   });
 
@@ -82,6 +83,8 @@ describe("灵活定价后台待定腿机器名单单源 (price=null未开售)", 
         { field: "tier:advanced", price_cents: 3000 },
         { field: "term:quarterly_months_paid", price_cents: 2.85 },
         { field: "term:semiannual_months_paid", price_cents: 5.4 },
+        { field: "addon:virtual_shop", price_cents: 2000 },
+        { field: "addon:virtual_ads", price_cents: 1000 },
       ],
     });
     if (!r0.ok) throw new Error(r0.reason);

@@ -51,3 +51,50 @@ export function planVirtualShopAds(input: {
     purchasable: false,
   };
 }
+
+// Merchant grant plan (店铺/广告付费授予): mirrors the data-pack
+// grant road — price gate first (unset addon price never grants,
+// 不假履约), term 1..12 months, renewal extends a still-live
+// expiry and never shortens. The mother writes the same
+// insert-only membership_entitlement_set truth can_use reads
+// (feature virtual_shop/virtual_ads, action grant, expires_at);
+// refund revoke already rides that truth. Buy stays basic/free
+// and is never a grant sku.
+export function merchantFeatureOfSku(sku: unknown): string | null {
+  return sku === VIRTUAL_SHOP_FEATURE || sku === VIRTUAL_ADS_FEATURE ? sku : null;
+}
+function addMonthsUtc(ms: number, months: number): number {
+  const d = new Date(ms);
+  const day = d.getUTCDate();
+  d.setUTCDate(1);
+  d.setUTCMonth(d.getUTCMonth() + months);
+  const last = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate();
+  d.setUTCDate(Math.min(day, last));
+  return d.getTime();
+}
+export type MerchantGrantPlan =
+  | { ok: false; reason: string }
+  | { ok: true; feature: string; term_months: number;
+      configured_monthly_cents: number; starts_at: number;
+      expires_at: number; extends_existing: boolean };
+export function planMerchantGrant(input: {
+  sku: unknown; configuredMonthlyCents: unknown;
+  termMonths?: unknown; nowMs: number; existingExpiresAt?: unknown;
+}): MerchantGrantPlan {
+  const feature = merchantFeatureOfSku(input.sku);
+  if (!feature) return { ok: false, reason: "unknown_merchant_sku" };
+  const cents = input.configuredMonthlyCents;
+  if (cents === null || cents === undefined) return { ok: false, reason: "price_pending_no_grant" };
+  if (!Number.isSafeInteger(cents) || (cents as number) <= 0) return { ok: false, reason: "price_invalid_no_grant" };
+  const term = input.termMonths === undefined ? 1 : input.termMonths;
+  if (!Number.isSafeInteger(term) || (term as number) < 1 || (term as number) > 12) return { ok: false, reason: "term_months_invalid" };
+  if (!Number.isFinite(input.nowMs) || input.nowMs <= 0) return { ok: false, reason: "now_invalid" };
+  const existing = typeof input.existingExpiresAt === "number" &&
+    Number.isFinite(input.existingExpiresAt) && input.existingExpiresAt > input.nowMs
+    ? input.existingExpiresAt : null;
+  const starts = existing ?? input.nowMs;
+  return { ok: true, feature, term_months: term as number,
+    configured_monthly_cents: cents as number, starts_at: starts,
+    expires_at: addMonthsUtc(starts, term as number),
+    extends_existing: existing !== null };
+}

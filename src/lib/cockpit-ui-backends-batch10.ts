@@ -33,6 +33,7 @@ import { planPackageRevenueAudit } from "./package-revenue-audit-core";
 import { planIncomeAllocationAcceptance } from "./income-allocation-acceptance-core";
 import { planRevenueAllocationTotal } from "./revenue-allocation-total-core";
 import { planRevenueTotalAcceptance } from "./revenue-total-acceptance-core";
+import { planRevenueTrueClose } from "./revenue-true-close-core";
 import { planRevenueLedgerAcceptance } from "./revenue-ledger-acceptance-core";
 import { planRevenueFinalAcceptance } from "./revenue-final-acceptance-core";
 import { planPackageCopyAcceptance } from "./package-copy-acceptance-core";
@@ -991,6 +992,12 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
       revenue_total_acceptance: async (...args: unknown[]) => {
         ctxOf(args);
         return planRevenueTotalAcceptance();
+      },
+      // Revenue true close: allocation derived from ledger totals,
+      // six faces same book. Read-only, price=null.
+      revenue_true_close: async (...args: unknown[]) => {
+        ctxOf(args);
+        return planRevenueTrueClose();
       },
       revenue_ledger_acceptance: async (...args: unknown[]) => {
         ctxOf(args);

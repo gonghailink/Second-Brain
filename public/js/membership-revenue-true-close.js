@@ -1,0 +1,37 @@
+// Revenue-true-close client: renders 收入真判定收尾. Bad payload throws.
+(function () {
+  "use strict";
+  function validateRevenueTrueClose(r) {
+    if (!r || r.ok !== true || r.price !== null || r.purchasable !== false) throw new Error("bad_revenue_true_close_response");
+    if (r.accepted !== true || r.sellable !== 0 || r.transactions !== 0 || r.cost_exposed !== false) throw new Error("bad_revenue_true_close_response");
+    var fv = r.face_verdicts;
+    if (!fv || Object.keys(fv).length !== 6 || Object.keys(fv).some(function (k) { return fv[k] !== true; })) throw new Error("bad_revenue_true_close_response");
+    if (!r.derived_allocation || r.derived_allocation.cashout_units !== 0) throw new Error("bad_revenue_true_close_response");
+    if (!Array.isArray(r.pending) || r.pending.indexOf("final_price") < 0) throw new Error("bad_revenue_true_close_response");
+    return r;
+  }
+  function renderRevenueTrueClose(r) {
+    validateRevenueTrueClose(r);
+    return '<div class="revenue-true-close"><h3>收入真判定收尾</h3>' +
+      "<p>分配数从总账同数派生, 总账/收尾/核查/分配/分配总核/总核六面同账真判定: " +
+      "递延未来钱不分配, 平台60-70, 生存优先不套现, 价格待定</p></div>";
+  }
+  async function mount(el, msgEl, fetchFn) {
+    try {
+      var res = await (fetchFn || fetch)("/cockpit/api/call", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ column: "membership-switch", method: "revenue_true_close", args: [] }) });
+      var j = await res.json();
+      if (!j.ok) throw new Error(j.reason || res.status);
+      el.innerHTML = renderRevenueTrueClose(j.result);
+      if (msgEl) msgEl.textContent = "";
+    } catch (e) { if (msgEl) msgEl.textContent = "收入真判定收尾暂不可用"; }
+  }
+  var api = { validateRevenueTrueClose: validateRevenueTrueClose, renderRevenueTrueClose: renderRevenueTrueClose, mount: mount };
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  if (typeof window !== "undefined") {
+    window.MembershipRevenueTrueClose = api;
+    document.addEventListener("DOMContentLoaded", function () {
+      var el = document.getElementById("cockpit-membership-revenue-true-close");
+      if (el) mount(el, document.getElementById("cockpit-membership-revenue-true-close-msg"));
+    });
+  }
+})();

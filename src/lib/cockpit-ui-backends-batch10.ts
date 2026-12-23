@@ -332,6 +332,24 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
 
   return {
     "membership-switch": {
+      // Self-named registry face (whitelist gap caught by the
+      // cockpit final acceptance reconciliation 2026-12-23:
+      // 119/120 injected). Read-only switch registry summary,
+      // session-scoped, no DB read, price=null.
+      "membership-switch": async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        return {
+          ok: true,
+          registry: "membership_switches",
+          role: session.role,
+          admin_direct: session.role === "admin",
+          basic_features: [...MEMBERSHIP_BASIC_FEATURES],
+          advanced_features: [...MEMBERSHIP_ADVANCED_FEATURES],
+          price: null,
+          purchasable: false,
+        };
+      },
+
       can_use: async (...args: unknown[]) => {
         const { session } = ctxOf(args);
         const feature = str(args[0]);

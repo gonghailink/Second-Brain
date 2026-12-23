@@ -40,6 +40,7 @@ import {
   setChartPref,
 } from "./chart-pref-core";
 import { checkAdminSuperset } from "./admin-superset-core";
+import { planCockpitFinalAcceptance } from "./cockpit-final-acceptance-core";
 import { buildCockpitBackendsBatch11 } from "./cockpit-ui-backends-batch11";
 import { fetchWeather } from "./weather-core";
 import { fetchChartSource } from "./chart-source-fetch-core";
@@ -555,6 +556,14 @@ export function buildCockpitBackends(env: Env): UiBackends {
         role: session.role,
         price: null,
       };
+    };
+    // Cockpit FINAL acceptance 驾驶舱最终验收 (2026-12-23): one
+    // verdict over the assembled backends above (superset
+    // reconciliation included, so a missing injection flips
+    // aligned=false). Read-only, price=null, deployed=false.
+    backends["admin-superset"].cockpit_final_acceptance = async (...args: unknown[]) => {
+      ctxOf(args);
+      return planCockpitFinalAcceptance(backends);
     };
   }
   return backends;

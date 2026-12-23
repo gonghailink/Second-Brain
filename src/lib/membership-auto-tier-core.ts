@@ -320,6 +320,17 @@ export function planAutoTier(input: {
     export_allowed: true,
     data_deleted: false,
     order_ref,
+    // Payment backing derived in-core: a verified payment with
+    // no order ref opens switches with no audit link to the
+    // money event — consumers must see that, not infer it from
+    // order_ref alone. Refund linkage is not new payment.
+    payment_verified: input.event === "payment_succeeded" || input.event === "renew",
+    order_linked: order_ref !== null,
+    payment_backing_zh:
+      input.event === "payment_succeeded" || input.event === "renew"
+        ? order_ref !== null ? "付款已核验·订单已关联" : "付款已核验·未关联订单"
+        : input.event === "refund" && order_ref !== null
+          ? "退款关联原订单·无新付款" : "无付款背书",
     term_months,
     previous_expires_at,
     new_expires_at,

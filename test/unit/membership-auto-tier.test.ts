@@ -436,3 +436,28 @@ describe("membership auto tier upgrade honoured previous term", () => {
     expect(r.ok && r.upgrade_added_days).toBeNull();
   });
 });
+
+describe("membership auto tier payment backing exposure", () => {
+  it("derives verified/linked backing so unlinked verified payments are visible", () => {
+    const linked = planAutoTier({ event: "payment_succeeded", userId: "usr-abc123", currentTier: "free", targetTier: "entry", paymentVerified: true, orderRef: "ord-1" });
+    expect(linked.ok).toBe(true); if (!linked.ok) return;
+    expect(linked.payment_verified).toBe(true);
+    expect(linked.order_linked).toBe(true);
+    expect(linked.payment_backing_zh).toBe("付款已核验·订单已关联");
+    const unlinked = planAutoTier({ event: "renew", userId: "usr-abc123", currentTier: "medium", targetTier: "medium", paymentVerified: true });
+    expect(unlinked.ok).toBe(true); if (!unlinked.ok) return;
+    expect(unlinked.payment_verified).toBe(true);
+    expect(unlinked.order_linked).toBe(false);
+    expect(unlinked.payment_backing_zh).toBe("付款已核验·未关联订单");
+    const refund = planAutoTier({ event: "refund", userId: "usr-abc123", currentTier: "entry", orderRef: "ord-1" });
+    expect(refund.ok).toBe(true); if (!refund.ok) return;
+    expect(refund.payment_verified).toBe(false);
+    expect(refund.order_linked).toBe(true);
+    expect(refund.payment_backing_zh).toBe("退款关联原订单·无新付款");
+    const reg = planAutoTier({ event: "register", userId: "usr-abc123" });
+    expect(reg.ok).toBe(true); if (!reg.ok) return;
+    expect(reg.payment_verified).toBe(false);
+    expect(reg.order_linked).toBe(false);
+    expect(reg.payment_backing_zh).toBe("无付款背书");
+  });
+});

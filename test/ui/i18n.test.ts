@@ -448,8 +448,6 @@ describe("dashboard i18n", () => {
   // reaching for it because a translation has not been written yet, the answer is
   // to write the translation.
   const IDENTICAL_BY_DESIGN = [
-    // PROPER NOUN
-    "auth.brand",
     // ACCEPTED ITALIAN LOANWORD — used unchanged in everyday Italian, not a
     // proper noun.
     "nav.team",
@@ -473,7 +471,7 @@ describe("dashboard i18n", () => {
     // between them, nothing to translate.
     "aiChanges.group",
     // PROPER NOUN — "Worker" names the Cloudflare Worker component; kept
-    // unchanged in Italian same as "Second Brain" (auth.brand) above.
+    // unchanged in Italian.
     "board.railVersion",
   ].sort();
 

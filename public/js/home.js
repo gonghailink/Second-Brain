@@ -273,7 +273,11 @@ function onHomeInput(el) {
 /** The override. Locks the mode so the next keystroke does not undo the choice. */
 function toggleHomeMode() {
   homeModeLocked = true
-  applyHomeMode(homeMode === 'ask' ? 'remember' : homeMode === 'remember' ? 'operate' : 'ask')
+  // Manual override is binary ask/remember (the button's own title).
+  // 'operate' is detection-only: cycling into it by hand would trap a
+  // non-whitelisted sentence in a mode that executes nothing. Toggling
+  // away from a detected operate vetoes execution into ask.
+  applyHomeMode(homeMode === 'ask' ? 'remember' : 'ask')
 }
 
 /**

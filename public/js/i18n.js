@@ -5,7 +5,6 @@ const SB_LOCALE_KEY = 'sb-locale'
 
 const I18N_EN = {
   auth: {
-    brand: 'Second Brain',
     subtitle:
       'Enter your Bearer token to connect to your personal memory layer. This is the password you chose when you set up Second Brain.',
     tokenPlaceholder: 'Bearer token (your setup password)',
@@ -1430,7 +1429,6 @@ const I18N_EN = {
 
 const I18N_IT = {
   auth: {
-    brand: 'Second Brain',
     subtitle:
       'Inserisci il token di accesso per collegarti al tuo livello di memoria personale. È la password scelta durante la configurazione di Second Brain.',
     tokenPlaceholder: 'Token di accesso (la password di setup)',

@@ -157,9 +157,20 @@ export async function handleAnnounceRoutes(
   // share one bucket so rotating tiers cannot multiply it. A braked
   // poke advances no watermark, so the next scheduled poke still
   // announces everything pending.
+  // Firewall (registry: expensive-read brake): ?tier= was never
+  // validated — anything not exactly "dg" silently coerced to "rt",
+  // so a garbage tier burned the brake, a watermark KV read and the
+  // entry_events scan (and could publish + advance the rt watermark)
+  // for a no-work call. The connections type and recall kind faces
+  // were sealed for the same shape; an explicit unknown tier 400s
+  // before the brake, an absent tier keeps the rt default.
+  const tierParam = url.searchParams.get("tier");
+  if (tierParam !== null && tierParam !== "rt" && tierParam !== "dg") {
+    return json({ ok: false, error: 'tier must be "rt" or "dg"' }, 400);
+  }
   if (!checkAnnounceBrake(auth.userId)) return expensiveReadDenyResponse();
 
-  const tier = url.searchParams.get("tier") === "dg" ? "dg" : "rt";
+  const tier = tierParam === "dg" ? "dg" : "rt";
   const priority = tier === "rt" ? RT_PRIORITY : DG_PRIORITY;
 
   const wm = await loadWm(env);

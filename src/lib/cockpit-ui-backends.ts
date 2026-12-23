@@ -51,6 +51,7 @@ import { planMembershipClose } from "./membership-close-core";
 import { planMothershipClose } from "./mothership-close-core";
 import { planAllDevelopmentClose } from "./all-development-close-core";
 import { planCockpitClosingStageAcceptance } from "./cockpit-closing-stage-acceptance-core";
+import { planCockpitCloseTotalAcceptance } from "./cockpit-close-total-acceptance-core";
 import { planCockpitMembershipFinalAcceptance } from "./cockpit-membership-final-acceptance-core";
 import { planDeployTotalAcceptance } from "./deploy-total-acceptance-core";
 import { planMothershipFinalAcceptance } from "./mothership-final-acceptance-core";
@@ -659,6 +660,13 @@ export function buildCockpitBackends(env: Env): UiBackends {
     backends["admin-superset"].membership_cockpit_close_check = async (...args: unknown[]) => {
       ctxOf(args);
       return planMembershipCockpitCloseCheck(backends);
+    };
+    // Cockpit close-total acceptance 收尾总验收 (2026-12-23):
+    // closing-stage + mothership-final + package-close one total
+    // verdict. Read-only, price=null, deployed=false.
+    backends["admin-superset"].cockpit_close_total_acceptance = async (...args: unknown[]) => {
+      ctxOf(args);
+      return planCockpitCloseTotalAcceptance(backends);
     };
   }
   // Progress record acceptance 进展记录验收 (2026-12-23): one

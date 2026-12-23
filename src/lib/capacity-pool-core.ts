@@ -195,6 +195,15 @@ export function meterCapacityPool(input: {
     runner_up_used_bytes: used === 0 ? null : sortedUsed[1],
     dominant_margin_share_of_used:
       used === 0 ? null : (sortedUsed[0] - sortedUsed[1]) / used,
+    // Leading the runner-up is not a majority: expose the rest
+    // combined (every non-dominant tier, tied peers included),
+    // the signed margin against it, and whether the dominant
+    // tier exceeds it. Empty pool nulls, never fake 0/false.
+    non_dominant_used_bytes: used === 0 ? null : used - sortedUsed[0],
+    dominant_margin_vs_rest_bytes:
+      used === 0 ? null : sortedUsed[0] - (used - sortedUsed[0]),
+    dominant_exceeds_rest:
+      used === 0 ? null : sortedUsed[0] > used - sortedUsed[0],
     repo_headroom: Math.max(POOL_MAX_REPOS - repoCount, 0),
     logical_vs_pool_ratio:
       logicalCommitted !== null ? logicalCommitted / POOL_FREE_BYTES : null,

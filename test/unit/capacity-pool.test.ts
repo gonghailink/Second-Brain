@@ -167,3 +167,28 @@ describe("capacity dominant margin runner-up named (price=null, not deployed)", 
     expect(empty.price).toBeNull();
   });
 });
+
+describe("capacity dominant vs rest combined (price=null, not deployed)", () => {
+  it("lead over runner-up is not majority: rest/margin-vs-rest/exceeds; empty null", () => {
+    const solo = meterCapacityPool({ repos: [
+      { tier: "free", usedBytes: MiB }, { tier: "expanded", usedBytes: 8 * MiB },
+      { tier: "admin", usedBytes: 3 * MiB },
+    ], opsUsedToday: 0 }) as any;
+    expect(solo.non_dominant_used_bytes).toBe(4 * MiB);
+    expect(solo.dominant_margin_vs_rest_bytes).toBe(4 * MiB);
+    expect(solo.dominant_exceeds_rest).toBe(true);
+    const plurality = meterCapacityPool({ repos: [
+      { tier: "free", usedBytes: 4 * MiB }, { tier: "expanded", usedBytes: 3 * MiB },
+      { tier: "admin", usedBytes: 3 * MiB },
+    ], opsUsedToday: 0 }) as any;
+    expect(plurality.dominant_margin_bytes).toBe(MiB);
+    expect(plurality.non_dominant_used_bytes).toBe(6 * MiB);
+    expect(plurality.dominant_margin_vs_rest_bytes).toBe(-2 * MiB);
+    expect(plurality.dominant_exceeds_rest).toBe(false);
+    const empty = meterCapacityPool({ repos: [], opsUsedToday: 0 }) as any;
+    expect(empty.non_dominant_used_bytes).toBeNull();
+    expect(empty.dominant_margin_vs_rest_bytes).toBeNull();
+    expect(empty.dominant_exceeds_rest).toBeNull();
+    expect(empty.price).toBeNull();
+  });
+});

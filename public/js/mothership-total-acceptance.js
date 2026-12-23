@@ -25,18 +25,24 @@
     return zhText(m, "网络或服务异常，请稍后重试");
   }
   function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
+  function zhText(m,fallback){var s=String(m==null?"":m).replace(/\bbad_[a-z0-9_]+\b/g," ").replace(/\b[A-Z][A-Z0-9_]{2,}\b/g," ").replace(/fail-closed/gi," ").replace(/\s+/g," ").replace(/^[\s:：,，;；-]+|[\s:：,，;；-]+$/g,"").trim();if(/[\u4e00-\u9fff]/.test(s))return s.slice(0,120);return fallback;}
+  function zhError(e){var m=e&&e.message?String(e.message):"";if(m==="bad_mothership_total_acceptance_response")return "母舰验收总核数据异常，已拦截显示，请稍后重试";return zhText(m,"网络或服务异常，请稍后重试");}
+  var FACES=["mothership_acceptance_closeout","all_development_acceptance","membership_cockpit_close_check","membership_close","revenue_renewal_ledger","revenue_same_ledger"];
+  var CHECK_ZH={closeout_pass:"母舰收尾核",all_development_acceptance_pass:"全部开发验收核",membership_cockpit_wired:"会员驾驶舱接线核",membership_close_pass:"会员收尾核",revenue_renewal_ledger_monthly:"收入续费逐月核",revenue_same_ledger_monthly:"收入同账逐月核",revenue_monthly_rows_reverified:"收入逐行复核",revenue_monthly_rows_exact_phase:"收入逐行精确阶段钉",revenue_allocation_buckets_exact:"收入分配桶精确钉",pending_reserved_only:"待掌舵人事项核",record_consistent:"记录一致核",deploy_honestly_blocked:"部署诚实拦截核",no_face_claims_deployed_or_purchasable:"未部署不可购核",price_null_sellable_zero:"价格待定不可售核"};
+  var CHECK_ORDER=Object.keys(CHECK_ZH);
   function validateMothershipTotalAcceptance(r){
     if(!r||r.ok!==true||r.total_pass!==true||r.aligned!==true||r.price!==null||r.purchasable!==false||r.deployed!==false)throw new Error("bad_mothership_total_acceptance_response");
     if(r.can_deploy!==false||r.can_open_income!==false||r.sellable!==0||r.transactions!==0)throw new Error("bad_mothership_total_acceptance_response");
     if(JSON.stringify(r.pending)!==JSON.stringify(["deployment","final_price","payment_opening","call_opening"]))throw new Error("bad_mothership_total_acceptance_response");
-    if(!Array.isArray(r.faces)||r.faces.length!==6||r.pending_count!==4)throw new Error("bad_mothership_total_acceptance_response");
-    if(!Array.isArray(r.blockers)||r.blockers.length<1)throw new Error("bad_mothership_total_acceptance_response");
-    if(!Array.isArray(r.checks)||r.checks.length<13||r.checks.some(function(c){return !c||c.pass!==true;})||!r.checks.some(function(c){return c.name==="revenue_monthly_rows_reverified";})||!r.checks.some(function(c){return c.name==="revenue_monthly_rows_exact_phase";}))throw new Error("bad_mothership_total_acceptance_response");
+    if(JSON.stringify(r.faces)!==JSON.stringify(FACES)||r.pending_count!==4)throw new Error("bad_mothership_total_acceptance_response");
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(String(r.record_date||""))||!Number.isInteger(r.settled_count)||r.settled_count<1)throw new Error("bad_mothership_total_acceptance_response");
+    if(!Array.isArray(r.blockers)||r.blockers.length<1||r.blockers.some(function(b){return typeof b!=="string"||!b;}))throw new Error("bad_mothership_total_acceptance_response");
+    if(!Array.isArray(r.checks)||r.checks.length!==CHECK_ORDER.length||r.checks.some(function(c,i){return !c||c.pass!==true||c.name!==CHECK_ORDER[i];}))throw new Error("bad_mothership_total_acceptance_response");
     return r;
   }
   function renderMothershipTotalAcceptance(r){
     validateMothershipTotalAcceptance(r);
-    var rows=r.checks.map(function(c){return "<li>"+esc(c.name)+" · 过</li>";}).join("");
+    var rows=r.checks.map(function(c){return "<li>"+esc(CHECK_ZH[c.name]||"未知核")+" · 过</li>";}).join("");
     return '<div class="mothership-total-acceptance"><h3>母舰验收总核</h3><p>记录 '+esc(r.record_date)+' · 六面真跑全过 · 待掌舵人 '+esc(r.pending_count)+' 件（部署/定价/付费/通话）· 全部开发完再部署, 未部署, 价格待定</p><ul>'+rows+"</ul></div>";
   }
   async function callMothershipTotalAcceptance(fetchFn){

@@ -90,6 +90,12 @@ export function planTierConfigFace(config: TierConfig = defaultTierConfig()) {
       never_changed_field_count: null,
       never_changed_fields: null,
       never_changed_fields_zh: null,
+      priced_paid_tiers: null,
+      priced_paid_tier_count: null,
+      priced_paid_tiers_zh: null,
+      unpriced_paid_tiers: null,
+      unpriced_paid_tier_count: null,
+      unpriced_paid_tiers_zh: null,
       summary_zh: "档位数值配置无效，已整面拒绝，不显示任何数值",
       price: null,
       purchasable: false,
@@ -306,6 +312,16 @@ export function planTierConfigFace(config: TierConfig = defaultTierConfig()) {
     ).join("、");
     return { fields, zh };
   };
+  // Priced vs unpriced paid tiers (admin-face parity): the
+  // admin face names priced_paid_tier_count, but this face
+  // only exposed per-tier price_cents and the footer
+  // hardcoded 价格待定 — after monthly numerics are set that
+  // claim is false. Named from the same tier values; setting
+  // a monthly numeric still never opens sale.
+  const priced_paid_tiers = tiers.slice(1)
+    .filter((t) => t.price_cents !== null).map((t) => t.tier);
+  const unpriced_paid_tiers = tiers.slice(1)
+    .filter((t) => t.price_cents === null).map((t) => t.tier);
   const topConfigured = topList((t) => t.configured_fields);
   const topUnconfigured = topList((t) => t.unconfigured_fields);
   const topEver = topList((t) => t.ever_changed_fields);
@@ -416,6 +432,16 @@ export function planTierConfigFace(config: TierConfig = defaultTierConfig()) {
     never_changed_field_count: topNever.fields.length,
     never_changed_fields: topNever.fields,
     never_changed_fields_zh: topNever.zh,
+    priced_paid_tiers,
+    priced_paid_tier_count: priced_paid_tiers.length,
+    priced_paid_tiers_zh: tiers
+      .filter((t) => priced_paid_tiers.includes(t.tier))
+      .map((t) => t.label_zh).join("、"),
+    unpriced_paid_tiers,
+    unpriced_paid_tier_count: unpriced_paid_tiers.length,
+    unpriced_paid_tiers_zh: tiers
+      .filter((t) => unpriced_paid_tiers.includes(t.tier))
+      .map((t) => t.label_zh).join("、"),
     // Summary names all four counts from the same top lists
     // (admin summary parity): a static sentence left
     // 已改+仍默认=20 unreconcilable from summary_zh alone,

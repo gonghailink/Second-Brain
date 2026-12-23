@@ -151,7 +151,10 @@
        "unconfigured_fields", "unconfigured_fields_zh",
        "ever_changed_field_count", "ever_changed_fields",
        "ever_changed_fields_zh", "never_changed_field_count",
-       "never_changed_fields", "never_changed_fields_zh"].forEach(function (k) {
+       "never_changed_fields", "never_changed_fields_zh",
+       "priced_paid_tiers", "priced_paid_tier_count",
+       "priced_paid_tiers_zh", "unpriced_paid_tiers",
+       "unpriced_paid_tier_count", "unpriced_paid_tiers_zh"].forEach(function (k) {
         if (r[k] !== null) bad();
       });
       if (r.values_hardcoded !== false || r.editable_by_admin !== true) bad();
@@ -441,6 +444,21 @@
     if (JSON.stringify(r.never_changed_fields) !== JSON.stringify(topNever.fields)) bad();
     if (r.never_changed_fields_zh !== topNever.zh) bad();
     if (r.never_changed_field_count !== topNever.fields.length) bad();
+    // Priced vs unpriced paid tiers exactly from per-tier
+    // price_cents: a footer claiming 价格待定 after monthly
+    // numerics are set (or hiding an unpriced tier) refuses.
+    var wantPriced = ORDER.slice(1).filter(function (tier, i) {
+      return r.tiers[i + 1].price_cents !== null;
+    });
+    var wantUnpriced = ORDER.slice(1).filter(function (tier, i) {
+      return r.tiers[i + 1].price_cents === null;
+    });
+    if (JSON.stringify(r.priced_paid_tiers) !== JSON.stringify(wantPriced)) bad();
+    if (r.priced_paid_tier_count !== wantPriced.length) bad();
+    if (r.priced_paid_tiers_zh !== wantPriced.map(function (t) { return LABELS[ORDER.indexOf(t)]; }).join("、")) bad();
+    if (JSON.stringify(r.unpriced_paid_tiers) !== JSON.stringify(wantUnpriced)) bad();
+    if (r.unpriced_paid_tier_count !== wantUnpriced.length) bad();
+    if (r.unpriced_paid_tiers_zh !== wantUnpriced.map(function (t) { return LABELS[ORDER.indexOf(t)]; }).join("、")) bad();
     r.editable_fields.forEach(function (f) {
       var wantTiers = ORDER.filter(function (tier, i) {
         return r.tiers[i].configured_fields.indexOf(f.field) >= 0;
@@ -564,7 +582,10 @@
       (r.ever_changed_field_type_count > 0 ? "曾改字段档位" + r.editable_fields.filter(function (f) { return f.ever_changed_tier_count > 0; }).map(function (f) { return esc(f.label_zh) + "（" + esc(f.ever_changed_tiers_zh) + "）"; }).join("、") : "暂无字段曾改档位") + " · " +
       (r.never_changed_field_type_count > 0 ? "从未改动字段" + esc(r.never_changed_field_types_zh) : "全部字段曾改") +
       " · 月价免费档固定为零、付费三档可设置" +
-      "</span><span>价格待定</span></div></div>";
+      "</span><span>" + (r.priced_paid_tier_count > 0 ?
+        "月价已设定" + r.priced_paid_tier_count + "/3档（" +
+        esc(r.priced_paid_tiers_zh) + "），仍未开售" : "价格待定") +
+      "</span></div></div>";
   }
   async function mount(el, msgEl, fetchFn) {
     try {

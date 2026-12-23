@@ -40,6 +40,8 @@ export function planTierConfigFace(config: TierConfig = defaultTierConfig()) {
         editable_tiers: null, editable_tier_count: null,
         ever_changed_tiers: null, ever_changed_tier_count: null,
         ever_changed_tiers_zh: null,
+        never_changed_tiers: null, never_changed_tier_count: null,
+        never_changed_tiers_zh: null,
       })),
       configured_field_types: null,
       configured_field_type_count: null,
@@ -50,6 +52,9 @@ export function planTierConfigFace(config: TierConfig = defaultTierConfig()) {
       ever_changed_field_types: null,
       ever_changed_field_type_count: null,
       ever_changed_field_types_zh: null,
+      never_changed_field_types: null,
+      never_changed_field_type_count: null,
+      never_changed_field_types_zh: null,
       ever_changed_tiers: null,
       ever_changed_tier_count: null,
       ever_changed_tiers_zh: null,
@@ -170,6 +175,12 @@ export function planTierConfigFace(config: TierConfig = defaultTierConfig()) {
     const ever_changed_tiers = tiers
       .filter((t) => t.ever_changed_fields.includes(f.field))
       .map((t) => t.tier);
+    // Never-changed complement per field, same audit marks:
+    // which tiers truly never touched this field (a reverted
+    // tier is ever-changed, not never-changed).
+    const never_changed_tiers = tiers
+      .filter((t) => !t.ever_changed_fields.includes(f.field))
+      .map((t) => t.tier);
     return {
       ...f,
       configured: configured_tiers.length > 0,
@@ -183,6 +194,11 @@ export function planTierConfigFace(config: TierConfig = defaultTierConfig()) {
       ever_changed_tier_count: ever_changed_tiers.length,
       ever_changed_tiers_zh: tiers
         .filter((t) => t.ever_changed_fields.includes(f.field))
+        .map((t) => t.label_zh).join("、"),
+      never_changed_tiers,
+      never_changed_tier_count: never_changed_tiers.length,
+      never_changed_tiers_zh: tiers
+        .filter((t) => !t.ever_changed_fields.includes(f.field))
         .map((t) => t.label_zh).join("、"),
     };
   });
@@ -201,6 +217,11 @@ export function planTierConfigFace(config: TierConfig = defaultTierConfig()) {
   const ever_changed_field_types = TIER_CONFIG_EDITABLE_FIELDS
     .map((f) => f.field)
     .filter((f) => tiers.some((t) => t.ever_changed_fields.includes(f)));
+  // Never-changed field-type complement, same audit source:
+  // field types no tier ever touched, named not just counted.
+  const never_changed_field_types = TIER_CONFIG_EDITABLE_FIELDS
+    .map((f) => f.field)
+    .filter((f) => !ever_changed_field_types.includes(f));
   // Tier-level ever/never, same audit source: a tier changed
   // then set back to default reads configured=false and lands
   // in unconfigured_tiers, but it was touched — name it, and
@@ -228,6 +249,11 @@ export function planTierConfigFace(config: TierConfig = defaultTierConfig()) {
     ever_changed_field_type_count: ever_changed_field_types.length,
     ever_changed_field_types_zh: editable_fields
       .filter((f) => ever_changed_field_types.includes(f.field))
+      .map((f) => f.label_zh).join("、"),
+    never_changed_field_types,
+    never_changed_field_type_count: never_changed_field_types.length,
+    never_changed_field_types_zh: editable_fields
+      .filter((f) => never_changed_field_types.includes(f.field))
       .map((f) => f.label_zh).join("、"),
     ever_changed_tiers,
     ever_changed_tier_count: ever_changed_tiers.length,

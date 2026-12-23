@@ -880,3 +880,60 @@ describe("tier config face per-field ever-changed tiers", () => {
     expect(r.values_hardcoded).toBe(false);
   });
 });
+
+describe("tier config face never-changed complement", () => {
+  it("names fields/tiers never touched, complement of ever-changed", () => {
+    const d = planTierConfigFace() as any;
+    expect(d.never_changed_field_types).toEqual([
+      "storage_quota_bytes", "iot_device_quota", "group_quota",
+      "data_source_quota", "monthly_cents",
+    ]);
+    expect(d.never_changed_field_type_count).toBe(5);
+    for (const f of d.editable_fields) {
+      expect(f.never_changed_tiers).toEqual(["free", "entry", "medium", "advanced"]);
+      expect(f.never_changed_tier_count).toBe(4);
+    }
+    const c1 = adminSetTierValue(defaultTierConfig(), {
+      actor_is_admin: true, actor: "admin", field: "medium:iot_device_quota",
+      value: 8, at: "2026-12-23T18:27:00+08:00", reason: "从未改补集验证",
+    });
+    expect(c1.ok).toBe(true); if (!c1.ok) return;
+    const c2 = adminSetTierValue(c1.config, {
+      actor_is_admin: true, actor: "admin", field: "medium:iot_device_quota",
+      value: 5, at: "2026-12-23T18:28:00+08:00", reason: "改回默认验证",
+    });
+    expect(c2.ok).toBe(true); if (!c2.ok) return;
+    const r = planTierConfigFace(c2.config) as any;
+    // Reverted field is ever-changed, so it leaves the never
+    // list even though it reads configured=false again.
+    expect(r.never_changed_field_types).not.toContain("iot_device_quota");
+    expect(r.never_changed_field_type_count).toBe(4);
+    expect(r.never_changed_field_types_zh).not.toContain("万物互联设备台数");
+    const iot = r.editable_fields.find((f: any) => f.field === "iot_device_quota");
+    expect(iot.never_changed_tiers).toEqual(["free", "entry", "advanced"]);
+    expect(iot.never_changed_tier_count).toBe(3);
+    expect(iot.never_changed_tiers_zh).toBe("免费档、入门档、高级档");
+    const html = client.renderTierConfig(r);
+    expect(html).toContain("从未改动字段储存容量");
+    for (const bad of [
+      { ...r, never_changed_field_types: [...r.never_changed_field_types, "iot_device_quota"] },
+      { ...r, never_changed_field_type_count: 5 },
+      { ...r, editable_fields: r.editable_fields.map((f: any) =>
+        f.field === "iot_device_quota" ? { ...f, never_changed_tiers: ["free", "entry", "medium", "advanced"], never_changed_tier_count: 4 } : f) },
+      { ...r, editable_fields: r.editable_fields.map((f: any) =>
+        f.field === "iot_device_quota" ? { ...f, never_changed_tiers_zh: "免费档" } : f) },
+    ]) expect(() => client.validateTierConfig(bad)).toThrow("bad_tier_config_response");
+    const broken = planTierConfigFace({ ...defaultTierConfig(), sellable: 1 } as any) as any;
+    expect(broken.never_changed_field_types).toBeNull();
+    expect(broken.never_changed_field_type_count).toBeNull();
+    expect(broken.never_changed_field_types_zh).toBeNull();
+    for (const f of broken.editable_fields) {
+      expect(f.never_changed_tiers).toBeNull();
+      expect(f.never_changed_tier_count).toBeNull();
+      expect(f.never_changed_tiers_zh).toBeNull();
+    }
+    expect(r.price).toBeNull();
+    expect(r.sellable).toBe(0);
+    expect(r.values_hardcoded).toBe(false);
+  });
+});

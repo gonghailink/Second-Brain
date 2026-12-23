@@ -114,7 +114,9 @@
             f.fixed_tiers !== null || f.fixed_tier_count !== null ||
             f.editable_tiers !== null || f.editable_tier_count !== null ||
             f.ever_changed_tiers !== null || f.ever_changed_tier_count !== null ||
-            f.ever_changed_tiers_zh !== null) bad();
+            f.ever_changed_tiers_zh !== null ||
+            f.never_changed_tiers !== null || f.never_changed_tier_count !== null ||
+            f.never_changed_tiers_zh !== null) bad();
       });
       ["configured_field_types", "configured_field_type_count",
        "configured_field_types_zh", "unconfigured_field_types",
@@ -125,6 +127,8 @@
        "audit_latest_at",
        "ever_changed_field_types", "ever_changed_field_type_count",
        "ever_changed_field_types_zh",
+       "never_changed_field_types", "never_changed_field_type_count",
+       "never_changed_field_types_zh",
        "ever_changed_tiers", "ever_changed_tier_count",
        "ever_changed_tiers_zh", "never_changed_tiers",
        "never_changed_tier_count", "never_changed_tiers_zh",
@@ -299,6 +303,16 @@
       return r.editable_fields[FIELDS.indexOf(f)].label_zh;
     }).join("、");
     if (r.ever_changed_field_types_zh !== wantEverZh) bad();
+    // Never-changed field types are the exact complement: a
+    // reverted field stays ever-changed, never re-enters here.
+    var wantNever = FIELDS.filter(function (f) { return wantEver.indexOf(f) < 0; });
+    if (!Array.isArray(r.never_changed_field_types) ||
+        JSON.stringify(r.never_changed_field_types) !== JSON.stringify(wantNever)) bad();
+    if (r.never_changed_field_type_count !== wantNever.length) bad();
+    var wantNeverZh = wantNever.map(function (f) {
+      return r.editable_fields[FIELDS.indexOf(f)].label_zh;
+    }).join("、");
+    if (r.never_changed_field_types_zh !== wantNeverZh) bad();
     // Audit history and ever-changed must agree: no audit, no
     // ever-changed; any audit entry changed some field.
     if ((r.audit_count === 0) !== (wantEver.length === 0)) bad();
@@ -344,6 +358,14 @@
       if (JSON.stringify(f.ever_changed_tiers) !== JSON.stringify(wantEverTiers)) bad();
       if (f.ever_changed_tier_count !== wantEverTiers.length) bad();
       if (f.ever_changed_tiers_zh !== wantEverTiers.map(function (t) { return LABELS[ORDER.indexOf(t)]; }).join("、")) bad();
+      // Per-field never-changed tiers: exact complement of
+      // ever-changed, derived from the same audit marks.
+      var wantNeverTiers = ORDER.filter(function (tier, i) {
+        return r.tiers[i].ever_changed_fields.indexOf(f.field) < 0;
+      });
+      if (JSON.stringify(f.never_changed_tiers) !== JSON.stringify(wantNeverTiers)) bad();
+      if (f.never_changed_tier_count !== wantNeverTiers.length) bad();
+      if (f.never_changed_tiers_zh !== wantNeverTiers.map(function (t) { return LABELS[ORDER.indexOf(t)]; }).join("、")) bad();
     });
     return r;
   }
@@ -413,7 +435,8 @@
       (r.unconfigured_field_type_count > 0 ? "仍为默认字段" + esc(r.unconfigured_field_types_zh) : "全部字段已改") + " · " +
       (r.ever_changed_tier_count > 0 ? "曾改档位" + esc(r.ever_changed_tiers_zh) : "暂无档位曾改") + " · " +
       (r.never_changed_tier_count > 0 ? "从未改动档位" + esc(r.never_changed_tiers_zh) : "全部档位曾改") + " · " +
-      (r.ever_changed_field_type_count > 0 ? "曾改字段档位" + r.editable_fields.filter(function (f) { return f.ever_changed_tier_count > 0; }).map(function (f) { return esc(f.label_zh) + "（" + esc(f.ever_changed_tiers_zh) + "）"; }).join("、") : "暂无字段曾改档位") +
+      (r.ever_changed_field_type_count > 0 ? "曾改字段档位" + r.editable_fields.filter(function (f) { return f.ever_changed_tier_count > 0; }).map(function (f) { return esc(f.label_zh) + "（" + esc(f.ever_changed_tiers_zh) + "）"; }).join("、") : "暂无字段曾改档位") + " · " +
+      (r.never_changed_field_type_count > 0 ? "从未改动字段" + esc(r.never_changed_field_types_zh) : "全部字段曾改") +
       " · 月价免费档固定为零、付费三档可设置" +
       "</span><span>价格待定</span></div></div>";
   }

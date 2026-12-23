@@ -102,4 +102,41 @@ describe("cockpit package page four-tier config face", () => {
     drift.cards[2].capacity_label = "1.0009765625 GB";
     expect(() => client.renderPackagePage(drift)).toThrow();
   });
+
+  it("pins audience per tier and data-source quota semantics, count not pinned", () => {
+    const page: any = planPackagePage();
+    const html = client.renderPackagePage(page);
+    // Free tier: headline shallow, no data interface — never 数据源0个.
+    expect(html).toContain("数据头条浅层");
+    expect(html).not.toContain("数据源0个");
+    expect(html).toContain("全部数据");
+    const clone = () => JSON.parse(JSON.stringify(page));
+    // Audience / label swapped between tiers must fail closed.
+    const swapped = clone();
+    [swapped.cards[2].audience_zh, swapped.cards[3].audience_zh] =
+      [swapped.cards[3].audience_zh, swapped.cards[2].audience_zh];
+    expect(() => client.renderPackagePage(swapped)).toThrow();
+    const relabelled = clone();
+    relabelled.cards[0].label_zh = "高级档";
+    expect(() => client.renderPackagePage(relabelled)).toThrow();
+    // Data-source quota must match the tier's data mode:
+    // free exactly 0, entry a positive count, null=unlimited
+    // only medium/advanced and monotonic with null=infinity.
+    for (const mutate of [
+      (p: any) => { p.cards[0].data_source_quota = 1; },
+      (p: any) => { p.cards[0].data_source_quota = null; },
+      (p: any) => { p.cards[1].data_source_quota = 0; },
+      (p: any) => { p.cards[1].data_source_quota = null; },
+      (p: any) => { p.cards[3].data_source_quota = 0; },
+      (p: any) => { p.cards[2].data_source_quota = 5; p.cards[3].data_source_quota = 3; },
+    ]) {
+      const bad = clone();
+      mutate(bad);
+      expect(() => client.renderPackagePage(bad)).toThrow();
+    }
+    // Admin raising entry source count renders without release.
+    const raised = clone();
+    raised.cards[1].data_source_quota = 3;
+    expect(client.renderPackagePage(raised)).toContain("数据源3个");
+  });
 });

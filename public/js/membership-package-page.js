@@ -9,13 +9,13 @@
 (function () {
   "use strict";
   var EXPECTED = [
-    { tier: "free", band: null, data_mode: "headline_shallow",
+    { tier: "free", label_zh: "免费档", audience_zh: "普通用户", band: null, data_mode: "headline_shallow",
       checklist: [true, true, false, false, false, false] },
-    { tier: "entry", band: { low: 9, high: 15 }, data_mode: "choose_one_source",
+    { tier: "entry", label_zh: "入门档", audience_zh: "个人用户", band: { low: 9, high: 15 }, data_mode: "choose_one_source",
       checklist: [true, true, true, false, false, false] },
-    { tier: "medium", band: { low: 20, high: 30 }, data_mode: "iot_data_selective_single_buy",
+    { tier: "medium", label_zh: "中级档", audience_zh: "入门开发者", band: { low: 20, high: 30 }, data_mode: "iot_data_selective_single_buy",
       checklist: [true, true, true, true, false, false] },
-    { tier: "advanced", band: { low: 50, high: 60 }, data_mode: "all_data_by_category_single_buy_api",
+    { tier: "advanced", label_zh: "高级档", audience_zh: "有用户体量的开发者和厂商", band: { low: 50, high: 60 }, data_mode: "all_data_by_category_single_buy_api",
       checklist: [true, true, true, true, true, true] },
   ];
   function capLabel(bytes) {
@@ -49,8 +49,10 @@
     r.cards.forEach(function (c, i) {
       var e = EXPECTED[i];
       if (!c || c.tier !== e.tier || c.price !== null || c.purchasable !== false) bad();
-      if (typeof c.label_zh !== "string" || !c.label_zh) bad();
-      if (typeof c.audience_zh !== "string" || !c.audience_zh) bad();
+      // Tier name + audience are 定版 structure (群体), pinned
+      // exact: a swapped audience must fail closed, not render
+      // medium as vendor tier. Numeric values stay unpinned.
+      if (c.label_zh !== e.label_zh || c.audience_zh !== e.audience_zh) bad();
       if (c.data_mode !== e.data_mode) bad();
       if (r.config_valid === false) {
         if (c.capacity_label !== null || c.storage_quota_bytes !== null ||
@@ -59,7 +61,14 @@
       } else {
         if (!isQuota(c.storage_quota_bytes) || c.storage_quota_bytes === 0) bad();
         if (!isQuota(c.iot_device_quota) || !isQuota(c.group_quota)) bad();
-        if (!(c.data_source_quota === null || isQuota(c.data_source_quota))) bad();
+        // Data-source quota must match the tier data mode:
+        // free headline-only = 0, entry chooses sources = a
+        // positive count (admin may raise it), medium/advanced
+        // selective = null (unlimited) or a positive count.
+        if (e.tier === "free" ? c.data_source_quota !== 0
+          : e.tier === "entry" ? !(isQuota(c.data_source_quota) && c.data_source_quota >= 1)
+          : !(c.data_source_quota === null ||
+              (isQuota(c.data_source_quota) && c.data_source_quota >= 1))) bad();
         if (c.capacity_label !== capLabel(c.storage_quota_bytes)) bad();
         if (prev && (c.storage_quota_bytes < prev.storage_quota_bytes ||
             c.iot_device_quota < prev.iot_device_quota ||
@@ -105,9 +114,15 @@
       }).join("");
       var badges = (c.is_current ? '<span class="badge lit">当前套餐</span>' : "") +
         (c.recommended ? '<span class="badge">推荐</span>' : "");
-      var dataLine = c.data_source_quota === null
-        ? (r.config_valid === false ? "" : "数据源选择性单独购买")
-        : "数据源" + c.data_source_quota + "个";
+      var dataLine = r.config_valid === false ? ""
+        : c.tier === "free" ? "数据头条浅层 · 无数据接口"
+        : c.tier === "entry" ? "数据源" + c.data_source_quota + "个"
+        : c.tier === "medium" ? (c.data_source_quota === null
+            ? "物联数据 · 数据源选择性单独购买"
+            : "物联数据 · 数据源" + c.data_source_quota + "个 · 选择性单独购买")
+        : (c.data_source_quota === null
+            ? "全部数据按类型 · 数据源选择性单独购买"
+            : "全部数据 · 数据源" + c.data_source_quota + "个");
       var quotaLine = c.capacity_label === null
         ? "数值配置无效，暂不显示数值"
         : esc(c.capacity_label) + " · " + c.iot_device_quota + "台设备 · " + c.group_quota + "个群 · " + dataLine;

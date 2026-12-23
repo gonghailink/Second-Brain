@@ -177,6 +177,10 @@ export function evaluateCockpitCloseGrandAcceptance(
   const poolExact = meterCapacityPool({ repos: exactRepos(0), opsUsedToday: 0 });
   const poolOneShort = meterCapacityPool({ repos: exactRepos(1), opsUsedToday: 0 });
   const poolOps999 = meterCapacityPool({ repos: [], opsUsedToday: 999 });
+  // Partial ops: now 10, tomorrow 23 — the only computed-growth
+  // scenario with real gain; exact-quota computed is gain 0, so
+  // a growth formula stuck at 0 would pass the grand check.
+  const poolOps990 = meterCapacityPool({ repos: [], opsUsedToday: 990 });
   const poolRepo999 = meterCapacityPool({
     repos: Array.from({ length: 999 }, () => ({ tier: "free", usedBytes: 0 })),
     opsUsedToday: 0,
@@ -486,6 +490,12 @@ export function evaluateCockpitCloseGrandAcceptance(
         poolExact.admission_queue_summary.admission_capacity_gain_growth_state === "computed" &&
         poolOpsExhausted.admission_queue_summary.admission_capacity_gain_growth_state === "from_zero" &&
         poolAllBlocked.admission_queue_summary.admission_capacity_gain_growth_state === "still_zero" &&
+        poolOps990.admission_queue_summary.admission_capacity_now === 10 &&
+        poolOps990.admission_queue_summary.admission_capacity_after_ops_reset === 23 &&
+        poolOps990.admission_queue_summary.admission_capacity_gain_after_ops_reset === 13 &&
+        poolOps990.admission_queue_summary.admission_capacity_gain_share_of_tomorrow === 13 / 23 &&
+        poolOps990.admission_queue_summary.admission_capacity_gain_growth_vs_now === 1.3 &&
+        poolOps990.admission_queue_summary.admission_capacity_gain_growth_state === "computed" &&
         poolAllBlocked.price === null,
     },
     {

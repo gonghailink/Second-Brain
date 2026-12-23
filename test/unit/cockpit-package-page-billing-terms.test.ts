@@ -20,10 +20,10 @@ describe("cockpit package page billing terms", () => {
       { term: "annual", label_zh: "年付", months_paid: 10, months_granted: 12, discount_pending_pricing: false, prepaid_future_money: true, price: null, purchasable: false },
     ]);
     const html = client.renderPackagePage(p);
-    expect(html).toContain("月付付1用1");
-    expect(html).toContain("三个月付折扣待定");
-    expect(html).toContain("半年付折扣待定");
-    expect(html).toContain("年付付10用12");
+    expect(html).toContain("月付付1用1个月");
+    expect(html).toContain("三个月付用3个月折扣待定");
+    expect(html).toContain("半年付用6个月折扣待定");
+    expect(html).toContain("年付付10用12个月");
     expect(p.price).toBeNull();
     expect(p.sellable).toBe(0);
   });

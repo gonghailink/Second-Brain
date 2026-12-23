@@ -56,7 +56,7 @@
   // discount on the envelope or a card, cta/checklist/band/
   // annual extras must fail closed, never ride beside
   // price=null. Numeric values stay unpinned (改数值不发版).
-  var TOP_KEYS = "ok,state,config_invalid_reason,config_invalid_reason_zh,summary_zh,current_tier,cards,annual,billing_terms,addons_heading_zh,addon_count,addons_summary_zh,addons,config_version,config_version_zh,config_valid,price,purchasable,sellable";
+  var TOP_KEYS = "ok,state,config_invalid_reason,config_invalid_reason_zh,summary_zh,current_tier,cards,annual,billing_terms,billing_terms_zh,addons_heading_zh,addon_count,addons_summary_zh,addons,config_version,config_version_zh,config_valid,price,purchasable,sellable";
   var CARD_KEYS = "tier,label_zh,audience_zh,audience_line_zh,capacity_label,storage_quota_bytes,iot_device_quota,group_quota,data_source_quota,data_mode,candidate_anchor_band_usd_monthly,anchor_is_final_price,checklist,recommended,is_current,cta,price,purchasable";
   function validatePackagePage(r) {
     if (!r || Object.keys(r).join(",") !== TOP_KEYS ||
@@ -87,6 +87,11 @@
           t.prepaid_future_money !== TERMS[j][5] ||
           t.price !== null || t.purchasable !== false) bad();
     });
+    // Terms line mirrors the backend single source exact:
+    // granted months named for every term (pending discount
+    // must not hide 用3个月/用6个月), invalid config none.
+    if (r.billing_terms_zh !== (r.config_valid === false ? null
+      : "月付付1用1个月 · 三个月付用3个月折扣待定 · 半年付用6个月折扣待定 · 年付付10用12个月 · 价格待定")) bad();
     // Config version mirrors backend: valid config carries a
     // safe-integer version, invalid carries null — never a
     // string/null version on a valid page (改数值不发版靠版本对账).
@@ -261,10 +266,7 @@
     return '<div class="package-page" data-screenshot="membership-package-page" data-screenshot-ready="true"><h3>套餐</h3><div>' + esc(r.summary_zh) +
       (r.config_valid === false ? "（" + esc(r.config_invalid_reason_zh) + "）" : "") + "</div>" +
       (r.config_version_zh ? '<div class="config-version">' + esc(r.config_version_zh) + "</div>" : "") +
-      (r.billing_terms.length ? '<div class="billing-terms">' + r.billing_terms.map(function (t) {
-        return esc(t.label_zh) + (t.discount_pending_pricing
-          ? "折扣待定" : "付" + t.months_paid + "用" + t.months_granted);
-      }).join(" · ") + " · 价格待定</div>" : "") +
+      (r.billing_terms_zh ? '<div class="billing-terms">' + esc(r.billing_terms_zh) + "</div>" : "") +
       cards + addons + "</div>";
   }
   async function mount(el, msgEl, fetchFn) {

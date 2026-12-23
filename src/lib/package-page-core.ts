@@ -166,6 +166,20 @@ export function planPackagePage(input: PackagePageInput = {}) {
           purchasable: false as const,
         }))
       : [],
+    // Terms line single source: the frontend rebuilt it and
+    // dropped months_granted for discount-pending terms
+    // ("三个月付折扣待定" never said 用3个月). Backend names
+    // granted months for every term; pending discount stays
+    // honestly pending. Invalid config exposes no line.
+    billing_terms_zh: plan.config_valid
+      ? planTierPricingTable().billing_terms
+          .map((t) =>
+            t.discount_pending_pricing
+              ? `${t.label_zh}用${t.months_granted}个月折扣待定`
+              : `${t.label_zh}付${t.months_paid}用${t.months_granted}个月`,
+          )
+          .join(" · ") + " · 价格待定"
+      : null,
     // Addons are a separate extra-charge section, never part
     // of any tier: heading/count say so, each addon carries
     // the same disabled 价格待定 CTA as the cards so it never

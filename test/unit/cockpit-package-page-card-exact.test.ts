@@ -10,7 +10,7 @@ import { planPackagePage } from "../../src/lib/package-page-core";
 // overrides riding beside price=null) pass silently and could
 // read as purchasable. Pin exact keys frontend fail-closed;
 // numeric values stay admin-configurable, never pinned.
-const TOP_KEYS = ["ok","state","config_invalid_reason","config_invalid_reason_zh","summary_zh","current_tier","cards","annual","billing_terms","addons_heading_zh","addon_count","addons_summary_zh","addons","config_version","config_version_zh","config_valid","price","purchasable","sellable"];
+const TOP_KEYS = ["ok","state","config_invalid_reason","config_invalid_reason_zh","summary_zh","current_tier","cards","annual","billing_terms","billing_terms_zh","addons_heading_zh","addon_count","addons_summary_zh","addons","config_version","config_version_zh","config_valid","price","purchasable","sellable"];
 const CARD_KEYS = ["tier","label_zh","audience_zh","audience_line_zh","capacity_label","storage_quota_bytes","iot_device_quota","group_quota","data_source_quota","data_mode","candidate_anchor_band_usd_monthly","anchor_is_final_price","checklist","recommended","is_current","cta","price","purchasable"];
 describe("cockpit package page card exact shape", () => {
   it("envelope/cards carry exact keys, price=null sellable=0", () => {

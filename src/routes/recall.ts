@@ -352,9 +352,19 @@ export async function handleRecallRoutes(
     if (auth instanceof Response) return auth;
     const identity = auth;
 
-    let body: { query?: string; memories?: string };
+    let body: { query?: unknown; memories?: unknown };
     try { body = await request.json(); } catch { return json({ ok: false, error: "Invalid JSON" }, 400); }
-    if (!body.query?.trim()) return json({ ok: false, error: "query is required" }, 400);
+    // Firewall (registry: expensive-read brake): query/memories went
+    // straight into the LLM prompt unvalidated — a non-string query
+    // crashed 500, and the 2MiB body cap let one call carry ~2MB of
+    // prompt at 30/min. The dashboard sends topK=5 full memories
+    // (each ≤128KB content) plus a human question; cap to that
+    // shape before the brake so garbage burns no allowance or AI.
+    if (typeof body.query !== "string" || !body.query.trim()) return json({ ok: false, error: "query is required" }, 400);
+    if (body.query.length > 4000) return json({ ok: false, error: "query must be at most 4000 characters" }, 400);
+    if (body.memories !== undefined && (typeof body.memories !== "string" || body.memories.length > 700_000)) {
+      return json({ ok: false, error: "memories must be a string of at most 700000 characters" }, 400);
+    }
 
     // Firewall (registry: expensive-read brake): every call below runs a
     // full LLM inference over caller-supplied memories. The full-scan

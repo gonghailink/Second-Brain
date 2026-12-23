@@ -276,6 +276,12 @@ function allocationBucketsDirectOnly() {
       // Weighted total alone hides the weakest book: expose the
       // minimum per-book pass rate and how many books are full-pass.
       checks_passed_share_min: books.length > 0 && books.every((b: any) => typeof b.checks_passed_share === "number") ? Math.min(...books.map((b: any) => b.checks_passed_share)) : null,
+      // Min value alone hides WHICH book slipped: name the weakest
+      // books, count them, and expose max/spread derived from books.
+      checks_passed_share_min_book_keys: books.length > 0 && books.every((b: any) => typeof b.checks_passed_share === "number") ? books.filter((b: any) => b.checks_passed_share === Math.min(...books.map((x: any) => x.checks_passed_share))).map((b: any) => b.key) : [],
+      checks_passed_share_min_books_count: books.length > 0 && books.every((b: any) => typeof b.checks_passed_share === "number") ? books.filter((b: any) => b.checks_passed_share === Math.min(...books.map((x: any) => x.checks_passed_share))).length : 0,
+      checks_passed_share_max: books.length > 0 && books.every((b: any) => typeof b.checks_passed_share === "number") ? Math.max(...books.map((b: any) => b.checks_passed_share)) : null,
+      checks_passed_share_spread: books.length > 0 && books.every((b: any) => typeof b.checks_passed_share === "number") ? Math.max(...books.map((b: any) => b.checks_passed_share)) - Math.min(...books.map((b: any) => b.checks_passed_share)) : null,
       books_full_pass_count: books.filter((b: any) => b.checks_passed_share === 1).length,
       books,
     },

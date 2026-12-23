@@ -265,6 +265,17 @@ describe("all development acceptance 全部开发验收 (price=null)", () => {
     expect(()=>client.validateAllDevelopmentAcceptance(minLie)).toThrow();
     const fullLie={...r,direct_only_summary:{...r.direct_only_summary,books_full_pass_count:2}};
     expect(()=>client.validateAllDevelopmentAcceptance(fullLie)).toThrow();
+    // lowest pass rate must name the weakest books + spread, min value alone hides who slipped
+    expect(r.direct_only_summary.checks_passed_share_min_book_keys).toEqual(["revenue_true_close","revenue_same_ledger","revenue_renewal_ledger"]);
+    expect(r.direct_only_summary.checks_passed_share_min_books_count).toBe(3);
+    expect(r.direct_only_summary.checks_passed_share_max).toBe(1);
+    expect(r.direct_only_summary.checks_passed_share_spread).toBe(0);
+    expect(rendered).toContain("最低账真判定账、同账12月、续费24月");
+    expect(rendered).toContain("通过率极差0%");
+    const minKeysLie={...r,direct_only_summary:{...r.direct_only_summary,checks_passed_share_min_book_keys:["revenue_same_ledger"]}};
+    expect(()=>client.validateAllDevelopmentAcceptance(minKeysLie)).toThrow();
+    const spreadLie={...r,direct_only_summary:{...r.direct_only_summary,checks_passed_share_spread:0.125}};
+    expect(()=>client.validateAllDevelopmentAcceptance(spreadLie)).toThrow();
     const failedLie={...r,direct_only_summary:{...r.direct_only_summary,checks_failed_total:1}};
     expect(()=>client.validateAllDevelopmentAcceptance(failedLie)).toThrow();
     const totalLie={...r,direct_only_summary:{...r.direct_only_summary,check_count_total:25}};

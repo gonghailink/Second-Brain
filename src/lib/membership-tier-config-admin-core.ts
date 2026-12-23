@@ -155,16 +155,40 @@ function face(config: TierConfig, source: "stored" | "default") {
   };
 }
 
+// Capacity values are byte counts: a zh summary reading
+// "1073741824 改为 2147483648（调高1073741824）" is unreadable
+// and invites a mis-set. Humanize storage in zh summaries
+// with the same exact-only rule as the cockpit/package faces
+// (clean GB/MB short label, anything else exact bytes — never
+// rounded); machine old/new/delta stay raw bytes. Values stay
+// admin-settable, not hardcoded.
+function capacityZh(bytes: number): string {
+  const gb = 1024 * 1024 * 1024;
+  const mb = 1024 * 1024;
+  if (bytes >= gb && (bytes * 10) % gb === 0) {
+    const v = bytes / gb;
+    return `${Number.isInteger(v) ? v : v.toFixed(1)} GB`;
+  }
+  if (bytes >= mb && bytes % mb === 0) return `${bytes / mb} MB`;
+  return `${bytes} 字节`;
+}
+function valueZh(field: string, v: number | null): string {
+  if (v === null) return "未定";
+  return field === "storage_quota_bytes" ? capacityZh(v) : String(v);
+}
+function fieldZhOf(field: string): string {
+  if (field === "storage_quota_bytes") return "容量";
+  return ADMIN_FIELDS.find((f) => f.field === field)?.label_zh ?? "未知字段";
+}
+
 function auditLatestZh(config: TierConfig) {
   const a = config.audit[config.audit.length - 1];
   const [tier, field] = a.field.split(":");
   const tierZh = planPackageFourTierWithConfig(config).tiers
     .find((t) => t.tier === tier)?.label_zh ?? "未知档位";
-  const fieldZh = ADMIN_FIELDS.find((f) => f.field === field)?.label_zh ?? "未知字段";
-  const fmt = (v: number | null) => (v === null ? "未定" : String(v));
   return {
     ...a,
-    summary_zh: `最近改动：${tierZh}·${fieldZh} ${fmt(a.old_value)} 改为 ${fmt(a.new_value)}，理由：${a.reason}`,
+    summary_zh: `最近改动：${tierZh}·${fieldZhOf(field)} ${valueZh(field, a.old_value)} 改为 ${valueZh(field, a.new_value)}，理由：${a.reason}`,
   };
 }
 
@@ -177,10 +201,9 @@ function zhChange(
   position?: number,
 ) {
   const tiers = planPackageFourTierWithConfig(config).tiers;
-  const fmt = (v: number | null) => (v === null ? "未定" : String(v));
   const [tier, field] = c.field.split(":");
   const tier_zh = tiers.find((t) => t.tier === tier)?.label_zh ?? "未知档位";
-  const field_zh = ADMIN_FIELDS.find((f) => f.field === field)?.label_zh ?? "未知字段";
+  const field_zh = fieldZhOf(field);
   // Direction phrase so preview/apply receipts say 调高3 /
   // 调低2 / 新设定 / 清除为未定, not just two raw numbers.
   // Relative percent beside absolute move (批量预览相对变化):
@@ -195,11 +218,11 @@ function zhChange(
   const dir_zh =
     c.old_value === null ? "新设定"
     : c.new_value === null ? "清除为未定"
-    : c.new_value > c.old_value ? `调高${c.new_value - c.old_value}${pct_zh}`
-    : `调低${c.old_value - c.new_value}${pct_zh}`;
+    : c.new_value > c.old_value ? `调高${valueZh(field, c.new_value - c.old_value)}${pct_zh}`
+    : `调低${valueZh(field, c.old_value - c.new_value)}${pct_zh}`;
   return {
     ...c, delta_relative, tier_zh, field_zh, ...(position ? { position } : {}),
-    summary_zh: `${position ? `第${position}项 ` : ""}${tier_zh}·${field_zh} ${fmt(c.old_value)} 改为 ${fmt(c.new_value)}（${dir_zh}）`,
+    summary_zh: `${position ? `第${position}项 ` : ""}${tier_zh}·${field_zh} ${valueZh(field, c.old_value)} 改为 ${valueZh(field, c.new_value)}（${dir_zh}）`,
   };
 }
 function previewZh(

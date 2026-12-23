@@ -77,37 +77,25 @@
     if (!(ch.focus_glow_px > ch.outer_glow_px)) return false;
     if (!(ch.sheen_period_s >= 4 && ch.sheen_period_s <= 12)) return false;
     if (!r.center_brain || r.center_brain.earth !== false) return false;
-    if (!r.constellation || r.constellation.edges_into_brain !== true) return false;
-    if (!(r.constellation.left.nodes >= 10) || !(r.constellation.right.nodes >= 10)) return false;
-    if (r.constellation.left.color === r.constellation.right.color) return false;
-    // Wings colorful in themselves, curved gradient edges
-    // with pulses into the brain — monochrome spokes reject.
-    if (r.constellation.edge_style !== "curved_gradient") return false;
-    if (r.constellation.pulses_into_brain !== true) return false;
-    if (r.constellation.monochrome_wings !== false) return false;
-    // Wings mount guarantee: fallback on config failure,
-    // synchronous first frame, edges visible in-frame —
-    // tampered mount spec rejects whole.
-    // Wing shape fan from brain sides, landing spread
-    // along the brain edge — single-point spokes reject.
+    // Graph wings deleted (2026-12-24 02:57): any config
+    // restoring wing nodes/edges/pulses/fan rejects whole.
+    if (!r.constellation || r.constellation.visible !== false) return false;
+    if (r.constellation.edges_into_brain !== false) return false;
+    if (!r.constellation.left || r.constellation.left.nodes !== 0) return false;
+    if (!r.constellation.right || r.constellation.right.nodes !== 0) return false;
+    if (r.constellation.edge_style !== "none") return false;
+    if (r.constellation.pulses_into_brain !== false) return false;
+    if (r.constellation.neighbor_edges !== 0) return false;
     var ws = r.constellation.wing_shape;
-    if (!ws || ws.fan !== true || ws.root_at_brain_side !== true) return false;
-    if (ws.density_taper !== "near_brain") return false;
-    if (!(ws.landing_spread >= 0.2) || !(ws.outer_reach >= 0.3)) return false;
-    if (!(ws.vertical_fan >= 0.25) || !(ws.hub_every >= 5)) return false;
-    // Fan must clear the columns, never land under them.
-    if (ws.column_clearance !== true || ws.nodes_under_columns !== 0) return false;
-    if (!(ws.clearance_margin_px >= 8 && ws.clearance_margin_px <= 40)) return false;
-    if (ws.mobile_lift_above_columns !== true) return false;
-    if (!(ws.hub_radius_scale >= 1.5)) return false;
-    if (ws.single_point_convergence !== false) return false;
+    if (!ws || ws.fan !== false || ws.root_at_brain_side !== false) return false;
+    if (ws.landing_spread !== 0 || ws.outer_reach !== 0) return false;
+    if (ws.vertical_fan !== 0 || ws.nodes_under_columns !== 0) return false;
     var wm = r.constellation.mount;
     if (!wm || wm.fallback_on_config_failure !== true) return false;
-    if (wm.first_frame_static !== true || wm.edges_visible_in_frame !== true) return false;
-    if (!(wm.canvas_z_index >= 3) || !(wm.edge_alpha_min >= 0.3)) return false;
+    if (wm.edges_visible_in_frame !== false) return false;
     var lp = r.constellation.left.palette, rp = r.constellation.right.palette;
-    if (!Array.isArray(lp) || lp.length < 3 || new Set(lp).size !== lp.length) return false;
-    if (!Array.isArray(rp) || rp.length < 3 || new Set(rp).size !== rp.length) return false;
+    if (!Array.isArray(lp) || lp.length !== 0) return false;
+    if (!Array.isArray(rp) || rp.length !== 0) return false;
     if (!Array.isArray(r.left_panels) || r.left_panels.length !== 2) return false;
     if (!Array.isArray(r.right_panels) || r.right_panels.length !== 2) return false;
     if (!r.background || r.background.monochrome !== false) return false;
@@ -130,7 +118,7 @@
     // Glass never blocks the brain wings: translucent
     // tint + light blur only, wings readable through the
     // four panels — heavy fill/blur tamper rejects whole.
-    if (r.glass_panels.wings_visible_through !== true) return false;
+    if (r.glass_panels.wings_visible_through !== false) return false;
     if (r.glass_panels.wing_occlusion !== "none") return false;
     if (!(r.glass_panels.panel_bg_alpha >= 0.12 && r.glass_panels.panel_bg_alpha <= 0.3)) return false;
     if (!(r.glass_panels.panel_blur_px >= 0 && r.glass_panels.panel_blur_px <= 6)) return false;
@@ -148,50 +136,6 @@
     if (r.right_panels.some(function (p) { return p.data_source !== "cockpit_right_market"; })) return false;
     return Array.isArray(r.external_assets) && r.external_assets.length === 0;
   }
-  // Deterministic node field per wing (same seed, same sky).
-  function wingNodes(seed, count, side) {
-    var s = seed + (side === "left" ? 11 : 97), out = [];
-    function rnd() { s = (s * 1103515245 + 12345) % 2147483648; return s / 2147483648; }
-    for (var i = 0; i < count; i++) {
-      // Fan from the brain side: distance tapered so
-      // nodes cluster near the brain and thin outward;
-      // vertical spread widens with distance (reference
-      // wings), hub nodes every 9th read bigger.
-      var dist = Math.pow(rnd(), 1.35);
-      var spread = 0.09 + dist * 0.3;
-      var y = 0.54 + (rnd() * 2 - 1) * spread;
-      var hub = i % 9 === 0;
-      out.push({
-        x: side === "left" ? 0.44 - dist * 0.36 : 0.56 + dist * 0.36,
-        d: dist,
-        y: Math.max(0.14, Math.min(0.88, y)),
-        r: (1.2 + rnd() * 2.8) * (hub ? 1.9 : 1),
-        tw: rnd() * 6.28, tint: i, hub: hub,
-      });
-    }
-    return out;
-  }
-  // Pixel point for a wing node that never lands under a
-  // glass column. Desktop: fan outer reach stops at the
-  // column inner edge (14px inset + column width) plus
-  // margin, recomputed per width so narrow desktops keep
-  // the fan in the open gap. Mobile: columns stack at the
-  // bottom, so nodes that would fall in that band fold
-  // upward above it (spread preserved, no flat clamp line).
-  function wingPoint(n, side, w, h, columnWidthPx, marginPx) {
-    var d = typeof n.d === "number" ? n.d
-      : Math.min(1, Math.abs(n.x - (side === "left" ? 0.44 : 0.56)) / 0.36);
-    var y = n.y * h;
-    if (w >= 768) {
-      var clear = 14 + (columnWidthPx || 232) + (marginPx || 18);
-      var root = (side === "left" ? 0.44 : 0.56) * w;
-      var outer = side === "left" ? clear : w - clear;
-      return { x: root + (outer - root) * d, y: y };
-    }
-    var bandTop = h - 188 - h * 0.36;
-    if (y > bandTop - 14) y = bandTop - 14 - (y - (bandTop - 14)) * 0.35;
-    return { x: n.x * w, y: Math.max(70, y) };
-  }
   function mount(doc, cfg) {
     if (!validAlign(cfg)) return null;
     var room = doc.getElementById(cfg.target_id);
@@ -201,17 +145,6 @@
     var wrap = doc.createElement("div");
     wrap.setAttribute("data-cockpit-reference-align", cfg.density);
     wrap.style.cssText = "position:absolute;inset:0;pointer-events:none;z-index:3";
-    // Constellation wings canvas under the chrome.
-    var canvas = doc.createElement("canvas");
-    canvas.setAttribute("data-constellation-wings",
-      cfg.constellation.left.nodes + ":" + cfg.constellation.right.nodes);
-    canvas.setAttribute("aria-hidden", "true");
-    canvas.setAttribute("data-edges-into-brain", "visible");
-    canvas.setAttribute("data-wing-column-clearance", "clear");
-    canvas.style.cssText = "position:absolute;inset:0;width:100%;height:100%;" +
-      "display:block;visibility:visible;opacity:1;z-index:" +
-      cfg.constellation.mount.canvas_z_index;
-    wrap.appendChild(canvas);
     // Top-center title + search pill (reference chrome).
     var head = doc.createElement("div");
     head.setAttribute("data-cockpit-title-search", "top_center_always_visible");
@@ -432,7 +365,7 @@
       el.setAttribute("data-glass-panel", panel.id);
       el.setAttribute("data-panel-anchor", panel.id);
       el.setAttribute("data-panel-state", "loading");
-      el.setAttribute("data-wings-through", "visible");
+      el.setAttribute("data-wings-through", "none");
       el.setAttribute("data-text-readable", "contrast");
       el.setAttribute("aria-label", panel.header_en);
       el.style.cssText = "border:1px solid " + cfg.panel_style.border_color +
@@ -550,104 +483,6 @@
       markUnavailable(cfg.right_panels.map(function (p) { return p.id; }));
     });
     room.appendChild(wrap);
-    var ctx = canvas.getContext("2d");
-    var left = wingNodes(cfg.constellation.deterministic_seed, cfg.constellation.left.nodes, "left");
-    var right = wingNodes(cfg.constellation.deterministic_seed, cfg.constellation.right.nodes, "right");
-    var raf = 0;
-    function draw(now) {
-      var w = room.clientWidth, h = room.clientHeight;
-      if (!w || !h) { raf = requestAnimationFrame(draw); return; }
-      if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
-      ctx.clearRect(0, 0, w, h);
-      var cx = cfg.center_brain.x * w, cy = cfg.center_brain.y * h;
-      // Colorful wings: curved gradient edges flowing into
-      // the brain, light pulses travelling inward along
-      // them, nearest-neighbour weave inside each wing.
-      ctx.globalCompositeOperation = "lighter";
-      function wing(nodes, palette, side) {
-        var pts = nodes.map(function (n) {
-          var pt = wingPoint(n, side, w, h,
-            cfg.glass_panels.width_px,
-            cfg.constellation.wing_shape.clearance_margin_px);
-          return { x: pt.x, y: pt.y, r: n.r, tw: n.tw,
-            tint: palette[n.tint % palette.length] };
-        });
-        pts.forEach(function (p, i) {
-          // Nearest-neighbour weave (not random chain).
-          var near = pts.map(function (q, j) {
-            return { q: q, d: (q.x - p.x) * (q.x - p.x) + (q.y - p.y) * (q.y - p.y), j: j };
-          }).filter(function (e) { return e.j !== i; })
-            .sort(function (a, b) { return a.d - b.d; })
-            .slice(0, cfg.constellation.neighbor_edges || 2);
-          near.forEach(function (e) {
-            var g = ctx.createLinearGradient(p.x, p.y, e.q.x, e.q.y);
-            g.addColorStop(0, p.tint); g.addColorStop(1, e.q.tint);
-            ctx.strokeStyle = g; ctx.globalAlpha = 0.16; ctx.lineWidth = 1;
-            ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(e.q.x, e.q.y); ctx.stroke();
-          });
-          // Curved gradient edge into the brain: control
-          // point pulled toward the center line so lines
-          // sweep in like the reference, not straight spokes.
-          // Land spread along the brain side edge, not
-          // one convergence point (reference wings).
-          var lx = cx + (side === "left" ? -1 : 1) * w * 0.1;
-          var ly = cy + Math.max(-h * 0.17, Math.min(h * 0.17, (p.y - cy) * 0.45));
-          var mx = (p.x + lx) / 2, my = (p.y + ly) / 2 + (p.y - ly) * 0.18;
-          var grad = ctx.createLinearGradient(p.x, p.y, lx, ly);
-          grad.addColorStop(0, p.tint);
-          grad.addColorStop(0.65, palette[(i + 2) % palette.length]);
-          grad.addColorStop(1, cfg.center_brain.glow);
-          var dist = Math.min(1, Math.abs(p.x - cx) / (w * 0.42));
-          ctx.strokeStyle = grad;
-          // Edge alpha floor 0.3: lines into the brain read
-          // in-frame, never fade to invisible spokes.
-          ctx.globalAlpha = Math.max(cfg.constellation.mount.edge_alpha_min,
-            0.5 - dist * 0.2);
-          ctx.lineWidth = 1.6 - dist * 0.5;
-          ctx.beginPath(); ctx.moveTo(p.x, p.y);
-          ctx.quadraticCurveTo(mx, my, lx, ly); ctx.stroke();
-          // Pulse travelling into the brain along the curve.
-          if (cfg.motion_enabled && i % (cfg.constellation.pulse_every || 3) === 0) {
-            var t = ((now / 2600) + i * 0.173) % 1;
-            var u = 1 - t;
-            var px = u * u * p.x + 2 * u * t * mx + t * t * lx;
-            var py = u * u * p.y + 2 * u * t * my + t * t * ly;
-            ctx.globalAlpha = 0.25 + t * 0.75;
-            ctx.fillStyle = t > 0.8 ? holoVar("--holo-yellow-pale") : p.tint;
-            ctx.shadowColor = p.tint; ctx.shadowBlur = 10;
-            ctx.beginPath(); ctx.arc(px, py, 1.6 + t * 1.4, 0, 6.29); ctx.fill();
-            ctx.shadowBlur = 0;
-          }
-          var tw = cfg.motion_enabled ? 0.7 + 0.3 * Math.sin(now / 700 + p.tw) : 1;
-          ctx.globalAlpha = tw; ctx.fillStyle = p.tint;
-          ctx.shadowColor = p.tint; ctx.shadowBlur = 12;
-          ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.29); ctx.fill();
-          ctx.shadowBlur = 0;
-          ctx.globalAlpha = tw * 0.5; ctx.fillStyle = holoVar("--holo-white");
-          ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 0.38, 0, 6.29); ctx.fill();
-        });
-      }
-      wing(left, cfg.constellation.left.palette, "left");
-      wing(right, cfg.constellation.right.palette, "right");
-      // Convergence glow where every edge lands in the
-      // brain — the into-brain endpoint reads in-frame.
-      ctx.globalAlpha = 0.85; ctx.fillStyle = cfg.center_brain.glow;
-      ctx.shadowColor = cfg.center_brain.glow; ctx.shadowBlur = 18;
-      [-1, 1].forEach(function (sgn) {
-        ctx.beginPath(); ctx.arc(cx + sgn * w * 0.1, cy, 3.2, 0, 6.29); ctx.fill();
-      });
-      ctx.shadowBlur = 0;
-      ctx.globalCompositeOperation = "source-over";
-      ctx.globalAlpha = 1;
-      if (cfg.motion_enabled && !doc.hidden) raf = requestAnimationFrame(draw);
-    }
-    // Static first frame synchronously: wings + edges into
-    // the brain in frame on first paint / still capture /
-    // reduced motion; rAF continues when motion enabled.
-    draw(typeof performance !== "undefined" ? performance.now() : 0);
-    doc.addEventListener("visibilitychange", function () {
-      if (!doc.hidden && cfg.motion_enabled) { cancelAnimationFrame(raf); raf = requestAnimationFrame(draw); }
-    });
     return wrap;
   }
 
@@ -700,22 +535,21 @@
       center_brain: { x: 0.5, y: 0.54, profile: "side", earth: false,
         glow: holoVar("--holo-cyan"), particle_model: "glow_brain_core" },
       constellation: {
-        left: { color: holoVar("--holo-cyan"), nodes: 46, anchor: "left_wing",
-          palette: [holoVar("--holo-cyan"), holoVar("--holo-sky"), holoVar("--holo-teal"), holoVar("--holo-indigo"), holoVar("--holo-gold")] },
-        right: { color: holoVar("--holo-purple"), accent: holoVar("--holo-pink"), nodes: 46, anchor: "right_wing",
-          palette: [holoVar("--holo-purple"), holoVar("--holo-pink"), holoVar("--holo-fuchsia"), holoVar("--holo-indigo"), holoVar("--holo-gold")] },
-        edges_into_brain: true, deterministic_seed: 20261223,
-        edge_style: "curved_gradient", pulses_into_brain: true,
-        pulse_every: 3, neighbor_edges: 2, monochrome_wings: false,
-        wing_shape: { fan: true, root_at_brain_side: true,
-          density_taper: "near_brain", landing_spread: 0.34,
-          outer_reach: 0.42, vertical_fan: 0.38, hub_every: 9,
-          hub_radius_scale: 1.9, single_point_convergence: false,
+        visible: false,
+        left: { color: holoVar("--holo-cyan"), nodes: 0, anchor: "left_wing", palette: [] },
+        right: { color: holoVar("--holo-purple"), accent: holoVar("--holo-pink"), nodes: 0, anchor: "right_wing", palette: [] },
+        edges_into_brain: false, deterministic_seed: 20261223,
+        edge_style: "none", pulses_into_brain: false,
+        pulse_every: 0, neighbor_edges: 0, monochrome_wings: false,
+        wing_shape: { fan: false, root_at_brain_side: false,
+          density_taper: "none", landing_spread: 0,
+          outer_reach: 0, vertical_fan: 0, hub_every: 0,
+          hub_radius_scale: 0, single_point_convergence: false,
           column_clearance: true, clearance_margin_px: 18,
           nodes_under_columns: 0,
           mobile_lift_above_columns: true },
         mount: { fallback_on_config_failure: true, first_frame_static: true,
-          edges_visible_in_frame: true, canvas_z_index: 3, edge_alpha_min: 0.3 } },
+          edges_visible_in_frame: false, canvas_z_index: 3, edge_alpha_min: 0 } },
       left_panels: [
         panel("agent_metrics", "ACTIVE AI AGENT METRICS",
           ["Knowledge Nodes", "Knowledge Links", "New (24h)", "Data Sources"],
@@ -746,7 +580,7 @@
         unavailable_label_en: "Live data unavailable", empty_label_en: "No data yet",
         sources: ["cockpit_left_column", "cockpit_right_market"],
         data_state_marking: true, retry_once: true,
-        wings_visible_through: true, wing_occlusion: "none",
+        wings_visible_through: false, wing_occlusion: "none",
         panel_bg_alpha: 0.26, panel_blur_px: 5,
         panel_text_shadow: true,
         text_contrast_guard: true,
@@ -796,5 +630,5 @@
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", load);
     else load();
   }
-  if (typeof module !== "undefined") module.exports = { validAlign: validAlign, mount: mount, wingNodes: wingNodes, wingPoint: wingPoint, fallbackCfg: fallbackCfg };
+  if (typeof module !== "undefined") module.exports = { validAlign: validAlign, mount: mount, fallbackCfg: fallbackCfg };
 })();

@@ -15,7 +15,10 @@ describe("cockpit reference align （照电脑参考图对齐）", () => {
     expect(r.center_brain.earth).toBe(false);
     expect(r.center_brain.x).toBe(0.5);
     expect(r.constellation.left.color).not.toBe(r.constellation.right.color);
-    expect(r.constellation.edges_into_brain).toBe(true);
+    expect(r.constellation.visible).toBe(false);
+    expect(r.constellation.edges_into_brain).toBe(false);
+    expect(r.constellation.left.nodes).toBe(0);
+    expect(r.constellation.right.nodes).toBe(0);
     expect(r.left_panels.map((p) => p.header_en)).toEqual([
       "ACTIVE AI AGENT METRICS", "KNOWLEDGE GRAPH CONNECTIONS"]);
     expect(r.right_panels.map((p) => p.header_en)).toEqual([
@@ -95,26 +98,42 @@ describe("cockpit reference align （照电脑参考图对齐）", () => {
       expect(client.validAlign(t)).toBe(false);
     }
   });
-  it("wings colorful in-frame: palettes, curved gradient pulses into brain", () => {
+  it("graph wings deleted: no nodes/edges/pulses/palettes", () => {
     const r = planCockpitReferenceAlign({});
     if (!r.ok) throw new Error(r.reason);
-    expect(r.constellation.monochrome_wings).toBe(false);
-    expect(r.constellation.edge_style).toBe("curved_gradient");
-    expect(r.constellation.pulses_into_brain).toBe(true);
-    expect(r.constellation.neighbor_edges).toBeGreaterThanOrEqual(1);
+    expect(r.constellation.visible).toBe(false);
+    expect(r.constellation.edge_style).toBe("none");
+    expect(r.constellation.pulses_into_brain).toBe(false);
+    expect(r.constellation.neighbor_edges).toBe(0);
     for (const wing of [r.constellation.left, r.constellation.right]) {
-      expect(wing.palette.length).toBeGreaterThanOrEqual(3);
-      expect(new Set(wing.palette).size).toBe(wing.palette.length);
+      expect(wing.nodes).toBe(0);
+      expect(wing.palette).toEqual([]);
     }
-    expect(r.constellation.left.palette).toContain("#22d3ee");
-    expect(r.constellation.right.palette).toContain("#f472b6");
-    expect(r.constellation.left.palette).not.toEqual(r.constellation.right.palette);
+    expect(r.background.layers).not.toContain("constellation");
+    const req = createRequire(import.meta.url);
+    const client = req("../../public/js/cockpit-reference-align.js");
+    expect(client.wingNodes).toBeUndefined();
+    expect(client.wingPoint).toBeUndefined();
+    const fb = client.fallbackCfg(false, 1440);
+    expect(client.validAlign(fb)).toBe(true);
+    for (const mutate of [
+      (t: any) => { t.constellation.visible = true; },
+      (t: any) => { t.constellation.left.nodes = 46; },
+      (t: any) => { t.constellation.right.nodes = 46; },
+      (t: any) => { t.constellation.edges_into_brain = true; },
+      (t: any) => { t.constellation.pulses_into_brain = true; },
+      (t: any) => { t.constellation.wing_shape.fan = true; },
+      (t: any) => { t.constellation.left.palette = ["#22d3ee"]; },
+    ]) {
+      const t = JSON.parse(JSON.stringify(fb)); mutate(t);
+      expect(client.validAlign(t)).toBe(false);
+    }
   });
-  it("narrow screens stack panels, basic density thins wings", () => {
+  it("narrow screens stack panels, wings stay deleted", () => {
     const r = planCockpitReferenceAlign({ density: "basic", viewportWidth: 390 });
     if (!r.ok) throw new Error(r.reason);
     expect(r.left_panels[0].anchor).toBe("stacked");
-    expect(r.constellation.left.nodes).toBeLessThan(46);
+    expect(r.constellation.left.nodes).toBe(0);
   });
   it("rejects bad density/motion/width, reduced motion stops motion", () => {
     expect(planCockpitReferenceAlign({ density: "ultra" as never }).ok).toBe(false);
@@ -205,15 +224,15 @@ describe("search copy shortened mobile （搜索文案缩短）", () => {
   });
 });
 
-describe("constellation wings mount （星座翼挂载）", () => {
-  it("core pins mount guarantee, edges visible into brain", () => {
+describe("graph wings deleted mount （图谱翼已删）", () => {
+  it("core pins no wing canvas/edges", () => {
     const r = planCockpitReferenceAlign({});
     if (!r.ok) throw new Error(r.reason);
     expect(r.constellation.mount.fallback_on_config_failure).toBe(true);
     expect(r.constellation.mount.first_frame_static).toBe(true);
-    expect(r.constellation.mount.edges_visible_in_frame).toBe(true);
+    expect(r.constellation.mount.edges_visible_in_frame).toBe(false);
     expect(r.constellation.mount.canvas_z_index).toBeGreaterThanOrEqual(3);
-    expect(r.constellation.mount.edge_alpha_min).toBeGreaterThanOrEqual(0.3);
+    expect(r.constellation.mount.edge_alpha_min).toBe(0);
     expect(r.price).toBeNull();
   });
   it("client fallback valid, tampered mount spec rejected whole", () => {
@@ -225,11 +244,8 @@ describe("constellation wings mount （星座翼挂载）", () => {
     delete noMount.constellation.mount;
     expect(client.validAlign(noMount)).toBe(false);
     const faint = JSON.parse(JSON.stringify(fb));
-    faint.constellation.mount.edge_alpha_min = 0.05;
+    faint.constellation.mount.edges_visible_in_frame = true;
     expect(client.validAlign(faint)).toBe(false);
-    const noStatic = JSON.parse(JSON.stringify(fb));
-    noStatic.constellation.mount.first_frame_static = false;
-    expect(client.validAlign(noStatic)).toBe(false);
     const narrow = client.fallbackCfg(true, 390);
     expect(client.validAlign(narrow)).toBe(true);
     const noMark = JSON.parse(JSON.stringify(fb));
@@ -241,52 +257,41 @@ describe("constellation wings mount （星座翼挂载）", () => {
   });
 });
 
-describe("brain side graph wings （大脑两侧图谱翼）", () => {
-  it("core pins fan shape, landing spread, hubs", () => {
-    const r = planCockpitReferenceAlign({});
-    if (!r.ok) throw new Error(r.reason);
-    const ws = r.constellation.wing_shape;
-    expect(ws.fan).toBe(true);
-    expect(ws.root_at_brain_side).toBe(true);
-    expect(ws.density_taper).toBe("near_brain");
-    expect(ws.landing_spread).toBeGreaterThanOrEqual(0.2);
-    expect(ws.single_point_convergence).toBe(false);
-    expect(r.price).toBeNull();
-  });
-  it("wing nodes fan: near-brain dense, spread widens, hubs", () => {
-    const req = createRequire(import.meta.url);
-    const client = req("../../public/js/cockpit-reference-align.js");
-    for (const side of ["left", "right"]) {
-      const nodes = client.wingNodes(20261223, 46, side);
-      expect(nodes).toHaveLength(46);
-      const near = nodes.filter((n: any) =>
-        side === "left" ? n.x > 0.32 : n.x < 0.68).length;
-      const far = nodes.filter((n: any) =>
-        side === "left" ? n.x < 0.2 : n.x > 0.8).length;
-      expect(near).toBeGreaterThan(far);
-      for (const n of nodes) {
-        if (side === "left") expect(n.x).toBeLessThan(0.5);
-        else expect(n.x).toBeGreaterThan(0.5);
-        expect(n.y).toBeGreaterThanOrEqual(0.14);
-        expect(n.y).toBeLessThanOrEqual(0.88);
-      }
-      expect(nodes.some((n: any) => n.hub && n.r > 2.5)).toBe(true);
+describe("brain side graph wings deleted （图谱翼删除）", () => {
+  it("core pins fan off, zero reach both densities/widths", () => {
+    for (const opts of [{}, { density: "basic" as const }, { viewportWidth: 390 }]) {
+      const r = planCockpitReferenceAlign(opts);
+      if (!r.ok) throw new Error(r.reason);
+      const ws = r.constellation.wing_shape;
+      expect(ws.fan).toBe(false);
+      expect(ws.root_at_brain_side).toBe(false);
+      expect(ws.landing_spread).toBe(0);
+      expect(ws.outer_reach).toBe(0);
+      expect(ws.vertical_fan).toBe(0);
+      expect(r.constellation.left.nodes + r.constellation.right.nodes).toBe(0);
+      expect(r.price).toBeNull();
     }
   });
-  it("client fallback valid, tampered wing shape rejected", () => {
+  it("client has no wing draw code, tampered restore rejected", () => {
     const req = createRequire(import.meta.url);
+    const fs = req("node:fs");
+    const src = fs.readFileSync(
+      new URL("../../public/js/cockpit-reference-align.js", import.meta.url), "utf8");
+    expect(src).not.toContain("data-constellation-wings");
+    expect(src).not.toContain("wingNodes");
+    expect(src).not.toContain("quadraticCurveTo");
     const client = req("../../public/js/cockpit-reference-align.js");
     const fb = client.fallbackCfg(false, 1440);
     expect(client.validAlign(fb)).toBe(true);
     const noFan = JSON.parse(JSON.stringify(fb));
     delete noFan.constellation.wing_shape;
     expect(client.validAlign(noFan)).toBe(false);
-    const point = JSON.parse(JSON.stringify(fb));
-    point.constellation.wing_shape.single_point_convergence = true;
-    expect(client.validAlign(point)).toBe(false);
-    const flat = JSON.parse(JSON.stringify(fb));
-    flat.constellation.wing_shape.landing_spread = 0.02;
-    expect(client.validAlign(flat)).toBe(false);
+    const fan = JSON.parse(JSON.stringify(fb));
+    fan.constellation.wing_shape.fan = true;
+    expect(client.validAlign(fan)).toBe(false);
+    const spread = JSON.parse(JSON.stringify(fb));
+    spread.constellation.wing_shape.landing_spread = 0.34;
+    expect(client.validAlign(spread)).toBe(false);
   });
 });
 
@@ -315,11 +320,11 @@ describe("predictive dropdown truly shows", () => {
   });
 });
 
-describe("glass panels never block brain wings", () => {
+describe("glass panels, no wings behind", () => {
   it("core caps tint/blur, client rejects heavy glass", () => {
     const r = planCockpitReferenceAlign({});
     if (!r.ok) throw new Error(r.reason);
-    expect(r.glass_panels.wings_visible_through).toBe(true);
+    expect(r.glass_panels.wings_visible_through).toBe(false);
     expect(r.glass_panels.wing_occlusion).toBe("none");
     expect(r.glass_panels.panel_bg_alpha).toBeLessThanOrEqual(0.3);
     expect(r.glass_panels.panel_blur_px).toBeLessThanOrEqual(6);
@@ -335,7 +340,7 @@ describe("glass panels never block brain wings", () => {
     blurry.glass_panels.panel_blur_px = 10;
     expect(client.validAlign(blurry)).toBe(false);
     const blocked = JSON.parse(JSON.stringify(fb));
-    blocked.glass_panels.wings_visible_through = false;
+    blocked.glass_panels.wings_visible_through = true;
     expect(client.validAlign(blocked)).toBe(false);
   });
 });
@@ -395,43 +400,22 @@ describe("title/search capsule hologram texture （胶囊全息质感）", () =>
   });
 });
 
-describe("wing fan never lands under columns", () => {
-  it("core pins clearance, client geometry clears columns", () => {
+describe("no wing nodes under columns (wings deleted)", () => {
+  it("core pins zero nodes, client rejects restored nodes", () => {
     const r = planCockpitReferenceAlign({});
     if (!r.ok) throw new Error(r.reason);
-    const ws = r.constellation.wing_shape;
-    expect(ws.column_clearance).toBe(true);
-    expect(ws.nodes_under_columns).toBe(0);
-    expect(ws.clearance_margin_px).toBeGreaterThanOrEqual(8);
-    expect(ws.mobile_lift_above_columns).toBe(true);
+    expect(r.constellation.wing_shape.nodes_under_columns).toBe(0);
+    expect(r.constellation.left.nodes).toBe(0);
+    expect(r.constellation.right.nodes).toBe(0);
     const req = createRequire(import.meta.url);
     const client = req("../../public/js/cockpit-reference-align.js");
-    // Desktop widths: every node (hubs included) sits in
-    // the open gap, clear of 14px inset + 232px column.
-    for (const w of [1600, 1280, 1024, 768]) {
-      for (const side of ["left", "right"]) {
-        for (const n of client.wingNodes(20261223, 46, side)) {
-          const pt = client.wingPoint(n, side, w, 1000, 232, 18);
-          if (side === "left") expect(pt.x).toBeGreaterThanOrEqual(264);
-          else expect(pt.x).toBeLessThanOrEqual(w - 264);
-        }
-      }
-    }
-    // Mobile: no node inside the stacked column band.
-    const bandTop = 844 - 188 - 844 * 0.36;
-    for (const side of ["left", "right"]) {
-      for (const n of client.wingNodes(20261223, 46, side)) {
-        const pt = client.wingPoint(n, side, 390, 844, 0, 18);
-        expect(pt.y).toBeLessThan(bandTop);
-      }
-    }
-    const fb = client.fallbackCfg(false, 1440);
+    const fb = client.fallbackCfg(false, 390);
     expect(client.validAlign(fb)).toBe(true);
     const swallowed = JSON.parse(JSON.stringify(fb));
     swallowed.constellation.wing_shape.nodes_under_columns = 6;
     expect(client.validAlign(swallowed)).toBe(false);
-    const noClear = JSON.parse(JSON.stringify(fb));
-    noClear.constellation.wing_shape.column_clearance = false;
-    expect(client.validAlign(noClear)).toBe(false);
+    const restored = JSON.parse(JSON.stringify(fb));
+    restored.constellation.left.nodes = 46;
+    expect(client.validAlign(restored)).toBe(false);
   });
 });

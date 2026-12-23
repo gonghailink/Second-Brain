@@ -103,42 +103,27 @@ export function planCockpitReferenceAlign(opts: {
       x: 0.5, y: 0.54, profile: "side" as const, earth: false,
       glow: "#22d3ee", particle_model: "glow_brain_core",
     },
+    // Graph wings deleted (2026-12-24 02:57 helmsman:
+    // wing material not needed): no left/right arc star
+    // fans, no edges/pulses into the brain. Only the brain
+    // plus the user's own knowledge-graph points twinkle
+    // (knowledge starmap layer, untouched here).
     constellation: {
-      // Wings in-frame （左右星座翼入镜）: each wing is
-      // colorful in itself — cyan/blue/teal/gold left,
-      // purple/pink/magenta/gold right — never one flat
-      // color. Edges curve into the brain as gradients
-      // (node tint -> brain glow) with light pulses
-      // travelling inward; nearest-neighbour edges weave
-      // each wing. Straight monochrome spokes are a fail.
-      left: { color: "#22d3ee", nodes: luxury ? 46 : 22, anchor: "left_wing" as const,
-        palette: ["#22d3ee", "#38bdf8", "#2dd4bf", "#818cf8", "#fbbf24"] },
-      right: { color: "#c084fc", accent: "#f472b6", nodes: luxury ? 46 : 22, anchor: "right_wing" as const,
-        palette: ["#c084fc", "#f472b6", "#e879f9", "#818cf8", "#fbbf24"] },
-      edges_into_brain: true, deterministic_seed: 20261223,
-      edge_style: "curved_gradient" as const,
-      pulses_into_brain: true, pulse_every: 3,
-      neighbor_edges: 2, monochrome_wings: false,
-      // Wings mount guarantee （星座翼挂载）: config failure
-      // falls back to the mirrored plan, first frame paints
-      // synchronously (still capture / hidden tab never
-      // blank), edges into the brain stay visible in-frame
-      // above the brain layer at readable alpha.
-      // Wing shape （大脑两侧图谱翼照参考图）: wings fan
-      // out from the brain sides — dense near the brain,
-      // tapering outward, vertical spread widening with
-      // distance; edges land spread along the brain edge
-      // (never one convergence point); hub nodes bigger.
+      visible: false as const,
+      left: { color: "#22d3ee", nodes: 0, anchor: "left_wing" as const,
+        palette: [] as string[] },
+      right: { color: "#c084fc", accent: "#f472b6", nodes: 0, anchor: "right_wing" as const,
+        palette: [] as string[] },
+      edges_into_brain: false, deterministic_seed: 20261223,
+      edge_style: "none" as const,
+      pulses_into_brain: false, pulse_every: 0,
+      neighbor_edges: 0, monochrome_wings: false,
       wing_shape: {
-        fan: true, root_at_brain_side: true,
-        density_taper: "near_brain" as const,
-        landing_spread: 0.34, outer_reach: 0.42,
-        vertical_fan: 0.38, hub_every: 9,
-        hub_radius_scale: 1.9, single_point_convergence: false,
-        // Fan never lands under the glass columns: desktop
-        // outer reach stops at the column inner edge plus
-        // margin (dynamic per width), mobile outer nodes
-        // fold above the stacked column band.
+        fan: false, root_at_brain_side: false,
+        density_taper: "none" as const,
+        landing_spread: 0, outer_reach: 0,
+        vertical_fan: 0, hub_every: 0,
+        hub_radius_scale: 0, single_point_convergence: false,
         column_clearance: true, clearance_margin_px: 18,
         nodes_under_columns: 0,
         mobile_lift_above_columns: true,
@@ -146,8 +131,8 @@ export function planCockpitReferenceAlign(opts: {
       mount: {
         fallback_on_config_failure: true,
         first_frame_static: true,
-        edges_visible_in_frame: true,
-        canvas_z_index: 3, edge_alpha_min: 0.3,
+        edges_visible_in_frame: false,
+        canvas_z_index: 3, edge_alpha_min: 0,
       },
     },
     // Reference left in-screen panels (button columns inside
@@ -186,8 +171,8 @@ export function planCockpitReferenceAlign(opts: {
       hologram: true, monochrome: false,
       palette: ["#22d3ee", "#818cf8", "#c084fc", "#f472b6", "#fbbf24", "#34d399"],
       layers: luxury
-        ? ["starfield", "nebula", "stardust", "constellation", "vignette"]
-        : ["starfield", "constellation", "vignette"],
+        ? ["starfield", "nebula", "stardust", "vignette"]
+        : ["starfield", "vignette"],
       solid_fill: false,
     },
     // Glass panels carry REAL data into the frame （指标市场
@@ -222,7 +207,7 @@ export function planCockpitReferenceAlign(opts: {
       // readable; text carries its own shadow instead of
       // a heavy dark fill. Old .52 alpha + 10px blur
       // washed the outer wing nodes out.
-      wings_visible_through: true, wing_occlusion: "none" as const,
+      wings_visible_through: false, wing_occlusion: "none" as const,
       panel_bg_alpha: 0.26, panel_blur_px: 5,
       panel_text_shadow: true,
       // Column text never washes out （四栏目文字可读）:
@@ -240,7 +225,7 @@ export function planCockpitReferenceAlign(opts: {
     button_min_touch_px: 44,
     motion_enabled: motionEnabled,
     asset_source: "procedural" as const, external_assets: [] as string[],
-    summary_zh: `照参考图对齐 · ${luxury ? "奢侈" : "基础"} · 顶中标题搜索 · 中央发光大脑 · 左青右紫星座 · 左右屏内玻璃栏目 · 绚丽多彩`,
+    summary_zh: `照参考图对齐 · ${luxury ? "奢侈" : "基础"} · 顶中标题搜索 · 中央发光大脑 · 无图谱翼 · 左右屏内玻璃栏目 · 绚丽多彩`,
     price: null, purchasable: false,
   };
 }

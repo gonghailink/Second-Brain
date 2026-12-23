@@ -150,6 +150,17 @@ const canonicalFieldParts = (field: unknown): [string, string] | null => {
 const RESERVED_KEYS = new Set(["__proto__", "constructor", "prototype"]);
 const ownKey = (obj: object, key: string) =>
   Object.prototype.hasOwnProperty.call(obj, key);
+// Exact input shape (same gate renewal already has): ghost keys
+// beside the declared fields — sellable/purchasable on a price
+// set, discount_cents on a quote — were silently swallowed, so
+// the caller believed they took effect while only the plain
+// price/quote was stored/quoted. Required keys plus optional
+// `now` only; anything else fails closed.
+const exactInputKeys = (input: object, required: string[]): boolean => {
+  const keys = Object.keys(input);
+  return required.every((k) => keys.includes(k)) &&
+    keys.every((k) => k === "now" || required.includes(k));
+};
 // Multiplier numeric boundary: term months-paid and region
 // coefficients are hundredth-precision values (candidates 2.85,
 // 5.4, 0.35). A micro value like 0.0000001 passed the old (0,cap]
@@ -344,7 +355,9 @@ export function adminSetPrice(
     now?: string | number;
   },
 ): { ok: true; config: FlexiblePricingConfig } | { ok: false; reason: string } {
-  if (!input || typeof input !== "object") return { ok: false, reason: "input_invalid" };
+  if (!input || typeof input !== "object" || Array.isArray(input) ||
+      !exactInputKeys(input, ["actor_is_admin", "actor", "field", "price_cents", "at", "reason"]))
+    return { ok: false, reason: "input_invalid" };
   // Strict boolean admin flag: truthy strings/numbers are not admin.
   if (input.actor_is_admin !== true) return { ok: false, reason: "admin_only" };
   if (!cleanAttribution(input.actor) || !cleanAttribution(input.reason) || typeof input.at !== "string" || !input.at.trim()) return { ok: false, reason: "audit_attribution_required" };
@@ -416,6 +429,7 @@ export function quoteFlexiblePrice(
   // fail closed price=null; region must be a known own key.
   if (
     !input || typeof input !== "object" || Array.isArray(input) ||
+    !exactInputKeys(input, ["tier", "term", "region_tier", "data_packs"]) ||
     !TIERS.includes(input.tier) || !TERMS.includes(input.term) ||
     typeof input.region_tier !== "string" || !ownKey(config.region_coefficient, input.region_tier) ||
     !Array.isArray(input.data_packs) || !input.data_packs.every((p) => typeof p === "string")

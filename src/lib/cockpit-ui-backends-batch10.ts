@@ -44,6 +44,7 @@ import { planDataCenterFace } from "./membership-data-center-face-core";
 import { planCreationCenterFace } from "./membership-creation-center-face-core";
 import { planMemberCenterFace } from "./membership-member-center-face-core";
 import { decideGraceAction } from "./membership-grace-readonly-core";
+import { planRefundReclaim, refundCoveredByOtherOrder } from "./membership-refund-reclaim-core";
 import type { AccountRecordEvent } from "./membership-account-record-core";
 import { planUpgradeProration } from "./membership-upgrade-proration-core";
 import { buildFiveFaceOverview } from "./five-face-overview-core";
@@ -2421,6 +2422,42 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         };
       },
 
+      // Own-data export (退款降档只读导出): session-scoped
+      // only — a passed id is ignored, admin exports own too.
+      // Orders + account ledger + entitlement history from the
+      // same ledgers refund writes; data is kept, never
+      // deleted here. Read/export stay open in grace/refund
+      // readonly. price=null.
+      export_my_data: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const orders = (await db.prepare(
+          `SELECT id, sku, feature_key, status, created_at FROM membership_orders
+            WHERE user_id = ? ORDER BY created_at DESC LIMIT 100`,
+        ).bind(session.userId).all<PendingOrder>()).results ?? [];
+        let accountLedger: unknown[] = [];
+        try {
+          accountLedger = (await db.prepare(
+            `SELECT seq, account_id, kind, at, tier, detail_zh, order_ref, expires_at
+               FROM membership_account_record_events
+              WHERE account_id = ? ORDER BY seq ASC LIMIT 5000`,
+          ).bind(session.userId).all()).results ?? [];
+        } catch { accountLedger = []; }
+        const entitlementRows = (await db.prepare(
+          `SELECT event, payload, created_at FROM admin_events
+            WHERE target_user_id = ? AND event = 'membership_entitlement_set'
+            ORDER BY created_at DESC, rowid DESC LIMIT 200`,
+        ).bind(session.userId).all<EventRow>()).results ?? [];
+        return {
+          ok: true, user_id: session.userId, scope: "own_data_export",
+          orders, account_ledger: accountLedger,
+          entitlements: entitlementRows.map((r: EventRow) => ({
+            ...parsePayload(r.payload), created_at: r.created_at,
+          })),
+          export_available: true, data_deleted: false,
+          price: null, purchasable: false,
+        };
+      },
+
       // Late payment-callback gate (docs skeleton payment_event into
       // mother): admin/system face only, member callbacks refuse
       // admin_only without touching the order. A paid callback on a
@@ -2476,26 +2513,56 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
           if ((upd as { meta?: { changes?: number } }).meta?.changes === 0) {
             return { ok: false, reason: "order_not_refundable", code: "ORDER_NOT_REFUNDABLE", message: "该订单不可退款", price: null };
           }
-          const packKey = packKeyOfSku(sku);
-          const feature = packKey ? dataPackFeature(packKey)
-            : ADVANCED.has(order.feature_key) ? order.feature_key : sku;
-          const entitlementRevoked = ADVANCED.has(feature) || packKey !== null;
-          if (entitlementRevoked) {
+          // Full reclaim chain (退款回收执法): plan from the
+          // reclaim core — tier refunds revoke every tier
+          // switch + ledger downgrade to free readonly+export;
+          // pack/merchant refunds revoke only their own
+          // entitlement, never the tier. Another still-paid
+          // covering order keeps the entitlement alive.
+          const plan = planRefundReclaim({ sku, feature_key: order.feature_key });
+          const others = (await db.prepare(
+            `SELECT sku, feature_key, status FROM membership_orders
+              WHERE user_id = ? AND id <> ? AND status IN ('paid', 'fulfilled')
+              LIMIT 50`,
+          ).bind(order.user_id, orderId).all<PendingOrder>()).results ?? [];
+          const covered = refundCoveredByOtherOrder(plan, others);
+          const revokedFeatures = covered ? [] : plan.revoke_features;
+          for (const feature of revokedFeatures) {
             await writeEvent(session.userId, order.user_id, "", "membership_entitlement_set", {
               feature, action: "revoke", expires_at: null, quota: null,
               source: "refund", order_id: orderId, price: null,
             });
           }
+          const downgraded = plan.downgrade_to_free && !covered;
           const eventId = await writeEvent(session.userId, order.user_id, "", "membership_order_refunded", {
-            order_id: orderId, sku, entitlement_revoked: entitlementRevoked, price: null,
+            order_id: orderId, sku, kind: plan.kind,
+            entitlement_revoked: revokedFeatures.length > 0,
+            revoked_features: revokedFeatures,
+            covered_by_other_order: covered,
+            downgraded_to_free: downgraded,
+            readonly_export: downgraded && plan.readonly_export,
+            reclaim_unknown: plan.reclaim_unknown,
+            data_deleted: false, price: null,
           });
-          // Account ledger records the refund downgrade once
-          // (repeat callback already returned duplicate above).
-          await recordRefundDowngrade(db, {
-            accountId: order.user_id, orderRef: orderId,
-            at: new Date().toISOString(),
-          });
-          return { ok: true, duplicate: false, order_id: orderId, sku, status: "refunded", entitlement_revoked: entitlementRevoked, event_id: eventId, price: null };
+          if (downgraded) {
+            await recordRefundDowngrade(db, {
+              accountId: order.user_id, orderRef: orderId,
+              at: new Date().toISOString(),
+            });
+          }
+          return {
+            ok: true, duplicate: false, order_id: orderId, sku,
+            status: "refunded", kind: plan.kind,
+            entitlement_revoked: revokedFeatures.length > 0,
+            revoked_features: revokedFeatures,
+            covered_by_other_order: covered,
+            downgraded_to_free: downgraded,
+            readonly: downgraded && plan.readonly_export,
+            export_available: true,
+            reclaim_unknown: plan.reclaim_unknown,
+            data_deleted: false,
+            event_id: eventId, price: null,
+          };
         }
         if (order.status === "expired") {
           return { ok: false, duplicate: true, reason: "order_expired", code: "ORDER_EXPIRED", message: "订单已过期，迟到支付不履约，请重新下单", order_id: orderId, sku, status: "expired", pending_expires_at: expiresAt, price: null };

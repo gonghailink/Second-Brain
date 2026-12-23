@@ -91,3 +91,34 @@ describe("membership tier numeric config (all values admin-settable)", () => {
     expect(effectiveTierValues(r2.config, "medium", null).iot_device_quota).toBe(3);
   });
 });
+
+describe("tier config integrity hardening", () => {
+  it("ghost keys, backdated/no-op audit, extra-colon field all refused", () => {
+    const r = set(defaultTierConfig(), "medium:iot_device_quota", 8);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    const ghostTier = JSON.parse(JSON.stringify(r.config));
+    ghostTier.tiers.medium.ghost_quota = 999;
+    expect(validateTierConfig(ghostTier).ok).toBe(false);
+    const ghostTop = JSON.parse(JSON.stringify(r.config));
+    ghostTop.ghost = true;
+    expect(validateTierConfig(ghostTop).ok).toBe(false);
+    const ghostAudit = JSON.parse(JSON.stringify(r.config));
+    ghostAudit.audit[0].ghost = 1;
+    expect(validateTierConfig(ghostAudit).ok).toBe(false);
+    const blankActor = JSON.parse(JSON.stringify(r.config));
+    blankActor.audit[0].actor = "   ";
+    expect(validateTierConfig(blankActor).ok).toBe(false);
+    const badTime = JSON.parse(JSON.stringify(r.config));
+    badTime.audit[0].at = "not-a-time";
+    expect(validateTierConfig(badTime).ok).toBe(false);
+    // no-op set refused, does not bump version/audit
+    expect(set(r.config, "medium:iot_device_quota", 8).ok).toBe(false);
+    // extra colon segment refused
+    expect(set(r.config, "medium:iot_device_quota:extra", 9).ok).toBe(false);
+    // backdated second change refused
+    expect(set(r.config, "medium:iot_device_quota", 9, { at: "2026-12-23T16:29:00+08:00" }).ok).toBe(false);
+    // same-or-later timestamp still works
+    expect(set(r.config, "medium:iot_device_quota", 9, { at: "2026-12-23T16:31:00+08:00" }).ok).toBe(true);
+  });
+});

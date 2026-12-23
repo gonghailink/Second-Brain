@@ -111,9 +111,17 @@ export function validateTierConfig(
   if (!Array.isArray(config.audit) || config.version !== config.audit.length) {
     return bad("version_audit_mismatch");
   }
+  // Exact shape: ghost keys anywhere fail closed.
+  const exactKeys = (obj: unknown, keys: readonly string[]) =>
+    !!obj && typeof obj === "object" && !Array.isArray(obj) &&
+    Object.keys(obj as object).length === keys.length &&
+    keys.every((k) => k in (obj as object));
+  if (!exactKeys(config, ["version", "tiers", "audit", "sellable"])) return bad("config_shape_invalid");
+  if (!exactKeys(config.tiers, TIER_ORDER)) return bad("config_shape_invalid");
   for (const tier of TIER_ORDER) {
     const t = config.tiers?.[tier];
     if (!t) return bad("tier_missing");
+    if (!exactKeys(t, FIELDS)) return bad("config_shape_invalid");
     for (const field of FIELDS) {
       if (!valueValid(tier, field, t[field])) return bad("value_invalid");
     }
@@ -122,12 +130,19 @@ export function validateTierConfig(
   // Audit replay: replaying the chain from defaults must
   // reproduce the stored tiers exactly; silent edits fail.
   const replay = defaultTierConfig();
+  let prevAt = -Infinity;
   for (let i = 0; i < config.audit.length; i++) {
     const a = config.audit[i];
-    if (a.seq !== i + 1 || !a.actor || !a.field || !a.at || !a.reason) {
+    const atMs = Date.parse(a.at);
+    if (!exactKeys(a, ["seq", "actor", "field", "old_value", "new_value", "at", "reason"]) ||
+        a.seq !== i + 1 || !a.actor?.trim() || !a.field || !a.reason?.trim() ||
+        !Number.isFinite(atMs) || atMs < prevAt || a.old_value === a.new_value) {
       return bad("audit_entry_invalid");
     }
-    const [tier, field] = a.field.split(":");
+    prevAt = atMs;
+    const parts = a.field.split(":");
+    if (parts.length !== 2) return bad("audit_replay_mismatch");
+    const [tier, field] = parts;
     if (!TIER_ORDER.includes(tier as PackageFourTierName) || !FIELDS.includes(field as TierField)) {
       return bad("audit_replay_mismatch");
     }
@@ -164,9 +179,19 @@ export function adminSetTierValue(
     return { ok: false, reason: "audit_attribution_required" };
   }
   if (!validateTierConfig(config).ok) return { ok: false, reason: "config_invalid" };
-  const [tier, field] = input.field.split(":");
+  const parts = input.field.split(":");
+  if (parts.length !== 2) return { ok: false, reason: "unknown_field" };
+  const [tier, field] = parts;
   if (!TIER_ORDER.includes(tier as PackageFourTierName) || !FIELDS.includes(field as TierField)) {
     return { ok: false, reason: "unknown_field" };
+  }
+  const atMs = Date.parse(input.at);
+  const lastAt = config.audit.length ? Date.parse(config.audit[config.audit.length - 1].at) : -Infinity;
+  if (!Number.isFinite(atMs) || atMs < lastAt) {
+    return { ok: false, reason: "audit_time_invalid" };
+  }
+  if (config.tiers[tier as PackageFourTierName][field as TierField] === input.value) {
+    return { ok: false, reason: "no_op" };
   }
   if (tier === "free" && field === "monthly_cents") {
     return { ok: false, reason: "free_tier_fixed_zero" };

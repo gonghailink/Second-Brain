@@ -23,16 +23,23 @@ function fakeEnv() {
           return { ok: 1 };
         },
         async all() {
+          // Honor the SQL the backend actually issued: event filter,
+          // member actor scope (actor_id = ?), and LIMIT bind.
+          const actorScoped = sql.includes("actor_id = ?");
+          const limit = call.binds[call.binds.length - 1] as number;
           return {
             results: inserts
               .filter((i) => i.sql.includes("INSERT INTO admin_events"))
+              .filter((i) => i.binds[4] === "admin_superset_action")
+              .filter((i) => !actorScoped || i.binds[1] === call.binds[0])
               .map((i) => ({
                 id: i.binds[0],
                 actor_id: i.binds[1],
                 event: i.binds[4],
                 payload: i.binds[5],
                 created_at: i.binds[6],
-              })),
+              }))
+              .slice(0, limit),
           };
         },
       };
@@ -88,5 +95,45 @@ describe("admin-superset admin_action gap4 unified entry", () => {
     expect(await fn("close_feature", "nope", {}, admin)).toMatchObject({ reason: "unknown_feature" });
     expect(await fn("set_quota", "data_sale", {}, admin)).toMatchObject({ reason: "invalid_quota" });
     expect(inserts).toHaveLength(0);
+  });
+
+  it("audit_log: member sees only own rows, admin sees all, no session rejects", async () => {
+    const { env, inserts } = fakeEnv();
+    const seed = (id: string, actor: string, payload: string) =>
+      inserts.push({
+        sql: "INSERT INTO admin_events (id, actor_id, target_user_id, workspace_id, event, payload, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        binds: [id, actor, "", "", "admin_superset_action", payload, 1],
+      });
+    seed("e-admin", "usr-a", JSON.stringify({ action: "audit", target: "chart", quota: null, reason: "", price: null }));
+    seed("e-member", "usr-m", JSON.stringify({ action: "review", target: "chart", quota: null, reason: "", price: null }));
+    const face = buildCockpitBackends(env)["admin-superset"]!;
+    const mine = (await face.audit_log!(50, member)) as { events: { id: string }[]; scope: string; price: unknown };
+    expect(mine.scope).toBe("session_user");
+    expect(mine.price).toBeNull();
+    expect(mine.events.map((e) => e.id)).toEqual(["e-member"]);
+    const all = (await face.audit_log!(50, admin)) as { events: { id: string }[] };
+    expect(all.events.map((e) => e.id).sort()).toEqual(["e-admin", "e-member"]);
+    await expect(face.audit_log!(50)).rejects.toThrow("no_session");
+  });
+
+  it("audit_log: limit clamped, payload whitelisted, bad payload degrades to {}", async () => {
+    const { env, inserts } = fakeEnv();
+    const seed = (id: string, payload: string) =>
+      inserts.push({
+        sql: "INSERT INTO admin_events (id, actor_id, target_user_id, workspace_id, event, payload, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        binds: [id, "usr-a", "", "", "admin_superset_action", payload, 1],
+      });
+    seed("e1", JSON.stringify({ action: "audit", target: "chart", quota: 5, reason: "r", price: null, secret_note: "leak" }));
+    seed("e2", "not-json");
+    const face = buildCockpitBackends(env)["admin-superset"]!;
+    const log = (await face.audit_log!(99999, admin)) as {
+      events: { payload: Record<string, unknown> }[];
+      limit: number;
+    };
+    expect(log.limit).toBe(200);
+    expect(log.events[0]!.payload).toEqual({ action: "audit", target: "chart", quota: 5, reason: "r", price: null });
+    expect(log.events[1]!.payload).toEqual({});
+    const one = (await face.audit_log!(1, admin)) as { events: unknown[] };
+    expect(one.events).toHaveLength(1);
   });
 });

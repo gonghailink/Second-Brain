@@ -360,9 +360,18 @@ export function buildCockpitBackends(env: Env): UiBackends {
             actor_id: r.actor_id,
             event: r.event,
             payload: (() => {
+              // Whitelist the admin_action contract fields only; any
+              // extra keys another writer put in admin_events must
+              // not ride out through this face.
               try {
                 const v = JSON.parse(String(r.payload ?? "{}")) as unknown;
-                return v && typeof v === "object" && !Array.isArray(v) ? v : {};
+                if (!v || typeof v !== "object" || Array.isArray(v)) return {};
+                const o = v as Record<string, unknown>;
+                const out: Record<string, unknown> = {};
+                for (const k of ["action", "target", "quota", "reason", "price"]) {
+                  if (k in o) out[k] = o[k];
+                }
+                return out;
               } catch {
                 return {};
               }

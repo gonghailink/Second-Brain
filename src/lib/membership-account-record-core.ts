@@ -419,6 +419,47 @@ export function queryAccountRecord(
         ? `已选数据源${dataPackDistinct}个 · 配额${effSourceQuota}个 · 超配额${dataSourceOverBy}个`
         : `已选数据源${dataPackDistinct}个 · 配额${effSourceQuota}个 · 剩余${effSourceQuota - dataPackDistinct}个`,
   };
+  // Payment/order linkage audit: counts alone never said
+  // whether money rows link to an order. A payment naming an
+  // order_ref with no order row moved money with no audit
+  // chain (the ledger twin of auto-tier's payment_audit_gap);
+  // a second payment on the same order reads as a duplicate
+  // charge record, and an order with no payment is unpaid.
+  // Derived here so consumers never re-join refs and drift.
+  const orderRefs = events.filter((e) => e.kind === "order")
+    .map((e) => e.order_ref!);
+  const paymentRefs = events.filter((e) => e.kind === "payment")
+    .map((e) => e.order_ref!);
+  const orderRefSet = new Set(orderRefs);
+  const paymentRefSet = new Set(paymentRefs);
+  const paymentUnlinkedRefs = [...new Set(
+    paymentRefs.filter((r) => !orderRefSet.has(r)))];
+  const orderUnpaidRefs = [...new Set(
+    orderRefs.filter((r) => !paymentRefSet.has(r)))];
+  const paymentDuplicateCount = paymentRefs.length - paymentRefSet.size;
+  const paymentAuditGap = paymentUnlinkedRefs.length > 0 ||
+    paymentDuplicateCount > 0;
+  const paymentLinkage = {
+    payment_linked_count: paymentRefs.length -
+      paymentRefs.filter((r) => !orderRefSet.has(r)).length,
+    payment_unlinked_count:
+      paymentRefs.filter((r) => !orderRefSet.has(r)).length,
+    payment_unlinked_refs: paymentUnlinkedRefs,
+    payment_duplicate_count: paymentDuplicateCount,
+    order_unpaid_count: orderUnpaidRefs.length,
+    order_unpaid_refs: orderUnpaidRefs,
+    payment_audit_gap: paymentAuditGap,
+    payment_linkage_zh: paymentAuditGap
+      ? `审计缺口·${[
+          paymentUnlinkedRefs.length
+            ? `付款未关联订单${paymentUnlinkedRefs.length}笔` : "",
+          paymentDuplicateCount
+            ? `同订单重复付款${paymentDuplicateCount}笔` : "",
+        ].filter(Boolean).join(" · ")}`
+      : orderUnpaidRefs.length
+        ? `无审计缺口 · 未付订单${orderUnpaidRefs.length}笔`
+        : "无审计缺口",
+  };
   const paidTerm = {
     state: paidState,
     expires_at: expiresAt,
@@ -471,6 +512,7 @@ export function queryAccountRecord(
       paid_term: paidTerm,
       order_count: events.filter((e) => e.kind === "order").length,
       payment_count: events.filter((e) => e.kind === "payment").length,
+      ...paymentLinkage,
       renewal_count: events.filter((e) => e.kind === "renew").length,
     },
     price: null,

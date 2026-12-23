@@ -114,7 +114,14 @@ export async function planKnowledgeStarmapFace(
   touch:{enabled:true,event:"knowledge-star-open",
    hit_radius_px:32,hover_light:true,brighten:2.2,
    neighbor_light:true,dim_others:0.35,label:true,
-   ripple_ms:motionEnabled?900:0,persist_selected:true},
+   ripple_ms:motionEnabled?900:0,persist_selected:true,
+   // Ripple quality: three staggered rings easing out from the
+   // touched star (fast birth, gentle settle), width tapering,
+   // tint glow + white core flash; alpha capped so the wash
+   // stack budget holds. Reduced motion: ripple_ms=0, no rings.
+   ripple:{rings:3,easing:"ease_out_cubic",max_radius_px:104,
+    alpha_peak:0.8,ring_delay_ms:110,width_start:2.6,width_end:0.6,
+    glow_px:14,core_flash:true,tint_from_star:true}},
   // Auto-twinkle (掌舵人 2026-12-24): hologram + auto-generated
   // knowledge graph, stars breathing-blink on their own phase.
   auto_twinkle:{auto:true,enabled:motionEnabled,mode:"breathing",

@@ -117,4 +117,26 @@ describe("knowledge starmap face", () => {
     expect(still.touch.enabled).toBe(true); // reduced motion: touch still lights
     expect(still.touch.ripple_ms).toBe(0);
   });
+  it("touch ripple quality: staggered ease-out rings taper, tamper rejected", async () => {
+    const r: any = await planKnowledgeStarmapFace(fakeDb(rows), { userId: "u1", role: "member" }, undefined, true, false, NOW);
+    expect(r.touch.ripple).toMatchObject({ rings: 3, easing: "ease_out_cubic", core_flash: true, tint_from_star: true });
+    expect(r.touch.ripple.alpha_peak).toBeLessThanOrEqual(0.85);
+    const ringsAt = (age: number) => (client as any).rippleRings(r, age);
+    expect(ringsAt(50)).toHaveLength(1); // stagger: only first ring born
+    expect(ringsAt(300)).toHaveLength(3);
+    expect(ringsAt(2000)).toHaveLength(0); // settled, gone
+    const early = ringsAt(100)[0], late = ringsAt(600)[0];
+    expect(late.radius).toBeGreaterThan(early.radius);
+    expect(late.alpha).toBeLessThan(early.alpha); // fade
+    expect(late.width).toBeLessThan(early.width); // taper
+    // ease-out: first 100ms covers more radius than 500-600ms
+    expect(ringsAt(100)[0].radius - ringsAt(0)[0].radius)
+      .toBeGreaterThan(ringsAt(600)[0].radius - ringsAt(500)[0].radius);
+    expect(ringsAt(300)[0].alpha).toBeGreaterThan(ringsAt(300)[2].alpha);
+    const still: any = await planKnowledgeStarmapFace(fakeDb(rows), { userId: "u1", role: "member" }, undefined, true, true, NOW);
+    expect((client as any).rippleRings(still, 300)).toEqual([]);
+    expect((client as any).validKnowledgeStarmap({ ...r, touch: { ...r.touch, ripple: { ...r.touch.ripple, rings: 1 } } })).toBe(false);
+    expect((client as any).validKnowledgeStarmap({ ...r, touch: { ...r.touch, ripple: { ...r.touch.ripple, alpha_peak: 1 } } })).toBe(false);
+    expect((client as any).validKnowledgeStarmap({ ...r, touch: { ...r.touch, ripple: undefined } })).toBe(false);
+  });
 });

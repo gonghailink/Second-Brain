@@ -18,6 +18,15 @@
       r.touch.neighbor_light === true && r.touch.label === true &&
       r.touch.persist_selected === true &&
       r.touch.dim_others > 0 && r.touch.dim_others < 1 &&
+      (r.motion_enabled ? r.touch.ripple_ms > 0 : r.touch.ripple_ms === 0) &&
+      !!r.touch.ripple && r.touch.ripple.rings >= 2 && r.touch.ripple.rings <= 4 &&
+      r.touch.ripple.easing === "ease_out_cubic" &&
+      r.touch.ripple.max_radius_px >= 64 && r.touch.ripple.max_radius_px <= 140 &&
+      r.touch.ripple.alpha_peak > 0.4 && r.touch.ripple.alpha_peak <= 0.85 &&
+      r.touch.ripple.ring_delay_ms >= 60 && r.touch.ripple.ring_delay_ms <= 200 &&
+      r.touch.ripple.width_start > r.touch.ripple.width_end &&
+      r.touch.ripple.width_end > 0 && r.touch.ripple.glow_px >= 6 &&
+      r.touch.ripple.core_flash === true && r.touch.ripple.tint_from_star === true &&
       !!r.auto_twinkle && r.auto_twinkle.auto === true &&
       r.auto_twinkle.enabled === r.motion_enabled &&
       r.auto_twinkle.mode === "breathing" &&
@@ -59,6 +68,25 @@
     var at = cfg.auto_twinkle;
     var wave = 0.5 + 0.5 * Math.sin(t * 0.001 * s.twinkle * Math.PI + s.phase);
     return at.alpha_floor + (at.alpha_peak - at.alpha_floor) * wave;
+  }
+  // Touch ripple rings at a given age: staggered birth, ease-out
+  // expansion (fast then settling), alpha/width tapering per ring.
+  function rippleRings(cfg, ageMs) {
+    var rp = cfg && cfg.touch && cfg.touch.ripple;
+    if (!rp || !(cfg.touch.ripple_ms > 0) || !(ageMs >= 0)) return [];
+    var out = [];
+    for (var i = 0; i < rp.rings; i++) {
+      var p = (ageMs - i * rp.ring_delay_ms) / cfg.touch.ripple_ms;
+      if (p < 0 || p >= 1) continue;
+      var ease = 1 - Math.pow(1 - p, 3);
+      out.push({
+        radius: 8 + ease * (rp.max_radius_px - 8) * (1 - i * 0.18),
+        alpha: rp.alpha_peak * Math.pow(1 - p, 1.5) / (1 + i * 0.8),
+        width: rp.width_start + (rp.width_end - rp.width_start) * p,
+        glow: rp.glow_px * (1 - p),
+      });
+    }
+    return out;
   }
   function draw(ctx, w, h, cfg, t, state) {
     state = state || {};
@@ -114,10 +142,19 @@
     if (sel != null && cfg.stars[sel]) {
       var ss = cfg.stars[sel], sx = ss.x * w, sy = ss.y * h;
       if (cfg.touch.ripple_ms > 0 && state.rippleAt != null) {
-        var rp = (t - state.rippleAt) / cfg.touch.ripple_ms;
-        if (rp >= 0 && rp < 1) {
-          ctx.globalAlpha = 0.75 * (1 - rp); ctx.strokeStyle = ss.tint; ctx.lineWidth = 2;
-          ctx.beginPath(); ctx.arc(sx, sy, 8 + rp * 64, 0, Math.PI * 2); ctx.stroke();
+        var age = t - state.rippleAt;
+        var rings = rippleRings(cfg, age);
+        ctx.strokeStyle = ss.tint; ctx.shadowColor = ss.tint;
+        for (var ri = 0; ri < rings.length; ri++) {
+          ctx.globalAlpha = rings[ri].alpha;
+          ctx.lineWidth = rings[ri].width;
+          ctx.shadowBlur = rings[ri].glow;
+          ctx.beginPath(); ctx.arc(sx, sy, rings[ri].radius, 0, Math.PI * 2); ctx.stroke();
+        }
+        ctx.shadowBlur = 0;
+        if (cfg.touch.ripple.core_flash && age >= 0 && age < 180) {
+          ctx.globalAlpha = 0.9 * (1 - age / 180); ctx.fillStyle = "white";
+          ctx.beginPath(); ctx.arc(sx, sy, 5 + age / 30, 0, Math.PI * 2); ctx.fill();
         }
       }
       if (cfg.touch.label && ss.title) {
@@ -156,6 +193,7 @@
     var canvas = document.createElement("canvas");
     canvas.className = "cockpit-knowledge-starmap-canvas";
     canvas.dataset.autoTwinkle = cfg.motion_enabled ? "breathing" : "static";
+    canvas.dataset.touchRipple = cfg.motion_enabled ? "3ring-easeout" : "off";
     canvas.setAttribute("role", "img");
     canvas.setAttribute("aria-label",
       (typeof getLocale === "function" ? getLocale()
@@ -228,7 +266,7 @@
     if (!res.ok || !validKnowledgeStarmap(result)) throw new Error("bad_knowledge_starmap_response");
     return mount(el, result, onOpen);
   }
-  var api = { validKnowledgeStarmap: validKnowledgeStarmap, mount: mount, load: load, draw: draw, nearestStar: nearestStar, litNeighbors: litNeighbors, twinkleAt: twinkleAt };
+  var api = { validKnowledgeStarmap: validKnowledgeStarmap, mount: mount, load: load, draw: draw, nearestStar: nearestStar, litNeighbors: litNeighbors, twinkleAt: twinkleAt, rippleRings: rippleRings };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (typeof window !== "undefined") {
     window.CockpitKnowledgeStarmap = api;

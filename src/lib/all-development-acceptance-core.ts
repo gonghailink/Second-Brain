@@ -1,9 +1,10 @@
 // All-development acceptance 全部开发验收 (掌舵人 2026-12-23
 // "等全部开发完后再部署"): ONE acceptance verdict over the
-// eight top faces — all-development close + mothership
+// ten top faces — all-development close + mothership
 // final + progress alignment + revenue total + membership/
 // cockpit ops wiring + membership close + revenue true
-// close + cockpit close total. Cross-face pending/record drift fails loudly. Pass
+// close + cockpit close total + revenue same-ledger (12mo)
+// + revenue renewal ledger (24mo). Cross-face pending/record drift fails loudly. Pass
 // never means deployable: can_deploy/can_open_income false
 // until helmsman nods; price=null, sellable=0, undeployed.
 import type { UiBackends } from "./cockpit-ui-api-core";
@@ -28,6 +29,8 @@ const FACES = [
   "membership_close",
   "revenue_true_close",
   "cockpit_close_total_acceptance",
+  "revenue_same_ledger",
+  "revenue_renewal_ledger",
 ];
 
 export function evaluateAllDevelopmentAcceptance(
@@ -150,6 +153,13 @@ export function evaluateAllDevelopmentAcceptance(
         ),
     },
     {
+      name: "ten_faces_listed",
+      pass:
+        FACES.length === 10 && new Set(FACES).size === 10 &&
+        FACES.includes("revenue_same_ledger") &&
+        FACES.includes("revenue_renewal_ledger"),
+    },
+    {
       name: "record_fresh_not_stale",
       pass:
         close.record_date === mothership.record_date &&
@@ -187,7 +197,7 @@ export function evaluateAllDevelopmentAcceptance(
         revenue.sellable === 0 && revenue.transactions === 0 &&
         opsCheck.price === null && membershipClose.price === null &&
         revenueTrue.price === null && cockpitTotal.price === null &&
-        renewalLedger.price === null,
+        sameLedger.price === null && renewalLedger.price === null,
     },
   ];
   const pass = checks.every((c) => c.pass);

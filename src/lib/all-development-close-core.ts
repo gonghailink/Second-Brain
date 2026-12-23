@@ -1,7 +1,8 @@
 // All-development close 全部开发收尾核查 (掌舵人 2026-12-23
 // "等全部开发完后再部署"): ONE verdict that development is
 // complete before any deploy — mothership close + cockpit/
-// membership final + package total aligned, deploy total honest
+// membership final + package total + package close (term/
+// revenue-final/allocation/copy audits) aligned, deploy total honest
 // not-ready (blockers named, nod still reserved). Pass never
 // means deployable: can_deploy/can_open_income false until
 // helmsman nods after all-dev-done; price=null, sellable=0.
@@ -9,6 +10,7 @@ import type { UiBackends } from "./cockpit-ui-api-core";
 import { evaluateMothershipClose } from "./mothership-close-core";
 import { planCockpitMembershipFinalAcceptance } from "./cockpit-membership-final-acceptance-core";
 import { planPackageTotalAcceptance } from "./package-total-acceptance-core";
+import { planPackageClose } from "./package-close-core";
 import { evaluateDeployTotalAcceptance } from "./deploy-total-acceptance-core";
 
 const PENDING = ["deployment", "final_price", "payment_opening", "call_opening"];
@@ -26,6 +28,7 @@ export function evaluateAllDevelopmentClose(
   const mothership = evaluateMothershipClose(backends, input);
   const cockpitMembership = planCockpitMembershipFinalAcceptance(backends);
   const pkgTotal = planPackageTotalAcceptance();
+  const pkgClose = planPackageClose();
   const deployTotal = evaluateDeployTotalAcceptance(backends, input);
   const checks = [
     { name: "mothership_close_pass", pass: mothership.close_pass && mothership.checks.every((c) => c.pass) },
@@ -34,6 +37,15 @@ export function evaluateAllDevelopmentClose(
       pass: cockpitMembership.aligned && cockpitMembership.checks.every((c) => c.pass),
     },
     { name: "package_total_aligned", pass: pkgTotal.aligned && pkgTotal.checks.every((c) => c.pass) && !pkgTotal.cost_exposed },
+    {
+      name: "package_close_aligned",
+      pass:
+        pkgClose.aligned && pkgClose.checks.length === 8 &&
+        pkgClose.checks.every((c) => c.pass) && !pkgClose.cost_exposed &&
+        pkgClose.deployed === false &&
+        JSON.stringify([...pkgClose.pending].sort()) ===
+          JSON.stringify(["deployment", "final_price", "payment_opening"].sort()),
+    },
     {
       name: "deploy_total_honest_not_ready",
       pass:
@@ -62,13 +74,13 @@ export function evaluateAllDevelopmentClose(
       pass:
         mothership.deployed === false && mothership.purchasable === false &&
         cockpitMembership.deployed === false && cockpitMembership.purchasable === false &&
-        pkgTotal.purchasable === false && deployTotal.purchasable === false,
+        pkgTotal.purchasable === false && pkgClose.purchasable === false && deployTotal.purchasable === false,
     },
     {
       name: "price_null_sellable_zero",
       pass:
         mothership.price === null && cockpitMembership.price === null &&
-        pkgTotal.price === null && deployTotal.price === null &&
+        pkgTotal.price === null && pkgClose.price === null && deployTotal.price === null &&
         mothership.sellable === 0 && mothership.transactions === 0,
     },
   ];

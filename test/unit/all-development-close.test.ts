@@ -17,10 +17,10 @@ describe("all development close 全部开发收尾核查 (price=null)", () => {
     expect(r.can_deploy).toBe(false); expect(r.can_open_income).toBe(false);
     expect(r.sellable).toBe(0); expect(r.transactions).toBe(0);
     expect(r.pending).toEqual(["deployment", "final_price", "payment_opening", "call_opening"]);
-    expect(r.checks.length).toBeGreaterThanOrEqual(8);
+    expect(r.checks.length).toBeGreaterThanOrEqual(9);
     expect(r.checks.every((c: any) => c.pass === true)).toBe(true);
     const names = r.checks.map((c: any) => c.name);
-    for (const n of ["mothership_close_pass", "cockpit_membership_final_aligned", "package_total_aligned", "deploy_total_honest_not_ready", "pending_reserved_only", "deploy_after_all_dev_only", "no_face_claims_deployed_or_purchasable", "price_null_sellable_zero"]) expect(names).toContain(n);
+    for (const n of ["mothership_close_pass", "cockpit_membership_final_aligned", "package_total_aligned", "package_close_aligned", "deploy_total_honest_not_ready", "pending_reserved_only", "deploy_after_all_dev_only", "no_face_claims_deployed_or_purchasable", "price_null_sellable_zero"]) expect(names).toContain(n);
   });
   it("stale record fails, claiming deployable throws, garbage throws", () => {
     const b = buildCockpitBackends(fakeEnv()) as any;
@@ -46,6 +46,7 @@ describe("all development close 全部开发收尾核查 (price=null)", () => {
     expect(() => client.validateAllDevelopmentClose({ ...r, close_pass: false })).toThrow();
     expect(() => client.validateAllDevelopmentClose({ ...r, development_complete: false })).toThrow();
     expect(() => client.validateAllDevelopmentClose({ ...r, pending: [] })).toThrow();
+    expect(() => client.validateAllDevelopmentClose({ ...r, checks: r.checks.filter((c: any) => c.name !== "package_close_aligned") })).toThrow();
     const html = readFileSync("public/index.html", "utf8");
     expect(html).toContain('id="all-development-close"');
     expect(html).toContain('src="js/all-development-close.js" defer');

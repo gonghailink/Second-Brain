@@ -609,7 +609,40 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         const sku = order.sku || order.feature_key;
         const expiresAt = order.created_at + PENDING_ORDER_TTL_MS;
         if (kind === "refunded") {
-          return { ok: false, reason: "order_not_refundable", code: "ORDER_NOT_REFUNDABLE", message: "该订单不可退款", status: order.status, price: null };
+          // Refund fulfilment skeleton: only a paid/fulfilled order can
+          // refund. The conditional UPDATE wins races against a repeat
+          // callback; entitlement revocation is the same insert-only
+          // membership_entitlement_set truth can_use reads (action
+          // revoke), plus a membership_order_refunded audit row.
+          // Already-refunded is idempotent ok with no second audit;
+          // pending/cancelled/expired never refund here (cancel/expire
+          // faces own those). price=null: no money moves in the mother,
+          // real provider refund stays behind pricing + 掌舵人点头.
+          if (order.status === "refunded") {
+            return { ok: true, duplicate: true, order_id: orderId, sku, status: "refunded", entitlement_revoked: false, price: null };
+          }
+          if (order.status !== "paid" && order.status !== "fulfilled") {
+            return { ok: false, reason: "order_not_refundable", code: "ORDER_NOT_REFUNDABLE", message: "该订单不可退款", status: order.status, price: null };
+          }
+          const upd = await db
+            .prepare(`UPDATE membership_orders SET status = 'refunded' WHERE id = ? AND status IN ('paid', 'fulfilled')`)
+            .bind(orderId)
+            .run();
+          if ((upd as { meta?: { changes?: number } }).meta?.changes === 0) {
+            return { ok: false, reason: "order_not_refundable", code: "ORDER_NOT_REFUNDABLE", message: "该订单不可退款", price: null };
+          }
+          const feature = ADVANCED.has(order.feature_key) ? order.feature_key : sku;
+          const entitlementRevoked = ADVANCED.has(feature);
+          if (entitlementRevoked) {
+            await writeEvent(session.userId, order.user_id, "", "membership_entitlement_set", {
+              feature, action: "revoke", expires_at: null, quota: null,
+              source: "refund", order_id: orderId, price: null,
+            });
+          }
+          const eventId = await writeEvent(session.userId, order.user_id, "", "membership_order_refunded", {
+            order_id: orderId, sku, entitlement_revoked: entitlementRevoked, price: null,
+          });
+          return { ok: true, duplicate: false, order_id: orderId, sku, status: "refunded", entitlement_revoked: entitlementRevoked, event_id: eventId, price: null };
         }
         if (order.status === "expired") {
           return { ok: false, duplicate: true, reason: "order_expired", code: "ORDER_EXPIRED", message: "订单已过期，迟到支付不履约，请重新下单", order_id: orderId, sku, status: "expired", pending_expires_at: expiresAt, price: null };

@@ -4,9 +4,10 @@
 // it animates only on a fresh, sourced presence signal that says the
 // seat is working and names the activity. No signal, a stale signal
 // (>15 min), or a malformed one renders flat with 状态待信号 — the
-// avatar never fakes "努力工作中". There is no realtime presence
-// backend yet (production is 2-min polling), so callers inject signals;
-// mount() with none is honestly pending. No fetch, no polling, no secret.
+// avatar never fakes "努力工作中". True signals come from the
+// collab-chat/presence backend (entry_events metadata, session
+// scoped) via refreshPresence(); production is 2-min polling, not
+// realtime. Bad payloads mount honestly pending. No secret.
 (function (global) {
   'use strict';
 
@@ -102,6 +103,33 @@
     return views;
   }
 
+  // Fetch true signals same-origin and re-mount. Fail-closed: any
+  // transport/HTTP/shape failure mounts pending, never fake working.
+  function refreshPresence(el, fetchFn) {
+    var f = fetchFn || (typeof fetch !== 'undefined' ? fetch : null);
+    if (!el || !f) { if (el) mount(el, []); return Promise.resolve(null); }
+    return f('/cockpit/api/call', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ column: "collab-chat", method: "presence", args: [] }),
+    }).then(function (r) {
+      if (!r || !r.ok) throw new Error('presence_http');
+      return r.json();
+    }).then(function (d) {
+      var result = d && d.result;
+      if (!result || !Array.isArray(result.signals)) throw new Error('presence_shape');
+      var known = { deeprhys: 1, liudi: 1 };
+      for (var i = 0; i < result.signals.length; i++) {
+        var sig = result.signals[i];
+        if (!sig || !known[sig.seat] || sig.state !== 'working' ||
+            !sig.activity || !sig.source || !sig.updated_at) {
+          throw new Error('presence_signal_shape');
+        }
+      }
+      return mount(el, result.signals);
+    }).catch(function () { return mount(el, []); });
+  }
+
   global.CockpitAvatars = {
     SEATS: SEATS,
     STALE_MS: STALE_MS,
@@ -109,6 +137,7 @@
     presenceView: presenceView,
     avatarsView: avatarsView,
     mount: mount,
+    refreshPresence: refreshPresence,
   };
 
   // Auto-mount honestly pending when the host exists; a presence
@@ -116,7 +145,7 @@
   if (typeof document !== 'undefined' && document.addEventListener) {
     document.addEventListener('DOMContentLoaded', function () {
       var host = document.getElementById('cockpit-avatars');
-      if (host && !host.childNodes.length) mount(host, []);
+      if (host && !host.childNodes.length) { mount(host, []); refreshPresence(host); }
     });
   }
 })(typeof window !== 'undefined' ? window : globalThis);

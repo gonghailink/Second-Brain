@@ -12,6 +12,7 @@
 import type { Env } from "../env";
 import type { CockpitSession } from "./cockpit-gate-core";
 import type { UiBackends } from "./cockpit-ui-api-core";
+import { buildPresenceSignals, PRESENCE_SEATS, type PresenceEventRow } from "./presence-core";
 
 type Ctx = { session: CockpitSession };
 
@@ -71,6 +72,29 @@ export function buildCockpitBackendsBatch6(env: Env): UiBackends {
     // Collab face: presence light + metadata poll over entry_events
     // in the session's workspaces. Payload/content never selected.
     "collab-chat": {
+      // Presence true-signal face: latest entry_events metadata per
+      // team seat inside the session's workspaces -> presence-core
+      // signals for the dual avatars. Payload/content never selected;
+      // stale seats emit no signal (avatar stays pending, no fake).
+      presence: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const ids = PRESENCE_SEATS.map((s) => s.user_id);
+        const { results } = await db
+          .prepare(
+            `SELECT ev.actor_id AS actor_id, ev.event AS event,
+                    MAX(ev.created_at) AS created_at
+               FROM entry_events ev
+               JOIN entries e ON e.id = ev.entry_id
+               JOIN memberships m ON m.workspace_id = e.workspace_id
+              WHERE m.user_id = ? AND ev.actor_id IN (?, ?)
+              GROUP BY ev.actor_id, ev.event
+              ORDER BY created_at DESC
+              LIMIT 20`,
+          )
+          .bind(session.userId, ids[0], ids[1])
+          .all<PresenceEventRow>();
+        return { ...buildPresenceSignals(results), scope: "session_workspaces" };
+      },
       status_light: async (...args: unknown[]) => {
         const { session } = ctxOf(args);
         const row = await db

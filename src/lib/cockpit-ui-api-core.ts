@@ -44,7 +44,7 @@ export const UI_WHITELIST: Record<string, readonly string[]> = {
   "brain-article": ["navigate", "read", "audit_log"],
   "call-placeholder": ["placeholder", "audit_log"],
   "chart": ["add_source", "render", "set_pref"],
-  "collab-chat": ["create_channel", "join", "leave", "post", "poll", "heartbeat", "status_light", "audit_log"],
+  "collab-chat": ["create_channel", "join", "leave", "post", "poll", "heartbeat", "status_light", "presence", "audit_log"],
   "collection": ["catalogue", "audit_log"],
   "data-sale": ["catalogue", "sellable_gate", "attribution"],
   "developer-ecosystem": ["apply", "call_interface"],

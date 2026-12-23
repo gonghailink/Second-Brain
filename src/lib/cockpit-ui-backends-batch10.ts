@@ -55,6 +55,7 @@ import { planCockpitBodyStarmap } from "./cockpit-body-starmap-core";
 import { planCockpitHoloInteract } from "./cockpit-holo-interact-core";
 import { planCockpitGlowBrain } from "./cockpit-glow-brain-core";
 import { planCockpitNeuralSignal } from "./cockpit-neural-signal-core";
+import { planCockpitBloomGlow } from "./cockpit-bloom-glow-core";
 import { planCockpitReactorRing } from "./cockpit-reactor-ring-core";
 import { planCockpitStageColor } from "./cockpit-stage-color-core";
 import { planCockpitBootSequence } from "./cockpit-boot-sequence-core";
@@ -1919,6 +1920,11 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
       cockpit_neural_signal: async (...args: unknown[]) => {
         ctxOf(args);
         return planCockpitNeuralSignal({
+      // Bloom glow layer (Bloom辉光层): bright-pass +
+      // mip blur pyramid additive over glowing brain.
+      // price=null.
+      cockpit_bloom_glow: async (...args: unknown[]) => {
+        return planCockpitBloomGlow({
           density: (str(args[0], 16) || "luxury") as never,
           motion: args[1] as never,
           reducedMotion: args[2] as never,

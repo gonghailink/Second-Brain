@@ -75,7 +75,7 @@
         " rotateY(" + yaw + "deg) rotateX(" + pitch + "deg)";
       raf = requestAnimationFrame(frame);
     }
-    raf = requestAnimationFrame(frame);
+    frame(performance.now()); // static first frame sync; rAF continues in frame
     center.addEventListener("pointermove", function (e) {
       var r = center.getBoundingClientRect();
       if (!r.width) return;

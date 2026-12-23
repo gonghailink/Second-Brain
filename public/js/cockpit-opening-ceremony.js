@@ -101,7 +101,7 @@
     skip.addEventListener("click", finish);
     window.addEventListener("resize", resize);
     resize();
-    if (cfg.motion_enabled && cfg.total_ms > 0) raf = requestAnimationFrame(frame);
+    if (cfg.motion_enabled && cfg.total_ms > 0) frame(performance.now()); // static first frame sync
     else finish();
     return { canvas: canvas, finish: finish, isDone: function () { return done; } };
   }

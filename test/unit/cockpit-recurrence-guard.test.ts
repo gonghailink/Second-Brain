@@ -5,6 +5,7 @@ import {
   judgeColorRatchet,
   judgeCorrespondence,
   judgeEndpointText,
+  judgeFirstFrameSync,
   judgeHardcodedColor,
   judgeHoloVarDefined,
   judgeTruncation,
@@ -50,6 +51,20 @@ describe("cockpit recurrence guard", () => {
     expect(judgeTruncation("a:{b:async()=>{return '}'} }").ok).toBe(true);
     expect(judgeColorRatchet("cockpit-new.js", '"rgba(1,2,3,.5)"').named)
       .toContain("hardcoded_color_recurrence");
+    expect(
+      judgeFirstFrameSync("x.js", "    raf = requestAnimationFrame(frame);")
+        .named,
+    ).toBe("first_frame_raf_only:x.js");
+    expect(
+      judgeFirstFrameSync(
+        "x.js",
+        "    frame(performance.now());\n      raf = requestAnimationFrame(frame);",
+      ).ok,
+    ).toBe(true);
+    expect(
+      judgeFirstFrameSync("cockpit-fps-guard.js", "requestAnimationFrame(frame);")
+        .exempt,
+    ).toBe("measurement_only_no_paint");
     expect(judgeCorrespondence(["a", "a"], ["a"]).named).toContain(
       "whitelist_duplicate",
     );
@@ -77,6 +92,8 @@ describe("cockpit recurrence guard", () => {
       expect(judgeTruncation(t).ok, f).toBe(true);
       const hv = judgeHoloVarDefined(f, t);
       expect(hv.ok, hv.named).toBe(true);
+      const ff = judgeFirstFrameSync(f, t);
+      expect(ff.ok, ff.named).toBe(true);
     }
   });
 

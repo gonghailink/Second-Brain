@@ -112,7 +112,7 @@
       draw(t);
       if (flowing) raf = requestAnimationFrame(frame);
     }
-    function start() { cancelAnimationFrame(raf); raf = requestAnimationFrame(frame); }
+    function start() { cancelAnimationFrame(raf); frame(performance.now()); }
     toggle.addEventListener("click", function () {
       flowing = !flowing; syncToggle(); start();
     });
@@ -121,7 +121,7 @@
       running = !document.hidden;
       if (running && flowing) start(); else cancelAnimationFrame(raf);
     });
-    resize(); syncToggle(); start();
+    resize(); syncToggle(); frame(performance.now()); // static first frame sync
     return { canvas: canvas, toggle: toggle, stop: function () {
       running = false; cancelAnimationFrame(raf);
       canvas.remove(); toggle.remove();

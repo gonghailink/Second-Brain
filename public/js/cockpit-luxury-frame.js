@@ -78,7 +78,7 @@
       running = !document.hidden && cfg.motion_enabled;
       if (running) raf = requestAnimationFrame(frame); else cancelAnimationFrame(raf);
     });
-    if (running) raf = requestAnimationFrame(frame);
+    if (running) frame(performance.now()); // static first frame sync
     return { svg: svg, stop: function () { running = false; cancelAnimationFrame(raf); } };
   }
   async function load(host) {

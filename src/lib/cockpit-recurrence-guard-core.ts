@@ -180,6 +180,41 @@ export function judgeHoloVarDefined(file: unknown, text: unknown) {
   return { ok: true, uses, defs };
 }
 
+/** Every animated layer must paint its first frame synchronously
+ *  at mount (indent-4 frame/draw/step call), rAF only continues:
+ *  rAF-only starts are blank on first paint / still capture /
+ *  throttled frames, which is how whole hologram layers kept
+ *  missing from screenshots (2026-12-23/24). Exemptions are
+ *  named: fps measurement, DOM text already visible, and the
+ *  interaction-only button ripple. */
+export const FIRST_FRAME_EXEMPT: Record<string, string> = {
+  "cockpit-fps-guard.js": "measurement_only_no_paint",
+  "cockpit-en-labels.js": "dom_text_already_visible",
+  "cockpit-holo-button.js": "interaction_ripple_only",
+};
+
+export function judgeFirstFrameSync(file: unknown, text: unknown) {
+  if (typeof file !== "string" || typeof text !== "string")
+    return { ok: false, named: "first_frame_not_text" };
+  if (!text.includes("requestAnimationFrame")) return { ok: true };
+  const exempt = FIRST_FRAME_EXEMPT[file];
+  if (exempt) return { ok: true, exempt };
+  const sync = text
+    .split("\n")
+    .some(
+      (line) =>
+        /^ {4}\S/.test(line) &&
+        !line.includes("addEventListener") &&
+        !line.includes("function start") &&
+        /(?:^\s*|;\s*|\{\s*|if \([^)]*\)\s*)(?:frame|draw|step)\((?:0|performance\.now\(\)|typeof performance[^;]*|)\);/.test(
+          line,
+        ),
+    );
+  return sync
+    ? { ok: true }
+    : { ok: false, named: "first_frame_raf_only:" + file };
+}
+
 export function planCockpitRecurrenceGuard(input: { silent?: unknown } = {}) {
   if (input.silent === true)
     throw new Error("recurrence_guard_silent_forbidden");
@@ -189,6 +224,7 @@ export function planCockpitRecurrenceGuard(input: { silent?: unknown } = {}) {
     endpoint: "registered_or_named_never_silent",
     truncation: "balanced_and_corresponding_or_named",
     holovar: "defined_in_every_layer_that_calls_it",
+    first_frame: "sync_first_paint_raf_only_continues",
     silent: false,
     price: null,
   };

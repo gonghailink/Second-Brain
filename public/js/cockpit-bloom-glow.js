@@ -79,7 +79,7 @@
       ctx.globalCompositeOperation = "source-over";
       if (plan.motion && !reduced) requestAnimationFrame(frame);
     }
-    requestAnimationFrame(frame);
+    frame(performance.now()); // static first frame sync; rAF continues in frame
   }
   function boot() {
     var call = window.cockpitCall || window.__cockpitCall;

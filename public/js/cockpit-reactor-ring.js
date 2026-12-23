@@ -105,7 +105,7 @@
       if (!doc.hidden) raf = requestAnimationFrame(frame);
       else raf = 0;
     }
-    raf = requestAnimationFrame(frame);
+    frame(performance.now()); // static first frame sync; rAF continues in frame
     doc.addEventListener("visibilitychange", function () {
       if (!doc.hidden && !raf) raf = requestAnimationFrame(frame);
     });

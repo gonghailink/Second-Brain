@@ -124,7 +124,7 @@
       if (running) { last = 0; raf = requestAnimationFrame(frame); }
       else cancelAnimationFrame(raf);
     });
-    raf = requestAnimationFrame(frame);
+    frame(performance.now()); // static first frame sync; rAF continues in frame
     return { canvas: canvas, stop: function () {
       running = false; cancelAnimationFrame(raf);
       wrap.removeEventListener("pointermove", onMove);

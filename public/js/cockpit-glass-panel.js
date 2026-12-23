@@ -59,7 +59,7 @@
       if (u < 1) requestAnimationFrame(step);
       else line.remove();
     }
-    requestAnimationFrame(step);
+    step(performance.now()); // static first frame sync; rAF continues in step
   }
   function mount(doc, cfg) {
     if (!validGlass(cfg)) return null;

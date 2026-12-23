@@ -50,7 +50,8 @@
       });
       if (Math.abs(tx - cx) > 0.001 || Math.abs(ty - cy) > 0.001) raf = requestAnimationFrame(frame);
     }
-    function kick() { if (!raf && !doc.hidden) raf = requestAnimationFrame(frame); }
+    function kick() { if (!raf && !doc.hidden) frame(); }
+    frame(); // static first frame sync: vars set on first paint
     room.addEventListener("pointermove", function (e) {
       if (e.pointerType === "touch") return; // touch drags organ, tilt moves head
       var r = room.getBoundingClientRect();

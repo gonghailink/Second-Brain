@@ -56,7 +56,7 @@
       ctx.globalAlpha = 1;
       if (cfg.sweep_enabled && !doc.hidden) raf = requestAnimationFrame(draw);
     }
-    raf = requestAnimationFrame(draw);
+    draw(performance.now()); // static first frame sync; rAF continues in draw
     doc.addEventListener("visibilitychange", function () {
       if (!doc.hidden && cfg.sweep_enabled) { cancelAnimationFrame(raf); raf = requestAnimationFrame(draw); }
     });

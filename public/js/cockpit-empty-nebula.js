@@ -92,7 +92,7 @@
       else cancelAnimationFrame(raf);
     });
     resize();
-    if (cfg.motion_enabled) raf = requestAnimationFrame(frame);
+    if (cfg.motion_enabled) frame(performance.now()); // static first frame sync
     return { shown: true, canvas: canvas, button: button };
   }
   async function load(el, face, count) {

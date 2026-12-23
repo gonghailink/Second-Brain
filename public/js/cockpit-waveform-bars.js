@@ -75,7 +75,7 @@
       cue *= 0.94;
       if (cfg.motion_enabled && !doc.hidden) requestAnimationFrame(draw);
     }
-    requestAnimationFrame(draw);
+    draw(performance.now()); // static first frame sync; rAF continues in draw
     doc.addEventListener("visibilitychange", function () {
       if (!doc.hidden && cfg.motion_enabled) requestAnimationFrame(draw);
     });

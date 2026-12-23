@@ -112,7 +112,7 @@
     });
     window.addEventListener("resize", resize);
     resize();
-    if (cfg.motion_enabled) raf = requestAnimationFrame(frame);
+    if (cfg.motion_enabled) frame(performance.now()); // static first frame sync
     return { canvas: canvas, stop: function () { running = false; cancelAnimationFrame(raf); } };
   }
   async function load(el) {

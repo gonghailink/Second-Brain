@@ -180,10 +180,25 @@ function face(config: TierConfig, source: "stored" | "default") {
     // honest "" zh, never a fabricated name.
     const everFields = fields.filter((f) => f.ever_changed);
     const neverFields = fields.filter((f) => f.never_changed);
+    // Per-tier configured/unconfigured field lists with zh
+    // names, same default-diff source as the booleans: the
+    // cockpit face names tuned vs still-default fields, but
+    // the editing face only counted them — which fields are
+    // currently tuned (a reverted field is not) vs still at
+    // default was consumer-rescan territory that rebuilds
+    // labels and can drift from configured_count. Empty
+    // configured list reads honest "" zh.
+    const configuredFields = fields.filter((f) => f.configured);
+    const unconfiguredFields = fields.filter((f) => !f.configured);
     return {
       tier: t.tier,
       label_zh: t.label_zh,
-      configured_count: fields.filter((f) => f.configured).length,
+      configured_count: configuredFields.length,
+      configured_fields: configuredFields.map((f) => f.field),
+      configured_fields_zh: configuredFields.map((f) => f.label_zh).join("、"),
+      unconfigured_count: unconfiguredFields.length,
+      unconfigured_fields: unconfiguredFields.map((f) => f.field),
+      unconfigured_fields_zh: unconfiguredFields.map((f) => f.label_zh).join("、"),
       ever_changed_count: everFields.length,
       ever_changed_fields: everFields.map((f) => f.field),
       ever_changed_fields_zh: everFields.map((f) => f.label_zh).join("、"),

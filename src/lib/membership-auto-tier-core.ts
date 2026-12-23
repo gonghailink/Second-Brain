@@ -393,14 +393,29 @@ export function planAutoTier(input: {
   // term early. Undated downgrade: honestly null.
   const faceNow = tier_effective_now === null ? null : tierFace(tier_effective_now);
   const face = tierFace(next);
+  const repoTierOf = (t: PackageFourTierName) =>
+    t === "free" ? "free" as const : t === "advanced" ? "data_expanded" as const : "expanded" as const;
   const repo = planRepoProvision({
     userId: input.userId,
-    tier: next === "free" ? "free" : next === "advanced" ? "data_expanded" : "expanded",
+    tier: repoTierOf(next),
     freeQuotaBytes: tierFace("free").storage_quota_bytes,
     expandedQuotaBytes: face.storage_quota_bytes,
     dataQuotaBytes: face.storage_quota_bytes,
   });
   if (!repo.ok) return { ok: false as const, reason: repo.reason };
+  // Repo plan effective now, same derivation: the repo plan
+  // above carries the target tier's quota even while a
+  // downgrade is pending, so applying it shrinks the paid
+  // repo early. Undated downgrade: honestly null.
+  const repoNow = tier_effective_now === null || faceNow === null ? null
+    : planRepoProvision({
+        userId: input.userId,
+        tier: repoTierOf(tier_effective_now),
+        freeQuotaBytes: tierFace("free").storage_quota_bytes,
+        expandedQuotaBytes: faceNow.storage_quota_bytes,
+        dataQuotaBytes: faceNow.storage_quota_bytes,
+      });
+  if (repoNow !== null && !repoNow.ok) return { ok: false as const, reason: repoNow.reason };
 
   return {
     ok: true as const,
@@ -414,6 +429,12 @@ export function planAutoTier(input: {
     lifecycle_action,
     repo_action: input.event === "register" ? repo.action : "resize_quota_plan",
     repo: repo.repo,
+    // Full repo quota plans: target for scheduling, effective
+    // now for applying — name/action alone forced consumers
+    // to derive quota from the target storage face.
+    repo_plan: repo,
+    repo_effective_now: repoNow,
+    repo_quota_bytes_effective_now: repoNow ? repoNow.quota_bytes : null,
     readonly,
     export_allowed: true,
     data_deleted: false,

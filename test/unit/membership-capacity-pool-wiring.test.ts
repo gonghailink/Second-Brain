@@ -1058,3 +1058,26 @@ describe("capacity pool configured numerics wiring (price=null)", () => {
     ]) expect(() => client.validateCapacityPool(bad)).toThrow();
   });
 });
+
+describe("capacity pool warn ratio wiring", () => {
+  it("renders configured warn line; ratio/state lies fail closed", () => {
+    const plan: any = meterCapacityPool({
+      repos: [
+        { tier: "free", usedBytes: 30 * 1024 * 1024 },
+        { tier: "expanded", usedBytes: 30 * 1024 * 1024 },
+      ],
+      opsUsedToday: 600, poolWarnRatio: 0.5,
+    });
+    const html = client.renderCapacityPool(plan);
+    expect(html).toContain("预警线");
+    expect(html).toContain("50.0%");
+    expect(html).toContain("管理员设置");
+    for (const bad of [
+      { ...plan, pool_warn_ratio: 0.8 },
+      { ...plan, pool_warn_ratio: 0 },
+      { ...plan, pool_warn_ratio_configured: "yes" },
+      { ...plan, state: "ok" },
+      { ...plan, ops_state: "ok" },
+    ]) expect(() => client.validateCapacityPool(bad)).toThrow();
+  });
+});

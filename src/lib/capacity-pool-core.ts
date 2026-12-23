@@ -13,6 +13,7 @@ export const POOL_FREE_BYTES = 100 * 1000 * 1000;
 export const POOL_MAX_REPOS = 1000;
 export const POOL_FREE_OPS_PER_DAY = 1000;
 export const POOL_REPO_CAP_BYTES = 32 * 1024 * 1024;
+export const POOL_WARN_RATIO = 0.8;
 const FREE_QUOTA_BYTES = 4 * 1024 * 1024;
 const TIERS = new Set(["free", "expanded", "admin"]);
 
@@ -37,6 +38,11 @@ export function meterCapacityPool(input: {
   poolFreeOpsPerDay?: unknown;
   poolRepoCapBytes?: unknown;
   freeQuotaBytes?: unknown;
+  // Warn line is a setting too, never hardcoded 80%
+  // (掌舵人 2026-12-23 数值不要写死): admin-configured
+  // ratio in (0,1] drives pool + ops warn state; omitted
+  // = 0.8 default. Invalid rejects fail-closed.
+  poolWarnRatio?: unknown;
 }) {
   const poolFreeBytesConfigured = input.poolFreeBytes !== undefined;
   if (poolFreeBytesConfigured &&
@@ -59,6 +65,15 @@ export function meterCapacityPool(input: {
   if (repoCapS.error) return { ok: false as const, reason: repoCapS.error, price: null };
   const freeQuotaS = setting(input.freeQuotaBytes, FREE_QUOTA_BYTES, "invalid_free_quota_bytes");
   if (freeQuotaS.error) return { ok: false as const, reason: freeQuotaS.error, price: null };
+  const warnConfigured = input.poolWarnRatio !== undefined;
+  if (warnConfigured &&
+      (typeof input.poolWarnRatio !== "number" ||
+       !Number.isFinite(input.poolWarnRatio) ||
+       input.poolWarnRatio <= 0 || input.poolWarnRatio > 1)) {
+    return { ok: false as const, reason: "invalid_pool_warn_ratio", price: null };
+  }
+  const poolWarnRatio = warnConfigured
+    ? (input.poolWarnRatio as number) : POOL_WARN_RATIO;
   const poolMaxRepos = maxReposS.value;
   const poolFreeOpsPerDay = opsPerDayS.value;
   const poolRepoCapBytes = repoCapS.value;
@@ -427,14 +442,16 @@ export function meterCapacityPool(input: {
     pool_repo_cap_bytes_configured: repoCapS.configured,
     free_quota_bytes: freeQuotaBytes,
     free_quota_bytes_configured: freeQuotaS.configured,
+    pool_warn_ratio: poolWarnRatio,
+    pool_warn_ratio_configured: warnConfigured,
     headroom_bytes: Math.max(headroom, 0),
     overage_bytes: overage,
     utilization_ratio: ratio,
     ops_used_today: ops,
     ops_budget_per_day: poolFreeOpsPerDay,
     ops_headroom_today: Math.max(poolFreeOpsPerDay - ops, 0),
-    ops_state: ops >= poolFreeOpsPerDay ? "exhausted" : ops >= poolFreeOpsPerDay * 0.8 ? "warn" : "ok",
-    state: overage > 0 ? "over_free_pool" : ratio >= 0.8 ? "warn" : "ok",
+    ops_state: ops >= poolFreeOpsPerDay ? "exhausted" : ops >= poolFreeOpsPerDay * poolWarnRatio ? "warn" : "ok",
+    state: overage > 0 ? "over_free_pool" : ratio >= poolWarnRatio ? "warn" : "ok",
     // New free repo only while the unified pool can actually hold
     // its quota and ops remain; otherwise queue, never overcommit.
     admission_new_free_repo:

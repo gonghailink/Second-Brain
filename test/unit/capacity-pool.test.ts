@@ -451,3 +451,27 @@ describe("capacity pool numerics configurable, none hardcoded (price=null)", () 
     }
   });
 });
+
+describe("capacity pool warn ratio configurable, not hardcoded 80% (price=null)", () => {
+  it("poolWarnRatio drives pool+ops warn state; default 0.8; bad rejected", () => {
+    const repos = [
+      { tier: "free", usedBytes: 30 * MiB },
+      { tier: "expanded", usedBytes: 30 * MiB },
+    ];
+    const custom = meterCapacityPool({ repos, opsUsedToday: 600, poolWarnRatio: 0.5 }) as any;
+    expect(custom.ok).toBe(true);
+    expect(custom.pool_warn_ratio).toBe(0.5);
+    expect(custom.pool_warn_ratio_configured).toBe(true);
+    expect(custom.state).toBe("warn");
+    expect(custom.ops_state).toBe("warn");
+    const dflt = meterCapacityPool({ repos, opsUsedToday: 600 }) as any;
+    expect(dflt.pool_warn_ratio).toBe(0.8);
+    expect(dflt.pool_warn_ratio_configured).toBe(false);
+    expect(dflt.state).toBe("ok");
+    expect(dflt.ops_state).toBe("ok");
+    for (const bad of [0, -0.1, 1.01, NaN, "0.5", null]) {
+      const r = meterCapacityPool({ repos, opsUsedToday: 0, poolWarnRatio: bad }) as any;
+      expect(r).toMatchObject({ ok: false, reason: "invalid_pool_warn_ratio", price: null });
+    }
+  });
+});

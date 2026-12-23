@@ -76,7 +76,7 @@ export function evaluateRevenueLedgerAcceptance(input: {
     addon_separate_from_tier: plan.addon_separate_from_tier === true,
     deferred_fully_reserved: plan.deferred_fully_reserved === true && surv.audit_pass,
     future_money_not_earned: plan.future_money_counted_as_earned === false,
-    survival_audit_pass: surv.audit_pass && fuel.shares_are_candidate_not_final === true && fuel.candidate_shares.cashout === 0 && fuel.candidate_shares.owner_living_small_share <= 20 && Object.values(fuel.candidate_shares).reduce((a, b) => a + b, 0) === 100,
+    survival_audit_pass: surv.audit_pass && fuel.shares_are_candidate_not_final === true && fuel.candidate_shares.cashout === 0 && fuel.candidate_shares.owner_living_small_share <= 20 && Object.values(fuel.candidate_shares).reduce<number>((a, b) => a + b, 0) === 100,
     price_null_not_purchasable: agg.price === null && rev.price === null && surv.price === null,
   };
   const failed_checks = CHECKS.filter((c) => !results[c]);

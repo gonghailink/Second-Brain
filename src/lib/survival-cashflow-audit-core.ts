@@ -71,7 +71,7 @@ export function evaluateSurvivalCashflowAudit(input: {
     fuel.shares_are_candidate_not_final === true &&
     fuel.candidate_shares.cashout === 0 &&
     fuel.candidate_shares.owner_living_small_share <= 20 &&
-    Object.values(fuel.candidate_shares).reduce((a, b) => a + b, 0) === 100;
+    Object.values(fuel.candidate_shares).reduce<number>((a, b) => a + b, 0) === 100;
   const check_results = CHECKS.map((name) => ({ name, pass: results[name] }));
   return {
     ok: true as const,

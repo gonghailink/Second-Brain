@@ -69,8 +69,8 @@ describe("membership order table + cancel/expire faces (docs skeleton into mothe
   it("whitelist admits cancel/expire; DDL dual-registered price CHECK NULL", () => {
     expect(UI_WHITELIST["membership-switch"]).toContain("cancel_order");
     expect(UI_WHITELIST["membership-switch"]).toContain("expire_stale_pending_orders");
-    const init = readFileSync(new URL("../../src/db/init.ts", import.meta.url), "utf8");
-    const schema = readFileSync(new URL("../../db/schema.sql", import.meta.url), "utf8");
+    const init = readFileSync("src/db/init.ts", "utf8");
+    const schema = readFileSync("db/schema.sql", "utf8");
     for (const src of [init, schema]) {
       expect(src).toContain("CREATE TABLE IF NOT EXISTS membership_orders");
       expect(src).toContain("price_cents INTEGER CHECK (price_cents IS NULL)");

@@ -73,7 +73,7 @@ describe("sell functions, data only to advanced (price=null)", () => {
     const html = (client as any).renderSellFunctionDataSecret(good);
     expect(html).toContain("卖功能");
     expect(html).toContain("高级");
-    const index = readFileSync(new URL("../../public/index.html", import.meta.url), "utf8");
+    const index = readFileSync("public/index.html", "utf8");
     expect(index).toContain('id="cockpit-membership-sell-function-data-secret"');
     expect(index).toContain('id="cockpit-membership-sell-function-data-secret-msg" role="status" aria-live="polite"');
     expect(index).toContain('<script src="js/membership-sell-function-data-secret.js" defer></script>');

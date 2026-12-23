@@ -58,13 +58,13 @@ describe("cockpit collab-chat panel frontend", () => {
     await expect(client.callPoll(okFetch(poll({ cursor: "x" })), 0, 50)).rejects.toThrow("bad_collab_response");
   });
   it("index.html wires collab section+script, columns entry scrolls", () => {
-    const html = readFileSync(new URL("../../public/index.html", import.meta.url), "utf8");
+    const html = readFileSync("public/index.html", "utf8");
     expect(html).toContain('id="cockpit-collab-wrap"');
     expect(html).toContain('id="cockpit-collab"');
     expect(html).toContain("js/cockpit-collab.js");
-    const cols = readFileSync(new URL("../../public/js/cockpit-columns.js", import.meta.url), "utf8");
+    const cols = readFileSync("public/js/cockpit-columns.js", "utf8");
     expect(cols).toContain("target: 'cockpit-collab-wrap'");
-    const src = readFileSync(new URL("../../public/js/cockpit-collab.js", import.meta.url), "utf8");
+    const src = readFileSync("public/js/cockpit-collab.js", "utf8");
     expect(src).not.toMatch(/api[_-]?key|secret/i);
   });
 });

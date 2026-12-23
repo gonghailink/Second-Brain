@@ -63,13 +63,13 @@ describe("cockpit consent panel frontend", () => {
     await expect(client.callExport(okFetch(exp({ admin_can_read_others_raw: true })))).rejects.toThrow("bad_consent_response");
   });
   it("index.html wires consent section+script, columns entry scrolls, no keys", () => {
-    const html = readFileSync(new URL("../../public/index.html", import.meta.url), "utf8");
+    const html = readFileSync("public/index.html", "utf8");
     expect(html).toContain('id="cockpit-consent-wrap"');
     expect(html).toContain('id="cockpit-consent"');
     expect(html).toContain("js/cockpit-consent.js");
-    const cols = readFileSync(new URL("../../public/js/cockpit-columns.js", import.meta.url), "utf8");
+    const cols = readFileSync("public/js/cockpit-columns.js", "utf8");
     expect(cols).toContain("target: 'cockpit-consent-wrap'");
-    const src = readFileSync(new URL("../../public/js/cockpit-consent.js", import.meta.url), "utf8");
+    const src = readFileSync("public/js/cockpit-consent.js", "utf8");
     expect(src).not.toMatch(/api[_-]?key|secret/i);
     expect(src).toContain("默认关");
   });

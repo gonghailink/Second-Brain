@@ -66,13 +66,13 @@ describe("cockpit notification panel frontend", () => {
     await expect(client.callUnread(okFetch(unread({ read_state: "read" })), 1)).rejects.toThrow("bad_notification_response");
   });
   it("index.html wires notification section+script, columns entry scrolls", () => {
-    const html = readFileSync(new URL("../../public/index.html", import.meta.url), "utf8");
+    const html = readFileSync("public/index.html", "utf8");
     expect(html).toContain('id="cockpit-notification-wrap"');
     expect(html).toContain('id="cockpit-notification"');
     expect(html).toContain("js/cockpit-notification.js");
-    const cols = readFileSync(new URL("../../public/js/cockpit-columns.js", import.meta.url), "utf8");
+    const cols = readFileSync("public/js/cockpit-columns.js", "utf8");
     expect(cols).toContain("target: 'cockpit-notification-wrap'");
-    const src = readFileSync(new URL("../../public/js/cockpit-notification.js", import.meta.url), "utf8");
+    const src = readFileSync("public/js/cockpit-notification.js", "utf8");
     expect(src).not.toMatch(/api[_-]?key|secret/i);
   });
 });

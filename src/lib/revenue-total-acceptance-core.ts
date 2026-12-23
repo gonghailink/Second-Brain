@@ -78,7 +78,7 @@ export function evaluateRevenueTotalAcceptance(input: IncomeAllocationInput) {
     ordinary_zero_addon_separate: p.ordinary_revenue_units === 0 && p.addon_separate_from_tier === true,
     deferred_refunded_not_allocated: p.deferred_allocated === false && p.refunded_allocated === false,
     allocation_total_accepted: alloc.accepted,
-    survival_first_cashout_zero: p.cashout_units === 0 && input.cashout_units === 0 && p.shares_are_candidate_not_final === true && p.candidate_shares.cashout === 0 && p.candidate_shares.owner_living_small_share <= 20 && Object.values(p.candidate_shares).reduce((a, b) => a + b, 0) === 100,
+    survival_first_cashout_zero: p.cashout_units === 0 && input.cashout_units === 0 && p.shares_are_candidate_not_final === true && p.candidate_shares.cashout === 0 && p.candidate_shares.owner_living_small_share <= 20 && Object.values(p.candidate_shares).reduce<number>((a, b) => a + b, 0) === 100,
     pending_reserved: p.final_pending_matches && p.pending.includes("final_price"),
     six_faces_all_accepted: FACES.every((f) => face_verdicts[f] === true),
     price_null_not_purchasable: p.price === null && alloc.price === null && p.purchasable === false,

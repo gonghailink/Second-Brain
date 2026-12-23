@@ -67,7 +67,7 @@ describe("cashflow survival line (price=null, relative units)", () => {
     expect(() => client.validateCashflowSurvival({ ...r, price: 20 })).toThrow();
     expect(() => client.validateCashflowSurvival({ ...r, spend_unearned_as_earned: true })).toThrow();
     expect(() => client.validateCashflowSurvival({ ...r, purchasable: true })).toThrow();
-    const html = readFileSync(new URL("../../public/index.html", import.meta.url), "utf8");
+    const html = readFileSync("public/index.html", "utf8");
     expect(html).toContain('id="cockpit-membership-cashflow-survival"');
     expect(html).toContain("js/membership-cashflow-survival.js");
   });

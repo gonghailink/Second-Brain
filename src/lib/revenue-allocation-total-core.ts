@@ -26,7 +26,7 @@ export function planRevenueAllocationTotal() {
   const fuel = planRevenueFuel();
   const ledger = planRevenueLedgerAcceptance();
   const alloc = planIncomeAllocationAcceptance();
-  const sum = Object.values(REVENUE_FUEL_CANDIDATE_SHARES).reduce((a,b)=>a+b,0);
+  const sum = Object.values(REVENUE_FUEL_CANDIDATE_SHARES).reduce<number>((a,b)=>a+b,0);
   return {
     ok: true as const,
     state: "price_pending" as const,

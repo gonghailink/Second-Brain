@@ -6,7 +6,7 @@ import { buildCockpitBackends } from "../../src/lib/cockpit-ui-backends";
 const fakeEnv = () => ({ DB: { prepare: () => ({ bind() { return this; }, async all() { return { results: [] }; }, async first() { return null; }, async run() { return { success: true }; } }) } }) as never;
 describe("all-development direct-only revenue books exact check names (price=null)", () => {
   it("direct-only gate pins truth/same/renewal check names exact, not accepted only", () => {
-    const src = readFileSync(new URL("../../src/lib/all-development-acceptance-core.ts", import.meta.url), "utf8");
+    const src = readFileSync("src/lib/all-development-acceptance-core.ts", "utf8");
     const gate = src.slice(src.indexOf("function allocationBucketsDirectOnly"), src.indexOf("export function evaluateAllDevelopmentAcceptance"));
     expect(gate).toContain("exactChecks(truth.check_results, \"name\", UPSTREAM_ORDERS_ALL_DEV_REVENUE.revenue_true_close)");
     expect(gate).toContain("exactChecks(same.check_results, \"name\", UPSTREAM_ORDERS_ALL_DEV_REVENUE.revenue_same_ledger)");

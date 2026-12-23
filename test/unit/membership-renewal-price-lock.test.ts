@@ -61,7 +61,7 @@ describe("renewal price lock vs raise: old users protected (price=null)", () => 
     expect(() => client.validateRenewalPriceLock({ ...r, mid_term_raise: true })).toThrow();
     expect(() => client.validateRenewalPriceLock({ ...r, auto_raise: true })).toThrow();
     expect(() => client.validateRenewalPriceLock({ ...r, locked_renewal_cycles: 0 })).toThrow();
-    const html = readFileSync(new URL("../../public/index.html", import.meta.url), "utf8");
+    const html = readFileSync("public/index.html", "utf8");
     expect(html).toContain('id="cockpit-membership-renewal-price-lock-head"');
     expect(html).toContain("js/membership-renewal-price-lock.js");
   });

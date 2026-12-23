@@ -216,10 +216,7 @@ function zhChange(
 ) {
   const tiers = planPackageFourTierWithConfig(config).tiers;
   const [tier, field] = c.field.split(":");
-  // data_source_quota null = unlimited, never 未定.
-  const unlimited = field === "data_source_quota";
-  const fmt = (v: number | null) =>
-    v === null ? (unlimited ? "不限" : "未定") : String(v);
+  const fmt = (v: number | null) => valueZh(field, v);
   const tier_zh = tiers.find((t) => t.tier === tier)?.label_zh ?? "未知档位";
   const field_zh = fieldZhOf(field);
   // Direction phrase so preview/apply receipts say 调高3 /
@@ -234,8 +231,10 @@ function zhChange(
   const pct_zh = delta_relative === null ? ""
     : `，${delta_relative >= 0 ? "+" : ""}${(delta_relative * 100).toFixed(1)}%`;
   const dir_zh =
-    c.old_value === null && unlimited ? "从不限调低"
-    : c.new_value === null && unlimited ? "调高为不限"
+    field === "data_source_quota" && c.old_value === null
+      ? `从不限收紧为${c.new_value}个`
+    : field === "data_source_quota" && c.new_value === null
+      ? "放开为不限"
     : c.old_value === null ? "新设定"
     : c.new_value === null ? "清除为未定"
     : c.new_value > c.old_value ? `调高${valueZh(field, c.new_value - c.old_value)}${pct_zh}`

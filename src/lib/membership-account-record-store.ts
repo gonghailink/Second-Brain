@@ -1,0 +1,156 @@
+// Account record ledger WRITE wiring (账号账本写入接线
+// 2026-12-23): the cockpit face could read
+// membership_account_record_events but nothing ever inserted
+// a row — register / paid upgrade / renewal / refund left no
+// account record. This store is the single write path: load
+// the account chain, let appendAccountRecord (the ledger
+// core) validate shape/direction/time, then INSERT the one
+// derived row. Idempotent by natural key so a repeated
+// callback never double-records: register once per account,
+// order/payment once per order_ref, tier moves once per
+// deterministic detail (which names its order). A PK clash
+// on (account_id, seq) is a lost race, reported duplicate.
+// price=null, sellable=0: recording only, no money moves.
+import {
+  appendAccountRecord,
+  type AccountRecordEvent,
+} from "./membership-account-record-core";
+
+type LedgerDb = {
+  prepare(sql: string): {
+    bind(...args: unknown[]): {
+      all<T>(): Promise<{ results?: T[] }>;
+      run(): Promise<unknown>;
+    };
+  };
+};
+
+async function loadRows(db: LedgerDb, accountId: string) {
+  return (
+    await db
+      .prepare(
+        `SELECT seq, account_id, kind, at, tier, detail_zh, order_ref, expires_at
+           FROM membership_account_record_events
+          WHERE account_id = ?
+          ORDER BY seq ASC
+          LIMIT 5000`,
+      )
+      .bind(accountId)
+      .all<AccountRecordEvent>()
+  ).results ?? [];
+}
+
+export async function appendAccountRecordEvent(
+  db: LedgerDb,
+  input: {
+    accountId: string; kind: string; at: string;
+    tier?: string | null; detailZh?: string;
+    orderRef?: string | null; expiresAt?: string | null;
+  },
+) {
+  const rows = await loadRows(db, input.accountId);
+  const dup = rows.some((r) =>
+    input.kind === "register"
+      ? r.kind === "register"
+      : (input.kind === "order" || input.kind === "payment")
+        ? r.kind === input.kind && r.order_ref === input.orderRef
+        : r.kind === input.kind && r.detail_zh === (input.detailZh ?? ""));
+  if (dup) return { ok: true as const, duplicate: true, price: null };
+  const result = appendAccountRecord(rows, input);
+  if (!result.ok)
+    return { ok: false as const, duplicate: false, reason: result.reason, price: null };
+  const e = result.event;
+  try {
+    await db
+      .prepare(
+        `INSERT INTO membership_account_record_events
+           (seq, account_id, kind, at, tier, detail_zh, order_ref, expires_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .bind(e.seq, e.account_id, e.kind, e.at, e.tier, e.detail_zh,
+        e.order_ref, e.expires_at)
+      .run();
+  } catch (err) {
+    if (/UNIQUE constraint/i.test(String((err as Error)?.message ?? err)))
+      return { ok: true as const, duplicate: true, price: null };
+    throw err;
+  }
+  return { ok: true as const, duplicate: false, event: e, price: null };
+}
+
+// Pre-ledger accounts (created before this wiring) open their
+// chain on first lifecycle event, dated at registration when
+// known so ordering stays honest.
+async function ensureRegistered(
+  db: LedgerDb, accountId: string, at: string, registeredAt?: string,
+) {
+  const rows = await loadRows(db, accountId);
+  if (rows.length > 0) return { ok: true as const };
+  return appendAccountRecordEvent(db, {
+    accountId, kind: "register", tier: "free",
+    at: registeredAt && registeredAt <= at ? registeredAt : at,
+    detailZh: "注册自动免费档",
+  });
+}
+
+// Paid fulfilment record: payment row (order_ref linkage)
+// plus the tier move it bought — upgrade when landing higher,
+// renew when the same paid tier extends. Repeat callback for
+// the same order records nothing twice.
+export async function recordPaidTierGrant(
+  db: LedgerDb,
+  input: {
+    accountId: string; tier: string; orderRef: string;
+    at: string; expiresAt: string; registeredAt?: string;
+  },
+) {
+  const opened = await ensureRegistered(
+    db, input.accountId, input.at, input.registeredAt);
+  if (!opened.ok) return opened;
+  const rows = await loadRows(db, input.accountId);
+  const moveDetail = `付费开通订单${input.orderRef}`;
+  if (rows.some((r) => r.detail_zh === moveDetail))
+    return { ok: true as const, duplicate: true, price: null };
+  const pay = await appendAccountRecordEvent(db, {
+    accountId: input.accountId, kind: "payment", at: input.at,
+    detailZh: "已付款", orderRef: input.orderRef,
+  });
+  if (!pay.ok) return pay;
+  const current = [...rows].reverse()
+    .find((r) => r.tier)?.tier ?? "free";
+  const move = await appendAccountRecordEvent(db, {
+    accountId: input.accountId,
+    kind: current === input.tier ? "renew" : "upgrade",
+    at: input.at, tier: input.tier,
+    detailZh: moveDetail, expiresAt: input.expiresAt,
+  });
+  if (!move.ok) return move;
+  return { ok: true as const, duplicate: false, price: null };
+}
+
+// Refund record: downgrade to free immediately (readonly +
+// export, data kept — deletion lifecycle owns the rest).
+// Already-free accounts record nothing; repeat refund for
+// the same order is a duplicate, never a second downgrade.
+export async function recordRefundDowngrade(
+  db: LedgerDb,
+  input: { accountId: string; orderRef: string; at: string; registeredAt?: string },
+) {
+  const opened = await ensureRegistered(
+    db, input.accountId, input.at, input.registeredAt);
+  if (!opened.ok) return opened;
+  const rows = await loadRows(db, input.accountId);
+  const detail = `退款降回免费档订单${input.orderRef}`;
+  if (rows.some((r) => r.detail_zh === detail))
+    return { ok: true as const, duplicate: true, price: null };
+  const current = [...rows].reverse()
+    .find((r) => r.tier)?.tier ?? "free";
+  if (current === "free")
+    return { ok: true as const, duplicate: true, price: null };
+  const move = await appendAccountRecordEvent(db, {
+    accountId: input.accountId, kind: "downgrade", at: input.at,
+    tier: "free", detailZh: detail,
+  });
+  if (!move.ok) return move;
+  return { ok: true as const, duplicate: false, price: null };
+}

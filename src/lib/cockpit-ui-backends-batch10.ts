@@ -32,6 +32,7 @@ import { planDataSourceTier } from "./data-source-tier-core";
 import { planVanityPrestige } from "./vanity-prestige-core";
 import { planPackagePage } from "./package-page-core";
 import { planAccountRecordFace } from "./membership-account-record-face-core";
+import { appendAccountRecordEvent, recordRefundDowngrade } from "./membership-account-record-store";
 import { planPackageDetails } from "./package-details-core";
 import { planAnnualTerm } from "./annual-term-core";
 import { planPackageRevenueAudit } from "./package-revenue-audit-core";
@@ -1553,6 +1554,12 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
           const eventId = await writeEvent(session.userId, order.user_id, "", "membership_order_refunded", {
             order_id: orderId, sku, entitlement_revoked: entitlementRevoked, price: null,
           });
+          // Account ledger records the refund downgrade once
+          // (repeat callback already returned duplicate above).
+          await recordRefundDowngrade(db, {
+            accountId: order.user_id, orderRef: orderId,
+            at: new Date().toISOString(),
+          });
           return { ok: true, duplicate: false, order_id: orderId, sku, status: "refunded", entitlement_revoked: entitlementRevoked, event_id: eventId, price: null };
         }
         if (order.status === "expired") {
@@ -1616,6 +1623,18 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
           "membership_entitlement_set",
           { feature, action, expires_at: expiresAt, quota, price: null },
         );
+        // Account ledger switch row: same grant repeated is a
+        // duplicate record, never a second row. Pre-ledger
+        // accounts open their chain first (register backfill).
+        const ledgerAt = new Date().toISOString();
+        await appendAccountRecordEvent(db, {
+          accountId: targetUserId, kind: "register", at: ledgerAt,
+          tier: "free", detailZh: "注册自动免费档",
+        });
+        await appendAccountRecordEvent(db, {
+          accountId: targetUserId, kind: "switch", at: ledgerAt,
+          detailZh: `${feature}:${action}:${expiresAt ?? "none"}`,
+        });
         return {
           ok: true,
           event_id: eventId,

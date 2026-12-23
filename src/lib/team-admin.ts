@@ -303,6 +303,15 @@ export async function createMember(
       env.DB.prepare(`INSERT INTO workspaces (id, kind, name, created_at) VALUES (?, 'personal', ?, ?)`).bind(workspaceId, name, now),
       env.DB.prepare(`INSERT INTO memberships (user_id, workspace_id, created_at) VALUES (?, ?, ?)`).bind(userId, workspaceId, now),
       env.DB.prepare(`INSERT INTO memberships (user_id, workspace_id, created_at) VALUES (?, ?, ?)`).bind(userId, companyId.id, now),
+      // Account record ledger opens at registration (注册自动
+      // 分档免费档, 掌舵人 2026-12-23): seq 1 register row in
+      // the same batch, ON CONFLICT keeps a retry idempotent.
+      env.DB.prepare(
+        `INSERT INTO membership_account_record_events
+           (seq, account_id, kind, at, tier, detail_zh, order_ref, expires_at)
+         VALUES (1, ?, 'register', ?, 'free', '注册自动免费档', NULL, NULL)
+         ON CONFLICT(account_id, seq) DO NOTHING`,
+      ).bind(userId, new Date(now).toISOString()),
     ]);
   } catch (e) {
     // The pre-check above is advisory: two concurrent POSTs can both pass it.

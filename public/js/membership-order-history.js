@@ -19,9 +19,12 @@
     virtual_shop: "虚拟世界店铺（另外收费）",
     virtual_ads: "广告位（另外收费）",
     bundle_data_charts: "数据+线图",
+    iot_connect: "万物互联",
+    data_interface: "数据接口",
   };
   var STATUS_ZH = {
     pending: "待支付",
+    paid: "已支付",
     cancelled: "已取消",
     expired: "已过期",
     fulfilled: "已完成",

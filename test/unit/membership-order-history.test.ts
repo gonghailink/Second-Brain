@@ -297,4 +297,18 @@ describe("order chinese UI no raw english leak", () => {
     expect(msg.textContent).not.toContain("down");
     expect(msg.textContent).not.toContain("fail-closed");
   });
+
+  it("catalogue iot/data-interface and paid status render zh, not placeholder", () => {
+    const html = client.renderOrders([
+      order({ order_id: "ord-iot", sku: "iot_connect", feature_key: "iot_connect", status: "paid", pending_expires_at: null }),
+      order({ order_id: "ord-data", sku: "data_interface", feature_key: "data_interface", status: "fulfilled", pending_expires_at: null }),
+    ]);
+    expect(html).toContain("万物互联");
+    expect(html).toContain("数据接口");
+    expect(html).toContain("已支付");
+    expect(html).not.toContain("未知功能");
+    expect(html).not.toContain("状态待确认");
+    expect(html).not.toContain("iot_connect");
+    expect(html).not.toContain("data_interface");
+  });
 });

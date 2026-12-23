@@ -157,6 +157,7 @@
     if (r.config_version === 0 && r.configured_field_count !== 0) bad();
     if (r.tiers.reduce(function (n, t) { return n + (t && Number.isInteger(t.configured_field_count) ? t.configured_field_count : -99); }, 0) !== r.configured_field_count) bad();
     var lastPriced = null;
+    var lastPricedDefault = null;
     r.tiers.forEach(function (t, i) {
       if (!t || t.tier !== ORDER[i] || t.label_zh !== LABELS[i]) bad();
       if (t.audience_zh !== AUDIENCES[i]) bad();
@@ -189,6 +190,28 @@
       if (i === 0 && t.data_source_quota !== 0) bad();
       if (i === 1 && !(Number.isSafeInteger(t.data_source_quota) && t.data_source_quota >= 1)) bad();
       if (i > 1 && !(t.data_source_quota === null || (Number.isSafeInteger(t.data_source_quota) && t.data_source_quota >= 1))) bad();
+      // Default values must ride beside current values with
+      // the exact field shape and tier identity, and the
+      // configured marks must be exactly the fields whose
+      // current value differs from default — a tampered
+      // default matching current (or a hidden change) fails
+      // closed. Defaults are starting values, not pinned
+      // numbers: any monotonic default set passes.
+      var dv = t.default_values;
+      if (!dv || typeof dv !== "object" || Array.isArray(dv)) bad();
+      if (JSON.stringify(Object.keys(dv)) !== JSON.stringify(FIELDS)) bad();
+      if (!Number.isSafeInteger(dv.storage_quota_bytes) || dv.storage_quota_bytes <= 0) bad();
+      if (!Number.isSafeInteger(dv.iot_device_quota) || dv.iot_device_quota < 0) bad();
+      if (!Number.isSafeInteger(dv.group_quota) || dv.group_quota < 0) bad();
+      if (!quotaOrNull(dv.data_source_quota)) bad();
+      if (i === 0 ? dv.monthly_cents !== 0 : !priceOrNull(dv.monthly_cents)) bad();
+      if (i === 0 && dv.data_source_quota !== 0) bad();
+      if (i === 1 && !(Number.isSafeInteger(dv.data_source_quota) && dv.data_source_quota >= 1)) bad();
+      if (i > 1 && !(dv.data_source_quota === null || (Number.isSafeInteger(dv.data_source_quota) && dv.data_source_quota >= 1))) bad();
+      FIELDS.forEach(function (f) {
+        var cur = f === "monthly_cents" ? t.price_cents : t[f];
+        if ((cur !== dv[f]) !== (t.configured_fields.indexOf(f) >= 0)) bad();
+      });
       if (i > 0) {
         var lo = r.tiers[i - 1];
         // superset monotonicity: higher tier never below lower
@@ -203,6 +226,16 @@
         // an inversion, mirroring backend monotonic()).
         if (lo.price_cents !== null) lastPriced = lo.price_cents;
         if (t.price_cents !== null && lastPriced !== null && t.price_cents < lastPriced) bad();
+        // Defaults obey the same superset monotonicity.
+        var ldv = lo.default_values;
+        if (dv.storage_quota_bytes < ldv.storage_quota_bytes) bad();
+        if (dv.iot_device_quota < ldv.iot_device_quota) bad();
+        if (dv.group_quota < ldv.group_quota) bad();
+        var loDQ = ldv.data_source_quota === null ? Infinity : ldv.data_source_quota;
+        var hiDQ = dv.data_source_quota === null ? Infinity : dv.data_source_quota;
+        if (hiDQ < loDQ) bad();
+        if (ldv.monthly_cents !== null) lastPricedDefault = ldv.monthly_cents;
+        if (dv.monthly_cents !== null && lastPricedDefault !== null && dv.monthly_cents < lastPricedDefault) bad();
       }
     });
     // Field-level summary must be exactly derived from the
@@ -297,6 +330,15 @@
       return '<div class="row"><span>' + esc(t.label_zh) + " · " + esc(t.audience_zh) + " · " + cap(t.storage_quota_bytes) +
         " · 万物互联" + t.iot_device_quota + "台 · " + t.group_quota + "个群 · " + data +
         " · " + (t.configured ? "管理员设置（" + t.configured_fields.map(function (f) { return esc(labelByField[f] || f); }).join("、") + "）" +
+          " · " + t.configured_fields.map(function (f) {
+            var dvv = t.default_values[f];
+            var zh = f === "storage_quota_bytes" ? cap(dvv) :
+              f === "iot_device_quota" ? dvv + "台" :
+              f === "group_quota" ? dvv + "个" :
+              f === "data_source_quota" ? (dvv === null ? "不限" : dvv + "个") :
+              (dvv === null ? "未设置" : dvv + "分");
+            return "默认" + esc(labelByField[f] || f) + zh;
+          }).join("、") +
           (t.unconfigured_field_count > 0 ? " · 仍默认（" + t.unconfigured_fields.map(function (f) { return esc(labelByField[f] || f); }).join("、") + "）" : " · 全部字段已改") : "默认值") +
         (t.fixed_fields.length ? " · 免费档无数据接口、月价固定为零不可改" : "") +
         "</span><span>" + priceZh + "</span></div>";

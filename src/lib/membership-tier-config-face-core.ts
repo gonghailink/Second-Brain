@@ -102,6 +102,20 @@ export function planTierConfigFace(config: TierConfig = defaultTierConfig()) {
         group_quota: v.group_quota,
         data_source_quota: v.data_source_quota,
         price_cents: v.monthly_cents,
+        // Default values beside current values: defaults are
+        // starting values only (every numeric stays admin-
+        // settable, not hardcoded), but an admin who changed
+        // medium devices 5 -> 8 must still see the default 5
+        // to compare/revert, and the frontend verifies the
+        // configured marks against them instead of trusting
+        // the marks alone.
+        default_values: {
+          storage_quota_bytes: d.storage_quota_bytes,
+          iot_device_quota: d.iot_device_quota,
+          group_quota: d.group_quota,
+          data_source_quota: d.data_source_quota,
+          monthly_cents: d.monthly_cents,
+        },
         configured,
         editable_field_names,
         fixed_fields,

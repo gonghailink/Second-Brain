@@ -307,8 +307,12 @@ describe("tier config client audience + exact capacity", () => {
       { ...r, tiers: r.tiers.map((t: any, i: number) => i === 1 ? { ...t, audience_zh: "" } : t) },
       { ...r, editable_fields: r.editable_fields.map((f: any, i: number) => i === 0 ? { ...f, label_zh: "" } : f) },
     ]) expect(() => client.validateTierConfig(bad)).toThrow("bad_tier_config_response");
-    const odd = { ...r, tiers: r.tiers.map((t: any, i: number) =>
-      i === 0 ? { ...t, storage_quota_bytes: 1500000 } : t) };
+    const oddSet = adminSetTierValue(defaultTierConfig(), {
+      actor_is_admin: true, actor: "admin", field: "free:storage_quota_bytes",
+      value: 1500000, at: "2026-12-23T16:40:00+08:00", reason: "精确字节验证",
+    });
+    expect(oddSet.ok).toBe(true); if (!oddSet.ok) return;
+    const odd = planTierConfigFace(oddSet.config) as any;
     const html = client.renderTierConfig(odd);
     expect(html).toContain("1500000 字节");
     expect(html).not.toContain("1.4305");
@@ -413,16 +417,24 @@ describe("tier config client capacity label matches backend rule", () => {
   it("0.1GB steps and GB/MB spacing same as numeric/package faces, float bytes refused", () => {
     const r = planTierConfigFace() as any;
     const gb = 1024 * 1024 * 1024;
-    const odd = { ...r, tiers: r.tiers.map((t: any, i: number) =>
-      i === 2 ? { ...t, storage_quota_bytes: 1.5 * gb } : t) };
+    const oddSet = adminSetTierValue(defaultTierConfig(), {
+      actor_is_admin: true, actor: "admin", field: "medium:storage_quota_bytes",
+      value: 1.5 * gb, at: "2026-12-23T16:40:00+08:00", reason: "容量标签验证",
+    });
+    expect(oddSet.ok).toBe(true); if (!oddSet.ok) return;
+    const odd = planTierConfigFace(oddSet.config) as any;
     const html = client.renderTierConfig(odd);
     expect(html).toContain("4 MB");
     expect(html).toContain("300 MB");
     expect(html).toContain("1.5 GB");
     expect(html).toContain("10 GB");
     expect(html).not.toContain("1536M");
-    const oddBytes = { ...r, tiers: r.tiers.map((t: any, i: number) =>
-      i === 0 ? { ...t, storage_quota_bytes: 1500000 } : t) };
+    const oddBytesSet = adminSetTierValue(defaultTierConfig(), {
+      actor_is_admin: true, actor: "admin", field: "free:storage_quota_bytes",
+      value: 1500000, at: "2026-12-23T16:40:00+08:00", reason: "容量标签验证",
+    });
+    expect(oddBytesSet.ok).toBe(true); if (!oddBytesSet.ok) return;
+    const oddBytes = planTierConfigFace(oddBytesSet.config) as any;
     expect(client.renderTierConfig(oddBytes)).toContain("1500000 字节");
     for (const badBytes of [1.5, Number.MAX_SAFE_INTEGER + 1, NaN]) {
       const bad = { ...r, tiers: r.tiers.map((t: any, i: number) =>
@@ -528,9 +540,17 @@ describe("tier config frontend numeric shape mirrors backend", () => {
       ...r, tiers: r.tiers.map((t: any, j: number) => j === i ? { ...t, ...patch } : t),
     });
     // Legit: priced tiers ordered across an unpriced middle tier.
-    const legit = { ...r, tiers: r.tiers.map((t: any, i: number) =>
-      i === 1 ? { ...t, price_cents: 3000 } :
-      i === 3 ? { ...t, price_cents: 5000 } : t) };
+    const legitSet1 = adminSetTierValue(defaultTierConfig(), {
+      actor_is_admin: true, actor: "admin", field: "entry:monthly_cents",
+      value: 3000, at: "2026-12-23T16:40:00+08:00", reason: "月价单调验证",
+    });
+    expect(legitSet1.ok).toBe(true); if (!legitSet1.ok) return;
+    const legitSet2 = adminSetTierValue(legitSet1.config, {
+      actor_is_admin: true, actor: "admin", field: "advanced:monthly_cents",
+      value: 5000, at: "2026-12-23T16:41:00+08:00", reason: "月价单调验证",
+    });
+    expect(legitSet2.ok).toBe(true); if (!legitSet2.ok) return;
+    const legit = planTierConfigFace(legitSet2.config) as any;
     expect(() => client.validateTierConfig(legit)).not.toThrow();
     for (const bad of [
       // entry 3000 / medium unset / advanced 1000: inversion across null
@@ -684,5 +704,52 @@ describe("tier config face marks fixed tiers per field", () => {
     }
     expect(r.price).toBeNull();
     expect(r.sellable).toBe(0);
+  });
+});
+
+describe("tier config face default values per field", () => {
+  it("exposes each tier default values, frontend pins configured-vs-default and renders default对照", () => {
+    const d = planTierConfigFace() as any;
+    // Defaults are starting values only (admin-settable, not
+    // hardcoded): the face must show them so an admin who
+    // changed medium devices 5 -> 8 can see/revert to 5, and
+    // the frontend can verify configured marks against them
+    // instead of trusting the marks alone.
+    expect(d.tiers.map((t: any) => t.default_values.iot_device_quota)).toEqual([0, 2, 5, 100]);
+    expect(d.tiers.map((t: any) => t.default_values.group_quota)).toEqual([0, 0, 1, 10]);
+    expect(d.tiers[1].default_values.storage_quota_bytes).toBe(300 * 1024 * 1024);
+    expect(d.tiers[1].default_values.data_source_quota).toBe(1);
+    expect(d.tiers[3].default_values.data_source_quota).toBeNull();
+    expect(d.tiers.map((t: any) => t.default_values.monthly_cents)).toEqual([0, null, null, null]);
+    const c1 = adminSetTierValue(defaultTierConfig(), {
+      actor_is_admin: true, actor: "admin", field: "medium:iot_device_quota",
+      value: 8, at: "2026-12-23T16:40:00+08:00", reason: "默认值对照验证",
+    });
+    expect(c1.ok).toBe(true); if (!c1.ok) return;
+    const r = planTierConfigFace(c1.config) as any;
+    expect(r.tiers[2].iot_device_quota).toBe(8);
+    expect(r.tiers[2].default_values.iot_device_quota).toBe(5);
+    expect(client.renderTierConfig(r)).toContain("默认万物互联设备台数5台");
+    for (const bad of [
+      // default tampered to match current: configured mark now lies
+      { ...r, tiers: r.tiers.map((t: any, i: number) => i === 2
+        ? { ...t, default_values: { ...t.default_values, iot_device_quota: 8 } } : t) },
+      // default missing / fractional / ghost key
+      { ...r, tiers: r.tiers.map((t: any, i: number) => i === 2
+        ? { ...t, default_values: undefined } : t) },
+      { ...r, tiers: r.tiers.map((t: any, i: number) => i === 2
+        ? { ...t, default_values: { ...t.default_values, group_quota: 1.5 } } : t) },
+      { ...r, tiers: r.tiers.map((t: any, i: number) => i === 2
+        ? { ...t, default_values: { ...t.default_values, sellable: 1 } } : t) },
+      // default monotonicity broken: medium default devices above advanced
+      { ...d, tiers: d.tiers.map((t: any, i: number) => i === 2
+        ? { ...t, default_values: { ...t.default_values, iot_device_quota: 999 } } : t) },
+      // free default price/data identity broken
+      { ...d, tiers: d.tiers.map((t: any, i: number) => i === 0
+        ? { ...t, default_values: { ...t.default_values, monthly_cents: 100 } } : t) },
+    ]) expect(() => client.validateTierConfig(bad)).toThrow("bad_tier_config_response");
+    expect(r.price).toBeNull();
+    expect(r.sellable).toBe(0);
+    expect(r.values_hardcoded).toBe(false);
   });
 });

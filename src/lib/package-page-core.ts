@@ -300,7 +300,7 @@ export function planPackagePage(input: PackagePageInput = {}) {
         const gained = CHECKLIST.filter(
           ([k]) =>
             Array.isArray(t.features) && t.features.includes(k) &&
-            !(Array.isArray(cur.features) && cur.features.includes(k)),
+            !(Array.isArray(cur.features) && (cur.features as readonly string[]).includes(k)),
         ).map(([, l]) => l);
         return (
           `比当前多：容量+${capacityLabel(t.storage_quota_bytes - cur.storage_quota_bytes)}` +

@@ -1339,7 +1339,7 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         const { session } = ctxOf(args);
         const target = str(args[0], 128) || undefined;
         const subject = target && target !== session.userId
-          ? { ...session, userId: target, role: "member" }
+          ? { ...session, userId: target, role: "member" as const }
           : session;
         const verdicts = await membershipCanUseMany(env, subject, [
           ...MEMBERSHIP_BASIC_FEATURES, ...MEMBERSHIP_ADVANCED_FEATURES,
@@ -1408,7 +1408,7 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         const { session } = ctxOf(args);
         const target = str(args[0], 128) || undefined;
         const subject = target && target !== session.userId
-          ? { ...session, userId: target, role: "member" } : session;
+          ? { ...session, userId: target, role: "member" as const } : session;
         const [data, creation, verdicts, ordersRes, unreadRow] =
           await Promise.all([
             planDataCenterFace(db, session, target),

@@ -571,7 +571,7 @@ const pendingZh = (legs: string[]): string => legs.map((leg) => {
 
 export function quoteFlexiblePrice(
   config: FlexiblePricingConfig,
-  input: { tier: FlexTier; term: FlexTerm; region_tier: string; data_packs: string[]; now?: string | number },
+  input: { tier: FlexTier; term: FlexTerm; region_tier: string; data_packs: readonly string[]; now?: string | number },
 ) {
   if (!validateFlexiblePricingConfig(config, input?.now).ok) {
     // An invalid config lends no version: echoing config.version

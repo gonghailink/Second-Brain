@@ -4,7 +4,7 @@ import { evaluateRevenueFinalAcceptance } from "../../src/lib/revenue-final-acce
 const base = {
   counts: { annual: 10, monthly: 5 },
   monthly_burn_units: 1,
-  addon_rows: [{ source: "shop", cash_units: 4, recognized_units: 4, deferred_units: 0, refunded_units: 0 }],
+  addon_rows: [{ source: "shop" as const, cash_units: 4, recognized_units: 4, deferred_units: 0, refunded_units: 0 }],
 };
 
 describe("candidate shares exposed on revenue-final evaluate", () => {

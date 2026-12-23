@@ -41,7 +41,7 @@ describe("account ledger downgrade-to-free pending", () => {
     expect(r.ok && r.summary.paid_term.state).toBe("active");
     expect(r.ok && r.summary.paid_term.effective_tier).toBe("advanced");
     expect(r.ok && r.summary.effective_storage_quota_bytes)
-      .toBeGreaterThan(r.ok ? r.summary.storage_quota_bytes : 0);
+      .toBeGreaterThan(r.ok ? (r.summary.storage_quota_bytes ?? 0) : 0);
     expect(r.ok && r.summary.tier_change_pending_zh).toContain("降档待生效");
   });
 

@@ -30,7 +30,7 @@ describe("account ledger paid term effective quotas", () => {
     expect(r.ok && r.summary.paid_term.state).toBe("expired");
     expect(r.ok && r.summary.tier).toBe("medium");
     expect(r.ok && r.summary.paid_term.effective_storage_quota_bytes)
-      .toBeLessThan(r.ok ? r.summary.storage_quota_bytes : 0);
+      .toBeLessThan(r.ok ? (r.summary.storage_quota_bytes ?? 0) : 0);
     expect(r.ok && r.summary.effective_storage_quota_bytes)
       .toBe(r.ok ? r.summary.paid_term.effective_storage_quota_bytes : -1);
     expect(r.ok && r.summary.effective_iot_device_quota).toBe(0);

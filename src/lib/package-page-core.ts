@@ -134,6 +134,17 @@ export function planPackagePage(input: PackagePageInput = {}) {
         ? `${capacity_label} · ${t.iot_device_quota}台设备 · ${t.group_quota}个群 · ${data_line_zh}`
         : null,
       candidate_anchor_band_usd_monthly: plan.config_valid ? t.candidate_anchor_band_usd_monthly : null,
+      // Anchor line single source: the frontend rebuilt it
+      // (参考锚 band + annual pair + 价格待定 / 免费), unpinned
+      // against the card — a drift could drop the 价格待定
+      // suffix and read the candidate anchor as final price.
+      // Free is fixed zero, never pending; invalid config
+      // exposes no line.
+      anchor_line_zh: !plan.config_valid
+        ? null
+        : t.candidate_anchor_band_usd_monthly
+          ? `参考锚 $${t.candidate_anchor_band_usd_monthly.low}–$${t.candidate_anchor_band_usd_monthly.high}/月 · 年付付10用12 · 价格待定`
+          : "免费",
       anchor_is_final_price: false as const,
       checklist: CHECKLIST.map(([key, label_zh]) => ({
         key,

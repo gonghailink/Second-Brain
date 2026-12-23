@@ -57,7 +57,7 @@
   // annual extras must fail closed, never ride beside
   // price=null. Numeric values stay unpinned (改数值不发版).
   var TOP_KEYS = "ok,state,config_invalid_reason,config_invalid_reason_zh,summary_zh,current_tier,cards,annual,billing_terms,billing_terms_zh,addons_heading_zh,addon_count,addons_summary_zh,addons,config_version,config_version_zh,config_valid,price,purchasable,sellable";
-  var CARD_KEYS = "tier,label_zh,audience_zh,audience_line_zh,capacity_label,storage_quota_bytes,iot_device_quota,group_quota,data_source_quota,data_mode,data_line_zh,quota_line_zh,candidate_anchor_band_usd_monthly,anchor_is_final_price,checklist,recommended,is_current,cta,price,purchasable";
+  var CARD_KEYS = "tier,label_zh,audience_zh,audience_line_zh,capacity_label,storage_quota_bytes,iot_device_quota,group_quota,data_source_quota,data_mode,data_line_zh,quota_line_zh,candidate_anchor_band_usd_monthly,anchor_line_zh,anchor_is_final_price,checklist,recommended,is_current,cta,price,purchasable";
   function validatePackagePage(r) {
     if (!r || Object.keys(r).join(",") !== TOP_KEYS ||
         r.ok !== true || r.price !== null || r.purchasable !== false || r.sellable !== 0) bad();
@@ -177,6 +177,13 @@
       var b = c.candidate_anchor_band_usd_monthly;
       if (r.config_valid === false ? b !== null
           : (e.band === null ? b !== null : (!b || b.low !== e.band.low || b.high !== e.band.high))) bad();
+      // Anchor line mirrors the backend single source exact:
+      // candidate band + annual pair + 价格待定 honesty suffix
+      // (free fixed zero, never pending) — a tampered line
+      // dropping 价格待定 fails closed; invalid config none.
+      if (c.anchor_line_zh !== (r.config_valid === false ? null
+        : b ? "参考锚 $" + b.low + "–$" + b.high + "/月 · 年付付10用12 · 价格待定"
+        : "免费")) bad();
       // Free price is fixed zero, never pending: non-current
       // free card CTA is 免费档, paid cards 价格待定 — a
       // swapped label fails closed.
@@ -240,10 +247,9 @@
   function renderPackagePage(r) {
     validatePackagePage(r);
     var cards = r.cards.map(function (c) {
-      var band = r.config_valid === false ? "数值配置无效"
-        : c.candidate_anchor_band_usd_monthly
-        ? "参考锚 $" + c.candidate_anchor_band_usd_monthly.low + "–$" + c.candidate_anchor_band_usd_monthly.high + "/月 · 年付付10用12"
-        : "免费";
+      // Render the backend anchor line single source; invalid
+      // config carries none and shows no anchor numbers.
+      var band = c.anchor_line_zh === null ? "数值配置无效" : c.anchor_line_zh;
       var items = c.checklist.map(function (x) {
         return "<li>" + (x.included ? "✓ " : "— ") + esc(x.label_zh) + "</li>";
       }).join("");
@@ -254,11 +260,7 @@
       var quotaLine = c.quota_line_zh === null
         ? "数值配置无效，暂不显示数值"
         : esc(c.quota_line_zh);
-      // 价格待定 suffix only on paid anchor cards: free card
-      // rendered "免费 · 价格待定", invalid config likewise
-      // carries no pending-price claim on the band line.
-      var bandLine = c.candidate_anchor_band_usd_monthly && r.config_valid !== false
-        ? band + " · 价格待定" : band;
+      var bandLine = band;
       return '<div class="package-card" data-tier="' + esc(c.tier) + '" data-screenshot-card="' + esc(c.tier) + '"><h4>' + esc(c.label_zh) + " " + badges +
         "</h4><div>" + esc(c.audience_line_zh) + "</div><div>" + quotaLine + "</div><div>" + bandLine +
         "</div><ul>" + items + '</ul><button disabled>' + esc(c.cta.label_zh) + "</button></div>";

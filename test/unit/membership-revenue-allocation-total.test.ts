@@ -44,6 +44,11 @@ describe("revenue allocation total", () => {
     expect(() => fe.validateRevenueAllocationTotal({ ...p, allocatable: "cash" })).toThrow();
     expect(() => fe.validateRevenueAllocationTotal({ ...p, sellable: 1 })).toThrow();
     expect(fe.renderRevenueAllocationTotal(p)).toContain("运行成本40%");
+    expect((p as any).owner_share_max).toBe(0.2);
+    expect((p as any).owner_last_smallest).toBe(true);
+    expect(() => fe.validateRevenueAllocationTotal({ ...p, owner_last_smallest: false })).toThrow();
+    expect(() => fe.validateRevenueAllocationTotal({ ...p, owner_share_max: 0.5 })).toThrow();
+    expect(fe.renderRevenueAllocationTotal(p)).toContain("店主份额不超过20%且最小最后");
   });
   it("direct-only revenue (no agent channel) allocates in full, ghost agent split fails", () => {
     // Early mother ship has direct subscribers before any agent

@@ -39,6 +39,10 @@ export function planRevenueFuel() {
     candidate_shares: { ...REVENUE_FUEL_CANDIDATE_SHARES },
     shares_are_candidate_not_final: true,
     owner_share_max: REVENUE_FUEL_OWNER_SHARE_MAX,
+    // Owner-last is a plan promise, not only an evaluate check:
+    // income-allocation plan exposed it, fuel plan did not, so a
+    // drifted pack rendered survival-first with owner not last.
+    owner_last_smallest: true,
     public_paid_costs_pass_through: true,
     never_rent_capacity_for_users: true,
     sellable: 0,

@@ -25,7 +25,7 @@
     if (s.running_costs !== 40 || s.development_token !== 30 ||
         s.survival_reserve !== 20 || s.owner_living_small_share !== 10)
       throw new Error("bad_revenue_fuel_response");
-    if (r.shares_are_candidate_not_final !== true || r.owner_share_max !== 0.2)
+    if (r.shares_are_candidate_not_final !== true || r.owner_share_max !== 0.2 || r.owner_last_smallest !== true)
       throw new Error("bad_revenue_fuel_response");
     var pri = ["deferred_liability_reserve", "running_costs", "development_token", "survival_reserve", "owner_living_small_share"];
     if (!Array.isArray(r.allocation_priority) || r.allocation_priority.length !== pri.length ||
@@ -39,7 +39,7 @@
     validateRevenueFuel(r);
     return '<div class="revenue-fuel"><h3>收入燃料核查 · 生存第一</h3>' +
       "<p>收入是母舰燃料不是套现: 先留递延负债, 再运行成本与开发燃料, " +
-      "再生存储备, 生活份额小份最后; 付费成本由付费用户承担, 价格待定</p></div>";
+      "再生存储备, 店主份额不超过20%且最小最后; 付费成本由付费用户承担, 价格待定</p></div>";
   }
   async function mount(el, msgEl, fetchFn) {
     try {

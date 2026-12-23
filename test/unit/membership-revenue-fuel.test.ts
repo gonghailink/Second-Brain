@@ -137,6 +137,9 @@ describe("revenue fuel audit: revenue is fuel, not cash-out (price=null)", () =>
     expect(() => client.validateRevenueFuel({ ...r, candidate_shares: { running_costs: 90, development_token: 0, survival_reserve: 0, owner_living_small_share: 10, cashout: 0 } })).toThrow();
     expect(() => client.validateRevenueFuel({ ...r, shares_are_candidate_not_final: false })).toThrow();
     expect(() => client.validateRevenueFuel({ ...r, allocation_priority: [...r.allocation_priority].reverse() })).toThrow();
+    expect(r.owner_last_smallest).toBe(true);
+    expect(() => client.validateRevenueFuel({ ...r, owner_last_smallest: false })).toThrow();
+    expect(client.renderRevenueFuel(r)).toContain("店主份额不超过20%且最小最后");
     const html = readFileSync("public/index.html", "utf8");
     expect(html).toContain('id="cockpit-membership-revenue-fuel-head"');
     expect(html).toContain("js/membership-revenue-fuel.js");

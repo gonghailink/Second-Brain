@@ -41,6 +41,8 @@ export function planRevenueAllocationTotal() {
     platform_share_pct: { ...alloc.platform_share_pct },
     direct_only_no_agent_split: alloc.direct_only_no_agent_split,
     allocation_priority: [...alloc.allocation_priority],
+    owner_share_max: alloc.owner_share_max,
+    owner_last_smallest: alloc.owner_last_smallest,
     ledger_identity: ledger.identity,
     pending: [...ledger.pending],
     cashout_units: 0,

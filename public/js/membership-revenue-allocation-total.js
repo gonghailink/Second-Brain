@@ -20,6 +20,7 @@
     if (!cs || Object.keys(cs).length !== 5) throw new Error("bad_revenue_allocation_total_response");
     for (var k in SHARES) if (cs[k] !== SHARES[k]) throw new Error("bad_revenue_allocation_total_response");
     if (r.shares_are_candidate_not_final !== true || r.allocatable !== "recognized_only") throw new Error("bad_revenue_allocation_total_response");
+    if (r.owner_share_max !== 0.2 || r.owner_last_smallest !== true) throw new Error("bad_revenue_allocation_total_response");
     if (r.deferred_allocated !== false || r.refunded_allocated !== false) throw new Error("bad_revenue_allocation_total_response");
     if (r.ledger_identity !== "cash=recognized+deferred+refunded") throw new Error("bad_revenue_allocation_total_response");
     if (!Array.isArray(r.pending) || r.pending.indexOf("final_price") < 0) throw new Error("bad_revenue_allocation_total_response");
@@ -32,7 +33,7 @@
     validateRevenueAllocationTotal(r);
     return '<div class="revenue-allocation-total"><h3>收入分配总核</h3>' +
       "<p>收入燃料、收入总账、收入分配三面一核: 只有已确认收入能分配, 递延未来钱与已退款不分配; " +
-      "代理渠道平台分60-70%(无代理渠道时不分成, 直营已确认收入全额分配), 平台净收入生存优先(候选份额: 运行成本40%·开发算力30%·生存储备20%·店主生活10%·套现0%), 不套现, 价格待定</p></div>";
+      "代理渠道平台分60-70%(无代理渠道时不分成, 直营已确认收入全额分配), 平台净收入生存优先(候选份额: 运行成本40%·开发算力30%·生存储备20%·店主生活10%·套现0%), 店主份额不超过20%且最小最后, 不套现, 价格待定</p></div>";
   }
   async function mount(el, msgEl, fetchFn) {
     try {

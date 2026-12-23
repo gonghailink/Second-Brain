@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-// @ts-expect-error plain JS client
 import client from "../../public/js/membership-finance-center.js";
 import {
   decideFinanceCenterRecord, planFinanceCenterFace,

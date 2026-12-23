@@ -321,6 +321,43 @@ export function evaluateMembershipClose(
       })(),
     },
     {
+      // 店主实际份额复核: derived faces now expose the actual
+      // owner share of platform net, but this closing verdict
+      // only pinned owner units at the candidate share — a
+      // lying actual-share field (under the 20% cap, not the
+      // real ratio), a drifted cap, or owner-not-last could
+      // hide behind the bucket/share checks. Re-verify the
+      // exposed fields on both monthly faces here.
+      name: "revenue_owner_actual_share_reverified",
+      pass: (() => {
+        const candidate = planRevenueFuel().candidate_shares.owner_living_small_share / 100;
+        const shareOk = (a: {
+          platform_net_units: number; owner_living_units: number;
+          survival_reserve_units: number; development_units: number;
+          running_cost_units: number;
+          owner_share_of_platform_net: number | null;
+          owner_share_max: number; owner_last_smallest: boolean;
+        }) =>
+          a.platform_net_units > 0 &&
+          a.owner_share_max === 0.2 &&
+          a.owner_last_smallest === true &&
+          typeof a.owner_share_of_platform_net === "number" &&
+          Number.isFinite(a.owner_share_of_platform_net) &&
+          Math.abs(a.owner_share_of_platform_net - a.owner_living_units / a.platform_net_units) <= 2e-4 &&
+          Math.abs(a.owner_share_of_platform_net - candidate) <= 2e-4 &&
+          a.owner_share_of_platform_net <= a.owner_share_max + 1e-9 &&
+          a.owner_living_units < a.survival_reserve_units &&
+          a.owner_living_units <= a.development_units &&
+          a.owner_living_units <= a.running_cost_units;
+        return (
+          shareOk(sameLedger.derived_allocation) &&
+          shareOk(renewalLedger.derived_allocation) &&
+          sameLedger.derived_allocation.owner_share_of_platform_net ===
+            renewalLedger.derived_allocation.owner_share_of_platform_net
+        );
+      })(),
+    },
+    {
       name: "price_null_sellable_zero",
       pass:
         pkg.price === null && copy.price === null && rev.price === null &&
@@ -337,6 +374,11 @@ export function evaluateMembershipClose(
     aligned: pass,
     record_date: prog.record_date,
     current_stage: prog.current_stage,
+    // Actual owner share of platform net (candidate sample,
+    // both monthly faces agree — reverified above), so the
+    // closing face itself shows it instead of only the cap.
+    owner_share_of_platform_net: sameLedger.derived_allocation.owner_share_of_platform_net,
+    owner_share_max: sameLedger.derived_allocation.owner_share_max,
     pending: [...PENDING],
     checks,
     can_open_income: false,

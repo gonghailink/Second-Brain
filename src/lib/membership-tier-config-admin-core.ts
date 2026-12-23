@@ -249,6 +249,37 @@ function appliedZh(config: TierConfig, changeCount: number) {
   };
 }
 
+// Save with race mapping (数值配置批量保存竞态): another admin
+// saving between this admin's read and save makes the storage
+// guard throw tier_config_version_race. That is a version
+// conflict (409, refresh and retry), not a save outage (503) —
+// flattening both into config_save_failed left the admin
+// retrying blind. Best-effort re-read exposes the current
+// stored version; a failed re-read never masks the 409.
+async function trySaveConfig(
+  deps: TierConfigAdminDeps,
+  next: TierConfig,
+  expectedVersion: number,
+): Promise<Response | null> {
+  try {
+    await deps.saveConfig(next, expectedVersion);
+    return null;
+  } catch (e) {
+    if (!(e instanceof Error) || e.message !== "tier_config_version_race") {
+      return fail(503, "config_save_failed");
+    }
+    let configVersion: number | undefined;
+    try {
+      const current = await deps.loadConfig();
+      if (current && Number.isSafeInteger(current.version) && current.version >= 0) {
+        configVersion = current.version;
+      }
+    } catch { /* keep the 409, version unknown */ }
+    return fail(409, "version_conflict",
+      configVersion === undefined ? {} : { config_version: configVersion });
+  }
+}
+
 export async function handleTierConfigAdminRoute(
   request: Request,
   session: CockpitSession | null,
@@ -338,11 +369,8 @@ export async function handleTierConfigAdminRoute(
     }
     const applied = adminSetTierValuesBatch(config, input);
     if (!applied.ok) return coreFail(applied.reason);
-    try {
-      await deps.saveConfig(applied.config, config.version);
-    } catch {
-      return fail(503, "config_save_failed");
-    }
+    const batchSaveFail = await trySaveConfig(deps, applied.config, config.version);
+    if (batchSaveFail) return batchSaveFail;
     return json(200, {
       ...face(applied.config, "stored"),
       applied: appliedZh(applied.config, input.changes.length),
@@ -380,10 +408,7 @@ export async function handleTierConfigAdminRoute(
     reason: b.reason,
   });
   if (!result.ok) return coreFail(result.reason);
-  try {
-    await deps.saveConfig(result.config, config.version);
-  } catch {
-    return fail(503, "config_save_failed");
-  }
+  const saveFail = await trySaveConfig(deps, result.config, config.version);
+  if (saveFail) return saveFail;
   return json(200, face(result.config, "stored"));
 }

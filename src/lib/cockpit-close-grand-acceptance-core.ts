@@ -389,6 +389,17 @@ export function evaluateCockpitCloseGrandAcceptance(
         poolAllBlocked.admission_queue_summary.remaining_after_ops_reset.repo_slots_to_free === 1 &&
         poolAllBlocked.admission_queue_summary.remaining_after_ops_reset.space_shortfall_bytes ===
           poolAllBlocked.admission_queue_summary.space_shortfall_bytes &&
+        // Capacity quantified, not boolean: exact-quota headroom
+        // fits exactly 1 more free repo (space binds); blocked 0.
+        poolExact.admission_queue_summary.admission_capacity_now === 1 &&
+        JSON.stringify(poolExact.admission_queue_summary.admission_capacity_limiting_legs) ===
+          '["space"]' &&
+        poolOpsExhausted.admission_queue_summary.admission_capacity_now === 0 &&
+        JSON.stringify(poolOpsExhausted.admission_queue_summary.admission_capacity_limiting_legs) ===
+          '["ops_today"]' &&
+        poolAllBlocked.admission_queue_summary.admission_capacity_now === 0 &&
+        JSON.stringify(poolAllBlocked.admission_queue_summary.admission_capacity_limiting_legs) ===
+          '["repo_slots","space","ops_today"]' &&
         poolAllBlocked.price === null,
     },
     {

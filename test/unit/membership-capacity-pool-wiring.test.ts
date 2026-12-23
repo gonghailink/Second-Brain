@@ -371,6 +371,7 @@ describe("capacity pool admission queue summary", () => {
     // queues, and neither shortfall was quantified.
     const ok: any = meterCapacityPool({ repos: [], opsUsedToday: 0 });
     expect(ok.admission_queue_summary).toEqual({
+      admission_capacity_now: 23, admission_capacity_limiting_legs: ["space"],
       queued: false, blocker_count: 0, actions: [],
       all_blockers_must_clear: false, upgrade_alone_admits: false,
       retry_next_day_alone_admits: false,
@@ -704,6 +705,40 @@ describe("capacity dominant vs rest frontend pin (price=null, not deployed)", ()
       { ...empty, non_dominant_used_bytes: 0 },
       { ...empty, dominant_margin_vs_rest_bytes: 0 },
       { ...empty, dominant_exceeds_rest: false },
+    ]) expect(() => client.validateCapacityPool(bad)).toThrow();
+  });
+});
+
+describe("capacity queue admission capacity now (price=null, not deployed)", () => {
+  it("quantifies how many free repos can admit now and the limiting leg(s)", () => {
+    // Admission was boolean only: 可建 never said whether 1 or 23
+    // more free repos fit before queueing, nor which leg binds.
+    const empty: any = meterCapacityPool({ repos: [], opsUsedToday: 0 });
+    // space leg: floor(100,000,000 / 4MiB) = 23 < slots 1000, ops 1000
+    expect(empty.admission_queue_summary.admission_capacity_now).toBe(23);
+    expect(empty.admission_queue_summary.admission_capacity_limiting_legs).toEqual(["space"]);
+    expect(client.renderCapacityPool(empty)).toContain("现在可建免费仓 23 个 · 受限于剩余空间");
+    const opsLast: any = meterCapacityPool({ repos: [], opsUsedToday: 999 });
+    expect(opsLast.admission_queue_summary.admission_capacity_now).toBe(1);
+    expect(opsLast.admission_queue_summary.admission_capacity_limiting_legs).toEqual(["ops_today"]);
+    const slotsLast: any = meterCapacityPool({
+      repos: Array.from({ length: 999 }, () => ({ tier: "free", usedBytes: 0 })),
+      opsUsedToday: 0,
+    });
+    expect(slotsLast.admission_queue_summary.admission_capacity_now).toBe(1);
+    expect(slotsLast.admission_queue_summary.admission_capacity_limiting_legs).toEqual(["repo_slots"]);
+    const tie: any = meterCapacityPool({ repos: [], opsUsedToday: 977 });
+    expect(tie.admission_queue_summary.admission_capacity_now).toBe(23);
+    expect(tie.admission_queue_summary.admission_capacity_limiting_legs).toEqual(["space", "ops_today"]);
+    const queued: any = meterCapacityPool({ repos: [], opsUsedToday: 1000 });
+    expect(queued.admission_queue_summary.admission_capacity_now).toBe(0);
+    expect(queued.admission_queue_summary.admission_capacity_limiting_legs).toEqual(["ops_today"]);
+    expect(client.renderCapacityPool(queued)).toContain("现在可建免费仓 0 个 · 受限于今日操作");
+    for (const bad of [
+      { ...empty, admission_queue_summary: { ...empty.admission_queue_summary, admission_capacity_now: 24 } },
+      { ...empty, admission_queue_summary: { ...empty.admission_queue_summary, admission_capacity_limiting_legs: ["ops_today"] } },
+      { ...queued, admission_queue_summary: { ...queued.admission_queue_summary, admission_capacity_now: 1 } },
+      { ...tie, admission_queue_summary: { ...tie.admission_queue_summary, admission_capacity_limiting_legs: ["space"] } },
     ]) expect(() => client.validateCapacityPool(bad)).toThrow();
   });
 });

@@ -80,7 +80,21 @@ export function meterCapacityPool(input: {
   // no space) still queues. Actions deduped, single-fix
   // admission spelled out, shortfalls quantified.
   const queueActions = [...new Set(admissionQueueGuidance.map((g) => g.action))];
+  // Boolean admission never said HOW MANY more free repos fit
+  // before queueing: capacity is the min of the three legs
+  // (slots / whole free quotas in headroom / ops left today,
+  // one create op each); limiting legs name every leg at the
+  // min (ties included, 0 exactly when queued).
+  const capacityLegs = [
+    { leg: "repo_slots", fits: Math.max(POOL_MAX_REPOS - repoCount, 0) },
+    { leg: "space", fits: Math.floor(Math.max(headroom, 0) / FREE_QUOTA_BYTES) },
+    { leg: "ops_today", fits: Math.max(POOL_FREE_OPS_PER_DAY - ops, 0) },
+  ];
+  const admissionCapacityNow = Math.min(...capacityLegs.map((l) => l.fits));
   const admissionQueueSummary = {
+    admission_capacity_now: admissionCapacityNow,
+    admission_capacity_limiting_legs:
+      capacityLegs.filter((l) => l.fits === admissionCapacityNow).map((l) => l.leg),
     queued: admissionBlockers.length > 0,
     blocker_count: admissionBlockers.length,
     actions: queueActions,

@@ -39,6 +39,7 @@ import { getBillingCountry, resolveBillingCountry, setBillingCountry } from "./m
 import { planAccountRecordFace } from "./membership-account-record-face-core";
 import { planDataCenterFace } from "./membership-data-center-face-core";
 import { planCreationCenterFace } from "./membership-creation-center-face-core";
+import { planMemberCenterFace } from "./membership-member-center-face-core";
 import { appendAccountRecordEvent, recordRefundDowngrade } from "./membership-account-record-store";
 import { planPackageDetails } from "./package-details-core";
 import { planAnnualTerm } from "./annual-term-core";
@@ -1152,6 +1153,23 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         const { session } = ctxOf(args);
         return planCreationCenterFace(
           db, session, str(args[0], 128) || undefined);
+      },
+
+      // Member center overview face (AI创作中心五面之会员中心):
+      // tier / switch on-off / upgrade entry in one face from
+      // the account ledger + entitlement truth single sources.
+      // Admin auditing a target evaluates that member's switches,
+      // not the admin superset. price=null.
+      member_center: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const target = str(args[0], 128) || undefined;
+        const subject = target && target !== session.userId
+          ? { ...session, userId: target, role: "member" }
+          : session;
+        const verdicts = await membershipCanUseMany(env, subject, [
+          ...MEMBERSHIP_BASIC_FEATURES, ...MEMBERSHIP_ADVANCED_FEATURES,
+        ]);
+        return planMemberCenterFace(db, session, target, verdicts);
       },
 
       // Storage quota face (public membership gap): free capacity

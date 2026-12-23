@@ -1,0 +1,108 @@
+// Member center overview face (会员中心总览面 2026-12-23,
+// AI创作中心五面之会员中心): tier lived in the account
+// ledger face, switch on/off in can_use verdicts, and the
+// upgrade entry in the package page — a member had no one
+// face answering "我什么档、哪些开关开了、往上怎么升".
+// This face aggregates the same single sources: tier/expiry
+// from planAccountRecordFace (stored ledger), switches from
+// the caller's can_use verdicts (entitlement truth, injected
+// so this core never re-derives entitlement), next tier from
+// planPackageFourTier. Upgrade entry is sku tier:<next> —
+// the same sku place_order gates on; price=null,
+// purchasable=false until payment opening. Session-scoped;
+// admin may audit a target. Unknown tier stays honest: no
+// invented tier, no upgrade entry.
+import { planAccountRecordFace } from "./membership-account-record-face-core";
+import { planPackageFourTier } from "./package-four-tier-core";
+
+type MemberCenterDb = {
+  prepare(sql: string): {
+    bind(...args: unknown[]): {
+      all<T>(): Promise<{ results?: T[] }>;
+    };
+  };
+};
+
+export type SwitchVerdict = {
+  allowed?: unknown;
+  tier?: unknown;
+  reason?: unknown;
+};
+
+export async function planMemberCenterFace(
+  db: MemberCenterDb,
+  session: { userId: string; role: string },
+  targetUserId?: string,
+  verdicts: Record<string, SwitchVerdict> = {},
+  nowMs: number = Date.now(),
+) {
+  const accountId = targetUserId || session.userId;
+  if (session.role !== "admin" && accountId !== session.userId) {
+    return { ok: false as const, reason: "cannot_read_other_user", price: null };
+  }
+  const record: any = await planAccountRecordFace(
+    db as never, session, targetUserId, new Date(nowMs).toISOString());
+  const summary = record.ok ? record.summary : null;
+  const tier: string | null = summary
+    ? (summary.tier_effective_now ?? summary.tier ?? null)
+    : null;
+  const tiers = planPackageFourTier().tiers;
+  const idx = tier ? tiers.findIndex((t) => t.tier === tier) : -1;
+  const isAdmin = session.role === "admin" && accountId === session.userId;
+
+  // Only boolean verdicts render; a malformed verdict is
+  // dropped, never shown as on.
+  const switches = Object.entries(verdicts)
+    .filter(([, v]) => v && typeof v.allowed === "boolean")
+    .map(([feature, v]) => ({
+      feature,
+      tier: v.tier === "basic" ? "basic" : "advanced",
+      on: v.allowed === true,
+      state_zh: v.allowed === true ? "已开通" : "未开通",
+      reason: typeof v.reason === "string" ? v.reason : null,
+    }))
+    .sort((a, b) =>
+      a.tier === b.tier
+        ? (a.on === b.on ? a.feature.localeCompare(b.feature) : a.on ? -1 : 1)
+        : a.tier === "basic" ? -1 : 1);
+  const on = switches.filter((s) => s.on).length;
+
+  const next = idx >= 0 && idx < tiers.length - 1 ? tiers[idx + 1] : null;
+  const upgrade = isAdmin
+    ? { available: false, reason: "admin_superset_no_membership_gate",
+        next_tier: null, next_tier_zh: null, sku: null,
+        price: null, purchasable: false }
+    : idx < 0
+      ? { available: false, reason: "tier_unknown",
+          next_tier: null, next_tier_zh: null, sku: null,
+          price: null, purchasable: false }
+      : next
+        ? { available: true, reason: "next_tier_available",
+            next_tier: next.tier, next_tier_zh: next.label_zh,
+            sku: `tier:${next.tier}`, price: null, purchasable: false }
+        : { available: false, reason: "already_top_tier",
+            next_tier: null, next_tier_zh: null, sku: null,
+            price: null, purchasable: false };
+
+  const current_tier_zh = idx >= 0
+    ? tiers[idx].label_zh
+    : isAdmin ? "管理员（全功能直通）" : "档位未知";
+  return {
+    ok: true as const,
+    account_id: accountId,
+    scope: session.role === "admin" && accountId !== session.userId
+      ? "admin_panel" : "session_user",
+    current_tier: tier,
+    current_tier_zh,
+    tier_expires_at: summary?.expires_at ?? summary?.paid_term?.expires_at ?? null,
+    switches,
+    switch_on_count: on,
+    switch_off_count: switches.length - on,
+    upgrade,
+    summary_zh:
+      `${current_tier_zh} · 开关开${on}个关${switches.length - on}个` +
+      (upgrade.available ? ` · 可升级${upgrade.next_tier_zh}` : ""),
+    price: null,
+    purchasable: false,
+  };
+}

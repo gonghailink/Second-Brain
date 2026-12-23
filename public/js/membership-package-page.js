@@ -36,11 +36,15 @@
   function isQuota(v) { return Number.isSafeInteger(v) && v >= 0; }
   function bad() { throw new Error("bad_package_page_response"); }
   function validatePackagePage(r) {
-    if (!r || r.ok !== true || r.price !== null || r.purchasable !== false) bad();
+    if (!r || r.ok !== true || r.price !== null || r.purchasable !== false || r.sellable !== 0) bad();
     if (!Array.isArray(r.cards) || r.cards.length !== 4) bad();
     if (r.config_valid === false ? r.annual !== null
         : (!r.annual || r.annual.months_paid !== 10 || r.annual.months_used !== 12)) bad();
     if (typeof r.config_valid !== "boolean") bad();
+    // Config version mirrors backend: valid config carries a
+    // safe-integer version, invalid carries null — never a
+    // string/null version on a valid page (改数值不发版靠版本对账).
+    if (r.config_valid ? !isQuota(r.config_version) : r.config_version !== null) bad();
     if (r.config_valid === false && r.state !== "config_invalid") bad();
     if (r.config_valid === true && r.state !== "price_pending") bad();
     if (r.config_valid === false && (typeof r.config_invalid_reason !== "string" || !r.config_invalid_reason)) bad();
@@ -53,6 +57,7 @@
     r.cards.forEach(function (c, i) {
       var e = EXPECTED[i];
       if (!c || c.tier !== e.tier || c.price !== null || c.purchasable !== false) bad();
+      if (typeof c.is_current !== "boolean") bad();
       // Tier name + audience are 定版 structure (群体), pinned
       // exact: a swapped audience must fail closed, not render
       // medium as vendor tier. Numeric values stay unpinned.
@@ -100,8 +105,14 @@
     });
     if (current !== 1) bad();
     if (!Array.isArray(r.addons) || r.addons.length !== (r.config_valid === false ? 0 : 2)) bad();
-    r.addons.forEach(function (x) {
-      if (!x || x.extra_charge !== true || x.price !== null || x.purchasable !== false) bad();
+    var ADDONS = [["virtual_shop", "虚拟世界店铺"], ["virtual_ads", "广告位"]];
+    r.addons.forEach(function (x, j) {
+      // Shop/ads are extra-charge addons on every tier, never
+      // bundled or free: sku/label pinned, included_in_tiers
+      // must stay empty or the page lies about the charge.
+      if (!x || x.sku !== ADDONS[j][0] || x.label_zh !== ADDONS[j][1] ||
+          x.extra_charge !== true || x.price !== null || x.purchasable !== false ||
+          !Array.isArray(x.included_in_tiers) || x.included_in_tiers.length !== 0) bad();
     });
     return r;
   }

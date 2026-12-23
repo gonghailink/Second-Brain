@@ -158,4 +158,25 @@ describe("cockpit package page four-tier config face", () => {
       (p: any) => { p.summary_zh = "价格已定"; },
     ]) { const bad = clone(); mutate(bad); expect(() => client.renderPackagePage(bad)).toThrow(); }
   });
+
+  it("addons/sellable/config_version/is_current pinned exact", () => {
+    const page: any = planPackagePage();
+    expect(page.sellable).toBe(0);
+    expect(page.addons.map((a: any) => [a.sku, a.label_zh])).toEqual([
+      ["virtual_shop", "虚拟世界店铺"], ["virtual_ads", "广告位"],
+    ]);
+    const html = client.renderPackagePage(page);
+    expect(html).toContain("虚拟世界店铺");
+    expect(html).toContain("广告位");
+    const clone = () => JSON.parse(JSON.stringify(page));
+    for (const mutate of [
+      (p: any) => { p.addons[0].label_zh = "免费赠送店铺"; },
+      (p: any) => { p.addons[0].sku = "virtual_ads"; },
+      (p: any) => { p.addons[0].included_in_tiers = ["advanced"]; },
+      (p: any) => { p.sellable = 1; },
+      (p: any) => { p.config_version = "0"; },
+      (p: any) => { p.config_version = null; },
+      (p: any) => { p.cards[1].is_current = "yes"; },
+    ]) { const bad = clone(); mutate(bad); expect(() => client.renderPackagePage(bad)).toThrow(); }
+  });
 });

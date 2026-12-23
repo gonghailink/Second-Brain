@@ -4,21 +4,28 @@
   "use strict";
   function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
   var ORDER="skeleton,organs,cockpit_ui,public_membership,deployment,income";
+  var STATUS_ZH={done:"已成",in_progress:"进行中",pending_reserved:"待掌舵人"};
+  var CHECK_ORDER="order_never_scrambled,no_stage_skips_ahead,package_record_aligned,deployment_pending_matches_record,package_four_tiers_current,every_stage_labelled";
   function validateDevelopmentProgress(r){
     if(!r||r.ok!==true||r.aligned!==true||r.price!==null||r.purchasable!==false)throw new Error("bad_development_progress_response");
     if(r.deployed!==false||r.sellable!==0)throw new Error("bad_development_progress_response");
     if(!Array.isArray(r.stages)||r.stages.map(function(s){return s&&s.key;}).join()!==ORDER)throw new Error("bad_development_progress_response");
     if(r.stages.slice(4).some(function(s){return s.status!=="pending_reserved";}))throw new Error("bad_development_progress_response");
-    if(!Array.isArray(r.checks)||r.checks.some(function(c){return !c||c.pass!==true;}))throw new Error("bad_development_progress_response");
+    if(!Array.isArray(r.checks)||r.checks.map(function(c){return c&&c.name;}).join()!==CHECK_ORDER||r.checks.some(function(c){return !c||c.pass!==true;}))throw new Error("bad_development_progress_response");
+    if(r.stages.some(function(s){return STATUS_ZH[s.status]!==s.status_zh;}))throw new Error("bad_development_progress_response");
+    var done=r.stages.filter(function(s){return s.status==="done";}).length;
+    var prog=r.stages.filter(function(s){return s.status==="in_progress";}).length;
+    var pend=r.stages.filter(function(s){return s.status==="pending_reserved";}).length;
+    if(done+prog+pend!==r.stages.length||r.done_count!==done||r.in_progress_count!==prog||r.pending_count!==pend)throw new Error("bad_development_progress_response");
+    if(r.summary_zh!=="已成 "+done+" / 进行中 "+prog+" / 待掌舵人 "+pend)throw new Error("bad_development_progress_response");
     return r;
   }
   function renderDevelopmentProgress(r){
     validateDevelopmentProgress(r);
-    var label={done:"已成",in_progress:"进行中",pending_reserved:"待掌舵人"};
     var rows=r.stages.map(function(s){
-      return '<div class="row"><span>'+esc(s.label_zh)+" · "+esc(s.note_zh)+'</span><span>'+esc(label[s.status]||s.status)+"</span></div>";
+      return '<div class="row"><span>'+esc(s.label_zh)+" · "+esc(s.note_zh)+'</span><span>'+esc(s.status_zh)+"</span></div>";
     }).join("");
-    return '<div class="development-progress"><h3>开发进展记录</h3><p>'+esc(r.record_date)+" 进展: 已成 "+r.done_count+" / 进行中 "+r.in_progress_count+" / 待掌舵人 "+r.pending_count+", 未部署, 价格待定</p>"+rows+"</div>";
+    return '<div class="development-progress"><h3>开发进展记录</h3><p>'+esc(r.record_date)+" 进展: "+esc(r.summary_zh)+", 未部署, 价格待定</p>"+rows+"</div>";
   }
   async function mount(el, msgEl, fetchFn) {
     try {

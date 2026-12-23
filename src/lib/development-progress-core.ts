@@ -26,14 +26,19 @@ export function planDevelopmentProgress() {
     { name: "package_four_tiers_current", pass: planPackageFinalAcceptance().tiers.length === 4 && STAGES[3].note_zh.includes("四档") && !STAGES.some((s)=>s.note_zh.includes("三档")) },
     { name: "every_stage_labelled", pass: STAGES.every((s)=>s.label_zh.length>0 && s.note_zh.length>0) },
   ];
+  const STATUS_ZH: Record<string, string> = { done: "已成", in_progress: "进行中", pending_reserved: "待掌舵人" };
+  const done = STAGES.filter((s)=>s.status==="done").length;
+  const inProgress = STAGES.filter((s)=>s.status==="in_progress").length;
+  const pending = STAGES.filter((s)=>s.status==="pending_reserved").length;
   return {
     ok: true as const,
     aligned: checks.every((c)=>c.pass),
     record_date: "2026-12-23",
-    stages: STAGES.map((s)=>({ ...s })),
-    done_count: STAGES.filter((s)=>s.status==="done").length,
-    in_progress_count: STAGES.filter((s)=>s.status==="in_progress").length,
-    pending_count: STAGES.filter((s)=>s.status==="pending_reserved").length,
+    stages: STAGES.map((s)=>({ ...s, status_zh: STATUS_ZH[s.status] })),
+    done_count: done,
+    in_progress_count: inProgress,
+    pending_count: pending,
+    summary_zh: `已成 ${done} / 进行中 ${inProgress} / 待掌舵人 ${pending}`,
     checks,
     deployed: false,
     sellable: 0,

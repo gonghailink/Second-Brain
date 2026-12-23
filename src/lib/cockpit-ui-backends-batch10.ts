@@ -52,6 +52,7 @@ import { planKnowledgeStarmapFace } from "./cockpit-knowledge-starmap-core";
 import { planCockpitLuxuryFrame } from "./cockpit-luxury-frame-core";
 import { planCockpitHologramBrain } from "./cockpit-hologram-brain-core";
 import { planCockpitLeftColumnStatus } from "./cockpit-left-column-status-core";
+import { planRightMarketFace } from "./cockpit-right-market-core";
 import { planCockpitOpeningCeremony } from "./cockpit-opening-ceremony-core";
 import { planCockpitCursorStardust } from "./cockpit-cursor-stardust-core";
 import { planCockpitEmptyNebula } from "./cockpit-empty-nebula-core";
@@ -1862,6 +1863,33 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         const { session } = ctxOf(args);
         const target = str(args[0], 128) || undefined;
         return planCockpitLeftColumnStatus(db as never, session, target);
+      },
+
+      // Right-column market face （右栏市场商店）: virtual
+      // market zones + own AI shop list from the ledger;
+      // buy basic/free, open-shop/place-ad extra-fee switches.
+      cockpit_right_market: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const cfg = await db.prepare(
+          `SELECT payload FROM admin_events WHERE event = 'shop_ads_split_set' ORDER BY created_at DESC, rowid DESC LIMIT 1`,
+        ).first<{ payload: string }>();
+        const v = await membershipCanUseMany(env, session, ["virtual_shop", "virtual_ads"]);
+        const rowsOf = async (event: string) => {
+          const rows = await db.prepare(
+            `SELECT payload FROM admin_events WHERE actor_id = ? AND event = ?`,
+          ).bind(session.userId, event).all<{ payload: string }>();
+          return (rows.results ?? []).map((r) => parsePayload(r.payload));
+        };
+        return planRightMarketFace({
+          role: session.role,
+          split: cfg ? parsePayload(cfg.payload) : undefined,
+          entitlements: {
+            virtual_shop: v["virtual_shop"]?.allowed === true,
+            virtual_ads: v["virtual_ads"]?.allowed === true,
+          },
+          shopRows: await rowsOf("virtual_shop_opened"),
+          adRows: await rowsOf("virtual_ad_placed"),
+        });
       },
 
       // Cursor stardust （光标星尘）: pointer trail + magnetic

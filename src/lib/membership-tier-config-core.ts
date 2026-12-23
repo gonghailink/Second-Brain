@@ -289,6 +289,19 @@ export function adminSetTierValue(
   if (!input || typeof input !== "object" || Array.isArray(input)) {
     return { ok: false, reason: "input_invalid" };
   }
+  // Exact shape, same as the batch core and the admin route:
+  // a ghost key (sellable/price/purchasable/...) must refuse
+  // fail-closed, never be silently ignored while the caller
+  // believes it took effect. `now` is the only optional key
+  // and, when present, must be a real clock string.
+  const INPUT_KEYS = ["actor_is_admin", "actor", "field", "value", "at", "reason"];
+  if (!exactKeys(input, INPUT_KEYS) &&
+      !exactKeys(input, [...INPUT_KEYS, "now"])) {
+    return { ok: false, reason: "input_invalid" };
+  }
+  if ("now" in input && typeof input.now !== "string") {
+    return { ok: false, reason: "input_invalid" };
+  }
   if (input.actor_is_admin !== true) return { ok: false, reason: "admin_only" };
   if (!attribution(input.actor) || !attribution(input.reason) ||
       typeof input.at !== "string" || !input.at.trim() ||

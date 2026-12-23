@@ -50,6 +50,7 @@ import { planCockpitStarfield } from "./cockpit-starfield-core";
 import { planCockpitLuxuryFrame } from "./cockpit-luxury-frame-core";
 import { planCockpitHologramBrain } from "./cockpit-hologram-brain-core";
 import { planCockpitOpeningCeremony } from "./cockpit-opening-ceremony-core";
+import { planCockpitCursorStardust } from "./cockpit-cursor-stardust-core";
 import {
   DOCUMENT_CREATION_ADVANCED_FEATURE, planDocumentCreation,
 } from "./membership-document-creation-core";
@@ -1815,6 +1816,18 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
           density: (str(args[0], 16) || "luxury") as never,
           motion: args[1] as never,
           reducedMotion: args[2] as never,
+        });
+      },
+
+      // Cursor stardust （光标星尘）: pointer trail + magnetic
+      // card hover. Touch/reduced-motion off. price=null.
+      cockpit_cursor_stardust: async (...args: unknown[]) => {
+        ctxOf(args);
+        return planCockpitCursorStardust({
+          density: (str(args[0], 16) || "luxury") as never,
+          motion: args[1] as never,
+          reducedMotion: args[2] as never,
+          pointerFine: args[3] as never,
         });
       },
 

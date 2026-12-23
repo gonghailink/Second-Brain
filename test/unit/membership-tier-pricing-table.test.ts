@@ -85,4 +85,29 @@ describe("three-tier pricing master table (price=null)", () => {
     expect(page).toContain('id="cockpit-membership-tier-pricing-table"');
     expect(page).toContain('<script src="js/membership-tier-pricing-table.js" defer></script>');
   });
+  it("四档时效对齐总表: 月付/三个月付/半年付/年付, 周期越长越划算, 年付先收未来钱", () => {
+    const r = planTierPricingTable() as any;
+    expect(r.billing_terms.map((t: any) => t.term)).toEqual(["monthly", "quarterly", "semiannual", "annual"]);
+    expect(r.billing_terms.map((t: any) => t.label_zh)).toEqual(["月付", "三个月付", "半年付", "年付"]);
+    expect(r.billing_terms.map((t: any) => t.months_granted)).toEqual([1, 3, 6, 12]);
+    // 月付最基础 1付1; 年付付10用12 与 annual 面一致; 三个月/半年折扣率待定价一并定, 不自定
+    expect(r.billing_terms[0]).toMatchObject({ months_paid: 1, prepaid_future_money: false });
+    expect(r.billing_terms[3]).toMatchObject({ months_paid: 10, months_granted: 12, prepaid_future_money: true });
+    expect(r.annual).toMatchObject({ months_paid: r.billing_terms[3].months_paid, months_used: r.billing_terms[3].months_granted });
+    for (const t of r.billing_terms.slice(1, 3)) {
+      expect(t.months_paid).toBeNull();
+      expect(t.discount_pending_pricing).toBe(true);
+      expect(t.prepaid_future_money).toBe(true);
+    }
+    expect(r.term_strategy).toMatchObject({ longer_term_better_value: true, annual_prepaid_future_money: true, auto_renew: false });
+    for (const t of r.billing_terms) { expect(t.price).toBeNull(); expect(t.purchasable).toBe(false); }
+    const html = client.renderTierPricingTable(r);
+    for (const s of ["月付", "三个月付", "半年付", "年付", "付10用12"]) expect(html).toContain(s);
+    for (const bad of [
+      { ...r, billing_terms: r.billing_terms.slice(0, 3) },
+      { ...r, billing_terms: r.billing_terms.map((t: any, i: number) => i === 3 ? { ...t, months_paid: 12 } : t) },
+      { ...r, billing_terms: r.billing_terms.map((t: any, i: number) => i === 1 ? { ...t, months_paid: 2 } : t) },
+      { ...r, billing_terms: r.billing_terms.map((t: any, i: number) => i === 0 ? { ...t, price: 25 } : t) },
+    ]) expect(() => client.validateTierPricingTable(bad)).toThrow("bad_tier_pricing_table_response");
+  });
 });

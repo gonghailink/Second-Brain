@@ -61,6 +61,22 @@ export function planTierPricingTable() {
       months_paid: PRICE_FEEL_ANNUAL.months_paid,
       months_used: PRICE_FEEL_ANNUAL.months_granted,
     },
+    // 四档时效对齐总表 (掌舵人 2026-12-23: 年付先收未来钱,
+    // 还有三个月付和半年付, 最基础的一个月付; 六弟 LIUDI081:
+    // 周期越长折扣越大). 月付 1付1 基础档; 年付付10用12 与
+    // annual 面同一来源; 三个月/半年折扣率待定价时一并定,
+    // months_paid=null 不自定折扣. 预付档先收未来钱锁人.
+    billing_terms: [
+      { term: "monthly", label_zh: "月付", months_paid: 1, months_granted: 1, discount_pending_pricing: false, prepaid_future_money: false, price: null, purchasable: false },
+      { term: "quarterly", label_zh: "三个月付", months_paid: null, months_granted: 3, discount_pending_pricing: true, prepaid_future_money: true, price: null, purchasable: false },
+      { term: "semiannual", label_zh: "半年付", months_paid: null, months_granted: 6, discount_pending_pricing: true, prepaid_future_money: true, price: null, purchasable: false },
+      { term: "annual", label_zh: "年付", months_paid: PRICE_FEEL_ANNUAL.months_paid, months_granted: PRICE_FEEL_ANNUAL.months_granted, discount_pending_pricing: false, prepaid_future_money: true, price: null, purchasable: false },
+    ],
+    term_strategy: {
+      longer_term_better_value: true,
+      annual_prepaid_future_money: true,
+      auto_renew: false,
+    },
     tiers: [
       tier("ordinary", "普通用户", 4 * MiB, {
         buy_goods: true, single_chat: true, group_chat: false,

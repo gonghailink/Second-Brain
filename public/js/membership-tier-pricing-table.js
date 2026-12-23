@@ -33,6 +33,22 @@
     if (!ps || ps.basis !== "developed_country_and_big_tech_reference" || ps.competitive !== true ||
         ps.adjustable !== true || ps.raise_after_rooting !== true || ps.auto_raise !== false ||
         ps.requires_approval !== true) bad();
+    var TERMS = [
+      { term: "monthly", label_zh: "月付", paid: 1, granted: 1, pending: false, prepaid: false },
+      { term: "quarterly", label_zh: "三个月付", paid: null, granted: 3, pending: true, prepaid: true },
+      { term: "semiannual", label_zh: "半年付", paid: null, granted: 6, pending: true, prepaid: true },
+      { term: "annual", label_zh: "年付", paid: 10, granted: 12, pending: false, prepaid: true },
+    ];
+    if (!Array.isArray(r.billing_terms) || r.billing_terms.length !== 4) bad();
+    r.billing_terms.forEach(function (t, i) {
+      var e = TERMS[i];
+      if (!t || t.term !== e.term || t.label_zh !== e.label_zh || t.months_paid !== e.paid ||
+          t.months_granted !== e.granted || t.discount_pending_pricing !== e.pending ||
+          t.prepaid_future_money !== e.prepaid || t.price !== null || t.purchasable !== false) bad();
+    });
+    if (!r.annual || r.annual.months_paid !== 10 || r.annual.months_used !== 12) bad();
+    var ts = r.term_strategy;
+    if (!ts || ts.longer_term_better_value !== true || ts.annual_prepaid_future_money !== true || ts.auto_renew !== false) bad();
     if (!Array.isArray(r.addons) || r.addons.length !== 2) bad();
     r.addons.forEach(function (x) {
       if (!x || x.extra_charge !== true || x.price !== null || x.purchasable !== false) bad();
@@ -66,7 +82,11 @@
     var addons = r.addons.map(function (x) {
       return '<div class="row"><span>' + esc(x.label_zh) + '</span><span>另外收费 · 价格待定</span></div>';
     }).join("");
-    return '<div class="tier-pricing-table"><h3>三档定价总表</h3>' + rows + addons + "</div>";
+    var terms = r.billing_terms.map(function (t) {
+      var note = t.term === "annual" ? "付10用12 · 先收未来钱" : t.discount_pending_pricing ? "周期越长越划算 · 折扣待定" : "最基础";
+      return '<div class="row"><span>' + esc(t.label_zh) + " · " + t.months_granted + '个月</span><span>' + note + " · 价格待定</span></div>";
+    }).join("");
+    return '<div class="tier-pricing-table"><h3>三档定价总表</h3>' + rows + terms + addons + "</div>";
   }
   var api = { validateTierPricingTable: validateTierPricingTable, renderTierPricingTable: renderTierPricingTable };
   if (typeof module !== "undefined" && module.exports) module.exports = api;

@@ -1570,6 +1570,7 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         }
         const id = crypto.randomUUID();
         await db.prepare(
+          // versioning: exempt: creates a brand-new entry row, no prior version to snapshot
           `INSERT INTO entries
              (id, content, tags, source, created_at, vector_ids,
               workspace_id, actor_id)
@@ -1656,6 +1657,7 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         }
         const id = crypto.randomUUID();
         await db.prepare(
+          // versioning: exempt: creates a brand-new entry row, no prior version to snapshot
           `INSERT INTO entries
              (id, content, tags, source, created_at, vector_ids,
               workspace_id, actor_id)
@@ -1721,6 +1723,7 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         }
         const id = crypto.randomUUID();
         await db.prepare(
+          // versioning: exempt: creates a brand-new entry row, no prior version to snapshot
           `INSERT INTO entries
              (id, content, tags, source, created_at, vector_ids,
               workspace_id, actor_id)
@@ -1785,6 +1788,7 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         }
         const id = crypto.randomUUID();
         await db.prepare(
+          // versioning: exempt: creates a brand-new entry row, no prior version to snapshot
           `INSERT INTO entries
              (id, content, tags, source, created_at, vector_ids,
               workspace_id, actor_id)

@@ -40,6 +40,10 @@ describe("ADV-5: the write-path inventory guard can be bypassed", () => {
   it("R2: a statement split across a string concatenation", () => {
     expect(writersIn(`await env.DB.prepare("UPDATE " + "entries SET content = ? WHERE id = ?").bind(c, id).run();`)).toHaveLength(1);
   });
+  it("a concatenated write to another table is not an entries write", () => {
+    expect(writersIn(`await env.DB.prepare("INSERT INTO chart_prefs (user_id, chart_type) VALUES (?, ?) " + "ON CONFLICT(user_id) DO UPDATE SET chart_type = excluded.chart_type").bind(u, c).run();`)).toHaveLength(0);
+    expect(writersIn(`await env.DB.prepare("UPDATE sound_prefs SET volume = ? " + "WHERE user_id = ?").bind(v, u).run();`)).toHaveLength(0);
+  });
   it("R2: a statement assembled with join()", () => {
     expect(writersIn(`await env.DB.prepare(["DELETE FROM", "entries", "WHERE id = ?"].join(" ")).bind(id).run();`)).toHaveLength(1);
   });

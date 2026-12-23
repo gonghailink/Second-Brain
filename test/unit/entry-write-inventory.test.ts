@@ -135,21 +135,28 @@ const REVIEWED_TABLE: { file: string; line: number; kind: string; standing: stri
   { file: 'src/entries/import.ts', line: 50, kind: 'exempt', standing: 'touch' },
   { file: 'src/integrations/mirror.ts', line: 125, kind: 'exempt', standing: 'exempt: mirrors cannot carry standing:active — 1.3 strips it via stripT7CallerTags before mirror tags are built' },
   { file: 'src/integrations/mirror.ts', line: 207, kind: 'snapshot', standing: 'exempt: mirrors cannot carry standing:active — 1.3 strips it via stripT7CallerTags before mirror tags are built' },
-  { file: 'src/lib/team-admin.ts', line: 618, kind: 'hard-delete', standing: 'touch' },
+  // ADDED (2026-12-24): cockpit creation faces insert brand-new entry rows (document/dev/design/
+  // image creation + sovereignty put); no prior version exists, tags are creation-kind only.
+  { file: 'src/lib/cockpit-ui-backends-batch10.ts', line: 1574, kind: 'exempt', standing: 'exempt: new document_creation row, tags never carry standing:active' },
+  { file: 'src/lib/cockpit-ui-backends-batch10.ts', line: 1661, kind: 'exempt', standing: 'exempt: new dev_assistant row, tags never carry standing:active' },
+  { file: 'src/lib/cockpit-ui-backends-batch10.ts', line: 1727, kind: 'exempt', standing: 'exempt: new design_creation row, tags never carry standing:active' },
+  { file: 'src/lib/cockpit-ui-backends-batch10.ts', line: 1792, kind: 'exempt', standing: 'exempt: new image_creation row, tags never carry standing:active' },
+  { file: 'src/lib/cockpit-ui-backends-batch11.ts', line: 467, kind: 'exempt', standing: 'exempt: new sovereignty_put row with empty tags, never standing:active' },
+  { file: 'src/lib/team-admin.ts', line: 658, kind: 'hard-delete', standing: 'touch' },
   { file: 'src/lib/tenancy.ts', line: 128, kind: 'exempt', standing: 'exempt: one-time pre-v3 tenancy bootstrap moving every legacy "" row to the new owner workspace; a legacy standing row would need a cache rebuild after migration, which the 24h revalidation (P7.4) supplies on its own' },
-  { file: 'src/memory/actions.ts', line: 74, kind: 'snapshot', standing: 'exempt: withoutStaleAsOf/RETRACTED_SOURCE_TAG only, never touches standing:active' },
-  { file: 'src/memory/actions.ts', line: 132, kind: 'snapshot', standing: 'exempt: withTaskDone/withoutTask only, never touches standing:active' },
-  { file: 'src/memory/actions.ts', line: 146, kind: 'snapshot', standing: 'touch' },
-  { file: 'src/memory/actions.ts', line: 158, kind: 'snapshot', standing: 'exempt: when_at only, no tags column' },
-  { file: 'src/memory/actions.ts', line: 170, kind: 'snapshot', standing: 'exempt: when_* only, no tags column' },
-  { file: 'src/memory/actions.ts', line: 257, kind: 'snapshot', standing: 'exempt: a decision outcome; decision and standing are mutually exclusive at capture (2.1/4.1)' },
-  { file: 'src/memory/actions.ts', line: 298, kind: 'snapshot', standing: 'exempt: auto-insight rows are system-generated candidates, never standing:active' },
-  { file: 'src/memory/actions.ts', line: 310, kind: 'snapshot', standing: 'exempt: auto-insight rows are system-generated candidates, never standing:active' },
+  { file: 'src/memory/actions.ts', line: 80, kind: 'snapshot', standing: 'exempt: withoutStaleAsOf/RETRACTED_SOURCE_TAG only, never touches standing:active' },
+  { file: 'src/memory/actions.ts', line: 138, kind: 'snapshot', standing: 'exempt: withTaskDone/withoutTask only, never touches standing:active' },
+  { file: 'src/memory/actions.ts', line: 152, kind: 'snapshot', standing: 'touch' },
+  { file: 'src/memory/actions.ts', line: 164, kind: 'snapshot', standing: 'exempt: when_at only, no tags column' },
+  { file: 'src/memory/actions.ts', line: 176, kind: 'snapshot', standing: 'exempt: when_* only, no tags column' },
+  { file: 'src/memory/actions.ts', line: 269, kind: 'snapshot', standing: 'exempt: a decision outcome; decision and standing are mutually exclusive at capture (2.1/4.1)' },
+  { file: 'src/memory/actions.ts', line: 313, kind: 'snapshot', standing: 'exempt: auto-insight rows are system-generated candidates, never standing:active' },
+  { file: 'src/memory/actions.ts', line: 325, kind: 'snapshot', standing: 'exempt: auto-insight rows are system-generated candidates, never standing:active' },
   { file: 'src/memory/trash.ts', line: 305, kind: 'trash', standing: 'touch' },
   { file: 'src/memory/trash.ts', line: 733, kind: 'exempt', standing: 'touch' },
   { file: 'src/memory/undo.ts', line: 199, kind: 'snapshot', standing: 'exempt: KNOWN GAP, not fixed here — releaseHeldAfterEdit releases a Track 4 hold via a tags-only change (5.6, the row was edited after the hold), which can restore standing:active without going through revertEntry\'s own touch. Not in the director\'s named list for this pass; self-heals within 24h (P7.4), flagged for the director rather than fixed in scope here' },
-  { file: 'src/memory/undo.ts', line: 537, kind: 'snapshot', standing: 'touch' },
-  { file: 'src/memory/undo.ts', line: 573, kind: 'exempt', standing: 'exempt: KNOWN GAP, not fixed here — a merge-undo re-creates the incoming row a merge had absorbed; if that absorbed content was itself standing:active this would need a touch too. Rare (a merge target and its incoming are topically close, not a disjoint standing instruction) and self-heals within 24h (P7.4), flagged for the director, not implemented in this pass' },
+  { file: 'src/memory/undo.ts', line: 549, kind: 'snapshot', standing: 'touch' },
+  { file: 'src/memory/undo.ts', line: 585, kind: 'exempt', standing: 'exempt: KNOWN GAP, not fixed here — a merge-undo re-creates the incoming row a merge had absorbed; if that absorbed content was itself standing:active this would need a touch too. Rare (a merge target and its incoming are topically close, not a disjoint standing instruction) and self-heals within 24h (P7.4), flagged for the director, not implemented in this pass' },
   { file: 'src/memory/validity.ts', line: 169, kind: 'snapshot', standing: 'exempt: current validity is re-checked at hydration independent of the cache (2.4/2.6); a missed touch here only delays pruning, never a false fire' },
   { file: 'src/memory/validity.ts', line: 309, kind: 'snapshot', standing: 'exempt: current validity is re-checked at hydration independent of the cache (2.4/2.6); a missed touch here only delays pruning, never a false fire' },
   { file: 'src/memory/validity.ts', line: 378, kind: 'snapshot', standing: 'exempt: current validity is re-checked at hydration independent of the cache (2.4/2.6); a missed touch here only delays pruning, never a false fire' },
@@ -161,7 +168,7 @@ const REVIEWED_TABLE: { file: string; line: number; kind: string; standing: stri
   { file: 'src/recall/search.ts', line: 1425, kind: 'exempt', standing: 'exempt: recall_count bookkeeping only, no tags column' },
   // MOVED 1595 -> 1596 (fork patch #5, D7, 2026-11-28): one import line added at the top of
   // admin.ts for the /jev/run route; same hygiene classify write throughout.
-  { file: 'src/routes/admin.ts', line: 1596, kind: 'exempt', standing: 'exempt: same hygiene classify write as capture/classify.ts:95 (withKind/withStatus only), never touches standing:active' },
+  { file: 'src/routes/admin.ts', line: 1805, kind: 'exempt', standing: 'exempt: same hygiene classify write as capture/classify.ts:95 (withKind/withStatus only), never touches standing:active' },
   { file: 'src/staleness/pass.ts', line: 91, kind: 'exempt', standing: 'exempt: a staleness marker addition, never removes standing:active, and hydration re-checks validity independently (2.4/2.6) regardless' },
   { file: 'src/staleness/pass.ts', line: 101, kind: 'exempt', standing: 'exempt: staleness_checked_at only, no tags column' },
   { file: 'src/vectorize/pending.ts', line: 168, kind: 'exempt', standing: 'exempt: vector_ids only, no tags column' },
@@ -187,7 +194,7 @@ const HYGIENE_EXEMPT = new Set([
   "src/when/pass.ts:373",
   // MOVED 78 -> 95 (fork patch #4 v3 classify prompt, 2026-11-27): the v3 prompt block sits
   // above applyClassification; same hygiene write throughout.
-  "src/capture/classify.ts:95", "src/routes/admin.ts:1596", // /classify-pending and applyClassification (hygiene; MOVED 1595 -> 1596 by fork patch #5's import line)
+  "src/capture/classify.ts:95", "src/routes/admin.ts:1805", // /classify-pending and applyClassification (hygiene; MOVED 1595 -> 1596 by fork patch #5's import line)
   // captureEntry retags its OWN new row before returning, while it has no version chain yet
   // (design row 18): the caller sees the final tags in the same response, nothing to undo.
   // MOVED 540/601 -> 589/650 -> 591/652 -> 598/659 -> 600/661 -> 604/665 (T-0089.4.2 Lane W, then

@@ -244,7 +244,7 @@ const DYNAMIC_VERB_ENTRIES = new RegExp(`^\\$\\{[^}]*\\}\\s*(?:main\\.)?${ENTRIE
  * cannot prove the table is not `entries`.
  */
 const CONCATENATED_TABLE = new RegExp(
-  `^(?:INSERT\\s+(?:OR\\s+\\w+\\s+)?INTO|REPLACE\\s+INTO|UPDATE(?:\\s+OR\\s+\\w+)?|DELETE\\s+FROM)\\b[\\s\\S]*?["'\`]\\s*\\+\\s*["'\`]`,
+  `^(?:INSERT(?:\\s+OR\\s+\\w+)?(?:\\s+INTO)?|REPLACE(?:\\s+INTO)?|UPDATE(?:\\s+OR\\s+\\w+)?|DELETE(?:\\s+FROM)?)\\s*["'\`]\\s*\\+\\s*["'\`]`,
   "iu",
 );
 

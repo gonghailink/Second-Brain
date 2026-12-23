@@ -3,6 +3,26 @@
 // null / purchasable / tier count wrong) throws fail-closed.
 (function () {
   "use strict";
+  // Chinese purification: internal codes (bad_*/ALL_CAPS/fail-closed)
+  // and English network errors never reach the user; backend Chinese
+  // reasons pass through stripped of any code prefix.
+  function zhText(m, fallback) {
+    var s = String(m == null ? "" : m)
+      .replace(/\bbad_[a-z0-9_]+\b/g, " ")
+      .replace(/\b[A-Z][A-Z0-9_]{2,}\b/g, " ")
+      .replace(/fail-closed/gi, " ")
+      .replace(/\s+/g, " ")
+      .replace(/^[\s:\uFF1A,\uFF0C;\uFF1B-]+|[\s:\uFF1A,\uFF0C;\uFF1B-]+$/g, "")
+      .trim();
+    if (/[\u4e00-\u9fff]/.test(s)) return s.slice(0, 120);
+    return fallback;
+  }
+  function zhError(e) {
+    var m = e && e.message ? String(e.message) : "";
+    if (/^(bad_|invalid_)/.test(m))
+      return "数据异常，已拦截显示，请稍后重试";
+    return zhText(m, "网络或服务异常，请稍后重试");
+  }
   var TIER_ZH = { developed: "发达国家", upper_middle: "中等偏上收入", lower_middle: "中等偏下收入", low: "低收入" };
   function esc(s) {
     return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -48,12 +68,12 @@
       el.innerHTML = renderRegionPricing(r);
       return r;
     } catch (e) {
-      el.innerHTML = '<div class="row"><span>地区定价加载失败（fail-closed）</span></div>';
-      if (msgEl) msgEl.textContent = "契约失败 fail-closed：" + e.message;
+      el.innerHTML = '<div class="row"><span>地区定价加载失败，已拦截显示</span></div>';
+      if (msgEl) msgEl.textContent = zhError(e);
       return null;
     }
   }
-  var api = { validateRegionPricing: validateRegionPricing, renderRegionPricing: renderRegionPricing, callRegionPricing: callRegionPricing, mount: mount };
+  var api = { validateRegionPricing: validateRegionPricing, renderRegionPricing: renderRegionPricing, callRegionPricing: callRegionPricing, mount: mount, zhError: zhError };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (typeof window !== "undefined") window.MembershipRegionPricing = api;
   if (typeof document !== "undefined") {

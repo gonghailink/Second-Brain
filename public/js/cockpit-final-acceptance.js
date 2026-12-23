@@ -6,6 +6,26 @@
 // no keys, never claims deployed or purchasable.
 (function () {
   "use strict";
+  // Chinese purification: internal codes (bad_*/ALL_CAPS/fail-closed)
+  // and English network errors never reach the user; backend Chinese
+  // reasons pass through stripped of any code prefix.
+  function zhText(m, fallback) {
+    var s = String(m == null ? "" : m)
+      .replace(/\bbad_[a-z0-9_]+\b/g, " ")
+      .replace(/\b[A-Z][A-Z0-9_]{2,}\b/g, " ")
+      .replace(/fail-closed/gi, " ")
+      .replace(/\s+/g, " ")
+      .replace(/^[\s:\uFF1A,\uFF0C;\uFF1B-]+|[\s:\uFF1A,\uFF0C;\uFF1B-]+$/g, "")
+      .trim();
+    if (/[\u4e00-\u9fff]/.test(s)) return s.slice(0, 120);
+    return fallback;
+  }
+  function zhError(e) {
+    var m = e && e.message ? String(e.message) : "";
+    if (/^(bad_|invalid_)/.test(m))
+      return "数据异常，已拦截显示，请稍后重试";
+    return zhText(m, "网络或服务异常，请稍后重试");
+  }
   function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
   function validateCockpitFinalAcceptance(r){
     if(!r||r.ok!==true||r.aligned!==true||r.price!==null||r.purchasable!==false||r.deployed!==false)throw new Error("bad_cockpit_final_acceptance_response");
@@ -39,11 +59,11 @@
       el.innerHTML=renderCockpitFinalAcceptance(r);
       if(msgEl)msgEl.textContent="";
     }).catch(function(e){
-      el.innerHTML='<div class="row"><span>驾驶舱最终验收失败（fail-closed）</span></div>';
-      if(msgEl)msgEl.textContent="契约失败 fail-closed："+e.message;
+      el.innerHTML='<div class="row"><span>驾驶舱最终验收失败，已拦截显示</span></div>';
+      if(msgEl)msgEl.textContent=zhError(e);
     });
   }
-  var api={validateCockpitFinalAcceptance:validateCockpitFinalAcceptance,renderCockpitFinalAcceptance:renderCockpitFinalAcceptance,callCockpitFinalAcceptance:callCockpitFinalAcceptance,mount:mount};
+  var api={validateCockpitFinalAcceptance:validateCockpitFinalAcceptance,renderCockpitFinalAcceptance:renderCockpitFinalAcceptance,callCockpitFinalAcceptance:callCockpitFinalAcceptance,mount:mount,zhError:zhError};
   if(typeof module!=="undefined"&&module.exports)module.exports=api;
   if(typeof window!=="undefined"){
     window.CockpitFinalAcceptance=api;

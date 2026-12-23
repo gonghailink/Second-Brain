@@ -164,3 +164,31 @@ describe("tier-config store row updated_at integrity", () => {
     expect(saved[2]).toBeGreaterThanOrEqual(Date.parse(at));
   });
 });
+
+describe("tier-config store canonical json integrity", () => {
+  it("non-canonical stored json (duplicate keys / pretty / escapes) fails closed", async () => {
+    const config = defaultTierConfig(); // version 0, audit []
+    const canonical = JSON.stringify(config);
+    const variants = [
+      // Duplicate key: JSON.parse keeps the last, raw evidence ambiguous.
+      `{"version":99,${canonical.slice(1)}`,
+      // Pretty-printed: never written by saveStoredTierConfig.
+      JSON.stringify(config, null, 2),
+      // Unicode escape spelling of a key.
+      canonical.replace('"version"', '"vers\\u0069on"'),
+      // Exponent spelling of a number.
+      canonical.replace('"sellable":0', '"sellable":0e0'),
+    ];
+    for (const config_json of variants) {
+      const row = { config_json, version: 0, updated_at: Date.now() };
+      await expect(loadStoredTierConfig(dbWith(row))).rejects.toThrow();
+      const r = await resolveTierConfig(dbWith(row));
+      expect(r.source).toBe("invalid");
+      expect(r.config).toBeNull();
+    }
+    const ok = await resolveTierConfig(
+      dbWith({ config_json: canonical, version: 0, updated_at: Date.now() }),
+    );
+    expect(ok.source).toBe("stored");
+  });
+});

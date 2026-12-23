@@ -49,6 +49,15 @@ export async function loadStoredTierConfig(
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
     throw new Error("tier_config_stored_invalid");
   }
+  // Canonical form: saveStoredTierConfig is the sole writer and
+  // stores JSON.stringify(config). Anything else — duplicate
+  // keys (parse keeps the last, raw evidence ambiguous),
+  // pretty-printing, unicode-escape or exponent spellings —
+  // was not written by the save path; fail closed instead of
+  // serving values whose stored spelling disagrees with them.
+  if (JSON.stringify(parsed) !== row.config_json) {
+    throw new Error("tier_config_stored_invalid");
+  }
   // Row integrity: the version column is what the save race
   // guard conditions on, the JSON version is what consumers
   // read — if they disagree (tamper/drift/partial write) the

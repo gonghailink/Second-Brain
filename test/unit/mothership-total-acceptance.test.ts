@@ -16,8 +16,8 @@ describe("mothership total acceptance 母舰验收总核 (price=null)", () => {
     expect(r.can_deploy).toBe(false); expect(r.can_open_income).toBe(false);
     expect(r.sellable).toBe(0); expect(r.transactions).toBe(0);
     expect(r.pending).toEqual(["deployment", "final_price", "payment_opening", "call_opening"]);
-    expect(r.faces).toEqual(["mothership_acceptance_closeout", "all_development_acceptance", "membership_cockpit_close_check", "membership_close", "revenue_renewal_ledger"]);
-    expect(r.checks).toHaveLength(10); expect(r.checks.find((c: any) => c.name === "revenue_renewal_ledger_monthly")?.pass).toBe(true); expect(r.checks.every((c: any) => c.pass === true)).toBe(true);
+    expect(r.faces).toEqual(["mothership_acceptance_closeout", "all_development_acceptance", "membership_cockpit_close_check", "membership_close", "revenue_renewal_ledger", "revenue_same_ledger"]);
+    expect(r.checks).toHaveLength(11); expect(r.checks.find((c: any) => c.name === "revenue_renewal_ledger_monthly")?.pass).toBe(true); expect(r.checks.find((c: any) => c.name === "revenue_same_ledger_monthly")?.pass).toBe(true); expect(r.checks.every((c: any) => c.pass === true)).toBe(true);
     expect(r.blockers.length).toBeGreaterThanOrEqual(1);
   });
   it("stale fails, deploy claim and garbage throw", () => {

@@ -18,7 +18,7 @@ describe("mothership acceptance closeout 母舰验收收尾 (price=null)", () =>
     expect(r.pending).toEqual(["deployment", "final_price", "payment_opening", "call_opening"]);
     expect(r.blockers.length).toBeGreaterThanOrEqual(1);
     const names = r.checks.map((c: any) => c.name);
-    for (const n of ["mothership_final_pass", "deploy_total_honest_blocked", "package_total_aligned", "pending_reserved_only", "no_face_claims_deployed_or_purchasable", "price_null_sellable_zero", "revenue_renewal_ledger_monthly"]) expect(names).toContain(n);
+    for (const n of ["mothership_final_pass", "deploy_total_honest_blocked", "package_total_aligned", "pending_reserved_only", "no_face_claims_deployed_or_purchasable", "price_null_sellable_zero", "revenue_renewal_ledger_monthly", "revenue_same_ledger_monthly"]) expect(names).toContain(n);
     expect(r.checks.every((c: any) => c.pass === true)).toBe(true);
   });
   it("stale record fails closeout, garbage throws", () => {
@@ -44,7 +44,7 @@ describe("mothership acceptance closeout 母舰验收收尾 (price=null)", () =>
     expect(() => client.validateMothershipAcceptanceCloseout({ ...r, closeout_pass: false })).toThrow();
     expect(() => client.validateMothershipAcceptanceCloseout({ ...r, sellable: 1 })).toThrow();
     expect(() => client.validateMothershipAcceptanceCloseout({ ...r, pending: [] })).toThrow();
-    expect(() => client.validateMothershipAcceptanceCloseout({ ...r, checks: r.checks.filter((c: any) => c.name !== "revenue_renewal_ledger_monthly") })).toThrow();
+    expect(() => client.validateMothershipAcceptanceCloseout({ ...r, checks: r.checks.filter((c: any) => c.name !== "revenue_same_ledger_monthly") })).toThrow();
     const html = readFileSync("public/index.html", "utf8");
     expect(html).toContain('id="mothership-acceptance-closeout"');
     expect(html).toContain('src="js/mothership-acceptance-closeout.js" defer');

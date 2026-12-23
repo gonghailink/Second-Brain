@@ -13,6 +13,7 @@ import { evaluateAllDevelopmentAcceptance } from "./all-development-acceptance-c
 import { planMembershipCockpitCloseCheck } from "./membership-cockpit-close-check-core";
 import { evaluateMembershipClose } from "./membership-close-core";
 import { planRevenueRenewalLedger } from "./revenue-renewal-ledger-core";
+import { planRevenueSameLedger } from "./revenue-same-ledger-core";
 
 const PENDING = ["deployment", "final_price", "payment_opening", "call_opening"];
 const FACES = [
@@ -21,6 +22,7 @@ const FACES = [
   "membership_cockpit_close_check",
   "membership_close",
   "revenue_renewal_ledger",
+  "revenue_same_ledger",
 ];
 
 export function evaluateMothershipTotalAcceptance(
@@ -38,6 +40,7 @@ export function evaluateMothershipTotalAcceptance(
   const mc = planMembershipCockpitCloseCheck(backends);
   const member = evaluateMembershipClose(backends, input);
   const renewal = planRevenueRenewalLedger();
+  const same = planRevenueSameLedger();
   const checks = [
     { name: "closeout_pass", pass: closeout.closeout_pass && closeout.checks.every((c) => c.pass) },
     { name: "all_development_acceptance_pass", pass: allDev.acceptance_pass && allDev.checks.every((c) => c.pass) },
@@ -61,12 +64,23 @@ export function evaluateMothershipTotalAcceptance(
         renewal.pending.every((x) => PENDING.includes(x)),
     },
     {
+      name: "revenue_same_ledger_monthly",
+      pass:
+        same.accepted && same.months.length === 12 &&
+        same.totals.deferred_end_units === 0 &&
+        same.derived_allocation.cashout_units === 0 &&
+        same.cost_exposed === false && same.price === null &&
+        same.sellable === 0 && same.transactions === 0 &&
+        same.pending.every((x) => PENDING.includes(x)),
+    },
+    {
       name: "pending_reserved_only",
       pass:
         JSON.stringify(closeout.pending) === JSON.stringify(PENDING) &&
         JSON.stringify(allDev.pending) === JSON.stringify(PENDING) &&
         JSON.stringify([...mc.pending]) === JSON.stringify(PENDING) &&
-        member.pending.every((p) => PENDING.includes(p)),
+        member.pending.every((p) => PENDING.includes(p)) &&
+        same.pending.every((p) => PENDING.includes(p)),
     },
     {
       name: "record_consistent",
@@ -83,7 +97,7 @@ export function evaluateMothershipTotalAcceptance(
     },
     {
       name: "price_null_sellable_zero",
-      pass: [closeout, allDev, mc, member, renewal].every((f) => f.price === null && f.sellable === 0) && renewal.purchasable === false &&
+      pass: [closeout, allDev, mc, member, renewal, same].every((f) => f.price === null && f.sellable === 0) && renewal.purchasable === false && same.purchasable === false &&
         closeout.transactions === 0 && allDev.transactions === 0 && mc.transactions === 0,
     },
   ];

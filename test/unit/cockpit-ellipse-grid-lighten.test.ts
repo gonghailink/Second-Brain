@@ -32,7 +32,7 @@ describe("cockpit ellipse ring + grid lightened", () => {
     expect(nebula).toContain("orbit_rings = [0.15, 0.24]");
     expect(nebula).not.toContain("rgba(103,232,249,0.5)");
     const starmap = readFileSync("public/js/cockpit-hologram-starmap.js", "utf8");
-    expect(starmap).toContain("rgba(64,224,255,0.06)");
+    expect(starmap).toContain("rgba([64,224,255], 0.04)");
     expect(starmap).not.toContain("gx += 28");
   });
 });

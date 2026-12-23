@@ -135,7 +135,8 @@ const SHARED_FILE_EXEMPT_LINES: Record<string, number[]> = {
   // scanner output.
   "src/routes/admin.ts": [708, 721, 733, 758, 844, 869, 926, 983, 988, 1148, 1155, 1284, 1290, 1685, 1786, 1816, 1941],
   // MOVED +1 (R16): entries.ts imports supersededBySql.
-  "src/routes/entries.ts": [48, 83, 121],
+  // MOVED +1 (2026-12-24): one line added above entries.ts reads; recomputed vs scanner.
+  "src/routes/entries.ts": [49, 84, 122],
 };
 
 /**

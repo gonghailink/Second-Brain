@@ -11,7 +11,7 @@
     { id: 'admin-superset', label: '管理员', icon: 'ti-shield-check', target: 'cockpit-admin-wrap' },
     { id: 'audit', label: '审计', icon: 'ti-list-search', target: 'cockpit-audit-wrap' },
     { id: 'auth', label: '账号', icon: 'ti-user-circle' },
-    { id: 'backup', label: '备份', icon: 'ti-database-export' },
+    { id: 'backup', label: '备份', icon: 'ti-database-export', target: 'cockpit-backup-wrap' },
     { id: 'brain-article', label: '大脑', icon: 'ti-brain', target: 'cockpit-brain-wrap' },
     { id: 'call-placeholder', label: '通话', icon: 'ti-phone' },
     { id: 'chart', label: '线图', icon: 'ti-chart-line', target: 'cockpit-chart-section' },

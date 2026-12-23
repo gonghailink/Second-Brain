@@ -5,3 +5,5 @@
 - 消费者改指 v5（快照 backup-pre-switch/ 5件可回滚）：batch265 registry2_audit.load、batch425 who、batch437 ecb、batch448 who-sex、batch467 alchemy canonical 串；厂商面 stale 字样 v4→v5。
 - 回归全绿：本件4/4、registry2 8/8、who 7/7、ecb 6/6、who-sex 7/7、alchemy 10/10、vendor 9/9、guanshi 10/10。
 待补：目录卡入台账5356d4c6待embedding；FFPI入口；地域归轮/slim清单待六弟。未部署未点火。
+
+- source-registry-v6.json: 453405B sha256 a750ec29d8f0f1955c93b6fb4f232114357da0c6ac71a55d3281d0acf987e1aa, version=v6, 89 sources/30 edges/7 alchemy (2026-12-24 in-repo).

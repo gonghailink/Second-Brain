@@ -24,6 +24,7 @@ import {
   readConfigSnapshot,
   resetOverride,
   resolveConfig,
+  validateConfigPatch,
   writeOverrides,
   type ConfigKey,
 } from "../config";
@@ -66,6 +67,17 @@ export async function handleConfigRoutes(
     if (typeof patch !== "object" || patch === null || Array.isArray(patch)) {
       return json({ ok: false, error: "Body must be an object of setting → value" }, 400);
     }
+
+    // Firewall (registry: config patch input validation):
+    // per-key validity is pure, but it only ran inside
+    // writeOverrides — after the TEAM_MODE headcount D1 read
+    // (garbage companion key riding an "off" patch) and after
+    // the entry-write brake counted. An empty patch counted
+    // the brake and rewrote the override blob to KV unchanged.
+    // Validate here, before the headcount, brake, and any KV
+    // access; merged invariants still run in writeOverrides.
+    const patchError = validateConfigPatch(patch);
+    if (patchError) return json({ ok: false, error: patchError }, 400);
 
     // TEAM_MODE "off" while colleagues are still here is the one config write
     // that can make the product lie: the dashboard drops every sharing control

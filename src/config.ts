@@ -585,11 +585,29 @@ function validateStrict(key: string, value: unknown): string | null {
  * is unknown, malformed, or would invert an invariant once merged with what is
  * already stored — a value can be individually valid and still break the pair.
  */
-export async function writeOverrides(env: Env, patch: Partial<Config>): Promise<WriteResult> {
-  for (const [key, value] of Object.entries(patch)) {
+/**
+ * Pure per-key patch check, shared by writeOverrides and the
+ * PATCH /config route. The route runs it before the TEAM_MODE
+ * headcount read, the entry-write brake, and any KV access —
+ * validateStrict reads nothing, so a garbage or empty patch
+ * must burn none of those (an empty patch previously counted
+ * the brake and rewrote the override blob to KV unchanged).
+ * Merged invariant checks stay in writeOverrides: they need
+ * the stored overrides.
+ */
+export function validateConfigPatch(patch: Record<string, unknown>): string | null {
+  const entries = Object.entries(patch);
+  if (entries.length === 0) return "Body must set at least one setting";
+  for (const [key, value] of entries) {
     const error = validateStrict(key, value);
-    if (error) return { ok: false, error };
+    if (error) return error;
   }
+  return null;
+}
+
+export async function writeOverrides(env: Env, patch: Partial<Config>): Promise<WriteResult> {
+  const patchError = validateConfigPatch(patch as Record<string, unknown>);
+  if (patchError) return { ok: false, error: patchError };
 
   const merged = { ...(await readOverrides(env)), ...patch } as Record<string, unknown>;
   const effective = { ...DEFAULTS, ...merged } as Config;

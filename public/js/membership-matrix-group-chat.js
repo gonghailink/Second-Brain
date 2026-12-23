@@ -1,23 +1,35 @@
-// Matrix group-chat client: single chat free, group chat is a
-// paid matrix_social switch; without it no matrix dev/use.
-// Bad payload (price not null / purchasable / single closed /
-// dev-use open while group closed) throws fail-closed.
+// Matrix group-chat client: 普通单聊 / 中等群聊有限制 /
+// 高级矩阵群聊多AI. Bad payload (price not null / purchasable
+// / tier limits wrong / medium claiming matrix) throws.
 (function () {
   "use strict";
   function esc(s) {
     return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   }
+  var EXPECT = [
+    ["basic", "none", 0, 0, false],
+    ["medium", "limited", 3, 10, false],
+    ["advanced", "matrix", 50, 200, true],
+  ];
+  function bad() { throw new Error("bad_matrix_group_chat_response"); }
   function validateMatrixGroupChat(r) {
-    if (!r || r.ok !== true || r.price !== null || r.purchasable !== false)
-      throw new Error("bad_matrix_group_chat_response");
-    if (!r.single || r.single.allowed !== true || r.single.price !== null)
-      throw new Error("bad_matrix_group_chat_response");
-    if (!r.group || typeof r.group.allowed !== "boolean" ||
-        r.group.price !== null || r.group.purchasable !== false)
-      throw new Error("bad_matrix_group_chat_response");
-    if (!r.matrix_dev_use || r.matrix_dev_use.allowed !== r.group.allowed ||
-        r.matrix_dev_use.price !== null)
-      throw new Error("bad_matrix_group_chat_response");
+    if (!r || r.ok !== true || r.price !== null || r.purchasable !== false) bad();
+    if (!r.single || r.single.allowed !== true || r.single.price !== null) bad();
+    if (!Array.isArray(r.tiers) || r.tiers.length !== 3) bad();
+    r.tiers.forEach(function (t, i) {
+      if (!t || t.tier !== EXPECT[i][0] || t.level !== EXPECT[i][1] ||
+          t.max_groups !== EXPECT[i][2] || t.max_members !== EXPECT[i][3] ||
+          t.multi_ai !== EXPECT[i][4] || t.price !== null || t.purchasable !== false) bad();
+    });
+    var cur = null;
+    r.tiers.forEach(function (t) { if (t.tier === r.current_tier) cur = t; });
+    if (!cur || !r.group || r.group.level !== cur.level ||
+        r.group.max_groups !== cur.max_groups || r.group.max_members !== cur.max_members ||
+        r.group.multi_ai !== cur.multi_ai ||
+        r.group.allowed !== (cur.level !== "none") ||
+        r.group.price !== null || r.group.purchasable !== false) bad();
+    if (!r.matrix_dev_use || r.matrix_dev_use.allowed !== (cur.level === "matrix") ||
+        r.matrix_dev_use.price !== null) bad();
     return r;
   }
   function renderMatrixGroupChat(r) {
@@ -25,10 +37,16 @@
     function row(label, state) {
       return '<div class="row"><span>' + esc(label) + '</span><span>' + esc(state) + "</span></div>";
     }
+    var rows = r.tiers.map(function (t) {
+      var desc = t.level === "none" ? "只能单聊"
+        : t.level === "limited" ? "群聊有限制 · 最多" + t.max_groups + "群/" + t.max_members + "人"
+        : "矩阵群聊 · 多AI开会 · 最多" + t.max_groups + "群/" + t.max_members + "人";
+      return row(t.label_zh + "用户", desc);
+    }).join("");
     return '<div class="matrix-group-chat"><h3>矩阵社交</h3>' +
-      row("单聊", "基础功能，人人可用") +
+      row("单聊", "基础功能，人人可用") + rows +
       row("群聊", r.group.allowed ? "已开通" : "付费功能 · 价格待定") +
-      row("矩阵开发和使用", r.matrix_dev_use.allowed ? "已开通" : "开通群聊后可用") +
+      row("矩阵开发和使用", r.matrix_dev_use.allowed ? "已开通" : "高级矩阵群聊开通后可用") +
       "</div>";
   }
   var api = { validateMatrixGroupChat: validateMatrixGroupChat, renderMatrixGroupChat: renderMatrixGroupChat };

@@ -70,3 +70,32 @@ describe("matrix group chat paid, single chat free (price=null)", () => {
     expect(page).toContain('<script src="js/membership-matrix-group-chat.js" defer></script>');
   });
 });
+
+describe("中等群聊有限制 高级矩阵 (掌舵人 2026-12-23)", () => {
+  it("普通单聊, 中等(iot)小群有限无矩阵, 高级矩阵群", () => {
+    const b = planMatrixGroupChat({ role: "member", entitlements: {} }) as any;
+    expect(b.current_tier).toBe("basic");
+    expect(b.group.level).toBe("none"); expect(b.group.max_groups).toBe(0);
+    const m = planMatrixGroupChat({ role: "member", entitlements: { iot_connect: true } }) as any;
+    expect(m.current_tier).toBe("medium");
+    expect(m.group.allowed).toBe(true); expect(m.group.level).toBe("limited");
+    expect(m.group.max_groups).toBe(3); expect(m.group.max_members).toBe(10);
+    expect(m.group.multi_ai).toBe(false); expect(m.matrix_dev_use.allowed).toBe(false);
+    const a = planMatrixGroupChat({ role: "member", entitlements: { iot_connect: true, data_interface: true } }) as any;
+    expect(a.current_tier).toBe("advanced");
+    expect(a.group.level).toBe("matrix"); expect(a.group.multi_ai).toBe(true);
+    expect(a.group.max_groups).toBeGreaterThan(m.group.max_groups);
+    expect(a.group.max_members).toBeGreaterThan(m.group.max_members);
+    expect(a.matrix_dev_use.allowed).toBe(true);
+    for (const r of [b, m, a]) { expect(r.price).toBeNull(); expect(r.purchasable).toBe(false); expect(r.tiers).toHaveLength(3); }
+  });
+  it("frontend renders三档限制, 中等冒充矩阵整包拒", () => {
+    const m = planMatrixGroupChat({ role: "member", entitlements: { iot_connect: true } }) as any;
+    const html = client.renderMatrixGroupChat(m);
+    expect(html).toContain("中等"); expect(html).toContain("有限"); expect(html).toContain("高级");
+    const bad = JSON.parse(JSON.stringify(m)); bad.group.multi_ai = true;
+    expect(() => client.validateMatrixGroupChat(bad)).toThrow("bad_matrix_group_chat_response");
+    const bad2 = JSON.parse(JSON.stringify(m)); bad2.tiers[1].max_members = 999;
+    expect(() => client.validateMatrixGroupChat(bad2)).toThrow("bad_matrix_group_chat_response");
+  });
+});

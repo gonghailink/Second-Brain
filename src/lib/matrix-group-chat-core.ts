@@ -1,13 +1,18 @@
-// Matrix-social group chat paid switch (掌舵人 2026-12-23:
-// 矩阵社交的群聊功能属于付费功能，不然他们只能单聊，做不了
-// 矩阵开发和使用). Single chat is basic/free for everyone.
-// Group chat is the existing advanced matrix_social entitlement
-// (default off, admin direct-through superset); without it the
-// user can only single-chat and cannot do matrix development or
-// use (matrix_dev_use follows group exactly, never opens alone).
-// Mechanism only: price stays null, nothing purchasable until
-// 掌舵人 opens payment. Non-boolean entitlement fails closed.
+// Matrix-social group chat tiers (掌舵人 2026-12-23: 矩阵社交
+// 群聊属付费, 不然只能单聊; 中等万物互联用户能开群聊但
+// 有限制, 高级才是矩阵群聊多AI开会). Basic: single chat
+// only. Medium (iot_connect): limited small groups, no multi-AI
+// matrix, no matrix dev/use. Advanced (iot+data, or the paid
+// matrix_social switch, or admin superset): matrix group chat.
+// Limits are mechanism defaults, not pricing: price=null,
+// purchasable=false. Non-boolean entitlements fail closed.
 export const MATRIX_GROUP_FEATURE = "matrix_social";
+
+const TIERS = [
+  { tier: "basic", label_zh: "普通", level: "none", max_groups: 0, max_members: 0, multi_ai: false },
+  { tier: "medium", label_zh: "中等", level: "limited", max_groups: 3, max_members: 10, multi_ai: false },
+  { tier: "advanced", label_zh: "高级", level: "matrix", max_groups: 50, max_members: 200, multi_ai: true },
+] as const;
 
 export function planMatrixGroupChat(input: {
   role?: unknown;
@@ -18,10 +23,18 @@ export function planMatrixGroupChat(input: {
     input?.entitlements && typeof input.entitlements === "object"
       ? input.entitlements
       : {};
-  const groupAllowed = isAdmin || ent[MATRIX_GROUP_FEATURE] === true;
+  const advanced =
+    isAdmin ||
+    ent[MATRIX_GROUP_FEATURE] === true ||
+    (ent["iot_connect"] === true && ent["data_interface"] === true);
+  const medium = !advanced && ent["iot_connect"] === true;
+  const current = advanced ? TIERS[2] : medium ? TIERS[1] : TIERS[0];
+  const groupAllowed = current.level !== "none";
   return {
     ok: true as const,
     state: "price_pending" as const,
+    current_tier: current.tier,
+    tiers: TIERS.map((t) => ({ ...t, price: null, purchasable: false })),
     single: {
       feature: "matrix_single_chat",
       label_zh: "单聊",
@@ -32,17 +45,21 @@ export function planMatrixGroupChat(input: {
     },
     group: {
       feature: MATRIX_GROUP_FEATURE,
-      label_zh: "矩阵社交群聊",
+      label_zh: current.level === "matrix" ? "矩阵社交群聊" : "群聊",
       allowed: groupAllowed,
-      tier: isAdmin ? "admin_superset" : "paid",
+      level: current.level,
+      max_groups: current.max_groups,
+      max_members: current.max_members,
+      multi_ai: current.multi_ai,
+      tier: isAdmin ? "admin_superset" : current.tier,
       ...(groupAllowed ? {} : { reason: "matrix_group_paid_off" }),
       price: null,
       purchasable: false,
     },
     matrix_dev_use: {
       label_zh: "矩阵开发和使用",
-      allowed: groupAllowed,
-      ...(groupAllowed ? {} : { reason: "matrix_group_paid_off" }),
+      allowed: current.level === "matrix",
+      ...(current.level === "matrix" ? {} : { reason: "matrix_group_paid_off" }),
       price: null,
       purchasable: false,
     },

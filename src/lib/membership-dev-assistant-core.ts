@@ -1,0 +1,64 @@
+// Dev assistant face (开发助手面 2026-12-23): code development
+// entry in the creation center — snippet / script basic free,
+// project / api / automation advanced switch default off.
+// Membership switch decides; code stored in the user's own
+// repo (workspace entries, creation center reads it back).
+// price=null, purchasable=false until payment opening.
+export const DEV_ASSISTANT_FEATURE = "dev_assistant";
+export const DEV_ASSISTANT_ADVANCED_FEATURE = "dev_assistant_advanced";
+export const DEV_BASIC_KINDS = ["snippet", "script"] as const;
+export const DEV_ADVANCED_KINDS = [
+  "project", "api", "automation",
+] as const;
+export const DEV_KIND_ZH: Record<string, string> = {
+  snippet: "代码片段", script: "脚本", project: "项目",
+  api: "接口", automation: "自动化",
+};
+export const DEV_BASIC_MONTHLY_QUOTA = 20;
+export const DEV_ADVANCED_MONTHLY_QUOTA = 500;
+export const DEV_BASIC_CONTENT_MAX = 8000;
+export const DEV_ADVANCED_CONTENT_MAX = 64000;
+
+export type DevAssistantVerdict =
+  | { ok: true; kind: string; kind_zh: string;
+      tier: "basic_free" | "advanced" | "admin";
+      quota: number | null; content_max: number; price: null }
+  | { ok: false; reason: string; price: null; guide_zh?: string };
+
+export function planDevAssistant(input: {
+  kind: unknown;
+  advancedAllowed: boolean;
+  isAdmin: boolean;
+  usedThisMonth: number;
+}): DevAssistantVerdict {
+  const kind = typeof input.kind === "string"
+    ? input.kind.trim().toLowerCase() : "";
+  const basic = (DEV_BASIC_KINDS as readonly string[]).includes(kind);
+  const advancedKind =
+    (DEV_ADVANCED_KINDS as readonly string[]).includes(kind);
+  if (!basic && !advancedKind) {
+    return { ok: false, reason: "unknown_dev_kind", price: null };
+  }
+  if (advancedKind && !input.isAdmin && input.advancedAllowed !== true) {
+    return {
+      ok: false, reason: "advanced_switch_off", price: null,
+      guide_zh: "项目/接口/自动化为高级开发开关，默认关闭，开通后可用",
+    };
+  }
+  const tier = input.isAdmin ? "admin"
+    : input.advancedAllowed === true ? "advanced" : "basic_free";
+  const quota = tier === "admin" ? null
+    : tier === "advanced" ? DEV_ADVANCED_MONTHLY_QUOTA
+    : DEV_BASIC_MONTHLY_QUOTA;
+  const used = Number.isFinite(input.usedThisMonth)
+    ? Math.max(0, Math.floor(input.usedThisMonth)) : 0;
+  if (quota !== null && used >= quota) {
+    return { ok: false, reason: "dev_quota_exhausted", price: null };
+  }
+  return {
+    ok: true, kind, kind_zh: DEV_KIND_ZH[kind]!, tier, quota,
+    content_max: tier === "basic_free"
+      ? DEV_BASIC_CONTENT_MAX : DEV_ADVANCED_CONTENT_MAX,
+    price: null,
+  };
+}

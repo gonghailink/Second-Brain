@@ -285,6 +285,20 @@ export function planPackagePage(input: PackagePageInput = {}) {
       cards.length - 1 - current_index > 0
         ? `还可升${cards.length - 1 - current_index}档到${cards[cards.length - 1].label_zh}`
         : "已是最高档，无更高档位",
+    // Tiers below current was named nowhere at top level:
+    // lower cards each say 已包含, but the included set as a
+    // whole (superset rule 高档包含低档所有功能) could not be
+    // reconciled at a glance. Derive count + labels from card
+    // order single source; entitlement only, invalid config
+    // still names it, free honestly zero.
+    tiers_below_current: current_index,
+    tiers_below_current_zh:
+      current_index > 0
+        ? `已包含以下${current_index}档：${cards
+            .slice(0, current_index)
+            .map((c) => c.label_zh)
+            .join("、")}`
+        : "无更低档位",
     cards,
     annual: plan.config_valid ? planTierPricingTable().annual : null,
     // 四档时效 (月付/三个月付/半年付/年付) from the pricing

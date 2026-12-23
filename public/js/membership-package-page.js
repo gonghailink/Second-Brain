@@ -56,7 +56,7 @@
   // discount on the envelope or a card, cta/checklist/band/
   // annual extras must fail closed, never ride beside
   // price=null. Numeric values stay unpinned (改数值不发版).
-  var TOP_KEYS = "ok,state,state_zh,config_invalid_reason,config_invalid_reason_zh,summary_zh,current_tier,current_tier_zh,recommended_tier,recommended_tier_zh,next_tier,next_tier_zh,tiers_above_current,tiers_above_current_zh,cards,annual,billing_terms,billing_terms_zh,addons_heading_zh,addon_count,addons_summary_zh,addons,config_version,config_version_zh,config_valid,price,purchasable,sellable";
+  var TOP_KEYS = "ok,state,state_zh,config_invalid_reason,config_invalid_reason_zh,summary_zh,current_tier,current_tier_zh,recommended_tier,recommended_tier_zh,next_tier,next_tier_zh,tiers_above_current,tiers_above_current_zh,tiers_below_current,tiers_below_current_zh,cards,annual,billing_terms,billing_terms_zh,addons_heading_zh,addon_count,addons_summary_zh,addons,config_version,config_version_zh,config_valid,price,purchasable,sellable";
   var CARD_KEYS = "tier,label_zh,audience_zh,audience_line_zh,capacity_label,storage_quota_bytes,iot_device_quota,group_quota,data_source_quota,data_mode,data_line_zh,quota_line_zh,candidate_anchor_band_usd_monthly,anchor_line_zh,anchor_is_final_price,checklist,checklist_line_zh,recommended,is_current,relation_zh,vs_current_line_zh,cta,price,purchasable";
   function validatePackagePage(r) {
     if (!r || Object.keys(r).join(",") !== TOP_KEYS ||
@@ -151,6 +151,15 @@
       medium: [1, "还可升1档到高级档"], advanced: [0, "已是最高档，无更高档位"] };
     if (r.tiers_above_current !== ABOVE[r.current_tier][0] ||
         r.tiers_above_current_zh !== ABOVE[r.current_tier][1]) bad();
+    // Tiers-below mirrors the backend card-order derivation
+    // exact against current_tier: the already-included lower
+    // set (superset) named in one line — a tampered count
+    // hiding included tiers fails closed.
+    var BELOW = { free: [0, "无更低档位"], entry: [1, "已包含以下1档：免费档"],
+      medium: [2, "已包含以下2档：免费档、入门档"],
+      advanced: [3, "已包含以下3档：免费档、入门档、中级档"] };
+    if (r.tiers_below_current !== BELOW[r.current_tier][0] ||
+        r.tiers_below_current_zh !== BELOW[r.current_tier][1]) bad();
     var current = 0;
     var prev = null;
     r.cards.forEach(function (c, i) {
@@ -363,6 +372,7 @@
       (r.recommended_tier_zh ? '<div class="recommended-tier">' + esc(r.recommended_tier_zh) + "</div>" : "") +
       '<div class="next-tier">' + esc(r.next_tier_zh) + "</div>" +
       '<div class="tiers-above">' + esc(r.tiers_above_current_zh) + "</div>" +
+      '<div class="tiers-below">' + esc(r.tiers_below_current_zh) + "</div>" +
       (r.config_version_zh ? '<div class="config-version">' + esc(r.config_version_zh) + "</div>" : "") +
       (r.billing_terms_zh ? '<div class="billing-terms">' + esc(r.billing_terms_zh) + "</div>" : "") +
       cards + addons + "</div>";

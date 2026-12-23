@@ -75,3 +75,38 @@ describe("membership auto tier lifecycle renew/downgrade", () => {
     expect(planAutoTier({ event: "downgrade", userId: "usr-abc123", currentTier: "free", targetTier: "free" }).ok).toBe(false);
   });
 });
+
+describe("membership auto tier lifecycle dates", () => {
+  it("renewal extends expiry by term months (four terms only)", () => {
+    const r = planAutoTier({ event: "renew", userId: "usr-abc123", currentTier: "medium", targetTier: "medium", paymentVerified: true, currentExpiresAt: "2027-01-31T00:00:00.000Z", termMonths: 12 });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.term_months).toBe(12);
+    expect(r.previous_expires_at).toBe("2027-01-31T00:00:00.000Z");
+    expect(r.new_expires_at).toBe("2028-01-31T00:00:00.000Z");
+    expect(r.effective_at).toBeNull();
+    // month-end clamp
+    const c = planAutoTier({ event: "renew", userId: "usr-abc123", currentTier: "entry", targetTier: "entry", paymentVerified: true, currentExpiresAt: "2027-01-31T00:00:00.000Z", termMonths: 1 });
+    expect(c.ok && c.new_expires_at).toBe("2027-02-28T00:00:00.000Z");
+    // non four-term / bad date rejected fail-closed
+    expect(planAutoTier({ event: "renew", userId: "usr-abc123", currentTier: "medium", targetTier: "medium", paymentVerified: true, currentExpiresAt: "2027-01-31T00:00:00.000Z", termMonths: 2 }).ok).toBe(false);
+    expect(planAutoTier({ event: "renew", userId: "usr-abc123", currentTier: "medium", targetTier: "medium", paymentVerified: true, currentExpiresAt: "not-a-date", termMonths: 3 }).ok).toBe(false);
+  });
+  it("downgrade pending tier effective at current expiry", () => {
+    const r = planAutoTier({ event: "downgrade", userId: "usr-abc123", currentTier: "advanced", targetTier: "entry", currentExpiresAt: "2027-06-15T00:00:00.000Z" });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.pending_tier).toBe("entry");
+    expect(r.effective_at).toBe("2027-06-15T00:00:00.000Z");
+    expect(r.new_expires_at).toBeNull();
+    expect(planAutoTier({ event: "downgrade", userId: "usr-abc123", currentTier: "advanced", targetTier: "entry", currentExpiresAt: "junk" }).ok).toBe(false);
+  });
+  it("no dates supplied keeps null lifecycle fields (back-compat)", () => {
+    const r = planAutoTier({ event: "register", userId: "usr-abc123" });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.term_months).toBeNull();
+    expect(r.new_expires_at).toBeNull();
+    expect(r.pending_tier).toBeNull();
+  });
+});

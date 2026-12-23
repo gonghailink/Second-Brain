@@ -27,6 +27,8 @@ export function planAutoTier(input: {
   targetTier?: unknown;
   paymentVerified?: unknown;
   orderRef?: unknown;
+  currentExpiresAt?: unknown;
+  termMonths?: unknown;
 }) {
   const isTier = (v: unknown): v is PackageFourTierName =>
     typeof v === "string" && (ORDER as string[]).includes(v);
@@ -34,6 +36,38 @@ export function planAutoTier(input: {
   let next: PackageFourTierName;
   let readonly = false;
   let lifecycle_action: string;
+  // Lifecycle dates: renewal extends expiry by a four-term length
+  // (1/3/6/12 months, 掌舵人时效四档); paid downgrade is pending
+  // until current expiry. Bad date/term fails closed.
+  const TERM_MONTHS = [1, 3, 6, 12];
+  let term_months: number | null = null;
+  let previous_expires_at: string | null = null;
+  let new_expires_at: string | null = null;
+  let effective_at: string | null = null;
+  let pending_tier: PackageFourTierName | null = null;
+  const parseIso = (v: unknown): Date | null => {
+    if (typeof v !== "string") return null;
+    const d = new Date(v);
+    return Number.isNaN(d.getTime()) ? null : d;
+  };
+  const addMonths = (d: Date, months: number): string => {
+    const day = d.getUTCDate();
+    const t = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + months, 1,
+      d.getUTCHours(), d.getUTCMinutes(), d.getUTCSeconds(), d.getUTCMilliseconds()));
+    const lastDay = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + 1, 0)).getUTCDate();
+    t.setUTCDate(Math.min(day, lastDay));
+    return t.toISOString();
+  };
+  if (input.currentExpiresAt !== undefined) {
+    const d = parseIso(input.currentExpiresAt);
+    if (!d) return { ok: false as const, reason: "invalid_expiry" };
+    previous_expires_at = d.toISOString();
+  }
+  if (input.termMonths !== undefined) {
+    if (typeof input.termMonths !== "number" || !TERM_MONTHS.includes(input.termMonths))
+      return { ok: false as const, reason: "invalid_term" };
+    term_months = input.termMonths;
+  }
   if (input.event === "register") {
     next = "free";
     lifecycle_action = "register_assign_free";
@@ -47,6 +81,8 @@ export function planAutoTier(input: {
       return { ok: false as const, reason: "not_a_renewal" };
     next = input.currentTier;
     lifecycle_action = "renew_extend";
+    if (previous_expires_at && term_months)
+      new_expires_at = addMonths(new Date(previous_expires_at), term_months);
   } else if (input.event === "downgrade") {
     // Paid downgrade takes effect at term end (already-paid
     // term is honoured); data kept, free target goes readonly.
@@ -57,6 +93,8 @@ export function planAutoTier(input: {
     next = input.targetTier;
     readonly = next === "free";
     lifecycle_action = "downgrade_at_term_end";
+    pending_tier = input.targetTier;
+    effective_at = previous_expires_at;
   } else if (input.event === "payment_succeeded") {
     // Unverified money never opens switches (fail-closed).
     if (input.paymentVerified !== true) return { ok: false as const, reason: "payment_not_verified" };
@@ -102,6 +140,11 @@ export function planAutoTier(input: {
     export_allowed: true,
     data_deleted: false,
     order_ref: typeof input.orderRef === "string" ? input.orderRef : null,
+    term_months,
+    previous_expires_at,
+    new_expires_at,
+    effective_at,
+    pending_tier,
     price: null,
     purchasable: false,
     sellable: 0,

@@ -29,7 +29,28 @@
       "<p>年付付10个月用12个月, 一次付清用满一年; 期内价格锁定不涨价, " +
       "续费提前付从旧到期日叠加不亏天数, 到期先宽限再降只读可导出不删数据, 价格待定</p></div>";
   }
-  var api = { validateAnnualTerm: validateAnnualTerm, renderAnnualTerm: renderAnnualTerm };
+  async function mount(el, msgEl, fetchFn) {
+    try {
+      var res = await (fetchFn || fetch)("/cockpit/api/call", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ column: "membership-switch", method: "annual_term", args: [] }),
+      });
+      var j = await res.json();
+      if (!j.ok) throw new Error(j.reason || res.status);
+      el.innerHTML = renderAnnualTerm(j.result);
+      if (msgEl) msgEl.textContent = "";
+    } catch (e) {
+      if (msgEl) msgEl.textContent = "年付时效暂不可用";
+    }
+  }
+  var api = { validateAnnualTerm: validateAnnualTerm, renderAnnualTerm: renderAnnualTerm, mount: mount };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
-  if (typeof window !== "undefined") window.MembershipAnnualTerm = api;
+  if (typeof window !== "undefined") {
+    window.MembershipAnnualTerm = api;
+    document.addEventListener("DOMContentLoaded", function () {
+      var el = document.getElementById("cockpit-membership-annual-term");
+      if (el) mount(el, document.getElementById("cockpit-membership-annual-term-msg"));
+    });
+  }
 })();

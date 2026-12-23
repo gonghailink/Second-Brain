@@ -1,0 +1,127 @@
+// All-development acceptance 全部开发验收 (掌舵人 2026-12-23
+// "等全部开发完后再部署"): ONE acceptance verdict over the
+// four top faces that existed separately — all-development
+// close + mothership final + progress alignment + revenue
+// total. Cross-face pending/record drift fails loudly. Pass
+// never means deployable: can_deploy/can_open_income false
+// until helmsman nods; price=null, sellable=0, undeployed.
+import type { UiBackends } from "./cockpit-ui-api-core";
+import { evaluateAllDevelopmentClose } from "./all-development-close-core";
+import { planMothershipFinalAcceptance } from "./mothership-final-acceptance-core";
+import { planProgressAlignmentAcceptance } from "./progress-alignment-acceptance-core";
+import { planRevenueTotalAcceptance } from "./revenue-total-acceptance-core";
+
+const PENDING = ["deployment", "final_price", "payment_opening", "call_opening"];
+const FACES = [
+  "all_development_close",
+  "mothership_final_acceptance",
+  "progress_alignment_acceptance",
+  "revenue_total_acceptance",
+];
+
+export function evaluateAllDevelopmentAcceptance(
+  backends: UiBackends,
+  input: Record<string, unknown> = {},
+) {
+  if (!input || typeof input !== "object" || Array.isArray(input)) {
+    throw new Error("bad_all_development_acceptance_input");
+  }
+  if ((input as any)["can_deploy"] === true || (input as any)["deployed"] === true) {
+    throw new Error("all_development_acceptance_violation:deploy_claimed_before_nod");
+  }
+  const today = typeof input["today"] === "string" ? (input["today"] as string) : undefined;
+  const close = evaluateAllDevelopmentClose(backends, input);
+  const mothership = planMothershipFinalAcceptance(backends, today);
+  const progress = planProgressAlignmentAcceptance(backends, today);
+  const revenue = planRevenueTotalAcceptance();
+  const checks = [
+    { name: "all_development_close_pass", pass: close.close_pass && close.checks.every((c) => c.pass) },
+    {
+      name: "mothership_final_pass",
+      pass: mothership.acceptance_pass && mothership.checks.every((c: any) => c.pass),
+    },
+    {
+      name: "progress_alignment_pass",
+      pass: progress.acceptance_pass && progress.checks.every((c: any) => c.pass) && progress.stale === false,
+    },
+    {
+      name: "revenue_total_honest",
+      pass:
+        revenue.state === "price_pending" &&
+        revenue.faces.length === 6 &&
+        revenue.ordinary_revenue_units === 0 &&
+        revenue.deferred_allocated === false &&
+        revenue.refunded_allocated === false &&
+        revenue.cashout_units === 0 &&
+        revenue.final_pending_matches === true &&
+        revenue.cost_exposed === false,
+    },
+    {
+      name: "pending_reserved_only",
+      pass:
+        JSON.stringify(close.pending) === JSON.stringify(PENDING) &&
+        JSON.stringify([...mothership.pending]) === JSON.stringify(PENDING) &&
+        JSON.stringify([...progress.pending]) === JSON.stringify(PENDING) &&
+        revenue.pending.includes("final_price"),
+    },
+    {
+      name: "record_fresh_not_stale",
+      pass:
+        close.record_date === mothership.record_date &&
+        close.record_date === progress.record_date &&
+        progress.stale === false,
+    },
+    {
+      name: "deploy_after_all_dev_only",
+      pass:
+        close.can_deploy === false &&
+        mothership.can_deploy === false &&
+        progress.can_deploy === false &&
+        close.blockers.length >= 1,
+    },
+    {
+      name: "no_face_claims_deployed_or_purchasable",
+      pass:
+        close.deployed === false && close.purchasable === false &&
+        mothership.deployed === false && mothership.purchasable === false &&
+        progress.deployed === false && progress.purchasable === false &&
+        revenue.purchasable === false,
+    },
+    {
+      name: "price_null_sellable_zero",
+      pass:
+        close.price === null && mothership.price === null &&
+        progress.price === null && revenue.price === null &&
+        close.sellable === 0 && close.transactions === 0 &&
+        revenue.sellable === 0 && revenue.transactions === 0,
+    },
+  ];
+  const pass = checks.every((c) => c.pass);
+  return {
+    ok: true as const,
+    acceptance_pass: pass,
+    aligned: pass,
+    development_complete: pass && close.development_complete,
+    faces: [...FACES],
+    record_date: close.record_date,
+    settled_count: close.settled_count,
+    pending_count: PENDING.length,
+    pending: [...PENDING],
+    blockers: [...close.blockers],
+    checks,
+    can_deploy: false,
+    can_open_income: false,
+    sellable: 0,
+    transactions: 0,
+    price: null,
+    purchasable: false,
+    deployed: false,
+  };
+}
+
+export function planAllDevelopmentAcceptance(backends: UiBackends, today?: string) {
+  const day =
+    today ??
+    new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Shanghai" }).format(new Date());
+  return evaluateAllDevelopmentAcceptance(backends, { today: day });
+}

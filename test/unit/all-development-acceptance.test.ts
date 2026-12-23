@@ -1,0 +1,53 @@
+import { describe, expect, it } from "vitest";
+import { evaluateAllDevelopmentAcceptance, planAllDevelopmentAcceptance } from "../../src/lib/all-development-acceptance-core";
+import { buildCockpitBackends } from "../../src/lib/cockpit-ui-backends";
+import { UI_WHITELIST } from "../../src/lib/cockpit-ui-api-core";
+// @ts-expect-error plain JS client
+import client from "../../public/js/all-development-acceptance.js";
+import { readFileSync } from "node:fs";
+const member = { session: { userId: "usr-m", role: "member" as const, exp: 1900000000 } };
+const fakeEnv = () => ({ DB: { prepare: () => ({ bind() { return this; }, async all() { return { results: [] }; }, async first() { return null; }, async run() { return { success: true }; } }) } }) as never;
+describe("all development acceptance 全部开发验收 (price=null)", () => {
+  it("one verdict over close/mothership-final/progress/revenue-total, deploy waits nod", () => {
+    const b = buildCockpitBackends(fakeEnv()) as any;
+    const r = evaluateAllDevelopmentAcceptance(b, { today: "2026-12-23" }) as any;
+    expect(r.ok).toBe(true); expect(r.acceptance_pass).toBe(true); expect(r.aligned).toBe(true);
+    expect(r.development_complete).toBe(true);
+    expect(r.price).toBeNull(); expect(r.purchasable).toBe(false); expect(r.deployed).toBe(false);
+    expect(r.can_deploy).toBe(false); expect(r.can_open_income).toBe(false);
+    expect(r.sellable).toBe(0); expect(r.transactions).toBe(0);
+    expect(r.pending).toEqual(["deployment", "final_price", "payment_opening", "call_opening"]);
+    expect(r.faces).toEqual(["all_development_close", "mothership_final_acceptance", "progress_alignment_acceptance", "revenue_total_acceptance"]);
+    expect(r.checks.length).toBeGreaterThanOrEqual(9);
+    expect(r.checks.every((c: any) => c.pass === true)).toBe(true);
+    const names = r.checks.map((c: any) => c.name);
+    for (const n of ["all_development_close_pass", "mothership_final_pass", "progress_alignment_pass", "revenue_total_honest", "pending_reserved_only", "record_fresh_not_stale", "deploy_after_all_dev_only", "no_face_claims_deployed_or_purchasable", "price_null_sellable_zero"]) expect(names).toContain(n);
+  });
+  it("stale fails, claiming deployable throws, garbage throws", () => {
+    const b = buildCockpitBackends(fakeEnv()) as any;
+    const stale = evaluateAllDevelopmentAcceptance(b, { today: "2026-12-26" }) as any;
+    expect(stale.acceptance_pass).toBe(false); expect(stale.development_complete).toBe(false);
+    expect(() => evaluateAllDevelopmentAcceptance(b, { today: "2026-12-23", can_deploy: true })).toThrow();
+    expect(() => evaluateAllDevelopmentAcceptance(b, [] as never)).toThrow();
+    expect(planAllDevelopmentAcceptance(b, "2026-12-24").acceptance_pass).toBe(true);
+  });
+  it("backend whitelisted read-only", async () => {
+    expect(UI_WHITELIST["admin-superset"]).toContain("all_development_acceptance");
+    const b = buildCockpitBackends(fakeEnv()) as any;
+    const r = await b["admin-superset"].all_development_acceptance(member);
+    expect(r.price).toBeNull(); expect(r.deployed).toBe(false); expect(r.can_deploy).toBe(false);
+  });
+  it("frontend fail-closed and index wired", () => {
+    const b = buildCockpitBackends(fakeEnv()) as any;
+    const r = evaluateAllDevelopmentAcceptance(b, { today: "2026-12-23" }) as any;
+    expect(client.renderAllDevelopmentAcceptance(r)).toContain("全部开发验收");
+    expect(() => client.validateAllDevelopmentAcceptance({ ...r, price: 1 })).toThrow();
+    expect(() => client.validateAllDevelopmentAcceptance({ ...r, deployed: true })).toThrow();
+    expect(() => client.validateAllDevelopmentAcceptance({ ...r, can_deploy: true })).toThrow();
+    expect(() => client.validateAllDevelopmentAcceptance({ ...r, acceptance_pass: false })).toThrow();
+    expect(() => client.validateAllDevelopmentAcceptance({ ...r, pending: [] })).toThrow();
+    const html = readFileSync("public/index.html", "utf8");
+    expect(html).toContain('id="all-development-acceptance"');
+    expect(html).toContain('src="js/all-development-acceptance.js" defer');
+  });
+});

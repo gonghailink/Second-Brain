@@ -45,7 +45,15 @@ export async function loadStoredTierConfig(
   if (typeof row.config_json !== "string" || !row.config_json) {
     throw new Error("tier_config_stored_invalid");
   }
-  const parsed: unknown = JSON.parse(row.config_json);
+  // Broken JSON syntax is the same corrupt row as every other
+  // shape failure: uniform stored-invalid error, never a raw
+  // SyntaxError the admin route cannot tell from a read outage.
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(row.config_json);
+  } catch {
+    throw new Error("tier_config_stored_invalid");
+  }
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
     throw new Error("tier_config_stored_invalid");
   }

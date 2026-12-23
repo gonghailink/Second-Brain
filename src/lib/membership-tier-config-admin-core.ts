@@ -528,8 +528,15 @@ export async function handleTierConfigAdminRoute(
   let stored: TierConfig | null;
   try {
     stored = await deps.loadConfig();
-  } catch {
-    return fail(503, "config_unavailable");
+  } catch (e) {
+    // A corrupt stored row (tier_config_stored_invalid from
+    // the store) is damaged, not temporarily unreadable:
+    // flattening it into config_unavailable left the admin
+    // retrying a row that needs核查, never overwritten either
+    // way. A genuine read outage stays config_unavailable.
+    return e instanceof Error && e.message === "tier_config_stored_invalid"
+      ? fail(503, "config_invalid")
+      : fail(503, "config_unavailable");
   }
   const source = stored === null ? "default" : "stored";
   const config = stored ?? defaultTierConfig();

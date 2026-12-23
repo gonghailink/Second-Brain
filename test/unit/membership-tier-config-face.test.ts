@@ -937,3 +937,45 @@ describe("tier config face never-changed complement", () => {
     expect(r.values_hardcoded).toBe(false);
   });
 });
+
+describe("tier config face per-tier never-changed fields", () => {
+  it("names fields each tier never touched, complement of ever-changed", () => {
+    const d = planTierConfigFace() as any;
+    for (const t of d.tiers) {
+      expect(t.never_changed_fields).toEqual([
+        "storage_quota_bytes", "iot_device_quota", "group_quota",
+        "data_source_quota", "monthly_cents",
+      ]);
+      expect(t.never_changed_field_count).toBe(5);
+      expect(t.never_changed_fields_zh).toContain("万物互联设备台数");
+    }
+    const c1 = adminSetTierValue(defaultTierConfig(), {
+      actor_is_admin: true, actor: "admin", field: "medium:iot_device_quota",
+      value: 8, at: "2026-12-23T18:31:00+08:00", reason: "逐档从未改验证",
+    });
+    expect(c1.ok).toBe(true); if (!c1.ok) return;
+    const c2 = adminSetTierValue(c1.config, {
+      actor_is_admin: true, actor: "admin", field: "medium:iot_device_quota",
+      value: 5, at: "2026-12-23T18:32:00+08:00", reason: "改回默认验证",
+    });
+    expect(c2.ok).toBe(true); if (!c2.ok) return;
+    const r = planTierConfigFace(c2.config) as any;
+    const medium = r.tiers[2];
+    // Reverted field stays ever-changed for this tier, so it
+    // leaves the tier never list even at default value again.
+    expect(medium.never_changed_fields).not.toContain("iot_device_quota");
+    expect(medium.never_changed_field_count).toBe(4);
+    expect(medium.never_changed_fields_zh).not.toContain("万物互联设备台数");
+    expect(r.tiers[0].never_changed_field_count).toBe(5);
+    const html = client.renderTierConfig(r);
+    expect(html).toContain("从未改动（储存容量");
+    for (const bad of [
+      { ...r, tiers: r.tiers.map((t: any, i: number) => i === 2 ? { ...t, never_changed_fields: [...t.never_changed_fields, "iot_device_quota"], never_changed_field_count: 5 } : t) },
+      { ...r, tiers: r.tiers.map((t: any, i: number) => i === 2 ? { ...t, never_changed_field_count: 5 } : t) },
+      { ...r, tiers: r.tiers.map((t: any, i: number) => i === 2 ? { ...t, never_changed_fields_zh: "储存容量" } : t) },
+    ]) expect(() => client.validateTierConfig(bad)).toThrow("bad_tier_config_response");
+    expect(r.price).toBeNull();
+    expect(r.sellable).toBe(0);
+    expect(r.values_hardcoded).toBe(false);
+  });
+});

@@ -208,6 +208,11 @@
       if (t.configured_fields.some(function (f) {
         return t.ever_changed_fields.indexOf(f) < 0;
       })) bad();
+      // Per-tier never-changed complement must be exact.
+      var wantNeverFields = FIELDS.filter(function (f) { return t.ever_changed_fields.indexOf(f) < 0; });
+      if (JSON.stringify(t.never_changed_fields) !== JSON.stringify(wantNeverFields)) bad();
+      if (t.never_changed_field_count !== wantNeverFields.length) bad();
+      if (t.never_changed_fields_zh !== wantNeverFields.map(function (f) { return FIELD_LABELS[FIELDS.indexOf(f)]; }).join("、")) bad();
       if (!Number.isSafeInteger(t.storage_quota_bytes) || t.storage_quota_bytes <= 0) bad();
       if (!Number.isSafeInteger(t.iot_device_quota) || t.iot_device_quota < 0) bad();
       if (!Number.isSafeInteger(t.group_quota) || t.group_quota < 0) bad();
@@ -421,6 +426,7 @@
           }).join("、") +
           (t.unconfigured_field_count > 0 ? " · 仍默认（" + t.unconfigured_fields.map(function (f) { return esc(labelByField[f] || f); }).join("、") + "）" : " · 全部字段已改") :
           t.ever_changed_field_count > 0 ? "曾改（" + t.ever_changed_fields.map(function (f) { return esc(labelByField[f] || f); }).join("、") + "）· 现为默认值" : "默认值") +
+        (t.never_changed_field_count > 0 ? " · 从未改动（" + esc(t.never_changed_fields_zh) + "）" : " · 全部字段曾改") +
         (t.fixed_fields.length ? " · 免费档无数据接口、月价固定为零不可改" : "") +
         "</span><span>" + priceZh + "</span></div>";
     }).join("");

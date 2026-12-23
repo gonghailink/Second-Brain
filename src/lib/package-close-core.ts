@@ -82,6 +82,41 @@ export function evaluatePackageClose(total: unknown, term: unknown, revFinal: un
       if (!Number.isInteger(Math.round(subs)) || Math.abs(subs - Math.round(subs)) > 1e-3) return false;
       if (Math.abs(renewers - Math.round(renewers)) > 1e-3) return false;
       if (h.totals.churned_subscribers !== Math.round(subs) - Math.round(renewers)) return false;
+      // exact phase amounts, not just identity: recognised each
+      // month is active subscribers x pay10/12 (cycle1 subs,
+      // cycle2 renewers, dropping by refunders after the refund
+      // month), deferred is exactly the unearned remainder, and
+      // the refund step equals the refunders' unearned deferred.
+      // Shifting recognition/deferred between months or inflating
+      // the refund while rebalancing totals fails here.
+      const subsN = Math.round(subs);
+      const renewersN = Math.round(renewers);
+      const refundMonth = refundSteps.length === 1 ? refundSteps[0].month : 0;
+      let refundersN = 0;
+      if (refundMonth > 0 && refundMonth < 24) {
+        const drop = (ms[refundMonth - 1].recognized_month_units - ms[refundMonth].recognized_month_units) * 12 / 10;
+        if (Math.abs(drop - Math.round(drop)) > 1e-3 || Math.round(drop) <= 0) return false;
+        refundersN = Math.round(drop);
+      } else if (refundMonth === 24) {
+        // refund at final month: unearned is zero, step must be zero
+        return false;
+      }
+      if (refundersN > renewersN) return false;
+      const refundAmount = refundMonth > 0
+        ? ms[refundMonth - 1].cum_refunded_units - (refundMonth > 1 ? ms[refundMonth - 2].cum_refunded_units : 0)
+        : 0;
+      if (Math.abs(refundAmount - refundersN * (10 - (10 / 12) * (refundMonth - 12))) > 1e-3) return false;
+      for (let i = 0; i < 24; i++) {
+        const m = ms[i];
+        const active = i < 12 ? subsN : renewersN - (refundMonth > 0 && m.month > refundMonth ? refundersN : 0);
+        if (Math.abs(m.recognized_month_units - active * 10 / 12) > 1e-3) return false;
+        const elapsed = i < 12 ? m.month : m.month - 12;
+        const deferredExact = i < 12
+          ? subsN * (10 - (10 / 12) * elapsed)
+          : (renewersN - refundersN) * (10 - (10 / 12) * elapsed)
+            + (refundMonth > 0 && m.month >= refundMonth ? 0 : refundersN * (10 - (10 / 12) * elapsed));
+        if (Math.abs(m.deferred_end_units - Math.max(0, deferredExact)) > 1e-3) return false;
+      }
       const t = h.totals;
       return ms[11].deferred_end_units === 0 && ms[23].deferred_end_units === 0
         && ms[12].cum_cash_units > ms[11].cum_cash_units

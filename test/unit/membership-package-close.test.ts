@@ -74,6 +74,41 @@ describe("membership package close 套餐收尾总核", () => {
     k[6].totals = { ...k[6].totals, churned_subscribers: 0 };
     expect(evaluatePackageClose(...(k as any)).aligned).toBe(false);
   });
+  it("renewal exact phase recognized/deferred drift fails close", () => {
+    // shift 1 unit of recognition month20 -> month21: identity,
+    // month-delta, totals, ends all still hold, only the exact
+    // per-phase recognised amount (active x pay10/12) breaks
+    const f = faces();
+    f[6].months = f[6].months.map((m: any) => ({ ...m }));
+    f[6].months[19].recognized_month_units += 1;
+    f[6].months[19].cum_recognized_units += 1;
+    f[6].months[19].deferred_end_units -= 1;
+    f[6].months[20].recognized_month_units -= 1;
+    const r = evaluatePackageClose(...(f as any));
+    expect(r.aligned).toBe(false);
+    expect(r.checks.find((c) => c.key === "revenue_renewal_ledger_monthly")?.pass).toBe(false);
+    // inflate deferred at month15, recognition dip then catch-up:
+    // identity holds, exact unearned-deferred formula breaks
+    const g = faces();
+    g[6].months = g[6].months.map((m: any) => ({ ...m }));
+    g[6].months[14].recognized_month_units -= 2;
+    g[6].months[14].cum_recognized_units -= 2;
+    g[6].months[14].deferred_end_units += 2;
+    g[6].months[15].recognized_month_units += 2;
+    expect(evaluatePackageClose(...(g as any)).aligned).toBe(false);
+    // refund amount inflated by 1, final recognition cut by 1:
+    // identity/totals can be rebalanced, refund must equal the
+    // refunders' unearned deferred exactly
+    const k = faces();
+    k[6].months = k[6].months.map((m: any) => ({ ...m }));
+    for (let i = 17; i < 24; i++) k[6].months[i].cum_refunded_units += 1;
+    for (let i = 17; i < 23; i++) k[6].months[i].deferred_end_units -= 1;
+    k[6].months[23].recognized_month_units -= 1;
+    k[6].months[23].cum_recognized_units -= 1;
+    k[6].totals = { ...k[6].totals, recognized_units: k[6].totals.recognized_units - 1, refunded_units: k[6].totals.refunded_units + 1 };
+    k[6].derived_allocation = { ...k[6].derived_allocation, recognized_units: k[6].derived_allocation.recognized_units - 1, refunded_units: k[6].derived_allocation.refunded_units + 1 };
+    expect(evaluatePackageClose(...(k as any)).aligned).toBe(false);
+  });
   it("garbage throws", () => {
     expect(() => evaluatePackageClose(null, null, null, null, null, null, null)).toThrow();
   });

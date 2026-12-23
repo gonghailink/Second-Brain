@@ -93,3 +93,53 @@ describe("membership package area zh errors", () => {
     expect(msg.textContent).toMatch(/[\u4e00-\u9fff]/);
   });
 });
+
+describe("membership package area zh error codes never leak", () => {
+  it("mixed code+zh backend reason shows zh part only", async () => {
+    const el: any = { innerHTML: "", querySelectorAll: () => [] };
+    const msg: any = { textContent: "" };
+    await client.mount(el, msg, async () => ({
+      ok: false,
+      status: 403,
+      json: async () => ({
+        ok: false,
+        reason: "ORDER_PRICE_PENDING 价格待定，暂不可下单",
+      }),
+    }));
+    expect(msg.textContent).toContain("价格待定");
+    expect(msg.textContent).not.toContain("ORDER_PRICE_PENDING");
+  });
+
+  it("order gate block message english/code sanitized to zh fallback", () => {
+    const btn: any = {
+      dataset: {
+        owned: "false",
+        pending: "false",
+        purchasable: "false",
+        blockMessage: "ORDER_NOT_SELLABLE fail-closed",
+      },
+    };
+    const gate = client.orderGate(btn);
+    expect(gate.send).toBe(false);
+    expect(gate.message).toMatch(/[\u4e00-\u9fff]/);
+    expect(gate.message).not.toContain("ORDER_NOT_SELLABLE");
+    expect(gate.message).not.toContain("fail-closed");
+  });
+
+  it("order gate zh block message passes, mixed strips code", () => {
+    const mk = (blockMessage: string) => ({
+      dataset: {
+        owned: "false",
+        pending: "false",
+        purchasable: "false",
+        blockMessage,
+      },
+    });
+    expect(client.orderGate(mk("套餐暂未开放购买")).message).toBe(
+      "套餐暂未开放购买",
+    );
+    const mixed = client.orderGate(mk("bad_price 价格待定，暂不可下单"));
+    expect(mixed.message).toContain("价格待定");
+    expect(mixed.message).not.toContain("bad_price");
+  });
+});

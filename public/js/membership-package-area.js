@@ -24,7 +24,19 @@
   };
   // User-facing errors stay zh (对齐订单历史): internal codes /
   // network english never leak raw; backend zh reason passes
-  // through. Fail-closed semantics unchanged, wording human.
+  // through with any code tokens stripped (mixed "CODE 中文"
+  // shows the zh part only). Fail-closed semantics unchanged.
+  function zhText(m, fallback) {
+    var s = String(m == null ? "" : m)
+      .replace(/\bbad_[a-z0-9_]+\b/g, " ")
+      .replace(/\b[A-Z][A-Z0-9_]{2,}\b/g, " ")
+      .replace(/fail-closed/gi, " ")
+      .replace(/\s+/g, " ")
+      .replace(/^[\s:：,，;；-]+|[\s:：,，;；-]+$/g, "")
+      .trim();
+    if (/[\u4e00-\u9fff]/.test(s)) return s.slice(0, 120);
+    return fallback;
+  }
   function zhError(e) {
     var m = e && e.message ? String(e.message) : "";
     if (
@@ -33,8 +45,7 @@
       m === "bad_price"
     )
       return "套餐数据异常，已拦截显示，请稍后重试";
-    if (/[\u4e00-\u9fff]/.test(m)) return m.slice(0, 120);
-    return "网络或服务异常，请稍后重试";
+    return zhText(m, "网络或服务异常，请稍后重试");
   }
   function esc(s) {
     return String(s == null ? "" : s)
@@ -140,7 +151,10 @@
     if (btn.dataset.purchasable !== "true")
       return {
         send: false,
-        message: btn.dataset.blockMessage || "价格待定，暂不可下单",
+        message: zhText(
+          btn.dataset.blockMessage,
+          "价格待定，暂不可下单",
+        ),
       };
     return { send: true, message: "" };
   }

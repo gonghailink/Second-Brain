@@ -30,6 +30,7 @@ import { planPackagePage } from "./package-page-core";
 import { planPackageDetails } from "./package-details-core";
 import { planAnnualTerm } from "./annual-term-core";
 import { planBillingPeriodLadder } from "./billing-period-ladder-core";
+import { planRenewalPriceLock } from "./renewal-price-lock-core";
 import { planExpiryRenewal } from "./expiry-renewal-core";
 
 type Ctx = { session: CockpitSession };
@@ -935,6 +936,14 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
       billing_period_ladder: async (...args: unknown[]) => {
         ctxOf(args);
         return planBillingPeriodLadder();
+      },
+
+      // Renewal price lock vs raise (升价不伤老用户): mid-term
+      // never raise, continuous renewal locks old price 2
+      // cycles, then capped step, 30d notice. Read-only, price=null.
+      renewal_price_lock: async (...args: unknown[]) => {
+        ctxOf(args);
+        return planRenewalPriceLock();
       },
 
       // Expiry renewal reminder (套餐时效, 掌舵人 2026-12-23):

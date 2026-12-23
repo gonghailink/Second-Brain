@@ -11,6 +11,8 @@ export type LayoutDensity = "basic" | "luxury";
 const PANELS = [
   { id: "status_panel", section_id: "cockpit-left-column", button_id: "cockpit-panel-btn-status", label_en: "Status", label_zh: "状态" },
   { id: "market_panel", section_id: "cockpit-right-market", button_id: "cockpit-panel-btn-market", label_en: "Market", label_zh: "市场" },
+  { id: "theme_panel", section_id: "cockpit-theme-skin", button_id: "cockpit-panel-btn-theme", label_en: "Theme", label_zh: "主题皮肤" },
+  { id: "medal_panel", section_id: "cockpit-fleet-medal-rank", button_id: "cockpit-panel-btn-medals", label_en: "Medals", label_zh: "勋章军衔" },
 ] as const;
 
 export function planCockpitControlRoomLayout(opts: {
@@ -39,7 +41,8 @@ export function planCockpitControlRoomLayout(opts: {
     side_columns: 0,
     grid_template_columns: "minmax(0,1fr)",
     gap_px: density === "luxury" ? 18 : 12,
-    // Left status + right market merged into button panels
+    // Left status + right market + fleet medal rank (8 ranks,
+    // 10 medals) merged into button panels
     // inside the main face; closed by default, one open at a
     // time, touch targets >=44px (holo button face styles them).
     button_panels: PANELS.map((p) => ({ ...p, default_open: false })),

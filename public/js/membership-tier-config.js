@@ -34,11 +34,19 @@
     if (!Array.isArray(r.tiers) || r.tiers.length !== 4) bad();
     if (r.tiers.filter(function (t) { return t && t.configured === true; }).length !== r.configured_tier_count) bad();
     if (r.config_version === 0 && r.configured_tier_count !== 0) bad();
+    if (!Number.isInteger(r.configured_field_count) || r.configured_field_count < 0 || r.configured_field_count > 20) bad();
+    if (r.config_version === 0 && r.configured_field_count !== 0) bad();
+    if (r.tiers.reduce(function (n, t) { return n + (t && Number.isInteger(t.configured_field_count) ? t.configured_field_count : -99); }, 0) !== r.configured_field_count) bad();
     r.tiers.forEach(function (t, i) {
       if (!t || t.tier !== ORDER[i] || t.label_zh !== LABELS[i]) bad();
       if (typeof t.audience_zh !== "string" || !t.audience_zh.trim()) bad();
       if (t.price !== null || t.purchasable !== false) bad();
       if (typeof t.configured !== "boolean") bad();
+      if (!Array.isArray(t.configured_fields) || !Number.isInteger(t.configured_field_count)) bad();
+      if (t.configured_field_count !== t.configured_fields.length) bad();
+      if (t.configured !== (t.configured_fields.length > 0)) bad();
+      var lastIdx = -1;
+      t.configured_fields.forEach(function (f) { var idx = FIELDS.indexOf(f); if (idx <= lastIdx) bad(); lastIdx = idx; });
       if (!(typeof t.storage_quota_bytes === "number" && t.storage_quota_bytes > 0)) bad();
       if (!Number.isInteger(t.iot_device_quota) || t.iot_device_quota < 0) bad();
       if (!Number.isInteger(t.group_quota) || t.group_quota < 0) bad();
@@ -70,11 +78,13 @@
   }
   function renderTierConfig(r) {
     validateTierConfig(r);
+    var labelByField = {};
+    r.editable_fields.forEach(function (f) { labelByField[f.field] = f.label_zh; });
     var rows = r.tiers.map(function (t) {
       var data = t.data_source_quota === null ? "数据源不限量选择性单买" : "数据源" + t.data_source_quota + "个";
       return '<div class="row"><span>' + esc(t.label_zh) + " · " + esc(t.audience_zh) + " · " + cap(t.storage_quota_bytes) +
         " · 万物互联" + t.iot_device_quota + "台 · " + t.group_quota + "个群 · " + data +
-        " · " + (t.configured ? "管理员设置" : "默认值") +
+        " · " + (t.configured ? "管理员设置（" + t.configured_fields.map(function (f) { return esc(labelByField[f] || f); }).join("、") + "）" : "默认值") +
         "</span><span>价格待定</span></div>";
     }).join("");
     return '<div class="tier-config"><h3>四档数值可设置</h3>' + rows +

@@ -206,3 +206,34 @@ describe("tier config client audience + exact capacity", () => {
     expect(html).not.toContain("undefined");
   });
 });
+
+describe("tier config face configured fields mark", () => {
+  it("names which fields admin changed, frontend pins and renders zh labels", () => {
+    const d = planTierConfigFace() as any;
+    expect(d.configured_field_count).toBe(0);
+    expect(d.tiers.map((t: any) => t.configured_fields)).toEqual([[], [], [], []]);
+    const c1 = adminSetTierValue(defaultTierConfig(), {
+      actor_is_admin: true, actor: "admin", field: "medium:iot_device_quota",
+      value: 8, at: "2026-12-23T16:40:00+08:00", reason: "字段标记验证",
+    });
+    expect(c1.ok).toBe(true); if (!c1.ok) return;
+    const c2 = adminSetTierValue(c1.config, {
+      actor_is_admin: true, actor: "admin", field: "medium:group_quota",
+      value: 3, at: "2026-12-23T16:41:00+08:00", reason: "字段标记验证",
+    });
+    expect(c2.ok).toBe(true); if (!c2.ok) return;
+    const r = planTierConfigFace(c2.config) as any;
+    expect(r.tiers[2].configured_fields).toEqual(["iot_device_quota", "group_quota"]);
+    expect(r.tiers[2].configured_field_count).toBe(2);
+    expect(r.configured_field_count).toBe(2);
+    const html = client.renderTierConfig(r);
+    expect(html).toContain("管理员设置（万物互联设备台数、群数量）");
+    for (const bad of [
+      { ...r, configured_field_count: 1 },
+      { ...r, tiers: r.tiers.map((t: any, i: number) => i === 2 ? { ...t, configured_fields: ["group_quota", "iot_device_quota"] } : t) },
+      { ...r, tiers: r.tiers.map((t: any, i: number) => i === 2 ? { ...t, configured_fields: ["iot_device_quota", "iot_device_quota"] } : t) },
+      { ...r, tiers: r.tiers.map((t: any, i: number) => i === 2 ? { ...t, configured_fields: [], configured_field_count: 0 } : t) },
+      { ...d, configured_field_count: 1 },
+    ]) expect(() => client.validateTierConfig(bad)).toThrow("bad_tier_config_response");
+  });
+});

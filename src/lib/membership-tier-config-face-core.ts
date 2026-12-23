@@ -41,6 +41,7 @@ export function planTierConfigFace(config: TierConfig = defaultTierConfig()) {
       config_source: null,
       configured_tier_count: null,
       audit_latest_at: null,
+      configured_field_count: null,
       summary_zh: "档位数值配置无效，已整面拒绝，不显示任何数值",
       price: null,
       purchasable: false,
@@ -55,12 +56,10 @@ export function planTierConfigFace(config: TierConfig = defaultTierConfig()) {
     (tier) => {
       const v = config.tiers[tier];
       const d = defaults.tiers[tier];
-      const configured =
-        v.storage_quota_bytes !== d.storage_quota_bytes ||
-        v.iot_device_quota !== d.iot_device_quota ||
-        v.group_quota !== d.group_quota ||
-        v.data_source_quota !== d.data_source_quota ||
-        v.monthly_cents !== d.monthly_cents;
+      const configured_fields = TIER_CONFIG_EDITABLE_FIELDS
+        .map((f) => f.field)
+        .filter((f) => v[f] !== d[f]);
+      const configured = configured_fields.length > 0;
       const base = labels.get(tier);
       return {
         tier,
@@ -72,6 +71,8 @@ export function planTierConfigFace(config: TierConfig = defaultTierConfig()) {
         data_source_quota: v.data_source_quota,
         price_cents: v.monthly_cents,
         configured,
+        configured_fields,
+        configured_field_count: configured_fields.length,
         price: null,
         purchasable: false,
       };
@@ -95,6 +96,7 @@ export function planTierConfigFace(config: TierConfig = defaultTierConfig()) {
     audit_latest_at: config.audit.length
       ? config.audit[config.audit.length - 1].at
       : null,
+    configured_field_count: tiers.reduce((n, t) => n + t.configured_field_count, 0),
     summary_zh:
       "四档数值可设置：容量、设备台数、群数量、数据源、价格全由管理员后台修改，改完即生效，不用重新发布版本，老用户权益不缩水",
     price: null,

@@ -338,6 +338,18 @@ export function queryAccountRecord(
     : nowMs < expiresMs ? "expiring"
     : nowMs < expiresMs + graceDays * DAY ? "grace"
     : "expired";
+  // Effective quotas follow effective_tier, never the ledger
+  // tier alone: past grace the summary must not keep handing
+  // out paid storage/IoT/group quotas until an expire row
+  // lands. Grace keeps them (readonly retention); unknown
+  // keeps the ledger tier's (no clock, no downgrade invented).
+  // Reminder/grace countdowns derive here too, so schedulers
+  // never recompute (and drift on) the reminder instant.
+  const effectiveTier =
+    (paidState === "expired" ? "free" : tier) as PackageFourTierName;
+  const effectiveQuota = PACKAGE_FOUR_TIER_QUOTAS[effectiveTier];
+  const reminderMs = expiresMs === null ? null
+    : expiresMs - reminderDays * DAY;
   const paidTerm = {
     state: paidState,
     expires_at: expiresAt,
@@ -347,7 +359,17 @@ export function queryAccountRecord(
     grace_days: graceDays,
     days_remaining: expiresMs === null || nowMs === null ? null
       : Math.floor((expiresMs - nowMs) / DAY),
-    effective_tier: (paidState === "expired" ? "free" : tier) as PackageFourTierName,
+    days_until_reminder: reminderMs === null || nowMs === null ? null
+      : Math.max(0, Math.floor((reminderMs - nowMs) / DAY)),
+    reminder_due_now: reminderMs === null || nowMs === null ? null
+      : nowMs >= reminderMs && paidState !== "expired",
+    grace_days_remaining: paidState !== "grace" || expiresMs === null ||
+        nowMs === null ? null
+      : Math.floor((expiresMs + graceDays * DAY - nowMs) / DAY),
+    effective_tier: effectiveTier,
+    effective_storage_quota_bytes: effectiveQuota.storage_quota_bytes,
+    effective_iot_device_quota: effectiveQuota.iot_device_quota,
+    effective_group_quota: effectiveQuota.group_quota,
     readonly: paidState === "grace" || paidState === "expired",
     summary_zh: paidState === "free" ? "免费档，无付费时效"
       : paidState === "unknown" ? "付费时效未知（未提供当前时间）"
@@ -367,6 +389,9 @@ export function queryAccountRecord(
       storage_quota_bytes: quota.storage_quota_bytes,
       iot_device_quota: quota.iot_device_quota,
       group_quota: quota.group_quota,
+      effective_storage_quota_bytes: paidTerm.effective_storage_quota_bytes,
+      effective_iot_device_quota: paidTerm.effective_iot_device_quota,
+      effective_group_quota: paidTerm.effective_group_quota,
       data_packs: dataPacks,
       expires_at: expiresAt,
       paid_term: paidTerm,

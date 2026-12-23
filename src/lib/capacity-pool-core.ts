@@ -316,6 +316,13 @@ export function meterCapacityPool(input: {
       used === 0 ? null
         : (sortedUsed[0] * dominantTiers.length -
             (used - sortedUsed[0] * dominantTiers.length)) / used,
+    // Margin share of used never said pool weight (60% of used
+    // can be 12.6% of the 100MB pool): signed margin / pool.
+    // Empty pool null, never fake 0.
+    dominant_tiers_combined_margin_vs_outside_share_of_pool:
+      used === 0 ? null
+        : (sortedUsed[0] * dominantTiers.length -
+            (used - sortedUsed[0] * dominantTiers.length)) / POOL_FREE_BYTES,
     dominant_tiers_combined_exceeds_outside:
       used === 0 ? null
         : sortedUsed[0] * dominantTiers.length >

@@ -23,6 +23,10 @@
     if (!r.background || r.background.monochrome !== false) return false;
     if (!Array.isArray(r.background.palette) || r.background.palette.length < 4) return false;
     if (!r.panel_style || r.panel_style.glass !== true || r.panel_style.solid_fill !== false) return false;
+    if (!r.glass_panels || r.glass_panels.always_visible !== true ||
+        r.glass_panels.real_data !== true || r.glass_panels.fake_data !== false) return false;
+    if (r.left_panels.some(function (p) { return p.data_source !== "cockpit_left_column"; })) return false;
+    if (r.right_panels.some(function (p) { return p.data_source !== "cockpit_right_market"; })) return false;
     return Array.isArray(r.external_assets) && r.external_assets.length === 0;
   }
   // Deterministic node field per wing (same seed, same sky).
@@ -130,23 +134,100 @@
     pill.appendChild(input);
     head.appendChild(title); head.appendChild(pill); head.appendChild(predictive);
     wrap.appendChild(head);
-    // Left/right glass panel anchors: existing button panels
-    // get reference placement + glass style inside the face.
-    function anchorPanels(panels, side) {
-      panels.forEach(function (p, i) {
-        var el = doc.querySelector("[data-panel-anchor='" + p.id + "']");
-        if (!el) return;
-        el.style.position = "absolute";
-        el.style[side] = "14px";
-        el.style[i === 0 ? "top" : "bottom"] = i === 0 ? "64px" : "64px";
-        el.style.border = "1px solid " + cfg.panel_style.border_color;
-        el.style.borderRadius = cfg.panel_style.corner_radius_px + "px";
-        el.style.backdropFilter = "blur(10px)";
-        el.style.pointerEvents = "auto";
-      });
+    // Left/right glass panels with REAL data in-frame
+    // （指标市场入镜）: metrics/graph from
+    // cockpit_left_column, districts/stores from
+    // cockpit_right_market. Always visible; unavailable
+    // or empty states named, never fake numbers.
+    function callData(method) {
+      if (typeof window !== "undefined" && typeof window.cockpitCall === "function")
+        return window.cockpitCall(method, []);
+      return fetch("/cockpit/api/call", {
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ column: "membership-switch", method: method, args: [] }),
+      }).then(function (r) { return r.json(); });
     }
-    anchorPanels(cfg.left_panels, "left");
-    anchorPanels(cfg.right_panels, "right");
+    function glassPanel(panel, side) {
+      var el = doc.createElement("section");
+      el.setAttribute("data-glass-panel", panel.id);
+      el.setAttribute("data-panel-anchor", panel.id);
+      el.setAttribute("aria-label", panel.header_en);
+      el.style.cssText = "border:1px solid " + cfg.panel_style.border_color +
+        ";border-radius:" + cfg.panel_style.corner_radius_px + "px;" +
+        "background:rgba(2,12,24,.52);backdrop-filter:blur(10px);padding:10px 12px;" +
+        "color:#e0f2fe;pointer-events:auto;box-shadow:0 0 18px rgba(34,211,238,.18) inset";
+      var head3 = doc.createElement("div");
+      head3.textContent = panel.header_en;
+      head3.style.cssText = "font-size:10px;letter-spacing:.16em;color:" +
+        (side === "left" ? "#67e8f9" : "#e9d5ff") + ";margin-bottom:8px";
+      el.appendChild(head3);
+      var body = doc.createElement("div");
+      body.setAttribute("data-glass-body", panel.id);
+      body.textContent = cfg.glass_panels.unavailable_label_en;
+      body.style.cssText = "font-size:12px;opacity:.85";
+      el.appendChild(body);
+      return el;
+    }
+    function row(label, value) {
+      var d = doc.createElement("div");
+      d.style.cssText = "display:flex;justify-content:space-between;gap:8px;padding:3px 0";
+      var a = doc.createElement("span"); a.textContent = label; a.style.opacity = ".8";
+      var b = doc.createElement("strong"); b.textContent = String(value);
+      b.style.cssText = "font-variant-numeric:tabular-nums;color:#f0fdff";
+      d.appendChild(a); d.appendChild(b); return d;
+    }
+    function fill(body, rows) {
+      body.textContent = ""; body.style.opacity = "1";
+      if (!rows.length) { body.textContent = cfg.glass_panels.empty_label_en; return; }
+      rows.forEach(function (r) { body.appendChild(row(r[0], r[1])); });
+    }
+    var narrow = cfg.viewport_width < 768;
+    var bodies = {};
+    function sideColumn(panels, side) {
+      var col = doc.createElement("div");
+      col.setAttribute("data-glass-column", side);
+      col.style.cssText = narrow
+        ? "position:absolute;bottom:76px;" + side + ":8px;width:46%;display:flex;" +
+          "flex-direction:column;gap:8px;max-height:36%;overflow:auto;pointer-events:none"
+        : "position:absolute;top:118px;bottom:76px;" + side + ":14px;width:" +
+          cfg.glass_panels.width_px + "px;display:flex;flex-direction:column;" +
+          "justify-content:space-between;gap:12px;pointer-events:none";
+      panels.forEach(function (panel) {
+        var el = glassPanel(panel, side);
+        bodies[panel.id] = el.querySelector("[data-glass-body]");
+        col.appendChild(el);
+      });
+      wrap.appendChild(col);
+    }
+    sideColumn(cfg.left_panels, "left");
+    sideColumn(cfg.right_panels, "right");
+    function metricVal(left, key) {
+      if (key === "mini_nodes") return left.mini_graph.node_count;
+      if (key === "mini_edges") return left.mini_graph.edge_count;
+      var m = (left.metrics || []).filter(function (x) { return x.key === key; })[0];
+      if (!m) return cfg.glass_panels.unavailable_label_en;
+      return m.data_state === "unavailable" ? cfg.glass_panels.unavailable_label_en : m.value;
+    }
+    callData("cockpit_left_column").then(function (left) {
+      if (!left || left.ok !== true || left.price !== null || !left.mini_graph) return;
+      cfg.left_panels.forEach(function (panel) {
+        fill(bodies[panel.id], panel.rows_en.map(function (label, i) {
+          return [label, metricVal(left, panel.metric_keys[i])];
+        }));
+      });
+    }).catch(function () { /* named unavailable stays */ });
+    callData("cockpit_right_market").then(function (mkt) {
+      if (!mkt || mkt.ok !== true || mkt.price !== null || !Array.isArray(mkt.zones)) return;
+      var districts = mkt.zones.map(function (z) {
+        return [z.label_zh, mkt.state === "not_connected" ? cfg.glass_panels.unavailable_label_en : "Open"];
+      });
+      fill(bodies.marketplace_districts, districts);
+      fill(bodies.virtual_stores, [
+        ["My Stores", mkt.shop_count], ["My Ads", mkt.ad_count],
+        ["Open Shop", mkt.can_open_shop ? "Enabled" : "Locked"],
+        ["Place Ad", mkt.can_place_ad ? "Enabled" : "Locked"],
+      ]);
+    }).catch(function () { /* named unavailable stays */ });
     room.appendChild(wrap);
     var ctx = canvas.getContext("2d");
     var left = wingNodes(cfg.constellation.deterministic_seed, cfg.constellation.left.nodes, "left");

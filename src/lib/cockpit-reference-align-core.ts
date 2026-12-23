@@ -66,19 +66,26 @@ export function planCockpitReferenceAlign(opts: {
     // the face, anchored left; narrow screens stack below).
     left_panels: [
       { id: "agent_metrics", header_en: "ACTIVE AI AGENT METRICS",
-        rows_en: ["Token Flow", "Nodes Active", "Latency", "Agents Deployed"],
+        rows_en: ["Knowledge Nodes", "Knowledge Links", "New (24h)", "Data Sources"],
+        metric_keys: ["knowledge_nodes", "knowledge_links", "fresh_24h", "sources"],
+        data_source: "cockpit_left_column" as const,
         anchor: narrow ? "stacked" : "left_top", button_panel: "status_panel" },
       { id: "graph_connections", header_en: "KNOWLEDGE GRAPH CONNECTIONS",
-        rows_en: [], anchor: narrow ? "stacked" : "left_bottom", button_panel: "status_panel" },
+        rows_en: ["Graph Nodes", "Graph Edges", "Skills Registered", "Work Orders"],
+        metric_keys: ["mini_nodes", "mini_edges", "skills_registered", "erp_open_signals"],
+        data_source: "cockpit_left_column" as const,
+        anchor: narrow ? "stacked" : "left_bottom", button_panel: "status_panel" },
     ],
     // Reference right in-screen panels.
     right_panels: [
       { id: "marketplace_districts", header_en: "VIRTUAL MARKETPLACE DISTRICTS",
         rows_en: ["Central Plaza", "Tech Hub", "Creator Zone"],
-        hexagons: luxury ? 6 : 3,
+        hexagons: luxury ? 6 : 3, data_source: "cockpit_right_market" as const,
         anchor: narrow ? "stacked" : "right_top", button_panel: "market_panel" },
       { id: "virtual_stores", header_en: "AI VIRTUAL STORES",
-        rows_en: [], anchor: narrow ? "stacked" : "right_bottom", button_panel: "market_panel" },
+        rows_en: ["My Stores", "My Ads", "Open Shop", "Place Ad"],
+        data_source: "cockpit_right_market" as const,
+        anchor: narrow ? "stacked" : "right_bottom", button_panel: "market_panel" },
     ],
     // Reference panel style: dark glass, thin cyan border,
     // rounded corners, small-caps header.
@@ -94,6 +101,18 @@ export function planCockpitReferenceAlign(opts: {
         ? ["starfield", "nebula", "stardust", "constellation", "vignette"]
         : ["starfield", "constellation", "vignette"],
       solid_fill: false,
+    },
+    // Glass panels carry REAL data into the frame （指标市场
+    // 入镜）: left metrics/graph from cockpit_left_column,
+    // right districts/stores from cockpit_right_market.
+    // Always visible in-face (not hidden behind buttons);
+    // unavailable/empty states are named, never fake numbers.
+    glass_panels: {
+      always_visible: true, real_data: true, fake_data: false,
+      width_px: narrow ? 0 : 232, narrow_mode: "stacked_compact" as const,
+      unavailable_label_en: "Live data unavailable",
+      empty_label_en: "No data yet",
+      sources: ["cockpit_left_column", "cockpit_right_market"],
     },
     button_min_touch_px: 44,
     motion_enabled: motionEnabled,

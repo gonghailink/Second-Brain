@@ -25,6 +25,20 @@ describe("cockpit reference align （照电脑参考图对齐）", () => {
     expect(r.price).toBeNull();
     expect(r.purchasable).toBe(false);
   });
+  it("glass panels carry real metrics/market data in-frame", () => {
+    const r = planCockpitReferenceAlign({});
+    if (!r.ok) throw new Error(r.reason);
+    expect(r.glass_panels.always_visible).toBe(true);
+    expect(r.glass_panels.real_data).toBe(true);
+    expect(r.glass_panels.fake_data).toBe(false);
+    expect(r.glass_panels.sources).toEqual(
+      ["cockpit_left_column", "cockpit_right_market"]);
+    expect(r.left_panels.every((p) => p.data_source === "cockpit_left_column")).toBe(true);
+    expect(r.right_panels.every((p) => p.data_source === "cockpit_right_market")).toBe(true);
+    expect(r.left_panels[0].metric_keys).toContain("knowledge_nodes");
+    expect(r.left_panels[1].metric_keys).toContain("mini_edges");
+    expect(r.right_panels[1].rows_en).toContain("My Stores");
+  });
   it("narrow screens stack panels, basic density thins wings", () => {
     const r = planCockpitReferenceAlign({ density: "basic", viewportWidth: 390 });
     if (!r.ok) throw new Error(r.reason);

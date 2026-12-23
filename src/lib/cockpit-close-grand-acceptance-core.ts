@@ -489,6 +489,21 @@ export function evaluateCockpitCloseGrandAcceptance(
     owner_share_of_platform_net: sameLedger.derived_allocation.owner_share_of_platform_net,
     owner_share_max: sameLedger.derived_allocation.owner_share_max,
     owner_last_smallest: sameLedger.derived_allocation.owner_last_smallest,
+    // Both-book evidence: grand face previously exposed only
+    // the same-ledger share, so renewal-book drift and the
+    // candidate-not-final marker were invisible here.
+    owner_share_summary: {
+      same_ledger_share: sameLedger.derived_allocation.owner_share_of_platform_net,
+      renewal_share: renewal.derived_allocation.owner_share_of_platform_net,
+      books_agree:
+        sameLedger.derived_allocation.owner_share_of_platform_net ===
+        renewal.derived_allocation.owner_share_of_platform_net,
+      owner_share_max: sameLedger.derived_allocation.owner_share_max,
+      owner_last_smallest: sameLedger.derived_allocation.owner_last_smallest,
+      shares_are_candidate_not_final:
+        sameLedger.derived_allocation.shares_are_candidate_not_final === true &&
+        renewal.derived_allocation.shares_are_candidate_not_final === true,
+    },
     pending: [...PENDING],
     checks,
     can_deploy: false,

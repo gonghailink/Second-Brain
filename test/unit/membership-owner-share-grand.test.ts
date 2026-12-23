@@ -21,4 +21,20 @@ describe("owner share grand direct 店主份额大总核直核 (price=null)", ()
     expect(() => client.validateCockpitCloseGrandAcceptance({ ...r, owner_share_max: 0.5 })).toThrow();
     expect(() => client.validateCockpitCloseGrandAcceptance({ ...r, owner_last_smallest: false })).toThrow();
   });
+  it("grand exposes both-book owner share summary with candidate marker", () => {
+    const b = buildCockpitBackends(fakeEnv()) as any;
+    const r = evaluateCockpitCloseGrandAcceptance(b, { today: "2026-12-23" }) as any;
+    expect(r.owner_share_summary).toEqual({
+      same_ledger_share: 0.1, renewal_share: 0.1, books_agree: true,
+      owner_share_max: 0.2, owner_last_smallest: true,
+      shares_are_candidate_not_final: true,
+    });
+    const rendered = client.renderCockpitCloseGrandAcceptance(r);
+    expect(rendered).toContain("双账店主份额一致");
+    expect(rendered).toContain("候选非定版");
+    expect(() => client.validateCockpitCloseGrandAcceptance({ ...r, owner_share_summary: { ...r.owner_share_summary, renewal_share: 0.19 } })).toThrow();
+    expect(() => client.validateCockpitCloseGrandAcceptance({ ...r, owner_share_summary: { ...r.owner_share_summary, shares_are_candidate_not_final: false } })).toThrow();
+    const { owner_share_summary, ...noSummary } = r;
+    expect(() => client.validateCockpitCloseGrandAcceptance(noSummary)).toThrow();
+  });
 });

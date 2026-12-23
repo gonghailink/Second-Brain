@@ -21,6 +21,7 @@ import { planTencentTierFusion, TENCENT_TIER_SWITCHES } from "./tencent-tier-fus
 import { planSellFunctionDataSecret } from "./sell-function-data-secret-core";
 import { planGroupQuota } from "./group-quota-core";
 import { planPriceAdjustment } from "./price-adjustment-core";
+import { planDataSourceTier } from "./data-source-tier-core";
 
 type Ctx = { session: CockpitSession };
 function ctxOf(args: unknown[]): Ctx {
@@ -899,6 +900,20 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
       price_adjustment: async (...args: unknown[]) => {
         ctxOf(args);
         return planPriceAdjustment();
+      },
+
+      // Data-source tiers (掌舵人 2026-12-23): medium brings
+      // its OWN sources (keys in user layer, bus data plane
+      // untouched — relieves the bus); advanced also gets our
+      // platform data over the bus. Read-only, price=null.
+      data_source_tier: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        if (session.role === "admin") return planDataSourceTier({ admin: true });
+        const v = await membershipCanUseMany(env, session, ["iot_connect", "data_interface"]);
+        return planDataSourceTier({
+          iot_connect: v["iot_connect"]?.allowed === true,
+          data_interface: v["data_interface"]?.allowed === true,
+        });
       },
 
       // Registration auto-provision skeleton: free repo on signup,

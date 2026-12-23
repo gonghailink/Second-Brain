@@ -45,6 +45,15 @@ import {
   loadStoredTierConfig,
   saveStoredTierConfig,
 } from "../lib/membership-tier-config-store";
+import {
+  handleFlexiblePricingAdminRoute,
+  FLEXIBLE_PRICING_ADMIN_PATH,
+  type FlexiblePricingAdminDeps,
+} from "../lib/membership-flexible-pricing-admin-core";
+import {
+  loadStoredFlexiblePricing,
+  saveStoredFlexiblePricing,
+} from "../lib/membership-flexible-pricing-store";
 import { verifyStripeWebhookSignature } from "../lib/stripe-webhook-verify";
 import { readBodyCapped } from "../lib/membership-firewall";
 import {
@@ -111,6 +120,26 @@ function tierConfigAdminDeps(cenv: CockpitEnv): TierConfigAdminDeps {
     loadConfig: () => loadStoredTierConfig(cenv.DB),
     saveConfig: (config, expectedVersion) =>
       saveStoredTierConfig(cenv.DB, config, expectedVersion),
+    resolveEffectiveSession: async (session) => {
+      const row = await cenv.DB.prepare(
+        `SELECT role, suspended, removed_at FROM users WHERE id = ? LIMIT 1`,
+      )
+        .bind(session.userId)
+        .first<{ role: string; suspended: number; removed_at: number | null }>();
+      return resolveTicketSession(session, row);
+    },
+  };
+}
+
+// Flexible pricing admin deps (灵活定价后台): stored config is the
+// single D1 row; save is version-conditional, corrupt row refuses
+// in the core and is never overwritten. Setting a price never
+// opens payment: price=null, purchasable=false, sellable=0.
+function flexiblePricingAdminDeps(cenv: CockpitEnv): FlexiblePricingAdminDeps {
+  return {
+    loadConfig: () => loadStoredFlexiblePricing(cenv.DB),
+    saveConfig: (config, expectedVersion) =>
+      saveStoredFlexiblePricing(cenv.DB, config, expectedVersion),
     resolveEffectiveSession: async (session) => {
       const row = await cenv.DB.prepare(
         `SELECT role, suspended, removed_at FROM users WHERE id = ? LIMIT 1`,
@@ -412,6 +441,30 @@ export async function handleCockpitRoutes(
           request,
           decision.session,
           tierConfigAdminDeps(cenv),
+        );
+      }
+      if (url.pathname === FLEXIBLE_PRICING_ADMIN_PATH) {
+        // Same state-changing admin road as tier values: same-origin
+        // JSON only before any D1 work, per-user brake, core
+        // re-checks the effective role. Setting a price never
+        // opens payment (price=null, sellable=0).
+        if (
+          request.method === "POST" &&
+          !isSameOriginJsonRequest(
+            request.headers.get("origin"),
+            url.origin,
+            request.headers.get("content-type"),
+          )
+        ) {
+          return jsonError(403, "cross_origin");
+        }
+        if (!cockpitApiLimiter.check(decision.session.userId, request.method)) {
+          return jsonError(429, "rate_limited");
+        }
+        return handleFlexiblePricingAdminRoute(
+          request,
+          decision.session,
+          flexiblePricingAdminDeps(cenv),
         );
       }
       if (url.pathname === "/cockpit/api/gw-ticket") {

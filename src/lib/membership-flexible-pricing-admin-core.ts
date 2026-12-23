@@ -1,0 +1,236 @@
+// Admin backend face for flexible pricing (灵活定价后台).
+//
+// 掌舵人 2026-12-23 16:16 价格灵活设置 + 16:30 改数值不发版.
+// The pricing core (adminSetPrice) and its D1 store landed with
+// no consumer at all — an admin had no route to actually set a
+// price, so 改数值不发版 held only in tests. This is the
+// mother-internal admin route behind them, same road as the
+// tier numeric config backend:
+//   GET  /cockpit/admin/api/membership/flexible-pricing  read
+//   POST /cockpit/admin/api/membership/flexible-pricing  set one
+// Admin-only (the /cockpit/admin gate already forbids members;
+// re-checked here on the effective users-row session). Actor
+// and timestamp are server-side — the client sends only
+// field/value/reason and an optional expected_version lock.
+// A corrupt stored row refuses 503 config_invalid and is never
+// overwritten. Setting a price never opens payment:
+// price=null, purchasable=false, sellable=0 until the reserved
+// payment opening.
+import type { CockpitSession } from "./cockpit-gate-core";
+import { readBodyCapped } from "./membership-firewall";
+import {
+  adminSetPrice,
+  defaultFlexiblePricing,
+  validateFlexiblePricingConfig,
+  type FlexiblePricingConfig,
+} from "./flexible-pricing-core";
+
+export const FLEXIBLE_PRICING_ADMIN_PATH =
+  "/cockpit/admin/api/membership/flexible-pricing";
+
+export interface FlexiblePricingAdminDeps {
+  /** Stored config, or null when never set (defaults apply). */
+  loadConfig: () => Promise<FlexiblePricingConfig | null>;
+  saveConfig: (
+    config: FlexiblePricingConfig,
+    expectedVersion?: number,
+  ) => Promise<void>;
+  /** Server clock for the audit timestamp; injectable for tests. */
+  now?: () => string;
+  /** Re-read account row (role from row, not login snapshot). */
+  resolveEffectiveSession?: (
+    session: CockpitSession,
+  ) => Promise<CockpitSession | null>;
+}
+
+const MAX_BODY_BYTES = 16384;
+
+const REASON_ZH: Record<string, string> = {
+  unauthorized: "未登录，不能修改价格",
+  admin_only: "只有管理员能修改价格",
+  method_not_allowed: "请求方法不对",
+  config_unavailable: "价格配置暂时读不到，未作修改",
+  config_invalid: "价格配置已损坏，拒绝覆盖，请先核查",
+  body_too_large: "提交内容太大",
+  body_invalid: "提交内容格式不对",
+  version_conflict: "配置版本已变化，请刷新后重试",
+  config_save_failed: "价格保存失败，未生效",
+  input_invalid: "提交内容不完整",
+  audit_attribution_required: "改动必须留痕，署名和理由不能为空",
+  audit_time_invalid: "改动时间不对",
+  unknown_field: "字段不存在，不能修改",
+  invalid_price: "价格数值不合法",
+  invalid_term_discount: "时效折扣数值不合法",
+  invalid_coefficient: "地区系数数值不合法",
+  free_tier_fixed_zero: "免费档月价固定为零，不能修改",
+  monthly_fixed_one: "月付付1用1固定，不能修改",
+  price_unchanged: "数值未变化，不重复留痕",
+  tier_price_monotonicity_broken: "高档月价不能低于低档",
+  term_discount_monotonicity_broken: "长周期每用月不能比短周期贵",
+  region_coefficient_monotonicity_broken: "低收入地区系数不能高于发达地区",
+  clock_unavailable: "服务器时间暂时读不到，未作修改",
+  session_unavailable: "账号信息暂时读不到，未作修改",
+};
+function json(status: number, body: unknown): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: {
+      "content-type": "application/json",
+      "cache-control": "private, no-store",
+    },
+  });
+}
+function fail(status: number, reason: string, extra: object = {}): Response {
+  return json(status, {
+    ok: false, reason,
+    reason_zh: REASON_ZH[reason] ?? "价格修改被拒绝",
+    price: null, purchasable: false, sellable: 0,
+    ...extra,
+  });
+}
+
+function face(config: FlexiblePricingConfig, source: "default" | "stored") {
+  const priced = (["entry", "medium", "advanced"] as const)
+    .filter((t) => config.tier_monthly_cents[t] !== null).length;
+  return {
+    ok: true,
+    source,
+    config,
+    config_version: config.version,
+    summary_zh: priced === 0
+      ? "四档价格待定，改数值不发版，未开售"
+      : `已定价${priced}档，改数值不发版，未开售`,
+    price: null,
+    purchasable: false,
+    sellable: 0,
+  };
+}
+
+// Server clock is server-generated, never client input: a
+// throwing/garbage clock is a server fault (503), never a
+// client 400 blaming the admin. Same road as tier-config.
+function serverNow(deps: FlexiblePricingAdminDeps): string | null {
+  let at: unknown;
+  try {
+    at = deps.now ? deps.now() : new Date().toISOString();
+  } catch {
+    return null;
+  }
+  if (typeof at !== "string" || !at || at !== at.trim()) return null;
+  return at;
+}
+
+export async function handleFlexiblePricingAdminRoute(
+  request: Request,
+  session: CockpitSession | null,
+  deps: FlexiblePricingAdminDeps,
+): Promise<Response> {
+  if (!session) return fail(401, "unauthorized");
+  let effective: CockpitSession | null;
+  try {
+    effective = deps.resolveEffectiveSession
+      ? await deps.resolveEffectiveSession(session)
+      : session;
+  } catch {
+    return fail(503, "session_unavailable");
+  }
+  if (!effective) return fail(401, "unauthorized");
+  if (effective.role !== "admin") return fail(403, "admin_only");
+  if (request.method !== "GET" && request.method !== "POST") {
+    return fail(405, "method_not_allowed");
+  }
+
+  let stored: FlexiblePricingConfig | null;
+  try {
+    stored = await deps.loadConfig();
+  } catch (e) {
+    // Corrupt row is damaged, not temporarily unreadable:
+    // name it so the admin核查 instead of retrying; never
+    // overwritten either way.
+    return e instanceof Error &&
+        e.message === "flexible_pricing_stored_invalid"
+      ? fail(503, "config_invalid")
+      : fail(503, "config_unavailable");
+  }
+  const source = stored === null ? "default" : "stored";
+  const config = stored ?? defaultFlexiblePricing();
+  if (!validateFlexiblePricingConfig(config).ok) {
+    return fail(503, "config_invalid");
+  }
+  if (request.method === "GET") return json(200, face(config, source));
+
+  const raw = await readBodyCapped(request, MAX_BODY_BYTES);
+  if (raw === null) return fail(413, "body_too_large");
+  let body: unknown;
+  try {
+    body = JSON.parse(raw);
+  } catch {
+    return fail(400, "body_invalid");
+  }
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return fail(400, "body_invalid");
+  }
+  const bb = body as Record<string, unknown>;
+  const keys = Object.keys(bb);
+  const allowed = ["field", "value", "reason", "expected_version"];
+  if (keys.some((k) => !allowed.includes(k)) ||
+      !["field", "value", "reason"].every((k) => keys.includes(k)) ||
+      typeof bb.field !== "string" ||
+      typeof bb.reason !== "string" ||
+      (bb.value !== null && typeof bb.value !== "number") ||
+      (bb.expected_version !== undefined &&
+        (!Number.isSafeInteger(bb.expected_version) ||
+          (bb.expected_version as number) < 0))) {
+    return fail(400, "body_invalid");
+  }
+  if (bb.expected_version !== undefined &&
+      bb.expected_version !== config.version) {
+    return fail(409, "version_conflict", { config_version: config.version });
+  }
+  const at = serverNow(deps);
+  if (at === null) return fail(503, "clock_unavailable");
+  const applied = adminSetPrice(config, {
+    actor_is_admin: true,
+    actor: effective.userId,
+    field: bb.field,
+    price_cents: bb.value as number | null,
+    at,
+    reason: bb.reason,
+  });
+  if (!applied.ok) {
+    return applied.reason === "audit_time_invalid"
+      ? fail(503, "clock_unavailable")
+      : fail(400, applied.reason);
+  }
+  try {
+    await deps.saveConfig(applied.config, config.version);
+  } catch (e) {
+    if (e instanceof Error &&
+        e.message === "flexible_pricing_version_race") {
+      let configVersion: number | undefined;
+      try {
+        const current = await deps.loadConfig();
+        if (current && Number.isSafeInteger(current.version)) {
+          configVersion = current.version;
+        }
+      } catch { /* keep the 409, version unknown */ }
+      return fail(409, "version_conflict",
+        configVersion === undefined ? {} : { config_version: configVersion });
+    }
+    return fail(503, "config_save_failed");
+  }
+  // Read-back acceptance: a resolving save is not proof it
+  // landed; require the stored config byte-equal to the
+  // applied one before saying 已生效.
+  let landed: FlexiblePricingConfig | null;
+  try {
+    landed = await deps.loadConfig();
+  } catch {
+    return fail(503, "config_save_failed");
+  }
+  if (!landed || !validateFlexiblePricingConfig(landed).ok ||
+      JSON.stringify(landed) !== JSON.stringify(applied.config)) {
+    return fail(503, "config_save_failed");
+  }
+  return json(200, face(applied.config, "stored"));
+}

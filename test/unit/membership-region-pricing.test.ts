@@ -62,6 +62,6 @@ describe("region pricing tiers (income-level, price=null)", () => {
     ]) expect(() => client.validateRegionPricing(bad)).toThrow("bad_region_pricing_response");
     const page = readFileSync("public/index.html", "utf8");
     expect(page).toContain('id="cockpit-membership-region-pricing"');
-    expect(page).toContain('<script src="js/membership-region-pricing.js"></script>');
+    expect(page).toContain('<script src="js/membership-region-pricing.js" defer></script>');
   });
 });

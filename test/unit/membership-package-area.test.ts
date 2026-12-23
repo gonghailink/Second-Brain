@@ -125,7 +125,7 @@ describe("membership package area frontend-backend", () => {
     const html = readFileSync("public/index.html", "utf8");
     expect(html).toContain('id="cockpit-membership-packages"');
     expect(html).toContain('id="cockpit-membership-packages-msg"');
-    expect(html).toContain('<script src="js/membership-package-area.js"></script>');
+    expect(html).toContain('<script src="js/membership-package-area.js" defer></script>');
     const js = readFileSync("public/js/membership-package-area.js", "utf8");
     expect(js).toContain('getElementById("cockpit-membership-packages")');
     expect(js).toContain("mount(host,");

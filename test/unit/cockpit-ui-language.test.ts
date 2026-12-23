@@ -53,3 +53,72 @@ describe("nine-language core dictionary", () => {
     }
   });
 });
+
+describe("offline sync english default (client i18n.js executed)", () => {
+  async function boot(opts: {
+    stored?: string | null;
+    storageThrows?: boolean;
+    browserLanguage?: string;
+  }) {
+    const fs = await import("node:fs");
+    const vm = await import("node:vm");
+    const src = fs.readFileSync("public/js/i18n.js", "utf8");
+    // Offline by construction: no fetch/XHR anywhere in the script,
+    // so the default resolves synchronously with zero network.
+    expect(src).not.toMatch(/\bfetch\s*\(/);
+    expect(src).not.toContain("XMLHttpRequest");
+    const store: Record<string, string> = {};
+    if (opts.stored != null) store["sb-locale"] = opts.stored;
+    const sandbox: Record<string, unknown> = {
+      console,
+      navigator: { language: opts.browserLanguage ?? "zh-CN", onLine: false },
+      document: { documentElement: {} as Record<string, string> },
+      localStorage: opts.storageThrows
+        ? {
+            getItem() { throw new Error("private mode"); },
+            setItem() { throw new Error("private mode"); },
+          }
+        : {
+            getItem: (k: string) => store[k] ?? null,
+            setItem: (k: string, v: string) => { store[k] = v; },
+          },
+    };
+    vm.createContext(sandbox);
+    vm.runInContext(src, sandbox);
+    return { sandbox, store };
+  }
+
+  it("no stored choice + Chinese browser + offline = English, synchronously", async () => {
+    const { sandbox, store } = await boot({});
+    const init = sandbox.initI18n as () => string;
+    const get = sandbox.getLocale as () => string;
+    const t = sandbox.t as (k: string) => string;
+    // Synchronous: plain string back, never a promise to await.
+    const result: unknown = init();
+    expect(typeof result).toBe("string");
+    expect(result).toBe("en");
+    expect(get()).toBe("en");
+    expect(store["sb-locale"]).toBe("en");
+    const doc = sandbox.document as { documentElement: { lang?: string } };
+    expect(doc.documentElement.lang).toBe("en");
+    expect(t("nav.home")).toBe("Home");
+  });
+
+  it("invalid stored value falls back to English offline", async () => {
+    const { sandbox, store } = await boot({ stored: "xx" });
+    expect((sandbox.initI18n as () => string)()).toBe("en");
+    expect(store["sb-locale"]).toBe("en");
+  });
+
+  it("storage unavailable (private mode) still defaults English, no throw", async () => {
+    const { sandbox } = await boot({ storageThrows: true });
+    expect(() => (sandbox.initI18n as () => string)()).not.toThrow();
+    expect((sandbox.getLocale as () => string)()).toBe("en");
+  });
+
+  it("stored choice still wins offline (sync read, no network)", async () => {
+    const { sandbox } = await boot({ stored: "zh" });
+    expect((sandbox.initI18n as () => string)()).toBe("zh");
+    expect((sandbox.getLocale as () => string)()).toBe("zh");
+  });
+});

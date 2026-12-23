@@ -22,8 +22,8 @@ describe("cockpit offline", () => {
     expect(m![0]).toContain("hidden");
     expect(m![0]).toContain('role="status"');
     expect(m![0]).toContain('aria-live="polite"');
-    expect(html).toContain("离线");
-    expect(html).toContain("可能不是最新");
+    expect(html).toContain("Offline");
+    expect(html).toContain("may not be up to date");
   });
 
   it("offline script is loaded deferred exactly once", () => {

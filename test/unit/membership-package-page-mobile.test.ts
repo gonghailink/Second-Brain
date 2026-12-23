@@ -30,6 +30,6 @@ describe("package page mobile", () => {
   });
   it("render still fail-closed price=null disabled CTA", () => {
     expect(js).toContain("r.price !== null");
-    expect(js).toContain("<button disabled>");
+    expect(js).toContain("<button disabled aria-label=");
   });
 });

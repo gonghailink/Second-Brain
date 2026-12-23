@@ -261,9 +261,13 @@
         ? "数值配置无效，暂不显示数值"
         : esc(c.quota_line_zh);
       var bandLine = band;
+      // Card CTA identity, same rule as addon rows: three paid
+      // cards share the 价格待定 label, so the button aria-label
+      // names its tier or a screen reader cannot tell them apart.
       return '<div class="package-card" data-tier="' + esc(c.tier) + '" data-screenshot-card="' + esc(c.tier) + '"><h4>' + esc(c.label_zh) + " " + badges +
         "</h4><div>" + esc(c.audience_line_zh) + "</div><div>" + quotaLine + "</div><div>" + bandLine +
-        "</div><ul>" + items + '</ul><button disabled>' + esc(c.cta.label_zh) + "</button></div>";
+        "</div><ul>" + items + '</ul><button disabled aria-label="' +
+        esc(c.label_zh + " " + c.cta.label_zh) + '">' + esc(c.cta.label_zh) + "</button></div>";
     }).join("");
     // Heading carries the validated count; each row/button is
     // identified by sku + label so shop and ads never render as

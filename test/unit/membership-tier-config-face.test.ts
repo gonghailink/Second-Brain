@@ -282,6 +282,9 @@ describe("tier config face field-level configured summary", () => {
     const badFace = planTierConfigFace(tampered) as any;
     expect(badFace.configured_field_types).toBeNull();
     expect(badFace.editable_fields[1].configured_tier_count).toBeNull();
+  });
+});
+
 describe("tier config frontend audience exact per tier", () => {
   it("renders exact audiences and refuses swapped/padded/wrong audience fail-closed", () => {
     const r = planTierConfigFace() as any;

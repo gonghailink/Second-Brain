@@ -48,21 +48,23 @@ describe("membership order history frontend", () => {
     ], 1_767_000_100_000);
     expect(html).toContain("数据售卖");
     expect(html).toContain("待支付");
-    expect(html).toContain("过期");
+    expect(html).toContain("支付截止");
     expect(html).toContain("矩阵社交");
     expect(html).toContain("已取消");
     expect(html).toContain("价格待定");
     expect(html).toContain("ord-1");
   });
 
-  it("empty history renders 暂无订单, unknown status shown raw-escaped", () => {
+  it("empty history renders 暂无订单, unknown sku/status zh placeholder not raw", () => {
     expect(client.renderOrders([])).toContain("暂无订单");
     const html = client.renderOrders([
-      order({ status: "<script>", sku: "<b>x</b>" }),
+      order({ status: "<script>", sku: "<b>x</b>", feature_key: "<b>x</b>" }),
     ]);
     expect(html).not.toContain("<script>");
-    expect(html).toContain("&lt;script&gt;");
+    expect(html).not.toContain("&lt;script&gt;");
     expect(html).not.toContain("<b>x</b>");
+    expect(html).toContain("未知功能");
+    expect(html).toContain("状态待确认");
   });
 
   it("malformed payload refused whole (fail-closed)", async () => {
@@ -90,8 +92,10 @@ describe("membership order history frontend", () => {
       throw new Error("down");
     });
     expect(r).toBeNull();
-    expect(el.innerHTML).toContain("fail-closed");
-    expect(msg.textContent).toContain("down");
+    expect(el.innerHTML).toContain("订单历史加载失败");
+    expect(el.innerHTML).not.toContain("fail-closed");
+    expect(msg.textContent).toContain("请稍后重试");
+    expect(msg.textContent).not.toContain("down");
   });
 
   it("index.html wires orders host + script inside membership section", () => {
@@ -259,5 +263,38 @@ describe("membership order history frontend", () => {
     const bad = (result: unknown) => async () => ({ ok: true, json: async () => ({ ok: true, result }) });
     await expect(client.callMyOrders(bad({ ok: true, orders: [order()], price: 100 }))).rejects.toThrow("bad_my_orders_response");
     await expect(client.callMyOrders(bad({ ok: true, orders: [order({ sku: "", feature_key: "" })], price: null }))).rejects.toThrow("bad_my_orders_response");
+  });
+});
+
+describe("order chinese UI no raw english leak", () => {
+  it("unknown sku/status render zh placeholders, no raw english", () => {
+    const html = client.renderOrders([
+      order({ sku: "future_feature_x", feature_key: "future_feature_x", status: "weird_state" }),
+    ]);
+    expect(html).toContain("未知功能");
+    expect(html).toContain("状态待确认");
+    expect(html).not.toContain("future_feature_x");
+    expect(html).not.toContain("weird_state");
+  });
+
+  it("row labels order id and payment deadline in zh", () => {
+    const html = client.renderOrders([order()], 1_767_000_100_000);
+    expect(html).toContain("订单号 ord-1");
+    expect(html).toContain("支付截止");
+    expect(html).toContain("下单 ");
+  });
+
+  it("mount failure shows zh message, no english error code", async () => {
+    const el = { innerHTML: "" };
+    const msg = { textContent: "" };
+    const r = await client.mount(el, msg, async () => {
+      throw new Error("down");
+    });
+    expect(r).toBeNull();
+    expect(el.innerHTML).toContain("订单历史加载失败");
+    expect(el.innerHTML).not.toContain("fail-closed");
+    expect(msg.textContent).toContain("请稍后重试");
+    expect(msg.textContent).not.toContain("down");
+    expect(msg.textContent).not.toContain("fail-closed");
   });
 });

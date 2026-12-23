@@ -10,7 +10,7 @@
 (function () {
   "use strict";
   var FEATURE_ZH = {
-    matrix_social: "矩阵社交",
+    matrix_social: "矩阵社交群聊",
     data_sale: "数据售卖",
     byo_key_ai: "自带Key AI",
     platform_compute: "平台算力",
@@ -33,6 +33,16 @@
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;");
+  }
+  // User-facing errors stay zh: internal codes / network text
+  // never leak raw english to the member (fail-closed semantics
+  // unchanged, only the wording is human).
+  function zhError(e) {
+    var m = e && e.message ? String(e.message) : "";
+    if (m === "bad_my_orders_response" || m === "bad_cancel_order_response")
+      return "订单数据异常，已拦截显示，请稍后重试";
+    if (/[\u4e00-\u9fff]/.test(m)) return m.slice(0, 120);
+    return "网络或服务异常，请稍后重试";
   }
   function fmtTime(ms) {
     var n = Number(ms);
@@ -129,7 +139,7 @@
       return '<div class="row"><span>暂无订单</span></div>';
     return orders
       .map(function (o) {
-        var label = FEATURE_ZH[o.sku] || FEATURE_ZH[o.feature_key] || o.sku || o.feature_key;
+        var label = FEATURE_ZH[o.sku] || FEATURE_ZH[o.feature_key] || "未知功能";
         // Pending past its TTL is stale until the admin expiry
         // sweep runs; never keep showing 待支付 for it. Cancel
         // stays offered (backend still accepts own pending).
@@ -139,19 +149,19 @@
           Number(o.pending_expires_at) <= now;
         var status = stalePending
           ? "已到期"
-          : STATUS_ZH[o.status] || o.status;
+          : STATUS_ZH[o.status] || "状态待确认";
         var extra =
           o.status === "pending" && o.pending_expires_at
             ? stalePending
               ? " · 已到期，等待系统过期处理"
-              : " · 过期 " + fmtTime(o.pending_expires_at)
+              : " · 支付截止 " + fmtTime(o.pending_expires_at)
             : "";
         return (
           '<div class="row"><span>' +
           esc(label) +
-          ' <span class="digest-note">' +
+          ' <span class="digest-note">订单号 ' +
           esc(o.order_id) +
-          "</span></span><span>" +
+          "</span></span><span>下单 " +
           esc(fmtTime(o.created_at)) +
           esc(extra) +
           ' <span class="badge ' +
@@ -202,7 +212,7 @@
         } catch (e) {
           btn.disabled = false;
           if (msgEl)
-            msgEl.textContent = "取消失败 fail-closed：" + e.message;
+            msgEl.textContent = "取消失败：" + zhError(e);
         }
       });
     }
@@ -212,8 +222,8 @@
       return r;
     } catch (e) {
       el.innerHTML =
-        '<div class="row"><span>订单历史加载失败（fail-closed）</span></div>';
-      if (msgEl) msgEl.textContent = "契约失败 fail-closed：" + e.message;
+        '<div class="row"><span>订单历史加载失败，请稍后重试</span></div>';
+      if (msgEl) msgEl.textContent = "订单加载失败：" + zhError(e);
       return null;
     }
   }

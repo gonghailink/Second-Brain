@@ -113,6 +113,8 @@
       // bundled or free: sku/label pinned, included_in_tiers
       // must stay empty or the page lies about the charge.
       if (!x || x.sku !== ADDONS[j][0] || x.label_zh !== ADDONS[j][1] ||
+          x.switch_kind !== "merchant_paid" ||
+          x.note_zh !== "商家开关单独开通 · 另外收费 · 价格待定 · 普通用户可买商品，不能开店打广告" ||
           x.extra_charge !== true || x.price !== null || x.purchasable !== false ||
           !Array.isArray(x.included_in_tiers) || x.included_in_tiers.length !== 0) bad();
     });
@@ -150,7 +152,7 @@
         " · 价格待定</div><ul>" + items + '</ul><button disabled>' + esc(c.cta.label_zh) + "</button></div>";
     }).join("");
     var addons = r.addons.map(function (x) {
-      return '<div class="row"><span>' + esc(x.label_zh) + "</span><span>另外收费 · 价格待定</span></div>";
+      return '<div class="row"><span>' + esc(x.label_zh) + "</span><span>" + esc(x.note_zh) + "</span></div>";
     }).join("");
     return '<div class="package-page" data-screenshot="membership-package-page" data-screenshot-ready="true"><h3>套餐</h3><div>' + esc(r.summary_zh) +
       (r.config_valid === false ? "（" + esc(r.config_invalid_reason_zh) + "）" : "") + "</div>" + cards + addons + "</div>";

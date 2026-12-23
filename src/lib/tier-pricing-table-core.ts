@@ -97,9 +97,13 @@ export function planTierPricingTable() {
     // 最新四档 (2026-12-23 15:34-16:04): 免费/入门/中级/高级,
     // 功能超集, 数据选择性单买; 上方 tiers 为旧三档兼容面.
     four_tiers: planPackageFourTier(),
+    // Merchant switches opened independently, extra on top of
+    // any tier (掌舵人: 普通用户可以购买商品, 但不能打广告和
+    // 开店). Note travels with the addon so every face renders
+    // the same words; price stays null until payment opens.
     addons: [
-      { sku: "virtual_shop", label_zh: "虚拟世界店铺", extra_charge: true, included_in_tiers: [] as string[], price: null, purchasable: false },
-      { sku: "virtual_ads", label_zh: "广告位", extra_charge: true, included_in_tiers: [] as string[], price: null, purchasable: false },
+      { sku: "virtual_shop", label_zh: "虚拟世界店铺", switch_kind: "merchant_paid", note_zh: "商家开关单独开通 · 另外收费 · 价格待定 · 普通用户可买商品，不能开店打广告", extra_charge: true, included_in_tiers: [] as string[], price: null, purchasable: false },
+      { sku: "virtual_ads", label_zh: "广告位", switch_kind: "merchant_paid", note_zh: "商家开关单独开通 · 另外收费 · 价格待定 · 普通用户可买商品，不能开店打广告", extra_charge: true, included_in_tiers: [] as string[], price: null, purchasable: false },
     ],
     price: null,
     purchasable: false,

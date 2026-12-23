@@ -60,6 +60,20 @@ describe("membership package close 套餐收尾总核", () => {
     g[6].months[23].deferred_end_units = 0;
     expect(evaluatePackageClose(...(g as any)).aligned).toBe(false);
   });
+  it("renewal month-recognized / refund-step / churn drift fails close", () => {
+    const f = faces();
+    f[6].months = f[6].months.map((m: any) => ({ ...m }));
+    f[6].months[4].recognized_month_units += 3; // cum untouched, identity intact
+    expect(evaluatePackageClose(...(f as any)).aligned).toBe(false);
+    const g = faces();
+    g[6].months = g[6].months.map((m: any) => ({ ...m }));
+    // refund arrives early in two steps, identity kept via deferred
+    g[6].months[16].cum_refunded_units += 2.5; g[6].months[16].deferred_end_units -= 2.5;
+    expect(evaluatePackageClose(...(g as any)).aligned).toBe(false);
+    const k = faces();
+    k[6].totals = { ...k[6].totals, churned_subscribers: 0 };
+    expect(evaluatePackageClose(...(k as any)).aligned).toBe(false);
+  });
   it("garbage throws", () => {
     expect(() => evaluatePackageClose(null, null, null, null, null, null, null)).toThrow();
   });

@@ -8,7 +8,7 @@
 // revenue-renewal-ledger (续费总核: 24个月两周期逐月, 续费
 // 现金只来自续费者锁价, 流失停确认 — landed outside this
 // close, so renewal drift never failed it; renewal check is
-// deep per-row, not face-value accepted): every
+// deep per-row incl month-delta/refund-step/churn, not face-value accepted): every
 // face aligned/accepted, pending identical (final price /
 // payment / deployment stay 掌舵人 reserved), cost never
 // exposed, future money never earned. Drift aligned=false.
@@ -63,7 +63,25 @@ export function evaluatePackageClose(total: unknown, term: unknown, revFinal: un
         if (Math.abs(m.cum_cash_units - (m.cum_recognized_units + m.deferred_end_units + m.cum_refunded_units)) > 1e-3) return false;
         if (m.deferred_end_units < 0 || m.recognized_month_units < 0) return false;
         if (i > 0 && (m.cum_recognized_units < ms[i - 1].cum_recognized_units - 1e-9 || m.cum_refunded_units < ms[i - 1].cum_refunded_units - 1e-9)) return false;
+        // month recognised must equal the cumulative delta, so
+        // inflating a single month while cum stays put fails
+        const prevCum = i > 0 ? ms[i - 1].cum_recognized_units : 0;
+        if (Math.abs(m.recognized_month_units - (m.cum_recognized_units - prevCum)) > 1e-3) return false;
       }
+      // cash flat through cycle 1, one renewal jump at 13
+      if (!ms.slice(0, 12).every((m: any) => m.cum_cash_units === ms[0].cum_cash_units)) return false;
+      // refund is a single step inside cycle 2 (unearned
+      // deferred returned at once), never gradual/early split
+      const refundSteps = ms.filter((m: any, i: number) => m.cum_refunded_units - (i > 0 ? ms[i - 1].cum_refunded_units : 0) > 1e-9);
+      if (refundSteps.length > 1 || (refundSteps.length === 1 && refundSteps[0].month < 13)) return false;
+      // churn reconciles: month-12 recognised pins subscribers
+      // (pay10/use12), renewal jump pins renewers, difference
+      // must equal totals.churned_subscribers
+      const subs = (ms[11].recognized_month_units * 12) / 10;
+      const renewers = (ms[12].cum_cash_units - ms[11].cum_cash_units) / 10;
+      if (!Number.isInteger(Math.round(subs)) || Math.abs(subs - Math.round(subs)) > 1e-3) return false;
+      if (Math.abs(renewers - Math.round(renewers)) > 1e-3) return false;
+      if (h.totals.churned_subscribers !== Math.round(subs) - Math.round(renewers)) return false;
       const t = h.totals;
       return ms[11].deferred_end_units === 0 && ms[23].deferred_end_units === 0
         && ms[12].cum_cash_units > ms[11].cum_cash_units

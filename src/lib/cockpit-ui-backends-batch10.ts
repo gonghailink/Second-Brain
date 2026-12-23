@@ -15,6 +15,7 @@ import { planTierAccess } from "./tier-access-core";
 import { planStorageStickiness } from "./storage-stickiness-core";
 import { planPriceAnchor } from "./price-anchor-core";
 import { planVirtualShopAds, planMerchantGrant, merchantFeatureOfSku } from "./virtual-shop-ads-core";
+import { decideShopAdsAction, validateShopAdsSplit } from "./shop-ads-switch-gate-core";
 import { planMatrixGroupChat } from "./matrix-group-chat-core";
 import { planTierPricingTable } from "./tier-pricing-table-core";
 import { planTierConfigFace } from "./membership-tier-config-face-core";
@@ -401,6 +402,43 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
     const row = results?.[0];
     return row ? { row, payload: parsePayload(row.payload) } : null;
   }
+
+  async function shopAdsAction(action: "open_shop" | "place_ad", args: unknown[]) {
+    const { session } = ctxOf(args);
+    const id = str(args[0], 80);
+    if (!id) return { ok: false, reason: action === "open_shop" ? "invalid_shop_id" : "invalid_ad_id", price: null };
+    const cfg = await db.prepare(
+      `SELECT payload FROM admin_events WHERE event = 'shop_ads_split_set' ORDER BY created_at DESC, rowid DESC LIMIT 1`,
+    ).first<{ payload: string }>();
+    const split = cfg ? parsePayload(cfg.payload) : undefined;
+    const v = await membershipCanUseMany(env, session, ["virtual_shop", "virtual_ads"]);
+    const decision = decideShopAdsAction({
+      action, role: session.role, split,
+      entitlements: {
+        virtual_shop: v["virtual_shop"]?.allowed === true,
+        virtual_ads: v["virtual_ads"]?.allowed === true,
+      },
+    });
+    if (!decision.allowed) {
+      return { ok: false, reason: decision.reason, feature: decision.feature ?? null, extra_fee: true, platform_share_pct: decision.platform_share_pct, price: null, purchasable: false };
+    }
+    const event = action === "open_shop" ? "virtual_shop_opened" : "virtual_ad_placed";
+    const key = action === "open_shop" ? "shop_id" : "ad_id";
+    const rows = await db.prepare(
+      `SELECT payload FROM admin_events WHERE actor_id = ? AND event = ?`,
+    ).bind(session.userId, event).all<{ payload: string }>();
+    for (const r of rows.results ?? []) {
+      if (parsePayload(r.payload)[key] === id) {
+        return { ok: true, duplicate: true, [key]: id, feature: decision.feature, extra_fee: true, platform_share_pct: decision.platform_share_pct, merchant_share_pct: decision.merchant_share_pct, price: null, purchasable: false };
+      }
+    }
+    const eventId = await writeEvent(session.userId, session.userId, "", event, {
+      [key]: id, feature: decision.feature, extra_fee: true,
+      platform_share_pct: decision.platform_share_pct, price: null,
+    });
+    return { ok: true, [key]: id, event_id: eventId, feature: decision.feature, extra_fee: true, platform_share_pct: decision.platform_share_pct, merchant_share_pct: decision.merchant_share_pct, price: null, purchasable: false };
+  }
+
 
   return {
     "membership-switch": {
@@ -1449,6 +1487,24 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
             virtual_ads: v["virtual_ads"]?.allowed === true,
           },
         });
+      },
+
+      // Shop/ads switch enforcement (掌舵人 2026-12-23: 店铺
+      // 广告额外付费开关, 基础免费不含, 开通才可用, 分成
+      // 60-70数值配置): open_shop/place_ad check the extra-fee
+      // entitlement before any ledger write; denied writes
+      // nothing. Split band from the latest admin config event
+      // (absent = 60/70 defaults, corrupt fails closed).
+      // Same shop_id/ad_id replay is idempotent. price=null.
+      open_shop: async (...args: unknown[]) => shopAdsAction("open_shop", args),
+      place_ad: async (...args: unknown[]) => shopAdsAction("place_ad", args),
+      set_shop_ads_split: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        if (session.role !== "admin") return { ok: false, reason: "admin_only", price: null };
+        const split = validateShopAdsSplit({ low: args[0], high: args[1] });
+        if (!split) return { ok: false, reason: "shop_ads_split_invalid", price: null };
+        const eventId = await writeEvent(session.userId, session.userId, "", "shop_ads_split_set", { ...split, price: null });
+        return { ok: true, event_id: eventId, platform_share_pct: split, price: null, purchasable: false };
       },
 
       // Three-tier access (掌舵人 2026-12-23): 普通无数据接口,

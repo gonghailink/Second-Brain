@@ -54,7 +54,7 @@ export function evaluateRevenueTrueClose(input: RevenueTrueCloseInput) {
   if (!input || typeof input !== "object" || !Array.isArray(input.addon_rows)) bad();
   const agentShare = input.agent_channel_share_of_recognized;
   const platformPct = input.platform_share_of_agent_pct;
-  if (typeof agentShare !== "number" || !Number.isFinite(agentShare) || agentShare <= 0 || agentShare > 1) bad();
+  if (typeof agentShare !== "number" || !Number.isFinite(agentShare) || agentShare < 0 || agentShare > 1) bad();
   if (typeof platformPct !== "number" || !Number.isFinite(platformPct) || platformPct < 0 || platformPct > 100) bad();
   const shares = input.allocation_shares ?? planRevenueFuel().candidate_shares;
   for (const v of [shares.running_costs, shares.development_token, shares.survival_reserve, shares.owner_living_small_share, shares.cashout]) {
@@ -135,6 +135,8 @@ export function evaluateRevenueTrueClose(input: RevenueTrueCloseInput) {
       agent_channel_recognized_units: round4(derived.agent_channel_recognized_units),
       platform_from_agent_units: round4(derived.platform_from_agent_units),
       agent_share_units: round4(derived.agent_share_units),
+      direct_only_no_agent_split: agentShare === 0,
+      platform_share_of_agent_pct: agentShare === 0 ? null : platformPct,
       platform_net_units: alloc.platform_net_units,
       running_cost_units: round4(derived.running_cost_units),
       development_units: round4(derived.development_units),

@@ -60,7 +60,7 @@ export function evaluateRevenueRenewalLedger(input: RevenueRenewalLedgerInput) {
   if (!Number.isInteger(renewers) || renewers < 0 || renewers > subs) bad();
   const agentShare = input.agent_channel_share_of_recognized;
   const platformPct = input.platform_share_of_agent_pct;
-  if (typeof agentShare !== "number" || !Number.isFinite(agentShare) || agentShare <= 0 || agentShare > 1) bad();
+  if (typeof agentShare !== "number" || !Number.isFinite(agentShare) || agentShare < 0 || agentShare > 1) bad();
   if (typeof platformPct !== "number" || !Number.isFinite(platformPct) || platformPct < 0 || platformPct > 100) bad();
   let refunders = 0;
   let refundAt = 0;
@@ -182,6 +182,8 @@ export function evaluateRevenueRenewalLedger(input: RevenueRenewalLedgerInput) {
       agent_channel_recognized_units: round4(derived.agent_channel_recognized_units),
       platform_from_agent_units: round4(derived.platform_from_agent_units),
       agent_share_units: round4(derived.agent_share_units),
+      direct_only_no_agent_split: agentShare === 0,
+      platform_share_of_agent_pct: agentShare === 0 ? null : platformPct,
       running_cost_units: round4(derived.running_cost_units),
       development_units: round4(derived.development_units),
       survival_reserve_units: round4(derived.survival_reserve_units),

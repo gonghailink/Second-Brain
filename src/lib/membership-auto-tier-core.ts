@@ -368,6 +368,25 @@ export function planAutoTier(input: {
       : input.event === "refund"
         ? order_ref !== null ? "refund_linked" : "refund_unlinked"
         : "none";
+  // Pending face: a dated downgrade's tier/quota above already
+  // read as the target, but the already-paid term is honoured
+  // until effective_at — a consumer applying tier immediately
+  // strips paid entitlement early. Derive pending state, the
+  // tier effective now, and whole days until effectiveness
+  // in-core. Undated downgrade scheduling is honestly unknown
+  // (null); every other event takes effect immediately.
+  const tier_change_pending: boolean | null =
+    input.event !== "downgrade" ? false
+    : effective_at === null || now_at === null ? null
+    : effective_at > now_at;
+  const tier_effective_now: PackageFourTierName | null =
+    tier_change_pending === null ? null
+    : tier_change_pending ? (input.currentTier as PackageFourTierName)
+    : next;
+  const days_until_tier_effective: number | null =
+    tier_change_pending === null ? null
+    : tier_change_pending ? wholeDays(now_at!, effective_at!)
+    : 0;
   const face = tierFace(next);
   const repo = planRepoProvision({
     userId: input.userId,
@@ -423,6 +442,14 @@ export function planAutoTier(input: {
     new_expires_at,
     effective_at,
     pending_tier,
+    tier_change_pending,
+    tier_effective_now,
+    days_until_tier_effective,
+    tier_change_pending_zh:
+      tier_change_pending === null ? "降档生效时点未定"
+      : tier_change_pending
+        ? `降档待生效·${days_until_tier_effective}天后生效·当前仍为${tierFace(tier_effective_now!).label_zh}`
+        : "档位已生效",
     renewal_base_at,
     was_lapsed,
     renewal_paid_at,

@@ -375,3 +375,31 @@ describe("flexible pricing numeric bounds: tiny multipliers never quote zero", (
     expect(q3.price_cents).toBe(0);
   });
 });
+
+describe("flexible pricing numeric bounds: zero lock + pre-scale overflow", () => {
+  const NOW = "2026-12-23T16:30:00+08:00";
+  const AT = "2026-12-23T16:20:00+08:00";
+  const set = (config: ReturnType<typeof defaultFlexiblePricing>, field: string, price_cents: number | null) =>
+    adminSetPrice(config, { actor_is_admin: true, actor: "owner", field, price_cents, at: AT, reason: "定价", now: NOW });
+  it("zero locked price never locks a paid renewal to free forever", () => {
+    expect(resolveRenewalPrice({ locked_cents: 0, current_cents: 4000, cycles_since_lock: 1 })).toBeNull();
+    expect(resolveRenewalPrice({ locked_cents: 0, current_cents: 4000, cycles_since_lock: 10 })).toBeNull();
+    // Both zero is honest free; paid lock still works.
+    expect(resolveRenewalPrice({ locked_cents: 0, current_cents: 0, cycles_since_lock: 10 })).toBe(0);
+    expect(resolveRenewalPrice({ locked_cents: 2500, current_cents: 4000, cycles_since_lock: 3 })).toBe(2750);
+  });
+  it("unsafe tier+pack sum fails closed even when tiny multipliers scale it back to safe", () => {
+    let r = set(defaultFlexiblePricing(), "tier:medium", Number.MAX_SAFE_INTEGER);
+    expect(r.ok).toBe(true); if (!r.ok) return;
+    r = set(r.config, "pack:trade", Number.MAX_SAFE_INTEGER);
+    expect(r.ok).toBe(true); if (!r.ok) return;
+    r = set(r.config, "term:quarterly_months_paid", 0.01);
+    expect(r.ok).toBe(true); if (!r.ok) return;
+    r = set(r.config, "region:low", 0.01);
+    expect(r.ok).toBe(true); if (!r.ok) return;
+    const q = quoteFlexiblePrice(r.config, { tier: "medium", term: "quarterly", region_tier: "low", data_packs: ["trade"], now: NOW });
+    expect(q.price_cents).toBeNull();
+    expect(q.purchasable).toBe(false);
+    expect(q.reason).toBe("price_overflow");
+  });
+});

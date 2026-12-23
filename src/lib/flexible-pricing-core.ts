@@ -336,6 +336,13 @@ export function quoteFlexiblePrice(
   if (typeof tierCents !== "number" || !Number.isFinite(tierCents) || typeof monthsPaid !== "number" || !Number.isFinite(monthsPaid) || coeff === undefined) {
     return { price_cents: null, purchasable: false, reason: "price_pending", config_version: config.version, breakdown: null };
   }
+  // Pre-scale boundary: the tier+pack sum itself must stay a safe
+  // integer. Tiny multipliers (term 0.01 x region 0.01) could scale
+  // an unsafe sum back into safe range, quoting a price derived
+  // from already-lost cents.
+  if (!Number.isSafeInteger(packCents) || !Number.isSafeInteger(tierCents + packCents)) {
+    return { price_cents: null, purchasable: false, reason: "price_overflow", config_version: config.version, breakdown: null };
+  }
   const quoted = Math.round((tierCents + packCents) * monthsPaid * coeff);
   // Safe-integer prices can still overflow when summed/scaled;
   // an unsafe total silently loses cents, so fail closed.
@@ -379,6 +386,10 @@ export function resolveRenewalPrice(input: {
     !Number.isSafeInteger(input.current_cents) || input.current_cents < 0 ||
     !Number.isSafeInteger(input.cycles_since_lock) || input.cycles_since_lock < 0
   ) return null;
+  // A zero lock is not a paid lock: min(0, current) and the +10%
+  // cap on 0 both pin a paid renewal to free forever. Fail closed;
+  // both-zero stays honest free.
+  if (input.locked_cents === 0 && input.current_cents > 0) return null;
   if (input.cycles_since_lock <= 2) return Math.min(input.locked_cents, input.current_cents);
   const cap = Math.round(input.locked_cents * Math.pow(1.1, input.cycles_since_lock - 2));
   return Math.min(input.current_cents, cap);

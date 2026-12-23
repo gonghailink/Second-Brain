@@ -562,6 +562,10 @@ describe("capacity queue horizon remaining legs (price=null, not deployed)", () 
       { ...countOps, admission_queue_summary: { ...countOps.admission_queue_summary, blockers_after_ops_reset: [] } },
       { ...countOps, admission_queue_summary: { ...countOps.admission_queue_summary, blockers_after_release_or_upgrade: [] } },
       { ...ok, admission_queue_summary: { ...ok.admission_queue_summary, blockers_after_ops_reset: ["ops_exhausted"] } },
+    ]) expect(() => client.validateCapacityPool(bad)).toThrow();
+  });
+});
+
 describe("capacity dominant margin frontend pin (price=null, not deployed)", () => {
   it("rejects used/margin lies; solo row shows margin over runner-up", () => {
     const solo: any = meterCapacityPool({ repos: [

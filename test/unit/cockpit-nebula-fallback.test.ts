@@ -23,10 +23,20 @@ describe("luxury zone empty-state nebula fallback (black-block fix)", () => {
       expect(s.star_count).toBeGreaterThan(0);
       expect(s.clusters.length).toBeGreaterThanOrEqual(3);
       expect(s.label_zh).toContain("空状态");
+      expect(s.label_en).toContain("Empty-state");
+      expect(s.label_en).not.toMatch(/[\u4e00-\u9fff]/);
+      expect(fb.labelFor(kind, "en")).toBe(s.label_en);
+      expect(fb.labelFor(kind)).toBe(s.label_en);
+      expect(fb.labelFor(kind, "zh-CN")).toBe(s.label_zh);
     }
     expect(fb.buildScene("nope")).toBeNull();
     expect(fb.validScene({ ...fb.buildScene("starfield"), source: "real" })).toBe(false);
     expect(fb.validScene({ ...fb.buildScene("starfield"), star_count: 1 })).toBe(false);
+    expect(fb.validScene({ ...fb.buildScene("starfield"), label_en: "空状态" })).toBe(false);
+    expect(fb.labelFor("nope", "en")).toBeNull();
+    const fbSrc = readFileSync("public/js/cockpit-nebula-fallback.js", "utf8");
+    expect(fbSrc).toContain("chip.textContent = labelFor(kind, currentLocale())");
+    expect(fbSrc).not.toContain("chip.textContent = scene.label_zh");
   });
   it("deterministic per kind, motifs per zone", () => {
     expect(fb.buildScene("deep-space")).toEqual(fb.buildScene("deep-space"));

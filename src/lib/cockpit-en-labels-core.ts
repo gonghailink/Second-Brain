@@ -9,7 +9,7 @@ export const COCKPIT_EN_LABEL_GLOSSARY: Record<string, string> = {
   "已拦截显示": "display blocked", "请稍后重试": "please retry later", "数据异常": "data error",
   "网络或服务异常": "network or service error", "读取失败": "load failed", "操作失败": "action failed",
   "暂无": "no ", "未接通": "not connected", "真数据": "live data",
-  "空状态星云": "Empty-state nebula", "空状态光纹": "Empty-state light veins", "记下第一条知识": "Record your first knowledge",
+  "空状态星云 · 星场真数据未接通": "Empty-state nebula · starfield live data not connected", "空状态星云 · 深空真数据未接通": "Empty-state nebula · deep-space live data not connected", "空状态星云 · 大脑真数据未接通": "Empty-state nebula · brain live data not connected", "空状态星云 · 记下第一条知识，点亮第一颗星": "Empty-state nebula · record your first knowledge, light the first star", "空状态光纹 · 边框真数据未接通": "Empty-state light veins · frame live data not connected", "空状态星云": "Empty-state nebula", "空状态光纹": "Empty-state light veins", "记下第一条知识": "Record your first knowledge",
   "点亮第一颗星": "light the first star", "知识库还空着": "Your knowledge base is empty", "星云等你": "the nebula waits for you to",
   "全息星图触摸层": "Holographic starmap touch layer", "全息星图": "Holographic starmap", "全息大脑中心": "Holographic brain center",
   "全息控制": "Holographic control", "演进接口": "evolution interface", "拖动平移": "drag to pan",

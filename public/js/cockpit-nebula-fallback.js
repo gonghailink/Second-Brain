@@ -21,6 +21,27 @@
     "knowledge-starmap": "空状态星云 · 记下第一条知识，点亮第一颗星",
     "luxury-frame": "空状态光纹 · 边框真数据未接通",
   };
+  // Main interface defaults to English: empty-state chip is
+  // English unless the user picked a zh locale. Never rely
+  // on the label translator mounting to hide Chinese here.
+  var LABELS_EN = {
+    "starfield": "Empty-state nebula · starfield live data not connected",
+    "deep-space": "Empty-state nebula · deep-space live data not connected",
+    "hologram-brain": "Empty-state nebula · brain live data not connected",
+    "knowledge-starmap": "Empty-state nebula · record your first knowledge, light the first star",
+    "luxury-frame": "Empty-state light veins · frame live data not connected",
+  };
+  function labelFor(kind, locale) {
+    if (KINDS.indexOf(kind) < 0) return null;
+    return /^zh/i.test(String(locale || "")) ? LABELS[kind] : LABELS_EN[kind];
+  }
+  function currentLocale() {
+    try {
+      var stored = window.localStorage.getItem("sb-locale");
+      if (stored) return stored;
+    } catch (e) { /* storage unavailable: fall through */ }
+    return (document.documentElement.lang || "en");
+  }
   function seedOf(text) {
     var h = 2166136261;
     for (var i = 0; i < text.length; i++) {
@@ -87,7 +108,7 @@
     return {
       ok: true, price: null, purchasable: false,
       source: "empty-state-nebula", kind: kind,
-      label_zh: LABELS[kind],
+      label_zh: LABELS[kind], label_en: LABELS_EN[kind],
       background: "radial-gradient(120% 90% at 50% 0%,rgba(11,18,38,.45) 0%,rgba(5,7,15,.30) 55%,rgba(2,3,10,.18) 100%)",
       layer: "behind-particle-brain",
       covers_particle_brain: false,
@@ -108,6 +129,7 @@
       Array.isArray(r.clusters) && r.clusters.length >= 3 &&
       Array.isArray(r.stars) && r.star_count === r.stars.length &&
       r.star_count > 0 && typeof r.label_zh === "string" &&
+      typeof r.label_en === "string" && !/[\u4e00-\u9fff]/.test(r.label_en) &&
       r.stars.every(function (s) {
         return s && s.x >= 0 && s.x < 1 && s.y >= 0 && s.y < 1 && s.r > 0;
       });
@@ -182,7 +204,7 @@
     el.insertBefore(canvas, el.firstChild);
     var chip = document.createElement("div");
     chip.className = "cockpit-nebula-fallback-label";
-    chip.textContent = scene.label_zh;
+    chip.textContent = labelFor(kind, currentLocale());
     chip.style.cssText = "position:absolute;left:12px;bottom:10px;z-index:4;" +
       "pointer-events:none;font-size:12px;letter-spacing:.08em;" +
       "color:rgba(165,243,252,.92);text-shadow:0 1px 6px rgba(0,0,0,.8)";
@@ -198,7 +220,8 @@
     resize();
     return { canvas: canvas, scene: scene };
   }
-  var api = { KINDS: KINDS, LABELS: LABELS, buildScene: buildScene,
+  var api = { KINDS: KINDS, LABELS: LABELS, LABELS_EN: LABELS_EN,
+    labelFor: labelFor, buildScene: buildScene,
     validScene: validScene, draw: draw, mount: mount };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (typeof window !== "undefined") window.CockpitNebulaFallback = api;

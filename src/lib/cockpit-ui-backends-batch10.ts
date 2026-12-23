@@ -47,11 +47,8 @@ import { planMaintenanceInspectionFace } from "./membership-maintenance-inspecti
 import { planCreationCenterFace } from "./membership-creation-center-face-core";
 import { planWorksShelfFace } from "./membership-works-shelf-face-core";
 import { planCockpitStarfield } from "./cockpit-starfield-core";
-<<<<<<< HEAD
 import { planCockpitLuxuryTypography } from "./cockpit-luxury-typography-core";
-=======
 import { planKnowledgeStarmapFace } from "./cockpit-knowledge-starmap-core";
->>>>>>> fbad933c3 (feat(cockpit): 知识库星图面 星=知识节点越用越亮越密摸星进知识库 price=null未部署)
 import { planCockpitLuxuryFrame } from "./cockpit-luxury-frame-core";
 import { planCockpitHologramBrain } from "./cockpit-hologram-brain-core";
 import { planCockpitOpeningCeremony } from "./cockpit-opening-ceremony-core";
@@ -1800,7 +1797,6 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         });
       },
 
-<<<<<<< HEAD
       // Luxury icons + typography (奢侈图标排版): thin-line
       // icon set + serif wide-tracking type scale. price=null.
       cockpit_luxury_typography: async (...args: unknown[]) => {
@@ -1809,7 +1805,8 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
           density: (str(args[0], 16) || "luxury") as never,
           strokeWidth: args[1] as never,
         });
-=======
+      },
+
       // Knowledge starmap （知识库星图）: stars = user's own
       // knowledge entries, brighter/denser with accumulation,
       // touch a star to open it. price=null.
@@ -1818,7 +1815,6 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         return planKnowledgeStarmapFace(
           db, session, str(args[0], 128) || undefined,
           args[1] as never, args[2] as never);
->>>>>>> fbad933c3 (feat(cockpit): 知识库星图面 星=知识节点越用越亮越密摸星进知识库 price=null未部署)
       },
 
       // Luxury frame （奢侈边框光纹）: cyan circuit traces on

@@ -161,6 +161,12 @@ function face(config: TierConfig, source: "stored" | "default") {
         // hide that it was touched (summary 已改0项 over an
         // audit trail that proves otherwise).
         ever_changed: config.audit.some((a) => a.field === `${t.tier}:${field}`),
+        // Never-changed complement, same audit source as the
+        // cockpit face: which fields were truly never touched
+        // must be machine-readable here too, not consumer-
+        // complemented (20 - ever) where it can drift. A
+        // reverted field is ever-changed, not never-changed.
+        never_changed: !config.audit.some((a) => a.field === `${t.tier}:${field}`),
         editable: fixed_zh === null,
         fixed_zh,
         fixed_reason_zh: fixed_zh,
@@ -171,6 +177,7 @@ function face(config: TierConfig, source: "stored" | "default") {
       label_zh: t.label_zh,
       configured_count: fields.filter((f) => f.configured).length,
       ever_changed_count: fields.filter((f) => f.ever_changed).length,
+      never_changed_count: fields.filter((f) => f.never_changed).length,
       fields,
     };
   });
@@ -178,6 +185,8 @@ function face(config: TierConfig, source: "stored" | "default") {
     .reduce((n, t) => n + t.configured_count, 0);
   const ever_changed_field_count = adminFields
     .reduce((n, t) => n + t.ever_changed_count, 0);
+  const never_changed_field_count = adminFields
+    .reduce((n, t) => n + t.never_changed_count, 0);
   // Summary price state follows the config with the priced
   // count: once paid monthly numerics are set, claiming
   // 价格未定 is false, and 1/3 vs 3/3 priced is a different
@@ -198,11 +207,12 @@ function face(config: TierConfig, source: "stored" | "default") {
     admin_fields: adminFields,
     configured_field_count,
     ever_changed_field_count,
+    never_changed_field_count,
     audit_count: config.audit.length,
     audit_latest: config.audit.length
       ? auditLatestZh(config)
       : null,
-    summary_zh: `四档数值可设置，已改${configured_field_count}项，曾改${ever_changed_field_count}项，改数值不发版；${price_zh}`,
+    summary_zh: `四档数值可设置，已改${configured_field_count}项，曾改${ever_changed_field_count}项，从未改${never_changed_field_count}项，改数值不发版；${price_zh}`,
     price: null,
     purchasable: false,
     sellable: 0,

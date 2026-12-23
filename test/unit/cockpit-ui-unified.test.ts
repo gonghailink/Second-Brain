@@ -64,4 +64,34 @@ describe("cockpit UI unified finishing", () => {
     expect(css).toContain(".cockpit-home-section>h3{");
     expect(css).toContain(".cockpit-column-entry{");
   });
+
+  it("every home script (cockpit+membership+all) referenced once, exists, defer", () => {
+    const files = readdirSync("public/js").filter((f) => f.endsWith(".js"));
+    expect(files.length).toBeGreaterThanOrEqual(100);
+    expect(files.filter((f) => f.startsWith("membership-")).length).toBeGreaterThanOrEqual(30);
+    for (const f of files) {
+      const tags = [...html.matchAll(new RegExp(`<script[^>]*src="js/${f.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"[^>]*>`, "g"))];
+      expect(tags.length, f).toBe(1);
+      expect(tags[0][0], f).toContain("defer");
+    }
+    for (const m of html.matchAll(/src="js\/([^"]+)"/g)) {
+      expect(existsSync(`public/js/${m[1]}`), m[1]).toBe(true);
+    }
+  });
+
+  it("every in-page anchor resolves to an existing id", () => {
+    const ids = new Set([...html.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]));
+    const anchors = [...html.matchAll(/href="#([^"]+)"/g)].map((m) => m[1]);
+    expect(anchors.length).toBeGreaterThanOrEqual(30);
+    for (const a of anchors) expect(ids.has(a), a).toBe(true);
+  });
+
+  it("every home section has an h3 heading or an aria-label", () => {
+    const secs = [...html.matchAll(/<section[^>]*class="[^"]*cockpit-home-section[^"]*"[^>]*>([\s\S]*?)<\/section>/g)];
+    expect(secs.length).toBeGreaterThanOrEqual(20);
+    for (const m of secs) {
+      const open = m[0].slice(0, m[0].indexOf(">") + 1);
+      expect(m[1].includes("<h3") || open.includes("aria-label="), open).toBe(true);
+    }
+  });
 });

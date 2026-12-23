@@ -38,6 +38,8 @@ export function planTierConfigFace(config: TierConfig = defaultTierConfig()) {
       change_requires_release: false,
       config_version: null,
       audit_count: null,
+      config_source: null,
+      configured_tier_count: null,
       summary_zh: "档位数值配置无效，已整面拒绝，不显示任何数值",
       price: null,
       purchasable: false,
@@ -47,9 +49,17 @@ export function planTierConfigFace(config: TierConfig = defaultTierConfig()) {
   const labels = new Map(
     planPackageFourTier().tiers.map((t) => [t.tier, t]),
   );
+  const defaults = defaultTierConfig();
   const tiers = (["free", "entry", "medium", "advanced"] as const).map(
     (tier) => {
       const v = config.tiers[tier];
+      const d = defaults.tiers[tier];
+      const configured =
+        v.storage_quota_bytes !== d.storage_quota_bytes ||
+        v.iot_device_quota !== d.iot_device_quota ||
+        v.group_quota !== d.group_quota ||
+        v.data_source_quota !== d.data_source_quota ||
+        v.monthly_cents !== d.monthly_cents;
       const base = labels.get(tier);
       return {
         tier,
@@ -60,6 +70,7 @@ export function planTierConfigFace(config: TierConfig = defaultTierConfig()) {
         group_quota: v.group_quota,
         data_source_quota: v.data_source_quota,
         price_cents: v.monthly_cents,
+        configured,
         price: null,
         purchasable: false,
       };
@@ -76,6 +87,8 @@ export function planTierConfigFace(config: TierConfig = defaultTierConfig()) {
     change_requires_release: false,
     config_version: config.version,
     audit_count: config.audit.length,
+    config_source: config.version > 0 ? "admin_set" : "default",
+    configured_tier_count: tiers.filter((t) => t.configured).length,
     summary_zh:
       "四档数值可设置：容量、设备台数、群数量、数据源、价格全由管理员后台修改，改完即生效，不用重新发布版本，老用户权益不缩水",
     price: null,

@@ -120,3 +120,30 @@ describe("cockpit membership tier numeric config face (price=null)", () => {
     expect(page).toContain('<script src="js/membership-tier-config.js" defer></script>');
   });
 });
+
+describe("tier config face configured/source marks", () => {
+  it("defaults marked default, admin change marked configured, frontend pins", () => {
+    const d = planTierConfigFace() as any;
+    expect(d.config_source).toBe("default");
+    expect(d.configured_tier_count).toBe(0);
+    expect(d.tiers.map((t: any) => t.configured)).toEqual([false, false, false, false]);
+    expect(client.renderTierConfig(d)).toContain("默认值");
+    const changed = adminSetTierValue(defaultTierConfig(), {
+      actor_is_admin: true, actor: "admin", field: "medium:iot_device_quota",
+      value: 8, at: "2026-12-23T16:40:00+08:00", reason: "标记验证",
+    });
+    expect(changed.ok).toBe(true);
+    if (!changed.ok) return;
+    const r = planTierConfigFace(changed.config) as any;
+    expect(r.config_source).toBe("admin_set");
+    expect(r.configured_tier_count).toBe(1);
+    expect(r.tiers.map((t: any) => t.configured)).toEqual([false, false, true, false]);
+    expect(client.renderTierConfig(r)).toContain("管理员设置");
+    for (const bad of [
+      { ...r, config_source: "default" },
+      { ...r, configured_tier_count: 0 },
+      { ...r, tiers: r.tiers.map((t: any, i: number) => i === 2 ? { ...t, configured: false } : t) },
+      { ...d, config_source: "admin_set" },
+    ]) expect(() => client.validateTierConfig(bad)).toThrow("bad_tier_config_response");
+  });
+});

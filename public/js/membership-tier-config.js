@@ -23,10 +23,15 @@
     if (!Number.isInteger(r.audit_count) || r.audit_count !== r.config_version) bad();
     if (!Array.isArray(r.editable_fields) || r.editable_fields.length !== FIELDS.length) bad();
     r.editable_fields.forEach(function (f, i) { if (!f || f.field !== FIELDS[i]) bad(); });
+    if (r.config_source !== (r.config_version > 0 ? "admin_set" : "default")) bad();
+    if (!Number.isInteger(r.configured_tier_count) || r.configured_tier_count < 0 || r.configured_tier_count > 4) bad();
     if (!Array.isArray(r.tiers) || r.tiers.length !== 4) bad();
+    if (r.tiers.filter(function (t) { return t && t.configured === true; }).length !== r.configured_tier_count) bad();
+    if (r.config_version === 0 && r.configured_tier_count !== 0) bad();
     r.tiers.forEach(function (t, i) {
       if (!t || t.tier !== ORDER[i] || t.label_zh !== LABELS[i]) bad();
       if (t.price !== null || t.purchasable !== false) bad();
+      if (typeof t.configured !== "boolean") bad();
       if (!(typeof t.storage_quota_bytes === "number" && t.storage_quota_bytes > 0)) bad();
       if (!Number.isInteger(t.iot_device_quota) || t.iot_device_quota < 0) bad();
       if (!Number.isInteger(t.group_quota) || t.group_quota < 0) bad();
@@ -60,6 +65,7 @@
       var data = t.data_source_quota === null ? "数据源不限量选择性单买" : "数据源" + t.data_source_quota + "个";
       return '<div class="row"><span>' + esc(t.label_zh) + " · " + esc(t.audience_zh) + " · " + cap(t.storage_quota_bytes) +
         " · 万物互联" + t.iot_device_quota + "台 · " + t.group_quota + "个群 · " + data +
+        " · " + (t.configured ? "管理员设置" : "默认值") +
         "</span><span>价格待定</span></div>";
     }).join("");
     return '<div class="tier-config"><h3>四档数值可设置</h3>' + rows +

@@ -8,8 +8,8 @@
   }
   var EXPECT = [
     ["basic", "none", 0, 0, false],
-    ["medium", "limited", 3, 10, false],
-    ["advanced", "matrix", 50, 200, true],
+    ["medium", "limited", 1, 10, false],
+    ["advanced", "matrix", 10, 200, true],
   ];
   function bad() { throw new Error("bad_matrix_group_chat_response"); }
   function validateMatrixGroupChat(r) {

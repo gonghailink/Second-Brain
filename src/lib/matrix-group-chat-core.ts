@@ -1,6 +1,7 @@
 // Matrix-social group chat tiers (掌舵人 2026-12-23: 矩阵社交
 // 群聊属付费, 不然只能单聊; 中等万物互联用户能开群聊但
-// 有限制, 高级才是矩阵群聊多AI开会). Basic: single chat
+// 有限制(建1个群), 高级矩阵群聊多AI开会(10个群, 显示
+// 大方). Basic: single chat
 // only. Medium (iot_connect): limited small groups, no multi-AI
 // matrix, no matrix dev/use. Advanced (iot+data, or the paid
 // matrix_social switch, or admin superset): matrix group chat.
@@ -10,8 +11,8 @@ export const MATRIX_GROUP_FEATURE = "matrix_social";
 
 const TIERS = [
   { tier: "basic", label_zh: "普通", level: "none", max_groups: 0, max_members: 0, multi_ai: false },
-  { tier: "medium", label_zh: "中等", level: "limited", max_groups: 3, max_members: 10, multi_ai: false },
-  { tier: "advanced", label_zh: "高级", level: "matrix", max_groups: 50, max_members: 200, multi_ai: true },
+  { tier: "medium", label_zh: "中等", level: "limited", max_groups: 1, max_members: 10, multi_ai: false },
+  { tier: "advanced", label_zh: "高级", level: "matrix", max_groups: 10, max_members: 200, multi_ai: true },
 ] as const;
 
 export function planMatrixGroupChat(input: {

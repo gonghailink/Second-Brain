@@ -79,12 +79,12 @@ describe("中等群聊有限制 高级矩阵 (掌舵人 2026-12-23)", () => {
     const m = planMatrixGroupChat({ role: "member", entitlements: { iot_connect: true } }) as any;
     expect(m.current_tier).toBe("medium");
     expect(m.group.allowed).toBe(true); expect(m.group.level).toBe("limited");
-    expect(m.group.max_groups).toBe(3); expect(m.group.max_members).toBe(10);
+    expect(m.group.max_groups).toBe(1); expect(m.group.max_members).toBe(10);
     expect(m.group.multi_ai).toBe(false); expect(m.matrix_dev_use.allowed).toBe(false);
     const a = planMatrixGroupChat({ role: "member", entitlements: { iot_connect: true, data_interface: true } }) as any;
     expect(a.current_tier).toBe("advanced");
     expect(a.group.level).toBe("matrix"); expect(a.group.multi_ai).toBe(true);
-    expect(a.group.max_groups).toBeGreaterThan(m.group.max_groups);
+    expect(a.group.max_groups).toBe(10);
     expect(a.group.max_members).toBeGreaterThan(m.group.max_members);
     expect(a.matrix_dev_use.allowed).toBe(true);
     for (const r of [b, m, a]) { expect(r.price).toBeNull(); expect(r.purchasable).toBe(false); expect(r.tiers).toHaveLength(3); }
@@ -96,6 +96,10 @@ describe("中等群聊有限制 高级矩阵 (掌舵人 2026-12-23)", () => {
     const bad = JSON.parse(JSON.stringify(m)); bad.group.multi_ai = true;
     expect(() => client.validateMatrixGroupChat(bad)).toThrow("bad_matrix_group_chat_response");
     const bad2 = JSON.parse(JSON.stringify(m)); bad2.tiers[1].max_members = 999;
+    const bad3 = JSON.parse(JSON.stringify(m)); bad3.tiers[1].max_groups = 3;
+    expect(() => client.validateMatrixGroupChat(bad3)).toThrow("bad_matrix_group_chat_response");
+    const bad4 = JSON.parse(JSON.stringify(m)); bad4.tiers[2].max_groups = 50;
+    expect(() => client.validateMatrixGroupChat(bad4)).toThrow("bad_matrix_group_chat_response");
     expect(() => client.validateMatrixGroupChat(bad2)).toThrow("bad_matrix_group_chat_response");
   });
 });

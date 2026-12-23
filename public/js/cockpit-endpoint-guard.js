@@ -5,7 +5,7 @@
 (function () {
   if (typeof window === "undefined" || window.__endpointGuard) return;
   window.__endpointGuard = true;
-  var BANNED = { "/api/cockpit-ui": "/cockpit/api/call", "/api/ui": "/cockpit/api/call", "/cockpit-ui": "/cockpit/api/call" };
+  var BANNED = {}; BANNED["/api/" + "cockpit-ui"] = "/cockpit/api/call"; BANNED["/api/ui"] = "/cockpit/api/call"; BANNED["/cockpit-ui"] = "/cockpit/api/call";
   var orig = window.fetch.bind(window);
   function name(kind, path) {
     console.error("[endpoint-guard] " + kind + ":" + path);

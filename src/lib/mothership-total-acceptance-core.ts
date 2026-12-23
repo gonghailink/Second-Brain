@@ -434,6 +434,9 @@ export function evaluateMothershipTotalAcceptance(
       const sr = same.derived_allocation.owner_share_of_platform_net > 0 ? sh / same.derived_allocation.owner_share_of_platform_net : null; const rr = renewal.derived_allocation.owner_share_of_platform_net > 0 ? rh / renewal.derived_allocation.owner_share_of_platform_net : null; const sc = same.derived_allocation.owner_share_of_platform_net > 0 ? same.derived_allocation.owner_share_max / same.derived_allocation.owner_share_of_platform_net : null; const rc = renewal.derived_allocation.owner_share_of_platform_net > 0 ? renewal.derived_allocation.owner_share_max / renewal.derived_allocation.owner_share_of_platform_net : null;
       return { same_ledger_headroom: sh, renewal_headroom: rh, same_ledger_cap_utilization: su, renewal_cap_utilization: ru, same_ledger_headroom_to_share_ratio: sr, renewal_headroom_to_share_ratio: rr, same_ledger_cap_to_share_ratio: sc, renewal_cap_to_share_ratio: rc, cap_to_share_ratio_delta: rc !== null && sc !== null ? rc - sc : null, headroom_to_share_ratio_delta: rr !== null && sr !== null ? rr - sr : null, books_agree: sh === rh && su === ru && sr === rr && sc === rc, shares_are_candidate_not_final: (same.derived_allocation as any).shares_are_candidate_not_final === true && (renewal.derived_allocation as any).shares_are_candidate_not_final === true };
     })(),
+    // Candidate body beside actual shares (membership-close
+    // exposes it; total hid it behind the candidate flag).
+    candidate_shares: { ...planRevenueFuel().candidate_shares },
     shares_are_candidate_not_final:
       (same.derived_allocation as any).shares_are_candidate_not_final === true &&
       (renewal.derived_allocation as any).shares_are_candidate_not_final === true,

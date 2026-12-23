@@ -615,6 +615,9 @@ export function evaluateCockpitCloseGrandAcceptance(
     })(),
     same_ledger_actual_shares: (sameLedger.derived_allocation as any).actual_shares_of_platform_net,
     renewal_ledger_actual_shares: (renewal.derived_allocation as any).actual_shares_of_platform_net,
+    // Candidate body beside actual shares (membership-close
+    // exposes it; grand hid it behind the candidate flag).
+    candidate_shares: { ...planRevenueFuel().candidate_shares },
     shares_are_candidate_not_final:
       sameLedger.derived_allocation.shares_are_candidate_not_final === true &&
       renewal.derived_allocation.shares_are_candidate_not_final === true,

@@ -611,6 +611,7 @@ export function evaluateCockpitCloseGrandAcceptance(
         cap_utilization_delta: ru !== null && su !== null ? ru - su : null,
         headroom_delta_relative: sh !== 0 ? (rh - sh) / Math.abs(sh) : rh === sh ? 0 : null,
         cap_utilization_delta_relative: su !== null && ru !== null ? (su !== 0 ? (ru - su) / Math.abs(su) : ru === su ? 0 : null) : null,
+        cap_utilization_delta_direction: su === null || ru === null ? null : ru === su ? "equal" : ru > su ? "renewal_higher" : "renewal_lower",
         headroom_delta_direction: rh === sh ? "equal" : rh > sh ? "renewal_higher" : "renewal_lower",
         books_agree: sh === rh && su === ru && sr === rr && sc === rc,
         shares_are_candidate_not_final:

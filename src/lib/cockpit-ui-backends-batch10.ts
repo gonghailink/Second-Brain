@@ -66,8 +66,11 @@ import {
   decideMarketingCopyCreate, planMarketingCopyFace,
   MARKETING_COPY_FEATURE,
 } from "./membership-marketing-copy-face-core";
-import { appendAccountRecordEvent, recordMembershipCancel, recordPaidTierGrant, recordRefundDowngrade, recordScheduledDowngrade, recordMembershipRestore } from "./membership-account-record-store";
-import { decideMembershipCancel } from "./membership-cancel-core";
+import { appendAccountRecordEvent, recordMembershipCancel, recordPaidTierGrant, recordRefundDowngrade, recordScheduledDowngrade, recordMembershipRestore } from "./membership-account-record-store";import {
+  decideCustomerServiceSubmit, planCustomerServiceFace,
+  CUSTOMER_SERVICE_FEATURE,
+} from "./membership-customer-service-face-core";
+import { appendAccountRecordEvent, recordMembershipCancel, recordPaidTierGrant, recordRefundDowngrade, recordScheduledDowngrade } from "./membership-account-record-store";import { decideMembershipCancel } from "./membership-cancel-core";
 import { decideSanction, decideAppeal, decideAppealReview, deriveModerationState } from "./membership-moderation-core";
 import { decideMembershipRestore } from "./membership-cancel-restore-core";
 import {  } from "./membership-account-record-store";
@@ -148,8 +151,8 @@ export const MEMBERSHIP_ADVANCED_FEATURES = [
   // 营销文案创作开关: advanced, default off.
   "marketing_copy",
   // 设计创作高级开关默认关: site/poster/banner.
-  "design_creation_advanced",
-  // 万物互联 at medium tier to attract the ecosystem
+  "design_creation_advanced",  // AI客服入口开关: advanced, default off.
+  "ai_customer_service",  // 万物互联 at medium tier to attract the ecosystem
   // (掌舵人 2026-12-23); Tencent-style switches fused
   // into the three tiers, not a separate system.
 ] as const;
@@ -1595,6 +1598,38 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
           });
         return { ok: true, copy_id: copyId, category: gate.category,
           category_zh: gate.category_zh, title: gate.title, price: null };
+      },
+
+      // Customer service face （客服开关面）: advanced switch
+      // ai_customer_service decides; off previews topics only.
+      customer_service_face: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const target = str(args[0], 128) || undefined;
+        const subject = target && target !== session.userId
+          ? { ...session, userId: target, role: "member" as const }
+          : session;
+        const latest = subject.role === "admin" ? null
+          : await latestEntitlement(subject.userId, CUSTOMER_SERVICE_FEATURE);
+        return planCustomerServiceFace(db, session,
+          canUseVerdict(subject, CUSTOMER_SERVICE_FEATURE, latest), target);
+      },
+      customer_service_submit: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const latest = session.role === "admin" ? null
+          : await latestEntitlement(session.userId, CUSTOMER_SERVICE_FEATURE);
+        const verdict = canUseVerdict(session, CUSTOMER_SERVICE_FEATURE, latest);
+        const gate = decideCustomerServiceSubmit(verdict, args[0], args[1]);
+        if (!gate.ok) return gate;
+        const ticketId = `cs-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+        await writeEvent(session.userId, session.userId, "",
+          "customer_service_ticket_submitted", {
+            ticket_id: ticketId, topic: gate.topic,
+            title: gate.title,
+            needs_human_review: gate.needs_human_review, price: null,
+          });
+        return { ok: true, ticket_id: ticketId, topic: gate.topic,
+          topic_zh: gate.topic_zh, title: gate.title,
+          needs_human_review: gate.needs_human_review, price: null };
       },
 
       skill_center: async (...args: unknown[]) => {

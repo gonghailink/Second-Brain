@@ -70,6 +70,27 @@ export function meterCapacityPool(input: {
     repo_count: repoCount,
     repos_by_tier: byTier,
     used_bytes_by_tier: usedByTier,
+    // Who eats the pool: per-tier share of used + of free pool,
+    // avg bytes/repo (null = no repo in tier, never fake 0 avg),
+    // dominant tier (null when nothing used).
+    used_share_by_tier: {
+      free: used > 0 ? usedByTier.free / used : 0,
+      expanded: used > 0 ? usedByTier.expanded / used : 0,
+      admin: used > 0 ? usedByTier.admin / used : 0,
+    },
+    pool_share_by_tier: {
+      free: usedByTier.free / POOL_FREE_BYTES,
+      expanded: usedByTier.expanded / POOL_FREE_BYTES,
+      admin: usedByTier.admin / POOL_FREE_BYTES,
+    },
+    avg_used_bytes_by_tier: {
+      free: byTier.free > 0 ? usedByTier.free / byTier.free : null,
+      expanded: byTier.expanded > 0 ? usedByTier.expanded / byTier.expanded : null,
+      admin: byTier.admin > 0 ? usedByTier.admin / byTier.admin : null,
+    },
+    dominant_tier: used === 0 ? null
+      : usedByTier.expanded >= usedByTier.free && usedByTier.expanded >= usedByTier.admin ? "expanded"
+      : usedByTier.admin >= usedByTier.free ? "admin" : "free",
     repo_headroom: Math.max(POOL_MAX_REPOS - repoCount, 0),
     logical_vs_pool_ratio:
       logicalCommitted !== null ? logicalCommitted / POOL_FREE_BYTES : null,

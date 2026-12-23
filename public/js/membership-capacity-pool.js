@@ -43,6 +43,22 @@
     if(wantVs===null?r.logical_vs_pool_ratio!==null:
        typeof r.logical_vs_pool_ratio!=="number"||
        Math.abs(r.logical_vs_pool_ratio-wantVs)>1e-9)bad();
+    var tiers=["free","expanded","admin"];
+    for(var i=0;i<3;i++){var k=tiers[i];
+      var wantUsed=r.used_bytes>0?u[k]/r.used_bytes:0;
+      if(!r.used_share_by_tier||typeof r.used_share_by_tier[k]!=="number"||
+         Math.abs(r.used_share_by_tier[k]-wantUsed)>1e-9)bad();
+      if(!r.pool_share_by_tier||typeof r.pool_share_by_tier[k]!=="number"||
+         Math.abs(r.pool_share_by_tier[k]-u[k]/r.pool_free_bytes)>1e-9)bad();
+      var wantAvg=t[k]>0?u[k]/t[k]:null;
+      if(!r.avg_used_bytes_by_tier||(wantAvg===null?r.avg_used_bytes_by_tier[k]!==null:
+         typeof r.avg_used_bytes_by_tier[k]!=="number"||
+         Math.abs(r.avg_used_bytes_by_tier[k]-wantAvg)>1e-9))bad();
+    }
+    var wantDom=r.used_bytes===0?null:
+      (u.expanded>=u.free&&u.expanded>=u.admin)?"expanded":
+      u.admin>=u.free?"admin":"free";
+    if(r.dominant_tier!==wantDom)bad();
     var wantAdm=r.repo_count<1000&&r.headroom_bytes>=4*1024*1024&&r.ops_used_today<1000;
     if(r.admission_new_free_repo!==wantAdm)bad();
     return r;
@@ -63,6 +79,8 @@
       ["超订倍数",r.oversubscription_ratio===null?"待接线":r.oversubscription_ratio.toFixed(1)+"x（逻辑/物理·池化复用）"],
       ["仓数量",r.repo_count+" / 1000（免费仓 "+t.free+" · 付费仓 "+t.expanded+" · 管理员仓 "+t.admin+"）"],
       ["分档用量","免费 "+mb(r.used_bytes_by_tier.free)+" · 付费 "+mb(r.used_bytes_by_tier.expanded)+" · 管理员 "+mb(r.used_bytes_by_tier.admin)],
+      ["分档占比","免费 "+(r.used_share_by_tier.free*100).toFixed(1)+"% · 付费 "+(r.used_share_by_tier.expanded*100).toFixed(1)+"% · 管理员 "+(r.used_share_by_tier.admin*100).toFixed(1)+"%（占已用）"],
+      ["最大用量档",r.dominant_tier===null?"暂无用量":({free:"免费",expanded:"付费",admin:"管理员"})[r.dominant_tier]],
       ["逻辑/免费池",r.logical_vs_pool_ratio===null?"待接线":r.logical_vs_pool_ratio.toFixed(1)+"x"],
       ["今日操作",r.ops_used_today+" / "+r.ops_budget_per_day],
       ["操作余量",r.ops_headroom_today+"（"+({ok:"正常",warn:"接近上限",exhausted:"已耗尽"})[r.ops_state]+"）"],

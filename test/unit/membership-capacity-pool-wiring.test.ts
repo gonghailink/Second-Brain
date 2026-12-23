@@ -114,3 +114,24 @@ describe("capacity pool depth wiring", () => {
     ]) expect(() => client.validateCapacityPool(bad)).toThrow();
   });
 });
+
+describe("capacity pool tier share wiring", () => {
+  it("renders tier share/dominant; share lies fail closed", () => {
+    const plan: any = meterCapacityPool({ repos: [
+      { tier: "free", usedBytes: 4 * 1024 * 1024 },
+      { tier: "expanded", usedBytes: 32 * 1024 * 1024 },
+    ], opsUsedToday: 0 });
+    const html = client.renderCapacityPool(plan);
+    expect(html).toContain("分档占比");
+    expect(html).toContain("最大用量档");
+    expect(html).toContain("付费");
+    expect(html).not.toContain("undefined");
+    for (const bad of [
+      { ...plan, used_share_by_tier: { free: 0.9, expanded: 0.1, admin: 0 } },
+      { ...plan, pool_share_by_tier: { free: 0, expanded: 0, admin: 0 } },
+      { ...plan, avg_used_bytes_by_tier: { free: 0, expanded: 0, admin: 0 } },
+      { ...plan, dominant_tier: "free" },
+      { ...plan, dominant_tier: undefined },
+    ]) expect(() => client.validateCapacityPool(bad)).toThrow();
+  });
+});

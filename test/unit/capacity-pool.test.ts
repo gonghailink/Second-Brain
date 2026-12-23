@@ -64,3 +64,22 @@ describe("capacity pool depth: per-tier usage + headrooms", () => {
     expect(exhausted.logical_vs_pool_ratio).toBeNull();
   });
 });
+
+describe("capacity pool tier share depth", () => {
+  it("per-tier share of used/pool, avg per repo, dominant tier", () => {
+    const r = meterCapacityPool({ repos: [
+      { tier: "free", usedBytes: 4 * MiB }, { tier: "free", usedBytes: 4 * MiB },
+      { tier: "expanded", usedBytes: 32 * MiB },
+    ], opsUsedToday: 0 }) as any;
+    expect(r.used_share_by_tier.free).toBeCloseTo(0.2, 9);
+    expect(r.used_share_by_tier.expanded).toBeCloseTo(0.8, 9);
+    expect(r.used_share_by_tier.admin).toBe(0);
+    expect(r.pool_share_by_tier.expanded).toBeCloseTo(32 * MiB / POOL_FREE_BYTES, 9);
+    expect(r.avg_used_bytes_by_tier).toEqual({ free: 4 * MiB, expanded: 32 * MiB, admin: null });
+    expect(r.dominant_tier).toBe("expanded");
+    const empty = meterCapacityPool({ repos: [], opsUsedToday: 0 }) as any;
+    expect(empty.used_share_by_tier).toEqual({ free: 0, expanded: 0, admin: 0 });
+    expect(empty.dominant_tier).toBeNull();
+    expect(empty.avg_used_bytes_by_tier).toEqual({ free: null, expanded: null, admin: null });
+  });
+});

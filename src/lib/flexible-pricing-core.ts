@@ -62,9 +62,14 @@ export function validateFlexiblePricingConfig(
   if (!config || typeof config !== "object") return bad("config_missing");
   if (config.sellable !== 0) return bad("sellable_not_zero");
   if (!Array.isArray(config.audit) || config.version !== config.audit.length) return bad("version_audit_mismatch");
+  let prevAt = -Infinity;
   for (let i = 0; i < config.audit.length; i++) {
     const a = config.audit[i];
-    if (a.seq !== i + 1 || !a.actor || !a.field || !a.at || !a.reason) return bad("audit_entry_invalid");
+    const atMs = Date.parse(a.at);
+    // Chronology: real timestamp, never backdated vs previous entry,
+    // attribution non-blank, and no no-op entries (old === new).
+    if (a.seq !== i + 1 || !a.actor?.trim() || !a.field || !a.reason?.trim() || !Number.isFinite(atMs) || atMs < prevAt || a.old_value === a.new_value) return bad("audit_entry_invalid");
+    prevAt = atMs;
   }
   if (config.tier_monthly_cents?.free !== 0) return bad("free_tier_not_zero");
   for (const t of TIERS.filter((x) => x !== "free")) {
@@ -149,6 +154,9 @@ export function adminSetPrice(
 ): { ok: true; config: FlexiblePricingConfig } | { ok: false; reason: string } {
   if (!input.actor_is_admin) return { ok: false, reason: "admin_only" };
   if (!input.actor?.trim() || !input.reason?.trim() || !input.at?.trim()) return { ok: false, reason: "audit_attribution_required" };
+  const atMs = Date.parse(input.at);
+  const lastAt = config.audit?.length ? Date.parse(config.audit[config.audit.length - 1].at) : -Infinity;
+  if (!Number.isFinite(atMs) || atMs < lastAt) return { ok: false, reason: "audit_time_invalid" };
   const [kind, key] = input.field.split(":");
   const v = input.price_cents;
   const next: FlexiblePricingConfig = JSON.parse(JSON.stringify(config));
@@ -175,6 +183,7 @@ export function adminSetPrice(
   } else {
     return { ok: false, reason: "unknown_field" };
   }
+  if (old === v) return { ok: false, reason: "price_unchanged" };
   next.version += 1;
   next.audit.push({
     seq: next.audit.length + 1,

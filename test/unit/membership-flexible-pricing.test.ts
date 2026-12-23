@@ -22,7 +22,7 @@ describe("flexible pricing admin-set, default null", () => {
   });
   it("admin sets tier/pack/term/region with audit trail", () => {
     let c = defaultFlexiblePricing();
-    for (const [field, v] of [["tier:medium", 2500], ["pack:trade", 1000], ["term:quarterly_months_paid", 2.85], ["region:upper_middle", 0.6]] as const) {
+    for (const [field, v] of [["tier:medium", 2500], ["pack:trade", 1000], ["term:quarterly_months_paid", 2.85], ["region:upper_middle", 0.55]] as const) {
       const r = adminSetPrice(c, { actor_is_admin: true, actor: "owner", field, price_cents: v, at: "2026-12-23T16:20:00+08:00", reason: "定价" });
       expect(r.ok).toBe(true);
       if (r.ok) c = r.config;
@@ -31,16 +31,20 @@ describe("flexible pricing admin-set, default null", () => {
     expect(c.audit).toHaveLength(4);
     expect(c.audit[0]).toMatchObject({ field: "tier:medium", old_value: null, new_value: 2500, actor: "owner" });
     const q = quoteFlexiblePrice(c, { tier: "medium", term: "quarterly", region_tier: "upper_middle", data_packs: ["trade"] });
-    // (2500+1000)*2.85*0.6 = 5985
-    expect(q.price_cents).toBe(5985);
+    // (2500+1000)*2.85*0.55 = 5486.25 -> 5486
+    expect(q.price_cents).toBe(5486);
     expect(q.purchasable).toBe(false); // payment not opened by pricing alone
   });
   it("invalid price rejected, unset back to null audited", () => {
     const c = defaultFlexiblePricing();
     expect(adminSetPrice(c, { actor_is_admin: true, actor: "o", field: "tier:entry", price_cents: -5, at: "t", reason: "x" }).ok).toBe(false);
     expect(adminSetPrice(c, { actor_is_admin: true, actor: "o", field: "tier:nope", price_cents: 100, at: "t", reason: "x" }).ok).toBe(false);
-    const r = adminSetPrice(c, { actor_is_admin: true, actor: "o", field: "tier:entry", price_cents: null, at: "t", reason: "撤价" });
-    expect(r.ok).toBe(true);
+    const set = adminSetPrice(c, { actor_is_admin: true, actor: "o", field: "tier:entry", price_cents: 900, at: "2026-12-23T16:20:00+08:00", reason: "定价" });
+    expect(set.ok).toBe(true);
+    if (set.ok) {
+      const r = adminSetPrice(set.config, { actor_is_admin: true, actor: "o", field: "tier:entry", price_cents: null, at: "2026-12-23T16:21:00+08:00", reason: "撤价" });
+      expect(r.ok).toBe(true);
+    }
   });
   it("old user lock: 2 cycles locked, then capped +10%/cycle", () => {
     expect(resolveRenewalPrice({ locked_cents: 2500, current_cents: 4000, cycles_since_lock: 1 })).toBe(2500);
@@ -115,5 +119,28 @@ describe("flexible pricing audit replay integrity", () => {
     // unknown audit field
     const unknownField = { ...good, audit: [{ ...good.audit[0], field: "tier:god" }] };
     expect(validateFlexiblePricingConfig(unknownField).ok).toBe(false);
+  });
+});
+
+describe("flexible pricing audit chronology", () => {
+  it("backdated/garbage time, blank attribution, no-op change fail-closed", () => {
+    const r1 = adminSetPrice(defaultFlexiblePricing(), { actor_is_admin: true, actor: "owner", field: "tier:medium", price_cents: 2500, at: "2026-12-23T16:20:00+08:00", reason: "定价" });
+    expect(r1.ok).toBe(true); if (!r1.ok) return;
+    // backdated second change rejected at write time
+    expect(adminSetPrice(r1.config, { actor_is_admin: true, actor: "owner", field: "tier:medium", price_cents: 2600, at: "2026-12-23T16:19:00+08:00", reason: "改价" }).ok).toBe(false);
+    // garbage timestamp rejected
+    expect(adminSetPrice(r1.config, { actor_is_admin: true, actor: "owner", field: "tier:medium", price_cents: 2600, at: "t", reason: "改价" }).ok).toBe(false);
+    // no-op change rejected (no audit noise / version bump)
+    expect(adminSetPrice(r1.config, { actor_is_admin: true, actor: "owner", field: "tier:medium", price_cents: 2500, at: "2026-12-23T16:21:00+08:00", reason: "改价" }).ok).toBe(false);
+    // tampered stored audit: backdated / blank actor / no-op entry
+    const r2 = adminSetPrice(r1.config, { actor_is_admin: true, actor: "owner", field: "tier:entry", price_cents: 900, at: "2026-12-23T16:22:00+08:00", reason: "定价" });
+    expect(r2.ok).toBe(true); if (!r2.ok) return;
+    const backdated = { ...r2.config, audit: [r2.config.audit[0], { ...r2.config.audit[1], at: "2026-12-23T16:00:00+08:00" }] };
+    expect(validateFlexiblePricingConfig(backdated).ok).toBe(false);
+    const blankActor = { ...r2.config, audit: [{ ...r2.config.audit[0], actor: "  " }, r2.config.audit[1]] };
+    expect(validateFlexiblePricingConfig(blankActor).ok).toBe(false);
+    const garbageAt = { ...r2.config, audit: [{ ...r2.config.audit[0], at: "not-a-time" }, r2.config.audit[1]] };
+    expect(validateFlexiblePricingConfig(garbageAt).ok).toBe(false);
+    expect(quoteFlexiblePrice(backdated, { tier: "medium", term: "monthly", region_tier: "developed", data_packs: [] }).reason).toBe("config_invalid");
   });
 });

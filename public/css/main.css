@@ -5260,3 +5260,5 @@
       }
 
 .cockpit-sounds{margin-top:6px}.cockpit-sound-toggle{font-size:12px;padding:4px 10px;border-radius:999px;border:1px solid var(--border,#ccc);background:transparent;cursor:pointer}
+
+.cockpit-voice{display:inline-flex}.cockpit-voice-btn{font-size:12px;padding:4px 10px;border-radius:999px;border:1px solid var(--border,#ccc);background:transparent;cursor:pointer;white-space:nowrap}.cockpit-voice-btn.is-listening{border-color:#c0392b;color:#c0392b}.cockpit-voice-btn:disabled{opacity:.55;cursor:not-allowed}

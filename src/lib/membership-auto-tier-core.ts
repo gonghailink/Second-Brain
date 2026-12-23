@@ -64,6 +64,10 @@ export function planAutoTier(input: {
   // never hardcoded policy), invalid config fails closed.
   let expiry_reminder_at: string | null = null;
   let expiry_reminder_due_now: boolean | null = null;
+  // Actual lead after clamping (configured 90d on a 1-month
+  // term really leads by the term length) — callers reading
+  // reminder_days alone would misjudge it. Undated: null.
+  let expiry_reminder_lead_days: number | null = null;
   let grace_ends_at: string | null = null;
   let reminder_days: number | null = null;
   let grace_days: number | null = null;
@@ -79,6 +83,7 @@ export function planAutoTier(input: {
     const raw = shift(newExpiry, -reminder_days!);
     expiry_reminder_due_now = raw <= paidAt;
     expiry_reminder_at = expiry_reminder_due_now ? paidAt : raw;
+    expiry_reminder_lead_days = wholeDays(expiry_reminder_at, newExpiry);
     grace_ends_at = shift(newExpiry, grace_days!);
   };
   const parseIso = (v: unknown): Date | null => {
@@ -288,6 +293,7 @@ export function planAutoTier(input: {
     expiry_reminder_at,
     expiry_reminder_due_now,
     reminder_days_from_now,
+    expiry_reminder_lead_days,
     grace_ends_at,
     grace_days_from_now,
     // Undated term: no reminder/grace applies — honest null,

@@ -318,3 +318,17 @@ describe("membership auto tier reminder grace days from now", () => {
     expect(u.ok && u.grace_days_from_now).toBeNull();
   });
 });
+describe("membership auto tier upgrade reminder actual lead days", () => {
+  it("clamped reminder exposes actual lead and days until reminder, not configured 90", () => {
+    const r = planAutoTier({ event: "payment_succeeded", userId: "usr-abc123", currentTier: "free", targetTier: "entry", paymentVerified: true, termMonths: 1, now: "2026-12-23T00:00:00.000Z", reminderDays: 90, graceDays: 7 });
+    expect(r.ok).toBe(true); if (!r.ok) return;
+    expect(r.expiry_reminder_lead_days).toBe(31);
+    expect(r.reminder_days_from_now).toBe(0);
+    const n = planAutoTier({ event: "payment_succeeded", userId: "usr-abc123", currentTier: "entry", targetTier: "medium", paymentVerified: true, termMonths: 1, now: "2027-01-31T00:00:00.000Z" });
+    expect(n.ok && n.expiry_reminder_lead_days).toBe(7);
+    expect(n.ok && n.reminder_days_from_now).toBe(21);
+    const u = planAutoTier({ event: "payment_succeeded", userId: "usr-abc123", currentTier: "free", targetTier: "entry", paymentVerified: true });
+    expect(u.ok && u.expiry_reminder_lead_days).toBeNull();
+    expect(u.ok && u.reminder_days_from_now).toBeNull();
+  });
+});

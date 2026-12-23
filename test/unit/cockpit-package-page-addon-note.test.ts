@@ -14,10 +14,11 @@ describe("cockpit package page addon merchant note", () => {
       "merchant_paid",
       "merchant_paid",
     ]);
+    expect(p.addons[0].note_zh).toContain("开店卖商品");
+    expect(p.addons[1].note_zh).toContain("投放广告");
     for (const a of p.addons) {
-      expect(a.note_zh).toBe(
-        "商家开关单独开通 · 另外收费 · 价格待定 · 普通用户可买商品，不能开店打广告",
-      );
+      expect(a.note_zh).toContain("商家开关单独开通 · 另外收费 · 价格待定");
+      expect(a.eligibility_zh).toContain("普通用户可买商品");
       expect(a.extra_charge).toBe(true);
       expect(a.price).toBeNull();
       expect(a.purchasable).toBe(false);
@@ -26,7 +27,8 @@ describe("cockpit package page addon merchant note", () => {
     expect(html).toContain("虚拟世界店铺");
     expect(html).toContain("广告位");
     expect(html).toContain("商家开关单独开通");
-    expect(html).toContain("普通用户可买商品，不能开店打广告");
+    expect(html).toContain("普通用户可买商品，开店须单独开通商家开关");
+    expect(html).toContain("普通用户可买商品，打广告须单独开通商家开关");
     expect(p.price).toBeNull();
     expect(p.sellable).toBe(0);
   });

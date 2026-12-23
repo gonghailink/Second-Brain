@@ -101,9 +101,12 @@ export function planTierPricingTable() {
     // any tier (掌舵人: 普通用户可以购买商品, 但不能打广告和
     // 开店). Note travels with the addon so every face renders
     // the same words; price stays null until payment opens.
+    // Each addon says what it does (开店卖商品 vs 投放广告) and
+    // who may open it — identical notes left users unable to
+    // tell the two apart.
     addons: [
-      { sku: "virtual_shop", label_zh: "虚拟世界店铺", switch_kind: "merchant_paid", note_zh: "商家开关单独开通 · 另外收费 · 价格待定 · 普通用户可买商品，不能开店打广告", extra_charge: true, included_in_tiers: [] as string[], price: null, purchasable: false },
-      { sku: "virtual_ads", label_zh: "广告位", switch_kind: "merchant_paid", note_zh: "商家开关单独开通 · 另外收费 · 价格待定 · 普通用户可买商品，不能开店打广告", extra_charge: true, included_in_tiers: [] as string[], price: null, purchasable: false },
+      { sku: "virtual_shop", label_zh: "虚拟世界店铺", switch_kind: "merchant_paid", note_zh: "开店卖商品 · 商家开关单独开通 · 另外收费 · 价格待定", eligibility_zh: "普通用户可买商品，开店须单独开通商家开关", extra_charge: true, included_in_tiers: [] as string[], price: null, purchasable: false },
+      { sku: "virtual_ads", label_zh: "广告位", switch_kind: "merchant_paid", note_zh: "投放广告 · 商家开关单独开通 · 另外收费 · 价格待定", eligibility_zh: "普通用户可买商品，打广告须单独开通商家开关", extra_charge: true, included_in_tiers: [] as string[], price: null, purchasable: false },
     ],
     price: null,
     purchasable: false,

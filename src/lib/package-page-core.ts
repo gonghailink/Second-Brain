@@ -138,6 +138,7 @@ export function planPackagePage(input: PackagePageInput = {}) {
               : "在虚拟世界投放广告",
           switch_kind: a.switch_kind,
           note_zh: a.note_zh,
+          eligibility_zh: a.eligibility_zh,
           extra_charge: a.extra_charge,
           included_in_tiers: a.included_in_tiers,
           price: null,

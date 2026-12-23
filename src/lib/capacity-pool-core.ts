@@ -274,6 +274,12 @@ export function meterCapacityPool(input: {
     // combined + per-tier pool share. Empty pool null.
     non_dominant_share_of_pool:
       used === 0 ? null : (used - sortedUsed[0]) / POOL_FREE_BYTES,
+    // Rest pool share alone never said the dominant tier's own
+    // weight against the pool (dominant 84% of used can be 6%
+    // of pool): dominant + rest pool shares sum to utilization.
+    // Empty pool null, never fake 0.
+    dominant_share_of_pool:
+      used === 0 ? null : sortedUsed[0] / POOL_FREE_BYTES,
     dominant_margin_vs_rest_share_of_used:
       used === 0 ? null : (sortedUsed[0] - (used - sortedUsed[0])) / used,
     // Rest names + combined share still hid each rest tier's own

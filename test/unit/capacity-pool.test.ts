@@ -274,3 +274,18 @@ describe("capacity rest share of free pool (price=null, not deployed)", () => {
     expect(empty.price).toBeNull();
   });
 });
+
+describe("capacity dominant share of free pool (price=null, not deployed)", () => {
+  it("dominant tier pool share exposed; empty null never fake", () => {
+    const solo = meterCapacityPool({ repos: [
+      { tier: "free", usedBytes: MiB }, { tier: "expanded", usedBytes: 8 * MiB },
+      { tier: "admin", usedBytes: 3 * MiB },
+    ], opsUsedToday: 0 }) as any;
+    expect(solo.dominant_share_of_pool).toBeCloseTo(8 * MiB / 100_000_000, 12);
+    expect(solo.dominant_share_of_pool + solo.non_dominant_share_of_pool)
+      .toBeCloseTo(solo.utilization_ratio, 12);
+    const empty = meterCapacityPool({ repos: [], opsUsedToday: 0 }) as any;
+    expect(empty.dominant_share_of_pool).toBeNull();
+    expect(empty.price).toBeNull();
+  });
+});

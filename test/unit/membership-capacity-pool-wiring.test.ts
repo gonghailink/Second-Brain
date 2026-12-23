@@ -151,7 +151,7 @@ describe("capacity pool share render completion", () => {
     expect(html).toContain("分档仓均");
     expect(html).toContain("3.1MB"); // free avg 3MiB
     expect(html).toContain("管理员 无仓");
-    expect(html).toMatch(/最大用量档<\/span><span>付费（占已用 84\.2% · 领先第二名免费 27\.3MB · 领先幅度占已用 68\.4% · 其余档（免费 6\.3MB 占已用 15\.8% 占其余档 100.0% 占免费池 6.3% · 管理员 0\.0MB 占已用 0\.0% 占其余档 0.0% 占免费池 0.0%）合计 6\.3MB · 占已用 15\.8% · 占免费池 6.3% · 对余档差占已用 68\.4% · 已超过其余档合计）/);
+    expect(html).toMatch(/最大用量档<\/span><span>付费（占已用 84\.2% · 占免费池 33\.6% · 领先第二名免费 27\.3MB · 领先幅度占已用 68\.4% · 其余档（免费 6\.3MB 占已用 15\.8% 占其余档 100.0% 占免费池 6.3% · 管理员 0\.0MB 占已用 0\.0% 占其余档 0.0% 占免费池 0.0%）合计 6\.3MB · 占已用 15\.8% · 占免费池 6.3% · 对余档差占已用 68\.4% · 已超过其余档合计）/);
     expect(html).not.toContain("undefined");
     expect(html).not.toContain("NaN");
     const empty: any = meterCapacityPool({ repos: [], opsUsedToday: 0 });
@@ -439,7 +439,7 @@ describe("capacity legend tie all tiers (price=null, not deployed)", () => {
     expect(legend).toMatch(/付费占池[^<]*并列最大/);
     expect(legend).not.toMatch(/管理员占池[^<]*最大/);
     // Row must not crown a single tier on a tie.
-    expect(html).toMatch(/最大用量档<\/span><span>免费 · 付费 并列最大（各占已用 44\.4% · 其余档（付费 4\.2MB 占已用 44\.4% 占其余档 80.0% 占免费池 4.2% · 管理员 1\.0MB 占已用 11\.1% 占其余档 20.0% 占免费池 1.0%）合计 5\.2MB · 占已用 55\.6% · 占免费池 5.2% · 对余档差占已用 -11\.1% · 未超过其余档合计）/);
+    expect(html).toMatch(/最大用量档<\/span><span>免费 · 付费 并列最大（各占已用 44\.4% · 各占免费池 4\.2% · 其余档（付费 4\.2MB 占已用 44\.4% 占其余档 80.0% 占免费池 4.2% · 管理员 1\.0MB 占已用 11\.1% 占其余档 20.0% 占免费池 1.0%）合计 5\.2MB · 占已用 55\.6% · 占免费池 5.2% · 对余档差占已用 -11\.1% · 未超过其余档合计）/);
     // Three-way tie: all three labelled, row names all three.
     const tie3: any = meterCapacityPool({
       repos: [
@@ -452,7 +452,7 @@ describe("capacity legend tie all tiers (price=null, not deployed)", () => {
     const html3 = client.renderCapacityPool(tie3);
     const legend3 = html3.slice(html3.indexOf("capacity-legend"), html3.indexOf("capacity-mini"));
     expect(legend3.match(/并列最大/g)).toHaveLength(3);
-    expect(html3).toMatch(/最大用量档<\/span><span>免费 · 付费 · 管理员 并列最大（各占已用 33\.3% · 其余档（付费 2\.1MB 占已用 33\.3% 占其余档 50.0% 占免费池 2.1% · 管理员 2\.1MB 占已用 33\.3% 占其余档 50.0% 占免费池 2.1%）合计 4\.2MB · 占已用 66\.7% · 占免费池 4.2% · 对余档差占已用 -33\.3% · 未超过其余档合计）/);
+    expect(html3).toMatch(/最大用量档<\/span><span>免费 · 付费 · 管理员 并列最大（各占已用 33\.3% · 各占免费池 2\.1% · 其余档（付费 2\.1MB 占已用 33\.3% 占其余档 50.0% 占免费池 2.1% · 管理员 2\.1MB 占已用 33\.3% 占其余档 50.0% 占免费池 2.1%）合计 4\.2MB · 占已用 66\.7% · 占免费池 4.2% · 对余档差占已用 -33\.3% · 未超过其余档合计）/);
     // No tie: single 最大 stays single, row unchanged.
     const solo: any = meterCapacityPool({
       repos: [
@@ -465,7 +465,7 @@ describe("capacity legend tie all tiers (price=null, not deployed)", () => {
     const soloLegend = soloHtml.slice(soloHtml.indexOf("capacity-legend"), soloHtml.indexOf("capacity-mini"));
     expect(soloLegend).not.toContain("并列最大");
     expect(soloLegend.match(/· 最大/g)).toHaveLength(1);
-    expect(soloHtml).toMatch(/最大用量档<\/span><span>付费（占已用 88\.9% · 领先第二名免费 7\.3MB · 领先幅度占已用 77\.8% · 其余档（免费 1\.0MB 占已用 11\.1% 占其余档 100.0% 占免费池 1.0% · 管理员 0\.0MB 占已用 0\.0% 占其余档 0.0% 占免费池 0.0%）合计 1\.0MB · 占已用 11\.1% · 占免费池 1.0% · 对余档差占已用 77\.8% · 已超过其余档合计）/);
+    expect(soloHtml).toMatch(/最大用量档<\/span><span>付费（占已用 88\.9% · 占免费池 8\.4% · 领先第二名免费 7\.3MB · 领先幅度占已用 77\.8% · 其余档（免费 1\.0MB 占已用 11\.1% 占其余档 100.0% 占免费池 1.0% · 管理员 0\.0MB 占已用 0\.0% 占其余档 0.0% 占免费池 0.0%）合计 1\.0MB · 占已用 11\.1% · 占免费池 1.0% · 对余档差占已用 77\.8% · 已超过其余档合计）/);
     // Empty pool: zero-byte three-way "tie" must not label 最大.
     const emptyHtml = client.renderCapacityPool(meterCapacityPool({ repos: [], opsUsedToday: 0 }));
     expect(emptyHtml).toMatch(/最大用量档<\/span><span>暂无用量/);
@@ -915,5 +915,25 @@ describe("capacity tomorrow gain growth state (price=null, not deployed)", () =>
       { ...blocked, admission_queue_summary: { ...blocked.admission_queue_summary, admission_capacity_gain_growth_state: "from_zero" } },
       { ...partial, admission_queue_summary: { ...partial.admission_queue_summary, admission_capacity_gain_growth_state: null } },
     ]) expect(() => client.validateCapacityPool(bad)).toThrow();
+  });
+});
+
+describe("capacity dominant share of pool frontend pin (price=null, not deployed)", () => {
+  it("rejects dominant pool-share lies; dominant row renders it", () => {
+    const solo: any = meterCapacityPool({ repos: [
+      { tier: "free", usedBytes: 4 * 1024 * 1024 },
+      { tier: "expanded", usedBytes: 3 * 1024 * 1024 },
+      { tier: "admin", usedBytes: 1024 * 1024 },
+    ], opsUsedToday: 0 });
+    expect(client.validateCapacityPool(solo)).toBe(solo);
+    expect(client.renderCapacityPool(solo)).toContain("免费（占已用 50.0% · 占免费池 4.2%");
+    for (const bad of [
+      { ...solo, dominant_share_of_pool: 0 },
+      { ...solo, dominant_share_of_pool: null },
+      { ...solo, dominant_share_of_pool: undefined },
+      { ...solo, dominant_share_of_pool: solo.dominant_share_of_pool * 2 },
+    ]) expect(() => client.validateCapacityPool(bad)).toThrow();
+    const empty: any = meterCapacityPool({ repos: [], opsUsedToday: 0 });
+    expect(() => client.validateCapacityPool({ ...empty, dominant_share_of_pool: 0 })).toThrow();
   });
 });

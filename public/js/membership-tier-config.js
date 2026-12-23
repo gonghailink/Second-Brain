@@ -112,7 +112,9 @@
             f.unit_zh !== FIELD_UNITS[i] || f.configured !== null ||
             f.configured_tiers !== null || f.configured_tier_count !== null ||
             f.fixed_tiers !== null || f.fixed_tier_count !== null ||
-            f.editable_tiers !== null || f.editable_tier_count !== null) bad();
+            f.editable_tiers !== null || f.editable_tier_count !== null ||
+            f.ever_changed_tiers !== null || f.ever_changed_tier_count !== null ||
+            f.ever_changed_tiers_zh !== null) bad();
       });
       ["configured_field_types", "configured_field_type_count",
        "configured_field_types_zh", "unconfigured_field_types",
@@ -334,6 +336,14 @@
       if (f.fixed_tier_count !== wantFixedTiers.length) bad();
       if (JSON.stringify(f.editable_tiers) !== JSON.stringify(wantEditableTiers)) bad();
       if (f.editable_tier_count !== wantEditableTiers.length) bad();
+      // Per-field ever-changed tiers, derived from the per-tier
+      // audit marks: reverted-to-default must not read untouched.
+      var wantEverTiers = ORDER.filter(function (tier, i) {
+        return r.tiers[i].ever_changed_fields.indexOf(f.field) >= 0;
+      });
+      if (JSON.stringify(f.ever_changed_tiers) !== JSON.stringify(wantEverTiers)) bad();
+      if (f.ever_changed_tier_count !== wantEverTiers.length) bad();
+      if (f.ever_changed_tiers_zh !== wantEverTiers.map(function (t) { return LABELS[ORDER.indexOf(t)]; }).join("、")) bad();
     });
     return r;
   }
@@ -402,7 +412,8 @@
         r.ever_changed_field_type_count > 0 ? "曾改字段" + esc(r.ever_changed_field_types_zh) + "（现已改回默认）" : "暂无字段改动") + " · " +
       (r.unconfigured_field_type_count > 0 ? "仍为默认字段" + esc(r.unconfigured_field_types_zh) : "全部字段已改") + " · " +
       (r.ever_changed_tier_count > 0 ? "曾改档位" + esc(r.ever_changed_tiers_zh) : "暂无档位曾改") + " · " +
-      (r.never_changed_tier_count > 0 ? "从未改动档位" + esc(r.never_changed_tiers_zh) : "全部档位曾改") +
+      (r.never_changed_tier_count > 0 ? "从未改动档位" + esc(r.never_changed_tiers_zh) : "全部档位曾改") + " · " +
+      (r.ever_changed_field_type_count > 0 ? "曾改字段档位" + r.editable_fields.filter(function (f) { return f.ever_changed_tier_count > 0; }).map(function (f) { return esc(f.label_zh) + "（" + esc(f.ever_changed_tiers_zh) + "）"; }).join("、") : "暂无字段曾改档位") +
       " · 月价免费档固定为零、付费三档可设置" +
       "</span><span>价格待定</span></div></div>";
   }

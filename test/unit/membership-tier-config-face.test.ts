@@ -833,3 +833,50 @@ describe("tier config face ever-changed tiers (reverted tier not never-touched)"
     expect(r.values_hardcoded).toBe(false);
   });
 });
+
+describe("tier config face per-field ever-changed tiers", () => {
+  it("names which tiers ever changed each field, even reverted to default", () => {
+    const d = planTierConfigFace() as any;
+    for (const f of d.editable_fields) {
+      expect(f.ever_changed_tiers).toEqual([]);
+      expect(f.ever_changed_tier_count).toBe(0);
+    }
+    const c1 = adminSetTierValue(defaultTierConfig(), {
+      actor_is_admin: true, actor: "admin", field: "medium:iot_device_quota",
+      value: 8, at: "2026-12-23T18:23:00+08:00", reason: "字段曾改档位验证",
+    });
+    expect(c1.ok).toBe(true); if (!c1.ok) return;
+    const c2 = adminSetTierValue(c1.config, {
+      actor_is_admin: true, actor: "admin", field: "medium:iot_device_quota",
+      value: 5, at: "2026-12-23T18:24:00+08:00", reason: "改回默认验证",
+    });
+    expect(c2.ok).toBe(true); if (!c2.ok) return;
+    const r = planTierConfigFace(c2.config) as any;
+    const iot = r.editable_fields.find((f: any) => f.field === "iot_device_quota");
+    // Field summary reads configured=false after revert, but the
+    // audit chain proves medium touched it: name that tier.
+    expect(iot.configured).toBe(false);
+    expect(iot.ever_changed_tiers).toEqual(["medium"]);
+    expect(iot.ever_changed_tier_count).toBe(1);
+    expect(iot.ever_changed_tiers_zh).toBe("中级档");
+    const html = client.renderTierConfig(r);
+    expect(html).toContain("曾改字段档位万物互联设备台数（中级档）");
+    for (const bad of [
+      { ...r, editable_fields: r.editable_fields.map((f: any) =>
+        f.field === "iot_device_quota" ? { ...f, ever_changed_tiers: [], ever_changed_tier_count: 0, ever_changed_tiers_zh: "" } : f) },
+      { ...r, editable_fields: r.editable_fields.map((f: any) =>
+        f.field === "iot_device_quota" ? { ...f, ever_changed_tiers_zh: "高级档" } : f) },
+      { ...r, editable_fields: r.editable_fields.map((f: any) =>
+        f.field === "iot_device_quota" ? { ...f, ever_changed_tier_count: 2 } : f) },
+    ]) expect(() => client.validateTierConfig(bad)).toThrow("bad_tier_config_response");
+    const broken = planTierConfigFace({ ...defaultTierConfig(), sellable: 1 } as any) as any;
+    for (const f of broken.editable_fields) {
+      expect(f.ever_changed_tiers).toBeNull();
+      expect(f.ever_changed_tier_count).toBeNull();
+      expect(f.ever_changed_tiers_zh).toBeNull();
+    }
+    expect(r.price).toBeNull();
+    expect(r.sellable).toBe(0);
+    expect(r.values_hardcoded).toBe(false);
+  });
+});

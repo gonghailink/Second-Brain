@@ -38,6 +38,8 @@ export function planTierConfigFace(config: TierConfig = defaultTierConfig()) {
         ...f, configured: null, configured_tiers: null, configured_tier_count: null,
         fixed_tiers: null, fixed_tier_count: null,
         editable_tiers: null, editable_tier_count: null,
+        ever_changed_tiers: null, ever_changed_tier_count: null,
+        ever_changed_tiers_zh: null,
       })),
       configured_field_types: null,
       configured_field_type_count: null,
@@ -162,6 +164,12 @@ export function planTierConfigFace(config: TierConfig = defaultTierConfig()) {
     const editable_tiers = tiers
       .filter((t) => t.editable_field_names.includes(f.field))
       .map((t) => t.tier);
+    // Per-field ever-changed tiers from the same audit marks:
+    // a field set then reverted reads configured=false, but
+    // which tiers touched it must stay machine-readable.
+    const ever_changed_tiers = tiers
+      .filter((t) => t.ever_changed_fields.includes(f.field))
+      .map((t) => t.tier);
     return {
       ...f,
       configured: configured_tiers.length > 0,
@@ -171,6 +179,11 @@ export function planTierConfigFace(config: TierConfig = defaultTierConfig()) {
       fixed_tier_count: fixed_tiers.length,
       editable_tiers,
       editable_tier_count: editable_tiers.length,
+      ever_changed_tiers,
+      ever_changed_tier_count: ever_changed_tiers.length,
+      ever_changed_tiers_zh: tiers
+        .filter((t) => t.ever_changed_fields.includes(f.field))
+        .map((t) => t.label_zh).join("、"),
     };
   });
   const configured_field_types = editable_fields

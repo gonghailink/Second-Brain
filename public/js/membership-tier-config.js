@@ -85,6 +85,26 @@
         if (lo.price_cents !== null && t.price_cents !== null && t.price_cents < lo.price_cents) bad();
       }
     });
+    // Field-level summary must be exactly derived from the
+    // per-tier configured_fields marks, never a second truth.
+    var wantTypes = FIELDS.filter(function (f) {
+      return r.tiers.some(function (t) { return t.configured_fields.indexOf(f) >= 0; });
+    });
+    if (!Array.isArray(r.configured_field_types) ||
+        JSON.stringify(r.configured_field_types) !== JSON.stringify(wantTypes)) bad();
+    if (r.configured_field_type_count !== wantTypes.length) bad();
+    var wantZh = wantTypes.map(function (f) {
+      return r.editable_fields[FIELDS.indexOf(f)].label_zh;
+    }).join("、");
+    if (r.configured_field_types_zh !== wantZh) bad();
+    r.editable_fields.forEach(function (f) {
+      var wantTiers = ORDER.filter(function (tier, i) {
+        return r.tiers[i].configured_fields.indexOf(f.field) >= 0;
+      });
+      if (f.configured !== (wantTiers.length > 0)) bad();
+      if (JSON.stringify(f.configured_tiers) !== JSON.stringify(wantTiers)) bad();
+      if (f.configured_tier_count !== wantTiers.length) bad();
+    });
     return r;
   }
   function esc(s) {
@@ -111,7 +131,8 @@
     return '<div class="tier-config"><h3>四档数值可设置</h3>' + rows +
       '<div class="row"><span>数值可设置 · 管理员后台修改 · 不用重新发布版本 · 配置版本' +
       r.config_version + " · 改动留痕" + r.audit_count + "条 · " +
-      (r.audit_latest_at ? "最后修改" + esc(r.audit_latest_at) : "暂无修改") +
+      (r.audit_latest_at ? "最后修改" + esc(r.audit_latest_at) : "暂无修改") + " · " +
+      (r.configured_field_type_count > 0 ? "已改字段" + esc(r.configured_field_types_zh) : "暂无字段改动") +
       "</span><span>价格待定</span></div></div>";
   }
   async function mount(el, msgEl, fetchFn) {

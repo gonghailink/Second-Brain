@@ -32,7 +32,12 @@ export function planTierConfigFace(config: TierConfig = defaultTierConfig()) {
       config_valid: false,
       config_invalid_reason: verdict.reason,
       tiers: [],
-      editable_fields: TIER_CONFIG_EDITABLE_FIELDS.map((f) => ({ ...f })),
+      editable_fields: TIER_CONFIG_EDITABLE_FIELDS.map((f) => ({
+        ...f, configured: null, configured_tiers: null, configured_tier_count: null,
+      })),
+      configured_field_types: null,
+      configured_field_type_count: null,
+      configured_field_types_zh: null,
       values_hardcoded: false,
       editable_by_admin: true,
       change_requires_release: false,
@@ -78,12 +83,32 @@ export function planTierConfigFace(config: TierConfig = defaultTierConfig()) {
       };
     },
   );
+  // Field-level summary: which field types the admin changed
+  // and in which tiers, derived from the per-tier marks so
+  // the cockpit need not recount (and cannot drift from them).
+  const editable_fields = TIER_CONFIG_EDITABLE_FIELDS.map((f) => {
+    const configured_tiers = tiers
+      .filter((t) => t.configured_fields.includes(f.field))
+      .map((t) => t.tier);
+    return {
+      ...f,
+      configured: configured_tiers.length > 0,
+      configured_tiers,
+      configured_tier_count: configured_tiers.length,
+    };
+  });
+  const configured_field_types = editable_fields
+    .filter((f) => f.configured).map((f) => f.field);
   return {
     ok: true,
     config_valid: true,
     config_invalid_reason: null,
     tiers,
-    editable_fields: TIER_CONFIG_EDITABLE_FIELDS.map((f) => ({ ...f })),
+    editable_fields,
+    configured_field_types,
+    configured_field_type_count: configured_field_types.length,
+    configured_field_types_zh: editable_fields
+      .filter((f) => f.configured).map((f) => f.label_zh).join("、"),
     values_hardcoded: false,
     editable_by_admin: true,
     change_requires_release: false,

@@ -243,3 +243,44 @@ describe("tier config face configured fields mark", () => {
     ]) expect(() => client.validateTierConfig(bad)).toThrow("bad_tier_config_response");
   });
 });
+
+describe("tier config face field-level configured summary", () => {
+  it("editable_fields name which tiers changed each field, frontend pins", () => {
+    const d = planTierConfigFace() as any;
+    expect(d.configured_field_types).toEqual([]);
+    expect(d.configured_field_type_count).toBe(0);
+    expect(d.editable_fields.map((f: any) => f.configured_tier_count)).toEqual([0,0,0,0,0]);
+    expect(client.renderTierConfig(d)).toContain("暂无字段改动");
+    const c1 = adminSetTierValue(defaultTierConfig(), {
+      actor_is_admin: true, actor: "admin", field: "medium:iot_device_quota",
+      value: 8, at: "2026-12-23T16:40:00+08:00", reason: "字段汇总验证",
+    });
+    expect(c1.ok).toBe(true); if (!c1.ok) return;
+    const c2 = adminSetTierValue(c1.config, {
+      actor_is_admin: true, actor: "admin", field: "advanced:iot_device_quota",
+      value: 120, at: "2026-12-23T16:41:00+08:00", reason: "字段汇总验证",
+    });
+    expect(c2.ok).toBe(true); if (!c2.ok) return;
+    const r = planTierConfigFace(c2.config) as any;
+    expect(r.configured_field_types).toEqual(["iot_device_quota"]);
+    expect(r.configured_field_type_count).toBe(1);
+    expect(r.configured_field_types_zh).toBe("万物互联设备台数");
+    const iot = r.editable_fields[1];
+    expect(iot.configured).toBe(true);
+    expect(iot.configured_tiers).toEqual(["medium", "advanced"]);
+    expect(iot.configured_tier_count).toBe(2);
+    expect(client.renderTierConfig(r)).toContain("已改字段万物互联设备台数");
+    for (const bad of [
+      { ...r, configured_field_types: [] },
+      { ...r, configured_field_type_count: 0 },
+      { ...r, configured_field_types_zh: "群数量" },
+      { ...r, editable_fields: r.editable_fields.map((f: any, i: number) => i === 1 ? { ...f, configured_tiers: ["medium"], configured_tier_count: 1 } : f) },
+      { ...d, configured_field_type_count: 1 },
+    ]) expect(() => client.validateTierConfig(bad)).toThrow("bad_tier_config_response");
+    const tampered = defaultTierConfig() as any;
+    tampered.tiers.medium.iot_device_quota = 999;
+    const badFace = planTierConfigFace(tampered) as any;
+    expect(badFace.configured_field_types).toBeNull();
+    expect(badFace.editable_fields[1].configured_tier_count).toBeNull();
+  });
+});

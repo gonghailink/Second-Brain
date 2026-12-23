@@ -863,7 +863,13 @@ export function queryAccountRecord(
   const seenOrderRefs = new Set<string>();
   const seenPaymentRefs = new Set<string>();
   const creditedRefs = new Set<string>();
-  let backingPool = 0;
+  // Backing is a queue of paid order refs, oldest first: a
+  // grant consumes the oldest, and whatever remains is money
+  // already taken whose entitlement was never granted — it
+  // read exactly like a fully granted account ("no gap"),
+  // so paid-but-ungranted orders are named below. Prepay is
+  // legitimate, so this is named, not counted an audit gap.
+  const backingQueue: string[] = [];
   let grantTier: PackageFourTierName = "free";
   let grantPendingFrom: PackageFourTierName | null = null;
   let grantPendingUntil: string | null = null;
@@ -877,7 +883,7 @@ export function queryAccountRecord(
           seenPaymentRefs.has(e.order_ref!) &&
           !creditedRefs.has(e.order_ref!)) {
         creditedRefs.add(e.order_ref!);
-        backingPool++;
+        backingQueue.push(e.order_ref!);
       }
       continue;
     }
@@ -889,7 +895,7 @@ export function queryAccountRecord(
         rank(e.tier) > rank(from));
     if (isGrant) {
       paidTierGrantCount++;
-      if (backingPool > 0) backingPool--;
+      if (backingQueue.length > 0) backingQueue.shift();
       else unbackedGrantSeqs.push(e.seq);
     }
     if (e.kind === "expire") {
@@ -934,8 +940,10 @@ export function queryAccountRecord(
       paidTierGrantCount - unbackedGrantSeqs.length,
     unbacked_grant_count: unbackedGrantSeqs.length,
     unbacked_grant_seqs: unbackedGrantSeqs,
+    paid_awaiting_grant_count: backingQueue.length,
+    paid_awaiting_grant_refs: [...backingQueue],
     payment_audit_gap: paymentAuditGap,
-    payment_linkage_zh: paymentAuditGap
+    payment_linkage_zh: (paymentAuditGap
       ? `审计缺口·${[
           paymentUnlinkedRefs.length
             ? `付款未关联订单${paymentUnlinkedRefs.length}笔` : "",
@@ -950,7 +958,9 @@ export function queryAccountRecord(
         ].filter(Boolean).join(" · ")}`
       : orderUnpaidRefs.length
         ? `无审计缺口 · 未付订单${orderUnpaidRefs.length}笔`
-        : "无审计缺口",
+        : "无审计缺口") +
+      (backingQueue.length
+        ? ` · 已付待授予${backingQueue.length}笔` : ""),
   };
   // Payment-history face: counts alone never said when the
   // account first/last paid, last ordered or last renewed —

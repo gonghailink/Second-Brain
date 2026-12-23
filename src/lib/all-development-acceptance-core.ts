@@ -15,6 +15,7 @@ import { planMembershipCockpitCloseCheck } from "./membership-cockpit-close-chec
 import { planMembershipClose } from "./membership-close-core";
 import { planRevenueTrueClose } from "./revenue-true-close-core";
 import { planCockpitCloseTotalAcceptance } from "./cockpit-close-total-acceptance-core";
+import { planRevenueSameLedger } from "./revenue-same-ledger-core";
 
 const PENDING = ["deployment", "final_price", "payment_opening", "call_opening"];
 const FACES = [
@@ -47,6 +48,7 @@ export function evaluateAllDevelopmentAcceptance(
   const membershipClose = planMembershipClose(backends, today);
   const revenueTrue = planRevenueTrueClose();
   const cockpitTotal = planCockpitCloseTotalAcceptance(backends, today);
+  const sameLedger = planRevenueSameLedger();
   const checks = [
     { name: "all_development_close_pass", pass: close.close_pass && close.checks.every((c) => c.pass) },
     {
@@ -95,6 +97,15 @@ export function evaluateAllDevelopmentAcceptance(
         cockpitTotal.deploy_after_all_dev_done === true,
     },
     {
+      name: "revenue_same_ledger_monthly",
+      pass:
+        sameLedger.accepted && sameLedger.months.length === 12 &&
+        sameLedger.totals.deferred_end_units === 0 &&
+        sameLedger.derived_allocation.cashout_units === 0 &&
+        sameLedger.cost_exposed === false && sameLedger.price === null &&
+        sameLedger.sellable === 0 && sameLedger.transactions === 0,
+    },
+    {
       name: "pending_reserved_only",
       pass:
         JSON.stringify(close.pending) === JSON.stringify(PENDING) &&
@@ -128,7 +139,8 @@ export function evaluateAllDevelopmentAcceptance(
         opsCheck.deployed === false && opsCheck.purchasable === false &&
         membershipClose.deployed === false && membershipClose.purchasable === false &&
         revenueTrue.purchasable === false &&
-        cockpitTotal.deployed === false && cockpitTotal.purchasable === false,
+        cockpitTotal.deployed === false && cockpitTotal.purchasable === false &&
+        sameLedger.purchasable === false,
     },
     {
       name: "price_null_sellable_zero",

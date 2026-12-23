@@ -125,3 +125,5 @@ devharness/
 .eval-cache/
 !docs/aladdin-freq-fix/
 !docs/aladdin-freq-fix/**
+!docs/aladdin-caam-fix/
+!docs/aladdin-caam-fix/**

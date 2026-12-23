@@ -1,0 +1,160 @@
+diff --git a/tests/caam.test.mjs b/tests/caam.test.mjs
+new file mode 100644
+index 0000000..de1b1bf
+--- /dev/null
++++ b/tests/caam.test.mjs
+@@ -0,0 +1,40 @@
++// CAAM 两段式解析测试（2026-12-24）运行：node --test tests/caam.test.mjs
++import test from "node:test";
++import assert from "node:assert/strict";
++import { readFileSync, writeFileSync, rmSync } from "node:fs";
++const src = readFileSync(new URL("../worker.js", import.meta.url), "utf8");
++const tmpUrl = new URL("./.worker-caam.mjs", import.meta.url);
++writeFileSync(tmpUrl, src);
++const W = await import(tmpUrl);
++rmSync(tmpUrl);
++const { parseCAAMList, parseCAAMDetail } = W;
++
++test("list: 筛产销标题最新一篇", () => {
++  const html = `<a href="/chn/4/cate_30/con_1.html">2026年10月汽车产销情况简析</a>
++  <a href="con_2.html">2026年11月汽车产销情况简析</a><a href="x.html">2026年11月行业新闻</a>`;
++  const arts = parseCAAMList(html, "https://www.caam.org.cn/chn/4/cate_30/list_1.html");
++  assert.equal(arts.length, 2);
++  assert.equal(arts[0].month, 11);
++  assert.match(arts[0].href, /con_2\.html$/);
++});
++test("detail: 产销双取 production/sales", () => {
++  const pts = parseCAAMDetail("<p>2026年11月，汽车产销分别完成353.2万辆和342.9万辆。</p>", 2026, 11);
++  assert.deepEqual(pts.map(p => [p.metric, p.value, p.ts]),
++    [["caam.production_monthly", 353.2, "2026-11-01"], ["caam.sales_monthly", 342.9, "2026-11-01"]]);
++});
++test("detail: 累计段不冒充当月", () => {
++  const html = "<p>2026年1-11月，汽车产销分别完成3000万辆和2900万辆。2026年11月，汽车产销分别完成353.2万辆和342.9万辆。</p>";
++  const pts = parseCAAMDetail(html, 2026, 11);
++  assert.equal(pts[1].value, 342.9);
++});
++test("detail: 标签隔断+备式销量", () => {
++  const pts = parseCAAMDetail("<p>当月销量<span>342.9</span>万辆</p>", 2026, 11);
++  assert.equal(pts.length, 1); assert.equal(pts[0].value, 342.9);
++});
++test("detail: 标题-only 零点", () => {
++  assert.deepEqual(parseCAAMDetail("<h1>2026年11月汽车产销情况简析</h1>", 2026, 11), []);
++});
++test("detail: 销售汽车备式", () => {
++  const pts = parseCAAMDetail("<p>11月销售汽车342.9万辆</p>", 2026, 11);
++  assert.equal(pts[0].value, 342.9);
++});
+diff --git a/worker.js b/worker.js
+index b4be39a..5ac9683 100644
+--- a/worker.js
++++ b/worker.js
+@@ -2003,25 +2003,69 @@ async function ingestNDRC(env) {
+   return { source: "ndrc", points: ins, snap: snapKey };
+ }
+ 
++
++// ── CAAM 两段式解析（2026-12-24 修备施工：列表筛产销标题→详情剥标签解析；未点火）──
++function caamStrip(html){return String(html||"").replace(/<script[\s\S]*?<\/script>/gi," ").replace(/<style[\s\S]*?<\/style>/gi," ").replace(/<[^>]+>/g," ").replace(/&nbsp;|&#160;/g," ").replace(/\s+/g," ").trim();}
++function parseCAAMList(html,base){
++  const out=[];
++  for(const m of String(html||"").matchAll(/<a[^>]+href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi)){
++    const title=caamStrip(m[2]);
++    const ym=title.match(/(\d{4})年(\d{1,2})月/);
++    if(!ym||!/产销/.test(title))continue;
++    let href=m[1]; try{href=new URL(href,base).href;}catch(e){}
++    out.push({title,href,year:+ym[1],month:+ym[2]});
++  }
++  out.sort((a,b)=>(b.year-a.year)||(b.month-a.month));
++  return out;
++}
++function parseCAAMDetail(html,year,month){
++  const t=caamStrip(html);
++  const ts=year+"-"+String(month).padStart(2,"0")+"-01";
++  const pts=[];
++  // 累计守卫：先剔除 1-M月/前M个月 累计段，避免冒充当月
++  const body=t.replace(new RegExp(year+"年(?:1\\s*[-—至]\\s*"+month+"月|前"+month+"个月)[^。；;]*[。；;]?","g")," ");
++  const main=body.match(/产销分别完成\s*([\d,.]+)\s*万辆和\s*([\d,.]+)\s*万辆/);
++  if(main){
++    pts.push({metric:"caam.production_monthly",ts,value:parseFloat(main[1].replace(/,/g,"")),unit:"10k units"});
++    pts.push({metric:"caam.sales_monthly",ts,value:parseFloat(main[2].replace(/,/g,"")),unit:"10k units"});
++    return pts;
++  }
++  const alt=body.match(/(?:当月销量|汽车销量|销售汽车|销量为|销量达)\s*([\d,.]+)\s*万辆/);
++  if(alt)pts.push({metric:"caam.sales_monthly",ts,value:parseFloat(alt[1].replace(/,/g,"")),unit:"10k units"});
++  return pts;
++}
++async function caamFetchText(url,raws,key){
++  const resp=await fetch(url,{headers:{"User-Agent":"Mozilla/5.0 Chrome/126"}});
++  const ct=(resp.headers&&resp.headers.get&&resp.headers.get("content-type"))||"";
++  raws[key+"_status"]=resp.status; raws[key+"_content_type"]=ct.slice(0,80);
++  const buf=await resp.arrayBuffer();
++  const dec=/gbk|gb2312/i.test(ct)?new TextDecoder("gbk"):new TextDecoder("utf-8");
++  return dec.decode(buf);
++}
++
+ async function ingestCAAM(env) {
+   const raws = {}; const allPoints = [];
+   try {
+-    const u = "http://www.caam.org.cn/chn/4/cate_30/list_1.html";
+-    const resp = await fetch(u, { headers: { "User-Agent": "Mozilla/5.0 Chrome/126" } });
+-    const t = await resp.text();
+-    raws.bytes = t.length;
+-    const items = [...t.matchAll(/(\d{4})年(\d{1,2})月[^<]{0,60}?([\d,.]+)\s*万辆/g)];
+-    raws.items = items.map((m) => m[0].slice(0, 70)).slice(0, 5);
+-    if (items.length) {
+-      const m = items[0];
+-      const ts = m[1] + "-" + String(m[2]).padStart(2, "0") + "-01";
+-      allPoints.push({ metric: "caam.vehicles_latest", ts, value: parseFloat(m[3].replace(/,/g, "")), unit: "10k units" });
++    const listUrl = "https://www.caam.org.cn/chn/4/cate_30/list_1.html";
++    let html;
++    try { html = await caamFetchText(listUrl, raws, "list"); }
++    catch (e) { raws.list_https_error = String(e).slice(0, 100); html = await caamFetchText(listUrl.replace("https://", "http://"), raws, "list"); }
++    raws.bytes = html.length;
++    const arts = parseCAAMList(html, listUrl);
++    raws.articles = arts.slice(0, 5).map((a) => a.title.slice(0, 70));
++    if (arts.length) {
++      const a = arts[0];
++      raws.title = a.title.slice(0, 100); raws.href = a.href;
++      const detail = await caamFetchText(a.href, raws, "detail");
++      raws.detail_bytes = detail.length;
++      raws.title_sample = caamStrip(detail).slice(0, 120);
++      allPoints.push(...parseCAAMDetail(detail, a.year, a.month));
+     }
+   } catch (e) { raws.error = String(e).slice(0, 100); }
+   if (!allPoints.length) return { source: "caam", skipped: "no parseable data", raws };
+   const snapKey = await snapPut(env, "caam", JSON.stringify(raws), "json");
+   const ins = await insertPoints(env, "caam", allPoints, snapKey);
+-  await env.DB.prepare("INSERT INTO aladdin_snapshots (source_id,fetched_at,r2_key,http_status,bytes) VALUES (?,?,?,?,?)").bind("caam", nowISO(), snapKey, 200, JSON.stringify(raws).length).run();
++  await env.DB.prepare("INSERT INTO aladdin_snapshots (source_id,fetched_at,r2_key,http_status,bytes) VALUES (?,?,?,?,?)").bind("caam", nowISO(), snapKey, raws.detail_status || 200, JSON.stringify(raws).length).run();
+   return { source: "caam", points: ins, snap: snapKey };
+ }
+ 
+@@ -2041,11 +2085,12 @@ async function ingestWayback(env) {
+         const html = await resp.text();
+         raws[t.key + "_bytes"] = html.length;
+         if (t.parse === "caam") {
+-          const items = [...html.matchAll(/(\d{4})年(\d{1,2})月[^<]{0,60}?([\d,.]+)\s*万辆/g)];
+-          raws[t.key + "_items"] = items.map((m) => m[0].slice(0, 60)).slice(0, 3);
+-          if (items.length) {
+-            const m = items[0];
+-            allPoints.push({ metric: "caam.vehicles_monthly", ts: m[1] + "-" + String(m[2]).padStart(2, "0") + "-01", value: parseFloat(m[3].replace(/,/g, "")), unit: "10k units" });
++          const arts = parseCAAMList(html, t.url);
++          raws[t.key + "_articles"] = arts.slice(0, 3).map((a) => a.title.slice(0, 60));
++          if (arts.length) {
++            const a = arts[0];
++            const detail = await caamFetchText(a.href, raws, t.key + "_detail");
++            allPoints.push(...parseCAAMDetail(detail, a.year, a.month));
+           }
+         }
+       }
+@@ -2343,7 +2388,9 @@ export {
+   detectEvents,
+   detectAbsence,
+   PRIMARY_REFS,
+-  CITATION_REGISTRY_FALLBACK
++  CITATION_REGISTRY_FALLBACK,
++  parseCAAMList,
++  parseCAAMDetail
+ };
+ //# sourceMappingURL=worker.js.map
+ 

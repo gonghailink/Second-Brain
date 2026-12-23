@@ -47,7 +47,13 @@ const isIso = (v: unknown): v is string =>
 // higher, a downgrade lower, a tier_change elsewhere; a
 // renewal renews the current paid tier only (never free,
 // never a disguised tier move), and an expire row cannot
-// carry a future expiry.
+// carry a future expiry. Non-tier rows (order/payment/
+// switch/capacity/device/data_pack) carry no tier and no
+// expiry at all: the derived current tier and expiry read
+// those fields off every row, so a switch row landing on
+// "free" or a payment row carrying a far-future expiry
+// would move state around the direction checks entirely.
+// Registration likewise carries no expiry.
 const rank = (t: PackageFourTierName) => TIERS.indexOf(t);
 const currentTier = (events: AccountRecordEvent[]): PackageFourTierName => {
   let tier: PackageFourTierName = "free";
@@ -62,8 +68,12 @@ const kindShapeOk = (
   at?: unknown, expiresAt?: unknown,
   prevTier: PackageFourTierName = "free",
 ) => {
+  const noTierNoExpiry =
+    (tier === undefined || tier === null) &&
+    (expiresAt === undefined || expiresAt === null);
   if (kind === "order" || kind === "payment")
-    return typeof orderRef === "string" && orderRef.trim().length > 0;
+    return typeof orderRef === "string" && orderRef.trim().length > 0 &&
+      noTierNoExpiry;
   if (kind === "upgrade")
     return isTier(tier) && rank(tier) > rank(prevTier);
   if (kind === "downgrade")
@@ -72,14 +82,16 @@ const kindShapeOk = (
     return isTier(tier) && tier !== prevTier;
   if (kind === "data_pack" || kind === "switch" ||
       kind === "capacity" || kind === "device")
-    return typeof detailZh === "string" && detailZh.trim().length > 0;
+    return typeof detailZh === "string" && detailZh.trim().length > 0 &&
+      noTierNoExpiry;
   if (kind === "renew")
     return isIso(at) && isIso(expiresAt) &&
       Date.parse(expiresAt) > Date.parse(at) &&
       rank(prevTier) > 0 &&
       (tier === undefined || tier === null || tier === prevTier);
   if (kind === "register")
-    return tier === undefined || tier === null || tier === "free";
+    return (tier === undefined || tier === null || tier === "free") &&
+      (expiresAt === undefined || expiresAt === null);
   if (kind === "expire")
     return (tier === undefined || tier === null || tier === "free") &&
       (expiresAt === undefined || expiresAt === null ||

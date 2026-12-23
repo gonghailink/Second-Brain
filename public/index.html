@@ -177,6 +177,22 @@
               <section class="tiles" id="board-tiles" hidden aria-label="Brain at a glance"></section>
               <div class="board" id="board"></div>
               <div class="brief" id="brief" style="display: none"></div>
+              <!-- Cockpit home columns: chart + membership package containers
+                   live on the home screen (not in the ledger drawer); the
+                   icon entries scroll to each column section. -->
+              <nav class="cockpit-column-entries" id="cockpit-column-entries" aria-label="驾驶舱栏目">
+                <button type="button" class="cockpit-column-entry" data-column-entry="chart" onclick="document.getElementById('cockpit-chart-section').scrollIntoView({behavior:'smooth'})"><i class="ti ti-chart-line"></i><span>线图</span></button>
+                <button type="button" class="cockpit-column-entry" data-column-entry="membership" onclick="document.getElementById('cockpit-membership-packages-wrap').scrollIntoView({behavior:'smooth'})"><i class="ti ti-crown"></i><span>会员套餐</span></button>
+              </nav>
+              <section class="cockpit-home-section" id="cockpit-chart-section" aria-label="线图">
+                <h3>线图</h3>
+                <div id="cockpit-chart-switch"></div>
+              </section>
+              <section class="cockpit-home-section" id="cockpit-membership-packages-wrap" aria-label="会员套餐">
+                <h3>会员套餐</h3>
+                <div id="cockpit-membership-packages"></div>
+                <p class="digest-note" id="cockpit-membership-packages-msg"></p>
+              </section>
               <!-- Answers append after this point. Home and the brief above
                    are siblings of the conversation, not part of it — see
                    clearRecall(), which used to wipe the lot. -->
@@ -989,12 +1005,6 @@
           <button type="button" class="loops-tab" id="ledger-state-resolved" role="tab" aria-selected="false" onclick="setLedgerState('resolved')" data-i18n="ledger.stateResolved">Resolved</button>
         </div>
         <p class="digest-note" id="ledger-sentence"></p>
-        <div id="cockpit-chart-switch"></div>
-        <div id="cockpit-membership-packages-wrap">
-          <h3>会员套餐</h3>
-          <div id="cockpit-membership-packages"></div>
-          <p class="digest-note" id="cockpit-membership-packages-msg"></p>
-        </div>
         <div class="ledger-chart-wrap" id="ledger-chart-wrap" hidden>
           <div class="legend" id="ledger-legend"></div>
           <p class="digest-note ledger-chart-scope" id="ledger-chart-scope"></p>

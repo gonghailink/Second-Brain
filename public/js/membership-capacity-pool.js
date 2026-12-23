@@ -13,7 +13,7 @@
     if(r.pool_scope!=="cf_account_unified"||r.paid_users_separate_pool!==false)bad();
     if(r.allocation!=="pooled_logical_reuse"||r.physical_reserved_bytes!==0||r.paid_capacity_burned!==false)bad();
     if(r.per_user_quota!=="logical_membership_tier")bad();
-    if(!int0(r.pool_free_bytes)||r.pool_free_bytes===0||r.pool_free_bytes>1000000000000000||typeof r.pool_free_bytes_configured!=="boolean"||!int0(r.used_bytes)||!int0(r.headroom_bytes))bad();
+    if(!int0(r.pool_free_bytes)||r.pool_free_bytes===0||r.pool_free_bytes>1000000000000000||typeof r.pool_free_bytes_configured!=="boolean"||!int0(r.used_bytes)||r.used_bytes>9007199254740991||!int0(r.headroom_bytes))bad();
     if(r.physical_used_bytes!==r.used_bytes||!int0(r.overage_bytes))bad();
     if(r.headroom_bytes!==Math.max(r.pool_free_bytes-r.used_bytes,0))bad();
     if(r.overage_bytes!==Math.max(r.used_bytes-r.pool_free_bytes,0))bad();

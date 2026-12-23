@@ -187,6 +187,14 @@ export function meterCapacityPool(input: {
         r.usedBytes < 0 || r.usedBytes > poolRepoCapBytes) {
       return { ok: false as const, reason: "invalid_repo_row", price: null };
     }
+    // Physical used had no safe-integer sum bound (logical
+    // quotas did): repos x admin-configured cap sums past
+    // MAX_SAFE_INTEGER, losing precision in used/overage and
+    // every income field derived from them. Reject fail-closed;
+    // in-bound values stay fully configurable, never hardcoded.
+    if (!Number.isSafeInteger(used + r.usedBytes)) {
+      return { ok: false as const, reason: "invalid_used_total", price: null };
+    }
     used += r.usedBytes;
     if (r.usedBytes > largestRepo) largestRepo = r.usedBytes;
     if (r.usedBytes >= poolRepoCapBytes) reposAtCap++;

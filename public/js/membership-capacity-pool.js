@@ -107,14 +107,20 @@
     ].map(function(p){return '<div class="row"><span>'+esc(p[0])+"</span><span>"+esc(p[1])+"</span></div>";}).join("");
     var pct=Math.min(r.utilization_ratio*100,100);
     var scale=r.utilization_ratio>1?1/r.utilization_ratio:1;
+    var tierZh={free:"免费",expanded:"付费",admin:"管理员"};
     var segs=["free","expanded","admin"].map(function(k){
       var w=r.pool_share_by_tier[k]*100*scale;
-      return '<div class="capacity-bar-seg capacity-bar-seg-'+k+'" style="width:'+w.toFixed(1)+'%"></div>';
+      return '<div class="capacity-bar-seg capacity-bar-seg-'+k+'" style="width:'+w.toFixed(1)+'%" title="'+tierZh[k]+"占池 "+(r.pool_share_by_tier[k]*100).toFixed(1)+'%"></div>';
     }).join("");
-    var bar='<div class="capacity-bar capacity-bar-'+r.state+'" role="progressbar" aria-label="容量池利用率" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pct.toFixed(1)+'">'+segs+'</div>';
+    // Legend: seg colors alone do not say which tier is which.
+    var legend='<div class="capacity-legend">'+["free","expanded","admin"].map(function(k){
+      return '<span class="capacity-legend-item"><span class="capacity-legend-swatch capacity-bar-seg-'+k+'" aria-hidden="true"></span>'+tierZh[k]+"占池 "+(r.pool_share_by_tier[k]*100).toFixed(1)+"%</span>";
+    }).join("")+"</div>";
+    var bar='<div class="capacity-bar capacity-bar-'+r.state+'" role="progressbar" aria-label="容量池利用率" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pct.toFixed(1)+'" aria-valuetext="'+pct.toFixed(1)+"% · "+stateZh+'">'+segs+"</div>"+legend;
     var mini=function(label,used,cap,state){
       var mp=Math.min(used/cap*100,100);
-      return '<div class="capacity-mini"><span>'+esc(label)+'</span><div class="capacity-mini-bar capacity-bar-'+state+'" role="progressbar" aria-label="'+esc(label)+'利用率" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+mp.toFixed(1)+'"><div class="capacity-mini-fill" style="width:'+mp.toFixed(1)+'%"></div></div><span>'+mp.toFixed(1)+'%</span></div>';
+      var miniZh={ok:"正常",warn:"接近上限",over_free_pool:"已达上限"}[state];
+      return '<div class="capacity-mini"><span class="capacity-mini-label">'+esc(label)+'</span><div class="capacity-mini-bar capacity-bar-'+state+'" role="progressbar" aria-label="'+esc(label)+'利用率" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+mp.toFixed(1)+'" aria-valuetext="'+mp.toFixed(1)+"% · "+miniZh+'"><div class="capacity-mini-fill" style="width:'+mp.toFixed(1)+'%"></div></div><span class="capacity-mini-pct">'+mp.toFixed(1)+"%</span></div>";
     };
     var minis=mini("今日操作",r.ops_used_today,r.ops_budget_per_day,r.ops_state==="exhausted"?"over_free_pool":r.ops_state)+
       mini("仓数量",r.repo_count,1000,r.repo_count>=1000?"over_free_pool":r.repo_count>=800?"warn":"ok");

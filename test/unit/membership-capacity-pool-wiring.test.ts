@@ -235,3 +235,34 @@ describe("capacity bar visible stacked + ops/repo bars", () => {
     expect(widths.reduce((a, b) => a + b, 0)).toBeCloseTo(100, 0);
   });
 });
+
+describe("capacity bar legend/aria/forced-colors style", () => {
+  it("legend maps seg colors to tiers with pool share, seg title, aria-valuetext zh", () => {
+    const plan: any = meterCapacityPool({
+      repos: [
+        { tier: "free", usedBytes: 10 * 1024 * 1024 },
+        { tier: "expanded", usedBytes: 30 * 1024 * 1024 },
+        { tier: "admin", usedBytes: 1024 },
+      ],
+      opsUsedToday: 800,
+    });
+    const html = client.renderCapacityPool(plan);
+    expect(html).toContain("capacity-legend");
+    expect(html).toContain("capacity-legend-swatch capacity-bar-seg-free");
+    expect(html).toContain("capacity-legend-swatch capacity-bar-seg-expanded");
+    expect(html).toContain("capacity-legend-swatch capacity-bar-seg-admin");
+    expect(html).toMatch(/免费占池 [\d.]+%/);
+    expect(html).toMatch(/付费占池 [\d.]+%/);
+    expect(html).toMatch(/title="管理员占池 [\d.]+%"/);
+    expect(html).toMatch(/aria-valuetext="[\d.]+% · (正常|接近上限|已超免费池·需付费覆盖)"/);
+    expect(html).toMatch(/aria-label="今日操作利用率"[^>]*aria-valuetext="80\.0% · 接近上限"/);
+  });
+  it("css legend swatches, mini no-overflow, forced-colors keeps bar visible", () => {
+    const css = readFileSync("public/css/main.css", "utf8");
+    expect(css).toMatch(/\.capacity-legend\{[^}]*flex-wrap:wrap/);
+    expect(css).toMatch(/\.capacity-legend-swatch\{[^}]*width:/);
+    expect(css).toMatch(/\.capacity-mini-bar\{[^}]*min-width:0/);
+    expect(css).toContain("@media (forced-colors:active)");
+    expect(css).toMatch(/forced-colors:active\)\{[\s\S]*?\.capacity-bar-seg[^{]*\{forced-color-adjust:none\}/);
+  });
+});

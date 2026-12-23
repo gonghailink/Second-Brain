@@ -5326,8 +5326,15 @@
 .capacity-bar-warn{border-color:#e8a33d}
 .capacity-bar-over_free_pool{border-color:var(--danger,#c0392b)}
 .capacity-mini{display:flex;align-items:center;gap:8px;font-size:13px;margin:4px 0}
-.capacity-mini-bar{flex:1;height:8px;border:1px solid var(--border,#ccc);border-radius:999px;overflow:hidden}
+.capacity-mini-bar{flex:1;min-width:0;height:8px;border:1px solid var(--border,#ccc);border-radius:999px;overflow:hidden}
 .capacity-mini-fill{height:100%;background:#4a90d9}
 .capacity-mini-bar.capacity-bar-warn .capacity-mini-fill{background:#e8a33d}
 .capacity-mini-bar.capacity-bar-over_free_pool .capacity-mini-fill{background:var(--danger,#c0392b)}
 @media (prefers-reduced-motion:reduce){.capacity-bar-seg,.capacity-mini-fill{transition:none}}
+/* 容量条图例: 颜色对照分档,不只靠颜色;小条标签/百分比定宽防挤压横溢 */
+.capacity-legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;margin:2px 0 6px}
+.capacity-legend-item{display:inline-flex;align-items:center;gap:5px}
+.capacity-legend-swatch{width:10px;height:10px;border-radius:3px;border:1px solid var(--border,#ccc);flex:0 0 auto}
+.capacity-mini-label{flex:0 0 4em}
+.capacity-mini-pct{flex:0 0 3.6em;text-align:right;font-variant-numeric:tabular-nums}
+@media (forced-colors:active){.capacity-bar,.capacity-mini-bar{border-color:CanvasText}.capacity-bar-seg,.capacity-mini-fill,.capacity-legend-swatch{forced-color-adjust:none}}

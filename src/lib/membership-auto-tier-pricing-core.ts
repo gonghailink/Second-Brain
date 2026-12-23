@@ -47,6 +47,28 @@ export function planPricedAutoTier(input: {
   reminderDays?: unknown;
   graceDays?: unknown;
 }) {
+  // Join input shape: this is the money gate between quote and
+  // upgrade, but its own input had no gate — null input threw, a
+  // string data_packs iterated char-by-char as pack names, a
+  // numeric one threw, and ghost keys (sellable/purchasable)
+  // beside the declared fields were silently swallowed while
+  // the caller believed they took effect. Declared keys only,
+  // data_packs a dense string list (null = absent, same rule as
+  // the date fields below); anything else fails closed.
+  const DECLARED_KEYS = [
+    "event", "userId", "currentTier", "targetTier", "paymentVerified",
+    "orderRef", "config", "term", "region_tier", "data_packs",
+    "paid_cents", "quote_config_version", "currentExpiresAt",
+    "termMonths", "now", "reminderDays", "graceDays",
+  ];
+  if (
+    !input || typeof input !== "object" || Array.isArray(input) ||
+    !Object.keys(input).every((k) => DECLARED_KEYS.includes(k)) ||
+    (input.data_packs !== undefined && input.data_packs !== null &&
+      (!Array.isArray(input.data_packs) ||
+        Object.keys(input.data_packs).length !== input.data_packs.length ||
+        !input.data_packs.every((p) => typeof p === "string")))
+  ) return { ok: false as const, reason: "input_invalid" };
   const packs = [...new Set(input.data_packs ?? [])];
   // JSON callers send null for an absent date: null is absence,
   // not half a date pair. Without this, one-null-one-date got a

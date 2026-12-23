@@ -3,7 +3,6 @@ import { planTermAcceptance } from "../../src/lib/term-acceptance-core";
 import { planExpiryRenewal } from "../../src/lib/expiry-renewal-core";
 import { buildCockpitBackendsBatch10 } from "../../src/lib/cockpit-ui-backends-batch10";
 import { UI_WHITELIST } from "../../src/lib/cockpit-ui-api-core";
-// @ts-expect-error plain JS client
 import client from "../../public/js/membership-term-acceptance.js";
 import { readFileSync } from "node:fs";
 const member = { userId: "usr-m", role: "member" as const, exp: 1900000000 };

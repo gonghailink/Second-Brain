@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { UI_WHITELIST } from "../../src/lib/cockpit-ui-api-core";
 import { meterCapacityPool } from "../../src/lib/capacity-pool-core";
-// @ts-expect-error plain JS client
 import client from "../../public/js/membership-capacity-pool.js";
 
 // capacity_pool: backend+whitelist exist (admin-only unified CF

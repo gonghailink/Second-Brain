@@ -4,9 +4,7 @@ import {
   STORAGE_DATA_PAID_QUOTA_BYTES,
   STORAGE_EXPANDED_QUOTA_BYTES,
 } from "../../src/lib/cockpit-ui-backends-batch10";
-// @ts-expect-error plain JS clients, CommonJS export
 import storageClient from "../../public/js/membership-storage.js";
-// @ts-expect-error plain JS clients, CommonJS export
 import provisionClient from "../../public/js/membership-repo-provision.js";
 
 const GiB = 1024 * 1024 * 1024;

@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { planDevelopmentProgress } from "../../src/lib/development-progress-core";
-// @ts-expect-error plain JS client
 import client from "../../public/js/membership-development-progress.js";
 
 // Stage status Chinese must be a backend single source: the client

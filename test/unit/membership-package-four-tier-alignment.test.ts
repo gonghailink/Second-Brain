@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { planPackageAlignment } from "../../src/lib/package-alignment-core";
-// @ts-expect-error plain JS client
 import client from "../../public/js/membership-package-alignment.js";
 describe("套餐四档单一真相进对齐验收面 (price=null)", () => {
   it("对齐面四档: 免费4M/入门300M2台/中级1G5台1群/高级10G100台10群", () => {

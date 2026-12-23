@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { evaluateCollectionSteady } from "../../src/lib/collection-steady-core";
 import { buildCockpitBackendsBatch5 } from "../../src/lib/cockpit-ui-backends-batch5";
 import { UI_WHITELIST } from "../../src/lib/cockpit-ui-api-core";
-// @ts-expect-error plain JS client
 import client from "../../public/js/cockpit-collection.js";
 import { readFileSync } from "node:fs";
 const H = 3600_000, NOW = 1766534400000;

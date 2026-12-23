@@ -4,7 +4,6 @@ import {
   adminSetTierValue,
   defaultTierConfig,
 } from "../../src/lib/membership-tier-config-core";
-// @ts-expect-error plain JS client
 import client from "../../public/js/membership-package-page.js";
 
 describe("package page invalid tier config (数值不写死)", () => {

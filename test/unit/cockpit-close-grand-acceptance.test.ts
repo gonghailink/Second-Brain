@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { evaluateCockpitCloseGrandAcceptance, planCockpitCloseGrandAcceptance } from "../../src/lib/cockpit-close-grand-acceptance-core";
 import { buildCockpitBackends } from "../../src/lib/cockpit-ui-backends";
 import { UI_WHITELIST } from "../../src/lib/cockpit-ui-api-core";
-// @ts-expect-error plain JS client
 import client from "../../public/js/cockpit-close-grand-acceptance.js";
 import { readFileSync } from "node:fs";
 const member = { session: { userId: "usr-m", role: "member" as const, exp: 1900000000 } };

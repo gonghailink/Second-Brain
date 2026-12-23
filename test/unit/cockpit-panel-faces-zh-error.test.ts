@@ -1,28 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-// @ts-expect-error plain JS client, CommonJS export
 import admin from "../../public/js/cockpit-admin.js";
-// @ts-expect-error plain JS client, CommonJS export
 import audit from "../../public/js/cockpit-audit.js";
-// @ts-expect-error plain JS client, CommonJS export
 import backup from "../../public/js/cockpit-backup.js";
-// @ts-expect-error plain JS client, CommonJS export
 import brain from "../../public/js/cockpit-brain.js";
-// @ts-expect-error plain JS client, CommonJS export
 import collection from "../../public/js/cockpit-collection.js";
-// @ts-expect-error plain JS client, CommonJS export
 import dataSale from "../../public/js/cockpit-data-sale.js";
-// @ts-expect-error plain JS client, CommonJS export
 import developer from "../../public/js/cockpit-developer.js";
-// @ts-expect-error plain JS client, CommonJS export
 import erp from "../../public/js/cockpit-erp.js";
-// @ts-expect-error plain JS client, CommonJS export
 import guanshi from "../../public/js/cockpit-guanshi.js";
-// @ts-expect-error plain JS client, CommonJS export
 import health from "../../public/js/cockpit-health.js";
-// @ts-expect-error plain JS client, CommonJS export
 import junshi from "../../public/js/cockpit-junshi.js";
-// @ts-expect-error plain JS client, CommonJS export
 import semantic from "../../public/js/cockpit-semantic.js";
 
 // Remaining cockpit panel faces (管理员/审计/备份/大脑/采集/数据/

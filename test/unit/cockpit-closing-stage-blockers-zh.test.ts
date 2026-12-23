@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { evaluateCockpitClosingStageAcceptance } from "../../src/lib/cockpit-closing-stage-acceptance-core";
 import { buildCockpitBackends } from "../../src/lib/cockpit-ui-backends";
-// @ts-expect-error plain JS client
 import client from "../../public/js/cockpit-closing-stage-acceptance.js";
 const fakeEnv = () => ({ DB: { prepare: () => ({ bind() { return this; }, async all() { return { results: [] }; }, async first() { return null; }, async run() { return { success: true }; } }) } }) as never;
 describe("cockpit closing stage blockers zh 部署阻断具名 (price=null)", () => {

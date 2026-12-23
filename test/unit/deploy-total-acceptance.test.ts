@@ -3,7 +3,6 @@ import { readFileSync } from "node:fs";
 import { planDeployTotalAcceptance, evaluateDeployTotalAcceptance } from "../../src/lib/deploy-total-acceptance-core";
 import { UI_COLUMNS, UI_WHITELIST } from "../../src/lib/cockpit-ui-api-core";
 import { buildCockpitBackends } from "../../src/lib/cockpit-ui-backends";
-// @ts-expect-error plain JS client
 import client from "../../public/js/deploy-total-acceptance.js";
 const member={userId:"usr-m",role:"member" as const,exp:1900000000};
 const fakeEnv=()=>({DB:{prepare:()=>({bind(){return this;},async all(){return{results:[]};},async first(){return null;},async run(){return{success:true};}})}}) as never;

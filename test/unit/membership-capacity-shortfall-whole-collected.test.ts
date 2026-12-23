@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { meterCapacityPool } from "../../src/lib/capacity-pool-core";
-// @ts-expect-error plain JS client
 import client from "../../public/js/membership-capacity-pool.js";
 // Break-even whole-cent collected/surplus exists, but the
 // shortfall side only had per-repo whole cents: if every paid

@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { planPackagePage } from "../../src/lib/package-page-core";
-// @ts-expect-error plain JS client
 import client from "../../public/js/membership-package-page.js";
 
 // 数值配置失效前端: the tier-config client pins the exact

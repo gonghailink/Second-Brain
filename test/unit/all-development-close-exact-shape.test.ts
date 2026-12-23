@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { evaluateAllDevelopmentClose } from "../../src/lib/all-development-close-core";
 import { buildCockpitBackends } from "../../src/lib/cockpit-ui-backends";
-// @ts-expect-error plain JS client
 import client from "../../public/js/all-development-close.js";
 const fakeEnv = () => ({ DB: { prepare: () => ({ bind() { return this; }, async all() { return { results: [] }; }, async first() { return null; }, async run() { return { success: true }; } }) } }) as never;
 describe("all development close exact shape 全部开发收尾面前端精确形状 (price=null)", () => {

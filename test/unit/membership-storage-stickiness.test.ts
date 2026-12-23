@@ -2,7 +2,6 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { buildCockpitBackendsBatch10 } from "../../src/lib/cockpit-ui-backends-batch10";
 import { UI_WHITELIST } from "../../src/lib/cockpit-ui-api-core";
-// @ts-expect-error plain JS client, CommonJS export
 import client from "../../public/js/membership-storage-stickiness.js";
 
 const GiB = 1024 * 1024 * 1024;

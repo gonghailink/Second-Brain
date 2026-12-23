@@ -3,11 +3,8 @@ import { evaluateMembershipClose } from "../../src/lib/membership-close-core";
 import { evaluateMothershipTotalAcceptance } from "../../src/lib/mothership-total-acceptance-core";
 import { evaluateCockpitCloseGrandAcceptance } from "../../src/lib/cockpit-close-grand-acceptance-core";
 import { buildCockpitBackends } from "../../src/lib/cockpit-ui-backends";
-// @ts-expect-error plain JS client
 import closeClient from "../../public/js/membership-close.js";
-// @ts-expect-error plain JS client
 import totalClient from "../../public/js/mothership-total-acceptance.js";
-// @ts-expect-error plain JS client
 import grandClient from "../../public/js/cockpit-close-grand-acceptance.js";
 const fakeEnv = () => ({ DB: { prepare: () => ({ bind() { return this; }, async all() { return { results: [] }; }, async first() { return null; }, async run() { return { success: true }; } }) } }) as never;
 describe("owner dual-book headroom multiple renewal cap render 店主双账续费上限倍数渲染 (price=null)", () => {

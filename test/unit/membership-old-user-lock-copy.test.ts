@@ -3,7 +3,6 @@ import { planOldUserLockCopy } from "../../src/lib/old-user-lock-copy-core";
 import { LOCKED_RENEWAL_CYCLES, NOTICE_DAYS_REQUIRED } from "../../src/lib/renewal-price-lock-core";
 import { buildCockpitBackendsBatch10 } from "../../src/lib/cockpit-ui-backends-batch10";
 import { UI_WHITELIST } from "../../src/lib/cockpit-ui-api-core";
-// @ts-expect-error plain JS client
 import client from "../../public/js/membership-old-user-lock-copy.js";
 import { readFileSync } from "node:fs";
 const member = { userId: "usr-m", role: "member" as const, exp: 1900000000 };

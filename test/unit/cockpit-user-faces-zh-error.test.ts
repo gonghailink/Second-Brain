@@ -1,18 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-// @ts-expect-error plain JS client, CommonJS export
 import auth from "../../public/js/cockpit-auth.js";
-// @ts-expect-error plain JS client, CommonJS export
 import consent from "../../public/js/cockpit-consent.js";
-// @ts-expect-error plain JS client, CommonJS export
 import call from "../../public/js/cockpit-call.js";
-// @ts-expect-error plain JS client, CommonJS export
 import collab from "../../public/js/cockpit-collab.js";
-// @ts-expect-error plain JS client, CommonJS export
 import notification from "../../public/js/cockpit-notification.js";
-// @ts-expect-error plain JS client, CommonJS export
 import matrix from "../../public/js/cockpit-matrix.js";
-// @ts-expect-error plain JS client, CommonJS export
 import chartSource from "../../public/js/cockpit-chart-source.js";
 
 // Cockpit user faces (账号/同意/通话/协同/通知/矩阵/加数据源) must

@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { planCockpitFinishRecord } from "../../src/lib/cockpit-finish-record-core";
 import { buildCockpitBackends } from "../../src/lib/cockpit-ui-backends";
 import { UI_WHITELIST } from "../../src/lib/cockpit-ui-api-core";
-// @ts-expect-error plain JS client
 import client from "../../public/js/cockpit-finish-record.js";
 import { readFileSync } from "node:fs";
 const member = { session: { userId: "usr-m", role: "member" as const, exp: 1900000000 } };

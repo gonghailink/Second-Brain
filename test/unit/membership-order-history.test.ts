@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-// @ts-expect-error plain JS client, no types
 import client from "../../public/js/membership-order-history.js";
 
 const order = (over: Record<string, unknown> = {}) => ({

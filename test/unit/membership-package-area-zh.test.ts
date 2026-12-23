@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-// @ts-expect-error plain JS client, no types
 import client from "../../public/js/membership-package-area.js";
 
 // 套餐区基础/高级功能中文 (2026-12-23): package_area 后端发

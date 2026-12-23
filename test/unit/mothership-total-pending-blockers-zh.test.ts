@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { evaluateMothershipTotalAcceptance } from "../../src/lib/mothership-total-acceptance-core";
 import { buildCockpitBackends } from "../../src/lib/cockpit-ui-backends";
-// @ts-expect-error plain JS client
 import client from "../../public/js/mothership-total-acceptance.js";
 const fakeEnv = () => ({ DB: { prepare: () => ({ bind() { return this; }, async all() { return { results: [] }; }, async first() { return null; }, async run() { return { success: true }; } }) } }) as never;
 describe("mothership total pending/blockers zh single source (price=null)", () => {

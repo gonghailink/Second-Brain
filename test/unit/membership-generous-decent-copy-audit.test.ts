@@ -5,7 +5,6 @@ import { planPackagePage } from "../../src/lib/package-page-core";
 import { planPackageDetails } from "../../src/lib/package-details-core";
 import { buildCockpitBackendsBatch10 } from "../../src/lib/cockpit-ui-backends-batch10";
 import { UI_WHITELIST } from "../../src/lib/cockpit-ui-api-core";
-// @ts-expect-error plain JS client
 import client from "../../public/js/membership-generous-decent-copy-audit.js";
 import { readFileSync } from "node:fs";
 const member = { userId: "usr-m", role: "member" as const, exp: 1900000000 };

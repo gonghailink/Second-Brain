@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { meterCapacityPool } from "../../src/lib/capacity-pool-core";
-// @ts-expect-error plain JS client
 import client from "../../public/js/membership-capacity-pool.js";
 // Whole-cent ceil per expanded repo over-collects vs the exact
 // cost, but how much the pool actually collects in total and

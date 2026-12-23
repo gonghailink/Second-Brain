@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { evaluateCockpitCloseGrandAcceptance } from "../../src/lib/cockpit-close-grand-acceptance-core";
 import { buildCockpitBackends } from "../../src/lib/cockpit-ui-backends";
-// @ts-expect-error plain JS client
 import client from "../../public/js/cockpit-close-grand-acceptance.js";
 const fakeEnv = () => ({ DB: { prepare: () => ({ bind() { return this; }, async all() { return { results: [] }; }, async first() { return null; }, async run() { return { success: true }; } }) } }) as never;
 describe("owner dual-book cap headroom grand 店主双账上限余量大总核 (price=null)", () => {

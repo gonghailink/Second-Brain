@@ -1,28 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-// @ts-expect-error plain JS client, CommonJS export
 import allDevClose from "../../public/js/all-development-close.js";
-// @ts-expect-error plain JS client, CommonJS export
 import cockpitAcceptanceClose from "../../public/js/cockpit-acceptance-close.js";
-// @ts-expect-error plain JS client, CommonJS export
 import closeGrand from "../../public/js/cockpit-close-grand-acceptance.js";
-// @ts-expect-error plain JS client, CommonJS export
 import closeTotal from "../../public/js/cockpit-close-total-acceptance.js";
-// @ts-expect-error plain JS client, CommonJS export
 import closingStage from "../../public/js/cockpit-closing-stage-acceptance.js";
-// @ts-expect-error plain JS client, CommonJS export
 import membershipClose from "../../public/js/membership-close.js";
-// @ts-expect-error plain JS client, CommonJS export
 import progressRecordAcceptance from "../../public/js/membership-progress-record-acceptance.js";
-// @ts-expect-error plain JS client, CommonJS export
 import mothershipCloseout from "../../public/js/mothership-acceptance-closeout.js";
-// @ts-expect-error plain JS client, CommonJS export
 import mothershipClose from "../../public/js/mothership-close.js";
-// @ts-expect-error plain JS client, CommonJS export
 import mothershipFinal from "../../public/js/mothership-final-acceptance.js";
-// @ts-expect-error plain JS client, CommonJS export
 import progressAlignment from "../../public/js/progress-alignment-acceptance.js";
-// @ts-expect-error plain JS client, CommonJS export
 import progressRecord from "../../public/js/progress-record-alignment.js";
 
 // Acceptance faces purified their failure text (bae613ab) but still

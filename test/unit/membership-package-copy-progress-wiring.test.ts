@@ -6,17 +6,11 @@ import { planDevelopmentProgress } from "../../src/lib/development-progress-core
 import { planFirstComeCareCopyAudit } from "../../src/lib/first-come-care-copy-audit-core";
 import { planGenerousDecentCopyAudit } from "../../src/lib/generous-decent-copy-audit-core";
 import { planOldUserLockCopy } from "../../src/lib/old-user-lock-copy-core";
-// @ts-expect-error plain JS client
 import copyFinalClient from "../../public/js/membership-copy-final-audit.js";
-// @ts-expect-error plain JS client
 import devProgressClient from "../../public/js/membership-development-progress.js";
-// @ts-expect-error plain JS client
 import firstComeClient from "../../public/js/membership-first-come-care-copy-audit.js";
-// @ts-expect-error plain JS client
 import generousClient from "../../public/js/membership-generous-decent-copy-audit.js";
-// @ts-expect-error plain JS client
 import oldUserClient from "../../public/js/membership-old-user-lock-copy.js";
-// @ts-expect-error plain JS client
 import progressRecordClient from "../../public/js/membership-progress-record-acceptance.js";
 
 // 套餐文案/进展六面接线: backend+whitelist+section+defer exist,

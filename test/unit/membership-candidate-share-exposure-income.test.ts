@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { planIncomeAllocationAcceptance } from "../../src/lib/income-allocation-acceptance-core";
-// @ts-expect-error plain JS client
 import client from "../../public/js/membership-income-allocation-acceptance.js";
 describe("income allocation candidate shares exposure (price=null)", () => {
   it("backend exposes candidate_shares exact order/values beside candidate flag", () => {

@@ -2,9 +2,7 @@ import { describe, expect, it } from "vitest";
 import { planDevelopmentProgressRecord } from "../../src/lib/development-progress-record-core";
 import { planTermAcceptance } from "../../src/lib/term-acceptance-core";
 import { buildCockpitBackends } from "../../src/lib/cockpit-ui-backends";
-// @ts-expect-error plain JS client
 import progress from "../../public/js/development-progress-record.js";
-// @ts-expect-error plain JS client
 import term from "../../public/js/membership-term-acceptance.js";
 const fakeEnv = () => ({ DB: { prepare: () => ({ bind() { return this; }, async all() { return { results: [] }; }, async first() { return null; }, async run() { return { success: true }; } }) } }) as never;
 const clone = (x: any) => JSON.parse(JSON.stringify(x));

@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { planPriceFeel } from "../../src/lib/price-feel-core";
 import { buildCockpitBackendsBatch10 } from "../../src/lib/cockpit-ui-backends-batch10";
 import { UI_WHITELIST } from "../../src/lib/cockpit-ui-api-core";
-// @ts-expect-error plain JS client, CommonJS export
 import client from "../../public/js/membership-price-feel.js";
 import { readFileSync } from "node:fs";
 import {

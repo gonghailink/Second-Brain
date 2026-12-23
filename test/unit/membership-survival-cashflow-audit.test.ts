@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { planSurvivalCashflowAudit, evaluateSurvivalCashflowAudit } from "../../src/lib/survival-cashflow-audit-core";
 import { buildCockpitBackendsBatch10 } from "../../src/lib/cockpit-ui-backends-batch10";
 import { UI_WHITELIST } from "../../src/lib/cockpit-ui-api-core";
-// @ts-expect-error plain JS client
 import client from "../../public/js/membership-survival-cashflow-audit.js";
 import { readFileSync } from "node:fs";
 

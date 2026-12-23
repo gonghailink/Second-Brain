@@ -1,6 +1,5 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-// @ts-expect-error plain JS client, CommonJS export
 import client from "../../public/js/membership-account-cancel.js";
 
 const req = 1797998400000;

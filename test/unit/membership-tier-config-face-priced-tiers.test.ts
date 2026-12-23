@@ -4,7 +4,6 @@ import {
   adminSetTierValue,
   defaultTierConfig,
 } from "../../src/lib/membership-tier-config-core";
-// @ts-expect-error plain JS client
 import client from "../../public/js/membership-tier-config.js";
 
 // Cockpit face priced-tier naming (数值配置驾驶舱面已定价档):

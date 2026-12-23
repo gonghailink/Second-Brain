@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { planBillingPeriodLadder, BILLING_PERIODS } from "../../src/lib/billing-period-ladder-core";
 import { buildCockpitBackendsBatch10 } from "../../src/lib/cockpit-ui-backends-batch10";
 import { UI_WHITELIST } from "../../src/lib/cockpit-ui-api-core";
-// @ts-expect-error plain JS client
 import client from "../../public/js/membership-billing-period-ladder.js";
 import { readFileSync } from "node:fs";
 

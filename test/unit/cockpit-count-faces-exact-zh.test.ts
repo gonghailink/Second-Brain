@@ -11,27 +11,16 @@ import { planMothershipFinalAcceptance } from "../../src/lib/mothership-final-ac
 import { planProgressAlignmentAcceptance } from "../../src/lib/progress-alignment-acceptance-core";
 import { planProgressRecordAlignment } from "../../src/lib/progress-record-alignment-core";
 import { UI_COLUMNS, UI_WHITELIST } from "../../src/lib/cockpit-ui-api-core";
-// @ts-expect-error plain JS clients
 import allDevClose from "../../public/js/all-development-close.js";
-// @ts-expect-error plain JS clients
 import cockpitAccClose from "../../public/js/cockpit-acceptance-close.js";
-// @ts-expect-error plain JS clients
 import cockpitCloseTotal from "../../public/js/cockpit-close-total-acceptance.js";
-// @ts-expect-error plain JS clients
 import cockpitClosing from "../../public/js/cockpit-closing-stage-acceptance.js";
-// @ts-expect-error plain JS clients
 import membershipClose from "../../public/js/membership-close.js";
-// @ts-expect-error plain JS clients
 import progressRecordAcc from "../../public/js/membership-progress-record-acceptance.js";
-// @ts-expect-error plain JS clients
 import mothershipCloseout from "../../public/js/mothership-acceptance-closeout.js";
-// @ts-expect-error plain JS clients
 import mothershipClose from "../../public/js/mothership-close.js";
-// @ts-expect-error plain JS clients
 import mothershipFinal from "../../public/js/mothership-final-acceptance.js";
-// @ts-expect-error plain JS clients
 import progressAlignAcc from "../../public/js/progress-alignment-acceptance.js";
-// @ts-expect-error plain JS clients
 import progressRecordAlign from "../../public/js/progress-record-alignment.js";
 
 const fullBackends = () =>

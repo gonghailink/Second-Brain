@@ -1,9 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { planAnnualTerm } from "../../src/lib/annual-term-core";
 import { planBillingPeriodLadder } from "../../src/lib/billing-period-ladder-core";
-// @ts-expect-error plain JS client
 import annualClient from "../../public/js/membership-annual-term.js";
-// @ts-expect-error plain JS client
 import ladderClient from "../../public/js/membership-billing-period-ladder.js";
 import { readFileSync } from "node:fs";
 

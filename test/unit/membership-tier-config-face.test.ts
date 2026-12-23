@@ -8,7 +8,6 @@ import {
 import { parseAuditTime } from "../../src/lib/flexible-pricing-core";
 import { buildCockpitBackendsBatch10 } from "../../src/lib/cockpit-ui-backends-batch10";
 import { UI_WHITELIST } from "../../src/lib/cockpit-ui-api-core";
-// @ts-expect-error plain JS client
 import client from "../../public/js/membership-tier-config.js";
 
 const member = { userId: "usr-m", role: "member" as const, exp: 1_900_000_000 };

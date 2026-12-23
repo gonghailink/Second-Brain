@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { meterCapacityPool } from "../../src/lib/capacity-pool-core";
-// @ts-expect-error plain JS client
 import client from "../../public/js/membership-capacity-pool.js";
 
 // Income inputs were bounded earlier, but logical quotas and

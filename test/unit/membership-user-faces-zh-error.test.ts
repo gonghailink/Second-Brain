@@ -1,9 +1,6 @@
 import { describe, expect, it } from "vitest";
-// @ts-expect-error plain JS client, CommonJS export
 import storage from "../../public/js/membership-storage.js";
-// @ts-expect-error plain JS client, CommonJS export
 import repo from "../../public/js/membership-repo-provision.js";
-// @ts-expect-error plain JS client, CommonJS export
 import cancel from "../../public/js/membership-account-cancel.js";
 
 // User-facing membership faces must never leak internal codes

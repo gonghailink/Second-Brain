@@ -3,7 +3,6 @@ import { readFileSync } from "node:fs";
 import { planMembershipCockpitCloseCheck } from "../../src/lib/membership-cockpit-close-check-core";
 import { UI_COLUMNS, UI_WHITELIST } from "../../src/lib/cockpit-ui-api-core";
 import { buildCockpitBackends } from "../../src/lib/cockpit-ui-backends";
-// @ts-expect-error plain JS client
 import client from "../../public/js/membership-cockpit-close-check.js";
 
 const member = { userId: "usr-m", role: "member" as const, exp: 1900000000 };

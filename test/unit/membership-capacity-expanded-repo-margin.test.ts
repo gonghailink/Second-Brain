@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { meterCapacityPool } from "../../src/lib/capacity-pool-core";
-// @ts-expect-error plain JS client
 import client from "../../public/js/membership-capacity-pool.js";
 // Additional-needed clamps at 0 once covered: exactly break-even
 // and 5 repos of churn headroom read identical. Signed margin =

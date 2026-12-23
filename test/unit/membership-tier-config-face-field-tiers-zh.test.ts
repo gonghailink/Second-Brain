@@ -4,7 +4,6 @@ import {
   adminSetTierValue,
   defaultTierConfig,
 } from "../../src/lib/membership-tier-config-core";
-// @ts-expect-error plain JS client
 import client from "../../public/js/membership-tier-config.js";
 
 // Per-field tier lists zh single source (数值配置逐字段档位

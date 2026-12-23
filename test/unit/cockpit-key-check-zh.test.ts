@@ -6,17 +6,11 @@ import { planGenerousDecentCopyAudit } from "../../src/lib/generous-decent-copy-
 import { planPackageClose } from "../../src/lib/package-close-core";
 import { planPackageCopyAcceptance } from "../../src/lib/package-copy-acceptance-core";
 import { planPackageTotalAcceptance } from "../../src/lib/package-total-acceptance-core";
-// @ts-expect-error plain JS clients, CommonJS export
 import copyFinal from "../../public/js/membership-copy-final-audit.js";
-// @ts-expect-error plain JS clients, CommonJS export
 import firstCome from "../../public/js/membership-first-come-care-copy-audit.js";
-// @ts-expect-error plain JS clients, CommonJS export
 import generous from "../../public/js/membership-generous-decent-copy-audit.js";
-// @ts-expect-error plain JS clients, CommonJS export
 import packageClose from "../../public/js/membership-package-close.js";
-// @ts-expect-error plain JS clients, CommonJS export
 import packageCopy from "../../public/js/membership-package-copy-acceptance.js";
-// @ts-expect-error plain JS clients, CommonJS export
 import packageTotal from "../../public/js/membership-package-total-acceptance.js";
 
 // Six key-style faces still rendered raw English check keys

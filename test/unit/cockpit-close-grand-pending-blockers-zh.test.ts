@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { evaluateCockpitCloseGrandAcceptance } from "../../src/lib/cockpit-close-grand-acceptance-core";
 import { evaluateCockpitCloseTotalAcceptance } from "../../src/lib/cockpit-close-total-acceptance-core";
 import { buildCockpitBackends } from "../../src/lib/cockpit-ui-backends";
-// @ts-expect-error plain JS client
 import client from "../../public/js/cockpit-close-grand-acceptance.js";
 const fakeEnv = () => ({ DB: { prepare: () => ({ bind() { return this; }, async all() { return { results: [] }; }, async first() { return null; }, async run() { return { success: true }; } }) } }) as never;
 describe("cockpit close grand pending/blockers zh 待办阻断中文单源 (price=null)", () => {

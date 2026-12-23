@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { planDeployProbeCheck, evaluateDeployProbe } from "../../src/lib/deploy-probe-core";
 import { buildCockpitBackendsBatch10 } from "../../src/lib/cockpit-ui-backends-batch10";
 import { UI_WHITELIST } from "../../src/lib/cockpit-ui-api-core";
-// @ts-expect-error plain JS client
 import client from "../../public/js/deploy-probe-check.js";
 import { readFileSync } from "node:fs";
 const member={userId:"usr-m",role:"member" as const,exp:1900000000};

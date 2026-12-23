@@ -6,17 +6,11 @@ import { planMembershipCockpitCloseCheck } from "../../src/lib/membership-cockpi
 import { planPackageAlignment } from "../../src/lib/package-alignment-core";
 import { planPackageFinalAcceptance } from "../../src/lib/package-final-acceptance-core";
 import { UI_COLUMNS, UI_WHITELIST } from "../../src/lib/cockpit-ui-api-core";
-// @ts-expect-error plain JS clients
 import cockpitFinal from "../../public/js/cockpit-final-acceptance.js";
-// @ts-expect-error plain JS clients
 import cockpitFinish from "../../public/js/cockpit-finish-record.js";
-// @ts-expect-error plain JS clients
 import cockpitMembershipFinal from "../../public/js/cockpit-membership-final-acceptance.js";
-// @ts-expect-error plain JS clients
 import membershipCockpitClose from "../../public/js/membership-cockpit-close-check.js";
-// @ts-expect-error plain JS clients
 import packageAlignment from "../../public/js/membership-package-alignment.js";
-// @ts-expect-error plain JS clients
 import packageFinal from "../../public/js/membership-package-final-acceptance.js";
 
 const fullBackends = () =>

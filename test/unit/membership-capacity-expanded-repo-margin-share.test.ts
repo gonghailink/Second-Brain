@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { meterCapacityPool } from "../../src/lib/capacity-pool-core";
-// @ts-expect-error plain JS client
 import client from "../../public/js/membership-capacity-pool.js";
 // Margin count alone hides resilience scale: margin 2 of 4 paid
 // repos (50% can churn) vs 2 of 200 (1%) read identical. Signed

@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { planCashflowSurvival, evaluateCashflowSurvival } from "../../src/lib/cashflow-survival-core";
-// @ts-expect-error plain JS client
 import client from "../../public/js/membership-cashflow-survival.js";
 
 const SHARES = { running_costs: 40, development_token: 30, survival_reserve: 20, owner_living_small_share: 10, cashout: 0 };

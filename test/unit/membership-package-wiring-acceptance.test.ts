@@ -6,15 +6,10 @@ import { planPackageCopyAcceptance } from "../../src/lib/package-copy-acceptance
 import { planPackageFinalAcceptance } from "../../src/lib/package-final-acceptance-core";
 import { planPackageRecord } from "../../src/lib/package-record-core";
 import { planPackageTotalAcceptance } from "../../src/lib/package-total-acceptance-core";
-// @ts-expect-error plain JS client
 import closeClient from "../../public/js/membership-package-close.js";
-// @ts-expect-error plain JS client
 import copyClient from "../../public/js/membership-package-copy-acceptance.js";
-// @ts-expect-error plain JS client
 import finalClient from "../../public/js/membership-package-final-acceptance.js";
-// @ts-expect-error plain JS client
 import recordClient from "../../public/js/membership-package-record.js";
-// @ts-expect-error plain JS client
 import totalClient from "../../public/js/membership-package-total-acceptance.js";
 
 // 套餐接线验收: every package face must be wired end to end —

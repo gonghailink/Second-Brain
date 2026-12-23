@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { planAnnualTerm, evaluateAnnualTerm, renewalEndIso } from "../../src/lib/annual-term-core";
 import { buildCockpitBackendsBatch10 } from "../../src/lib/cockpit-ui-backends-batch10";
 import { UI_WHITELIST } from "../../src/lib/cockpit-ui-api-core";
-// @ts-expect-error plain JS client
 import client from "../../public/js/membership-annual-term.js";
 import { readFileSync } from "node:fs";
 

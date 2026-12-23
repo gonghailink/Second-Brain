@@ -6,9 +6,7 @@ import {
   STORAGE_REPO_CAP_BYTES,
 } from "../../src/lib/cockpit-ui-backends-batch10";
 import { meterCapacityPool } from "../../src/lib/capacity-pool-core";
-// @ts-expect-error plain JS clients, CommonJS export
 import storageClient from "../../public/js/membership-storage.js";
-// @ts-expect-error plain JS clients, CommonJS export
 import provisionClient from "../../public/js/membership-repo-provision.js";
 
 const GiB = 1024 * 1024 * 1024;

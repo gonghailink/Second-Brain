@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { planPackageScreenshotPrep } from "../../src/lib/package-screenshot-prep-core";
-// @ts-expect-error plain JS client
 import client from "../../public/js/membership-package-page.js";
 import { planPackagePage } from "../../src/lib/package-page-core";
 

@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { planVanityPrestige } from "../../src/lib/vanity-prestige-core";
 import { buildCockpitBackendsBatch10 } from "../../src/lib/cockpit-ui-backends-batch10";
 import { UI_WHITELIST } from "../../src/lib/cockpit-ui-api-core";
-// @ts-expect-error plain JS client
 import client from "../../public/js/membership-vanity-prestige.js";
 import { readFileSync } from "node:fs";
 

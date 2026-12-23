@@ -55,6 +55,7 @@ import { planCockpitLeftColumnStatus } from "./cockpit-left-column-status-core";
 import { planCockpitOpeningCeremony } from "./cockpit-opening-ceremony-core";
 import { planCockpitCursorStardust } from "./cockpit-cursor-stardust-core";
 import { planCockpitEmptyNebula } from "./cockpit-empty-nebula-core";
+import { planFleetMedalFace } from "./cockpit-fleet-medal-rank-core";
 import {
   DOCUMENT_CREATION_ADVANCED_FEATURE, planDocumentCreation,
 } from "./membership-document-creation-core";
@@ -1886,6 +1887,14 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
           motion: args[2] as never,
           reducedMotion: args[3] as never,
         });
+      },
+
+      // Fleet medal & rank （勋章军衔）: rank grows with
+      // tier + real accumulation; medals from ledgers.
+      fleet_medal_rank: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const target = str(args[0], 128) || undefined;
+        return planFleetMedalFace(db, session, target);
       },
 
       // Marketing copy face （营销文案创作）: advanced switch

@@ -59,6 +59,7 @@ import { planCockpitBloomGlow } from "./cockpit-bloom-glow-core";
 import { planCockpitFpsGuard } from "./cockpit-fps-guard-core";
 import { planCockpitEnLabels } from "./cockpit-en-labels-core";
 import { planCockpitMountGuard } from "./cockpit-mount-guard-core";
+import { planCockpitEndpointGuard } from "./cockpit-endpoint-guard-core";
 import { planCockpitReactorRing } from "./cockpit-reactor-ring-core";
 import { planCockpitWaveformBars } from "./cockpit-waveform-bars-core";
 import { planCockpitStageColor } from "./cockpit-stage-color-core";
@@ -1956,6 +1957,12 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
           deadlineMs: args[0] as never,
           silent: args[1] as never,
         });
+      },
+
+      // Endpoint guard: every client address registered,
+      // wrong address named never silent. price=null.
+      cockpit_endpoint_guard: async (...args: unknown[]) => {
+        return planCockpitEndpointGuard({ silent: args[0] as never });
       },
 
       // Facade FPS guard （门面性能帧率）: 7000-particle

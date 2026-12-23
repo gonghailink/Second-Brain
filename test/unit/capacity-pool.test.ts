@@ -391,7 +391,7 @@ describe("capacity pool bytes configurable, margin share follows setting (price=
     expect(dflt.pool_free_bytes_configured).toBe(false);
     expect(dflt.dominant_tiers_combined_margin_vs_outside_share_of_pool)
       .toBeCloseTo(12 * MiB / 100_000_000, 12);
-    for (const bad of [0, -1, 1.5, "200MB", null, NaN]) {
+    for (const bad of [0, -1, 1.5, "200MB", NaN]) { // null=absence, see null-absence test
       const r = meterCapacityPool({ repos, opsUsedToday: 0, poolFreeBytes: bad }) as any;
       expect(r.ok).toBe(false);
       expect(r.reason).toBe("invalid_pool_free_bytes");
@@ -442,7 +442,7 @@ describe("capacity pool numerics configurable, none hardcoded (price=null)", () 
       ["poolRepoCapBytes", "invalid_pool_repo_cap_bytes"],
       ["freeQuotaBytes", "invalid_free_quota_bytes"],
     ] as const) {
-      for (const bad of [0, -1, 1.5, "5", null, NaN]) {
+      for (const bad of [0, -1, 1.5, "5", NaN]) {
         const r = meterCapacityPool({ repos, opsUsedToday: 0, [field]: bad }) as any;
         expect(r.ok).toBe(false);
         expect(r.reason).toBe(reason);
@@ -469,7 +469,7 @@ describe("capacity pool warn ratio configurable, not hardcoded 80% (price=null)"
     expect(dflt.pool_warn_ratio_configured).toBe(false);
     expect(dflt.state).toBe("ok");
     expect(dflt.ops_state).toBe("ok");
-    for (const bad of [0, -0.1, 1.01, NaN, "0.5", null]) {
+    for (const bad of [0, -0.1, 1.01, NaN, "0.5"]) {
       const r = meterCapacityPool({ repos, opsUsedToday: 0, poolWarnRatio: bad }) as any;
       expect(r).toMatchObject({ ok: false, reason: "invalid_pool_warn_ratio", price: null });
     }

@@ -74,6 +74,19 @@ export function meterCapacityPool(input: {
       Object.keys(input).some((k) => !declaredKeys.has(k))) {
     return { ok: false as const, reason: "unexpected_input_keys", price: null };
   }
+  // JSON null = absence for every optional (house口径, same
+  // as auto-tier/pricing cores): the income face reports
+  // unknown revenue as honest null, yet monthlyRevenueCents:
+  // null — and null settings/quotas — were rejected outright.
+  // Normalize null optionals to absent (defaults / revenue
+  // unknown / no quotas); real values still validate below.
+  input = { ...input };
+  for (const k of declaredKeys) {
+    if (k !== "repos" && k !== "opsUsedToday" &&
+        (input as Record<string, unknown>)[k] === null) {
+      delete (input as Record<string, unknown>)[k];
+    }
+  }
   const poolFreeBytesConfigured = input.poolFreeBytes !== undefined;
   // Setting/logical inputs were unbounded (income inputs were
   // bounded earlier): extreme or unsafe-integer values

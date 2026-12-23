@@ -865,7 +865,9 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         if (positional > 4) {
           return { ok: false, reason: "unexpected_input_keys", price: null };
         }
-        const options = positional > 3 ? args[3] : undefined;
+        // JSON null options = absent (house null=absence口径,
+        // core normalizes null option values the same way).
+        const options = positional > 3 && args[3] !== null ? args[3] : undefined;
         if (options !== undefined &&
             (!options || typeof options !== "object" || Array.isArray(options))) {
           return { ok: false, reason: "unexpected_input_keys", price: null };

@@ -41,7 +41,7 @@ describe("capacity_pool route income/settings wiring (price=null)", () => {
     expect(m).toEqual({ ok: false, reason: "admin_only", price: null });
   });
   it("ghost keys / non-object options fail-closed, positional wins", async () => {
-    for (const opts of [{ sellable: true }, { monthlyRevenue: 5 }, 42, "x", [1], null]) {
+    for (const opts of [{ sellable: true }, { monthlyRevenue: 5 }, 42, "x", [1]]) { // null options=absence
       const r: any = await b().capacity_pool([], 0, undefined, opts, { session: admin });
       expect(r.ok).toBe(false);
       expect(r.reason).toBe("unexpected_input_keys");

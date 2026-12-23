@@ -364,3 +364,11 @@ describe("定价层提醒宽限日期配置透传不写死", () => {
     expect(reg.ok).toBe(true);
   });
 });
+
+describe("priced auto tier stray payment verified", () => {
+  it("register forwards paymentVerified to the core gate instead of dropping it", () => {
+    const r = planPricedAutoTier({ event: "register", userId: "usr-abc123", paymentVerified: true, config: defaultFlexiblePricing() });
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.reason).toBe("unexpected_payment_verified");
+  });
+});

@@ -374,5 +374,28 @@ describe("membership auto tier upgrade expiry days from now", () => {
     expect(h.ok && h.reminder_days_from_now).toBe(358);
     const u = planAutoTier({ event: "payment_succeeded", userId: "usr-abc123", currentTier: "free", targetTier: "entry", paymentVerified: true });
     expect(u.ok && u.expiry_days_from_now).toBeNull();
+
+  });
+});
+
+describe("membership auto tier stray payment verified", () => {
+  it("rejects paymentVerified on non-money events instead of swallowing it", () => {
+    for (const bad of [true, false, "true", 1]) {
+      const reg = planAutoTier({ event: "register", userId: "usr-abc123", paymentVerified: bad });
+      expect(reg.ok).toBe(false);
+      if (!reg.ok) expect(reg.reason).toBe("unexpected_payment_verified");
+    }
+    const down = planAutoTier({ event: "downgrade", userId: "usr-abc123", currentTier: "medium", targetTier: "entry", paymentVerified: true });
+    expect(down.ok).toBe(false);
+    if (!down.ok) expect(down.reason).toBe("unexpected_payment_verified");
+    const ref = planAutoTier({ event: "refund", userId: "usr-abc123", currentTier: "entry", orderRef: "ord-1", paymentVerified: true });
+    expect(ref.ok).toBe(false);
+    if (!ref.ok) expect(ref.reason).toBe("unexpected_payment_verified");
+    const exp = planAutoTier({ event: "expire", userId: "usr-abc123", currentTier: "entry", paymentVerified: true });
+    expect(exp.ok).toBe(false);
+    if (!exp.ok) expect(exp.reason).toBe("unexpected_payment_verified");
+    // JSON null is absence, same as orderRef/dates.
+    const absent = planAutoTier({ event: "register", userId: "usr-abc123", paymentVerified: null });
+    expect(absent.ok).toBe(true);
   });
 });

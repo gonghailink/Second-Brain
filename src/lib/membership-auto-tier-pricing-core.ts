@@ -77,7 +77,7 @@ export function planPricedAutoTier(input: {
     if (hasExpiry || hasNow)
       return { ok: false as const, reason: "unexpected_dates" };
     if (packs.length > 0) return { ok: false as const, reason: "free_tier_no_data_packs" };
-    const r = planAutoTier({ event: "register", userId: input.userId, orderRef: input.orderRef });
+    const r = planAutoTier({ event: "register", userId: input.userId, orderRef: input.orderRef, paymentVerified: input.paymentVerified });
     if (!r.ok) return r;
     return { ...r, quoted_price_cents: 0, config_version: input.config?.version ?? null };
   }

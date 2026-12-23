@@ -153,6 +153,14 @@ export function planAutoTier(input: {
   // events read as if a payment backed them. JSON null is
   // absence, same as the date fields. Refund keeps its linkage
   // to the refunded order.
+  // paymentVerified only belongs to money-in events: a stray
+  // verified flag on register/downgrade/refund/expire was
+  // silently swallowed, reading as if a payment backed a
+  // non-money move (same class as stray orderRef). JSON null
+  // is absence.
+  if (input.paymentVerified !== undefined && input.paymentVerified !== null &&
+      input.event !== "payment_succeeded" && input.event !== "renew")
+    return { ok: false as const, reason: "unexpected_payment_verified" };
   let order_ref: string | null = null;
   if (input.orderRef !== undefined && input.orderRef !== null) {
     if (input.event !== "payment_succeeded" && input.event !== "renew" && input.event !== "refund")

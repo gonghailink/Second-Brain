@@ -78,6 +78,9 @@ import {
   MARKETING_COPY_FEATURE,
 } from "./membership-marketing-copy-face-core";
 import {
+  decideLightupSeen, planLightupFace,
+} from "./membership-lightup-moment-core";
+import {
   BUSINESS_ASSISTANT_FEATURE, decideBusinessAssistantDispatch,
   planBusinessAssistantFace,
 } from "./membership-business-assistant-face-core";
@@ -1831,6 +1834,29 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
           });
         return { ok: true, copy_id: copyId, category: gate.category,
           category_zh: gate.category_zh, title: gate.title, price: null };
+      },
+
+      // Lightup moment face （点亮时刻）: switch-on / tier
+      // upgrade glow ceremony from the entitlement ledger;
+      // seen is ledgered so each activation plays once.
+      lightup_moment_face: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const target = str(args[0], 128) || undefined;
+        return planLightupFace(db, session, target);
+      },
+      lightup_moment_seen: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const face = await planLightupFace(db, session);
+        if (!face.ok) return face;
+        const gate = decideLightupSeen(
+          args[0], face.pending.map((m) => m.moment_id));
+        if (!gate.ok) return gate;
+        await writeEvent(session.userId, session.userId, "",
+          "lightup_moment_seen", {
+            moment_id: gate.moment_id, price: null,
+          });
+        return { ok: true, moment_id: gate.moment_id,
+          already_seen: false, price: null };
       },
 
       // Customer service face (客服开关面): advanced switch

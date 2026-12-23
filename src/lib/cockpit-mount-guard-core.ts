@@ -91,7 +91,12 @@ export function judgeMountReports(
 }
 export function planCockpitMountGuard(opts: {
   deadlineMs?: number; silent?: boolean; fallback?: boolean;
+  extraArgs?: unknown[];
 } = {}) {
+  // No trailing-arg stripping: unknown extra params are
+  // rejected whole, never dropped into a false green.
+  if (opts.extraArgs && opts.extraArgs.length > 0)
+    return { ok: false as const, reason: "mount_guard_trailing_args_rejected", price: null };
   // Tamper gate: fallback mount may never be switched off;
   // a failed layer must never leave the face dark.
   if (opts.fallback !== undefined && opts.fallback !== true)

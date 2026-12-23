@@ -106,7 +106,9 @@
   var orig = window.cockpitCall;
   if (typeof orig === "function") {
     window.cockpitCall = function (method, args) {
-      return orig(method, args).then(function (cfg) {
+      // Forward every argument: stripping trailing params
+      // would report mounted on a call that never ran whole.
+      return orig.apply(null, arguments).then(function (cfg) {
         var layer = methodToLayer[method];
         var ok = !!(cfg && cfg.ok !== false);
         var why = cfg && cfg.ok === false ? (cfg.reason || "config_rejected") : "";

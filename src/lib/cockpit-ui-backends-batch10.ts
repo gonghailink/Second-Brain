@@ -1955,9 +1955,13 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
       // Mount guard （各层挂载守卫）: 28 layers, mount
       // failure named never silent. price=null.
       cockpit_mount_guard: async (...args: unknown[]) => {
+        ctxOf(args); // session is the dispatch tail arg
+        const rest = args.slice(0, -1);
         return planCockpitMountGuard({
-          deadlineMs: args[0] as never,
-          silent: args[1] as never,
+          deadlineMs: rest[0] as never,
+          silent: rest[1] as never,
+          fallback: rest[2] as never,
+          extraArgs: rest.slice(3),
         });
       },
 

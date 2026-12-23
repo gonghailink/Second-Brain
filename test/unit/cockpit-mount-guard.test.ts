@@ -77,4 +77,17 @@ describe("cockpit mount guard", () => {
     const fb = readFileSync("public/js/cockpit-nebula-fallback.js", "utf8");
     expect(fb).toContain("data-fallback-kind");
   });
+  it("trailing args never stripped into false green", () => {
+    // fallback tamper as 3rd param must reach the gate
+    expect(planCockpitMountGuard({ fallback: false }).ok).toBe(false);
+    expect(planCockpitMountGuard({ extraArgs: ["x"] }).ok).toBe(false);
+    expect(planCockpitMountGuard({ extraArgs: [] }).ok).toBe(true);
+    const backend = readFileSync(
+      "src/lib/cockpit-ui-backends-batch10.ts", "utf8");
+    const seg = backend.slice(backend.indexOf("cockpit_mount_guard:"));
+    expect(seg.slice(0, 400)).toContain("fallback: rest[2]");
+    expect(seg.slice(0, 400)).toContain("extraArgs: rest.slice(3)");
+    const client = readFileSync("public/js/cockpit-mount-guard.js", "utf8");
+    expect(client).toContain("orig.apply(null, arguments)");
+  });
 });

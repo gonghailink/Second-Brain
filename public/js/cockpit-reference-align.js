@@ -39,6 +39,13 @@
     if (!(r.title.z_index >= 30) || !(r.search.z_index >= 30)) return false;
     if (!(r.title.top_offset_px >= 48)) return false;
     if (!r.search || r.search.pill !== true || r.search.fake_results !== false) return false;
+    var pd = r.search.predictive_dropdown;
+    if (!pd || pd.shows_on_focus !== true || pd.shows_on_typing !== true) return false;
+    if (pd.instant_state !== true || pd.real_results_only !== true) return false;
+    if (pd.keyboard_nav !== true || pd.close_on_escape !== true) return false;
+    if (pd.close_on_outside !== true || pd.role !== "listbox") return false;
+    if (!(pd.max_height_px >= 160) || !(pd.z_index >= 60)) return false;
+    if (!pd.hint_en || !pd.searching_en) return false;
     // 搜索文案缩短执法：窄屏短文案<=18字+加宽>=88%，
     // 长文案塞手机/关不截断整拒。
     if (r.search.mobile_no_truncate !== true) return false;
@@ -162,9 +169,14 @@
     input.style.cssText = "flex:1;background:transparent;border:0;outline:0;color:var(--holo-sky-pale);" +
       "font-size:13px;letter-spacing:.08em;min-height:44px";
     var predictive = doc.createElement("div");
-    predictive.style.cssText = "display:none;margin-top:6px;text-align:left;" +
+    predictive.setAttribute("data-predictive-dropdown", "closed");
+    predictive.setAttribute("role", cfg.search.predictive_dropdown.role);
+    predictive.setAttribute("aria-label", cfg.search.predictive_label_en);
+    predictive.style.cssText = "display:none;position:relative;margin-top:6px;text-align:left;" +
       "border:1px solid " + cfg.panel_style.border_color + ";border-radius:10px;" +
-      "padding:10px 14px;background:rgba(2,12,24,.6);color:var(--holo-sky-200);font-size:12px";
+      "padding:10px 14px;background:rgba(2,12,24,.88);color:var(--holo-sky-200);font-size:12px;" +
+      "max-height:" + cfg.search.predictive_dropdown.max_height_px + "px;overflow:auto;" +
+      "visibility:visible;opacity:1;z-index:" + cfg.search.predictive_dropdown.z_index;
     predictive.textContent = cfg.search.predictive_label_en;
     // Real search: debounced call to cockpit_knowledge_search
     // (own knowledge entries, ranked title>tag>body). Results
@@ -172,6 +184,24 @@
     // (same knowledge-star-open as touching its star). No
     // fake results: no-hit / failure are named honest states.
     var searchTimer = 0, searchSeq = 0;
+    function showPredictive(state, text) {
+      predictive.style.display = "block";
+      predictive.setAttribute("data-predictive-dropdown", state);
+      input.setAttribute("aria-expanded", "true");
+      if (text !== undefined) {
+        predictive.textContent = "";
+        var h = doc.createElement("div");
+        h.textContent = cfg.search.predictive_label_en;
+        h.style.cssText = "opacity:.75;letter-spacing:.1em;margin-bottom:4px";
+        var b = doc.createElement("div"); b.textContent = text;
+        predictive.appendChild(h); predictive.appendChild(b);
+      }
+    }
+    function hidePredictive() {
+      predictive.style.display = "none";
+      predictive.setAttribute("data-predictive-dropdown", "closed");
+      input.setAttribute("aria-expanded", "false");
+    }
     function renderSearch(res, q) {
       predictive.textContent = "";
       var head2 = doc.createElement("div");
@@ -181,16 +211,18 @@
       if (!res || res.ok !== true) {
         var fail = doc.createElement("div");
         fail.textContent = "Search unavailable — try again";
-        predictive.appendChild(fail); return;
+        predictive.appendChild(fail);
+        predictive.setAttribute("data-predictive-dropdown", "unavailable"); return;
       }
       if (!res.results || !res.results.length) {
         var none = doc.createElement("div");
         none.textContent = res.hint_en || "No knowledge matched";
-        predictive.appendChild(none); return;
+        predictive.appendChild(none);
+        predictive.setAttribute("data-predictive-dropdown", "no_hits"); return;
       }
       res.results.forEach(function (r) {
         var row = doc.createElement("button");
-        row.type = "button";
+        row.type = "button"; row.setAttribute("role", "option");
         row.style.cssText = "display:block;width:100%;text-align:left;background:transparent;" +
           "border:0;border-top:1px solid rgba(103,232,249,.18);color:var(--holo-sky-pale);cursor:pointer;" +
           "padding:8px 2px;min-height:44px;font-size:12px";
@@ -205,22 +237,38 @@
         });
         predictive.appendChild(row);
       });
+      predictive.setAttribute("data-predictive-dropdown", "hits");
     }
     input.setAttribute("aria-expanded", "false");
     input.addEventListener("keydown", function (ev) {
-      if (ev.key === "Escape") {
-        input.value = ""; predictive.style.display = "none";
-        input.setAttribute("aria-expanded", "false"); return;
+      if (ev.key === "Escape") { input.value = ""; hidePredictive(); return; }
+      var rows = predictive.querySelectorAll("button");
+      if (ev.key === "ArrowDown" || ev.key === "ArrowUp") {
+        if (!rows.length) return;
+        ev.preventDefault();
+        var idx = Array.prototype.indexOf.call(rows, doc.activeElement);
+        var next = ev.key === "ArrowDown"
+          ? Math.min(rows.length - 1, idx + 1) : Math.max(0, idx - 1);
+        rows[next].focus(); return;
       }
       if (ev.key === "Enter") {
         var first = predictive.querySelector("button");
         if (first) { ev.preventDefault(); first.click(); }
       }
     });
+    input.addEventListener("focus", function () {
+      if (!input.value.trim())
+        showPredictive("hint", cfg.search.predictive_dropdown.hint_en);
+      else showPredictive(predictive.getAttribute("data-predictive-dropdown") === "closed"
+        ? "searching" : predictive.getAttribute("data-predictive-dropdown"));
+    });
+    doc.addEventListener("pointerdown", function (ev) {
+      if (!head.contains(ev.target)) hidePredictive();
+    });
     input.addEventListener("input", function () {
       var q = input.value.trim();
-      predictive.style.display = q ? "block" : "none";
-      input.setAttribute("aria-expanded", q ? "true" : "false");
+      if (q) showPredictive("searching", cfg.search.predictive_dropdown.searching_en);
+      else showPredictive("hint", cfg.search.predictive_dropdown.hint_en);
       room.dispatchEvent(new CustomEvent("cockpit-knowledge-search", { detail: { query: q } }));
       if (!q) return;
       var seq = ++searchSeq;
@@ -483,6 +531,15 @@
         placeholder_max_chars: narrow ? 18 : 32, head_width_pct: narrow ? 92 : 72,
         predictive_box: true,
         predictive_label_en: "Predictive results", fake_results: false,
+        predictive_dropdown: {
+          shows_on_focus: true, shows_on_typing: true,
+          instant_state: true, real_results_only: true,
+          keyboard_nav: true, close_on_escape: true,
+          close_on_outside: true, max_height_px: 320,
+          z_index: 65, role: "listbox",
+          hint_en: "Type to search your knowledge brain",
+          searching_en: "Searching your knowledge…",
+        },
         always_visible: true, never_covered: true, z_index: 30 },
       center_brain: { x: 0.5, y: 0.54, profile: "side", earth: false,
         glow: holoVar("--holo-cyan"), particle_model: "glow_brain_core" },

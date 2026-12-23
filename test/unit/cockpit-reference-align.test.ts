@@ -265,3 +265,28 @@ describe("brain side graph wings （大脑两侧图谱翼）", () => {
     expect(client.validAlign(flat)).toBe(false);
   });
 });
+
+describe("predictive dropdown truly shows", () => {
+  it("contract: focus/typing/instant/keyboard/listbox", () => {
+    const r = planCockpitReferenceAlign({});
+    if (!r.ok) throw new Error(r.reason);
+    const pd = r.search.predictive_dropdown;
+    expect(pd.shows_on_focus).toBe(true);
+    expect(pd.shows_on_typing).toBe(true);
+    expect(pd.instant_state).toBe(true);
+    expect(pd.real_results_only).toBe(true);
+    expect(pd.keyboard_nav).toBe(true);
+    expect(pd.role).toBe("listbox");
+    expect(pd.z_index).toBeGreaterThanOrEqual(60);
+    const req = createRequire(import.meta.url);
+    const client = req("../../public/js/cockpit-reference-align.js");
+    const fb = client.fallbackCfg(false, 1440);
+    expect(client.validAlign(fb)).toBe(true);
+    const off = JSON.parse(JSON.stringify(fb));
+    off.search.predictive_dropdown.shows_on_focus = false;
+    expect(client.validAlign(off)).toBe(false);
+    const low = JSON.parse(JSON.stringify(fb));
+    low.search.predictive_dropdown.z_index = 3;
+    expect(client.validAlign(low)).toBe(false);
+  });
+});

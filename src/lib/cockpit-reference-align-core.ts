@@ -56,6 +56,19 @@ export function planCockpitReferenceAlign(opts: {
       placeholder_max_chars: narrow ? 18 : 32,
       head_width_pct: narrow ? 92 : 72,
       predictive_box: true, predictive_label_en: "Predictive results",
+      // Predictive dropdown truly shows: opens on focus
+      // and typing with an instant named state (hint /
+      // searching / hits / no-hit / unavailable), real
+      // results only, keyboard navigable, never covered.
+      predictive_dropdown: {
+        shows_on_focus: true, shows_on_typing: true,
+        instant_state: true, real_results_only: true,
+        keyboard_nav: true, close_on_escape: true,
+        close_on_outside: true, max_height_px: 320,
+        z_index: 65, role: "listbox" as const,
+        hint_en: "Type to search your knowledge brain",
+        searching_en: "Searching your knowledge…",
+      },
       // No fake results: box stays empty until real search.
       fake_results: false, always_visible: true, never_covered: true, z_index: 30,
     },

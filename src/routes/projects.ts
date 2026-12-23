@@ -13,6 +13,8 @@ import {
   getProject,
   listProjects,
   updateProject,
+  validateProjectCreate,
+  validateProjectPatch,
   type ProjectPatch,
   type ProjectRow,
 } from "../projects/registry";
@@ -208,6 +210,21 @@ export async function handleProjectsRoutes(
     if (body.workspace !== undefined && body.workspace !== "personal" && body.workspace !== "company") {
       return json({ ok: false, error: 'workspace must be "personal" or "company"' }, 400);
     }
+    // Firewall (registry: expensive-read brake): field validation
+    // used to run only inside createProject — after writeContextFor
+    // paid a config KV read and the brake was counted — so looping
+    // a garbage name/id/aliases burned config reads and allowance
+    // for a no-work 400. Validate pure input (and the team shape
+    // readTeamParam would refuse) ahead of every paid read; bad
+    // params burn nothing (same calibre as connections ?type=).
+    try {
+      validateProjectCreate(body);
+    } catch (e) {
+      return failure(e);
+    }
+    if (body.team !== undefined && body.team !== null && (typeof body.team !== "string" || !body.team.trim())) {
+      return json({ ok: false, error: "team must be a workspace id string" }, 400);
+    }
     const peeked = peekProjectWrite(auth.userId);
     if (peeked) return peeked;
     const writeCtx = await writeContextFor(env, auth, body.workspace, body.team);
@@ -243,6 +260,24 @@ export async function handleProjectsRoutes(
     let body: ProjectPatch;
     try { body = await request.json(); } catch { return json({ ok: false, error: "Invalid JSON" }, 400); }
     if (body === null || typeof body !== "object" || Array.isArray(body)) return json({ ok: false, error: "Invalid JSON" }, 400);
+    // Only the four editable fields count; anything else in the body is ignored.
+    const rawPatch: ProjectPatch = {};
+    for (const key of ["name", "description", "aliases", "status"] as const) {
+      if (body[key] !== undefined) (rawPatch as Record<string, unknown>)[key] = body[key];
+    }
+    // Firewall (registry: expensive-read brake): patch validation
+    // used to run only inside updateProject — after targetWorkspace
+    // paid a registry D1 read and the brake was counted — so a
+    // garbage status/name/aliases (or an empty patch) on any slug
+    // burned a registry read and allowance, and answered 404 for
+    // an unknown slug instead of the 400 it was. Validate ahead of
+    // the resolution read; bad params burn nothing.
+    let patch: ProjectPatch;
+    try {
+      patch = validateProjectPatch(rawPatch);
+    } catch (e) {
+      return failure(e);
+    }
     const peeked = peekProjectWrite(auth.userId);
     if (peeked) return peeked;
     const resolved = await targetWorkspace(env, auth, url, slug);
@@ -250,12 +285,6 @@ export async function handleProjectsRoutes(
       return resolved.paidRead ? countProjectWriteMiss(auth.userId, resolved.response) : resolved.response;
     }
     const target = resolved.workspaceId;
-
-    // Only the four editable fields count; anything else in the body is ignored.
-    const patch: ProjectPatch = {};
-    for (const key of ["name", "description", "aliases", "status"] as const) {
-      if (body[key] !== undefined) (patch as Record<string, unknown>)[key] = body[key];
-    }
     // Firewall (registry: registry-write brake): same bucket and
     // order as create — after target resolution, before the write.
     if (!checkEntryWriteBrake(auth.userId)) return expensiveReadDenyResponse();

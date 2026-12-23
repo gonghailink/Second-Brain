@@ -194,11 +194,13 @@ export async function knownProjectSlugs(db: D1Database, workspaceIds: string[], 
   return results.map(r => r.id);
 }
 
-export async function createProject(
-  db: D1Database,
-  ws: string,
-  input: { id?: string; name: string; description?: string; aliases?: string[] },
-): Promise<ProjectRow> {
+/**
+ * Pure input validation for a create, split out so the REST face
+ * can refuse garbage before any paid read or brake count
+ * (registry: expensive-read brake — bad params burn nothing);
+ * createProject re-runs it so direct callers keep the same rules.
+ */
+export function validateProjectCreate(input: { id?: unknown; name?: unknown; description?: unknown; aliases?: unknown }): { slug: string; name: string; description: string; aliases: string[] } {
   const name = cleanText(input.name, "name", MAX_PROJECT_NAME_CHARS, true);
   const description = input.description === undefined ? "" : cleanText(input.description, "description", MAX_PROJECT_DESCRIPTION_CHARS, false);
   const aliases = input.aliases === undefined ? [] : cleanAliases(input.aliases);
@@ -210,6 +212,29 @@ export async function createProject(
     if (!derived) throw new InvalidProjectInputError("could not derive a valid id from the name; pass an id");
     slug = derived;
   }
+  return { slug, name, description, aliases };
+}
+
+/** Pure patch validation, same split and calibre as validateProjectCreate. */
+export function validateProjectPatch(patch: { name?: unknown; description?: unknown; aliases?: unknown; status?: unknown }): ProjectPatch {
+  const clean: ProjectPatch = {};
+  if (patch.name !== undefined) clean.name = cleanText(patch.name, "name", MAX_PROJECT_NAME_CHARS, true);
+  if (patch.description !== undefined) clean.description = cleanText(patch.description, "description", MAX_PROJECT_DESCRIPTION_CHARS, false);
+  if (patch.aliases !== undefined) clean.aliases = cleanAliases(patch.aliases);
+  if (patch.status !== undefined) {
+    if (patch.status !== "active" && patch.status !== "archived") throw new InvalidProjectInputError('status must be "active" or "archived"');
+    clean.status = patch.status;
+  }
+  if (!Object.keys(clean).length) throw new InvalidProjectInputError("nothing to update: pass name, description, aliases, or status");
+  return clean;
+}
+
+export async function createProject(
+  db: D1Database,
+  ws: string,
+  input: { id?: string; name: string; description?: string; aliases?: string[] },
+): Promise<ProjectRow> {
+  const { slug, name, description, aliases } = validateProjectCreate(input);
 
   const created_at = Date.now();
   const inserted = await db.prepare(
@@ -220,17 +245,14 @@ export async function createProject(
 }
 
 export async function updateProject(db: D1Database, ws: string, slug: string, patch: ProjectPatch): Promise<ProjectRow> {
+  const clean = validateProjectPatch(patch);
   const sets: string[] = [];
   const binds: unknown[] = [];
   const next: Partial<ProjectRow> = {};
-  if (patch.name !== undefined) { next.name = cleanText(patch.name, "name", MAX_PROJECT_NAME_CHARS, true); sets.push("name = ?"); binds.push(next.name); }
-  if (patch.description !== undefined) { next.description = cleanText(patch.description, "description", MAX_PROJECT_DESCRIPTION_CHARS, false); sets.push("description = ?"); binds.push(next.description); }
-  if (patch.aliases !== undefined) { next.aliases = cleanAliases(patch.aliases); sets.push("aliases = ?"); binds.push(JSON.stringify(next.aliases)); }
-  if (patch.status !== undefined) {
-    if (patch.status !== "active" && patch.status !== "archived") throw new InvalidProjectInputError('status must be "active" or "archived"');
-    next.status = patch.status; sets.push("status = ?"); binds.push(patch.status);
-  }
-  if (!sets.length) throw new InvalidProjectInputError("nothing to update: pass name, description, aliases, or status");
+  if (clean.name !== undefined) { next.name = clean.name; sets.push("name = ?"); binds.push(next.name); }
+  if (clean.description !== undefined) { next.description = clean.description; sets.push("description = ?"); binds.push(next.description); }
+  if (clean.aliases !== undefined) { next.aliases = clean.aliases; sets.push("aliases = ?"); binds.push(JSON.stringify(next.aliases)); }
+  if (clean.status !== undefined) { next.status = clean.status; sets.push("status = ?"); binds.push(clean.status); }
 
   const current = (await getProject(db, [ws], slug))[0];
   if (!current) throw new ProjectNotFoundError(`unknown project "${slug}"`);

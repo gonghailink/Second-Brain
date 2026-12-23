@@ -183,9 +183,26 @@ export function planCockpitGlowBrain(opts: {
         mobile: {
           max_width_px: 640, mounted: true as const,
           center_glow: true as const,
-          frame_width_ratio: 0.82,
-          frame_height_width_ratio: 0.95,
-          frame_center_y: 0.44,
+          // Mobile exposure (手机过曝修): 7000 additive points
+          // in a portrait frame wash white at desktop alphas,
+          // and the old 0.82x0.95 frame spilled particles
+          // behind glass columns/buttons. Shrink + lift the
+          // frame clear of title/columns/buttons and cap
+          // every additive layer harder on phones.
+          frame_width_ratio: 0.74,
+          frame_height_width_ratio: 0.62,
+          frame_center_y: 0.38,
+          no_washout: true as const,
+          clear_of_title: true as const,
+          clear_of_columns: true as const,
+          clear_of_buttons: true as const,
+          exposure: {
+            exposure_cap: 0.5, halo_alpha_cap: 0.04,
+            fresnel_alpha_cap: 0.1, hemisphere_fill_alpha: 0.01,
+            particle_alpha_floor: 0.22, particle_alpha_cap: 0.5,
+            particle_size_scale: 1.7, white_core_alpha: 0.35,
+            synapse_alpha_scale: 0.5, neuron_alpha_scale: 0.6,
+          },
         },
       },
     },

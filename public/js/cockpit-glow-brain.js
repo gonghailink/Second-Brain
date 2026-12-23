@@ -28,11 +28,22 @@
       p.particle_spec.render.mobile && p.particle_spec.render.mobile.mounted === true &&
       p.particle_spec.render.mobile.center_glow === true &&
       p.particle_spec.render.mobile.max_width_px >= 390 &&
-      p.particle_spec.render.mobile.frame_width_ratio >= 0.75 &&
-      p.particle_spec.render.mobile.frame_width_ratio <= 0.9 &&
-      p.particle_spec.render.mobile.frame_height_width_ratio >= 0.8 &&
-      p.particle_spec.render.mobile.frame_center_y >= 0.38 &&
-      p.particle_spec.render.mobile.frame_center_y <= 0.5 &&
+      p.particle_spec.render.mobile.frame_width_ratio >= 0.68 &&
+      p.particle_spec.render.mobile.frame_width_ratio <= 0.8 &&
+      p.particle_spec.render.mobile.frame_height_width_ratio >= 0.55 &&
+      p.particle_spec.render.mobile.frame_height_width_ratio <= 0.7 &&
+      p.particle_spec.render.mobile.frame_center_y >= 0.36 &&
+      p.particle_spec.render.mobile.frame_center_y <= 0.42 &&
+      p.particle_spec.render.mobile.no_washout === true &&
+      p.particle_spec.render.mobile.clear_of_title === true &&
+      p.particle_spec.render.mobile.clear_of_columns === true &&
+      p.particle_spec.render.mobile.clear_of_buttons === true &&
+      p.particle_spec.render.mobile.exposure &&
+      p.particle_spec.render.mobile.exposure.exposure_cap <= 0.55 &&
+      p.particle_spec.render.mobile.exposure.halo_alpha_cap <= 0.05 &&
+      p.particle_spec.render.mobile.exposure.fresnel_alpha_cap <= 0.12 &&
+      p.particle_spec.render.mobile.exposure.particle_alpha_cap <= 0.55 &&
+      p.particle_spec.render.mobile.exposure.white_core_alpha <= 0.4 &&
       p.particle_spec.render.desktop && p.particle_spec.render.desktop.mounted === true &&
       p.particle_spec.render.desktop.center_glow === true &&
       p.particle_spec.render.desktop.min_width_px > p.particle_spec.render.mobile.max_width_px &&
@@ -86,6 +97,7 @@
       var glow = 0.75 + Math.sin(t) * plan.brain.breathing.glow_amp;
       var fr2 = plan.particle_spec.render;
       var mob = W <= fr2.mobile.max_width_px;
+      var ex = mob ? fr2.mobile.exposure : fr2;
       var cx = W * (mob ? 0.5 : fr2.desktop.frame_center_x), cy = H * (mob ? fr2.mobile.frame_center_y : fr2.frame_center_y);
       // Desktop brain 55-65% dropped below center reveals
       // title; mobile portrait widens/lifts so the particle
@@ -99,7 +111,7 @@
         var r = bw * (0.62 + i * 0.16);
         var g = ctx.createRadialGradient(cx, cy, r * 0.2, cx, cy, r);
         g.addColorStop(0, tint + "22"); g.addColorStop(1, tint + "00");
-        ctx.globalAlpha = Math.min(plan.particle_spec.render.halo_alpha_cap, glow * (0.14 - i * 0.03));
+        ctx.globalAlpha = Math.min(ex.halo_alpha_cap, glow * (0.14 - i * 0.03));
         ctx.fillStyle = g;
         ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
       });
@@ -107,7 +119,7 @@
       // hemisphere outlines + fill
       ["left", "right"].forEach(function (side) {
         brainPath(ctx, cx, cy, bw, bh, side);
-        ctx.fillStyle = "rgba(34,211,238," + plan.particle_spec.render.hemisphere_fill_alpha + ")"; ctx.fill();
+        ctx.fillStyle = "rgba(34,211,238," + ex.hemisphere_fill_alpha + ")"; ctx.fill();
         ctx.strokeStyle = "rgba(103,232,249," + (0.55 + glow * 0.35) + ")";
         ctx.lineWidth = 2; ctx.shadowColor = holoVar("--holo-cyan"); ctx.shadowBlur = 10 * glow;
         ctx.stroke(); ctx.shadowBlur = 0;
@@ -125,7 +137,7 @@
           fg.addColorStop(0, tint + "00");
           fg.addColorStop(0.72, tint + "22");
           fg.addColorStop(1, tint + "66");
-          ctx.globalAlpha = Math.min(plan.particle_spec.render.fresnel_alpha_cap, fr.intensity * glow * (0.3 - li * 0.06));
+          ctx.globalAlpha = Math.min(ex.fresnel_alpha_cap, fr.intensity * glow * (0.3 - li * 0.06));
           ctx.fillStyle = fg;
           ctx.fillRect(cx - bw, cy - bh, bw * 2, bh * 2);
         });
@@ -154,13 +166,14 @@
         var rz = -px0 * sinY + pz0 * cosY;
         var depth = 0.55 + (rz / (bw * 0.9) + 0.5) * 0.65;
         var tw2 = plan.motion && !reduced ? 0.75 + 0.25 * Math.sin(t * 2.4 + pt.phase) : 1;
-        var pscale = plan.particle_spec.render.particle_size_scale;
-        ctx.globalAlpha = Math.max(plan.particle_spec.render.particle_alpha_floor, Math.min(plan.particle_spec.render.particle_alpha_cap, depth * tw2) * glow);
+        var pscale = mob ? ex.particle_size_scale : fr2.particle_size_scale;
+        ctx.globalAlpha = Math.max(ex.particle_alpha_floor, Math.min(ex.particle_alpha_cap, depth * tw2) * glow);
         ctx.fillStyle = pt.tint;
         var sz = pt.r * depth * pscale;
         var py = cy + (pt.y - 0.5) * bh * 1.9;
         ctx.fillRect(cx + rx - sz / 2, py - sz / 2, sz, sz);
         if (pt.r > 1.35) { // bright core so points read as stars
+          if (mob) ctx.globalAlpha = Math.min(ctx.globalAlpha, ex.white_core_alpha);
           ctx.fillStyle = holoVar("--holo-white") || "white";
           var cz = Math.max(1, sz * 0.38);
           ctx.fillRect(cx + rx - cz / 2, py - cz / 2, cz, cz);
@@ -174,7 +187,7 @@
       });
       plan.synapses.forEach(function (s) {
         var a = pos[s.from], b = pos[s.to];
-        ctx.strokeStyle = "rgba(103,232,249," + (0.12 + s.strength * 0.25) + ")";
+        ctx.strokeStyle = "rgba(103,232,249," + ((0.12 + s.strength * 0.25) * (mob ? ex.synapse_alpha_scale : 1)) + ")";
         ctx.lineWidth = 1;
         ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
         if (plan.motion && !reduced) {
@@ -186,7 +199,7 @@
       // neurons twinkle
       plan.neurons.forEach(function (n, i) {
         var tw = plan.motion && !reduced ? 0.7 + 0.3 * Math.sin(t * 2 + n.phase) : 1;
-        ctx.fillStyle = n.tint; ctx.globalAlpha = tw;
+        ctx.fillStyle = n.tint; ctx.globalAlpha = tw * (mob ? ex.neuron_alpha_scale : 1);
         ctx.shadowColor = n.tint; ctx.shadowBlur = 5 * glow;
         ctx.beginPath(); ctx.arc(pos[i].x, pos[i].y, n.r, 0, Math.PI * 2); ctx.fill();
       });

@@ -53,6 +53,13 @@ export function planCockpitBloomGlow(opts: {
       // with the brain, never strobes. Reduced motion static.
       breathing: { period_ms: 4200, strength_amp: motionOn ? 0.1 : 0 },
       max_alpha: 0.6,
+      // Mobile bloom cap: additive passes over a small
+      // portrait frame wash white; phones composite at
+      // most half desktop strength/alpha.
+      mobile: {
+        max_width_px: 640, no_washout: true as const,
+        strength_cap: 0.3, max_alpha_cap: 0.35,
+      },
     },
     tints: ["#67e8f9", "#22d3ee", "#a78bfa", "#fbbf24", "#f0abfc"],
     motion: motionOn,

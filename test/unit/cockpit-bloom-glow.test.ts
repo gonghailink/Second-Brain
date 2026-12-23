@@ -19,6 +19,10 @@ describe("cockpit bloom glow layer", () => {
     expect(p.composite.mode).toBe("lighter");
     expect(p.composite.max_alpha).toBeLessThanOrEqual(0.65);
     expect(p.composite.strength).toBeLessThanOrEqual(0.6);
+    // mobile bloom capped at half desktop: no washout
+    expect(p.composite.mobile.no_washout).toBe(true);
+    expect(p.composite.mobile.strength_cap).toBeLessThanOrEqual(0.35);
+    expect(p.composite.mobile.max_alpha_cap).toBeLessThanOrEqual(0.4);
   });
   it("soft-knee bright pass: dark zero, bright full, monotonic", () => {
     const p = planCockpitBloomGlow({});

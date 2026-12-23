@@ -20,7 +20,11 @@
       }) &&
       p.composite && p.composite.mode === "lighter" &&
       p.composite.strength > 0 && p.composite.strength <= 0.6 &&
-      p.composite.max_alpha <= 0.65;
+      p.composite.max_alpha <= 0.65 &&
+      p.composite.mobile && p.composite.mobile.no_washout === true &&
+      p.composite.mobile.max_width_px >= 390 &&
+      p.composite.mobile.strength_cap <= 0.35 &&
+      p.composite.mobile.max_alpha_cap <= 0.4;
   }
   function mount(plan) {
     var host = document.getElementById("cockpit-control-room");
@@ -46,8 +50,10 @@
       ctx.clearRect(0, 0, W, H);
       var t = reduced || !plan.motion ? 0 :
         (now - t0) / plan.composite.breathing.period_ms * Math.PI * 2;
-      var strength = plan.composite.strength *
-        (1 + Math.sin(t) * plan.composite.breathing.strength_amp);
+      var mob = W <= plan.composite.mobile.max_width_px;
+      var strength = Math.min(mob ? plan.composite.mobile.strength_cap : 1,
+        plan.composite.strength *
+        (1 + Math.sin(t) * plan.composite.breathing.strength_amp));
       ctx.globalCompositeOperation = "lighter";
       ctx.imageSmoothingEnabled = true;
       plan.passes.forEach(function (pass, i) {
@@ -64,7 +70,7 @@
         try { mctx.filter = "none"; } catch (e) {}
         // upscale with blur = wide soft halo; smoothing alone
         // still blooms where ctx.filter is unsupported
-        ctx.globalAlpha = Math.min(plan.composite.max_alpha, strength * pass.weight);
+        ctx.globalAlpha = Math.min(mob ? plan.composite.mobile.max_alpha_cap : plan.composite.max_alpha, strength * pass.weight);
         try { ctx.filter = "blur(" + Math.round(pass.radius_px / 2) + "px)"; } catch (e) {}
         ctx.drawImage(mip, 0, 0, W, H);
         try { ctx.filter = "none"; } catch (e) {}

@@ -77,11 +77,28 @@ describe("cockpit glow brain center", () => {
     expect(mob.mounted).toBe(true);
     expect(mob.center_glow).toBe(true);
     expect(mob.max_width_px).toBeGreaterThanOrEqual(390);
-    expect(mob.frame_width_ratio).toBeGreaterThanOrEqual(0.75);
-    expect(mob.frame_width_ratio).toBeLessThanOrEqual(0.9);
-    expect(mob.frame_height_width_ratio).toBeGreaterThanOrEqual(0.8);
-    expect(mob.frame_center_y).toBeGreaterThanOrEqual(0.38);
-    expect(mob.frame_center_y).toBeLessThanOrEqual(0.5);
+    expect(mob.frame_width_ratio).toBeGreaterThanOrEqual(0.68);
+    expect(mob.frame_width_ratio).toBeLessThanOrEqual(0.8);
+    expect(mob.frame_height_width_ratio).toBeGreaterThanOrEqual(0.55);
+    expect(mob.frame_height_width_ratio).toBeLessThanOrEqual(0.7);
+    expect(mob.frame_center_y).toBeGreaterThanOrEqual(0.36);
+    expect(mob.frame_center_y).toBeLessThanOrEqual(0.42);
+    // mobile exposure: no washout, no overlap (390x844 frame
+    // bottom clears glass columns at bottom:188, top clears
+    // title/search band)
+    expect(mob.no_washout).toBe(true);
+    expect(mob.clear_of_title).toBe(true);
+    expect(mob.clear_of_columns).toBe(true);
+    expect(mob.clear_of_buttons).toBe(true);
+    expect(mob.exposure.exposure_cap).toBeLessThanOrEqual(0.55);
+    expect(mob.exposure.halo_alpha_cap).toBeLessThanOrEqual(0.05);
+    expect(mob.exposure.fresnel_alpha_cap).toBeLessThanOrEqual(0.12);
+    expect(mob.exposure.particle_alpha_cap).toBeLessThanOrEqual(0.55);
+    expect(mob.exposure.white_core_alpha).toBeLessThanOrEqual(0.4);
+    const bh = 390 * mob.frame_height_width_ratio;
+    const cy = 844 * mob.frame_center_y;
+    expect(cy + bh * 0.68).toBeLessThan(844 - 188);
+    expect(cy - bh * 0.46).toBeGreaterThan(190);
     // desktop mount: particle brain dead-center in frame
     const desk = p.particle_spec.render.desktop;
     expect(desk.mounted).toBe(true);

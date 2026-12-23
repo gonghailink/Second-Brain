@@ -39,14 +39,15 @@
     var os=r.owner_share_summary;
     if(!os||os.same_ledger_share!==0.1||os.renewal_share!==0.1||os.books_agree!==true||os.owner_share_max!==0.2||os.owner_last_smallest!==true||os.same_ledger_owner_share_max!==0.2||os.renewal_owner_share_max!==0.2||os.same_ledger_owner_last_smallest!==true||os.renewal_owner_last_smallest!==true||os.shares_are_candidate_not_final!==true)throw new Error("bad_cockpit_close_grand_acceptance_response");
     var wantShares={running_costs:0.4,development_token:0.3,survival_reserve:0.2,owner_living_small_share:0.1,cashout:0};
-    var sharesOk=function(sh){return !!sh&&typeof sh==="object"&&Object.keys(wantShares).every(function(k){return typeof sh[k]==="number"&&isFinite(sh[k])&&Math.abs(sh[k]-wantShares[k])<=2e-4;})&&Math.abs(Object.keys(wantShares).reduce(function(t,k){return t+sh[k];},0)-1)<=2e-4;};
+    var sharesOk=function(sh){return !!sh&&typeof sh==="object"&&!Array.isArray(sh)&&Object.keys(sh).length===Object.keys(wantShares).length&&Object.keys(wantShares).every(function(k){return typeof sh[k]==="number"&&isFinite(sh[k])&&Math.abs(sh[k]-wantShares[k])<=2e-4;})&&Math.abs(Object.keys(wantShares).reduce(function(t,k){return t+sh[k];},0)-1)<=2e-4;};
     if(!sharesOk(r.same_ledger_actual_shares)||!sharesOk(r.renewal_ledger_actual_shares)||r.shares_are_candidate_not_final!==true)throw new Error("bad_cockpit_close_grand_acceptance_response");    if(!Array.isArray(r.checks)||r.checks.length!==CHECK_ORDER.length||r.checks.some(function(c,i){return !c||c.pass!==true||c.name!==CHECK_ORDER[i];}))throw new Error("bad_cockpit_close_grand_acceptance_response");
     return r;
   }
   function renderCockpitCloseGrandAcceptance(r){
     validateCockpitCloseGrandAcceptance(r);
+    var pct=function(x){return String(Math.round(x*10000)/100).replace(/\.0+$/,"")+"%";};
     var rows=r.checks.map(function(c){return "<li>"+esc(CHECK_ZH[c.name]||"未知核查")+" · 过</li>";}).join("");
-    return '<div class="cockpit-close-grand-acceptance"><h3>收尾大总核</h3><p>当前阶段 驾驶舱UI+公共会员收尾 · 全部开发完后再部署 · 会员运营 '+esc(r.summary.membership_ops_wired)+'/'+esc(r.summary.membership_ops_total)+' · 驾驶舱UI '+esc(r.summary.cockpit_ui_wired)+'/'+esc(r.summary.cockpit_ui_total)+' · 待掌舵人 4 件（部署/定价/付费/通话）· 同账全桶实际份额 运行40% · 开发30% · 储备20% · 店主实际占平台净10% · 套现0%（店主上限20%，最小最后，双账店主份额/上限/最小最后一致，候选非定版）· 未部署, 价格待定</p><ul>'+rows+"</ul></div>";  }
+    return '<div class="cockpit-close-grand-acceptance"><h3>收尾大总核</h3><p>当前阶段 驾驶舱UI+公共会员收尾 · 全部开发完后再部署 · 会员运营 '+esc(r.summary.membership_ops_wired)+'/'+esc(r.summary.membership_ops_total)+' · 驾驶舱UI '+esc(r.summary.cockpit_ui_wired)+'/'+esc(r.summary.cockpit_ui_total)+' · 待掌舵人 4 件（部署/定价/付费/通话）· 同账全桶实际份额 运行'+pct(r.same_ledger_actual_shares.running_costs)+' · 开发'+pct(r.same_ledger_actual_shares.development_token)+' · 储备'+pct(r.same_ledger_actual_shares.survival_reserve)+' · 店主实际占平台净'+pct(r.same_ledger_actual_shares.owner_living_small_share)+' · 套现'+pct(r.same_ledger_actual_shares.cashout)+'（店主上限20%，最小最后，双账店主份额/上限/最小最后一致，候选非定版）· 未部署, 价格待定</p><ul>'+rows+"</ul></div>";  }
   async function callCockpitCloseGrandAcceptance(fetchFn){
     var res=await fetchFn("/cockpit/api/call",{
       method:"POST",

@@ -559,7 +559,10 @@ export function evaluateCockpitCloseGrandAcceptance(
     },
     same_ledger_actual_shares: (sameLedger.derived_allocation as any).actual_shares_of_platform_net,
     renewal_ledger_actual_shares: (renewal.derived_allocation as any).actual_shares_of_platform_net,
-    shares_are_candidate_not_final: true,    pending: [...PENDING],
+    shares_are_candidate_not_final:
+      sameLedger.derived_allocation.shares_are_candidate_not_final === true &&
+      renewal.derived_allocation.shares_are_candidate_not_final === true,
+    pending: [...PENDING],
     checks,
     can_deploy: false,
     can_open_income: false,

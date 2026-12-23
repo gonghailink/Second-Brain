@@ -138,8 +138,12 @@ function allocationBucketsDirectOnly() {
     allocOk(truth.derived_allocation, truth.totals.recognized_units, truth.totals.deferred_units) &&
     truth.price === null && truth.purchasable === false &&
     bookOk(same, 12) && bookOk(renewal, 24);
-  const book = (key: string, months: number | null, a: any) => ({
+  const book = (key: string, months: number | null, a: any, checkResults: Array<{name:string;pass:boolean}>) => ({
     key, months,
+    // Exact check count + all-pass exposed: backend pins name
+    // order, payload must show how many checks each book passed.
+    check_count: checkResults.length,
+    checks_all_pass: checkResults.every((c) => c.pass === true),
     // Actual shares of platform net, derived from the book's own
     // units (never hand-claimed): candidate 40/30/20/10/0 today.
     actual_shares_of_platform_net: {
@@ -186,9 +190,9 @@ function allocationBucketsDirectOnly() {
     owner_last_smallest: a.owner_last_smallest,
   });
   const books = [
-    book("revenue_true_close", null, truth.derived_allocation),
-    book("revenue_same_ledger", 12, same.derived_allocation),
-    book("revenue_renewal_ledger", 24, renewal.derived_allocation),
+    book("revenue_true_close", null, truth.derived_allocation, truth.check_results),
+    book("revenue_same_ledger", 12, same.derived_allocation, same.check_results),
+    book("revenue_renewal_ledger", 24, renewal.derived_allocation, renewal.check_results),
   ];
   // Reciprocal consistency across all three books: where deferred>0
   // forward x inverse must be 1 (rounding only); where deferred=0 the

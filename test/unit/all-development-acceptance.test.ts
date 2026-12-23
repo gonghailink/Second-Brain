@@ -208,6 +208,14 @@ describe("all development acceptance 全部开发验收 (price=null)", () => {
     expect(r.direct_only_summary.candidate_shares).toEqual({running_costs:40,development_token:30,survival_reserve:20,owner_living_small_share:10,cashout:0});
     expect(r.direct_only_summary.candidate_final).toBe(false);
     expect(r.direct_only_summary.books.map((x:any)=>[x.key,x.months])).toEqual([["revenue_true_close",null],["revenue_same_ledger",12],["revenue_renewal_ledger",24]]);
+    // direct books expose exact check counts (9/8/9) + all-pass, frontend pins per book
+    expect(r.direct_only_summary.books.map((x:any)=>[x.check_count,x.checks_all_pass])).toEqual([[9,true],[8,true],[9,true]]);
+    expect(rendered).toContain("核9项全过");
+    expect(rendered).toContain("核8项全过");
+    const countLie={...r,direct_only_summary:{...r.direct_only_summary,books:r.direct_only_summary.books.map((x:any,i:number)=>i===1?{...x,check_count:9}:x)}};
+    expect(()=>client.validateAllDevelopmentAcceptance(countLie)).toThrow();
+    const passLie={...r,direct_only_summary:{...r.direct_only_summary,books:r.direct_only_summary.books.map((x:any,i:number)=>i===0?{...x,checks_all_pass:false}:x)}};
+    expect(()=>client.validateAllDevelopmentAcceptance(passLie)).toThrow();
     for(const bk of r.direct_only_summary.books){expect(bk.agent_share_units).toBe(0);expect(bk.cashout_units).toBe(0);expect(bk.platform_net_units).toBeGreaterThan(0);expect(Math.abs(bk.running_cost_units+bk.development_units+bk.survival_reserve_units+bk.owner_living_units-bk.platform_net_units)).toBeLessThan(2e-3);}
     expect(rendered).toContain("直营无代理");
     expect(rendered).toContain("候选份额未定版");

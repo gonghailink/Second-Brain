@@ -1230,6 +1230,23 @@ export function meterCapacityPool(input: {
         : Math.max(monthlyRevenueCents -
             Math.max(ops - poolFreeOpsPerDay, 0) / 1000 *
               opsRateS.value * 30, 0),
+    // Total face has coverage ratio (revenue/cost); leg-alone
+    // amounts never said how many times revenue covers each
+    // leg, so per-leg resilience was invisible. Ratio =
+    // revenue / leg cost; leg cost 0 or revenue unknown
+    // honest null (never fake 0/div0).
+    overage_storage_leg_alone_coverage_ratio:
+      monthlyRevenueCents === null ||
+      overage / 1_000_000_000 * storageRateS.value === 0 ? null
+        : monthlyRevenueCents /
+          (overage / 1_000_000_000 * storageRateS.value),
+    overage_ops_leg_alone_coverage_ratio:
+      monthlyRevenueCents === null ||
+      Math.max(ops - poolFreeOpsPerDay, 0) / 1000 * opsRateS.value * 30 === 0
+        ? null
+        : monthlyRevenueCents /
+          (Math.max(ops - poolFreeOpsPerDay, 0) / 1000 *
+            opsRateS.value * 30),
     overage_income_coverage_summary_zh:
       overage / 1_000_000_000 * storageRateS.value +
         Math.max(ops - poolFreeOpsPerDay, 0) / 1000 * opsRateS.value * 30 === 0

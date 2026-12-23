@@ -40,6 +40,7 @@ import { planPackageRecord } from "./package-record-core";
 import { planOldUserLockCopy } from "./old-user-lock-copy-core";
 import { planFirstComeCareCopyAudit } from "./first-come-care-copy-audit-core";
 import { planPanelDeployChecklist } from "./panel-deploy-checklist-core";
+import { planDeployOrderCheck } from "./deploy-order-core";
 
 type Ctx = { session: CockpitSession };
 function ctxOf(args: unknown[]): Ctx {
@@ -1051,6 +1052,14 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
       panel_deploy_checklist: async (...args: unknown[]) => {
         ctxOf(args);
         return planPanelDeployChecklist();
+      },
+
+      // Deploy order check (部署准备, 2026-12-23): sequence
+      // skeleton->organs->ui/membership->deploy->income,
+      // out-of-order claims throw. Read-only, price=null.
+      deploy_order_check: async (...args: unknown[]) => {
+        ctxOf(args);
+        return planDeployOrderCheck();
       },
 
       price_adjustment: async (...args: unknown[]) => {

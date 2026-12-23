@@ -171,6 +171,11 @@
       if (JSON.stringify(t.fixed_fields) !== JSON.stringify(wantFixed)) bad();
       if (JSON.stringify(t.editable_field_names) !== JSON.stringify(wantEditable)) bad();
       if (t.configured_fields.some(function (f) { return wantFixed.indexOf(f) >= 0; })) bad();
+      // Per-tier still-default complement must be exact, never
+      // a second truth the admin could be misled by.
+      var wantDefaultFields = FIELDS.filter(function (f) { return t.configured_fields.indexOf(f) < 0; });
+      if (JSON.stringify(t.unconfigured_fields) !== JSON.stringify(wantDefaultFields)) bad();
+      if (t.unconfigured_field_count !== wantDefaultFields.length) bad();
       if (!Number.isSafeInteger(t.storage_quota_bytes) || t.storage_quota_bytes <= 0) bad();
       if (!Number.isSafeInteger(t.iot_device_quota) || t.iot_device_quota < 0) bad();
       if (!Number.isSafeInteger(t.group_quota) || t.group_quota < 0) bad();
@@ -254,7 +259,8 @@
       var data = t.data_source_quota === null ? "数据源不限量选择性单买" : "数据源" + t.data_source_quota + "个";
       return '<div class="row"><span>' + esc(t.label_zh) + " · " + esc(t.audience_zh) + " · " + cap(t.storage_quota_bytes) +
         " · 万物互联" + t.iot_device_quota + "台 · " + t.group_quota + "个群 · " + data +
-        " · " + (t.configured ? "管理员设置（" + t.configured_fields.map(function (f) { return esc(labelByField[f] || f); }).join("、") + "）" : "默认值") +
+        " · " + (t.configured ? "管理员设置（" + t.configured_fields.map(function (f) { return esc(labelByField[f] || f); }).join("、") + "）" +
+          (t.unconfigured_field_count > 0 ? " · 仍默认（" + t.unconfigured_fields.map(function (f) { return esc(labelByField[f] || f); }).join("、") + "）" : " · 全部字段已改") : "默认值") +
         (t.fixed_fields.length ? " · 免费档月价固定为零不可改" : "") +
         "</span><span>价格待定</span></div>";
     }).join("");

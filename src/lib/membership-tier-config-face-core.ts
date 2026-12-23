@@ -78,6 +78,11 @@ export function planTierConfigFace(config: TierConfig = defaultTierConfig()) {
       const editable_field_names = TIER_CONFIG_EDITABLE_FIELDS
         .map((f) => f.field)
         .filter((f) => !fixed_fields.includes(f));
+      // Still-default complement per tier, same single source:
+      // which fields this tier has not changed yet.
+      const unconfigured_fields = TIER_CONFIG_EDITABLE_FIELDS
+        .map((f) => f.field)
+        .filter((f) => !configured_fields.includes(f));
       const base = labels.get(tier);
       return {
         tier,
@@ -93,6 +98,8 @@ export function planTierConfigFace(config: TierConfig = defaultTierConfig()) {
         fixed_fields,
         configured_fields,
         configured_field_count: configured_fields.length,
+        unconfigured_fields,
+        unconfigured_field_count: unconfigured_fields.length,
         price: null,
         purchasable: false,
       };

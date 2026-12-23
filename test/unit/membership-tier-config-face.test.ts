@@ -548,3 +548,36 @@ describe("tier config frontend numeric shape mirrors backend", () => {
     expect(r.price).toBeNull();
   });
 });
+
+describe("tier config face per-tier still-default fields complement", () => {
+  it("each tier names fields still default, frontend pins complement and renders", () => {
+    const d = planTierConfigFace() as any;
+    for (const t of d.tiers) {
+      expect(t.unconfigured_fields).toEqual([
+        "storage_quota_bytes", "iot_device_quota", "group_quota",
+        "data_source_quota", "monthly_cents",
+      ]);
+      expect(t.unconfigured_field_count).toBe(5);
+    }
+    const c1 = adminSetTierValue(defaultTierConfig(), {
+      actor_is_admin: true, actor: "admin", field: "medium:iot_device_quota",
+      value: 8, at: "2026-12-23T16:40:00+08:00", reason: "逐档默认补集验证",
+    });
+    expect(c1.ok).toBe(true); if (!c1.ok) return;
+    const r = planTierConfigFace(c1.config) as any;
+    expect(r.tiers[2].unconfigured_fields).toEqual([
+      "storage_quota_bytes", "group_quota", "data_source_quota", "monthly_cents",
+    ]);
+    expect(r.tiers[2].unconfigured_field_count).toBe(4);
+    expect(r.tiers[2].configured_field_count + r.tiers[2].unconfigured_field_count).toBe(5);
+    expect(client.renderTierConfig(r)).toContain("仍默认（储存容量、群数量、数据源个数、月价）");
+    for (const bad of [
+      { ...r, tiers: r.tiers.map((t: any, i: number) => i === 2 ? { ...t, unconfigured_fields: [], unconfigured_field_count: 0 } : t) },
+      { ...r, tiers: r.tiers.map((t: any, i: number) => i === 2 ? { ...t, unconfigured_field_count: 5 } : t) },
+      { ...r, tiers: r.tiers.map((t: any, i: number) => i === 2 ? { ...t, unconfigured_fields: ["iot_device_quota", "group_quota", "data_source_quota", "monthly_cents"] } : t) },
+      { ...d, tiers: d.tiers.map((t: any, i: number) => i === 0 ? { ...t, unconfigured_fields: [], unconfigured_field_count: 0 } : t) },
+    ]) expect(() => client.validateTierConfig(bad)).toThrow("bad_tier_config_response");
+    expect(r.price).toBeNull();
+    expect(r.sellable).toBe(0);
+  });
+});

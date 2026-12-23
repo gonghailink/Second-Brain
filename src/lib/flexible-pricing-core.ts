@@ -433,7 +433,10 @@ export function quoteFlexiblePrice(
   input: { tier: FlexTier; term: FlexTerm; region_tier: string; data_packs: string[]; now?: string | number },
 ) {
   if (!validateFlexiblePricingConfig(config, input?.now).ok) {
-    return { price_cents: null, purchasable: false, reason: "config_invalid", config_version: config?.version ?? null, breakdown: null };
+    // An invalid config lends no version: echoing config.version
+    // verbatim let a tampered config (version 999, a string, an
+    // object) read downstream as the current pricing version.
+    return { price_cents: null, purchasable: false, reason: "config_invalid", config_version: null, breakdown: null };
   }
   // Quote input shape: tier/term were indexed directly, so a
   // prototype/unknown tier ("__proto__"/"constructor"/"gold") read

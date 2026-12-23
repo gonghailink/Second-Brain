@@ -22,6 +22,7 @@
 import { planAutoTier, type AutoTierEvent } from "./membership-auto-tier-core";
 import {
   quoteFlexiblePrice,
+  validateFlexiblePricingConfig,
   type FlexiblePricingConfig,
   type FlexTerm,
   type FlexTier,
@@ -86,6 +87,12 @@ export function planPricedAutoTier(input: {
     if (hasExpiry || hasNow)
       return { ok: false as const, reason: "unexpected_dates" };
     if (packs.length > 0) return { ok: false as const, reason: "free_tier_no_data_packs" };
+    // Register quotes 0 at a config version — a pricing claim.
+    // A tampered config must never quote, here either: without
+    // this gate a forged version (999 beside an empty audit)
+    // read downstream as the current pricing version.
+    if (!validateFlexiblePricingConfig(input.config).ok)
+      return { ok: false as const, reason: "config_invalid" };
     const r = planAutoTier({ event: "register", userId: input.userId, orderRef: input.orderRef, paymentVerified: input.paymentVerified });
     if (!r.ok) return r;
     return { ...r, quoted_price_cents: 0, config_version: input.config?.version ?? null };
@@ -157,5 +164,9 @@ export function planPricedAutoTier(input: {
     return { ok: false as const, reason: "incomplete_refund_dates" };
   const r = planAutoTier(dated);
   if (!r.ok) return r;
-  return { ...r, quoted_price_cents: null, config_version: input.config?.version ?? null };
+  // No money moves here, so a tampered pricing config does not
+  // block the lifecycle — but it lends no version either.
+  const configVersion = validateFlexiblePricingConfig(input.config).ok
+    ? input.config.version : null;
+  return { ...r, quoted_price_cents: null, config_version: configVersion };
 }

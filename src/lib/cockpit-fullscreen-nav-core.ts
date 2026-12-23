@@ -1,0 +1,58 @@
+// Fullscreen hologram + floating navigation (整屏加导航
+// 2026-12-23, 掌舵人令: 就是整屏，然后在上面添加导航):
+// the hologram main face IS the whole screen — edge to edge,
+// no radius/padding/margin frame, no topbar eating height.
+// Navigation floats ON TOP of the hologram: top glass bar
+// (brand + screens) and bottom panel-button row overlay the
+// brain, pointer-events only on the nav itself. Pure config
+// core. price=null, not deployed.
+export function planCockpitFullscreenNav(opts: {
+  density?: "luxury" | "basic"; motion?: boolean; reducedMotion?: boolean;
+} = {}) {
+  const density = opts.density ?? "luxury";
+  if (density !== "luxury" && density !== "basic")
+    return { ok: false as const, reason: "unknown_density", price: null };
+  if (opts.motion !== undefined && typeof opts.motion !== "boolean")
+    return { ok: false as const, reason: "motion_must_be_boolean", price: null };
+  if (opts.reducedMotion !== undefined && typeof opts.reducedMotion !== "boolean")
+    return { ok: false as const, reason: "reduced_motion_must_be_boolean", price: null };
+  const luxury = density === "luxury";
+  const motionEnabled = (opts.motion ?? true) && !(opts.reducedMotion ?? false);
+  return {
+    ok: true as const,
+    layer_name: "fullscreen_nav" as const,
+    target_id: "cockpit-control-room",
+    mode: "single_face" as const, side_columns: 0,
+    density,
+    // Whole screen: viewport units edge to edge, breakout of
+    // any container padding, zero frame chrome.
+    fullscreen: {
+      width: "100dvw", height: "100dvh",
+      breakout_margin: "calc(50% - 50dvw)",
+      border_radius_px: 0, padding_px: 0, margin_bottom_px: 0,
+      gap_px: 0, grid_template_rows: "minmax(0,1fr)",
+      brain_inset: 0,
+    },
+    // Navigation floats above the hologram, never in layout:
+    // top glass bar + bottom panel row, safe-area aware.
+    nav: {
+      position: "fixed" as const,
+      topbar_id: "topbar",
+      panel_buttons_class: "cockpit-panel-buttons",
+      glass_blur_px: luxury ? 14 : 8,
+      glass_alpha: luxury ? 0.42 : 0.55,
+      z_index: 60,
+      pointer_events_container: "none" as const,
+      pointer_events_nav: "auto" as const,
+      min_touch_px: 44,
+      safe_area: true,
+      items: ["home", "memories", "projects", "team"],
+      panel_buttons: ["Status", "Market", "Medals", "Theme", "Nebula", "Control"],
+    },
+    motion_enabled: motionEnabled,
+    solid_fill: false, solid_border: false,
+    asset_source: "procedural" as const, external_assets: [] as string[],
+    summary_zh: `整屏全息 · 导航浮层 · ${luxury ? "奢侈" : "基础"} 玻璃${luxury ? 14 : 8}px · 顶栏+底钮浮在全息上`,
+    price: null, purchasable: false,
+  };
+}

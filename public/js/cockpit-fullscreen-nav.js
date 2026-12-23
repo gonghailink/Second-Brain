@@ -1,0 +1,47 @@
+// Fullscreen hologram + floating navigation client: whole
+// screen hologram, nav floats on top. Backend config only
+// (cockpit_fullscreen_nav); tampered payloads rejected
+// whole. price=null, not deployed.
+(function () {
+  "use strict";
+  function validNav(r) {
+    if (!r || r.ok !== true || r.price !== null || r.purchasable !== false) return false;
+    if (r.layer_name !== "fullscreen_nav" || r.target_id !== "cockpit-control-room") return false;
+    if (r.mode !== "single_face" || r.side_columns !== 0) return false;
+    var f = r.fullscreen, n = r.nav;
+    if (!f || f.width !== "100dvw" || f.height !== "100dvh") return false;
+    if (f.border_radius_px !== 0 || f.padding_px !== 0 || f.gap_px !== 0) return false;
+    if (!n || n.position !== "fixed" || n.min_touch_px < 44) return false;
+    if (n.pointer_events_container !== "none" || n.pointer_events_nav !== "auto") return false;
+    if (!(n.glass_blur_px >= 4 && n.glass_blur_px <= 24)) return false;
+    if (r.solid_fill !== false || r.solid_border !== false) return false;
+    return Array.isArray(r.external_assets) && r.external_assets.length === 0;
+  }
+  function mount(doc, cfg) {
+    if (!validNav(cfg)) return null;
+    var room = doc.getElementById(cfg.target_id);
+    if (!room || room.getAttribute("data-fullscreen-nav")) return null;
+    room.setAttribute("data-fullscreen-nav", cfg.density);
+    doc.body.classList.add("cockpit-fullscreen-nav");
+    var topbar = doc.getElementById(cfg.nav.topbar_id);
+    if (topbar) topbar.setAttribute("data-floating-nav", "top");
+    var buttons = room.querySelector("." + cfg.nav.panel_buttons_class);
+    if (buttons) buttons.setAttribute("data-floating-nav", "bottom");
+    return room;
+  }
+  function boot() {
+    var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    fetch("/api/cockpit-ui", {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ column: "membership-switch", method: "cockpit_fullscreen_nav",
+        args: ["luxury", true, !!reduced] }),
+    }).then(function (r) { return r.json(); })
+      .then(function (cfg) { mount(document, cfg); })
+      .catch(function () { /* framed face beats fake fullscreen */ });
+  }
+  if (typeof module !== "undefined" && module.exports) {
+    module.exports = { validNav: validNav, mount: mount };
+  } else if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", boot);
+  } else boot();
+})();

@@ -60,6 +60,7 @@ import { planCockpitReactorRing } from "./cockpit-reactor-ring-core";
 import { planCockpitWaveformBars } from "./cockpit-waveform-bars-core";
 import { planCockpitStageColor } from "./cockpit-stage-color-core";
 import { planCockpitScanline } from "./cockpit-scanline-core";
+import { planCockpitFullscreenNav } from "./cockpit-fullscreen-nav-core";
 import { planCockpitBootSequence } from "./cockpit-boot-sequence-core";
 import { planCockpitBodyLightup } from "./cockpit-body-lightup-core";
 import { planCockpitBodySound } from "./cockpit-body-sound-core";
@@ -1972,6 +1973,18 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
       cockpit_scanline: async (...args: unknown[]) => {
         ctxOf(args);
         return planCockpitScanline({
+          density: (str(args[0], 16) || "luxury") as never,
+          motion: args[1] as never,
+          reducedMotion: args[2] as never,
+        });
+      },
+
+      // Fullscreen hologram + floating nav （整屏加导航）:
+      // whole screen hologram, navigation floats on top.
+      // price=null.
+      cockpit_fullscreen_nav: async (...args: unknown[]) => {
+        ctxOf(args);
+        return planCockpitFullscreenNav({
           density: (str(args[0], 16) || "luxury") as never,
           motion: args[1] as never,
           reducedMotion: args[2] as never,

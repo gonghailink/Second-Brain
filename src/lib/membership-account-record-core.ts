@@ -90,6 +90,18 @@ const isIso = (v: unknown): v is string => strictIsoMs(v) !== null;
 // no term already running would never expire, so the move
 // must name a future expiry (omitting it inside a running
 // term keeps that term).
+// Exact input shape (same gate auto-tier/flexible pricing
+// have): ghost keys beside the declared fields — sellable/
+// price on an append, isAdmin on a query — were silently
+// swallowed, so the caller believed opening sale or admin
+// access took effect while this core only ever plans
+// price=null and honours viewerIsAdmin alone. Declared keys
+// only (undefined-valued optionals included); non-object
+// input fails closed instead of throwing.
+const exactInputKeys = (input: unknown, declared: string[]) =>
+  typeof input === "object" && input !== null &&
+  !Array.isArray(input) &&
+  Object.keys(input).every((k) => declared.includes(k));
 const rank = (t: PackageFourTierName) => TIERS.indexOf(t);
 const currentTier = (events: AccountRecordEvent[]): PackageFourTierName => {
   let tier: PackageFourTierName = "free";
@@ -188,6 +200,9 @@ export function appendAccountRecord(
     orderRef?: unknown; expiresAt?: unknown;
   },
 ) {
+  if (!exactInputKeys(input, ["accountId", "kind", "at", "tier",
+      "detailZh", "orderRef", "expiresAt"]))
+    return { ok: false as const, reason: "unexpected_input_keys" };
   if (typeof input.accountId !== "string" || !input.accountId)
     return { ok: false as const, reason: "unknown_account" };
   if (typeof input.kind !== "string" || !(KINDS as string[]).includes(input.kind))
@@ -306,6 +321,9 @@ export function queryAccountRecord(
     quotas?: unknown;
   },
 ) {
+  if (!exactInputKeys(input, ["accountId", "viewerId",
+      "viewerIsAdmin", "now", "reminderDays", "graceDays", "quotas"]))
+    return { ok: false as const, reason: "unexpected_input_keys" };
   if (typeof input.accountId !== "string" || !input.accountId)
     return { ok: false as const, reason: "unknown_account" };
   const isOwner = input.viewerId === input.accountId;

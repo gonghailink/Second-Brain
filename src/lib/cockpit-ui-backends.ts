@@ -46,6 +46,7 @@ import { planDevelopmentProgressRecord } from "./development-progress-record-cor
 import { planProgressRecordAlignment } from "./progress-record-alignment-core";
 import { planProgressAlignmentAcceptance } from "./progress-alignment-acceptance-core";
 import { planCockpitAcceptanceClose } from "./cockpit-acceptance-close-core";
+import { planProgressRecordAcceptance } from "./progress-record-acceptance-core";
 import { buildCockpitBackendsBatch11 } from "./cockpit-ui-backends-batch11";
 import { fetchWeather } from "./weather-core";
 import { fetchChartSource } from "./chart-source-fetch-core";
@@ -605,6 +606,16 @@ export function buildCockpitBackends(env: Env): UiBackends {
     backends["admin-superset"].cockpit_acceptance_close = async (...args: unknown[]) => {
       ctxOf(args);
       return planCockpitAcceptanceClose(backends);
+    };
+  }
+  // Progress record acceptance 进展记录验收 (2026-12-23): one
+  // verdict over six-stage membership ledger + five-stage total
+  // record + alignment + package pending, assembled backends.
+  // Read-only, price=null, deployed=false.
+  if (backends["membership-switch"]) {
+    backends["membership-switch"].progress_record_acceptance = async (...args: unknown[]) => {
+      ctxOf(args);
+      return planProgressRecordAcceptance(backends);
     };
   }
   return backends;

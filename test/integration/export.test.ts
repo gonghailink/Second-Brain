@@ -33,6 +33,10 @@ describe("GET /export", () => {
     const data = await res.json() as any;
     expect(data.ok).toBe(true);
     expect(data.version).toBe(3);
+    expect(data._meta.entries_count).toBe(150);
+    expect(data._meta.export_schema_version).toBe(3);
+    expect(res.headers.get("x-brain-version")).toBe(data._meta.brain_version);
+    expect(res.headers.get("x-export-schema")).toBe("3");
     expect(typeof data.exported_at).toBe("number");
     expect(data.entries).toHaveLength(150);
     // oldest first: a restore inserts in this order, and rowids should follow time

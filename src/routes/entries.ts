@@ -24,6 +24,7 @@ import { getTagVocabulary } from "../tags/vocabulary";
 import { projectRowsOf } from "../projects/registry";
 import { checkExportBrake, checkImportBrake, checkTagCountsBrake, checkListingScanBrake, checkEntryWriteBrake, isEntryWriteBlocked, checkEntryHistoryBrake, expensiveReadDenyResponse } from "../lib/expensive-read-firewall";
 import { supersededBySql } from "../memory/validity";
+import { buildExportMeta, exportVersionHeaders, EXPORT_SCHEMA_VERSION } from "../version";
 
 /** Most entries GET /tags?counts=1 reads; matches the /projects counts cap. */
 const TAG_COUNTS_SCAN_LIMIT = 5000;
@@ -165,7 +166,24 @@ export async function handleEntriesRoutes(
     }));
     // Like entries and edges, no workspace_id: a restore lands in the caller's own workspace.
     const projects = projectRowsOf(projectRows).map(({ workspace_id: _workspace, ...project }) => project);
-    return json({ ok: true, exported_at: Date.now(), version: 3, entries, edges, projects });
+    const exportedAt = Date.now();
+    const response = json({
+      ok: true,
+      exported_at: exportedAt,
+      version: EXPORT_SCHEMA_VERSION,
+      // Backup version self-report: _meta travels inside the encrypted
+      // package; the same values ride response headers for the manifest.
+      // Importers ignore unknown fields, old packages without _meta read
+      // as schema 0 (legacy_unversioned), never backfilled.
+      _meta: buildExportMeta(exportedAt, entries.length),
+      entries,
+      edges,
+      projects,
+    });
+    for (const [name, value] of Object.entries(exportVersionHeaders())) {
+      response.headers.set(name, value);
+    }
+    return response;
   }
 
   // POST /import — round-trip counterpart to GET /export (issue #217). Inserts by

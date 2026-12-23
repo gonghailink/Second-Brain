@@ -32,6 +32,7 @@ import { planAnnualTerm } from "./annual-term-core";
 import { planPackageRevenueAudit } from "./package-revenue-audit-core";
 import { planIncomeAllocationAcceptance } from "./income-allocation-acceptance-core";
 import { planRevenueLedgerAcceptance } from "./revenue-ledger-acceptance-core";
+import { planRevenueFinalAcceptance } from "./revenue-final-acceptance-core";
 import { planPackageCopyAcceptance } from "./package-copy-acceptance-core";
 import { planRevenueFuel } from "./revenue-fuel-core";
 import { planBillingPeriodLadder } from "./billing-period-ladder-core";
@@ -982,6 +983,13 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
       revenue_ledger_acceptance: async (...args: unknown[]) => {
         ctxOf(args);
         return planRevenueLedgerAcceptance();
+      },
+
+      // Revenue final acceptance (收入验收收尾): ledger + fuel
+      // allocation closing verdict. Read-only, price=null.
+      revenue_final_acceptance: async (...args: unknown[]) => {
+        ctxOf(args);
+        return planRevenueFinalAcceptance();
       },
 
       // Package copy acceptance (套餐文案验收, 2026-12-23):

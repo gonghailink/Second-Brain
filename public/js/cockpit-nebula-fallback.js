@@ -1,0 +1,193 @@
+// Empty-state nebula fallback for luxury cockpit zones.
+// When a zone's real-data request fails (no session, API
+// down, tampered payload rejected), the zone must never
+// render as a black slab: it shows a procedural nebula
+// with an honest label that real data is not connected.
+// Deterministic seeded scene, static draw (reduced-motion
+// safe), DPR capped at 2, pointer-events none so touch
+// passes through. price=null prototype, not deployed.
+(function () {
+  "use strict";
+  var KINDS = ["starfield", "deep-space", "hologram-brain",
+    "knowledge-starmap", "luxury-frame"];
+  var LABELS = {
+    "starfield": "空状态星云 · 星场真数据未接通",
+    "deep-space": "空状态星云 · 深空真数据未接通",
+    "hologram-brain": "空状态星云 · 大脑真数据未接通",
+    "knowledge-starmap": "空状态星云 · 记下第一条知识，点亮第一颗星",
+    "luxury-frame": "空状态光纹 · 边框真数据未接通",
+  };
+  function seedOf(text) {
+    var h = 2166136261;
+    for (var i = 0; i < text.length; i++) {
+      h ^= text.charCodeAt(i); h = Math.imul(h, 16777619);
+    }
+    return h >>> 0;
+  }
+  function rng(seed) {
+    var s = seed || 1;
+    return function () {
+      s = Math.imul(s ^ (s >>> 15), 2246822519);
+      s = Math.imul(s ^ (s >>> 13), 3266489917);
+      return ((s ^= s >>> 16) >>> 0) / 4294967296;
+    };
+  }
+  // Pure scene builder (unit-testable): nebula clusters,
+  // stars, and a kind motif. Never claims real data:
+  // source is always "empty-state-nebula".
+  function buildScene(kind) {
+    if (KINDS.indexOf(kind) < 0) return null;
+    var rand = rng(seedOf("nebula-fallback:" + kind));
+    var hues = ["rgba(34,211,238,", "rgba(103,232,249,",
+      "rgba(129,140,248,", "rgba(45,212,191,"];
+    var clusters = [];
+    for (var i = 0; i < 5; i++) {
+      clusters.push({
+        x: 0.12 + rand() * 0.76, y: 0.15 + rand() * 0.7,
+        radius: 0.28 + rand() * 0.34,
+        color: hues[i % hues.length] + (0.10 + rand() * 0.08).toFixed(3) + ")",
+      });
+    }
+    var stars = [];
+    for (var j = 0; j < 160; j++) {
+      var layer = j % 3;
+      stars.push({
+        x: rand(), y: rand(),
+        r: 0.5 + layer * 0.55 + rand() * 0.7,
+        alpha: 0.35 + rand() * 0.6,
+        tint: layer === 2 ? "#a5f3fc" : "#e2e8f0",
+      });
+    }
+    var motif = { type: kind };
+    if (kind === "hologram-brain") {
+      motif.center = { x: 0.5, y: 0.5 };
+      motif.orbit_rings = [0.16, 0.27, 0.38];
+      motif.satellites = [];
+      for (var k = 0; k < 8; k++) {
+        var a = (k / 8) * Math.PI * 2;
+        motif.satellites.push({
+          x: 0.5 + Math.cos(a) * 0.27, y: 0.5 + Math.sin(a) * 0.27,
+        });
+      }
+    } else if (kind === "knowledge-starmap") {
+      motif.constellation = stars.slice(0, 14).map(function (s) {
+        return { x: s.x, y: s.y };
+      });
+    } else if (kind === "luxury-frame") {
+      motif.inset = 0.03;
+      motif.corners = [
+        { x: 0.03, y: 0.03 }, { x: 0.97, y: 0.03 },
+        { x: 0.03, y: 0.97 }, { x: 0.97, y: 0.97 },
+      ];
+    }
+    return {
+      ok: true, price: null, purchasable: false,
+      source: "empty-state-nebula", kind: kind,
+      label_zh: LABELS[kind],
+      background: "radial-gradient(120% 90% at 50% 0%,#0b1226 0%,#05070f 55%,#02030a 100%)",
+      clusters: clusters, stars: stars,
+      star_count: stars.length, motif: motif,
+    };
+  }
+  function validScene(r) {
+    return !!r && r.ok === true && r.price === null &&
+      r.purchasable === false && r.source === "empty-state-nebula" &&
+      KINDS.indexOf(r.kind) >= 0 &&
+      Array.isArray(r.clusters) && r.clusters.length >= 3 &&
+      Array.isArray(r.stars) && r.star_count === r.stars.length &&
+      r.star_count > 0 && typeof r.label_zh === "string" &&
+      r.stars.every(function (s) {
+        return s && s.x >= 0 && s.x < 1 && s.y >= 0 && s.y < 1 && s.r > 0;
+      });
+  }
+  function draw(ctx, w, h, scene) {
+    ctx.clearRect(0, 0, w, h);
+    scene.clusters.forEach(function (n) {
+      var g = ctx.createRadialGradient(n.x * w, n.y * h, 0,
+        n.x * w, n.y * h, n.radius * Math.max(w, h));
+      g.addColorStop(0, n.color); g.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+    });
+    var m = scene.motif;
+    if (m.type === "knowledge-starmap" && m.constellation) {
+      ctx.strokeStyle = "rgba(103,232,249,0.28)"; ctx.lineWidth = 1;
+      ctx.beginPath();
+      m.constellation.forEach(function (p, i) {
+        if (i) ctx.lineTo(p.x * w, p.y * h); else ctx.moveTo(p.x * w, p.y * h);
+      });
+      ctx.stroke();
+    }
+    if (m.type === "hologram-brain") {
+      var cx = m.center.x * w, cy = m.center.y * h;
+      var glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.min(w, h) * 0.34);
+      glow.addColorStop(0, "rgba(34,211,238,0.42)");
+      glow.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = glow; ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = "rgba(103,232,249,0.5)"; ctx.lineWidth = 1.2;
+      m.orbit_rings.forEach(function (rr) {
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, rr * w, rr * h, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      });
+      ctx.fillStyle = "#a5f3fc";
+      m.satellites.forEach(function (p) {
+        ctx.beginPath(); ctx.arc(p.x * w, p.y * h, 3, 0, Math.PI * 2); ctx.fill();
+      });
+      ctx.beginPath(); ctx.arc(cx, cy, Math.min(w, h) * 0.055, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    scene.stars.forEach(function (s) {
+      ctx.globalAlpha = s.alpha; ctx.fillStyle = s.tint;
+      ctx.beginPath(); ctx.arc(s.x * w, s.y * h, s.r, 0, Math.PI * 2); ctx.fill();
+    });
+    ctx.globalAlpha = 1;
+    if (m.type === "luxury-frame") {
+      var ix = m.inset * w, iy = m.inset * h;
+      ctx.strokeStyle = "rgba(34,211,238,0.75)"; ctx.lineWidth = 2;
+      ctx.strokeRect(ix, iy, w - ix * 2, h - iy * 2);
+      ctx.strokeStyle = "rgba(165,243,252,0.95)"; ctx.lineWidth = 3;
+      m.corners.forEach(function (c) {
+        var x = c.x * w, y = c.y * h;
+        var sx = c.x < 0.5 ? 1 : -1, sy = c.y < 0.5 ? 1 : -1;
+        ctx.beginPath();
+        ctx.moveTo(x + sx * 34, y); ctx.lineTo(x, y); ctx.lineTo(x, y + sy * 34);
+        ctx.stroke();
+      });
+    }
+  }
+  function mount(el, kind) {
+    var scene = buildScene(kind);
+    if (!scene || !el || typeof document === "undefined") return null;
+    if (el.querySelector(".cockpit-nebula-fallback")) return null;
+    if (getComputedStyle(el).position === "static") el.style.position = "relative";
+    el.style.background = scene.background;
+    el.setAttribute("data-nebula-fallback", kind);
+    var canvas = document.createElement("canvas");
+    canvas.className = "cockpit-nebula-fallback";
+    canvas.setAttribute("aria-hidden", "true");
+    canvas.style.cssText = "position:absolute;inset:0;width:100%;height:100%;" +
+      "pointer-events:none";
+    el.appendChild(canvas);
+    var chip = document.createElement("div");
+    chip.className = "cockpit-nebula-fallback-label";
+    chip.textContent = scene.label_zh;
+    chip.style.cssText = "position:absolute;left:12px;bottom:10px;z-index:4;" +
+      "pointer-events:none;font-size:12px;letter-spacing:.08em;" +
+      "color:rgba(165,243,252,.92);text-shadow:0 1px 6px rgba(0,0,0,.8)";
+    el.appendChild(chip);
+    var ctx = canvas.getContext("2d");
+    function resize() {
+      var dpr = Math.min(2, window.devicePixelRatio || 1);
+      canvas.width = Math.max(1, el.clientWidth * dpr);
+      canvas.height = Math.max(1, el.clientHeight * dpr);
+      draw(ctx, canvas.width, canvas.height, scene);
+    }
+    window.addEventListener("resize", resize);
+    resize();
+    return { canvas: canvas, scene: scene };
+  }
+  var api = { KINDS: KINDS, LABELS: LABELS, buildScene: buildScene,
+    validScene: validScene, draw: draw, mount: mount };
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  if (typeof window !== "undefined") window.CockpitNebulaFallback = api;
+})();

@@ -99,7 +99,7 @@
     document.addEventListener("DOMContentLoaded", function () {
       ["cockpit-starfield", "cockpit-hologram-starmap-wrap"].forEach(function (id) {
         var host = document.getElementById(id);
-        if (host) load(host).catch(function () { /* honest: no fake frame */ });
+        if (host) load(host).catch(function () { if (window.CockpitNebulaFallback) window.CockpitNebulaFallback.mount(host, "luxury-frame"); });
       });
     });
   }

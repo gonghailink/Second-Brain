@@ -110,7 +110,7 @@
     window.CockpitKnowledgeStarmap = api;
     document.addEventListener("DOMContentLoaded", function () {
       var el = document.getElementById("cockpit-knowledge-starmap");
-      if (el) load(el).catch(function () { /* honest: no fake stars on failure */ });
+      if (el) load(el).catch(function () { if (window.CockpitNebulaFallback) window.CockpitNebulaFallback.mount(el, "knowledge-starmap"); });
     });
   }
 })();

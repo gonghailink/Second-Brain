@@ -94,7 +94,7 @@
     window.CockpitStarfield = api;
     document.addEventListener("DOMContentLoaded", function () {
       var el = document.getElementById("cockpit-starfield");
-      if (el) load(el).catch(function () { /* honest: no fake stars on failure */ });
+      if (el) load(el).catch(function () { if (window.CockpitNebulaFallback) window.CockpitNebulaFallback.mount(el, "starfield"); });
     });
   }
 })();

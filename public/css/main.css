@@ -5399,6 +5399,12 @@
 .cockpit-panel-buttons>button{min-width:44px;min-height:44px;padding:10px 22px;border-radius:999px;border:1px solid rgba(34,211,238,.55);background:rgba(11,18,38,.72);color:#a5f3fc;cursor:pointer}
 .cockpit-button-panel[hidden]{display:none!important}
 #cockpit-left-column *,#cockpit-right-market *{max-width:100%;box-sizing:border-box;overflow-wrap:anywhere}
+/* Mobile nebula overlay in-flow: fallback canvas reserves its own
+   height in normal flow instead of absolute-floating over the
+   content below when its host section collapses. */
+.cockpit-home-section[data-nebula-fallback]{overflow:hidden;min-height:0}
+canvas.cockpit-nebula-fallback{position:relative!important;inset:auto!important;display:block;width:100%;height:min(52dvh,340px)}
+.cockpit-nebula-fallback-label{position:relative!important;left:auto!important;bottom:auto!important;display:block;padding:8px 12px}
 #topbar{gap:8px;padding:8px 8px 8px 12px}
 .topbar-info{flex:1 1 0;min-width:0;overflow:hidden}
 .topbar-name,.topbar-status{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

@@ -47,4 +47,14 @@ describe("cockpit mobile adaptation", () => {
     expect(b).toContain(".cockpit-voice-btn");
     expect(b).toContain("min-height:44px");
   });
+
+  it("nebula fallback overlay flows in place on mobile, never covers below", () => {
+    const i = css.indexOf("@media (max-width:767px)");
+    expect(i).toBeGreaterThan(-1);
+    const b = css.slice(i, i + 4000);
+    expect(b).toContain("canvas.cockpit-nebula-fallback{position:relative!important");
+    expect(b).toContain("height:min(52dvh,340px)");
+    expect(b).toContain(".cockpit-nebula-fallback-label{position:relative!important");
+    expect(b).toContain(".cockpit-home-section[data-nebula-fallback]{overflow:hidden");
+  });
 });

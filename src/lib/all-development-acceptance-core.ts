@@ -22,6 +22,7 @@ import { planRevenueFuel } from "./revenue-fuel-core";
 import { planDevelopmentProgressRecord } from "./development-progress-record-core";
 import { planDeployOrderCheck } from "./deploy-order-core";
 
+const STATUS_ZH: Record<string, string> = { done: "已完成", in_progress: "进行中", pending_reserved: "待保留" };
 const PENDING = ["deployment", "final_price", "payment_opening", "call_opening"];
 // Each listed face is bound to exactly one verdict check:
 // the ten-face list can never drift from the checks that
@@ -55,6 +56,7 @@ const CHECK_ORDER = [
   "stage_table_direct_exact",
   "stage_table_dates_evidence_exact",
   "stage_evidence_exposed_exact",
+  "stage_status_exposed_exact",
   "revenue_allocation_buckets_direct_only_exact",
   "deploy_after_all_dev_only",
   "no_face_claims_deployed_or_purchasable",
@@ -385,6 +387,32 @@ export function evaluateAllDevelopmentAcceptance(
         stageRecord.deployed === false && stageRecord.price === null,
     },
     {
+      // Status must reach the payload in Chinese, not only the
+      // evidence text: per-stage done/in-progress/pending plus
+      // deploy-order passed/not-yet, so organs in_progress with
+      // deploy-order passed (bus face deployed, organs growing)
+      // cannot be misread as fully done or not started.
+      name: "stage_status_exposed_exact",
+      pass:
+        JSON.stringify(stageRecord.stages.map((x) => [x.key, STATUS_ZH[x.status]])) ===
+          JSON.stringify([
+            ["skeleton", "已完成"],
+            ["organs", "进行中"],
+            ["cockpit_ui_membership", "进行中"],
+            ["deployment", "待保留"],
+            ["income", "待保留"],
+          ]) &&
+        JSON.stringify(deployOrder.stages.map((x) => [x.key, x.done ? "部署顺序已过" : "部署顺序未到"])) ===
+          JSON.stringify([
+            ["skeleton", "部署顺序已过"],
+            ["organs", "部署顺序已过"],
+            ["ui_membership", "部署顺序未到"],
+            ["deploy", "部署顺序未到"],
+            ["income", "部署顺序未到"],
+          ]) &&
+        stageRecord.deployed === false && stageRecord.price === null,
+    },
+    {
       name: "revenue_allocation_buckets_direct_only_exact",
       pass: allocationBucketsDirectOnlyExact(),
     },
@@ -453,6 +481,8 @@ export function evaluateAllDevelopmentAcceptance(
       deploy_key: deployOrder.stages[i].key,
       deploy_label_zh: deployOrder.stages[i].label_zh,
       deploy_done: deployOrder.stages[i].done,
+      status_zh: STATUS_ZH[x.status],
+      deploy_state_zh: deployOrder.stages[i].done ? "部署顺序已过" : "部署顺序未到",
     })),
     settled_count: close.settled_count,
     pending_count: PENDING.length,

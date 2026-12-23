@@ -30,10 +30,11 @@
     if(!r||r.ok!==true||r.aligned!==true||r.price!==null||r.purchasable!==false||r.deployed!==false)throw new Error("bad_progress_record_alignment_response");
     if(r.record_date!=="2026-12-23"||r.stale!==false||typeof r.age_days!=="number"||r.age_days<0||r.age_days>1)throw new Error("bad_progress_record_alignment_response");
     if(r.current_stage!=="cockpit_ui_membership"||r.next_stage!=="ui_membership")throw new Error("bad_progress_record_alignment_response");
-    if(!Array.isArray(r.checks)||r.checks.length<8||r.checks.some(function(c){return !c||c.pass!==true;}))throw new Error("bad_progress_record_alignment_response");
+    if(!Array.isArray(r.checks)||r.checks.map(function(c){return c&&c.name;}).join()!==CHECK_ORDER.join()||r.checks.some(function(c){return !c||c.pass!==true;}))throw new Error("bad_progress_record_alignment_response");
     return r;
   }
   var CHECK_ZH={record_aligned:"记录对齐",final_acceptance_pending_matches:"总验收待办一致",current_stage_matches_deploy_order:"当前阶段与部署序一致",deployment_pending_matches_rollback:"部署待办与回滚一致",income_pending_matches_order:"收入待办与顺序一致",organs_semantics_declared:"器官语义声明",record_fresh:"记录新鲜",price_null_not_deployed:"价格待定未部署"};
+  var CHECK_ORDER=Object.keys(CHECK_ZH);
   function renderProgressRecordAlignment(r){
     validateProgressRecordAlignment(r);
     var rows=r.checks.map(function(c){return "<li>"+esc(CHECK_ZH[c.name]||"未知核查")+" · 过</li>";}).join("");
@@ -60,7 +61,7 @@
       if(msgEl)msgEl.textContent=zhError(e);
     });
   }
-  var api={validateProgressRecordAlignment:validateProgressRecordAlignment,renderProgressRecordAlignment:renderProgressRecordAlignment,callProgressRecordAlignment:callProgressRecordAlignment,mount:mount,zhError:zhError,CHECK_ZH:CHECK_ZH};
+  var api={validateProgressRecordAlignment:validateProgressRecordAlignment,renderProgressRecordAlignment:renderProgressRecordAlignment,callProgressRecordAlignment:callProgressRecordAlignment,mount:mount,zhError:zhError,CHECK_ZH:CHECK_ZH,CHECK_ORDER:CHECK_ORDER};
   if(typeof module!=="undefined"&&module.exports)module.exports=api;
   if(typeof window!=="undefined"){
     window.ProgressRecordAlignment=api;

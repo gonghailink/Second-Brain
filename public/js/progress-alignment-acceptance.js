@@ -33,11 +33,12 @@
     if(r.current_stage!=="cockpit_ui_membership"||r.stale!==false)throw new Error("bad_progress_alignment_acceptance_response");
     if(JSON.stringify(r.pending)!==JSON.stringify(["deployment","final_price","payment_opening","call_opening"]))throw new Error("bad_progress_alignment_acceptance_response");
     if(!Array.isArray(r.blockers)||r.blockers.indexOf("user_deploy_nod")<0)throw new Error("bad_progress_alignment_acceptance_response");
-    if(!Array.isArray(r.checks)||r.checks.length<7||r.checks.some(function(c){return !c||c.pass!==true;}))throw new Error("bad_progress_alignment_acceptance_response");
+    if(!Array.isArray(r.checks)||r.checks.map(function(c){return c&&c.name;}).join()!==CHECK_ORDER.join()||r.checks.some(function(c){return !c||c.pass!==true;}))throw new Error("bad_progress_alignment_acceptance_response");
     if(!Array.isArray(r.transition_criteria)||r.transition_criteria.length<4)throw new Error("bad_progress_alignment_acceptance_response");
     return r;
   }
   var CHECK_ZH={alignment_aligned_fresh:"对齐新鲜",checklist_honest_blockers:"清单阻断诚实",probe_contract_not_executed:"探针契约未执行",final_pending_reserved:"总验收保留待办",stage_transition_criteria_listed:"阶段转换条件列明",no_skip_to_deployment_or_income:"不跳部署收入",price_null_not_deployed:"价格待定未部署"};
+  var CHECK_ORDER=Object.keys(CHECK_ZH);
   function renderProgressAlignmentAcceptance(r){
     validateProgressAlignmentAcceptance(r);
     var rows=r.checks.map(function(c){return "<li>"+esc(CHECK_ZH[c.name]||"未知核查")+" · 过</li>";}).join("");
@@ -65,7 +66,7 @@
       if(msgEl)msgEl.textContent=zhError(e);
     });
   }
-  var api={validateProgressAlignmentAcceptance:validateProgressAlignmentAcceptance,renderProgressAlignmentAcceptance:renderProgressAlignmentAcceptance,callProgressAlignmentAcceptance:callProgressAlignmentAcceptance,mount:mount,zhError:zhError,CHECK_ZH:CHECK_ZH};
+  var api={validateProgressAlignmentAcceptance:validateProgressAlignmentAcceptance,renderProgressAlignmentAcceptance:renderProgressAlignmentAcceptance,callProgressAlignmentAcceptance:callProgressAlignmentAcceptance,mount:mount,zhError:zhError,CHECK_ZH:CHECK_ZH,CHECK_ORDER:CHECK_ORDER};
   if(typeof module!=="undefined"&&module.exports)module.exports=api;
   if(typeof window!=="undefined"){
     window.ProgressAlignmentAcceptance=api;

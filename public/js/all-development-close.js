@@ -32,11 +32,12 @@
     if(JSON.stringify(r.pending)!==JSON.stringify(["deployment","final_price","payment_opening","call_opening"]))throw new Error("bad_all_development_close_response");
     if(!(r.settled_count>=8)||r.pending_count!==4)throw new Error("bad_all_development_close_response");
     if(!Array.isArray(r.blockers)||r.blockers.length<1)throw new Error("bad_all_development_close_response");
-    if(!Array.isArray(r.checks)||r.checks.length<9||r.checks.some(function(c){return !c||c.pass!==true;}))throw new Error("bad_all_development_close_response");
+    if(!Array.isArray(r.checks)||r.checks.map(function(c){return c&&c.name;}).join()!==CHECK_ORDER.join()||r.checks.some(function(c){return !c||c.pass!==true;}))throw new Error("bad_all_development_close_response");
     if(!r.checks.some(function(c){return c.name==="package_close_aligned"&&c.pass===true;}))throw new Error("bad_all_development_close_response");
     return r;
   }
   var CHECK_ZH={mothership_close_pass:"母舰收尾核",cockpit_membership_final_aligned:"驾驶舱会员总验收对齐",package_total_aligned:"套餐总核对齐",package_close_aligned:"套餐收尾对齐",deploy_total_honest_not_ready:"部署总核诚实未就绪",pending_reserved_only:"待办只剩保留项",deploy_after_all_dev_only:"全部开发完才部署",no_face_claims_deployed_or_purchasable:"无面冒充已部署可购",price_null_sellable_zero:"价格待定不可售"};
+  var CHECK_ORDER=Object.keys(CHECK_ZH);
   function renderAllDevelopmentClose(r){
     validateAllDevelopmentClose(r);
     var rows=r.checks.map(function(c){return "<li>"+esc(CHECK_ZH[c.name]||"未知核查")+" · 过</li>";}).join("");
@@ -63,7 +64,7 @@
       if(msgEl)msgEl.textContent=zhError(e);
     });
   }
-  var api={validateAllDevelopmentClose:validateAllDevelopmentClose,renderAllDevelopmentClose:renderAllDevelopmentClose,callAllDevelopmentClose:callAllDevelopmentClose,mount:mount,zhError:zhError,CHECK_ZH:CHECK_ZH};
+  var api={validateAllDevelopmentClose:validateAllDevelopmentClose,renderAllDevelopmentClose:renderAllDevelopmentClose,callAllDevelopmentClose:callAllDevelopmentClose,mount:mount,zhError:zhError,CHECK_ZH:CHECK_ZH,CHECK_ORDER:CHECK_ORDER};
   if(typeof module!=="undefined"&&module.exports)module.exports=api;
   if(typeof window!=="undefined"){
     window.AllDevelopmentClose=api;

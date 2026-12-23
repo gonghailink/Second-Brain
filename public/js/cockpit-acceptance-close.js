@@ -32,10 +32,11 @@
     if(JSON.stringify(r.pending)!==JSON.stringify(["deployment","final_price","payment_opening","call_opening"]))throw new Error("bad_cockpit_acceptance_close_response");
     if(!(r.settled_count>=8)||r.pending_count!==4)throw new Error("bad_cockpit_acceptance_close_response");
     if(!Array.isArray(r.blockers)||r.blockers.length<1)throw new Error("bad_cockpit_acceptance_close_response");
-    if(!Array.isArray(r.checks)||r.checks.length<7||r.checks.some(function(c){return !c||c.pass!==true;}))throw new Error("bad_cockpit_acceptance_close_response");
+    if(!Array.isArray(r.checks)||r.checks.map(function(c){return c&&c.name;}).join()!==CHECK_ORDER.join()||r.checks.some(function(c){return !c||c.pass!==true;}))throw new Error("bad_cockpit_acceptance_close_response");
     return r;
   }
   var CHECK_ZH={final_acceptance_aligned:"驾驶舱总验收对齐",finish_record_aligned:"收尾记录对齐",progress_acceptance_pass:"进展验收核",deploy_not_ready_honest:"部署未就绪诚实",pending_agree_all_faces:"各面待办一致",no_face_claims_deployed_or_purchasable:"无面冒充已部署可购",price_null_not_deployed:"价格待定未部署"};
+  var CHECK_ORDER=Object.keys(CHECK_ZH);
   function renderCockpitAcceptanceClose(r){
     validateCockpitAcceptanceClose(r);
     var rows=r.checks.map(function(c){return "<li>"+esc(CHECK_ZH[c.name]||"未知核查")+" · 过</li>";}).join("");
@@ -62,7 +63,7 @@
       if(msgEl)msgEl.textContent=zhError(e);
     });
   }
-  var api={validateCockpitAcceptanceClose:validateCockpitAcceptanceClose,renderCockpitAcceptanceClose:renderCockpitAcceptanceClose,callCockpitAcceptanceClose:callCockpitAcceptanceClose,mount:mount,zhError:zhError,CHECK_ZH:CHECK_ZH};
+  var api={validateCockpitAcceptanceClose:validateCockpitAcceptanceClose,renderCockpitAcceptanceClose:renderCockpitAcceptanceClose,callCockpitAcceptanceClose:callCockpitAcceptanceClose,mount:mount,zhError:zhError,CHECK_ZH:CHECK_ZH,CHECK_ORDER:CHECK_ORDER};
   if(typeof module!=="undefined"&&module.exports)module.exports=api;
   if(typeof window!=="undefined"){
     window.CockpitAcceptanceClose=api;

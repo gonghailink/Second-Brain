@@ -32,10 +32,11 @@
     if(JSON.stringify(r.pending)!==JSON.stringify(["deployment","final_price","payment_opening","call_opening"]))throw new Error("bad_mothership_acceptance_closeout_response");
     if(!(r.settled_count>=8)||r.pending_count!==4)throw new Error("bad_mothership_acceptance_closeout_response");
     if(!Array.isArray(r.blockers)||r.blockers.length<1)throw new Error("bad_mothership_acceptance_closeout_response");
-    if(!Array.isArray(r.checks)||r.checks.length<8||r.checks.some(function(c){return !c||c.pass!==true;}))throw new Error("bad_mothership_acceptance_closeout_response");
+    if(!Array.isArray(r.checks)||r.checks.map(function(c){return c&&c.name;}).join()!==CHECK_ORDER.join()||r.checks.some(function(c){return !c||c.pass!==true;}))throw new Error("bad_mothership_acceptance_closeout_response");
     return r;
   }
   var CHECK_ZH={mothership_final_pass:"母舰总验收核",deploy_total_honest_blocked:"部署总核诚实拦截",package_total_aligned:"套餐总核对齐",revenue_renewal_ledger_monthly:"收入续费逐月",revenue_same_ledger_monthly:"收入同账逐月",pending_reserved_only:"待办只剩保留项",no_face_claims_deployed_or_purchasable:"无面冒充已部署可购",price_null_sellable_zero:"价格待定不可售"};
+  var CHECK_ORDER=Object.keys(CHECK_ZH);
   function renderMothershipAcceptanceCloseout(r){
     validateMothershipAcceptanceCloseout(r);
     var rows=r.checks.map(function(c){return "<li>"+esc(CHECK_ZH[c.name]||"未知核查")+" · 过</li>";}).join("");
@@ -62,7 +63,7 @@
       if(msgEl)msgEl.textContent=zhError(e);
     });
   }
-  var api={validateMothershipAcceptanceCloseout:validateMothershipAcceptanceCloseout,renderMothershipAcceptanceCloseout:renderMothershipAcceptanceCloseout,callMothershipAcceptanceCloseout:callMothershipAcceptanceCloseout,mount:mount,zhError:zhError,CHECK_ZH:CHECK_ZH};
+  var api={validateMothershipAcceptanceCloseout:validateMothershipAcceptanceCloseout,renderMothershipAcceptanceCloseout:renderMothershipAcceptanceCloseout,callMothershipAcceptanceCloseout:callMothershipAcceptanceCloseout,mount:mount,zhError:zhError,CHECK_ZH:CHECK_ZH,CHECK_ORDER:CHECK_ORDER};
   if(typeof module!=="undefined"&&module.exports)module.exports=api;
   if(typeof window!=="undefined"){
     window.MothershipAcceptanceCloseout=api;

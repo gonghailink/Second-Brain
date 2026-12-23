@@ -31,12 +31,13 @@
     if(r.sellable!==0||r.can_open_income!==false)throw new Error("bad_membership_close_response");
     if(JSON.stringify(r.pending)!==JSON.stringify(["final_price","payment_opening","deployment"]))throw new Error("bad_membership_close_response");
     if(r.current_stage!=="cockpit_ui_membership")throw new Error("bad_membership_close_response");
-    if(!Array.isArray(r.checks)||r.checks.length<17||r.checks.some(function(c){return !c||c.pass!==true;}))throw new Error("bad_membership_close_response");
+    if(!Array.isArray(r.checks)||r.checks.map(function(c){return c&&c.name;}).join()!==CHECK_ORDER.join()||r.checks.some(function(c){return !c||c.pass!==true;}))throw new Error("bad_membership_close_response");
     if(!r.checks.some(function(c){return c.name==="revenue_owner_actual_share_reverified";}))throw new Error("bad_membership_close_response");
     if(r.owner_share_of_platform_net!==0.1||r.owner_share_max!==0.2||r.owner_share_of_platform_net>r.owner_share_max)throw new Error("bad_membership_close_response");
     return r;
   }
   var CHECK_ZH={package_final_aligned:"套餐定版验收对齐",copy_final_aligned:"文案定版对齐",revenue_ledger_accepted:"收入账本验收",progress_acceptance_aligned:"进展验收对齐",pending_agree_all_faces:"各面待办一致",no_face_claims_purchasable_or_deployed:"无面冒充可购已部署",package_close_aligned:"套餐收尾对齐",revenue_six_faces_accepted:"收入六面验收",newer_faces_pending_honest:"新面待办诚实",membership_ops_wired:"会员操作接线",revenue_monthly_ledgers_accepted:"收入逐月账本验收",revenue_monthly_rows_reverified:"收入逐行复核",revenue_monthly_allocation_from_final_row:"收入分配末行派生",revenue_monthly_allocation_buckets_reverified:"收入分配桶复核",revenue_monthly_allocation_shares_reverified:"收入分配份额复核",revenue_owner_actual_share_reverified:"店主实际份额复核",price_null_sellable_zero:"价格待定不可售"};
+  var CHECK_ORDER=Object.keys(CHECK_ZH);
   function renderMembershipClose(r){
     validateMembershipClose(r);
     var rows=r.checks.map(function(c){return "<li>"+esc(CHECK_ZH[c.name]||"未知核查")+" · 过</li>";}).join("");
@@ -63,7 +64,7 @@
       if(msgEl)msgEl.textContent=zhError(e);
     });
   }
-  var api={validateMembershipClose:validateMembershipClose,renderMembershipClose:renderMembershipClose,callMembershipClose:callMembershipClose,mount:mount,zhError:zhError,CHECK_ZH:CHECK_ZH};
+  var api={validateMembershipClose:validateMembershipClose,renderMembershipClose:renderMembershipClose,callMembershipClose:callMembershipClose,mount:mount,zhError:zhError,CHECK_ZH:CHECK_ZH,CHECK_ORDER:CHECK_ORDER};
   if(typeof module!=="undefined"&&module.exports)module.exports=api;
   if(typeof window!=="undefined"){
     window.MembershipClose=api;

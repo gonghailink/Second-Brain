@@ -34,10 +34,11 @@
     if(JSON.stringify(r.pending)!==JSON.stringify(["deployment","final_price","payment_opening","call_opening"]))throw new Error("bad_cockpit_close_total_acceptance_response");
     if(!(r.settled_count>=8)||r.pending_count!==4)throw new Error("bad_cockpit_close_total_acceptance_response");
     if(!Array.isArray(r.blockers)||r.blockers.length<1)throw new Error("bad_cockpit_close_total_acceptance_response");
-    if(!Array.isArray(r.checks)||r.checks.length<7||r.checks.some(function(c){return !c||c.pass!==true;}))throw new Error("bad_cockpit_close_total_acceptance_response");
+    if(!Array.isArray(r.checks)||r.checks.map(function(c){return c&&c.name;}).join()!==CHECK_ORDER.join()||r.checks.some(function(c){return !c||c.pass!==true;}))throw new Error("bad_cockpit_close_total_acceptance_response");
     return r;
   }
   var CHECK_ZH={closing_stage_pass:"收尾阶段核",mothership_final_pass:"母舰总验收核",package_close_aligned:"套餐收尾对齐",pending_cross_face_consistent:"待办跨面一致",stage_order_before_deploy:"阶段序在部署前",no_face_claims_deployed_or_purchasable:"无面冒充已部署可购",price_null_sellable_zero_cost_hidden:"价格待定不可售成本不外露"};
+  var CHECK_ORDER=Object.keys(CHECK_ZH);
   function renderCockpitCloseTotalAcceptance(r){
     validateCockpitCloseTotalAcceptance(r);
     var rows=r.checks.map(function(c){return "<li>"+esc(CHECK_ZH[c.name]||"未知核查")+" · 过</li>";}).join("");
@@ -64,7 +65,7 @@
       if(msgEl)msgEl.textContent=zhError(e);
     });
   }
-  var api={validateCockpitCloseTotalAcceptance:validateCockpitCloseTotalAcceptance,renderCockpitCloseTotalAcceptance:renderCockpitCloseTotalAcceptance,callCockpitCloseTotalAcceptance:callCockpitCloseTotalAcceptance,mount:mount,zhError:zhError,CHECK_ZH:CHECK_ZH};
+  var api={validateCockpitCloseTotalAcceptance:validateCockpitCloseTotalAcceptance,renderCockpitCloseTotalAcceptance:renderCockpitCloseTotalAcceptance,callCockpitCloseTotalAcceptance:callCockpitCloseTotalAcceptance,mount:mount,zhError:zhError,CHECK_ZH:CHECK_ZH,CHECK_ORDER:CHECK_ORDER};
   if(typeof module!=="undefined"&&module.exports)module.exports=api;
   if(typeof window!=="undefined"){
     window.CockpitCloseTotalAcceptance=api;

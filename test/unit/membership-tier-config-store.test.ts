@@ -1,0 +1,86 @@
+import { describe, expect, it } from "vitest";
+import {
+  adminSetTierValue,
+  defaultTierConfig,
+} from "../../src/lib/membership-tier-config-core";
+import {
+  loadStoredTierConfig,
+  resolveTierConfig,
+  saveStoredTierConfig,
+} from "../../src/lib/membership-tier-config-store";
+
+// 数值配置持久层损坏行: a stored row whose config_json is the
+// JSON literal null (or SQL NULL / a non-string) used to parse
+// to null and be read as "never set" — consumers silently fell
+// back to defaults and the admin route could overwrite the
+// corrupt evidence. Corrupt row must fail closed, never default.
+// Values stay admin-settable; price=null, sellable=0.
+function dbWith(row: unknown, onRun?: (args: unknown[]) => void) {
+  return {
+    prepare() {
+      const stmt = (args: unknown[]): any => ({
+        bind: (...a: unknown[]) => stmt(a),
+        first: async () => row,
+        run: async () => {
+          onRun?.(args);
+          return { meta: { changes: 1 } };
+        },
+      });
+      return stmt([]);
+    },
+  } as any;
+}
+
+describe("tier-config store corrupt row", () => {
+  it("absent row still resolves to defaults", async () => {
+    const r = await resolveTierConfig(dbWith(null));
+    expect(r.source).toBe("default");
+    expect(r.config?.tiers.medium.iot_device_quota).toBe(5);
+    expect(r.config?.sellable).toBe(0);
+  });
+
+  it.each([
+    ["json null literal", { config_json: "null" }],
+    ["sql null", { config_json: null }],
+    ["non-string number", { config_json: 123 }],
+    ["non-string object", { config_json: { version: 0 } }],
+    ["json array", { config_json: "[]" }],
+    ["json number", { config_json: "123" }],
+    ["empty string", { config_json: "" }],
+  ])("corrupt row (%s) fails closed, never defaults", async (_name, row) => {
+    await expect(loadStoredTierConfig(dbWith(row))).rejects.toThrow();
+    const r = await resolveTierConfig(dbWith(row));
+    expect(r.source).toBe("invalid");
+    expect(r.config).toBeNull();
+  });
+
+  it("save refuses an invalid config before touching the db", async () => {
+    let ran = false;
+    const tampered: any = defaultTierConfig();
+    tampered.tiers.medium.iot_device_quota = 999; // no audit entry
+    await expect(
+      saveStoredTierConfig(dbWith(null, () => { ran = true; }), tampered),
+    ).rejects.toThrow();
+    expect(ran).toBe(false);
+  });
+
+  it("save accepts a valid changed config", async () => {
+    const changed = adminSetTierValue(defaultTierConfig(), {
+      actor_is_admin: true,
+      actor: "owner",
+      field: "medium:iot_device_quota",
+      value: 8,
+      at: new Date().toISOString(),
+      reason: "生态扩容",
+    });
+    expect(changed.ok).toBe(true);
+    if (!changed.ok) return;
+    let saved: unknown[] = [];
+    await saveStoredTierConfig(
+      dbWith(null, (args) => { saved = args; }),
+      changed.config,
+    );
+    expect(JSON.parse(saved[0] as string).tiers.medium.iot_device_quota).toBe(8);
+    expect(saved[1]).toBe(1);
+  });
+});

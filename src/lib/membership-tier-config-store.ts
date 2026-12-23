@@ -24,7 +24,15 @@ type TierConfigDb = {
   };
 };
 
-/** Raw stored config, or null when never set. Corrupt JSON throws. */
+/**
+ * Raw stored config, or null only when no row exists (never
+ * set). A present-but-corrupt row throws: config_json holding
+ * the JSON literal null, SQL NULL, a non-string, or a JSON
+ * scalar/array must never parse/coerce to null and be read as
+ * "never set" — that silently fell back to defaults on every
+ * consumer face and let the admin route overwrite the corrupt
+ * evidence. Fail closed instead.
+ */
 export async function loadStoredTierConfig(
   db: TierConfigDb,
 ): Promise<TierConfig | null> {
@@ -32,9 +40,16 @@ export async function loadStoredTierConfig(
     .prepare(
       `SELECT config_json FROM membership_tier_config WHERE id = 1 LIMIT 1`,
     )
-    .first<{ config_json: string }>();
+    .first<{ config_json: unknown }>();
   if (!row) return null;
-  return JSON.parse(row.config_json) as TierConfig;
+  if (typeof row.config_json !== "string" || !row.config_json) {
+    throw new Error("tier_config_stored_invalid");
+  }
+  const parsed: unknown = JSON.parse(row.config_json);
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    throw new Error("tier_config_stored_invalid");
+  }
+  return parsed as TierConfig;
 }
 
 /**
@@ -47,6 +62,13 @@ export async function saveStoredTierConfig(
   config: TierConfig,
   expectedVersion: number = config.version - 1,
 ): Promise<void> {
+  // Storage-layer gate: an invalid config (silent edit, broken
+  // audit replay, sellable flipped) must never be persisted —
+  // once stored, every consumer fails closed and the admin
+  // route refuses to overwrite it, locking the values.
+  if (!validateTierConfig(config).ok) {
+    throw new Error("tier_config_invalid");
+  }
   // A batch bumps version once per change, so the guard must
   // condition on the version the admin read, not version - 1:
   // the old guard made every multi-change batch on an existing

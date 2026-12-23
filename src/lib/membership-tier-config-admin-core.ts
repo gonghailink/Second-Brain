@@ -266,6 +266,17 @@ function appliedZh(config: TierConfig, changeCount: number) {
 // flattening both into config_save_failed left the admin
 // retrying blind. Best-effort re-read exposes the current
 // stored version; a failed re-read never masks the 409.
+//
+// Read-back acceptance (数值配置批量保存回读): the apply
+// receipt says 已生效, so a save that merely resolves is not
+// proof it landed — a silent no-op / wrong-row write /
+// unreadable store would still report applied while consumers
+// keep the old values. Re-read and require the stored config
+// to be exactly the applied one (valid + byte-equal JSON);
+// anything else is 503 config_save_failed, never 已生效.
+// Fail-closed even if a concurrent save superseded ours in
+// the window: refresh shows the truth, a false 已生效 cannot
+// be taken back.
 async function trySaveConfig(
   deps: TierConfigAdminDeps,
   next: TierConfig,
@@ -273,7 +284,6 @@ async function trySaveConfig(
 ): Promise<Response | null> {
   try {
     await deps.saveConfig(next, expectedVersion);
-    return null;
   } catch (e) {
     if (!(e instanceof Error) || e.message !== "tier_config_version_race") {
       return fail(503, "config_save_failed");
@@ -288,6 +298,17 @@ async function trySaveConfig(
     return fail(409, "version_conflict",
       configVersion === undefined ? {} : { config_version: configVersion });
   }
+  let landed: TierConfig | null;
+  try {
+    landed = await deps.loadConfig();
+  } catch {
+    return fail(503, "config_save_failed");
+  }
+  if (!landed || !validateTierConfig(landed).ok ||
+      JSON.stringify(landed) !== JSON.stringify(next)) {
+    return fail(503, "config_save_failed");
+  }
+  return null;
 }
 
 export async function handleTierConfigAdminRoute(

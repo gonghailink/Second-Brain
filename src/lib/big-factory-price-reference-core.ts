@@ -23,6 +23,29 @@ import { DEVELOPED_ANCHOR_BAND_USD_MONTHLY, ADVANCED_ANCHOR_BAND_USD_MONTHLY } f
 // must be carried by data/group increment, not stack parity.
 // verification_status stays needs_first_hand_check until the
 // official pricing pages are opened directly before pricing.
+//
+// First-hand check registered 2026-12-24: Slack official pricing
+// page opened directly (crawled 2026-12-23T18:03Z): Pro
+// $8.75/person/mo monthly, $7.25 annual; Business+ $18/$15.
+// The 50%-off 3-month promo ($4.38) is excluded from the band.
+// This closes the team_chat band HIGH end (8.75) first-hand;
+// the low end (Teams Essentials 4) is still a second-hand
+// record, so the category stays needs_first_hand_check and
+// fully-closed categories remain 0/4. Recheck after promo ends.
+export const BIG_FACTORY_FIRST_HAND_CHECKS = [
+  {
+    vendor: "Slack", category: "team_chat", plan: "Pro",
+    monthly_usd_per_person: 8.75,
+    annual_usd_per_person_monthly: 7.25,
+    higher_plan: "Business+",
+    higher_monthly_usd_per_person: 18,
+    higher_annual_usd_per_person_monthly: 15,
+    promo_excluded_usd_per_person_monthly: 4.38,
+    source: "official_pricing_page",
+    checked_at: "2026-12-23T18:03:00Z",
+    closes: "team_chat_band_high_end",
+  },
+] as const;
 export const BIG_FACTORY_REFERENCE_CATEGORIES = [
   { category: "ai_subscription", label_zh: "大厂AI订阅", candidate_band_usd_monthly: { low: 17, high: 20 }, note_zh: "主流AI助手个人档参考锚, 实录19.99-20年付约17" },
   { category: "cloud_storage", label_zh: "大厂云储存", candidate_band_usd_monthly: { low: 10, high: 12 }, note_zh: "大容量云盘个人档参考锚, 我们1G/10G显大方" },
@@ -53,6 +76,12 @@ export function planBigFactoryPriceReference() {
       note_zh: c.note_zh,
       verification_status: "needs_first_hand_check" as const,
     })),
+    first_hand_checks: BIG_FACTORY_FIRST_HAND_CHECKS.map((c) => ({ ...c })),
+    first_hand_coverage: {
+      checked_entries: BIG_FACTORY_FIRST_HAND_CHECKS.length,
+      categories_total: BIG_FACTORY_REFERENCE_CATEGORIES.length,
+      categories_fully_closed: 0,
+    },
     comparable_stack_band_usd_monthly: comparableStackBand(),
     our_anchor_band_usd_monthly: { ...DEVELOPED_ANCHOR_BAND_USD_MONTHLY },
     our_advanced_anchor_band_usd_monthly: { ...ADVANCED_ANCHOR_BAND_USD_MONTHLY },

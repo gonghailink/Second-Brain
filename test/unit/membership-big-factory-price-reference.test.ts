@@ -36,6 +36,26 @@ describe("big-factory price reference anchors, competitive not final (price=null
     // our anchors sit against the comparable stack, generous capacity
     expect(r.our_anchor_band_usd_monthly).toEqual({ low: 20, high: 30, mid: 25 });
     expect(r.our_advanced_anchor_band_usd_monthly).toEqual({ low: 50, high: 60, mid: 55 });
+    // Slack first-hand check registered 2026-12-24 (official
+    // pricing page, crawled 2026-12-23T18:03Z): Pro 8.75/7.25,
+    // Business+ 18/15, promo 4.38 excluded. Closes team_chat
+    // band high end only; low end still second-hand, so all
+    // categories stay needs_first_hand_check, fully closed 0/4.
+    expect(r.first_hand_checks).toEqual([{
+      vendor: "Slack", category: "team_chat", plan: "Pro",
+      monthly_usd_per_person: 8.75,
+      annual_usd_per_person_monthly: 7.25,
+      higher_plan: "Business+",
+      higher_monthly_usd_per_person: 18,
+      higher_annual_usd_per_person_monthly: 15,
+      promo_excluded_usd_per_person_monthly: 4.38,
+      source: "official_pricing_page",
+      checked_at: "2026-12-23T18:03:00Z",
+      closes: "team_chat_band_high_end",
+    }]);
+    expect(r.first_hand_coverage).toEqual({
+      checked_entries: 1, categories_total: 4, categories_fully_closed: 0,
+    });
     expect(r.competitive_rule).toBe("at_or_below_comparable_stack_more_generous");
     expect(r.region_basis).toBe("billing_country");
   });
@@ -71,6 +91,9 @@ describe("big-factory price reference anchors, competitive not final (price=null
       { ...r, reference_is_final_price: true },
       { ...r, verification_required_before_pricing: false },
       { ...r, references: r.references.slice(0, 3) },
+      { ...r, first_hand_checks: [] },
+      { ...r, first_hand_checks: [{ ...r.first_hand_checks[0], monthly_usd_per_person: 4.38 }] },
+      { ...r, first_hand_coverage: { checked_entries: 1, categories_total: 4, categories_fully_closed: 1 } },
       null,
     ]) expect(() => client.validateBigFactoryPriceReference(bad)).toThrow("bad_big_factory_price_reference_response");
     const page = readFileSync("public/index.html", "utf8");

@@ -272,7 +272,8 @@ export function createBackend(db = createDb()) {
         mode: process.env[`PAYMENT_CHANNEL_${name.toUpperCase()}_MODE`] || 'off', // 只显名/启停，永不显密钥值
       }));
       const orders = db.prepare(`SELECT id,feature_key,sku,period,channel,status,provider,provider_order_id,provider_session_id,created_at,paid_at,expires_at
-        FROM membership_orders WHERE user_id=? ORDER BY created_at DESC LIMIT 20`).all(target);
+        FROM membership_orders WHERE user_id=? ORDER BY created_at DESC LIMIT 20`).all(target)
+        .map((o) => ({ ...o, cancellable: o.status === 'pending' }));
       const agents = db.prepare('SELECT agent_id,name,workspace_id,caps_json,price_points,daily_quota_points,enabled FROM agents WHERE user_id=? ORDER BY created_at').all(target)
         .map((a) => ({ ...a, caps: JSON.parse(a.caps_json), caps_json: undefined, enabled: !!a.enabled }));
       const dayStart = new Date(); dayStart.setHours(0, 0, 0, 0);
@@ -435,6 +436,30 @@ export function createBackend(db = createDb()) {
       if (owned && session.role !== 'admin') return orderReject('already_owned', { sku });
       if (item.price_cents === null) return orderReject('price_pending', { sku });
       return methods.create_order(session, sku, period, 'cockpit', idempotencyKey);
+    },
+
+    // 订单区取消占位单（CMD032 下一件自选）：只取消本人 pending 单；
+    // 已履约/已退款/已过期不可取消（退款走 payment_event/客服，不在此撤权益）；
+    // 他人单与不存在单同码不露存在性；重复取消幂等；取消留审计。
+    // price=null、真收款未开通，取消不涉及退款金额。
+    cancel_order(session, orderId) {
+      if (!['user', 'admin'].includes(session.role))
+        return { ok: false, reason: 'external_forbidden', code: 'ORDER_EXTERNAL_FORBIDDEN',
+          message: '订单只在驾驶舱内开放', price: null };
+      const order = db.prepare('SELECT * FROM membership_orders WHERE id=?').get(orderId);
+      if (!order || (session.role !== 'admin' && order.user_id !== session.userId))
+        return { ok: false, reason: 'order_not_found', code: 'ORDER_NOT_FOUND',
+          message: '订单不存在', price: null };
+      if (order.status === 'cancelled')
+        return { ok: true, duplicate: true, order_id: orderId, status: 'cancelled', price: null };
+      if (order.status !== 'pending')
+        return { ok: false, reason: `order_${order.status}`, code: 'ORDER_NOT_CANCELLABLE',
+          message: '该订单已生效或已结束，不可取消', status: order.status, price: null };
+      db.prepare(`UPDATE membership_orders SET status='cancelled' WHERE id=? AND status='pending'`).run(orderId);
+      const eventId = writeEvent(session.userId, order.user_id, '', 'membership_order_cancelled',
+        { order_id: orderId, sku: order.sku || order.feature_key, price: null });
+      return { ok: true, duplicate: false, order_id: orderId, status: 'cancelled',
+        event_id: eventId, price: null };
     },
 
     // gw 短票签发面：会员系统签、总线验（总线不设数据开关）；短时效+验票时复查

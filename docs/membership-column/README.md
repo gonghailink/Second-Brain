@@ -9,7 +9,7 @@
 - `column()` 七区全由账表派生（demo=false），事件入账（充值/订单履约/智能体扣点/返佣计提）面板即时反映；渠道启停读环境变量只显名不显密钥
 - `membership-column-zh.html` 会员栏目中文静态预览
 - `cockpit-membership.png` 截图验收
-- 测试：`node test-column-true-data.mjs` 33/33 PASS；`node test-cockpit.mjs` 22/22 PASS；`node test-panel20.mjs` 28/28 PASS（仓内自包含实跑）
+- 测试：`node test-column-true-data.mjs` 33/33 PASS；`node test-cockpit.mjs` 22/22 PASS；`node test-panel20.mjs` 28/28 PASS；`node test-membership-order-gate.mjs` 16/16 PASS（下单占位关闸）；`node test-membership-order-cancel.mjs` 16/16 PASS（订单区取消 pending 占位单）（仓内自包含实跑）
 
 ## 口径（不变）
 开关归会员系统、总线只验票不设数据开关；基础免费、高级默认关、单项+套餐、管理员全功能直通、他人原始数据连管理员不可见；price=null，Stripe/USDT 热插拔未开通。

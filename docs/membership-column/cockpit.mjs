@@ -107,7 +107,7 @@ async function refresh(){
       +col.wallet.channels.map(c=>'<div class="row"><span>充值渠道 '+c.name+'</span>'+badge(c.enabled&&c.mode!=='off',c.enabled?c.mode:'未开通')+'</div>').join('')
       +col.wallet.recent.map(r=>'<div class="row"><span>'+r.event+'</span><span>'+r.points+' 点</span></div>').join('');
     $('orders').innerHTML='<div class="row"><span>生效订阅</span><span>'+col.orders.active_subscriptions+'</span></div>'
-      +(col.orders.list.length?col.orders.list.map(o=>'<div class="row"><span>'+(FEATURE_ZH[o.feature_key]||o.feature_key)+' · '+o.period+'</span><span>'+o.status+'</span></div>').join(''):'<div class="row"><span>订单</span><span>暂无（价格待定）</span></div>');
+      +(col.orders.list.length?col.orders.list.map(o=>'<div class="row"><span>'+(FEATURE_ZH[o.feature_key]||o.feature_key)+' · '+o.period+'</span><span>'+o.status+(o.cancellable?'<button data-order-id="'+o.id+'" onclick="cancelOrder(this)">取消订单</button>':'')+'</span></div>').join(''):'<div class="row"><span>订单</span><span>暂无（价格待定）</span></div>');
     $('agentWallet').innerHTML='<div class="row"><span>平台算力开关</span>'+badge(col.agent_wallet.switch.allowed,col.agent_wallet.switch.allowed?'已开通':'未开通')+'</div>'
       +'<div class="row"><span>今日扣点</span><span>'+col.agent_wallet.spent_today_points+' 点</span></div>'
       +(col.agent_wallet.agents.length?col.agent_wallet.agents.map(a=>'<div class="row"><span>'+a.name+'</span>'+badge(a.enabled,a.enabled?'启用':'停用')+'</div>').join(''):'<div class="row"><span>智能体</span><span>暂无</span></div>');
@@ -141,6 +141,12 @@ async function placeOrder(btn){
   }
   const r=await call('place_order',[btn.dataset.sku]);
   $('msg').textContent=r.ok?'已建待支付订单（真收款未开通）':(r.message||('拒绝：'+r.reason));
+  if(r.ok) refresh();
+  return r.ok;
+}
+async function cancelOrder(btn){
+  const r=await call('cancel_order',[btn.dataset.orderId]);
+  $('msg').textContent=r.ok?'订单已取消':(r.message||('拒绝：'+r.reason));
   if(r.ok) refresh();
   return r.ok;
 }

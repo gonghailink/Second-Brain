@@ -98,8 +98,9 @@ async function refresh(){
       +'</span><span><span class="badge '+(p.owned?'lit':'lock')+'">'
       +(p.owned?'已开通':(p.purchasable?'可购买':'价格待定'))+'</span>'
       +'<button data-sku="'+p.sku+'" data-purchasable="'+p.purchasable+'" data-owned="'+p.owned
+      +'" data-pending="'+!!p.has_pending
       +'" data-block-message="'+(p.order_block_message||'')+'" onclick="placeOrder(this)">'
-      +(p.owned?'已开通':(p.purchasable?'下单':'价格待定'))+'</button></span></div>').join('')
+      +(p.owned?'已开通':(p.has_pending?'已有待支付订单':(p.purchasable?'下单':'价格待定')))+'</button></span></div>').join('')
       :'<div class="row"><span>暂无可售行</span></div>';
     const col=await call('column');
     const badge=(on,txt)=>'<span class="badge '+(on?'lit':'lock')+'">'+txt+'</span>';
@@ -135,6 +136,7 @@ async function placeOrder(btn){
   // 下单占位关闸（前端面）：price=null / purchasable=false 点击即拦截提示，
   // 不发请求；后端 place_order 同闸拒单带原因码，绕过前端也落不了单。
   if(btn.dataset.owned==='true'){ $('msg').textContent='已开通，无需重复下单'; return false; }
+  if(btn.dataset.pending==='true'){ $('msg').textContent='已有待支付订单，不重复下单'; return false; }
   if(btn.dataset.purchasable!=='true'){
     $('msg').textContent=btn.dataset.blockMessage||'价格待定，暂不可下单';
     return false;

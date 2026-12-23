@@ -22,6 +22,7 @@ export const ORDER_GATE = {
   price_pending: { code: 'ORDER_PRICE_PENDING', message: '价格待定，暂不可下单' },
   not_sellable: { code: 'ORDER_NOT_SELLABLE', message: '该套餐暂未开放购买' },
   already_owned: { code: 'ORDER_ALREADY_OWNED', message: '已开通，无需重复下单' },
+  pending_exists: { code: 'ORDER_PENDING_EXISTS', message: '已有待支付订单，不重复下单' },
   unknown_sku: { code: 'ORDER_UNKNOWN_SKU', message: '套餐不存在' },
   external_forbidden: { code: 'ORDER_EXTERNAL_FORBIDDEN', message: '套餐只在驾驶舱内开放' },
 };
@@ -133,6 +134,17 @@ export function createBackend(db = createDb()) {
         const dup = db.prepare('SELECT id,status FROM membership_orders WHERE idempotency_key=?').get(idempotencyKey);
         if (dup) return { ok: true, duplicate: true, order_id: dup.id, status: dup.status, sku, price: null };
       }
+      // 防重复占位单（CMD034 下一件自选）：同用户同 SKU 已有未过期 pending
+      // 单时不重复建单（防双击/多端重复占位、定价后双付），原样返回既有单；
+      // 已超 TTL 的僵尸 pending 不挡新单（由 expire 扫清理），他人单互不影响。
+      const pending = db.prepare(`SELECT id,period,created_at FROM membership_orders
+        WHERE user_id=? AND COALESCE(sku,feature_key)=? AND status='pending' AND created_at>?
+        ORDER BY created_at DESC LIMIT 1`)
+        .get(session.userId, sku, Date.now() - PENDING_ORDER_TTL_MS);
+      if (pending) return { ok: true, duplicate: true, duplicate_reason: 'pending_exists',
+        code: ORDER_GATE.pending_exists.code, message: ORDER_GATE.pending_exists.message,
+        order_id: pending.id, status: 'pending', sku, period: pending.period,
+        pending_expires_at: pending.created_at + PENDING_ORDER_TTL_MS, price: null };
       const id = randomUUID(); const now = Date.now();
       db.prepare(`INSERT INTO membership_orders(id,user_id,feature_key,period,channel,status,price_cents,sku,provider,provider_order_id,provider_session_id,idempotency_key,created_at,paid_at,expires_at)
         VALUES(?,?,?,?,?,'pending',NULL,?,?,NULL,NULL,?,?,NULL,NULL)`)
@@ -413,11 +425,19 @@ export function createBackend(db = createDb()) {
         const owned = r.kind === 'bundle'
           ? members.length > 0 && members.every((m) => methods.can_use(session, m).allowed)
           : methods.can_use(session, r.feature_key).allowed;
-        const purchasable = r.price_cents !== null && !owned;
-        const gate = owned ? 'already_owned' : (r.price_cents === null ? 'price_pending' : null);
+        const pending = db.prepare(`SELECT id,created_at FROM membership_orders
+          WHERE user_id=? AND COALESCE(sku,feature_key)=? AND status='pending' AND created_at>?
+          ORDER BY created_at DESC LIMIT 1`)
+          .get(session.userId, r.feature_key, Date.now() - PENDING_ORDER_TTL_MS);
+        const purchasable = r.price_cents !== null && !owned && !pending;
+        const gate = owned ? 'already_owned'
+          : (pending ? 'pending_exists' : (r.price_cents === null ? 'price_pending' : null));
         return { sku: r.feature_key, kind: r.kind, tier: r.tier, members,
           price: r.price_cents, purchasable, owned,
-          state: owned ? 'owned' : (r.price_cents === null ? 'price_pending' : 'available'),
+          has_pending: !!pending, pending_order_id: pending?.id ?? null,
+          pending_expires_at: pending ? pending.created_at + PENDING_ORDER_TTL_MS : null,
+          state: owned ? 'owned' : (pending ? 'pending'
+            : (r.price_cents === null ? 'price_pending' : 'available')),
           order_blocked: gate !== null,
           order_block_code: gate ? ORDER_GATE[gate].code : null,
           order_block_message: gate ? ORDER_GATE[gate].message : null };

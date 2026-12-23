@@ -22,6 +22,7 @@
 import { planAutoTier, type AutoTierEvent } from "./membership-auto-tier-core";
 import {
   quoteFlexiblePrice,
+  resolveRenewalPrice,
   validateFlexiblePricingConfig,
   type FlexiblePricingConfig,
   type FlexTerm,
@@ -41,6 +42,8 @@ export function planPricedAutoTier(input: {
   data_packs?: string[];
   paid_cents?: unknown;
   quote_config_version?: unknown;
+  locked_cents?: unknown;
+  cycles_since_lock?: unknown;
   currentExpiresAt?: unknown;
   termMonths?: unknown;
   now?: unknown;
@@ -58,7 +61,7 @@ export function planPricedAutoTier(input: {
   const DECLARED_KEYS = [
     "event", "userId", "currentTier", "targetTier", "paymentVerified",
     "orderRef", "config", "term", "region_tier", "data_packs",
-    "paid_cents", "quote_config_version", "currentExpiresAt",
+    "paid_cents", "quote_config_version", "locked_cents", "cycles_since_lock", "currentExpiresAt",
     "termMonths", "now", "reminderDays", "graceDays",
   ];
   if (
@@ -105,6 +108,14 @@ export function planPricedAutoTier(input: {
   // read as a priced refund while no money moved. Same
   // fail-closed rule as stray termMonths/dates/day-config;
   // null is absence, same as the date fields above.
+  // Old-user price lock (locked 2 cycles, then +10%/cycle cap)
+  // belongs to renew only. resolveRenewalPrice existed with no
+  // caller, so a locked renewal still had to pay the current
+  // quote — the lock promise silently broken at the money gate.
+  const hasLock = input.locked_cents !== undefined && input.locked_cents !== null;
+  const hasCycles = input.cycles_since_lock !== undefined && input.cycles_since_lock !== null;
+  if (input.event !== "renew" && (hasLock || hasCycles))
+    return { ok: false as const, reason: "unexpected_pricing_fields" };
   if (
     input.event === "register" || input.event === "refund" ||
     input.event === "expire" || input.event === "downgrade"
@@ -162,7 +173,26 @@ export function planPricedAutoTier(input: {
       return { ok: false as const, reason: "price_pending_no_upgrade" };
     if (input.quote_config_version !== quote.config_version)
       return { ok: false as const, reason: "quote_config_version_stale" };
-    if (input.paid_cents !== quote.price_cents)
+    // Renewal due price: current quote, capped by the old-user
+    // lock when carried. Half a lock pair, or a malformed lock
+    // (zero lock beside a paid quote, negative cycles), fails
+    // closed — never silently renews at current or at free.
+    let dueCents = quote.price_cents;
+    let priceLockApplied = false;
+    if (input.event === "renew" && (hasLock || hasCycles)) {
+      if (hasLock !== hasCycles)
+        return { ok: false as const, reason: "incomplete_price_lock" };
+      const due = resolveRenewalPrice({
+        locked_cents: input.locked_cents as number,
+        current_cents: quote.price_cents,
+        cycles_since_lock: input.cycles_since_lock as number,
+      });
+      if (due === null)
+        return { ok: false as const, reason: "price_lock_invalid" };
+      dueCents = due;
+      priceLockApplied = due !== quote.price_cents;
+    }
+    if (input.paid_cents !== dueCents)
       return { ok: false as const, reason: "paid_amount_mismatch_quote" };
     const TERM_MONTHS: Record<FlexTerm, number> = {
       monthly: 1, quarterly: 3, semiannual: 6, annual: 12,
@@ -189,7 +219,7 @@ export function planPricedAutoTier(input: {
     const hasDateContext = input.event === "renew" ? hasExpiry : hasNow;
     const r = planAutoTier(hasDateContext ? { ...dated, termMonths } : { ...dated, termMonths: undefined });
     if (!r.ok) return r;
-    return { ...r, term: input.term, term_months: termMonths, quoted_price_cents: quote.price_cents, config_version: quote.config_version };
+    return { ...r, term: input.term, term_months: termMonths, quoted_price_cents: quote.price_cents, due_price_cents: dueCents, price_lock_applied: priceLockApplied, config_version: quote.config_version };
   }
 
   // refund / expire / downgrade move no money: no quote needed,

@@ -5,67 +5,87 @@
  *
  * WHAT THIS PROTECTS AGAINST
  *
- * `npm run deploy` is the command a self-hoster runs after cloning this repo,
- * and it must keep working for them. It reads wrangler.jsonc, which carries no
- * account resource IDs — each person's `wrangler deploy` fills those in from
- * their own Cloudflare account.
+ * A bare `wrangler deploy` against the shared wrangler.jsonc. That config now
+ * carries the production custom-domain route and real D1/KV resource IDs, so
+ * a bare deploy from any checkout targets the live Worker — with whatever
+ * half-finished local state happens to be in the tree. Deployment is a ruled
+ * act (checklist + owner nod + reversible bookmark first), never a routine
+ * command someone or some agent fires because the build went green.
  *
- * On a maintainer's machine that same command is a footgun. wrangler.jsonc
- * still names the Worker "second-brain", so running it there aims at the
- * maintainer's live Worker but with an unresolved OAUTH_KV binding — a
- * production deploy with a broken OAuth binding, from a command that looks
- * completely routine.
+ * HOW IT TELLS A SAFE DEPLOY FROM A BARE ONE
  *
- * HOW IT TELLS THE TWO APART
+ * It reads wrangler.jsonc itself. A fresh self-host clone whose config has no
+ * custom-domain route and no real resource IDs deploys normally — nothing to
+ * protect yet. The moment the config points at production (custom_domain
+ * route, a UUID database_id, or a 32-hex KV namespace id), a bare deploy is
+ * refused. A per-environment override file (wrangler.<env>.jsonc) also
+ * refuses: that machine has a deliberate deploy path and must use it.
  *
- * By the presence of a per-environment override (wrangler.<env>.jsonc). Those
- * are gitignored, so only someone who deliberately created one has one, and
- * that is exactly the person who must not run a bare deploy. A fresh clone has
- * no override, this guard says nothing, and `npm run deploy` behaves normally.
+ * Escape hatch (deliberate, auditable, never a bare "1"):
  *
- * The guard is deliberately keyed on a file rather than a username, hostname,
- * or env var: nothing to configure, nothing to forget, and it starts working
- * the moment an override is created.
- *
- * Escape hatch:  ALLOW_BARE_DEPLOY=1 npm run deploy
+ *   ALLOW_BARE_DEPLOY="<reason, at least 8 characters>" npm run deploy
  */
 
-import { readdirSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+export const MIN_REASON_LENGTH = 8;
 
-if (process.env.ALLOW_BARE_DEPLOY === "1") process.exit(0);
+const UUID_RE = /"database_id"\s*:\s*"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"/i;
+const KV_ID_RE = /"kv_namespaces"[\s\S]*?"id"\s*:\s*"[0-9a-f]{32}"/i;
+const CUSTOM_DOMAIN_RE = /"custom_domain"\s*:\s*true/;
+const OVERRIDE_RE = /^wrangler\.[A-Za-z0-9_-]+\.jsonc$/;
 
-// wrangler.jsonc is the shared config and does NOT match: the pattern requires
-// a middle segment, as in wrangler.personal.jsonc.
-const overrides = readdirSync(ROOT).filter((f) => /^wrangler\.[A-Za-z0-9_-]+\.jsonc$/.test(f));
+/**
+ * Pure verdict, unit-tested. `files` is the repo-root listing, `configText`
+ * the wrangler.jsonc contents ("" when absent), `allow` the raw
+ * ALLOW_BARE_DEPLOY value.
+ */
+export function judgeBareDeploy({ files = [], configText = "", allow = "" } = {}) {
+  const reasons = [];
+  const overrides = files.filter((f) => OVERRIDE_RE.test(f));
+  if (overrides.length > 0) reasons.push(`per-environment override present: ${overrides.join(", ")}`);
+  if (CUSTOM_DOMAIN_RE.test(configText)) reasons.push("wrangler.jsonc carries a production custom-domain route");
+  if (UUID_RE.test(configText)) reasons.push("wrangler.jsonc carries a real D1 database_id");
+  if (KV_ID_RE.test(configText)) reasons.push("wrangler.jsonc carries a real KV namespace id");
 
-if (overrides.length === 0) process.exit(0);
+  if (reasons.length === 0) return { ok: true, overridden: false, reasons };
+  if (typeof allow === "string" && allow.trim().length >= MIN_REASON_LENGTH) {
+    return { ok: true, overridden: true, reasons };
+  }
+  return { ok: false, overridden: false, reasons };
+}
 
-const list = overrides.map((f) => `    ${f}`).join("\n");
+function main() {
+  const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+  const configPath = resolve(root, "wrangler.jsonc");
+  const verdict = judgeBareDeploy({
+    files: readdirSync(root),
+    configText: existsSync(configPath) ? readFileSync(configPath, "utf8") : "",
+    allow: process.env.ALLOW_BARE_DEPLOY ?? "",
+  });
+  if (verdict.ok) {
+    if (verdict.overridden) {
+      console.error(`⚠ Bare deploy allowed by explicit reason: ${process.env.ALLOW_BARE_DEPLOY}`);
+    }
+    process.exit(0);
+  }
+  console.error(`
+✖ Refusing a bare deploy: this checkout points at production.
 
-console.error(`
-✖ Refusing a bare deploy on a machine that has per-environment config.
+${verdict.reasons.map((r) => `  - ${r}`).join("\n")}
 
-  Found:
-${list}
+  A bare deploy ships whatever is in this tree straight to the live Worker.
+  Deployment goes through the ruled path instead: deploy checklist green,
+  owner nod, D1 Time Travel bookmark + current Worker version recorded
+  first so the deploy stays reversible.
 
-  wrangler.jsonc has no account resource IDs in it, but it still names the
-  Worker "second-brain" — so a bare deploy from here would target your live
-  Worker with an unresolved OAUTH_KV binding.
+  If this bare deploy is genuinely the ruled one, say why:
 
-  Deploy to your own brain with:
-
-    sh deploy-personal.sh
-
-  which points wrangler at the override and records a D1 Time Travel bookmark
-  and the current Worker version first, so the deploy stays reversible.
-
-  If you genuinely want the bare deploy:
-
-    ALLOW_BARE_DEPLOY=1 npm run deploy
+    ALLOW_BARE_DEPLOY="<reason, at least ${MIN_REASON_LENGTH} characters>" npm run deploy
 `);
+  process.exit(1);
+}
 
-process.exit(1);
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();

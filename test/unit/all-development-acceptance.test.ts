@@ -241,6 +241,12 @@ describe("all development acceptance 全部开发验收 (price=null)", () => {
     expect(r.direct_only_summary.checks_failed_total).toBe(0);
     expect(r.direct_only_summary.checks_passed_share).toBe(1);
     expect(rendered).toContain("未过0项");
+    // per-book pass rate: total rate alone hides which book slipped
+    expect(r.direct_only_summary.books.map((x:any)=>x.checks_passed_share)).toEqual([1,1,1]);
+    expect(r.direct_only_summary.books.map((x:any)=>x.checks_failed_share)).toEqual([0,0,0]);
+    expect(rendered).toContain("通过率100%");
+    const rateLie={...r,direct_only_summary:{...r.direct_only_summary,books:r.direct_only_summary.books.map((x:any,i:number)=>i===1?{...x,checks_passed_share:0.875}:x)}};
+    expect(()=>client.validateAllDevelopmentAcceptance(rateLie)).toThrow();
     const failedLie={...r,direct_only_summary:{...r.direct_only_summary,checks_failed_total:1}};
     expect(()=>client.validateAllDevelopmentAcceptance(failedLie)).toThrow();
     const totalLie={...r,direct_only_summary:{...r.direct_only_summary,check_count_total:25}};

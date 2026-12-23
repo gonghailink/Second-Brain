@@ -146,6 +146,9 @@ function allocationBucketsDirectOnly() {
     checks_all_pass: checkResults.every((c) => c.pass === true),
     checks_passed_count: checkResults.filter((c) => c.pass === true).length,
     checks_failed_count: checkResults.filter((c) => c.pass !== true).length,
+    // Per-book pass rate: total rate alone hides which book slipped.
+    checks_passed_share: checkResults.length > 0 ? checkResults.filter((c) => c.pass === true).length / checkResults.length : null,
+    checks_failed_share: checkResults.length > 0 ? checkResults.filter((c) => c.pass !== true).length / checkResults.length : null,
     // Actual shares of platform net, derived from the book's own
     // units (never hand-claimed): candidate 40/30/20/10/0 today.
     actual_shares_of_platform_net: {

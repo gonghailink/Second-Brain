@@ -387,6 +387,11 @@ export function planAutoTier(input: {
     tier_change_pending === null ? null
     : tier_change_pending ? wholeDays(now_at!, effective_at!)
     : 0;
+  // Entitlement effective now, same derivation: the top-level
+  // quota/features/readonly read as the target tier even while
+  // a downgrade is pending, so applying them strips the paid
+  // term early. Undated downgrade: honestly null.
+  const faceNow = tier_effective_now === null ? null : tierFace(tier_effective_now);
   const face = tierFace(next);
   const repo = planRepoProvision({
     userId: input.userId,
@@ -450,6 +455,12 @@ export function planAutoTier(input: {
       : tier_change_pending
         ? `降档待生效·${days_until_tier_effective}天后生效·当前仍为${tierFace(tier_effective_now!).label_zh}`
         : "档位已生效",
+    label_zh_effective_now: faceNow ? faceNow.label_zh : null,
+    storage_quota_bytes_effective_now: faceNow ? faceNow.storage_quota_bytes : null,
+    iot_device_quota_effective_now: faceNow ? faceNow.iot_device_quota : null,
+    group_quota_effective_now: faceNow ? faceNow.group_quota : null,
+    features_effective_now: faceNow ? [...faceNow.features] : null,
+    readonly_effective_now: faceNow ? readonly && !tier_change_pending : null,
     renewal_base_at,
     was_lapsed,
     renewal_paid_at,

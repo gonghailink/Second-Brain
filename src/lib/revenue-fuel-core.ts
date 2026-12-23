@@ -140,10 +140,21 @@ export interface AllocationSharesInput {
 // the survival discipline exactly.
 export function evaluateAllocationShares(shares: AllocationSharesInput) {
   if (!shares || typeof shares !== "object") bad();
+  // Exact key order (候选份额键序): value pins alone let reordered /
+  // ghost-bucket / array shares pass as candidate-exact.
+  const exactKeyOrder = !Array.isArray(shares) &&
+    JSON.stringify(Object.keys(shares)) === JSON.stringify(Object.keys(REVENUE_FUEL_CANDIDATE_SHARES));
+  if (Array.isArray(shares)) {
+    return { ok: true as const, accepted: false, failed_checks: ["shares_exact_key_order"],
+      checks: { shares_exact_key_order: false, shares_sum_100: false, cashout_zero: false,
+        owner_share_small: false, survival_buckets_positive: false, fuel_majority: false, owner_last_smallest: false },
+      shares_sum: 0, candidate_exact: false, shares_are_candidate_not_final: true, price: null, purchasable: false };
+  }
   const vals = [shares.running_costs, shares.development_token, shares.survival_reserve, shares.owner_living_small_share, shares.cashout];
   for (const v of vals) if (typeof v !== "number" || !Number.isFinite(v) || v < 0) bad();
   const sum = vals.reduce((a, b) => a + b, 0);
   const checks = {
+    shares_exact_key_order: exactKeyOrder,
     shares_sum_100: Math.abs(sum - 100) < 1e-9,
     cashout_zero: shares.cashout === 0,
     owner_share_small: shares.owner_living_small_share <= REVENUE_FUEL_OWNER_SHARE_MAX * 100 + 1e-9,
@@ -161,7 +172,7 @@ export function evaluateAllocationShares(shares: AllocationSharesInput) {
     failed_checks,
     checks,
     shares_sum: round4(sum),
-    candidate_exact: shares.running_costs === c.running_costs && shares.development_token === c.development_token &&
+    candidate_exact: exactKeyOrder && shares.running_costs === c.running_costs && shares.development_token === c.development_token &&
       shares.survival_reserve === c.survival_reserve && shares.owner_living_small_share === c.owner_living_small_share &&
       shares.cashout === c.cashout,
     shares_are_candidate_not_final: true,

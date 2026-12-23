@@ -50,7 +50,7 @@
     if (Math.abs(sh.running_costs + sh.development_token + sh.survival_reserve + sh.owner_living_small_share + sh.cashout - 100) > 1e-6 || sh.cashout !== 0) throw new Error("bad_revenue_true_close_response");
     // Candidate shares pinned, not payload-trusted: drifted shares with
     // buckets recomputed must not render (候选份额非定版).
-    if (sh.running_costs !== 40 || sh.development_token !== 30 || sh.survival_reserve !== 20 || sh.owner_living_small_share !== 10) throw new Error("bad_revenue_true_close_response");
+    if (JSON.stringify(sh) !== JSON.stringify({running_costs:40,development_token:30,survival_reserve:20,owner_living_small_share:10,cashout:0})) throw new Error("bad_revenue_true_close_response");
     var t = r.totals;
     if (!t || [t.recognized_units, t.deferred_units, t.refunded_units, d.deferred_reserved_units, d.refunded_units].some(function (n) { return typeof n !== "number" || !isFinite(n) || n < 0; })) throw new Error("bad_revenue_true_close_response");
     if (Math.abs(d.recognized_units - t.recognized_units) > 1e-3 || Math.abs(d.deferred_reserved_units - t.deferred_units) > 1e-3 || Math.abs(d.refunded_units - t.refunded_units) > 1e-3) throw new Error("bad_revenue_true_close_response");

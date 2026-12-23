@@ -333,6 +333,20 @@ export function meterCapacityPool(input: {
             ? usedByTier[k] / (used - sortedUsed[0]) : null,
           share_of_pool: usedByTier[k] / POOL_FREE_BYTES,
         })),
+    // Outside combined still hid each outside tier's own weight
+    // within the outside total (non-dominant breakdown mixes the
+    // tied peer in): per outside tier, share_of_outside null
+    // when outside holds nothing. Empty pool [].
+    outside_dominant_breakdown: used === 0 ? []
+      : tierOrder.filter((k) => !dominantTiers.includes(k)).map((k) => ({
+          tier: k, used_bytes: usedByTier[k],
+          share_of_used: usedByTier[k] / used,
+          share_of_outside:
+            used - sortedUsed[0] * dominantTiers.length > 0
+              ? usedByTier[k] /
+                (used - sortedUsed[0] * dominantTiers.length) : null,
+          share_of_pool: usedByTier[k] / POOL_FREE_BYTES,
+        })),
     repo_headroom: Math.max(POOL_MAX_REPOS - repoCount, 0),
     logical_vs_pool_ratio:
       logicalCommitted !== null ? logicalCommitted / POOL_FREE_BYTES : null,

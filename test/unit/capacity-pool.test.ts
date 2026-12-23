@@ -337,3 +337,30 @@ describe("capacity dominant combined vs outside tiers (price=null, not deployed)
     expect(empty.price).toBeNull();
   });
 });
+
+describe("capacity outside dominant breakdown (price=null, not deployed)", () => {
+  it("per outside tier share of outside; solo equals rest breakdown; empty []", () => {
+    const tie = meterCapacityPool({ repos: [
+      { tier: "free", usedBytes: 8 * MiB }, { tier: "expanded", usedBytes: 8 * MiB },
+      { tier: "admin", usedBytes: 4 * MiB },
+    ], opsUsedToday: 0 }) as any;
+    expect(tie.outside_dominant_breakdown).toEqual([{
+      tier: "admin", used_bytes: 4 * MiB, share_of_used: 0.2,
+      share_of_outside: 1, share_of_pool: 4 * MiB / 100_000_000,
+    }]);
+    const solo = meterCapacityPool({ repos: [
+      { tier: "free", usedBytes: MiB }, { tier: "expanded", usedBytes: 8 * MiB },
+      { tier: "admin", usedBytes: 3 * MiB },
+    ], opsUsedToday: 0 }) as any;
+    expect(solo.outside_dominant_breakdown.map((b: any) => [b.tier, b.share_of_outside]))
+      .toEqual([["free", 0.25], ["admin", 0.75]]);
+    const all = meterCapacityPool({ repos: [
+      { tier: "expanded", usedBytes: 8 * MiB },
+    ], opsUsedToday: 0 }) as any;
+    expect(all.outside_dominant_breakdown.map((b: any) => b.share_of_outside))
+      .toEqual([null, null]);
+    const empty = meterCapacityPool({ repos: [], opsUsedToday: 0 }) as any;
+    expect(empty.outside_dominant_breakdown).toEqual([]);
+    expect(empty.price).toBeNull();
+  });
+});

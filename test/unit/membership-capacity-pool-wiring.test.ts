@@ -439,7 +439,7 @@ describe("capacity legend tie all tiers (price=null, not deployed)", () => {
     expect(legend).toMatch(/付费占池[^<]*并列最大/);
     expect(legend).not.toMatch(/管理员占池[^<]*最大/);
     // Row must not crown a single tier on a tie.
-    expect(html).toMatch(/最大用量档<\/span><span>免费 · 付费 并列最大（各占已用 44\.4% · 各占免费池 4\.2% · 并列最大合计占免费池 8\.4% · 合计占已用 88\.9% · 并列外其余档（管理员）合计 1\.0MB · 占已用 11\.1% · 占免费池 1\.0% · 合计对并列外差占已用 77\.8% · 已超过并列外合计 · 其余档（付费 4\.2MB 占已用 44\.4% 占其余档 80.0% 占免费池 4.2% · 管理员 1\.0MB 占已用 11\.1% 占其余档 20.0% 占免费池 1.0%）合计 5\.2MB · 占已用 55\.6% · 占免费池 5.2% · 对余档差占已用 -11\.1% · 未超过其余档合计）/);
+    expect(html).toMatch(/最大用量档<\/span><span>免费 · 付费 并列最大（各占已用 44\.4% · 各占免费池 4\.2% · 并列最大合计占免费池 8\.4% · 合计占已用 88\.9% · 并列外其余档（管理员 1\.0MB 占并列外 100\.0%）合计 1\.0MB · 占已用 11\.1% · 占免费池 1\.0% · 合计对并列外差占已用 77\.8% · 已超过并列外合计 · 其余档（付费 4\.2MB 占已用 44\.4% 占其余档 80.0% 占免费池 4.2% · 管理员 1\.0MB 占已用 11\.1% 占其余档 20.0% 占免费池 1.0%）合计 5\.2MB · 占已用 55\.6% · 占免费池 5.2% · 对余档差占已用 -11\.1% · 未超过其余档合计）/);
     // Three-way tie: all three labelled, row names all three.
     const tie3: any = meterCapacityPool({
       repos: [
@@ -966,7 +966,7 @@ describe("capacity dominant combined vs outside frontend pin (price=null, not de
       { tier: "admin", usedBytes: 4 * 1024 * 1024 },
     ], opsUsedToday: 0 });
     expect(client.validateCapacityPool(tie)).toBe(tie);
-    expect(client.renderCapacityPool(tie)).toContain("并列外其余档（管理员）合计");
+    expect(client.renderCapacityPool(tie)).toContain("并列外其余档（管理员 4.2MB 占并列外 100.0%）合计");
     expect(client.renderCapacityPool(tie)).toContain("已超过并列外合计");
     for (const bad of [
       { ...tie, outside_dominant_tiers: ["expanded", "admin"] },
@@ -978,5 +978,23 @@ describe("capacity dominant combined vs outside frontend pin (price=null, not de
     ]) expect(() => client.validateCapacityPool(bad)).toThrow();
     const empty: any = meterCapacityPool({ repos: [], opsUsedToday: 0 });
     expect(() => client.validateCapacityPool({ ...empty, outside_dominant_used_bytes: 0 })).toThrow();
+  });
+});
+
+describe("capacity outside dominant breakdown frontend pin (price=null, not deployed)", () => {
+  it("rejects outside breakdown lies; tie row renders per-tier outside share", () => {
+    const tie: any = meterCapacityPool({ repos: [
+      { tier: "free", usedBytes: 8 * 1024 * 1024 },
+      { tier: "expanded", usedBytes: 8 * 1024 * 1024 },
+      { tier: "admin", usedBytes: 4 * 1024 * 1024 },
+    ], opsUsedToday: 0 });
+    expect(client.validateCapacityPool(tie)).toBe(tie);
+    expect(client.renderCapacityPool(tie)).toContain("占并列外 100.0%");
+    for (const bad of [
+      { ...tie, outside_dominant_breakdown: [] },
+      { ...tie, outside_dominant_breakdown: [{ ...tie.outside_dominant_breakdown[0], share_of_outside: 0.5 }] },
+      { ...tie, outside_dominant_breakdown: [{ ...tie.outside_dominant_breakdown[0], tier: "expanded" }] },
+      { ...tie, outside_dominant_breakdown: undefined },
+    ]) expect(() => client.validateCapacityPool(bad)).toThrow();
   });
 });

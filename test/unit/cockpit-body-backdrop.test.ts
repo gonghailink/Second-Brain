@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import client from "../../public/js/cockpit-body-backdrop.js";
 import { planCockpitBodyBackdrop } from "../../src/lib/cockpit-body-backdrop-core";
 
 describe("cockpit body backdrop layer 1", () => {
@@ -39,5 +40,23 @@ describe("cockpit body backdrop layer 1", () => {
     expect(planCockpitBodyBackdrop({ motion: "yes" as never }).ok).toBe(false);
     expect(planCockpitBodyBackdrop({ reducedMotion: 1 as never }).ok).toBe(false);
     expect(planCockpitBodyBackdrop({ seed: 7 as never }).ok).toBe(false);
+  });
+});
+
+describe("colorful holographic backdrop 绚丽多彩", () => {
+  it("multi-hue nebula + aurora ribbons + colorful glow wash", () => {
+    const r: any = planCockpitBodyBackdrop({ density: "luxury" });
+    expect(r.ok).toBe(true);
+    const hues = new Set(r.puffs.map((p: any) => p.rgb.join(",")));
+    expect(hues.size).toBeGreaterThanOrEqual(7);
+    expect(r.aurora_count).toBe(3);
+    expect(r.aurora[0].stops.length).toBeGreaterThanOrEqual(5);
+    for (const glow of ["167,139,250", "232,121,249", "34,211,238", "52,211,153", "251,191,36"])
+      expect(r.background).toContain(glow);
+    expect(Math.max(...r.puffs.map((p: any) => p.alpha))).toBeGreaterThan(0.2);
+    expect((client as any).validBackdrop(r)).toBe(true);
+    expect((client as any).validBackdrop({ ...r, aurora: [], aurora_count: 0 })).toBe(false);
+    const mono = { ...r, puffs: r.puffs.map((p: any) => ({ ...p, rgb: [34, 211, 238] })) };
+    expect((client as any).validBackdrop(mono)).toBe(false);
   });
 });

@@ -14,11 +14,39 @@
     if (!Array.isArray(r.stars) || r.star_count !== r.stars.length) return false;
     if (!Array.isArray(r.puffs) || r.puff_count !== r.puffs.length) return false;
     if (!Array.isArray(r.column_ids) || r.column_ids.length !== 3) return false;
+    // 绚丽多彩: aurora ribbons + multi-hue puffs required.
+    if (!Array.isArray(r.aurora) || r.aurora_count !== r.aurora.length || r.aurora.length < 2) return false;
+    if (!r.aurora.every(function (a) { return a && Array.isArray(a.stops) && a.stops.length >= 4 && a.alpha > 0 && a.alpha <= 0.25; })) return false;
+    var hues = {};
+    r.puffs.forEach(function (p) { if (p && Array.isArray(p.rgb)) hues[p.rgb.join(",")] = 1; });
+    if (Object.keys(hues).length < 5) return false;
     if (typeof r.motion_enabled !== "boolean" || typeof r.background !== "string") return false;
     return true;
   }
   function draw(ctx, w, h, cfg, t) {
     ctx.clearRect(0, 0, w, h);
+    // Aurora ribbons: flowing emerald-cyan-violet-magenta bands.
+    ctx.globalCompositeOperation = "screen";
+    (cfg.aurora || []).forEach(function (a) {
+      var flow = cfg.motion_enabled ? Math.sin(t / 7000 + a.phase) * 0.02 : 0;
+      var grad = ctx.createLinearGradient(0, 0, w, 0);
+      a.stops.forEach(function (st) {
+        grad.addColorStop(st.at, "rgba(" + st.rgb.join(",") + "," + a.alpha + ")");
+      });
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      for (var x = 0; x <= w; x += Math.max(8, w / 48)) {
+        var y = (a.y + flow + Math.sin(x / w * 6.28 + a.phase +
+          (cfg.motion_enabled ? t / 9000 : 0)) * a.amplitude) * h;
+        if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      for (var x2 = w; x2 >= 0; x2 -= Math.max(8, w / 48)) {
+        var y2 = (a.y + a.width + flow + Math.sin(x2 / w * 6.28 + a.phase +
+          (cfg.motion_enabled ? t / 9000 : 0)) * a.amplitude) * h;
+        ctx.lineTo(x2, y2);
+      }
+      ctx.closePath(); ctx.fill();
+    });
     cfg.puffs.forEach(function (p) {
       var drift = cfg.motion_enabled ? Math.sin(t / 9000 + p.drift * 6.28) * 0.006 : 0;
       var x = (p.x + drift) * w, y = p.y * h, rad = Math.max(8, p.radius * Math.max(w, h));
@@ -29,6 +57,16 @@
       ctx.fillStyle = g;
       ctx.beginPath(); ctx.arc(x, y, rad, 0, 6.2832); ctx.fill();
     });
+    (cfg.cores || []).forEach(function (c) {
+      var rad = Math.max(10, c.radius * Math.max(w, h) * 1.6);
+      var cg = ctx.createRadialGradient(c.x * w, c.y * h, 0, c.x * w, c.y * h, rad);
+      cg.addColorStop(0, "rgba(" + c.rgb.join(",") + ",0.4)");
+      cg.addColorStop(0.45, "rgba(" + c.rgb.join(",") + ",0.14)");
+      cg.addColorStop(1, "rgba(" + c.rgb.join(",") + ",0)");
+      ctx.fillStyle = cg;
+      ctx.beginPath(); ctx.arc(c.x * w, c.y * h, rad, 0, 6.2832); ctx.fill();
+    });
+    ctx.globalCompositeOperation = "source-over";
     cfg.stars.forEach(function (s, i) {
       var tw = cfg.motion_enabled ? 0.72 + 0.28 * Math.sin(t / 1400 + i * 1.7) : 1;
       ctx.globalAlpha = Math.min(1, (s.alpha || 0.8) * tw);

@@ -21,6 +21,8 @@ describe("cockpit deep-space imagery", () => {
     const knots = a.puffs.filter((p: any) => p.octave === 2);
     expect(Math.min(...knots.map((p: any) => p.alpha)))
       .toBeGreaterThan(Math.max(...wash.map((p: any) => p.alpha)) * 0.5);
+    expect(a.aurora.length).toBe(3);
+    expect(new Set(a.puffs.map((p: any) => p.rgb.join(','))).size).toBeGreaterThanOrEqual(7);
     expect(generateDeepSpace("other", "luxury")).not.toEqual(a);
     const basic = generateDeepSpace("nexus", "basic");
     expect(basic.puffs.length).toBeLessThan(a.puffs.length);

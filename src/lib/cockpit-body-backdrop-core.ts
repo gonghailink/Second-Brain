@@ -8,7 +8,7 @@
 // source, no duplicate organs). Pure config core; canvas
 // client renders only. price=null, not deployed.
 import { generateStars } from "./cockpit-starfield-core";
-import { generateDeepSpace } from "./cockpit-deep-space-core";
+import { COLORFUL_BACKGROUND, generateDeepSpace } from "./cockpit-deep-space-core";
 
 export type BackdropDensity = "basic" | "luxury";
 const STAR_COUNT: Record<BackdropDensity, number> = { basic: 220, luxury: 520 };
@@ -47,15 +47,15 @@ export function planCockpitBodyBackdrop(opts: {
     puffs: deep.puffs, puff_count: deep.puffs.length,
     cores: deep.cores, core_count: deep.cores.length,
     dust: deep.dust, dust_count: deep.dust.length,
+    aurora: deep.aurora, aurora_count: deep.aurora.length,
     band: { angle: -0.42, width: 0.34, alpha: density === "luxury" ? 0.1 : 0.06 },
     vignette: 0.55,
-    background:
-      "radial-gradient(90% 70% at 50% 38%, rgba(34,211,238,0.10) 0%, rgba(11,18,38,0) 55%)," +
-      "radial-gradient(130% 100% at 50% 0%, #0a1024 0%, #04060f 55%, #010208 100%)",
+    // 绚丽多彩: violet/magenta/cyan/emerald/gold glow wash.
+    background: COLORFUL_BACKGROUND,
     asset_source: "procedural" as const, external_assets: [] as string[],
     motion_enabled: motionEnabled,
     summary_zh:
-      `本体第一层 · 星场深空背景接控制室 · ${stars.length} 星 · 星云 ${deep.cores.length} 团` +
+      `本体第一层 · 绚丽多彩全息背景接控制室 · ${stars.length} 星 · 星云 ${deep.cores.length} 团 · 极光带 ${deep.aurora.length} 条` +
       (motionEnabled ? " · 缓慢漂移闪烁" : " · 静止（减少动态）"),
     price: null, purchasable: false,
   };

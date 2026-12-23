@@ -12,10 +12,20 @@ const SPEC: Record<DeepSpaceDensity, { clusters: number; puffs: number; dust: nu
   basic: { clusters: 4, puffs: 14, dust: 3 },
   luxury: { clusters: 7, puffs: 26, dust: 5 },
 };
-// Gas palette: deep blue / violet / teal / magenta / ember.
-const GAS = [
-  [56, 89, 199], [124, 58, 237], [14, 116, 144],
-  [190, 24, 93], [217, 119, 6], [34, 211, 238], [99, 102, 241],
+// Gas palette 绚丽多彩 (掌舵人2026-12-23: 全息背景是绚丽多彩的):
+// cyan / violet / magenta / emerald / gold / rose / teal /
+// indigo / coral / azure — saturated holographic hues.
+export const NEBULA_GAS = [
+  [34, 211, 238], [167, 139, 250], [232, 121, 249],
+  [52, 211, 153], [251, 191, 36], [251, 113, 133],
+  [45, 212, 191], [129, 140, 248], [251, 146, 60],
+  [56, 189, 248],
+] as const;
+const GAS = NEBULA_GAS;
+// Aurora ribbon hue stops: emerald->cyan->violet->magenta.
+export const AURORA_STOPS = [
+  [52, 211, 153], [34, 211, 238], [129, 140, 248],
+  [232, 121, 249], [251, 113, 133],
 ] as const;
 
 function seedHash(seed: string): number {
@@ -58,7 +68,7 @@ export function generateDeepSpace(seed: string, density: DeepSpaceDensity) {
         x: Math.min(0.99, Math.max(0.01, cx + Math.cos(ang) * dist)),
         y: Math.min(0.99, Math.max(0.01, cy + Math.sin(ang) * dist * 0.72)),
         radius: [0.34, 0.2, 0.1][octave] * (0.6 + rand() * 0.8),
-        alpha: [0.05, 0.09, 0.16][octave] * (0.6 + rand() * 0.7),
+        alpha: [0.1, 0.17, 0.3][octave] * (0.6 + rand() * 0.7),
         rgb, octave, drift: 0.2 + rand() * 0.8,
       });
     }
@@ -71,8 +81,30 @@ export function generateDeepSpace(seed: string, density: DeepSpaceDensity) {
       alpha: 0.25 + rand() * 0.3,
     });
   }
-  return { puffs, cores, dust };
+  // Aurora ribbons: flowing multi-hue bands across the sky.
+  const ribbonCount = density === "luxury" ? 3 : 2;
+  const aurora = Array.from({ length: ribbonCount }, (_, i) => ({
+    y: 0.16 + i * 0.24 + rand() * 0.08,
+    amplitude: 0.05 + rand() * 0.05,
+    width: 0.1 + rand() * 0.08,
+    alpha: density === "luxury" ? 0.16 : 0.11,
+    phase: rand() * Math.PI * 2,
+    stops: AURORA_STOPS.map((rgb, k) => ({
+      at: k / (AURORA_STOPS.length - 1), rgb,
+    })),
+  }));
+  return { puffs, cores, dust, aurora };
 }
+
+// 绚丽多彩 multi-hue holographic glow wash (single source,
+// shared by deep-space face + body backdrop layer 1).
+export const COLORFUL_BACKGROUND =
+  "radial-gradient(70% 55% at 18% 12%, rgba(167,139,250,0.22) 0%, rgba(167,139,250,0) 60%)," +
+  "radial-gradient(65% 50% at 85% 18%, rgba(232,121,249,0.18) 0%, rgba(232,121,249,0) 60%)," +
+  "radial-gradient(80% 60% at 50% 42%, rgba(34,211,238,0.16) 0%, rgba(34,211,238,0) 62%)," +
+  "radial-gradient(60% 45% at 12% 88%, rgba(52,211,153,0.16) 0%, rgba(52,211,153,0) 60%)," +
+  "radial-gradient(55% 42% at 90% 90%, rgba(251,191,36,0.13) 0%, rgba(251,191,36,0) 60%)," +
+  "radial-gradient(130% 100% at 50% 0%, #0d1230 0%, #060818 55%, #02030c 100%)";
 
 export function planCockpitDeepSpace(opts: {
   density?: DeepSpaceDensity; motion?: boolean; reducedMotion?: boolean; seed?: string;
@@ -86,19 +118,21 @@ export function planCockpitDeepSpace(opts: {
     return { ok: false as const, reason: "reduced_motion_must_be_boolean", price: null };
   if (opts.seed !== undefined && typeof opts.seed !== "string")
     return { ok: false as const, reason: "seed_must_be_string", price: null };
-  const { puffs, cores, dust } = generateDeepSpace(opts.seed || "nexus-deep-space", density);
+  const { puffs, cores, dust, aurora } = generateDeepSpace(opts.seed || "nexus-deep-space", density);
   const motionEnabled = (opts.motion ?? true) && !(opts.reducedMotion ?? false);
   return {
     ok: true as const, density,
     puffs, puff_count: puffs.length,
     cores, core_count: cores.length,
     dust, dust_count: dust.length,
+    aurora, aurora_count: aurora.length,
+    palette: NEBULA_GAS.map((rgb) => [...rgb]),
     band: { angle: -0.42, width: 0.34, alpha: density === "luxury" ? 0.1 : 0.06 },
     vignette: 0.55,
-    background: "radial-gradient(130% 100% at 50% 0%, #0a1024 0%, #04060f 55%, #010208 100%)",
+    background: COLORFUL_BACKGROUND,
     asset_source: "procedural" as const, external_assets: [] as string[],
     motion_enabled: motionEnabled,
-    summary_zh: `深空影像 · 程序化星云 ${cores.length} 团 ${puffs.length} 气团 · 尘埃带 ${dust.length} 条 · 无外部素材` +
+    summary_zh: `深空影像 · 绚丽多彩星云 ${cores.length} 团 ${puffs.length} 气团 · 极光带 ${aurora.length} 条 · 尘埃带 ${dust.length} 条 · 无外部素材` +
       (motionEnabled ? " · 缓慢漂移" : " · 静止（减少动态）"),
     price: null, purchasable: false,
   };

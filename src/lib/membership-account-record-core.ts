@@ -134,6 +134,18 @@ const kindShapeOk = (
   prevTier: PackageFourTierName = "free",
   prevExpiresAt: string | null = null,
 ) => {
+  // Detail bound, same <=500/no-padding rule as attribution
+  // elsewhere: detail_zh was unbounded, so a padded pack
+  // name (" trade" vs "trade") counted as a second distinct
+  // data source against quota, control chars rode the audit
+  // chain, and one row could bloat the ledger without limit.
+  // Append and stored verify share this gate; empty stays
+  // the honest no-detail value.
+  if (detailZh !== undefined && detailZh !== null &&
+      (typeof detailZh !== "string" || detailZh.length > 500 ||
+       detailZh !== detailZh.trim() ||
+       /[\u0000-\u001f\u007f]/.test(detailZh)))
+    return false;
   const noTierNoExpiry =
     (tier === undefined || tier === null) &&
     (expiresAt === undefined || expiresAt === null);

@@ -111,8 +111,13 @@
         if (!f || f.field !== FIELDS[i] || f.label_zh !== FIELD_LABELS[i] ||
             f.unit_zh !== FIELD_UNITS[i] || f.configured !== null ||
             f.configured_tiers !== null || f.configured_tier_count !== null ||
+            f.configured_tiers_zh !== null ||
+            f.unconfigured_tiers !== null || f.unconfigured_tier_count !== null ||
+            f.unconfigured_tiers_zh !== null ||
             f.fixed_tiers !== null || f.fixed_tier_count !== null ||
+            f.fixed_tiers_zh !== null ||
             f.editable_tiers !== null || f.editable_tier_count !== null ||
+            f.editable_tiers_zh !== null ||
             f.ever_changed_tiers !== null || f.ever_changed_tier_count !== null ||
             f.ever_changed_tiers_zh !== null ||
             f.never_changed_tiers !== null || f.never_changed_tier_count !== null ||
@@ -397,6 +402,13 @@
       if (f.configured !== (wantTiers.length > 0)) bad();
       if (JSON.stringify(f.configured_tiers) !== JSON.stringify(wantTiers)) bad();
       if (f.configured_tier_count !== wantTiers.length) bad();
+      if (f.configured_tiers_zh !== wantTiers.map(function (t) { return LABELS[ORDER.indexOf(t)]; }).join("、")) bad();
+      var wantUncTiers = ORDER.filter(function (tier, i) {
+        return r.tiers[i].configured_fields.indexOf(f.field) < 0;
+      });
+      if (JSON.stringify(f.unconfigured_tiers) !== JSON.stringify(wantUncTiers)) bad();
+      if (f.unconfigured_tier_count !== wantUncTiers.length) bad();
+      if (f.unconfigured_tiers_zh !== wantUncTiers.map(function (t) { return LABELS[ORDER.indexOf(t)]; }).join("、")) bad();
       // Fixed/editable tiers per field, derived from the
       // per-tier marks: monthly price is fixed in free only.
       var wantFixedTiers = ORDER.filter(function (tier, i) {
@@ -407,8 +419,10 @@
       });
       if (JSON.stringify(f.fixed_tiers) !== JSON.stringify(wantFixedTiers)) bad();
       if (f.fixed_tier_count !== wantFixedTiers.length) bad();
+      if (f.fixed_tiers_zh !== wantFixedTiers.map(function (t) { return LABELS[ORDER.indexOf(t)]; }).join("、")) bad();
       if (JSON.stringify(f.editable_tiers) !== JSON.stringify(wantEditableTiers)) bad();
       if (f.editable_tier_count !== wantEditableTiers.length) bad();
+      if (f.editable_tiers_zh !== wantEditableTiers.map(function (t) { return LABELS[ORDER.indexOf(t)]; }).join("、")) bad();
       // Per-field ever-changed tiers, derived from the per-tier
       // audit marks: reverted-to-default must not read untouched.
       var wantEverTiers = ORDER.filter(function (tier, i) {
@@ -499,6 +513,7 @@
       (r.unconfigured_field_type_count > 0 ? "仍为默认字段" + esc(r.unconfigured_field_types_zh) : "全部字段已改") + " · " +
       (r.ever_changed_tier_count > 0 ? "曾改档位" + esc(r.ever_changed_tiers_zh) : "暂无档位曾改") + " · " +
       (r.never_changed_tier_count > 0 ? "从未改动档位" + esc(r.never_changed_tiers_zh) : "全部档位曾改") + " · " +
+      (r.configured_field_type_count > 0 ? "已改字段档位" + r.editable_fields.filter(function (f) { return f.configured_tier_count > 0; }).map(function (f) { return esc(f.label_zh) + "（" + esc(f.configured_tiers_zh) + "）"; }).join("、") : "暂无字段已改档位") + " · " +
       (r.ever_changed_field_type_count > 0 ? "曾改字段档位" + r.editable_fields.filter(function (f) { return f.ever_changed_tier_count > 0; }).map(function (f) { return esc(f.label_zh) + "（" + esc(f.ever_changed_tiers_zh) + "）"; }).join("、") : "暂无字段曾改档位") + " · " +
       (r.never_changed_field_type_count > 0 ? "从未改动字段" + esc(r.never_changed_field_types_zh) : "全部字段曾改") +
       " · 月价免费档固定为零、付费三档可设置" +

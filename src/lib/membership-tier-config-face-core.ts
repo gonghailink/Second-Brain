@@ -36,8 +36,11 @@ export function planTierConfigFace(config: TierConfig = defaultTierConfig()) {
       tiers: [],
       editable_fields: TIER_CONFIG_EDITABLE_FIELDS.map((f) => ({
         ...f, configured: null, configured_tiers: null, configured_tier_count: null,
-        fixed_tiers: null, fixed_tier_count: null,
-        editable_tiers: null, editable_tier_count: null,
+        configured_tiers_zh: null,
+        unconfigured_tiers: null, unconfigured_tier_count: null,
+        unconfigured_tiers_zh: null,
+        fixed_tiers: null, fixed_tier_count: null, fixed_tiers_zh: null,
+        editable_tiers: null, editable_tier_count: null, editable_tiers_zh: null,
         ever_changed_tiers: null, ever_changed_tier_count: null,
         ever_changed_tiers_zh: null,
         never_changed_tiers: null, never_changed_tier_count: null,
@@ -198,6 +201,12 @@ export function planTierConfigFace(config: TierConfig = defaultTierConfig()) {
     const configured_tiers = tiers
       .filter((t) => t.configured_fields.includes(f.field))
       .map((t) => t.tier);
+    // Still-default complement per field, same marks: which
+    // tiers have not changed this field (a reverted tier is
+    // still-default here and ever-changed below).
+    const unconfigured_tiers = tiers
+      .filter((t) => !t.configured_fields.includes(f.field))
+      .map((t) => t.tier);
     // Field-level fixed/editable tiers from the same per-tier
     // marks: an editor list built from this summary must not
     // offer free monthly price (fixed zero) as editable.
@@ -219,15 +228,28 @@ export function planTierConfigFace(config: TierConfig = defaultTierConfig()) {
     const never_changed_tiers = tiers
       .filter((t) => !t.ever_changed_fields.includes(f.field))
       .map((t) => t.tier);
+    // Tier zh names for every per-field list, same label
+    // source as ever/never zh: consumers must not rebuild
+    // configured / still-default / fixed / editable tier
+    // names from their own label map.
+    const tiersZh = (names: string[]) => tiers
+      .filter((t) => names.includes(t.tier))
+      .map((t) => t.label_zh).join("、");
     return {
       ...f,
       configured: configured_tiers.length > 0,
       configured_tiers,
       configured_tier_count: configured_tiers.length,
+      configured_tiers_zh: tiersZh(configured_tiers),
+      unconfigured_tiers,
+      unconfigured_tier_count: unconfigured_tiers.length,
+      unconfigured_tiers_zh: tiersZh(unconfigured_tiers),
       fixed_tiers,
       fixed_tier_count: fixed_tiers.length,
+      fixed_tiers_zh: tiersZh(fixed_tiers),
       editable_tiers,
       editable_tier_count: editable_tiers.length,
+      editable_tiers_zh: tiersZh(editable_tiers),
       ever_changed_tiers,
       ever_changed_tier_count: ever_changed_tiers.length,
       ever_changed_tiers_zh: tiers

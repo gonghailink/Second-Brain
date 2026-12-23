@@ -10,6 +10,7 @@
 // until payment opening (reserved).
 import {
   defaultTierConfig,
+  tierConfigInvalidReasonZh,
   validateTierConfig,
   type TierConfig,
 } from "./membership-tier-config-core";
@@ -47,6 +48,7 @@ export function planCockpitMembershipNumeric(config: TierConfig) {
     return {
       config_valid: false as const,
       config_invalid_reason: verdict.reason,
+      config_invalid_reason_zh: tierConfigInvalidReasonZh(verdict.reason),
       config_version: null,
       rows: [] as never[],
       summary_zh: "档位数值配置无效，已整面关闭",
@@ -92,6 +94,7 @@ export function planCockpitMembershipNumeric(config: TierConfig) {
   return {
     config_valid: true as const,
     config_invalid_reason: null,
+    config_invalid_reason_zh: null,
     config_version: config.version,
     rows,
     summary_zh:

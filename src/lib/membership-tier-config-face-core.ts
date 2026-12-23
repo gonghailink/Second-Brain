@@ -11,6 +11,7 @@
 // or changing values alone never opens sale (sellable=0).
 import {
   defaultTierConfig,
+  tierConfigInvalidReasonZh,
   validateTierConfig,
   type TierConfig,
 } from "./membership-tier-config-core";
@@ -31,6 +32,7 @@ export function planTierConfigFace(config: TierConfig = defaultTierConfig()) {
       ok: false,
       config_valid: false,
       config_invalid_reason: verdict.reason,
+      config_invalid_reason_zh: tierConfigInvalidReasonZh(verdict.reason),
       tiers: [],
       editable_fields: TIER_CONFIG_EDITABLE_FIELDS.map((f) => ({
         ...f, configured: null, configured_tiers: null, configured_tier_count: null,
@@ -111,6 +113,7 @@ export function planTierConfigFace(config: TierConfig = defaultTierConfig()) {
     ok: true,
     config_valid: true,
     config_invalid_reason: null,
+    config_invalid_reason_zh: null,
     tiers,
     editable_fields,
     configured_field_types,

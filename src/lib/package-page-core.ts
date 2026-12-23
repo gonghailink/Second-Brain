@@ -9,6 +9,7 @@ import { planTierPricingTable } from "./tier-pricing-table-core";
 import {
   defaultTierConfig,
   planPackageFourTierWithConfig,
+  tierConfigInvalidReasonZh,
   validateTierConfig,
   type TierConfig,
 } from "./membership-tier-config-core";
@@ -101,6 +102,7 @@ export function planPackagePage(input: PackagePageInput = {}) {
       | "price_pending"
       | "config_invalid",
     config_invalid_reason: verdict.ok ? null : verdict.reason,
+    config_invalid_reason_zh: verdict.ok ? null : tierConfigInvalidReasonZh(verdict.reason),
     summary_zh: plan.config_valid
       ? "四档数值由管理员后台设置，改完即生效，不用重新发布版本"
       : "数值配置无效，套餐数值暂不显示，不露写死数值",

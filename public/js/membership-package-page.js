@@ -49,6 +49,8 @@
     if (r.config_valid === true && r.state !== "price_pending") bad();
     if (r.config_valid === false && (typeof r.config_invalid_reason !== "string" || !r.config_invalid_reason)) bad();
     if (r.config_valid === true && r.config_invalid_reason !== null) bad();
+    if (r.config_valid === false && (typeof r.config_invalid_reason_zh !== "string" || !/[\u4e00-\u9fff]/.test(r.config_invalid_reason_zh))) bad();
+    if (r.config_valid === true && r.config_invalid_reason_zh !== null) bad();
     if (r.summary_zh !== (r.config_valid
       ? "四档数值由管理员后台设置，改完即生效，不用重新发布版本"
       : "数值配置无效，套餐数值暂不显示，不露写死数值")) bad();
@@ -150,7 +152,8 @@
     var addons = r.addons.map(function (x) {
       return '<div class="row"><span>' + esc(x.label_zh) + "</span><span>另外收费 · 价格待定</span></div>";
     }).join("");
-    return '<div class="package-page" data-screenshot="membership-package-page" data-screenshot-ready="true"><h3>套餐</h3><div>' + esc(r.summary_zh) + "</div>" + cards + addons + "</div>";
+    return '<div class="package-page" data-screenshot="membership-package-page" data-screenshot-ready="true"><h3>套餐</h3><div>' + esc(r.summary_zh) +
+      (r.config_valid === false ? "（" + esc(r.config_invalid_reason_zh) + "）" : "") + "</div>" + cards + addons + "</div>";
   }
   async function mount(el, msgEl, fetchFn) {
     try {

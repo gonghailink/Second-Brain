@@ -246,6 +246,25 @@ export function validateTierConfig(
   return { ok: true };
 }
 
+// Chinese name for every validateTierConfig reason, single
+// source for all faces: the English code alone left an admin
+// unable to tell tamper from missing config in the cockpit.
+const INVALID_REASON_ZH: Record<string, string> = {
+  audit_time_invalid: "审计时间无效",
+  config_missing: "数值配置缺失",
+  sellable_not_zero: "可售标记异常",
+  version_audit_mismatch: "配置版本与审计条数对不上",
+  config_shape_invalid: "数值配置结构无效",
+  tier_missing: "档位缺失",
+  value_invalid: "档位数值无效",
+  superset_monotonicity_broken: "高档数值小于低档，违反高档包含低档",
+  audit_entry_invalid: "审计记录无效",
+  audit_replay_mismatch: "审计回放与现行数值对不上，疑似被私下改动",
+};
+export function tierConfigInvalidReasonZh(reason: string): string {
+  return INVALID_REASON_ZH[reason] ?? "未知原因，数值配置无效";
+}
+
 export function adminSetTierValue(
   config: TierConfig,
   input: {

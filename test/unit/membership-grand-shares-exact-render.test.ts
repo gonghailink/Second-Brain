@@ -18,6 +18,7 @@ describe("grand all-bucket shares exact keys + actual render (price=null)", () =
     const tweaked = {
       ...r,
       same_ledger_actual_shares: { ...r.same_ledger_actual_shares, running_costs: 0.4001, development_token: 0.2999 },
+      renewal_ledger_actual_shares: { ...r.renewal_ledger_actual_shares, running_costs: 0.4001, development_token: 0.2999 },
     };
     const html = client.renderCockpitCloseGrandAcceptance(tweaked);
     expect(html).toContain("运行40.01%");

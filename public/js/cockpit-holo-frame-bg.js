@@ -145,7 +145,7 @@
         }
         var R = b.perimeter_radius_px;
         var pg = ctx.createRadialGradient(px, py, 0, px, py, R);
-        pg.addColorStop(0, holoVar("--holo-white") || "#ffffff"); pg.addColorStop(0.35, stageColor()); pg.addColorStop(1, "transparent");
+        pg.addColorStop(0, holoVar("--holo-white") || "white"); pg.addColorStop(0.35, stageColor()); pg.addColorStop(1, "transparent");
         ctx.globalAlpha = b.perimeter_alpha;
         ctx.fillStyle = pg;
         ctx.fillRect(px - R, py - R, R * 2, R * 2);

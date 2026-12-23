@@ -113,6 +113,15 @@ export function meterCapacityPool(input: {
     // gain is exact difference, 0 when space/slots bind both.
     admission_capacity_gain_after_ops_reset:
       admissionCapacityAfterOpsReset - admissionCapacityNow,
+    // Gain count alone never said how much of tomorrow's
+    // capacity is new (23 gained of 23 tomorrow vs 13 of 23
+    // read alike): share of tomorrow, null when tomorrow
+    // fits nothing (never fake 0%).
+    admission_capacity_gain_share_of_tomorrow:
+      admissionCapacityAfterOpsReset > 0
+        ? (admissionCapacityAfterOpsReset - admissionCapacityNow) /
+          admissionCapacityAfterOpsReset
+        : null,
     queued: admissionBlockers.length > 0,
     blocker_count: admissionBlockers.length,
     actions: queueActions,

@@ -375,6 +375,7 @@ describe("capacity pool admission queue summary", () => {
       admission_capacity_after_ops_reset: 23,
       admission_capacity_after_ops_reset_limiting_legs: ["space"],
       admission_capacity_gain_after_ops_reset: 0,
+      admission_capacity_gain_share_of_tomorrow: 0,
       queued: false, blocker_count: 0, actions: [],
       all_blockers_must_clear: false, upgrade_alone_admits: false,
       retry_next_day_alone_admits: false,
@@ -781,7 +782,7 @@ describe("capacity queue creatable after ops reset (price=null, not deployed)", 
     expect(queued.admission_queue_summary.admission_capacity_now).toBe(0);
     expect(queued.admission_queue_summary.admission_capacity_after_ops_reset).toBe(23);
     expect(queued.admission_queue_summary.admission_capacity_after_ops_reset_limiting_legs).toEqual(["space"]);
-    expect(client.renderCapacityPool(queued)).toContain("明日重置后可建免费仓 23 个 · 明日比现在多建 23 个 · 受限于剩余空间");
+    expect(client.renderCapacityPool(queued)).toContain("明日重置后可建免费仓 23 个 · 明日比现在多建 23 个 · 增量占明日可建 100.0% · 受限于剩余空间");
     const slots: any = meterCapacityPool({
       repos: Array.from({ length: 999 }, () => ({ tier: "free", usedBytes: 0 })),
       opsUsedToday: 1000,
@@ -844,6 +845,31 @@ describe("capacity tomorrow gain (price=null, not deployed)", () => {
       { ...queued, admission_queue_summary: { ...queued.admission_queue_summary, admission_capacity_gain_after_ops_reset: 22 } },
       { ...empty, admission_queue_summary: { ...empty.admission_queue_summary, admission_capacity_gain_after_ops_reset: 1 } },
       { ...partial, admission_queue_summary: { ...partial.admission_queue_summary, admission_capacity_gain_after_ops_reset: undefined } },
+    ]) expect(() => client.validateCapacityPool(bad)).toThrow();
+  });
+});
+
+describe("capacity tomorrow gain share (price=null, not deployed)", () => {
+  it("exposes gain as share of tomorrow capacity, null when tomorrow is 0", () => {
+    const queued: any = meterCapacityPool({ repos: [], opsUsedToday: 1000 });
+    expect(queued.admission_queue_summary.admission_capacity_gain_share_of_tomorrow).toBe(1);
+    expect(client.renderCapacityPool(queued)).toContain("增量占明日可建 100.0%");
+    const partial: any = meterCapacityPool({ repos: [], opsUsedToday: 990 });
+    expect(partial.admission_queue_summary.admission_capacity_gain_share_of_tomorrow).toBeCloseTo(13 / 23);
+    expect(client.renderCapacityPool(partial)).toContain("增量占明日可建 56.5%");
+    const empty: any = meterCapacityPool({ repos: [], opsUsedToday: 0 });
+    expect(empty.admission_queue_summary.admission_capacity_gain_share_of_tomorrow).toBe(0);
+    const blocked: any = meterCapacityPool({
+      repos: Array.from({ length: 1000 }, () => ({ tier: "free", usedBytes: 0 })),
+      opsUsedToday: 1000,
+    });
+    expect(blocked.admission_queue_summary.admission_capacity_after_ops_reset).toBe(0);
+    expect(blocked.admission_queue_summary.admission_capacity_gain_share_of_tomorrow).toBeNull();
+    expect(client.renderCapacityPool(blocked)).toContain("增量占明日可建 无明日可建");
+    for (const bad of [
+      { ...queued, admission_queue_summary: { ...queued.admission_queue_summary, admission_capacity_gain_share_of_tomorrow: 0.5 } },
+      { ...partial, admission_queue_summary: { ...partial.admission_queue_summary, admission_capacity_gain_share_of_tomorrow: null } },
+      { ...blocked, admission_queue_summary: { ...blocked.admission_queue_summary, admission_capacity_gain_share_of_tomorrow: 0 } },
     ]) expect(() => client.validateCapacityPool(bad)).toThrow();
   });
 });

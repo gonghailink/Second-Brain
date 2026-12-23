@@ -472,6 +472,9 @@ export function evaluateCockpitCloseGrandAcceptance(
         poolExact.admission_queue_summary.admission_capacity_gain_after_ops_reset === 0 &&
         poolOpsExhausted.admission_queue_summary.admission_capacity_gain_after_ops_reset === 23 &&
         poolAllBlocked.admission_queue_summary.admission_capacity_gain_after_ops_reset === 0 &&
+        poolExact.admission_queue_summary.admission_capacity_gain_share_of_tomorrow === 0 &&
+        poolOpsExhausted.admission_queue_summary.admission_capacity_gain_share_of_tomorrow === 1 &&
+        poolAllBlocked.admission_queue_summary.admission_capacity_gain_share_of_tomorrow === null &&
         poolAllBlocked.price === null,
     },
     {

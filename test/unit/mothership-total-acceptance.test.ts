@@ -17,7 +17,7 @@ describe("mothership total acceptance 母舰验收总核 (price=null)", () => {
     expect(r.sellable).toBe(0); expect(r.transactions).toBe(0);
     expect(r.pending).toEqual(["deployment", "final_price", "payment_opening", "call_opening"]);
     expect(r.faces).toEqual(["mothership_acceptance_closeout", "all_development_acceptance", "membership_cockpit_close_check", "membership_close", "revenue_renewal_ledger", "revenue_same_ledger"]);
-    expect(r.checks).toHaveLength(11); expect(r.checks.find((c: any) => c.name === "revenue_renewal_ledger_monthly")?.pass).toBe(true); expect(r.checks.find((c: any) => c.name === "revenue_same_ledger_monthly")?.pass).toBe(true); expect(r.checks.every((c: any) => c.pass === true)).toBe(true);
+    expect(r.checks).toHaveLength(12); expect(r.checks.find((c: any) => c.name === "revenue_monthly_rows_reverified")?.pass).toBe(true); expect(r.checks.find((c: any) => c.name === "revenue_renewal_ledger_monthly")?.pass).toBe(true); expect(r.checks.find((c: any) => c.name === "revenue_same_ledger_monthly")?.pass).toBe(true); expect(r.checks.every((c: any) => c.pass === true)).toBe(true);
     expect(r.blockers.length).toBeGreaterThanOrEqual(1);
   });
   it("stale fails, deploy claim and garbage throw", () => {
@@ -37,7 +37,7 @@ describe("mothership total acceptance 母舰验收总核 (price=null)", () => {
     const b = buildCockpitBackends(fakeEnv()) as any;
     const r = evaluateMothershipTotalAcceptance(b, { today: "2026-12-23" }) as any;
     expect(client.renderMothershipTotalAcceptance(r)).toContain("母舰验收总核");
-    for (const bad of [{ price: 1 }, { deployed: true }, { can_deploy: true }, { total_pass: false }, { sellable: 1 }, { pending: [] }])
+    for (const bad of [{ price: 1 }, { deployed: true }, { can_deploy: true }, { total_pass: false }, { sellable: 1 }, { pending: [] }, { checks: r.checks.slice(0, 11) }])
       expect(() => client.validateMothershipTotalAcceptance({ ...r, ...bad })).toThrow();
     const html = readFileSync("public/index.html", "utf8");
     expect(html).toContain('id="mothership-total-acceptance"');

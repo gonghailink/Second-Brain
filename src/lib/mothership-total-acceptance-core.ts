@@ -25,6 +25,56 @@ const FACES = [
   "revenue_same_ledger",
 ];
 
+// Row-level reverification of both monthly books (same-ledger
+// 12 rows + renewal 24 rows), independent of the accepted flag
+// and totals: sequence, per-row cash identity, monthly
+// recognised = cumulative delta (>=0), refunds monotonic,
+// deferred non-increasing within a cycle and zero at cycle
+// ends, final row reconciles totals, allocation derived only
+// from the final row, cashout 0. Renewal cash may jump only
+// at month 13 (renewers pay), flat otherwise.
+function monthlyRowsReverified(
+  book: ReturnType<typeof planRevenueSameLedger> | ReturnType<typeof planRevenueRenewalLedger>,
+  expectedMonths: number,
+  renewalBook: boolean,
+): boolean {
+  const rows = book.months as Array<Record<string, number>>;
+  if (rows.length !== expectedMonths) return false;
+  let prevCum = 0, prevDeferred = Infinity, prevRefunded = 0, prevCash = -Infinity;
+  for (let i = 0; i < rows.length; i++) {
+    const m = rows[i];
+    if (m.month !== i + 1) return false;
+    const cash = renewalBook ? m.cum_cash_units : book.totals.cash_units;
+    if (Math.abs(m.cum_recognized_units + m.deferred_end_units + m.cum_refunded_units - cash) >= 1e-3) return false;
+    if (m.recognized_month_units < -1e-9) return false;
+    if (Math.abs(m.cum_recognized_units - prevCum - m.recognized_month_units) >= 1e-3) return false;
+    if (m.deferred_end_units < -1e-9) return false;
+    if (i % 12 !== 0 && m.deferred_end_units > prevDeferred + 1e-3) return false;
+    if ((i + 1) % 12 === 0 && m.deferred_end_units !== 0) return false;
+    if (m.cum_refunded_units < prevRefunded - 1e-9) return false;
+    if (renewalBook && i > 0) {
+      const jump = cash - prevCash;
+      if (i === 12 ? jump <= 0 : Math.abs(jump) >= 1e-3) return false;
+    }
+    prevCum = m.cum_recognized_units;
+    prevDeferred = m.deferred_end_units;
+    prevRefunded = m.cum_refunded_units;
+    prevCash = cash;
+  }
+  const last = rows[rows.length - 1];
+  const alloc = book.derived_allocation as unknown as Record<string, number>;
+  return (
+    last.deferred_end_units === 0 &&
+    Math.abs(last.cum_recognized_units - book.totals.recognized_units) < 1e-3 &&
+    Math.abs(last.cum_refunded_units - book.totals.refunded_units) < 1e-3 &&
+    Math.abs(alloc.recognized_units - last.cum_recognized_units) < 1e-3 &&
+    Math.abs(alloc.refunded_units - last.cum_refunded_units) < 1e-3 &&
+    alloc.platform_net_units > 0 &&
+    alloc.platform_net_units <= last.cum_recognized_units + 1e-3 &&
+    alloc.cashout_units === 0
+  );
+}
+
 export function evaluateMothershipTotalAcceptance(
   backends: UiBackends,
   input: Record<string, unknown> = {},
@@ -72,6 +122,10 @@ export function evaluateMothershipTotalAcceptance(
         same.cost_exposed === false && same.price === null &&
         same.sellable === 0 && same.transactions === 0 &&
         same.pending.every((x) => PENDING.includes(x)),
+    },
+    {
+      name: "revenue_monthly_rows_reverified",
+      pass: monthlyRowsReverified(same, 12, false) && monthlyRowsReverified(renewal, 24, true),
     },
     {
       name: "pending_reserved_only",

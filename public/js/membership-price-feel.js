@@ -14,8 +14,20 @@
       throw new Error("bad_price_feel_response");
     if (!Array.isArray(r.plans) || r.plans.length !== 3)
       throw new Error("bad_price_feel_response");
-    r.plans.forEach(function (p) {
-      if (!p || p.price !== null || p.purchasable !== false || !Number.isSafeInteger(p.capacity_bytes) || p.capacity_bytes <= 0)
+    if ((r.config_source !== "default" && r.config_source !== "stored") ||
+        !Number.isSafeInteger(r.config_version) || r.config_version < 0)
+      throw new Error("bad_price_feel_response");
+    var EXPECTED = [
+      { plan: "free", label_zh: "免费", best_value: false },
+      { plan: "basic", label_zh: "基础付费", best_value: true },
+      { plan: "data_plus", label_zh: "数据叠加", best_value: false },
+    ];
+    r.plans.forEach(function (p, i) {
+      var e = EXPECTED[i];
+      if (!p || p.plan !== e.plan || p.label_zh !== e.label_zh || p.best_value !== e.best_value ||
+          p.price !== null || p.purchasable !== false || !Number.isSafeInteger(p.capacity_bytes) || p.capacity_bytes <= 0)
+        throw new Error("bad_price_feel_response");
+      if (i > 0 && p.capacity_bytes < r.plans[i - 1].capacity_bytes)
         throw new Error("bad_price_feel_response");
     });
     return r;

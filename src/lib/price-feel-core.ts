@@ -24,18 +24,47 @@ const PLANS = [
   { plan: "data_plus", label_zh: "数据叠加", capacity_bytes: 10 * GiB, monthly_relative_units: 1.6, best_value: false },
 ] as const;
 
-export function planPriceFeel() {
+// Capacities are admin-settable tier-config values (数值不写死,
+// 掌舵人 2026-12-23 16:29-16:30): the backend face passes the
+// persisted free/medium/advanced storage quotas so an admin
+// retune relabels this face with no release — the exact label
+// rule alone would faithfully render a stale hardcoded number.
+// Absent capacities = defaults above (unchanged numbers);
+// malformed/non-monotonic capacities throw, never invent.
+export interface PriceFeelCapacities {
+  free: number;
+  basic: number;
+  dataPlus: number;
+  configSource?: "default" | "stored";
+  configVersion?: number;
+}
+
+export function planPriceFeel(caps?: PriceFeelCapacities) {
+  const capacities = caps
+    ? [caps.free, caps.basic, caps.dataPlus]
+    : PLANS.map((p) => p.capacity_bytes);
+  if (
+    capacities.some((c) => !Number.isSafeInteger(c) || c <= 0) ||
+    capacities[0]! > capacities[1]! ||
+    capacities[1]! > capacities[2]!
+  ) {
+    throw new Error("bad_price_feel_capacities");
+  }
   return {
     ok: true as const,
     state: "price_pending" as const,
     anchor_first: true,
     annual: { ...PRICE_FEEL_ANNUAL },
     feel: ["anchor_first", "annual_discount", "cheapest_same_capacity", "capacity_visible"],
-    plans: PLANS.map((p) => {
-      const gb = p.capacity_bytes / GiB;
+    config_source: caps?.configSource ?? "default",
+    config_version: caps?.configVersion ?? 0,
+    plans: PLANS.map((p, i) => {
+      const capacity_bytes = capacities[i]!;
+      const gb = capacity_bytes / GiB;
       const annual = p.monthly_relative_units * PRICE_FEEL_ANNUAL.months_paid;
       return {
         ...p,
+        capacity_bytes,
         annual_relative_units: annual,
         anchor_annual_relative_units: p.monthly_relative_units * PRICE_FEEL_ANNUAL.anchor_months,
         monthly_units_per_gb: p.monthly_relative_units === 0 ? 0 : p.monthly_relative_units / gb,

@@ -864,7 +864,16 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
       // only, read-only, price=null.
       price_feel: async (...args: unknown[]) => {
         ctxOf(args);
-        return planPriceFeel();
+        // Capacity labels follow the admin-persisted tier
+        // config (free/medium/advanced), same consumer wiring
+        // as storage faces; corrupt row fails closed with no
+        // stale hardcoded label. 改数值不发版, price=null.
+        const quotas = await storageTierQuotas(env.DB);
+        if (!quotas) return { ok: false, reason: "tier_config_invalid", price: null, purchasable: false };
+        return planPriceFeel({
+          free: quotas.free, basic: quotas.expanded, dataPlus: quotas.data,
+          configSource: quotas.source, configVersion: quotas.version,
+        });
       },
 
       // Developed-country price anchor (掌舵人 2026-12-23): USD

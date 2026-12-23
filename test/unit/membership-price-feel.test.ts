@@ -2,8 +2,14 @@ import { describe, expect, it } from "vitest";
 import { planPriceFeel } from "../../src/lib/price-feel-core";
 import { buildCockpitBackendsBatch10 } from "../../src/lib/cockpit-ui-backends-batch10";
 import { UI_WHITELIST } from "../../src/lib/cockpit-ui-api-core";
+// @ts-expect-error plain JS client, CommonJS export
 import client from "../../public/js/membership-price-feel.js";
 import { readFileSync } from "node:fs";
+import {
+  adminSetTierValue,
+  defaultTierConfig,
+  type TierConfig,
+} from "../../src/lib/membership-tier-config-core";
 
 const member = { userId: "usr-m", role: "member" as const, exp: 1_900_000_000 };
 const fakeEnv = () => ({ DB: { prepare: () => ({ bind() { return this; }, async all() { return { results: [] }; }, async first() { return null; }, async run() { return { success: true }; } }) } }) as never;
@@ -81,5 +87,71 @@ describe("price-feel capacity label exact (storage rule, no rounding)", () => {
       const bad = { ...r, plans: r.plans.map((p: any, i: number) => i === 1 ? { ...p, capacity_bytes: badCap } : p) };
       expect(() => client.validatePriceFeel(bad)).toThrow("bad_price_feel_response");
     }
+  });
+});
+
+describe("price-feel capacity follows tier config (数值不写死)", () => {
+  const MiB = 1024 * 1024, GiB = 1024 * MiB;
+  function storedJson(): string {
+    let config: TierConfig = defaultTierConfig();
+    for (const [field, value] of [
+      ["free:storage_quota_bytes", 8 * MiB],
+      ["medium:storage_quota_bytes", 1025 * MiB],
+      ["advanced:storage_quota_bytes", 20 * GiB],
+    ] as const) {
+      const r = adminSetTierValue(config, {
+        actor_is_admin: true, actor: "usr-a", field, value,
+        at: new Date().toISOString(), reason: "容量扩容",
+      });
+      if (!r.ok) throw new Error(r.reason);
+      config = r.config;
+    }
+    return JSON.stringify(config);
+  }
+  function envWith(configJson: string | null) {
+    const DB = {
+      prepare(sql: string) {
+        return {
+          bind() { return this; },
+          async run() { return { success: true, meta: { changes: 0 } }; },
+          async first() {
+            if (sql.includes("membership_tier_config")) {
+              if (configJson === null) return null;
+              let version: unknown = null;
+              try { version = JSON.parse(configJson).version; } catch { /* corrupt */ }
+              return { config_json: configJson, version, updated_at: Date.now() };
+            }
+            return null;
+          },
+          async all() { return { results: [] }; },
+        };
+      },
+    };
+    return { DB } as never;
+  }
+
+  it("admin retune relabels price-feel plans; corrupt row fails closed", async () => {
+    const b = buildCockpitBackendsBatch10(envWith(storedJson()))["membership-switch"]!;
+    const r = (await b.price_feel({ session: member })) as any;
+    expect(r.ok).toBe(true);
+    expect(r.price).toBeNull();
+    expect(r.config_source).toBe("stored");
+    expect(r.plans.map((p: any) => p.capacity_bytes)).toEqual([8 * MiB, 1025 * MiB, 20 * GiB]);
+    const html = client.renderPriceFeel(r);
+    expect(html).toContain("8 MB");
+    expect(html).toContain("1025 MB"); // exact, not stale "1 GB"
+    expect(html).toContain("20 GB");
+    // per-GB units follow the retuned capacity, not the default 1GiB
+    expect(r.plans[1].monthly_units_per_gb).toBeCloseTo(1 / (1025 / 1024));
+    const bad = buildCockpitBackendsBatch10(envWith("{corrupt"))["membership-switch"]!;
+    const rb = (await bad.price_feel({ session: member })) as any;
+    expect(rb).toMatchObject({ ok: false, reason: "tier_config_invalid", price: null, purchasable: false });
+    // frontend pins plan identity + config provenance
+    for (const tampered of [
+      { ...r, config_source: "invented" },
+      { ...r, config_version: "3" },
+      { ...r, plans: r.plans.map((p: any, i: number) => i === 1 ? { ...p, label_zh: "免费" } : p) },
+      { ...r, plans: r.plans.map((p: any, i: number) => i === 0 ? { ...p, best_value: true } : p) },
+    ]) expect(() => client.validatePriceFeel(tampered)).toThrow("bad_price_feel_response");
   });
 });

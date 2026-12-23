@@ -17,6 +17,7 @@
 // never opens payment: price=null, purchasable=false,
 // sellable=0 until the reserved payment opening.
 import type { CockpitSession } from "./cockpit-gate-core";
+import { readBodyCapped } from "./membership-firewall";
 import {
   adminSetTierValue,
   defaultTierConfig,
@@ -316,8 +317,13 @@ export async function handleTierConfigAdminRoute(
   }
   if (request.method === "GET") return json(200, face(config, source));
 
-  const raw = await request.text();
-  if (raw.length > MAX_BODY_BYTES) {
+  // Byte cap on the actual stream, same capped reader as the
+  // other membership faces: request.text() first buffered the
+  // whole body unbounded, and raw.length counts UTF-16 code
+  // units — a 6000-char Chinese reason is 18000 UTF-8 bytes
+  // yet waved through a 16384 "byte" cap.
+  const raw = await readBodyCapped(request, MAX_BODY_BYTES);
+  if (raw === null) {
     return fail(413, "body_too_large");
   }
   let body: unknown;

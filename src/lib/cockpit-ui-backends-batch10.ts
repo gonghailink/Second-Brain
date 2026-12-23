@@ -11,6 +11,7 @@ import { planDeletionLifecycle } from "./deletion-lifecycle-core";
 import { meterCapacityPool } from "./capacity-pool-core";
 import { planRegionPricing } from "./region-pricing-core";
 import { planPriceFeel } from "./price-feel-core";
+import { planTierAccess } from "./tier-access-core";
 import { planStorageStickiness } from "./storage-stickiness-core";
 import { planPriceAnchor } from "./price-anchor-core";
 import { planVirtualShopAds } from "./virtual-shop-ads-core";
@@ -42,6 +43,8 @@ export const MEMBERSHIP_ADVANCED_FEATURES = [
   // ordinary users buy goods (basic) but cannot shop/advertise.
   "virtual_shop",
   "virtual_ads",
+  "iot_connect",
+  "data_interface",
 ] as const;
 // Storage tiers (掌舵人 2026-12-23: free 4M is reasonable; basic
 // paid gives 1G — users rarely use 1G and CF capacity we buy is
@@ -800,6 +803,19 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
             virtual_shop: v["virtual_shop"]?.allowed === true,
             virtual_ads: v["virtual_ads"]?.allowed === true,
           },
+        });
+      },
+
+      // Three-tier access (掌舵人 2026-12-23): 普通无数据接口,
+      // 中等万物互联, 高级数据接口+万物互联. Tier derived from
+      // entitlements, read-only, price=null.
+      tier_access: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        if (session.role === "admin") return planTierAccess({ admin: true });
+        const v = await membershipCanUseMany(env, session, ["iot_connect", "data_interface"]);
+        return planTierAccess({
+          iot_connect: v["iot_connect"]?.allowed === true,
+          data_interface: v["data_interface"]?.allowed === true,
         });
       },
 

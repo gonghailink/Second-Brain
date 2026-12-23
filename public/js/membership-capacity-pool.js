@@ -61,6 +61,20 @@
     if(r.dominant_tier!==wantDom)bad();
     var wantAdm=r.repo_count<1000&&r.headroom_bytes>=4*1024*1024&&r.ops_used_today<1000;
     if(r.admission_new_free_repo!==wantAdm)bad();
+    var wantBlockers=[];
+    if(r.repo_count>=1000)wantBlockers.push("repo_count_full");
+    if(r.pool_free_bytes-r.used_bytes<4*1024*1024)wantBlockers.push("headroom_below_free_quota");
+    if(r.ops_used_today>=1000)wantBlockers.push("ops_exhausted");
+    if(!Array.isArray(r.admission_blockers)||
+       r.admission_blockers.length!==wantBlockers.length||
+       r.admission_blockers.some(function(b,i){return b!==wantBlockers[i];}))bad();
+    if(r.pool_repo_cap_bytes!==32*1024*1024)bad();
+    if(!int0(r.largest_repo_bytes)||r.largest_repo_bytes>r.pool_repo_cap_bytes||
+       (r.repo_count===0&&r.largest_repo_bytes!==0)||(r.used_bytes===0&&r.largest_repo_bytes!==0)||
+       r.largest_repo_bytes>r.used_bytes)bad();
+    if(!int0(r.repos_at_cap)||r.repos_at_cap>r.repo_count||
+       (r.repos_at_cap>0)!==(r.largest_repo_bytes===r.pool_repo_cap_bytes)||
+       r.repos_at_cap*r.pool_repo_cap_bytes>r.used_bytes)bad();
     return r;
   }
   function renderCapacityPool(r){
@@ -87,9 +101,13 @@
       ["今日操作",r.ops_used_today+" / "+r.ops_budget_per_day],
       ["操作余量",r.ops_headroom_today+"（"+({ok:"正常",warn:"接近上限",exhausted:"已耗尽"})[r.ops_state]+"）"],
       ["仓余量",r.repo_headroom+" 个"],
+      ["最大单仓",mb(r.largest_repo_bytes)+" / 单仓上限 "+mb(r.pool_repo_cap_bytes)+(r.repos_at_cap>0?" · 已达单仓上限 "+r.repos_at_cap+" 个":"")],
       ["新免费仓准入",r.admission_new_free_repo?"可建":"排队"],
+      ["排队原因",r.admission_blockers.length===0?"无":r.admission_blockers.map(function(b){return {repo_count_full:"仓数量已满",headroom_below_free_quota:"剩余空间不足免费额度",ops_exhausted:"今日操作已耗尽"}[b];}).join(" · ")],
     ].map(function(p){return '<div class="row"><span>'+esc(p[0])+"</span><span>"+esc(p[1])+"</span></div>";}).join("");
-    return '<div class="capacity-pool"><h3>统一容量池 · 各仓分开、容量共用</h3>'+rows+"</div>";
+    var pct=Math.min(r.utilization_ratio*100,100);
+    var bar='<div class="capacity-bar" role="progressbar" aria-label="容量池利用率" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pct.toFixed(1)+'"><div class="capacity-bar-fill capacity-bar-'+r.state+'" style="width:'+pct.toFixed(1)+'%"></div></div>';
+    return '<div class="capacity-pool"><h3>统一容量池 · 各仓分开、容量共用</h3>'+bar+rows+"</div>";
   }
   async function mount(el, msgEl, fetchFn) {
     try {

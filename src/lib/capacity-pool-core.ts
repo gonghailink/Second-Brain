@@ -40,6 +40,8 @@ export function meterCapacityPool(input: {
     logicalCommitted = (input.logicalQuotas as number[]).reduce((s, q) => s + q, 0);
   }
   let used = 0;
+  let largestRepo = 0;
+  let reposAtCap = 0;
   const byTier = { free: 0, expanded: 0, admin: 0 };
   const usedByTier = { free: 0, expanded: 0, admin: 0 };
   for (const r of input.repos as any[]) {
@@ -49,6 +51,8 @@ export function meterCapacityPool(input: {
       return { ok: false as const, reason: "invalid_repo_row", price: null };
     }
     used += r.usedBytes;
+    if (r.usedBytes > largestRepo) largestRepo = r.usedBytes;
+    if (r.usedBytes >= POOL_REPO_CAP_BYTES) reposAtCap++;
     byTier[r.tier as keyof typeof byTier]++;
     usedByTier[r.tier as keyof typeof usedByTier] += r.usedBytes;
   }
@@ -109,6 +113,16 @@ export function meterCapacityPool(input: {
     admission_new_free_repo:
       repoCount < POOL_MAX_REPOS && headroom >= FREE_QUOTA_BYTES &&
       ops < POOL_FREE_OPS_PER_DAY,
+    // Queueing must say why: each failed admission leg named,
+    // empty exactly when admission is open.
+    admission_blockers: [
+      ...(repoCount >= POOL_MAX_REPOS ? ["repo_count_full"] : []),
+      ...(headroom < FREE_QUOTA_BYTES ? ["headroom_below_free_quota"] : []),
+      ...(ops >= POOL_FREE_OPS_PER_DAY ? ["ops_exhausted"] : []),
+    ],
+    pool_repo_cap_bytes: POOL_REPO_CAP_BYTES,
+    largest_repo_bytes: largestRepo,
+    repos_at_cap: reposAtCap,
     paid_coverage_required: overage > 0,
     paid_capacity_burned: false,
     price: null,

@@ -160,3 +160,37 @@ describe("capacity pool share render completion", () => {
     expect(emptyHtml).not.toContain("NaN");
   });
 });
+
+describe("capacity pool bar/blockers/largest render", () => {
+  it("renders visual bar, admission blocker reasons, largest repo vs cap", () => {
+    const plan: any = meterCapacityPool({ repos: [
+      { tier: "expanded", usedBytes: 32 * 1024 * 1024 },
+      { tier: "expanded", usedBytes: 32 * 1024 * 1024 },
+      { tier: "expanded", usedBytes: 32 * 1024 * 1024 },
+    ], opsUsedToday: 1000 });
+    expect(plan.admission_new_free_repo).toBe(false);
+    expect(plan.admission_blockers).toEqual(expect.arrayContaining(["headroom_below_free_quota", "ops_exhausted"]));
+    expect(plan.largest_repo_bytes).toBe(32 * 1024 * 1024);
+    expect(plan.repos_at_cap).toBe(3);
+    expect(plan.pool_repo_cap_bytes).toBe(32 * 1024 * 1024);
+    const html = client.renderCapacityPool(plan);
+    expect(html).toContain('role="progressbar"');
+    expect(html).toContain("排队原因");
+    expect(html).toContain("剩余空间不足免费额度");
+    expect(html).toContain("今日操作已耗尽");
+    expect(html).toContain("最大单仓");
+    expect(html).toContain("已达单仓上限 3 个");
+    expect(html).not.toContain("undefined");
+    const ok: any = meterCapacityPool({ repos: [], opsUsedToday: 0 });
+    expect(ok.admission_blockers).toEqual([]);
+    expect(ok.largest_repo_bytes).toBe(0);
+    expect(client.renderCapacityPool(ok)).toContain("可建");
+    for (const bad of [
+      { ...plan, admission_blockers: [] },
+      { ...plan, admission_blockers: ["ops_exhausted"] },
+      { ...plan, largest_repo_bytes: 1 },
+      { ...plan, repos_at_cap: 0 },
+      { ...plan, pool_repo_cap_bytes: 1 },
+    ]) expect(() => client.validateCapacityPool(bad)).toThrow();
+  });
+});

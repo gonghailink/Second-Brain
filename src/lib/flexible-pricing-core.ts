@@ -88,10 +88,22 @@ const TERMS = ["monthly", "quarterly", "semiannual", "annual"];
 const TERM_MONTHS: Record<FlexTerm, number> = { monthly: 1, quarterly: 3, semiannual: 6, annual: 12 };
 
 // Audit attribution shape: non-empty, unpadded, no control characters
-// (newline/tab injection into audit logs), bounded length.
-const cleanAttribution = (v: unknown): v is string =>
-  typeof v === "string" && v.length > 0 && v.length <= 500 &&
-  v === v.trim() && !/[\u0000-\u001f\u007f]/.test(v);
+// (newline/tab injection into audit logs), bounded length. Same gate
+// as tier-config attribution: invisible/bidi format chars, blank
+// fillers, variation selectors and tag chars let a price-change
+// signature render as a different actor than the stored bytes
+// (spoofing); non-NFC or lone-surrogate signatures display identical
+// to another signature or mangle on storage round-trip. Fail-closed
+// at write and on stored replay (cleanStr below).
+const cleanAttribution = (v: unknown): v is string => {
+  if (typeof v !== "string" || v.length === 0 || v.length > 500 ||
+      v !== v.trim() || v !== v.normalize("NFC")) return false;
+  for (const ch of v) {
+    const cp = ch.codePointAt(0) as number;
+    if (cp >= 0xd800 && cp <= 0xdfff) return false;
+  }
+  return !/[\u0000-\u001f\u007f-\u009f\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180b-\u180f\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\u2800\u3164\ufe00-\ufe0f\ufeff\uffa0\u{E0001}\u{E0020}-\u{E007F}\u{E0100}-\u{E01EF}]/u.test(v);
+};
 // Canonical audit field: exactly "kind:key", one colon only. A
 // multi-colon field ("tier:medium:extra") used to parse as
 // tier:medium and silently drop the tail in write + replay.

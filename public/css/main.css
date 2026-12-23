@@ -4111,6 +4111,11 @@
         background: var(--text-primary);
       }
 
+      .home-mode--operate .home-mode-dot {
+        background: var(--accent-ink);
+        border-radius: 1px;
+      }
+
       /* Add #tags anywhere, shown inline in the bar at desktop widths. */
       .hint {
         flex-shrink: 0;

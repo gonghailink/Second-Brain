@@ -378,6 +378,7 @@
       var b = document.createElement('button');
       b.type = 'button';
       b.className = 'chart-switch-btn';
+      b.setAttribute('data-chart', chart);
       b.textContent = CHART_LABELS[chart];
       b.setAttribute('aria-pressed', 'false');
       b.addEventListener('click', function () {

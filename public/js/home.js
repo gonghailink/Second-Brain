@@ -11,7 +11,7 @@
 // the mode is always visible and always one tap from being overridden — a
 // prediction the user can veto, never a guess acted on behind their back.
 
-/** 'ask' | 'remember' — null until the field has enough to judge. */
+/** 'ask' | 'remember' | 'operate' — null until enough to judge. */
 let homeMode = null
 /** Set once the user overrides, after which typing never changes it back. */
 let homeModeLocked = false
@@ -166,12 +166,84 @@ function askOpenersForLocale() {
 const ZH_REMEMBER_OPENERS = /^(记住|记一下|记下|记下来|备忘|待办|提醒我(?!.*(什么|怎么|为什么|谁|哪|几|多少|吗|？|\?)))/
 const ZH_ASK_SIGNAL = /(？|吗[。！!]?$|呢[。！!]?$|什么|怎么|为什么|为何|谁|哪里|哪个|哪天|几时|几点|多少|什么时候|有没有|是不是|能不能|可不可以|行不行)/
 
+
+// ── Operate intent (驾驶舱操作进一框) ────────────────────────────────
+// Third verb in the one box: cockpit operations the user can already do
+// by tapping (open a column, switch the twelve charts). WHITELIST ONLY:
+// navigation + chart switch. Money, orders, deletion, closing features
+// never parse as operate — they stay ask/remember, never executed from
+// a sentence. The mode label shows "will operate" before submit, same
+// veto design as ask/remember.
+const HOME_OPERATE_CHARTS = [
+  ['折线图', 'line', '折线'], ['柱状图', 'bar', '柱状'], ['环图', 'ring', '环图'],
+  ['散点图', 'scatter', '散点'], ['热力图', 'heatmap', '热力'],
+  ['K线图', 'candlestick', 'K线'], ['K线', 'candlestick', 'K线'],
+  ['八维雷达图', 'bazi_radar', '八维雷达'], ['八维雷达', 'bazi_radar', '八维雷达'],
+  ['桑基图', 'sankey', '桑基'], ['地图热区', 'map_heat', '地图热区'],
+  ['关系网络图', 'network', '关系网络'], ['关系网络', 'network', '关系网络'],
+  ['日历热力图', 'calendar_heat', '日历热力'], ['日历热力', 'calendar_heat', '日历热力'],
+  ['漏斗图', 'funnel', '漏斗'],
+  ['折线', 'line', '折线'], ['柱状', 'bar', '柱状'], ['散点', 'scatter', '散点'],
+  ['热力', 'heatmap', '热力'], ['桑基', 'sankey', '桑基'], ['漏斗', 'funnel', '漏斗'],
+]
+const HOME_OPERATE_SECTIONS = [
+  [/线图|图表|chart/i, 'cockpit-chart-section', '线图'],
+  [/我的订单|订单|orders?/i, 'cockpit-membership-orders', '我的订单'],
+  [/会员套餐|套餐|会员|membership/i, 'cockpit-membership-packages-wrap', '会员套餐'],
+  [/双头像|头像|avatars?/i, 'cockpit-avatars-wrap', '双头像'],
+]
+const HOME_OPERATE_OPEN = /^(打开|去看|看看|看一下|显示|进入|open|show|go to)\s*/i
+const HOME_OPERATE_SWITCH = /^(切到|切换到|切换|换成|换到|switch to|change to)\s*/i
+
+function detectHomeOperate(text) {
+  const s = String(text || '').trim()
+  if (!s || ZH_ASK_SIGNAL.test(s) || s.endsWith('?')) return null
+  const sw = s.match(HOME_OPERATE_SWITCH)
+  if (sw) {
+    const rest = s.slice(sw[0].length)
+    for (const [name, chart, label] of HOME_OPERATE_CHARTS) {
+      if (rest.startsWith(name)) return { action: 'chart', chart, label }
+    }
+    return null
+  }
+  const op = s.match(HOME_OPERATE_OPEN)
+  if (op) {
+    const rest = s.slice(op[0].length)
+    for (const [re, target, label] of HOME_OPERATE_SECTIONS) {
+      if (re.test(rest)) return { action: 'scroll', target, label }
+    }
+  }
+  return null
+}
+
+/** Execute a whitelisted operate action against real DOM elements.
+ *  Fail-closed: missing element or unknown action returns false and
+ *  touches nothing — never fake success. */
+function runHomeOperate(op, doc) {
+  const d = doc || (typeof document !== 'undefined' ? document : null)
+  if (!op || !d) return false
+  if (op.action === 'scroll') {
+    const el = d.getElementById(op.target)
+    if (!el || typeof el.scrollIntoView !== 'function') return false
+    el.scrollIntoView({ behavior: 'smooth' })
+    return true
+  }
+  if (op.action === 'chart') {
+    const btn = d.querySelector('[data-chart="' + op.chart + '"]')
+    if (!btn || typeof btn.click !== 'function') return false
+    btn.click()
+    return true
+  }
+  return false
+}
+
 function detectHomeMode(text) {
   const s = String(text || '').trim()
   if (!s) return null
   if (s.endsWith('?')) return 'ask'
   if (ZH_REMEMBER_OPENERS.test(s)) return 'remember'
   if (ZH_ASK_SIGNAL.test(s)) return 'ask'
+  if (detectHomeOperate(s)) return 'operate'
   if (askOpenersForLocale().test(s)) return 'ask'
   // "remember that…" / "note:" are explicit the other way.
   if (/^(remind me to|ricordami di|remember|note|todo|log|ricorda|nota|promemoria|registra)\b/i.test(s))
@@ -185,8 +257,10 @@ function applyHomeMode(mode) {
   const label = document.getElementById('home-mode-label')
   if (!btn || !label) return
   const asking = mode === 'ask'
-  label.textContent = asking ? t('home.willSearch') : t('home.willRemember')
-  btn.classList.toggle('home-mode--remember', !asking)
+  label.textContent =
+    mode === 'operate' ? t('home.willOperate') : asking ? t('home.willSearch') : t('home.willRemember')
+  btn.classList.toggle('home-mode--remember', mode === 'remember')
+  btn.classList.toggle('home-mode--operate', mode === 'operate')
   btn.style.visibility = mode ? 'visible' : 'hidden'
 }
 
@@ -199,7 +273,7 @@ function onHomeInput(el) {
 /** The override. Locks the mode so the next keystroke does not undo the choice. */
 function toggleHomeMode() {
   homeModeLocked = true
-  applyHomeMode(homeMode === 'ask' ? 'remember' : 'ask')
+  applyHomeMode(homeMode === 'ask' ? 'remember' : homeMode === 'remember' ? 'operate' : 'ask')
 }
 
 /**
@@ -231,6 +305,23 @@ async function submitHome() {
   const text = field.value.trim()
   if (!text) return
   const mode = homeMode || detectHomeMode(text) || 'remember'
+
+  if (mode === 'operate') {
+    const op = detectHomeOperate(text)
+    const receipts = document.getElementById('home-more')
+    if (op && runHomeOperate(op)) {
+      field.value = ''
+      autoResize(field)
+      if (receipts) {
+        receipts.innerHTML = `<div class="receipt"><div class="receipt-headline"><span class="receipt-dot"></span>${escHtml(op.label)}</div></div>`
+      }
+    } else if (receipts) {
+      // Not a whitelisted operation, or its target is not on the page:
+      // keep the text, say so, execute nothing.
+      receipts.innerHTML = `<p class="inline-error">${escHtml(t('home.willOperate'))}：${escHtml(text)}</p>`
+    }
+    return
+  }
 
   if (mode === 'ask') {
     field.value = ''

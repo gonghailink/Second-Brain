@@ -131,8 +131,21 @@ describe("chart switch client (shipped public/js)", () => {
     const bar = c.pointsToSvg("bar", pts);
     expect(bar.match(/<rect/g)).toHaveLength(3);
     expect(bar).toContain("2026-12-23: 6");
-    // 未接渲染器的图型不假画; 空/坏点不画
-    expect(c.pointsToSvg("sankey", pts)).toBe("");
+    // 十图渲染器全接真实 points: 每图出 svg 且带真实日/值, 不假画
+    for (const chart of c.CHART_TYPES) {
+      const svg = c.pointsToSvg(chart, pts);
+      expect(svg, chart).toContain("<svg");
+      expect(svg, chart).toContain("2026-12-2");
+    }
+    expect(c.pointsToSvg("ring", pts)).toContain("总 9");
+    expect(c.pointsToSvg("candlestick", pts)).toContain("开0 高6 低0 收6");
+    expect(c.pointsToSvg("sankey", pts)).toContain("前半窗: 0");
+    expect(c.pointsToSvg("sankey", pts)).toContain("总量: 9");
+    expect(c.pointsToSvg("funnel", pts)).toContain("第4段 6");
+    expect(c.pointsToSvg("bazi_radar", pts)).toContain("活跃 67%");
+    // map_heat 无地理维度明示按日热区, 不假地图
+    expect(c.pointsToSvg("map_heat", pts)).toContain("无地理维度");
+    // 空/坏点不画
     expect(c.pointsToSvg("line", [])).toBe("");
     expect(c.pointsToSvg("line", [{ day: "x", entries: 1 }])).toBe("");
     expect(c.isValidPoints(pts)).toBe(true);

@@ -52,8 +52,9 @@
     });
   }
 
-  // 照真实 points 画图: line 折线 / bar 柱状真绘制 (零填缺日为 0,
-  // 断流可见); 其余图型渲染器未接, 明示真实数据点不假画.
+  // 照真实 points 画图: 十二图全真绘制 (零填缺日为 0, 断流可见).
+  // 派生图型只用 points 本身聚合 (周 OHLC/半窗流向/四段漏斗/八信号
+  // 雷达), 不编造维度; map_heat 无地理维度时明示按日热区不假地图.
   function pointsToSvg(chart, points) {
     if (!isValidPoints(points) || points.length === 0) return '';
     var w = 560, h = 160, pad = 8;
@@ -88,6 +89,159 @@
         title + '" fill="currentColor"><polyline fill="none" ' +
         'stroke="currentColor" stroke-width="2" points="' + pts + '"/>' +
         dots + '</svg>';
+    }
+    var total = points.reduce(function (a, pt) { return a + pt.entries; }, 0);
+    var n = points.length;
+    function svgWrap(inner, label) {
+      return '<svg viewBox="0 0 ' + w + ' ' + h + '" role="img" aria-label="' +
+        (label || title) + '" fill="currentColor">' + inner + '</svg>';
+    }
+    function op(v) { return (0.12 + 0.88 * (max > 0 ? v / max : 0)).toFixed(2); }
+    if (chart === 'ring') {
+      var cx = w / 2, cy = h / 2, r = 58, circ = 2 * Math.PI * r, acc = 0;
+      var segs = points.map(function (pt, i) {
+        var frac = total > 0 ? pt.entries / total : 0;
+        var seg = '<circle cx="' + cx + '" cy="' + cy + '" r="' + r +
+          '" fill="none" stroke="currentColor" stroke-width="26" opacity="' +
+          (0.25 + 0.75 * (n > 1 ? i / (n - 1) : 1)).toFixed(2) +
+          '" stroke-dasharray="' + (frac * circ).toFixed(1) + ' ' + circ.toFixed(1) +
+          '" stroke-dashoffset="' + (-acc * circ).toFixed(1) +
+          '" transform="rotate(-90 ' + cx + ' ' + cy + ')"><title>' +
+          pt.day + ': ' + pt.entries + ' (' + Math.round(frac * 100) + '%)</title></circle>';
+        acc += frac; return seg;
+      }).join('');
+      return svgWrap(segs + '<text x="' + cx + '" y="' + (cy + 4) +
+        '" text-anchor="middle" font-size="14">总 ' + total + '</text>');
+    }
+    if (chart === 'scatter' || chart === 'network') {
+      var edges = '', nodes = points.map(function (pt, i) {
+        if (chart === 'network' && i > 0) {
+          edges += '<line x1="' + x(i - 1) + '" y1="' + y(points[i - 1].entries) +
+            '" x2="' + x(i) + '" y2="' + y(pt.entries) +
+            '" stroke="currentColor" stroke-width="1" opacity="0.45"/>';
+        }
+        var rr = chart === 'network' ? (2 + 5 * (max > 0 ? pt.entries / max : 0)) : 3.5;
+        return '<circle cx="' + x(i) + '" cy="' + y(pt.entries) + '" r="' +
+          rr.toFixed(1) + '" opacity="' + op(pt.entries) + '"><title>' +
+          pt.day + ': ' + pt.entries + '</title></circle>';
+      }).join('');
+      return svgWrap(edges + nodes);
+    }
+    if (chart === 'heatmap' || chart === 'calendar_heat' || chart === 'map_heat') {
+      var cols = chart === 'heatmap' ? Math.ceil(n / 7) : 7;
+      var rows = chart === 'heatmap' ? 7 : Math.ceil(n / 7);
+      var cw = (w - pad * 2) / cols, chh = (h - pad * 2 - (chart === 'map_heat' ? 16 : 0)) / rows;
+      var cells = points.map(function (pt, i) {
+        var col, row;
+        if (chart === 'heatmap') {
+          row = new Date(pt.day + 'T00:00:00Z').getUTCDay();
+          col = Math.floor(i / 7);
+        } else { col = i % 7; row = Math.floor(i / 7); }
+        return '<rect x="' + (pad + col * cw + 1).toFixed(1) + '" y="' +
+          (pad + row * chh + 1).toFixed(1) + '" width="' + (cw - 2).toFixed(1) +
+          '" height="' + (chh - 2).toFixed(1) + '" opacity="' + op(pt.entries) +
+          '"><title>' + pt.day + ': ' + pt.entries + '</title></rect>';
+      }).join('');
+      var note = chart === 'map_heat'
+        ? '<text x="' + pad + '" y="' + (h - 3) + '" font-size="11">无地理维度 · 按日热区</text>' : '';
+      return svgWrap(cells + note,
+        title + (chart === 'map_heat' ? ' · 无地理维度按日热区' : ''));
+    }
+    if (chart === 'candlestick') {
+      var groups = [];
+      for (var gi = 0; gi < n; gi += 7) groups.push(points.slice(gi, gi + 7));
+      var gw = (w - pad * 2) / groups.length;
+      var candles = groups.map(function (g, i) {
+        var vals = g.map(function (pt) { return pt.entries; });
+        var o = vals[0], c = vals[vals.length - 1];
+        var hi = Math.max.apply(null, vals), lo = Math.min.apply(null, vals);
+        var cx2 = pad + gw * (i + 0.5), bw2 = Math.max(3, gw * 0.55);
+        var top = Math.min(Number(y(o)), Number(y(c)));
+        var bh = Math.max(1, Math.abs(Number(y(o)) - Number(y(c))));
+        return '<g opacity="' + (c >= o ? '0.95' : '0.45') + '"><title>' +
+          g[0].day + '~' + g[g.length - 1].day + ' 开' + o + ' 高' + hi +
+          ' 低' + lo + ' 收' + c + '</title><line x1="' + cx2.toFixed(1) +
+          '" y1="' + y(hi) + '" x2="' + cx2.toFixed(1) + '" y2="' + y(lo) +
+          '" stroke="currentColor" stroke-width="1.5"/><rect x="' +
+          (cx2 - bw2 / 2).toFixed(1) + '" y="' + top.toFixed(1) + '" width="' +
+          bw2.toFixed(1) + '" height="' + bh.toFixed(1) + '"/></g>';
+      }).join('');
+      return svgWrap(candles, title + ' · 周聚合OHLC');
+    }
+    if (chart === 'bazi_radar') {
+      var active = points.filter(function (pt) { return pt.entries > 0; }).length;
+      var half = Math.floor(n / 2);
+      var base = points.slice(0, half).reduce(function (a, pt) { return a + pt.entries; }, 0);
+      var recent = total - base;
+      var latestIdx = -1;
+      points.forEach(function (pt, i) { if (pt.entries > 0) latestIdx = i; });
+      var axes = [
+        ['活跃', n ? active / n : 0], ['新鲜', latestIdx >= 0 ? (latestIdx + 1) / n : 0],
+        ['近半', total ? recent / total : 0], ['基线', total ? base / total : 0],
+        ['峰值', total ? max / total : 0], ['均值', max ? (total / n) / max : 0],
+        ['总量', max && n ? total / (max * n) : 0],
+        ['走势', recent + base ? recent / (recent + base) : 0],
+      ];
+      var rcx = w / 2, rcy = h / 2, rr2 = 56;
+      function rp(i, v) {
+        var a = -Math.PI / 2 + i * Math.PI / 4;
+        return (rcx + rr2 * v * Math.cos(a)).toFixed(1) + ',' +
+          (rcy + rr2 * v * Math.sin(a)).toFixed(1);
+      }
+      var spokes = axes.map(function (ax, i) {
+        var end = rp(i, 1).split(',');
+        var lab = rp(i, 1.22).split(',');
+        return '<line x1="' + rcx + '" y1="' + rcy + '" x2="' + end[0] +
+          '" y2="' + end[1] + '" stroke="currentColor" opacity="0.3"/>' +
+          '<text x="' + lab[0] + '" y="' + lab[1] + '" font-size="11" ' +
+          'text-anchor="middle">' + ax[0] + ' ' + Math.round(ax[1] * 100) + '%</text>';
+      }).join('');
+      var poly = axes.map(function (ax, i) { return rp(i, ax[1]); }).join(' ');
+      return svgWrap(spokes + '<polygon points="' + poly +
+        '" fill="currentColor" opacity="0.35" stroke="currentColor"><title>' +
+        title + ' · 八信号</title></polygon>');
+    }
+    if (chart === 'sankey') {
+      var half2 = Math.floor(n / 2);
+      var leftA = points.slice(0, half2).reduce(function (a, pt) { return a + pt.entries; }, 0);
+      var leftB = total - leftA;
+      var scale = total > 0 ? (h - pad * 3) / total : 0;
+      var hA = Math.max(leftA * scale, leftA > 0 ? 2 : 0);
+      var hB = Math.max(leftB * scale, leftB > 0 ? 2 : 0);
+      var hT = Math.max(total * scale, total > 0 ? 2 : 0);
+      function flow(y1, hh, y2, label, v) {
+        return '<path d="M70 ' + y1 + ' C ' + (w / 2) + ' ' + y1 + ', ' +
+          (w / 2) + ' ' + y2 + ', ' + (w - 90) + ' ' + y2 + ' L' + (w - 90) +
+          ' ' + (y2 + hh) + ' C ' + (w / 2) + ' ' + (y2 + hh) + ', ' + (w / 2) +
+          ' ' + (y1 + hh) + ', 70 ' + (y1 + hh) + ' Z" opacity="0.35"><title>' +
+          label + ': ' + v + '</title></path>';
+      }
+      return svgWrap(
+        flow(pad, hA, pad, '前半窗', leftA) +
+        flow(pad + hA + pad, hB, pad + hA, '后半窗', leftB) +
+        '<rect x="40" y="' + pad + '" width="30" height="' + hA.toFixed(1) + '"><title>前半窗: ' + leftA + '</title></rect>' +
+        '<rect x="40" y="' + (pad + hA + pad) + '" width="30" height="' + hB.toFixed(1) + '"><title>后半窗: ' + leftB + '</title></rect>' +
+        '<rect x="' + (w - 90) + '" y="' + pad + '" width="30" height="' + hT.toFixed(1) + '"><title>总量: ' + total + '</title></rect>' +
+        '<text x="40" y="' + (h - 2) + '" font-size="11">前/后半窗 → 总 ' + total + '</text>');
+    }
+    if (chart === 'funnel') {
+      var stages = [0, 1, 2, 3].map(function (i) {
+        var seg = points.slice(Math.floor(n * i / 4), Math.floor(n * (i + 1) / 4));
+        return seg.reduce(function (a, pt) { return a + pt.entries; }, 0);
+      });
+      var smax = Math.max.apply(null, stages.concat([1]));
+      var fh = (h - pad * 2) / 4;
+      var bars = stages.map(function (v, i) {
+        var fw = (w - 160) * (v / smax);
+        return '<rect x="' + ((w - fw) / 2).toFixed(1) + '" y="' +
+          (pad + i * fh + 2).toFixed(1) + '" width="' + fw.toFixed(1) +
+          '" height="' + (fh - 4).toFixed(1) + '" opacity="' +
+          (0.95 - i * 0.18).toFixed(2) + '"><title>第' + (i + 1) +
+          '段: ' + v + '</title></rect><text x="' + (w / 2) + '" y="' +
+          (pad + i * fh + fh / 2 + 4).toFixed(1) +
+          '" text-anchor="middle" font-size="11">第' + (i + 1) + '段 ' + v + '</text>';
+      }).join('');
+      return svgWrap(bars, title + ' · 四段漏斗');
     }
     return '';
   }
@@ -205,7 +359,7 @@
       if (svg) {
         plot.innerHTML = svg;
       } else if (r.points && r.points.length) {
-        plot.textContent = '真实数据点（该图型渲染待接）: ' +
+        plot.textContent = '真实数据点: ' +
           r.points.map(function (pt) {
             return pt.day + '=' + pt.entries;
           }).join(' ');

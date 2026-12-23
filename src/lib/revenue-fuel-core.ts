@@ -102,3 +102,48 @@ export function evaluateRevenueFuel(input: RevenueFuelInput) {
     purchasable: false,
   };
 }
+
+export interface AllocationSharesInput {
+  running_costs: number;
+  development_token: number;
+  survival_reserve: number;
+  owner_living_small_share: number;
+  cashout: number;
+}
+
+// Share reverify (份额复核): custom allocation shares used to be
+// checked only non-negative, so sum!=100 / near-zero survival
+// buckets / owner-not-last drift passed final acceptance.
+// Candidate shares stay not-final, but any share set must keep
+// the survival discipline exactly.
+export function evaluateAllocationShares(shares: AllocationSharesInput) {
+  if (!shares || typeof shares !== "object") bad();
+  const vals = [shares.running_costs, shares.development_token, shares.survival_reserve, shares.owner_living_small_share, shares.cashout];
+  for (const v of vals) if (typeof v !== "number" || !Number.isFinite(v) || v < 0) bad();
+  const sum = vals.reduce((a, b) => a + b, 0);
+  const checks = {
+    shares_sum_100: Math.abs(sum - 100) < 1e-9,
+    cashout_zero: shares.cashout === 0,
+    owner_share_small: shares.owner_living_small_share <= REVENUE_FUEL_OWNER_SHARE_MAX * 100 + 1e-9,
+    survival_buckets_positive: shares.running_costs > 0 && shares.development_token > 0 && shares.survival_reserve > 0,
+    fuel_majority: shares.running_costs + shares.development_token >= 50 - 1e-9,
+    owner_last_smallest: shares.owner_living_small_share < shares.survival_reserve &&
+      shares.owner_living_small_share <= shares.development_token &&
+      shares.owner_living_small_share <= shares.running_costs,
+  };
+  const failed_checks = Object.entries(checks).filter(([, v]) => !v).map(([k]) => k);
+  const c = REVENUE_FUEL_CANDIDATE_SHARES;
+  return {
+    ok: true as const,
+    accepted: failed_checks.length === 0,
+    failed_checks,
+    checks,
+    shares_sum: round4(sum),
+    candidate_exact: shares.running_costs === c.running_costs && shares.development_token === c.development_token &&
+      shares.survival_reserve === c.survival_reserve && shares.owner_living_small_share === c.owner_living_small_share &&
+      shares.cashout === c.cashout,
+    shares_are_candidate_not_final: true,
+    price: null,
+    purchasable: false,
+  };
+}

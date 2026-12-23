@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { planRevenueFuel, evaluateRevenueFuel } from "../../src/lib/revenue-fuel-core";
+import { planRevenueFuel, evaluateRevenueFuel, evaluateAllocationShares } from "../../src/lib/revenue-fuel-core";
 import { buildCockpitBackendsBatch10 } from "../../src/lib/cockpit-ui-backends-batch10";
 import { UI_WHITELIST } from "../../src/lib/cockpit-ui-api-core";
 // @ts-expect-error plain JS client
@@ -73,6 +73,23 @@ describe("revenue fuel audit: revenue is fuel, not cash-out (price=null)", () =>
     expect(() => evaluateRevenueFuel({ recognised_units: 100 } as any)).toThrow();
   });
 
+  it("shares reverify: sum100/cashout0/owner<=20/survival positive/fuel majority/owner last", () => {
+    const ok = evaluateAllocationShares({ running_costs: 40, development_token: 30, survival_reserve: 20, owner_living_small_share: 10, cashout: 0 }) as any;
+    expect(ok.accepted).toBe(true); expect(ok.failed_checks).toEqual([]);
+    expect(ok.candidate_exact).toBe(true); expect(ok.shares_are_candidate_not_final).toBe(true);
+    for (const drift of [
+      { running_costs: 1, development_token: 1, survival_reserve: 1, owner_living_small_share: 20, cashout: 0 },
+      { running_costs: 90, development_token: 0, survival_reserve: 0, owner_living_small_share: 10, cashout: 0 },
+      { running_costs: 30, development_token: 30, survival_reserve: 20, owner_living_small_share: 20, cashout: 0 },
+      { running_costs: 40, development_token: 30, survival_reserve: 20, owner_living_small_share: 5, cashout: 5 },
+    ]) {
+      const r = evaluateAllocationShares(drift) as any;
+      expect(r.accepted).toBe(false); expect(r.failed_checks.length).toBeGreaterThan(0);
+    }
+    expect(() => evaluateAllocationShares({ running_costs: -1 } as any)).toThrow();
+    expect(() => evaluateAllocationShares(null as any)).toThrow();
+  });
+
   it("backend whitelist face + frontend bad payload fail-closed + homepage section", async () => {
     expect((UI_WHITELIST as any)["membership-switch"]).toContain("revenue_fuel");
     const backends = buildCockpitBackendsBatch10(fakeEnv()) as any;
@@ -84,6 +101,9 @@ describe("revenue fuel audit: revenue is fuel, not cash-out (price=null)", () =>
     expect(() => client.validateRevenueFuel({ ...r, revenue_is_fuel_not_cashout: false })).toThrow();
     expect(() => client.validateRevenueFuel({ ...r, candidate_shares: { ...r.candidate_shares, cashout: 10 } })).toThrow();
     expect(() => client.validateRevenueFuel({ ...r, sellable: 1 })).toThrow();
+    expect(() => client.validateRevenueFuel({ ...r, candidate_shares: { running_costs: 90, development_token: 0, survival_reserve: 0, owner_living_small_share: 10, cashout: 0 } })).toThrow();
+    expect(() => client.validateRevenueFuel({ ...r, shares_are_candidate_not_final: false })).toThrow();
+    expect(() => client.validateRevenueFuel({ ...r, allocation_priority: [...r.allocation_priority].reverse() })).toThrow();
     const html = readFileSync("public/index.html", "utf8");
     expect(html).toContain('id="cockpit-membership-revenue-fuel-head"');
     expect(html).toContain("js/membership-revenue-fuel.js");

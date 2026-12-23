@@ -19,6 +19,18 @@
       throw new Error("bad_revenue_fuel_response");
     if (s.owner_living_small_share > 20)
       throw new Error("bad_revenue_fuel_response");
+    // Candidate shares pinned exact (40/30/20/10/0, not final):
+    // sum-100 drift (e.g. running 90, survival buckets zero)
+    // must not render as the survival-first plan.
+    if (s.running_costs !== 40 || s.development_token !== 30 ||
+        s.survival_reserve !== 20 || s.owner_living_small_share !== 10)
+      throw new Error("bad_revenue_fuel_response");
+    if (r.shares_are_candidate_not_final !== true || r.owner_share_max !== 0.2)
+      throw new Error("bad_revenue_fuel_response");
+    var pri = ["deferred_liability_reserve", "running_costs", "development_token", "survival_reserve", "owner_living_small_share"];
+    if (!Array.isArray(r.allocation_priority) || r.allocation_priority.length !== pri.length ||
+        pri.some(function (k, i) { return r.allocation_priority[i] !== k; }))
+      throw new Error("bad_revenue_fuel_response");
     if (r.public_paid_costs_pass_through !== true || r.never_rent_capacity_for_users !== true)
       throw new Error("bad_revenue_fuel_response");
     return r;

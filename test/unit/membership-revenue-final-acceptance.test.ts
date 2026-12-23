@@ -38,6 +38,13 @@ describe("revenue final acceptance", () => {
     expect(r.accepted).toBe(false);
     expect(r.failed_checks).toContain("no_cashout");
     expect(r.failed_checks).toContain("fuel_allocation_pass");
+    const drift = evaluateRevenueFinalAcceptance({
+      counts: { annual: 10, monthly: 5 }, monthly_burn_units: 1,
+      addon_rows: [{ source: "shop", cash_units: 4, recognized_units: 4, deferred_units: 0, refunded_units: 0 }],
+      allocation_shares: { running_costs: 1, development_token: 1, survival_reserve: 1, owner_living_small_share: 20, cashout: 0 },
+    });
+    expect(drift.accepted).toBe(false);
+    expect(drift.failed_checks).toContain("allocation_shares_reverified");
     expect(() => evaluateRevenueFinalAcceptance({ counts: {}, monthly_burn_units: 1, addon_rows: [] })).toThrow();
     expect(() => evaluateRevenueFinalAcceptance("x" as never)).toThrow();
   });

@@ -3,7 +3,7 @@
 // missing / cost exposed / cashout share) throws fail-closed.
 (function () {
   "use strict";
-  var CHECKS = ["ledger_accepted","fuel_allocation_pass","survival_before_owner","no_cashout","deferred_reserved_not_spent","addon_separate_from_tier","price_null_not_purchasable"];
+  var CHECKS = ["ledger_accepted","fuel_allocation_pass","allocation_shares_reverified","survival_before_owner","no_cashout","deferred_reserved_not_spent","addon_separate_from_tier","price_null_not_purchasable"];
   function validateRevenueFinalAcceptance(r) {
     if (!r || r.ok !== true || r.price !== null || r.purchasable !== false)
       throw new Error("bad_revenue_final_acceptance_response");

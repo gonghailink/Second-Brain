@@ -11,7 +11,7 @@
 // survival line met). Relative units, price=null, pending
 // final_price/payment/deployment reserved to 掌舵人.
 import { evaluateRevenueLedgerAcceptance } from "./revenue-ledger-acceptance-core";
-import { evaluateRevenueFuel, planRevenueFuel } from "./revenue-fuel-core";
+import { evaluateAllocationShares, evaluateRevenueFuel, planRevenueFuel } from "./revenue-fuel-core";
 import type { RevenueRow } from "./package-revenue-audit-core";
 
 const round4 = (n: number) => Math.round(n * 10000) / 10000;
@@ -23,6 +23,7 @@ function bad(): never {
 const CHECKS = [
   "ledger_accepted",
   "fuel_allocation_pass",
+  "allocation_shares_reverified",
   "survival_before_owner",
   "no_cashout",
   "deferred_reserved_not_spent",
@@ -89,6 +90,7 @@ export function evaluateRevenueFinalAcceptance(input: {
   const results: Record<(typeof CHECKS)[number], boolean> = {
     ledger_accepted: ledger.accepted,
     fuel_allocation_pass: fuel.verdict === "pass",
+    allocation_shares_reverified: evaluateAllocationShares(shares).accepted,
     survival_before_owner: fuel.checks.survival_before_owner,
     no_cashout: fuel.checks.no_cashout && shares.cashout === 0,
     deferred_reserved_not_spent:

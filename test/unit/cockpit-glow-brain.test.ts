@@ -52,11 +52,11 @@ describe("cockpit glow brain center", () => {
     if (!b.ok) throw new Error("plan failed");
     expect(b.brain.fresnel.layers).toBeLessThan(f.layers);
   });
-  it("7000-particle brain coordinates form the shape, no earth", () => {
+  it("10500-particle brain coordinates form the shape, no earth", () => {
     const p = planCockpitGlowBrain({});
     if (!p.ok) throw new Error("plan failed");
-    expect(p.particle_count).toBe(7000);
-    expect(p.particles).toHaveLength(7000);
+    expect(p.particle_count).toBe(10500);
+    expect(p.particles).toHaveLength(10500);
     expect(p.particle_spec).toMatchObject({ model: "particle_brain", earth: false });
     // particles are the subject, never a washed-out light ball
     expect(p.particle_spec.render.subject).toBe("particles");
@@ -68,6 +68,17 @@ describe("cockpit glow brain center", () => {
     });
     expect(p.particle_spec.asset.sampled_points).toBeGreaterThanOrEqual(3000);
     expect(p.particle_spec.asset.dropped_base_vertices).toBeGreaterThan(500);
+    // dense + bright formed shape, interpolated unique fill
+    expect(p.particle_spec.density).toMatchObject({
+      interpolated_surface: true, unique_fill: true,
+      luxury_particles: 10500, true_star_diameter: true,
+    });
+    expect(p.particle_spec.density.desktop_alpha_floor).toBeGreaterThanOrEqual(0.4);
+    expect(p.particle_spec.density.mobile_alpha_floor).toBeGreaterThanOrEqual(0.3);
+    expect(p.particle_spec.render.desktop.exposure.particle_alpha_floor).toBeGreaterThanOrEqual(0.4);
+    expect(p.particle_spec.render.mobile.exposure.particle_alpha_floor).toBeGreaterThanOrEqual(0.3);
+    const uniq = new Set(p.particles.map((q) => q.x + "," + q.y));
+    expect(uniq.size).toBeGreaterThan(9000);
     expect(p.particle_spec.asset.auto_twinkle).toMatchObject({
       auto: true, mode: "breathing", per_particle_phase: true,
     });
@@ -161,15 +172,15 @@ describe("cockpit glow brain center", () => {
         expect(Math.abs(q.x - 0.5)).toBeGreaterThanOrEqual(0.0139);
     }
     const left = p.particles.filter((q) => q.x < 0.5).length;
-    expect(left).toBeGreaterThan(2800); expect(left).toBeLessThan(4200);
+    expect(left).toBeGreaterThan(4200); expect(left).toBeLessThan(6300);
     const b = planCockpitGlowBrain({ density: "basic" });
     if (!b.ok) throw new Error("plan failed");
-    expect(b.particle_count).toBe(2800);
+    expect(b.particle_count).toBe(4200);
     // deterministic: same seed, same coordinates
     const p2 = planCockpitGlowBrain({});
     if (!p2.ok) throw new Error("plan failed");
     expect(p2.particles[0]).toEqual(p.particles[0]);
-    expect(p2.particles[6999]).toEqual(p.particles[6999]);
+    expect(p2.particles[10499]).toEqual(p.particles[10499]);
   });
   it("neural relation lines visible in frame, fallback guaranteed", () => {
     const p = planCockpitGlowBrain({});

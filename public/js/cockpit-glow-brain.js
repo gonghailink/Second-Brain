@@ -20,6 +20,12 @@
       p.particle_spec.asset.auto_twinkle && p.particle_spec.asset.auto_twinkle.auto === true &&
       p.particle_spec.asset.auto_twinkle.mode === "breathing" &&
       p.particle_spec.asset.auto_twinkle.per_particle_phase === true &&
+      p.particle_spec.density && p.particle_spec.density.interpolated_surface === true &&
+      p.particle_spec.density.unique_fill === true &&
+      p.particle_spec.density.true_star_diameter === true &&
+      p.particle_spec.density.desktop_alpha_floor >= 0.4 &&
+      p.particle_spec.density.mobile_alpha_floor >= 0.3 &&
+      p.particle_count >= 4200 &&
       p.particle_spec.earth === false &&
       p.particle_spec.render && p.particle_spec.render.subject === "particles" &&
       p.particle_spec.render.light_ball === false &&
@@ -224,13 +230,13 @@
         var sz = pt.r * depth * pscale;
         var py = cy + (pt.y - 0.5) * bh * fr2.frame_extent.span_factor;
         // round star, diameter hard-capped, both frames
-        var rad = Math.min(sz, sp.max_diameter_px) / 2;
+        var rad = Math.min(sz * 1.6, sp.max_diameter_px) / 2; // true star diameter, not halved faint
         ctx.beginPath(); ctx.arc(cx + rx, py, rad, 0, Math.PI * 2); ctx.fill();
-        if (pt.r > 1.35) { // bright core so points read as stars
+        if (pt.r > 1.1) { // bright core so points read as stars
           ctx.globalAlpha = Math.min(ctx.globalAlpha, ex.white_core_alpha);
           ctx.fillStyle = holoVar("--holo-white") || "white";
           var cz = Math.max(1, sz * 0.38);
-          var crad = Math.min(cz, sp.core_max_diameter_px) / 2;
+          var crad = Math.min(cz * 1.6, sp.core_max_diameter_px) / 2;
           ctx.beginPath(); ctx.arc(cx + rx, py, crad, 0, Math.PI * 2); ctx.fill();
         }
       }

@@ -7,7 +7,7 @@
 import { AI_BRAIN_ASSET, AI_BRAIN_POINTS } from "./cockpit-ai-brain-asset";
 export type GlowDensity = "basic" | "luxury";
 const NEURONS: Record<GlowDensity, number> = { basic: 42, luxury: 96 };
-const PARTICLES: Record<GlowDensity, number> = { basic: 2800, luxury: 7000 };
+const PARTICLES: Record<GlowDensity, number> = { basic: 4200, luxury: 10500 };
 const TINTS = ["#22d3ee", "#fbbf24", "#a78bfa", "#34d399", "#f0abfc"] as const;
 function seedHash(seed: string): number {
   let h = 2166136261;
@@ -36,17 +36,26 @@ function brainParticles(count: number, rand: () => number): BrainParticle[] {
   const out: BrainParticle[] = [];
   const total = AI_BRAIN_POINTS.length / 3;
   for (let i = 0; i < count; i++) {
-    const k = (i % total) * 3;
-    let x = AI_BRAIN_POINTS[k] / 1000 + (rand() - 0.5) * 0.004;
+    // Densify (增密成形): 3500 sampled verts cycled to 7000
+    // stacked duplicates on the same spots and read sparse.
+    // Alternate raw verts with midpoints toward the next
+    // sampled vert (surface interpolation) + wider jitter,
+    // so 10500 points fill the cortex surface uniquely.
+    const idx = i % total;
+    const k = idx * 3;
+    const nk = ((idx + 1) % total) * 3;
+    const mix = i % 2 === 0 ? 0 : 0.5;
+    const lerp = (a: number, b: number) => (a + (b - a) * mix) / 1000;
+    let x = lerp(AI_BRAIN_POINTS[k], AI_BRAIN_POINTS[nk]) + (rand() - 0.5) * 0.01;
     if (Math.abs(x - 0.5) < 0.014) x = 0.5 + (x >= 0.5 ? 0.014 : -0.014);
-    const y = AI_BRAIN_POINTS[k + 1] / 1000 + (rand() - 0.5) * 0.004;
-    const z = AI_BRAIN_POINTS[k + 2] / 1000;
+    const y = lerp(AI_BRAIN_POINTS[k + 1], AI_BRAIN_POINTS[nk + 1]) + (rand() - 0.5) * 0.01;
+    const z = lerp(AI_BRAIN_POINTS[k + 2], AI_BRAIN_POINTS[nk + 2]);
     const region: BrainParticle["region"] =
       y > 0.72 && Math.abs(x - 0.5) < 0.05 ? "brainstem"
       : y > 0.66 && z < -0.2 ? "cerebellum" : "cerebrum";
     out.push({
       x: r4(x), y: r4(y), z: r4(z),
-      r: r4(0.6 + rand() * 1.3),
+      r: r4(0.8 + rand() * 1.4),
       tint: TINTS[Math.floor(rand() * TINTS.length)],
       phase: r4(rand() * Math.PI * 2),
       region,
@@ -142,6 +151,16 @@ export function planCockpitGlowBrain(opts: {
           reduced_motion_static: true as const,
         },
       },
+      // Dense + bright shape (增密增亮成形): interpolated
+      // surface fill, alpha floors raised so the brain reads
+      // as a formed glowing brain, not a faint arc.
+      density: {
+        interpolated_surface: true as const,
+        unique_fill: true as const,
+        luxury_particles: 10500, basic_particles: 4200,
+        desktop_alpha_floor: 0.45, mobile_alpha_floor: 0.32,
+        true_star_diameter: true as const,
+      },
       regions: ["cerebrum", "cerebellum", "brainstem"] as const,
       fissure_gap: 0.014, earth: false as const,
       // Particles ARE the subject (粒子替光球): halo/fresnel/
@@ -201,14 +220,14 @@ export function planCockpitGlowBrain(opts: {
           exposure: {
             exposure_cap: 0.62, halo_alpha_cap: 0.05,
             fresnel_alpha_cap: 0.12, hemisphere_fill_alpha: 0,
-            particle_alpha_floor: 0.26, particle_alpha_cap: 0.58,
-            particle_size_scale: 1.5, white_core_alpha: 0.45,
+            particle_alpha_floor: 0.45, particle_alpha_cap: 0.62,
+            particle_size_scale: 1.7, white_core_alpha: 0.5,
             synapse_alpha_scale: 1, neuron_alpha_scale: 0.85,
           },
           star_points: {
             shape: "circle" as const, square: false as const,
             light_ball: false as const,
-            max_diameter_px: 3, core_max_diameter_px: 1.4,
+            max_diameter_px: 3.2, core_max_diameter_px: 1.6,
             outline_alpha_cap: 0.26, rim_alpha_cap: 0.32,
             shadow_blur_px: 0,
           },
@@ -237,8 +256,8 @@ export function planCockpitGlowBrain(opts: {
           exposure: {
             exposure_cap: 0.5, halo_alpha_cap: 0.04,
             fresnel_alpha_cap: 0.1, hemisphere_fill_alpha: 0,
-            particle_alpha_floor: 0.18, particle_alpha_cap: 0.42,
-            particle_size_scale: 1.15, white_core_alpha: 0.3,
+            particle_alpha_floor: 0.32, particle_alpha_cap: 0.55,
+            particle_size_scale: 1.3, white_core_alpha: 0.4,
             synapse_alpha_scale: 0.7, neuron_alpha_scale: 0.65,
           },
           // Star points, not a light ball (手机粒子细化):
@@ -250,7 +269,7 @@ export function planCockpitGlowBrain(opts: {
           star_points: {
             shape: "circle" as const, square: false as const,
             light_ball: false as const,
-            max_diameter_px: 2.2, core_max_diameter_px: 1,
+            max_diameter_px: 2.4, core_max_diameter_px: 1.2,
             outline_alpha_cap: 0.18, rim_alpha_cap: 0.22,
             shadow_blur_px: 0,
           },

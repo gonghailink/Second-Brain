@@ -147,6 +147,16 @@ function unpadded(v: unknown): boolean {
   return typeof v === "string" && !!v.trim() && v === v.trim();
 }
 
+// Audit attribution (actor/reason) is rendered verbatim in the
+// admin summary and stored in D1: control chars would break
+// rendering/log lines, unbounded length bloats the audit row.
+// Same bound as flexible-pricing attribution (<=500, no
+// control chars), fail-closed at write and on stored replay.
+function attribution(v: unknown): boolean {
+  return unpadded(v) && (v as string).length <= 500 &&
+    !/[\u0000-\u001f\u007f]/.test(v as string);
+}
+
 export function validateTierConfig(
   config: TierConfig,
   nowMs: number = Date.now(),
@@ -183,9 +193,9 @@ export function validateTierConfig(
     const atMs = parseAuditTime(a?.at, nowMs);
     if (!exactKeys(a, ["seq", "actor", "field", "old_value", "new_value", "at", "reason"]) ||
         a.seq !== i + 1 ||
-        !unpadded(a.actor) ||
+        !attribution(a.actor) ||
         typeof a.field !== "string" || !a.field ||
-        !unpadded(a.reason) ||
+        !attribution(a.reason) ||
         typeof a.at !== "string" ||
         !Number.isFinite(atMs) || atMs < prevAt || a.old_value === a.new_value) {
       return bad("audit_entry_invalid");
@@ -231,7 +241,7 @@ export function adminSetTierValue(
     return { ok: false, reason: "input_invalid" };
   }
   if (input.actor_is_admin !== true) return { ok: false, reason: "admin_only" };
-  if (!unpadded(input.actor) || !unpadded(input.reason) ||
+  if (!attribution(input.actor) || !attribution(input.reason) ||
       typeof input.at !== "string" || !input.at.trim() ||
       typeof input.field !== "string" || !input.field) {
     return { ok: false, reason: "audit_attribution_required" };

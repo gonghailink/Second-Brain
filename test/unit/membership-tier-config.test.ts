@@ -269,3 +269,31 @@ describe("tier config timestamp: real offsets + finite validation clock", () => 
     }
   });
 });
+
+describe("tier config audit attribution: no control chars, bounded length", () => {
+  it("actor/reason with control chars or overlong refused at write", () => {
+    const c = defaultTierConfig();
+    for (const extra of [
+      { actor: "own\ner" }, { actor: "own\ter" }, { reason: "改\n数值" },
+      { reason: "改\u0000数值" }, { actor: "a".repeat(501) },
+      { reason: "理".repeat(501) },
+    ]) {
+      expect(set(c, "medium:iot_device_quota", 8, extra).ok).toBe(false);
+    }
+    expect(set(c, "medium:iot_device_quota", 8, { reason: "理".repeat(500) }).ok).toBe(true);
+  });
+
+  it("stored audit with control-char or overlong attribution fails validation", () => {
+    const r = set(defaultTierConfig(), "medium:iot_device_quota", 8);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    for (const mutate of [
+      (a: any) => { a.actor = "own\ner"; },
+      (a: any) => { a.reason = "理".repeat(501); },
+    ]) {
+      const bad = JSON.parse(JSON.stringify(r.config));
+      mutate(bad.audit[0]);
+      expect(validateTierConfig(bad).ok).toBe(false);
+    }
+  });
+});

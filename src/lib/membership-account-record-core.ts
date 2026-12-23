@@ -71,6 +71,41 @@ export function appendAccountRecord(
   return { ok: true as const, event, ledger: [...ledger, event] };
 }
 
+// Ledger integrity: a stored ledger is only trusted when its
+// per-account chain is intact — seq contiguous from 1, time
+// never backwards, kind/tier/expiry all known values. A deleted
+// payment, a duplicated seq or a forged kind breaks the chain
+// and queries fail closed instead of deriving state from it.
+export function verifyAccountLedger(
+  ledger: AccountRecordEvent[],
+  accountId: unknown,
+) {
+  if (typeof accountId !== "string" || !accountId)
+    return { ok: false as const, reason: "unknown_account", at_seq: 0 };
+  const mine = ledger
+    .filter((e) => e.account_id === accountId)
+    .sort((a, b) => a.seq - b.seq);
+  let prevAt = -Infinity;
+  for (let i = 0; i < mine.length; i++) {
+    const e = mine[i];
+    if (e.seq !== i + 1)
+      return { ok: false as const, reason: "seq_gap", at_seq: e.seq };
+    if (!(KINDS as string[]).includes(e.kind))
+      return { ok: false as const, reason: "unknown_kind", at_seq: e.seq };
+    if (e.tier !== null && !isTier(e.tier))
+      return { ok: false as const, reason: "unknown_tier", at_seq: e.seq };
+    if (!isIso(e.at))
+      return { ok: false as const, reason: "bad_time", at_seq: e.seq };
+    if (e.expires_at !== null && !isIso(e.expires_at))
+      return { ok: false as const, reason: "bad_expiry", at_seq: e.seq };
+    const at = Date.parse(e.at);
+    if (at < prevAt)
+      return { ok: false as const, reason: "time_goes_backwards", at_seq: e.seq };
+    prevAt = at;
+  }
+  return { ok: true as const, event_count: mine.length, last_seq: mine.length };
+}
+
 export function queryAccountRecord(
   ledger: AccountRecordEvent[],
   input: { accountId: unknown; viewerId: unknown; viewerIsAdmin?: unknown },
@@ -80,6 +115,8 @@ export function queryAccountRecord(
   const isOwner = input.viewerId === input.accountId;
   const isAdmin = input.viewerIsAdmin === true;
   if (!isOwner && !isAdmin) return { ok: false as const, reason: "forbidden" };
+  const integrity = verifyAccountLedger(ledger, input.accountId);
+  if (!integrity.ok) return { ok: false as const, reason: "ledger_broken" };
   const events = ledger
     .filter((e) => e.account_id === input.accountId)
     .sort((a, b) => a.seq - b.seq);
@@ -98,6 +135,7 @@ export function queryAccountRecord(
     ok: true as const,
     account_id: input.accountId,
     viewer_role: isAdmin && !isOwner ? "admin_audit" : "owner",
+    integrity,
     events,
     summary: {
       tier,

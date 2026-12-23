@@ -150,6 +150,14 @@ function allocationBucketsDirectOnly() {
     agent_share_units: a.agent_share_units,
     cashout_units: a.cashout_units,
     deferred_reserved_units: a.deferred_reserved_units,
+    // Direct-only: recognised = platform net (no agent split);
+    // deferred share ties deferred to recognised+deferred so a
+    // lying deferred number cannot hide behind ">0".
+    recognized_units: a.platform_net_units,
+    deferred_share_of_recognized_plus_deferred:
+      a.platform_net_units + a.deferred_reserved_units > 0
+        ? Math.round((a.deferred_reserved_units / (a.platform_net_units + a.deferred_reserved_units)) * 1e4) / 1e4
+        : null,
     owner_last_smallest: a.owner_last_smallest,
   });
   return {

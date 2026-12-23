@@ -231,6 +231,16 @@ describe("all development acceptance 全部开发验收 (price=null)", () => {
     expect(()=>client.validateAllDevelopmentAcceptance(deferredLie)).toThrow();
     const ownerLie={...r,direct_only_summary:{...r.direct_only_summary,books:r.direct_only_summary.books.map((x:any,i:number)=>i===0?{...x,owner_last_smallest:false}:x)}};
     expect(()=>client.validateAllDevelopmentAcceptance(ownerLie)).toThrow();
+    // deferred tied to recognised: share of recognised+deferred exposed, true-book lie rejected
+    for(const bk of r.direct_only_summary.books){
+      expect(bk.recognized_units).toBeGreaterThan(0);
+      expect(Math.abs(bk.recognized_units-bk.platform_net_units)).toBeLessThan(2e-3);
+      expect(bk.deferred_share_of_recognized_plus_deferred).toBeCloseTo(bk.deferred_reserved_units/(bk.recognized_units+bk.deferred_reserved_units),4);
+    }
+    expect(r.direct_only_summary.books[0].deferred_share_of_recognized_plus_deferred).toBeGreaterThan(0);
+    expect(rendered).toContain("递延占已确认加递延");
+    const deferredBigLie={...r,direct_only_summary:{...r.direct_only_summary,books:r.direct_only_summary.books.map((x:any,i:number)=>i===0?{...x,deferred_reserved_units:999}:x)}};
+    expect(()=>client.validateAllDevelopmentAcceptance(deferredBigLie)).toThrow();
     const html = readFileSync("public/index.html", "utf8");
     expect(html).toContain('id="all-development-acceptance"');
     expect(html).toContain('src="js/all-development-acceptance.js" defer');

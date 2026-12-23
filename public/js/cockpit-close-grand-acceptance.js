@@ -38,7 +38,7 @@
     if(r.owner_share_of_platform_net!==0.1||r.owner_share_max!==0.2||r.owner_last_smallest!==true)throw new Error("bad_cockpit_close_grand_acceptance_response");
     var os=r.owner_share_summary;
     var osKeys=["same_ledger_share","renewal_share","books_agree","owner_share_max","owner_last_smallest","same_ledger_owner_share_max","renewal_owner_share_max","same_ledger_owner_last_smallest","renewal_owner_last_smallest","shares_are_candidate_not_final"];
-    if(!os||typeof os!=="object"||Array.isArray(os)||Object.keys(os).length!==osKeys.length||!osKeys.every(function(k){return k in os;}))throw new Error("bad_cockpit_close_grand_acceptance_response");
+    if(!os||typeof os!=="object"||Array.isArray(os)||JSON.stringify(Object.keys(os))!==JSON.stringify(osKeys))throw new Error("bad_cockpit_close_grand_acceptance_response");
     if(!os||os.same_ledger_share!==0.1||os.renewal_share!==0.1||os.books_agree!==true||os.owner_share_max!==0.2||os.owner_last_smallest!==true||os.same_ledger_owner_share_max!==0.2||os.renewal_owner_share_max!==0.2||os.same_ledger_owner_last_smallest!==true||os.renewal_owner_last_smallest!==true||os.shares_are_candidate_not_final!==true)throw new Error("bad_cockpit_close_grand_acceptance_response");
     var wantShares={running_costs:0.4,development_token:0.3,survival_reserve:0.2,owner_living_small_share:0.1,cashout:0};
     var sharesOk=function(sh){return !!sh&&typeof sh==="object"&&!Array.isArray(sh)&&Object.keys(sh).length===Object.keys(wantShares).length&&Object.keys(wantShares).every(function(k){return typeof sh[k]==="number"&&isFinite(sh[k])&&Math.abs(sh[k]-wantShares[k])<=2e-4;})&&Math.abs(Object.keys(wantShares).reduce(function(t,k){return t+sh[k];},0)-1)<=2e-4;};

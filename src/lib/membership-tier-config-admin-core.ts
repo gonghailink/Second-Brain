@@ -80,6 +80,29 @@ function fail(status: number, reason: string, extra: object = {}): Response {
   });
 }
 
+// Server clock output is server-generated, never client input:
+// a throwing clock was already 503 clock_unavailable, but a
+// clock returning garbage / non-string / padded / nonexistent-
+// date / far-future / behind-last-audit time surfaced as a
+// client 400 audit_time_invalid (or input_invalid), blaming
+// the admin for a server fault. Validate shape here and map
+// any core audit_time_invalid to the same 503; save nothing.
+function serverNow(deps: TierConfigAdminDeps): string | null {
+  let at: unknown;
+  try {
+    at = deps.now ? deps.now() : new Date().toISOString();
+  } catch {
+    return null;
+  }
+  if (typeof at !== "string" || !at || at !== at.trim()) return null;
+  return at;
+}
+function coreFail(reason: string): Response {
+  return reason === "audit_time_invalid"
+    ? fail(503, "clock_unavailable")
+    : fail(400, reason);
+}
+
 function json(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), {
     status,
@@ -249,14 +272,8 @@ export async function handleTierConfigAdminRoute(
     if (bb.expected_version !== undefined && bb.expected_version !== config.version) {
       return fail(409, "version_conflict", { config_version: config.version });
     }
-    let batchAt: string;
-    try {
-      batchAt = deps.now ? deps.now() : new Date().toISOString();
-    } catch {
-      // Broken server clock: batch preview/apply refuse like
-      // the single path, never throw or save unaudited.
-      return fail(503, "clock_unavailable");
-    }
+    const batchAt = serverNow(deps);
+    if (batchAt === null) return fail(503, "clock_unavailable");
     const input = {
       actor_is_admin: true,
       actor: effective.userId,
@@ -267,14 +284,14 @@ export async function handleTierConfigAdminRoute(
     };
     if (bb.preview === true) {
       const pv = planTierConfigBatchPreview(config, input);
-      if (!pv.ok) return fail(400, pv.reason);
+      if (!pv.ok) return coreFail(pv.reason);
       return json(200, {
         ok: true, preview: previewZh(config, pv.preview),
         price: null, purchasable: false, sellable: 0,
       });
     }
     const applied = adminSetTierValuesBatch(config, input);
-    if (!applied.ok) return fail(400, applied.reason);
+    if (!applied.ok) return coreFail(applied.reason);
     try {
       await deps.saveConfig(applied.config);
     } catch {
@@ -304,14 +321,8 @@ export async function handleTierConfigAdminRoute(
     return fail(409, "version_conflict", { config_version: config.version });
   }
 
-  let at: string;
-  try {
-    at = deps.now ? deps.now() : new Date().toISOString();
-  } catch {
-    // Broken server clock: refuse, never save an unaudited
-    // or mis-timestamped change.
-    return fail(503, "clock_unavailable");
-  }
+  const at = serverNow(deps);
+  if (at === null) return fail(503, "clock_unavailable");
   const result = adminSetTierValue(config, {
     actor_is_admin: true,
     actor: effective.userId,
@@ -320,7 +331,7 @@ export async function handleTierConfigAdminRoute(
     at,
     reason: b.reason,
   });
-  if (!result.ok) return fail(400, result.reason);
+  if (!result.ok) return coreFail(result.reason);
   try {
     await deps.saveConfig(result.config);
   } catch {

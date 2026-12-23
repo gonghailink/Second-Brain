@@ -227,3 +227,42 @@ describe("数值配置批量路由时钟/会话故障fail-closed", () => {
     expect(h.saves).toHaveLength(0);
   });
 });
+
+describe("数值配置批量路由时钟输出畸形fail-closed", () => {
+  it("garbage/non-string/future clock output refuse 503 clock_unavailable, save nothing", async () => {
+    for (const badNow of [
+      () => "not-a-time",
+      () => "2026-02-31T16:50:00+08:00",
+      () => " 2026-12-23T16:50:00+08:00 ",
+      () => 123 as unknown as string,
+      () => null as unknown as string,
+      () => "2999-01-01T00:00:00Z",
+    ]) {
+      const h = harness();
+      const deps = { ...h.deps, now: badNow };
+      for (const body of [batch, { ...batch, preview: true },
+        { field: "medium:iot_device_quota", value: 8, reason: "调数值" }]) {
+        const r = await handleTierConfigAdminRoute(req(body), admin, deps);
+        expect(r.status).toBe(503);
+        const b: any = await r.json();
+        expect(b.reason).toBe("clock_unavailable");
+        expect(b.reason_zh).toMatch(/[一-鿿]/);
+      }
+      expect(h.saves).toHaveLength(0);
+    }
+  });
+  it("clock behind last audit refuses 503, not client 400", async () => {
+    const h = harness();
+    const ok = await handleTierConfigAdminRoute(req(batch), admin, h.deps);
+    expect(ok.status).toBe(200);
+    const deps = { ...h.deps, now: () => "2026-12-23T16:49:00+08:00" };
+    const r = await handleTierConfigAdminRoute(req({
+      changes: [{ field: "medium:iot_device_quota", value: 9 }],
+      reason: "再调", expected_version: 2,
+    }), admin, deps);
+    expect(r.status).toBe(503);
+    const b: any = await r.json();
+    expect(b.reason).toBe("clock_unavailable");
+    expect(h.saves).toHaveLength(1);
+  });
+});

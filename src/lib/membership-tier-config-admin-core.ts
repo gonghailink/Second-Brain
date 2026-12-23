@@ -208,12 +208,33 @@ function face(config: TierConfig, source: "stored" | "default") {
       fields,
     };
   });
-  const configured_field_count = adminFields
-    .reduce((n, t) => n + t.configured_count, 0);
-  const ever_changed_field_count = adminFields
-    .reduce((n, t) => n + t.ever_changed_count, 0);
-  const never_changed_field_count = adminFields
-    .reduce((n, t) => n + t.never_changed_count, 0);
+  // Top-level qualified field lists with tier·field zh names,
+  // same per-tier sources as the lists above: the top level
+  // only counted tuned/ever/never fields, so which fields
+  // across all tiers they are forced consumers to rescan four
+  // tiers and rebuild zh labels, drifting from the counts.
+  // Counts derive from the list lengths; empty reads honest
+  // "" zh. Values stay settable, not hardcoded.
+  const topList = (pick: (t: (typeof adminFields)[number]) => string[],
+    zhPick: (t: (typeof adminFields)[number]) => string[]) => ({
+    fields: adminFields.flatMap((t) => pick(t).map((f) => `${t.tier}:${f}`)),
+    zh: adminFields.flatMap((t) => zhPick(t)).join("、"),
+  });
+  const topConfigured = topList(
+    (t) => t.configured_fields,
+    (t) => t.configured_fields.map((f) =>
+      `${t.label_zh}·${t.fields.find((x) => x.field === f)?.label_zh}`));
+  const topEver = topList(
+    (t) => t.ever_changed_fields,
+    (t) => t.ever_changed_fields.map((f) =>
+      `${t.label_zh}·${t.fields.find((x) => x.field === f)?.label_zh}`));
+  const topNever = topList(
+    (t) => t.never_changed_fields,
+    (t) => t.never_changed_fields.map((f) =>
+      `${t.label_zh}·${t.fields.find((x) => x.field === f)?.label_zh}`));
+  const configured_field_count = topConfigured.fields.length;
+  const ever_changed_field_count = topEver.fields.length;
+  const never_changed_field_count = topNever.fields.length;
   // Summary price state follows the config with the priced
   // count: once paid monthly numerics are set, claiming
   // 价格未定 is false, and 1/3 vs 3/3 priced is a different
@@ -233,8 +254,14 @@ function face(config: TierConfig, source: "stored" | "default") {
     plan,
     admin_fields: adminFields,
     configured_field_count,
+    configured_fields: topConfigured.fields,
+    configured_fields_zh: topConfigured.zh,
     ever_changed_field_count,
+    ever_changed_fields: topEver.fields,
+    ever_changed_fields_zh: topEver.zh,
     never_changed_field_count,
+    never_changed_fields: topNever.fields,
+    never_changed_fields_zh: topNever.zh,
     audit_count: config.audit.length,
     audit_latest: config.audit.length
       ? auditLatestZh(config)

@@ -93,8 +93,15 @@ export function evaluateRevenueFuel(input: RevenueFuelInput) {
     survival_buckets_positive: running > 0 && development > 0 && reserve > 0,
     fuel_majority: allocatable > 0 && fuel >= allocatable / 2 - 1e-9,
     owner_last_smallest: owner < reserve && owner <= development && owner <= running,
+    // Mirror the share cap denominator: shares cap owner at 20%
+    // of allocatable, but units capped only owner/recognised, so
+    // inflating recognised (deferred/refunded pool) diluted an
+    // oversized owner slice of allocatable into a pass.
+    owner_share_of_allocatable_small: allocatable > 0 &&
+      owner / allocatable <= REVENUE_FUEL_OWNER_SHARE_MAX + 1e-9,
   };
-  const verdict = Object.values(checks).every(Boolean) ? "pass" : "fail";
+  const failed_checks = Object.entries(checks).filter(([, v]) => !v).map(([k]) => k);
+  const verdict = failed_checks.length === 0 ? "pass" : "fail";
   return {
     ok: true as const,
     recognised_units: round4(recognised),
@@ -103,7 +110,10 @@ export function evaluateRevenueFuel(input: RevenueFuelInput) {
     allocated_units: round4(allocated),
     unallocated_units: round4(Math.max(0, recognised - allocated)),
     owner_share: round4(owner / recognised),
+    allocatable_units: round4(allocatable),
+    owner_share_of_allocatable: allocatable > 0 ? round4(owner / allocatable) : null,
     checks,
+    failed_checks,
     verdict,
     revenue_is_fuel_not_cashout: true,
     price: null,

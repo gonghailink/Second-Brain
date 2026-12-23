@@ -78,6 +78,22 @@ describe("revenue fuel audit: revenue is fuel, not cash-out (price=null)", () =>
     expect(ok.verdict).toBe("pass");
   });
 
+  it("units mirror owner cap on allocatable, not diluted by recognised", () => {
+    // Shares cap owner at 20% of allocatable; units capped only
+    // owner/recognised, so inflating recognised diluted a 23.4%
+    // owner slice of allocatable into a pass.
+    const diluted = evaluateRevenueFuel({ recognised_units: 200, deferred_liability_units: 1, running_cost_units: 45, development_units: 45, survival_reserve_units: 41, owner_living_units: 40, cashout_units: 0 }) as any;
+    expect(diluted.checks.owner_share_small).toBe(true);
+    expect(diluted.checks.owner_share_of_allocatable_small).toBe(false);
+    expect(diluted.owner_share_of_allocatable).toBeCloseTo(0.2339, 4);
+    expect(diluted.failed_checks).toContain("owner_share_of_allocatable_small");
+    expect(diluted.verdict).toBe("fail");
+    const boundary = evaluateRevenueFuel({ recognised_units: 200, deferred_liability_units: 10, running_cost_units: 40, development_units: 40, survival_reserve_units: 40, owner_living_units: 30, cashout_units: 0 }) as any;
+    expect(boundary.checks.owner_share_of_allocatable_small).toBe(true);
+    expect(boundary.failed_checks).toEqual([]);
+    expect(boundary.verdict).toBe("pass");
+  });
+
   it("evaluate: garbage throws (negative / NaN / zero recognised / missing)", () => {
     const base = {
       recognised_units: 100, deferred_liability_units: 30, running_cost_units: 25,

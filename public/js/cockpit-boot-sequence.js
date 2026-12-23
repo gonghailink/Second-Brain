@@ -47,7 +47,7 @@
     overlay.className = "cockpit-boot-overlay";
     overlay.setAttribute("role", "status");
     overlay.setAttribute("aria-live", "polite");
-    overlay.style.cssText = "position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;" +
+    overlay.style.cssText = "position:absolute;inset:0;z-index:90;display:flex;flex-direction:column;" +
       "align-items:center;justify-content:center;gap:10px;pointer-events:none;" +
       "background:radial-gradient(ellipse at center,rgba(2,12,20,.55),rgba(2,12,20,.88));" +
       "font-family:ui-monospace,Menlo,monospace;color:var(--holo-cyan-pale);";

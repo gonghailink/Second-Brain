@@ -233,13 +233,13 @@
           "flex-direction:column;gap:8px;max-height:36%;overflow:auto;pointer-events:none"
         : "position:absolute;top:118px;bottom:76px;" + side + ":14px;width:" +
           cfg.glass_panels.width_px + "px;display:flex;flex-direction:column;" +
-          "justify-content:space-between;gap:12px;pointer-events:none";
+          "justify-content:space-between;gap:12px;z-index:40;pointer-events:none";
       panels.forEach(function (panel) {
         var el = glassPanel(panel, side);
         bodies[panel.id] = el.querySelector("[data-glass-body]");
         col.appendChild(el);
       });
-      wrap.appendChild(col);
+      room.appendChild(col); // z40 own layer, not trapped in z3 wings wrap
     }
     sideColumn(cfg.left_panels, "left");
     sideColumn(cfg.right_panels, "right");

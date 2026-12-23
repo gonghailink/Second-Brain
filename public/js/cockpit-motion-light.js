@@ -53,7 +53,7 @@
     toggle.className = "cockpit-motion-light-toggle";
     toggle.textContent = "光流";
     toggle.setAttribute("aria-label", "驾驶舱光流动效开关");
-    toggle.style.cssText = "position:fixed;right:12px;bottom:12px;z-index:2;" +
+    toggle.style.cssText = "position:fixed;right:12px;bottom:12px;z-index:45;" +
       "background:rgba(5,10,24,.72);color:var(--holo-cyan-pale);border:1px solid rgba(34,211,238,.45);" +
       "border-radius:999px;padding:4px 12px;font-size:12px;cursor:pointer";
     document.body.appendChild(toggle);

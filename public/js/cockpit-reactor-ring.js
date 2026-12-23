@@ -34,7 +34,7 @@
     var btn = doc.createElement("button");
     btn.type = "button"; btn.textContent = "🎙";
     btn.title = "Voice-drive reactor ring (local only)";
-    btn.style.cssText = "position:absolute;right:10px;bottom:10px;z-index:3;" +
+    btn.style.cssText = "position:absolute;right:10px;bottom:10px;z-index:45;" +
       "min-width:44px;min-height:44px;border-radius:50%;cursor:pointer;" +
       "background:rgba(8,20,32,.55);color:var(--holo-cyan);border:1px solid var(--holo-cyan);";
     host.appendChild(btn);

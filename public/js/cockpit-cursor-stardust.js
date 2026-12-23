@@ -39,7 +39,7 @@
     canvas.className = "cockpit-cursor-stardust";
     canvas.setAttribute("aria-hidden", "true");
     canvas.style.cssText = "position:fixed;inset:0;width:100%;height:100%;" +
-      "pointer-events:none;z-index:40";
+      "pointer-events:none;z-index:44";
     document.body.appendChild(canvas);
     var ctx = canvas.getContext("2d"), parts = [], raf = 0, last = 0;
     var px = -1, py = -1, pvx = 0, pvy = 0, lastMove = 0, running = true;

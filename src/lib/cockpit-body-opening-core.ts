@@ -43,7 +43,7 @@ export function planCockpitBodyOpening(opts: {
     height: fullscreenNav.fullscreen.height,
     edge_to_edge: fullscreenNav.fullscreen.edge_to_edge,
     nav_z_index: fullscreenNav.nav.z_index,
-    z_index: fullscreenNav.nav.z_index + 10,
+    z_index: fullscreenNav.nav.z_index + 20, // 80: above panel buttons 70, no tie
     backdrop_z_index: 0, column_z_index: 1,
     frame_z_index: 2, starmap_z_index: 1,
     position: "fixed" as const, inset: 0,

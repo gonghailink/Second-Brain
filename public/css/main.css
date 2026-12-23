@@ -5475,5 +5475,5 @@ body.cockpit-fullscreen-nav #topbar{min-height:56px;padding-left:10px;padding-ri
 [data-hierarchy-tier].hierarchy-settled{opacity:1;filter:brightness(var(--hierarchy-brightness,1))}
 [data-hierarchy-role="brain"]{z-index:2}
 [data-hierarchy-role="nav"]{z-index:60}
-[data-hierarchy-role="buttons"]{z-index:60}
+[data-hierarchy-role="buttons"]{z-index:70}
 @media (prefers-reduced-motion:reduce){[data-hierarchy-tier].hierarchy-enter{animation:none;opacity:1}}

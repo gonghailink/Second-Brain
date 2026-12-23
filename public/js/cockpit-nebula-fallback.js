@@ -205,7 +205,7 @@
     var chip = document.createElement("div");
     chip.className = "cockpit-nebula-fallback-label";
     chip.textContent = labelFor(kind, currentLocale());
-    chip.style.cssText = "position:absolute;left:12px;bottom:10px;z-index:4;" +
+    chip.style.cssText = "position:absolute;left:12px;bottom:10px;z-index:45;" +
       "pointer-events:none;font-size:12px;letter-spacing:.08em;" +
       "color:rgba(165,243,252,.92);text-shadow:0 1px 6px rgba(0,0,0,.8)";
     el.appendChild(chip);

@@ -63,3 +63,15 @@ describe("membership auto repo provision frontend", () => {
     expect(html.indexOf('id="cockpit-membership-repo"')).toBeGreaterThan(html.indexOf('id="cockpit-membership-storage"'));
   });
 });
+
+describe("repo provision capacity label exact (no rounding)", () => {
+  it("fmtBytes matches storage/package exact rule", () => {
+    const MB = 1024 * 1024, GB = 1024 * MB;
+    expect(client.fmtBytes(1025 * MB)).toBe("1025 MB");
+    expect(client.fmtBytes(300 * MB + 12345)).toBe(`${300 * MB + 12345} 字节`);
+    expect(client.fmtBytes(1.5 * GB)).toBe("1.5 GB");
+    expect(client.fmtBytes(4 * MB)).toBe("4 MB");
+    expect(client.fmtBytes(1.5)).toBe("未知");
+    expect(client.fmtBytes(null)).toBe("不限");
+  });
+});

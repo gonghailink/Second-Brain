@@ -41,12 +41,24 @@
   }
   function fmtBytes(n) {
     if (n == null) return "不限";
-    var v = Number(n);
-    if (!isFinite(v) || v < 0) return "未知";
-    if (v >= 1024 * 1024 * 1024) return (v / (1024 * 1024 * 1024)).toFixed(v % (1024 * 1024 * 1024) ? 1 : 0) + " GB";
-    if (v >= 1024 * 1024) return (v / (1024 * 1024)).toFixed(v % (1024 * 1024) ? 1 : 0) + " MB";
-    if (v >= 1024) return (v / 1024).toFixed(v % 1024 ? 1 : 0) + " KB";
-    return v + " B";
+    // Exact only, same rule as package page / numeric face /
+    // tier-config: quota is admin-settable (数值不写死), so an
+    // admin-retuned value must never be rounded away in the
+    // label (1025MB is "1025 MB", not "1.0 GB"; 300MB+12345B
+    // shows the exact byte count). Malformed counts (fraction,
+    // negative, unsafe integer, string) render 未知, never a
+    // fake capacity. 改数值不发版.
+    if (!Number.isSafeInteger(n) || n < 0) return "未知";
+    var gb = 1024 * 1024 * 1024;
+    var mb = 1024 * 1024;
+    if (n >= gb && (n * 10) % gb === 0) {
+      var v = n / gb;
+      return (Number.isInteger(v) ? v : v.toFixed(1)) + " GB";
+    }
+    if (n >= mb && n % mb === 0) return (n / mb) + " MB";
+    if (n >= 1024 && n % 1024 === 0) return (n / 1024) + " KB";
+    if (n >= 1024) return n + " 字节";
+    return n + " B";
   }
   function validateQuota(r) {
     if (!r || r.ok !== true || !TIER_ZH[r.tier]) throw new Error("bad_storage_quota_response");

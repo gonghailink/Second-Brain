@@ -61,3 +61,37 @@ describe("membership storage capacity frontend", () => {
     expect(client.fmtBytes(512)).toBe("512 B");
   });
 });
+
+describe("storage capacity label exact (admin-set values, no rounding)", () => {
+  it("fmtBytes never rounds admin-set quota/used/remaining away", () => {
+    const MB = 1024 * 1024, GB = 1024 * MB;
+    // Same exact rule as package page / numeric face / tier-config:
+    // 0.1GB steps short, whole MB short, whole KB short, else exact bytes.
+    expect(client.fmtBytes(1025 * MB)).toBe("1025 MB"); // not "1.0 GB"
+    expect(client.fmtBytes(300 * MB + 12345)).toBe(`${300 * MB + 12345} 字节`);
+    expect(client.fmtBytes(1.5 * GB)).toBe("1.5 GB");
+    expect(client.fmtBytes(1536 * 1024)).toBe("1536 KB"); // not rounded "1.5 MB"
+    expect(client.fmtBytes(1500000)).toBe("1500000 字节");
+    expect(client.fmtBytes(4 * MB)).toBe("4 MB");
+    expect(client.fmtBytes(0)).toBe("0 B");
+    expect(client.fmtBytes(null)).toBe("不限");
+    // Malformed byte counts never render as a fake capacity.
+    expect(client.fmtBytes(1.5)).toBe("未知");
+    expect(client.fmtBytes(-1)).toBe("未知");
+    expect(client.fmtBytes(Number.MAX_SAFE_INTEGER + 1)).toBe("未知");
+    expect(client.fmtBytes("1048576")).toBe("未知");
+  });
+
+  it("admin-retuned non-round quota renders exact, no release needed", () => {
+    const MB = 1024 * 1024;
+    const tuned = { ...free, tier: "expanded", quota_bytes: 1025 * MB,
+      logical_quota_bytes: 1025 * MB, allocation: "pooled_logical",
+      used_bytes: 300 * MB + 12345, remaining_bytes: 725 * MB - 12345,
+      usage_ratio: 0.29, max_repo_count: Math.ceil((1025 * MB) / (32 * MB)),
+      upgrade_available: false, config_source: "stored", config_version: 3 };
+    const html = client.renderQuota(client.validateQuota(tuned));
+    expect(html).toContain(`${300 * MB + 12345} 字节 / 1025 MB`);
+    expect(html).toContain(`剩余 ${725 * MB - 12345} 字节`);
+    expect(html).not.toContain("1.0 GB");
+  });
+});

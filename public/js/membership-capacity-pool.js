@@ -296,6 +296,14 @@
     if(wantRatio===null?r.overage_income_coverage_ratio!==null:typeof r.overage_income_coverage_ratio!=="number"||Math.abs(r.overage_income_coverage_ratio-wantRatio)>1e-9)bad();
     if(wantShort===null?r.overage_income_shortfall_cents_per_month!==null:typeof r.overage_income_shortfall_cents_per_month!=="number"||Math.abs(r.overage_income_shortfall_cents_per_month-wantShort)>1e-9)bad();
     if(wantSurplus===null?r.overage_income_surplus_cents_per_month!==null:typeof r.overage_income_surplus_cents_per_month!=="number"||Math.abs(r.overage_income_surplus_cents_per_month-wantSurplus)>1e-9)bad();
+    // Income burden (cost share / signed net / break-even) was
+    // backend-only: tampered or missing values rendered as if
+    // true. Pin exact vs revenue+cost, nulls honest.
+    var wantShareRev=r.monthly_revenue_cents===null||r.monthly_revenue_cents===0?null:wantCost/r.monthly_revenue_cents;
+    var wantNet=r.monthly_revenue_cents===null?null:r.monthly_revenue_cents-wantCost;
+    if(wantShareRev===null?r.overage_cost_share_of_revenue!==null:typeof r.overage_cost_share_of_revenue!=="number"||Math.abs(r.overage_cost_share_of_revenue-wantShareRev)>1e-9)bad();
+    if(wantNet===null?(r.overage_income_net_cents_per_month!==null||r.overage_income_net_cents_per_year!==null):typeof r.overage_income_net_cents_per_month!=="number"||Math.abs(r.overage_income_net_cents_per_month-wantNet)>1e-9||typeof r.overage_income_net_cents_per_year!=="number"||Math.abs(r.overage_income_net_cents_per_year-wantNet*12)>1e-9)bad();
+    if(r.overage_break_even_monthly_revenue_cents!==Math.ceil(wantCost))bad();
     if(!int0(r.pool_repo_cap_bytes)||r.pool_repo_cap_bytes===0)bad();
     if(!int0(r.largest_repo_bytes)||r.largest_repo_bytes>r.pool_repo_cap_bytes||
        (r.repo_count===0&&r.largest_repo_bytes!==0)||(r.used_bytes===0&&r.largest_repo_bytes!==0)||
@@ -332,7 +340,7 @@
       ["未过预警线",r.warn_legs_remaining_count===0?"无（已过3/3腿）":r.warn_legs_remaining.map(function(l){return {pool:"空间",ops:"今日操作",repos:"仓数量"}[l];}).join("、")+"（已过"+r.warn_legs_past_count+"/3腿 · 最近预警"+({pool:"空间",ops:"今日操作",repos:"仓数量"})[r.warn_closest_leg]+"距预警线占预算"+(r.warn_closest_headroom_share*100).toFixed(1)+"%）"],
       ["超额",mb(r.overage_bytes)+" · "+r.paid_coverage_summary_zh],
       ["超额成本",r.overage_cost_summary_zh+"（储存"+r.overage_storage_cents_per_gb_month+"美分/GB·月"+(r.overage_storage_cents_per_gb_month_configured?"管理员设置":"默认")+" · 操作"+r.overage_ops_cents_per_thousand+"美分/千次"+(r.overage_ops_cents_per_thousand_configured?"管理员设置":"默认")+"）"],
-      ["收入覆盖",r.overage_income_coverage_summary_zh+(r.monthly_revenue_cents===null?"":"（月收入"+r.monthly_revenue_cents+"美分"+(r.overage_income_coverage_ratio===null?"":" · 覆盖"+(r.overage_income_coverage_ratio*100).toFixed(1)+"%")+"）")],
+      ["收入覆盖",r.overage_income_coverage_summary_zh+(r.monthly_revenue_cents===null?"":"（月收入"+r.monthly_revenue_cents+"美分"+(r.overage_income_coverage_ratio===null?"":" · 覆盖"+(r.overage_income_coverage_ratio*100).toFixed(1)+"%")+"）")+" · 超额成本占月收入"+(r.overage_cost_share_of_revenue===null?"—":(r.overage_cost_share_of_revenue*100).toFixed(1)+"%")+" · 每月净额"+(r.overage_income_net_cents_per_month===null?"未知":r.overage_income_net_cents_per_month.toFixed(1)+"美分（每年"+r.overage_income_net_cents_per_year.toFixed(1)+"美分）")+" · 盈亏平衡月收入"+r.overage_break_even_monthly_revenue_cents+"美分"],
       ["逻辑承诺",r.logical_committed_bytes===null?"待接线":gb(r.logical_committed_bytes)],
       ["超订倍数",r.oversubscription_ratio===null?"待接线":r.oversubscription_ratio.toFixed(1)+"x（逻辑/物理·池化复用）"],
       ["仓数量",r.repo_count+" / "+r.pool_max_repos+(r.pool_max_repos_configured?"（管理员设置）":"（默认）")+"（免费仓 "+t.free+" · 付费仓 "+t.expanded+" · 管理员仓 "+t.admin+"）"],

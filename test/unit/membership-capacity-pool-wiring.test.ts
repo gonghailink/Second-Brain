@@ -1138,3 +1138,25 @@ describe("capacity pool warn threshold wiring", () => {
     ]) expect(() => client.validateCapacityPool(bad)).toThrow();
   });
 });
+describe("capacity pool income burden frontend pin (price=null)", () => {
+  it("burden fields tamper/missing fail-closed, rendered", () => {
+    const repos = Array.from({ length: 6 }, () => ({ tier: "expanded", usedBytes: 32 * 1024 * 1024 }));
+    const plan: any = meterCapacityPool({ repos, opsUsedToday: 2000, monthlyRevenueCents: 100 } as any);
+    const html = client.renderCapacityPool(plan);
+    expect(html).toContain("超额成本占月收入");
+    expect(html).toContain("每月净额");
+    expect(html).toContain("盈亏平衡月收入");
+    for (const bad of [
+      { ...plan, overage_cost_share_of_revenue: 0 },
+      { ...plan, overage_cost_share_of_revenue: null },
+      { ...plan, overage_income_net_cents_per_month: 99999 },
+      { ...plan, overage_income_net_cents_per_year: 0 },
+      { ...plan, overage_break_even_monthly_revenue_cents: 0 },
+      { ...plan, overage_break_even_monthly_revenue_cents: undefined },
+    ]) expect(() => client.validateCapacityPool(bad)).toThrow();
+    const unknown: any = meterCapacityPool({ repos, opsUsedToday: 2000 });
+    expect(client.renderCapacityPool(unknown)).toContain("盈亏平衡月收入");
+    expect(() => client.validateCapacityPool({ ...unknown, overage_income_net_cents_per_month: 0 })).toThrow();
+    expect(plan.price).toBeNull();
+  });
+});

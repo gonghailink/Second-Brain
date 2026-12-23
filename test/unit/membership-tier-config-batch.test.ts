@@ -256,3 +256,38 @@ describe("数值配置批量预览涉及档位", () => {
     expect(p.summary_zh).toContain("涉及2档");
   });
 });
+
+describe("数值配置批量预览月价触碰", () => {
+  it("preview names price vs quota changes, summary never claims 价格未定 when setting prices", () => {
+    const pv = planTierConfigBatchPreview(defaultTierConfig(), {
+      ...base,
+      changes: [
+        { field: "entry:monthly_cents", value: 1200 },
+        { field: "medium:iot_device_quota", value: 8 },
+        { field: "advanced:monthly_cents", value: 6000 },
+      ],
+    });
+    expect(pv.ok).toBe(true);
+    if (!pv.ok) return;
+    const p: any = pv.preview;
+    expect(p.price_change_count).toBe(2);
+    expect(p.quota_change_count).toBe(1);
+    expect(p.touches_price).toBe(true);
+    expect(p.price_fields).toEqual(["entry:monthly_cents", "advanced:monthly_cents"]);
+    expect(p.summary_zh).toContain("含月价2项");
+    expect(p.summary_zh).not.toContain("价格未定");
+    expect(p.price).toBeNull();
+    expect(p.sellable).toBe(0);
+  });
+  it("quota-only preview says no price change", () => {
+    const pv = planTierConfigBatchPreview(defaultTierConfig(), base);
+    expect(pv.ok).toBe(true);
+    if (!pv.ok) return;
+    const p: any = pv.preview;
+    expect(p.price_change_count).toBe(0);
+    expect(p.quota_change_count).toBe(2);
+    expect(p.touches_price).toBe(false);
+    expect(p.price_fields).toEqual([]);
+    expect(p.summary_zh).toContain("不含月价变动");
+  });
+});

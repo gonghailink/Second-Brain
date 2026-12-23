@@ -397,3 +397,24 @@ describe("数值配置批量预览相对变化中文", () => {
     expect(h.saves).toHaveLength(0);
   });
 });
+
+describe("数值配置批量预览月价触碰中文", () => {
+  it("admin preview receipt names price changes, never 价格未定 while setting prices", async () => {
+    const h = harness();
+    const b: any = await (await handleTierConfigAdminRoute(req({
+      changes: [
+        { field: "entry:monthly_cents", value: 1200 },
+        { field: "medium:iot_device_quota", value: 8 },
+      ],
+      reason: "运营批量调数值", expected_version: 0, preview: true,
+    }), admin, h.deps)).json();
+    expect(b.preview.price_change_count).toBe(1);
+    expect(b.preview.quota_change_count).toBe(1);
+    expect(b.preview.touches_price).toBe(true);
+    expect(b.preview.summary_zh).toContain("含月价1项");
+    expect(b.preview.summary_zh).not.toContain("价格未定");
+    expect(b.price).toBeNull();
+    expect(b.sellable).toBe(0);
+    expect(h.saves).toHaveLength(0);
+  });
+});

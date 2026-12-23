@@ -212,6 +212,8 @@ function previewZh(
     set_count: number;
     clear_count: number;
     order_adjusted?: boolean; moved_count?: number;
+    price_change_count?: number; quota_change_count?: number;
+    touches_price?: boolean;
   },
 ) {
   const changes = preview.changes.map((c, i) => ({
@@ -243,7 +245,10 @@ function previewZh(
     // Core summary names the auto-adjustment but this receipt
     // overwrites it; repeat it here or the admin never sees
     // their typed order was rearranged into safe order.
-    summary_zh: `批量预览${changes.length}项（${direction_zh}，未生效，未保存）${preview.order_adjusted ? `，顺序已自动调整为安全顺序（${preview.moved_count ?? 0}项位置变化）` : ""}：${changes.map((c) => c.summary_zh).join("；")}；确认无误后提交生效，改数值不发版，价格未定不开售`,
+    // Price-touch naming survives into this receipt too: the
+    // core summary is overwritten here, so without this the
+    // admin setting prices still reads 价格未定 (批量预览月价触碰).
+    summary_zh: `批量预览${changes.length}项（${direction_zh}，未生效，未保存）${preview.order_adjusted ? `，顺序已自动调整为安全顺序（${preview.moved_count ?? 0}项位置变化）` : ""}：${changes.map((c) => c.summary_zh).join("；")}；确认无误后提交生效，改数值不发版，${preview.touches_price ? `含月价${preview.price_change_count ?? 0}项、配额${preview.quota_change_count ?? 0}项，月价数值设定后仍未开售` : "不含月价变动，价格未定不开售"}`,
   };
 }
 // Batch apply receipt in Chinese listing every applied change

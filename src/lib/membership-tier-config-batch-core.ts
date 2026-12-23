@@ -177,6 +177,19 @@ export function planTierConfigBatchPreview(
   }
   const touched_tiers = TIER_ORDER.filter((t) => t in tier_change_counts);
   const untouched_tiers = TIER_ORDER.filter((t) => !(t in tier_change_counts));
+  // Price vs quota split: a batch that sets monthly_cents is a
+  // pricing retune buried among quota rows, and the old summary
+  // still claimed 价格未定 while the admin was setting prices.
+  // Name it machine-side and in the summary; setting a price
+  // value never opens sale (price=null, sellable=0 unchanged).
+  const price_fields = changes
+    .filter((c) => c.field.endsWith(":monthly_cents")).map((c) => c.field);
+  const price_change_count = price_fields.length;
+  const quota_change_count = changes.length - price_change_count;
+  const touches_price = price_change_count > 0;
+  const price_zh = touches_price
+    ? `含月价${price_change_count}项、配额${quota_change_count}项，月价数值设定后仍未开售`
+    : "不含月价变动，价格未定不开售";
   return {
     ok: true as const,
     preview: {
@@ -193,9 +206,13 @@ export function planTierConfigBatchPreview(
       touched_tier_count: touched_tiers.length,
       untouched_tiers,
       tier_change_counts,
+      price_change_count,
+      quota_change_count,
+      touches_price,
+      price_fields,
       from_version: config.version,
       to_version: r.config.version,
-      summary_zh: `批量修改${changes.length}项数值，涉及${touched_tiers.length}档（${direction_zh}）${order_adjusted ? "（顺序已自动调整为安全顺序）" : ""}，确认后生效不发版；价格未定不开售`,
+      summary_zh: `批量修改${changes.length}项数值，涉及${touched_tiers.length}档（${direction_zh}）${order_adjusted ? "（顺序已自动调整为安全顺序）" : ""}，确认后生效不发版；${price_zh}`,
       price: null,
       purchasable: false,
       sellable: 0 as const,

@@ -223,6 +223,16 @@ describe("all development acceptance 全部开发验收 (price=null)", () => {
     expect(()=>client.validateAllDevelopmentAcceptance(countLie)).toThrow();
     const passLie={...r,direct_only_summary:{...r.direct_only_summary,books:r.direct_only_summary.books.map((x:any,i:number)=>i===0?{...x,checks_all_pass:false}:x)}};
     expect(()=>client.validateAllDevelopmentAcceptance(passLie)).toThrow();
+    // direct books check-count totals: 9+8+9=26, all passed, summary derived not hand-claimed
+    expect(r.direct_only_summary.books.map((x:any)=>x.checks_passed_count)).toEqual([9,8,9]);
+    expect(r.direct_only_summary.check_count_total).toBe(26);
+    expect(r.direct_only_summary.checks_passed_total).toBe(26);
+    expect(r.direct_only_summary.checks_all_pass).toBe(true);
+    expect(rendered).toContain("三账核26项全过");
+    const totalLie={...r,direct_only_summary:{...r.direct_only_summary,check_count_total:25}};
+    expect(()=>client.validateAllDevelopmentAcceptance(totalLie)).toThrow();
+    const passedLie={...r,direct_only_summary:{...r.direct_only_summary,checks_passed_total:25}};
+    expect(()=>client.validateAllDevelopmentAcceptance(passedLie)).toThrow();
     for(const bk of r.direct_only_summary.books){expect(bk.agent_share_units).toBe(0);expect(bk.cashout_units).toBe(0);expect(bk.platform_net_units).toBeGreaterThan(0);expect(Math.abs(bk.running_cost_units+bk.development_units+bk.survival_reserve_units+bk.owner_living_units-bk.platform_net_units)).toBeLessThan(2e-3);}
     expect(rendered).toContain("直营无代理");
     expect(rendered).toContain("候选份额未定版");

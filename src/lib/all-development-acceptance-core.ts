@@ -144,6 +144,7 @@ function allocationBucketsDirectOnly() {
     // order, payload must show how many checks each book passed.
     check_count: checkResults.length,
     checks_all_pass: checkResults.every((c) => c.pass === true),
+    checks_passed_count: checkResults.filter((c) => c.pass === true).length,
     // Actual shares of platform net, derived from the book's own
     // units (never hand-claimed): candidate 40/30/20/10/0 today.
     actual_shares_of_platform_net: {
@@ -216,6 +217,11 @@ function allocationBucketsDirectOnly() {
         no_deferred_books: books.filter((b: any) => b.deferred_reserved_units === 0).length,
         total_books: books.length,
       },
+      // Check-count totals derived from the books themselves:
+      // 9+8+9=26 today, never hand-claimed in the summary.
+      check_count_total: books.reduce((n: number, b: any) => n + b.check_count, 0),
+      checks_passed_total: books.reduce((n: number, b: any) => n + b.checks_passed_count, 0),
+      checks_all_pass: books.every((b: any) => b.checks_all_pass === true),
       books,
     },
   };

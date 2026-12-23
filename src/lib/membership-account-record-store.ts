@@ -243,3 +243,19 @@ export async function recordMembershipCancel(
   if (!move.ok) return move;
   return { ok: true as const, duplicate: move.duplicate, price: null };
 }
+
+// Data-pack expiry reclaim record: kind "switch" (the pack
+// switch closes), never "data_pack" — distinct data_pack rows
+// are the chosen-source count, a reclaim row there would
+// inflate it. Deterministic detail makes repeats duplicate.
+export async function recordDataPackReclaim(
+  db: LedgerDb,
+  input: { accountId: string; detailZh: string; at: string },
+) {
+  const opened = await ensureRegistered(db, input.accountId, input.at);
+  if (!opened.ok) return opened;
+  return appendAccountRecordEvent(db, {
+    accountId: input.accountId, kind: "switch",
+    at: input.at, detailZh: input.detailZh,
+  });
+}

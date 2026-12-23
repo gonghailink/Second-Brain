@@ -1,0 +1,95 @@
+// Data-pack expiry reclaim (数据包到期回收执法 2026-12-23):
+// can_use already denied an expired grant, but nothing ever
+// reclaimed it — no revoke row on the entitlement ledger, no
+// account-ledger record, no notice to the owner; the pack just
+// silently stopped working. This plans the reclaim from the
+// same entitlement truth (latest row per data_pack:<key>
+// feature, insertion order): only a latest grant whose expiry
+// has passed reclaims. Active, already-revoked, malformed or
+// non-pack rows never do. Deterministic notification id per
+// (pack, expiry) makes the write idempotent and gives the
+// notification ack ledger real read state; a renewal moves
+// expiry, so a later reclaim is a fresh id. price=null,
+// sellable=0: reclaim + notify only, no charge, no auto-renew.
+import {
+  dataPackFeature,
+  dataPackGrantVerdict,
+  packKeyOfSku,
+} from "./membership-data-pack-grant-core";
+
+export type DataPackReclaimPlan = {
+  pack: string;
+  feature: string;
+  expires_at: number;
+  order_id: string | null;
+  notification_id: string;
+  summary_zh: string;
+  ledger_detail_zh: string;
+};
+
+export function planDataPackReclaims(
+  rows: Array<Record<string, unknown>>,
+  nowMs: number,
+): DataPackReclaimPlan[] {
+  if (!Array.isArray(rows) || !Number.isFinite(nowMs) || nowMs <= 0)
+    return [];
+  const latest = new Map<string, Record<string, unknown>>();
+  for (const row of rows) {
+    if (!row || typeof row !== "object") continue;
+    const feature = row.feature;
+    if (typeof feature !== "string" || !feature.startsWith("data_pack:"))
+      continue;
+    const pack = feature.slice("data_pack:".length);
+    if (!packKeyOfSku("pack:" + pack)) continue;
+    latest.set(pack, row);
+  }
+  const plans: DataPackReclaimPlan[] = [];
+  for (const [pack, row] of latest) {
+    const v = dataPackGrantVerdict(row, nowMs);
+    if (v.state !== "expired" || v.expires_at === null) continue;
+    const expiresIso = new Date(v.expires_at).toISOString();
+    plans.push({
+      pack,
+      feature: dataPackFeature(pack),
+      expires_at: v.expires_at,
+      order_id: typeof row.order_id === "string" && row.order_id
+        ? row.order_id : null,
+      notification_id: `data-pack-reclaimed:${pack}:${v.expires_at}`,
+      summary_zh: `数据包「${pack}」已到期回收（到期 ${expiresIso.slice(0, 10)}），续购可恢复`,
+      ledger_detail_zh: `数据包到期回收·${pack}·到期${expiresIso}`,
+    });
+  }
+  return plans.sort((a, b) => a.expires_at - b.expires_at);
+}
+
+/** Notification item for a reclaim revoke row already on the
+ * entitlement ledger (source data_pack_expired_reclaim), so the
+ * notice survives the sweep that wrote it. Null for any other
+ * row — never an invented notice. */
+export function dataPackReclaimNotice(
+  payload: Record<string, unknown>,
+  createdAt: number,
+) {
+  if (payload.source !== "data_pack_expired_reclaim" ||
+      payload.action !== "revoke" ||
+      typeof payload.notification_id !== "string" ||
+      typeof payload.pack !== "string" ||
+      !packKeyOfSku("pack:" + payload.pack) ||
+      typeof payload.reclaimed_expires_at !== "number" ||
+      !Number.isFinite(payload.reclaimed_expires_at))
+    return null;
+  const pack = payload.pack;
+  const expiresIso = new Date(payload.reclaimed_expires_at).toISOString();
+  return {
+    id: payload.notification_id,
+    entry_id: null,
+    actor_id: "system",
+    event: "membership_data_pack_reclaimed",
+    created_at: createdAt,
+    pack,
+    feature: dataPackFeature(pack),
+    expires_at: payload.reclaimed_expires_at,
+    summary_zh: `数据包「${pack}」已到期回收（到期 ${expiresIso.slice(0, 10)}），续购可恢复`,
+    price: null,
+  };
+}

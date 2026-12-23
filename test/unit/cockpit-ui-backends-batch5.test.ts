@@ -93,9 +93,11 @@ describe("cockpit UI backends batch5 (UI注入五)", () => {
     expect(un.unread).toBe(2);
     expect(un.since).toBe(123);
     expect(un.read_state).toBe("ack_ledger");
-    expect(calls[1].sql).toContain("NOT EXISTS");
-    expect(calls[1].sql).toContain("notification_ack");
-    expect(calls[1].binds).toEqual(["usr-m", "usr-m", 123, "usr-m"]);
+    const unreadCall = calls.find((c) =>
+      c.sql.includes("COUNT(*)") && c.sql.includes("entry_events"))!;
+    expect(unreadCall.sql).toContain("NOT EXISTS");
+    expect(unreadCall.sql).toContain("notification_ack");
+    expect(unreadCall.binds).toEqual(["usr-m", "usr-m", 123, "usr-m"]);
   });
 
   it("sovereignty export is own metadata only, admin cannot read others raw", async () => {

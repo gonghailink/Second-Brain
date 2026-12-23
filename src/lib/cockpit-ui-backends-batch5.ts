@@ -17,6 +17,11 @@ import { evaluateDataFreshness } from "./data-freshness-core";
 import { evaluateDataRhythm, DATA_RHYTHM_WINDOW_DAYS } from "./data-rhythm-core";
 import { deriveRenewalReminder } from "./membership-renewal-reminder-core";
 import type { AccountRecordEvent } from "./membership-account-record-core";
+import {
+  planDataPackReclaims,
+  dataPackReclaimNotice,
+} from "./membership-data-pack-reclaim-core";
+import { recordDataPackReclaim } from "./membership-account-record-store";
 
 type Ctx = { session: CockpitSession };
 
@@ -63,6 +68,91 @@ export function buildCockpitBackendsBatch5(env: Env): UiBackends {
       return { ...reminder, read: !!ack };
     } catch {
       return null;
+    }
+  };
+  // Data-pack expiry reclaim (数据包到期回收执法): can_use denied
+  // an expired pack but nothing reclaimed it — no revoke row, no
+  // account record, no owner notice. Notification read sweeps
+  // the owner's own entitlement ledger (same auto-expire-on-read
+  // road as my_orders): each latest expired grant gets ONE
+  // revoke row (guarded INSERT, deterministic notification_id),
+  // one account-ledger switch row, and a notice item whose ack
+  // read state rides the same notification_ack ledger. Broken /
+  // absent tables: no reclaim, no invented notice, inbox serves.
+  const dataPackReclaimNotices = async (userId: string) => {
+    try {
+      const { results } = await db
+        .prepare(
+          `SELECT id, payload, created_at FROM admin_events
+            WHERE target_user_id = ?
+              AND event = 'membership_entitlement_set'
+              AND CASE WHEN json_valid(payload)
+                       THEN json_extract(payload, '$.feature') END
+                  LIKE 'data_pack:%'
+            ORDER BY created_at ASC, rowid ASC LIMIT 5000`,
+        )
+        .bind(userId)
+        .all<{ id: string; payload: string; created_at: number }>();
+      const rows = results ?? [];
+      const parse = (raw: string): Record<string, unknown> => {
+        try {
+          const v = JSON.parse(raw) as unknown;
+          return v && typeof v === "object" && !Array.isArray(v)
+            ? (v as Record<string, unknown>) : {};
+        } catch { return {}; }
+      };
+      const now = Date.now();
+      const plans = planDataPackReclaims(
+        rows.map((r: { payload: string }) => parse(r.payload)), now);
+      for (const plan of plans) {
+        const payload = {
+          feature: plan.feature, action: "revoke", expires_at: null,
+          quota: null, source: "data_pack_expired_reclaim",
+          pack: plan.pack, order_id: plan.order_id,
+          reclaimed_expires_at: plan.expires_at,
+          notification_id: plan.notification_id, price: null,
+        };
+        await db
+          .prepare(
+            `INSERT INTO admin_events
+               (id, actor_id, target_user_id, workspace_id, event, payload, created_at)
+             SELECT ?, 'system', ?, '', 'membership_entitlement_set', ?, ?
+              WHERE NOT EXISTS (
+                SELECT 1 FROM admin_events
+                 WHERE target_user_id = ?
+                   AND event = 'membership_entitlement_set'
+                   AND CASE WHEN json_valid(payload)
+                            THEN json_extract(payload, '$.notification_id') END = ?)`,
+          )
+          .bind(crypto.randomUUID(), userId, JSON.stringify(payload), now,
+            userId, plan.notification_id)
+          .run();
+        await recordDataPackReclaim(db, {
+          accountId: userId, detailZh: plan.ledger_detail_zh,
+          at: new Date(now).toISOString(),
+        }).catch(() => null);
+        rows.push({
+          id: plan.notification_id,
+          payload: JSON.stringify(payload), created_at: now,
+        });
+      }
+      const notices = [];
+      for (const r of rows) {
+        const notice = dataPackReclaimNotice(parse(r.payload), r.created_at);
+        if (!notice) continue;
+        const ack = await db
+          .prepare(
+            `SELECT 1 AS n FROM admin_events
+              WHERE actor_id = ? AND event = 'notification_ack'
+                AND json_extract(payload, '$.ack_event_id') = ? LIMIT 1`,
+          )
+          .bind(userId, notice.id)
+          .first<{ n: number }>();
+        notices.push({ ...notice, read: !!ack });
+      }
+      return notices;
+    } catch {
+      return [];
     }
   };
   return {
@@ -344,9 +434,11 @@ export function buildCockpitBackendsBatch5(env: Env): UiBackends {
             read_flag: number;
           }>();
         const reminder = await renewalReminder(session.userId);
+        const reclaimNotices = await dataPackReclaimNotices(session.userId);
         return {
           inbox: [
             ...(reminder ? [reminder] : []),
+            ...reclaimNotices,
             ...results.map(({ read_flag, ...row }) => ({
               ...row,
               read: read_flag === 1,
@@ -380,8 +472,10 @@ export function buildCockpitBackendsBatch5(env: Env): UiBackends {
           .bind(session.userId, session.userId, since, session.userId)
           .first<{ n: number }>();
         const reminder = await renewalReminder(session.userId);
+        const reclaimNotices = await dataPackReclaimNotices(session.userId);
         return {
-          unread: (row?.n ?? 0) + (reminder && !reminder.read ? 1 : 0),
+          unread: (row?.n ?? 0) + (reminder && !reminder.read ? 1 : 0)
+            + reclaimNotices.filter((n) => !n.read).length,
           since,
           read_state: "ack_ledger",
           scope: "session_workspaces",

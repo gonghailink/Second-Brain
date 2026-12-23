@@ -70,6 +70,7 @@ import { planCockpitGestureIntentFace } from "./cockpit-gesture-intent-core";
 import { planCockpitResponsiveAcceptance } from "./cockpit-responsive-acceptance-core";
 import { planCockpitAiAgentIntentFace } from "./cockpit-ai-agent-intent-core";
 import { planCockpitEyeIntentFace } from "./cockpit-eye-intent-core";
+import { planCockpitUiLanguageFace } from "./cockpit-ui-language-core";
 import {
   DOCUMENT_CREATION_ADVANCED_FEATURE, planDocumentCreation,
 } from "./membership-document-creation-core";
@@ -2080,6 +2081,10 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
       cockpit_eye_intent_face: async (...args: unknown[]) => {
         ctxOf(args);
         return planCockpitEyeIntentFace();
+      },
+      cockpit_ui_language: async (...args: unknown[]) => {
+        ctxOf(args);
+        return planCockpitUiLanguageFace(str(args[0], 16) || undefined);
       },
 
       // Marketing copy face （营销文案创作）: advanced switch

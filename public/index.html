@@ -1263,7 +1263,7 @@
             <div class="theme-toggle" id="locale-toggle">
               <button data-locale-val="en" onclick="setLocale('en')" title="English" data-i18n="menu.localeEn" data-i18n-attr="title"><span data-i18n="menu.localeEn">English</span></button>
               <button data-locale-val="it" onclick="setLocale('it')" title="Italian" data-i18n="menu.localeIt" data-i18n-attr="title"><span data-i18n="menu.localeIt">Italian</span></button>
-              <button data-locale-val="zh" onclick="setLocale('zh')" title="中文" data-i18n="menu.localeZh" data-i18n-attr="title"><span data-i18n="menu.localeZh">中文</span></button>
+              <button data-locale-val="zh" onclick="setLocale('zh')" title="中文" data-i18n="menu.localeZh" data-i18n-attr="title"><span data-i18n="menu.localeZh">中文</span></button><button data-locale-val="ja" onclick="setLocale('ja')" title="日本語"><span>日本語</span></button><button data-locale-val="ko" onclick="setLocale('ko')" title="한국어"><span>한국어</span></button><button data-locale-val="de" onclick="setLocale('de')" title="Deutsch"><span>Deutsch</span></button><button data-locale-val="fr" onclick="setLocale('fr')" title="Français"><span>Français</span></button><button data-locale-val="es" onclick="setLocale('es')" title="Español"><span>Español</span></button><button data-locale-val="pt" onclick="setLocale('pt')" title="Português"><span>Português</span></button><button data-locale-val="nl" onclick="setLocale('nl')" title="Nederlands"><span>Nederlands</span></button><button data-locale-val="sv" onclick="setLocale('sv')" title="Svenska"><span>Svenska</span></button><button data-locale-val="pl" onclick="setLocale('pl')" title="Polski"><span>Polski</span></button>
             </div>
           </div>
           <div class="theme-row">
@@ -1314,6 +1314,13 @@
         </div>
         <p class="digest-note settings-row-error" id="setting-trash-retention-error" hidden></p>
         <p class="digest-note settings-row-note" data-i18n="settingsPanel.retentionHelp">Until then, you can bring a forgotten memory back. Shortening this removes older ones at the next daily cleanup.</p>
+        <div class="team-open-row" id="setting-ui-language-row">
+          <i class="ti ti-language"></i>
+          <span data-i18n="menu.language">Language</span>
+          <span class="team-select-wrap"><select class="team-select" id="setting-ui-language" onchange="setLocale(this.value)">
+            <option value="en" selected>English</option><option value="zh">中文</option><option value="ja">日本語</option><option value="ko">한국어</option><option value="de">Deutsch</option><option value="fr">Français</option><option value="es">Español</option><option value="it">Italiano</option><option value="pt">Português</option><option value="nl">Nederlands</option><option value="sv">Svenska</option><option value="pl">Polski</option>
+          </select><i class="ti ti-chevron-down"></i></span>
+        </div>
         <div class="team-open-row">
           <i class="ti ti-history"></i>
           <span data-i18n="settingsPanel.keepLabel">How many changes are kept per memory</span>

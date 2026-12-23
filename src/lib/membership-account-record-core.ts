@@ -488,6 +488,13 @@ export function queryAccountRecord(
   const integrity = verifyAccountLedger(ledger, input.accountId);
   if (!integrity.ok) return { ok: false as const, reason: "ledger_broken" };
   const events = ledger.filter((e) => e.account_id === input.accountId);
+  // A never-registered account has no rows: verify passes it
+  // as an empty chain (append needs that to open the account),
+  // but a query must refuse it by name — deriving a summary
+  // read events[0].at and threw, and inventing a free-tier
+  // record for an account that does not exist would be worse.
+  if (events.length === 0)
+    return { ok: false as const, reason: "unknown_account" };
   // Query clock must not precede the ledger: state derives
   // from every stored row, so a now earlier than the last
   // row (clock skew / stale caller) read future rows as

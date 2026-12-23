@@ -29,6 +29,23 @@ const SRC = [
 /** The controls whose appearance IS the reveal. All three ship hidden. */
 const LAYER_CONTROLS = ["home-layer-wrap", "layer-filter-wrap", "recall-layer-wrap"];
 
+/** A canvas 2d context that absorbs every draw call the cockpit layers make. */
+function makeCanvasCtx() {
+  return new Proxy(
+    {},
+    {
+      get: (_target, prop) => {
+        if (prop === "measureText") return () => ({ width: 0 });
+        if (prop === "createLinearGradient" || prop === "createRadialGradient")
+          return () => ({ addColorStop() {} });
+        if (prop === "getImageData") return () => ({ data: new Uint8ClampedArray(4) });
+        return () => {};
+      },
+      set: () => true,
+    },
+  );
+}
+
 function makeEl(id: string) {
   const el: any = {
     id,
@@ -46,12 +63,15 @@ function makeEl(id: string) {
     getAttribute: () => null,
     hasAttribute: () => false,
     appendChild() {},
+    insertBefore() {},
     remove() {},
     focus() {},
     closest: () => null,
     querySelector: () => null,
     querySelectorAll: () => [],
     dataset: {},
+    ownerDocument: { createElement: (tag: string) => makeEl(tag) },
+    getContext: () => makeCanvasCtx(),
     offsetHeight: 0,
     scrollHeight: 0,
   };
@@ -127,11 +147,22 @@ function setup() {
     clearTimeout,
     setInterval: () => 0,
     clearInterval: () => {},
-    requestAnimationFrame: (fn: () => void) => { fn(); return 0; },
+    // Never invoke: cockpit layers re-schedule themselves every frame, so a
+    // synchronous rAF recurses forever once their canvas actually draws.
+    requestAnimationFrame: () => 0,
+    cancelAnimationFrame: () => {},
     alert: () => {},
     confirm: () => { throw new Error("confirm() must not be used"); },
     module: undefined,
     exports: undefined,
+    addEventListener() {},
+    removeEventListener() {},
+    Response,
+    getComputedStyle: () => ({
+      position: "static",
+      display: "block",
+      getPropertyValue: () => "",
+    }),
   };
   ctx.window = ctx;
   ctx.window.matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {} });

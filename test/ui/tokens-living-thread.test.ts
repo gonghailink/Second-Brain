@@ -29,8 +29,12 @@ describe("living-thread tokens", () => {
     }
   });
   it("keeps every pre-existing token name", () => {
-    for (const t of ["--bg","--bg-card","--bg-tag","--bg-secondary","--bg-confirm","--bg-tag-confirmed","--surface-2","--surface-3","--surface-elevated","--text-on-elevated","--accent-on-elevated","--switch-knob","--text-primary","--text-secondary","--text-tertiary","--text-tag","--text-tag-confirmed","--border","--border-card","--border-input","--line-soft","--accent","--accent-press","--accent-soft","--accent-ink","--good","--warn","--danger","--danger-soft","--on-accent","--font-serif","--font-sans","--radius-card","--radius-pill","--radius-tag","--radius-bubble","--shadow-card","--shadow-float","--shadow-sheet","--sb-mark","--ease","--ease-spring"]) {
+    for (const t of ["--bg","--bg-card","--bg-tag","--bg-secondary","--bg-confirm","--bg-tag-confirmed","--surface-2","--surface-3","--surface-elevated","--text-on-elevated","--accent-on-elevated","--switch-knob","--text-primary","--text-secondary","--text-tertiary","--text-tag","--text-tag-confirmed","--border","--border-card","--border-input","--line-soft","--accent","--accent-press","--accent-soft","--accent-ink","--good","--warn","--danger","--danger-soft","--on-accent","--font-serif","--font-sans","--radius-card","--radius-pill","--radius-tag","--radius-bubble","--shadow-card","--shadow-float","--shadow-sheet","--ease","--ease-spring"]) {
       expect(val(light, t), t).toBeTruthy();
     }
+    // --sb-mark was the retired open-source S-ribbon mark, removed with the
+    // Nexus Prime brand face; it must not come back as a token.
+    expect(val(light, "--sb-mark")).toBeUndefined();
+    expect(css).not.toContain("--sb-mark");
   });
 });

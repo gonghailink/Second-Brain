@@ -84,6 +84,10 @@ import {
   HEALTH_CENTER_FEATURE, decideHealthCenterRecord,
   planHealthCenterFace,
 } from "./membership-health-center-face-core";
+import {
+  FINANCE_CENTER_FEATURE, decideFinanceCenterRecord,
+  planFinanceCenterFace,
+} from "./membership-finance-center-face-core";
 import { appendAccountRecordEvent, recordMembershipCancel, recordPaidTierGrant, recordRefundDowngrade, recordScheduledDowngrade, recordMembershipRestore } from "./membership-account-record-store";import {
   decideCustomerServiceSubmit, planCustomerServiceFace,
   CUSTOMER_SERVICE_FEATURE,
@@ -195,6 +199,8 @@ export const MEMBERSHIP_ADVANCED_FEATURES = [
   "health_center",
   // 学习中心入口开关: advanced, default off.
   "learning_center",
+  // 财务中心入口开关: advanced, default off.
+  "finance_center",
   // 万物互联 at medium tier to attract the ecosystem
   // (掌舵人 2026-12-23); Tencent-style switches fused
   // into the three tiers, not a separate system.
@@ -2003,6 +2009,34 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
           });
         return { ok: true, entry_id: entryId, category: gate.category,
           category_zh: gate.category_zh, title: gate.title, price: null };
+      },
+
+      // Finance center face (财务中心): advanced switch
+      // finance_center decides; off previews categories.
+      finance_center_face: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const target = str(args[0], 128) || undefined;
+        const latest = session.role === "admin" ? null
+          : await latestEntitlement(session.userId, FINANCE_CENTER_FEATURE);
+        return planFinanceCenterFace(db, session,
+          canUseVerdict(session, FINANCE_CENTER_FEATURE, latest), target);
+      },
+      finance_center_record: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const latest = session.role === "admin" ? null
+          : await latestEntitlement(session.userId, FINANCE_CENTER_FEATURE);
+        const verdict = canUseVerdict(session, FINANCE_CENTER_FEATURE, latest);
+        const gate = decideFinanceCenterRecord(verdict, args[0], args[1], args[2]);
+        if (!gate.ok) return gate;
+        const entryId = `fc-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+        await writeEvent(session.userId, session.userId, "",
+          "finance_center_recorded", {
+            entry_id: entryId, category: gate.category,
+            title: gate.title, amount_cents: gate.amount_cents, price: null,
+          });
+        return { ok: true, entry_id: entryId, category: gate.category,
+          category_zh: gate.category_zh, title: gate.title,
+          amount_cents: gate.amount_cents, price: null };
       },
 
       skill_center: async (...args: unknown[]) => {

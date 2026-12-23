@@ -143,6 +143,10 @@ function allocationBucketsDirectOnly() {
     revenue_same_ledger: "同账12月",
     revenue_renewal_ledger: "续费24月",
   };
+  // Summary Chinese naming derived backend-side too: dominant/minority
+  // status and named books must not rely on frontend ternary/BOOK_ZH.
+  const STATUS_ZH: Record<string, string> = { reciprocal: "互为倒数", no_deferred: "无递延", tie: "并列" };
+  const namesZh = (keys: string[]) => keys.map((k) => BOOK_NAME_ZH[k] ?? "未知账");
   const book = (key: string, months: number | null, a: any, checkResults: Array<{name:string;pass:boolean}>) => ({
     key, months,
     // Chinese book name derived backend-side: frontend BOOK_ZH alone
@@ -300,6 +304,36 @@ function allocationBucketsDirectOnly() {
         : statusReciprocalKeys.length < statusNoDeferredKeys.length
           ? [...statusReciprocalKeys]
           : [...statusNoDeferredKeys],
+    status_dominant_zh:
+      STATUS_ZH[
+        statusReciprocalKeys.length === statusNoDeferredKeys.length
+          ? "tie"
+          : statusReciprocalKeys.length > statusNoDeferredKeys.length
+            ? "reciprocal"
+            : "no_deferred"
+      ],
+    status_minority_zh:
+      STATUS_ZH[
+        statusReciprocalKeys.length === statusNoDeferredKeys.length
+          ? "tie"
+          : statusReciprocalKeys.length < statusNoDeferredKeys.length
+            ? "reciprocal"
+            : "no_deferred"
+      ],
+    status_dominant_book_names_zh: namesZh(
+      statusReciprocalKeys.length === statusNoDeferredKeys.length
+        ? []
+        : statusReciprocalKeys.length > statusNoDeferredKeys.length
+          ? statusReciprocalKeys
+          : statusNoDeferredKeys,
+    ),
+    status_minority_book_names_zh: namesZh(
+      statusReciprocalKeys.length === statusNoDeferredKeys.length
+        ? []
+        : statusReciprocalKeys.length < statusNoDeferredKeys.length
+          ? statusReciprocalKeys
+          : statusNoDeferredKeys,
+    ),
     agrees_with_counts:
       statusReciprocalKeys.length === books.filter((b: any) => b.deferred_reserved_units > 0).length &&
       statusNoDeferredKeys.length === books.filter((b: any) => b.deferred_reserved_units === 0).length &&
@@ -390,6 +424,8 @@ function allocationBucketsDirectOnly() {
       deferred_ratio_reciprocal_named: {
         reciprocal_book_keys: books.filter((b: any) => b.deferred_reserved_units > 0).map((b: any) => b.key),
         no_deferred_book_keys: books.filter((b: any) => b.deferred_reserved_units === 0).map((b: any) => b.key),
+        reciprocal_book_names_zh: namesZh(books.filter((b: any) => b.deferred_reserved_units > 0).map((b: any) => b.key)),
+        no_deferred_book_names_zh: namesZh(books.filter((b: any) => b.deferred_reserved_units === 0).map((b: any) => b.key)),
       },
       deferred_reciprocal_status_agreement: deferredReciprocalStatusAgreement,
       checks_failed_total: books.reduce((n: number, b: any) => n + b.checks_failed_count, 0),

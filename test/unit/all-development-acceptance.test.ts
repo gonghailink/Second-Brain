@@ -481,7 +481,7 @@ describe("all development acceptance 全部开发验收 (price=null)", () => {
     const recipCountMissing={...r,direct_only_summary:{...r.direct_only_summary,deferred_ratio_reciprocal_counts:undefined}};
     expect(()=>client.validateAllDevelopmentAcceptance(recipCountMissing)).toThrow();
     // reciprocal named books: counts alone hide WHICH book is reciprocal
-    expect(r.direct_only_summary.deferred_ratio_reciprocal_named).toEqual({reciprocal_book_keys:["revenue_true_close"],no_deferred_book_keys:["revenue_same_ledger","revenue_renewal_ledger"]});
+    expect(r.direct_only_summary.deferred_ratio_reciprocal_named).toEqual({reciprocal_book_keys:["revenue_true_close"],no_deferred_book_keys:["revenue_same_ledger","revenue_renewal_ledger"],reciprocal_book_names_zh:["真判定账"],no_deferred_book_names_zh:["同账12月","续费24月"]});
     expect(rendered).toContain("互为倒数账：真判定账");
     expect(rendered).toContain("无递延账：同账12月、续费24月");
     const recipNamedLie={...r,direct_only_summary:{...r.direct_only_summary,deferred_ratio_reciprocal_named:{reciprocal_book_keys:["revenue_same_ledger"],no_deferred_book_keys:["revenue_true_close","revenue_renewal_ledger"]}}};
@@ -504,7 +504,7 @@ describe("all development acceptance 全部开发验收 (price=null)", () => {
     expect(()=>client.validateAllDevelopmentAcceptance(nameZhMissing)).toThrow();
     // per-book status vs summary counts/named: derived separately, no agreement proof
     // agreement counts alone hide the total and each status share of books
-    expect(r.direct_only_summary.deferred_reciprocal_status_agreement).toEqual({status_reciprocal_books:1,status_no_deferred_books:2,status_total_books:3,status_reciprocal_share:0.3333,status_no_deferred_share:0.6667,status_share_sum:1,status_dominant:"no_deferred",status_dominant_share:0.6667,status_share_margin:0.3334,status_dominant_books:2,status_minority:"reciprocal",status_minority_books:1,status_minority_share:0.3333,status_dominant_book_margin:1,status_dominant_to_minority_ratio:2,status_dominant_book_keys:["revenue_same_ledger","revenue_renewal_ledger"],status_minority_book_keys:["revenue_true_close"],agrees_with_counts:true,agrees_with_named:true});
+    expect(r.direct_only_summary.deferred_reciprocal_status_agreement).toEqual({status_reciprocal_books:1,status_no_deferred_books:2,status_total_books:3,status_reciprocal_share:0.3333,status_no_deferred_share:0.6667,status_share_sum:1,status_dominant:"no_deferred",status_dominant_share:0.6667,status_share_margin:0.3334,status_dominant_books:2,status_minority:"reciprocal",status_minority_books:1,status_minority_share:0.3333,status_dominant_book_margin:1,status_dominant_to_minority_ratio:2,status_dominant_book_keys:["revenue_same_ledger","revenue_renewal_ledger"],status_minority_book_keys:["revenue_true_close"],status_dominant_zh:"无递延",status_minority_zh:"互为倒数",status_dominant_book_names_zh:["同账12月","续费24月"],status_minority_book_names_zh:["真判定账"],agrees_with_counts:true,agrees_with_named:true});
     expect(rendered).toContain("状态占比和100%");
     expect(rendered).toContain("主导状态无递延占67%");
     expect(rendered).toContain("状态占比差33%");
@@ -526,6 +526,10 @@ describe("all development acceptance 全部开发验收 (price=null)", () => {
     expect(()=>client.validateAllDevelopmentAcceptance(agreeLie)).toThrow();
     const agreeShareLie={...r,direct_only_summary:{...r.direct_only_summary,deferred_reciprocal_status_agreement:{...r.direct_only_summary.deferred_reciprocal_status_agreement,status_reciprocal_share:0.5,status_no_deferred_share:0.5}}};
     expect(()=>client.validateAllDevelopmentAcceptance(agreeShareLie)).toThrow();
+    const agreeZhLie={...r,direct_only_summary:{...r.direct_only_summary,deferred_reciprocal_status_agreement:{...r.direct_only_summary.deferred_reciprocal_status_agreement,status_dominant_zh:"互为倒数",status_minority_zh:"无递延",status_dominant_book_names_zh:["真判定账"],status_minority_book_names_zh:["同账12月","续费24月"]}}};
+    expect(()=>client.validateAllDevelopmentAcceptance(agreeZhLie)).toThrow();
+    const namedZhLie={...r,direct_only_summary:{...r.direct_only_summary,deferred_ratio_reciprocal_named:{...r.direct_only_summary.deferred_ratio_reciprocal_named,reciprocal_book_names_zh:["同账12月"],no_deferred_book_names_zh:["真判定账"]}}};
+    expect(()=>client.validateAllDevelopmentAcceptance(namedZhLie)).toThrow();
     const agreeMissing={...r,direct_only_summary:{...r.direct_only_summary,deferred_reciprocal_status_agreement:undefined}};
     expect(()=>client.validateAllDevelopmentAcceptance(agreeMissing)).toThrow();
     const html = readFileSync("public/index.html", "utf8");

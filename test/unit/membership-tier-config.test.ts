@@ -297,3 +297,20 @@ describe("tier config audit attribution: no control chars, bounded length", () =
     }
   });
 });
+
+describe("tier config price monotonicity across unpriced middle tier", () => {
+  it("entry priced above advanced with medium unpriced is refused", () => {
+    const r1 = set(defaultTierConfig(), "entry:monthly_cents", 3000);
+    expect(r1.ok).toBe(true);
+    if (!r1.ok) return;
+    // medium still null: adjacent-only comparison would skip
+    // entry(3000) vs advanced(1000) and let the inversion in.
+    expect(set(r1.config, "advanced:monthly_cents", 1000).ok).toBe(false);
+    const r2 = set(r1.config, "advanced:monthly_cents", 5000);
+    expect(r2.ok).toBe(true);
+    if (!r2.ok) return;
+    expect(set(r2.config, "medium:monthly_cents", 2000).ok).toBe(false);
+    expect(set(r2.config, "medium:monthly_cents", 6000).ok).toBe(false);
+    expect(set(r2.config, "medium:monthly_cents", 4000).ok).toBe(true);
+  });
+});

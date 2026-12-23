@@ -117,14 +117,18 @@ function parseAuditTime(at: unknown, nowMs: number): number {
 
 // Superset monotonicity: every numeric non-decreasing up the
 // tiers (null data-source quota = unlimited = infinity; unset
-// price skips comparison until both sides are priced).
+// price is skipped, but priced tiers must still be ordered
+// across an unpriced middle tier — entry 3000 / medium null /
+// advanced 1000 is an inversion, not a pending price).
 function monotonic(tiers: Record<PackageFourTierName, TierValues>): boolean {
   for (const field of FIELDS) {
+    let lastPriced: number | null = null;
     for (let i = 1; i < TIER_ORDER.length; i++) {
       const lo = tiers[TIER_ORDER[i - 1]][field];
       const hi = tiers[TIER_ORDER[i]][field];
       if (field === "monthly_cents") {
-        if (lo !== null && hi !== null && hi < lo) return false;
+        if (lo !== null) lastPriced = lo;
+        if (hi !== null && lastPriced !== null && hi < lastPriced) return false;
       } else {
         const loN = lo === null ? Infinity : lo;
         const hiN = hi === null ? Infinity : hi;

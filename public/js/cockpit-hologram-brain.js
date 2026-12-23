@@ -37,6 +37,9 @@
     if (!(bc.core_r_max > 0 && bc.core_r_max <= 6)) return false;
     if (!(bc.scale_cap > 0 && bc.scale_cap <= 1)) return false;
     if (!Array.isArray(r.rings) || r.rings.length !== 0) return false;
+    // No peripheral organ big dots, no straight link lines.
+    if (r.edges.length !== 0) return false;
+    if (r.nodes.some(function (n) { return n.kind === "organ"; })) return false;
     for (var j = 0; j < r.edges.length; j++) {
       var e = r.edges[j];
       if (!e || !ids[e.from] || !ids[e.to]) return false;

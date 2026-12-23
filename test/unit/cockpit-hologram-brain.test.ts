@@ -9,8 +9,11 @@ describe("cockpit hologram brain center", () => {
     expect(r.ok).toBe(true); expect(r.price).toBeNull(); expect(r.purchasable).toBe(false);
     expect(r.center).toEqual({ x: 0.5, y: 0.5 });
     const ids = r.nodes.map((n: any) => n.id);
-    for (const id of ["brain", "bus", "panel", "membership", "organ"])
-      expect(ids).toContain(id);
+    expect(ids).toContain("brain");
+    for (const id of ["bus", "panel", "membership", "organ"])
+      expect(ids).not.toContain(id);
+    expect(r.nodes.some((n: any) => n.kind === "organ")).toBe(false);
+    expect(r.edges).toEqual([]);
     const brain = r.nodes.find((n: any) => n.id === "brain");
     expect(brain.x).toBe(0.5); expect(brain.y).toBe(0.5);
     expect(brain.r).toBeGreaterThan(Math.max(...r.nodes.filter((n: any) => n.id !== "brain").map((n: any) => n.r)));
@@ -21,10 +24,7 @@ describe("cockpit hologram brain center", () => {
     });
     expect(r.node_count).toBe(r.nodes.length);
     expect(r.edge_count).toBe(r.edges.length);
-    // every non-center node has an edge to brain or via bus; no dangling refs
-    for (const e of r.edges) { expect(ids).toContain(e.from); expect(ids).toContain(e.to); }
-    for (const id of ["bus", "panel", "membership", "organ"])
-      expect(r.edges.some((e: any) => e.from === "brain" && e.to === id)).toBe(true);
+    expect(r.edge_count).toBe(0);
     expect(planCockpitHologramBrain({ density: "luxury" })).toEqual(
       planCockpitHologramBrain({ density: "luxury" }));
     const basic: any = planCockpitHologramBrain({ density: "basic" });
@@ -66,6 +66,7 @@ describe("cockpit hologram brain center", () => {
     expect(client.validHologramBrain({ ...r, brain_node_clear: { ...r.brain_node_clear, scale_cap: 2 } })).toBe(false);
     expect(r.rings).toEqual([]);
     expect(client.validHologramBrain({ ...r, rings: [0.26, 0.39] })).toBe(false);
+    expect(client.validHologramBrain({ ...r, edges: [{ from: "brain", to: "sat-0", strength: 1, pulse_speed: 1 }], edge_count: 1 })).toBe(false);
     expect(client.validHologramBrain(null)).toBe(false);
   });
   it("desktop draw: brain is ring+small core, no inflated solid disc", () => {
@@ -82,9 +83,9 @@ describe("cockpit hologram brain center", () => {
       stroke() { if (pending) strokes.push({ ...pending, alpha: ctx.globalAlpha }); },
     };
     client.draw(ctx, 1600, 1000, r, 0);
-    // Solid (alpha 1) fills capped at design size: bus r13 max.
+    // Solid fills: no organ big dots left, small core max.
     const solid = fills.filter((f) => f.alpha >= 0.99);
-    expect(Math.max(...solid.map((f) => f.rad))).toBeLessThanOrEqual(13);
+    expect(Math.max(...solid.map((f) => f.rad))).toBeLessThanOrEqual(6);
     // Brain center: only a small core fill, ring stroked at r16.
     const centerFills = solid.filter((f) => f.x === 800 && f.y === 500);
     expect(centerFills.length).toBe(1);

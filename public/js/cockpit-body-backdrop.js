@@ -40,6 +40,13 @@
     if (!ex || ex.deep_space !== true || ex.washed_white !== false) return false;
     if (!(ex.wash_alpha_cap <= 0.16 && ex.puff_alpha_cap <= 0.2)) return false;
     if (!(ex.aurora_alpha_cap <= 0.14 && ex.core_alpha_cap <= 0.2)) return false;
+    var mx = ex.mobile;
+    if (!mx || mx.deep_space !== true || mx.washed_white !== false) return false;
+    if (mx.radius_basis !== "short_edge") return false;
+    if (!(mx.max_width_px >= 480 && mx.max_width_px <= 768)) return false;
+    if (!(mx.alpha_scale > 0.3 && mx.alpha_scale <= 0.7)) return false;
+    if (!(mx.wash_alpha_cap <= 0.1 && mx.puff_alpha_cap <= 0.12)) return false;
+    if (!(mx.aurora_alpha_cap <= 0.08 && mx.core_alpha_cap <= 0.12)) return false;
     if (!r.puffs.every(function (p) { return p.alpha <= 0.2; })) return false;
     var bx = r.bottom_row_exposure;
     if (!bx || bx.fade !== true || bx.white_band !== false) return false;
@@ -88,21 +95,33 @@
       nebula_mount: { visible_in_frame: true, brain_surface_transparent: true, opaque_cover: false },
       mount: { fallback_on_config_failure: true, first_frame_static: true, nebula_in_frame: true },
       exposure: { deep_space: true, washed_white: false, wash_alpha_cap: 0.14,
-        puff_alpha_cap: 0.18, aurora_alpha_cap: 0.11, core_alpha_cap: 0.18 },
+        puff_alpha_cap: 0.18, aurora_alpha_cap: 0.11, core_alpha_cap: 0.18,
+        mobile: { max_width_px: 640, alpha_scale: 0.55, wash_alpha_cap: 0.08,
+          puff_alpha_cap: 0.1, aurora_alpha_cap: 0.06, core_alpha_cap: 0.1,
+          radius_basis: "short_edge", deep_space: true, washed_white: false } },
       bottom_row_exposure: { zone_px: 110, alpha_cap: 0.3, fade: true, white_band: false },
       background: "transparent", motion_enabled: !reduced,
       price: null, purchasable: false };
   }
   function draw(ctx, w, h, cfg, t, canvas) {
     ctx.clearRect(0, 0, w, h);
+    // Mobile deep-space: narrow frame -> glow alphas scale
+    // down, radii key to short edge, no white wash. Stars
+    // and stardust keep twinkling at full strength.
+    var mx = cfg.exposure.mobile;
+    var cssW = canvas.clientWidth || w;
+    var mobile = cssW <= mx.max_width_px;
+    var glow = mobile ? mx.alpha_scale : 1;
+    var basis = mobile ? Math.min(w, h) * 1.4 : Math.max(w, h);
+    if (canvas.dataset) canvas.dataset.mobileDeepSpace = mobile ? "1" : "0";
     // Aurora ribbons: flowing emerald-cyan-violet-magenta bands.
     ctx.globalCompositeOperation = "screen";
     (cfg.nebula_wash || []).forEach(function (wb) {
       var breathe = cfg.motion_enabled ? 0.85 + 0.15 * Math.sin(t / 6000 + wb.phase) : 1;
-      var wr = wb.radius * Math.max(w, h);
+      var wr = wb.radius * basis;
       var wg = ctx.createRadialGradient(wb.x * w, wb.y * h, 0, wb.x * w, wb.y * h, wr);
-      wg.addColorStop(0, "rgba(" + wb.rgb.join(",") + "," + (wb.alpha * breathe) + ")");
-      wg.addColorStop(0.55, "rgba(" + wb.rgb.join(",") + "," + (wb.alpha * 0.45 * breathe) + ")");
+      wg.addColorStop(0, "rgba(" + wb.rgb.join(",") + "," + (wb.alpha * breathe * glow) + ")");
+      wg.addColorStop(0.55, "rgba(" + wb.rgb.join(",") + "," + (wb.alpha * 0.45 * breathe * glow) + ")");
       wg.addColorStop(1, "rgba(" + wb.rgb.join(",") + ",0)");
       ctx.fillStyle = wg;
       ctx.beginPath(); ctx.arc(wb.x * w, wb.y * h, wr, 0, 6.2832); ctx.fill();
@@ -111,7 +130,7 @@
       var flow = cfg.motion_enabled ? Math.sin(t / 7000 + a.phase) * 0.02 : 0;
       var grad = ctx.createLinearGradient(0, 0, w, 0);
       a.stops.forEach(function (st) {
-        grad.addColorStop(st.at, "rgba(" + st.rgb.join(",") + "," + a.alpha + ")");
+        grad.addColorStop(st.at, "rgba(" + st.rgb.join(",") + "," + (a.alpha * glow) + ")");
       });
       ctx.fillStyle = grad;
       ctx.beginPath();
@@ -129,19 +148,19 @@
     });
     cfg.puffs.forEach(function (p) {
       var drift = cfg.motion_enabled ? Math.sin(t / 9000 + p.drift * 6.28) * 0.006 : 0;
-      var x = (p.x + drift) * w, y = p.y * h, rad = Math.max(8, p.radius * Math.max(w, h));
+      var x = (p.x + drift) * w, y = p.y * h, rad = Math.max(8, p.radius * basis);
       var g = ctx.createRadialGradient(x, y, 0, x, y, rad);
       var rgb = p.rgb.join(",");
-      g.addColorStop(0, "rgba(" + rgb + "," + p.alpha + ")");
+      g.addColorStop(0, "rgba(" + rgb + "," + (p.alpha * glow) + ")");
       g.addColorStop(1, "rgba(" + rgb + ",0)");
       ctx.fillStyle = g;
       ctx.beginPath(); ctx.arc(x, y, rad, 0, 6.2832); ctx.fill();
     });
     (cfg.cores || []).forEach(function (c) {
-      var rad = Math.max(10, c.radius * Math.max(w, h) * 1.6);
+      var rad = Math.max(10, c.radius * basis * 1.6);
       var cg = ctx.createRadialGradient(c.x * w, c.y * h, 0, c.x * w, c.y * h, rad);
-      cg.addColorStop(0, "rgba(" + c.rgb.join(",") + ",0.18)");
-      cg.addColorStop(0.45, "rgba(" + c.rgb.join(",") + ",0.06)");
+      cg.addColorStop(0, "rgba(" + c.rgb.join(",") + "," + (0.18 * glow) + ")");
+      cg.addColorStop(0.45, "rgba(" + c.rgb.join(",") + "," + (0.06 * glow) + ")");
       cg.addColorStop(1, "rgba(" + c.rgb.join(",") + ",0)");
       ctx.fillStyle = cg;
       ctx.beginPath(); ctx.arc(c.x * w, c.y * h, rad, 0, 6.2832); ctx.fill();

@@ -165,3 +165,28 @@ describe("deep-space exposure 背景降曝回深空", () => {
     expect((client as any).validBackdrop(bright)).toBe(false);
   });
 });
+
+describe("mobile deep-space 手机降曝回深空", () => {
+  it("narrow frame scales glow, short-edge radii, tamper rejected", () => {
+    const r: any = planCockpitBodyBackdrop({ density: "luxury" });
+    const m = r.exposure.mobile;
+    expect(m.deep_space).toBe(true);
+    expect(m.washed_white).toBe(false);
+    expect(m.radius_basis).toBe("short_edge");
+    expect(m.alpha_scale).toBeLessThanOrEqual(0.7);
+    expect(Math.max(...r.nebula_wash.map((w: any) => w.alpha)) * m.alpha_scale)
+      .toBeLessThanOrEqual(m.wash_alpha_cap + 0.001);
+    expect(Math.max(...r.puffs.map((p: any) => p.alpha)) * m.alpha_scale)
+      .toBeLessThanOrEqual(m.puff_alpha_cap + 0.001);
+    expect(Math.max(...r.aurora.map((a: any) => a.alpha)) * m.alpha_scale)
+      .toBeLessThanOrEqual(m.aurora_alpha_cap + 0.001);
+    expect((client as any).validBackdrop(r)).toBe(true);
+    expect((client as any).validBackdrop((client as any).fallbackCfg(false))).toBe(true);
+    const hot = { ...r, exposure: { ...r.exposure,
+      mobile: { ...m, alpha_scale: 1, washed_white: true } } };
+    expect((client as any).validBackdrop(hot)).toBe(false);
+    const js = readFileSync("public/js/cockpit-body-backdrop.js", "utf8");
+    expect(js).toContain("mobileDeepSpace");
+    expect(js).toContain("Math.min(w, h) * 1.4");
+  });
+});

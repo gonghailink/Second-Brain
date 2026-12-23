@@ -145,6 +145,18 @@ export function planCockpitBodyBackdrop(opts: {
       deep_space: true as const, washed_white: false as const,
       wash_alpha_cap: 0.14, puff_alpha_cap: 0.18,
       aurora_alpha_cap: 0.11, core_alpha_cap: 0.18,
+      // Mobile deep-space: narrow tall frame stacks the
+      // same blobs over far less width and radii keyed to
+      // the long edge cover the whole screen — screen
+      // stacking washes to white. Narrow frames scale
+      // every glow alpha down and key radii to short edge.
+      mobile: {
+        max_width_px: 640, alpha_scale: 0.55,
+        wash_alpha_cap: 0.08, puff_alpha_cap: 0.1,
+        aurora_alpha_cap: 0.06, core_alpha_cap: 0.1,
+        radius_basis: "short_edge" as const,
+        deep_space: true as const, washed_white: false as const,
+      },
     },
     background: COLORFUL_BACKGROUND.replace(/0\.(38|32|28|22)/g,
       (m) => String(Number(m) / 2)),

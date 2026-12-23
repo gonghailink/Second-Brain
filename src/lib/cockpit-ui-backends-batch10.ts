@@ -69,6 +69,10 @@ import {
   decideMarketingCopyCreate, planMarketingCopyFace,
   MARKETING_COPY_FEATURE,
 } from "./membership-marketing-copy-face-core";
+import {
+  BUSINESS_ASSISTANT_FEATURE, decideBusinessAssistantDispatch,
+  planBusinessAssistantFace,
+} from "./membership-business-assistant-face-core";
 import { appendAccountRecordEvent, recordMembershipCancel, recordPaidTierGrant, recordRefundDowngrade, recordScheduledDowngrade, recordMembershipRestore } from "./membership-account-record-store";import {
   decideCustomerServiceSubmit, planCustomerServiceFace,
   CUSTOMER_SERVICE_FEATURE,
@@ -158,6 +162,8 @@ export const MEMBERSHIP_ADVANCED_FEATURES = [
   "document_creation_advanced",
   // 营销文案创作开关: advanced, default off.
   "marketing_copy",
+  // 业务助手入口开关: advanced, default off.
+  "business_assistant",
   // 设计创作高级开关默认关: site/poster/banner.
   "design_creation_advanced",
   // 图片创作高级开关默认关: hd/batch/avatar.
@@ -1678,7 +1684,7 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
           category_zh: gate.category_zh, title: gate.title, price: null };
       },
 
-      // Customer service face （客服开关面）: advanced switch
+      // Customer service face (客服开关面): advanced switch
       // ai_customer_service decides; off previews topics only.
       customer_service_face: async (...args: unknown[]) => {
         const { session } = ctxOf(args);
@@ -1774,6 +1780,36 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
           });
         return { ok: true, review_id: reviewId,
           decision: gate.decision, price: null };
+      },
+
+      // Business assistant face (业务助手): advanced switch
+      // business_assistant decides; off previews categories.
+      business_assistant_face: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const target = str(args[0], 128) || undefined;
+        const subject = target && target !== session.userId
+          ? { ...session, userId: target, role: "member" as const }
+          : session;
+        const latest = subject.role === "admin" ? null
+          : await latestEntitlement(subject.userId, BUSINESS_ASSISTANT_FEATURE);
+        return planBusinessAssistantFace(db, session,
+          canUseVerdict(subject, BUSINESS_ASSISTANT_FEATURE, latest), target);
+      },
+      business_assistant_dispatch: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const latest = session.role === "admin" ? null
+          : await latestEntitlement(session.userId, BUSINESS_ASSISTANT_FEATURE);
+        const verdict = canUseVerdict(session, BUSINESS_ASSISTANT_FEATURE, latest);
+        const gate = decideBusinessAssistantDispatch(verdict, args[0], args[1]);
+        if (!gate.ok) return gate;
+        const taskId = `ba-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+        await writeEvent(session.userId, session.userId, "",
+          "business_assistant_dispatched", {
+            task_id: taskId, category: gate.category,
+            title: gate.title, price: null,
+          });
+        return { ok: true, task_id: taskId, category: gate.category,
+          category_zh: gate.category_zh, title: gate.title, price: null };
       },
 
       skill_center: async (...args: unknown[]) => {

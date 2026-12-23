@@ -676,6 +676,39 @@ export function queryAccountRecord(
           ` · 最近：${latest}`,
     };
   };
+  // Tier-move history face: order/payment/renewal counts
+  // were named, but the moves themselves (upgrade /
+  // downgrade / tier_change / expire), registration time
+  // and last event were only rebuildable by scanning
+  // events — an account's own record could not say when
+  // it registered or how its tier last moved. Derived
+  // here single-source; register is not a move, expire
+  // lands free, no move stays honestly null.
+  const tierMoves = events.filter((e) =>
+    e.kind === "upgrade" || e.kind === "downgrade" ||
+    e.kind === "tier_change" || e.kind === "expire");
+  const latestMove = tierMoves.length
+    ? tierMoves[tierMoves.length - 1] : null;
+  const tierMoveHistory = {
+    registered_at: events[0].at,
+    last_event_at: events[events.length - 1].at,
+    event_count: events.length,
+    upgrade_count: tierMoves.filter((e) => e.kind === "upgrade").length,
+    downgrade_count:
+      tierMoves.filter((e) => e.kind === "downgrade").length,
+    tier_change_count:
+      tierMoves.filter((e) => e.kind === "tier_change").length,
+    expire_count: tierMoves.filter((e) => e.kind === "expire").length,
+    tier_move_count: tierMoves.length,
+    latest_tier_move: latestMove === null ? null : {
+      kind: latestMove.kind,
+      tier: latestMove.tier ?? "free",
+      at: latestMove.at,
+      detail_zh: latestMove.detail_zh,
+    },
+    tier_move_zh: latestMove === null ? "无档位变动记录"
+      : `档位变动${tierMoves.length}次 · 最近：${latestMove.detail_zh}`,
+  };
   const switchFace = recordFace("switch", "开关");
   const capacityFace = recordFace("capacity", "容量");
   const switchCapacityRecord = {
@@ -891,6 +924,7 @@ export function queryAccountRecord(
       ...dataSourceUsage,
       ...deviceUsage,
       ...switchCapacityRecord,
+      ...tierMoveHistory,
       expires_at: expiresAt,
       paid_term: paidTerm,
       order_count: events.filter((e) => e.kind === "order").length,

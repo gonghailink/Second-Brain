@@ -211,6 +211,11 @@ function allocationBucketsDirectOnly() {
       candidate_final: false,
       shares_are_candidate_not_final: true,
       deferred_ratio_reciprocal_consistent: deferredRatioReciprocalConsistent,
+      deferred_ratio_reciprocal_counts: {
+        reciprocal_books: books.filter((b: any) => b.deferred_reserved_units > 0).length,
+        no_deferred_books: books.filter((b: any) => b.deferred_reserved_units === 0).length,
+        total_books: books.length,
+      },
       books,
     },
   };

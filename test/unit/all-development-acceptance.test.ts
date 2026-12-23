@@ -315,6 +315,15 @@ describe("all development acceptance 全部开发验收 (price=null)", () => {
     expect(()=>client.validateAllDevelopmentAcceptance(recipLie)).toThrow();
     const recipMissing={...r,direct_only_summary:{...r.direct_only_summary,deferred_ratio_reciprocal_consistent:undefined}};
     expect(()=>client.validateAllDevelopmentAcceptance(recipMissing)).toThrow();
+    // reciprocal counts: boolean alone hides how many books are reciprocal
+    // vs honest no-deferred; counts derived and pinned exact
+    expect(r.direct_only_summary.deferred_ratio_reciprocal_counts).toEqual({reciprocal_books:1,no_deferred_books:2,total_books:3});
+    expect(rendered).toContain("互为倒数1账");
+    expect(rendered).toContain("无递延2账");
+    const recipCountLie={...r,direct_only_summary:{...r.direct_only_summary,deferred_ratio_reciprocal_counts:{reciprocal_books:3,no_deferred_books:0,total_books:3}}};
+    expect(()=>client.validateAllDevelopmentAcceptance(recipCountLie)).toThrow();
+    const recipCountMissing={...r,direct_only_summary:{...r.direct_only_summary,deferred_ratio_reciprocal_counts:undefined}};
+    expect(()=>client.validateAllDevelopmentAcceptance(recipCountMissing)).toThrow();
     const html = readFileSync("public/index.html", "utf8");
     expect(html).toContain('id="all-development-acceptance"');
     expect(html).toContain('src="js/all-development-acceptance.js" defer');

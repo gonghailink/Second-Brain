@@ -61,6 +61,23 @@ describe("revenue fuel audit: revenue is fuel, not cash-out (price=null)", () =>
     expect(badAlloc.verdict).toBe("fail");
   });
 
+
+  it("units mirror share discipline: fuel minority / owner biggest / zero dev fail verdict", () => {
+    for (const drift of [
+      { recognised_units: 1000, deferred_liability_units: 900, running_cost_units: 5, development_units: 5, survival_reserve_units: 80, owner_living_units: 10, cashout_units: 0 },
+      { recognised_units: 100, deferred_liability_units: 10, running_cost_units: 30, development_units: 25, survival_reserve_units: 15, owner_living_units: 20, cashout_units: 0 },
+      { recognised_units: 100, deferred_liability_units: 10, running_cost_units: 60, development_units: 0, survival_reserve_units: 20, owner_living_units: 10, cashout_units: 0 },
+    ]) {
+      const r = evaluateRevenueFuel(drift) as any;
+      expect(r.verdict).toBe("fail");
+    }
+    const ok = evaluateRevenueFuel({ recognised_units: 100, deferred_liability_units: 30, running_cost_units: 25, development_units: 20, survival_reserve_units: 15, owner_living_units: 10, cashout_units: 0 }) as any;
+    expect(ok.checks.survival_buckets_positive).toBe(true);
+    expect(ok.checks.fuel_majority).toBe(true);
+    expect(ok.checks.owner_last_smallest).toBe(true);
+    expect(ok.verdict).toBe("pass");
+  });
+
   it("evaluate: garbage throws (negative / NaN / zero recognised / missing)", () => {
     const base = {
       recognised_units: 100, deferred_liability_units: 30, running_cost_units: 25,

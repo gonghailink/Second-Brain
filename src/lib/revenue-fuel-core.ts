@@ -79,12 +79,20 @@ export function evaluateRevenueFuel(input: RevenueFuelInput) {
   if (recognised <= 0) bad();
   const fuel = running + development;
   const allocated = deferred + running + development + reserve + owner + cashout;
+  // Units mirror the share discipline (份额核查): share checks
+  // were strengthened first, but unit allocations feeding final/
+  // total acceptance could still pass with fuel a minority,
+  // owner the biggest bucket, or zero development.
+  const allocatable = running + development + reserve + owner + cashout;
   const checks = {
     // Survival buckets funded before any owner share is taken.
     survival_before_owner: owner === 0 || (deferred > 0 && running > 0 && reserve > 0),
     owner_share_small: owner / recognised <= REVENUE_FUEL_OWNER_SHARE_MAX,
     no_cashout: cashout === 0,
     within_recognised: allocated <= recognised,
+    survival_buckets_positive: running > 0 && development > 0 && reserve > 0,
+    fuel_majority: allocatable > 0 && fuel >= allocatable / 2 - 1e-9,
+    owner_last_smallest: owner < reserve && owner <= development && owner <= running,
   };
   const verdict = Object.values(checks).every(Boolean) ? "pass" : "fail";
   return {

@@ -68,6 +68,13 @@
     if(!Array.isArray(r.admission_blockers)||
        r.admission_blockers.length!==wantBlockers.length||
        r.admission_blockers.some(function(b,i){return b!==wantBlockers[i];}))bad();
+    var wantGuidance=wantBlockers.map(function(b){return b==="ops_exhausted"?
+      {blocker:b,action:"retry_next_day",retry:"ops_daily_reset"}:
+      {blocker:b,action:"upgrade_or_wait",retry:"after_space_release"};});
+    if(!Array.isArray(r.admission_queue_guidance)||
+       r.admission_queue_guidance.length!==wantGuidance.length||
+       r.admission_queue_guidance.some(function(g,i){return !g||g.blocker!==wantGuidance[i].blocker||
+         g.action!==wantGuidance[i].action||g.retry!==wantGuidance[i].retry;}))bad();
     if(r.pool_repo_cap_bytes!==32*1024*1024)bad();
     if(!int0(r.largest_repo_bytes)||r.largest_repo_bytes>r.pool_repo_cap_bytes||
        (r.repo_count===0&&r.largest_repo_bytes!==0)||(r.used_bytes===0&&r.largest_repo_bytes!==0)||
@@ -104,6 +111,7 @@
       ["最大单仓",mb(r.largest_repo_bytes)+" / 单仓上限 "+mb(r.pool_repo_cap_bytes)+(r.repos_at_cap>0?" · 已达单仓上限 "+r.repos_at_cap+" 个":"")],
       ["新免费仓准入",r.admission_new_free_repo?"可建":"排队"],
       ["排队原因",r.admission_blockers.length===0?"无":r.admission_blockers.map(function(b){return {repo_count_full:"仓数量已满",headroom_below_free_quota:"剩余空间不足免费额度",ops_exhausted:"今日操作已耗尽"}[b];}).join(" · ")],
+      ["排队下一步",r.admission_queue_guidance.length===0?"无":r.admission_queue_guidance.map(function(g){return {upgrade_or_wait:"升级会员或等空间释放后重试",retry_next_day:"明日操作重置后重试"}[g.action];}).join(" · ")],
     ].map(function(p){return '<div class="row"><span>'+esc(p[0])+"</span><span>"+esc(p[1])+"</span></div>";}).join("");
     var pct=Math.min(r.utilization_ratio*100,100);
     var scale=r.utilization_ratio>1?1/r.utilization_ratio:1;

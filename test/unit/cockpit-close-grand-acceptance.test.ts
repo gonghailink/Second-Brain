@@ -22,8 +22,8 @@ describe("cockpit close grand acceptance 收尾大总核 (price=null)", () => {
     expect(r.summary.columns).toBe(20);
     expect(r.checks.every((c: any) => c.pass === true)).toBe(true);
     const names = r.checks.map((c: any) => c.name);
-    for (const n of ["close_total_pass", "membership_close_pass", "membership_cockpit_check_aligned", "pending_cross_face_consistent", "stage_before_deploy", "no_face_claims_deployed_or_purchasable", "price_null_sellable_zero", "all_development_acceptance_pass", "mothership_total_pass", "revenue_renewal_ledger_accepted", "revenue_same_ledger_monthly", "capacity_pool_unified_direct", "capacity_pool_admission_headroom_direct", "capacity_pool_admission_boundary_direct", "capacity_pool_admission_blockers_direct"]) expect(names).toContain(n);
-    expect(r.checks.length).toBeGreaterThanOrEqual(15);
+    for (const n of ["close_total_pass", "membership_close_pass", "membership_cockpit_check_aligned", "pending_cross_face_consistent", "stage_before_deploy", "no_face_claims_deployed_or_purchasable", "price_null_sellable_zero", "all_development_acceptance_pass", "mothership_total_pass", "revenue_renewal_ledger_accepted", "revenue_same_ledger_monthly", "capacity_pool_unified_direct", "capacity_pool_admission_headroom_direct", "capacity_pool_admission_boundary_direct", "capacity_pool_admission_blockers_direct", "capacity_pool_admission_guidance_direct"]) expect(names).toContain(n);
+    expect(r.checks.length).toBeGreaterThanOrEqual(16);
   });
   it("stale record fails grand, garbage throws, plan passes in grace", () => {
     const b = buildCockpitBackends(fakeEnv()) as any;
@@ -47,7 +47,7 @@ describe("cockpit close grand acceptance 收尾大总核 (price=null)", () => {
     expect(() => client.validateCockpitCloseGrandAcceptance({ ...r, can_deploy: true })).toThrow();
     expect(() => client.validateCockpitCloseGrandAcceptance({ ...r, grand_pass: false })).toThrow();
     expect(() => client.validateCockpitCloseGrandAcceptance({ ...r, pending: [] })).toThrow();
-    expect(() => client.validateCockpitCloseGrandAcceptance({ ...r, checks: r.checks.slice(0, 14) })).toThrow();
+    expect(() => client.validateCockpitCloseGrandAcceptance({ ...r, checks: r.checks.slice(0, 15) })).toThrow();
     const html = readFileSync("public/index.html", "utf8");
     expect(html).toContain('id="cockpit-close-grand-acceptance"');
     expect(html).toContain('src="js/cockpit-close-grand-acceptance.js" defer');

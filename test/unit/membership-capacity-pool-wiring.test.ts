@@ -266,3 +266,36 @@ describe("capacity bar legend/aria/forced-colors style", () => {
     expect(css).toMatch(/forced-colors:active\)\{[\s\S]*?\.capacity-bar-seg[^{]*\{forced-color-adjust:none\}/);
   });
 });
+
+describe("capacity pool admission queue guidance", () => {
+  it("queue says next step per blocker; admitted has none; lies rejected", () => {
+    // Blockers named why, but nothing said what to do next:
+    // upgrade/wait-release for space+count, retry after daily
+    // ops reset for ops. Guidance must track blockers exactly.
+    const ok: any = meterCapacityPool({ repos: [], opsUsedToday: 0 });
+    expect(ok.admission_queue_guidance).toEqual([]);
+    expect(client.renderCapacityPool(ok)).toContain("排队下一步");
+    const ops: any = meterCapacityPool({ repos: [], opsUsedToday: 1000 });
+    expect(ops.admission_queue_guidance).toEqual([
+      { blocker: "ops_exhausted", action: "retry_next_day", retry: "ops_daily_reset" },
+    ]);
+    expect(client.renderCapacityPool(ops)).toContain("明日操作重置后重试");
+    const full: any = meterCapacityPool({
+      repos: Array.from({ length: 1000 }, () => ({ tier: "expanded", usedBytes: 1024 * 1024 })),
+      opsUsedToday: 1000,
+    });
+    expect(full.admission_queue_guidance).toEqual([
+      { blocker: "repo_count_full", action: "upgrade_or_wait", retry: "after_space_release" },
+      { blocker: "headroom_below_free_quota", action: "upgrade_or_wait", retry: "after_space_release" },
+      { blocker: "ops_exhausted", action: "retry_next_day", retry: "ops_daily_reset" },
+    ]);
+    const html = client.renderCapacityPool(full);
+    expect(html).toContain("升级会员或等空间释放后重试");
+    expect(html).not.toContain("undefined");
+    for (const bad of [
+      { ...ops, admission_queue_guidance: [] },
+      { ...ops, admission_queue_guidance: [{ blocker: "ops_exhausted", action: "upgrade_or_wait", retry: "after_space_release" }] },
+      { ...ok, admission_queue_guidance: [{ blocker: "ops_exhausted", action: "retry_next_day", retry: "ops_daily_reset" }] },
+    ]) expect(() => client.validateCapacityPool(bad)).toThrow();
+  });
+});

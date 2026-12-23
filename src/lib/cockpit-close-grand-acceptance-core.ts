@@ -223,6 +223,28 @@ export function evaluateCockpitCloseGrandAcceptance(
             x.price === null),
     },
     {
+      // Queue guidance (next step per blocker) was in no grand
+      // total: admitted none, ops leg retry-after-reset only,
+      // space/count legs upgrade-or-wait, guidance tracks
+      // blockers exactly in every scenario.
+      name: "capacity_pool_admission_guidance_direct",
+      pass:
+        poolExact.ok === true &&
+        JSON.stringify(poolExact.admission_queue_guidance) === "[]" &&
+        poolOpsExhausted.ok === true &&
+        JSON.stringify(poolOpsExhausted.admission_queue_guidance) ===
+          '[{"blocker":"ops_exhausted","action":"retry_next_day","retry":"ops_daily_reset"}]' &&
+        poolAllBlocked.ok === true &&
+        JSON.stringify(poolAllBlocked.admission_queue_guidance.map((g) => g.action)) ===
+          '["upgrade_or_wait","upgrade_or_wait","retry_next_day"]' &&
+        [pool, poolTiered, poolExact, poolOps999, poolRepo999, poolOneShort,
+         poolOpsExhausted, poolOver, poolRepoFull, poolAllBlocked].every(
+          (x) => x.ok === true &&
+            x.admission_queue_guidance.length === x.admission_blockers.length &&
+            x.admission_queue_guidance.every((g, i) => g.blocker === x.admission_blockers[i]) &&
+            x.price === null),
+    },
+    {
       name: "pending_cross_face_consistent",
       pass:
         JSON.stringify(total.pending) === JSON.stringify(PENDING) &&

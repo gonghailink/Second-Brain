@@ -60,6 +60,20 @@ export function meterCapacityPool(input: {
   const headroom = POOL_FREE_BYTES - used;
   const overage = Math.max(used - POOL_FREE_BYTES, 0);
   const ratio = used / POOL_FREE_BYTES;
+  // Queueing must say why AND what next: space/count legs clear
+  // by upgrading (paid logical quota, capacity逼升级) or waiting
+  // for release (cancel/expire frees the unified pool); the ops
+  // leg only clears at the daily reset — upgrading must not be
+  // promised as an ops cure. Empty exactly when admitted.
+  const admissionBlockers = [
+    ...(repoCount >= POOL_MAX_REPOS ? ["repo_count_full"] : []),
+    ...(headroom < FREE_QUOTA_BYTES ? ["headroom_below_free_quota"] : []),
+    ...(ops >= POOL_FREE_OPS_PER_DAY ? ["ops_exhausted"] : []),
+  ];
+  const admissionQueueGuidance = admissionBlockers.map((blocker) =>
+    blocker === "ops_exhausted"
+      ? { blocker, action: "retry_next_day", retry: "ops_daily_reset" }
+      : { blocker, action: "upgrade_or_wait", retry: "after_space_release" });
   return {
     ok: true as const,
     pool_scope: "cf_account_unified",
@@ -115,11 +129,8 @@ export function meterCapacityPool(input: {
       ops < POOL_FREE_OPS_PER_DAY,
     // Queueing must say why: each failed admission leg named,
     // empty exactly when admission is open.
-    admission_blockers: [
-      ...(repoCount >= POOL_MAX_REPOS ? ["repo_count_full"] : []),
-      ...(headroom < FREE_QUOTA_BYTES ? ["headroom_below_free_quota"] : []),
-      ...(ops >= POOL_FREE_OPS_PER_DAY ? ["ops_exhausted"] : []),
-    ],
+    admission_blockers: admissionBlockers,
+    admission_queue_guidance: admissionQueueGuidance,
     pool_repo_cap_bytes: POOL_REPO_CAP_BYTES,
     largest_repo_bytes: largestRepo,
     repos_at_cap: reposAtCap,

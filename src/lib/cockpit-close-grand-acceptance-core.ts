@@ -539,9 +539,17 @@ export function evaluateCockpitCloseGrandAcceptance(
       renewal_share: renewal.derived_allocation.owner_share_of_platform_net,
       books_agree:
         sameLedger.derived_allocation.owner_share_of_platform_net ===
-        renewal.derived_allocation.owner_share_of_platform_net,
+          renewal.derived_allocation.owner_share_of_platform_net &&
+        sameLedger.derived_allocation.owner_share_max ===
+          renewal.derived_allocation.owner_share_max &&
+        sameLedger.derived_allocation.owner_last_smallest ===
+          renewal.derived_allocation.owner_last_smallest,
       owner_share_max: sameLedger.derived_allocation.owner_share_max,
       owner_last_smallest: sameLedger.derived_allocation.owner_last_smallest,
+      same_ledger_owner_share_max: sameLedger.derived_allocation.owner_share_max,
+      renewal_owner_share_max: renewal.derived_allocation.owner_share_max,
+      same_ledger_owner_last_smallest: sameLedger.derived_allocation.owner_last_smallest,
+      renewal_owner_last_smallest: renewal.derived_allocation.owner_last_smallest,
       shares_are_candidate_not_final:
         sameLedger.derived_allocation.shares_are_candidate_not_final === true &&
         renewal.derived_allocation.shares_are_candidate_not_final === true,

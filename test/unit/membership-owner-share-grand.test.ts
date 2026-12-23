@@ -27,13 +27,17 @@ describe("owner share grand direct 店主份额大总核直核 (price=null)", ()
     expect(r.owner_share_summary).toEqual({
       same_ledger_share: 0.1, renewal_share: 0.1, books_agree: true,
       owner_share_max: 0.2, owner_last_smallest: true,
+      same_ledger_owner_share_max: 0.2, renewal_owner_share_max: 0.2,
+      same_ledger_owner_last_smallest: true, renewal_owner_last_smallest: true,
       shares_are_candidate_not_final: true,
     });
     const rendered = client.renderCockpitCloseGrandAcceptance(r);
-    expect(rendered).toContain("双账店主份额一致");
+    expect(rendered).toContain("双账店主份额/上限/最小最后一致");
     expect(rendered).toContain("候选非定版");
     expect(() => client.validateCockpitCloseGrandAcceptance({ ...r, owner_share_summary: { ...r.owner_share_summary, renewal_share: 0.19 } })).toThrow();
     expect(() => client.validateCockpitCloseGrandAcceptance({ ...r, owner_share_summary: { ...r.owner_share_summary, shares_are_candidate_not_final: false } })).toThrow();
+    expect(() => client.validateCockpitCloseGrandAcceptance({ ...r, owner_share_summary: { ...r.owner_share_summary, renewal_owner_share_max: 0.5 } })).toThrow();
+    expect(() => client.validateCockpitCloseGrandAcceptance({ ...r, owner_share_summary: { ...r.owner_share_summary, renewal_owner_last_smallest: false } })).toThrow();
     const { owner_share_summary, ...noSummary } = r;
     expect(() => client.validateCockpitCloseGrandAcceptance(noSummary)).toThrow();
   });

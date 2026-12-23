@@ -5296,3 +5296,7 @@
 /* 驾驶舱离线横幅: 断网诚实明示,主题变量双套跟随 */
 .cockpit-offline-banner { background: var(--bg); color: var(--danger); border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; font-size: 13px; }
 .cockpit-offline-banner[hidden] { display: none; }
+
+/* 驾驶舱套餐区统一导航: 子面锚点芯片,主题变量,触控44px */
+.cockpit-package-nav{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.cockpit-package-nav a{display:inline-flex;align-items:center;min-height:44px;padding:6px 10px;border:1px solid var(--border,#ccc);border-radius:999px;color:var(--ink,inherit);text-decoration:none;font-size:13px}

@@ -15,7 +15,10 @@ describe("cockpit hologram brain center", () => {
     expect(brain.x).toBe(0.5); expect(brain.y).toBe(0.5);
     expect(brain.r).toBeGreaterThan(Math.max(...r.nodes.filter((n: any) => n.id !== "brain").map((n: any) => n.r)));
     expect(brain.r).toBeLessThanOrEqual(16);
-    expect(r.brain_node_clear).toMatchObject({ clear_of_brain: true, halo_alpha_cap: 0.18 });
+    expect(r.brain_node_clear).toMatchObject({
+      clear_of_brain: true, halo_alpha_cap: 0.18,
+      render: "ring", solid_core: false, core_r_max: 6, scale_cap: 1,
+    });
     expect(r.node_count).toBe(r.nodes.length);
     expect(r.edge_count).toBe(r.edges.length);
     // every non-center node has an edge to brain or via bus; no dangling refs
@@ -58,6 +61,32 @@ describe("cockpit hologram brain center", () => {
     expect(client.validHologramBrain({ ...r, stardust_count: r.stardust_count + 1 })).toBe(false);
     expect(client.validHologramBrain({ ...r, center_locked: false })).toBe(false);
     expect(client.validHologramBrain({ ...r, brain_node_clear: { ...r.brain_node_clear, node_r_max: 42 } })).toBe(false);
+    expect(client.validHologramBrain({ ...r, brain_node_clear: { ...r.brain_node_clear, render: "disc" } })).toBe(false);
+    expect(client.validHologramBrain({ ...r, brain_node_clear: { ...r.brain_node_clear, solid_core: true } })).toBe(false);
+    expect(client.validHologramBrain({ ...r, brain_node_clear: { ...r.brain_node_clear, scale_cap: 2 } })).toBe(false);
     expect(client.validHologramBrain(null)).toBe(false);
+  });
+  it("desktop draw: brain is ring+small core, no inflated solid disc", () => {
+    const r: any = planCockpitHologramBrain({ density: "luxury", motion: false });
+    const fills: any[] = []; const strokes: any[] = [];
+    let pending: any = null;
+    const ctx: any = {
+      globalAlpha: 1, fillStyle: "", strokeStyle: "", lineWidth: 1, font: "", textAlign: "",
+      clearRect() {}, beginPath() { pending = null; },
+      ellipse() {}, moveTo() {}, lineTo() {}, fillText() {},
+      arc(x: number, y: number, rad: number) { pending = { x, y, rad }; },
+      createRadialGradient() { return { addColorStop() {} }; },
+      fill() { if (pending) fills.push({ ...pending, alpha: ctx.globalAlpha }); },
+      stroke() { if (pending) strokes.push({ ...pending, alpha: ctx.globalAlpha }); },
+    };
+    client.draw(ctx, 1600, 1000, r, 0);
+    // Solid (alpha 1) fills capped at design size: bus r13 max.
+    const solid = fills.filter((f) => f.alpha >= 0.99);
+    expect(Math.max(...solid.map((f) => f.rad))).toBeLessThanOrEqual(13);
+    // Brain center: only a small core fill, ring stroked at r16.
+    const centerFills = solid.filter((f) => f.x === 800 && f.y === 500);
+    expect(centerFills.length).toBe(1);
+    expect(centerFills[0].rad).toBeLessThanOrEqual(6);
+    expect(strokes.some((s) => s.x === 800 && s.y === 500 && s.rad === 16)).toBe(true);
   });
 });

@@ -31,6 +31,11 @@
     if (!bc || bc.clear_of_brain !== true || bc.label_above !== true) return false;
     if (!(ids.brain.r <= bc.node_r_max && bc.node_r_max <= 16)) return false;
     if (!(bc.halo_alpha_cap <= 0.18)) return false;
+    // Hollow ring + small core, scale capped: a solid disc
+    // scaled by viewport buried the particle brain on desktop.
+    if (bc.render !== "ring" || bc.solid_core !== false) return false;
+    if (!(bc.core_r_max > 0 && bc.core_r_max <= 6)) return false;
+    if (!(bc.scale_cap > 0 && bc.scale_cap <= 1)) return false;
     for (var j = 0; j < r.edges.length; j++) {
       var e = r.edges[j];
       if (!e || !ids[e.from] || !ids[e.to]) return false;
@@ -51,13 +56,17 @@
       ctx.ellipse(cx, cy, ring * w, ring * h * 0.8, 0, 0, Math.PI * 2);
       ctx.stroke();
     });
+    // Node unit never exceeds the 520px design baseline:
+    // uncapped min(w,h)/520 inflated every node on desktop.
+    var bc = cfg.brain_node_clear || {};
+    var unit = Math.min(bc.scale_cap || 1, Math.min(w, h) / 520);
     // stardust field under links/nodes
     (cfg.stardust || []).forEach(function (dust) {
       var tw = cfg.motion_enabled ? 0.75 + 0.25 * Math.sin(t * 0.002 + dust.phase) : 1;
       ctx.globalAlpha = dust.alpha * tw;
       ctx.fillStyle = dust.tint;
       ctx.beginPath();
-      ctx.arc(dust.x * w, dust.y * h, Math.max(0.7, dust.r * Math.min(w, h) / 520), 0, Math.PI * 2);
+      ctx.arc(dust.x * w, dust.y * h, Math.max(0.7, dust.r * unit), 0, Math.PI * 2);
       ctx.fill();
     });
     ctx.globalAlpha = 1;
@@ -80,16 +89,25 @@
       return (a.kind === "brain" ? 1 : 0) - (b.kind === "brain" ? 1 : 0);
     }).forEach(function (n) {
       var breathe = cfg.motion_enabled ? 1 + 0.08 * Math.sin(t * 0.0016 * n.pulse + n.phase) : 1;
-      var r = n.r * breathe * Math.min(w, h) / 520;
+      var r = n.r * breathe * unit;
       var g = ctx.createRadialGradient(n.x * w, n.y * h, 0, n.x * w, n.y * h, r * 3.4);
       g.addColorStop(0, n.tint); g.addColorStop(1, "rgba(0,0,0,0)");
       ctx.globalAlpha = n.kind === "brain" ? 0.18 : 0.32;
       ctx.fillStyle = g;
       ctx.beginPath(); ctx.arc(n.x * w, n.y * h, r * 3.4, 0, Math.PI * 2); ctx.fill();
       ctx.globalAlpha = 1; ctx.fillStyle = n.tint;
-      ctx.beginPath(); ctx.arc(n.x * w, n.y * h, Math.max(1.6, r), 0, Math.PI * 2); ctx.fill();
+      if (n.kind === "brain") {
+        // Hollow ring + small core: particle brain shows through.
+        ctx.strokeStyle = n.tint; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(n.x * w, n.y * h, Math.max(1.6, r), 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(n.x * w, n.y * h, Math.min(bc.core_r_max || 6, Math.max(1.6, r * 0.35)), 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.beginPath(); ctx.arc(n.x * w, n.y * h, Math.max(1.6, r), 0, Math.PI * 2); ctx.fill();
+      }
       var zhLoc = (typeof getLocale === "function" ? getLocale()
-        : (document.documentElement.lang || "en").slice(0, 2)) === "zh";
+        : (typeof document !== "undefined" ? (document.documentElement.lang || "en").slice(0, 2) : "en")) === "zh";
       var label = zhLoc ? n.label_zh : (n.label_en || "");
       if (label) {
         ctx.fillStyle = "rgba(224,242,254,0.92)";

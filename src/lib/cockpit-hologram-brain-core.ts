@@ -112,13 +112,16 @@ export function planCockpitHologramBrain(opts: {
     ok: true as const, density,
     center: { x: 0.5, y: 0.5 },
     center_locked: true,
-    // Central Brain node must not cover the particle brain
-    // (中央Brain节点不盖大脑): r42 disc + 3.4x halo at
-    // alpha .5 buried the brain center. Node shrinks to
-    // r16 (still largest), halo capped in client.
+    // Central Brain node must not cover the particle brain:
+    // r16 solid disc scaled by min(w,h)/520 still grew to a
+    // ~31px cyan disc on desktop, burying the brain center.
+    // Client renders it as a hollow ring + small core and
+    // caps node scale at 1 so desktop never inflates nodes.
     brain_node_clear: {
       clear_of_brain: true as const, node_r_max: 16,
       halo_alpha_cap: 0.18, label_above: true as const,
+      render: "ring" as const, solid_core: false as const,
+      core_r_max: 6, scale_cap: 1,
     },
     satellite_count: satCount,
     stardust, stardust_count: stardust.length,

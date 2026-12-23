@@ -50,6 +50,7 @@ import { planCockpitStarfield } from "./cockpit-starfield-core";
 import { planCockpitDeepSpace } from "./cockpit-deep-space-core";
 import { planCockpitBodyBackdrop } from "./cockpit-body-backdrop-core";
 import { planCockpitHoloButton } from "./cockpit-holo-button-core";
+import { planCockpitBodyFrame } from "./cockpit-body-frame-core";
 import { planCockpitLuxuryTypography } from "./cockpit-luxury-typography-core";
 import { planKnowledgeStarmapFace } from "./cockpit-knowledge-starmap-core";
 import { planCockpitMotionLight } from "./cockpit-motion-light-core";
@@ -1842,6 +1843,11 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
           motion: args[1] as never,
           reducedMotion: args[2] as never,
           touchTargetPx: args[3] as never,
+      // Body frame layer 2 (奢侈层入本体第二层): cyan
+      // light-vein frame overlay inside the control-room
+      // main interface. price=null.
+      cockpit_body_frame: async (...args: unknown[]) => {
+        return planCockpitBodyFrame({
         });
       },
 

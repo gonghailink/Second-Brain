@@ -30,17 +30,23 @@
       p.particle_spec.render.fresnel_alpha_cap <= 0.2 &&
       p.particle_spec.render.particle_alpha_cap <= 0.85 &&
       p.particle_spec.render.exposure_cap <= 0.85 &&
-      p.particle_spec.render.frame_width_ratio >= 0.55 && p.particle_spec.render.frame_width_ratio <= 0.65 &&
-      p.particle_spec.render.frame_height_ratio >= 0.55 && p.particle_spec.render.frame_height_ratio <= 0.65 &&
-      p.particle_spec.render.frame_center_y >= 0.54 && p.particle_spec.render.title_clear === true &&
+      p.particle_spec.render.frame_width_ratio >= 0.55 && p.particle_spec.render.frame_width_ratio <= 0.6 &&
+      p.particle_spec.render.frame_height_ratio >= 0.55 && p.particle_spec.render.frame_height_ratio <= 0.6 &&
+      p.particle_spec.render.frame_center_y >= 0.5 && p.particle_spec.render.frame_center_y <= 0.54 && p.particle_spec.render.title_clear === true &&
+      p.particle_spec.render.frame_extent && p.particle_spec.render.frame_extent.scale === 0.6 &&
+      p.particle_spec.render.frame_extent.span_factor <= 1.3 &&
+      p.particle_spec.render.frame_extent.max_width_ratio <= 0.6 &&
+      p.particle_spec.render.frame_extent.max_height_ratio <= 0.6 &&
+      p.particle_spec.render.frame_extent.bottom_clear === true &&
+      p.particle_spec.render.frame_extent.bottom_edge_max_ratio <= 0.82 &&
       p.particle_spec.render.particle_size_scale >= 2 &&
       p.particle_spec.render.mobile && p.particle_spec.render.mobile.mounted === true &&
       p.particle_spec.render.mobile.center_glow === true &&
       p.particle_spec.render.mobile.max_width_px >= 390 &&
-      p.particle_spec.render.mobile.frame_width_ratio >= 0.68 &&
-      p.particle_spec.render.mobile.frame_width_ratio <= 0.8 &&
+      p.particle_spec.render.mobile.frame_width_ratio >= 0.55 &&
+      p.particle_spec.render.mobile.frame_width_ratio <= 0.6 &&
       p.particle_spec.render.mobile.frame_height_width_ratio >= 0.55 &&
-      p.particle_spec.render.mobile.frame_height_width_ratio <= 0.7 &&
+      p.particle_spec.render.mobile.frame_height_width_ratio <= 0.6 &&
       p.particle_spec.render.mobile.frame_center_y >= 0.36 &&
       p.particle_spec.render.mobile.frame_center_y <= 0.42 &&
       p.particle_spec.render.mobile.no_washout === true &&
@@ -69,11 +75,11 @@
       p.particle_spec.render.desktop.min_width_px > p.particle_spec.render.mobile.max_width_px &&
       p.particle_spec.render.desktop.frame_center_x === 0.5 &&
       p.particle_spec.render.desktop.frame_width_ratio >= 0.55 &&
-      p.particle_spec.render.desktop.frame_width_ratio <= 0.65 &&
+      p.particle_spec.render.desktop.frame_width_ratio <= 0.6 &&
       p.particle_spec.render.desktop.frame_height_ratio >= 0.55 &&
-      p.particle_spec.render.desktop.frame_height_ratio <= 0.65 &&
-      p.particle_spec.render.desktop.frame_center_y >= 0.54 &&
-      p.particle_spec.render.desktop.frame_center_y <= 0.6 &&
+      p.particle_spec.render.desktop.frame_height_ratio <= 0.6 &&
+      p.particle_spec.render.desktop.frame_center_y >= 0.5 &&
+      p.particle_spec.render.desktop.frame_center_y <= 0.54 &&
       p.particle_spec.render.desktop.exposure &&
       p.particle_spec.render.desktop.exposure.exposure_cap <= 0.68 &&
       p.particle_spec.render.desktop.exposure.halo_alpha_cap <= 0.06 &&
@@ -143,12 +149,12 @@
       // title; mobile portrait widens/lifts so the particle
       // brain mounts center-frame above the glass columns.
       var bw = (mob ? W * fr2.mobile.frame_width_ratio
-        : Math.min(W * fr2.frame_width_ratio, H * 0.95)) * breathe;
+        : Math.min(W * fr2.frame_width_ratio, H * 0.75)) * breathe;
       var bh = (mob ? W * fr2.mobile.frame_height_width_ratio
         : Math.min(H * fr2.frame_height_ratio, W * 0.52)) * breathe;
       // colorful breathing halo layers
       plan.brain.halo.tints.forEach(function (tint, i) {
-        var r = bw * (0.62 + i * 0.16);
+        var r = bw * (0.37 + i * 0.1);
         var g = ctx.createRadialGradient(cx, cy, r * 0.2, cx, cy, r);
         g.addColorStop(0, tint + "22"); g.addColorStop(1, tint + "00");
         ctx.globalAlpha = Math.min(ex.halo_alpha_cap, glow * (0.14 - i * 0.03));
@@ -200,7 +206,7 @@
       var stride = Math.max(1, Math.ceil(plan.particles.length / budget));
       for (var pi = 0; pi < plan.particles.length; pi += stride) {
         var pt = plan.particles[pi];
-        var px0 = (pt.x - 0.5) * bw * 1.9;
+        var px0 = (pt.x - 0.5) * bw * fr2.frame_extent.span_factor;
         var pz0 = pt.z * bw * 0.55;
         var rx = px0 * cosY + pz0 * sinY;
         var rz = -px0 * sinY + pz0 * cosY;
@@ -210,7 +216,7 @@
         ctx.globalAlpha = Math.max(ex.particle_alpha_floor, Math.min(ex.particle_alpha_cap, depth * tw2) * glow);
         ctx.fillStyle = pt.tint;
         var sz = pt.r * depth * pscale;
-        var py = cy + (pt.y - 0.5) * bh * 1.9;
+        var py = cy + (pt.y - 0.5) * bh * fr2.frame_extent.span_factor;
         // round star, diameter hard-capped, both frames
         var rad = Math.min(sz, sp.max_diameter_px) / 2;
         ctx.beginPath(); ctx.arc(cx + rx, py, rad, 0, Math.PI * 2); ctx.fill();
@@ -226,7 +232,7 @@
       ctx.globalAlpha = 1;
       // synapse links with travelling light pulses
       var pos = plan.neurons.map(function (n) {
-        return { x: cx + (n.x - 0.5) * bw * 1.9, y: cy + (n.y - 0.5) * bh * 1.9 };
+        return { x: cx + (n.x - 0.5) * bw * fr2.frame_extent.span_factor, y: cy + (n.y - 0.5) * bh * fr2.frame_extent.span_factor };
       });
       var nl = fr2.neural_links;
       ctx.globalCompositeOperation = "lighter";
@@ -298,8 +304,8 @@
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, W, H);
       ctx.globalCompositeOperation = "lighter";
-      var bw = Math.min(W * 0.6, H * 0.95), bh = Math.min(H * 0.62, W * 0.52);
-      var pos = nodes.map(function (n) { return { x: W / 2 + (n.x - 0.5) * bw * 1.9, y: H * 0.56 + (n.y - 0.56) * bh * 1.9 }; });
+      var bw = Math.min(W * 0.6, H * 0.75), bh = Math.min(H * 0.6, W * 0.52);
+      var pos = nodes.map(function (n) { return { x: W / 2 + (n.x - 0.5) * bw * 1.3, y: H * 0.52 + (n.y - 0.56) * bh * 1.3 }; });
       ctx.lineWidth = W <= 640 ? 1.1 : 1.4;
       ctx.shadowColor = holoVar("--holo-cyan"); ctx.shadowBlur = 4;
       links.forEach(function (e) {

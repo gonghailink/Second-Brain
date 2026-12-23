@@ -179,16 +179,27 @@ export function planCockpitGlowBrain(opts: {
         particle_alpha_cap: 0.8, exposure_cap: 0.8,
         // Brain shrinks to 55-65% and drops below center so
         // the top-center title + search pill stay revealed.
-        frame_width_ratio: 0.6, frame_height_ratio: 0.62,
-        frame_center_y: 0.56, title_clear: true as const,
+        frame_width_ratio: 0.6, frame_height_ratio: 0.6,
+        frame_center_y: 0.52, title_clear: true as const,
+        // Shrink to 60% + reveal bottom row: particle span
+        // factor 1.9 stretched the 0.62 frame to 0.98H and
+        // buried the bottom button row. Span 1.3 inside a
+        // 0.6x0.6 frame centered 0.52 keeps the lowest
+        // brainstem point at <=0.82H, bottom row revealed.
+        frame_extent: {
+          scale: 0.6, span_factor: 1.3,
+          max_width_ratio: 0.6, max_height_ratio: 0.6,
+          bottom_clear: true as const,
+          bottom_edge_max_ratio: 0.82,
+        },
         // Desktop mount: particle brain dead-center in frame
         // on wide screens, same mount gate as mobile so a
         // tampered/unmounted desktop spec is rejected whole.
         desktop: {
           min_width_px: 641, mounted: true as const,
           center_glow: true as const, frame_center_x: 0.5,
-          frame_width_ratio: 0.6, frame_height_ratio: 0.62,
-          frame_center_y: 0.56,
+          frame_width_ratio: 0.6, frame_height_ratio: 0.6,
+          frame_center_y: 0.52,
           // Star points, not a light ball (桌面粒子细化):
           // wide frame still drew 7000 additive squares at
           // size scale 2.6 under a bright shadow-blurred
@@ -225,8 +236,8 @@ export function planCockpitGlowBrain(opts: {
           // behind glass columns/buttons. Shrink + lift the
           // frame clear of title/columns/buttons and cap
           // every additive layer harder on phones.
-          frame_width_ratio: 0.74,
-          frame_height_width_ratio: 0.62,
+          frame_width_ratio: 0.6,
+          frame_height_width_ratio: 0.6,
           frame_center_y: 0.38,
           no_washout: true as const,
           clear_of_title: true as const,

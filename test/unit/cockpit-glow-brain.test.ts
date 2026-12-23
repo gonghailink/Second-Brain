@@ -67,8 +67,8 @@ describe("cockpit glow brain center", () => {
     expect(p.particle_spec.render.particle_alpha_cap).toBeLessThanOrEqual(0.85);
     expect(p.particle_spec.render.exposure_cap).toBeLessThanOrEqual(0.85);
     expect(p.particle_spec.render.frame_width_ratio).toBeGreaterThanOrEqual(0.55);
-    expect(p.particle_spec.render.frame_width_ratio).toBeLessThanOrEqual(0.65);
-    expect(p.particle_spec.render.frame_height_ratio).toBeLessThanOrEqual(0.65);
+    expect(p.particle_spec.render.frame_width_ratio).toBeLessThanOrEqual(0.6);
+    expect(p.particle_spec.render.frame_height_ratio).toBeLessThanOrEqual(0.6);
     expect(p.particle_spec.render.frame_center_y).toBeGreaterThan(0.5);
     expect(p.particle_spec.render.title_clear).toBe(true);
     expect(p.particle_spec.render.particle_size_scale).toBeGreaterThanOrEqual(2);
@@ -77,10 +77,10 @@ describe("cockpit glow brain center", () => {
     expect(mob.mounted).toBe(true);
     expect(mob.center_glow).toBe(true);
     expect(mob.max_width_px).toBeGreaterThanOrEqual(390);
-    expect(mob.frame_width_ratio).toBeGreaterThanOrEqual(0.68);
-    expect(mob.frame_width_ratio).toBeLessThanOrEqual(0.8);
+    expect(mob.frame_width_ratio).toBeGreaterThanOrEqual(0.55);
+    expect(mob.frame_width_ratio).toBeLessThanOrEqual(0.6);
     expect(mob.frame_height_width_ratio).toBeGreaterThanOrEqual(0.55);
-    expect(mob.frame_height_width_ratio).toBeLessThanOrEqual(0.7);
+    expect(mob.frame_height_width_ratio).toBeLessThanOrEqual(0.6);
     expect(mob.frame_center_y).toBeGreaterThanOrEqual(0.36);
     expect(mob.frame_center_y).toBeLessThanOrEqual(0.42);
     // mobile exposure: no washout, no overlap (390x844 frame
@@ -114,11 +114,21 @@ describe("cockpit glow brain center", () => {
     expect(desk.min_width_px).toBeGreaterThan(mob.max_width_px);
     expect(desk.frame_center_x).toBe(0.5);
     expect(desk.frame_width_ratio).toBeGreaterThanOrEqual(0.55);
-    expect(desk.frame_width_ratio).toBeLessThanOrEqual(0.65);
+    expect(desk.frame_width_ratio).toBeLessThanOrEqual(0.6);
     expect(desk.frame_height_ratio).toBeGreaterThanOrEqual(0.55);
-    expect(desk.frame_height_ratio).toBeLessThanOrEqual(0.65);
-    expect(desk.frame_center_y).toBeGreaterThanOrEqual(0.54);
-    expect(desk.frame_center_y).toBeLessThanOrEqual(0.6);
+    expect(desk.frame_height_ratio).toBeLessThanOrEqual(0.6);
+    expect(desk.frame_center_y).toBeGreaterThanOrEqual(0.5);
+    expect(desk.frame_center_y).toBeLessThanOrEqual(0.54);
+    // shrink to 60% + reveal bottom row: real particle extent
+    const ext = p.particle_spec.render.frame_extent;
+    expect(ext).toMatchObject({ scale: 0.6, bottom_clear: true });
+    expect(ext.span_factor).toBeLessThanOrEqual(1.3);
+    expect(ext.bottom_edge_max_ratio).toBeLessThanOrEqual(0.82);
+    const maxDy = Math.max(...p.particles.map((q) => q.y - 0.5));
+    const maxDx = Math.max(...p.particles.map((q) => Math.abs(q.x - 0.5)));
+    const bottomEdge = desk.frame_center_y + maxDy * desk.frame_height_ratio * ext.span_factor;
+    expect(bottomEdge).toBeLessThanOrEqual(ext.bottom_edge_max_ratio);
+    expect(2 * maxDx * desk.frame_width_ratio * ext.span_factor).toBeLessThanOrEqual(0.6);
     // desktop star points: round capped stars, no light ball
     expect(desk.star_points).toMatchObject({ shape: "circle", square: false, light_ball: false, shadow_blur_px: 0 });
     expect(desk.star_points.max_diameter_px).toBeLessThanOrEqual(3.2);

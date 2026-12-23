@@ -15,6 +15,11 @@
       p.particle_count >= 1000 &&
       p.particle_spec && p.particle_spec.model === "particle_brain" &&
       p.particle_spec.earth === false &&
+      p.particle_spec.render && p.particle_spec.render.subject === "particles" &&
+      p.particle_spec.render.light_ball === false &&
+      p.particle_spec.render.halo_alpha_cap <= 0.2 &&
+      p.particle_spec.render.fresnel_alpha_cap <= 0.4 &&
+      p.particle_spec.render.particle_size_scale >= 2 &&
       p.brain && p.brain.hemispheres === 2 &&
       p.brain.fresnel && p.brain.fresnel.model === "fresnel_rim" &&
       p.brain.fresnel.exponent >= 2 && p.brain.fresnel.exponent <= 3 &&
@@ -63,8 +68,8 @@
       plan.brain.halo.tints.forEach(function (tint, i) {
         var r = bw * (0.62 + i * 0.16);
         var g = ctx.createRadialGradient(cx, cy, r * 0.2, cx, cy, r);
-        g.addColorStop(0, tint + "55"); g.addColorStop(1, tint + "00");
-        ctx.globalAlpha = glow * (0.5 - i * 0.09);
+        g.addColorStop(0, tint + "22"); g.addColorStop(1, tint + "00");
+        ctx.globalAlpha = Math.min(plan.particle_spec.render.halo_alpha_cap, glow * (0.14 - i * 0.03));
         ctx.fillStyle = g;
         ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
       });
@@ -72,7 +77,7 @@
       // hemisphere outlines + fill
       ["left", "right"].forEach(function (side) {
         brainPath(ctx, cx, cy, bw, bh, side);
-        ctx.fillStyle = "rgba(34,211,238,0.10)"; ctx.fill();
+        ctx.fillStyle = "rgba(34,211,238," + plan.particle_spec.render.hemisphere_fill_alpha + ")"; ctx.fill();
         ctx.strokeStyle = "rgba(103,232,249," + (0.55 + glow * 0.35) + ")";
         ctx.lineWidth = 2; ctx.shadowColor = holoVar("--holo-cyan"); ctx.shadowBlur = 18 * glow;
         ctx.stroke(); ctx.shadowBlur = 0;
@@ -89,8 +94,8 @@
           var fg = ctx.createRadialGradient(cx, cy, rr * (1 - fr.rim_width * 2.2), cx, cy, rr);
           fg.addColorStop(0, tint + "00");
           fg.addColorStop(0.72, tint + "22");
-          fg.addColorStop(1, tint + "cc");
-          ctx.globalAlpha = fr.intensity * glow * (0.85 - li * 0.16);
+          fg.addColorStop(1, tint + "66");
+          ctx.globalAlpha = Math.min(plan.particle_spec.render.fresnel_alpha_cap, fr.intensity * glow * (0.3 - li * 0.06));
           ctx.fillStyle = fg;
           ctx.fillRect(cx - bw, cy - bh, bw * 2, bh * 2);
         });
@@ -119,10 +124,17 @@
         var rz = -px0 * sinY + pz0 * cosY;
         var depth = 0.55 + (rz / (bw * 0.9) + 0.5) * 0.65;
         var tw2 = plan.motion && !reduced ? 0.75 + 0.25 * Math.sin(t * 2.4 + pt.phase) : 1;
-        ctx.globalAlpha = Math.min(1, depth * tw2) * glow;
+        var pscale = plan.particle_spec.render.particle_size_scale;
+        ctx.globalAlpha = Math.max(plan.particle_spec.render.particle_alpha_floor, Math.min(1, depth * tw2) * glow);
         ctx.fillStyle = pt.tint;
-        var sz = pt.r * depth * 1.5;
-        ctx.fillRect(cx + rx - sz / 2, cy + (pt.y - 0.5) * bh * 1.9 - sz / 2, sz, sz);
+        var sz = pt.r * depth * pscale;
+        var py = cy + (pt.y - 0.5) * bh * 1.9;
+        ctx.fillRect(cx + rx - sz / 2, py - sz / 2, sz, sz);
+        if (pt.r > 1.35) { // bright core so points read as stars
+          ctx.fillStyle = "rgba(255,255,255,0.85)";
+          var cz = Math.max(1, sz * 0.38);
+          ctx.fillRect(cx + rx - cz / 2, py - cz / 2, cz, cz);
+        }
       }
       ctx.globalCompositeOperation = "source-over";
       ctx.globalAlpha = 1;

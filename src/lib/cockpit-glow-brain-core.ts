@@ -153,6 +153,15 @@ export function planCockpitGlowBrain(opts: {
       model: "particle_brain" as const,
       regions: ["cerebrum", "cerebellum", "brainstem"] as const,
       fissure_gap: 0.014, earth: false as const,
+      // Particles ARE the subject (粒子替光球): halo/fresnel/
+      // hemisphere fill are demoted under hard alpha caps so
+      // they can never wash the 7000 points into a light ball.
+      render: {
+        subject: "particles" as const, light_ball: false as const,
+        halo_alpha_cap: 0.14, fresnel_alpha_cap: 0.3,
+        hemisphere_fill_alpha: 0.03,
+        particle_size_scale: 2.6, particle_alpha_floor: 0.55,
+      },
     },
     motion: motionOn,
   };

@@ -58,6 +58,12 @@ describe("cockpit glow brain center", () => {
     expect(p.particle_count).toBe(7000);
     expect(p.particles).toHaveLength(7000);
     expect(p.particle_spec).toMatchObject({ model: "particle_brain", earth: false });
+    // particles are the subject, never a washed-out light ball
+    expect(p.particle_spec.render.subject).toBe("particles");
+    expect(p.particle_spec.render.light_ball).toBe(false);
+    expect(p.particle_spec.render.halo_alpha_cap).toBeLessThanOrEqual(0.2);
+    expect(p.particle_spec.render.fresnel_alpha_cap).toBeLessThanOrEqual(0.4);
+    expect(p.particle_spec.render.particle_size_scale).toBeGreaterThanOrEqual(2);
     const regions = new Set(p.particles.map((q) => q.region));
     expect(regions).toEqual(new Set(["cerebrum", "cerebellum", "brainstem"]));
     for (const q of p.particles) {

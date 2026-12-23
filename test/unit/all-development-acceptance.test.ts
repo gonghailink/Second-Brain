@@ -181,8 +181,8 @@ describe("all development acceptance 全部开发验收 (price=null)", () => {
     expect(() => client.validateAllDevelopmentAcceptance({ ...r, stage_status_summary: {...r.stage_status_summary, summary_segment_kind_density: 0.5} })).toThrow();
     expect(() => client.validateAllDevelopmentAcceptance({ ...r, stage_status_summary: {...r.stage_status_summary, summary_segment_kind_duplicate_count: 1} })).toThrow();
     // kind+segment exposed as explicit pairs: consumer never zips two parallel arrays by index
-    expect(r.stage_status_summary.summary_segment_pairs_zh).toEqual(r.stage_status_summary.summary_segment_kinds_zh.map((k,i)=>({position:i+1,kind_zh:k,segment_zh:r.stage_status_summary.summary_segments_zh[i]})));
-    expect(() => client.validateAllDevelopmentAcceptance({ ...r, stage_status_summary: {...r.stage_status_summary, summary_segment_pairs_zh: r.stage_status_summary.summary_segment_pairs_zh.map((x,i)=>i===0?{...x,position:7}:x)} })).toThrow();
+    expect(r.stage_status_summary.summary_segment_pairs_zh).toEqual(r.stage_status_summary.summary_segment_kinds_zh.map((k: string, i: number)=>({position:i+1,kind_zh:k,segment_zh:r.stage_status_summary.summary_segments_zh[i]})));
+    expect(() => client.validateAllDevelopmentAcceptance({ ...r, stage_status_summary: {...r.stage_status_summary, summary_segment_pairs_zh: r.stage_status_summary.summary_segment_pairs_zh.map((x: any, i: number)=>i===0?{...x,position:7}:x)} })).toThrow();
     expect(r.stage_status_summary.summary_segment_positions).toEqual([1,2,3,4,5,6,7]);
     expect(r.stage_status_summary.summary_segment_positions_contiguous).toBe(true);
     expect(r.stage_status_summary.summary_segment_first_position).toBe(1);
@@ -276,7 +276,7 @@ describe("all development acceptance 全部开发验收 (price=null)", () => {
     expect(() => client.validateAllDevelopmentAcceptance({ ...r, stage_status_summary: {...r.stage_status_summary, summary_segment_positions_unique: false} })).toThrow();
     expect(() => client.validateAllDevelopmentAcceptance({ ...r, stage_status_summary: {...r.stage_status_summary, summary_segment_positions_contiguous: false} })).toThrow();
     expect(rendered).not.toContain("summary_segment_pairs_zh");
-    expect(() => client.validateAllDevelopmentAcceptance({ ...r, stage_status_summary: {...r.stage_status_summary, summary_segment_pairs_zh: r.stage_status_summary.summary_segment_pairs_zh.map((x,i)=>i===0?{...x,kind_zh:"进行中"}:x)} })).toThrow();
+    expect(() => client.validateAllDevelopmentAcceptance({ ...r, stage_status_summary: {...r.stage_status_summary, summary_segment_pairs_zh: r.stage_status_summary.summary_segment_pairs_zh.map((x: any, i: number)=>i===0?{...x,kind_zh:"进行中"}:x)} })).toThrow();
     expect(() => client.validateAllDevelopmentAcceptance({ ...r, stage_status_summary: {...r.stage_status_summary, summary_segment_pairs_zh: [...r.stage_status_summary.summary_segment_pairs_zh].reverse()} })).toThrow();
     expect(rendered).not.toContain("summary_segments_zh");
     expect(() => client.validateAllDevelopmentAcceptance({ ...r, stage_status_summary: {...r.stage_status_summary, summary_segments_zh: r.stage_status_summary.summary_segments_zh.slice(0,6)} })).toThrow();

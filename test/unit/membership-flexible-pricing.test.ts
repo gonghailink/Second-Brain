@@ -313,3 +313,29 @@ describe("flexible pricing quote input: prototype/invalid tier+term", () => {
     expect(ok.purchasable).toBe(false);
   });
 });
+
+describe("flexible pricing numeric bounds: renewal + quote overflow", () => {
+  const NOW = "2026-12-23T16:30:00+08:00";
+  const AT = "2026-12-23T16:20:00+08:00";
+  it("malformed renewal inputs fail-closed null, never NaN/negative discount", () => {
+    for (const bad of [
+      { locked_cents: NaN, current_cents: 4000, cycles_since_lock: 3 },
+      { locked_cents: 2500, current_cents: Infinity, cycles_since_lock: 3 },
+      { locked_cents: -2500, current_cents: 4000, cycles_since_lock: 3 },
+      { locked_cents: 2500.5, current_cents: 4000, cycles_since_lock: 3 },
+      { locked_cents: 2500, current_cents: 4000, cycles_since_lock: -1 },
+      { locked_cents: 2500, current_cents: 4000, cycles_since_lock: 2.5 },
+      null,
+    ]) expect(resolveRenewalPrice(bad as never)).toBeNull();
+    expect(resolveRenewalPrice({ locked_cents: 2500, current_cents: 4000, cycles_since_lock: 3 })).toBe(2750);
+  });
+  it("unsafe-integer prices rejected at write; quote overflow price=null", () => {
+    const huge = Number.MAX_SAFE_INTEGER + 2;
+    expect(adminSetPrice(defaultFlexiblePricing(), { actor_is_admin: true, actor: "owner", field: "tier:medium", price_cents: huge, at: AT, reason: "定价", now: NOW }).ok).toBe(false);
+    const r = adminSetPrice(defaultFlexiblePricing(), { actor_is_admin: true, actor: "owner", field: "tier:medium", price_cents: Number.MAX_SAFE_INTEGER, at: AT, reason: "定价", now: NOW });
+    expect(r.ok).toBe(true); if (!r.ok) return;
+    const q = quoteFlexiblePrice(r.config, { tier: "medium", term: "annual", region_tier: "developed", data_packs: [], now: NOW });
+    expect(q.price_cents).toBeNull();
+    expect(q.reason).toBe("price_overflow");
+  });
+});

@@ -156,10 +156,10 @@ export function validateFlexiblePricingConfig(
   if (config.tier_monthly_cents?.free !== 0) return bad("free_tier_not_zero");
   for (const t of TIERS.filter((x) => x !== "free")) {
     const v = config.tier_monthly_cents?.[t as FlexTier];
-    if (v !== null && (!Number.isInteger(v) || (v as number) <= 0)) return bad("tier_price_invalid");
+    if (v !== null && (!Number.isSafeInteger(v) || (v as number) <= 0)) return bad("tier_price_invalid");
   }
   for (const v of Object.values(config.data_pack_monthly_cents ?? {})) {
-    if (v !== null && (!Number.isInteger(v) || (v as number) <= 0)) return bad("pack_price_invalid");
+    if (v !== null && (!Number.isSafeInteger(v) || (v as number) <= 0)) return bad("pack_price_invalid");
   }
   for (const term of TERMS) {
     const v = config.term_months_paid?.[term as FlexTerm];
@@ -180,13 +180,13 @@ export function validateFlexiblePricingConfig(
     if (!parts) return null;
     const [kind, key] = parts;
     if (kind === "tier" && TIERS.includes(key) && key !== "free") {
-      if (value !== null && (!Number.isInteger(value) || value <= 0)) return null;
+      if (value !== null && (!Number.isSafeInteger(value) || value <= 0)) return null;
       const old = replay.tier_monthly_cents[key as FlexTier];
       replay.tier_monthly_cents[key as FlexTier] = value;
       return { old };
     }
     if (kind === "pack" && /^[a-z0-9_-]+$/.test(key ?? "") && !RESERVED_KEYS.has(key)) {
-      if (value !== null && (!Number.isInteger(value) || value <= 0)) return null;
+      if (value !== null && (!Number.isSafeInteger(value) || value <= 0)) return null;
       const old = ownKey(replay.data_pack_monthly_cents, key) ? replay.data_pack_monthly_cents[key] : null;
       replay.data_pack_monthly_cents[key] = value;
       return { old };
@@ -258,11 +258,11 @@ export function adminSetPrice(
   let old: number | null;
   if (kind === "tier" && TIERS.includes(key)) {
     if (key === "free") return { ok: false, reason: "free_tier_fixed_zero" };
-    if (v !== null && (!Number.isInteger(v) || v <= 0)) return { ok: false, reason: "invalid_price" };
+    if (v !== null && (!Number.isSafeInteger(v) || v <= 0)) return { ok: false, reason: "invalid_price" };
     old = next.tier_monthly_cents[key as FlexTier];
     next.tier_monthly_cents[key as FlexTier] = v;
   } else if (kind === "pack" && /^[a-z0-9_-]+$/.test(key ?? "") && !RESERVED_KEYS.has(key)) {
-    if (v !== null && (!Number.isInteger(v) || v <= 0)) return { ok: false, reason: "invalid_price" };
+    if (v !== null && (!Number.isSafeInteger(v) || v <= 0)) return { ok: false, reason: "invalid_price" };
     old = ownKey(next.data_pack_monthly_cents, key) ? next.data_pack_monthly_cents[key] : null;
     next.data_pack_monthly_cents[key] = v;
   } else if (kind === "term" && key?.endsWith("_months_paid") && TERMS.includes(key.slice(0, -12))) {
@@ -329,8 +329,14 @@ export function quoteFlexiblePrice(
   if (typeof tierCents !== "number" || !Number.isFinite(tierCents) || typeof monthsPaid !== "number" || !Number.isFinite(monthsPaid) || coeff === undefined) {
     return { price_cents: null, purchasable: false, reason: "price_pending", config_version: config.version, breakdown: null };
   }
+  const quoted = Math.round((tierCents + packCents) * monthsPaid * coeff);
+  // Safe-integer prices can still overflow when summed/scaled;
+  // an unsafe total silently loses cents, so fail closed.
+  if (!Number.isSafeInteger(quoted)) {
+    return { price_cents: null, purchasable: false, reason: "price_overflow", config_version: config.version, breakdown: null };
+  }
   return {
-    price_cents: Math.round((tierCents + packCents) * monthsPaid * coeff),
+    price_cents: quoted,
     // Pricing alone never opens payment; opening is reserved.
     purchasable: false,
     reason: "payment_not_opened",
@@ -351,7 +357,15 @@ export function resolveRenewalPrice(input: {
   locked_cents: number;
   current_cents: number;
   cycles_since_lock: number;
-}): number {
+}): number | null {
+  // Malformed lock data must fail closed, never quote NaN or a
+  // negative-cycle discount below the locked price.
+  if (
+    !input || typeof input !== "object" ||
+    !Number.isSafeInteger(input.locked_cents) || input.locked_cents < 0 ||
+    !Number.isSafeInteger(input.current_cents) || input.current_cents < 0 ||
+    !Number.isSafeInteger(input.cycles_since_lock) || input.cycles_since_lock < 0
+  ) return null;
   if (input.cycles_since_lock <= 2) return Math.min(input.locked_cents, input.current_cents);
   const cap = Math.round(input.locked_cents * Math.pow(1.1, input.cycles_since_lock - 2));
   return Math.min(input.current_cents, cap);

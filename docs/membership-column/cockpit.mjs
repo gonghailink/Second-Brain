@@ -95,8 +95,11 @@ async function refresh(){
     const pkg=await call('package_area');
     $('packages').innerHTML=pkg.packages.length?pkg.packages.map(p=>'<div class="row"><span>'
       +(FEATURE_ZH[p.sku]||p.sku)+(p.kind==='bundle'?'（套餐：'+p.members.map(m=>FEATURE_ZH[m]||m).join('+')+'）':'')
-      +'</span><span class="badge '+(p.owned?'lit':'lock')+'">'
-      +(p.owned?'已开通':(p.purchasable?'可购买':'价格待定'))+'</span></div>').join('')
+      +'</span><span><span class="badge '+(p.owned?'lit':'lock')+'">'
+      +(p.owned?'已开通':(p.purchasable?'可购买':'价格待定'))+'</span>'
+      +'<button data-sku="'+p.sku+'" data-purchasable="'+p.purchasable+'" data-owned="'+p.owned
+      +'" data-block-message="'+(p.order_block_message||'')+'" onclick="placeOrder(this)">'
+      +(p.owned?'已开通':(p.purchasable?'下单':'价格待定'))+'</button></span></div>').join('')
       :'<div class="row"><span>暂无可售行</span></div>';
     const col=await call('column');
     const badge=(on,txt)=>'<span class="badge '+(on?'lit':'lock')+'">'+txt+'</span>';
@@ -127,6 +130,19 @@ async function refresh(){
     $('nodes').innerHTML=panel.nodes.map(n=>'<div class="node">'+n.id+'<b>'+n.ui+'</b><br>'+n.kind+' · '+n.tier+'</div>').join('');
     $('msg').textContent='已接会员后端真数据';
   }catch(e){ $('msg').textContent='契约失败 fail-closed：'+e.message; }
+}
+async function placeOrder(btn){
+  // 下单占位关闸（前端面）：price=null / purchasable=false 点击即拦截提示，
+  // 不发请求；后端 place_order 同闸拒单带原因码，绕过前端也落不了单。
+  if(btn.dataset.owned==='true'){ $('msg').textContent='已开通，无需重复下单'; return false; }
+  if(btn.dataset.purchasable!=='true'){
+    $('msg').textContent=btn.dataset.blockMessage||'价格待定，暂不可下单';
+    return false;
+  }
+  const r=await call('place_order',[btn.dataset.sku]);
+  $('msg').textContent=r.ok?'已建待支付订单（真收款未开通）':(r.message||('拒绝：'+r.reason));
+  if(r.ok) refresh();
+  return r.ok;
 }
 async function setEnt(action){
   const r=await call('set_entitlement',[$('tgt').value,$('feat').value,action]);

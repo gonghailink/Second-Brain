@@ -14,6 +14,20 @@ export const GRACE_MS = 3 * 864e5; // 自然过期宽限3天只读；退款立�
 export const DATA_SCOPES = ['own_workspace_read', 'own_data_export', 'aggregate_opt_in', 'advanced_charts', 'data_sale_catalogue'];
 export const FORBIDDEN = ['gw_bus', 'brain_body', 'credentials', 'user_raw_data', 'other_user_raw', 'admin_grant', 'payment', 'deploy', 'delete'];
 
+// 套餐区下单占位关闸（CMD030 下一件）：前端拦截与后端拒单共用同一组原因码，
+// price=null / purchasable=false 时用户下单口一律拒，提示文案同源不漂移。
+// mock/zero 内部骨架链（CMD026）不经用户下单口 place_order，不受本闸影响。
+export const ORDER_GATE = {
+  price_pending: { code: 'ORDER_PRICE_PENDING', message: '价格待定，暂不可下单' },
+  not_sellable: { code: 'ORDER_NOT_SELLABLE', message: '该套餐暂未开放购买' },
+  already_owned: { code: 'ORDER_ALREADY_OWNED', message: '已开通，无需重复下单' },
+  unknown_sku: { code: 'ORDER_UNKNOWN_SKU', message: '套餐不存在' },
+  external_forbidden: { code: 'ORDER_EXTERNAL_FORBIDDEN', message: '套餐只在驾驶舱内开放' },
+};
+const orderReject = (gate, extra = {}) => ({ ok: false, reason: gate === 'price_pending'
+  ? 'price_null_not_purchasable' : gate, code: ORDER_GATE[gate].code,
+  message: ORDER_GATE[gate].message, purchasable: false, price: null, ...extra });
+
 export function createDb() {
   const db = new DatabaseSync(':memory:');
   db.exec(`
@@ -100,13 +114,13 @@ export function createBackend(db = createDb()) {
 
     // 下单：sellable=0 拒；price=null 时真渠道拒，mock/zero（0元订单）只走骨架链
     create_order(session, sku, period = 'month', channel = 'mock', idempotencyKey = null) {
-      if (!['user', 'admin'].includes(session.role)) return { ok: false, reason: 'external_forbidden', price: null };
+      if (!['user', 'admin'].includes(session.role)) return orderReject('external_forbidden');
       if (!['month', 'quarter', 'year', 'lifetime'].includes(period)) return { ok: false, reason: 'invalid_period', price: null };
       const item = db.prepare('SELECT * FROM entitlement_catalog WHERE feature_key=?').get(sku);
-      if (!item) return { ok: false, reason: 'unknown_sku', sku, price: null };
-      if (!item.sellable) return { ok: false, reason: 'sellable_off', sku, price: null };
+      if (!item) return orderReject('unknown_sku', { sku });
+      if (!item.sellable) return { ...orderReject('not_sellable', { sku }), reason: 'sellable_off' };
       if (item.price_cents === null && !['mock', 'zero'].includes(channel))
-        return { ok: false, reason: 'price_null_not_purchasable', sku, price: null };
+        return orderReject('price_pending', { sku });
       if (item.kind === 'bundle') { // JSON 同表，写入时校验成员存在且为 feature（CMD026①）
         const members = JSON.parse(item.bundle_members);
         for (const m of members) {
@@ -394,11 +408,33 @@ export function createBackend(db = createDb()) {
         const owned = r.kind === 'bundle'
           ? members.length > 0 && members.every((m) => methods.can_use(session, m).allowed)
           : methods.can_use(session, r.feature_key).allowed;
+        const purchasable = r.price_cents !== null && !owned;
+        const gate = owned ? 'already_owned' : (r.price_cents === null ? 'price_pending' : null);
         return { sku: r.feature_key, kind: r.kind, tier: r.tier, members,
-          price: r.price_cents, purchasable: r.price_cents !== null, owned,
-          state: owned ? 'owned' : (r.price_cents === null ? 'price_pending' : 'available') };
+          price: r.price_cents, purchasable, owned,
+          state: owned ? 'owned' : (r.price_cents === null ? 'price_pending' : 'available'),
+          order_blocked: gate !== null,
+          order_block_code: gate ? ORDER_GATE[gate].code : null,
+          order_block_message: gate ? ORDER_GATE[gate].message : null };
       });
       return { ok: true, packages, price: null };
+    },
+
+    // 用户下单口（驾驶舱套餐卡点击）：与前端拦截同闸。price=null /
+    // purchasable=false 一律拒单带原因码，不落单；绕过前端直调同样拒。
+    // 定价后只建 pending 占位单，真收款开通仍等掌舵人点头。
+    place_order(session, sku, period = 'month', idempotencyKey = null) {
+      if (!['user', 'admin'].includes(session.role)) return orderReject('external_forbidden');
+      const item = db.prepare('SELECT * FROM entitlement_catalog WHERE feature_key=?').get(sku);
+      if (!item) return orderReject('unknown_sku', { sku });
+      if (!item.sellable) return { ...orderReject('not_sellable', { sku }), reason: 'sellable_off' };
+      const members = JSON.parse(item.bundle_members);
+      const owned = item.kind === 'bundle'
+        ? members.length > 0 && members.every((m) => methods.can_use(session, m).allowed)
+        : methods.can_use(session, item.feature_key).allowed;
+      if (owned && session.role !== 'admin') return orderReject('already_owned', { sku });
+      if (item.price_cents === null) return orderReject('price_pending', { sku });
+      return methods.create_order(session, sku, period, 'cockpit', idempotencyKey);
     },
 
     // gw 短票签发面：会员系统签、总线验（总线不设数据开关）；短时效+验票时复查

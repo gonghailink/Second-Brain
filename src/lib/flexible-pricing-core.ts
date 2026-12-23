@@ -89,6 +89,11 @@ function resolveNowMs(now?: string | number): number {
   const ms = typeof now === "number"
     ? (Number.isSafeInteger(now) ? now : NaN)
     : parseAuditTime(now);
+  // Same epoch floor both spellings: a string clock before 2020
+  // is refused by parseAuditTime, so a numeric clock (0, -1,
+  // epoch-1) must not validate/quote as of before the system
+  // existed while the string form fails closed.
+  if (ms < AUDIT_EPOCH_MS) return NaN;
   // An injected clock is a test/admin convenience, not a licence
   // to legitimise future-dated audit entries: a clock ahead of
   // the real clock (beyond skew) would wave a 2099 entry through

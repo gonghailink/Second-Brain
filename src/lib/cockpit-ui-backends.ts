@@ -40,6 +40,7 @@ import {
   setChartPref,
 } from "./chart-pref-core";
 import { checkAdminSuperset } from "./admin-superset-core";
+import { buildCockpitBackendsBatch11 } from "./cockpit-ui-backends-batch11";
 
 type Ctx = { session: CockpitSession };
 
@@ -481,6 +482,11 @@ export function buildCockpitBackends(env: Env): UiBackends {
     // (entitlements/data permissions/audit) while preserving can_use.
     ...buildCockpitBackendsBatch10(env),
   };
+  // Batch11 method-gap fill: merge per column so existing injected
+  // methods stay and only the 40 missing whitelist methods are added.
+  for (const [column, methods] of Object.entries(buildCockpitBackendsBatch11(env))) {
+    backends[column] = { ...backends[column], ...methods };
+  }
   // superset_check真查 (2026-12-23): reconciles the whitelist against
   // the actually assembled backends above (batch spreads included) and
   // an optional external public catalog arg — never UI_COLUMNS against

@@ -61,7 +61,7 @@ describe("admin superset true check (抄表恒ok已除)", () => {
     );
   });
 
-  it("production backends: 20 columns reachable, method gaps exposed", async () => {
+  it("production backends: 20 columns reachable, methods complete (batch11)", async () => {
     const b = buildCockpitBackends({ DB: {} } as never);
     const ctx = {
       session: { userId: "usr-a", role: "admin" as const, exp: 1_900_000_000 },
@@ -76,9 +76,9 @@ describe("admin superset true check (抄表恒ok已除)", () => {
     expect(r.ok).toBe(true);
     expect(r.reachable).toBe(20);
     expect(r.missing).toEqual([]);
-    // Skeleton methods not yet injected must show, not hide behind ok.
-    expect(r.missing_methods.length).toBeGreaterThan(0);
-    expect(r.complete).toBe(false);
+    // Batch11 filled all 40 method gaps: none may hide or regress.
+    expect(r.missing_methods).toEqual([]);
+    expect(r.complete).toBe(true);
     const bad = (await b["admin-superset"]!.superset_check(
       [...UI_COLUMNS, "ghost_column"],
       ctx,

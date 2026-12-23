@@ -1,0 +1,463 @@
+// Cockpit UI backends batch11 — superset method-gap fill (2026-12-23).
+// superset_check exposed 40 whitelist methods with no injected backend
+// (39/79). This batch injects every one honestly:
+//  - audit_log faces read real entry_events metadata scoped to the
+//    session's workspaces (payload/content never selected; admin same
+//    path, never others' raw data).
+//  - collab/erp/matrix/notification/consent state lives as insert-only
+//    admin_events ledger rows (same contract as batch9/10), with
+//    state read back before transitions; no new tables, no D1 schema
+//    change, price stays null.
+//  - auth register/login/logout are route-owned faces: injected here
+//    as explicit refusals pointing at the public auth face, never
+//    fake success. Matrix-social stays switch-gated (admin direct,
+//    member needs matrix_social entitlement).
+import type { Env } from "../env";
+import type { CockpitSession } from "./cockpit-gate-core";
+import { UI_COLUMNS, type UiBackends } from "./cockpit-ui-api-core";
+import { membershipCanUseMany } from "./cockpit-ui-backends-batch10";
+
+type Ctx = { session: CockpitSession };
+function ctxOf(args: unknown[]): Ctx {
+  const last = args[args.length - 1] as Ctx | undefined;
+  if (!last?.session?.userId) throw new Error("no_session");
+  return last;
+}
+function str(v: unknown, max = 80): string {
+  return typeof v === "string" ? v.trim().slice(0, max) : "";
+}
+function clamp(v: unknown, def: number, max: number): number {
+  const n = typeof v === "number" && Number.isFinite(v) ? Math.floor(v) : def;
+  return Math.min(Math.max(n, 1), max);
+}
+const ID_RE = /^[A-Za-z0-9][A-Za-z0-9_-]{2,79}$/;
+
+export function buildCockpitBackendsBatch11(env: Env): UiBackends {
+  const db = env.DB;
+
+  async function ledger(
+    session: CockpitSession,
+    event: string,
+    payload: Record<string, unknown>,
+    targetUserId = "",
+  ): Promise<string> {
+    const id = crypto.randomUUID();
+    await db
+      .prepare(
+        `INSERT INTO admin_events
+           (id, actor_id, target_user_id, workspace_id, event, payload, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .bind(id, session.userId, targetUserId, "", event, JSON.stringify(payload), Date.now())
+      .run();
+    return id;
+  }
+
+  // Latest ledger event of a family for one object id, read back from
+  // admin_events payload (bounded scan, newest first).
+  async function latestLedger(
+    eventPrefix: string,
+    key: string,
+    value: string,
+  ): Promise<{ event: string; payload: Record<string, unknown> } | null> {
+    const { results } = await db
+      .prepare(
+        `SELECT event, payload FROM admin_events
+          WHERE event LIKE ? ORDER BY created_at DESC, rowid DESC LIMIT 200`,
+      )
+      .bind(`${eventPrefix}%`)
+      .all<{ event: string; payload: string }>();
+    for (const r of results) {
+      try {
+        const p = JSON.parse(r.payload) as Record<string, unknown>;
+        if (p && p[key] === value) return { event: r.event, payload: p };
+      } catch { /* skip bad payload */ }
+    }
+    return null;
+  }
+
+  const auditLog = (column: string) => async (...args: unknown[]) => {
+    const { session } = ctxOf(args);
+    const limit = clamp(args[0], 50, 200);
+    const { results } = await db
+      .prepare(
+        `SELECT ev.id AS id, ev.entry_id AS entry_id,
+                ev.actor_id AS actor_id, ev.event AS event,
+                ev.created_at AS created_at
+           FROM entry_events ev
+           JOIN entries e ON e.id = ev.entry_id
+           JOIN memberships m ON m.workspace_id = e.workspace_id
+          WHERE m.user_id = ?
+          ORDER BY ev.created_at DESC
+          LIMIT ?`,
+      )
+      .bind(session.userId, limit)
+      .all<Record<string, unknown>>();
+    return {
+      column,
+      events: results,
+      limit,
+      payload_included: false,
+      scope: "session_workspaces",
+      price: null,
+    };
+  };
+
+  async function readOwnEntry(...args: unknown[]) {
+    const { session } = ctxOf(args);
+    const id = str(args[0], 120);
+    if (!id) return { ok: false, reason: "invalid_id", price: null };
+    const row = await db
+      .prepare(
+        `SELECT e.id AS id, e.content AS content, e.source AS source,
+                e.workspace_id AS workspace_id, e.created_at AS created_at
+           FROM entries e
+           JOIN memberships m ON m.workspace_id = e.workspace_id
+          WHERE m.user_id = ? AND e.id = ?`,
+      )
+      .bind(session.userId, id)
+      .first<Record<string, unknown>>();
+    if (!row) return { ok: false, reason: "not_found_in_scope", price: null };
+    return {
+      ok: true,
+      id: row.id,
+      content: String(row.content ?? "").slice(0, 4000),
+      truncated: String(row.content ?? "").length > 4000,
+      source: row.source,
+      workspace_id: row.workspace_id,
+      created_at: row.created_at,
+      scope: "session_workspaces",
+      price: null,
+    };
+  }
+
+  const collabWrite = (event: string, needText: boolean) =>
+    async (...args: unknown[]) => {
+      const { session } = ctxOf(args);
+      const channelId = str(args[0]);
+      if (!ID_RE.test(channelId)) {
+        return { ok: false, reason: "invalid_channel_id", price: null };
+      }
+      const text = str(args[1], 500);
+      if (needText && !text) return { ok: false, reason: "empty_text", price: null };
+      const eventId = await ledger(session, event, {
+        channel_id: channelId,
+        ...(needText ? { text } : {}),
+        realtime: false,
+        price: null,
+      });
+      return { ok: true, channel_id: channelId, event_id: eventId, realtime: false, price: null };
+    };
+
+  async function matrixGate(session: CockpitSession) {
+    if (session.role === "admin") return null;
+    const verdict = (await membershipCanUseMany(env, session, ["matrix_social"]))
+      .matrix_social;
+    return verdict?.allowed === true
+      ? null
+      : { ok: false, reason: "needs_entitlement", feature: "matrix_social", price: null };
+  }
+  const matrixWrite = (event: string, needTarget: boolean, needText: boolean) =>
+    async (...args: unknown[]) => {
+      const { session } = ctxOf(args);
+      const gate = await matrixGate(session);
+      if (gate) return gate;
+      const groupId = str(args[0]);
+      if (!ID_RE.test(groupId)) return { ok: false, reason: "invalid_group_id", price: null };
+      const target = str(args[1], 120);
+      if (needTarget && !target) return { ok: false, reason: "invalid_target", price: null };
+      const text = str(args[1], 500);
+      if (needText && !text) return { ok: false, reason: "empty_text", price: null };
+      const eventId = await ledger(session, event, {
+        group_id: groupId,
+        ...(needTarget ? { target_user_id: target } : {}),
+        ...(needText ? { text } : {}),
+        price: null,
+      });
+      return { ok: true, group_id: groupId, event_id: eventId, price: null };
+    };
+
+  const erpTransition = (event: string, adminOnly: boolean) =>
+    async (...args: unknown[]) => {
+      const { session } = ctxOf(args);
+      if (adminOnly && session.role !== "admin") {
+        return { ok: false, reason: "admin_only", price: null };
+      }
+      const orderId = str(args[0]);
+      if (!ID_RE.test(orderId)) return { ok: false, reason: "invalid_order_id", price: null };
+      const latest = await latestLedger("erp_order_", "order_id", orderId);
+      if (!latest) return { ok: false, reason: "order_not_found", price: null };
+      if (["erp_order_approved", "erp_order_rejected"].includes(latest.event)) {
+        return { ok: false, reason: "order_terminal", state: latest.event, price: null };
+      }
+      const eventId = await ledger(session, event, {
+        order_id: orderId,
+        assignee: str(args[1], 120) || undefined,
+        price: null,
+      });
+      return { ok: true, order_id: orderId, state: event, event_id: eventId, price: null };
+    };
+
+  return {
+    audit: {
+      verify_chain: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const limit = clamp(args[0], 200, 500);
+        const { results } = await db
+          .prepare(
+            `SELECT ev.id AS id, ev.created_at AS created_at
+               FROM entry_events ev
+               JOIN entries e ON e.id = ev.entry_id
+               JOIN memberships m ON m.workspace_id = e.workspace_id
+              WHERE m.user_id = ?
+              ORDER BY ev.created_at DESC
+              LIMIT ?`,
+          )
+          .bind(session.userId, limit)
+          .all<{ id: string; created_at: number }>();
+        const ids = new Set(results.map((r: { id: string }) => r.id));
+        const monotonic = results.every(
+          (r: { created_at: number }, i: number) => i === 0 || results[i - 1].created_at >= r.created_at,
+        );
+        return {
+          ok: ids.size === results.length && monotonic,
+          checked: results.length,
+          duplicate_ids: results.length - ids.size,
+          monotonic_desc: monotonic,
+          hash_chain: false,
+          hash_reason: "no_hash_column_in_entry_events",
+          scope: "session_workspaces",
+          price: null,
+        };
+      },
+      audit_log: auditLog("audit"),
+    },
+    auth: {
+      register: async (...args: unknown[]) => {
+        ctxOf(args);
+        return { ok: false, reason: "use_public_auth_face", face: "/cockpit/auth", price: null };
+      },
+      login: async (...args: unknown[]) => {
+        ctxOf(args);
+        return { ok: false, reason: "use_public_auth_face", face: "/cockpit/auth", price: null };
+      },
+      logout: async (...args: unknown[]) => {
+        ctxOf(args);
+        return { ok: false, reason: "route_owned_cookie", price: null };
+      },
+      authorize: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const column = str(args[0]);
+        if (!UI_COLUMNS.includes(column)) {
+          return { ok: false, allowed: false, reason: "unknown_column", column, price: null };
+        }
+        if (session.role === "admin") {
+          return { ok: true, allowed: true, column, reason: "admin_superset", price: null };
+        }
+        if (column === "matrix-social" || column === "data-sale") {
+          const feature = column === "matrix-social" ? "matrix_social" : "data_sale";
+          const verdict = (await membershipCanUseMany(env, session, [feature]))[feature];
+          return {
+            ok: true,
+            allowed: verdict?.allowed === true,
+            column,
+            reason: verdict?.allowed ? "advanced_entitlement" : "needs_entitlement",
+            price: null,
+          };
+        }
+        return { ok: true, allowed: true, column, reason: "basic_free", price: null };
+      },
+      audit_log: auditLog("auth"),
+    },
+    backup: {
+      keep2_plan: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const row = await db
+          .prepare(
+            `SELECT COUNT(DISTINCT m.workspace_id) AS workspaces,
+                    COUNT(DISTINCT e.id) AS entries
+               FROM memberships m
+               LEFT JOIN entries e ON e.workspace_id = m.workspace_id
+              WHERE m.user_id = ?`,
+          )
+          .bind(session.userId)
+          .first<{ workspaces: number; entries: number }>();
+        return {
+          ok: true,
+          keep_latest: 2,
+          workspaces: row?.workspaces ?? 0,
+          entries: row?.entries ?? 0,
+          r2_package_verified: false,
+          deletable: [],
+          deletion: "reserved_helmsman_approval",
+          plan: "keep_latest_2_encrypted_packages_delete_older_only_after_approval",
+          scope: "session_workspaces",
+          price: null,
+        };
+      },
+      audit_log: auditLog("backup"),
+    },
+    "brain-article": {
+      read: readOwnEntry,
+      audit_log: auditLog("brain-article"),
+    },
+    "call-placeholder": { audit_log: auditLog("call-placeholder") },
+    "collab-chat": {
+      create_channel: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const name = str(args[0], 80);
+        if (!name) return { ok: false, reason: "invalid_name", price: null };
+        const channelId = `ch-${crypto.randomUUID().slice(0, 13)}`;
+        const eventId = await ledger(session, "collab_channel_created", {
+          channel_id: channelId, name, realtime: false, price: null,
+        });
+        return { ok: true, channel_id: channelId, name, event_id: eventId, realtime: false, price: null };
+      },
+      join: collabWrite("collab_channel_joined", false),
+      leave: collabWrite("collab_channel_left", false),
+      post: collabWrite("collab_channel_posted", true),
+      heartbeat: collabWrite("collab_channel_heartbeat", false),
+      audit_log: auditLog("collab-chat"),
+    },
+    collection: { audit_log: auditLog("collection") },
+    erp: {
+      create: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const title = str(args[0], 120);
+        if (!title) return { ok: false, reason: "invalid_title", price: null };
+        const orderId = `erp-${crypto.randomUUID().slice(0, 13)}`;
+        const eventId = await ledger(session, "erp_order_created", {
+          order_id: orderId, title, mode: "semi_auto", price: null,
+        });
+        return { ok: true, order_id: orderId, state: "erp_order_created", event_id: eventId, price: null };
+      },
+      assign: erpTransition("erp_order_assigned", false),
+      advance: erpTransition("erp_order_advanced", false),
+      approve: erpTransition("erp_order_approved", true),
+      reject: erpTransition("erp_order_rejected", true),
+    },
+    guanshi: { audit_log: auditLog("guanshi") },
+    health: { audit_log: auditLog("health") },
+    junshi: { audit_log: auditLog("junshi") },
+    "matrix-social": {
+      create_group: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const gate = await matrixGate(session);
+        if (gate) return gate;
+        const name = str(args[0], 80);
+        if (!name) return { ok: false, reason: "invalid_name", price: null };
+        const groupId = `grp-${crypto.randomUUID().slice(0, 13)}`;
+        const eventId = await ledger(session, "matrix_group_created", {
+          group_id: groupId, name, price: null,
+        });
+        return { ok: true, group_id: groupId, name, event_id: eventId, price: null };
+      },
+      add_member: matrixWrite("matrix_member_added", true, false),
+      remove_member: matrixWrite("matrix_member_removed", true, false),
+      post: matrixWrite("matrix_group_posted", false, true),
+    },
+    notification: {
+      notify: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const target = str(args[0], 120) || session.userId;
+        if (target !== session.userId && session.role !== "admin") {
+          return { ok: false, reason: "self_only", price: null };
+        }
+        const text = str(args[1], 500);
+        if (!text) return { ok: false, reason: "empty_text", price: null };
+        const eventId = await ledger(
+          session, "notification_notify", { text, price: null }, target,
+        );
+        return { ok: true, target_user_id: target, event_id: eventId, price: null };
+      },
+      ack: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const ackId = str(args[0], 120);
+        if (!ackId) return { ok: false, reason: "invalid_id", price: null };
+        const eventId = await ledger(session, "notification_ack", {
+          ack_event_id: ackId, price: null,
+        });
+        return { ok: true, ack_event_id: ackId, event_id: eventId, price: null };
+      },
+      set_pref: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const channel = str(args[0], 40);
+        if (!["inbox", "push", "off"].includes(channel)) {
+          return { ok: false, reason: "invalid_channel", price: null };
+        }
+        const eventId = await ledger(session, "notification_pref", {
+          channel, price: null,
+        });
+        return { ok: true, channel, event_id: eventId, price: null };
+      },
+      audit_log: auditLog("notification"),
+    },
+    "user-data-sovereignty": {
+      put: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const workspaceId = str(args[0], 120);
+        const content = typeof args[1] === "string" ? args[1].slice(0, 8000) : "";
+        if (!workspaceId || !content.trim()) {
+          return { ok: false, reason: "invalid_args", price: null };
+        }
+        const member = await db
+          .prepare(
+            `SELECT workspace_id FROM memberships WHERE user_id = ? AND workspace_id = ?`,
+          )
+          .bind(session.userId, workspaceId)
+          .first<{ workspace_id: string }>();
+        if (!member) return { ok: false, reason: "not_member", price: null };
+        const id = crypto.randomUUID();
+        await db
+          .prepare(
+            `INSERT INTO entries
+               (id, content, tags, source, created_at, vector_ids, workspace_id, actor_id)
+             VALUES (?, ?, '[]', 'sovereignty_put', ?, '[]', ?, ?)`,
+          )
+          .bind(id, content, Date.now(), workspaceId, session.userId)
+          .run();
+        return { ok: true, id, workspace_id: workspaceId, scope: "own_workspace", price: null };
+      },
+      read_raw: readOwnEntry,
+      set_consent: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const scope = str(args[0], 60);
+        if (!["aggregate_opt_in", "own_data_export"].includes(scope)) {
+          return { ok: false, reason: "invalid_scope", price: null };
+        }
+        if (typeof args[1] !== "boolean") {
+          return { ok: false, reason: "invalid_consent", price: null };
+        }
+        const eventId = await ledger(session, "sovereignty_consent", {
+          scope, consent: args[1], price: null,
+        });
+        return { ok: true, scope, consent: args[1], event_id: eventId, price: null };
+      },
+      aggregate: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const { results } = await db
+          .prepare(
+            `SELECT e.source AS source, COUNT(*) AS entries
+               FROM entries e
+               JOIN memberships m ON m.workspace_id = e.workspace_id
+              WHERE m.user_id = ?
+              GROUP BY e.source
+              ORDER BY entries DESC`,
+          )
+          .bind(session.userId)
+          .all<{ source: string; entries: number }>();
+        return {
+          ok: true,
+          groups: results,
+          total_entries: results.reduce((s: number, r: { entries: number }) => s + r.entries, 0),
+          aggregate_shared: false,
+          consent_required: true,
+          min_group: 50,
+          scope: "session_workspaces",
+          price: null,
+        };
+      },
+      audit_log: auditLog("user-data-sovereignty"),
+    },
+  };
+}

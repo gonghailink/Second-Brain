@@ -13,6 +13,7 @@
 // price=null, sellable=0: recording only, no money moves.
 import {
   appendAccountRecord,
+  queryAccountRecord,
   type AccountRecordEvent,
 } from "./membership-account-record-core";
 
@@ -153,4 +154,61 @@ export async function recordRefundDowngrade(
   });
   if (!move.ok) return move;
   return { ok: true as const, duplicate: false, price: null };
+}
+
+// Scheduled downgrade (降级到期生效不提前缩水): the member
+// asks to land on a lower tier, but the already-paid term is
+// honoured — the downgrade row carries the paid expiry and
+// the ledger summary keeps the paid tier effective (quotas
+// included) until that instant, only then the lower tier.
+// No live paid term means nothing to honour: effective now.
+// Repeat request for the same pending target is idempotent;
+// a target at/above the effective tier is refused by name.
+const TIER_RANK: Record<string, number> = {
+  free: 0, entry: 1, medium: 2, advanced: 3,
+};
+export async function recordScheduledDowngrade(
+  db: LedgerDb,
+  input: { accountId: string; targetTier: string; at: string },
+) {
+  if (!(input.targetTier in TIER_RANK))
+    return { ok: false as const, duplicate: false,
+      reason: "unknown_tier", price: null };
+  const rows = await loadRows(db, input.accountId);
+  if (rows.length === 0)
+    return { ok: false as const, duplicate: false,
+      reason: "unknown_account", price: null };
+  const q = queryAccountRecord(rows, {
+    accountId: input.accountId, viewerId: input.accountId,
+    now: input.at,
+  });
+  if (!q.ok)
+    return { ok: false as const, duplicate: false,
+      reason: q.reason, price: null };
+  const effective = q.summary.paid_term.effective_tier;
+  if (q.summary.tier_change_pending &&
+      q.summary.pending_tier === input.targetTier)
+    return { ok: true as const, duplicate: true, pending: true,
+      effective_tier: effective, pending_tier: input.targetTier,
+      effective_at: q.summary.expires_at, price: null };
+  if (TIER_RANK[input.targetTier] >= TIER_RANK[effective])
+    return { ok: false as const, duplicate: false,
+      reason: "not_a_downgrade", effective_tier: effective,
+      price: null };
+  const expiresAt = q.summary.expires_at;
+  const honoured = expiresAt !== null &&
+    Date.parse(expiresAt) > Date.parse(input.at) ? expiresAt : null;
+  const move = await appendAccountRecordEvent(db, {
+    accountId: input.accountId, kind: "downgrade", at: input.at,
+    tier: input.targetTier,
+    detailZh: honoured
+      ? `降级到期生效·${effective}降至${input.targetTier}·${honoured}生效`
+      : `降级立即生效·${effective}降至${input.targetTier}`,
+    expiresAt: honoured,
+  });
+  if (!move.ok) return move;
+  return { ok: true as const, duplicate: move.duplicate,
+    pending: honoured !== null, effective_tier: effective,
+    pending_tier: honoured ? input.targetTier : null,
+    effective_at: honoured ?? input.at, price: null };
 }

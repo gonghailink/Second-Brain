@@ -46,7 +46,7 @@ import { planUpgradeProration } from "./membership-upgrade-proration-core";
 import { buildFiveFaceOverview } from "./five-face-overview-core";
 import { buildTaskCenter, TASK_CENTER_FEATURE, type TaskOrder } from "./task-center-core";
 import { planSkillCenterFace } from "./membership-skill-center-face-core";
-import { appendAccountRecordEvent, recordRefundDowngrade } from "./membership-account-record-store";
+import { appendAccountRecordEvent, recordRefundDowngrade, recordScheduledDowngrade } from "./membership-account-record-store";
 import { planPackageDetails } from "./package-details-core";
 import { planAnnualTerm } from "./annual-term-core";
 import { planPackageRevenueAudit } from "./package-revenue-audit-core";
@@ -1251,6 +1251,21 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
               : "session_user",
           price: null,
         };
+      },
+
+      // Scheduled downgrade (降级到期生效不提前缩水): member
+      // requests a lower tier; the paid term is honoured to
+      // its expiry in the account ledger single source, quotas
+      // stay at the paid tier until then. Session-scoped own
+      // account only. price=null, sellable=0.
+      request_downgrade: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const target = str(args[0], 20);
+        if (!target) return { ok: false, reason: "unknown_tier", price: null };
+        return recordScheduledDowngrade(db, {
+          accountId: session.userId, targetTier: target,
+          at: new Date().toISOString(),
+        });
       },
 
       // Own account record face: member sees current tier /

@@ -27,16 +27,17 @@
     return zhText(m, "网络或服务异常，请稍后重试");
   }
   function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
+  var CHECK_ORDER=["close_total_pass","membership_close_pass","membership_cockpit_check_aligned","all_development_acceptance_pass","mothership_total_pass","revenue_renewal_ledger_accepted","revenue_same_ledger_monthly","revenue_allocation_buckets_exact","capacity_pool_unified_direct","capacity_pool_admission_headroom_direct","capacity_pool_admission_boundary_direct","capacity_pool_admission_blockers_direct","capacity_pool_admission_guidance_direct","capacity_pool_admission_queue_summary_direct","pending_cross_face_consistent","stage_before_deploy","no_face_claims_deployed_or_purchasable","price_null_sellable_zero"];
+  var CHECK_ZH={close_total_pass:"收尾总核",membership_close_pass:"会员收尾",membership_cockpit_check_aligned:"会员驾驶舱接线",all_development_acceptance_pass:"全部开发验收",mothership_total_pass:"母舰总核",revenue_renewal_ledger_accepted:"收入续费逐月",revenue_same_ledger_monthly:"收入同账逐月",revenue_allocation_buckets_exact:"收入分配桶精确",capacity_pool_unified_direct:"容量池统一",capacity_pool_admission_headroom_direct:"容量准入余量",capacity_pool_admission_boundary_direct:"容量准入边界",capacity_pool_admission_blockers_direct:"容量准入阻断具名",capacity_pool_admission_guidance_direct:"容量排队指引",capacity_pool_admission_queue_summary_direct:"容量排队综合判定",pending_cross_face_consistent:"待定件跨面一致",stage_before_deploy:"部署前阶段",no_face_claims_deployed_or_purchasable:"无面冒称已部署可购",price_null_sellable_zero:"价格待定不可售"};
   function validateCockpitCloseGrandAcceptance(r){
     if(!r||r.ok!==true||r.grand_pass!==true||r.aligned!==true||r.price!==null||r.purchasable!==false||r.deployed!==false)throw new Error("bad_cockpit_close_grand_acceptance_response");
     if(r.can_deploy!==false||r.can_open_income!==false||r.sellable!==0||r.transactions!==0)throw new Error("bad_cockpit_close_grand_acceptance_response");
     if(r.current_stage!=="cockpit_ui_membership"||r.next_stage!=="deployment"||r.deploy_after_all_dev_done!==true)throw new Error("bad_cockpit_close_grand_acceptance_response");
     if(JSON.stringify(r.pending)!==JSON.stringify(["deployment","final_price","payment_opening","call_opening"]))throw new Error("bad_cockpit_close_grand_acceptance_response");
     if(!r.summary||r.summary.columns!==20||r.summary.membership_ops_wired!==r.summary.membership_ops_total||r.summary.cockpit_ui_wired!==r.summary.cockpit_ui_total)throw new Error("bad_cockpit_close_grand_acceptance_response");
-    if(!Array.isArray(r.checks)||r.checks.length<17||r.checks.some(function(c){return !c||c.pass!==true;}))throw new Error("bad_cockpit_close_grand_acceptance_response");
+    if(!Array.isArray(r.checks)||r.checks.length!==CHECK_ORDER.length||r.checks.some(function(c,i){return !c||c.pass!==true||c.name!==CHECK_ORDER[i];}))throw new Error("bad_cockpit_close_grand_acceptance_response");
     return r;
   }
-  var CHECK_ZH={close_total_pass:"收尾总核",membership_close_pass:"会员收尾核",membership_cockpit_check_aligned:"会员驾驶舱核查对齐",all_development_acceptance_pass:"全部开发验收核",mothership_total_pass:"母舰验收总核",revenue_renewal_ledger_accepted:"收入续费逐月验收",revenue_same_ledger_monthly:"收入同账逐月",capacity_pool_unified_direct:"统一容量池直核",capacity_pool_admission_headroom_direct:"容量准入余量直核",capacity_pool_admission_boundary_direct:"容量准入边界直核",capacity_pool_admission_blockers_direct:"容量准入阻断直核",capacity_pool_admission_guidance_direct:"容量排队指引直核",pending_cross_face_consistent:"待办跨面一致",stage_before_deploy:"部署前阶段",no_face_claims_deployed_or_purchasable:"无面冒充已部署可购",price_null_sellable_zero:"价格待定不可售"};
   function renderCockpitCloseGrandAcceptance(r){
     validateCockpitCloseGrandAcceptance(r);
     var rows=r.checks.map(function(c){return "<li>"+esc(CHECK_ZH[c.name]||"未知核查")+" · 过</li>";}).join("");

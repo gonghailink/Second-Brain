@@ -17,9 +17,48 @@ import { evaluateMothershipTotalAcceptance } from "./mothership-total-acceptance
 import { planRevenueRenewalLedger } from "./revenue-renewal-ledger-core";
 import { planRevenueSameLedger } from "./revenue-same-ledger-core";
 import { meterCapacityPool } from "./capacity-pool-core";
+import { planRevenueFuel } from "./revenue-fuel-core";
 
 const PENDING = ["deployment", "final_price", "payment_opening", "call_opening"];
 const MEMBERSHIP_PENDING = ["final_price", "payment_opening", "deployment"];
+
+// Exact allocation-bucket pin at the grand layer: the grand
+// direct same-ledger/renewal checks only bounded cashout 0, so
+// bucket swaps / agent-split drift / deferred allocated away
+// in either book would not flip the grand verdict on its own
+// direct faces. Both books must match the canonical sample
+// exactly: agent channel 40% of final recognised, platform
+// 65% / agent 35%, four buckets at candidate fuel shares of
+// platform net (candidate, not final), bucket sum = platform
+// net, platform + agent share = final recognised, deferred
+// reserved 0, all buckets finite non-negative, cashout 0.
+function allocationBucketsExact(
+  same: ReturnType<typeof planRevenueSameLedger>,
+  renewal: ReturnType<typeof planRevenueRenewalLedger>,
+): boolean {
+  const shares = planRevenueFuel().candidate_shares;
+  const near = (a: number, b: number) => Math.abs(a - b) < 2e-3;
+  const bookOk = (book: typeof same | typeof renewal) => {
+    const a = book.derived_allocation;
+    const recognised = book.months[book.months.length - 1].cum_recognized_units;
+    const pct = (share: number) => (a.platform_net_units * share) / 100;
+    const buckets = [a.running_cost_units, a.development_units, a.survival_reserve_units, a.owner_living_units];
+    return (
+      buckets.every((x) => Number.isFinite(x) && x >= 0) &&
+      near(buckets.reduce((t, x) => t + x, 0), a.platform_net_units) &&
+      near(a.platform_net_units + a.agent_share_units, recognised) &&
+      near(a.agent_channel_recognized_units, recognised * 0.4) &&
+      near(a.platform_from_agent_units, a.agent_channel_recognized_units * 0.65) &&
+      near(a.agent_share_units, a.agent_channel_recognized_units * 0.35) &&
+      near(a.running_cost_units, pct(shares.running_costs)) &&
+      near(a.development_units, pct(shares.development_token)) &&
+      near(a.survival_reserve_units, pct(shares.survival_reserve)) &&
+      near(a.owner_living_units, pct(shares.owner_living_small_share)) &&
+      a.deferred_reserved_units === 0 && shares.cashout === 0 && a.cashout_units === 0
+    );
+  };
+  return bookOk(same) && bookOk(renewal);
+}
 
 export function evaluateCockpitCloseGrandAcceptance(
   backends: UiBackends,
@@ -140,6 +179,10 @@ export function evaluateCockpitCloseGrandAcceptance(
         sameLedger.price === null &&
         sameLedger.sellable === 0 &&
         sameLedger.pending.every((x) => PENDING.includes(x)),
+    },
+    {
+      name: "revenue_allocation_buckets_exact",
+      pass: allocationBucketsExact(sameLedger, renewal),
     },
     {
       name: "capacity_pool_unified_direct",

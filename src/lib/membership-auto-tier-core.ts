@@ -118,7 +118,10 @@ export function planAutoTier(input: {
   const dayConfig = (v: unknown, dflt: number): number | null =>
     v === undefined ? dflt
     : typeof v === "number" && Number.isSafeInteger(v) && v >= 0 && v <= 90 ? v : null;
-  if (input.event === "renew") {
+  // Reminder/grace belong to any dated paid term (renew or
+  // upgrade): an upgrade expiry with no reminder/grace left
+  // the payer unreminded at term end.
+  if (input.event === "renew" || input.event === "payment_succeeded") {
     reminder_days = dayConfig(input.reminderDays, 7);
     grace_days = dayConfig(input.graceDays, 7);
     if (reminder_days === null || grace_days === null)
@@ -205,6 +208,10 @@ export function planAutoTier(input: {
       // Upgrade never shrinks the remaining already-paid term.
       new_expires_at = previous_expires_at && previous_expires_at > fromNow
         ? previous_expires_at : fromNow;
+      const shiftDays = (iso: string, days: number) =>
+        new Date(new Date(iso).getTime() + days * 86400000).toISOString();
+      expiry_reminder_at = shiftDays(new_expires_at, -reminder_days!);
+      grace_ends_at = shiftDays(new_expires_at, grace_days!);
     }
   } else if (input.event === "refund" || input.event === "expire") {
     if (!isTier(input.currentTier) || input.currentTier === "free")
@@ -269,7 +276,7 @@ export function planAutoTier(input: {
     reminder_days,
     grace_days,
     summary_zh: new_expires_at && grace_ends_at
-      ? `续费后到期 ${new_expires_at.slice(0, 10)}，到期前${reminder_days}天提醒，宽限至 ${grace_ends_at!.slice(0, 10)}`
+      ? `${input.event === "renew" ? "续费" : "升级"}后到期 ${new_expires_at.slice(0, 10)}，到期前${reminder_days}天提醒，宽限至 ${grace_ends_at!.slice(0, 10)}`
       : null,
     price: null,
     purchasable: false,

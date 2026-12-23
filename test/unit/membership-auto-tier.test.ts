@@ -253,3 +253,28 @@ describe("membership auto tier renewal reminder grace output", () => {
     expect(planAutoTier({ event: "register", userId: "usr-abc123", reminderDays: 3 }).ok).toBe(false);
   });
 });
+
+describe("membership auto tier upgrade reminder grace output", () => {
+  it("dated upgrade derives reminder and grace from new expiry, configurable", () => {
+    const r = planAutoTier({ event: "payment_succeeded", userId: "usr-abc123", currentTier: "entry", targetTier: "medium", paymentVerified: true, termMonths: 1, now: "2027-01-31T00:00:00.000Z" });
+    expect(r.ok).toBe(true); if (!r.ok) return;
+    expect(r.new_expires_at).toBe("2027-02-28T00:00:00.000Z");
+    expect(r.expiry_reminder_at).toBe("2027-02-21T00:00:00.000Z");
+    expect(r.grace_ends_at).toBe("2027-03-07T00:00:00.000Z");
+    expect(r.reminder_days).toBe(7);
+    expect(r.grace_days).toBe(7);
+    expect(r.summary_zh).toContain("升级后到期 2027-02-28");
+    const c = planAutoTier({ event: "payment_succeeded", userId: "usr-abc123", currentTier: "free", targetTier: "entry", paymentVerified: true, termMonths: 12, now: "2026-12-23T00:00:00.000Z", reminderDays: 30, graceDays: 0 });
+    expect(c.ok && c.expiry_reminder_at).toBe("2027-11-23T00:00:00.000Z");
+    expect(c.ok && c.grace_ends_at).toBe("2027-12-23T00:00:00.000Z");
+  });
+  it("undated upgrade honest nulls; invalid day config fails closed", () => {
+    const u = planAutoTier({ event: "payment_succeeded", userId: "usr-abc123", currentTier: "free", targetTier: "entry", paymentVerified: true });
+    expect(u.ok && u.expiry_reminder_at).toBeNull();
+    expect(u.ok && u.grace_ends_at).toBeNull();
+    expect(u.ok && u.summary_zh).toBeNull();
+    expect(planAutoTier({ event: "payment_succeeded", userId: "usr-abc123", currentTier: "free", targetTier: "entry", paymentVerified: true, reminderDays: 91 }).ok).toBe(false);
+    expect(planAutoTier({ event: "payment_succeeded", userId: "usr-abc123", currentTier: "free", targetTier: "entry", paymentVerified: true, graceDays: "7" }).ok).toBe(false);
+    expect(planAutoTier({ event: "downgrade", userId: "usr-abc123", currentTier: "medium", targetTier: "entry", reminderDays: 3 }).ok).toBe(false);
+  });
+});

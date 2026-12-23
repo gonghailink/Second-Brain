@@ -16,7 +16,7 @@
     { id: 'call-placeholder', label: '通话', icon: 'ti-phone' },
     { id: 'chart', label: '线图', icon: 'ti-chart-line', target: 'cockpit-chart-section' },
     { id: 'collab-chat', label: '协同', icon: 'ti-messages', target: 'cockpit-collab-wrap' },
-    { id: 'collection', label: '采集', icon: 'ti-radar-2' },
+    { id: 'collection', label: '采集', icon: 'ti-radar-2', target: 'cockpit-collection-wrap' },
     { id: 'data-sale', label: '数据售卖', icon: 'ti-database-dollar', target: 'cockpit-data-sale-wrap' },
     { id: 'developer-ecosystem', label: '开发者', icon: 'ti-code' },
     { id: 'erp', label: '工单', icon: 'ti-clipboard-list', target: 'cockpit-erp-wrap' },

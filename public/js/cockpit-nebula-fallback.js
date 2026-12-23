@@ -228,10 +228,12 @@
     var chip = document.createElement("div");
     chip.className = "cockpit-nebula-fallback-label";
     chip.textContent = labelFor(kind, currentLocale());
-    chip.style.cssText = "position:absolute;left:12px;bottom:" +
-      (10 + existing.length * 22) + "px;z-index:45;" +
-      "pointer-events:none;font-size:12px;letter-spacing:.08em;" +
-      "color:rgba(165,243,252,.92);text-shadow:0 1px 6px rgba(0,0,0,.8)";
+    // Facade clean: empty-state debug label is diagnostic
+    // state only, visually hidden on the main face.
+    chip.setAttribute("data-debug-copy", "hidden");
+    chip.style.cssText = "position:absolute;width:1px;height:1px;" +
+      "overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;" +
+      "pointer-events:none;opacity:0";
     el.appendChild(chip);
     var ctx = canvas.getContext("2d");
     function resize() {

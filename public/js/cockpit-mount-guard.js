@@ -98,6 +98,12 @@
         var badge = document.createElement("div");
         badge.className = "cockpit-mount-guard-badge";
         badge.setAttribute("role", "status");
+        // Facade clean: debug copy stays in named state,
+        // data attributes and events, never painted on face.
+        badge.setAttribute("data-debug-copy", "hidden");
+        badge.style.cssText = "position:absolute;width:1px;height:1px;" +
+          "overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;" +
+          "pointer-events:none;opacity:0";
         badge.textContent = "Layers not mounted: " +
           down.map(function (n) { return n.split(":")[1]; }).join(", ");
         room.appendChild(badge);

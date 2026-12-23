@@ -5423,6 +5423,7 @@
 .cockpit-home-section[data-nebula-fallback]{overflow:hidden;min-height:0}
 canvas.cockpit-nebula-fallback{position:relative!important;inset:auto!important;display:block;width:100%;height:min(52dvh,340px);z-index:0}
 .cockpit-nebula-fallback-label{position:relative!important;left:auto!important;bottom:auto!important;display:block;padding:8px 12px}
+.cockpit-nebula-fallback-label[data-debug-copy="hidden"],.cockpit-mount-guard-badge[data-debug-copy="hidden"]{display:none!important}
 #topbar{gap:8px;padding:8px 8px 8px 12px}
 .topbar-info{flex:1 1 0;min-width:0;overflow:hidden}
 .topbar-name,.topbar-status{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

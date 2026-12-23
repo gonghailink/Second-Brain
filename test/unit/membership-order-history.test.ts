@@ -45,7 +45,7 @@ describe("membership order history frontend", () => {
         status: "cancelled",
         pending_expires_at: null,
       }),
-    ]);
+    ], 1_767_000_100_000);
     expect(html).toContain("数据售卖");
     expect(html).toContain("待支付");
     expect(html).toContain("过期");
@@ -229,5 +229,35 @@ describe("membership order history frontend", () => {
     release();
     await first;
     expect(calls.filter((m: string) => m === "cancel_order")).toHaveLength(1);
+  });
+
+  it("order labels cover storage/shop/ads/bundle skus in zh, no raw sku", () => {
+    const html = client.renderOrders([
+      order({ order_id: "o1", sku: "storage_expanded", feature_key: "storage_expanded" }),
+      order({ order_id: "o2", sku: "virtual_shop", feature_key: "virtual_shop" }),
+      order({ order_id: "o3", sku: "virtual_ads", feature_key: "virtual_ads" }),
+      order({ order_id: "o4", sku: "bundle_data_charts", feature_key: "bundle_data_charts" }),
+    ]);
+    expect(html).toContain("储存扩容");
+    expect(html).toContain("虚拟世界店铺");
+    expect(html).toContain("广告位");
+    expect(html).toContain("数据+线图");
+    expect(html).not.toContain("storage_expanded");
+    expect(html).not.toContain("bundle_data_charts");
+  });
+
+  it("pending past expiry renders 已到期 not 待支付, cancel still offered", () => {
+    const html = client.renderOrders([order()], 1_767_001_800_001);
+    expect(html).toContain("已到期");
+    expect(html).not.toContain("待支付");
+    expect(html).toContain('data-cancel-order="ord-1"');
+    const fresh = client.renderOrders([order()], 1_767_000_100_000);
+    expect(fresh).toContain("待支付");
+  });
+
+  it("validateOrders refuses non-null result price and missing sku", async () => {
+    const bad = (result: unknown) => async () => ({ ok: true, json: async () => ({ ok: true, result }) });
+    await expect(client.callMyOrders(bad({ ok: true, orders: [order()], price: 100 }))).rejects.toThrow("bad_my_orders_response");
+    await expect(client.callMyOrders(bad({ ok: true, orders: [order({ sku: "", feature_key: "" })], price: null }))).rejects.toThrow("bad_my_orders_response");
   });
 });

@@ -15,6 +15,10 @@
     byo_key_ai: "自带Key AI",
     platform_compute: "平台算力",
     advanced_charts: "高级线图",
+    storage_expanded: "储存扩容",
+    virtual_shop: "虚拟世界店铺（另外收费）",
+    virtual_ads: "广告位（另外收费）",
+    bundle_data_charts: "数据+线图",
   };
   var STATUS_ZH = {
     pending: "待支付",
@@ -50,7 +54,7 @@
     );
   }
   function validateOrders(result) {
-    if (!result || result.ok !== true || !Array.isArray(result.orders))
+    if (!result || result.ok !== true || !Array.isArray(result.orders) || result.price !== null)
       throw new Error("bad_my_orders_response");
     result.orders.forEach(function (o) {
       if (
@@ -59,6 +63,8 @@
         !o.order_id ||
         typeof o.status !== "string" ||
         !o.status ||
+        (!(typeof o.sku === "string" && o.sku) &&
+          !(typeof o.feature_key === "string" && o.feature_key)) ||
         o.price !== null
       )
         throw new Error("bad_my_orders_response");
@@ -117,16 +123,28 @@
     if (!j.ok) throw new Error(j.reason || res.status);
     return validateCancel(j.result, orderId);
   }
-  function renderOrders(orders) {
+  function renderOrders(orders, nowMs) {
+    var now = typeof nowMs === "number" && isFinite(nowMs) ? nowMs : Date.now();
     if (!orders || !orders.length)
       return '<div class="row"><span>暂无订单</span></div>';
     return orders
       .map(function (o) {
         var label = FEATURE_ZH[o.sku] || FEATURE_ZH[o.feature_key] || o.sku || o.feature_key;
-        var status = STATUS_ZH[o.status] || o.status;
+        // Pending past its TTL is stale until the admin expiry
+        // sweep runs; never keep showing 待支付 for it. Cancel
+        // stays offered (backend still accepts own pending).
+        var stalePending =
+          o.status === "pending" &&
+          o.pending_expires_at &&
+          Number(o.pending_expires_at) <= now;
+        var status = stalePending
+          ? "已到期"
+          : STATUS_ZH[o.status] || o.status;
         var extra =
           o.status === "pending" && o.pending_expires_at
-            ? " · 过期 " + fmtTime(o.pending_expires_at)
+            ? stalePending
+              ? " · 已到期，等待系统过期处理"
+              : " · 过期 " + fmtTime(o.pending_expires_at)
             : "";
         return (
           '<div class="row"><span>' +

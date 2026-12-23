@@ -40,6 +40,15 @@ describe("cockpit offline", () => {
     expect(js).not.toContain("localStorage");
   });
 
+  it("banner docks above bottom buttons and never covers the title", () => {
+    expect(css).toContain(".cockpit-offline-banner{position:fixed");
+    expect(css).toContain("bottom:calc(70px + env(safe-area-inset-bottom))");
+    expect(css).toContain("bottom:calc(132px + env(safe-area-inset-bottom))");
+    expect(css).toContain("pointer-events:none");
+    expect(js).toContain('banner.dataset.placement = "bottom_above_buttons"');
+    expect(js).toContain('banner.dataset.titleClear = "true"');
+  });
+
   it("banner styling uses theme vars and hidden really hides", () => {
     const i = css.indexOf(".cockpit-offline-banner");
     expect(i).toBeGreaterThan(-1);

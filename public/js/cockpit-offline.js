@@ -14,6 +14,8 @@
     var lang = (document.documentElement.lang || "en").slice(0, 2);
     banner.textContent = lang === "zh" ? TEXT.zh : TEXT.en;
     banner.hidden = navigator.onLine !== false;
+    banner.dataset.placement = "bottom_above_buttons";
+    banner.dataset.titleClear = "true";
   }
   window.addEventListener("offline", update);
   window.addEventListener("online", update);

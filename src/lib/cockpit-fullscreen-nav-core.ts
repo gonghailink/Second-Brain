@@ -57,6 +57,31 @@ export function planCockpitFullscreenNav(opts: {
       pointer_events_container: "none" as const,
       pointer_events_nav: "auto" as const,
       min_touch_px: 44,
+      // Topbar hologram texture （顶栏导航全息质感）: same
+      // family as the search capsule — layered glass fill
+      // (bright top, deep bottom) + faint scanlines,
+      // gradient bottom edge cyan -> indigo -> purple with
+      // glow (matching the wings), gradient brand name,
+      // gradient-border glass tabs, active tab lit, slow
+      // sheen sweep (static under reduced motion). Flat
+      // solid bar / plain tabs = fail. First-paint CSS,
+      // never gated on this config mount.
+      topbar_holo: {
+        gradient_edge: true, edge_from: "#22d3ee",
+        edge_via: "#818cf8", edge_to: "#c084fc",
+        edge_glow_px: luxury ? 12 : 8,
+        glass_fill: true, fill_top_alpha: luxury ? 0.18 : 0.12,
+        fill_bottom_alpha: 0.42, inner_highlight: true,
+        scanlines: true, scanline_alpha: 0.05,
+        backdrop_blur_px: luxury ? 14 : 8, saturate_pct: 160,
+        brand_gradient: true, brand_from: "#e0f2fe",
+        brand_to: "#c084fc",
+        tab_gradient_border: true, tab_glass_fill: true,
+        active_tab_glow_px: luxury ? 16 : 10,
+        sheen_sweep: true, sheen_period_s: 9,
+        reduced_motion_static: true,
+        pseudo_pointer_events: "none" as const,
+      },
       safe_area: true,
       items: ["home", "memories", "projects", "team"],
       panel_buttons: ["Status", "Market", "Medals", "Theme", "Nebula", "Control"],

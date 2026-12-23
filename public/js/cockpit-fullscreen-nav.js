@@ -19,6 +19,26 @@
     if (n.topbar_top_px !== 0 || n.topbar_mount_gate !== false || n.z_index < 60) return false;
     if (n.pointer_events_container !== "none" || n.pointer_events_nav !== "auto") return false;
     if (!(n.glass_blur_px >= 4 && n.glass_blur_px <= 24)) return false;
+    // Topbar hologram texture enforcement: gradient edge,
+    // layered glass, gradient brand/tabs, sheen — flat
+    // solid bar or plain tabs rejects whole.
+    var th = n.topbar_holo;
+    if (!th || th.gradient_edge !== true || th.glass_fill !== true) return false;
+    if (th.inner_highlight !== true || th.scanlines !== true) return false;
+    if (th.brand_gradient !== true || th.tab_gradient_border !== true) return false;
+    if (th.tab_glass_fill !== true || th.sheen_sweep !== true) return false;
+    if (th.reduced_motion_static !== true) return false;
+    if (th.pseudo_pointer_events !== "none") return false;
+    if (!th.edge_from || !th.edge_via || !th.edge_to) return false;
+    if (th.edge_from === th.edge_to) return false;
+    if (!th.brand_from || !th.brand_to || th.brand_from === th.brand_to) return false;
+    if (!(th.edge_glow_px >= 6)) return false;
+    if (!(th.fill_top_alpha > 0 && th.fill_top_alpha <= 0.3)) return false;
+    if (!(th.fill_bottom_alpha >= 0.3 && th.fill_bottom_alpha <= 0.8)) return false;
+    if (!(th.scanline_alpha > 0 && th.scanline_alpha <= 0.12)) return false;
+    if (!(th.backdrop_blur_px >= 8) || !(th.saturate_pct >= 120)) return false;
+    if (!(th.active_tab_glow_px > th.edge_glow_px)) return false;
+    if (!(th.sheen_period_s >= 4 && th.sheen_period_s <= 14)) return false;
     var b = n.bottom_buttons;
     if (!b || b.count !== 6 || !Array.isArray(n.panel_buttons) || n.panel_buttons.length !== 6) return false;
     if (b.fully_visible !== true || b.covered_by !== "none" || b.above_canvas !== true) return false;
@@ -46,7 +66,10 @@
     room.setAttribute("data-fullscreen-nav", cfg.density);
     doc.body.classList.add("cockpit-fullscreen-nav");
     var topbar = doc.getElementById(cfg.nav.topbar_id);
-    if (topbar) topbar.setAttribute("data-floating-nav", "top");
+    if (topbar) {
+      topbar.setAttribute("data-floating-nav", "top");
+      topbar.setAttribute("data-topbar-holo", "gradient-edge");
+    }
     var buttons = room.querySelector("." + cfg.nav.panel_buttons_class);
     if (buttons) {
       buttons.setAttribute("data-floating-nav", "bottom");

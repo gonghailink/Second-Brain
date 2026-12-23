@@ -5539,3 +5539,24 @@ body.cockpit-fullscreen-nav #main-panel{border-left:0;border-right:0}
 #cockpit-control-room[data-fullscreen-nav] [data-cockpit-title]{font-size:15px!important;letter-spacing:.1em}
 #cockpit-control-room[data-fullscreen-nav] [data-cockpit-search-pill]{margin-top:8px!important}
 }
+
+/* Topbar hologram texture: layered glass (bright top, deep
+   bottom) + faint scanlines, gradient bottom edge cyan ->
+   indigo -> purple with glow, gradient brand, gradient-
+   border glass tabs with lit active tab, slow sheen sweep.
+   Same family as the search capsule; first-paint CSS, never
+   gated on config mount. Pseudo layers never take touches,
+   heights/mobile layout untouched. price=null. */
+#topbar{border-bottom:0;background:repeating-linear-gradient(0deg,rgba(165,243,252,.05) 0 1px,transparent 1px 3px),linear-gradient(180deg,rgba(56,189,248,.18),rgba(99,102,241,.10) 55%,rgba(5,10,24,.42));backdrop-filter:blur(14px) saturate(1.6);-webkit-backdrop-filter:blur(14px) saturate(1.6);box-shadow:inset 0 1px 0 rgba(224,242,254,.35),0 6px 24px rgba(34,211,238,.12)}
+#topbar>*{position:relative;z-index:1}
+#topbar::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background:linear-gradient(105deg,transparent 42%,rgba(165,243,252,.14) 50%,transparent 58%);background-size:250% 100%;background-position:120% 0;animation:topbar-sheen 9s ease-in-out infinite}
+#topbar::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;z-index:0;pointer-events:none;background:linear-gradient(90deg,#22d3ee,#818cf8,#c084fc);box-shadow:0 0 12px rgba(129,140,248,.85),0 1px 8px rgba(34,211,238,.55)}
+@keyframes topbar-sheen{0%,55%{background-position:120% 0}85%,100%{background-position:-120% 0}}
+#topbar .topbar-name{background:linear-gradient(90deg,#e0f2fe,#22d3ee 55%,#c084fc);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 6px rgba(34,211,238,.45))}
+#topbar .topbar-status{color:rgba(165,243,252,.85);text-shadow:0 0 8px rgba(34,211,238,.35)}
+#topbar .top-tab{border:1px solid transparent;background:linear-gradient(rgba(11,18,38,.55),rgba(11,18,38,.55)) padding-box,linear-gradient(90deg,rgba(34,211,238,.65),rgba(192,132,252,.65)) border-box;color:var(--holo-cyan-pale);backdrop-filter:blur(8px) saturate(1.4);-webkit-backdrop-filter:blur(8px) saturate(1.4);transition:box-shadow .25s ease,background .25s ease}
+#topbar .top-tab:hover{box-shadow:0 0 12px rgba(34,211,238,.45)}
+#topbar .top-tab.active{background:linear-gradient(rgba(14,42,67,.72),rgba(46,16,101,.62)) padding-box,linear-gradient(90deg,#22d3ee,#818cf8,#c084fc) border-box;box-shadow:0 0 16px rgba(129,140,248,.65),inset 0 0 12px rgba(34,211,238,.35);color:#e0f2fe;text-shadow:0 0 8px rgba(34,211,238,.6)}
+#topbar .topbar-menu{border:1px solid transparent;background:linear-gradient(rgba(11,18,38,.55),rgba(11,18,38,.55)) padding-box,linear-gradient(135deg,rgba(34,211,238,.6),rgba(192,132,252,.6)) border-box;color:var(--holo-cyan-pale);backdrop-filter:blur(8px) saturate(1.4);-webkit-backdrop-filter:blur(8px) saturate(1.4)}
+#topbar .topbar-menu:hover{box-shadow:0 0 12px rgba(129,140,248,.5)}
+@media (prefers-reduced-motion:reduce){#topbar::before{animation:none;background-position:50% 0}}

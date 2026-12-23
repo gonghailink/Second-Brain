@@ -109,6 +109,35 @@ describe("cockpit fullscreen nav", () => {
     for (const id of ["status", "market", "medals", "theme", "nebula", "control"])
       expect(html).toContain(`id="cockpit-panel-btn-${id}"`);
   });
+  it("topbar hologram texture, flat bar rejected", () => {
+    const r = planCockpitFullscreenNav({});
+    if (!r.ok) throw new Error("expected ok");
+    const th = r.nav.topbar_holo;
+    expect(th.gradient_edge).toBe(true);
+    expect(th.edge_from).not.toBe(th.edge_to);
+    expect(th.glass_fill).toBe(true);
+    expect(th.scanlines).toBe(true);
+    expect(th.brand_gradient).toBe(true);
+    expect(th.tab_gradient_border).toBe(true);
+    expect(th.active_tab_glow_px).toBeGreaterThan(th.edge_glow_px);
+    expect(th.sheen_sweep).toBe(true);
+    expect(th.reduced_motion_static).toBe(true);
+    expect(th.pseudo_pointer_events).toBe("none");
+    const b = planCockpitFullscreenNav({ density: "basic" });
+    if (!b.ok) throw new Error("expected ok");
+    expect(b.nav.topbar_holo.edge_glow_px).toBeLessThan(th.edge_glow_px);
+    const css = readFileSync(join(process.cwd(), "public/css/main.css"), "utf8");
+    expect(css).toContain("linear-gradient(90deg,#22d3ee,#818cf8,#c084fc)");
+    expect(css).toContain("@keyframes topbar-sheen");
+    expect(css).toContain("#topbar .top-tab.active{");
+    expect(css).toContain("prefers-reduced-motion:reduce){#topbar::before{animation:none");
+    // Sheen must not clip the offline banner living in the
+    // topbar: no overflow:hidden on the bar itself.
+    expect(css).not.toContain("#topbar{overflow:hidden");
+    const js = readFileSync(join(process.cwd(), "public/js/cockpit-fullscreen-nav.js"), "utf8");
+    expect(js).toContain("th.gradient_edge !== true");
+    expect(js).toContain('data-topbar-holo", "gradient-edge"');
+  });
   it("garbage rejected", () => {
     expect(planCockpitFullscreenNav({ density: "ultra" as never }).ok).toBe(false);
     expect(planCockpitFullscreenNav({ motion: "yes" as never }).ok).toBe(false);

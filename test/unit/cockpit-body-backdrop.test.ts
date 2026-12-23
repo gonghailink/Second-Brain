@@ -102,6 +102,20 @@ describe("full-screen nebula wash 背景绚丽入镜", () => {
     expect((client as any).validBackdrop(mono)).toBe(false);
     expect((client as any).validBackdrop({ ...r, nebula_coverage: 0.5 })).toBe(false);
   });
+  it("nebula mount: brain face transparent, nebula in frame", () => {
+    const r: any = planCockpitBodyBackdrop({ density: "luxury" });
+    expect(r.nebula_mount.visible_in_frame).toBe(true);
+    expect(r.nebula_mount.brain_surface_transparent).toBe(true);
+    expect(r.nebula_mount.opaque_cover).toBe(false);
+    expect((client as any).validBackdrop(r)).toBe(true);
+    const covered = { ...r, nebula_mount: { ...r.nebula_mount, opaque_cover: true } };
+    expect((client as any).validBackdrop(covered)).toBe(false);
+    const js = readFileSync("public/js/cockpit-body-backdrop.js", "utf8");
+    expect(js).toContain('el.style.background = "transparent"');
+    expect(js).toContain("function draw(ctx, w, h, cfg, t, canvas)");
+    const css = readFileSync("public/css/main.css", "utf8");
+    expect(css).toContain("#cockpit-control-room>#cockpit-hologram-brain{background:transparent!important}");
+  });
   it("bottom-row exposure cap: wash fades, no white band", () => {
     const r: any = planCockpitBodyBackdrop({ density: "luxury" });
     expect(r.bottom_row_exposure.fade).toBe(true);

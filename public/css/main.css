@@ -5502,3 +5502,5 @@ body.cockpit-fullscreen-nav #main-panel{border-left:0;border-right:0}
 [data-hierarchy-role="nav"]{z-index:60}
 [data-hierarchy-role="buttons"]{z-index:70}
 @media (prefers-reduced-motion:reduce){[data-hierarchy-tier].hierarchy-enter{animation:none;opacity:1}}
+/* Nebula mount: brain face transparent so z0 colorful nebula shows */
+#cockpit-control-room>#cockpit-hologram-brain{background:transparent!important}

@@ -106,6 +106,15 @@ export function planCockpitBodyBackdrop(opts: {
     aurora: deep.aurora, aurora_count: deep.aurora.length,
     nebula_wash: nebula.wash, nebula_wash_count: nebula.wash.length,
     nebula_coverage: nebula.coverage, full_screen_nebula: true as const,
+    // Mount contract: nebula canvas is z0, so the brain
+    // section (absolute inset-0, z1) must stay transparent —
+    // its opaque inline gradient covered the nebula whole
+    // and the colorful background never reached the frame.
+    nebula_mount: {
+      visible_in_frame: true as const,
+      brain_surface_transparent: true as const,
+      opaque_cover: false as const,
+    },
     band: { angle: -0.42, width: 0.34, alpha: density === "luxury" ? 0.1 : 0.06 },
     vignette: 0.55,
     // Bottom-row exposure cap (see holo-frame-bg): wash,

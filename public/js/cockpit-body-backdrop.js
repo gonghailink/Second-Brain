@@ -31,6 +31,9 @@
     if (!r.nebula_wash.every(function (w) { if (w && Array.isArray(w.rgb)) washHues[w.rgb.join(",")] = 1;
       return w && w.radius >= 0.35 && w.alpha >= 0.15 && w.alpha <= 0.35; })) return false;
     if (Object.keys(washHues).length < 6) return false;
+    var nm = r.nebula_mount;
+    if (!nm || nm.visible_in_frame !== true ||
+        nm.brain_surface_transparent !== true || nm.opaque_cover !== false) return false;
     var bx = r.bottom_row_exposure;
     if (!bx || bx.fade !== true || bx.white_band !== false) return false;
     if (!(bx.zone_px >= 64 && bx.zone_px <= 160)) return false;
@@ -38,7 +41,7 @@
     if (typeof r.motion_enabled !== "boolean" || typeof r.background !== "string") return false;
     return true;
   }
-  function draw(ctx, w, h, cfg, t) {
+  function draw(ctx, w, h, cfg, t, canvas) {
     ctx.clearRect(0, 0, w, h);
     // Aurora ribbons: flowing emerald-cyan-violet-magenta bands.
     ctx.globalCompositeOperation = "screen";
@@ -142,6 +145,9 @@
       if (!el) return;
       el.style.position = "relative";
       el.style.zIndex = String(cfg.column_z_index);
+      // Brain face spans the whole frame above the nebula
+      // canvas; its opaque inline gradient hid the nebula.
+      if (id === "cockpit-hologram-brain") el.style.background = "transparent";
     });
     var dpr = Math.min(2, window.devicePixelRatio || 1);
     function resize() {
@@ -152,7 +158,7 @@
     var ctx = canvas.getContext("2d");
     var raf = 0;
     function frame(t) {
-      draw(ctx, canvas.width, canvas.height, cfg, t || 0);
+      draw(ctx, canvas.width, canvas.height, cfg, t || 0, canvas);
       if (cfg.motion_enabled && !doc.hidden) raf = requestAnimationFrame(frame);
     }
     frame(0);

@@ -44,6 +44,7 @@ import { planAccountRecordFace } from "./membership-account-record-face-core";
 import { planDataCenterFace } from "./membership-data-center-face-core";
 import { planAdminAuditFace } from "./membership-admin-audit-face-core";
 import { planCreationCenterFace } from "./membership-creation-center-face-core";
+import { planWorksShelfFace } from "./membership-works-shelf-face-core";
 import { planMemberCenterFace } from "./membership-member-center-face-core";
 import { decideGraceAction } from "./membership-grace-readonly-core";
 import { planRefundReclaim, refundCoveredByOtherOrder } from "./membership-refund-reclaim-core";
@@ -1396,6 +1397,17 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
       // Skill center face （技能中心）: own AI skills list /
       // categories / frequent-dusty; basic free, annotation
       // management is the advanced switch. price=null.
+      // Works shelf face (作品架): documents / spreadsheets /
+      // presentations / PDFs / images shelved by kind from
+      // the entries single source; optional kind filter.
+      // price=null.
+      works_shelf: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        return planWorksShelfFace(
+          db, session, str(args[0], 128) || undefined,
+          str(args[1], 32) || undefined);
+      },
+
       skill_center: async (...args: unknown[]) => {
         const { session } = ctxOf(args);
         return planSkillCenterFace(

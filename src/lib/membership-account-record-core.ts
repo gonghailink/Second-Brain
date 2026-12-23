@@ -347,6 +347,13 @@ export function queryAccountRecord(
     return { ok: false as const, reason: "unexpected_input_keys" };
   if (!isAccountId(input.accountId))
     return { ok: false as const, reason: "unknown_account" };
+  // Viewer identity: owner access pins viewerId to the
+  // account, but admin audit only checked the boolean — a
+  // missing/malformed viewerId read the full record
+  // anonymously. An audit face names an identifiable viewer
+  // (same id shape as accounts) or fails closed.
+  if (!isAccountId(input.viewerId))
+    return { ok: false as const, reason: "unknown_viewer" };
   const isOwner = input.viewerId === input.accountId;
   const isAdmin = input.viewerIsAdmin === true;
   if (!isOwner && !isAdmin) return { ok: false as const, reason: "forbidden" };
@@ -566,6 +573,7 @@ export function queryAccountRecord(
   return {
     ok: true as const,
     account_id: input.accountId,
+    viewer_id: input.viewerId,
     viewer_role: isAdmin && !isOwner ? "admin_audit" : "owner",
     integrity,
     events,

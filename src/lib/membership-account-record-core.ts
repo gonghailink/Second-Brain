@@ -35,6 +35,21 @@ const isTier = (v: unknown): v is PackageFourTierName =>
   typeof v === "string" && (TIERS as string[]).includes(v);
 const isIso = (v: unknown): v is string =>
   typeof v === "string" && !Number.isNaN(Date.parse(v));
+// Kind shape: each kind carries the fields that make it
+// auditable — orders/payments name their order, tier moves
+// name the tier landed on, data packs name the pack. A row
+// missing its kind's field is not a record of anything.
+const kindShapeOk = (
+  kind: string, tier: unknown, detailZh: unknown, orderRef: unknown,
+) => {
+  if (kind === "order" || kind === "payment")
+    return typeof orderRef === "string" && orderRef.trim().length > 0;
+  if (kind === "tier_change" || kind === "upgrade" || kind === "downgrade")
+    return isTier(tier);
+  if (kind === "data_pack")
+    return typeof detailZh === "string" && detailZh.trim().length > 0;
+  return true;
+};
 
 export function appendAccountRecord(
   ledger: AccountRecordEvent[],
@@ -53,6 +68,15 @@ export function appendAccountRecord(
     return { ok: false as const, reason: "unknown_tier" };
   if (input.expiresAt !== undefined && input.expiresAt !== null && !isIso(input.expiresAt))
     return { ok: false as const, reason: "bad_expiry" };
+  // Shape is refused, never coerced: a non-string detail or
+  // order ref, or a kind missing its required field, is
+  // rejected instead of silently stored as ""/null.
+  if ((input.detailZh !== undefined && input.detailZh !== null &&
+        typeof input.detailZh !== "string") ||
+      (input.orderRef !== undefined && input.orderRef !== null &&
+        typeof input.orderRef !== "string") ||
+      !kindShapeOk(input.kind, input.tier, input.detailZh, input.orderRef))
+    return { ok: false as const, reason: "bad_kind_shape" };
   // Never extend a broken chain: verify before appending, and
   // the register row opens the account exactly once.
   if (!verifyAccountLedger(ledger, input.accountId).ok)
@@ -90,6 +114,14 @@ export function verifyAccountLedger(
 ) {
   if (typeof accountId !== "string" || !accountId)
     return { ok: false as const, reason: "unknown_account", at_seq: 0 };
+  // A non-array ledger or a non-object stored row is a broken
+  // shape, refused fail-closed instead of throwing on access.
+  if (!Array.isArray(ledger))
+    return { ok: false as const, reason: "bad_shape", at_seq: 0 };
+  for (const e of ledger) {
+    if (typeof e !== "object" || e === null || Array.isArray(e))
+      return { ok: false as const, reason: "bad_shape", at_seq: 0 };
+  }
   // Stored order is part of the chain: rows are checked as
   // stored (other accounts may interleave), never re-sorted,
   // so reordering stored rows breaks verification.
@@ -118,6 +150,8 @@ export function verifyAccountLedger(
       return { ok: false as const, reason: "bad_time", at_seq: e.seq };
     if (e.expires_at !== null && !isIso(e.expires_at))
       return { ok: false as const, reason: "bad_expiry", at_seq: e.seq };
+    if (!kindShapeOk(e.kind, e.tier, e.detail_zh, e.order_ref))
+      return { ok: false as const, reason: "bad_kind_shape", at_seq: e.seq };
     const at = Date.parse(e.at);
     if (at < prevAt)
       return { ok: false as const, reason: "time_goes_backwards", at_seq: e.seq };

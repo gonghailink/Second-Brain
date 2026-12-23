@@ -57,6 +57,7 @@ import { planCockpitGlowBrain } from "./cockpit-glow-brain-core";
 import { planCockpitNeuralSignal } from "./cockpit-neural-signal-core";
 import { planCockpitBloomGlow } from "./cockpit-bloom-glow-core";
 import { planCockpitReactorRing } from "./cockpit-reactor-ring-core";
+import { planCockpitWaveformBars } from "./cockpit-waveform-bars-core";
 import { planCockpitStageColor } from "./cockpit-stage-color-core";
 import { planCockpitScanline } from "./cockpit-scanline-core";
 import { planCockpitBootSequence } from "./cockpit-boot-sequence-core";
@@ -1942,6 +1943,17 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
           motion: args[1] as never,
           reducedMotion: args[2] as never,
           voiceOptIn: args[3] as never,
+        });
+      },
+
+      // Waveform bars （声波波形条）: 16 bars beside reactor
+      // ring, idle wave + cue/amplitude drive. price=null.
+      cockpit_waveform_bars: async (...args: unknown[]) => {
+        ctxOf(args);
+        return planCockpitWaveformBars({
+          density: (str(args[0], 16) || "luxury") as never,
+          motion: args[1] as never,
+          reducedMotion: args[2] as never,
         });
       },
 

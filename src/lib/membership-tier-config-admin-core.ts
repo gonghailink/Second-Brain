@@ -24,6 +24,10 @@ import {
   validateTierConfig,
   type TierConfig,
 } from "./membership-tier-config-core";
+import {
+  adminSetTierValuesBatch,
+  planTierConfigBatchPreview,
+} from "./membership-tier-config-batch-core";
 
 export const TIER_CONFIG_ADMIN_PATH =
   "/cockpit/admin/api/membership/tier-config";
@@ -40,7 +44,7 @@ export interface TierConfigAdminDeps {
   ) => Promise<CockpitSession | null>;
 }
 
-const MAX_BODY_BYTES = 4096;
+const MAX_BODY_BYTES = 16384; // batch changes need headroom
 
 function json(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), {
@@ -136,6 +140,51 @@ export async function handleTierConfigAdminRoute(
     return json(400, { ok: false, reason: "body_invalid" });
   }
   const keys = Object.keys(body as object).sort();
+  // Batch retune (数值配置批量): {changes:[{field,value}],reason,
+  // expected_version?,preview?} — preview shows the diff and saves
+  // nothing; apply is atomic via the batch core (all or none).
+  if (keys.includes("changes")) {
+    const allowedBatch = ["changes", "expected_version", "preview", "reason"];
+    if (keys.some((k) => !allowedBatch.includes(k)) ||
+        !["changes", "reason"].every((k) => keys.includes(k))) {
+      return json(400, { ok: false, reason: "body_invalid" });
+    }
+    const bb = body as Record<string, unknown>;
+    if (typeof bb.reason !== "string" || !Array.isArray(bb.changes) ||
+        (bb.preview !== undefined && typeof bb.preview !== "boolean") ||
+        (bb.expected_version !== undefined &&
+          (!Number.isInteger(bb.expected_version) || (bb.expected_version as number) < 0))) {
+      return json(400, { ok: false, reason: "body_invalid" });
+    }
+    if (bb.expected_version !== undefined && bb.expected_version !== config.version) {
+      return json(409, {
+        ok: false, reason: "version_conflict", config_version: config.version,
+      });
+    }
+    const input = {
+      actor_is_admin: true,
+      actor: effective.userId,
+      at: deps.now ? deps.now() : new Date().toISOString(),
+      reason: bb.reason,
+      expected_version: (bb.expected_version as number | undefined) ?? config.version,
+      changes: bb.changes as { field: string; value: number | null }[],
+    };
+    if (bb.preview === true) {
+      const pv = planTierConfigBatchPreview(config, input);
+      if (!pv.ok) return json(400, { ok: false, reason: pv.reason });
+      return json(200, {
+        ok: true, preview: pv.preview, price: null, purchasable: false, sellable: 0,
+      });
+    }
+    const applied = adminSetTierValuesBatch(config, input);
+    if (!applied.ok) return json(400, { ok: false, reason: applied.reason });
+    try {
+      await deps.saveConfig(applied.config);
+    } catch {
+      return json(503, { ok: false, reason: "config_save_failed" });
+    }
+    return json(200, face(applied.config, "stored"));
+  }
   const allowed = ["expected_version", "field", "reason", "value"];
   // Exact shape: forged actor/at or any extra key refuses.
   if (keys.some((k) => !allowed.includes(k)) ||

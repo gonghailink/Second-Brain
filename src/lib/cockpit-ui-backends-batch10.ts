@@ -20,6 +20,7 @@ import { planTierPricingTable } from "./tier-pricing-table-core";
 import { planTierConfigFace } from "./membership-tier-config-face-core";
 import { resolveTierConfig } from "./membership-tier-config-store";
 import { resolveFlexiblePricing } from "./membership-flexible-pricing-store";
+import { planDataPackGrant, dataPackGrantVerdict, packKeyOfSku, dataPackFeature } from "./membership-data-pack-grant-core";
 import type { TierConfig } from "./membership-tier-config-core";
 import { planTencentTierFusion, TENCENT_TIER_SWITCHES } from "./tencent-tier-fusion-core";
 import { planSellFunctionDataSecret } from "./sell-function-data-secret-core";
@@ -399,6 +400,27 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
       can_use: async (...args: unknown[]) => {
         const { session } = ctxOf(args);
         const feature = str(args[0]);
+        // Data-pack grant face: feature data_pack:<key> reads the
+        // same entitlement truth; expiry reclaims (expired grant
+        // never allows), refund revoke closes it at once.
+        if (feature.startsWith("data_pack:")) {
+          const pack = feature.slice("data_pack:".length);
+          if (!packKeyOfSku("pack:" + pack)) {
+            return { allowed: false, feature, reason: "unknown_feature", price: null };
+          }
+          if (session.role === "admin") {
+            return { allowed: true, feature, pack, reason: "admin_superset_no_membership_gate", price: null };
+          }
+          const latest = await latestEntitlement(session.userId, feature);
+          const v = dataPackGrantVerdict(latest?.payload ?? null, Date.now());
+          return {
+            allowed: v.state === "active", feature, pack,
+            state: v.state, expires_at: v.expires_at,
+            reason: v.state === "active" ? "data_pack_grant_active"
+              : v.state === "expired" ? "entitlement_expired" : "switch_off",
+            price: null,
+          };
+        }
         const latest =
           session.role !== "admin" && ADVANCED.has(feature)
             ? await latestEntitlement(session.userId, feature)
@@ -1664,8 +1686,10 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
           if ((upd as { meta?: { changes?: number } }).meta?.changes === 0) {
             return { ok: false, reason: "order_not_refundable", code: "ORDER_NOT_REFUNDABLE", message: "该订单不可退款", price: null };
           }
-          const feature = ADVANCED.has(order.feature_key) ? order.feature_key : sku;
-          const entitlementRevoked = ADVANCED.has(feature);
+          const packKey = packKeyOfSku(sku);
+          const feature = packKey ? dataPackFeature(packKey)
+            : ADVANCED.has(order.feature_key) ? order.feature_key : sku;
+          const entitlementRevoked = ADVANCED.has(feature) || packKey !== null;
           if (entitlementRevoked) {
             await writeEvent(session.userId, order.user_id, "", "membership_entitlement_set", {
               feature, action: "revoke", expires_at: null, quota: null,
@@ -1701,6 +1725,58 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
             });
           }
           return { ok: false, reason: "order_expired", code: "ORDER_EXPIRED", message: "订单已过期，迟到支付不履约，请重新下单", order_id: orderId, sku, status: "expired", pending_expires_at: expiresAt, price: null };
+        }
+        // Data-pack paid fulfilment (数据包权益授予): grant lands
+        // only behind the price gate — pack price unset refuses
+        // ORDER_PRICE_PENDING with no grant and the order stays
+        // pending (不假履约; place_order sellable=0 means no real
+        // order reaches here until payment opens). Priced pack:
+        // conditional pending->fulfilled wins callback races,
+        // grant extends a still-live expiry, audit row written,
+        // repeat paid callback is duplicate via status above.
+        const packKey = packKeyOfSku(sku);
+        if (packKey) {
+          const { config: pricing } = await resolveFlexiblePricing(env.DB);
+          if (!pricing) {
+            return { ok: false, reason: "pricing_config_invalid", code: "ORDER_CONFIG_INVALID", message: "定价配置无效，不履约", order_id: orderId, sku, status: "pending", price: null };
+          }
+          if (!Object.prototype.hasOwnProperty.call(pricing.data_pack_monthly_cents, packKey)) {
+            return { ok: false, reason: "unknown_sku", code: "ORDER_UNKNOWN_SKU", message: "数据包不存在，不履约", order_id: orderId, sku, status: "pending", price: null };
+          }
+          const existing = await latestEntitlement(order.user_id, dataPackFeature(packKey));
+          const plan = planDataPackGrant({
+            sku,
+            configuredMonthlyCents: pricing.data_pack_monthly_cents[packKey],
+            termMonths: args[2] === undefined ? undefined : args[2],
+            nowMs: Date.now(),
+            existingExpiresAt: existing?.payload.action === "grant" ? existing.payload.expires_at : null,
+          });
+          if (!plan.ok) {
+            const code = plan.reason === "price_pending_no_grant" ? "ORDER_PRICE_PENDING" : "ORDER_GRANT_INVALID";
+            return { ok: false, reason: plan.reason, code, message: "价格待定，不授予数据包权益", order_id: orderId, sku, pack: packKey, status: "pending", grant: null, price: null };
+          }
+          const upd = await db
+            .prepare(`UPDATE membership_orders SET status = 'fulfilled' WHERE id = ? AND status = 'pending'`)
+            .bind(orderId)
+            .run();
+          if ((upd as { meta?: { changes?: number } }).meta?.changes === 0) {
+            return { ok: false, duplicate: true, reason: "order_not_payable", code: "ORDER_NOT_PAYABLE", message: "该订单已生效或已结束，不可支付", order_id: orderId, sku, price: null };
+          }
+          const grantEventId = await writeEvent(session.userId, order.user_id, "", "membership_entitlement_set", {
+            feature: plan.feature, action: "grant", expires_at: plan.expires_at,
+            quota: null, source: "data_pack_paid", order_id: orderId,
+            pack: packKey, term_months: plan.term_months,
+            configured_monthly_cents: plan.configured_monthly_cents, price: null,
+          });
+          const eventId = await writeEvent(session.userId, order.user_id, "", "membership_order_fulfilled", {
+            order_id: orderId, sku, pack: packKey, feature: plan.feature,
+            expires_at: plan.expires_at, extends_existing: plan.extends_existing, price: null,
+          });
+          return {
+            ok: true, duplicate: false, order_id: orderId, sku, pack: packKey,
+            status: "fulfilled", grant: { feature: plan.feature, expires_at: plan.expires_at, term_months: plan.term_months, extends_existing: plan.extends_existing },
+            grant_event_id: grantEventId, event_id: eventId, sellable: 0, price: null,
+          };
         }
         return { ok: false, reason: "payment_not_open", code: "ORDER_PAYMENT_NOT_OPEN", message: "价格待定，支付未开放，不履约", order_id: orderId, sku, status: "pending", pending_expires_at: expiresAt, price: null };
       },

@@ -61,6 +61,7 @@ import { planCockpitBodySound } from "./cockpit-body-sound-core";
 import { planCockpitBodyStardust } from "./cockpit-body-stardust-core";
 import { planCockpitBodyMotion } from "./cockpit-body-motion-core";
 import { planCockpitGlassPanel } from "./cockpit-glass-panel-core";
+import { planCockpitHeadParallax } from "./cockpit-head-parallax-core";
 import { planCockpitBodyTypography } from "./cockpit-body-typography-core";
 import { planCockpitBodyEvolution } from "./cockpit-body-evolution-core";
 import { planCockpitBrand } from "./cockpit-brand-core";
@@ -2009,6 +2010,18 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
           density: (str(args[0], 16) || "luxury") as never,
           motion: args[1] as never,
           reducedMotion: args[2] as never,
+        });
+      },
+
+      // Head-coupled parallax （头耦视差）: mouse + phone
+      // tilt shift hologram layers by depth. price=null.
+      cockpit_head_parallax: async (...args: unknown[]) => {
+        ctxOf(args);
+        return planCockpitHeadParallax({
+          density: (str(args[0], 16) || "luxury") as never,
+          motion: args[1] as never,
+          reducedMotion: args[2] as never,
+          tiltOptIn: args[3] as never,
         });
       },
 

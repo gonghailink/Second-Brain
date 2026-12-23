@@ -108,4 +108,35 @@ describe("membership tier config batch admin", () => {
     expect(r.config.tiers.entry.iot_device_quota).toBe(2);
     expect(r.config.tiers.medium.iot_device_quota).toBe(5);
   });
+
+  it("preview exposes the safe applied order matching audit order", () => {
+    const changes = [
+      { field: "entry:iot_device_quota", value: 10 },
+      { field: "medium:iot_device_quota", value: 12 },
+    ];
+    const pv = planTierConfigBatchPreview(defaultTierConfig(), { ...base, changes });
+    expect(pv.ok).toBe(true);
+    if (!pv.ok) return;
+    // Input order would transiently break monotonicity; the safe
+    // order raises medium first. Preview must show that order,
+    // not the input order the admin typed.
+    expect(pv.preview.applied_order).toEqual([
+      "medium:iot_device_quota",
+      "entry:iot_device_quota",
+    ]);
+    expect(pv.preview.order_adjusted).toBe(true);
+    expect(pv.preview.changes.map((c) => c.field)).toEqual(pv.preview.applied_order);
+    const applied = adminSetTierValuesBatch(defaultTierConfig(), { ...base, changes });
+    expect(applied.ok).toBe(true);
+    if (!applied.ok) return;
+    expect(applied.config.audit.map((a) => a.field)).toEqual(pv.preview.applied_order);
+  });
+
+  it("preview order_adjusted=false when input order already safe", () => {
+    const pv = planTierConfigBatchPreview(defaultTierConfig(), base);
+    expect(pv.ok).toBe(true);
+    if (!pv.ok) return;
+    expect(pv.preview.order_adjusted).toBe(false);
+    expect(pv.preview.applied_order).toEqual(base.changes.map((c) => c.field));
+  });
 });

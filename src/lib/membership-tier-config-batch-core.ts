@@ -65,7 +65,7 @@ function checkInput(config: TierConfig, input: TierConfigBatchInput): Refused | 
 function applyBatch(
   config: TierConfig,
   input: TierConfigBatchInput,
-): { ok: true; config: TierConfig } | Refused {
+): { ok: true; config: TierConfig; applied_order: string[] } | Refused {
   const bad = checkInput(config, input);
   if (bad) return bad;
   // Order-independent: a final-valid retune must not refuse
@@ -77,6 +77,7 @@ function applyBatch(
   // If no pending change can move, the final state itself is
   // invalid (or a change is invalid for a non-order reason).
   let next = config;
+  const applied_order: string[] = [];
   const pending = [...input.changes];
   while (pending.length) {
     let progressed = false;
@@ -93,6 +94,7 @@ function applyBatch(
       });
       if (r.ok) {
         next = r.config;
+        applied_order.push(c.field);
         pending.splice(i, 1);
         progressed = true;
         break;
@@ -102,7 +104,7 @@ function applyBatch(
     }
     if (!progressed) return firstRefusal ?? { ok: false, reason: "superset_monotonicity_broken" };
   }
-  return { ok: true, config: next };
+  return { ok: true, config: next, applied_order };
 }
 
 export function planTierConfigBatchPreview(
@@ -111,7 +113,11 @@ export function planTierConfigBatchPreview(
 ) {
   const r = applyBatch(config, input);
   if (!r.ok) return r;
-  const changes = input.changes.map((c) => {
+  // Preview in the safe applied order (== audit order), not the
+  // typed input order: what the admin confirms is what lands.
+  const byField = new Map(input.changes.map((c) => [c.field, c]));
+  const changes = r.applied_order.map((f) => {
+    const c = byField.get(f)!;
     const [tier, field] = c.field.split(":");
     return {
       field: c.field,
@@ -119,14 +125,18 @@ export function planTierConfigBatchPreview(
       new_value: c.value,
     };
   });
+  const order_adjusted =
+    r.applied_order.some((f, i) => f !== input.changes[i].field);
   return {
     ok: true as const,
     preview: {
       change_count: changes.length,
       changes,
+      applied_order: r.applied_order,
+      order_adjusted,
       from_version: config.version,
       to_version: r.config.version,
-      summary_zh: `批量修改${changes.length}项数值，确认后生效不发版；价格未定不开售`,
+      summary_zh: `批量修改${changes.length}项数值${order_adjusted ? "（顺序已自动调整为安全顺序）" : ""}，确认后生效不发版；价格未定不开售`,
       price: null,
       purchasable: false,
       sellable: 0 as const,

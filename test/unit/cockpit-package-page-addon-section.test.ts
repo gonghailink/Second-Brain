@@ -24,7 +24,7 @@ describe("cockpit package page addon section", () => {
     // Three non-current card buttons bare; two addon buttons
     // carry per-addon aria-labels (row-identity line).
     expect(html.match(/<button disabled>价格待定<\/button>/g)).toBeNull(); // card CTAs carry tier aria-labels
-    expect(html.match(/<button disabled aria-label="[^"]+ 价格待定">价格待定<\/button>/g)).toHaveLength(5); // 3 paid cards + 2 addons
+    expect(html.match(/<button disabled aria-label="[^"]+ 价格待定"( data-order-sku="tier:(entry|medium|advanced)")?>价格待定<\/button>/g)).toHaveLength(5); // 3 paid cards (order entry wired) + 2 addons
     expect(p.price).toBeNull();
     expect(p.sellable).toBe(0);
   });

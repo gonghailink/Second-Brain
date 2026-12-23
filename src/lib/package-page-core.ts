@@ -245,6 +245,15 @@ export function planPackagePage(input: PackagePageInput = {}) {
               : "价格待定",
         disabled: true as const,
       },
+      // Order entry single source: the card button must name
+      // the sku place_order gates on (tier:<tier>, same naming
+      // as flexible-pricing legs) or the frontend invents its
+      // own mapping and drifts from the backend gate. Free
+      // honestly null (no order for the free tier); invalid
+      // config still names it (structure, not numerics).
+      // Entry exists, sale does not: price=null,
+      // purchasable=false, gate rejects until payment opens.
+      order_sku: t.tier === "free" ? null : `tier:${t.tier}`,
       price: null,
       purchasable: false as const,
     };

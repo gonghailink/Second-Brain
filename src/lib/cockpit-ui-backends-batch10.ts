@@ -560,6 +560,62 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
           order_id: null,
           price: null,
         });
+        // Package-page tier order entry (套餐页下单入口): cards
+        // carry order_sku tier:<tier>; the gate reads the same
+        // admin tier config the card shows (改数值不发版).
+        // Price unset (monthly_cents null) rejects
+        // ORDER_PRICE_PENDING, no order row; price set walks
+        // the gate (already at/above tier, fresh-pending dedup)
+        // and still rejects ORDER_NOT_SELLABLE — sellable=0,
+        // real channel closed until 掌舵人 opens payment.
+        // Corrupt config fails closed, never invents a price.
+        if (sku.startsWith("tier:")) {
+          const tier = sku.slice(5);
+          const TIERS = ["free", "entry", "medium", "advanced"];
+          if (!TIERS.includes(tier)) {
+            return reject("unknown_sku", "ORDER_UNKNOWN_SKU", "套餐不存在");
+          }
+          const tierReject = (reason: string, code: string, message: string, cents: number | null) => ({
+            ...reject(reason, code, message),
+            tier, configured_monthly_cents: cents, sellable: 0,
+          });
+          if (tier === "free") {
+            return tierReject("sellable_off", "ORDER_NOT_SELLABLE", "免费档无需下单", 0);
+          }
+          const { config } = await resolveTierConfig(env.DB);
+          if (!config) {
+            return tierReject("tier_config_invalid", "ORDER_CONFIG_INVALID", "数值配置无效，暂不可下单", null);
+          }
+          const cents = config.tiers[tier as "entry" | "medium" | "advanced"].monthly_cents;
+          if (cents == null) {
+            return tierReject("price_null_not_purchasable", "ORDER_PRICE_PENDING", "价格待定，暂不可下单", null);
+          }
+          if (session.role !== "admin") {
+            const v = await membershipCanUseMany(env, session, [
+              "iot_connect", "data_interface", "storage_expanded",
+            ]);
+            const current = v["iot_connect"]?.allowed === true && v["data_interface"]?.allowed === true
+              ? "advanced"
+              : v["iot_connect"]?.allowed === true && v["storage_expanded"]?.allowed === true
+                ? "medium"
+                : v["iot_connect"]?.allowed === true ? "entry" : "free";
+            if (TIERS.indexOf(current) >= TIERS.indexOf(tier)) {
+              return tierReject("already_owned", "ORDER_ALREADY_OWNED", "已开通，无需重复下单", cents);
+            }
+          }
+          const existingTier = (await freshPendingBySku(session.userId)).get(sku);
+          if (existingTier) {
+            return {
+              ok: true, duplicate: true, duplicate_reason: "pending_exists",
+              code: "ORDER_PENDING_EXISTS", message: "已有待支付订单，不重复下单",
+              sku, tier, configured_monthly_cents: cents, sellable: 0,
+              purchasable: false, order_id: existingTier.id, status: "pending",
+              pending_expires_at: existingTier.created_at + PENDING_ORDER_TTL_MS,
+              price: null,
+            };
+          }
+          return tierReject("sellable_off", "ORDER_NOT_SELLABLE", "该套餐暂未开放购买", cents);
+        }
         if (!sku || (!ADVANCED.has(sku) && !BASIC.has(sku) && !BUNDLES.has(sku))) {
           return reject("unknown_sku", "ORDER_UNKNOWN_SKU", "套餐不存在");
         }

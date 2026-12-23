@@ -57,7 +57,7 @@
   // annual extras must fail closed, never ride beside
   // price=null. Numeric values stay unpinned (改数值不发版).
   var TOP_KEYS = "ok,state,state_zh,config_invalid_reason,config_invalid_reason_zh,summary_zh,current_tier,current_tier_zh,recommended_tier,recommended_tier_zh,recommended_tiers_above,recommended_tiers_above_zh,next_tier,next_tier_zh,tiers_above_current,tiers_above_current_zh,tiers_below_current,tiers_below_current_zh,cards,annual,billing_terms,billing_terms_zh,addons_heading_zh,addon_count,addons_summary_zh,addons,config_version,config_version_zh,config_valid,price,purchasable,sellable";
-  var CARD_KEYS = "tier,label_zh,audience_zh,audience_line_zh,capacity_label,storage_quota_bytes,iot_device_quota,group_quota,data_source_quota,data_mode,data_line_zh,quota_line_zh,candidate_anchor_band_usd_monthly,anchor_line_zh,anchor_is_final_price,configured_monthly_cents,configured_monthly_price_zh,checklist,checklist_line_zh,recommended,is_current,relation_zh,vs_current_line_zh,cta,price,purchasable";
+  var CARD_KEYS = "tier,label_zh,audience_zh,audience_line_zh,capacity_label,storage_quota_bytes,iot_device_quota,group_quota,data_source_quota,data_mode,data_line_zh,quota_line_zh,candidate_anchor_band_usd_monthly,anchor_line_zh,anchor_is_final_price,configured_monthly_cents,configured_monthly_price_zh,checklist,checklist_line_zh,recommended,is_current,relation_zh,vs_current_line_zh,cta,order_sku,price,purchasable";
   function validatePackagePage(r) {
     if (!r || Object.keys(r).join(",") !== TOP_KEYS ||
         r.ok !== true || r.price !== null || r.purchasable !== false || r.sellable !== 0) bad();
@@ -177,6 +177,11 @@
       if (!c || Object.keys(c).join(",") !== CARD_KEYS ||
           c.tier !== e.tier || c.price !== null || c.purchasable !== false) bad();
       if (!c.cta || Object.keys(c.cta).join(",") !== "label_zh,disabled") bad();
+      // Order sku mirrors backend gate naming exact per tier
+      // (tier:<tier>, free honestly null): a tampered sku
+      // ordering a different tier than the card shows fails
+      // closed. Entry wired, sale closed: purchasable false.
+      if (c.order_sku !== (e.tier === "free" ? null : "tier:" + e.tier)) bad();
       if (c.candidate_anchor_band_usd_monthly !== null &&
           (!c.candidate_anchor_band_usd_monthly ||
            Object.keys(c.candidate_anchor_band_usd_monthly).join(",") !== "low,high")) bad();
@@ -386,7 +391,9 @@
           ? '<div class="configured-monthly-price">' +
             esc(c.configured_monthly_price_zh) + "</div>" : "") +
         '<div class="checklist-line">' + esc(c.checklist_line_zh) + "</div><ul>" + items + '</ul><button disabled aria-label="' +
-        esc(c.label_zh + " " + c.cta.label_zh) + '">' + esc(c.cta.label_zh) + "</button></div>";
+        esc(c.label_zh + " " + c.cta.label_zh) + '"' +
+        (c.order_sku ? ' data-order-sku="' + esc(c.order_sku) + '"' : "") +
+        '>' + esc(c.cta.label_zh) + "</button></div>";
     }).join("");
     // Heading carries the validated count; each row/button is
     // identified by sku + label so shop and ads never render as
@@ -424,12 +431,37 @@
       var j = await res.json();
       if (!j.ok) throw new Error(j.reason || res.status);
       el.innerHTML = renderPackagePage(j.result);
+      if (el.querySelectorAll) el.querySelectorAll("[data-order-sku]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          placeOrder(btn.getAttribute("data-order-sku"), fetchFn).then(function (r) {
+            if (msgEl) msgEl.textContent = r.message || "暂不可下单";
+          }).catch(function () { if (msgEl) msgEl.textContent = "下单入口暂不可用"; });
+        });
+      });
       if (msgEl) msgEl.textContent = "";
     } catch (e) {
       if (msgEl) msgEl.textContent = "套餐页暂不可用";
     }
   }
-  var api = { validatePackagePage: validatePackagePage, renderPackagePage: renderPackagePage, mount: mount };
+  // Order entry wired to the place_order gate: price unset
+  // rejects ORDER_PRICE_PENDING, price set still rejects
+  // ORDER_NOT_SELLABLE (sellable=0) — response shape pinned
+  // fail-closed so a ghost purchasable/order_id beside
+  // price=null never renders as a landed order.
+  async function placeOrder(sku, fetchFn) {
+    var res = await (fetchFn || fetch)("/cockpit/api/call", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ column: "membership-switch", method: "place_order", args: [sku] }),
+    });
+    var j = await res.json();
+    if (!j.ok) throw new Error(j.reason || res.status);
+    var r = j.result;
+    if (!r || r.price !== null || r.purchasable !== false ||
+        (r.ok === false && r.order_id !== null)) bad();
+    return r;
+  }
+  var api = { validatePackagePage: validatePackagePage, renderPackagePage: renderPackagePage, mount: mount, placeOrder: placeOrder };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (typeof window !== "undefined") {
     window.MembershipPackagePage = api;

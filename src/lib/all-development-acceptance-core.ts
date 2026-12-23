@@ -133,6 +133,15 @@ function allocationBucketsDirectOnly() {
     bookOk(same, 12) && bookOk(renewal, 24);
   const book = (key: string, months: number | null, a: any) => ({
     key, months,
+    // Actual shares of platform net, derived from the book's own
+    // units (never hand-claimed): candidate 40/30/20/10/0 today.
+    actual_shares_of_platform_net: {
+      running_costs: a.platform_net_units > 0 ? Math.round((a.running_cost_units / a.platform_net_units) * 1e4) / 1e4 : null,
+      development_token: a.platform_net_units > 0 ? Math.round((a.development_units / a.platform_net_units) * 1e4) / 1e4 : null,
+      survival_reserve: a.platform_net_units > 0 ? Math.round((a.survival_reserve_units / a.platform_net_units) * 1e4) / 1e4 : null,
+      owner_living_small_share: a.platform_net_units > 0 ? Math.round((a.owner_living_units / a.platform_net_units) * 1e4) / 1e4 : null,
+      cashout: a.platform_net_units > 0 ? Math.round((a.cashout_units / a.platform_net_units) * 1e4) / 1e4 : null,
+    },
     platform_net_units: a.platform_net_units,
     running_cost_units: a.running_cost_units,
     development_units: a.development_units,
@@ -148,6 +157,7 @@ function allocationBucketsDirectOnly() {
       platform_share_of_agent_pct: null,
       candidate_shares: { ...shares },
       candidate_final: false,
+      shares_are_candidate_not_final: true,
       books: [
         book("revenue_true_close", null, truth.derived_allocation),
         book("revenue_same_ledger", 12, same.derived_allocation),

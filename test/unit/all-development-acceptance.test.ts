@@ -189,6 +189,22 @@ describe("all development acceptance 全部开发验收 (price=null)", () => {
     expect(()=>client.validateAllDevelopmentAcceptance(swapped)).toThrow();
     expect(rendered).toContain("开发30%");
     expect(rendered).toContain("储备20%");
+    // direct evidence actual shares pinned per book, candidate not final
+    expect(r.direct_only_summary.shares_are_candidate_not_final).toBe(true);
+    for(const bk of r.direct_only_summary.books){
+      expect(bk.actual_shares_of_platform_net).toEqual({running_costs:0.4,development_token:0.3,survival_reserve:0.2,owner_living_small_share:0.1,cashout:0});
+      const sh=bk.actual_shares_of_platform_net;
+      expect(Math.abs(sh.running_costs*bk.platform_net_units-bk.running_cost_units)).toBeLessThan(2e-3);
+      expect(Math.abs(sh.development_token*bk.platform_net_units-bk.development_units)).toBeLessThan(2e-3);
+      expect(Math.abs(sh.survival_reserve*bk.platform_net_units-bk.survival_reserve_units)).toBeLessThan(2e-3);
+      expect(Math.abs(sh.owner_living_small_share*bk.platform_net_units-bk.owner_living_units)).toBeLessThan(2e-3);
+    }
+    expect(rendered).toContain("实际份额运行40%");
+    const shareLie={...r,direct_only_summary:{...r.direct_only_summary,books:r.direct_only_summary.books.map((x:any,i:number)=>i===0?{...x,actual_shares_of_platform_net:{...x.actual_shares_of_platform_net,development_token:0.2,survival_reserve:0.3}}:x)}};
+    expect(()=>client.validateAllDevelopmentAcceptance(shareLie)).toThrow();
+    const shareMissing={...r,direct_only_summary:{...r.direct_only_summary,books:r.direct_only_summary.books.map((x:any,i:number)=>i===0?{...x,actual_shares_of_platform_net:undefined}:x)}};
+    expect(()=>client.validateAllDevelopmentAcceptance(shareMissing)).toThrow();
+    expect(()=>client.validateAllDevelopmentAcceptance({...r,direct_only_summary:{...r.direct_only_summary,shares_are_candidate_not_final:false}})).toThrow();
     const html = readFileSync("public/index.html", "utf8");
     expect(html).toContain('id="all-development-acceptance"');
     expect(html).toContain('src="js/all-development-acceptance.js" defer');

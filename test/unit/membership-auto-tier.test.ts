@@ -42,3 +42,36 @@ describe("membership auto tier", () => {
     expect(planAutoTier({ event: "register", userId: "../etc" }).ok).toBe(false);
   });
 });
+
+describe("membership auto tier lifecycle renew/downgrade", () => {
+  it("verified renewal same paid tier keeps tier, extends", () => {
+    const r = planAutoTier({ event: "renew", userId: "usr-abc123", currentTier: "medium", targetTier: "medium", paymentVerified: true, orderRef: "ord-r1" });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.tier).toBe("medium");
+    expect(r.readonly).toBe(false);
+    expect(r.lifecycle_action).toBe("renew_extend");
+  });
+  it("unverified or free renewal rejected", () => {
+    expect(planAutoTier({ event: "renew", userId: "usr-abc123", currentTier: "medium", targetTier: "medium", paymentVerified: false }).ok).toBe(false);
+    expect(planAutoTier({ event: "renew", userId: "usr-abc123", currentTier: "free", targetTier: "free", paymentVerified: true }).ok).toBe(false);
+    expect(planAutoTier({ event: "renew", userId: "usr-abc123", currentTier: "medium", targetTier: "advanced", paymentVerified: true }).ok).toBe(false);
+  });
+  it("paid downgrade at term end to lower paid tier, data kept", () => {
+    const r = planAutoTier({ event: "downgrade", userId: "usr-abc123", currentTier: "advanced", targetTier: "medium" });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.tier).toBe("medium");
+    expect(r.storage_quota_bytes).toBe(1024 * 1024 * 1024);
+    expect(r.readonly).toBe(false);
+    expect(r.data_deleted).toBe(false);
+    expect(r.lifecycle_action).toBe("downgrade_at_term_end");
+  });
+  it("downgrade to free readonly; upgrade via downgrade rejected", () => {
+    const r = planAutoTier({ event: "downgrade", userId: "usr-abc123", currentTier: "entry", targetTier: "free" });
+    expect(r.ok).toBe(true);
+    if (r.ok) expect(r.readonly).toBe(true);
+    expect(planAutoTier({ event: "downgrade", userId: "usr-abc123", currentTier: "entry", targetTier: "advanced" }).ok).toBe(false);
+    expect(planAutoTier({ event: "downgrade", userId: "usr-abc123", currentTier: "free", targetTier: "free" }).ok).toBe(false);
+  });
+});

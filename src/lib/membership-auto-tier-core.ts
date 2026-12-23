@@ -17,7 +17,8 @@ function tierFace(name: PackageFourTierName) {
   return t;
 }
 
-export type AutoTierEvent = "register" | "payment_succeeded" | "refund" | "expire";
+export type AutoTierEvent =
+  | "register" | "payment_succeeded" | "renew" | "downgrade" | "refund" | "expire";
 
 export function planAutoTier(input: {
   event: AutoTierEvent;
@@ -32,8 +33,30 @@ export function planAutoTier(input: {
 
   let next: PackageFourTierName;
   let readonly = false;
+  let lifecycle_action: string;
   if (input.event === "register") {
     next = "free";
+    lifecycle_action = "register_assign_free";
+  } else if (input.event === "renew") {
+    // Renewal is a verified payment for the SAME paid tier:
+    // it extends the term, never changes tier/quota/switches.
+    if (input.paymentVerified !== true) return { ok: false as const, reason: "payment_not_verified" };
+    if (!isTier(input.currentTier) || !isTier(input.targetTier))
+      return { ok: false as const, reason: "unknown_tier" };
+    if (input.currentTier === "free" || input.targetTier !== input.currentTier)
+      return { ok: false as const, reason: "not_a_renewal" };
+    next = input.currentTier;
+    lifecycle_action = "renew_extend";
+  } else if (input.event === "downgrade") {
+    // Paid downgrade takes effect at term end (already-paid
+    // term is honoured); data kept, free target goes readonly.
+    if (!isTier(input.currentTier) || !isTier(input.targetTier))
+      return { ok: false as const, reason: "unknown_tier" };
+    if (ORDER.indexOf(input.targetTier) >= ORDER.indexOf(input.currentTier))
+      return { ok: false as const, reason: "not_a_downgrade" };
+    next = input.targetTier;
+    readonly = next === "free";
+    lifecycle_action = "downgrade_at_term_end";
   } else if (input.event === "payment_succeeded") {
     // Unverified money never opens switches (fail-closed).
     if (input.paymentVerified !== true) return { ok: false as const, reason: "payment_not_verified" };
@@ -42,11 +65,13 @@ export function planAutoTier(input: {
     if (ORDER.indexOf(input.targetTier) <= ORDER.indexOf(input.currentTier))
       return { ok: false as const, reason: "not_an_upgrade" };
     next = input.targetTier;
+    lifecycle_action = "upgrade_on_payment";
   } else if (input.event === "refund" || input.event === "expire") {
     if (!isTier(input.currentTier) || input.currentTier === "free")
       return { ok: false as const, reason: "nothing_to_downgrade" };
     next = "free";
     readonly = true; // downgrade keeps data, readonly + export
+    lifecycle_action = input.event === "refund" ? "refund_downgrade_free" : "expire_downgrade_free";
   } else {
     return { ok: false as const, reason: "unknown_event" };
   }
@@ -70,6 +95,7 @@ export function planAutoTier(input: {
     iot_device_quota: face.iot_device_quota,
     group_quota: face.group_quota,
     features: [...face.features],
+    lifecycle_action,
     repo_action: input.event === "register" ? repo.action : "resize_quota_plan",
     repo: repo.repo,
     readonly,

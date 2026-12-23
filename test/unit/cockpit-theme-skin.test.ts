@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import client from "../../public/js/cockpit-theme-skin.js";
 import {
-  THEME_SKINS, decideThemeSkinSelect, planThemeSkinFace,
+  THEME_SKINS, decideThemeSkinSelect, planThemeSkinFace, skinBodyVars,
 } from "../../src/lib/cockpit-theme-skin-core";
 
 const off = { allowed: false, reason: "switch_off" };
@@ -84,5 +84,38 @@ describe("cockpit theme skins", () => {
     };
     expect((client as any).validSkinFace(fakeUnlock)).toBe(false);
     expect((client as any).validSkinFace(null)).toBe(false);
+  });
+});
+
+describe("theme skins into single-face body", () => {
+  it("body vars map accent onto holo tokens per skin", () => {
+    const gold = THEME_SKINS.find((s) => s.key === "deep_space_black_gold")!;
+    const purple = THEME_SKINS.find((s) => s.key === "nebula_purple")!;
+    const aurora = THEME_SKINS.find((s) => s.key === "aurora_cyan")!;
+    expect(skinBodyVars(gold)["--holo-cyan"]).toBe("#fbbf24");
+    expect(skinBodyVars(purple)["--holo-cyan"]).toBe("#a78bfa");
+    expect(skinBodyVars(aurora)["--holo-cyan"]).toBe("#34d399");
+    for (const s of THEME_SKINS)
+      expect((client as any).validBodyVars(skinBodyVars(s))).toBe(true);
+  });
+  it("face carries body mount; client applies holo vars; tamper rejected", async () => {
+    const rows = [{ payload: JSON.stringify({ skin: "deep_space_black_gold" }), created_at: 1 }];
+    const face: any = await planThemeSkinFace(fakeDb(rows), member, on);
+    expect(face.body.mount_id).toBe("cockpit-control-room");
+    expect(face.body.mode).toBe("single_face");
+    expect(face.body.skin).toBe("deep_space_black_gold");
+    expect(face.body.vars["--holo-cyan"]).toBe("#fbbf24");
+    expect((client as any).validSkinFace(face)).toBe(true);
+    const set: Record<string, string> = {};
+    const root = { style: { setProperty: (k: string, v: string) => { set[k] = v; } },
+      setAttribute: () => {} };
+    expect((client as any).applySkin(face, root)).toBe(true);
+    expect(set["--holo-cyan"]).toBe("#fbbf24");
+    expect(set["--cockpit-accent"]).toBe("#fbbf24");
+    const tampered = JSON.parse(JSON.stringify(face));
+    tampered.body.vars["--holo-cyan"] = "#22d3ee";
+    expect((client as any).validSkinFace(tampered)).toBe(false);
+    const noBody = JSON.parse(JSON.stringify(face)); delete noBody.body;
+    expect((client as any).validSkinFace(noBody)).toBe(false);
   });
 });

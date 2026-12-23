@@ -37,16 +37,16 @@
     wrap.style.borderRadius = "20px";
     wrap.style.padding = cfg.gap_px + "px";
     wrap.style.background =
-      "radial-gradient(90% 70% at 50% 38%, rgba(34,211,238,0.10) 0%, rgba(11,18,38,0) 55%)," +
+      "radial-gradient(90% 70% at 50% 38%, var(--cockpit-glow,rgba(34,211,238,0.45)) 0%, transparent 55%)," +
       "radial-gradient(120% 90% at 50% 0%, var(--holo-navy) 0%, var(--holo-void) 55%, var(--holo-deep) 100%)";
-    wrap.style.boxShadow = "inset 0 0 0 1px rgba(34,211,238,0.35), inset 0 0 42px rgba(34,211,238,0.12)";
+    wrap.style.boxShadow = "inset 0 0 0 1px var(--cockpit-border,#164e63), inset 0 0 42px var(--cockpit-glow,rgba(34,211,238,0.45))";
     var center = doc.getElementById(cfg.center.section_id);
     if (center) {
       center.style.position = "relative"; center.style.zIndex = "1";
       center.style.width = "100%"; center.style.maxWidth = "100%";
       center.style.boxSizing = "border-box"; center.style.minWidth = "0";
       center.style.border = "none";
-      center.style.boxShadow = "inset 0 0 0 1px rgba(34,211,238,0.22)";
+      center.style.boxShadow = "inset 0 0 0 1px var(--cockpit-border,#164e63)";
     }
     // Button panels: closed by default; a button toggles its
     // panel and closes the other (max one open).

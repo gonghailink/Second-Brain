@@ -59,6 +59,28 @@ export const THEME_SKINS: ThemeSkin[] = [
     },
   },
 ];
+// Body layer （入本体）: the single-face control room and its
+// hologram canvases read --holo-* tokens, not --cockpit-*.
+// Each skin therefore also carries a body palette mapping its
+// accent/surface/bg onto the holo tokens, single source from
+// the same vars, so 黑金/星云紫/极光青 actually recolor the
+// main face instead of only the buried demo section.
+export function skinBodyVars(skin: ThemeSkin): Record<string, string> {
+  const v = skin.vars;
+  return {
+    "--holo-cyan": v["--cockpit-accent"],
+    "--holo-cyan-soft": v["--cockpit-accent-2"],
+    "--holo-cyan-pale": v["--cockpit-accent-2"],
+    "--holo-navy": v["--cockpit-surface"],
+    "--holo-void": v["--cockpit-bg"],
+    "--holo-deep": v["--cockpit-bg"],
+    "--holo-teal-dark": v["--cockpit-border"],
+    "--holo-slate-pale": v["--cockpit-text"],
+    "--holo-mist-text": v["--cockpit-text"],
+  };
+}
+export const THEME_BODY_MOUNT_ID = "cockpit-control-room";
+
 const SKIN_BY_KEY: Record<string, ThemeSkin> = Object.fromEntries(
   THEME_SKINS.map((s) => [s.key, s]));
 
@@ -143,7 +165,14 @@ export async function planThemeSkinFace(
       locked: s.luxury && !unlocked,
       is_current: s.key === current.key,
       vars: s.vars,
+      body_vars: skinBodyVars(s),
     })),
+    body: {
+      mount_id: THEME_BODY_MOUNT_ID,
+      mode: "single_face",
+      skin: current.key,
+      vars: skinBodyVars(current),
+    },
     skin_count: THEME_SKINS.length,
     luxury_count: THEME_SKINS.filter((s) => s.luxury).length,
     summary_zh: unlocked

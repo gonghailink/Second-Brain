@@ -53,7 +53,28 @@
       "<p>发达国家参考锚 $20–$30/月，1G容量随便用，最终价格待定</p>" + rows +
       "<p>高级参考锚 $50–$60/月，数据接口+万物互联，最终价格待定</p></div>";
   }
-  var api = { validatePriceAnchor: validatePriceAnchor, renderPriceAnchor: renderPriceAnchor };
+  async function mount(el, msgEl, fetchFn) {
+    try {
+      var res = await (fetchFn || fetch)("/cockpit/api/call", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ column: "membership-switch", method: "price_anchor", args: [] }),
+      });
+      var j = await res.json();
+      if (!j.ok) throw new Error(j.reason || res.status);
+      el.innerHTML = renderPriceAnchor(j.result);
+      if (msgEl) msgEl.textContent = "";
+    } catch (e) {
+      if (msgEl) msgEl.textContent = "价格锚暂不可用";
+    }
+  }
+  var api = { validatePriceAnchor: validatePriceAnchor, renderPriceAnchor: renderPriceAnchor , mount: mount};
   if (typeof module !== "undefined" && module.exports) module.exports = api;
-  if (typeof window !== "undefined") window.MembershipPriceAnchor = api;
+  if (typeof window !== "undefined") {
+    window.MembershipPriceAnchor = api;
+    document.addEventListener("DOMContentLoaded", function () {
+      var el = document.getElementById("cockpit-membership-price-anchor");
+      if (el) mount(el, document.getElementById("cockpit-membership-price-anchor-msg"));
+    });
+  }
 })();

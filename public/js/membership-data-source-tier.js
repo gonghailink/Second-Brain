@@ -36,7 +36,28 @@
     }).join("");
     return '<div class="data-source-tier"><h3>数据源分档</h3>' + rows + "<p>价格待定</p></div>";
   }
-  var api = { validateDataSourceTier: validateDataSourceTier, renderDataSourceTier: renderDataSourceTier };
+  async function mount(el, msgEl, fetchFn) {
+    try {
+      var res = await (fetchFn || fetch)("/cockpit/api/call", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ column: "membership-switch", method: "data_source_tier", args: [] }),
+      });
+      var j = await res.json();
+      if (!j.ok) throw new Error(j.reason || res.status);
+      el.innerHTML = renderDataSourceTier(j.result);
+      if (msgEl) msgEl.textContent = "";
+    } catch (e) {
+      if (msgEl) msgEl.textContent = "数据源分档暂不可用";
+    }
+  }
+  var api = { validateDataSourceTier: validateDataSourceTier, renderDataSourceTier: renderDataSourceTier , mount: mount};
   if (typeof module !== "undefined" && module.exports) module.exports = api;
-  if (typeof window !== "undefined") window.MembershipDataSourceTier = api;
+  if (typeof window !== "undefined") {
+    window.MembershipDataSourceTier = api;
+    document.addEventListener("DOMContentLoaded", function () {
+      var el = document.getElementById("cockpit-membership-data-source-tier");
+      if (el) mount(el, document.getElementById("cockpit-membership-data-source-tier-msg"));
+    });
+  }
 })();

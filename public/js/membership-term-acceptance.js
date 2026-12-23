@@ -20,7 +20,28 @@
     }).join("");
     return '<div class="term-acceptance"><h3>套餐时效完整验收</h3><p>月付/三个月付/半年付/年付四档已对齐验收, 周期越长越划算, 最终价格待定</p>'+rows+"</div>";
   }
-  var api={validateTermAcceptance:validateTermAcceptance,renderTermAcceptance:renderTermAcceptance};
+  async function mount(el, msgEl, fetchFn) {
+    try {
+      var res = await (fetchFn || fetch)("/cockpit/api/call", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ column: "membership-switch", method: "term_acceptance", args: [] }),
+      });
+      var j = await res.json();
+      if (!j.ok) throw new Error(j.reason || res.status);
+      el.innerHTML = renderTermAcceptance(j.result);
+      if (msgEl) msgEl.textContent = "";
+    } catch (e) {
+      if (msgEl) msgEl.textContent = "套餐时效完整验收暂不可用";
+    }
+  }
+  var api={validateTermAcceptance:validateTermAcceptance,renderTermAcceptance:renderTermAcceptance, mount: mount};
   if(typeof module!=="undefined"&&module.exports)module.exports=api;
-  if(typeof window!=="undefined")window.MembershipTermAcceptance=api;
+  if(typeof window!=="undefined"){
+    window.MembershipTermAcceptance=api;
+    document.addEventListener("DOMContentLoaded", function () {
+      var el = document.getElementById("cockpit-membership-term-acceptance");
+      if (el) mount(el, document.getElementById("cockpit-membership-term-acceptance-msg"));
+    });
+  }
 })();

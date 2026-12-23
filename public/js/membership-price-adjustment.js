@@ -31,7 +31,28 @@
     return '<div class="price-adjustment"><h3>价格竞争力 · 可调升价</h3>' +
       "<p>开局参考大厂价格定竞争力价, 价格可调不写死; 用户落地生根后才升价, 最终价格待定</p>" + rows + "</div>";
   }
-  var api = { validatePriceAdjustment: validatePriceAdjustment, renderPriceAdjustment: renderPriceAdjustment };
+  async function mount(el, msgEl, fetchFn) {
+    try {
+      var res = await (fetchFn || fetch)("/cockpit/api/call", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ column: "membership-switch", method: "price_adjustment", args: [] }),
+      });
+      var j = await res.json();
+      if (!j.ok) throw new Error(j.reason || res.status);
+      el.innerHTML = renderPriceAdjustment(j.result);
+      if (msgEl) msgEl.textContent = "";
+    } catch (e) {
+      if (msgEl) msgEl.textContent = "价格竞争力 · 可调升价暂不可用";
+    }
+  }
+  var api = { validatePriceAdjustment: validatePriceAdjustment, renderPriceAdjustment: renderPriceAdjustment , mount: mount};
   if (typeof module !== "undefined" && module.exports) module.exports = api;
-  if (typeof window !== "undefined") window.MembershipPriceAdjustment = api;
+  if (typeof window !== "undefined") {
+    window.MembershipPriceAdjustment = api;
+    document.addEventListener("DOMContentLoaded", function () {
+      var el = document.getElementById("cockpit-membership-price-adjustment");
+      if (el) mount(el, document.getElementById("cockpit-membership-price-adjustment-msg"));
+    });
+  }
 })();

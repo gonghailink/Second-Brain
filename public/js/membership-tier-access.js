@@ -34,7 +34,28 @@
     }).join("");
     return '<div class="tier-access"><h3>三档功能</h3>' + rows + "<p>价格待定</p></div>";
   }
-  var api = { validateTierAccess: validateTierAccess, renderTierAccess: renderTierAccess };
+  async function mount(el, msgEl, fetchFn) {
+    try {
+      var res = await (fetchFn || fetch)("/cockpit/api/call", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ column: "membership-switch", method: "tier_access", args: [] }),
+      });
+      var j = await res.json();
+      if (!j.ok) throw new Error(j.reason || res.status);
+      el.innerHTML = renderTierAccess(j.result);
+      if (msgEl) msgEl.textContent = "";
+    } catch (e) {
+      if (msgEl) msgEl.textContent = "三档功能暂不可用";
+    }
+  }
+  var api = { validateTierAccess: validateTierAccess, renderTierAccess: renderTierAccess , mount: mount};
   if (typeof module !== "undefined" && module.exports) module.exports = api;
-  if (typeof window !== "undefined") window.MembershipTierAccess = api;
+  if (typeof window !== "undefined") {
+    window.MembershipTierAccess = api;
+    document.addEventListener("DOMContentLoaded", function () {
+      var el = document.getElementById("cockpit-membership-tier-access");
+      if (el) mount(el, document.getElementById("cockpit-membership-tier-access-msg"));
+    });
+  }
 })();

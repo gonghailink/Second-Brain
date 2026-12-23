@@ -37,7 +37,28 @@
       row("还可建", r.remaining + " 个 · 价格待定") +
       "</div>";
   }
-  var api = { validateGroupQuota: validateGroupQuota, renderGroupQuota: renderGroupQuota };
+  async function mount(el, msgEl, fetchFn) {
+    try {
+      var res = await (fetchFn || fetch)("/cockpit/api/call", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ column: "membership-switch", method: "group_quota", args: [] }),
+      });
+      var j = await res.json();
+      if (!j.ok) throw new Error(j.reason || res.status);
+      el.innerHTML = renderGroupQuota(j.result);
+      if (msgEl) msgEl.textContent = "";
+    } catch (e) {
+      if (msgEl) msgEl.textContent = "群数量暂不可用";
+    }
+  }
+  var api = { validateGroupQuota: validateGroupQuota, renderGroupQuota: renderGroupQuota , mount: mount};
   if (typeof module !== "undefined" && module.exports) module.exports = api;
-  if (typeof window !== "undefined") window.MembershipGroupQuota = api;
+  if (typeof window !== "undefined") {
+    window.MembershipGroupQuota = api;
+    document.addEventListener("DOMContentLoaded", function () {
+      var el = document.getElementById("cockpit-membership-group-quota");
+      if (el) mount(el, document.getElementById("cockpit-membership-group-quota-msg"));
+    });
+  }
 })();

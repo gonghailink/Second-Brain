@@ -88,7 +88,28 @@
     }).join("");
     return '<div class="tier-pricing-table"><h3>三档定价总表</h3>' + rows + terms + addons + "</div>";
   }
-  var api = { validateTierPricingTable: validateTierPricingTable, renderTierPricingTable: renderTierPricingTable };
+  async function mount(el, msgEl, fetchFn) {
+    try {
+      var res = await (fetchFn || fetch)("/cockpit/api/call", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ column: "membership-switch", method: "tier_pricing_table", args: [] }),
+      });
+      var j = await res.json();
+      if (!j.ok) throw new Error(j.reason || res.status);
+      el.innerHTML = renderTierPricingTable(j.result);
+      if (msgEl) msgEl.textContent = "";
+    } catch (e) {
+      if (msgEl) msgEl.textContent = "三档定价总表暂不可用";
+    }
+  }
+  var api = { validateTierPricingTable: validateTierPricingTable, renderTierPricingTable: renderTierPricingTable , mount: mount};
   if (typeof module !== "undefined" && module.exports) module.exports = api;
-  if (typeof window !== "undefined") window.MembershipTierPricingTable = api;
+  if (typeof window !== "undefined") {
+    window.MembershipTierPricingTable = api;
+    document.addEventListener("DOMContentLoaded", function () {
+      var el = document.getElementById("cockpit-membership-tier-pricing-table");
+      if (el) mount(el, document.getElementById("cockpit-membership-tier-pricing-table-msg"));
+    });
+  }
 })();

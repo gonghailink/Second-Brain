@@ -23,7 +23,28 @@
       "<p>期内价格锁定绝不中途涨价; 升价后新用户按新价, 连续续费老用户旧价锁定2个周期, " +
       "之后每周期最多涨一成慢慢靠拢不跳涨, 涨价提前30天通知, 断续超宽限才按新价, 价格待定</p></div>";
   }
-  var api = { validateRenewalPriceLock: validateRenewalPriceLock, renderRenewalPriceLock: renderRenewalPriceLock };
+  async function mount(el, msgEl, fetchFn) {
+    try {
+      var res = await (fetchFn || fetch)("/cockpit/api/call", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ column: "membership-switch", method: "renewal_price_lock", args: [] }),
+      });
+      var j = await res.json();
+      if (!j.ok) throw new Error(j.reason || res.status);
+      el.innerHTML = renderRenewalPriceLock(j.result);
+      if (msgEl) msgEl.textContent = "";
+    } catch (e) {
+      if (msgEl) msgEl.textContent = "续费锁价 · 升价不伤老用户暂不可用";
+    }
+  }
+  var api = { validateRenewalPriceLock: validateRenewalPriceLock, renderRenewalPriceLock: renderRenewalPriceLock , mount: mount};
   if (typeof module !== "undefined" && module.exports) module.exports = api;
-  if (typeof window !== "undefined") window.MembershipRenewalPriceLock = api;
+  if (typeof window !== "undefined") {
+    window.MembershipRenewalPriceLock = api;
+    document.addEventListener("DOMContentLoaded", function () {
+      var el = document.getElementById("cockpit-membership-renewal-price-lock");
+      if (el) mount(el, document.getElementById("cockpit-membership-renewal-price-lock-msg"));
+    });
+  }
 })();

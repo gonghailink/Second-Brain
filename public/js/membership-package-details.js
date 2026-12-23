@@ -21,7 +21,28 @@
     var rows=r.items.map(function(it){return '<div class="row"><span>'+esc(it.label_zh)+'</span><span>已定细则</span></div>';}).join("");
     return '<div class="package-details"><h3>套餐细则</h3><p>大方体面, 最终价格待定</p>'+rows+"</div>";
   }
-  var api={validatePackageDetails:validatePackageDetails,renderPackageDetails:renderPackageDetails};
+  async function mount(el, msgEl, fetchFn) {
+    try {
+      var res = await (fetchFn || fetch)("/cockpit/api/call", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ column: "membership-switch", method: "package_details", args: [] }),
+      });
+      var j = await res.json();
+      if (!j.ok) throw new Error(j.reason || res.status);
+      el.innerHTML = renderPackageDetails(j.result);
+      if (msgEl) msgEl.textContent = "";
+    } catch (e) {
+      if (msgEl) msgEl.textContent = "套餐细则暂不可用";
+    }
+  }
+  var api={validatePackageDetails:validatePackageDetails,renderPackageDetails:renderPackageDetails, mount: mount};
   if(typeof module!=="undefined"&&module.exports)module.exports=api;
-  if(typeof window!=="undefined")window.MembershipPackageDetails=api;
+  if(typeof window!=="undefined"){
+    window.MembershipPackageDetails = api;
+    document.addEventListener("DOMContentLoaded", function () {
+      var el = document.getElementById("cockpit-membership-package-details");
+      if (el) mount(el, document.getElementById("cockpit-membership-package-details-msg"));
+    });
+  }
 })();

@@ -36,7 +36,28 @@
     return '<div class="rooting-stickiness"><h3>落地生根 · 粘性指标</h3>' +
       "<p>容量随便用、群显示大方先生根; 粘性只看聚合指标不看内容, 生根后才谈升价且须批准, 价格待定</p>" + rows + "</div>";
   }
-  var api = { validateRootingStickiness: validateRootingStickiness, renderRootingStickiness: renderRootingStickiness };
+  async function mount(el, msgEl, fetchFn) {
+    try {
+      var res = await (fetchFn || fetch)("/cockpit/api/call", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ column: "membership-switch", method: "rooting_stickiness", args: [] }),
+      });
+      var j = await res.json();
+      if (!j.ok) throw new Error(j.reason || res.status);
+      el.innerHTML = renderRootingStickiness(j.result);
+      if (msgEl) msgEl.textContent = "";
+    } catch (e) {
+      if (msgEl) msgEl.textContent = "落地生根暂不可用";
+    }
+  }
+  var api = { validateRootingStickiness: validateRootingStickiness, renderRootingStickiness: renderRootingStickiness , mount: mount};
   if (typeof module !== "undefined" && module.exports) module.exports = api;
-  if (typeof window !== "undefined") window.MembershipRootingStickiness = api;
+  if (typeof window !== "undefined") {
+    window.MembershipRootingStickiness = api;
+    document.addEventListener("DOMContentLoaded", function () {
+      var el = document.getElementById("cockpit-membership-rooting-stickiness");
+      if (el) mount(el, document.getElementById("cockpit-membership-rooting-stickiness-msg"));
+    });
+  }
 })();

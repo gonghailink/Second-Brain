@@ -31,7 +31,28 @@
       "<p>月付/三个月付/半年付/年付一次付清先收未来钱, 收入按月确认, " +
       "没用完的部分是递延负债不算赚到, 退款按未用部分人工批准, 价格待定</p></div>";
   }
-  var api = { validatePrepaidCashflow: validatePrepaidCashflow, renderPrepaidCashflow: renderPrepaidCashflow };
+  async function mount(el, msgEl, fetchFn) {
+    try {
+      var res = await (fetchFn || fetch)("/cockpit/api/call", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ column: "membership-switch", method: "prepaid_cashflow", args: [] }),
+      });
+      var j = await res.json();
+      if (!j.ok) throw new Error(j.reason || res.status);
+      el.innerHTML = renderPrepaidCashflow(j.result);
+      if (msgEl) msgEl.textContent = "";
+    } catch (e) {
+      if (msgEl) msgEl.textContent = "预收未来钱 · 现金流暂不可用";
+    }
+  }
+  var api = { validatePrepaidCashflow: validatePrepaidCashflow, renderPrepaidCashflow: renderPrepaidCashflow , mount: mount};
   if (typeof module !== "undefined" && module.exports) module.exports = api;
-  if (typeof window !== "undefined") window.MembershipPrepaidCashflow = api;
+  if (typeof window !== "undefined") {
+    window.MembershipPrepaidCashflow = api;
+    document.addEventListener("DOMContentLoaded", function () {
+      var el = document.getElementById("cockpit-membership-prepaid-cashflow");
+      if (el) mount(el, document.getElementById("cockpit-membership-prepaid-cashflow-msg"));
+    });
+  }
 })();

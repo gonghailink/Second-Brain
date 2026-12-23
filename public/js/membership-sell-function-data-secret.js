@@ -44,7 +44,28 @@
     }).join("");
     return '<div class="sell-function-data-secret"><h3>卖功能 · 数据只卖高级用户</h3>' + rows + "</div>";
   }
-  var api = { validateSellFunctionDataSecret: validateSellFunctionDataSecret, renderSellFunctionDataSecret: renderSellFunctionDataSecret };
+  async function mount(el, msgEl, fetchFn) {
+    try {
+      var res = await (fetchFn || fetch)("/cockpit/api/call", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ column: "membership-switch", method: "sell_function_data_secret", args: [] }),
+      });
+      var j = await res.json();
+      if (!j.ok) throw new Error(j.reason || res.status);
+      el.innerHTML = renderSellFunctionDataSecret(j.result);
+      if (msgEl) msgEl.textContent = "";
+    } catch (e) {
+      if (msgEl) msgEl.textContent = "卖功能 · 数据只卖高级暂不可用";
+    }
+  }
+  var api = { validateSellFunctionDataSecret: validateSellFunctionDataSecret, renderSellFunctionDataSecret: renderSellFunctionDataSecret , mount: mount};
   if (typeof module !== "undefined" && module.exports) module.exports = api;
-  if (typeof window !== "undefined") window.MembershipSellFunctionDataSecret = api;
+  if (typeof window !== "undefined") {
+    window.MembershipSellFunctionDataSecret = api;
+    document.addEventListener("DOMContentLoaded", function () {
+      var el = document.getElementById("cockpit-membership-sell-function-data-secret");
+      if (el) mount(el, document.getElementById("cockpit-membership-sell-function-data-secret-msg"));
+    });
+  }
 })();

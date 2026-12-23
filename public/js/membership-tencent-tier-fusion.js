@@ -31,7 +31,28 @@
     return '<div class="tencent-tier-fusion"><h3>会员三档</h3>' + rows +
       '<div class="row"><span>当前档位</span><span>' + esc(r.current_tier) + "</span></div></div>";
   }
-  var api = { validateTencentTierFusion: validateTencentTierFusion, renderTencentTierFusion: renderTencentTierFusion };
+  async function mount(el, msgEl, fetchFn) {
+    try {
+      var res = await (fetchFn || fetch)("/cockpit/api/call", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ column: "membership-switch", method: "tencent_tier_fusion", args: [] }),
+      });
+      var j = await res.json();
+      if (!j.ok) throw new Error(j.reason || res.status);
+      el.innerHTML = renderTencentTierFusion(j.result);
+      if (msgEl) msgEl.textContent = "";
+    } catch (e) {
+      if (msgEl) msgEl.textContent = "会员三档（开关融合）暂不可用";
+    }
+  }
+  var api = { validateTencentTierFusion: validateTencentTierFusion, renderTencentTierFusion: renderTencentTierFusion , mount: mount};
   if (typeof module !== "undefined" && module.exports) module.exports = api;
-  if (typeof window !== "undefined") window.MembershipTencentTierFusion = api;
+  if (typeof window !== "undefined") {
+    window.MembershipTencentTierFusion = api;
+    document.addEventListener("DOMContentLoaded", function () {
+      var el = document.getElementById("cockpit-membership-tencent-tier-fusion");
+      if (el) mount(el, document.getElementById("cockpit-membership-tencent-tier-fusion-msg"));
+    });
+  }
 })();

@@ -36,7 +36,28 @@
     return '<div class="big-factory-price-reference"><h3>大厂价格参考锚</h3>' +
       "<p>参考大厂价格定竞争力价, 参考锚不是最终价, 定价前须一手核实; 我们的价格待定</p>" + rows + "</div>";
   }
-  var api = { validateBigFactoryPriceReference: validateBigFactoryPriceReference, renderBigFactoryPriceReference: renderBigFactoryPriceReference };
+  async function mount(el, msgEl, fetchFn) {
+    try {
+      var res = await (fetchFn || fetch)("/cockpit/api/call", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ column: "membership-switch", method: "big_factory_price_reference", args: [] }),
+      });
+      var j = await res.json();
+      if (!j.ok) throw new Error(j.reason || res.status);
+      el.innerHTML = renderBigFactoryPriceReference(j.result);
+      if (msgEl) msgEl.textContent = "";
+    } catch (e) {
+      if (msgEl) msgEl.textContent = "大厂价格参考锚暂不可用";
+    }
+  }
+  var api = { validateBigFactoryPriceReference: validateBigFactoryPriceReference, renderBigFactoryPriceReference: renderBigFactoryPriceReference , mount: mount};
   if (typeof module !== "undefined" && module.exports) module.exports = api;
-  if (typeof window !== "undefined") window.MembershipBigFactoryPriceReference = api;
+  if (typeof window !== "undefined") {
+    window.MembershipBigFactoryPriceReference = api;
+    document.addEventListener("DOMContentLoaded", function () {
+      var el = document.getElementById("cockpit-membership-big-factory-price-reference");
+      if (el) mount(el, document.getElementById("cockpit-membership-big-factory-price-reference-msg"));
+    });
+  }
 })();

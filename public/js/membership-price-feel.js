@@ -33,7 +33,28 @@
     return '<div class="price-feel"><h3>价格方案</h3>' +
       '<p>年付付10个月用12个月，同等容量最便宜</p>' + rows + "</div>";
   }
-  var api = { validatePriceFeel: validatePriceFeel, renderPriceFeel: renderPriceFeel };
+  async function mount(el, msgEl, fetchFn) {
+    try {
+      var res = await (fetchFn || fetch)("/cockpit/api/call", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ column: "membership-switch", method: "price_feel", args: [] }),
+      });
+      var j = await res.json();
+      if (!j.ok) throw new Error(j.reason || res.status);
+      el.innerHTML = renderPriceFeel(j.result);
+      if (msgEl) msgEl.textContent = "";
+    } catch (e) {
+      if (msgEl) msgEl.textContent = "价格方案暂不可用";
+    }
+  }
+  var api = { validatePriceFeel: validatePriceFeel, renderPriceFeel: renderPriceFeel , mount: mount};
   if (typeof module !== "undefined" && module.exports) module.exports = api;
-  if (typeof window !== "undefined") window.MembershipPriceFeel = api;
+  if (typeof window !== "undefined") {
+    window.MembershipPriceFeel = api;
+    document.addEventListener("DOMContentLoaded", function () {
+      var el = document.getElementById("cockpit-membership-price-feel");
+      if (el) mount(el, document.getElementById("cockpit-membership-price-feel-msg"));
+    });
+  }
 })();

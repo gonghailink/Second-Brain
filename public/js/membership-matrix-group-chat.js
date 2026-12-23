@@ -49,7 +49,28 @@
       row("矩阵开发和使用", r.matrix_dev_use.allowed ? "已开通" : "高级矩阵群聊开通后可用") +
       "</div>";
   }
-  var api = { validateMatrixGroupChat: validateMatrixGroupChat, renderMatrixGroupChat: renderMatrixGroupChat };
+  async function mount(el, msgEl, fetchFn) {
+    try {
+      var res = await (fetchFn || fetch)("/cockpit/api/call", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ column: "membership-switch", method: "matrix_group_chat", args: [] }),
+      });
+      var j = await res.json();
+      if (!j.ok) throw new Error(j.reason || res.status);
+      el.innerHTML = renderMatrixGroupChat(j.result);
+      if (msgEl) msgEl.textContent = "";
+    } catch (e) {
+      if (msgEl) msgEl.textContent = "矩阵社交群聊暂不可用";
+    }
+  }
+  var api = { validateMatrixGroupChat: validateMatrixGroupChat, renderMatrixGroupChat: renderMatrixGroupChat , mount: mount};
   if (typeof module !== "undefined" && module.exports) module.exports = api;
-  if (typeof window !== "undefined") window.MembershipMatrixGroupChat = api;
+  if (typeof window !== "undefined") {
+    window.MembershipMatrixGroupChat = api;
+    document.addEventListener("DOMContentLoaded", function () {
+      var el = document.getElementById("cockpit-membership-matrix-group-chat");
+      if (el) mount(el, document.getElementById("cockpit-membership-matrix-group-chat-msg"));
+    });
+  }
 })();

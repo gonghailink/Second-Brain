@@ -31,7 +31,28 @@
       row("广告位", r.ads.allowed ? "已开通" : "商家开关，另外收费 · 价格待定") +
       "</div>";
   }
-  var api = { validateVirtualShopAds: validateVirtualShopAds, renderVirtualShopAds: renderVirtualShopAds };
+  async function mount(el, msgEl, fetchFn) {
+    try {
+      var res = await (fetchFn || fetch)("/cockpit/api/call", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ column: "membership-switch", method: "virtual_shop_ads", args: [] }),
+      });
+      var j = await res.json();
+      if (!j.ok) throw new Error(j.reason || res.status);
+      el.innerHTML = renderVirtualShopAds(j.result);
+      if (msgEl) msgEl.textContent = "";
+    } catch (e) {
+      if (msgEl) msgEl.textContent = "虚拟世界店铺与广告位暂不可用";
+    }
+  }
+  var api = { validateVirtualShopAds: validateVirtualShopAds, renderVirtualShopAds: renderVirtualShopAds , mount: mount};
   if (typeof module !== "undefined" && module.exports) module.exports = api;
-  if (typeof window !== "undefined") window.MembershipVirtualShopAds = api;
+  if (typeof window !== "undefined") {
+    window.MembershipVirtualShopAds = api;
+    document.addEventListener("DOMContentLoaded", function () {
+      var el = document.getElementById("cockpit-membership-virtual-shop-ads");
+      if (el) mount(el, document.getElementById("cockpit-membership-virtual-shop-ads-msg"));
+    });
+  }
 })();

@@ -142,7 +142,13 @@ describe("all development acceptance 全部开发验收 (price=null)", () => {
     expect(r.stage_status_summary).toEqual({"total":5,"done":1,"in_progress":2,"pending_reserved":2,"deploy_passed":2,"deploy_not_yet":3,"current_order":3,"next_order":4,"done_labels_zh":["骨架"],"in_progress_labels_zh":["器官","驾驶舱UI+公共会员收尾"],"pending_labels_zh":["部署","开收入"],"deploy_passed_labels_zh":["骨架","器官"],"deploy_not_yet_labels_zh":["驾驶舱UI+公共会员收尾","部署","开收入"],"current_label_zh":"驾驶舱UI+公共会员收尾","next_label_zh":"部署","summary_zh":"五阶段：已完成1（骨架） · 进行中2（器官、驾驶舱UI+公共会员收尾） · 待保留2（部署、开收入） · 部署顺序已过2（骨架、器官） · 未到3（驾驶舱UI+公共会员收尾、部署、开收入） · 当前第3阶段（驾驶舱UI+公共会员收尾） · 下一阶段（部署）"});
     expect(r.checks.map((c: any) => c.name)).toContain("stage_status_summary_exposed_exact");
     expect(rendered).toContain("阶段状态汇总外露精确");
-    expect(rendered).toContain("五阶段：已完成1（骨架） · 进行中2（器官、驾驶舱UI+公共会员收尾） · 待保留2（部署、开收入）");
+    expect(rendered).toContain("阶段汇总 · 已完成1：骨架");
+    expect(rendered).toContain("阶段汇总 · 进行中2：器官、驾驶舱UI+公共会员收尾");
+    expect(rendered).toContain("阶段汇总 · 待保留2：部署、开收入");
+    expect(rendered).toContain("阶段汇总 · 部署顺序已过2：骨架、器官");
+    expect(rendered).toContain("阶段汇总 · 部署顺序未到3：驾驶舱UI+公共会员收尾、部署、开收入");
+    expect(rendered).toContain("阶段汇总 · 当前第3阶段：驾驶舱UI+公共会员收尾 · 下一阶段：部署");
+    expect(rendered).not.toContain("done_labels_zh");
     expect(() => client.validateAllDevelopmentAcceptance({ ...r, stage_status_summary: {...r.stage_status_summary, pending_labels_zh: ["部署"]} })).toThrow();
     expect(() => client.validateAllDevelopmentAcceptance({ ...r, stage_status_summary: {...r.stage_status_summary, current_label_zh: "部署"} })).toThrow();
     expect(rendered).not.toContain("stage_status_summary_exposed_exact");

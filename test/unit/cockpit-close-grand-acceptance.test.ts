@@ -22,7 +22,7 @@ describe("cockpit close grand acceptance 收尾大总核 (price=null)", () => {
     expect(r.summary.columns).toBe(20);
     expect(r.checks.every((c: any) => c.pass === true)).toBe(true);
     const names = r.checks.map((c: any) => c.name);
-    for (const n of ["close_total_pass", "membership_close_pass", "membership_cockpit_check_aligned", "pending_cross_face_consistent", "stage_before_deploy", "no_face_claims_deployed_or_purchasable", "price_null_sellable_zero", "all_development_acceptance_pass", "mothership_total_pass", "revenue_renewal_ledger_accepted", "revenue_same_ledger_monthly", "capacity_pool_unified_direct", "capacity_pool_admission_headroom_direct", "capacity_pool_admission_boundary_direct", "capacity_pool_admission_blockers_direct", "capacity_pool_admission_guidance_direct"]) expect(names).toContain(n);
+    for (const n of ["close_total_pass", "membership_close_pass", "membership_cockpit_check_aligned", "pending_cross_face_consistent", "stage_before_deploy", "no_face_claims_deployed_or_purchasable", "price_null_sellable_zero", "all_development_acceptance_pass", "mothership_total_pass", "revenue_renewal_ledger_accepted", "revenue_same_ledger_monthly", "capacity_pool_unified_direct", "capacity_pool_admission_headroom_direct", "capacity_pool_admission_boundary_direct", "capacity_pool_admission_blockers_direct", "capacity_pool_admission_guidance_direct", "capacity_pool_admission_queue_summary_direct"]) expect(names).toContain(n);
     expect(r.checks.length).toBeGreaterThanOrEqual(16);
   });
   it("stale record fails grand, garbage throws, plan passes in grace", () => {

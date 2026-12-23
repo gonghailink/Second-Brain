@@ -362,3 +362,48 @@ describe("capacity legend tie/overage scale (price=null, not deployed)", () => {
     expect(overLegend).toContain("条按比例缩放至 59.6% 显示");
   });
 });
+
+describe("capacity pool admission queue summary", () => {
+  it("mixed blockers: all must clear, single fix still queues, shortfalls quantified", () => {
+    // Per-blocker guidance alone duplicates upgrade_or_wait and
+    // never says every leg must clear: upgrading today with ops
+    // exhausted (or retrying tomorrow with no space) still
+    // queues, and neither shortfall was quantified.
+    const ok: any = meterCapacityPool({ repos: [], opsUsedToday: 0 });
+    expect(ok.admission_queue_summary).toEqual({
+      queued: false, blocker_count: 0, actions: [],
+      all_blockers_must_clear: false, upgrade_alone_admits: false,
+      retry_next_day_alone_admits: false,
+      space_shortfall_bytes: 0, repo_slots_to_free: 0,
+    });
+    const ops: any = meterCapacityPool({ repos: [], opsUsedToday: 1000 });
+    expect(ops.admission_queue_summary.actions).toEqual(["retry_next_day"]);
+    expect(ops.admission_queue_summary.retry_next_day_alone_admits).toBe(true);
+    expect(ops.admission_queue_summary.upgrade_alone_admits).toBe(false);
+    const full: any = meterCapacityPool({
+      repos: Array.from({ length: 1000 }, () => ({ tier: "expanded", usedBytes: 1024 * 1024 })),
+      opsUsedToday: 1000,
+    });
+    const s = full.admission_queue_summary;
+    expect(s.queued).toBe(true);
+    expect(s.blocker_count).toBe(3);
+    expect(s.actions).toEqual(["upgrade_or_wait", "retry_next_day"]); // deduped
+    expect(s.all_blockers_must_clear).toBe(true);
+    expect(s.upgrade_alone_admits).toBe(false);
+    expect(s.retry_next_day_alone_admits).toBe(false);
+    expect(s.repo_slots_to_free).toBe(1);
+    // used 1000MiB vs pool 100,000,000: shortfall = quota - headroom(raw)
+    expect(s.space_shortfall_bytes).toBe(4 * 1024 * 1024 - (100000000 - 1000 * 1024 * 1024));
+    const html = client.renderCapacityPool(full);
+    expect(html).toContain("须全部解除");
+    expect(html).toContain("单做一项仍排队");
+    expect(html.match(/升级会员或等空间释放后重试/g)).toHaveLength(1);
+    for (const bad of [
+      { ...full, admission_queue_summary: { ...s, upgrade_alone_admits: true } },
+      { ...full, admission_queue_summary: { ...s, actions: ["upgrade_or_wait", "upgrade_or_wait", "retry_next_day"] } },
+      { ...full, admission_queue_summary: { ...s, space_shortfall_bytes: 0 } },
+      { ...full, admission_queue_summary: { ...s, repo_slots_to_free: 0 } },
+      { ...ok, admission_queue_summary: { ...ok.admission_queue_summary, queued: true } },
+    ]) expect(() => client.validateCapacityPool(bad)).toThrow();
+  });
+});

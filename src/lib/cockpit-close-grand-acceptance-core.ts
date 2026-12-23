@@ -245,6 +245,29 @@ export function evaluateCockpitCloseGrandAcceptance(
             x.price === null),
     },
     {
+      // Combined queue verdict: mixed blockers must all clear,
+      // neither upgrade nor tomorrow alone admits, actions
+      // deduped, shortfalls quantified; admitted summary empty.
+      name: "capacity_pool_admission_queue_summary_direct",
+      pass:
+        poolExact.ok === true &&
+        poolExact.admission_queue_summary.queued === false &&
+        JSON.stringify(poolExact.admission_queue_summary.actions) === "[]" &&
+        poolOpsExhausted.ok === true &&
+        poolOpsExhausted.admission_queue_summary.retry_next_day_alone_admits === true &&
+        poolOpsExhausted.admission_queue_summary.upgrade_alone_admits === false &&
+        poolAllBlocked.ok === true &&
+        poolAllBlocked.admission_queue_summary.all_blockers_must_clear === true &&
+        poolAllBlocked.admission_queue_summary.upgrade_alone_admits === false &&
+        poolAllBlocked.admission_queue_summary.retry_next_day_alone_admits === false &&
+        JSON.stringify(poolAllBlocked.admission_queue_summary.actions) ===
+          '["upgrade_or_wait","retry_next_day"]' &&
+        poolAllBlocked.admission_queue_summary.repo_slots_to_free === 1 &&
+        poolAllBlocked.admission_queue_summary.space_shortfall_bytes ===
+          4 * 1024 * 1024 - (100000000 - 1000 * 1024 * 1024) &&
+        poolAllBlocked.price === null,
+    },
+    {
       name: "pending_cross_face_consistent",
       pass:
         JSON.stringify(total.pending) === JSON.stringify(PENDING) &&

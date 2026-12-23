@@ -74,6 +74,26 @@ export function meterCapacityPool(input: {
     blocker === "ops_exhausted"
       ? { blocker, action: "retry_next_day", retry: "ops_daily_reset" }
       : { blocker, action: "upgrade_or_wait", retry: "after_space_release" });
+  // Combined verdict: per-blocker guidance duplicates the
+  // upgrade action and never says every leg must clear —
+  // upgrading with ops exhausted (or retrying tomorrow with
+  // no space) still queues. Actions deduped, single-fix
+  // admission spelled out, shortfalls quantified.
+  const queueActions = [...new Set(admissionQueueGuidance.map((g) => g.action))];
+  const admissionQueueSummary = {
+    queued: admissionBlockers.length > 0,
+    blocker_count: admissionBlockers.length,
+    actions: queueActions,
+    all_blockers_must_clear: admissionBlockers.length > 1,
+    upgrade_alone_admits:
+      admissionBlockers.length > 0 && !admissionBlockers.includes("ops_exhausted"),
+    retry_next_day_alone_admits:
+      admissionBlockers.length === 1 && admissionBlockers[0] === "ops_exhausted",
+    space_shortfall_bytes: admissionBlockers.includes("headroom_below_free_quota")
+      ? FREE_QUOTA_BYTES - headroom : 0,
+    repo_slots_to_free: admissionBlockers.includes("repo_count_full")
+      ? repoCount - (POOL_MAX_REPOS - 1) : 0,
+  };
   return {
     ok: true as const,
     pool_scope: "cf_account_unified",
@@ -131,6 +151,7 @@ export function meterCapacityPool(input: {
     // empty exactly when admission is open.
     admission_blockers: admissionBlockers,
     admission_queue_guidance: admissionQueueGuidance,
+    admission_queue_summary: admissionQueueSummary,
     pool_repo_cap_bytes: POOL_REPO_CAP_BYTES,
     largest_repo_bytes: largestRepo,
     repos_at_cap: reposAtCap,

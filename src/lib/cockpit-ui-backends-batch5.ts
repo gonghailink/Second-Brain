@@ -15,6 +15,8 @@ import { evaluateCollectionCadence, CADENCE_WINDOW_DAYS } from "./collection-cad
 import { evaluateCollectionRhythm } from "./collection-rhythm-acceptance-core";
 import { evaluateDataFreshness } from "./data-freshness-core";
 import { evaluateDataRhythm, DATA_RHYTHM_WINDOW_DAYS } from "./data-rhythm-core";
+import { deriveRenewalReminder } from "./membership-renewal-reminder-core";
+import type { AccountRecordEvent } from "./membership-account-record-core";
 
 type Ctx = { session: CockpitSession };
 
@@ -31,6 +33,38 @@ function clampLimit(v: unknown, def: number, max: number): number {
 
 export function buildCockpitBackendsBatch5(env: Env): UiBackends {
   const db = env.DB;
+  // Renewal reminder merged into the notification column: the
+  // account ledger derives reminder_due_now, inbox only listed
+  // entry_events, so an expiring paid tier never notified its
+  // owner. Same ack ledger gives the reminder real read state
+  // (deterministic id per expiry). Ledger table absent/broken:
+  // no reminder, never an invented one, inbox still serves.
+  const renewalReminder = async (userId: string) => {
+    try {
+      const { results } = await db
+        .prepare(
+          `SELECT seq, account_id, kind, at, tier, detail_zh, order_ref, expires_at
+             FROM membership_account_record_events
+            WHERE account_id = ? ORDER BY seq ASC LIMIT 5000`,
+        )
+        .bind(userId)
+        .all<AccountRecordEvent>();
+      const reminder = deriveRenewalReminder(
+        results ?? [], userId, new Date().toISOString());
+      if (!reminder) return null;
+      const ack = await db
+        .prepare(
+          `SELECT 1 AS n FROM admin_events
+            WHERE actor_id = ? AND event = 'notification_ack'
+              AND json_extract(payload, '$.ack_event_id') = ? LIMIT 1`,
+        )
+        .bind(userId, reminder.id)
+        .first<{ n: number }>();
+      return { ...reminder, read: !!ack };
+    } catch {
+      return null;
+    }
+  };
   return {
     // Collection catalogue face: real per-source entry counts and
     // freshness inside the session's workspaces. Read-only; collecting
@@ -309,11 +343,15 @@ export function buildCockpitBackendsBatch5(env: Env): UiBackends {
             created_at: number;
             read_flag: number;
           }>();
+        const reminder = await renewalReminder(session.userId);
         return {
-          inbox: results.map(({ read_flag, ...row }) => ({
-            ...row,
-            read: read_flag === 1,
-          })),
+          inbox: [
+            ...(reminder ? [reminder] : []),
+            ...results.map(({ read_flag, ...row }) => ({
+              ...row,
+              read: read_flag === 1,
+            })),
+          ],
           limit,
           read_state: "ack_ledger",
           scope: "session_workspaces",
@@ -341,8 +379,9 @@ export function buildCockpitBackendsBatch5(env: Env): UiBackends {
           )
           .bind(session.userId, session.userId, since, session.userId)
           .first<{ n: number }>();
+        const reminder = await renewalReminder(session.userId);
         return {
-          unread: row?.n ?? 0,
+          unread: (row?.n ?? 0) + (reminder && !reminder.read ? 1 : 0),
           since,
           read_state: "ack_ledger",
           scope: "session_workspaces",

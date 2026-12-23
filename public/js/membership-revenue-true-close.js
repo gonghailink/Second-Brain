@@ -1,6 +1,27 @@
 // Revenue-true-close client: renders 收入真判定收尾. Bad payload throws.
 (function () {
   "use strict";
+  function validateSplit(d, err) {
+    if (!d || typeof d.direct_only_no_agent_split !== "boolean") throw new Error(err);
+    var nums = [d.recognized_units, d.agent_channel_recognized_units, d.platform_from_agent_units, d.agent_share_units, d.platform_net_units];
+    if (nums.some(function (n) { return typeof n !== "number" || !isFinite(n) || n < 0; })) throw new Error(err);
+    var tol = 1e-3;
+    if (Math.abs(d.platform_net_units + d.agent_share_units - d.recognized_units) > tol) throw new Error(err);
+    if (Math.abs(d.agent_channel_recognized_units - (d.platform_from_agent_units + d.agent_share_units)) > tol) throw new Error(err);
+    if (d.direct_only_no_agent_split) {
+      if (d.platform_share_of_agent_pct !== null) throw new Error(err);
+      if (d.agent_channel_recognized_units > tol || d.platform_from_agent_units > tol || d.agent_share_units > tol) throw new Error(err);
+      if (Math.abs(d.platform_net_units - d.recognized_units) > tol) throw new Error(err);
+    } else {
+      var pct = d.platform_share_of_agent_pct;
+      if (typeof pct !== "number" || !isFinite(pct) || pct < 60 || pct > 70) throw new Error(err);
+      if (d.agent_channel_recognized_units <= tol) throw new Error(err);
+      if (Math.abs(d.platform_from_agent_units - (d.agent_channel_recognized_units * pct) / 100) > tol) throw new Error(err);
+    }
+  }
+  function splitText(d) {
+    return d.direct_only_no_agent_split ? "无代理渠道时不分成, 平台全额" : "平台占代理" + d.platform_share_of_agent_pct + "%";
+  }
   function validateRevenueTrueClose(r) {
     if (!r || r.ok !== true || r.price !== null || r.purchasable !== false) throw new Error("bad_revenue_true_close_response");
     if (r.accepted !== true || r.sellable !== 0 || r.transactions !== 0 || r.cost_exposed !== false) throw new Error("bad_revenue_true_close_response");
@@ -19,6 +40,7 @@
     if (Math.abs(d.owner_living_units - (d.platform_net_units * sh.owner_living_small_share) / 100) > tol) throw new Error("bad_revenue_true_close_response");
     if (Math.abs(d.platform_net_units + d.agent_share_units - d.recognized_units) > tol) throw new Error("bad_revenue_true_close_response");
     if (Math.abs(d.agent_channel_recognized_units - (d.platform_from_agent_units + d.agent_share_units)) > tol) throw new Error("bad_revenue_true_close_response");
+    validateSplit(d, "bad_revenue_true_close_response");
     if (!Array.isArray(r.pending) || r.pending.indexOf("final_price") < 0) throw new Error("bad_revenue_true_close_response");
     return r;
   }
@@ -26,7 +48,7 @@
     validateRevenueTrueClose(r);
     return '<div class="revenue-true-close"><h3>收入真判定收尾</h3>' +
       "<p>分配数从总账同数派生, 总账/收尾/核查/分配/分配总核/总核六面同账真判定: " +
-      "递延未来钱不分配, 平台60-70, 生存优先不套现, 价格待定</p></div>";
+      "递延未来钱不分配, " + splitText(r.derived_allocation) + ", 生存优先不套现, 价格待定</p></div>";
   }
   async function mount(el, msgEl, fetchFn) {
     try {

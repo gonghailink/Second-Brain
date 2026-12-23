@@ -1,6 +1,27 @@
 // Revenue-same-ledger client: renders 收入同账逐月真判定. Bad payload throws.
 (function () {
   "use strict";
+  function validateSplit(d, err) {
+    if (!d || typeof d.direct_only_no_agent_split !== "boolean") throw new Error(err);
+    var nums = [d.recognized_units, d.agent_channel_recognized_units, d.platform_from_agent_units, d.agent_share_units, d.platform_net_units];
+    if (nums.some(function (n) { return typeof n !== "number" || !isFinite(n) || n < 0; })) throw new Error(err);
+    var tol = 1e-3;
+    if (Math.abs(d.platform_net_units + d.agent_share_units - d.recognized_units) > tol) throw new Error(err);
+    if (Math.abs(d.agent_channel_recognized_units - (d.platform_from_agent_units + d.agent_share_units)) > tol) throw new Error(err);
+    if (d.direct_only_no_agent_split) {
+      if (d.platform_share_of_agent_pct !== null) throw new Error(err);
+      if (d.agent_channel_recognized_units > tol || d.platform_from_agent_units > tol || d.agent_share_units > tol) throw new Error(err);
+      if (Math.abs(d.platform_net_units - d.recognized_units) > tol) throw new Error(err);
+    } else {
+      var pct = d.platform_share_of_agent_pct;
+      if (typeof pct !== "number" || !isFinite(pct) || pct < 60 || pct > 70) throw new Error(err);
+      if (d.agent_channel_recognized_units <= tol) throw new Error(err);
+      if (Math.abs(d.platform_from_agent_units - (d.agent_channel_recognized_units * pct) / 100) > tol) throw new Error(err);
+    }
+  }
+  function splitText(d) {
+    return d.direct_only_no_agent_split ? "无代理渠道时不分成, 平台全额" : "平台占代理" + d.platform_share_of_agent_pct + "%";
+  }
   function validateRevenueSameLedger(r) {
     if (!r || r.ok !== true || r.price !== null || r.purchasable !== false) throw new Error("bad_revenue_same_ledger_response");
     if (r.accepted !== true || r.sellable !== 0 || r.transactions !== 0 || r.cost_exposed !== false) throw new Error("bad_revenue_same_ledger_response");
@@ -8,6 +29,7 @@
     if (r.months[11].deferred_end_units !== 0) throw new Error("bad_revenue_same_ledger_response");
     if (!r.totals || Math.abs(r.totals.recognized_units + r.totals.refunded_units - r.totals.cash_units) > 0.001) throw new Error("bad_revenue_same_ledger_response");
     if (!r.derived_allocation || r.derived_allocation.cashout_units !== 0) throw new Error("bad_revenue_same_ledger_response");
+    validateSplit(r.derived_allocation, "bad_revenue_same_ledger_response");
     if (!Array.isArray(r.pending) || r.pending.indexOf("final_price") < 0) throw new Error("bad_revenue_same_ledger_response");
     return r;
   }
@@ -15,7 +37,7 @@
     validateRevenueSameLedger(r);
     return '<div class="revenue-same-ledger"><h3>收入同账逐月真判定</h3>' +
       "<p>同一本账跑满12个月: 递延逐月释放, 中途退款只退未赚部分, " +
-      "每月现金=已确认+递延+已退款, 分配只从已确认派生不套现, 价格待定</p></div>";
+      "每月现金=已确认+递延+已退款, 分配只从已确认派生不套现, " + splitText(r.derived_allocation) + ", 价格待定</p></div>";
   }
   async function mount(el, msgEl, fetchFn) {
     try {

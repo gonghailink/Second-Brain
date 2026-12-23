@@ -12,6 +12,7 @@ import { planPackageFinalAcceptance } from "./package-final-acceptance-core";
 import { evaluateRevenueLedgerAcceptance } from "./revenue-ledger-acceptance-core";
 import { planCopyFinalAudit } from "./copy-final-audit-core";
 import { planRevenueSameLedger } from "./revenue-same-ledger-core";
+import { exactChecks, UPSTREAM_ORDERS } from "./upstream-check-order-core";
 
 const PENDING = ["deployment", "final_price", "payment_opening", "call_opening"];
 
@@ -39,13 +40,13 @@ export function evaluateMothershipClose(
   // fail this verdict, not hide behind the sample.
   const same = planRevenueSameLedger();
   const checks = [
-    { name: "cockpit_close_pass", pass: cockpit.close_pass && cockpit.checks.every((c) => c.pass) },
-    { name: "package_final_aligned", pass: pkg.aligned && pkg.checks.every((c) => c.pass) },
+    { name: "cockpit_close_pass", pass: cockpit.close_pass && exactChecks(cockpit.checks, "name", UPSTREAM_ORDERS.cockpit_close) },
+    { name: "package_final_aligned", pass: pkg.aligned && exactChecks(pkg.checks, "name", UPSTREAM_ORDERS.package_final) },
     {
       name: "revenue_sample_accepted",
-      pass: revenue.accepted && revenue.failed_checks.length === 0 && revenue.check_results.every((c) => c.pass),
+      pass: revenue.accepted && revenue.failed_checks.length === 0 && exactChecks(revenue.check_results, "name", UPSTREAM_ORDERS.revenue_ledger),
     },
-    { name: "copy_final_aligned", pass: copy.aligned && copy.checks.every((c) => c.pass) && !copy.cost_exposed },
+    { name: "copy_final_aligned", pass: copy.aligned && exactChecks(copy.checks, "key", UPSTREAM_ORDERS.copy_final) && !copy.cost_exposed },
     {
       name: "revenue_same_ledger_monthly",
       pass:

@@ -60,8 +60,14 @@ describe("cockpit deep-space imagery", () => {
     expect(mob.radiusBasis).toBeCloseTo(Math.sqrt(390 * 844));
     expect(mob.radiusBasis).toBeLessThan(844);
     const desk = (client as any).exposureFor(1600, 1000, r);
-    expect(desk.portrait).toBe(false); expect(desk.alphaScale).toBe(1);
-    expect(desk.radiusBasis).toBe(1600);
+    expect(desk.portrait).toBe(false);
+    expect(desk.alphaScale).toBe(r.desktop_exposure.landscape_alpha_scale);
+    expect(desk.alphaScale).toBeLessThanOrEqual(0.5);
+    expect(desk.radiusBasis).toBeCloseTo(Math.sqrt(1600 * 1000));
+    expect(r.background).toBe(r.mobile_background);
+    expect(r.background).not.toContain("0.38");
+    expect((client as any).validDeepSpace({ ...r,
+      desktop_exposure: { ...r.desktop_exposure, landscape_alpha_scale: 1 } })).toBe(false);
     // tampered pastel exposure rejected
     expect((client as any).validDeepSpace({ ...r,
       mobile_exposure: { ...r.mobile_exposure, portrait_alpha_scale: 1 } })).toBe(false);

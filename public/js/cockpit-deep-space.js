@@ -22,6 +22,12 @@
       r.mobile_exposure.portrait_core_alpha_scale > 0 && r.mobile_exposure.portrait_core_alpha_scale <= 0.6 &&
       r.mobile_exposure.portrait_band_alpha_scale > 0 && r.mobile_exposure.portrait_band_alpha_scale <= 0.6 &&
       typeof r.mobile_background === "string" && r.mobile_background.length > 0 &&
+      !!r.desktop_exposure && r.desktop_exposure.pastel_wash === false &&
+      r.desktop_exposure.deep_space === true &&
+      r.desktop_exposure.landscape_radius_basis === "geometric_mean" &&
+      r.desktop_exposure.landscape_alpha_scale > 0 && r.desktop_exposure.landscape_alpha_scale <= 0.5 &&
+      r.desktop_exposure.landscape_core_alpha_scale > 0 && r.desktop_exposure.landscape_core_alpha_scale <= 0.6 &&
+      r.desktop_exposure.landscape_band_alpha_scale > 0 && r.desktop_exposure.landscape_band_alpha_scale <= 0.6 &&
       r.puffs.every(function (p) {
         return p && inRange(p.x) && inRange(p.y) && p.radius > 0 && p.alpha > 0 &&
           Array.isArray(p.rgb) && p.rgb.length === 3 &&
@@ -30,12 +36,12 @@
   }
   function rgba(rgb, a) { return "rgba(" + rgb[0] + "," + rgb[1] + "," + rgb[2] + "," + a + ")"; }
   function exposureFor(w, h, cfg) {
-    var portrait = w < h, me = cfg.mobile_exposure;
+    var portrait = w < h, me = cfg.mobile_exposure, de = cfg.desktop_exposure;
     return { portrait: portrait,
-      alphaScale: portrait ? me.portrait_alpha_scale : 1,
-      coreScale: portrait ? me.portrait_core_alpha_scale : 1,
-      bandScale: portrait ? me.portrait_band_alpha_scale : 1,
-      radiusBasis: portrait ? Math.sqrt(w * h) : Math.max(w, h) };
+      alphaScale: portrait ? me.portrait_alpha_scale : de.landscape_alpha_scale,
+      coreScale: portrait ? me.portrait_core_alpha_scale : de.landscape_core_alpha_scale,
+      bandScale: portrait ? me.portrait_band_alpha_scale : de.landscape_band_alpha_scale,
+      radiusBasis: Math.sqrt(w * h) };
   }
   function draw(ctx, w, h, cfg, t) {
     ctx.clearRect(0, 0, w, h);
@@ -102,7 +108,7 @@
     canvas.className = "cockpit-deep-space-canvas";
     canvas.setAttribute("aria-hidden", "true");
     el.style.background = el.clientWidth < el.clientHeight ? cfg.mobile_background : cfg.background;
-    el.setAttribute("data-mobile-exposure", el.clientWidth < el.clientHeight ? "portrait-deep" : "landscape");
+    el.setAttribute("data-mobile-exposure", el.clientWidth < el.clientHeight ? "portrait-deep" : "landscape-deep");
     el.appendChild(canvas);
     var ctx = canvas.getContext("2d");
     var raf = 0, running = true;

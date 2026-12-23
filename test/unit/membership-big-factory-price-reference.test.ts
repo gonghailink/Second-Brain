@@ -24,6 +24,15 @@ describe("big-factory price reference anchors, competitive not final (price=null
       expect(x.candidate_band_usd_monthly.low).toBeGreaterThan(0);
       expect(x.candidate_band_usd_monthly.high).toBeGreaterThan(x.candidate_band_usd_monthly.low);
     }
+    // bands corrected 2026-12-24 vs recorded vendor prices:
+    // AI 20-25 -> 17-20 (recorded 19.99-20), team chat
+    // 7-13 -> 4-8.75 (recorded entry 4-8.75); stack 41-55.75.
+    // Still needs_first_hand_check: records are second-hand.
+    expect(r.references.map((x: any) => x.candidate_band_usd_monthly)).toEqual([
+      { low: 17, high: 20 }, { low: 10, high: 12 },
+      { low: 10, high: 15 }, { low: 4, high: 8.75 },
+    ]);
+    expect(r.comparable_stack_band_usd_monthly).toEqual({ low: 41, high: 55.75 });
     // our anchors sit against the comparable stack, generous capacity
     expect(r.our_anchor_band_usd_monthly).toEqual({ low: 20, high: 30, mid: 25 });
     expect(r.our_advanced_anchor_band_usd_monthly).toEqual({ low: 50, high: 60, mid: 55 });

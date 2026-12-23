@@ -11,11 +11,23 @@
 // stays null, nothing purchasable until 掌舵人 opens payment.
 import { DEVELOPED_ANCHOR_BAND_USD_MONTHLY, ADVANCED_ANCHOR_BAND_USD_MONTHLY } from "./price-anchor-core";
 
+// Bands corrected 2026-12-24 against recorded vendor list
+// prices (check dates 2026-12-01~21, second-hand records, NOT
+// a first-hand official-page check): AI subscription recorded
+// 19.99-20/mo (annual ~16.67-17), so 20-25 high end was
+// baseless -> 17-20. Team chat entry recorded 4-8.75/person
+// (Teams Essentials 4, Slack Pro 7.25-8.75), so 7-13 was
+// biased high -> 4-8.75. Storage 9.99-11.99 and notes
+// 10-14.99 records keep their bands. Comparable stack is now
+// 41-55.75; advanced anchor 50-60 sits at/above stack top and
+// must be carried by data/group increment, not stack parity.
+// verification_status stays needs_first_hand_check until the
+// official pricing pages are opened directly before pricing.
 export const BIG_FACTORY_REFERENCE_CATEGORIES = [
-  { category: "ai_subscription", label_zh: "大厂AI订阅", candidate_band_usd_monthly: { low: 20, high: 25 }, note_zh: "主流AI助手个人档参考锚" },
+  { category: "ai_subscription", label_zh: "大厂AI订阅", candidate_band_usd_monthly: { low: 17, high: 20 }, note_zh: "主流AI助手个人档参考锚, 实录19.99-20年付约17" },
   { category: "cloud_storage", label_zh: "大厂云储存", candidate_band_usd_monthly: { low: 10, high: 12 }, note_zh: "大容量云盘个人档参考锚, 我们1G/10G显大方" },
   { category: "brain_notes", label_zh: "大厂笔记大脑", candidate_band_usd_monthly: { low: 10, high: 15 }, note_zh: "笔记/知识库付费档参考锚" },
-  { category: "team_chat", label_zh: "大厂团队群聊", candidate_band_usd_monthly: { low: 7, high: 13 }, note_zh: "团队协作群聊按人档参考锚" },
+  { category: "team_chat", label_zh: "大厂团队群聊", candidate_band_usd_monthly: { low: 4, high: 8.75 }, note_zh: "团队协作群聊按人入门档参考锚, 实录4-8.75" },
 ] as const;
 
 // Comparable stack a medium user would otherwise pay separately:

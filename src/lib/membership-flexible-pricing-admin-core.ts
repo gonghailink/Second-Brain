@@ -235,8 +235,8 @@ export async function handleFlexiblePricingAdminRoute(
   // (atomic whole repricing); both at once is ambiguous.
   const isBatch = keys.includes("changes");
   const allowed = isBatch
-    ? ["changes", "reason", "expected_version"]
-    : ["field", "value", "reason", "expected_version"];
+    ? ["changes", "reason", "expected_version", "preview"]
+    : ["field", "value", "reason", "expected_version", "preview"];
   const changeShape = (c: unknown): boolean =>
     !!c && typeof c === "object" && !Array.isArray(c) &&
     Object.keys(c as object).length === 2 &&
@@ -251,6 +251,7 @@ export async function handleFlexiblePricingAdminRoute(
         : !["field", "value"].every((k) => keys.includes(k)) ||
           typeof bb.field !== "string" ||
           (bb.value !== null && typeof bb.value !== "number")) ||
+      (bb.preview !== undefined && typeof bb.preview !== "boolean") ||
       (bb.expected_version !== undefined &&
         (!Number.isSafeInteger(bb.expected_version) ||
           (bb.expected_version as number) < 0))) {
@@ -286,6 +287,23 @@ export async function handleFlexiblePricingAdminRoute(
     const failedField = "failed_field" in applied ? applied.failed_field : undefined;
     return fail(400, applied.reason,
       failedField ? { failed_field: failedField } : {});
+  }
+  // Preview (照数值配置后台单值/批量预览同路): the tier-config
+  // backend lets the admin see the diff before saving, flexible
+  // pricing did not — a whole repricing was applied blind, and a
+  // monotonicity refusal only surfaced after submit. Preview
+  // runs the same core gate on a working copy and returns the
+  // would-be face (pending legs/counts after the change) marked
+  // 未生效/未保存; nothing is saved, no audit lands, and the
+  // stored config/version stay untouched until a real submit.
+  if (bb.preview === true) {
+    const would = face(applied.config, source);
+    return json(200, {
+      ...would,
+      preview: true,
+      saved: false,
+      summary_zh: `预览（未生效，未保存）：${would.summary_zh}；确认无误后提交生效`,
+    });
   }
   try {
     await deps.saveConfig(applied.config, config.version);

@@ -53,7 +53,15 @@ export function appendAccountRecord(
     return { ok: false as const, reason: "unknown_tier" };
   if (input.expiresAt !== undefined && input.expiresAt !== null && !isIso(input.expiresAt))
     return { ok: false as const, reason: "bad_expiry" };
+  // Never extend a broken chain: verify before appending, and
+  // the register row opens the account exactly once.
+  if (!verifyAccountLedger(ledger, input.accountId).ok)
+    return { ok: false as const, reason: "ledger_broken" };
   const mine = ledger.filter((e) => e.account_id === input.accountId);
+  if (mine.length === 0 && input.kind !== "register")
+    return { ok: false as const, reason: "register_not_first" };
+  if (mine.length > 0 && input.kind === "register")
+    return { ok: false as const, reason: "duplicate_register" };
   const last = mine[mine.length - 1];
   // Append-only: time never goes backwards within an account.
   if (last && Date.parse(input.at) < Date.parse(last.at))
@@ -82,14 +90,26 @@ export function verifyAccountLedger(
 ) {
   if (typeof accountId !== "string" || !accountId)
     return { ok: false as const, reason: "unknown_account", at_seq: 0 };
-  const mine = ledger
-    .filter((e) => e.account_id === accountId)
-    .sort((a, b) => a.seq - b.seq);
+  // Stored order is part of the chain: rows are checked as
+  // stored (other accounts may interleave), never re-sorted,
+  // so reordering stored rows breaks verification.
+  const mine = ledger.filter((e) => e.account_id === accountId);
+  const KEYS = ["seq", "account_id", "kind", "at", "tier",
+    "detail_zh", "order_ref", "expires_at"];
   let prevAt = -Infinity;
   for (let i = 0; i < mine.length; i++) {
     const e = mine[i];
+    if (typeof e !== "object" || e === null ||
+        JSON.stringify(Object.keys(e)) !== JSON.stringify(KEYS) ||
+        typeof e.detail_zh !== "string" ||
+        (e.order_ref !== null && typeof e.order_ref !== "string"))
+      return { ok: false as const, reason: "bad_shape", at_seq: e?.seq ?? 0 };
     if (e.seq !== i + 1)
       return { ok: false as const, reason: "seq_gap", at_seq: e.seq };
+    if (i === 0 && e.kind !== "register")
+      return { ok: false as const, reason: "register_not_first", at_seq: e.seq };
+    if (i > 0 && e.kind === "register")
+      return { ok: false as const, reason: "duplicate_register", at_seq: e.seq };
     if (!(KINDS as string[]).includes(e.kind))
       return { ok: false as const, reason: "unknown_kind", at_seq: e.seq };
     if (e.tier !== null && !isTier(e.tier))
@@ -117,9 +137,7 @@ export function queryAccountRecord(
   if (!isOwner && !isAdmin) return { ok: false as const, reason: "forbidden" };
   const integrity = verifyAccountLedger(ledger, input.accountId);
   if (!integrity.ok) return { ok: false as const, reason: "ledger_broken" };
-  const events = ledger
-    .filter((e) => e.account_id === input.accountId)
-    .sort((a, b) => a.seq - b.seq);
+  const events = ledger.filter((e) => e.account_id === input.accountId);
   // Current state derived from the ledger, never stored apart.
   let tier: PackageFourTierName = "free";
   let expiresAt: string | null = null;

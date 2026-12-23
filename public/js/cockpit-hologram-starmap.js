@@ -13,6 +13,8 @@
   'use strict';
 
   function holoVar(name){try{return getComputedStyle(document.documentElement).getPropertyValue(name).trim();}catch(e){return "";}}
+  function rgba(rgb, a) { return "rgba(" + rgb.join(",") + "," + a + ")"; }
+  function holoHex(rgb) { return "#" + rgb.map(function (n) { return ("0" + n.toString(16)).slice(-2); }).join(""); }
   var MIN_SCALE = 0.5;
   var MAX_SCALE = 3;
   var RIPPLE_MS = 700;
@@ -199,7 +201,7 @@
     toggle.className = 'cockpit-hologram-motion';
     toggle.style.cssText = 'position:absolute;right:10px;bottom:10px;z-index:2;' +
       'min-height:32px;padding:4px 12px;border-radius:999px;cursor:pointer;' +
-      'border:1px solid rgba(64,224,255,.45);background:rgba(5,10,24,.42);' +
+      'border:1px solid ' + rgba([64,224,255], .45) + ';background:' + rgba([5,10,24], .42) + ';' +
       'color:inherit;backdrop-filter:blur(10px) saturate(1.4);' +
       '-webkit-backdrop-filter:blur(10px) saturate(1.4)';
     function paintToggle() { toggle.textContent = isZh() ? (motion ? '动效：开' : '动效：关') : (motion ? 'Motion: On' : 'Motion: Off'); }
@@ -238,7 +240,7 @@
       // Transparent blend into the hologram face: no solid dark
       // rectangle, only a faint grid over whatever is beneath.
       ctx.clearRect(0, 0, s.w, s.h);
-      ctx.strokeStyle = 'rgba(64,224,255,0.04)';
+      ctx.strokeStyle = '' + rgba([64,224,255], 0.04) + '';
       ctx.lineWidth = 1;
       for (var gx = 0; gx <= s.w; gx += 56) {
         ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, s.h); ctx.stroke();
@@ -251,7 +253,7 @@
       links.forEach(function (l) {
         if (!pos[l[0]] || !pos[l[1]]) return;
         var glow = Math.max(litIntensity(wave, l[0], now), litIntensity(wave, l[1], now));
-        ctx.strokeStyle = 'rgba(64,224,255,' + (0.35 + 0.6 * glow).toFixed(3) + ')';
+        ctx.strokeStyle = rgba([64,224,255], (0.35 + 0.6 * glow).toFixed(3));
         ctx.lineWidth = 1 + 2 * glow;
         ctx.beginPath();
         ctx.moveTo(pos[l[0]].x, pos[l[0]].y);
@@ -261,7 +263,7 @@
       ripples = ripples.filter(function (r) { return rippleView(r, now); });
       ripples.forEach(function (r) {
         var v = rippleView(r, now);
-        ctx.strokeStyle = 'rgba(120,240,255,' + (0.8 * v.alpha).toFixed(3) + ')';
+        ctx.strokeStyle = rgba([120,240,255], (0.8 * v.alpha).toFixed(3));
         ctx.lineWidth = 2;
         ctx.beginPath(); ctx.arc(v.x, v.y, v.radius, 0, Math.PI * 2); ctx.stroke();
       });
@@ -269,7 +271,7 @@
         var p = pos[n.id];
         var glow = litIntensity(wave, n.id, now);
         var r = (n.id === 'brain' ? 10 : 9) * Math.sqrt(state.scale);
-        ctx.fillStyle = 'rgba(64,224,255,' + (0.25 + 0.55 * glow).toFixed(3) + ')';
+        ctx.fillStyle = rgba([64,224,255], (0.25 + 0.55 * glow).toFixed(3));
         ctx.beginPath(); ctx.arc(p.x, p.y, r + 7 * glow, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = holoVar("--holo-star");
         ctx.beginPath(); ctx.arc(p.x, p.y, r * 0.45, 0, Math.PI * 2); ctx.fill();

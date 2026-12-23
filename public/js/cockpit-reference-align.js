@@ -19,6 +19,8 @@
     "--holo-emerald": "mediumseagreen", "--holo-white": "white",
     "--holo-yellow-pale": "lightyellow"
   };
+  function rgba(rgb, a) { return "rgba(" + rgb.join(",") + "," + a + ")"; }
+  function holoHex(rgb) { return "#" + rgb.map(function (n) { return ("0" + n.toString(16)).slice(-2); }).join(""); }
   function holoVar(name){
     try {
       var v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -239,19 +241,19 @@
     // scanlines, inner highlight + outer glow. Focus
     // intensifies the glow (listeners below).
     var pillGlow = "0 0 " + ch.outer_glow_px + "px " + "color-mix(in srgb," + ch.border_from + " 33%,transparent)," +
-      "0 6px 24px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.28)," +
-      "inset 0 -10px 18px rgba(2,12,24,.35)";
+      "0 6px 24px " + rgba([0,0,0], .45) + ",inset 0 1px 0 " + rgba([255,255,255], .28) + "," +
+      "inset 0 -10px 18px " + rgba([2,12,24], .35) + "";
     var pillFocusGlow = "0 0 " + ch.focus_glow_px + "px " + "color-mix(in srgb," + ch.border_from + " 53%,transparent)," +
       "0 0 " + ch.focus_glow_px + "px " + "color-mix(in srgb," + ch.border_to + " 33%,transparent)," +
-      "0 6px 24px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.4)," +
-      "inset 0 -10px 18px rgba(2,12,24,.35)";
+      "0 6px 24px " + rgba([0,0,0], .45) + ",inset 0 1px 0 " + rgba([255,255,255], .4) + "," +
+      "inset 0 -10px 18px " + rgba([2,12,24], .35) + "";
     pill.style.cssText = "position:relative;overflow:hidden;margin-top:10px;" +
       "display:flex;align-items:center;gap:8px;border:1px solid transparent;" +
       "border-radius:999px;padding:0 16px;min-height:44px;" +
-      "background:repeating-linear-gradient(0deg,rgba(255,255,255," +
-      ch.scanline_alpha + ") 0 1px,transparent 1px 3px) padding-box," +
-      "linear-gradient(180deg,rgba(56,189,248," + ch.fill_top_alpha + ")," +
-      "rgba(2,12,24," + ch.fill_bottom_alpha + ")) padding-box," +
+      "background:repeating-linear-gradient(0deg," + rgba([255,255,255], ch.scanline_alpha) +
+      " 0 1px,transparent 1px 3px) padding-box," +
+      "linear-gradient(180deg," + rgba([56,189,248], ch.fill_top_alpha) + "," +
+      "" + rgba([2,12,24], ch.fill_bottom_alpha) + ") padding-box," +
       "linear-gradient(90deg," + ch.border_from + "," + ch.border_via +
       " 55%," + ch.border_to + ") border-box;" +
       "backdrop-filter:blur(" + ch.backdrop_blur_px + "px) saturate(" +
@@ -266,8 +268,8 @@
     sheen.setAttribute("data-capsule-sheen", cfg.motion_enabled ? "sweep" : "static");
     sheen.style.cssText = "position:absolute;top:0;bottom:0;left:0;width:38%;" +
       "pointer-events:none;background:linear-gradient(100deg,transparent," +
-      "rgba(255,255,255,.16) 45%,rgba(255,255,255,.30) 50%," +
-      "rgba(255,255,255,.16) 55%,transparent);" +
+      "" + rgba([255,255,255], .16) + " 45%," + rgba([255,255,255], .30) + " 50%," +
+      "" + rgba([255,255,255], .16) + " 55%,transparent);" +
       "transform:translateX(-160%) skewX(-18deg)";
     pill.appendChild(sheen);
     if (cfg.motion_enabled && typeof sheen.animate === "function") {
@@ -298,12 +300,12 @@
     predictive.style.cssText = "display:none;position:relative;margin-top:6px;text-align:left;" +
       "border:1px solid transparent;border-radius:14px;" +
       "padding:10px 14px;color:var(--holo-sky-200);font-size:12px;" +
-      "background:linear-gradient(180deg,rgba(56,189,248,.10),rgba(2,12,24,.88)) padding-box," +
+      "background:linear-gradient(180deg," + rgba([56,189,248], .10) + "," + rgba([2,12,24], .88) + ") padding-box," +
       "linear-gradient(90deg," + ch.border_from + "," + ch.border_via + " 55%," +
       ch.border_to + ") border-box;" +
       "backdrop-filter:blur(" + ch.backdrop_blur_px + "px) saturate(" + ch.saturate_pct + "%);" +
       "box-shadow:0 0 " + ch.outer_glow_px + "px color-mix(in srgb," +
-      ch.border_via + " 33%,transparent),inset 0 1px 0 rgba(255,255,255,.22);" +
+      ch.border_via + " 33%,transparent),inset 0 1px 0 " + rgba([255,255,255], .22) + ";" +
       "max-height:" + cfg.search.predictive_dropdown.max_height_px + "px;overflow:auto;" +
       "visibility:visible;opacity:1;z-index:" + cfg.search.predictive_dropdown.z_index;
     predictive.textContent = cfg.search.predictive_label_en;
@@ -353,7 +355,7 @@
         var row = doc.createElement("button");
         row.type = "button"; row.setAttribute("role", "option");
         row.style.cssText = "display:block;width:100%;text-align:left;background:transparent;" +
-          "border:0;border-top:1px solid rgba(103,232,249,.18);color:var(--holo-sky-pale);cursor:pointer;" +
+          "border:0;border-top:1px solid " + rgba([103,232,249], .18) + ";color:var(--holo-sky-pale);cursor:pointer;" +
           "padding:8px 2px;min-height:44px;font-size:12px";
         var t = doc.createElement("div"); t.textContent = r.title;
         t.style.cssText = "font-size:13px;color:var(--holo-cyan-50)";
@@ -435,7 +437,7 @@
       el.setAttribute("aria-label", panel.header_en);
       el.style.cssText = "border:1px solid " + cfg.panel_style.border_color +
         ";border-radius:" + cfg.panel_style.corner_radius_px + "px;" +
-        "background:rgba(2,12,24," + cfg.glass_panels.panel_bg_alpha + ");" +
+        "background:" + rgba([2,12,24], cfg.glass_panels.panel_bg_alpha) + ";" +
         "backdrop-filter:blur(" + cfg.glass_panels.panel_blur_px + "px) " +
         "brightness(" + cfg.glass_panels.panel_backdrop_brightness + ") saturate(1.15);" +
         "-webkit-backdrop-filter:blur(" + cfg.glass_panels.panel_blur_px + "px) " +
@@ -443,7 +445,7 @@
         "padding:10px 12px;" +
         "text-shadow:0 1px 2px var(--holo-void),0 0 8px var(--holo-void),0 0 2px var(--holo-void);" +
         "color:var(--holo-cyan-50);pointer-events:auto;flex:none;visibility:visible;opacity:1;" +
-        "box-shadow:0 0 18px rgba(34,211,238,.18) inset";
+        "box-shadow:0 0 18px " + rgba([34,211,238], .18) + " inset";
       var head3 = doc.createElement("div");
       head3.textContent = panel.header_en;
       head3.style.cssText = "font-size:" + cfg.glass_panels.header_min_px +

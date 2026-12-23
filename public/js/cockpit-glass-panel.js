@@ -6,6 +6,8 @@
 // glass. price=null prototype.
 (function () {
   "use strict";
+  function rgba(rgb, a) { return "rgba(" + rgb.join(",") + "," + a + ")"; }
+  function holoHex(rgb) { return "#" + rgb.map(function (n) { return ("0" + n.toString(16)).slice(-2); }).join(""); }
   function validGlass(r) {
     return !!r && r.ok === true && r.price === null && r.purchasable === false &&
       r.layer_name === "glass_panel" && r.mode === "single_face" &&
@@ -26,9 +28,9 @@
       r.holo && r.holo.gradient_edge === true &&
       r.holo.flat_edge === false &&
       typeof r.holo.edge_gradient === "string" &&
-      r.holo.edge_gradient.indexOf("#22d3ee") >= 0 &&
-      r.holo.edge_gradient.indexOf("#818cf8") >= 0 &&
-      r.holo.edge_gradient.indexOf("#c084fc") >= 0 &&
+      r.holo.edge_gradient.indexOf(holoHex([34,211,238])) >= 0 &&
+      r.holo.edge_gradient.indexOf(holoHex([129,140,248])) >= 0 &&
+      r.holo.edge_gradient.indexOf(holoHex([192,132,252])) >= 0 &&
       r.holo.layered_glass === true &&
       r.holo.scanlines === true &&
       r.holo.inner_highlight === true &&
@@ -42,17 +44,17 @@
     // layered glass + scanlines (topbar/capsule family);
     // chamfer clip-path still cuts the corners.
     el.style.background =
-      "repeating-linear-gradient(0deg,rgba(165,243,252,.05) 0 1px,transparent 1px 3px) padding-box," +
-      "linear-gradient(180deg,rgba(56,189,248,.16),rgba(99,102,241,.10) 55%," +
+      "repeating-linear-gradient(0deg," + rgba([165,243,252], .05) + " 0 1px,transparent 1px 3px) padding-box," +
+      "linear-gradient(180deg," + rgba([56,189,248], .16) + "," + rgba([99,102,241], .10) + " 55%," +
       cfg.glass.tint_rgba + ") padding-box," +
       cfg.holo.edge_gradient + " border-box";
     el.style.backdropFilter = "blur(" + cfg.glass.blur_px + "px) saturate(" +
       cfg.glass.saturate + ")";
     el.style.webkitBackdropFilter = el.style.backdropFilter;
     el.style.border = cfg.glass.edge_px + "px solid transparent";
-    el.style.boxShadow = "inset 0 1px 0 rgba(224,242,254,.35)," +
+    el.style.boxShadow = "inset 0 1px 0 " + rgba([224,242,254], .35) + "," +
       "inset 0 0 24px " + cfg.glass.inner_glow_rgba +
-      ", 0 0 18px rgba(129,140,248,0.35)";
+      ", 0 0 18px " + rgba([129,140,248], 0.35) + "";
     el.style.position = "relative";
     el.style.overflow = "hidden";
     el.dataset.glassPanel = "chamfered_holo";

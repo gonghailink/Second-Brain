@@ -144,7 +144,7 @@ describe("M2 history scope", () => {
     expect(author).toContain("insight_dismissed");
   });
 
-  it("costs five statements: BE-11 lists versions too, not three", async () => {
+  it("costs four statements for the author: BE-11 lists versions too, not three", async () => {
     const alice = await member("Alice");
     sqlite.seed({ id: "m", content: "Memo", createdAt: 1 });
     await place("m", alice.companyWorkspaceIds[0], alice.userId);
@@ -153,12 +153,12 @@ describe("M2 history scope", () => {
     await env.OAUTH_KV.put(VERSIONS_SINCE_KV_KEY, "500");
     sqlite.issued.length = 0;
     await call("history", { id: "m" }, alice);
-    // Before BE-11: entries (1) + entry_events (1, JOIN-based labels, no separate users read) +
-    // edges (1) = 3. After: entry_versions (1, loadHistory) + a separate users read (1) — the
-    // JOIN-based label trick only covers actors who wrote an EVENT on this entry, and a version's
-    // own actor often has none, now that a real edit records a version instead of an "updated"
-    // event. +2, not +1: stated here, per the Director's own allowance for this move.
-    expect(sqlite.issued).toHaveLength(5);
+    // Before BE-11: entries (1) + entry_events (1) + edges (1) = 3. After: entry_versions
+    // (1, loadHistory) joins them = 4 for the author — version actors fold into the timeline
+    // read's own users lookup (extraLabelActorIds), and the author's own label needs no
+    // lookup at all (actorLabelNeedsLookup), so no fifth statement is issued here. A reader
+    // who is not the version actor pays that one users read instead.
+    expect(sqlite.issued).toHaveLength(4);
   });
 });
 

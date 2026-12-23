@@ -7,7 +7,7 @@ import closeClient from "../../public/js/membership-close.js";
 // @ts-expect-error plain JS client
 import totalClient from "../../public/js/mothership-total-acceptance.js";
 const fakeEnv = () => ({ DB: { prepare: () => ({ bind() { return this; }, async all() { return { results: [] }; }, async first() { return null; }, async run() { return { success: true }; } }) } }) as never;
-const KEYS = ["same_ledger_headroom", "renewal_headroom", "same_ledger_cap_utilization", "renewal_cap_utilization", "same_ledger_headroom_to_share_ratio", "renewal_headroom_to_share_ratio", "books_agree", "shares_are_candidate_not_final"];
+const KEYS = ["same_ledger_headroom", "renewal_headroom", "same_ledger_cap_utilization", "renewal_cap_utilization", "same_ledger_headroom_to_share_ratio", "renewal_headroom_to_share_ratio", "same_ledger_cap_to_share_ratio", "renewal_cap_to_share_ratio", "books_agree", "shares_are_candidate_not_final"];
 describe("owner dual-book cap headroom close+total 店主双账上限余量收尾母舰总核 (price=null)", () => {
   it("exposes per-book headroom on both faces and renders it, fail-closed on drift", () => {
     const b = buildCockpitBackends(fakeEnv()) as any;

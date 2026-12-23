@@ -595,7 +595,7 @@ export function evaluateCockpitCloseGrandAcceptance(
       const su = util(sameLedger.derived_allocation);
       const ru = util(renewal.derived_allocation);
       const sr = sameLedger.derived_allocation.owner_share_of_platform_net > 0 ? sh / sameLedger.derived_allocation.owner_share_of_platform_net : null;
-      const rr = renewal.derived_allocation.owner_share_of_platform_net > 0 ? rh / renewal.derived_allocation.owner_share_of_platform_net : null;
+      const rr = renewal.derived_allocation.owner_share_of_platform_net > 0 ? rh / renewal.derived_allocation.owner_share_of_platform_net : null; const sc = sameLedger.derived_allocation.owner_share_of_platform_net > 0 ? sameLedger.derived_allocation.owner_share_max / sameLedger.derived_allocation.owner_share_of_platform_net : null; const rc = renewal.derived_allocation.owner_share_of_platform_net > 0 ? renewal.derived_allocation.owner_share_max / renewal.derived_allocation.owner_share_of_platform_net : null;
       return {
         same_ledger_headroom: sh,
         renewal_headroom: rh,
@@ -603,7 +603,9 @@ export function evaluateCockpitCloseGrandAcceptance(
         renewal_cap_utilization: ru,
         same_ledger_headroom_to_share_ratio: sr,
         renewal_headroom_to_share_ratio: rr,
-        books_agree: sh === rh && su === ru && sr === rr,
+        same_ledger_cap_to_share_ratio: sc,
+        renewal_cap_to_share_ratio: rc,
+        books_agree: sh === rh && su === ru && sr === rr && sc === rc,
         shares_are_candidate_not_final:
           sameLedger.derived_allocation.shares_are_candidate_not_final === true &&
           renewal.derived_allocation.shares_are_candidate_not_final === true,

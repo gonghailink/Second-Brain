@@ -16,6 +16,7 @@ describe("owner dual-book cap headroom grand 店主双账上限余量大总核 (
       "same_ledger_headroom", "renewal_headroom",
       "same_ledger_cap_utilization", "renewal_cap_utilization",
       "same_ledger_headroom_to_share_ratio", "renewal_headroom_to_share_ratio",
+      "same_ledger_cap_to_share_ratio", "renewal_cap_to_share_ratio",
       "books_agree", "shares_are_candidate_not_final",
     ]);
     // share 10% vs cap 20%: headroom 10pp, utilization 50%, both books

@@ -54,8 +54,10 @@
       var breathe = 1 + Math.sin(t) * plan.brain.breathing.scale_amp;
       var glow = 0.75 + Math.sin(t) * plan.brain.breathing.glow_amp;
       var cx = W / 2, cy = H / 2;
-      var bw = Math.min(W, H) * plan.brain.width * 1.6 * breathe;
-      var bh = Math.min(W, H) * plan.brain.height * 1.6 * breathe;
+      // Fill the face: brain spans 78% width / 88% height,
+      // centered — no empty-black lower third.
+      var bw = Math.min(W * 0.78, H * 1.18) * breathe;
+      var bh = Math.min(H * 0.88, W * 0.66) * breathe;
       // colorful breathing halo layers
       plan.brain.halo.tints.forEach(function (tint, i) {
         var r = bw * (0.62 + i * 0.16);

@@ -45,6 +45,14 @@ export function planCockpitControlRoomLayout(opts: {
     // navigation lives in the in-face topbar, no legacy rail.
     outer_sidebar: { collapsed: true, width_px: 0, nav_location: "in_face_topbar" },
     grid_template_columns: "minmax(0,1fr)",
+    // Fill the face: brain row takes all leftover height,
+    // buttons hug the bottom — no empty-black lower third.
+    grid_template_rows: "minmax(0,1fr) auto",
+    center_fill: {
+      height_ratio: 1, brain_width_ratio: 0.78,
+      brain_height_ratio: 0.88, vertical_anchor: 0.5,
+      empty_black: false,
+    },
     gap_px: density === "luxury" ? 18 : 12,
     // Left status + right market + fleet medal rank (8 ranks,
     // 10 medals) merged into button panels

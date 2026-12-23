@@ -25,6 +25,10 @@
     if (!r.frame || r.frame.hologram !== true || r.frame.solid_border !== false) return false;
     if (r.frame.pointer_events !== "none" || r.center_stars_are_knowledge_graph !== true) return false;
     if (typeof r.motion_enabled !== "boolean" || r.grid_template_columns !== "minmax(0,1fr)") return false;
+    if (r.grid_template_rows !== "minmax(0,1fr) auto") return false;
+    if (!r.center_fill || r.center_fill.height_ratio !== 1 || r.center_fill.empty_black !== false) return false;
+    if (!(r.center_fill.brain_width_ratio >= 0.7) || !(r.center_fill.brain_height_ratio >= 0.8)) return false;
+    if (r.center_fill.vertical_anchor !== 0.5) return false;
     return true;
   }
   function mount(doc, cfg) {
@@ -32,6 +36,8 @@
     if (!wrap) return null;
     wrap.style.display = "grid";
     wrap.style.gridTemplateColumns = cfg.grid_template_columns;
+    wrap.style.gridTemplateRows = cfg.grid_template_rows;
+    wrap.style.alignContent = "stretch";
     wrap.style.gap = cfg.gap_px + "px";
     wrap.style.position = "relative";
     wrap.style.border = "none";
@@ -45,6 +51,7 @@
     if (center) {
       center.style.position = "relative"; center.style.zIndex = "1";
       center.style.width = "100%"; center.style.maxWidth = "100%";
+      center.style.height = "100%"; center.style.minHeight = "0";
       center.style.boxSizing = "border-box"; center.style.minWidth = "0";
       center.style.border = "none";
       center.style.boxShadow = "inset 0 0 0 1px var(--cockpit-border,var(--holo-border-deep))";

@@ -15,6 +15,10 @@ describe("cockpit control room single-face layout", () => {
       expect(r.center.section_id).toBe("cockpit-hologram-brain");
       expect(r.center.ratio).toBe(1);
       expect(r.grid_template_columns).toBe("minmax(0,1fr)");
+      // Fill face: brain row stretches, no empty-black lower third.
+      expect(r.grid_template_rows).toBe("minmax(0,1fr) auto");
+      expect(r.center_fill).toEqual({ height_ratio: 1, brain_width_ratio: 0.78,
+        brain_height_ratio: 0.88, vertical_anchor: 0.5, empty_black: false });
       expect(r.button_panels.map((p: any) => p.section_id)).toEqual([
         "cockpit-left-column", "cockpit-right-market", "cockpit-theme-skin", "cockpit-fleet-medal-rank", "cockpit-empty-nebula", "cockpit-evolution-interface"]);
       expect(r.panel_count).toBe(6);
@@ -42,6 +46,9 @@ describe("cockpit control room single-face layout", () => {
     expect(client.validControlRoomLayout({ ...r, outer_sidebar: { collapsed: false, width_px: 232, nav_location: "legacy_rail" } })).toBe(false);
     expect(client.validControlRoomLayout({ ...r, center: { ...r.center, ratio: 0.56 } })).toBe(false);
     expect(client.validControlRoomLayout({ ...r, frame: { ...r.frame, solid_border: true } })).toBe(false);
+    expect(client.validControlRoomLayout({ ...r, grid_template_rows: "auto auto" })).toBe(false);
+    expect(client.validControlRoomLayout({ ...r, center_fill: { ...r.center_fill, empty_black: true } })).toBe(false);
+    expect(client.validControlRoomLayout({ ...r, center_fill: { ...r.center_fill, brain_height_ratio: 0.4 } })).toBe(false);
     expect(client.validControlRoomLayout(null)).toBe(false);
   });
   it("index: center first, buttons, panels hidden; css single column no 22/56/22", () => {
@@ -80,6 +87,10 @@ describe("cockpit control room single-face layout", () => {
     expect(css).not.toContain("minmax(220px,22fr)");
     expect(css).toContain(".cockpit-button-panel[hidden]{display:none!important}");
     expect(css).toContain("calc(100dvh - 84px)");
+    expect(css).toContain("grid-template-rows:minmax(0,1fr) auto;align-items:stretch");
+    expect(css).toContain('#cockpit-control-room[data-first-screen="true"]>#cockpit-hologram-brain{height:100%;min-height:0}');
+    expect(wrap).toContain('id="cockpit-hologram-brain"');
+    expect(wrap).not.toContain("min-height:420px");
     // 好看大方: small horizontal button row, never giant
     // vertical capsules stretched by the grid.
     expect(css).toContain(".cockpit-panel-buttons{display:flex;flex-direction:row");

@@ -78,9 +78,17 @@ export function planPricedAutoTier(input: {
       return { ok: false as const, reason: "quote_inputs_required" };
     if (input.termMonths !== undefined && input.termMonths !== termMonths)
       return { ok: false as const, reason: "term_months_mismatch_quote" };
-    const r = planAutoTier({ ...input, termMonths });
+    // Forward the derived months only with a date context (upgrade:
+    // now, renew: currentExpiresAt): planAutoTier fail-closes a
+    // half date pair, and a dateless priced plan must not be
+    // rejected for a term the quote itself proves. The quoted
+    // term/months are still exposed on the plan either way.
+    const hasDateContext = input.event === "renew"
+      ? input.currentExpiresAt !== undefined
+      : input.now !== undefined;
+    const r = planAutoTier(hasDateContext ? { ...input, termMonths } : { ...input, termMonths: undefined });
     if (!r.ok) return r;
-    return { ...r, quoted_price_cents: quote.price_cents, config_version: quote.config_version };
+    return { ...r, term: input.term, term_months: termMonths, quoted_price_cents: quote.price_cents, config_version: quote.config_version };
   }
 
   // refund / expire / downgrade move no money: no quote needed,

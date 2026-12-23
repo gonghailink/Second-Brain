@@ -6,6 +6,8 @@
     if (!Array.isArray(r.faces) || r.faces.length !== 6) throw new Error("bad_revenue_total_acceptance_response");
     if (r.identity !== "cash=recognized+deferred+refunded" || r.cashout_units !== 0 || r.cost_exposed !== false) throw new Error("bad_revenue_total_acceptance_response");
     if (r.deferred_allocated !== false || r.refunded_allocated !== false || r.sellable !== 0) throw new Error("bad_revenue_total_acceptance_response");
+    var fv = r.face_verdicts;
+    if (!fv || r.faces.some(function (name) { return fv[name] !== true; })) throw new Error("bad_revenue_total_acceptance_response");
     return r;
   }
   function renderRevenueTotalAcceptance(r) {

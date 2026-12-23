@@ -31,4 +31,18 @@ describe("revenue total acceptance", () => {
     expect(html).toContain('id="cockpit-membership-revenue-total-acceptance-head"');
     expect(html).toContain("js/membership-revenue-total-acceptance.js");
   });
+  it("six faces truly evaluated, not just plan fields", () => {
+    const p = planRevenueTotalAcceptance() as any;
+    expect(p.face_verdicts).toEqual({
+      package_revenue_audit: true, revenue_ledger_acceptance: true,
+      revenue_fuel: true, income_allocation_acceptance: true,
+      revenue_final_acceptance: true, revenue_allocation_total: true,
+    });
+    expect(p.checks).toContain("six_faces_all_accepted");
+    const r = evaluateRevenueTotalAcceptance(good) as any;
+    expect(r.face_verdicts.income_allocation_acceptance).toBe(true);
+    expect(evaluateRevenueTotalAcceptance({ ...good, cashout_units: 1 }).failed_checks)
+      .toContain("six_faces_all_accepted");
+    expect(() => fe.validateRevenueTotalAcceptance({ ...p, face_verdicts: { ...p.face_verdicts, revenue_fuel: false } })).toThrow();
+  });
 });

@@ -13,12 +13,20 @@ const METHOD: Record<string, string> = {
   storage: "storage_quota",
   "order-history": "my_orders",
   "repo-provision": "repo_provision",
+  close: "membership_close",
+  "cockpit-close-check": "membership_cockpit_close_check",
 };
 const CONTAINER: Record<string, string> = {
   "account-cancel": "cockpit-membership-cancel",
   "package-area": "cockpit-membership-packages",
   "order-history": "cockpit-membership-orders",
   "repo-provision": "cockpit-membership-repo",
+  "cockpit-close-check": "membership-cockpit-close-check",
+};
+// tier-config-admin-form 走管理员专路 /cockpit/admin/api/... (admin-only),
+// 不走 /cockpit/api/call 白名单; 单独钉其专路存在于后端核心。
+const ADMIN_PATH_CLIENTS: Record<string, string> = {
+  "tier-config-admin-form": "/cockpit/admin/api/membership/tier-config",
 };
 
 describe("package frontend full wiring (price=null)", () => {
@@ -37,10 +45,17 @@ describe("package frontend full wiring (price=null)", () => {
       if (!html.includes(`src="js/${f}"`)) bad.push(`${name}:no-script`);
       if (!html.includes(`id="${container}"`)) bad.push(`${name}:no-container`);
       if (!html.includes(`id="${container}-msg"`)) bad.push(`${name}:no-msg`);
-      if (!js.includes("/cockpit/api/call")) bad.push(`${name}:no-call`);
-      if (!js.includes(`method: "${method}"`) && !js.includes(`method:"${method}"`)) bad.push(`${name}:no-method-${method}`);
+      const adminPath = ADMIN_PATH_CLIENTS[name];
+      if (adminPath) {
+        if (!js.includes(adminPath)) bad.push(`${name}:no-admin-path`);
+        const core = readFileSync("src/lib/membership-tier-config-admin-core.ts", "utf8");
+        if (!core.includes(adminPath)) bad.push(`${name}:admin-path-not-in-core`);
+      } else {
+        if (!js.includes("/cockpit/api/call")) bad.push(`${name}:no-call`);
+        if (!js.includes(`method: "${method}"`) && !js.includes(`method:"${method}"`)) bad.push(`${name}:no-method-${method}`);
+        if (!api.includes(`"${method}"`)) bad.push(`${name}:not-whitelisted`);
+      }
       if (!/mount/.test(js)) bad.push(`${name}:no-mount`);
-      if (!api.includes(`"${method}"`)) bad.push(`${name}:not-whitelisted`);
     }
     expect(bad).toEqual([]);
   });

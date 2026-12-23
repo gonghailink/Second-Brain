@@ -15,6 +15,7 @@ import { planMembershipCockpitCloseCheck } from "./membership-cockpit-close-chec
 import { evaluateAllDevelopmentAcceptance } from "./all-development-acceptance-core";
 import { evaluateMothershipTotalAcceptance } from "./mothership-total-acceptance-core";
 import { planRevenueRenewalLedger } from "./revenue-renewal-ledger-core";
+import { planRevenueSameLedger } from "./revenue-same-ledger-core";
 
 const PENDING = ["deployment", "final_price", "payment_opening", "call_opening"];
 const MEMBERSHIP_PENDING = ["final_price", "payment_opening", "deployment"];
@@ -36,6 +37,10 @@ export function evaluateCockpitCloseGrandAcceptance(
   const allDev = evaluateAllDevelopmentAcceptance(backends, input);
   const mothershipTotal = evaluateMothershipTotalAcceptance(backends, input);
   const renewal = planRevenueRenewalLedger();
+  // Same-ledger 12-month face was only carried indirectly via
+  // all-development/membership-close; run it directly so its
+  // own regression flips the grand verdict.
+  const sameLedger = planRevenueSameLedger();
   const checks = [
     { name: "close_total_pass", pass: total.total_pass && total.checks.every((c) => c.pass) },
     { name: "membership_close_pass", pass: membership.close_pass && membership.checks.every((c) => c.pass) },
@@ -60,6 +65,18 @@ export function evaluateCockpitCloseGrandAcceptance(
         renewal.price === null &&
         renewal.sellable === 0 &&
         renewal.pending.every((x) => PENDING.includes(x)),
+    },
+    {
+      name: "revenue_same_ledger_monthly",
+      pass:
+        sameLedger.accepted === true &&
+        sameLedger.months.length === 12 &&
+        sameLedger.totals.deferred_end_units === 0 &&
+        sameLedger.derived_allocation.cashout_units === 0 &&
+        sameLedger.cost_exposed === false &&
+        sameLedger.price === null &&
+        sameLedger.sellable === 0 &&
+        sameLedger.pending.every((x) => PENDING.includes(x)),
     },
     {
       name: "pending_cross_face_consistent",
@@ -87,7 +104,7 @@ export function evaluateCockpitCloseGrandAcceptance(
         total.can_deploy === false && wiring.can_deploy === false &&
         total.can_open_income === false && membership.can_open_income === false && wiring.can_open_income === false &&
         allDev.deployed === false && mothershipTotal.deployed === false &&
-        allDev.purchasable === false && mothershipTotal.purchasable === false && renewal.purchasable === false &&
+        allDev.purchasable === false && mothershipTotal.purchasable === false && renewal.purchasable === false && sameLedger.purchasable === false &&
         allDev.can_open_income === false && mothershipTotal.can_open_income === false,
     },
     {
@@ -97,7 +114,7 @@ export function evaluateCockpitCloseGrandAcceptance(
         total.sellable === 0 && membership.sellable === 0 && wiring.sellable === 0 &&
         total.transactions === 0 && wiring.transactions === 0 &&
         allDev.sellable === 0 && mothershipTotal.sellable === 0 &&
-        allDev.transactions === 0 && mothershipTotal.transactions === 0 && renewal.transactions === 0,
+        allDev.transactions === 0 && mothershipTotal.transactions === 0 && renewal.transactions === 0 && sameLedger.transactions === 0,
     },
   ];
   const pass = checks.every((c) => c.pass);

@@ -1,0 +1,100 @@
+// Cockpit close grand acceptance 收尾大总核 (掌舵人 2026-12-23
+// 等全部开发完后再部署): close-total proved closing-stage /
+// mothership-final / package-close, but membership-close and
+// membership-cockpit-close-check landed after it and were in no
+// total — a regression in either would stay silent. ONE grand
+// verdict over the three: all pass, membership pending is the
+// reserved subset of cockpit pending, operational/UI wiring
+// counts full. Pass never means deployable/purchasable:
+// can_deploy/can_open_income false, price=null, sellable=0,
+// deployed=false until all dev done and helmsman nods.
+import type { UiBackends } from "./cockpit-ui-api-core";
+import { evaluateCockpitCloseTotalAcceptance } from "./cockpit-close-total-acceptance-core";
+import { evaluateMembershipClose } from "./membership-close-core";
+import { planMembershipCockpitCloseCheck } from "./membership-cockpit-close-check-core";
+
+const PENDING = ["deployment", "final_price", "payment_opening", "call_opening"];
+const MEMBERSHIP_PENDING = ["final_price", "payment_opening", "deployment"];
+
+export function evaluateCockpitCloseGrandAcceptance(
+  backends: UiBackends,
+  input: Record<string, unknown> = {},
+) {
+  if (!input || typeof input !== "object" || Array.isArray(input)) {
+    throw new Error("bad_cockpit_close_grand_acceptance_input");
+  }
+  const total = evaluateCockpitCloseTotalAcceptance(backends, input);
+  const membership = evaluateMembershipClose(backends, input);
+  const wiring = planMembershipCockpitCloseCheck(backends);
+  const checks = [
+    { name: "close_total_pass", pass: total.total_pass && total.checks.every((c) => c.pass) },
+    { name: "membership_close_pass", pass: membership.close_pass && membership.checks.every((c) => c.pass) },
+    {
+      name: "membership_cockpit_check_aligned",
+      pass:
+        wiring.aligned &&
+        wiring.checks.every((c) => c.pass) &&
+        wiring.summary.membership_ops_wired === wiring.summary.membership_ops_total &&
+        wiring.summary.cockpit_ui_wired === wiring.summary.cockpit_ui_total &&
+        wiring.summary.columns === 20,
+    },
+    {
+      name: "pending_cross_face_consistent",
+      pass:
+        JSON.stringify(total.pending) === JSON.stringify(PENDING) &&
+        JSON.stringify([...wiring.pending]) === JSON.stringify(PENDING) &&
+        JSON.stringify(membership.pending) === JSON.stringify(MEMBERSHIP_PENDING) &&
+        membership.pending.every((p) => PENDING.includes(p)),
+    },
+    {
+      name: "stage_before_deploy",
+      pass:
+        total.current_stage === "cockpit_ui_membership" &&
+        total.next_stage === "deployment" &&
+        total.deploy_after_all_dev_done === true &&
+        membership.current_stage === total.current_stage,
+    },
+    {
+      name: "no_face_claims_deployed_or_purchasable",
+      pass:
+        total.deployed === false && membership.deployed === false && wiring.deployed === false &&
+        total.purchasable === false && membership.purchasable === false && wiring.purchasable === false &&
+        total.can_deploy === false && wiring.can_deploy === false &&
+        total.can_open_income === false && membership.can_open_income === false && wiring.can_open_income === false,
+    },
+    {
+      name: "price_null_sellable_zero",
+      pass:
+        total.price === null && membership.price === null && wiring.price === null &&
+        total.sellable === 0 && membership.sellable === 0 && wiring.sellable === 0 &&
+        total.transactions === 0 && wiring.transactions === 0,
+    },
+  ];
+  const pass = checks.every((c) => c.pass);
+  return {
+    ok: true as const,
+    grand_pass: pass,
+    aligned: pass,
+    current_stage: "cockpit_ui_membership",
+    next_stage: "deployment",
+    deploy_after_all_dev_done: true,
+    record_date: total.record_date,
+    summary: { ...wiring.summary },
+    pending: [...PENDING],
+    checks,
+    can_deploy: false,
+    can_open_income: false,
+    sellable: 0,
+    transactions: 0,
+    price: null,
+    purchasable: false,
+    deployed: false,
+  };
+}
+
+export function planCockpitCloseGrandAcceptance(backends: UiBackends, today?: string) {
+  const day =
+    today ??
+    new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Shanghai" }).format(new Date());
+  return evaluateCockpitCloseGrandAcceptance(backends, { today: day });
+}

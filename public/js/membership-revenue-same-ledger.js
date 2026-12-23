@@ -43,6 +43,13 @@
     if (Math.abs(d.owner_share_of_platform_net - d.owner_living_units / d.platform_net_units) > 2e-4) throw new Error(err);
     if (d.owner_share_of_platform_net > d.owner_share_max + 1e-9) throw new Error(err);
   }
+  function validateActualShares(d, err) {
+    var a = d && d.actual_shares_of_platform_net;
+    if (!d || d.shares_are_candidate_not_final !== true || !a || Object.keys(a).length !== 5 || !(d.platform_net_units > 0)) throw new Error(err);
+    var pairs = [[a.running_costs, d.running_cost_units], [a.development_token, d.development_units], [a.survival_reserve, d.survival_reserve_units], [a.owner_living_small_share, d.owner_living_units], [a.cashout, d.cashout_units]];
+    if (pairs.some(function (pr) { return typeof pr[0] !== "number" || !isFinite(pr[0]) || pr[0] < 0 || Math.abs(pr[0] - pr[1] / d.platform_net_units) > 2e-4; })) throw new Error(err);
+    if (Math.abs(a.running_costs + a.development_token + a.survival_reserve + a.owner_living_small_share + a.cashout - 1) > 1e-3 || a.cashout !== 0) throw new Error(err);
+  }
   function splitText(d) {
     return d.direct_only_no_agent_split ? "无代理渠道时不分成, 平台全额" : "平台占代理" + d.platform_share_of_agent_pct + "%";
   }
@@ -56,6 +63,7 @@
     validateSplit(r.derived_allocation, "bad_revenue_same_ledger_response");
     validateBuckets(r, "bad_revenue_same_ledger_response");
     validateOwner(r.derived_allocation, "bad_revenue_same_ledger_response");
+    validateActualShares(r.derived_allocation, "bad_revenue_same_ledger_response");
     if (!Array.isArray(r.pending) || r.pending.indexOf("final_price") < 0) throw new Error("bad_revenue_same_ledger_response");
     return r;
   }
@@ -63,7 +71,7 @@
     validateRevenueSameLedger(r);
     return '<div class="revenue-same-ledger"><h3>收入同账逐月真判定</h3>' +
       "<p>同一本账跑满12个月: 递延逐月释放, 中途退款只退未赚部分, " +
-      "每月现金=已确认+递延+已退款, 分配只从已确认派生不套现, " + splitText(r.derived_allocation) + ", 候选份额运行40%·开发30%·生存储备20%·店主10%不套现, " + "店主实际占平台净" + Math.round(r.derived_allocation.owner_share_of_platform_net * 1000) / 10 + "%, 店主份额不超过20%且最小最后, 价格待定</p></div>";
+      "每月现金=已确认+递延+已退款, 分配只从已确认派生不套现, " + splitText(r.derived_allocation) + ", 候选份额非定版, 实际占平台净运行" + Math.round(r.derived_allocation.actual_shares_of_platform_net.running_costs * 1000) / 10 + "%·开发" + Math.round(r.derived_allocation.actual_shares_of_platform_net.development_token * 1000) / 10 + "%·生存储备" + Math.round(r.derived_allocation.actual_shares_of_platform_net.survival_reserve * 1000) / 10 + "%·店主" + Math.round(r.derived_allocation.actual_shares_of_platform_net.owner_living_small_share * 1000) / 10 + "%不套现, " + "店主实际占平台净" + Math.round(r.derived_allocation.owner_share_of_platform_net * 1000) / 10 + "%, 店主份额不超过20%且最小最后, 价格待定</p></div>";
   }
   async function mount(el, msgEl, fetchFn) {
     try {

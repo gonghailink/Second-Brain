@@ -191,6 +191,16 @@ export function evaluateRevenueRenewalLedger(input: RevenueRenewalLedgerInput) {
       owner_share_max: 0.2,
       owner_share_of_platform_net: alloc.platform_net_units > 0 ? round4(derived.owner_living_units / alloc.platform_net_units) : null,
       owner_last_smallest: derived.owner_living_units < derived.survival_reserve_units && derived.owner_living_units <= derived.development_units && derived.owner_living_units <= derived.running_cost_units && derived.owner_living_units <= alloc.platform_net_units * 0.2 + 1e-9,
+      // Actual shares all buckets (true-close parity): candidate
+      // 40/30/20/10 assumed, drift invisible on this face before.
+      actual_shares_of_platform_net: alloc.platform_net_units > 0 ? {
+        running_costs: round4(derived.running_cost_units / alloc.platform_net_units),
+        development_token: round4(derived.development_units / alloc.platform_net_units),
+        survival_reserve: round4(derived.survival_reserve_units / alloc.platform_net_units),
+        owner_living_small_share: round4(derived.owner_living_units / alloc.platform_net_units),
+        cashout: round4(derived.cashout_units / alloc.platform_net_units),
+      } : null,
+      shares_are_candidate_not_final: true,
     },
     pending: ["final_price", "payment_opening", "deployment"],
     price: null,

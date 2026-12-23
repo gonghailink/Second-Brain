@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import {
   COCKPIT_BATCH_MAX_CALLS,
+  COCKPIT_DEGRADED_LIMIT_PER_MINUTE,
+  checkDegradedVisualBrake,
   handleCockpitApi,
   handleDegradedCockpitApi,
 } from "../../src/lib/cockpit-ui-api-core";
@@ -71,5 +73,25 @@ describe("one-page call coalescing (rate-limit page block fix)", () => {
     expect(js).toContain("CACHE_TTL_MS = 60000");
     expect(js).toContain('indexOf("cockpit_") === 0');
     expect(js).toContain("inflight");
+    // 401/429-zero: page queues ~143 calls, client must chunk
+    // to the server cap and never storm singles on failure.
+    expect(js).toContain("BATCH_MAX = 64");
+    expect(js).toContain("sendChunk");
+    expect(js).toContain("batch.length <= 4");
+  });
+
+  it("401/429-zero: recurrence guard degrades, brake is visual-sized", async () => {
+    const r = await handleDegradedCockpitApi(batch([
+      { column: "membership-switch", method: "cockpit_recurrence_guard" },
+    ]), url, { "membership-switch": {
+      cockpit_recurrence_guard: async () => ({ ok: true, price: null }),
+    } });
+    expect(r!.status).toBe(200);
+    const d = (await r!.json()) as { results: { status: number }[] };
+    expect(d.results[0].status).toBe(200);
+    expect(COCKPIT_DEGRADED_LIMIT_PER_MINUTE).toBeGreaterThanOrEqual(240);
+    for (let i = 0; i < 30; i++) {
+      expect(checkDegradedVisualBrake("203.0.113.9")).toBe(true);
+    }
   });
 });

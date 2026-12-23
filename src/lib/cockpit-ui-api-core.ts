@@ -45,6 +45,17 @@ export function createCockpitApiLimiter(now: () => number = Date.now): {
   };
 }
 export const cockpitApiLimiter = createCockpitApiLimiter();
+/** Degraded visual face brake, separate from the authed 60/min:
+ *  a page load is ~3 chunked batches, so 240/min still allows
+ *  ~80 page loads/min per IP while visual plans (deterministic,
+ *  no user data) never 429 in normal use. Data methods never
+ *  reach this face. */
+export const COCKPIT_DEGRADED_LIMIT_PER_MINUTE = 240;
+const degradedLimiter = new MembershipRateLimiter(
+  COCKPIT_DEGRADED_LIMIT_PER_MINUTE);
+export function checkDegradedVisualBrake(ip: string): boolean {
+  return degradedLimiter.check(`degraded:${ip}`);
+}
 
 export const UI_WHITELIST: Record<string, readonly string[]> = {
   "admin-superset": ["can_use", "superset_check", "cockpit_final_acceptance", "cockpit_finish_record", "development_progress_record", "progress_record_alignment", "progress_alignment_acceptance", "cockpit_acceptance_close", "mothership_close", "all_development_close", "cockpit_membership_final_acceptance", "mothership_final_acceptance", "mothership_acceptance_closeout", "admin_action", "audit_log", "deploy_total_acceptance", "cockpit_closing_stage_acceptance", "membership_cockpit_close_check", "cockpit_close_total_acceptance", "all_development_acceptance", "mothership_total_acceptance", "cockpit_close_grand_acceptance"],

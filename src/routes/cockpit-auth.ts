@@ -28,6 +28,7 @@ import {
   sessionCookieHeader,
 } from "../lib/cockpit-gate-core";
 import {
+  checkDegradedVisualBrake,
   cockpitApiLimiter,
   handleCockpitApi,
   handleDegradedCockpitApi,
@@ -420,7 +421,7 @@ export async function handleCockpitRoutes(
       // per-IP braked; everything else keeps its 401.
       if ((url.pathname === "/cockpit/api/call" || url.pathname === "/cockpit/api/batch") && request.method === "POST") {
         const ip = request.headers.get("cf-connecting-ip") ?? "unknown";
-        if (!cockpitApiLimiter.check(`degraded:${ip}`, request.method)) {
+        if (!checkDegradedVisualBrake(ip)) {
           return jsonError(429, "rate_limited");
         }
         const degraded = await handleDegradedCockpitApi(

@@ -12,6 +12,7 @@
   window.__cockpitCoalesce = true;
   var nativeFetch = window.fetch.bind(window);
   var WINDOW_MS = 30;
+  var BATCH_MAX = 64; // server COCKPIT_BATCH_MAX_CALLS; page fires ~143
   var CACHE_TTL_MS = 60000;
   var cache = {};
   var inflight = {};
@@ -44,6 +45,14 @@
     var batch = queue;
     queue = [];
     if (!batch.length) return;
+    // Chunk: one page load queues ~143 calls; a single oversized
+    // batch was refused 400 and fell back to ~143 singles, which
+    // tripped the 60/min brake (429) and unmounted visual layers.
+    for (var i = 0; i < batch.length; i += BATCH_MAX) {
+      sendChunk(batch.slice(i, i + BATCH_MAX));
+    }
+  }
+  function sendChunk(batch) {
     nativeFetch("/cockpit/api/batch", {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -56,8 +65,17 @@
         throw new Error("batch_shape");
       }
       batch.forEach(function (e, i) { e.resolve(j.results[i]); });
-    }).catch(function () {
-      batch.forEach(function (e) { single(e.call).then(e.resolve, e.reject); });
+    }).catch(function (err) {
+      // No single-call storm on failure (that re-creates the 429):
+      // only tiny chunks fall back singly (old-server compat);
+      // larger chunks resolve per-item so layers use local fallback.
+      if (batch.length <= 4) {
+        batch.forEach(function (e) { single(e.call).then(e.resolve, e.reject); });
+      } else {
+        batch.forEach(function (e) {
+          e.resolve({ status: 503, body: { ok: false, error: "batch_failed" } });
+        });
+      }
     });
   }
   function callApi(call) {

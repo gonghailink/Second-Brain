@@ -67,6 +67,7 @@ export const DEGRADED_VISUAL_METHODS: readonly string[] = [
   "cockpit_right_market",
   "cockpit_degraded_render",
   "cockpit_console_zero",
+  "cockpit_recurrence_guard",
 ] as const;
 
 const DEGRADED_SET = new Set(DEGRADED_VISUAL_METHODS);
@@ -105,6 +106,7 @@ export interface CockpitDegradedRenderPlan {
   method_count: number;
   data_methods_degraded: false;
   visual_401_zero: true;
+  visual_429_zero: true;
 }
 
 export function planCockpitDegradedRender(): CockpitDegradedRenderPlan {
@@ -120,5 +122,6 @@ export function planCockpitDegradedRender(): CockpitDegradedRenderPlan {
     method_count: DEGRADED_VISUAL_METHODS.length,
     data_methods_degraded: false,
     visual_401_zero: true,
+    visual_429_zero: true,
   };
 }

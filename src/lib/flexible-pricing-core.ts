@@ -165,6 +165,22 @@ const termDiscountMonotonic = (m: Record<FlexTerm, number | null>): boolean => {
   return true;
 };
 
+// Region coefficient monotonicity: developed is the baseline and
+// lower income levels step DOWN (按发达国家收入水平定价). Each
+// coefficient alone in (0,2] still allowed low=2 with developed=0.2
+// — low-income users paying 10x developed. Non-increasing along
+// REGION_PRICING_TIERS order; equal allowed, values stay settable.
+const regionCoefficientMonotonic = (m: Record<string, number>): boolean => {
+  let prev: number | null = null;
+  for (const t of REGION_PRICING_TIERS) {
+    const v = m?.[t.tier];
+    if (typeof v !== "number" || !Number.isFinite(v)) return false;
+    if (prev !== null && v > prev) return false;
+    prev = v;
+  }
+  return true;
+};
+
 // Config integrity: a tampered/stale stored config must never quote.
 // version must equal audit length, audit seq continuous, sellable
 // pinned 0, free tier pinned 0, prices null or positive integer
@@ -229,6 +245,7 @@ export function validateFlexiblePricingConfig(
   for (const v of Object.values(config.region_coefficient ?? {})) {
     if (!isHundredth(v) || !(v > 0) || v > 2) return bad("region_coefficient_invalid");
   }
+  if (!regionCoefficientMonotonic(config.region_coefficient)) return bad("region_coefficient_monotonicity_broken");
   // Audit replay integrity: replaying the audit chain from the
   // default config must reproduce the stored config exactly, and
   // every entry's old_value must match the replayed state. A price
@@ -272,6 +289,7 @@ export function validateFlexiblePricingConfig(
     if (!applied || applied.old !== a.old_value) return bad("audit_replay_mismatch");
     if (!tierPricesMonotonic(replay.tier_monthly_cents)) return bad("audit_replay_mismatch");
     if (!termDiscountMonotonic(replay.term_months_paid)) return bad("audit_replay_mismatch");
+    if (!regionCoefficientMonotonic(replay.region_coefficient)) return bad("audit_replay_mismatch");
   }
   const sameMap = (x: Record<string, unknown>, y: Record<string, unknown>) => {
     const kx = Object.keys(x ?? {}).sort();
@@ -343,6 +361,7 @@ export function adminSetPrice(
   if (old === v) return { ok: false, reason: "price_unchanged" };
   if (!tierPricesMonotonic(next.tier_monthly_cents)) return { ok: false, reason: "tier_price_monotonicity_broken" };
   if (!termDiscountMonotonic(next.term_months_paid)) return { ok: false, reason: "term_discount_monotonicity_broken" };
+  if (!regionCoefficientMonotonic(next.region_coefficient)) return { ok: false, reason: "region_coefficient_monotonicity_broken" };
   next.version += 1;
   next.audit.push({
     seq: next.audit.length + 1,

@@ -662,9 +662,72 @@ export function queryAccountRecord(
       firstOrderSeq.has(e.order_ref!) &&
       e.seq < firstOrderSeq.get(e.order_ref!)!)
     .map((e) => e.order_ref!);
+  // Paid-tier grants need payment backing in time, not just
+  // linked money rows somewhere in the ledger: an upgrade or
+  // renewal landing with no prior linked order+payment (or
+  // paid only afterwards, or reusing one order's payment for
+  // a second grant) granted paid entitlement money never
+  // backed, yet the linkage face read no gap. Each distinct
+  // order whose order and payment rows both precede the
+  // grant backs exactly one grant (upgrade, upward
+  // tier_change, renew), consumed in seq order; downgrades
+  // grant nothing new. Derived here, never re-joined outside.
+  const seenOrderRefs = new Set<string>();
+  const seenPaymentRefs = new Set<string>();
+  const creditedRefs = new Set<string>();
+  let backingPool = 0;
+  let grantTier: PackageFourTierName = "free";
+  let grantPendingFrom: PackageFourTierName | null = null;
+  let grantPendingUntil: string | null = null;
+  const unbackedGrantSeqs: number[] = [];
+  let paidTierGrantCount = 0;
+  for (const e of events) {
+    if (e.kind === "order" || e.kind === "payment") {
+      (e.kind === "order" ? seenOrderRefs : seenPaymentRefs)
+        .add(e.order_ref!);
+      if (seenOrderRefs.has(e.order_ref!) &&
+          seenPaymentRefs.has(e.order_ref!) &&
+          !creditedRefs.has(e.order_ref!)) {
+        creditedRefs.add(e.order_ref!);
+        backingPool++;
+      }
+      continue;
+    }
+    const inPending = grantPendingUntil !== null &&
+      Date.parse(e.at) < Date.parse(grantPendingUntil);
+    const from = inPending ? grantPendingFrom! : grantTier;
+    const isGrant = e.kind === "upgrade" || e.kind === "renew" ||
+      (e.kind === "tier_change" && e.tier !== null &&
+        rank(e.tier) > rank(from));
+    if (isGrant) {
+      paidTierGrantCount++;
+      if (backingPool > 0) backingPool--;
+      else unbackedGrantSeqs.push(e.seq);
+    }
+    if (e.kind === "expire") {
+      grantTier = "free";
+      grantPendingFrom = null;
+      grantPendingUntil = null;
+    } else if (e.kind === "renew" && inPending) {
+      grantTier = grantPendingFrom!;
+      grantPendingFrom = null;
+      grantPendingUntil = null;
+    } else if (e.tier) {
+      if ((e.kind === "downgrade" || e.kind === "tier_change") &&
+          e.tier === "free" && e.expires_at) {
+        grantPendingFrom = from;
+        grantPendingUntil = e.expires_at;
+      } else {
+        grantPendingFrom = null;
+        grantPendingUntil = null;
+      }
+      grantTier = e.tier;
+    }
+  }
   const paymentAuditGap = paymentUnlinkedRefs.length > 0 ||
     paymentDuplicateCount > 0 || orderDuplicateCount > 0 ||
-    paymentBeforeOrderRefs.length > 0;
+    paymentBeforeOrderRefs.length > 0 ||
+    unbackedGrantSeqs.length > 0;
   const paymentLinkage = {
     payment_linked_count: paymentRefs.length -
       paymentRefs.filter((r) => !orderRefSet.has(r)).length,
@@ -678,6 +741,11 @@ export function queryAccountRecord(
     order_duplicate_count: orderDuplicateCount,
     order_unpaid_count: orderUnpaidRefs.length,
     order_unpaid_refs: orderUnpaidRefs,
+    paid_tier_grant_count: paidTierGrantCount,
+    payment_backed_grant_count:
+      paidTierGrantCount - unbackedGrantSeqs.length,
+    unbacked_grant_count: unbackedGrantSeqs.length,
+    unbacked_grant_seqs: unbackedGrantSeqs,
     payment_audit_gap: paymentAuditGap,
     payment_linkage_zh: paymentAuditGap
       ? `审计缺口·${[
@@ -689,6 +757,8 @@ export function queryAccountRecord(
             ? `同订单重复下单${orderDuplicateCount}笔` : "",
           paymentBeforeOrderRefs.length
             ? `付款先于订单${paymentBeforeOrderRefs.length}笔` : "",
+          unbackedGrantSeqs.length
+            ? `付费权益无付款背书${unbackedGrantSeqs.length}笔` : "",
         ].filter(Boolean).join(" · ")}`
       : orderUnpaidRefs.length
         ? `无审计缺口 · 未付订单${orderUnpaidRefs.length}笔`

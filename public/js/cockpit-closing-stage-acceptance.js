@@ -1,0 +1,55 @@
+// Cockpit closing-stage acceptance client 收尾阶段验收: bad
+// payload (price not null / deployed or can_deploy claimed /
+// stage not pass / stage drift / pending drift) throws
+// fail-closed; mount pulls
+// admin-superset/cockpit_closing_stage_acceptance through
+// /cockpit/api/call. No polling, no keys.
+(function () {
+  "use strict";
+  function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
+  function validateCockpitClosingStageAcceptance(r){
+    if(!r||r.ok!==true||r.stage_pass!==true||r.aligned!==true||r.price!==null||r.purchasable!==false||r.deployed!==false)throw new Error("bad_cockpit_closing_stage_acceptance_response");
+    if(r.can_deploy!==false||r.can_open_income!==false||r.sellable!==0||r.transactions!==0)throw new Error("bad_cockpit_closing_stage_acceptance_response");
+    if(r.current_stage!=="cockpit_ui_membership"||r.next_stage!=="deployment"||r.deploy_after_all_dev_done!==true)throw new Error("bad_cockpit_closing_stage_acceptance_response");
+    if(JSON.stringify(r.pending)!==JSON.stringify(["deployment","final_price","payment_opening","call_opening"]))throw new Error("bad_cockpit_closing_stage_acceptance_response");
+    if(!(r.settled_count>=8)||r.pending_count!==4)throw new Error("bad_cockpit_closing_stage_acceptance_response");
+    if(!Array.isArray(r.blockers)||r.blockers.length<1)throw new Error("bad_cockpit_closing_stage_acceptance_response");
+    if(!Array.isArray(r.checks)||r.checks.length<7||r.checks.some(function(c){return !c||c.pass!==true;}))throw new Error("bad_cockpit_closing_stage_acceptance_response");
+    return r;
+  }
+  function renderCockpitClosingStageAcceptance(r){
+    validateCockpitClosingStageAcceptance(r);
+    var rows=r.checks.map(function(c){return "<li>"+esc(c.name)+" · 过</li>";}).join("");
+    return '<div class="cockpit-closing-stage-acceptance"><h3>收尾阶段验收</h3><p>当前阶段 驾驶舱UI+公共会员收尾 · 全部开发完后再部署 · 已收尾 '+esc(r.settled_count)+' 件 · 待掌舵人 '+esc(r.pending_count)+' 件（部署/定价/付费/通话）· 未部署, 价格待定</p><ul>'+rows+"</ul></div>";
+  }
+  async function callCockpitClosingStageAcceptance(fetchFn){
+    var res=await fetchFn("/cockpit/api/call",{
+      method:"POST",
+      headers:{"content-type":"application/json"},
+      body:JSON.stringify({column:"admin-superset",method:"cockpit_closing_stage_acceptance",args:[]}),
+    });
+    var j=await res.json();
+    if(!j.ok)throw new Error(j.error||j.reason||res.status);
+    return validateCockpitClosingStageAcceptance(j.result);
+  }
+  function mount(el,msgEl,fetchFn){
+    if(!el)return;
+    var f=fetchFn||fetch;
+    callCockpitClosingStageAcceptance(f).then(function(r){
+      el.innerHTML=renderCockpitClosingStageAcceptance(r);
+      if(msgEl)msgEl.textContent="";
+    }).catch(function(e){
+      el.innerHTML='<div class="row"><span>收尾阶段验收失败（fail-closed）</span></div>';
+      if(msgEl)msgEl.textContent="契约失败 fail-closed："+e.message;
+    });
+  }
+  var api={validateCockpitClosingStageAcceptance:validateCockpitClosingStageAcceptance,renderCockpitClosingStageAcceptance:renderCockpitClosingStageAcceptance,callCockpitClosingStageAcceptance:callCockpitClosingStageAcceptance,mount:mount};
+  if(typeof module!=="undefined"&&module.exports)module.exports=api;
+  if(typeof window!=="undefined"){
+    window.CockpitClosingStageAcceptance=api;
+    if(typeof document!=="undefined"){
+      var boot=function(){mount(document.getElementById("cockpit-closing-stage-acceptance"),document.getElementById("cockpit-closing-stage-acceptance-msg"));};
+      if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot);else boot();
+    }
+  }
+})();

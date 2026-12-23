@@ -71,15 +71,45 @@ export function defaultTierConfig(): TierConfig {
 }
 
 function valueValid(tier: string, field: TierField, v: number | null): boolean {
+  // Safe integers only: beyond 2^53 a stored quota/price loses
+  // precision silently (1e21 passes Number.isInteger).
   if (field === "monthly_cents") {
     if (tier === "free") return v === 0;
-    return v === null || (Number.isInteger(v) && v > 0);
+    return v === null || (Number.isSafeInteger(v) && (v as number) > 0);
   }
   if (field === "data_source_quota") {
-    return v === null || (Number.isInteger(v) && v >= 0);
+    return v === null || (Number.isSafeInteger(v) && (v as number) >= 0);
   }
-  if (field === "storage_quota_bytes") return Number.isInteger(v) && (v as number) > 0;
-  return Number.isInteger(v) && (v as number) >= 0;
+  if (field === "storage_quota_bytes") return Number.isSafeInteger(v) && (v as number) > 0;
+  return Number.isSafeInteger(v) && (v as number) >= 0;
+}
+
+// Strict audit timestamp: canonical ISO with explicit timezone
+// and a real calendar date. Date.parse alone accepts loose
+// formats and rolls nonexistent dates forward (2026-02-31 ->
+// Mar 3); a future timestamp would lock every later change
+// behind the non-decreasing audit clock. Returns ms or NaN.
+const AUDIT_TIME_RE =
+  /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(\.\d{1,3})?(Z|([+-])(\d{2}):(\d{2}))$/;
+const AUDIT_FUTURE_TOLERANCE_MS = 5 * 60 * 1000;
+
+function parseAuditTime(at: unknown, nowMs: number): number {
+  if (typeof at !== "string") return NaN;
+  const m = AUDIT_TIME_RE.exec(at);
+  if (!m) return NaN;
+  const [, y, mo, d, h, mi, s, , , sign, oh, om] = m;
+  const year = +y, month = +mo, day = +d;
+  if (year < 2020 || month < 1 || month > 12 || +h > 23 || +mi > 59 || +s > 59) return NaN;
+  const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+  const daysInMonth = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month - 1];
+  if (day < 1 || day > daysInMonth) return NaN;
+  if (sign) {
+    const offsetMin = +oh * 60 + +om;
+    if (+om > 59 || offsetMin > 14 * 60) return NaN;
+  }
+  const ms = Date.parse(at);
+  if (!Number.isFinite(ms) || ms > nowMs + AUDIT_FUTURE_TOLERANCE_MS) return NaN;
+  return ms;
 }
 
 // Superset monotonicity: every numeric non-decreasing up the
@@ -111,6 +141,7 @@ function exactKeys(obj: unknown, keys: readonly string[]): boolean {
 
 export function validateTierConfig(
   config: TierConfig,
+  nowMs: number = Date.now(),
 ): { ok: true } | { ok: false; reason: string } {
   const bad = (reason: string) => ({ ok: false as const, reason });
   // Malformed stored config (wrong types from JSON/DB) must
@@ -137,7 +168,7 @@ export function validateTierConfig(
   let prevAt = -Infinity;
   for (let i = 0; i < config.audit.length; i++) {
     const a = config.audit[i];
-    const atMs = typeof a?.at === "string" ? Date.parse(a.at) : NaN;
+    const atMs = parseAuditTime(a?.at, nowMs);
     if (!exactKeys(a, ["seq", "actor", "field", "old_value", "new_value", "at", "reason"]) ||
         a.seq !== i + 1 ||
         typeof a.actor !== "string" || !a.actor.trim() ||
@@ -180,6 +211,8 @@ export function adminSetTierValue(
     value: number | null;
     at: string;
     reason: string;
+    // Optional clock injection (strict ISO); defaults to now.
+    now?: string;
   },
 ): { ok: true; config: TierConfig } | { ok: false; reason: string } {
   if (!input || typeof input !== "object" || Array.isArray(input)) {
@@ -192,15 +225,19 @@ export function adminSetTierValue(
       typeof input.field !== "string" || !input.field) {
     return { ok: false, reason: "audit_attribution_required" };
   }
-  if (!validateTierConfig(config).ok) return { ok: false, reason: "config_invalid" };
+  const nowMs = input.now === undefined ? Date.now() : parseAuditTime(input.now, Date.now());
+  if (!Number.isFinite(nowMs)) return { ok: false, reason: "audit_time_invalid" };
+  if (!validateTierConfig(config, nowMs).ok) return { ok: false, reason: "config_invalid" };
   const parts = input.field.split(":");
   if (parts.length !== 2) return { ok: false, reason: "unknown_field" };
   const [tier, field] = parts;
   if (!TIER_ORDER.includes(tier as PackageFourTierName) || !FIELDS.includes(field as TierField)) {
     return { ok: false, reason: "unknown_field" };
   }
-  const atMs = Date.parse(input.at);
-  const lastAt = config.audit.length ? Date.parse(config.audit[config.audit.length - 1].at) : -Infinity;
+  const atMs = parseAuditTime(input.at, nowMs);
+  const lastAt = config.audit.length
+    ? parseAuditTime(config.audit[config.audit.length - 1].at, nowMs)
+    : -Infinity;
   if (!Number.isFinite(atMs) || atMs < lastAt) {
     return { ok: false, reason: "audit_time_invalid" };
   }

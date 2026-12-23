@@ -171,3 +171,41 @@ describe("tier config integrity: malformed types fail closed, never throw", () =
     expect(() => effectiveTierValues(c, "nope" as any, null)).toThrow();
   });
 });
+
+describe("tier config integrity: strict audit time + safe-integer values", () => {
+  it("loose/rolled/future audit timestamps refused, never lock later changes", () => {
+    const c = defaultTierConfig();
+    for (const at of [
+      "2026-02-31T16:30:00+08:00", // nonexistent date, Date.parse rolls to Mar 3
+      "2026-12-23", // no time/timezone
+      "Dec 23 2026 16:30", // loose format
+      "2026-12-23T16:30:00", // no timezone
+      "2026-12-23T16:30:00+23:59", // impossible offset
+      "2999-01-01T00:00:00Z", // future: would lock all later changes
+    ]) {
+      expect(set(c, "medium:iot_device_quota", 8, { at }).ok, at).toBe(false);
+    }
+    const r = set(c, "medium:iot_device_quota", 8);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    const rolled = JSON.parse(JSON.stringify(r.config));
+    rolled.audit[0].at = "2026-02-31T16:30:00+08:00";
+    expect(validateTierConfig(rolled).ok).toBe(false);
+    const future = JSON.parse(JSON.stringify(r.config));
+    future.audit[0].at = "2999-01-01T00:00:00Z";
+    expect(validateTierConfig(future).ok).toBe(false);
+  });
+
+  it("unsafe-integer numerics refused (precision-loss values never take effect)", () => {
+    const c = defaultTierConfig();
+    expect(set(c, "advanced:storage_quota_bytes", 1e21).ok).toBe(false);
+    expect(set(c, "advanced:iot_device_quota", Number.MAX_SAFE_INTEGER + 1).ok).toBe(false);
+    expect(set(c, "advanced:monthly_cents", 1e21).ok).toBe(false);
+    const tampered = JSON.parse(JSON.stringify(c));
+    tampered.tiers.advanced.storage_quota_bytes = 1e21;
+    expect(validateTierConfig(tampered).ok).toBe(false);
+    expect(() => effectiveTierValues(c, "advanced", {
+      ...c.tiers.advanced, storage_quota_bytes: 1e21,
+    })).toThrow();
+  });
+});

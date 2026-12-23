@@ -230,8 +230,8 @@ describe("capacity rest per-tier breakdown (price=null, not deployed)", () => {
       { tier: "admin", usedBytes: 3 * MiB },
     ], opsUsedToday: 0 }) as any;
     expect(solo.non_dominant_breakdown).toEqual([
-      { tier: "free", used_bytes: MiB, share_of_used: 1 / 12, share_of_rest: 0.25 },
-      { tier: "admin", used_bytes: 3 * MiB, share_of_used: 0.25, share_of_rest: 0.75 },
+      { tier: "free", used_bytes: MiB, share_of_used: 1 / 12, share_of_rest: 0.25, share_of_pool: MiB / 100_000_000 },
+      { tier: "admin", used_bytes: 3 * MiB, share_of_used: 0.25, share_of_rest: 0.75, share_of_pool: 3 * MiB / 100_000_000 },
     ]);
     const tie = meterCapacityPool({ repos: [
       { tier: "free", usedBytes: 4 * MiB }, { tier: "admin", usedBytes: 4 * MiB },
@@ -257,5 +257,20 @@ describe("capacity rest per-tier share of rest (price=null, not deployed)", () =
     ], opsUsedToday: 0 }) as any;
     expect(only.non_dominant_breakdown.map((b: any) => b.share_of_rest)).toEqual([null, null]);
     expect(only.price).toBeNull();
+  });
+});
+
+describe("capacity rest share of free pool (price=null, not deployed)", () => {
+  it("rest combined + per-tier share of 100MB pool; empty null", () => {
+    const solo = meterCapacityPool({ repos: [
+      { tier: "free", usedBytes: MiB }, { tier: "expanded", usedBytes: 8 * MiB },
+      { tier: "admin", usedBytes: 3 * MiB },
+    ], opsUsedToday: 0 }) as any;
+    expect(solo.non_dominant_share_of_pool).toBeCloseTo(4 * MiB / 100_000_000, 12);
+    expect(solo.non_dominant_breakdown.map((b: any) => b.share_of_pool))
+      .toEqual([MiB / 100_000_000, 3 * MiB / 100_000_000]);
+    const empty = meterCapacityPool({ repos: [], opsUsedToday: 0 }) as any;
+    expect(empty.non_dominant_share_of_pool).toBeNull();
+    expect(empty.price).toBeNull();
   });
 });

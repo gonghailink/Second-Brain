@@ -254,6 +254,11 @@ export function meterCapacityPool(input: {
       : tierOrder.filter((k) => k !== dominantTiers[0]),
     non_dominant_share_of_used:
       used === 0 ? null : (used - sortedUsed[0]) / used,
+    // Share of used never said weight against the 100MB free
+    // pool itself (rest=60% of used can be 4% of pool): rest
+    // combined + per-tier pool share. Empty pool null.
+    non_dominant_share_of_pool:
+      used === 0 ? null : (used - sortedUsed[0]) / POOL_FREE_BYTES,
     dominant_margin_vs_rest_share_of_used:
       used === 0 ? null : (sortedUsed[0] - (used - sortedUsed[0])) / used,
     // Rest names + combined share still hid each rest tier's own
@@ -267,6 +272,7 @@ export function meterCapacityPool(input: {
           // holds everything) is null, never a fake 0/0 split.
           share_of_rest: used - sortedUsed[0] > 0
             ? usedByTier[k] / (used - sortedUsed[0]) : null,
+          share_of_pool: usedByTier[k] / POOL_FREE_BYTES,
         })),
     repo_headroom: Math.max(POOL_MAX_REPOS - repoCount, 0),
     logical_vs_pool_ratio:

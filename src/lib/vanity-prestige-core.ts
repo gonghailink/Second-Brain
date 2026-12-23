@@ -46,12 +46,17 @@ export function planVanityPrestige(grants: {
   admin?: boolean;
   /** Admin-persisted tier config; undefined = defaults. */
   config?: TierConfig | null;
+  /** Where config came from (resolveTierConfig); default derives. */
+  config_source?: "stored" | "default";
 } = {}) {
   const TIERS = tiersFromConfig(grants.config);
   for (const k of ["iot_connect", "data_interface", "admin"] as const) {
     if (grants[k] !== undefined && typeof grants[k] !== "boolean")
       throw new Error("bad_vanity_prestige_input");
   }
+  if (grants.config_source !== undefined &&
+      grants.config_source !== "stored" && grants.config_source !== "default")
+    throw new Error("bad_vanity_prestige_input");
   const currentTier = resolveTier(grants);
   const tiers = TIERS.map((t) => ({ ...t, price: null, purchasable: false }));
   return {
@@ -62,6 +67,11 @@ export function planVanityPrestige(grants: {
     group_quota_visible: true,
     prestige_display: true,
     tiers,
+    // Source/version exposed like group_quota so the frontend
+    // can tell admin-retuned numbers from defaults and pin
+    // the version (数值不写死, 改数值不发版).
+    config_source: grants.config_source ?? (grants.config ? "stored" : "default"),
+    config_version: grants.config?.version ?? 0,
     current_tier: currentTier,
     current: tiers.find((t) => t.tier === currentTier)!,
     price: null,

@@ -1341,9 +1341,9 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
       // prestige. Tier from entitlements, read-only, price=null.
       vanity_prestige: async (...args: unknown[]) => {
         const { session } = ctxOf(args);
-        const { config } = await resolveTierConfig(env.DB);
+        const { config, source } = await resolveTierConfig(env.DB);
         if (!config) return { ok: false, reason: "tier_config_invalid", price: null, purchasable: false };
-        if (session.role === "admin") return planVanityPrestige({ admin: true, config });
+        if (session.role === "admin") return planVanityPrestige({ admin: true, config, config_source: source === "stored" ? "stored" : "default" });
         const v = await membershipCanUseMany(env, session, ["iot_connect", "data_interface"]);
         return planVanityPrestige({
           iot_connect: v["iot_connect"]?.allowed === true,

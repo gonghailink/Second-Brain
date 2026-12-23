@@ -13,6 +13,13 @@
       throw new Error("bad_vanity_prestige_response");
     if (r.display_generous !== true || r.capacity_visible !== true || r.prestige_display !== true)
       throw new Error("bad_vanity_prestige_response");
+    // Config source/version pinned like group_quota: retuned
+    // numbers must name their source, defaults are version 0.
+    if ((r.config_source !== "stored" && r.config_source !== "default") ||
+        !Number.isSafeInteger(r.config_version) || r.config_version < 0 ||
+        (r.config_source === "default" && r.config_version !== 0) ||
+        (r.config_source === "stored" && r.config_version < 1))
+      throw new Error("bad_vanity_prestige_response");
     if (!Array.isArray(r.tiers) || r.tiers.length !== 3)
       throw new Error("bad_vanity_prestige_response");
     var wantTier = ["basic", "medium", "advanced"];

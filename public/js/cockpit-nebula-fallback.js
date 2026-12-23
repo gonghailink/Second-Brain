@@ -238,7 +238,7 @@
     chip.setAttribute("data-debug-copy", "hidden");
     chip.style.cssText = "position:absolute;width:1px;height:1px;" +
       "overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;" +
-      "pointer-events:none;opacity:0";
+      "pointer-events:none;opacity:0;z-index:45";
     el.appendChild(chip);
     var ctx = canvas.getContext("2d");
     function resize() {

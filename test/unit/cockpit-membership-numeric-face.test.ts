@@ -56,3 +56,25 @@ describe("capacity label exactness (admin-set bytes never rounded away)", () => 
     expect(f.rows[1].summary_zh).not.toContain("300 MB");
   });
 });
+
+describe("invalid config named reason (parity with package page / tier-config face)", () => {
+  it("tampered config exposes config_invalid_reason, valid exposes null", () => {
+    const okF: any = planCockpitMembershipNumeric(defaultTierConfig());
+    expect(okF.config_invalid_reason).toBeNull();
+    const c: any = defaultTierConfig();
+    c.tiers.medium.iot_device_quota = 999;
+    const f: any = planCockpitMembershipNumeric(c);
+    expect(f.config_valid).toBe(false);
+    expect(typeof f.config_invalid_reason).toBe("string");
+    expect(f.config_invalid_reason.length).toBeGreaterThan(0);
+    expect(f.rows).toEqual([]);
+  });
+  it("missing config fails closed as config_missing, never throws", () => {
+    const f: any = planCockpitMembershipNumeric(null as any);
+    expect(f.config_valid).toBe(false);
+    expect(f.config_invalid_reason).toBe("config_missing");
+    expect(f.rows).toEqual([]);
+    expect(f.price).toBeNull();
+    expect(f.sellable).toBe(0);
+  });
+});

@@ -39,10 +39,14 @@ function capacityLabel(bytes: number): string {
 }
 
 export function planCockpitMembershipNumeric(config: TierConfig) {
-  const valid = !!config && validateTierConfig(config).ok;
-  if (!valid) {
+  // Named invalid reason, same contract as the package page
+  // and tier-config face: admin can tell tamper from missing
+  // config instead of guessing why the face closed.
+  const verdict = validateTierConfig(config);
+  if (!verdict.ok) {
     return {
       config_valid: false as const,
+      config_invalid_reason: verdict.reason,
       config_version: null,
       rows: [] as never[],
       summary_zh: "档位数值配置无效，已整面关闭",
@@ -87,6 +91,7 @@ export function planCockpitMembershipNumeric(config: TierConfig) {
   const configuredCount = rows.filter((r) => r.configured).length;
   return {
     config_valid: true as const,
+    config_invalid_reason: null,
     config_version: config.version,
     rows,
     summary_zh:

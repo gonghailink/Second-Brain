@@ -47,7 +47,7 @@ describe("cockpit column icon entries (20 columns)", () => {
       action: "scroll",
       target: "cockpit-backup-wrap",
     });
-    const pending = columns.entryPlan("auth");
+    const pending = columns.entryPlan("developer-ecosystem");
     expect(pending.action).toBe("pending");
     expect(pending.message).toContain("待接");
     expect(columns.entryPlan("nope")).toBeNull();

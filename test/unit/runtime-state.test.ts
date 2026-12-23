@@ -71,6 +71,9 @@ describe("ensureDbReady", () => {
     await Promise.all(first.pending);
     expect(isDbReady()).toBe(false);
 
+    // ensureDbReady backs off 30s after a failure (flood guard); step past it.
+    const now = Date.now();
+    vi.spyOn(Date, "now").mockReturnValue(now + 31_000);
     // No resetDatabaseInit here on purpose — this also pins that the memo in db/init.ts
     // cleared itself on rejection, which is what makes the retry reach the database.
     const second = capturingCtx();

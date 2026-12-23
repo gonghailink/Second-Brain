@@ -25,7 +25,7 @@ import { fileURLToPath } from "node:url";
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 
 const git = (...args: string[]) =>
-  spawnSync("git", args, { cwd: ROOT, encoding: "utf8" });
+  spawnSync("git", args, { cwd: ROOT, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 }) // ls-tree -r HEAD >1MB at 10k files; default maxBuffer kills it (status null);
 
 describe("the committed tree", () => {
   it("contains no symlink at all", () => {

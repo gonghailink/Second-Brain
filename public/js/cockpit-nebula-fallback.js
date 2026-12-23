@@ -109,7 +109,9 @@
       ok: true, price: null, purchasable: false,
       source: "empty-state-nebula", kind: kind,
       label_zh: LABELS[kind], label_en: LABELS_EN[kind],
-      background: "radial-gradient(120% 90% at 50% 0%,rgba(11,18,38,.45) 0%,rgba(5,7,15,.30) 55%,rgba(2,3,10,.18) 100%)",
+      // Opaque dark deep-space base: translucent stops let the
+      // light page surface show through under the hologram.
+      background: "radial-gradient(120% 90% at 50% 0%,rgba(11,18,38,1) 0%,rgba(5,7,15,1) 55%,rgba(2,3,10,1) 100%)",
       layer: "behind-particle-brain",
       covers_particle_brain: false,
       // Anti-wash stack budget: ONE shared fallback canvas
@@ -135,6 +137,9 @@
       }) &&
       typeof r.background === "string" &&
       r.background.indexOf("rgba(") >= 0 &&
+      // every base stop opaque dark, no light base bleed
+      (r.background.match(/rgba\(\d+,\d+,\d+,([0-9.]+)\)/g) || [])
+        .every(function (m) { return parseFloat(m.split(",")[3]) >= 0.9; }) &&
       !/#[0-9a-f]{6}/i.test(r.background) &&
       r.background.indexOf("var(--holo-") < 0 &&
       KINDS.indexOf(r.kind) >= 0 &&

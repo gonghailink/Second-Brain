@@ -53,6 +53,11 @@
     if (!(bx.zone_px >= 64 && bx.zone_px <= 160)) return false;
     if (!(bx.alpha_cap > 0 && bx.alpha_cap <= 0.4)) return false;
     if (typeof r.motion_enabled !== "boolean" || typeof r.background !== "string") return false;
+    // Dark deep-space base gate: transparent/light base under
+    // screen-blended hologram layers = washed-white facade.
+    if (!r.base || r.base.deep_space !== true || r.base.light_base !== false) return false;
+    if (r.base.opaque !== true || r.base.theme !== "dark") return false;
+    if (r.background === "transparent" || r.background.indexOf("#02030c") < 0) return false;
     return true;
   }
 
@@ -100,7 +105,14 @@
           puff_alpha_cap: 0.05, aurora_alpha_cap: 0.04, core_alpha_cap: 0.06,
           radius_basis: "short_edge", deep_space: true, washed_white: false } },
       bottom_row_exposure: { zone_px: 110, alpha_cap: 0.3, fade: true, white_band: false },
-      background: "transparent", motion_enabled: !reduced,
+      base: { deep_space: true, light_base: false, opaque: true, theme: "dark" },
+      background: "radial-gradient(70% 55% at 18% 12%, rgba(167,139,250,0.095) 0%, rgba(167,139,250,0) 60%)," +
+        "radial-gradient(65% 50% at 85% 18%, rgba(232,121,249,0.08) 0%, rgba(232,121,249,0) 60%)," +
+        "radial-gradient(80% 60% at 50% 42%, rgba(34,211,238,0.07) 0%, rgba(34,211,238,0) 62%)," +
+        "radial-gradient(60% 45% at 12% 88%, rgba(52,211,153,0.07) 0%, rgba(52,211,153,0) 60%)," +
+        "radial-gradient(55% 42% at 90% 90%, rgba(251,191,36,0.055) 0%, rgba(251,191,36,0) 60%)," +
+        "radial-gradient(130% 100% at 50% 0%, #0d1230 0%, #060818 55%, #02030c 100%)",
+      motion_enabled: !reduced,
       price: null, purchasable: false };
   }
   function draw(ctx, w, h, cfg, t, canvas) {

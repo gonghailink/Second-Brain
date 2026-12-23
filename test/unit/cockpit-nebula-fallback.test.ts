@@ -73,6 +73,8 @@ describe("luxury zone empty-state nebula fallback (black-block fix)", () => {
       expect(fb.validScene({ ...s, covers_particle_brain: true })).toBe(false);
       expect(fb.validScene({ ...s, layer: "front" })).toBe(false);
       expect(fb.validScene({ ...s, background: "#05070f" })).toBe(false);
+      expect(s.background).toContain("rgba(2,3,10,1)");
+      expect(fb.validScene({ ...s, background: "radial-gradient(rgba(11,18,38,.45),rgba(2,3,10,.18))" })).toBe(false);
     }
     const src = readFileSync("public/js/cockpit-nebula-fallback.js", "utf8");
     expect(src).toContain("el.insertBefore(canvas, el.firstChild)");

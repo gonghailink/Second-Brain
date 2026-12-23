@@ -158,6 +158,14 @@ export function planCockpitBodyBackdrop(opts: {
         deep_space: true as const, washed_white: false as const,
       },
     },
+    // Dark deep-space base, never a light base: the hologram
+    // layers are transparent/screen-blended, so whatever sits
+    // under them IS the facade background. Opaque dark base
+    // gradient (#0d1230 -> #02030c) under the colorful wash;
+    // a transparent/light base lets the page surface show
+    // through as washed white (dark reshot 2026-12-24).
+    base: { deep_space: true as const, light_base: false as const,
+      opaque: true as const, theme: "dark" as const },
     background: COLORFUL_BACKGROUND.replace(/0\.(38|32|28|22)/g,
       (m) => String(Number(m) / 4)),
     asset_source: "procedural" as const, external_assets: [] as string[],

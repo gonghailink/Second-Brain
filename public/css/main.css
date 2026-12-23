@@ -5639,3 +5639,9 @@ body.cockpit-fullscreen-nav #main-panel{border-left:0;border-right:0}
 #screen-home .input-inner .send-btn:hover{box-shadow:0 0 20px rgba(34,211,238,.7),inset 0 1px 0 rgba(224,242,254,.6)}
 #screen-home .input-inner .send-btn i{color:#e0f2fe;filter:drop-shadow(0 0 4px rgba(224,242,254,.6))}
 @media (prefers-reduced-motion:reduce){#screen-home .input-inner::before{animation:none;background-position:50% 0}}
+
+/* Dark deep-space base under hologram layers: transparent/
+   screen-blended layers over a light page surface wash white.
+   First frame + inline-transparent fallback both pinned deep. */
+html[data-theme='dark'] body.cockpit-fullscreen-nav{background:var(--holo-deep,#02030a)}
+html[data-theme='dark'] #cockpit-control-room[data-fullscreen-nav]{background:radial-gradient(90% 70% at 50% 38%,rgba(34,211,238,.10) 0%,rgba(11,18,38,0) 55%),radial-gradient(130% 100% at 50% 0%,#0d1230 0%,#060818 55%,#02030c 100%)!important}

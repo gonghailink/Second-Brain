@@ -190,3 +190,21 @@ describe("mobile deep-space 手机降曝回深空", () => {
     expect(js).toContain("Math.min(w, h) * 1.4");
   });
 });
+
+describe("dark deep-space base, never light base", () => {
+  it("core + fallback opaque dark base, transparent/light rejected", () => {
+    const r: any = planCockpitBodyBackdrop({ density: "luxury" });
+    expect(r.base).toEqual({ deep_space: true, light_base: false, opaque: true, theme: "dark" });
+    expect(r.background).toContain("#02030c");
+    expect((client as any).validBackdrop(r)).toBe(true);
+    expect((client as any).validBackdrop({ ...r, background: "transparent" })).toBe(false);
+    expect((client as any).validBackdrop({ ...r, base: { ...r.base, light_base: true } })).toBe(false);
+    const fb = (client as any).fallbackCfg(false);
+    expect(fb.background).not.toBe("transparent");
+    expect(fb.background).toContain("#02030c");
+    expect((client as any).validBackdrop(fb)).toBe(true);
+    const css = readFileSync("public/css/main.css", "utf8");
+    expect(css).toContain("html[data-theme='dark'] #cockpit-control-room[data-fullscreen-nav]");
+    expect(css).toContain("#02030c 100%)!important");
+  });
+});

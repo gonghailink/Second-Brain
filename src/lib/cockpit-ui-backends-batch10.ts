@@ -60,6 +60,7 @@ import { planCockpitFpsGuard } from "./cockpit-fps-guard-core";
 import { planCockpitEnLabels } from "./cockpit-en-labels-core";
 import { planCockpitMountGuard } from "./cockpit-mount-guard-core";
 import { planCockpitEndpointGuard } from "./cockpit-endpoint-guard-core";
+import { planCockpitRecurrenceGuard } from "./cockpit-recurrence-guard-core";
 import { planCockpitReactorRing } from "./cockpit-reactor-ring-core";
 import { planCockpitWaveformBars } from "./cockpit-waveform-bars-core";
 import { planCockpitStageColor } from "./cockpit-stage-color-core";
@@ -1963,6 +1964,12 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
       // wrong address named never silent. price=null.
       cockpit_endpoint_guard: async (...args: unknown[]) => {
         return planCockpitEndpointGuard({ silent: args[0] as never });
+      },
+
+      // Recurrence guard: hardcoded color / endpoint
+      // truncation / merge truncation, named never silent.
+      cockpit_recurrence_guard: async (...args: unknown[]) => {
+        return planCockpitRecurrenceGuard({ silent: args[0] as never });
       },
 
       // Facade FPS guard （门面性能帧率）: 7000-particle

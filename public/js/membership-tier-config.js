@@ -14,6 +14,28 @@
   var FIELDS = ["storage_quota_bytes", "iot_device_quota", "group_quota", "data_source_quota", "monthly_cents"];
   function bad() { throw new Error("bad_tier_config_response"); }
   function numOrNull(v) { return v === null || (typeof v === "number" && isFinite(v) && v >= 0); }
+  // Mirror the backend strict audit clock: canonical ISO with
+  // explicit timezone, a real calendar date, real offsets
+  // (-12:00..+14:00), not before 2020 and not in the future
+  // (5-minute tolerance). Date.parse alone would render loose
+  // or fake stamps ("Dec 23 2026", 2026-02-31, year 2999) as
+  // the last-change time.
+  function strictAuditTime(at) {
+    if (typeof at !== "string") return false;
+    var m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(\.\d{1,3})?(Z|([+-])(\d{2}):(\d{2}))$/.exec(at);
+    if (!m) return false;
+    var year = +m[1], month = +m[2], day = +m[3];
+    if (year < 2020 || month < 1 || month > 12 || +m[4] > 23 || +m[5] > 59 || +m[6] > 59) return false;
+    var leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+    var dim = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month - 1];
+    if (day < 1 || day > dim) return false;
+    if (m[9]) {
+      var off = +m[10] * 60 + +m[11];
+      if (+m[11] > 59 || off > (m[9] === "-" ? 720 : 840)) return false;
+    }
+    var ms = Date.parse(at);
+    return isFinite(ms) && ms <= Date.now() + 5 * 60 * 1000;
+  }
   function validateTierConfig(r) {
     if (!r || r.ok !== true || r.config_valid !== true) bad();
     if (r.price !== null || r.purchasable !== false || r.sellable !== 0) bad();
@@ -25,8 +47,7 @@
     // null before any change, a real timestamp afterwards.
     if (r.audit_count === 0) {
       if (r.audit_latest_at !== null) bad();
-    } else if (typeof r.audit_latest_at !== "string" || !r.audit_latest_at ||
-        !isFinite(Date.parse(r.audit_latest_at))) bad();
+    } else if (!strictAuditTime(r.audit_latest_at)) bad();
     if (!Array.isArray(r.editable_fields) || r.editable_fields.length !== FIELDS.length) bad();
     r.editable_fields.forEach(function (f, i) { if (!f || f.field !== FIELDS[i] || typeof f.label_zh !== "string" || !f.label_zh.trim() || typeof f.unit_zh !== "string" || !f.unit_zh.trim()) bad(); });
     if (r.config_source !== (r.config_version > 0 ? "admin_set" : "default")) bad();

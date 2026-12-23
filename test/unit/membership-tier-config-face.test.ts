@@ -178,7 +178,13 @@ describe("tier config client: latest change timestamp", () => {
     if (!r.ok) return;
     const face = planTierConfigFace(r.config) as any;
     expect(client.renderTierConfig(face)).toContain("最后修改2026-12-23T16:40:00+08:00");
-    for (const badAt of [null, "", 123, "not-a-time"]) {
+    for (const badAt of [null, "", 123, "not-a-time",
+      // Loose/fake timestamps the backend strict gate would never
+      // emit must not render as the last-change time either:
+      "2026-02-31T16:40:00+08:00", "2026-12-23 16:40:00",
+      "Dec 23 2026", "2026-12-23T16:40:00",
+      "2026-12-23T16:40:00-14:00", "2999-01-01T00:00:00Z",
+      "2019-12-31T23:59:59Z"]) {
       expect(() => client.validateTierConfig({ ...face, audit_latest_at: badAt }))
         .toThrow("bad_tier_config_response");
     }

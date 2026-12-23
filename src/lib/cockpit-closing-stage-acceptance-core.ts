@@ -14,6 +14,10 @@ import { evaluateDeployTotalAcceptance } from "./deploy-total-acceptance-core";
 import { exactChecks, UPSTREAM_ORDERS_LAYER2 } from "./upstream-check-order-core";
 
 const PENDING = ["deployment", "final_price", "payment_opening", "call_opening"];
+// Pending zh names single-source aligned with PENDING order:
+// the client hardcoded 部署/定价/付费/通话 in its render
+// string, so name/order drift had no backend truth to pin.
+const PENDING_ZH = ["部署", "定价", "付费", "通话"];
 
 export function evaluateCockpitClosingStageAcceptance(
   backends: UiBackends,
@@ -106,6 +110,7 @@ export function evaluateCockpitClosingStageAcceptance(
     settled_count: mothership.settled_count,
     pending_count: PENDING.length,
     pending: [...PENDING],
+    pending_zh: [...PENDING_ZH],
     blockers: [...deploy.blockers],
     // Blockers were validated client-side but never named or
     // rendered: derive count + Chinese sentence single-source so

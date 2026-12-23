@@ -448,6 +448,20 @@ export function quoteFlexiblePrice(
     return { price_cents: null, purchasable: false, reason: "quote_input_invalid", config_version: config.version, breakdown: null };
   }
   const distinctPacks = [...new Set(input.data_packs)];
+  // Tier pack eligibility (four-tier定版): free has no data
+  // interface, entry chooses exactly one data source, medium/
+  // advanced buy packs selectively. This gate lived only in the
+  // auto-tier wrapper, so a direct quote consumer got a priced
+  // quote for an ineligible combination. Fail closed here, the
+  // single quote source; the wrapper's own reasons are unchanged
+  // (it checks before quoting). Distinct packs count — a repeat
+  // of the chosen source is still one source.
+  if (input.tier === "free" && distinctPacks.length > 0) {
+    return { price_cents: null, purchasable: false, reason: "free_tier_no_data_packs", config_version: config.version, breakdown: null };
+  }
+  if (input.tier === "entry" && distinctPacks.length > 1) {
+    return { price_cents: null, purchasable: false, reason: "entry_one_data_source_only", config_version: config.version, breakdown: null };
+  }
   const tierCents = config.tier_monthly_cents[input.tier];
   const monthsPaid = config.term_months_paid[input.term];
   const coeff = ownKey(config.region_coefficient, input.region_tier)

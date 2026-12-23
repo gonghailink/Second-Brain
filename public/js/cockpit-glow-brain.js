@@ -4,7 +4,7 @@
 // payload rejected whole; reduced-motion static; hidden pause.
 (function () {
   "use strict";
-  function holoVar(name){return getComputedStyle(document.documentElement).getPropertyValue(name).trim();}
+  function holoVar(name){try{return getComputedStyle(document.documentElement).getPropertyValue(name).trim();}catch(e){return "";}}
   function valid(p) {
     return p && p.ok === true && p.price === null &&
       p.center && p.center.kind === "glowing_brain" && p.center.earth === false &&

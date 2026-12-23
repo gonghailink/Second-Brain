@@ -5,7 +5,7 @@
 // prefers-reduced-motion = instant badge. price=null.
 (function () {
   "use strict";
-  function holoVar(name){return getComputedStyle(document.documentElement).getPropertyValue(name).trim();}
+  function holoVar(name){try{return getComputedStyle(document.documentElement).getPropertyValue(name).trim();}catch(e){return "";}}
   function validCeremony(r) {
     return !!r && r.ok === true && r.price === null && r.purchasable === false &&
       r.skip_allowed === true && typeof r.motion_enabled === "boolean" &&

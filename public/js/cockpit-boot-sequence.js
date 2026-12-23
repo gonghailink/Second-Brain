@@ -50,10 +50,10 @@
     overlay.style.cssText = "position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;" +
       "align-items:center;justify-content:center;gap:10px;pointer-events:none;" +
       "background:radial-gradient(ellipse at center,rgba(2,12,20,.55),rgba(2,12,20,.88));" +
-      "font-family:ui-monospace,Menlo,monospace;color:#a5f3fc;";
+      "font-family:ui-monospace,Menlo,monospace;color:var(--holo-cyan-pale);";
     var title = doc.createElement("div");
     title.textContent = "NEXUS PRIME // SYSTEMS CHECK";
-    title.style.cssText = "letter-spacing:.34em;font-size:13px;color:#22d3ee;text-shadow:0 0 18px #22d3ee;";
+    title.style.cssText = "letter-spacing:.34em;font-size:13px;color:var(--holo-cyan);text-shadow:0 0 18px var(--holo-cyan);";
     overlay.appendChild(title);
     var list = doc.createElement("div");
     list.style.cssText = "min-width:min(420px,86vw);font-size:13px;line-height:1.9;";
@@ -61,18 +61,18 @@
     var barWrap = doc.createElement("div");
     barWrap.style.cssText = "width:min(420px,86vw);height:4px;background:rgba(34,211,238,.18);border-radius:2px;overflow:hidden;";
     var bar = doc.createElement("div");
-    bar.style.cssText = "height:100%;width:0;background:linear-gradient(90deg,#22d3ee,#fbbf24);transition:width .25s ease;";
+    bar.style.cssText = "height:100%;width:0;background:linear-gradient(90deg,var(--holo-cyan),var(--holo-gold));transition:width .25s ease;";
     barWrap.appendChild(bar);
     overlay.appendChild(barWrap);
     var greet = doc.createElement("div");
-    greet.style.cssText = "letter-spacing:.18em;font-size:14px;color:#fde68a;min-height:1.4em;text-shadow:0 0 16px #f59e0b;";
+    greet.style.cssText = "letter-spacing:.18em;font-size:14px;color:var(--holo-gold-pale);min-height:1.4em;text-shadow:0 0 16px var(--holo-amber);";
     overlay.appendChild(greet);
     var skip = doc.createElement("button");
     skip.type = "button";
     skip.textContent = "Skip";
     skip.style.cssText = "pointer-events:auto;min-width:44px;min-height:44px;padding:0 18px;" +
       "background:transparent;border:1px solid rgba(34,211,238,.55);border-radius:999px;" +
-      "color:#a5f3fc;letter-spacing:.2em;cursor:pointer;";
+      "color:var(--holo-cyan-pale);letter-spacing:.2em;cursor:pointer;";
     overlay.appendChild(skip);
     if (getComputedStyle(room).position === "static") room.style.position = "relative";
     room.appendChild(overlay);
@@ -93,7 +93,7 @@
         "text-shadow:0 0 10px rgba(34,211,238,.8);";
       var name = doc.createElement("span");
       var status = doc.createElement("span");
-      status.style.color = "#6ee7b7";
+      status.style.color = "var(--holo-mint)";
       row.appendChild(name); row.appendChild(status);
       list.appendChild(row);
       var text = "> " + line.label_en;

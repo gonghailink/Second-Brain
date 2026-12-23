@@ -1923,6 +1923,12 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
       cockpit_neural_signal: async (...args: unknown[]) => {
         ctxOf(args);
         return planCockpitNeuralSignal({
+          density: (str(args[0], 16) || "luxury") as never,
+          motion: args[1] as never,
+          reducedMotion: args[2] as never,
+        });
+      },
+
       // Bloom glow layer (Bloom辉光层): bright-pass +
       // mip blur pyramid additive over glowing brain.
       // price=null.

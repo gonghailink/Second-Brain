@@ -11,7 +11,7 @@
 // price=null prototype, not deployed.
 (function () {
   "use strict";
-  function holoVar(name){var d={"--holo-cyan-pale":"#a5f3fc","--holo-slate-pale":"#e2e8f0"};try{return getComputedStyle(document.documentElement).getPropertyValue(name).trim()||d[name]||"";}catch(e){return d[name]||"";}}
+  function holoVar(name){try{return getComputedStyle(document.documentElement).getPropertyValue(name).trim();}catch(e){return "";}}
   var KINDS = ["starfield", "deep-space", "hologram-brain",
     "knowledge-starmap", "luxury-frame"];
   var LABELS = {

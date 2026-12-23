@@ -6,7 +6,7 @@
 // price=null prototype, not deployed.
 (function () {
   "use strict";
-  function holoVar(name){return getComputedStyle(document.documentElement).getPropertyValue(name).trim();}
+  function holoVar(name){try{return getComputedStyle(document.documentElement).getPropertyValue(name).trim();}catch(e){return "";}}
   function validBackdrop(r) {
     if (!r || r.ok !== true || r.price !== null || r.purchasable !== false) return false;
     if (r.layer !== 1 || r.target_id !== "cockpit-control-room") return false;

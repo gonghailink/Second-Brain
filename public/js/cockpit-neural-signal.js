@@ -4,6 +4,7 @@
 // payload rejected whole; reduced-motion static; hidden pause.
 (function () {
   "use strict";
+  function holoVar(name){try{return getComputedStyle(document.documentElement).getPropertyValue(name).trim();}catch(e){return "";}}
   function valid(p) {
     return p && p.ok === true && p.price === null &&
       p.kind === "neural_signal_chain" &&
@@ -70,7 +71,7 @@
           ctx.lineTo(a.x + (b.x - a.x) * Math.min(cross, 1), a.y + (b.y - a.y) * Math.min(cross, 1));
           ctx.stroke();
           if (cross <= 1) { // signal head
-            ctx.fillStyle = "#ffffff";
+            ctx.fillStyle = holoVar("--holo-white");
             ctx.beginPath();
             ctx.arc(a.x + (b.x - a.x) * cross, a.y + (b.y - a.y) * cross, 2.6, 0, Math.PI * 2);
             ctx.fill();

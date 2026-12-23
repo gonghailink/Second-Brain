@@ -5,7 +5,7 @@
 // reduced-motion = static frame. price=null, not deployed.
 (function () {
   "use strict";
-  function holoVar(name){return getComputedStyle(document.documentElement).getPropertyValue(name).trim();}
+  function holoVar(name){try{return getComputedStyle(document.documentElement).getPropertyValue(name).trim();}catch(e){return "";}}
   function inBox(p) { return p && p.x >= 0 && p.x <= 1 && p.y >= 0 && p.y <= 1; }
   function validFrame(r) {
     return !!r && r.ok === true && r.price === null && r.purchasable === false &&

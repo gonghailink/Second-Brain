@@ -6,7 +6,7 @@
 // price=null prototype, not deployed.
 (function () {
   "use strict";
-  function holoVar(name){return getComputedStyle(document.documentElement).getPropertyValue(name).trim();}
+  function holoVar(name){try{return getComputedStyle(document.documentElement).getPropertyValue(name).trim();}catch(e){return "";}}
   function validEmptyNebula(r) {
     if (!r || r.ok !== true || r.price !== null || r.purchasable !== false)
       return false;

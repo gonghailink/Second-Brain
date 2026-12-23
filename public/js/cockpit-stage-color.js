@@ -7,7 +7,7 @@
 // price=null, not deployed.
 (function () {
   "use strict";
-  function holoVar(name){return getComputedStyle(document.documentElement).getPropertyValue(name).trim();}
+  function holoVar(name){try{return getComputedStyle(document.documentElement).getPropertyValue(name).trim();}catch(e){return "";}}
   function expected() { return { standby: holoVar("--holo-cyan"), listening: holoVar("--holo-cyan-pale"), thinking: holoVar("--holo-amber"), speaking: holoVar("--holo-gold"), alert: holoVar("--holo-alert") }; }
   function validStageColor(r) {
     if (!r || r.ok !== true || r.price !== null || r.purchasable !== false) return false;

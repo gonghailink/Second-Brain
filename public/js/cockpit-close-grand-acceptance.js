@@ -36,9 +36,10 @@
     if(!Array.isArray(r.checks)||r.checks.length<17||r.checks.some(function(c){return !c||c.pass!==true;}))throw new Error("bad_cockpit_close_grand_acceptance_response");
     return r;
   }
+  var CHECK_ZH={close_total_pass:"收尾总核",membership_close_pass:"会员收尾核",membership_cockpit_check_aligned:"会员驾驶舱核查对齐",all_development_acceptance_pass:"全部开发验收核",mothership_total_pass:"母舰验收总核",revenue_renewal_ledger_accepted:"收入续费逐月验收",revenue_same_ledger_monthly:"收入同账逐月",capacity_pool_unified_direct:"统一容量池直核",capacity_pool_admission_headroom_direct:"容量准入余量直核",capacity_pool_admission_boundary_direct:"容量准入边界直核",capacity_pool_admission_blockers_direct:"容量准入阻断直核",capacity_pool_admission_guidance_direct:"容量排队指引直核",pending_cross_face_consistent:"待办跨面一致",stage_before_deploy:"部署前阶段",no_face_claims_deployed_or_purchasable:"无面冒充已部署可购",price_null_sellable_zero:"价格待定不可售"};
   function renderCockpitCloseGrandAcceptance(r){
     validateCockpitCloseGrandAcceptance(r);
-    var rows=r.checks.map(function(c){return "<li>"+esc(c.name)+" · 过</li>";}).join("");
+    var rows=r.checks.map(function(c){return "<li>"+esc(CHECK_ZH[c.name]||"未知核查")+" · 过</li>";}).join("");
     return '<div class="cockpit-close-grand-acceptance"><h3>收尾大总核</h3><p>当前阶段 驾驶舱UI+公共会员收尾 · 全部开发完后再部署 · 会员运营 '+esc(r.summary.membership_ops_wired)+'/'+esc(r.summary.membership_ops_total)+' · 驾驶舱UI '+esc(r.summary.cockpit_ui_wired)+'/'+esc(r.summary.cockpit_ui_total)+' · 待掌舵人 4 件（部署/定价/付费/通话）· 未部署, 价格待定</p><ul>'+rows+"</ul></div>";
   }
   async function callCockpitCloseGrandAcceptance(fetchFn){
@@ -62,7 +63,7 @@
       if(msgEl)msgEl.textContent=zhError(e);
     });
   }
-  var api={validateCockpitCloseGrandAcceptance:validateCockpitCloseGrandAcceptance,renderCockpitCloseGrandAcceptance:renderCockpitCloseGrandAcceptance,callCockpitCloseGrandAcceptance:callCockpitCloseGrandAcceptance,mount:mount,zhError:zhError};
+  var api={validateCockpitCloseGrandAcceptance:validateCockpitCloseGrandAcceptance,renderCockpitCloseGrandAcceptance:renderCockpitCloseGrandAcceptance,callCockpitCloseGrandAcceptance:callCockpitCloseGrandAcceptance,mount:mount,zhError:zhError,CHECK_ZH:CHECK_ZH};
   if(typeof module!=="undefined"&&module.exports)module.exports=api;
   if(typeof window!=="undefined"){
     window.CockpitCloseGrandAcceptance=api;

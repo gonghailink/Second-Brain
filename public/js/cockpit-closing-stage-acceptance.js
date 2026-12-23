@@ -37,9 +37,10 @@
     if(!Array.isArray(r.checks)||r.checks.length<7||r.checks.some(function(c){return !c||c.pass!==true;}))throw new Error("bad_cockpit_closing_stage_acceptance_response");
     return r;
   }
+  var CHECK_ZH={mothership_close_pass:"母舰收尾核",cockpit_membership_final_aligned:"驾驶舱会员总验收对齐",deploy_total_not_ready_honest:"部署总核未就绪诚实",stage_order_closing_before_deploy:"收尾阶段在部署前",pending_reserved_exact:"保留待办精确",no_face_claims_deployed_or_purchasable:"无面冒充已部署可购",price_null_sellable_zero:"价格待定不可售"};
   function renderCockpitClosingStageAcceptance(r){
     validateCockpitClosingStageAcceptance(r);
-    var rows=r.checks.map(function(c){return "<li>"+esc(c.name)+" · 过</li>";}).join("");
+    var rows=r.checks.map(function(c){return "<li>"+esc(CHECK_ZH[c.name]||"未知核查")+" · 过</li>";}).join("");
     return '<div class="cockpit-closing-stage-acceptance"><h3>收尾阶段验收</h3><p>当前阶段 驾驶舱UI+公共会员收尾 · 全部开发完后再部署 · 已收尾 '+esc(r.settled_count)+' 件 · 待掌舵人 '+esc(r.pending_count)+' 件（部署/定价/付费/通话）· 未部署, 价格待定</p><ul>'+rows+"</ul></div>";
   }
   async function callCockpitClosingStageAcceptance(fetchFn){
@@ -63,7 +64,7 @@
       if(msgEl)msgEl.textContent=zhError(e);
     });
   }
-  var api={validateCockpitClosingStageAcceptance:validateCockpitClosingStageAcceptance,renderCockpitClosingStageAcceptance:renderCockpitClosingStageAcceptance,callCockpitClosingStageAcceptance:callCockpitClosingStageAcceptance,mount:mount,zhError:zhError};
+  var api={validateCockpitClosingStageAcceptance:validateCockpitClosingStageAcceptance,renderCockpitClosingStageAcceptance:renderCockpitClosingStageAcceptance,callCockpitClosingStageAcceptance:callCockpitClosingStageAcceptance,mount:mount,zhError:zhError,CHECK_ZH:CHECK_ZH};
   if(typeof module!=="undefined"&&module.exports)module.exports=api;
   if(typeof window!=="undefined"){
     window.CockpitClosingStageAcceptance=api;

@@ -36,9 +36,10 @@
     if(!r.checks.some(function(c){return c.name==="package_close_aligned"&&c.pass===true;}))throw new Error("bad_all_development_close_response");
     return r;
   }
+  var CHECK_ZH={mothership_close_pass:"母舰收尾核",cockpit_membership_final_aligned:"驾驶舱会员总验收对齐",package_total_aligned:"套餐总核对齐",package_close_aligned:"套餐收尾对齐",deploy_total_honest_not_ready:"部署总核诚实未就绪",pending_reserved_only:"待办只剩保留项",deploy_after_all_dev_only:"全部开发完才部署",no_face_claims_deployed_or_purchasable:"无面冒充已部署可购",price_null_sellable_zero:"价格待定不可售"};
   function renderAllDevelopmentClose(r){
     validateAllDevelopmentClose(r);
-    var rows=r.checks.map(function(c){return "<li>"+esc(c.name)+" · 过</li>";}).join("");
+    var rows=r.checks.map(function(c){return "<li>"+esc(CHECK_ZH[c.name]||"未知核查")+" · 过</li>";}).join("");
     return '<div class="all-development-close"><h3>全部开发收尾核查</h3><p>记录 '+esc(r.record_date)+' · 已收尾 '+esc(r.settled_count)+' 件 · 全部开发完才部署 · 待掌舵人 '+esc(r.pending_count)+' 件（部署/定价/付费/通话）· 未部署, 价格待定</p><ul>'+rows+"</ul></div>";
   }
   async function callAllDevelopmentClose(fetchFn){
@@ -62,7 +63,7 @@
       if(msgEl)msgEl.textContent=zhError(e);
     });
   }
-  var api={validateAllDevelopmentClose:validateAllDevelopmentClose,renderAllDevelopmentClose:renderAllDevelopmentClose,callAllDevelopmentClose:callAllDevelopmentClose,mount:mount,zhError:zhError};
+  var api={validateAllDevelopmentClose:validateAllDevelopmentClose,renderAllDevelopmentClose:renderAllDevelopmentClose,callAllDevelopmentClose:callAllDevelopmentClose,mount:mount,zhError:zhError,CHECK_ZH:CHECK_ZH};
   if(typeof module!=="undefined"&&module.exports)module.exports=api;
   if(typeof window!=="undefined"){
     window.AllDevelopmentClose=api;

@@ -34,9 +34,10 @@
     if(!Array.isArray(r.checks)||r.checks.length<16||r.checks.some(function(c){return !c||c.pass!==true;}))throw new Error("bad_membership_close_response");
     return r;
   }
+  var CHECK_ZH={package_final_aligned:"套餐定版验收对齐",copy_final_aligned:"文案定版对齐",revenue_ledger_accepted:"收入账本验收",progress_acceptance_aligned:"进展验收对齐",pending_agree_all_faces:"各面待办一致",no_face_claims_purchasable_or_deployed:"无面冒充可购已部署",package_close_aligned:"套餐收尾对齐",revenue_six_faces_accepted:"收入六面验收",newer_faces_pending_honest:"新面待办诚实",membership_ops_wired:"会员操作接线",revenue_monthly_ledgers_accepted:"收入逐月账本验收",revenue_monthly_rows_reverified:"收入逐行复核",revenue_monthly_allocation_from_final_row:"收入分配末行派生",revenue_monthly_allocation_buckets_reverified:"收入分配桶复核",revenue_monthly_allocation_shares_reverified:"收入分配份额复核",price_null_sellable_zero:"价格待定不可售"};
   function renderMembershipClose(r){
     validateMembershipClose(r);
-    var rows=r.checks.map(function(c){return "<li>"+esc(c.name)+" · 过</li>";}).join("");
+    var rows=r.checks.map(function(c){return "<li>"+esc(CHECK_ZH[c.name]||"未知核查")+" · 过</li>";}).join("");
     return '<div class="membership-close"><h3>会员收尾总核</h3><p>记录 '+esc(r.record_date)+' · 套餐/文案/收入/进展/运营接线七面一判定 · 待掌舵人定价/付费/部署 · 未部署, 价格待定</p><ul>'+rows+"</ul></div>";
   }
   async function callMembershipClose(fetchFn){
@@ -60,7 +61,7 @@
       if(msgEl)msgEl.textContent=zhError(e);
     });
   }
-  var api={validateMembershipClose:validateMembershipClose,renderMembershipClose:renderMembershipClose,callMembershipClose:callMembershipClose,mount:mount,zhError:zhError};
+  var api={validateMembershipClose:validateMembershipClose,renderMembershipClose:renderMembershipClose,callMembershipClose:callMembershipClose,mount:mount,zhError:zhError,CHECK_ZH:CHECK_ZH};
   if(typeof module!=="undefined"&&module.exports)module.exports=api;
   if(typeof window!=="undefined"){
     window.MembershipClose=api;

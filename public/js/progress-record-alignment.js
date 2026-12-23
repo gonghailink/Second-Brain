@@ -33,9 +33,10 @@
     if(!Array.isArray(r.checks)||r.checks.length<8||r.checks.some(function(c){return !c||c.pass!==true;}))throw new Error("bad_progress_record_alignment_response");
     return r;
   }
+  var CHECK_ZH={record_aligned:"记录对齐",final_acceptance_pending_matches:"总验收待办一致",current_stage_matches_deploy_order:"当前阶段与部署序一致",deployment_pending_matches_rollback:"部署待办与回滚一致",income_pending_matches_order:"收入待办与顺序一致",organs_semantics_declared:"器官语义声明",record_fresh:"记录新鲜",price_null_not_deployed:"价格待定未部署"};
   function renderProgressRecordAlignment(r){
     validateProgressRecordAlignment(r);
-    var rows=r.checks.map(function(c){return "<li>"+esc(c.name)+" · 过</li>";}).join("");
+    var rows=r.checks.map(function(c){return "<li>"+esc(CHECK_ZH[c.name]||"未知核查")+" · 过</li>";}).join("");
     return '<div class="progress-record-alignment"><h3>进展记录对齐核查</h3><p>记录 '+esc(r.record_date)+' · 当前驾驶舱UI+公共会员收尾 · 与最终验收/部署顺序/回滚面对齐 · 未部署, 价格待定</p><ul>'+rows+"</ul></div>";
   }
   async function callProgressRecordAlignment(fetchFn){
@@ -59,7 +60,7 @@
       if(msgEl)msgEl.textContent=zhError(e);
     });
   }
-  var api={validateProgressRecordAlignment:validateProgressRecordAlignment,renderProgressRecordAlignment:renderProgressRecordAlignment,callProgressRecordAlignment:callProgressRecordAlignment,mount:mount,zhError:zhError};
+  var api={validateProgressRecordAlignment:validateProgressRecordAlignment,renderProgressRecordAlignment:renderProgressRecordAlignment,callProgressRecordAlignment:callProgressRecordAlignment,mount:mount,zhError:zhError,CHECK_ZH:CHECK_ZH};
   if(typeof module!=="undefined"&&module.exports)module.exports=api;
   if(typeof window!=="undefined"){
     window.ProgressRecordAlignment=api;

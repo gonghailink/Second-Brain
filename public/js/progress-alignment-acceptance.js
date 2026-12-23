@@ -37,9 +37,10 @@
     if(!Array.isArray(r.transition_criteria)||r.transition_criteria.length<4)throw new Error("bad_progress_alignment_acceptance_response");
     return r;
   }
+  var CHECK_ZH={alignment_aligned_fresh:"对齐新鲜",checklist_honest_blockers:"清单阻断诚实",probe_contract_not_executed:"探针契约未执行",final_pending_reserved:"总验收保留待办",stage_transition_criteria_listed:"阶段转换条件列明",no_skip_to_deployment_or_income:"不跳部署收入",price_null_not_deployed:"价格待定未部署"};
   function renderProgressAlignmentAcceptance(r){
     validateProgressAlignmentAcceptance(r);
-    var rows=r.checks.map(function(c){return "<li>"+esc(c.name)+" · 过</li>";}).join("");
+    var rows=r.checks.map(function(c){return "<li>"+esc(CHECK_ZH[c.name]||"未知核查")+" · 过</li>";}).join("");
     var crit=r.transition_criteria.map(function(s){return "<li>"+esc(s)+"</li>";}).join("");
     return '<div class="progress-alignment-acceptance"><h3>进展对齐验收</h3><p>记录 '+esc(r.record_date)+' · 当前驾驶舱UI+公共会员收尾 · 对齐验收过 · 未部署, 价格待定, 部署/定价/付费/通话待掌舵人</p><ul>'+rows+"</ul><p>进部署阶段条件</p><ul>"+crit+"</ul></div>";
   }
@@ -64,7 +65,7 @@
       if(msgEl)msgEl.textContent=zhError(e);
     });
   }
-  var api={validateProgressAlignmentAcceptance:validateProgressAlignmentAcceptance,renderProgressAlignmentAcceptance:renderProgressAlignmentAcceptance,callProgressAlignmentAcceptance:callProgressAlignmentAcceptance,mount:mount,zhError:zhError};
+  var api={validateProgressAlignmentAcceptance:validateProgressAlignmentAcceptance,renderProgressAlignmentAcceptance:renderProgressAlignmentAcceptance,callProgressAlignmentAcceptance:callProgressAlignmentAcceptance,mount:mount,zhError:zhError,CHECK_ZH:CHECK_ZH};
   if(typeof module!=="undefined"&&module.exports)module.exports=api;
   if(typeof window!=="undefined"){
     window.ProgressAlignmentAcceptance=api;

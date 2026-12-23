@@ -35,9 +35,10 @@
     if(!Array.isArray(r.checks)||r.checks.length<7||r.checks.some(function(c){return !c||c.pass!==true;}))throw new Error("bad_cockpit_acceptance_close_response");
     return r;
   }
+  var CHECK_ZH={final_acceptance_aligned:"驾驶舱总验收对齐",finish_record_aligned:"收尾记录对齐",progress_acceptance_pass:"进展验收核",deploy_not_ready_honest:"部署未就绪诚实",pending_agree_all_faces:"各面待办一致",no_face_claims_deployed_or_purchasable:"无面冒充已部署可购",price_null_not_deployed:"价格待定未部署"};
   function renderCockpitAcceptanceClose(r){
     validateCockpitAcceptanceClose(r);
-    var rows=r.checks.map(function(c){return "<li>"+esc(c.name)+" · 过</li>";}).join("");
+    var rows=r.checks.map(function(c){return "<li>"+esc(CHECK_ZH[c.name]||"未知核查")+" · 过</li>";}).join("");
     return '<div class="cockpit-acceptance-close"><h3>驾驶舱验收收尾</h3><p>记录 '+esc(r.record_date)+' · 已收尾 '+esc(r.settled_count)+' 件 · 待掌舵人 '+esc(r.pending_count)+' 件（部署/定价/付费/通话）· 收尾总核过 · 未部署, 价格待定</p><ul>'+rows+"</ul></div>";
   }
   async function callCockpitAcceptanceClose(fetchFn){
@@ -61,7 +62,7 @@
       if(msgEl)msgEl.textContent=zhError(e);
     });
   }
-  var api={validateCockpitAcceptanceClose:validateCockpitAcceptanceClose,renderCockpitAcceptanceClose:renderCockpitAcceptanceClose,callCockpitAcceptanceClose:callCockpitAcceptanceClose,mount:mount,zhError:zhError};
+  var api={validateCockpitAcceptanceClose:validateCockpitAcceptanceClose,renderCockpitAcceptanceClose:renderCockpitAcceptanceClose,callCockpitAcceptanceClose:callCockpitAcceptanceClose,mount:mount,zhError:zhError,CHECK_ZH:CHECK_ZH};
   if(typeof module!=="undefined"&&module.exports)module.exports=api;
   if(typeof window!=="undefined"){
     window.CockpitAcceptanceClose=api;

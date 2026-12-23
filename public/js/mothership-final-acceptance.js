@@ -35,9 +35,10 @@
     if(!Array.isArray(r.checks)||r.checks.length<9||r.checks.some(function(c){return !c||c.pass!==true;}))throw new Error("bad_mothership_final_acceptance_response");
     return r;
   }
+  var CHECK_ZH={mothership_close_pass:"母舰收尾核",income_allocation_accepted:"收入分配验收",package_copy_aligned:"套餐文案对齐",progress_record_aligned:"进展记录对齐",revenue_same_ledger_monthly:"收入同账逐月",pending_reserved_only:"待办只剩保留项",deploy_not_ready_honest:"部署未就绪诚实",no_face_claims_deployed_or_purchasable:"无面冒充已部署可购",price_null_sellable_zero:"价格待定不可售"};
   function renderMothershipFinalAcceptance(r){
     validateMothershipFinalAcceptance(r);
-    var rows=r.checks.map(function(c){return "<li>"+esc(c.name)+" · 过</li>";}).join("");
+    var rows=r.checks.map(function(c){return "<li>"+esc(CHECK_ZH[c.name]||"未知核查")+" · 过</li>";}).join("");
     return '<div class="mothership-final-acceptance"><h3>母舰总验收</h3><p>记录 '+esc(r.record_date)+' · 已收尾 '+esc(r.settled_count)+' 件 · 待掌舵人 '+esc(r.pending_count)+' 件（部署/定价/付费/通话）· 总验收过 · 未部署, 价格待定</p><ul>'+rows+"</ul></div>";
   }
   async function callMothershipFinalAcceptance(fetchFn){
@@ -61,7 +62,7 @@
       if(msgEl)msgEl.textContent=zhError(e);
     });
   }
-  var api={validateMothershipFinalAcceptance:validateMothershipFinalAcceptance,renderMothershipFinalAcceptance:renderMothershipFinalAcceptance,callMothershipFinalAcceptance:callMothershipFinalAcceptance,mount:mount,zhError:zhError};
+  var api={validateMothershipFinalAcceptance:validateMothershipFinalAcceptance,renderMothershipFinalAcceptance:renderMothershipFinalAcceptance,callMothershipFinalAcceptance:callMothershipFinalAcceptance,mount:mount,zhError:zhError,CHECK_ZH:CHECK_ZH};
   if(typeof module!=="undefined"&&module.exports)module.exports=api;
   if(typeof window!=="undefined"){
     window.MothershipFinalAcceptance=api;

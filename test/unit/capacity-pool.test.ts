@@ -544,3 +544,32 @@ describe("capacity pool warn excess severity share (price=null)", () => {
     expect(ok.warn_worst_excess_share).toBe(0);
   });
 });
+describe("capacity pool warn remaining legs + closest (price=null)", () => {
+  it("past share, remaining legs, headroom share, closest leg named", () => {
+    const r = meterCapacityPool({
+      repos: Array.from({ length: 600 }, () => ({ tier: "free", usedBytes: 0 })),
+      opsUsedToday: 400, poolWarnRatio: 0.5,
+    }) as any;
+    expect(r.warn_legs_past_share).toBeCloseTo(1 / 3, 12);
+    expect(r.warn_legs_remaining).toEqual(["pool", "ops"]);
+    expect(r.warn_legs_remaining_count).toBe(2);
+    expect(r.warn_headroom_share).toEqual({ pool: 0.5, ops: 0.1, repos: 0 });
+    expect(r.warn_closest_leg).toBe("ops");
+    expect(r.warn_closest_headroom_share).toBe(0.1);
+    const full = meterCapacityPool({
+      repos: Array.from({ length: 1000 }, () => ({ tier: "free", usedBytes: 100000 })),
+      opsUsedToday: 1000,
+    }) as any;
+    expect(full.warn_legs_past_share).toBe(1);
+    expect(full.warn_legs_remaining).toEqual([]);
+    expect(full.warn_legs_remaining_count).toBe(0);
+    expect(full.warn_closest_leg).toBeNull();
+    expect(full.warn_closest_headroom_share).toBeNull();
+    const ok = meterCapacityPool({ repos: [], opsUsedToday: 0 }) as any;
+    expect(ok.warn_legs_past_share).toBe(0);
+    expect(ok.warn_legs_remaining).toEqual(["pool", "ops", "repos"]);
+    expect(ok.warn_headroom_share).toEqual({ pool: 0.8, ops: 0.8, repos: 0.8 });
+    expect(ok.warn_closest_leg).toBe("pool");
+    expect(ok.warn_closest_headroom_share).toBe(0.8);
+  });
+});

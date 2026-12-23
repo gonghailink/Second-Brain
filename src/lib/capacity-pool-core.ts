@@ -510,6 +510,53 @@ export function meterCapacityPool(input: {
       Math.max(ops - Math.ceil(poolFreeOpsPerDay * poolWarnRatio), 0) / poolFreeOpsPerDay,
       Math.max(repoCount - Math.ceil(poolMaxRepos * poolWarnRatio), 0) / poolMaxRepos,
     ),
+    // Past legs named, but remaining legs / past share /
+    // headroom share / closest-to-warn leg were invisible:
+    // 1 past leg reads same whether other legs sit at 10% or
+    // 79% of budget. Remaining in pool/ops/repos order;
+    // closest = smallest headroom share among remaining
+    // (tie same order), null when all past, never fake 0.
+    warn_legs_past_share:
+      ((used >= Math.ceil(poolFreeBytes * poolWarnRatio) ? 1 : 0) +
+       (ops >= Math.ceil(poolFreeOpsPerDay * poolWarnRatio) ? 1 : 0) +
+       (repoCount >= Math.ceil(poolMaxRepos * poolWarnRatio) ? 1 : 0)) / 3,
+    warn_legs_remaining: [
+      ...(used < Math.ceil(poolFreeBytes * poolWarnRatio) ? ["pool"] : []),
+      ...(ops < Math.ceil(poolFreeOpsPerDay * poolWarnRatio) ? ["ops"] : []),
+      ...(repoCount < Math.ceil(poolMaxRepos * poolWarnRatio) ? ["repos"] : []),
+    ],
+    warn_legs_remaining_count:
+      (used < Math.ceil(poolFreeBytes * poolWarnRatio) ? 1 : 0) +
+      (ops < Math.ceil(poolFreeOpsPerDay * poolWarnRatio) ? 1 : 0) +
+      (repoCount < Math.ceil(poolMaxRepos * poolWarnRatio) ? 1 : 0),
+    warn_headroom_share: {
+      pool: Math.max(Math.ceil(poolFreeBytes * poolWarnRatio) - used, 0) / poolFreeBytes,
+      ops: Math.max(Math.ceil(poolFreeOpsPerDay * poolWarnRatio) - ops, 0) / poolFreeOpsPerDay,
+      repos: Math.max(Math.ceil(poolMaxRepos * poolWarnRatio) - repoCount, 0) / poolMaxRepos,
+    },
+    warn_closest_leg: (() => {
+      const rem = ([
+        ["pool", Math.max(Math.ceil(poolFreeBytes * poolWarnRatio) - used, 0) / poolFreeBytes,
+          used < Math.ceil(poolFreeBytes * poolWarnRatio)],
+        ["ops", Math.max(Math.ceil(poolFreeOpsPerDay * poolWarnRatio) - ops, 0) / poolFreeOpsPerDay,
+          ops < Math.ceil(poolFreeOpsPerDay * poolWarnRatio)],
+        ["repos", Math.max(Math.ceil(poolMaxRepos * poolWarnRatio) - repoCount, 0) / poolMaxRepos,
+          repoCount < Math.ceil(poolMaxRepos * poolWarnRatio)],
+      ] as const).filter(([, , open]) => open);
+      return rem.length === 0 ? null
+        : rem.reduce((a, b) => (b[1] < a[1] ? b : a))[0];
+    })(),
+    warn_closest_headroom_share: (() => {
+      const rem = [
+        ...(used < Math.ceil(poolFreeBytes * poolWarnRatio)
+          ? [Math.max(Math.ceil(poolFreeBytes * poolWarnRatio) - used, 0) / poolFreeBytes] : []),
+        ...(ops < Math.ceil(poolFreeOpsPerDay * poolWarnRatio)
+          ? [Math.max(Math.ceil(poolFreeOpsPerDay * poolWarnRatio) - ops, 0) / poolFreeOpsPerDay] : []),
+        ...(repoCount < Math.ceil(poolMaxRepos * poolWarnRatio)
+          ? [Math.max(Math.ceil(poolMaxRepos * poolWarnRatio) - repoCount, 0) / poolMaxRepos] : []),
+      ];
+      return rem.length === 0 ? null : Math.min(...rem);
+    })(),
     state: overage > 0 ? "over_free_pool" : ratio >= poolWarnRatio ? "warn" : "ok",
     // New free repo only while the unified pool can actually hold
     // its quota and ops remain; otherwise queue, never overcommit.

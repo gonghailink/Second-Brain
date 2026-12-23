@@ -1099,3 +1099,25 @@ describe("capacity pool warn headroom wiring", () => {
     ]) expect(() => client.validateCapacityPool(bad)).toThrow();
   });
 });
+
+describe("capacity pool warn remaining wiring", () => {
+  it("renders remaining/closest; lies fail closed", () => {
+    const plan: any = meterCapacityPool({
+      repos: Array.from({ length: 600 }, () => ({ tier: "free", usedBytes: 0 })),
+      opsUsedToday: 400, poolWarnRatio: 0.5,
+    });
+    const html = client.renderCapacityPool(plan);
+    expect(html).toContain("未过预警线");
+    expect(html).toContain("空间、今日操作");
+    expect(html).toContain("已过1/3腿");
+    expect(html).toContain("最近预警今日操作");
+    for (const bad of [
+      { ...plan, warn_legs_past_share: 1 },
+      { ...plan, warn_legs_remaining: ["pool"] },
+      { ...plan, warn_legs_remaining_count: 3 },
+      { ...plan, warn_headroom_share: { pool: 0.5, ops: 0.2, repos: 0 } },
+      { ...plan, warn_closest_leg: "pool" },
+      { ...plan, warn_closest_headroom_share: 0.5 },
+    ]) expect(() => client.validateCapacityPool(bad)).toThrow();
+  });
+});

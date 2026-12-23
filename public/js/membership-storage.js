@@ -1,0 +1,113 @@
+// Cockpit membership storage capacity client (储存容量前端面).
+// Reads the mother-internal storage_quota face through the cockpit
+// UI call line (session cookie, same origin): free capacity is
+// deliberately small, upgrading membership expands it (掌舵人
+// 2026-12-23). price=null: upgrade is shown as 价格待定, never
+// purchasable. A malformed payload (non-null price, purchasable,
+// unknown tier, bad quota numbers) is refused whole — fail-closed,
+// no fake capacity. Used-bytes source (user Artifacts repo) is not
+// wired yet, so mount reports 0 and labels 用量待用户仓接线 rather
+// than inventing usage. No polling, no keys, read-only.
+(function () {
+  "use strict";
+  var TIER_ZH = { free: "免费档", expanded: "扩容档", admin: "管理员" };
+  function esc(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+  function fmtBytes(n) {
+    if (n == null) return "不限";
+    var v = Number(n);
+    if (!isFinite(v) || v < 0) return "未知";
+    if (v >= 1024 * 1024) return (v / (1024 * 1024)).toFixed(v % (1024 * 1024) ? 1 : 0) + " MB";
+    if (v >= 1024) return (v / 1024).toFixed(v % 1024 ? 1 : 0) + " KB";
+    return v + " B";
+  }
+  function validateQuota(r) {
+    if (!r || r.ok !== true || !TIER_ZH[r.tier]) throw new Error("bad_storage_quota_response");
+    if (r.price !== null || r.purchasable !== false) throw new Error("bad_storage_quota_response");
+    if (r.tier === "admin") {
+      if (r.quota_bytes !== null || r.over_quota !== false) throw new Error("bad_storage_quota_response");
+    } else {
+      if (!(r.quota_bytes > 0) || !(r.remaining_bytes >= 0) || typeof r.over_quota !== "boolean")
+        throw new Error("bad_storage_quota_response");
+    }
+    if (!(r.used_bytes >= 0)) throw new Error("bad_storage_quota_response");
+    return r;
+  }
+  async function callStorageQuota(fetchFn, usedBytes) {
+    var used = usedBytes == null ? 0 : usedBytes;
+    if (typeof used !== "number" || !isFinite(used) || used < 0)
+      throw new Error("invalid_used_bytes");
+    var res = await fetchFn("/cockpit/api/call", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        column: "membership-switch",
+        method: "storage_quota",
+        args: [Math.floor(used)],
+      }),
+    });
+    var j = await res.json();
+    if (!j.ok) throw new Error(j.reason || res.status);
+    return validateQuota(j.result);
+  }
+  function renderQuota(r) {
+    var pct =
+      r.quota_bytes && r.usage_ratio != null
+        ? Math.min(100, Math.max(0, Math.round(r.usage_ratio * 100)))
+        : 0;
+    var upgrade = r.upgrade_available
+      ? ' <span class="badge lock">升级会员扩容 · 价格待定</span>'
+      : "";
+    var over = r.over_quota ? ' <span class="badge lock">已超容量</span>' : "";
+    return (
+      '<div class="row"><span>储存容量 <span class="digest-note">' +
+      esc(TIER_ZH[r.tier]) +
+      "</span></span><span>" +
+      esc(fmtBytes(r.used_bytes)) +
+      " / " +
+      esc(fmtBytes(r.quota_bytes)) +
+      (r.remaining_bytes == null ? "" : " · 剩余 " + esc(fmtBytes(r.remaining_bytes))) +
+      over +
+      upgrade +
+      '</span></div><div class="storage-bar" role="progressbar" aria-valuenow="' +
+      pct +
+      '" aria-valuemin="0" aria-valuemax="100" style="height:6px;background:var(--border,#333);border-radius:3px;overflow:hidden"><div style="height:100%;width:' +
+      pct +
+      "%;background:" +
+      (r.over_quota ? "#e5484d" : "var(--accent,#4caf50)") +
+      '"></div></div>'
+    );
+  }
+  async function mount(el, msgEl, fetchFn) {
+    try {
+      var r = await callStorageQuota(fetchFn || fetch, 0);
+      el.innerHTML = renderQuota(r);
+      if (msgEl) msgEl.textContent = "用量待用户仓接线，容量档为会员真账判定。";
+      return r;
+    } catch (e) {
+      el.innerHTML =
+        '<div class="row"><span>储存容量加载失败（fail-closed）</span></div>';
+      if (msgEl) msgEl.textContent = "契约失败 fail-closed：" + e.message;
+      return null;
+    }
+  }
+  var api = {
+    callStorageQuota: callStorageQuota,
+    renderQuota: renderQuota,
+    validateQuota: validateQuota,
+    fmtBytes: fmtBytes,
+    mount: mount,
+  };
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  if (typeof window !== "undefined") window.MembershipStorage = api;
+  if (typeof document !== "undefined") {
+    var host = document.getElementById("cockpit-membership-storage");
+    if (host)
+      mount(host, document.getElementById("cockpit-membership-storage-msg"));
+  }
+})();

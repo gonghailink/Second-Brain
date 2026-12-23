@@ -261,3 +261,31 @@ describe("flexible pricing audit shape: canonical field / top-level / attributio
     expect(adminSetPrice(base, { actor_is_admin: true, actor: "owner", field: "region:developed", price_cents: 0.9, at: AT, reason: "定价", now: NOW }).ok).toBe(true);
   });
 });
+
+describe("flexible pricing audit shape: prototype-chain field keys", () => {
+  const NOW = "2026-12-23T16:30:00+08:00";
+  const AT = "2026-12-23T16:20:00+08:00";
+  it("pack/region prototype keys rejected at write, never produce broken audit", () => {
+    for (const field of ["pack:__proto__", "pack:constructor", "pack:prototype", "region:__proto__", "region:constructor", "region:toString", "region:hasOwnProperty"]) {
+      const r = adminSetPrice(defaultFlexiblePricing(), { actor_is_admin: true, actor: "owner", field, price_cents: 1000, at: AT, reason: "定价", now: NOW });
+      expect(r.ok).toBe(false);
+    }
+    // legit pack/region still pass and validate
+    const ok = adminSetPrice(defaultFlexiblePricing(), { actor_is_admin: true, actor: "owner", field: "pack:trade", price_cents: 1000, at: AT, reason: "定价", now: NOW });
+    expect(ok.ok).toBe(true);
+    if (ok.ok) expect(validateFlexiblePricingConfig(ok.config, NOW).ok).toBe(true);
+  });
+  it("stored audit with prototype field / quote with prototype pack fail-closed, price never NaN", () => {
+    const r = adminSetPrice(defaultFlexiblePricing(), { actor_is_admin: true, actor: "owner", field: "tier:medium", price_cents: 2500, at: AT, reason: "定价", now: NOW });
+    expect(r.ok).toBe(true); if (!r.ok) return;
+    for (const field of ["pack:__proto__", "region:constructor"]) {
+      const stored = { ...r.config, audit: [{ ...r.config.audit[0], field }] };
+      expect(validateFlexiblePricingConfig(stored, NOW).ok).toBe(false);
+    }
+    for (const pack of ["__proto__", "constructor", "toString"]) {
+      const q = quoteFlexiblePrice(r.config, { tier: "medium", term: "monthly", region_tier: "developed", data_packs: [pack], now: NOW });
+      expect(q.price_cents).toBeNull();
+      expect(q.reason).toBe("pack_price_pending");
+    }
+  });
+});

@@ -99,6 +99,13 @@ const canonicalFieldParts = (field: unknown): [string, string] | null => {
   return parts.length === 2 && parts[0].length > 0 && parts[1].length > 0
     ? [parts[0], parts[1]] : null;
 };
+// Prototype-chain keys are never legitimate field keys: pack:__proto__
+// assignment is a silent no-op (audit claims a price that was never
+// stored) and region:constructor/toString pass an `in` check via
+// Object.prototype, writing a function/object into audit old_value.
+const RESERVED_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+const ownKey = (obj: object, key: string) =>
+  Object.prototype.hasOwnProperty.call(obj, key);
 
 // Config integrity: a tampered/stale stored config must never quote.
 // version must equal audit length, audit seq continuous, sellable
@@ -178,9 +185,9 @@ export function validateFlexiblePricingConfig(
       replay.tier_monthly_cents[key as FlexTier] = value;
       return { old };
     }
-    if (kind === "pack" && /^[a-z0-9_-]+$/.test(key ?? "")) {
+    if (kind === "pack" && /^[a-z0-9_-]+$/.test(key ?? "") && !RESERVED_KEYS.has(key)) {
       if (value !== null && (!Number.isInteger(value) || value <= 0)) return null;
-      const old = replay.data_pack_monthly_cents[key] ?? null;
+      const old = ownKey(replay.data_pack_monthly_cents, key) ? replay.data_pack_monthly_cents[key] : null;
       replay.data_pack_monthly_cents[key] = value;
       return { old };
     }
@@ -192,7 +199,7 @@ export function validateFlexiblePricingConfig(
       replay.term_months_paid[term] = value;
       return { old };
     }
-    if (kind === "region" && key in replay.region_coefficient) {
+    if (kind === "region" && ownKey(replay.region_coefficient, key)) {
       if (value === null || !(value > 0) || value > 2) return null;
       const old = replay.region_coefficient[key];
       replay.region_coefficient[key] = value;
@@ -254,9 +261,9 @@ export function adminSetPrice(
     if (v !== null && (!Number.isInteger(v) || v <= 0)) return { ok: false, reason: "invalid_price" };
     old = next.tier_monthly_cents[key as FlexTier];
     next.tier_monthly_cents[key as FlexTier] = v;
-  } else if (kind === "pack" && /^[a-z0-9_-]+$/.test(key ?? "")) {
+  } else if (kind === "pack" && /^[a-z0-9_-]+$/.test(key ?? "") && !RESERVED_KEYS.has(key)) {
     if (v !== null && (!Number.isInteger(v) || v <= 0)) return { ok: false, reason: "invalid_price" };
-    old = next.data_pack_monthly_cents[key] ?? null;
+    old = ownKey(next.data_pack_monthly_cents, key) ? next.data_pack_monthly_cents[key] : null;
     next.data_pack_monthly_cents[key] = v;
   } else if (kind === "term" && key?.endsWith("_months_paid") && TERMS.includes(key.slice(0, -12))) {
     const term = key.slice(0, -12) as FlexTerm;
@@ -264,7 +271,7 @@ export function adminSetPrice(
     if (term === "monthly" && v !== 1) return { ok: false, reason: "monthly_fixed_one" };
     old = next.term_months_paid[term];
     next.term_months_paid[term] = v;
-  } else if (kind === "region" && key in next.region_coefficient) {
+  } else if (kind === "region" && ownKey(next.region_coefficient, key)) {
     if (v === null || !(v > 0) || v > 2) return { ok: false, reason: "invalid_coefficient" };
     old = next.region_coefficient[key];
     next.region_coefficient[key] = v;
@@ -295,11 +302,13 @@ export function quoteFlexiblePrice(
   const distinctPacks = [...new Set(input.data_packs)];
   const tierCents = config.tier_monthly_cents[input.tier];
   const monthsPaid = config.term_months_paid[input.term];
-  const coeff = config.region_coefficient[input.region_tier];
+  const coeff = ownKey(config.region_coefficient, input.region_tier)
+    ? config.region_coefficient[input.region_tier] : undefined;
   let packCents = 0;
   for (const p of distinctPacks) {
-    const pc = config.data_pack_monthly_cents[p];
-    if (pc === null || pc === undefined) {
+    const pc = ownKey(config.data_pack_monthly_cents, p)
+      ? config.data_pack_monthly_cents[p] : undefined;
+    if (typeof pc !== "number" || !Number.isFinite(pc)) {
       return { price_cents: null, purchasable: false, reason: "pack_price_pending", config_version: config.version, breakdown: null };
     }
     packCents += pc;

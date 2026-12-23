@@ -347,7 +347,7 @@ describe("the activity feed", () => {
 
   it("is wired into index.html and the switchTab reveal", () => {
     const html = readFileSync(resolve(ROOT, "public/index.html"), "utf8");
-    expect(html).toContain('<script src="js/activity.js"></script>');
+    expect(html).toContain('<script src="js/activity.js" defer></script>');
     expect(html).toContain('id="team-activity"');
     expect(html).toContain("loadMoreActivity(this)");
     const nav = readFileSync(resolve(ROOT, "public/js/nav.js"), "utf8");

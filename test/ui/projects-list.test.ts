@@ -24,7 +24,7 @@ describe("projects nav and markup", () => {
     expect(HTML).toMatch(/id="sb-tab-projects"[^>]*onclick="switchTab\('projects'\)"/);
     expect(HTML).toMatch(/id="tab-projects"[^>]*onclick="switchTab\('projects'\)"/);
     expect(HTML).toContain('id="screen-projects"');
-    expect(HTML).toContain('<script src="js/projects.js"></script>');
+    expect(HTML).toContain('<script src="js/projects.js" defer></script>');
   });
 
   it("switchTab('projects') shows the screen and loads the list", async () => {

@@ -27,8 +27,8 @@
     return zhText(m, "网络或服务异常，请稍后重试");
   }
   function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
-  var CHECK_ORDER=["final_acceptance_aligned","record_pending_matches_acceptance","package_record_aligned","settled_at_least_8","every_entry_dated_sourced","no_duplicate_keys","price_null_not_deployed"];
-  var CHECK_ZH={final_acceptance_aligned:"最终验收对齐",record_pending_matches_acceptance:"记录待办与验收一致",package_record_aligned:"套餐记录对齐",settled_at_least_8:"已收尾至少八件",every_entry_dated_sourced:"每条有日期有来源",no_duplicate_keys:"无重复键",price_null_not_deployed:"价格待定未部署"};
+  var CHECK_ORDER=["final_acceptance_aligned","record_pending_matches_acceptance","package_record_aligned","package_four_tiers_current","settled_at_least_8","every_entry_dated_sourced","no_duplicate_keys","price_null_not_deployed"];
+  var CHECK_ZH={final_acceptance_aligned:"最终验收对齐",record_pending_matches_acceptance:"记录待办与验收一致",package_record_aligned:"套餐记录对齐",package_four_tiers_current:"套餐四档现行",settled_at_least_8:"已收尾至少八件",every_entry_dated_sourced:"每条有日期有来源",no_duplicate_keys:"无重复键",price_null_not_deployed:"价格待定未部署"};
   function checkRows(r){return "<ul>"+r.checks.map(function(c){return "<li>"+esc(CHECK_ZH[c.name]||"未知核查")+" \u2713</li>";}).join("")+"</ul>";}
   function validateCockpitFinishRecord(r){
     if(!r||r.ok!==true||r.aligned!==true||r.price!==null||r.purchasable!==false||r.deployed!==false)throw new Error("bad_cockpit_finish_record_response");

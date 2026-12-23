@@ -4,12 +4,13 @@
 // development stages. Never claims deployed/sellable while
 // deployment+income stay reserved pending. price=null.
 import { planPackageRecord } from "./package-record-core";
+import { planPackageFinalAcceptance } from "./package-final-acceptance-core";
 
 const STAGES = [
   { key: "skeleton", label_zh: "骨架", status: "done", note_zh: "20栏目骨架全站" },
   { key: "organs", label_zh: "器官", status: "in_progress", note_zh: "20引擎上总线已部署, 器官继续长" },
   { key: "cockpit_ui", label_zh: "驾驶舱UI", status: "in_progress", note_zh: "20面板全接, 统一收尾进行中" },
-  { key: "public_membership", label_zh: "公共会员", status: "in_progress", note_zh: "三档套餐定版, 价格待掌舵人" },
+  { key: "public_membership", label_zh: "公共会员", status: "in_progress", note_zh: "四档套餐(免费/入门/中级/高级)定版, 价格灵活设置待定" },
   { key: "deployment", label_zh: "部署", status: "pending_reserved", note_zh: "UI+会员收尾后才部署" },
   { key: "income", label_zh: "开收入", status: "pending_reserved", note_zh: "付费接入掌舵人到时再接" },
 ] as const;
@@ -22,6 +23,7 @@ export function planDevelopmentProgress() {
     { name: "no_stage_skips_ahead", pass: STAGES.slice(4).every((s)=>s.status==="pending_reserved") },
     { name: "package_record_aligned", pass: rec.aligned && rec.price === null },
     { name: "deployment_pending_matches_record", pass: rec.entries.some((e)=>e.key==="deployment"&&e.status==="pending_reserved") },
+    { name: "package_four_tiers_current", pass: planPackageFinalAcceptance().tiers.length === 4 && STAGES[3].note_zh.includes("四档") && !STAGES.some((s)=>s.note_zh.includes("三档")) },
     { name: "every_stage_labelled", pass: STAGES.every((s)=>s.label_zh.length>0 && s.note_zh.length>0) },
   ];
   return {

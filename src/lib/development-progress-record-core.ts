@@ -10,11 +10,12 @@
 import type { UiBackends } from "./cockpit-ui-api-core";
 import { planCockpitFinishRecord } from "./cockpit-finish-record-core";
 import { planPackageRecord } from "./package-record-core";
+import { planPackageFinalAcceptance } from "./package-final-acceptance-core";
 
 const STAGES = [
   { key: "skeleton", order: 1, date: "2026-12-22", status: "done", summary_zh: "20栏目骨架全立, 接口+功能+权限先行", evidence: "docs/skeleton 20栏目" },
   { key: "organs", order: 2, date: "2026-12-22", status: "in_progress", summary_zh: "20引擎模块化整合总线已部署确认, 器官继续长", evidence: "gw /engines 掌舵人18:50确认" },
-  { key: "cockpit_ui_membership", order: 3, date: "2026-12-23", status: "in_progress", summary_zh: "驾驶舱20面板全接+套餐三档定版, UI与公共会员收尾中", evidence: "12:23里程碑+套餐13:06暂定" },
+  { key: "cockpit_ui_membership", order: 3, date: "2026-12-23", status: "in_progress", summary_zh: "驾驶舱20面板全接+套餐四档定版, UI与公共会员收尾中", evidence: "12:23里程碑+四档16:04定版CMD061" },
   { key: "deployment", order: 4, date: "2026-12-23", status: "pending_reserved", summary_zh: "UI+会员收尾后才部署, 等掌舵人点头", evidence: "掌舵人11:15-11:20顺序令" },
   { key: "income", order: 5, date: "2026-12-23", status: "pending_reserved", summary_zh: "部署后开收入, 价格未定付费未接", evidence: "掌舵人12:12先开发" },
 ] as const;
@@ -29,6 +30,7 @@ export function planDevelopmentProgressRecord(backends: UiBackends) {
     { name: "order_never_skips", pass: orderGuard && STAGES[3].status === "pending_reserved" && STAGES[4].status === "pending_reserved" },
     { name: "finish_record_aligned", pass: fin.aligned && fin.checks.every((c) => c.pass) },
     { name: "package_record_aligned", pass: pkg.aligned && pkg.checks.every((c) => c.pass) },
+    { name: "package_four_tiers_current", pass: planPackageFinalAcceptance().tiers.length === 4 && STAGES[2].summary_zh.includes("四档") && !STAGES.some((s)=>s.summary_zh.includes("三档")) },
     { name: "every_stage_dated_evidenced", pass: STAGES.every((s) => s.date.length === 10 && s.summary_zh.length > 0 && s.evidence.length > 0) },
     { name: "price_null_not_deployed", pass: fin.price === null && fin.purchasable === false && fin.deployed === false },
   ];

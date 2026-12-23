@@ -25,8 +25,8 @@
       return "数据异常，已拦截显示，请稍后重试";
     return zhText(m, "网络或服务异常，请稍后重试");
   }
-  var CHECK_ORDER=["five_stages_ordered","order_never_skips","finish_record_aligned","package_record_aligned","every_stage_dated_evidenced","price_null_not_deployed"];
-  var CHECK_ZH={five_stages_ordered:"五阶段顺序",order_never_skips:"顺序不跳步",finish_record_aligned:"收尾记录对齐",package_record_aligned:"套餐记录对齐",every_stage_dated_evidenced:"每阶段有日期证据",price_null_not_deployed:"价格待定未部署"};
+  var CHECK_ORDER=["five_stages_ordered","order_never_skips","finish_record_aligned","package_record_aligned","package_four_tiers_current","every_stage_dated_evidenced","price_null_not_deployed"];
+  var CHECK_ZH={five_stages_ordered:"五阶段顺序",order_never_skips:"顺序不跳步",finish_record_aligned:"收尾记录对齐",package_record_aligned:"套餐记录对齐",package_four_tiers_current:"套餐四档现行",every_stage_dated_evidenced:"每阶段有日期证据",price_null_not_deployed:"价格待定未部署"};
   function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
   function validateDevelopmentProgressRecord(r){
     if(!r||r.ok!==true||r.aligned!==true||r.price!==null||r.purchasable!==false||r.deployed!==false)throw new Error("bad_development_progress_record_response");

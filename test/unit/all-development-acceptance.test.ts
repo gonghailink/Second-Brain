@@ -149,6 +149,18 @@ describe("all development acceptance 全部开发验收 (price=null)", () => {
     expect(() => client.validateAllDevelopmentAcceptance({ ...r, checks: r.checks.concat([{ name: "filler_extra", pass: true }]) })).toThrow();
     expect(() => client.validateAllDevelopmentAcceptance({ ...r, checks: [...r.checks].reverse() })).toThrow();
     expect(r.checks.slice(0, 10).map((c: any) => c.name)).toEqual(r.face_checks.map((fc: any) => fc.check));
+    // direct-only evidence exposed: payload must carry the share-0 numbers, not only backend-internal check
+    expect(r.direct_only_summary.agent_channel_share_of_recognized).toBe(0);
+    expect(r.direct_only_summary.platform_share_of_agent_pct).toBeNull();
+    expect(r.direct_only_summary.candidate_shares).toEqual({running_costs:40,development_token:30,survival_reserve:20,owner_living_small_share:10,cashout:0});
+    expect(r.direct_only_summary.candidate_final).toBe(false);
+    expect(r.direct_only_summary.books.map((x:any)=>[x.key,x.months])).toEqual([["revenue_true_close",null],["revenue_same_ledger",12],["revenue_renewal_ledger",24]]);
+    for(const bk of r.direct_only_summary.books){expect(bk.agent_share_units).toBe(0);expect(bk.cashout_units).toBe(0);expect(bk.platform_net_units).toBeGreaterThan(0);expect(Math.abs(bk.running_cost_units+bk.development_units+bk.survival_reserve_units+bk.owner_living_units-bk.platform_net_units)).toBeLessThan(2e-3);}
+    expect(rendered).toContain("直营无代理");
+    expect(rendered).toContain("候选份额未定版");
+    expect(()=>client.validateAllDevelopmentAcceptance({...r,direct_only_summary:{...r.direct_only_summary,agent_channel_share_of_recognized:0.4}})).toThrow();
+    expect(()=>client.validateAllDevelopmentAcceptance({...r,direct_only_summary:{...r.direct_only_summary,platform_share_of_agent_pct:100}})).toThrow();
+    expect(()=>client.validateAllDevelopmentAcceptance({...r,direct_only_summary:undefined})).toThrow();
     const html = readFileSync("public/index.html", "utf8");
     expect(html).toContain('id="all-development-acceptance"');
     expect(html).toContain('src="js/all-development-acceptance.js" defer');

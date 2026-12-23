@@ -71,11 +71,11 @@ const CHECK_ORDER = [
 // unsplit (platform net = full recognised, agent fields 0, split
 // rate honest null never fake 100%), buckets candidate-exact
 // 40/30/20/10/0 (candidate, not final), deferred/cashout honest.
-function allocationBucketsDirectOnlyExact(): boolean {
+function allocationBucketsDirectOnly() {
   const shares = planRevenueFuel().candidate_shares;
-  if (!(shares.running_costs === 40 && shares.development_token === 30 &&
+  const sharesExact = shares.running_costs === 40 && shares.development_token === 30 &&
         shares.survival_reserve === 20 && shares.owner_living_small_share === 10 &&
-        shares.cashout === 0)) return false;
+        shares.cashout === 0;
   const near = (a: number, b: number) => Math.abs(a - b) < 2e-3;
   const allocOk = (a: any, recognised: number, deferred: number) => {
     const buckets = [a.running_cost_units, a.development_units, a.survival_reserve_units, a.owner_living_units];
@@ -123,14 +123,37 @@ function allocationBucketsDirectOnlyExact(): boolean {
     book.accepted === true && book.months.length === months &&
     allocOk(book.derived_allocation, book.months[months - 1].cum_recognized_units, 0) &&
     book.price === null && book.purchasable === false;
-  return (
+  const pass = sharesExact &&
     truth.accepted === true && truth.failed_checks.length === 0 &&
     Object.values(truth.face_verdicts).every((v) => v === true) &&
     JSON.stringify(truth.allocation_shares) === JSON.stringify(shares) &&
     allocOk(truth.derived_allocation, truth.totals.recognized_units, truth.totals.deferred_units) &&
     truth.price === null && truth.purchasable === false &&
-    bookOk(same, 12) && bookOk(renewal, 24)
-  );
+    bookOk(same, 12) && bookOk(renewal, 24);
+  const book = (key: string, months: number | null, a: any) => ({
+    key, months,
+    platform_net_units: a.platform_net_units,
+    running_cost_units: a.running_cost_units,
+    development_units: a.development_units,
+    survival_reserve_units: a.survival_reserve_units,
+    owner_living_units: a.owner_living_units,
+    agent_share_units: a.agent_share_units,
+    cashout_units: a.cashout_units,
+  });
+  return {
+    pass,
+    summary: {
+      agent_channel_share_of_recognized: 0,
+      platform_share_of_agent_pct: null,
+      candidate_shares: { ...shares },
+      candidate_final: false,
+      books: [
+        book("revenue_true_close", null, truth.derived_allocation),
+        book("revenue_same_ledger", 12, same.derived_allocation),
+        book("revenue_renewal_ledger", 24, renewal.derived_allocation),
+      ],
+    },
+  };
 }
 
 export function evaluateAllDevelopmentAcceptance(
@@ -156,6 +179,7 @@ export function evaluateAllDevelopmentAcceptance(
   const renewalLedger = planRevenueRenewalLedger();
   const stageRecord = planDevelopmentProgressRecord(backends);
   const deployOrder = planDeployOrderCheck();
+  const directOnly = allocationBucketsDirectOnly();
   const checks = [
     { name: "all_development_close_pass", pass: close.close_pass && close.checks.every((c) => c.pass) },
     {
@@ -414,7 +438,7 @@ export function evaluateAllDevelopmentAcceptance(
     },
     {
       name: "revenue_allocation_buckets_direct_only_exact",
-      pass: allocationBucketsDirectOnlyExact(),
+      pass: directOnly.pass,
     },
     {
       name: "deploy_after_all_dev_only",
@@ -484,6 +508,7 @@ export function evaluateAllDevelopmentAcceptance(
       status_zh: STATUS_ZH[x.status],
       deploy_state_zh: deployOrder.stages[i].done ? "部署顺序已过" : "部署顺序未到",
     })),
+    direct_only_summary: directOnly.summary,
     settled_count: close.settled_count,
     pending_count: PENDING.length,
     pending: [...PENDING],

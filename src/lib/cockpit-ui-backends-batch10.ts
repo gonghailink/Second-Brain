@@ -51,6 +51,7 @@ import { planCockpitLuxuryFrame } from "./cockpit-luxury-frame-core";
 import { planCockpitHologramBrain } from "./cockpit-hologram-brain-core";
 import { planCockpitOpeningCeremony } from "./cockpit-opening-ceremony-core";
 import { planCockpitCursorStardust } from "./cockpit-cursor-stardust-core";
+import { planCockpitEmptyNebula } from "./cockpit-empty-nebula-core";
 import {
   DOCUMENT_CREATION_ADVANCED_FEATURE, planDocumentCreation,
 } from "./membership-document-creation-core";
@@ -1794,6 +1795,9 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
           density: (str(args[0], 16) || "luxury") as never,
           motion: args[1] as never,
           reducedMotion: args[2] as never,
+        });
+      },
+
       // Opening ceremony (开舱仪式): login star-map converges
       // into the tier badge, badge ignites, hatch opens.
       // Skip always allowed, reduced-motion instant. price=null.
@@ -1828,6 +1832,19 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
           motion: args[1] as never,
           reducedMotion: args[2] as never,
           pointerFine: args[3] as never,
+        });
+      },
+
+      // Empty-state nebula (空状态星云): empty faces show a
+      // deep-space nebula guide + one next action; count>0
+      // hides it. price=null.
+      cockpit_empty_nebula: async (...args: unknown[]) => {
+        ctxOf(args);
+        return planCockpitEmptyNebula({
+          face: (str(args[0], 32) || "skill_center") as never,
+          count: (args[1] === undefined ? 0 : args[1]) as never,
+          motion: args[2] as never,
+          reducedMotion: args[3] as never,
         });
       },
 

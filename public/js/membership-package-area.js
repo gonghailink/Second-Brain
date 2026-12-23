@@ -13,6 +13,7 @@
     byo_key_ai: "自带Key AI",
     platform_compute: "平台算力",
     advanced_charts: "高级线图",
+    bundle_data_charts: "数据+线图",
   };
   function esc(s) {
     return String(s == null ? "" : s)
@@ -53,16 +54,20 @@
             : "");
         var badge = p.owned
           ? "已开通"
-          : p.purchasable
-            ? "可购买"
-            : "价格待定";
+          : p.kind === "bundle" && !p.purchasable
+            ? "套餐暂未开放"
+            : p.purchasable
+              ? "可购买"
+              : "价格待定";
         var btn = p.owned
           ? "已开通"
           : p.has_pending
             ? "已有待支付订单"
-            : p.purchasable
-              ? "下单"
-              : "价格待定";
+            : p.kind === "bundle" && !p.purchasable
+              ? "暂未开放"
+              : p.purchasable
+                ? "下单"
+                : "价格待定";
         return (
           '<div class="row"><span>' +
           esc(label) +

@@ -57,7 +57,7 @@ describe("membership place_order backend gate (docs skeleton into mother)", () =
     const b = buildCockpitBackendsBatch10(env)["membership-switch"]!;
     const unk = (await b.place_order("nope", { session: member })) as any;
     expect(unk.code).toBe("ORDER_UNKNOWN_SKU");
-    const bundle = (await b.place_order("bundle_data_semantic", { session: member })) as any;
+    const bundle = (await b.place_order("bundle_data_charts", { session: member })) as any;
     expect(bundle.code).toBe("ORDER_NOT_SELLABLE");
     expect(bundle.reason).toBe("sellable_off");
     const basic = (await b.place_order("chart_basic", { session: member })) as any;

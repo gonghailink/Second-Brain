@@ -55,16 +55,16 @@ describe("membership package area frontend-backend", () => {
     expect(UI_WHITELIST["membership-switch"]).toContain("package_area");
   });
 
-  it("member: single rows only, price null, not purchasable, owned from grants", async () => {
+  it("member: single+bundle rows, price null, not purchasable, owned from grants", async () => {
     const b = buildCockpitBackendsBatch10(fakeEnv(["matrix_social"]))[
       "membership-switch"
     ]!;
     const r = (await b.package_area({ session: member })) as any;
     expect(r.ok).toBe(true);
     expect(r.price).toBeNull();
-    expect(r.packages).toHaveLength(MEMBERSHIP_ADVANCED_FEATURES.length);
+    expect(r.packages).toHaveLength(MEMBERSHIP_ADVANCED_FEATURES.length + 1); // +1 bundle row sellable=0
     for (const p of r.packages) {
-      expect(p.kind).toBe("single");
+      expect(["single", "bundle"]).toContain(p.kind);
       expect(p.price).toBeNull();
       expect(p.purchasable).toBe(false);
       expect(p.order_blocked).toBe(true);

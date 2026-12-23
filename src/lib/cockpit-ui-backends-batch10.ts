@@ -29,6 +29,13 @@ export const MEMBERSHIP_ADVANCED_FEATURES = [
   "platform_compute",
   "advanced_charts",
 ] as const;
+// Bundle rows (套餐行): mechanism only, sellable=0 until bundle
+// selling is opened (CMD027 no mis-sale) — rows render in the
+// package area as 暂未开放, price=null, purchasable=false, owned
+// only when every member feature is owned (admin direct-through).
+export const MEMBERSHIP_BUNDLES = [
+  { sku: "bundle_data_charts", members: ["data_sale", "advanced_charts"] },
+] as const;
 export const MEMBERSHIP_DATA_SCOPES = [
   "own_workspace_read",
   "own_data_export",
@@ -50,6 +57,7 @@ export const MEMBERSHIP_FORBIDDEN_SCOPES = [
 
 export const PENDING_ORDER_TTL_MS = 30 * 60e3; // pending 占位单30分钟未支付自动过期关闭 (docs 骨架同口径)
 
+const BUNDLES = new Set<string>(MEMBERSHIP_BUNDLES.map((b) => b.sku));
 const BASIC = new Set<string>(MEMBERSHIP_BASIC_FEATURES);
 const ADVANCED = new Set<string>(MEMBERSHIP_ADVANCED_FEATURES);
 const SCOPES = new Set<string>(MEMBERSHIP_DATA_SCOPES);
@@ -330,8 +338,8 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
       },
 
       // Cockpit package area (套餐区): the frontend package cards read
-      // this face. Single-feature rows only — bundle rows stay
-      // sellable=0 and never render (CMD027, no mis-sale surface);
+      // this face. Single rows plus bundle rows (sellable=0, render
+      // as 暂未开放, never purchasable — CMD027 no mis-sale);
       // price=null means purchasable=false and the card shows 价格待定,
       // owned comes from the same entitlement truth as can_use (one
       // batch read), admin is direct-through owned. No order is
@@ -374,6 +382,30 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
                 : "价格待定，暂不可下单",
           };
         });
+        for (const bundle of MEMBERSHIP_BUNDLES) {
+          const owned = bundle.members.every(
+            (m) => verdicts[m]?.allowed === true,
+          );
+          packages.push({
+            sku: bundle.sku,
+            kind: "bundle",
+            tier: "advanced",
+            members: [...bundle.members],
+            sellable: 0,
+            price: null,
+            purchasable: false,
+            owned,
+            has_pending: false,
+            pending_order_id: null,
+            pending_expires_at: null,
+            state: owned ? "owned" : "bundle_not_open",
+            order_blocked: true,
+            order_block_code: owned ? "already_owned" : "ORDER_NOT_SELLABLE",
+            order_block_message: owned
+              ? "已开通，无需重复下单"
+              : "套餐暂未开放购买",
+          } as never);
+        }
         return { ok: true, packages, price: null };
       },
 
@@ -404,7 +436,7 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
           order_id: null,
           price: null,
         });
-        if (!sku || (!ADVANCED.has(sku) && !BASIC.has(sku) && !sku.startsWith("bundle_"))) {
+        if (!sku || (!ADVANCED.has(sku) && !BASIC.has(sku) && !BUNDLES.has(sku))) {
           return reject("unknown_sku", "ORDER_UNKNOWN_SKU", "套餐不存在");
         }
         if (!ADVANCED.has(sku)) {

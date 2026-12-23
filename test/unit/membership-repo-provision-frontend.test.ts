@@ -1,0 +1,61 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+// @ts-expect-error plain JS client, CommonJS export
+import client from "../../public/js/membership-repo-provision.js";
+
+const free = {
+  ok: true, action: "create_free_repo", namespace: "customers", repo: "user-usr-m1",
+  template: "templates/user-brain-template", fork: "shallow", tier: "free",
+  quota_bytes: 4 * 1024 * 1024, upgrade_sku: "storage_expanded", upgrade_available: true,
+  real_repo_created: false, state: "pending_creation", awaiting_helmsman_nod: true,
+  price: null, purchasable: false,
+};
+
+function fetchOf(result: unknown, capture?: (body: any) => void) {
+  return async (_url: string, init: any) => {
+    capture?.(JSON.parse(init.body));
+    return { status: 200, json: async () => ({ ok: true, result }) };
+  };
+}
+
+describe("membership auto repo provision frontend", () => {
+  it("calls repo_provision face and renders pending free repo honestly", async () => {
+    let body: any;
+    const r = await client.callRepoProvision(fetchOf(free, (b) => (body = b)));
+    expect(body).toMatchObject({ column: "membership-switch", method: "repo_provision", args: [] });
+    const html = client.renderProvision(r);
+    expect(html).toContain("注册自动建免费仓");
+    expect(html).toContain("user-usr-m1");
+    expect(html).toContain("免费档 · 4 MB");
+    expect(html).toContain("待开通");
+    expect(html).toContain("升级会员自动扩容 · 价格待定");
+    expect(html).not.toContain("已开通</span>");
+  });
+
+  it("expanded provisioned and admin render without upgrade hint", () => {
+    const expanded = { ...free, action: "already_provisioned", tier: "expanded", quota_bytes: 32 * 1024 * 1024, upgrade_available: false, state: "provisioned", awaiting_helmsman_nod: false };
+    const html = client.renderProvision(client.validateProvision(expanded));
+    expect(html).toContain("扩容档 · 32 MB");
+    expect(html).toContain("已开通");
+    expect(html).not.toContain("升级会员自动扩容");
+    const admin = { ...expanded, tier: "admin", quota_bytes: null };
+    expect(client.renderProvision(client.validateProvision(admin))).toContain("管理员 · 不限");
+  });
+
+  it("malformed or fake-created payloads refused whole", () => {
+    for (const bad of [
+      { ...free, price: 100 }, { ...free, purchasable: true },
+      { ...free, real_repo_created: true }, { ...free, namespace: "templates" },
+      { ...free, repo: "../etc" }, { ...free, tier: "vip" },
+      { ...free, state: "provisioned" }, { ...free, upgrade_available: false },
+      { ok: false },
+    ]) expect(() => client.validateProvision(bad)).toThrow("bad_repo_provision_response");
+  });
+
+  it("index wired under storage section", () => {
+    const html = readFileSync("public/index.html", "utf8");
+    expect(html).toContain('id="cockpit-membership-repo"');
+    expect(html).toContain('src="js/membership-repo-provision.js"');
+    expect(html.indexOf('id="cockpit-membership-repo"')).toBeGreaterThan(html.indexOf('id="cockpit-membership-storage"'));
+  });
+});

@@ -573,3 +573,19 @@ describe("capacity pool warn remaining legs + closest (price=null)", () => {
     expect(ok.warn_closest_headroom_share).toBe(0.8);
   });
 });
+describe("capacity pool warn thresholds exposed (price=null)", () => {
+  it("ratio alone hid actual line values per leg; thresholds derive from configured budgets", () => {
+    const r = meterCapacityPool({ repos: [], opsUsedToday: 0 }) as any;
+    expect(r.warn_threshold_bytes).toBe(80000000);
+    expect(r.ops_warn_threshold_today).toBe(800);
+    expect(r.repo_warn_threshold).toBe(800);
+    const c = meterCapacityPool({
+      repos: [], opsUsedToday: 0, poolWarnRatio: 0.5,
+      poolFreeBytes: 1000001, poolFreeOpsPerDay: 999, poolMaxRepos: 333,
+    }) as any;
+    expect(c.warn_threshold_bytes).toBe(500001);
+    expect(c.ops_warn_threshold_today).toBe(500);
+    expect(c.repo_warn_threshold).toBe(167);
+    expect(c.warn_headroom_bytes).toBe(c.warn_threshold_bytes);
+  });
+});

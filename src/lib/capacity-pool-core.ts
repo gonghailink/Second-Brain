@@ -458,6 +458,12 @@ export function meterCapacityPool(input: {
     // distance to the configured warn threshold, 0 once past.
     repos_state: repoCount >= poolMaxRepos ? "full"
       : repoCount >= poolMaxRepos * poolWarnRatio ? "warn" : "ok",
+    // Ratio alone hid the actual warn line per leg (80% of
+    // what?): thresholds are ceil(budget x configured ratio),
+    // the exact values headroom/excess/past legs measure from.
+    warn_threshold_bytes: Math.ceil(poolFreeBytes * poolWarnRatio),
+    ops_warn_threshold_today: Math.ceil(poolFreeOpsPerDay * poolWarnRatio),
+    repo_warn_threshold: Math.ceil(poolMaxRepos * poolWarnRatio),
     warn_headroom_bytes:
       Math.max(Math.ceil(poolFreeBytes * poolWarnRatio) - used, 0),
     ops_warn_headroom_today:

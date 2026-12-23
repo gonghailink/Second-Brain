@@ -1121,3 +1121,20 @@ describe("capacity pool warn remaining wiring", () => {
     ]) expect(() => client.validateCapacityPool(bad)).toThrow();
   });
 });
+describe("capacity pool warn threshold wiring", () => {
+  it("renders actual warn line values; threshold lies fail closed", () => {
+    const plan: any = meterCapacityPool({
+      repos: Array.from({ length: 600 }, () => ({ tier: "free", usedBytes: 0 })),
+      opsUsedToday: 400, poolWarnRatio: 0.5,
+    });
+    const html = client.renderCapacityPool(plan);
+    expect(html).toContain("空间50.0MB");
+    expect(html).toContain("今日操作500次");
+    expect(html).toContain("仓数量500个");
+    for (const bad of [
+      { ...plan, warn_threshold_bytes: 1 },
+      { ...plan, ops_warn_threshold_today: 1 },
+      { ...plan, repo_warn_threshold: 1 },
+    ]) expect(() => client.validateCapacityPool(bad)).toThrow();
+  });
+});

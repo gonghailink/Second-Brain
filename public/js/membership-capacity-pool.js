@@ -37,6 +37,7 @@
     if(r.ops_state!==wantOps)bad();
     var wantRepos=r.repo_count>=r.pool_max_repos?"full":r.repo_count>=r.pool_max_repos*r.pool_warn_ratio?"warn":"ok";
     if(r.repos_state!==wantRepos)bad();
+    if(r.warn_threshold_bytes!==Math.ceil(r.pool_free_bytes*r.pool_warn_ratio)||r.ops_warn_threshold_today!==Math.ceil(r.ops_budget_per_day*r.pool_warn_ratio)||r.repo_warn_threshold!==Math.ceil(r.pool_max_repos*r.pool_warn_ratio))bad();
     if(r.warn_headroom_bytes!==Math.max(Math.ceil(r.pool_free_bytes*r.pool_warn_ratio)-r.used_bytes,0))bad();
     if(r.ops_warn_headroom_today!==Math.max(Math.ceil(r.ops_budget_per_day*r.pool_warn_ratio)-r.ops_used_today,0))bad();
     if(r.repo_warn_headroom!==Math.max(Math.ceil(r.pool_max_repos*r.pool_warn_ratio)-r.repo_count,0))bad();
@@ -280,7 +281,7 @@
       ["已用（用量待用户仓接线）",mb(r.used_bytes)],
       ["剩余空间",mb(r.headroom_bytes)],
       ["利用率",(r.utilization_ratio*100).toFixed(1)+"% · "+stateZh],
-      ["预警线",(r.pool_warn_ratio*100).toFixed(1)+"%"+(r.pool_warn_ratio_configured?"（管理员设置）":"（默认）")],
+      ["预警线",(r.pool_warn_ratio*100).toFixed(1)+"%"+(r.pool_warn_ratio_configured?"（管理员设置）":"（默认）")+"（空间"+mb(r.warn_threshold_bytes)+" · 今日操作"+r.ops_warn_threshold_today+"次 · 仓数量"+r.repo_warn_threshold+"个）"],
       ["距预警线","空间还差 "+mb(r.warn_headroom_bytes)+" · 今日操作还差 "+r.ops_warn_headroom_today+" 次 · 仓数量还差 "+r.repo_warn_headroom+" 个（仓数量"+({ok:"正常",warn:"接近上限",full:"已满"})[r.repos_state]+"）"],
       ["已过预警线",r.warn_legs_past_count===0?"无":r.warn_legs_past.map(function(l){return {pool:"空间已过 "+mb(r.warn_excess_bytes),ops:"今日操作已过 "+r.ops_warn_excess_today+" 次",repos:"仓数量已过 "+r.repo_warn_excess+" 个"}[l]+"（占预算"+(r.warn_excess_share[l]*100).toFixed(1)+"%）";}).join(" · ")+"（共"+r.warn_legs_past_count+"腿 · 最重"+({pool:"空间",ops:"今日操作",repos:"仓数量"})[r.warn_worst_leg]+"已过预算"+(r.warn_worst_excess_share*100).toFixed(1)+"%）"],
       ["未过预警线",r.warn_legs_remaining_count===0?"无（已过3/3腿）":r.warn_legs_remaining.map(function(l){return {pool:"空间",ops:"今日操作",repos:"仓数量"}[l];}).join("、")+"（已过"+r.warn_legs_past_count+"/3腿 · 最近预警"+({pool:"空间",ops:"今日操作",repos:"仓数量"})[r.warn_closest_leg]+"距预警线占预算"+(r.warn_closest_headroom_share*100).toFixed(1)+"%）"],

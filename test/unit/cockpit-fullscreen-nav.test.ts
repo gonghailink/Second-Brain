@@ -15,6 +15,11 @@ describe("cockpit fullscreen nav", () => {
     expect(r.fullscreen.gap_px).toBe(0);
     expect(r.fullscreen.edge_to_edge).toBe(true);
     expect(r.fullscreen.inset_px).toBe(0);
+    expect(r.fullscreen.first_paint_edge_to_edge).toBe(true);
+    expect(r.fullscreen.mount_gate).toBe(false);
+    expect(r.fullscreen.container_padding_px).toBe(0);
+    expect(r.fullscreen.top_inset_px).toBe(0);
+    expect(r.fullscreen.frame_shadow).toBe(false);
     expect(r.nav.position).toBe("fixed");
     expect(r.nav.topbar_visible).toBe(true);
     expect(r.nav.topbar_visibility).toBe("always");
@@ -88,5 +93,14 @@ describe("cockpit fullscreen nav", () => {
     expect(css).not.toContain('body.cockpit-fullscreen-nav #cockpit-control-room[data-first-screen="true"]{width:100dvw');
     expect(js).toContain("m.first_paint_edge_to_edge !== true");
     expect(js).toContain("m.mount_gate !== false");
+    // Desktop hologram edge-to-edge from first paint, ungated:
+    // container inset cleared, room 100dvw x 100dvh, no frame
+    // shadow ring leaving a black border.
+    expect(css).toContain("@media (min-width:768px){\n#recall-messages{padding:0;gap:0}");
+    expect(css).toContain('#cockpit-control-room[data-first-screen="true"]{width:100dvw;height:100dvh;min-height:100dvh;margin:0 0 0 calc(50% - 50dvw);padding:0;gap:0;border-radius:0;box-shadow:none');
+    expect(css).not.toContain('body.cockpit-fullscreen-nav #cockpit-control-room[data-first-screen="true"]{width:100dvw');
+    expect(js).toContain("f.first_paint_edge_to_edge !== true");
+    expect(js).toContain("f.mount_gate !== false");
+    expect(js).toContain("f.frame_shadow !== false");
   });
 });

@@ -12,6 +12,8 @@
     if (!f || f.width !== "100dvw" || f.height !== "100dvh") return false;
     if (f.border_radius_px !== 0 || f.padding_px !== 0 || f.gap_px !== 0) return false;
     if (f.edge_to_edge !== true || f.inset_px !== 0 || f.brain_inset !== 0) return false;
+    if (f.first_paint_edge_to_edge !== true || f.mount_gate !== false) return false;
+    if (f.container_padding_px !== 0 || f.top_inset_px !== 0 || f.frame_shadow !== false) return false;
     if (!n || n.position !== "fixed" || n.min_touch_px < 44) return false;
     if (n.topbar_visible !== true || n.topbar_visibility !== "always") return false;
     if (n.topbar_top_px !== 0 || n.topbar_mount_gate !== false || n.z_index < 60) return false;

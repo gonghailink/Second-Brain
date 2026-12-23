@@ -32,6 +32,12 @@ export function planCockpitFullscreenNav(opts: {
       border_radius_px: 0, padding_px: 0, margin_bottom_px: 0,
       gap_px: 0, grid_template_rows: "minmax(0,1fr)",
       brain_inset: 0, edge_to_edge: true, inset_px: 0,
+      // Desktop edge-to-edge from first paint: CSS is NOT
+      // gated on the async config mount, container inset is
+      // zero, no card frame/shadow ring leaves a black border.
+      first_paint_edge_to_edge: true, mount_gate: false,
+      container_padding_px: 0, top_inset_px: 0,
+      frame_shadow: false,
     },
     // Navigation floats above the hologram, never in layout:
     // top glass bar + bottom panel row, safe-area aware.

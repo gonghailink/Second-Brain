@@ -103,7 +103,7 @@ export function planCockpitGlowBrain(opts: {
       const key = Math.min(n.id, m.id) + "-" + Math.max(n.id, m.id);
       if (seen.has(key)) continue;
       seen.add(key);
-      synapses.push({ from: n.id, to: m.id, strength: 0.35 + rand() * 0.65, pulse_speed: 0.4 + rand() * 0.9 });
+      synapses.push({ from: n.id, to: m.id, strength: 0.35 + rand() * 0.65, pulse_speed: 0.15 + rand() * 0.3 });
     }
   }
   const motionOn = opts.motion !== false && !opts.reducedMotion;
@@ -113,7 +113,7 @@ export function planCockpitGlowBrain(opts: {
     brain: {
       hemispheres: 2, fissure_x: 0.5,
       width: 0.52, height: 0.46,
-      breathing: { period_ms: 4200, scale_amp: motionOn ? 0.035 : 0, glow_amp: motionOn ? 0.18 : 0 },
+      breathing: { period_ms: 4200, scale_amp: motionOn ? 0.035 : 0, glow_amp: motionOn ? 0.08 : 0 },
       halo: { layers: density === "luxury" ? 4 : 2, tints: [...TINTS] },
       folds: density === "luxury" ? 14 : 8,
       // Fresnel rim (贾维斯元素): grazing-angle edge glow —
@@ -147,7 +147,21 @@ export function planCockpitGlowBrain(opts: {
         auto_twinkle: {
           auto: true as const, mode: "breathing" as const,
           per_particle_phase: true as const,
-          alpha_floor_ratio: 0.55, alpha_peak_ratio: 1,
+          alpha_floor_ratio: 0.64, alpha_peak_ratio: 1,
+          // Gentle rhythm (闪烁不刺眼): old particle swing
+          // 0.10-1.0 at 0.57Hz (10x contrast) + synced glow
+          // amp 0.18 + 0.9-alpha fast pulses read as dazzle.
+          // Now ~5.6s particle cycle, 0.64-1.0 swing (1.6x),
+          // slower neurons/pulses, glow amp halved above.
+          rhythm: {
+            gentle: true as const, dazzle: false as const,
+            particle_cycle_ms: 5600, particle_freq_hz: 0.18,
+            particle_center: 0.82, particle_amp: 0.18,
+            neuron_cycle_ms: 7000, neuron_center: 0.85,
+            neuron_amp: 0.15, pulse_alpha_cap: 0.55,
+            pulse_speed_max: 0.45, max_freq_hz: 0.25,
+            swing_ratio_cap: 1.6,
+          },
           reduced_motion_static: true as const,
         },
       },

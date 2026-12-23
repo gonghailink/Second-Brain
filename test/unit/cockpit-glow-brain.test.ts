@@ -213,6 +213,24 @@ describe("cockpit glow brain center", () => {
     expect(p.particle_spec.render.desktop.exposure.synapse_alpha_scale).toBeGreaterThanOrEqual(0.9);
     expect(p.particle_spec.render.mobile.exposure.synapse_alpha_scale).toBeGreaterThanOrEqual(0.6);
   });
+  it("gentle twinkle rhythm, no dazzle swing or fast pulse", () => {
+    const p = planCockpitGlowBrain({});
+    if (!p.ok) throw new Error("plan failed");
+    const tw = p.particle_spec.asset.auto_twinkle;
+    expect(tw.rhythm).toMatchObject({ gentle: true, dazzle: false });
+    expect(tw.rhythm.particle_cycle_ms).toBeGreaterThanOrEqual(4000);
+    expect(tw.rhythm.particle_freq_hz).toBeLessThanOrEqual(0.25);
+    // swing floor/peak stays within 1.6x, never old 10x
+    const lo = tw.rhythm.particle_center - tw.rhythm.particle_amp;
+    const hi = tw.rhythm.particle_center + tw.rhythm.particle_amp;
+    expect(hi / lo).toBeLessThanOrEqual(tw.rhythm.swing_ratio_cap);
+    expect(tw.alpha_floor_ratio).toBeGreaterThanOrEqual(0.6);
+    expect(tw.rhythm.neuron_amp).toBeLessThanOrEqual(0.18);
+    expect(tw.rhythm.pulse_alpha_cap).toBeLessThanOrEqual(0.6);
+    expect(p.brain.breathing.glow_amp).toBeLessThanOrEqual(0.1);
+    for (const s of p.synapses)
+      expect(s.pulse_speed).toBeLessThanOrEqual(tw.rhythm.pulse_speed_max);
+  });
   it("tamper inputs rejected named", () => {
     expect(planCockpitGlowBrain({ density: "earth" as never }))
       .toMatchObject({ ok: false, reason: "unknown_density", price: null });

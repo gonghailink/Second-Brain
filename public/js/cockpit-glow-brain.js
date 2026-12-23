@@ -20,6 +20,15 @@
       p.particle_spec.asset.auto_twinkle && p.particle_spec.asset.auto_twinkle.auto === true &&
       p.particle_spec.asset.auto_twinkle.mode === "breathing" &&
       p.particle_spec.asset.auto_twinkle.per_particle_phase === true &&
+      p.particle_spec.asset.auto_twinkle.rhythm &&
+      p.particle_spec.asset.auto_twinkle.rhythm.gentle === true &&
+      p.particle_spec.asset.auto_twinkle.rhythm.dazzle === false &&
+      p.particle_spec.asset.auto_twinkle.rhythm.particle_cycle_ms >= 4000 &&
+      p.particle_spec.asset.auto_twinkle.rhythm.particle_freq_hz <= 0.25 &&
+      p.particle_spec.asset.auto_twinkle.rhythm.particle_amp <= 0.2 &&
+      p.particle_spec.asset.auto_twinkle.rhythm.neuron_amp <= 0.18 &&
+      p.particle_spec.asset.auto_twinkle.rhythm.pulse_alpha_cap <= 0.6 &&
+      p.particle_spec.asset.auto_twinkle.rhythm.swing_ratio_cap <= 1.7 &&
       p.particle_spec.density && p.particle_spec.density.interpolated_surface === true &&
       p.particle_spec.density.unique_fill === true &&
       p.particle_spec.density.true_star_diameter === true &&
@@ -256,7 +265,8 @@
         var rx = px0 * cosY + pz0 * sinY;
         var rz = -px0 * sinY + pz0 * cosY;
         var depth = 0.55 + (rz / (bw * 0.9) + 0.5) * 0.65;
-        var tw2 = plan.motion && !reduced ? 0.55 + 0.45 * Math.sin(t * 2.4 + pt.phase) : 1;
+        var rh = plan.particle_spec.asset.auto_twinkle.rhythm;
+        var tw2 = plan.motion && !reduced ? rh.particle_center + rh.particle_amp * Math.sin(t * (plan.brain.breathing.period_ms / rh.particle_cycle_ms) + pt.phase) : 1;
         var pscale = ex.particle_size_scale;
         ctx.globalAlpha = Math.max(ex.particle_alpha_floor, Math.min(ex.particle_alpha_cap, depth * tw2) * glow);
         ctx.fillStyle = pt.tint;
@@ -291,14 +301,15 @@
         ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); ctx.shadowBlur = 0;
         if (plan.motion && !reduced) {
           var p = ((now / 1000) * s.pulse_speed + s.from * 0.37) % 1;
-          ctx.globalAlpha = 0.9;
+          ctx.globalAlpha = plan.particle_spec.asset.auto_twinkle.rhythm.pulse_alpha_cap;
           ctx.fillStyle = holoVar("--holo-gold") || "gold";
           ctx.beginPath(); ctx.arc(a.x + (b.x - a.x) * p, a.y + (b.y - a.y) * p, 1.8, 0, Math.PI * 2); ctx.fill();
         }
       });
       // neurons twinkle
       plan.neurons.forEach(function (n, i) {
-        var tw = plan.motion && !reduced ? 0.7 + 0.3 * Math.sin(t * 2 + n.phase) : 1;
+        var rh2 = plan.particle_spec.asset.auto_twinkle.rhythm;
+        var tw = plan.motion && !reduced ? rh2.neuron_center + rh2.neuron_amp * Math.sin(t * (plan.brain.breathing.period_ms / rh2.neuron_cycle_ms) + n.phase) : 1;
         ctx.fillStyle = n.tint; ctx.globalAlpha = tw * ex.neuron_alpha_scale;
         ctx.shadowColor = n.tint; ctx.shadowBlur = sp.shadow_blur_px;
         ctx.beginPath(); ctx.arc(pos[i].x, pos[i].y, Math.min(n.r, mob ? 1.6 : 2), 0, Math.PI * 2); ctx.fill();

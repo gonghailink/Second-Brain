@@ -48,6 +48,42 @@ export function defaultFlexiblePricing(): FlexiblePricingConfig {
 
 const TIERS = ["free", "entry", "medium", "advanced"];
 const TERMS = ["monthly", "quarterly", "semiannual", "annual"];
+const TERM_MONTHS: Record<FlexTerm, number> = { monthly: 1, quarterly: 3, semiannual: 6, annual: 12 };
+
+// Config integrity: a tampered/stale stored config must never quote.
+// version must equal audit length, audit seq continuous, sellable
+// pinned 0, free tier pinned 0, prices null or positive integer
+// cents, term months-paid within the term length (monthly fixed 1),
+// region coefficients in (0,2], audit entries fully attributed.
+export function validateFlexiblePricingConfig(
+  config: FlexiblePricingConfig,
+): { ok: true } | { ok: false; reason: string } {
+  const bad = (reason: string) => ({ ok: false as const, reason });
+  if (!config || typeof config !== "object") return bad("config_missing");
+  if (config.sellable !== 0) return bad("sellable_not_zero");
+  if (!Array.isArray(config.audit) || config.version !== config.audit.length) return bad("version_audit_mismatch");
+  for (let i = 0; i < config.audit.length; i++) {
+    const a = config.audit[i];
+    if (a.seq !== i + 1 || !a.actor || !a.field || !a.at || !a.reason) return bad("audit_entry_invalid");
+  }
+  if (config.tier_monthly_cents?.free !== 0) return bad("free_tier_not_zero");
+  for (const t of TIERS.filter((x) => x !== "free")) {
+    const v = config.tier_monthly_cents?.[t as FlexTier];
+    if (v !== null && (!Number.isInteger(v) || (v as number) <= 0)) return bad("tier_price_invalid");
+  }
+  for (const v of Object.values(config.data_pack_monthly_cents ?? {})) {
+    if (v !== null && (!Number.isInteger(v) || (v as number) <= 0)) return bad("pack_price_invalid");
+  }
+  for (const term of TERMS) {
+    const v = config.term_months_paid?.[term as FlexTerm];
+    if (v !== null && (!(v > 0) || v > TERM_MONTHS[term as FlexTerm])) return bad("term_discount_invalid");
+  }
+  if (config.term_months_paid?.monthly !== 1) return bad("monthly_not_one");
+  for (const v of Object.values(config.region_coefficient ?? {})) {
+    if (!(v > 0) || v > 2) return bad("region_coefficient_invalid");
+  }
+  return { ok: true };
+}
 
 export function adminSetPrice(
   config: FlexiblePricingConfig,
@@ -61,6 +97,7 @@ export function adminSetPrice(
   },
 ): { ok: true; config: FlexiblePricingConfig } | { ok: false; reason: string } {
   if (!input.actor_is_admin) return { ok: false, reason: "admin_only" };
+  if (!input.actor?.trim() || !input.reason?.trim() || !input.at?.trim()) return { ok: false, reason: "audit_attribution_required" };
   const [kind, key] = input.field.split(":");
   const v = input.price_cents;
   const next: FlexiblePricingConfig = JSON.parse(JSON.stringify(config));
@@ -76,7 +113,8 @@ export function adminSetPrice(
     next.data_pack_monthly_cents[key] = v;
   } else if (kind === "term" && key?.endsWith("_months_paid") && TERMS.includes(key.slice(0, -12))) {
     const term = key.slice(0, -12) as FlexTerm;
-    if (v !== null && (!(v > 0) || v > 12)) return { ok: false, reason: "invalid_term_discount" };
+    if (v !== null && (!(v > 0) || v > TERM_MONTHS[term])) return { ok: false, reason: "invalid_term_discount" };
+    if (term === "monthly" && v !== 1) return { ok: false, reason: "monthly_fixed_one" };
     old = next.term_months_paid[term];
     next.term_months_paid[term] = v;
   } else if (kind === "region" && key in next.region_coefficient) {
@@ -103,19 +141,23 @@ export function quoteFlexiblePrice(
   config: FlexiblePricingConfig,
   input: { tier: FlexTier; term: FlexTerm; region_tier: string; data_packs: string[] },
 ) {
+  if (!validateFlexiblePricingConfig(config).ok) {
+    return { price_cents: null, purchasable: false, reason: "config_invalid", config_version: config?.version ?? null, breakdown: null };
+  }
+  const distinctPacks = [...new Set(input.data_packs)];
   const tierCents = config.tier_monthly_cents[input.tier];
   const monthsPaid = config.term_months_paid[input.term];
   const coeff = config.region_coefficient[input.region_tier];
   let packCents = 0;
-  for (const p of input.data_packs) {
+  for (const p of distinctPacks) {
     const pc = config.data_pack_monthly_cents[p];
     if (pc === null || pc === undefined) {
-      return { price_cents: null, purchasable: false, reason: "pack_price_pending", config_version: config.version };
+      return { price_cents: null, purchasable: false, reason: "pack_price_pending", config_version: config.version, breakdown: null };
     }
     packCents += pc;
   }
   if (tierCents === null || monthsPaid === null || coeff === undefined) {
-    return { price_cents: null, purchasable: false, reason: "price_pending", config_version: config.version };
+    return { price_cents: null, purchasable: false, reason: "price_pending", config_version: config.version, breakdown: null };
   }
   return {
     price_cents: Math.round((tierCents + packCents) * monthsPaid * coeff),
@@ -123,6 +165,13 @@ export function quoteFlexiblePrice(
     purchasable: false,
     reason: "payment_not_opened",
     config_version: config.version,
+    breakdown: {
+      tier_monthly_cents: tierCents,
+      packs_monthly_cents: packCents,
+      distinct_packs: distinctPacks,
+      months_paid: monthsPaid,
+      region_coefficient: coeff,
+    },
   };
 }
 

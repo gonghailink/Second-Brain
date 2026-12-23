@@ -49,3 +49,46 @@ describe("flexible pricing admin-set, default null", () => {
     expect(resolveRenewalPrice({ locked_cents: 2500, current_cents: 2600, cycles_since_lock: 5 })).toBe(2600);
   });
 });
+
+import { validateFlexiblePricingConfig } from "../../src/lib/flexible-pricing-core";
+
+describe("flexible pricing config integrity + quote breakdown", () => {
+  it("valid default and admin-set configs pass integrity", () => {
+    expect(validateFlexiblePricingConfig(defaultFlexiblePricing()).ok).toBe(true);
+    const r = adminSetPrice(defaultFlexiblePricing(), { actor_is_admin: true, actor: "owner", field: "tier:medium", price_cents: 2500, at: "2026-12-23T16:20:00+08:00", reason: "定价" });
+    expect(r.ok).toBe(true);
+    if (r.ok) expect(validateFlexiblePricingConfig(r.config).ok).toBe(true);
+  });
+  it("tampered config fail-closed: sellable/version/audit/negative price", () => {
+    const base = defaultFlexiblePricing();
+    for (const bad of [
+      { ...base, sellable: 1 },
+      { ...base, version: 3 },
+      { ...base, tier_monthly_cents: { ...base.tier_monthly_cents, medium: -100 } },
+      { ...base, tier_monthly_cents: { ...base.tier_monthly_cents, free: 100 } },
+      { ...base, term_months_paid: { ...base.term_months_paid, quarterly: 9 } },
+    ]) {
+      expect(validateFlexiblePricingConfig(bad as never).ok).toBe(false);
+      const q = quoteFlexiblePrice(bad as never, { tier: "medium", term: "monthly", region_tier: "developed", data_packs: [] });
+      expect(q.price_cents).toBeNull();
+      expect(q.reason).toBe("config_invalid");
+    }
+  });
+  it("duplicate packs charged once, quote exposes breakdown", () => {
+    let c = defaultFlexiblePricing();
+    for (const [field, v] of [["tier:medium", 2500], ["pack:trade", 1000]] as const) {
+      const r = adminSetPrice(c, { actor_is_admin: true, actor: "owner", field, price_cents: v, at: "2026-12-23T16:20:00+08:00", reason: "定价" });
+      if (r.ok) c = r.config;
+    }
+    const q = quoteFlexiblePrice(c, { tier: "medium", term: "monthly", region_tier: "developed", data_packs: ["trade", "trade"] });
+    expect(q.price_cents).toBe(3500);
+    expect(q.breakdown).toMatchObject({ tier_monthly_cents: 2500, packs_monthly_cents: 1000, months_paid: 1, distinct_packs: ["trade"] });
+  });
+  it("admin rejects empty actor/reason and term discount beyond term length", () => {
+    const c = defaultFlexiblePricing();
+    expect(adminSetPrice(c, { actor_is_admin: true, actor: "", field: "tier:entry", price_cents: 900, at: "t", reason: "x" }).ok).toBe(false);
+    expect(adminSetPrice(c, { actor_is_admin: true, actor: "o", field: "tier:entry", price_cents: 900, at: "t", reason: "" }).ok).toBe(false);
+    expect(adminSetPrice(c, { actor_is_admin: true, actor: "o", field: "term:quarterly_months_paid", price_cents: 9, at: "t", reason: "x" }).ok).toBe(false);
+    expect(adminSetPrice(c, { actor_is_admin: true, actor: "o", field: "term:monthly_months_paid", price_cents: 0.5, at: "t", reason: "x" }).ok).toBe(false);
+  });
+});

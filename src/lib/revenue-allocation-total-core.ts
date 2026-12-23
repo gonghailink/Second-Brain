@@ -1,0 +1,59 @@
+// Revenue allocation total (掌舵人 2026-12-23: 生存第一,
+// 搞好后不怕没钱发展了). Fuel, ledger-acceptance and
+// allocation-acceptance faces existed separately; no face
+// cross-checked them as one verdict. This total aggregates:
+// candidate fuel shares sum 100, ledger identity/pending,
+// allocation recognised-only + platform 60-70 + survival
+// buckets = platform net, cashout zero. Drift fails loudly.
+// Relative units, price=null until 掌舵人 opens payment.
+import { evaluateIncomeAllocation, planIncomeAllocationAcceptance, type IncomeAllocationInput } from "./income-allocation-acceptance-core";
+import { planRevenueFuel, REVENUE_FUEL_CANDIDATE_SHARES } from "./revenue-fuel-core";
+import { planRevenueLedgerAcceptance } from "./revenue-ledger-acceptance-core";
+
+const CHECKS = ["fuel_shares_sum_100","ledger_identity_pending","allocation_accepted","deferred_refunded_not_allocated","platform_share_60_70","survival_first","cashout_zero","price_null_not_purchasable"] as const;
+
+export function planRevenueAllocationTotal() {
+  const fuel = planRevenueFuel();
+  const ledger = planRevenueLedgerAcceptance();
+  const alloc = planIncomeAllocationAcceptance();
+  const sum = Object.values(REVENUE_FUEL_CANDIDATE_SHARES).reduce((a,b)=>a+b,0);
+  return {
+    ok: true as const,
+    state: "price_pending" as const,
+    faces: ["revenue_fuel","revenue_ledger_acceptance","income_allocation_acceptance"] as const,
+    checks: [...CHECKS],
+    candidate_shares: { ...REVENUE_FUEL_CANDIDATE_SHARES },
+    candidate_shares_sum: sum,
+    shares_are_candidate_not_final: true,
+    allocatable: alloc.allocatable,
+    deferred_allocated: false,
+    refunded_allocated: false,
+    platform_share_pct: { ...alloc.platform_share_pct },
+    allocation_priority: [...alloc.allocation_priority],
+    ledger_identity: ledger.identity,
+    pending: [...ledger.pending],
+    cashout_units: 0,
+    cost_exposed: false,
+    sellable: fuel.sellable,
+    transactions: fuel.transactions,
+    price: null,
+    purchasable: false,
+  };
+}
+
+export function evaluateRevenueAllocationTotal(input: IncomeAllocationInput) {
+  const alloc = evaluateIncomeAllocation(input);
+  const plan = planRevenueAllocationTotal();
+  const results: Record<(typeof CHECKS)[number], boolean> = {
+    fuel_shares_sum_100: plan.candidate_shares_sum === 100,
+    ledger_identity_pending: plan.ledger_identity === "cash=recognized+deferred+refunded" && plan.pending.includes("final_price"),
+    allocation_accepted: alloc.accepted,
+    deferred_refunded_not_allocated: plan.deferred_allocated === false && plan.refunded_allocated === false && !alloc.failed_checks.includes("buckets_equal_platform_net"),
+    platform_share_60_70: !alloc.failed_checks.includes("platform_share_60_70"),
+    survival_first: !alloc.failed_checks.includes("survival_first_fuel_majority") && !alloc.failed_checks.includes("owner_share_small_last"),
+    cashout_zero: input.cashout_units === 0,
+    price_null_not_purchasable: plan.price === null && alloc.price === null && plan.purchasable === false,
+  };
+  const failed_checks = CHECKS.filter((c)=>!results[c]);
+  return { ok: true as const, accepted: failed_checks.length===0, failed_checks, check_results: CHECKS.map((name)=>({name, pass: results[name]})), platform_net_units: alloc.platform_net_units, platform_share_of_agent_pct: alloc.platform_share_of_agent_pct, pending: plan.pending, price: null, purchasable: false };
+}

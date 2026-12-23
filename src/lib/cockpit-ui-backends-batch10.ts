@@ -31,6 +31,7 @@ import { planPackageDetails } from "./package-details-core";
 import { planAnnualTerm } from "./annual-term-core";
 import { planPackageRevenueAudit } from "./package-revenue-audit-core";
 import { planIncomeAllocationAcceptance } from "./income-allocation-acceptance-core";
+import { planRevenueAllocationTotal } from "./revenue-allocation-total-core";
 import { planRevenueLedgerAcceptance } from "./revenue-ledger-acceptance-core";
 import { planRevenueFinalAcceptance } from "./revenue-final-acceptance-core";
 import { planPackageCopyAcceptance } from "./package-copy-acceptance-core";
@@ -980,6 +981,10 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
       income_allocation_acceptance: async (...args: unknown[]) => {
         ctxOf(args);
         return planIncomeAllocationAcceptance();
+      },
+      revenue_allocation_total: async (...args: unknown[]) => {
+        ctxOf(args);
+        return planRevenueAllocationTotal();
       },
       revenue_ledger_acceptance: async (...args: unknown[]) => {
         ctxOf(args);

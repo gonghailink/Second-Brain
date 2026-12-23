@@ -265,6 +265,17 @@ describe("all development acceptance 全部开发验收 (price=null)", () => {
     expect(()=>client.validateAllDevelopmentAcceptance(recognizedShareLie)).toThrow();
     const deferredBigLie={...r,direct_only_summary:{...r.direct_only_summary,books:r.direct_only_summary.books.map((x:any,i:number)=>i===0?{...x,deferred_reserved_units:999}:x)}};
     expect(()=>client.validateAllDevelopmentAcceptance(deferredBigLie)).toThrow();
+    // deferred relative to recognised alone (not recognised+deferred): ratio exposed, lie/missing rejected
+    for(const bk of r.direct_only_summary.books){
+      expect(bk.deferred_to_recognized_ratio).toBeCloseTo(bk.deferred_reserved_units/bk.recognized_units,4);
+    }
+    expect(r.direct_only_summary.books[0].deferred_to_recognized_ratio).toBeGreaterThan(0);
+    expect(r.direct_only_summary.books[1].deferred_to_recognized_ratio).toBe(0);
+    expect(rendered).toContain("递延相对已确认");
+    const ratioLie={...r,direct_only_summary:{...r.direct_only_summary,books:r.direct_only_summary.books.map((x:any,i:number)=>i===0?{...x,deferred_to_recognized_ratio:9}:x)}};
+    expect(()=>client.validateAllDevelopmentAcceptance(ratioLie)).toThrow();
+    const ratioMissing={...r,direct_only_summary:{...r.direct_only_summary,books:r.direct_only_summary.books.map((x:any,i:number)=>i===0?{...x,deferred_to_recognized_ratio:undefined}:x)}};
+    expect(()=>client.validateAllDevelopmentAcceptance(ratioMissing)).toThrow();
     const html = readFileSync("public/index.html", "utf8");
     expect(html).toContain('id="all-development-acceptance"');
     expect(html).toContain('src="js/all-development-acceptance.js" defer');

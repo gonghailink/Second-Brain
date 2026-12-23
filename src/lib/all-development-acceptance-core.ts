@@ -165,6 +165,12 @@ function allocationBucketsDirectOnly() {
       a.platform_net_units + a.deferred_reserved_units > 0
         ? Math.round((a.platform_net_units / (a.platform_net_units + a.deferred_reserved_units)) * 1e4) / 1e4
         : null,
+    // Deferred relative to recognised alone: share-of-sum hides how
+    // many times recognised the deferred pile is (5.29x reads 84%).
+    deferred_to_recognized_ratio:
+      a.platform_net_units > 0
+        ? Math.round((a.deferred_reserved_units / a.platform_net_units) * 1e4) / 1e4
+        : null,
     owner_last_smallest: a.owner_last_smallest,
   });
   return {

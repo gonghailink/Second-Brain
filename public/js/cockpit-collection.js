@@ -133,6 +133,45 @@
       " · 条目日代理 · 可售 0</span></div>"
     );
   }
+
+  function validateRhythm(r) {
+    if (
+      !r || r.ok !== true ||
+      ["steady", "degraded", "not_steady", "no_sources"].indexOf(r.verdict) < 0 ||
+      r.acceptance !== (r.verdict === "steady" ? "pass" : "fail") ||
+      r.sellable !== 0 ||
+      r.ignition !== "commander_order_only" ||
+      r.scope !== "session_workspaces" ||
+      r.basis !== "entry_day_proxy" ||
+      !Array.isArray(r.mismatches) ||
+      !r.counts || typeof r.source_count !== "number"
+    ) bad();
+    var sum = r.counts.pass + r.counts.degraded + r.counts.fail;
+    if (sum !== r.source_count) bad();
+    return r;
+  }
+  function renderRhythm(r) {
+    validateRhythm(r);
+    var label = { steady: "节律验收过", degraded: "节律验收降级", not_steady: "节律验收未过", no_sources: "暂无采集源" }[r.verdict];
+    return (
+      '<div class="row"><span>采集节律验收</span><span>' + esc(label) +
+      " · 过 " + esc(r.counts.pass) +
+      " · 降级 " + esc(r.counts.degraded) +
+      " · 未过 " + esc(r.counts.fail) +
+      " · 对不上 " + esc(r.mismatches.length) +
+      " · 条目日代理 · 可售 0</span></div>"
+    );
+  }
+  async function callRhythm(fetchFn) {
+    var res = await fetchFn("/cockpit/api/call", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ column: "collection", method: "rhythm_acceptance", args: [] }),
+    });
+    var j = await res.json();
+    if (!j.ok) throw new Error(j.reason || res.status);
+    return validateRhythm(j.result);
+  }
   async function callCadence(fetchFn) {
     var res = await fetchFn("/cockpit/api/call", {
       method: "POST",
@@ -168,6 +207,8 @@
         if (steadyHost) steadyHost.innerHTML = renderSteady(await callSteady(fetchFn || fetch));
         var cadenceHost = document.getElementById("cockpit-collection-cadence");
         if (cadenceHost) cadenceHost.innerHTML = renderCadence(await callCadence(fetchFn || fetch));
+        var rhythmHost = document.getElementById("cockpit-collection-rhythm");
+        if (rhythmHost) rhythmHost.innerHTML = renderRhythm(await callRhythm(fetchFn || fetch));
         if (msgEl) msgEl.textContent = "";
       } catch (e) {
         out.innerHTML =
@@ -187,6 +228,9 @@
     callCadence: callCadence,
     renderCadence: renderCadence,
     validateCadence: validateCadence,
+    callRhythm: callRhythm,
+    renderRhythm: renderRhythm,
+    validateRhythm: validateRhythm,
     mount: mount,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;

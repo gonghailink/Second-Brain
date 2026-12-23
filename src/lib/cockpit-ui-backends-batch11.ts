@@ -16,6 +16,8 @@ import type { Env } from "../env";
 import type { CockpitSession } from "./cockpit-gate-core";
 import { UI_COLUMNS, type UiBackends } from "./cockpit-ui-api-core";
 import { membershipCanUseMany } from "./cockpit-ui-backends-batch10";
+import { decideMatrixGroupCreate } from "./matrix-group-create-gate-core";
+import { resolveTierConfig } from "./membership-tier-config-store";
 
 type Ctx = { session: CockpitSession };
 function ctxOf(args: unknown[]): Ctx {
@@ -149,13 +151,41 @@ export function buildCockpitBackendsBatch11(env: Env): UiBackends {
       return { ok: true, channel_id: channelId, event_id: eventId, realtime: false, price: null };
     };
 
+  // Tier gate (掌舵人 2026-12-23): free single-chat only,
+  // medium 1 group, advanced 10 groups, counts from the
+  // admin-persisted tier config (改群数不发版). Writes need a
+  // tier whose quota is above zero; create_group additionally
+  // counts already-created groups in the ledger against the
+  // quota. Corrupt config fails closed, no invented quota.
+  async function matrixTierGate(session: CockpitSession) {
+    const { config } = await resolveTierConfig(env.DB);
+    if (!config) {
+      return { refusal: { ok: false, reason: "tier_config_invalid", price: null }, config: null, entitlements: {} as Record<string, boolean> };
+    }
+    const v = await membershipCanUseMany(env, session, [
+      "matrix_social", "iot_connect", "data_interface",
+    ]);
+    const entitlements = {
+      matrix_social: v["matrix_social"]?.allowed === true,
+      iot_connect: v["iot_connect"]?.allowed === true,
+      data_interface: v["data_interface"]?.allowed === true,
+    };
+    const probe = decideMatrixGroupCreate({
+      role: session.role, entitlements, groups_used: 0, config,
+    });
+    if (probe.quota <= 0) {
+      return {
+        refusal: {
+          ok: false, reason: "needs_entitlement", feature: "matrix_social",
+          tier: probe.tier, group_quota: probe.quota, price: null,
+        },
+        config, entitlements,
+      };
+    }
+    return { refusal: null, config, entitlements };
+  }
   async function matrixGate(session: CockpitSession) {
-    if (session.role === "admin") return null;
-    const verdict = (await membershipCanUseMany(env, session, ["matrix_social"]))
-      .matrix_social;
-    return verdict?.allowed === true
-      ? null
-      : { ok: false, reason: "needs_entitlement", feature: "matrix_social", price: null };
+    return (await matrixTierGate(session)).refusal;
   }
   const matrixWrite = (event: string, needTarget: boolean, needText: boolean) =>
     async (...args: unknown[]) => {
@@ -342,15 +372,38 @@ export function buildCockpitBackendsBatch11(env: Env): UiBackends {
     "matrix-social": {
       create_group: async (...args: unknown[]) => {
         const { session } = ctxOf(args);
-        const gate = await matrixGate(session);
-        if (gate) return gate;
+        const { refusal, config, entitlements } = await matrixTierGate(session);
+        if (refusal || !config) return refusal;
         const name = str(args[0], 80);
         if (!name) return { ok: false, reason: "invalid_name", price: null };
+        const row = await db
+          .prepare(
+            `SELECT COUNT(*) AS n FROM admin_events
+              WHERE actor_id = ? AND event = 'matrix_group_created'`,
+          )
+          .bind(session.userId)
+          .first<{ n: number }>();
+        const decision = decideMatrixGroupCreate({
+          role: session.role, entitlements,
+          groups_used: row?.n ?? 0, config,
+        });
+        if (!decision.allowed) {
+          return {
+            ok: false, reason: decision.reason, tier: decision.tier,
+            group_quota: decision.quota, groups_used: decision.groups_used,
+            price: null,
+          };
+        }
         const groupId = `grp-${crypto.randomUUID().slice(0, 13)}`;
         const eventId = await ledger(session, "matrix_group_created", {
-          group_id: groupId, name, price: null,
+          group_id: groupId, name, tier: decision.tier,
+          group_quota: decision.quota, price: null,
         });
-        return { ok: true, group_id: groupId, name, event_id: eventId, price: null };
+        return {
+          ok: true, group_id: groupId, name, event_id: eventId,
+          tier: decision.tier, group_quota: decision.quota,
+          groups_used: decision.groups_used + 1, price: null,
+        };
       },
       add_member: matrixWrite("matrix_member_added", true, false),
       remove_member: matrixWrite("matrix_member_removed", true, false),

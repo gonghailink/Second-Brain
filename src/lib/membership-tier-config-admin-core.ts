@@ -196,6 +196,10 @@ function previewZh(
   preview: {
     changes: Array<{ field: string; old_value: number | null; new_value: number | null;
       input_position?: number; moved?: boolean }>;
+    raise_count: number;
+    lower_count: number;
+    set_count: number;
+    clear_count: number;
     order_adjusted?: boolean; moved_count?: number;
   },
 ) {
@@ -204,6 +208,15 @@ function previewZh(
     input_position: c.input_position ?? i + 1,
     moved: c.moved ?? false,
   }));
+  // Direction counts from the core preview summary must survive
+  // into this receipt: overwriting summary_zh with per-item
+  // lines alone hid 调高/调低几项 from the admin.
+  const direction_zh = [
+    preview.raise_count ? `调高${preview.raise_count}项` : "",
+    preview.lower_count ? `调低${preview.lower_count}项` : "",
+    preview.set_count ? `新设定${preview.set_count}项` : "",
+    preview.clear_count ? `清除为未定${preview.clear_count}项` : "",
+  ].filter(Boolean).join("、");
   // Preview receipt in Chinese (批量中文回执): top-level summary
   // says 未生效/未保存 so a preview is never mistaken for the
   // applied receipt; saved/applied flags pin it machine-side too.
@@ -219,7 +232,7 @@ function previewZh(
     // Core summary names the auto-adjustment but this receipt
     // overwrites it; repeat it here or the admin never sees
     // their typed order was rearranged into safe order.
-    summary_zh: `批量预览${changes.length}项（未生效，未保存）${preview.order_adjusted ? `，顺序已自动调整为安全顺序（${preview.moved_count ?? 0}项位置变化）` : ""}：${changes.map((c) => c.summary_zh).join("；")}；确认无误后提交生效，改数值不发版，价格未定不开售`,
+    summary_zh: `批量预览${changes.length}项（${direction_zh}，未生效，未保存）${preview.order_adjusted ? `，顺序已自动调整为安全顺序（${preview.moved_count ?? 0}项位置变化）` : ""}：${changes.map((c) => c.summary_zh).join("；")}；确认无误后提交生效，改数值不发版，价格未定不开售`,
   };
 }
 // Batch apply receipt in Chinese listing every applied change

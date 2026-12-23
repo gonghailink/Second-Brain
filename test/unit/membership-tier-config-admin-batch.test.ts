@@ -353,3 +353,34 @@ describe("数值配置批量预览原序中文", () => {
     expect(h.saves).toHaveLength(0);
   });
 });
+
+describe("数值配置批量预览汇总中文 (preview summary counts + order)", () => {
+  it("preview summary_zh keeps direction counts from core", async () => {
+    const h = harness();
+    const r = await handleTierConfigAdminRoute(req({ ...batch, preview: true }), admin, h.deps);
+    const b: any = await r.json();
+    expect(b.preview.raise_count).toBe(2);
+    expect(b.preview.summary_zh).toContain("调高2项");
+    expect(b.preview.summary_zh).not.toContain("顺序已自动调整");
+    expect(h.saves).toHaveLength(0);
+  });
+  it("preview summary_zh warns when safe order adjusted input order", async () => {
+    const h = harness();
+    const r = await handleTierConfigAdminRoute(req({
+      changes: [
+        { field: "entry:iot_device_quota", value: 10 },
+        { field: "medium:iot_device_quota", value: 12 },
+      ],
+      reason: "运营批量调数值",
+      expected_version: 0,
+      preview: true,
+    }), admin, h.deps);
+    expect(r.status).toBe(200);
+    const b: any = await r.json();
+    expect(b.preview.order_adjusted).toBe(true);
+    expect(b.preview.summary_zh).toContain("调高2项");
+    expect(b.preview.summary_zh).toContain("顺序已自动调整为安全顺序");
+    expect(b.preview.summary_zh).toContain("未生效");
+    expect(h.saves).toHaveLength(0);
+  });
+});

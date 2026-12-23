@@ -229,6 +229,35 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
     return r ? { row: r, payload: parsePayload(r.payload) } : null;
   }
 
+  type PendingOrder = {
+    id: string; user_id: string; feature_key: string; sku: string;
+    status: string; created_at: number;
+  };
+
+  // Dedup read (docs skeleton pending dedupe into mother): the
+  // caller's own still-fresh pending orders, one bounded query.
+  // Stale pending (past the 30-minute TTL, sweep not yet run) does
+  // not block a new order and does not mark the package row.
+  async function freshPendingBySku(
+    userId: string,
+  ): Promise<Map<string, PendingOrder>> {
+    const { results } = await db
+      .prepare(
+        `SELECT id, user_id, feature_key, sku, status, created_at
+           FROM membership_orders
+          WHERE user_id = ? AND status = 'pending' AND created_at > ?
+          ORDER BY created_at ASC LIMIT 20`,
+      )
+      .bind(userId, Date.now() - PENDING_ORDER_TTL_MS)
+      .all<PendingOrder>();
+    const bySku = new Map<string, PendingOrder>();
+    for (const o of results ?? []) {
+      const key = o.sku || o.feature_key;
+      if (key && !bySku.has(key)) bySku.set(key, o);
+    }
+    return bySku;
+  }
+
   return {
     "membership-switch": {
       can_use: async (...args: unknown[]) => {
@@ -314,8 +343,10 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
           session,
           MEMBERSHIP_ADVANCED_FEATURES,
         );
+        const pendingBySku = await freshPendingBySku(session.userId);
         const packages = MEMBERSHIP_ADVANCED_FEATURES.map((feature) => {
           const owned = verdicts[feature]?.allowed === true;
+          const pending = owned ? undefined : pendingBySku.get(feature);
           return {
             sku: feature,
             kind: "single",
@@ -324,14 +355,23 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
             price: null,
             purchasable: false,
             owned,
-            has_pending: false,
-            pending_order_id: null,
-            state: owned ? "owned" : "price_pending",
+            has_pending: !!pending,
+            pending_order_id: pending?.id ?? null,
+            pending_expires_at: pending
+              ? pending.created_at + PENDING_ORDER_TTL_MS
+              : null,
+            state: owned ? "owned" : pending ? "pending" : "price_pending",
             order_blocked: true,
-            order_block_code: owned ? "already_owned" : "price_pending",
+            order_block_code: owned
+              ? "already_owned"
+              : pending
+                ? "ORDER_PENDING_EXISTS"
+                : "price_pending",
             order_block_message: owned
               ? "已开通，无需重复下单"
-              : "价格待定，暂不可下单",
+              : pending
+                ? "已有待支付订单，不重复下单"
+                : "价格待定，暂不可下单",
           };
         });
         return { ok: true, packages, price: null };
@@ -375,6 +415,26 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
           if (canUseVerdict(session, sku, latest).allowed === true) {
             return reject("already_owned", "ORDER_ALREADY_OWNED", "已开通，无需重复下单");
           }
+        }
+        // Dedup gate (docs skeleton): a still-fresh pending order for
+        // the same user+sku returns the existing order instead of a
+        // second one (double-click / multi-device / new idempotency
+        // key). Stale, other-user and other-sku pending never block.
+        const existing = (await freshPendingBySku(session.userId)).get(sku);
+        if (existing) {
+          return {
+            ok: true,
+            duplicate: true,
+            duplicate_reason: "pending_exists",
+            code: "ORDER_PENDING_EXISTS",
+            message: "已有待支付订单，不重复下单",
+            sku,
+            purchasable: false,
+            order_id: existing.id,
+            status: "pending",
+            pending_expires_at: existing.created_at + PENDING_ORDER_TTL_MS,
+            price: null,
+          };
         }
         return reject(
           "price_null_not_purchasable",
@@ -463,6 +523,63 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
           });
         }
         return { ok: true, expired: expiredIds.length, order_ids: expiredIds, ttl_ms: PENDING_ORDER_TTL_MS, price: null };
+      },
+
+      // Late payment-callback gate (docs skeleton payment_event into
+      // mother): admin/system face only, member callbacks refuse
+      // admin_only without touching the order. A paid callback on a
+      // pending order past the 30-minute TTL (expiry sweep not yet
+      // run) never fulfils: the order closes expired on the spot
+      // with a late_payment_event audit row and no entitlement is
+      // granted; a repeat late callback rejects again with no
+      // second audit. price=null means payment is not open, so a
+      // fresh pending paid callback also refuses
+      // ORDER_PAYMENT_NOT_OPEN and leaves the order pending — real
+      // fulfilment stays behind pricing + 掌舵人点头 (reserved).
+      payment_event: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        if (session.role !== "admin") {
+          return { ok: false, reason: "admin_only", price: null };
+        }
+        const orderId = str(args[0], 128);
+        const kind = str(args[1]);
+        if (kind !== "paid" && kind !== "refunded") {
+          return { ok: false, reason: "invalid_event", code: "ORDER_INVALID_EVENT", message: "支付事件不合法", price: null };
+        }
+        const order = orderId
+          ? await db
+              .prepare(`SELECT id, user_id, feature_key, sku, status, created_at FROM membership_orders WHERE id = ?`)
+              .bind(orderId)
+              .first<PendingOrder>()
+          : null;
+        if (!order) {
+          return { ok: false, reason: "order_not_found", code: "ORDER_NOT_FOUND", message: "订单不存在", price: null };
+        }
+        const sku = order.sku || order.feature_key;
+        const expiresAt = order.created_at + PENDING_ORDER_TTL_MS;
+        if (kind === "refunded") {
+          return { ok: false, reason: "order_not_refundable", code: "ORDER_NOT_REFUNDABLE", message: "该订单不可退款", status: order.status, price: null };
+        }
+        if (order.status === "expired") {
+          return { ok: false, duplicate: true, reason: "order_expired", code: "ORDER_EXPIRED", message: "订单已过期，迟到支付不履约，请重新下单", order_id: orderId, sku, status: "expired", pending_expires_at: expiresAt, price: null };
+        }
+        if (order.status !== "pending") {
+          return { ok: false, duplicate: order.status === "fulfilled", reason: `order_${order.status}`, code: "ORDER_NOT_PAYABLE", message: "该订单已生效或已结束，不可支付", status: order.status, price: null };
+        }
+        if (expiresAt <= Date.now()) {
+          const upd = await db
+            .prepare(`UPDATE membership_orders SET status = 'expired' WHERE id = ? AND status = 'pending'`)
+            .bind(orderId)
+            .run();
+          if ((upd as { meta?: { changes?: number } }).meta?.changes !== 0) {
+            await writeEvent(session.userId, order.user_id, "", "membership_order_expired", {
+              order_id: orderId, sku, ttl_ms: PENDING_ORDER_TTL_MS,
+              late_payment_event: true, price: null,
+            });
+          }
+          return { ok: false, reason: "order_expired", code: "ORDER_EXPIRED", message: "订单已过期，迟到支付不履约，请重新下单", order_id: orderId, sku, status: "expired", pending_expires_at: expiresAt, price: null };
+        }
+        return { ok: false, reason: "payment_not_open", code: "ORDER_PAYMENT_NOT_OPEN", message: "价格待定，支付未开放，不履约", order_id: orderId, sku, status: "pending", pending_expires_at: expiresAt, price: null };
       },
 
       set_entitlement: async (...args: unknown[]) => {

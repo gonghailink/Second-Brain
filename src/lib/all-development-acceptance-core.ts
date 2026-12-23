@@ -225,15 +225,20 @@ export function evaluateAllDevelopmentAcceptance(
     // Total sentence segments structured: summary_zh is exactly
     // "五阶段：" + segments joined, never a hand-written long string
     // drifting from its parts; frontend renders each segment named.
-    const summarySegments = [
-      `已完成${done}（${labels("done").join("、")}）`,
-      `进行中${doing}（${labels("in_progress").join("、")}）`,
-      `待保留${pending}（${labels("pending_reserved").join("、")}）`,
-      `部署顺序已过${passed}（${deployLabels(true).join("、")}）`,
-      `未到${deployOrder.stages.length - passed}（${deployLabels(false).join("、")}）`,
-      `当前第${current ? current.order : 0}阶段（${curIdx >= 0 ? deployOrder.stages[curIdx].label_zh : ""}）`,
-      `下一阶段（${curIdx >= 0 && deployOrder.stages[curIdx + 1] ? deployOrder.stages[curIdx + 1].label_zh : ""}）`,
+    // Kind+segment single-source pairs: kinds can never drift from
+    // or duplicate against their segments (two parallel hand lists
+    // could mislabel silently).
+    const summarySegmentPairs: Array<[string, string]> = [
+      ["已完成", `已完成${done}（${labels("done").join("、")}）`],
+      ["进行中", `进行中${doing}（${labels("in_progress").join("、")}）`],
+      ["待保留", `待保留${pending}（${labels("pending_reserved").join("、")}）`],
+      ["部署顺序已过", `部署顺序已过${passed}（${deployLabels(true).join("、")}）`],
+      ["部署顺序未到", `未到${deployOrder.stages.length - passed}（${deployLabels(false).join("、")}）`],
+      ["当前阶段", `当前第${current ? current.order : 0}阶段（${curIdx >= 0 ? deployOrder.stages[curIdx].label_zh : ""}）`],
+      ["下一阶段", `下一阶段（${curIdx >= 0 && deployOrder.stages[curIdx + 1] ? deployOrder.stages[curIdx + 1].label_zh : ""}）`],
     ];
+    const summarySegments = summarySegmentPairs.map((x) => x[1]);
+    const summarySegmentKinds = summarySegmentPairs.map((x) => x[0]);
     return {
       total: stageRecord.stages.length, done, in_progress: doing, pending_reserved: pending,
       deploy_passed: passed, deploy_not_yet: deployOrder.stages.length - passed,
@@ -249,8 +254,10 @@ export function evaluateAllDevelopmentAcceptance(
       summary_segments_zh: summarySegments,
       // Segment kinds+count parallel to segments: scan tells which
       // group each segment is; reorder/count drift fail-closed.
-      summary_segment_kinds_zh: ["已完成", "进行中", "待保留", "部署顺序已过", "部署顺序未到", "当前阶段", "下一阶段"],
+      summary_segment_kinds_zh: summarySegmentKinds,
       summary_segment_count: summarySegments.length,
+      summary_segment_kind_distinct_count: new Set(summarySegmentKinds).size,
+      summary_segment_kinds_unique: new Set(summarySegmentKinds).size === summarySegments.length,
       summary_zh: `五阶段：${summarySegments.join(" · ")}`,
     };
   })();
@@ -528,6 +535,8 @@ export function evaluateAllDevelopmentAcceptance(
           summary_segments_zh: ["已完成1（骨架）", "进行中2（器官、驾驶舱UI+公共会员收尾）", "待保留2（部署、开收入）", "部署顺序已过2（骨架、器官）", "未到3（驾驶舱UI+公共会员收尾、部署、开收入）", "当前第3阶段（驾驶舱UI+公共会员收尾）", "下一阶段（部署）"],
           summary_segment_kinds_zh: ["已完成", "进行中", "待保留", "部署顺序已过", "部署顺序未到", "当前阶段", "下一阶段"],
           summary_segment_count: 7,
+          summary_segment_kind_distinct_count: 7,
+          summary_segment_kinds_unique: true,
           summary_zh: "五阶段：已完成1（骨架） · 进行中2（器官、驾驶舱UI+公共会员收尾） · 待保留2（部署、开收入） · 部署顺序已过2（骨架、器官） · 未到3（驾驶舱UI+公共会员收尾、部署、开收入） · 当前第3阶段（驾驶舱UI+公共会员收尾） · 下一阶段（部署）",
         }) &&
         stageStatusSummary.done_labels_zh.length === stageStatusSummary.done &&
@@ -538,6 +547,8 @@ export function evaluateAllDevelopmentAcceptance(
         stageStatusSummary.summary_segments_zh.length === 7 &&
         stageStatusSummary.summary_segment_count === stageStatusSummary.summary_segments_zh.length &&
         stageStatusSummary.summary_segment_kinds_zh.length === stageStatusSummary.summary_segment_count &&
+        stageStatusSummary.summary_segment_kind_distinct_count === new Set(stageStatusSummary.summary_segment_kinds_zh).size &&
+        stageStatusSummary.summary_segment_kinds_unique === (stageStatusSummary.summary_segment_kind_distinct_count === stageStatusSummary.summary_segment_count) &&
         `五阶段：${stageStatusSummary.summary_segments_zh.join(" · ")}` === stageStatusSummary.summary_zh &&
         stageStatusSummary.done + stageStatusSummary.in_progress + stageStatusSummary.pending_reserved === stageStatusSummary.total &&
         stageStatusSummary.deploy_passed + stageStatusSummary.deploy_not_yet === stageStatusSummary.total &&

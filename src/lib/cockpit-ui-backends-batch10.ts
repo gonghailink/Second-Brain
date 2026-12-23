@@ -3088,7 +3088,7 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
             source: "membership_cancel", price: null,
           });
         }
-        const recoverableUntil = new Date(decision.recoverable_until).toISOString();
+        const recoverableUntil = new Date(decision.recoverable_until ?? now).toISOString();
         const eventId = await writeEvent(session.userId, session.userId, "", "membership_cancelled", {
           tier_before: decision.tier_before, tier_after: "free",
           quota_before_bytes: decision.quota_before_bytes,

@@ -100,17 +100,17 @@ describe("referral ledger wiring", () => {
     expect(String(inserted[0][4])).toBe("referral_commission_recorded");
 
     const p = fakeEnv({ bound: "u2", order: { ...order, status: "pending" } });
-    expect(await buildCockpitBackendsBatch10(p.env)["membership-switch"].referral_commission("o1", ctx("u1")))
+    expect(await buildCockpitBackendsBatch10(p.env)["membership-switch"]!.referral_commission("o1", ctx("u1")))
       .toMatchObject({ ok: false, reason: "order_not_paid" });
     expect(p.inserted.length).toBe(0);
 
     const d = fakeEnv({ bound: "u2", order, prior: true });
-    expect(await buildCockpitBackendsBatch10(d.env)["membership-switch"].referral_commission("o1", ctx("u1")))
+    expect(await buildCockpitBackendsBatch10(d.env)["membership-switch"]!.referral_commission("o1", ctx("u1")))
       .toMatchObject({ ok: true, duplicate: true });
     expect(d.inserted.length).toBe(0);
 
     const o = fakeEnv({ bound: "u2", order });
-    expect(await buildCockpitBackendsBatch10(o.env)["membership-switch"].referral_commission("o1", ctx("u9")))
+    expect(await buildCockpitBackendsBatch10(o.env)["membership-switch"]!.referral_commission("o1", ctx("u9")))
       .toMatchObject({ ok: false, reason: "not_own_order" });
   });
   it("share config admin-only and band-checked", async () => {

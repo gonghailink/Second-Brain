@@ -10,7 +10,7 @@ import {
 const build = () => {
   let ledger: AccountRecordEvent[] = [];
   const add = (input: Record<string, unknown>) => {
-    const r = appendAccountRecord(ledger, { accountId: "u1", ...input });
+    const r = appendAccountRecord(ledger, { accountId: "u1", kind: input.kind, at: input.at, tier: input.tier, expiresAt: input.expiresAt, detailZh: input.detailZh, orderRef: input.orderRef });
     if (r.ok) ledger = r.ledger;
     return r;
   };

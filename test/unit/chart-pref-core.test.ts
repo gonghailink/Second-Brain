@@ -63,9 +63,9 @@ describe("chart pref core (十二图/形状/偏好落表)", () => {
   });
 
   it("precedence explicit > pref > recommend", () => {
-    expect(resolveChart({ explicit: "bar", pref: "heatmap", shape: "time_series", sid: null, series: null }))
+    expect(resolveChart({ explicit: "bar", pref: "heatmap", shape: "time_series" }))
       .toEqual({ chart: "bar", chart_source: "explicit" });
-    expect(resolveChart({ explicit: null, pref: "heatmap", shape: "time_series", sid: null, series: null }))
+    expect(resolveChart({ explicit: null, pref: "heatmap", shape: "time_series" }))
       .toEqual({ chart: "heatmap", chart_source: "pref" });
     expect(resolveChart({ explicit: null, pref: null, shape: "ohlc" }))
       .toEqual({ chart: "candlestick", chart_source: "recommend" });

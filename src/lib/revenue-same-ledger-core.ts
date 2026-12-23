@@ -197,7 +197,6 @@ export function evaluateRevenueSameLedger(input: RevenueSameLedgerInput) {
         owner_living_small_share: round4(derived.owner_living_units / alloc.platform_net_units),
         cashout: round4(derived.cashout_units / alloc.platform_net_units),
       } : null,
-      shares_are_candidate_not_final: true,
     },
     survival_line_met: surv.survival_line_met,
     pending: ["final_price", "payment_opening", "deployment"],

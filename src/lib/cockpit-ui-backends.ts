@@ -717,7 +717,7 @@ export function buildCockpitBackends(env: Env): UiBackends {
     // Deploy TOTAL acceptance 部署总验收 (2026-12-23): cockpit
     // final + package final + progress alignment + deploy
     // acceptance one verdict. Read-only, price=null, no deploy.
-    backends["admin-superset"].deploy_total_acceptance = async (...args: unknown[]) => {
+    backends["admin-superset"]!.deploy_total_acceptance = async (...args: unknown[]) => {
       ctxOf(args);
       return planDeployTotalAcceptance(backends);
     };

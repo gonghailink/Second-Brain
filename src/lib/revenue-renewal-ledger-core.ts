@@ -201,7 +201,6 @@ export function evaluateRevenueRenewalLedger(input: RevenueRenewalLedgerInput) {
         owner_living_small_share: round4(derived.owner_living_units / alloc.platform_net_units),
         cashout: round4(derived.cashout_units / alloc.platform_net_units),
       } : null,
-      shares_are_candidate_not_final: true,
     },
     pending: ["final_price", "payment_opening", "deployment"],
     price: null,

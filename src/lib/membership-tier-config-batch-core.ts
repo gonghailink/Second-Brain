@@ -153,7 +153,7 @@ export function planTierConfigBatchPreview(
     const { c, input_position } = byField.get(f)!;
     const [tier, field] = c.field.split(":");
     const old_value =
-      (config.tiers as Record<string, Record<string, number | null>>)[tier][field];
+      (config.tiers as unknown as Record<string, Record<string, number | null>>)[tier][field];
     // Direction + delta derived server-side so the admin reads
     // 调高/调低 how much without mental subtraction, and an
     // unset->set / set->unset price change is named as such

@@ -99,6 +99,15 @@
     var gb=function(n){return n>=1e9?(n/1e9).toFixed(2)+"GB":mb(n);};
     var stateZh={ok:"正常",warn:"接近上限",over_free_pool:"已超免费池·需付费覆盖"}[r.state];
     var t=r.repos_by_tier;
+    var tierZh={free:"免费",expanded:"付费",admin:"管理员"};
+    // dominant_tier breaks ties by fixed order; every tier at the
+    // max is 并列最大, not only the fixed-order winner. Zero used
+    // is no dominant at all, never a three-way "tie" at 0 bytes.
+    var maxUsed=Math.max(r.used_bytes_by_tier.free,r.used_bytes_by_tier.expanded,r.used_bytes_by_tier.admin);
+    var tiedTiers=r.used_bytes===0?[]:["free","expanded","admin"].filter(function(k){return r.used_bytes_by_tier[k]===maxUsed;});
+    var dominantLabel=r.dominant_tier===null?"暂无用量":
+      tiedTiers.length>1?tiedTiers.map(function(k){return tierZh[k];}).join(" · ")+" 并列最大（各占已用 "+(r.used_share_by_tier[r.dominant_tier]*100).toFixed(1)+"%）":
+      tierZh[r.dominant_tier]+"（占已用 "+(r.used_share_by_tier[r.dominant_tier]*100).toFixed(1)+"%）";
     var rows=[
       ["免费统一容量池",mb(r.pool_free_bytes)],
       ["已用（用量待用户仓接线）",mb(r.used_bytes)],
@@ -112,7 +121,7 @@
       ["分档占比","免费 "+(r.used_share_by_tier.free*100).toFixed(1)+"% · 付费 "+(r.used_share_by_tier.expanded*100).toFixed(1)+"% · 管理员 "+(r.used_share_by_tier.admin*100).toFixed(1)+"%（占已用）"],
       ["分档占池","免费 "+(r.pool_share_by_tier.free*100).toFixed(1)+"% · 付费 "+(r.pool_share_by_tier.expanded*100).toFixed(1)+"% · 管理员 "+(r.pool_share_by_tier.admin*100).toFixed(1)+"%（占免费池）"],
       ["分档仓均","免费 "+(r.avg_used_bytes_by_tier.free===null?"无仓":mb(r.avg_used_bytes_by_tier.free))+" · 付费 "+(r.avg_used_bytes_by_tier.expanded===null?"无仓":mb(r.avg_used_bytes_by_tier.expanded))+" · 管理员 "+(r.avg_used_bytes_by_tier.admin===null?"无仓":mb(r.avg_used_bytes_by_tier.admin))],
-      ["最大用量档",r.dominant_tier===null?"暂无用量":({free:"免费",expanded:"付费",admin:"管理员"})[r.dominant_tier]+"（占已用 "+(r.used_share_by_tier[r.dominant_tier]*100).toFixed(1)+"%）"],
+      ["最大用量档",dominantLabel],
       ["逻辑/免费池",r.logical_vs_pool_ratio===null?"待接线":r.logical_vs_pool_ratio.toFixed(1)+"x"],
       ["今日操作",r.ops_used_today+" / "+r.ops_budget_per_day],
       ["操作余量",r.ops_headroom_today+"（"+({ok:"正常",warn:"接近上限",exhausted:"已耗尽"})[r.ops_state]+"）"],
@@ -126,7 +135,6 @@
     ].map(function(p){return '<div class="row"><span>'+esc(p[0])+"</span><span>"+esc(p[1])+"</span></div>";}).join("");
     var pct=Math.min(r.utilization_ratio*100,100);
     var scale=r.utilization_ratio>1?1/r.utilization_ratio:1;
-    var tierZh={free:"免费",expanded:"付费",admin:"管理员"};
     var segs=["free","expanded","admin"].map(function(k){
       var w=r.pool_share_by_tier[k]*100*scale;
       return '<div class="capacity-bar-seg capacity-bar-seg-'+k+'" style="width:'+w.toFixed(1)+'%" title="'+tierZh[k]+"占池 "+(r.pool_share_by_tier[k]*100).toFixed(1)+'%"></div>';
@@ -134,14 +142,12 @@
     // Legend: seg colors alone do not say which tier is which;
     // % alone hides bytes/repos/dominant/headroom, and over-pool
     // legend % sums past 100 while segs are scaled to fit.
-    // dominant_tier breaks ties by fixed order; legend must say
-    // 并列最大 on a tie, not crown one tier. Overage item carries
-    // its pool % and the exact bar scale, not just "按比例缩放".
-    var maxUsed=Math.max(r.used_bytes_by_tier.free,r.used_bytes_by_tier.expanded,r.used_bytes_by_tier.admin);
-    var tieCount=["free","expanded","admin"].filter(function(k){return r.used_bytes_by_tier[k]===maxUsed;}).length;
+    // Legend labels every tied tier 并列最大 (see tiedTiers above),
+    // so the reader sees who is tied with whom. Overage item
+    // carries its pool % and exact bar scale, not just "按比例缩放".
     var legend='<div class="capacity-legend">'+["free","expanded","admin"].map(function(k){
-      var dom=r.dominant_tier===k;
-      return '<span class="capacity-legend-item'+(dom?" capacity-legend-dominant":"")+'"><span class="capacity-legend-swatch capacity-bar-seg-'+k+'" aria-hidden="true"></span>'+tierZh[k]+"占池 "+(r.pool_share_by_tier[k]*100).toFixed(1)+"% · "+mb(r.used_bytes_by_tier[k])+" · "+t[k]+"仓"+(dom?(tieCount>1?" · 并列最大":" · 最大"):"")+"</span>";
+      var dom=tiedTiers.indexOf(k)>=0;
+      return '<span class="capacity-legend-item'+(dom?" capacity-legend-dominant":"")+'"><span class="capacity-legend-swatch capacity-bar-seg-'+k+'" aria-hidden="true"></span>'+tierZh[k]+"占池 "+(r.pool_share_by_tier[k]*100).toFixed(1)+"% · "+mb(r.used_bytes_by_tier[k])+" · "+t[k]+"仓"+(dom?(tiedTiers.length>1?" · 并列最大":" · 最大"):"")+"</span>";
     }).join("")+
       '<span class="capacity-legend-item"><span class="capacity-legend-swatch capacity-legend-swatch-headroom" aria-hidden="true"></span>剩余 '+(r.headroom_bytes/r.pool_free_bytes*100).toFixed(1)+"% · "+mb(r.headroom_bytes)+"</span>"+
       (r.overage_bytes>0?'<span class="capacity-legend-item">超额 '+mb(r.overage_bytes)+" · 超额占池 "+(r.overage_bytes/r.pool_free_bytes*100).toFixed(1)+"% · 条按比例缩放至 "+(scale*100).toFixed(1)+"% 显示</span>":"")+

@@ -407,3 +407,57 @@ describe("capacity pool admission queue summary", () => {
     ]) expect(() => client.validateCapacityPool(bad)).toThrow();
   });
 });
+
+describe("capacity legend tie all tiers (price=null, not deployed)", () => {
+  it("every tied tier labelled 并列最大 in legend; 最大用量档 row names all tied tiers", () => {
+    const tie: any = meterCapacityPool({
+      repos: [
+        { tier: "free", usedBytes: 4 * 1024 * 1024 },
+        { tier: "expanded", usedBytes: 4 * 1024 * 1024 },
+        { tier: "admin", usedBytes: 1024 * 1024 },
+      ],
+      opsUsedToday: 0,
+    });
+    expect(tie.dominant_tier).toBe("expanded");
+    const html = client.renderCapacityPool(tie);
+    const legend = html.slice(html.indexOf("capacity-legend"), html.indexOf("capacity-mini"));
+    // Both tied tiers carry the label, not only the fixed-order winner.
+    expect(legend.match(/并列最大/g)).toHaveLength(2);
+    expect(legend).toMatch(/免费占池[^<]*并列最大/);
+    expect(legend).toMatch(/付费占池[^<]*并列最大/);
+    expect(legend).not.toMatch(/管理员占池[^<]*最大/);
+    // Row must not crown a single tier on a tie.
+    expect(html).toMatch(/最大用量档<\/span><span>免费 · 付费 并列最大（各占已用 44\.4%）/);
+    // Three-way tie: all three labelled, row names all three.
+    const tie3: any = meterCapacityPool({
+      repos: [
+        { tier: "free", usedBytes: 2 * 1024 * 1024 },
+        { tier: "expanded", usedBytes: 2 * 1024 * 1024 },
+        { tier: "admin", usedBytes: 2 * 1024 * 1024 },
+      ],
+      opsUsedToday: 0,
+    });
+    const html3 = client.renderCapacityPool(tie3);
+    const legend3 = html3.slice(html3.indexOf("capacity-legend"), html3.indexOf("capacity-mini"));
+    expect(legend3.match(/并列最大/g)).toHaveLength(3);
+    expect(html3).toMatch(/最大用量档<\/span><span>免费 · 付费 · 管理员 并列最大（各占已用 33\.3%）/);
+    // No tie: single 最大 stays single, row unchanged.
+    const solo: any = meterCapacityPool({
+      repos: [
+        { tier: "free", usedBytes: 1024 * 1024 },
+        { tier: "expanded", usedBytes: 8 * 1024 * 1024 },
+      ],
+      opsUsedToday: 0,
+    });
+    const soloHtml = client.renderCapacityPool(solo);
+    const soloLegend = soloHtml.slice(soloHtml.indexOf("capacity-legend"), soloHtml.indexOf("capacity-mini"));
+    expect(soloLegend).not.toContain("并列最大");
+    expect(soloLegend.match(/· 最大/g)).toHaveLength(1);
+    expect(soloHtml).toMatch(/最大用量档<\/span><span>付费（占已用 88\.9%）/);
+    // Empty pool: zero-byte three-way "tie" must not label 最大.
+    const emptyHtml = client.renderCapacityPool(meterCapacityPool({ repos: [], opsUsedToday: 0 }));
+    expect(emptyHtml).toMatch(/最大用量档<\/span><span>暂无用量/);
+    const emptyLegend = emptyHtml.slice(emptyHtml.indexOf("capacity-legend"), emptyHtml.indexOf("capacity-mini"));
+    expect(emptyLegend).not.toContain("最大");
+  });
+});

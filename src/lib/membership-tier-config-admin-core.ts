@@ -66,6 +66,7 @@ const REASON_ZH: Record<string, string> = {
   unknown_field: "字段不存在，不能修改",
   no_op: "数值未变化，不重复留痕",
   free_tier_fixed_zero: "免费档月价固定为零，不能修改",
+  free_tier_no_data_source: "免费档无数据接口，数据源个数固定为零，不能修改",
   invalid_value: "数值不合法",
   superset_monotonicity_broken: "高档数值不能低于低档",
   changes_empty: "批量修改不能为空",

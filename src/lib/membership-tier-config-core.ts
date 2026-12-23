@@ -78,7 +78,17 @@ function valueValid(tier: string, field: TierField, v: number | null): boolean {
     return v === null || (Number.isSafeInteger(v) && (v as number) > 0);
   }
   if (field === "data_source_quota") {
-    return v === null || (Number.isSafeInteger(v) && (v as number) >= 0);
+    // Tier identity, same as the package page frontend already
+    // enforces whole-page: free has no data interface (fixed
+    // 0), entry chooses a finite count >=1 (never unlimited),
+    // medium/advanced selective single-buy (null = all types,
+    // or a finite count >=1). Counts stay admin-settable
+    // within identity; without this gate the core saved
+    // values (free 1/null, entry 0/null) that broke the
+    // package page on render.
+    if (tier === "free") return v === 0;
+    if (tier === "entry") return Number.isSafeInteger(v) && (v as number) >= 1;
+    return v === null || (Number.isSafeInteger(v) && (v as number) >= 1);
   }
   if (field === "storage_quota_bytes") return Number.isSafeInteger(v) && (v as number) > 0;
   return Number.isSafeInteger(v) && (v as number) >= 0;
@@ -335,6 +345,9 @@ export function adminSetTierValue(
   }
   if (tier === "free" && field === "monthly_cents") {
     return { ok: false, reason: "free_tier_fixed_zero" };
+  }
+  if (tier === "free" && field === "data_source_quota") {
+    return { ok: false, reason: "free_tier_no_data_source" };
   }
   if (!valueValid(tier, field as TierField, input.value)) {
     return { ok: false, reason: "invalid_value" };

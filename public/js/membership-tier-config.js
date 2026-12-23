@@ -163,10 +163,11 @@
       if (t.configured !== (t.configured_fields.length > 0)) bad();
       var lastIdx = -1;
       t.configured_fields.forEach(function (f) { var idx = FIELDS.indexOf(f); if (idx <= lastIdx) bad(); lastIdx = idx; });
-      // Free monthly price is fixed zero in the core: the face
-      // must mark it fixed (never editable, never configured),
-      // paid tiers keep every numeric admin-settable.
-      var wantFixed = i === 0 ? ["monthly_cents"] : [];
+      // Free monthly price is fixed zero and free has no data
+      // interface in the core: the face must mark both fixed
+      // (never editable, never configured), paid tiers keep
+      // every numeric admin-settable within tier identity.
+      var wantFixed = i === 0 ? ["data_source_quota", "monthly_cents"] : [];
       var wantEditable = FIELDS.filter(function (f) { return wantFixed.indexOf(f) < 0; });
       if (JSON.stringify(t.fixed_fields) !== JSON.stringify(wantFixed)) bad();
       if (JSON.stringify(t.editable_field_names) !== JSON.stringify(wantEditable)) bad();
@@ -181,6 +182,9 @@
       if (!Number.isSafeInteger(t.group_quota) || t.group_quota < 0) bad();
       if (!quotaOrNull(t.data_source_quota)) bad();
       if (i === 0 ? t.price_cents !== 0 : !priceOrNull(t.price_cents)) bad();
+      if (i === 0 && t.data_source_quota !== 0) bad();
+      if (i === 1 && !(Number.isSafeInteger(t.data_source_quota) && t.data_source_quota >= 1)) bad();
+      if (i > 1 && !(t.data_source_quota === null || (Number.isSafeInteger(t.data_source_quota) && t.data_source_quota >= 1))) bad();
       if (i > 0) {
         var lo = r.tiers[i - 1];
         // superset monotonicity: higher tier never below lower
@@ -261,7 +265,7 @@
         " · 万物互联" + t.iot_device_quota + "台 · " + t.group_quota + "个群 · " + data +
         " · " + (t.configured ? "管理员设置（" + t.configured_fields.map(function (f) { return esc(labelByField[f] || f); }).join("、") + "）" +
           (t.unconfigured_field_count > 0 ? " · 仍默认（" + t.unconfigured_fields.map(function (f) { return esc(labelByField[f] || f); }).join("、") + "）" : " · 全部字段已改") : "默认值") +
-        (t.fixed_fields.length ? " · 免费档月价固定为零不可改" : "") +
+        (t.fixed_fields.length ? " · 免费档无数据接口、月价固定为零不可改" : "") +
         "</span><span>价格待定</span></div>";
     }).join("");
     return '<div class="tier-config"><h3>四档数值可设置</h3>' + rows +

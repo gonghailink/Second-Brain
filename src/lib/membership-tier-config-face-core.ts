@@ -70,11 +70,13 @@ export function planTierConfigFace(config: TierConfig = defaultTierConfig()) {
         .map((f) => f.field)
         .filter((f) => v[f] !== d[f]);
       const configured = configured_fields.length > 0;
-      // Free monthly price is fixed zero in the core
-      // (free_tier_fixed_zero): mark it fixed per tier so the
-      // cockpit never offers an edit the core will refuse.
+      // Free monthly price is fixed zero and free has no data
+      // interface in the core (free_tier_fixed_zero /
+      // free_tier_no_data_source): mark both fixed per tier so
+      // the cockpit never offers an edit the core will refuse.
       // Every other numeric stays admin-settable, not hardcoded.
-      const fixed_fields = tier === "free" ? ["monthly_cents"] : [];
+      const fixed_fields = tier === "free"
+        ? ["data_source_quota", "monthly_cents"] : [];
       const editable_field_names = TIER_CONFIG_EDITABLE_FIELDS
         .map((f) => f.field)
         .filter((f) => !fixed_fields.includes(f));

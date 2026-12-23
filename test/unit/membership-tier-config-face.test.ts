@@ -492,23 +492,24 @@ describe("tier config frontend field label/unit exact", () => {
 });
 
 describe("tier config face marks fixed fields per tier", () => {
-  it("free monthly price is fixed zero, not editable; paid tiers all editable", () => {
+  it("free monthly price and data source are fixed, not editable; paid tiers all editable", () => {
     const r = planTierConfigFace() as any;
-    // Core refuses free:monthly_cents (free_tier_fixed_zero), so the
-    // face must not present it as admin-editable like the rest.
-    expect(r.tiers[0].fixed_fields).toEqual(["monthly_cents"]);
+    // Core refuses free:monthly_cents (free_tier_fixed_zero) and
+    // free:data_source_quota (free_tier_no_data_source), so the
+    // face must not present them as admin-editable like the rest.
+    expect(r.tiers[0].fixed_fields).toEqual(["data_source_quota", "monthly_cents"]);
     expect(r.tiers[0].editable_field_names).toEqual([
-      "storage_quota_bytes", "iot_device_quota", "group_quota", "data_source_quota",
+      "storage_quota_bytes", "iot_device_quota", "group_quota",
     ]);
     for (const t of r.tiers.slice(1)) {
       expect(t.fixed_fields).toEqual([]);
       expect(t.editable_field_names).toHaveLength(5);
     }
     const html = client.renderTierConfig(r);
-    expect(html).toContain("免费档月价固定为零不可改");
+    expect(html).toContain("免费档无数据接口、月价固定为零不可改");
     for (const bad of [
       { ...r, tiers: r.tiers.map((t: any, i: number) =>
-        i === 0 ? { ...t, fixed_fields: [], editable_field_names: [...t.editable_field_names, "monthly_cents"] } : t) },
+        i === 0 ? { ...t, fixed_fields: [], editable_field_names: [...t.editable_field_names, "data_source_quota", "monthly_cents"] } : t) },
       { ...r, tiers: r.tiers.map((t: any, i: number) =>
         i === 2 ? { ...t, fixed_fields: ["monthly_cents"] } : t) },
       { ...r, tiers: r.tiers.map((t: any, i: number) =>

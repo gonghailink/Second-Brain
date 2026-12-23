@@ -9,8 +9,9 @@
 // price=null, purchasable=false.
 type Db={prepare(sql:string):{bind(...a:unknown[]):{all<T>():Promise<{results?:T[]}>}}};
 export const KB_STAR_CAP=300;
-const EDGE_CAP=600;
-const TINTS=["#22d3ee","#f59e0b","#a78bfa","#34d399","#f472b6","#93c5fd"];
+const EDGE_CAP=1500;
+export const KB_WEB_EDGE_CAP=900;
+export const KB_TINTS=["#22d3ee","#f59e0b","#a78bfa","#34d399","#f472b6","#93c5fd","#e879f9","#2dd4bf","#fb7185","#facc15"];
 function seedHash(s:string):number{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
 function rng(seed:string){let s=seedHash(seed)||1;return()=>{s^=s<<13;s^=s>>>17;s^=s<<5;return(s>>>0)/4294967296;};}
 function titleLine(content:string):string{
@@ -47,11 +48,16 @@ export async function planKnowledgeStarmapFace(
  const shown=rows.slice(0,KB_STAR_CAP);
  const tagSets=shown.map(e=>new Set(parseTags(e.tags)));
  const degree=new Array(shown.length).fill(0);
- const edges:{a:number;b:number;weight:number}[]=[];
+ const edges:{a:number;b:number;weight:number;kind:string;tint:string;shared_tags:string[];alpha:number;width:number}[]=[];
  for(let i=0;i<shown.length&&edges.length<EDGE_CAP;i++)
   for(let j=i+1;j<shown.length&&edges.length<EDGE_CAP;j++){
-   let shared=0;for(const t of tagSets[i])if(tagSets[j].has(t))shared++;
-   if(shared>0){edges.push({a:i,b:j,weight:shared});degree[i]++;degree[j]++;}
+   const sharedTags=[...tagSets[i]].filter(t=>tagSets[j].has(t));
+   if(sharedTags.length>0){const w=sharedTags.length;
+    edges.push({a:i,b:j,weight:w,kind:"tag",
+     tint:KB_TINTS[seedHash(sharedTags[0])%KB_TINTS.length],
+     shared_tags:sharedTags.slice(0,4),
+     alpha:+Math.min(0.85,0.3+w*0.16).toFixed(2),width:+(0.8+w*0.55).toFixed(2)});
+    degree[i]++;degree[j]++;}
   }
  const DAY=86400000;
  const stars=shown.map((e,i)=>{
@@ -65,11 +71,29 @@ export async function planKnowledgeStarmapFace(
    x:0.04+rand()*0.92,y:0.06+rand()*0.88,
    r:+(1+brightness*2.4).toFixed(2),brightness:+brightness.toFixed(3),
    degree:degree[i],tags:[...tagSets[i]].slice(0,6),
-   tint:firstTag?TINTS[seedHash(firstTag)%TINTS.length]:"#cfe4ff",
+   tint:firstTag?KB_TINTS[seedHash(firstTag)%KB_TINTS.length]:"#cfe4ff",
    twinkle:+(0.4+rand()*1.6).toFixed(2),phase:+(rand()*Math.PI*2).toFixed(3),
    created_at:e.created_at,
    open:{entry_id:e.id,title:titleLine(e.content),action:"open_knowledge_entry"}};
  });
+ // Colorful star-net densify (多彩星网入镜): nearest-neighbour web
+ // edges so the facade reads as a dense multicolour knowledge net
+ // even when shared-tag edges are sparse. Honest kind:"web" (proximity
+ // weave, not a claimed semantic link); gradient tint endpoints.
+ const webEdges:{a:number;b:number;kind:string;tint_a:string;tint_b:string;dist:number;alpha:number}[]=[];
+ const seenWeb=new Set<string>();
+ for(let i=0;i<stars.length&&webEdges.length<KB_WEB_EDGE_CAP;i++){
+  const near=stars.map((t,j)=>({j,d:Math.hypot(t.x-stars[i].x,t.y-stars[i].y)}))
+   .filter(o=>o.j!==i).sort((p,q)=>p.d-q.d).slice(0,3);
+  for(const o of near){
+   if(webEdges.length>=KB_WEB_EDGE_CAP)break;
+   const key=Math.min(i,o.j)+"-"+Math.max(i,o.j);
+   if(seenWeb.has(key))continue;seenWeb.add(key);
+   webEdges.push({a:i,b:o.j,kind:"web",tint_a:stars[i].tint,tint_b:stars[o.j].tint,
+    dist:+o.d.toFixed(3),alpha:+Math.max(0.12,0.5-o.d*0.45).toFixed(2)});
+  }
+ }
+ const edgeTints=[...new Set(edges.map(e=>e.tint))];
  const dens=densityLevel(rows.length);
  const brightest=stars.length?[...stars].sort((a,b)=>b.brightness-a.brightness)[0]:null;
  const motionEnabled=(motion??true)&&!(reducedMotion??false);
@@ -77,6 +101,8 @@ export async function planKnowledgeStarmapFace(
   scope:session.role==="admin"&&accountId!==session.userId?"admin_panel":"session_user",
   stars,star_count:stars.length,total_count:rows.length,
   truncated:rows.length>stars.length,edges,edge_count:edges.length,
+  web_edges:webEdges,web_edge_count:webEdges.length,
+  edge_tints:edgeTints,colorful_net:true,
   density_level:dens.level,density_level_zh:dens.level_zh,growth_hint_zh:dens.hint_zh,
   brightest_title:brightest?brightest.title:null,
   motion_enabled:motionEnabled,

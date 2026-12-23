@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import client from "../../public/js/cockpit-knowledge-starmap.js";
-import { densityLevel, planKnowledgeStarmapFace } from "../../src/lib/cockpit-knowledge-starmap-core";
+import { KB_TINTS, densityLevel, planKnowledgeStarmapFace } from "../../src/lib/cockpit-knowledge-starmap-core";
 
 const NOW = Date.UTC(2026, 11, 23, 12);
 function fakeDb(rows: any[]) {
@@ -29,6 +29,26 @@ describe("knowledge starmap face", () => {
     // deterministic positions per entry
     const r2: any = await planKnowledgeStarmapFace(fakeDb(rows), { userId: "u1", role: "member" }, undefined, true, false, NOW);
     expect(r2.stars.map((s: any) => [s.x, s.y])).toEqual(r.stars.map((s: any) => [s.x, s.y]));
+  });
+  it("colorful star-net: tag edges tinted, web densify gradient, tamper rejected", async () => {
+    const many = Array.from({ length: 40 }, (_, i) => ({
+      id: "k" + i, content: "知识" + i, tags: JSON.stringify(["t" + (i % 8), "common" + (i % 3)]),
+      created_at: NOW - i * 3600e3,
+    }));
+    const r: any = await planKnowledgeStarmapFace(fakeDb(many), { userId: "u1", role: "member" }, undefined, true, false, NOW);
+    expect(r.colorful_net).toBe(true);
+    expect(KB_TINTS.length).toBeGreaterThanOrEqual(8);
+    expect(r.edges.length).toBeGreaterThan(40);
+    expect(r.edges.every((e: any) => e.kind === "tag" && KB_TINTS.includes(e.tint) && e.alpha > 0 && e.width > 0)).toBe(true);
+    expect(new Set(r.edges.map((e: any) => e.tint)).size).toBeGreaterThanOrEqual(3);
+    expect(r.web_edge_count).toBe(r.web_edges.length);
+    expect(r.web_edges.length).toBeGreaterThanOrEqual(40);
+    expect(r.web_edges.every((e: any) => e.kind === "web" && /^#[0-9a-f]{6}$/i.test(e.tint_a) && /^#[0-9a-f]{6}$/i.test(e.tint_b))).toBe(true);
+    expect((client as any).validKnowledgeStarmap(r)).toBe(true);
+    const badEdge = { ...r, edges: r.edges.map((e: any, i: number) => i === 0 ? { ...e, tint: "red" } : e) };
+    expect((client as any).validKnowledgeStarmap(badEdge)).toBe(false);
+    expect((client as any).validKnowledgeStarmap({ ...r, colorful_net: false })).toBe(false);
+    expect((client as any).validKnowledgeStarmap({ ...r, web_edge_count: 1 })).toBe(false);
   });
   it("empty map is nebula guide; density grows with accumulation", async () => {
     const r: any = await planKnowledgeStarmapFace(fakeDb([]), { userId: "u1", role: "member" }, undefined, true, false, NOW);

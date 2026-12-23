@@ -8,6 +8,9 @@
     return !!r && r.ok === true && r.price === null && r.purchasable === false &&
       Array.isArray(r.stars) && r.star_count === r.stars.length &&
       Array.isArray(r.edges) && r.edge_count === r.edges.length &&
+      r.colorful_net === true &&
+      Array.isArray(r.web_edges) && r.web_edge_count === r.web_edges.length &&
+      Array.isArray(r.edge_tints) &&
       typeof r.motion_enabled === "boolean" &&
       r.stars.every(function (s) {
         return s && typeof s.entry_id === "string" && s.x >= 0 && s.x < 1 &&
@@ -15,7 +18,14 @@
           s.open && s.open.entry_id === s.entry_id;
       }) &&
       r.edges.every(function (e) {
-        return e && e.a >= 0 && e.b >= 0 && e.a < r.stars.length && e.b < r.stars.length;
+        return e && e.a >= 0 && e.b >= 0 && e.a < r.stars.length && e.b < r.stars.length &&
+          e.kind === "tag" && /^#[0-9a-f]{6}$/i.test(e.tint) &&
+          e.alpha > 0 && e.alpha <= 1 && e.width > 0;
+      }) &&
+      r.web_edges.every(function (e) {
+        return e && e.a >= 0 && e.b >= 0 && e.a < r.stars.length && e.b < r.stars.length &&
+          e.kind === "web" && /^#[0-9a-f]{6}$/i.test(e.tint_a) &&
+          /^#[0-9a-f]{6}$/i.test(e.tint_b) && e.alpha > 0 && e.alpha <= 1;
       });
   }
   function draw(ctx, w, h, cfg, t) {
@@ -23,12 +33,23 @@
     var g = ctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, Math.max(w, h) * 0.7);
     g.addColorStop(0, "rgba(34,211,238,0.10)"); g.addColorStop(1, "rgba(0,0,0,0)");
     ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
-    ctx.lineWidth = 1;
+    ctx.globalCompositeOperation = "lighter";
+    for (var k = 0; k < cfg.web_edges.length; k++) {
+      var we = cfg.web_edges[k], wa = cfg.stars[we.a], wb = cfg.stars[we.b];
+      var wg = ctx.createLinearGradient(wa.x * w, wa.y * h, wb.x * w, wb.y * h);
+      wg.addColorStop(0, we.tint_a); wg.addColorStop(1, we.tint_b);
+      ctx.globalAlpha = we.alpha; ctx.strokeStyle = wg; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(wa.x * w, wa.y * h); ctx.lineTo(wb.x * w, wb.y * h); ctx.stroke();
+    }
     for (var i = 0; i < cfg.edges.length; i++) {
       var e = cfg.edges[i], a = cfg.stars[e.a], b = cfg.stars[e.b];
-      ctx.strokeStyle = "rgba(103,232,249," + Math.min(0.5, 0.14 + e.weight * 0.1) + ")";
+      var eg = ctx.createLinearGradient(a.x * w, a.y * h, b.x * w, b.y * h);
+      eg.addColorStop(0, a.tint); eg.addColorStop(0.5, e.tint); eg.addColorStop(1, b.tint);
+      ctx.globalAlpha = e.alpha; ctx.strokeStyle = eg; ctx.lineWidth = e.width;
+      ctx.shadowColor = e.tint; ctx.shadowBlur = 6;
       ctx.beginPath(); ctx.moveTo(a.x * w, a.y * h); ctx.lineTo(b.x * w, b.y * h); ctx.stroke();
     }
+    ctx.shadowBlur = 0; ctx.globalAlpha = 1;
     for (var j = 0; j < cfg.stars.length; j++) {
       var s = cfg.stars[j];
       var tw = cfg.motion_enabled ? 0.8 + 0.2 * Math.sin(t * 0.001 * s.twinkle + s.phase) : 1;
@@ -38,7 +59,7 @@
       ctx.globalAlpha = 0.16 * s.brightness * tw;
       ctx.beginPath(); ctx.arc(s.x * w, s.y * h, s.r * 3.4, 0, Math.PI * 2); ctx.fill();
     }
-    ctx.globalAlpha = 1;
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
     if (cfg.star_count === 0) {
       ctx.fillStyle = "rgba(207,228,255,0.85)";
       ctx.font = "15px sans-serif"; ctx.textAlign = "center";

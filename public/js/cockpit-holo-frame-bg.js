@@ -6,6 +6,7 @@
 // price=null, not deployed.
 (function () {
   "use strict";
+  function holoVar(name){try{return getComputedStyle(document.documentElement).getPropertyValue(name).trim();}catch(e){return "";}}
   function validHoloFrameBg(r) {
     if (!r || r.ok !== true || r.price !== null || r.purchasable !== false) return false;
     if (r.layer_name !== "holo_frame_bg" || r.target_id !== "cockpit-control-room") return false;
@@ -115,7 +116,7 @@
         else if (d < 2 * ww + hh) { px = inset + ww - (d - ww - hh); py = inset + hh; }
         else { px = inset; py = inset + hh - (d - 2 * ww - hh); }
         var pg = ctx.createRadialGradient(px, py, 0, px, py, 70);
-        pg.addColorStop(0, "#ffffff"); pg.addColorStop(0.35, stageColor()); pg.addColorStop(1, "transparent");
+        pg.addColorStop(0, holoVar("--holo-white")); pg.addColorStop(0.35, stageColor()); pg.addColorStop(1, "transparent");
         ctx.globalAlpha = b.perimeter_alpha;
         ctx.fillStyle = pg;
         ctx.fillRect(px - 70, py - 70, 140, 140);

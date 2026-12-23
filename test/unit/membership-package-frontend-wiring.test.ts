@@ -32,6 +32,11 @@ const CONTAINER: Record<string, string> = {
 };
 // tier-config-admin-form 走管理员专路 /cockpit/admin/api/... (admin-only),
 // 不走 /cockpit/api/call 白名单; 单独钉其专路存在于后端核心。
+// load-fallback 是失败汇总工具件, 不是会员面: 无容器/方法/白名单,
+// 钉其真契约 (summary 容器 id 自建 + script 已挂)。
+const UTILITY_CLIENTS: Record<string, string> = {
+  "load-fallback": "membership-load-fallback-summary",
+};
 const ADMIN_PATH_CLIENTS: Record<string, { path: string; core: string }> = {
   "tier-config-admin-form": { path: "/cockpit/admin/api/membership/tier-config", core: "src/lib/membership-tier-config-admin-core.ts" },
   "flexible-pricing-admin-form": { path: "/cockpit/admin/api/membership/flexible-pricing", core: "src/lib/membership-flexible-pricing-admin-core.ts" },
@@ -51,6 +56,11 @@ describe("package frontend full wiring (price=null)", () => {
       const method = METHOD[name] ?? name.replace(/-/g, "_");
       const container = CONTAINER[name] ?? `cockpit-membership-${name}`;
       if (!html.includes(`src="js/${f}"`)) bad.push(`${name}:no-script`);
+      const utility = UTILITY_CLIENTS[name];
+      if (utility) {
+        if (!js.includes(utility)) bad.push(`${name}:no-utility-contract`);
+        continue;
+      }
       if (!html.includes(`id="${container}"`)) bad.push(`${name}:no-container`);
       if (!html.includes(`id="${container}-msg"`)) bad.push(`${name}:no-msg`);
       const admin = ADMIN_PATH_CLIENTS[name];

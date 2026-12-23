@@ -7,6 +7,7 @@
 // whole. No fake search results. price=null, not deployed.
 (function () {
   "use strict";
+  function holoVar(name){try{return getComputedStyle(document.documentElement).getPropertyValue(name).trim();}catch(e){return "";}}
   function validAlign(r) {
     if (!r || r.ok !== true || r.price !== null || r.purchasable !== false) return false;
     if (r.layer_name !== "reference_align" || r.target_id !== "cockpit-control-room") return false;
@@ -78,7 +79,7 @@
     var title = doc.createElement("div");
     title.setAttribute("data-cockpit-title", cfg.title.text_en);
     title.textContent = cfg.title.text_en;
-    title.style.cssText = "color:#e0f2fe;font-size:20px;letter-spacing:.14em;" +
+    title.style.cssText = "color:var(--holo-sky-pale);font-size:20px;letter-spacing:.14em;" +
       "text-shadow:0 0 14px " + cfg.screen.frame_glow;
     var pill = doc.createElement("div");
     pill.style.cssText = "margin-top:10px;display:flex;align-items:center;gap:8px;" +
@@ -87,12 +88,12 @@
     var input = doc.createElement("input");
     input.type = "search"; input.placeholder = cfg.search.placeholder_en;
     input.setAttribute("aria-label", cfg.search.placeholder_en);
-    input.style.cssText = "flex:1;background:transparent;border:0;outline:0;color:#e0f2fe;" +
+    input.style.cssText = "flex:1;background:transparent;border:0;outline:0;color:var(--holo-sky-pale);" +
       "font-size:13px;letter-spacing:.08em;min-height:44px";
     var predictive = doc.createElement("div");
     predictive.style.cssText = "display:none;margin-top:6px;text-align:left;" +
       "border:1px solid " + cfg.panel_style.border_color + ";border-radius:10px;" +
-      "padding:10px 14px;background:rgba(2,12,24,.6);color:#bae6fd;font-size:12px";
+      "padding:10px 14px;background:rgba(2,12,24,.6);color:var(--holo-sky-200);font-size:12px";
     predictive.textContent = cfg.search.predictive_label_en;
     // Real search: debounced call to cockpit_knowledge_search
     // (own knowledge entries, ranked title>tag>body). Results
@@ -120,10 +121,10 @@
         var row = doc.createElement("button");
         row.type = "button";
         row.style.cssText = "display:block;width:100%;text-align:left;background:transparent;" +
-          "border:0;border-top:1px solid rgba(103,232,249,.18);color:#e0f2fe;cursor:pointer;" +
+          "border:0;border-top:1px solid rgba(103,232,249,.18);color:var(--holo-sky-pale);cursor:pointer;" +
           "padding:8px 2px;min-height:44px;font-size:12px";
         var t = doc.createElement("div"); t.textContent = r.title;
-        t.style.cssText = "font-size:13px;color:#f0fdff";
+        t.style.cssText = "font-size:13px;color:var(--holo-cyan-50)";
         var sn = doc.createElement("div"); sn.textContent = r.snippet || "";
         sn.style.cssText = "opacity:.75;margin-top:2px";
         row.appendChild(t); row.appendChild(sn);
@@ -172,11 +173,11 @@
       el.style.cssText = "border:1px solid " + cfg.panel_style.border_color +
         ";border-radius:" + cfg.panel_style.corner_radius_px + "px;" +
         "background:rgba(2,12,24,.52);backdrop-filter:blur(10px);padding:10px 12px;" +
-        "color:#e0f2fe;pointer-events:auto;box-shadow:0 0 18px rgba(34,211,238,.18) inset";
+        "color:var(--holo-sky-pale);pointer-events:auto;box-shadow:0 0 18px rgba(34,211,238,.18) inset";
       var head3 = doc.createElement("div");
       head3.textContent = panel.header_en;
       head3.style.cssText = "font-size:10px;letter-spacing:.16em;color:" +
-        (side === "left" ? "#67e8f9" : "#e9d5ff") + ";margin-bottom:8px";
+        (side === "left" ? "var(--holo-cyan-soft)" : "var(--holo-purple-pale)") + ";margin-bottom:8px";
       el.appendChild(head3);
       var body = doc.createElement("div");
       body.setAttribute("data-glass-body", panel.id);
@@ -190,7 +191,7 @@
       d.style.cssText = "display:flex;justify-content:space-between;gap:8px;padding:3px 0";
       var a = doc.createElement("span"); a.textContent = label; a.style.opacity = ".8";
       var b = doc.createElement("strong"); b.textContent = String(value);
-      b.style.cssText = "font-variant-numeric:tabular-nums;color:#f0fdff";
+      b.style.cssText = "font-variant-numeric:tabular-nums;color:var(--holo-cyan-50)";
       d.appendChild(a); d.appendChild(b); return d;
     }
     function fill(body, rows) {
@@ -299,7 +300,7 @@
             var px = u * u * p.x + 2 * u * t * mx + t * t * cx;
             var py = u * u * p.y + 2 * u * t * my + t * t * cy;
             ctx.globalAlpha = 0.25 + t * 0.75;
-            ctx.fillStyle = t > 0.8 ? "#fef9c3" : p.tint;
+            ctx.fillStyle = t > 0.8 ? holoVar("--holo-yellow-pale") : p.tint;
             ctx.shadowColor = p.tint; ctx.shadowBlur = 10;
             ctx.beginPath(); ctx.arc(px, py, 1.6 + t * 1.4, 0, 6.29); ctx.fill();
             ctx.shadowBlur = 0;
@@ -309,7 +310,7 @@
           ctx.shadowColor = p.tint; ctx.shadowBlur = 12;
           ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.29); ctx.fill();
           ctx.shadowBlur = 0;
-          ctx.globalAlpha = tw * 0.5; ctx.fillStyle = "#ffffff";
+          ctx.globalAlpha = tw * 0.5; ctx.fillStyle = holoVar("--holo-white");
           ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 0.38, 0, 6.29); ctx.fill();
         });
       }
@@ -340,7 +341,7 @@
       layer_name: "reference_align", target_id: "cockpit-control-room",
       mode: "single_face", side_columns: 0, density: "luxury",
       viewport_width: width, motion_enabled: !reduced,
-      screen: { one_face: true, corner_radius_px: 22, frame_glow: "#22d3ee",
+      screen: { one_face: true, corner_radius_px: 22, frame_glow: holoVar("--holo-cyan"),
         frame_width_px: 1, solid_border: false, solid_fill: false },
       title: { text_en: "Knowledge Brain AI", anchor: "top_center", always_visible: true },
       search: { anchor: "top_center_below_title", pill: true,
@@ -348,12 +349,12 @@
         predictive_label_en: "Predictive results", fake_results: false,
         always_visible: true },
       center_brain: { x: 0.5, y: 0.54, profile: "side", earth: false,
-        glow: "#22d3ee", particle_model: "glow_brain_core" },
+        glow: holoVar("--holo-cyan"), particle_model: "glow_brain_core" },
       constellation: {
-        left: { color: "#22d3ee", nodes: 46, anchor: "left_wing",
-          palette: ["#22d3ee", "#38bdf8", "#2dd4bf", "#818cf8", "#fbbf24"] },
-        right: { color: "#c084fc", accent: "#f472b6", nodes: 46, anchor: "right_wing",
-          palette: ["#c084fc", "#f472b6", "#e879f9", "#818cf8", "#fbbf24"] },
+        left: { color: holoVar("--holo-cyan"), nodes: 46, anchor: "left_wing",
+          palette: [holoVar("--holo-cyan"), holoVar("--holo-sky"), holoVar("--holo-teal"), holoVar("--holo-indigo"), holoVar("--holo-gold")] },
+        right: { color: holoVar("--holo-purple"), accent: holoVar("--holo-pink"), nodes: 46, anchor: "right_wing",
+          palette: [holoVar("--holo-purple"), holoVar("--holo-pink"), holoVar("--holo-fuchsia"), holoVar("--holo-indigo"), holoVar("--holo-gold")] },
         edges_into_brain: true, deterministic_seed: 20261223,
         edge_style: "curved_gradient", pulses_into_brain: true,
         pulse_every: 3, neighbor_edges: 2, monochrome_wings: false },
@@ -373,10 +374,10 @@
         panel("virtual_stores", "AI VIRTUAL STORES",
           ["My Stores", "My Ads", "Open Shop", "Place Ad"], [],
           "cockpit_right_market", "right_bottom")],
-      panel_style: { glass: true, border_color: "#22d3ee", border_width_px: 1,
+      panel_style: { glass: true, border_color: holoVar("--holo-cyan"), border_width_px: 1,
         corner_radius_px: 10, header_caps: true, solid_fill: false },
       background: { hologram: true, monochrome: false,
-        palette: ["#22d3ee", "#818cf8", "#c084fc", "#f472b6", "#fbbf24", "#34d399"],
+        palette: [holoVar("--holo-cyan"), holoVar("--holo-indigo"), holoVar("--holo-purple"), holoVar("--holo-pink"), holoVar("--holo-gold"), holoVar("--holo-emerald")],
         solid_fill: false },
       glass_panels: { always_visible: true, real_data: true, fake_data: false,
         width_px: narrow ? 0 : 232, narrow_mode: "stacked_compact",

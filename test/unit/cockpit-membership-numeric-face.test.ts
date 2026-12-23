@@ -40,3 +40,18 @@ describe("cockpit membership numeric face (values from config, never hardcoded)"
     expect(f.sellable).toBe(0);
   });
 });
+
+describe("capacity label exactness (admin-set bytes never rounded away)", () => {
+  it("non-round admin capacity renders exact bytes, not rounded MB", () => {
+    const r: any = adminSetTierValue(defaultTierConfig(), {
+      actor_is_admin: true, actor: "owner", field: "entry:storage_quota_bytes",
+      value: 300 * 1024 * 1024 + 12345,
+      at: "2026-12-23T16:52:00+08:00", reason: "数值可设置",
+    });
+    expect(r.ok).toBe(true);
+    const f: any = planCockpitMembershipNumeric(r.config);
+    expect(f.rows[1].capacity_label).toBe(`${300 * 1024 * 1024 + 12345} 字节`);
+    expect(f.rows[1].summary_zh).toContain("字节");
+    expect(f.rows[1].summary_zh).not.toContain("300 MB");
+  });
+});

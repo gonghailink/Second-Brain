@@ -24,9 +24,18 @@ const LABEL_ZH: Record<PackageFourTierName, string> = {
 };
 
 function capacityLabel(bytes: number): string {
-  const gb = bytes / (1024 * 1024 * 1024);
-  if (gb >= 1) return `${Number.isInteger(gb) ? gb : gb.toFixed(1)} GB`;
-  return `${Math.round(bytes / (1024 * 1024))} MB`;
+  // Exact only: an admin-set byte count must never be rounded
+  // away in the label (300MB+12345B is not "300 MB"). Clean
+  // GB/MB values keep the short label; anything else shows the
+  // exact byte count the admin set.
+  const gb = 1024 * 1024 * 1024;
+  const mb = 1024 * 1024;
+  if (bytes >= gb && bytes % (gb / 10) === 0) {
+    const v = bytes / gb;
+    return `${Number.isInteger(v) ? v : v.toFixed(1)} GB`;
+  }
+  if (bytes >= mb && bytes % mb === 0) return `${bytes / mb} MB`;
+  return `${bytes} 字节`;
 }
 
 export function planCockpitMembershipNumeric(config: TierConfig) {

@@ -14,10 +14,11 @@ import { planProgressAlignmentAcceptance } from "./progress-alignment-acceptance
 import { planRevenueTotalAcceptance } from "./revenue-total-acceptance-core";
 import { planMembershipCockpitCloseCheck } from "./membership-cockpit-close-check-core";
 import { planMembershipClose } from "./membership-close-core";
-import { planRevenueTrueClose } from "./revenue-true-close-core";
+import { evaluateRevenueTrueClose, planRevenueTrueClose } from "./revenue-true-close-core";
 import { planCockpitCloseTotalAcceptance } from "./cockpit-close-total-acceptance-core";
-import { planRevenueSameLedger } from "./revenue-same-ledger-core";
-import { planRevenueRenewalLedger } from "./revenue-renewal-ledger-core";
+import { evaluateRevenueSameLedger, planRevenueSameLedger } from "./revenue-same-ledger-core";
+import { evaluateRevenueRenewalLedger, planRevenueRenewalLedger } from "./revenue-renewal-ledger-core";
+import { planRevenueFuel } from "./revenue-fuel-core";
 import { planDevelopmentProgressRecord } from "./development-progress-record-core";
 import { planDeployOrderCheck } from "./deploy-order-core";
 
@@ -54,10 +55,81 @@ const CHECK_ORDER = [
   "stage_table_direct_exact",
   "stage_table_dates_evidence_exact",
   "stage_evidence_exposed_exact",
+  "revenue_allocation_buckets_direct_only_exact",
   "deploy_after_all_dev_only",
   "no_face_claims_deployed_or_purchasable",
   "price_null_sellable_zero",
 ];
+
+
+// Direct-only allocation at the total gate: the ten faces above
+// run only the agent sample (40% channel / 65% platform split).
+// Early mother-ship has direct users only, so share-0 must also
+// pass here: true-close + same-ledger 12mo + renewal 24mo, all
+// unsplit (platform net = full recognised, agent fields 0, split
+// rate honest null never fake 100%), buckets candidate-exact
+// 40/30/20/10/0 (candidate, not final), deferred/cashout honest.
+function allocationBucketsDirectOnlyExact(): boolean {
+  const shares = planRevenueFuel().candidate_shares;
+  if (!(shares.running_costs === 40 && shares.development_token === 30 &&
+        shares.survival_reserve === 20 && shares.owner_living_small_share === 10 &&
+        shares.cashout === 0)) return false;
+  const near = (a: number, b: number) => Math.abs(a - b) < 2e-3;
+  const allocOk = (a: any, recognised: number, deferred: number) => {
+    const buckets = [a.running_cost_units, a.development_units, a.survival_reserve_units, a.owner_living_units];
+    const pct = (share: number) => (a.platform_net_units * share) / 100;
+    return (
+      a.direct_only_no_agent_split === true &&
+      a.platform_share_of_agent_pct === null &&
+      a.agent_channel_recognized_units === 0 &&
+      a.platform_from_agent_units === 0 &&
+      a.agent_share_units === 0 &&
+      near(a.platform_net_units, recognised) &&
+      buckets.every((x: number) => Number.isFinite(x) && x >= 0) &&
+      near(buckets.reduce((t: number, x: number) => t + x, 0), a.platform_net_units) &&
+      near(a.running_cost_units, pct(40)) &&
+      near(a.development_units, pct(30)) &&
+      near(a.survival_reserve_units, pct(20)) &&
+      near(a.owner_living_units, pct(10)) &&
+      a.owner_last_smallest === true &&
+      near(a.deferred_reserved_units, deferred) &&
+      a.cashout_units === 0
+    );
+  };
+  const truth = evaluateRevenueTrueClose({
+    counts: { annual: 10, monthly: 5 },
+    monthly_burn_units: 1,
+    addon_rows: [{ source: "shop", cash_units: 4, recognized_units: 4, deferred_units: 0, refunded_units: 0 }],
+    agent_channel_share_of_recognized: 0,
+    platform_share_of_agent_pct: 65,
+  });
+  const same = evaluateRevenueSameLedger({
+    counts: { annual: 10, semiannual: 4, quarterly: 6, monthly: 5 },
+    monthly_burn_units: 1,
+    refund: { period: "annual", subscribers: 2, at_month: 6 },
+    agent_channel_share_of_recognized: 0,
+    platform_share_of_agent_pct: 65,
+  });
+  const renewal = evaluateRevenueRenewalLedger({
+    annual_subscribers: 10,
+    renewers: 7,
+    refund_cycle2: { subscribers: 1, at_month: 18 },
+    agent_channel_share_of_recognized: 0,
+    platform_share_of_agent_pct: 65,
+  });
+  const bookOk = (book: any, months: number) =>
+    book.accepted === true && book.months.length === months &&
+    allocOk(book.derived_allocation, book.months[months - 1].cum_recognized_units, 0) &&
+    book.price === null && book.purchasable === false;
+  return (
+    truth.accepted === true && truth.failed_checks.length === 0 &&
+    Object.values(truth.face_verdicts).every((v) => v === true) &&
+    JSON.stringify(truth.allocation_shares) === JSON.stringify(shares) &&
+    allocOk(truth.derived_allocation, truth.totals.recognized_units, truth.totals.deferred_units) &&
+    truth.price === null && truth.purchasable === false &&
+    bookOk(same, 12) && bookOk(renewal, 24)
+  );
+}
 
 export function evaluateAllDevelopmentAcceptance(
   backends: UiBackends,
@@ -311,6 +383,10 @@ export function evaluateAllDevelopmentAcceptance(
           .filter((x) => x.key !== "organs")
           .every((x) => !x.summary_zh.includes("已部署")) &&
         stageRecord.deployed === false && stageRecord.price === null,
+    },
+    {
+      name: "revenue_allocation_buckets_direct_only_exact",
+      pass: allocationBucketsDirectOnlyExact(),
     },
     {
       name: "deploy_after_all_dev_only",

@@ -81,7 +81,13 @@ describe("all development acceptance 全部开发验收 (price=null)", () => {
     expect(rendered).not.toContain("ten_faces_listed");
     expect(rendered).not.toContain("all_development_close_pass");
     // exact binding: extra filler or reordered checks must fail closed
-    expect(r.checks.length).toBe(23);
+    expect(r.checks.length).toBe(24);
+    // direct-only total gate: early mother-ship has no agent channel,
+    // so share-0 true-close + same/renewal books must pass here too
+    expect(r.checks.map((c: any) => c.name)).toContain("revenue_allocation_buckets_direct_only_exact");
+    expect(rendered).toContain("直营分配桶精确");
+    expect(rendered).not.toContain("revenue_allocation_buckets_direct_only_exact");
+    expect(() => client.validateAllDevelopmentAcceptance({ ...r, checks: r.checks.filter((c: any) => c.name !== "revenue_allocation_buckets_direct_only_exact").concat([{ name: "filler24", pass: true }]) })).toThrow();
     expect(r.checks.map((c: any) => c.name)).toContain("record_cross_face_consistent");
     // stage order cross-face: 顺序不乱 must hold at the total gate, not only inside faces
     expect(r.current_stage).toBe("cockpit_ui_membership");
@@ -120,7 +126,7 @@ describe("all development acceptance 全部开发验收 (price=null)", () => {
     expect(() => client.validateAllDevelopmentAcceptance({ ...r, stage_table: r.stage_table.map((x:any)=>x.key==="deployment"?{...x,summary_zh:"已部署上线"}:x) })).toThrow();
     expect(() => client.validateAllDevelopmentAcceptance({ ...r, stage_table: r.stage_table.map((x:any)=>x.key==="income"?{...x,evidence:"已收款"}:x) })).toThrow();
     expect(() => client.validateAllDevelopmentAcceptance({ ...r, stage_table: r.stage_table.map((x:any)=>{const {evidence,...rest}=x;return rest;}) })).toThrow();
-    expect(() => client.validateAllDevelopmentAcceptance({ ...r, checks: r.checks.filter((c: any) => c.name !== "stage_evidence_exposed_exact").concat([{ name: "filler23", pass: true }]) })).toThrow();
+    expect(() => client.validateAllDevelopmentAcceptance({ ...r, checks: r.checks.filter((c: any) => c.name !== "stage_evidence_exposed_exact").concat([{ name: "filler24", pass: true }]) })).toThrow();
     expect(rendered).toContain("阶段日期证据精确");
     expect(rendered).toContain("2026-12-22");
     expect(rendered).not.toContain("stage_table_dates_evidence_exact");

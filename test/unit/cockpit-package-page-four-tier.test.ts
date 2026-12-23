@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
+// @ts-expect-error plain JS client
+import client from "../../public/js/membership-package-page.js";
 import { planPackagePage } from "../../src/lib/package-page-core";
 import {
   adminSetTierValue,
@@ -38,5 +40,20 @@ describe("cockpit package page four-tier config face", () => {
     expect(js).toContain('"entry"');
     expect(js).not.toContain("300 * 1024 * 1024");
     expect(js).not.toContain('"ordinary"');
+  });
+
+  it("frontend renders audience and data-source quota per tier", () => {
+    const page: any = planPackagePage();
+    const html = client.renderPackagePage(page);
+    for (const c of page.cards) expect(html).toContain(c.audience_zh);
+    expect(html).toContain("数据源1个");
+    expect(html).toContain("数据源选择性单独购买");
+    const drift = JSON.parse(JSON.stringify(page));
+    drift.cards[1].data_source_quota = 99;
+    drift.cards[2].data_source_quota = 1;
+    expect(() => client.renderPackagePage(drift)).toThrow();
+    const noAudience = JSON.parse(JSON.stringify(page));
+    noAudience.cards[2].audience_zh = "";
+    expect(() => client.renderPackagePage(noAudience)).toThrow();
   });
 });

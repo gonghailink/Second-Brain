@@ -242,6 +242,29 @@ export function evaluateCockpitCloseGrandAcceptance(
       pass: allocationBucketsDirectOnlyExact(),
     },
     {
+      // Owner share was only carried via sub-face booleans
+      // (membership-close / mothership-total); grand direct
+      // faces pinned bucket units but never the actual share
+      // ratio, cap, or owner-last — a lying share field could
+      // hide behind exact buckets. Reverify both books here.
+      name: "revenue_owner_actual_share_grand_direct",
+      pass: [sameLedger, renewal].every((book) => {
+        const a = book.derived_allocation;
+        return (
+          a.owner_share_max === 0.2 &&
+          a.owner_last_smallest === true &&
+          typeof a.owner_share_of_platform_net === "number" &&
+          Math.abs(a.owner_share_of_platform_net - a.owner_living_units / a.platform_net_units) <= 2e-4 &&
+          Math.abs(a.owner_share_of_platform_net - 0.1) <= 2e-4 &&
+          a.owner_share_of_platform_net <= a.owner_share_max + 1e-9 &&
+          a.owner_living_units < a.survival_reserve_units &&
+          a.owner_living_units <= a.development_units &&
+          a.owner_living_units <= a.running_cost_units
+        );
+      }) && sameLedger.derived_allocation.owner_share_of_platform_net ===
+        renewal.derived_allocation.owner_share_of_platform_net,
+    },
+    {
       name: "capacity_pool_unified_direct",
       pass:
         pool.ok === true &&
@@ -458,6 +481,11 @@ export function evaluateCockpitCloseGrandAcceptance(
     deploy_after_all_dev_done: true,
     record_date: total.record_date,
     summary: { ...wiring.summary },
+    // Actual owner share exposed for the grand face (candidate
+    // sample, not final pricing): 10% of platform net, cap 20%.
+    owner_share_of_platform_net: sameLedger.derived_allocation.owner_share_of_platform_net,
+    owner_share_max: sameLedger.derived_allocation.owner_share_max,
+    owner_last_smallest: sameLedger.derived_allocation.owner_last_smallest,
     pending: [...PENDING],
     checks,
     can_deploy: false,

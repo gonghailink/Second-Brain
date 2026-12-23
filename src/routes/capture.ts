@@ -108,11 +108,19 @@ export async function handleCaptureRoutes(
     const getCfg = () => (cfgPromise ??= resolveConfig(env));
 
     let body: {
-      content?: string; tags?: string[]; source?: string; volatility?: unknown; workspace?: unknown; team?: unknown; project?: unknown; when?: unknown; when_kind?: unknown;
+      content?: unknown; tags?: string[]; source?: unknown; volatility?: unknown; workspace?: unknown; team?: unknown; project?: unknown; when?: unknown; when_kind?: unknown;
       standing?: unknown; decision?: unknown; confidence?: unknown; confidence_source?: unknown; review_by?: unknown; owed_by?: unknown; owed_to?: unknown;
       valid_from?: unknown; valid_until?: unknown;
     };
     try { body = await request.json(); } catch { return json({ ok: false, error: "Invalid JSON" }, 400); }
+    // Firewall (registry: expensive-read brake): the body was typed
+    // as strings but never checked — numeric content crashed
+    // `.trim()` 500, a null/array body crashed on field access, and
+    // a numeric source sailed into the config read, brake and
+    // captureEntry. Shape/type checks first, bad params burn nothing.
+    if (body === null || typeof body !== "object" || Array.isArray(body)) return json({ ok: false, error: "Invalid JSON" }, 400);
+    if (body.content !== undefined && typeof body.content !== "string") return json({ ok: false, error: "content must be a string" }, 400);
+    if (body.source !== undefined && typeof body.source !== "string") return json({ ok: false, error: "source must be a string" }, 400);
     if (body.tags !== undefined && !validInputTags(body.tags)) return json({ ok: false, error: `tags must contain at most ${MAX_INPUT_TAGS} NUL-free strings of at most ${MAX_INPUT_TAG_CHARS} characters` }, 400);
     const badProjectTag = body.tags === undefined ? null : projectTagError(body.tags);
     if (badProjectTag) return json({ ok: false, error: badProjectTag }, 400);
@@ -120,9 +128,11 @@ export async function handleCaptureRoutes(
     if (tenCatError) return json({ ok: false, error: tenCatError }, 400);
     if (typeof body.content === "string" && body.content.includes("\0")) return json({ ok: false, error: "NUL is not allowed" }, 400);
     if (!body.content?.trim()) return json({ ok: false, error: "content is required" }, 400);
+    const captureContent = body.content as string;
+    const captureSource = (body.source as string | undefined) ?? "api";
     // Rahil's decision (18-copy-deck.md 6.8): 128 KB per note, so a very large paste cannot
     // spend the Worker's 10 ms CPU budget on one write. Checked before anything is written.
-    if (isOverContentLimit(body.content)) return json(tooLargeRestBody(), 413);
+    if (isOverContentLimit(captureContent)) return json(tooLargeRestBody(), 413);
     if (body.workspace !== undefined && body.workspace !== "personal" && body.workspace !== "company") {
       return json({ ok: false, error: 'workspace must be "personal" or "company"' }, 400);
     }
@@ -210,7 +220,7 @@ export async function handleCaptureRoutes(
     // classify/infer + D1-write per call and had no brake. Checked
     // after validation so bad input burns no allowance.
     if (!checkEntryWriteBrake(identity.userId)) return expensiveReadDenyResponse();
-    const result = await captureEntry(body.content, captureTags, body.source ?? "api", env, ctx, cfg, writeCtx, when, { channel: "rest", t7: t7Input, validity: validity.value });
+    const result = await captureEntry(captureContent, captureTags, captureSource, env, ctx, cfg, writeCtx, when, { channel: "rest", t7: t7Input, validity: validity.value });
 
     if (result.status === "t7_refused") {
       return json({ ok: false, error: result.error }, 400);
@@ -306,8 +316,14 @@ export async function handleCaptureRoutes(
     // bucket still burned them per looped call. Peek first; counts nothing.
     if (isEntryWriteBlocked(identity.userId)) return expensiveReadDenyResponse();
 
-    let body: { id?: string; addition?: string; volatility?: unknown };
+    let body: { id?: unknown; addition?: unknown; volatility?: unknown };
     try { body = await request.json(); } catch { return json({ ok: false, error: "Invalid JSON" }, 400); }
+    // Firewall (registry: expensive-read brake): same unchecked-body
+    // crash class as /capture — numeric id/addition hit `.trim()`
+    // 500, null body crashed on field access.
+    if (body === null || typeof body !== "object" || Array.isArray(body)) return json({ ok: false, error: "Invalid JSON" }, 400);
+    if (body.id !== undefined && typeof body.id !== "string") return json({ ok: false, error: "id must be a string" }, 400);
+    if (body.addition !== undefined && typeof body.addition !== "string") return json({ ok: false, error: "addition must be a string" }, 400);
     if (!body.id?.trim()) return json({ ok: false, error: "id is required" }, 400);
     if (typeof body.addition === "string" && body.addition.includes("\0")) return json({ ok: false, error: "NUL is not allowed" }, 400);
     if (!body.addition?.trim()) return json({ ok: false, error: "addition is required" }, 400);
@@ -315,8 +331,8 @@ export async function handleCaptureRoutes(
     const appendVol = readVolatility(body.volatility);
     if (appendVol.error) return json({ ok: false, error: appendVol.error }, 400);
 
-    const id = body.id.trim();
-    const addition = body.addition.trim();
+    const id = (body.id as string).trim();
+    const addition = (body.addition as string).trim();
 
     // Firewall (registry: expensive-read brake): target-row miss
     // counts — the row read is paid ahead of the brake and the
@@ -404,9 +420,16 @@ export async function handleCaptureRoutes(
     // bucket still burned them per looped call. Peek first; counts nothing.
     if (isEntryWriteBlocked(identity.userId)) return expensiveReadDenyResponse();
 
-    let body: { id?: string; content?: string; volatility?: unknown; tags?: unknown; valid_from?: unknown; valid_until?: unknown };
+    let body: { id?: unknown; content?: unknown; volatility?: unknown; tags?: unknown; valid_from?: unknown; valid_until?: unknown };
     try { body = await request.json(); } catch { return json({ ok: false, error: "Invalid JSON" }, 400); }
+    // Firewall (registry: expensive-read brake): same unchecked-body
+    // crash class as /capture, checked ahead of the validity config
+    // read below so garbage burns no config.
+    if (body === null || typeof body !== "object" || Array.isArray(body)) return json({ ok: false, error: "Invalid JSON" }, 400);
+    if (body.id !== undefined && typeof body.id !== "string") return json({ ok: false, error: "id must be a string" }, 400);
+    if (body.content !== undefined && typeof body.content !== "string") return json({ ok: false, error: "content must be a string" }, 400);
     if (!body.id?.trim()) return json({ ok: false, error: "id is required" }, 400);
+    const updateId = (body.id as string).trim();
 
     // T-0089.2.1: valid_from / valid_until, the same rules as the MCP update tool.
     const hasValidity = body.valid_from !== undefined || body.valid_until !== undefined;
@@ -424,19 +447,19 @@ export async function handleCaptureRoutes(
     const validity = hasValidity ? parseValidityInput(body, Date.now(), (validityCfg as Config).TIMEZONE, { allowNull: true }) : null;
     if (validity && "error" in validity) return json({ ok: false, error: validity.error, field: validity.field }, 400);
     const setValidity = async (workspaceId: string) =>
-      updateEntryValidity(env, body.id!.trim(), validity!.value as { from?: number | null; until?: number | null }, { actorId: identity.userId, channel: "rest" }, await getCfg(), workspaceId, ctx);
+      updateEntryValidity(env, updateId, validity!.value as { from?: number | null; until?: number | null }, { actorId: identity.userId, channel: "rest" }, await getCfg(), workspaceId, ctx);
     const validityBody = (r: UpdateValidityResult): { status: number; body: Record<string, unknown> } => {
       if (r.status === "updated") return { status: 200, body: { validity: { valid_from: r.effectiveFrom, valid_from_stated: r.validFrom !== null, valid_until: r.validUntil, propagated: r.propagated } } };
       if (r.status === "refused") return { status: 400, body: { ok: false, error: r.error, field: r.field } };
       if (r.status === "no_change") return { status: 200, body: { validity: null, changed: false } };
       if (r.status === "conflict") return { status: 409, body: { ok: false, error: "Entry changed while saving, try again" } };
-      return { status: 404, body: { ok: false, error: `No entry found with ID: ${body.id!.trim()}` } };
+      return { status: 404, body: { ok: false, error: `No entry found with ID: ${updateId}` } };
     };
     if (body.content === undefined) {
-      const target = await getReadableEntry(env, identity, body.id.trim(), "id, workspace_id, actor_id");
+      const target = await getReadableEntry(env, identity, updateId, "id, workspace_id, actor_id");
       if (!target) {
         if (!checkEntryWriteBrake(identity.userId)) return expensiveReadDenyResponse();
-        return json({ ok: false, error: `No entry found with ID: ${body.id.trim()}` }, 404);
+        return json({ ok: false, error: `No entry found with ID: ${updateId}` }, 404);
       }
       const refused = assertCanEditContent(identity, target);
       if (refused) {
@@ -450,7 +473,7 @@ export async function handleCaptureRoutes(
       // bucket, after target/permission validation.
       if (!checkEntryWriteBrake(identity.userId)) return expensiveReadDenyResponse();
       const out = validityBody(await setValidity(target.workspace_id as string));
-      return json(out.status === 200 ? { ok: true, id: body.id.trim(), ...out.body } : out.body, out.status);
+      return json(out.status === 200 ? { ok: true, id: updateId, ...out.body } : out.body, out.status);
     }
     if (body.tags !== undefined && !validInputTags(body.tags)) return json({ ok: false, error: `tags must contain at most ${MAX_INPUT_TAGS} NUL-free strings of at most ${MAX_INPUT_TAG_CHARS} characters` }, 400);
     const badProjectTag = body.tags === undefined ? null : projectTagError(body.tags);
@@ -458,7 +481,7 @@ export async function handleCaptureRoutes(
     if (typeof body.content === "string" && body.content.includes("\0")) return json({ ok: false, error: "NUL is not allowed" }, 400);
     if (!body.content?.trim()) return json({ ok: false, error: "content is required" }, 400);
     // Rahil's decision (18-copy-deck.md 6.8): 128 KB per note, checked before anything is written.
-    if (isOverContentLimit(body.content)) return json(tooLargeRestBody(), 413);
+    if (isOverContentLimit(body.content as string)) return json(tooLargeRestBody(), 413);
 
     const updateVol = readVolatility(body.volatility);
     if (updateVol.error) return json({ ok: false, error: updateVol.error }, 400);
@@ -474,8 +497,8 @@ export async function handleCaptureRoutes(
       replaceTags = body.tags as string[];
     }
 
-    const id = body.id.trim();
-    const newContent = body.content.trim();
+    const id = updateId;
+    const newContent = (body.content as string).trim();
 
     // Refuse before anything is written. Only `source` is needed: updateEntryContent reads
     // the rest for itself, and keeping the mirror guard out here is what stops

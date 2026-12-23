@@ -85,6 +85,21 @@ const TIERS = ["free", "entry", "medium", "advanced"];
 const TERMS = ["monthly", "quarterly", "semiannual", "annual"];
 const TERM_MONTHS: Record<FlexTerm, number> = { monthly: 1, quarterly: 3, semiannual: 6, annual: 12 };
 
+// Audit attribution shape: non-empty, unpadded, no control characters
+// (newline/tab injection into audit logs), bounded length.
+const cleanAttribution = (v: unknown): v is string =>
+  typeof v === "string" && v.length > 0 && v.length <= 500 &&
+  v === v.trim() && !/[\u0000-\u001f\u007f]/.test(v);
+// Canonical audit field: exactly "kind:key", one colon only. A
+// multi-colon field ("tier:medium:extra") used to parse as
+// tier:medium and silently drop the tail in write + replay.
+const canonicalFieldParts = (field: unknown): [string, string] | null => {
+  if (typeof field !== "string") return null;
+  const parts = field.split(":");
+  return parts.length === 2 && parts[0].length > 0 && parts[1].length > 0
+    ? [parts[0], parts[1]] : null;
+};
+
 // Config integrity: a tampered/stale stored config must never quote.
 // version must equal audit length, audit seq continuous, sellable
 // pinned 0, free tier pinned 0, prices null or positive integer
@@ -95,14 +110,21 @@ export function validateFlexiblePricingConfig(
   now?: string | number,
 ): { ok: true } | { ok: false; reason: string } {
   const bad = (reason: string) => ({ ok: false as const, reason });
-  if (!config || typeof config !== "object") return bad("config_missing");
+  if (!config || typeof config !== "object" || Array.isArray(config)) return bad("config_missing");
+  // Top-level shape exact: a ghost key (e.g. purchasable:true smuggled
+  // into stored config) or a missing map must never validate.
+  const CONFIG_KEYS = ["version", "tier_monthly_cents", "data_pack_monthly_cents", "term_months_paid", "region_coefficient", "audit", "sellable"];
+  if (Object.keys(config).length !== CONFIG_KEYS.length || !CONFIG_KEYS.every((k) => k in config)) return bad("config_shape_invalid");
+  for (const m of [config.tier_monthly_cents, config.data_pack_monthly_cents, config.term_months_paid, config.region_coefficient]) {
+    if (!m || typeof m !== "object" || Array.isArray(m)) return bad("config_shape_invalid");
+  }
   const nowMs = resolveNowMs(now);
   if (!Number.isFinite(nowMs)) return bad("now_invalid");
   if (config.sellable !== 0) return bad("sellable_not_zero");
   if (!Array.isArray(config.audit) || config.version !== config.audit.length) return bad("version_audit_mismatch");
   let prevAt = -Infinity;
   const AUDIT_KEYS = ["seq", "actor", "field", "old_value", "new_value", "at", "reason"];
-  const cleanStr = (v: unknown): v is string => typeof v === "string" && v.length > 0 && v === v.trim();
+  const cleanStr = cleanAttribution;
   const cleanVal = (v: unknown) => v === null || (typeof v === "number" && Number.isFinite(v));
   for (let i = 0; i < config.audit.length; i++) {
     const a = config.audit[i] as PriceAuditEntry | null;
@@ -113,7 +135,7 @@ export function validateFlexiblePricingConfig(
       !a || typeof a !== "object" || Array.isArray(a) ||
       Object.keys(a).length !== AUDIT_KEYS.length ||
       !AUDIT_KEYS.every((k) => k in a) ||
-      !cleanStr(a.actor) || !cleanStr(a.field) || !cleanStr(a.reason) ||
+      !cleanStr(a.actor) || !canonicalFieldParts(a.field) || !cleanStr(a.reason) ||
       !cleanVal(a.old_value) || !cleanVal(a.new_value)
     ) return bad("audit_entry_invalid");
     const atMs = parseAuditTime(a.at);
@@ -147,7 +169,9 @@ export function validateFlexiblePricingConfig(
   // key, or an unknown audit field all fail closed (no quote).
   const replay = defaultFlexiblePricing();
   const applyField = (field: string, value: number | null): { old: number | null } | null => {
-    const [kind, key] = field.split(":");
+    const parts = canonicalFieldParts(field);
+    if (!parts) return null;
+    const [kind, key] = parts;
     if (kind === "tier" && TIERS.includes(key) && key !== "free") {
       if (value !== null && (!Number.isInteger(value) || value <= 0)) return null;
       const old = replay.tier_monthly_cents[key as FlexTier];
@@ -206,15 +230,22 @@ export function adminSetPrice(
     now?: string | number;
   },
 ): { ok: true; config: FlexiblePricingConfig } | { ok: false; reason: string } {
-  if (!input.actor_is_admin) return { ok: false, reason: "admin_only" };
-  if (!input.actor?.trim() || input.actor !== input.actor.trim() || !input.reason?.trim() || input.reason !== input.reason.trim() || !input.at?.trim()) return { ok: false, reason: "audit_attribution_required" };
+  if (!input || typeof input !== "object") return { ok: false, reason: "input_invalid" };
+  // Strict boolean admin flag: truthy strings/numbers are not admin.
+  if (input.actor_is_admin !== true) return { ok: false, reason: "admin_only" };
+  if (!cleanAttribution(input.actor) || !cleanAttribution(input.reason) || typeof input.at !== "string" || !input.at.trim()) return { ok: false, reason: "audit_attribution_required" };
+  // Value shape: number|null only — a string "0.5" region coefficient
+  // or "2" term discount must not slip through numeric comparisons.
+  if (input.price_cents !== null && (typeof input.price_cents !== "number" || !Number.isFinite(input.price_cents))) return { ok: false, reason: "invalid_price" };
   const atMs = parseAuditTime(input.at);
   const nowMs = resolveNowMs(input.now);
   const lastAt = config.audit?.length ? parseAuditTime((config.audit[config.audit.length - 1] as PriceAuditEntry | null)?.at) : -Infinity;
   if (!Number.isFinite(atMs) || !Number.isFinite(nowMs) || atMs < lastAt || atMs > nowMs + CLOCK_SKEW_MS) return { ok: false, reason: "audit_time_invalid" };
   // Never extend a tampered/future-dated chain; restore first.
   if (!validateFlexiblePricingConfig(config, nowMs).ok) return { ok: false, reason: "config_invalid" };
-  const [kind, key] = input.field.split(":");
+  const fieldParts = canonicalFieldParts(input.field);
+  if (!fieldParts) return { ok: false, reason: "unknown_field" };
+  const [kind, key] = fieldParts;
   const v = input.price_cents;
   const next: FlexiblePricingConfig = JSON.parse(JSON.stringify(config));
   let old: number | null;

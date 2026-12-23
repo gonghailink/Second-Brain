@@ -215,3 +215,49 @@ describe("flexible pricing audit entry shape + canonical timestamp strictness", 
     expect(adminSetPrice(defaultFlexiblePricing(), { actor_is_admin: true, actor: " owner", field: "tier:medium", price_cents: 2500, at: "2026-12-23T16:20:00+08:00", reason: "定价", now: NOW }).ok).toBe(false);
   });
 });
+
+describe("flexible pricing audit shape: canonical field / top-level / attribution / write-input types", () => {
+  const NOW = "2026-12-23T16:30:00+08:00";
+  const AT = "2026-12-23T16:20:00+08:00";
+  it("multi-colon audit field rejected at write and in stored config", () => {
+    for (const field of ["tier:medium:extra", "pack:trade:x", "term:quarterly_months_paid:x", "region:developed:x", "tier::medium", ":medium", "tier:"]) {
+      expect(adminSetPrice(defaultFlexiblePricing(), { actor_is_admin: true, actor: "owner", field, price_cents: 2500, at: AT, reason: "定价", now: NOW }).ok).toBe(false);
+    }
+    const r = adminSetPrice(defaultFlexiblePricing(), { actor_is_admin: true, actor: "owner", field: "tier:medium", price_cents: 2500, at: AT, reason: "定价", now: NOW });
+    expect(r.ok).toBe(true); if (!r.ok) return;
+    const stored = { ...r.config, audit: [{ ...r.config.audit[0], field: "tier:medium:extra" }] };
+    expect(validateFlexiblePricingConfig(stored, NOW).ok).toBe(false);
+    expect(quoteFlexiblePrice(stored, { tier: "medium", term: "monthly", region_tier: "developed", data_packs: [], now: NOW }).reason).toBe("config_invalid");
+  });
+  it("top-level ghost/missing keys and control-char attribution fail-closed", () => {
+    const base = defaultFlexiblePricing();
+    expect(validateFlexiblePricingConfig({ ...base, purchasable: true } as never, NOW).ok).toBe(false);
+    const { data_pack_monthly_cents: _drop, ...missing } = base;
+    expect(validateFlexiblePricingConfig(missing as never, NOW).ok).toBe(false);
+    const r = adminSetPrice(base, { actor_is_admin: true, actor: "owner", field: "tier:medium", price_cents: 2500, at: AT, reason: "定价", now: NOW });
+    expect(r.ok).toBe(true); if (!r.ok) return;
+    for (const audit of [
+      [{ ...r.config.audit[0], actor: "own\ner" }],
+      [{ ...r.config.audit[0], reason: "定价\t伪造" }],
+      [{ ...r.config.audit[0], reason: "x".repeat(501) }],
+    ]) {
+      expect(validateFlexiblePricingConfig({ ...r.config, audit }, NOW).ok).toBe(false);
+    }
+    expect(adminSetPrice(base, { actor_is_admin: true, actor: "own\ner", field: "tier:medium", price_cents: 2500, at: AT, reason: "定价", now: NOW }).ok).toBe(false);
+  });
+  it("write-input shape: non-boolean admin flag and string numeric values rejected, never throw", () => {
+    const base = defaultFlexiblePricing();
+    for (const input of [
+      { actor_is_admin: "yes", actor: "owner", field: "tier:medium", price_cents: 2500, at: AT, reason: "定价", now: NOW },
+      { actor_is_admin: 1, actor: "owner", field: "tier:medium", price_cents: 2500, at: AT, reason: "定价", now: NOW },
+      { actor_is_admin: true, actor: "owner", field: "region:developed", price_cents: "0.5", at: AT, reason: "定价", now: NOW },
+      { actor_is_admin: true, actor: "owner", field: "term:quarterly_months_paid", price_cents: "2", at: AT, reason: "定价", now: NOW },
+      { actor_is_admin: true, actor: "owner", field: 42, price_cents: 2500, at: AT, reason: "定价", now: NOW },
+      null,
+    ]) {
+      expect(adminSetPrice(base, input as never).ok).toBe(false);
+    }
+    // legit shapes still pass
+    expect(adminSetPrice(base, { actor_is_admin: true, actor: "owner", field: "region:developed", price_cents: 0.9, at: AT, reason: "定价", now: NOW }).ok).toBe(true);
+  });
+});

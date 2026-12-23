@@ -31,7 +31,9 @@
     if(r.can_deploy!==false||r.can_open_income!==false||r.ready_for_deploy!==false||r.post_deploy_acceptance_passed!==false)throw new Error("bad_cockpit_acceptance_close_response");
     if(JSON.stringify(r.pending)!==JSON.stringify(["deployment","final_price","payment_opening","call_opening"]))throw new Error("bad_cockpit_acceptance_close_response");
     if(!(r.settled_count>=8)||r.pending_count!==4)throw new Error("bad_cockpit_acceptance_close_response");
+    if(JSON.stringify(r.pending_zh)!==JSON.stringify(["部署","定价","付费","通话"]))throw new Error("bad_cockpit_acceptance_close_response");
     if(!Array.isArray(r.blockers)||r.blockers.length<1)throw new Error("bad_cockpit_acceptance_close_response");
+    if(r.blocker_count!==r.blockers.length||r.blockers_zh!=="部署阻断"+r.blocker_count+"项 · 全部开发完并经掌舵人点头前不部署")throw new Error("bad_cockpit_acceptance_close_response");
     if(!Array.isArray(r.checks)||r.checks.map(function(c){return c&&c.name;}).join()!==CHECK_ORDER.join()||r.checks.some(function(c){return !c||c.pass!==true;}))throw new Error("bad_cockpit_acceptance_close_response");
     return r;
   }
@@ -40,7 +42,7 @@
   function renderCockpitAcceptanceClose(r){
     validateCockpitAcceptanceClose(r);
     var rows=r.checks.map(function(c){return "<li>"+esc(CHECK_ZH[c.name]||"未知核查")+" · 过</li>";}).join("");
-    return '<div class="cockpit-acceptance-close"><h3>驾驶舱验收收尾</h3><p>记录 '+esc(r.record_date)+' · 已收尾 '+esc(r.settled_count)+' 件 · 待掌舵人 '+esc(r.pending_count)+' 件（部署/定价/付费/通话）· 收尾总核过 · 未部署, 价格待定</p><ul>'+rows+"</ul></div>";
+    return '<div class="cockpit-acceptance-close"><h3>驾驶舱验收收尾</h3><p>记录 '+esc(r.record_date)+' · 已收尾 '+esc(r.settled_count)+' 件 · 待掌舵人 '+esc(r.pending_count)+' 件（'+esc(r.pending_zh.join("/"))+'）· '+esc(r.blockers_zh)+' · 收尾总核过 · 未部署, 价格待定</p><ul>'+rows+"</ul></div>";
   }
   async function callCockpitAcceptanceClose(fetchFn){
     var res=await fetchFn("/cockpit/api/call",{

@@ -14,6 +14,10 @@ import { evaluateProgressAlignmentAcceptance } from "./progress-alignment-accept
 import { planDeployAcceptanceCheck } from "./deploy-acceptance-core";
 
 const PENDING = ["deployment", "final_price", "payment_opening", "call_opening"];
+// Chinese pending names single-sourced here, same order as
+// PENDING, so the cockpit face never hardcodes its own copy
+// and drifts from the closing-stage / all-dev faces.
+const PENDING_ZH = ["部署", "定价", "付费", "通话"];
 
 export function evaluateCockpitAcceptanceClose(
   backends: UiBackends,
@@ -89,7 +93,10 @@ export function evaluateCockpitAcceptanceClose(
     settled_count: rec.settled_count,
     pending_count: rec.pending_count,
     pending: [...PENDING],
+    pending_zh: [...PENDING_ZH],
     blockers: [...dep.blockers],
+    blocker_count: dep.blockers.length,
+    blockers_zh: `部署阻断${dep.blockers.length}项 · 全部开发完并经掌舵人点头前不部署`,
     ready_for_deploy: dep.ready_for_deploy,
     post_deploy_acceptance_passed: dep.post_deploy_acceptance_passed,
     can_deploy: false,

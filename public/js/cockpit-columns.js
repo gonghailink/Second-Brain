@@ -12,7 +12,7 @@
     { id: 'audit', label: '审计', icon: 'ti-list-search' },
     { id: 'auth', label: '账号', icon: 'ti-user-circle' },
     { id: 'backup', label: '备份', icon: 'ti-database-export' },
-    { id: 'brain-article', label: '大脑', icon: 'ti-brain' },
+    { id: 'brain-article', label: '大脑', icon: 'ti-brain', target: 'cockpit-brain-wrap' },
     { id: 'call-placeholder', label: '通话', icon: 'ti-phone' },
     { id: 'chart', label: '线图', icon: 'ti-chart-line', target: 'cockpit-chart-section' },
     { id: 'collab-chat', label: '协同', icon: 'ti-messages', target: 'cockpit-collab-wrap' },

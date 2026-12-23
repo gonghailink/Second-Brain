@@ -241,6 +241,13 @@ export function planAutoTier(input: {
   if ((new_expires_at !== null && !parseIso(new_expires_at)) ||
       (grace_ends_at !== null && !parseIso(grace_ends_at)))
     return { ok: false as const, reason: "expiry_overflow" };
+  // Whole days from payment to reminder/grace-end, derived
+  // in-core so schedulers never recompute (clamped due-now
+  // reminder is 0, never negative). Undated: honest null.
+  const reminder_days_from_now = expiry_reminder_at !== null && now_at !== null
+    ? wholeDays(now_at, expiry_reminder_at) : null;
+  const grace_days_from_now = grace_ends_at !== null && now_at !== null
+    ? wholeDays(now_at, grace_ends_at) : null;
   const face = tierFace(next);
   const repo = planRepoProvision({
     userId: input.userId,
@@ -280,7 +287,9 @@ export function planAutoTier(input: {
     lapsed_days,
     expiry_reminder_at,
     expiry_reminder_due_now,
+    reminder_days_from_now,
     grace_ends_at,
+    grace_days_from_now,
     // Undated term: no reminder/grace applies — honest null,
     // never echo defaults as if they were in effect.
     reminder_days: new_expires_at ? reminder_days : null,

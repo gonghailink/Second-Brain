@@ -301,3 +301,20 @@ describe("membership auto tier upgrade reminder not in past", () => {
     expect(r.expiry_reminder_due_now).toBe(true);
   });
 });
+
+describe("membership auto tier reminder grace days from now", () => {
+  it("derives whole days to reminder/grace so schedulers never recompute", () => {
+    const r = planAutoTier({ event: "payment_succeeded", userId: "usr-abc123", currentTier: "free", targetTier: "entry", paymentVerified: true, termMonths: 1, now: "2026-12-23T00:00:00.000Z", reminderDays: 7, graceDays: 7 });
+    expect(r.ok).toBe(true); if (!r.ok) return;
+    expect(r.expiry_reminder_at).toBe("2027-01-16T00:00:00.000Z");
+    expect(r.reminder_days_from_now).toBe(24);
+    expect(r.grace_ends_at).toBe("2027-01-30T00:00:00.000Z");
+    expect(r.grace_days_from_now).toBe(38);
+    // Clamped due-now reminder is 0 days away, never negative.
+    const c = planAutoTier({ event: "payment_succeeded", userId: "usr-abc123", currentTier: "free", targetTier: "entry", paymentVerified: true, termMonths: 1, now: "2026-12-23T00:00:00.000Z", reminderDays: 90 });
+    expect(c.ok && c.reminder_days_from_now).toBe(0);
+    const u = planAutoTier({ event: "register", userId: "usr-abc123" });
+    expect(u.ok && u.reminder_days_from_now).toBeNull();
+    expect(u.ok && u.grace_days_from_now).toBeNull();
+  });
+});

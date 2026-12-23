@@ -31,6 +31,7 @@ import { planBigFactoryPriceReference } from "./big-factory-price-reference-core
 import { planDataSourceTier } from "./data-source-tier-core";
 import { planVanityPrestige } from "./vanity-prestige-core";
 import { planPackagePage } from "./package-page-core";
+import { getBillingCountry, resolveBillingCountry, setBillingCountry } from "./membership-billing-country-core";
 import { planAccountRecordFace } from "./membership-account-record-face-core";
 import { appendAccountRecordEvent, recordRefundDowngrade } from "./membership-account-record-store";
 import { planPackageDetails } from "./package-details-core";
@@ -1433,9 +1434,10 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         // the quote single source; corrupt row = no fake price.
         const { config: pricing } = await resolveFlexiblePricing(env.DB);
         // Region derives from billing country (payment country,
-        // anti-proxy), supplied by the payment layer as args[0];
-        // absent today = honest developed default in the core.
-        const billing_country = typeof args[0] === "string" ? args[0] : undefined;
+        // anti-proxy). Supply is the user's stored billing-country
+        // field (payment-verified outranks profile); the legacy
+        // client args[0] is fallback only when no field exists.
+        const billing_country = await resolveBillingCountry(env.DB, session.userId, args[0]);
         if (session.role === "admin") return planPackagePage({ admin: true, config: cfg, pricing, billing_country });
         const v = await membershipCanUseMany(env, session, [
           "iot_connect",
@@ -1451,6 +1453,25 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
           pricing,
           billing_country,
         });
+      },
+
+      // Billing-country profile field (账单国家供给): own row only,
+      // profile source; payment layer writes source=payment later and
+      // profile can never overwrite it. Feeds package_page quotes.
+      get_billing_country: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const row = await getBillingCountry(env.DB, session.userId);
+        return {
+          billing_country: row?.billing_country ?? null,
+          source: row?.source ?? null,
+          region_basis: "billing_country" as const,
+          price: null, purchasable: false,
+        };
+      },
+      set_billing_country: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const r = await setBillingCountry(env.DB, session.userId, args[0], "profile");
+        return { ...r, region_basis: "billing_country" as const, price: null, purchasable: false };
       },
 
       // Registration auto-provision skeleton: free repo on signup,

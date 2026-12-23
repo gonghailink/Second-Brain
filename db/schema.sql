@@ -476,3 +476,9 @@ CREATE TABLE IF NOT EXISTS membership_tier_config (id INTEGER PRIMARY KEY CHECK 
 -- price=null defaults, sellable pinned 0 in the JSON. Must stay in
 -- step with src/db/init.ts membership_flexible_pricing.
 CREATE TABLE IF NOT EXISTS membership_flexible_pricing (id INTEGER PRIMARY KEY CHECK (id = 1), config_json TEXT NOT NULL, version INTEGER NOT NULL, updated_at INTEGER NOT NULL);
+-- Account record ledger rows; keep in step with src/db/init.ts
+-- membership_account_record_events.
+CREATE TABLE IF NOT EXISTS membership_account_record_events (seq INTEGER NOT NULL, account_id TEXT NOT NULL, kind TEXT NOT NULL, at TEXT NOT NULL, tier TEXT, detail_zh TEXT NOT NULL DEFAULT '', order_ref TEXT, expires_at TEXT, PRIMARY KEY (account_id, seq));
+-- Billing-country profile field (账单国家供给); keep in step with
+-- src/db/init.ts membership_billing_country.
+CREATE TABLE IF NOT EXISTS membership_billing_country (user_id TEXT PRIMARY KEY, country TEXT NOT NULL CHECK (length(country) = 2), source TEXT NOT NULL CHECK (source IN ('profile','payment')), updated_at INTEGER NOT NULL);

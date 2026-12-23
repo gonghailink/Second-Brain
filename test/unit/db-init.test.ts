@@ -106,6 +106,9 @@ const ALL_OBJECTS = ["entries", "idx_entries_created_at", "idx_entries_source", 
   "membership_tier_config",
   // Flexible pricing config table (灵活定价持久层, 改数值不发版).
   "membership_flexible_pricing",
+  // Account record ledger + billing-country profile field.
+  "membership_account_record_events",
+  "membership_billing_country",
   "entries_fts",
   "entry_counts",
   ...PROMPT_CAPSULE_TRIGGERS,
@@ -325,7 +328,8 @@ describe("initializeDatabase updated_at migration", () => {
       // MOVED 91 -> 92 by sound_prefs, the cockpit sound preference table.
       // MOVED 92 -> 93 by membership_tier_config, the tier numeric config table.
       // MOVED 93 -> 94 by membership_flexible_pricing, the flexible pricing table.
-      expect(migrated).toBe(94); // measured on the merged tree (T5 recall_log objects + Track 2 validity ALTERs + T7 ledger/standing indexes + entry_events actor/held/life_end indexes)
+      // MOVED 94 -> 96 by membership_account_record_events + membership_billing_country.
+      expect(migrated).toBe(96); // measured on the merged tree (T5 recall_log objects + Track 2 validity ALTERs + T7 ledger/standing indexes + entry_events actor/held/life_end indexes)
       expect(execd.length + prepared.length).toBe(migrated + 3); // three probes total
       expect(prepared).toHaveLength(16); // three probes plus thirteen prepared DDLs (four capsule triggers, entries_fts + its three triggers, entry_counts + its three triggers + its seed)
       expect(touchesEntries(execd)).toEqual([]);
@@ -703,7 +707,8 @@ describe("initializeDatabase against real SQLite", () => {
     // MOVED 85 -> 86 by sound_prefs, the cockpit sound preference table.
     // MOVED 86 -> 87 by membership_tier_config, the tier numeric config table.
     // MOVED 87 -> 88 by membership_flexible_pricing, the flexible pricing table.
-    expect(cold).toBe(88); // one probe, then the 87 statements a new brain needs
+    // MOVED 88 -> 90 by membership_account_record_events + membership_billing_country.
+    expect(cold).toBe(90); // one probe, then the 89 statements a new brain needs
     expect(d1.issued).toHaveLength(1);
     expect(d1.issued[0]).toMatch(PROBE);
   });

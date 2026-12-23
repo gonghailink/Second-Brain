@@ -289,12 +289,14 @@ export function planPackagePage(input: PackagePageInput = {}) {
       vs_current_line_zh: (() => {
         if (!plan.config_valid || i <= current_index) return null;
         const cur = plan.tiers[current_index];
+        if (cur.storage_quota_bytes === null || cur.iot_device_quota === null || cur.group_quota === null) return null;
+        const curDataQuota = cur.data_source_quota;
         const data =
           t.data_source_quota == null
             ? cur.data_source_quota == null
               ? "数据源同为不限量"
               : "数据源不限量"
-            : `数据源+${t.data_source_quota - cur.data_source_quota}个`;
+            : curDataQuota === null ? "数据源不限量" : `数据源+${t.data_source_quota - curDataQuota}个`;
         const gained = CHECKLIST.filter(
           ([k]) =>
             Array.isArray(t.features) && t.features.includes(k) &&

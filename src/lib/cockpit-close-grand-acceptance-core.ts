@@ -586,16 +586,14 @@ export function evaluateCockpitCloseGrandAcceptance(
     // margin (10pp, 50% of cap) invisible on the grand face;
     // derive it from both books, never hardcode the values.
     owner_cap_headroom_summary: (() => {
-      const head = (a: typeof sameLedger.derived_allocation) =>
-        a.owner_share_max - a.owner_share_of_platform_net;
-      const util = (a: typeof sameLedger.derived_allocation) =>
-        a.owner_share_max > 0 ? a.owner_share_of_platform_net / a.owner_share_max : null;
+      const head = (a: any): number | null => a.owner_share_of_platform_net === null ? null : a.owner_share_max - a.owner_share_of_platform_net;
+      const util = (a: any): number | null => a.owner_share_of_platform_net === null || !(a.owner_share_max > 0) ? null : a.owner_share_of_platform_net / a.owner_share_max;
       const sh = head(sameLedger.derived_allocation);
       const rh = head(renewal.derived_allocation);
       const su = util(sameLedger.derived_allocation);
       const ru = util(renewal.derived_allocation);
-      const sr = sameLedger.derived_allocation.owner_share_of_platform_net > 0 ? sh / sameLedger.derived_allocation.owner_share_of_platform_net : null;
-      const rr = renewal.derived_allocation.owner_share_of_platform_net > 0 ? rh / renewal.derived_allocation.owner_share_of_platform_net : null; const sc = sameLedger.derived_allocation.owner_share_of_platform_net > 0 ? sameLedger.derived_allocation.owner_share_max / sameLedger.derived_allocation.owner_share_of_platform_net : null; const rc = renewal.derived_allocation.owner_share_of_platform_net > 0 ? renewal.derived_allocation.owner_share_max / renewal.derived_allocation.owner_share_of_platform_net : null;
+      const sShare = sameLedger.derived_allocation.owner_share_of_platform_net, rShare = renewal.derived_allocation.owner_share_of_platform_net;
+      const sr = sShare !== null && sShare > 0 && sh !== null ? sh / sShare : null; const rr = rShare !== null && rShare > 0 && rh !== null ? rh / rShare : null; const sc = sShare !== null && sShare > 0 ? sameLedger.derived_allocation.owner_share_max / sShare : null; const rc = rShare !== null && rShare > 0 ? renewal.derived_allocation.owner_share_max / rShare : null;
       return {
         same_ledger_headroom: sh,
         renewal_headroom: rh,
@@ -607,12 +605,12 @@ export function evaluateCockpitCloseGrandAcceptance(
         renewal_cap_to_share_ratio: rc,
         cap_to_share_ratio_delta: rc !== null && sc !== null ? rc - sc : null,
         headroom_to_share_ratio_delta: rr !== null && sr !== null ? rr - sr : null,
-        headroom_delta: rh - sh,
+        headroom_delta: rh !== null && sh !== null ? rh - sh : null,
         cap_utilization_delta: ru !== null && su !== null ? ru - su : null,
-        headroom_delta_relative: sh !== 0 ? (rh - sh) / Math.abs(sh) : rh === sh ? 0 : null,
+        headroom_delta_relative: sh !== null && rh !== null ? (sh !== 0 ? (rh - sh) / Math.abs(sh) : rh === sh ? 0 : null) : null,
         cap_utilization_delta_relative: su !== null && ru !== null ? (su !== 0 ? (ru - su) / Math.abs(su) : ru === su ? 0 : null) : null,
         cap_utilization_delta_direction: su === null || ru === null ? null : ru === su ? "equal" : ru > su ? "renewal_higher" : "renewal_lower",
-        headroom_delta_direction: rh === sh ? "equal" : rh > sh ? "renewal_higher" : "renewal_lower",
+        headroom_delta_direction: rh === null || sh === null ? null : rh === sh ? "equal" : rh > sh ? "renewal_higher" : "renewal_lower",
         cap_to_share_ratio_delta_relative: sc !== null && rc !== null ? (sc !== 0 ? (rc - sc) / Math.abs(sc) : rc === sc ? 0 : null) : null,
         headroom_to_share_ratio_delta_relative: sr !== null && rr !== null ? (sr !== 0 ? (rr - sr) / Math.abs(sr) : rr === sr ? 0 : null) : null,
         cap_to_share_ratio_delta_direction: sc === null || rc === null ? null : rc === sc ? "equal" : rc > sc ? "renewal_higher" : "renewal_lower",

@@ -652,7 +652,7 @@ export function quoteFlexiblePrice(
       });
     }
   }
-  if (pendingLegs.length > 0 || coeff === undefined) {
+  if (pendingLegs.length > 0 || coeff === undefined || typeof tierCents !== "number" || typeof monthsPaid !== "number") {
     return {
       price_cents: null, purchasable: false,
       reason: pendingLegs.some((l) => l.startsWith("pack:"))

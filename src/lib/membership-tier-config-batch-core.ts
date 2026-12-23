@@ -136,6 +136,14 @@ export function planTierConfigBatchPreview(
       old_value,
       new_value: c.value,
       delta: old_value !== null && c.value !== null ? c.value - old_value : null,
+      // Relative move beside absolute delta: +3 devices on a
+      // base of 5 (+60%) is a different retune than +3 on 100.
+      // Old 0 / unset / clearing has no honest base: null,
+      // never a fabricated percent. Values stay configurable.
+      delta_relative:
+        old_value !== null && old_value > 0 && c.value !== null
+          ? (c.value - old_value) / old_value
+          : null,
       direction,
       // Typed position beside safe position (i+1): when order
       // is auto-adjusted the admin can still reconcile each

@@ -111,7 +111,7 @@ describe("membership tier-config admin batch route", () => {
     expect(b.applied.changes).toEqual(expect.arrayContaining([
       expect.objectContaining({
         tier_zh: "中级档", field_zh: "物联设备台数",
-        summary_zh: "第1项 中级档·物联设备台数 5 改为 8（调高3）",
+        summary_zh: "第1项 中级档·物联设备台数 5 改为 8（调高3，+60.0%）",
       }),
       expect.objectContaining({
         tier_zh: "入门档", field_zh: "群数量",
@@ -183,7 +183,7 @@ describe("数值配置后台批量中文 (batch refusals + preview zh)", () => {
     const b: any = await r.json();
     expect(b.preview.changes[0]).toMatchObject({
       tier_zh: "中级档", field_zh: "物联设备台数",
-      summary_zh: "第1项 中级档·物联设备台数 5 改为 8（调高3）",
+      summary_zh: "第1项 中级档·物联设备台数 5 改为 8（调高3，+60.0%）",
     });
     expect(b.preview.changes[1]).toMatchObject({
       tier_zh: "入门档", field_zh: "群数量",
@@ -381,6 +381,19 @@ describe("数值配置批量预览汇总中文 (preview summary counts + order)"
     expect(b.preview.summary_zh).toContain("调高2项");
     expect(b.preview.summary_zh).toContain("顺序已自动调整为安全顺序");
     expect(b.preview.summary_zh).toContain("未生效");
+    expect(h.saves).toHaveLength(0);
+  });
+});
+
+describe("数值配置批量预览相对变化中文", () => {
+  it("preview zh carries percent; zero-old omits percent", async () => {
+    const h = harness();
+    const b: any = await (await handleTierConfigAdminRoute(
+      req({ ...batch, preview: true }), admin, h.deps)).json();
+    expect(b.preview.changes[0].delta_relative).toBeCloseTo(0.6);
+    expect(b.preview.changes[0].summary_zh).toContain("调高3，+60.0%");
+    expect(b.preview.changes[1].delta_relative).toBeNull();
+    expect(b.preview.changes[1].summary_zh).not.toContain("%");
     expect(h.saves).toHaveLength(0);
   });
 });

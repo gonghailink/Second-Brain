@@ -182,13 +182,22 @@ function zhChange(
   const field_zh = ADMIN_FIELDS.find((f) => f.field === field)?.label_zh ?? "未知字段";
   // Direction phrase so preview/apply receipts say 调高3 /
   // 调低2 / 新设定 / 清除为未定, not just two raw numbers.
+  // Relative percent beside absolute move (批量预览相对变化):
+  // old 0 / unset / clearing has no honest base, omit percent
+  // instead of fabricating one. Same derivation as batch core.
+  const delta_relative =
+    c.old_value !== null && c.old_value > 0 && c.new_value !== null
+      ? (c.new_value - c.old_value) / c.old_value
+      : null;
+  const pct_zh = delta_relative === null ? ""
+    : `，${delta_relative >= 0 ? "+" : ""}${(delta_relative * 100).toFixed(1)}%`;
   const dir_zh =
     c.old_value === null ? "新设定"
     : c.new_value === null ? "清除为未定"
-    : c.new_value > c.old_value ? `调高${c.new_value - c.old_value}`
-    : `调低${c.old_value - c.new_value}`;
+    : c.new_value > c.old_value ? `调高${c.new_value - c.old_value}${pct_zh}`
+    : `调低${c.old_value - c.new_value}${pct_zh}`;
   return {
-    ...c, tier_zh, field_zh, ...(position ? { position } : {}),
+    ...c, delta_relative, tier_zh, field_zh, ...(position ? { position } : {}),
     summary_zh: `${position ? `第${position}项 ` : ""}${tier_zh}·${field_zh} ${fmt(c.old_value)} 改为 ${fmt(c.new_value)}（${dir_zh}）`,
   };
 }

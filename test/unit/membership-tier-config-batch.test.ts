@@ -207,3 +207,31 @@ describe("数值配置批量预览原始序", () => {
     expect(pv.preview.changes.map((c:any)=>c.input_position)).toEqual([1,2]);
   });
 });
+
+describe("数值配置批量预览相对变化", () => {
+  it("preview derives delta_relative; zero/unset old honest null", () => {
+    const pv = planTierConfigBatchPreview(defaultTierConfig(), {
+      ...base,
+      changes: [
+        { field: "medium:iot_device_quota", value: 8 },
+        { field: "entry:group_quota", value: 1 },
+        { field: "advanced:monthly_cents", value: 5000 },
+      ],
+    });
+    expect(pv.ok).toBe(true);
+    if (!pv.ok) return;
+    const by = Object.fromEntries(pv.preview.changes.map((c:any)=>[c.field,c]));
+    expect(by["medium:iot_device_quota"].delta_relative).toBeCloseTo(0.6);
+    expect(by["entry:group_quota"].delta_relative).toBeNull();
+    expect(by["advanced:monthly_cents"].delta_relative).toBeNull();
+  });
+  it("lowering derives negative delta_relative", () => {
+    const pv = planTierConfigBatchPreview(defaultTierConfig(), {
+      ...base,
+      changes: [{ field: "advanced:group_quota", value: 5 }],
+    });
+    expect(pv.ok).toBe(true);
+    if (!pv.ok) return;
+    expect((pv.preview.changes[0] as any).delta_relative).toBeCloseTo(-0.5);
+  });
+});

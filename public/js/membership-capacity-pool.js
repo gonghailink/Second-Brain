@@ -12,6 +12,7 @@
     if(!r||r.ok!==true||r.price!==null||r.purchasable!==false)bad();
     if(r.pool_scope!=="cf_account_unified"||r.paid_users_separate_pool!==false)bad();
     if(r.allocation!=="pooled_logical_reuse"||r.physical_reserved_bytes!==0||r.paid_capacity_burned!==false)bad();
+    if(r.per_user_quota!=="logical_membership_tier")bad();
     if(!int0(r.pool_free_bytes)||r.pool_free_bytes===0||!int0(r.used_bytes)||!int0(r.headroom_bytes))bad();
     if(r.physical_used_bytes!==r.used_bytes||!int0(r.overage_bytes))bad();
     if(r.headroom_bytes!==Math.max(r.pool_free_bytes-r.used_bytes,0))bad();
@@ -25,10 +26,25 @@
     if(!t||!int0(t.free)||!int0(t.expanded)||!int0(t.admin)||
        t.free+t.expanded+t.admin!==r.repo_count)bad();
     if(r.logical_committed_bytes!==null&&!int0(r.logical_committed_bytes))bad();
-    if(r.oversubscription_ratio!==null&&
-       (typeof r.oversubscription_ratio!=="number"||!Number.isFinite(r.oversubscription_ratio)||r.oversubscription_ratio<0))bad();
-    if(typeof r.admission_new_free_repo!=="boolean")bad();
-    if(r.admission_new_free_repo&&!(r.repo_count<1000&&r.headroom_bytes>=4*1024*1024&&r.ops_used_today<1000))bad();
+    var u=r.used_bytes_by_tier;
+    if(!u||!int0(u.free)||!int0(u.expanded)||!int0(u.admin)||
+       u.free+u.expanded+u.admin!==r.used_bytes)bad();
+    if(r.repo_headroom!==Math.max(1000-r.repo_count,0))bad();
+    if(r.ops_headroom_today!==Math.max(1000-r.ops_used_today,0))bad();
+    var wantOps=r.ops_used_today>=1000?"exhausted":r.ops_used_today>=800?"warn":"ok";
+    if(r.ops_state!==wantOps)bad();
+    var wantOver=(r.logical_committed_bytes!==null&&r.used_bytes>0)?
+      r.logical_committed_bytes/r.used_bytes:null;
+    if(wantOver===null?r.oversubscription_ratio!==null:
+       typeof r.oversubscription_ratio!=="number"||
+       Math.abs(r.oversubscription_ratio-wantOver)>1e-9)bad();
+    var wantVs=r.logical_committed_bytes!==null?
+      r.logical_committed_bytes/r.pool_free_bytes:null;
+    if(wantVs===null?r.logical_vs_pool_ratio!==null:
+       typeof r.logical_vs_pool_ratio!=="number"||
+       Math.abs(r.logical_vs_pool_ratio-wantVs)>1e-9)bad();
+    var wantAdm=r.repo_count<1000&&r.headroom_bytes>=4*1024*1024&&r.ops_used_today<1000;
+    if(r.admission_new_free_repo!==wantAdm)bad();
     return r;
   }
   function renderCapacityPool(r){
@@ -46,7 +62,11 @@
       ["逻辑承诺",r.logical_committed_bytes===null?"待接线":gb(r.logical_committed_bytes)],
       ["超订倍数",r.oversubscription_ratio===null?"待接线":r.oversubscription_ratio.toFixed(1)+"x（逻辑/物理·池化复用）"],
       ["仓数量",r.repo_count+" / 1000（免费仓 "+t.free+" · 付费仓 "+t.expanded+" · 管理员仓 "+t.admin+"）"],
+      ["分档用量","免费 "+mb(r.used_bytes_by_tier.free)+" · 付费 "+mb(r.used_bytes_by_tier.expanded)+" · 管理员 "+mb(r.used_bytes_by_tier.admin)],
+      ["逻辑/免费池",r.logical_vs_pool_ratio===null?"待接线":r.logical_vs_pool_ratio.toFixed(1)+"x"],
       ["今日操作",r.ops_used_today+" / "+r.ops_budget_per_day],
+      ["操作余量",r.ops_headroom_today+"（"+({ok:"正常",warn:"接近上限",exhausted:"已耗尽"})[r.ops_state]+"）"],
+      ["仓余量",r.repo_headroom+" 个"],
       ["新免费仓准入",r.admission_new_free_repo?"可建":"排队"],
     ].map(function(p){return '<div class="row"><span>'+esc(p[0])+"</span><span>"+esc(p[1])+"</span></div>";}).join("");
     return '<div class="capacity-pool"><h3>统一容量池 · 各仓分开、容量共用</h3>'+rows+"</div>";

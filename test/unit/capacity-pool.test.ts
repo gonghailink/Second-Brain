@@ -41,3 +41,26 @@ describe("capacity pool unified metering", () => {
       .toMatchObject({ ok: false });
   });
 });
+
+describe("capacity pool depth: per-tier usage + headrooms", () => {
+  it("exposes used bytes by tier, ops/repo headroom, ops state, logical-vs-pool", () => {
+    const r = meterCapacityPool({
+      repos: [
+        { tier: "free", usedBytes: 4 * MiB },
+        { tier: "expanded", usedBytes: 32 * MiB },
+        { tier: "admin", usedBytes: MiB },
+      ],
+      opsUsedToday: 900,
+      logicalQuotas: [1024 * MiB],
+    }) as any;
+    expect(r.used_bytes_by_tier).toEqual({ free: 4 * MiB, expanded: 32 * MiB, admin: MiB });
+    expect(r.ops_headroom_today).toBe(100);
+    expect(r.ops_state).toBe("warn");
+    expect(r.repo_headroom).toBe(997);
+    expect(r.logical_vs_pool_ratio).toBeCloseTo((1024 * MiB) / POOL_FREE_BYTES, 9);
+    const exhausted = meterCapacityPool({ repos: [], opsUsedToday: 1200 }) as any;
+    expect(exhausted.ops_headroom_today).toBe(0);
+    expect(exhausted.ops_state).toBe("exhausted");
+    expect(exhausted.logical_vs_pool_ratio).toBeNull();
+  });
+});

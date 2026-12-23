@@ -41,6 +41,7 @@ export function meterCapacityPool(input: {
   }
   let used = 0;
   const byTier = { free: 0, expanded: 0, admin: 0 };
+  const usedByTier = { free: 0, expanded: 0, admin: 0 };
   for (const r of input.repos as any[]) {
     if (!r || !TIERS.has(r.tier) ||
         typeof r.usedBytes !== "number" || !Number.isInteger(r.usedBytes) ||
@@ -49,6 +50,7 @@ export function meterCapacityPool(input: {
     }
     used += r.usedBytes;
     byTier[r.tier as keyof typeof byTier]++;
+    usedByTier[r.tier as keyof typeof usedByTier] += r.usedBytes;
   }
   const repoCount = input.repos.length;
   const headroom = POOL_FREE_BYTES - used;
@@ -67,6 +69,10 @@ export function meterCapacityPool(input: {
       logicalCommitted !== null && used > 0 ? logicalCommitted / used : null,
     repo_count: repoCount,
     repos_by_tier: byTier,
+    used_bytes_by_tier: usedByTier,
+    repo_headroom: Math.max(POOL_MAX_REPOS - repoCount, 0),
+    logical_vs_pool_ratio:
+      logicalCommitted !== null ? logicalCommitted / POOL_FREE_BYTES : null,
     used_bytes: used,
     pool_free_bytes: POOL_FREE_BYTES,
     headroom_bytes: Math.max(headroom, 0),
@@ -74,6 +80,8 @@ export function meterCapacityPool(input: {
     utilization_ratio: ratio,
     ops_used_today: ops,
     ops_budget_per_day: POOL_FREE_OPS_PER_DAY,
+    ops_headroom_today: Math.max(POOL_FREE_OPS_PER_DAY - ops, 0),
+    ops_state: ops >= POOL_FREE_OPS_PER_DAY ? "exhausted" : ops >= POOL_FREE_OPS_PER_DAY * 0.8 ? "warn" : "ok",
     state: overage > 0 ? "over_free_pool" : ratio >= 0.8 ? "warn" : "ok",
     // New free repo only while the unified pool can actually hold
     // its quota and ops remain; otherwise queue, never overcommit.

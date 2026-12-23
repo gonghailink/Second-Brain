@@ -84,3 +84,33 @@ describe("capacity pool render/validate depth", () => {
     ]) expect(() => client.validateCapacityPool(bad)).toThrow();
   });
 });
+
+describe("capacity pool depth wiring", () => {
+  it("renders per-tier usage and ops/repo headroom; lies fail closed", () => {
+    const plan: any = meterCapacityPool({
+      repos: [
+        { tier: "free", usedBytes: 4 * 1024 * 1024 },
+        { tier: "expanded", usedBytes: 32 * 1024 * 1024 },
+      ],
+      opsUsedToday: 900,
+      logicalQuotas: [1024 * 1024 * 1024],
+    });
+    const html = client.renderCapacityPool(plan);
+    expect(html).toContain("分档用量");
+    expect(html).toContain("操作余量");
+    expect(html).toContain("仓余量");
+    expect(html).not.toContain("undefined");
+    const zeroByte: any = meterCapacityPool({ repos: [{ tier: "free", usedBytes: 0 }], opsUsedToday: 0 });
+    expect(client.validateCapacityPool(zeroByte)).toBe(zeroByte);
+    for (const bad of [
+      { ...plan, admission_new_free_repo: false },
+      { ...plan, oversubscription_ratio: 999 },
+      { ...plan, used_bytes_by_tier: { free: 0, expanded: 0, admin: 0 } },
+      { ...plan, ops_headroom_today: 999 },
+      { ...plan, ops_state: "ok" },
+      { ...plan, repo_headroom: 0 },
+      { ...plan, logical_vs_pool_ratio: 1 },
+      { ...plan, per_user_quota: "physical_reserved" },
+    ]) expect(() => client.validateCapacityPool(bad)).toThrow();
+  });
+});

@@ -5515,10 +5515,11 @@ body.cockpit-fullscreen-nav #main-panel{border-left:0;border-right:0}
 #cockpit-control-room[data-first-screen="true"]>.cockpit-panel-buttons,#cockpit-control-room[data-fullscreen-nav]>.cockpit-panel-buttons{z-index:70;visibility:visible;opacity:1;height:auto;max-height:none;overflow:visible;flex-wrap:wrap}
 #cockpit-control-room>.cockpit-panel-buttons>button{flex:0 0 auto;visibility:visible;opacity:1;pointer-events:auto}
 
-/* Offline banner never covers the title: docked as a compact pill
-   above the bottom button row, clear of the top-center title/search. */
-.cockpit-offline-banner{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(70px + env(safe-area-inset-bottom));z-index:65;width:max-content;max-width:calc(100dvw - 24px);box-sizing:border-box;text-align:center;pointer-events:none;white-space:normal;overflow-wrap:anywhere;backdrop-filter:blur(12px) saturate(1.4);-webkit-backdrop-filter:blur(12px) saturate(1.4)}
-@media (max-width:767px){.cockpit-offline-banner{bottom:calc(132px + env(safe-area-inset-bottom));font-size:12px;padding:5px 10px}}
+/* Offline banner never covers title or the six buttons: JS docks
+   it 12px above the measured button row (row wraps: desktop
+   14+96, mobile 76+96); CSS fallback clears two wrapped rows. */
+.cockpit-offline-banner{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(122px + env(safe-area-inset-bottom));z-index:65;width:max-content;max-width:calc(100dvw - 24px);box-sizing:border-box;text-align:center;pointer-events:none;white-space:normal;overflow-wrap:anywhere;backdrop-filter:blur(12px) saturate(1.4);-webkit-backdrop-filter:blur(12px) saturate(1.4)}
+@media (max-width:767px){.cockpit-offline-banner{bottom:calc(184px + env(safe-area-inset-bottom));font-size:12px;padding:5px 10px}}
 
 /* Bottom six buttons never covered by the brain: brain face is
    its own stacking context (isolation + z2) so no brain child

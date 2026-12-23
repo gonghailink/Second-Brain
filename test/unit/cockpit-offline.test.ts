@@ -42,11 +42,28 @@ describe("cockpit offline", () => {
 
   it("banner docks above bottom buttons and never covers the title", () => {
     expect(css).toContain(".cockpit-offline-banner{position:fixed");
-    expect(css).toContain("bottom:calc(70px + env(safe-area-inset-bottom))");
-    expect(css).toContain("bottom:calc(132px + env(safe-area-inset-bottom))");
+    // CSS fallback clears two wrapped 44px rows + 8px gap + 12px air:
+    // desktop anchor 14 -> 122, mobile anchor 76 -> 184.
+    expect(css).toContain("bottom:calc(122px + env(safe-area-inset-bottom))");
+    expect(css).toContain("bottom:calc(184px + env(safe-area-inset-bottom))");
+    expect(14 + 44 * 2 + 8 + 12).toBe(122);
+    expect(76 + 44 * 2 + 8 + 12).toBe(184);
     expect(css).toContain("pointer-events:none");
     expect(js).toContain('banner.dataset.placement = "bottom_above_buttons"');
     expect(js).toContain('banner.dataset.titleClear = "true"');
+  });
+
+  it("banner measures the real button row so wrapping never presses buttons", () => {
+    // Fixed offsets sink into the row when it wraps; JS must dock
+    // 12px above the measured row top and re-dock on resize.
+    expect(js).toContain('document.querySelector(".cockpit-panel-buttons")');
+    expect(js).toContain("getBoundingClientRect()");
+    expect(js).toContain("window.innerHeight - rect.top + gap");
+    expect(js).toContain('banner.dataset.buttonsClear = "true"');
+    expect(js).toContain('window.addEventListener("resize", dock)');
+    expect(js).toContain('window.addEventListener("orientationchange", dock)');
+    // Banner stays under the z70 button row and click-transparent.
+    expect(css).toMatch(/\.cockpit-offline-banner\{[^}]*z-index:65/);
   });
 
   it("banner styling uses theme vars and hidden really hides", () => {

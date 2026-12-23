@@ -113,10 +113,10 @@ describe("cockpit glow brain center", () => {
     expect(mob.mounted).toBe(true);
     expect(mob.center_glow).toBe(true);
     expect(mob.max_width_px).toBeGreaterThanOrEqual(390);
-    expect(mob.frame_width_ratio).toBeGreaterThanOrEqual(0.55);
-    expect(mob.frame_width_ratio).toBeLessThanOrEqual(0.6);
-    expect(mob.frame_height_width_ratio).toBeGreaterThanOrEqual(0.55);
-    expect(mob.frame_height_width_ratio).toBeLessThanOrEqual(0.6);
+    expect(mob.frame_width_ratio).toBeGreaterThanOrEqual(0.85);
+    expect(mob.frame_width_ratio).toBeLessThanOrEqual(0.92);
+    expect(mob.frame_height_width_ratio).toBeGreaterThanOrEqual(0.68);
+    expect(mob.frame_height_width_ratio).toBeLessThanOrEqual(0.76);
     expect(mob.frame_center_y).toBeGreaterThanOrEqual(0.36);
     expect(mob.frame_center_y).toBeLessThanOrEqual(0.42);
     // mobile exposure: no washout, no overlap (390x844 frame
@@ -126,19 +126,22 @@ describe("cockpit glow brain center", () => {
     expect(mob.clear_of_title).toBe(true);
     expect(mob.clear_of_columns).toBe(true);
     expect(mob.clear_of_buttons).toBe(true);
-    expect(mob.exposure.exposure_cap).toBeLessThanOrEqual(0.55);
+    expect(mob.exposure.exposure_cap).toBeLessThanOrEqual(0.7);
     expect(mob.exposure.halo_alpha_cap).toBeLessThanOrEqual(0.05);
     expect(mob.exposure.fresnel_alpha_cap).toBeLessThanOrEqual(0.12);
-    expect(mob.exposure.particle_alpha_cap).toBeLessThanOrEqual(0.55);
-    expect(mob.exposure.white_core_alpha).toBeLessThanOrEqual(0.4);
+    expect(mob.exposure.particle_alpha_cap).toBeLessThanOrEqual(0.75);
+    expect(mob.exposure.particle_alpha_floor).toBeGreaterThanOrEqual(0.45);
+    expect(mob.contrast_scrim).toMatchObject({ mobile_only: true, dark: true });
+    expect(mob.contrast_scrim.alpha_cap).toBeLessThanOrEqual(0.4);
+    expect(mob.exposure.white_core_alpha).toBeLessThanOrEqual(0.6);
     // mobile star points: round capped stars, no light ball
     expect(mob.star_points).toMatchObject({ shape: "circle", square: false, light_ball: false, shadow_blur_px: 0 });
-    expect(mob.star_points.max_diameter_px).toBeLessThanOrEqual(2.4);
-    expect(mob.star_points.core_max_diameter_px).toBeLessThanOrEqual(1.2);
-    expect(mob.star_points.outline_alpha_cap).toBeLessThanOrEqual(0.2);
-    expect(mob.star_points.rim_alpha_cap).toBeLessThanOrEqual(0.25);
+    expect(mob.star_points.max_diameter_px).toBeLessThanOrEqual(3.0);
+    expect(mob.star_points.core_max_diameter_px).toBeLessThanOrEqual(1.5);
+    expect(mob.star_points.outline_alpha_cap).toBeLessThanOrEqual(0.32);
+    expect(mob.star_points.rim_alpha_cap).toBeLessThanOrEqual(0.4);
     expect(mob.exposure.hemisphere_fill_alpha).toBe(0);
-    expect(mob.exposure.particle_size_scale).toBeLessThanOrEqual(1.3);
+    expect(mob.exposure.particle_size_scale).toBeLessThanOrEqual(1.8);
     const bh = 390 * mob.frame_height_width_ratio;
     const cy = 844 * mob.frame_center_y;
     expect(cy + bh * 0.68).toBeLessThan(844 - 188);

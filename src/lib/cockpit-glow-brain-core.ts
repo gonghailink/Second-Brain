@@ -158,7 +158,7 @@ export function planCockpitGlowBrain(opts: {
         interpolated_surface: true as const,
         unique_fill: true as const,
         luxury_particles: 10500, basic_particles: 4200,
-        desktop_alpha_floor: 0.45, mobile_alpha_floor: 0.32,
+        desktop_alpha_floor: 0.45, mobile_alpha_floor: 0.48,
         true_star_diameter: true as const,
       },
       regions: ["cerebrum", "cerebellum", "brainstem"] as const,
@@ -267,19 +267,31 @@ export function planCockpitGlowBrain(opts: {
           // behind glass columns/buttons. Shrink + lift the
           // frame clear of title/columns/buttons and cap
           // every additive layer harder on phones.
-          frame_width_ratio: 0.6,
-          frame_height_width_ratio: 0.6,
-          frame_center_y: 0.38,
+          // Contrast + unsqueeze (手机大脑对比增强不被栏目挤):
+          // 0.6W frame made the side-profile span only ~90px
+          // wide on 390px phones, faint behind glass columns.
+          // Widen to 0.88W/0.72W (390x844: bottom 520<656
+          // columns, top 200>190 title band) and raise only
+          // particle/rim contrast; wash sources (halo/fresnel/
+          // fill) stay capped, plus a dark scrim behind the
+          // brain so points read against a bright background.
+          frame_width_ratio: 0.88,
+          frame_height_width_ratio: 0.72,
+          frame_center_y: 0.39,
+          contrast_scrim: {
+            mobile_only: true as const, dark: true as const,
+            alpha_cap: 0.35, radius_ratio: 0.62,
+          },
           no_washout: true as const,
           clear_of_title: true as const,
           clear_of_columns: true as const,
           clear_of_buttons: true as const,
           exposure: {
-            exposure_cap: 0.5, halo_alpha_cap: 0.04,
+            exposure_cap: 0.65, halo_alpha_cap: 0.04,
             fresnel_alpha_cap: 0.1, hemisphere_fill_alpha: 0,
-            particle_alpha_floor: 0.32, particle_alpha_cap: 0.55,
-            particle_size_scale: 1.3, white_core_alpha: 0.4,
-            synapse_alpha_scale: 0.7, neuron_alpha_scale: 0.65,
+            particle_alpha_floor: 0.48, particle_alpha_cap: 0.72,
+            particle_size_scale: 1.7, white_core_alpha: 0.55,
+            synapse_alpha_scale: 0.9, neuron_alpha_scale: 0.85,
           },
           // Star points, not a light ball (手机粒子细化):
           // portrait frame packs 7000 additive squares plus
@@ -290,8 +302,8 @@ export function planCockpitGlowBrain(opts: {
           star_points: {
             shape: "circle" as const, square: false as const,
             light_ball: false as const,
-            max_diameter_px: 2.4, core_max_diameter_px: 1.2,
-            outline_alpha_cap: 0.18, rim_alpha_cap: 0.22,
+            max_diameter_px: 3.0, core_max_diameter_px: 1.5,
+            outline_alpha_cap: 0.3, rim_alpha_cap: 0.38,
             shadow_blur_px: 0,
           },
         },

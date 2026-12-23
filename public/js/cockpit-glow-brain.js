@@ -24,7 +24,7 @@
       p.particle_spec.density.unique_fill === true &&
       p.particle_spec.density.true_star_diameter === true &&
       p.particle_spec.density.desktop_alpha_floor >= 0.4 &&
-      p.particle_spec.density.mobile_alpha_floor >= 0.3 &&
+      p.particle_spec.density.mobile_alpha_floor >= 0.45 &&
       p.particle_spec.orientation &&
       p.particle_spec.orientation.view === "side_profile" &&
       p.particle_spec.orientation.reference === "cockpit_main_screen" &&
@@ -66,10 +66,13 @@
       p.particle_spec.render.mobile && p.particle_spec.render.mobile.mounted === true &&
       p.particle_spec.render.mobile.center_glow === true &&
       p.particle_spec.render.mobile.max_width_px >= 390 &&
-      p.particle_spec.render.mobile.frame_width_ratio >= 0.55 &&
-      p.particle_spec.render.mobile.frame_width_ratio <= 0.6 &&
-      p.particle_spec.render.mobile.frame_height_width_ratio >= 0.55 &&
-      p.particle_spec.render.mobile.frame_height_width_ratio <= 0.6 &&
+      p.particle_spec.render.mobile.frame_width_ratio >= 0.85 &&
+      p.particle_spec.render.mobile.frame_width_ratio <= 0.92 &&
+      p.particle_spec.render.mobile.frame_height_width_ratio >= 0.68 &&
+      p.particle_spec.render.mobile.frame_height_width_ratio <= 0.76 &&
+      p.particle_spec.render.mobile.contrast_scrim &&
+      p.particle_spec.render.mobile.contrast_scrim.dark === true &&
+      p.particle_spec.render.mobile.contrast_scrim.alpha_cap <= 0.4 &&
       p.particle_spec.render.mobile.frame_center_y >= 0.36 &&
       p.particle_spec.render.mobile.frame_center_y <= 0.42 &&
       p.particle_spec.render.mobile.no_washout === true &&
@@ -77,21 +80,22 @@
       p.particle_spec.render.mobile.clear_of_columns === true &&
       p.particle_spec.render.mobile.clear_of_buttons === true &&
       p.particle_spec.render.mobile.exposure &&
-      p.particle_spec.render.mobile.exposure.exposure_cap <= 0.55 &&
+      p.particle_spec.render.mobile.exposure.exposure_cap <= 0.7 &&
       p.particle_spec.render.mobile.exposure.halo_alpha_cap <= 0.05 &&
       p.particle_spec.render.mobile.exposure.fresnel_alpha_cap <= 0.12 &&
-      p.particle_spec.render.mobile.exposure.particle_alpha_cap <= 0.55 &&
-      p.particle_spec.render.mobile.exposure.white_core_alpha <= 0.4 &&
+      p.particle_spec.render.mobile.exposure.particle_alpha_cap <= 0.75 &&
+      p.particle_spec.render.mobile.exposure.particle_alpha_floor >= 0.45 &&
+      p.particle_spec.render.mobile.exposure.white_core_alpha <= 0.6 &&
       p.particle_spec.render.mobile.exposure.hemisphere_fill_alpha === 0 &&
-      p.particle_spec.render.mobile.exposure.particle_size_scale <= 1.3 &&
+      p.particle_spec.render.mobile.exposure.particle_size_scale <= 1.8 &&
       p.particle_spec.render.mobile.star_points &&
       p.particle_spec.render.mobile.star_points.shape === "circle" &&
       p.particle_spec.render.mobile.star_points.square === false &&
       p.particle_spec.render.mobile.star_points.light_ball === false &&
-      p.particle_spec.render.mobile.star_points.max_diameter_px <= 2.4 &&
-      p.particle_spec.render.mobile.star_points.core_max_diameter_px <= 1.2 &&
-      p.particle_spec.render.mobile.star_points.outline_alpha_cap <= 0.2 &&
-      p.particle_spec.render.mobile.star_points.rim_alpha_cap <= 0.25 &&
+      p.particle_spec.render.mobile.star_points.max_diameter_px <= 3.0 &&
+      p.particle_spec.render.mobile.star_points.core_max_diameter_px <= 1.5 &&
+      p.particle_spec.render.mobile.star_points.outline_alpha_cap <= 0.32 &&
+      p.particle_spec.render.mobile.star_points.rim_alpha_cap <= 0.4 &&
       p.particle_spec.render.mobile.star_points.shadow_blur_px === 0 &&
       p.particle_spec.render.desktop && p.particle_spec.render.desktop.mounted === true &&
       p.particle_spec.render.desktop.center_glow === true &&
@@ -181,6 +185,17 @@
         : Math.min(W * fr2.frame_width_ratio, H * 0.75)) * breathe;
       var bh = (mob ? W * fr2.mobile.frame_height_width_ratio
         : Math.min(H * fr2.frame_height_ratio, W * 0.52)) * breathe;
+      // Mobile contrast scrim: dark radial backing so bright
+      // particles read against a washed background; adds no
+      // light, desktop untouched.
+      if (mob && fr2.mobile.contrast_scrim) {
+        var sr = bw * fr2.mobile.contrast_scrim.radius_ratio;
+        var sg = ctx.createRadialGradient(cx, cy, sr * 0.15, cx, cy, sr);
+        sg.addColorStop(0, "rgba(2,8,23," + fr2.mobile.contrast_scrim.alpha_cap + ")");
+        sg.addColorStop(1, "rgba(2,8,23,0)");
+        ctx.globalAlpha = 1; ctx.fillStyle = sg;
+        ctx.beginPath(); ctx.arc(cx, cy, sr, 0, Math.PI * 2); ctx.fill();
+      }
       // colorful breathing halo layers
       plan.brain.halo.tints.forEach(function (tint, i) {
         var r = bw * (0.37 + i * 0.1);

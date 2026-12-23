@@ -23,7 +23,7 @@
     { id: 'guanshi', label: '观势', icon: 'ti-eye' },
     { id: 'health', label: '健康', icon: 'ti-heartbeat' },
     { id: 'junshi', label: '军师', icon: 'ti-chess-knight' },
-    { id: 'matrix-social', label: '矩阵社交', icon: 'ti-users-group' },
+    { id: 'matrix-social', label: '矩阵社交', icon: 'ti-users-group', target: 'cockpit-matrix-wrap' },
     { id: 'membership-switch', label: '会员套餐', icon: 'ti-crown', target: 'cockpit-membership-packages-wrap' },
     { id: 'notification', label: '通知', icon: 'ti-bell' },
     { id: 'semantic-column', label: '语义', icon: 'ti-search' },

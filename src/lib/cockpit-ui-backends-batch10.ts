@@ -53,6 +53,7 @@ import { planCockpitHoloButton } from "./cockpit-holo-button-core";
 import { planCockpitBodyFrame } from "./cockpit-body-frame-core";
 import { planCockpitBodyStarmap } from "./cockpit-body-starmap-core";
 import { planCockpitBodyLightup } from "./cockpit-body-lightup-core";
+import { planCockpitBodySound } from "./cockpit-body-sound-core";
 import { planCockpitBrand } from "./cockpit-brand-core";
 import { planCockpitLuxuryTypography } from "./cockpit-luxury-typography-core";
 import { planKnowledgeStarmapFace } from "./cockpit-knowledge-starmap-core";
@@ -1886,6 +1887,20 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
           kind: (str(args[1], 16) || "switch_on") as never,
           motion: args[2] as never,
           reducedMotion: args[3] as never,
+        });
+      },
+
+      // Body sound layer 5 (声音设计入本体): synthesized
+      // cues in the control room, master off by default,
+      // own sound_design settings. price=null.
+      cockpit_body_sound: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        return planCockpitBodySound({
+          settings: await getSoundDesign(db, session.userId),
+          event: str(args[0], 32) || undefined,
+        });
+      },
+
       // Brand face (品牌面): self-drawn Nexus Prime
       // mothership mark + wordmark, no open-source icon.
       // price=null.

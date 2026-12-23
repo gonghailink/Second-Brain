@@ -68,6 +68,7 @@ import { buildFiveFaceOverview } from "./five-face-overview-core";
 import { buildTaskCenter, TASK_CENTER_FEATURE, type TaskOrder } from "./task-center-core";
 import { planSkillCenterFace } from "./membership-skill-center-face-core";
 import { planExternalSkillSecurityFace, reviewExternalSkill } from "./external-skill-security-core";
+import { decideSkillFusion, loadSkillFusionLedger, planSkillFusionFace } from "./external-skill-fusion-core";
 import { planDocTemplateLibraryFace, planDocTemplateApply } from "./membership-doc-template-library-core";
 import {
   decideMarketingCopyCreate, planMarketingCopyFace,
@@ -1949,6 +1950,32 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
             source_url: sourceUrl, verdict: verdict.verdict,
             source_kind: verdict.source_kind,
             missing_checks: verdict.missing_checks, price: null,
+          });
+        return verdict;
+      },
+      // External skill fusion list （融合清单）: register a
+      // reviewed external skill into the super Skill with
+      // no-duplicate judgement vs fused skills/capabilities.
+      skill_fusion_face: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        return planSkillFusionFace(
+          db, session, str(args[0], 128) || undefined);
+      },
+      skill_fusion_register: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const input = (args[0] && typeof args[0] === "object")
+          ? args[0] as Record<string, unknown> : {};
+        const { entries } = await loadSkillFusionLedger(db, session.userId);
+        const verdict = decideSkillFusion(input, entries);
+        await writeEvent(session.userId, session.userId, "",
+          "external_skill_fusion_judged", {
+            skill_key: verdict.skill_key,
+            capability_key: verdict.capability_key,
+            source_url: str(input.source_url, 512),
+            verdict: verdict.verdict,
+            duplicate_of: verdict.duplicate_of,
+            merge_target: verdict.merge_target,
+            price: null,
           });
         return verdict;
       },

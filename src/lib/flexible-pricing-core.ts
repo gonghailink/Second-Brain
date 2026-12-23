@@ -609,6 +609,7 @@ export function quoteFlexiblePrice(
       breakdown: {
         tier_monthly_cents: 0,
         packs_monthly_cents: 0,
+        pack_lines: [] as { pack: string; monthly_cents: number; summary_zh: string }[],
         distinct_packs: [],
         months_paid: monthsPaid,
         region_coefficient: config.region_coefficient[input.region_tier],
@@ -627,6 +628,13 @@ export function quoteFlexiblePrice(
   if (typeof tierCents !== "number" || !Number.isFinite(tierCents)) pendingLegs.push(`tier:${input.tier}`);
   if (typeof monthsPaid !== "number" || !Number.isFinite(monthsPaid)) pendingLegs.push(`term:${input.term}`);
   let packCents = 0;
+  // Per-pack lines from the same priced read that sums the
+  // total: breakdown named only the lump packs_monthly_cents,
+  // so a consumer rendering price lines had to re-read the
+  // config per pack and re-dedupe repeats itself, free to
+  // drift from the total actually quoted. Lines are distinct
+  // (repeats charge once) and sum to packs_monthly_cents.
+  const packLines: { pack: string; monthly_cents: number; summary_zh: string }[] = [];
   for (const p of distinctPacks) {
     const pc = ownKey(config.data_pack_monthly_cents, p)
       ? config.data_pack_monthly_cents[p] : undefined;
@@ -634,6 +642,10 @@ export function quoteFlexiblePrice(
       pendingLegs.push(`pack:${p}`);
     } else {
       packCents += pc;
+      packLines.push({
+        pack: p, monthly_cents: pc,
+        summary_zh: `数据包${p}月价${pc}美分`,
+      });
     }
   }
   if (pendingLegs.length > 0 || coeff === undefined) {
@@ -678,6 +690,7 @@ export function quoteFlexiblePrice(
     breakdown: {
       tier_monthly_cents: tierCents,
       packs_monthly_cents: packCents,
+      pack_lines: packLines,
       distinct_packs: distinctPacks,
       months_paid: monthsPaid,
       region_coefficient: coeff,

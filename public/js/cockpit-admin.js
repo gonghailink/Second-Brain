@@ -10,6 +10,26 @@
 // with zero requests. No polling, no keys.
 (function () {
   "use strict";
+  // Chinese purification: internal codes (bad_*/ALL_CAPS/fail-closed)
+  // and English network errors never reach the user; backend Chinese
+  // reasons pass through stripped of any code prefix.
+  function zhText(m, fallback) {
+    var s = String(m == null ? "" : m)
+      .replace(/\bbad_[a-z0-9_]+\b/g, " ")
+      .replace(/\b[A-Z][A-Z0-9_]{2,}\b/g, " ")
+      .replace(/fail-closed/gi, " ")
+      .replace(/\s+/g, " ")
+      .replace(/^[\s:\uFF1A,\uFF0C;\uFF1B-]+|[\s:\uFF1A,\uFF0C;\uFF1B-]+$/g, "")
+      .trim();
+    if (/[\u4e00-\u9fff]/.test(s)) return s.slice(0, 120);
+    return fallback;
+  }
+  function zhError(e) {
+    var m = e && e.message ? String(e.message) : "";
+    if (/^(bad_|invalid_)/.test(m))
+      return "数据异常，已拦截显示，请稍后重试";
+    return zhText(m, "网络或服务异常，请稍后重试");
+  }
   var ACTIONS = ["audit", "close_feature", "set_quota", "review"];
   function esc(s) {
     return String(s == null ? "" : s)
@@ -199,8 +219,8 @@
           if (msgEl) msgEl.textContent = "";
         } catch (e) {
           out.innerHTML =
-            '<div class="row"><span>管理员面失败（fail-closed）</span></div>';
-          if (msgEl) msgEl.textContent = "契约失败 fail-closed：" + e.message;
+            '<div class="row"><span>管理员面失败，已拦截显示</span></div>';
+          if (msgEl) msgEl.textContent = zhError(e);
         }
       });
     }
@@ -234,7 +254,7 @@
     renderAction: renderAction,
     validateSuperset: validateSuperset,
     validateAudit: validateAudit,
-    mount: mount,
+    zhError: zhError, mount: mount,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (typeof window !== "undefined") window.CockpitAdmin = api;

@@ -22,6 +22,20 @@ describe("cockpit hologram starmap touch face (shipped public/js)", () => {
     expect(h.sanitizeNodes("nope")).toEqual([]);
   });
 
+  it("canvas labels are English by default, stale Chinese never leaks", () => {
+    const h = loadHolo();
+    expect(h.NODES.map((n: any) => h.nodeLabel(n))).toEqual(
+      ["Brain", "Bus", "Panel", "Membership", "Organs"]);
+    // old backend payload with Chinese-only labels still renders English
+    const stale = h.sanitizeNodes([
+      { id: "brain", label: "大脑", x: 0.5, y: 0.5 },
+      { id: "organ", label: "器官", x: 0.8, y: 0.3 },
+      { id: "star-1", label: "知识", x: 0.2, y: 0.2 },
+    ]);
+    expect(stale.map((n: any) => h.nodeLabel(n))).toEqual(["Brain", "Organs", "star-1"]);
+    for (const n of h.NODES) expect(/[\u4e00-\u9fff]/.test(h.nodeLabel(n))).toBe(false);
+  });
+
   it("drag pans and pinch/wheel zoom clamps, zoom keeps the anchor point fixed", () => {
     const h = loadHolo();
     let s = h.initialState();

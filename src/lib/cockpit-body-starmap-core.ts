@@ -15,11 +15,11 @@ export type BodyStarmapDensity = "basic" | "luxury";
 export const BODY_STARMAP_CENTER_ID = "cockpit-hologram-brain";
 
 const SKELETON = [
-  { id: "brain", label: "大脑", x: 0.5, y: 0.5 },
-  { id: "bus", label: "总线", x: 0.5, y: 0.78 },
-  { id: "panel", label: "面板", x: 0.16, y: 0.72 },
-  { id: "membership", label: "会员", x: 0.84, y: 0.72 },
-  { id: "organ", label: "器官", x: 0.84, y: 0.26 },
+  { id: "brain", label: "Brain", label_en: "Brain", label_zh: "大脑", x: 0.5, y: 0.5 },
+  { id: "bus", label: "Bus", label_en: "Bus", label_zh: "总线", x: 0.5, y: 0.78 },
+  { id: "panel", label: "Panel", label_en: "Panel", label_zh: "面板", x: 0.16, y: 0.72 },
+  { id: "membership", label: "Membership", label_en: "Membership", label_zh: "会员", x: 0.84, y: 0.72 },
+  { id: "organ", label: "Organs", label_en: "Organs", label_zh: "器官", x: 0.84, y: 0.26 },
 ];
 const SKELETON_LINKS: [string, string][] = [
   ["brain", "bus"], ["bus", "panel"], ["bus", "membership"],
@@ -47,7 +47,7 @@ export function planCockpitBodyStarmap(opts: {
     const a = i * 2.399963;
     const r = 0.3 + 0.13 * ((i * 7) % 5) / 4;
     return {
-      id: `star-${i}`, label: "·",
+      id: `star-${i}`, label: "·", label_en: "·", label_zh: "·",
       x: Math.min(0.97, Math.max(0.03, 0.5 + r * Math.cos(a))),
       y: Math.min(0.95, Math.max(0.05, 0.5 + r * 0.82 * Math.sin(a))),
     };

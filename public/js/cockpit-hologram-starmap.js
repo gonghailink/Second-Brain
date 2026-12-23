@@ -24,12 +24,29 @@
   // Normalized world coords (0..1); brain center, bus the hub every
   // organ hangs off — the skeleton the user approved 2026-12-22.
   var NODES = [
-    { id: 'brain', label: '大脑', x: 0.5, y: 0.42 },
-    { id: 'bus', label: '总线', x: 0.5, y: 0.68 },
-    { id: 'panel', label: '面板', x: 0.2, y: 0.78 },
-    { id: 'membership', label: '会员', x: 0.8, y: 0.78 },
-    { id: 'organ', label: '器官', x: 0.82, y: 0.3 },
+    { id: 'brain', label: 'Brain', label_en: 'Brain', label_zh: '大脑', x: 0.5, y: 0.42 },
+    { id: 'bus', label: 'Bus', label_en: 'Bus', label_zh: '总线', x: 0.5, y: 0.68 },
+    { id: 'panel', label: 'Panel', label_en: 'Panel', label_zh: '面板', x: 0.2, y: 0.78 },
+    { id: 'membership', label: 'Membership', label_en: 'Membership', label_zh: '会员', x: 0.8, y: 0.78 },
+    { id: 'organ', label: 'Organs', label_en: 'Organs', label_zh: '器官', x: 0.82, y: 0.3 },
   ];
+  var LABEL_EN = { brain: 'Brain', bus: 'Bus', panel: 'Panel', membership: 'Membership', organ: 'Organs' };
+  function isZh() {
+    try {
+      if (typeof getLocale === 'function') return getLocale() === 'zh';
+    } catch (e) { /* keep en */ }
+    return typeof document !== 'undefined' && document.documentElement &&
+      (document.documentElement.lang || 'en').slice(0, 2) === 'zh';
+  }
+  // Canvas label: English by default; Chinese only when the UI
+  // locale is zh. A stale/tampered Chinese label never leaks
+  // into the English canvas (known ids map, others use the id).
+  function nodeLabel(n) {
+    if (isZh()) return n.label_zh || n.label || n.id;
+    if (typeof n.label_en === 'string' && n.label_en) return n.label_en;
+    if (typeof n.label === 'string' && n.label && !/[\u4e00-\u9fff]/.test(n.label)) return n.label;
+    return LABEL_EN[n.id] || n.id;
+  }
   var LINKS = [
     ['brain', 'bus'],
     ['bus', 'panel'],
@@ -51,7 +68,7 @@
       if (typeof n.id !== 'string' || !n.id || seen[n.id]) return;
       if (!finite(n.x) || !finite(n.y) || n.x < 0 || n.x > 1 || n.y < 0 || n.y > 1) return;
       seen[n.id] = 1;
-      out.push({ id: n.id, label: typeof n.label === 'string' && n.label ? n.label : n.id, x: n.x, y: n.y });
+      out.push({ id: n.id, label: typeof n.label === 'string' && n.label ? n.label : n.id, label_en: typeof n.label_en === 'string' ? n.label_en : '', label_zh: typeof n.label_zh === 'string' ? n.label_zh : '', x: n.x, y: n.y });
     });
     return out;
   }
@@ -167,12 +184,12 @@
     var canvas = document.createElement('canvas');
     canvas.className = 'cockpit-hologram-canvas';
     canvas.setAttribute('role', 'img');
-    canvas.setAttribute('aria-label', '全息星图：拖动平移，双指或滚轮缩放，点节点传光');
+    canvas.setAttribute('aria-label', isZh() ? '全息星图：拖动平移，双指或滚轮缩放，点节点传光' : 'Holographic starmap: drag to pan, pinch or scroll to zoom, tap a node to send light');
     canvas.style.touchAction = 'none';
     var toggle = document.createElement('button');
     toggle.type = 'button';
     toggle.className = 'cockpit-hologram-motion';
-    function paintToggle() { toggle.textContent = motion ? '动效：开' : '动效：关'; }
+    function paintToggle() { toggle.textContent = isZh() ? (motion ? '动效：开' : '动效：关') : (motion ? 'Motion: On' : 'Motion: Off'); }
     paintToggle();
     toggle.addEventListener('click', function () {
       motion = !motion;
@@ -241,7 +258,7 @@
         ctx.fillStyle = holoVar("--holo-star-bright");
         ctx.font = '12px sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText(n.label, p.x, p.y + r + 14);
+        ctx.fillText(nodeLabel(n), p.x, p.y + r + 14);
       });
       var animating = motion && (ripples.length ||
         nodes.some(function (n) { return litIntensity(wave, n.id, now) > 0; }));
@@ -325,6 +342,7 @@
     HOP_MS: HOP_MS,
     LIT_MS: LIT_MS,
     sanitizeNodes: sanitizeNodes,
+    nodeLabel: nodeLabel,
     initialState: initialState,
     panBy: panBy,
     zoomAt: zoomAt,

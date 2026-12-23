@@ -49,7 +49,11 @@
     if (old) old.remove();
     var host = doc.createElement("div");
     host.className = "cockpit-body-starmap";
-    host.setAttribute("aria-label", "全息星图触摸层：拖动平移，双指缩放，点星传光");
+    host.setAttribute("aria-label",
+      (typeof getLocale === "function" ? getLocale()
+        : (doc.documentElement.lang || "en").slice(0, 2)) === "zh"
+        ? "全息星图触摸层：拖动平移，双指缩放，点星传光"
+        : "Holographic starmap touch layer: drag to pan, pinch to zoom, tap a star to send light");
     host.style.cssText = "position:absolute;inset:0;z-index:" + cfg.z_index +
       ";touch-action:none";
     center.appendChild(host);

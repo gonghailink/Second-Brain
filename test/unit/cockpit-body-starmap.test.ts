@@ -29,6 +29,14 @@ describe("cockpit body starmap layer 3", () => {
     expect(r.price).toBeNull();
     expect(r.purchasable).toBe(false);
   });
+  it("skeleton canvas labels are English, zh kept only as label_zh", () => {
+    const r = planCockpitBodyStarmap({ density: "luxury" });
+    if (!r.ok) throw new Error("expected ok");
+    const skel = r.nodes.slice(0, 5);
+    expect(skel.map((n) => n.label)).toEqual(["Brain", "Bus", "Panel", "Membership", "Organs"]);
+    expect(skel.map((n) => n.label_en)).toEqual(skel.map((n) => n.label));
+    for (const n of r.nodes) expect(/[\u4e00-\u9fff]/.test(n.label)).toBe(false);
+  });
   it("basic density is lighter and deterministic", () => {
     const a = planCockpitBodyStarmap({ density: "basic" });
     const b = planCockpitBodyStarmap({ density: "basic" });

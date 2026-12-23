@@ -25,6 +25,7 @@ import { planPriceAdjustment } from "./price-adjustment-core";
 import { planRootingStickiness } from "./rooting-stickiness-core";
 import { planDataSourceTier } from "./data-source-tier-core";
 import { planVanityPrestige } from "./vanity-prestige-core";
+import { planPackagePage } from "./package-page-core";
 
 type Ctx = { session: CockpitSession };
 function ctxOf(args: unknown[]): Ctx {
@@ -944,6 +945,19 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         if (session.role === "admin") return planVanityPrestige({ admin: true });
         const v = await membershipCanUseMany(env, session, ["iot_connect", "data_interface"]);
         return planVanityPrestige({
+          iot_connect: v["iot_connect"]?.allowed === true,
+          data_interface: v["data_interface"]?.allowed === true,
+        });
+      },
+
+      // Package page display (套餐页展示, 掌舵人 2026-12-23):
+      // three tier cards from the master table, current-tier
+      // highlight, disabled CTA. Read-only, price=null.
+      package_page: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        if (session.role === "admin") return planPackagePage({ admin: true });
+        const v = await membershipCanUseMany(env, session, ["iot_connect", "data_interface"]);
+        return planPackagePage({
           iot_connect: v["iot_connect"]?.allowed === true,
           data_interface: v["data_interface"]?.allowed === true,
         });

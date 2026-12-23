@@ -332,14 +332,17 @@ export function planCockpitGlowBrain(opts: {
           // 0.6W frame capped by H*0.75 drew a 750x600 frame
           // on 1600x1000; particle span 585x488 (aspect 1.2)
           // read as a wide ellipse blob, profile unreadable.
-          // Desktop frame narrows to 0.48W/0.58H (client caps
-          // bw at H*0.62): 620x580 frame, span ~484x472,
-          // aspect ~1.03. Mobile frame untouched.
-          frame_width_ratio: 0.48, frame_height_ratio: 0.58,
+          // Desktop brain shrinks to reference proportion
+          // (掌舵人02:55令按谷歌AI参考图比例): reference
+          // brain ~21.6% screen W x ~40.6% screen H vs ours
+          // ~30%W/47%H span, scale ~0.83. Frame 0.40W/0.48H
+          // (client caps bw at H*0.52): 520x480 frame on
+          // 1600x1000, span ~400x390. Mobile untouched.
+          frame_width_ratio: 0.40, frame_height_ratio: 0.48,
           frame_center_y: 0.52,
           profile_aspect: {
             narrowed: true as const, desktop_only: true as const,
-            width_height_max: 1.1, frame_width_cap_h: 0.62,
+            width_height_max: 1.1, frame_width_cap_h: 0.52,
           },
           // Star points, not a light ball (桌面粒子细化):
           // wide frame still drew 7000 additive squares at

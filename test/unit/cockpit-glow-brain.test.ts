@@ -167,10 +167,10 @@ describe("cockpit glow brain center", () => {
     expect(desk.center_glow).toBe(true);
     expect(desk.min_width_px).toBeGreaterThan(mob.max_width_px);
     expect(desk.frame_center_x).toBe(0.5);
-    expect(desk.frame_width_ratio).toBeGreaterThanOrEqual(0.44);
-    expect(desk.frame_width_ratio).toBeLessThanOrEqual(0.52);
-    expect(desk.frame_height_ratio).toBeGreaterThanOrEqual(0.54);
-    expect(desk.frame_height_ratio).toBeLessThanOrEqual(0.62);
+    expect(desk.frame_width_ratio).toBeGreaterThanOrEqual(0.36);
+    expect(desk.frame_width_ratio).toBeLessThanOrEqual(0.44);
+    expect(desk.frame_height_ratio).toBeGreaterThanOrEqual(0.44);
+    expect(desk.frame_height_ratio).toBeLessThanOrEqual(0.52);
     expect(desk.profile_aspect).toMatchObject({ narrowed: true, desktop_only: true });
     expect(desk.profile_aspect.width_height_max).toBeLessThanOrEqual(1.1);
     // 1600x1000 real span: narrower than old 585px wide blob
@@ -180,7 +180,7 @@ describe("cockpit glow brain center", () => {
     const ySpan = Math.max(...p.particles.map((q) => q.y)) - Math.min(...p.particles.map((q) => q.y));
     const spanW = zSpan * bwD * p.particle_spec.orientation.horizontal_scale * 1.3;
     const spanH = ySpan * bhD * 1.3;
-    expect(spanW).toBeLessThan(520);
+    expect(spanW).toBeLessThan(440);
     expect(spanW / spanH).toBeLessThanOrEqual(desk.profile_aspect.width_height_max);
     expect(desk.frame_center_y).toBeGreaterThanOrEqual(0.5);
     expect(desk.frame_center_y).toBeLessThanOrEqual(0.54);

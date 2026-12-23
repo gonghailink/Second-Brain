@@ -133,15 +133,15 @@
       p.particle_spec.render.desktop.center_glow === true &&
       p.particle_spec.render.desktop.min_width_px > p.particle_spec.render.mobile.max_width_px &&
       p.particle_spec.render.desktop.frame_center_x === 0.5 &&
-      p.particle_spec.render.desktop.frame_width_ratio >= 0.44 &&
-      p.particle_spec.render.desktop.frame_width_ratio <= 0.52 &&
-      p.particle_spec.render.desktop.frame_height_ratio >= 0.54 &&
-      p.particle_spec.render.desktop.frame_height_ratio <= 0.62 &&
+      p.particle_spec.render.desktop.frame_width_ratio >= 0.36 &&
+      p.particle_spec.render.desktop.frame_width_ratio <= 0.44 &&
+      p.particle_spec.render.desktop.frame_height_ratio >= 0.44 &&
+      p.particle_spec.render.desktop.frame_height_ratio <= 0.52 &&
       p.particle_spec.render.desktop.profile_aspect &&
       p.particle_spec.render.desktop.profile_aspect.narrowed === true &&
       p.particle_spec.render.desktop.profile_aspect.desktop_only === true &&
       p.particle_spec.render.desktop.profile_aspect.width_height_max <= 1.1 &&
-      p.particle_spec.render.desktop.profile_aspect.frame_width_cap_h <= 0.62 &&
+      p.particle_spec.render.desktop.profile_aspect.frame_width_cap_h <= 0.54 &&
       p.particle_spec.render.desktop.frame_center_y >= 0.5 &&
       p.particle_spec.render.desktop.frame_center_y <= 0.54 &&
       p.particle_spec.render.desktop.exposure &&

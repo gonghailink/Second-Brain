@@ -132,7 +132,8 @@
        "ever_changed_tiers", "ever_changed_tier_count",
        "ever_changed_tiers_zh", "never_changed_tiers",
        "never_changed_tier_count", "never_changed_tiers_zh",
-       "configured_field_count"].forEach(function (k) {
+       "configured_field_count", "ever_changed_field_count",
+       "never_changed_field_count"].forEach(function (k) {
         if (r[k] !== null) bad();
       });
       if (r.values_hardcoded !== false || r.editable_by_admin !== true) bad();
@@ -167,6 +168,18 @@
     if (!Number.isInteger(r.configured_field_count) || r.configured_field_count < 0 || r.configured_field_count > 20) bad();
     if (r.config_version === 0 && r.configured_field_count !== 0) bad();
     if (r.tiers.reduce(function (n, t) { return n + (t && Number.isInteger(t.configured_field_count) ? t.configured_field_count : -99); }, 0) !== r.configured_field_count) bad();
+    // Top-level ever/never totals must reconcile with the
+    // per-tier audit marks: ever + never = 20 fields, a
+    // currently-configured field is always ever-changed, and
+    // version 0 means nothing was ever touched. A tampered
+    // total (reverted value hidden as never changed) refuses.
+    if (!Number.isInteger(r.ever_changed_field_count) || r.ever_changed_field_count < 0 || r.ever_changed_field_count > 20) bad();
+    if (!Number.isInteger(r.never_changed_field_count) || r.never_changed_field_count < 0 || r.never_changed_field_count > 20) bad();
+    if (r.ever_changed_field_count + r.never_changed_field_count !== 20) bad();
+    if (r.configured_field_count > r.ever_changed_field_count) bad();
+    if (r.config_version === 0 && (r.ever_changed_field_count !== 0 || r.never_changed_field_count !== 20)) bad();
+    if (r.tiers.reduce(function (n, t) { return n + (t && Number.isInteger(t.ever_changed_field_count) ? t.ever_changed_field_count : -99); }, 0) !== r.ever_changed_field_count) bad();
+    if (r.tiers.reduce(function (n, t) { return n + (t && Number.isInteger(t.never_changed_field_count) ? t.never_changed_field_count : -99); }, 0) !== r.never_changed_field_count) bad();
     var lastPriced = null;
     var lastPricedDefault = null;
     r.tiers.forEach(function (t, i) {
@@ -435,6 +448,8 @@
       '<div class="row"><span>数值可设置 · 管理员后台修改 · 不用重新发布版本 · 配置版本' +
       r.config_version + " · 改动留痕" + r.audit_count + "条 · " +
       (r.audit_latest_at ? "最后修改" + esc(formatAuditTime(r.audit_latest_at)) : "暂无修改") + " · " +
+      "已改" + r.configured_field_count + "项 · 曾改" + r.ever_changed_field_count +
+      "项 · 从未改" + r.never_changed_field_count + "项 · " +
       (r.configured_tier_count > 0 ? "已改档位" + esc(r.configured_tiers_zh) : "暂无档位改动") + " · " +
       (r.unconfigured_tier_count > 0 ? "仍为默认档位" + esc(r.unconfigured_tiers_zh) : "全部档位已改") + " · " +
       (r.configured_field_type_count > 0 ? "已改字段" + esc(r.configured_field_types_zh) :

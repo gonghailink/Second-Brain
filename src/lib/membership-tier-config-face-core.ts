@@ -75,6 +75,8 @@ export function planTierConfigFace(config: TierConfig = defaultTierConfig()) {
       unconfigured_tiers_zh: null,
       audit_latest_at: null,
       configured_field_count: null,
+      ever_changed_field_count: null,
+      never_changed_field_count: null,
       summary_zh: "档位数值配置无效，已整面拒绝，不显示任何数值",
       price: null,
       purchasable: false,
@@ -300,6 +302,13 @@ export function planTierConfigFace(config: TierConfig = defaultTierConfig()) {
       ? config.audit[config.audit.length - 1].at
       : null,
     configured_field_count: tiers.reduce((n, t) => n + t.configured_field_count, 0),
+    // Top-level ever/never totals from the same per-tier audit
+    // marks (admin face already derives them): configured 0
+    // after a revert must not read as "never touched" at the
+    // top level, and consumers must not sum per-tier counts
+    // themselves where the total can drift from the marks.
+    ever_changed_field_count: tiers.reduce((n, t) => n + t.ever_changed_field_count, 0),
+    never_changed_field_count: tiers.reduce((n, t) => n + t.never_changed_field_count, 0),
     summary_zh:
       "四档数值可设置：容量、设备台数、群数量、数据源、价格全由管理员后台修改，改完即生效，不用重新发布版本，老用户权益不缩水",
     price: null,

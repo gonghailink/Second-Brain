@@ -378,8 +378,12 @@ export function planTierConfigFace(config: TierConfig = defaultTierConfig()) {
     never_changed_field_count: topNever.fields.length,
     never_changed_fields: topNever.fields,
     never_changed_fields_zh: topNever.zh,
+    // Summary names all four counts from the same top lists
+    // (admin summary parity): a static sentence left
+    // 已改+仍默认=20 unreconcilable from summary_zh alone,
+    // and a reverted field read identical to never touched.
     summary_zh:
-      "四档数值可设置：容量、设备台数、群数量、数据源、价格全由管理员后台修改，改完即生效，不用重新发布版本，老用户权益不缩水",
+      `四档数值可设置：容量、设备台数、群数量、数据源、价格全由管理员后台修改，改完即生效，不用重新发布版本，老用户权益不缩水；已改${topConfigured.fields.length}项，仍默认${topUnconfigured.fields.length}项，曾改${topEver.fields.length}项，从未改${topNever.fields.length}项`,
     price: null,
     purchasable: false,
     sellable: 0,

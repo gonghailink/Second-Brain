@@ -45,6 +45,15 @@
   function quotaOrNull(v) { return v === null || (Number.isSafeInteger(v) && v >= 0); }
   function priceOrNull(v) { return v === null || (Number.isSafeInteger(v) && v > 0); }
   var SUMMARY_ZH = "四档数值可设置：容量、设备台数、群数量、数据源、价格全由管理员后台修改，改完即生效，不用重新发布版本，老用户权益不缩水";
+  // Summary carries the four top-level counts (admin parity):
+  // pin the exact derived sentence so a tampered count in the
+  // summary cannot disagree with the reconciled totals below.
+  function summaryZh(r) {
+    return SUMMARY_ZH + "；已改" + r.configured_field_count +
+      "项，仍默认" + r.unconfigured_field_count +
+      "项，曾改" + r.ever_changed_field_count +
+      "项，从未改" + r.never_changed_field_count + "项";
+  }
   // Mirror the backend strict audit clock: canonical ISO with
   // explicit timezone, a real calendar date, real offsets
   // (-12:00..+14:00), not before 2020 and not in the future
@@ -158,7 +167,7 @@
     // Valid face carries no invalid reason and the exact
     // configurable/no-release summary, never a tampered one.
     if (r.config_invalid_reason !== null || r.config_invalid_reason_zh !== null) bad();
-    if (r.summary_zh !== SUMMARY_ZH) bad();
+    if (r.summary_zh !== summaryZh(r)) bad();
     if (r.change_requires_release !== false) bad();
     if (!Number.isInteger(r.config_version) || r.config_version < 0) bad();
     if (!Number.isInteger(r.audit_count) || r.audit_count !== r.config_version) bad();

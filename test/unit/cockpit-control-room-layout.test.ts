@@ -17,8 +17,8 @@ describe("cockpit control room single-face layout", () => {
       expect(r.grid_template_columns).toBe("minmax(0,1fr)");
       // Fill face: brain row stretches, no empty-black lower third.
       expect(r.grid_template_rows).toBe("minmax(0,1fr) auto");
-      expect(r.center_fill).toEqual({ height_ratio: 1, brain_width_ratio: 0.78,
-        brain_height_ratio: 0.88, vertical_anchor: 0.5, empty_black: false });
+      expect(r.center_fill).toEqual({ height_ratio: 1, brain_width_ratio: 0.6,
+        brain_height_ratio: 0.62, vertical_anchor: 0.56, title_clear: true, empty_black: false });
       expect(r.button_panels.map((p: any) => p.section_id)).toEqual([
         "cockpit-left-column", "cockpit-right-market", "cockpit-theme-skin", "cockpit-fleet-medal-rank", "cockpit-empty-nebula", "cockpit-evolution-interface"]);
       expect(r.panel_count).toBe(6);

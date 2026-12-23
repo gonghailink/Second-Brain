@@ -17,8 +17,13 @@
       p.particle_spec.earth === false &&
       p.particle_spec.render && p.particle_spec.render.subject === "particles" &&
       p.particle_spec.render.light_ball === false &&
-      p.particle_spec.render.halo_alpha_cap <= 0.2 &&
-      p.particle_spec.render.fresnel_alpha_cap <= 0.4 &&
+      p.particle_spec.render.halo_alpha_cap <= 0.1 &&
+      p.particle_spec.render.fresnel_alpha_cap <= 0.2 &&
+      p.particle_spec.render.particle_alpha_cap <= 0.85 &&
+      p.particle_spec.render.exposure_cap <= 0.85 &&
+      p.particle_spec.render.frame_width_ratio >= 0.55 && p.particle_spec.render.frame_width_ratio <= 0.65 &&
+      p.particle_spec.render.frame_height_ratio >= 0.55 && p.particle_spec.render.frame_height_ratio <= 0.65 &&
+      p.particle_spec.render.frame_center_y >= 0.54 && p.particle_spec.render.title_clear === true &&
       p.particle_spec.render.particle_size_scale >= 2 &&
       p.brain && p.brain.hemispheres === 2 &&
       p.brain.fresnel && p.brain.fresnel.model === "fresnel_rim" &&
@@ -59,11 +64,12 @@
       var t = reduced || !plan.motion ? 0 : (now - t0) / plan.brain.breathing.period_ms * Math.PI * 2;
       var breathe = 1 + Math.sin(t) * plan.brain.breathing.scale_amp;
       var glow = 0.75 + Math.sin(t) * plan.brain.breathing.glow_amp;
-      var cx = W / 2, cy = H / 2;
-      // Fill the face: brain spans 78% width / 88% height,
-      // centered — no empty-black lower third.
-      var bw = Math.min(W * 0.78, H * 1.18) * breathe;
-      var bh = Math.min(H * 0.88, W * 0.66) * breathe;
+      var fr2 = plan.particle_spec.render;
+      var cx = W / 2, cy = H * fr2.frame_center_y;
+      // Brain 55-65% of face, dropped below center: title
+      // + search pill at top stay revealed, glow capped.
+      var bw = Math.min(W * fr2.frame_width_ratio, H * 0.95) * breathe;
+      var bh = Math.min(H * fr2.frame_height_ratio, W * 0.52) * breathe;
       // colorful breathing halo layers
       plan.brain.halo.tints.forEach(function (tint, i) {
         var r = bw * (0.62 + i * 0.16);
@@ -79,7 +85,7 @@
         brainPath(ctx, cx, cy, bw, bh, side);
         ctx.fillStyle = "rgba(34,211,238," + plan.particle_spec.render.hemisphere_fill_alpha + ")"; ctx.fill();
         ctx.strokeStyle = "rgba(103,232,249," + (0.55 + glow * 0.35) + ")";
-        ctx.lineWidth = 2; ctx.shadowColor = holoVar("--holo-cyan"); ctx.shadowBlur = 18 * glow;
+        ctx.lineWidth = 2; ctx.shadowColor = holoVar("--holo-cyan"); ctx.shadowBlur = 10 * glow;
         ctx.stroke(); ctx.shadowBlur = 0;
         // Fresnel rim: clip to hemisphere, radial gradient
         // transparent at face-on center -> bright at grazing
@@ -105,7 +111,7 @@
         brainPath(ctx, cx, cy, bw, bh, side);
         ctx.strokeStyle = "rgba(165,243,252," + Math.min(1, fr.intensity * glow) + ")";
         ctx.lineWidth = 1.4; ctx.shadowColor = holoVar("--holo-cyan-soft");
-        ctx.shadowBlur = 26 * glow * fr.intensity;
+        ctx.shadowBlur = 14 * glow * fr.intensity;
         ctx.stroke(); ctx.shadowBlur = 0;
       });
       // 7000-particle brain: additive glowing points, slow yaw
@@ -125,13 +131,13 @@
         var depth = 0.55 + (rz / (bw * 0.9) + 0.5) * 0.65;
         var tw2 = plan.motion && !reduced ? 0.75 + 0.25 * Math.sin(t * 2.4 + pt.phase) : 1;
         var pscale = plan.particle_spec.render.particle_size_scale;
-        ctx.globalAlpha = Math.max(plan.particle_spec.render.particle_alpha_floor, Math.min(1, depth * tw2) * glow);
+        ctx.globalAlpha = Math.max(plan.particle_spec.render.particle_alpha_floor, Math.min(plan.particle_spec.render.particle_alpha_cap, depth * tw2) * glow);
         ctx.fillStyle = pt.tint;
         var sz = pt.r * depth * pscale;
         var py = cy + (pt.y - 0.5) * bh * 1.9;
         ctx.fillRect(cx + rx - sz / 2, py - sz / 2, sz, sz);
         if (pt.r > 1.35) { // bright core so points read as stars
-          ctx.fillStyle = "rgba(255,255,255,0.85)";
+          ctx.fillStyle = "rgba(255,255,255,0.6)";
           var cz = Math.max(1, sz * 0.38);
           ctx.fillRect(cx + rx - cz / 2, py - cz / 2, cz, cz);
         }
@@ -157,7 +163,7 @@
       plan.neurons.forEach(function (n, i) {
         var tw = plan.motion && !reduced ? 0.7 + 0.3 * Math.sin(t * 2 + n.phase) : 1;
         ctx.fillStyle = n.tint; ctx.globalAlpha = tw;
-        ctx.shadowColor = n.tint; ctx.shadowBlur = 8 * glow;
+        ctx.shadowColor = n.tint; ctx.shadowBlur = 5 * glow;
         ctx.beginPath(); ctx.arc(pos[i].x, pos[i].y, n.r, 0, Math.PI * 2); ctx.fill();
       });
       ctx.globalAlpha = 1; ctx.shadowBlur = 0;

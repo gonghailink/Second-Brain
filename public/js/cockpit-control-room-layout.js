@@ -27,8 +27,10 @@
     if (typeof r.motion_enabled !== "boolean" || r.grid_template_columns !== "minmax(0,1fr)") return false;
     if (r.grid_template_rows !== "minmax(0,1fr) auto") return false;
     if (!r.center_fill || r.center_fill.height_ratio !== 1 || r.center_fill.empty_black !== false) return false;
-    if (!(r.center_fill.brain_width_ratio >= 0.7) || !(r.center_fill.brain_height_ratio >= 0.8)) return false;
-    if (r.center_fill.vertical_anchor !== 0.5) return false;
+    if (!(r.center_fill.brain_width_ratio >= 0.55 && r.center_fill.brain_width_ratio <= 0.65)) return false;
+    if (!(r.center_fill.brain_height_ratio >= 0.55 && r.center_fill.brain_height_ratio <= 0.65)) return false;
+    if (!(r.center_fill.vertical_anchor >= 0.54 && r.center_fill.vertical_anchor <= 0.6)) return false;
+    if (r.center_fill.title_clear !== true) return false;
     return true;
   }
   function mount(doc, cfg) {

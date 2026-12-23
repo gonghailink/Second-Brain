@@ -61,8 +61,16 @@ describe("cockpit glow brain center", () => {
     // particles are the subject, never a washed-out light ball
     expect(p.particle_spec.render.subject).toBe("particles");
     expect(p.particle_spec.render.light_ball).toBe(false);
-    expect(p.particle_spec.render.halo_alpha_cap).toBeLessThanOrEqual(0.2);
-    expect(p.particle_spec.render.fresnel_alpha_cap).toBeLessThanOrEqual(0.4);
+    expect(p.particle_spec.render.halo_alpha_cap).toBeLessThanOrEqual(0.1);
+    expect(p.particle_spec.render.fresnel_alpha_cap).toBeLessThanOrEqual(0.2);
+    // glow capped, exposure down; brain 55-65% reveals title
+    expect(p.particle_spec.render.particle_alpha_cap).toBeLessThanOrEqual(0.85);
+    expect(p.particle_spec.render.exposure_cap).toBeLessThanOrEqual(0.85);
+    expect(p.particle_spec.render.frame_width_ratio).toBeGreaterThanOrEqual(0.55);
+    expect(p.particle_spec.render.frame_width_ratio).toBeLessThanOrEqual(0.65);
+    expect(p.particle_spec.render.frame_height_ratio).toBeLessThanOrEqual(0.65);
+    expect(p.particle_spec.render.frame_center_y).toBeGreaterThan(0.5);
+    expect(p.particle_spec.render.title_clear).toBe(true);
     expect(p.particle_spec.render.particle_size_scale).toBeGreaterThanOrEqual(2);
     const regions = new Set(p.particles.map((q) => q.region));
     expect(regions).toEqual(new Set(["cerebrum", "cerebellum", "brainstem"]));

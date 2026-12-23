@@ -49,9 +49,9 @@ export function planCockpitControlRoomLayout(opts: {
     // buttons hug the bottom — no empty-black lower third.
     grid_template_rows: "minmax(0,1fr) auto",
     center_fill: {
-      height_ratio: 1, brain_width_ratio: 0.78,
-      brain_height_ratio: 0.88, vertical_anchor: 0.5,
-      empty_black: false,
+      height_ratio: 1, brain_width_ratio: 0.6,
+      brain_height_ratio: 0.62, vertical_anchor: 0.56,
+      title_clear: true, empty_black: false,
     },
     gap_px: density === "luxury" ? 18 : 12,
     // Left status + right market + fleet medal rank (8 ranks,

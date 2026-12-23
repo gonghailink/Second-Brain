@@ -19,8 +19,8 @@
           s.radius_px >= 6 && s.weight > 0 && s.weight <= 1;
       }) &&
       p.composite && p.composite.mode === "lighter" &&
-      p.composite.strength > 0 && p.composite.strength <= 1 &&
-      p.composite.max_alpha <= 0.9;
+      p.composite.strength > 0 && p.composite.strength <= 0.6 &&
+      p.composite.max_alpha <= 0.65;
   }
   function mount(plan) {
     var host = document.getElementById("cockpit-control-room");

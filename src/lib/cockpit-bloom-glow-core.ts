@@ -32,7 +32,7 @@ export function planCockpitBloomGlow(opts: {
   // Soft-knee bright pass: luminance below threshold-knee
   // contributes 0, above threshold+knee full, smooth between
   // (no hard clipping halo edge). Curve sampled for client.
-  const threshold = density === "luxury" ? 0.55 : 0.62;
+  const threshold = density === "luxury" ? 0.62 : 0.68;
   const knee = 0.18;
   const curve = Array.from({ length: 9 }, (_, i) => {
     const lum = i / 8;
@@ -48,11 +48,11 @@ export function planCockpitBloomGlow(opts: {
     passes, pass_count: passes.length,
     composite: {
       mode: "lighter" as const,
-      strength: density === "luxury" ? 0.85 : 0.6,
+      strength: density === "luxury" ? 0.55 : 0.4,
       // breathing sync with glow brain 4200ms: bloom swells
       // with the brain, never strobes. Reduced motion static.
-      breathing: { period_ms: 4200, strength_amp: motionOn ? 0.18 : 0 },
-      max_alpha: 0.9,
+      breathing: { period_ms: 4200, strength_amp: motionOn ? 0.1 : 0 },
+      max_alpha: 0.6,
     },
     tints: ["#67e8f9", "#22d3ee", "#a78bfa", "#fbbf24", "#f0abfc"],
     motion: motionOn,

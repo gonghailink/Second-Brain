@@ -123,7 +123,7 @@ export function planCockpitGlowBrain(opts: {
     brain: {
       hemispheres: 2, fissure_x: 0.5,
       width: 0.52, height: 0.46,
-      breathing: { period_ms: 4200, scale_amp: motionOn ? 0.035 : 0, glow_amp: motionOn ? 0.3 : 0 },
+      breathing: { period_ms: 4200, scale_amp: motionOn ? 0.035 : 0, glow_amp: motionOn ? 0.18 : 0 },
       halo: { layers: density === "luxury" ? 4 : 2, tints: [...TINTS] },
       folds: density === "luxury" ? 14 : 8,
       // Fresnel rim (贾维斯元素): grazing-angle edge glow —
@@ -134,7 +134,7 @@ export function planCockpitGlowBrain(opts: {
         return {
           model: "fresnel_rim" as const,
           exponent,
-          intensity: density === "luxury" ? 0.95 : 0.7,
+          intensity: density === "luxury" ? 0.65 : 0.5,
           rim_width: density === "luxury" ? 0.16 : 0.12,
           layers: density === "luxury" ? 4 : 3,
           tints: ["#67e8f9", "#22d3ee", "#a78bfa", "#fbbf24"],
@@ -158,9 +158,14 @@ export function planCockpitGlowBrain(opts: {
       // they can never wash the 7000 points into a light ball.
       render: {
         subject: "particles" as const, light_ball: false as const,
-        halo_alpha_cap: 0.14, fresnel_alpha_cap: 0.3,
-        hemisphere_fill_alpha: 0.03,
-        particle_size_scale: 2.6, particle_alpha_floor: 0.55,
+        halo_alpha_cap: 0.08, fresnel_alpha_cap: 0.18,
+        hemisphere_fill_alpha: 0.02,
+        particle_size_scale: 2.6, particle_alpha_floor: 0.4,
+        particle_alpha_cap: 0.8, exposure_cap: 0.8,
+        // Brain shrinks to 55-65% and drops below center so
+        // the top-center title + search pill stay revealed.
+        frame_width_ratio: 0.6, frame_height_ratio: 0.62,
+        frame_center_y: 0.56, title_clear: true as const,
       },
     },
     motion: motionOn,

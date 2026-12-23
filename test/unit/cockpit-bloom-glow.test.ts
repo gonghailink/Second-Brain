@@ -17,7 +17,8 @@ describe("cockpit bloom glow layer", () => {
       expect(p.passes[i].weight).toBeLessThan(p.passes[i - 1].weight);
     }
     expect(p.composite.mode).toBe("lighter");
-    expect(p.composite.max_alpha).toBeLessThanOrEqual(0.9);
+    expect(p.composite.max_alpha).toBeLessThanOrEqual(0.65);
+    expect(p.composite.strength).toBeLessThanOrEqual(0.6);
   });
   it("soft-knee bright pass: dark zero, bright full, monotonic", () => {
     const p = planCockpitBloomGlow({});

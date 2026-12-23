@@ -8,20 +8,29 @@
 // Group counts unified 0/1/10 (掌舵人 2026-12-23: 中等给建一个群,
 // 高级10个群显示大方) via GROUP_QUOTAS single source, same as
 // group_quota face. price=null, purchasable=false.
-import { GROUP_QUOTAS } from "./group-quota-core";
+import { groupQuotasFromConfig } from "./group-quota-core";
+import type { TierConfig } from "./membership-tier-config-core";
 
 export const MATRIX_GROUP_FEATURE = "matrix_social";
 
-const TIERS = [
-  { tier: "basic", label_zh: "普通", level: "none", max_groups: GROUP_QUOTAS.basic, max_members: 0, multi_ai: false },
-  { tier: "medium", label_zh: "中等", level: "limited", max_groups: GROUP_QUOTAS.medium, max_members: 10, multi_ai: false },
-  { tier: "advanced", label_zh: "高级", level: "matrix", max_groups: GROUP_QUOTAS.advanced, max_members: 200, multi_ai: true },
-] as const;
+// max_groups derives from the admin-persisted tier config
+// (数值配置储存消费, 改群数不发版); no config = defaults.
+function tiersFromConfig(config?: TierConfig | null) {
+  const quotas = groupQuotasFromConfig(config);
+  return [
+    { tier: "basic", label_zh: "普通", level: "none", max_groups: quotas.basic, max_members: 0, multi_ai: false },
+    { tier: "medium", label_zh: "中等", level: "limited", max_groups: quotas.medium, max_members: 10, multi_ai: false },
+    { tier: "advanced", label_zh: "高级", level: "matrix", max_groups: quotas.advanced, max_members: 200, multi_ai: true },
+  ] as const;
+}
 
 export function planMatrixGroupChat(input: {
   role?: unknown;
   entitlements?: Record<string, unknown> | null;
+  /** Admin-persisted tier config; undefined = defaults. */
+  config?: TierConfig | null;
 }) {
+  const TIERS = tiersFromConfig(input?.config);
   const isAdmin = input?.role === "admin";
   const ent =
     input?.entitlements && typeof input.entitlements === "object"

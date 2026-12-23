@@ -98,9 +98,9 @@ describe("中等群聊有限制 高级矩阵 (掌舵人 2026-12-23)", () => {
     const bad = JSON.parse(JSON.stringify(m)); bad.group.multi_ai = true;
     expect(() => client.validateMatrixGroupChat(bad)).toThrow("bad_matrix_group_chat_response");
     const bad2 = JSON.parse(JSON.stringify(m)); bad2.tiers[1].max_members = 999;
-    const bad3 = JSON.parse(JSON.stringify(m)); bad3.tiers[1].max_groups = 3;
+    const bad3 = JSON.parse(JSON.stringify(m)); bad3.tiers[1].max_groups = -1; // 数值可设置, 负数/破单调才拒
     expect(() => client.validateMatrixGroupChat(bad3)).toThrow("bad_matrix_group_chat_response");
-    const bad4 = JSON.parse(JSON.stringify(m)); bad4.tiers[2].max_groups = 50;
+    const bad4 = JSON.parse(JSON.stringify(m)); bad4.tiers[2].max_groups = 0; // 高档低于中档破超集单调
     expect(() => client.validateMatrixGroupChat(bad4)).toThrow("bad_matrix_group_chat_response");
     expect(() => client.validateMatrixGroupChat(bad2)).toThrow("bad_matrix_group_chat_response");
   });

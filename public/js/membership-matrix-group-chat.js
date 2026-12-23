@@ -6,10 +6,12 @@
   function esc(s) {
     return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   }
+  // max_groups is admin-settable config (数值不写死): validate
+  // shape + superset monotonicity only, never pin the numbers.
   var EXPECT = [
-    ["basic", "none", 0, 0, false],
-    ["medium", "limited", 1, 10, false],
-    ["advanced", "matrix", 10, 200, true],
+    ["basic", "none", 0, false],
+    ["medium", "limited", 10, false],
+    ["advanced", "matrix", 200, true],
   ];
   function bad() { throw new Error("bad_matrix_group_chat_response"); }
   function validateMatrixGroupChat(r) {
@@ -18,8 +20,10 @@
     if (!Array.isArray(r.tiers) || r.tiers.length !== 3) bad();
     r.tiers.forEach(function (t, i) {
       if (!t || t.tier !== EXPECT[i][0] || t.level !== EXPECT[i][1] ||
-          t.max_groups !== EXPECT[i][2] || t.max_members !== EXPECT[i][3] ||
-          t.multi_ai !== EXPECT[i][4] || t.price !== null || t.purchasable !== false) bad();
+          !Number.isSafeInteger(t.max_groups) || t.max_groups < 0 ||
+          (i > 0 && t.max_groups < r.tiers[i - 1].max_groups) ||
+          t.max_members !== EXPECT[i][2] ||
+          t.multi_ai !== EXPECT[i][3] || t.price !== null || t.purchasable !== false) bad();
     });
     var cur = null;
     r.tiers.forEach(function (t) { if (t.tier === r.current_tier) cur = t; });

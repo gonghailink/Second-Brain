@@ -929,9 +929,14 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
       // 中等(iot)群聊有限制, 高级矩阵群聊. Read-only, price=null.
       matrix_group_chat: async (...args: unknown[]) => {
         const { session } = ctxOf(args);
+        // Group counts follow admin-persisted config (改群数
+        // 不发版); corrupt row fails closed, no invented quota.
+        const { config } = await resolveTierConfig(env.DB);
+        if (!config) return { ok: false, reason: "tier_config_invalid", price: null, purchasable: false };
         const v = await membershipCanUseMany(env, session, ["matrix_social", "iot_connect", "data_interface"]);
         return planMatrixGroupChat({
           role: session.role,
+          config,
           entitlements: {
             matrix_social: v["matrix_social"]?.allowed === true,
             iot_connect: v["iot_connect"]?.allowed === true,
@@ -971,11 +976,14 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
       // entitlements, read-only, price=null.
       group_quota: async (...args: unknown[]) => {
         const { session } = ctxOf(args);
-        if (session.role === "admin") return planGroupQuota({ admin: true });
+        const { config } = await resolveTierConfig(env.DB);
+        if (!config) return { ok: false, reason: "tier_config_invalid", price: null, purchasable: false };
+        if (session.role === "admin") return planGroupQuota({ admin: true, config });
         const v = await membershipCanUseMany(env, session, ["iot_connect", "data_interface"]);
         return planGroupQuota({
           iot_connect: v["iot_connect"]?.allowed === true,
           data_interface: v["data_interface"]?.allowed === true,
+          config,
         });
       },
 
@@ -1297,11 +1305,14 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
       // prestige. Tier from entitlements, read-only, price=null.
       vanity_prestige: async (...args: unknown[]) => {
         const { session } = ctxOf(args);
-        if (session.role === "admin") return planVanityPrestige({ admin: true });
+        const { config } = await resolveTierConfig(env.DB);
+        if (!config) return { ok: false, reason: "tier_config_invalid", price: null, purchasable: false };
+        if (session.role === "admin") return planVanityPrestige({ admin: true, config });
         const v = await membershipCanUseMany(env, session, ["iot_connect", "data_interface"]);
         return planVanityPrestige({
           iot_connect: v["iot_connect"]?.allowed === true,
           data_interface: v["data_interface"]?.allowed === true,
+          config,
         });
       },
 

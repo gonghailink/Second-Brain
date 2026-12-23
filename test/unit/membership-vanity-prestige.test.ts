@@ -57,7 +57,8 @@ describe("vanity prestige display, generous face (price=null)", () => {
       { ...r, capacity_visible: false },
       { ...r, tiers: r.tiers.slice(0, 2) },
       { ...r, tiers: r.tiers.map((t: any, i: number) => i === 2 ? { ...t, capacity_label: "2 GB" } : t) },
-      { ...r, tiers: r.tiers.map((t: any, i: number) => i === 1 ? { ...t, group_quota: 3 } : t) },
+      // 数值可设置, 破超集单调才拒
+      { ...r, tiers: r.tiers.map((t: any, i: number) => i === 1 ? { ...t, group_quota: 99 } : t) },
     ]) expect(() => client.renderVanityPrestige(bad)).toThrow();
     const index = readFileSync("public/index.html", "utf8");
     expect(index).toContain("cockpit-membership-vanity-prestige");

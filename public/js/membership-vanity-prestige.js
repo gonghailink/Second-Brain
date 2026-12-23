@@ -1,7 +1,8 @@
 // Vanity prestige client: renders generous prestige display with
-// 价格待定. Bad payload (price not null / purchasable / not generous
-// / capacity hidden / tier ladder not 4MB-1GB-10GB / groups not
-// 0-1-10) throws fail-closed — never shown as a final price.
+// 价格待定. Capacity/group numbers are admin-settable config
+// (数值不写死): validate shape, superset monotonicity and the
+// exact capacity label derived from capacity_bytes only, never
+// pin the numbers. Bad payload throws fail-closed.
 (function () {
   "use strict";
   function esc(s) {
@@ -15,11 +16,23 @@
     if (!Array.isArray(r.tiers) || r.tiers.length !== 3)
       throw new Error("bad_vanity_prestige_response");
     var wantTier = ["basic", "medium", "advanced"];
-    var wantCap = ["4 MB", "1 GB", "10 GB"];
-    var wantGroups = [0, 1, 10];
+    function capacityLabel(bytes) {
+      var gb = 1024 * 1024 * 1024, mb = 1024 * 1024;
+      if (bytes >= gb && (bytes * 10) % gb === 0) {
+        var v = bytes / gb;
+        return (Number.isInteger(v) ? v : v.toFixed(1)) + " GB";
+      }
+      if (bytes >= mb && bytes % mb === 0) return bytes / mb + " MB";
+      return bytes + " 字节";
+    }
     for (var i = 0; i < 3; i++) {
       var t = r.tiers[i];
-      if (!t || t.tier !== wantTier[i] || t.capacity_label !== wantCap[i] || t.group_quota !== wantGroups[i])
+      if (!t || t.tier !== wantTier[i] ||
+          !Number.isSafeInteger(t.capacity_bytes) || t.capacity_bytes <= 0 ||
+          t.capacity_label !== capacityLabel(t.capacity_bytes) ||
+          !Number.isSafeInteger(t.group_quota) || t.group_quota < 0 ||
+          (i > 0 && (t.capacity_bytes < r.tiers[i - 1].capacity_bytes ||
+                     t.group_quota < r.tiers[i - 1].group_quota)))
         throw new Error("bad_vanity_prestige_response");
       if (t.price !== null || t.purchasable !== false)
         throw new Error("bad_vanity_prestige_response");
@@ -37,7 +50,7 @@
         '</span><span>价格待定</span></div>';
     }).join("");
     return '<div class="vanity-prestige"><h3>大方体面 · 虚荣心显示</h3>' +
-      "<p>容量和群数大方显示, 高级 10 GB 土豪体面, 价格待定</p>" + rows + "</div>";
+      "<p>容量和群数大方显示, 高级 " + esc(r.tiers[2].capacity_label) + " 土豪体面, 价格待定</p>" + rows + "</div>";
   }
   async function mount(el, msgEl, fetchFn) {
     try {

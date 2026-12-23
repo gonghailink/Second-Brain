@@ -8,18 +8,33 @@
 // purchasable=false until 掌舵人 opens payment.
 import { resolveTier, type TierName } from "./tier-access-core";
 import { PACKAGE_FOUR_TIER_QUOTAS as Q } from "./package-four-tier-core";
+import type { TierConfig } from "./membership-tier-config-core";
 
-// Derived from the four-tier single truth (basic = free tier).
+// Default group quotas from the four-tier single truth (basic =
+// free tier). Live faces pass the admin-persisted tier config
+// (数值配置储存消费) so a group-count retune takes effect with
+// no release; no config = these defaults.
 export const GROUP_QUOTAS: Record<TierName, number> = {
   basic: Q.free.group_quota,
   medium: Q.medium.group_quota,
   advanced: Q.advanced.group_quota,
 };
 
-const TIER_LABELS: Record<TierName, string> = {
-  basic: "普通 · 单聊",
-  medium: "中等 · 1个群",
-  advanced: "高级 · 10个群",
+export function groupQuotasFromConfig(
+  config?: TierConfig | null,
+): Record<TierName, number> {
+  if (!config) return GROUP_QUOTAS;
+  return {
+    basic: config.tiers.free.group_quota,
+    medium: config.tiers.medium.group_quota,
+    advanced: config.tiers.advanced.group_quota,
+  };
+}
+
+const TIER_NAMES_ZH: Record<TierName, string> = {
+  basic: "普通",
+  medium: "中等",
+  advanced: "高级",
 };
 
 export function planGroupQuota(grants: {
@@ -27,13 +42,16 @@ export function planGroupQuota(grants: {
   data_interface?: unknown;
   admin?: unknown;
   groups_used?: unknown;
+  /** Admin-persisted tier config; undefined = defaults. */
+  config?: TierConfig | null;
 } = {}) {
+  const quotas = groupQuotasFromConfig(grants.config);
   const currentTier = resolveTier({
     iot_connect: grants.iot_connect === true,
     data_interface: grants.data_interface === true,
     admin: grants.admin === true,
   });
-  const quota = GROUP_QUOTAS[currentTier];
+  const quota = quotas[currentTier];
   const usedRaw = grants.groups_used;
   const groupsUsed =
     typeof usedRaw === "number" && Number.isFinite(usedRaw) && usedRaw > 0
@@ -44,10 +62,13 @@ export function planGroupQuota(grants: {
   return {
     ok: true as const,
     state: "price_pending" as const,
-    tiers: (Object.keys(GROUP_QUOTAS) as TierName[]).map((tier) => ({
+    tiers: (Object.keys(quotas) as TierName[]).map((tier) => ({
       tier,
-      label_zh: TIER_LABELS[tier],
-      group_quota: GROUP_QUOTAS[tier],
+      label_zh:
+        tier === "basic"
+          ? "普通 · 单聊"
+          : `${TIER_NAMES_ZH[tier]} · ${quotas[tier]}个群`,
+      group_quota: quotas[tier],
       price: null,
       purchasable: false,
     })),

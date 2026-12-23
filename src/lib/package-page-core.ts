@@ -6,6 +6,7 @@
 // never final prices: price=null, purchasable=false until
 // 掌舵人 opens payment.
 import { planTierPricingTable } from "./tier-pricing-table-core";
+import { planRegionPricing, REGION_PRICING_TIERS } from "./region-pricing-core";
 import {
   defaultFlexiblePricing,
   quoteFlexiblePrice,
@@ -61,8 +62,14 @@ export interface PackagePageInput {
    *  null = corrupt stored pricing (fail closed, no fake price). */
   pricing?: FlexiblePricingConfig | null;
   /** Region tier for the quote; default developed (coefficient
-   *  itself is admin-set in pricing, never hardcoded here). */
+   *  itself is admin-set in pricing, never hardcoded here).
+   *  Billing country, when present, overrides this: region is
+   *  derived from payment country, never self-reported/IP. */
   region_tier?: string;
+  /** User billing (payment) country, ISO alpha-2. Derived via
+   *  region-pricing single source; unknown/absent honestly
+   *  defaults to developed + needs_classification. */
+  billing_country?: string;
 }
 
 const INPUT_KEYS = new Set([
@@ -73,6 +80,7 @@ const INPUT_KEYS = new Set([
   "config",
   "pricing",
   "region_tier",
+  "billing_country",
 ]);
 
 export function planPackagePage(input: PackagePageInput = {}) {
@@ -117,8 +125,24 @@ export function planPackagePage(input: PackagePageInput = {}) {
   // opens payment: purchasable stays false, sellable 0.
   const pricing = input.pricing === undefined ? defaultFlexiblePricing() : input.pricing;
   const pricing_valid = pricing !== null && validateFlexiblePricingConfig(pricing).ok;
-  const region_tier = typeof input.region_tier === "string" && input.region_tier
-    ? input.region_tier : "developed";
+  // Region derivation single source: billing country (payment
+  // country, anti-proxy) decides the coefficient tier through
+  // planRegionPricing; a bare self-reported region_tier never
+  // overrides it. Unknown/absent billing country honestly
+  // defaults to developed and flags needs_classification —
+  // never guessed into a cheaper tier.
+  const region = (() => {
+    if (typeof input.billing_country === "string" && input.billing_country.trim()) {
+      const r = planRegionPricing({ country: input.billing_country });
+      if (r.ok && r.selected_tier)
+        return { tier: r.selected_tier as string, country: r.country, needs: false };
+      return { tier: "developed", country: r.ok ? r.country : null, needs: true };
+    }
+    if (typeof input.region_tier === "string" && input.region_tier)
+      return { tier: input.region_tier, country: null, needs: false };
+    return { tier: "developed", country: null, needs: true };
+  })();
+  const region_tier = region.tier;
   const TERM_LABEL: Array<[FlexTerm, string]> = [
     ["monthly", "月付"], ["quarterly", "三个月付"],
     ["semiannual", "半年付"], ["annual", "年付"],
@@ -464,6 +488,11 @@ export function planPackagePage(input: PackagePageInput = {}) {
           cta: { label_zh: "价格待定", disabled: true as const },
         }))
       : [],
+    region_tier,
+    region_tier_zh: REGION_PRICING_TIERS.find((t) => t.tier === region_tier)?.label_zh ?? null,
+    region_basis: "billing_country" as const,
+    billing_country: region.country,
+    region_needs_classification: region.needs,
     pricing_config_version: pricing_valid ? (pricing as FlexiblePricingConfig).version : null,
     pricing_valid,
     config_version: plan.config_version,

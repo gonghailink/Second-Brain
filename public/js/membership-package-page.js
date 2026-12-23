@@ -56,7 +56,7 @@
   // discount on the envelope or a card, cta/checklist/band/
   // annual extras must fail closed, never ride beside
   // price=null. Numeric values stay unpinned (改数值不发版).
-  var TOP_KEYS = "ok,state,state_zh,config_invalid_reason,config_invalid_reason_zh,summary_zh,current_tier,current_tier_zh,recommended_tier,recommended_tier_zh,recommended_tiers_above,recommended_tiers_above_zh,next_tier,next_tier_zh,tiers_above_current,tiers_above_current_zh,tiers_below_current,tiers_below_current_zh,cards,annual,billing_terms,billing_terms_zh,addons_heading_zh,addon_count,addons_summary_zh,addons,pricing_config_version,pricing_valid,config_version,config_version_zh,config_valid,price,purchasable,sellable";
+  var TOP_KEYS = "ok,state,state_zh,config_invalid_reason,config_invalid_reason_zh,summary_zh,current_tier,current_tier_zh,recommended_tier,recommended_tier_zh,recommended_tiers_above,recommended_tiers_above_zh,next_tier,next_tier_zh,tiers_above_current,tiers_above_current_zh,tiers_below_current,tiers_below_current_zh,cards,annual,billing_terms,billing_terms_zh,addons_heading_zh,addon_count,addons_summary_zh,addons,region_tier,region_tier_zh,region_basis,billing_country,region_needs_classification,pricing_config_version,pricing_valid,config_version,config_version_zh,config_valid,price,purchasable,sellable";
   var CARD_KEYS = "tier,label_zh,audience_zh,audience_line_zh,capacity_label,storage_quota_bytes,iot_device_quota,group_quota,data_source_quota,data_mode,data_line_zh,quota_line_zh,candidate_anchor_band_usd_monthly,anchor_line_zh,anchor_is_final_price,configured_monthly_cents,configured_monthly_price_zh,checklist,checklist_line_zh,recommended,is_current,relation_zh,vs_current_line_zh,monthly_price_cents,term_prices,price_line_zh,cta,order_sku,price,purchasable";
   function validatePackagePage(r) {
     if (!r || Object.keys(r).join(",") !== TOP_KEYS ||
@@ -108,6 +108,17 @@
     if (typeof r.pricing_valid !== "boolean" ||
         (r.pricing_valid ? !isQuota(r.pricing_config_version)
                          : r.pricing_config_version !== null)) bad();
+    // Region mirrors billing-country derivation: known tier +
+    // label pair exact, basis fixed, classification flag boolean;
+    // a tampered cheap tier label fails closed.
+    var REGION_ZH = { developed: "发达国家", upper_middle: "中等偏上收入",
+      lower_middle: "中等偏下收入", low: "低收入" };
+    if (!Object.prototype.hasOwnProperty.call(REGION_ZH, r.region_tier) ||
+        r.region_tier_zh !== REGION_ZH[r.region_tier] ||
+        r.region_basis !== "billing_country" ||
+        typeof r.region_needs_classification !== "boolean" ||
+        (r.billing_country !== null &&
+         !/^[A-Z]{2}$/.test(r.billing_country))) bad();
     if (r.config_valid === false && r.state !== "config_invalid") bad();
     if (r.config_valid === true && r.state !== "price_pending") bad();
     // State line mirrors the backend single source exact
@@ -442,6 +453,8 @@
       (r.config_valid === false ? "（" + esc(r.config_invalid_reason_zh) + "）" : "") + "</div>" +
       '<div class="package-state">' + esc(r.state_zh) + "</div>" +
       '<div class="current-tier">' + esc(r.current_tier_zh) + "</div>" +
+      '<div class="region-tier">地区档（按账单国家）：' + esc(r.region_tier_zh) +
+      (r.region_needs_classification ? "（账单国家待确认，暂按发达国家档）" : "") + "</div>" +
       (r.recommended_tier_zh ? '<div class="recommended-tier">' + esc(r.recommended_tier_zh) + "</div>" : "") +
       (r.recommended_tiers_above_zh ? '<div class="recommended-distance">' + esc(r.recommended_tiers_above_zh) + "</div>" : "") +
       '<div class="next-tier">' + esc(r.next_tier_zh) + "</div>" +

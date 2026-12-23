@@ -1432,7 +1432,11 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         // Prices from the admin flexible-pricing backend via
         // the quote single source; corrupt row = no fake price.
         const { config: pricing } = await resolveFlexiblePricing(env.DB);
-        if (session.role === "admin") return planPackagePage({ admin: true, config: cfg, pricing });
+        // Region derives from billing country (payment country,
+        // anti-proxy), supplied by the payment layer as args[0];
+        // absent today = honest developed default in the core.
+        const billing_country = typeof args[0] === "string" ? args[0] : undefined;
+        if (session.role === "admin") return planPackagePage({ admin: true, config: cfg, pricing, billing_country });
         const v = await membershipCanUseMany(env, session, [
           "iot_connect",
           "data_interface",
@@ -1445,6 +1449,7 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
           storage_expanded: v["storage_expanded"]?.allowed === true,
           config: cfg,
           pricing,
+          billing_country,
         });
       },
 

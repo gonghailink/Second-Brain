@@ -464,6 +464,25 @@ export function meterCapacityPool(input: {
       Math.max(Math.ceil(poolFreeOpsPerDay * poolWarnRatio) - ops, 0),
     repo_warn_headroom:
       Math.max(Math.ceil(poolMaxRepos * poolWarnRatio) - repoCount, 0),
+    // Headroom 0 conflates sitting AT the warn line with far
+    // past it (600 repos vs 1000 both read 0): excess is the
+    // signed other side per leg, past legs named in pool/ops/
+    // repos order. Headroom and excess never both positive.
+    warn_excess_bytes:
+      Math.max(used - Math.ceil(poolFreeBytes * poolWarnRatio), 0),
+    ops_warn_excess_today:
+      Math.max(ops - Math.ceil(poolFreeOpsPerDay * poolWarnRatio), 0),
+    repo_warn_excess:
+      Math.max(repoCount - Math.ceil(poolMaxRepos * poolWarnRatio), 0),
+    warn_legs_past: [
+      ...(used >= Math.ceil(poolFreeBytes * poolWarnRatio) ? ["pool"] : []),
+      ...(ops >= Math.ceil(poolFreeOpsPerDay * poolWarnRatio) ? ["ops"] : []),
+      ...(repoCount >= Math.ceil(poolMaxRepos * poolWarnRatio) ? ["repos"] : []),
+    ],
+    warn_legs_past_count:
+      (used >= Math.ceil(poolFreeBytes * poolWarnRatio) ? 1 : 0) +
+      (ops >= Math.ceil(poolFreeOpsPerDay * poolWarnRatio) ? 1 : 0) +
+      (repoCount >= Math.ceil(poolMaxRepos * poolWarnRatio) ? 1 : 0),
     state: overage > 0 ? "over_free_pool" : ratio >= poolWarnRatio ? "warn" : "ok",
     // New free repo only while the unified pool can actually hold
     // its quota and ops remain; otherwise queue, never overcommit.

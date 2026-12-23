@@ -499,3 +499,26 @@ describe("capacity pool warn headroom three legs (price=null)", () => {
     expect(full.ops_warn_headroom_today).toBe(0);
   });
 });
+describe("capacity pool warn excess past line (price=null)", () => {
+  it("headroom 0 conflated at-line vs far past: excess + past legs named", () => {
+    const repos = Array.from({ length: 600 }, () => ({ tier: "free", usedBytes: 0 }));
+    const r = meterCapacityPool({ repos, opsUsedToday: 400, poolWarnRatio: 0.5 }) as any;
+    expect(r.warn_excess_bytes).toBe(0);
+    expect(r.ops_warn_excess_today).toBe(0);
+    expect(r.repo_warn_excess).toBe(100);
+    expect(r.warn_legs_past).toEqual(["repos"]);
+    expect(r.warn_legs_past_count).toBe(1);
+    const full = meterCapacityPool({
+      repos: Array.from({ length: 1000 }, () => ({ tier: "free", usedBytes: 100000 })),
+      opsUsedToday: 1000,
+    }) as any;
+    expect(full.warn_excess_bytes).toBe(20_000_000);
+    expect(full.ops_warn_excess_today).toBe(200);
+    expect(full.repo_warn_excess).toBe(200);
+    expect(full.warn_legs_past).toEqual(["pool", "ops", "repos"]);
+    expect(full.warn_legs_past_count).toBe(3);
+    const ok = meterCapacityPool({ repos: [], opsUsedToday: 0 }) as any;
+    expect(ok.warn_legs_past).toEqual([]);
+    expect(ok.warn_legs_past_count).toBe(0);
+  });
+});

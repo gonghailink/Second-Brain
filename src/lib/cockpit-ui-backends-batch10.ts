@@ -20,6 +20,7 @@ import { planTierPricingTable } from "./tier-pricing-table-core";
 import { planTencentTierFusion, TENCENT_TIER_SWITCHES } from "./tencent-tier-fusion-core";
 import { planSellFunctionDataSecret } from "./sell-function-data-secret-core";
 import { planGroupQuota } from "./group-quota-core";
+import { planPriceAdjustment } from "./price-adjustment-core";
 
 type Ctx = { session: CockpitSession };
 function ctxOf(args: unknown[]): Ctx {
@@ -887,6 +888,15 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
           iot_connect: v["iot_connect"]?.allowed === true,
           data_interface: v["data_interface"]?.allowed === true,
         });
+      },
+
+      // Competitive adjustable price (掌舵人 2026-12-23):
+      // launch vs big-factory reference, raise only after
+      // users rooted + scale, approval-gated. Read-only,
+      // price=null.
+      price_adjustment: async (...args: unknown[]) => {
+        ctxOf(args);
+        return planPriceAdjustment();
       },
 
       // Registration auto-provision skeleton: free repo on signup,

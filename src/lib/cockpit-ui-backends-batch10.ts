@@ -98,6 +98,9 @@ import {
   FINANCE_CENTER_FEATURE, decideFinanceCenterRecord,
   planFinanceCenterFace,
 } from "./membership-finance-center-face-core";
+import {
+  THEME_SKINS_FEATURE, decideThemeSkinSelect, planThemeSkinFace,
+} from "./cockpit-theme-skin-core";
 import { appendAccountRecordEvent, recordMembershipCancel, recordPaidTierGrant, recordRefundDowngrade, recordScheduledDowngrade, recordMembershipRestore } from "./membership-account-record-store";import {
   decideCustomerServiceSubmit, planCustomerServiceFace,
   CUSTOMER_SERVICE_FEATURE,
@@ -211,6 +214,8 @@ export const MEMBERSHIP_ADVANCED_FEATURES = [
   "learning_center",
   // 财务中心入口开关: advanced, default off.
   "finance_center",
+  // 主题皮肤高级开关默认关: 深空黑金/星云紫/极光青解锁.
+  "theme_skins",
   // 万物互联 at medium tier to attract the ecosystem
   // (掌舵人 2026-12-23); Tencent-style switches fused
   // into the three tiers, not a separate system.
@@ -2133,6 +2138,33 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         return { ok: true, entry_id: entryId, category: gate.category,
           category_zh: gate.category_zh, title: gate.title,
           amount_cents: gate.amount_cents, price: null };
+      },
+
+      // Theme skins （主题皮肤）: advanced switch theme_skins
+      // unlocks 深空黑金/星云紫/极光青； default 深空青 basic.
+      theme_skin_face: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const target = str(args[0], 128) || undefined;
+        const latest = session.role === "admin" ? null
+          : await latestEntitlement(session.userId, THEME_SKINS_FEATURE);
+        return planThemeSkinFace(db, session,
+          canUseVerdict(session, THEME_SKINS_FEATURE, latest), target);
+      },
+      theme_skin_select: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const latest = session.role === "admin" ? null
+          : await latestEntitlement(session.userId, THEME_SKINS_FEATURE);
+        const verdict = canUseVerdict(session, THEME_SKINS_FEATURE, latest);
+        const gate = decideThemeSkinSelect(
+          verdict, args[0], session.role === "admin");
+        if (!gate.ok) return gate;
+        await writeEvent(session.userId, session.userId, "",
+          "theme_skin_selected", {
+            skin: gate.skin, skin_zh: gate.skin_zh, price: null,
+          });
+        return { ok: true, skin: gate.skin, skin_zh: gate.skin_zh,
+          luxury: gate.luxury, vars: gate.vars, price: null,
+          purchasable: false };
       },
 
       skill_center: async (...args: unknown[]) => {

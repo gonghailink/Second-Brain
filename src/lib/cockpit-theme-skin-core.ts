@@ -1,0 +1,155 @@
+// Cockpit theme skins (主题皮肤面 2026-12-23, LIUDI113
+// luxury batch): three luxury skins — 深空黑金 / 星云紫 /
+// 极光青 — unlock through the advanced membership switch
+// `theme_skins` (default off; admin superset). The default
+// 深空青 skin is basic and always selectable, so a lapsed
+// member falls back honestly instead of being locked out of
+// the cockpit. Selection persists in the admin_events ledger
+// (theme_skin_selected, latest wins, own rows only); the
+// face derives current skin from that ledger single source
+// and never fabricates an unlock. Palettes are CSS variable
+// tokens the client applies verbatim; tampered payloads are
+// rejected client-side. price=null, purchasable=false.
+
+export const THEME_SKINS_FEATURE = "theme_skins";
+export const DEFAULT_SKIN_KEY = "deep_space_cyan";
+
+export interface ThemeSkin {
+  key: string;
+  name_zh: string;
+  luxury: boolean;
+  vars: Record<string, string>;
+}
+
+export const THEME_SKINS: ThemeSkin[] = [
+  {
+    key: DEFAULT_SKIN_KEY, name_zh: "深空青", luxury: false,
+    vars: {
+      "--cockpit-bg": "#05070f", "--cockpit-surface": "#0b1226",
+      "--cockpit-accent": "#22d3ee", "--cockpit-accent-2": "#7dd3fc",
+      "--cockpit-text": "#e2e8f0", "--cockpit-border": "#164e63",
+      "--cockpit-glow": "rgba(34,211,238,0.45)",
+    },
+  },
+  {
+    key: "deep_space_black_gold", name_zh: "深空黑金", luxury: true,
+    vars: {
+      "--cockpit-bg": "#070503", "--cockpit-surface": "#14100a",
+      "--cockpit-accent": "#fbbf24", "--cockpit-accent-2": "#f59e0b",
+      "--cockpit-text": "#fef3c7", "--cockpit-border": "#92400e",
+      "--cockpit-glow": "rgba(251,191,36,0.5)",
+    },
+  },
+  {
+    key: "nebula_purple", name_zh: "星云紫", luxury: true,
+    vars: {
+      "--cockpit-bg": "#0a0618", "--cockpit-surface": "#17102e",
+      "--cockpit-accent": "#a78bfa", "--cockpit-accent-2": "#e879f9",
+      "--cockpit-text": "#ede9fe", "--cockpit-border": "#5b21b6",
+      "--cockpit-glow": "rgba(167,139,250,0.5)",
+    },
+  },
+  {
+    key: "aurora_cyan", name_zh: "极光青", luxury: true,
+    vars: {
+      "--cockpit-bg": "#02120e", "--cockpit-surface": "#06231c",
+      "--cockpit-accent": "#34d399", "--cockpit-accent-2": "#22d3ee",
+      "--cockpit-text": "#d1fae5", "--cockpit-border": "#065f46",
+      "--cockpit-glow": "rgba(52,211,153,0.5)",
+    },
+  },
+];
+const SKIN_BY_KEY: Record<string, ThemeSkin> = Object.fromEntries(
+  THEME_SKINS.map((s) => [s.key, s]));
+
+type Verdict = { allowed?: unknown; reason?: unknown } | null | undefined;
+
+export function decideThemeSkinSelect(
+  verdict: Verdict, skinKey: unknown, isAdmin: boolean,
+) {
+  if (typeof skinKey !== "string" || !(skinKey in SKIN_BY_KEY)) {
+    return { ok: false as const, reason: "unknown_theme_skin", price: null };
+  }
+  const skin = SKIN_BY_KEY[skinKey];
+  if (skin.luxury && !isAdmin && verdict?.allowed !== true) {
+    return {
+      ok: false as const, reason: "theme_skin_locked",
+      skin: skin.key, skin_zh: skin.name_zh, price: null,
+    };
+  }
+  return {
+    ok: true as const, skin: skin.key, skin_zh: skin.name_zh,
+    luxury: skin.luxury, vars: skin.vars, price: null,
+  };
+}
+
+type FaceDb = {
+  prepare(sql: string): {
+    bind(...args: unknown[]): {
+      all<T>(): Promise<{ results?: T[] }>;
+    };
+  };
+};
+
+export async function planThemeSkinFace(
+  db: FaceDb,
+  session: { userId: string; role: string },
+  verdict: Verdict,
+  targetUserId?: string,
+) {
+  const accountId = targetUserId || session.userId;
+  if (accountId !== session.userId) {
+    return { ok: false as const, reason: "cannot_read_other_user", price: null };
+  }
+  const isAdmin = session.role === "admin";
+  const unlocked = isAdmin || verdict?.allowed === true;
+  const rows = (
+    await db.prepare(
+      `SELECT payload, created_at FROM admin_events
+        WHERE event = 'theme_skin_selected' AND actor_id = ?
+        ORDER BY created_at DESC, rowid DESC LIMIT 50`,
+    ).bind(accountId)
+      .all<{ payload: string; created_at: number }>()
+  ).results ?? [];
+  let selected = DEFAULT_SKIN_KEY;
+  for (const row of rows) {
+    let p: Record<string, unknown>;
+    try { p = JSON.parse(row.payload); } catch { continue; }
+    if (typeof p.skin === "string" && p.skin in SKIN_BY_KEY) {
+      selected = p.skin;
+      break;
+    }
+  }
+  // Honest fallback: a luxury selection whose unlock lapsed
+  // renders as the default skin, named, never silently kept.
+  const selectedSkin = SKIN_BY_KEY[selected];
+  const fellBack = selectedSkin.luxury && !unlocked;
+  const current = fellBack ? SKIN_BY_KEY[DEFAULT_SKIN_KEY] : selectedSkin;
+  return {
+    ok: true as const,
+    account_id: accountId,
+    feature: THEME_SKINS_FEATURE,
+    luxury_unlocked: unlocked,
+    unlock_reason: isAdmin
+      ? "admin_superset_no_membership_gate"
+      : unlocked ? "advanced_entitlement"
+      : typeof verdict?.reason === "string" ? verdict.reason : "switch_off",
+    current_skin: current.key,
+    current_skin_zh: current.name_zh,
+    selected_skin: selected,
+    fell_back_to_default: fellBack,
+    skins: THEME_SKINS.map((s) => ({
+      key: s.key, name_zh: s.name_zh, luxury: s.luxury,
+      locked: s.luxury && !unlocked,
+      is_current: s.key === current.key,
+      vars: s.vars,
+    })),
+    skin_count: THEME_SKINS.length,
+    luxury_count: THEME_SKINS.filter((s) => s.luxury).length,
+    summary_zh: unlocked
+      ? `主题皮肤已解锁：当前${current.name_zh}，三款奢侈皮肤任选`
+      : `当前${current.name_zh}；深空黑金/星云紫/极光青为高级皮肤，开通会员解锁`,
+    price: null,
+    purchasable: false,
+  };
+}

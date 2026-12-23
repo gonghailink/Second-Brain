@@ -5,6 +5,7 @@ import {
 } from "../../src/lib/cockpit-ui-backends-batch10";
 import { UI_WHITELIST } from "../../src/lib/cockpit-ui-api-core";
 import pkgClient from "../../public/js/membership-package-area.js";
+import { readFileSync } from "node:fs";
 
 const member = { userId: "usr-m", role: "member" as const, exp: 1_900_000_000 };
 const admin = { userId: "usr-a", role: "admin" as const, exp: 1_900_000_000 };
@@ -118,5 +119,15 @@ describe("membership package area frontend-backend", () => {
       method: "package_area",
       args: [],
     });
+  });
+
+  it("cockpit page DOM wiring: host, msg, script, auto-mount", () => {
+    const html = readFileSync("public/index.html", "utf8");
+    expect(html).toContain('id="cockpit-membership-packages"');
+    expect(html).toContain('id="cockpit-membership-packages-msg"');
+    expect(html).toContain('<script src="js/membership-package-area.js"></script>');
+    const js = readFileSync("public/js/membership-package-area.js", "utf8");
+    expect(js).toContain('getElementById("cockpit-membership-packages")');
+    expect(js).toContain("mount(host,");
   });
 });

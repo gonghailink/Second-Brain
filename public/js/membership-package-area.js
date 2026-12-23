@@ -127,4 +127,12 @@
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (typeof window !== "undefined") window.MembershipPackageArea = api;
+  // DOM wiring: auto-mount the package cards on the cockpit page host
+  // (same pattern as chart-switch-client). Explicit host only; no
+  // polling. Order clicks stay gated client-side (price=null).
+  if (typeof document !== "undefined") {
+    var host = document.getElementById("cockpit-membership-packages");
+    if (host)
+      mount(host, document.getElementById("cockpit-membership-packages-msg"));
+  }
 })();

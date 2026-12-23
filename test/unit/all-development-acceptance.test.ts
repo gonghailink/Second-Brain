@@ -81,7 +81,7 @@ describe("all development acceptance 全部开发验收 (price=null)", () => {
     expect(rendered).not.toContain("ten_faces_listed");
     expect(rendered).not.toContain("all_development_close_pass");
     // exact binding: extra filler or reordered checks must fail closed
-    expect(r.checks.length).toBe(20);
+    expect(r.checks.length).toBe(21);
     expect(r.checks.map((c: any) => c.name)).toContain("record_cross_face_consistent");
     // stage order cross-face: 顺序不乱 must hold at the total gate, not only inside faces
     expect(r.current_stage).toBe("cockpit_ui_membership");
@@ -93,6 +93,14 @@ describe("all development acceptance 全部开发验收 (price=null)", () => {
     expect(() => client.validateAllDevelopmentAcceptance({ ...r, next_stage: "income" })).toThrow();
     expect(() => client.validateAllDevelopmentAcceptance({ ...r, checks: r.checks.filter((c: any) => c.name !== "stage_order_cross_face_consistent").concat([{ name: "filler20", pass: true }]) })).toThrow();
     expect(rendered).toContain("具名阻断");
+    // stage table direct: labels alone can lie, pin the 5-stage table + deploy-order done flags
+    expect(r.stages).toEqual([{key:"skeleton",status:"done"},{key:"organs",status:"in_progress"},{key:"cockpit_ui_membership",status:"in_progress"},{key:"deployment",status:"pending_reserved"},{key:"income",status:"pending_reserved"}]);
+    expect(r.checks.map((c: any) => c.name)).toContain("stage_table_direct_exact");
+    expect(rendered).toContain("骨架已成");
+    expect(rendered).not.toContain("pending_reserved");
+    expect(() => client.validateAllDevelopmentAcceptance({ ...r, stages: r.stages.map((x:any)=>x.key==="deployment"?{...x,status:"done"}:x) })).toThrow();
+    expect(() => client.validateAllDevelopmentAcceptance({ ...r, stages: r.stages.slice(0,4) })).toThrow();
+    expect(() => client.validateAllDevelopmentAcceptance({ ...r, checks: r.checks.filter((c: any) => c.name !== "stage_table_direct_exact").concat([{ name: "filler21", pass: true }]) })).toThrow();
     expect(() => client.validateAllDevelopmentAcceptance({ ...r, checks: r.checks.filter((c: any) => c.name !== "record_cross_face_consistent").concat([{ name: "filler19", pass: true }]) })).toThrow();
     expect(() => client.validateAllDevelopmentAcceptance({ ...r, checks: r.checks.concat([{ name: "filler_extra", pass: true }]) })).toThrow();
     expect(() => client.validateAllDevelopmentAcceptance({ ...r, checks: [...r.checks].reverse() })).toThrow();

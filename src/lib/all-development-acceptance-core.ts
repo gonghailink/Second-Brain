@@ -18,6 +18,8 @@ import { planRevenueTrueClose } from "./revenue-true-close-core";
 import { planCockpitCloseTotalAcceptance } from "./cockpit-close-total-acceptance-core";
 import { planRevenueSameLedger } from "./revenue-same-ledger-core";
 import { planRevenueRenewalLedger } from "./revenue-renewal-ledger-core";
+import { planDevelopmentProgressRecord } from "./development-progress-record-core";
+import { planDeployOrderCheck } from "./deploy-order-core";
 
 const PENDING = ["deployment", "final_price", "payment_opening", "call_opening"];
 // Each listed face is bound to exactly one verdict check:
@@ -49,6 +51,7 @@ const CHECK_ORDER = [
   "record_settled_blockers_exact",
   "record_cross_face_consistent",
   "stage_order_cross_face_consistent",
+  "stage_table_direct_exact",
   "deploy_after_all_dev_only",
   "no_face_claims_deployed_or_purchasable",
   "price_null_sellable_zero",
@@ -75,6 +78,8 @@ export function evaluateAllDevelopmentAcceptance(
   const cockpitTotal = planCockpitCloseTotalAcceptance(backends, today);
   const sameLedger = planRevenueSameLedger();
   const renewalLedger = planRevenueRenewalLedger();
+  const stageRecord = planDevelopmentProgressRecord(backends);
+  const deployOrder = planDeployOrderCheck();
   const checks = [
     { name: "all_development_close_pass", pass: close.close_pass && close.checks.every((c) => c.pass) },
     {
@@ -228,6 +233,36 @@ export function evaluateAllDevelopmentAcceptance(
         progress.stale === false,
     },
     {
+      // Stage table itself, not just labels: the five-stage
+      // record statuses and deploy-order done flags pinned
+      // exactly, so deployment/income cannot flip done early
+      // behind a still-honest current_stage label.
+      name: "stage_table_direct_exact",
+      pass:
+        stageRecord.aligned && stageRecord.checks.every((c) => c.pass) &&
+        stageRecord.current_stage === "cockpit_ui_membership" &&
+        JSON.stringify(stageRecord.stages.map((x) => [x.key, x.order, x.status])) ===
+          JSON.stringify([
+            ["skeleton", 1, "done"],
+            ["organs", 2, "in_progress"],
+            ["cockpit_ui_membership", 3, "in_progress"],
+            ["deployment", 4, "pending_reserved"],
+            ["income", 5, "pending_reserved"],
+          ]) &&
+        deployOrder.order_ok === true &&
+        JSON.stringify(deployOrder.stages.map((x) => [x.key, x.done])) ===
+          JSON.stringify([
+            ["skeleton", true],
+            ["organs", true],
+            ["ui_membership", false],
+            ["deploy", false],
+            ["income", false],
+          ]) &&
+        deployOrder.next_stage === "ui_membership" &&
+        deployOrder.can_deploy === false &&
+        deployOrder.can_open_income === false,
+    },
+    {
       name: "deploy_after_all_dev_only",
       pass:
         close.can_deploy === false &&
@@ -285,6 +320,7 @@ export function evaluateAllDevelopmentAcceptance(
     record_date: close.record_date,
     current_stage: cockpitTotal.current_stage,
     next_stage: cockpitTotal.next_stage,
+    stages: stageRecord.stages.map((x) => ({ key: x.key, status: x.status })),
     settled_count: close.settled_count,
     pending_count: PENDING.length,
     pending: [...PENDING],

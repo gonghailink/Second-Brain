@@ -40,6 +40,29 @@
     var ms = Date.parse(at);
     return isFinite(ms) && ms <= Date.now() + 5 * 60 * 1000;
   }
+  // Render the audit instant in Chinese Beijing time. The raw
+  // ISO stamp (with its storage offset) is an audit format, not
+  // user copy: the same instant written as +08:00 or Z must read
+  // identically, and cross-midnight instants must convert by
+  // instant, not by the stamp's own calendar fields. Formatting
+  // failure fails closed instead of leaking the raw stamp.
+  function formatAuditTime(at) {
+    var parts;
+    try {
+      parts = new Intl.DateTimeFormat("zh-CN", {
+        timeZone: "Asia/Shanghai",
+        year: "numeric", month: "numeric", day: "numeric",
+        hour: "2-digit", minute: "2-digit", second: "2-digit",
+        hourCycle: "h23",
+      }).formatToParts(new Date(Date.parse(at)));
+    } catch (e) { bad(); }
+    var p = {};
+    parts.forEach(function (x) { p[x.type] = x.value; });
+    if (!p.year || !p.month || !p.day || !p.hour || !p.minute || !p.second) bad();
+    var hour = p.hour === "24" ? "00" : p.hour;
+    return p.year + "年" + p.month + "月" + p.day + "日" +
+      hour + ":" + p.minute + ":" + p.second + "（北京时间）";
+  }
   function validateTierConfig(r) {
     if (!r || r.ok !== true || r.config_valid !== true) bad();
     if (r.price !== null || r.purchasable !== false || r.sellable !== 0) bad();
@@ -142,7 +165,7 @@
     return '<div class="tier-config"><h3>四档数值可设置</h3>' + rows +
       '<div class="row"><span>数值可设置 · 管理员后台修改 · 不用重新发布版本 · 配置版本' +
       r.config_version + " · 改动留痕" + r.audit_count + "条 · " +
-      (r.audit_latest_at ? "最后修改" + esc(r.audit_latest_at) : "暂无修改") + " · " +
+      (r.audit_latest_at ? "最后修改" + esc(formatAuditTime(r.audit_latest_at)) : "暂无修改") + " · " +
       (r.configured_field_type_count > 0 ? "已改字段" + esc(r.configured_field_types_zh) : "暂无字段改动") +
       "</span><span>价格待定</span></div></div>";
   }

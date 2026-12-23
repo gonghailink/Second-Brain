@@ -177,7 +177,7 @@ describe("tier config client: latest change timestamp", () => {
     expect(r.ok).toBe(true);
     if (!r.ok) return;
     const face = planTierConfigFace(r.config) as any;
-    expect(client.renderTierConfig(face)).toContain("最后修改2026-12-23T16:40:00+08:00");
+    expect(client.renderTierConfig(face)).toContain("最后修改2026年12月23日16:40:00（北京时间）");
     for (const badAt of [null, "", 123, "not-a-time",
       // Loose/fake timestamps the backend strict gate would never
       // emit must not render as the last-change time either:
@@ -193,6 +193,30 @@ describe("tier config client: latest change timestamp", () => {
     expect(() => client.validateTierConfig({
       ...fresh, audit_latest_at: "2026-12-23T16:40:00+08:00",
     })).toThrow("bad_tier_config_response");
+  });
+
+  it("renders audit timestamp as Chinese Beijing time, not raw ISO", () => {
+    const r = adminSetTierValue(defaultTierConfig(), {
+      actor_is_admin: true, actor: "owner",
+      field: "medium:iot_device_quota", value: 8,
+      at: "2026-12-23T16:40:00+08:00", reason: "数值可设置",
+    });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    const face = planTierConfigFace(r.config) as any;
+    const html = client.renderTierConfig(face);
+    expect(html).toContain("最后修改2026年12月23日16:40:00（北京时间）");
+    expect(html).not.toContain("2026-12-23T16:40:00+08:00");
+    // Same instant written in UTC renders the same Beijing time;
+    // the stored offset must not change what the user reads.
+    expect(client.renderTierConfig({
+      ...face, audit_latest_at: "2026-12-23T08:40:00Z",
+    })).toContain("最后修改2026年12月23日16:40:00（北京时间）");
+    // Cross-midnight conversion uses the instant, not the
+    // timestamp's own calendar fields.
+    expect(client.renderTierConfig({
+      ...face, audit_latest_at: "2026-01-01T16:30:05Z",
+    })).toContain("最后修改2026年1月2日00:30:05（北京时间）");
   });
 });
 

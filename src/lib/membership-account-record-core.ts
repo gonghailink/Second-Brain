@@ -38,6 +38,11 @@ const isTier = (v: unknown): v is PackageFourTierName =>
 // (Feb 31 rolling into March, date-only, no timezone,
 // "Dec 23 2026") would silently shift ordering and expiry
 // judgement, so only a real ISO instant is a time here.
+// Same plausible window auto-tier enforces: pre-2000 is
+// never a live entitlement, past 2100 a derived reminder/
+// grace instant leaves the window our own parser accepts,
+// and real timezone offsets cap at +/-14:00 (JS Date happily
+// accepts +23:59, shifting expiry by almost a day).
 const strictIsoMs = (v: unknown): number | null => {
   if (typeof v !== "string") return null;
   const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(\.\d{1,3})?(Z|[+-]\d{2}:\d{2})$/.exec(v);
@@ -46,6 +51,11 @@ const strictIsoMs = (v: unknown): number | null => {
   const days = new Date(Date.UTC(y, mo, 0)).getUTCDate();
   if (mo < 1 || mo > 12 || da < 1 || da > days || h > 23 || mi > 59 || se > 59)
     return null;
+  if (y < 2000 || y > 2100) return null;
+  if (m[8] !== "Z") {
+    const oh = Number(m[8].slice(1, 3)), om = Number(m[8].slice(4, 6));
+    if (oh > 14 || om > 59 || (oh === 14 && om !== 0)) return null;
+  }
   const t = Date.parse(v);
   return Number.isNaN(t) ? null : t;
 };

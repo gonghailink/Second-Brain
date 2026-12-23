@@ -131,6 +131,25 @@ export function evaluateAllDevelopmentAcceptance(
         JSON.stringify([...opsCheck.pending]) === JSON.stringify(PENDING),
     },
     {
+      name: "pending_price_all_faces_honest",
+      pass:
+        [close, mothership, progress, revenue, opsCheck, membershipClose, revenueTrue, cockpitTotal, sameLedger, renewalLedger].every(
+          (f: any) =>
+            Array.isArray(f.pending) && f.pending.length >= 1 &&
+            f.pending.every((x: string) => PENDING.includes(x)) &&
+            f.pending.includes("final_price") &&
+            f.price === null && (f.sellable === undefined || f.sellable === 0) && f.purchasable === false,
+        ) &&
+        JSON.stringify([...cockpitTotal.pending]) === JSON.stringify(PENDING) &&
+        JSON.stringify([...membershipClose.pending]) ===
+          JSON.stringify(["final_price", "payment_opening", "deployment"]) &&
+        [revenueTrue, sameLedger, renewalLedger].every(
+          (f: any) =>
+            JSON.stringify([...f.pending]) ===
+            JSON.stringify(["final_price", "payment_opening", "deployment"]),
+        ),
+    },
+    {
       name: "record_fresh_not_stale",
       pass:
         close.record_date === mothership.record_date &&

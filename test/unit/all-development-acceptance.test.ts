@@ -18,10 +18,10 @@ describe("all development acceptance 全部开发验收 (price=null)", () => {
     expect(r.sellable).toBe(0); expect(r.transactions).toBe(0);
     expect(r.pending).toEqual(["deployment", "final_price", "payment_opening", "call_opening"]);
     expect(r.faces).toEqual(["all_development_close", "mothership_final_acceptance", "progress_alignment_acceptance", "revenue_total_acceptance", "membership_cockpit_close_check", "membership_close", "revenue_true_close", "cockpit_close_total_acceptance"]);
-    expect(r.checks.length).toBeGreaterThanOrEqual(15);
+    expect(r.checks.length).toBeGreaterThanOrEqual(16);
     expect(r.checks.every((c: any) => c.pass === true)).toBe(true);
     const names = r.checks.map((c: any) => c.name);
-    for (const n of ["all_development_close_pass", "mothership_final_pass", "progress_alignment_pass", "revenue_total_honest", "pending_reserved_only", "record_fresh_not_stale", "deploy_after_all_dev_only", "no_face_claims_deployed_or_purchasable", "price_null_sellable_zero", "membership_cockpit_ops_wired", "membership_close_pass", "revenue_true_close_accepted", "cockpit_close_total_pass", "revenue_same_ledger_monthly", "revenue_renewal_ledger_monthly"]) expect(names).toContain(n);
+    for (const n of ["all_development_close_pass", "mothership_final_pass", "progress_alignment_pass", "revenue_total_honest", "pending_reserved_only", "record_fresh_not_stale", "deploy_after_all_dev_only", "no_face_claims_deployed_or_purchasable", "price_null_sellable_zero", "membership_cockpit_ops_wired", "membership_close_pass", "revenue_true_close_accepted", "cockpit_close_total_pass", "revenue_same_ledger_monthly", "revenue_renewal_ledger_monthly", "pending_price_all_faces_honest"]) expect(names).toContain(n);
   });
   it("stale fails, claiming deployable throws, garbage throws", () => {
     const b = buildCockpitBackends(fakeEnv()) as any;

@@ -28,6 +28,7 @@ import { planDataSourceTier } from "./data-source-tier-core";
 import { planVanityPrestige } from "./vanity-prestige-core";
 import { planPackagePage } from "./package-page-core";
 import { planPackageDetails } from "./package-details-core";
+import { planAnnualTerm } from "./annual-term-core";
 
 type Ctx = { session: CockpitSession };
 function ctxOf(args: unknown[]): Ctx {
@@ -916,6 +917,14 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
       package_details: async (...args: unknown[]) => {
         ctxOf(args);
         return planPackageDetails();
+      },
+
+      // Annual term (掌舵人 2026-12-23: 年份先收未来钱, 套餐
+      // 时效): pay 10 use 12 prepaid upfront, price locked in
+      // term, renewal stacks. Read-only, price=null.
+      annual_term: async (...args: unknown[]) => {
+        ctxOf(args);
+        return planAnnualTerm();
       },
 
       price_adjustment: async (...args: unknown[]) => {

@@ -62,6 +62,11 @@ describe("all development acceptance 全部开发验收 (price=null)", () => {
     expect(() => client.validateAllDevelopmentAcceptance({ ...r, face_checks: r.face_checks.slice(0, 9) })).toThrow();
     expect(() => client.validateAllDevelopmentAcceptance({ ...r, checks: r.checks.filter((c: any) => c.name !== "revenue_renewal_ledger_monthly").concat([{ name: "filler", pass: true }]) })).toThrow();
     expect(() => client.validateAllDevelopmentAcceptance({ ...r, checks: r.checks.concat([{ name: "ten_faces_listed", pass: true }]) })).toThrow();
+    // exact binding: extra filler or reordered checks must fail closed
+    expect(r.checks.length).toBe(17);
+    expect(() => client.validateAllDevelopmentAcceptance({ ...r, checks: r.checks.concat([{ name: "filler_extra", pass: true }]) })).toThrow();
+    expect(() => client.validateAllDevelopmentAcceptance({ ...r, checks: [...r.checks].reverse() })).toThrow();
+    expect(r.checks.slice(0, 10).map((c: any) => c.name)).toEqual(r.face_checks.map((fc: any) => fc.check));
     const html = readFileSync("public/index.html", "utf8");
     expect(html).toContain('id="all-development-acceptance"');
     expect(html).toContain('src="js/all-development-acceptance.js" defer');

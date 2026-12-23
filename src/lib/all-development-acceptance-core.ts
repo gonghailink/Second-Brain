@@ -35,17 +35,20 @@ const FACE_CHECKS = [
   { face: "revenue_same_ledger", check: "revenue_same_ledger_monthly" },
   { face: "revenue_renewal_ledger", check: "revenue_renewal_ledger_monthly" },
 ];
-const FACES = [
-  "all_development_close",
-  "mothership_final_acceptance",
-  "progress_alignment_acceptance",
-  "revenue_total_acceptance",
-  "membership_cockpit_close_check",
-  "membership_close",
-  "revenue_true_close",
-  "cockpit_close_total_acceptance",
-  "revenue_same_ledger",
-  "revenue_renewal_ledger",
+// Single source: faces derive from the binding table, never a
+// second hand-kept list that can drift from FACE_CHECKS.
+const FACES = FACE_CHECKS.map((fc) => fc.face);
+// Exact check order: ten bound face checks first (binding order),
+// then the seven cross-face checks. Extra filler / reorder fails.
+const CHECK_ORDER = [
+  ...FACE_CHECKS.map((fc) => fc.check),
+  "pending_reserved_only",
+  "pending_price_all_faces_honest",
+  "ten_faces_listed",
+  "record_fresh_not_stale",
+  "deploy_after_all_dev_only",
+  "no_face_claims_deployed_or_purchasable",
+  "price_null_sellable_zero",
 ];
 
 export function evaluateAllDevelopmentAcceptance(
@@ -219,7 +222,8 @@ export function evaluateAllDevelopmentAcceptance(
       FACE_CHECKS.every(
         (fc) => checks.filter((c) => c.name === fc.check && c.pass).length === 1,
       ) &&
-      new Set(checks.map((c) => c.name)).size === checks.length;
+      new Set(checks.map((c) => c.name)).size === checks.length &&
+      JSON.stringify(checks.map((c) => c.name)) === JSON.stringify(CHECK_ORDER);
   }
   const pass = checks.every((c) => c.pass);
   return {

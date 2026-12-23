@@ -25,6 +25,14 @@
       p.particle_spec.render.frame_height_ratio >= 0.55 && p.particle_spec.render.frame_height_ratio <= 0.65 &&
       p.particle_spec.render.frame_center_y >= 0.54 && p.particle_spec.render.title_clear === true &&
       p.particle_spec.render.particle_size_scale >= 2 &&
+      p.particle_spec.render.mobile && p.particle_spec.render.mobile.mounted === true &&
+      p.particle_spec.render.mobile.center_glow === true &&
+      p.particle_spec.render.mobile.max_width_px >= 390 &&
+      p.particle_spec.render.mobile.frame_width_ratio >= 0.75 &&
+      p.particle_spec.render.mobile.frame_width_ratio <= 0.9 &&
+      p.particle_spec.render.mobile.frame_height_width_ratio >= 0.8 &&
+      p.particle_spec.render.mobile.frame_center_y >= 0.38 &&
+      p.particle_spec.render.mobile.frame_center_y <= 0.5 &&
       p.brain && p.brain.hemispheres === 2 &&
       p.brain.fresnel && p.brain.fresnel.model === "fresnel_rim" &&
       p.brain.fresnel.exponent >= 2 && p.brain.fresnel.exponent <= 3 &&
@@ -65,11 +73,15 @@
       var breathe = 1 + Math.sin(t) * plan.brain.breathing.scale_amp;
       var glow = 0.75 + Math.sin(t) * plan.brain.breathing.glow_amp;
       var fr2 = plan.particle_spec.render;
-      var cx = W / 2, cy = H * fr2.frame_center_y;
-      // Brain 55-65% of face, dropped below center: title
-      // + search pill at top stay revealed, glow capped.
-      var bw = Math.min(W * fr2.frame_width_ratio, H * 0.95) * breathe;
-      var bh = Math.min(H * fr2.frame_height_ratio, W * 0.52) * breathe;
+      var mob = W <= fr2.mobile.max_width_px;
+      var cx = W / 2, cy = H * (mob ? fr2.mobile.frame_center_y : fr2.frame_center_y);
+      // Desktop brain 55-65% dropped below center reveals
+      // title; mobile portrait widens/lifts so the particle
+      // brain mounts center-frame above the glass columns.
+      var bw = (mob ? W * fr2.mobile.frame_width_ratio
+        : Math.min(W * fr2.frame_width_ratio, H * 0.95)) * breathe;
+      var bh = (mob ? W * fr2.mobile.frame_height_width_ratio
+        : Math.min(H * fr2.frame_height_ratio, W * 0.52)) * breathe;
       // colorful breathing halo layers
       plan.brain.halo.tints.forEach(function (tint, i) {
         var r = bw * (0.62 + i * 0.16);

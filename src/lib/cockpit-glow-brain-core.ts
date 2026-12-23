@@ -166,6 +166,18 @@ export function planCockpitGlowBrain(opts: {
         // the top-center title + search pill stay revealed.
         frame_width_ratio: 0.6, frame_height_ratio: 0.62,
         frame_center_y: 0.56, title_clear: true as const,
+        // Mobile mount: desktop ratios shrink the brain to a
+        // small ball buried behind glass columns on portrait
+        // phones. Mobile frame widens to near full width, height
+        // keyed to width (not tall viewport), center lifted so
+        // the glowing particle brain sits in frame above columns.
+        mobile: {
+          max_width_px: 640, mounted: true as const,
+          center_glow: true as const,
+          frame_width_ratio: 0.82,
+          frame_height_width_ratio: 0.95,
+          frame_center_y: 0.44,
+        },
       },
     },
     motion: motionOn,

@@ -139,4 +139,23 @@ describe("cockpit package page four-tier config face", () => {
     raised.cards[1].data_source_quota = 3;
     expect(client.renderPackagePage(raised)).toContain("数据源3个");
   });
+
+  it("audience line derived, checklist/cta/summary pinned exact", () => {
+    const page: any = planPackagePage();
+    expect(page.cards.map((c: any) => c.audience_line_zh)).toEqual([
+      "适合：普通用户", "适合：个人用户", "适合：入门开发者", "适合：有用户体量的开发者和厂商",
+    ]);
+    const html = client.renderPackagePage(page);
+    expect(html).toContain("适合：入门开发者");
+    expect(html).toContain(page.summary_zh);
+    const clone = () => JSON.parse(JSON.stringify(page));
+    for (const mutate of [
+      (p: any) => { p.cards[2].audience_line_zh = "适合：有用户体量的开发者和厂商"; },
+      (p: any) => { p.cards[0].checklist[0].label_zh = "矩阵群聊"; },
+      (p: any) => { p.cards[0].checklist[0].key = "matrix_group_chat"; },
+      (p: any) => { p.cards[0].cta.label_zh = "立即购买"; },
+      (p: any) => { p.cards[1].cta.label_zh = "当前套餐"; },
+      (p: any) => { p.summary_zh = "价格已定"; },
+    ]) { const bad = clone(); mutate(bad); expect(() => client.renderPackagePage(bad)).toThrow(); }
+  });
 });

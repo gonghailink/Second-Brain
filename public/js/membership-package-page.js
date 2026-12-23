@@ -32,6 +32,7 @@
     if (bytes >= mb && bytes % mb === 0) return (bytes / mb) + " MB";
     return bytes + " 字节";
   }
+  var CHECKLIST = [["buy_goods","购买商品"],["single_chat","单聊"],["iot_connect","万物互联"],["group_chat","群聊"],["matrix_group_chat","矩阵群聊"],["data_api","数据接口"]];
   function isQuota(v) { return Number.isSafeInteger(v) && v >= 0; }
   function bad() { throw new Error("bad_package_page_response"); }
   function validatePackagePage(r) {
@@ -44,6 +45,9 @@
     if (r.config_valid === true && r.state !== "price_pending") bad();
     if (r.config_valid === false && (typeof r.config_invalid_reason !== "string" || !r.config_invalid_reason)) bad();
     if (r.config_valid === true && r.config_invalid_reason !== null) bad();
+    if (r.summary_zh !== (r.config_valid
+      ? "四档数值由管理员后台设置，改完即生效，不用重新发布版本"
+      : "数值配置无效，套餐数值暂不显示，不露写死数值")) bad();
     var current = 0;
     var prev = null;
     r.cards.forEach(function (c, i) {
@@ -53,6 +57,7 @@
       // exact: a swapped audience must fail closed, not render
       // medium as vendor tier. Numeric values stay unpinned.
       if (c.label_zh !== e.label_zh || c.audience_zh !== e.audience_zh) bad();
+      if (c.audience_line_zh !== "适合：" + e.audience_zh) bad();
       if (c.data_mode !== e.data_mode) bad();
       if (r.config_valid === false) {
         if (c.capacity_label !== null || c.storage_quota_bytes !== null ||
@@ -81,11 +86,12 @@
       var b = c.candidate_anchor_band_usd_monthly;
       if (r.config_valid === false ? b !== null
           : (e.band === null ? b !== null : (!b || b.low !== e.band.low || b.high !== e.band.high))) bad();
-      if (!c.cta || c.cta.disabled !== true || typeof c.cta.label_zh !== "string") bad();
+      if (!c.cta || c.cta.disabled !== true ||
+          c.cta.label_zh !== (c.is_current === true ? "当前套餐" : "价格待定")) bad();
       if (c.recommended !== (r.config_valid === true && e.tier === "medium")) bad();
       if (!Array.isArray(c.checklist) || c.checklist.length !== 6) bad();
       c.checklist.forEach(function (x, j) {
-        if (!x || x.included !== e.checklist[j]) bad();
+        if (!x || x.key !== CHECKLIST[j][0] || x.label_zh !== CHECKLIST[j][1] || x.included !== e.checklist[j]) bad();
       });
       if (c.is_current === true) {
         current++;
@@ -127,13 +133,13 @@
         ? "数值配置无效，暂不显示数值"
         : esc(c.capacity_label) + " · " + c.iot_device_quota + "台设备 · " + c.group_quota + "个群 · " + dataLine;
       return '<div class="package-card" data-tier="' + esc(c.tier) + '" data-screenshot-card="' + esc(c.tier) + '"><h4>' + esc(c.label_zh) + " " + badges +
-        "</h4><div>" + esc(c.audience_zh) + "</div><div>" + quotaLine + "</div><div>" + band +
+        "</h4><div>" + esc(c.audience_line_zh) + "</div><div>" + quotaLine + "</div><div>" + band +
         " · 价格待定</div><ul>" + items + '</ul><button disabled>' + esc(c.cta.label_zh) + "</button></div>";
     }).join("");
     var addons = r.addons.map(function (x) {
       return '<div class="row"><span>' + esc(x.label_zh) + "</span><span>另外收费 · 价格待定</span></div>";
     }).join("");
-    return '<div class="package-page" data-screenshot="membership-package-page" data-screenshot-ready="true"><h3>套餐</h3>' + cards + addons + "</div>";
+    return '<div class="package-page" data-screenshot="membership-package-page" data-screenshot-ready="true"><h3>套餐</h3><div>' + esc(r.summary_zh) + "</div>" + cards + addons + "</div>";
   }
   async function mount(el, msgEl, fetchFn) {
     try {

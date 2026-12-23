@@ -71,6 +71,7 @@ export function planPackagePage(input: PackagePageInput = {}) {
       tier: t.tier,
       label_zh: t.label_zh,
       audience_zh: t.audience_zh,
+      audience_line_zh: `适合：${t.audience_zh}`,
       capacity_label: capacityLabel(t.storage_quota_bytes),
       storage_quota_bytes: t.storage_quota_bytes,
       iot_device_quota: t.iot_device_quota,

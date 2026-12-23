@@ -15,10 +15,10 @@ describe("cockpit package page vs current delta", () => {
     const byTier = Object.fromEntries(p.cards.map((c: any) => [c.tier, c]));
     expect(byTier.free.vs_current_line_zh).toBeNull();
     expect(byTier.entry.vs_current_line_zh).toBe(
-      "比当前多：容量+296 MB · 设备+2台 · 群+0个 · 数据源+1个",
+      "比当前多：容量+296 MB · 设备+2台 · 群+0个 · 数据源+1个 · 新增功能：万物互联",
     );
     expect(byTier.medium.vs_current_line_zh).toBe(
-      "比当前多：容量+1020 MB · 设备+5台 · 群+1个 · 数据源不限量",
+      "比当前多：容量+1020 MB · 设备+5台 · 群+1个 · 数据源不限量 · 新增功能：万物互联、群聊",
     );
     expect(byTier.advanced.vs_current_line_zh).toContain("设备+100台");
     const html = client.renderPackagePage(p);
@@ -34,7 +34,7 @@ describe("cockpit package page vs current delta", () => {
     expect(byTier.entry.vs_current_line_zh).toBeNull();
     expect(byTier.medium.vs_current_line_zh).toBeNull();
     expect(byTier.advanced.vs_current_line_zh).toBe(
-      "比当前多：容量+9 GB · 设备+95台 · 群+9个 · 数据源同为不限量",
+      "比当前多：容量+9 GB · 设备+95台 · 群+9个 · 数据源同为不限量 · 新增功能：矩阵群聊、数据接口",
     );
     expect(client.renderPackagePage(p)).toContain(byTier.advanced.vs_current_line_zh);
     const bad: any = planPackagePage({ config: null });

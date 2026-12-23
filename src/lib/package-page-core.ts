@@ -191,6 +191,10 @@ export function planPackagePage(input: PackagePageInput = {}) {
       // included, never a downgrade pitch), invalid config
       // null (no fake numbers). Data quota null = unlimited:
       // finite→unlimited and both-unlimited named in words.
+      // Feature gain rides the same line: numeric deltas alone
+      // never named what a higher tier unlocks (entry 万物
+      // 互联, medium 群聊, advanced 矩阵群聊/数据接口), left
+      // to diffing checklists card by card.
       vs_current_line_zh: (() => {
         if (!plan.config_valid || i <= current_index) return null;
         const cur = plan.tiers[current_index];
@@ -200,10 +204,16 @@ export function planPackagePage(input: PackagePageInput = {}) {
               ? "数据源同为不限量"
               : "数据源不限量"
             : `数据源+${t.data_source_quota - cur.data_source_quota}个`;
+        const gained = CHECKLIST.filter(
+          ([k]) =>
+            Array.isArray(t.features) && t.features.includes(k) &&
+            !(Array.isArray(cur.features) && cur.features.includes(k)),
+        ).map(([, l]) => l);
         return (
           `比当前多：容量+${capacityLabel(t.storage_quota_bytes - cur.storage_quota_bytes)}` +
           ` · 设备+${t.iot_device_quota - cur.iot_device_quota}台` +
-          ` · 群+${t.group_quota - cur.group_quota}个 · ${data}`
+          ` · 群+${t.group_quota - cur.group_quota}个 · ${data}` +
+          (gained.length ? ` · 新增功能：${gained.join("、")}` : "")
         );
       })(),
       cta: {

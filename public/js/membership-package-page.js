@@ -249,14 +249,20 @@
       // exact from card vs current-card quotas: a tampered
       // gain (999台) fails closed; current/lower and invalid
       // config honestly null. Values unpinned (改数值不发版).
+      // Feature gain mirrors the pinned checklist diff exact:
+      // a dropped/added 新增功能 claim fails closed.
       var cur = r.cards[curIdx];
+      var gained = CHECKLIST.filter(function (x, j) {
+        return e.checklist[j] && !EXPECTED[curIdx].checklist[j];
+      }).map(function (x) { return x[1]; });
       var vsExpected = (r.config_valid === false || i <= curIdx) ? null
         : "比当前多：容量+" + capLabel(c.storage_quota_bytes - cur.storage_quota_bytes) +
           " · 设备+" + (c.iot_device_quota - cur.iot_device_quota) + "台" +
           " · 群+" + (c.group_quota - cur.group_quota) + "个 · " +
           (c.data_source_quota === null
             ? (cur.data_source_quota === null ? "数据源同为不限量" : "数据源不限量")
-            : "数据源+" + (c.data_source_quota - cur.data_source_quota) + "个");
+            : "数据源+" + (c.data_source_quota - cur.data_source_quota) + "个") +
+          (gained.length ? " · 新增功能：" + gained.join("、") : "");
       if (c.vs_current_line_zh !== vsExpected) bad();
       if (c.is_current === true) {
         current++;

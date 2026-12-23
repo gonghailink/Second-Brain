@@ -114,13 +114,18 @@
             <div id="recall-messages">
               <!-- The home composition: greeting + command bar, top-anchored as a
                    dashboard header. Hidden the moment a conversation starts. -->
-              <!-- First screen: three-column luxury hologram control room
-                   (left status / center knowledge-brain starmap / right market).
+              <!-- First screen: single-face luxury hologram control room —
+                   brain starmap fills the main face; status/market are
+                   button panels inside the face, no side columns.
                    Greeting, composer and demo sections follow below. -->
-              <div id="cockpit-control-room" data-first-screen="true" aria-label="驾驶舱控制室三栏">
-              <section class="cockpit-home-section" id="cockpit-left-column" aria-label="左栏状态" style="position:relative;border-radius:16px;overflow:hidden;background:radial-gradient(120% 90% at 50% 0%,#0b1226 0%,#05070f 55%,#02030a 100%)"></section>
+              <div id="cockpit-control-room" data-first-screen="true" data-layout-mode="single_face" aria-label="驾驶舱控制室主界面">
               <section class="cockpit-home-section" id="cockpit-hologram-brain" aria-label="全息大脑中心" style="position:relative;min-height:420px;border-radius:16px;overflow:hidden;background:radial-gradient(120% 90% at 50% 0%,#0b1226 0%,#05070f 55%,#02030a 100%)"></section>
-              <section class="cockpit-home-section" id="cockpit-right-market" aria-label="右栏市场商店" style="position:relative;border-radius:16px;overflow:hidden;background:radial-gradient(120% 90% at 50% 0%,#0b1226 0%,#05070f 55%,#02030a 100%)"></section>
+              <div class="cockpit-panel-buttons" role="group" aria-label="栏目按钮">
+                <button type="button" id="cockpit-panel-btn-status" aria-expanded="false" aria-controls="cockpit-left-column" style="min-width:44px;min-height:44px">Status</button>
+                <button type="button" id="cockpit-panel-btn-market" aria-expanded="false" aria-controls="cockpit-right-market" style="min-width:44px;min-height:44px">Market</button>
+              </div>
+              <section class="cockpit-home-section cockpit-button-panel" id="cockpit-left-column" aria-label="状态栏目" hidden style="position:relative;border-radius:16px;overflow:hidden;background:radial-gradient(120% 90% at 50% 0%,#0b1226 0%,#05070f 55%,#02030a 100%)"></section>
+              <section class="cockpit-home-section cockpit-button-panel" id="cockpit-right-market" aria-label="市场栏目" hidden style="position:relative;border-radius:16px;overflow:hidden;background:radial-gradient(120% 90% at 50% 0%,#0b1226 0%,#05070f 55%,#02030a 100%)"></section>
               </div>
               <div class="home" id="home">
                 <div class="home-head">

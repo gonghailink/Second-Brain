@@ -1,29 +1,29 @@
-// Control-room three-column layout client: wraps left status /
-// center hologram brain / right market sections into one grid,
-// background + frame hologram (no solid border). Renders backend
-// config only (cockpit_control_room_layout); tampered payloads
-// rejected whole. price=null prototype, not deployed.
+// Control-room single-face client: one main face (hologram
+// brain full width); former left status + right market live in
+// button panels inside the face, closed by default, one open
+// at a time. Renders backend config only
+// (cockpit_control_room_layout); tampered payloads rejected
+// whole. price=null prototype, not deployed.
 (function () {
   "use strict";
-  var SECTION_IDS = ["cockpit-left-column", "cockpit-hologram-brain", "cockpit-right-market"];
+  var PANEL_SECTIONS = ["cockpit-left-column", "cockpit-right-market"];
   function validControlRoomLayout(r) {
     if (!r || r.ok !== true || r.price !== null || r.purchasable !== false) return false;
-    if (["three_column", "center_stack", "single_stack"].indexOf(r.mode) < 0) return false;
-    if (!Array.isArray(r.columns) || r.column_count !== 3 || r.columns.length !== 3) return false;
-    if (Math.abs(r.ratio_sum - 1) > 1e-9) return false;
-    var seen = {}, orders = {};
-    for (var i = 0; i < r.columns.length; i++) {
-      var c = r.columns[i];
-      if (!c || SECTION_IDS.indexOf(c.section_id) < 0 || seen[c.section_id]) return false;
-      if (!(c.ratio > 0 && c.ratio < 1) || orders[c.order]) return false;
-      seen[c.section_id] = true; orders[c.order] = true;
+    if (r.mode !== "single_face" || r.side_columns !== 0) return false;
+    if (!r.center || r.center.section_id !== "cockpit-hologram-brain" || r.center.ratio !== 1) return false;
+    if (!Array.isArray(r.button_panels) || r.panel_count !== 2 || r.button_panels.length !== 2) return false;
+    if (r.max_open_panels !== 1 || !(r.button_min_touch_px >= 44)) return false;
+    var seen = {};
+    for (var i = 0; i < r.button_panels.length; i++) {
+      var p = r.button_panels[i];
+      if (!p || PANEL_SECTIONS.indexOf(p.section_id) < 0 || seen[p.section_id]) return false;
+      if (p.default_open !== false || typeof p.button_id !== "string" || !p.button_id) return false;
+      seen[p.section_id] = true;
     }
-    var center = r.columns.filter(function (c) { return c.id === "center_brain"; })[0];
-    if (!center || center.ratio <= 0.5) return false;
     if (!r.background || r.background.hologram !== true || r.background.solid_fill !== false) return false;
     if (!r.frame || r.frame.hologram !== true || r.frame.solid_border !== false) return false;
     if (r.frame.pointer_events !== "none" || r.center_stars_are_knowledge_graph !== true) return false;
-    if (typeof r.motion_enabled !== "boolean" || typeof r.grid_template_columns !== "string") return false;
+    if (typeof r.motion_enabled !== "boolean" || r.grid_template_columns !== "minmax(0,1fr)") return false;
     return true;
   }
   function mount(doc, cfg) {
@@ -40,21 +40,35 @@
       "radial-gradient(90% 70% at 50% 38%, rgba(34,211,238,0.10) 0%, rgba(11,18,38,0) 55%)," +
       "radial-gradient(120% 90% at 50% 0%, var(--holo-navy) 0%, var(--holo-void) 55%, var(--holo-deep) 100%)";
     wrap.style.boxShadow = "inset 0 0 0 1px rgba(34,211,238,0.35), inset 0 0 42px rgba(34,211,238,0.12)";
-    cfg.columns.forEach(function (c) {
-      var el = doc.getElementById(c.section_id);
-      if (!el) return;
-      el.style.order = String(c.order);
-      if (cfg.mode === "center_stack" && c.id === "center_brain") el.style.gridColumn = "1 / -1";
-      else el.style.gridColumn = "";
-      el.style.position = "relative"; el.style.zIndex = "1";
-      el.style.width = "100%"; el.style.maxWidth = "100%";
-      el.style.boxSizing = "border-box"; el.style.minWidth = "0";
-      if (cfg.mode === "single_stack")
-        el.style.minHeight = c.id === "center_brain" ? "340px" : "180px";
-      el.style.border = "none";
-      el.style.boxShadow = "inset 0 0 0 1px rgba(34,211,238,0.22)";
+    var center = doc.getElementById(cfg.center.section_id);
+    if (center) {
+      center.style.position = "relative"; center.style.zIndex = "1";
+      center.style.width = "100%"; center.style.maxWidth = "100%";
+      center.style.boxSizing = "border-box"; center.style.minWidth = "0";
+      center.style.border = "none";
+      center.style.boxShadow = "inset 0 0 0 1px rgba(34,211,238,0.22)";
+    }
+    // Button panels: closed by default; a button toggles its
+    // panel and closes the other (max one open).
+    function setOpen(panel, open) {
+      var el = doc.getElementById(panel.section_id);
+      var btn = doc.getElementById(panel.button_id);
+      if (el) el.hidden = !open;
+      if (btn) btn.setAttribute("aria-expanded", open ? "true" : "false");
+    }
+    cfg.button_panels.forEach(function (panel) {
+      setOpen(panel, false);
+      var btn = doc.getElementById(panel.button_id);
+      if (!btn || btn.dataset.panelWired) return;
+      btn.dataset.panelWired = "1";
+      btn.style.minWidth = cfg.button_min_touch_px + "px";
+      btn.style.minHeight = cfg.button_min_touch_px + "px";
+      btn.addEventListener("click", function () {
+        var el = doc.getElementById(panel.section_id);
+        var willOpen = !el || el.hidden;
+        cfg.button_panels.forEach(function (p) { setOpen(p, p === panel && willOpen); });
+      });
     });
-    if (cfg.mode === "single_stack") { wrap.style.minHeight = "0"; wrap.style.height = "auto"; }
     Array.prototype.forEach.call(wrap.querySelectorAll(":scope > canvas"), function (cv) {
       cv.style.position = "absolute"; cv.style.inset = "0";
       cv.style.pointerEvents = "none"; cv.style.zIndex = "0";
@@ -78,7 +92,7 @@
   if (typeof window !== "undefined") {
     window.CockpitControlRoomLayout = api;
     document.addEventListener("DOMContentLoaded", function () {
-      load(document).catch(function () { /* honest: stacked sections stay usable */ });
+      load(document).catch(function () { /* honest: single face stays usable */ });
     });
   }
 })();

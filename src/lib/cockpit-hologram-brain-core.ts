@@ -116,7 +116,7 @@ export function planCockpitHologramBrain(opts: {
     stardust, stardust_count: stardust.length,
     nodes, node_count: nodes.length,
     edges, edge_count: edges.length,
-    rings: [0.28, 0.36, 0.42, 0.47],
+    rings: [0.26, 0.33, 0.39], // outer ellipse lightened: 0.47 ring cut
     motion_enabled: motionEnabled,
     summary_zh: `全息大脑中心 · 大脑居中 · 四器官环绕 · 节点 ${nodes.length} · 连线 ${edges.length}` +
       (motionEnabled ? " · 光脉流动" : " · 静止（减少动态）"),

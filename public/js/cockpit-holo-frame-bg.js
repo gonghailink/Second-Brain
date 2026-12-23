@@ -52,7 +52,7 @@
         colorful: true, monochrome: false, visible_alpha: 0.14, float_amplitude_px: 26,
         exposure: { deep_space: true, washed_white: false, stacked_alpha_cap: 0.42, falloff_stop: 0.3 },
         float_period_ms: 9000, depth_parallax: true,
-        grid: { enabled: true, gap_px: 72, alpha: 0.05, perspective: true },
+        grid: { enabled: true, gap_px: 120, alpha: 0.025, perspective: true },
         vignette: true,
         bottom_row_exposure: { zone_px: 110, alpha_cap: 0.3, fade: true, white_band: false },
         solid_fill: false },

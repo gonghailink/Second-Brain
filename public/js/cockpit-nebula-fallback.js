@@ -86,7 +86,7 @@
     var motif = { type: kind };
     if (kind === "hologram-brain") {
       motif.center = { x: 0.5, y: 0.5 };
-      motif.orbit_rings = [0.16, 0.27, 0.38];
+      motif.orbit_rings = [0.15, 0.24];
       motif.satellites = [];
       for (var k = 0; k < 8; k++) {
         var a = (k / 8) * Math.PI * 2;
@@ -169,7 +169,7 @@
       glow.addColorStop(0, "rgba(34,211,238,0.18)");
       glow.addColorStop(1, "rgba(0,0,0,0)");
       ctx.fillStyle = glow; ctx.fillRect(0, 0, w, h);
-      ctx.strokeStyle = "rgba(103,232,249,0.5)"; ctx.lineWidth = 1.2;
+      ctx.strokeStyle = "rgba(103,232,249,0.22)"; ctx.lineWidth = 1;
       m.orbit_rings.forEach(function (rr) {
         ctx.beginPath();
         ctx.ellipse(cx, cy, rr * w, rr * h, 0, 0, Math.PI * 2);

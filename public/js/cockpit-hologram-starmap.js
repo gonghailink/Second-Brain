@@ -220,12 +220,12 @@
       // Deep-space cabin window + cyan hologram grid.
       ctx.fillStyle = holoVar("--holo-abyss");
       ctx.fillRect(0, 0, s.w, s.h);
-      ctx.strokeStyle = 'rgba(64,224,255,0.14)';
+      ctx.strokeStyle = 'rgba(64,224,255,0.06)';
       ctx.lineWidth = 1;
-      for (var gx = 0; gx <= s.w; gx += 28) {
+      for (var gx = 0; gx <= s.w; gx += 56) {
         ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, s.h); ctx.stroke();
       }
-      for (var gy = 0; gy <= s.h; gy += 28) {
+      for (var gy = 0; gy <= s.h; gy += 56) {
         ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(s.w, gy); ctx.stroke();
       }
       var pos = {};

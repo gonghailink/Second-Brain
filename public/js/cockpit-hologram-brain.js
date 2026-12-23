@@ -39,8 +39,10 @@
     var byId = {};
     cfg.nodes.forEach(function (n) { byId[n.id] = n; });
     // orbit rings
-    ctx.strokeStyle = "rgba(34,211,238,0.14)"; ctx.lineWidth = 1;
-    (cfg.rings || []).forEach(function (ring) {
+    ctx.lineWidth = 1;
+    (cfg.rings || []).forEach(function (ring, ri) {
+      // outer rings fade out: ellipse must not dominate brain
+      ctx.strokeStyle = "rgba(34,211,238," + Math.max(0.03, 0.1 - ri * 0.035) + ")";
       ctx.beginPath();
       ctx.ellipse(cx, cy, ring * w, ring * h * 0.8, 0, 0, Math.PI * 2);
       ctx.stroke();

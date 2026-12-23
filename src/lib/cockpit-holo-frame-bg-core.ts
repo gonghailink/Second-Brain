@@ -40,7 +40,7 @@ export function planCockpitHoloFrameBg(opts: {
       float_amplitude_px: luxury ? 26 : 14,
       float_period_ms: luxury ? 9000 : 12000,
       depth_parallax: true as const,
-      grid: { enabled: true as const, gap_px: luxury ? 72 : 96, alpha: 0.05, perspective: true as const },
+      grid: { enabled: true as const, gap_px: luxury ? 120 : 144, alpha: 0.025, perspective: true as const }, // grid lightened
       vignette: true as const,
       // Bottom-row exposure cap: screen-blended nebula layers
       // stack to a white band behind the bottom button row;

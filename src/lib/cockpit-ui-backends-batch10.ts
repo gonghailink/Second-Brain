@@ -56,6 +56,7 @@ import { planCockpitHoloInteract } from "./cockpit-holo-interact-core";
 import { planCockpitBodyLightup } from "./cockpit-body-lightup-core";
 import { planCockpitBodySound } from "./cockpit-body-sound-core";
 import { planCockpitBodyStardust } from "./cockpit-body-stardust-core";
+import { planCockpitBodyMotion } from "./cockpit-body-motion-core";
 import { planCockpitBrand } from "./cockpit-brand-core";
 import { planCockpitLuxuryTypography } from "./cockpit-luxury-typography-core";
 import { planKnowledgeStarmapFace } from "./cockpit-knowledge-starmap-core";
@@ -1916,7 +1917,7 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         });
       },
 
-      // Body stardust layer 6 (光标星尘卡片磁吸入本体):
+      // Body stardust layer 7 (光标星尘卡片磁吸入本体):
       // trail + magnet scoped inside single-face main
       // interface. price=null.
       cockpit_body_stardust: async (...args: unknown[]) => {
@@ -1926,6 +1927,18 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
           motion: args[1] as never,
           reducedMotion: args[2] as never,
           pointerFine: args[3] as never,
+        });
+      },
+
+      // Body motion layer 7 (光流动效入本体): circuit
+      // light pulses along the single-face border frame
+      // traces, anti-dizzy caps, toggleable. price=null.
+      cockpit_body_motion: async (...args: unknown[]) => {
+        ctxOf(args);
+        return planCockpitBodyMotion({
+          density: (str(args[0], 16) || "luxury") as never,
+          motion: args[1] as never,
+          reducedMotion: args[2] as never,
         });
       },
 

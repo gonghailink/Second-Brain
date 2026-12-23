@@ -1,0 +1,67 @@
+// Capacity-pool unified metering (掌舵人 2026-12-23): CF Artifacts
+// free capacity is ONE pool under our CF account — 100MB total,
+// <=1,000 repos, 1,000 ops/day, 32MB/repo (officially verified
+// 2026-12-23). Paid users do NOT get a separate CF pool; membership
+// only raises their logical per-repo quota (free 4MiB -> expanded
+// 32MiB), and paid revenue covers unified-pool overage. Metering
+// here is plan-only/read-only: it admits or queues new free repos
+// against pool headroom, never burns paid capacity pre-revenue.
+export const POOL_FREE_BYTES = 100 * 1000 * 1000;
+export const POOL_MAX_REPOS = 1000;
+export const POOL_FREE_OPS_PER_DAY = 1000;
+export const POOL_REPO_CAP_BYTES = 32 * 1024 * 1024;
+const FREE_QUOTA_BYTES = 4 * 1024 * 1024;
+const TIERS = new Set(["free", "expanded", "admin"]);
+
+export function meterCapacityPool(input: {
+  repos: unknown;
+  opsUsedToday: unknown;
+}) {
+  if (!Array.isArray(input.repos) || input.repos.length > 10000) {
+    return { ok: false as const, reason: "invalid_repos", price: null };
+  }
+  const ops = input.opsUsedToday;
+  if (typeof ops !== "number" || !Number.isInteger(ops) || ops < 0) {
+    return { ok: false as const, reason: "invalid_ops_used", price: null };
+  }
+  let used = 0;
+  const byTier = { free: 0, expanded: 0, admin: 0 };
+  for (const r of input.repos as any[]) {
+    if (!r || !TIERS.has(r.tier) ||
+        typeof r.usedBytes !== "number" || !Number.isInteger(r.usedBytes) ||
+        r.usedBytes < 0 || r.usedBytes > POOL_REPO_CAP_BYTES) {
+      return { ok: false as const, reason: "invalid_repo_row", price: null };
+    }
+    used += r.usedBytes;
+    byTier[r.tier as keyof typeof byTier]++;
+  }
+  const repoCount = input.repos.length;
+  const headroom = POOL_FREE_BYTES - used;
+  const overage = Math.max(used - POOL_FREE_BYTES, 0);
+  const ratio = used / POOL_FREE_BYTES;
+  return {
+    ok: true as const,
+    pool_scope: "cf_account_unified",
+    paid_users_separate_pool: false,
+    per_user_quota: "logical_membership_tier",
+    repo_count: repoCount,
+    repos_by_tier: byTier,
+    used_bytes: used,
+    pool_free_bytes: POOL_FREE_BYTES,
+    headroom_bytes: Math.max(headroom, 0),
+    overage_bytes: overage,
+    utilization_ratio: ratio,
+    ops_used_today: ops,
+    ops_budget_per_day: POOL_FREE_OPS_PER_DAY,
+    state: overage > 0 ? "over_free_pool" : ratio >= 0.8 ? "warn" : "ok",
+    // New free repo only while the unified pool can actually hold
+    // its quota and ops remain; otherwise queue, never overcommit.
+    admission_new_free_repo:
+      repoCount < POOL_MAX_REPOS && headroom >= FREE_QUOTA_BYTES &&
+      ops < POOL_FREE_OPS_PER_DAY,
+    paid_coverage_required: overage > 0,
+    paid_capacity_burned: false,
+    price: null,
+    purchasable: false,
+  };
+}

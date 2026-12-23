@@ -8,6 +8,7 @@ import type { CockpitSession } from "./cockpit-gate-core";
 import type { UiBackends } from "./cockpit-ui-api-core";
 import { planRepoProvision } from "./user-repo-provision-core";
 import { planDeletionLifecycle } from "./deletion-lifecycle-core";
+import { meterCapacityPool } from "./capacity-pool-core";
 
 type Ctx = { session: CockpitSession };
 function ctxOf(args: unknown[]): Ctx {
@@ -672,6 +673,17 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         };
       },
 
+
+      // Capacity-pool unified metering: CF free capacity is one
+      // account pool; paid tiers only raise logical quota.
+      // Admin-only platform view, read-only, price=null.
+      capacity_pool: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        if (session.role !== "admin") {
+          return { ok: false, reason: "admin_only", price: null };
+        }
+        return meterCapacityPool({ repos: args[0], opsUsedToday: args[1] });
+      },
 
       // Registration auto-provision skeleton: free repo on signup,
       // paid entitlement auto-upgrades tier. Plan-only, no real

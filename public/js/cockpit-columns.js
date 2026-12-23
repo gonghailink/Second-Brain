@@ -18,7 +18,7 @@
     { id: 'collab-chat', label: '协同', icon: 'ti-messages', target: 'cockpit-collab-wrap' },
     { id: 'collection', label: '采集', icon: 'ti-radar-2', target: 'cockpit-collection-wrap' },
     { id: 'data-sale', label: '数据售卖', icon: 'ti-database-dollar', target: 'cockpit-data-sale-wrap' },
-    { id: 'developer-ecosystem', label: '开发者', icon: 'ti-code' },
+    { id: 'developer-ecosystem', label: '开发者', icon: 'ti-code', target: 'cockpit-developer-wrap' },
     { id: 'erp', label: '工单', icon: 'ti-clipboard-list', target: 'cockpit-erp-wrap' },
     { id: 'guanshi', label: '观势', icon: 'ti-eye', target: 'cockpit-guanshi-wrap' },
     { id: 'health', label: '健康', icon: 'ti-heartbeat' },

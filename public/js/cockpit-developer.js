@@ -1,0 +1,233 @@
+// Cockpit developer-ecosystem panel client (开发者栏目面板面).
+// Apply + call_interface through /cockpit/api/call
+// developer-ecosystem/apply|call_interface (session cookie, same
+// origin; backend scopes to the session user). Interface-only
+// ecosystem: capability + compliance gate, no size threshold,
+// vendors never touch gw bus / brain body / credentials / user
+// raw data — forbidden scopes are refused locally with zero
+// requests, and the ecosystem switch stays default-off, so the
+// panel honestly renders pending review / interface not opened,
+// never a fake approval. Malformed payloads refused whole
+// (fail-closed). No polling, no keys.
+(function () {
+  "use strict";
+  var ALLOWED = ["public_api", "mcp_interface", "catalogue_card", "own_product_data"];
+  var LABELS = {
+    public_api: "公开API",
+    mcp_interface: "MCP接口",
+    catalogue_card: "目录卡",
+    own_product_data: "自有产品数据",
+  };
+  function esc(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+  function bad() {
+    throw new Error("bad_developer_response");
+  }
+  function badReq() {
+    throw new Error("bad_developer_request");
+  }
+  function checkDevId(devId) {
+    if (typeof devId !== "string" || !/^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/.test(devId.trim()))
+      badReq();
+    return devId.trim();
+  }
+  function checkScopes(scopes) {
+    if (!Array.isArray(scopes) || scopes.length === 0) badReq();
+    var seen = {};
+    for (var i = 0; i < scopes.length; i++) {
+      if (ALLOWED.indexOf(scopes[i]) < 0 || seen[scopes[i]]) badReq();
+      seen[scopes[i]] = true;
+    }
+    return scopes.slice();
+  }
+  function validateApply(r) {
+    if (
+      !r ||
+      typeof r.dev_id !== "string" ||
+      !r.dev_id ||
+      r.switch !== "off_default" ||
+      r.scope !== "session_user" ||
+      "content" in r ||
+      "payload" in r
+    )
+      bad();
+    if (r.status === "pending") {
+      if (
+        typeof r.application_id !== "string" ||
+        !r.application_id ||
+        !Array.isArray(r.scopes) ||
+        r.scopes.length === 0 ||
+        r.ladder !== 0 ||
+        r.size_threshold !== null ||
+        r.next !== "platform_review" ||
+        r.interface_only !== true
+      )
+        bad();
+      for (var i = 0; i < r.scopes.length; i++)
+        if (ALLOWED.indexOf(r.scopes[i]) < 0) bad();
+    } else if (r.status === "rejected") {
+      if (
+        ["FORBIDDEN_SCOPE", "CAPABILITY_GATE", "COMPLIANCE_GATE"].indexOf(r.reason) < 0
+      )
+        bad();
+    } else bad();
+    return r;
+  }
+  function validateInterface(r) {
+    if (
+      !r ||
+      typeof r.dev_id !== "string" ||
+      !r.dev_id ||
+      ALLOWED.indexOf(r.scope) < 0 ||
+      r.allowed !== false ||
+      ["NOT_APPROVED", "SWITCH_OFF", "SUSPENDED"].indexOf(r.reason) < 0 ||
+      ["none", "pending", "approved", "suspended"].indexOf(r.application_status) < 0 ||
+      r.switch !== "off_default" ||
+      r.interface_only !== true ||
+      r.scope_note !== "session_user"
+    )
+      bad();
+    return r;
+  }
+  async function call(method, args, fetchFn) {
+    var res = await fetchFn("/cockpit/api/call", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ column: "developer-ecosystem", method: method, args: args }),
+    });
+    var j = await res.json();
+    if (!j.ok) throw new Error(j.reason || res.status);
+    return j.result;
+  }
+  async function callApply(devId, capabilityOk, complianceOk, scopes, fetchFn) {
+    var id = checkDevId(devId);
+    var sc = checkScopes(scopes);
+    if (typeof capabilityOk !== "boolean" || typeof complianceOk !== "boolean") badReq();
+    return validateApply(await call("apply", [id, capabilityOk, complianceOk, sc], fetchFn));
+  }
+  async function callInterface(devId, scope, fetchFn) {
+    var id = checkDevId(devId);
+    if (ALLOWED.indexOf(scope) < 0) badReq();
+    return validateInterface(await call("call_interface", [id, scope], fetchFn));
+  }
+  function renderApply(r) {
+    validateApply(r);
+    if (r.status === "pending") {
+      return (
+        '<div class="row"><span>' +
+        esc(r.dev_id) +
+        " · 待平台审核</span>" +
+        '<span><span class="digest-note">' +
+        esc(r.scopes.map(function (s) { return LABELS[s] || s; }).join("、")) +
+        "</span></span></div>" +
+        '<p class="digest-note">只接接口 · 开关默认关 · 无规模门槛 · 不碰总线/大脑本体/凭证/用户原始数据</p>'
+      );
+    }
+    var why =
+      r.reason === "COMPLIANCE_GATE"
+        ? "未通过合规门"
+        : r.reason === "FORBIDDEN_SCOPE"
+          ? "含禁止范围"
+          : "未通过能力门";
+    return (
+      '<div class="row"><span>' +
+      esc(r.dev_id) +
+      " · " +
+      why +
+      '</span></div><p class="digest-note">只接接口 · 开关默认关</p>'
+    );
+  }
+  function renderInterface(r) {
+    validateInterface(r);
+    var st = { none: "未申请", pending: "待审核", approved: "已批准", suspended: "已暂停" }[
+      r.application_status
+    ];
+    return (
+      '<div class="row"><span>' +
+      esc(r.dev_id) +
+      " · 接口未开通</span>" +
+      '<span><span class="digest-note">' +
+      esc(LABELS[r.scope] || r.scope) +
+      " · 申请状态 " +
+      esc(st) +
+      "</span></span></div>" +
+      '<p class="digest-note">只接接口 · 开关默认关 · 审核通过后仍须平台开闸</p>'
+    );
+  }
+  function mount(el, msgEl, fetchFn) {
+    el.innerHTML =
+      '<label>开发者标识 <input type="text" id="cockpit-developer-id" maxlength="80"></label>' +
+      ALLOWED.map(function (s) {
+        return (
+          '<label><input type="checkbox" data-dev-scope="' +
+          s +
+          '"> ' +
+          LABELS[s] +
+          "</label>"
+        );
+      }).join("") +
+      '<label><input type="checkbox" id="cockpit-developer-capability"> 能力达标</label>' +
+      '<label><input type="checkbox" id="cockpit-developer-compliance"> 合规承诺</label>' +
+      '<button type="button" id="cockpit-developer-apply">申请接入</button>' +
+      '<button type="button" id="cockpit-developer-check">查接口状态</button>' +
+      '<div id="cockpit-developer-result"></div>' +
+      '<p class="digest-note">只接接口 · 开关默认关 · 不碰总线/大脑本体/凭证/用户原始数据</p>';
+    var applyBtn = el.querySelector("#cockpit-developer-apply");
+    var checkBtn = el.querySelector("#cockpit-developer-check");
+    if (!applyBtn || !applyBtn.addEventListener || !checkBtn || !checkBtn.addEventListener)
+      return null;
+    function devId() {
+      var input = el.querySelector("#cockpit-developer-id");
+      return input ? input.value : "";
+    }
+    function wire(btn, fn) {
+      btn.addEventListener("click", async function () {
+        var out = el.querySelector("#cockpit-developer-result");
+        try {
+          out.innerHTML = await fn();
+          if (msgEl) msgEl.textContent = "";
+        } catch (e) {
+          out.innerHTML =
+            '<div class="row"><span>开发者操作失败（fail-closed）</span></div>';
+          if (msgEl) msgEl.textContent = "契约失败 fail-closed：" + e.message;
+        }
+      });
+    }
+    wire(applyBtn, async function () {
+      var boxes = el.querySelectorAll("[data-dev-scope]");
+      var scopes = [];
+      for (var i = 0; i < boxes.length; i++)
+        if (boxes[i].checked) scopes.push(boxes[i].getAttribute("data-dev-scope"));
+      var cap = el.querySelector("#cockpit-developer-capability");
+      var com = el.querySelector("#cockpit-developer-compliance");
+      return renderApply(
+        await callApply(devId(), !!(cap && cap.checked), !!(com && com.checked), scopes, fetchFn || fetch),
+      );
+    });
+    wire(checkBtn, async function () {
+      return renderInterface(await callInterface(devId(), "public_api", fetchFn || fetch));
+    });
+    return el;
+  }
+  var api = {
+    ALLOWED_SCOPES: ALLOWED,
+    callApply: callApply,
+    callInterface: callInterface,
+    renderApply: renderApply,
+    renderInterface: renderInterface,
+    validateApply: validateApply,
+    validateInterface: validateInterface,
+    mount: mount,
+  };
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  if (typeof window !== "undefined") window.CockpitDeveloper = api;
+  if (typeof document !== "undefined") {
+    var host = document.getElementById("cockpit-developer");
+    if (host) mount(host, document.getElementById("cockpit-developer-msg"));
+  }
+})();

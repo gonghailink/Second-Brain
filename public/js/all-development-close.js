@@ -32,6 +32,8 @@
     if(JSON.stringify(r.pending)!==JSON.stringify(["deployment","final_price","payment_opening","call_opening"]))throw new Error("bad_all_development_close_response");
     if(!(r.settled_count>=8)||r.pending_count!==4)throw new Error("bad_all_development_close_response");
     if(!Array.isArray(r.blockers)||r.blockers.length<1)throw new Error("bad_all_development_close_response");
+    if(JSON.stringify(r.pending_zh)!==JSON.stringify(["部署","定价","付费","通话"]))throw new Error("bad_all_development_close_response");
+    if(r.blocker_count!==r.blockers.length||r.blockers_zh!=="部署阻断"+r.blockers.length+"项 · 全部开发完并经掌舵人点头前不部署")throw new Error("bad_all_development_close_response");
     if(!Array.isArray(r.checks)||r.checks.map(function(c){return c&&c.name;}).join()!==CHECK_ORDER.join()||r.checks.some(function(c){return !c||c.pass!==true;}))throw new Error("bad_all_development_close_response");
     if(!r.checks.some(function(c){return c.name==="package_close_aligned"&&c.pass===true;}))throw new Error("bad_all_development_close_response");
     return r;
@@ -41,7 +43,7 @@
   function renderAllDevelopmentClose(r){
     validateAllDevelopmentClose(r);
     var rows=r.checks.map(function(c){return "<li>"+esc(CHECK_ZH[c.name]||"未知核查")+" · 过</li>";}).join("");
-    return '<div class="all-development-close"><h3>全部开发收尾核查</h3><p>记录 '+esc(r.record_date)+' · 已收尾 '+esc(r.settled_count)+' 件 · 全部开发完才部署 · 待掌舵人 '+esc(r.pending_count)+' 件（部署/定价/付费/通话）· 未部署, 价格待定</p><ul>'+rows+"</ul></div>";
+    return '<div class="all-development-close"><h3>全部开发收尾核查</h3><p>记录 '+esc(r.record_date)+' · 已收尾 '+esc(r.settled_count)+' 件 · 全部开发完才部署 · 待掌舵人 '+esc(r.pending_count)+' 件（'+esc(r.pending_zh.join("/"))+'）· '+esc(r.blockers_zh)+' · 未部署, 价格待定</p><ul>'+rows+"</ul></div>";
   }
   async function callAllDevelopmentClose(fetchFn){
     var res=await fetchFn("/cockpit/api/call",{

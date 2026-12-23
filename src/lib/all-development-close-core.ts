@@ -14,6 +14,10 @@ import { planPackageClose } from "./package-close-core";
 import { evaluateDeployTotalAcceptance } from "./deploy-total-acceptance-core";
 
 const PENDING = ["deployment", "final_price", "payment_opening", "call_opening"];
+// Pending zh names single-source aligned with PENDING order (same
+// names as closing-stage face): frontend must not hardcode its own
+// copy — drift between faces would misname what waits for the nod.
+const PENDING_ZH = ["部署", "定价", "付费", "通话"];
 
 // Upstream count faces pinned exact name/key order: pass-count alone
 // let renamed/reordered/filler upstream checks drift invisibly
@@ -117,7 +121,10 @@ export function evaluateAllDevelopmentClose(
     settled_count: mothership.settled_count,
     pending_count: PENDING.length,
     pending: [...PENDING],
+    pending_zh: [...PENDING_ZH],
     blockers: [...deployTotal.blockers],
+    blocker_count: deployTotal.blockers.length,
+    blockers_zh: `部署阻断${deployTotal.blockers.length}项 · 全部开发完并经掌舵人点头前不部署`,
     checks,
     can_deploy: false,
     can_open_income: false,

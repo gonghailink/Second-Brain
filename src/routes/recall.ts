@@ -15,7 +15,7 @@ import { readProjectParam } from "./project-param";
 import { allowanceFor, snippetOf } from "../recall/snippet";
 import { editedCanonicalAt } from "../quarantine/tags";
 import { parseSupersededBy, validitySummary } from "../recall/validity-view";
-import { parseValidityDate } from "../memory/validity";
+import { parseValidityDate, validityDatePreRefusal } from "../memory/validity";
 import { checkChatBrake, checkRecallBrake, isRecallBlocked, checkDigestBrake, checkListingScanBrake, isListingScanBlocked, expensiveReadDenyResponse } from "../lib/expensive-read-firewall";
 
 /**
@@ -237,16 +237,34 @@ export async function handleRecallRoutes(
     const synthesizeParam = url.searchParams.get("synthesize");
     const synthesize = synthesizeParam === "false" || synthesizeParam === "0" ? false : undefined;
 
+    const asOfParam = url.searchParams.get("as_of")?.trim();
+    if (asOfParam) {
+      // Firewall (registry: expensive-read brake): as_of was only
+      // validated after the project registry read and a config KV
+      // read, and the refusal returned before the recall brake was
+      // counted — looping a garbage as_of burned a config read per
+      // call unbounded. The conflict and shape/far-future refusals
+      // need no timezone, so they answer here, ahead of every paid
+      // read, burning nothing (same calibre as kind above).
+      if (after !== undefined || before !== undefined) return json({ ok: false, error: "Pass as_of, or after/before, not both." }, 400);
+      const preRefusal = validityDatePreRefusal(asOfParam, Date.now());
+      if (preRefusal) return json({ ok: false, error: preRefusal }, 400);
+    }
+
     const project = await readProjectParam(env, identity, url, { layer: workspace, teamId: team });
     if (project instanceof Response) return project;
 
     const cfg = await resolveConfig(env);
-    const asOfParam = url.searchParams.get("as_of")?.trim();
     let asOf: number | undefined;
     if (asOfParam) {
-      if (after !== undefined || before !== undefined) return json({ ok: false, error: "Pass as_of, or after/before, not both." }, 400);
       const parsed = parseValidityDate(asOfParam, Date.now(), cfg.TIMEZONE, "end");
-      if (typeof parsed !== "number") return json({ ok: false, error: parsed.error }, 400);
+      if (typeof parsed !== "number") {
+        // Only a timezone-boundary future reaches here, but it has
+        // paid the registry/config reads above: count it against
+        // the recall bucket so looping it cannot burn them free.
+        if (!checkRecallBrake(identity.userId)) return expensiveReadDenyResponse();
+        return json({ ok: false, error: parsed.error }, 400);
+      }
       asOf = parsed;
     }
     // Firewall (registry: expensive-read brake): recallEntries embeds

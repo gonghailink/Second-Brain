@@ -745,3 +745,18 @@ export function parseValidityDate(raw: string, now: number, timezone: string, bo
   if (start > endOfToday) return { error: FUTURE_ERROR };
   return bound === "start" ? start : Math.min(end, endOfToday);
 }
+
+/**
+ * Timezone-free pre-refusal for a validity date: the error when the
+ * value is shape-invalid in every timezone, or future even in the
+ * earliest timezone on earth (Pacific/Kiritimati, UTC+14 — its end of
+ * today is the latest any brain timezone can name). Null when the
+ * value may still parse under the brain's own timezone; the caller
+ * then pays for config and runs parseValidityDate for real. Lets a
+ * route refuse garbage before any paid read (registry:
+ * docs/firewall-registry/README.md, recall as_of).
+ */
+export function validityDatePreRefusal(raw: string, now: number): string | null {
+  const parsed = parseValidityDate(raw, now, "Pacific/Kiritimati", "end");
+  return typeof parsed === "number" ? null : parsed.error;
+}

@@ -151,7 +151,7 @@ describe("capacity pool share render completion", () => {
     expect(html).toContain("分档仓均");
     expect(html).toContain("3.1MB"); // free avg 3MiB
     expect(html).toContain("管理员 无仓");
-    expect(html).toMatch(/最大用量档<\/span><span>付费（占已用 84\.2% · 领先第二名免费 27\.3MB · 领先幅度占已用 68\.4% · 其余档（免费 · 管理员）合计 6\.3MB · 占已用 15\.8% · 对余档差占已用 68\.4% · 已超过其余档合计）/);
+    expect(html).toMatch(/最大用量档<\/span><span>付费（占已用 84\.2% · 领先第二名免费 27\.3MB · 领先幅度占已用 68\.4% · 其余档（免费 6\.3MB 占已用 15\.8% · 管理员 0\.0MB 占已用 0\.0%）合计 6\.3MB · 占已用 15\.8% · 对余档差占已用 68\.4% · 已超过其余档合计）/);
     expect(html).not.toContain("undefined");
     expect(html).not.toContain("NaN");
     const empty: any = meterCapacityPool({ repos: [], opsUsedToday: 0 });
@@ -435,7 +435,7 @@ describe("capacity legend tie all tiers (price=null, not deployed)", () => {
     expect(legend).toMatch(/付费占池[^<]*并列最大/);
     expect(legend).not.toMatch(/管理员占池[^<]*最大/);
     // Row must not crown a single tier on a tie.
-    expect(html).toMatch(/最大用量档<\/span><span>免费 · 付费 并列最大（各占已用 44\.4% · 其余档（付费 · 管理员）合计 5\.2MB · 占已用 55\.6% · 对余档差占已用 -11\.1% · 未超过其余档合计）/);
+    expect(html).toMatch(/最大用量档<\/span><span>免费 · 付费 并列最大（各占已用 44\.4% · 其余档（付费 4\.2MB 占已用 44\.4% · 管理员 1\.0MB 占已用 11\.1%）合计 5\.2MB · 占已用 55\.6% · 对余档差占已用 -11\.1% · 未超过其余档合计）/);
     // Three-way tie: all three labelled, row names all three.
     const tie3: any = meterCapacityPool({
       repos: [
@@ -448,7 +448,7 @@ describe("capacity legend tie all tiers (price=null, not deployed)", () => {
     const html3 = client.renderCapacityPool(tie3);
     const legend3 = html3.slice(html3.indexOf("capacity-legend"), html3.indexOf("capacity-mini"));
     expect(legend3.match(/并列最大/g)).toHaveLength(3);
-    expect(html3).toMatch(/最大用量档<\/span><span>免费 · 付费 · 管理员 并列最大（各占已用 33\.3% · 其余档（付费 · 管理员）合计 4\.2MB · 占已用 66\.7% · 对余档差占已用 -33\.3% · 未超过其余档合计）/);
+    expect(html3).toMatch(/最大用量档<\/span><span>免费 · 付费 · 管理员 并列最大（各占已用 33\.3% · 其余档（付费 2\.1MB 占已用 33\.3% · 管理员 2\.1MB 占已用 33\.3%）合计 4\.2MB · 占已用 66\.7% · 对余档差占已用 -33\.3% · 未超过其余档合计）/);
     // No tie: single 最大 stays single, row unchanged.
     const solo: any = meterCapacityPool({
       repos: [
@@ -461,7 +461,7 @@ describe("capacity legend tie all tiers (price=null, not deployed)", () => {
     const soloLegend = soloHtml.slice(soloHtml.indexOf("capacity-legend"), soloHtml.indexOf("capacity-mini"));
     expect(soloLegend).not.toContain("并列最大");
     expect(soloLegend.match(/· 最大/g)).toHaveLength(1);
-    expect(soloHtml).toMatch(/最大用量档<\/span><span>付费（占已用 88\.9% · 领先第二名免费 7\.3MB · 领先幅度占已用 77\.8% · 其余档（免费 · 管理员）合计 1\.0MB · 占已用 11\.1% · 对余档差占已用 77\.8% · 已超过其余档合计）/);
+    expect(soloHtml).toMatch(/最大用量档<\/span><span>付费（占已用 88\.9% · 领先第二名免费 7\.3MB · 领先幅度占已用 77\.8% · 其余档（免费 1\.0MB 占已用 11\.1% · 管理员 0\.0MB 占已用 0\.0%）合计 1\.0MB · 占已用 11\.1% · 对余档差占已用 77\.8% · 已超过其余档合计）/);
     // Empty pool: zero-byte three-way "tie" must not label 最大.
     const emptyHtml = client.renderCapacityPool(meterCapacityPool({ repos: [], opsUsedToday: 0 }));
     expect(emptyHtml).toMatch(/最大用量档<\/span><span>暂无用量/);
@@ -700,7 +700,7 @@ describe("capacity dominant vs rest frontend pin (price=null, not deployed)", ()
       { ...solo, dominant_exceeds_rest: undefined },
     ]) expect(() => client.validateCapacityPool(bad)).toThrow();
     const html = client.renderCapacityPool(solo);
-    expect(html).toContain("其余档（付费 · 管理员）合计 6.3MB");
+    expect(html).toContain("其余档（付费 3.1MB 占已用 30.0% · 管理员 3.1MB 占已用 30.0%）合计 6.3MB");
     expect(html).toContain("未超过其余档合计");
     const empty: any = meterCapacityPool({ repos: [], opsUsedToday: 0 });
     for (const bad of [
@@ -763,7 +763,7 @@ describe("capacity rest tiers named frontend pin (price=null, not deployed)", ()
       { ...solo, dominant_margin_vs_rest_share_of_used: undefined },
     ]) expect(() => client.validateCapacityPool(bad)).toThrow();
     const html = client.renderCapacityPool(solo);
-    expect(html).toContain("其余档（付费 · 管理员）合计 6.3MB · 占已用 60.0%");
+    expect(html).toContain("其余档（付费 3.1MB 占已用 30.0% · 管理员 3.1MB 占已用 30.0%）合计 6.3MB · 占已用 60.0%");
     expect(html).toContain("对余档差占已用 -20.0%");
     const empty: any = meterCapacityPool({ repos: [], opsUsedToday: 0 });
     for (const bad of [
@@ -798,5 +798,29 @@ describe("capacity queue creatable after ops reset (price=null, not deployed)", 
       { ...queued, admission_queue_summary: { ...queued.admission_queue_summary, admission_capacity_after_ops_reset_limiting_legs: ["ops_today"] } },
       { ...full, admission_queue_summary: { ...full.admission_queue_summary, admission_capacity_after_ops_reset: 1 } },
     ]) expect(() => client.validateCapacityPool(bad)).toThrow();
+  });
+});
+
+describe("capacity rest breakdown frontend pin (price=null, not deployed)", () => {
+  it("rejects per-tier rest lies; row renders each rest tier bytes/share", () => {
+    const solo: any = meterCapacityPool({ repos: [
+      { tier: "free", usedBytes: 4 * 1024 * 1024 },
+      { tier: "expanded", usedBytes: 3 * 1024 * 1024 },
+      { tier: "admin", usedBytes: 1024 * 1024 },
+    ], opsUsedToday: 0 });
+    expect(client.validateCapacityPool(solo)).toBe(solo);
+    const bd = solo.non_dominant_breakdown;
+    for (const bad of [
+      { ...solo, non_dominant_breakdown: undefined },
+      { ...solo, non_dominant_breakdown: [bd[0]] },
+      { ...solo, non_dominant_breakdown: [bd[1], bd[0]] },
+      { ...solo, non_dominant_breakdown: [{ ...bd[0], used_bytes: 0 }, bd[1]] },
+      { ...solo, non_dominant_breakdown: [{ ...bd[0], share_of_used: 0 }, bd[1]] },
+      { ...solo, non_dominant_breakdown: [{ ...bd[0], tier: "free" }, bd[1]] },
+    ]) expect(() => client.validateCapacityPool(bad)).toThrow();
+    const html = client.renderCapacityPool(solo);
+    expect(html).toContain("其余档（付费 3.1MB 占已用 37.5% · 管理员 1.0MB 占已用 12.5%）合计 4.2MB");
+    const empty: any = meterCapacityPool({ repos: [], opsUsedToday: 0 });
+    expect(() => client.validateCapacityPool({ ...empty, non_dominant_breakdown: [{ tier: "free", used_bytes: 0, share_of_used: 0 }] })).toThrow();
   });
 });

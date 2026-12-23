@@ -242,6 +242,14 @@ export function meterCapacityPool(input: {
       used === 0 ? null : (used - sortedUsed[0]) / used,
     dominant_margin_vs_rest_share_of_used:
       used === 0 ? null : (sortedUsed[0] - (used - sortedUsed[0])) / used,
+    // Rest names + combined share still hid each rest tier's own
+    // weight (1MiB free vs 3MiB admin rendered identical): per-tier
+    // breakdown in tier order, tied peer included. Empty []. 
+    non_dominant_breakdown: used === 0 ? []
+      : tierOrder.filter((k) => k !== dominantTiers[0]).map((k) => ({
+          tier: k, used_bytes: usedByTier[k],
+          share_of_used: usedByTier[k] / used,
+        })),
     repo_headroom: Math.max(POOL_MAX_REPOS - repoCount, 0),
     logical_vs_pool_ratio:
       logicalCommitted !== null ? logicalCommitted / POOL_FREE_BYTES : null,

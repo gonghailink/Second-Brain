@@ -222,3 +222,25 @@ describe("capacity rest tiers named + shares (price=null, not deployed)", () => 
     expect(empty.price).toBeNull();
   });
 });
+
+describe("capacity rest per-tier breakdown (price=null, not deployed)", () => {
+  it("each rest tier named with own bytes/share; tie peer included; empty []", () => {
+    const solo = meterCapacityPool({ repos: [
+      { tier: "free", usedBytes: MiB }, { tier: "expanded", usedBytes: 8 * MiB },
+      { tier: "admin", usedBytes: 3 * MiB },
+    ], opsUsedToday: 0 }) as any;
+    expect(solo.non_dominant_breakdown).toEqual([
+      { tier: "free", used_bytes: MiB, share_of_used: 1 / 12 },
+      { tier: "admin", used_bytes: 3 * MiB, share_of_used: 0.25 },
+    ]);
+    const tie = meterCapacityPool({ repos: [
+      { tier: "free", usedBytes: 4 * MiB }, { tier: "admin", usedBytes: 4 * MiB },
+      { tier: "expanded", usedBytes: MiB },
+    ], opsUsedToday: 0 }) as any;
+    expect(tie.non_dominant_breakdown.map((b: any) => b.tier)).toEqual(["expanded", "admin"]);
+    expect(tie.non_dominant_breakdown[1].share_of_used).toBeCloseTo(4 / 9, 12);
+    const empty = meterCapacityPool({ repos: [], opsUsedToday: 0 }) as any;
+    expect(empty.non_dominant_breakdown).toEqual([]);
+    expect(empty.price).toBeNull();
+  });
+});

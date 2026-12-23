@@ -35,6 +35,8 @@
     if(!r.checks.some(function(c){return c.name==="revenue_owner_actual_share_reverified";}))throw new Error("bad_membership_close_response");
     if(!r.checks.some(function(c){return c.name==="revenue_all_bucket_actual_shares_reverified";}))throw new Error("bad_membership_close_response");
     if(r.owner_share_of_platform_net!==0.1||r.owner_share_max!==0.2||r.owner_share_of_platform_net>r.owner_share_max)throw new Error("bad_membership_close_response");
+    var os=r.owner_share_summary;
+    if(!os||os.same_ledger_share!==0.1||os.renewal_share!==0.1||os.books_agree!==true||os.same_ledger_owner_share_max!==0.2||os.renewal_owner_share_max!==0.2||os.same_ledger_owner_last_smallest!==true||os.renewal_owner_last_smallest!==true||os.shares_are_candidate_not_final!==true)throw new Error("bad_membership_close_response");
     var ash=r.actual_shares_of_platform_net;
     if(!ash||ash.running_costs!==0.4||ash.development_token!==0.3||ash.survival_reserve!==0.2||ash.owner_living_small_share!==0.1||ash.cashout!==0)throw new Error("bad_membership_close_response");
     if(r.shares_are_candidate_not_final!==true)throw new Error("bad_membership_close_response");
@@ -45,7 +47,7 @@
   function renderMembershipClose(r){
     validateMembershipClose(r);
     var rows=r.checks.map(function(c){return "<li>"+esc(CHECK_ZH[c.name]||"未知核查")+" · 过</li>";}).join("");
-    return '<div class="membership-close"><h3>会员收尾总核</h3><p>记录 '+esc(r.record_date)+' · 套餐/文案/收入/进展/运营接线七面一判定 · 店主实际占平台净'+Math.round(r.owner_share_of_platform_net*1000)/10+'% · 实际份额运行'+Math.round(r.actual_shares_of_platform_net.running_costs*1000)/10+'%/开发'+Math.round(r.actual_shares_of_platform_net.development_token*1000)/10+'%/储备'+Math.round(r.actual_shares_of_platform_net.survival_reserve*1000)/10+'%/店主'+Math.round(r.actual_shares_of_platform_net.owner_living_small_share*1000)/10+'%/套现0%（候选非定版） · 待掌舵人定价/付费/部署 · 未部署, 价格待定</p><ul>'+rows+"</ul></div>";
+    return '<div class="membership-close"><h3>会员收尾总核</h3><p>记录 '+esc(r.record_date)+' · 套餐/文案/收入/进展/运营接线七面一判定 · 店主实际占平台净'+Math.round(r.owner_share_of_platform_net*1000)/10+'% · 实际份额运行'+Math.round(r.actual_shares_of_platform_net.running_costs*1000)/10+'%/开发'+Math.round(r.actual_shares_of_platform_net.development_token*1000)/10+'%/储备'+Math.round(r.actual_shares_of_platform_net.survival_reserve*1000)/10+'%/店主'+Math.round(r.actual_shares_of_platform_net.owner_living_small_share*1000)/10+'%/套现0%（双账店主上限20%，最小最后，候选非定版） · 待掌舵人定价/付费/部署 · 未部署, 价格待定</p><ul>'+rows+"</ul></div>";
   }
   async function callMembershipClose(fetchFn){
     var res=await fetchFn("/cockpit/api/call",{

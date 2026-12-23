@@ -430,6 +430,9 @@ export function evaluateCockpitCloseGrandAcceptance(
         JSON.stringify(poolOpsExhausted.admission_queue_summary.admission_capacity_after_ops_reset_limiting_legs) ===
           '["space"]' &&
         poolAllBlocked.admission_queue_summary.admission_capacity_after_ops_reset === 0 &&
+        poolExact.admission_queue_summary.admission_capacity_gain_after_ops_reset === 0 &&
+        poolOpsExhausted.admission_queue_summary.admission_capacity_gain_after_ops_reset === 23 &&
+        poolAllBlocked.admission_queue_summary.admission_capacity_gain_after_ops_reset === 0 &&
         poolAllBlocked.price === null,
     },
     {

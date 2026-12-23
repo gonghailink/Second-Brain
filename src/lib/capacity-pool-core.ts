@@ -108,6 +108,11 @@ export function meterCapacityPool(input: {
     admission_capacity_after_ops_reset_limiting_legs:
       capacityLegsAfterOpsReset
         .filter((l) => l.fits === admissionCapacityAfterOpsReset).map((l) => l.leg),
+    // Tomorrow count alone never said the gain over now (23
+    // tomorrow from 0 today vs from 23 today read the same):
+    // gain is exact difference, 0 when space/slots bind both.
+    admission_capacity_gain_after_ops_reset:
+      admissionCapacityAfterOpsReset - admissionCapacityNow,
     queued: admissionBlockers.length > 0,
     blocker_count: admissionBlockers.length,
     actions: queueActions,

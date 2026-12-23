@@ -93,7 +93,7 @@ describe("membership auto tier lifecycle dates", () => {
     expect(planAutoTier({ event: "renew", userId: "usr-abc123", currentTier: "medium", targetTier: "medium", paymentVerified: true, currentExpiresAt: "not-a-date", termMonths: 3 }).ok).toBe(false);
   });
   it("downgrade pending tier effective at current expiry", () => {
-    const r = planAutoTier({ event: "downgrade", userId: "usr-abc123", currentTier: "advanced", targetTier: "entry", currentExpiresAt: "2027-06-15T00:00:00.000Z" });
+    const r = planAutoTier({ event: "downgrade", userId: "usr-abc123", currentTier: "advanced", targetTier: "entry", currentExpiresAt: "2027-06-15T00:00:00.000Z", now: "2026-12-23T00:00:00.000Z" });
     expect(r.ok).toBe(true);
     if (!r.ok) return;
     expect(r.pending_tier).toBe("entry");
@@ -169,5 +169,20 @@ describe("membership auto tier renewal date strict", () => {
   it("upgrade never shrinks remaining paid term", () => {
     const r = planAutoTier({ event: "payment_succeeded", userId: "usr-abc123", currentTier: "medium", targetTier: "advanced", paymentVerified: true, currentExpiresAt: "2027-06-15T00:00:00.000Z", termMonths: 1, now: "2026-12-23T00:00:00.000Z" });
     expect(r.ok && r.new_expires_at).toBe("2027-06-15T00:00:00.000Z");
+  });
+});
+
+describe("membership auto tier renewal date strict completeness", () => {
+  it("dated expire/downgrade without now rejected (timing unverifiable)", () => {
+    expect(planAutoTier({ event: "expire", userId: "usr-abc123", currentTier: "medium", currentExpiresAt: "2027-06-15T00:00:00.000Z" }).ok).toBe(false);
+    expect(planAutoTier({ event: "downgrade", userId: "usr-abc123", currentTier: "advanced", targetTier: "entry", currentExpiresAt: "2026-06-15T00:00:00.000Z" }).ok).toBe(false);
+  });
+  it("upgrade with stale expiry alone (no now/term) rejected, not ignored", () => {
+    expect(planAutoTier({ event: "payment_succeeded", userId: "usr-abc123", currentTier: "medium", targetTier: "advanced", paymentVerified: true, currentExpiresAt: "2027-06-15T00:00:00.000Z" }).ok).toBe(false);
+  });
+  it("implausible years rejected; renewal output stays round-trippable", () => {
+    for (const bad of ["1999-06-15T00:00:00.000Z", "9999-12-31T00:00:00.000Z", "0027-06-15T00:00:00.000Z"]) {
+      expect(planAutoTier({ event: "renew", userId: "usr-abc123", currentTier: "medium", targetTier: "medium", paymentVerified: true, currentExpiresAt: bad, termMonths: 3, now: "2026-12-23T00:00:00.000Z" }).ok).toBe(false);
+    }
   });
 });

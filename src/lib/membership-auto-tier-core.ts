@@ -58,6 +58,10 @@ export function planAutoTier(input: {
     const [y, mo, da, h, mi, se] = m.slice(1, 7).map(Number);
     const days = new Date(Date.UTC(y, mo, 0)).getUTCDate();
     if (mo < 1 || mo > 12 || da < 1 || da > days || h > 23 || mi > 59 || se > 59) return null;
+    // Plausible membership window only: year 9999 + a term
+    // overflows to a 6-digit year our own parser rejects, and
+    // pre-2000 dates are never a live entitlement.
+    if (y < 2000 || y > 2100) return null;
     // Real timezone offsets cap at +/-14:00; JS Date happily
     // accepts +23:59, shifting expiry by almost a day.
     if (m[8] !== "Z") {
@@ -124,6 +128,10 @@ export function planAutoTier(input: {
       return { ok: false as const, reason: "unknown_tier" };
     if (ORDER.indexOf(input.targetTier) >= ORDER.indexOf(input.currentTier))
       return { ok: false as const, reason: "not_a_downgrade" };
+    // Dated downgrade without now cannot tell pending from
+    // already-past-expiry (backdated effective_at).
+    if (previous_expires_at !== null && now_at === null)
+      return { ok: false as const, reason: "incomplete_downgrade_dates" };
     next = input.targetTier;
     readonly = next === "free";
     lifecycle_action = "downgrade_at_term_end";
@@ -141,6 +149,10 @@ export function planAutoTier(input: {
       return { ok: false as const, reason: "not_an_upgrade" };
     if ((now_at === null) !== (term_months === null))
       return { ok: false as const, reason: "incomplete_upgrade_dates" };
+    // A stale expiry alone was silently ignored: the remaining
+    // paid term must be honoured against a dated upgrade.
+    if (previous_expires_at !== null && now_at === null)
+      return { ok: false as const, reason: "incomplete_upgrade_dates" };
     next = input.targetTier;
     lifecycle_action = "upgrade_on_payment";
     if (now_at && term_months) {
@@ -153,6 +165,10 @@ export function planAutoTier(input: {
   } else if (input.event === "refund" || input.event === "expire") {
     if (!isTier(input.currentTier) || input.currentTier === "free")
       return { ok: false as const, reason: "nothing_to_downgrade" };
+    // Dated expire without now cannot prove the term ended:
+    // never downgrade a possibly-still-paid user early.
+    if (input.event === "expire" && previous_expires_at && !now_at)
+      return { ok: false as const, reason: "incomplete_expire_dates" };
     if (input.event === "expire" && previous_expires_at && now_at && now_at < previous_expires_at)
       return { ok: false as const, reason: "not_yet_expired" };
     next = "free";

@@ -147,6 +147,21 @@ export function planAutoTier(input: {
   } else if (input.reminderDays !== undefined || input.graceDays !== undefined) {
     return { ok: false as const, reason: "unexpected_day_config" };
   }
+  // Order ref is the audit link to the money event: malformed
+  // refs (empty/padded/control/oversized/non-string) were echoed
+  // verbatim or silently nulled, and stray refs on non-money
+  // events read as if a payment backed them. JSON null is
+  // absence, same as the date fields. Refund keeps its linkage
+  // to the refunded order.
+  let order_ref: string | null = null;
+  if (input.orderRef !== undefined && input.orderRef !== null) {
+    if (input.event !== "payment_succeeded" && input.event !== "renew" && input.event !== "refund")
+      return { ok: false as const, reason: "unexpected_order_ref" };
+    if (typeof input.orderRef !== "string" || input.orderRef.length > 128 ||
+        !/^[A-Za-z0-9][A-Za-z0-9._:-]*$/.test(input.orderRef))
+      return { ok: false as const, reason: "invalid_order_ref" };
+    order_ref = input.orderRef;
+  }
   if (term_months !== null && input.event !== "renew" && input.event !== "payment_succeeded")
     return { ok: false as const, reason: "unexpected_term" };
   if (input.event === "register" && (previous_expires_at !== null || now_at !== null))
@@ -278,7 +293,7 @@ export function planAutoTier(input: {
     readonly,
     export_allowed: true,
     data_deleted: false,
-    order_ref: typeof input.orderRef === "string" ? input.orderRef : null,
+    order_ref,
     term_months,
     previous_expires_at,
     new_expires_at,

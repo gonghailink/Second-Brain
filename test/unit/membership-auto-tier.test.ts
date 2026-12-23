@@ -332,3 +332,32 @@ describe("membership auto tier upgrade reminder actual lead days", () => {
     expect(u.ok && u.reminder_days_from_now).toBeNull();
   });
 });
+
+describe("membership auto tier order ref shape", () => {
+  const pay = (orderRef: unknown) => planAutoTier({ event: "payment_succeeded", userId: "usr-abc123", currentTier: "free", targetTier: "entry", paymentVerified: true, orderRef });
+  it("rejects malformed order refs instead of echoing or nulling them", () => {
+    for (const bad of ["", " ord-1", "ord-1 ", "ord 1", "ord\n1", "ord\u00001", "x".repeat(129), 42, true, {}]) {
+      const r = pay(bad);
+      expect(r.ok).toBe(false);
+      if (!r.ok) expect(r.reason).toBe("invalid_order_ref");
+    }
+    const good = pay("ord_2026-12.23:1");
+    expect(good.ok && good.order_ref).toBe("ord_2026-12.23:1");
+    // JSON null is absence, same as the date fields.
+    const absent = pay(null);
+    expect(absent.ok && absent.order_ref).toBeNull();
+  });
+  it("rejects stray order refs on non-money events, keeps refund linkage", () => {
+    const reg = planAutoTier({ event: "register", userId: "usr-abc123", orderRef: "ord-1" });
+    expect(reg.ok).toBe(false);
+    if (!reg.ok) expect(reg.reason).toBe("unexpected_order_ref");
+    const exp = planAutoTier({ event: "expire", userId: "usr-abc123", currentTier: "entry", orderRef: "ord-1" });
+    expect(exp.ok).toBe(false);
+    if (!exp.ok) expect(exp.reason).toBe("unexpected_order_ref");
+    const down = planAutoTier({ event: "downgrade", userId: "usr-abc123", currentTier: "medium", targetTier: "entry", orderRef: "ord-1" });
+    expect(down.ok).toBe(false);
+    if (!down.ok) expect(down.reason).toBe("unexpected_order_ref");
+    const ref = planAutoTier({ event: "refund", userId: "usr-abc123", currentTier: "entry", orderRef: "ord-1" });
+    expect(ref.ok && ref.order_ref).toBe("ord-1");
+  });
+});

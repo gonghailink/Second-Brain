@@ -11,6 +11,7 @@ import type { UiBackends } from "./cockpit-ui-api-core";
 import { evaluateMothershipClose } from "./mothership-close-core";
 import { planCockpitMembershipFinalAcceptance } from "./cockpit-membership-final-acceptance-core";
 import { evaluateDeployTotalAcceptance } from "./deploy-total-acceptance-core";
+import { exactChecks, UPSTREAM_ORDERS_LAYER2 } from "./upstream-check-order-core";
 
 const PENDING = ["deployment", "final_price", "payment_opening", "call_opening"];
 
@@ -25,8 +26,8 @@ export function evaluateCockpitClosingStageAcceptance(
   const final = planCockpitMembershipFinalAcceptance(backends);
   const deploy = evaluateDeployTotalAcceptance(backends, input);
   const checks = [
-    { name: "mothership_close_pass", pass: mothership.close_pass && mothership.checks.every((c) => c.pass) },
-    { name: "cockpit_membership_final_aligned", pass: final.aligned && final.checks.every((c) => c.pass) },
+    { name: "mothership_close_pass", pass: mothership.close_pass && exactChecks(mothership.checks, "name", UPSTREAM_ORDERS_LAYER2.mothership_close) },
+    { name: "cockpit_membership_final_aligned", pass: final.aligned && exactChecks(final.checks, "name", UPSTREAM_ORDERS_LAYER2.cockpit_membership_final) },
     {
       // Deploy total honestly not ready pre-nod: total_ready and
       // post-deploy acceptance unclaimed, blockers listed.

@@ -12,6 +12,7 @@ import type { UiBackends } from "./cockpit-ui-api-core";
 import { evaluateCockpitClosingStageAcceptance } from "./cockpit-closing-stage-acceptance-core";
 import { evaluateMothershipFinalAcceptance } from "./mothership-final-acceptance-core";
 import { planPackageClose } from "./package-close-core";
+import { exactChecks, UPSTREAM_ORDERS_LAYER2 } from "./upstream-check-order-core";
 
 const PENDING = ["deployment", "final_price", "payment_opening", "call_opening"];
 const PACKAGE_PENDING = ["final_price", "payment_opening", "deployment"];
@@ -27,9 +28,9 @@ export function evaluateCockpitCloseTotalAcceptance(
   const mothership = evaluateMothershipFinalAcceptance(backends, input);
   const pkg = planPackageClose();
   const checks = [
-    { name: "closing_stage_pass", pass: stage.stage_pass && stage.checks.every((c) => c.pass) },
-    { name: "mothership_final_pass", pass: mothership.acceptance_pass && mothership.checks.every((c) => c.pass) },
-    { name: "package_close_aligned", pass: pkg.aligned && pkg.checks.every((c) => c.pass) },
+    { name: "closing_stage_pass", pass: stage.stage_pass && exactChecks(stage.checks, "name", UPSTREAM_ORDERS_LAYER2.closing_stage) },
+    { name: "mothership_final_pass", pass: mothership.acceptance_pass && exactChecks(mothership.checks, "name", UPSTREAM_ORDERS_LAYER2.mothership_final) },
+    { name: "package_close_aligned", pass: pkg.aligned && exactChecks(pkg.checks, "key", UPSTREAM_ORDERS_LAYER2.package_close) },
     {
       name: "pending_cross_face_consistent",
       pass:

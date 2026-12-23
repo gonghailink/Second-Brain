@@ -179,6 +179,10 @@ describe("all development acceptance 全部开发验收 (price=null)", () => {
     expect(()=>client.validateAllDevelopmentAcceptance({...r,direct_only_summary:{...r.direct_only_summary,agent_channel_share_of_recognized:0.4}})).toThrow();
     expect(()=>client.validateAllDevelopmentAcceptance({...r,direct_only_summary:{...r.direct_only_summary,platform_share_of_agent_pct:100}})).toThrow();
     expect(()=>client.validateAllDevelopmentAcceptance({...r,direct_only_summary:undefined})).toThrow();
+    const swapped={...r,direct_only_summary:{...r.direct_only_summary,books:r.direct_only_summary.books.map((x:any,i:number)=>i===0?{...x,development_units:x.survival_reserve_units,survival_reserve_units:x.development_units}:x)}};
+    expect(()=>client.validateAllDevelopmentAcceptance(swapped)).toThrow();
+    expect(rendered).toContain("开发30%");
+    expect(rendered).toContain("储备20%");
     const html = readFileSync("public/index.html", "utf8");
     expect(html).toContain('id="all-development-acceptance"');
     expect(html).toContain('src="js/all-development-acceptance.js" defer');

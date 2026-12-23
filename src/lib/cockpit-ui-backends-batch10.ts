@@ -29,6 +29,7 @@ import { planVanityPrestige } from "./vanity-prestige-core";
 import { planPackagePage } from "./package-page-core";
 import { planPackageDetails } from "./package-details-core";
 import { planAnnualTerm } from "./annual-term-core";
+import { planPackageRevenueAudit } from "./package-revenue-audit-core";
 import { planBillingPeriodLadder } from "./billing-period-ladder-core";
 import { planRenewalPriceLock } from "./renewal-price-lock-core";
 import { planPrepaidCashflow } from "./prepaid-cashflow-core";
@@ -956,6 +957,14 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
       // Annual term (掌舵人 2026-12-23: 年份先收未来钱, 套餐
       // 时效): pay 10 use 12 prepaid upfront, price locked in
       // term, renewal stacks. Read-only, price=null.
+      // Package revenue audit (搞好后不怕没钱发展了): cash =
+      // recognised + deferred + refunded, addon separate.
+      // Read-only, price=null.
+      package_revenue_audit: async (...args: unknown[]) => {
+        ctxOf(args);
+        return planPackageRevenueAudit();
+      },
+
       annual_term: async (...args: unknown[]) => {
         ctxOf(args);
         return planAnnualTerm();

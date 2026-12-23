@@ -107,19 +107,28 @@ export async function handleAdminRoutes(
     });
   }
 
+  // Firewall (registry: expensive-read brake): the team-management
+  // and review-action write faces below typed their bodies as
+  // strings but never checked — numeric id/name crashed `.trim()`
+  // 500, null/array bodies crashed on field access, a non-boolean
+  // `suspended` silently suspended. Shape/type checks first, bad
+  // params burn no paid read or brake (graph/review calibre).
   if (url.pathname === "/team/members" && request.method === "POST") {
     const auth = await requireAdmin(request, env);
     if (auth instanceof Response) return auth;
-    let body: { name?: string; email?: string; role?: string };
+    let body: { name?: unknown; email?: unknown; role?: string };
     try { body = await request.json(); } catch { return json({ ok: false, error: "Invalid JSON" }, 400); }
+    if (body === null || typeof body !== "object" || Array.isArray(body)) return json({ ok: false, error: "Invalid JSON" }, 400);
+    if (body.name !== undefined && typeof body.name !== "string") return json({ ok: false, error: "name must be a string" }, 400);
+    if (body.email !== undefined && body.email !== null && typeof body.email !== "string") return json({ ok: false, error: "email must be a string" }, 400);
     if (body.role !== undefined && body.role !== "admin" && body.role !== "member") {
       return json({ ok: false, error: 'role must be "admin" or "member"' }, 400);
     }
     if (!checkEntryWriteBrake(auth.userId)) return expensiveReadDenyResponse();
     try {
       const { member, token } = await createMember(env, {
-        name: body.name,
-        email: body.email,
+        name: body.name as string | undefined,
+        email: body.email as string | null | undefined,
         role: body.role as "admin" | "member" | undefined,
       });
       // Never the token or its hash: this trail is read by more people than the
@@ -146,20 +155,22 @@ export async function handleAdminRoutes(
   if (url.pathname === "/team/members/token" && request.method === "POST") {
     const auth = await requireAdmin(request, env);
     if (auth instanceof Response) return auth;
-    let body: { id?: string };
+    let body: { id?: unknown };
     try { body = await request.json(); } catch { return json({ ok: false, error: "Invalid JSON" }, 400); }
-    if (!body.id?.trim()) return json({ ok: false, error: "id is required" }, 400);
+    if (body === null || typeof body !== "object" || Array.isArray(body)) return json({ ok: false, error: "Invalid JSON" }, 400);
+    if (body.id !== undefined && typeof body.id !== "string") return json({ ok: false, error: "id must be a string" }, 400);
+    if (!(body.id as string | undefined)?.trim()) return json({ ok: false, error: "id is required" }, 400);
     if (!checkEntryWriteBrake(auth.userId)) return expensiveReadDenyResponse();
     try {
-      const token = await rotateMemberToken(env, body.id.trim());
+      const token = await rotateMemberToken(env, (body.id as string).trim());
       // Deliberately an empty payload: that the rotation happened, to whom and by
       // whom is the whole record. The new secret is not part of it.
       adminAuditEvent(env, ctx, {
         actorId: auth.userId,
-        targetUserId: body.id.trim(),
+        targetUserId: (body.id as string).trim(),
         event: "member_token_rotated",
       });
-      return json({ ok: true, id: body.id.trim(), token });
+      return json({ ok: true, id: (body.id as string).trim(), token });
     } catch (e) {
       if (e instanceof TeamAdminError) return json({ ok: false, error: e.message }, e.status);
       throw e;
@@ -169,21 +180,24 @@ export async function handleAdminRoutes(
   if (url.pathname === "/team/members/suspend" && request.method === "POST") {
     const auth = await requireAdmin(request, env);
     if (auth instanceof Response) return auth;
-    let body: { id?: string; suspended?: boolean };
+    let body: { id?: unknown; suspended?: unknown };
     try { body = await request.json(); } catch { return json({ ok: false, error: "Invalid JSON" }, 400); }
-    if (!body.id?.trim()) return json({ ok: false, error: "id is required" }, 400);
+    if (body === null || typeof body !== "object" || Array.isArray(body)) return json({ ok: false, error: "Invalid JSON" }, 400);
+    if (body.id !== undefined && typeof body.id !== "string") return json({ ok: false, error: "id must be a string" }, 400);
+    if (!(body.id as string | undefined)?.trim()) return json({ ok: false, error: "id is required" }, 400);
+    if (body.suspended !== undefined && typeof body.suspended !== "boolean") return json({ ok: false, error: "suspended must be a boolean" }, 400);
     if (!checkEntryWriteBrake(auth.userId)) return expensiveReadDenyResponse();
     try {
       const suspended = body.suspended !== false;
-      await setMemberSuspended(env, auth.userId, body.id.trim(), suspended);
+      await setMemberSuspended(env, auth.userId, (body.id as string).trim(), suspended);
       // Two event names rather than one with a boolean: an auditor scanning for
       // "who lost access" should not have to read a payload to find out.
       adminAuditEvent(env, ctx, {
         actorId: auth.userId,
-        targetUserId: body.id.trim(),
+        targetUserId: (body.id as string).trim(),
         event: suspended ? "member_suspended" : "member_unsuspended",
       });
-      return json({ ok: true, id: body.id.trim(), suspended });
+      return json({ ok: true, id: (body.id as string).trim(), suspended });
     } catch (e) {
       if (e instanceof TeamAdminError) return json({ ok: false, error: e.message }, e.status);
       throw e;
@@ -196,24 +210,26 @@ export async function handleAdminRoutes(
   if (url.pathname === "/team/members/default-share" && request.method === "POST") {
     const auth = await requireAdmin(request, env);
     if (auth instanceof Response) return auth;
-    let body: { id?: string; default?: string };
+    let body: { id?: unknown; default?: string };
     try { body = await request.json(); } catch { return json({ ok: false, error: "Invalid JSON" }, 400); }
-    if (!body.id?.trim()) return json({ ok: false, error: "id is required" }, 400);
+    if (body === null || typeof body !== "object" || Array.isArray(body)) return json({ ok: false, error: "Invalid JSON" }, 400);
+    if (body.id !== undefined && typeof body.id !== "string") return json({ ok: false, error: "id must be a string" }, 400);
+    if (!(body.id as string | undefined)?.trim()) return json({ ok: false, error: "id is required" }, 400);
     if (body.default !== "personal" && body.default !== "company" && body.default !== "inherit") {
       return json({ ok: false, error: 'default must be "personal", "company", or "inherit"' }, 400);
     }
     if (!checkEntryWriteBrake(auth.userId)) return expensiveReadDenyResponse();
     try {
-      await setMemberDefaultShare(env, body.id.trim(), body.default as "personal" | "company" | "inherit");
+      await setMemberDefaultShare(env, (body.id as string).trim(), body.default as "personal" | "company" | "inherit");
       // Where a member's future captures land is a visibility decision, so the
       // value set is the point of the record.
       adminAuditEvent(env, ctx, {
         actorId: auth.userId,
-        targetUserId: body.id.trim(),
+        targetUserId: (body.id as string).trim(),
         event: "member_default_share_set",
         payload: { default: body.default },
       });
-      return json({ ok: true, id: body.id.trim(), default: body.default });
+      return json({ ok: true, id: (body.id as string).trim(), default: body.default });
     } catch (e) {
       if (e instanceof TeamAdminError) return json({ ok: false, error: e.message }, e.status);
       throw e;
@@ -237,6 +253,7 @@ export async function handleAdminRoutes(
     if (auth instanceof Response) return auth;
     let body: { default?: string };
     try { body = await request.json(); } catch { return json({ ok: false, error: "Invalid JSON" }, 400); }
+    if (body === null || typeof body !== "object" || Array.isArray(body)) return json({ ok: false, error: "Invalid JSON" }, 400);
     if (body.default !== "personal" && body.default !== "company" && body.default !== "inherit") {
       return json({ ok: false, error: 'default must be "personal", "company", or "inherit"' }, 400);
     }
@@ -274,19 +291,21 @@ export async function handleAdminRoutes(
   if (url.pathname === "/team/members/remove" && request.method === "POST") {
     const auth = await requireAdmin(request, env);
     if (auth instanceof Response) return auth;
-    let body: { id?: string };
+    let body: { id?: unknown };
     try { body = await request.json(); } catch { return json({ ok: false, error: "Invalid JSON" }, 400); }
-    if (!body.id?.trim()) return json({ ok: false, error: "id is required" }, 400);
+    if (body === null || typeof body !== "object" || Array.isArray(body)) return json({ ok: false, error: "Invalid JSON" }, 400);
+    if (body.id !== undefined && typeof body.id !== "string") return json({ ok: false, error: "id must be a string" }, 400);
+    if (!(body.id as string | undefined)?.trim()) return json({ ok: false, error: "id is required" }, 400);
     if (!checkEntryWriteBrake(auth.userId)) return expensiveReadDenyResponse();
     try {
-      const result = await removeMember(env, auth.userId, body.id.trim());
+      const result = await removeMember(env, auth.userId, (body.id as string).trim());
       // History remains: nothing is audited or deleted from the index yet. The dashboard calls
       // again, and the nightly run resumes it if nobody does.
       // FX3 finding 7: keeps the 3.7 removedEntries/removedVectors fields on the 202 too, rather
       // than omitting them — both are genuinely 0 at this stage, since removeMember touches
       // neither D1 rows nor vectors until the history cleanup finishes and done flips true.
       if (!result.done) {
-        return json({ ok: true, done: false, id: body.id.trim(), remaining: result.remaining, removedEntries: 0, removedVectors: 0 }, 202);
+        return json({ ok: true, done: false, id: (body.id as string).trim(), remaining: result.remaining, removedEntries: 0, removedVectors: 0 }, 202);
       }
       // Audited before the Vectorize delete, not after: the D1 rows are already
       // gone by here, so a Vectorize failure must not also cost the record of the
@@ -295,7 +314,7 @@ export async function handleAdminRoutes(
       // reader needs.
       adminAuditEvent(env, ctx, {
         actorId: auth.userId,
-        targetUserId: body.id.trim(),
+        targetUserId: (body.id as string).trim(),
         event: "member_removed",
         payload: { removedEntries: result.removedEntries, removedVectors: result.vectorIds.length },
       });
@@ -320,7 +339,7 @@ export async function handleAdminRoutes(
           console.error("Vectorize deleteByIds failed during member removal (non-fatal):", e);
         }
       }
-      return json({ ok: true, done: true, id: body.id.trim(), removedEntries: result.removedEntries, removedVectors });
+      return json({ ok: true, done: true, id: (body.id as string).trim(), removedEntries: result.removedEntries, removedVectors });
     } catch (e) {
       if (e instanceof TeamAdminError) return json({ ok: false, error: e.message }, e.status);
       throw e;
@@ -413,11 +432,14 @@ export async function handleAdminRoutes(
   if (url.pathname === "/team/workspaces/rename" && request.method === "POST") {
     const auth = await requireAdmin(request, env);
     if (auth instanceof Response) return auth;
-    let body: { id?: string; name?: string };
+    let body: { id?: unknown; name?: unknown };
     try { body = await request.json(); } catch { return json({ ok: false, error: "Invalid JSON" }, 400); }
+    if (body === null || typeof body !== "object" || Array.isArray(body)) return json({ ok: false, error: "Invalid JSON" }, 400);
+    if (body.id !== undefined && typeof body.id !== "string") return json({ ok: false, error: "id must be a string" }, 400);
+    if (body.name !== undefined && typeof body.name !== "string") return json({ ok: false, error: "name must be a string" }, 400);
     // Defaults to the caller's primary team so a single-team brain, every brain
     // today, need not know its own workspace id to name itself.
-    const id = body.id?.trim() || primaryCompanyWorkspaceId(auth);
+    const id = (body.id as string | undefined)?.trim() || primaryCompanyWorkspaceId(auth);
     // An admin of one company cannot rename another's: the id has to be a team
     // this caller is actually in.
     if (!id || !auth.companyWorkspaceIds.includes(id)) {
@@ -425,7 +447,7 @@ export async function handleAdminRoutes(
     }
     if (!checkEntryWriteBrake(auth.userId)) return expensiveReadDenyResponse();
     try {
-      const name = await renameTeamWorkspace(env, id, body.name ?? "");
+      const name = await renameTeamWorkspace(env, id, (body.name as string | undefined) ?? "");
       // The only administration event whose subject is a workspace rather than a
       // member, so target_user_id stays empty and workspace_id carries the team.
       adminAuditEvent(env, ctx, {
@@ -446,15 +468,19 @@ export async function handleAdminRoutes(
   if (url.pathname === "/team/profile" && request.method === "POST") {
     const auth = await requireIdentity(request, env);
     if (auth instanceof Response) return auth;
-    let body: { id?: string; name?: string; email?: string | null };
+    let body: { id?: unknown; name?: unknown; email?: unknown };
     try { body = await request.json(); } catch { return json({ ok: false, error: "Invalid JSON" }, 400); }
-    const targetId = body.id?.trim() || auth.userId;
+    if (body === null || typeof body !== "object" || Array.isArray(body)) return json({ ok: false, error: "Invalid JSON" }, 400);
+    if (body.id !== undefined && typeof body.id !== "string") return json({ ok: false, error: "id must be a string" }, 400);
+    if (body.name !== undefined && typeof body.name !== "string") return json({ ok: false, error: "name must be a string" }, 400);
+    if (body.email !== undefined && body.email !== null && typeof body.email !== "string") return json({ ok: false, error: "email must be a string" }, 400);
+    const targetId = (body.id as string | undefined)?.trim() || auth.userId;
     if (targetId !== auth.userId && auth.role !== "admin") {
       return json({ ok: false, error: "Forbidden" }, 403);
     }
     if (!checkEntryWriteBrake(auth.userId)) return expensiveReadDenyResponse();
     try {
-      await setMemberProfile(env, targetId, { name: body.name, email: body.email });
+      await setMemberProfile(env, targetId, { name: body.name as string | undefined, email: body.email as string | null | undefined });
       // `self` separates a member renaming themselves, routine, and the common
       // case, from an admin renaming someone else, which is administration.
       // The new name and email are omitted: they are member-supplied content.
@@ -1297,9 +1323,11 @@ export async function handleAdminRoutes(
     const auth = await requireIdentity(request, env);
     if (auth instanceof Response) return auth;
 
-    let body: { id?: string };
+    let body: { id?: unknown };
     try { body = await request.json(); } catch { return json({ ok: false, error: "Invalid JSON" }, 400); }
-    if (!body.id?.trim()) return json({ ok: false, error: "id is required" }, 400);
+    if (body === null || typeof body !== "object" || Array.isArray(body)) return json({ ok: false, error: "Invalid JSON" }, 400);
+    if (body.id !== undefined && typeof body.id !== "string") return json({ ok: false, error: "id must be a string" }, 400);
+    if (!(body.id as string | undefined)?.trim()) return json({ ok: false, error: "id is required" }, 400);
 
     // Firewall (registry: expensive-read brake): review-action
     // writes (snapshot + update + prune batch plus audit row) were
@@ -1308,7 +1336,7 @@ export async function handleAdminRoutes(
     // do not burn allowance.
     if (!checkEntryWriteBrake(auth.userId)) return expensiveReadDenyResponse();
 
-    const result = await resolveEntryAction(env, ctx, auth, body.id.trim(), "still_true", undefined, { actorId: auth.userId, channel: "rest" });
+    const result = await resolveEntryAction(env, ctx, auth, (body.id as string).trim(), "still_true", undefined, { actorId: auth.userId, channel: "rest" });
     if (!result.ok) return json({ ok: false, error: result.error }, result.status);
     return json({ ok: true, id: result.id });
   }
@@ -1389,9 +1417,11 @@ export async function handleAdminRoutes(
     const auth = await requireIdentity(request, env);
     if (auth instanceof Response) return auth;
 
-    let body: { id?: string; action?: string };
+    let body: { id?: unknown; action?: string };
     try { body = await request.json(); } catch { return json({ ok: false, error: "Invalid JSON" }, 400); }
-    if (!body.id?.trim()) return json({ ok: false, error: "id is required" }, 400);
+    if (body === null || typeof body !== "object" || Array.isArray(body)) return json({ ok: false, error: "Invalid JSON" }, 400);
+    if (body.id !== undefined && typeof body.id !== "string") return json({ ok: false, error: "id must be a string" }, 400);
+    if (!(body.id as string | undefined)?.trim()) return json({ ok: false, error: "id is required" }, 400);
     if (body.action !== "done" && body.action !== "not-task") {
       return json({ ok: false, error: `action must be "done" or "not-task"` }, 400);
     }
@@ -1403,7 +1433,7 @@ export async function handleAdminRoutes(
     // do not burn allowance.
     if (!checkEntryWriteBrake(auth.userId)) return expensiveReadDenyResponse();
 
-    const result = await resolveEntryAction(env, ctx, auth, body.id.trim(), body.action === "done" ? "done" : "not_a_task", undefined, { actorId: auth.userId, channel: "rest" });
+    const result = await resolveEntryAction(env, ctx, auth, (body.id as string).trim(), body.action === "done" ? "done" : "not_a_task", undefined, { actorId: auth.userId, channel: "rest" });
     if (!result.ok) return json({ ok: false, error: result.error }, result.status);
     return json({ ok: true, id: result.id, action: body.action });
   }
@@ -1494,10 +1524,13 @@ export async function handleAdminRoutes(
     const auth = await requireIdentity(request, env);
     if (auth instanceof Response) return auth;
 
-    let body: { id?: string; until?: string };
+    let body: { id?: unknown; until?: unknown };
     try { body = await request.json(); } catch { return json({ ok: false, error: "Invalid JSON" }, 400); }
-    if (!body.id?.trim()) return json({ ok: false, error: "id is required" }, 400);
-    if (!body.until?.trim()) return json({ ok: false, error: "until is required" }, 400);
+    if (body === null || typeof body !== "object" || Array.isArray(body)) return json({ ok: false, error: "Invalid JSON" }, 400);
+    if (body.id !== undefined && typeof body.id !== "string") return json({ ok: false, error: "id must be a string" }, 400);
+    if (!(body.id as string | undefined)?.trim()) return json({ ok: false, error: "id is required" }, 400);
+    if (body.until !== undefined && typeof body.until !== "string") return json({ ok: false, error: "until must be a string" }, 400);
+    if (!(body.until as string | undefined)?.trim()) return json({ ok: false, error: "until is required" }, 400);
 
     // Firewall (registry: expensive-read brake): review-action
     // writes (snapshot + update + prune batch plus audit row) were
@@ -1506,7 +1539,7 @@ export async function handleAdminRoutes(
     // do not burn allowance.
     if (!checkEntryWriteBrake(auth.userId)) return expensiveReadDenyResponse();
 
-    const result = await resolveEntryAction(env, ctx, auth, body.id.trim(), "snooze", body.until, { actorId: auth.userId, channel: "rest" });
+    const result = await resolveEntryAction(env, ctx, auth, (body.id as string).trim(), "snooze", body.until as string, { actorId: auth.userId, channel: "rest" });
     if (!result.ok) return json({ ok: false, error: result.error }, result.status);
     return json({ ok: true, id: result.id, when_at: result.when_at });
   }
@@ -1522,9 +1555,11 @@ export async function handleAdminRoutes(
     const auth = await requireIdentity(request, env);
     if (auth instanceof Response) return auth;
 
-    let body: { id?: string };
+    let body: { id?: unknown };
     try { body = await request.json(); } catch { return json({ ok: false, error: "Invalid JSON" }, 400); }
-    if (!body.id?.trim()) return json({ ok: false, error: "id is required" }, 400);
+    if (body === null || typeof body !== "object" || Array.isArray(body)) return json({ ok: false, error: "Invalid JSON" }, 400);
+    if (body.id !== undefined && typeof body.id !== "string") return json({ ok: false, error: "id must be a string" }, 400);
+    if (!(body.id as string | undefined)?.trim()) return json({ ok: false, error: "id is required" }, 400);
 
     // Firewall (registry: expensive-read brake): review-action
     // writes (snapshot + update + prune batch plus audit row) were
@@ -1533,7 +1568,7 @@ export async function handleAdminRoutes(
     // do not burn allowance.
     if (!checkEntryWriteBrake(auth.userId)) return expensiveReadDenyResponse();
 
-    const result = await resolveEntryAction(env, ctx, auth, body.id.trim(), "clear_date", undefined, { actorId: auth.userId, channel: "rest" });
+    const result = await resolveEntryAction(env, ctx, auth, (body.id as string).trim(), "clear_date", undefined, { actorId: auth.userId, channel: "rest" });
     if (!result.ok) return json({ ok: false, error: result.error }, result.status);
     return json({ ok: true, id: result.id });
   }
@@ -1598,8 +1633,10 @@ export async function handleAdminRoutes(
     const auth = await requireIdentity(request, env);
     if (auth instanceof Response) return auth;
 
-    let body: { id?: string; ids?: unknown; action?: string };
+    let body: { id?: unknown; ids?: unknown; action?: string };
     try { body = await request.json(); } catch { return json({ ok: false, error: "Invalid JSON" }, 400); }
+    if (body === null || typeof body !== "object" || Array.isArray(body)) return json({ ok: false, error: "Invalid JSON" }, 400);
+    if (body.id !== undefined && typeof body.id !== "string") return json({ ok: false, error: "id must be a string" }, 400);
 
     const action = body.action;
     if (action !== "confirm" && action !== "dismiss") {
@@ -1613,7 +1650,7 @@ export async function handleAdminRoutes(
     const scope = scopeWhere(auth);
     const bulkLimit = D1_MAX_BOUND_PARAMS - scope.bindings.length;
 
-    const single = body.id?.trim();
+    const single = (body.id as string | undefined)?.trim();
     let ids: string[];
     if (body.ids !== undefined) {
       if (!Array.isArray(body.ids) || body.ids.some(i => typeof i !== "string")) {

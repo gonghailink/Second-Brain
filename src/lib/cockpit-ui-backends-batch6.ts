@@ -7,8 +7,10 @@
 // leaves here. Backup readback verifies D1 metadata only — the R2
 // cold package is not bound into the UI, so r2_package_verified
 // stays honestly false; keep2 deletion remains reserved (503).
-// Collab poll/status are metadata faces; posting stays 503 until
-// the realtime layer lands (production still 2-min polling).
+// Collab write face is real: create_channel/join/post append
+// insert-only admin_events ledger rows (collab_*), poll reads back
+// messages only for channels the session created or joined.
+// Production is still 2-min polling, never claimed realtime.
 import type { Env } from "../env";
 import type { CockpitSession } from "./cockpit-gate-core";
 import type { UiBackends } from "./cockpit-ui-api-core";
@@ -29,6 +31,52 @@ function clampLimit(v: unknown, def: number, max: number): number {
 
 export function buildCockpitBackendsBatch6(env: Env): UiBackends {
   const db = env.DB;
+
+  async function collabAppend(
+    session: CockpitSession,
+    event: string,
+    payload: Record<string, unknown>,
+  ) {
+    const eventId = crypto.randomUUID();
+    await db
+      .prepare(
+        `INSERT INTO admin_events
+           (id, actor_id, target_user_id, workspace_id, event, payload, created_at)
+         VALUES (?, ?, '', '', ?, ?, ?)`,
+      )
+      .bind(eventId, session.userId, event, JSON.stringify(payload), Date.now())
+      .run();
+    return eventId;
+  }
+  async function collabChannelExists(channelId: string): Promise<boolean> {
+    const row = await db
+      .prepare(
+        `SELECT id FROM admin_events
+          WHERE event = 'collab_channel_created'
+            AND json_extract(payload, '$.channel_id') = ?
+          LIMIT 1`,
+      )
+      .bind(channelId)
+      .first<{ id: string }>();
+    return row !== null && row !== undefined;
+  }
+  async function collabIsMember(
+    userId: string,
+    channelId: string,
+  ): Promise<boolean> {
+    const row = await db
+      .prepare(
+        `SELECT id FROM admin_events
+          WHERE event IN ('collab_channel_created', 'collab_channel_joined')
+            AND actor_id = ?
+            AND json_extract(payload, '$.channel_id') = ?
+          LIMIT 1`,
+      )
+      .bind(userId, channelId)
+      .first<{ id: string }>();
+    return row !== null && row !== undefined;
+  }
+  const CHANNEL_ID = /^ch-[A-Za-z0-9_-]{4,60}$/;
   return {
     // Backup readback face: per-workspace entry/version metadata from
     // real D1 rows. This proves the source data is readable for a
@@ -154,14 +202,113 @@ export function buildCockpitBackendsBatch6(env: Env): UiBackends {
             event: string;
             created_at: number;
           }>();
+        const msg = await db
+          .prepare(
+            `SELECT id, actor_id, payload, created_at FROM admin_events
+              WHERE event = 'collab_message_posted'
+                AND created_at > ?
+                AND json_extract(payload, '$.channel_id') IN (
+                  SELECT json_extract(payload, '$.channel_id')
+                    FROM admin_events
+                   WHERE event IN ('collab_channel_created', 'collab_channel_joined')
+                     AND actor_id = ?)
+              ORDER BY created_at ASC, rowid ASC
+              LIMIT ?`,
+          )
+          .bind(since, session.userId, limit)
+          .all<{
+            id: string;
+            actor_id: string;
+            payload: string;
+            created_at: number;
+          }>();
+        const messages = msg.results.flatMap((r) => {
+          try {
+            const d = JSON.parse(r.payload) as {
+              channel_id?: unknown;
+              body?: unknown;
+            };
+            if (typeof d.channel_id !== "string" || typeof d.body !== "string")
+              return [];
+            return [
+              {
+                id: r.id,
+                channel_id: d.channel_id,
+                author_id: r.actor_id,
+                body: d.body,
+                created_at: r.created_at,
+              },
+            ];
+          } catch {
+            return [];
+          }
+        });
         return {
           events: results,
+          messages,
           cursor:
             results.length > 0
               ? results[results.length - 1].created_at
               : since,
           limit,
+          realtime: false,
+          poll_interval: "2min_ledger",
           scope: "session_workspaces",
+        };
+      },
+      create_channel: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const name = typeof args[0] === "string" ? args[0].trim() : "";
+        if (!name || name.length > 80)
+          return { ok: false, reason: "频道名须1到80字" };
+        const channelId = "ch-" + crypto.randomUUID().slice(0, 12);
+        const eventId = await collabAppend(session, "collab_channel_created", {
+          channel_id: channelId,
+          name,
+          creator: session.userId,
+        });
+        return {
+          ok: true,
+          channel_id: channelId,
+          name,
+          event_id: eventId,
+          realtime: false,
+          price: null,
+        };
+      },
+      join: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const channelId = typeof args[0] === "string" ? args[0].trim() : "";
+        if (!CHANNEL_ID.test(channelId) || !(await collabChannelExists(channelId)))
+          return { ok: false, reason: "频道不存在" };
+        if (await collabIsMember(session.userId, channelId))
+          return { ok: true, channel_id: channelId, already_member: true, price: null };
+        const eventId = await collabAppend(session, "collab_channel_joined", {
+          channel_id: channelId,
+        });
+        return { ok: true, channel_id: channelId, event_id: eventId, price: null };
+      },
+      post: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const channelId = typeof args[0] === "string" ? args[0].trim() : "";
+        const body = typeof args[1] === "string" ? args[1].trim() : "";
+        if (!CHANNEL_ID.test(channelId))
+          return { ok: false, reason: "频道不存在" };
+        if (!body || body.length > 2000)
+          return { ok: false, reason: "消息须1到2000字" };
+        if (!(await collabIsMember(session.userId, channelId)))
+          return { ok: false, reason: "先加入频道才能发帖" };
+        const eventId = await collabAppend(session, "collab_message_posted", {
+          channel_id: channelId,
+          body,
+        });
+        return {
+          ok: true,
+          channel_id: channelId,
+          event_id: eventId,
+          realtime: false,
+          poll_interval: "2min_ledger",
+          price: null,
         };
       },
     },

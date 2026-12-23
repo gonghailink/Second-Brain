@@ -93,9 +93,15 @@
       esc(latest) + " · 2分钟轮询 · 非实时</span></div>";
   }
   function renderPoll(r) {
+    var msgs = Array.isArray(r.messages) ? r.messages : [];
+    var head = msgs.map(function (m) {
+      return '<div class="row"><span>' + esc(m.body) +
+        '</span><span class="digest-note">' + esc(m.author_id) + " · " +
+        esc(new Date(m.created_at).toLocaleString("zh-CN")) + "</span></div>";
+    }).join("");
     if (!r.events.length)
-      return '<div class="row"><span>暂无协同事件</span></div>';
-    return r.events.map(function (e) {
+      return head || '<div class="row"><span>暂无协同事件</span></div>';
+    return head + r.events.map(function (e) {
       return '<div class="row"><span>' + esc(e.event) +
         '</span><span class="digest-note">' + esc(e.actor_id) + " · " +
         esc(new Date(e.created_at).toLocaleString("zh-CN")) + "</span></div>";
@@ -105,6 +111,11 @@
     el.innerHTML =
       '<button type="button" id="cockpit-collab-status">协同状态</button> ' +
       '<button type="button" id="cockpit-collab-poll">最近事件</button>' +
+      '<div><input id="cockpit-collab-channel" placeholder="频道号（新建后自动填）" />' +
+      '<button type="button" id="cockpit-collab-create">新建频道</button>' +
+      '<button type="button" id="cockpit-collab-join">加入</button></div>' +
+      '<div><input id="cockpit-collab-body" placeholder="写一条协同消息" />' +
+      '<button type="button" id="cockpit-collab-post">发送</button></div>' +
       '<div id="cockpit-collab-result"></div>';
     var out = el.querySelector("#cockpit-collab-result");
     function show(promise, render) {
@@ -123,6 +134,28 @@
     });
     el.querySelector("#cockpit-collab-poll").addEventListener("click", function () {
       show(callPoll(fetchFn || fetch, 0, 50), renderPoll);
+    });
+    var channelEl = el.querySelector("#cockpit-collab-channel");
+    var bodyEl = el.querySelector("#cockpit-collab-body");
+    function note(text) {
+      out.innerHTML = '<div class="row"><span>' + esc(text) + "</span></div>";
+    }
+    el.querySelector("#cockpit-collab-create").addEventListener("click", function () {
+      call(fetchFn || fetch, "create_channel", ["驾驶舱协同"]).then(function (r) {
+        if (channelEl) channelEl.value = r.channel_id;
+        note("频道已建：" + r.channel_id);
+      }).catch(function (e) { if (msgEl) msgEl.textContent = zhError(e); });
+    });
+    el.querySelector("#cockpit-collab-join").addEventListener("click", function () {
+      call(fetchFn || fetch, "join", [channelEl ? channelEl.value : ""]).then(function () {
+        note("已加入频道");
+      }).catch(function (e) { if (msgEl) msgEl.textContent = zhError(e); });
+    });
+    el.querySelector("#cockpit-collab-post").addEventListener("click", function () {
+      call(fetchFn || fetch, "post", [channelEl ? channelEl.value : "", bodyEl ? bodyEl.value : ""]).then(function () {
+        if (bodyEl) bodyEl.value = "";
+        show(callPoll(fetchFn || fetch, 0, 50), renderPoll);
+      }).catch(function (e) { if (msgEl) msgEl.textContent = zhError(e); });
     });
     return el;
   }

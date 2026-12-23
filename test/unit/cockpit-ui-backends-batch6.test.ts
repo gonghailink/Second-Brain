@@ -106,3 +106,55 @@ describe("cockpit UI backends batch6 (UI注入五续)", () => {
     expect(calls).toHaveLength(0);
   });
 });
+
+describe("collab-chat write face (post/create/join ledger)", () => {
+  it("create_channel, join, post, poll messages round-trip scoped", async () => {
+    const rows: any[] = [];
+    const DB = {
+      prepare(sql: string) {
+        let binds: unknown[] = [];
+        return {
+          bind(...b: unknown[]) { binds = b; return this; },
+          async run() {
+            rows.push({ id: binds[0], actor_id: binds[1], event: binds[2], payload: binds[3], created_at: binds[4] });
+            return { success: true };
+          },
+          async first() {
+            if (sql.includes("collab_channel_created") && sql.includes("LIMIT 1") && !sql.includes("actor_id = ?")) {
+              return rows.find((r) => r.event === "collab_channel_created" && JSON.parse(r.payload).channel_id === binds[0]) ?? null;
+            }
+            if (sql.includes("actor_id = ?")) {
+              return rows.find((r) => ["collab_channel_created", "collab_channel_joined"].includes(r.event) && r.actor_id === binds[0] && JSON.parse(r.payload).channel_id === binds[1]) ?? null;
+            }
+            return { members: 2, workspaces: 1, latest_at: Date.now() };
+          },
+          async all() {
+            if (sql.includes("collab_message_posted")) {
+              const mine = new Set(rows.filter((r) => ["collab_channel_created", "collab_channel_joined"].includes(r.event) && r.actor_id === binds[1]).map((r) => JSON.parse(r.payload).channel_id));
+              return { results: rows.filter((r) => r.event === "collab_message_posted" && r.created_at > (binds[0] as number) && mine.has(JSON.parse(r.payload).channel_id)) };
+            }
+            return { results: [] };
+          },
+        };
+      },
+    };
+    const b = buildCockpitBackendsBatch6({ DB } as never);
+    const c = b["collab-chat"]!;
+    const created = (await c.create_channel("团队协同", { session: member })) as any;
+    expect(created.ok).toBe(true);
+    const ch = created.channel_id as string;
+    expect(ch).toMatch(/^ch-/);
+    // outsider cannot post
+    const outsider = { userId: "usr-out", role: "member" as const, exp: 1_900_000_000 };
+    expect(((await c.post(ch, "hi", { session: outsider })) as any).ok).toBe(false);
+    expect(((await c.join(ch, { session: outsider })) as any).ok).toBe(true);
+    expect(((await c.post(ch, "你好", { session: outsider })) as any).ok).toBe(true);
+    expect(((await c.post(ch, "  ", { session: member })) as any).ok).toBe(false);
+    expect(((await c.join("ch-nope", { session: member })) as any).ok).toBe(false);
+    const polled = (await c.poll(0, 50, { session: member })) as any;
+    expect(polled.messages).toHaveLength(1);
+    expect(polled.messages[0].body).toBe("你好");
+    expect(polled.messages[0].author_id).toBe("usr-out");
+    expect(polled.realtime).toBe(false);
+  });
+});

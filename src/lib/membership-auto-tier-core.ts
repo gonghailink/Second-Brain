@@ -242,7 +242,10 @@ export function planAutoTier(input: {
       return { ok: false as const, reason: "incomplete_renewal_dates" };
     // Dated renewal without now cannot tell lapsed from active:
     // extending a stale expiry can leave a payer still expired.
-    if (previous_expires_at !== null && now_at === null)
+    // Now alone is the same half pair reversed: silently ignored,
+    // no new expiry derived. The pricing wrapper already rejects
+    // half pairs; direct core consumers must fail closed too.
+    if ((previous_expires_at !== null) !== (now_at !== null))
       return { ok: false as const, reason: "incomplete_renewal_dates" };
     next = input.currentTier;
     lifecycle_action = "renew_extend";
@@ -266,8 +269,9 @@ export function planAutoTier(input: {
     if (ORDER.indexOf(input.targetTier) >= ORDER.indexOf(input.currentTier))
       return { ok: false as const, reason: "not_a_downgrade" };
     // Dated downgrade without now cannot tell pending from
-    // already-past-expiry (backdated effective_at).
-    if (previous_expires_at !== null && now_at === null)
+    // already-past-expiry (backdated effective_at); now alone
+    // cannot schedule the effective date either.
+    if ((previous_expires_at !== null) !== (now_at !== null))
       return { ok: false as const, reason: "incomplete_downgrade_dates" };
     next = input.targetTier;
     readonly = next === "free";
@@ -323,9 +327,17 @@ export function planAutoTier(input: {
     if (!isTier(input.currentTier) || input.currentTier === "free")
       return { ok: false as const, reason: "nothing_to_downgrade" };
     // Dated expire without now cannot prove the term ended:
-    // never downgrade a possibly-still-paid user early.
-    if (input.event === "expire" && previous_expires_at && !now_at)
+    // never downgrade a possibly-still-paid user early. Now
+    // alone proves nothing about the old expiry either.
+    if (input.event === "expire" &&
+        (previous_expires_at !== null) !== (now_at !== null))
       return { ok: false as const, reason: "incomplete_expire_dates" };
+    // Refund is immediate, but half a date pair proves nothing
+    // about the term being refunded — same fail-closed rule
+    // the pricing wrapper applies; complete pair or none passes.
+    if (input.event === "refund" &&
+        (previous_expires_at !== null) !== (now_at !== null))
+      return { ok: false as const, reason: "incomplete_refund_dates" };
     if (input.event === "expire" && previous_expires_at && now_at && now_at < previous_expires_at)
       return { ok: false as const, reason: "not_yet_expired" };
     next = "free";

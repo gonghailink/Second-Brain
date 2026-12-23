@@ -229,3 +229,27 @@ describe("membership auto tier renewal date output derived", () => {
     expect(g.ok && g.renewal_paid_at).toBeNull();
   });
 });
+
+describe("membership auto tier renewal reminder grace output", () => {
+  it("dated renewal derives reminder and grace dates, configurable days", () => {
+    const r = planAutoTier({ event: "renew", userId: "usr-abc123", currentTier: "medium", targetTier: "medium", paymentVerified: true, currentExpiresAt: "2027-01-31T00:00:00.000Z", termMonths: 1, now: "2026-12-23T00:00:00.000Z" });
+    expect(r.ok).toBe(true); if (!r.ok) return;
+    expect(r.new_expires_at).toBe("2027-02-28T00:00:00.000Z");
+    expect(r.expiry_reminder_at).toBe("2027-02-21T00:00:00.000Z");
+    expect(r.grace_ends_at).toBe("2027-03-07T00:00:00.000Z");
+    expect(r.summary_zh).toContain("2027-02-28");
+    const c = planAutoTier({ event: "renew", userId: "usr-abc123", currentTier: "medium", targetTier: "medium", paymentVerified: true, currentExpiresAt: "2027-01-31T00:00:00.000Z", termMonths: 1, now: "2026-12-23T00:00:00.000Z", reminderDays: 3, graceDays: 14 });
+    expect(c.ok && c.expiry_reminder_at).toBe("2027-02-25T00:00:00.000Z");
+    expect(c.ok && c.grace_ends_at).toBe("2027-03-14T00:00:00.000Z");
+  });
+  it("undated/non-renew honest nulls; invalid day config fails closed", () => {
+    const u = planAutoTier({ event: "renew", userId: "usr-abc123", currentTier: "medium", targetTier: "medium", paymentVerified: true });
+    expect(u.ok && u.expiry_reminder_at).toBeNull();
+    expect(u.ok && u.grace_ends_at).toBeNull();
+    const g = planAutoTier({ event: "register", userId: "usr-abc123" });
+    expect(g.ok && g.expiry_reminder_at).toBeNull();
+    expect(planAutoTier({ event: "renew", userId: "usr-abc123", currentTier: "medium", targetTier: "medium", paymentVerified: true, reminderDays: -1 }).ok).toBe(false);
+    expect(planAutoTier({ event: "renew", userId: "usr-abc123", currentTier: "medium", targetTier: "medium", paymentVerified: true, graceDays: 1.5 }).ok).toBe(false);
+    expect(planAutoTier({ event: "register", userId: "usr-abc123", reminderDays: 3 }).ok).toBe(false);
+  });
+});

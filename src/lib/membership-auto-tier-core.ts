@@ -30,6 +30,8 @@ export function planAutoTier(input: {
   currentExpiresAt?: unknown;
   termMonths?: unknown;
   now?: unknown;
+  reminderDays?: unknown;
+  graceDays?: unknown;
 }) {
   const isTier = (v: unknown): v is PackageFourTierName =>
     typeof v === "string" && (ORDER as string[]).includes(v);
@@ -57,6 +59,13 @@ export function planAutoTier(input: {
   let renewal_extension_days: number | null = null;
   let expiry_days_from_now: number | null = null;
   let lapsed_days: number | null = null;
+  // Reminder/grace dates derived from new expiry so callers
+  // never recompute; day counts configurable (defaults only,
+  // never hardcoded policy), invalid config fails closed.
+  let expiry_reminder_at: string | null = null;
+  let grace_ends_at: string | null = null;
+  let reminder_days: number | null = null;
+  let grace_days: number | null = null;
   const wholeDays = (a: string, b: string) =>
     Math.floor((new Date(b).getTime() - new Date(a).getTime()) / 86400000);
   const parseIso = (v: unknown): Date | null => {
@@ -106,6 +115,17 @@ export function planAutoTier(input: {
   }
   // Term only belongs to renew/upgrade; stray term/dates on
   // other events were silently echoed as if they applied.
+  const dayConfig = (v: unknown, dflt: number): number | null =>
+    v === undefined ? dflt
+    : typeof v === "number" && Number.isSafeInteger(v) && v >= 0 && v <= 90 ? v : null;
+  if (input.event === "renew") {
+    reminder_days = dayConfig(input.reminderDays, 7);
+    grace_days = dayConfig(input.graceDays, 7);
+    if (reminder_days === null || grace_days === null)
+      return { ok: false as const, reason: "invalid_day_config" };
+  } else if (input.reminderDays !== undefined || input.graceDays !== undefined) {
+    return { ok: false as const, reason: "unexpected_day_config" };
+  }
   if (term_months !== null && input.event !== "renew" && input.event !== "payment_succeeded")
     return { ok: false as const, reason: "unexpected_term" };
   if (input.event === "register" && (previous_expires_at !== null || now_at !== null))
@@ -140,6 +160,10 @@ export function planAutoTier(input: {
       renewal_extension_days = wholeDays(renewal_base_at!, new_expires_at);
       expiry_days_from_now = wholeDays(now_at!, new_expires_at);
       lapsed_days = was_lapsed ? wholeDays(previous_expires_at, now_at!) : 0;
+      const shiftDays = (iso: string, days: number) =>
+        new Date(new Date(iso).getTime() + days * 86400000).toISOString();
+      expiry_reminder_at = shiftDays(new_expires_at, -reminder_days!);
+      grace_ends_at = shiftDays(new_expires_at, grace_days!);
     }
   } else if (input.event === "downgrade") {
     // Paid downgrade takes effect at term end (already-paid
@@ -200,7 +224,8 @@ export function planAutoTier(input: {
 
   // Derived expiry must stay inside the plausible window our
   // own parser accepts (2100-06 + 12mo = 2101 was unparseable).
-  if (new_expires_at !== null && !parseIso(new_expires_at))
+  if ((new_expires_at !== null && !parseIso(new_expires_at)) ||
+      (grace_ends_at !== null && !parseIso(grace_ends_at)))
     return { ok: false as const, reason: "expiry_overflow" };
   const face = tierFace(next);
   const repo = planRepoProvision({
@@ -239,6 +264,13 @@ export function planAutoTier(input: {
     renewal_extension_days,
     expiry_days_from_now,
     lapsed_days,
+    expiry_reminder_at,
+    grace_ends_at,
+    reminder_days,
+    grace_days,
+    summary_zh: new_expires_at && grace_ends_at
+      ? `续费后到期 ${new_expires_at.slice(0, 10)}，到期前${reminder_days}天提醒，宽限至 ${grace_ends_at!.slice(0, 10)}`
+      : null,
     price: null,
     purchasable: false,
     sellable: 0,

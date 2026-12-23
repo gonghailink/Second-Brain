@@ -10,7 +10,11 @@
 // region/data-packs, paid amount must equal the quote, and the
 // quote config version must be current. Entry tier chooses at
 // most one data source; medium/advanced packs are selective
-// single-buy. Pricing still never opens payment by itself:
+// single-buy. The quoted term also derives the lifecycle months
+// (monthly/quarterly/semiannual/annual = 1/3/6/12): a caller
+// termMonths that disagrees with the quoted term is rejected, so
+// paying a monthly quote can never mint a 12-month expiry.
+// Pricing still never opens payment by itself:
 // price=null, purchasable=false, sellable=0 until opening.
 import { planAutoTier, type AutoTierEvent } from "./membership-auto-tier-core";
 import {
@@ -33,6 +37,9 @@ export function planPricedAutoTier(input: {
   data_packs?: string[];
   paid_cents?: unknown;
   quote_config_version?: unknown;
+  currentExpiresAt?: unknown;
+  termMonths?: unknown;
+  now?: unknown;
 }) {
   const packs = [...new Set(input.data_packs ?? [])];
 
@@ -63,7 +70,15 @@ export function planPricedAutoTier(input: {
       return { ok: false as const, reason: "quote_config_version_stale" };
     if (input.paid_cents !== quote.price_cents)
       return { ok: false as const, reason: "paid_amount_mismatch_quote" };
-    const r = planAutoTier(input);
+    const TERM_MONTHS: Record<FlexTerm, number> = {
+      monthly: 1, quarterly: 3, semiannual: 6, annual: 12,
+    };
+    const termMonths = TERM_MONTHS[input.term];
+    if (termMonths === undefined)
+      return { ok: false as const, reason: "quote_inputs_required" };
+    if (input.termMonths !== undefined && input.termMonths !== termMonths)
+      return { ok: false as const, reason: "term_months_mismatch_quote" };
+    const r = planAutoTier({ ...input, termMonths });
     if (!r.ok) return r;
     return { ...r, quoted_price_cents: quote.price_cents, config_version: quote.config_version };
   }

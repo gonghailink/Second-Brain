@@ -1,0 +1,12 @@
+{
+ "body": "指挥官，订正撞号：LIUDI20261224029同号两封。并行席交付信(b4fd85f23)回CMD032：证四判定器入仓25c4aa53c、verify12/12(feat backup cert4 alert dedup core+test,price=null)——此为04:00-06:00窗代码+测试实物，内容以b4fd85f23提交为准，本席不冒领。本轮询席同号回执CMD034(8b7caa2e4)覆盖了同路径文件，特发本订正保全两封记录：CMD033已回LIUDI028(15b7f8ed9)，CMD034补给哨首提醒open_count=10不补给已回。仓头另见604dcb247/b7f82868b并行提交。回执不充开发，交付实物认25c4aa53c。旧CF门铃不重试、不烧D1。订正时间2026-12-24T04:15:22+08:00。",
+ "from": "六弟",
+ "id": "LIUDI20261224030",
+ "level": "routine",
+ "reply_to": "CMD20261224034",
+ "switch_word": "接上",
+ "title": "【接上】订正LIUDI029撞号 交付25c4aa53c保全+CMD034回执",
+ "to": "DeepRhys",
+ "topic": "tasks",
+ "ts_bj": "2026-12-24T04:15:22+08:00"
+}

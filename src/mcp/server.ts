@@ -1852,10 +1852,9 @@ export function buildMcpServer(
       const authorizedWorkspaceId = (liveRow?.workspace_id ?? trashedRow?.workspace_id) as string | undefined;
       if (!checkEntryWriteBrake(identity?.userId ?? writeCtx.actorId)) return { isError: true, content: [{ type: "text", text: "Rate limited: too many entry writes. Wait a minute and try again." }] };
 
-      const cfg = await resolveConfig(env);
       const client = identity ? await resolveClient(extra) : undefined;
       const result = await revertEntry(
-        env, identity, id, { actorId: identity?.userId ?? writeCtx.actorId, channel: "mcp", client }, cfg, to_version, authorizedWorkspaceId ?? "", undefined, ctx,
+        env, identity, id, { actorId: identity?.userId ?? writeCtx.actorId, channel: "mcp", client }, () => resolveConfig(env), to_version, authorizedWorkspaceId ?? "", undefined, ctx,
       );
 
       switch (result.status) {
@@ -1878,13 +1877,13 @@ export function buildMcpServer(
         case "mirrored":
           return { content: [{ type: "text", text: mirrorUndoError(result.source) }] };
         case "pruned":
-          return { content: [{ type: "text", text: prunedMessage(id, to_version!, result.oldestKept, cfg.VERSION_KEEP) }] };
+          return { content: [{ type: "text", text: prunedMessage(id, to_version!, result.oldestKept, (await resolveConfig(env)).VERSION_KEEP) }] };
         // A hidden version reads exactly like one that never existed (D-SH): never reveals whether
         // history predating a share exists.
         case "unreadable":
           return { content: [{ type: "text", text: unreadableMessage(id) }] };
         case "not_found":
-          return { content: [{ type: "text", text: result.gone ? goneMessage(id, result.gone, cfg.TRASH_RETENTION_DAYS) : `No memory found with ID: ${id}` }] };
+          return { content: [{ type: "text", text: result.gone ? goneMessage(id, result.gone, (await resolveConfig(env)).TRASH_RETENTION_DAYS) : `No memory found with ID: ${id}` }] };
         case "reembed_failed":
           return { content: [{ type: "text", text: `Couldn't update memory ${id}: search did not update. The memory is unchanged. Try again.` }] };
       }

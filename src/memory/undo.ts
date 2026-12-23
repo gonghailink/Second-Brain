@@ -251,7 +251,8 @@ async function describeGone(
  * delegates to a trash restore when the row is gone. Design "Undo" (T-0089.1.3).
  */
 export async function revertEntry(
-  env: Env, identity: Identity | undefined, id: string, change: ChangeContext, config: Readonly<Config>, toVersion: number | undefined,
+  env: Env, identity: Identity | undefined, id: string, change: ChangeContext,
+  configOrLazy: Readonly<Config> | (() => Promise<Readonly<Config>>), toVersion: number | undefined,
   /**
    * Pins the CAS guard to the workspace the caller's own scoped read authorized (Class 1,
    * T-0089.6.6's route and MCP tool), rather than the read this function makes moments later — an
@@ -276,6 +277,16 @@ export async function revertEntry(
    */
   expectedTipSeq?: number,
 ): Promise<UndoResult> {
+  // Firewall (registry: expensive-read brake): config resolves
+  // lazily — the no-work answers below (invented id, forbidden
+  // trash row, mirrored row) return before any config KV read,
+  // so looping invented ids inside the entry-write brake pays
+  // no config read per miss. Only a trash restore or a live
+  // row's history actually needs it.
+  let cfgPromise: Promise<Readonly<Config>> | undefined;
+  const getConfig = () => typeof configOrLazy === "function"
+    ? (cfgPromise ??= configOrLazy())
+    : Promise.resolve(configOrLazy);
   const row = await getReadableEntry(env, identity, id, ENTRY_COLUMNS) as EntryRow | null;
   if (row && trashNonce !== undefined) return { status: "not_found" };
   if (!row) {
@@ -290,7 +301,7 @@ export async function revertEntry(
     // itself permission to bring a company memory back.
     const denied = assertCanMutateEntry(identity, trashed);
     if (denied) return { status: "forbidden" };
-    const restored = await restoreEntry(env, trashed, change, config, ctx);
+    const restored = await restoreEntry(env, trashed, change, await getConfig(), ctx);
     switch (restored.status) {
       case "restored": {
         await writeAuditEvents(env, [{
@@ -326,6 +337,7 @@ export async function revertEntry(
     return { status: "mirrored", source: row.source };
   }
 
+  const config = await getConfig();
   const chain = await loadHistory(env, identity, { id, content: row.content }, config.VERSION_KEEP);
   if (!chain.rows.length) return { status: "nothing_to_undo" };
 

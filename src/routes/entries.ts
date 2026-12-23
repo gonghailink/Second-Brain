@@ -429,8 +429,7 @@ export async function handleEntriesRoutes(
     const authorizedWorkspaceId = (liveRow?.workspace_id ?? trashedRow?.workspace_id) as string | undefined;
     if (!checkEntryWriteBrake(auth.userId)) return expensiveReadDenyResponse();
 
-    const cfg = await resolveConfig(env);
-    const result = await revertEntry(env, auth, id, { actorId: auth.userId, channel: "rest" }, cfg, toVersion, authorizedWorkspaceId ?? "", nonce, ctx);
+    const result = await revertEntry(env, auth, id, { actorId: auth.userId, channel: "rest" }, () => resolveConfig(env), toVersion, authorizedWorkspaceId ?? "", nonce, ctx);
 
     switch (result.status) {
       case "reverted":
@@ -456,9 +455,9 @@ export async function handleEntriesRoutes(
       case "unreadable":
         return json({ ok: false, error: unreadableMessage(id) }, 404);
       case "pruned":
-        return json({ ok: false, error: prunedMessage(id, toVersion!, result.oldestKept, cfg.VERSION_KEEP), oldestKept: result.oldestKept }, 404);
+        return json({ ok: false, error: prunedMessage(id, toVersion!, result.oldestKept, (await resolveConfig(env)).VERSION_KEEP), oldestKept: result.oldestKept }, 404);
       case "not_found":
-        if (result.gone) return json({ ok: false, error: goneMessage(id, result.gone, cfg.TRASH_RETENTION_DAYS), gone: result.gone }, 404);
+        if (result.gone) return json({ ok: false, error: goneMessage(id, result.gone, (await resolveConfig(env)).TRASH_RETENTION_DAYS), gone: result.gone }, 404);
         return json({ ok: false, error: `No memory found with ID: ${id}` }, 404);
       case "forbidden":
         return json({ ok: false, error: FORBIDDEN_MSG }, 403);

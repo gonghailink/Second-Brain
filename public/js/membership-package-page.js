@@ -132,8 +132,12 @@
       var b = c.candidate_anchor_band_usd_monthly;
       if (r.config_valid === false ? b !== null
           : (e.band === null ? b !== null : (!b || b.low !== e.band.low || b.high !== e.band.high))) bad();
+      // Free price is fixed zero, never pending: non-current
+      // free card CTA is 免费档, paid cards 价格待定 — a
+      // swapped label fails closed.
       if (!c.cta || c.cta.disabled !== true ||
-          c.cta.label_zh !== (c.is_current === true ? "当前套餐" : "价格待定")) bad();
+          c.cta.label_zh !== (c.is_current === true ? "当前套餐"
+            : e.tier === "free" ? "免费档" : "价格待定")) bad();
       if (c.recommended !== (r.config_valid === true && e.tier === "medium")) bad();
       if (!Array.isArray(c.checklist) || c.checklist.length !== 6) bad();
       c.checklist.forEach(function (x, j) {
@@ -209,9 +213,14 @@
       var quotaLine = c.capacity_label === null
         ? "数值配置无效，暂不显示数值"
         : esc(c.capacity_label) + " · " + c.iot_device_quota + "台设备 · " + c.group_quota + "个群 · " + dataLine;
+      // 价格待定 suffix only on paid anchor cards: free card
+      // rendered "免费 · 价格待定", invalid config likewise
+      // carries no pending-price claim on the band line.
+      var bandLine = c.candidate_anchor_band_usd_monthly && r.config_valid !== false
+        ? band + " · 价格待定" : band;
       return '<div class="package-card" data-tier="' + esc(c.tier) + '" data-screenshot-card="' + esc(c.tier) + '"><h4>' + esc(c.label_zh) + " " + badges +
-        "</h4><div>" + esc(c.audience_line_zh) + "</div><div>" + quotaLine + "</div><div>" + band +
-        " · 价格待定</div><ul>" + items + '</ul><button disabled>' + esc(c.cta.label_zh) + "</button></div>";
+        "</h4><div>" + esc(c.audience_line_zh) + "</div><div>" + quotaLine + "</div><div>" + bandLine +
+        "</div><ul>" + items + '</ul><button disabled>' + esc(c.cta.label_zh) + "</button></div>";
     }).join("");
     // Heading carries the validated count; each row/button is
     // identified by sku + label so shop and ads never render as

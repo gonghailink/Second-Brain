@@ -89,7 +89,14 @@ export function planPackagePage(input: PackagePageInput = {}) {
       recommended: plan.config_valid && t.tier === "medium",
       is_current,
       cta: {
-        label_zh: is_current ? "当前套餐" : "价格待定",
+        // Free tier monthly price is fixed zero, never pending:
+        // a non-current free card must not carry the paid
+        // cards' 价格待定 (page rendered "免费 · 价格待定").
+        label_zh: is_current
+          ? "当前套餐"
+          : t.tier === "free"
+            ? "免费档"
+            : "价格待定",
         disabled: true as const,
       },
       price: null,

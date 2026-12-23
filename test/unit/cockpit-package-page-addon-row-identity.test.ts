@@ -12,7 +12,7 @@ describe("cockpit package page addon row identity", () => {
   it("renders addon count and per-addon sku identity", () => {
     const p: any = planPackagePage();
     const html = client.renderPackagePage(p);
-    expect(html).toContain("附加项 · 另外收费（不含在任何档位内） · 2项");
+    expect(html).toContain("附加项 · 另外收费（不含在任何档位内） · 共2项");
     expect(html).toContain('data-addon-sku="virtual_shop"');
     expect(html).toContain('data-addon-sku="virtual_ads"');
     expect(html).toContain('aria-label="虚拟世界店铺 价格待定"');

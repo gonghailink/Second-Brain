@@ -417,9 +417,15 @@ export function evaluateMothershipTotalAcceptance(
       renewal_owner_share_max: (renewal.derived_allocation as any).owner_share_max,
       same_ledger_owner_last_smallest: (same.derived_allocation as any).owner_last_smallest,
       renewal_owner_last_smallest: (renewal.derived_allocation as any).owner_last_smallest,
-      shares_are_candidate_not_final: true,
+      // Derived from both books, never hardcoded: a book flipping
+      // to final must surface here instead of a literal true.
+      shares_are_candidate_not_final:
+        (same.derived_allocation as any).shares_are_candidate_not_final === true &&
+        (renewal.derived_allocation as any).shares_are_candidate_not_final === true,
     },
-    shares_are_candidate_not_final: true,
+    shares_are_candidate_not_final:
+      (same.derived_allocation as any).shares_are_candidate_not_final === true &&
+      (renewal.derived_allocation as any).shares_are_candidate_not_final === true,
     can_deploy: false,
     can_open_income: false,
     sellable: 0,

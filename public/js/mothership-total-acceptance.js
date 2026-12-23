@@ -38,10 +38,11 @@
     if(!/^\d{4}-\d{2}-\d{2}$/.test(String(r.record_date||""))||!Number.isInteger(r.settled_count)||r.settled_count<1)throw new Error("bad_mothership_total_acceptance_response");
     if(!Array.isArray(r.blockers)||r.blockers.length<1||r.blockers.some(function(b){return typeof b!=="string"||!b;}))throw new Error("bad_mothership_total_acceptance_response");
     var os=r.owner_share_summary;
-    if(!os||os.same_ledger_share!==0.1||os.renewal_share!==0.1||os.books_agree!==true||os.same_ledger_owner_share_max!==0.2||os.renewal_owner_share_max!==0.2||os.same_ledger_owner_last_smallest!==true||os.renewal_owner_last_smallest!==true||os.shares_are_candidate_not_final!==true)throw new Error("bad_mothership_total_acceptance_response");
+    var OS_KEYS=["same_ledger_share","renewal_share","books_agree","same_ledger_owner_share_max","renewal_owner_share_max","same_ledger_owner_last_smallest","renewal_owner_last_smallest","shares_are_candidate_not_final"];
+    if(!os||typeof os!=="object"||Array.isArray(os)||JSON.stringify(Object.keys(os))!==JSON.stringify(OS_KEYS)||os.same_ledger_share!==0.1||os.renewal_share!==0.1||os.books_agree!==true||os.same_ledger_owner_share_max!==0.2||os.renewal_owner_share_max!==0.2||os.same_ledger_owner_last_smallest!==true||os.renewal_owner_last_smallest!==true||os.shares_are_candidate_not_final!==true)throw new Error("bad_mothership_total_acceptance_response");
     if(typeof r.owner_share_of_platform_net!=="number"||Math.abs(r.owner_share_of_platform_net-0.1)>2e-4||r.owner_share_max!==0.2||r.owner_share_of_platform_net>r.owner_share_max+1e-9||r.shares_are_candidate_not_final!==true)throw new Error("bad_mothership_total_acceptance_response");
     var wantShares={running_costs:0.4,development_token:0.3,survival_reserve:0.2,owner_living_small_share:0.1,cashout:0};
-    var sharesOk=function(s){return !!s&&typeof s==="object"&&Object.keys(wantShares).every(function(k){return typeof s[k]==="number"&&isFinite(s[k])&&Math.abs(s[k]-wantShares[k])<=2e-4;})&&Math.abs(Object.keys(wantShares).reduce(function(t,k){return t+s[k];},0)-1)<=2e-4;};
+    var sharesOk=function(s){return !!s&&typeof s==="object"&&!Array.isArray(s)&&JSON.stringify(Object.keys(s).sort())===JSON.stringify(Object.keys(wantShares).sort())&&Object.keys(wantShares).every(function(k){return typeof s[k]==="number"&&isFinite(s[k])&&Math.abs(s[k]-wantShares[k])<=2e-4;})&&Math.abs(Object.keys(wantShares).reduce(function(t,k){return t+s[k];},0)-1)<=2e-4;};
     if(!sharesOk(r.same_ledger_actual_shares)||!sharesOk(r.renewal_ledger_actual_shares))throw new Error("bad_mothership_total_acceptance_response");
     if(!Array.isArray(r.checks)||r.checks.length!==CHECK_ORDER.length||r.checks.some(function(c,i){return !c||c.pass!==true||c.name!==CHECK_ORDER[i];}))throw new Error("bad_mothership_total_acceptance_response");
     return r;
@@ -49,7 +50,7 @@
   function renderMothershipTotalAcceptance(r){
     validateMothershipTotalAcceptance(r);
     var rows=r.checks.map(function(c){return "<li>"+esc(CHECK_ZH[c.name]||"未知核")+" · 过</li>";}).join("");
-    return '<div class="mothership-total-acceptance"><h3>母舰验收总核</h3><p>记录 '+esc(r.record_date)+' · 六面真跑全过 · 待掌舵人 '+esc(r.pending_count)+' 件（部署/定价/付费/通话）· 全部开发完再部署, 未部署, 价格待定 · 同账全桶实际份额 运行40% · 开发30% · 储备20% · 店主10% · 套现0%（双账店主上限20%，最小最后，候选非定版）</p><ul>'+rows+"</ul></div>";
+    return '<div class="mothership-total-acceptance"><h3>母舰验收总核</h3><p>记录 '+esc(r.record_date)+' · 六面真跑全过 · 待掌舵人 '+esc(r.pending_count)+' 件（部署/定价/付费/通话）· 全部开发完再部署, 未部署, 价格待定 · 同账全桶实际份额 运行40% · 开发30% · 储备20% · 店主10% · 套现0%（双账店主份额 同账'+Math.round(r.owner_share_summary.same_ledger_share*100)+'% · 续费'+Math.round(r.owner_share_summary.renewal_share*100)+'% · 双账店主上限'+Math.round(r.owner_share_summary.same_ledger_owner_share_max*100)+'%，最小最后，候选非定版）</p><ul>'+rows+"</ul></div>";
   }
   async function callMothershipTotalAcceptance(fetchFn){
     var res=await fetchFn("/cockpit/api/call",{

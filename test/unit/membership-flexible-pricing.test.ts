@@ -144,3 +144,32 @@ describe("flexible pricing audit chronology", () => {
     expect(quoteFlexiblePrice(backdated, { tier: "medium", term: "monthly", region_tier: "developed", data_packs: [] }).reason).toBe("config_invalid");
   });
 });
+
+describe("flexible pricing audit time strictness (future / timezone / impossible date)", () => {
+  const NOW = "2026-12-23T16:30:00+08:00";
+  it("future-dated price change rejected, does not lock out later legit change", () => {
+    const future = adminSetPrice(defaultFlexiblePricing(), { actor_is_admin: true, actor: "owner", field: "tier:medium", price_cents: 2500, at: "2099-01-01T00:00:00+08:00", reason: "定价", now: NOW });
+    expect(future.ok).toBe(false);
+    const legit = adminSetPrice(defaultFlexiblePricing(), { actor_is_admin: true, actor: "owner", field: "tier:medium", price_cents: 2500, at: "2026-12-23T16:29:00+08:00", reason: "定价", now: NOW });
+    expect(legit.ok).toBe(true);
+    // small clock skew (<=5min) tolerated
+    const skew = adminSetPrice(defaultFlexiblePricing(), { actor_is_admin: true, actor: "owner", field: "tier:medium", price_cents: 2500, at: "2026-12-23T16:34:00+08:00", reason: "定价", now: NOW });
+    expect(skew.ok).toBe(true);
+  });
+  it("timezone-less / date-only / impossible-date timestamps rejected", () => {
+    for (const at of ["2026-12-23T16:20:00", "2026-12-23", "Dec 23 2026", "2026-02-31T10:00:00+08:00", "2026-12-23T25:00:00+08:00"]) {
+      expect(adminSetPrice(defaultFlexiblePricing(), { actor_is_admin: true, actor: "owner", field: "tier:medium", price_cents: 2500, at, reason: "定价", now: NOW }).ok).toBe(false);
+    }
+  });
+  it("stored future-dated audit fails validation and quote fail-closed", () => {
+    const r = adminSetPrice(defaultFlexiblePricing(), { actor_is_admin: true, actor: "owner", field: "tier:medium", price_cents: 2500, at: "2026-12-23T16:20:00+08:00", reason: "定价", now: NOW });
+    expect(r.ok).toBe(true); if (!r.ok) return;
+    const futureStored = { ...r.config, audit: [{ ...r.config.audit[0], at: "2099-01-01T00:00:00+08:00" }] };
+    expect(validateFlexiblePricingConfig(futureStored, NOW).ok).toBe(false);
+    expect(quoteFlexiblePrice(futureStored, { tier: "medium", term: "monthly", region_tier: "developed", data_packs: [], now: NOW }).reason).toBe("config_invalid");
+    const noTzStored = { ...r.config, audit: [{ ...r.config.audit[0], at: "2026-12-23T16:20:00" }] };
+    expect(validateFlexiblePricingConfig(noTzStored, NOW).ok).toBe(false);
+    // appending onto a tampered/future chain is refused, not extended
+    expect(adminSetPrice(futureStored, { actor_is_admin: true, actor: "owner", field: "tier:entry", price_cents: 900, at: "2026-12-23T16:29:00+08:00", reason: "定价", now: NOW }).ok).toBe(false);
+  });
+});

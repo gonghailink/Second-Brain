@@ -46,6 +46,33 @@ export function defaultFlexiblePricing(): FlexiblePricingConfig {
   };
 }
 
+
+// Strict audit timestamp: ISO-8601 with explicit timezone only.
+// Date.parse alone accepts "Dec 23 2026", timezone-less local times
+// (ambiguous ordering across zones) and rolls impossible dates
+// over (2026-02-31 -> Mar 3); all three corrupt audit chronology.
+const AUDIT_TIME_RE = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2})(?:\.(\d{1,3}))?)?(Z|([+-])(\d{2}):(\d{2}))$/;
+const CLOCK_SKEW_MS = 5 * 60 * 1000;
+export function parseAuditTime(at: unknown): number {
+  if (typeof at !== "string") return NaN;
+  const m = AUDIT_TIME_RE.exec(at.trim());
+  if (!m) return NaN;
+  const [y, mo, d, h, mi, sec, frac] = [m[1], m[2], m[3], m[4], m[5], m[6] ?? "0", (m[7] ?? "0").padEnd(3, "0")].map(Number);
+  if (h > 23 || mi > 59 || sec > 59) return NaN;
+  const utcMs = Date.UTC(y, mo - 1, d, h, mi, sec, frac);
+  const back = new Date(utcMs);
+  if (back.getUTCFullYear() !== y || back.getUTCMonth() !== mo - 1 || back.getUTCDate() !== d) return NaN;
+  if (m[8] === "Z") return utcMs;
+  const offH = Number(m[10]); const offM = Number(m[11]);
+  if (offH > 14 || offM > 59 || (offH === 14 && offM > 0)) return NaN;
+  const offset = (offH * 60 + offM) * 60000;
+  return m[9] === "+" ? utcMs - offset : utcMs + offset;
+}
+function resolveNowMs(now?: string | number): number {
+  if (now === undefined) return Date.now();
+  return typeof now === "number" ? now : parseAuditTime(now);
+}
+
 const TIERS = ["free", "entry", "medium", "advanced"];
 const TERMS = ["monthly", "quarterly", "semiannual", "annual"];
 const TERM_MONTHS: Record<FlexTerm, number> = { monthly: 1, quarterly: 3, semiannual: 6, annual: 12 };
@@ -57,18 +84,23 @@ const TERM_MONTHS: Record<FlexTerm, number> = { monthly: 1, quarterly: 3, semian
 // region coefficients in (0,2], audit entries fully attributed.
 export function validateFlexiblePricingConfig(
   config: FlexiblePricingConfig,
+  now?: string | number,
 ): { ok: true } | { ok: false; reason: string } {
   const bad = (reason: string) => ({ ok: false as const, reason });
   if (!config || typeof config !== "object") return bad("config_missing");
+  const nowMs = resolveNowMs(now);
+  if (!Number.isFinite(nowMs)) return bad("now_invalid");
   if (config.sellable !== 0) return bad("sellable_not_zero");
   if (!Array.isArray(config.audit) || config.version !== config.audit.length) return bad("version_audit_mismatch");
   let prevAt = -Infinity;
   for (let i = 0; i < config.audit.length; i++) {
     const a = config.audit[i];
-    const atMs = Date.parse(a.at);
-    // Chronology: real timestamp, never backdated vs previous entry,
+    const atMs = parseAuditTime(a.at);
+    // Chronology: strict ISO+timezone timestamp, never backdated vs
+    // previous entry, never future-dated beyond clock skew (a future
+    // entry would take effect now and lock out later legit changes),
     // attribution non-blank, and no no-op entries (old === new).
-    if (a.seq !== i + 1 || !a.actor?.trim() || !a.field || !a.reason?.trim() || !Number.isFinite(atMs) || atMs < prevAt || a.old_value === a.new_value) return bad("audit_entry_invalid");
+    if (a.seq !== i + 1 || !a.actor?.trim() || !a.field || !a.reason?.trim() || !Number.isFinite(atMs) || atMs < prevAt || atMs > nowMs + CLOCK_SKEW_MS || a.old_value === a.new_value) return bad("audit_entry_invalid");
     prevAt = atMs;
   }
   if (config.tier_monthly_cents?.free !== 0) return bad("free_tier_not_zero");
@@ -150,13 +182,17 @@ export function adminSetPrice(
     price_cents: number | null;
     at: string;
     reason: string;
+    now?: string | number;
   },
 ): { ok: true; config: FlexiblePricingConfig } | { ok: false; reason: string } {
   if (!input.actor_is_admin) return { ok: false, reason: "admin_only" };
   if (!input.actor?.trim() || !input.reason?.trim() || !input.at?.trim()) return { ok: false, reason: "audit_attribution_required" };
-  const atMs = Date.parse(input.at);
-  const lastAt = config.audit?.length ? Date.parse(config.audit[config.audit.length - 1].at) : -Infinity;
-  if (!Number.isFinite(atMs) || atMs < lastAt) return { ok: false, reason: "audit_time_invalid" };
+  const atMs = parseAuditTime(input.at);
+  const nowMs = resolveNowMs(input.now);
+  const lastAt = config.audit?.length ? parseAuditTime(config.audit[config.audit.length - 1].at) : -Infinity;
+  if (!Number.isFinite(atMs) || !Number.isFinite(nowMs) || atMs < lastAt || atMs > nowMs + CLOCK_SKEW_MS) return { ok: false, reason: "audit_time_invalid" };
+  // Never extend a tampered/future-dated chain; restore first.
+  if (!validateFlexiblePricingConfig(config, nowMs).ok) return { ok: false, reason: "config_invalid" };
   const [kind, key] = input.field.split(":");
   const v = input.price_cents;
   const next: FlexiblePricingConfig = JSON.parse(JSON.stringify(config));
@@ -199,9 +235,9 @@ export function adminSetPrice(
 
 export function quoteFlexiblePrice(
   config: FlexiblePricingConfig,
-  input: { tier: FlexTier; term: FlexTerm; region_tier: string; data_packs: string[] },
+  input: { tier: FlexTier; term: FlexTerm; region_tier: string; data_packs: string[]; now?: string | number },
 ) {
-  if (!validateFlexiblePricingConfig(config).ok) {
+  if (!validateFlexiblePricingConfig(config, input.now).ok) {
     return { price_cents: null, purchasable: false, reason: "config_invalid", config_version: config?.version ?? null, breakdown: null };
   }
   const distinctPacks = [...new Set(input.data_packs)];

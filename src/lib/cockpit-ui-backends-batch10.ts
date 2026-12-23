@@ -63,6 +63,7 @@ import {
 } from "./membership-marketing-copy-face-core";
 import { appendAccountRecordEvent, recordMembershipCancel, recordPaidTierGrant, recordRefundDowngrade, recordScheduledDowngrade } from "./membership-account-record-store";
 import { decideMembershipCancel } from "./membership-cancel-core";
+import { decideSanction, decideAppeal, decideAppealReview, deriveModerationState } from "./membership-moderation-core";
 import { planPackageDetails } from "./package-details-core";
 import { planAnnualTerm } from "./annual-term-core";
 import { planPackageRevenueAudit } from "./package-revenue-audit-core";
@@ -2581,6 +2582,84 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
           message: "会员已取消，付费开关已回收，扩容空间已释放，30天内可恢复",
           sellable: 0, purchasable: false,
         };
+      },
+
+
+      // Moderation sanction + appeal （封号申诉执法）: ladder
+      // warning -> rate_limited/advanced-off -> frozen
+      // readonly (data retained) -> banned, every level an
+      // admin_events trace, appealable, wrongful sanction
+      // restorable by review overturn. Severe jumps to
+      // freeze only. State derives from the same ledger.
+      moderation_status: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const target = session.role === "admin" && str(args[0], 80) ? str(args[0], 80) : session.userId;
+        const rows = (await db.prepare(
+          `SELECT event, payload, created_at FROM admin_events
+            WHERE target_user_id = ? AND event LIKE 'moderation_%'
+            ORDER BY created_at ASC, rowid ASC LIMIT 500`,
+        ).bind(target).all<EventRow>()).results ?? [];
+        return { ok: true, user_id: target, ...deriveModerationState(rows), sellable: 0, purchasable: false };
+      },
+      moderation_sanction: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        if (session.role !== "admin") return { ok: false, reason: "admin_only", price: null };
+        const target = str(args[0], 80);
+        if (!target) return { ok: false, reason: "target_required", price: null };
+        if (target === session.userId) return { ok: false, reason: "cannot_sanction_self", price: null };
+        const rows = (await db.prepare(
+          `SELECT event, payload, created_at FROM admin_events
+            WHERE target_user_id = ? AND event LIKE 'moderation_%'
+            ORDER BY created_at ASC, rowid ASC LIMIT 500`,
+        ).bind(target).all<EventRow>()).results ?? [];
+        const state = deriveModerationState(rows);
+        const d = decideSanction({
+          actorRole: session.role, currentLevel: state.level,
+          requestedLevel: args[1], reason: args[2], severe: args[3] === true,
+        });
+        if (!d.ok) return { ...d, sellable: 0 };
+        const eventId = await writeEvent(session.userId, target, "", "moderation_sanction", {
+          level: d.level, level_before: d.level_before, level_key: d.level_key,
+          sanction_reason: d.sanction_reason, severe: d.severe, price: null,
+        });
+        return { ...d, user_id: target, event_id: eventId, sellable: 0, purchasable: false };
+      },
+      moderation_appeal: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const rows = (await db.prepare(
+          `SELECT event, payload, created_at FROM admin_events
+            WHERE target_user_id = ? AND event LIKE 'moderation_%'
+            ORDER BY created_at ASC, rowid ASC LIMIT 500`,
+        ).bind(session.userId).all<EventRow>()).results ?? [];
+        const state = deriveModerationState(rows);
+        const d = decideAppeal({
+          currentLevel: state.level, hasOpenAppeal: state.has_open_appeal, statement: args[0],
+        });
+        if (!d.ok) return { ...d, sellable: 0 };
+        const eventId = await writeEvent(session.userId, session.userId, "", "moderation_appeal", {
+          level: d.level, statement: d.statement, price: null,
+        });
+        return { ...d, event_id: eventId, sellable: 0, purchasable: false };
+      },
+      moderation_appeal_review: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const target = str(args[0], 80);
+        if (!target) return { ok: false, reason: "target_required", price: null };
+        const rows = (await db.prepare(
+          `SELECT event, payload, created_at FROM admin_events
+            WHERE target_user_id = ? AND event LIKE 'moderation_%'
+            ORDER BY created_at ASC, rowid ASC LIMIT 500`,
+        ).bind(target).all<EventRow>()).results ?? [];
+        const state = deriveModerationState(rows);
+        const d = decideAppealReview({
+          actorRole: session.role, hasOpenAppeal: state.has_open_appeal,
+          currentLevel: state.level, decision: args[1],
+        });
+        if (!d.ok) return { ...d, sellable: 0 };
+        const eventId = await writeEvent(session.userId, target, "", "moderation_appeal_review", {
+          decision: d.decision, level_before: d.level_before, level_after: d.level_after, price: null,
+        });
+        return { ...d, user_id: target, event_id: eventId, sellable: 0, purchasable: false };
       },
 
       // Own-data export (退款降档只读导出): session-scoped

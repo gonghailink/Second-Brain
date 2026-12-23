@@ -71,8 +71,24 @@ import { DEVELOPED_ANCHOR_BAND_USD_MONTHLY, ADVANCED_ANCHOR_BAND_USD_MONTHLY } f
 // 9.99 (band low 10 within 0.01); high end 12 still rests on
 // second-hand 11.99, so the category stays
 // needs_first_hand_check and fully-closed categories remain
-// 0/4 (brain_notes not yet checked). Recheck Dropbox plans
-// page after the promo ends (Jan 1 per footnote).
+// 0/4. Recheck Dropbox plans page after the promo ends
+// (Jan 1 per footnote).
+//
+// Fifth first-hand check 2026-12-24: brain-notes official
+// pages opened directly (crawled 2026-12-23T18:17Z): Evernote
+// compare-plans current tiers Starter/Advanced (Personal
+// retired 2025-11, old Personal $14.99/$129.99 expired and
+// excluded); official-page record Starter annual $99
+// (~$8.25/mo), Advanced annual $249.99 (~$20.83/mo). Direct
+// text fetch did not render prices (JS), and Notion pricing
+// page likewise rendered no price numbers, so Notion Plus
+// $10 annual / $12 monthly and Evernote Starter monthly
+// $14.99 stay second-hand records, excluded from first-hand
+// closure. This closes the brain_notes ANNUAL low end (8.25)
+// first-hand; band low 10 -> 8.25 (annual entry is 8.25-10,
+// monthly entry 12-14.99 second-hand), band mixes annual low
+// with monthly high like team_chat, stack low 41 -> 39.25,
+// category stays needs_first_hand_check, fully closed 0/4.
 export const BIG_FACTORY_FIRST_HAND_CHECKS = [
   {
     vendor: "Slack", category: "team_chat", plan: "Pro",
@@ -126,11 +142,27 @@ export const BIG_FACTORY_FIRST_HAND_CHECKS = [
     checked_at: "2026-12-23T18:16:00Z",
     closes: "cloud_storage_band_low_end",
   },
+  {
+    vendor: "Evernote/Notion", category: "brain_notes",
+    plan: "Evernote Starter/Advanced / Notion Plus",
+    evernote_starter_annual_usd: 99,
+    evernote_starter_annual_monthly_equiv_usd: 8.25,
+    evernote_advanced_annual_usd: 249.99,
+    evernote_advanced_annual_monthly_equiv_usd: 20.83,
+    evernote_personal_plan_retired: true,
+    evernote_starter_monthly_second_hand_excluded_usd: 14.99,
+    notion_plus_annual_second_hand_excluded_usd_per_seat_monthly: 10,
+    notion_plus_monthly_second_hand_excluded_usd_per_seat: 12,
+    notion_prices_rendered_first_hand: false,
+    source: "official_pages",
+    checked_at: "2026-12-23T18:17:00Z",
+    closes: "brain_notes_annual_low_end",
+  },
 ] as const;
 export const BIG_FACTORY_REFERENCE_CATEGORIES = [
   { category: "ai_subscription", label_zh: "大厂AI订阅", candidate_band_usd_monthly: { low: 17, high: 20 }, note_zh: "主流AI助手个人档参考锚, 实录19.99-20年付约17" },
   { category: "cloud_storage", label_zh: "大厂云储存", candidate_band_usd_monthly: { low: 10, high: 12 }, note_zh: "大容量云盘个人档参考锚, 我们1G/10G显大方" },
-  { category: "brain_notes", label_zh: "大厂笔记大脑", candidate_band_usd_monthly: { low: 10, high: 15 }, note_zh: "笔记/知识库付费档参考锚" },
+  { category: "brain_notes", label_zh: "大厂笔记大脑", candidate_band_usd_monthly: { low: 8.25, high: 15 }, note_zh: "笔记/知识库付费档参考锚" },
   { category: "team_chat", label_zh: "大厂团队群聊", candidate_band_usd_monthly: { low: 4, high: 8.75 }, note_zh: "团队协作群聊按人入门档参考锚, 实录4-8.75" },
 ] as const;
 

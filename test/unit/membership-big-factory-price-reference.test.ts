@@ -30,9 +30,9 @@ describe("big-factory price reference anchors, competitive not final (price=null
     // Still needs_first_hand_check: records are second-hand.
     expect(r.references.map((x: any) => x.candidate_band_usd_monthly)).toEqual([
       { low: 17, high: 20 }, { low: 10, high: 12 },
-      { low: 10, high: 15 }, { low: 4, high: 8.75 },
+      { low: 8.25, high: 15 }, { low: 4, high: 8.75 },
     ]);
-    expect(r.comparable_stack_band_usd_monthly).toEqual({ low: 41, high: 55.75 });
+    expect(r.comparable_stack_band_usd_monthly).toEqual({ low: 39.25, high: 55.75 });
     // our anchors sit against the comparable stack, generous capacity
     expect(r.our_anchor_band_usd_monthly).toEqual({ low: 20, high: 30, mid: 25 });
     expect(r.our_advanced_anchor_band_usd_monthly).toEqual({ low: 50, high: 60, mid: 55 });
@@ -57,6 +57,13 @@ describe("big-factory price reference anchors, competitive not final (price=null
     // excluded), Dropbox monthly 11.99 and Google AI Plus 2TB
     // 9.99/99.99 second-hand excluded. Closes cloud band low
     // end at 9.99; high end 12 second-hand, fully closed 0/4.
+    // Notes first-hand check 2026-12-24 (official pages,
+    // crawled 2026-12-23T18:17Z): Evernote Starter annual 99
+    // (~8.25/mo), Advanced annual 249.99 (~20.83/mo), Personal
+    // retired; Notion prices JS-unrendered, Plus 10/12 and
+    // Evernote monthly 14.99 second-hand excluded. Closes
+    // brain_notes annual low end 8.25, band low 10 -> 8.25,
+    // stack low 41 -> 39.25, fully closed still 0/4.
     expect(r.first_hand_checks).toEqual([{
       vendor: "Slack", category: "team_chat", plan: "Pro",
       monthly_usd_per_person: 8.75,
@@ -105,9 +112,24 @@ describe("big-factory price reference anchors, competitive not final (price=null
       source: "official_pages",
       checked_at: "2026-12-23T18:16:00Z",
       closes: "cloud_storage_band_low_end",
+    }, {
+      vendor: "Evernote/Notion", category: "brain_notes",
+      plan: "Evernote Starter/Advanced / Notion Plus",
+      evernote_starter_annual_usd: 99,
+      evernote_starter_annual_monthly_equiv_usd: 8.25,
+      evernote_advanced_annual_usd: 249.99,
+      evernote_advanced_annual_monthly_equiv_usd: 20.83,
+      evernote_personal_plan_retired: true,
+      evernote_starter_monthly_second_hand_excluded_usd: 14.99,
+      notion_plus_annual_second_hand_excluded_usd_per_seat_monthly: 10,
+      notion_plus_monthly_second_hand_excluded_usd_per_seat: 12,
+      notion_prices_rendered_first_hand: false,
+      source: "official_pages",
+      checked_at: "2026-12-23T18:17:00Z",
+      closes: "brain_notes_annual_low_end",
     }]);
     expect(r.first_hand_coverage).toEqual({
-      checked_entries: 4, categories_total: 4, categories_fully_closed: 0,
+      checked_entries: 5, categories_total: 4, categories_fully_closed: 0,
     });
     expect(r.competitive_rule).toBe("at_or_below_comparable_stack_more_generous");
     expect(r.region_basis).toBe("billing_country");
@@ -145,12 +167,13 @@ describe("big-factory price reference anchors, competitive not final (price=null
       { ...r, verification_required_before_pricing: false },
       { ...r, references: r.references.slice(0, 3) },
       { ...r, first_hand_checks: [] },
-      { ...r, first_hand_checks: [{ ...r.first_hand_checks[0], monthly_usd_per_person: 4.38 }, r.first_hand_checks[1], r.first_hand_checks[2], r.first_hand_checks[3]] },
-      { ...r, first_hand_checks: [r.first_hand_checks[0], { ...r.first_hand_checks[1], annual_usd_per_person_monthly: 4.8 }, r.first_hand_checks[2], r.first_hand_checks[3]] },
-      { ...r, first_hand_checks: [r.first_hand_checks[0], r.first_hand_checks[1], { ...r.first_hand_checks[2], chatgpt_plus_monthly_usd: 25 }, r.first_hand_checks[3]] },
-      { ...r, first_hand_checks: [r.first_hand_checks[0], r.first_hand_checks[1], r.first_hand_checks[2], { ...r.first_hand_checks[3], apple_icloud_plus_2tb_monthly_usd: 7.99 }] },
-      { ...r, first_hand_checks: r.first_hand_checks.slice(0, 3) },
-      { ...r, first_hand_coverage: { checked_entries: 4, categories_total: 4, categories_fully_closed: 1 } },
+      { ...r, first_hand_checks: [{ ...r.first_hand_checks[0], monthly_usd_per_person: 4.38 }, r.first_hand_checks[1], r.first_hand_checks[2], r.first_hand_checks[3], r.first_hand_checks[4]] },
+      { ...r, first_hand_checks: [r.first_hand_checks[0], { ...r.first_hand_checks[1], annual_usd_per_person_monthly: 4.8 }, r.first_hand_checks[2], r.first_hand_checks[3], r.first_hand_checks[4]] },
+      { ...r, first_hand_checks: [r.first_hand_checks[0], r.first_hand_checks[1], { ...r.first_hand_checks[2], chatgpt_plus_monthly_usd: 25 }, r.first_hand_checks[3], r.first_hand_checks[4]] },
+      { ...r, first_hand_checks: [r.first_hand_checks[0], r.first_hand_checks[1], r.first_hand_checks[2], { ...r.first_hand_checks[3], apple_icloud_plus_2tb_monthly_usd: 7.99 }, r.first_hand_checks[4]] },
+      { ...r, first_hand_checks: [r.first_hand_checks[0], r.first_hand_checks[1], r.first_hand_checks[2], r.first_hand_checks[3], { ...r.first_hand_checks[4], evernote_starter_annual_monthly_equiv_usd: 14.99 }] },
+      { ...r, first_hand_checks: r.first_hand_checks.slice(0, 4) },
+      { ...r, first_hand_coverage: { checked_entries: 5, categories_total: 4, categories_fully_closed: 1 } },
       null,
     ]) expect(() => client.validateBigFactoryPriceReference(bad)).toThrow("bad_big_factory_price_reference_response");
     const page = readFileSync("public/index.html", "utf8");

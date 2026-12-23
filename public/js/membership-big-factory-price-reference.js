@@ -25,7 +25,7 @@
         throw new Error("bad_big_factory_price_reference_response");
     }
     var fh = r.first_hand_checks;
-    if (!Array.isArray(fh) || fh.length !== 4 || !fh[0] || !fh[1] || !fh[2] || !fh[3] ||
+    if (!Array.isArray(fh) || fh.length !== 5 || !fh[0] || !fh[1] || !fh[2] || !fh[3] || !fh[4] ||
         fh[0].vendor !== "Slack" || fh[0].category !== "team_chat" ||
         fh[0].monthly_usd_per_person !== 8.75 ||
         fh[0].annual_usd_per_person_monthly !== 7.25 ||
@@ -46,8 +46,15 @@
         fh[3].dropbox_plus_annual_monthly_equiv_usd !== 9.99 ||
         fh[3].source !== "official_pages" ||
         fh[3].closes !== "cloud_storage_band_low_end" ||
+        fh[4].vendor !== "Evernote/Notion" || fh[4].category !== "brain_notes" ||
+        fh[4].evernote_starter_annual_usd !== 99 ||
+        fh[4].evernote_starter_annual_monthly_equiv_usd !== 8.25 ||
+        fh[4].evernote_advanced_annual_usd !== 249.99 ||
+        fh[4].notion_prices_rendered_first_hand !== false ||
+        fh[4].source !== "official_pages" ||
+        fh[4].closes !== "brain_notes_annual_low_end" ||
         !r.first_hand_coverage ||
-        r.first_hand_coverage.checked_entries !== 4 ||
+        r.first_hand_coverage.checked_entries !== 5 ||
         r.first_hand_coverage.categories_total !== 4 ||
         r.first_hand_coverage.categories_fully_closed !== 0)
       throw new Error("bad_big_factory_price_reference_response");

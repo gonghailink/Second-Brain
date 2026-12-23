@@ -15,6 +15,28 @@ import { evaluateDeployTotalAcceptance } from "./deploy-total-acceptance-core";
 
 const PENDING = ["deployment", "final_price", "payment_opening", "call_opening"];
 
+// Upstream count faces pinned exact name/key order: pass-count alone
+// let renamed/reordered/filler upstream checks drift invisibly
+// behind this verdict (frontend only sees this face's own checks).
+export const UPSTREAM_CHECK_ORDER = {
+  mothership: ["cockpit_close_pass", "package_final_aligned", "revenue_sample_accepted", "copy_final_aligned", "revenue_same_ledger_monthly", "revenue_same_ledger_rows_reverified", "pending_reserved_only", "deploy_not_ready_honest", "no_face_claims_deployed_or_purchasable", "price_null_sellable_zero"],
+  cockpit_membership: ["cockpit_final_aligned", "package_final_aligned", "copy_final_aligned_cost_hidden", "columns_20_methods_fully_injected", "tiers_terms_package_shape", "deploy_blockers_honest_not_ready", "pending_reserved_exact", "price_null_not_purchasable_not_deployed"],
+  package_total: ["final_acceptance_aligned", "record_aligned_settled", "copy_final_aligned", "package_copy_aligned", "pending_consistent", "revenue_identity_honest", "addon_separate_deferred_reserved", "future_money_not_earned", "cost_never_exposed", "price_null_not_purchasable"],
+  package_close: ["package_total_aligned", "term_acceptance_aligned", "revenue_final_face_honest", "income_allocation_face_honest", "generous_decent_copy_aligned", "first_come_care_copy_aligned", "revenue_renewal_ledger_monthly", "pending_consistent_reserved", "price_null_cost_hidden"],
+} as const;
+
+export function exactUpstreamChecks(
+  checks: unknown,
+  field: "name" | "key",
+  order: readonly string[],
+): boolean {
+  return (
+    Array.isArray(checks) &&
+    checks.length === order.length &&
+    checks.every((c: any, i: number) => c && c[field] === order[i] && c.pass === true)
+  );
+}
+
 export function evaluateAllDevelopmentClose(
   backends: UiBackends,
   input: Record<string, unknown> = {},
@@ -31,17 +53,18 @@ export function evaluateAllDevelopmentClose(
   const pkgClose = planPackageClose();
   const deployTotal = evaluateDeployTotalAcceptance(backends, input);
   const checks = [
-    { name: "mothership_close_pass", pass: mothership.close_pass && mothership.checks.every((c) => c.pass) },
+    { name: "mothership_close_pass", pass: mothership.close_pass && exactUpstreamChecks(mothership.checks, "name", UPSTREAM_CHECK_ORDER.mothership) },
     {
       name: "cockpit_membership_final_aligned",
-      pass: cockpitMembership.aligned && cockpitMembership.checks.every((c) => c.pass),
+      pass: cockpitMembership.aligned && exactUpstreamChecks(cockpitMembership.checks, "name", UPSTREAM_CHECK_ORDER.cockpit_membership),
     },
-    { name: "package_total_aligned", pass: pkgTotal.aligned && pkgTotal.checks.every((c) => c.pass) && !pkgTotal.cost_exposed },
+    { name: "package_total_aligned", pass: pkgTotal.aligned && exactUpstreamChecks(pkgTotal.checks, "key", UPSTREAM_CHECK_ORDER.package_total) && !pkgTotal.cost_exposed },
     {
       name: "package_close_aligned",
       pass:
-        pkgClose.aligned && pkgClose.checks.length === 9 &&
-        pkgClose.checks.every((c) => c.pass) && !pkgClose.cost_exposed &&
+        pkgClose.aligned &&
+        exactUpstreamChecks(pkgClose.checks, "key", UPSTREAM_CHECK_ORDER.package_close) &&
+        !pkgClose.cost_exposed &&
         pkgClose.deployed === false &&
         JSON.stringify([...pkgClose.pending].sort()) ===
           JSON.stringify(["deployment", "final_price", "payment_opening"].sort()),

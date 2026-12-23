@@ -126,16 +126,29 @@ const ADMIN_FIELDS = [
 function face(config: TierConfig, source: "stored" | "default") {
   const plan = planPackageFourTierWithConfig(config);
   // Zh-labelled editable fields derived server-side so the admin
-  // frontend hardcodes neither labels nor the free-price rule.
+  // frontend hardcodes neither labels nor the free-tier fixed
+  // rules. Both core-fixed free fields (monthly price fixed
+  // zero, no data interface) are non-editable here with the
+  // Chinese reason, same as the cockpit face — marking only
+  // monthly offered a free data-source edit the core refuses.
+  // Every other numeric stays admin-settable, not hardcoded.
+  const FIXED_ZH: Record<string, string> = {
+    "free:monthly_cents": "免费档月价固定为零，不能修改",
+    "free:data_source_quota": "免费档无数据接口，数据源个数固定为零，不能修改",
+  };
   const adminFields = plan.tiers.map((t) => ({
     tier: t.tier,
     label_zh: t.label_zh,
-    fields: ADMIN_FIELDS.map(({ field, label_zh }) => ({
-      field,
-      label_zh,
-      value: config.tiers[t.tier as keyof TierConfig["tiers"]][field],
-      editable: !(t.tier === "free" && field === "monthly_cents"),
-    })),
+    fields: ADMIN_FIELDS.map(({ field, label_zh }) => {
+      const fixed_zh = FIXED_ZH[`${t.tier}:${field}`] ?? null;
+      return {
+        field,
+        label_zh,
+        value: config.tiers[t.tier as keyof TierConfig["tiers"]][field],
+        editable: fixed_zh === null,
+        fixed_zh,
+      };
+    }),
   }));
   return {
     ok: true,

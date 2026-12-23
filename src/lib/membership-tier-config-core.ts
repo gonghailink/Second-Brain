@@ -109,6 +109,11 @@ function parseAuditTime(at: unknown, nowMs: number): number {
     // fake zones that would shift the audit instant silently.
     const maxOffsetMin = sign === "-" ? 12 * 60 : 14 * 60;
     if (+om > 59 || offsetMin > maxOffsetMin) return NaN;
+    // Every real zone offset in use since the 2020 floor is a
+    // multiple of 15 minutes (+05:45, +08:45, -03:30...);
+    // +08:37 / +00:01 are fake zones that silently shift the
+    // audit instant by minutes no real clock produced.
+    if (offsetMin % 15 !== 0) return NaN;
     // RFC3339 -00:00 means "unknown local offset", not UTC:
     // such a stamp has no trustworthy instant to order or
     // render, so it is refused rather than read as UTC.

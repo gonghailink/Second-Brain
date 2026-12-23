@@ -72,6 +72,9 @@ export function parseAuditTime(at: unknown): number {
   // Real-world offsets only: -12:00 .. +14:00.
   const maxOffH = m[9] === "+" ? 14 : 12;
   if (offH > maxOffH || offM > 59 || (offH === maxOffH && offM > 0)) return NaN;
+  // Real zone offsets are quarter hours (+05:45, -03:30...);
+  // +08:37 is a fake zone shifting the audit instant silently.
+  if ((offH * 60 + offM) % 15 !== 0) return NaN;
   // RFC3339 -00:00 means "unknown local offset", not UTC.
   if (m[9] === "-" && offH === 0 && offM === 0) return NaN;
   const offset = (offH * 60 + offM) * 60000;

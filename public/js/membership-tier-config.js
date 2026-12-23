@@ -41,6 +41,9 @@
     if (m[9]) {
       var off = +m[10] * 60 + +m[11];
       if (+m[11] > 59 || off > (m[9] === "-" ? 720 : 840)) return false;
+      // Real zone offsets are quarter hours; +08:37 is a fake
+      // zone that silently shifts the audit instant.
+      if (off % 15 !== 0) return false;
       // RFC3339 -00:00 is "unknown local offset", not UTC.
       if (m[9] === "-" && off === 0) return false;
     }

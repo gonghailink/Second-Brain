@@ -260,6 +260,43 @@ describe("tier config audit timestamp offset semantics", () => {
     expect(parseAuditTime("2026-12-23T16:40:00+00:00"))
       .toBe(Date.parse("2026-12-23T16:40:00Z"));
   });
+
+  it("rejects fake-zone offsets that are not quarter hours, both gates", () => {
+    // Every real zone offset in use since the 2020 floor is a
+    // multiple of 15 minutes (+05:45 Nepal, +08:45 Eucla,
+    // -03:30 Newfoundland...). +08:37 / +00:01 / -00:20 are
+    // fake zones: they silently shift the audit instant by
+    // minutes no real clock ever produced.
+    for (const badAt of ["2026-12-22T16:40:00+08:37",
+      "2026-12-22T16:40:00+00:01", "2026-12-22T16:40:00-00:20",
+      "2026-12-22T16:40:00+13:50"]) {
+      const r = adminSetTierValue(defaultTierConfig(), {
+        actor_is_admin: true, actor: "owner",
+        field: "medium:iot_device_quota", value: 8,
+        at: badAt, reason: "数值可设置",
+      });
+      expect(r.ok).toBe(false);
+      expect(parseAuditTime(badAt)).toBeNaN();
+    }
+    // Real quarter-hour offsets still pass everywhere.
+    for (const goodAt of ["2026-12-22T16:40:00+05:45",
+      "2026-12-22T16:40:00+08:45", "2026-12-22T16:40:00-03:30",
+      "2026-12-22T16:40:00+13:45"]) {
+      const r = adminSetTierValue(defaultTierConfig(), {
+        actor_is_admin: true, actor: "owner",
+        field: "medium:iot_device_quota", value: 8,
+        at: goodAt, reason: "数值可设置",
+      });
+      expect(r.ok).toBe(true);
+      expect(parseAuditTime(goodAt)).toBe(Date.parse(goodAt));
+      if (!r.ok) return;
+      const face = planTierConfigFace(r.config) as any;
+      expect(() => client.validateTierConfig(face)).not.toThrow();
+      expect(() => client.validateTierConfig(
+        { ...face, audit_latest_at: "2026-12-22T16:40:00+08:37" }))
+        .toThrow("bad_tier_config_response");
+    }
+  });
 });
 
 describe("tier config client audience + exact capacity", () => {

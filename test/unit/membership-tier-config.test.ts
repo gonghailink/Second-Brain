@@ -227,6 +227,33 @@ describe("tier config audit time strict + invalid plan fail-closed", () => {
     bad.audit[0].at = future;
     expect(validateTierConfig(bad).ok).toBe(false);
   });
+  it("plan nested data.source_quota follows config, never hardcoded 1", () => {
+    // Top-level data_source_quota already follows the admin
+    // config, but the nested data.source_quota stayed at the
+    // package default (entry 1): admin sets entry to 3 sources
+    // and the same plan contradicted itself; an invalid config
+    // still leaked the hardcoded 1 while top-level nulled out.
+    const r = set(defaultTierConfig(), "entry:data_source_quota", 3);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    const plan = planPackageFourTierWithConfig(r.config) as any;
+    for (const t of plan.tiers) {
+      expect(t.data.source_quota, t.tier).toBe(t.data_source_quota);
+    }
+    expect(plan.tiers[1].data.source_quota).toBe(3);
+    expect(plan.tiers[0].data.source_quota).toBe(0);
+    expect(plan.tiers[3].data.source_quota).toBeNull(); // unlimited
+    const bad: any = defaultTierConfig();
+    bad.tiers.medium.iot_device_quota = 999; // silent edit
+    const badPlan = planPackageFourTierWithConfig(bad) as any;
+    expect(badPlan.config_valid).toBe(false);
+    for (const t of badPlan.tiers) {
+      expect(t.data.source_quota ?? null, t.tier).toBeNull();
+    }
+    expect(badPlan.price).toBeNull();
+    expect(badPlan.sellable).toBe(0);
+  });
+
   it("invalid config plan exposes no hardcoded quotas, price=null", () => {
     const bad: any = defaultTierConfig();
     bad.tiers.medium.iot_device_quota = 999; // silent edit

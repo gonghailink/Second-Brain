@@ -415,12 +415,13 @@ export function planPackageFourTierWithConfig(config: TierConfig) {
     const v = valid ? config.tiers[t.tier as PackageFourTierName] : null;
     return {
       ...t,
-      // The base plan's nested data.source_quota (entry default
-      // 1) must follow the admin-set value too, and leak no
-      // fake number when the config is invalid.
-      ...("source_quota" in t.data
-        ? { data: { ...t.data, source_quota: v ? v.data_source_quota : null } }
-        : {}),
+      // Nested data.source_quota must follow the same config
+      // as the top-level data_source_quota: the package default
+      // (entry 1) otherwise contradicts an admin-set value in
+      // the same plan, and leaks a hardcoded number on an
+      // invalid config whose top-level quotas are nulled.
+      // null = unlimited on a valid config (medium/advanced).
+      data: { ...t.data, source_quota: v ? v.data_source_quota : null },
       ...(v
         ? {
             storage_quota_bytes: v.storage_quota_bytes,

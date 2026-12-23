@@ -11,6 +11,7 @@ import { evaluateCockpitAcceptanceClose } from "./cockpit-acceptance-close-core"
 import { planPackageFinalAcceptance } from "./package-final-acceptance-core";
 import { evaluateRevenueLedgerAcceptance } from "./revenue-ledger-acceptance-core";
 import { planCopyFinalAudit } from "./copy-final-audit-core";
+import { planRevenueSameLedger } from "./revenue-same-ledger-core";
 
 const PENDING = ["deployment", "final_price", "payment_opening", "call_opening"];
 
@@ -33,6 +34,10 @@ export function evaluateMothershipClose(
     ],
   });
   const copy = planCopyFinalAudit();
+  // Direct same-ledger run: the 12-month book itself, not only
+  // the signup snapshot sample above — monthly regression must
+  // fail this verdict, not hide behind the sample.
+  const same = planRevenueSameLedger();
   const checks = [
     { name: "cockpit_close_pass", pass: cockpit.close_pass && cockpit.checks.every((c) => c.pass) },
     { name: "package_final_aligned", pass: pkg.aligned && pkg.checks.every((c) => c.pass) },
@@ -42,12 +47,25 @@ export function evaluateMothershipClose(
     },
     { name: "copy_final_aligned", pass: copy.aligned && copy.checks.every((c) => c.pass) && !copy.cost_exposed },
     {
+      name: "revenue_same_ledger_monthly",
+      pass:
+        same.accepted && same.months.length === 12 &&
+        same.totals.deferred_end_units === 0 &&
+        Math.abs(same.totals.recognized_units + same.totals.refunded_units - same.totals.cash_units) < 1e-3 &&
+        same.derived_allocation.cashout_units === 0 &&
+        same.cost_exposed === false && same.price === null &&
+        same.sellable === 0 && same.transactions === 0 &&
+        same.pending.every((x) => PENDING.includes(x)),
+    },
+    {
       name: "pending_reserved_only",
       pass:
         JSON.stringify(cockpit.pending) === JSON.stringify(PENDING) &&
         JSON.stringify([...pkg.pending].sort()) ===
           JSON.stringify(["deployment", "final_price", "payment_opening"].sort()) &&
         JSON.stringify([...revenue.pending].sort()) ===
+          JSON.stringify(["deployment", "final_price", "payment_opening"].sort()) &&
+        JSON.stringify([...same.pending].sort()) ===
           JSON.stringify(["deployment", "final_price", "payment_opening"].sort()),
     },
     {
@@ -65,13 +83,14 @@ export function evaluateMothershipClose(
         pkg.purchasable === false &&
         revenue.purchasable === false &&
         copy.purchasable === false &&
+        same.purchasable === false &&
         cockpit.can_deploy === false &&
         cockpit.can_open_income === false,
     },
     {
       name: "price_null_sellable_zero",
       pass:
-        cockpit.price === null && pkg.price === null && revenue.price === null && copy.price === null,
+        cockpit.price === null && pkg.price === null && revenue.price === null && copy.price === null && same.price === null && same.sellable === 0 && same.transactions === 0,
     },
   ];
   const pass = checks.every((c) => c.pass);

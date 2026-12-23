@@ -15,6 +15,7 @@ import {
 } from "./income-allocation-acceptance-core";
 import { planPackageCopyAcceptance } from "./package-copy-acceptance-core";
 import { evaluateProgressRecordAcceptance } from "./progress-record-acceptance-core";
+import { planRevenueSameLedger } from "./revenue-same-ledger-core";
 
 const PENDING = ["deployment", "final_price", "payment_opening", "call_opening"];
 
@@ -44,6 +45,9 @@ export function evaluateMothershipFinalAcceptance(
   });
   const copy = planPackageCopyAcceptance();
   const progress = evaluateProgressRecordAcceptance(backends, input);
+  // Direct same-ledger run at this top face too: do not rely on
+  // the close verdict carrying the 12-month book indirectly.
+  const same = planRevenueSameLedger();
   const checks = [
     { name: "mothership_close_pass", pass: close.close_pass && close.checks.every((c) => c.pass) },
     {
@@ -67,8 +71,19 @@ export function evaluateMothershipFinalAcceptance(
       pass: progress.aligned && progress.checks.every((c) => c.pass),
     },
     {
+      name: "revenue_same_ledger_monthly",
+      pass:
+        same.accepted && same.months.length === 12 &&
+        same.totals.deferred_end_units === 0 &&
+        Math.abs(same.totals.recognized_units + same.totals.refunded_units - same.totals.cash_units) < 1e-3 &&
+        same.derived_allocation.cashout_units === 0 &&
+        same.cost_exposed === false && same.price === null &&
+        same.sellable === 0 && same.transactions === 0 &&
+        same.pending.every((x) => PENDING.includes(x)),
+    },
+    {
       name: "pending_reserved_only",
-      pass: JSON.stringify(close.pending) === JSON.stringify(PENDING),
+      pass: JSON.stringify(close.pending) === JSON.stringify(PENDING) && same.pending.every((x) => PENDING.includes(x)),
     },
     {
       name: "deploy_not_ready_honest",
@@ -84,6 +99,7 @@ export function evaluateMothershipFinalAcceptance(
         copy.purchasable === false &&
         progress.purchasable === false &&
         progress.deployed === false &&
+        same.purchasable === false &&
         close.can_open_income === false,
     },
     {
@@ -94,7 +110,9 @@ export function evaluateMothershipFinalAcceptance(
         incomePlan.price === null &&
         copy.price === null &&
         progress.price === null &&
+        same.price === null &&
         close.sellable === 0 &&
+        same.sellable === 0 && same.transactions === 0 &&
         progress.sellable === 0 &&
         close.transactions === 0,
     },

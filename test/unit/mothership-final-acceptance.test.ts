@@ -16,10 +16,10 @@ describe("mothership final acceptance 母舰总验收 (price=null)", () => {
     expect(r.can_deploy).toBe(false); expect(r.can_open_income).toBe(false);
     expect(r.sellable).toBe(0); expect(r.transactions).toBe(0);
     expect(r.pending).toEqual(["deployment", "final_price", "payment_opening", "call_opening"]);
-    expect(r.checks.length).toBeGreaterThanOrEqual(8);
+    expect(r.checks.length).toBeGreaterThanOrEqual(9);
     expect(r.checks.every((c: any) => c.pass === true)).toBe(true);
     const names = r.checks.map((c: any) => c.name);
-    for (const n of ["mothership_close_pass", "income_allocation_accepted", "package_copy_aligned", "progress_record_aligned", "pending_reserved_only", "deploy_not_ready_honest", "no_face_claims_deployed_or_purchasable", "price_null_sellable_zero"]) expect(names).toContain(n);
+    for (const n of ["mothership_close_pass", "income_allocation_accepted", "package_copy_aligned", "progress_record_aligned", "pending_reserved_only", "deploy_not_ready_honest", "no_face_claims_deployed_or_purchasable", "price_null_sellable_zero", "revenue_same_ledger_monthly"]) expect(names).toContain(n);
   });
   it("stale record fails final acceptance, garbage throws", () => {
     const b = buildCockpitBackends(fakeEnv()) as any;
@@ -44,6 +44,7 @@ describe("mothership final acceptance 母舰总验收 (price=null)", () => {
     expect(() => client.validateMothershipFinalAcceptance({ ...r, acceptance_pass: false })).toThrow();
     expect(() => client.validateMothershipFinalAcceptance({ ...r, sellable: 1 })).toThrow();
     expect(() => client.validateMothershipFinalAcceptance({ ...r, pending: [] })).toThrow();
+    expect(() => client.validateMothershipFinalAcceptance({ ...r, checks: r.checks.slice(0, 8) })).toThrow();
     const html = readFileSync("public/index.html", "utf8");
     expect(html).toContain('id="mothership-final-acceptance"');
     expect(html).toContain('src="js/mothership-final-acceptance.js" defer');

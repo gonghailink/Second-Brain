@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-// @ts-expect-error plain JS client
 import client from "../../public/js/cockpit-deep-space.js";
 import { generateDeepSpace, planCockpitDeepSpace } from "../../src/lib/cockpit-deep-space-core";
 

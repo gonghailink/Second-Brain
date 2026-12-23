@@ -1,0 +1,98 @@
+// Body backdrop layer 1 client: starfield + deep-space
+// nebula canvas mounted INSIDE #cockpit-control-room behind
+// the three columns (奢侈层入本体第一层). Renders backend
+// config only (cockpit_body_backdrop); tampered payloads
+// rejected whole. pointer-events none, never blocks touch.
+// price=null prototype, not deployed.
+(function () {
+  "use strict";
+  function validBackdrop(r) {
+    if (!r || r.ok !== true || r.price !== null || r.purchasable !== false) return false;
+    if (r.layer !== 1 || r.target_id !== "cockpit-control-room") return false;
+    if (r.pointer_events !== "none" || r.solid_fill !== false || r.solid_border !== false) return false;
+    if (!(r.z_index < r.column_z_index)) return false;
+    if (!Array.isArray(r.stars) || r.star_count !== r.stars.length) return false;
+    if (!Array.isArray(r.puffs) || r.puff_count !== r.puffs.length) return false;
+    if (!Array.isArray(r.column_ids) || r.column_ids.length !== 3) return false;
+    if (typeof r.motion_enabled !== "boolean" || typeof r.background !== "string") return false;
+    return true;
+  }
+  function draw(ctx, w, h, cfg, t) {
+    ctx.clearRect(0, 0, w, h);
+    cfg.puffs.forEach(function (p) {
+      var drift = cfg.motion_enabled ? Math.sin(t / 9000 + p.drift * 6.28) * 0.006 : 0;
+      var x = (p.x + drift) * w, y = p.y * h, rad = Math.max(8, p.radius * Math.max(w, h));
+      var g = ctx.createRadialGradient(x, y, 0, x, y, rad);
+      var rgb = p.rgb.join(",");
+      g.addColorStop(0, "rgba(" + rgb + "," + p.alpha + ")");
+      g.addColorStop(1, "rgba(" + rgb + ",0)");
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(x, y, rad, 0, 6.2832); ctx.fill();
+    });
+    cfg.stars.forEach(function (s, i) {
+      var tw = cfg.motion_enabled ? 0.72 + 0.28 * Math.sin(t / 1400 + i * 1.7) : 1;
+      ctx.globalAlpha = Math.min(1, (s.alpha || 0.8) * tw);
+      ctx.fillStyle = s.tint || "#cfe9ff";
+      ctx.beginPath();
+      ctx.arc(s.x * w, s.y * h, Math.max(0.4, (s.r || 1) * (canvas.width / 900)), 0, 6.2832);
+      ctx.fill();
+    });
+    ctx.globalAlpha = 1;
+  }
+  function mount(doc, cfg) {
+    var wrap = doc.getElementById(cfg.target_id);
+    if (!wrap) return null;
+    if (getComputedStyle(wrap).position === "static") wrap.style.position = "relative";
+    wrap.style.background = cfg.background;
+    var old = wrap.querySelector(":scope > canvas.cockpit-body-backdrop");
+    if (old) old.remove();
+    var canvas = doc.createElement("canvas");
+    canvas.className = "cockpit-body-backdrop";
+    canvas.setAttribute("aria-hidden", "true");
+    canvas.style.cssText = "position:absolute;inset:0;width:100%;height:100%;" +
+      "pointer-events:none;z-index:" + cfg.z_index + ";border-radius:inherit";
+    wrap.insertBefore(canvas, wrap.firstChild);
+    cfg.column_ids.forEach(function (id) {
+      var el = doc.getElementById(id);
+      if (!el) return;
+      el.style.position = "relative";
+      el.style.zIndex = String(cfg.column_z_index);
+    });
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    function resize() {
+      canvas.width = Math.max(1, wrap.clientWidth * dpr);
+      canvas.height = Math.max(1, wrap.clientHeight * dpr);
+    }
+    resize();
+    var ctx = canvas.getContext("2d");
+    var raf = 0;
+    function frame(t) {
+      draw(ctx, canvas.width, canvas.height, cfg, t || 0);
+      if (cfg.motion_enabled && !doc.hidden) raf = requestAnimationFrame(frame);
+    }
+    frame(0);
+    doc.addEventListener("visibilitychange", function () {
+      if (!doc.hidden && cfg.motion_enabled) { cancelAnimationFrame(raf); frame(performance.now()); }
+    });
+    window.addEventListener("resize", function () { resize(); frame(performance.now()); });
+    wrap.setAttribute("data-body-backdrop", cfg.density);
+    return canvas;
+  }
+  async function load(doc) {
+    var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var res = await fetch("/api/cockpit-ui", {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ column: "membership-switch", method: "cockpit_body_backdrop",
+        args: ["luxury", true, reduced] }),
+    });
+    var cfg = await res.json();
+    if (!validBackdrop(cfg)) return null;
+    return mount(doc, cfg);
+  }
+  if (typeof document !== "undefined") {
+    if (document.readyState === "loading")
+      document.addEventListener("DOMContentLoaded", function () { load(document); });
+    else load(document);
+  }
+  if (typeof module !== "undefined") module.exports = { validBackdrop, mount };
+})();

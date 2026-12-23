@@ -48,6 +48,7 @@ import { planCreationCenterFace } from "./membership-creation-center-face-core";
 import { planWorksShelfFace } from "./membership-works-shelf-face-core";
 import { planCockpitStarfield } from "./cockpit-starfield-core";
 import { planCockpitDeepSpace } from "./cockpit-deep-space-core";
+import { planCockpitBodyBackdrop } from "./cockpit-body-backdrop-core";
 import { planCockpitLuxuryTypography } from "./cockpit-luxury-typography-core";
 import { planKnowledgeStarmapFace } from "./cockpit-knowledge-starmap-core";
 import { planCockpitMotionLight } from "./cockpit-motion-light-core";
@@ -1810,6 +1811,18 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
       cockpit_deep_space: async (...args: unknown[]) => {
         ctxOf(args);
         return planCockpitDeepSpace({
+          density: (str(args[0], 16) || "luxury") as never,
+          motion: args[1] as never,
+          reducedMotion: args[2] as never,
+        });
+      },
+
+      // Body backdrop layer 1 (奢侈层入本体第一层):
+      // starfield + deep-space background inside the
+      // control-room main interface. price=null.
+      cockpit_body_backdrop: async (...args: unknown[]) => {
+        ctxOf(args);
+        return planCockpitBodyBackdrop({
           density: (str(args[0], 16) || "luxury") as never,
           motion: args[1] as never,
           reducedMotion: args[2] as never,

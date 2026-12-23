@@ -166,6 +166,15 @@ export function planCockpitGlowBrain(opts: {
         // the top-center title + search pill stay revealed.
         frame_width_ratio: 0.6, frame_height_ratio: 0.62,
         frame_center_y: 0.56, title_clear: true as const,
+        // Desktop mount: particle brain dead-center in frame
+        // on wide screens, same mount gate as mobile so a
+        // tampered/unmounted desktop spec is rejected whole.
+        desktop: {
+          min_width_px: 641, mounted: true as const,
+          center_glow: true as const, frame_center_x: 0.5,
+          frame_width_ratio: 0.6, frame_height_ratio: 0.62,
+          frame_center_y: 0.56,
+        },
         // Mobile mount: desktop ratios shrink the brain to a
         // small ball buried behind glass columns on portrait
         // phones. Mobile frame widens to near full width, height

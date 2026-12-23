@@ -82,6 +82,18 @@ describe("cockpit glow brain center", () => {
     expect(mob.frame_height_width_ratio).toBeGreaterThanOrEqual(0.8);
     expect(mob.frame_center_y).toBeGreaterThanOrEqual(0.38);
     expect(mob.frame_center_y).toBeLessThanOrEqual(0.5);
+    // desktop mount: particle brain dead-center in frame
+    const desk = p.particle_spec.render.desktop;
+    expect(desk.mounted).toBe(true);
+    expect(desk.center_glow).toBe(true);
+    expect(desk.min_width_px).toBeGreaterThan(mob.max_width_px);
+    expect(desk.frame_center_x).toBe(0.5);
+    expect(desk.frame_width_ratio).toBeGreaterThanOrEqual(0.55);
+    expect(desk.frame_width_ratio).toBeLessThanOrEqual(0.65);
+    expect(desk.frame_height_ratio).toBeGreaterThanOrEqual(0.55);
+    expect(desk.frame_height_ratio).toBeLessThanOrEqual(0.65);
+    expect(desk.frame_center_y).toBeGreaterThanOrEqual(0.54);
+    expect(desk.frame_center_y).toBeLessThanOrEqual(0.6);
     const regions = new Set(p.particles.map((q) => q.region));
     expect(regions).toEqual(new Set(["cerebrum", "cerebellum", "brainstem"]));
     for (const q of p.particles) {

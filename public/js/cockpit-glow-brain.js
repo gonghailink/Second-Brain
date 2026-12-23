@@ -33,6 +33,16 @@
       p.particle_spec.render.mobile.frame_height_width_ratio >= 0.8 &&
       p.particle_spec.render.mobile.frame_center_y >= 0.38 &&
       p.particle_spec.render.mobile.frame_center_y <= 0.5 &&
+      p.particle_spec.render.desktop && p.particle_spec.render.desktop.mounted === true &&
+      p.particle_spec.render.desktop.center_glow === true &&
+      p.particle_spec.render.desktop.min_width_px > p.particle_spec.render.mobile.max_width_px &&
+      p.particle_spec.render.desktop.frame_center_x === 0.5 &&
+      p.particle_spec.render.desktop.frame_width_ratio >= 0.55 &&
+      p.particle_spec.render.desktop.frame_width_ratio <= 0.65 &&
+      p.particle_spec.render.desktop.frame_height_ratio >= 0.55 &&
+      p.particle_spec.render.desktop.frame_height_ratio <= 0.65 &&
+      p.particle_spec.render.desktop.frame_center_y >= 0.54 &&
+      p.particle_spec.render.desktop.frame_center_y <= 0.6 &&
       p.brain && p.brain.hemispheres === 2 &&
       p.brain.fresnel && p.brain.fresnel.model === "fresnel_rim" &&
       p.brain.fresnel.exponent >= 2 && p.brain.fresnel.exponent <= 3 &&
@@ -57,6 +67,8 @@
     canvas.className = "cockpit-glow-brain";
     canvas.style.cssText = "position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2";
     canvas.setAttribute("aria-hidden", "true");
+    canvas.dataset.mounted = "glow_brain";
+    canvas.dataset.particles = String(plan.particle_count);
     host.appendChild(canvas);
     var ctx = canvas.getContext("2d");
     var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -74,7 +86,7 @@
       var glow = 0.75 + Math.sin(t) * plan.brain.breathing.glow_amp;
       var fr2 = plan.particle_spec.render;
       var mob = W <= fr2.mobile.max_width_px;
-      var cx = W / 2, cy = H * (mob ? fr2.mobile.frame_center_y : fr2.frame_center_y);
+      var cx = W * (mob ? 0.5 : fr2.desktop.frame_center_x), cy = H * (mob ? fr2.mobile.frame_center_y : fr2.frame_center_y);
       // Desktop brain 55-65% dropped below center reveals
       // title; mobile portrait widens/lifts so the particle
       // brain mounts center-frame above the glass columns.

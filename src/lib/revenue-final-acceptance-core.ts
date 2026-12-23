@@ -11,7 +11,7 @@
 // survival line met). Relative units, price=null, pending
 // final_price/payment/deployment reserved to 掌舵人.
 import { evaluateRevenueLedgerAcceptance } from "./revenue-ledger-acceptance-core";
-import { evaluateAllocationShares, evaluateRevenueFuel, planRevenueFuel } from "./revenue-fuel-core";
+import { candidateSharesExactKeyOrder, evaluateAllocationShares, evaluateRevenueFuel, planRevenueFuel } from "./revenue-fuel-core";
 import type { RevenueRow } from "./package-revenue-audit-core";
 
 const round4 = (n: number) => Math.round(n * 10000) / 10000;
@@ -24,6 +24,7 @@ const CHECKS = [
   "ledger_accepted",
   "fuel_allocation_pass",
   "allocation_shares_reverified",
+  "allocation_shares_exact_key_order",
   "survival_before_owner",
   "no_cashout",
   "deferred_reserved_not_spent",
@@ -64,7 +65,13 @@ export function evaluateRevenueFinalAcceptance(input: {
   allocation_shares?: AllocationShares;
 }) {
   if (!input || typeof input !== "object") bad();
-  const shares = input.allocation_shares ?? planRevenueFuel().candidate_shares;
+  const rawShares = input.allocation_shares ?? planRevenueFuel().candidate_shares;
+  // Backend key order named on this face: reordered/ghost/array
+  // shares fail as allocation_shares_exact_key_order, not only
+  // buried in allocation_shares_reverified (array used to throw).
+  const sharesExactKeyOrder = candidateSharesExactKeyOrder(rawShares);
+  const shares = (rawShares && typeof rawShares === "object" && !Array.isArray(rawShares)
+    ? rawShares : planRevenueFuel().candidate_shares) as AllocationShares;
   for (const v of [shares.running_costs, shares.development_token, shares.survival_reserve, shares.owner_living_small_share, shares.cashout]) {
     if (typeof v !== "number" || !Number.isFinite(v) || v < 0) bad();
   }
@@ -90,7 +97,8 @@ export function evaluateRevenueFinalAcceptance(input: {
   const results: Record<(typeof CHECKS)[number], boolean> = {
     ledger_accepted: ledger.accepted,
     fuel_allocation_pass: fuel.verdict === "pass",
-    allocation_shares_reverified: evaluateAllocationShares(shares).accepted,
+    allocation_shares_reverified: evaluateAllocationShares(rawShares as AllocationShares).accepted,
+    allocation_shares_exact_key_order: sharesExactKeyOrder,
     survival_before_owner: fuel.checks.survival_before_owner,
     no_cashout: fuel.checks.no_cashout && shares.cashout === 0,
     deferred_reserved_not_spent:

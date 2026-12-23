@@ -18,9 +18,19 @@
       r.touch.neighbor_light === true && r.touch.label === true &&
       r.touch.persist_selected === true &&
       r.touch.dim_others > 0 && r.touch.dim_others < 1 &&
+      !!r.auto_twinkle && r.auto_twinkle.auto === true &&
+      r.auto_twinkle.enabled === r.motion_enabled &&
+      r.auto_twinkle.mode === "breathing" &&
+      r.auto_twinkle.alpha_floor >= 0.3 && r.auto_twinkle.alpha_floor <= 0.6 &&
+      r.auto_twinkle.alpha_peak === 1 &&
+      r.auto_twinkle.radius_amp >= 0.2 && r.auto_twinkle.radius_amp <= 0.6 &&
+      r.auto_twinkle.halo_amp >= 0.3 && r.auto_twinkle.halo_amp <= 1 &&
+      r.auto_twinkle.edge_pulse === true && r.auto_twinkle.sparkle_core === true &&
+      r.auto_twinkle.reduced_motion_static === true &&
       r.stars.every(function (s) {
         return s && typeof s.entry_id === "string" && s.x >= 0 && s.x < 1 &&
           s.y >= 0 && s.y < 1 && s.r > 0 && s.brightness > 0 && s.brightness <= 1 &&
+          s.twinkle >= 0.4 && s.twinkle <= 2 && s.phase >= 0 && s.phase <= Math.PI * 2 &&
           s.open && s.open.entry_id === s.entry_id;
       }) &&
       r.edges.every(function (e) {
@@ -44,6 +54,12 @@
     }
     return out;
   }
+  function twinkleAt(cfg, s, t) {
+    if (!cfg.motion_enabled) return 1;
+    var at = cfg.auto_twinkle;
+    var wave = 0.5 + 0.5 * Math.sin(t * 0.001 * s.twinkle * Math.PI + s.phase);
+    return at.alpha_floor + (at.alpha_peak - at.alpha_floor) * wave;
+  }
   function draw(ctx, w, h, cfg, t, state) {
     state = state || {};
     var sel = state.selected != null ? state.selected : state.hover;
@@ -58,7 +74,7 @@
       var wg = ctx.createLinearGradient(wa.x * w, wa.y * h, wb.x * w, wb.y * h);
       wg.addColorStop(0, we.tint_a); wg.addColorStop(1, we.tint_b);
       var weLit = sel != null && (we.a === sel || we.b === sel);
-      ctx.globalAlpha = sel == null ? we.alpha : weLit ? Math.min(1, we.alpha * 2.4) : we.alpha * cfg.touch.dim_others;
+      ctx.globalAlpha = (sel == null ? we.alpha : weLit ? Math.min(1, we.alpha * 2.4) : we.alpha * cfg.touch.dim_others) * (cfg.motion_enabled ? 0.7 + 0.3 * Math.sin(t * 0.0016 + wa.phase) : 1);
       ctx.strokeStyle = wg; ctx.lineWidth = weLit ? 2 : 1;
       ctx.beginPath(); ctx.moveTo(wa.x * w, wa.y * h); ctx.lineTo(wb.x * w, wb.y * h); ctx.stroke();
     }
@@ -67,7 +83,7 @@
       var eg = ctx.createLinearGradient(a.x * w, a.y * h, b.x * w, b.y * h);
       eg.addColorStop(0, a.tint); eg.addColorStop(0.5, e.tint); eg.addColorStop(1, b.tint);
       var eLit = sel != null && (e.a === sel || e.b === sel);
-      ctx.globalAlpha = sel == null ? e.alpha : eLit ? Math.min(1, e.alpha * 1.8) : e.alpha * cfg.touch.dim_others;
+      ctx.globalAlpha = (sel == null ? e.alpha : eLit ? Math.min(1, e.alpha * 1.8) : e.alpha * cfg.touch.dim_others) * (cfg.motion_enabled ? 0.72 + 0.28 * Math.sin(t * 0.002 + a.phase) : 1);
       ctx.strokeStyle = eg; ctx.lineWidth = eLit ? e.width * 1.9 : e.width;
       ctx.shadowColor = e.tint; ctx.shadowBlur = 6;
       ctx.beginPath(); ctx.moveTo(a.x * w, a.y * h); ctx.lineTo(b.x * w, b.y * h); ctx.stroke();
@@ -75,14 +91,19 @@
     ctx.shadowBlur = 0; ctx.globalAlpha = 1;
     for (var j = 0; j < cfg.stars.length; j++) {
       var s = cfg.stars[j];
-      var tw = cfg.motion_enabled ? 0.8 + 0.2 * Math.sin(t * 0.001 * s.twinkle + s.phase) : 1;
+      var tw = twinkleAt(cfg, s, t);
+      var breathe = 1 + cfg.auto_twinkle.radius_amp * (tw - cfg.auto_twinkle.alpha_floor);
       var isSel = j === sel, isLit = lit.indexOf(j) >= 0;
       var boost = isSel ? cfg.touch.brighten : isLit ? 1.6 : sel == null ? 1 : cfg.touch.dim_others;
       ctx.globalAlpha = Math.min(1, s.brightness * tw * boost);
       ctx.fillStyle = s.tint;
-      ctx.beginPath(); ctx.arc(s.x * w, s.y * h, s.r * (isSel ? 1.9 : isLit ? 1.35 : 1), 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(s.x * w, s.y * h, s.r * breathe * (isSel ? 1.9 : isLit ? 1.35 : 1), 0, Math.PI * 2); ctx.fill();
       ctx.globalAlpha = Math.min(0.85, 0.16 * s.brightness * tw * boost * (isSel ? 2.6 : 1));
-      ctx.beginPath(); ctx.arc(s.x * w, s.y * h, s.r * (isSel ? 7 : 3.4), 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(s.x * w, s.y * h, s.r * breathe * (isSel ? 7 : 3.4 * (1 + cfg.auto_twinkle.halo_amp * tw)), 0, Math.PI * 2); ctx.fill();
+      if (tw > 0.92 && !isSel) {
+        ctx.globalAlpha = (tw - 0.92) / 0.08; ctx.fillStyle = "white";
+        ctx.beginPath(); ctx.arc(s.x * w, s.y * h, Math.max(0.6, s.r * 0.45), 0, Math.PI * 2); ctx.fill();
+      }
       if (isSel) {
         ctx.globalAlpha = 0.95; ctx.fillStyle = "white";
         ctx.beginPath(); ctx.arc(s.x * w, s.y * h, s.r * 0.9, 0, Math.PI * 2); ctx.fill();
@@ -131,6 +152,7 @@
     if (!validKnowledgeStarmap(cfg)) throw new Error("bad_knowledge_starmap_response");
     var canvas = document.createElement("canvas");
     canvas.className = "cockpit-knowledge-starmap-canvas";
+    canvas.dataset.autoTwinkle = cfg.motion_enabled ? "breathing" : "static";
     canvas.setAttribute("role", "img");
     canvas.setAttribute("aria-label", cfg.summary_zh || "知识库星图");
     el.appendChild(canvas);
@@ -199,7 +221,7 @@
     if (!res.ok || !validKnowledgeStarmap(result)) throw new Error("bad_knowledge_starmap_response");
     return mount(el, result, onOpen);
   }
-  var api = { validKnowledgeStarmap: validKnowledgeStarmap, mount: mount, load: load, draw: draw, nearestStar: nearestStar, litNeighbors: litNeighbors };
+  var api = { validKnowledgeStarmap: validKnowledgeStarmap, mount: mount, load: load, draw: draw, nearestStar: nearestStar, litNeighbors: litNeighbors, twinkleAt: twinkleAt };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (typeof window !== "undefined") {
     window.CockpitKnowledgeStarmap = api;

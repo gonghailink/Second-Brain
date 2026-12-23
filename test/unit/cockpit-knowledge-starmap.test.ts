@@ -68,6 +68,22 @@ describe("knowledge starmap face", () => {
     const bad: any = await planKnowledgeStarmapFace(fakeDb(rows), { userId: "u1", role: "member" }, undefined, "yes" as never, false, NOW);
     expect(bad.ok).toBe(false); expect(bad.reason).toBe("motion_must_be_boolean");
   });
+  it("auto-twinkle: stars breathing-blink on own phase, reduced static, tamper rejected", async () => {
+    const r: any = await planKnowledgeStarmapFace(fakeDb(rows), { userId: "u1", role: "member" }, undefined, true, false, NOW);
+    expect(r.auto_twinkle).toMatchObject({ auto: true, enabled: true, mode: "breathing", edge_pulse: true, sparkle_core: true });
+    expect(r.auto_twinkle.alpha_floor).toBeLessThan(0.6);
+    expect(r.stars.every((s: any) => s.twinkle >= 0.4 && s.twinkle <= 2 && s.phase >= 0)).toBe(true);
+    const s0 = r.stars[0];
+    const vals = [0, 500, 1000, 2000, 4000].map((t) => (client as any).twinkleAt(r, s0, t));
+    expect(Math.max(...vals) - Math.min(...vals)).toBeGreaterThan(0.2); // really blinks
+    expect(Math.min(...vals)).toBeGreaterThanOrEqual(r.auto_twinkle.alpha_floor - 1e-9);
+    expect(Math.max(...vals)).toBeLessThanOrEqual(1);
+    const still: any = await planKnowledgeStarmapFace(fakeDb(rows), { userId: "u1", role: "member" }, undefined, true, true, NOW);
+    expect(still.auto_twinkle.enabled).toBe(false);
+    expect((client as any).twinkleAt(still, still.stars[0], 1234)).toBe(1);
+    expect((client as any).validKnowledgeStarmap({ ...r, auto_twinkle: { ...r.auto_twinkle, auto: false } })).toBe(false);
+    expect((client as any).validKnowledgeStarmap({ ...r, auto_twinkle: { ...r.auto_twinkle, alpha_floor: 0.95 } })).toBe(false);
+  });
   it("client validator rejects tampered payloads, nearest star touch", async () => {
     const r: any = await planKnowledgeStarmapFace(fakeDb(rows), { userId: "u1", role: "member" }, undefined, true, false, NOW);
     expect((client as any).validKnowledgeStarmap(r)).toBe(true);

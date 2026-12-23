@@ -115,6 +115,11 @@ export async function planKnowledgeStarmapFace(
    hit_radius_px:32,hover_light:true,brighten:2.2,
    neighbor_light:true,dim_others:0.35,label:true,
    ripple_ms:motionEnabled?900:0,persist_selected:true},
+  // Auto-twinkle (掌舵人 2026-12-24): hologram + auto-generated
+  // knowledge graph, stars breathing-blink on their own phase.
+  auto_twinkle:{auto:true,enabled:motionEnabled,mode:"breathing",
+   alpha_floor:0.42,alpha_peak:1,radius_amp:0.38,halo_amp:0.65,
+   edge_pulse:true,sparkle_core:true,reduced_motion_static:true},
   summary_zh:rows.length===0?dens.hint_zh:
    `知识库星图 · ${rows.length} 颗知识星 · ${edges.length} 条星座连线 · ${dens.level_zh}——星星就是你的知识库，越用越亮越密，摸星直达知识`,
   price:null,purchasable:false};

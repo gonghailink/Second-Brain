@@ -22,7 +22,13 @@
   var FIELD_LABELS = ["储存容量", "万物互联设备台数", "群数量", "数据源个数", "月价"];
   var FIELD_UNITS = ["字节", "台", "个", "个", "分"];
   function bad() { throw new Error("bad_tier_config_response"); }
-  function numOrNull(v) { return v === null || (typeof v === "number" && isFinite(v) && v >= 0); }
+  // Mirror backend valueValid: safe integers only (fractional
+  // quotas/prices and >2^53 values lose meaning silently);
+  // data-source null = unlimited, paid price null = unset and
+  // a set paid price must be > 0 (free tier pinned 0 below).
+  function quotaOrNull(v) { return v === null || (Number.isSafeInteger(v) && v >= 0); }
+  function priceOrNull(v) { return v === null || (Number.isSafeInteger(v) && v > 0); }
+  var SUMMARY_ZH = "四档数值可设置：容量、设备台数、群数量、数据源、价格全由管理员后台修改，改完即生效，不用重新发布版本，老用户权益不缩水";
   // Mirror the backend strict audit clock: canonical ISO with
   // explicit timezone, a real calendar date, real offsets
   // (-12:00..+14:00), not before 2020 and not in the future
@@ -108,6 +114,10 @@
     if (r.config_invalid_reason !== null || r.config_invalid_reason_zh !== null) bad();
     if (r.price !== null || r.purchasable !== false || r.sellable !== 0) bad();
     if (r.values_hardcoded !== false || r.editable_by_admin !== true) bad();
+    // Valid face carries no invalid reason and the exact
+    // configurable/no-release summary, never a tampered one.
+    if (r.config_invalid_reason !== null || r.config_invalid_reason_zh !== null) bad();
+    if (r.summary_zh !== SUMMARY_ZH) bad();
     if (r.change_requires_release !== false) bad();
     if (!Number.isInteger(r.config_version) || r.config_version < 0) bad();
     if (!Number.isInteger(r.audit_count) || r.audit_count !== r.config_version) bad();
@@ -126,6 +136,7 @@
     if (!Number.isInteger(r.configured_field_count) || r.configured_field_count < 0 || r.configured_field_count > 20) bad();
     if (r.config_version === 0 && r.configured_field_count !== 0) bad();
     if (r.tiers.reduce(function (n, t) { return n + (t && Number.isInteger(t.configured_field_count) ? t.configured_field_count : -99); }, 0) !== r.configured_field_count) bad();
+    var lastPriced = null;
     r.tiers.forEach(function (t, i) {
       if (!t || t.tier !== ORDER[i] || t.label_zh !== LABELS[i]) bad();
       if (t.audience_zh !== AUDIENCES[i]) bad();
@@ -145,10 +156,10 @@
       if (JSON.stringify(t.editable_field_names) !== JSON.stringify(wantEditable)) bad();
       if (t.configured_fields.some(function (f) { return wantFixed.indexOf(f) >= 0; })) bad();
       if (!Number.isSafeInteger(t.storage_quota_bytes) || t.storage_quota_bytes <= 0) bad();
-      if (!Number.isInteger(t.iot_device_quota) || t.iot_device_quota < 0) bad();
-      if (!Number.isInteger(t.group_quota) || t.group_quota < 0) bad();
-      if (!numOrNull(t.data_source_quota) || !numOrNull(t.price_cents)) bad();
-      if (i === 0 && t.price_cents !== 0) bad();
+      if (!Number.isSafeInteger(t.iot_device_quota) || t.iot_device_quota < 0) bad();
+      if (!Number.isSafeInteger(t.group_quota) || t.group_quota < 0) bad();
+      if (!quotaOrNull(t.data_source_quota)) bad();
+      if (i === 0 ? t.price_cents !== 0 : !priceOrNull(t.price_cents)) bad();
       if (i > 0) {
         var lo = r.tiers[i - 1];
         // superset monotonicity: higher tier never below lower
@@ -158,7 +169,11 @@
         var loQ = lo.data_source_quota === null ? Infinity : lo.data_source_quota;
         var hiQ = t.data_source_quota === null ? Infinity : t.data_source_quota;
         if (hiQ < loQ) bad();
-        if (lo.price_cents !== null && t.price_cents !== null && t.price_cents < lo.price_cents) bad();
+        // Priced tiers stay ordered across an unpriced middle
+        // tier (entry 3000 / medium unset / advanced 1000 is
+        // an inversion, mirroring backend monotonic()).
+        if (lo.price_cents !== null) lastPriced = lo.price_cents;
+        if (t.price_cents !== null && lastPriced !== null && t.price_cents < lastPriced) bad();
       }
     });
     // Field-level summary must be exactly derived from the

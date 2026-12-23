@@ -519,3 +519,32 @@ describe("tier config face marks fixed fields per tier", () => {
     expect(r.sellable).toBe(0);
   });
 });
+
+describe("tier config frontend numeric shape mirrors backend", () => {
+  it("refuses cross-null price inversion, fractional/unsafe quotas, zero paid price, tampered summary/reason", () => {
+    const r = planTierConfigFace() as any;
+    const withTier = (i: number, patch: any) => ({
+      ...r, tiers: r.tiers.map((t: any, j: number) => j === i ? { ...t, ...patch } : t),
+    });
+    // Legit: priced tiers ordered across an unpriced middle tier.
+    const legit = { ...r, tiers: r.tiers.map((t: any, i: number) =>
+      i === 1 ? { ...t, price_cents: 3000 } :
+      i === 3 ? { ...t, price_cents: 5000 } : t) };
+    expect(() => client.validateTierConfig(legit)).not.toThrow();
+    for (const bad of [
+      // entry 3000 / medium unset / advanced 1000: inversion across null
+      { ...r, tiers: r.tiers.map((t: any, i: number) =>
+        i === 1 ? { ...t, price_cents: 3000 } :
+        i === 3 ? { ...t, price_cents: 1000 } : t) },
+      withTier(1, { data_source_quota: 1.5 }),
+      withTier(1, { price_cents: 10.5 }),
+      withTier(1, { price_cents: 0 }),
+      withTier(2, { iot_device_quota: Number.MAX_SAFE_INTEGER + 1 }),
+      withTier(3, { group_quota: Number.MAX_SAFE_INTEGER + 1 }),
+      { ...r, summary_zh: "数值已写死，改数值须重新发布版本" },
+      { ...r, config_invalid_reason: "audit_replay_mismatch" },
+      { ...r, config_invalid_reason_zh: "配置无效" },
+    ]) expect(() => client.validateTierConfig(bad)).toThrow("bad_tier_config_response");
+    expect(r.price).toBeNull();
+  });
+});

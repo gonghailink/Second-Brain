@@ -1,0 +1,45 @@
+import { describe, expect, it } from "vitest";
+import { planCockpitGlowBrain } from "../../src/lib/cockpit-glow-brain-core";
+
+describe("cockpit glow brain center", () => {
+  it("dead-center glowing brain, no earth", () => {
+    const p = planCockpitGlowBrain({});
+    expect(p.ok).toBe(true);
+    if (!p.ok) return;
+    expect(p.price).toBeNull();
+    expect(p.center).toMatchObject({ x: 0.5, y: 0.5, kind: "glowing_brain", earth: false });
+    expect(p.brain.hemispheres).toBe(2);
+    expect(p.neuron_count).toBe(96);
+    expect(p.synapse_count).toBeGreaterThan(50);
+    expect(p.brain.breathing.scale_amp).toBeGreaterThan(0);
+  });
+  it("neurons split hemispheres inside brain bounds, synapses valid", () => {
+    const p = planCockpitGlowBrain({ density: "basic" });
+    if (!p.ok) throw new Error("plan failed");
+    expect(p.neuron_count).toBe(42);
+    expect(p.neurons.some((n) => n.hemi === "left")).toBe(true);
+    expect(p.neurons.some((n) => n.hemi === "right")).toBe(true);
+    for (const n of p.neurons) {
+      expect(n.x).toBeGreaterThan(0.15); expect(n.x).toBeLessThan(0.85);
+      expect(n.y).toBeGreaterThan(0.2); expect(n.y).toBeLessThan(0.8);
+    }
+    for (const s of p.synapses) {
+      expect(s.from).not.toBe(s.to);
+      expect(s.from).toBeLessThan(p.neuron_count);
+      expect(s.to).toBeLessThan(p.neuron_count);
+    }
+  });
+  it("reduced motion still brain, breathing amp zero", () => {
+    const p = planCockpitGlowBrain({ reducedMotion: true });
+    if (!p.ok) throw new Error("plan failed");
+    expect(p.motion).toBe(false);
+    expect(p.brain.breathing.scale_amp).toBe(0);
+    expect(p.brain.breathing.glow_amp).toBe(0);
+  });
+  it("tamper inputs rejected named", () => {
+    expect(planCockpitGlowBrain({ density: "earth" as never }))
+      .toMatchObject({ ok: false, reason: "unknown_density", price: null });
+    expect(planCockpitGlowBrain({ motion: "yes" as never }))
+      .toMatchObject({ ok: false, reason: "motion_must_be_boolean" });
+  });
+});

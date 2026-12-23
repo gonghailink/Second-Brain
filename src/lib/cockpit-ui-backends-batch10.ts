@@ -53,6 +53,7 @@ import { planCockpitHoloButton } from "./cockpit-holo-button-core";
 import { planCockpitBodyFrame } from "./cockpit-body-frame-core";
 import { planCockpitBodyStarmap } from "./cockpit-body-starmap-core";
 import { planCockpitHoloInteract } from "./cockpit-holo-interact-core";
+import { planCockpitGlowBrain } from "./cockpit-glow-brain-core";
 import { planCockpitBodyLightup } from "./cockpit-body-lightup-core";
 import { planCockpitBodySound } from "./cockpit-body-sound-core";
 import { planCockpitBodyStardust } from "./cockpit-body-stardust-core";
@@ -1888,6 +1889,18 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
       cockpit_holo_interact: async (...args: unknown[]) => {
         ctxOf(args);
         return planCockpitHoloInteract({
+          density: (str(args[0], 16) || "luxury") as never,
+          motion: args[1] as never,
+          reducedMotion: args[2] as never,
+        });
+      },
+
+      // Glow brain center (发光大脑中心, 不用地球): dead-
+      // center glowing brain, breathing halo, neural synapses.
+      // price=null.
+      cockpit_glow_brain: async (...args: unknown[]) => {
+        ctxOf(args);
+        return planCockpitGlowBrain({
           density: (str(args[0], 16) || "luxury") as never,
           motion: args[1] as never,
           reducedMotion: args[2] as never,

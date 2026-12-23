@@ -1,0 +1,101 @@
+// Glow brain center client: dead-center glowing brain canvas
+// over the single-face control room. Two-hemisphere outline,
+// breathing halo, neural synapse pulses. No earth. Tamper
+// payload rejected whole; reduced-motion static; hidden pause.
+(function () {
+  "use strict";
+  function valid(p) {
+    return p && p.ok === true && p.price === null &&
+      p.center && p.center.kind === "glowing_brain" && p.center.earth === false &&
+      p.center.x === 0.5 && p.center.y === 0.5 &&
+      Array.isArray(p.neurons) && Array.isArray(p.synapses) &&
+      p.neuron_count === p.neurons.length &&
+      p.brain && p.brain.hemispheres === 2;
+  }
+  function brainPath(ctx, cx, cy, w, h, side) {
+    // One hemisphere: bumpy cortex outline via bezier lobes.
+    var s = side === "left" ? -1 : 1;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - h * 0.42);
+    ctx.bezierCurveTo(cx + s * w * 0.30, cy - h * 0.52, cx + s * w * 0.52, cy - h * 0.30, cx + s * w * 0.50, cy - h * 0.08);
+    ctx.bezierCurveTo(cx + s * w * 0.56, cy + h * 0.10, cx + s * w * 0.44, cy + h * 0.30, cx + s * w * 0.30, cy + h * 0.38);
+    ctx.bezierCurveTo(cx + s * w * 0.16, cy + h * 0.48, cx + s * w * 0.04, cy + h * 0.44, cx, cy + h * 0.36);
+    ctx.closePath();
+  }
+  function mount(plan) {
+    var host = document.getElementById("cockpit-control-room");
+    if (!host || !valid(plan)) return;
+    var canvas = document.createElement("canvas");
+    canvas.className = "cockpit-glow-brain";
+    canvas.style.cssText = "position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2";
+    canvas.setAttribute("aria-hidden", "true");
+    host.appendChild(canvas);
+    var ctx = canvas.getContext("2d");
+    var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var t0 = performance.now();
+    function frame(now) {
+      if (document.hidden) { requestAnimationFrame(frame); return; }
+      var dpr = Math.min(window.devicePixelRatio || 1, 2);
+      var W = host.clientWidth, H = host.clientHeight;
+      if (canvas.width !== W * dpr) { canvas.width = W * dpr; canvas.height = H * dpr; }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, W, H);
+      var t = reduced || !plan.motion ? 0 : (now - t0) / plan.brain.breathing.period_ms * Math.PI * 2;
+      var breathe = 1 + Math.sin(t) * plan.brain.breathing.scale_amp;
+      var glow = 0.75 + Math.sin(t) * plan.brain.breathing.glow_amp;
+      var cx = W / 2, cy = H / 2;
+      var bw = Math.min(W, H) * plan.brain.width * 1.6 * breathe;
+      var bh = Math.min(W, H) * plan.brain.height * 1.6 * breathe;
+      // colorful breathing halo layers
+      plan.brain.halo.tints.forEach(function (tint, i) {
+        var r = bw * (0.62 + i * 0.16);
+        var g = ctx.createRadialGradient(cx, cy, r * 0.2, cx, cy, r);
+        g.addColorStop(0, tint + "55"); g.addColorStop(1, tint + "00");
+        ctx.globalAlpha = glow * (0.5 - i * 0.09);
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+      });
+      ctx.globalAlpha = 1;
+      // hemisphere outlines + fill
+      ["left", "right"].forEach(function (side) {
+        brainPath(ctx, cx, cy, bw, bh, side);
+        ctx.fillStyle = "rgba(34,211,238,0.10)"; ctx.fill();
+        ctx.strokeStyle = "rgba(103,232,249," + (0.55 + glow * 0.35) + ")";
+        ctx.lineWidth = 2; ctx.shadowColor = "#22d3ee"; ctx.shadowBlur = 18 * glow;
+        ctx.stroke(); ctx.shadowBlur = 0;
+      });
+      // synapse links with travelling light pulses
+      var pos = plan.neurons.map(function (n) {
+        return { x: cx + (n.x - 0.5) * bw * 1.9, y: cy + (n.y - 0.5) * bh * 1.9 };
+      });
+      plan.synapses.forEach(function (s) {
+        var a = pos[s.from], b = pos[s.to];
+        ctx.strokeStyle = "rgba(103,232,249," + (0.12 + s.strength * 0.25) + ")";
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+        if (plan.motion && !reduced) {
+          var p = ((now / 1000) * s.pulse_speed + s.from * 0.37) % 1;
+          ctx.fillStyle = "rgba(251,191,36,0.9)";
+          ctx.beginPath(); ctx.arc(a.x + (b.x - a.x) * p, a.y + (b.y - a.y) * p, 1.8, 0, Math.PI * 2); ctx.fill();
+        }
+      });
+      // neurons twinkle
+      plan.neurons.forEach(function (n, i) {
+        var tw = plan.motion && !reduced ? 0.7 + 0.3 * Math.sin(t * 2 + n.phase) : 1;
+        ctx.fillStyle = n.tint; ctx.globalAlpha = tw;
+        ctx.shadowColor = n.tint; ctx.shadowBlur = 8 * glow;
+        ctx.beginPath(); ctx.arc(pos[i].x, pos[i].y, n.r, 0, Math.PI * 2); ctx.fill();
+      });
+      ctx.globalAlpha = 1; ctx.shadowBlur = 0;
+      if (plan.motion && !reduced) requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  }
+  function boot() {
+    var call = window.cockpitCall || window.__cockpitCall;
+    if (typeof call !== "function") return;
+    call("cockpit_glow_brain", ["luxury", true, false]).then(mount).catch(function () {});
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
+  else boot();
+})();

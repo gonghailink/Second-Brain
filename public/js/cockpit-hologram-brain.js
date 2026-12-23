@@ -1,0 +1,120 @@
+// Hologram brain center client: glowing brain at cockpit
+// center, organ nodes orbiting, cyan links with travelling
+// light pulses. Renders backend config only
+// (cockpit_hologram_brain); tampered payloads rejected.
+// Honours prefers-reduced-motion, pauses when hidden,
+// DPR capped at 2. price=null prototype, not deployed.
+(function () {
+  "use strict";
+  function validHologramBrain(r) {
+    if (!r || r.ok !== true || r.price !== null || r.purchasable !== false) return false;
+    if (!r.center || r.center.x !== 0.5 || r.center.y !== 0.5) return false;
+    if (!Array.isArray(r.nodes) || r.node_count !== r.nodes.length) return false;
+    if (!Array.isArray(r.edges) || r.edge_count !== r.edges.length) return false;
+    if (typeof r.motion_enabled !== "boolean") return false;
+    var ids = {};
+    for (var i = 0; i < r.nodes.length; i++) {
+      var n = r.nodes[i];
+      if (!n || typeof n.id !== "string" || ids[n.id]) return false;
+      if (!(n.x >= 0 && n.x <= 1 && n.y >= 0 && n.y <= 1 && n.r > 0)) return false;
+      ids[n.id] = n;
+    }
+    if (!ids.brain || ids.brain.x !== 0.5 || ids.brain.y !== 0.5) return false;
+    for (var j = 0; j < r.edges.length; j++) {
+      var e = r.edges[j];
+      if (!e || !ids[e.from] || !ids[e.to]) return false;
+    }
+    return true;
+  }
+  function draw(ctx, w, h, cfg, t) {
+    ctx.clearRect(0, 0, w, h);
+    var cx = cfg.center.x * w, cy = cfg.center.y * h;
+    var byId = {};
+    cfg.nodes.forEach(function (n) { byId[n.id] = n; });
+    // orbit rings
+    ctx.strokeStyle = "rgba(34,211,238,0.14)"; ctx.lineWidth = 1;
+    (cfg.rings || []).forEach(function (ring) {
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, ring * w, ring * w * 0.82, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    });
+    // links + travelling pulses
+    cfg.edges.forEach(function (e) {
+      var a = byId[e.from], b = byId[e.to];
+      ctx.strokeStyle = "rgba(103,232,249," + (0.16 + 0.3 * e.strength) + ")";
+      ctx.lineWidth = e.strength >= 1 ? 1.6 : 1;
+      ctx.beginPath(); ctx.moveTo(a.x * w, a.y * h); ctx.lineTo(b.x * w, b.y * h); ctx.stroke();
+      if (cfg.motion_enabled) {
+        var p = ((t * 0.00012 * e.pulse_speed) % 1 + 1) % 1;
+        ctx.fillStyle = "rgba(165,243,252,0.95)";
+        ctx.beginPath();
+        ctx.arc((a.x + (b.x - a.x) * p) * w, (a.y + (b.y - a.y) * p) * h, 2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    });
+    // nodes; brain last = on top, breathing halo
+    cfg.nodes.slice().sort(function (a, b) {
+      return (a.kind === "brain" ? 1 : 0) - (b.kind === "brain" ? 1 : 0);
+    }).forEach(function (n) {
+      var breathe = cfg.motion_enabled ? 1 + 0.08 * Math.sin(t * 0.0016 * n.pulse + n.phase) : 1;
+      var r = n.r * breathe * Math.min(w, h) / 520;
+      var g = ctx.createRadialGradient(n.x * w, n.y * h, 0, n.x * w, n.y * h, r * 3.4);
+      g.addColorStop(0, n.tint); g.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.globalAlpha = n.kind === "brain" ? 0.5 : 0.32;
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(n.x * w, n.y * h, r * 3.4, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 1; ctx.fillStyle = n.tint;
+      ctx.beginPath(); ctx.arc(n.x * w, n.y * h, Math.max(1.6, r), 0, Math.PI * 2); ctx.fill();
+      if (n.label_zh) {
+        ctx.fillStyle = "rgba(224,242,254,0.92)";
+        ctx.font = (n.kind === "brain" ? "600 15px" : "12px") + " system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(n.label_zh, n.x * w, n.y * h + Math.max(1.6, r) + 16);
+      }
+    });
+  }
+  function mount(el, cfg) {
+    var canvas = document.createElement("canvas");
+    canvas.style.cssText = "position:absolute;inset:0;width:100%;height:100%";
+    el.appendChild(canvas);
+    var ctx = canvas.getContext("2d");
+    var raf = 0, running = cfg.motion_enabled;
+    function resize() {
+      var dpr = Math.min(2, window.devicePixelRatio || 1);
+      canvas.width = el.clientWidth * dpr; canvas.height = el.clientHeight * dpr;
+      draw(ctx, canvas.width, canvas.height, cfg, 0);
+    }
+    function frame(t) {
+      if (!running) return;
+      draw(ctx, canvas.width, canvas.height, cfg, t);
+      raf = requestAnimationFrame(frame);
+    }
+    document.addEventListener("visibilitychange", function () {
+      running = !document.hidden && cfg.motion_enabled;
+      if (running) raf = requestAnimationFrame(frame); else cancelAnimationFrame(raf);
+    });
+    window.addEventListener("resize", resize);
+    resize();
+    if (cfg.motion_enabled) raf = requestAnimationFrame(frame);
+    return { canvas: canvas, stop: function () { running = false; cancelAnimationFrame(raf); } };
+  }
+  async function load(el) {
+    var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var res = await fetch("/api/cockpit-ui", {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ column: "membership-switch", method: "cockpit_hologram_brain", args: ["luxury", true, reduced] }),
+    });
+    var result = await res.json();
+    if (!res.ok || !validHologramBrain(result)) throw new Error("bad_hologram_brain_response");
+    return mount(el, result);
+  }
+  var api = { validHologramBrain: validHologramBrain, mount: mount, load: load, draw: draw };
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  if (typeof window !== "undefined") {
+    window.CockpitHologramBrain = api;
+    document.addEventListener("DOMContentLoaded", function () {
+      var el = document.getElementById("cockpit-hologram-brain");
+      if (el) load(el).catch(function () { /* honest: no fake brain on failure */ });
+    });
+  }
+})();

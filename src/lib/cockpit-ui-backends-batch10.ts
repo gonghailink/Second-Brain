@@ -48,6 +48,7 @@ import { planCreationCenterFace } from "./membership-creation-center-face-core";
 import { planWorksShelfFace } from "./membership-works-shelf-face-core";
 import { planCockpitStarfield } from "./cockpit-starfield-core";
 import { planCockpitLuxuryFrame } from "./cockpit-luxury-frame-core";
+import { planCockpitHologramBrain } from "./cockpit-hologram-brain-core";
 import { planCockpitOpeningCeremony } from "./cockpit-opening-ceremony-core";
 import {
   DOCUMENT_CREATION_ADVANCED_FEATURE, planDocumentCreation,
@@ -1803,6 +1804,17 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
           firstLogin: args[2] as never,
           motion: args[3] as never,
           reducedMotion: args[4] as never,
+        });
+      },
+
+      // Hologram brain center （全息大脑中心）: brain dead
+      // center, organs orbiting, cyan pulse links. price=null.
+      cockpit_hologram_brain: async (...args: unknown[]) => {
+        ctxOf(args);
+        return planCockpitHologramBrain({
+          density: (str(args[0], 16) || "luxury") as never,
+          motion: args[1] as never,
+          reducedMotion: args[2] as never,
         });
       },
 

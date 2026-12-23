@@ -489,8 +489,7 @@ export async function handleEntriesRoutes(
     // Charged the UNDO_GROUP_PAGE of five reverts a call can run.
     if (!checkEntryWriteBrake(auth.userId, 5)) return expensiveReadDenyResponse();
 
-    const cfg = await resolveConfig(env);
-    const result = await undoGroup(env, auth, body.group.trim(), { actorId: auth.userId, channel: "rest" }, cfg, ctx);
+    const result = await undoGroup(env, auth, body.group.trim(), { actorId: auth.userId, channel: "rest" }, () => resolveConfig(env), ctx);
     if (!result) return json({ ok: false, error: "Invalid or unreadable group" }, 404);
 
     return json({ ok: true, results: result.results, done: result.done, remaining: result.remaining, group: result.group });

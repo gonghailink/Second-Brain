@@ -507,10 +507,15 @@ export interface GroupCandidates {
  * else's actor or a workspace the reader cannot see simply matches nothing here.
  */
 export async function groupCandidates(
-  env: Env, identity: Identity, groupKeyStr: string, cfg: Readonly<Config>,
+  env: Env, identity: Identity, groupKeyStr: string,
+  cfgOrLazy: Readonly<Config> | (() => Promise<Readonly<Config>>),
 ): Promise<GroupCandidates | null> {
   const decoded = decodeGroupKey(groupKeyStr);
   if (!decoded) return null;
+  // Firewall (registry: expensive-read brake): a malformed group
+  // key is a no-work answer, so config (a KV read) resolves only
+  // once the key decodes to a real group shape.
+  const cfg = typeof cfgOrLazy === "function" ? await cfgOrLazy() : cfgOrLazy;
   const { rows } = await changeEventRows(env, identity, decoded.start - 1, decoded.end, "ASC");
   const classified = rows.map(row => classify(row, identity, cfg)).filter((c): c is Classified => c !== null);
   const ids: string[] = [];

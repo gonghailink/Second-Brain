@@ -952,10 +952,20 @@ async function resolveVersionGroup(
  * same neutral response an unreadable id gets elsewhere in this file.
  */
 export async function undoGroup(
-  env: Env, identity: Identity, groupKeyStr: string, change: ChangeContext, config: Readonly<Config>, ctx?: ExecutionContext,
+  env: Env, identity: Identity, groupKeyStr: string, change: ChangeContext,
+  configOrLazy: Readonly<Config> | (() => Promise<Readonly<Config>>), ctx?: ExecutionContext,
 ): Promise<UndoGroupResult | null> {
-  const candidates = await groupCandidates(env, identity, groupKeyStr, config);
+  // Firewall (registry: expensive-read brake): config resolves
+  // lazily (memoised, one KV read) only after the group key
+  // decodes — looping invented group strings paid a config read
+  // per no-work 404 inside the entry-write brake.
+  let pending: Promise<Readonly<Config>> | undefined;
+  const lazy = typeof configOrLazy === "function"
+    ? () => (pending ??= configOrLazy())
+    : undefined;
+  const candidates = await groupCandidates(env, identity, groupKeyStr, lazy ?? (configOrLazy as Readonly<Config>));
   if (!candidates) return null;
+  const config = lazy ? await lazy() : (configOrLazy as Readonly<Config>);
   const { decoded, ids, eventIdsByEntry, capped } = candidates;
   if (!ids.length) return { results: [], done: true, remaining: 0, group: groupKeyStr, capped, total: 0, family: decoded.family };
 

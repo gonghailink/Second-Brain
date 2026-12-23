@@ -1832,9 +1832,8 @@ export function buildMcpServer(
         if (!identity) return { content: [{ type: "text", text: FORBIDDEN_MSG }] };
         // Charged the UNDO_GROUP_PAGE of five reverts a call can run.
         if (!checkEntryWriteBrake(identity.userId, 5)) return { isError: true, content: [{ type: "text", text: "Rate limited: too many entry writes. Wait a minute and try again." }] };
-        const cfg = await resolveConfig(env);
         const client = await resolveClient(extra);
-        const result = await undoGroup(env, identity, group, { actorId: identity.userId, channel: "mcp", client }, cfg, ctx);
+        const result = await undoGroup(env, identity, group, { actorId: identity.userId, channel: "mcp", client }, () => resolveConfig(env), ctx);
         if (!result) return { content: [{ type: "text", text: "That group is no longer valid. Call brief again for a fresh one." }] };
         return { content: [{ type: "text", text: undoGroupMcpReply(result) }] };
       }

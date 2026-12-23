@@ -280,6 +280,17 @@ export function meterCapacityPool(input: {
     // Empty pool null, never fake 0.
     dominant_share_of_pool:
       used === 0 ? null : sortedUsed[0] / POOL_FREE_BYTES,
+    // On a tie dominant_share_of_pool is per-tier only; the tied
+    // tiers combined weight was invisible (each 8.4% reads half
+    // of their true 16.8% pool claim). Solo combined = dominant.
+    // Empty pool nulls, never fake 0.
+    dominant_tiers_combined_used_bytes:
+      used === 0 ? null : sortedUsed[0] * dominantTiers.length,
+    dominant_tiers_combined_share_of_pool:
+      used === 0 ? null
+        : sortedUsed[0] * dominantTiers.length / POOL_FREE_BYTES,
+    dominant_tiers_combined_share_of_used:
+      used === 0 ? null : sortedUsed[0] * dominantTiers.length / used,
     dominant_margin_vs_rest_share_of_used:
       used === 0 ? null : (sortedUsed[0] - (used - sortedUsed[0])) / used,
     // Rest names + combined share still hid each rest tier's own

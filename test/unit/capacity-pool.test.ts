@@ -289,3 +289,24 @@ describe("capacity dominant share of free pool (price=null, not deployed)", () =
     expect(empty.price).toBeNull();
   });
 });
+
+describe("capacity dominant tiers combined share of pool (price=null, not deployed)", () => {
+  it("tied dominant tiers combined bytes/share; solo equals dominant; empty null", () => {
+    const tie = meterCapacityPool({ repos: [
+      { tier: "free", usedBytes: 8 * MiB }, { tier: "expanded", usedBytes: 8 * MiB },
+      { tier: "admin", usedBytes: 4 * MiB },
+    ], opsUsedToday: 0 }) as any;
+    expect(tie.dominant_tiers_combined_used_bytes).toBe(16 * MiB);
+    expect(tie.dominant_tiers_combined_share_of_pool).toBeCloseTo(16 * MiB / 100_000_000, 12);
+    expect(tie.dominant_tiers_combined_share_of_used).toBeCloseTo(0.8, 12);
+    const solo = meterCapacityPool({ repos: [
+      { tier: "expanded", usedBytes: 8 * MiB },
+    ], opsUsedToday: 0 }) as any;
+    expect(solo.dominant_tiers_combined_share_of_pool).toBe(solo.dominant_share_of_pool);
+    const empty = meterCapacityPool({ repos: [], opsUsedToday: 0 }) as any;
+    expect(empty.dominant_tiers_combined_used_bytes).toBeNull();
+    expect(empty.dominant_tiers_combined_share_of_pool).toBeNull();
+    expect(empty.dominant_tiers_combined_share_of_used).toBeNull();
+    expect(empty.price).toBeNull();
+  });
+});

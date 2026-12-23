@@ -21,6 +21,22 @@
   // changed. The values themselves stay configurable.
   var FIELD_LABELS = ["储存容量", "万物互联设备台数", "群数量", "数据源个数", "月价"];
   var FIELD_UNITS = ["字节", "台", "个", "个", "分"];
+  // Invalid reason identity, mirrored from the core single
+  // source: the Chinese reason must pair exact with the
+  // reason code, or a tamper could be rendered as a missing
+  // config (or the reverse) and mislead the admin.
+  var INVALID_REASON_ZH = {
+    audit_time_invalid: "审计时间无效",
+    config_missing: "数值配置缺失",
+    sellable_not_zero: "可售标记异常",
+    version_audit_mismatch: "配置版本与审计条数对不上",
+    config_shape_invalid: "数值配置结构无效",
+    tier_missing: "档位缺失",
+    value_invalid: "档位数值无效",
+    superset_monotonicity_broken: "高档数值小于低档，违反高档包含低档",
+    audit_entry_invalid: "审计记录无效",
+    audit_replay_mismatch: "审计回放与现行数值对不上，疑似被私下改动",
+  };
   function bad() { throw new Error("bad_tier_config_response"); }
   // Mirror backend valueValid: safe integers only (fractional
   // quotas/prices and >2^53 values lose meaning silently);
@@ -87,13 +103,13 @@
     // Pin the whole invalid shape fail-closed.
     if (r && r.config_valid === false) {
       if (r.ok !== false) bad();
-      if (typeof r.config_invalid_reason !== "string" || !r.config_invalid_reason) bad();
-      if (typeof r.config_invalid_reason_zh !== "string" ||
-          !/[\u4e00-\u9fff]/.test(r.config_invalid_reason_zh)) bad();
+      if (!Object.prototype.hasOwnProperty.call(INVALID_REASON_ZH, r.config_invalid_reason)) bad();
+      if (r.config_invalid_reason_zh !== INVALID_REASON_ZH[r.config_invalid_reason]) bad();
       if (!Array.isArray(r.tiers) || r.tiers.length !== 0) bad();
       if (!Array.isArray(r.editable_fields) || r.editable_fields.length !== FIELDS.length) bad();
       r.editable_fields.forEach(function (f, i) {
-        if (!f || f.field !== FIELDS[i] || f.configured !== null ||
+        if (!f || f.field !== FIELDS[i] || f.label_zh !== FIELD_LABELS[i] ||
+            f.unit_zh !== FIELD_UNITS[i] || f.configured !== null ||
             f.configured_tiers !== null || f.configured_tier_count !== null) bad();
       });
       ["configured_field_types", "configured_field_type_count",
@@ -107,7 +123,7 @@
       if (r.values_hardcoded !== false || r.editable_by_admin !== true) bad();
       if (r.change_requires_release !== false) bad();
       if (r.price !== null || r.purchasable !== false || r.sellable !== 0) bad();
-      if (typeof r.summary_zh !== "string" || !r.summary_zh) bad();
+      if (r.summary_zh !== "档位数值配置无效，已整面拒绝，不显示任何数值") bad();
       return r;
     }
     if (!r || r.ok !== true || r.config_valid !== true) bad();

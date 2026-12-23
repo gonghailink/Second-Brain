@@ -11,7 +11,8 @@ import worker from "../../src/index";
 import { buildMcpServer } from "../../src/mcp/server";
 import { makeTestEnv, makeTestDb, makeVectorizeMock, makeMemoryKV } from "../helpers/make-env";
 import { req } from "../helpers/make-request";
-import { writeOverrides } from "../../src/config";
+import { DEFAULTS, writeOverrides } from "../../src/config";
+import { maybeLogRecall } from "../../src/recall/log";
 import { RECALL_LOG_PER_DAY } from "../../src/constants";
 import type { Env } from "../../src/env";
 import { D1Mock } from "../helpers/d1-mock";
@@ -115,8 +116,16 @@ describe("recall receipt", () => {
 
     it("still returns a receipt once the daily cap is spent and this call is not actually logged", async () => {
       const env = await envWithLogOn();
+      // Spend the daily cap through the log writer directly: warming up over
+      // HTTP cannot reach it inside a minute any more — GET /recall is braked
+      // at 60/min, below the 200/day log cap (the cap itself is proven on
+      // real SQLite in test/unit/recall-log.test.ts).
+      const cfg = { ...DEFAULTS, RECALL_LOG: "on" as const };
       for (let i = 0; i < RECALL_LOG_PER_DAY; i++) {
-        await worker.fetch(req("GET", "/recall?query=warm+up+the+cap"), env, ctx);
+        await maybeLogRecall(env, cfg, {
+          workspaceId: "", channel: "rest", query: "warm up the cap",
+          params: { topK: 5 }, returnedIds: ["e1"], now: Date.now(),
+        });
       }
       const res = await worker.fetch(req("GET", "/recall?query=the+topic"), env, ctx);
       const data = await res.json() as any;

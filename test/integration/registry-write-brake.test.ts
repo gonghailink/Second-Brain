@@ -91,7 +91,7 @@ describe("registry-write brake", () => {
       subscription: { endpoint: "https://push.example.com/brake", keys: { p256dh: "p", auth: "a" } },
     })).status).toBe(429);
     expect((await req("POST", "/push/unsubscribe", ADMIN, { endpoint: "https://push.example.com/brake" })).status).toBe(429);
-    expect((await req("PATCH", "/config", ADMIN, {})).status).toBe(429);
+    expect((await req("PATCH", "/config", ADMIN, { RECALL_LOG: "on" })).status).toBe(429);
     expect((await req("DELETE", "/config/TEAM_MODE", ADMIN)).status).toBe(429);
   }, 120_000);
 });

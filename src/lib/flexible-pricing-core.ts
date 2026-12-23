@@ -97,15 +97,22 @@ const TERM_MONTHS: Record<FlexTerm, number> = { monthly: 1, quarterly: 3, semian
 // signature render as a different actor than the stored bytes
 // (spoofing); non-NFC or lone-surrogate signatures display identical
 // to another signature or mangle on storage round-trip. Fail-closed
-// at write and on stored replay (cleanStr below).
+// at write and on stored replay (cleanStr below). Line/paragraph
+// separators break audit log lines like a newline, non-ASCII
+// spaces display as a regular space (same display, different
+// stored signature), and noncharacters/annotation anchors render
+// blank — all refused too; a plain ASCII space stays legal.
 const cleanAttribution = (v: unknown): v is string => {
   if (typeof v !== "string" || v.length === 0 || v.length > 500 ||
       v !== v.trim() || v !== v.normalize("NFC")) return false;
   for (const ch of v) {
     const cp = ch.codePointAt(0) as number;
     if (cp >= 0xd800 && cp <= 0xdfff) return false;
+    // Plane-end noncharacters (U+1FFFE/U+1FFFF ... U+10FFFF) render
+    // blank/box like U+FFFE/U+FFFF in the regex below.
+    if ((cp & 0xfffe) === 0xfffe) return false;
   }
-  return !/[\u0000-\u001f\u007f-\u009f\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180b-\u180f\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\u2800\u3164\ufe00-\ufe0f\ufeff\uffa0\u{E0001}\u{E0020}-\u{E007F}\u{E0100}-\u{E01EF}]/u.test(v);
+  return !/[\u0000-\u001f\u007f-\u009f\u00a0\u00ad\u034f\u061c\u115f\u1160\u1680\u17b4\u17b5\u180b-\u180f\u2000-\u200f\u2028\u2029\u202a-\u202e\u202f\u205f\u2060-\u2064\u2066-\u2069\u2800\u3000\u3164\ufe00-\ufe0f\ufeff\uffa0\ufdd0-\ufdef\ufff0-\ufffb\ufffe\uffff\u{E0001}\u{E0020}-\u{E007F}\u{E0100}-\u{E01EF}]/u.test(v);
 };
 // Canonical audit field: exactly "kind:key", one colon only. A
 // multi-colon field ("tier:medium:extra") used to parse as

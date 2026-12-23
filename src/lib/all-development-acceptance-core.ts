@@ -189,6 +189,9 @@ function allocationBucketsDirectOnly() {
       a.deferred_reserved_units > 0
         ? Math.round((a.platform_net_units / a.deferred_reserved_units) * 1e4) / 1e4
         : null,
+    // Per-book named status derived from deferred itself, so each row
+    // is labelled, not only the summary reciprocal/no-deferred lists.
+    deferred_reciprocal_status: a.deferred_reserved_units > 0 ? "reciprocal" : "no_deferred",
     owner_last_smallest: a.owner_last_smallest,
   });
   const books = [

@@ -360,6 +360,14 @@ describe("all development acceptance 全部开发验收 (price=null)", () => {
     expect(()=>client.validateAllDevelopmentAcceptance(recipNamedLie)).toThrow();
     const recipNamedMissing={...r,direct_only_summary:{...r.direct_only_summary,deferred_ratio_reciprocal_named:undefined}};
     expect(()=>client.validateAllDevelopmentAcceptance(recipNamedMissing)).toThrow();
+    // per-book named status: summary lists alone leave each row unlabelled
+    expect(r.direct_only_summary.books.map((x:any)=>x.deferred_reciprocal_status)).toEqual(["reciprocal","no_deferred","no_deferred"]);
+    expect(rendered).toContain("递延状态互为倒数");
+    expect(rendered).toContain("递延状态无递延");
+    const statusLie={...r,direct_only_summary:{...r.direct_only_summary,books:r.direct_only_summary.books.map((x:any,i:number)=>i===0?{...x,deferred_reciprocal_status:"no_deferred"}:x)}};
+    expect(()=>client.validateAllDevelopmentAcceptance(statusLie)).toThrow();
+    const statusMissing={...r,direct_only_summary:{...r.direct_only_summary,books:r.direct_only_summary.books.map((x:any)=>({...x,deferred_reciprocal_status:undefined}))}};
+    expect(()=>client.validateAllDevelopmentAcceptance(statusMissing)).toThrow();
     const html = readFileSync("public/index.html", "utf8");
     expect(html).toContain('id="all-development-acceptance"');
     expect(html).toContain('src="js/all-development-acceptance.js" defer');

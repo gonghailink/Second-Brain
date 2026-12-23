@@ -54,6 +54,7 @@ import { planCockpitBodyFrame } from "./cockpit-body-frame-core";
 import { planCockpitBodyStarmap } from "./cockpit-body-starmap-core";
 import { planCockpitHoloInteract } from "./cockpit-holo-interact-core";
 import { planCockpitGlowBrain } from "./cockpit-glow-brain-core";
+import { planCockpitNeuralSignal } from "./cockpit-neural-signal-core";
 import { planCockpitReactorRing } from "./cockpit-reactor-ring-core";
 import { planCockpitStageColor } from "./cockpit-stage-color-core";
 import { planCockpitBootSequence } from "./cockpit-boot-sequence-core";
@@ -1907,6 +1908,17 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
       cockpit_glow_brain: async (...args: unknown[]) => {
         ctxOf(args);
         return planCockpitGlowBrain({
+          density: (str(args[0], 16) || "luxury") as never,
+          motion: args[1] as never,
+          reducedMotion: args[2] as never,
+        });
+      },
+
+      // Neural signal chain: signals travel hop-by-hop
+      // along synapse links lighting neurons. price=null.
+      cockpit_neural_signal: async (...args: unknown[]) => {
+        ctxOf(args);
+        return planCockpitNeuralSignal({
           density: (str(args[0], 16) || "luxury") as never,
           motion: args[1] as never,
           reducedMotion: args[2] as never,

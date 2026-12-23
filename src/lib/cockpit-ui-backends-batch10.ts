@@ -38,6 +38,7 @@ import { planDataSourceTier } from "./data-source-tier-core";
 import { planVanityPrestige } from "./vanity-prestige-core";
 import { planPackagePage } from "./package-page-core";
 import { planAdvancedTrial, advancedTrialDays } from "./membership-trial-core";
+import { planTrialConversion, TIER_FEATURES } from "./membership-trial-conversion-core";
 import { getBillingCountry, resolveBillingCountry, setBillingCountry } from "./membership-billing-country-core";
 import { planAccountRecordFace } from "./membership-account-record-face-core";
 import { planDataCenterFace } from "./membership-data-center-face-core";
@@ -50,7 +51,7 @@ import { planUpgradeProration } from "./membership-upgrade-proration-core";
 import { buildFiveFaceOverview } from "./five-face-overview-core";
 import { buildTaskCenter, TASK_CENTER_FEATURE, type TaskOrder } from "./task-center-core";
 import { planSkillCenterFace } from "./membership-skill-center-face-core";
-import { appendAccountRecordEvent, recordMembershipCancel, recordRefundDowngrade, recordScheduledDowngrade } from "./membership-account-record-store";
+import { appendAccountRecordEvent, recordMembershipCancel, recordPaidTierGrant, recordRefundDowngrade, recordScheduledDowngrade } from "./membership-account-record-store";
 import { decideMembershipCancel } from "./membership-cancel-core";
 import { planPackageDetails } from "./package-details-core";
 import { planAnnualTerm } from "./annual-term-core";
@@ -1021,11 +1022,24 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
             const v = await membershipCanUseMany(env, session, [
               "iot_connect", "data_interface", "storage_expanded",
             ]);
-            const current = v["iot_connect"]?.allowed === true && v["data_interface"]?.allowed === true
+            let current = v["iot_connect"]?.allowed === true && v["data_interface"]?.allowed === true
               ? "advanced"
               : v["iot_connect"]?.allowed === true && v["storage_expanded"]?.allowed === true
                 ? "medium"
                 : v["iot_connect"]?.allowed === true ? "entry" : "free";
+            // Trial conversion (试用转付费): switches held only
+            // via the 7d trial read as advanced above, which
+            // refused the converting order as already_owned.
+            // A live trial converts from its prior tier; paid-
+            // held advanced still refuses as already owned.
+            const trialRow = current === "advanced" ? await latestTrial(session.userId) : null;
+            const trialLive = trialRow !== null &&
+              typeof trialRow.payload.expires_at === "number" &&
+              trialRow.payload.expires_at > Date.now();
+            if (trialLive) {
+              const prior = trialRow.payload.prior_tier;
+              current = prior === "entry" || prior === "medium" ? prior : "free";
+            }
             if (TIERS.indexOf(current) >= TIERS.indexOf(tier)) {
               return tierReject("already_owned", "ORDER_ALREADY_OWNED", "已开通，无需重复下单", cents);
             }
@@ -2680,6 +2694,78 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
             ok: true, duplicate: false, order_id: orderId, sku,
             status: "fulfilled", grant: { feature: plan.feature, expires_at: plan.expires_at, term_months: plan.term_months, extends_existing: plan.extends_existing },
             grant_event_id: grantEventId, event_id: eventId, sellable: 0, price: null,
+          };
+        }
+        // Tier paid fulfilment + trial conversion (试用转付费
+        // 执法): same price gate as packs — monthly_cents unset
+        // refuses, no grant, order stays pending. Priced: one
+        // superseding paid grant per feature (trial rows are
+        // replaced once, paid-held features skipped, expiry
+        // never shrinks below trial/live-paid), account ledger
+        // records the paid tier move once per order, repeat
+        // callback is duplicate via status. sellable=0.
+        if (sku.startsWith("tier:")) {
+          const tier = sku.slice(5);
+          const { config } = await resolveTierConfig(env.DB);
+          if (!config || !TIER_FEATURES[tier]) {
+            return { ok: false, reason: "tier_config_invalid", code: "ORDER_CONFIG_INVALID", message: "数值配置无效，不履约", order_id: orderId, sku, status: "pending", price: null };
+          }
+          const trialRow = await latestTrial(order.user_id);
+          const existing: Record<string, any> = {};
+          for (const f of TIER_FEATURES[tier]) {
+            const e = await latestEntitlement(order.user_id, f);
+            existing[f] = e ? e.payload : null;
+          }
+          const plan = planTrialConversion({
+            tier,
+            configuredMonthlyCents: config.tiers[tier as "entry" | "medium" | "advanced"].monthly_cents,
+            termMonths: args[2] === undefined ? undefined : args[2],
+            nowMs: Date.now(),
+            trial: trialRow ? trialRow.payload : null,
+            existing,
+          });
+          if (!plan.ok) {
+            const code = plan.reason === "price_pending_no_grant" ? "ORDER_PRICE_PENDING" : "ORDER_GRANT_INVALID";
+            return { ok: false, reason: plan.reason, code, message: "价格待定，不授予套餐权益", order_id: orderId, sku, tier, status: "pending", grant: null, price: null };
+          }
+          const upd = await db
+            .prepare(`UPDATE membership_orders SET status = 'fulfilled' WHERE id = ? AND status = 'pending'`)
+            .bind(orderId)
+            .run();
+          if ((upd as { meta?: { changes?: number } }).meta?.changes === 0) {
+            return { ok: false, duplicate: true, reason: "order_not_payable", code: "ORDER_NOT_PAYABLE", message: "该订单已生效或已结束，不可支付", order_id: orderId, sku, price: null };
+          }
+          for (const g of plan.grants) {
+            await writeEvent(session.userId, order.user_id, "", "membership_entitlement_set", {
+              feature: g.feature, action: "grant", expires_at: plan.expires_at,
+              quota: null, source: plan.converted_from_trial ? "trial_converted_paid" : "tier_paid",
+              supersedes_trial: g.supersedes_trial, order_id: orderId, tier,
+              term_months: plan.term_months,
+              configured_monthly_cents: plan.configured_monthly_cents, price: null,
+            });
+          }
+          if (plan.converted_from_trial) {
+            await writeEvent(session.userId, order.user_id, "", "membership_trial_converted", {
+              order_id: orderId, tier, trial_expires_at: plan.trial_expires_at,
+              expires_at: plan.expires_at,
+              superseded_features: plan.grants.filter((g) => g.supersedes_trial).map((g) => g.feature),
+              price: null,
+            });
+          }
+          await recordPaidTierGrant(db, {
+            accountId: order.user_id, tier, orderRef: orderId,
+            at: new Date().toISOString(),
+            expiresAt: new Date(plan.expires_at).toISOString(),
+          });
+          const eventId = await writeEvent(session.userId, order.user_id, "", "membership_order_fulfilled", {
+            order_id: orderId, sku, tier, expires_at: plan.expires_at,
+            converted_from_trial: plan.converted_from_trial, price: null,
+          });
+          return {
+            ok: true, duplicate: false, order_id: orderId, sku, tier,
+            status: "fulfilled",
+            grant: { features: plan.grants.map((g) => g.feature), skipped_paid_held: plan.skipped_paid_held, expires_at: plan.expires_at, term_months: plan.term_months, converted_from_trial: plan.converted_from_trial },
+            event_id: eventId, sellable: 0, price: null,
           };
         }
         return { ok: false, reason: "payment_not_open", code: "ORDER_PAYMENT_NOT_OPEN", message: "价格待定，支付未开放，不履约", order_id: orderId, sku, status: "pending", pending_expires_at: expiresAt, price: null };

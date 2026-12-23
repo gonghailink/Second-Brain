@@ -19,6 +19,7 @@ import { evaluateRevenueTotalAcceptance, planRevenueTotalAcceptance } from "./re
 import { planMembershipCockpitCloseCheck } from "./membership-cockpit-close-check-core";
 import { planRevenueSameLedger } from "./revenue-same-ledger-core";
 import { planRevenueRenewalLedger } from "./revenue-renewal-ledger-core";
+import { planRevenueFuel } from "./revenue-fuel-core";
 
 const PENDING = ["final_price", "payment_opening", "deployment"];
 
@@ -272,6 +273,50 @@ export function evaluateMembershipClose(
         return (
           bucketsOk(sameLedger.months, sameLedger.derived_allocation) &&
           bucketsOk(renewalLedger.months, renewalLedger.derived_allocation)
+        );
+      })(),
+    },
+    {
+      // 分配桶复核补核: bucket check above only bounds
+      // (owner<=20%, running+development>=50%, platform
+      // 60-70 of agent) — canonical-sample share drift
+      // (running 0 / owner 20, agent channel 100% of
+      // recognised, platform 60 of agent) would still pass.
+      // Re-verify exact sample shares on both monthly faces:
+      // agent channel 40% of final recognised, platform 65%
+      // of agent channel, buckets at candidate fuel shares
+      // of platform net (candidate, not final pricing).
+      name: "revenue_monthly_allocation_shares_reverified",
+      pass: (() => {
+        const eps = 2e-3;
+        const shares = planRevenueFuel().candidate_shares;
+        const sharesOk = (
+          months: readonly { cum_recognized_units: number }[],
+          a: {
+            platform_net_units: number;
+            agent_channel_recognized_units: number;
+            platform_from_agent_units: number; agent_share_units: number;
+            running_cost_units: number; development_units: number;
+            survival_reserve_units: number; owner_living_units: number;
+            cashout_units: number;
+          },
+        ) => {
+          const recognised = months[months.length - 1].cum_recognized_units;
+          const pct = (share: number) => (a.platform_net_units * share) / 100;
+          return (
+            Math.abs(a.agent_channel_recognized_units - recognised * 0.4) < eps &&
+            Math.abs(a.platform_from_agent_units - a.agent_channel_recognized_units * 0.65) < eps &&
+            Math.abs(a.agent_share_units - a.agent_channel_recognized_units * 0.35) < eps &&
+            Math.abs(a.running_cost_units - pct(shares.running_costs)) < eps &&
+            Math.abs(a.development_units - pct(shares.development_token)) < eps &&
+            Math.abs(a.survival_reserve_units - pct(shares.survival_reserve)) < eps &&
+            Math.abs(a.owner_living_units - pct(shares.owner_living_small_share)) < eps &&
+            shares.cashout === 0 && a.cashout_units === 0
+          );
+        };
+        return (
+          sharesOk(sameLedger.months, sameLedger.derived_allocation) &&
+          sharesOk(renewalLedger.months, renewalLedger.derived_allocation)
         );
       })(),
     },

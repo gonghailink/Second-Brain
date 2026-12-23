@@ -59,6 +59,12 @@
       (u.expanded>=u.free&&u.expanded>=u.admin)?"expanded":
       u.admin>=u.free?"admin":"free";
     if(r.dominant_tier!==wantDom)bad();
+    var maxUsed=Math.max(u.free,u.expanded,u.admin);
+    var wantTiers=r.used_bytes===0?[]:tiers.filter(function(k){return u[k]===maxUsed;});
+    if(!Array.isArray(r.dominant_tiers)||
+       r.dominant_tiers.length!==wantTiers.length||
+       r.dominant_tiers.some(function(k,i){return k!==wantTiers[i];})||
+       r.dominant_tie!==(wantTiers.length>1))bad();
     var wantAdm=r.repo_count<1000&&r.headroom_bytes>=4*1024*1024&&r.ops_used_today<1000;
     if(r.admission_new_free_repo!==wantAdm)bad();
     var wantBlockers=[];
@@ -104,11 +110,10 @@
     var stateZh={ok:"正常",warn:"接近上限",over_free_pool:"已超免费池·需付费覆盖"}[r.state];
     var t=r.repos_by_tier;
     var tierZh={free:"免费",expanded:"付费",admin:"管理员"};
-    // dominant_tier breaks ties by fixed order; every tier at the
-    // max is 并列最大, not only the fixed-order winner. Zero used
-    // is no dominant at all, never a three-way "tie" at 0 bytes.
-    var maxUsed=Math.max(r.used_bytes_by_tier.free,r.used_bytes_by_tier.expanded,r.used_bytes_by_tier.admin);
-    var tiedTiers=r.used_bytes===0?[]:["free","expanded","admin"].filter(function(k){return r.used_bytes_by_tier[k]===maxUsed;});
+    // Tie truth comes from the backend (dominant_tiers, validated
+    // exact above): every tier at the max is 并列最大, not only
+    // the fixed-order dominant_tier winner. Zero used is [].
+    var tiedTiers=r.dominant_tiers;
     var dominantLabel=r.dominant_tier===null?"暂无用量":
       tiedTiers.length>1?tiedTiers.map(function(k){return tierZh[k];}).join(" · ")+" 并列最大（各占已用 "+(r.used_share_by_tier[r.dominant_tier]*100).toFixed(1)+"%）":
       tierZh[r.dominant_tier]+"（占已用 "+(r.used_share_by_tier[r.dominant_tier]*100).toFixed(1)+"%）";

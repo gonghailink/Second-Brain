@@ -495,3 +495,31 @@ describe("capacity queue clearing horizon (price=null, not deployed)", () => {
     ]) expect(() => client.validateCapacityPool(bad)).toThrow();
   });
 });
+
+describe("capacity legend tie backend truth (price=null, not deployed)", () => {
+  it("frontend rejects dominant_tiers/tie lies fail-closed", () => {
+    const tie: any = meterCapacityPool({
+      repos: [
+        { tier: "free", usedBytes: 4 * 1024 * 1024 },
+        { tier: "expanded", usedBytes: 4 * 1024 * 1024 },
+        { tier: "admin", usedBytes: 1024 * 1024 },
+      ],
+      opsUsedToday: 0,
+    });
+    expect(tie.dominant_tiers).toEqual(["free", "expanded"]);
+    expect(client.validateCapacityPool(tie)).toBe(tie);
+    for (const bad of [
+      { ...tie, dominant_tiers: ["expanded"] },
+      { ...tie, dominant_tiers: ["expanded", "free"] },
+      { ...tie, dominant_tiers: ["free", "expanded", "admin"] },
+      { ...tie, dominant_tiers: undefined },
+      { ...tie, dominant_tie: false },
+    ]) expect(() => client.validateCapacityPool(bad)).toThrow();
+    const empty: any = meterCapacityPool({ repos: [], opsUsedToday: 0 });
+    expect(empty.dominant_tiers).toEqual([]);
+    for (const bad of [
+      { ...empty, dominant_tiers: ["free", "expanded", "admin"] },
+      { ...empty, dominant_tie: true },
+    ]) expect(() => client.validateCapacityPool(bad)).toThrow();
+  });
+});

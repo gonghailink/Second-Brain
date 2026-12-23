@@ -83,3 +83,33 @@ describe("capacity pool tier share depth", () => {
     expect(empty.avg_used_bytes_by_tier).toEqual({ free: null, expanded: null, admin: null });
   });
 });
+
+describe("capacity pool dominant tie truth (price=null, not deployed)", () => {
+  it("backend names every tied tier, not only fixed-order winner", () => {
+    const tie = meterCapacityPool({ repos: [
+      { tier: "free", usedBytes: 4 * MiB },
+      { tier: "expanded", usedBytes: 4 * MiB },
+      { tier: "admin", usedBytes: MiB },
+    ], opsUsedToday: 0 }) as any;
+    expect(tie.dominant_tier).toBe("expanded");
+    expect(tie.dominant_tiers).toEqual(["free", "expanded"]);
+    expect(tie.dominant_tie).toBe(true);
+    const tie3 = meterCapacityPool({ repos: [
+      { tier: "free", usedBytes: 2 * MiB },
+      { tier: "expanded", usedBytes: 2 * MiB },
+      { tier: "admin", usedBytes: 2 * MiB },
+    ], opsUsedToday: 0 }) as any;
+    expect(tie3.dominant_tiers).toEqual(["free", "expanded", "admin"]);
+    expect(tie3.dominant_tie).toBe(true);
+    const solo = meterCapacityPool({ repos: [
+      { tier: "free", usedBytes: MiB },
+      { tier: "expanded", usedBytes: 8 * MiB },
+    ], opsUsedToday: 0 }) as any;
+    expect(solo.dominant_tiers).toEqual(["expanded"]);
+    expect(solo.dominant_tie).toBe(false);
+    const empty = meterCapacityPool({ repos: [], opsUsedToday: 0 }) as any;
+    expect(empty.dominant_tiers).toEqual([]);
+    expect(empty.dominant_tie).toBe(false);
+    expect(empty.price).toBeNull();
+  });
+});

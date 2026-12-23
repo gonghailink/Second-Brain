@@ -139,6 +139,16 @@ export function meterCapacityPool(input: {
     dominant_tier: used === 0 ? null
       : usedByTier.expanded >= usedByTier.free && usedByTier.expanded >= usedByTier.admin ? "expanded"
       : usedByTier.admin >= usedByTier.free ? "admin" : "free",
+    // Tie truth in the backend, not re-derived by each consumer:
+    // dominant_tier alone crowns the fixed-order winner and hides
+    // 并列最大 from API readers. Every tier at the max is named
+    // (tier order); zero used is no dominant, never a 0-byte tie.
+    dominant_tiers: used === 0 ? []
+      : (["free", "expanded", "admin"] as const).filter(
+          (k) => usedByTier[k] === Math.max(usedByTier.free, usedByTier.expanded, usedByTier.admin)),
+    dominant_tie: used > 0 &&
+      (["free", "expanded", "admin"] as const).filter(
+        (k) => usedByTier[k] === Math.max(usedByTier.free, usedByTier.expanded, usedByTier.admin)).length > 1,
     repo_headroom: Math.max(POOL_MAX_REPOS - repoCount, 0),
     logical_vs_pool_ratio:
       logicalCommitted !== null ? logicalCommitted / POOL_FREE_BYTES : null,

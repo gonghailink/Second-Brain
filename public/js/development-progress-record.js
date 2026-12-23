@@ -35,16 +35,26 @@
     if(!Array.isArray(r.stages)||r.stages.length!==5)throw new Error("bad_development_progress_record_response");
     if(r.stages.map(function(s){return s&&s.key;}).join()!=="skeleton,organs,cockpit_ui_membership,deployment,income")throw new Error("bad_development_progress_record_response");
     if(r.stages.map(function(s){return s&&s.status;}).join()!=="done,in_progress,in_progress,pending_reserved,pending_reserved")throw new Error("bad_development_progress_record_response");
+    if(r.stages.map(function(s){return s&&s.status_zh;}).join()!=="已成,进行中,进行中,待掌舵人,待掌舵人")throw new Error("bad_development_progress_record_response");
+    if(r.stages.map(function(s){return s&&s.label_zh;}).join()!=="骨架,器官,驾驶舱UI+公共会员收尾,部署,开收入")throw new Error("bad_development_progress_record_response");
+    var done=r.stages.filter(function(s){return s.status==="done";}).length;
+    var doing=r.stages.filter(function(s){return s.status==="in_progress";}).length;
+    var pending=r.stages.filter(function(s){return s.status==="pending_reserved";}).length;
+    if(r.done_count!==done||r.in_progress_count!==doing||r.pending_count!==pending)throw new Error("bad_development_progress_record_response");
+    if(r.summary_zh!=="已成 "+done+" / 进行中 "+doing+" / 待掌舵人 "+pending)throw new Error("bad_development_progress_record_response");
+    if(r.current_stage_zh!=="驾驶舱UI+公共会员收尾")throw new Error("bad_development_progress_record_response");
+    var blockers=r.stages.slice(0,3).filter(function(s){return s.status!=="done";});
+    if(!Array.isArray(r.deployment_blocker_keys)||r.deployment_blocker_keys.join()!==blockers.map(function(s){return s.key;}).join())throw new Error("bad_development_progress_record_response");
+    if(r.deployment_blockers_zh!==(blockers.length?blockers.map(function(s){return s.label_zh;}).join("、"):"无"))throw new Error("bad_development_progress_record_response");
     return r;
   }
   function renderDevelopmentProgressRecord(r){
     validateDevelopmentProgressRecord(r);
-    var label={done:"已完成",in_progress:"进行中",pending_reserved:"待掌舵人"};
     var rows=r.stages.map(function(s){
-      return "<li>"+esc(s.order)+". "+esc(s.summary_zh)+"（"+esc(s.date)+" · "+esc(s.evidence)+"）· "+esc(label[s.status]||s.status)+"</li>";
+      return "<li>"+esc(s.order)+". "+esc(s.label_zh)+" · "+esc(s.summary_zh)+"（"+esc(s.date)+" · "+esc(s.evidence)+"）· "+esc(s.status_zh)+"</li>";
     }).join("");
     var checkRows=r.checks.map(function(c){return "<li>"+esc(CHECK_ZH[c.name]||"未知核查")+" · 过</li>";}).join("");
-    return '<div class="development-progress-record"><h3>开发进展总记录</h3><p>骨架→器官→驾驶舱UI+公共会员收尾→部署→开收入 · 顺序不乱 · 未部署, 价格待定</p><ol>'+rows+"</ol><ul>"+checkRows+"</ul></div>";
+    return '<div class="development-progress-record"><h3>开发进展总记录</h3><p>骨架→器官→驾驶舱UI+公共会员收尾→部署→开收入 · 顺序不乱 · 未部署, 价格待定</p><p>'+esc(r.summary_zh)+" · 当前阶段："+esc(r.current_stage_zh)+" · 部署前置未成："+esc(r.deployment_blockers_zh)+"</p><ol>"+rows+"</ol><ul>"+checkRows+"</ul></div>";
   }
   async function callDevelopmentProgressRecord(fetchFn){
     var res=await fetchFn("/cockpit/api/call",{

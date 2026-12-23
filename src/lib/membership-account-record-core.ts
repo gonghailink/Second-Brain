@@ -60,7 +60,11 @@ const isIso = (v: unknown): v is string =>
 // expiry, never shrink it. Moving up likewise cannot shrink
 // the term already paid for, and an expire row cannot fire
 // before that term ends, rewrite the expiry it closes, or
-// expire an account already on the free tier.
+// expire an account already on the free tier. A paid tier
+// always carries a term: landing on one with no expiry and
+// no term already running would never expire, so the move
+// must name a future expiry (omitting it inside a running
+// term keeps that term).
 const rank = (t: PackageFourTierName) => TIERS.indexOf(t);
 const currentTier = (events: AccountRecordEvent[]): PackageFourTierName => {
   let tier: PackageFourTierName = "free";
@@ -93,13 +97,19 @@ const kindShapeOk = (
   // Moving up may set a fresh future term but never shrink
   // the term already paid for; moving down may only keep or
   // shorten that term, and landing on free carries no term.
-  const upExpiryOk = noExpiry || (futureExpiry &&
-    (prevExpiresAt === null ||
-      (isIso(expiresAt) &&
-        Date.parse(expiresAt) >= Date.parse(prevExpiresAt))));
+  const upExpiryOk = (noExpiry && prevExpiresAt !== null) ||
+    (futureExpiry &&
+      (prevExpiresAt === null ||
+        (isIso(expiresAt) &&
+          Date.parse(expiresAt) >= Date.parse(prevExpiresAt))));
   const downExpiryOk = (t: PackageFourTierName) =>
-    noExpiry || (rank(t) > 0 && futureExpiry && prevExpiresAt !== null &&
-      isIso(expiresAt) && Date.parse(expiresAt) <= Date.parse(prevExpiresAt));
+    rank(t) === 0
+      ? noExpiry
+      : (noExpiry && prevExpiresAt !== null) ||
+        (futureExpiry &&
+          (prevExpiresAt === null ||
+            (isIso(expiresAt) &&
+              Date.parse(expiresAt) <= Date.parse(prevExpiresAt))));
   if (kind === "order" || kind === "payment")
     return typeof orderRef === "string" && orderRef.trim().length > 0 &&
       noTierNoExpiry;

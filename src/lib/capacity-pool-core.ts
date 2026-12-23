@@ -122,6 +122,15 @@ export function meterCapacityPool(input: {
         ? (admissionCapacityAfterOpsReset - admissionCapacityNow) /
           admissionCapacityAfterOpsReset
         : null,
+    // Share of tomorrow never said growth vs now (gain 13 on
+    // now 10 = +130% vs gain 13 on now 100 = +13% read
+    // alike): gain over now, null when now fits nothing
+    // (never fake 0% or infinity).
+    admission_capacity_gain_growth_vs_now:
+      admissionCapacityNow > 0
+        ? (admissionCapacityAfterOpsReset - admissionCapacityNow) /
+          admissionCapacityNow
+        : null,
     queued: admissionBlockers.length > 0,
     blocker_count: admissionBlockers.length,
     actions: queueActions,

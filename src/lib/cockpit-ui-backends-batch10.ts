@@ -63,6 +63,7 @@ import { planCockpitReactorRing } from "./cockpit-reactor-ring-core";
 import { planCockpitWaveformBars } from "./cockpit-waveform-bars-core";
 import { planCockpitStageColor } from "./cockpit-stage-color-core";
 import { planCockpitScanline } from "./cockpit-scanline-core";
+import { planCockpitHoloFrameBg } from "./cockpit-holo-frame-bg-core";
 import { planCockpitFullscreenNav } from "./cockpit-fullscreen-nav-core";
 import { planCockpitReferenceAlign } from "./cockpit-reference-align-core";
 import { planCockpitFirstScreenHierarchy } from "./cockpit-first-screen-hierarchy-core";
@@ -2015,6 +2016,18 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
       cockpit_scanline: async (...args: unknown[]) => {
         ctxOf(args);
         return planCockpitScanline({
+          density: (str(args[0], 16) || "luxury") as never,
+          motion: args[1] as never,
+          reducedMotion: args[2] as never,
+        });
+      },
+
+      // Hologram background + border （背景边框全息）:
+      // floating colorful nebula bg + glowing bracket
+      // frame, breathing + perimeter light. price=null.
+      cockpit_holo_frame_bg: async (...args: unknown[]) => {
+        ctxOf(args);
+        return planCockpitHoloFrameBg({
           density: (str(args[0], 16) || "luxury") as never,
           motion: args[1] as never,
           reducedMotion: args[2] as never,

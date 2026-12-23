@@ -1,0 +1,44 @@
+import { describe, expect, it } from "vitest";
+import { planCockpitHoloFrameBg } from "../../src/lib/cockpit-holo-frame-bg-core";
+
+describe("cockpit hologram background + border", () => {
+  it("luxury floating colorful nebula bg + glowing bracket frame", () => {
+    const r = planCockpitHoloFrameBg({});
+    if (!r.ok) throw new Error("expected ok");
+    expect(r.layer_name).toBe("holo_frame_bg");
+    expect(r.mode).toBe("single_face");
+    expect(r.side_columns).toBe(0);
+    expect(r.background.holographic).toBe(true);
+    expect(r.background.colorful).toBe(true);
+    expect(r.background.monochrome).toBe(false);
+    expect(r.background.palette.length).toBeGreaterThanOrEqual(5);
+    expect(r.background.nebula_layers).toBe(6);
+    expect(r.background.depth_parallax).toBe(true);
+    expect(r.border.holographic).toBe(true);
+    expect(r.border.corner_brackets).toBe(true);
+    expect(r.border.breathing).toBe(true);
+    expect(r.border.perimeter_light).toBe(true);
+    expect(r.solid_fill).toBe(false);
+    expect(r.solid_border).toBe(false);
+    expect(r.pointer_events).toBe("none");
+    expect(r.price).toBeNull();
+    expect(r.purchasable).toBe(false);
+    expect(r.external_assets).toEqual([]);
+  });
+  it("basic fewer layers, reduced motion static glow no run", () => {
+    const b = planCockpitHoloFrameBg({ density: "basic" });
+    if (!b.ok) throw new Error("expected ok");
+    expect(b.background.nebula_layers).toBeLessThan(6);
+    const s = planCockpitHoloFrameBg({ reducedMotion: true });
+    if (!s.ok) throw new Error("expected ok");
+    expect(s.motion_enabled).toBe(false);
+    expect(s.border.breathing).toBe(false);
+    expect(s.border.perimeter_light).toBe(false);
+    expect(s.border.glow_px).toBeGreaterThan(0); // static glow remains
+  });
+  it("garbage rejected", () => {
+    expect(planCockpitHoloFrameBg({ density: "ultra" as never }).ok).toBe(false);
+    expect(planCockpitHoloFrameBg({ motion: "yes" as never }).ok).toBe(false);
+    expect(planCockpitHoloFrameBg({ reducedMotion: 1 as never }).ok).toBe(false);
+  });
+});

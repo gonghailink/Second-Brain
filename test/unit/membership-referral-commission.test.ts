@@ -84,7 +84,7 @@ describe("referral ledger wiring", () => {
   });
   it("bind writes once; self writes nothing", async () => {
     const { env, inserted } = fakeEnv();
-    const b = buildCockpitBackendsBatch10(env)["membership-switch"];
+    const b = buildCockpitBackendsBatch10(env)["membership-switch"]!;
     expect(await b.bind_referrer("u1", undefined, undefined, ctx("u1"))).toMatchObject({ ok: false, reason: "self_referral" });
     expect(inserted.length).toBe(0);
     expect(await b.bind_referrer("u2", undefined, undefined, ctx("u1"))).toMatchObject({ ok: true, duplicate: false });
@@ -94,7 +94,7 @@ describe("referral ledger wiring", () => {
   it("commission records on fulfilled order at config rate; pending/prior/other's order refused", async () => {
     const order = { id: "o1", user_id: "u1", status: "fulfilled", price_cents: 2000 };
     const { env, inserted } = fakeEnv({ bound: "u2", order, config: { agent_share_pct: 35 } });
-    const b = buildCockpitBackendsBatch10(env)["membership-switch"];
+    const b = buildCockpitBackendsBatch10(env)["membership-switch"]!;
     expect(await b.referral_commission("o1", ctx("u1")))
       .toMatchObject({ ok: true, agent_share_pct: 35, commission_cents: 700, price: null });
     expect(String(inserted[0][4])).toBe("referral_commission_recorded");
@@ -115,7 +115,7 @@ describe("referral ledger wiring", () => {
   });
   it("share config admin-only and band-checked", async () => {
     const { env, inserted } = fakeEnv();
-    const b = buildCockpitBackendsBatch10(env)["membership-switch"];
+    const b = buildCockpitBackendsBatch10(env)["membership-switch"]!;
     expect(await b.set_referral_share(35, ctx("u1"))).toMatchObject({ ok: false, reason: "admin_only" });
     expect(await b.set_referral_share(80, ctx("admin", "admin"))).toMatchObject({ ok: false, reason: "referral_share_invalid" });
     expect(await b.set_referral_share(35, ctx("admin", "admin"))).toMatchObject({ ok: true, agent_share_pct: 35 });

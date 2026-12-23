@@ -251,6 +251,7 @@ function previewZh(
     order_adjusted?: boolean; moved_count?: number;
     price_change_count?: number; quota_change_count?: number;
     touches_price?: boolean;
+    touched_tiers?: string[]; untouched_tiers?: string[];
   },
 ) {
   const changes = preview.changes.map((c, i) => ({
@@ -267,11 +268,27 @@ function previewZh(
     preview.set_count ? `新设定${preview.set_count}项` : "",
     preview.clear_count ? `清除为未定${preview.clear_count}项` : "",
   ].filter(Boolean).join("、");
+  // Blast radius in Chinese (批量预览涉及档位中文): core
+  // preview derives touched/untouched tiers, but this receipt
+  // overwriting summary_zh dropped the scope — admin saw rows
+  // without which tiers move and which stay untouched. Names
+  // from the same four-tier source as per-change tier_zh.
+  const tierLabel = new Map(
+    planPackageFourTierWithConfig(config).tiers.map((t) => [t.tier, t.label_zh]));
+  const touched_tiers_zh = (preview.touched_tiers ?? [])
+    .map((t) => tierLabel.get(t) ?? "未知档位");
+  const untouched_tiers_zh = (preview.untouched_tiers ?? [])
+    .map((t) => tierLabel.get(t) ?? "未知档位");
+  const scope_zh = touched_tiers_zh.length
+    ? `涉及${touched_tiers_zh.join("、")}${untouched_tiers_zh.length ? `，未涉及${untouched_tiers_zh.join("、")}` : ""}，`
+    : "";
   // Preview receipt in Chinese (批量中文回执): top-level summary
   // says 未生效/未保存 so a preview is never mistaken for the
   // applied receipt; saved/applied flags pin it machine-side too.
   return {
     ...preview,
+    touched_tiers_zh,
+    untouched_tiers_zh,
     changes,
     saved: false,
     applied: false,
@@ -285,7 +302,7 @@ function previewZh(
     // Price-touch naming survives into this receipt too: the
     // core summary is overwritten here, so without this the
     // admin setting prices still reads 价格未定 (批量预览月价触碰).
-    summary_zh: `批量预览${changes.length}项（${direction_zh}，未生效，未保存）${preview.order_adjusted ? `，顺序已自动调整为安全顺序（${preview.moved_count ?? 0}项位置变化）` : ""}：${changes.map((c) => c.summary_zh).join("；")}；确认无误后提交生效，改数值不发版，${preview.touches_price ? `含月价${preview.price_change_count ?? 0}项、配额${preview.quota_change_count ?? 0}项，月价数值设定后仍未开售` : "不含月价变动，价格未定不开售"}`,
+    summary_zh: `批量预览${changes.length}项（${scope_zh}${direction_zh}，未生效，未保存）${preview.order_adjusted ? `，顺序已自动调整为安全顺序（${preview.moved_count ?? 0}项位置变化）` : ""}：${changes.map((c) => c.summary_zh).join("；")}；确认无误后提交生效，改数值不发版，${preview.touches_price ? `含月价${preview.price_change_count ?? 0}项、配额${preview.quota_change_count ?? 0}项，月价数值设定后仍未开售` : "不含月价变动，价格未定不开售"}`,
   };
 }
 // Batch refusal pinpoint (批量保存拒绝指明字段): the core

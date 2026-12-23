@@ -418,3 +418,17 @@ describe("数值配置批量预览月价触碰中文", () => {
     expect(h.saves).toHaveLength(0);
   });
 });
+
+describe("数值配置批量预览涉及档位中文 (preview touched tiers zh)", () => {
+  it("preview summary_zh names touched and untouched tiers", async () => {
+    const h = harness();
+    const r = await handleTierConfigAdminRoute(req({ ...batch, preview: true }), admin, h.deps);
+    const b: any = await r.json();
+    expect(b.preview.touched_tiers).toEqual(["entry", "medium"]);
+    expect(b.preview.touched_tiers_zh).toEqual(["入门档", "中级档"]);
+    expect(b.preview.untouched_tiers_zh).toEqual(["免费档", "高级档"]);
+    expect(b.preview.summary_zh).toContain("涉及入门档、中级档");
+    expect(b.preview.summary_zh).toContain("未涉及免费档、高级档");
+    expect(h.saves).toHaveLength(0);
+  });
+});

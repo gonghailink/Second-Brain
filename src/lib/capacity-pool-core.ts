@@ -464,6 +464,36 @@ export function meterCapacityPool(input: {
     warn_threshold_bytes: Math.ceil(poolFreeBytes * poolWarnRatio),
     ops_warn_threshold_today: Math.ceil(poolFreeOpsPerDay * poolWarnRatio),
     repo_warn_threshold: Math.ceil(poolMaxRepos * poolWarnRatio),
+    // Threshold alone hid the buffer from warn line to full,
+    // and ceil on small budgets can push the line to full
+    // itself (budget 3, ratio 0.8 -> threshold 3): no early
+    // warning at all, invisible. Buffer + effective threshold
+    // share + no-early legs named, all from configured values.
+    warn_buffer_bytes:
+      poolFreeBytes - Math.ceil(poolFreeBytes * poolWarnRatio),
+    ops_warn_buffer_today:
+      poolFreeOpsPerDay - Math.ceil(poolFreeOpsPerDay * poolWarnRatio),
+    repo_warn_buffer:
+      poolMaxRepos - Math.ceil(poolMaxRepos * poolWarnRatio),
+    warn_buffer_share: {
+      pool: (poolFreeBytes - Math.ceil(poolFreeBytes * poolWarnRatio)) / poolFreeBytes,
+      ops: (poolFreeOpsPerDay - Math.ceil(poolFreeOpsPerDay * poolWarnRatio)) / poolFreeOpsPerDay,
+      repos: (poolMaxRepos - Math.ceil(poolMaxRepos * poolWarnRatio)) / poolMaxRepos,
+    },
+    warn_threshold_share: {
+      pool: Math.ceil(poolFreeBytes * poolWarnRatio) / poolFreeBytes,
+      ops: Math.ceil(poolFreeOpsPerDay * poolWarnRatio) / poolFreeOpsPerDay,
+      repos: Math.ceil(poolMaxRepos * poolWarnRatio) / poolMaxRepos,
+    },
+    warn_no_early_legs: [
+      ...(Math.ceil(poolFreeBytes * poolWarnRatio) >= poolFreeBytes ? ["pool"] : []),
+      ...(Math.ceil(poolFreeOpsPerDay * poolWarnRatio) >= poolFreeOpsPerDay ? ["ops"] : []),
+      ...(Math.ceil(poolMaxRepos * poolWarnRatio) >= poolMaxRepos ? ["repos"] : []),
+    ],
+    warn_no_early_count:
+      (Math.ceil(poolFreeBytes * poolWarnRatio) >= poolFreeBytes ? 1 : 0) +
+      (Math.ceil(poolFreeOpsPerDay * poolWarnRatio) >= poolFreeOpsPerDay ? 1 : 0) +
+      (Math.ceil(poolMaxRepos * poolWarnRatio) >= poolMaxRepos ? 1 : 0),
     warn_headroom_bytes:
       Math.max(Math.ceil(poolFreeBytes * poolWarnRatio) - used, 0),
     ops_warn_headroom_today:

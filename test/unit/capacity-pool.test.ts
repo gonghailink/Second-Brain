@@ -589,3 +589,24 @@ describe("capacity pool warn thresholds exposed (price=null)", () => {
     expect(c.warn_headroom_bytes).toBe(c.warn_threshold_bytes);
   });
 });
+describe("capacity pool warn buffer exposed (price=null)", () => {
+  it("threshold alone hid buffer to full and ceil making warn line equal full", () => {
+    const r = meterCapacityPool({ repos: [], opsUsedToday: 0 }) as any;
+    expect(r.warn_buffer_bytes).toBe(20000000);
+    expect(r.ops_warn_buffer_today).toBe(200);
+    expect(r.repo_warn_buffer).toBe(200);
+    expect(r.warn_buffer_share).toEqual({ pool: 0.2, ops: 0.2, repos: 0.2 });
+    expect(r.warn_threshold_share).toEqual({ pool: 0.8, ops: 0.8, repos: 0.8 });
+    expect(r.warn_no_early_legs).toEqual([]);
+    expect(r.warn_no_early_count).toBe(0);
+    const c = meterCapacityPool({
+      repos: [], opsUsedToday: 0, poolWarnRatio: 0.8,
+      poolFreeBytes: 3, poolFreeOpsPerDay: 3, poolMaxRepos: 333,
+    }) as any;
+    expect(c.warn_threshold_bytes).toBe(3);
+    expect(c.warn_buffer_bytes).toBe(0);
+    expect(c.warn_threshold_share.pool).toBe(1);
+    expect(c.warn_no_early_legs).toEqual(["pool", "ops"]);
+    expect(c.warn_no_early_count).toBe(2);
+  });
+});

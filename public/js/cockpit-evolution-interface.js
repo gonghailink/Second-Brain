@@ -115,7 +115,7 @@
     document.addEventListener("DOMContentLoaded", function () {
       var el = document.getElementById("cockpit-evolution-interface");
       if (!el || typeof fetch !== "function") return;
-      fetch("/api/cockpit-ui", {
+      fetch("/cockpit/api/call", {
         method: "POST", headers: { "content-type": "application/json" },
         body: JSON.stringify({ column: "membership-switch",
           method: "cockpit_evolution_interface", args: [] }),

@@ -107,7 +107,7 @@
   }
   async function load(el) {
     var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    var res = await fetch("/api/cockpit-ui", {
+    var res = await fetch("/cockpit/api/call", {
       method: "POST", headers: { "content-type": "application/json" },
       body: JSON.stringify({ column: "membership-switch", method: "cockpit_opening_ceremony", args: ["free", false, false, true, reduced] }),
     });

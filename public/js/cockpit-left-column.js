@@ -72,7 +72,7 @@
     var el = document.getElementById("cockpit-left-column");
     if (!el) return;
     try {
-      var res = await fetch("/api/cockpit-ui", {
+      var res = await fetch("/cockpit/api/call", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ column: "membership-switch", method: "cockpit_left_column", args: [] }),

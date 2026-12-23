@@ -134,7 +134,7 @@
   }
   async function load(doc) {
     var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    var res = await fetch("/api/cockpit-ui", {
+    var res = await fetch("/cockpit/api/call", {
       method: "POST", headers: { "content-type": "application/json" },
       body: JSON.stringify({ column: "membership-switch", method: "cockpit_body_backdrop",
         args: ["luxury", true, reduced] }),

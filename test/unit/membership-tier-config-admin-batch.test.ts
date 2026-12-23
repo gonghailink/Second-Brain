@@ -111,11 +111,11 @@ describe("membership tier-config admin batch route", () => {
     expect(b.applied.changes).toEqual(expect.arrayContaining([
       expect.objectContaining({
         tier_zh: "中级档", field_zh: "物联设备台数",
-        summary_zh: "中级档·物联设备台数 5 改为 8",
+        summary_zh: "第1项 中级档·物联设备台数 5 改为 8",
       }),
       expect.objectContaining({
         tier_zh: "入门档", field_zh: "群数量",
-        summary_zh: "入门档·群数量 0 改为 1",
+        summary_zh: "第2项 入门档·群数量 0 改为 1",
       }),
     ]));
     expect(b.applied.summary_zh).toContain("批量修改2项已生效");
@@ -183,11 +183,11 @@ describe("数值配置后台批量中文 (batch refusals + preview zh)", () => {
     const b: any = await r.json();
     expect(b.preview.changes[0]).toMatchObject({
       tier_zh: "中级档", field_zh: "物联设备台数",
-      summary_zh: "中级档·物联设备台数 5 改为 8",
+      summary_zh: "第1项 中级档·物联设备台数 5 改为 8",
     });
     expect(b.preview.changes[1]).toMatchObject({
       tier_zh: "入门档", field_zh: "群数量",
-      summary_zh: "入门档·群数量 0 改为 1",
+      summary_zh: "第2项 入门档·群数量 0 改为 1",
     });
     expect(h.saves).toHaveLength(0);
   });
@@ -225,6 +225,41 @@ describe("数值配置批量路由时钟/会话故障fail-closed", () => {
     const b: any = await r.json();
     expect(b.reason_zh).toMatch(/[一-鿿]/);
     expect(h.saves).toHaveLength(0);
+  });
+});
+
+describe("数值配置批量预览顺序 (preview position + apply echo)", () => {
+  const unordered = {
+    changes: [
+      { field: "entry:iot_device_quota", value: 10 },
+      { field: "medium:iot_device_quota", value: 12 },
+    ],
+    reason: "运营批量调数值",
+    expected_version: 0,
+  };
+  it("preview numbers changes in safe order with zh sequence", async () => {
+    const h = harness();
+    const b: any = await (await handleTierConfigAdminRoute(
+      req({ ...unordered, preview: true }), admin, h.deps)).json();
+    expect(b.preview.order_adjusted).toBe(true);
+    expect(b.preview.changes[0].field).toBe("medium:iot_device_quota");
+    expect(b.preview.changes[0].position).toBe(1);
+    expect(b.preview.changes[1].position).toBe(2);
+    expect(b.preview.changes[0].summary_zh).toContain("第1项");
+    expect(b.preview.applied_order_zh).toContain("中级档");
+    expect(b.preview.applied_order_zh.indexOf("中级档"))
+      .toBeLessThan(b.preview.applied_order_zh.indexOf("入门档"));
+    expect(h.saves).toHaveLength(0);
+  });
+  it("apply echoes applied order matching preview, audit same order", async () => {
+    const h = harness();
+    const pv: any = await (await handleTierConfigAdminRoute(
+      req({ ...unordered, preview: true }), admin, h.deps)).json();
+    const b: any = await (await handleTierConfigAdminRoute(
+      req(unordered), admin, h.deps)).json();
+    expect(b.applied_order).toEqual(pv.preview.applied_order);
+    expect(b.order_adjusted).toBe(true);
+    expect(b.config.audit.map((a: any) => a.field)).toEqual(b.applied_order);
   });
 });
 

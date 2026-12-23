@@ -147,6 +147,13 @@ export function planTierConfigBatchPreview(
 export function adminSetTierValuesBatch(
   config: TierConfig,
   input: TierConfigBatchInput,
-): { ok: true; config: TierConfig } | Refused {
-  return applyBatch(config, input);
+): { ok: true; config: TierConfig; applied_order: string[]; order_adjusted: boolean } | Refused {
+  const r = applyBatch(config, input);
+  if (!r.ok) return r;
+  // Echo the safe applied order so the caller can reconcile the
+  // landed order against the previewed order (数值配置批量预览顺序).
+  return {
+    ...r,
+    order_adjusted: r.applied_order.some((f, i) => f !== input.changes[i].field),
+  };
 }

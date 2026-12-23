@@ -172,6 +172,7 @@ function auditLatestZh(config: TierConfig) {
 function zhChange(
   config: TierConfig,
   c: { field: string; old_value: number | null; new_value: number | null },
+  position?: number,
 ) {
   const tiers = planPackageFourTierWithConfig(config).tiers;
   const fmt = (v: number | null) => (v === null ? "未定" : String(v));
@@ -179,15 +180,15 @@ function zhChange(
   const tier_zh = tiers.find((t) => t.tier === tier)?.label_zh ?? "未知档位";
   const field_zh = ADMIN_FIELDS.find((f) => f.field === field)?.label_zh ?? "未知字段";
   return {
-    ...c, tier_zh, field_zh,
-    summary_zh: `${tier_zh}·${field_zh} ${fmt(c.old_value)} 改为 ${fmt(c.new_value)}`,
+    ...c, tier_zh, field_zh, ...(position ? { position } : {}),
+    summary_zh: `${position ? `第${position}项 ` : ""}${tier_zh}·${field_zh} ${fmt(c.old_value)} 改为 ${fmt(c.new_value)}`,
   };
 }
 function previewZh(
   config: TierConfig,
   preview: { changes: Array<{ field: string; old_value: number | null; new_value: number | null }> },
 ) {
-  const changes = preview.changes.map((c) => zhChange(config, c));
+  const changes = preview.changes.map((c, i) => zhChange(config, c, i + 1));
   // Preview receipt in Chinese (批量中文回执): top-level summary
   // says 未生效/未保存 so a preview is never mistaken for the
   // applied receipt; saved/applied flags pin it machine-side too.
@@ -196,6 +197,10 @@ function previewZh(
     changes,
     saved: false,
     applied: false,
+    // Chinese safe-order sequence; raw applied_order keys stay
+    // machine-side, admin reads 第1项中级档… in landing order.
+    applied_order_zh: changes
+      .map((c) => `第${c.position}项${c.tier_zh}·${c.field_zh}`).join("，"),
     summary_zh: `批量预览${changes.length}项（未生效，未保存）：${changes.map((c) => c.summary_zh).join("；")}；确认无误后提交生效，改数值不发版，价格未定不开售`,
   };
 }
@@ -204,8 +209,8 @@ function previewZh(
 // is what the admin reads back) — face() alone only exposes
 // the latest single change, hiding the rest of the batch.
 function appliedZh(config: TierConfig, changeCount: number) {
-  const changes = config.audit.slice(-changeCount).map((a) =>
-    zhChange(config, { field: a.field, old_value: a.old_value, new_value: a.new_value }));
+  const changes = config.audit.slice(-changeCount).map((a, i) =>
+    zhChange(config, { field: a.field, old_value: a.old_value, new_value: a.new_value }, i + 1));
   return {
     change_count: changes.length,
     changes,
@@ -310,6 +315,8 @@ export async function handleTierConfigAdminRoute(
     return json(200, {
       ...face(applied.config, "stored"),
       applied: appliedZh(applied.config, input.changes.length),
+      applied_order: applied.applied_order,
+      order_adjusted: applied.order_adjusted,
     });
   }
   const allowed = ["expected_version", "field", "reason", "value"];

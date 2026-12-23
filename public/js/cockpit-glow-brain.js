@@ -137,7 +137,7 @@
         var py = cy + (pt.y - 0.5) * bh * 1.9;
         ctx.fillRect(cx + rx - sz / 2, py - sz / 2, sz, sz);
         if (pt.r > 1.35) { // bright core so points read as stars
-          ctx.fillStyle = "rgba(255,255,255,0.6)";
+          ctx.fillStyle = holoVar("--holo-white") || "white";
           var cz = Math.max(1, sz * 0.38);
           ctx.fillRect(cx + rx - cz / 2, py - cz / 2, cz, cz);
         }

@@ -181,6 +181,34 @@ function face(config: FlexiblePricingConfig, source: "default" | "stored") {
     ...pricedTerms.map((t) => `${TERM_ZH[t]}时效已定`),
     ...pricedPacks.map((k) => `数据包${k}已定价`),
   ].join(" · ");
+  // Ever/never-changed legs, same road as the tier-config
+  // backend ever/never pair: priced/pending name only the
+  // current state, so a leg priced then cleared back to null
+  // reads identical to one never touched — the admin cannot
+  // tell 待定-because-cleared from 待定-because-never-set, and
+  // region coefficients (never pending, never priced legs)
+  // are invisible to both lists. Derive from the audit chain
+  // itself (term audit fields carry _months_paid; leg naming
+  // strips it to match pending/priced legs); never is the
+  // complement over the whole leg universe incl. regions.
+  const legOfAuditField = (field: string): string => {
+    const [kind, key] = field.split(":");
+    return kind === "term"
+      ? `term:${key.replace(/_months_paid$/, "")}` : field;
+  };
+  const everSet = new Set(config.audit.map((a) => legOfAuditField(a.field)));
+  const allLegs = [
+    ...(Object.keys(TIER_ZH) as string[]).map((t) => `tier:${t}`),
+    ...(Object.keys(TERM_ZH) as string[]).map((t) => `term:${t}`),
+    ...packEntries.map(([k]) => `pack:${k}`),
+    ...REGION_PRICING_TIERS.map((t) => `region:${t.tier}`),
+  ];
+  const everChangedLegs = allLegs.filter((l) => everSet.has(l));
+  const neverChangedLegs = allLegs.filter((l) => !everSet.has(l));
+  const legZh = (leg: string): string => {
+    const [kind, key] = leg.split(":");
+    return fieldZhOf(kind === "term" ? `term:${key}_months_paid` : leg);
+  };
   return {
     ok: true,
     source,
@@ -203,6 +231,12 @@ function face(config: FlexiblePricingConfig, source: "default" | "stored") {
     priced_legs: pricedLegs,
     priced_leg_count: pricedLegs.length,
     priced_zh: pricedZh,
+    ever_changed_legs: everChangedLegs,
+    ever_changed_leg_count: everChangedLegs.length,
+    ever_changed_zh: everChangedLegs.map((l) => `${legZh(l)}曾改`).join(" · "),
+    never_changed_legs: neverChangedLegs,
+    never_changed_leg_count: neverChangedLegs.length,
+    never_changed_zh: neverChangedLegs.map((l) => `${legZh(l)}从未改`).join(" · "),
     audit_count: config.audit.length,
     audit_latest: config.audit.length ? auditLatestZh(config) : null,
     summary_zh: (priced === 0

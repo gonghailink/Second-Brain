@@ -120,10 +120,16 @@
       var w=r.pool_share_by_tier[k]*100*scale;
       return '<div class="capacity-bar-seg capacity-bar-seg-'+k+'" style="width:'+w.toFixed(1)+'%" title="'+tierZh[k]+"占池 "+(r.pool_share_by_tier[k]*100).toFixed(1)+'%"></div>';
     }).join("");
-    // Legend: seg colors alone do not say which tier is which.
+    // Legend: seg colors alone do not say which tier is which;
+    // % alone hides bytes/repos/dominant/headroom, and over-pool
+    // legend % sums past 100 while segs are scaled to fit.
     var legend='<div class="capacity-legend">'+["free","expanded","admin"].map(function(k){
-      return '<span class="capacity-legend-item"><span class="capacity-legend-swatch capacity-bar-seg-'+k+'" aria-hidden="true"></span>'+tierZh[k]+"占池 "+(r.pool_share_by_tier[k]*100).toFixed(1)+"%</span>";
-    }).join("")+"</div>";
+      var dom=r.dominant_tier===k;
+      return '<span class="capacity-legend-item'+(dom?" capacity-legend-dominant":"")+'"><span class="capacity-legend-swatch capacity-bar-seg-'+k+'" aria-hidden="true"></span>'+tierZh[k]+"占池 "+(r.pool_share_by_tier[k]*100).toFixed(1)+"% · "+mb(r.used_bytes_by_tier[k])+" · "+t[k]+"仓"+(dom?" · 最大":"")+"</span>";
+    }).join("")+
+      '<span class="capacity-legend-item"><span class="capacity-legend-swatch capacity-legend-swatch-headroom" aria-hidden="true"></span>剩余 '+(r.headroom_bytes/r.pool_free_bytes*100).toFixed(1)+"% · "+mb(r.headroom_bytes)+"</span>"+
+      (r.overage_bytes>0?'<span class="capacity-legend-item">超额 '+mb(r.overage_bytes)+" · 条按比例缩放</span>":"")+
+      "</div>";
     var bar='<div class="capacity-bar capacity-bar-'+r.state+'" role="progressbar" aria-label="容量池利用率" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pct.toFixed(1)+'" aria-valuetext="'+pct.toFixed(1)+"% · "+stateZh+'">'+segs+"</div>"+legend;
     var mini=function(label,used,cap,state){
       var mp=Math.min(used/cap*100,100);

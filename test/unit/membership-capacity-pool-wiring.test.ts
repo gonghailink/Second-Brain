@@ -299,3 +299,42 @@ describe("capacity pool admission queue guidance", () => {
     ]) expect(() => client.validateCapacityPool(bad)).toThrow();
   });
 });
+
+describe("capacity legend depth (price=null, not deployed)", () => {
+  it("legend carries bytes/repos/dominant/headroom; over-pool explains scaling", () => {
+    const plan: any = meterCapacityPool({
+      repos: [
+        { tier: "free", usedBytes: 4 * 1024 * 1024 },
+        { tier: "expanded", usedBytes: 32 * 1024 * 1024 },
+        { tier: "expanded", usedBytes: 32 * 1024 * 1024 },
+      ],
+      opsUsedToday: 0,
+    });
+    const html = client.renderCapacityPool(plan);
+    const legend = html.slice(html.indexOf("capacity-legend"), html.indexOf("capacity-mini"));
+    expect(legend).toContain("免费占池");
+    expect(legend).toContain("4.2MB");
+    expect(legend).toContain("1仓");
+    expect(legend).toContain("2仓");
+    expect(legend).toContain("最大");
+    expect(legend).toContain("剩余");
+    expect(legend).toContain("capacity-legend-swatch-headroom");
+    const css = readFileSync("public/css/main.css", "utf8");
+    expect(css).toContain(".capacity-legend-swatch-headroom");
+    expect(css).toContain(".capacity-legend-dominant");
+    const over: any = meterCapacityPool({
+      repos: Array.from({ length: 5 }, () => ({ tier: "expanded", usedBytes: 32 * 1024 * 1024 })),
+      opsUsedToday: 0,
+    });
+    expect(over.state).toBe("over_free_pool");
+    const overHtml = client.renderCapacityPool(over);
+    expect(overHtml).toContain("条按比例缩放");
+    expect(overHtml).toContain("超额");
+    const empty: any = meterCapacityPool({ repos: [], opsUsedToday: 0 });
+    const emptyHtml = client.renderCapacityPool(empty);
+    expect(emptyHtml).toContain("剩余");
+    expect(emptyHtml).toContain("100.0%");
+    const emptyLegend = emptyHtml.slice(emptyHtml.indexOf("capacity-legend"), emptyHtml.indexOf("capacity-mini"));
+    expect(emptyLegend).not.toContain("最大");
+  });
+});

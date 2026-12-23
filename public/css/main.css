@@ -5335,6 +5335,8 @@
 .capacity-legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;margin:2px 0 6px}
 .capacity-legend-item{display:inline-flex;align-items:center;gap:5px}
 .capacity-legend-swatch{width:10px;height:10px;border-radius:3px;border:1px solid var(--border,#ccc);flex:0 0 auto}
+.capacity-legend-swatch-headroom{background:transparent;border-style:dashed}
+.capacity-legend-dominant{font-weight:700}
 .capacity-mini-label{flex:0 0 4em}
 .capacity-mini-pct{flex:0 0 3.6em;text-align:right;font-variant-numeric:tabular-nums}
 @media (forced-colors:active){.capacity-bar,.capacity-mini-bar{border-color:CanvasText}.capacity-bar-seg,.capacity-mini-fill,.capacity-legend-swatch{forced-color-adjust:none}}

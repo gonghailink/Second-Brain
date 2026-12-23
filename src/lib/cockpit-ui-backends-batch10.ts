@@ -1845,11 +1845,18 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
           motion: args[1] as never,
           reducedMotion: args[2] as never,
           touchTargetPx: args[3] as never,
+        });
+      },
+
       // Body frame layer 2 (奢侈层入本体第二层): cyan
       // light-vein frame overlay inside the control-room
       // main interface. price=null.
       cockpit_body_frame: async (...args: unknown[]) => {
+        ctxOf(args);
         return planCockpitBodyFrame({
+          density: (str(args[0], 16) || "luxury") as never,
+          motion: args[1] as never,
+          reducedMotion: args[2] as never,
         });
       },
 

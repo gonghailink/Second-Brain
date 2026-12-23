@@ -153,6 +153,44 @@ export function evaluateMembershipClose(
         renewalLedger.sellable === 0 && renewalLedger.transactions === 0 && renewalLedger.cost_exposed === false,
     },
     {
+      // 逐月总核补核: the monthly check above trusts each
+      // face's accepted flag + totals only — independently
+      // re-verify every month row here (sequence, per-month
+      // cash identity, cumulative increments, deferred >=0
+      // and zero at cycle ends, refunds monotonic, final
+      // row equals totals) so a row-level regression cannot
+      // hide behind a stale accepted=true.
+      name: "revenue_monthly_rows_reverified",
+      pass: (() => {
+        const eps = 2e-3;
+        const rowsOk = (
+          months: readonly { month: number; recognized_month_units: number; cum_recognized_units: number; deferred_end_units: number; cum_refunded_units: number }[],
+          cashAt: (i: number) => number,
+        ) =>
+          months.every((m, i) =>
+            m.month === i + 1 &&
+            Math.abs(cashAt(i) - (m.cum_recognized_units + m.deferred_end_units + m.cum_refunded_units)) < eps &&
+            Math.abs(m.cum_recognized_units - (i === 0 ? 0 : months[i - 1].cum_recognized_units) - m.recognized_month_units) < eps &&
+            m.deferred_end_units >= 0 &&
+            m.cum_refunded_units >= (i === 0 ? 0 : months[i - 1].cum_refunded_units) - eps,
+          );
+        const sLast = sameLedger.months[sameLedger.months.length - 1];
+        const rLast = renewalLedger.months[renewalLedger.months.length - 1];
+        return (
+          rowsOk(sameLedger.months, () => sameLedger.totals.cash_units) &&
+          rowsOk(renewalLedger.months, (i) => renewalLedger.months[i].cum_cash_units) &&
+          sameLedger.months[11].deferred_end_units === 0 &&
+          renewalLedger.months[11].deferred_end_units === 0 &&
+          renewalLedger.months[23].deferred_end_units === 0 &&
+          Math.abs(sLast.cum_recognized_units - sameLedger.totals.recognized_units) < eps &&
+          Math.abs(sLast.cum_refunded_units - sameLedger.totals.refunded_units) < eps &&
+          Math.abs(rLast.cum_recognized_units - renewalLedger.totals.recognized_units) < eps &&
+          Math.abs(rLast.cum_refunded_units - renewalLedger.totals.refunded_units) < eps &&
+          Math.abs(rLast.cum_cash_units - renewalLedger.totals.cash_units) < eps
+        );
+      })(),
+    },
+    {
       name: "price_null_sellable_zero",
       pass:
         pkg.price === null && copy.price === null && rev.price === null &&

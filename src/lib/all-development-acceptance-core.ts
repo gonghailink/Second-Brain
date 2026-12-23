@@ -171,6 +171,12 @@ function allocationBucketsDirectOnly() {
       a.platform_net_units > 0
         ? Math.round((a.deferred_reserved_units / a.platform_net_units) * 1e4) / 1e4
         : null,
+    // Inverse coverage: recognised relative to deferred alone.
+    // Deferred=0 has no finite inverse, so null rather than fake 0/infinity.
+    recognized_to_deferred_ratio:
+      a.deferred_reserved_units > 0
+        ? Math.round((a.platform_net_units / a.deferred_reserved_units) * 1e4) / 1e4
+        : null,
     owner_last_smallest: a.owner_last_smallest,
   });
   return {

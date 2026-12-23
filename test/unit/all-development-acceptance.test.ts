@@ -281,6 +281,16 @@ describe("all development acceptance 全部开发验收 (price=null)", () => {
     expect(()=>client.validateAllDevelopmentAcceptance(ratioLie)).toThrow();
     const ratioMissing={...r,direct_only_summary:{...r.direct_only_summary,books:r.direct_only_summary.books.map((x:any,i:number)=>i===0?{...x,deferred_to_recognized_ratio:undefined}:x)}};
     expect(()=>client.validateAllDevelopmentAcceptance(ratioMissing)).toThrow();
+    // inverse: recognised relative to deferred alone; deferred=0 is null, never fake infinity/0
+    expect(r.direct_only_summary.books[0].recognized_to_deferred_ratio).toBeCloseTo(r.direct_only_summary.books[0].recognized_units/r.direct_only_summary.books[0].deferred_reserved_units,4);
+    expect(r.direct_only_summary.books[1].recognized_to_deferred_ratio).toBeNull();
+    expect(r.direct_only_summary.books[2].recognized_to_deferred_ratio).toBeNull();
+    expect(rendered).toContain("已确认相对递延");
+    expect(rendered).toContain("无递延");
+    const invLie={...r,direct_only_summary:{...r.direct_only_summary,books:r.direct_only_summary.books.map((x:any,i:number)=>i===0?{...x,recognized_to_deferred_ratio:9}:x)}};
+    expect(()=>client.validateAllDevelopmentAcceptance(invLie)).toThrow();
+    const invFakeZero={...r,direct_only_summary:{...r.direct_only_summary,books:r.direct_only_summary.books.map((x:any,i:number)=>i===1?{...x,recognized_to_deferred_ratio:0}:x)}};
+    expect(()=>client.validateAllDevelopmentAcceptance(invFakeZero)).toThrow();
     const html = readFileSync("public/index.html", "utf8");
     expect(html).toContain('id="all-development-acceptance"');
     expect(html).toContain('src="js/all-development-acceptance.js" defer');

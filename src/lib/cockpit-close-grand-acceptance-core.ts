@@ -478,6 +478,9 @@ export function evaluateCockpitCloseGrandAcceptance(
         poolExact.admission_queue_summary.admission_capacity_gain_growth_vs_now === 0 &&
         poolOpsExhausted.admission_queue_summary.admission_capacity_gain_growth_vs_now === null &&
         poolAllBlocked.admission_queue_summary.admission_capacity_gain_growth_vs_now === null &&
+        poolExact.admission_queue_summary.admission_capacity_gain_growth_state === "computed" &&
+        poolOpsExhausted.admission_queue_summary.admission_capacity_gain_growth_state === "from_zero" &&
+        poolAllBlocked.admission_queue_summary.admission_capacity_gain_growth_state === "still_zero" &&
         poolAllBlocked.price === null,
     },
     {

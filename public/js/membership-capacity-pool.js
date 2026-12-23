@@ -140,7 +140,8 @@
        JSON.stringify(qs.admission_capacity_after_ops_reset_limiting_legs)!==JSON.stringify(wantCapResetLegs)||
        qs.admission_capacity_gain_after_ops_reset!==wantCapReset-wantCap||
        qs.admission_capacity_gain_share_of_tomorrow!==(wantCapReset>0?(wantCapReset-wantCap)/wantCapReset:null)||
-       qs.admission_capacity_gain_growth_vs_now!==(wantCap>0?(wantCapReset-wantCap)/wantCap:null))bad();
+       qs.admission_capacity_gain_growth_vs_now!==(wantCap>0?(wantCapReset-wantCap)/wantCap:null)||
+       qs.admission_capacity_gain_growth_state!==(wantCap>0?"computed":wantCapReset>0?"from_zero":"still_zero"))bad();
     var wantActions=[];wantGuidance.forEach(function(g){if(wantActions.indexOf(g.action)<0)wantActions.push(g.action);});
     if(!qs||qs.queued!==(wantBlockers.length>0)||qs.blocker_count!==wantBlockers.length||
        JSON.stringify(qs.actions)!==JSON.stringify(wantActions)||
@@ -209,7 +210,7 @@
       ["最大单仓",mb(r.largest_repo_bytes)+" / 单仓上限 "+mb(r.pool_repo_cap_bytes)+(r.repos_at_cap>0?" · 已达单仓上限 "+r.repos_at_cap+" 个":"")],
       ["新免费仓准入",r.admission_new_free_repo?"可建":"排队"],
       ["现在可建","现在可建免费仓 "+r.admission_queue_summary.admission_capacity_now+" 个 · 受限于"+r.admission_queue_summary.admission_capacity_limiting_legs.map(function(l){return {repo_slots:"仓位",space:"剩余空间",ops_today:"今日操作"}[l];}).join("、")],
-      ["明日可建","明日重置后可建免费仓 "+r.admission_queue_summary.admission_capacity_after_ops_reset+" 个 · 明日比现在多建 "+r.admission_queue_summary.admission_capacity_gain_after_ops_reset+" 个 · 增量占明日可建 "+(r.admission_queue_summary.admission_capacity_gain_share_of_tomorrow===null?"无明日可建":(r.admission_queue_summary.admission_capacity_gain_share_of_tomorrow*100).toFixed(1)+"%")+" · 增量相对现在涨幅 "+(r.admission_queue_summary.admission_capacity_gain_growth_vs_now===null?"现在为0无法算涨幅":(r.admission_queue_summary.admission_capacity_gain_growth_vs_now*100).toFixed(1)+"%")+" · 受限于"+r.admission_queue_summary.admission_capacity_after_ops_reset_limiting_legs.map(function(l){return {repo_slots:"仓位",space:"剩余空间",ops_today:"今日操作"}[l];}).join("、")],
+      ["明日可建","明日重置后可建免费仓 "+r.admission_queue_summary.admission_capacity_after_ops_reset+" 个 · 明日比现在多建 "+r.admission_queue_summary.admission_capacity_gain_after_ops_reset+" 个 · 增量占明日可建 "+(r.admission_queue_summary.admission_capacity_gain_share_of_tomorrow===null?"无明日可建":(r.admission_queue_summary.admission_capacity_gain_share_of_tomorrow*100).toFixed(1)+"%")+" · 增量相对现在涨幅 "+(r.admission_queue_summary.admission_capacity_gain_growth_vs_now===null?(r.admission_queue_summary.admission_capacity_gain_growth_state==="from_zero"?"从0涨起":"明日仍为0"):(r.admission_queue_summary.admission_capacity_gain_growth_vs_now*100).toFixed(1)+"%")+" · 受限于"+r.admission_queue_summary.admission_capacity_after_ops_reset_limiting_legs.map(function(l){return {repo_slots:"仓位",space:"剩余空间",ops_today:"今日操作"}[l];}).join("、")],
       ["排队原因",r.admission_blockers.length===0?"无":r.admission_blockers.map(function(b){return {repo_count_full:"仓数量已满",headroom_below_free_quota:"剩余空间不足免费额度",ops_exhausted:"今日操作已耗尽"}[b];}).join(" · ")],
       ["排队下一步",r.admission_queue_summary.actions.length===0?"无":r.admission_queue_summary.actions.map(function(a){return {upgrade_or_wait:"升级会员或等空间释放后重试",retry_next_day:"明日操作重置后重试"}[a];}).join(" · ")],
       ["排队判定",!r.admission_queue_summary.queued?"无需排队":r.admission_queue_summary.all_blockers_must_clear?"多个原因须全部解除 · 单做一项仍排队":r.admission_queue_summary.retry_next_day_alone_admits?"明日重置即可重试":"升级或等释放即可"],

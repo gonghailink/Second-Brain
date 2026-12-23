@@ -131,6 +131,12 @@ export function meterCapacityPool(input: {
         ? (admissionCapacityAfterOpsReset - admissionCapacityNow) /
           admissionCapacityNow
         : null,
+    // Null growth conflates two opposite truths: now 0 growing
+    // tomorrow (queue clears) vs now 0 and tomorrow still 0
+    // (still queued). Name the state, never fake a percentage.
+    admission_capacity_gain_growth_state:
+      admissionCapacityNow > 0 ? "computed"
+      : admissionCapacityAfterOpsReset > 0 ? "from_zero" : "still_zero",
     queued: admissionBlockers.length > 0,
     blocker_count: admissionBlockers.length,
     actions: queueActions,

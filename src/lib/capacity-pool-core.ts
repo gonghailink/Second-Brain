@@ -1030,6 +1030,24 @@ export function meterCapacityPool(input: {
             (overage / 1_000_000_000 * storageRateS.value +
               Math.max(ops - poolFreeOpsPerDay, 0) / 1000 * opsRateS.value * 30)) /
           byTier.expanded,
+    // Fractional per-repo cents cannot be collected: a per-user
+    // price is whole cents, charging the fraction rounded down
+    // still leaves the pool short. Whole-cent ceil per expanded
+    // repo (like total break-even ceil); no cost honest 0, no
+    // paid repos / revenue unknown honest null.
+    overage_break_even_whole_cents_per_expanded_repo_month:
+      overage / 1_000_000_000 * storageRateS.value +
+        Math.max(ops - poolFreeOpsPerDay, 0) / 1000 * opsRateS.value * 30 === 0
+        ? 0
+        : byTier.expanded === 0 ? null
+        : Math.ceil((overage / 1_000_000_000 * storageRateS.value +
+            Math.max(ops - poolFreeOpsPerDay, 0) / 1000 * opsRateS.value * 30) /
+          byTier.expanded),
+    overage_income_shortfall_whole_cents_per_expanded_repo_month:
+      monthlyRevenueCents === null || byTier.expanded === 0 ? null
+        : Math.ceil(Math.max(overage / 1_000_000_000 * storageRateS.value +
+            Math.max(ops - poolFreeOpsPerDay, 0) / 1000 * opsRateS.value * 30 -
+            monthlyRevenueCents, 0) / byTier.expanded),
     overage_income_coverage_summary_zh:
       overage / 1_000_000_000 * storageRateS.value +
         Math.max(ops - poolFreeOpsPerDay, 0) / 1000 * opsRateS.value * 30 === 0

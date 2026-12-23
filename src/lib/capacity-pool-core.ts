@@ -575,6 +575,49 @@ export function meterCapacityPool(input: {
         ? Math.max(repoCount - Math.ceil(poolMaxRepos * poolWarnRatio), 0) /
           (poolMaxRepos - Math.ceil(poolMaxRepos * poolWarnRatio)) : 0,
     ),
+    // Exhausted legs named, but buffer-zone legs (past warn,
+    // below full) and untouched legs were invisible: partial
+    // reads same as exhausted in past-leg lists. Untouched =
+    // buffer>0 and usage at/below warn line; partial = buffer>0
+    // and warn line < usage < full. No-early legs (buffer 0)
+    // are neither. Untouched+partial+exhausted-with-buffer+
+    // no-early partitions the three legs.
+    warn_buffer_untouched_legs: [
+      ...(poolFreeBytes - Math.ceil(poolFreeBytes * poolWarnRatio) > 0 &&
+        used <= Math.ceil(poolFreeBytes * poolWarnRatio) ? ["pool"] : []),
+      ...(poolFreeOpsPerDay - Math.ceil(poolFreeOpsPerDay * poolWarnRatio) > 0 &&
+        ops <= Math.ceil(poolFreeOpsPerDay * poolWarnRatio) ? ["ops"] : []),
+      ...(poolMaxRepos - Math.ceil(poolMaxRepos * poolWarnRatio) > 0 &&
+        repoCount <= Math.ceil(poolMaxRepos * poolWarnRatio) ? ["repos"] : []),
+    ],
+    warn_buffer_untouched_count:
+      (poolFreeBytes - Math.ceil(poolFreeBytes * poolWarnRatio) > 0 &&
+        used <= Math.ceil(poolFreeBytes * poolWarnRatio) ? 1 : 0) +
+      (poolFreeOpsPerDay - Math.ceil(poolFreeOpsPerDay * poolWarnRatio) > 0 &&
+        ops <= Math.ceil(poolFreeOpsPerDay * poolWarnRatio) ? 1 : 0) +
+      (poolMaxRepos - Math.ceil(poolMaxRepos * poolWarnRatio) > 0 &&
+        repoCount <= Math.ceil(poolMaxRepos * poolWarnRatio) ? 1 : 0),
+    warn_buffer_partial_legs: [
+      ...(poolFreeBytes - Math.ceil(poolFreeBytes * poolWarnRatio) > 0 &&
+        used > Math.ceil(poolFreeBytes * poolWarnRatio) &&
+        used < poolFreeBytes ? ["pool"] : []),
+      ...(poolFreeOpsPerDay - Math.ceil(poolFreeOpsPerDay * poolWarnRatio) > 0 &&
+        ops > Math.ceil(poolFreeOpsPerDay * poolWarnRatio) &&
+        ops < poolFreeOpsPerDay ? ["ops"] : []),
+      ...(poolMaxRepos - Math.ceil(poolMaxRepos * poolWarnRatio) > 0 &&
+        repoCount > Math.ceil(poolMaxRepos * poolWarnRatio) &&
+        repoCount < poolMaxRepos ? ["repos"] : []),
+    ],
+    warn_buffer_partial_count:
+      (poolFreeBytes - Math.ceil(poolFreeBytes * poolWarnRatio) > 0 &&
+        used > Math.ceil(poolFreeBytes * poolWarnRatio) &&
+        used < poolFreeBytes ? 1 : 0) +
+      (poolFreeOpsPerDay - Math.ceil(poolFreeOpsPerDay * poolWarnRatio) > 0 &&
+        ops > Math.ceil(poolFreeOpsPerDay * poolWarnRatio) &&
+        ops < poolFreeOpsPerDay ? 1 : 0) +
+      (poolMaxRepos - Math.ceil(poolMaxRepos * poolWarnRatio) > 0 &&
+        repoCount > Math.ceil(poolMaxRepos * poolWarnRatio) &&
+        repoCount < poolMaxRepos ? 1 : 0),
     warn_headroom_bytes:
       Math.max(Math.ceil(poolFreeBytes * poolWarnRatio) - used, 0),
     ops_warn_headroom_today:

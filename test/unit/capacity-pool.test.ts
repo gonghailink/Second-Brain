@@ -665,3 +665,27 @@ describe("capacity pool warn buffer remaining share (price=null)", () => {
     expect(c.warn_buffer_most_consumed_leg).toBeNull();
   });
 });
+describe("capacity pool warn buffer zone legs (price=null)", () => {
+  it("exhausted named but partial/untouched buffer legs invisible", () => {
+    const ok = meterCapacityPool({ repos: [], opsUsedToday: 0 }) as any;
+    expect(ok.warn_buffer_untouched_legs).toEqual(["pool", "ops", "repos"]);
+    expect(ok.warn_buffer_untouched_count).toBe(3);
+    expect(ok.warn_buffer_partial_legs).toEqual([]);
+    expect(ok.warn_buffer_partial_count).toBe(0);
+    const r = meterCapacityPool({
+      repos: Array.from({ length: 900 }, () => ({ tier: "free", usedBytes: 100000 })),
+      opsUsedToday: 1000,
+    }) as any;
+    expect(r.warn_buffer_partial_legs).toEqual(["pool", "repos"]);
+    expect(r.warn_buffer_partial_count).toBe(2);
+    expect(r.warn_buffer_untouched_legs).toEqual([]);
+    expect(r.warn_buffer_untouched_count).toBe(0);
+    // No-early legs (buffer 0) are neither untouched nor partial.
+    const c = meterCapacityPool({
+      repos: [], opsUsedToday: 0, poolWarnRatio: 0.8,
+      poolFreeBytes: 3, poolFreeOpsPerDay: 3, poolMaxRepos: 333,
+    }) as any;
+    expect(c.warn_buffer_untouched_legs).toEqual(["repos"]);
+    expect(c.warn_buffer_partial_legs).toEqual([]);
+  });
+});

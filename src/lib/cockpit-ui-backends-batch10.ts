@@ -58,6 +58,7 @@ import { planCockpitNeuralSignal } from "./cockpit-neural-signal-core";
 import { planCockpitBloomGlow } from "./cockpit-bloom-glow-core";
 import { planCockpitReactorRing } from "./cockpit-reactor-ring-core";
 import { planCockpitStageColor } from "./cockpit-stage-color-core";
+import { planCockpitScanline } from "./cockpit-scanline-core";
 import { planCockpitBootSequence } from "./cockpit-boot-sequence-core";
 import { planCockpitBodyLightup } from "./cockpit-body-lightup-core";
 import { planCockpitBodySound } from "./cockpit-body-sound-core";
@@ -1950,6 +1951,18 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
       cockpit_stage_color: async (...args: unknown[]) => {
         return planCockpitStageColor({
           stage: (str(args[0], 16) || "standby") as never,
+        });
+      },
+
+      // Hologram scanline layer （全息扫描线层）: fine lines
+      // + slow sweep band over single face, stage-color
+      // driven. price=null.
+      cockpit_scanline: async (...args: unknown[]) => {
+        ctxOf(args);
+        return planCockpitScanline({
+          density: (str(args[0], 16) || "luxury") as never,
+          motion: args[1] as never,
+          reducedMotion: args[2] as never,
         });
       },
 

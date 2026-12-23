@@ -92,6 +92,14 @@ export function evaluateCockpitCloseGrandAcceptance(
   const poolBadRow = meterCapacityPool({ repos: [{ tier: "bogus", usedBytes: 0 }], opsUsedToday: 0 });
   const poolBadOps = meterCapacityPool({ repos: [], opsUsedToday: -1 });
   const poolBadQuota = meterCapacityPool({ repos: [], opsUsedToday: 0, logicalQuotas: [-1] });
+  // Queueing reasons (admission_blockers, just landed) were in
+  // no grand total: each failed leg must be named, empty
+  // exactly when admission is open, all three legs together
+  // named in order — a silent queue flips the verdict.
+  const poolAllBlocked = meterCapacityPool({
+    repos: Array.from({ length: 1000 }, () => ({ tier: "expanded", usedBytes: 1024 * 1024 })),
+    opsUsedToday: 1000,
+  });
   const poolOverCap = meterCapacityPool({
     repos: [{ tier: "free", usedBytes: 32 * 1024 * 1024 + 1 }],
     opsUsedToday: 0,
@@ -193,6 +201,26 @@ export function evaluateCockpitCloseGrandAcceptance(
         poolBadOps.ok === false && poolBadOps.price === null &&
         poolBadQuota.ok === false && poolBadQuota.price === null &&
         poolOverCap.ok === false && poolOverCap.price === null,
+    },
+    {
+      name: "capacity_pool_admission_blockers_direct",
+      pass:
+        poolExact.ok === true &&
+        JSON.stringify(poolExact.admission_blockers) === "[]" &&
+        poolOneShort.ok === true &&
+        JSON.stringify(poolOneShort.admission_blockers) === '["headroom_below_free_quota"]' &&
+        poolOpsExhausted.ok === true &&
+        JSON.stringify(poolOpsExhausted.admission_blockers) === '["ops_exhausted"]' &&
+        poolRepoFull.ok === true &&
+        JSON.stringify(poolRepoFull.admission_blockers) === '["repo_count_full"]' &&
+        poolAllBlocked.ok === true &&
+        JSON.stringify(poolAllBlocked.admission_blockers) ===
+          '["repo_count_full","headroom_below_free_quota","ops_exhausted"]' &&
+        [pool, poolTiered, poolExact, poolOps999, poolRepo999, poolOneShort,
+         poolOpsExhausted, poolOver, poolRepoFull, poolAllBlocked].every(
+          (x) => x.ok === true &&
+            x.admission_new_free_repo === (x.admission_blockers.length === 0) &&
+            x.price === null),
     },
     {
       name: "pending_cross_face_consistent",

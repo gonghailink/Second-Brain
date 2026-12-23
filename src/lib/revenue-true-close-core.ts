@@ -103,6 +103,14 @@ export function evaluateRevenueTrueClose(input: RevenueTrueCloseInput) {
       derived.deferred_reserved_units === ledger.totals.deferred_units &&
       derived.refunded_units === ledger.totals.refunded_units,
     allocation_buckets_pinned:
+      // Candidate shares pinned exact (候选份额非定版): drifted shares
+      // with buckets recomputed consistently must fail this check by name,
+      // not only via a downstream face.
+      shares.running_costs === planRevenueFuel().candidate_shares.running_costs &&
+      shares.development_token === planRevenueFuel().candidate_shares.development_token &&
+      shares.survival_reserve === planRevenueFuel().candidate_shares.survival_reserve &&
+      shares.owner_living_small_share === planRevenueFuel().candidate_shares.owner_living_small_share &&
+      shares.cashout === planRevenueFuel().candidate_shares.cashout &&
       Math.abs(shares.running_costs + shares.development_token + shares.survival_reserve + shares.owner_living_small_share + shares.cashout - 100) < 1e-9 &&
       shares.cashout === 0 &&
       Math.abs(agentChannel - recognized * agentShare) < 1e-9 &&

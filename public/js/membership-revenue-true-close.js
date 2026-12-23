@@ -34,8 +34,12 @@
   function validateRevenueTrueClose(r) {
     if (!r || r.ok !== true || r.price !== null || r.purchasable !== false) throw new Error("bad_revenue_true_close_response");
     if (r.accepted !== true || r.sellable !== 0 || r.transactions !== 0 || r.cost_exposed !== false) throw new Error("bad_revenue_true_close_response");
+    if (r.state !== "price_pending" || r.face_sample_basis !== "canonical_sample_same_book_derived") throw new Error("bad_revenue_true_close_response");
+    var CHECKS = ["ledger_accepted", "final_accepted", "audit_addon_matches_ledger", "allocation_derived_from_ledger", "allocation_buckets_pinned", "income_allocation_accepted", "allocation_total_accepted", "total_acceptance_accepted", "price_null_not_purchasable"];
+    if (!Array.isArray(r.checks) || r.checks.length !== CHECKS.length || r.checks.some(function (c, i) { return c !== CHECKS[i]; })) throw new Error("bad_revenue_true_close_response");
+    var FACES = ["revenue_ledger_acceptance", "revenue_final_acceptance", "package_revenue_audit_addon", "income_allocation_acceptance", "revenue_allocation_total", "revenue_total_acceptance"];
     var fv = r.face_verdicts;
-    if (!fv || Object.keys(fv).length !== 6 || Object.keys(fv).some(function (k) { return fv[k] !== true; })) throw new Error("bad_revenue_true_close_response");
+    if (!fv || Object.keys(fv).length !== FACES.length || FACES.some(function (k) { return fv[k] !== true; })) throw new Error("bad_revenue_true_close_response");
     var d = r.derived_allocation, sh = r.allocation_shares;
     if (!d || d.cashout_units !== 0 || !sh) throw new Error("bad_revenue_true_close_response");
     var nums = [d.recognized_units, d.agent_channel_recognized_units, d.platform_from_agent_units, d.agent_share_units, d.platform_net_units, d.running_cost_units, d.development_units, d.survival_reserve_units, d.owner_living_units, sh.running_costs, sh.development_token, sh.survival_reserve, sh.owner_living_small_share, sh.cashout];
@@ -57,7 +61,8 @@
     if (Math.abs(d.agent_channel_recognized_units - (d.platform_from_agent_units + d.agent_share_units)) > tol) throw new Error("bad_revenue_true_close_response");
     validateSplit(d, "bad_revenue_true_close_response");
     validateOwner(d, "bad_revenue_true_close_response");
-    if (!Array.isArray(r.pending) || r.pending.indexOf("final_price") < 0) throw new Error("bad_revenue_true_close_response");
+    var PENDING = ["final_price", "payment_opening", "deployment"];
+    if (!Array.isArray(r.pending) || r.pending.length !== PENDING.length || r.pending.some(function (c, i) { return c !== PENDING[i]; })) throw new Error("bad_revenue_true_close_response");
     return r;
   }
   function renderRevenueTrueClose(r) {

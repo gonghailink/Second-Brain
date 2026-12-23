@@ -335,6 +335,52 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         return { ok: true, packages, price: null };
       },
 
+      // Cockpit order face (docs skeleton place_order into mother):
+      // same gate as the package-card frontend intercept, so bypassing
+      // the frontend still cannot land an order. price=null means
+      // every advanced single rejects ORDER_PRICE_PENDING, bundle and
+      // basic skus reject ORDER_NOT_SELLABLE (sellable=0, CMD027),
+      // unknown/junk skus reject ORDER_UNKNOWN_SKU before any D1
+      // read, already-owned members reject ORDER_ALREADY_OWNED
+      // (admin direct-through falls to price_pending, docs parity).
+      // No order row is created and nothing is written; real order
+      // creation stays behind pricing + 掌舵人点头 (reserved).
+      place_order: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const sku = str(args[0]);
+        const reject = (
+          reason: string,
+          code: string,
+          message: string,
+        ) => ({
+          ok: false,
+          reason,
+          code,
+          message,
+          sku: sku || null,
+          purchasable: false,
+          order_id: null,
+          price: null,
+        });
+        if (!sku || (!ADVANCED.has(sku) && !BASIC.has(sku) && !sku.startsWith("bundle_"))) {
+          return reject("unknown_sku", "ORDER_UNKNOWN_SKU", "套餐不存在");
+        }
+        if (!ADVANCED.has(sku)) {
+          return reject("sellable_off", "ORDER_NOT_SELLABLE", "该套餐暂未开放购买");
+        }
+        if (session.role !== "admin") {
+          const latest = await latestEntitlement(session.userId, sku);
+          if (canUseVerdict(session, sku, latest).allowed === true) {
+            return reject("already_owned", "ORDER_ALREADY_OWNED", "已开通，无需重复下单");
+          }
+        }
+        return reject(
+          "price_null_not_purchasable",
+          "ORDER_PRICE_PENDING",
+          "价格待定，暂不可下单",
+        );
+      },
+
       set_entitlement: async (...args: unknown[]) => {
         const { session } = ctxOf(args);
         if (session.role !== "admin") {

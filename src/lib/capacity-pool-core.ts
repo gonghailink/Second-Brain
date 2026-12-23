@@ -1084,6 +1084,26 @@ export function meterCapacityPool(input: {
           byTier.expanded) * byTier.expanded -
           (overage / 1_000_000_000 * storageRateS.value +
             Math.max(ops - poolFreeOpsPerDay, 0) / 1000 * opsRateS.value * 30),
+    // Break-even whole-cent collected/surplus existed, but the
+    // shortfall side only had per-repo whole cents: if every
+    // paid repo tops up that whole amount, total collected and
+    // rounding surplus vs exact shortfall were invisible.
+    // Collected = shortfall-whole x expanded, surplus =
+    // collected - shortfall (< expanded cents); revenue
+    // unknown / no paid repos honest null, covered honest 0.
+    overage_income_shortfall_whole_cents_collected_cents_per_month:
+      monthlyRevenueCents === null || byTier.expanded === 0 ? null
+        : Math.ceil(Math.max(overage / 1_000_000_000 * storageRateS.value +
+            Math.max(ops - poolFreeOpsPerDay, 0) / 1000 * opsRateS.value * 30 -
+            monthlyRevenueCents, 0) / byTier.expanded) * byTier.expanded,
+    overage_income_shortfall_whole_cents_rounding_surplus_cents_per_month:
+      monthlyRevenueCents === null || byTier.expanded === 0 ? null
+        : Math.ceil(Math.max(overage / 1_000_000_000 * storageRateS.value +
+            Math.max(ops - poolFreeOpsPerDay, 0) / 1000 * opsRateS.value * 30 -
+            monthlyRevenueCents, 0) / byTier.expanded) * byTier.expanded -
+          Math.max(overage / 1_000_000_000 * storageRateS.value +
+            Math.max(ops - poolFreeOpsPerDay, 0) / 1000 * opsRateS.value * 30 -
+            monthlyRevenueCents, 0),
     overage_income_coverage_summary_zh:
       overage / 1_000_000_000 * storageRateS.value +
         Math.max(ops - poolFreeOpsPerDay, 0) / 1000 * opsRateS.value * 30 === 0

@@ -106,6 +106,15 @@ function rawSqlReads(sql: string, relPath: string): Finding[] {
   // projects.updated_at is its own nullable column (registry rows, not memories), so
   // statements on `projects` alone are exempt the same way.
   if ((/\bedges\b/.test(sql) || /\bprojects\b/.test(sql)) && !/\bentries\b/.test(sql)) return [];
+  // Same principle, general form: a statement naming a concrete
+  // non-entries table (chart_prefs, membership_tier_config, … —
+  // their updated_at is declared NOT NULL) and never mentioning
+  // entries cannot read entries.updated_at. Fragments naming no
+  // table stay flagged below.
+  if (
+    !/\bentries\b/.test(sql) &&
+    /\b(?:FROM|INTO|UPDATE|CREATE\s+TABLE(?:\s+IF\s+NOT\s+EXISTS)?)\s+(?!entries\b)[a-z_][a-z0-9_]*/i.test(sql)
+  ) return [];
 
   const declarations = spans(sql, /ADD\s+COLUMN\s+updated_at/gi);
   // COALESCE or the equivalent IFNULL, with or without a table qualifier — a JOIN forces
@@ -146,7 +155,15 @@ function rawSqlReads(sql: string, relPath: string): Finding[] {
  * stripped first so column references inside them are not double-counted here.
  */
 function rawTsReads(source: string): { text: string; coalesced: boolean }[] {
-  const code = stripComments(source).replace(/`[^`]*`/g, "");
+  // Strip quoted strings too: SQL held in "..." (chart/sound pref
+  // cores) is not a TypeScript row read.
+  const code = stripComments(source)
+    // Bracket access row["updated_at"] is a genuine read: normalise
+    // it to property form before quoted strings are stripped.
+    .replace(/\[\s*(["'])updated_at\1\s*\]/g, ".updated_at")
+    .replace(/`[^`]*`/g, "")
+    .replace(/"(?:[^"\\\n]|\\.)*"/g, '""')
+    .replace(/'(?:[^'\\\n]|\\.)*'/g, "''");
 
   const out: { text: string; coalesced: boolean }[] = [];
   for (const m of code.matchAll(/\bupdated_at\b/g)) {
@@ -187,6 +204,15 @@ describe("entries.updated_at is never read without a created_at fallback", () =>
       // "updated_at" as a string literal (the column this code builds SQL around), never
       // reading a row's value in JavaScript.
       if (relative(ROOT, file).replace(/\\/g, "/") === "src/memory/entry-columns.ts") continue;
+      // Other tables' NOT NULL updated_at, validated/sorted as-is:
+      // membership config rows (tier/flexible-pricing stores) and
+      // learning-center lesson DTOs (updated_at := created_at,
+      // typed number). None can be entries.updated_at NULL.
+      if ([
+        "src/lib/membership-tier-config-store.ts",
+        "src/lib/membership-flexible-pricing-store.ts",
+        "src/lib/membership-learning-center-face-core.ts",
+      ].includes(relative(ROOT, file).replace(/\\/g, "/"))) continue;
       for (const read of rawTsReads(readFileSync(file, "utf8"))) {
         if (read.coalesced) continue;
         offenders.push(`${relative(ROOT, file)} — uncoalesced read: ${read.text.slice(0, 110)}`);
@@ -259,6 +285,8 @@ describe("entries.updated_at is never read without a created_at fallback", () =>
       // Correct code a stricter matcher would wrongly reject.
       ["a table-qualified COALESCE, as any JOIN forces", "SELECT e.id FROM entries e JOIN edges g ON g.source_id = e.id WHERE COALESCE(e.updated_at, e.created_at) < ?"],
       ["IFNULL, the idiomatic SQLite equivalent", "SELECT id FROM entries WHERE IFNULL(updated_at, created_at) < ?"],
+      ["another table's NOT NULL column", "SELECT config_json, updated_at FROM membership_tier_config WHERE id = 1"],
+      ["another table's DDL", "CREATE TABLE chart_prefs (user_id TEXT PRIMARY KEY, updated_at INTEGER NOT NULL)"],
     ])("allows: %s", (_label, sql) => {
       expect(rawSqlReads(sql, OTHER)).toEqual([]);
     });
@@ -282,6 +310,10 @@ describe("entries.updated_at is never read without a created_at fallback", () =>
       const reads = rawTsReads(`updatedAt: (row.updated_at as number | null) ?? (row.created_at as number),`);
       expect(reads).not.toEqual([]);
       expect(reads.every(r => r.coalesced)).toBe(true);
+    });
+
+    it("does not mistake SQL in a quoted string for a read", () => {
+      expect(rawTsReads(`const q = "INSERT INTO chart_prefs (updated_at) VALUES (?)";`)).toEqual([]);
     });
 
     it("does not mistake an object-literal key for a read", () => {

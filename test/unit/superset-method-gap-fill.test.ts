@@ -1,13 +1,19 @@
 import { describe, expect, it } from "vitest";
 import { buildCockpitBackends } from "../../src/lib/cockpit-ui-backends";
 import { checkAdminSuperset } from "../../src/lib/admin-superset-core";
+import { UI_WHITELIST } from "../../src/lib/cockpit-ui-api-core";
 
 // Fake D1: records inserts, returns canned rows by SQL shape.
 function fakeDb() {
   const inserts: { sql: string; binds: unknown[] }[] = [];
   const db = {
     prepare(sql: string) {
-      return {
+      const stmt = {
+        // Real D1 statements expose first/all/run before bind too
+        // (tier-config store reads unbound); mirror that shape.
+        first: () => stmt.bind().first(),
+        all: () => stmt.bind().all(),
+        run: () => stmt.bind().run(),
         bind(...binds: unknown[]) {
           return {
             async all() {
@@ -45,6 +51,7 @@ function fakeDb() {
           };
         },
       };
+      return stmt;
     },
   };
   return { db, inserts };
@@ -54,12 +61,16 @@ const admin = { session: { userId: "usr-a", role: "admin" as const, exp: 1_900_0
 const member = { session: { userId: "usr-m", role: "member" as const, exp: 1_900_000_000 } };
 
 describe("superset method-gap fill (batch11)", () => {
-  it("all 164 whitelist methods injected, complete=true", () => {
+  it("all whitelist methods injected, complete=true", () => {
     const { db } = fakeDb();
     const b = buildCockpitBackends({ DB: db } as never);
     const r = checkAdminSuperset(b);
-    expect(r.methods_total).toBe(164);
-    expect(r.methods_injected).toBe(164);
+    // Derive from the whitelist itself: a hard-coded count goes
+    // stale every time a column gains methods (164 -> 289).
+    const total = Object.values(UI_WHITELIST).reduce((n, m) => n + m.length, 0);
+    expect(total).toBeGreaterThan(164);
+    expect(r.methods_total).toBe(total);
+    expect(r.methods_injected).toBe(total);
     expect(r.missing_methods).toEqual([]);
     expect(r.complete).toBe(true);
     expect(r.ok).toBe(true);

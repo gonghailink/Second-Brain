@@ -81,7 +81,7 @@ describe("all development acceptance 全部开发验收 (price=null)", () => {
     expect(rendered).not.toContain("ten_faces_listed");
     expect(rendered).not.toContain("all_development_close_pass");
     // exact binding: extra filler or reordered checks must fail closed
-    expect(r.checks.length).toBe(21);
+    expect(r.checks.length).toBe(22);
     expect(r.checks.map((c: any) => c.name)).toContain("record_cross_face_consistent");
     // stage order cross-face: 顺序不乱 must hold at the total gate, not only inside faces
     expect(r.current_stage).toBe("cockpit_ui_membership");
@@ -101,6 +101,22 @@ describe("all development acceptance 全部开发验收 (price=null)", () => {
     expect(() => client.validateAllDevelopmentAcceptance({ ...r, stages: r.stages.map((x:any)=>x.key==="deployment"?{...x,status:"done"}:x) })).toThrow();
     expect(() => client.validateAllDevelopmentAcceptance({ ...r, stages: r.stages.slice(0,4) })).toThrow();
     expect(() => client.validateAllDevelopmentAcceptance({ ...r, checks: r.checks.filter((c: any) => c.name !== "stage_table_direct_exact").concat([{ name: "filler21", pass: true }]) })).toThrow();
+    // stage dates/evidence/labels exact: summary or date drift behind honest status must fail
+    expect(r.checks.map((c: any) => c.name)).toContain("stage_table_dates_evidence_exact");
+    expect(r.stage_table).toEqual([
+      {key:"skeleton",order:1,date:"2026-12-22",status:"done",deploy_key:"skeleton",deploy_label_zh:"骨架",deploy_done:true},
+      {key:"organs",order:2,date:"2026-12-22",status:"in_progress",deploy_key:"organs",deploy_label_zh:"器官",deploy_done:true},
+      {key:"cockpit_ui_membership",order:3,date:"2026-12-23",status:"in_progress",deploy_key:"ui_membership",deploy_label_zh:"驾驶舱UI+公共会员收尾",deploy_done:false},
+      {key:"deployment",order:4,date:"2026-12-23",status:"pending_reserved",deploy_key:"deploy",deploy_label_zh:"部署",deploy_done:false},
+      {key:"income",order:5,date:"2026-12-23",status:"pending_reserved",deploy_key:"income",deploy_label_zh:"开收入",deploy_done:false},
+    ]);
+    expect(rendered).toContain("阶段日期证据精确");
+    expect(rendered).toContain("2026-12-22");
+    expect(rendered).not.toContain("stage_table_dates_evidence_exact");
+    expect(() => client.validateAllDevelopmentAcceptance({ ...r, stage_table: r.stage_table.map((x:any)=>x.key==="deployment"?{...x,date:"2026-12-20"}:x) })).toThrow();
+    expect(() => client.validateAllDevelopmentAcceptance({ ...r, stage_table: r.stage_table.map((x:any)=>x.key==="organs"?{...x,deploy_done:false}:x) })).toThrow();
+    expect(() => client.validateAllDevelopmentAcceptance({ ...r, stage_table: r.stage_table.map((x:any)=>x.key==="income"?{...x,deploy_label_zh:"已开收入"}:x) })).toThrow();
+    expect(() => client.validateAllDevelopmentAcceptance({ ...r, checks: r.checks.filter((c: any) => c.name !== "stage_table_dates_evidence_exact").concat([{ name: "filler22", pass: true }]) })).toThrow();
     expect(() => client.validateAllDevelopmentAcceptance({ ...r, checks: r.checks.filter((c: any) => c.name !== "record_cross_face_consistent").concat([{ name: "filler19", pass: true }]) })).toThrow();
     expect(() => client.validateAllDevelopmentAcceptance({ ...r, checks: r.checks.concat([{ name: "filler_extra", pass: true }]) })).toThrow();
     expect(() => client.validateAllDevelopmentAcceptance({ ...r, checks: [...r.checks].reverse() })).toThrow();

@@ -52,6 +52,7 @@ const CHECK_ORDER = [
   "record_cross_face_consistent",
   "stage_order_cross_face_consistent",
   "stage_table_direct_exact",
+  "stage_table_dates_evidence_exact",
   "deploy_after_all_dev_only",
   "no_face_claims_deployed_or_purchasable",
   "price_null_sellable_zero",
@@ -263,6 +264,35 @@ export function evaluateAllDevelopmentAcceptance(
         deployOrder.can_open_income === false,
     },
     {
+      // Dates/summary/evidence + deploy labels + cross-table key
+      // mapping pinned verbatim: a summary drifting to "已部署"
+      // or a stage date moving behind an honest status fails.
+      // Organs: record in_progress (still growing) maps to
+      // deploy-order done (bus face deployed+confirmed 12-22).
+      name: "stage_table_dates_evidence_exact",
+      pass:
+        stageRecord.record_date === "2026-12-23" &&
+        stageRecord.price === null && stageRecord.deployed === false &&
+        JSON.stringify(stageRecord.stages.map((x) => [x.key, x.order, x.date, x.status, x.summary_zh, x.evidence])) ===
+          JSON.stringify([
+            ["skeleton", 1, "2026-12-22", "done", "20栏目骨架全立, 接口+功能+权限先行", "docs/skeleton 20栏目"],
+            ["organs", 2, "2026-12-22", "in_progress", "20引擎模块化整合总线已部署确认, 器官继续长", "gw /engines 掌舵人18:50确认"],
+            ["cockpit_ui_membership", 3, "2026-12-23", "in_progress", "驾驶舱20面板全接+套餐三档定版, UI与公共会员收尾中", "12:23里程碑+套餐13:06暂定"],
+            ["deployment", 4, "2026-12-23", "pending_reserved", "UI+会员收尾后才部署, 等掌舵人点头", "掌舵人11:15-11:20顺序令"],
+            ["income", 5, "2026-12-23", "pending_reserved", "部署后开收入, 价格未定付费未接", "掌舵人12:12先开发"],
+          ]) &&
+        JSON.stringify(deployOrder.stages.map((x) => [x.key, x.label_zh, x.done])) ===
+          JSON.stringify([
+            ["skeleton", "骨架", true],
+            ["organs", "器官", true],
+            ["ui_membership", "驾驶舱UI+公共会员收尾", false],
+            ["deploy", "部署", false],
+            ["income", "开收入", false],
+          ]) &&
+        deployOrder.deployed === false && deployOrder.price === null &&
+        deployOrder.purchasable === false,
+    },
+    {
       name: "deploy_after_all_dev_only",
       pass:
         close.can_deploy === false &&
@@ -321,6 +351,12 @@ export function evaluateAllDevelopmentAcceptance(
     current_stage: cockpitTotal.current_stage,
     next_stage: cockpitTotal.next_stage,
     stages: stageRecord.stages.map((x) => ({ key: x.key, status: x.status })),
+    stage_table: stageRecord.stages.map((x, i) => ({
+      key: x.key, order: x.order, date: x.date, status: x.status,
+      deploy_key: deployOrder.stages[i].key,
+      deploy_label_zh: deployOrder.stages[i].label_zh,
+      deploy_done: deployOrder.stages[i].done,
+    })),
     settled_count: close.settled_count,
     pending_count: PENDING.length,
     pending: [...PENDING],

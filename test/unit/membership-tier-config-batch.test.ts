@@ -235,3 +235,24 @@ describe("数值配置批量预览相对变化", () => {
     expect((pv.preview.changes[0] as any).delta_relative).toBeCloseTo(-0.5);
   });
 });
+
+describe("数值配置批量预览涉及档位", () => {
+  it("preview names touched/untouched tiers in tier order with counts", () => {
+    const pv = planTierConfigBatchPreview(defaultTierConfig(), {
+      ...base,
+      changes: [
+        { field: "advanced:iot_device_quota", value: 120 },
+        { field: "medium:iot_device_quota", value: 8 },
+        { field: "medium:group_quota", value: 2 },
+      ],
+    });
+    expect(pv.ok).toBe(true);
+    if (!pv.ok) return;
+    const p: any = pv.preview;
+    expect(p.touched_tiers).toEqual(["medium", "advanced"]);
+    expect(p.touched_tier_count).toBe(2);
+    expect(p.untouched_tiers).toEqual(["free", "entry"]);
+    expect(p.tier_change_counts).toEqual({ medium: 2, advanced: 1 });
+    expect(p.summary_zh).toContain("涉及2档");
+  });
+});

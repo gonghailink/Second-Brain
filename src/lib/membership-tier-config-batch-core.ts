@@ -166,6 +166,17 @@ export function planTierConfigBatchPreview(
   const order_adjusted =
     r.applied_order.some((f, i) => f !== input.changes[i].field);
   const moved_count = changes.filter((c) => c.moved).length;
+  // Blast radius: which tiers this batch touches (and which it
+  // leaves alone), in tier order, so the admin confirms scope
+  // at a glance instead of scanning every change row.
+  const TIER_ORDER = ["free", "entry", "medium", "advanced"];
+  const tier_change_counts: Record<string, number> = {};
+  for (const c of changes) {
+    const tier = c.field.split(":")[0];
+    tier_change_counts[tier] = (tier_change_counts[tier] ?? 0) + 1;
+  }
+  const touched_tiers = TIER_ORDER.filter((t) => t in tier_change_counts);
+  const untouched_tiers = TIER_ORDER.filter((t) => !(t in tier_change_counts));
   return {
     ok: true as const,
     preview: {
@@ -178,9 +189,13 @@ export function planTierConfigBatchPreview(
       applied_order: r.applied_order,
       order_adjusted,
       moved_count,
+      touched_tiers,
+      touched_tier_count: touched_tiers.length,
+      untouched_tiers,
+      tier_change_counts,
       from_version: config.version,
       to_version: r.config.version,
-      summary_zh: `批量修改${changes.length}项数值（${direction_zh}）${order_adjusted ? "（顺序已自动调整为安全顺序）" : ""}，确认后生效不发版；价格未定不开售`,
+      summary_zh: `批量修改${changes.length}项数值，涉及${touched_tiers.length}档（${direction_zh}）${order_adjusted ? "（顺序已自动调整为安全顺序）" : ""}，确认后生效不发版；价格未定不开售`,
       price: null,
       purchasable: false,
       sellable: 0 as const,

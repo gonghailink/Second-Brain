@@ -376,7 +376,10 @@ export function adminSetPrice(
   if (input.price_cents !== null && (typeof input.price_cents !== "number" || !Number.isFinite(input.price_cents))) return { ok: false, reason: "invalid_price" };
   const atMs = parseAuditTime(input.at);
   const nowMs = resolveNowMs(input.now);
-  const lastAt = config.audit?.length ? parseAuditTime((config.audit[config.audit.length - 1] as PriceAuditEntry | null)?.at) : -Infinity;
+  // Malformed config (null/undefined from a JSON caller) must
+  // fail closed config_invalid below like quote/validate do,
+  // never throw here before the validate gate runs.
+  const lastAt = config?.audit?.length ? parseAuditTime((config.audit[config.audit.length - 1] as PriceAuditEntry | null)?.at) : -Infinity;
   if (!Number.isFinite(atMs) || !Number.isFinite(nowMs) || atMs < lastAt || atMs > nowMs + CLOCK_SKEW_MS) return { ok: false, reason: "audit_time_invalid" };
   // Never extend a tampered/future-dated chain; restore first.
   if (!validateFlexiblePricingConfig(config, nowMs).ok) return { ok: false, reason: "config_invalid" };
@@ -443,6 +446,11 @@ export function quoteFlexiblePrice(
     !TIERS.includes(input.tier) || !TERMS.includes(input.term) ||
     typeof input.region_tier !== "string" || !ownKey(config.region_coefficient, input.region_tier) ||
     !Array.isArray(input.data_packs) || input.data_packs.length > MAX_QUOTE_PACKS ||
+    // Dense list only: .every skips holes, so a sparse list's
+    // hole counted as a second data source / unpriced pack
+    // instead of bad input; a ghost prop on the array (sellable)
+    // is likewise not a pack list. Keys must be exactly indices.
+    Object.keys(input.data_packs).length !== input.data_packs.length ||
     // Same SKU gate as admin pack keys: length alone let "",
     // "Trade", " trade", "trade:energy" and "__proto__" through
     // as pack_price_pending and counted padded variants as

@@ -189,13 +189,10 @@ export const MEMBERSHIP_ADVANCED_FEATURES = [
   "content_review",
   // 开发助手高级开关默认关: project/api/automation.
   "dev_assistant_advanced",
-<<<<<<< HEAD
   // 健康中心入口开关: advanced, default off.
   "health_center",
-=======
   // 学习中心入口开关: advanced, default off.
   "learning_center",
->>>>>>> bea64cf3 (feat(membership): 学习中心面 高级开关默认关会员决定学习进度 price=null未部署)
   // 万物互联 at medium tier to attract the ecosystem
   // (掌舵人 2026-12-23); Tencent-style switches fused
   // into the three tiers, not a separate system.

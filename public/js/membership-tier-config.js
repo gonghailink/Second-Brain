@@ -133,6 +133,14 @@
       if (t.configured !== (t.configured_fields.length > 0)) bad();
       var lastIdx = -1;
       t.configured_fields.forEach(function (f) { var idx = FIELDS.indexOf(f); if (idx <= lastIdx) bad(); lastIdx = idx; });
+      // Free monthly price is fixed zero in the core: the face
+      // must mark it fixed (never editable, never configured),
+      // paid tiers keep every numeric admin-settable.
+      var wantFixed = i === 0 ? ["monthly_cents"] : [];
+      var wantEditable = FIELDS.filter(function (f) { return wantFixed.indexOf(f) < 0; });
+      if (JSON.stringify(t.fixed_fields) !== JSON.stringify(wantFixed)) bad();
+      if (JSON.stringify(t.editable_field_names) !== JSON.stringify(wantEditable)) bad();
+      if (t.configured_fields.some(function (f) { return wantFixed.indexOf(f) >= 0; })) bad();
       if (!Number.isSafeInteger(t.storage_quota_bytes) || t.storage_quota_bytes <= 0) bad();
       if (!Number.isInteger(t.iot_device_quota) || t.iot_device_quota < 0) bad();
       if (!Number.isInteger(t.group_quota) || t.group_quota < 0) bad();
@@ -213,6 +221,7 @@
       return '<div class="row"><span>' + esc(t.label_zh) + " · " + esc(t.audience_zh) + " · " + cap(t.storage_quota_bytes) +
         " · 万物互联" + t.iot_device_quota + "台 · " + t.group_quota + "个群 · " + data +
         " · " + (t.configured ? "管理员设置（" + t.configured_fields.map(function (f) { return esc(labelByField[f] || f); }).join("、") + "）" : "默认值") +
+        (t.fixed_fields.length ? " · 免费档月价固定为零不可改" : "") +
         "</span><span>价格待定</span></div>";
     }).join("");
     return '<div class="tier-config"><h3>四档数值可设置</h3>' + rows +

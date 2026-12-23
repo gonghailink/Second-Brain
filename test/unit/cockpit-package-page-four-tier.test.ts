@@ -139,6 +139,7 @@ describe("cockpit package page four-tier config face", () => {
     raised.cards[1].data_source_quota = 3;
     raised.cards[1].data_line_zh = "数据源3个";
     raised.cards[1].quota_line_zh = "300 MB · 2台设备 · 0个群 · 数据源3个";
+    raised.cards[1].vs_current_line_zh = "比当前多：容量+296 MB · 设备+2台 · 群+0个 · 数据源+3个";
     expect(client.renderPackagePage(raised)).toContain("数据源3个");
   });
 

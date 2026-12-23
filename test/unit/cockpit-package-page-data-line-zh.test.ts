@@ -25,6 +25,8 @@ describe("cockpit package page data line zh", () => {
     finite.cards[3].data_line_zh = "全部数据 · 数据源9个 · 选择性单独购买";
     finite.cards[2].quota_line_zh = "1 GB · 5台设备 · 1个群 · 物联数据 · 数据源5个 · 选择性单独购买";
     finite.cards[3].quota_line_zh = "10 GB · 100台设备 · 10个群 · 全部数据 · 数据源9个 · 选择性单独购买";
+    finite.cards[2].vs_current_line_zh = "比当前多：容量+1020 MB · 设备+5台 · 群+1个 · 数据源+5个";
+    finite.cards[3].vs_current_line_zh = "比当前多：容量+10236 MB · 设备+100台 · 群+10个 · 数据源+9个";
     const html = client.renderPackagePage(finite);
     expect(html).toContain("全部数据 · 数据源9个 · 选择性单独购买");
     expect(p.price).toBeNull();

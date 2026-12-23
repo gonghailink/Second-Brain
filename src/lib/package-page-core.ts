@@ -182,6 +182,30 @@ export function planPackagePage(input: PackagePageInput = {}) {
         : i < current_index
           ? "已包含在当前套餐内"
           : "高于当前套餐",
+      // Upgrade gain single source: higher cards listed only
+      // their own quotas, so what upgrading actually gains
+      // over the current tier was named nowhere and users had
+      // to subtract card by card. Derive the delta from config
+      // values (改数值不发版, monotonic superset so never
+      // negative); current/lower honestly null (already
+      // included, never a downgrade pitch), invalid config
+      // null (no fake numbers). Data quota null = unlimited:
+      // finite→unlimited and both-unlimited named in words.
+      vs_current_line_zh: (() => {
+        if (!plan.config_valid || i <= current_index) return null;
+        const cur = plan.tiers[current_index];
+        const data =
+          t.data_source_quota == null
+            ? cur.data_source_quota == null
+              ? "数据源同为不限量"
+              : "数据源不限量"
+            : `数据源+${t.data_source_quota - cur.data_source_quota}个`;
+        return (
+          `比当前多：容量+${capacityLabel(t.storage_quota_bytes - cur.storage_quota_bytes)}` +
+          ` · 设备+${t.iot_device_quota - cur.iot_device_quota}台` +
+          ` · 群+${t.group_quota - cur.group_quota}个 · ${data}`
+        );
+      })(),
       cta: {
         // Free tier monthly price is fixed zero, never pending:
         // a non-current free card must not carry the paid

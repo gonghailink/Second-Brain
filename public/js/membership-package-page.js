@@ -57,7 +57,7 @@
   // annual extras must fail closed, never ride beside
   // price=null. Numeric values stay unpinned (改数值不发版).
   var TOP_KEYS = "ok,state,state_zh,config_invalid_reason,config_invalid_reason_zh,summary_zh,current_tier,current_tier_zh,recommended_tier,recommended_tier_zh,next_tier,next_tier_zh,cards,annual,billing_terms,billing_terms_zh,addons_heading_zh,addon_count,addons_summary_zh,addons,config_version,config_version_zh,config_valid,price,purchasable,sellable";
-  var CARD_KEYS = "tier,label_zh,audience_zh,audience_line_zh,capacity_label,storage_quota_bytes,iot_device_quota,group_quota,data_source_quota,data_mode,data_line_zh,quota_line_zh,candidate_anchor_band_usd_monthly,anchor_line_zh,anchor_is_final_price,checklist,checklist_line_zh,recommended,is_current,relation_zh,cta,price,purchasable";
+  var CARD_KEYS = "tier,label_zh,audience_zh,audience_line_zh,capacity_label,storage_quota_bytes,iot_device_quota,group_quota,data_source_quota,data_mode,data_line_zh,quota_line_zh,candidate_anchor_band_usd_monthly,anchor_line_zh,anchor_is_final_price,checklist,checklist_line_zh,recommended,is_current,relation_zh,vs_current_line_zh,cta,price,purchasable";
   function validatePackagePage(r) {
     if (!r || Object.keys(r).join(",") !== TOP_KEYS ||
         r.ok !== true || r.price !== null || r.purchasable !== false || r.sellable !== 0) bad();
@@ -245,6 +245,19 @@
       var curIdx = EXPECTED.findIndex(function (x) { return x.tier === r.current_tier; });
       if (c.relation_zh !== (i === curIdx ? "当前套餐"
         : i < curIdx ? "已包含在当前套餐内" : "高于当前套餐")) bad();
+      // Upgrade-gain line mirrors the backend delta derivation
+      // exact from card vs current-card quotas: a tampered
+      // gain (999台) fails closed; current/lower and invalid
+      // config honestly null. Values unpinned (改数值不发版).
+      var cur = r.cards[curIdx];
+      var vsExpected = (r.config_valid === false || i <= curIdx) ? null
+        : "比当前多：容量+" + capLabel(c.storage_quota_bytes - cur.storage_quota_bytes) +
+          " · 设备+" + (c.iot_device_quota - cur.iot_device_quota) + "台" +
+          " · 群+" + (c.group_quota - cur.group_quota) + "个 · " +
+          (c.data_source_quota === null
+            ? (cur.data_source_quota === null ? "数据源同为不限量" : "数据源不限量")
+            : "数据源+" + (c.data_source_quota - cur.data_source_quota) + "个");
+      if (c.vs_current_line_zh !== vsExpected) bad();
       if (c.is_current === true) {
         current++;
         if (r.current_tier !== c.tier) bad();
@@ -311,7 +324,8 @@
       // cards share the 价格待定 label, so the button aria-label
       // names its tier or a screen reader cannot tell them apart.
       return '<div class="package-card" data-tier="' + esc(c.tier) + '" data-screenshot-card="' + esc(c.tier) + '"><h4>' + esc(c.label_zh) + " " + badges +
-        '</h4><div class="relation">' + esc(c.relation_zh) + "</div><div>" + esc(c.audience_line_zh) + "</div><div>" + quotaLine + "</div><div>" + bandLine +
+        '</h4><div class="relation">' + esc(c.relation_zh) + "</div>" +
+        (c.vs_current_line_zh ? '<div class="vs-current">' + esc(c.vs_current_line_zh) + "</div>" : "") + "<div>" + esc(c.audience_line_zh) + "</div><div>" + quotaLine + "</div><div>" + bandLine +
         '</div><div class="checklist-line">' + esc(c.checklist_line_zh) + "</div><ul>" + items + '</ul><button disabled aria-label="' +
         esc(c.label_zh + " " + c.cta.label_zh) + '">' + esc(c.cta.label_zh) + "</button></div>";
     }).join("");

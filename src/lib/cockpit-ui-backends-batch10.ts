@@ -52,6 +52,9 @@ import {
 import {
   DESIGN_CREATION_ADVANCED_FEATURE, planDesignCreation,
 } from "./membership-design-creation-core";
+import {
+  IMAGE_CREATION_ADVANCED_FEATURE, planImageCreation,
+} from "./membership-image-creation-core";
 import { planMemberCenterFace } from "./membership-member-center-face-core";
 import { decideGraceAction } from "./membership-grace-readonly-core";
 import { planRefundReclaim, refundCoveredByOtherOrder } from "./membership-refund-reclaim-core";
@@ -134,6 +137,8 @@ export const MEMBERSHIP_BASIC_FEATURES = [
   "document_creation",
   // 设计创作基础免费: single-page design free for all.
   "design_creation",
+  // 图片创作基础免费: single image free for all.
+  "image_creation",
 ] as const;
 export const MEMBERSHIP_ADVANCED_FEATURES = [
   "matrix_social",
@@ -156,10 +161,12 @@ export const MEMBERSHIP_ADVANCED_FEATURES = [
   // 营销文案创作开关: advanced, default off.
   "marketing_copy",
   // 设计创作高级开关默认关: site/poster/banner.
-  "design_creation_advanced",  // AI客服入口开关: advanced, default off.
-  "ai_customer_service",  // 万物互联 at medium tier to attract the ecosystem
-"design_creation_advanced",
-// 内容审核入口开关: advanced, default off.
+  "design_creation_advanced",
+  // 图片创作高级开关默认关: hd/batch/avatar.
+  "image_creation_advanced",
+  // AI客服入口开关: advanced, default off.
+  "ai_customer_service",
+  // 内容审核入口开关: advanced, default off.
   "content_review",
   // 万物互联 at medium tier to attract the ecosystem
   // (掌舵人 2026-12-23); Tencent-style switches fused
@@ -1539,6 +1546,70 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
           Date.now(), member.workspace_id, session.userId).run();
         await writeEvent(session.userId, session.userId,
           member.workspace_id, "design_created", {
+            entry_id: id, kind: verdict.kind, title, price: null,
+          });
+        return {
+          ok: true, id, kind: verdict.kind, kind_zh: verdict.kind_zh,
+          tier: verdict.tier, workspace_id: member.workspace_id,
+          stored_in: "user_repo", price: null, purchasable: false,
+        };
+      },
+
+      // Image creation face (图片创作面): single image basic
+      // free, hd/batch/avatar advanced switch default off,
+      // monthly quota, work stored in the user's own repo
+      // (tagged image, creation center/works shelf read 图片).
+      // Video creation refused by name. price=null.
+      image_create: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const kind = str(args[0], 32);
+        const title = str(args[1], 80);
+        const content = typeof args[2] === "string" ? args[2] : "";
+        if (!title || !content.trim()) {
+          return { ok: false, reason: "invalid_args", price: null };
+        }
+        const verdicts = await membershipCanUseMany(env, session, [
+          IMAGE_CREATION_ADVANCED_FEATURE]);
+        const since = Date.now() - 30 * 86400000;
+        const usedRow = await db.prepare(
+          `SELECT COUNT(*) AS n FROM admin_events
+            WHERE actor_id = ? AND event = 'image_created'
+              AND created_at >= ?`,
+        ).bind(session.userId, since).first<{ n: number }>();
+        const verdict = planImageCreation({
+          kind,
+          advancedAllowed:
+            verdicts[IMAGE_CREATION_ADVANCED_FEATURE]?.allowed === true,
+          isAdmin: session.role === "admin",
+          usedThisMonth: usedRow?.n ?? 0,
+        });
+        if (!verdict.ok) return { ...verdict, purchasable: false };
+        if (content.length > verdict.content_max) {
+          return { ok: false, reason: "content_too_large", price: null };
+        }
+        const wantedWs = str(args[3], 120);
+        const member = await db.prepare(
+          wantedWs
+            ? `SELECT workspace_id FROM memberships
+                WHERE user_id = ? AND workspace_id = ?`
+            : `SELECT workspace_id FROM memberships
+                WHERE user_id = ? ORDER BY workspace_id LIMIT 1`,
+        ).bind(session.userId, ...(wantedWs ? [wantedWs] : []))
+          .first<{ workspace_id: string }>();
+        if (!member) {
+          return { ok: false, reason: "no_user_repo", price: null };
+        }
+        const id = crypto.randomUUID();
+        await db.prepare(
+          `INSERT INTO entries
+             (id, content, tags, source, created_at, vector_ids,
+              workspace_id, actor_id)
+           VALUES (?, ?, ?, 'image_creation', ?, '[]', ?, ?)`,
+        ).bind(id, `# ${title}\n\n${content}`,
+          JSON.stringify(["image_creation", verdict.kind, "image"]),
+          Date.now(), member.workspace_id, session.userId).run();
+        await writeEvent(session.userId, session.userId,
+          member.workspace_id, "image_created", {
             entry_id: id, kind: verdict.kind, title, price: null,
           });
         return {

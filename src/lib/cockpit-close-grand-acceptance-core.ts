@@ -491,6 +491,8 @@ export function evaluateCockpitCloseGrandAcceptance(
         poolExact.admission_queue_summary.admission_capacity_gain_growth_state === "computed" &&
         poolOpsExhausted.admission_queue_summary.admission_capacity_gain_growth_state === "from_zero" &&
         poolAllBlocked.admission_queue_summary.admission_capacity_gain_growth_state === "still_zero" &&
+        poolOps990.ok === true &&
+        poolOps999.ok === true &&
         poolOps990.admission_queue_summary.admission_capacity_now === 10 &&
         poolOps990.admission_queue_summary.admission_capacity_after_ops_reset === 23 &&
         poolOps990.admission_queue_summary.admission_capacity_gain_after_ops_reset === 13 &&
@@ -647,21 +649,26 @@ export function evaluateCockpitCloseGrandAcceptance(
           ["ops_990", poolOps990],
           ["ops_999", poolOps999],
         ] as const
-      ).map(([key, pool]) => [
-        key,
-        {
-          capacity_now: pool.admission_queue_summary.admission_capacity_now,
-          capacity_after_ops_reset:
-            pool.admission_queue_summary.admission_capacity_after_ops_reset,
-          gain: pool.admission_queue_summary.admission_capacity_gain_after_ops_reset,
-          gain_share_of_tomorrow:
-            pool.admission_queue_summary.admission_capacity_gain_share_of_tomorrow,
-          growth_vs_now:
-            pool.admission_queue_summary.admission_capacity_gain_growth_vs_now,
-          growth_state:
-            pool.admission_queue_summary.admission_capacity_gain_growth_state,
-        },
-      ]),
+      ).map(([key, pool]) => {
+        // Failure branch carries no queue summary: expose
+        // honest nulls, never crash or fabricate capacity.
+        const summary = pool.ok ? pool.admission_queue_summary : null;
+        return [
+          key,
+          {
+            capacity_now: summary?.admission_capacity_now ?? null,
+            capacity_after_ops_reset:
+              summary?.admission_capacity_after_ops_reset ?? null,
+            gain: summary?.admission_capacity_gain_after_ops_reset ?? null,
+            gain_share_of_tomorrow:
+              summary?.admission_capacity_gain_share_of_tomorrow ?? null,
+            growth_vs_now:
+              summary?.admission_capacity_gain_growth_vs_now ?? null,
+            growth_state:
+              summary?.admission_capacity_gain_growth_state ?? null,
+          },
+        ];
+      }),
     ),
     pending: [...PENDING],
     // Pending zh + blocker sentence single-source from close

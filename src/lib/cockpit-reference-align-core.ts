@@ -48,7 +48,13 @@ export function planCockpitReferenceAlign(opts: {
       z_index: 30, top_offset_px: narrow ? 56 : 64 },
     search: {
       anchor: "top_center_below_title" as const, pill: true,
-      placeholder_en: "SEARCH THE KNOWLEDGE BRAIN...",
+      // 搜索文案缩短：窄屏30字必截断，短文案15字
+      // +胶囊加宽92%，手机不截断；宽屏保留长文案。
+      placeholder_en: narrow ? "SEARCH BRAIN..." : "SEARCH THE KNOWLEDGE BRAIN...",
+      placeholder_short_en: "SEARCH BRAIN...",
+      mobile_no_truncate: true,
+      placeholder_max_chars: narrow ? 18 : 32,
+      head_width_pct: narrow ? 92 : 72,
       predictive_box: true, predictive_label_en: "Predictive results",
       // No fake results: box stays empty until real search.
       fake_results: false, always_visible: true, never_covered: true, z_index: 30,

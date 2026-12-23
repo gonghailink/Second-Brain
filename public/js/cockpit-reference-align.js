@@ -39,6 +39,15 @@
     if (!(r.title.z_index >= 30) || !(r.search.z_index >= 30)) return false;
     if (!(r.title.top_offset_px >= 48)) return false;
     if (!r.search || r.search.pill !== true || r.search.fake_results !== false) return false;
+    // 搜索文案缩短执法：窄屏短文案<=18字+加宽>=88%，
+    // 长文案塞手机/关不截断整拒。
+    if (r.search.mobile_no_truncate !== true) return false;
+    if (!r.search.placeholder_en || !r.search.placeholder_short_en) return false;
+    if (r.viewport_width < 768) {
+      if (r.search.placeholder_en.length > 18) return false;
+      if (!(r.search.head_width_pct >= 88)) return false;
+      if (!(r.search.placeholder_max_chars <= 18)) return false;
+    }
     if (!r.center_brain || r.center_brain.earth !== false) return false;
     if (!r.constellation || r.constellation.edges_into_brain !== true) return false;
     if (!(r.constellation.left.nodes >= 10) || !(r.constellation.right.nodes >= 10)) return false;
@@ -110,7 +119,7 @@
     head.setAttribute("data-cockpit-title-search", "top_center_always_visible");
     head.style.cssText = "position:absolute;top:" + cfg.title.top_offset_px + "px;left:50%;" +
       "transform:translateX(-50%);text-align:center;pointer-events:auto;" +
-      "width:min(520px,72%);z-index:" + cfg.title.z_index;
+      "width:min(520px," + cfg.search.head_width_pct + "%);z-index:" + cfg.title.z_index;
     var title = doc.createElement("div");
     title.setAttribute("data-cockpit-title", cfg.title.text_en);
     title.textContent = cfg.title.text_en;
@@ -384,7 +393,10 @@
       title: { text_en: "Knowledge Brain AI", anchor: "top_center", always_visible: true,
         never_covered: true, z_index: 30, top_offset_px: narrow ? 56 : 64 },
       search: { anchor: "top_center_below_title", pill: true,
-        placeholder_en: "SEARCH THE KNOWLEDGE BRAIN...", predictive_box: true,
+        placeholder_en: narrow ? "SEARCH BRAIN..." : "SEARCH THE KNOWLEDGE BRAIN...",
+        placeholder_short_en: "SEARCH BRAIN...", mobile_no_truncate: true,
+        placeholder_max_chars: narrow ? 18 : 32, head_width_pct: narrow ? 92 : 72,
+        predictive_box: true,
         predictive_label_en: "Predictive results", fake_results: false,
         always_visible: true, never_covered: true, z_index: 30 },
       center_brain: { x: 0.5, y: 0.54, profile: "side", earth: false,

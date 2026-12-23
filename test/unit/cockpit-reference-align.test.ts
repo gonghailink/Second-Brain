@@ -143,3 +143,28 @@ describe("title/search never covered （标题露出）", () => {
     expect(client.validAlign({ ...fb, search: { ...fb.search, never_covered: false } })).toBe(false);
   });
 });
+
+describe("search copy shortened mobile （搜索文案缩短）", () => {
+  it("narrow short placeholder + wider head, wide keeps long", () => {
+    const narrow = planCockpitReferenceAlign({ viewportWidth: 390 });
+    if (!narrow.ok) throw new Error(narrow.reason);
+    expect(narrow.search.placeholder_en).toBe("SEARCH BRAIN...");
+    expect(narrow.search.placeholder_en.length).toBeLessThanOrEqual(18);
+    expect(narrow.search.mobile_no_truncate).toBe(true);
+    expect(narrow.search.head_width_pct).toBeGreaterThanOrEqual(88);
+    const wide = planCockpitReferenceAlign({ viewportWidth: 1440 });
+    if (!wide.ok) throw new Error(wide.reason);
+    expect(wide.search.placeholder_en).toContain("SEARCH THE KNOWLEDGE BRAIN");
+    const req = createRequire(import.meta.url);
+    const client = req("../../public/js/cockpit-reference-align.js");
+    const fb = client.fallbackCfg(false, 390);
+    expect(fb.search.placeholder_en).toBe("SEARCH BRAIN...");
+    expect(client.validAlign(fb)).toBe(true);
+    const long = JSON.parse(JSON.stringify(fb));
+    long.search.placeholder_en = "SEARCH THE KNOWLEDGE BRAIN...";
+    expect(client.validAlign(long)).toBe(false);
+    const narrowHead = JSON.parse(JSON.stringify(fb));
+    narrowHead.search.head_width_pct = 72;
+    expect(client.validAlign(narrowHead)).toBe(false);
+  });
+});

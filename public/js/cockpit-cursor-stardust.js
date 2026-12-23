@@ -132,9 +132,9 @@
   var api = { validStardust: validStardust, magnetic: magnetic, mount: mount, load: load };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (typeof window !== "undefined") {
+    // Organ only: body layer 6 (cockpit-body-stardust.js)
+    // drives it scoped inside the single-face main
+    // interface; no global full-page auto-mount.
     window.CockpitCursorStardust = api;
-    document.addEventListener("DOMContentLoaded", function () {
-      load().catch(function () { /* honest: no fake stardust */ });
-    });
   }
 })();

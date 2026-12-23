@@ -54,6 +54,7 @@ import { planCockpitBodyFrame } from "./cockpit-body-frame-core";
 import { planCockpitBodyStarmap } from "./cockpit-body-starmap-core";
 import { planCockpitBodyLightup } from "./cockpit-body-lightup-core";
 import { planCockpitBodySound } from "./cockpit-body-sound-core";
+import { planCockpitBodyStardust } from "./cockpit-body-stardust-core";
 import { planCockpitBrand } from "./cockpit-brand-core";
 import { planCockpitLuxuryTypography } from "./cockpit-luxury-typography-core";
 import { planKnowledgeStarmapFace } from "./cockpit-knowledge-starmap-core";
@@ -1899,6 +1900,19 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         return planCockpitBodySound({
           settings: await getSoundDesign(db, session.userId),
           event: str(args[0], 32) || undefined,
+        });
+      },
+
+      // Body stardust layer 6 (光标星尘卡片磁吸入本体):
+      // trail + magnet scoped inside single-face main
+      // interface. price=null.
+      cockpit_body_stardust: async (...args: unknown[]) => {
+        ctxOf(args);
+        return planCockpitBodyStardust({
+          density: (str(args[0], 16) || "luxury") as never,
+          motion: args[1] as never,
+          reducedMotion: args[2] as never,
+          pointerFine: args[3] as never,
         });
       },
 

@@ -164,3 +164,77 @@ export async function setChartPref(
     .run();
   return { pref: chart };
 }
+
+// --- 用户自添加源登记 (线图两类定版 2026-12-19 第二类) ---
+// kind: mother(母体基础,平台) / user(用户自添加). 用户钥匙只登记
+// key_ref 引用名, 不存值、不进总线; 只查看分析不交易托管.
+// chart_sources additive, user-layer isolated by (user_id, sid) PK.
+export const CHART_SOURCES_DDL =
+  "CREATE TABLE IF NOT EXISTS chart_sources (user_id TEXT NOT NULL, sid TEXT NOT NULL, kind TEXT NOT NULL, key_ref TEXT, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, PRIMARY KEY (user_id, sid))";
+export const MAX_CHART_SOURCES_PER_USER = 50;
+const SOURCE_ID_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
+const KEY_REF_RE = /^[A-Za-z0-9][A-Za-z0-9._/-]{0,127}$/;
+// A key_ref is a reference name, never a credential value: refuse
+// value-shaped strings (known token prefixes / long opaque blobs).
+const KEY_VALUE_SHAPE =
+  /^(sk-|ghp_|gho_|github_pat_|xox[bap]-|AKIA|AIza|-----BEGIN)|^[A-Za-z0-9+/=_-]{40,}$/;
+
+export interface ChartSourceArgs { sid: string; kind: "mother" | "user"; keyRef: string | null }
+
+/** Parse chart.add_source args before any D1 write. Accepts positional
+ *  (sid, kind, key_ref?) or one options object {sid, kind, key_ref?}
+ *  with a strict field whitelist (skeleton add_source semantics). */
+export function parseChartAddSourceArgs(args: unknown[]): ChartSourceArgs {
+  let sid: unknown, kind: unknown, keyRef: unknown = null;
+  const first = args[0];
+  if (first !== null && typeof first === "object") {
+    if (Array.isArray(first)) throw new Error("bad_source_args");
+    const o = first as Record<string, unknown>;
+    for (const key of Object.keys(o)) {
+      if (key !== "sid" && key !== "kind" && key !== "key_ref")
+        throw new Error(`unknown_field:${key}`);
+    }
+    sid = o.sid; kind = o.kind; keyRef = o.key_ref ?? null;
+  } else { sid = first; kind = args[1]; keyRef = args[2] ?? null; }
+  if (typeof sid !== "string" || !SOURCE_ID_RE.test(sid)) throw new Error("bad_sid");
+  if (kind !== "mother" && kind !== "user") throw new Error("bad_kind");
+  if (kind === "user" && (keyRef === null || keyRef === ""))
+    throw new Error("user_key_ref_required");
+  if (keyRef !== null) {
+    if (typeof keyRef !== "string" || !KEY_REF_RE.test(keyRef) || KEY_VALUE_SHAPE.test(keyRef))
+      throw new Error("bad_key_ref");
+  }
+  return { sid, kind, keyRef: keyRef as string | null };
+}
+
+interface SourceDb {
+  prepare(sql: string): {
+    bind(...b: unknown[]): { first<T>(): Promise<T | null>; run(): Promise<unknown> };
+    run(): Promise<unknown>;
+  };
+}
+
+/** Register (or update) the caller's own chart source. mother kind is
+ *  platform-only (admin session, 管理员超集同路); user kind is own-row
+ *  only. Per-user cap refuses new sids beyond the limit pre-insert. */
+export async function addChartSource(
+  db: SourceDb, userId: string, isAdmin: boolean,
+  input: ChartSourceArgs, now: number = Date.now(),
+): Promise<{ sid: string; kind: string; key_ref: string | null }> {
+  if (input.kind === "mother" && !isAdmin) throw new Error("mother_platform_only");
+  await db.prepare(CHART_SOURCES_DDL).run();
+  const existing = await db
+    .prepare("SELECT sid FROM chart_sources WHERE user_id = ? AND sid = ?")
+    .bind(userId, input.sid).first<{ sid: string }>();
+  if (!existing) {
+    const row = await db
+      .prepare("SELECT COUNT(*) AS n FROM chart_sources WHERE user_id = ?")
+      .bind(userId).first<{ n: number }>();
+    if ((row?.n ?? 0) >= MAX_CHART_SOURCES_PER_USER) throw new Error("source_limit");
+  }
+  await db.prepare(
+    "INSERT INTO chart_sources (user_id, sid, kind, key_ref, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?) " +
+    "ON CONFLICT(user_id, sid) DO UPDATE SET kind = excluded.kind, key_ref = excluded.key_ref, updated_at = excluded.updated_at",
+  ).bind(userId, input.sid, input.kind, input.keyRef, now, now).run();
+  return { sid: input.sid, kind: input.kind, key_ref: input.keyRef };
+}

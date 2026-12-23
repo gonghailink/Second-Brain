@@ -95,6 +95,8 @@ const ALL_OBJECTS = ["entries", "idx_entries_created_at", "idx_entries_source", 
   "entries_fts_vocab",
   // Cockpit chart preference table (偏好服务端记忆).
   "chart_prefs",
+  // Cockpit user-added chart source table (自添加源登记).
+  "chart_sources",
   "entries_fts",
   "entry_counts",
   ...PROMPT_CAPSULE_TRIGGERS,
@@ -309,7 +311,8 @@ describe("initializeDatabase updated_at migration", () => {
       // MOVED 81 -> 82 (R23, budget auditor BLOCK) by idx_entry_events_life_end.
       // MOVED 82 -> 83 by entries_fts_vocab, the fts5vocab table that prices distillation's df counts.
       // MOVED 83 -> 84 by chart_prefs, the cockpit chart preference table.
-      expect(migrated).toBe(84); // measured on the merged tree (T5 recall_log objects + Track 2 validity ALTERs + T7 ledger/standing indexes + entry_events actor/held/life_end indexes)
+      // MOVED 84 -> 85 by chart_sources, the user-added chart source table.
+      expect(migrated).toBe(85); // measured on the merged tree (T5 recall_log objects + Track 2 validity ALTERs + T7 ledger/standing indexes + entry_events actor/held/life_end indexes)
       expect(execd.length + prepared.length).toBe(migrated + 3); // three probes total
       expect(prepared).toHaveLength(16); // three probes plus thirteen prepared DDLs (four capsule triggers, entries_fts + its three triggers, entry_counts + its three triggers + its seed)
       expect(touchesEntries(execd)).toEqual([]);
@@ -682,7 +685,8 @@ describe("initializeDatabase against real SQLite", () => {
     // MOVED 75 -> 76 (R23, budget auditor BLOCK) by idx_entry_events_life_end.
     // MOVED 76 -> 77 by entries_fts_vocab.
     // MOVED 77 -> 78 by chart_prefs, the cockpit chart preference table.
-    expect(cold).toBe(78); // one probe, then the 77 statements a new brain needs
+    // MOVED 78 -> 79 by chart_sources, the user-added chart source table.
+    expect(cold).toBe(79); // one probe, then the 78 statements a new brain needs
     expect(d1.issued).toHaveLength(1);
     expect(d1.issued[0]).toMatch(PROBE);
   });

@@ -444,3 +444,8 @@ CREATE TRIGGER IF NOT EXISTS entry_counts_delete
 -- Additive: one row per user, user-layer isolated by PK. Must stay in
 -- step with src/db/init.ts chart_prefs.
 CREATE TABLE IF NOT EXISTS chart_prefs (user_id TEXT PRIMARY KEY, chart_type TEXT NOT NULL, updated_at INTEGER NOT NULL);
+
+-- Cockpit user-added chart sources (线图两类第二类: 用户自添加源登记,
+-- key_ref 只登记引用名不存钥匙值). Additive, user-layer isolated by
+-- (user_id, sid) PK. Must stay in step with src/db/init.ts chart_sources.
+CREATE TABLE IF NOT EXISTS chart_sources (user_id TEXT NOT NULL, sid TEXT NOT NULL, kind TEXT NOT NULL, key_ref TEXT, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, PRIMARY KEY (user_id, sid));

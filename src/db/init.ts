@@ -253,6 +253,10 @@ const SCHEMA_OBJECTS: Record<string, string> = {
   // reads it and rollback is a no-op. chart_type validated in code
   // (src/lib/chart-pref-core.ts CHART_TYPES), free TEXT like edges.
   chart_prefs: `CREATE TABLE IF NOT EXISTS chart_prefs (user_id TEXT PRIMARY KEY, chart_type TEXT NOT NULL, updated_at INTEGER NOT NULL)`,
+  // Cockpit user-added chart sources (用户自添加源登记落表; key_ref is a
+  // reference name only, never a credential value). Additive; kind/sid/
+  // key_ref validated in code (src/lib/chart-pref-core.ts).
+  chart_sources: `CREATE TABLE IF NOT EXISTS chart_sources (user_id TEXT NOT NULL, sid TEXT NOT NULL, kind TEXT NOT NULL, key_ref TEXT, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, PRIMARY KEY (user_id, sid))`,
   // Per-trigram document counts over entries_fts, read by distillation to price its df counts (src/recall/distill.ts).
   // Stores nothing and resolves entries_fts by name at query time, so it may exist before, and survive a rebuild of, the index.
   entries_fts_vocab: ENTRIES_FTS_VOCAB_DDL,

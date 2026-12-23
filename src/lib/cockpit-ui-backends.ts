@@ -23,7 +23,9 @@ import { buildCockpitBackendsBatch8 } from "./cockpit-ui-backends-batch8";
 import { buildCockpitBackendsBatch9 } from "./cockpit-ui-backends-batch9";
 import { buildCockpitBackendsBatch10 } from "./cockpit-ui-backends-batch10";
 import {
+  addChartSource,
   getChartPref,
+  parseChartAddSourceArgs,
   parseChartRenderArgs,
   resolveChart,
   setChartPref,
@@ -153,6 +155,17 @@ export function buildCockpitBackends(env: Env): UiBackends {
       },
       // 偏好落表: 本人写本人 chart_prefs 行 (管理员超集同路, 同样只写
       // 自己行); null 清除恢复形状推荐. Bad chart refuses pre-write.
+      // 自添加源登记落表: 本人写本人 chart_sources 行; mother 仅管理员
+      // (平台), user 须 key_ref 引用名 (不存钥匙值不进总线); 垃圾
+      // sid/kind/key_ref 写前拒, 不烧 D1 写.
+      add_source: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const parsed = parseChartAddSourceArgs(args.slice(0, -1));
+        const src = await addChartSource(
+          db, session.userId, session.role === "admin", parsed,
+        );
+        return { ok: true, ...src, view_only: true, scope: "own_user" };
+      },
       set_pref: async (...args: unknown[]) => {
         const { session } = ctxOf(args);
         const { pref } = await setChartPref(db, session.userId, args[0] ?? null);

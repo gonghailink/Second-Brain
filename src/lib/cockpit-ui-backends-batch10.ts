@@ -30,6 +30,7 @@ import { planBigFactoryPriceReference } from "./big-factory-price-reference-core
 import { planDataSourceTier } from "./data-source-tier-core";
 import { planVanityPrestige } from "./vanity-prestige-core";
 import { planPackagePage } from "./package-page-core";
+import { planAccountRecordFace } from "./membership-account-record-face-core";
 import { planPackageDetails } from "./package-details-core";
 import { planAnnualTerm } from "./annual-term-core";
 import { planPackageRevenueAudit } from "./package-revenue-audit-core";
@@ -786,6 +787,16 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
               : "session_user",
           price: null,
         };
+      },
+
+      // Own account record face: member sees current tier /
+      // expiry / payment history / paid-awaiting-grant derived
+      // from the stored ledger single source; session-scoped,
+      // admin may audit a target. price=null.
+      account_record: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        return planAccountRecordFace(
+          db, session, str(args[0], 128) || undefined);
       },
 
       // Storage quota face (public membership gap): free capacity

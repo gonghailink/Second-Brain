@@ -279,6 +279,10 @@ const SCHEMA_OBJECTS: Record<string, string> = {
   // 改数值不发版). Same one-row shape as the tier config; absent row =
   // price=null defaults, sellable pinned 0 in the JSON until the
   // reserved payment opening. Additive.
+  // Account record ledger rows (会员账号记录账本 2026-12-23): append-only
+  // events the account_record cockpit face derives from via
+  // queryAccountRecord single source. Additive.
+  membership_account_record_events: `CREATE TABLE IF NOT EXISTS membership_account_record_events (seq INTEGER NOT NULL, account_id TEXT NOT NULL, kind TEXT NOT NULL, at TEXT NOT NULL, tier TEXT, detail_zh TEXT NOT NULL DEFAULT '', order_ref TEXT, expires_at TEXT, PRIMARY KEY (account_id, seq))`,
   membership_flexible_pricing: `CREATE TABLE IF NOT EXISTS membership_flexible_pricing (id INTEGER PRIMARY KEY CHECK (id = 1), config_json TEXT NOT NULL, version INTEGER NOT NULL, updated_at INTEGER NOT NULL)`,
   // Per-trigram document counts over entries_fts, read by distillation to price its df counts (src/recall/distill.ts).
   // Stores nothing and resolves entries_fts by name at query time, so it may exist before, and survive a rebuild of, the index.

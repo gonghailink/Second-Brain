@@ -1050,6 +1050,29 @@ describe("scanSource, a scoped table reached by an OUTER join", () => {
   });
 });
 
+describe("scanSource, membership-join scope", () => {
+  it("passes entries joined to the caller's own memberships", () => {
+    const r = scanSource("const q = `SELECT e.id FROM entries e JOIN memberships m ON m.workspace_id = e.workspace_id WHERE m.user_id = ?`;");
+    expect(r.violations).toEqual([]);
+  });
+  it("passes the preserved-side LEFT JOIN mirror", () => {
+    const r = scanSource("const q = `SELECT COUNT(e.id) FROM memberships m LEFT JOIN entries e ON e.workspace_id = m.workspace_id WHERE m.user_id = ?`;");
+    expect(r.violations).toEqual([]);
+  });
+  it("fails membership join with no bound user", () => {
+    const r = scanSource("const q = `SELECT e.id FROM entries e JOIN memberships m ON m.workspace_id = e.workspace_id`;");
+    expect(r.violations.length).toBe(1);
+  });
+  it("fails outer memberships join", () => {
+    const r = scanSource("const q = `SELECT e.id FROM entries e LEFT JOIN memberships m ON m.workspace_id = e.workspace_id WHERE m.user_id = ?`;");
+    expect(r.violations.length).toBe(1);
+  });
+  it("fails user_id only in an OR arm", () => {
+    const r = scanSource("const q = `SELECT e.id FROM entries e JOIN memberships m ON m.workspace_id = e.workspace_id WHERE m.user_id = ? OR 1 = 1`;");
+    expect(r.violations.length).toBe(1);
+  });
+});
+
 describe("scanSource, entry_versions and entries_trash (Task 12)", () => {
   it("flags an unscoped SELECT from entry_versions", () => {
     const r = scanSource("const q = `SELECT id, seq FROM entry_versions WHERE entry_id = ?`;");
@@ -1268,7 +1291,7 @@ describe("the checker over the real source tree", () => {
   // annotations) against Design "Who can read history" (D-SH) and the trash/purge/removal flows:
   // none is a caller-reachable read with no scope. All 25 exemptions and the 1 checked marker
   // hold up; nothing here needed a code fix beyond the annotations themselves.
-  it("reports the checker's pinned totals (249 queries, 122 exceptions, 40 scope-checked, 1 outer-join)", () => {
+  it("reports the checker's pinned totals (289 queries, 122 exceptions, 40 scope-checked, 1 outer-join)", () => {
     const run = spawnSync("node", [resolve(ROOT, "scripts/check-scope.mjs")], {
       cwd: ROOT,
       encoding: "utf8",
@@ -1576,7 +1599,10 @@ describe("the checker over the real source tree", () => {
     // (2026-12-04): src/routes/announce.ts's two tier statements (real-time and digest)
     // over entry_events LEFT JOIN entries, each carrying its workspace predicate in the
     // WHERE (scope-checked: the OR IS NULL arm covers only row-less deleted/purged rows).
-    ).toEqual({ queries: 249, exempt: 122, checked: 40, outerJoin: 1 });
+    // Deliberate: +40 queries (249 -> 289), exempt/checked/outerJoin unchanged
+    // (2026-12-24): cockpit/membership faces read through the caller's own
+    // memberships join with bound m.user_id = ? — real scope, third shape.
+    ).toEqual({ queries: 289, exempt: 122, checked: 40, outerJoin: 1 });
   });
 
   it("is wired into package.json and CI, or nothing runs it", () => {

@@ -71,7 +71,7 @@ export async function planCockpitLeftColumnStatus(
            FROM entries e
            JOIN memberships m ON m.workspace_id = e.workspace_id
            LEFT JOIN edges g
-             ON g.source_id = e.id OR g.target_id = e.id
+             ON (g.source_id = e.id OR g.target_id = e.id) AND g.workspace_id = e.workspace_id
           WHERE m.user_id = ?
           GROUP BY e.id
           ORDER BY degree DESC, e.created_at DESC

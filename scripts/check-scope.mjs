@@ -21,13 +21,18 @@
  * WHAT COUNTS AS SCOPED
  *
  * Each reference to `entries` or `edges` in a statement — every alias of it —
- * needs its own scope predicate. Two shapes count:
+ * needs its own scope predicate. Three shapes count:
  *
  *   - an interpolation whose identifier is scope-shaped (`scope`, `scopeSql`,
  *     `scopeWhere(`, or the `…Scope` / `…ScopeSql` family), matched as a whole
  *     identifier and applied unconditionally;
  *   - a literal `workspace_id = ?` or `workspace_id IN (?, …)` in predicate
- *     position, against a bound value or an interpolation.
+ *     position, against a bound value or an interpolation;
+ *   - a membership join: `JOIN memberships m ON m.workspace_id =
+ *     e.workspace_id WHERE m.user_id = ?` (bound), or the preserved-side
+ *     mirror `FROM memberships m LEFT JOIN entries e ON e.workspace_id =
+ *     m.workspace_id WHERE m.user_id = ?` — the caller's own memberships
+ *     are the scope (cockpit/membership faces).
  *
  * Four things are deliberately NOT accepted, each because it shipped green once:
  *
@@ -1174,6 +1179,66 @@ function scopePredicates(sql) {
       alias: m[1] ? m[1].toLowerCase() : null,
       outerOn: inOuterOn(m.index),
     });
+  }
+
+  // Membership-join scope (cockpit/membership faces, 2026-12-24): the caller's
+  // own memberships are the scope. Two shapes count, both requiring a bound
+  // `WHERE/AND <m>.user_id = ?` on a non-outer memberships alias:
+  //   1. `... entries e JOIN memberships m ON m.workspace_id = e.workspace_id
+  //      WHERE m.user_id = ?` — inner join, row filter.
+  //   2. `FROM memberships m LEFT JOIN entries e ON e.workspace_id =
+  //      m.workspace_id WHERE m.user_id = ?` — preserved side is the caller's
+  //      memberships; corpus rows can only join from those workspaces.
+  // A corpus alias joined with `ON <a>.workspace_id = <b>.workspace_id` where
+  // <b> is membership-scoped inherits it (edges degree beside scoped entries).
+  // Anything else — outer memberships join, unbound user_id, OR-arm user_id —
+  // still fails loudly.
+  const memberAliases = [];
+  const memberRe = /\b(FROM|JOIN)\s+memberships\s+(?:AS\s+)?([A-Za-z_][A-Za-z0-9_$]*)/gi;
+  let mm;
+  while ((mm = memberRe.exec(clean)) !== null) {
+    if (mm[1].toUpperCase() === "JOIN" &&
+        /\b(LEFT|RIGHT|FULL)\s+(OUTER\s+)?$/i.test(clean.slice(Math.max(0, mm.index - 24), mm.index))) continue;
+    const alias = mm[2].toLowerCase();
+    const userRe = new RegExp(
+      `\\b(?:WHERE|AND)\\s+${alias}\\s*\\.\\s*user_id\\s*=\\s*(?:\\?|\\$\\{)`, "i");
+    const um = userRe.exec(clean);
+    if (!um) continue;
+    if (/\bNOT\s*$/i.test(clean.slice(0, um.index))) continue;
+    if (inUnscopedOrArm(clean, um.index)) continue;
+    memberAliases.push(alias);
+  }
+  if (memberAliases.length) {
+    const corpusNames = new Set(tableRefs(clean).map((r) => r.name));
+    const scoped = new Set();
+    for (const ma of memberAliases) {
+      // Shape 1: inner JOIN memberships ON equality with corpus alias.
+      const joinRe = new RegExp(
+        `\\bJOIN\\s+memberships\\s+(?:AS\\s+)?${ma}\\s+ON\\s+(?:${ma}\\s*\\.\\s*workspace_id\\s*=\\s*([A-Za-z_]\\w*)\\s*\\.\\s*workspace_id|([A-Za-z_]\\w*)\\s*\\.\\s*workspace_id\\s*=\\s*${ma}\\s*\\.\\s*workspace_id)`, "gi");
+      let jm;
+      while ((jm = joinRe.exec(clean)) !== null) {
+        if (/\b(LEFT|RIGHT|FULL)\s+(OUTER\s+)?$/i.test(clean.slice(Math.max(0, jm.index - 24), jm.index))) continue;
+        const a = (jm[1] ?? jm[2]).toLowerCase();
+        if (corpusNames.has(a)) scoped.add(a);
+      }
+      // Shape 2: corpus table joined (any join type) ON equality to memberships.
+      const leftRe = new RegExp(
+        `\\bJOIN\\s+(?:entries|edges|entry_versions|entries_trash)\\s+(?:AS\\s+)?([A-Za-z_]\\w*)\\s+ON\\s+(?:\\1\\s*\\.\\s*workspace_id\\s*=\\s*${ma}\\s*\\.\\s*workspace_id|${ma}\\s*\\.\\s*workspace_id\\s*=\\s*\\1\\s*\\.\\s*workspace_id)`, "gi");
+      while ((jm = leftRe.exec(clean)) !== null) scoped.add(jm[1].toLowerCase());
+    }
+    // Transitive: corpus alias joined ON workspace equality to a scoped alias.
+    let grew = true;
+    while (grew) {
+      grew = false;
+      const transRe = /\bJOIN\s+(?:entries|edges|entry_versions|entries_trash)\s+(?:AS\s+)?([A-Za-z_]\w*)\s+ON\s+[\s\S]{0,200}?\b(?:AND\s+)?\(?\s*(?:\1\s*\.\s*workspace_id\s*=\s*([A-Za-z_]\w*)\s*\.\s*workspace_id|([A-Za-z_]\w*)\s*\.\s*workspace_id\s*=\s*\1\s*\.\s*workspace_id)/gi;
+      let tm;
+      while ((tm = transRe.exec(clean)) !== null) {
+        const a = tm[1].toLowerCase();
+        const b = (tm[2] ?? tm[3]).toLowerCase();
+        if (!scoped.has(a) && scoped.has(b)) { scoped.add(a); grew = true; }
+      }
+    }
+    for (const a of scoped) predicates.push({ alias: a, outerOn: false });
   }
   return predicates;
 }

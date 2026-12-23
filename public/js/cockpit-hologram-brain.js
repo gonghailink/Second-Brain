@@ -82,11 +82,14 @@
       ctx.beginPath(); ctx.arc(n.x * w, n.y * h, r * 3.4, 0, Math.PI * 2); ctx.fill();
       ctx.globalAlpha = 1; ctx.fillStyle = n.tint;
       ctx.beginPath(); ctx.arc(n.x * w, n.y * h, Math.max(1.6, r), 0, Math.PI * 2); ctx.fill();
-      if (n.label_zh) {
+      var zhLoc = (typeof getLocale === "function" ? getLocale()
+        : (document.documentElement.lang || "en").slice(0, 2)) === "zh";
+      var label = zhLoc ? n.label_zh : (n.label_en || "");
+      if (label) {
         ctx.fillStyle = "rgba(224,242,254,0.92)";
         ctx.font = (n.kind === "brain" ? "600 15px" : "12px") + " system-ui, sans-serif";
         ctx.textAlign = "center";
-        ctx.fillText(n.label_zh, n.x * w, n.y * h + Math.max(1.6, r) + 16);
+        ctx.fillText(label, n.x * w, n.y * h + Math.max(1.6, r) + 16);
       }
     });
   }

@@ -106,4 +106,22 @@ describe("cockpit en labels", () => {
     expect(client).toContain("makeLayerTranslator");
     expect(client).not.toContain("zh-kept");
   });
+
+  it("canvas labels and title carry no Chinese residue in en", async () => {
+    const root = join(__dirname, "../..");
+    const brain = readFileSync(join(root, "public/js/cockpit-hologram-brain.js"), "utf8");
+    const star = readFileSync(join(root, "public/js/cockpit-knowledge-starmap.js"), "utf8");
+    const labels = readFileSync(join(root, "public/js/cockpit-en-labels.js"), "utf8");
+    expect(brain).not.toContain("fillText(n.label_zh");
+    expect(brain).toContain("n.label_en");
+    expect(star).toContain("cfg.growth_hint_en");
+    expect(star).toContain("cfg.summary_en");
+    expect(labels).toContain("doc.title");
+    const { planCockpitHologramBrain } = await import(
+      "../../src/lib/cockpit-hologram-brain-core");
+    const plan = planCockpitHologramBrain({});
+    if (!plan.ok) throw new Error("brain ok");
+    for (const n of plan.nodes) expect(CJK.test(n.label_en)).toBe(false);
+    expect(plan.nodes.find((n) => n.id === "brain")?.label_en).toBe("Brain");
+  });
 });

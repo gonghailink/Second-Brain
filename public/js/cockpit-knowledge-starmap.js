@@ -136,7 +136,10 @@
     if (cfg.star_count === 0) {
       ctx.fillStyle = "rgba(207,228,255,0.85)";
       ctx.font = "15px sans-serif"; ctx.textAlign = "center";
-      ctx.fillText(cfg.growth_hint_zh || "记下第一条知识，点亮第一颗星", w / 2, h / 2);
+      ctx.fillText((typeof getLocale === "function" ? getLocale()
+        : (document.documentElement.lang || "en").slice(0, 2)) === "zh"
+        ? (cfg.growth_hint_zh || "记下第一条知识，点亮第一颗星")
+        : (cfg.growth_hint_en || "Record your first note to light the first star"), w / 2, h / 2);
     }
   }
   function nearestStar(cfg, px, py, w, h, maxDist) {
@@ -154,7 +157,11 @@
     canvas.className = "cockpit-knowledge-starmap-canvas";
     canvas.dataset.autoTwinkle = cfg.motion_enabled ? "breathing" : "static";
     canvas.setAttribute("role", "img");
-    canvas.setAttribute("aria-label", cfg.summary_zh || "知识库星图");
+    canvas.setAttribute("aria-label",
+      (typeof getLocale === "function" ? getLocale()
+        : (document.documentElement.lang || "en").slice(0, 2)) === "zh"
+        ? (cfg.summary_zh || "知识库星图")
+        : (cfg.summary_en || "Knowledge starmap"));
     el.appendChild(canvas);
     var ctx = canvas.getContext("2d");
     canvas.style.touchAction = "manipulation";

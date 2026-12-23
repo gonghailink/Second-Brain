@@ -119,6 +119,8 @@
       : loc === "en" ? zhToEn
       : function (t) { return layer(zhToEn(t)); };
     var changed = applyTo(doc.body, translate);
+    if (doc.title) { var nt = translate(doc.title);
+      if (nt !== doc.title) { doc.title = nt; changed++; } }
     var pending = false;
     var observer = new MutationObserver(function () {
       if (pending) return;

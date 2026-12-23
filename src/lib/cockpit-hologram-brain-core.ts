@@ -11,10 +11,10 @@ const STARDUST: Record<BrainDensity, number> = { basic: 60, luxury: 180 };
 // Five-skeleton organs (大脑/总线/面板/会员/器官): brain
 // center, four organs on the inner orbit.
 const ORGANS = [
-  { id: "bus", label_zh: "总线", angle: -90, ring: 0.26, r: 13, tint: "#22d3ee" },
-  { id: "panel", label_zh: "面板", angle: 0, ring: 0.26, r: 11, tint: "#38bdf8" },
-  { id: "membership", label_zh: "会员", angle: 90, ring: 0.26, r: 11, tint: "#f0abfc" },
-  { id: "organ", label_zh: "器官", angle: 180, ring: 0.30, r: 12, tint: "#34d399" },
+  { id: "bus", label_zh: "总线", label_en: "Bus", angle: -90, ring: 0.26, r: 13, tint: "#22d3ee" },
+  { id: "panel", label_zh: "面板", label_en: "Panel", angle: 0, ring: 0.26, r: 11, tint: "#38bdf8" },
+  { id: "membership", label_zh: "会员", label_en: "Membership", angle: 90, ring: 0.26, r: 11, tint: "#f0abfc" },
+  { id: "organ", label_zh: "器官", label_en: "Organs", angle: 180, ring: 0.30, r: 12, tint: "#34d399" },
 ] as const;
 const SAT_TINTS = ["#67e8f9", "#a5b4fc", "#f0abfc", "#6ee7b7"] as const;
 
@@ -35,7 +35,7 @@ function rng(seed: string) {
 }
 
 export interface BrainNode {
-  id: string; label_zh: string; kind: "brain" | "organ" | "satellite";
+  id: string; label_zh: string; label_en: string; kind: "brain" | "organ" | "satellite";
   x: number; y: number; r: number; tint: string; pulse: number; phase: number;
 }
 export interface BrainEdge { from: string; to: string; strength: number; pulse_speed: number }
@@ -52,14 +52,14 @@ export function planCockpitHologramBrain(opts: {
     return { ok: false as const, reason: "reduced_motion_must_be_boolean", price: null };
   const rand = rng(opts.seed || "nexus-hologram-brain");
   const nodes: BrainNode[] = [{
-    id: "brain", label_zh: "大脑", kind: "brain",
+    id: "brain", label_zh: "大脑", label_en: "Brain", kind: "brain",
     x: 0.5, y: 0.5, r: 42, tint: "#22d3ee", pulse: 1, phase: 0,
   }];
   const edges: BrainEdge[] = [];
   for (const o of ORGANS) {
     const a = (o.angle * Math.PI) / 180;
     nodes.push({
-      id: o.id, label_zh: o.label_zh, kind: "organ",
+      id: o.id, label_zh: o.label_zh, label_en: o.label_en, kind: "organ",
       x: 0.5 + Math.cos(a) * o.ring, y: 0.5 + Math.sin(a) * o.ring * 0.82,
       r: o.r, tint: o.tint, pulse: 0.6 + rand() * 0.8, phase: rand() * Math.PI * 2,
     });
@@ -81,7 +81,7 @@ export function planCockpitHologramBrain(opts: {
     const a = i * 2.399963229728653 + (rand() - 0.5) * 0.08;
     const id = `sat-${i}`;
     nodes.push({
-      id, label_zh: "", kind: "satellite",
+      id, label_zh: "", label_en: "", kind: "satellite",
       x: 0.5 + Math.cos(a) * ring,
       y: 0.5 + Math.sin(a) * ring * 0.8,
       r: 1.8 + rand() * 2.4, tint: SAT_TINTS[i % SAT_TINTS.length],

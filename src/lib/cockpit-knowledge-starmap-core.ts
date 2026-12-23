@@ -23,11 +23,11 @@ function parseTags(raw:string):string[]{
  catch{return[];}
 }
 export function densityLevel(count:number){
- if(count===0)return{level:"empty",level_zh:"星云待点亮",hint_zh:"你的知识星图还是一片星云——记下第一条知识，点亮第一颗星"};
- if(count<10)return{level:"sprout",level_zh:"萌芽",hint_zh:"星星开始亮了，继续积累，星图会越用越亮越密"};
- if(count<50)return{level:"growing",level_zh:"生长",hint_zh:"星座正在成形，同类知识会自动连成星群"};
- if(count<150)return{level:"dense",level_zh:"繁盛",hint_zh:"知识星图繁盛，摸任意一颗星直达那条知识"};
- return{level:"galaxy",level_zh:"星系",hint_zh:"已成星系——这是你越用越亮的知识资产"};
+ if(count===0)return{level:"empty",level_zh:"星云待点亮",level_en:"Nebula awaiting light",hint_zh:"你的知识星图还是一片星云——记下第一条知识，点亮第一颗星",hint_en:"Your knowledge starmap is still a nebula — record your first note to light the first star"};
+ if(count<10)return{level:"sprout",level_zh:"萌芽",level_en:"Sprouting",hint_zh:"星星开始亮了，继续积累，星图会越用越亮越密",hint_en:"Stars are lighting up; keep adding and the map grows brighter and denser"};
+ if(count<50)return{level:"growing",level_zh:"生长",level_en:"Growing",hint_zh:"星座正在成形，同类知识会自动连成星群",hint_en:"Constellations are forming; related knowledge links itself into clusters"};
+ if(count<150)return{level:"dense",level_zh:"繁盛",level_en:"Thriving",hint_zh:"知识星图繁盛，摸任意一颗星直达那条知识",hint_en:"Your starmap is thriving; touch any star to reach that knowledge"};
+ return{level:"galaxy",level_zh:"星系",level_en:"Galaxy",hint_zh:"已成星系——这是你越用越亮的知识资产",hint_en:"A galaxy of knowledge — an asset that brightens the more you use it"};
 }
 export async function planKnowledgeStarmapFace(
  db:Db,session:{userId:string;role:string},targetUserId?:string,
@@ -103,7 +103,7 @@ export async function planKnowledgeStarmapFace(
   truncated:rows.length>stars.length,edges,edge_count:edges.length,
   web_edges:webEdges,web_edge_count:webEdges.length,
   edge_tints:edgeTints,colorful_net:true,
-  density_level:dens.level,density_level_zh:dens.level_zh,growth_hint_zh:dens.hint_zh,
+  density_level:dens.level,density_level_zh:dens.level_zh,density_level_en:dens.level_en,growth_hint_zh:dens.hint_zh,growth_hint_en:dens.hint_en,
   brightest_title:brightest?brightest.title:null,
   motion_enabled:motionEnabled,
   // Touch-a-star lights the knowledge (触摸星星互动）: tap/hover
@@ -122,5 +122,7 @@ export async function planKnowledgeStarmapFace(
    edge_pulse:true,sparkle_core:true,reduced_motion_static:true},
   summary_zh:rows.length===0?dens.hint_zh:
    `知识库星图 · ${rows.length} 颗知识星 · ${edges.length} 条星座连线 · ${dens.level_zh}——星星就是你的知识库，越用越亮越密，摸星直达知识`,
+  summary_en:rows.length===0?dens.hint_en:
+   `Knowledge starmap · ${rows.length} knowledge stars · ${edges.length} constellation links · ${dens.level_en} — the stars are your knowledge base, brighter and denser with use; touch a star to reach it`,
   price:null,purchasable:false};
 }

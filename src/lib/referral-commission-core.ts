@@ -105,7 +105,7 @@ export function decideReferralCommission(input: {
     return { ...base, ...shares, allowed: false as const, reason: "self_referral" as const, commission_cents: null };
   }
   if (input?.already_recorded === true) {
-    return { ...base, ...shares, allowed: true as const, reason: null, duplicate: true, commission_cents: null };
+    return { ...base, ...shares, allowed: true as const, reason: null, duplicate: true, referrer_id: referrer, amount_cents: typeof input?.amount_cents === "number" ? input.amount_cents : null, commission_cents: null };
   }
   if (input?.order_status !== "paid" && input?.order_status !== "fulfilled") {
     return { ...base, ...shares, allowed: false as const, reason: "order_not_paid" as const, commission_cents: null };

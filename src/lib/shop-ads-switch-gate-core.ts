@@ -46,7 +46,7 @@ export function decideShopAdsAction(input: {
     purchasable: false as const,
   };
   if (!split) {
-    return { ...base, allowed: false as const, reason: "shop_ads_split_invalid" as const, platform_share_pct: null, merchant_share_pct: null };
+    return { ...base, allowed: false as const, reason: "shop_ads_split_invalid" as const, feature: undefined, platform_share_pct: null, merchant_share_pct: null };
   }
   const shares = {
     platform_share_pct: split,
@@ -60,7 +60,7 @@ export function decideShopAdsAction(input: {
   const feature =
     action === "open_shop" ? "virtual_shop" : action === "place_ad" ? "virtual_ads" : null;
   if (!feature) {
-    return { ...base, allowed: false as const, reason: "invalid_shop_ads_action" as const, ...shares };
+    return { ...base, allowed: false as const, reason: "invalid_shop_ads_action" as const, feature: undefined, ...shares };
   }
   const ent =
     input?.entitlements && typeof input.entitlements === "object"

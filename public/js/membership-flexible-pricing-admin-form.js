@@ -179,6 +179,7 @@
     return { ok: true, changes: changes };
   }
 
+  /** @returns {Promise<any>} */
   async function saveAdminForm(r, values, reason, fetchFn) {
     if (!validateAdminFace(r)) return { ok: false, reason: "face_invalid" };
     if (typeof reason !== "string" || !reason.trim()) {

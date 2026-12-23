@@ -32,7 +32,7 @@ const MEDIUM_FEATURES = [...ENTRY_FEATURES, "group_chat", "iot_data", "own_data_
 const ADVANCED_FEATURES = [...MEDIUM_FEATURES, "all_data_by_category", "data_api", "matrix_group_chat"] as const;
 
 export function planPackageFourTier() {
-  const tier = (t: Record<string, unknown>) => ({
+  const tier = <T extends Record<string, unknown>>(t: T) => ({
     ...t, anchor_is_final_price: false, price: null, purchasable: false,
   });
   return {

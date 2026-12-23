@@ -723,7 +723,7 @@ export async function listTeamWorkspaces(env: Env, workspaceIds: string[]): Prom
       GROUP BY w.id`,
   ).bind(...workspaceIds).all<{ id: string; name: string; memberCount: number }>();
 
-  const byId = new Map((results ?? []).map((r) => [r.id, r]));
+  const byId = new Map<string, { id: string; name: string; memberCount: number }>(((results ?? []) as { id: string; name: string; memberCount: number }[]).map((r) => [r.id, r]));
   // Ordered by the caller's own list, not by what the database returned, so the
   // primary team is always first.
   return workspaceIds.flatMap((id) => {

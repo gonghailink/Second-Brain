@@ -515,7 +515,7 @@ export function planAutoTier(input: {
     reminder_days: new_expires_at ? reminder_days : null,
     grace_days: new_expires_at ? grace_days : null,
     summary_zh: new_expires_at && grace_ends_at
-      ? `${input.event === "renew" ? "续费" : "升级"}后到期 ${new_expires_at.slice(0, 10)}${previous_term_honoured ? `（已付时效保留·新时效全重叠${upgrade_overlap_days}天）` : upgrade_overlap_days ? `（与已付时效重叠${upgrade_overlap_days}天，占新时效${Math.round(upgrade_overlap_share! * 100)}%）` : ""}，${expiry_reminder_due_now ? "立即提醒" : `到期前${reminder_days}天提醒`}，宽限至 ${grace_ends_at!.slice(0, 10)}`
+      ? `${input.event === "renew" ? "续费" : "升级"}后到期 ${new_expires_at!.slice(0, 10)}${previous_term_honoured ? `（已付时效保留·新时效全重叠${upgrade_overlap_days}天）` : upgrade_overlap_days ? `（与已付时效重叠${upgrade_overlap_days}天，占新时效${Math.round(upgrade_overlap_share! * 100)}%）` : ""}，${expiry_reminder_due_now ? "立即提醒" : `到期前${reminder_days}天提醒`}，宽限至 ${(grace_ends_at as string).slice(0, 10)}`
       : null,
     price: null,
     purchasable: false,

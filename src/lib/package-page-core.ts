@@ -134,9 +134,12 @@ export function planPackagePage(input: PackagePageInput = {}) {
   const region = (() => {
     if (typeof input.billing_country === "string" && input.billing_country.trim()) {
       const r = planRegionPricing({ country: input.billing_country });
-      if (r.ok && r.selected_tier)
-        return { tier: r.selected_tier as string, country: r.country, needs: false };
-      return { tier: "developed", country: r.ok ? r.country : null, needs: true };
+      if (r.ok) {
+        if (r.selected_tier)
+          return { tier: r.selected_tier as string, country: (r as { country: string }).country, needs: false };
+        return { tier: "developed", country: (r as { country: string }).country, needs: true };
+      }
+      return { tier: "developed", country: null, needs: true };
     }
     if (typeof input.region_tier === "string" && input.region_tier)
       return { tier: input.region_tier, country: null, needs: false };

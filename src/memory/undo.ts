@@ -769,7 +769,7 @@ async function resolveHeldGroup(
     // only check.
     `SELECT id, tags, workspace_id FROM entries WHERE id IN (SELECT value FROM json_each(?1)) AND workspace_id IN (SELECT value FROM json_each(?2))`,
   ).bind(JSON.stringify(ids), JSON.stringify(scope)).all<{ id: string; tags: string; workspace_id: string }>();
-  const byId = new Map(rows.map(r => [r.id, r]));
+  const byId = new Map<string, { id: string; tags: string; workspace_id: string }>((rows as { id: string; tags: string; workspace_id: string }[]).map(r => [r.id, r]));
 
   const actionable = ids.filter(id => {
     const row = byId.get(id);
@@ -798,7 +798,7 @@ async function resolveTrashGroup(
     // only check.
     `SELECT id, workspace_id, nonce FROM entries_trash WHERE id IN (SELECT value FROM json_each(?1)) AND workspace_id IN (SELECT value FROM json_each(?2))`,
   ).bind(JSON.stringify(ids), JSON.stringify(scope)).all<{ id: string; workspace_id: string; nonce: string }>();
-  const byId = new Map(rows.map(r => [r.id, r]));
+  const byId = new Map<string, { id: string; workspace_id: string; nonce: string }>((rows as { id: string; workspace_id: string; nonce: string }[]).map(r => [r.id, r]));
   const actionable = ids.filter(id => byId.has(id));
   const page = actionable.slice(0, UNDO_GROUP_PAGE);
 

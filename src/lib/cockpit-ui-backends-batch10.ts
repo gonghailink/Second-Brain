@@ -45,6 +45,7 @@ import { planMemberCenterFace } from "./membership-member-center-face-core";
 import { planUpgradeProration } from "./membership-upgrade-proration-core";
 import { buildFiveFaceOverview } from "./five-face-overview-core";
 import { buildTaskCenter, TASK_CENTER_FEATURE, type TaskOrder } from "./task-center-core";
+import { planSkillCenterFace } from "./membership-skill-center-face-core";
 import { appendAccountRecordEvent, recordRefundDowngrade } from "./membership-account-record-store";
 import { planPackageDetails } from "./package-details-core";
 import { planAnnualTerm } from "./annual-term-core";
@@ -1297,6 +1298,58 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
           ...MEMBERSHIP_BASIC_FEATURES, ...MEMBERSHIP_ADVANCED_FEATURES,
         ]);
         return planMemberCenterFace(db, session, target, verdicts);
+      // Skill center face （技能中心）: own AI skills list /
+      // categories / frequent-dusty; basic free, annotation
+      // management is the advanced switch. price=null.
+      skill_center: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        return planSkillCenterFace(
+          db, session, str(args[0], 128) || undefined);
+      },
+
+      // Register / record use of an own skill (ledger rows
+      // the skill center derives from). Own skills only.
+      skill_register: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const key = str(args[0], 64);
+        if (!key) return { ok: false, reason: "invalid_skill_key", price: null };
+        await writeEvent(session.userId, session.userId, "",
+          "user_skill_registered", {
+            skill_key: key,
+            name_zh: str(args[1], 64) || key,
+            category: str(args[2], 32) || "未分类",
+            self_built: args[3] === true,
+            price: null,
+          });
+        return { ok: true, skill_key: key, price: null, purchasable: false };
+      },
+      skill_use: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const key = str(args[0], 64);
+        if (!key) return { ok: false, reason: "invalid_skill_key", price: null };
+        await writeEvent(session.userId, session.userId, "",
+          "user_skill_used", { skill_key: key, price: null });
+        return { ok: true, skill_key: key, price: null, purchasable: false };
+      },
+
+      // Annotate own skill （标注/留意）: advanced switch,
+      // membership decides; basic tiers refused by name.
+      skill_annotate: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const key = str(args[0], 64);
+        if (!key) return { ok: false, reason: "invalid_skill_key", price: null };
+        const face: any = await planSkillCenterFace(db as never, session);
+        if (!face.ok || face.can_annotate !== true) {
+          return { ok: false, reason: "advanced_tier_annotate", price: null };
+        }
+        await writeEvent(session.userId, session.userId, "",
+          "user_skill_annotated", {
+            skill_key: key,
+            note_zh: str(args[1], 128) || null,
+            watch: args[2] === true,
+            price: null,
+          });
+        return { ok: true, skill_key: key, price: null, purchasable: false };
       },
 
       // Five-face overview navigation (AI创作中心五面总览):

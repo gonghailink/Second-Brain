@@ -1,0 +1,157 @@
+// Skill center cockpit face (用户AI创作中心·技能中心面
+// 2026-12-23): the member's AI skills — list, categories,
+// frequent vs dusty （常用吃灰）, self-built first — in one
+// cockpit face. Truth is the insert-only admin_events ledger
+// (user_skill_registered / user_skill_used /
+// user_skill_annotated, latest annotation wins); tier from
+// the account record face. Switch decides: basic list is
+// free for every tier, annotation management （标注/留意）
+// is the advanced-tier switch (admin superset) — basic
+// tiers neither annotate nor read notes back. Session-
+// scoped; admin may audit a target. price=null,
+// purchasable=false until payment opening.
+import { planAccountRecordFace } from "./membership-account-record-face-core";
+
+type SkillCenterDb = {
+  prepare(sql: string): {
+    bind(...args: unknown[]): {
+      all<T>(): Promise<{ results?: T[] }>;
+    };
+  };
+};
+
+const DAY = 86400000;
+const FREQUENT_WINDOW_MS = 30 * DAY;
+
+export async function planSkillCenterFace(
+  db: SkillCenterDb,
+  session: { userId: string; role: string },
+  targetUserId?: string,
+  nowMs: number = Date.now(),
+) {
+  const accountId = targetUserId || session.userId;
+  if (session.role !== "admin" && accountId !== session.userId) {
+    return { ok: false as const, reason: "cannot_read_other_user", price: null };
+  }
+  const rows = (
+    await db
+      .prepare(
+        `SELECT event, payload, created_at FROM admin_events
+          WHERE target_user_id = ?
+            AND event IN ('user_skill_registered', 'user_skill_used',
+                          'user_skill_annotated')
+          ORDER BY created_at ASC, rowid ASC LIMIT 5000`,
+      )
+      .bind(accountId)
+      .all<{ event: string; payload: string; created_at: number }>()
+  ).results ?? [];
+
+  type Skill = {
+    skill_key: string; name_zh: string; category: string;
+    self_built: boolean; use_count: number;
+    last_used_at: number | null; note_zh: string | null;
+    watch: boolean;
+  };
+  const byKey = new Map<string, Skill>();
+  for (const row of rows) {
+    let p: Record<string, unknown>;
+    try {
+      p = JSON.parse(row.payload);
+    } catch {
+      continue;
+    }
+    const key = typeof p.skill_key === "string" ? p.skill_key : "";
+    if (!key) continue;
+    if (row.event === "user_skill_registered") {
+      // Re-register refreshes name/category, keeps usage.
+      const prev = byKey.get(key);
+      byKey.set(key, {
+        skill_key: key,
+        name_zh: typeof p.name_zh === "string" && p.name_zh ? p.name_zh : key,
+        category: typeof p.category === "string" && p.category ? p.category : "未分类",
+        self_built: p.self_built === true,
+        use_count: prev?.use_count ?? 0,
+        last_used_at: prev?.last_used_at ?? null,
+        note_zh: prev?.note_zh ?? null,
+        watch: prev?.watch ?? false,
+      });
+    } else if (row.event === "user_skill_used") {
+      const s = byKey.get(key);
+      if (!s) continue; // use of unregistered skill: no fake row
+      s.use_count += 1;
+      s.last_used_at = Math.max(s.last_used_at ?? 0, row.created_at);
+    } else if (row.event === "user_skill_annotated") {
+      const s = byKey.get(key);
+      if (!s) continue;
+      s.note_zh = typeof p.note_zh === "string" && p.note_zh ? p.note_zh : null;
+      s.watch = p.watch === true;
+    }
+  }
+
+  const record: any = await planAccountRecordFace(
+    db as never, session, targetUserId, new Date(nowMs).toISOString());
+  const summary = record.ok ? record.summary : null;
+  const tier = summary
+    ? (summary.tier_effective_now ?? summary.tier)
+    : null;
+  const isAdmin = session.role === "admin";
+  const canAnnotate = isAdmin ? true : tier === null ? null : tier === "advanced";
+
+  const skills = [...byKey.values()].map((s) => {
+    const frequent =
+      s.last_used_at !== null && nowMs - s.last_used_at <= FREQUENT_WINDOW_MS;
+    return {
+      skill_key: s.skill_key,
+      name_zh: s.name_zh,
+      category: s.category,
+      self_built: s.self_built,
+      use_count: s.use_count,
+      last_used_at: s.last_used_at,
+      usage: frequent ? "frequent" : "dusty",
+      usage_zh: frequent ? "常用" : "吃灰",
+      // Notes are the advanced annotation switch: basic
+      // tiers see the list, not the management layer.
+      note_zh: canAnnotate ? s.note_zh : null,
+      watch: canAnnotate ? s.watch : false,
+    };
+  });
+  // Self-built first, then frequent, then most used.
+  skills.sort((a, b) =>
+    Number(b.self_built) - Number(a.self_built) ||
+    Number(b.usage === "frequent") - Number(a.usage === "frequent") ||
+    b.use_count - a.use_count ||
+    a.skill_key.localeCompare(b.skill_key));
+
+  const catMap = new Map<string, number>();
+  for (const s of skills) catMap.set(s.category, (catMap.get(s.category) ?? 0) + 1);
+  const categories = [...catMap.entries()]
+    .map(([category, count]) => ({ category, count }))
+    .sort((a, b) => b.count - a.count || a.category.localeCompare(b.category));
+
+  const frequentCount = skills.filter((s) => s.usage === "frequent").length;
+  const watchCount = skills.filter((s) => s.watch).length;
+  return {
+    ok: true as const,
+    account_id: accountId,
+    scope: isAdmin && accountId !== session.userId ? "admin_panel" : "session_user",
+    current_tier: tier,
+    current_tier_zh: record.ok ? record.current_tier_zh : "档位未知",
+    can_annotate: canAnnotate,
+    can_annotate_reason: isAdmin
+      ? "admin_superset_no_membership_gate"
+      : canAnnotate === null ? "tier_unknown"
+      : canAnnotate ? "advanced_tier_annotate" : "advanced_tier_annotate",
+    skills,
+    categories,
+    total_count: skills.length,
+    self_built_count: skills.filter((s) => s.self_built).length,
+    frequent_count: frequentCount,
+    dusty_count: skills.length - frequentCount,
+    watch_count: watchCount,
+    summary_zh:
+      `技能${skills.length}个 · 常用${frequentCount} · 吃灰${skills.length - frequentCount}` +
+      (watchCount ? ` · 待留意${watchCount}` : ""),
+    price: null,
+    purchasable: false,
+  };
+}

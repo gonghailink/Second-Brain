@@ -855,6 +855,30 @@ export function meterCapacityPool(input: {
         : Math.max(monthlyRevenueCents -
             (overage / 1_000_000_000 * storageRateS.value +
               Math.max(ops - poolFreeOpsPerDay, 0) / 1000 * opsRateS.value * 30), 0),
+    // Coverage ratio (revenue/cost) never said what share of
+    // income the overage eats, the signed net, or the exact
+    // break-even revenue target: share null when revenue
+    // unknown or zero (undefined, never fake 0/infinity),
+    // net null when revenue unknown, break-even is whole
+    // cents (revenue is integer cents, ceil the estimate).
+    overage_cost_share_of_revenue:
+      monthlyRevenueCents === null || monthlyRevenueCents === 0 ? null
+        : (overage / 1_000_000_000 * storageRateS.value +
+            Math.max(ops - poolFreeOpsPerDay, 0) / 1000 * opsRateS.value * 30) /
+          monthlyRevenueCents,
+    overage_income_net_cents_per_month:
+      monthlyRevenueCents === null ? null
+        : monthlyRevenueCents -
+          (overage / 1_000_000_000 * storageRateS.value +
+            Math.max(ops - poolFreeOpsPerDay, 0) / 1000 * opsRateS.value * 30),
+    overage_income_net_cents_per_year:
+      monthlyRevenueCents === null ? null
+        : (monthlyRevenueCents -
+            (overage / 1_000_000_000 * storageRateS.value +
+              Math.max(ops - poolFreeOpsPerDay, 0) / 1000 * opsRateS.value * 30)) * 12,
+    overage_break_even_monthly_revenue_cents:
+      Math.ceil(overage / 1_000_000_000 * storageRateS.value +
+        Math.max(ops - poolFreeOpsPerDay, 0) / 1000 * opsRateS.value * 30),
     overage_income_coverage_summary_zh:
       overage / 1_000_000_000 * storageRateS.value +
         Math.max(ops - poolFreeOpsPerDay, 0) / 1000 * opsRateS.value * 30 === 0

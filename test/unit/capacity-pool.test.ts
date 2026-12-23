@@ -785,3 +785,28 @@ describe("capacity pool income coverage (price=null)", () => {
       .toMatchObject({ ok: false, reason: "invalid_monthly_revenue", price: null });
   });
 });
+describe("capacity pool income burden + break-even (price=null)", () => {
+  it("coverage ratio never said cost share of income / net / break-even target", () => {
+    const repos = Array.from({ length: 6 }, () => ({ tier: "expanded", usedBytes: 32 * MiB }));
+    const unknown = meterCapacityPool({ repos, opsUsedToday: 2000 }) as any;
+    const cost = unknown.overage_total_estimated_cents_per_month;
+    expect(cost).toBeGreaterThan(0);
+    expect(unknown.overage_break_even_monthly_revenue_cents).toBe(Math.ceil(cost));
+    expect(unknown.overage_cost_share_of_revenue).toBeNull();
+    expect(unknown.overage_income_net_cents_per_month).toBeNull();
+    expect(unknown.overage_income_net_cents_per_year).toBeNull();
+    const short = meterCapacityPool({ repos, opsUsedToday: 2000, monthlyRevenueCents: 100 } as any) as any;
+    expect(short.overage_cost_share_of_revenue).toBeCloseTo(cost / 100, 9);
+    expect(short.overage_income_net_cents_per_month).toBeCloseTo(100 - cost, 9);
+    expect(short.overage_income_net_cents_per_year).toBeCloseTo((100 - cost) * 12, 9);
+    const zero = meterCapacityPool({ repos, opsUsedToday: 2000, monthlyRevenueCents: 0 } as any) as any;
+    expect(zero.overage_cost_share_of_revenue).toBeNull();
+    expect(zero.overage_income_net_cents_per_month).toBeCloseTo(-cost, 9);
+    const free = meterCapacityPool({ repos: [], opsUsedToday: 0, monthlyRevenueCents: 500 } as any) as any;
+    expect(free.overage_break_even_monthly_revenue_cents).toBe(0);
+    expect(free.overage_cost_share_of_revenue).toBe(0);
+    expect(free.overage_income_net_cents_per_month).toBe(500);
+    expect(free.overage_income_net_cents_per_year).toBe(6000);
+    expect(free.price).toBeNull();
+  });
+});

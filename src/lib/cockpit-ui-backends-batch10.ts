@@ -63,6 +63,7 @@ import { planCockpitEmptyNebula } from "./cockpit-empty-nebula-core";
 import { planFleetMedalFace } from "./cockpit-fleet-medal-rank-core";
 import { planCockpitEvolutionInterface } from "./cockpit-evolution-interface-core";
 import { planCockpitVoiceIntentFace } from "./cockpit-voice-intent-core";
+import { planCockpitGestureIntentFace } from "./cockpit-gesture-intent-core";
 import {
   DOCUMENT_CREATION_ADVANCED_FEATURE, planDocumentCreation,
 } from "./membership-document-creation-core";
@@ -1995,6 +1996,14 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
       cockpit_voice_intent_face: async (...args: unknown[]) => {
         ctxOf(args);
         return planCockpitVoiceIntentFace();
+      },
+
+      // Gesture intent face （手势意图）: catalog only — the
+      // backend never receives frames or landmarks; local
+      // recognition + local geometry ride the intent bus.
+      cockpit_gesture_intent_face: async (...args: unknown[]) => {
+        ctxOf(args);
+        return planCockpitGestureIntentFace();
       },
 
       // Marketing copy face （营销文案创作）: advanced switch

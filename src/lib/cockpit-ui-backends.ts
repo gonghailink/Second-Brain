@@ -29,6 +29,7 @@ import {
 } from "./cockpit-ui-backends-batch10";
 import {
   addChartSource,
+  fillChartSeries,
   getChartPref,
   judgeChartColor,
   parseChartAddSourceArgs,
@@ -147,6 +148,9 @@ export function buildCockpitBackends(env: Env): UiBackends {
           .all<{ day: string; entries: number }>();
         // 八维色真判定: 由序列硬信号算出, 不再写死 green.
         const judged = judgeChartColor(results, days);
+        // 真实数据面: 缺日零填连续序列, 前端照 points 真画,
+        // 断流不被连线掩盖; total 仍为真实行数合计.
+        const points = fillChartSeries(results, days);
         return {
           chart,
           chart_source,
@@ -160,7 +164,8 @@ export function buildCockpitBackends(env: Env): UiBackends {
           freshness: new Date().toISOString(),
           data_freshness: judged.signals.latest_day,
           days,
-          points: results,
+          series: "entries_per_day",
+          points,
           total: results.reduce((s, r) => s + r.entries, 0),
           scope: "session_workspaces",
         };

@@ -241,6 +241,29 @@ export async function addChartSource(
 export type ChartColor = "green" | "yellow" | "red";
 export interface ChartPoint { day: string; entries: number }
 
+/** 真实序列零填: D1 GROUP BY 只回有数据的日子, 缺日若直接连线会把
+ *  断流画成连续。render 前按 UTC 日窗补齐 days 个点, 缺日 entries=0
+ *  明示无数据; 窗外/坏点丢弃, 同日重复求和。Pure, now injectable. */
+export function fillChartSeries(
+  points: ChartPoint[],
+  days: number,
+  nowMs: number = Date.now(),
+): ChartPoint[] {
+  const n = Math.min(Math.max(Math.floor(days) || 1, 1), 90);
+  const byDay = new Map<string, number>();
+  for (const p of points) {
+    if (typeof p?.day !== "string" || !Number.isFinite(p.entries) || p.entries < 0) continue;
+    byDay.set(p.day, (byDay.get(p.day) ?? 0) + p.entries);
+  }
+  const todayMs = Math.floor(nowMs / 86_400_000) * 86_400_000;
+  const out: ChartPoint[] = [];
+  for (let i = n - 1; i >= 0; i--) {
+    const day = new Date(todayMs - i * 86_400_000).toISOString().slice(0, 10);
+    out.push({ day, entries: byDay.get(day) ?? 0 });
+  }
+  return out;
+}
+
 /** 八维判定色真判定 (取代写死 green): 色由序列本身的硬信号算出——
  *  数据量 / 活跃覆盖 / 最新新鲜度 / 基线对照 (近半窗 vs 前半窗) /
  *  缺信号 (断流). 过=green, 待补=yellow, 不过=red; 判定必带

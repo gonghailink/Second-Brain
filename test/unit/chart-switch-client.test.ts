@@ -103,6 +103,41 @@ describe("chart switch client (shipped public/js)", () => {
     }
   });
 
+  it("render response missing/bad real points refused", async () => {
+    for (const over of [
+      { points: undefined }, { points: "x" },
+      { points: [{ day: "bad", entries: 1 }] },
+      { points: [{ day: "2026-12-23", entries: -1 }] },
+    ]) {
+      const fetchImpl = async () =>
+        jsonRes(200, { ok: true, result: renderResult(over) });
+      const client = loadClient().createChartSwitchClient({ fetchImpl });
+      await expect(client.render({})).rejects.toMatchObject({
+        code: "bad_render_response",
+      });
+    }
+  });
+
+  it("pointsToSvg draws real points for line/bar, honest empty otherwise", () => {
+    const c = loadClient();
+    const pts = [
+      { day: "2026-12-21", entries: 0 },
+      { day: "2026-12-22", entries: 3 },
+      { day: "2026-12-23", entries: 6 },
+    ];
+    const line = c.pointsToSvg("line", pts);
+    expect(line).toContain("<polyline");
+    expect(line).toContain("2026-12-22: 3");
+    const bar = c.pointsToSvg("bar", pts);
+    expect(bar.match(/<rect/g)).toHaveLength(3);
+    expect(bar).toContain("2026-12-23: 6");
+    // 未接渲染器的图型不假画; 空/坏点不画
+    expect(c.pointsToSvg("sankey", pts)).toBe("");
+    expect(c.pointsToSvg("line", [])).toBe("");
+    expect(c.pointsToSvg("line", [{ day: "x", entries: 1 }])).toBe("");
+    expect(c.isValidPoints(pts)).toBe(true);
+  });
+
   it("index.html wires the control container and script", () => {
     const html = readFileSync("public/index.html", "utf8");
     expect(html).toContain('id="cockpit-chart-switch"');

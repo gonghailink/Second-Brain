@@ -41,6 +41,57 @@
   }
   function isChartType(v) { return CHART_TYPES.indexOf(v) !== -1; }
 
+  // 真实数据点校验: render 回包必须带 points (day+entries), 缺失/
+  // 坏点整包拒, 不拿元信息冒充画了图.
+  function isValidPoints(points) {
+    return Array.isArray(points) && points.every(function (pt) {
+      return pt && typeof pt.day === 'string' &&
+        /^\d{4}-\d{2}-\d{2}$/.test(pt.day) &&
+        typeof pt.entries === 'number' && isFinite(pt.entries) &&
+        pt.entries >= 0;
+    });
+  }
+
+  // 照真实 points 画图: line 折线 / bar 柱状真绘制 (零填缺日为 0,
+  // 断流可见); 其余图型渲染器未接, 明示真实数据点不假画.
+  function pointsToSvg(chart, points) {
+    if (!isValidPoints(points) || points.length === 0) return '';
+    var w = 560, h = 160, pad = 8;
+    var max = Math.max.apply(null, points.map(function (pt) { return pt.entries; }).concat([1]));
+    var stepX = points.length > 1 ? (w - pad * 2) / (points.length - 1) : 0;
+    function x(i) { return (pad + i * stepX).toFixed(1); }
+    function y(v) { return (h - pad - (v / max) * (h - pad * 2)).toFixed(1); }
+    var title = points[0].day + ' ~ ' + points[points.length - 1].day +
+      ' · 最大 ' + max;
+    if (chart === 'bar') {
+      var bw = Math.max(2, ((w - pad * 2) / points.length) * 0.7);
+      var rects = points.map(function (pt, i) {
+        var bx = points.length > 1 ? pad + i * stepX - bw / 2 : w / 2 - bw / 2;
+        return '<rect x="' + bx.toFixed(1) + '" y="' + y(pt.entries) +
+          '" width="' + bw.toFixed(1) + '" height="' +
+          (h - pad - Number(y(pt.entries))).toFixed(1) +
+          '"><title>' + pt.day + ': ' + pt.entries + '</title></rect>';
+      }).join('');
+      return '<svg viewBox="0 0 ' + w + ' ' + h + '" role="img" aria-label="' +
+        title + '" fill="currentColor">' + rects + '</svg>';
+    }
+    if (chart === 'line') {
+      var pts = points.map(function (pt, i) {
+        return x(i) + ',' + y(pt.entries);
+      }).join(' ');
+      var dots = points.map(function (pt, i) {
+        return '<circle cx="' + x(i) + '" cy="' + y(pt.entries) +
+          '" r="2"><title>' + pt.day + ': ' + pt.entries +
+          '</title></circle>';
+      }).join('');
+      return '<svg viewBox="0 0 ' + w + ' ' + h + '" role="img" aria-label="' +
+        title + '" fill="currentColor"><polyline fill="none" ' +
+        'stroke="currentColor" stroke-width="2" points="' + pts + '"/>' +
+        dots + '</svg>';
+    }
+    return '';
+  }
+
   function createChartSwitchClient(opts) {
     opts = opts || {};
     var fetchImpl = opts.fetchImpl || global.fetch.bind(global);
@@ -80,7 +131,7 @@
       if (renderOpts.days !== undefined) args.days = renderOpts.days;
       return call('render', [args]).then(function (r) {
         if (!r || !isChartType(r.chart) || !r.color || !r.freshness ||
-            r.view_only !== true) {
+            r.view_only !== true || !isValidPoints(r.points)) {
           throw ChartError('bad_render_response', 502);
         }
         state = {
@@ -128,6 +179,8 @@
     bar.setAttribute('aria-label', '十二图自选');
     var meta = document.createElement('p');
     meta.className = 'digest-note chart-switch-meta';
+    var plot = document.createElement('div');
+    plot.className = 'chart-switch-plot';
     var buttons = {};
     CHART_TYPES.forEach(function (chart) {
       var b = document.createElement('button');
@@ -148,12 +201,24 @@
       meta.textContent = CHART_LABELS[r.chart] + ' · 来源 ' +
         (r.chart_source || '-') + ' · 判定色 ' + r.color +
         ' · 新鲜度 ' + r.freshness + ' · 只查看';
+      var svg = pointsToSvg(r.chart, r.points);
+      if (svg) {
+        plot.innerHTML = svg;
+      } else if (r.points && r.points.length) {
+        plot.textContent = '真实数据点（该图型渲染待接）: ' +
+          r.points.map(function (pt) {
+            return pt.day + '=' + pt.entries;
+          }).join(' ');
+      } else {
+        plot.textContent = '暂无数据点';
+      }
       if (typeof opts.onRender === 'function') opts.onRender(r);
     }
     function paintError(e) {
       meta.textContent = '线图加载失败: ' + ((e && e.code) || e);
     }
     el.appendChild(bar);
+    el.appendChild(plot);
     el.appendChild(meta);
     return {
       client: client,
@@ -169,6 +234,8 @@
     CHART_LABELS: CHART_LABELS,
     SHAPE_RECOMMEND: SHAPE_RECOMMEND,
     CALL_ENDPOINT: CALL_ENDPOINT,
+    isValidPoints: isValidPoints,
+    pointsToSvg: pointsToSvg,
   };
 
   if (typeof document !== 'undefined') {

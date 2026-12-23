@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   CHART_SHAPES,
   CHART_TYPES,
+  fillChartSeries,
   getChartPref,
   judgeChartColor,
   parseChartRenderArgs,
@@ -165,5 +166,42 @@ describe("judgeChartColor 八维色真判定", () => {
       { day: "2026-12-12", entries: 5 },
     ], 14, now);
     expect(r).toMatchObject({ color: "red", verdict: "不过", reasons: ["data_flow_stopped"] });
+  });
+});
+
+describe("fillChartSeries 真实序列零填", () => {
+  const now = Date.parse("2026-12-23T12:00:00Z");
+  it("缺日补 0 连续 days 点, 窗外/坏点丢弃, 同日求和", () => {
+    const r = fillChartSeries([
+      { day: "2026-12-21", entries: 2 },
+      { day: "2026-12-21", entries: 1 },
+      { day: "2026-12-23", entries: 5 },
+      { day: "2026-11-01", entries: 99 },
+      { day: "bad", entries: 7 },
+      { day: "2026-12-22", entries: -1 },
+    ], 4, now);
+    expect(r).toEqual([
+      { day: "2026-12-20", entries: 0 },
+      { day: "2026-12-21", entries: 3 },
+      { day: "2026-12-22", entries: 0 },
+      { day: "2026-12-23", entries: 5 },
+    ]);
+  });
+  it("空序列全零不冒充有数据; days 钳制 1..90", () => {
+    expect(fillChartSeries([], 3, now).every((pt) => pt.entries === 0)).toBe(true);
+    expect(fillChartSeries([], 999, now)).toHaveLength(90);
+    expect(fillChartSeries([], 0, now)).toHaveLength(1);
+  });
+  it("backend render 回连续真实序列 points+series, total 为真实合计", async () => {
+    const { env } = fakeEnv();
+    const b = buildCockpitBackends(env);
+    const r = (await b.chart!.render({ days: 7, chart: "line" }, ctx)) as {
+      series: string; total: number;
+      points: { day: string; entries: number }[];
+    };
+    expect(r.series).toBe("entries_per_day");
+    expect(r.points).toHaveLength(7);
+    expect(r.points.every((pt) => /^\d{4}-\d{2}-\d{2}$/.test(pt.day) && pt.entries >= 0)).toBe(true);
+    expect(r.total).toBe(3);
   });
 });

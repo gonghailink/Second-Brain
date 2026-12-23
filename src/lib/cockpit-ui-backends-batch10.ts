@@ -25,6 +25,7 @@ import type { TierConfig } from "./membership-tier-config-core";
 import { planTencentTierFusion, TENCENT_TIER_SWITCHES } from "./tencent-tier-fusion-core";
 import { planSellFunctionDataSecret } from "./sell-function-data-secret-core";
 import { planGroupQuota } from "./group-quota-core";
+import { decideIotDeviceConnect } from "./iot-device-connect-gate-core";
 import { planPackageAlignment } from "./package-alignment-core";
 import { planPriceAdjustment } from "./price-adjustment-core";
 import { planRootingStickiness } from "./rooting-stickiness-core";
@@ -444,6 +445,68 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
             ? await latestEntitlement(session.userId, feature)
             : null;
         return canUseVerdict(session, feature, latest);
+      },
+
+      // IoT device-connect gate (掌舵人 2026-12-23: 入门2台/
+      // 中级5台/高级多台数值可设置): quota read from the
+      // admin-persisted tier config (改台数不发版), connected
+      // count from the ledger; same device_id reconnect is
+      // idempotent, never double-counted. Corrupt config
+      // fails closed. price=null, not deployed.
+      connect_device: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const deviceId = str(args[0], 80);
+        if (!deviceId) return { ok: false, reason: "invalid_device_id", price: null };
+        const { config } = await resolveTierConfig(env.DB);
+        if (!config) return { ok: false, reason: "tier_config_invalid", price: null };
+        const v = await membershipCanUseMany(env, session, [
+          "iot_connect", "data_interface", "storage_expanded",
+        ]);
+        const entitlements = {
+          iot_connect: v["iot_connect"]?.allowed === true,
+          data_interface: v["data_interface"]?.allowed === true,
+          storage_expanded: v["storage_expanded"]?.allowed === true,
+        };
+        const rows = await db
+          .prepare(
+            `SELECT payload FROM admin_events
+              WHERE actor_id = ? AND event = 'iot_device_connected'`,
+          )
+          .bind(session.userId)
+          .all<{ payload: string }>();
+        const connected = new Set<string>();
+        for (const r of rows.results ?? []) {
+          const id = parsePayload(r.payload)["device_id"];
+          if (typeof id === "string" && id) connected.add(id);
+        }
+        const decision = decideIotDeviceConnect({
+          role: session.role, entitlements,
+          devices_used: connected.size, config,
+        });
+        if (connected.has(deviceId)) {
+          return {
+            ok: true, duplicate: true, device_id: deviceId,
+            tier: decision.tier, device_quota: decision.quota,
+            devices_used: decision.devices_used, price: null,
+          };
+        }
+        if (!decision.allowed) {
+          return {
+            ok: false, reason: decision.reason, feature: "iot_connect",
+            tier: decision.tier, device_quota: decision.quota,
+            devices_used: decision.devices_used, price: null,
+          };
+        }
+        const eventId = await writeEvent(
+          session.userId, session.userId, "", "iot_device_connected",
+          { device_id: deviceId, tier: decision.tier, device_quota: decision.quota, price: null },
+        );
+        return {
+          ok: true, device_id: deviceId, event_id: eventId,
+          tier: decision.tier, device_quota: decision.quota,
+          devices_used: decision.devices_used + 1,
+          remaining_after: decision.remaining_after, price: null,
+        };
       },
 
       panel: async (...args: unknown[]) => {

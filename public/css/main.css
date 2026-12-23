@@ -5270,3 +5270,9 @@
 
 .cockpit-column-entries{display:flex;flex-wrap:wrap;gap:8px}
 .cockpit-column-entry{display:inline-flex;align-items:center;gap:6px}
+
+/* Cockpit unified finishing: one card rhythm for every home column
+   section (20 columns), same border/radius/spacing, headings aligned. */
+.cockpit-home-section{border:1px solid var(--border,#ccc);border-radius:12px;padding:12px 14px;margin:10px 0}
+.cockpit-home-section>h3{margin:0 0 8px;font-size:15px}
+.cockpit-home-section .digest-note{margin:6px 0 0}

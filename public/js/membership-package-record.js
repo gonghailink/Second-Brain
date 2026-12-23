@@ -21,7 +21,28 @@
     }).join("");
     return '<div class="package-record"><h3>套餐定版记录</h3><p>'+esc(r.record_date)+' 定版记录: 已定 '+r.settled_count+' 件, 待掌舵人 '+r.pending_count+' 件, 价格待定</p>'+rows+"</div>";
   }
-  var api={validatePackageRecord:validatePackageRecord,renderPackageRecord:renderPackageRecord};
+  async function mount(el, msgEl, fetchFn) {
+    try {
+      var res = await (fetchFn || fetch)("/cockpit/api/call", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ column: "membership-switch", method: "package_record", args: [] }),
+      });
+      var j = await res.json();
+      if (!j.ok) throw new Error(j.reason || res.status);
+      el.innerHTML = renderPackageRecord(j.result);
+      if (msgEl) msgEl.textContent = "";
+    } catch (e) {
+      if (msgEl) msgEl.textContent = "套餐定版记录暂不可用";
+    }
+  }
+  var api={validatePackageRecord:validatePackageRecord,renderPackageRecord:renderPackageRecord,mount:mount};
   if(typeof module!=="undefined"&&module.exports)module.exports=api;
-  if(typeof window!=="undefined")window.MembershipPackageRecord=api;
+  if(typeof window!=="undefined"){
+    window.MembershipPackageRecord=api;
+    document.addEventListener("DOMContentLoaded", function () {
+      var el = document.getElementById("cockpit-membership-package-record");
+      if (el) mount(el, document.getElementById("cockpit-membership-package-record-msg"));
+    });
+  }
 })();

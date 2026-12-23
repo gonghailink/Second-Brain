@@ -20,7 +20,28 @@
     }).join("");
     return '<div class="package-final-acceptance"><h3>套餐完整定版验收</h3><p>三档容量群数时效细则已全部对齐验收, 最终价格待定, 开通付费待掌舵人</p>'+rows+"</div>";
   }
-  var api={validatePackageFinalAcceptance:validatePackageFinalAcceptance,renderPackageFinalAcceptance:renderPackageFinalAcceptance};
+  async function mount(el, msgEl, fetchFn) {
+    try {
+      var res = await (fetchFn || fetch)("/cockpit/api/call", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ column: "membership-switch", method: "package_final_acceptance", args: [] }),
+      });
+      var j = await res.json();
+      if (!j.ok) throw new Error(j.reason || res.status);
+      el.innerHTML = renderPackageFinalAcceptance(j.result);
+      if (msgEl) msgEl.textContent = "";
+    } catch (e) {
+      if (msgEl) msgEl.textContent = "套餐完整定版验收暂不可用";
+    }
+  }
+  var api={validatePackageFinalAcceptance:validatePackageFinalAcceptance,renderPackageFinalAcceptance:renderPackageFinalAcceptance,mount:mount};
   if(typeof module!=="undefined"&&module.exports)module.exports=api;
-  if(typeof window!=="undefined")window.MembershipPackageFinalAcceptance=api;
+  if(typeof window!=="undefined"){
+    window.MembershipPackageFinalAcceptance=api;
+    document.addEventListener("DOMContentLoaded", function () {
+      var el = document.getElementById("cockpit-membership-package-final-acceptance");
+      if (el) mount(el, document.getElementById("cockpit-membership-package-final-acceptance-msg"));
+    });
+  }
 })();

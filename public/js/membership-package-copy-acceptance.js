@@ -15,7 +15,28 @@
     var rows=r.checks.map(function(c){return '<div class="row"><span>'+esc(c.key)+" ✓</span></div>";}).join("");
     return '<div class="package-copy-acceptance"><h3>'+esc(r.headline_zh)+"</h3>"+rows+"</div>";
   }
-  var api={validatePackageCopyAcceptance:validatePackageCopyAcceptance,renderPackageCopyAcceptance:renderPackageCopyAcceptance};
+  async function mount(el, msgEl, fetchFn) {
+    try {
+      var res = await (fetchFn || fetch)("/cockpit/api/call", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ column: "membership-switch", method: "package_copy_acceptance", args: [] }),
+      });
+      var j = await res.json();
+      if (!j.ok) throw new Error(j.reason || res.status);
+      el.innerHTML = renderPackageCopyAcceptance(j.result);
+      if (msgEl) msgEl.textContent = "";
+    } catch (e) {
+      if (msgEl) msgEl.textContent = "套餐文案验收暂不可用";
+    }
+  }
+  var api={validatePackageCopyAcceptance:validatePackageCopyAcceptance,renderPackageCopyAcceptance:renderPackageCopyAcceptance,mount:mount};
   if(typeof module!=="undefined"&&module.exports)module.exports=api;
-  if(typeof window!=="undefined")window.MembershipPackageCopyAcceptance=api;
+  if(typeof window!=="undefined"){
+    window.MembershipPackageCopyAcceptance=api;
+    document.addEventListener("DOMContentLoaded", function () {
+      var el = document.getElementById("cockpit-membership-package-copy-acceptance");
+      if (el) mount(el, document.getElementById("cockpit-membership-package-copy-acceptance-msg"));
+    });
+  }
 })();

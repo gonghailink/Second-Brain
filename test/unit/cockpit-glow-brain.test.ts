@@ -75,6 +75,19 @@ describe("cockpit glow brain center", () => {
     });
     expect(p.particle_spec.density.desktop_alpha_floor).toBeGreaterThanOrEqual(0.4);
     expect(p.particle_spec.density.mobile_alpha_floor).toBeGreaterThanOrEqual(0.3);
+    // side profile facing reference, never front twin arcs
+    expect(p.particle_spec.orientation).toMatchObject({
+      view: "side_profile", reference: "cockpit_main_screen",
+      facing: "frontal_left", horizontal_axis: "neg_z_front_back",
+      vertical_axis: "y", depth_axis: "x_left_right",
+      front_view: false, cerebellum_side: "right",
+      outline: "single_profile",
+    });
+    expect(p.particle_spec.orientation.yaw_sway_rad).toBeLessThanOrEqual(0.15);
+    // cerebellum particles (z back) project to the right
+    const cereb = p.particles.filter((q) => q.region === "cerebellum");
+    expect(cereb.length).toBeGreaterThan(0);
+    expect(cereb.every((q) => -q.z > 0)).toBe(true);
     expect(p.particle_spec.render.desktop.exposure.particle_alpha_floor).toBeGreaterThanOrEqual(0.4);
     expect(p.particle_spec.render.mobile.exposure.particle_alpha_floor).toBeGreaterThanOrEqual(0.3);
     const uniq = new Set(p.particles.map((q) => q.x + "," + q.y));

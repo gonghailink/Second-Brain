@@ -162,6 +162,27 @@ export function planCockpitGlowBrain(opts: {
         true_star_diameter: true as const,
       },
       regions: ["cerebrum", "cerebellum", "brainstem"] as const,
+      // Side profile facing reference (侧面朝向照参考图):
+      // asset x=left-right hemispheres, y=vertical,
+      // z=front(+)/back(-, cerebellum). Front view plotted
+      // x horizontal = two-hemisphere arcs, not a brain.
+      // Reference cockpit-main-screen.jpg is a side profile:
+      // frontal lobe left, cerebellum/brainstem lower-right.
+      // Project -z horizontal, y vertical, x as depth; yaw
+      // sway stays small so it never rotates back to front.
+      orientation: {
+        view: "side_profile" as const,
+        reference: "cockpit_main_screen" as const,
+        facing: "frontal_left" as const,
+        horizontal_axis: "neg_z_front_back" as const,
+        vertical_axis: "y" as const,
+        depth_axis: "x_left_right" as const,
+        front_view: false as const,
+        yaw_base_rad: 1.5708, yaw_sway_rad: 0.12,
+        horizontal_scale: 0.3, depth_scale: 0.55,
+        cerebellum_side: "right" as const,
+        outline: "single_profile" as const,
+      },
       fissure_gap: 0.014, earth: false as const,
       // Particles ARE the subject (粒子替光球): halo/fresnel/
       // hemisphere fill are demoted under hard alpha caps so

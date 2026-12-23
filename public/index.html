@@ -126,12 +126,14 @@
                 <button type="button" id="cockpit-panel-btn-medals" aria-expanded="false" aria-controls="cockpit-fleet-medal-rank" style="min-width:44px;min-height:44px">Medals</button>
                 <button type="button" id="cockpit-panel-btn-theme" aria-expanded="false" aria-controls="cockpit-theme-skin" style="min-width:44px;min-height:44px">Theme</button>
                 <button type="button" id="cockpit-panel-btn-nebula" aria-expanded="false" aria-controls="cockpit-empty-nebula" style="min-width:44px;min-height:44px">Nebula</button>
+                <button type="button" id="cockpit-panel-btn-control" aria-expanded="false" aria-controls="cockpit-evolution-interface" style="min-width:44px;min-height:44px">Control</button>
               </div>
               <section class="cockpit-home-section cockpit-button-panel" id="cockpit-left-column" aria-label="状态栏目" hidden style="position:relative;border-radius:16px;overflow:hidden;background:radial-gradient(120% 90% at 50% 0%,var(--cockpit-surface,#0b1226) 0%,var(--cockpit-bg,#05070f) 55%,var(--holo-deep,#02030a) 100%)"></section>
               <section class="cockpit-home-section cockpit-button-panel" id="cockpit-right-market" aria-label="市场栏目" hidden style="position:relative;border-radius:16px;overflow:hidden;background:radial-gradient(120% 90% at 50% 0%,var(--cockpit-surface,#0b1226) 0%,var(--cockpit-bg,#05070f) 55%,var(--holo-deep,#02030a) 100%)"></section>
               <section class="cockpit-home-section cockpit-theme-skin cockpit-button-panel" id="cockpit-theme-skin" aria-label="主题皮肤" hidden style="position:relative;border-radius:16px;overflow:hidden;background:var(--cockpit-surface,#0b1226)"></section>
               <section class="cockpit-home-section cockpit-button-panel cockpit-fleet-medal-rank" id="cockpit-fleet-medal-rank" aria-label="舰队勋章军衔" hidden style="position:relative;min-height:200px;border-radius:16px;overflow:hidden;background:radial-gradient(120% 90% at 50% 0%,var(--cockpit-surface,#0b1226) 0%,var(--cockpit-bg,#05070f) 55%,var(--holo-deep,#02030a) 100%)"></section>
               <section class="cockpit-home-section cockpit-button-panel cockpit-empty-nebula" id="cockpit-empty-nebula" data-face="skill_center" aria-label="空状态星云引导" hidden style="position:relative;min-height:220px;border-radius:16px;overflow:hidden;background:radial-gradient(120% 90% at 50% 0%,var(--cockpit-surface,#0b1226) 0%,var(--cockpit-bg,#05070f) 55%,var(--holo-deep,#02030a) 100%)"></section>
+              <section class="cockpit-home-section cockpit-button-panel" id="cockpit-evolution-interface" aria-label="全息控制演进接口" hidden style="position:relative;border-radius:16px;overflow:hidden;background:radial-gradient(120% 90% at 50% 0%,var(--cockpit-surface,#0b1226) 0%,var(--cockpit-bg,#05070f) 55%,var(--holo-deep,#02030a) 100%)"></section>
               </div>
               <div class="home" id="home">
                 <div class="home-head">
@@ -218,7 +220,6 @@
               <section class="cockpit-home-section cockpit-deep-space" id="cockpit-deep-space" aria-label="深空影像" style="position:relative;min-height:220px;border-radius:16px;overflow:hidden"></section>
               <section class="cockpit-home-section cockpit-starfield" id="cockpit-starfield" aria-label="深空星场" style="position:relative;min-height:220px;border-radius:16px;overflow:hidden"></section>
               <section class="cockpit-home-section" id="cockpit-knowledge-starmap" aria-label="知识库星图" style="position:relative;min-height:320px;border-radius:16px;overflow:hidden;background:radial-gradient(120% 90% at 50% 0%,#0b1226 0%,#05070f 55%,#02030a 100%)"></section>
-              <section class="cockpit-home-section" id="cockpit-evolution-interface" aria-label="全息控制演进接口" style="position:relative;border-radius:16px;overflow:hidden;background:radial-gradient(120% 90% at 50% 0%,#0b1226 0%,#05070f 55%,#02030a 100%)"></section>
               <section class="cockpit-home-section" id="cockpit-gesture-intent" aria-label="手势意图" style="position:relative;border-radius:16px;overflow:hidden;background:radial-gradient(120% 90% at 50% 0%,#0b1226 0%,#05070f 55%,#02030a 100%)"></section>
               <section class="cockpit-home-section" id="cockpit-eye-intent" aria-label="眼动意图预留" style="position:relative;border-radius:16px;overflow:hidden;background:radial-gradient(120% 90% at 50% 0%,#0b1226 0%,#05070f 55%,#02030a 100%)"></section>
               <section class="cockpit-home-section" id="cockpit-ai-agent-intent" aria-label="AI智能体意图" style="position:relative;border-radius:16px;overflow:hidden;background:radial-gradient(120% 90% at 50% 0%,#0b1226 0%,#05070f 55%,#02030a 100%)"></section>
@@ -1540,6 +1541,7 @@
     <script src="js/cockpit-body-stardust.js" defer></script>
     <script src="js/cockpit-body-motion.js" defer></script>
     <script src="js/cockpit-body-typography.js" defer></script>
+    <script src="js/cockpit-body-evolution.js" defer></script>
     <script src="js/cockpit-voice.js" defer></script>
     <script src="js/cockpit-columns.js" defer></script>
     <script src="js/chart-switch-client.js" defer></script>

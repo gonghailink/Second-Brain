@@ -14,6 +14,7 @@ const PANELS = [
   { id: "theme_panel", section_id: "cockpit-theme-skin", button_id: "cockpit-panel-btn-theme", label_en: "Theme", label_zh: "主题皮肤" },
   { id: "medal_panel", section_id: "cockpit-fleet-medal-rank", button_id: "cockpit-panel-btn-medals", label_en: "Medals", label_zh: "勋章军衔" },
   { id: "nebula_panel", section_id: "cockpit-empty-nebula", button_id: "cockpit-panel-btn-nebula", label_en: "Nebula", label_zh: "空状态星云" },
+  { id: "control_panel", section_id: "cockpit-evolution-interface", button_id: "cockpit-panel-btn-control", label_en: "Control", label_zh: "全息控制" },
 ] as const;
 
 export function planCockpitControlRoomLayout(opts: {

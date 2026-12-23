@@ -15,8 +15,8 @@ describe("cockpit control room single-face layout", () => {
       expect(r.center.ratio).toBe(1);
       expect(r.grid_template_columns).toBe("minmax(0,1fr)");
       expect(r.button_panels.map((p: any) => p.section_id)).toEqual([
-        "cockpit-left-column", "cockpit-right-market", "cockpit-theme-skin", "cockpit-fleet-medal-rank", "cockpit-empty-nebula"]);
-      expect(r.panel_count).toBe(5);
+        "cockpit-left-column", "cockpit-right-market", "cockpit-theme-skin", "cockpit-fleet-medal-rank", "cockpit-empty-nebula", "cockpit-evolution-interface"]);
+      expect(r.panel_count).toBe(6);
       expect(r.button_panels.every((p: any) => p.default_open === false)).toBe(true);
       expect(r.max_open_panels).toBe(1);
       expect(r.button_min_touch_px).toBeGreaterThanOrEqual(44);
@@ -59,6 +59,8 @@ describe("cockpit control room single-face layout", () => {
       .toBeLessThan(wrap.indexOf('id="cockpit-panel-btn-status"'));
     expect(wrap).toContain('id="cockpit-panel-btn-market"');
     expect(wrap).toContain('id="cockpit-panel-btn-medals"');
+    expect(wrap).toContain('id="cockpit-panel-btn-control"');
+    expect(wrap).toMatch(/id="cockpit-evolution-interface"[^>]*hidden/);
     expect(wrap).toContain('aria-controls="cockpit-fleet-medal-rank"');
     expect(html.split('id="cockpit-fleet-medal-rank"').length).toBe(2);
     expect(wrap).toContain('id="cockpit-panel-btn-nebula"');
@@ -69,7 +71,7 @@ describe("cockpit control room single-face layout", () => {
     expect(wrap).toContain('aria-controls="cockpit-right-market"');
     expect(wrap).toMatch(/id="cockpit-left-column"[^>]*hidden/);
     expect(wrap).toMatch(/id="cockpit-right-market"[^>]*hidden/);
-    for (const id of ["cockpit-evolution-interface", "cockpit-gesture-intent", "cockpit-voice-intent"])
+    for (const id of ["cockpit-gesture-intent", "cockpit-voice-intent"])
       expect(wrap).not.toContain(`id="${id}"`);
     expect(css).toContain('#cockpit-control-room[data-first-screen="true"]');
     expect(css).toContain("grid-template-columns:minmax(0,1fr)");

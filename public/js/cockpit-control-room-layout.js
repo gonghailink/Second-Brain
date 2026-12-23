@@ -6,12 +6,12 @@
 // whole. price=null prototype, not deployed.
 (function () {
   "use strict";
-  var PANEL_SECTIONS = ["cockpit-left-column", "cockpit-right-market", "cockpit-theme-skin", "cockpit-fleet-medal-rank", "cockpit-empty-nebula"];
+  var PANEL_SECTIONS = ["cockpit-left-column", "cockpit-right-market", "cockpit-theme-skin", "cockpit-fleet-medal-rank", "cockpit-empty-nebula", "cockpit-evolution-interface"];
   function validControlRoomLayout(r) {
     if (!r || r.ok !== true || r.price !== null || r.purchasable !== false) return false;
     if (r.mode !== "single_face" || r.side_columns !== 0) return false;
     if (!r.center || r.center.section_id !== "cockpit-hologram-brain" || r.center.ratio !== 1) return false;
-    if (!Array.isArray(r.button_panels) || r.panel_count !== 5 || r.button_panels.length !== 5) return false;
+    if (!Array.isArray(r.button_panels) || r.panel_count !== 6 || r.button_panels.length !== 6) return false;
     if (r.max_open_panels !== 1 || !(r.button_min_touch_px >= 44)) return false;
     var seen = {};
     for (var i = 0; i < r.button_panels.length; i++) {

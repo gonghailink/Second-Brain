@@ -5,10 +5,13 @@
 // with an honest label that real data is not connected.
 // Deterministic seeded scene, static draw (reduced-motion
 // safe), DPR capped at 2, pointer-events none so touch
-// passes through. price=null prototype, not deployed.
+// passes through. Empty-brain facade: fallback sits BEHIND
+// particle glow-brain (z2) + colorful layers -- first child,
+// z-index 0, translucent bg -- never covers them in frame.
+// price=null prototype, not deployed.
 (function () {
   "use strict";
-  function holoVar(name){return getComputedStyle(document.documentElement).getPropertyValue(name).trim();}
+  function holoVar(name){var d={"--holo-cyan-pale":"#a5f3fc","--holo-slate-pale":"#e2e8f0"};try{return getComputedStyle(document.documentElement).getPropertyValue(name).trim()||d[name]||"";}catch(e){return d[name]||"";}}
   var KINDS = ["starfield", "deep-space", "hologram-brain",
     "knowledge-starmap", "luxury-frame"];
   var LABELS = {
@@ -85,7 +88,9 @@
       ok: true, price: null, purchasable: false,
       source: "empty-state-nebula", kind: kind,
       label_zh: LABELS[kind],
-      background: "radial-gradient(120% 90% at 50% 0%,var(--holo-navy) 0%,var(--holo-void) 55%,var(--holo-deep) 100%)",
+      background: "radial-gradient(120% 90% at 50% 0%,rgba(11,18,38,.45) 0%,rgba(5,7,15,.30) 55%,rgba(2,3,10,.18) 100%)",
+      layer: "behind-particle-brain",
+      covers_particle_brain: false,
       clusters: clusters, stars: stars,
       star_count: stars.length, motif: motif,
     };
@@ -93,6 +98,12 @@
   function validScene(r) {
     return !!r && r.ok === true && r.price === null &&
       r.purchasable === false && r.source === "empty-state-nebula" &&
+      r.layer === "behind-particle-brain" &&
+      r.covers_particle_brain === false &&
+      typeof r.background === "string" &&
+      r.background.indexOf("rgba(") >= 0 &&
+      !/#[0-9a-f]{6}/i.test(r.background) &&
+      r.background.indexOf("var(--holo-") < 0 &&
       KINDS.indexOf(r.kind) >= 0 &&
       Array.isArray(r.clusters) && r.clusters.length >= 3 &&
       Array.isArray(r.stars) && r.star_count === r.stars.length &&
@@ -167,8 +178,8 @@
     canvas.className = "cockpit-nebula-fallback";
     canvas.setAttribute("aria-hidden", "true");
     canvas.style.cssText = "position:absolute;inset:0;width:100%;height:100%;" +
-      "pointer-events:none";
-    el.appendChild(canvas);
+      "pointer-events:none;z-index:0";
+    el.insertBefore(canvas, el.firstChild);
     var chip = document.createElement("div");
     chip.className = "cockpit-nebula-fallback-label";
     chip.textContent = scene.label_zh;

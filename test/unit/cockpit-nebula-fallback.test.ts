@@ -52,6 +52,26 @@ describe("luxury zone empty-state nebula fallback (black-block fix)", () => {
       expect(html.indexOf(file)).toBeGreaterThan(fbAt);
     }
   });
+  it("empty-brain facade: fallback never covers particle brain / colorful layers", () => {
+    for (const kind of fb.KINDS) {
+      const s = fb.buildScene(kind);
+      expect(s.layer).toBe("behind-particle-brain");
+      expect(s.covers_particle_brain).toBe(false);
+      expect(s.background).toContain("rgba(");
+      expect(s.background).not.toMatch(/#[0-9a-f]{6}/i);
+      expect(s.background).not.toContain("var(--holo-");
+      expect(fb.validScene({ ...s, covers_particle_brain: true })).toBe(false);
+      expect(fb.validScene({ ...s, layer: "front" })).toBe(false);
+      expect(fb.validScene({ ...s, background: "#05070f" })).toBe(false);
+    }
+    const src = readFileSync("public/js/cockpit-nebula-fallback.js", "utf8");
+    expect(src).toContain("el.insertBefore(canvas, el.firstChild)");
+    expect(src).toContain("z-index:0");
+    expect(src).not.toContain("el.appendChild(canvas)");
+    expect(readFileSync("public/js/cockpit-glow-brain.js", "utf8")).toContain("z-index:2");
+    const css = readFileSync("public/css/main.css", "utf8");
+    expect(css).toMatch(/canvas\.cockpit-nebula-fallback\{[^}]*z-index:0\}/);
+  });
   it("draw paints nebula, stars and motif without throwing", () => {
     const calls: string[] = [];
     const ctx: any = new Proxy({}, {

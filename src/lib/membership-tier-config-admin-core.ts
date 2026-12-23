@@ -169,15 +169,20 @@ function face(config: TierConfig, source: "stored" | "default") {
   });
   const configured_field_count = adminFields
     .reduce((n, t) => n + t.configured_count, 0);
-  // Summary price state follows the config: once a paid monthly
-  // numeric is set, claiming 价格未定 is false (receipts already
-  // name price-touch; this face summary was static). Still
-  // never on sale until the reserved payment opening.
-  const price_set = (["entry", "medium", "advanced"] as const)
-    .some((tier) => config.tiers[tier].monthly_cents !== null);
+  // Summary price state follows the config with the priced
+  // count: once paid monthly numerics are set, claiming
+  // 价格未定 is false, and 1/3 vs 3/3 priced is a different
+  // state the admin must see. Still never on sale until the
+  // reserved payment opening.
+  const priced_paid_tier_count = (["entry", "medium", "advanced"] as const)
+    .filter((t) => config.tiers[t].monthly_cents !== null).length;
+  const price_zh = priced_paid_tier_count === 0
+    ? "价格未定不开售"
+    : `月价已设定${priced_paid_tier_count}/3档，仍未开售`;
   return {
     ok: true,
     config,
+    priced_paid_tier_count,
     config_source: source,
     config_source_zh: source === "stored" ? "已保存的配置" : "默认配置（尚未修改）",
     plan,
@@ -187,7 +192,7 @@ function face(config: TierConfig, source: "stored" | "default") {
     audit_latest: config.audit.length
       ? auditLatestZh(config)
       : null,
-    summary_zh: `四档数值可设置，已改${configured_field_count}项，改数值不发版；${price_set ? "月价数值已设定，仍未开售" : "价格未定不开售"}`,
+    summary_zh: `四档数值可设置，已改${configured_field_count}项，改数值不发版；${price_zh}`,
     price: null,
     purchasable: false,
     sellable: 0,

@@ -22,6 +22,17 @@ export function evaluateDeployTotalAcceptance(
   if (!input || typeof input !== "object" || Array.isArray(input)) {
     throw new Error("bad_deploy_total_acceptance_input");
   }
+  // Exact input shape: only today/deploy + the two named claim
+  // keys. Ghost claim keys (deployed/can_deploy/sellable/
+  // purchasable/price/can_open_income/transactions, or a bare
+  // user_deploy_nod at this layer) were silently swallowed, so a
+  // caller could believe a deploy claim or nod took effect here;
+  // the nod only counts inside deploy. Fake calendar dates
+  // (2026-02-30) rode the format-only check into stale maths.
+  const DECLARED = ["today", "deploy", "total_ready", "total_acceptance_passed"];
+  if (Object.keys(input).some((k) => !DECLARED.includes(k))) {
+    throw new Error("bad_deploy_total_acceptance_input");
+  }
   for (const k of ["total_ready", "total_acceptance_passed"]) {
     const v = (input as any)[k];
     if (v !== undefined && typeof v !== "boolean") {
@@ -29,11 +40,36 @@ export function evaluateDeployTotalAcceptance(
     }
   }
   const today = (input as any)["today"];
-  if (today !== undefined && (typeof today !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(today))) {
-    throw new Error("bad_deploy_total_acceptance_input");
+  if (today !== undefined) {
+    const m = typeof today === "string" && /^(\d{4})-(\d{2})-(\d{2})$/.exec(today);
+    const real =
+      m &&
+      (() => {
+        const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+        return (
+          d.getUTCFullYear() === +m[1] &&
+          d.getUTCMonth() === +m[2] - 1 &&
+          d.getUTCDate() === +m[3]
+        );
+      })();
+    if (!real) throw new Error("bad_deploy_total_acceptance_input");
   }
   const deployIn = (input as any)["deploy"] ?? {};
   if (!deployIn || typeof deployIn !== "object" || Array.isArray(deployIn)) {
+    throw new Error("bad_deploy_total_acceptance_input");
+  }
+  // Deploy sub-object exact keys (the ones deploy acceptance
+  // reads): ghost claims inside deploy were likewise swallowed.
+  const DEPLOY_DECLARED = [
+    "user_deploy_nod",
+    "ready_for_deploy",
+    "post_deploy_acceptance_passed",
+    "order",
+    "checklist",
+    "rollback",
+    "probe",
+  ];
+  if (Object.keys(deployIn).some((k) => !DEPLOY_DECLARED.includes(k))) {
     throw new Error("bad_deploy_total_acceptance_input");
   }
   const cockpit = planCockpitFinalAcceptance(backends);

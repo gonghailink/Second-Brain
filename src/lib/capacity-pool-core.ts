@@ -218,6 +218,17 @@ export function meterCapacityPool(input: {
       used === 0 ? null : sortedUsed[0] - (used - sortedUsed[0]),
     dominant_exceeds_rest:
       used === 0 ? null : sortedUsed[0] > used - sortedUsed[0],
+    // Rest combined alone never said WHO the rest are (on a tie
+    // it silently includes the tied peer) nor their weight:
+    // name every non-dominant tier in tier order, its share of
+    // used, and the signed vs-rest margin as a share of used.
+    // Empty pool []/null/null, never fake names or 0 shares.
+    non_dominant_tiers: used === 0 ? []
+      : tierOrder.filter((k) => k !== dominantTiers[0]),
+    non_dominant_share_of_used:
+      used === 0 ? null : (used - sortedUsed[0]) / used,
+    dominant_margin_vs_rest_share_of_used:
+      used === 0 ? null : (sortedUsed[0] - (used - sortedUsed[0])) / used,
     repo_headroom: Math.max(POOL_MAX_REPOS - repoCount, 0),
     logical_vs_pool_ratio:
       logicalCommitted !== null ? logicalCommitted / POOL_FREE_BYTES : null,

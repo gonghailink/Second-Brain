@@ -83,6 +83,17 @@
        (r.non_dominant_used_bytes!==r.used_bytes-sortedUsed[0]||
         r.dominant_margin_vs_rest_bytes!==sortedUsed[0]-(r.used_bytes-sortedUsed[0])||
         r.dominant_exceeds_rest!==(sortedUsed[0]>r.used_bytes-sortedUsed[0])))bad();
+    var wantRest=r.used_bytes===0?[]:tiers.filter(function(k){return k!==wantTiers[0];});
+    if(!Array.isArray(r.non_dominant_tiers)||
+       r.non_dominant_tiers.length!==wantRest.length||
+       r.non_dominant_tiers.some(function(k,i){return k!==wantRest[i];}))bad();
+    if(r.used_bytes===0?(r.non_dominant_share_of_used!==null||
+         r.dominant_margin_vs_rest_share_of_used!==null):
+       (typeof r.non_dominant_share_of_used!=="number"||
+        Math.abs(r.non_dominant_share_of_used-(r.used_bytes-sortedUsed[0])/r.used_bytes)>1e-9||
+        typeof r.dominant_margin_vs_rest_share_of_used!=="number"||
+        Math.abs(r.dominant_margin_vs_rest_share_of_used-
+          (sortedUsed[0]-(r.used_bytes-sortedUsed[0]))/r.used_bytes)>1e-9))bad();
     var wantAdm=r.repo_count<1000&&r.headroom_bytes>=4*1024*1024&&r.ops_used_today<1000;
     if(r.admission_new_free_repo!==wantAdm)bad();
     var wantBlockers=[];
@@ -150,9 +161,10 @@
     // exact above): every tier at the max is 并列最大, not only
     // the fixed-order dominant_tier winner. Zero used is [].
     var tiedTiers=r.dominant_tiers;
+    var restLabel=r.dominant_tier===null?"":"其余档（"+r.non_dominant_tiers.map(function(k){return tierZh[k];}).join(" · ")+"）合计 "+mb(r.non_dominant_used_bytes)+" · 占已用 "+(r.non_dominant_share_of_used*100).toFixed(1)+"% · 对余档差占已用 "+(r.dominant_margin_vs_rest_share_of_used*100).toFixed(1)+"% · "+(r.dominant_exceeds_rest?"已超过其余档合计":"未超过其余档合计");
     var dominantLabel=r.dominant_tier===null?"暂无用量":
-      tiedTiers.length>1?tiedTiers.map(function(k){return tierZh[k];}).join(" · ")+" 并列最大（各占已用 "+(r.used_share_by_tier[r.dominant_tier]*100).toFixed(1)+"% · 其余档合计 "+mb(r.non_dominant_used_bytes)+" · "+(r.dominant_exceeds_rest?"已超过其余档合计":"未超过其余档合计")+"）":
-      tierZh[r.dominant_tier]+"（占已用 "+(r.used_share_by_tier[r.dominant_tier]*100).toFixed(1)+"% · 领先第二名"+r.runner_up_tiers.map(function(k){return tierZh[k];}).join(" · ")+" "+mb(r.dominant_margin_bytes)+" · 领先幅度占已用 "+(r.dominant_margin_share_of_used*100).toFixed(1)+"% · 其余档合计 "+mb(r.non_dominant_used_bytes)+" · "+(r.dominant_exceeds_rest?"已超过其余档合计":"未超过其余档合计")+"）";
+      tiedTiers.length>1?tiedTiers.map(function(k){return tierZh[k];}).join(" · ")+" 并列最大（各占已用 "+(r.used_share_by_tier[r.dominant_tier]*100).toFixed(1)+"% · "+restLabel+"）":
+      tierZh[r.dominant_tier]+"（占已用 "+(r.used_share_by_tier[r.dominant_tier]*100).toFixed(1)+"% · 领先第二名"+r.runner_up_tiers.map(function(k){return tierZh[k];}).join(" · ")+" "+mb(r.dominant_margin_bytes)+" · 领先幅度占已用 "+(r.dominant_margin_share_of_used*100).toFixed(1)+"% · "+restLabel+"）";
     var rows=[
       ["免费统一容量池",mb(r.pool_free_bytes)],
       ["已用（用量待用户仓接线）",mb(r.used_bytes)],

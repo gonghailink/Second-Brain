@@ -192,3 +192,33 @@ describe("capacity dominant vs rest combined (price=null, not deployed)", () => 
     expect(empty.price).toBeNull();
   });
 });
+
+describe("capacity rest tiers named + shares (price=null, not deployed)", () => {
+  it("rest combined names who, share of used, signed margin share; tie/empty honest", () => {
+    const solo = meterCapacityPool({ repos: [
+      { tier: "free", usedBytes: MiB }, { tier: "expanded", usedBytes: 8 * MiB },
+      { tier: "admin", usedBytes: 3 * MiB },
+    ], opsUsedToday: 0 }) as any;
+    expect(solo.non_dominant_tiers).toEqual(["free", "admin"]);
+    expect(solo.non_dominant_share_of_used).toBeCloseTo(4 / 12, 12);
+    expect(solo.dominant_margin_vs_rest_share_of_used).toBeCloseTo(4 / 12, 12);
+    const plurality = meterCapacityPool({ repos: [
+      { tier: "free", usedBytes: 4 * MiB }, { tier: "expanded", usedBytes: 3 * MiB },
+      { tier: "admin", usedBytes: 3 * MiB },
+    ], opsUsedToday: 0 }) as any;
+    expect(plurality.non_dominant_tiers).toEqual(["expanded", "admin"]);
+    expect(plurality.non_dominant_share_of_used).toBeCloseTo(0.6, 12);
+    expect(plurality.dominant_margin_vs_rest_share_of_used).toBeCloseTo(-0.2, 12);
+    const tie = meterCapacityPool({ repos: [
+      { tier: "free", usedBytes: 4 * MiB }, { tier: "admin", usedBytes: 4 * MiB },
+      { tier: "expanded", usedBytes: MiB },
+    ], opsUsedToday: 0 }) as any;
+    // dominant_tier=free (tier order); rest names the tied peer too.
+    expect(tie.non_dominant_tiers).toEqual(["expanded", "admin"]);
+    const empty = meterCapacityPool({ repos: [], opsUsedToday: 0 }) as any;
+    expect(empty.non_dominant_tiers).toEqual([]);
+    expect(empty.non_dominant_share_of_used).toBeNull();
+    expect(empty.dominant_margin_vs_rest_share_of_used).toBeNull();
+    expect(empty.price).toBeNull();
+  });
+});

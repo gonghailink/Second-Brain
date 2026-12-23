@@ -582,3 +582,24 @@ describe("tier config face per-tier still-default fields complement", () => {
     expect(r.sellable).toBe(0);
   });
 });
+
+describe("tier config frontend monthly price render", () => {
+  it("renders admin-set monthly cents exact, unset and free fixed, never purchasable", () => {
+    const d = planTierConfigFace() as any;
+    const dh = client.renderTierConfig(d);
+    expect(dh).toContain("月价0分（固定）");
+    expect(dh).toContain("月价未设置 · 价格待定");
+    const c1 = adminSetTierValue(defaultTierConfig(), {
+      actor_is_admin: true, actor: "admin", field: "entry:monthly_cents",
+      value: 1234, at: "2026-12-23T16:40:00+08:00", reason: "月价前端渲染验证",
+    });
+    expect(c1.ok).toBe(true); if (!c1.ok) return;
+    const r = planTierConfigFace(c1.config) as any;
+    expect(r.tiers[1].price_cents).toBe(1234);
+    expect(r.price).toBeNull();
+    expect(r.sellable).toBe(0);
+    const html = client.renderTierConfig(r);
+    expect(html).toContain("月价已设置1234分（未开售）");
+    expect(html).not.toContain("可购买");
+  });
+});

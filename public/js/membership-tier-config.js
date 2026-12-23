@@ -259,14 +259,22 @@
     }
     var labelByField = {};
     r.editable_fields.forEach(function (f) { labelByField[f.field] = f.label_zh; });
-    var rows = r.tiers.map(function (t) {
+    var rows = r.tiers.map(function (t, i) {
       var data = t.data_source_quota === null ? "数据源不限量选择性单买" : "数据源" + t.data_source_quota + "个";
+      // Monthly price is an admin-settable numeric like the
+      // rest: render its exact cents value (free fixed zero,
+      // paid unset vs set), never a blanket 价格待定 that hides
+      // a set price. Set still means 未开售: top price=null,
+      // sellable=0, purchasable=false are pinned above.
+      var priceZh = i === 0 ? "月价0分（固定）" :
+        t.price_cents === null ? "月价未设置 · 价格待定" :
+        "月价已设置" + t.price_cents + "分（未开售）";
       return '<div class="row"><span>' + esc(t.label_zh) + " · " + esc(t.audience_zh) + " · " + cap(t.storage_quota_bytes) +
         " · 万物互联" + t.iot_device_quota + "台 · " + t.group_quota + "个群 · " + data +
         " · " + (t.configured ? "管理员设置（" + t.configured_fields.map(function (f) { return esc(labelByField[f] || f); }).join("、") + "）" +
           (t.unconfigured_field_count > 0 ? " · 仍默认（" + t.unconfigured_fields.map(function (f) { return esc(labelByField[f] || f); }).join("、") + "）" : " · 全部字段已改") : "默认值") +
         (t.fixed_fields.length ? " · 免费档无数据接口、月价固定为零不可改" : "") +
-        "</span><span>价格待定</span></div>";
+        "</span><span>" + priceZh + "</span></div>";
     }).join("");
     return '<div class="tier-config"><h3>四档数值可设置</h3>' + rows +
       '<div class="row"><span>数值可设置 · 管理员后台修改 · 不用重新发布版本 · 配置版本' +

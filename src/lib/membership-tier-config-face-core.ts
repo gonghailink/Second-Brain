@@ -48,6 +48,12 @@ export function planTierConfigFace(config: TierConfig = defaultTierConfig()) {
       ever_changed_field_types: null,
       ever_changed_field_type_count: null,
       ever_changed_field_types_zh: null,
+      ever_changed_tiers: null,
+      ever_changed_tier_count: null,
+      ever_changed_tiers_zh: null,
+      never_changed_tiers: null,
+      never_changed_tier_count: null,
+      never_changed_tiers_zh: null,
       values_hardcoded: false,
       editable_by_admin: true,
       change_requires_release: false,
@@ -182,6 +188,14 @@ export function planTierConfigFace(config: TierConfig = defaultTierConfig()) {
   const ever_changed_field_types = TIER_CONFIG_EDITABLE_FIELDS
     .map((f) => f.field)
     .filter((f) => tiers.some((t) => t.ever_changed_fields.includes(f)));
+  // Tier-level ever/never, same audit source: a tier changed
+  // then set back to default reads configured=false and lands
+  // in unconfigured_tiers, but it was touched — name it, and
+  // name the complement that truly never changed.
+  const ever_changed_tiers = tiers
+    .filter((t) => t.ever_changed_field_count > 0).map((t) => t.tier);
+  const never_changed_tiers = tiers
+    .filter((t) => t.ever_changed_field_count === 0).map((t) => t.tier);
   return {
     ok: true,
     config_valid: true,
@@ -202,6 +216,16 @@ export function planTierConfigFace(config: TierConfig = defaultTierConfig()) {
     ever_changed_field_types_zh: editable_fields
       .filter((f) => ever_changed_field_types.includes(f.field))
       .map((f) => f.label_zh).join("、"),
+    ever_changed_tiers,
+    ever_changed_tier_count: ever_changed_tiers.length,
+    ever_changed_tiers_zh: tiers
+      .filter((t) => t.ever_changed_field_count > 0)
+      .map((t) => t.label_zh).join("、"),
+    never_changed_tiers,
+    never_changed_tier_count: never_changed_tiers.length,
+    never_changed_tiers_zh: tiers
+      .filter((t) => t.ever_changed_field_count === 0)
+      .map((t) => t.label_zh).join("、"),
     values_hardcoded: false,
     editable_by_admin: true,
     change_requires_release: false,

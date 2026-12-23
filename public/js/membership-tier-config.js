@@ -123,6 +123,9 @@
        "audit_latest_at",
        "ever_changed_field_types", "ever_changed_field_type_count",
        "ever_changed_field_types_zh",
+       "ever_changed_tiers", "ever_changed_tier_count",
+       "ever_changed_tiers_zh", "never_changed_tiers",
+       "never_changed_tier_count", "never_changed_tiers_zh",
        "configured_field_count"].forEach(function (k) {
         if (r[k] !== null) bad();
       });
@@ -297,6 +300,21 @@
     // Audit history and ever-changed must agree: no audit, no
     // ever-changed; any audit entry changed some field.
     if ((r.audit_count === 0) !== (wantEver.length === 0)) bad();
+    // Tier-level ever/never derived exactly from per-tier
+    // ever-changed marks: a reverted tier is ever-changed,
+    // never silently never-touched.
+    var wantEverTiers = ORDER.filter(function (tier, i) {
+      return r.tiers[i].ever_changed_field_count > 0;
+    });
+    if (JSON.stringify(r.ever_changed_tiers) !== JSON.stringify(wantEverTiers)) bad();
+    if (r.ever_changed_tier_count !== wantEverTiers.length) bad();
+    if (r.ever_changed_tiers_zh !== wantEverTiers.map(function (t) { return LABELS[ORDER.indexOf(t)]; }).join("、")) bad();
+    var wantNeverTiers = ORDER.filter(function (tier, i) {
+      return r.tiers[i].ever_changed_field_count === 0;
+    });
+    if (JSON.stringify(r.never_changed_tiers) !== JSON.stringify(wantNeverTiers)) bad();
+    if (r.never_changed_tier_count !== wantNeverTiers.length) bad();
+    if (r.never_changed_tiers_zh !== wantNeverTiers.map(function (t) { return LABELS[ORDER.indexOf(t)]; }).join("、")) bad();
     r.editable_fields.forEach(function (f) {
       var wantTiers = ORDER.filter(function (tier, i) {
         return r.tiers[i].configured_fields.indexOf(f.field) >= 0;
@@ -382,7 +400,9 @@
       (r.unconfigured_tier_count > 0 ? "仍为默认档位" + esc(r.unconfigured_tiers_zh) : "全部档位已改") + " · " +
       (r.configured_field_type_count > 0 ? "已改字段" + esc(r.configured_field_types_zh) :
         r.ever_changed_field_type_count > 0 ? "曾改字段" + esc(r.ever_changed_field_types_zh) + "（现已改回默认）" : "暂无字段改动") + " · " +
-      (r.unconfigured_field_type_count > 0 ? "仍为默认字段" + esc(r.unconfigured_field_types_zh) : "全部字段已改") +
+      (r.unconfigured_field_type_count > 0 ? "仍为默认字段" + esc(r.unconfigured_field_types_zh) : "全部字段已改") + " · " +
+      (r.ever_changed_tier_count > 0 ? "曾改档位" + esc(r.ever_changed_tiers_zh) : "暂无档位曾改") + " · " +
+      (r.never_changed_tier_count > 0 ? "从未改动档位" + esc(r.never_changed_tiers_zh) : "全部档位曾改") +
       " · 月价免费档固定为零、付费三档可设置" +
       "</span><span>价格待定</span></div></div>";
   }

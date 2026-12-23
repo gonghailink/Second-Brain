@@ -787,3 +787,49 @@ describe("tier config face default values per field", () => {
     expect(r.values_hardcoded).toBe(false);
   });
 });
+
+describe("tier config face ever-changed tiers (reverted tier not never-touched)", () => {
+  it("names ever-changed and never-changed tiers from the audit chain", () => {
+    const d = planTierConfigFace() as any;
+    expect(d.ever_changed_tiers).toEqual([]);
+    expect(d.ever_changed_tier_count).toBe(0);
+    expect(d.never_changed_tiers).toEqual(["free", "entry", "medium", "advanced"]);
+    expect(d.never_changed_tier_count).toBe(4);
+    const c1 = adminSetTierValue(defaultTierConfig(), {
+      actor_is_admin: true, actor: "admin", field: "medium:iot_device_quota",
+      value: 8, at: "2026-12-23T16:40:00+08:00", reason: "曾改档位验证",
+    });
+    expect(c1.ok).toBe(true); if (!c1.ok) return;
+    const c2 = adminSetTierValue(c1.config, {
+      actor_is_admin: true, actor: "admin", field: "medium:iot_device_quota",
+      value: 5, at: "2026-12-23T16:41:00+08:00", reason: "改回默认验证",
+    });
+    expect(c2.ok).toBe(true); if (!c2.ok) return;
+    const r = planTierConfigFace(c2.config) as any;
+    // Medium is back to default (configured=false, listed under
+    // unconfigured) but the audit chain proves it was touched:
+    // tier-level ever/never must say so, not read never-touched.
+    expect(r.configured_tiers).toEqual([]);
+    expect(r.ever_changed_tiers).toEqual(["medium"]);
+    expect(r.ever_changed_tier_count).toBe(1);
+    expect(r.ever_changed_tiers_zh).toBe("中级档");
+    expect(r.never_changed_tiers).toEqual(["free", "entry", "advanced"]);
+    expect(r.never_changed_tier_count).toBe(3);
+    expect(r.never_changed_tiers_zh).toBe("免费档、入门档、高级档");
+    const html = client.renderTierConfig(r);
+    expect(html).toContain("曾改档位中级档");
+    expect(html).toContain("从未改动档位免费档、入门档、高级档");
+    for (const bad of [
+      { ...r, ever_changed_tiers: [], ever_changed_tier_count: 0, ever_changed_tiers_zh: "" },
+      { ...r, ever_changed_tiers_zh: "高级档" },
+      { ...r, never_changed_tiers: ["free", "entry", "medium", "advanced"], never_changed_tier_count: 4 },
+      { ...r, never_changed_tier_count: 4 },
+    ]) expect(() => client.validateTierConfig(bad)).toThrow("bad_tier_config_response");
+    const broken = planTierConfigFace({ ...defaultTierConfig(), sellable: 1 } as any) as any;
+    expect(broken.ever_changed_tiers).toBeNull();
+    expect(broken.never_changed_tiers).toBeNull();
+    expect(r.price).toBeNull();
+    expect(r.sellable).toBe(0);
+    expect(r.values_hardcoded).toBe(false);
+  });
+});

@@ -93,3 +93,28 @@ describe("title/search always in frame （标题搜索入镜）", () => {
     expect(narrow.motion_enabled).toBe(false);
   });
 });
+
+describe("title/search never covered （标题露出）", () => {
+  it("core pins never_covered top layer below floating nav", () => {
+    const r = planCockpitReferenceAlign({});
+    if (!r.ok) throw new Error(r.reason);
+    expect(r.title.never_covered).toBe(true);
+    expect(r.search.never_covered).toBe(true);
+    expect(r.title.z_index).toBeGreaterThanOrEqual(30);
+    expect(r.title.z_index).toBeLessThan(60);
+    expect(r.title.top_offset_px).toBeGreaterThanOrEqual(48);
+    const narrow = planCockpitReferenceAlign({ viewportWidth: 390 });
+    if (!narrow.ok) throw new Error(narrow.reason);
+    expect(narrow.title.top_offset_px).toBeGreaterThanOrEqual(48);
+  });
+  it("client rejects demoted/covered title, fallback stays revealed", () => {
+    const req = createRequire(import.meta.url);
+    const client = req("../../public/js/cockpit-reference-align.js");
+    const fb = client.fallbackCfg(false, 1440);
+    expect(client.validAlign(fb)).toBe(true);
+    expect(client.validAlign({ ...fb, title: { ...fb.title, z_index: 5 } })).toBe(false);
+    expect(client.validAlign({ ...fb, title: { ...fb.title, never_covered: false } })).toBe(false);
+    expect(client.validAlign({ ...fb, title: { ...fb.title, top_offset_px: 14 } })).toBe(false);
+    expect(client.validAlign({ ...fb, search: { ...fb.search, never_covered: false } })).toBe(false);
+  });
+});

@@ -33,6 +33,11 @@
     if (!r.screen || r.screen.one_face !== true || r.screen.solid_border !== false) return false;
     if (!r.title || r.title.anchor !== "top_center" || !r.title.text_en) return false;
     if (r.title.always_visible !== true || r.search.always_visible !== true) return false;
+    // 标题露出执法：永不被盖+独立顶层z>=30+避导航偏移，
+    // 篡改降层/贴顶整拒。
+    if (r.title.never_covered !== true || r.search.never_covered !== true) return false;
+    if (!(r.title.z_index >= 30) || !(r.search.z_index >= 30)) return false;
+    if (!(r.title.top_offset_px >= 48)) return false;
     if (!r.search || r.search.pill !== true || r.search.fake_results !== false) return false;
     if (!r.center_brain || r.center_brain.earth !== false) return false;
     if (!r.constellation || r.constellation.edges_into_brain !== true) return false;
@@ -92,8 +97,9 @@
     // Top-center title + search pill (reference chrome).
     var head = doc.createElement("div");
     head.setAttribute("data-cockpit-title-search", "top_center_always_visible");
-    head.style.cssText = "position:absolute;top:14px;left:50%;transform:translateX(-50%);" +
-      "text-align:center;pointer-events:auto;width:min(520px,72%);z-index:5";
+    head.style.cssText = "position:absolute;top:" + cfg.title.top_offset_px + "px;left:50%;" +
+      "transform:translateX(-50%);text-align:center;pointer-events:auto;" +
+      "width:min(520px,72%);z-index:" + cfg.title.z_index;
     var title = doc.createElement("div");
     title.setAttribute("data-cockpit-title", cfg.title.text_en);
     title.textContent = cfg.title.text_en;
@@ -169,7 +175,7 @@
     });
     pill.appendChild(input);
     head.appendChild(title); head.appendChild(pill); head.appendChild(predictive);
-    wrap.appendChild(head);
+    room.appendChild(head); // 独立顶层，不困z3容器
     // Left/right glass panels with REAL data in-frame
     // （指标市场入镜）: metrics/graph from
     // cockpit_left_column, districts/stores from
@@ -361,11 +367,12 @@
       viewport_width: width, motion_enabled: !reduced,
       screen: { one_face: true, corner_radius_px: 22, frame_glow: holoVar("--holo-cyan"),
         frame_width_px: 1, solid_border: false, solid_fill: false },
-      title: { text_en: "Knowledge Brain AI", anchor: "top_center", always_visible: true },
+      title: { text_en: "Knowledge Brain AI", anchor: "top_center", always_visible: true,
+        never_covered: true, z_index: 30, top_offset_px: narrow ? 56 : 64 },
       search: { anchor: "top_center_below_title", pill: true,
         placeholder_en: "SEARCH THE KNOWLEDGE BRAIN...", predictive_box: true,
         predictive_label_en: "Predictive results", fake_results: false,
-        always_visible: true },
+        always_visible: true, never_covered: true, z_index: 30 },
       center_brain: { x: 0.5, y: 0.54, profile: "side", earth: false,
         glow: holoVar("--holo-cyan"), particle_model: "glow_brain_core" },
       constellation: {

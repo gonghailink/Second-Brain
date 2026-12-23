@@ -64,6 +64,7 @@ import { planFleetMedalFace } from "./cockpit-fleet-medal-rank-core";
 import { planCockpitEvolutionInterface } from "./cockpit-evolution-interface-core";
 import { planCockpitVoiceIntentFace } from "./cockpit-voice-intent-core";
 import { planCockpitGestureIntentFace } from "./cockpit-gesture-intent-core";
+import { planCockpitResponsiveAcceptance } from "./cockpit-responsive-acceptance-core";
 import {
   DOCUMENT_CREATION_ADVANCED_FEATURE, planDocumentCreation,
 } from "./membership-document-creation-core";
@@ -2004,6 +2005,22 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
       cockpit_gesture_intent_face: async (...args: unknown[]) => {
         ctxOf(args);
         return planCockpitGestureIntentFace();
+      },
+
+      // Responsive acceptance （双端响应式验收）: mobile/
+      // desktop breakpoints, touch floor, feature parity
+      // checklist enforced by name. price=null.
+      cockpit_responsive_acceptance: async (...args: unknown[]) => {
+        ctxOf(args);
+        return planCockpitResponsiveAcceptance({
+          width: (args[0] === undefined ? 390 : args[0]) as never,
+          pointerFine: args[1] as never,
+          touchTargetPx: args[2] as never,
+          fontPx: args[3] as never,
+          horizontalScroll: args[4] as never,
+          hoverOnly: args[5] as never,
+          features: args[6] as never,
+        });
       },
 
       // Marketing copy face （营销文案创作）: advanced switch

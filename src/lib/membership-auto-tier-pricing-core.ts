@@ -48,6 +48,11 @@ export function planPricedAutoTier(input: {
     // instead of silently swallowing the caller's expectation.
     if (input.termMonths !== undefined)
       return { ok: false as const, reason: "term_months_not_applicable" };
+    // Registration has no expiry context: half (or all) of a date
+    // pair was dropped here before planAutoTier could reject it,
+    // silently swallowing the caller's expectation.
+    if (input.currentExpiresAt !== undefined || input.now !== undefined)
+      return { ok: false as const, reason: "unexpected_dates" };
     if (packs.length > 0) return { ok: false as const, reason: "free_tier_no_data_packs" };
     const r = planAutoTier({ event: "register", userId: input.userId });
     if (!r.ok) return r;
@@ -118,6 +123,12 @@ export function planPricedAutoTier(input: {
       (input.currentExpiresAt === undefined) !== (input.now === undefined))
     return { ok: false as const, reason: input.event === "downgrade"
       ? "incomplete_downgrade_dates" : "incomplete_expire_dates" };
+  // Refund is immediate, but half a date pair still proves
+  // nothing about the term being refunded — same fail-closed
+  // rule; a complete pair (or none) is not rejected.
+  if (input.event === "refund" &&
+      (input.currentExpiresAt === undefined) !== (input.now === undefined))
+    return { ok: false as const, reason: "incomplete_refund_dates" };
   const r = planAutoTier(input);
   if (!r.ok) return r;
   return { ...r, quoted_price_cents: null, config_version: input.config?.version ?? null };

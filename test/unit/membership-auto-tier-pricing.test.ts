@@ -189,6 +189,45 @@ describe("定价层非付费事件半对日期 fail-closed", () => {
     expect(ref.ok).toBe(false);
     if (!ref.ok) expect(ref.reason).toBe("term_months_not_applicable");
   });
+  it("注册带半对日期: 定价层不丢弃静默吞", () => {
+    const onlyNow = planPricedAutoTier({
+      event: "register", userId: "usr-abc123", config: defaultFlexiblePricing(),
+      now: "2026-12-23T00:00:00.000Z",
+    });
+    expect(onlyNow.ok).toBe(false);
+    if (!onlyNow.ok) expect(onlyNow.reason).toBe("unexpected_dates");
+    const onlyExpiry = planPricedAutoTier({
+      event: "register", userId: "usr-abc123", config: defaultFlexiblePricing(),
+      currentExpiresAt: "2027-01-23T00:00:00.000Z",
+    });
+    expect(onlyExpiry.ok).toBe(false);
+    if (!onlyExpiry.ok) expect(onlyExpiry.reason).toBe("unexpected_dates");
+  });
+  it("退款只有半对日期: 不静默吞, 日期齐全/无日期不误拒", () => {
+    const onlyNow = planPricedAutoTier({
+      event: "refund", userId: "usr-abc123", currentTier: "medium",
+      config: defaultFlexiblePricing(), now: "2026-12-23T00:00:00.000Z",
+    });
+    expect(onlyNow.ok).toBe(false);
+    if (!onlyNow.ok) expect(onlyNow.reason).toBe("incomplete_refund_dates");
+    const onlyExpiry = planPricedAutoTier({
+      event: "refund", userId: "usr-abc123", currentTier: "medium",
+      config: defaultFlexiblePricing(), currentExpiresAt: "2027-01-23T00:00:00.000Z",
+    });
+    expect(onlyExpiry.ok).toBe(false);
+    if (!onlyExpiry.ok) expect(onlyExpiry.reason).toBe("incomplete_refund_dates");
+    const dated = planPricedAutoTier({
+      event: "refund", userId: "usr-abc123", currentTier: "medium",
+      config: defaultFlexiblePricing(),
+      currentExpiresAt: "2027-01-23T00:00:00.000Z", now: "2026-12-23T00:00:00.000Z",
+    });
+    expect(dated.ok).toBe(true);
+    const dateless = planPricedAutoTier({
+      event: "refund", userId: "usr-abc123", currentTier: "medium",
+      config: defaultFlexiblePricing(),
+    });
+    expect(dateless.ok).toBe(true);
+  });
   it("降档日期齐全仍可排期, 无日期降档不误拒", () => {
     const dated = planPricedAutoTier({
       event: "downgrade", userId: "usr-abc123", currentTier: "advanced", targetTier: "medium",

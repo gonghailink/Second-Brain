@@ -27,6 +27,7 @@ import { planSellFunctionDataSecret } from "./sell-function-data-secret-core";
 import { planGroupQuota } from "./group-quota-core";
 import { decideIotDeviceConnect } from "./iot-device-connect-gate-core";
 import { decideDataSourceSelect } from "./data-source-quota-gate-core";
+import { decideStorageWrite } from "./storage-quota-gate-core";
 import { planPackageAlignment } from "./package-alignment-core";
 import { planPriceAdjustment } from "./price-adjustment-core";
 import { planRootingStickiness } from "./rooting-stickiness-core";
@@ -577,6 +578,67 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
           tier: decision.tier, source_quota: decision.quota,
           sources_used: decision.sources_used + 1,
           remaining_after: decision.remaining_after, price: null,
+        };
+      },
+
+      // Storage-quota write gate (四档4M/300M/1G/10G数值可设置,
+      // 超额慢速/拒写具名): quota from admin-persisted tier
+      // config, bytes used summed from the write ledger; same
+      // write_key retry is idempotent, never double-counted.
+      // Corrupt config fails closed. price=null, not deployed.
+      storage_write: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const writeBytes = args[0];
+        const writeKey = str(args[1], 80);
+        if (!writeKey) return { ok: false, reason: "invalid_write_key", price: null };
+        const { config } = await resolveTierConfig(env.DB);
+        if (!config) return { ok: false, reason: "tier_config_invalid", price: null };
+        const v = await membershipCanUseMany(env, session, [
+          "iot_connect", "data_interface", "storage_expanded",
+        ]);
+        const entitlements = {
+          iot_connect: v["iot_connect"]?.allowed === true,
+          data_interface: v["data_interface"]?.allowed === true,
+          storage_expanded: v["storage_expanded"]?.allowed === true,
+        };
+        const rows = await db
+          .prepare(
+            `SELECT payload FROM admin_events
+              WHERE actor_id = ? AND event = 'storage_bytes_written'`,
+          )
+          .bind(session.userId)
+          .all<{ payload: string }>();
+        let bytesUsed = 0;
+        for (const r of rows.results ?? []) {
+          const pl = parsePayload(r.payload);
+          if (pl["write_key"] === writeKey) {
+            return { ok: true, duplicate: true, write_key: writeKey, price: null };
+          }
+          const b = pl["bytes"];
+          if (typeof b === "number" && Number.isSafeInteger(b) && b > 0) bytesUsed += b;
+        }
+        const decision = decideStorageWrite({
+          role: session.role, entitlements,
+          bytes_used: bytesUsed, write_bytes: writeBytes, config,
+        });
+        if (!decision.allowed) {
+          return {
+            ok: false, reason: decision.reason, tier: decision.tier,
+            quota_bytes: decision.quota_bytes, bytes_used: decision.bytes_used,
+            remaining_bytes: decision.remaining_bytes, price: null,
+          };
+        }
+        const eventId = await writeEvent(
+          session.userId, session.userId, "", "storage_bytes_written",
+          { write_key: writeKey, bytes: writeBytes, tier: decision.tier,
+            quota_bytes: decision.quota_bytes, throttled: decision.throttled, price: null },
+        );
+        return {
+          ok: true, write_key: writeKey, event_id: eventId,
+          tier: decision.tier, quota_bytes: decision.quota_bytes,
+          bytes_used: decision.bytes_used_after,
+          remaining_bytes: decision.remaining_after,
+          throttled: decision.throttled, reason: decision.reason, price: null,
         };
       },
 

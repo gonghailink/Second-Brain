@@ -199,6 +199,7 @@ import { planGenerousDecentCopyAudit } from "./generous-decent-copy-audit-core";
 import { planCopyFinalAudit } from "./copy-final-audit-core";
 import { planDeployRollbackCheck } from "./deploy-rollback-core";
 import { planDeployProbeCheck } from "./deploy-probe-core";
+import { planStaticAssetProbeCheck } from "./static-asset-probe-core";
 import { planDeployAcceptanceCheck } from "./deploy-acceptance-core";
 
 type Ctx = { session: CockpitSession };
@@ -3593,6 +3594,14 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
       deploy_probe_check: async (...args: unknown[]) => {
         ctxOf(args);
         return planDeployProbeCheck();
+      },
+
+      // Static asset probe check (静态资源探活, 2026-12-23):
+      // pure-client cockpit JS registry pinned for post-deploy
+      // per-file probing, read-only, no deploy, price=null.
+      static_asset_probe_check: async (...args: unknown[]) => {
+        ctxOf(args);
+        return planStaticAssetProbeCheck();
       },
 
       // Deploy acceptance check (部署验收核查, 2026-12-23):

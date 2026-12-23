@@ -45,7 +45,7 @@ export const UI_WHITELIST: Record<string, readonly string[]> = {
   "call-placeholder": ["placeholder", "audit_log"],
   "chart": ["add_source", "fetch_source", "render", "set_pref"],
   "collab-chat": ["create_channel", "join", "leave", "post", "poll", "heartbeat", "status_light", "presence", "audit_log"],
-  "collection": ["catalogue", "steady_acceptance", "run_cadence", "rhythm_acceptance", "audit_log"],
+  "collection": ["catalogue", "steady_acceptance", "run_cadence", "rhythm_acceptance", "freshness_check", "audit_log"],
   "data-sale": ["catalogue", "sellable_gate", "attribution"],
   "developer-ecosystem": ["apply", "call_interface"],
   "erp": ["create", "assign", "advance", "approve", "reject", "audit_log"],

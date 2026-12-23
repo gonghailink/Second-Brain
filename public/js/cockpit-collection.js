@@ -162,6 +162,47 @@
       " · 条目日代理 · 可售 0</span></div>"
     );
   }
+
+  function validateFreshness(r) {
+    if (
+      !r || r.ok !== true ||
+      ["fresh", "degraded", "not_fresh", "no_sources"].indexOf(r.verdict) < 0 ||
+      r.acceptance !== (r.verdict === "fresh" ? "pass" : "fail") ||
+      r.sellable !== 0 ||
+      r.ignition !== "commander_order_only" ||
+      r.scope !== "session_workspaces" ||
+      r.basis !== "caller_cadence_or_daily_default" ||
+      !Array.isArray(r.attention) || !Array.isArray(r.cadence_defaulted) ||
+      !r.counts || typeof r.source_count !== "number"
+    ) bad();
+    var sum = r.counts.fresh + r.counts.grace + r.counts.stale + r.counts.overdue + r.counts.no_data;
+    if (sum !== r.source_count) bad();
+    return r;
+  }
+  function renderFreshness(r) {
+    validateFreshness(r);
+    var label = { fresh: "新鲜", degraded: "新鲜降级", not_fresh: "不新鲜", no_sources: "暂无采集源" }[r.verdict];
+    return (
+      '<div class="row"><span>数据新鲜度核查</span><span>' + esc(label) +
+      " · 按源节律 · 新鲜 " + esc(r.counts.fresh) +
+      " · 宽限 " + esc(r.counts.grace) +
+      " · 陈旧 " + esc(r.counts.stale) +
+      " · 逾期 " + esc(r.counts.overdue) +
+      " · 无数据 " + esc(r.counts.no_data) +
+      " · 需关注 " + esc(r.attention.length) +
+      " · 可售 0</span></div>"
+    );
+  }
+  async function callFreshness(fetchFn) {
+    var res = await fetchFn("/cockpit/api/call", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ column: "collection", method: "freshness_check", args: [{}] }),
+    });
+    var j = await res.json();
+    if (!j.ok) throw new Error(j.reason || res.status);
+    return validateFreshness(j.result);
+  }
   async function callRhythm(fetchFn) {
     var res = await fetchFn("/cockpit/api/call", {
       method: "POST",
@@ -209,6 +250,8 @@
         if (cadenceHost) cadenceHost.innerHTML = renderCadence(await callCadence(fetchFn || fetch));
         var rhythmHost = document.getElementById("cockpit-collection-rhythm");
         if (rhythmHost) rhythmHost.innerHTML = renderRhythm(await callRhythm(fetchFn || fetch));
+        var freshnessHost = document.getElementById("cockpit-collection-freshness");
+        if (freshnessHost) freshnessHost.innerHTML = renderFreshness(await callFreshness(fetchFn || fetch));
         if (msgEl) msgEl.textContent = "";
       } catch (e) {
         out.innerHTML =
@@ -231,6 +274,9 @@
     callRhythm: callRhythm,
     renderRhythm: renderRhythm,
     validateRhythm: validateRhythm,
+    callFreshness: callFreshness,
+    renderFreshness: renderFreshness,
+    validateFreshness: validateFreshness,
     mount: mount,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;

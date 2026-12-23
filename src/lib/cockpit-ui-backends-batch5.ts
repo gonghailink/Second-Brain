@@ -13,6 +13,7 @@ import type { UiBackends } from "./cockpit-ui-api-core";
 import { evaluateCollectionSteady } from "./collection-steady-core";
 import { evaluateCollectionCadence, CADENCE_WINDOW_DAYS } from "./collection-cadence-core";
 import { evaluateCollectionRhythm } from "./collection-rhythm-acceptance-core";
+import { evaluateDataFreshness } from "./data-freshness-core";
 
 type Ctx = { session: CockpitSession };
 
@@ -173,6 +174,43 @@ export function buildCockpitBackendsBatch5(env: Env): UiBackends {
             })),
             now,
           ),
+          scope: "session_workspaces",
+        };
+      },
+      // Freshness check per-source cadence: caller may pass a
+      // {source: expected_interval_days} map; sources without one
+      // default to daily and are named in cadence_defaulted (never
+      // silently assumed). Read-only, sellable=0.
+      freshness_check: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const cadence = (args[0] ?? {}) as Record<string, unknown>;
+        if (typeof cadence !== "object" || Array.isArray(cadence))
+          throw new Error("bad_data_freshness_input");
+        const { results } = await db
+          .prepare(
+            `SELECT e.source AS source, COUNT(*) AS entries,
+                    MAX(e.created_at) AS latest_at
+               FROM entries e
+               JOIN memberships m ON m.workspace_id = e.workspace_id
+              WHERE m.user_id = ?
+              GROUP BY e.source
+              ORDER BY e.source`,
+          )
+          .bind(session.userId)
+          .all<{ source: string; entries: number; latest_at: number | null }>();
+        const defaulted: string[] = [];
+        const rows = results.map((r) => {
+          const v = cadence[r.source];
+          if (v === undefined) defaulted.push(r.source);
+          return {
+            source: r.source, entries: r.entries, latest_at: r.latest_at,
+            expected_interval_days: (v === undefined ? 1 : v) as number,
+          };
+        });
+        return {
+          ...evaluateDataFreshness(rows, Date.now()),
+          basis: "caller_cadence_or_daily_default",
+          cadence_defaulted: defaulted,
           scope: "session_workspaces",
         };
       },

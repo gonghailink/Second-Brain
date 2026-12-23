@@ -131,6 +131,12 @@
     if (r.addon_count !== r.addons.length) bad();
     if (r.addons_heading_zh !== (r.config_valid
       ? "附加项 · 另外收费（不含在任何档位内）" : null)) bad();
+    // Summary mirrors backend derivation from the addon
+    // count: a tampered count-in-words fails closed.
+    if (r.addons_summary_zh !== (r.config_valid
+      ? "共" + r.addon_count + "项附加项 · 另外收费 · 价格待定" : null)) bad();
+    var ADDONS = [["virtual_shop", "虚拟世界店铺"], ["virtual_ads", "广告位"]];
+    var ADDON_KEYS = "sku,label_zh,switch_kind,note_zh,extra_charge,included_in_tiers,price,purchasable,cta";
     var ADDONS = [["virtual_shop", "虚拟世界店铺", "在虚拟世界开店卖商品"],
       ["virtual_ads", "广告位", "在虚拟世界投放广告"]];
     var ADDON_KEYS = "sku,label_zh,description_zh,switch_kind,note_zh,extra_charge,included_in_tiers,price,purchasable,cta";
@@ -190,7 +196,8 @@
     // two identical anonymous 价格待定 buttons.
     var addons = (r.addons_heading_zh
       ? '<div class="addons-heading">' + esc(r.addons_heading_zh) +
-        " · 共" + r.addon_count + "项</div>" : "") +
+        " · 共" + r.addon_count + "项</div>" +
+        '<div class="addons-summary">' + esc(r.addons_summary_zh) + "</div>" : "") +
       r.addons.map(function (x) {
         return '<div class="row" data-addon-sku="' + esc(x.sku) + '"><span>' + esc(x.label_zh) + "</span><span>" +
           esc(x.description_zh) + "</span><span>" + esc(x.note_zh) +

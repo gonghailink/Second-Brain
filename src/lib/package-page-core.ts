@@ -117,6 +117,12 @@ export function planPackagePage(input: PackagePageInput = {}) {
       ? "附加项 · 另外收费（不含在任何档位内）"
       : null,
     addon_count: plan.config_valid ? planTierPricingTable().addons.length : 0,
+    // Count was machine-only; summary makes the section size
+    // visible in the same words the frontend pins. Invalid
+    // config exposes no summary (no fake section).
+    addons_summary_zh: plan.config_valid
+      ? `共${planTierPricingTable().addons.length}项附加项 · 另外收费 · 价格待定`
+      : null,
     addons: plan.config_valid
       ? planTierPricingTable().addons.map((a) => ({
           // Exact shape, no spread: a future pricing-table field

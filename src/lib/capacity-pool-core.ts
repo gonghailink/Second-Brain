@@ -43,6 +43,14 @@ export function meterCapacityPool(input: {
   // ratio in (0,1] drives pool + ops warn state; omitted
   // = 0.8 default. Invalid rejects fail-closed.
   poolWarnRatio?: unknown;
+  // Overage cost rates are settings, never hardcoded
+  // (掌舵人 2026-12-23 数值不要写死): storage cents per
+  // GB-month (default 50 = CF Artifacts US$0.50/GB-mo
+  // verified 2026-12-23) and ops cents per 1,000 over-budget
+  // ops (default 15 = US$0.15/1k). Zero allowed (waived);
+  // invalid rejects fail-closed, never silent default.
+  overageStorageCentsPerGbMonth?: unknown;
+  overageOpsCentsPerThousand?: unknown;
 }) {
   const poolFreeBytesConfigured = input.poolFreeBytes !== undefined;
   if (poolFreeBytesConfigured &&
@@ -74,6 +82,15 @@ export function meterCapacityPool(input: {
   }
   const poolWarnRatio = warnConfigured
     ? (input.poolWarnRatio as number) : POOL_WARN_RATIO;
+  const rate = (v: unknown, dflt: number, reason: string) =>
+    v === undefined ? { value: dflt, configured: false, error: "" }
+    : typeof v === "number" && Number.isInteger(v) && v >= 0
+      ? { value: v, configured: true, error: "" }
+      : { value: dflt, configured: false, error: reason };
+  const storageRateS = rate(input.overageStorageCentsPerGbMonth, 50, "invalid_overage_storage_rate");
+  if (storageRateS.error) return { ok: false as const, reason: storageRateS.error, price: null };
+  const opsRateS = rate(input.overageOpsCentsPerThousand, 15, "invalid_overage_ops_rate");
+  if (opsRateS.error) return { ok: false as const, reason: opsRateS.error, price: null };
   const poolMaxRepos = maxReposS.value;
   const poolFreeOpsPerDay = opsPerDayS.value;
   const poolRepoCapBytes = repoCapS.value;
@@ -765,6 +782,30 @@ export function meterCapacityPool(input: {
     largest_repo_bytes: largestRepo,
     repos_at_cap: reposAtCap,
     paid_coverage_required: overage > 0,
+    // Coverage boolean never said HOW MUCH revenue must cover:
+    // storage overage at the configured GB-month rate + ops
+    // overage today at the configured per-1k rate, monthlyized
+    // ops at today's volume x30 (labelled estimate, not a bill;
+    // price=null, nothing charged). Exact fractional cents.
+    overage_storage_cents_per_gb_month: storageRateS.value,
+    overage_storage_cents_per_gb_month_configured: storageRateS.configured,
+    overage_ops_cents_per_thousand: opsRateS.value,
+    overage_ops_cents_per_thousand_configured: opsRateS.configured,
+    overage_storage_cost_cents_per_month:
+      overage / 1_000_000_000 * storageRateS.value,
+    ops_overage_today: Math.max(ops - poolFreeOpsPerDay, 0),
+    ops_overage_cost_cents_today:
+      Math.max(ops - poolFreeOpsPerDay, 0) / 1000 * opsRateS.value,
+    overage_total_estimated_cents_per_month:
+      overage / 1_000_000_000 * storageRateS.value +
+      Math.max(ops - poolFreeOpsPerDay, 0) / 1000 * opsRateS.value * 30,
+    overage_cost_summary_zh:
+      overage === 0 && ops <= poolFreeOpsPerDay
+        ? "无超额成本 · 免费池内"
+        : "超额成本估算每月约" +
+          (overage / 1_000_000_000 * storageRateS.value +
+            Math.max(ops - poolFreeOpsPerDay, 0) / 1000 * opsRateS.value * 30)
+            .toFixed(1) + "美分 · 需收入覆盖（估算非账单）",
     paid_capacity_burned: false,
     price: null,
     purchasable: false,

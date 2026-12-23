@@ -716,3 +716,39 @@ describe("capacity pool warn buffer least consumed (price=null)", () => {
     expect(n.warn_buffer_least_consumed_share).toBeNull();
   });
 });
+describe("capacity pool overage cost estimate (price=null)", () => {
+  it("paid coverage required but amount invisible; rates configurable", () => {
+    const ok = meterCapacityPool({ repos: [], opsUsedToday: 0 }) as any;
+    expect(ok.overage_storage_cost_cents_per_month).toBe(0);
+    expect(ok.ops_overage_cost_cents_today).toBe(0);
+    expect(ok.overage_total_estimated_cents_per_month).toBe(0);
+    expect(ok.overage_cost_summary_zh).toContain("无超额成本");
+    // 200MB used vs 100MB pool = 100MB overage; ops 2000 vs 1000.
+    const r = meterCapacityPool({
+      repos: Array.from({ length: 6 }, () => ({ tier: "expanded", usedBytes: 32 * MiB }))
+        .concat([{ tier: "expanded", usedBytes: 200_000_000 - 6 * 32 * MiB + 2 * MiB }]),
+      opsUsedToday: 2000,
+    }) as any;
+    expect(r.overage_bytes).toBe(100_000_000 + 2 * MiB);
+    // default 50 cents/GB-mo: 0.1GB -> 5 cents; ops 1000 over x 15c/1k = 15c today.
+    expect(r.overage_storage_cost_cents_per_month).toBeCloseTo((100_000_000 + 2 * MiB) / 1e9 * 50, 9);
+    expect(r.ops_overage_today).toBe(1000);
+    expect(r.ops_overage_cost_cents_today).toBeCloseTo(15, 9);
+    expect(r.overage_total_estimated_cents_per_month).toBeCloseTo((100_000_000 + 2 * MiB) / 1e9 * 50 + 15 * 30, 9);
+    expect(r.overage_cost_summary_zh).toContain("需收入覆盖");
+    // Admin-configured rates drive estimate, not hardcoded.
+    const c = meterCapacityPool({
+      repos: r ? [{ tier: "expanded", usedBytes: 32 * MiB }] : [], opsUsedToday: 0,
+      poolFreeBytes: 32 * MiB - 1_000_000_000 / 1000, poolRepoCapBytes: 64 * MiB,
+      overageStorageCentsPerGbMonth: 100, overageOpsCentsPerThousand: 0,
+    }) as any;
+    expect(c.overage_storage_cents_per_gb_month).toBe(100);
+    expect(c.overage_storage_cents_per_gb_month_configured).toBe(true);
+    expect(c.overage_ops_cents_per_thousand_configured).toBe(true);
+    // Invalid rates reject fail-closed, never silent default.
+    expect(meterCapacityPool({ repos: [], opsUsedToday: 0, overageStorageCentsPerGbMonth: -1 } as any))
+      .toMatchObject({ ok: false, reason: "invalid_overage_storage_rate", price: null });
+    expect(meterCapacityPool({ repos: [], opsUsedToday: 0, overageOpsCentsPerThousand: 1.5 } as any))
+      .toMatchObject({ ok: false, reason: "invalid_overage_ops_rate", price: null });
+  });
+});

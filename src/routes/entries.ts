@@ -225,10 +225,17 @@ export async function handleEntriesRoutes(
     const auth = await requireIdentity(request, env);
     if (auth instanceof Response) return auth;
 
-    let body: { id?: string; permanent?: unknown; confirm?: unknown; nonce?: unknown };
+    let body: { id?: unknown; permanent?: unknown; confirm?: unknown; nonce?: unknown };
     try { body = await request.json(); } catch { return json({ ok: false, error: "Invalid JSON" }, 400); }
-    if (!body.id?.trim()) return json({ ok: false, error: "id is required" }, 400);
-    const id = body.id.trim();
+    // Firewall (registry: expensive-read brake): body typed as
+    // strings but never checked — numeric id crashed `.trim()`
+    // 500, null/array body crashed on field access (capture
+    // writes sealed last batch, these siblings left). Shape/type
+    // first, bad params burn no paid read or brake.
+    if (body === null || typeof body !== "object" || Array.isArray(body)) return json({ ok: false, error: "Invalid JSON" }, 400);
+    if (body.id !== undefined && typeof body.id !== "string") return json({ ok: false, error: "id must be a string" }, 400);
+    if (!(body.id as string | undefined)?.trim()) return json({ ok: false, error: "id is required" }, 400);
+    const id = (body.id as string).trim();
 
     if ("permanent" in body) {
       if (body.permanent !== true) return json({ ok: false, error: "permanent must be true" }, 400);
@@ -305,10 +312,12 @@ export async function handleEntriesRoutes(
     const auth = await requireIdentity(request, env);
     if (auth instanceof Response) return auth;
 
-    let body: { id?: string; nonce?: unknown };
+    let body: { id?: unknown; nonce?: unknown };
     try { body = await request.json(); } catch { return json({ ok: false, error: "Invalid JSON" }, 400); }
-    if (!body.id?.trim()) return json({ ok: false, error: "id is required" }, 400);
-    const id = body.id.trim();
+    if (body === null || typeof body !== "object" || Array.isArray(body)) return json({ ok: false, error: "Invalid JSON" }, 400);
+    if (body.id !== undefined && typeof body.id !== "string") return json({ ok: false, error: "id must be a string" }, 400);
+    if (!(body.id as string | undefined)?.trim()) return json({ ok: false, error: "id is required" }, 400);
+    const id = (body.id as string).trim();
     const nonce = optionalNonce(body);
     if (nonce === null) return json({ ok: false, error: "nonce must be a non-empty string" }, 400);
 
@@ -396,13 +405,16 @@ export async function handleEntriesRoutes(
     const auth = await requireIdentity(request, env);
     if (auth instanceof Response) return auth;
 
-    let body: { id?: string; to_version?: unknown; nonce?: unknown; group?: unknown };
+    let body: { id?: unknown; to_version?: unknown; nonce?: unknown; group?: unknown };
     try { body = await request.json(); } catch { return json({ ok: false, error: "Invalid JSON" }, 400); }
+    if (body === null || typeof body !== "object" || Array.isArray(body)) return json({ ok: false, error: "Invalid JSON" }, 400);
+    if (body.id !== undefined && typeof body.id !== "string") return json({ ok: false, error: "id must be a string" }, 400);
+
     // Reviewer MAJOR (server.ts's MCP undo had the same gap): a body naming both a single id and
     // a group is ambiguous about which write the caller wants; refused before any read.
     if (body.group !== undefined) return json({ ok: false, error: "Pass either id or group (POST /undo/group), not both." }, 400);
-    if (!body.id?.trim()) return json({ ok: false, error: "id is required" }, 400);
-    const id = body.id.trim();
+    if (!(body.id as string | undefined)?.trim()) return json({ ok: false, error: "id is required" }, 400);
+    const id = (body.id as string).trim();
     const nonce = optionalNonce(body);
     if (nonce === null) return json({ ok: false, error: "nonce must be a non-empty string" }, 400);
 
@@ -483,6 +495,8 @@ export async function handleEntriesRoutes(
 
     let body: { group?: unknown; id?: unknown };
     try { body = await request.json(); } catch { return json({ ok: false, error: "Invalid JSON" }, 400); }
+    if (body === null || typeof body !== "object" || Array.isArray(body)) return json({ ok: false, error: "Invalid JSON" }, 400);
+
     if (body.id !== undefined) return json({ ok: false, error: "Pass either id (POST /undo) or group, not both." }, 400);
     if (typeof body.group !== "string" || !body.group.trim()) return json({ ok: false, error: "group is required" }, 400);
     // Charged the UNDO_GROUP_PAGE of five reverts a call can run.
@@ -658,9 +672,11 @@ export async function handleEntriesRoutes(
     const auth = await requireIdentity(request, env);
     if (auth instanceof Response) return auth;
 
-    let body: { id?: string; workspace?: string; team?: unknown };
+    let body: { id?: unknown; workspace?: string; team?: unknown };
     try { body = await request.json(); } catch { return json({ ok: false, error: "Invalid JSON" }, 400); }
-    if (!body.id?.trim()) return json({ ok: false, error: "id is required" }, 400);
+    if (body === null || typeof body !== "object" || Array.isArray(body)) return json({ ok: false, error: "Invalid JSON" }, 400);
+    if (body.id !== undefined && typeof body.id !== "string") return json({ ok: false, error: "id must be a string" }, 400);
+    if (!(body.id as string | undefined)?.trim()) return json({ ok: false, error: "id is required" }, 400);
     if (body.workspace !== undefined && body.workspace !== "personal" && body.workspace !== "company") {
       return json({ ok: false, error: 'workspace must be "personal" or "company"' }, 400);
     }
@@ -668,7 +684,7 @@ export async function handleEntriesRoutes(
     const teamRead = readTeamParam(body.team, auth, target);
     if (teamRead.error) return json({ ok: false, error: teamRead.error }, 400);
 
-    const id = body.id.trim();
+    const id = (body.id as string).trim();
     // Firewall (registry: expensive-read brake): share runs a D1
     // batch plus a Vectorize re-stamp per call and was left when
     // the entry-write faces were braked; same bucket, checked
@@ -701,14 +717,16 @@ export async function handleEntriesRoutes(
     const auth = await requireIdentity(request, env);
     if (auth instanceof Response) return auth;
 
-    let body: { id?: string; status?: string };
+    let body: { id?: unknown; status?: unknown };
     try { body = await request.json(); } catch { return json({ ok: false, error: "Invalid JSON" }, 400); }
-    if (!body.id?.trim()) return json({ ok: false, error: "id is required" }, 400);
-    if (!(STATUS_VALUES as readonly string[]).includes(body.status ?? "")) {
+    if (body === null || typeof body !== "object" || Array.isArray(body)) return json({ ok: false, error: "Invalid JSON" }, 400);
+    if (body.id !== undefined && typeof body.id !== "string") return json({ ok: false, error: "id must be a string" }, 400);
+    if (!(body.id as string | undefined)?.trim()) return json({ ok: false, error: "id is required" }, 400);
+    if (!(STATUS_VALUES as readonly unknown[]).includes(body.status ?? "")) {
       return json({ ok: false, error: `status must be one of: ${STATUS_VALUES.join(", ")}` }, 400);
     }
 
-    const id = body.id.trim();
+    const id = (body.id as string).trim();
     const status = body.status as MemoryStatus;
     // Firewall (registry: expensive-read brake): the target-row
     // read below is paid ahead of the entry-write brake and the

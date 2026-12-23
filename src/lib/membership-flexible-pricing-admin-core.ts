@@ -25,6 +25,7 @@ import {
   validateFlexiblePricingConfig,
   type FlexiblePricingConfig,
 } from "./flexible-pricing-core";
+import { REGION_PRICING_TIERS } from "./region-pricing-core";
 
 export const FLEXIBLE_PRICING_ADMIN_PATH =
   "/cockpit/admin/api/membership/flexible-pricing";
@@ -97,6 +98,32 @@ const TERM_ZH = {
   semiannual: "半年付", annual: "年付",
 } as const;
 
+// Latest-change zh single source, same road as the tier-config
+// backend (audit_count/audit_latest): the face returned only the
+// raw audit chain inside config, so the admin had to parse
+// field keys (region:low) and raw values to see what last
+// changed, and a null new value read as zero/missing instead of
+// 改回待定. Derive from the audit tail itself; no audit is an
+// honest null, never an invented entry.
+function auditLatestZh(config: FlexiblePricingConfig) {
+  const a = config.audit[config.audit.length - 1];
+  const [kind, key] = a.field.split(":");
+  const fieldZh =
+    kind === "tier" ? `${TIER_ZH[key as keyof typeof TIER_ZH] ?? "未知档位"}月价`
+    : kind === "pack" ? `数据包${key}月价`
+    : kind === "term" ? `${TERM_ZH[key.replace(/_months_paid$/, "") as keyof typeof TERM_ZH] ?? "未知时效"}付月数`
+    : kind === "region" ? `${REGION_PRICING_TIERS.find((t) => t.tier === key)?.label_zh ?? "未知地区"}系数`
+    : "未知字段";
+  const valueZh = (v: number | null) =>
+    v === null ? "待定"
+    : kind === "tier" || kind === "pack" ? `${v}美分`
+    : String(v);
+  return {
+    ...a,
+    summary_zh: `最近改动：${fieldZh} ${valueZh(a.old_value)} 改为 ${valueZh(a.new_value)}，理由：${a.reason}`,
+  };
+}
+
 function face(config: FlexiblePricingConfig, source: "default" | "stored") {
   // Pending summary single source: the old summary counted only
   // priced tiers, so "已定价3档" read as ready while quarterly/
@@ -126,6 +153,8 @@ function face(config: FlexiblePricingConfig, source: "default" | "stored") {
     pending_pack_count: pendingPacks.length,
     pending_term_count: pendingTerms.length,
     pending_zh: pendingZh,
+    audit_count: config.audit.length,
+    audit_latest: config.audit.length ? auditLatestZh(config) : null,
     summary_zh: (priced === 0
       ? "四档价格待定"
       : `已定价${priced}档`) +

@@ -36,11 +36,12 @@ describe("package page display, four cards (price=null)", () => {
 
   it("current tier from entitlements, data alone never skips, garbage throws", () => {
     expect((planPackagePage() as any).current_tier).toBe("free");
-    expect((planPackagePage({ iot_connect: true }) as any).current_tier).toBe("medium");
+    expect((planPackagePage({ iot_connect: true }) as any).current_tier).toBe("entry");
+    expect((planPackagePage({ iot_connect: true, storage_expanded: true }) as any).current_tier).toBe("medium");
     expect((planPackagePage({ iot_connect: true, data_interface: true }) as any).current_tier).toBe("advanced");
     expect((planPackagePage({ data_interface: true }) as any).current_tier).toBe("free");
     expect((planPackagePage({ admin: true }) as any).current_tier).toBe("advanced");
-    const r = planPackagePage({ iot_connect: true }) as any;
+    const r = planPackagePage({ iot_connect: true, storage_expanded: true }) as any;
     expect(r.cards.map((c: any) => c.is_current)).toEqual([false, false, true, false]);
     expect(r.cards[2].cta.label_zh).toContain("当前套餐");
     expect(() => planPackagePage({ iot_connect: "yes" as never })).toThrow();

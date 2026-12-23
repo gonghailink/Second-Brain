@@ -17,7 +17,7 @@ describe("cockpit package page recommended below current", () => {
     expect(p.sellable).toBe(0);
   });
   it("medium/advanced users get no 推荐 badge", () => {
-    for (const input of [{ iot_connect: true }, { admin: true }]) {
+    for (const input of [{ iot_connect: true, storage_expanded: true }, { admin: true }]) {
       const p: any = planPackagePage(input);
       expect(p.cards.every((c: any) => c.recommended === false)).toBe(true);
       expect(client.renderPackagePage(p)).not.toContain("推荐");

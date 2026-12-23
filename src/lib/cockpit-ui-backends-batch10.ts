@@ -1337,10 +1337,16 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         const { config } = await resolveTierConfig(env.DB);
         const cfg = config as TierConfig;
         if (session.role === "admin") return planPackagePage({ admin: true, config: cfg });
-        const v = await membershipCanUseMany(env, session, ["iot_connect", "data_interface"]);
+        const v = await membershipCanUseMany(env, session, [
+          "iot_connect",
+          "data_interface",
+          "storage_expanded",
+        ]);
         return planPackagePage({
           iot_connect: v["iot_connect"]?.allowed === true,
           data_interface: v["data_interface"]?.allowed === true,
+          // Entry also has iot_connect; 1G expansion marks medium.
+          storage_expanded: v["storage_expanded"]?.allowed === true,
           config: cfg,
         });
       },

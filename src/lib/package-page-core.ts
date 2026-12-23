@@ -46,21 +46,29 @@ export interface PackagePageInput {
   admin?: boolean;
   iot_connect?: boolean;
   data_interface?: boolean;
+  /** 1G expansion switch: distinguishes medium from entry. */
+  storage_expanded?: boolean;
   /** Undefined = defaults; null = corrupt stored config (fail closed). */
   config?: TierConfig | null;
 }
 
 export function planPackagePage(input: PackagePageInput = {}) {
-  for (const k of ["admin", "iot_connect", "data_interface"] as const) {
+  for (const k of ["admin", "iot_connect", "data_interface", "storage_expanded"] as const) {
     if (input[k] !== undefined && typeof input[k] !== "boolean")
       throw new Error(`bad_entitlement:${k}`);
   }
+  // Entry includes iot_connect (2 devices) too: iot alone is
+  // entry, never medium — medium adds the 1G storage expansion
+  // (and group chat). Deriving medium from iot alone showed an
+  // entry user the medium card as 当前套餐, entry never current.
   const current_tier: "free" | "entry" | "medium" | "advanced" =
     input.admin === true || (input.iot_connect === true && input.data_interface === true)
       ? "advanced"
-      : input.iot_connect === true
+      : input.iot_connect === true && input.storage_expanded === true
         ? "medium"
-        : "free";
+        : input.iot_connect === true
+          ? "entry"
+          : "free";
   const config = (input.config === undefined
     ? defaultTierConfig()
     : input.config) as TierConfig;

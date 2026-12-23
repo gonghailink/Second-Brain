@@ -191,6 +191,14 @@ export function planPackagePage(input: PackagePageInput = {}) {
     state: (plan.config_valid ? "price_pending" : "config_invalid") as
       | "price_pending"
       | "config_invalid",
+    // State was machine-only: the summary named config
+    // numerics but never the sale state in words, so
+    // "not yet on sale" lived only in disabled buttons.
+    // Name it single source; both states are honestly
+    // not-on-sale until 掌舵人 opens payment (price=null).
+    state_zh: plan.config_valid
+      ? "套餐状态：价格待定，尚未开售"
+      : "套餐状态：数值配置无效，尚未开售",
     config_invalid_reason: verdict.ok ? null : verdict.reason,
     config_invalid_reason_zh: verdict.ok ? null : tierConfigInvalidReasonZh(verdict.reason),
     summary_zh: plan.config_valid

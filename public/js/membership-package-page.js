@@ -56,7 +56,7 @@
   // discount on the envelope or a card, cta/checklist/band/
   // annual extras must fail closed, never ride beside
   // price=null. Numeric values stay unpinned (改数值不发版).
-  var TOP_KEYS = "ok,state,config_invalid_reason,config_invalid_reason_zh,summary_zh,current_tier,current_tier_zh,recommended_tier,recommended_tier_zh,cards,annual,billing_terms,billing_terms_zh,addons_heading_zh,addon_count,addons_summary_zh,addons,config_version,config_version_zh,config_valid,price,purchasable,sellable";
+  var TOP_KEYS = "ok,state,state_zh,config_invalid_reason,config_invalid_reason_zh,summary_zh,current_tier,current_tier_zh,recommended_tier,recommended_tier_zh,cards,annual,billing_terms,billing_terms_zh,addons_heading_zh,addon_count,addons_summary_zh,addons,config_version,config_version_zh,config_valid,price,purchasable,sellable";
   var CARD_KEYS = "tier,label_zh,audience_zh,audience_line_zh,capacity_label,storage_quota_bytes,iot_device_quota,group_quota,data_source_quota,data_mode,data_line_zh,quota_line_zh,candidate_anchor_band_usd_monthly,anchor_line_zh,anchor_is_final_price,checklist,recommended,is_current,relation_zh,cta,price,purchasable";
   function validatePackagePage(r) {
     if (!r || Object.keys(r).join(",") !== TOP_KEYS ||
@@ -105,6 +105,12 @@
       ? "数值配置版本" + r.config_version : null)) bad();
     if (r.config_valid === false && r.state !== "config_invalid") bad();
     if (r.config_valid === true && r.state !== "price_pending") bad();
+    // State line mirrors the backend single source exact
+    // against state: both states are honestly not-on-sale
+    // (price=null) — a tampered 已开售 line fails closed.
+    if (r.state_zh !== (r.config_valid
+      ? "套餐状态：价格待定，尚未开售"
+      : "套餐状态：数值配置无效，尚未开售")) bad();
     if (r.config_valid === false &&
         (!Object.prototype.hasOwnProperty.call(INVALID_REASON_ZH, r.config_invalid_reason) ||
          r.config_invalid_reason_zh !== INVALID_REASON_ZH[r.config_invalid_reason])) bad();
@@ -307,6 +313,7 @@
       }).join("");
     return '<div class="package-page" data-screenshot="membership-package-page" data-screenshot-ready="true"><h3>套餐</h3><div>' + esc(r.summary_zh) +
       (r.config_valid === false ? "（" + esc(r.config_invalid_reason_zh) + "）" : "") + "</div>" +
+      '<div class="package-state">' + esc(r.state_zh) + "</div>" +
       '<div class="current-tier">' + esc(r.current_tier_zh) + "</div>" +
       (r.recommended_tier_zh ? '<div class="recommended-tier">' + esc(r.recommended_tier_zh) + "</div>" : "") +
       (r.config_version_zh ? '<div class="config-version">' + esc(r.config_version_zh) + "</div>" : "") +

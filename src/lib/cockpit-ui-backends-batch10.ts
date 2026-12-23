@@ -52,6 +52,7 @@ import { planCockpitBodyBackdrop } from "./cockpit-body-backdrop-core";
 import { planCockpitHoloButton } from "./cockpit-holo-button-core";
 import { planCockpitBodyFrame } from "./cockpit-body-frame-core";
 import { planCockpitBodyStarmap } from "./cockpit-body-starmap-core";
+import { planCockpitBodyLightup } from "./cockpit-body-lightup-core";
 import { planCockpitLuxuryTypography } from "./cockpit-luxury-typography-core";
 import { planKnowledgeStarmapFace } from "./cockpit-knowledge-starmap-core";
 import { planCockpitMotionLight } from "./cockpit-motion-light-core";
@@ -1871,6 +1872,19 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
           density: (str(args[0], 16) || "luxury") as never,
           motion: args[1] as never,
           reducedMotion: args[2] as never,
+        });
+      },
+
+      // Body lightup layer 4 （点亮时刻入本体）: switch-on /
+      // tier-upgrade glow ceremony in the control room.
+      // price=null.
+      cockpit_body_lightup: async (...args: unknown[]) => {
+        ctxOf(args);
+        return planCockpitBodyLightup({
+          density: (str(args[0], 16) || "luxury") as never,
+          kind: (str(args[1], 16) || "switch_on") as never,
+          motion: args[2] as never,
+          reducedMotion: args[3] as never,
         });
       },
 

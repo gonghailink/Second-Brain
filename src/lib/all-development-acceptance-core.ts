@@ -224,6 +224,35 @@ function allocationBucketsDirectOnly() {
       books.length > 0 ? Math.round((statusReciprocalKeys.length / books.length) * 1e4) / 1e4 : null,
     status_no_deferred_share:
       books.length > 0 ? Math.round((statusNoDeferredKeys.length / books.length) * 1e4) / 1e4 : null,
+    // Shares alone hide their sum, which status dominates, and by how
+    // much: 67% vs 33% is a 33pp margin, not just two loose shares.
+    status_share_sum:
+      books.length > 0
+        ? Math.round(
+            (Math.round((statusReciprocalKeys.length / books.length) * 1e4) / 1e4 +
+              Math.round((statusNoDeferredKeys.length / books.length) * 1e4) / 1e4) *
+              1e4,
+          ) / 1e4
+        : null,
+    status_dominant:
+      statusReciprocalKeys.length === statusNoDeferredKeys.length
+        ? "tie"
+        : statusReciprocalKeys.length > statusNoDeferredKeys.length
+          ? "reciprocal"
+          : "no_deferred",
+    status_dominant_share:
+      books.length > 0
+        ? Math.round((Math.max(statusReciprocalKeys.length, statusNoDeferredKeys.length) / books.length) * 1e4) / 1e4
+        : null,
+    status_share_margin:
+      books.length > 0
+        ? Math.round(
+            Math.abs(
+              Math.round((statusNoDeferredKeys.length / books.length) * 1e4) / 1e4 -
+                Math.round((statusReciprocalKeys.length / books.length) * 1e4) / 1e4,
+            ) * 1e4,
+          ) / 1e4
+        : null,
     agrees_with_counts:
       statusReciprocalKeys.length === books.filter((b: any) => b.deferred_reserved_units > 0).length &&
       statusNoDeferredKeys.length === books.filter((b: any) => b.deferred_reserved_units === 0).length &&
@@ -247,6 +276,21 @@ function allocationBucketsDirectOnly() {
         deferredReciprocalStatusAgreement.status_reciprocal_share +
           deferredReciprocalStatusAgreement.status_no_deferred_share -
           1,
+      ) < 2e-4 &&
+      deferredReciprocalStatusAgreement.status_share_sum !== null &&
+      Math.abs(deferredReciprocalStatusAgreement.status_share_sum - 1) < 2e-4 &&
+      deferredReciprocalStatusAgreement.status_dominant_share ===
+        Math.max(
+          deferredReciprocalStatusAgreement.status_reciprocal_share,
+          deferredReciprocalStatusAgreement.status_no_deferred_share,
+        ) &&
+      deferredReciprocalStatusAgreement.status_share_margin !== null &&
+      Math.abs(
+        deferredReciprocalStatusAgreement.status_share_margin -
+          Math.abs(
+            deferredReciprocalStatusAgreement.status_no_deferred_share -
+              deferredReciprocalStatusAgreement.status_reciprocal_share,
+          ),
       ) < 2e-4,
     summary: {
       agent_channel_share_of_recognized: 0,

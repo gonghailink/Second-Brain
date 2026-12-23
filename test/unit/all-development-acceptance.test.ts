@@ -408,7 +408,12 @@ describe("all development acceptance 全部开发验收 (price=null)", () => {
     expect(()=>client.validateAllDevelopmentAcceptance(statusMissing)).toThrow();
     // per-book status vs summary counts/named: derived separately, no agreement proof
     // agreement counts alone hide the total and each status share of books
-    expect(r.direct_only_summary.deferred_reciprocal_status_agreement).toEqual({status_reciprocal_books:1,status_no_deferred_books:2,status_total_books:3,status_reciprocal_share:0.3333,status_no_deferred_share:0.6667,agrees_with_counts:true,agrees_with_named:true});
+    expect(r.direct_only_summary.deferred_reciprocal_status_agreement).toEqual({status_reciprocal_books:1,status_no_deferred_books:2,status_total_books:3,status_reciprocal_share:0.3333,status_no_deferred_share:0.6667,status_share_sum:1,status_dominant:"no_deferred",status_dominant_share:0.6667,status_share_margin:0.3334,agrees_with_counts:true,agrees_with_named:true});
+    expect(rendered).toContain("状态占比和100%");
+    expect(rendered).toContain("主导状态无递延占67%");
+    expect(rendered).toContain("状态占比差33%");
+    const agreeDominantLie={...r,direct_only_summary:{...r.direct_only_summary,deferred_reciprocal_status_agreement:{...r.direct_only_summary.deferred_reciprocal_status_agreement,status_dominant:"reciprocal",status_dominant_share:0.3333,status_share_margin:0}}};
+    expect(()=>client.validateAllDevelopmentAcceptance(agreeDominantLie)).toThrow();
     expect(rendered).toContain("逐账状态与汇总一致");
     expect(rendered).toContain("状态互为倒数1账");
     expect(rendered).toContain("状态无递延2账");

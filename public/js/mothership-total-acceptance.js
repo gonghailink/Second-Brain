@@ -9,15 +9,15 @@
     if(!r||r.ok!==true||r.total_pass!==true||r.aligned!==true||r.price!==null||r.purchasable!==false||r.deployed!==false)throw new Error("bad_mothership_total_acceptance_response");
     if(r.can_deploy!==false||r.can_open_income!==false||r.sellable!==0||r.transactions!==0)throw new Error("bad_mothership_total_acceptance_response");
     if(JSON.stringify(r.pending)!==JSON.stringify(["deployment","final_price","payment_opening","call_opening"]))throw new Error("bad_mothership_total_acceptance_response");
-    if(!Array.isArray(r.faces)||r.faces.length!==4||r.pending_count!==4)throw new Error("bad_mothership_total_acceptance_response");
+    if(!Array.isArray(r.faces)||r.faces.length!==5||r.pending_count!==4)throw new Error("bad_mothership_total_acceptance_response");
     if(!Array.isArray(r.blockers)||r.blockers.length<1)throw new Error("bad_mothership_total_acceptance_response");
-    if(!Array.isArray(r.checks)||r.checks.length<9||r.checks.some(function(c){return !c||c.pass!==true;}))throw new Error("bad_mothership_total_acceptance_response");
+    if(!Array.isArray(r.checks)||r.checks.length<10||r.checks.some(function(c){return !c||c.pass!==true;}))throw new Error("bad_mothership_total_acceptance_response");
     return r;
   }
   function renderMothershipTotalAcceptance(r){
     validateMothershipTotalAcceptance(r);
     var rows=r.checks.map(function(c){return "<li>"+esc(c.name)+" · 过</li>";}).join("");
-    return '<div class="mothership-total-acceptance"><h3>母舰验收总核</h3><p>记录 '+esc(r.record_date)+' · 四面真跑全过 · 待掌舵人 '+esc(r.pending_count)+' 件（部署/定价/付费/通话）· 全部开发完再部署, 未部署, 价格待定</p><ul>'+rows+"</ul></div>";
+    return '<div class="mothership-total-acceptance"><h3>母舰验收总核</h3><p>记录 '+esc(r.record_date)+' · 五面真跑全过 · 待掌舵人 '+esc(r.pending_count)+' 件（部署/定价/付费/通话）· 全部开发完再部署, 未部署, 价格待定</p><ul>'+rows+"</ul></div>";
   }
   async function callMothershipTotalAcceptance(fetchFn){
     var res=await fetchFn("/cockpit/api/call",{

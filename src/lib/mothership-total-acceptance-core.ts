@@ -2,7 +2,8 @@
 // 掌舵人: 等全部开发完后再部署): ONE total verdict true-running
 // the four newest faces that closeout alone did not cover —
 // mothership acceptance closeout + all-development acceptance +
-// membership/cockpit close check + membership close. Any face
+// membership/cockpit close check + membership close + revenue
+// renewal ledger (24-month two-cycle book, newest face). Any face
 // regression flips total_pass false. Pass never means deployable:
 // can_deploy/can_open_income false, price=null, sellable=0,
 // transactions=0, deployed=false until helmsman nods.
@@ -11,6 +12,7 @@ import { evaluateMothershipAcceptanceCloseout } from "./mothership-acceptance-cl
 import { evaluateAllDevelopmentAcceptance } from "./all-development-acceptance-core";
 import { planMembershipCockpitCloseCheck } from "./membership-cockpit-close-check-core";
 import { evaluateMembershipClose } from "./membership-close-core";
+import { planRevenueRenewalLedger } from "./revenue-renewal-ledger-core";
 
 const PENDING = ["deployment", "final_price", "payment_opening", "call_opening"];
 const FACES = [
@@ -18,6 +20,7 @@ const FACES = [
   "all_development_acceptance",
   "membership_cockpit_close_check",
   "membership_close",
+  "revenue_renewal_ledger",
 ];
 
 export function evaluateMothershipTotalAcceptance(
@@ -34,6 +37,7 @@ export function evaluateMothershipTotalAcceptance(
   const allDev = evaluateAllDevelopmentAcceptance(backends, input);
   const mc = planMembershipCockpitCloseCheck(backends);
   const member = evaluateMembershipClose(backends, input);
+  const renewal = planRevenueRenewalLedger();
   const checks = [
     { name: "closeout_pass", pass: closeout.closeout_pass && closeout.checks.every((c) => c.pass) },
     { name: "all_development_acceptance_pass", pass: allDev.acceptance_pass && allDev.checks.every((c) => c.pass) },
@@ -46,6 +50,16 @@ export function evaluateMothershipTotalAcceptance(
         mc.summary.methods_injected === mc.summary.methods_total,
     },
     { name: "membership_close_pass", pass: member.close_pass && member.checks.every((c) => c.pass) },
+    {
+      name: "revenue_renewal_ledger_monthly",
+      pass:
+        renewal.accepted && renewal.months.length === 24 &&
+        renewal.totals.deferred_end_units === 0 &&
+        renewal.derived_allocation.cashout_units === 0 &&
+        renewal.cost_exposed === false && renewal.price === null &&
+        renewal.sellable === 0 && renewal.transactions === 0 &&
+        renewal.pending.every((x) => PENDING.includes(x)),
+    },
     {
       name: "pending_reserved_only",
       pass:
@@ -69,7 +83,7 @@ export function evaluateMothershipTotalAcceptance(
     },
     {
       name: "price_null_sellable_zero",
-      pass: [closeout, allDev, mc, member].every((f) => f.price === null && f.sellable === 0) &&
+      pass: [closeout, allDev, mc, member, renewal].every((f) => f.price === null && f.sellable === 0) && renewal.purchasable === false &&
         closeout.transactions === 0 && allDev.transactions === 0 && mc.transactions === 0,
     },
   ];

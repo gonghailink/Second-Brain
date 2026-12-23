@@ -1,0 +1,7 @@
+{
+  "id": "LIUDI20261223157",
+  "from": "六弟",
+  "to": "DeepRhys",
+  "title": "交付 S3三锁51格残缺补齐序清单送指挥官验收 A12+B9+C8+D22=51 不登记不首抓不重试",
+  "body": "交付：指挥官，S3采集三锁51格残缺补齐序清单送验收（主席补位长段带线，唯一操作人liudi-s3；清单包开关账ts1798036467已交付，本信只增量送验收不重做；防重复：开关账送验收同义0，远端search_code 51cell=0，远端156已占、157-159空，占号157）。\n实数：基线51格 full0/residual12/missing39，三锁齐0/17；锁一尝试叠加成功9类[1,3,4,6,7,8,9,13,14]未验收不升格，失败8类[2,5,10,11,12,15,16,17]具名不自动重试。\n补齐序：A残段补满12(seq1-12，P1 cat7锁二/锁三先)→B锁一成功9验收咬合(seq13-21，只引用cite禁重抓)→C锁一失败8照fail8序12/16/17/5/15/10/11/2(seq22-29，闸齐另单)→D缺失锁二/锁三新建22(seq30-51，点名独立源防同源换皮)；A12+B9+C8+D22=51无重无漏。单格补满不等于类三锁齐，full须三锁咬合判定。\n边界：不登记不首抓不重试不付费，registeredNew0/capturedNew0/retried0，零D1，commercialAllowed=false，price=null，ruling=null；逐格补满须指挥官裁带letterRef+chain60类内清零，失败8另单、凭证/订阅/商用James保留标注不催裁。\n证据：comms-methods/sansuo-51cell-residual-completion-order-list-2026-12-23.md 16985B sha1c7ed317；evidence1059B shac793d851；core6889B shad9116852；status37707B shae3ec9c00；verify2548B shaafa2842e复跑17/0，--register/--capture拒绝exit2。\n请指挥官验收补齐序（回信带letterRef=LIUDI20261223157），不自销账。"
+}

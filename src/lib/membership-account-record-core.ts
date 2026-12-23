@@ -285,6 +285,7 @@ export function queryAccountRecord(
   input: {
     accountId: unknown; viewerId: unknown; viewerIsAdmin?: unknown;
     now?: unknown; reminderDays?: unknown; graceDays?: unknown;
+    quotas?: unknown;
   },
 ) {
   if (typeof input.accountId !== "string" || !input.accountId)
@@ -306,6 +307,37 @@ export function queryAccountRecord(
   const nowMs = input.now === undefined ? null : strictIsoMs(input.now);
   if (input.now !== undefined && nowMs === null)
     return { ok: false as const, reason: "bad_time" };
+  // Tier quotas are admin-configurable, never hardcoded here:
+  // caller passes the persisted tier-config values (partial
+  // per-tier overrides merged over defaults). Bad shape or a
+  // broken superset ladder fails closed — never silently
+  // fall back to defaults and hand out wrong quotas.
+  const QUOTA_FIELDS = ["storage_quota_bytes", "iot_device_quota",
+    "group_quota"] as const;
+  const quotas: Record<PackageFourTierName,
+    Record<(typeof QUOTA_FIELDS)[number], number>> =
+    Object.fromEntries(TIERS.map((t) =>
+      [t, { ...PACKAGE_FOUR_TIER_QUOTAS[t] }])) as never;
+  if (input.quotas !== undefined) {
+    const bad = { ok: false as const, reason: "invalid_quota_config" };
+    if (typeof input.quotas !== "object" || input.quotas === null ||
+        Array.isArray(input.quotas)) return bad;
+    for (const [tierName, override] of Object.entries(input.quotas)) {
+      if (!isTier(tierName) || typeof override !== "object" ||
+          override === null || Array.isArray(override)) return bad;
+      for (const [field, value] of Object.entries(override)) {
+        if (!(QUOTA_FIELDS as readonly string[]).includes(field) ||
+            typeof value !== "number" || !Number.isSafeInteger(value) ||
+            value < 0) return bad;
+        quotas[tierName][field as (typeof QUOTA_FIELDS)[number]] = value;
+      }
+    }
+    for (const field of QUOTA_FIELDS)
+      for (let i = 1; i < TIERS.length; i++)
+        if (quotas[TIERS[i]][field] < quotas[TIERS[i - 1]][field])
+          return bad;
+  }
+  const quotaSource = input.quotas === undefined ? "default" : "configured";
   const integrity = verifyAccountLedger(ledger, input.accountId);
   if (!integrity.ok) return { ok: false as const, reason: "ledger_broken" };
   const events = ledger.filter((e) => e.account_id === input.accountId);
@@ -320,7 +352,7 @@ export function queryAccountRecord(
     if (e.kind === "data_pack" && e.detail_zh) dataPacks.push(e.detail_zh);
     if (e.kind === "expire") { tier = "free"; expiresAt = null; }
   }
-  const quota = PACKAGE_FOUR_TIER_QUOTAS[tier];
+  const quota = quotas[tier];
   // Paid term (付费时效) derived in-core: expires_at alone left
   // a past-expiry account reading as a live paid tier until an
   // expire row landed. With a caller clock the state is
@@ -347,7 +379,7 @@ export function queryAccountRecord(
   // never recompute (and drift on) the reminder instant.
   const effectiveTier =
     (paidState === "expired" ? "free" : tier) as PackageFourTierName;
-  const effectiveQuota = PACKAGE_FOUR_TIER_QUOTAS[effectiveTier];
+  const effectiveQuota = quotas[effectiveTier];
   const reminderMs = expiresMs === null ? null
     : expiresMs - reminderDays * DAY;
   const paidTerm = {
@@ -392,6 +424,7 @@ export function queryAccountRecord(
       effective_storage_quota_bytes: paidTerm.effective_storage_quota_bytes,
       effective_iot_device_quota: paidTerm.effective_iot_device_quota,
       effective_group_quota: paidTerm.effective_group_quota,
+      quota_source: quotaSource,
       data_packs: dataPacks,
       expires_at: expiresAt,
       paid_term: paidTerm,

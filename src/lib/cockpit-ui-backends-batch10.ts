@@ -49,6 +49,7 @@ import { planGenerousDecentCopyAudit } from "./generous-decent-copy-audit-core";
 import { planCopyFinalAudit } from "./copy-final-audit-core";
 import { planDeployRollbackCheck } from "./deploy-rollback-core";
 import { planDeployProbeCheck } from "./deploy-probe-core";
+import { planDeployAcceptanceCheck } from "./deploy-acceptance-core";
 
 type Ctx = { session: CockpitSession };
 function ctxOf(args: unknown[]): Ctx {
@@ -1114,6 +1115,14 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
       deploy_probe_check: async (...args: unknown[]) => {
         ctxOf(args);
         return planDeployProbeCheck();
+      },
+
+      // Deploy acceptance check (部署验收核查, 2026-12-23):
+      // aggregate order/checklist/rollback/probe verdict,
+      // cross-face lies throw. Read-only, no deploy, price=null.
+      deploy_acceptance_check: async (...args: unknown[]) => {
+        ctxOf(args);
+        return planDeployAcceptanceCheck();
       },
 
       // Generous decent copy audit (大方体面文案核查,

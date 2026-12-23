@@ -56,6 +56,7 @@ import { planUpgradeProration } from "./membership-upgrade-proration-core";
 import { buildFiveFaceOverview } from "./five-face-overview-core";
 import { buildTaskCenter, TASK_CENTER_FEATURE, type TaskOrder } from "./task-center-core";
 import { planSkillCenterFace } from "./membership-skill-center-face-core";
+import { planDocTemplateLibraryFace, planDocTemplateApply } from "./membership-doc-template-library-core";
 import { appendAccountRecordEvent, recordMembershipCancel, recordPaidTierGrant, recordRefundDowngrade, recordScheduledDowngrade } from "./membership-account-record-store";
 import { decideMembershipCancel } from "./membership-cancel-core";
 import { planPackageDetails } from "./package-details-core";
@@ -1532,6 +1533,28 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
             price: null,
           });
         return { ok: true, skill_key: key, price: null, purchasable: false };
+      },
+
+      // Document template library face (文档模板库):
+      // common templates by category, one-click apply,
+      // membership tier decides locks. price=null.
+      doc_template_library: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        return planDocTemplateLibraryFace(
+          db, session, str(args[0], 128) || undefined);
+      },
+      doc_template_apply: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const key = str(args[0], 64);
+        if (!key) return { ok: false, reason: "unknown_template", price: null };
+        const applied: any = await planDocTemplateApply(db as never, session, key);
+        if (!applied.ok) return applied;
+        await writeEvent(session.userId, session.userId, "",
+          "doc_template_applied", {
+            template_key: applied.template_key, kind: applied.kind,
+            category: applied.category, price: null,
+          });
+        return applied;
       },
 
       // Five-face overview navigation (AI创作中心五面总览):

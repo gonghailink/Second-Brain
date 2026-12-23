@@ -1,0 +1,93 @@
+import { describe, expect, it } from "vitest";
+import {
+  adminSetTierValue,
+  defaultTierConfig,
+  effectiveTierValues,
+  planPackageFourTierWithConfig,
+  validateTierConfig,
+} from "../../src/lib/membership-tier-config-core";
+
+const set = (cfg: any, field: string, value: number | null, extra: any = {}) =>
+  adminSetTierValue(cfg, {
+    actor_is_admin: true, actor: "owner", field, value,
+    at: "2026-12-23T16:30:00+08:00", reason: "掌舵人令数值可设置", ...extra,
+  });
+
+describe("membership tier numeric config (all values admin-settable)", () => {
+  it("defaults are the current four tiers, price=null, sellable=0", () => {
+    const c = defaultTierConfig();
+    expect(c.tiers.free).toMatchObject({ iot_device_quota: 0, group_quota: 0, data_source_quota: 0, monthly_cents: 0 });
+    expect(c.tiers.entry.storage_quota_bytes).toBe(300 * 1024 * 1024);
+    expect(c.tiers.entry).toMatchObject({ iot_device_quota: 2, data_source_quota: 1, monthly_cents: null });
+    expect(c.tiers.medium).toMatchObject({ iot_device_quota: 5, group_quota: 1, monthly_cents: null });
+    expect(c.tiers.advanced).toMatchObject({ iot_device_quota: 100, group_quota: 10, data_source_quota: null, monthly_cents: null });
+    expect(c.sellable).toBe(0);
+    expect(validateTierConfig(c).ok).toBe(true);
+    const plan = planPackageFourTierWithConfig(c) as any;
+    expect(plan.price).toBeNull();
+    expect(plan.tiers[2].iot_device_quota).toBe(5);
+  });
+
+  it("admin can set capacity/devices/groups/sources/price, audited", () => {
+    let c: any = defaultTierConfig();
+    for (const [f, v] of [
+      ["medium:iot_device_quota", 8],
+      ["medium:storage_quota_bytes", 2 * 1024 * 1024 * 1024],
+      ["entry:data_source_quota", 2],
+      ["advanced:group_quota", 20],
+      ["medium:monthly_cents", 2500],
+    ] as const) {
+      const r = set(c, f, v);
+      expect(r.ok, f).toBe(true);
+      if (r.ok) c = r.config;
+    }
+    expect(c.version).toBe(5);
+    expect(c.audit).toHaveLength(5);
+    expect(c.audit[0]).toMatchObject({ field: "medium:iot_device_quota", old_value: 5, new_value: 8, actor: "owner" });
+    expect(validateTierConfig(c).ok).toBe(true);
+    const plan = planPackageFourTierWithConfig(c) as any;
+    expect(plan.tiers[2].iot_device_quota).toBe(8);
+    expect(plan.tiers[2].price_cents).toBe(2500);
+    expect(plan.price).toBeNull(); // other paid tiers unset
+    expect(plan.purchasable).toBe(false);
+  });
+
+  it("non-admin, unknown field, invalid value, free price, superset break all refused", () => {
+    const c = defaultTierConfig();
+    expect(set(c, "medium:iot_device_quota", 8, { actor_is_admin: false }).ok).toBe(false);
+    expect(set(c, "medium:nope", 8).ok).toBe(false);
+    expect(set(c, "medium:iot_device_quota", -1).ok).toBe(false);
+    expect(set(c, "medium:iot_device_quota", 2.5).ok).toBe(false);
+    expect(set(c, "free:monthly_cents", 100).ok).toBe(false);
+    // medium devices below entry (2) breaks superset monotonicity
+    expect(set(c, "medium:iot_device_quota", 1).ok).toBe(false);
+    // entry storage above medium breaks monotonicity
+    expect(set(c, "entry:storage_quota_bytes", 5 * 1024 * 1024 * 1024).ok).toBe(false);
+    expect(set(c, "medium:iot_device_quota", 8, { reason: "" }).ok).toBe(false);
+  });
+
+  it("tampered config fails validation (audit replay)", () => {
+    const r = set(defaultTierConfig(), "medium:iot_device_quota", 8);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    const tampered = JSON.parse(JSON.stringify(r.config));
+    tampered.tiers.medium.iot_device_quota = 999;
+    expect(validateTierConfig(tampered).ok).toBe(false);
+  });
+
+  it("old users never shrink: grandfathered values win, price locked low", () => {
+    const before = defaultTierConfig().tiers.medium;
+    const r = set(defaultTierConfig(), "medium:iot_device_quota", 3);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    const eff = effectiveTierValues(r.config, "medium", { ...before, monthly_cents: 2000 });
+    expect(eff.iot_device_quota).toBe(5); // not shrunk to 3
+    expect(eff.storage_quota_bytes).toBe(before.storage_quota_bytes);
+    const r2 = set(r.config, "medium:monthly_cents", 3000);
+    expect(r2.ok).toBe(true);
+    if (!r2.ok) return;
+    expect(effectiveTierValues(r2.config, "medium", { ...before, monthly_cents: 2000 }).monthly_cents).toBe(2000);
+    // new users get current config
+    expect(effectiveTierValues(r2.config, "medium", null).iot_device_quota).toBe(3);
+  });
+});

@@ -1,0 +1,258 @@
+// Tier numeric values are admin-settable, never hardcoded
+// (掌舵人 2026-12-23 16:29: 所有数值都不是写死，比如中档5台
+// 设备，我们是可以设置的). Capacity / IoT devices / groups /
+// data-source quota / price for all four tiers live in this
+// config; defaults are the current four tiers (free 4M, entry
+// 300M/1 source/2 devices, medium 1G/5 devices/1 group,
+// advanced 10G/100 devices/10 groups/all data). Every change
+// is audited (who/when/old/new/reason) and bumps version;
+// superset monotonicity (higher tier >= lower tier on every
+// numeric) is enforced fail-closed. Old users never shrink:
+// grandfathered snapshot values win over a lowered config, and
+// their price stays at the lower locked value. price=null
+// until every paid tier is priced; setting values alone never
+// opens payment (purchasable=false, sellable=0, reserved).
+import {
+  PACKAGE_FOUR_TIER_QUOTAS,
+  planPackageFourTier,
+  type PackageFourTierName,
+} from "./package-four-tier-core";
+
+export interface TierValues {
+  storage_quota_bytes: number;
+  iot_device_quota: number;
+  group_quota: number;
+  // null = unlimited / all categories (selective single-buy).
+  data_source_quota: number | null;
+  // null = price not set yet.
+  monthly_cents: number | null;
+}
+
+export interface TierConfigAuditEntry {
+  seq: number;
+  actor: string;
+  field: string;
+  old_value: number | null;
+  new_value: number | null;
+  at: string;
+  reason: string;
+}
+
+export interface TierConfig {
+  version: number;
+  tiers: Record<PackageFourTierName, TierValues>;
+  audit: TierConfigAuditEntry[];
+  sellable: 0;
+}
+
+const TIER_ORDER: PackageFourTierName[] = ["free", "entry", "medium", "advanced"];
+const FIELDS = [
+  "storage_quota_bytes",
+  "iot_device_quota",
+  "group_quota",
+  "data_source_quota",
+  "monthly_cents",
+] as const;
+type TierField = (typeof FIELDS)[number];
+
+export function defaultTierConfig(): TierConfig {
+  const q = PACKAGE_FOUR_TIER_QUOTAS;
+  return {
+    version: 0,
+    tiers: {
+      free: { ...q.free, data_source_quota: 0, monthly_cents: 0 },
+      entry: { ...q.entry, data_source_quota: 1, monthly_cents: null },
+      medium: { ...q.medium, data_source_quota: null, monthly_cents: null },
+      advanced: { ...q.advanced, data_source_quota: null, monthly_cents: null },
+    },
+    audit: [],
+    sellable: 0,
+  };
+}
+
+function valueValid(tier: string, field: TierField, v: number | null): boolean {
+  if (field === "monthly_cents") {
+    if (tier === "free") return v === 0;
+    return v === null || (Number.isInteger(v) && v > 0);
+  }
+  if (field === "data_source_quota") {
+    return v === null || (Number.isInteger(v) && v >= 0);
+  }
+  if (field === "storage_quota_bytes") return Number.isInteger(v) && (v as number) > 0;
+  return Number.isInteger(v) && (v as number) >= 0;
+}
+
+// Superset monotonicity: every numeric non-decreasing up the
+// tiers (null data-source quota = unlimited = infinity; unset
+// price skips comparison until both sides are priced).
+function monotonic(tiers: Record<PackageFourTierName, TierValues>): boolean {
+  for (const field of FIELDS) {
+    for (let i = 1; i < TIER_ORDER.length; i++) {
+      const lo = tiers[TIER_ORDER[i - 1]][field];
+      const hi = tiers[TIER_ORDER[i]][field];
+      if (field === "monthly_cents") {
+        if (lo !== null && hi !== null && hi < lo) return false;
+      } else {
+        const loN = lo === null ? Infinity : lo;
+        const hiN = hi === null ? Infinity : hi;
+        if (hiN < loN) return false;
+      }
+    }
+  }
+  return true;
+}
+
+export function validateTierConfig(
+  config: TierConfig,
+): { ok: true } | { ok: false; reason: string } {
+  const bad = (reason: string) => ({ ok: false as const, reason });
+  if (!config || typeof config !== "object") return bad("config_missing");
+  if (config.sellable !== 0) return bad("sellable_not_zero");
+  if (!Array.isArray(config.audit) || config.version !== config.audit.length) {
+    return bad("version_audit_mismatch");
+  }
+  for (const tier of TIER_ORDER) {
+    const t = config.tiers?.[tier];
+    if (!t) return bad("tier_missing");
+    for (const field of FIELDS) {
+      if (!valueValid(tier, field, t[field])) return bad("value_invalid");
+    }
+  }
+  if (!monotonic(config.tiers)) return bad("superset_monotonicity_broken");
+  // Audit replay: replaying the chain from defaults must
+  // reproduce the stored tiers exactly; silent edits fail.
+  const replay = defaultTierConfig();
+  for (let i = 0; i < config.audit.length; i++) {
+    const a = config.audit[i];
+    if (a.seq !== i + 1 || !a.actor || !a.field || !a.at || !a.reason) {
+      return bad("audit_entry_invalid");
+    }
+    const [tier, field] = a.field.split(":");
+    if (!TIER_ORDER.includes(tier as PackageFourTierName) || !FIELDS.includes(field as TierField)) {
+      return bad("audit_replay_mismatch");
+    }
+    const t = tier as PackageFourTierName;
+    const f = field as TierField;
+    if (!valueValid(tier, f, a.new_value)) return bad("audit_replay_mismatch");
+    if (replay.tiers[t][f] !== a.old_value) return bad("audit_replay_mismatch");
+    (replay.tiers[t] as Record<TierField, number | null>)[f] = a.new_value;
+    if (!monotonic(replay.tiers)) return bad("audit_replay_mismatch");
+  }
+  for (const tier of TIER_ORDER) {
+    for (const field of FIELDS) {
+      if (replay.tiers[tier][field] !== config.tiers[tier][field]) {
+        return bad("audit_replay_mismatch");
+      }
+    }
+  }
+  return { ok: true };
+}
+
+export function adminSetTierValue(
+  config: TierConfig,
+  input: {
+    actor_is_admin: boolean;
+    actor: string;
+    field: string; // "<tier>:<field>", e.g. "medium:iot_device_quota"
+    value: number | null;
+    at: string;
+    reason: string;
+  },
+): { ok: true; config: TierConfig } | { ok: false; reason: string } {
+  if (!input.actor_is_admin) return { ok: false, reason: "admin_only" };
+  if (!input.actor?.trim() || !input.reason?.trim() || !input.at?.trim()) {
+    return { ok: false, reason: "audit_attribution_required" };
+  }
+  if (!validateTierConfig(config).ok) return { ok: false, reason: "config_invalid" };
+  const [tier, field] = input.field.split(":");
+  if (!TIER_ORDER.includes(tier as PackageFourTierName) || !FIELDS.includes(field as TierField)) {
+    return { ok: false, reason: "unknown_field" };
+  }
+  if (tier === "free" && field === "monthly_cents") {
+    return { ok: false, reason: "free_tier_fixed_zero" };
+  }
+  if (!valueValid(tier, field as TierField, input.value)) {
+    return { ok: false, reason: "invalid_value" };
+  }
+  const next: TierConfig = JSON.parse(JSON.stringify(config));
+  const t = tier as PackageFourTierName;
+  const f = field as TierField;
+  const old = next.tiers[t][f];
+  (next.tiers[t] as Record<TierField, number | null>)[f] = input.value;
+  if (!monotonic(next.tiers)) return { ok: false, reason: "superset_monotonicity_broken" };
+  next.version += 1;
+  next.audit.push({
+    seq: next.audit.length + 1,
+    actor: input.actor,
+    field: input.field,
+    old_value: old,
+    new_value: input.value,
+    at: input.at,
+    reason: input.reason,
+  });
+  return { ok: true, config: next };
+}
+
+// Old users never shrink: effective values are the max of the
+// current config and the user's grandfathered snapshot (price
+// is the min — locked low). New users pass null.
+export function effectiveTierValues(
+  config: TierConfig,
+  tier: PackageFourTierName,
+  grandfathered: TierValues | null,
+): TierValues {
+  const cur = config.tiers[tier];
+  if (!grandfathered) return { ...cur };
+  const maxNum = (a: number, b: number) => Math.max(a, b);
+  const maxQuota = (a: number | null, b: number | null) =>
+    a === null || b === null ? null : Math.max(a, b);
+  const price =
+    cur.monthly_cents === null ? grandfathered.monthly_cents
+    : grandfathered.monthly_cents === null ? cur.monthly_cents
+    : Math.min(cur.monthly_cents, grandfathered.monthly_cents);
+  return {
+    storage_quota_bytes: maxNum(cur.storage_quota_bytes, grandfathered.storage_quota_bytes),
+    iot_device_quota: maxNum(cur.iot_device_quota, grandfathered.iot_device_quota),
+    group_quota: maxNum(cur.group_quota, grandfathered.group_quota),
+    data_source_quota: maxQuota(cur.data_source_quota, grandfathered.data_source_quota),
+    monthly_cents: price,
+  };
+}
+
+// Four-tier plan face derived from config: numeric values and
+// price come from the admin config, not hardcoded constants.
+export function planPackageFourTierWithConfig(config: TierConfig) {
+  const valid = validateTierConfig(config).ok;
+  const base = planPackageFourTier();
+  const tiers = base.tiers.map((t) => {
+    const v = valid ? config.tiers[t.tier as PackageFourTierName] : null;
+    return {
+      ...t,
+      ...(v
+        ? {
+            storage_quota_bytes: v.storage_quota_bytes,
+            iot_device_quota: v.iot_device_quota,
+            group_quota: v.group_quota,
+            data_source_quota: v.data_source_quota,
+            price_cents: v.monthly_cents,
+          }
+        : { price_cents: null }),
+      price: null,
+      purchasable: false,
+    };
+  });
+  const allPriced =
+    valid && TIER_ORDER.slice(1).every((t) => config.tiers[t].monthly_cents !== null);
+  return {
+    ...base,
+    tiers,
+    config_version: valid ? config.version : null,
+    config_valid: valid,
+    all_paid_tiers_priced: allPriced,
+    // price stays null and purchasable false until payment
+    // opening (reserved), even once every tier is priced.
+    price: null,
+    purchasable: false,
+    sellable: 0,
+  };
+}

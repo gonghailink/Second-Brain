@@ -64,7 +64,7 @@
     if (!Array.isArray(r.glass_panels.column_sides) ||
         r.glass_panels.column_sides.join(",") !== "left,right") return false;
     if (r.glass_panels.panels_per_side !== 2) return false;
-    if (!(r.glass_panels.column_z_index >= 7)) return false;
+    if (r.glass_panels.column_z_index !== 40) return false;
     if (r.glass_panels.column_display !== "flex" ||
         r.glass_panels.column_visibility !== "visible" ||
         r.glass_panels.column_opacity !== 1 ||
@@ -243,11 +243,11 @@
       col.style.cssText = narrow
         ? "position:absolute;bottom:188px;" + side + ":8px;width:46%;display:flex;" +
           "flex-direction:column;gap:8px;max-height:36%;overflow:auto;pointer-events:none;" +
-          "z-index:" + cfg.glass_panels.column_z_index + ";visibility:visible;opacity:1"
+          "z-index:40;pointer-events:none;visibility:visible;opacity:1"
         : "position:absolute;top:118px;bottom:76px;" + side + ":14px;width:" +
           cfg.glass_panels.width_px + "px;display:flex;flex-direction:column;" +
           "justify-content:space-between;gap:12px;pointer-events:none;" +
-          "z-index:" + cfg.glass_panels.column_z_index + ";visibility:visible;opacity:1";
+          "z-index:40;pointer-events:none;visibility:visible;opacity:1";
       panels.forEach(function (panel) {
         var el = glassPanel(panel, side);
         bodies[panel.id] = el.querySelector("[data-glass-body]");

@@ -45,6 +45,9 @@ export function planTierConfigFace(config: TierConfig = defaultTierConfig()) {
       unconfigured_field_types: null,
       unconfigured_field_type_count: null,
       unconfigured_field_types_zh: null,
+      ever_changed_field_types: null,
+      ever_changed_field_type_count: null,
+      ever_changed_field_types_zh: null,
       values_hardcoded: false,
       editable_by_admin: true,
       change_requires_release: false,
@@ -92,6 +95,13 @@ export function planTierConfigFace(config: TierConfig = defaultTierConfig()) {
       const unconfigured_fields = TIER_CONFIG_EDITABLE_FIELDS
         .map((f) => f.field)
         .filter((f) => !configured_fields.includes(f));
+      // Ever-changed from the audit chain: a value set back to
+      // its default reads configured=false, but it was changed
+      // — the face must not claim "no change" over an audit
+      // trail that proves otherwise.
+      const ever_changed_fields = TIER_CONFIG_EDITABLE_FIELDS
+        .map((f) => f.field)
+        .filter((f) => config.audit.some((a) => a.field === `${tier}:${f}`));
       const base = labels.get(tier);
       return {
         tier,
@@ -123,6 +133,8 @@ export function planTierConfigFace(config: TierConfig = defaultTierConfig()) {
         configured_field_count: configured_fields.length,
         unconfigured_fields,
         unconfigured_field_count: unconfigured_fields.length,
+        ever_changed_fields,
+        ever_changed_field_count: ever_changed_fields.length,
         price: null,
         purchasable: false,
       };
@@ -167,6 +179,9 @@ export function planTierConfigFace(config: TierConfig = defaultTierConfig()) {
   // named (not just counted) so the cockpit need not recount.
   const configured_tiers = tiers.filter((t) => t.configured).map((t) => t.tier);
   const unconfigured_tiers = tiers.filter((t) => !t.configured).map((t) => t.tier);
+  const ever_changed_field_types = TIER_CONFIG_EDITABLE_FIELDS
+    .map((f) => f.field)
+    .filter((f) => tiers.some((t) => t.ever_changed_fields.includes(f)));
   return {
     ok: true,
     config_valid: true,
@@ -182,6 +197,11 @@ export function planTierConfigFace(config: TierConfig = defaultTierConfig()) {
     unconfigured_field_type_count: unconfigured_field_types.length,
     unconfigured_field_types_zh: editable_fields
       .filter((f) => !f.configured).map((f) => f.label_zh).join("、"),
+    ever_changed_field_types,
+    ever_changed_field_type_count: ever_changed_field_types.length,
+    ever_changed_field_types_zh: editable_fields
+      .filter((f) => ever_changed_field_types.includes(f.field))
+      .map((f) => f.label_zh).join("、"),
     values_hardcoded: false,
     editable_by_admin: true,
     change_requires_release: false,

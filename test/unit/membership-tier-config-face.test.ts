@@ -702,6 +702,40 @@ describe("tier config face marks fixed tiers per field", () => {
       expect(f.fixed_tiers).toBeNull();
       expect(f.editable_tiers).toBeNull();
     }
+  });
+});
+describe("tier config face ever-changed fields (reverted to default)", () => {
+  it("audit history stays visible after a value is set back to default", () => {
+    const c1 = adminSetTierValue(defaultTierConfig(), {
+      actor_is_admin: true, actor: "admin", field: "medium:iot_device_quota",
+      value: 8, at: "2026-12-23T16:40:00+08:00", reason: "曾改字段验证",
+    });
+    expect(c1.ok).toBe(true); if (!c1.ok) return;
+    const c2 = adminSetTierValue(c1.config, {
+      actor_is_admin: true, actor: "admin", field: "medium:iot_device_quota",
+      value: 5, at: "2026-12-23T16:41:00+08:00", reason: "改回默认验证",
+    });
+    expect(c2.ok).toBe(true); if (!c2.ok) return;
+    const r = planTierConfigFace(c2.config) as any;
+    // Current value is the default again, but the audit chain
+    // proves it was changed: the face must not claim no change.
+    expect(r.tiers[2].iot_device_quota).toBe(5);
+    expect(r.tiers[2].configured).toBe(false);
+    expect(r.tiers[2].ever_changed_fields).toEqual(["iot_device_quota"]);
+    expect(r.tiers[2].ever_changed_field_count).toBe(1);
+    expect(r.ever_changed_field_types).toEqual(["iot_device_quota"]);
+    expect(r.ever_changed_field_type_count).toBe(1);
+    expect(r.ever_changed_field_types_zh).toBe("万物互联设备台数");
+    const html = client.renderTierConfig(r);
+    expect(html).toContain("曾改字段万物互联设备台数");
+    expect(html).toContain("现已改回默认");
+    expect(html).not.toContain("暂无字段改动");
+    for (const bad of [
+      { ...r, ever_changed_field_types: [], ever_changed_field_type_count: 0, ever_changed_field_types_zh: "" },
+      { ...r, ever_changed_field_types_zh: "储存容量" },
+      { ...r, tiers: r.tiers.map((t: any, i: number) => i === 2 ? { ...t, ever_changed_fields: [], ever_changed_field_count: 0 } : t) },
+      { ...r, tiers: r.tiers.map((t: any, i: number) => i === 2 ? { ...t, ever_changed_field_count: 2 } : t) },
+    ]) expect(() => client.validateTierConfig(bad)).toThrow("bad_tier_config_response");
     expect(r.price).toBeNull();
     expect(r.sellable).toBe(0);
   });

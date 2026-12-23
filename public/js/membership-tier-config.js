@@ -121,6 +121,8 @@
        "configured_tier_count", "configured_tiers", "configured_tiers_zh",
        "unconfigured_tiers", "unconfigured_tier_count", "unconfigured_tiers_zh",
        "audit_latest_at",
+       "ever_changed_field_types", "ever_changed_field_type_count",
+       "ever_changed_field_types_zh",
        "configured_field_count"].forEach(function (k) {
         if (r[k] !== null) bad();
       });
@@ -182,6 +184,21 @@
       var wantDefaultFields = FIELDS.filter(function (f) { return t.configured_fields.indexOf(f) < 0; });
       if (JSON.stringify(t.unconfigured_fields) !== JSON.stringify(wantDefaultFields)) bad();
       if (t.unconfigured_field_count !== wantDefaultFields.length) bad();
+      // Ever-changed (audit history) must be an ordered subset
+      // covering every currently-configured field, never a
+      // fixed field: a value reverted to default stays visible
+      // as changed-before, not "never changed".
+      if (!Array.isArray(t.ever_changed_fields)) bad();
+      var everIdx = -1;
+      t.ever_changed_fields.forEach(function (f) {
+        var idx = FIELDS.indexOf(f);
+        if (idx <= everIdx || wantFixed.indexOf(f) >= 0) bad();
+        everIdx = idx;
+      });
+      if (t.ever_changed_field_count !== t.ever_changed_fields.length) bad();
+      if (t.configured_fields.some(function (f) {
+        return t.ever_changed_fields.indexOf(f) < 0;
+      })) bad();
       if (!Number.isSafeInteger(t.storage_quota_bytes) || t.storage_quota_bytes <= 0) bad();
       if (!Number.isSafeInteger(t.iot_device_quota) || t.iot_device_quota < 0) bad();
       if (!Number.isSafeInteger(t.group_quota) || t.group_quota < 0) bad();
@@ -267,6 +284,19 @@
     if (JSON.stringify(r.unconfigured_tiers) !== JSON.stringify(wantDefTiers)) bad();
     if (r.unconfigured_tier_count !== wantDefTiers.length) bad();
     if (r.unconfigured_tiers_zh !== wantDefTiers.map(function (t) { return LABELS[ORDER.indexOf(t)]; }).join("、")) bad();
+    var wantEver = FIELDS.filter(function (f) {
+      return r.tiers.some(function (t) { return t.ever_changed_fields.indexOf(f) >= 0; });
+    });
+    if (!Array.isArray(r.ever_changed_field_types) ||
+        JSON.stringify(r.ever_changed_field_types) !== JSON.stringify(wantEver)) bad();
+    if (r.ever_changed_field_type_count !== wantEver.length) bad();
+    var wantEverZh = wantEver.map(function (f) {
+      return r.editable_fields[FIELDS.indexOf(f)].label_zh;
+    }).join("、");
+    if (r.ever_changed_field_types_zh !== wantEverZh) bad();
+    // Audit history and ever-changed must agree: no audit, no
+    // ever-changed; any audit entry changed some field.
+    if ((r.audit_count === 0) !== (wantEver.length === 0)) bad();
     r.editable_fields.forEach(function (f) {
       var wantTiers = ORDER.filter(function (tier, i) {
         return r.tiers[i].configured_fields.indexOf(f.field) >= 0;
@@ -339,7 +369,8 @@
               (dvv === null ? "未设置" : dvv + "分");
             return "默认" + esc(labelByField[f] || f) + zh;
           }).join("、") +
-          (t.unconfigured_field_count > 0 ? " · 仍默认（" + t.unconfigured_fields.map(function (f) { return esc(labelByField[f] || f); }).join("、") + "）" : " · 全部字段已改") : "默认值") +
+          (t.unconfigured_field_count > 0 ? " · 仍默认（" + t.unconfigured_fields.map(function (f) { return esc(labelByField[f] || f); }).join("、") + "）" : " · 全部字段已改") :
+          t.ever_changed_field_count > 0 ? "曾改（" + t.ever_changed_fields.map(function (f) { return esc(labelByField[f] || f); }).join("、") + "）· 现为默认值" : "默认值") +
         (t.fixed_fields.length ? " · 免费档无数据接口、月价固定为零不可改" : "") +
         "</span><span>" + priceZh + "</span></div>";
     }).join("");
@@ -349,7 +380,8 @@
       (r.audit_latest_at ? "最后修改" + esc(formatAuditTime(r.audit_latest_at)) : "暂无修改") + " · " +
       (r.configured_tier_count > 0 ? "已改档位" + esc(r.configured_tiers_zh) : "暂无档位改动") + " · " +
       (r.unconfigured_tier_count > 0 ? "仍为默认档位" + esc(r.unconfigured_tiers_zh) : "全部档位已改") + " · " +
-      (r.configured_field_type_count > 0 ? "已改字段" + esc(r.configured_field_types_zh) : "暂无字段改动") + " · " +
+      (r.configured_field_type_count > 0 ? "已改字段" + esc(r.configured_field_types_zh) :
+        r.ever_changed_field_type_count > 0 ? "曾改字段" + esc(r.ever_changed_field_types_zh) + "（现已改回默认）" : "暂无字段改动") + " · " +
       (r.unconfigured_field_type_count > 0 ? "仍为默认字段" + esc(r.unconfigured_field_types_zh) : "全部字段已改") +
       " · 月价免费档固定为零、付费三档可设置" +
       "</span><span>价格待定</span></div></div>";

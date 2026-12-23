@@ -21,8 +21,10 @@ describe("cockpit package page addon section", () => {
     }
     const html = client.renderPackagePage(p);
     expect(html).toContain("附加项 · 另外收费（不含在任何档位内）");
-    // Two addon disabled buttons plus three non-current card buttons.
-    expect(html.match(/<button disabled>价格待定<\/button>/g)).toHaveLength(5);
+    // Three non-current card buttons bare; two addon buttons
+    // carry per-addon aria-labels (row-identity line).
+    expect(html.match(/<button disabled>价格待定<\/button>/g)).toHaveLength(3);
+    expect(html.match(/<button disabled aria-label="[^"]+ 价格待定">价格待定<\/button>/g)).toHaveLength(2);
     expect(p.price).toBeNull();
     expect(p.sellable).toBe(0);
   });

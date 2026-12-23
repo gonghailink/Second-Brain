@@ -989,6 +989,31 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
           if (cents == null) {
             return tierReject("price_null_not_purchasable", "ORDER_PRICE_PENDING", "价格待定，暂不可下单", null);
           }
+          // 年付执法: term arg (default monthly) reads flexible
+          // pricing term_months_paid numeric config — annual
+          // pay-10-use-12 default, quarterly/semiannual null =
+          // discount pending, no row. Order period carries the
+          // term into the ledger (month/quarter/half/year).
+          const termRaw = args.length < 3 ? "monthly" : str(args[1]);
+          const TERM_PERIOD: Record<string, { period: string; granted: number }> = {
+            monthly: { period: "month", granted: 1 },
+            quarterly: { period: "quarter", granted: 3 },
+            semiannual: { period: "half", granted: 6 },
+            annual: { period: "year", granted: 12 },
+          };
+          const termInfo = TERM_PERIOD[termRaw];
+          if (!termInfo) {
+            return { ...tierReject("term_invalid", "ORDER_TERM_INVALID", "期限不存在", cents), term: termRaw || null };
+          }
+          const { config: pricing } = await resolveFlexiblePricing(env.DB);
+          if (!pricing) {
+            return tierReject("pricing_config_invalid", "ORDER_CONFIG_INVALID", "定价配置无效，暂不可下单", cents);
+          }
+          const monthsPaid = pricing.term_months_paid[termRaw as "monthly" | "quarterly" | "semiannual" | "annual"];
+          if (monthsPaid == null) {
+            return { ...tierReject("term_discount_pending", "ORDER_TERM_PENDING", "该期限折扣待定，暂不可下单", cents), term: termRaw, months_granted: termInfo.granted };
+          }
+          const termDueCents = Math.round(cents * monthsPaid);
           let upgradeDue: { kind: string; current_tier: string;
             remaining_days: number; due_cents: number } | null = null;
           if (session.role !== "admin") {
@@ -1058,7 +1083,7 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
                    WHERE user_id = ? AND sku = ? AND status = 'pending'
                      AND created_at > ?)`,
             )
-            .bind(orderId, session.userId, sku, "month", "", sku,
+            .bind(orderId, session.userId, sku, termInfo.period, "", sku,
               `place:${orderId}`, now, now + PENDING_ORDER_TTL_MS,
               session.userId, sku, now - PENDING_ORDER_TTL_MS)
             .run();
@@ -1078,6 +1103,8 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
           }
           const eventId = await writeEvent(session.userId, session.userId, "", "membership_order_created", {
             order_id: orderId, sku, tier, configured_monthly_cents: cents,
+            term: termRaw, months_paid: monthsPaid,
+            months_granted: termInfo.granted, term_due_cents: termDueCents,
             upgrade_proration: upgradeDue, sellable: 0, price: null,
           });
           return {
@@ -1087,6 +1114,8 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
             sku, tier, configured_monthly_cents: cents, sellable: 0,
             purchasable: false, order_id: orderId, status: "pending",
             pending_expires_at: now + PENDING_ORDER_TTL_MS,
+            term: termRaw, months_paid: monthsPaid,
+            months_granted: termInfo.granted, term_due_cents: termDueCents,
             upgrade_proration: upgradeDue, event_id: eventId, price: null,
           };
         }

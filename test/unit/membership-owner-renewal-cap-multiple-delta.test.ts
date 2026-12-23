@@ -25,7 +25,7 @@ describe("owner renewal cap multiple delta 店主续费上限倍数差 (price=nu
       // was invisible (only books_agree boolean), drift size unquantified.
       expect(h.cap_to_share_ratio_delta).toBeCloseTo(0, 9);
       expect(h.headroom_to_share_ratio_delta).toBeCloseTo(0, 9);
-      expect(Object.keys(h).slice(-6)).toEqual(["cap_to_share_ratio_delta", "headroom_to_share_ratio_delta", "headroom_delta", "cap_utilization_delta", "books_agree", "shares_are_candidate_not_final"]);
+      expect(Object.keys(h).slice(-9)).toEqual(["cap_to_share_ratio_delta", "headroom_to_share_ratio_delta", "headroom_delta", "cap_utilization_delta", "headroom_delta_relative", "cap_utilization_delta_relative", "headroom_delta_direction", "books_agree", "shares_are_candidate_not_final"]);
       const rendered = client[render](r);
       expect(rendered).toContain("续费上限倍数差0倍");
       expect(rendered).not.toContain("cap_to_share_ratio_delta");

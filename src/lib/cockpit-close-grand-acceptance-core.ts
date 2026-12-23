@@ -609,6 +609,9 @@ export function evaluateCockpitCloseGrandAcceptance(
         headroom_to_share_ratio_delta: rr !== null && sr !== null ? rr - sr : null,
         headroom_delta: rh - sh,
         cap_utilization_delta: ru !== null && su !== null ? ru - su : null,
+        headroom_delta_relative: sh !== 0 ? (rh - sh) / Math.abs(sh) : rh === sh ? 0 : null,
+        cap_utilization_delta_relative: su !== null && ru !== null ? (su !== 0 ? (ru - su) / Math.abs(su) : ru === su ? 0 : null) : null,
+        headroom_delta_direction: rh === sh ? "equal" : rh > sh ? "renewal_higher" : "renewal_lower",
         books_agree: sh === rh && su === ru && sr === rr && sc === rc,
         shares_are_candidate_not_final:
           sameLedger.derived_allocation.shares_are_candidate_not_final === true &&

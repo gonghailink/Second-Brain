@@ -25,7 +25,7 @@
   }
 
   // Same refusal codes as parseChartAddSourceArgs backend-side.
-  function validateSourceInput(sid, keyRef) {
+  function validateSourceInput(sid, keyRef, endpointUrl) {
     if (typeof sid !== "string" || !SID_RE.test(sid)) throw new Error("bad_sid");
     if (keyRef === null || keyRef === undefined || keyRef === "")
       throw new Error("user_key_ref_required");
@@ -35,7 +35,32 @@
       KEY_VALUE_SHAPE.test(keyRef)
     )
       throw new Error("bad_key_ref");
-    return { sid: sid, kind: "user", key_ref: keyRef };
+    var input = { sid: sid, kind: "user", key_ref: keyRef };
+    if (endpointUrl) {
+      if (typeof endpointUrl !== "string" || endpointUrl.length > 2048 ||
+          endpointUrl.indexOf("https://") !== 0)
+        throw new Error("bad_endpoint_url");
+      input.endpoint_url = endpointUrl;
+    }
+    return input;
+  }
+
+  // Auto-fetch face: backend fetches the registered endpoint (no key
+  // sent); validate the echo fail-closed before showing points.
+  async function callFetchSource(fetchFn, sid) {
+    if (typeof sid !== "string" || !SID_RE.test(sid)) throw new Error("bad_sid");
+    var res = await fetchFn("/cockpit/api/call", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ column: "chart", method: "fetch_source", args: [{ sid: sid }] }),
+    });
+    var j = await res.json();
+    if (!j.ok) throw new Error(j.reason || res.status);
+    var r = j.result;
+    if (!r || r.fetched !== true || !r.source || r.source.sid !== sid ||
+        !Array.isArray(r.points) || r.points.length === 0)
+      throw new Error("bad_fetch_source_response");
+    return r;
   }
 
   function validateAddResult(result, input) {
@@ -49,8 +74,8 @@
     return result;
   }
 
-  async function callAddSource(fetchFn, sid, keyRef) {
-    var input = validateSourceInput(sid, keyRef);
+  async function callAddSource(fetchFn, sid, keyRef, endpointUrl) {
+    var input = validateSourceInput(sid, keyRef, endpointUrl);
     var res = await fetchFn("/cockpit/api/call", {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -74,6 +99,8 @@
       'placeholder="源名称，如 stablecoin" aria-label="数据源名称">' +
       '<input id="cockpit-chart-source-keyref" type="text" maxlength="128" ' +
       'placeholder="钥匙引用名，如 my-key" aria-label="钥匙引用名">' +
+      '<input id="cockpit-chart-source-endpoint" type="url" maxlength="2048" ' +
+      'placeholder="自动抓取端点 https://…（可选，不带钥匙）" aria-label="自动抓取端点">' +
       '<button type="button" id="cockpit-chart-source-add">添加源</button>' +
       "</div>"
     );
@@ -104,6 +131,7 @@
           fetchFn || fetch,
           sidEl && sidEl.value ? sidEl.value.trim() : "",
           keyEl && keyEl.value ? keyEl.value.trim() : "",
+          epEl && epEl.value ? epEl.value.trim() : "",
         );
         var r = await (typeof window !== "undefined" && window.CockpitSounds
           ? window.CockpitSounds.outcome(addP)
@@ -122,6 +150,7 @@
     validateSourceInput: validateSourceInput,
     validateAddResult: validateAddResult,
     callAddSource: callAddSource,
+    callFetchSource: callFetchSource,
     renderForm: renderForm,
     renderAdded: renderAdded,
     mount: mount,

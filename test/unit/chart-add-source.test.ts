@@ -38,9 +38,9 @@ function fakeEnv() {
 describe("chart add_source (用户自添加源登记落表)", () => {
   it("parse: positional + object, garbage refuses", () => {
     expect(parseChartAddSourceArgs(["stablecoin", "user", "my-key"])).toEqual(
-      { sid: "stablecoin", kind: "user", keyRef: "my-key" });
+      { sid: "stablecoin", kind: "user", keyRef: "my-key", endpointUrl: null });
     expect(parseChartAddSourceArgs([{ sid: "s1", kind: "mother" }])).toEqual(
-      { sid: "s1", kind: "mother", keyRef: null });
+      { sid: "s1", kind: "mother", keyRef: null, endpointUrl: null });
     expect(() => parseChartAddSourceArgs(["bad sid!", "user", "k"])).toThrow("bad_sid");
     expect(() => parseChartAddSourceArgs(["s1", "evil", "k"])).toThrow("bad_kind");
     expect(() => parseChartAddSourceArgs(["s1", "user"])).toThrow("user_key_ref_required");

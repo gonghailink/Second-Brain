@@ -256,7 +256,7 @@ const SCHEMA_OBJECTS: Record<string, string> = {
   // Cockpit user-added chart sources (用户自添加源登记落表; key_ref is a
   // reference name only, never a credential value). Additive; kind/sid/
   // key_ref validated in code (src/lib/chart-pref-core.ts).
-  chart_sources: `CREATE TABLE IF NOT EXISTS chart_sources (user_id TEXT NOT NULL, sid TEXT NOT NULL, kind TEXT NOT NULL, key_ref TEXT, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, PRIMARY KEY (user_id, sid))`,
+  chart_sources: `CREATE TABLE IF NOT EXISTS chart_sources (user_id TEXT NOT NULL, sid TEXT NOT NULL, kind TEXT NOT NULL, key_ref TEXT, endpoint_url TEXT, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, PRIMARY KEY (user_id, sid))`,
   // Cockpit operation-sound preference (音效偏好服务端记忆; default off,
   // strict boolean in code src/lib/sound-pref-core.ts). Additive.
   sound_prefs: `CREATE TABLE IF NOT EXISTS sound_prefs (user_id TEXT PRIMARY KEY, sound_enabled INTEGER NOT NULL, updated_at INTEGER NOT NULL)`,

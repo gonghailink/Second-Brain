@@ -209,7 +209,11 @@ export async function setChartPref(
 // key_ref 引用名, 不存值、不进总线; 只查看分析不交易托管.
 // chart_sources additive, user-layer isolated by (user_id, sid) PK.
 export const CHART_SOURCES_DDL =
-  "CREATE TABLE IF NOT EXISTS chart_sources (user_id TEXT NOT NULL, sid TEXT NOT NULL, kind TEXT NOT NULL, key_ref TEXT, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, PRIMARY KEY (user_id, sid))";
+  "CREATE TABLE IF NOT EXISTS chart_sources (user_id TEXT NOT NULL, sid TEXT NOT NULL, kind TEXT NOT NULL, key_ref TEXT, endpoint_url TEXT, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, PRIMARY KEY (user_id, sid))";
+// Additive column for pre-endpoint tables; duplicate-column error on
+// already-migrated tables is expected and swallowed by callers.
+export const CHART_SOURCES_ENDPOINT_ALTER =
+  "ALTER TABLE chart_sources ADD COLUMN endpoint_url TEXT";
 export const MAX_CHART_SOURCES_PER_USER = 50;
 const SOURCE_ID_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 const KEY_REF_RE = /^[A-Za-z0-9][A-Za-z0-9._/-]{0,127}$/;
@@ -218,23 +222,23 @@ const KEY_REF_RE = /^[A-Za-z0-9][A-Za-z0-9._/-]{0,127}$/;
 const KEY_VALUE_SHAPE =
   /^(sk-|ghp_|gho_|github_pat_|xox[bap]-|AKIA|AIza|-----BEGIN)|^[A-Za-z0-9+/=_-]{40,}$/;
 
-export interface ChartSourceArgs { sid: string; kind: "mother" | "user"; keyRef: string | null }
+export interface ChartSourceArgs { sid: string; kind: "mother" | "user"; keyRef: string | null; endpointUrl: string | null }
 
 /** Parse chart.add_source args before any D1 write. Accepts positional
  *  (sid, kind, key_ref?) or one options object {sid, kind, key_ref?}
  *  with a strict field whitelist (skeleton add_source semantics). */
 export function parseChartAddSourceArgs(args: unknown[]): ChartSourceArgs {
-  let sid: unknown, kind: unknown, keyRef: unknown = null;
+  let sid: unknown, kind: unknown, keyRef: unknown = null, endpointUrl: unknown = null;
   const first = args[0];
   if (first !== null && typeof first === "object") {
     if (Array.isArray(first)) throw new Error("bad_source_args");
     const o = first as Record<string, unknown>;
     for (const key of Object.keys(o)) {
-      if (key !== "sid" && key !== "kind" && key !== "key_ref")
+      if (key !== "sid" && key !== "kind" && key !== "key_ref" && key !== "endpoint_url")
         throw new Error(`unknown_field:${key}`);
     }
-    sid = o.sid; kind = o.kind; keyRef = o.key_ref ?? null;
-  } else { sid = first; kind = args[1]; keyRef = args[2] ?? null; }
+    sid = o.sid; kind = o.kind; keyRef = o.key_ref ?? null; endpointUrl = o.endpoint_url ?? null;
+  } else { sid = first; kind = args[1]; keyRef = args[2] ?? null; endpointUrl = args[3] ?? null; }
   if (typeof sid !== "string" || !SOURCE_ID_RE.test(sid)) throw new Error("bad_sid");
   if (kind !== "mother" && kind !== "user") throw new Error("bad_kind");
   if (kind === "user" && (keyRef === null || keyRef === ""))
@@ -243,7 +247,17 @@ export function parseChartAddSourceArgs(args: unknown[]): ChartSourceArgs {
     if (typeof keyRef !== "string" || !KEY_REF_RE.test(keyRef) || KEY_VALUE_SHAPE.test(keyRef))
       throw new Error("bad_key_ref");
   }
-  return { sid, kind, keyRef: keyRef as string | null };
+  // endpoint_url (自动抓取面): validated by the fetch core at fetch
+  // time too; here only shape-gate pre-write (https, bounded) so a
+  // garbage URL never lands. Full SSRF validation: validateSourceUrl.
+  let endpoint: string | null = null;
+  if (endpointUrl !== null && endpointUrl !== "") {
+    if (typeof endpointUrl !== "string" || endpointUrl.length > 2048 ||
+        !endpointUrl.startsWith("https://"))
+      throw new Error("bad_endpoint_url");
+    endpoint = endpointUrl;
+  }
+  return { sid, kind, keyRef: keyRef as string | null, endpointUrl: endpoint };
 }
 
 interface SourceDb {
@@ -259,9 +273,10 @@ interface SourceDb {
 export async function addChartSource(
   db: SourceDb, userId: string, isAdmin: boolean,
   input: ChartSourceArgs, now: number = Date.now(),
-): Promise<{ sid: string; kind: string; key_ref: string | null }> {
+): Promise<{ sid: string; kind: string; key_ref: string | null; endpoint_url: string | null }> {
   if (input.kind === "mother" && !isAdmin) throw new Error("mother_platform_only");
   await db.prepare(CHART_SOURCES_DDL).run();
+  try { await db.prepare(CHART_SOURCES_ENDPOINT_ALTER).run(); } catch { /* column exists */ }
   const existing = await db
     .prepare("SELECT sid FROM chart_sources WHERE user_id = ? AND sid = ?")
     .bind(userId, input.sid).first<{ sid: string }>();
@@ -272,10 +287,10 @@ export async function addChartSource(
     if ((row?.n ?? 0) >= MAX_CHART_SOURCES_PER_USER) throw new Error("source_limit");
   }
   await db.prepare(
-    "INSERT INTO chart_sources (user_id, sid, kind, key_ref, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?) " +
-    "ON CONFLICT(user_id, sid) DO UPDATE SET kind = excluded.kind, key_ref = excluded.key_ref, updated_at = excluded.updated_at",
-  ).bind(userId, input.sid, input.kind, input.keyRef, now, now).run();
-  return { sid: input.sid, kind: input.kind, key_ref: input.keyRef };
+    "INSERT INTO chart_sources (user_id, sid, kind, key_ref, endpoint_url, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?) " +
+    "ON CONFLICT(user_id, sid) DO UPDATE SET kind = excluded.kind, key_ref = excluded.key_ref, endpoint_url = excluded.endpoint_url, updated_at = excluded.updated_at",
+  ).bind(userId, input.sid, input.kind, input.keyRef, input.endpointUrl, now, now).run();
+  return { sid: input.sid, kind: input.kind, key_ref: input.keyRef, endpoint_url: input.endpointUrl };
 }
 export type ChartColor = "green" | "yellow" | "red";
 
@@ -382,23 +397,23 @@ interface SourceLookupDb {
  *  a missing sid, so existence never leaks. Missing table = null. */
 export async function getChartSourceForRender(
   db: SourceLookupDb, userId: string, isAdmin: boolean, sid: string,
-): Promise<{ sid: string; kind: string; owner_scope: "own" | "mother" | "admin" } | null> {
-  let rows: { user_id: string; sid: string; kind: string }[];
+): Promise<{ sid: string; kind: string; owner_scope: "own" | "mother" | "admin"; endpoint_url: string | null } | null> {
+  let rows: { user_id: string; sid: string; kind: string; endpoint_url?: string | null }[];
   try {
     const r = await db
-      .prepare("SELECT user_id, sid, kind FROM chart_sources WHERE sid = ?")
+      .prepare("SELECT user_id, sid, kind, endpoint_url FROM chart_sources WHERE sid = ?")
       .bind(sid)
-      .all<{ user_id: string; sid: string; kind: string }>();
+      .all<{ user_id: string; sid: string; kind: string; endpoint_url?: string | null }>();
     rows = r.results ?? [];
   } catch {
     return null;
   }
   const own = rows.find((r) => r.user_id === userId);
-  if (own) return { sid: own.sid, kind: own.kind, owner_scope: "own" };
+  if (own) return { sid: own.sid, kind: own.kind, owner_scope: "own", endpoint_url: own.endpoint_url ?? null };
   const mother = rows.find((r) => r.kind === "mother");
-  if (mother) return { sid: mother.sid, kind: mother.kind, owner_scope: "mother" };
+  if (mother) return { sid: mother.sid, kind: mother.kind, owner_scope: "mother", endpoint_url: mother.endpoint_url ?? null };
   if (isAdmin && rows.length > 0)
-    return { sid: rows[0].sid, kind: rows[0].kind, owner_scope: "admin" };
+    return { sid: rows[0].sid, kind: rows[0].kind, owner_scope: "admin", endpoint_url: rows[0].endpoint_url ?? null };
   return null;
 }
 

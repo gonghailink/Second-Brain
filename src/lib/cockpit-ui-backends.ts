@@ -42,6 +42,7 @@ import {
 import { checkAdminSuperset } from "./admin-superset-core";
 import { buildCockpitBackendsBatch11 } from "./cockpit-ui-backends-batch11";
 import { fetchWeather } from "./weather-core";
+import { fetchChartSource } from "./chart-source-fetch-core";
 import { getSoundPref, setSoundPref } from "./sound-pref-core";
 
 type Ctx = { session: CockpitSession };
@@ -186,7 +187,7 @@ export function buildCockpitBackends(env: Env): UiBackends {
             data_freshness: judgedSrc.signals.latest_day,
             days,
             series: `source:${src.sid}`,
-            source: src,
+            source: { sid: src.sid, kind: src.kind, owner_scope: src.owner_scope },
             points,
             total: points.reduce((sum, pt) => sum + pt.entries, 0),
             scope: "own_user",
@@ -241,6 +242,35 @@ export function buildCockpitBackends(env: Env): UiBackends {
           db, session.userId, session.role === "admin", parsed,
         );
         return { ok: true, ...src, view_only: true, scope: "own_user" };
+      },
+      // 外部源自动抓取: 本人/母体/管理员超集登记源 + 已登记
+      // endpoint_url 才抓 (https 公开端点, 防 SSRF/重定向/超大体,
+      // 不带任何钥匙); 他人源与不存在同码, 无端点明拒不冒充.
+      // endpoint_url 本身不出母体回包.
+      fetch_source: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const first = args[0] as { sid?: unknown } | string | undefined;
+        const sid = typeof first === "string" ? first : first?.sid;
+        if (typeof sid !== "string" || !/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(sid))
+          throw new Error("bad_sid");
+        const src = await getChartSourceForRender(
+          db, session.userId, session.role === "admin", sid,
+        );
+        if (!src) throw new Error("source_not_found");
+        if (!src.endpoint_url) throw new Error("source_endpoint_required");
+        const { points, fetched_at } = await fetchChartSource(src.endpoint_url);
+        const judged = judgeChartColor(points, 14);
+        return {
+          ok: true, fetched: true, price: null, view_only: true,
+          series: `source:${src.sid}`,
+          source: { sid: src.sid, kind: src.kind, owner_scope: src.owner_scope },
+          points,
+          total: points.reduce((sum, pt) => sum + pt.entries, 0),
+          color: judged.color, verdict: judged.verdict,
+          color_reasons: judged.reasons, color_signals: judged.signals,
+          freshness: fetched_at, data_freshness: judged.signals.latest_day,
+          scope: "own_user",
+        };
       },
       set_pref: async (...args: unknown[]) => {
         const { session } = ctxOf(args);

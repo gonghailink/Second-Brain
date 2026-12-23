@@ -61,6 +61,7 @@ import { planCockpitCursorStardust } from "./cockpit-cursor-stardust-core";
 import { planCockpitEmptyNebula } from "./cockpit-empty-nebula-core";
 import { planFleetMedalFace } from "./cockpit-fleet-medal-rank-core";
 import { planCockpitEvolutionInterface } from "./cockpit-evolution-interface-core";
+import { planCockpitVoiceIntentFace } from "./cockpit-voice-intent-core";
 import {
   DOCUMENT_CREATION_ADVANCED_FEATURE, planDocumentCreation,
 } from "./membership-document-creation-core";
@@ -1973,6 +1974,14 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         return planCockpitEvolutionInterface({
           enableReserved: args[0] as never,
         });
+      },
+
+      // Voice intent face （语音意图）: catalog only — the
+      // backend never receives audio or transcripts; local
+      // recognition + local parsing ride the intent bus.
+      cockpit_voice_intent_face: async (...args: unknown[]) => {
+        ctxOf(args);
+        return planCockpitVoiceIntentFace();
       },
 
       // Marketing copy face （营销文案创作）: advanced switch

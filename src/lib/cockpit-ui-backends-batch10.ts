@@ -71,6 +71,11 @@ import { appendAccountRecordEvent, recordMembershipCancel, recordPaidTierGrant, 
   CUSTOMER_SERVICE_FEATURE,
 } from "./membership-customer-service-face-core";
 import { appendAccountRecordEvent, recordMembershipCancel, recordPaidTierGrant, recordRefundDowngrade, recordScheduledDowngrade } from "./membership-account-record-store";import { decideMembershipCancel } from "./membership-cancel-core";
+import {
+  decideContentReviewDecision, decideContentReviewSubmit,
+  planContentReviewFace, CONTENT_REVIEW_FEATURE,
+} from "./membership-content-review-face-core";
+import { decideMembershipCancel } from "./membership-cancel-core";
 import { decideSanction, decideAppeal, decideAppealReview, deriveModerationState } from "./membership-moderation-core";
 import { decideMembershipRestore } from "./membership-cancel-restore-core";
 import {  } from "./membership-account-record-store";
@@ -153,6 +158,10 @@ export const MEMBERSHIP_ADVANCED_FEATURES = [
   // 设计创作高级开关默认关: site/poster/banner.
   "design_creation_advanced",  // AI客服入口开关: advanced, default off.
   "ai_customer_service",  // 万物互联 at medium tier to attract the ecosystem
+"design_creation_advanced",
+// 内容审核入口开关: advanced, default off.
+  "content_review",
+  // 万物互联 at medium tier to attract the ecosystem
   // (掌舵人 2026-12-23); Tencent-style switches fused
   // into the three tiers, not a separate system.
 ] as const;
@@ -1603,6 +1612,10 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
       // Customer service face （客服开关面）: advanced switch
       // ai_customer_service decides; off previews topics only.
       customer_service_face: async (...args: unknown[]) => {
+// Content review face （内容审核）: advanced switch
+      // content_review decides; off previews categories only,
+      // on submits own content; admin decides, no self-review.
+      content_review_face: async (...args: unknown[]) => {
         const { session } = ctxOf(args);
         const target = str(args[0], 128) || undefined;
         const subject = target && target !== session.userId
@@ -1630,6 +1643,62 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         return { ok: true, ticket_id: ticketId, topic: gate.topic,
           topic_zh: gate.topic_zh, title: gate.title,
           needs_human_review: gate.needs_human_review, price: null };
+: await latestEntitlement(subject.userId, CONTENT_REVIEW_FEATURE);
+        return planContentReviewFace(db, session,
+          canUseVerdict(subject, CONTENT_REVIEW_FEATURE, latest), target);
+      },
+      content_review_submit: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const latest = session.role === "admin" ? null
+          : await latestEntitlement(session.userId, CONTENT_REVIEW_FEATURE);
+        const verdict = canUseVerdict(session, CONTENT_REVIEW_FEATURE, latest);
+        const gate = decideContentReviewSubmit(verdict, args[0], args[1]);
+        if (!gate.ok) return gate;
+        const reviewId = `cr-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+        await writeEvent(session.userId, session.userId, "",
+          "content_review_submitted", {
+            review_id: reviewId, category: gate.category,
+            title: gate.title, ref_id: str(args[2], 128), price: null,
+          });
+        return { ok: true, review_id: reviewId, category: gate.category,
+          category_zh: gate.category_zh, title: gate.title,
+          status: "pending", price: null };
+      },
+      content_review_decide: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        if (session.role !== "admin")
+          return { ok: false, reason: "admin_only", price: null };
+        const reviewId = str(args[0], 128);
+        if (!reviewId)
+          return { ok: false, reason: "review_not_found", price: null };
+        const rows = (await db.prepare(
+          `SELECT event, actor_id, payload, created_at FROM admin_events
+            WHERE event IN ('content_review_submitted', 'content_review_decided')
+              AND CASE WHEN json_valid(payload)
+                  THEN json_extract(payload, '$.review_id') END = ?
+            ORDER BY created_at ASC, rowid ASC LIMIT 50`,
+        ).bind(reviewId).all<EventRow & { actor_id: string }>()).results ?? [];
+        let submission: { review_id: string; submitter_id: string; status: string } | null = null;
+        for (const row of rows) {
+          let payload: Record<string, unknown>;
+          try { payload = JSON.parse(row.payload); } catch { continue; }
+          if (row.event === "content_review_submitted" && !submission) {
+            submission = { review_id: reviewId,
+              submitter_id: row.actor_id, status: "pending" };
+          } else if (row.event === "content_review_decided" && submission &&
+              (payload.decision === "approved" || payload.decision === "rejected")) {
+            submission.status = payload.decision;
+          }
+        }
+        const gate = decideContentReviewDecision(session, submission, args[1]);
+        if (!gate.ok) return gate;
+        await writeEvent(session.userId, gate.submitter_id, "",
+          "content_review_decided", {
+            review_id: reviewId, submitter_id: gate.submitter_id,
+            decision: gate.decision, note: str(args[2], 200), price: null,
+          });
+        return { ok: true, review_id: reviewId,
+          decision: gate.decision, price: null };
       },
 
       skill_center: async (...args: unknown[]) => {

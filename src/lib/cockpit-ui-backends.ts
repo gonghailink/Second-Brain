@@ -42,6 +42,7 @@ import {
 import { checkAdminSuperset } from "./admin-superset-core";
 import { planCockpitFinalAcceptance } from "./cockpit-final-acceptance-core";
 import { planCockpitFinishRecord } from "./cockpit-finish-record-core";
+import { planDevelopmentProgressRecord } from "./development-progress-record-core";
 import { buildCockpitBackendsBatch11 } from "./cockpit-ui-backends-batch11";
 import { fetchWeather } from "./weather-core";
 import { fetchChartSource } from "./chart-source-fetch-core";
@@ -572,6 +573,13 @@ export function buildCockpitBackends(env: Env): UiBackends {
     backends["admin-superset"].cockpit_finish_record = async (...args: unknown[]) => {
       ctxOf(args);
       return planCockpitFinishRecord(backends);
+    };
+    // Development progress record 开发进展总记录 (2026-12-23):
+    // five stages in order, deployment/income pending reserved.
+    // Read-only, price=null, deployed=false.
+    backends["admin-superset"].development_progress_record = async (...args: unknown[]) => {
+      ctxOf(args);
+      return planDevelopmentProgressRecord(backends);
     };
   }
   return backends;

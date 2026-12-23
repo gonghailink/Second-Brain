@@ -1,0 +1,56 @@
+// Development progress record client 开发进展总记录: bad payload
+// (price not null / deployed claimed / stage order drift /
+// deployment or income claimed done early) throws fail-closed;
+// mount pulls admin-superset/development_progress_record through
+// /cockpit/api/call. No polling, no keys.
+(function () {
+  "use strict";
+  function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
+  function validateDevelopmentProgressRecord(r){
+    if(!r||r.ok!==true||r.aligned!==true||r.price!==null||r.purchasable!==false||r.deployed!==false)throw new Error("bad_development_progress_record_response");
+    if(r.record_date!=="2026-12-23"||r.current_stage!=="cockpit_ui_membership")throw new Error("bad_development_progress_record_response");
+    if(!Array.isArray(r.checks)||r.checks.length<6||r.checks.some(function(c){return !c||c.pass!==true;}))throw new Error("bad_development_progress_record_response");
+    if(!Array.isArray(r.stages)||r.stages.length!==5)throw new Error("bad_development_progress_record_response");
+    if(r.stages.map(function(s){return s&&s.key;}).join()!=="skeleton,organs,cockpit_ui_membership,deployment,income")throw new Error("bad_development_progress_record_response");
+    if(r.stages.map(function(s){return s&&s.status;}).join()!=="done,in_progress,in_progress,pending_reserved,pending_reserved")throw new Error("bad_development_progress_record_response");
+    return r;
+  }
+  function renderDevelopmentProgressRecord(r){
+    validateDevelopmentProgressRecord(r);
+    var label={done:"已完成",in_progress:"进行中",pending_reserved:"待掌舵人"};
+    var rows=r.stages.map(function(s){
+      return "<li>"+esc(s.order)+". "+esc(s.summary_zh)+"（"+esc(s.date)+" · "+esc(s.evidence)+"）· "+esc(label[s.status]||s.status)+"</li>";
+    }).join("");
+    return '<div class="development-progress-record"><h3>开发进展总记录</h3><p>骨架→器官→驾驶舱UI+公共会员收尾→部署→开收入 · 顺序不乱 · 未部署, 价格待定</p><ol>'+rows+"</ol></div>";
+  }
+  async function callDevelopmentProgressRecord(fetchFn){
+    var res=await fetchFn("/cockpit/api/call",{
+      method:"POST",
+      headers:{"content-type":"application/json"},
+      body:JSON.stringify({column:"admin-superset",method:"development_progress_record",args:[]}),
+    });
+    var j=await res.json();
+    if(!j.ok)throw new Error(j.error||j.reason||res.status);
+    return validateDevelopmentProgressRecord(j.result);
+  }
+  function mount(el,msgEl,fetchFn){
+    if(!el)return;
+    var f=fetchFn||fetch;
+    callDevelopmentProgressRecord(f).then(function(r){
+      el.innerHTML=renderDevelopmentProgressRecord(r);
+      if(msgEl)msgEl.textContent="";
+    }).catch(function(e){
+      el.innerHTML='<div class="row"><span>开发进展总记录失败（fail-closed）</span></div>';
+      if(msgEl)msgEl.textContent="契约失败 fail-closed："+e.message;
+    });
+  }
+  var api={validateDevelopmentProgressRecord:validateDevelopmentProgressRecord,renderDevelopmentProgressRecord:renderDevelopmentProgressRecord,callDevelopmentProgressRecord:callDevelopmentProgressRecord,mount:mount};
+  if(typeof module!=="undefined"&&module.exports)module.exports=api;
+  if(typeof window!=="undefined"){
+    window.DevelopmentProgressRecord=api;
+    if(typeof document!=="undefined"){
+      var boot=function(){mount(document.getElementById("development-progress-record"),document.getElementById("development-progress-record-msg"));};
+      if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot);else boot();
+    }
+  }
+})();

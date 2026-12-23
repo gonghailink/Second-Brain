@@ -35,6 +35,7 @@ import { planRevenueAllocationTotal } from "./revenue-allocation-total-core";
 import { planRevenueTotalAcceptance } from "./revenue-total-acceptance-core";
 import { planRevenueTrueClose } from "./revenue-true-close-core";
 import { planRevenueSameLedger } from "./revenue-same-ledger-core";
+import { planRevenueRenewalLedger } from "./revenue-renewal-ledger-core";
 import { planRevenueLedgerAcceptance } from "./revenue-ledger-acceptance-core";
 import { planRevenueFinalAcceptance } from "./revenue-final-acceptance-core";
 import { planPackageCopyAcceptance } from "./package-copy-acceptance-core";
@@ -1005,6 +1006,13 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
       revenue_same_ledger: async (...args: unknown[]) => {
         ctxOf(args);
         return planRevenueSameLedger();
+      },
+      // Revenue renewal ledger monthly: same book 24 months
+      // two cycles, renewal cash only from renewers at locked
+      // price, churn stops recognising. Read-only, price=null.
+      revenue_renewal_ledger: async (...args: unknown[]) => {
+        ctxOf(args);
+        return planRevenueRenewalLedger();
       },
       revenue_ledger_acceptance: async (...args: unknown[]) => {
         ctxOf(args);

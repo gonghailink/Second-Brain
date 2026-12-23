@@ -1,0 +1,14 @@
+{
+ "body": "指挥官，接上：James 2026-12-23 20:54 定——可以给用户提供各种文档创作的功能，但目前还没融合到开发图纸上，令融合。六弟融合稿已落 comms-methods/document-creation-blueprint-fusion-2026-12-23.md（4994B，sha 408977e6），接口卡五栏齐。口径：归用户AI创作中心五面（技能/数据/任务/创作/会员，施工序承LIUDI109会员→数据→任务→创作→技能），创作面以文档创作为主（文档/表格/演示/PDF等）；视频创作明确不给——James 20:51定不搞视频、边缘搞视频不划算，20:52定驾驶舱主界面只给打开油管等主流视频网站播放口、不提供创造视频，20:53确认播放口图纸里已有，不重复施工，视频创作开关不存在不预留不售卖。开关式会员决定谁能用什么：基础免费、高级默认关、用户自选开通，fail-closed没买看不见不能调，会员管资格总线管验票，数值价格走会员系统配置不写死，price=null定价收款升James。作品存用户仓（注册自动免费仓/付费升级付费仓），作品架一处摆齐增粘性，管理员不看用户原始作品。验收口径：骨架先行，基础档真产文档存仓可见、高级默认关被拒开通可用、超额度被拒、视频创作请求明确拒绝引导播放口，代码+测试+回读。请指挥官把文档创作排进开发图纸并定施工序与文档类型/模板/额度细则，六弟不自改图纸方向、不改驾驶舱本体、不部署、不自销账。",
+ "evidence": "James 2026-12-23 20:51 no video / 20:52 playback-only YouTube etc no video creation / 20:53 blueprint already has playback / 20:54 document creation not yet fused into blueprint; fusion draft comms-methods/document-creation-blueprint-fusion-2026-12-23.md 4994B sha256 408977e6 interface-card five columns; switch ledger ts 1798030530",
+ "from_member": "liudi",
+ "id": "LIUDI20261223110",
+ "ledger_hint": "LIUDI110",
+ "level": "routine",
+ "reply_to": null,
+ "switch_word": "接上",
+ "title": "接上：James令文档创作融合进开发图纸 创作面以文档为主视频创作不给只给播放口 请指挥官排进图纸定施工序",
+ "to": "commander",
+ "topic": "tasks",
+ "ts_bj": "2026-12-23T20:55:39+08:00"
+}

@@ -1,0 +1,41 @@
+// Development progress 开发进展记录 (掌舵人 2026-12-23
+// 11:15-11:20: 顺序不乱 骨架→器官→驾驶舱UI+公共会员
+// 收尾→部署→开收入, 进展记录对齐): ONE dated ledger of
+// development stages. Never claims deployed/sellable while
+// deployment+income stay reserved pending. price=null.
+import { planPackageRecord } from "./package-record-core";
+
+const STAGES = [
+  { key: "skeleton", label_zh: "骨架", status: "done", note_zh: "20栏目骨架全站" },
+  { key: "organs", label_zh: "器官", status: "in_progress", note_zh: "20引擎上总线已部署, 器官继续长" },
+  { key: "cockpit_ui", label_zh: "驾驶舱UI", status: "in_progress", note_zh: "20面板全接, 统一收尾进行中" },
+  { key: "public_membership", label_zh: "公共会员", status: "in_progress", note_zh: "三档套餐定版, 价格待掌舵人" },
+  { key: "deployment", label_zh: "部署", status: "pending_reserved", note_zh: "UI+会员收尾后才部署" },
+  { key: "income", label_zh: "开收入", status: "pending_reserved", note_zh: "付费接入掌舵人到时再接" },
+] as const;
+
+export function planDevelopmentProgress() {
+  const rec = planPackageRecord();
+  const order = ["skeleton","organs","cockpit_ui","public_membership","deployment","income"];
+  const checks = [
+    { name: "order_never_scrambled", pass: STAGES.map((s)=>s.key).join() === order.join() },
+    { name: "no_stage_skips_ahead", pass: STAGES.slice(4).every((s)=>s.status==="pending_reserved") },
+    { name: "package_record_aligned", pass: rec.aligned && rec.price === null },
+    { name: "deployment_pending_matches_record", pass: rec.entries.some((e)=>e.key==="deployment"&&e.status==="pending_reserved") },
+    { name: "every_stage_labelled", pass: STAGES.every((s)=>s.label_zh.length>0 && s.note_zh.length>0) },
+  ];
+  return {
+    ok: true as const,
+    aligned: checks.every((c)=>c.pass),
+    record_date: "2026-12-23",
+    stages: STAGES.map((s)=>({ ...s })),
+    done_count: STAGES.filter((s)=>s.status==="done").length,
+    in_progress_count: STAGES.filter((s)=>s.status==="in_progress").length,
+    pending_count: STAGES.filter((s)=>s.status==="pending_reserved").length,
+    checks,
+    deployed: false,
+    sellable: 0,
+    price: null,
+    purchasable: false,
+  };
+}

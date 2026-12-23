@@ -40,6 +40,7 @@ import { planExpiryRenewal } from "./expiry-renewal-core";
 import { planTermAcceptance } from "./term-acceptance-core";
 import { planPackageFinalAcceptance } from "./package-final-acceptance-core";
 import { planPackageRecord } from "./package-record-core";
+import { planDevelopmentProgress } from "./development-progress-core";
 import { planOldUserLockCopy } from "./old-user-lock-copy-core";
 import { planFirstComeCareCopyAudit } from "./first-come-care-copy-audit-core";
 import { planPanelDeployChecklist } from "./panel-deploy-checklist-core";
@@ -1063,6 +1064,14 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
       package_record: async (...args: unknown[]) => {
         ctxOf(args);
         return planPackageRecord();
+      },
+
+      // Development progress 开发进展记录 (2026-12-23):
+      // stage order ledger, never claims deployed.
+      // Read-only, price=null.
+      development_progress: async (...args: unknown[]) => {
+        ctxOf(args);
+        return planDevelopmentProgress();
       },
 
       old_user_lock_copy: async (...args: unknown[]) => {

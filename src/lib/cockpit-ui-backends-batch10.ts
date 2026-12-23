@@ -12,6 +12,7 @@ import { meterCapacityPool } from "./capacity-pool-core";
 import { planRegionPricing } from "./region-pricing-core";
 import { planPriceFeel } from "./price-feel-core";
 import { planStorageStickiness } from "./storage-stickiness-core";
+import { planPriceAnchor } from "./price-anchor-core";
 
 type Ctx = { session: CockpitSession };
 function ctxOf(args: unknown[]): Ctx {
@@ -770,6 +771,14 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
       price_feel: async (...args: unknown[]) => {
         ctxOf(args);
         return planPriceFeel();
+      },
+
+      // Developed-country price anchor (掌舵人 2026-12-23): USD
+      // 20-30/month candidate band, anchor only not final price,
+      // read-only, price=null.
+      price_anchor: async (...args: unknown[]) => {
+        ctxOf(args);
+        return planPriceAnchor();
       },
 
       // Registration auto-provision skeleton: free repo on signup,

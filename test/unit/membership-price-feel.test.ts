@@ -60,6 +60,6 @@ describe("price-feel scheme (annual discount + anchor, price=null)", () => {
     ]) expect(() => client.validatePriceFeel(bad)).toThrow("bad_price_feel_response");
     const page = readFileSync("public/index.html", "utf8");
     expect(page).toContain('id="cockpit-membership-price-feel"');
-    expect(page).toContain('<script src="js/membership-price-feel.js"></script>');
+    expect(page).toContain('<script src="js/membership-price-feel.js" defer></script>');
   });
 });

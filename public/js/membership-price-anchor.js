@@ -1,0 +1,44 @@
+// Price-anchor client: renders the developed-country USD 20-30
+// candidate anchor band with 价格待定. Bad payload (price not
+// null / purchasable / band not 20-30 / tier count wrong) throws
+// fail-closed — the anchor is never shown as a final price.
+(function () {
+  "use strict";
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+  function validatePriceAnchor(r) {
+    if (!r || r.ok !== true || r.price !== null || r.purchasable !== false)
+      throw new Error("bad_price_anchor_response");
+    if (r.anchor_is_final_price !== false || r.currency !== "USD")
+      throw new Error("bad_price_anchor_response");
+    var b = r.anchor_band_usd_monthly;
+    if (!b || b.low !== 20 || b.high !== 30 || b.mid !== 25)
+      throw new Error("bad_price_anchor_response");
+    if (!Array.isArray(r.tiers) || r.tiers.length !== 4)
+      throw new Error("bad_price_anchor_response");
+    var prev = Infinity;
+    r.tiers.forEach(function (t) {
+      if (!t || t.price !== null || t.purchasable !== false)
+        throw new Error("bad_price_anchor_response");
+      var c = t.candidate_band_usd_monthly;
+      if (!c || !(c.low > 0) || !(c.high >= c.low) || c.high > prev)
+        throw new Error("bad_price_anchor_response");
+      prev = c.high;
+    });
+    return r;
+  }
+  function renderPriceAnchor(r) {
+    validatePriceAnchor(r);
+    var rows = r.tiers.map(function (t) {
+      var c = t.candidate_band_usd_monthly;
+      return '<div class="row"><span>' + esc(t.label_zh) + " · 参考锚 $" + c.low + "–$" + c.high + "/月" +
+        '</span><span>价格待定</span></div>';
+    }).join("");
+    return '<div class="price-anchor"><h3>价格锚</h3>' +
+      "<p>发达国家参考锚 $20–$30/月，1G容量随便用，最终价格待定</p>" + rows + "</div>";
+  }
+  var api = { validatePriceAnchor: validatePriceAnchor, renderPriceAnchor: renderPriceAnchor };
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  if (typeof window !== "undefined") window.MembershipPriceAnchor = api;
+})();

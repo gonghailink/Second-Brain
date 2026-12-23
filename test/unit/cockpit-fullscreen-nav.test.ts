@@ -167,6 +167,39 @@ describe("cockpit fullscreen nav", () => {
     expect(js).toContain("bh.gradient_border !== true");
     expect(js).toContain('data-bottom-holo", "gradient-border"');
   });
+  it("chat bar hologram texture, flat bars rejected", () => {
+    const r = planCockpitFullscreenNav({});
+    if (!r.ok) throw new Error("expected ok");
+    const ch = r.nav.chatbar_holo;
+    expect(ch.gradient_border).toBe(true);
+    expect(ch.edge_from).not.toBe(ch.edge_to);
+    expect(ch.glass_fill).toBe(true);
+    expect(ch.scanlines).toBe(true);
+    expect(ch.filter_glass).toBe(true);
+    expect(ch.send_gradient).toBe(true);
+    expect(ch.send_from).not.toBe(ch.send_to);
+    expect(ch.focus_glow_px).toBeGreaterThan(ch.resting_glow_px);
+    expect(ch.sheen_sweep).toBe(true);
+    expect(ch.reduced_motion_static).toBe(true);
+    expect(ch.pseudo_pointer_events).toBe("none");
+    expect(ch.heights_unchanged).toBe(true);
+    const b = planCockpitFullscreenNav({ density: "basic" });
+    if (!b.ok) throw new Error("expected ok");
+    expect(b.nav.chatbar_holo.resting_glow_px).toBeLessThan(ch.resting_glow_px);
+    const css = readFileSync(join(process.cwd(), "public/css/main.css"), "utf8");
+    expect(css).toContain("#screen-home .input-inner{position:relative;overflow:hidden;border:1px solid transparent");
+    expect(css).toContain("linear-gradient(90deg,#22d3ee,#818cf8,#c084fc) border-box");
+    expect(css).toContain("@keyframes chatbar-sheen");
+    expect(css).toContain("#screen-home .input-inner:focus-within{");
+    expect(css).toContain("prefers-reduced-motion:reduce){#screen-home .input-inner::before{animation:none");
+    // Sheen pseudo never takes touches; heights untouched so
+    // the six-button docking anchor math does not move.
+    expect(css).toContain("#screen-home .input-inner::before{content:\"\";position:absolute;inset:0;z-index:0;pointer-events:none");
+    const js = readFileSync(join(process.cwd(), "public/js/cockpit-fullscreen-nav.js"), "utf8");
+    expect(js).toContain("ch.gradient_border !== true");
+    expect(js).toContain("ch.focus_glow_px > ch.resting_glow_px");
+    expect(js).toContain('data-chatbar-holo", "gradient-border"');
+  });
   it("garbage rejected", () => {
     expect(planCockpitFullscreenNav({ density: "ultra" as never }).ok).toBe(false);
     expect(planCockpitFullscreenNav({ motion: "yes" as never }).ok).toBe(false);

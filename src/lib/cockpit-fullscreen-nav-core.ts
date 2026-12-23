@@ -82,6 +82,33 @@ export function planCockpitFullscreenNav(opts: {
         reduced_motion_static: true,
         pseudo_pointer_events: "none" as const,
       },
+      // Chat bar hologram texture （聊天栏全息质感）: the
+      // filter + input bars under the room join the same
+      // family as topbar/capsule — dark layered glass with
+      // scanlines (low alpha, wash budget), gradient-border
+      // glass filter/input pills cyan -> indigo -> purple,
+      // focus glow stronger than resting glow, gradient
+      // send button, slow sheen sweep on the input pill
+      // (static under reduced motion). Flat solid bars /
+      // plain pills = fail. First-paint CSS, never gated
+      // on this config mount; bar heights untouched so the
+      // six-button docking math does not move.
+      chatbar_holo: {
+        gradient_border: true, edge_from: "#22d3ee",
+        edge_via: "#818cf8", edge_to: "#c084fc",
+        glass_fill: true, fill_top_alpha: luxury ? 0.14 : 0.1,
+        fill_bottom_alpha: 0.42, inner_highlight: true,
+        scanlines: true, scanline_alpha: 0.04,
+        backdrop_blur_px: luxury ? 14 : 8, saturate_pct: 160,
+        resting_glow_px: luxury ? 18 : 10,
+        focus_glow_px: luxury ? 30 : 18,
+        filter_glass: true, send_gradient: true,
+        send_from: "#22d3ee", send_to: "#c084fc",
+        sheen_sweep: true, sheen_period_s: 7,
+        reduced_motion_static: true,
+        pseudo_pointer_events: "none" as const,
+        heights_unchanged: true,
+      },
       safe_area: true,
       items: ["home", "memories", "projects", "team"],
       panel_buttons: ["Status", "Market", "Medals", "Theme", "Nebula", "Control"],

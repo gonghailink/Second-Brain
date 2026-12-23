@@ -39,6 +39,25 @@
     if (!(th.backdrop_blur_px >= 8) || !(th.saturate_pct >= 120)) return false;
     if (!(th.active_tab_glow_px > th.edge_glow_px)) return false;
     if (!(th.sheen_period_s >= 4 && th.sheen_period_s <= 14)) return false;
+    // Chat bar hologram texture enforcement: gradient-border
+    // glass filter/input pills, focus glow above resting,
+    // gradient send, sheen — flat solid bars reject whole.
+    var ch = n.chatbar_holo;
+    if (!ch || ch.gradient_border !== true || ch.glass_fill !== true) return false;
+    if (ch.inner_highlight !== true || ch.scanlines !== true) return false;
+    if (ch.filter_glass !== true || ch.send_gradient !== true) return false;
+    if (ch.sheen_sweep !== true || ch.reduced_motion_static !== true) return false;
+    if (ch.pseudo_pointer_events !== "none" || ch.heights_unchanged !== true) return false;
+    if (!ch.edge_from || !ch.edge_via || !ch.edge_to) return false;
+    if (ch.edge_from === ch.edge_to) return false;
+    if (!ch.send_from || !ch.send_to || ch.send_from === ch.send_to) return false;
+    if (!(ch.fill_top_alpha > 0 && ch.fill_top_alpha <= 0.3)) return false;
+    if (!(ch.fill_bottom_alpha >= 0.3 && ch.fill_bottom_alpha <= 0.8)) return false;
+    if (!(ch.scanline_alpha > 0 && ch.scanline_alpha <= 0.12)) return false;
+    if (!(ch.backdrop_blur_px >= 8) || !(ch.saturate_pct >= 120)) return false;
+    if (!(ch.resting_glow_px >= 8)) return false;
+    if (!(ch.focus_glow_px > ch.resting_glow_px)) return false;
+    if (!(ch.sheen_period_s >= 4 && ch.sheen_period_s <= 14)) return false;
     var b = n.bottom_buttons;
     if (!b || b.count !== 6 || !Array.isArray(n.panel_buttons) || n.panel_buttons.length !== 6) return false;
     if (b.fully_visible !== true || b.covered_by !== "none" || b.above_canvas !== true) return false;
@@ -145,6 +164,13 @@
       buttons.setAttribute("data-floating-nav", "bottom");
       buttons.setAttribute("data-bottom-buttons", "6-visible");
       buttons.setAttribute("data-bottom-holo", "gradient-border");
+    }
+    var home = doc.getElementById("screen-home");
+    if (home) {
+      [".filter-bar", ".input-bar"].forEach(function (sel) {
+        var bar = home.querySelector(sel);
+        if (bar) bar.setAttribute("data-chatbar-holo", "gradient-border");
+      });
     }
     if (typeof window !== "undefined") watchChatBars(doc, window);
     return room;

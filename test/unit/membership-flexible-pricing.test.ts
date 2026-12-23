@@ -374,6 +374,25 @@ describe("flexible pricing numeric bounds: tiny multipliers never quote zero", (
     const q3 = quoteFlexiblePrice(r2.config, { tier: "free", term: "monthly", region_tier: "low", data_packs: [], now: NOW });
     expect(q3.price_cents).toBe(0);
   });
+  it("tier monthly prices monotonic: higher tier never cheaper, across unpriced middle", () => {
+    // Adjacent inversion at write: entry 3000 then medium 1000.
+    const r1 = set(defaultFlexiblePricing(), "tier:entry", 3000);
+    expect(r1.ok).toBe(true); if (!r1.ok) return;
+    expect(set(r1.config, "tier:medium", 1000).ok).toBe(false);
+    // Cross-null inversion: medium unpriced, advanced below entry.
+    expect(set(r1.config, "tier:advanced", 1000).ok).toBe(false);
+    // Ordered across null and equal prices still settable (not hardcoded).
+    const r2 = set(r1.config, "tier:advanced", 3000);
+    expect(r2.ok).toBe(true); if (!r2.ok) return;
+    expect(set(r2.config, "tier:medium", 2999).ok).toBe(false);
+    expect(set(r2.config, "tier:medium", 3000).ok).toBe(true);
+    // Stored inverted config (valid audit chain shape) fails validation + quote null.
+    const stored = JSON.parse(JSON.stringify(r2.config));
+    stored.tier_monthly_cents.advanced = 1000;
+    expect(validateFlexiblePricingConfig(stored, NOW).ok).toBe(false);
+    const q = quoteFlexiblePrice(stored, { tier: "advanced", term: "monthly", region_tier: "developed", data_packs: [], now: NOW });
+    expect(q.price_cents).toBeNull();
+  });
 });
 
 describe("flexible pricing numeric bounds: zero lock + pre-scale overflow", () => {

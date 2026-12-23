@@ -113,6 +113,22 @@ const ownKey = (obj: object, key: string) =>
 const isHundredth = (v: unknown): v is number =>
   typeof v === "number" && Number.isFinite(v) &&
   Math.abs(v * 100 - Math.round(v * 100)) < 1e-9;
+// Tier monthly prices are monotonic up the tiers (superset rule,
+// same as tier-config core): a higher tier never cheaper than a
+// lower one. Unpriced (null) tiers are skipped, but priced tiers
+// must stay ordered across an unpriced middle — entry 3000 /
+// medium null / advanced 1000 is an inversion, not a pending
+// price. Equal prices are allowed; values stay admin-settable.
+const tierPricesMonotonic = (m: Record<FlexTier, number | null>): boolean => {
+  let lastPriced: number | null = null;
+  for (const t of TIERS) {
+    const v = m?.[t as FlexTier];
+    if (v === null || v === undefined) continue;
+    if (lastPriced !== null && v < lastPriced) return false;
+    lastPriced = v;
+  }
+  return true;
+};
 
 // Config integrity: a tampered/stale stored config must never quote.
 // version must equal audit length, audit seq continuous, sellable
@@ -165,6 +181,7 @@ export function validateFlexiblePricingConfig(
     const v = config.tier_monthly_cents?.[t as FlexTier];
     if (v !== null && (!Number.isSafeInteger(v) || (v as number) <= 0)) return bad("tier_price_invalid");
   }
+  if (!tierPricesMonotonic(config.tier_monthly_cents)) return bad("tier_price_monotonicity_broken");
   for (const v of Object.values(config.data_pack_monthly_cents ?? {})) {
     if (v !== null && (!Number.isSafeInteger(v) || (v as number) <= 0)) return bad("pack_price_invalid");
   }
@@ -217,6 +234,7 @@ export function validateFlexiblePricingConfig(
   for (const a of config.audit) {
     const applied = applyField(a.field, a.new_value);
     if (!applied || applied.old !== a.old_value) return bad("audit_replay_mismatch");
+    if (!tierPricesMonotonic(replay.tier_monthly_cents)) return bad("audit_replay_mismatch");
   }
   const sameMap = (x: Record<string, unknown>, y: Record<string, unknown>) => {
     const kx = Object.keys(x ?? {}).sort();
@@ -286,6 +304,7 @@ export function adminSetPrice(
     return { ok: false, reason: "unknown_field" };
   }
   if (old === v) return { ok: false, reason: "price_unchanged" };
+  if (!tierPricesMonotonic(next.tier_monthly_cents)) return { ok: false, reason: "tier_price_monotonicity_broken" };
   next.version += 1;
   next.audit.push({
     seq: next.audit.length + 1,

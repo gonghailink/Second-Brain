@@ -41,6 +41,8 @@ const OVERRIDE_RE = /^wrangler\.[A-Za-z0-9_-]+\.jsonc$/;
  * Pure verdict, unit-tested. `files` is the repo-root listing, `configText`
  * the wrangler.jsonc contents ("" when absent), `allow` the raw
  * ALLOW_BARE_DEPLOY value.
+ * @param {{ files?: string[], configText?: string, allow?: string }} [input]
+ * @returns {{ ok: boolean, overridden: boolean, reasons: string[] }}
  */
 export function judgeBareDeploy({ files = [], configText = "", allow = "" } = {}) {
   const reasons = [];

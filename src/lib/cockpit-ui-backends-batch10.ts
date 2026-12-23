@@ -16,6 +16,7 @@ import { planStorageStickiness } from "./storage-stickiness-core";
 import { planPriceAnchor } from "./price-anchor-core";
 import { planVirtualShopAds, planMerchantGrant, merchantFeatureOfSku } from "./virtual-shop-ads-core";
 import { decideShopAdsAction, validateShopAdsSplit } from "./shop-ads-switch-gate-core";
+import { decideReferrerBind, decideReferralCommission, validateReferralShare } from "./referral-commission-core";
 import { planMatrixGroupChat } from "./matrix-group-chat-core";
 import { planTierPricingTable } from "./tier-pricing-table-core";
 import { planTierConfigFace } from "./membership-tier-config-face-core";
@@ -1344,6 +1345,7 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
           ...MEMBERSHIP_BASIC_FEATURES, ...MEMBERSHIP_ADVANCED_FEATURES,
         ]);
         return planMemberCenterFace(db, session, target, verdicts);
+      },
       // Skill center face （技能中心）: own AI skills list /
       // categories / frequent-dusty; basic free, annotation
       // management is the advanced switch. price=null.
@@ -1697,6 +1699,78 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         if (!split) return { ok: false, reason: "shop_ads_split_invalid", price: null };
         const eventId = await writeEvent(session.userId, session.userId, "", "shop_ads_split_set", { ...split, price: null });
         return { ok: true, event_id: eventId, platform_share_pct: split, price: null, purchasable: false };
+      },
+
+      // Referral/agent commission enforcement (掌舵人
+      // 2026-12-23: 代理售卖平台收百分比, 代理约40%;
+      // 一邮箱一账号别名归一防自荐刷单): buyer binds one
+      // referrer ever in the ledger (self/alias/rebind
+      // refused, replay idempotent); commission records
+      // once per paid/fulfilled order at the admin numeric
+      // config (default 40, corrupt fails closed), amount
+      // from the order row, price_cents NULL records rate
+      // only. Refused writes nothing. price=null.
+      bind_referrer: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const rows = await db.prepare(
+          `SELECT payload FROM admin_events WHERE target_user_id = ? AND event = 'referrer_bound' ORDER BY created_at ASC, rowid ASC LIMIT 1`,
+        ).bind(session.userId).all<{ payload: string }>();
+        const bound = rows.results?.[0] ? parsePayload(rows.results[0].payload)["referrer_id"] : undefined;
+        const d = decideReferrerBind({
+          buyer_id: session.userId, referrer_id: args[0],
+          buyer_email: args[1], referrer_email: args[2],
+          bound_referrer_id: bound,
+        });
+        if (!d.allowed) return { ok: false, reason: d.reason, price: null, purchasable: false };
+        if (d.duplicate) return { ok: true, duplicate: true, referrer_id: d.referrer_id, price: null, purchasable: false };
+        const eventId = await writeEvent(session.userId, session.userId, "", "referrer_bound", {
+          referrer_id: d.referrer_id, price: null,
+        });
+        return { ok: true, duplicate: false, referrer_id: d.referrer_id, event_id: eventId, price: null, purchasable: false };
+      },
+      set_referral_share: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        if (session.role !== "admin") return { ok: false, reason: "admin_only", price: null };
+        const pct = validateReferralShare({ agent_share_pct: args[0] });
+        if (pct === null) return { ok: false, reason: "referral_share_invalid", price: null };
+        const eventId = await writeEvent(session.userId, session.userId, "", "referral_share_set", { agent_share_pct: pct, price: null });
+        return { ok: true, event_id: eventId, agent_share_pct: pct, platform_share_pct: 100 - pct, price: null, purchasable: false };
+      },
+      referral_commission: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const orderId = str(args[0], 128);
+        const order = orderId ? await db.prepare(
+          `SELECT id, user_id, status, price_cents FROM membership_orders WHERE id = ?`,
+        ).bind(orderId).first<{ id: string; user_id: string; status: string; price_cents: number | null }>() : null;
+        if (!order) return { ok: false, reason: "order_not_found", price: null, purchasable: false };
+        if (session.role !== "admin" && order.user_id !== session.userId) {
+          return { ok: false, reason: "not_own_order", price: null, purchasable: false };
+        }
+        const boundRows = await db.prepare(
+          `SELECT payload FROM admin_events WHERE target_user_id = ? AND event = 'referrer_bound' ORDER BY created_at ASC, rowid ASC LIMIT 1`,
+        ).bind(order.user_id).all<{ payload: string }>();
+        const referrer = boundRows.results?.[0] ? parsePayload(boundRows.results[0].payload)["referrer_id"] : undefined;
+        const cfg = await db.prepare(
+          `SELECT payload FROM admin_events WHERE event = 'referral_share_set' ORDER BY created_at DESC, rowid DESC LIMIT 1`,
+        ).first<{ payload: string }>();
+        const prior = await db.prepare(
+          `SELECT payload FROM admin_events WHERE event = 'referral_commission_recorded' AND CASE WHEN json_valid(payload) THEN json_extract(payload, '$.order_id') END = ? LIMIT 1`,
+        ).bind(orderId).all<{ payload: string }>();
+        const d = decideReferralCommission({
+          buyer_id: order.user_id, referrer_id: referrer,
+          order_id: orderId, order_status: order.status,
+          amount_cents: order.price_cents,
+          config: cfg ? parsePayload(cfg.payload) : undefined,
+          already_recorded: (prior.results?.length ?? 0) > 0,
+        });
+        if (!d.allowed) return { ok: false, reason: d.reason, agent_share_pct: d.agent_share_pct, price: null, purchasable: false };
+        if (d.duplicate) return { ok: true, duplicate: true, order_id: orderId, agent_share_pct: d.agent_share_pct, price: null, purchasable: false };
+        const eventId = await writeEvent(session.userId, d.referrer_id, "", "referral_commission_recorded", {
+          order_id: orderId, buyer_id: order.user_id, referrer_id: d.referrer_id,
+          agent_share_pct: d.agent_share_pct, platform_share_pct: d.platform_share_pct,
+          amount_cents: d.amount_cents, commission_cents: d.commission_cents, price: null,
+        });
+        return { ok: true, duplicate: false, order_id: orderId, referrer_id: d.referrer_id, agent_share_pct: d.agent_share_pct, platform_share_pct: d.platform_share_pct, amount_cents: d.amount_cents, commission_cents: d.commission_cents, event_id: eventId, price: null, purchasable: false };
       },
 
       // Three-tier access (掌舵人 2026-12-23): 普通无数据接口,

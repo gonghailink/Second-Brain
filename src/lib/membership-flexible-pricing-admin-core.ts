@@ -105,22 +105,25 @@ const TERM_ZH = {
 // changed, and a null new value read as zero/missing instead of
 // 改回待定. Derive from the audit tail itself; no audit is an
 // honest null, never an invented entry.
-function auditLatestZh(config: FlexiblePricingConfig) {
-  const a = config.audit[config.audit.length - 1];
-  const [kind, key] = a.field.split(":");
-  const fieldZh =
-    kind === "tier" ? `${TIER_ZH[key as keyof typeof TIER_ZH] ?? "未知档位"}月价`
+function fieldZhOf(field: string): string {
+  const [kind, key] = field.split(":");
+  return kind === "tier" ? `${TIER_ZH[key as keyof typeof TIER_ZH] ?? "未知档位"}月价`
     : kind === "pack" ? `数据包${key}月价`
     : kind === "term" ? `${TERM_ZH[key.replace(/_months_paid$/, "") as keyof typeof TERM_ZH] ?? "未知时效"}付月数`
     : kind === "region" ? `${REGION_PRICING_TIERS.find((t) => t.tier === key)?.label_zh ?? "未知地区"}系数`
     : "未知字段";
-  const valueZh = (v: number | null) =>
-    v === null ? "待定"
+}
+function valueZhOf(field: string, v: number | null): string {
+  const kind = field.split(":")[0];
+  return v === null ? "待定"
     : kind === "tier" || kind === "pack" ? `${v}美分`
     : String(v);
+}
+function auditLatestZh(config: FlexiblePricingConfig) {
+  const a = config.audit[config.audit.length - 1];
   return {
     ...a,
-    summary_zh: `最近改动：${fieldZh} ${valueZh(a.old_value)} 改为 ${valueZh(a.new_value)}，理由：${a.reason}`,
+    summary_zh: `最近改动：${fieldZhOf(a.field)} ${valueZhOf(a.field, a.old_value)} 改为 ${valueZhOf(a.field, a.new_value)}，理由：${a.reason}`,
   };
 }
 
@@ -315,11 +318,41 @@ export async function handleFlexiblePricingAdminRoute(
   // stored config/version stay untouched until a real submit.
   if (bb.preview === true) {
     const would = face(applied.config, source);
+    // Per-change diff, same road as the tier-config preview:
+    // the would-be face alone forced the admin to diff the
+    // whole config by hand to see what a repricing actually
+    // changes — old/new per field and raise/lower/set/clear
+    // direction were nowhere named. Derive from the new audit
+    // entries the core just wrote on the working copy (single
+    // source, never re-derived from the request), so preview
+    // and the eventual real submit describe the same changes.
+    const previewChanges = applied.config.audit
+      .slice(config.audit.length)
+      .map((a) => {
+        const direction = a.old_value === null ? "set"
+          : a.new_value === null ? "clear"
+          : a.new_value > a.old_value ? "raise" : "lower";
+        return {
+          field: a.field,
+          old_value: a.old_value,
+          new_value: a.new_value,
+          direction,
+          summary_zh: `${fieldZhOf(a.field)} ${valueZhOf(a.field, a.old_value)} 改为 ${valueZhOf(a.field, a.new_value)}`,
+        };
+      });
+    const countDir = (d: string) =>
+      previewChanges.filter((c) => c.direction === d).length;
     return json(200, {
       ...would,
       preview: true,
       saved: false,
-      summary_zh: `预览（未生效，未保存）：${would.summary_zh}；确认无误后提交生效`,
+      preview_changes: previewChanges,
+      preview_change_count: previewChanges.length,
+      preview_raise_count: countDir("raise"),
+      preview_lower_count: countDir("lower"),
+      preview_set_count: countDir("set"),
+      preview_clear_count: countDir("clear"),
+      summary_zh: `预览${previewChanges.length}项（未生效，未保存）：${previewChanges.map((c) => c.summary_zh).join("；")}。${would.summary_zh}；确认无误后提交生效`,
     });
   }
   try {

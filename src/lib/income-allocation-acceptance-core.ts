@@ -11,6 +11,7 @@
 // last), cash-out zero. Candidate shares are mechanism only,
 // not final (price=null, purchasable=false until 掌舵人 opens
 // payment). Relative units, never currency, cost never exposed.
+import { REVENUE_FUEL_CANDIDATE_SHARES } from "./revenue-fuel-core";
 const round4 = (n: number) => Math.round(n * 10000) / 10000;
 
 export const PLATFORM_SHARE_PCT = { low: 60, high: 70 } as const;
@@ -38,6 +39,8 @@ export function planIncomeAllocationAcceptance() {
     owner_share_max: OWNER_SHARE_MAX,
     owner_last_smallest: true,
     cashout_units: 0,
+    // Candidate body beside the flag: flag alone hid 40/30/20/10/0.
+    candidate_shares: { ...REVENUE_FUEL_CANDIDATE_SHARES },
     shares_are_candidate_not_final: true,
     cost_exposed: false,
     price: null,

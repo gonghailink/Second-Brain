@@ -224,6 +224,16 @@ function face(config: TierConfig, source: "stored" | "default") {
     (t) => t.configured_fields,
     (t) => t.configured_fields.map((f) =>
       `${t.label_zh}·${t.fields.find((x) => x.field === f)?.label_zh}`));
+  // Still-default complement at the top level, same per-tier
+  // source: configured/ever/never were named here, but which
+  // fields remain at defaults forced consumers to complement
+  // (20 - configured) and rebuild zh labels, drifting from
+  // configured_field_count. A reverted field is still-default
+  // (and ever-changed), never configured.
+  const topUnconfigured = topList(
+    (t) => t.unconfigured_fields,
+    (t) => t.unconfigured_fields.map((f) =>
+      `${t.label_zh}·${t.fields.find((x) => x.field === f)?.label_zh}`));
   const topEver = topList(
     (t) => t.ever_changed_fields,
     (t) => t.ever_changed_fields.map((f) =>
@@ -233,6 +243,7 @@ function face(config: TierConfig, source: "stored" | "default") {
     (t) => t.never_changed_fields.map((f) =>
       `${t.label_zh}·${t.fields.find((x) => x.field === f)?.label_zh}`));
   const configured_field_count = topConfigured.fields.length;
+  const unconfigured_field_count = topUnconfigured.fields.length;
   const ever_changed_field_count = topEver.fields.length;
   const never_changed_field_count = topNever.fields.length;
   // Summary price state follows the config with the priced
@@ -256,6 +267,9 @@ function face(config: TierConfig, source: "stored" | "default") {
     configured_field_count,
     configured_fields: topConfigured.fields,
     configured_fields_zh: topConfigured.zh,
+    unconfigured_field_count,
+    unconfigured_fields: topUnconfigured.fields,
+    unconfigured_fields_zh: topUnconfigured.zh,
     ever_changed_field_count,
     ever_changed_fields: topEver.fields,
     ever_changed_fields_zh: topEver.zh,

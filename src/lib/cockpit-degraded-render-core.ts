@@ -4,6 +4,10 @@
 // Only pure visual-plan methods degrade: deterministic config,
 // no user data, no DB read, no state change, price=null.
 // Anything data-bearing or state-changing stays 401.
+// 401-zero: EVERY visual layer method degrades (mount-guard
+// registry covered); own-data visual faces run as the guest
+// id, so they answer empty/default and target-other is
+// rejected by their own guards — no user data can leak.
 // Degraded answers are labelled degraded/session:"none" and
 // carry the plan at top level so visual clients mount as-is.
 import type { CockpitSession } from "./cockpit-gate-core";
@@ -44,6 +48,23 @@ export const DEGRADED_VISUAL_METHODS: readonly string[] = [
   "cockpit_body_opening",
   "cockpit_body_evolution",
   "cockpit_ui_language",
+  "cockpit_body_sound",
+  "cockpit_opening_ceremony",
+  "cockpit_evolution_interface",
+  "cockpit_voice_intent_face",
+  "cockpit_gesture_intent_face",
+  "cockpit_eye_intent_face",
+  "cockpit_ai_agent_intent_face",
+  "cockpit_responsive_acceptance",
+  "cockpit_mount_guard",
+  "cockpit_endpoint_guard",
+  "cockpit_fps_guard",
+  "cockpit_holo_frame_bg",
+  "cockpit_first_screen_hierarchy",
+  "cockpit_knowledge_starmap",
+  "theme_skin_face",
+  "cockpit_left_column",
+  "cockpit_right_market",
   "cockpit_degraded_render",
 ] as const;
 
@@ -82,6 +103,7 @@ export interface CockpitDegradedRenderPlan {
   methods: readonly string[];
   method_count: number;
   data_methods_degraded: false;
+  visual_401_zero: true;
 }
 
 export function planCockpitDegradedRender(): CockpitDegradedRenderPlan {
@@ -96,5 +118,6 @@ export function planCockpitDegradedRender(): CockpitDegradedRenderPlan {
     methods: DEGRADED_VISUAL_METHODS,
     method_count: DEGRADED_VISUAL_METHODS.length,
     data_methods_degraded: false,
+    visual_401_zero: true,
   };
 }

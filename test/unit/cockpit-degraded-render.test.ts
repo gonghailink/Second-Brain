@@ -5,6 +5,7 @@ import {
   planCockpitDegradedRender,
 } from "../../src/lib/cockpit-degraded-render-core";
 import { handleDegradedCockpitApi } from "../../src/lib/cockpit-ui-api-core";
+import { MOUNT_LAYERS } from "../../src/lib/cockpit-mount-guard-core";
 import { planCockpitGlowBrain } from "../../src/lib/cockpit-glow-brain-core";
 
 const backends = {
@@ -68,5 +69,30 @@ describe("401 degraded rendering", () => {
     expect(plan.data_methods_degraded).toBe(false);
     expect(plan.method_count).toBe(DEGRADED_VISUAL_METHODS.length);
     expect(DEGRADED_VISUAL_METHODS).toContain("cockpit_body_backdrop");
+    expect(plan.visual_401_zero).toBe(true);
+  });
+
+  it("401 zero: every visual layer degrades, data stays 401", async () => {
+    // Mount-guard registry is the layer truth: no layer method
+    // may 401 for a sessionless visitor.
+    for (const l of MOUNT_LAYERS) {
+      if (!l.method) continue;
+      expect(isDegradedVisualMethod("membership-switch", l.method),
+        l.layer).toBe(true);
+    }
+    for (const m of ["cockpit_holo_frame_bg", "cockpit_fps_guard",
+      "cockpit_first_screen_hierarchy", "cockpit_mount_guard",
+      "cockpit_endpoint_guard", "cockpit_opening_ceremony",
+      "cockpit_evolution_interface", "cockpit_left_column",
+      "cockpit_right_market"]) {
+      expect(isDegradedVisualMethod("membership-switch", m), m).toBe(true);
+    }
+    for (const m of ["place_order", "my_orders", "account_record",
+      "theme_skin_select", "sound_design_set", "lightup_moment_seen",
+      "cockpit_knowledge_search", "export_my_data"]) {
+      expect(isDegradedVisualMethod("membership-switch", m), m).toBe(false);
+    }
+    expect(new Set(DEGRADED_VISUAL_METHODS).size)
+      .toBe(DEGRADED_VISUAL_METHODS.length);
   });
 });

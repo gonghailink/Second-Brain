@@ -138,7 +138,13 @@ export function evaluateMothershipClose(
     settled_count: cockpit.settled_count,
     pending_count: PENDING.length,
     pending: [...PENDING],
+    // Chinese pending/blocker names pass through the cockpit
+    // acceptance-close single source; never re-derived here,
+    // so the mothership face cannot drift from that face.
+    pending_zh: [...cockpit.pending_zh],
     blockers: [...cockpit.blockers],
+    blocker_count: cockpit.blocker_count,
+    blockers_zh: cockpit.blockers_zh,
     revenue_sample: true,
     // Candidate body beside the revenue verdict (mothership
     // final/total expose it; close hid it entirely).

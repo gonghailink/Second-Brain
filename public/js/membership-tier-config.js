@@ -73,7 +73,36 @@
       hour + ":" + p.minute + ":" + p.second + "（北京时间）";
   }
   function validateTierConfig(r) {
+    // Invalid config face: backend carries the Chinese reason
+    // (tamper vs missing); render that, never fake numbers.
+    // Pin the whole invalid shape fail-closed.
+    if (r && r.config_valid === false) {
+      if (r.ok !== false) bad();
+      if (typeof r.config_invalid_reason !== "string" || !r.config_invalid_reason) bad();
+      if (typeof r.config_invalid_reason_zh !== "string" ||
+          !/[\u4e00-\u9fff]/.test(r.config_invalid_reason_zh)) bad();
+      if (!Array.isArray(r.tiers) || r.tiers.length !== 0) bad();
+      if (!Array.isArray(r.editable_fields) || r.editable_fields.length !== FIELDS.length) bad();
+      r.editable_fields.forEach(function (f, i) {
+        if (!f || f.field !== FIELDS[i] || f.configured !== null ||
+            f.configured_tiers !== null || f.configured_tier_count !== null) bad();
+      });
+      ["configured_field_types", "configured_field_type_count",
+       "configured_field_types_zh", "unconfigured_field_types",
+       "unconfigured_field_type_count", "unconfigured_field_types_zh",
+       "config_version", "audit_count", "config_source",
+       "configured_tier_count", "audit_latest_at",
+       "configured_field_count"].forEach(function (k) {
+        if (r[k] !== null) bad();
+      });
+      if (r.values_hardcoded !== false || r.editable_by_admin !== true) bad();
+      if (r.change_requires_release !== false) bad();
+      if (r.price !== null || r.purchasable !== false || r.sellable !== 0) bad();
+      if (typeof r.summary_zh !== "string" || !r.summary_zh) bad();
+      return r;
+    }
     if (!r || r.ok !== true || r.config_valid !== true) bad();
+    if (r.config_invalid_reason !== null || r.config_invalid_reason_zh !== null) bad();
     if (r.price !== null || r.purchasable !== false || r.sellable !== 0) bad();
     if (r.values_hardcoded !== false || r.editable_by_admin !== true) bad();
     if (r.change_requires_release !== false) bad();
@@ -170,6 +199,13 @@
   }
   function renderTierConfig(r) {
     validateTierConfig(r);
+    if (r.config_valid === false) {
+      return '<div class="tier-config"><h3>四档数值可设置</h3>' +
+        '<div class="row"><span>档位数值配置无效（' +
+        esc(r.config_invalid_reason_zh) +
+        "）· 不显示任何数值 · 数值仍可设置不写死</span>" +
+        "<span>价格待定</span></div></div>";
+    }
     var labelByField = {};
     r.editable_fields.forEach(function (f) { labelByField[f.field] = f.label_zh; });
     var rows = r.tiers.map(function (t) {

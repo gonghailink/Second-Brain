@@ -87,7 +87,10 @@ describe("cockpit membership tier numeric config face (price=null)", () => {
     expect(r.config_valid).toBe(false);
     expect(r.tiers).toEqual([]);
     expect(r.price).toBeNull();
-    expect(() => client.validateTierConfig(r)).toThrow("bad_tier_config_response");
+    // Client renders the Chinese invalid reason, no numbers.
+    const html = client.renderTierConfig(r);
+    expect(html).toContain(r.config_invalid_reason_zh);
+    expect(html).not.toContain("999");
   });
 
   it("backend face whitelisted and returns config face", async () => {

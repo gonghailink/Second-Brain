@@ -296,8 +296,21 @@ export function quoteFlexiblePrice(
   config: FlexiblePricingConfig,
   input: { tier: FlexTier; term: FlexTerm; region_tier: string; data_packs: string[]; now?: string | number },
 ) {
-  if (!validateFlexiblePricingConfig(config, input.now).ok) {
+  if (!validateFlexiblePricingConfig(config, input?.now).ok) {
     return { price_cents: null, purchasable: false, reason: "config_invalid", config_version: config?.version ?? null, breakdown: null };
+  }
+  // Quote input shape: tier/term were indexed directly, so a
+  // prototype/unknown tier ("__proto__"/"constructor"/"gold") read
+  // Object.prototype/a function/undefined, slipped past the null
+  // check and quoted NaN. Malformed packs/input threw. All
+  // fail closed price=null; region must be a known own key.
+  if (
+    !input || typeof input !== "object" || Array.isArray(input) ||
+    !TIERS.includes(input.tier) || !TERMS.includes(input.term) ||
+    typeof input.region_tier !== "string" || !ownKey(config.region_coefficient, input.region_tier) ||
+    !Array.isArray(input.data_packs) || !input.data_packs.every((p) => typeof p === "string")
+  ) {
+    return { price_cents: null, purchasable: false, reason: "quote_input_invalid", config_version: config.version, breakdown: null };
   }
   const distinctPacks = [...new Set(input.data_packs)];
   const tierCents = config.tier_monthly_cents[input.tier];
@@ -313,7 +326,7 @@ export function quoteFlexiblePrice(
     }
     packCents += pc;
   }
-  if (tierCents === null || monthsPaid === null || coeff === undefined) {
+  if (typeof tierCents !== "number" || !Number.isFinite(tierCents) || typeof monthsPaid !== "number" || !Number.isFinite(monthsPaid) || coeff === undefined) {
     return { price_cents: null, purchasable: false, reason: "price_pending", config_version: config.version, breakdown: null };
   }
   return {

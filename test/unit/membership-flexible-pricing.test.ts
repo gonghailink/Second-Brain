@@ -289,3 +289,27 @@ describe("flexible pricing audit shape: prototype-chain field keys", () => {
     }
   });
 });
+
+describe("flexible pricing quote input: prototype/invalid tier+term", () => {
+  const NOW = "2026-12-23T16:30:00+08:00";
+  const AT = "2026-12-23T16:20:00+08:00";
+  it("prototype/unknown tier or term, malformed packs fail-closed price=null never NaN/throw", () => {
+    const r = adminSetPrice(defaultFlexiblePricing(), { actor_is_admin: true, actor: "owner", field: "tier:medium", price_cents: 2500, at: AT, reason: "定价", now: NOW });
+    expect(r.ok).toBe(true); if (!r.ok) return;
+    const base = { tier: "medium", term: "monthly", region_tier: "developed", data_packs: [], now: NOW };
+    for (const bad of [
+      { ...base, tier: "__proto__" }, { ...base, tier: "constructor" }, { ...base, tier: "gold" },
+      { ...base, term: "__proto__" }, { ...base, term: "constructor" }, { ...base, term: "weekly" },
+      { ...base, data_packs: null }, { ...base, data_packs: "trade" }, { ...base, data_packs: [42] },
+      { ...base, region_tier: "__proto__" }, null,
+    ]) {
+      const q = quoteFlexiblePrice(r.config, bad as never);
+      expect(q.price_cents).toBeNull();
+      expect(q.purchasable).toBe(false);
+      expect(q.reason).toBe("quote_input_invalid");
+    }
+    const ok = quoteFlexiblePrice(r.config, base as never);
+    expect(ok.price_cents).toBe(2500);
+    expect(ok.purchasable).toBe(false);
+  });
+});

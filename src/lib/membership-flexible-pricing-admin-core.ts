@@ -142,6 +142,18 @@ function face(config: FlexiblePricingConfig, source: "default" | "stored") {
     ...pendingTerms.map((t) => `${TERM_ZH[t]}时效待定`),
     ...pendingPacks.map((k) => `数据包${k}价格待定`),
   ].join(" · ");
+  // Pending legs machine list, same naming as the quote face
+  // (pending_legs tier:/term:/pack:): the admin face carried
+  // only counts and a zh string, so a consumer rendering the
+  // set-forms had to re-scan the config for nulls and rebuild
+  // the leg order itself, free to drift from the counts/zh
+  // beside it. Derive all three lists here, once; counts and
+  // zh already derive from the same lists.
+  const pendingLegs = [
+    ...pendingTiers.map((t) => `tier:${t}`),
+    ...pendingTerms.map((t) => `term:${t}`),
+    ...pendingPacks.map((k) => `pack:${k}`),
+  ];
   return {
     ok: true,
     source,
@@ -152,6 +164,11 @@ function face(config: FlexiblePricingConfig, source: "default" | "stored") {
     priced_pack_count: packEntries.length - pendingPacks.length,
     pending_pack_count: pendingPacks.length,
     pending_term_count: pendingTerms.length,
+    pending_tiers: pendingTiers,
+    pending_terms: pendingTerms,
+    pending_packs: pendingPacks,
+    pending_legs: pendingLegs,
+    pending_leg_count: pendingLegs.length,
     pending_zh: pendingZh,
     audit_count: config.audit.length,
     audit_latest: config.audit.length ? auditLatestZh(config) : null,

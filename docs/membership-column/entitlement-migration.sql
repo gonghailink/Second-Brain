@@ -6,6 +6,9 @@ CREATE TABLE IF NOT EXISTS entitlement_catalog (
   tier          TEXT NOT NULL CHECK (tier IN ('basic', 'advanced')),
   default_state TEXT NOT NULL CHECK (default_state IN ('on', 'off')),
   quota_unit    TEXT NOT NULL DEFAULT '',
+  kind          TEXT NOT NULL DEFAULT 'feature' CHECK (kind IN ('feature', 'bundle')),
+  sellable      INTEGER NOT NULL DEFAULT 0 CHECK (sellable IN (0, 1)),
+  bundle_members TEXT NOT NULL DEFAULT '[]',
   price_cents   INTEGER CHECK (price_cents IS NULL),
   currency      TEXT CHECK (currency IS NULL),
   created_at    INTEGER NOT NULL,
@@ -17,7 +20,7 @@ CREATE TABLE IF NOT EXISTS entitlement_grants (
   subject_type    TEXT NOT NULL CHECK (subject_type IN ('user', 'workspace')),
   subject_id      TEXT NOT NULL,
   feature_key     TEXT NOT NULL REFERENCES entitlement_catalog(feature_key),
-  source          TEXT NOT NULL CHECK (source IN ('manual', 'admin_grant', 'trial', 'import')),
+  source          TEXT NOT NULL CHECK (source IN ('manual', 'admin_grant', 'trial', 'import', 'payment')),
   status          TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'revoked', 'expired')),
   starts_at       INTEGER NOT NULL,
   expires_at      INTEGER CHECK (expires_at IS NULL OR expires_at > starts_at),
@@ -29,6 +32,8 @@ CREATE TABLE IF NOT EXISTS entitlement_grants (
   revoked_by      TEXT NOT NULL DEFAULT '',
   revoke_reason   TEXT NOT NULL DEFAULT '',
   idempotency_key TEXT NOT NULL UNIQUE,
+  order_ref       TEXT NOT NULL DEFAULT '',
+  grace_until     INTEGER,
   version         INTEGER NOT NULL DEFAULT 1,
   created_at      INTEGER NOT NULL,
   updated_at      INTEGER NOT NULL,
@@ -98,14 +103,20 @@ BEFORE DELETE ON entitlement_quota_ledger
 BEGIN SELECT RAISE(ABORT, 'entitlement_quota_ledger is append-only'); END;
 
 -- Existing feature names from cockpit membership-switch. Advanced stays off.
+-- 合版 CMD025/026：catalog 即开关注册表同表（kind/sellable/bundle_members JSON，
+-- 不开第二表）；首批数据类+语义高级档 sellable=1 但 price 恒 NULL 真下单仍拒，
+-- 套餐 bundle 只备机制、打包售卖后加；军师/通话不入 catalog（双保险防误售）。
 INSERT INTO entitlement_catalog
-  (feature_key, tier, default_state, quota_unit, price_cents, currency, created_at, updated_at)
+  (feature_key, tier, default_state, quota_unit, kind, sellable, bundle_members, price_cents, currency, created_at, updated_at)
 VALUES
-  ('chart_basic',       'basic',    'on',  '', NULL, NULL, 0, 0),
-  ('brain_navigate',    'basic',    'on',  '', NULL, NULL, 0, 0),
-  ('matrix_social',     'advanced', 'off', '', NULL, NULL, 0, 0),
-  ('data_sale',         'advanced', 'off', '', NULL, NULL, 0, 0),
-  ('byo_key_ai',        'advanced', 'off', '', NULL, NULL, 0, 0),
-  ('platform_compute',  'advanced', 'off', 'token', NULL, NULL, 0, 0),
-  ('advanced_charts',   'advanced', 'off', '', NULL, NULL, 0, 0)
+  ('chart_basic',       'basic',    'on',  '',      'feature', 0, '[]', NULL, NULL, 0, 0),
+  ('brain_navigate',    'basic',    'on',  '',      'feature', 0, '[]', NULL, NULL, 0, 0),
+  ('matrix_social',     'advanced', 'off', '',      'feature', 0, '[]', NULL, NULL, 0, 0),
+  ('data_sale',         'advanced', 'off', '',      'feature', 0, '[]', NULL, NULL, 0, 0),
+  ('byo_key_ai',        'advanced', 'off', '',      'feature', 0, '[]', NULL, NULL, 0, 0),
+  ('platform_compute',  'advanced', 'off', 'token', 'feature', 0, '[]', NULL, NULL, 0, 0),
+  ('advanced_charts',   'advanced', 'off', '',      'feature', 0, '[]', NULL, NULL, 0, 0),
+  ('data_access',       'advanced', 'off', '',      'feature', 1, '[]', NULL, NULL, 0, 0),
+  ('semantic_advanced', 'advanced', 'off', '',      'feature', 1, '[]', NULL, NULL, 0, 0),
+  ('bundle_data_semantic', 'advanced', 'off', '',   'bundle',  1, '["data_access","semantic_advanced"]', NULL, NULL, 0, 0)
 ON CONFLICT(feature_key) DO NOTHING;

@@ -17,8 +17,16 @@ CREATE TABLE IF NOT EXISTS membership_orders (
   channel TEXT NOT NULL DEFAULT '',
   status TEXT NOT NULL CHECK (status IN ('pending','paid','fulfilled','expired','refunded','cancelled')),
   price_cents INTEGER CHECK (price_cents IS NULL),
+  sku TEXT NOT NULL DEFAULT '', provider TEXT NOT NULL DEFAULT '',
+  provider_order_id TEXT, idempotency_key TEXT,
   created_at INTEGER NOT NULL, paid_at INTEGER, expires_at INTEGER
 );
+-- provider_order_id 存支付侧退款查键（nexus-membership 亲读：payment_intent）；
+-- idempotency_key 存下单/事件幂等键（paid=session_id、refund=event_id 口径）。
+CREATE UNIQUE INDEX IF NOT EXISTS idx_orders_provider_ref
+  ON membership_orders(provider, provider_order_id) WHERE provider_order_id IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_orders_idempotency
+  ON membership_orders(idempotency_key) WHERE idempotency_key IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_orders_user ON membership_orders(user_id, created_at DESC);
 
 CREATE TABLE IF NOT EXISTS agents (

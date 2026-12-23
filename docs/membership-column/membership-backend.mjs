@@ -9,7 +9,8 @@ import { createHash, randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 
 export const BASIC = ['chart_basic', 'brain_navigate'];
-export const ADVANCED = ['matrix_social', 'data_sale', 'byo_key_ai', 'platform_compute', 'advanced_charts'];
+export const ADVANCED = ['matrix_social', 'data_sale', 'byo_key_ai', 'platform_compute', 'advanced_charts', 'data_access', 'semantic_advanced'];
+export const GRACE_MS = 3 * 864e5; // 自然过期宽限3天只读；退款立即撤不进宽限（CMD026）
 export const DATA_SCOPES = ['own_workspace_read', 'own_data_export', 'aggregate_opt_in', 'advanced_charts', 'data_sale_catalogue'];
 export const FORBIDDEN = ['gw_bus', 'brain_body', 'credentials', 'user_raw_data', 'other_user_raw', 'admin_grant', 'payment', 'deploy', 'delete'];
 
@@ -61,7 +62,8 @@ export function createBackend(db = createDb()) {
         users, scope: session.role === 'admin' ? 'admin_panel' : 'session_user' };
     },
 
-    can_use(session, feature) {
+    can_use(session, feature, mode = 'read') {
+      // mode: read=查询；write=写入/导出（导出算 write，CMD026 宽限期拒）
       if (FORBIDDEN.includes(feature)) return { allowed: false, feature, reason: 'forbidden_scope', price: null };
       if (session.role === 'admin') return { allowed: true, feature, reason: 'admin_superset_no_membership_gate', price: null };
       if (BASIC.includes(feature)) return { allowed: true, feature, tier: 'basic_free', price: null };
@@ -69,8 +71,100 @@ export function createBackend(db = createDb()) {
       const now = Date.now();
       const g = db.prepare(`SELECT * FROM entitlement_grants WHERE subject_type='user' AND subject_id=? AND feature_key=? AND status='active' AND starts_at<=? AND (expires_at IS NULL OR expires_at>?) ORDER BY created_at DESC LIMIT 1`)
         .get(session.userId, feature, now, now);
-      if (!g) return { allowed: false, feature, tier: 'advanced', reason: 'switch_off', price: null };
-      return { allowed: true, feature, tier: 'advanced_entitlement', grant_id: g.id, expires_at: g.expires_at, quota: g.quota_limit, price: null };
+      if (g) return { allowed: true, feature, tier: 'advanced_entitlement', grant_id: g.id, expires_at: g.expires_at, quota: g.quota_limit, price: null };
+      const grace = db.prepare(`SELECT * FROM entitlement_grants WHERE subject_type='user' AND subject_id=? AND feature_key=? AND status='active' AND expires_at IS NOT NULL AND expires_at<=? AND grace_until IS NOT NULL AND grace_until>? ORDER BY created_at DESC LIMIT 1`)
+        .get(session.userId, feature, now, now);
+      if (grace && mode === 'read')
+        return { allowed: true, feature, tier: 'grace_read_only', grant_id: grace.id, grace_until: grace.grace_until, price: null };
+      if (grace) return { allowed: false, feature, tier: 'advanced', reason: 'grace_read_only', grace_until: grace.grace_until, price: null };
+      return { allowed: false, feature, tier: 'advanced', reason: 'switch_off', price: null };
+    },
+
+    // 套餐/开关目录只连驾驶舱：外部角色一律拒（CMD021/026）
+    catalog_list(session) {
+      if (!['user', 'admin'].includes(session.role))
+        return { ok: false, reason: 'external_forbidden', price: null };
+      const rows = db.prepare(`SELECT feature_key,tier,default_state,kind,sellable,bundle_members,price_cents
+        FROM entitlement_catalog ORDER BY tier, feature_key`).all()
+        .map((r) => ({ ...r, sellable: !!r.sellable, bundle_members: JSON.parse(r.bundle_members), price: r.price_cents }));
+      return { ok: true, catalog: rows, price: null };
+    },
+
+    // 下单：sellable=0 拒；price=null 时真渠道拒，mock/zero（0元订单）只走骨架链
+    create_order(session, sku, period = 'month', channel = 'mock', idempotencyKey = null) {
+      if (!['user', 'admin'].includes(session.role)) return { ok: false, reason: 'external_forbidden', price: null };
+      if (!['month', 'quarter', 'year', 'lifetime'].includes(period)) return { ok: false, reason: 'invalid_period', price: null };
+      const item = db.prepare('SELECT * FROM entitlement_catalog WHERE feature_key=?').get(sku);
+      if (!item) return { ok: false, reason: 'unknown_sku', sku, price: null };
+      if (!item.sellable) return { ok: false, reason: 'sellable_off', sku, price: null };
+      if (item.price_cents === null && !['mock', 'zero'].includes(channel))
+        return { ok: false, reason: 'price_null_not_purchasable', sku, price: null };
+      if (item.kind === 'bundle') { // JSON 同表，写入时校验成员存在且为 feature（CMD026①）
+        const members = JSON.parse(item.bundle_members);
+        for (const m of members) {
+          const row = db.prepare('SELECT kind FROM entitlement_catalog WHERE feature_key=?').get(m);
+          if (!row || row.kind !== 'feature') return { ok: false, reason: 'bundle_member_invalid', member: m, price: null };
+        }
+      }
+      if (idempotencyKey) {
+        const dup = db.prepare('SELECT id,status FROM membership_orders WHERE idempotency_key=?').get(idempotencyKey);
+        if (dup) return { ok: true, duplicate: true, order_id: dup.id, status: dup.status, sku, price: null };
+      }
+      const id = randomUUID(); const now = Date.now();
+      db.prepare(`INSERT INTO membership_orders(id,user_id,feature_key,period,channel,status,price_cents,sku,provider,provider_order_id,idempotency_key,created_at,paid_at,expires_at)
+        VALUES(?,?,?,?,?,'pending',NULL,?,?,NULL,?,?,NULL,NULL)`)
+        .run(id, session.userId, sku, period, channel, sku, channel, idempotencyKey, now);
+      return { ok: true, duplicate: false, order_id: id, status: 'pending', sku, kind: item.kind, price: null };
+    },
+
+    // 支付事件履约一条链（admin/系统面；生产由 verify_webhook 验签后同形调用）。
+    // nexus-membership 亲读口径：paid 以 session_id 幂等、退款以 payment_intent
+    // 查单+event_id 幂等；此处 providerOrderId 即 payment_intent，eventKey 即事件幂等键。
+    payment_event(session, orderId, event, providerOrderId = null, eventKey = null, expiresAt = null) {
+      if (session.role !== 'admin') return { ok: false, reason: 'admin_only', price: null };
+      if (!['paid', 'refunded'].includes(event)) return { ok: false, reason: 'invalid_event', price: null };
+      const order = db.prepare('SELECT * FROM membership_orders WHERE id=?').get(orderId);
+      if (!order) return { ok: false, reason: 'order_unresolved', price: null };
+      const now = Date.now();
+      if (event === 'paid') {
+        if (order.status === 'fulfilled') return { ok: true, duplicate: true, order_id: orderId, status: 'fulfilled', price: null };
+        if (order.status !== 'pending') return { ok: false, reason: `order_${order.status}`, price: null };
+        const item = db.prepare('SELECT * FROM entitlement_catalog WHERE feature_key=?').get(order.sku || order.feature_key);
+        const features = item.kind === 'bundle' ? JSON.parse(item.bundle_members) : [item.feature_key];
+        const grantIds = [];
+        db.exec('BEGIN');
+        try {
+          for (const feature of features) {
+            const gid = randomUUID();
+            db.prepare(`INSERT INTO entitlement_grants(id,subject_type,subject_id,feature_key,source,status,starts_at,expires_at,quota_limit,quota_period,granted_by,grant_reason,idempotency_key,order_ref,grace_until,created_at,updated_at)
+              VALUES(?,'user',?,?,'payment','active',?,?,NULL,'',?,'payment_fulfilled',?,?,?,?,?)`)
+              .run(gid, order.user_id, feature, now, expiresAt, session.userId,
+                `order:${orderId}:${feature}`, orderId, expiresAt ? expiresAt + GRACE_MS : null, now, now);
+            auditEntitlement(db, session.userId, order.user_id, feature, gid, 'granted', now);
+            grantIds.push(gid);
+          }
+          db.prepare(`UPDATE membership_orders SET status='fulfilled',paid_at=?,expires_at=?,
+            provider_order_id=COALESCE(?,provider_order_id) WHERE id=?`)
+            .run(now, expiresAt, providerOrderId, orderId);
+          db.exec('COMMIT');
+        } catch (e) { db.exec('ROLLBACK'); throw e; }
+        return { ok: true, duplicate: false, order_id: orderId, status: 'fulfilled', features, grant_ids: grantIds, price: null };
+      }
+      // refunded：立即全撤、不进宽限、留审计（CMD026③）
+      if (order.status === 'refunded') return { ok: true, duplicate: true, order_id: orderId, status: 'refunded', price: null };
+      if (order.status !== 'fulfilled') return { ok: false, reason: `order_${order.status}`, price: null };
+      const grants = db.prepare(`SELECT id,feature_key FROM entitlement_grants WHERE order_ref=? AND status='active'`).all(orderId);
+      db.exec('BEGIN');
+      try {
+        for (const g of grants) {
+          db.prepare(`UPDATE entitlement_grants SET status='revoked',revoked_at=?,revoked_by=?,revoke_reason='refund',grace_until=NULL,version=version+1,updated_at=? WHERE id=?`)
+            .run(now, session.userId, now, g.id);
+          auditEntitlement(db, session.userId, order.user_id, g.feature_key, g.id, 'revoked', now);
+        }
+        db.prepare(`UPDATE membership_orders SET status='refunded' WHERE id=?`).run(orderId);
+        db.exec('COMMIT');
+      } catch (e) { db.exec('ROLLBACK'); throw e; }
+      return { ok: true, duplicate: false, order_id: orderId, status: 'refunded', revoked_grants: grants.length, price: null };
     },
 
     set_entitlement(session, targetUserId, feature, action, expiresAt = null, quota = null) {
@@ -149,7 +243,7 @@ export function createBackend(db = createDb()) {
         name, enabled: enabledChannels.includes(name),
         mode: process.env[`PAYMENT_CHANNEL_${name.toUpperCase()}_MODE`] || 'off', // 只显名/启停，永不显密钥值
       }));
-      const orders = db.prepare(`SELECT id,feature_key,period,channel,status,created_at,paid_at,expires_at
+      const orders = db.prepare(`SELECT id,feature_key,sku,period,channel,status,created_at,paid_at,expires_at
         FROM membership_orders WHERE user_id=? ORDER BY created_at DESC LIMIT 20`).all(target);
       const agents = db.prepare('SELECT agent_id,name,workspace_id,caps_json,price_points,daily_quota_points,enabled FROM agents WHERE user_id=? ORDER BY created_at').all(target)
         .map((a) => ({ ...a, caps: JSON.parse(a.caps_json), caps_json: undefined, enabled: !!a.enabled }));
@@ -207,15 +301,17 @@ export function createBackend(db = createDb()) {
         || !['pending', 'paid', 'fulfilled', 'expired', 'refunded', 'cancelled'].includes(status))
         return { ok: false, reason: 'invalid_order', price: null };
       const id = randomUUID(); const now = Date.now();
-      db.prepare('INSERT INTO membership_orders VALUES(?,?,?,?,?, ?,NULL,?,?,?)')
-        .run(id, targetUserId, feature, period, channel, status, now,
+      db.prepare(`INSERT INTO membership_orders(id,user_id,feature_key,period,channel,status,price_cents,sku,provider,provider_order_id,idempotency_key,created_at,paid_at,expires_at)
+        VALUES(?,?,?,?,?,?,NULL,?,?,NULL,NULL,?,?,?)`)
+        .run(id, targetUserId, feature, period, channel, status, feature, channel, now,
           ['paid', 'fulfilled'].includes(status) ? now : null, expiresAt);
       let grantId = null;
       if (status === 'fulfilled') { // 履约发权益，与开关同账
         grantId = randomUUID();
-        db.prepare(`INSERT INTO entitlement_grants(id,subject_type,subject_id,feature_key,source,status,starts_at,expires_at,quota_limit,quota_period,granted_by,grant_reason,idempotency_key,created_at,updated_at)
-          VALUES(?,'user',?,?,'import','active',?,?,NULL,'',?,'order_fulfilled',?,?,?)`)
-          .run(grantId, targetUserId, feature, now, expiresAt, session.userId, `order:${id}`, now, now);
+        db.prepare(`INSERT INTO entitlement_grants(id,subject_type,subject_id,feature_key,source,status,starts_at,expires_at,quota_limit,quota_period,granted_by,grant_reason,idempotency_key,order_ref,grace_until,created_at,updated_at)
+          VALUES(?,'user',?,?,'payment','active',?,?,NULL,'',?,'order_fulfilled',?,?,?,?,?)`)
+          .run(grantId, targetUserId, feature, now, expiresAt, session.userId, `order:${id}:${feature}`, id,
+            expiresAt ? expiresAt + GRACE_MS : null, now, now);
         auditEntitlement(db, session.userId, targetUserId, feature, grantId, 'granted', now);
       }
       return { ok: true, order_id: id, grant_id: grantId, status, price: null };
@@ -287,6 +383,8 @@ export function createServer(backend = createBackend()) {
   return http.createServer(async (req, res) => {
     const send = (code, obj) => { res.writeHead(code, { 'content-type': 'application/json' }); res.end(JSON.stringify(obj)); };
     const session = { userId: req.headers['x-session-user'] || '', role: req.headers['x-session-role'] || 'public' };
+    if (req.url.startsWith('/api/membership') || req.url.startsWith('/api/catalog'))
+      return send(403, { ok: false, reason: 'external_forbidden' }); // 套餐接口不对外
     if (!session.userId) return send(401, { ok: false, reason: 'no_session' });
     if (req.method === 'POST' && req.url === '/cockpit/api/call') {
       let raw = ''; for await (const c of req) raw += c;

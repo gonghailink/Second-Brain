@@ -447,8 +447,13 @@ export function resolveRenewalPrice(input: {
   ) return null;
   // A zero lock is not a paid lock: min(0, current) and the +10%
   // cap on 0 both pin a paid renewal to free forever. Fail closed;
-  // both-zero stays honest free.
-  if (input.locked_cents === 0 && input.current_cents > 0) return null;
+  // both-zero stays honest free. Mirror gap: a paid lock beside a
+  // zero current price also renews free (min/cap both yield 0),
+  // but a paid price in this config is positive-or-null, never 0
+  // (adminSetPrice rejects 0, quote fails below-minimum instead
+  // of quoting 0) — current 0 is a pending price coerced to 0 or
+  // corrupt data. One-sided zero either way fails closed.
+  if ((input.locked_cents === 0) !== (input.current_cents === 0)) return null;
   if (input.cycles_since_lock <= 2) return Math.min(input.locked_cents, input.current_cents);
   // Exact +10% cap: locked * 11^n / 10^n in integers, rounded
   // DOWN. A cap is a maximum: half-up breached the promise on

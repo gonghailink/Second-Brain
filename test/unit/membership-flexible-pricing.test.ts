@@ -494,3 +494,18 @@ describe("flexible pricing term discount monotonicity", () => {
     expect(r.ok).toBe(true);
   });
 });
+
+describe("flexible pricing renewal cap: one-sided zero fails closed", () => {
+  it("paid lock with zero current price never renews free", () => {
+    // A paid tier/pack price is positive-or-null in this config,
+    // never 0 (adminSetPrice rejects 0, quote fails below-minimum
+    // instead of quoting 0). current_cents=0 beside a paid lock is
+    // a pending price coerced to 0 or corrupt data — the mirror of
+    // the zero-lock gap. Fail closed null, never a free renewal.
+    expect(resolveRenewalPrice({ locked_cents: 2500, current_cents: 0, cycles_since_lock: 1 })).toBeNull();
+    expect(resolveRenewalPrice({ locked_cents: 2500, current_cents: 0, cycles_since_lock: 10 })).toBeNull();
+    // Both zero stays honest free; paid lock still caps normally.
+    expect(resolveRenewalPrice({ locked_cents: 0, current_cents: 0, cycles_since_lock: 10 })).toBe(0);
+    expect(resolveRenewalPrice({ locked_cents: 2500, current_cents: 4000, cycles_since_lock: 3 })).toBe(2750);
+  });
+});

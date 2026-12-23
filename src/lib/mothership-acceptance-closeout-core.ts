@@ -1,7 +1,8 @@
 // Mothership acceptance closeout 母舰验收收尾 (2026-12-23,
 // 掌舵人: 等全部开发完后再部署): ONE closing verdict over the
-// three total faces — mothership final acceptance, deploy total
-// acceptance, package total acceptance. Closeout pass means all
+// four faces — mothership final acceptance, deploy total
+// acceptance, package total acceptance, revenue renewal ledger
+// (24-month two-cycle book, newest face true-run). Closeout pass means all
 // development faces agree AND deployment is honestly blocked
 // (deploy-total not ready, blockers named) until helmsman nods:
 // can_deploy/can_open_income false, price=null, sellable=0,
@@ -10,6 +11,7 @@ import type { UiBackends } from "./cockpit-ui-api-core";
 import { evaluateMothershipFinalAcceptance } from "./mothership-final-acceptance-core";
 import { evaluateDeployTotalAcceptance } from "./deploy-total-acceptance-core";
 import { planPackageTotalAcceptance } from "./package-total-acceptance-core";
+import { planRevenueRenewalLedger } from "./revenue-renewal-ledger-core";
 
 const PENDING = ["deployment", "final_price", "payment_opening", "call_opening"];
 
@@ -23,6 +25,7 @@ export function evaluateMothershipAcceptanceCloseout(
   const fin = evaluateMothershipFinalAcceptance(backends, input);
   const deploy = evaluateDeployTotalAcceptance(backends, input);
   const pkg = planPackageTotalAcceptance();
+  const renewal = planRevenueRenewalLedger();
   const checks = [
     {
       name: "mothership_final_pass",
@@ -43,10 +46,21 @@ export function evaluateMothershipAcceptanceCloseout(
       pass: pkg.aligned && pkg.checks.every((c) => c.pass) && !pkg.cost_exposed,
     },
     {
+      name: "revenue_renewal_ledger_monthly",
+      pass:
+        renewal.accepted && renewal.months.length === 24 &&
+        renewal.totals.deferred_end_units === 0 &&
+        renewal.derived_allocation.cashout_units === 0 &&
+        renewal.cost_exposed === false && renewal.price === null &&
+        renewal.sellable === 0 && renewal.transactions === 0 &&
+        renewal.pending.every((x) => PENDING.includes(x)),
+    },
+    {
       name: "pending_reserved_only",
       pass:
         JSON.stringify(fin.pending) === JSON.stringify(PENDING) &&
-        pkg.pending.every((p) => PENDING.includes(p)),
+        pkg.pending.every((p) => PENDING.includes(p)) &&
+        renewal.pending.every((p) => PENDING.includes(p)),
     },
     {
       name: "no_face_claims_deployed_or_purchasable",
@@ -55,7 +69,7 @@ export function evaluateMothershipAcceptanceCloseout(
         deploy.deployed === false &&
         fin.purchasable === false &&
         deploy.purchasable === false &&
-        pkg.purchasable === false &&
+        pkg.purchasable === false && renewal.purchasable === false &&
         fin.can_deploy === false &&
         fin.can_open_income === false,
     },
@@ -64,7 +78,7 @@ export function evaluateMothershipAcceptanceCloseout(
       pass:
         fin.price === null &&
         deploy.price === null &&
-        pkg.price === null &&
+        pkg.price === null && renewal.price === null &&
         fin.sellable === 0 &&
         fin.transactions === 0,
     },

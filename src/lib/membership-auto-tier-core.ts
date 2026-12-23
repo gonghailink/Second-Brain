@@ -49,6 +49,16 @@ export function planAutoTier(input: {
   let renewal_base_at: string | null = null;
   let was_lapsed = false;
   let now_at: string | null = null;
+  // Renewal date output derived in-core so callers never
+  // recompute (and drift on month-end clamping): paid date,
+  // whole extension days, whole days from payment to new
+  // expiry, whole lapsed days. Undated/non-renew: honest null.
+  let renewal_paid_at: string | null = null;
+  let renewal_extension_days: number | null = null;
+  let expiry_days_from_now: number | null = null;
+  let lapsed_days: number | null = null;
+  const wholeDays = (a: string, b: string) =>
+    Math.floor((new Date(b).getTime() - new Date(a).getTime()) / 86400000);
   const parseIso = (v: unknown): Date | null => {
     // Strict ISO only: loose formats / impossible dates (Feb 30)
     // must fail closed, never silently normalize to another day.
@@ -126,6 +136,10 @@ export function planAutoTier(input: {
       was_lapsed = now_at !== null && previous_expires_at < now_at;
       renewal_base_at = was_lapsed ? now_at : previous_expires_at;
       new_expires_at = addMonths(new Date(renewal_base_at!), term_months);
+      renewal_paid_at = now_at;
+      renewal_extension_days = wholeDays(renewal_base_at!, new_expires_at);
+      expiry_days_from_now = wholeDays(now_at!, new_expires_at);
+      lapsed_days = was_lapsed ? wholeDays(previous_expires_at, now_at!) : 0;
     }
   } else if (input.event === "downgrade") {
     // Paid downgrade takes effect at term end (already-paid
@@ -221,6 +235,10 @@ export function planAutoTier(input: {
     pending_tier,
     renewal_base_at,
     was_lapsed,
+    renewal_paid_at,
+    renewal_extension_days,
+    expiry_days_from_now,
+    lapsed_days,
     price: null,
     purchasable: false,
     sellable: 0,

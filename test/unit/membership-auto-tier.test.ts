@@ -205,3 +205,27 @@ describe("membership auto tier renewal date complete output", () => {
     expect(r.ok && r.new_expires_at).toBe("2027-01-23T00:00:00.000Z");
   });
 });
+
+describe("membership auto tier renewal date output derived", () => {
+  it("dated renewal exposes paid_at, extension and remaining days", () => {
+    const r = planAutoTier({ event: "renew", userId: "usr-abc123", currentTier: "medium", targetTier: "medium", paymentVerified: true, currentExpiresAt: "2027-01-31T00:00:00.000Z", termMonths: 1, now: "2026-12-23T00:00:00.000Z" });
+    expect(r.ok).toBe(true); if (!r.ok) return;
+    expect(r.renewal_paid_at).toBe("2026-12-23T00:00:00.000Z");
+    expect(r.renewal_extension_days).toBe(28);
+    expect(r.expiry_days_from_now).toBe(67);
+    expect(r.lapsed_days).toBe(0);
+  });
+  it("lapsed renewal exposes lapsed days; undated renewal honest nulls", () => {
+    const r = planAutoTier({ event: "renew", userId: "usr-abc123", currentTier: "medium", targetTier: "medium", paymentVerified: true, currentExpiresAt: "2026-12-13T00:00:00.000Z", termMonths: 3, now: "2026-12-23T00:00:00.000Z" });
+    expect(r.ok && r.lapsed_days).toBe(10);
+    expect(r.ok && r.renewal_extension_days).toBe(90);
+    expect(r.ok && r.expiry_days_from_now).toBe(90);
+    const u = planAutoTier({ event: "renew", userId: "usr-abc123", currentTier: "medium", targetTier: "medium", paymentVerified: true });
+    expect(u.ok && u.renewal_paid_at).toBeNull();
+    expect(u.ok && u.renewal_extension_days).toBeNull();
+    expect(u.ok && u.expiry_days_from_now).toBeNull();
+    expect(u.ok && u.lapsed_days).toBeNull();
+    const g = planAutoTier({ event: "register", userId: "usr-abc123" });
+    expect(g.ok && g.renewal_paid_at).toBeNull();
+  });
+});

@@ -35,7 +35,7 @@ export const TIER_CONFIG_ADMIN_PATH =
 export interface TierConfigAdminDeps {
   /** Stored config, or null when never set (defaults apply). */
   loadConfig: () => Promise<TierConfig | null>;
-  saveConfig: (config: TierConfig) => Promise<void>;
+  saveConfig: (config: TierConfig, expectedVersion?: number) => Promise<void>;
   /** Server clock for the audit timestamp; injectable for tests. */
   now?: () => string;
   /** Re-read account row (role from row, not login snapshot). */
@@ -303,7 +303,7 @@ export async function handleTierConfigAdminRoute(
     const applied = adminSetTierValuesBatch(config, input);
     if (!applied.ok) return coreFail(applied.reason);
     try {
-      await deps.saveConfig(applied.config);
+      await deps.saveConfig(applied.config, config.version);
     } catch {
       return fail(503, "config_save_failed");
     }
@@ -343,7 +343,7 @@ export async function handleTierConfigAdminRoute(
   });
   if (!result.ok) return coreFail(result.reason);
   try {
-    await deps.saveConfig(result.config);
+    await deps.saveConfig(result.config, config.version);
   } catch {
     return fail(503, "config_save_failed");
   }

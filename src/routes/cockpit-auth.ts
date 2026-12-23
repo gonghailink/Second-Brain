@@ -109,7 +109,8 @@ function membershipDeps(cenv: CockpitEnv): MembershipRouteDeps {
 function tierConfigAdminDeps(cenv: CockpitEnv): TierConfigAdminDeps {
   return {
     loadConfig: () => loadStoredTierConfig(cenv.DB),
-    saveConfig: (config) => saveStoredTierConfig(cenv.DB, config),
+    saveConfig: (config, expectedVersion) =>
+      saveStoredTierConfig(cenv.DB, config, expectedVersion),
     resolveEffectiveSession: async (session) => {
       const row = await cenv.DB.prepare(
         `SELECT role, suspended, removed_at FROM users WHERE id = ? LIMIT 1`,

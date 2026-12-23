@@ -45,7 +45,12 @@ export async function loadStoredTierConfig(
 export async function saveStoredTierConfig(
   db: TierConfigDb,
   config: TierConfig,
+  expectedVersion: number = config.version - 1,
 ): Promise<void> {
+  // A batch bumps version once per change, so the guard must
+  // condition on the version the admin read, not version - 1:
+  // the old guard made every multi-change batch on an existing
+  // row fail to save (数值配置批量保存版本).
   const res = await db
     .prepare(
       `INSERT INTO membership_tier_config (id, config_json, version, updated_at)
@@ -54,9 +59,9 @@ export async function saveStoredTierConfig(
          config_json = excluded.config_json,
          version = excluded.version,
          updated_at = excluded.updated_at
-       WHERE membership_tier_config.version = excluded.version - 1`,
+       WHERE membership_tier_config.version = ?`,
     )
-    .bind(JSON.stringify(config), config.version, Date.now())
+    .bind(JSON.stringify(config), config.version, Date.now(), expectedVersion)
     .run();
   if ((res.meta?.changes ?? 0) === 0) {
     throw new Error("tier_config_version_race");

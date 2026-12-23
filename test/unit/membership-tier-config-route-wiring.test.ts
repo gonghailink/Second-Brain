@@ -24,8 +24,8 @@ function harness(role: "admin" | "member" = "admin") {
             },
             async run() {
               if (sql.includes("membership_tier_config")) {
-                const [json, version] = args as [string, number, number];
-                if (row && row.version !== version - 1) {
+                const [json, version, , expected] = args as [string, number, number, number];
+                if (row && row.version !== expected) {
                   return { meta: { changes: 0 } };
                 }
                 row = { config_json: json, version };

@@ -224,6 +224,58 @@ export function evaluateMembershipClose(
       })(),
     },
     {
+      // 分配末行核补核: final-row check above only bounded
+      // platform_net in (0, recognised] — bucket detail was
+      // dropped by derived_allocation, so buckets summing
+      // past platform net (allocating deferred/refunded),
+      // agent split outside platform 60-70, or owner-first
+      // allocation could hide behind it. Buckets now exposed;
+      // independently re-verify both monthly faces here.
+      name: "revenue_monthly_allocation_buckets_reverified",
+      pass: (() => {
+        const eps = 2e-3;
+        const bucketsOk = (
+          months: readonly { cum_recognized_units: number }[],
+          a: {
+            platform_net_units: number; cashout_units: number;
+            deferred_reserved_units: number;
+            agent_channel_recognized_units: number;
+            platform_from_agent_units: number; agent_share_units: number;
+            running_cost_units: number; development_units: number;
+            survival_reserve_units: number; owner_living_units: number;
+          },
+        ) => {
+          const last = months[months.length - 1];
+          const buckets =
+            a.running_cost_units + a.development_units +
+            a.survival_reserve_units + a.owner_living_units;
+          const sharePct = a.agent_channel_recognized_units > 0
+            ? (a.platform_from_agent_units / a.agent_channel_recognized_units) * 100
+            : 100;
+          return (
+            [a.deferred_reserved_units, a.agent_channel_recognized_units,
+             a.platform_from_agent_units, a.agent_share_units,
+             a.running_cost_units, a.development_units,
+             a.survival_reserve_units, a.owner_living_units]
+              .every((n) => Number.isFinite(n) && n >= 0) &&
+            Math.abs(buckets - a.platform_net_units) < eps &&
+            Math.abs(a.platform_net_units + a.agent_share_units - last.cum_recognized_units) < eps &&
+            Math.abs(a.agent_share_units - (a.agent_channel_recognized_units - a.platform_from_agent_units)) < eps &&
+            a.agent_channel_recognized_units <= last.cum_recognized_units + eps &&
+            sharePct >= 60 - eps && sharePct <= 70 + eps &&
+            a.deferred_reserved_units === 0 &&
+            a.owner_living_units <= a.platform_net_units * 0.2 + eps &&
+            a.running_cost_units + a.development_units >= a.platform_net_units * 0.5 - eps &&
+            a.cashout_units === 0
+          );
+        };
+        return (
+          bucketsOk(sameLedger.months, sameLedger.derived_allocation) &&
+          bucketsOk(renewalLedger.months, renewalLedger.derived_allocation)
+        );
+      })(),
+    },
+    {
       name: "price_null_sellable_zero",
       pass:
         pkg.price === null && copy.price === null && rev.price === null &&

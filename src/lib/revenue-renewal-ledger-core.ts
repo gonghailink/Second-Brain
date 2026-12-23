@@ -175,6 +175,17 @@ export function evaluateRevenueRenewalLedger(input: RevenueRenewalLedgerInput) {
       refunded_units: round4(derived.refunded_units),
       platform_net_units: alloc.platform_net_units,
       cashout_units: round4(derived.cashout_units),
+      // Bucket detail exposed so the membership total can
+      // independently re-verify buckets/agent split/survival
+      // priority instead of trusting platform_net alone.
+      deferred_reserved_units: round4(derived.deferred_reserved_units),
+      agent_channel_recognized_units: round4(derived.agent_channel_recognized_units),
+      platform_from_agent_units: round4(derived.platform_from_agent_units),
+      agent_share_units: round4(derived.agent_share_units),
+      running_cost_units: round4(derived.running_cost_units),
+      development_units: round4(derived.development_units),
+      survival_reserve_units: round4(derived.survival_reserve_units),
+      owner_living_units: round4(derived.owner_living_units),
     },
     pending: ["final_price", "payment_opening", "deployment"],
     price: null,

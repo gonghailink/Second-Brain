@@ -886,8 +886,32 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
               sku: string; status: string; created_at: number;
             }>()
         ).results;
+        // Auto-expire on read (过期自动具名): stale pending rows
+        // used to sit as pending forever until an admin ran the
+        // sweep — the member saw 已到期等待系统处理 with a live
+        // cancel button. Reading own orders now closes own stale
+        // pending as expired (conditional UPDATE, one audit row
+        // each, same event as the sweep); fresh/other-user rows
+        // untouched, re-read idempotent. price=null throughout.
+        let autoExpired = 0;
+        const cutoff = Date.now() - PENDING_ORDER_TTL_MS;
+        for (const o of rows) {
+          if (o.status !== "pending" || o.created_at > cutoff) continue;
+          const upd = await db
+            .prepare(`UPDATE membership_orders SET status = 'expired' WHERE id = ? AND status = 'pending'`)
+            .bind(o.id)
+            .run();
+          if ((upd as { meta?: { changes?: number } }).meta?.changes === 0) continue;
+          o.status = "expired";
+          autoExpired += 1;
+          await writeEvent(session.userId, o.user_id, "", "membership_order_expired", {
+            order_id: o.id, sku: o.sku || o.feature_key,
+            ttl_ms: PENDING_ORDER_TTL_MS, via: "my_orders_read", price: null,
+          });
+        }
         return {
           ok: true,
+          auto_expired: autoExpired,
           orders: rows.map((o) => ({
             order_id: o.id,
             sku: o.sku || o.feature_key,

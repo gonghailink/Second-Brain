@@ -19,6 +19,11 @@
     if (r.border.corner_brackets !== true) return false;
     if (!(r.border.glow_px >= 8 && r.border.glow_px <= 48)) return false;
     if (!(r.border.perimeter_alpha > 0 && r.border.perimeter_alpha <= 1)) return false;
+    if (r.border.visible_in_frame !== true) return false;
+    if (!(r.border.glow_passes >= 2 && r.border.glow_passes <= 5)) return false;
+    if (!(r.border.comet_trail_px >= 120)) return false;
+    if (!(r.border.perimeter_radius_px >= 60)) return false;
+    if (!(r.z_index >= 3)) return false; // below sections = glow covered, reject
     if (r.color_var !== "--stage-color" || r.pointer_events !== "none") return false;
     if (r.solid_fill !== false || r.solid_border !== false) return false;
     return Array.isArray(r.external_assets) && r.external_assets.length === 0;
@@ -95,8 +100,11 @@
       ctx.lineWidth = b.rim_width_px;
       ctx.shadowColor = stageColor();
       ctx.shadowBlur = b.glow_px * breath;
-      roundedRect(inset, inset, w - inset * 2, h - inset * 2, b.radius_px);
-      ctx.stroke(); ctx.stroke();
+      for (var gp = 0; gp < b.glow_passes; gp++) {
+        ctx.shadowBlur = b.glow_px * breath * (1 - gp * 0.22);
+        roundedRect(inset, inset, w - inset * 2, h - inset * 2, b.radius_px);
+        ctx.stroke();
+      }
       // Corner brackets (Jarvis HUD signature).
       ctx.lineWidth = b.bracket_width_px;
       var L = b.bracket_len_px, x0 = inset, y0 = inset, x1 = w - inset, y1 = h - inset;
@@ -115,11 +123,32 @@
         else if (d < ww + hh) { px = inset + ww; py = inset + (d - ww); }
         else if (d < 2 * ww + hh) { px = inset + ww - (d - ww - hh); py = inset + hh; }
         else { px = inset; py = inset + hh - (d - 2 * ww - hh); }
-        var pg = ctx.createRadialGradient(px, py, 0, px, py, 70);
-        pg.addColorStop(0, holoVar("--holo-white")); pg.addColorStop(0.35, stageColor()); pg.addColorStop(1, "transparent");
+        // Comet trail: fading light segment travelling the
+        // perimeter behind the head, visible in any still.
+        function perPoint(dd) {
+          dd = ((dd % per) + per) % per;
+          if (dd < ww) return [inset + dd, inset];
+          if (dd < ww + hh) return [inset + ww, inset + (dd - ww)];
+          if (dd < 2 * ww + hh) return [inset + ww - (dd - ww - hh), inset + hh];
+          return [inset, inset + hh - (dd - 2 * ww - hh)];
+        }
+        ctx.lineCap = "round";
+        for (var ti = 0; ti < 28; ti++) {
+          var f0 = ti / 28, f1 = (ti + 1) / 28;
+          var pa = perPoint(d - b.comet_trail_px * f0);
+          var pb = perPoint(d - b.comet_trail_px * f1);
+          ctx.globalAlpha = b.perimeter_alpha * (1 - f0) * 0.9;
+          ctx.strokeStyle = stageColor();
+          ctx.lineWidth = b.rim_width_px + 3.5 * (1 - f0);
+          ctx.shadowBlur = b.glow_px * (1 - f0);
+          ctx.beginPath(); ctx.moveTo(pa[0], pa[1]); ctx.lineTo(pb[0], pb[1]); ctx.stroke();
+        }
+        var R = b.perimeter_radius_px;
+        var pg = ctx.createRadialGradient(px, py, 0, px, py, R);
+        pg.addColorStop(0, holoVar("--holo-white") || "#ffffff"); pg.addColorStop(0.35, stageColor()); pg.addColorStop(1, "transparent");
         ctx.globalAlpha = b.perimeter_alpha;
         ctx.fillStyle = pg;
-        ctx.fillRect(px - 70, py - 70, 140, 140);
+        ctx.fillRect(px - R, py - R, R * 2, R * 2);
       }
       ctx.shadowBlur = 0; ctx.globalAlpha = 1;
       if (cfg.motion_enabled && !doc.hidden) raf = requestAnimationFrame(draw);
@@ -132,12 +161,20 @@
   }
   function load() {
     var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    fetch("/cockpit/api/call", {
-      method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ column: "membership-switch", method: "cockpit_holo_frame_bg",
-        args: ["luxury", true, !!reduced] }),
-    }).then(function (r) { return r.json(); })
-      .then(function (cfg) { mount(document, cfg); })
+    // Authed face wraps {result}; raw mount(cfg) never mounted
+    // logged-in. cockpitCall unwraps; fallback unwraps too.
+    var call = typeof window.cockpitCall === "function"
+      ? window.cockpitCall("cockpit_holo_frame_bg", ["luxury", true, !!reduced])
+      : fetch("/cockpit/api/call", {
+          method: "POST", headers: { "content-type": "application/json" },
+          body: JSON.stringify({ column: "membership-switch", method: "cockpit_holo_frame_bg",
+            args: ["luxury", true, !!reduced] }),
+        }).then(function (r) { return r.json(); })
+          .then(function (j) { return j && typeof j === "object" && "result" in j ? j.result : j; });
+    call.then(function (cfg) {
+        var el = mount(document, cfg);
+        if (window.CockpitMountGuard) window.CockpitMountGuard.report("holo_frame_bg", !!el, el ? "" : "mount_rejected");
+      })
       .catch(function (e) { if (window.CockpitMountGuard) window.CockpitMountGuard.report("holo_frame_bg", false, e && e.message); });
   }
   if (typeof window !== "undefined" && typeof document !== "undefined") {

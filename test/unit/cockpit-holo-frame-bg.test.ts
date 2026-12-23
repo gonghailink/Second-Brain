@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
 import { planCockpitHoloFrameBg } from "../../src/lib/cockpit-holo-frame-bg-core";
 
 describe("cockpit hologram background + border", () => {
@@ -35,6 +36,22 @@ describe("cockpit hologram background + border", () => {
     expect(s.border.breathing).toBe(false);
     expect(s.border.perimeter_light).toBe(false);
     expect(s.border.glow_px).toBeGreaterThan(0); // static glow remains
+  });
+  it("border glow in frame: comet trail, glow passes, z above sections", () => {
+    const r = planCockpitHoloFrameBg({});
+    if (!r.ok) throw new Error("expected ok");
+    expect(r.border.visible_in_frame).toBe(true);
+    expect(r.border.comet_trail_px).toBeGreaterThanOrEqual(300);
+    expect(r.border.perimeter_radius_px).toBeGreaterThanOrEqual(90);
+    expect(r.border.glow_passes).toBeGreaterThanOrEqual(3);
+    expect(r.border.rim_width_px).toBeGreaterThanOrEqual(2.5);
+    expect(r.z_index).toBeGreaterThanOrEqual(3);
+    // Client must unwrap {result} via cockpitCall or border
+    // never mounts logged-in (root cause of invisible glow).
+    const js = readFileSync("public/js/cockpit-holo-frame-bg.js", "utf8");
+    expect(js).toContain("window.cockpitCall");
+    expect(js).toContain('"result" in j');
+    expect(js).toContain("comet_trail_px");
   });
   it("garbage rejected", () => {
     expect(planCockpitHoloFrameBg({ density: "ultra" as never }).ok).toBe(false);

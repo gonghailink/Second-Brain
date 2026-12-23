@@ -136,21 +136,45 @@ function face(config: TierConfig, source: "stored" | "default") {
     "free:monthly_cents": "免费档月价固定为零，不能修改",
     "free:data_source_quota": "免费档无数据接口，数据源个数固定为零，不能修改",
   };
-  const adminFields = plan.tiers.map((t) => ({
-    tier: t.tier,
-    label_zh: t.label_zh,
-    fields: ADMIN_FIELDS.map(({ field, label_zh }) => {
+  // Changed-vs-default marks (数值配置后台已改标记): the cockpit
+  // face derives configured_fields, but the editing face itself
+  // showed bare values — the admin could not tell which numerics
+  // they had tuned from which still sit at defaults without
+  // diffing against memory. Derive per field + per tier from
+  // the same default source; values stay settable, not hardcoded.
+  const defaults = defaultTierConfig();
+  const adminFields = plan.tiers.map((t) => {
+    const fields = ADMIN_FIELDS.map(({ field, label_zh }) => {
       const fixed_zh = FIXED_ZH[`${t.tier}:${field}`] ?? null;
+      const value = config.tiers[t.tier as keyof TierConfig["tiers"]][field];
+      const default_value =
+        defaults.tiers[t.tier as keyof TierConfig["tiers"]][field];
       return {
         field,
         label_zh,
-        value: config.tiers[t.tier as keyof TierConfig["tiers"]][field],
+        value,
+        default_value,
+        configured: value !== default_value,
         editable: fixed_zh === null,
         fixed_zh,
         fixed_reason_zh: fixed_zh,
       };
-    }),
-  }));
+    });
+    return {
+      tier: t.tier,
+      label_zh: t.label_zh,
+      configured_count: fields.filter((f) => f.configured).length,
+      fields,
+    };
+  });
+  const configured_field_count = adminFields
+    .reduce((n, t) => n + t.configured_count, 0);
+  // Summary price state follows the config: once a paid monthly
+  // numeric is set, claiming 价格未定 is false (receipts already
+  // name price-touch; this face summary was static). Still
+  // never on sale until the reserved payment opening.
+  const price_set = (["entry", "medium", "advanced"] as const)
+    .some((tier) => config.tiers[tier].monthly_cents !== null);
   return {
     ok: true,
     config,
@@ -158,11 +182,12 @@ function face(config: TierConfig, source: "stored" | "default") {
     config_source_zh: source === "stored" ? "已保存的配置" : "默认配置（尚未修改）",
     plan,
     admin_fields: adminFields,
+    configured_field_count,
     audit_count: config.audit.length,
     audit_latest: config.audit.length
       ? auditLatestZh(config)
       : null,
-    summary_zh: "四档数值可设置，改数值不发版；价格未定不开售",
+    summary_zh: `四档数值可设置，已改${configured_field_count}项，改数值不发版；${price_set ? "月价数值已设定，仍未开售" : "价格未定不开售"}`,
     price: null,
     purchasable: false,
     sellable: 0,

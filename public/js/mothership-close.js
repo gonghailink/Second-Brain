@@ -32,6 +32,7 @@
     if(JSON.stringify(r.pending)!==JSON.stringify(["deployment","final_price","payment_opening","call_opening"]))throw new Error("bad_mothership_close_response");
     if(!(r.settled_count>=8)||r.pending_count!==4)throw new Error("bad_mothership_close_response");
     if(!Array.isArray(r.blockers)||r.blockers.length<1)throw new Error("bad_mothership_close_response");
+    if(r.shares_are_candidate_not_final!==true||JSON.stringify(r.candidate_shares)!==JSON.stringify({running_costs:40,development_token:30,survival_reserve:20,owner_living_small_share:10,cashout:0}))throw new Error("bad_mothership_close_response");
     if(!Array.isArray(r.checks)||r.checks.map(function(c){return c&&c.name;}).join()!==CHECK_ORDER.join()||r.checks.some(function(c){return !c||c.pass!==true;}))throw new Error("bad_mothership_close_response");
     return r;
   }
@@ -40,7 +41,7 @@
   function renderMothershipClose(r){
     validateMothershipClose(r);
     var rows=r.checks.map(function(c){return "<li>"+esc(CHECK_ZH[c.name]||"未知核查")+" · 过</li>";}).join("");
-    return '<div class="mothership-close"><h3>母舰收尾总核</h3><p>记录 '+esc(r.record_date)+' · 已收尾 '+esc(r.settled_count)+' 件 · 待掌舵人 '+esc(r.pending_count)+' 件（部署/定价/付费/通话）· 收尾总核过 · 未部署, 价格待定</p><ul>'+rows+"</ul></div>";
+    return '<div class="mothership-close"><h3>母舰收尾总核</h3><p>记录 '+esc(r.record_date)+' · 已收尾 '+esc(r.settled_count)+' 件 · 待掌舵人 '+esc(r.pending_count)+' 件（部署/定价/付费/通话）· 收尾总核过 · 候选份额运行40%/开发30%/储备20%/店主10%/套现0%(候选未定版) · 未部署, 价格待定</p><ul>'+rows+"</ul></div>";
   }
   async function callMothershipClose(fetchFn){
     var res=await fetchFn("/cockpit/api/call",{

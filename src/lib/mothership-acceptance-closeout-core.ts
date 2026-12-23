@@ -13,6 +13,7 @@ import { evaluateDeployTotalAcceptance } from "./deploy-total-acceptance-core";
 import { planPackageTotalAcceptance } from "./package-total-acceptance-core";
 import { planRevenueRenewalLedger } from "./revenue-renewal-ledger-core";
 import { planRevenueSameLedger } from "./revenue-same-ledger-core";
+import { planRevenueFuel } from "./revenue-fuel-core";
 
 const PENDING = ["deployment", "final_price", "payment_opening", "call_opening"];
 
@@ -107,6 +108,12 @@ export function evaluateMothershipAcceptanceCloseout(
     pending_count: PENDING.length,
     pending: [...PENDING],
     blockers: [...deploy.blockers],
+    // Candidate body beside the closing verdict (mothership
+    // final/total expose it; closeout hid it entirely).
+    candidate_shares: { ...planRevenueFuel().candidate_shares },
+    shares_are_candidate_not_final:
+      (same.derived_allocation as any).shares_are_candidate_not_final === true &&
+      (renewal.derived_allocation as any).shares_are_candidate_not_final === true,
     checks,
     can_deploy: false,
     can_open_income: false,

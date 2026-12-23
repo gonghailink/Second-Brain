@@ -13,6 +13,7 @@ import { evaluateRevenueLedgerAcceptance } from "./revenue-ledger-acceptance-cor
 import { planCopyFinalAudit } from "./copy-final-audit-core";
 import { planRevenueSameLedger } from "./revenue-same-ledger-core";
 import { exactChecks, UPSTREAM_ORDERS } from "./upstream-check-order-core";
+import { planRevenueFuel } from "./revenue-fuel-core";
 
 const PENDING = ["deployment", "final_price", "payment_opening", "call_opening"];
 
@@ -139,6 +140,11 @@ export function evaluateMothershipClose(
     pending: [...PENDING],
     blockers: [...cockpit.blockers],
     revenue_sample: true,
+    // Candidate body beside the revenue verdict (mothership
+    // final/total expose it; close hid it entirely).
+    candidate_shares: { ...planRevenueFuel().candidate_shares },
+    shares_are_candidate_not_final:
+      (same.derived_allocation as any).shares_are_candidate_not_final === true,
     checks,
     can_deploy: false,
     can_open_income: false,

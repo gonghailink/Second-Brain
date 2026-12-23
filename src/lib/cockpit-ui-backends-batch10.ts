@@ -26,6 +26,7 @@ import { planRootingStickiness } from "./rooting-stickiness-core";
 import { planDataSourceTier } from "./data-source-tier-core";
 import { planVanityPrestige } from "./vanity-prestige-core";
 import { planPackagePage } from "./package-page-core";
+import { planPackageDetails } from "./package-details-core";
 
 type Ctx = { session: CockpitSession };
 function ctxOf(args: unknown[]): Ctx {
@@ -907,6 +908,13 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
       package_alignment: async (...args: unknown[]) => {
         ctxOf(args);
         return planPackageAlignment();
+      },
+
+      // Package 8 details (CMD053, 2026-12-23): quota/security/
+      // devices/abuse/upgrade/trial/split/junshi. Read-only.
+      package_details: async (...args: unknown[]) => {
+        ctxOf(args);
+        return planPackageDetails();
       },
 
       price_adjustment: async (...args: unknown[]) => {

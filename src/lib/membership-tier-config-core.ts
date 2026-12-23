@@ -99,7 +99,7 @@ function parseAuditTime(at: unknown, nowMs: number): number {
   if (!m) return NaN;
   const [, y, mo, d, h, mi, s, , , sign, oh, om] = m;
   const year = +y, month = +mo, day = +d;
-  if (year < 2020 || month < 1 || month > 12 || +h > 23 || +mi > 59 || +s > 59) return NaN;
+  if (month < 1 || month > 12 || +h > 23 || +mi > 59 || +s > 59) return NaN;
   const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
   const daysInMonth = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month - 1];
   if (day < 1 || day > daysInMonth) return NaN;
@@ -109,9 +109,17 @@ function parseAuditTime(at: unknown, nowMs: number): number {
     // fake zones that would shift the audit instant silently.
     const maxOffsetMin = sign === "-" ? 12 * 60 : 14 * 60;
     if (+om > 59 || offsetMin > maxOffsetMin) return NaN;
+    // RFC3339 -00:00 means "unknown local offset", not UTC:
+    // such a stamp has no trustworthy instant to order or
+    // render, so it is refused rather than read as UTC.
+    if (sign === "-" && offsetMin === 0) return NaN;
   }
   const ms = Date.parse(at);
-  if (!Number.isFinite(ms) || ms > nowMs + AUDIT_FUTURE_TOLERANCE_MS) return NaN;
+  // The 2020 floor is on the instant, not the stamp's local
+  // calendar fields: 2020-01-01T00:30+14:00 is still 2019,
+  // while 2019-12-31T23:30-12:00 is already 2020.
+  if (!Number.isFinite(ms) || ms < Date.UTC(2020, 0, 1) ||
+      ms > nowMs + AUDIT_FUTURE_TOLERANCE_MS) return NaN;
   return ms;
 }
 

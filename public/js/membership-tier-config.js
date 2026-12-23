@@ -29,16 +29,20 @@
     var m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(\.\d{1,3})?(Z|([+-])(\d{2}):(\d{2}))$/.exec(at);
     if (!m) return false;
     var year = +m[1], month = +m[2], day = +m[3];
-    if (year < 2020 || month < 1 || month > 12 || +m[4] > 23 || +m[5] > 59 || +m[6] > 59) return false;
+    if (month < 1 || month > 12 || +m[4] > 23 || +m[5] > 59 || +m[6] > 59) return false;
     var leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
     var dim = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month - 1];
     if (day < 1 || day > dim) return false;
     if (m[9]) {
       var off = +m[10] * 60 + +m[11];
       if (+m[11] > 59 || off > (m[9] === "-" ? 720 : 840)) return false;
+      // RFC3339 -00:00 is "unknown local offset", not UTC.
+      if (m[9] === "-" && off === 0) return false;
     }
     var ms = Date.parse(at);
-    return isFinite(ms) && ms <= Date.now() + 5 * 60 * 1000;
+    // 2020 floor on the instant, not the local calendar fields.
+    return isFinite(ms) && ms >= Date.UTC(2020, 0, 1) &&
+      ms <= Date.now() + 5 * 60 * 1000;
   }
   // Render the audit instant in Chinese Beijing time. The raw
   // ISO stamp (with its storage offset) is an audit format, not

@@ -5,6 +5,7 @@ import {
   adminSetTierValue,
   defaultTierConfig,
 } from "../../src/lib/membership-tier-config-core";
+import { parseAuditTime } from "../../src/lib/flexible-pricing-core";
 import { buildCockpitBackendsBatch10 } from "../../src/lib/cockpit-ui-backends-batch10";
 import { UI_WHITELIST } from "../../src/lib/cockpit-ui-api-core";
 // @ts-expect-error plain JS client
@@ -217,6 +218,44 @@ describe("tier config client: latest change timestamp", () => {
     expect(client.renderTierConfig({
       ...face, audit_latest_at: "2026-01-01T16:30:05Z",
     })).toContain("最后修改2026年1月2日00:30:05（北京时间）");
+  });
+});
+
+describe("tier config audit timestamp offset semantics", () => {
+  it("rejects -00:00 unknown offset and pre-2020 instants, both gates", () => {
+    // RFC3339 -00:00 means "unknown local offset", not UTC: an
+    // audit stamp with an unknown offset has no trustworthy
+    // instant for ordering or Beijing rendering.
+    for (const badAt of ["2026-12-23T16:40:00-00:00",
+      // Local year 2020 but the instant is still 2019 UTC:
+      "2020-01-01T00:30:00+14:00"]) {
+      const r = adminSetTierValue(defaultTierConfig(), {
+        actor_is_admin: true, actor: "owner",
+        field: "medium:iot_device_quota", value: 8,
+        at: badAt, reason: "数值可设置",
+      });
+      expect(r.ok).toBe(false);
+    }
+    // Local year 2019 at -12:00 is already a 2020 instant.
+    const ok = adminSetTierValue(defaultTierConfig(), {
+      actor_is_admin: true, actor: "owner",
+      field: "medium:iot_device_quota", value: 8,
+      at: "2019-12-31T23:30:00-12:00", reason: "数值可设置",
+    });
+    expect(ok.ok).toBe(true);
+    if (!ok.ok) return;
+    const face = planTierConfigFace(ok.config) as any;
+    expect(client.renderTierConfig(face))
+      .toContain("最后修改2020年1月1日19:30:00（北京时间）");
+    for (const badAt of ["2026-12-23T16:40:00-00:00",
+      "2020-01-01T00:30:00+14:00"]) {
+      expect(() => client.validateTierConfig({ ...face, audit_latest_at: badAt }))
+        .toThrow("bad_tier_config_response");
+    }
+    // Flexible-pricing audit clock shares the same semantics.
+    expect(parseAuditTime("2026-12-23T16:40:00-00:00")).toBeNaN();
+    expect(parseAuditTime("2026-12-23T16:40:00+00:00"))
+      .toBe(Date.parse("2026-12-23T16:40:00Z"));
   });
 });
 

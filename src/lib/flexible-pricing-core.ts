@@ -72,6 +72,8 @@ export function parseAuditTime(at: unknown): number {
   // Real-world offsets only: -12:00 .. +14:00.
   const maxOffH = m[9] === "+" ? 14 : 12;
   if (offH > maxOffH || offM > 59 || (offH === maxOffH && offM > 0)) return NaN;
+  // RFC3339 -00:00 means "unknown local offset", not UTC.
+  if (m[9] === "-" && offH === 0 && offM === 0) return NaN;
   const offset = (offH * 60 + offM) * 60000;
   const ms = m[9] === "+" ? utcMs - offset : utcMs + offset;
   return ms >= AUDIT_EPOCH_MS ? ms : NaN;

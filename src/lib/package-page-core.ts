@@ -52,7 +52,25 @@ export interface PackagePageInput {
   config?: TierConfig | null;
 }
 
+const INPUT_KEYS = new Set([
+  "admin",
+  "iot_connect",
+  "data_interface",
+  "storage_expanded",
+  "config",
+]);
+
 export function planPackagePage(input: PackagePageInput = {}) {
+  // Exact input shape, same rule as the pinned envelope:
+  // ghost sellable/purchasable/price/current_tier keys were
+  // silently swallowed while the core planned price=null and
+  // derived the tier itself — a caller believing its override
+  // took effect. Non-object input is refused by name, never
+  // a bare TypeError. Declared undefined optionals stay legal.
+  if (!input || typeof input !== "object" || Array.isArray(input))
+    throw new Error("bad_input");
+  const extra = Object.keys(input).filter((k) => !INPUT_KEYS.has(k));
+  if (extra.length) throw new Error(`unexpected_input_keys:${extra.join(",")}`);
   for (const k of ["admin", "iot_connect", "data_interface", "storage_expanded"] as const) {
     if (input[k] !== undefined && typeof input[k] !== "boolean")
       throw new Error(`bad_entitlement:${k}`);

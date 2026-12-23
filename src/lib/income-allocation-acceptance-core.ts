@@ -1,0 +1,109 @@
+// Income allocation acceptance (掌舵人: 平台分成60-70%代理
+// 约40% 2026-12-20; 生存第一/营业只是开始我们是永久的;
+// 年份先收未来钱 2026-12-23). Revenue audit ledgers cash and
+// revenue-fuel ranks survival buckets, but no face accepted the
+// whole allocation: only recognised revenue is allocatable —
+// deferred future money stays reserved and refunded money is
+// gone, neither may be allocated or spent. Agent-channel
+// recognised revenue splits platform 60-70% / agent remainder;
+// platform net then allocates survival-first (running costs,
+// development/token, survival reserve, small owner-living
+// last), cash-out zero. Candidate shares are mechanism only,
+// not final (price=null, purchasable=false until 掌舵人 opens
+// payment). Relative units, never currency, cost never exposed.
+const round4 = (n: number) => Math.round(n * 10000) / 10000;
+
+export const PLATFORM_SHARE_PCT = { low: 60, high: 70 } as const;
+export const OWNER_SHARE_MAX = 0.2;
+
+export function planIncomeAllocationAcceptance() {
+  return {
+    ok: true as const,
+    state: "price_pending" as const,
+    unit: "recognised_revenue_units" as const,
+    allocatable: "recognized_only" as const,
+    deferred_allocated: false,
+    refunded_allocated: false,
+    platform_share_pct: { ...PLATFORM_SHARE_PCT },
+    agent_share_is_remainder: true,
+    allocation_priority: [
+      "running_costs",
+      "development_token",
+      "survival_reserve",
+      "owner_living_small_share",
+    ] as const,
+    owner_share_max: OWNER_SHARE_MAX,
+    cashout_units: 0,
+    shares_are_candidate_not_final: true,
+    cost_exposed: false,
+    price: null,
+    purchasable: false,
+  };
+}
+
+function bad(): never {
+  throw new Error("bad_income_allocation_input");
+}
+
+export interface IncomeAllocationInput {
+  recognized_units: number;
+  deferred_reserved_units: number;
+  refunded_units: number;
+  agent_channel_recognized_units: number;
+  platform_from_agent_units: number;
+  agent_share_units: number;
+  running_cost_units: number;
+  development_units: number;
+  survival_reserve_units: number;
+  owner_living_units: number;
+  cashout_units: number;
+}
+
+export function evaluateIncomeAllocation(input: IncomeAllocationInput) {
+  if (!input || typeof input !== "object") bad();
+  const v = [
+    input.recognized_units, input.deferred_reserved_units, input.refunded_units,
+    input.agent_channel_recognized_units, input.platform_from_agent_units,
+    input.agent_share_units, input.running_cost_units, input.development_units,
+    input.survival_reserve_units, input.owner_living_units, input.cashout_units,
+  ];
+  for (const n of v) if (typeof n !== "number" || !Number.isFinite(n) || n < 0) bad();
+  if (input.recognized_units <= 0) bad();
+  if (input.agent_channel_recognized_units > input.recognized_units) bad();
+
+  const platformNet = input.recognized_units - input.agent_share_units;
+  const buckets =
+    input.running_cost_units + input.development_units +
+    input.survival_reserve_units + input.owner_living_units;
+  const sharePct = input.agent_channel_recognized_units > 0
+    ? (input.platform_from_agent_units / input.agent_channel_recognized_units) * 100
+    : 100;
+
+  const failed: string[] = [];
+  if (Math.abs(input.agent_share_units -
+      (input.agent_channel_recognized_units - input.platform_from_agent_units)) > 1e-9)
+    failed.push("agent_share_is_remainder");
+  if (sharePct < PLATFORM_SHARE_PCT.low - 1e-9 || sharePct > PLATFORM_SHARE_PCT.high + 1e-9)
+    failed.push("platform_share_60_70");
+  // Buckets must equal platform net exactly: allocating deferred
+  // or refunded money (or recognised money twice) breaks this.
+  if (Math.abs(buckets - platformNet) > 1e-9) failed.push("buckets_equal_platform_net");
+  if (platformNet > 0 && input.owner_living_units / platformNet > OWNER_SHARE_MAX + 1e-9)
+    failed.push("owner_share_small_last");
+  if (platformNet > 0 &&
+      (input.running_cost_units + input.development_units) / platformNet < 0.5 - 1e-9)
+    failed.push("survival_first_fuel_majority");
+  if (input.cashout_units !== 0) failed.push("cashout_zero");
+
+  return {
+    ok: true as const,
+    accepted: failed.length === 0,
+    failed_checks: failed,
+    platform_net_units: round4(platformNet),
+    platform_share_of_agent_pct: round4(sharePct),
+    allocatable_units: round4(input.recognized_units),
+    deferred_reserved_units: round4(input.deferred_reserved_units),
+    price: null,
+    purchasable: false,
+  };
+}

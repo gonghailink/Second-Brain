@@ -30,6 +30,7 @@ import { planPackagePage } from "./package-page-core";
 import { planPackageDetails } from "./package-details-core";
 import { planAnnualTerm } from "./annual-term-core";
 import { planPackageRevenueAudit } from "./package-revenue-audit-core";
+import { planIncomeAllocationAcceptance } from "./income-allocation-acceptance-core";
 import { planRevenueLedgerAcceptance } from "./revenue-ledger-acceptance-core";
 import { planPackageCopyAcceptance } from "./package-copy-acceptance-core";
 import { planRevenueFuel } from "./revenue-fuel-core";
@@ -969,6 +970,14 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
       package_revenue_audit: async (...args: unknown[]) => {
         ctxOf(args);
         return planPackageRevenueAudit();
+      },
+
+      // Income allocation acceptance: recognised-only allocatable,
+      // platform 60-70% of agent channel, survival-first buckets,
+      // cash-out zero. Read-only, price=null.
+      income_allocation_acceptance: async (...args: unknown[]) => {
+        ctxOf(args);
+        return planIncomeAllocationAcceptance();
       },
       revenue_ledger_acceptance: async (...args: unknown[]) => {
         ctxOf(args);

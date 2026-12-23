@@ -34,6 +34,7 @@ import { planRenewalPriceLock } from "./renewal-price-lock-core";
 import { planPrepaidCashflow } from "./prepaid-cashflow-core";
 import { planExpiryRenewal } from "./expiry-renewal-core";
 import { planTermAcceptance } from "./term-acceptance-core";
+import { planPackageFinalAcceptance } from "./package-final-acceptance-core";
 import { planOldUserLockCopy } from "./old-user-lock-copy-core";
 
 type Ctx = { session: CockpitSession };
@@ -982,6 +983,13 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
       term_acceptance: async (...args: unknown[]) => {
         ctxOf(args);
         return planTermAcceptance();
+      },
+
+      // Package FINAL acceptance 定版总验收 (2026-12-23):
+      // one verdict over every 定版 face. Read-only, price=null.
+      package_final_acceptance: async (...args: unknown[]) => {
+        ctxOf(args);
+        return planPackageFinalAcceptance();
       },
 
       // Old-user price-lock copy (老用户锁价文案, 2026-12-23):

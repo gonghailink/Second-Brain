@@ -13,7 +13,7 @@ const ALL={
   order:{ui_membership:true},
   checklist:{ui_membership_finished:true,probe_faces_rechecked_at_head:true,config_ids_gitignored:true,ticket_secret_both_sides:true,rollback_ready:true,d1_budget_checked:true,gw_branch_pushed:true},
   rollback:{prev_version_recorded:true,rollback_artifact_ready:true,db_backup_done:true,migration_reversible:true,config_snapshot_done:true,health_probe_defined:true,rollback_trigger_defined:true},
-  probe:{observed:{health_face:200,auth_face_no_token:401,membership_panel:200,cockpit_panels:200,ticket_chain:200,price_null_guard:403,rollback_health:200,no_secret_leak:200}}},
+  probe:{observed:{health_face:200,auth_face_no_token:401,membership_panel:200,cockpit_panels:200,ticket_chain:200,price_null_guard:403,rollback_health:200,no_secret_leak:200,hologram_starmap_static:200}}},
 };
 describe("deploy total acceptance 部署总验收 (local, no deploy)",()=>{
  it("default: four faces aggregated, not ready, never deployed",()=>{

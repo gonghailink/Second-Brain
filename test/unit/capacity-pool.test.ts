@@ -948,3 +948,25 @@ describe("capacity pool break-even per expanded repo (price=null)", () => {
     expect(r.price).toBeNull();
   });
 });
+describe("capacity pool revenue per expanded repo (price=null)", () => {
+  it("break-even per repo hid actual revenue/surplus/net per repo", () => {
+    const repos = Array.from({ length: 6 }, () => ({ tier: "expanded", usedBytes: 32 * MiB }));
+    const r = meterCapacityPool({ repos, opsUsedToday: 2000, monthlyRevenueCents: 60000 } as any) as any;
+    expect(r.monthly_revenue_cents_per_expanded_repo).toBeCloseTo(10000, 9);
+    expect(r.overage_income_surplus_cents_per_expanded_repo_month)
+      .toBeCloseTo(r.overage_income_surplus_cents_per_month / 6, 9);
+    expect(r.overage_income_net_cents_per_expanded_repo_month)
+      .toBeCloseTo(r.overage_income_net_cents_per_month / 6, 9);
+    const freeOnly = meterCapacityPool({
+      repos: Array.from({ length: 6 }, () => ({ tier: "free", usedBytes: 32 * MiB })),
+      opsUsedToday: 2000, monthlyRevenueCents: 60000 } as any) as any;
+    expect(freeOnly.monthly_revenue_cents_per_expanded_repo).toBeNull();
+    expect(freeOnly.overage_income_surplus_cents_per_expanded_repo_month).toBeNull();
+    expect(freeOnly.overage_income_net_cents_per_expanded_repo_month).toBeNull();
+    const unknown = meterCapacityPool({ repos, opsUsedToday: 2000 } as any) as any;
+    expect(unknown.monthly_revenue_cents_per_expanded_repo).toBeNull();
+    expect(unknown.overage_income_surplus_cents_per_expanded_repo_month).toBeNull();
+    expect(unknown.overage_income_net_cents_per_expanded_repo_month).toBeNull();
+    expect(r.price).toBeNull();
+  });
+});

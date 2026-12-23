@@ -78,6 +78,10 @@ import {
   BUSINESS_ASSISTANT_FEATURE, decideBusinessAssistantDispatch,
   planBusinessAssistantFace,
 } from "./membership-business-assistant-face-core";
+import {
+  HEALTH_CENTER_FEATURE, decideHealthCenterRecord,
+  planHealthCenterFace,
+} from "./membership-health-center-face-core";
 import { appendAccountRecordEvent, recordMembershipCancel, recordPaidTierGrant, recordRefundDowngrade, recordScheduledDowngrade, recordMembershipRestore } from "./membership-account-record-store";import {
   decideCustomerServiceSubmit, planCustomerServiceFace,
   CUSTOMER_SERVICE_FEATURE,
@@ -181,6 +185,8 @@ export const MEMBERSHIP_ADVANCED_FEATURES = [
   "content_review",
   // 开发助手高级开关默认关: project/api/automation.
   "dev_assistant_advanced",
+  // 健康中心入口开关: advanced, default off.
+  "health_center",
   // 万物互联 at medium tier to attract the ecosystem
   // (掌舵人 2026-12-23); Tencent-style switches fused
   // into the three tiers, not a separate system.
@@ -1905,6 +1911,33 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
             title: gate.title, price: null,
           });
         return { ok: true, task_id: taskId, category: gate.category,
+          category_zh: gate.category_zh, title: gate.title, price: null };
+      },
+
+      // Health center face (健康中心): advanced switch
+      // health_center decides; off previews categories.
+      health_center_face: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const target = str(args[0], 128) || undefined;
+        const latest = session.role === "admin" ? null
+          : await latestEntitlement(session.userId, HEALTH_CENTER_FEATURE);
+        return planHealthCenterFace(db, session,
+          canUseVerdict(session, HEALTH_CENTER_FEATURE, latest), target);
+      },
+      health_center_record: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const latest = session.role === "admin" ? null
+          : await latestEntitlement(session.userId, HEALTH_CENTER_FEATURE);
+        const verdict = canUseVerdict(session, HEALTH_CENTER_FEATURE, latest);
+        const gate = decideHealthCenterRecord(verdict, args[0], args[1]);
+        if (!gate.ok) return gate;
+        const entryId = `hc-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+        await writeEvent(session.userId, session.userId, "",
+          "health_center_recorded", {
+            entry_id: entryId, category: gate.category,
+            title: gate.title, price: null,
+          });
+        return { ok: true, entry_id: entryId, category: gate.category,
           category_zh: gate.category_zh, title: gate.title, price: null };
       },
 

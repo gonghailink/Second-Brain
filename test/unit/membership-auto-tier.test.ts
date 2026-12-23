@@ -550,3 +550,26 @@ describe("membership auto tier upgrade overlap share", () => {
     expect(r.ok && r.upgrade_overlap_zh).toBeNull();
   });
 });
+describe("membership auto tier payment audit gap", () => {
+  it("names money events with no order link as an audit gap", () => {
+    // Verified payment / refund with no order ref: money moved
+    // with no audit link — consumers must not re-derive the
+    // gap set from backing kinds and drift.
+    const unlinked = planAutoTier({ event: "payment_succeeded", userId: "usr-abc123", currentTier: "free", targetTier: "entry", paymentVerified: true });
+    expect(unlinked.ok).toBe(true); if (!unlinked.ok) return;
+    expect(unlinked.payment_audit_gap).toBe(true);
+    expect(unlinked.payment_audit_gap_zh).toBe("审计缺口·付款未关联订单");
+    const refundUnlinked = planAutoTier({ event: "refund", userId: "usr-abc123", currentTier: "entry" });
+    expect(refundUnlinked.ok && refundUnlinked.payment_audit_gap).toBe(true);
+    expect(refundUnlinked.ok && refundUnlinked.payment_audit_gap_zh).toBe("审计缺口·退款未关联原订单");
+    const linked = planAutoTier({ event: "renew", userId: "usr-abc123", currentTier: "medium", targetTier: "medium", paymentVerified: true, orderRef: "ord-1" });
+    expect(linked.ok && linked.payment_audit_gap).toBe(false);
+    expect(linked.ok && linked.payment_audit_gap_zh).toBe("无审计缺口");
+    const refundLinked = planAutoTier({ event: "refund", userId: "usr-abc123", currentTier: "entry", orderRef: "ord-1" });
+    expect(refundLinked.ok && refundLinked.payment_audit_gap).toBe(false);
+    // Non-money moves have no backing and no gap — not a gap.
+    const reg = planAutoTier({ event: "register", userId: "usr-abc123" });
+    expect(reg.ok && reg.payment_audit_gap).toBe(false);
+    expect(reg.ok && reg.payment_audit_gap_zh).toBe("无审计缺口");
+  });
+});

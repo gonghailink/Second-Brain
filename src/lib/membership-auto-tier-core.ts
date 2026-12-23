@@ -370,6 +370,17 @@ export function planAutoTier(input: {
       : payment_backing === "refund_linked" ? "退款关联原订单·无新付款"
       : payment_backing === "refund_unlinked" ? "退款未关联原订单·无新付款"
       : "无付款背书",
+    // Audit gap named in-core: a money event (verified
+    // payment or refund) with no order link moved money with
+    // no audit chain. Consumers must not re-derive the gap
+    // set from backing kinds and drift; non-money moves have
+    // no backing and are not a gap.
+    payment_audit_gap:
+      payment_backing === "verified_unlinked" || payment_backing === "refund_unlinked",
+    payment_audit_gap_zh:
+      payment_backing === "verified_unlinked" ? "审计缺口·付款未关联订单"
+      : payment_backing === "refund_unlinked" ? "审计缺口·退款未关联原订单"
+      : "无审计缺口",
     term_months,
     previous_expires_at,
     new_expires_at,

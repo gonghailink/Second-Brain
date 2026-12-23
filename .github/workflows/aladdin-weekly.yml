@@ -1,0 +1,45 @@
+name: aladdin-weekly
+
+# 大湾区周度点火（设计 doc 01M9CDMG42WKSSWR06EPTS222P，指挥官 2026-12-09 批准方案A）
+# 只含五腿 gba_*，永不进 aladdin-daily 每日 SRCS；每腿独立 invocation，勿合并。
+# 【修复稿 2026-12-22，待指挥官裁推仓，未推仓未联网验证】
+# 根因（weekly-check.md 实查）：原文件 1,366B 只有 workflow_dispatch、无 schedule，
+# 从未自动跑过；2026-12-13 手动兜底一轮后五腿未再采，自动首轮 2026-12-21（周一）已悬空。
+# 本稿单触发源修复：只加 GitHub schedule 一条自动触发，gw cron 派发不上线（防双点）。
+# 若将来改走 gw cron，必须先删本 schedule 再上 gw，永不同时双触发。
+
+on:
+  schedule:
+    # UTC 周一 00:00 = 北京周一 08:00，与 aladdin-daily 北京 08:00 档同钟点、周一单跑
+    - cron: '0 0 * * 1'
+  workflow_dispatch: {}
+
+# 防双点闸：同 workflow 并发只跑一轮，后到排队不并行点火（手动 dispatch 撞 schedule 也不双打）
+concurrency:
+  group: aladdin-weekly-single-ignition
+  cancel-in-progress: false
+
+jobs:
+  ingest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: engine weekly ignition (GBA five legs)
+        env:
+          ALADDIN_TOKEN: ${{ secrets.ALADDIN_TOKEN }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          BASE="https://aladdin.333200.xyz"
+          UA="Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/126 Safari/537.36"
+          WEEKLY_SRCS="gba_sz_land gba_gz_land gba_sz_deal gba_gz_deal gba_bond"
+          echo "trigger=$EVENT_NAME utc=$(date -u +%FT%TZ)"
+          FAIL=0
+          for src in $WEEKLY_SRCS; do
+            echo "==> $src"
+            RESP=$(curl -sS -m 150 -H "Authorization: Bearer $ALADDIN_TOKEN" -H "User-Agent: $UA" "$BASE/ingest?source=$src" | head -c 600) || FAIL=1
+            echo "$RESP"
+            case "$RESP" in *'"error"'*) FAIL=1;; esac
+            sleep 3
+          done
+          echo "done (fail_flag=$FAIL)"
+          exit $FAIL

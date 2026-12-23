@@ -1,0 +1,67 @@
+name: eu-fsd-actions-probe
+
+# EU FSD 合法门②探针 (batch468, 承 batch417): 官方公开文件
+# (data.europa.eu 目录 public/daily/COM_REUSE) 换 GitHub Actions 出口验证.
+# phase1 只探不采: artifact 回收 manifest/货架, 不 commit、不接生产.
+# 不绕墙: 诚实 UA、无 cookie、无验证码处理; 被墙判 blocked_wall 如实报.
+# 放置: gonghailink/Second-Brain .github/workflows/eu-fsd-actions-probe.yml
+#       脚本同仓 scripts/eu-fsd/eu_fsd_actions_fetch.py
+# 注意: workflow 文件推送须 workflow 权限凭证 (团队既有规矩, 父席处理).
+# phase2 (首跑绿后才开): 取消下方 schedule 注释改日采, 货架 commit
+#       aladdin-data (复用 harvest 既有仓 token secret, 不新开钥匙).
+
+on:
+  workflow_dispatch:
+    inputs:
+      strict:
+        description: "blocked_wall 也判红 (日采期用; 探针期保持 false)"
+        type: boolean
+        default: false
+  # schedule:
+  #   - cron: '17 5 * * *'   # UTC 05:17 = 北京 13:17, 首跑绿后启用
+
+permissions:
+  contents: read
+
+concurrency:
+  group: eu-fsd-actions-probe
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: fetch EU FSD via official catalogue
+        id: fetch
+        run: |
+          set +e
+          python3 scripts/eu-fsd/eu_fsd_actions_fetch.py --out eu-fsd-out
+          code=$?
+          echo "exit_code=$code" >> "$GITHUB_OUTPUT"
+          {
+            echo "## EU FSD Actions 出口探针"
+            echo "- exit_code: $code (0 成功 / 2 被墙 / 3 目录失败 / 4 校验失败)"
+            if [ -f eu-fsd-out/manifest.json ]; then
+              echo '```json'
+              cat eu-fsd-out/manifest.json
+              echo '```'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$code" = "2" ]; then
+            echo "::warning::EU FSD 文件面在 Actions 出口仍被墙 (blocked_wall), 下一合法门=云端浏览器路, 不绕墙"
+            if [ "${{ inputs.strict }}" = "true" ]; then exit 2; fi
+            exit 0
+          fi
+          exit $code
+
+      - name: upload probe artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eu-fsd-probe-${{ github.run_id }}
+          path: eu-fsd-out/
+          retention-days: 14
+          if-no-files-found: warn

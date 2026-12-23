@@ -1157,6 +1157,19 @@ export function meterCapacityPool(input: {
           : (byTier.expanded - Math.ceil((overage / 1_000_000_000 * storageRateS.value +
               Math.max(ops - poolFreeOpsPerDay, 0) / 1000 * opsRateS.value * 30) /
             (monthlyRevenueCents / byTier.expanded))) / byTier.expanded,
+    // Coverage ratio / cost share never said how far revenue
+    // can fall before coverage breaks, nor how far it must
+    // grow when short. Signed cushion share = net / revenue:
+    // positive = revenue may drop that share and still cover,
+    // negative = revenue must grow that share to cover.
+    // Revenue unknown / zero honest null (never fake 0/div0);
+    // no cost with revenue = 1 (all revenue is cushion).
+    overage_revenue_cushion_share:
+      monthlyRevenueCents === null || monthlyRevenueCents === 0 ? null
+        : (monthlyRevenueCents -
+            (overage / 1_000_000_000 * storageRateS.value +
+              Math.max(ops - poolFreeOpsPerDay, 0) / 1000 * opsRateS.value * 30)) /
+          monthlyRevenueCents,
     overage_income_coverage_summary_zh:
       overage / 1_000_000_000 * storageRateS.value +
         Math.max(ops - poolFreeOpsPerDay, 0) / 1000 * opsRateS.value * 30 === 0

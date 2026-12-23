@@ -26,8 +26,19 @@ function capacityLabel(bytes: number | null): string | null {
   // Invalid config exposes no values at all — never a fake
   // "0 MB" derived from null (数值不写死, 失效不露假数).
   if (bytes === null) return null;
-  const mib = bytes / (1024 * 1024);
-  return mib >= 1024 ? `${mib / 1024} GB` : `${mib} MB`;
+  // Exact only, same rule as cockpit numeric face: an admin-set
+  // byte count must never render as a floating MB/GB fraction
+  // (300MB+12345B is not "300.011... MB", 1025MB is not
+  // "1.0009765625 GB"). Clean GB/MB keep the short label;
+  // anything else shows the exact byte count the admin set.
+  const gb = 1024 * 1024 * 1024;
+  const mb = 1024 * 1024;
+  if (bytes >= gb && (bytes * 10) % gb === 0) {
+    const v = bytes / gb;
+    return `${Number.isInteger(v) ? v : v.toFixed(1)} GB`;
+  }
+  if (bytes >= mb && bytes % mb === 0) return `${bytes / mb} MB`;
+  return `${bytes} 字节`;
 }
 
 export interface PackagePageInput {

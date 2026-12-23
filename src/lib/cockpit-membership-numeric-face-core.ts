@@ -30,7 +30,7 @@ function capacityLabel(bytes: number): string {
   // exact byte count the admin set.
   const gb = 1024 * 1024 * 1024;
   const mb = 1024 * 1024;
-  if (bytes >= gb && bytes % (gb / 10) === 0) {
+  if (bytes >= gb && (bytes * 10) % gb === 0) {
     const v = bytes / gb;
     return `${Number.isInteger(v) ? v : v.toFixed(1)} GB`;
   }

@@ -35,6 +35,29 @@ describe("cockpit package page four-tier config face", () => {
     expect(p.config_valid).toBe(true);
   });
 
+  it("capacity label exact for admin-set non-round bytes, same as numeric face", () => {
+    let cfg = defaultTierConfig();
+    for (const [field, value] of [
+      ["entry:storage_quota_bytes", 300 * 1024 * 1024 + 12345],
+      ["medium:storage_quota_bytes", 1025 * 1024 * 1024],
+    ] as const) {
+      const set = adminSetTierValue(cfg, {
+        actor_is_admin: true, field, value,
+        actor: "admin", reason: "test", at: "2026-12-23T16:57:00+08:00",
+      });
+      if (!set.ok) throw new Error(set.reason);
+      cfg = set.config;
+    }
+    const p: any = planPackagePage({ config: cfg } as any);
+    // Not "300.011... MB" / "1.0009765625 GB": admin-set bytes
+    // show exactly, matching cockpit numeric face labels.
+    expect(p.cards[1].capacity_label).toBe(`${300 * 1024 * 1024 + 12345} 字节`);
+    expect(p.cards[2].capacity_label).toBe("1025 MB");
+    expect(p.cards[0].capacity_label).toBe("4 MB");
+    expect(p.cards[3].capacity_label).toBe("10 GB");
+    expect(p.price).toBeNull();
+  });
+
   it("frontend validates shape, values not pinned (改数值不发版)", () => {
     const js = readFileSync("public/js/membership-package-page.js", "utf8");
     expect(js).toContain('"entry"');

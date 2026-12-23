@@ -9,6 +9,7 @@ describe("cockpit membership numeric face (values from config, never hardcoded)"
     expect(f.rows.map((r: any) => r.label_zh)).toEqual(["免费档", "入门档", "中级档", "高级档"]);
     expect(f.rows[2]).toMatchObject({ iot_device_quota: 5, group_quota: 1, configured: false });
     expect(f.rows[2].summary_zh).toContain("5台设备");
+    expect(f.rows.map((r: any) => r.capacity_label)).toEqual(["4 MB", "300 MB", "1 GB", "10 GB"]);
     expect(f.rows[1].summary_zh).toContain("300 MB");
     expect(f.rows[3].summary_zh).toContain("全部数据");
     expect(f.price).toBeNull();

@@ -490,6 +490,10 @@
       '<div class="current-tier">' + esc(r.current_tier_zh) + "</div>" +
       '<div class="region-tier">地区档（按账单国家）：' + esc(r.region_tier_zh) +
       (r.region_needs_classification ? "（账单国家待确认，暂按发达国家档）" : "") + "</div>" +
+      '<div class="billing-country-form"><label>账单国家（两位代码，如 CN/US）' +
+      '<input data-billing-country-input maxlength="2" value="' +
+      esc(r.billing_country || "") + '"></label>' +
+      '<button data-billing-country-save>保存账单国家</button></div>' +
       (r.recommended_tier_zh ? '<div class="recommended-tier">' + esc(r.recommended_tier_zh) + "</div>" : "") +
       (r.recommended_tiers_above_zh ? '<div class="recommended-distance">' + esc(r.recommended_tiers_above_zh) + "</div>" : "") +
       '<div class="next-tier">' + esc(r.next_tier_zh) + "</div>" +
@@ -516,6 +520,20 @@
           }).catch(function () { if (msgEl) msgEl.textContent = "下单入口暂不可用"; });
         });
       });
+      if (el.querySelector) {
+        var saveBtn = el.querySelector("[data-billing-country-save]");
+        var bcInput = el.querySelector("[data-billing-country-input]");
+        if (saveBtn && bcInput) saveBtn.addEventListener("click", function () {
+          saveBillingCountry(bcInput.value, fetchFn).then(function (r) {
+            if (msgEl) msgEl.textContent = r.applied
+              ? "账单国家已保存，报价按新地区档派生"
+              : "账单国家已由付款核实，不能用自填覆盖";
+            return mount(el, msgEl, fetchFn);
+          }).catch(function () {
+            if (msgEl) msgEl.textContent = "账单国家保存失败，请填两位国家代码";
+          });
+        });
+      }
       if (msgEl) msgEl.textContent = "";
     } catch (e) {
       if (msgEl) msgEl.textContent = "套餐页暂不可用";
@@ -539,7 +557,30 @@
         (r.ok === false && r.order_id !== null)) bad();
     return r;
   }
-  var api = { validatePackagePage: validatePackagePage, renderPackagePage: renderPackagePage, mount: mount, placeOrder: placeOrder };
+  // Billing-country setting wired to set_billing_country: the
+  // saved field feeds package_page quotes (region coefficient
+  // derives from payment country, never IP). Garbage refuses
+  // before fetch; response pinned fail-closed so a ghost
+  // purchasable beside price=null never renders as opened.
+  async function saveBillingCountry(country, fetchFn) {
+    var c = typeof country === "string" ? country.trim().toUpperCase() : "";
+    if (!/^[A-Z]{2}$/.test(c)) bad();
+    var res = await (fetchFn || fetch)("/cockpit/api/call", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ column: "membership-switch", method: "set_billing_country", args: [c] }),
+    });
+    var j = await res.json();
+    if (!j.ok) throw new Error(j.reason || res.status);
+    var r = j.result;
+    if (!r || !/^[A-Z]{2}$/.test(r.billing_country || "") ||
+        (r.source !== "profile" && r.source !== "payment") ||
+        typeof r.applied !== "boolean" ||
+        r.region_basis !== "billing_country" ||
+        r.price !== null || r.purchasable !== false) bad();
+    return r;
+  }
+  var api = { validatePackagePage: validatePackagePage, renderPackagePage: renderPackagePage, mount: mount, placeOrder: placeOrder, saveBillingCountry: saveBillingCountry };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (typeof window !== "undefined") {
     window.MembershipPackagePage = api;

@@ -61,3 +61,35 @@ describe("developed-country $20-30 price anchor (price=null)", () => {
     expect(page).toContain('<script src="js/membership-price-anchor.js" defer></script>');
   });
 });
+
+describe("advanced $50-60 price anchor (price=null)", () => {
+  it("advanced band is USD 50-60/month candidate only, above basic", () => {
+    const r = planPriceAnchor() as any;
+    expect(r.advanced_anchor_band_usd_monthly).toEqual({ low: 50, high: 60, mid: 55 });
+    expect(r.advanced_anchor_band_usd_monthly.low).toBeGreaterThan(r.anchor_band_usd_monthly.high);
+    expect(r.advanced_includes).toContain("data_interface");
+    expect(r.advanced_includes).toContain("iot");
+    expect(r.price).toBeNull();
+    expect(r.purchasable).toBe(false);
+  });
+  it("advanced tiers step down by region coefficient, annual pay10get12", () => {
+    const r = planPriceAnchor() as any;
+    expect(r.advanced_tiers.map((t: any) => t.candidate_band_usd_monthly)).toEqual([
+      { low: 50, high: 60 }, { low: 30, high: 36 }, { low: 17.5, high: 21 }, { low: 10, high: 12 },
+    ]);
+    for (const t of r.advanced_tiers) { expect(t.price).toBeNull(); expect(t.purchasable).toBe(false); }
+    expect(r.advanced_annual_anchor_usd).toEqual({ anchor_low: 600, anchor_high: 720, candidate_low: 500, candidate_high: 600, saving_low: 100, saving_high: 120 });
+  });
+  it("frontend validates advanced band fail-closed and renders it", () => {
+    const r = planPriceAnchor() as any;
+    const html = client.renderPriceAnchor(r);
+    expect(html).toContain("高级");
+    expect(html).toContain("50");
+    expect(html).toContain("60");
+    for (const bad of [
+      { ...r, advanced_anchor_band_usd_monthly: { low: 20, high: 30, mid: 25 } },
+      { ...r, advanced_tiers: r.advanced_tiers.slice(0, 2) },
+      { ...r, advanced_tiers: r.advanced_tiers.map((t: any) => ({ ...t, purchasable: true })) },
+    ]) expect(() => client.validatePriceAnchor(bad)).toThrow("bad_price_anchor_response");
+  });
+});

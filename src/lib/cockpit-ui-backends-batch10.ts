@@ -35,6 +35,7 @@ import { planPackagePage } from "./package-page-core";
 import { planAdvancedTrial, advancedTrialDays } from "./membership-trial-core";
 import { getBillingCountry, resolveBillingCountry, setBillingCountry } from "./membership-billing-country-core";
 import { planAccountRecordFace } from "./membership-account-record-face-core";
+import { planDataCenterFace } from "./membership-data-center-face-core";
 import { appendAccountRecordEvent, recordRefundDowngrade } from "./membership-account-record-store";
 import { planPackageDetails } from "./package-details-core";
 import { planAnnualTerm } from "./annual-term-core";
@@ -957,6 +958,16 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
       account_record: async (...args: unknown[]) => {
         const { session } = ctxOf(args);
         return planAccountRecordFace(
+          db, session, str(args[0], 128) || undefined);
+      },
+
+      // Data center face: packs bought / active-expired-revoked
+      // / expiry / quota remaining in one cockpit face, from
+      // the entitlement truth + account ledger single sources;
+      // membership switch decides buying. price=null.
+      data_center: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        return planDataCenterFace(
           db, session, str(args[0], 128) || undefined);
       },
 

@@ -1,0 +1,135 @@
+// Data center cockpit face (用户数据中心面 2026-12-23):
+// data-pack grants landed in the entitlement truth and the
+// account ledger derived quota remaining, but no face showed
+// a member what they bought — which packs, still active or
+// expired/revoked, expiry, and how much data-source quota is
+// left. This face aggregates the same two single sources
+// (latest membership_entitlement_set row per data_pack:<key>,
+// judged by dataPackGrantVerdict; tier/quota from the account
+// record face) — frontend never recomputes. The membership
+// switch decides buying: free tier has no data interface
+// (free_tier_no_data_packs), paid tiers may buy selectively,
+// admin is superset. Session-scoped; admin may audit a
+// target. price=null, purchasable=false until payment opening.
+import { dataPackGrantVerdict, packKeyOfSku } from "./membership-data-pack-grant-core";
+import { planAccountRecordFace } from "./membership-account-record-face-core";
+
+type DataCenterDb = {
+  prepare(sql: string): {
+    bind(...args: unknown[]): {
+      all<T>(): Promise<{ results?: T[] }>;
+    };
+  };
+};
+
+const DAY = 86400000;
+const STATE_ZH = { active: "生效中", expired: "已到期", revoked: "已回收" } as const;
+
+export async function planDataCenterFace(
+  db: DataCenterDb,
+  session: { userId: string; role: string },
+  targetUserId?: string,
+  nowMs: number = Date.now(),
+) {
+  const accountId = targetUserId || session.userId;
+  if (session.role !== "admin" && accountId !== session.userId) {
+    return { ok: false as const, reason: "cannot_read_other_user", price: null };
+  }
+  // Latest row per data_pack feature, newest first (rowid
+  // breaks created_at ties, CASE guards non-JSON payloads —
+  // same rule as can_use's latestEntitlement).
+  const rows = (
+    await db
+      .prepare(
+        `SELECT payload, created_at FROM (
+           SELECT *, ROW_NUMBER() OVER (
+             PARTITION BY CASE WHEN json_valid(payload)
+                               THEN json_extract(payload, '$.feature') END
+             ORDER BY created_at DESC, rowid DESC
+           ) AS rn
+             FROM admin_events
+            WHERE target_user_id = ? AND event = 'membership_entitlement_set'
+              AND CASE WHEN json_valid(payload)
+                       THEN json_extract(payload, '$.feature') END LIKE 'data_pack:%'
+         ) WHERE rn = 1
+         ORDER BY created_at DESC LIMIT 200`,
+      )
+      .bind(accountId)
+      .all<{ payload: string; created_at: number }>()
+  ).results ?? [];
+  const seen = new Set<string>();
+  const packs = [];
+  for (const row of rows) {
+    let payload: Record<string, unknown>;
+    try {
+      payload = JSON.parse(row.payload);
+    } catch {
+      continue;
+    }
+    const feature = typeof payload.feature === "string" ? payload.feature : "";
+    const pack = feature.startsWith("data_pack:")
+      ? packKeyOfSku("pack:" + feature.slice("data_pack:".length))
+      : null;
+    if (!pack || seen.has(pack)) continue;
+    seen.add(pack);
+    const v = dataPackGrantVerdict(payload, nowMs);
+    if (v.state === "none") continue;
+    packs.push({
+      pack,
+      state: v.state,
+      state_zh: STATE_ZH[v.state],
+      expires_at: v.expires_at,
+      days_remaining:
+        v.state === "active" && v.expires_at !== null
+          ? Math.floor((v.expires_at - nowMs) / DAY)
+          : null,
+    });
+  }
+  packs.sort((a, b) =>
+    a.state === b.state ? a.pack.localeCompare(b.pack)
+      : a.state === "active" ? -1 : b.state === "active" ? 1
+      : a.pack.localeCompare(b.pack));
+  const active = packs.filter((p) => p.state === "active");
+  const expired = packs.filter((p) => p.state === "expired");
+  const nearest = active
+    .map((p) => p.expires_at)
+    .filter((x): x is number => x !== null)
+    .sort((a, b) => a - b)[0] ?? null;
+
+  const record: any = await planAccountRecordFace(
+    db as never, session, targetUserId, new Date(nowMs).toISOString());
+  const summary = record.ok ? record.summary : null;
+  const tier = summary
+    ? (summary.tier_effective_now ?? summary.tier)
+    : null;
+  const isAdmin = session.role === "admin";
+  const canBuy = isAdmin ? true : tier === null ? null : tier !== "free";
+  return {
+    ok: true as const,
+    account_id: accountId,
+    scope: isAdmin && accountId !== session.userId ? "admin_panel" : "session_user",
+    current_tier: tier,
+    current_tier_zh: record.ok ? record.current_tier_zh : "档位未知",
+    can_buy_packs: canBuy,
+    can_buy_reason: isAdmin
+      ? "admin_superset_no_membership_gate"
+      : canBuy === null ? "tier_unknown"
+      : canBuy ? "paid_tier_selective_packs" : "free_tier_no_data_packs",
+    packs,
+    active_pack_count: active.length,
+    expired_pack_count: expired.length,
+    revoked_pack_count: packs.length - active.length - expired.length,
+    nearest_expiry_at: nearest,
+    effective_data_source_quota: summary?.effective_data_source_quota ?? null,
+    data_source_quota_remaining: summary?.data_source_quota_remaining ?? null,
+    data_source_usage_zh: summary?.data_source_usage_zh ?? "配额未知（账号记录不可读）",
+    summary_zh:
+      `数据包生效中${active.length}个` +
+      (expired.length ? ` · 已到期${expired.length}个` : "") +
+      (nearest !== null
+        ? ` · 最近到期 ${new Date(nearest).toISOString().slice(0, 10)}`
+        : ""),
+    price: null,
+    purchasable: false,
+  };
+}

@@ -77,6 +77,14 @@ export function planAutoTier(input: {
   let previous_term_honoured: boolean | null = null;
   let previous_remaining_days: number | null = null;
   let upgrade_added_days: number | null = null;
+  // Paid upgrade term in whole days (month lengths and
+  // month-end clamping vary — callers must not recompute)
+  // and how much of it overlaps the already-paid remaining
+  // term: added + overlap = paid term days, so a fully
+  // overlapped paid term is auditable, never silently
+  // charged as if it extended expiry. Undated: null.
+  let upgrade_term_days: number | null = null;
+  let upgrade_overlap_days: number | null = null;
   let grace_ends_at: string | null = null;
   let reminder_days: number | null = null;
   let grace_days: number | null = null;
@@ -253,17 +261,22 @@ export function planAutoTier(input: {
       effective_at = now_at;
       const fromNow = addMonths(new Date(now_at), term_months);
       // Upgrade never shrinks the remaining already-paid term.
-      new_expires_at = previous_expires_at && previous_expires_at > fromNow
+      new_expires_at = previous_expires_at && previous_expires_at >= fromNow
         ? previous_expires_at : fromNow;
       // Whole days to expiry derived like renewal, so the
       // reminder lead reconciles (from-now + lead = expiry
       // days) even when a longer paid term is honoured —
       // schedulers must not recompute it and drift.
       expiry_days_from_now = wholeDays(now_at, new_expires_at);
-      previous_term_honoured = !!(previous_expires_at && previous_expires_at > fromNow);
+      // Equality is honoured too: previous expiry exactly at
+      // now+term leaves expiry unchanged with 0 added days —
+      // naming it anything else reads as a failed upgrade.
+      previous_term_honoured = !!(previous_expires_at && previous_expires_at >= fromNow);
       previous_remaining_days = previous_expires_at
         ? Math.max(0, wholeDays(now_at, previous_expires_at)) : 0;
       upgrade_added_days = expiry_days_from_now - previous_remaining_days;
+      upgrade_term_days = wholeDays(now_at, fromNow);
+      upgrade_overlap_days = upgrade_term_days - upgrade_added_days;
       deriveReminderGrace(new_expires_at, now_at);
     }
   } else if (input.event === "refund" || input.event === "expire") {
@@ -344,6 +357,8 @@ export function planAutoTier(input: {
     previous_term_honoured,
     previous_remaining_days,
     upgrade_added_days,
+    upgrade_term_days,
+    upgrade_overlap_days,
     lapsed_days,
     expiry_reminder_at,
     expiry_reminder_due_now,
@@ -356,7 +371,7 @@ export function planAutoTier(input: {
     reminder_days: new_expires_at ? reminder_days : null,
     grace_days: new_expires_at ? grace_days : null,
     summary_zh: new_expires_at && grace_ends_at
-      ? `${input.event === "renew" ? "续费" : "升级"}后到期 ${new_expires_at.slice(0, 10)}${previous_term_honoured ? "（已付时效保留）" : ""}，${expiry_reminder_due_now ? "立即提醒" : `到期前${reminder_days}天提醒`}，宽限至 ${grace_ends_at!.slice(0, 10)}`
+      ? `${input.event === "renew" ? "续费" : "升级"}后到期 ${new_expires_at.slice(0, 10)}${previous_term_honoured ? "（已付时效保留）" : upgrade_overlap_days ? `（与已付时效重叠${upgrade_overlap_days}天）` : ""}，${expiry_reminder_due_now ? "立即提醒" : `到期前${reminder_days}天提醒`}，宽限至 ${grace_ends_at!.slice(0, 10)}`
       : null,
     price: null,
     purchasable: false,

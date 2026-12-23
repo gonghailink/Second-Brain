@@ -461,3 +461,38 @@ describe("membership auto tier payment backing exposure", () => {
     expect(reg.payment_backing_zh).toBe("无付款背书");
   });
 });
+describe("membership auto tier upgrade term overlap", () => {
+  it("equal previous expiry is honoured and paid-term overlap reconciles", () => {
+    // Previous expiry exactly equals now+term: expiry unchanged,
+    // added 0 — must still name the honoured term, not read as
+    // a plain upgrade that added nothing for no reason.
+    const eq = planAutoTier({ event: "payment_succeeded", userId: "usr-abc123", currentTier: "entry", targetTier: "medium", paymentVerified: true, currentExpiresAt: "2027-01-23T00:00:00.000Z", termMonths: 1, now: "2026-12-23T00:00:00.000Z" });
+    expect(eq.ok).toBe(true); if (!eq.ok) return;
+    expect(eq.previous_term_honoured).toBe(true);
+    expect(eq.upgrade_added_days).toBe(0);
+    expect(eq.summary_zh).toContain("已付时效保留");
+    // Paid term length in whole days (month lengths vary, caller
+    // must not recompute) and its overlap with the already-paid
+    // remaining term: added + overlap = paid term days.
+    expect(eq.upgrade_term_days).toBe(31);
+    expect(eq.upgrade_overlap_days).toBe(31);
+    expect(eq.upgrade_added_days! + eq.upgrade_overlap_days!).toBe(eq.upgrade_term_days);
+    // Partial overlap: 10d remaining, 3-month paid term.
+    const s = planAutoTier({ event: "payment_succeeded", userId: "usr-abc123", currentTier: "entry", targetTier: "medium", paymentVerified: true, currentExpiresAt: "2027-01-02T00:00:00.000Z", termMonths: 3, now: "2026-12-23T00:00:00.000Z" });
+    expect(s.ok).toBe(true); if (!s.ok) return;
+    expect(s.upgrade_overlap_days).toBe(10);
+    expect(s.upgrade_added_days! + s.upgrade_overlap_days!).toBe(s.upgrade_term_days);
+    expect(s.summary_zh).toContain("与已付时效重叠10天");
+    // No/lapsed previous term: overlap honestly 0, full term added.
+    const n = planAutoTier({ event: "payment_succeeded", userId: "usr-abc123", currentTier: "free", targetTier: "entry", paymentVerified: true, termMonths: 1, now: "2026-12-23T00:00:00.000Z" });
+    expect(n.ok && n.upgrade_term_days).toBe(31);
+    expect(n.ok && n.upgrade_overlap_days).toBe(0);
+    // Undated upgrade / non-upgrade: honest null.
+    const u = planAutoTier({ event: "payment_succeeded", userId: "usr-abc123", currentTier: "free", targetTier: "entry", paymentVerified: true });
+    expect(u.ok && u.upgrade_term_days).toBeNull();
+    expect(u.ok && u.upgrade_overlap_days).toBeNull();
+    const r = planAutoTier({ event: "register", userId: "usr-abc123" });
+    expect(r.ok && r.upgrade_term_days).toBeNull();
+    expect(r.ok && r.upgrade_overlap_days).toBeNull();
+  });
+});

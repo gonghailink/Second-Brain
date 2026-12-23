@@ -1,0 +1,71 @@
+import { describe, it, expect } from "vitest";
+import { planPricedAutoTier } from "../../src/lib/membership-auto-tier-pricing-core";
+import { defaultFlexiblePricing, adminSetPrice } from "../../src/lib/flexible-pricing-core";
+
+function pricedConfig() {
+  let c = defaultFlexiblePricing();
+  for (const [field, v] of [["tier:entry", 1200], ["tier:medium", 2500], ["tier:advanced", 5500], ["pack:trade", 800]] as const) {
+    const r = adminSetPrice(c, { actor_is_admin: true, actor: "admin", field, price_cents: v, at: "2026-12-23T16:30:00+08:00", reason: "test" });
+    if (!r.ok) throw new Error(r.reason);
+    c = r.config;
+  }
+  return c;
+}
+
+describe("四档自动分档×灵活定价对齐 (price=null未开售)", () => {
+  it("注册自动免费档, 报价0, 不需定价配置", () => {
+    const r = planPricedAutoTier({ event: "register", userId: "usr-abc123", config: defaultFlexiblePricing() });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.tier).toBe("free");
+    expect(r.quoted_price_cents).toBe(0);
+    expect(r.price).toBeNull();
+    expect(r.purchasable).toBe(false);
+    expect(r.sellable).toBe(0);
+  });
+  it("默认空价: 付费升级被价格未定挡住 fail-closed", () => {
+    const r = planPricedAutoTier({
+      event: "payment_succeeded", userId: "usr-abc123", currentTier: "free", targetTier: "medium",
+      paymentVerified: true, orderRef: "ord-1", config: defaultFlexiblePricing(),
+      term: "monthly", region_tier: "developed", data_packs: [], paid_cents: 2500, quote_config_version: 0,
+    });
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.reason).toBe("price_pending_no_upgrade");
+  });
+  it("已定价且实付=报价+版本一致: 自动升级中级5台", () => {
+    const c = pricedConfig();
+    const r = planPricedAutoTier({
+      event: "payment_succeeded", userId: "usr-abc123", currentTier: "free", targetTier: "medium",
+      paymentVerified: true, orderRef: "ord-2", config: c,
+      term: "monthly", region_tier: "developed", data_packs: ["trade"], paid_cents: 3300, quote_config_version: c.version,
+    });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.tier).toBe("medium");
+    expect(r.iot_device_quota).toBe(5);
+    expect(r.quoted_price_cents).toBe(3300);
+    expect(r.config_version).toBe(c.version);
+    expect(r.price).toBeNull();
+    expect(r.purchasable).toBe(false);
+  });
+  it("实付不等于报价/版本过期/未核验: 不升级", () => {
+    const c = pricedConfig();
+    const base = {
+      event: "payment_succeeded" as const, userId: "usr-abc123", currentTier: "free", targetTier: "entry",
+      paymentVerified: true, config: c, term: "monthly" as const, region_tier: "developed", data_packs: [] as string[],
+    };
+    expect(planPricedAutoTier({ ...base, paid_cents: 1199, quote_config_version: c.version }).ok).toBe(false);
+    expect(planPricedAutoTier({ ...base, paid_cents: 1200, quote_config_version: c.version - 1 }).ok).toBe(false);
+    expect(planPricedAutoTier({ ...base, paymentVerified: false, paid_cents: 1200, quote_config_version: c.version }).ok).toBe(false);
+  });
+  it("入门档数据包至多自选1个, 免费档不带包", () => {
+    const c = pricedConfig();
+    const r = planPricedAutoTier({
+      event: "payment_succeeded", userId: "usr-abc123", currentTier: "free", targetTier: "entry",
+      paymentVerified: true, config: c, term: "monthly", region_tier: "developed",
+      data_packs: ["trade", "trade2"], paid_cents: 9999, quote_config_version: c.version,
+    });
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.reason).toBe("entry_one_data_source_only");
+  });
+});

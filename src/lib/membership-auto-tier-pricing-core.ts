@@ -1,0 +1,76 @@
+// Four-tier auto-grading × flexible pricing alignment
+// (掌舵人 2026-12-23 16:16 flexible pricing + 16:19 register
+// auto free tier, verified payment auto-upgrades). The two
+// organs existed side by side but were not joined: a verified
+// payment could plan an upgrade with no quote at all, so an
+// unset price (price=null, not on sale) or a stale/mismatched
+// amount could still open switches. This join is fail-closed:
+// register -> free tier quoted 0; payment upgrade/renew must
+// carry a flexible-pricing quote for the target tier/term/
+// region/data-packs, paid amount must equal the quote, and the
+// quote config version must be current. Entry tier chooses at
+// most one data source; medium/advanced packs are selective
+// single-buy. Pricing still never opens payment by itself:
+// price=null, purchasable=false, sellable=0 until opening.
+import { planAutoTier, type AutoTierEvent } from "./membership-auto-tier-core";
+import {
+  quoteFlexiblePrice,
+  type FlexiblePricingConfig,
+  type FlexTerm,
+  type FlexTier,
+} from "./flexible-pricing-core";
+
+export function planPricedAutoTier(input: {
+  event: AutoTierEvent;
+  userId: unknown;
+  currentTier?: unknown;
+  targetTier?: unknown;
+  paymentVerified?: unknown;
+  orderRef?: unknown;
+  config: FlexiblePricingConfig;
+  term?: FlexTerm;
+  region_tier?: string;
+  data_packs?: string[];
+  paid_cents?: unknown;
+  quote_config_version?: unknown;
+}) {
+  const packs = [...new Set(input.data_packs ?? [])];
+
+  if (input.event === "register") {
+    if (packs.length > 0) return { ok: false as const, reason: "free_tier_no_data_packs" };
+    const r = planAutoTier({ event: "register", userId: input.userId });
+    if (!r.ok) return r;
+    return { ...r, quoted_price_cents: 0, config_version: input.config?.version ?? null };
+  }
+
+  if (input.event === "payment_succeeded" || input.event === "renew") {
+    const target = input.targetTier;
+    if (target === "entry" && packs.length > 1)
+      return { ok: false as const, reason: "entry_one_data_source_only" };
+    if (target === "free" && packs.length > 0)
+      return { ok: false as const, reason: "free_tier_no_data_packs" };
+    if (typeof target !== "string" || !input.term || !input.region_tier)
+      return { ok: false as const, reason: "quote_inputs_required" };
+    const quote = quoteFlexiblePrice(input.config, {
+      tier: target as FlexTier,
+      term: input.term,
+      region_tier: input.region_tier,
+      data_packs: packs,
+    });
+    if (quote.price_cents === null)
+      return { ok: false as const, reason: "price_pending_no_upgrade" };
+    if (input.quote_config_version !== quote.config_version)
+      return { ok: false as const, reason: "quote_config_version_stale" };
+    if (input.paid_cents !== quote.price_cents)
+      return { ok: false as const, reason: "paid_amount_mismatch_quote" };
+    const r = planAutoTier(input);
+    if (!r.ok) return r;
+    return { ...r, quoted_price_cents: quote.price_cents, config_version: quote.config_version };
+  }
+
+  // refund / expire / downgrade move no money: no quote needed,
+  // tier lifecycle rules in planAutoTier still fail-closed.
+  const r = planAutoTier(input);
+  if (!r.ok) return r;
+  return { ...r, quoted_price_cents: null, config_version: input.config?.version ?? null };
+}

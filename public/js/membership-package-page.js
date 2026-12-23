@@ -57,7 +57,7 @@
   // annual extras must fail closed, never ride beside
   // price=null. Numeric values stay unpinned (改数值不发版).
   var TOP_KEYS = "ok,state,state_zh,config_invalid_reason,config_invalid_reason_zh,summary_zh,current_tier,current_tier_zh,recommended_tier,recommended_tier_zh,recommended_tiers_above,recommended_tiers_above_zh,next_tier,next_tier_zh,tiers_above_current,tiers_above_current_zh,tiers_below_current,tiers_below_current_zh,cards,annual,billing_terms,billing_terms_zh,addons_heading_zh,addon_count,addons_summary_zh,addons,config_version,config_version_zh,config_valid,price,purchasable,sellable";
-  var CARD_KEYS = "tier,label_zh,audience_zh,audience_line_zh,capacity_label,storage_quota_bytes,iot_device_quota,group_quota,data_source_quota,data_mode,data_line_zh,quota_line_zh,candidate_anchor_band_usd_monthly,anchor_line_zh,anchor_is_final_price,checklist,checklist_line_zh,recommended,is_current,relation_zh,vs_current_line_zh,cta,price,purchasable";
+  var CARD_KEYS = "tier,label_zh,audience_zh,audience_line_zh,capacity_label,storage_quota_bytes,iot_device_quota,group_quota,data_source_quota,data_mode,data_line_zh,quota_line_zh,candidate_anchor_band_usd_monthly,anchor_line_zh,anchor_is_final_price,configured_monthly_cents,configured_monthly_price_zh,checklist,checklist_line_zh,recommended,is_current,relation_zh,vs_current_line_zh,cta,price,purchasable";
   function validatePackagePage(r) {
     if (!r || Object.keys(r).join(",") !== TOP_KEYS ||
         r.ok !== true || r.price !== null || r.purchasable !== false || r.sellable !== 0) bad();
@@ -239,14 +239,37 @@
       // (free fixed zero, never pending) — a tampered line
       // dropping 价格待定 fails closed; invalid config none.
       if (c.anchor_line_zh !== (r.config_valid === false ? null
-        : b ? "参考锚 $" + b.low + "–$" + b.high + "/月 · 年付付10用12 · 价格待定"
+        : b ? "参考锚 $" + b.low + "–$" + b.high + "/月 · 年付付10用12 · " +
+            (c.configured_monthly_cents === null ? "价格待定" : "尚未开售")
         : "免费")) bad();
+      // Configured monthly price mirrors the backend single
+      // source exact: free fixed zero, paid null = pending or
+      // a positive safe-integer cents the admin set (value
+      // unpinned, 改数值不发版) — the Chinese line must
+      // reconcile with the cents, a tampered set-price claim
+      // fails closed; invalid config carries none.
+      if (r.config_valid === false
+        ? (c.configured_monthly_cents !== null ||
+           c.configured_monthly_price_zh !== null)
+        : e.tier === "free"
+          ? (c.configured_monthly_cents !== 0 ||
+             c.configured_monthly_price_zh !== "月价固定为零")
+          : c.configured_monthly_cents === null
+            ? c.configured_monthly_price_zh !== "月价待设定"
+            : !(isQuota(c.configured_monthly_cents) &&
+                c.configured_monthly_cents >= 1 &&
+                c.configured_monthly_price_zh ===
+                  "月价已设定" + c.configured_monthly_cents +
+                  "美分/月（尚未开售）")) bad();
       // Free price is fixed zero, never pending: non-current
       // free card CTA is 免费档, paid cards 价格待定 — a
       // swapped label fails closed.
       if (!c.cta || c.cta.disabled !== true ||
           c.cta.label_zh !== (c.is_current === true ? "当前套餐"
-            : e.tier === "free" ? "免费档" : "价格待定")) bad();
+            : e.tier === "free" ? "免费档"
+            : (r.config_valid === true &&
+               c.configured_monthly_cents !== null)
+              ? "尚未开售" : "价格待定")) bad();
       // 推荐 only below medium: advanced users must not be
       // recommended a downgrade, medium users no double badge.
       if (c.recommended !== (r.config_valid === true && e.tier === "medium" &&
@@ -359,7 +382,10 @@
       return '<div class="package-card" data-tier="' + esc(c.tier) + '" data-screenshot-card="' + esc(c.tier) + '"><h4>' + esc(c.label_zh) + " " + badges +
         '</h4><div class="relation">' + esc(c.relation_zh) + "</div>" +
         (c.vs_current_line_zh ? '<div class="vs-current">' + esc(c.vs_current_line_zh) + "</div>" : "") + "<div>" + esc(c.audience_line_zh) + "</div><div>" + quotaLine + "</div><div>" + bandLine +
-        '</div><div class="checklist-line">' + esc(c.checklist_line_zh) + "</div><ul>" + items + '</ul><button disabled aria-label="' +
+        '</div>' + (c.configured_monthly_price_zh
+          ? '<div class="configured-monthly-price">' +
+            esc(c.configured_monthly_price_zh) + "</div>" : "") +
+        '<div class="checklist-line">' + esc(c.checklist_line_zh) + "</div><ul>" + items + '</ul><button disabled aria-label="' +
         esc(c.label_zh + " " + c.cta.label_zh) + '">' + esc(c.cta.label_zh) + "</button></div>";
     }).join("");
     // Heading carries the validated count; each row/button is

@@ -144,9 +144,25 @@ export function planPackagePage(input: PackagePageInput = {}) {
       anchor_line_zh: !plan.config_valid
         ? null
         : t.candidate_anchor_band_usd_monthly
-          ? `参考锚 $${t.candidate_anchor_band_usd_monthly.low}–$${t.candidate_anchor_band_usd_monthly.high}/月 · 年付付10用12 · 价格待定`
+          ? `参考锚 $${t.candidate_anchor_band_usd_monthly.low}–$${t.candidate_anchor_band_usd_monthly.high}/月 · 年付付10用12 · ${t.price_cents == null ? "价格待定" : "尚未开售"}`
           : "免费",
       anchor_is_final_price: false as const,
+      // Configured monthly price single source: plan tiers
+      // carry the admin-set monthly_cents, but the card
+      // dropped it — after the admin sets a monthly price
+      // the card still read only candidate anchor + 价格待定,
+      // drifting from the tier-config face (月价已设定N/3档).
+      // Name it per card (改数值不发版); free fixed zero,
+      // unset honestly pending, invalid config none. Still
+      // not on sale: price=null, purchasable=false.
+      configured_monthly_cents: plan.config_valid ? t.price_cents : null,
+      configured_monthly_price_zh: !plan.config_valid
+        ? null
+        : t.tier === "free"
+          ? "月价固定为零"
+          : t.price_cents == null
+            ? "月价待设定"
+            : `月价已设定${t.price_cents}美分/月（尚未开售）`,
       checklist: CHECKLIST.map(([key, label_zh]) => ({
         key,
         label_zh,
@@ -224,7 +240,9 @@ export function planPackagePage(input: PackagePageInput = {}) {
           ? "当前套餐"
           : t.tier === "free"
             ? "免费档"
-            : "价格待定",
+            : plan.config_valid && t.price_cents != null
+              ? "尚未开售"
+              : "价格待定",
         disabled: true as const,
       },
       price: null,

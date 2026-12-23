@@ -242,6 +242,24 @@ function face(config: TierConfig, source: "stored" | "default") {
     (t) => t.never_changed_fields,
     (t) => t.never_changed_fields.map((f) =>
       `${t.label_zh}·${t.fields.find((x) => x.field === f)?.label_zh}`));
+  // Top-level tier lists (cockpit-face parity), same per-tier
+  // marks as admin_fields: the top level named fields only, so
+  // which tiers are tuned / still-default / ever-changed /
+  // never-changed forced consumers to rescan admin_fields and
+  // rebuild zh tier labels. A reverted tier is still-default
+  // and ever-changed, never never-changed. Empty reads "" zh.
+  const tierList = (pick: (t: (typeof adminFields)[number]) => boolean) => {
+    const tiers = adminFields.filter(pick);
+    return {
+      tiers: tiers.map((t) => t.tier),
+      count: tiers.length,
+      zh: tiers.map((t) => t.label_zh).join("、"),
+    };
+  };
+  const configuredTiers = tierList((t) => t.configured_count > 0);
+  const unconfiguredTiers = tierList((t) => t.configured_count === 0);
+  const everTiers = tierList((t) => t.ever_changed_count > 0);
+  const neverTiers = tierList((t) => t.ever_changed_count === 0);
   const configured_field_count = topConfigured.fields.length;
   const unconfigured_field_count = topUnconfigured.fields.length;
   const ever_changed_field_count = topEver.fields.length;
@@ -276,6 +294,18 @@ function face(config: TierConfig, source: "stored" | "default") {
     never_changed_field_count,
     never_changed_fields: topNever.fields,
     never_changed_fields_zh: topNever.zh,
+    configured_tiers: configuredTiers.tiers,
+    configured_tier_count: configuredTiers.count,
+    configured_tiers_zh: configuredTiers.zh,
+    unconfigured_tiers: unconfiguredTiers.tiers,
+    unconfigured_tier_count: unconfiguredTiers.count,
+    unconfigured_tiers_zh: unconfiguredTiers.zh,
+    ever_changed_tiers: everTiers.tiers,
+    ever_changed_tier_count: everTiers.count,
+    ever_changed_tiers_zh: everTiers.zh,
+    never_changed_tiers: neverTiers.tiers,
+    never_changed_tier_count: neverTiers.count,
+    never_changed_tiers_zh: neverTiers.zh,
     audit_count: config.audit.length,
     audit_latest: config.audit.length
       ? auditLatestZh(config)

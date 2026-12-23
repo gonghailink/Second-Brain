@@ -138,7 +138,7 @@
        "config_version", "audit_count", "config_source",
        "configured_tier_count", "configured_tiers", "configured_tiers_zh",
        "unconfigured_tiers", "unconfigured_tier_count", "unconfigured_tiers_zh",
-       "audit_latest_at",
+       "audit_latest_at", "audit_latest",
        "ever_changed_field_types", "ever_changed_field_type_count",
        "ever_changed_field_types_zh",
        "never_changed_field_types", "never_changed_field_type_count",
@@ -306,6 +306,43 @@
         if (dv.monthly_cents !== null && lastPricedDefault !== null && dv.monthly_cents < lastPricedDefault) bad();
       }
     });
+    // Latest change named exact (admin parity): null before
+    // any change; afterwards the audit tail field/tier/field
+    // zh/old/new/at/summary must reconcile, new_value must
+    // be the current tier value (audit replay), and no
+    // actor/reason may ride the cockpit face (exact keys).
+    if (r.audit_count === 0) {
+      if (r.audit_latest !== null) bad();
+    } else {
+      var al = r.audit_latest;
+      if (!al || typeof al !== "object" || Array.isArray(al)) bad();
+      if (JSON.stringify(Object.keys(al)) !== JSON.stringify(
+        ["field", "tier_zh", "field_zh", "old_value", "new_value", "at", "summary_zh"])) bad();
+      var alParts = typeof al.field === "string" ? al.field.split(":") : [];
+      var alTier = ORDER.indexOf(alParts[0]);
+      var alField = FIELDS.indexOf(alParts[1]);
+      if (alParts.length !== 2 || alTier < 0 || alField < 0) bad();
+      if (alTier === 0 && (alParts[1] === "data_source_quota" || alParts[1] === "monthly_cents")) bad();
+      if (al.tier_zh !== LABELS[alTier] || al.field_zh !== FIELD_LABELS[alField]) bad();
+      if (al.at !== r.audit_latest_at) bad();
+      if (al.old_value === al.new_value) bad();
+      [al.old_value, al.new_value].forEach(function (v) {
+        if (alParts[1] === "storage_quota_bytes") {
+          if (!Number.isSafeInteger(v) || v <= 0) bad();
+        } else if (alParts[1] === "monthly_cents") {
+          if (!priceOrNull(v)) bad();
+        } else if (!quotaOrNull(v)) bad();
+      });
+      var alCur = alParts[1] === "monthly_cents"
+        ? r.tiers[alTier].price_cents : r.tiers[alTier][alParts[1]];
+      if (al.new_value !== alCur) bad();
+      var alZh = function (v) {
+        if (v === null) return alParts[1] === "data_source_quota" ? "不限" : "未定";
+        return alParts[1] === "storage_quota_bytes" ? cap(v) : String(v);
+      };
+      if (al.summary_zh !== "最近改动：" + al.tier_zh + "·" + al.field_zh +
+          " " + alZh(al.old_value) + " 改为 " + alZh(al.new_value)) bad();
+    }
     // Field-level summary must be exactly derived from the
     // per-tier configured_fields marks, never a second truth.
     var wantTypes = FIELDS.filter(function (f) {
@@ -510,7 +547,8 @@
     return '<div class="tier-config"><h3>四档数值可设置</h3>' + rows +
       '<div class="row"><span>数值可设置 · 管理员后台修改 · 不用重新发布版本 · 配置版本' +
       r.config_version + " · 改动留痕" + r.audit_count + "条 · " +
-      (r.audit_latest_at ? "最后修改" + esc(formatAuditTime(r.audit_latest_at)) : "暂无修改") + " · " +
+      (r.audit_latest_at ? "最后修改" + esc(formatAuditTime(r.audit_latest_at)) +
+        " · " + esc(r.audit_latest.summary_zh) : "暂无修改") + " · " +
       "已改" + r.configured_field_count + "项 · 仍默认" + r.unconfigured_field_count +
       "项 · 曾改" + r.ever_changed_field_count +
       "项 · 从未改" + r.never_changed_field_count + "项 · " +

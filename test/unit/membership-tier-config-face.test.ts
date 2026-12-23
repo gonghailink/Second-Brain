@@ -215,11 +215,13 @@ describe("tier config client: latest change timestamp", () => {
     // the stored offset must not change what the user reads.
     expect(client.renderTierConfig({
       ...face, audit_latest_at: "2026-12-23T08:40:00Z",
+      audit_latest: { ...face.audit_latest, at: "2026-12-23T08:40:00Z" },
     })).toContain("最后修改2026年12月23日16:40:00（北京时间）");
     // Cross-midnight conversion uses the instant, not the
     // timestamp's own calendar fields.
     expect(client.renderTierConfig({
       ...face, audit_latest_at: "2026-01-01T16:30:05Z",
+      audit_latest: { ...face.audit_latest, at: "2026-01-01T16:30:05Z" },
     })).toContain("最后修改2026年1月2日00:30:05（北京时间）");
   });
 });

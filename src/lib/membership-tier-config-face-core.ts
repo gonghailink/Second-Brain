@@ -77,6 +77,7 @@ export function planTierConfigFace(config: TierConfig = defaultTierConfig()) {
       unconfigured_tier_count: null,
       unconfigured_tiers_zh: null,
       audit_latest_at: null,
+      audit_latest: null,
       configured_field_count: null,
       configured_fields: null,
       configured_fields_zh: null,
@@ -361,6 +362,43 @@ export function planTierConfigFace(config: TierConfig = defaultTierConfig()) {
     audit_latest_at: config.audit.length
       ? config.audit[config.audit.length - 1].at
       : null,
+    // Latest change named in Chinese from the audit tail
+    // (admin-face parity): audit_count + audit_latest_at
+    // alone said when the last numeric changed, never what
+    // changed. Actor/reason stay admin-side, never on the
+    // cockpit face. Capacity humanized exact-only like the
+    // admin summary; data-source null reads 不限, unset
+    // price 未定. Null until the first admin change.
+    audit_latest: (() => {
+      if (!config.audit.length) return null;
+      const a = config.audit[config.audit.length - 1];
+      const [tier, field] = a.field.split(":");
+      const tier_zh = tiers.find((t) => t.tier === tier)?.label_zh ?? tier;
+      const field_zh = TIER_CONFIG_EDITABLE_FIELDS
+        .find((f) => f.field === field)?.label_zh ?? field;
+      const valueZh = (v: number | null) => {
+        if (v === null) return field === "data_source_quota" ? "不限" : "未定";
+        if (field !== "storage_quota_bytes") return String(v);
+        const gb = 1024 * 1024 * 1024;
+        const mb = 1024 * 1024;
+        if (v >= gb && (v * 10) % gb === 0) {
+          const n = v / gb;
+          return `${Number.isInteger(n) ? n : n.toFixed(1)} GB`;
+        }
+        if (v >= mb && v % mb === 0) return `${v / mb} MB`;
+        return `${v} 字节`;
+      };
+      return {
+        field: a.field,
+        tier_zh,
+        field_zh,
+        old_value: a.old_value,
+        new_value: a.new_value,
+        at: a.at,
+        summary_zh:
+          `最近改动：${tier_zh}·${field_zh} ${valueZh(a.old_value)} 改为 ${valueZh(a.new_value)}`,
+      };
+    })(),
     configured_field_count: topConfigured.fields.length,
     configured_fields: topConfigured.fields,
     configured_fields_zh: topConfigured.zh,

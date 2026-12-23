@@ -21,7 +21,7 @@
       if (!t || t.tier !== ORDER[i] ||
           !Number.isSafeInteger(t.group_quota) || t.group_quota < 0 ||
           (i > 0 && t.group_quota < r.tiers[i - 1].group_quota) ||
-          t.label_zh !== (t.tier === "basic" ? "普通 · 单聊" : NAME_ZH[t.tier] + " · " + t.group_quota + "个群") ||
+          t.label_zh !== (t.tier === "basic" && t.group_quota === 0 ? "普通 · 单聊" : NAME_ZH[t.tier] + " · " + t.group_quota + "个群") ||
           t.price !== null || t.purchasable !== false) bad();
       if (t.tier === r.current_tier) current = t;
     }
@@ -41,11 +41,22 @@
     }
     var q = {};
     r.tiers.forEach(function (t) { q[t.tier] = t.group_quota; });
+    // State derives from configured quotas: current marker on
+    // every tier (basic included), zero-quota tiers are 暂无群额
+    // (never sold as group access / 随便建), and the English
+    // reason renders as Chinese only.
+    function state(tier) {
+      if (r.current_tier === tier) return q[tier] === 0 ? "当前档 · 暂无群额" : "当前档";
+      return q[tier] === 0 ? "暂无群额" : "付费开通";
+    }
+    var verdict = r.can_create ? "可以建群"
+      : r.reason === "group_quota_full" ? "群数量已满" : "不能建群";
     return '<div class="group-quota"><h3>群数量</h3>' +
-      row("普通", q.basic === 0 ? "单聊" : q.basic + "个群") +
-      row("中等 " + q.medium + "个群", r.current_tier === "medium" ? "当前档" : "付费开通") +
-      row("高级 " + q.advanced + "个群", r.current_tier === "advanced" ? "当前档 · 随便建" : "付费开通") +
-      row("还可建", r.remaining + " 个 · 价格待定") +
+      row(q.basic === 0 ? "普通 · 单聊" : "普通 " + q.basic + "个群", state("basic")) +
+      row("中等 " + q.medium + "个群", state("medium")) +
+      row("高级 " + q.advanced + "个群", state("advanced")) +
+      row("已建 " + r.groups_used + " 个 · 还可建 " + r.remaining + " 个",
+          verdict + " · 价格待定") +
       "</div>";
   }
   async function mount(el, msgEl, fetchFn) {

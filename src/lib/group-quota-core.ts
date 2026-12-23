@@ -64,8 +64,11 @@ export function planGroupQuota(grants: {
     state: "price_pending" as const,
     tiers: (Object.keys(quotas) as TierName[]).map((tier) => ({
       tier,
+      // Label derives from the configured quota: basic is
+      // single-chat only while its quota stays 0; an admin
+      // retune above zero must not keep lying 「单聊」.
       label_zh:
-        tier === "basic"
+        tier === "basic" && quotas[tier] === 0
           ? "普通 · 单聊"
           : `${TIER_NAMES_ZH[tier]} · ${quotas[tier]}个群`,
       group_quota: quotas[tier],

@@ -9,6 +9,7 @@ import { planTierPricingTable } from "./tier-pricing-table-core";
 import {
   defaultTierConfig,
   planPackageFourTierWithConfig,
+  validateTierConfig,
   type TierConfig,
 } from "./membership-tier-config-core";
 
@@ -21,7 +22,10 @@ const CHECKLIST: Array<[string, string]> = [
   ["data_api", "数据接口"],
 ];
 
-function capacityLabel(bytes: number): string {
+function capacityLabel(bytes: number | null): string | null {
+  // Invalid config exposes no values at all — never a fake
+  // "0 MB" derived from null (数值不写死, 失效不露假数).
+  if (bytes === null) return null;
   const mib = bytes / (1024 * 1024);
   return mib >= 1024 ? `${mib / 1024} GB` : `${mib} MB`;
 }
@@ -44,7 +48,9 @@ export function planPackagePage(input: PackagePageInput = {}) {
       : input.iot_connect === true
         ? "medium"
         : "free";
-  const plan = planPackageFourTierWithConfig(input.config ?? defaultTierConfig());
+  const config = input.config ?? defaultTierConfig();
+  const verdict = validateTierConfig(config);
+  const plan = planPackageFourTierWithConfig(config);
   const cards = plan.tiers.map((t: any) => {
     const is_current = t.tier === current_tier;
     return {
@@ -76,7 +82,13 @@ export function planPackagePage(input: PackagePageInput = {}) {
   });
   return {
     ok: true as const,
-    state: "price_pending" as const,
+    state: (plan.config_valid ? "price_pending" : "config_invalid") as
+      | "price_pending"
+      | "config_invalid",
+    config_invalid_reason: verdict.ok ? null : verdict.reason,
+    summary_zh: plan.config_valid
+      ? "四档数值由管理员后台设置，改完即生效，不用重新发布版本"
+      : "数值配置无效，套餐数值暂不显示，不露写死数值",
     current_tier,
     cards,
     annual: planTierPricingTable().annual,

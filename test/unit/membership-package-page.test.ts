@@ -67,7 +67,7 @@ describe("package page display, four cards (price=null)", () => {
     expect(() => client.renderPackagePage({ ...r, price: 25 })).toThrow();
     expect(() => client.renderPackagePage({ ...r, purchasable: true })).toThrow();
     const drift = JSON.parse(JSON.stringify(r));
-    drift.cards[3].group_quota = 50;
+    drift.cards[2].group_quota = 99; // medium > advanced: superset broken
     expect(() => client.renderPackagePage(drift)).toThrow();
     const cta = JSON.parse(JSON.stringify(r));
     cta.cards[2].cta.disabled = false;

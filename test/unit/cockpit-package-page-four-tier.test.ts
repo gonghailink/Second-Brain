@@ -33,10 +33,10 @@ describe("cockpit package page four-tier config face", () => {
     expect(p.config_valid).toBe(true);
   });
 
-  it("frontend validates four cards exactly fail-closed", () => {
+  it("frontend validates shape, values not pinned (改数值不发版)", () => {
     const js = readFileSync("public/js/membership-package-page.js", "utf8");
     expect(js).toContain('"entry"');
-    expect(js).toContain("300 * 1024 * 1024");
+    expect(js).not.toContain("300 * 1024 * 1024");
     expect(js).not.toContain('"ordinary"');
   });
 });

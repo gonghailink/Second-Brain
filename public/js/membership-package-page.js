@@ -1,32 +1,53 @@
-// Package page display client (套餐页展示): four tier cards
-// 免费4MB/入门300MB/中级1GB/高级10GB (values from admin tier
-// config, defaults pinned here) with checklist, current-tier
-// badge, recommended medium card and disabled CTA. Bad payload (price
-// not null / purchasable / quota-group-anchor drift / CTA enabled)
-// throws fail-closed — anchors never shown as final prices.
+// Package page display client (套餐页展示): four tier cards,
+// values from admin tier config — NOT pinned here (掌舵人:
+// 所有档次数值不要写死, 改数值不发版). Frontend validates
+// shape only: safe-integer quotas, superset monotonic across
+// tiers, capacity label derived from quota, checklist/bands
+// exact. Invalid config (config_valid=false) must carry all
+// quotas null and renders no numbers. Bad payload throws
+// fail-closed — anchors never shown as final prices.
 (function () {
   "use strict";
   var EXPECTED = [
-    { tier: "free", cap: "4 MB", quota: 4 * 1024 * 1024, devices: 0, groups: 0, band: null,
+    { tier: "free", band: null,
       checklist: [true, true, false, false, false, false] },
-    { tier: "entry", cap: "300 MB", quota: 300 * 1024 * 1024, devices: 2, groups: 0, band: { low: 9, high: 15 },
+    { tier: "entry", band: { low: 9, high: 15 },
       checklist: [true, true, true, false, false, false] },
-    { tier: "medium", cap: "1 GB", quota: 1024 * 1024 * 1024, devices: 5, groups: 1, band: { low: 20, high: 30 },
+    { tier: "medium", band: { low: 20, high: 30 },
       checklist: [true, true, true, true, false, false] },
-    { tier: "advanced", cap: "10 GB", quota: 10 * 1024 * 1024 * 1024, devices: 100, groups: 10, band: { low: 50, high: 60 },
+    { tier: "advanced", band: { low: 50, high: 60 },
       checklist: [true, true, true, true, true, true] },
   ];
+  function capLabel(bytes) {
+    var mib = bytes / (1024 * 1024);
+    return mib >= 1024 ? (mib / 1024) + " GB" : mib + " MB";
+  }
+  function isQuota(v) { return Number.isSafeInteger(v) && v >= 0; }
   function bad() { throw new Error("bad_package_page_response"); }
   function validatePackagePage(r) {
     if (!r || r.ok !== true || r.price !== null || r.purchasable !== false) bad();
     if (!Array.isArray(r.cards) || r.cards.length !== 4) bad();
     if (!r.annual || r.annual.months_paid !== 10 || r.annual.months_used !== 12) bad();
+    if (typeof r.config_valid !== "boolean") bad();
+    if (r.config_valid === false && r.state !== "config_invalid") bad();
     var current = 0;
+    var prev = null;
     r.cards.forEach(function (c, i) {
       var e = EXPECTED[i];
       if (!c || c.tier !== e.tier || c.price !== null || c.purchasable !== false) bad();
-      if (c.capacity_label !== e.cap || c.storage_quota_bytes !== e.quota) bad();
-      if (c.iot_device_quota !== e.devices || c.group_quota !== e.groups || c.anchor_is_final_price !== false) bad();
+      if (r.config_valid === false) {
+        if (c.capacity_label !== null || c.storage_quota_bytes !== null ||
+            c.iot_device_quota !== null || c.group_quota !== null) bad();
+      } else {
+        if (!isQuota(c.storage_quota_bytes) || c.storage_quota_bytes === 0) bad();
+        if (!isQuota(c.iot_device_quota) || !isQuota(c.group_quota)) bad();
+        if (c.capacity_label !== capLabel(c.storage_quota_bytes)) bad();
+        if (prev && (c.storage_quota_bytes < prev.storage_quota_bytes ||
+            c.iot_device_quota < prev.iot_device_quota ||
+            c.group_quota < prev.group_quota)) bad();
+        prev = c;
+      }
+      if (c.anchor_is_final_price !== false) bad();
       var b = c.candidate_anchor_band_usd_monthly;
       if (e.band === null ? b !== null : (!b || b.low !== e.band.low || b.high !== e.band.high)) bad();
       if (!c.cta || c.cta.disabled !== true || typeof c.cta.label_zh !== "string") bad();
@@ -61,8 +82,11 @@
       }).join("");
       var badges = (c.is_current ? '<span class="badge lit">当前套餐</span>' : "") +
         (c.recommended ? '<span class="badge">推荐</span>' : "");
+      var quotaLine = c.capacity_label === null
+        ? "数值配置无效，暂不显示数值"
+        : esc(c.capacity_label) + " · " + c.iot_device_quota + "台设备 · " + c.group_quota + "个群";
       return '<div class="package-card" data-tier="' + esc(c.tier) + '" data-screenshot-card="' + esc(c.tier) + '"><h4>' + esc(c.label_zh) + " " + badges +
-        "</h4><div>" + esc(c.capacity_label) + " · " + c.group_quota + "个群</div><div>" + band +
+        "</h4><div>" + quotaLine + "</div><div>" + band +
         " · 价格待定</div><ul>" + items + '</ul><button disabled>' + esc(c.cta.label_zh) + "</button></div>";
     }).join("");
     var addons = r.addons.map(function (x) {

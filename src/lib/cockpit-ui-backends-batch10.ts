@@ -57,6 +57,7 @@ import { planCockpitBodyLightup } from "./cockpit-body-lightup-core";
 import { planCockpitBodySound } from "./cockpit-body-sound-core";
 import { planCockpitBodyStardust } from "./cockpit-body-stardust-core";
 import { planCockpitBodyMotion } from "./cockpit-body-motion-core";
+import { planCockpitBodyTypography } from "./cockpit-body-typography-core";
 import { planCockpitBrand } from "./cockpit-brand-core";
 import { planCockpitLuxuryTypography } from "./cockpit-luxury-typography-core";
 import { planKnowledgeStarmapFace } from "./cockpit-knowledge-starmap-core";
@@ -1927,6 +1928,14 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
           motion: args[1] as never,
           reducedMotion: args[2] as never,
           pointerFine: args[3] as never,
+      // Body typography layer 6 (奢侈字体图标入本体):
+      // serif wide-tracking type + thin-line icons in the
+      // single-face control room. price=null.
+      cockpit_body_typography: async (...args: unknown[]) => {
+        ctxOf(args);
+        return planCockpitBodyTypography({
+          density: (str(args[0], 16) || "luxury") as never,
+          strokeWidth: args[1] as never,
         });
       },
 

@@ -18,6 +18,7 @@ import { planVirtualShopAds } from "./virtual-shop-ads-core";
 import { planMatrixGroupChat } from "./matrix-group-chat-core";
 import { planTierPricingTable } from "./tier-pricing-table-core";
 import { planTencentTierFusion, TENCENT_TIER_SWITCHES } from "./tencent-tier-fusion-core";
+import { planSellFunctionDataSecret } from "./sell-function-data-secret-core";
 
 type Ctx = { session: CockpitSession };
 function ctxOf(args: unknown[]): Ctx {
@@ -859,6 +860,19 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         const entitlements: Record<string, boolean> = {};
         for (const f of feats) entitlements[f] = v[f]?.allowed === true;
         return planTencentTierFusion({ role: session.role, entitlements });
+      },
+
+      // Sell functions, data only to advanced (掌舵人
+      // 2026-12-23): functions every tier, our world data
+      // only with data_interface; middle brings its own.
+      // Read-only face, price=null.
+      sell_function_data_secret: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        if (session.role === "admin") return planSellFunctionDataSecret({ admin: true });
+        const v = await membershipCanUseMany(env, session, ["data_interface"]);
+        return planSellFunctionDataSecret({
+          entitlements: { data_interface: v["data_interface"]?.allowed === true },
+        });
       },
 
       // Registration auto-provision skeleton: free repo on signup,

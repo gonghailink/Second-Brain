@@ -148,6 +148,9 @@ describe("all development acceptance 全部开发验收 (price=null)", () => {
     expect(rendered).toContain("阶段汇总 · 部署顺序已过2：骨架、器官");
     expect(rendered).toContain("阶段汇总 · 部署顺序未到3：驾驶舱UI+公共会员收尾、部署、开收入");
     expect(rendered).toContain("阶段汇总 · 当前第3阶段：驾驶舱UI+公共会员收尾 · 下一阶段：部署");
+    // summary_zh full named sentence must reach render, not only payload validation
+    expect(rendered).toContain(r.stage_status_summary.summary_zh);
+    expect(rendered).toContain("阶段汇总总句 · 五阶段：已完成1（骨架）");
     expect(rendered).not.toContain("done_labels_zh");
     expect(() => client.validateAllDevelopmentAcceptance({ ...r, stage_status_summary: {...r.stage_status_summary, pending_labels_zh: ["部署"]} })).toThrow();
     expect(() => client.validateAllDevelopmentAcceptance({ ...r, stage_status_summary: {...r.stage_status_summary, current_label_zh: "部署"} })).toThrow();

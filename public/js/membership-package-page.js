@@ -33,6 +33,23 @@
     return bytes + " 字节";
   }
   var CHECKLIST = [["buy_goods","购买商品"],["single_chat","单聊"],["iot_connect","万物互联"],["group_chat","群聊"],["matrix_group_chat","矩阵群聊"],["data_api","数据接口"]];
+  // Invalid reason identity, mirrored from the core single
+  // source (same map as the tier-config client): the Chinese
+  // reason must pair exact with the reason code, or a tamper
+  // (audit_replay_mismatch) could be rendered as a missing
+  // config and mislead the admin. Numerics stay configurable.
+  var INVALID_REASON_ZH = {
+    audit_time_invalid: "审计时间无效",
+    config_missing: "数值配置缺失",
+    sellable_not_zero: "可售标记异常",
+    version_audit_mismatch: "配置版本与审计条数对不上",
+    config_shape_invalid: "数值配置结构无效",
+    tier_missing: "档位缺失",
+    value_invalid: "档位数值无效",
+    superset_monotonicity_broken: "高档数值小于低档，违反高档包含低档",
+    audit_entry_invalid: "审计记录无效",
+    audit_replay_mismatch: "审计回放与现行数值对不上，疑似被私下改动",
+  };
   function isQuota(v) { return Number.isSafeInteger(v) && v >= 0; }
   function bad() { throw new Error("bad_package_page_response"); }
   function validatePackagePage(r) {
@@ -47,9 +64,10 @@
     if (r.config_valid ? !isQuota(r.config_version) : r.config_version !== null) bad();
     if (r.config_valid === false && r.state !== "config_invalid") bad();
     if (r.config_valid === true && r.state !== "price_pending") bad();
-    if (r.config_valid === false && (typeof r.config_invalid_reason !== "string" || !r.config_invalid_reason)) bad();
+    if (r.config_valid === false &&
+        (!Object.prototype.hasOwnProperty.call(INVALID_REASON_ZH, r.config_invalid_reason) ||
+         r.config_invalid_reason_zh !== INVALID_REASON_ZH[r.config_invalid_reason])) bad();
     if (r.config_valid === true && r.config_invalid_reason !== null) bad();
-    if (r.config_valid === false && (typeof r.config_invalid_reason_zh !== "string" || !/[\u4e00-\u9fff]/.test(r.config_invalid_reason_zh))) bad();
     if (r.config_valid === true && r.config_invalid_reason_zh !== null) bad();
     if (r.summary_zh !== (r.config_valid
       ? "四档数值由管理员后台设置，改完即生效，不用重新发布版本"

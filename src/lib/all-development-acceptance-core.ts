@@ -509,7 +509,32 @@ export function evaluateAllDevelopmentAcceptance(
   if ((input as any)["can_deploy"] === true || (input as any)["deployed"] === true) {
     throw new Error("all_development_acceptance_violation:deploy_claimed_before_nod");
   }
-  const today = typeof input["today"] === "string" ? (input["today"] as string) : undefined;
+  // Exact input shape: only optional today. Other ghost claim
+  // keys (sellable/purchasable/price/can_open_income) were
+  // silently swallowed at the total gate, non-string today was
+  // silently ignored, and fake calendar dates (2026-02-30)
+  // rode downstream format checks — caller could believe a
+  // claim/freshness took effect. Grand/total pass input
+  // through, so this also gates their ghost keys.
+  if (Object.keys(input).some((k) => k !== "today")) {
+    throw new Error("bad_all_development_acceptance_input");
+  }
+  const todayRaw = input["today"];
+  if (todayRaw !== undefined) {
+    const m = typeof todayRaw === "string" && /^(\d{4})-(\d{2})-(\d{2})$/.exec(todayRaw);
+    const real =
+      m &&
+      (() => {
+        const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+        return (
+          d.getUTCFullYear() === +m[1] &&
+          d.getUTCMonth() === +m[2] - 1 &&
+          d.getUTCDate() === +m[3]
+        );
+      })();
+    if (!real) throw new Error("bad_all_development_acceptance_input");
+  }
+  const today = todayRaw as string | undefined;
   const close = evaluateAllDevelopmentClose(backends, input);
   const mothership = planMothershipFinalAcceptance(backends, today);
   const progress = planProgressAlignmentAcceptance(backends, today);

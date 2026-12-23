@@ -73,6 +73,29 @@ export function evaluateCockpitCloseGrandAcceptance(
     repos: Array.from({ length: 1000 }, () => ({ tier: "free", usedBytes: 0 })),
     opsUsedToday: 0,
   });
+  // Admission boundaries themselves were unproven: headroom
+  // exactly one free quota admits, one byte less queues;
+  // ops 999 / repos 999 still admit; garbage rows/ops/quotas
+  // are rejected price=null, never admitted.
+  const exactRepos = (extra: number) => [
+    { tier: "expanded", usedBytes: 32 * 1024 * 1024 },
+    { tier: "expanded", usedBytes: 32 * 1024 * 1024 },
+    { tier: "free", usedBytes: 28696832 + extra },
+  ];
+  const poolExact = meterCapacityPool({ repos: exactRepos(0), opsUsedToday: 0 });
+  const poolOneShort = meterCapacityPool({ repos: exactRepos(1), opsUsedToday: 0 });
+  const poolOps999 = meterCapacityPool({ repos: [], opsUsedToday: 999 });
+  const poolRepo999 = meterCapacityPool({
+    repos: Array.from({ length: 999 }, () => ({ tier: "free", usedBytes: 0 })),
+    opsUsedToday: 0,
+  });
+  const poolBadRow = meterCapacityPool({ repos: [{ tier: "bogus", usedBytes: 0 }], opsUsedToday: 0 });
+  const poolBadOps = meterCapacityPool({ repos: [], opsUsedToday: -1 });
+  const poolBadQuota = meterCapacityPool({ repos: [], opsUsedToday: 0, logicalQuotas: [-1] });
+  const poolOverCap = meterCapacityPool({
+    repos: [{ tier: "free", usedBytes: 32 * 1024 * 1024 + 1 }],
+    opsUsedToday: 0,
+  });
   const checks = [
     { name: "close_total_pass", pass: total.total_pass && total.checks.every((c) => c.pass) },
     { name: "membership_close_pass", pass: membership.close_pass && membership.checks.every((c) => c.pass) },
@@ -149,6 +172,27 @@ export function evaluateCockpitCloseGrandAcceptance(
         poolRepoFull.ok === true &&
         poolRepoFull.repo_headroom === 0 &&
         poolRepoFull.admission_new_free_repo === false,
+    },
+    {
+      name: "capacity_pool_admission_boundary_direct",
+      pass:
+        poolExact.ok === true &&
+        poolExact.headroom_bytes === 4 * 1024 * 1024 &&
+        poolExact.admission_new_free_repo === true &&
+        poolOneShort.ok === true &&
+        poolOneShort.headroom_bytes === 4 * 1024 * 1024 - 1 &&
+        poolOneShort.admission_new_free_repo === false &&
+        poolOneShort.paid_capacity_burned === false &&
+        poolOps999.ok === true &&
+        poolOps999.ops_headroom_today === 1 &&
+        poolOps999.admission_new_free_repo === true &&
+        poolRepo999.ok === true &&
+        poolRepo999.repo_headroom === 1 &&
+        poolRepo999.admission_new_free_repo === true &&
+        poolBadRow.ok === false && poolBadRow.price === null &&
+        poolBadOps.ok === false && poolBadOps.price === null &&
+        poolBadQuota.ok === false && poolBadQuota.price === null &&
+        poolOverCap.ok === false && poolOverCap.price === null,
     },
     {
       name: "pending_cross_face_consistent",

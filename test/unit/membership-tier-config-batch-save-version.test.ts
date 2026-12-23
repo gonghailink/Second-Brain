@@ -3,7 +3,10 @@ import {
   handleTierConfigAdminRoute,
   TIER_CONFIG_ADMIN_PATH,
 } from "../../src/lib/membership-tier-config-admin-core";
-import { defaultTierConfig } from "../../src/lib/membership-tier-config-core";
+import {
+  adminSetTierValue,
+  defaultTierConfig,
+} from "../../src/lib/membership-tier-config-core";
 import { saveStoredTierConfig } from "../../src/lib/membership-tier-config-store";
 
 // 数值配置批量保存版本: a batch bumps version once per change,
@@ -58,7 +61,20 @@ describe("tier-config batch save version guard", () => {
         };
       },
     };
-    const config: any = { ...defaultTierConfig(), version: 4 };
+    // Real version-4 config (four audited changes): a bare
+    // version bump with empty audit is invalid and the store
+    // rightly refuses to persist it.
+    let config: any = defaultTierConfig();
+    for (const value of [6, 7, 8, 9]) {
+      const r = adminSetTierValue(config, {
+        actor_is_admin: true, actor: "owner",
+        field: "medium:iot_device_quota", value,
+        at: new Date().toISOString(), reason: "生态扩容",
+      });
+      if (!r.ok) throw new Error(r.reason);
+      config = r.config;
+    }
+    expect(config.version).toBe(4);
     await saveStoredTierConfig(db, config, 2);
     expect(sql).not.toContain("excluded.version - 1");
     expect(binds).toContain(2);

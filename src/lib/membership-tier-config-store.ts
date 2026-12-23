@@ -38,15 +38,26 @@ export async function loadStoredTierConfig(
 ): Promise<TierConfig | null> {
   const row = await db
     .prepare(
-      `SELECT config_json FROM membership_tier_config WHERE id = 1 LIMIT 1`,
+      `SELECT config_json, version FROM membership_tier_config WHERE id = 1 LIMIT 1`,
     )
-    .first<{ config_json: unknown }>();
+    .first<{ config_json: unknown; version: unknown }>();
   if (!row) return null;
   if (typeof row.config_json !== "string" || !row.config_json) {
     throw new Error("tier_config_stored_invalid");
   }
   const parsed: unknown = JSON.parse(row.config_json);
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    throw new Error("tier_config_stored_invalid");
+  }
+  // Row integrity: the version column is what the save race
+  // guard conditions on, the JSON version is what consumers
+  // read — if they disagree (tamper/drift/partial write) the
+  // row is corrupt. Fail closed, never serve either number.
+  if (
+    !Number.isSafeInteger(row.version) ||
+    (row.version as number) < 0 ||
+    row.version !== (parsed as TierConfig).version
+  ) {
     throw new Error("tier_config_stored_invalid");
   }
   return parsed as TierConfig;
@@ -68,6 +79,18 @@ export async function saveStoredTierConfig(
   // route refuses to overwrite it, locking the values.
   if (!validateTierConfig(config).ok) {
     throw new Error("tier_config_invalid");
+  }
+  // The expected version is the version the admin read: a safe
+  // integer below the new version (a batch may jump several).
+  // Anything else (equal/ahead/negative/fractional) can never
+  // be a legit read — on a first insert the WHERE guard does
+  // not run, so it would silently save past the race check.
+  if (
+    !Number.isSafeInteger(expectedVersion) ||
+    expectedVersion < 0 ||
+    expectedVersion >= config.version
+  ) {
+    throw new Error("tier_config_version_race");
   }
   // A batch bumps version once per change, so the guard must
   // condition on the version the admin read, not version - 1:

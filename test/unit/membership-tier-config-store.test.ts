@@ -84,3 +84,42 @@ describe("tier-config store corrupt row", () => {
     expect(saved[1]).toBe(1);
   });
 });
+
+describe("tier-config store row version integrity", () => {
+  const changedJson = () => {
+    const r = adminSetTierValue(defaultTierConfig(), {
+      actor_is_admin: true, actor: "owner",
+      field: "medium:iot_device_quota", value: 8,
+      at: new Date().toISOString(), reason: "生态扩容",
+    });
+    if (!r.ok) throw new Error(r.reason);
+    return r.config;
+  };
+
+  it("row version column disagreeing with config_json fails closed", async () => {
+    const config = changedJson(); // version 1
+    for (const version of [0, 2, "1", 1.5, null, undefined]) {
+      const row = { config_json: JSON.stringify(config), version };
+      await expect(loadStoredTierConfig(dbWith(row))).rejects.toThrow();
+      const r = await resolveTierConfig(dbWith(row));
+      expect(r.source).toBe("invalid");
+      expect(r.config).toBeNull();
+    }
+    const ok = await resolveTierConfig(
+      dbWith({ config_json: JSON.stringify(config), version: 1 }),
+    );
+    expect(ok.source).toBe("stored");
+    expect(ok.config?.tiers.medium.iot_device_quota).toBe(8);
+  });
+
+  it("save refuses a malformed expected version before touching the db", async () => {
+    const config = changedJson(); // version 1, legit expected 0
+    for (const expected of [1, 2, -1, 0.5, Number.NaN, "0" as never]) {
+      let ran = false;
+      await expect(
+        saveStoredTierConfig(dbWith(null, () => { ran = true; }), config, expected),
+      ).rejects.toThrow();
+      expect(ran).toBe(false);
+    }
+  });
+});

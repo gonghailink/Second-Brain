@@ -33,7 +33,10 @@ function envWithRow(configJson: string | null) {
         bind() { return this; },
         async first() {
           if (sql.includes("membership_tier_config")) {
-            return configJson === null ? null : { config_json: configJson };
+            if (configJson === null) return null;
+            let version: unknown = null;
+            try { version = JSON.parse(configJson).version; } catch { /* corrupt row */ }
+            return { config_json: configJson, version };
           }
           return null;
         },

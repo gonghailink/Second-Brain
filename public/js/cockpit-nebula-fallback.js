@@ -8,6 +8,7 @@
 // passes through. price=null prototype, not deployed.
 (function () {
   "use strict";
+  function holoVar(name){return getComputedStyle(document.documentElement).getPropertyValue(name).trim();}
   var KINDS = ["starfield", "deep-space", "hologram-brain",
     "knowledge-starmap", "luxury-frame"];
   var LABELS = {
@@ -55,7 +56,7 @@
         x: rand(), y: rand(),
         r: 0.5 + layer * 0.55 + rand() * 0.7,
         alpha: 0.35 + rand() * 0.6,
-        tint: layer === 2 ? "#a5f3fc" : "#e2e8f0",
+        tint: layer === 2 ? holoVar("--holo-cyan-pale") : holoVar("--holo-slate-pale"),
       });
     }
     var motif = { type: kind };
@@ -84,7 +85,7 @@
       ok: true, price: null, purchasable: false,
       source: "empty-state-nebula", kind: kind,
       label_zh: LABELS[kind],
-      background: "radial-gradient(120% 90% at 50% 0%,#0b1226 0%,#05070f 55%,#02030a 100%)",
+      background: "radial-gradient(120% 90% at 50% 0%,var(--holo-navy) 0%,var(--holo-void) 55%,var(--holo-deep) 100%)",
       clusters: clusters, stars: stars,
       star_count: stars.length, motif: motif,
     };
@@ -129,7 +130,7 @@
         ctx.ellipse(cx, cy, rr * w, rr * h, 0, 0, Math.PI * 2);
         ctx.stroke();
       });
-      ctx.fillStyle = "#a5f3fc";
+      ctx.fillStyle = holoVar("--holo-cyan-pale");
       m.satellites.forEach(function (p) {
         ctx.beginPath(); ctx.arc(p.x * w, p.y * h, 3, 0, Math.PI * 2); ctx.fill();
       });

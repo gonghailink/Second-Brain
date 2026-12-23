@@ -7,7 +7,8 @@
 // price=null, not deployed.
 (function () {
   "use strict";
-  var EXPECTED = { standby: "#22d3ee", listening: "#a5f3fc", thinking: "#f59e0b", speaking: "#fbbf24", alert: "#ef4444" };
+  function holoVar(name){return getComputedStyle(document.documentElement).getPropertyValue(name).trim();}
+  function expected() { return { standby: holoVar("--holo-cyan"), listening: holoVar("--holo-cyan-pale"), thinking: holoVar("--holo-amber"), speaking: holoVar("--holo-gold"), alert: holoVar("--holo-alert") }; }
   function validStageColor(r) {
     if (!r || r.ok !== true || r.price !== null || r.purchasable !== false) return false;
     if (r.layer_name !== "stage_color" || r.target_id !== "cockpit-control-room") return false;
@@ -15,10 +16,10 @@
     if (!Array.isArray(r.stages) || r.stage_count !== 5 || r.stages.length !== 5) return false;
     for (var i = 0; i < r.stages.length; i++) {
       var s = r.stages[i];
-      if (!s || EXPECTED[s.id] !== s.color) return false;
+      if (!s || expected()[s.id] !== s.color) return false;
       if (!(s.pulse_ms > 0) || !(s.intensity > 0 && s.intensity <= 1)) return false;
     }
-    if (!r.current || EXPECTED[r.current.id] !== r.current.color) return false;
+    if (!r.current || expected()[r.current.id] !== r.current.color) return false;
     if (!r.css_vars || r.css_vars["--stage-color"] !== r.current.color) return false;
     if (!(r.transition_ms > 0 && r.transition_ms <= 2000)) return false;
     return Array.isArray(r.external_assets) && r.external_assets.length === 0;

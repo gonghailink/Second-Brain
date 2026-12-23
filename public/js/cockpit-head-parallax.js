@@ -65,7 +65,7 @@
     btn.textContent = "Tilt";
     btn.setAttribute("aria-label", "Enable tilt parallax");
     btn.style.cssText = "min-width:44px;min-height:44px;border-radius:999px;" +
-      "background:transparent;color:#a5f3fc;border:1px solid rgba(34,211,238,.6);cursor:pointer";
+      "background:transparent;color:var(--holo-cyan-pale);border:1px solid rgba(34,211,238,.6);cursor:pointer";
     btn.addEventListener("click", function () {
       function listen() {
         window.addEventListener("deviceorientation", function (e) {

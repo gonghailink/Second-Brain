@@ -35,7 +35,7 @@
     overlay.setAttribute("aria-label", "开舱仪式");
     overlay.style.cssText = "position:absolute;inset:0;overflow:hidden;" +
       "z-index:" + cfg.z_index + ";border-radius:inherit;" +
-      "background:radial-gradient(120% 90% at 50% 0%,#0b1226 0%,#05070f 55%,#02030a 100%);" +
+      "background:radial-gradient(120% 90% at 50% 0%,var(--holo-navy) 0%,var(--holo-void) 55%,var(--holo-deep) 100%);" +
       "transition:opacity " + cfg.reveal.fade_ms + "ms ease";
     wrap.appendChild(overlay);
     var handle = ceremonyApi.mount(overlay, cfg.ceremony);

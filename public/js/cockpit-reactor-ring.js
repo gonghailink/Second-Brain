@@ -36,7 +36,7 @@
     btn.title = "Voice-drive reactor ring (local only)";
     btn.style.cssText = "position:absolute;right:10px;bottom:10px;z-index:3;" +
       "min-width:44px;min-height:44px;border-radius:50%;cursor:pointer;" +
-      "background:rgba(8,20,32,.55);color:#22d3ee;border:1px solid #22d3ee66;";
+      "background:rgba(8,20,32,.55);color:var(--holo-cyan);border:1px solid var(--holo-cyan);";
     host.appendChild(btn);
     var analyser = null, stream = null, amp = 0, cuePulse = 0;
     btn.addEventListener("click", function () {

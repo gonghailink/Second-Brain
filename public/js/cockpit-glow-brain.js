@@ -4,6 +4,7 @@
 // payload rejected whole; reduced-motion static; hidden pause.
 (function () {
   "use strict";
+  function holoVar(name){return getComputedStyle(document.documentElement).getPropertyValue(name).trim();}
   function valid(p) {
     return p && p.ok === true && p.price === null &&
       p.center && p.center.kind === "glowing_brain" && p.center.earth === false &&
@@ -70,7 +71,7 @@
         brainPath(ctx, cx, cy, bw, bh, side);
         ctx.fillStyle = "rgba(34,211,238,0.10)"; ctx.fill();
         ctx.strokeStyle = "rgba(103,232,249," + (0.55 + glow * 0.35) + ")";
-        ctx.lineWidth = 2; ctx.shadowColor = "#22d3ee"; ctx.shadowBlur = 18 * glow;
+        ctx.lineWidth = 2; ctx.shadowColor = holoVar("--holo-cyan"); ctx.shadowBlur = 18 * glow;
         ctx.stroke(); ctx.shadowBlur = 0;
         // Fresnel rim: clip to hemisphere, radial gradient
         // transparent at face-on center -> bright at grazing
@@ -95,7 +96,7 @@
         // rim edge stroke: brightest line on the silhouette
         brainPath(ctx, cx, cy, bw, bh, side);
         ctx.strokeStyle = "rgba(165,243,252," + Math.min(1, fr.intensity * glow) + ")";
-        ctx.lineWidth = 1.4; ctx.shadowColor = "#67e8f9";
+        ctx.lineWidth = 1.4; ctx.shadowColor = holoVar("--holo-cyan-soft");
         ctx.shadowBlur = 26 * glow * fr.intensity;
         ctx.stroke(); ctx.shadowBlur = 0;
       });

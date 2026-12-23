@@ -44,20 +44,20 @@
   function nebulaHtml(r) {
     var e = r.empty_state;
     var badge = r.state === "not_connected"
-      ? '<span data-right-market-state="not_connected" style="border:1px solid var(--holo-amber,#f59e0b);color:var(--holo-amber,#f59e0b);border-radius:999px;padding:2px 10px;font-size:12px">未接通</span>'
-      : '<span data-right-market-state="empty" style="border:1px solid var(--holo-cyan,#22d3ee);color:var(--holo-cyan,#22d3ee);border-radius:999px;padding:2px 10px;font-size:12px">暂无店铺</span>';
+      ? '<span data-right-market-state="not_connected" style="border:1px solid var(--holo-amber);color:var(--holo-amber);border-radius:999px;padding:2px 10px;font-size:12px">未接通</span>'
+      : '<span data-right-market-state="empty" style="border:1px solid var(--holo-cyan);color:var(--holo-cyan);border-radius:999px;padding:2px 10px;font-size:12px">暂无店铺</span>';
     var specks = e.stars.map(function (st) {
       return '<span aria-hidden="true" style="position:absolute;left:' + (st.x * 100).toFixed(1) +
         "%;top:" + (st.y * 100).toFixed(1) + "%;width:" + Math.max(1, st.r).toFixed(1) +
         'px;height:' + Math.max(1, st.r).toFixed(1) +
-        'px;border-radius:50%;background:#a5f3fc;opacity:' + st.alpha.toFixed(2) + '"></span>';
+        'px;border-radius:50%;background:var(--holo-cyan-pale);opacity:' + st.alpha.toFixed(2) + '"></span>';
     }).join("");
     return '<div class="cockpit-right-market-nebula" data-empty-nebula-face="right_market" ' +
       'style="position:relative;min-height:180px;border-radius:12px;overflow:hidden;' +
       'background:radial-gradient(120% 90% at 50% 0%,rgba(34,211,238,.18),rgba(5,7,15,.92) 60%)">' + specks +
       '<div style="position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;' +
       'justify-content:center;gap:10px;min-height:180px;padding:20px;text-align:center">' + badge +
-      '<p style="color:var(--holo-slate-pale,#cbd5e1);margin:0">' + esc(e.guide_zh) + "</p>" +
+      '<p style="color:var(--holo-slate-pale);margin:0">' + esc(e.guide_zh) + "</p>" +
       (r.state === "empty"
         ? '<button type="button" data-empty-nebula-action="' + esc(e.action_key) + '">' + esc(e.action_zh) + "</button>"
         : "") +
@@ -73,7 +73,7 @@
       seed = (seed * 1103515245 + 12345) % 2147483648;
       var x = seed % 100, y = (seed >> 8) % 100, o = 0.25 + (seed % 60) / 100;
       stars += '<span aria-hidden="true" style="position:absolute;left:' + x + "%;top:" + y +
-        '%;width:2px;height:2px;border-radius:50%;background:#a5f3fc;opacity:' + o + '"></span>';
+        '%;width:2px;height:2px;border-radius:50%;background:var(--holo-cyan-pale);opacity:' + o + '"></span>';
     }
     el.innerHTML =
       '<div style="padding:14px"><h3 style="color:var(--holo-sky-pale);margin:0 0 10px">虚拟市场 · AI虚拟商店</h3>' +
@@ -82,9 +82,9 @@
       'background:radial-gradient(120% 90% at 50% 0%,rgba(34,211,238,.18),rgba(5,7,15,.92) 60%)">' + stars +
       '<div style="position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;' +
       'justify-content:center;gap:10px;min-height:180px;padding:20px;text-align:center">' +
-      '<span style="border:1px solid var(--holo-amber,#f59e0b);color:var(--holo-amber,#f59e0b);' +
+      '<span style="border:1px solid var(--holo-amber);color:var(--holo-amber);' +
       'border-radius:999px;padding:2px 10px;font-size:12px">未接通</span>' +
-      '<p style="color:var(--holo-slate-pale,#cbd5e1);margin:0">市场星云兜底中，接通后店铺会出现在这里，不编造店铺</p>' +
+      '<p style="color:var(--holo-slate-pale);margin:0">市场星云兜底中，接通后店铺会出现在这里，不编造店铺</p>' +
       "</div></div></div>";
     return el;
   }

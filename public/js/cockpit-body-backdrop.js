@@ -6,6 +6,7 @@
 // price=null prototype, not deployed.
 (function () {
   "use strict";
+  function holoVar(name){return getComputedStyle(document.documentElement).getPropertyValue(name).trim();}
   function validBackdrop(r) {
     if (!r || r.ok !== true || r.price !== null || r.purchasable !== false) return false;
     if (r.layer !== 1 || r.target_id !== "cockpit-control-room") return false;
@@ -74,7 +75,7 @@
     cfg.stars.forEach(function (s, i) {
       var tw = cfg.motion_enabled ? 0.72 + 0.28 * Math.sin(t / 1400 + i * 1.7) : 1;
       ctx.globalAlpha = Math.min(1, (s.alpha || 0.8) * tw);
-      ctx.fillStyle = s.tint || "#cfe9ff";
+      ctx.fillStyle = s.tint || holoVar("--holo-peri");
       ctx.beginPath();
       ctx.arc(s.x * w, s.y * h, Math.max(0.4, (s.r || 1) * (canvas.width / 900)), 0, 6.2832);
       ctx.fill();

@@ -70,7 +70,7 @@
     toggle.setAttribute("aria-label", "驾驶舱光流动效开关");
     toggle.style.cssText = "position:absolute;right:12px;bottom:12px;z-index:4;" +
       "min-height:44px;min-width:44px;background:rgba(5,10,24,.72);" +
-      "color:var(--holo-cyan-pale,#a5f3fc);border:1px solid rgba(34,211,238,.45);" +
+      "color:var(--holo-cyan-pale);border:1px solid rgba(34,211,238,.45);" +
       "border-radius:999px;padding:4px 14px;font-size:12px;cursor:pointer";
     wrap.appendChild(toggle);
     var ctx = canvas.getContext("2d");

@@ -18,7 +18,7 @@ describe("cockpit count faces exact check order (price=null)", () => {
     const extra = clone(r); extra.checks.push({ name: "extra", pass: true });
     expect(() => progress.validateDevelopmentProgressRecord(extra)).toThrow();
     const html = progress.renderDevelopmentProgressRecord(r);
-    for (const n of progress.CHECK_ORDER) expect(html).toContain(progress.CHECK_ZH[n]);
+    for (const n of progress.CHECK_ORDER) expect(html).toContain(progress.CHECK_ZH[n as keyof typeof progress.CHECK_ZH]);
     expect(html).not.toContain("five_stages_ordered");
   });
   it("term acceptance: 11 checks exact order, filler/reorder rejected, zh rendered", () => {
@@ -32,7 +32,7 @@ describe("cockpit count faces exact check order (price=null)", () => {
     const extra = clone(r); extra.checks.push({ name: "extra", pass: true });
     expect(() => term.validateTermAcceptance(extra)).toThrow();
     const html = term.renderTermAcceptance(r);
-    for (const n of term.CHECK_ORDER) expect(html).toContain(term.CHECK_ZH[n]);
+    for (const n of term.CHECK_ORDER) expect(html).toContain(term.CHECK_ZH[n as keyof typeof term.CHECK_ZH]);
     expect(html).not.toContain("four_terms_1_3_6_12");
   });
 });

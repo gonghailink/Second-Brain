@@ -55,7 +55,7 @@ describe("flexible-pricing admin form face", () => {
   it("saves a whole repricing batch with version lock, price stays null", async () => {
     const h = harness();
     const face: any = await (await h.fetchFn(FLEXIBLE_PRICING_ADMIN_PATH)).json();
-    const values = client.currentValues(face);
+    const values: Record<string, string> = client.currentValues(face);
     values["tier:entry"] = "1000";
     values["tier:medium"] = "2000";
     values["tier:advanced"] = "5000";
@@ -80,7 +80,7 @@ describe("flexible-pricing admin form face", () => {
   it("refuses garbage, fixed-leg tamper and reasonless saves whole", async () => {
     const h = harness();
     const face: any = await (await h.fetchFn(FLEXIBLE_PRICING_ADMIN_PATH)).json();
-    const values = client.currentValues(face);
+    const values: Record<string, string> = client.currentValues(face);
     expect(client.collectChanges(face, { ...values, "tier:entry": "10.5" }).ok).toBe(false);
     expect(client.collectChanges(face, { ...values, "tier:free": "100" }).ok).toBe(false);
     expect(client.collectChanges(face, { ...values, "region:low": "0.123" }).ok).toBe(false);

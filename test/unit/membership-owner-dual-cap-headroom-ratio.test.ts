@@ -11,7 +11,7 @@ const KEYS = ["same_ledger_headroom", "renewal_headroom", "same_ledger_cap_utili
 describe("owner dual-book cap headroom ratio 店主双账余量相对份额倍数 (price=null)", () => {
   it("exposes headroom-to-share ratio on three faces, renders renewal utilization, fail-closed", () => {
     const b = buildCockpitBackends(fakeEnv()) as any;
-    const faces = [
+    const faces: { r: any; client: Record<string, any>; render: string; validate: string }[] = [
       { r: evaluateMembershipClose(b, { today: "2026-12-23" }) as any, client: closeClient, render: "renderMembershipClose", validate: "validateMembershipClose" },
       { r: evaluateMothershipTotalAcceptance(b, { today: "2026-12-23" }) as any, client: totalClient, render: "renderMothershipTotalAcceptance", validate: "validateMothershipTotalAcceptance" },
       { r: evaluateCockpitCloseGrandAcceptance(b, { today: "2026-12-23" }) as any, client: grandClient, render: "renderCockpitCloseGrandAcceptance", validate: "validateCockpitCloseGrandAcceptance" },

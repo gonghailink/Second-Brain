@@ -10,7 +10,7 @@ const fakeEnv = () => ({ DB: { prepare: () => ({ bind() { return this; }, async 
 describe("owner renewal cap multiple delta 店主续费上限倍数差 (price=null)", () => {
   it("exposes renewal-vs-same cap/headroom multiple deltas on three faces, fail-closed", () => {
     const b = buildCockpitBackends(fakeEnv()) as any;
-    const faces = [
+    const faces: { r: any; client: Record<string, any>; render: string; validate: string }[] = [
       { r: evaluateMembershipClose(b, { today: "2026-12-23" }) as any, client: closeClient, render: "renderMembershipClose", validate: "validateMembershipClose" },
       { r: evaluateMothershipTotalAcceptance(b, { today: "2026-12-23" }) as any, client: totalClient, render: "renderMothershipTotalAcceptance", validate: "validateMothershipTotalAcceptance" },
       { r: evaluateCockpitCloseGrandAcceptance(b, { today: "2026-12-23" }) as any, client: grandClient, render: "renderCockpitCloseGrandAcceptance", validate: "validateCockpitCloseGrandAcceptance" },

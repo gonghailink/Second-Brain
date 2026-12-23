@@ -9,7 +9,7 @@ const KEYS = ["same_ledger_headroom", "renewal_headroom", "same_ledger_cap_utili
 describe("owner dual-book cap headroom close+total 店主双账上限余量收尾母舰总核 (price=null)", () => {
   it("exposes per-book headroom on both faces and renders it, fail-closed on drift", () => {
     const b = buildCockpitBackends(fakeEnv()) as any;
-    const faces = [
+    const faces: { r: any; client: Record<string, any>; render: string; validate: string }[] = [
       { r: evaluateMembershipClose(b, { today: "2026-12-23" }) as any, client: closeClient, render: "renderMembershipClose", validate: "validateMembershipClose" },
       { r: evaluateMothershipTotalAcceptance(b, { today: "2026-12-23" }) as any, client: totalClient, render: "renderMothershipTotalAcceptance", validate: "validateMothershipTotalAcceptance" },
     ];

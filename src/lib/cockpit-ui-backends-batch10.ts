@@ -51,6 +51,7 @@ import { planCockpitDeepSpace } from "./cockpit-deep-space-core";
 import { planCockpitBodyBackdrop } from "./cockpit-body-backdrop-core";
 import { planCockpitHoloButton } from "./cockpit-holo-button-core";
 import { planCockpitBodyFrame } from "./cockpit-body-frame-core";
+import { planCockpitBodyStarmap } from "./cockpit-body-starmap-core";
 import { planCockpitLuxuryTypography } from "./cockpit-luxury-typography-core";
 import { planKnowledgeStarmapFace } from "./cockpit-knowledge-starmap-core";
 import { planCockpitMotionLight } from "./cockpit-motion-light-core";
@@ -1854,6 +1855,18 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
       cockpit_body_frame: async (...args: unknown[]) => {
         ctxOf(args);
         return planCockpitBodyFrame({
+          density: (str(args[0], 16) || "luxury") as never,
+          motion: args[1] as never,
+          reducedMotion: args[2] as never,
+        });
+      },
+
+      // Body starmap layer 3 (奢侈层入本体第三层):
+      // hologram starmap touch layer in the control-room
+      // center column. price=null.
+      cockpit_body_starmap: async (...args: unknown[]) => {
+        ctxOf(args);
+        return planCockpitBodyStarmap({
           density: (str(args[0], 16) || "luxury") as never,
           motion: args[1] as never,
           reducedMotion: args[2] as never,

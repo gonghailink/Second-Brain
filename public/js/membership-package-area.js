@@ -14,6 +14,8 @@
     platform_compute: "平台算力",
     advanced_charts: "高级线图",
     storage_expanded: "储存扩容",
+    virtual_shop: "虚拟世界店铺（另外收费）",
+    virtual_ads: "广告位（另外收费）",
     bundle_data_charts: "数据+线图",
   };
   function esc(s) {

@@ -13,6 +13,7 @@ import { planRegionPricing } from "./region-pricing-core";
 import { planPriceFeel } from "./price-feel-core";
 import { planStorageStickiness } from "./storage-stickiness-core";
 import { planPriceAnchor } from "./price-anchor-core";
+import { planVirtualShopAds } from "./virtual-shop-ads-core";
 
 type Ctx = { session: CockpitSession };
 function ctxOf(args: unknown[]): Ctx {
@@ -36,6 +37,11 @@ export const MEMBERSHIP_ADVANCED_FEATURES = [
   "platform_compute",
   "advanced_charts",
   "storage_expanded",
+  // Merchant switches (掌舵人 2026-12-23): virtual-world shop
+  // and ad slots are charged extra on top of membership;
+  // ordinary users buy goods (basic) but cannot shop/advertise.
+  "virtual_shop",
+  "virtual_ads",
 ] as const;
 // Storage tiers (掌舵人 2026-12-23: free 4M is reasonable; basic
 // paid gives 1G — users rarely use 1G and CF capacity we buy is
@@ -779,6 +785,22 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
       price_anchor: async (...args: unknown[]) => {
         ctxOf(args);
         return planPriceAnchor();
+      },
+
+      // Virtual-world shop/ads switches (掌舵人 2026-12-23):
+      // buying is basic for ordinary users; shop/ads are
+      // merchant switches charged extra, each by entitlement.
+      // Read-only face, price=null, nothing purchasable.
+      virtual_shop_ads: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const v = await membershipCanUseMany(env, session, ["virtual_shop", "virtual_ads"]);
+        return planVirtualShopAds({
+          role: session.role,
+          entitlements: {
+            virtual_shop: v["virtual_shop"]?.allowed === true,
+            virtual_ads: v["virtual_ads"]?.allowed === true,
+          },
+        });
       },
 
       // Registration auto-provision skeleton: free repo on signup,

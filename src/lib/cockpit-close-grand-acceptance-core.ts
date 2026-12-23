@@ -51,6 +51,28 @@ export function evaluateCockpitCloseGrandAcceptance(
     opsUsedToday: 0,
     logicalQuotas: [1024 * 1024 * 1024],
   });
+  // Deepened pool fields (per-tier used bytes, repo/ops
+  // headroom+state, admission queueing) were only proven by
+  // one happy sample above; run the boundary scenarios for
+  // real so admission/headroom regressions flip the verdict.
+  const poolTiered = meterCapacityPool({
+    repos: [
+      { tier: "free", usedBytes: 4 * 1024 * 1024 },
+      { tier: "expanded", usedBytes: 1024 * 1024 },
+      { tier: "admin", usedBytes: 0 },
+    ],
+    opsUsedToday: 800,
+    logicalQuotas: [1024 * 1024 * 1024, 10 * 1024 * 1024 * 1024],
+  });
+  const poolOpsExhausted = meterCapacityPool({ repos: [], opsUsedToday: 1000 });
+  const poolOver = meterCapacityPool({
+    repos: Array.from({ length: 4 }, () => ({ tier: "expanded", usedBytes: 32 * 1024 * 1024 })),
+    opsUsedToday: 0,
+  });
+  const poolRepoFull = meterCapacityPool({
+    repos: Array.from({ length: 1000 }, () => ({ tier: "free", usedBytes: 0 })),
+    opsUsedToday: 0,
+  });
   const checks = [
     { name: "close_total_pass", pass: total.total_pass && total.checks.every((c) => c.pass) },
     { name: "membership_close_pass", pass: membership.close_pass && membership.checks.every((c) => c.pass) },
@@ -100,6 +122,33 @@ export function evaluateCockpitCloseGrandAcceptance(
         pool.paid_capacity_burned === false &&
         pool.price === null &&
         pool.purchasable === false,
+    },
+    {
+      name: "capacity_pool_admission_headroom_direct",
+      pass:
+        poolTiered.ok === true &&
+        poolTiered.used_bytes_by_tier.free === 4 * 1024 * 1024 &&
+        poolTiered.used_bytes_by_tier.expanded === 1024 * 1024 &&
+        poolTiered.used_bytes_by_tier.free + poolTiered.used_bytes_by_tier.expanded + poolTiered.used_bytes_by_tier.admin === poolTiered.used_bytes &&
+        poolTiered.repo_headroom === 997 &&
+        poolTiered.ops_headroom_today === 200 &&
+        poolTiered.ops_state === "warn" &&
+        poolTiered.admission_new_free_repo === true &&
+        (poolTiered.logical_vs_pool_ratio ?? 0) > 1 &&
+        poolOpsExhausted.ok === true &&
+        poolOpsExhausted.ops_state === "exhausted" &&
+        poolOpsExhausted.ops_headroom_today === 0 &&
+        poolOpsExhausted.admission_new_free_repo === false &&
+        poolOver.ok === true &&
+        poolOver.state === "over_free_pool" &&
+        poolOver.overage_bytes > 0 &&
+        poolOver.paid_coverage_required === true &&
+        poolOver.admission_new_free_repo === false &&
+        poolOver.paid_capacity_burned === false &&
+        poolOver.price === null &&
+        poolRepoFull.ok === true &&
+        poolRepoFull.repo_headroom === 0 &&
+        poolRepoFull.admission_new_free_repo === false,
     },
     {
       name: "pending_cross_face_consistent",

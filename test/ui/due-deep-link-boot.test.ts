@@ -27,11 +27,13 @@ function loadDashboardSource(): string {
   return DASHBOARD_SCRIPTS.map((rel) => readFileSync(resolve(ROOT, rel), "utf8")).join("\n");
 }
 
+let fakeDocumentRef: any = null;
 function makeStatefulEl(id?: string) {
   const classes = new Set<string>();
   const children: unknown[] = [];
   return {
     id,
+    get ownerDocument() { return fakeDocumentRef; },
     classList: {
       add: (c: string) => { classes.add(c); },
       remove: (c: string) => { classes.delete(c); },
@@ -50,7 +52,14 @@ function makeStatefulEl(id?: string) {
     setAttribute() {},
     getAttribute: () => null,
     hasAttribute: () => false,
-    appendChild: (child: unknown) => { children.push(child); },
+    appendChild: (child: unknown) => { children.push(child); return child; },
+    insertBefore: (child: unknown) => { children.push(child); return child; },
+    prepend: (child: unknown) => { children.unshift(child); },
+    replaceChildren: (...kids: unknown[]) => { children.length = 0; children.push(...kids); },
+    removeChild: (child: unknown) => child,
+    firstChild: null,
+    parentNode: null,
+    parentElement: null,
     querySelector: () => makeStatefulEl(),
     querySelectorAll: () => [],
     remove() {},
@@ -59,6 +68,21 @@ function makeStatefulEl(id?: string) {
     addEventListener() {},
     removeEventListener() {},
     scrollIntoView() {},
+    dispatchEvent: () => true,
+    // Canvas elements: a no-op 2d context (every method callable, gradient
+    // factories return an addColorStop stub) so hologram layers boot.
+    getContext: () => new Proxy({}, {
+      get: (_t, prop) => {
+        if (prop === "canvas") return null;
+        if (prop === "measureText") return () => ({ width: 0 });
+        if (String(prop).startsWith("create")) return () => ({ addColorStop() {} });
+        return () => {};
+      },
+      set: () => true,
+    }),
+    width: 300,
+    height: 150,
+    getBoundingClientRect: () => ({ top: 0, left: 0, right: 0, bottom: 0, width: 0, height: 0 }),
     scrollHeight: 0,
     offsetHeight: 24,
   };
@@ -95,14 +119,20 @@ function boot(hash: string, dueFixture: any, opts: {
     createElement: () => makeStatefulEl(),
     addEventListener() {},
     removeEventListener() {},
-    body: { style: {}, appendChild() {} },
+    body: makeStatefulEl("body"),
+    head: makeStatefulEl("head"),
+    readyState: "complete",
+    visibilityState: "visible",
+    hidden: false,
   };
+  fakeDocumentRef = document_;
 
   const bootedAt = Date.now();
   let dueCallCount = 0;
   const replaceStateCalls: unknown[] = [];
   const sandbox: any = {
     console,
+    setTimeout, clearTimeout, setInterval, clearInterval, queueMicrotask,
     document: document_,
     localStorage: {
       getItem: (k: string) => store.get(k) ?? null,
@@ -145,6 +175,20 @@ function boot(hash: string, dueFixture: any, opts: {
   const windowListeners = new Map<string, Set<(ev: unknown) => void>>();
   sandbox.window = {
     location: { origin: "https://example.test", hash, pathname: "/", search: "" },
+    document: document_,
+    fetch: sandbox.fetch,
+    localStorage: sandbox.localStorage,
+    navigator: sandbox.navigator,
+    history: sandbox.history,
+    innerWidth: 1280,
+    innerHeight: 800,
+    devicePixelRatio: 1,
+    dispatchEvent: () => true,
+    setTimeout, clearTimeout, setInterval, clearInterval,
+    CustomEvent: class { type: string; detail: unknown; constructor(type: string, init?: any) { this.type = type; this.detail = init?.detail; } },
+    requestAnimationFrame: (fn: (t: number) => void) => setTimeout(() => fn(Date.now()), 0),
+    cancelAnimationFrame: (id: any) => clearTimeout(id),
+    getComputedStyle: () => ({ getPropertyValue: () => "" }),
     matchMedia: () => ({ matches: false, addEventListener() {} }),
     addEventListener: (type: string, fn: (ev: unknown) => void) => {
       if (!windowListeners.has(type)) windowListeners.set(type, new Set());
@@ -154,6 +198,10 @@ function boot(hash: string, dueFixture: any, opts: {
       windowListeners.get(type)?.delete(fn);
     },
   };
+  sandbox.CustomEvent = sandbox.window.CustomEvent;
+  sandbox.requestAnimationFrame = sandbox.window.requestAnimationFrame;
+  sandbox.cancelAnimationFrame = sandbox.window.cancelAnimationFrame;
+  sandbox.getComputedStyle = sandbox.window.getComputedStyle;
   sandbox.globalThis = sandbox;
 
   vm.createContext(sandbox);

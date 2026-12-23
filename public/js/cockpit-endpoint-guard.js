@@ -6,13 +6,15 @@
   if (typeof window === "undefined" || window.__endpointGuard) return;
   window.__endpointGuard = true;
   var BANNED = {}; BANNED["/api/" + "cockpit-ui"] = "/cockpit/api/call"; BANNED["/api/ui"] = "/cockpit/api/call"; BANNED["/cockpit-ui"] = "/cockpit/api/call";
-  var orig = window.fetch.bind(window);
+  var base = window.fetch || (typeof fetch !== "undefined" ? fetch : null);
+  if (!base) { window.__endpointGuard = false; return; }
+  var orig = base.bind(window);
   function name(kind, path) {
     if (window.__cockpitNameError)
       window.__cockpitNameError("endpoint_guard", kind + ":" + path);
     try { window.dispatchEvent(new CustomEvent("cockpit:endpoint-guard", { detail: { kind: kind, path: path } })); } catch (e) {}
   }
-  window.fetch = function (input, init) {
+  var wrapped = function (input, init) {
     try {
       var url = typeof input === "string" ? input : (input && input.url) || "";
       var path = url.split("?")[0];
@@ -25,4 +27,6 @@
     } catch (e) { /* guard never blocks the cockpit */ }
     return orig(input, init);
   };
+  window.fetch = wrapped;
+  try { if (typeof globalThis !== "undefined" && globalThis.fetch === base) globalThis.fetch = wrapped; } catch (e) {}
 })();

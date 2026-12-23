@@ -43,12 +43,21 @@ describe("cockpit reference align （照电脑参考图对齐）", () => {
     expect(r.left_panels[1].metric_keys).toContain("mini_edges");
     expect(r.right_panels[1].rows_en).toContain("My Stores");
   });
-  it("glass columns always in frame both sides above glow", () => {
+  it("glass sidebar replaces four corners, click collapse/expand", () => {
     const r = planCockpitReferenceAlign({});
     if (!r.ok) throw new Error(r.reason);
-    expect(r.glass_panels.columns_always_visible).toBe(true);
-    expect(r.glass_panels.column_sides).toEqual(["left", "right"]);
-    expect(r.glass_panels.panels_per_side).toBe(2);
+    expect(r.glass_panels.layout).toBe("glass_sidebar");
+    expect(r.glass_panels.corner_panels).toBe(false);
+    expect(r.glass_panels.columns_always_visible).toBe(false);
+    expect(r.glass_panels.column_sides).toEqual(["left"]);
+    expect(r.glass_panels.panels_per_side).toBe(4);
+    expect(r.glass_panels.sidebar.default_state).toBe("collapsed");
+    expect(r.glass_panels.sidebar.collapsed_width_px).toBe(64);
+    expect(r.glass_panels.sidebar.expanded_width_px).toBe(300);
+    expect(r.glass_panels.sidebar.toggle_on_click).toBe(true);
+    expect(r.glass_panels.sidebar.search_in_sidebar).toBe(true);
+    expect(r.glass_panels.sidebar.bottom_user).toBe(true);
+    expect(r.glass_panels.sidebar.menu_groups).toEqual(["MAIN", "WORKSPACE"]);
     expect(r.glass_panels.column_z_index).toBeGreaterThanOrEqual(7);
     expect(r.glass_panels.column_display).toBe("flex");
     expect(r.glass_panels.column_visibility).toBe("visible");
@@ -59,8 +68,14 @@ describe("cockpit reference align （照电脑参考图对齐）", () => {
     const fb = client.fallbackCfg(false, 1440);
     expect(client.validAlign(fb)).toBe(true);
     const tampered = JSON.parse(JSON.stringify(fb));
-    tampered.glass_panels.columns_always_visible = false;
+    tampered.glass_panels.columns_always_visible = true;
     expect(client.validAlign(tampered)).toBe(false);
+    const corners = JSON.parse(JSON.stringify(fb));
+    corners.glass_panels.corner_panels = true;
+    expect(client.validAlign(corners)).toBe(false);
+    const noToggle = JSON.parse(JSON.stringify(fb));
+    noToggle.glass_panels.sidebar.toggle_on_click = false;
+    expect(client.validAlign(noToggle)).toBe(false);
     const lowZ = JSON.parse(JSON.stringify(fb));
     lowZ.glass_panels.column_z_index = 3;
     expect(client.validAlign(lowZ)).toBe(false);
@@ -72,7 +87,8 @@ describe("cockpit reference align （照电脑参考图对齐）", () => {
     const noRetry = JSON.parse(JSON.stringify(fb));
     noRetry.glass_panels.retry_once = false;
     expect(client.validAlign(noRetry)).toBe(false);
-    expect(narrow.glass_panels.columns_always_visible).toBe(true);
+    expect(narrow.glass_panels.layout).toBe("glass_sidebar");
+    expect(narrow.glass_panels.sidebar.expanded_width_px).toBe(272);
   });
   it("column text readable: backdrop dims, text full opacity", () => {
     const r = planCockpitReferenceAlign({});
@@ -129,10 +145,10 @@ describe("cockpit reference align （照电脑参考图对齐）", () => {
       expect(client.validAlign(t)).toBe(false);
     }
   });
-  it("narrow screens stack panels, wings stay deleted", () => {
+  it("narrow screens sidebar panels, wings stay deleted", () => {
     const r = planCockpitReferenceAlign({ density: "basic", viewportWidth: 390 });
     if (!r.ok) throw new Error(r.reason);
-    expect(r.left_panels[0].anchor).toBe("stacked");
+    expect(r.left_panels[0].anchor).toBe("glass_sidebar");
     expect(r.constellation.left.nodes).toBe(0);
   });
   it("rejects bad density/motion/width, reduced motion stops motion", () => {

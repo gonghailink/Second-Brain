@@ -22,11 +22,11 @@ describe("cockpit z-order", () => {
     expect(() => planCockpitZOrder({ silent: true })).toThrow();
   });
 
-  it("audit: glass columns own layer, not trapped in z3 wrap", () => {
+  it("audit: glass sidebar own layer, not trapped in z3 wrap", () => {
     const src = read("public/js/cockpit-reference-align.js");
-    expect(src).toContain("room.appendChild(col)");
-    expect(src).not.toContain("wrap.appendChild(col)");
-    expect(src).toContain("z-index:40;pointer-events:none");
+    expect(src).toContain("room.appendChild(bar)");
+    expect(src).not.toContain("wrap.appendChild(bar)");
+    expect(src).toContain("z-index:40;display:flex");
     expect(src).toContain("room.appendChild(head)");
   });
 

@@ -105,10 +105,26 @@
         r.glass_panels.real_data !== true || r.glass_panels.fake_data !== false) return false;
     // Glass columns always in frame: both sides, two
     // panels each, above glow layers, never hidden.
-    if (r.glass_panels.columns_always_visible !== true) return false;
+    // Glass Sidebar: four-corner panels deleted; one left
+    // sidebar, collapsed icon rail, click expands. Any
+    // config restoring corner columns rejects whole.
+    if (r.glass_panels.layout !== "glass_sidebar") return false;
+    if (r.glass_panels.corner_panels !== false) return false;
+    if (r.glass_panels.columns_always_visible !== false) return false;
     if (!Array.isArray(r.glass_panels.column_sides) ||
-        r.glass_panels.column_sides.join(",") !== "left,right") return false;
-    if (r.glass_panels.panels_per_side !== 2) return false;
+        r.glass_panels.column_sides.join(",") !== "left") return false;
+    if (r.glass_panels.panels_per_side !== 4) return false;
+    var sb = r.glass_panels.sidebar;
+    if (!sb || sb.side !== "left" || sb.default_state !== "collapsed") return false;
+    if (!(sb.collapsed_width_px >= 56 && sb.collapsed_width_px <= 76)) return false;
+    if (!(sb.expanded_width_px >= 240 && sb.expanded_width_px <= 340)) return false;
+    if (sb.toggle_on_click !== true || sb.smooth_transition !== true) return false;
+    if (!(sb.transition_ms >= 250 && sb.transition_ms <= 700)) return false;
+    if (sb.search_in_sidebar !== true || sb.bottom_user !== true) return false;
+    if (sb.icon_rail !== true) return false;
+    if (!Array.isArray(sb.menu_groups) ||
+        sb.menu_groups.join(",") !== "MAIN,WORKSPACE") return false;
+    if (!(sb.margin_px >= 8) || !(sb.bottom_clearance_px >= 64)) return false;
     if (r.glass_panels.column_z_index !== 40) return false;
     if (r.glass_panels.column_display !== "flex" ||
         r.glass_panels.column_visibility !== "visible" ||
@@ -424,26 +440,234 @@
     }
     var narrow = cfg.viewport_width < 768;
     var bodies = {};
-    function sideColumn(panels, side) {
-      var col = doc.createElement("div");
-      col.setAttribute("data-glass-column", side);
-      col.style.cssText = narrow
-        ? "position:absolute;bottom:188px;" + side + ":8px;width:46%;display:flex;" +
-          "flex-direction:column;gap:8px;max-height:36%;overflow:auto;pointer-events:none;" +
-          "z-index:40;pointer-events:none;visibility:visible;opacity:1"
-        : "position:absolute;top:118px;bottom:76px;" + side + ":14px;width:" +
-          cfg.glass_panels.width_px + "px;display:flex;flex-direction:column;" +
-          "justify-content:space-between;gap:12px;pointer-events:none;" +
-          "z-index:40;pointer-events:none;visibility:visible;opacity:1";
-      panels.forEach(function (panel) {
-        var el = glassPanel(panel, side);
-        bodies[panel.id] = el.querySelector("[data-glass-body]");
-        col.appendChild(el);
-      });
-      room.appendChild(col); // z40 own layer, not trapped in z3 wings wrap
+    // Glass Sidebar: collapsed = narrow glass icon rail;
+    // click toggle (or any icon) expands to wide glass
+    // panel: brand + search + grouped menu + the four
+    // content panels + bottom user. Main face keeps only
+    // brain + knowledge stars + bottom buttons.
+    var SB = cfg.glass_panels.sidebar;
+    var sbIcons = {
+      agent_metrics: "M3 12h4l3-8 4 16 3-8h4",
+      graph_connections: "M6 6h.01M18 8h.01M9 18h.01M6 6l12 2M6 6l3 12M18 8l-9 10",
+      marketplace_districts: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
+      virtual_stores: "M5 8h14l-1.5 12h-11zM8 8a4 4 0 0 1 8 0",
+    };
+    var sbLabels = {
+      agent_metrics: "Agents", graph_connections: "Graph",
+      marketplace_districts: "Districts", virtual_stores: "Stores",
+    };
+    function sbIcon(id) {
+      var svg = doc.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.setAttribute("viewBox", "0 0 24 24");
+      svg.setAttribute("width", "20"); svg.setAttribute("height", "20");
+      svg.setAttribute("fill", "none"); svg.setAttribute("stroke", "currentColor");
+      svg.setAttribute("stroke-width", "1.7"); svg.setAttribute("stroke-linecap", "round");
+      svg.setAttribute("stroke-linejoin", "round"); svg.setAttribute("aria-hidden", "true");
+      var path = doc.createElementNS("http://www.w3.org/2000/svg", "path");
+      path.setAttribute("d", sbIcons[id] || sbIcons.agent_metrics);
+      svg.appendChild(path);
+      return svg;
     }
-    sideColumn(cfg.left_panels, "left");
-    sideColumn(cfg.right_panels, "right");
+    var allPanels = cfg.left_panels.concat(cfg.right_panels);
+    var bar = doc.createElement("aside");
+    bar.setAttribute("data-glass-sidebar", "left");
+    bar.setAttribute("data-sidebar-state", "collapsed");
+    bar.setAttribute("aria-label", "Glass sidebar");
+    var trans = cfg.motion_enabled
+      ? "width " + SB.transition_ms + "ms cubic-bezier(.22,1,.36,1)"
+      : "none";
+    bar.style.cssText = "position:absolute;left:" + SB.margin_px + "px;" +
+      (narrow ? "top:168px;bottom:188px;" : "top:118px;bottom:76px;") +
+      "width:" + SB.collapsed_width_px + "px;z-index:40;display:flex;" +
+      "flex-direction:column;pointer-events:auto;visibility:visible;opacity:1;" +
+      "border:1px solid " + rgba([103,232,249], .35) + ";border-radius:24px;" +
+      "background:linear-gradient(180deg," + rgba([56,189,248], .10) + "," +
+      rgba([2,12,24], .62) + ");" +
+      "backdrop-filter:blur(18px) saturate(1.5) brightness(.82);" +
+      "-webkit-backdrop-filter:blur(18px) saturate(1.5) brightness(.82);" +
+      "box-shadow:0 18px 50px " + rgba([0,0,0], .45) + ",inset 0 1px 0 " +
+      rgba([255,255,255], .22) + ";color:var(--holo-cyan-50);" +
+      "transition:" + trans + ";overflow:visible";
+    var fadeEls = [];
+    var hideEls = [];
+    function fadeEl(el) {
+      el.style.transition = cfg.motion_enabled ? "opacity .3s ease" : "none";
+      fadeEls.push(el); return el;
+    }
+    // Brand row: brain mark + name (name fades collapsed).
+    var brand = doc.createElement("div");
+    brand.style.cssText = "display:flex;align-items:center;gap:10px;padding:14px 12px 10px;min-height:64px";
+    var mark = doc.createElement("img");
+    mark.src = "nexus-prime-mark.svg"; mark.alt = "";
+    mark.style.cssText = "width:38px;height:38px;flex:none;border-radius:50%;" +
+      "box-shadow:0 0 16px " + rgba([34,211,238], .55);
+    var brandText = fadeEl(doc.createElement("div"));
+    brandText.style.cssText = "white-space:nowrap;overflow:hidden";
+    var bn = doc.createElement("div"); bn.textContent = "Nexus Prime";
+    bn.style.cssText = "font-size:15px;font-weight:700;letter-spacing:.04em";
+    var bs = doc.createElement("div"); bs.textContent = "Knowledge workspace";
+    bs.style.cssText = "font-size:11px;opacity:.75;margin-top:1px";
+    brandText.appendChild(bn); brandText.appendChild(bs);
+    hideEls.push(brandText); brand.appendChild(mark); brand.appendChild(brandText);
+    bar.appendChild(brand);
+    // Toggle chevron on the edge, like the reference.
+    var toggle = doc.createElement("button");
+    toggle.type = "button";
+    toggle.setAttribute("data-sidebar-toggle", "true");
+    toggle.setAttribute("aria-expanded", "false");
+    toggle.setAttribute("aria-label", "Expand sidebar");
+    toggle.textContent = "›";
+    toggle.style.cssText = "position:absolute;top:22px;right:-14px;width:28px;height:28px;" +
+      "border-radius:50%;border:1px solid " + rgba([103,232,249], .5) + ";" +
+      "background:" + rgba([4,16,34], .92) + ";color:var(--holo-cyan-soft);" +
+      "font-size:17px;line-height:1;cursor:pointer;z-index:2;padding:0;" +
+      "box-shadow:0 4px 14px " + rgba([0,0,0], .5) + ";" +
+      "transition:transform .45s cubic-bezier(.22,1,.36,1)";
+    bar.appendChild(toggle);
+    // Search (expanded only): filters sidebar sections.
+    var searchWrap = fadeEl(doc.createElement("div"));
+    searchWrap.style.cssText = "padding:2px 12px 8px";
+    var sbSearch = doc.createElement("input");
+    sbSearch.type = "search"; sbSearch.placeholder = "Search tools";
+    sbSearch.setAttribute("aria-label", "Search sidebar");
+    sbSearch.setAttribute("data-sidebar-search", "true");
+    sbSearch.style.cssText = "width:100%;box-sizing:border-box;min-height:40px;" +
+      "border-radius:12px;border:1px solid " + rgba([103,232,249], .3) + ";" +
+      "background:" + rgba([2,12,24], .45) + ";color:var(--holo-cyan-50);" +
+      "padding:0 12px;font-size:13px;outline:0";
+    searchWrap.appendChild(sbSearch);
+    hideEls.push(searchWrap); bar.appendChild(searchWrap);
+    // Icon menu: always visible; labels fade in expanded.
+    var menu = doc.createElement("nav");
+    menu.setAttribute("aria-label", "Sidebar menu");
+    menu.style.cssText = "display:flex;flex-direction:column;gap:2px;padding:2px 10px";
+    var menuBtns = {};
+    allPanels.forEach(function (panel, i) {
+      if (i === 0 || i === 2) {
+        var g = fadeEl(doc.createElement("div"));
+        g.textContent = SB.menu_groups[i === 0 ? 0 : 1];
+        g.style.cssText = "font-size:10px;letter-spacing:.22em;opacity:.6;" +
+          "padding:" + (i === 0 ? "4px" : "12px") + " 6px 4px;white-space:nowrap";
+        hideEls.push(g); menu.appendChild(g);
+      }
+      var b = doc.createElement("button");
+      b.type = "button";
+      b.setAttribute("data-sidebar-item", panel.id);
+      b.setAttribute("aria-label", panel.header_en);
+      b.style.cssText = "display:flex;align-items:center;gap:12px;min-height:44px;" +
+        "padding:0 10px;border:0;border-radius:14px;background:transparent;" +
+        "color:var(--holo-sky-pale);cursor:pointer;font-size:13px;text-align:left;" +
+        "transition:background .25s ease";
+      b.appendChild(sbIcon(panel.id));
+      var lab = fadeEl(doc.createElement("span"));
+      lab.textContent = sbLabels[panel.id] || panel.header_en;
+      lab.style.cssText = "white-space:nowrap;overflow:hidden";
+      hideEls.push(lab); b.appendChild(lab);
+      b.addEventListener("mouseenter", function () {
+        b.style.background = rgba([56,189,248], .14);
+      });
+      b.addEventListener("mouseleave", function () {
+        b.style.background = "transparent";
+      });
+      b.addEventListener("click", function () {
+        setSidebar(true);
+        var target = bar.querySelector("[data-glass-panel='" + panel.id + "']");
+        if (target && target.scrollIntoView)
+          setTimeout(function () {
+            target.scrollIntoView({ behavior: cfg.motion_enabled ? "smooth" : "auto", block: "nearest" });
+          }, cfg.motion_enabled ? SB.transition_ms : 0);
+      });
+      menuBtns[panel.id] = b;
+      menu.appendChild(b);
+    });
+    bar.appendChild(menu);
+    // Content panels live inside the sidebar (expanded).
+    var content = fadeEl(doc.createElement("div"));
+    content.setAttribute("data-sidebar-content", "true");
+    content.style.cssText = "flex:1;min-height:0;overflow:auto;padding:10px 12px;" +
+      "display:flex;flex-direction:column;gap:10px;scrollbar-width:none";
+    allPanels.forEach(function (panel, i) {
+      var el = glassPanel(panel, i < 2 ? "left" : "right");
+      bodies[panel.id] = el.querySelector("[data-glass-body]");
+      content.appendChild(el);
+    });
+    bar.appendChild(content);
+    sbSearch.addEventListener("input", function () {
+      var q = sbSearch.value.trim().toLowerCase();
+      allPanels.forEach(function (panel) {
+        var hit = !q || panel.header_en.toLowerCase().indexOf(q) >= 0 ||
+          (sbLabels[panel.id] || "").toLowerCase().indexOf(q) >= 0;
+        var el = bar.querySelector("[data-glass-panel='" + panel.id + "']");
+        if (el) el.style.display = hit ? "" : "none";
+        if (menuBtns[panel.id]) menuBtns[panel.id].style.display = hit ? "flex" : "none";
+      });
+    });
+    // Bottom user row (spacer pins it to the bottom in
+    // collapsed state when content is display:none).
+    var spacer = doc.createElement("div");
+    spacer.style.cssText = "flex:1;min-height:0";
+    bar.appendChild(spacer);
+    var user = doc.createElement("div");
+    user.setAttribute("data-sidebar-user", "true");
+    user.style.cssText = "display:flex;align-items:center;gap:10px;padding:12px;" +
+      "border-top:1px solid " + rgba([103,232,249], .18);
+    var avatar = doc.createElement("div");
+    avatar.textContent = "N";
+    avatar.style.cssText = "width:36px;height:36px;flex:none;border-radius:50%;" +
+      "display:flex;align-items:center;justify-content:center;font-weight:700;" +
+      "background:linear-gradient(135deg," + rgba([34,211,238], .5) + "," +
+      rgba([168,85,247], .5) + ");border:1px solid " + rgba([103,232,249], .5);
+    var userText = fadeEl(doc.createElement("div"));
+    userText.style.cssText = "white-space:nowrap;overflow:hidden";
+    var un = doc.createElement("div"); un.textContent = "Nexus Prime";
+    un.style.cssText = "font-size:13px;font-weight:600";
+    var us = doc.createElement("div"); us.textContent = "Admin workspace";
+    us.style.cssText = "font-size:11px;opacity:.7";
+    userText.appendChild(un); userText.appendChild(us);
+    hideEls.push(userText); user.appendChild(avatar); user.appendChild(userText);
+    bar.appendChild(user);
+    var sbTimer = 0;
+    function setSidebar(open) {
+      bar.setAttribute("data-sidebar-state", open ? "expanded" : "collapsed");
+      var targetW = (open ? SB.expanded_width_px : SB.collapsed_width_px) + "px";
+      bar.style.transition = trans;
+      bar.style.width = targetW;
+      // End-state guarantee: if the compositor starves the
+      // width transition (heavy brain canvas), snap to the
+      // target after the transition window instead of
+      // staying squeezed in the wrong state forever.
+      clearTimeout(sbTimer);
+      sbTimer = setTimeout(function () {
+        if (bar.style.width !== targetW) return;
+        bar.style.transition = "none";
+        bar.style.width = targetW;
+        void bar.offsetWidth;
+        // transition stays off until next toggle re-arms it;
+        // restoring here can restart a starved transition.
+      }, SB.transition_ms + 200);
+      toggle.setAttribute("aria-expanded", open ? "true" : "false");
+      toggle.setAttribute("aria-label", open ? "Collapse sidebar" : "Expand sidebar");
+      toggle.style.transform = open ? "rotate(180deg)" : "rotate(0deg)";
+      fadeEls.forEach(function (el) {
+        el.style.opacity = open ? "1" : "0";
+        el.style.pointerEvents = open ? "" : "none";
+      });
+      content.style.display = open ? "flex" : "none";
+      hideEls.forEach(function (el) {
+        el.style.display = open ? "" : "none";
+      });
+      brand.style.justifyContent = open ? "flex-start" : "center";
+      user.style.justifyContent = open ? "flex-start" : "center";
+      Object.keys(menuBtns).forEach(function (k) {
+        menuBtns[k].style.justifyContent = open ? "flex-start" : "center";
+        menuBtns[k].style.padding = open ? "0 10px" : "0";
+      });
+    }
+    toggle.addEventListener("click", function () {
+      setSidebar(bar.getAttribute("data-sidebar-state") !== "expanded");
+    });
+    setSidebar(false);
+    room.appendChild(bar); // z40 own layer above frame z0
     function metricVal(left, key) {
       if (key === "mini_nodes") return left.mini_graph.node_count;
       if (key === "mini_edges") return left.mini_graph.edge_count;
@@ -493,7 +717,7 @@
     var narrow = width < 768;
     function panel(id, header, rows, keys, src, anchor) {
       return { id: id, header_en: header, rows_en: rows, metric_keys: keys,
-        data_source: src, anchor: narrow ? "stacked" : anchor };
+        data_source: src, anchor: "glass_sidebar" };
     }
     return {
       ok: true, price: null, purchasable: false, degraded: true,
@@ -572,11 +796,21 @@
         palette: [holoVar("--holo-cyan"), holoVar("--holo-indigo"), holoVar("--holo-purple"), holoVar("--holo-pink"), holoVar("--holo-gold"), holoVar("--holo-emerald")],
         solid_fill: false },
       glass_panels: { always_visible: true, real_data: true, fake_data: false,
-        columns_always_visible: true, column_sides: ["left", "right"],
-        panels_per_side: 2, column_z_index: 40, column_display: "flex",
+        layout: "glass_sidebar", corner_panels: false,
+        columns_always_visible: false, column_sides: ["left"],
+        panels_per_side: 4, column_z_index: 40, column_display: "flex",
         column_visibility: "visible", column_opacity: 1,
         hidden_behind_buttons: false,
-        width_px: narrow ? 0 : 232, narrow_mode: "stacked_compact",
+        width_px: narrow ? 272 : 300, narrow_mode: "glass_sidebar",
+        sidebar: { side: "left", default_state: "collapsed",
+          collapsed_width_px: 64,
+          expanded_width_px: narrow ? 272 : 300,
+          toggle_on_click: true, smooth_transition: true,
+          transition_ms: 450, search_in_sidebar: true,
+          menu_groups: ["MAIN", "WORKSPACE"],
+          bottom_user: true, icon_rail: true,
+          margin_px: narrow ? 12 : 14,
+          bottom_clearance_px: narrow ? 188 : 76 },
         unavailable_label_en: "Live data unavailable", empty_label_en: "No data yet",
         sources: ["cockpit_left_column", "cockpit_right_market"],
         data_state_marking: true, retry_once: true,

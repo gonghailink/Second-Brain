@@ -73,7 +73,7 @@ describe("cockpit fullscreen nav", () => {
     expect(css).toContain("#topbar .topbar-status,#topbar .cockpit-header{display:none}");
     expect(css).toContain("[data-cockpit-search-pill]{margin-top:8px!important}");
     expect(align).toContain('data-cockpit-search-pill');
-    expect(css).toContain("[data-glass-column]{bottom:calc(188px");
+    expect(css).toContain("[data-glass-sidebar]{bottom:calc(188px");
     expect(r.mobile.buttons_clear_of_columns).toBe(true);
     expect(r.mobile.panel_buttons_rows).toBe(2);
     expect(r.mobile.panel_buttons_height_px).toBeGreaterThanOrEqual(96);

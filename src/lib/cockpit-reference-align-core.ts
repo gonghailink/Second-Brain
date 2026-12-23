@@ -142,23 +142,23 @@ export function planCockpitReferenceAlign(opts: {
         rows_en: ["Knowledge Nodes", "Knowledge Links", "New (24h)", "Data Sources"],
         metric_keys: ["knowledge_nodes", "knowledge_links", "fresh_24h", "sources"],
         data_source: "cockpit_left_column" as const,
-        anchor: narrow ? "stacked" : "left_top", button_panel: "status_panel" },
+        anchor: "glass_sidebar", button_panel: "status_panel" },
       { id: "graph_connections", header_en: "KNOWLEDGE GRAPH CONNECTIONS",
         rows_en: ["Graph Nodes", "Graph Edges", "Skills Registered", "Work Orders"],
         metric_keys: ["mini_nodes", "mini_edges", "skills_registered", "erp_open_signals"],
         data_source: "cockpit_left_column" as const,
-        anchor: narrow ? "stacked" : "left_bottom", button_panel: "status_panel" },
+        anchor: "glass_sidebar", button_panel: "status_panel" },
     ],
     // Reference right in-screen panels.
     right_panels: [
       { id: "marketplace_districts", header_en: "VIRTUAL MARKETPLACE DISTRICTS",
         rows_en: ["Central Plaza", "Tech Hub", "Creator Zone"],
         hexagons: luxury ? 6 : 3, data_source: "cockpit_right_market" as const,
-        anchor: narrow ? "stacked" : "right_top", button_panel: "market_panel" },
+        anchor: "glass_sidebar", button_panel: "market_panel" },
       { id: "virtual_stores", header_en: "AI VIRTUAL STORES",
         rows_en: ["My Stores", "My Ads", "Open Shop", "Place Ad"],
         data_source: "cockpit_right_market" as const,
-        anchor: narrow ? "stacked" : "right_bottom", button_panel: "market_panel" },
+        anchor: "glass_sidebar", button_panel: "market_panel" },
     ],
     // Reference panel style: dark glass, thin cyan border,
     // rounded corners, small-caps header.
@@ -187,13 +187,30 @@ export function planCockpitReferenceAlign(opts: {
       // layers (z 40 > bloom/neural 3), never display:none,
       // never opacity-faded, two panels per side; narrow
       // screens keep both columns compact above buttons.
-      columns_always_visible: true,
-      column_sides: ["left", "right"] as const,
-      panels_per_side: 2, column_z_index: 40,
+      // Glass Sidebar (2026-12-24 helmsman): content boxes
+      // leave the four corners and live in one left glass
+      // sidebar — collapsed narrow icon rail, click expands
+      // to search + grouped menu + panels + bottom user.
+      layout: "glass_sidebar" as const, corner_panels: false,
+      columns_always_visible: false,
+      column_sides: ["left"] as const,
+      panels_per_side: 4, column_z_index: 40,
       column_display: "flex" as const,
       column_visibility: "visible" as const,
       column_opacity: 1, hidden_behind_buttons: false,
-      width_px: narrow ? 0 : 232, narrow_mode: "stacked_compact" as const,
+      width_px: narrow ? 272 : 300,
+      narrow_mode: "glass_sidebar" as const,
+      sidebar: {
+        side: "left" as const, default_state: "collapsed" as const,
+        collapsed_width_px: 64,
+        expanded_width_px: narrow ? 272 : 300,
+        toggle_on_click: true, smooth_transition: true,
+        transition_ms: 450, search_in_sidebar: true,
+        menu_groups: ["MAIN", "WORKSPACE"] as const,
+        bottom_user: true, icon_rail: true,
+        margin_px: narrow ? 12 : 14,
+        bottom_clearance_px: narrow ? 188 : 76,
+      },
       unavailable_label_en: "Live data unavailable",
       empty_label_en: "No data yet",
       sources: ["cockpit_left_column", "cockpit_right_market"],
@@ -225,7 +242,7 @@ export function planCockpitReferenceAlign(opts: {
     button_min_touch_px: 44,
     motion_enabled: motionEnabled,
     asset_source: "procedural" as const, external_assets: [] as string[],
-    summary_zh: `照参考图对齐 · ${luxury ? "奢侈" : "基础"} · 顶中标题搜索 · 中央发光大脑 · 无图谱翼 · 左右屏内玻璃栏目 · 绚丽多彩`,
+    summary_zh: `照参考图对齐 · ${luxury ? "奢侈" : "基础"} · 顶中标题搜索 · 中央发光大脑 · 无图谱翼 · 玻璃侧边栏点击收张 · 绚丽多彩`,
     price: null, purchasable: false,
   };
 }

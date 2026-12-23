@@ -3,8 +3,8 @@
 (function () {
   "use strict";
   function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
-  var CHECK_ORDER=["four_tiers_single_truth","storage_4m_300m_1g_10g","devices_0_2_5_100","groups_0_0_1_10","anchors_entry_medium_advanced","superset_rule","data_selective_single_buy","addons_extra_charge","price_adjustable_rooted_raise","tencent_switches_fused","price_null_everywhere"];
-  var CHECK_ZH={four_tiers_single_truth:"四档单一真相",storage_4m_300m_1g_10g:"容量四兆三百兆一吉十吉",devices_0_2_5_100:"设备零二五百台",groups_0_0_1_10:"群数零零一十",anchors_entry_medium_advanced:"价格锚入门中级高级",superset_rule:"高档包含低档全部",data_selective_single_buy:"数据选择性单买",addons_extra_charge:"附加功能另外收费",price_adjustable_rooted_raise:"价格可调落地生根再升价",tencent_switches_fused:"腾讯式开关已融合",price_null_everywhere:"各处价格待定"};
+  var CHECK_ORDER=["four_tiers_single_truth","storage_4m_300m_1g_10g","devices_0_2_5_100","groups_0_0_1_10","anchors_entry_medium_advanced","superset_rule","data_selective_single_buy","addons_extra_charge","price_adjustable_rooted_raise","tencent_switches_fused","auto_tier_register_free_paid_upgrade","flexible_pricing_four_tiers_unset","price_null_everywhere"];
+  var CHECK_ZH={four_tiers_single_truth:"四档单一真相",storage_4m_300m_1g_10g:"容量四兆三百兆一吉十吉",devices_0_2_5_100:"设备零二五百台",groups_0_0_1_10:"群数零零一十",anchors_entry_medium_advanced:"价格锚入门中级高级",superset_rule:"高档包含低档全部",data_selective_single_buy:"数据选择性单买",addons_extra_charge:"附加功能另外收费",price_adjustable_rooted_raise:"价格可调落地生根再升价",tencent_switches_fused:"腾讯式开关已融合",auto_tier_register_free_paid_upgrade:"注册自动免费付费自动升级",flexible_pricing_four_tiers_unset:"灵活定价四档未设置",price_null_everywhere:"各处价格待定"};
   function checkRows(r){return "<ul>"+r.checks.map(function(c){return "<li>"+esc(CHECK_ZH[c.name]||"未知核查")+" \u2713</li>";}).join("")+"</ul>";}
   function validatePackageAlignment(r){
     if(!r||r.ok!==true||r.aligned!==true||r.price!==null||r.purchasable!==false)throw new Error("bad_package_alignment_response");

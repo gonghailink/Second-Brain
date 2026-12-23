@@ -10,6 +10,8 @@ import { planSellFunctionDataSecret } from "./sell-function-data-secret-core";
 import { planPriceAdjustment } from "./price-adjustment-core";
 import { TENCENT_TIER_SWITCHES } from "./tencent-tier-fusion-core";
 import { PACKAGE_FOUR_TIER_QUOTAS as Q, planPackageFourTier } from "./package-four-tier-core";
+import { planAutoTier } from "./membership-auto-tier-core";
+import { defaultFlexiblePricing } from "./flexible-pricing-core";
 const ORDER = ["free", "entry", "medium", "advanced"] as const;
 const LABELS: Record<string, string> = { free: "4M", entry: "300M", medium: "1G", advanced: "10G" };
 export function planPackageAlignment() {
@@ -17,6 +19,9 @@ export function planPackageAlignment() {
   const secret = planSellFunctionDataSecret();
   const adjust = planPriceAdjustment();
   const four = planPackageFourTier();
+  const reg = planAutoTier({ event: "register", userId: "align-check" });
+  const up = planAutoTier({ event: "payment_succeeded", userId: "align-check", currentTier: "free", targetTier: "medium", paymentVerified: true });
+  const flex = defaultFlexiblePricing();
   const t = four.tiers;
   const superset = t.every((x, i) => i === 0 || (t[i - 1].features as string[]).every((f) => (x.features as string[]).includes(f)));
   const checks = [
@@ -30,6 +35,8 @@ export function planPackageAlignment() {
     { name: "addons_extra_charge", pass: table.addons.length === 2 && table.addons.every((a) => a.extra_charge && a.included_in_tiers.length === 0) },
     { name: "price_adjustable_rooted_raise", pass: adjust.adjustable && !adjust.hardcoded_price && adjust.raise_requires_rooted && !adjust.auto_raise },
     { name: "tencent_switches_fused", pass: TENCENT_TIER_SWITCHES.length > 0 },
+    { name: "auto_tier_register_free_paid_upgrade", pass: reg.ok && reg.tier === "free" && reg.storage_quota_bytes === Q.free.storage_quota_bytes && up.ok && up.tier === "medium" && up.storage_quota_bytes === Q.medium.storage_quota_bytes && up.iot_device_quota === 5 && up.price === null && !up.purchasable },
+    { name: "flexible_pricing_four_tiers_unset", pass: Object.keys(flex.tier_monthly_cents).join() === ORDER.join() && flex.tier_monthly_cents.free === 0 && ORDER.slice(1).every((n) => flex.tier_monthly_cents[n] === null) && flex.sellable === 0 },
     { name: "price_null_everywhere", pass: four.price === null && !four.purchasable && t.every((x) => x.price === null && !x.purchasable) },
   ];
   return {

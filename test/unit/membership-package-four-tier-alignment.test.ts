@@ -26,3 +26,18 @@ describe("套餐四档单一真相进对齐验收面 (price=null)", () => {
     expect(() => client.validatePackageAlignment(bad2)).toThrow();
   });
 });
+describe("四档对齐验收直核自动分档+灵活定价 (price=null)", () => {
+  it("注册自动免费/付费自动升级/灵活定价四档默认空价进对齐核", () => {
+    const r = planPackageAlignment() as any;
+    const names = r.checks.map((c: any) => c.name);
+    expect(names).toContain("auto_tier_register_free_paid_upgrade");
+    expect(names).toContain("flexible_pricing_four_tiers_unset");
+    expect(r.checks.every((c: any) => c.pass === true)).toBe(true);
+    const html = client.renderPackageAlignment(r);
+    expect(html).toContain("注册自动免费付费自动升级");
+    expect(html).toContain("灵活定价四档未设置");
+    const bad = JSON.parse(JSON.stringify(r));
+    bad.checks = bad.checks.filter((c: any) => c.name !== "auto_tier_register_free_paid_upgrade");
+    expect(() => client.validatePackageAlignment(bad)).toThrow();
+  });
+});

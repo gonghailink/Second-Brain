@@ -21,7 +21,7 @@ function zhSegments(): string[] {
   add(readFileSync(join(root, "public/index.html"), "utf8")
     .replace(/<!--[\s\S]*?-->/g, ""));
   for (const f of readdirSync(join(root, "public/js"))
-    .filter((x) => x.startsWith("cockpit-") && x.endsWith(".js"))) {
+    .filter((x) => x.endsWith(".js") && x !== "i18n.js")) {
     const t = readFileSync(join(root, "public/js", f), "utf8")
       .replace(/\/\*[\s\S]*?\*\//g, "")
       .replace(/^\s*\/\/.*$/gm, "");
@@ -48,9 +48,9 @@ describe("cockpit en labels", () => {
       expect(r.entries[i - 1][0].length).toBeGreaterThanOrEqual(r.entries[i][0].length);
     for (const [, en] of r.entries) expect(CJK.test(en)).toBe(false);
   });
-  it("every hardcoded Chinese cockpit label translates to zero CJK", () => {
+  it("every hardcoded Chinese label in all client js translates to zero CJK", () => {
     const segs = zhSegments().filter((s) => !NATIVE.has(s));
-    expect(segs.length).toBeGreaterThan(300);
+    expect(segs.length).toBeGreaterThan(900);
     const bad = segs
       .map((s) => [s, translateCockpitLabel(s, "en")] as const)
       .filter(([, out]) => CJK.test(out));

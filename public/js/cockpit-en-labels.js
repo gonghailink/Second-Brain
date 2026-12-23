@@ -98,10 +98,10 @@
         pending = false;
         observer.disconnect();
         applyTo(doc.body, translate);
-        observer.observe(doc.body, { childList: true, subtree: true, characterData: true });
+        observer.observe(doc.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRS });
       });
     });
-    observer.observe(doc.body, { childList: true, subtree: true, characterData: true });
+    observer.observe(doc.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRS });
     doc.body.setAttribute("data-cockpit-en-labels", "on");
     return changed;
   }

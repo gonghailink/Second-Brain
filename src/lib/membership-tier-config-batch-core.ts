@@ -159,10 +159,17 @@ export function planTierConfigBatchPreview(
     // unset->set / set->unset price change is named as such
     // instead of looking like a numeric move. No-op cannot
     // reach here (refused upstream), so no "same" direction.
+    // data_source_quota null = unlimited, not unset: finite ->
+    // unlimited raises, unlimited -> finite lowers. Only
+    // monthly_cents null is unset (set/clear).
+    const unlimited = field === "data_source_quota";
     const direction =
-      old_value === null ? "set" as const
-      : c.value === null ? "clear" as const
-      : c.value > old_value ? "raise" as const
+      old_value === null && c.value !== null
+        ? (unlimited ? "lower" as const : "set" as const)
+      : c.value === null && old_value !== null
+        ? (unlimited ? "raise" as const : "clear" as const)
+      : c.value !== null && old_value !== null && c.value > old_value
+        ? "raise" as const
       : "lower" as const;
     return {
       field: c.field,

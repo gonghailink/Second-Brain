@@ -148,6 +148,16 @@ const canonicalFieldParts = (field: unknown): [string, string] | null => {
 // stored) and region:constructor/toString pass an `in` check via
 // Object.prototype, writing a function/object into audit old_value.
 const RESERVED_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+// Pack keys are SKUs, bounded like every other stored string
+// (actor/reason cap at 500): an unbounded pack:<key> wrote an
+// arbitrarily long key into the audit chain and stored config,
+// which replay then carries forever. 64 chars is a shape bound,
+// not a price — pack prices stay admin-settable. Same bound at
+// write, in stored replay, and on quote pack entries; the quote
+// pack list itself is capped so breakdown cannot echo an
+// unbounded distinct-pack list back to the caller.
+const PACK_KEY_RE = /^[a-z0-9_-]{1,64}$/;
+const MAX_QUOTE_PACKS = 128;
 const ownKey = (obj: object, key: string) =>
   Object.prototype.hasOwnProperty.call(obj, key);
 // Exact input shape (same gate renewal already has): ghost keys
@@ -300,7 +310,7 @@ export function validateFlexiblePricingConfig(
       replay.tier_monthly_cents[key as FlexTier] = value;
       return { old };
     }
-    if (kind === "pack" && /^[a-z0-9_-]+$/.test(key ?? "") && !RESERVED_KEYS.has(key)) {
+    if (kind === "pack" && PACK_KEY_RE.test(key ?? "") && !RESERVED_KEYS.has(key)) {
       if (value !== null && (!Number.isSafeInteger(value) || value <= 0)) return null;
       const old = ownKey(replay.data_pack_monthly_cents, key) ? replay.data_pack_monthly_cents[key] : null;
       replay.data_pack_monthly_cents[key] = value;
@@ -381,7 +391,7 @@ export function adminSetPrice(
     if (v !== null && (!Number.isSafeInteger(v) || v <= 0)) return { ok: false, reason: "invalid_price" };
     old = next.tier_monthly_cents[key as FlexTier];
     next.tier_monthly_cents[key as FlexTier] = v;
-  } else if (kind === "pack" && /^[a-z0-9_-]+$/.test(key ?? "") && !RESERVED_KEYS.has(key)) {
+  } else if (kind === "pack" && PACK_KEY_RE.test(key ?? "") && !RESERVED_KEYS.has(key)) {
     if (v !== null && (!Number.isSafeInteger(v) || v <= 0)) return { ok: false, reason: "invalid_price" };
     old = ownKey(next.data_pack_monthly_cents, key) ? next.data_pack_monthly_cents[key] : null;
     next.data_pack_monthly_cents[key] = v;
@@ -432,7 +442,8 @@ export function quoteFlexiblePrice(
     !exactInputKeys(input, ["tier", "term", "region_tier", "data_packs"]) ||
     !TIERS.includes(input.tier) || !TERMS.includes(input.term) ||
     typeof input.region_tier !== "string" || !ownKey(config.region_coefficient, input.region_tier) ||
-    !Array.isArray(input.data_packs) || !input.data_packs.every((p) => typeof p === "string")
+    !Array.isArray(input.data_packs) || input.data_packs.length > MAX_QUOTE_PACKS ||
+    !input.data_packs.every((p) => typeof p === "string" && p.length <= 64)
   ) {
     return { price_cents: null, purchasable: false, reason: "quote_input_invalid", config_version: config.version, breakdown: null };
   }

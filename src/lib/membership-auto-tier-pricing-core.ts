@@ -42,6 +42,16 @@ export function planPricedAutoTier(input: {
   now?: unknown;
 }) {
   const packs = [...new Set(input.data_packs ?? [])];
+  // JSON callers send null for an absent date: null is absence,
+  // not half a date pair. Without this, one-null-one-date got a
+  // misleading invalid_* from the lifecycle core instead of the
+  // incomplete_* half-date reason, and both-null (dateless, a
+  // supported shape) was rejected outright.
+  const hasExpiry = input.currentExpiresAt !== undefined && input.currentExpiresAt !== null;
+  const hasNow = input.now !== undefined && input.now !== null;
+  const dated = { ...input,
+    currentExpiresAt: hasExpiry ? input.currentExpiresAt : undefined,
+    now: hasNow ? input.now : undefined };
 
   if (input.event === "register") {
     // A term on a free registration derives nothing — reject
@@ -51,7 +61,7 @@ export function planPricedAutoTier(input: {
     // Registration has no expiry context: half (or all) of a date
     // pair was dropped here before planAutoTier could reject it,
     // silently swallowing the caller's expectation.
-    if (input.currentExpiresAt !== undefined || input.now !== undefined)
+    if (hasExpiry || hasNow)
       return { ok: false as const, reason: "unexpected_dates" };
     if (packs.length > 0) return { ok: false as const, reason: "free_tier_no_data_packs" };
     const r = planAutoTier({ event: "register", userId: input.userId });
@@ -92,21 +102,17 @@ export function planPricedAutoTier(input: {
     // carrying only now (no old expiry) cannot derive the new
     // expiry the caller plainly expects — fail closed instead of
     // returning a plan with new_expires_at=null.
-    if (input.event === "renew" &&
-        (input.currentExpiresAt === undefined) !== (input.now === undefined))
+    if (input.event === "renew" && hasExpiry !== hasNow)
       return { ok: false as const, reason: "incomplete_renewal_dates" };
-    if (input.event === "payment_succeeded" &&
-        input.currentExpiresAt !== undefined && input.now === undefined)
+    if (input.event === "payment_succeeded" && hasExpiry && !hasNow)
       return { ok: false as const, reason: "incomplete_upgrade_dates" };
     // Forward the derived months only with a date context (upgrade:
     // now, renew: currentExpiresAt+now): planAutoTier fail-closes a
     // half date pair, and a dateless priced plan must not be
     // rejected for a term the quote itself proves. The quoted
     // term/months are still exposed on the plan either way.
-    const hasDateContext = input.event === "renew"
-      ? input.currentExpiresAt !== undefined
-      : input.now !== undefined;
-    const r = planAutoTier(hasDateContext ? { ...input, termMonths } : { ...input, termMonths: undefined });
+    const hasDateContext = input.event === "renew" ? hasExpiry : hasNow;
+    const r = planAutoTier(hasDateContext ? { ...dated, termMonths } : { ...dated, termMonths: undefined });
     if (!r.ok) return r;
     return { ...r, term: input.term, term_months: termMonths, quoted_price_cents: quote.price_cents, config_version: quote.config_version };
   }
@@ -119,17 +125,15 @@ export function planPricedAutoTier(input: {
   // termMonths derives no expiry on these events either.
   if (input.termMonths !== undefined)
     return { ok: false as const, reason: "term_months_not_applicable" };
-  if ((input.event === "downgrade" || input.event === "expire") &&
-      (input.currentExpiresAt === undefined) !== (input.now === undefined))
+  if ((input.event === "downgrade" || input.event === "expire") && hasExpiry !== hasNow)
     return { ok: false as const, reason: input.event === "downgrade"
       ? "incomplete_downgrade_dates" : "incomplete_expire_dates" };
   // Refund is immediate, but half a date pair still proves
   // nothing about the term being refunded — same fail-closed
   // rule; a complete pair (or none) is not rejected.
-  if (input.event === "refund" &&
-      (input.currentExpiresAt === undefined) !== (input.now === undefined))
+  if (input.event === "refund" && hasExpiry !== hasNow)
     return { ok: false as const, reason: "incomplete_refund_dates" };
-  const r = planAutoTier(input);
+  const r = planAutoTier(dated);
   if (!r.ok) return r;
   return { ...r, quoted_price_cents: null, config_version: input.config?.version ?? null };
 }

@@ -243,3 +243,65 @@ describe("定价层非付费事件半对日期 fail-closed", () => {
     expect(dateless.ok).toBe(true);
   });
 });
+
+describe("定价层 null 日期按缺席处理半对日期 fail-closed", () => {
+  it("续费旧到期null只有now: incomplete_renewal_dates不静默吞", () => {
+    const c = pricedConfig();
+    const r = planPricedAutoTier({
+      event: "renew", userId: "usr-abc123", currentTier: "medium", targetTier: "medium",
+      paymentVerified: true, config: c, term: "annual", region_tier: "developed",
+      data_packs: [], paid_cents: 25000, quote_config_version: c.version,
+      currentExpiresAt: null, now: "2026-12-23T00:00:00.000Z",
+    } as never);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.reason).toBe("incomplete_renewal_dates");
+  });
+  it("续费双null等于无日期: 不误拒时效外露", () => {
+    const c = pricedConfig();
+    const r = planPricedAutoTier({
+      event: "renew", userId: "usr-abc123", currentTier: "medium", targetTier: "medium",
+      paymentVerified: true, config: c, term: "annual", region_tier: "developed",
+      data_packs: [], paid_cents: 25000, quote_config_version: c.version,
+      currentExpiresAt: null, now: null,
+    } as never);
+    expect(r.ok).toBe(true);
+    if (r.ok) expect(r.new_expires_at).toBeNull();
+  });
+  it("升级旧到期null带now: 按无旧到期派生新到期", () => {
+    const c = pricedConfig();
+    const r = planPricedAutoTier({
+      event: "payment_succeeded", userId: "usr-abc123", currentTier: "free", targetTier: "medium",
+      paymentVerified: true, config: c, term: "monthly", region_tier: "developed",
+      data_packs: [], paid_cents: 2500, quote_config_version: c.version,
+      currentExpiresAt: null, now: "2026-12-23T00:00:00.000Z",
+    } as never);
+    expect(r.ok).toBe(true);
+    if (r.ok) expect(r.new_expires_at).toBe("2027-01-23T00:00:00.000Z");
+  });
+  it("退款/到期一null一日期: incomplete不静默吞; 注册双null不误拒", () => {
+    const ref = planPricedAutoTier({
+      event: "refund", userId: "usr-abc123", currentTier: "medium",
+      config: defaultFlexiblePricing(),
+      currentExpiresAt: null, now: "2026-12-23T00:00:00.000Z",
+    } as never);
+    expect(ref.ok).toBe(false);
+    if (!ref.ok) expect(ref.reason).toBe("incomplete_refund_dates");
+    const exp = planPricedAutoTier({
+      event: "expire", userId: "usr-abc123", currentTier: "medium",
+      config: defaultFlexiblePricing(),
+      currentExpiresAt: "2026-12-01T00:00:00.000Z", now: null,
+    } as never);
+    expect(exp.ok).toBe(false);
+    if (!exp.ok) expect(exp.reason).toBe("incomplete_expire_dates");
+    const reg = planPricedAutoTier({
+      event: "register", userId: "usr-abc123", config: defaultFlexiblePricing(),
+      currentExpiresAt: null, now: null,
+    } as never);
+    expect(reg.ok).toBe(true);
+    const down = planPricedAutoTier({
+      event: "downgrade", userId: "usr-abc123", currentTier: "advanced", targetTier: "medium",
+      config: defaultFlexiblePricing(), currentExpiresAt: null, now: null,
+    } as never);
+    expect(down.ok).toBe(true);
+  });
+});

@@ -445,8 +445,13 @@ export function queryAccountRecord(
   const orderUnpaidRefs = [...new Set(
     orderRefs.filter((r) => !paymentRefSet.has(r)))];
   const paymentDuplicateCount = paymentRefs.length - paymentRefSet.size;
+  // Duplicate order rows likewise: a second order row on the
+  // same ref inflates order_count while distinct-based unpaid
+  // counting hides it — name distinct/duplicate and count it
+  // in the audit gap, same as duplicate payments.
+  const orderDuplicateCount = orderRefs.length - orderRefSet.size;
   const paymentAuditGap = paymentUnlinkedRefs.length > 0 ||
-    paymentDuplicateCount > 0;
+    paymentDuplicateCount > 0 || orderDuplicateCount > 0;
   const paymentLinkage = {
     payment_linked_count: paymentRefs.length -
       paymentRefs.filter((r) => !orderRefSet.has(r)).length,
@@ -454,6 +459,8 @@ export function queryAccountRecord(
       paymentRefs.filter((r) => !orderRefSet.has(r)).length,
     payment_unlinked_refs: paymentUnlinkedRefs,
     payment_duplicate_count: paymentDuplicateCount,
+    order_distinct_count: orderRefSet.size,
+    order_duplicate_count: orderDuplicateCount,
     order_unpaid_count: orderUnpaidRefs.length,
     order_unpaid_refs: orderUnpaidRefs,
     payment_audit_gap: paymentAuditGap,
@@ -463,6 +470,8 @@ export function queryAccountRecord(
             ? `付款未关联订单${paymentUnlinkedRefs.length}笔` : "",
           paymentDuplicateCount
             ? `同订单重复付款${paymentDuplicateCount}笔` : "",
+          orderDuplicateCount
+            ? `同订单重复下单${orderDuplicateCount}笔` : "",
         ].filter(Boolean).join(" · ")}`
       : orderUnpaidRefs.length
         ? `无审计缺口 · 未付订单${orderUnpaidRefs.length}笔`

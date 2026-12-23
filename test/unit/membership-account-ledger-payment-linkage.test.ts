@@ -59,3 +59,30 @@ describe("account ledger payment/order linkage audit", () => {
     expect(r.summary.payment_audit_gap).toBe(false);
   });
 });
+
+describe("duplicate order rows named", () => {
+  it("second order row on same ref is a duplicate audit gap", () => {
+    const r = queryAccountRecord(build([reg,
+      { accountId: "u1", kind: "order", at: "2026-12-23T01:00:00Z", orderRef: "ord-1" },
+      { accountId: "u1", kind: "order", at: "2026-12-23T01:00:30Z", orderRef: "ord-1" },
+      { accountId: "u1", kind: "payment", at: "2026-12-23T01:01:00Z", orderRef: "ord-1" },
+    ]), { accountId: "u1", viewerId: "u1" });
+    expect(r.ok).toBe(true); if (!r.ok) return;
+    expect(r.summary.order_count).toBe(2);
+    expect(r.summary.order_distinct_count).toBe(1);
+    expect(r.summary.order_duplicate_count).toBe(1);
+    expect(r.summary.order_unpaid_count).toBe(0);
+    expect(r.summary.payment_audit_gap).toBe(true);
+    expect(r.summary.payment_linkage_zh).toContain("同订单重复下单1笔");
+  });
+  it("distinct orders: no duplicate, no gap from orders", () => {
+    const r = queryAccountRecord(build([reg,
+      { accountId: "u1", kind: "order", at: "2026-12-23T01:00:00Z", orderRef: "ord-1" },
+      { accountId: "u1", kind: "order", at: "2026-12-23T01:00:30Z", orderRef: "ord-2" },
+    ]), { accountId: "u1", viewerId: "u1" });
+    expect(r.ok).toBe(true); if (!r.ok) return;
+    expect(r.summary.order_distinct_count).toBe(2);
+    expect(r.summary.order_duplicate_count).toBe(0);
+    expect(r.summary.payment_audit_gap).toBe(false);
+  });
+});

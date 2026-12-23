@@ -42,6 +42,7 @@ import { planOldUserLockCopy } from "./old-user-lock-copy-core";
 import { planFirstComeCareCopyAudit } from "./first-come-care-copy-audit-core";
 import { planPanelDeployChecklist } from "./panel-deploy-checklist-core";
 import { planDeployOrderCheck } from "./deploy-order-core";
+import { planGenerousDecentCopyAudit } from "./generous-decent-copy-audit-core";
 
 type Ctx = { session: CockpitSession };
 function ctxOf(args: unknown[]): Ctx {
@@ -1069,6 +1070,14 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
       deploy_order_check: async (...args: unknown[]) => {
         ctxOf(args);
         return planDeployOrderCheck();
+      },
+
+      // Generous decent copy audit (大方体面文案核查,
+      // 2026-12-23): vanity/page/details wording cross-check,
+      // drift fails loudly. Read-only, price=null.
+      generous_decent_copy_audit: async (...args: unknown[]) => {
+        ctxOf(args);
+        return planGenerousDecentCopyAudit();
       },
 
       price_adjustment: async (...args: unknown[]) => {

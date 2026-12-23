@@ -1,0 +1,83 @@
+// Membership auto-tier lifecycle (掌舵人 2026-12-23 16:19):
+// registering auto-assigns the free tier + free repo, a verified
+// payment auto-upgrades tier/quota/switches, refund/expire auto-
+// downgrades to free readonly+export with data kept. Derived
+// inside the payment system: money flows in payment, entitlement
+// lands here, bus only verifies tickets. Plan-only face — no
+// real repo/payment/charge happens here; price=null,
+// purchasable=false until payment opening is approved.
+// Quotas/features derive from package-four-tier single truth.
+import { planPackageFourTier, type PackageFourTierName } from "./package-four-tier-core";
+import { planRepoProvision } from "./user-repo-provision-core";
+
+const ORDER: PackageFourTierName[] = ["free", "entry", "medium", "advanced"];
+
+function tierFace(name: PackageFourTierName) {
+  const t = planPackageFourTier().tiers.find((x) => x.tier === name)!;
+  return t;
+}
+
+export type AutoTierEvent = "register" | "payment_succeeded" | "refund" | "expire";
+
+export function planAutoTier(input: {
+  event: AutoTierEvent;
+  userId: unknown;
+  currentTier?: unknown;
+  targetTier?: unknown;
+  paymentVerified?: unknown;
+  orderRef?: unknown;
+}) {
+  const isTier = (v: unknown): v is PackageFourTierName =>
+    typeof v === "string" && (ORDER as string[]).includes(v);
+
+  let next: PackageFourTierName;
+  let readonly = false;
+  if (input.event === "register") {
+    next = "free";
+  } else if (input.event === "payment_succeeded") {
+    // Unverified money never opens switches (fail-closed).
+    if (input.paymentVerified !== true) return { ok: false as const, reason: "payment_not_verified" };
+    if (!isTier(input.currentTier) || !isTier(input.targetTier))
+      return { ok: false as const, reason: "unknown_tier" };
+    if (ORDER.indexOf(input.targetTier) <= ORDER.indexOf(input.currentTier))
+      return { ok: false as const, reason: "not_an_upgrade" };
+    next = input.targetTier;
+  } else if (input.event === "refund" || input.event === "expire") {
+    if (!isTier(input.currentTier) || input.currentTier === "free")
+      return { ok: false as const, reason: "nothing_to_downgrade" };
+    next = "free";
+    readonly = true; // downgrade keeps data, readonly + export
+  } else {
+    return { ok: false as const, reason: "unknown_event" };
+  }
+
+  const face = tierFace(next);
+  const repo = planRepoProvision({
+    userId: input.userId,
+    tier: next === "free" ? "free" : next === "advanced" ? "data_expanded" : "expanded",
+    freeQuotaBytes: tierFace("free").storage_quota_bytes,
+    expandedQuotaBytes: face.storage_quota_bytes,
+    dataQuotaBytes: face.storage_quota_bytes,
+  });
+  if (!repo.ok) return { ok: false as const, reason: repo.reason };
+
+  return {
+    ok: true as const,
+    event: input.event,
+    tier: next,
+    label_zh: face.label_zh,
+    storage_quota_bytes: face.storage_quota_bytes,
+    iot_device_quota: face.iot_device_quota,
+    group_quota: face.group_quota,
+    features: [...face.features],
+    repo_action: input.event === "register" ? repo.action : "resize_quota_plan",
+    repo: repo.repo,
+    readonly,
+    export_allowed: true,
+    data_deleted: false,
+    order_ref: typeof input.orderRef === "string" ? input.orderRef : null,
+    price: null,
+    purchasable: false,
+    sellable: 0,
+  };
+}

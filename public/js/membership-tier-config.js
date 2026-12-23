@@ -124,6 +124,14 @@
       return r.editable_fields[FIELDS.indexOf(f)].label_zh;
     }).join("、");
     if (r.configured_field_types_zh !== wantZh) bad();
+    var wantDefault = FIELDS.filter(function (f) { return wantTypes.indexOf(f) < 0; });
+    if (!Array.isArray(r.unconfigured_field_types) ||
+        JSON.stringify(r.unconfigured_field_types) !== JSON.stringify(wantDefault)) bad();
+    if (r.unconfigured_field_type_count !== wantDefault.length) bad();
+    var wantDefaultZh = wantDefault.map(function (f) {
+      return r.editable_fields[FIELDS.indexOf(f)].label_zh;
+    }).join("、");
+    if (r.unconfigured_field_types_zh !== wantDefaultZh) bad();
     r.editable_fields.forEach(function (f) {
       var wantTiers = ORDER.filter(function (tier, i) {
         return r.tiers[i].configured_fields.indexOf(f.field) >= 0;
@@ -166,7 +174,8 @@
       '<div class="row"><span>数值可设置 · 管理员后台修改 · 不用重新发布版本 · 配置版本' +
       r.config_version + " · 改动留痕" + r.audit_count + "条 · " +
       (r.audit_latest_at ? "最后修改" + esc(formatAuditTime(r.audit_latest_at)) : "暂无修改") + " · " +
-      (r.configured_field_type_count > 0 ? "已改字段" + esc(r.configured_field_types_zh) : "暂无字段改动") +
+      (r.configured_field_type_count > 0 ? "已改字段" + esc(r.configured_field_types_zh) : "暂无字段改动") + " · " +
+      (r.unconfigured_field_type_count > 0 ? "仍为默认字段" + esc(r.unconfigured_field_types_zh) : "全部字段已改") +
       "</span><span>价格待定</span></div></div>";
   }
   async function mount(el, msgEl, fetchFn) {

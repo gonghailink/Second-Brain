@@ -352,3 +352,41 @@ describe("tier config client capacity label matches backend rule", () => {
     }
   });
 });
+
+describe("tier config face still-default field complement", () => {
+  it("unconfigured field types complement the configured summary, frontend pins", () => {
+    const d = planTierConfigFace() as any;
+    expect(d.unconfigured_field_types).toEqual([
+      "storage_quota_bytes", "iot_device_quota", "group_quota",
+      "data_source_quota", "monthly_cents",
+    ]);
+    expect(d.unconfigured_field_type_count).toBe(5);
+    expect(d.unconfigured_field_types_zh).toBe("储存容量、万物互联设备台数、群数量、数据源个数、月价");
+    expect(client.renderTierConfig(d)).toContain("仍为默认字段储存容量");
+    const c1 = adminSetTierValue(defaultTierConfig(), {
+      actor_is_admin: true, actor: "admin", field: "medium:iot_device_quota",
+      value: 8, at: "2026-12-23T16:40:00+08:00", reason: "默认补集验证",
+    });
+    expect(c1.ok).toBe(true); if (!c1.ok) return;
+    const r = planTierConfigFace(c1.config) as any;
+    expect(r.unconfigured_field_types).toEqual([
+      "storage_quota_bytes", "group_quota", "data_source_quota", "monthly_cents",
+    ]);
+    expect(r.unconfigured_field_type_count).toBe(4);
+    expect(r.configured_field_type_count + r.unconfigured_field_type_count).toBe(5);
+    expect(r.unconfigured_field_types_zh).toBe("储存容量、群数量、数据源个数、月价");
+    expect(client.renderTierConfig(r)).toContain("仍为默认字段储存容量、群数量、数据源个数、月价");
+    for (const bad of [
+      { ...r, unconfigured_field_types: [] },
+      { ...r, unconfigured_field_type_count: 5 },
+      { ...r, unconfigured_field_types_zh: "月价" },
+      { ...d, unconfigured_field_type_count: 0 },
+    ]) expect(() => client.validateTierConfig(bad)).toThrow("bad_tier_config_response");
+    const tampered = defaultTierConfig() as any;
+    tampered.tiers.medium.iot_device_quota = 999;
+    const badFace = planTierConfigFace(tampered) as any;
+    expect(badFace.unconfigured_field_types).toBeNull();
+    expect(badFace.unconfigured_field_type_count).toBeNull();
+    expect(badFace.unconfigured_field_types_zh).toBeNull();
+  });
+});

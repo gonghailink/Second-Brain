@@ -38,6 +38,9 @@ export function planTierConfigFace(config: TierConfig = defaultTierConfig()) {
       configured_field_types: null,
       configured_field_type_count: null,
       configured_field_types_zh: null,
+      unconfigured_field_types: null,
+      unconfigured_field_type_count: null,
+      unconfigured_field_types_zh: null,
       values_hardcoded: false,
       editable_by_admin: true,
       change_requires_release: false,
@@ -99,6 +102,11 @@ export function planTierConfigFace(config: TierConfig = defaultTierConfig()) {
   });
   const configured_field_types = editable_fields
     .filter((f) => f.configured).map((f) => f.field);
+  // Still-default complement, same single source: which field
+  // types no tier has changed yet, so the admin need not
+  // recount the complement (and cannot drift from it).
+  const unconfigured_field_types = editable_fields
+    .filter((f) => !f.configured).map((f) => f.field);
   return {
     ok: true,
     config_valid: true,
@@ -109,6 +117,10 @@ export function planTierConfigFace(config: TierConfig = defaultTierConfig()) {
     configured_field_type_count: configured_field_types.length,
     configured_field_types_zh: editable_fields
       .filter((f) => f.configured).map((f) => f.label_zh).join("、"),
+    unconfigured_field_types,
+    unconfigured_field_type_count: unconfigured_field_types.length,
+    unconfigured_field_types_zh: editable_fields
+      .filter((f) => !f.configured).map((f) => f.label_zh).join("、"),
     values_hardcoded: false,
     editable_by_admin: true,
     change_requires_release: false,

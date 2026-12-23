@@ -34,7 +34,7 @@ export function planPackageFinalAcceptance() {
     { name: "term_face_aligned", pass: term.aligned && term.checks.every((c) => c.pass) },
     { name: "tiers_4m_1g_10g_groups_0_1_10", pass: align.tiers.map((t) => t.storage_label).join() === "4M,1G,10G" && align.tiers.map((t) => t.group_quota).join() === "0,1,10" },
     { name: "terms_1_3_6_12_annual_pay10use12", pass: term.terms.map((t) => t.months_granted).join() === "1,3,6,12" && term.terms[3].months_paid === 10 },
-    { name: "details_8_items_devices_0_10_100", pass: details.items.length === 8 && dev?.devices?.ordinary === 0 && dev?.devices?.medium === 10 && dev?.devices?.advanced === 100 },
+    { name: "details_8_items_devices_0_2_5_100", pass: details.items.length === 8 && dev?.devices?.free === 0 && dev?.devices?.entry === 2 && dev?.devices?.medium === 5 && dev?.devices?.advanced === 100 },
     { name: "trial_7d_annual_10_12", pass: trial?.advanced_trial_days === 7 && trial?.annual_pay_months === 10 && trial?.annual_use_months === 12 },
     { name: "cost_never_exposed", pass: details.copy.generous_decent && !details.copy.cost_exposed },
     { name: "data_source_tiers_present", pass: source.tiers.length === 3 && source.current_tier === "advanced" },

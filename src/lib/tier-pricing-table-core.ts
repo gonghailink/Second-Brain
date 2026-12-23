@@ -18,6 +18,7 @@
 import { DEVELOPED_ANCHOR_BAND_USD_MONTHLY } from "./price-anchor-core";
 import { PRICE_FEEL_ANNUAL } from "./price-feel-core";
 import { GROUP_QUOTAS } from "./group-quota-core";
+import { planPackageFourTier } from "./package-four-tier-core";
 
 export const ADVANCED_ANCHOR_BAND_USD_MONTHLY = { low: 50, high: 60 } as const;
 
@@ -94,6 +95,9 @@ export function planTierPricingTable() {
         iot_connect: true, data_interface: true, matrix_group_chat: true,
       }, { ...ADVANCED_ANCHOR_BAND_USD_MONTHLY }, GROUP_QUOTAS.advanced, "ours"),
     ],
+    // 最新四档 (2026-12-23 15:34-16:04): 免费/入门/中级/高级,
+    // 功能超集, 数据选择性单买; 上方 tiers 为旧三档兼容面.
+    four_tiers: planPackageFourTier(),
     addons: [
       { sku: "virtual_shop", label_zh: "虚拟世界店铺", extra_charge: true, included_in_tiers: [] as string[], price: null, purchasable: false },
       { sku: "virtual_ads", label_zh: "广告位", extra_charge: true, included_in_tiers: [] as string[], price: null, purchasable: false },

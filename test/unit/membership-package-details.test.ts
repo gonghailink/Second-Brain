@@ -16,7 +16,7 @@ describe("package 8 details (CMD053, price=null)",()=>{
   expect(by.data_quota.over_quota).toBe("throttle_no_extra_charge_first");
   expect(by.byo_source_security.keys_in).toBe("user_layer");
   expect(by.byo_source_security.reject).toEqual(expect.arrayContaining(["ssrf","private_network","credentials"]));
-  expect(by.iot_device_count.devices).toEqual({ordinary:0,medium:10,advanced:100});
+  expect(by.iot_device_count.devices).toEqual({free:0,entry:2,medium:5,advanced:100});
   expect(by.free_abuse_control.one_email_one_account).toBe(true);
   expect(by.upgrade_downgrade_refund.upgrade).toBe("immediate_prorated");
   expect(by.upgrade_downgrade_refund.downgrade).toBe("at_expiry");

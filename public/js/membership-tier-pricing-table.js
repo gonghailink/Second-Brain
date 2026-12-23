@@ -49,6 +49,22 @@
     if (!r.annual || r.annual.months_paid !== 10 || r.annual.months_used !== 12) bad();
     var ts = r.term_strategy;
     if (!ts || ts.longer_term_better_value !== true || ts.annual_prepaid_future_money !== true || ts.auto_renew !== false) bad();
+    var FOUR = [
+      { tier: "free", label: "免费档", audience: "普通用户", quota: 4 * 1024 * 1024, devices: 0, groups: 0, mode: "headline_shallow" },
+      { tier: "entry", label: "入门档", audience: "个人用户", quota: 300 * 1024 * 1024, devices: 2, groups: 0, mode: "choose_one_source" },
+      { tier: "medium", label: "中级档", audience: "入门开发者", quota: 1024 * 1024 * 1024, devices: 5, groups: 1, mode: "iot_data_selective_single_buy" },
+      { tier: "advanced", label: "高级档", audience: "有用户体量的开发者和厂商", quota: 10 * 1024 * 1024 * 1024, devices: 100, groups: 10, mode: "all_data_by_category_single_buy_api" },
+    ];
+    var ft = r.four_tiers;
+    if (!ft || ft.ok !== true || ft.price !== null || ft.purchasable !== false || ft.sellable !== 0 || ft.superset_rule !== true) bad();
+    if (!Array.isArray(ft.tiers) || ft.tiers.length !== 4) bad();
+    ft.tiers.forEach(function (t, i) {
+      var e = FOUR[i];
+      if (!t || t.tier !== e.tier || t.label_zh !== e.label || t.audience_zh !== e.audience) bad();
+      if (t.storage_quota_bytes !== e.quota || t.iot_device_quota !== e.devices || t.group_quota !== e.groups) bad();
+      if (!t.data || t.data.mode !== e.mode || t.price !== null || t.purchasable !== false || t.anchor_is_final_price !== false) bad();
+      if (i > 0) ft.tiers[i - 1].features.forEach(function (f) { if (t.features.indexOf(f) < 0) bad(); });
+    });
     if (!Array.isArray(r.addons) || r.addons.length !== 2) bad();
     r.addons.forEach(function (x) {
       if (!x || x.extra_charge !== true || x.price !== null || x.purchasable !== false) bad();
@@ -86,7 +102,18 @@
       var note = t.term === "annual" ? "付10用12 · 先收未来钱" : t.discount_pending_pricing ? "周期越长越划算 · 折扣待定" : "最基础";
       return '<div class="row"><span>' + esc(t.label_zh) + " · " + t.months_granted + '个月</span><span>' + note + " · 价格待定</span></div>";
     }).join("");
-    return '<div class="tier-pricing-table"><h3>三档定价总表</h3>' + rows + terms + addons + "</div>";
+    var fourRows = r.four_tiers.tiers.map(function (t) {
+      var cap = t.storage_quota_bytes >= 1024 * 1024 * 1024
+        ? (t.storage_quota_bytes / (1024 * 1024 * 1024)) + "G"
+        : (t.storage_quota_bytes / (1024 * 1024)) + "M";
+      var dataZh = { headline_shallow: "数据头条", choose_one_source: "自选1个数据源",
+        iot_data_selective_single_buy: "万物互联数据选择性单买",
+        all_data_by_category_single_buy_api: "所有数据按类单买·接口" }[t.data.mode];
+      return '<div class="row"><span>' + esc(t.label_zh) + " · " + esc(t.audience_zh) + " · " + cap +
+        " · 万物互联" + t.iot_device_quota + "台 · " + t.group_quota + "个群 · " + dataZh +
+        "</span><span>价格待定</span></div>";
+    }).join("");
+    return '<div class="tier-pricing-table"><h3>四档套餐总表</h3>' + fourRows + rows + terms + addons + "</div>";
   }
   async function mount(el, msgEl, fetchFn) {
     try {

@@ -14,7 +14,7 @@ export function planPackageDetails() {
         keys_in: "user_layer", keys_on_bus: false,
         reject: ["ssrf", "private_network", "credentials"] },
       { key: "iot_device_count", label_zh: "万物互联设备数",
-        devices: { ordinary: 0, medium: 10, advanced: 100 } },
+        devices: { free: 0, entry: 2, medium: 5, advanced: 100 } },
       { key: "free_abuse_control", label_zh: "免费滥用风控",
         one_email_one_account: true, storage_cap_mib: 4,
         rate_limited: true, freeze_with_audit: true },

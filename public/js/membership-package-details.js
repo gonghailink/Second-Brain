@@ -11,7 +11,7 @@
     if(!Array.isArray(r.items)||r.items.length!==8)throw new Error("bad_package_details_response");
     for(var i=0;i<8;i++){if(!r.items[i]||r.items[i].key!==KEYS[i])throw new Error("bad_package_details_response");}
     var d=r.items[2].devices;
-    if(!d||d.ordinary!==0||d.medium!==10||d.advanced!==100)throw new Error("bad_package_details_response");
+    if(!d||d.free!==0||d.entry!==2||d.medium!==5||d.advanced!==100)throw new Error("bad_package_details_response");
     if(r.items[5].advanced_trial_days!==7||r.items[5].annual_pay_months!==10||r.items[5].annual_use_months!==12)throw new Error("bad_package_details_response");
     if(r.items[7].junshi_sold!==false)throw new Error("bad_package_details_response");
     return r;

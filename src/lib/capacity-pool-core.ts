@@ -960,6 +960,24 @@ export function meterCapacityPool(input: {
     overage_break_even_monthly_revenue_cents:
       Math.ceil(overage / 1_000_000_000 * storageRateS.value +
         Math.max(ops - poolFreeOpsPerDay, 0) / 1000 * opsRateS.value * 30),
+    // Total break-even hid what EACH paid repo must contribute:
+    // cost spread over expanded repos (exact fractional cents);
+    // no paid repos = honest null (never fake 0/div0), no cost
+    // = honest 0. Shortfall per paid repo null when revenue
+    // unknown or no paid repos.
+    overage_break_even_cents_per_expanded_repo_month:
+      overage / 1_000_000_000 * storageRateS.value +
+        Math.max(ops - poolFreeOpsPerDay, 0) / 1000 * opsRateS.value * 30 === 0
+        ? 0
+        : byTier.expanded === 0 ? null
+        : (overage / 1_000_000_000 * storageRateS.value +
+            Math.max(ops - poolFreeOpsPerDay, 0) / 1000 * opsRateS.value * 30) /
+          byTier.expanded,
+    overage_income_shortfall_cents_per_expanded_repo_month:
+      monthlyRevenueCents === null || byTier.expanded === 0 ? null
+        : Math.max(overage / 1_000_000_000 * storageRateS.value +
+            Math.max(ops - poolFreeOpsPerDay, 0) / 1000 * opsRateS.value * 30 -
+            monthlyRevenueCents, 0) / byTier.expanded,
     overage_income_coverage_summary_zh:
       overage / 1_000_000_000 * storageRateS.value +
         Math.max(ops - poolFreeOpsPerDay, 0) / 1000 * opsRateS.value * 30 === 0

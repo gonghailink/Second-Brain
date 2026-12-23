@@ -923,3 +923,28 @@ describe("capacity pool income input bounds (price=null)", () => {
     expect(ok.price).toBeNull();
   });
 });
+describe("capacity pool break-even per expanded repo (price=null)", () => {
+  it("total break-even hid what each paid repo must contribute", () => {
+    const repos = Array.from({ length: 6 }, () => ({ tier: "expanded", usedBytes: 32 * MiB }));
+    const r = meterCapacityPool({ repos, opsUsedToday: 2000, monthlyRevenueCents: 100 } as any) as any;
+    const cost = r.overage_total_estimated_cents_per_month;
+    expect(cost).toBeGreaterThan(0);
+    expect(r.overage_break_even_cents_per_expanded_repo_month).toBeCloseTo(cost / 6, 9);
+    expect(r.overage_income_shortfall_cents_per_expanded_repo_month)
+      .toBeCloseTo(r.overage_income_shortfall_cents_per_month / 6, 9);
+    // No paid repos: per-repo honestly null, never fake 0/div0.
+    const freeOnly = meterCapacityPool({
+      repos: Array.from({ length: 6 }, () => ({ tier: "free", usedBytes: 32 * MiB })),
+      opsUsedToday: 2000, monthlyRevenueCents: 100 } as any) as any;
+    expect(freeOnly.overage_total_estimated_cents_per_month).toBeGreaterThan(0);
+    expect(freeOnly.overage_break_even_cents_per_expanded_repo_month).toBeNull();
+    expect(freeOnly.overage_income_shortfall_cents_per_expanded_repo_month).toBeNull();
+    // No cost: break-even per repo honest 0; revenue unknown: shortfall null.
+    const idle = meterCapacityPool({ repos: [{ tier: "expanded", usedBytes: MiB }], opsUsedToday: 0 } as any) as any;
+    expect(idle.overage_break_even_cents_per_expanded_repo_month).toBe(0);
+    const unknown = meterCapacityPool({ repos, opsUsedToday: 2000 } as any) as any;
+    expect(unknown.overage_income_shortfall_cents_per_expanded_repo_month).toBeNull();
+    expect(unknown.overage_break_even_cents_per_expanded_repo_month).toBeGreaterThan(0);
+    expect(r.price).toBeNull();
+  });
+});

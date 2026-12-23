@@ -84,4 +84,18 @@ describe("cockpit right-column market face", () => {
     expect(el3.innerHTML).toContain("cockpit-right-market-nebula");
     expect(el3.innerHTML).not.toContain("营业中");
   });
+  it("zones carry English labels + real ledger totals, no invented split", () => {
+    const r: any = planRightMarketFace({
+      role: "admin", entitlements: {},
+      shopRows: [{ shop_id: "s1" }, { shop_id: "s2" }],
+      adRows: [{ ad_id: "a1" }],
+    });
+    expect(r.zones.map((z: any) => z.label_en))
+      .toEqual(["Central Plaza", "Tech Hub", "Creator Zone"]);
+    for (const z of r.zones) {
+      expect(z.data_state).toBe("live");
+      expect(z.my_shop_count).toBe(2);
+      expect(z.my_ad_count).toBe(1);
+    }
+  });
 });

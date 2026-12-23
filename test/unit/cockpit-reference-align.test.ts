@@ -63,6 +63,12 @@ describe("cockpit reference align （照电脑参考图对齐）", () => {
     expect(client.validAlign(lowZ)).toBe(false);
     const narrow = client.fallbackCfg(true, 390);
     expect(client.validAlign(narrow)).toBe(true);
+    const noMark = JSON.parse(JSON.stringify(fb));
+    noMark.glass_panels.data_state_marking = false;
+    expect(client.validAlign(noMark)).toBe(false);
+    const noRetry = JSON.parse(JSON.stringify(fb));
+    noRetry.glass_panels.retry_once = false;
+    expect(client.validAlign(noRetry)).toBe(false);
     expect(narrow.glass_panels.columns_always_visible).toBe(true);
   });
   it("wings colorful in-frame: palettes, curved gradient pulses into brain", () => {
@@ -115,6 +121,12 @@ describe("title/search always in frame （标题搜索入镜）", () => {
     expect(fb.glass_panels.fake_data).toBe(false);
     const narrow = client.fallbackCfg(true, 390);
     expect(client.validAlign(narrow)).toBe(true);
+    const noMark = JSON.parse(JSON.stringify(fb));
+    noMark.glass_panels.data_state_marking = false;
+    expect(client.validAlign(noMark)).toBe(false);
+    const noRetry = JSON.parse(JSON.stringify(fb));
+    noRetry.glass_panels.retry_once = false;
+    expect(client.validAlign(noRetry)).toBe(false);
     expect(narrow.motion_enabled).toBe(false);
   });
 });
@@ -196,6 +208,12 @@ describe("constellation wings mount （星座翼挂载）", () => {
     expect(client.validAlign(noStatic)).toBe(false);
     const narrow = client.fallbackCfg(true, 390);
     expect(client.validAlign(narrow)).toBe(true);
+    const noMark = JSON.parse(JSON.stringify(fb));
+    noMark.glass_panels.data_state_marking = false;
+    expect(client.validAlign(noMark)).toBe(false);
+    const noRetry = JSON.parse(JSON.stringify(fb));
+    noRetry.glass_panels.retry_once = false;
+    expect(client.validAlign(noRetry)).toBe(false);
   });
 });
 

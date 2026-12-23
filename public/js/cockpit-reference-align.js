@@ -94,6 +94,8 @@
         r.glass_panels.column_visibility !== "visible" ||
         r.glass_panels.column_opacity !== 1 ||
         r.glass_panels.hidden_behind_buttons !== false) return false;
+    if (r.glass_panels.data_state_marking !== true || r.glass_panels.retry_once !== true) return false;
+    if (r.glass_panels.number_format !== "grouped" || r.glass_panels.labels_en !== true) return false;
     if (r.left_panels.some(function (p) { return p.data_source !== "cockpit_left_column"; })) return false;
     if (r.right_panels.some(function (p) { return p.data_source !== "cockpit_right_market"; })) return false;
     return Array.isArray(r.external_assets) && r.external_assets.length === 0;
@@ -238,6 +240,7 @@
       var el = doc.createElement("section");
       el.setAttribute("data-glass-panel", panel.id);
       el.setAttribute("data-panel-anchor", panel.id);
+      el.setAttribute("data-panel-state", "loading");
       el.setAttribute("aria-label", panel.header_en);
       el.style.cssText = "border:1px solid " + cfg.panel_style.border_color +
         ";border-radius:" + cfg.panel_style.corner_radius_px + "px;" +
@@ -264,10 +267,26 @@
       b.style.cssText = "font-variant-numeric:tabular-nums;color:var(--holo-cyan-50)";
       d.appendChild(a); d.appendChild(b); return d;
     }
-    function fill(body, rows) {
+    function fmt(v) {
+      return typeof v === "number" && isFinite(v)
+        ? v.toLocaleString("en-US") : v;
+    }
+    function fill(body, rows, state) {
       body.textContent = ""; body.style.opacity = "1";
+      var panelEl = body.parentElement;
+      if (panelEl) panelEl.setAttribute("data-panel-state", state || "live");
       if (!rows.length) { body.textContent = cfg.glass_panels.empty_label_en; return; }
-      rows.forEach(function (r) { body.appendChild(row(r[0], r[1])); });
+      rows.forEach(function (r) { body.appendChild(row(r[0], fmt(r[1]))); });
+    }
+    function markUnavailable(ids) {
+      ids.forEach(function (id) {
+        var b = bodies[id];
+        if (b && b.parentElement)
+          b.parentElement.setAttribute("data-panel-state", "unavailable");
+      });
+    }
+    function callDataRetry(method) {
+      return callData(method).catch(function () { return callData(method); });
     }
     var narrow = cfg.viewport_width < 768;
     var bodies = {};
@@ -298,26 +317,37 @@
       if (!m) return cfg.glass_panels.unavailable_label_en;
       return m.data_state === "unavailable" ? cfg.glass_panels.unavailable_label_en : m.value;
     }
-    callData("cockpit_left_column").then(function (left) {
-      if (!left || left.ok !== true || left.price !== null || !left.mini_graph) return;
+    callDataRetry("cockpit_left_column").then(function (left) {
+      if (!left || left.ok !== true || left.price !== null || !left.mini_graph) {
+        markUnavailable(cfg.left_panels.map(function (p) { return p.id; })); return;
+      }
       cfg.left_panels.forEach(function (panel) {
         fill(bodies[panel.id], panel.rows_en.map(function (label, i) {
           return [label, metricVal(left, panel.metric_keys[i])];
-        }));
+        }), left.empty ? "empty" : "live");
       });
-    }).catch(function () { /* named unavailable stays */ });
-    callData("cockpit_right_market").then(function (mkt) {
-      if (!mkt || mkt.ok !== true || mkt.price !== null || !Array.isArray(mkt.zones)) return;
+    }).catch(function () {
+      markUnavailable(cfg.left_panels.map(function (p) { return p.id; }));
+    });
+    callDataRetry("cockpit_right_market").then(function (mkt) {
+      if (!mkt || mkt.ok !== true || mkt.price !== null || !Array.isArray(mkt.zones)) {
+        markUnavailable(cfg.right_panels.map(function (p) { return p.id; })); return;
+      }
       var districts = mkt.zones.map(function (z) {
-        return [z.label_zh, mkt.state === "not_connected" ? cfg.glass_panels.unavailable_label_en : "Open"];
+        return [z.label_en || z.id,
+          mkt.state === "not_connected" ? cfg.glass_panels.unavailable_label_en
+            : mkt.state === "live" ? "Open" : "Empty"];
       });
-      fill(bodies.marketplace_districts, districts);
+      fill(bodies.marketplace_districts, districts,
+        mkt.state === "not_connected" ? "unavailable" : mkt.state);
       fill(bodies.virtual_stores, [
         ["My Stores", mkt.shop_count], ["My Ads", mkt.ad_count],
         ["Open Shop", mkt.can_open_shop ? "Enabled" : "Locked"],
         ["Place Ad", mkt.can_place_ad ? "Enabled" : "Locked"],
-      ]);
-    }).catch(function () { /* named unavailable stays */ });
+      ], mkt.state === "not_connected" ? "unavailable" : mkt.state);
+    }).catch(function () {
+      markUnavailable(cfg.right_panels.map(function (p) { return p.id; }));
+    });
     room.appendChild(wrap);
     var ctx = canvas.getContext("2d");
     var left = wingNodes(cfg.constellation.deterministic_seed, cfg.constellation.left.nodes, "left");
@@ -486,7 +516,9 @@
         hidden_behind_buttons: false,
         width_px: narrow ? 0 : 232, narrow_mode: "stacked_compact",
         unavailable_label_en: "Live data unavailable", empty_label_en: "No data yet",
-        sources: ["cockpit_left_column", "cockpit_right_market"] },
+        sources: ["cockpit_left_column", "cockpit_right_market"],
+        data_state_marking: true, retry_once: true,
+        number_format: "grouped", labels_en: true },
       external_assets: [],
     };
   }

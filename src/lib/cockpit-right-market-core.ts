@@ -16,9 +16,9 @@ import { planCockpitEmptyNebula } from "./cockpit-empty-nebula-core";
 import { decideShopAdsAction } from "./shop-ads-switch-gate-core";
 
 export const RIGHT_MARKET_ZONES = [
-  { id: "central_plaza", label_zh: "中央广场", tint: "#22d3ee" },
-  { id: "tech_hub", label_zh: "科技枢纽", tint: "#38bdf8" },
-  { id: "creator_zone", label_zh: "创作者区", tint: "#f0abfc" },
+  { id: "central_plaza", label_zh: "中央广场", label_en: "Central Plaza", tint: "#22d3ee" },
+  { id: "tech_hub", label_zh: "科技枢纽", label_en: "Tech Hub", tint: "#38bdf8" },
+  { id: "creator_zone", label_zh: "创作者区", label_en: "Creator Zone", tint: "#f0abfc" },
 ] as const;
 
 function cleanIds(rows: unknown, key: string): string[] {
@@ -69,7 +69,11 @@ export function planRightMarketFace(input: {
     column: "right" as const,
     connected, state,
     empty_state: emptyState,
-    zones: RIGHT_MARKET_ZONES.map((z) => ({ ...z })),
+    zones: RIGHT_MARKET_ZONES.map((z) => ({ ...z, data_state: state,
+      // Real ledger totals ride every zone row; per-zone
+      // split is not recorded in shop payloads, so no
+      // invented per-zone counts (四栏目真显).
+      my_shop_count: shops.length, my_ad_count: ads.length })),
     zone_count: RIGHT_MARKET_ZONES.length,
     shops, shop_count: shops.length,
     ad_count: ads.length,

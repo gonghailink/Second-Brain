@@ -170,6 +170,11 @@ export function planCockpitReferenceAlign(opts: {
       unavailable_label_en: "Live data unavailable",
       empty_label_en: "No data yet",
       sources: ["cockpit_left_column", "cockpit_right_market"],
+      // Four-column real-data contract （四栏目数据真显）:
+      // every panel marks live/empty/unavailable, numbers
+      // formatted, one retry on failure, English labels.
+      data_state_marking: true, retry_once: true,
+      number_format: "grouped" as const, labels_en: true,
     },
     button_min_touch_px: 44,
     motion_enabled: motionEnabled,

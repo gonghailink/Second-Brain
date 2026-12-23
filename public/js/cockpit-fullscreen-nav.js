@@ -59,6 +59,58 @@
     if (r.solid_fill !== false || r.solid_border !== false) return false;
     return Array.isArray(r.external_assets) && r.external_assets.length === 0;
   }
+  // Desktop chat bars (filter + input, in flow below the
+  // 100dvh room) must never cover the six buttons: measure
+  // the visible bars and anchor the row 14px above them.
+  // Bars hidden (home state) or phone width: clear inline,
+  // CSS anchors rule (14px desktop / 76px mobile).
+  function dockButtons(doc, win) {
+    var room = doc.getElementById("cockpit-control-room");
+    var screen = doc.getElementById("screen-home");
+    if (!room || !screen) return 0;
+    var buttons = room.querySelector(".cockpit-panel-buttons");
+    if (!buttons) return 0;
+    var desktop = !win || !win.innerWidth || win.innerWidth >= 768;
+    var bars = 0;
+    if (desktop) {
+      [".filter-bar", ".input-bar"].forEach(function (sel) {
+        var bar = screen.querySelector(sel);
+        if (!bar) return;
+        var shown = !win || !win.getComputedStyle ||
+          win.getComputedStyle(bar).display !== "none";
+        if (shown) bars += bar.offsetHeight || 0;
+      });
+    }
+    if (bars > 0) {
+      buttons.style.bottom = 14 + bars + "px";
+      buttons.setAttribute("data-chatbar-clear", "true");
+      buttons.setAttribute("data-chatbar-px", String(bars));
+    } else {
+      buttons.style.bottom = "";
+      buttons.removeAttribute("data-chatbar-clear");
+      buttons.removeAttribute("data-chatbar-px");
+    }
+    return bars;
+  }
+  function watchChatBars(doc, win) {
+    var screen = doc.getElementById("screen-home");
+    if (!screen || screen.getAttribute("data-chatbar-watch")) return;
+    screen.setAttribute("data-chatbar-watch", "1");
+    var dock = function () { dockButtons(doc, win); };
+    dock();
+    if (win && win.addEventListener) win.addEventListener("resize", dock);
+    if (typeof ResizeObserver !== "undefined") {
+      var ro = new ResizeObserver(dock);
+      [".filter-bar", ".input-bar"].forEach(function (sel) {
+        var bar = screen.querySelector(sel);
+        if (bar) ro.observe(bar);
+      });
+    }
+    if (typeof MutationObserver !== "undefined") {
+      new MutationObserver(dock).observe(screen,
+        { attributes: true, attributeFilter: ["class"] });
+    }
+  }
   function mount(doc, cfg) {
     if (!validNav(cfg)) return null;
     var room = doc.getElementById(cfg.target_id);
@@ -75,6 +127,7 @@
       buttons.setAttribute("data-floating-nav", "bottom");
       buttons.setAttribute("data-bottom-buttons", "6-visible");
     }
+    if (typeof window !== "undefined") watchChatBars(doc, window);
     return room;
   }
   function boot() {
@@ -88,7 +141,7 @@
       .catch(function (e) { if (window.CockpitMountGuard) window.CockpitMountGuard.report("fullscreen_nav", false, e && e.message); });
   }
   if (typeof module !== "undefined" && module.exports) {
-    module.exports = { validNav: validNav, mount: mount };
+    module.exports = { validNav: validNav, mount: mount, dockButtons: dockButtons };
   } else if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", boot);
   } else boot();

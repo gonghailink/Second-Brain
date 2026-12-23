@@ -5567,3 +5567,12 @@ body.cockpit-fullscreen-nav #main-panel{border-left:0;border-right:0}
 .cockpit-hologram-canvas{display:block;background:transparent!important;max-width:100%}
 .cockpit-hologram-motion{position:absolute;right:10px;bottom:10px;z-index:2;border-radius:999px;background:rgba(5,10,24,.42);backdrop-filter:blur(10px) saturate(1.4);-webkit-backdrop-filter:blur(10px) saturate(1.4)}
 #cockpit-hologram-brain .cockpit-body-starmap{background:transparent}
+
+/* Desktop chat bars never cover the six buttons: filter+input
+   bars sit in flow below the 100dvh room (~110px), so while
+   they show (conversation state, not home-visible) the button
+   row anchors above them; JS refines to the measured height
+   (textarea growth). Home state keeps the 14px anchor. */
+@media (min-width:768px){
+#screen-home:not(.home-visible) #cockpit-control-room[data-first-screen="true"]>.cockpit-panel-buttons,#screen-home:not(.home-visible) #cockpit-control-room[data-fullscreen-nav]>.cockpit-panel-buttons{bottom:calc(124px + env(safe-area-inset-bottom))}
+}

@@ -310,3 +310,30 @@ describe("capacity dominant tiers combined share of pool (price=null, not deploy
     expect(empty.price).toBeNull();
   });
 });
+
+describe("capacity dominant combined vs outside tiers (price=null, not deployed)", () => {
+  it("tied combined vs outside-only rest; solo equals rest; empty null", () => {
+    const tie = meterCapacityPool({ repos: [
+      { tier: "free", usedBytes: 8 * MiB }, { tier: "expanded", usedBytes: 8 * MiB },
+      { tier: "admin", usedBytes: 4 * MiB },
+    ], opsUsedToday: 0 }) as any;
+    expect(tie.outside_dominant_tiers).toEqual(["admin"]);
+    expect(tie.outside_dominant_used_bytes).toBe(4 * MiB);
+    expect(tie.outside_dominant_share_of_used).toBeCloseTo(0.2, 12);
+    expect(tie.outside_dominant_share_of_pool).toBeCloseTo(4 * MiB / 100_000_000, 12);
+    expect(tie.dominant_tiers_combined_margin_vs_outside_bytes).toBe(12 * MiB);
+    expect(tie.dominant_tiers_combined_margin_vs_outside_share_of_used).toBeCloseTo(0.6, 12);
+    expect(tie.dominant_tiers_combined_exceeds_outside).toBe(true);
+    const solo = meterCapacityPool({ repos: [
+      { tier: "free", usedBytes: MiB }, { tier: "expanded", usedBytes: 8 * MiB },
+      { tier: "admin", usedBytes: 3 * MiB },
+    ], opsUsedToday: 0 }) as any;
+    expect(solo.outside_dominant_tiers).toEqual(["free", "admin"]);
+    expect(solo.outside_dominant_used_bytes).toBe(solo.non_dominant_used_bytes);
+    const empty = meterCapacityPool({ repos: [], opsUsedToday: 0 }) as any;
+    expect(empty.outside_dominant_tiers).toEqual([]);
+    expect(empty.outside_dominant_used_bytes).toBeNull();
+    expect(empty.dominant_tiers_combined_exceeds_outside).toBeNull();
+    expect(empty.price).toBeNull();
+  });
+});

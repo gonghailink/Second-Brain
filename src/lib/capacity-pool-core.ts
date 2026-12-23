@@ -293,6 +293,33 @@ export function meterCapacityPool(input: {
       used === 0 ? null : sortedUsed[0] * dominantTiers.length / used,
     dominant_margin_vs_rest_share_of_used:
       used === 0 ? null : (sortedUsed[0] - (used - sortedUsed[0])) / used,
+    // Combined tied weight still had no true opponent: the rest
+    // above mixes the tied peer in, so combined vs outside-only
+    // tiers was invisible (16MiB combined vs 4MiB outside read
+    // as "not over rest 12MiB"). Outside = tiers not dominant;
+    // solo outside equals the rest. Empty []/nulls.
+    outside_dominant_tiers: used === 0 ? []
+      : tierOrder.filter((k) => !dominantTiers.includes(k)),
+    outside_dominant_used_bytes:
+      used === 0 ? null : used - sortedUsed[0] * dominantTiers.length,
+    outside_dominant_share_of_used:
+      used === 0 ? null
+        : (used - sortedUsed[0] * dominantTiers.length) / used,
+    outside_dominant_share_of_pool:
+      used === 0 ? null
+        : (used - sortedUsed[0] * dominantTiers.length) / POOL_FREE_BYTES,
+    dominant_tiers_combined_margin_vs_outside_bytes:
+      used === 0 ? null
+        : sortedUsed[0] * dominantTiers.length -
+          (used - sortedUsed[0] * dominantTiers.length),
+    dominant_tiers_combined_margin_vs_outside_share_of_used:
+      used === 0 ? null
+        : (sortedUsed[0] * dominantTiers.length -
+            (used - sortedUsed[0] * dominantTiers.length)) / used,
+    dominant_tiers_combined_exceeds_outside:
+      used === 0 ? null
+        : sortedUsed[0] * dominantTiers.length >
+          used - sortedUsed[0] * dominantTiers.length,
     // Rest names + combined share still hid each rest tier's own
     // weight (1MiB free vs 3MiB admin rendered identical): per-tier
     // breakdown in tier order, tied peer included. Empty []. 

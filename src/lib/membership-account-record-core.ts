@@ -102,6 +102,15 @@ const exactInputKeys = (input: unknown, declared: string[]) =>
   typeof input === "object" && input !== null &&
   !Array.isArray(input) &&
   Object.keys(input).every((k) => declared.includes(k));
+// Account identity shape, one gate for append/verify/query:
+// auto-tier user ids are strict, but this ledger accepted any
+// non-empty string — a padded/control/oversized id opened a
+// fragment chain beside the real account (" u1" vs "u1"),
+// invisible to the owner's query and audit. Same alphabet as
+// the repo user id, bounded at 64; malformed fails closed as
+// unknown_account at every entry, stored rows included.
+const isAccountId = (v: unknown): v is string =>
+  typeof v === "string" && /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/.test(v);
 const rank = (t: PackageFourTierName) => TIERS.indexOf(t);
 const currentTier = (events: AccountRecordEvent[]): PackageFourTierName => {
   let tier: PackageFourTierName = "free";
@@ -203,7 +212,7 @@ export function appendAccountRecord(
   if (!exactInputKeys(input, ["accountId", "kind", "at", "tier",
       "detailZh", "orderRef", "expiresAt"]))
     return { ok: false as const, reason: "unexpected_input_keys" };
-  if (typeof input.accountId !== "string" || !input.accountId)
+  if (!isAccountId(input.accountId))
     return { ok: false as const, reason: "unknown_account" };
   if (typeof input.kind !== "string" || !(KINDS as string[]).includes(input.kind))
     return { ok: false as const, reason: "unknown_kind" };
@@ -259,7 +268,7 @@ export function verifyAccountLedger(
   ledger: AccountRecordEvent[],
   accountId: unknown,
 ) {
-  if (typeof accountId !== "string" || !accountId)
+  if (!isAccountId(accountId))
     return { ok: false as const, reason: "unknown_account", at_seq: 0 };
   // A non-array ledger or a non-object stored row is a broken
   // shape, refused fail-closed instead of throwing on access.
@@ -324,7 +333,7 @@ export function queryAccountRecord(
   if (!exactInputKeys(input, ["accountId", "viewerId",
       "viewerIsAdmin", "now", "reminderDays", "graceDays", "quotas"]))
     return { ok: false as const, reason: "unexpected_input_keys" };
-  if (typeof input.accountId !== "string" || !input.accountId)
+  if (!isAccountId(input.accountId))
     return { ok: false as const, reason: "unknown_account" };
   const isOwner = input.viewerId === input.accountId;
   const isAdmin = input.viewerIsAdmin === true;

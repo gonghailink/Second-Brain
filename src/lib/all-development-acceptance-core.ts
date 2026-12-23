@@ -334,6 +334,15 @@ function allocationBucketsDirectOnly() {
           ? statusReciprocalKeys
           : statusNoDeferredKeys,
     ),
+    // The two statuses themselves need backend Chinese labels + a
+    // summary line: frontend hardcoded 状态互为倒数/状态无递延 strings
+    // can drift from counts/shares with no agreement proof.
+    status_reciprocal_zh: STATUS_ZH.reciprocal,
+    status_no_deferred_zh: STATUS_ZH.no_deferred,
+    summary_zh:
+      books.length > 0
+        ? `递延状态${STATUS_ZH.reciprocal}${statusReciprocalKeys.length}账（占${Math.round((statusReciprocalKeys.length / books.length) * 100)}%）· ${STATUS_ZH.no_deferred}${statusNoDeferredKeys.length}账（占${Math.round((statusNoDeferredKeys.length / books.length) * 100)}%）`
+        : "递延状态无账",
     agrees_with_counts:
       statusReciprocalKeys.length === books.filter((b: any) => b.deferred_reserved_units > 0).length &&
       statusNoDeferredKeys.length === books.filter((b: any) => b.deferred_reserved_units === 0).length &&

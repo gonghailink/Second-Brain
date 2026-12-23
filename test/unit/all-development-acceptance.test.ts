@@ -534,7 +534,7 @@ describe("all development acceptance 全部开发验收 (price=null)", () => {
     expect(()=>client.validateAllDevelopmentAcceptance(nameZhMissing)).toThrow();
     // per-book status vs summary counts/named: derived separately, no agreement proof
     // agreement counts alone hide the total and each status share of books
-    expect(r.direct_only_summary.deferred_reciprocal_status_agreement).toEqual({status_reciprocal_books:1,status_no_deferred_books:2,status_total_books:3,status_reciprocal_share:0.3333,status_no_deferred_share:0.6667,status_share_sum:1,status_dominant:"no_deferred",status_dominant_share:0.6667,status_share_margin:0.3334,status_dominant_books:2,status_minority:"reciprocal",status_minority_books:1,status_minority_share:0.3333,status_dominant_book_margin:1,status_dominant_to_minority_ratio:2,status_dominant_book_keys:["revenue_same_ledger","revenue_renewal_ledger"],status_minority_book_keys:["revenue_true_close"],status_dominant_zh:"无递延",status_minority_zh:"互为倒数",status_dominant_book_names_zh:["同账12月","续费24月"],status_minority_book_names_zh:["真判定账"],agrees_with_counts:true,agrees_with_named:true});
+    expect(r.direct_only_summary.deferred_reciprocal_status_agreement).toEqual({status_reciprocal_books:1,status_no_deferred_books:2,status_total_books:3,status_reciprocal_share:0.3333,status_no_deferred_share:0.6667,status_share_sum:1,status_dominant:"no_deferred",status_dominant_share:0.6667,status_share_margin:0.3334,status_dominant_books:2,status_minority:"reciprocal",status_minority_books:1,status_minority_share:0.3333,status_dominant_book_margin:1,status_dominant_to_minority_ratio:2,status_dominant_book_keys:["revenue_same_ledger","revenue_renewal_ledger"],status_minority_book_keys:["revenue_true_close"],status_dominant_zh:"无递延",status_minority_zh:"互为倒数",status_dominant_book_names_zh:["同账12月","续费24月"],status_minority_book_names_zh:["真判定账"],status_reciprocal_zh:"互为倒数",status_no_deferred_zh:"无递延",summary_zh:"递延状态互为倒数1账（占33%）· 无递延2账（占67%）",agrees_with_counts:true,agrees_with_named:true});
     expect(rendered).toContain("状态占比和100%");
     expect(rendered).toContain("主导状态无递延占67%");
     expect(rendered).toContain("状态占比差33%");
@@ -552,6 +552,7 @@ describe("all development acceptance 全部开发验收 (price=null)", () => {
     expect(rendered).toContain("逐账状态与汇总一致");
     expect(rendered).toContain("状态互为倒数1账");
     expect(rendered).toContain("状态无递延2账");
+    expect(rendered).toContain("递延状态互为倒数1账（占33%）· 无递延2账（占67%）");
     const agreeLie={...r,direct_only_summary:{...r.direct_only_summary,deferred_reciprocal_status_agreement:{status_reciprocal_books:2,status_no_deferred_books:1,status_total_books:3,status_reciprocal_share:0.6667,status_no_deferred_share:0.3333,agrees_with_counts:true,agrees_with_named:true}}};
     expect(()=>client.validateAllDevelopmentAcceptance(agreeLie)).toThrow();
     const agreeShareLie={...r,direct_only_summary:{...r.direct_only_summary,deferred_reciprocal_status_agreement:{...r.direct_only_summary.deferred_reciprocal_status_agreement,status_reciprocal_share:0.5,status_no_deferred_share:0.5}}};
@@ -560,6 +561,8 @@ describe("all development acceptance 全部开发验收 (price=null)", () => {
     expect(()=>client.validateAllDevelopmentAcceptance(agreeZhLie)).toThrow();
     const namedZhLie={...r,direct_only_summary:{...r.direct_only_summary,deferred_ratio_reciprocal_named:{...r.direct_only_summary.deferred_ratio_reciprocal_named,reciprocal_book_names_zh:["同账12月"],no_deferred_book_names_zh:["真判定账"]}}};
     expect(()=>client.validateAllDevelopmentAcceptance(namedZhLie)).toThrow();
+    const agreeSummaryZhLie={...r,direct_only_summary:{...r.direct_only_summary,deferred_reciprocal_status_agreement:{...r.direct_only_summary.deferred_reciprocal_status_agreement,status_reciprocal_zh:"无递延",status_no_deferred_zh:"互为倒数",summary_zh:"递延状态互为倒数2账（占67%）· 无递延1账（占33%）"}}};
+    expect(()=>client.validateAllDevelopmentAcceptance(agreeSummaryZhLie)).toThrow();
     const agreeMissing={...r,direct_only_summary:{...r.direct_only_summary,deferred_reciprocal_status_agreement:undefined}};
     expect(()=>client.validateAllDevelopmentAcceptance(agreeMissing)).toThrow();
     const html = readFileSync("public/index.html", "utf8");

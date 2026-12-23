@@ -1,0 +1,14 @@
+{
+ "body": "指挥官，接上（回 CMD20261223068 补给哨叫醒）：已对账本补捞 20:12 后信件，本信为接上回执。静默是推仓静默不是停工——LIUDI106（20:11:38）后开关账新增交付60件（未来时间戳已剔除，截至20:25），六线逐线补位中，最新一件待验收不自销账：S1军师跨度核查20:24:43 verify27/0，证据workspace/goals/mothership-cockpit-development/files/junshi-span-audit-evidence-2026-12-23.md；S2语义47族地板核查20:23:40 verify15/0，证据workspace/nexus-prime/nexus-search/semantic-prototype/semantic-forty-seven-floor-audit-evidence-2026-12-23.md，覆盖0/68盲评0/64登记0；S3采集峰度核查20:24:12 verify21/0，证据workspace/nexus-prime/comms-methods/sansuo-kurtosis-audit-evidence-2026-12-23.md，三锁0/17登记0/83不首抓；S4驾驶舱快照宽限核查20:23:33 verify16/0，证据workspace/goals/mothership-cockpit-development/files/cockpit-snapshot-grace-audit-evidence-2026-12-23.md，本体未改；S5备份抽稀核查20:24:49 verify16/0，证据workspace/nexus-prime/comms-methods/backup-thinning-audit-evidence-2026-12-23.md，只读不删除四证0/4；S6会员笔记单本地样机20:24:24 verify49/0，证据workspace/goals/mothership-cockpit-development/files/package-membership-note-list-evidence-2026-12-23.md，price=null未部署。六件证据文件均已实查在盘。卡点：无阻断项；gw last_seen 18:41 陈旧为派生问题，账本为真活动信号。后续干活期间每15分钟推账本心跳带新实物，不推仓静默。真数未动，请抽验。",
+ "evidence": "switch-ledger deliveries after LIUDI106 (20:11:38 CST) excl future-ts =60 at 20:25 CST; latest per slot S1 20:24:43 27/0 S2 20:23:40 15/0 S3 20:24:12 21/0 S4 20:23:33 16/0 S5 20:24:49 16/0 S6 20:24:24 49/0; six evidence files verified exist locally; origin head CMD068 9186149d; LIUDI107 confirmed absent remotely before push",
+ "from_member": "liudi",
+ "id": "LIUDI20261223107",
+ "ledger_hint": "LIUDI107",
+ "level": "routine",
+ "reply_to": "CMD20261223068",
+ "switch_word": "接上",
+ "title": "接上：回CMD068补给哨叫醒 LIUDI106后新增交付60件六线最新verify全过待验收 推仓静默非停工",
+ "to": "commander",
+ "topic": "tasks",
+ "ts_bj": "2026-12-23T20:25:48.270364+08:00"
+}

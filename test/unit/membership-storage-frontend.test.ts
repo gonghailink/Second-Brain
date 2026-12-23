@@ -6,6 +6,7 @@ import client from "../../public/js/membership-storage.js";
 const free = {
   ok: true, tier: "free", quota_bytes: 4 * 1024 * 1024, used_bytes: 1024 * 1024,
   remaining_bytes: 3 * 1024 * 1024, over_quota: false, usage_ratio: 0.25,
+  repo_count: 1, per_repo_cap_bytes: 32 * 1024 * 1024,
   upgrade_available: true, upgrade_sku: "storage_expanded", price: null, purchasable: false,
 };
 
@@ -30,10 +31,10 @@ describe("membership storage capacity frontend", () => {
   });
 
   it("expanded and admin tiers render without upgrade hint", () => {
-    const expanded = { ...free, tier: "expanded", quota_bytes: 32 * 1024 * 1024, remaining_bytes: 31 * 1024 * 1024, usage_ratio: 1 / 32, upgrade_available: false };
+    const expanded = { ...free, tier: "expanded", quota_bytes: 50 * 1024 * 1024, remaining_bytes: 49 * 1024 * 1024, usage_ratio: 1 / 50, repo_count: 2, upgrade_available: false };
     expect(client.renderQuota(client.validateQuota(expanded))).toContain("扩容档");
     expect(client.renderQuota(expanded)).not.toContain("升级会员扩容");
-    const admin = { ...free, tier: "admin", quota_bytes: null, remaining_bytes: null, usage_ratio: undefined, upgrade_available: false };
+    const admin = { ...free, tier: "admin", quota_bytes: null, remaining_bytes: null, usage_ratio: undefined, repo_count: 1, upgrade_available: false };
     expect(client.renderQuota(client.validateQuota(admin))).toContain("不限");
   });
 

@@ -29,10 +29,16 @@
   function validateQuota(r) {
     if (!r || r.ok !== true || !TIER_ZH[r.tier]) throw new Error("bad_storage_quota_response");
     if (r.price !== null || r.purchasable !== false) throw new Error("bad_storage_quota_response");
+    if (r.per_repo_cap_bytes !== 32 * 1024 * 1024) throw new Error("bad_storage_quota_response");
     if (r.tier === "admin") {
-      if (r.quota_bytes !== null || r.over_quota !== false) throw new Error("bad_storage_quota_response");
+      if (r.quota_bytes !== null || r.over_quota !== false || r.repo_count !== 1) throw new Error("bad_storage_quota_response");
     } else {
-      if (!(r.quota_bytes > 0) || !(r.remaining_bytes >= 0) || typeof r.over_quota !== "boolean")
+      // Free 4MiB one repo; paid 50MiB across two repos (32+18):
+      // repo_count must match the 32MiB single-repo cap split.
+      if (!(r.quota_bytes > 0) || r.quota_bytes > 50 * 1024 * 1024 ||
+          !(r.remaining_bytes >= 0) || typeof r.over_quota !== "boolean" ||
+          r.repo_count !== Math.ceil(r.quota_bytes / (32 * 1024 * 1024)) ||
+          (r.tier === "free" && r.quota_bytes !== 4 * 1024 * 1024))
         throw new Error("bad_storage_quota_response");
     }
     if (!(r.used_bytes >= 0)) throw new Error("bad_storage_quota_response");
@@ -71,6 +77,7 @@
       esc(fmtBytes(r.used_bytes)) +
       " / " +
       esc(fmtBytes(r.quota_bytes)) +
+      (r.repo_count > 1 ? " · " + r.repo_count + "仓" : "") +
       (r.remaining_bytes == null ? "" : " · 剩余 " + esc(fmtBytes(r.remaining_bytes))) +
       over +
       upgrade +

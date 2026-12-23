@@ -17,6 +17,22 @@ export function repoNameForUser(userId: unknown): string | null {
 
 export type RepoTier = "free" | "expanded" | "admin";
 
+// CF Artifacts single-repo cap (officially verified 2026-12-23):
+// a paid 50MiB tier therefore spans two repos (32+18), never one
+// repo over the cap. Free stays one small repo.
+export const REPO_CAP_BYTES = 32 * 1024 * 1024;
+
+export function splitQuotaAcrossRepos(repo: string, quotaBytes: number) {
+  const repos: { repo: string; quota_bytes: number }[] = [];
+  let left = quotaBytes;
+  for (let i = 1; left > 0; i++) {
+    const part = Math.min(left, REPO_CAP_BYTES);
+    repos.push({ repo: i === 1 ? repo : `${repo}-${i}`, quota_bytes: part });
+    left -= part;
+  }
+  return repos;
+}
+
 export function planRepoProvision(input: {
   userId: unknown;
   tier: RepoTier;
@@ -41,6 +57,11 @@ export function planRepoProvision(input: {
     fork: "shallow",
     tier: input.tier,
     quota_bytes: quota,
+    repos: quota === null
+      ? [{ repo, quota_bytes: null }]
+      : splitQuotaAcrossRepos(repo, quota),
+    repo_count: quota === null ? 1 : splitQuotaAcrossRepos(repo, quota).length,
+    per_repo_cap_bytes: REPO_CAP_BYTES,
     upgrade_sku: "storage_expanded",
     upgrade_available: input.tier === "free",
     // Honest boundary: skeleton only, nothing created in production.

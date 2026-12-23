@@ -2,8 +2,8 @@
 // free capacity is ONE pool under our CF account — 100MB total,
 // <=1,000 repos, 1,000 ops/day, 32MB/repo (officially verified
 // 2026-12-23). Paid users do NOT get a separate CF pool; membership
-// only raises their logical per-repo quota (free 4MiB -> expanded
-// 32MiB), and paid revenue covers unified-pool overage. Metering
+// only raises their logical quota (free 4MiB one repo -> paid
+// 50MiB across two repos 32+18, each repo still capped 32MiB), and paid revenue covers unified-pool overage. Metering
 // here is plan-only/read-only: it admits or queues new free repos
 // against pool headroom, never burns paid capacity pre-revenue.
 export const POOL_FREE_BYTES = 100 * 1000 * 1000;

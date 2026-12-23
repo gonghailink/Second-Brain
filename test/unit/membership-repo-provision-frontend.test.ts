@@ -6,7 +6,9 @@ import client from "../../public/js/membership-repo-provision.js";
 const free = {
   ok: true, action: "create_free_repo", namespace: "customers", repo: "user-usr-m1",
   template: "templates/user-brain-template", fork: "shallow", tier: "free",
-  quota_bytes: 4 * 1024 * 1024, upgrade_sku: "storage_expanded", upgrade_available: true,
+  quota_bytes: 4 * 1024 * 1024, repos: [{ repo: "user-usr-m1", quota_bytes: 4 * 1024 * 1024 }],
+  repo_count: 1, per_repo_cap_bytes: 32 * 1024 * 1024,
+  upgrade_sku: "storage_expanded", upgrade_available: true,
   real_repo_created: false, state: "pending_creation", awaiting_helmsman_nod: true,
   price: null, purchasable: false,
 };
@@ -33,12 +35,12 @@ describe("membership auto repo provision frontend", () => {
   });
 
   it("expanded provisioned and admin render without upgrade hint", () => {
-    const expanded = { ...free, action: "already_provisioned", tier: "expanded", quota_bytes: 32 * 1024 * 1024, upgrade_available: false, state: "provisioned", awaiting_helmsman_nod: false };
+    const expanded = { ...free, action: "already_provisioned", tier: "expanded", quota_bytes: 50 * 1024 * 1024, repos: [{ repo: "user-usr-m1", quota_bytes: 32 * 1024 * 1024 }, { repo: "user-usr-m1-2", quota_bytes: 18 * 1024 * 1024 }], repo_count: 2, upgrade_available: false, state: "provisioned", awaiting_helmsman_nod: false };
     const html = client.renderProvision(client.validateProvision(expanded));
-    expect(html).toContain("扩容档 · 32 MB");
+    expect(html).toContain("扩容档 · 50 MB · 2仓");
     expect(html).toContain("已开通");
     expect(html).not.toContain("升级会员自动扩容");
-    const admin = { ...expanded, tier: "admin", quota_bytes: null };
+    const admin = { ...expanded, tier: "admin", quota_bytes: null, repos: [{ repo: "user-usr-m1", quota_bytes: null }], repo_count: 1 };
     expect(client.renderProvision(client.validateProvision(admin))).toContain("管理员 · 不限");
   });
 

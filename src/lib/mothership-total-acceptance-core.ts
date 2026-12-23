@@ -424,6 +424,15 @@ export function evaluateMothershipTotalAcceptance(
         (same.derived_allocation as any).shares_are_candidate_not_final === true &&
         (renewal.derived_allocation as any).shares_are_candidate_not_final === true,
     },
+    // Cap headroom per book, derived from both books (grand
+    // face exposes it; total face previously hid the margin).
+    owner_cap_headroom_summary: (() => {
+      const head = (a: any) => a.owner_share_max - a.owner_share_of_platform_net;
+      const util = (a: any) => a.owner_share_max > 0 ? a.owner_share_of_platform_net / a.owner_share_max : null;
+      const sh = head(same.derived_allocation), rh = head(renewal.derived_allocation);
+      const su = util(same.derived_allocation), ru = util(renewal.derived_allocation);
+      return { same_ledger_headroom: sh, renewal_headroom: rh, same_ledger_cap_utilization: su, renewal_cap_utilization: ru, books_agree: sh === rh && su === ru, shares_are_candidate_not_final: (same.derived_allocation as any).shares_are_candidate_not_final === true && (renewal.derived_allocation as any).shares_are_candidate_not_final === true };
+    })(),
     shares_are_candidate_not_final:
       (same.derived_allocation as any).shares_are_candidate_not_final === true &&
       (renewal.derived_allocation as any).shares_are_candidate_not_final === true,

@@ -16,12 +16,22 @@ function parseTags(raw: string): string[] {
   try { const t = JSON.parse(raw); return Array.isArray(t) ? t.map((x) => String(x).trim()).filter(Boolean).slice(0, 12) : []; }
   catch { return []; }
 }
-function snippet(content: string, q: string): string {
+function snippet(content: string, tokens: string[]): string {
   const flat = (content || "").replace(/\s+/g, " ").trim();
-  const i = flat.toLowerCase().indexOf(q.toLowerCase());
+  const low = flat.toLowerCase();
+  let i = -1, len = 0;
+  for (const t of tokens) { const j = low.indexOf(t); if (j >= 0 && (i < 0 || j < i)) { i = j; len = t.length; } }
   if (i < 0) return flat.slice(0, 120);
   const start = Math.max(0, i - 40);
-  return (start > 0 ? "…" : "") + flat.slice(start, i + q.length + 80);
+  return (start > 0 ? "…" : "") + flat.slice(start, i + len + 80);
+}
+// Multi-token AND: every token must hit title/tag/body somewhere,
+// so "八维 方法" finds entries carrying both, not either.
+export function searchTokens(q: string): string[] {
+  return [...new Set(q.toLowerCase().split(/\s+/).filter(Boolean))].slice(0, 8);
+}
+function likePattern(token: string): string {
+  return "%" + token.replace(/[\\%_]/g, (c) => "\\" + c) + "%";
 }
 export async function planKnowledgeSearch(
   db: Db, session: { userId: string; role: string },
@@ -38,32 +48,44 @@ export async function planKnowledgeSearch(
     state: "empty_query" as const, result_count: 0, results: [],
     hint_en: "Type to search your knowledge brain",
   };
+  const tokens = searchTokens(q);
+  // SQL prefilter over ALL own entries (not just recent 400):
+  // each token must LIKE-hit content or tags; JS re-checks exact
+  // token semantics + ranks. LIKE wildcards in user input escaped.
+  const where = tokens.map(() =>
+    "(LOWER(e.content) LIKE ? ESCAPE '\\' OR LOWER(e.tags) LIKE ? ESCAPE '\\')").join(" AND ");
+  const binds: unknown[] = [session.userId, nowMs];
+  for (const t of tokens) { const pat = likePattern(t); binds.push(pat, pat); }
   const rows = (await db.prepare(
     `SELECT e.id,e.content,e.tags,e.created_at FROM entries e
      JOIN memberships m ON m.workspace_id=e.workspace_id
-     WHERE m.user_id=? AND (e.valid_until IS NULL OR e.valid_until>?)
-     ORDER BY e.created_at DESC LIMIT ${SCAN_CAP}`).bind(session.userId, nowMs)
+     WHERE m.user_id=? AND (e.valid_until IS NULL OR e.valid_until>?) AND ${where}
+     ORDER BY e.created_at DESC LIMIT ${SCAN_CAP}`).bind(...binds)
     .all<{ id: string; content: string; tags: string; created_at: number }>()).results ?? [];
-  const ql = q.toLowerCase();
   const scored = rows.flatMap((e) => {
     const title = titleLine(e.content);
     const tags = parseTags(e.tags);
-    const inTitle = title.toLowerCase().includes(ql);
-    const inTags = tags.some((t) => t.toLowerCase().includes(ql));
-    const inBody = (e.content || "").toLowerCase().includes(ql);
-    if (!inTitle && !inTags && !inBody) return [];
-    const score = (inTitle ? 100 : 0) + (inTags ? 40 : 0) + (inBody ? 10 : 0);
+    const titleLow = title.toLowerCase(), bodyLow = (e.content || "").toLowerCase();
+    const tagsLow = tags.map((t) => t.toLowerCase());
+    let score = 0, best = "body";
+    for (const t of tokens) {
+      const inTitle = titleLow.includes(t);
+      const inTags = tagsLow.some((x) => x.includes(t));
+      const inBody = bodyLow.includes(t);
+      if (!inTitle && !inTags && !inBody) return [];
+      score += (inTitle ? 100 : 0) + (inTags ? 40 : 0) + (inBody ? 10 : 0);
+      if (inTitle) best = "title"; else if (inTags && best !== "title") best = "tag";
+    }
     return [{
-      entry_id: e.id, title, tags, score,
-      match: inTitle ? "title" : inTags ? "tag" : "body",
-      snippet: snippet(e.content, q), created_at: e.created_at,
+      entry_id: e.id, title, tags, score, match: best,
+      snippet: snippet(e.content, tokens), created_at: e.created_at,
       open: { entry_id: e.id, title, action: "open_knowledge_entry" as const },
     }];
   }).sort((a, b) => b.score - a.score || b.created_at - a.created_at);
   const results = scored.slice(0, cap);
   return {
     ok: true as const, price: null, purchasable: false, query: q,
-    state: results.length ? "hits" as const : "no_hits" as const,
+    state: results.length ? "hits" as const : "no_hits" as const, tokens,
     result_count: results.length, total_matched: scored.length,
     scanned: rows.length, results,
     hint_en: results.length ? "" : "No knowledge matched — try another word",

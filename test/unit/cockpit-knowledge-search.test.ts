@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { planKnowledgeSearch } from "../../src/lib/cockpit-knowledge-search-core";
+import { planKnowledgeSearch, searchTokens } from "../../src/lib/cockpit-knowledge-search-core";
 
 const NOW = Date.UTC(2026, 11, 23, 12);
 function fakeDb(rows: any[]) {
@@ -33,11 +33,25 @@ describe("knowledge search pill", () => {
     const capped: any = await planKnowledgeSearch(fakeDb(rows), session, "八维", 2, NOW);
     expect(capped.result_count).toBe(2); expect(capped.total_matched).toBe(3);
   });
+  it("multi-token AND + SQL prefilter binds escaped LIKE over all own entries", async () => {
+    expect(searchTokens("八维  方法 八维")).toEqual(["八维", "方法"]);
+    let sql = "", binds: unknown[] = [];
+    const db = { prepare: (q: string) => { sql = q; return { bind: (...a: unknown[]) => { binds = a; return { all: async () => ({ results: rows }) }; } }; } } as never;
+    const r: any = await planKnowledgeSearch(db, session, "八维 方法", undefined, NOW);
+    expect(r.tokens).toEqual(["八维", "方法"]);
+    expect(r.results.map((x: any) => x.entry_id)).toEqual(["e1"]);
+    expect(sql).toContain("LIKE ? ESCAPE");
+    expect(sql).toContain("memberships");
+    expect(binds).toContain("%八维%"); expect(binds).toContain("%方法%");
+    const wild: any = await planKnowledgeSearch(fakeDb(rows), session, "%_", undefined, NOW);
+    expect(wild.state).toBe("no_hits");
+  });
   it("client pill debounces real call and renders results, batch10+whitelist wired", () => {
     const client = readFileSync("public/js/cockpit-reference-align.js", "utf8");
     expect(client).toContain('cockpitCall("cockpit_knowledge_search"');
     expect(client).toContain("knowledge-star-open");
     expect(client).toContain("250");
+    expect(client).toContain('"Enter"'); expect(client).toContain('"Escape"');
     const batch10 = readFileSync("src/lib/cockpit-ui-backends-batch10.ts", "utf8");
     expect(batch10).toContain("cockpit_knowledge_search:");
     const api = readFileSync("src/lib/cockpit-ui-api-core.ts", "utf8");

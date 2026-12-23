@@ -206,9 +206,21 @@
         predictive.appendChild(row);
       });
     }
+    input.setAttribute("aria-expanded", "false");
+    input.addEventListener("keydown", function (ev) {
+      if (ev.key === "Escape") {
+        input.value = ""; predictive.style.display = "none";
+        input.setAttribute("aria-expanded", "false"); return;
+      }
+      if (ev.key === "Enter") {
+        var first = predictive.querySelector("button");
+        if (first) { ev.preventDefault(); first.click(); }
+      }
+    });
     input.addEventListener("input", function () {
       var q = input.value.trim();
       predictive.style.display = q ? "block" : "none";
+      input.setAttribute("aria-expanded", q ? "true" : "false");
       room.dispatchEvent(new CustomEvent("cockpit-knowledge-search", { detail: { query: q } }));
       if (!q) return;
       var seq = ++searchSeq;

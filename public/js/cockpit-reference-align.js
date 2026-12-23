@@ -19,6 +19,14 @@
     if (!r.constellation || r.constellation.edges_into_brain !== true) return false;
     if (!(r.constellation.left.nodes >= 10) || !(r.constellation.right.nodes >= 10)) return false;
     if (r.constellation.left.color === r.constellation.right.color) return false;
+    // Wings colorful in themselves, curved gradient edges
+    // with pulses into the brain — monochrome spokes reject.
+    if (r.constellation.edge_style !== "curved_gradient") return false;
+    if (r.constellation.pulses_into_brain !== true) return false;
+    if (r.constellation.monochrome_wings !== false) return false;
+    var lp = r.constellation.left.palette, rp = r.constellation.right.palette;
+    if (!Array.isArray(lp) || lp.length < 3 || new Set(lp).size !== lp.length) return false;
+    if (!Array.isArray(rp) || rp.length < 3 || new Set(rp).size !== rp.length) return false;
     if (!Array.isArray(r.left_panels) || r.left_panels.length !== 2) return false;
     if (!Array.isArray(r.right_panels) || r.right_panels.length !== 2) return false;
     if (!r.background || r.background.monochrome !== false) return false;
@@ -36,9 +44,12 @@
     function rnd() { s = (s * 1103515245 + 12345) % 2147483648; return s / 2147483648; }
     for (var i = 0; i < count; i++) {
       var t = rnd();
+      // Concentrate beside the brain (visible between the
+      // glass panels and the center), fanning outward.
       out.push({
-        x: side === "left" ? 0.04 + t * 0.34 : 0.62 + t * 0.34,
-        y: 0.2 + rnd() * 0.62, r: 1 + rnd() * 2.6, tw: rnd() * 6.28,
+        x: side === "left" ? 0.1 + t * 0.3 : 0.6 + t * 0.3,
+        y: 0.22 + rnd() * 0.6, r: 1.2 + rnd() * 2.8, tw: rnd() * 6.28,
+        tint: i,
       });
     }
     return out;
@@ -54,6 +65,9 @@
     wrap.style.cssText = "position:absolute;inset:0;pointer-events:none;z-index:3";
     // Constellation wings canvas under the chrome.
     var canvas = doc.createElement("canvas");
+    canvas.setAttribute("data-constellation-wings",
+      cfg.constellation.left.nodes + ":" + cfg.constellation.right.nodes);
+    canvas.setAttribute("aria-hidden", "true");
     canvas.style.cssText = "position:absolute;inset:0;width:100%;height:100%";
     wrap.appendChild(canvas);
     // Top-center title + search pill (reference chrome).
@@ -242,23 +256,66 @@
       if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
       ctx.clearRect(0, 0, w, h);
       var cx = cfg.center_brain.x * w, cy = cfg.center_brain.y * h;
-      function wing(nodes, color, accent) {
-        nodes.forEach(function (n, i) {
-          var x = n.x * w, y = n.y * h;
-          ctx.strokeStyle = color; ctx.globalAlpha = 0.22;
-          ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(cx, cy); ctx.stroke();
-          var near = nodes[(i + 1) % nodes.length];
-          ctx.globalAlpha = 0.14;
-          ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(near.x * w, near.y * h); ctx.stroke();
-          var tw = cfg.motion_enabled ? 0.65 + 0.35 * Math.sin(now / 700 + n.tw) : 1;
-          ctx.globalAlpha = tw; ctx.fillStyle = accent && i % 4 === 0 ? accent : color;
-          ctx.shadowColor = color; ctx.shadowBlur = 8;
-          ctx.beginPath(); ctx.arc(x, y, n.r, 0, 6.29); ctx.fill();
+      // Colorful wings: curved gradient edges flowing into
+      // the brain, light pulses travelling inward along
+      // them, nearest-neighbour weave inside each wing.
+      ctx.globalCompositeOperation = "lighter";
+      function wing(nodes, palette) {
+        var pts = nodes.map(function (n) {
+          return { x: n.x * w, y: n.y * h, r: n.r, tw: n.tw,
+            tint: palette[n.tint % palette.length] };
+        });
+        pts.forEach(function (p, i) {
+          // Nearest-neighbour weave (not random chain).
+          var near = pts.map(function (q, j) {
+            return { q: q, d: (q.x - p.x) * (q.x - p.x) + (q.y - p.y) * (q.y - p.y), j: j };
+          }).filter(function (e) { return e.j !== i; })
+            .sort(function (a, b) { return a.d - b.d; })
+            .slice(0, cfg.constellation.neighbor_edges || 2);
+          near.forEach(function (e) {
+            var g = ctx.createLinearGradient(p.x, p.y, e.q.x, e.q.y);
+            g.addColorStop(0, p.tint); g.addColorStop(1, e.q.tint);
+            ctx.strokeStyle = g; ctx.globalAlpha = 0.16; ctx.lineWidth = 1;
+            ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(e.q.x, e.q.y); ctx.stroke();
+          });
+          // Curved gradient edge into the brain: control
+          // point pulled toward the center line so lines
+          // sweep in like the reference, not straight spokes.
+          var mx = (p.x + cx) / 2, my = (p.y + cy) / 2 + (p.y - cy) * 0.18;
+          var grad = ctx.createLinearGradient(p.x, p.y, cx, cy);
+          grad.addColorStop(0, p.tint);
+          grad.addColorStop(0.65, palette[(i + 2) % palette.length]);
+          grad.addColorStop(1, cfg.center_brain.glow);
+          var dist = Math.min(1, Math.abs(p.x - cx) / (w * 0.42));
+          ctx.strokeStyle = grad;
+          ctx.globalAlpha = 0.34 - dist * 0.16;
+          ctx.lineWidth = 1.4 - dist * 0.5;
+          ctx.beginPath(); ctx.moveTo(p.x, p.y);
+          ctx.quadraticCurveTo(mx, my, cx, cy); ctx.stroke();
+          // Pulse travelling into the brain along the curve.
+          if (cfg.motion_enabled && i % (cfg.constellation.pulse_every || 3) === 0) {
+            var t = ((now / 2600) + i * 0.173) % 1;
+            var u = 1 - t;
+            var px = u * u * p.x + 2 * u * t * mx + t * t * cx;
+            var py = u * u * p.y + 2 * u * t * my + t * t * cy;
+            ctx.globalAlpha = 0.25 + t * 0.75;
+            ctx.fillStyle = t > 0.8 ? "#fef9c3" : p.tint;
+            ctx.shadowColor = p.tint; ctx.shadowBlur = 10;
+            ctx.beginPath(); ctx.arc(px, py, 1.6 + t * 1.4, 0, 6.29); ctx.fill();
+            ctx.shadowBlur = 0;
+          }
+          var tw = cfg.motion_enabled ? 0.7 + 0.3 * Math.sin(now / 700 + p.tw) : 1;
+          ctx.globalAlpha = tw; ctx.fillStyle = p.tint;
+          ctx.shadowColor = p.tint; ctx.shadowBlur = 12;
+          ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.29); ctx.fill();
           ctx.shadowBlur = 0;
+          ctx.globalAlpha = tw * 0.5; ctx.fillStyle = "#ffffff";
+          ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 0.38, 0, 6.29); ctx.fill();
         });
       }
-      wing(left, cfg.constellation.left.color, null);
-      wing(right, cfg.constellation.right.color, cfg.constellation.right.accent);
+      wing(left, cfg.constellation.left.palette);
+      wing(right, cfg.constellation.right.palette);
+      ctx.globalCompositeOperation = "source-over";
       ctx.globalAlpha = 1;
       if (cfg.motion_enabled && !doc.hidden) raf = requestAnimationFrame(draw);
     }
@@ -293,9 +350,13 @@
       center_brain: { x: 0.5, y: 0.54, profile: "side", earth: false,
         glow: "#22d3ee", particle_model: "glow_brain_core" },
       constellation: {
-        left: { color: "#22d3ee", nodes: 46, anchor: "left_wing" },
-        right: { color: "#c084fc", accent: "#f472b6", nodes: 46, anchor: "right_wing" },
-        edges_into_brain: true, deterministic_seed: 20261223 },
+        left: { color: "#22d3ee", nodes: 46, anchor: "left_wing",
+          palette: ["#22d3ee", "#38bdf8", "#2dd4bf", "#818cf8", "#fbbf24"] },
+        right: { color: "#c084fc", accent: "#f472b6", nodes: 46, anchor: "right_wing",
+          palette: ["#c084fc", "#f472b6", "#e879f9", "#818cf8", "#fbbf24"] },
+        edges_into_brain: true, deterministic_seed: 20261223,
+        edge_style: "curved_gradient", pulses_into_brain: true,
+        pulse_every: 3, neighbor_edges: 2, monochrome_wings: false },
       left_panels: [
         panel("agent_metrics", "ACTIVE AI AGENT METRICS",
           ["Knowledge Nodes", "Knowledge Links", "New (24h)", "Data Sources"],
@@ -326,18 +387,34 @@
   }
   function load() {
     var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    fetch("/cockpit/api/call", {
-      method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ column: "membership-switch", method: "cockpit_reference_align",
-        args: ["luxury", true, !!reduced, window.innerWidth || 1440] }),
-    }).then(function (r) { return r.json(); })
-      .then(function (cfg) {
-        if (!mount(document, cfg))
-          mount(document, fallbackCfg(!!reduced, window.innerWidth || 1440));
+    var args = ["luxury", true, !!reduced, window.innerWidth || 1440];
+    // Shared cockpitCall unwraps the authed {result} face
+    // and passes the degraded top-level plan through.
+    // Raw fetch here left logged-in wings unmounted:
+    // mount() rejected the wrapped payload whole.
+    var call = typeof window.cockpitCall === "function"
+      ? window.cockpitCall("cockpit_reference_align", args)
+      : fetch("/cockpit/api/call", {
+          method: "POST", headers: { "content-type": "application/json" },
+          body: JSON.stringify({ column: "membership-switch",
+            method: "cockpit_reference_align", args: args }),
+        }).then(function (r) { return r.json(); })
+          .then(function (j) {
+            return j && typeof j === "object" && "result" in j ? j.result : j;
+          });
+    function mountFallback(why) {
+      var room = document.getElementById("cockpit-control-room");
+      if (room && room.querySelector("[data-cockpit-reference-align]")) return;
+      if (!mount(document, fallbackCfg(!!reduced, window.innerWidth || 1440)) &&
+          window.CockpitMountGuard)
+        window.CockpitMountGuard.report("reference_align", false, why || "mount_rejected");
+    }
+    call.then(function (cfg) {
+        var room = document.getElementById("cockpit-control-room");
+        var already = room && room.querySelector("[data-cockpit-reference-align]");
+        if (!already && !mount(document, cfg)) mountFallback("mount_rejected");
       })
-      .catch(function () {
-        mount(document, fallbackCfg(!!reduced, window.innerWidth || 1440));
-      });
+      .catch(function (e) { mountFallback(e && e.message); });
   }
   if (typeof window !== "undefined" && typeof document !== "undefined") {
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", load);

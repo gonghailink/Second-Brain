@@ -60,9 +60,21 @@ export function planCockpitReferenceAlign(opts: {
       glow: "#22d3ee", particle_model: "glow_brain_core",
     },
     constellation: {
-      left: { color: "#22d3ee", nodes: luxury ? 46 : 22, anchor: "left_wing" as const },
-      right: { color: "#c084fc", accent: "#f472b6", nodes: luxury ? 46 : 22, anchor: "right_wing" as const },
+      // Wings in-frame （左右星座翼入镜）: each wing is
+      // colorful in itself — cyan/blue/teal/gold left,
+      // purple/pink/magenta/gold right — never one flat
+      // color. Edges curve into the brain as gradients
+      // (node tint -> brain glow) with light pulses
+      // travelling inward; nearest-neighbour edges weave
+      // each wing. Straight monochrome spokes are a fail.
+      left: { color: "#22d3ee", nodes: luxury ? 46 : 22, anchor: "left_wing" as const,
+        palette: ["#22d3ee", "#38bdf8", "#2dd4bf", "#818cf8", "#fbbf24"] },
+      right: { color: "#c084fc", accent: "#f472b6", nodes: luxury ? 46 : 22, anchor: "right_wing" as const,
+        palette: ["#c084fc", "#f472b6", "#e879f9", "#818cf8", "#fbbf24"] },
       edges_into_brain: true, deterministic_seed: 20261223,
+      edge_style: "curved_gradient" as const,
+      pulses_into_brain: true, pulse_every: 3,
+      neighbor_edges: 2, monochrome_wings: false,
     },
     // Reference left in-screen panels (button columns inside
     // the face, anchored left; narrow screens stack below).

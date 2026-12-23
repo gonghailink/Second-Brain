@@ -40,6 +40,21 @@ describe("cockpit reference align （照电脑参考图对齐）", () => {
     expect(r.left_panels[1].metric_keys).toContain("mini_edges");
     expect(r.right_panels[1].rows_en).toContain("My Stores");
   });
+  it("wings colorful in-frame: palettes, curved gradient pulses into brain", () => {
+    const r = planCockpitReferenceAlign({});
+    if (!r.ok) throw new Error(r.reason);
+    expect(r.constellation.monochrome_wings).toBe(false);
+    expect(r.constellation.edge_style).toBe("curved_gradient");
+    expect(r.constellation.pulses_into_brain).toBe(true);
+    expect(r.constellation.neighbor_edges).toBeGreaterThanOrEqual(1);
+    for (const wing of [r.constellation.left, r.constellation.right]) {
+      expect(wing.palette.length).toBeGreaterThanOrEqual(3);
+      expect(new Set(wing.palette).size).toBe(wing.palette.length);
+    }
+    expect(r.constellation.left.palette).toContain("#22d3ee");
+    expect(r.constellation.right.palette).toContain("#f472b6");
+    expect(r.constellation.left.palette).not.toEqual(r.constellation.right.palette);
+  });
   it("narrow screens stack panels, basic density thins wings", () => {
     const r = planCockpitReferenceAlign({ density: "basic", viewportWidth: 390 });
     if (!r.ok) throw new Error(r.reason);

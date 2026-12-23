@@ -45,6 +45,24 @@ describe("revenue allocation total", () => {
     expect(() => fe.validateRevenueAllocationTotal({ ...p, sellable: 1 })).toThrow();
     expect(fe.renderRevenueAllocationTotal(p)).toContain("运行成本40%");
   });
+  it("direct-only revenue (no agent channel) allocates in full, ghost agent split fails", () => {
+    // Early mother ship has direct subscribers before any agent
+    // channel exists: no denominator for a 60-70 split, so the
+    // whole recognised amount is platform net. Faking 100% made
+    // every direct-only allocation fail platform_share_60_70.
+    const direct = { recognized_units: 100, deferred_reserved_units: 900, refunded_units: 5, agent_channel_recognized_units: 0, platform_from_agent_units: 0, agent_share_units: 0, running_cost_units: 40, development_units: 30, survival_reserve_units: 20, owner_living_units: 10, cashout_units: 0 };
+    const r = evaluateRevenueAllocationTotal(direct);
+    expect(r.accepted).toBe(true); expect(r.failed_checks).toEqual([]);
+    expect(r.platform_net_units).toBe(100);
+    expect(r.platform_share_of_agent_pct).toBeNull();
+    // Ghost split with no agent channel must still fail loudly.
+    expect(evaluateRevenueAllocationTotal({ ...direct, platform_from_agent_units: 10 }).accepted).toBe(false);
+    expect(evaluateRevenueAllocationTotal({ ...direct, agent_share_units: 10, running_cost_units: 36, development_units: 27, survival_reserve_units: 18, owner_living_units: 9 }).accepted).toBe(false);
+    const p = planRevenueAllocationTotal();
+    expect(p.direct_only_no_agent_split).toBe(true);
+    expect(() => fe.validateRevenueAllocationTotal({ ...p, direct_only_no_agent_split: false })).toThrow();
+    expect(fe.renderRevenueAllocationTotal(p)).toContain("无代理渠道时不分成");
+  });
   it("frontend fail-closed + homepage wiring", () => {
     const p = planRevenueAllocationTotal();
     expect(fe.validateRevenueAllocationTotal(p)).toBe(p);

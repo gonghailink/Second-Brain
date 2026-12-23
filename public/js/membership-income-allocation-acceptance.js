@@ -11,6 +11,8 @@
       throw new Error("bad_income_allocation_response");
     if (!r.platform_share_pct || r.platform_share_pct.low !== 60 || r.platform_share_pct.high !== 70)
       throw new Error("bad_income_allocation_response");
+    if (r.direct_only_no_agent_split !== true)
+      throw new Error("bad_income_allocation_response");
     if (r.cashout_units !== 0 || r.cost_exposed !== false || r.shares_are_candidate_not_final !== true)
       throw new Error("bad_income_allocation_response");
     return r;
@@ -19,7 +21,7 @@
     validateIncomeAllocationAcceptance(r);
     return '<div class="income-allocation-acceptance"><h3>收入分配验收</h3>' +
       "<p>只有已确认收入能分配, 递延未来钱全额留作准备、已退款不分配; " +
-      "代理渠道平台分60-70%、代理拿余下, 平台净收入生存优先: 运行成本、开发燃料、生存储备, " +
+      "代理渠道平台分60-70%、代理拿余下(无代理渠道时不分成), 平台净收入生存优先: 运行成本、开发燃料、生存储备, " +
       "小份额生活最后, 不套现, 价格待定</p></div>";
   }
   async function mount(el, msgEl, fetchFn) {

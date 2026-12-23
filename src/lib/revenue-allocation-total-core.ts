@@ -39,6 +39,7 @@ export function planRevenueAllocationTotal() {
     deferred_allocated: false,
     refunded_allocated: false,
     platform_share_pct: { ...alloc.platform_share_pct },
+    direct_only_no_agent_split: alloc.direct_only_no_agent_split,
     allocation_priority: [...alloc.allocation_priority],
     ledger_identity: ledger.identity,
     pending: [...ledger.pending],

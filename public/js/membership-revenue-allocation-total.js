@@ -25,13 +25,14 @@
     if (!Array.isArray(r.pending) || r.pending.indexOf("final_price") < 0) throw new Error("bad_revenue_allocation_total_response");
     if (r.sellable !== 0 || r.transactions !== 0) throw new Error("bad_revenue_allocation_total_response");
     if (!r.platform_share_pct || r.platform_share_pct.low !== 60 || r.platform_share_pct.high !== 70) throw new Error("bad_revenue_allocation_total_response");
+    if (r.direct_only_no_agent_split !== true) throw new Error("bad_revenue_allocation_total_response");
     return r;
   }
   function renderRevenueAllocationTotal(r) {
     validateRevenueAllocationTotal(r);
     return '<div class="revenue-allocation-total"><h3>收入分配总核</h3>' +
       "<p>收入燃料、收入总账、收入分配三面一核: 只有已确认收入能分配, 递延未来钱与已退款不分配; " +
-      "代理渠道平台分60-70%, 平台净收入生存优先(候选份额: 运行成本40%·开发算力30%·生存储备20%·店主生活10%·套现0%), 不套现, 价格待定</p></div>";
+      "代理渠道平台分60-70%(无代理渠道时不分成, 直营已确认收入全额分配), 平台净收入生存优先(候选份额: 运行成本40%·开发算力30%·生存储备20%·店主生活10%·套现0%), 不套现, 价格待定</p></div>";
   }
   async function mount(el, msgEl, fetchFn) {
     try {

@@ -26,6 +26,9 @@ export function planIncomeAllocationAcceptance() {
     refunded_allocated: false,
     platform_share_pct: { ...PLATFORM_SHARE_PCT },
     agent_share_is_remainder: true,
+    // Direct-only revenue (no agent channel yet) has no split
+    // denominator: whole recognised amount is platform net.
+    direct_only_no_agent_split: true,
     allocation_priority: [
       "running_costs",
       "development_token",
@@ -75,15 +78,20 @@ export function evaluateIncomeAllocation(input: IncomeAllocationInput) {
   const buckets =
     input.running_cost_units + input.development_units +
     input.survival_reserve_units + input.owner_living_units;
+  // No agent channel => no split denominator. Reporting a fake
+  // 100% made every direct-only allocation fail the 60-70 check;
+  // honest value is null, and any ghost agent split still fails.
   const sharePct = input.agent_channel_recognized_units > 0
     ? (input.platform_from_agent_units / input.agent_channel_recognized_units) * 100
-    : 100;
+    : null;
 
   const failed: string[] = [];
   if (Math.abs(input.agent_share_units -
       (input.agent_channel_recognized_units - input.platform_from_agent_units)) > 1e-9)
     failed.push("agent_share_is_remainder");
-  if (sharePct < PLATFORM_SHARE_PCT.low - 1e-9 || sharePct > PLATFORM_SHARE_PCT.high + 1e-9)
+  if (sharePct === null
+    ? input.platform_from_agent_units !== 0 || input.agent_share_units !== 0
+    : sharePct < PLATFORM_SHARE_PCT.low - 1e-9 || sharePct > PLATFORM_SHARE_PCT.high + 1e-9)
     failed.push("platform_share_60_70");
   // Buckets must equal platform net exactly: allocating deferred
   // or refunded money (or recognised money twice) breaks this.
@@ -100,7 +108,7 @@ export function evaluateIncomeAllocation(input: IncomeAllocationInput) {
     accepted: failed.length === 0,
     failed_checks: failed,
     platform_net_units: round4(platformNet),
-    platform_share_of_agent_pct: round4(sharePct),
+    platform_share_of_agent_pct: sharePct === null ? null : round4(sharePct),
     allocatable_units: round4(input.recognized_units),
     deferred_reserved_units: round4(input.deferred_reserved_units),
     price: null,

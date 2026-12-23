@@ -45,6 +45,7 @@ import { planFirstComeCareCopyAudit } from "./first-come-care-copy-audit-core";
 import { planPanelDeployChecklist } from "./panel-deploy-checklist-core";
 import { planDeployOrderCheck } from "./deploy-order-core";
 import { planGenerousDecentCopyAudit } from "./generous-decent-copy-audit-core";
+import { planCopyFinalAudit } from "./copy-final-audit-core";
 import { planDeployRollbackCheck } from "./deploy-rollback-core";
 import { planDeployProbeCheck } from "./deploy-probe-core";
 
@@ -1112,6 +1113,14 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
       generous_decent_copy_audit: async (...args: unknown[]) => {
         ctxOf(args);
         return planGenerousDecentCopyAudit();
+      },
+
+      // Copy FINAL audit (文案核查收尾, 2026-12-23): closing
+      // verdict over every membership copy face, drift fails
+      // loudly. Read-only, price=null.
+      copy_final_audit: async (...args: unknown[]) => {
+        ctxOf(args);
+        return planCopyFinalAudit();
       },
 
       price_adjustment: async (...args: unknown[]) => {

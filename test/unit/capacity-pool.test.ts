@@ -752,3 +752,36 @@ describe("capacity pool overage cost estimate (price=null)", () => {
       .toMatchObject({ ok: false, reason: "invalid_overage_ops_rate", price: null });
   });
 });
+describe("capacity pool income coverage (price=null)", () => {
+  it("overage cost known but revenue coverage invisible", () => {
+    const repos = Array.from({ length: 6 }, () => ({ tier: "expanded", usedBytes: 32 * MiB }));
+    const unknown = meterCapacityPool({ repos, opsUsedToday: 2000 }) as any;
+    expect(unknown.overage_total_estimated_cents_per_month).toBeGreaterThan(0);
+    expect(unknown.monthly_revenue_cents).toBeNull();
+    expect(unknown.overage_income_coverage_state).toBe("revenue_unknown");
+    expect(unknown.overage_income_covered).toBeNull();
+    expect(unknown.overage_income_coverage_ratio).toBeNull();
+    expect(unknown.overage_income_shortfall_cents_per_month).toBeNull();
+    const cost = unknown.overage_total_estimated_cents_per_month;
+    const short = meterCapacityPool({ repos, opsUsedToday: 2000, monthlyRevenueCents: 100 } as any) as any;
+    expect(short.overage_income_coverage_state).toBe("shortfall");
+    expect(short.overage_income_covered).toBe(false);
+    expect(short.overage_income_coverage_ratio).toBeCloseTo(100 / cost, 9);
+    expect(short.overage_income_shortfall_cents_per_month).toBeCloseTo(cost - 100, 9);
+    expect(short.overage_income_surplus_cents_per_month).toBe(0);
+    expect(short.overage_income_coverage_summary_zh).toContain("收入未覆盖");
+    const covered = meterCapacityPool({ repos, opsUsedToday: 2000, monthlyRevenueCents: 100000 } as any) as any;
+    expect(covered.overage_income_coverage_state).toBe("covered");
+    expect(covered.overage_income_covered).toBe(true);
+    expect(covered.overage_income_shortfall_cents_per_month).toBe(0);
+    expect(covered.overage_income_surplus_cents_per_month).toBeCloseTo(100000 - cost, 9);
+    const free = meterCapacityPool({ repos: [], opsUsedToday: 0, monthlyRevenueCents: 0 } as any) as any;
+    expect(free.overage_income_coverage_state).toBe("no_overage_cost");
+    expect(free.overage_income_covered).toBe(true);
+    expect(free.overage_income_coverage_ratio).toBeNull();
+    expect(meterCapacityPool({ repos: [], opsUsedToday: 0, monthlyRevenueCents: -1 } as any))
+      .toMatchObject({ ok: false, reason: "invalid_monthly_revenue", price: null });
+    expect(meterCapacityPool({ repos: [], opsUsedToday: 0, monthlyRevenueCents: 1.5 } as any))
+      .toMatchObject({ ok: false, reason: "invalid_monthly_revenue", price: null });
+  });
+});

@@ -51,6 +51,11 @@ export function meterCapacityPool(input: {
   // invalid rejects fail-closed, never silent default.
   overageStorageCentsPerGbMonth?: unknown;
   overageOpsCentsPerThousand?: unknown;
+  // Monthly revenue (cents) actually collected, when known:
+  // overage cost alone never said whether income covers it.
+  // Omitted = unknown (honest null, never fake 0 revenue);
+  // invalid rejects fail-closed. price=null, nothing charged.
+  monthlyRevenueCents?: unknown;
 }) {
   const poolFreeBytesConfigured = input.poolFreeBytes !== undefined;
   if (poolFreeBytesConfigured &&
@@ -91,6 +96,14 @@ export function meterCapacityPool(input: {
   if (storageRateS.error) return { ok: false as const, reason: storageRateS.error, price: null };
   const opsRateS = rate(input.overageOpsCentsPerThousand, 15, "invalid_overage_ops_rate");
   if (opsRateS.error) return { ok: false as const, reason: opsRateS.error, price: null };
+  if (input.monthlyRevenueCents !== undefined &&
+      (typeof input.monthlyRevenueCents !== "number" ||
+       !Number.isInteger(input.monthlyRevenueCents) ||
+       input.monthlyRevenueCents < 0)) {
+    return { ok: false as const, reason: "invalid_monthly_revenue", price: null };
+  }
+  const monthlyRevenueCents = input.monthlyRevenueCents === undefined
+    ? null : (input.monthlyRevenueCents as number);
   const poolMaxRepos = maxReposS.value;
   const poolFreeOpsPerDay = opsPerDayS.value;
   const poolRepoCapBytes = repoCapS.value;
@@ -806,6 +819,57 @@ export function meterCapacityPool(input: {
           (overage / 1_000_000_000 * storageRateS.value +
             Math.max(ops - poolFreeOpsPerDay, 0) / 1000 * opsRateS.value * 30)
             .toFixed(1) + "美分 · 需收入覆盖（估算非账单）",
+    // Cost estimate alone never said whether income covers it:
+    // revenue unknown is honest null state, shortfall/surplus
+    // exact against the estimated monthly overage cost.
+    monthly_revenue_cents: monthlyRevenueCents,
+    overage_income_coverage_state:
+      overage / 1_000_000_000 * storageRateS.value +
+        Math.max(ops - poolFreeOpsPerDay, 0) / 1000 * opsRateS.value * 30 === 0
+        ? "no_overage_cost"
+        : monthlyRevenueCents === null ? "revenue_unknown"
+        : monthlyRevenueCents >= overage / 1_000_000_000 * storageRateS.value +
+            Math.max(ops - poolFreeOpsPerDay, 0) / 1000 * opsRateS.value * 30
+          ? "covered" : "shortfall",
+    overage_income_covered:
+      overage / 1_000_000_000 * storageRateS.value +
+        Math.max(ops - poolFreeOpsPerDay, 0) / 1000 * opsRateS.value * 30 === 0
+        ? true
+        : monthlyRevenueCents === null ? null
+        : monthlyRevenueCents >= overage / 1_000_000_000 * storageRateS.value +
+            Math.max(ops - poolFreeOpsPerDay, 0) / 1000 * opsRateS.value * 30,
+    overage_income_coverage_ratio:
+      monthlyRevenueCents === null ||
+      overage / 1_000_000_000 * storageRateS.value +
+        Math.max(ops - poolFreeOpsPerDay, 0) / 1000 * opsRateS.value * 30 === 0
+        ? null
+        : monthlyRevenueCents / (overage / 1_000_000_000 * storageRateS.value +
+            Math.max(ops - poolFreeOpsPerDay, 0) / 1000 * opsRateS.value * 30),
+    overage_income_shortfall_cents_per_month:
+      monthlyRevenueCents === null ? null
+        : Math.max(overage / 1_000_000_000 * storageRateS.value +
+            Math.max(ops - poolFreeOpsPerDay, 0) / 1000 * opsRateS.value * 30 -
+            monthlyRevenueCents, 0),
+    overage_income_surplus_cents_per_month:
+      monthlyRevenueCents === null ? null
+        : Math.max(monthlyRevenueCents -
+            (overage / 1_000_000_000 * storageRateS.value +
+              Math.max(ops - poolFreeOpsPerDay, 0) / 1000 * opsRateS.value * 30), 0),
+    overage_income_coverage_summary_zh:
+      overage / 1_000_000_000 * storageRateS.value +
+        Math.max(ops - poolFreeOpsPerDay, 0) / 1000 * opsRateS.value * 30 === 0
+        ? "无超额成本 · 无需收入覆盖"
+        : monthlyRevenueCents === null
+          ? "超额成本需收入覆盖 · 月收入未知"
+          : monthlyRevenueCents >= overage / 1_000_000_000 * storageRateS.value +
+              Math.max(ops - poolFreeOpsPerDay, 0) / 1000 * opsRateS.value * 30
+            ? "收入已覆盖超额成本 · 每月余" +
+              (monthlyRevenueCents - (overage / 1_000_000_000 * storageRateS.value +
+                Math.max(ops - poolFreeOpsPerDay, 0) / 1000 * opsRateS.value * 30)).toFixed(1) + "美分"
+            : "收入未覆盖超额成本 · 每月缺" +
+              (overage / 1_000_000_000 * storageRateS.value +
+                Math.max(ops - poolFreeOpsPerDay, 0) / 1000 * opsRateS.value * 30 -
+                monthlyRevenueCents).toFixed(1) + "美分",
     paid_capacity_burned: false,
     price: null,
     purchasable: false,

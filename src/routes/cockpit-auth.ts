@@ -36,6 +36,11 @@ import {
   handleMembershipWebhook,
   type MembershipRouteDeps,
 } from "../lib/membership-routes-core";
+import {
+  handleTierConfigAdminRoute,
+  TIER_CONFIG_ADMIN_PATH,
+  type TierConfigAdminDeps,
+} from "../lib/membership-tier-config-admin-core";
 import { verifyStripeWebhookSignature } from "../lib/stripe-webhook-verify";
 import { readBodyCapped } from "../lib/membership-firewall";
 import {
@@ -87,6 +92,49 @@ function membershipDeps(cenv: CockpitEnv): MembershipRouteDeps {
             verifyStripeWebhookSignature(rawBody, signature, cenv.STRIPE_WEBHOOK_SECRET),
         }
       : {}),
+  };
+}
+
+// Tier numeric config admin backend (数值配置后台, 掌舵人 2026-12-23
+// 16:29 所有档次的数值都不要写死 / 16:30 改数值不发版): one D1 row
+// holds the whole config JSON + audit; absent row = defaults. Save is
+// version-conditional so two admins cannot silently overwrite each
+// other (the core's expected_version check runs first; this is the
+// storage-layer race guard). Corrupt JSON refuses in the core, never
+// overwritten. Setting values never opens payment: price=null.
+function tierConfigAdminDeps(cenv: CockpitEnv): TierConfigAdminDeps {
+  return {
+    loadConfig: async () => {
+      const row = await cenv.DB.prepare(
+        `SELECT config_json FROM membership_tier_config WHERE id = 1 LIMIT 1`,
+      ).first<{ config_json: string }>();
+      if (!row) return null;
+      return JSON.parse(row.config_json);
+    },
+    saveConfig: async (config) => {
+      const res = await cenv.DB.prepare(
+        `INSERT INTO membership_tier_config (id, config_json, version, updated_at)
+         VALUES (1, ?, ?, ?)
+         ON CONFLICT(id) DO UPDATE SET
+           config_json = excluded.config_json,
+           version = excluded.version,
+           updated_at = excluded.updated_at
+         WHERE membership_tier_config.version = excluded.version - 1`,
+      )
+        .bind(JSON.stringify(config), config.version, Date.now())
+        .run();
+      if ((res.meta?.changes ?? 0) === 0) {
+        throw new Error("tier_config_version_race");
+      }
+    },
+    resolveEffectiveSession: async (session) => {
+      const row = await cenv.DB.prepare(
+        `SELECT role, suspended, removed_at FROM users WHERE id = ? LIMIT 1`,
+      )
+        .bind(session.userId)
+        .first<{ role: string; suspended: number; removed_at: number | null }>();
+      return resolveTicketSession(session, row);
+    },
   };
 }
 
@@ -357,6 +405,31 @@ export async function handleCockpitRoutes(
       // cockpit-ui-backends.ts: health + brain-article/audit/chart read
       // real D1, session-workspace scoped); the rest fail closed 503 in
       // the core. production_connected therefore reads 20/20.
+      if (url.pathname === TIER_CONFIG_ADMIN_PATH) {
+        // State-changing admin face: same-origin JSON only before any
+        // D1 work (a cross-site simple request riding the session
+        // cookie must not retune tier values), per-user brake like
+        // the other data faces. Gate already refused non-admins; the
+        // core re-checks the effective (users-row) role fail-closed.
+        if (
+          request.method === "POST" &&
+          !isSameOriginJsonRequest(
+            request.headers.get("origin"),
+            url.origin,
+            request.headers.get("content-type"),
+          )
+        ) {
+          return jsonError(403, "cross_origin");
+        }
+        if (!cockpitApiLimiter.check(decision.session.userId, request.method)) {
+          return jsonError(429, "rate_limited");
+        }
+        return handleTierConfigAdminRoute(
+          request,
+          decision.session,
+          tierConfigAdminDeps(cenv),
+        );
+      }
       if (url.pathname === "/cockpit/api/gw-ticket") {
         if (request.method !== "POST") return jsonError(405, "method_not_allowed");
         return handleGwTicket(request, cenv, decision.session);

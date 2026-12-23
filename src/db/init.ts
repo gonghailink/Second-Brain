@@ -269,6 +269,12 @@ const SCHEMA_OBJECTS: Record<string, string> = {
   idx_orders_provider_session: `CREATE UNIQUE INDEX IF NOT EXISTS idx_orders_provider_session ON membership_orders(provider, provider_session_id) WHERE provider_session_id IS NOT NULL`,
   idx_orders_idempotency: `CREATE UNIQUE INDEX IF NOT EXISTS idx_orders_idempotency ON membership_orders(idempotency_key) WHERE idempotency_key IS NOT NULL`,
   idx_orders_pending_created: `CREATE INDEX IF NOT EXISTS idx_orders_pending_created ON membership_orders(status, created_at)`,
+  // Tier numeric config (数值配置后台 2026-12-23: 所有档次的数值都不要
+  // 写死, 改数值不发版). One row: whole config JSON + audit chain,
+  // version mirrors audit length (validated in
+  // src/lib/membership-tier-config-core.ts); absent row = defaults.
+  // Additive; price stays null in the JSON until pricing opens.
+  membership_tier_config: `CREATE TABLE IF NOT EXISTS membership_tier_config (id INTEGER PRIMARY KEY CHECK (id = 1), config_json TEXT NOT NULL, version INTEGER NOT NULL, updated_at INTEGER NOT NULL)`,
   // Per-trigram document counts over entries_fts, read by distillation to price its df counts (src/recall/distill.ts).
   // Stores nothing and resolves entries_fts by name at query time, so it may exist before, and survive a rebuild of, the index.
   entries_fts_vocab: ENTRIES_FTS_VOCAB_DDL,

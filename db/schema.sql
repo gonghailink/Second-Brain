@@ -464,3 +464,9 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_orders_provider_ref ON membership_orders(p
 CREATE UNIQUE INDEX IF NOT EXISTS idx_orders_provider_session ON membership_orders(provider, provider_session_id) WHERE provider_session_id IS NOT NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS idx_orders_idempotency ON membership_orders(idempotency_key) WHERE idempotency_key IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_orders_pending_created ON membership_orders(status, created_at);
+
+-- Tier numeric config (数值配置后台 2026-12-23: 所有档次的数值都不要
+-- 写死, 改数值不发版). One row, whole config JSON + audit; absent
+-- row = defaults. Must stay in step with src/db/init.ts
+-- membership_tier_config.
+CREATE TABLE IF NOT EXISTS membership_tier_config (id INTEGER PRIMARY KEY CHECK (id = 1), config_json TEXT NOT NULL, version INTEGER NOT NULL, updated_at INTEGER NOT NULL);

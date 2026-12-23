@@ -81,7 +81,7 @@ describe("all development acceptance 全部开发验收 (price=null)", () => {
     expect(rendered).not.toContain("ten_faces_listed");
     expect(rendered).not.toContain("all_development_close_pass");
     // exact binding: extra filler or reordered checks must fail closed
-    expect(r.checks.length).toBe(25);
+    expect(r.checks.length).toBe(26);
     // direct-only total gate: early mother-ship has no agent channel,
     // so share-0 true-close + same/renewal books must pass here too
     expect(r.checks.map((c: any) => c.name)).toContain("revenue_allocation_buckets_direct_only_exact");
@@ -138,6 +138,15 @@ describe("all development acceptance 全部开发验收 (price=null)", () => {
     expect(() => client.validateAllDevelopmentAcceptance({ ...r, stage_table: r.stage_table.map((x:any)=>x.key==="deployment"?{...x,status_zh:"已完成"}:x) })).toThrow();
     expect(() => client.validateAllDevelopmentAcceptance({ ...r, stage_table: r.stage_table.map((x:any)=>x.key==="organs"?{...x,deploy_state_zh:"部署顺序未到"}:x) })).toThrow();
     expect(() => client.validateAllDevelopmentAcceptance({ ...r, checks: r.checks.filter((c: any) => c.name !== "stage_status_exposed_exact").concat([{ name: "filler24", pass: true }]) })).toThrow();
+    // stage status summary: counts derived from rows, not hand-claimed
+    expect(r.stage_status_summary).toEqual({total:5,done:1,in_progress:2,pending_reserved:2,deploy_passed:2,deploy_not_yet:3,current_order:3,next_order:4,summary_zh:"五阶段：已完成1 · 进行中2 · 待保留2 · 部署顺序已过2 · 未到3 · 当前第3阶段"});
+    expect(r.checks.map((c: any) => c.name)).toContain("stage_status_summary_exposed_exact");
+    expect(rendered).toContain("阶段状态汇总外露精确");
+    expect(rendered).toContain("五阶段：已完成1 · 进行中2 · 待保留2");
+    expect(rendered).not.toContain("stage_status_summary_exposed_exact");
+    expect(() => client.validateAllDevelopmentAcceptance({ ...r, stage_status_summary: {...r.stage_status_summary, done: 5} })).toThrow();
+    expect(() => client.validateAllDevelopmentAcceptance({ ...r, stage_status_summary: {...r.stage_status_summary, summary_zh: "五阶段全完成"} })).toThrow();
+    expect(() => client.validateAllDevelopmentAcceptance({ ...r, checks: r.checks.filter((c: any) => c.name !== "stage_status_summary_exposed_exact").concat([{ name: "filler25", pass: true }]) })).toThrow();
     expect(rendered).toContain("阶段日期证据精确");
     expect(rendered).toContain("2026-12-22");
     expect(rendered).not.toContain("stage_table_dates_evidence_exact");

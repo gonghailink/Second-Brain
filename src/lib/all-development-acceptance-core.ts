@@ -57,6 +57,7 @@ const CHECK_ORDER = [
   "stage_table_dates_evidence_exact",
   "stage_evidence_exposed_exact",
   "stage_status_exposed_exact",
+  "stage_status_summary_exposed_exact",
   "revenue_allocation_buckets_direct_only_exact",
   "deploy_after_all_dev_only",
   "no_face_claims_deployed_or_purchasable",
@@ -180,6 +181,21 @@ export function evaluateAllDevelopmentAcceptance(
   const stageRecord = planDevelopmentProgressRecord(backends);
   const deployOrder = planDeployOrderCheck();
   const directOnly = allocationBucketsDirectOnly();
+  // Stage status summary derived from the rows themselves,
+  // never hand-claimed: counts must reconcile with stage_table.
+  const stageStatusSummary = (() => {
+    const count = (st: string) => stageRecord.stages.filter((x) => x.status === st).length;
+    const passed = deployOrder.stages.filter((x) => x.done).length;
+    const current = stageRecord.stages.find((x) => x.key === stageRecord.current_stage);
+    const done = count("done"), doing = count("in_progress"), pending = count("pending_reserved");
+    return {
+      total: stageRecord.stages.length, done, in_progress: doing, pending_reserved: pending,
+      deploy_passed: passed, deploy_not_yet: deployOrder.stages.length - passed,
+      current_order: current ? current.order : 0,
+      next_order: current ? current.order + 1 : 0,
+      summary_zh: `五阶段：已完成${done} · 进行中${doing} · 待保留${pending} · 部署顺序已过${passed} · 未到${deployOrder.stages.length - passed} · 当前第${current ? current.order : 0}阶段`,
+    };
+  })();
   const checks = [
     { name: "all_development_close_pass", pass: close.close_pass && close.checks.every((c) => c.pass) },
     {
@@ -437,6 +453,21 @@ export function evaluateAllDevelopmentAcceptance(
         stageRecord.deployed === false && stageRecord.price === null,
     },
     {
+      // Summary counts exposed and reconciled: done+doing+pending
+      // = total, passed+not-yet = total, current is stage 3 of 5,
+      // deployment/income still inside pending (never counted done).
+      name: "stage_status_summary_exposed_exact",
+      pass:
+        JSON.stringify(stageStatusSummary) === JSON.stringify({
+          total: 5, done: 1, in_progress: 2, pending_reserved: 2,
+          deploy_passed: 2, deploy_not_yet: 3, current_order: 3, next_order: 4,
+          summary_zh: "五阶段：已完成1 · 进行中2 · 待保留2 · 部署顺序已过2 · 未到3 · 当前第3阶段",
+        }) &&
+        stageStatusSummary.done + stageStatusSummary.in_progress + stageStatusSummary.pending_reserved === stageStatusSummary.total &&
+        stageStatusSummary.deploy_passed + stageStatusSummary.deploy_not_yet === stageStatusSummary.total &&
+        stageRecord.deployed === false && stageRecord.price === null,
+    },
+    {
       name: "revenue_allocation_buckets_direct_only_exact",
       pass: directOnly.pass,
     },
@@ -509,6 +540,7 @@ export function evaluateAllDevelopmentAcceptance(
       deploy_state_zh: deployOrder.stages[i].done ? "部署顺序已过" : "部署顺序未到",
     })),
     direct_only_summary: directOnly.summary,
+    stage_status_summary: stageStatusSummary,
     settled_count: close.settled_count,
     pending_count: PENDING.length,
     pending: [...PENDING],

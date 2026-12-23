@@ -7,11 +7,13 @@
   function holoVar(name){return getComputedStyle(document.documentElement).getPropertyValue(name).trim();}
   function validLeftColumn(r) {
     if (!r || r.ok !== true || r.price !== null || r.purchasable !== false) return false;
-    if (!Array.isArray(r.metrics) || r.metrics.length !== 4) return false;
+    if (!Array.isArray(r.metrics) || r.metrics.length !== 7) return false;
     for (var i = 0; i < r.metrics.length; i++) {
       var m = r.metrics[i];
       if (!m || typeof m.key !== "string" || typeof m.label_zh !== "string") return false;
-      if (!(typeof m.value === "number" && m.value >= 0 && isFinite(m.value))) return false;
+      if (["live", "empty", "unavailable"].indexOf(m.data_state) < 0) return false;
+      if (m.data_state === "unavailable") { if (m.value !== null) return false; }
+      else if (!(typeof m.value === "number" && m.value >= 0 && isFinite(m.value))) return false;
     }
     var g = r.mini_graph;
     if (!g || !Array.isArray(g.nodes) || g.node_count !== g.nodes.length) return false;
@@ -35,7 +37,9 @@
     r.metrics.forEach(function (m) {
       html += '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-top:10px;min-width:0">' +
         '<span style="color:var(--holo-cyan-pale);flex:1 1 auto;min-width:0;overflow-wrap:anywhere">' + m.label_zh + '</span>' +
-        '<strong style="color:var(--holo-ice);font-size:20px;flex:0 0 auto;font-variant-numeric:tabular-nums">' + m.value + '</strong></div>';
+        '<strong style="color:var(--holo-ice);font-size:20px;flex:0 0 auto;font-variant-numeric:tabular-nums">' +
+        (m.data_state === "unavailable" ? "未接通" : m.value) + '</strong></div>' +
+        (m.data_state === "empty" ? '<div style="font-size:11px;color:var(--holo-indigo-pale)">暂无数据</div>' : "");
     });
     if (r.nebula_guide) {
       html += '<p style="color:var(--holo-indigo-pale);margin-top:14px">知识库还空着，星云等你点亮第一颗星。</p>';

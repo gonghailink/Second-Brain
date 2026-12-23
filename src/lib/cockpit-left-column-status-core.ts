@@ -124,6 +124,31 @@ export async function planCockpitLeftColumnStatus(
     };
   });
 
+  // Ledger metrics (真账本): account record events, skill
+  // registry, ERP work orders. Each read is isolated: a
+  // missing table / failed read is named unavailable with
+  // value null, never a fabricated zero; a real zero is
+  // named empty. 口径明标 in data_state.
+  async function ledgerMetric(
+    key: string, label: string, sql: string,
+  ): Promise<{ key: string; label_zh: string; value: number | null; data_state: string }> {
+    try {
+      const rows = (await db.prepare(sql).bind(accountId).all<{ n: number }>()).results ?? [];
+      const n = Number(rows[0]?.n) || 0;
+      return { key, label_zh: label, value: n, data_state: n > 0 ? "live" : "empty" };
+    } catch {
+      return { key, label_zh: label, value: null, data_state: "unavailable" };
+    }
+  }
+  const ledgerMetrics = await Promise.all([
+    ledgerMetric("account_events", "账号账本事件",
+      `SELECT COUNT(*) AS n FROM membership_account_record_events WHERE account_id = ?`),
+    ledgerMetric("skills_registered", "已登记技能",
+      `SELECT COUNT(*) AS n FROM admin_events WHERE target_user_id = ? AND event = 'user_skill_registered'`),
+    ledgerMetric("erp_open_signals", "工单进行信号",
+      `SELECT COUNT(*) AS n FROM admin_events WHERE target_user_id = ? AND event IN ('erp_order_created','erp_order_assigned')`),
+  ]);
+
   const nodes = Number(m.nodes) || 0;
   const fresh24h = Number(m.fresh_24h) || 0;
   const sources = Number(m.sources) || 0;
@@ -134,11 +159,13 @@ export async function planCockpitLeftColumnStatus(
     scope: session.role === "admin" && accountId !== session.userId
       ? "admin_panel" : "session_workspaces",
     metrics: [
-      { key: "knowledge_nodes", label_zh: "知识节点", value: nodes },
-      { key: "knowledge_links", label_zh: "知识连线", value: links },
-      { key: "fresh_24h", label_zh: "24小时新增", value: fresh24h },
-      { key: "sources", label_zh: "数据来源", value: sources },
+      { key: "knowledge_nodes", label_zh: "知识节点", value: nodes, data_state: nodes > 0 ? "live" : "empty" },
+      { key: "knowledge_links", label_zh: "知识连线", value: links, data_state: links > 0 ? "live" : "empty" },
+      { key: "fresh_24h", label_zh: "24小时新增", value: fresh24h, data_state: fresh24h > 0 ? "live" : "empty" },
+      { key: "sources", label_zh: "数据来源", value: sources, data_state: sources > 0 ? "live" : "empty" },
+      ...ledgerMetrics,
     ],
+    ledger_unavailable: ledgerMetrics.filter((x) => x.data_state === "unavailable").map((x) => x.key),
     latest_activity_at: latestAt,
     latest_activity_age_ms: latestAt === null ? null : Math.max(0, nowMs - latestAt),
     empty: nodes === 0,

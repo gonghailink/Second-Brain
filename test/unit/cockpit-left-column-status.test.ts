@@ -17,6 +17,9 @@ function dbOf(opts: { empty?: boolean } = {}) {
           if (sql.includes("COUNT(DISTINCT"))
             return { results: [{ nodes: 128, fresh_24h: 9, sources: 4, latest_at: NOW - 3600000 }] };
           if (sql.includes("COUNT(*) AS links")) return { results: [{ links: 57 }] };
+          if (sql.includes("membership_account_record_events")) return { results: [{ n: 6 }] };
+          if (sql.includes("user_skill_registered")) return { results: [{ n: 3 }] };
+          if (sql.includes("erp_order_created")) throw new Error("no such table: admin_events");
           if (sql.includes("LEFT JOIN edges"))
             return { results: [
               { id: "e1", title: "八维母卷 核心方法", source: "api", created_at: NOW - 1000, degree: 12 },
@@ -42,7 +45,10 @@ describe("cockpit left-column status face", () => {
     expect(r.ok).toBe(true);
     expect(r.price).toBeNull();
     expect(r.purchasable).toBe(false);
-    expect(r.metrics.map((m: any) => m.value)).toEqual([128, 57, 9, 4]);
+    expect(r.metrics.map((m: any) => m.value)).toEqual([128, 57, 9, 4, 6, 3, null]);
+    expect(r.metrics.map((m: any) => m.data_state)).toEqual(
+      ["live", "live", "live", "live", "live", "live", "unavailable"]);
+    expect(r.ledger_unavailable).toEqual(["erp_open_signals"]);
     expect(r.latest_activity_age_ms).toBe(3600000);
     expect(r.empty).toBe(false);
     expect(r.nebula_guide).toBe(false);
@@ -69,7 +75,8 @@ describe("cockpit left-column status face", () => {
     const r: any = await planCockpitLeftColumnStatus(dbOf({ empty: true }) as any,
       { userId: "u1", role: "member" }, undefined, NOW);
     expect(r.ok).toBe(true);
-    expect(r.metrics.map((m: any) => m.value)).toEqual([0, 0, 0, 0]);
+    expect(r.metrics.map((m: any) => m.value)).toEqual([0, 0, 0, 0, 0, 0, 0]);
+    expect(r.metrics.every((m: any) => m.data_state === "empty")).toBe(true);
     expect(r.empty).toBe(true);
     expect(r.nebula_guide).toBe(true);
     expect(r.mini_graph.node_count).toBe(0);

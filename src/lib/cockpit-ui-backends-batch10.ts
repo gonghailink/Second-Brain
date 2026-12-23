@@ -62,6 +62,7 @@ import { planCockpitWaveformBars } from "./cockpit-waveform-bars-core";
 import { planCockpitStageColor } from "./cockpit-stage-color-core";
 import { planCockpitScanline } from "./cockpit-scanline-core";
 import { planCockpitFullscreenNav } from "./cockpit-fullscreen-nav-core";
+import { planCockpitReferenceAlign } from "./cockpit-reference-align-core";
 import { planCockpitBootSequence } from "./cockpit-boot-sequence-core";
 import { planCockpitBodyLightup } from "./cockpit-body-lightup-core";
 import { planCockpitBodySound } from "./cockpit-body-sound-core";
@@ -1934,6 +1935,7 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
       // mip blur pyramid additive over glowing brain.
       // price=null.
       cockpit_bloom_glow: async (...args: unknown[]) => {
+        ctxOf(args);
         return planCockpitBloomGlow({
           density: (str(args[0], 16) || "luxury") as never,
           motion: args[1] as never,
@@ -2004,6 +2006,19 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
           density: (str(args[0], 16) || "luxury") as never,
           motion: args[1] as never,
           reducedMotion: args[2] as never,
+        });
+      },
+
+      // Reference align （照电脑参考图对齐）: title/search
+      // pill, central brain, cyan-left purple-right wings,
+      // in-face glass button columns. price=null.
+      cockpit_reference_align: async (...args: unknown[]) => {
+        ctxOf(args);
+        return planCockpitReferenceAlign({
+          density: (str(args[0], 16) || "luxury") as never,
+          motion: args[1] as never,
+          reducedMotion: args[2] as never,
+          viewportWidth: typeof args[3] === "number" ? args[3] : undefined,
         });
       },
 

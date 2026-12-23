@@ -1,0 +1,42 @@
+import { describe, expect, it } from "vitest";
+import { planCockpitReferenceAlign } from "../../src/lib/cockpit-reference-align-core";
+
+describe("cockpit reference align （照电脑参考图对齐）", () => {
+  it("matches reference items: title/search/brain/wings/panels", () => {
+    const r = planCockpitReferenceAlign({});
+    if (!r.ok) throw new Error(r.reason);
+    expect(r.mode).toBe("single_face");
+    expect(r.side_columns).toBe(0);
+    expect(r.title.anchor).toBe("top_center");
+    expect(r.search.pill).toBe(true);
+    expect(r.search.placeholder_en).toContain("SEARCH THE KNOWLEDGE BRAIN");
+    expect(r.search.fake_results).toBe(false);
+    expect(r.center_brain.earth).toBe(false);
+    expect(r.center_brain.x).toBe(0.5);
+    expect(r.constellation.left.color).not.toBe(r.constellation.right.color);
+    expect(r.constellation.edges_into_brain).toBe(true);
+    expect(r.left_panels.map((p) => p.header_en)).toEqual([
+      "ACTIVE AI AGENT METRICS", "KNOWLEDGE GRAPH CONNECTIONS"]);
+    expect(r.right_panels.map((p) => p.header_en)).toEqual([
+      "VIRTUAL MARKETPLACE DISTRICTS", "AI VIRTUAL STORES"]);
+    expect(r.background.monochrome).toBe(false);
+    expect(r.background.palette.length).toBeGreaterThanOrEqual(4);
+    expect(r.panel_style.glass).toBe(true);
+    expect(r.price).toBeNull();
+    expect(r.purchasable).toBe(false);
+  });
+  it("narrow screens stack panels, basic density thins wings", () => {
+    const r = planCockpitReferenceAlign({ density: "basic", viewportWidth: 390 });
+    if (!r.ok) throw new Error(r.reason);
+    expect(r.left_panels[0].anchor).toBe("stacked");
+    expect(r.constellation.left.nodes).toBeLessThan(46);
+  });
+  it("rejects bad density/motion/width, reduced motion stops motion", () => {
+    expect(planCockpitReferenceAlign({ density: "ultra" as never }).ok).toBe(false);
+    expect(planCockpitReferenceAlign({ motion: "yes" as never }).ok).toBe(false);
+    expect(planCockpitReferenceAlign({ viewportWidth: 10 }).ok).toBe(false);
+    const r = planCockpitReferenceAlign({ reducedMotion: true });
+    if (!r.ok) throw new Error(r.reason);
+    expect(r.motion_enabled).toBe(false);
+  });
+});

@@ -128,7 +128,7 @@ export const STORAGE_REPO_CAP_BYTES = 32 * 1024 * 1024;
 // and callers fail closed with no invented quota. price=null.
 async function storageTierQuotas(db: Env["DB"]) {
   const { config, source } = await resolveTierConfig(db);
-  if (!config) return null;
+  if (!config || source === "invalid") return null;
   return {
     free: config.tiers.free.storage_quota_bytes,
     expanded: config.tiers.medium.storage_quota_bytes,
@@ -1348,10 +1348,6 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         ctxOf(args);
         return planDeployAcceptanceCheck();
       },
-      revenue_fuel: async (...args: unknown[]) => { ctxOf(args); return planRevenueFuel(); },
-      development_progress: async (...args: unknown[]) => { ctxOf(args); return planDevelopmentProgress(); },
-      copy_final_audit: async (...args: unknown[]) => { ctxOf(args); return planCopyFinalAudit(); },
-      deploy_acceptance_check: async (...args: unknown[]) => { ctxOf(args); return planDeployAcceptanceCheck(); },
 
       // Generous decent copy audit (大方体面文案核查,
       // 2026-12-23): vanity/page/details wording cross-check,

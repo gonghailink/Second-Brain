@@ -110,3 +110,27 @@ describe("membership auto tier lifecycle dates", () => {
     expect(r.pending_tier).toBeNull();
   });
 });
+
+describe("membership auto tier renewal date completeness", () => {
+  it("renewal with only half the date pair rejected fail-closed", () => {
+    expect(planAutoTier({ event: "renew", userId: "usr-abc123", currentTier: "medium", targetTier: "medium", paymentVerified: true, termMonths: 3 }).ok).toBe(false);
+    expect(planAutoTier({ event: "renew", userId: "usr-abc123", currentTier: "medium", targetTier: "medium", paymentVerified: true, currentExpiresAt: "2027-06-15T00:00:00.000Z" }).ok).toBe(false);
+  });
+  it("lapsed renewal extends from payment date, not stale expiry", () => {
+    const r = planAutoTier({ event: "renew", userId: "usr-abc123", currentTier: "medium", targetTier: "medium", paymentVerified: true, currentExpiresAt: "2026-01-15T00:00:00.000Z", termMonths: 3, now: "2026-12-23T00:00:00.000Z" });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.renewal_base_at).toBe("2026-12-23T00:00:00.000Z");
+    expect(r.new_expires_at).toBe("2027-03-23T00:00:00.000Z");
+    expect(r.was_lapsed).toBe(true);
+    const bad = planAutoTier({ event: "renew", userId: "usr-abc123", currentTier: "medium", targetTier: "medium", paymentVerified: true, currentExpiresAt: "2027-06-15T00:00:00.000Z", termMonths: 3, now: "junk" });
+    expect(bad.ok).toBe(false);
+  });
+  it("upgrade payment with term+now sets expiry from payment date", () => {
+    const r = planAutoTier({ event: "payment_succeeded", userId: "usr-abc123", currentTier: "free", targetTier: "entry", paymentVerified: true, termMonths: 6, now: "2026-12-23T00:00:00.000Z" });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.new_expires_at).toBe("2027-06-23T00:00:00.000Z");
+    expect(r.effective_at).toBe("2026-12-23T00:00:00.000Z");
+  });
+});

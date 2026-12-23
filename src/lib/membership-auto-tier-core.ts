@@ -29,6 +29,7 @@ export function planAutoTier(input: {
   orderRef?: unknown;
   currentExpiresAt?: unknown;
   termMonths?: unknown;
+  now?: unknown;
 }) {
   const isTier = (v: unknown): v is PackageFourTierName =>
     typeof v === "string" && (ORDER as string[]).includes(v);
@@ -45,6 +46,9 @@ export function planAutoTier(input: {
   let new_expires_at: string | null = null;
   let effective_at: string | null = null;
   let pending_tier: PackageFourTierName | null = null;
+  let renewal_base_at: string | null = null;
+  let was_lapsed = false;
+  let now_at: string | null = null;
   const parseIso = (v: unknown): Date | null => {
     if (typeof v !== "string") return null;
     const d = new Date(v);
@@ -63,6 +67,11 @@ export function planAutoTier(input: {
     if (!d) return { ok: false as const, reason: "invalid_expiry" };
     previous_expires_at = d.toISOString();
   }
+  if (input.now !== undefined) {
+    const d = parseIso(input.now);
+    if (!d) return { ok: false as const, reason: "invalid_now" };
+    now_at = d.toISOString();
+  }
   if (input.termMonths !== undefined) {
     if (typeof input.termMonths !== "number" || !TERM_MONTHS.includes(input.termMonths))
       return { ok: false as const, reason: "invalid_term" };
@@ -79,10 +88,18 @@ export function planAutoTier(input: {
       return { ok: false as const, reason: "unknown_tier" };
     if (input.currentTier === "free" || input.targetTier !== input.currentTier)
       return { ok: false as const, reason: "not_a_renewal" };
+    // Half a date pair silently produced no new expiry — reject.
+    if ((previous_expires_at === null) !== (term_months === null))
+      return { ok: false as const, reason: "incomplete_renewal_dates" };
     next = input.currentTier;
     lifecycle_action = "renew_extend";
-    if (previous_expires_at && term_months)
-      new_expires_at = addMonths(new Date(previous_expires_at), term_months);
+    if (previous_expires_at && term_months) {
+      // Lapsed renewal extends from payment date, never leaves
+      // a paying user already expired.
+      was_lapsed = now_at !== null && previous_expires_at < now_at;
+      renewal_base_at = was_lapsed ? now_at : previous_expires_at;
+      new_expires_at = addMonths(new Date(renewal_base_at!), term_months);
+    }
   } else if (input.event === "downgrade") {
     // Paid downgrade takes effect at term end (already-paid
     // term is honoured); data kept, free target goes readonly.
@@ -104,6 +121,10 @@ export function planAutoTier(input: {
       return { ok: false as const, reason: "not_an_upgrade" };
     next = input.targetTier;
     lifecycle_action = "upgrade_on_payment";
+    if (now_at && term_months) {
+      effective_at = now_at;
+      new_expires_at = addMonths(new Date(now_at), term_months);
+    }
   } else if (input.event === "refund" || input.event === "expire") {
     if (!isTier(input.currentTier) || input.currentTier === "free")
       return { ok: false as const, reason: "nothing_to_downgrade" };
@@ -145,6 +166,8 @@ export function planAutoTier(input: {
     new_expires_at,
     effective_at,
     pending_tier,
+    renewal_base_at,
+    was_lapsed,
     price: null,
     purchasable: false,
     sellable: 0,

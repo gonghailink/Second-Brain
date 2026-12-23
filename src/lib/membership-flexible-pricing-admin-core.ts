@@ -91,17 +91,45 @@ function fail(status: number, reason: string, extra: object = {}): Response {
   });
 }
 
+const TIER_ZH = { entry: "入门档", medium: "中级档", advanced: "高级档" } as const;
+const TERM_ZH = {
+  monthly: "月付", quarterly: "三个月付",
+  semiannual: "半年付", annual: "年付",
+} as const;
+
 function face(config: FlexiblePricingConfig, source: "default" | "stored") {
-  const priced = (["entry", "medium", "advanced"] as const)
-    .filter((t) => config.tier_monthly_cents[t] !== null).length;
+  // Pending summary single source: the old summary counted only
+  // priced tiers, so "已定价3档" read as ready while quarterly/
+  // semiannual terms and null-priced packs still quote
+  // price_pending. Name every pending leg from the config
+  // itself; counts derive from the same lists, never restated.
+  const pendingTiers = (Object.keys(TIER_ZH) as (keyof typeof TIER_ZH)[])
+    .filter((t) => config.tier_monthly_cents[t] === null);
+  const packEntries = Object.entries(config.data_pack_monthly_cents);
+  const pendingPacks = packEntries.filter(([, v]) => v === null).map(([k]) => k);
+  const pendingTerms = (Object.keys(TERM_ZH) as (keyof typeof TERM_ZH)[])
+    .filter((t) => config.term_months_paid[t] === null);
+  const priced = 3 - pendingTiers.length;
+  const pendingZh = [
+    ...pendingTiers.map((t) => `${TIER_ZH[t]}价格待定`),
+    ...pendingTerms.map((t) => `${TERM_ZH[t]}时效待定`),
+    ...pendingPacks.map((k) => `数据包${k}价格待定`),
+  ].join(" · ");
   return {
     ok: true,
     source,
     config,
     config_version: config.version,
-    summary_zh: priced === 0
-      ? "四档价格待定，改数值不发版，未开售"
-      : `已定价${priced}档，改数值不发版，未开售`,
+    priced_tier_count: priced,
+    pending_tier_count: pendingTiers.length,
+    priced_pack_count: packEntries.length - pendingPacks.length,
+    pending_pack_count: pendingPacks.length,
+    pending_term_count: pendingTerms.length,
+    pending_zh: pendingZh,
+    summary_zh: (priced === 0
+      ? "四档价格待定"
+      : `已定价${priced}档`) +
+      `，时效待定${pendingTerms.length}项，数据包待定${pendingPacks.length}个，改数值不发版，未开售`,
     price: null,
     purchasable: false,
     sellable: 0,

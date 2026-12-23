@@ -32,6 +32,26 @@ describe("revenue true close", () => {
     expect(() => evaluateRevenueTrueClose("x" as never)).toThrow();
     expect(() => evaluateRevenueTrueClose({ ...good, agent_channel_share_of_recognized: 2 })).toThrow();
   });
+  it("allocation buckets pinned: detail exposed, exact shares, frontend tamper rejected", () => {
+    const r = evaluateRevenueTrueClose(good);
+    const d = r.derived_allocation as unknown as Record<string, number>;
+    const shares = (r as unknown as { allocation_shares: Record<string, number> }).allocation_shares;
+    expect(r.check_results.map((c) => c.name)).toContain("allocation_buckets_pinned");
+    expect(shares).toEqual({ running_costs: 40, development_token: 30, survival_reserve: 20, owner_living_small_share: 10, cashout: 0 });
+    const buckets = d.running_cost_units + d.development_units + d.survival_reserve_units + d.owner_living_units;
+    expect(Math.abs(buckets - d.platform_net_units)).toBeLessThan(1e-3);
+    expect(Math.abs(d.running_cost_units - (d.platform_net_units * 40) / 100)).toBeLessThan(1e-3);
+    expect(Math.abs(d.owner_living_units - (d.platform_net_units * 10) / 100)).toBeLessThan(1e-3);
+    expect(Math.abs(d.platform_net_units + d.agent_share_units - d.recognized_units)).toBeLessThan(1e-3);
+    expect(Math.abs(d.agent_channel_recognized_units - (d.platform_from_agent_units + d.agent_share_units))).toBeLessThan(1e-3);
+    const p = planRevenueTrueClose();
+    const tampered = { ...p, derived_allocation: { ...p.derived_allocation, owner_living_units: (p.derived_allocation as unknown as Record<string, number>).owner_living_units + 1 } };
+    expect(() => fe.validateRevenueTrueClose(tampered)).toThrow();
+    const swapped = { ...p, derived_allocation: { ...p.derived_allocation,
+      development_units: (p.derived_allocation as unknown as Record<string, number>).survival_reserve_units,
+      survival_reserve_units: (p.derived_allocation as unknown as Record<string, number>).development_units } };
+    expect(() => fe.validateRevenueTrueClose(swapped)).toThrow();
+  });
   it("frontend fail-closed + homepage wiring", () => {
     const p = planRevenueTrueClose();
     expect(fe.validateRevenueTrueClose(p)).toBe(p);

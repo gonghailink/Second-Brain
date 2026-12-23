@@ -26,6 +26,7 @@ const CHECKS = [
   "final_accepted",
   "audit_addon_matches_ledger",
   "allocation_derived_from_ledger",
+  "allocation_buckets_pinned",
   "income_allocation_accepted",
   "allocation_total_accepted",
   "total_acceptance_accepted",
@@ -101,6 +102,19 @@ export function evaluateRevenueTrueClose(input: RevenueTrueCloseInput) {
       derived.recognized_units === ledger.totals.recognized_units &&
       derived.deferred_reserved_units === ledger.totals.deferred_units &&
       derived.refunded_units === ledger.totals.refunded_units,
+    allocation_buckets_pinned:
+      Math.abs(shares.running_costs + shares.development_token + shares.survival_reserve + shares.owner_living_small_share + shares.cashout - 100) < 1e-9 &&
+      shares.cashout === 0 &&
+      Math.abs(agentChannel - recognized * agentShare) < 1e-9 &&
+      Math.abs(platformFromAgent - (agentChannel * platformPct) / 100) < 1e-9 &&
+      Math.abs(agentShareUnits - (agentChannel - platformFromAgent)) < 1e-9 &&
+      Math.abs(platformNet + agentShareUnits - recognized) < 1e-9 &&
+      Math.abs(derived.running_cost_units - pct(shares.running_costs)) < 1e-9 &&
+      Math.abs(derived.development_units - pct(shares.development_token)) < 1e-9 &&
+      Math.abs(derived.survival_reserve_units - pct(shares.survival_reserve)) < 1e-9 &&
+      Math.abs(derived.owner_living_units - pct(shares.owner_living_small_share)) < 1e-9 &&
+      Math.abs(derived.running_cost_units + derived.development_units + derived.survival_reserve_units + derived.owner_living_units - platformNet) < 1e-9 &&
+      derived.deferred_reserved_units === ledger.totals.deferred_units,
     income_allocation_accepted: alloc.accepted,
     allocation_total_accepted: allocTotal.accepted,
     total_acceptance_accepted: total.accepted,
@@ -122,8 +136,13 @@ export function evaluateRevenueTrueClose(input: RevenueTrueCloseInput) {
       platform_from_agent_units: round4(derived.platform_from_agent_units),
       agent_share_units: round4(derived.agent_share_units),
       platform_net_units: alloc.platform_net_units,
+      running_cost_units: round4(derived.running_cost_units),
+      development_units: round4(derived.development_units),
+      survival_reserve_units: round4(derived.survival_reserve_units),
+      owner_living_units: round4(derived.owner_living_units),
       cashout_units: round4(derived.cashout_units),
     },
+    allocation_shares: { ...shares },
     survival_line_met: ledger.survival_line_met,
     pending: ["final_price", "payment_opening", "deployment"],
     price: null,
@@ -142,6 +161,7 @@ export function planRevenueTrueClose() {
     face_sample_basis: "canonical_sample_same_book_derived" as const,
     totals: r.totals,
     derived_allocation: r.derived_allocation,
+    allocation_shares: r.allocation_shares,
     sellable: 0,
     transactions: 0,
     cost_exposed: false,

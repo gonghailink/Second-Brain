@@ -6,7 +6,19 @@
     if (r.accepted !== true || r.sellable !== 0 || r.transactions !== 0 || r.cost_exposed !== false) throw new Error("bad_revenue_true_close_response");
     var fv = r.face_verdicts;
     if (!fv || Object.keys(fv).length !== 6 || Object.keys(fv).some(function (k) { return fv[k] !== true; })) throw new Error("bad_revenue_true_close_response");
-    if (!r.derived_allocation || r.derived_allocation.cashout_units !== 0) throw new Error("bad_revenue_true_close_response");
+    var d = r.derived_allocation, sh = r.allocation_shares;
+    if (!d || d.cashout_units !== 0 || !sh) throw new Error("bad_revenue_true_close_response");
+    var nums = [d.recognized_units, d.agent_channel_recognized_units, d.platform_from_agent_units, d.agent_share_units, d.platform_net_units, d.running_cost_units, d.development_units, d.survival_reserve_units, d.owner_living_units, sh.running_costs, sh.development_token, sh.survival_reserve, sh.owner_living_small_share, sh.cashout];
+    if (nums.some(function (n) { return typeof n !== "number" || !isFinite(n) || n < 0; })) throw new Error("bad_revenue_true_close_response");
+    if (Math.abs(sh.running_costs + sh.development_token + sh.survival_reserve + sh.owner_living_small_share + sh.cashout - 100) > 1e-6 || sh.cashout !== 0) throw new Error("bad_revenue_true_close_response");
+    var tol = 1e-3;
+    if (Math.abs(d.running_cost_units + d.development_units + d.survival_reserve_units + d.owner_living_units - d.platform_net_units) > tol) throw new Error("bad_revenue_true_close_response");
+    if (Math.abs(d.running_cost_units - (d.platform_net_units * sh.running_costs) / 100) > tol) throw new Error("bad_revenue_true_close_response");
+    if (Math.abs(d.development_units - (d.platform_net_units * sh.development_token) / 100) > tol) throw new Error("bad_revenue_true_close_response");
+    if (Math.abs(d.survival_reserve_units - (d.platform_net_units * sh.survival_reserve) / 100) > tol) throw new Error("bad_revenue_true_close_response");
+    if (Math.abs(d.owner_living_units - (d.platform_net_units * sh.owner_living_small_share) / 100) > tol) throw new Error("bad_revenue_true_close_response");
+    if (Math.abs(d.platform_net_units + d.agent_share_units - d.recognized_units) > tol) throw new Error("bad_revenue_true_close_response");
+    if (Math.abs(d.agent_channel_recognized_units - (d.platform_from_agent_units + d.agent_share_units)) > tol) throw new Error("bad_revenue_true_close_response");
     if (!Array.isArray(r.pending) || r.pending.indexOf("final_price") < 0) throw new Error("bad_revenue_true_close_response");
     return r;
   }

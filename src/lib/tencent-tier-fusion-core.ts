@@ -28,7 +28,7 @@ export const TENCENT_TIER_SWITCHES = [
 const TIERS = [
   { tier: "ordinary", label_zh: "普通", storage_bytes: 4 * 1024 * 1024, anchor_usd_month: [0, 0] },
   { tier: "medium", label_zh: "中等", storage_bytes: 1024 * 1024 * 1024, anchor_usd_month: [20, 30] },
-  { tier: "advanced", label_zh: "高级", storage_bytes: 2 * 1024 * 1024 * 1024, anchor_usd_month: [50, 60] },
+  { tier: "advanced", label_zh: "高级", storage_bytes: 10 * 1024 * 1024 * 1024, anchor_usd_month: [50, 60] },
 ] as const;
 
 export function planTencentTierFusion(input: {

@@ -68,9 +68,11 @@ export const STORAGE_FREE_QUOTA_BYTES = 4 * 1024 * 1024;
 export const STORAGE_EXPANDED_QUOTA_BYTES = 1024 * 1024 * 1024;
 // Data-paid stacking (掌舵人 2026-12-23: 混加其它数据付费的
 // 可以再升容量): basic paid + data paid (data_sale) stacks one
-// more tier — logical 2GiB pooled, same reuse mechanics, data
+// more tier — advanced logical 10GiB pooled (掌舵人 2026-12-23:
+// 高等10G显示大方用户又用不完, same reuse mechanics), data
 // alone never expands. Mechanism default, price stays null.
-export const STORAGE_DATA_PAID_QUOTA_BYTES = 2 * 1024 * 1024 * 1024;
+export const STORAGE_DATA_PAID_QUOTA_BYTES = 10 * 1024 * 1024 * 1024;
+export const STORAGE_ADVANCED_QUOTA_BYTES = STORAGE_DATA_PAID_QUOTA_BYTES;
 export const STORAGE_REPO_CAP_BYTES = 32 * 1024 * 1024;
 // Bundle rows (套餐行): mechanism only, sellable=0 until bundle
 // selling is opened (CMD027 no mis-sale) — rows render in the

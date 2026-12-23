@@ -71,7 +71,7 @@ export function planStorageStickiness(input: {
       tier === "admin"
         ? "管理员不限容量随便用"
         : tier === "data_expanded"
-          ? "2G随便用，存得越多越离不开"
+          ? "10G随便用，存得越多越离不开"
           : tier === "expanded"
             ? "1G随便用，存得越多越离不开"
             : "免费4M先尝甜头，升级1G随便用",

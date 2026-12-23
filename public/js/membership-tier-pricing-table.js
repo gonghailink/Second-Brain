@@ -10,7 +10,7 @@
       features: { buy_goods: true, single_chat: true, iot_connect: false, data_interface: false, matrix_group_chat: false } },
     { tier: "middle", quota: 1024 * 1024 * 1024, band: { low: 20, high: 30 },
       features: { buy_goods: true, single_chat: true, iot_connect: true, data_interface: false, matrix_group_chat: false } },
-    { tier: "advanced", quota: 2 * 1024 * 1024 * 1024, band: { low: 50, high: 60 },
+    { tier: "advanced", quota: 10 * 1024 * 1024 * 1024, band: { low: 50, high: 60 },
       features: { buy_goods: true, single_chat: true, iot_connect: true, data_interface: true, matrix_group_chat: true } },
   ];
   function bad() { throw new Error("bad_tier_pricing_table_response"); }

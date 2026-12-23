@@ -24,8 +24,8 @@ describe("three-tier pricing master table (price=null)", () => {
     expect(m.storage_quota_bytes).toBe(1024 * 1024 * 1024);
     expect(m.features).toMatchObject({ buy_goods: true, single_chat: true, data_interface: false, iot_connect: true, matrix_group_chat: false });
     expect(m.candidate_anchor_band_usd_monthly).toEqual({ low: 20, high: 30 });
-    // advanced: data interface + IoT + matrix group chat, 2G, $50-60 anchor
-    expect(a.storage_quota_bytes).toBe(2 * 1024 * 1024 * 1024);
+    // advanced: data interface + IoT + matrix group chat, 10G, $50-60 anchor
+    expect(a.storage_quota_bytes).toBe(10 * 1024 * 1024 * 1024);
     expect(a.features).toMatchObject({ buy_goods: true, single_chat: true, data_interface: true, iot_connect: true, matrix_group_chat: true });
     expect(a.candidate_anchor_band_usd_monthly).toEqual({ low: 50, high: 60 });
     for (const t of r.tiers) { expect(t.price).toBeNull(); expect(t.purchasable).toBe(false); expect(t.anchor_is_final_price).toBe(false); }

@@ -60,7 +60,7 @@
       if (r.quota_bytes !== 4 * 1024 * 1024 || r.repo_count !== 1 || sum !== r.quota_bytes ||
           r.allocation !== "single_repo" || r.segment_growth !== "none" || r.max_repo_count !== 1) bad();
     } else {
-      var wantQuota = r.tier === "data_expanded" ? 2 * 1024 * 1024 * 1024 : 1024 * 1024 * 1024;
+      var wantQuota = r.tier === "data_expanded" ? 10 * 1024 * 1024 * 1024 : 1024 * 1024 * 1024;
       if (r.quota_bytes !== wantQuota || r.repo_count !== 1 ||
           sum !== 32 * 1024 * 1024 || r.allocation !== "pooled_on_demand" ||
           r.segment_growth !== "on_demand" || r.max_repo_count !== wantQuota / (32 * 1024 * 1024)) bad();

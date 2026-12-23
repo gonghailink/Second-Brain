@@ -10,7 +10,7 @@
   var QUOTA = {
     free: 4 * 1024 * 1024,
     expanded: 1024 * 1024 * 1024,
-    data_expanded: 2 * 1024 * 1024 * 1024,
+    data_expanded: 10 * 1024 * 1024 * 1024,
     admin: null,
   };
   var STAGES = ["just_started", "growing", "settled", "deep", "near_full", "over_quota"];

@@ -23,22 +23,22 @@ function fakeEnv(ent: Record<string, unknown>[] = []) {
 const grant = (feature: string) => ({ feature, action: "grant", expires_at: null });
 
 describe("data paid stacks capacity tier (掌舵人 2026-12-23 混加数据付费再升容量)", () => {
-  it("constants: data-paid tier doubles basic paid to logical 2GiB", () => {
+  it("constants: data-paid tier advanced generous logical 10GiB", () => {
     expect(STORAGE_EXPANDED_QUOTA_BYTES).toBe(GiB);
-    expect(STORAGE_DATA_PAID_QUOTA_BYTES).toBe(2 * GiB);
+    expect(STORAGE_DATA_PAID_QUOTA_BYTES).toBe(10 * GiB);
   });
 
-  it("storage_quota: basic paid + data paid = data_expanded 2G pooled", async () => {
+  it("storage_quota: basic paid + data paid = data_expanded 10G pooled", async () => {
     const b = buildCockpitBackendsBatch10(fakeEnv([grant("storage_expanded"), grant("data_sale")]))["membership-switch"]!;
     const r = (await b.storage_quota(0, { session: member })) as any;
     expect(r).toMatchObject({
-      ok: true, tier: "data_expanded", quota_bytes: 2 * GiB,
-      logical_quota_bytes: 2 * GiB, allocation: "pooled_logical",
-      physical_reserved_bytes: 0, repo_count: 1, max_repo_count: 64,
+      ok: true, tier: "data_expanded", quota_bytes: 10 * GiB,
+      logical_quota_bytes: 10 * GiB, allocation: "pooled_logical",
+      physical_reserved_bytes: 0, repo_count: 1, max_repo_count: 320,
       data_paid: true, data_upgrade_available: false,
       price: null, purchasable: false,
     });
-    expect(storageClient.renderQuota(storageClient.validateQuota(r))).toContain("2 GB");
+    expect(storageClient.renderQuota(storageClient.validateQuota(r))).toContain("10 GB");
     expect(() => storageClient.validateQuota({ ...r, quota_bytes: GiB, logical_quota_bytes: GiB, max_repo_count: 32 }))
       .toThrow("bad_storage_quota_response");
   });
@@ -49,20 +49,20 @@ describe("data paid stacks capacity tier (掌舵人 2026-12-23 混加数据付�
     expect(r1).toMatchObject({
       tier: "expanded", quota_bytes: GiB, data_paid: false,
       data_upgrade_available: true, data_upgrade_sku: "data_sale",
-      next_tier_quota_bytes: 2 * GiB, price: null,
+      next_tier_quota_bytes: 10 * GiB, price: null,
     });
     const b2 = buildCockpitBackendsBatch10(fakeEnv([grant("data_sale")]))["membership-switch"]!;
     const r2 = (await b2.storage_quota(0, { session: member })) as any;
     expect(r2).toMatchObject({ tier: "free", quota_bytes: 4 * 1024 * 1024, data_paid: true, data_upgrade_available: false });
   });
 
-  it("repo_provision: data tier plans initial segment, grows on demand to 64 max", async () => {
+  it("repo_provision: data tier plans initial segment, grows on demand to 320 max", async () => {
     const b = buildCockpitBackendsBatch10(fakeEnv([grant("storage_expanded"), grant("data_sale")]))["membership-switch"]!;
     const r = (await b.repo_provision({ session: member })) as any;
     expect(r).toMatchObject({
-      tier: "data_expanded", quota_bytes: 2 * GiB, logical_quota_bytes: 2 * GiB,
+      tier: "data_expanded", quota_bytes: 10 * GiB, logical_quota_bytes: 10 * GiB,
       allocation: "pooled_on_demand", physical_reserved_bytes: 0,
-      segment_growth: "on_demand", repo_count: 1, max_repo_count: 64,
+      segment_growth: "on_demand", repo_count: 1, max_repo_count: 320,
       real_repo_created: false, price: null, purchasable: false,
     });
     expect(provisionClient.validateProvision(r)).toBe(r);

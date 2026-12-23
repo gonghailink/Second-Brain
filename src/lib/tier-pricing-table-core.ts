@@ -5,7 +5,7 @@
 // USD 20-30/month (they do not feel 二三十美刀); advanced tier
 // gets data interface + IoT + matrix group chat (group chat is a
 // paid feature — free can only single-chat, no matrix building)
-// + 2G, anchor USD 50-60/month once advanced features stack.
+// + 10G generous pooled (用不完), anchor USD 50-60/month once advanced features stack.
 // Virtual-world shop and ad slots are extra-charge addons on top
 // of every tier, never bundled. Anchors are candidates, not final
 // prices: price stays null, nothing purchasable until 掌舵人
@@ -56,7 +56,7 @@ export function planTierPricingTable() {
         low: DEVELOPED_ANCHOR_BAND_USD_MONTHLY.low,
         high: DEVELOPED_ANCHOR_BAND_USD_MONTHLY.high,
       }),
-      tier("advanced", "高级用户", 2 * 1024 * MiB, {
+      tier("advanced", "高级用户", 10 * 1024 * MiB, {
         buy_goods: true, single_chat: true,
         iot_connect: true, data_interface: true, matrix_group_chat: true,
       }, { ...ADVANCED_ANCHOR_BAND_USD_MONTHLY }),

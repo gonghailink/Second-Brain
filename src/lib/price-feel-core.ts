@@ -21,7 +21,7 @@ export const PRICE_FEEL_ANNUAL = {
 const PLANS = [
   { plan: "free", label_zh: "免费", capacity_bytes: 4 * MiB, monthly_relative_units: 0, best_value: false },
   { plan: "basic", label_zh: "基础付费", capacity_bytes: 1 * GiB, monthly_relative_units: 1, best_value: true },
-  { plan: "data_plus", label_zh: "数据叠加", capacity_bytes: 2 * GiB, monthly_relative_units: 1.6, best_value: false },
+  { plan: "data_plus", label_zh: "数据叠加", capacity_bytes: 10 * GiB, monthly_relative_units: 1.6, best_value: false },
 ] as const;
 
 export function planPriceFeel() {

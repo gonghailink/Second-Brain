@@ -810,3 +810,31 @@ describe("capacity pool income burden + break-even (price=null)", () => {
     expect(free.price).toBeNull();
   });
 });
+describe("capacity pool paid coverage legs (price=null)", () => {
+  it("ops-only overage cost invisible to paid_coverage_required; waived rates fake-required", () => {
+    // Ops-only: no storage overage, but ops cost > 0 needs income.
+    const opsOnly = meterCapacityPool({ repos: [], opsUsedToday: 2000, monthlyRevenueCents: 0 } as any) as any;
+    expect(opsOnly.overage_bytes).toBe(0);
+    expect(opsOnly.overage_total_estimated_cents_per_month).toBeGreaterThan(0);
+    expect(opsOnly.overage_income_coverage_state).toBe("shortfall");
+    expect(opsOnly.paid_coverage_required).toBe(true);
+    expect(opsOnly.paid_coverage_legs).toEqual(["ops"]);
+    expect(opsOnly.paid_coverage_summary_zh).toContain("操作超额");
+    // Storage overage with both rates waived to 0: cost 0, nothing to cover.
+    const repos = Array.from({ length: 6 }, () => ({ tier: "expanded", usedBytes: 32 * MiB }));
+    const waived = meterCapacityPool({ repos, opsUsedToday: 2000, overageStorageCentsPerGbMonth: 0, overageOpsCentsPerThousand: 0 } as any) as any;
+    expect(waived.overage_bytes).toBeGreaterThan(0);
+    expect(waived.overage_total_estimated_cents_per_month).toBe(0);
+    expect(waived.overage_income_coverage_state).toBe("no_overage_cost");
+    expect(waived.paid_coverage_required).toBe(false);
+    expect(waived.paid_coverage_legs).toEqual([]);
+    expect(waived.paid_coverage_summary_zh).toContain("无需付费覆盖");
+    // Both legs costing: both named, storage first.
+    const both = meterCapacityPool({ repos, opsUsedToday: 2000 } as any) as any;
+    expect(both.paid_coverage_required).toBe(true);
+    expect(both.paid_coverage_legs).toEqual(["storage", "ops"]);
+    expect(both.paid_coverage_summary_zh).toContain("储存超额");
+    expect(both.paid_coverage_summary_zh).toContain("操作超额");
+    expect(both.price).toBeNull();
+  });
+});

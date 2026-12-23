@@ -794,7 +794,28 @@ export function meterCapacityPool(input: {
     pool_repo_cap_bytes: poolRepoCapBytes,
     largest_repo_bytes: largestRepo,
     repos_at_cap: reposAtCap,
-    paid_coverage_required: overage > 0,
+    // Boolean measured storage overage only: ops-only overage
+    // cost > 0 read "no coverage required" while the income
+    // face said shortfall, and storage overage with both rates
+    // waived to 0 read "required" with nothing to cover.
+    // Required exactly when a cost leg actually costs; legs
+    // named so the admin sees which leg income must cover.
+    paid_coverage_required:
+      overage / 1_000_000_000 * storageRateS.value > 0 ||
+      Math.max(ops - poolFreeOpsPerDay, 0) / 1000 * opsRateS.value > 0,
+    paid_coverage_legs: [
+      ...(overage / 1_000_000_000 * storageRateS.value > 0 ? ["storage"] : []),
+      ...(Math.max(ops - poolFreeOpsPerDay, 0) / 1000 * opsRateS.value > 0 ? ["ops"] : []),
+    ],
+    paid_coverage_summary_zh:
+      overage / 1_000_000_000 * storageRateS.value > 0 &&
+      Math.max(ops - poolFreeOpsPerDay, 0) / 1000 * opsRateS.value > 0
+        ? "需付费覆盖 · 储存超额+操作超额"
+        : overage / 1_000_000_000 * storageRateS.value > 0
+          ? "需付费覆盖 · 储存超额"
+          : Math.max(ops - poolFreeOpsPerDay, 0) / 1000 * opsRateS.value > 0
+            ? "需付费覆盖 · 操作超额"
+            : "无需付费覆盖 · 无超额成本",
     // Coverage boolean never said HOW MUCH revenue must cover:
     // storage overage at the configured GB-month rate + ops
     // overage today at the configured per-1k rate, monthlyized

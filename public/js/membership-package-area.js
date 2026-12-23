@@ -13,6 +13,7 @@
     byo_key_ai: "自带Key AI",
     platform_compute: "平台算力",
     advanced_charts: "高级线图",
+    storage_expanded: "储存扩容",
     bundle_data_charts: "数据+线图",
   };
   function esc(s) {
@@ -35,6 +36,23 @@
     var j = await res.json();
     if (!j.ok) throw new Error(j.reason || res.status);
     return j.result;
+  }
+  // Membership overview header: honest counts from the same
+  // package_area payload; bad payload (non-array / price not null /
+  // missing sku) throws so mount fail-closes, never fake counts.
+  function renderOverview(packages) {
+    if (!Array.isArray(packages)) throw new Error("bad_packages");
+    var owned = 0, pending = 0;
+    packages.forEach(function (p) {
+      if (!p || typeof p.sku !== "string" || !p.sku) throw new Error("bad_package_row");
+      if (p.price !== null && p.price !== undefined) throw new Error("bad_price");
+      if (p.owned) owned++;
+      if (p.has_pending) pending++;
+    });
+    return (
+      '<div class="row"><span>会员总览：已开通 ' + owned + "/" + packages.length +
+      " · 待支付 " + pending + " · 价格待定</span></div>"
+    );
   }
   function renderPackages(packages) {
     if (!packages || !packages.length)
@@ -109,7 +127,7 @@
   async function mount(el, msgEl, fetchFn) {
     try {
       var pkg = await callPackageArea(fetchFn || fetch);
-      el.innerHTML = renderPackages(pkg.packages);
+      el.innerHTML = renderOverview(pkg.packages) + renderPackages(pkg.packages);
       el.querySelectorAll("button[data-sku]").forEach(function (btn) {
         btn.addEventListener("click", function () {
           var gate = orderGate(btn);
@@ -133,6 +151,7 @@
   var api = {
     callPackageArea: callPackageArea,
     renderPackages: renderPackages,
+    renderOverview: renderOverview,
     orderGate: orderGate,
     mount: mount,
   };

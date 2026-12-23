@@ -130,4 +130,17 @@ describe("membership package area frontend-backend", () => {
     expect(js).toContain('getElementById("cockpit-membership-packages")');
     expect(js).toContain("mount(host,");
   });
+
+  it("overview header counts owned/pending, storage label zh, bad payload throws", () => {
+    const rows = [
+      { sku: "matrix_social", owned: true, price: null },
+      { sku: "storage_expanded", owned: false, has_pending: true, price: null },
+    ];
+    expect(pkgClient.renderOverview(rows)).toContain("已开通 1/2");
+    expect(pkgClient.renderOverview(rows)).toContain("待支付 1");
+    expect(pkgClient.renderPackages(rows)).toContain("储存扩容");
+    expect(() => pkgClient.renderOverview(null)).toThrow();
+    expect(() => pkgClient.renderOverview([{ sku: "x", price: 100 }])).toThrow();
+    expect(() => pkgClient.renderOverview([{ price: null }])).toThrow();
+  });
 });

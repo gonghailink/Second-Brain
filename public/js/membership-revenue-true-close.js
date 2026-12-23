@@ -64,6 +64,11 @@
     if (Math.abs(d.agent_channel_recognized_units - (d.platform_from_agent_units + d.agent_share_units)) > tol) throw new Error("bad_revenue_true_close_response");
     validateSplit(d, "bad_revenue_true_close_response");
     validateOwner(d, "bad_revenue_true_close_response");
+    var a = d.actual_shares_of_platform_net;
+    if (d.shares_are_candidate_not_final !== true || !a || Object.keys(a).length !== 5) throw new Error("bad_revenue_true_close_response");
+    var pairs = [[a.running_costs, d.running_cost_units], [a.development_token, d.development_units], [a.survival_reserve, d.survival_reserve_units], [a.owner_living_small_share, d.owner_living_units], [a.cashout, d.cashout_units]];
+    if (pairs.some(function (pr) { return typeof pr[0] !== "number" || !isFinite(pr[0]) || pr[0] < 0 || Math.abs(pr[0] - pr[1] / d.platform_net_units) > 2e-4; })) throw new Error("bad_revenue_true_close_response");
+    if (Math.abs(a.running_costs + a.development_token + a.survival_reserve + a.owner_living_small_share + a.cashout - 1) > 1e-3 || a.cashout !== 0) throw new Error("bad_revenue_true_close_response");
     var PENDING = ["final_price", "payment_opening", "deployment"];
     if (!Array.isArray(r.pending) || r.pending.length !== PENDING.length || r.pending.some(function (c, i) { return c !== PENDING[i]; })) throw new Error("bad_revenue_true_close_response");
     return r;
@@ -72,7 +77,7 @@
     validateRevenueTrueClose(r);
     return '<div class="revenue-true-close"><h3>收入真判定收尾</h3>' +
       "<p>分配数从总账同数派生, 总账/收尾/核查/分配/分配总核/总核六面同账真判定: " +
-      "递延未来钱不分配, " + splitText(r.derived_allocation) + ", 候选份额运行40%·开发30%·生存储备20%·店主10%, 生存优先不套现, " + "店主实际占平台净" + Math.round(r.derived_allocation.owner_share_of_platform_net * 1000) / 10 + "%, 店主份额不超过20%且最小最后, 价格待定</p></div>";
+      "递延未来钱不分配, " + splitText(r.derived_allocation) + ", 候选份额非定版, 实际占平台净运行" + Math.round(r.derived_allocation.actual_shares_of_platform_net.running_costs * 1000) / 10 + "%·开发" + Math.round(r.derived_allocation.actual_shares_of_platform_net.development_token * 1000) / 10 + "%·生存储备" + Math.round(r.derived_allocation.actual_shares_of_platform_net.survival_reserve * 1000) / 10 + "%·店主" + Math.round(r.derived_allocation.actual_shares_of_platform_net.owner_living_small_share * 1000) / 10 + "%, 生存优先不套现, 店主实际占平台净" + Math.round(r.derived_allocation.owner_share_of_platform_net * 1000) / 10 + "%, 店主份额不超过20%且最小最后, 价格待定</p></div>";
   }
   async function mount(el, msgEl, fetchFn) {
     try {

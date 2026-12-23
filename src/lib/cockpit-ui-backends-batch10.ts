@@ -67,6 +67,7 @@ import { planCockpitEvolutionInterface } from "./cockpit-evolution-interface-cor
 import { planCockpitVoiceIntentFace } from "./cockpit-voice-intent-core";
 import { planCockpitGestureIntentFace } from "./cockpit-gesture-intent-core";
 import { planCockpitResponsiveAcceptance } from "./cockpit-responsive-acceptance-core";
+import { planCockpitAiAgentIntentFace } from "./cockpit-ai-agent-intent-core";
 import {
   DOCUMENT_CREATION_ADVANCED_FEATURE, planDocumentCreation,
 } from "./membership-document-creation-core";
@@ -2041,6 +2042,15 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
           hoverOnly: args[5] as never,
           features: args[6] as never,
         });
+      },
+
+      // AI-agent intent face (AI智能体意图): catalog only —
+      // a third-party AI rides the intent bus labelled,
+      // scoped, audited, removable; it never sees the bus
+      // or any credential, and its key never transits here.
+      cockpit_ai_agent_intent_face: async (...args: unknown[]) => {
+        ctxOf(args);
+        return planCockpitAiAgentIntentFace();
       },
 
       // Marketing copy face （营销文案创作）: advanced switch

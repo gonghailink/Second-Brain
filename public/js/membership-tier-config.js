@@ -226,6 +226,13 @@
       var wantEditable = FIELDS.filter(function (f) { return wantFixed.indexOf(f) < 0; });
       if (JSON.stringify(t.fixed_fields) !== JSON.stringify(wantFixed)) bad();
       if (JSON.stringify(t.editable_field_names) !== JSON.stringify(wantEditable)) bad();
+      // Fixed/editable count + Chinese names are backend
+      // single-source like every other per-tier list: pin
+      // exact, never render a hardcoded fixed claim.
+      if (t.fixed_field_count !== wantFixed.length) bad();
+      if (t.fixed_fields_zh !== wantFixed.map(function (f) { return FIELD_LABELS[FIELDS.indexOf(f)]; }).join("、")) bad();
+      if (t.editable_field_count !== wantEditable.length) bad();
+      if (t.editable_fields_zh !== wantEditable.map(function (f) { return FIELD_LABELS[FIELDS.indexOf(f)]; }).join("、")) bad();
       if (t.configured_fields.some(function (f) { return wantFixed.indexOf(f) >= 0; })) bad();
       // Per-tier still-default complement must be exact, never
       // a second truth the admin could be misled by.
@@ -564,7 +571,7 @@
           (t.unconfigured_field_count > 0 ? " · 仍默认（" + esc(t.unconfigured_fields_zh) + "）" : " · 全部字段已改") :
           t.ever_changed_field_count > 0 ? "曾改（" + esc(t.ever_changed_fields_zh) + "）· 现为默认值" : "默认值") +
         (t.never_changed_field_count > 0 ? " · 从未改动（" + esc(t.never_changed_fields_zh) + "）" : " · 全部字段曾改") +
-        (t.fixed_fields.length ? " · 免费档无数据接口、月价固定为零不可改" : "") +
+        (t.fixed_field_count > 0 ? " · 固定不可改（" + esc(t.fixed_fields_zh) + "）" : "") +
         "</span><span>" + priceZh + "</span></div>";
     }).join("");
     return '<div class="tier-config"><h3>四档数值可设置</h3>' + rows +

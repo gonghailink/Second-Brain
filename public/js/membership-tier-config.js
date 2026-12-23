@@ -132,8 +132,12 @@
        "ever_changed_tiers", "ever_changed_tier_count",
        "ever_changed_tiers_zh", "never_changed_tiers",
        "never_changed_tier_count", "never_changed_tiers_zh",
-       "configured_field_count", "ever_changed_field_count",
-       "never_changed_field_count"].forEach(function (k) {
+       "configured_field_count", "configured_fields",
+       "configured_fields_zh", "unconfigured_field_count",
+       "unconfigured_fields", "unconfigured_fields_zh",
+       "ever_changed_field_count", "ever_changed_fields",
+       "ever_changed_fields_zh", "never_changed_field_count",
+       "never_changed_fields", "never_changed_fields_zh"].forEach(function (k) {
         if (r[k] !== null) bad();
       });
       if (r.values_hardcoded !== false || r.editable_by_admin !== true) bad();
@@ -355,6 +359,37 @@
     if (JSON.stringify(r.never_changed_tiers) !== JSON.stringify(wantNeverTiers)) bad();
     if (r.never_changed_tier_count !== wantNeverTiers.length) bad();
     if (r.never_changed_tiers_zh !== wantNeverTiers.map(function (t) { return LABELS[ORDER.indexOf(t)]; }).join("、")) bad();
+    // Top-level all-tier field lists must be exactly the
+    // per-tier marks flattened tier:field with 档位·字段 zh,
+    // counts from list lengths: a tampered list naming a
+    // changed field the marks deny (or hiding a reverted
+    // ever-changed field) refuses fail-closed.
+    function wantTop(pick) {
+      var fields = [], zh = [];
+      r.tiers.forEach(function (t, i) {
+        pick(t).forEach(function (f) {
+          fields.push(ORDER[i] + ":" + f);
+          zh.push(LABELS[i] + "·" + FIELD_LABELS[FIELDS.indexOf(f)]);
+        });
+      });
+      return { fields: fields, zh: zh.join("、") };
+    }
+    var topCfg = wantTop(function (t) { return t.configured_fields; });
+    var topUnc = wantTop(function (t) { return t.unconfigured_fields; });
+    var topEver = wantTop(function (t) { return t.ever_changed_fields; });
+    var topNever = wantTop(function (t) { return t.never_changed_fields; });
+    if (JSON.stringify(r.configured_fields) !== JSON.stringify(topCfg.fields)) bad();
+    if (r.configured_fields_zh !== topCfg.zh) bad();
+    if (r.configured_field_count !== topCfg.fields.length) bad();
+    if (JSON.stringify(r.unconfigured_fields) !== JSON.stringify(topUnc.fields)) bad();
+    if (r.unconfigured_fields_zh !== topUnc.zh) bad();
+    if (r.unconfigured_field_count !== topUnc.fields.length) bad();
+    if (JSON.stringify(r.ever_changed_fields) !== JSON.stringify(topEver.fields)) bad();
+    if (r.ever_changed_fields_zh !== topEver.zh) bad();
+    if (r.ever_changed_field_count !== topEver.fields.length) bad();
+    if (JSON.stringify(r.never_changed_fields) !== JSON.stringify(topNever.fields)) bad();
+    if (r.never_changed_fields_zh !== topNever.zh) bad();
+    if (r.never_changed_field_count !== topNever.fields.length) bad();
     r.editable_fields.forEach(function (f) {
       var wantTiers = ORDER.filter(function (tier, i) {
         return r.tiers[i].configured_fields.indexOf(f.field) >= 0;
@@ -453,8 +488,10 @@
       '<div class="row"><span>数值可设置 · 管理员后台修改 · 不用重新发布版本 · 配置版本' +
       r.config_version + " · 改动留痕" + r.audit_count + "条 · " +
       (r.audit_latest_at ? "最后修改" + esc(formatAuditTime(r.audit_latest_at)) : "暂无修改") + " · " +
-      "已改" + r.configured_field_count + "项 · 曾改" + r.ever_changed_field_count +
+      "已改" + r.configured_field_count + "项 · 仍默认" + r.unconfigured_field_count +
+      "项 · 曾改" + r.ever_changed_field_count +
       "项 · 从未改" + r.never_changed_field_count + "项 · " +
+      (r.configured_field_count > 0 ? "已改字段名单" + esc(r.configured_fields_zh) + " · " : "") +
       (r.configured_tier_count > 0 ? "已改档位" + esc(r.configured_tiers_zh) : "暂无档位改动") + " · " +
       (r.unconfigured_tier_count > 0 ? "仍为默认档位" + esc(r.unconfigured_tiers_zh) : "全部档位已改") + " · " +
       (r.configured_field_type_count > 0 ? "已改字段" + esc(r.configured_field_types_zh) :

@@ -75,8 +75,17 @@ export function planTierConfigFace(config: TierConfig = defaultTierConfig()) {
       unconfigured_tiers_zh: null,
       audit_latest_at: null,
       configured_field_count: null,
+      configured_fields: null,
+      configured_fields_zh: null,
+      unconfigured_field_count: null,
+      unconfigured_fields: null,
+      unconfigured_fields_zh: null,
       ever_changed_field_count: null,
+      ever_changed_fields: null,
+      ever_changed_fields_zh: null,
       never_changed_field_count: null,
+      never_changed_fields: null,
+      never_changed_fields_zh: null,
       summary_zh: "档位数值配置无效，已整面拒绝，不显示任何数值",
       price: null,
       purchasable: false,
@@ -259,6 +268,25 @@ export function planTierConfigFace(config: TierConfig = defaultTierConfig()) {
     .filter((t) => t.ever_changed_field_count > 0).map((t) => t.tier);
   const never_changed_tiers = tiers
     .filter((t) => t.ever_changed_field_count === 0).map((t) => t.tier);
+  // Top-level all-tier field lists (tier:field qualified +
+  // 档位·字段 zh), same per-tier marks as the admin face:
+  // counts alone forced consumers to rescan per-tier marks
+  // and rebuild zh labels, drifting from the totals; the
+  // still-default count was missing entirely. A reverted
+  // field is unconfigured + ever-changed, never never.
+  const topList = (pick: (t: (typeof tiers)[number]) => string[]) => {
+    const fields = tiers.flatMap((t) => pick(t).map((f) => `${t.tier}:${f}`));
+    const zh = tiers.flatMap((t) =>
+      TIER_CONFIG_EDITABLE_FIELDS
+        .filter((f) => pick(t).includes(f.field))
+        .map((f) => `${t.label_zh}·${f.label_zh}`),
+    ).join("、");
+    return { fields, zh };
+  };
+  const topConfigured = topList((t) => t.configured_fields);
+  const topUnconfigured = topList((t) => t.unconfigured_fields);
+  const topEver = topList((t) => t.ever_changed_fields);
+  const topNever = topList((t) => t.never_changed_fields);
   return {
     ok: true,
     config_valid: true,
@@ -311,14 +339,23 @@ export function planTierConfigFace(config: TierConfig = defaultTierConfig()) {
     audit_latest_at: config.audit.length
       ? config.audit[config.audit.length - 1].at
       : null,
-    configured_field_count: tiers.reduce((n, t) => n + t.configured_field_count, 0),
+    configured_field_count: topConfigured.fields.length,
+    configured_fields: topConfigured.fields,
+    configured_fields_zh: topConfigured.zh,
+    unconfigured_field_count: topUnconfigured.fields.length,
+    unconfigured_fields: topUnconfigured.fields,
+    unconfigured_fields_zh: topUnconfigured.zh,
     // Top-level ever/never totals from the same per-tier audit
     // marks (admin face already derives them): configured 0
     // after a revert must not read as "never touched" at the
     // top level, and consumers must not sum per-tier counts
     // themselves where the total can drift from the marks.
-    ever_changed_field_count: tiers.reduce((n, t) => n + t.ever_changed_field_count, 0),
-    never_changed_field_count: tiers.reduce((n, t) => n + t.never_changed_field_count, 0),
+    ever_changed_field_count: topEver.fields.length,
+    ever_changed_fields: topEver.fields,
+    ever_changed_fields_zh: topEver.zh,
+    never_changed_field_count: topNever.fields.length,
+    never_changed_fields: topNever.fields,
+    never_changed_fields_zh: topNever.zh,
     summary_zh:
       "四档数值可设置：容量、设备台数、群数量、数据源、价格全由管理员后台修改，改完即生效，不用重新发布版本，老用户权益不缩水",
     price: null,

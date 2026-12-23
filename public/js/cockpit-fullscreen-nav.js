@@ -41,7 +41,7 @@
       body: JSON.stringify({ column: "membership-switch", method: "cockpit_fullscreen_nav",
         args: ["luxury", true, !!reduced] }),
     }).then(function (r) { return r.json(); })
-      .then(function (cfg) { mount(document, cfg); })
+      .then(function (cfg) { cfg = cfg && cfg.ok === true && "result" in cfg ? cfg.result : cfg; mount(document, cfg); })
       .catch(function (e) { if (window.CockpitMountGuard) window.CockpitMountGuard.report("fullscreen_nav", false, e && e.message); });
   }
   if (typeof module !== "undefined" && module.exports) {

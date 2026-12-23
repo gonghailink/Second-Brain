@@ -111,6 +111,7 @@
       body: JSON.stringify({ column: "membership-switch", method: "cockpit_right_market", args: [] }),
     });
     var result = await res.json();
+    result = result && result.ok === true && "result" in result ? result.result : result;
     if (!res.ok || !validRightMarket(result)) throw new Error("bad_right_market_response");
     return render(el, result);
   }

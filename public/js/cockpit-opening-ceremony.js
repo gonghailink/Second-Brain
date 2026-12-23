@@ -112,6 +112,7 @@
       body: JSON.stringify({ column: "membership-switch", method: "cockpit_opening_ceremony", args: ["free", false, false, true, reduced] }),
     });
     var result = await res.json();
+    result = result && result.ok === true && "result" in result ? result.result : result;
     if (!res.ok || !validCeremony(result)) throw new Error("bad_ceremony_response");
     return mount(el, result);
   }

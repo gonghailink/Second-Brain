@@ -85,6 +85,7 @@
       body: JSON.stringify({ column: "membership-switch", method: "cockpit_starfield", args: ["luxury", true, reduced] }),
     });
     var result = await res.json();
+    result = result && result.ok === true && "result" in result ? result.result : result;
     if (!res.ok || !validStarfield(result)) throw new Error("bad_starfield_response");
     return mount(el, result);
   }

@@ -120,7 +120,7 @@
         body: JSON.stringify({ column: "membership-switch",
           method: "cockpit_evolution_interface", args: [] }),
       }).then(function (r) { return r.json(); })
-        .then(function (cfg) { if (validEvolutionInterface(cfg)) mount(el, cfg); })
+        .then(function (cfg) { cfg = cfg && cfg.ok === true && "result" in cfg ? cfg.result : cfg; if (validEvolutionInterface(cfg)) mount(el, cfg); })
         .catch(function () { /* face stays empty, never fake */ });
     });
   }

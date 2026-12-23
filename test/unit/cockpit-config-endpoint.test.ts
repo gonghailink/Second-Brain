@@ -45,4 +45,16 @@ describe("cockpit config endpoint guard", () => {
       html.indexOf("cockpit-glow-brain.js"),
     );
   });
+
+  it("every /cockpit/api/call client unwraps the {ok,result} envelope", () => {
+    // Authed face wraps {ok:true,result}; degraded face rides plan
+    // at top level. A client validating the raw envelope never
+    // mounts when logged in (42 layers fixed 2026-12-23).
+    const bad = files.filter((f) => {
+      if (f === "cockpit-endpoint-guard.js") return false;
+      const src = readFileSync(join(dir, f), "utf8");
+      return src.includes("/cockpit/api/call") && !/\.result\b|"result" in/.test(src);
+    });
+    expect(bad).toEqual([]);
+  });
 });

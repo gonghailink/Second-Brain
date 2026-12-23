@@ -56,7 +56,7 @@
       body: JSON.stringify({ column: "membership-switch", method: "cockpit_first_screen_hierarchy",
         args: ["luxury", true, !!reduced] }),
     }).then(function (r) { return r.json(); })
-      .then(function (cfg) { mount(document, cfg); })
+      .then(function (cfg) { cfg = cfg && cfg.ok === true && "result" in cfg ? cfg.result : cfg; mount(document, cfg); })
       .catch(function () { /* unchoreographed face beats fake hierarchy */ });
   }
   if (typeof module !== "undefined" && module.exports) {

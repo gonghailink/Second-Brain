@@ -78,6 +78,7 @@
         body: JSON.stringify({ column: "membership-switch", method: "cockpit_left_column", args: [] }),
       });
       var result = await res.json();
+      result = result && result.ok === true && "result" in result ? result.result : result;
       if (!res.ok || !validLeftColumn(result)) throw new Error("bad_left_column_response");
       render(el, result);
     } catch (e) {

@@ -58,6 +58,7 @@
         args: [width || window.innerWidth] }),
     });
     var result = await res.json();
+    result = result && result.ok === true && "result" in result ? result.result : result;
     if (!res.ok || !validResponsive(result))
       throw new Error("bad_responsive_response");
     return apply(el, result);

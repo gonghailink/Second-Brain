@@ -94,6 +94,7 @@
         args: [window.innerWidth || 1440, "luxury", true, reduced] }),
     });
     var result = await res.json();
+    result = result && result.ok === true && "result" in result ? result.result : result;
     if (!res.ok || !validControlRoomLayout(result)) throw new Error("bad_control_room_layout_response");
     return mount(doc, result);
   }

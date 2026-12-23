@@ -28,7 +28,7 @@
       body: JSON.stringify({ column: "membership-switch",
         method: "cockpit_body_stardust", args: args }),
     });
-    return res.json();
+    return res.json().then(function (j) { return j && j.ok === true && "result" in j ? j.result : j; });
   }
   function wire(doc, cfg) {
     var wrap = doc.getElementById(cfg.target_id);

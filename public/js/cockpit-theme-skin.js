@@ -83,6 +83,7 @@
       body: JSON.stringify({ column: "membership-switch", method: "theme_skin_face", args: [] }),
     });
     var result = await res.json();
+    result = result && result.ok === true && "result" in result ? result.result : result;
     if (!res.ok || !validSkinFace(result)) throw new Error("bad_theme_skin_response");
     return render(el, result);
   }

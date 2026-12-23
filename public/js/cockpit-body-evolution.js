@@ -106,7 +106,7 @@
         body: JSON.stringify({ column: "membership-switch",
           method: "cockpit_body_evolution", args: [] }),
       }).then(function (r) { return r.json(); })
-        .then(function (cfg) { if (validCfg(cfg)) wire(document, cfg); })
+        .then(function (cfg) { cfg = cfg && cfg.ok === true && "result" in cfg ? cfg.result : cfg; if (validCfg(cfg)) wire(document, cfg); })
         .catch(function (e) { if (window.CockpitMountGuard) window.CockpitMountGuard.report("body_evolution", false, e && e.message); });
     });
   }

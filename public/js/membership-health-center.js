@@ -32,6 +32,7 @@
       }),
     });
     var r = await res.json();
+    r = r && r.ok === true && "result" in r ? r.result : r;
     if (!validFace(r)) throw new Error("bad_health_center_response");
     return r;
   }

@@ -91,6 +91,7 @@
       body: JSON.stringify({ column: "membership-switch", method: "cockpit_luxury_typography", args: ["luxury"] }),
     });
     var result = await res.json();
+    result = result && result.ok === true && "result" in result ? result.result : result;
     if (!res.ok || !validTypography(result)) throw new Error("bad_typography_response");
     return mount(el, result);
   }

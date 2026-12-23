@@ -103,6 +103,7 @@
         args: [face || "skill_center", count || 0, true, reduced] }),
     });
     var result = await res.json();
+    result = result && result.ok === true && "result" in result ? result.result : result;
     if (!res.ok || !validEmptyNebula(result)) throw new Error("bad_empty_nebula_response");
     return mount(el, result);
   }

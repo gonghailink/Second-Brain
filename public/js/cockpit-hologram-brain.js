@@ -122,6 +122,7 @@
       body: JSON.stringify({ column: "membership-switch", method: "cockpit_hologram_brain", args: ["luxury", true, reduced] }),
     });
     var result = await res.json();
+    result = result && result.ok === true && "result" in result ? result.result : result;
     if (!res.ok || !validHologramBrain(result)) throw new Error("bad_hologram_brain_response");
     return mount(el, result);
   }

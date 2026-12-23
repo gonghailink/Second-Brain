@@ -89,6 +89,7 @@
         args: ["luxury", true, reduced] }),
     });
     var result = await res.json();
+    result = result && result.ok === true && "result" in result ? result.result : result;
     if (!res.ok || !validFrame(result)) throw new Error("bad_frame_response");
     return mount(host, result);
   }

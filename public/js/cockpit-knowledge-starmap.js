@@ -122,6 +122,7 @@
       body: JSON.stringify({ column: "membership-switch", method: "cockpit_knowledge_starmap", args: [undefined, true, reduced] }),
     });
     var result = await res.json();
+    result = result && result.ok === true && "result" in result ? result.result : result;
     if (!res.ok || !validKnowledgeStarmap(result)) throw new Error("bad_knowledge_starmap_response");
     return mount(el, result, onOpen);
   }

@@ -119,6 +119,7 @@
         args: ["luxury", true, reduced, false] }),
     });
     var cfg = await res.json();
+    cfg = cfg && cfg.ok === true && "result" in cfg ? cfg.result : cfg;
     if (!valid(cfg)) return null;
     var host = mount(doc, cfg);
     if (host) return host;

@@ -156,6 +156,7 @@
         args: ["luxury", true, reduced] }),
     });
     var cfg = await res.json();
+    cfg = cfg && cfg.ok === true && "result" in cfg ? cfg.result : cfg;
     if (!validBackdrop(cfg)) return null;
     return mount(doc, cfg);
   }

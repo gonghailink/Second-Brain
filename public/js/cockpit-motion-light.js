@@ -135,6 +135,7 @@
         method: "cockpit_motion_light", args: ["luxury", true, reduced] }),
     });
     var result = await res.json();
+    result = result && result.ok === true && "result" in result ? result.result : result;
     if (!res.ok || !validMotionLight(result)) throw new Error("bad_motion_light_response");
     return mount(result);
   }

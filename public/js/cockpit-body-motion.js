@@ -132,6 +132,7 @@
         method: "cockpit_body_motion", args: ["luxury", true, reduced] }),
     });
     var cfg = await res.json();
+    cfg = cfg && cfg.ok === true && "result" in cfg ? cfg.result : cfg;
     if (!validBodyMotion(cfg)) return null;
     return mount(doc, cfg);
   }

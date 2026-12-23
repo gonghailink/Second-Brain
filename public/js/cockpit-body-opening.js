@@ -87,6 +87,7 @@
         args: ["free", false, false, true, reduced] }),
     });
     var result = await res.json();
+    result = result && result.ok === true && "result" in result ? result.result : result;
     if (!res.ok || !validBodyOpening(result)) throw new Error("bad_body_opening_response");
     if (storage && storage.getItem(result.session_key)) return null;
     var handle = mount(doc, result, ceremonyApi);

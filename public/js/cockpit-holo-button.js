@@ -83,6 +83,7 @@
           method: "cockpit_holo_button", args: ["luxury", true, !!reduced] }),
       });
       var cfg = await res.json();
+      cfg = cfg && cfg.ok === true && "result" in cfg ? cfg.result : cfg;
       if (validCfg(cfg)) install(document, cfg);
     } catch (e) { /* fail closed: plain buttons stay */ }
   }

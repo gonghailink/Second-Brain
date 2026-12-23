@@ -110,6 +110,7 @@
         args: ["luxury", true, reduced] }),
     });
     var cfg = await res.json();
+    cfg = cfg && cfg.ok === true && "result" in cfg ? cfg.result : cfg;
     if (!validHoloInteract(cfg)) return null;
     var host = mount(doc, cfg);
     if (host) return host;

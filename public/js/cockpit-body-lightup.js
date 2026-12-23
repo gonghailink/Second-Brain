@@ -37,7 +37,7 @@
       method: "POST", headers: { "content-type": "application/json" },
       body: JSON.stringify({ column: "membership-switch", method: method, args: args || [] }),
     });
-    return res.json();
+    return res.json().then(function (j) { return j && j.ok === true && "result" in j ? j.result : j; });
   }
   function play(doc, cfg, moment) {
     var wrap = doc.getElementById(cfg.target_id);

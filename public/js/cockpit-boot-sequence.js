@@ -127,7 +127,7 @@
       body: JSON.stringify({ column: "membership-switch", method: "cockpit_boot_sequence",
         args: ["luxury", true, !!reduced] }),
     }).then(function (r) { return r.json(); })
-      .then(function (cfg) { mount(document, cfg, window.sessionStorage); })
+      .then(function (cfg) { cfg = cfg && cfg.ok === true && "result" in cfg ? cfg.result : cfg; mount(document, cfg, window.sessionStorage); })
       .catch(function (e) { if (window.CockpitMountGuard) window.CockpitMountGuard.report("boot_sequence", false, e && e.message); });
   }
   if (typeof module !== "undefined" && module.exports) {

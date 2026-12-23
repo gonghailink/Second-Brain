@@ -126,6 +126,7 @@
         method: "cockpit_cursor_stardust", args: ["luxury", true, reduced, fine] }),
     });
     var result = await res.json();
+    result = result && result.ok === true && "result" in result ? result.result : result;
     if (!res.ok || !validStardust(result)) throw new Error("bad_stardust_response");
     return mount(result);
   }

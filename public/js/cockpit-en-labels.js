@@ -111,7 +111,7 @@
       body: JSON.stringify({ column: "membership-switch",
         method: "cockpit_en_labels", args: [locale()] }),
     }).then(function (r) { return r.json(); })
-      .then(function (cfg) { mount(document, cfg); })
+      .then(function (cfg) { cfg = cfg && cfg.ok === true && "result" in cfg ? cfg.result : cfg; mount(document, cfg); })
       .catch(function () { /* labels keep organ defaults, never fake */ });
   }
   if (typeof module !== "undefined" && module.exports) {

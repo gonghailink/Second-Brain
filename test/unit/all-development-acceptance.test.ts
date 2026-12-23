@@ -81,8 +81,17 @@ describe("all development acceptance 全部开发验收 (price=null)", () => {
     expect(rendered).not.toContain("ten_faces_listed");
     expect(rendered).not.toContain("all_development_close_pass");
     // exact binding: extra filler or reordered checks must fail closed
-    expect(r.checks.length).toBe(19);
+    expect(r.checks.length).toBe(20);
     expect(r.checks.map((c: any) => c.name)).toContain("record_cross_face_consistent");
+    // stage order cross-face: 顺序不乱 must hold at the total gate, not only inside faces
+    expect(r.current_stage).toBe("cockpit_ui_membership");
+    expect(r.next_stage).toBe("deployment");
+    expect(r.checks.map((c: any) => c.name)).toContain("stage_order_cross_face_consistent");
+    expect(rendered).toContain("驾驶舱与会员收尾");
+    expect(rendered).not.toContain("cockpit_ui_membership");
+    expect(() => client.validateAllDevelopmentAcceptance({ ...r, current_stage: "deployment" })).toThrow();
+    expect(() => client.validateAllDevelopmentAcceptance({ ...r, next_stage: "income" })).toThrow();
+    expect(() => client.validateAllDevelopmentAcceptance({ ...r, checks: r.checks.filter((c: any) => c.name !== "stage_order_cross_face_consistent").concat([{ name: "filler20", pass: true }]) })).toThrow();
     expect(rendered).toContain("具名阻断");
     expect(() => client.validateAllDevelopmentAcceptance({ ...r, checks: r.checks.filter((c: any) => c.name !== "record_cross_face_consistent").concat([{ name: "filler19", pass: true }]) })).toThrow();
     expect(() => client.validateAllDevelopmentAcceptance({ ...r, checks: r.checks.concat([{ name: "filler_extra", pass: true }]) })).toThrow();

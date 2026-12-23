@@ -48,6 +48,7 @@ const CHECK_ORDER = [
   "record_fresh_not_stale",
   "record_settled_blockers_exact",
   "record_cross_face_consistent",
+  "stage_order_cross_face_consistent",
   "deploy_after_all_dev_only",
   "no_face_claims_deployed_or_purchasable",
   "price_null_sellable_zero",
@@ -213,6 +214,20 @@ export function evaluateAllDevelopmentAcceptance(
         progress.blockers.every((b: string) => mothership.blockers.includes(`checklist:${b}`)),
     },
     {
+      // Stage order at the total gate （顺序不乱）: every face
+      // carrying a stage must still sit in cockpit/membership
+      // finishing, deployment only next, income not yet.
+      name: "stage_order_cross_face_consistent",
+      pass:
+        [progress, mothership, cockpitTotal, membershipClose].every(
+          (f: any) => f.current_stage === "cockpit_ui_membership",
+        ) &&
+        cockpitTotal.next_stage === "deployment" &&
+        cockpitTotal.deploy_after_all_dev_done === true &&
+        progress.next_stage === "ui_membership" &&
+        progress.stale === false,
+    },
+    {
       name: "deploy_after_all_dev_only",
       pass:
         close.can_deploy === false &&
@@ -268,6 +283,8 @@ export function evaluateAllDevelopmentAcceptance(
     faces: [...FACES],
     face_checks: FACE_CHECKS.map((fc) => ({ ...fc })),
     record_date: close.record_date,
+    current_stage: cockpitTotal.current_stage,
+    next_stage: cockpitTotal.next_stage,
     settled_count: close.settled_count,
     pending_count: PENDING.length,
     pending: [...PENDING],

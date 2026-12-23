@@ -35,9 +35,10 @@
     // Exact shape pin (total/grand faces already pin; this face
     // was loose): ghost keys, inflated settled_count, drifted
     // record_date and fake blockers rode the render unchecked.
-    if(JSON.stringify(Object.keys(r))!==JSON.stringify(["ok","stage_pass","aligned","current_stage","next_stage","deploy_after_all_dev_done","record_date","settled_count","pending_count","pending","blockers","checks","can_deploy","can_open_income","sellable","transactions","price","purchasable","deployed"]))throw new Error("bad_cockpit_closing_stage_acceptance_response");
+    if(JSON.stringify(Object.keys(r))!==JSON.stringify(["ok","stage_pass","aligned","current_stage","next_stage","deploy_after_all_dev_done","record_date","settled_count","pending_count","pending","blockers","blocker_count","blockers_zh","checks","can_deploy","can_open_income","sellable","transactions","price","purchasable","deployed"]))throw new Error("bad_cockpit_closing_stage_acceptance_response");
     if(r.record_date!=="2026-12-23"||r.settled_count!==10||r.pending_count!==4)throw new Error("bad_cockpit_closing_stage_acceptance_response");
     if(!Array.isArray(r.blockers)||r.blockers.length<1||new Set(r.blockers).size!==r.blockers.length||r.blockers.some(function(b){return typeof b!=="string"||!/^deploy_acceptance:[a-z_]+:/.test(b)||/[\s\u0000-\u001f]/.test(b)||b.length>160;}))throw new Error("bad_cockpit_closing_stage_acceptance_response");
+    if(r.blocker_count!==r.blockers.length||r.blockers_zh!=="部署阻断"+r.blocker_count+"项 · 全部开发完并经掌舵人点头前不部署")throw new Error("bad_cockpit_closing_stage_acceptance_response");
     if(!Array.isArray(r.checks)||r.checks.map(function(c){return c&&c.name;}).join()!==CHECK_ORDER.join()||r.checks.some(function(c){return !c||c.pass!==true||JSON.stringify(Object.keys(c))!==JSON.stringify(["name","pass"]);} ))throw new Error("bad_cockpit_closing_stage_acceptance_response");
     return r;
   }
@@ -46,7 +47,7 @@
   function renderCockpitClosingStageAcceptance(r){
     validateCockpitClosingStageAcceptance(r);
     var rows=r.checks.map(function(c){return "<li>"+esc(CHECK_ZH[c.name]||"未知核查")+" · 过</li>";}).join("");
-    return '<div class="cockpit-closing-stage-acceptance"><h3>收尾阶段验收</h3><p>当前阶段 驾驶舱UI+公共会员收尾 · 全部开发完后再部署 · 已收尾 '+esc(r.settled_count)+' 件 · 待掌舵人 '+esc(r.pending_count)+' 件（部署/定价/付费/通话）· 未部署, 价格待定</p><ul>'+rows+"</ul></div>";
+    return '<div class="cockpit-closing-stage-acceptance"><h3>收尾阶段验收</h3><p>当前阶段 驾驶舱UI+公共会员收尾 · 全部开发完后再部署 · 已收尾 '+esc(r.settled_count)+' 件 · 待掌舵人 '+esc(r.pending_count)+' 件（部署/定价/付费/通话）· 未部署, 价格待定</p><p>'+esc(r.blockers_zh)+'</p><ul>'+rows+"</ul></div>";
   }
   async function callCockpitClosingStageAcceptance(fetchFn){
     var res=await fetchFn("/cockpit/api/call",{

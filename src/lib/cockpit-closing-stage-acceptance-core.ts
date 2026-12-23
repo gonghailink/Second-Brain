@@ -107,6 +107,11 @@ export function evaluateCockpitClosingStageAcceptance(
     pending_count: PENDING.length,
     pending: [...PENDING],
     blockers: [...deploy.blockers],
+    // Blockers were validated client-side but never named or
+    // rendered: derive count + Chinese sentence single-source so
+    // the face shows why deploy is not entered, not just pending.
+    blocker_count: deploy.blockers.length,
+    blockers_zh: `部署阻断${deploy.blockers.length}项 · 全部开发完并经掌舵人点头前不部署`,
     checks,
     can_deploy: false,
     can_open_income: false,

@@ -25,7 +25,7 @@
         throw new Error("bad_big_factory_price_reference_response");
     }
     var fh = r.first_hand_checks;
-    if (!Array.isArray(fh) || fh.length !== 8 || !fh[0] || !fh[1] || !fh[2] || !fh[3] || !fh[4] || !fh[5] || !fh[6] || !fh[7] ||
+    if (!Array.isArray(fh) || fh.length !== 9 || !fh[0] || !fh[1] || !fh[2] || !fh[3] || !fh[4] || !fh[5] || !fh[6] || !fh[7] || !fh[8] ||
         fh[0].vendor !== "Slack" || fh[0].category !== "team_chat" ||
         fh[0].monthly_usd_per_person !== 8.75 ||
         fh[0].annual_usd_per_person_monthly !== 7.25 ||
@@ -71,8 +71,19 @@
         fh[7].notion_prices_rendered_first_hand !== false ||
         fh[7].source !== "official_help_faq" ||
         fh[7].closes !== "brain_notes_band_high_end" ||
+        fh[8].vendor !== "Notion" || fh[8].category !== "brain_notes" ||
+        fh[8].plus_monthly_usd_app_channel !== 11.99 ||
+        fh[8].plus_yearly_usd_app_channel !== 119.99 ||
+        fh[8].web_pricing_tiles_rendered_first_hand !== false ||
+        fh[8].source !== "official_app_store_listing_and_pricing_page" ||
+        fh[8].closes !== "notion_vendor_corroboration" ||
+        !r.basis_unification ||
+        r.basis_unification.annual_entry_stack_usd_monthly !== 38.91 ||
+        r.basis_unification.annual_comparable_stack_usd_monthly !== 44.24 ||
+        r.basis_unification.monthly_stack_usd_monthly !== 52.73 ||
+        r.basis_unification.pricing_basis_verdict !== "annual_basis_monthly_as_ceiling" ||
         !r.first_hand_coverage ||
-        r.first_hand_coverage.checked_entries !== 8 ||
+        r.first_hand_coverage.checked_entries !== 9 ||
         r.first_hand_coverage.categories_total !== 4 ||
         r.first_hand_coverage.categories_fully_closed !== 0)
       throw new Error("bad_big_factory_price_reference_response");

@@ -113,6 +113,31 @@ import { DEVELOPED_ANCHOR_BAND_USD_MONTHLY, ADVANCED_ANCHOR_BAND_USD_MONTHLY } f
 // Teams-monthly remain unrendered), so verification_status
 // stays needs_first_hand_check and fully-closed categories
 // remain 0/4 until a same-basis check before pricing.
+//
+// Ninth first-hand check 2026-12-24 (official surfaces opened
+// directly, crawled 2026-12-23T20:12Z): Notion official pricing
+// page STILL renders no price tiles in text fetch (JS; page
+// confirms USD, per-member charge, guests free, yearly saves
+// up to 20%), so web Plus $10 annual / $12 monthly stays
+// second-hand. The official App Store listing (provider
+// Notion Labs) renders first-hand: Plus Monthly $11.99, Plus
+// Yearly $119.99 (~$10.00/mo), Business $23.99 / $239.99 --
+// corroborating the second-hand web figures within $0.01
+// (app-channel .99 pricing). Closes notion_vendor_corroboration
+// only; brain_notes band 8.25-15 unchanged.
+//
+// Basis-unification assessment 2026-12-24: every band mixes
+// annual low with monthly high, so the mixed stack 39.25-55.75
+// overstates spread. Same-basis stacks from first-hand ends:
+// annual-entry 38.91 (Google 16.67 + Dropbox 9.99 + Evernote
+// 8.25 + Teams 4.00), annual-comparable 44.24 (Claude 17 +
+// Dropbox 9.99 + Notion ~10.00 + Slack 7.25), monthly 52.73
+// (ChatGPT/Claude 20 + Dropbox 11.99 + Notion 11.99 + Slack
+// 8.75). Verdict: judge launch pricing on the ANNUAL basis
+// (matches our annual pay-10-use-12 term), monthly stack as
+// ceiling only. Fully-closed stays 0/4: Teams monthly and
+// Notion web tiles unrendered, ChatGPT has no annual plan,
+// tax basis still differs by vendor.
 export const BIG_FACTORY_FIRST_HAND_CHECKS = [
   {
     vendor: "Slack", category: "team_chat", plan: "Pro",
@@ -213,7 +238,34 @@ export const BIG_FACTORY_FIRST_HAND_CHECKS = [
     checked_at: "2026-12-23T20:09:00Z",
     closes: "brain_notes_band_high_end",
   },
+  {
+    vendor: "Notion", category: "brain_notes", plan: "Plus/Business",
+    plus_monthly_usd_app_channel: 11.99,
+    plus_yearly_usd_app_channel: 119.99,
+    plus_yearly_monthly_equiv_usd: 10,
+    business_monthly_usd_app_channel: 23.99,
+    business_yearly_usd_app_channel: 239.99,
+    web_pricing_tiles_rendered_first_hand: false,
+    web_plus_annual_second_hand_excluded_usd_per_seat_monthly: 10,
+    web_plus_monthly_second_hand_excluded_usd_per_seat: 12,
+    per_member_charge: true,
+    guests_free: true,
+    source: "official_app_store_listing_and_pricing_page",
+    checked_at: "2026-12-23T20:12:00Z",
+    closes: "notion_vendor_corroboration",
+  },
 ] as const;
+export const BIG_FACTORY_BASIS_UNIFICATION = {
+  mixed_stack_band_usd_monthly: { low: 39.25, high: 55.75 },
+  annual_entry_stack_usd_monthly: 38.91,
+  annual_comparable_stack_usd_monthly: 44.24,
+  monthly_stack_usd_monthly: 52.73,
+  pricing_basis_verdict: "annual_basis_monthly_as_ceiling",
+  fully_closed_blockers: [
+    "teams_monthly_unrendered", "notion_web_tiles_unrendered",
+    "chatgpt_no_annual_plan", "tax_basis_differs_by_vendor",
+  ],
+} as const;
 export const BIG_FACTORY_REFERENCE_CATEGORIES = [
   { category: "ai_subscription", label_zh: "大厂AI订阅", candidate_band_usd_monthly: { low: 17, high: 20 }, note_zh: "主流AI助手个人档参考锚, 实录19.99-20年付约17" },
   { category: "cloud_storage", label_zh: "大厂云储存", candidate_band_usd_monthly: { low: 10, high: 12 }, note_zh: "大容量云盘个人档参考锚, 我们1G/10G显大方" },
@@ -251,6 +303,11 @@ export function planBigFactoryPriceReference() {
       categories_fully_closed: 0,
     },
     comparable_stack_band_usd_monthly: comparableStackBand(),
+    basis_unification: {
+      ...BIG_FACTORY_BASIS_UNIFICATION,
+      mixed_stack_band_usd_monthly: { ...BIG_FACTORY_BASIS_UNIFICATION.mixed_stack_band_usd_monthly },
+      fully_closed_blockers: [...BIG_FACTORY_BASIS_UNIFICATION.fully_closed_blockers],
+    },
     our_anchor_band_usd_monthly: { ...DEVELOPED_ANCHOR_BAND_USD_MONTHLY },
     our_advanced_anchor_band_usd_monthly: { ...ADVANCED_ANCHOR_BAND_USD_MONTHLY },
     competitive_rule: "at_or_below_comparable_stack_more_generous" as const,

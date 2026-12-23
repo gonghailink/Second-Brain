@@ -163,9 +163,35 @@ describe("big-factory price reference anchors, competitive not final (price=null
       source: "official_help_faq",
       checked_at: "2026-12-23T20:09:00Z",
       closes: "brain_notes_band_high_end",
+    }, {
+      vendor: "Notion", category: "brain_notes", plan: "Plus/Business",
+      plus_monthly_usd_app_channel: 11.99,
+      plus_yearly_usd_app_channel: 119.99,
+      plus_yearly_monthly_equiv_usd: 10,
+      business_monthly_usd_app_channel: 23.99,
+      business_yearly_usd_app_channel: 239.99,
+      web_pricing_tiles_rendered_first_hand: false,
+      web_plus_annual_second_hand_excluded_usd_per_seat_monthly: 10,
+      web_plus_monthly_second_hand_excluded_usd_per_seat: 12,
+      per_member_charge: true,
+      guests_free: true,
+      source: "official_app_store_listing_and_pricing_page",
+      checked_at: "2026-12-23T20:12:00Z",
+      closes: "notion_vendor_corroboration",
     }]);
+    expect(r.basis_unification).toEqual({
+      mixed_stack_band_usd_monthly: { low: 39.25, high: 55.75 },
+      annual_entry_stack_usd_monthly: 38.91,
+      annual_comparable_stack_usd_monthly: 44.24,
+      monthly_stack_usd_monthly: 52.73,
+      pricing_basis_verdict: "annual_basis_monthly_as_ceiling",
+      fully_closed_blockers: [
+        "teams_monthly_unrendered", "notion_web_tiles_unrendered",
+        "chatgpt_no_annual_plan", "tax_basis_differs_by_vendor",
+      ],
+    });
     expect(r.first_hand_coverage).toEqual({
-      checked_entries: 8, categories_total: 4, categories_fully_closed: 0,
+      checked_entries: 9, categories_total: 4, categories_fully_closed: 0,
     });
     expect(r.competitive_rule).toBe("at_or_below_comparable_stack_more_generous");
     expect(r.region_basis).toBe("billing_country");
@@ -212,7 +238,9 @@ describe("big-factory price reference anchors, competitive not final (price=null
       { ...r, first_hand_checks: [...r.first_hand_checks.slice(0, 5), { ...r.first_hand_checks[5], annual_usd_monthly: 16.67 }, r.first_hand_checks[6], r.first_hand_checks[7]] },
       { ...r, first_hand_checks: [...r.first_hand_checks.slice(0, 6), { ...r.first_hand_checks[6], monthly_usd: 7.99 }, r.first_hand_checks[7]] },
       { ...r, first_hand_checks: [...r.first_hand_checks.slice(0, 7), { ...r.first_hand_checks[7], starter_monthly_usd: 12 }] },
-      { ...r, first_hand_coverage: { checked_entries: 8, categories_total: 4, categories_fully_closed: 1 } },
+      { ...r, first_hand_checks: [...r.first_hand_checks.slice(0, 8), { ...r.first_hand_checks[8], plus_monthly_usd_app_channel: 12 }] },
+      { ...r, basis_unification: { ...r.basis_unification, monthly_stack_usd_monthly: 55.75 } },
+      { ...r, first_hand_coverage: { checked_entries: 9, categories_total: 4, categories_fully_closed: 1 } },
       null,
     ]) expect(() => client.validateBigFactoryPriceReference(bad)).toThrow("bad_big_factory_price_reference_response");
     const page = readFileSync("public/index.html", "utf8");

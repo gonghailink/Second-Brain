@@ -249,13 +249,26 @@ function previewZh(
 // (from the actual audit tail, so order-independent safe order
 // is what the admin reads back) — face() alone only exposes
 // the latest single change, hiding the rest of the batch.
-function appliedZh(config: TierConfig, changeCount: number) {
-  const changes = config.audit.slice(-changeCount).map((a, i) =>
+function appliedZh(
+  config: TierConfig,
+  inputFields: string[],
+  appliedOrder: string[],
+) {
+  const changes = config.audit.slice(-appliedOrder.length).map((a, i) =>
     zhChange(config, { field: a.field, old_value: a.old_value, new_value: a.new_value }, i + 1));
+  // Preview already echoes the Chinese safe order + how many
+  // typed rows moved; the apply receipt only carried raw
+  // applied_order keys, so an admin who skipped preview could
+  // not read back the landing order or that it was rearranged.
+  const moved_count = appliedOrder.filter(
+    (f, i) => f !== inputFields[i]).length;
   return {
     change_count: changes.length,
     changes,
-    summary_zh: `批量修改${changes.length}项已生效：${changes.map((c) => c.summary_zh).join("；")}；改数值不发版，价格未定不开售`,
+    moved_count,
+    applied_order_zh: changes
+      .map((c) => `第${c.position}项${c.tier_zh}·${c.field_zh}`).join("，"),
+    summary_zh: `批量修改${changes.length}项已生效${moved_count ? `，顺序已自动调整为安全顺序（${moved_count}项位置变化）` : ""}：${changes.map((c) => c.summary_zh).join("；")}；改数值不发版，价格未定不开售`,
   };
 }
 
@@ -407,10 +420,17 @@ export async function handleTierConfigAdminRoute(
     if (!applied.ok) return coreFail(applied.reason);
     const batchSaveFail = await trySaveConfig(deps, applied.config, config.version);
     if (batchSaveFail) return batchSaveFail;
+    const appliedReceipt = appliedZh(
+      applied.config,
+      input.changes.map((c) => c.field),
+      applied.applied_order,
+    );
     return json(200, {
       ...face(applied.config, "stored"),
-      applied: appliedZh(applied.config, input.changes.length),
+      applied: appliedReceipt,
       applied_order: applied.applied_order,
+      applied_order_zh: appliedReceipt.applied_order_zh,
+      moved_count: appliedReceipt.moved_count,
       order_adjusted: applied.order_adjusted,
     });
   }

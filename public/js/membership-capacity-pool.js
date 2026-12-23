@@ -106,8 +106,19 @@
       ["排队原因",r.admission_blockers.length===0?"无":r.admission_blockers.map(function(b){return {repo_count_full:"仓数量已满",headroom_below_free_quota:"剩余空间不足免费额度",ops_exhausted:"今日操作已耗尽"}[b];}).join(" · ")],
     ].map(function(p){return '<div class="row"><span>'+esc(p[0])+"</span><span>"+esc(p[1])+"</span></div>";}).join("");
     var pct=Math.min(r.utilization_ratio*100,100);
-    var bar='<div class="capacity-bar" role="progressbar" aria-label="容量池利用率" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pct.toFixed(1)+'"><div class="capacity-bar-fill capacity-bar-'+r.state+'" style="width:'+pct.toFixed(1)+'%"></div></div>';
-    return '<div class="capacity-pool"><h3>统一容量池 · 各仓分开、容量共用</h3>'+bar+rows+"</div>";
+    var scale=r.utilization_ratio>1?1/r.utilization_ratio:1;
+    var segs=["free","expanded","admin"].map(function(k){
+      var w=r.pool_share_by_tier[k]*100*scale;
+      return '<div class="capacity-bar-seg capacity-bar-seg-'+k+'" style="width:'+w.toFixed(1)+'%"></div>';
+    }).join("");
+    var bar='<div class="capacity-bar capacity-bar-'+r.state+'" role="progressbar" aria-label="容量池利用率" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pct.toFixed(1)+'">'+segs+'</div>';
+    var mini=function(label,used,cap,state){
+      var mp=Math.min(used/cap*100,100);
+      return '<div class="capacity-mini"><span>'+esc(label)+'</span><div class="capacity-mini-bar capacity-bar-'+state+'" role="progressbar" aria-label="'+esc(label)+'利用率" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+mp.toFixed(1)+'"><div class="capacity-mini-fill" style="width:'+mp.toFixed(1)+'%"></div></div><span>'+mp.toFixed(1)+'%</span></div>';
+    };
+    var minis=mini("今日操作",r.ops_used_today,r.ops_budget_per_day,r.ops_state==="exhausted"?"over_free_pool":r.ops_state)+
+      mini("仓数量",r.repo_count,1000,r.repo_count>=1000?"over_free_pool":r.repo_count>=800?"warn":"ok");
+    return '<div class="capacity-pool"><h3>统一容量池 · 各仓分开、容量共用</h3>'+bar+minis+rows+"</div>";
   }
   async function mount(el, msgEl, fetchFn) {
     try {

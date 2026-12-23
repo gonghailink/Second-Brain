@@ -194,3 +194,44 @@ describe("capacity pool bar/blockers/largest render", () => {
     ]) expect(() => client.validateCapacityPool(bad)).toThrow();
   });
 });
+
+describe("capacity bar visible stacked + ops/repo bars", () => {
+  it("css gives bar height/fill colors (was invisible: no css)", () => {
+    const css = readFileSync("public/css/main.css", "utf8");
+    expect(css).toMatch(/\.capacity-bar\{[^}]*height:/);
+    expect(css).toContain(".capacity-bar-seg-free");
+    expect(css).toContain(".capacity-bar-over_free_pool");
+    expect(css).toContain(".capacity-mini-bar");
+  });
+  it("stacked tier segments + ops/repo mini bars with aria", () => {
+    const plan: any = meterCapacityPool({
+      repos: [
+        { tier: "free", usedBytes: 10 * 1024 * 1024 },
+        { tier: "expanded", usedBytes: 30 * 1024 * 1024 },
+      ],
+      opsUsedToday: 800,
+    });
+    const html = client.renderCapacityPool(plan);
+    expect(html).toContain("capacity-bar-seg-free");
+    expect(html).toContain("capacity-bar-seg-expanded");
+    expect(html).toContain('aria-label="今日操作利用率"');
+    expect(html).toContain('aria-valuenow="80.0"');
+    expect(html).toContain('aria-label="仓数量利用率"');
+    expect(html).toContain('aria-valuenow="0.2"');
+  });
+  it("over-pool segments scaled to sum 100", () => {
+    const plan: any = meterCapacityPool({
+      repos: [
+        { tier: "free", usedBytes: 30 * 1024 * 1024 },
+        { tier: "free", usedBytes: 30 * 1024 * 1024 },
+        { tier: "expanded", usedBytes: 30 * 1024 * 1024 },
+        { tier: "expanded", usedBytes: 30 * 1024 * 1024 },
+      ],
+      opsUsedToday: 0,
+    });
+    const html = client.renderCapacityPool(plan);
+    const widths = [...html.matchAll(/capacity-bar-seg-\w+" style="width:([\d.]+)%"/g)].map((m) => Number(m[1]));
+    expect(widths.length).toBe(3);
+    expect(widths.reduce((a, b) => a + b, 0)).toBeCloseTo(100, 0);
+  });
+});

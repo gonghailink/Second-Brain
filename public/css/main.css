@@ -5316,3 +5316,18 @@
 .cockpit-package-nav{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:4px}
 .cockpit-package-nav a{flex:0 0 auto;white-space:nowrap}
 }
+
+/* 统一容量池容量条: 此前无样式条高为零看不见;分档堆叠+操作/仓数小条,主题变量 */
+.capacity-bar{display:flex;height:14px;border:1px solid var(--border,#ccc);border-radius:999px;overflow:hidden;background:var(--bg,transparent);margin:6px 0}
+.capacity-bar-seg{height:100%;min-width:0}
+.capacity-bar-seg-free{background:#4a90d9}
+.capacity-bar-seg-expanded{background:#e8a33d}
+.capacity-bar-seg-admin{background:#8e6cc8}
+.capacity-bar-warn{border-color:#e8a33d}
+.capacity-bar-over_free_pool{border-color:var(--danger,#c0392b)}
+.capacity-mini{display:flex;align-items:center;gap:8px;font-size:13px;margin:4px 0}
+.capacity-mini-bar{flex:1;height:8px;border:1px solid var(--border,#ccc);border-radius:999px;overflow:hidden}
+.capacity-mini-fill{height:100%;background:#4a90d9}
+.capacity-mini-bar.capacity-bar-warn .capacity-mini-fill{background:#e8a33d}
+.capacity-mini-bar.capacity-bar-over_free_pool .capacity-mini-fill{background:var(--danger,#c0392b)}
+@media (prefers-reduced-motion:reduce){.capacity-bar-seg,.capacity-mini-fill{transition:none}}

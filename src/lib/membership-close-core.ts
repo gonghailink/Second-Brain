@@ -14,6 +14,9 @@ import { planPackageFinalAcceptance } from "./package-final-acceptance-core";
 import { planCopyFinalAudit } from "./copy-final-audit-core";
 import { evaluateRevenueLedgerAcceptance, planRevenueLedgerAcceptance } from "./revenue-ledger-acceptance-core";
 import { evaluateProgressRecordAcceptance } from "./progress-record-acceptance-core";
+import { planPackageClose } from "./package-close-core";
+import { planRevenueTotalAcceptance } from "./revenue-total-acceptance-core";
+import { planMembershipCockpitCloseCheck } from "./membership-cockpit-close-check-core";
 
 const PENDING = ["final_price", "payment_opening", "deployment"];
 
@@ -35,6 +38,14 @@ export function evaluateMembershipClose(
     addon_rows: [{ source: "shop", cash_units: 4, recognized_units: 4, deferred_units: 0, refunded_units: 0 }],
   });
   const prog = evaluateProgressRecordAcceptance(backends, input);
+  // Newer closing faces truly run here too: package close
+  // (时效/分配/文案), revenue six-face total (evaluators all
+  // run), membership ops wiring (运营面真接线). Without them
+  // this verdict could pass while an operational face is
+  // unwired or a revenue face regressed.
+  const pkgClose = planPackageClose();
+  const revTotal = planRevenueTotalAcceptance();
+  const ops = planMembershipCockpitCloseCheck(backends);
   const checks = [
     {
       name: "package_final_aligned",
@@ -65,6 +76,23 @@ export function evaluateMembershipClose(
         pkg.purchasable === false && copy.purchasable === false &&
         rev.purchasable === false && prog.purchasable === false &&
         prog.deployed === false,
+    },
+    {
+      name: "package_close_aligned",
+      pass: pkgClose.aligned && pkgClose.checks.every((c) => c.pass) && pkgClose.price === null,
+    },
+    {
+      name: "revenue_six_faces_accepted",
+      pass:
+        Object.values(revTotal.face_verdicts).every((v) => v === true) &&
+        revTotal.price === null && revTotal.purchasable === false,
+    },
+    {
+      name: "membership_ops_wired",
+      pass:
+        ops.aligned && ops.checks.every((c) => c.pass) &&
+        ops.summary.membership_ops_wired === ops.summary.membership_ops_total &&
+        ops.summary.membership_ops_total > 0,
     },
     {
       name: "price_null_sellable_zero",

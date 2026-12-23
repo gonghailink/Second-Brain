@@ -11,13 +11,13 @@
     if(r.sellable!==0||r.can_open_income!==false)throw new Error("bad_membership_close_response");
     if(JSON.stringify(r.pending)!==JSON.stringify(["final_price","payment_opening","deployment"]))throw new Error("bad_membership_close_response");
     if(r.current_stage!=="cockpit_ui_membership")throw new Error("bad_membership_close_response");
-    if(!Array.isArray(r.checks)||r.checks.length<7||r.checks.some(function(c){return !c||c.pass!==true;}))throw new Error("bad_membership_close_response");
+    if(!Array.isArray(r.checks)||r.checks.length<10||r.checks.some(function(c){return !c||c.pass!==true;}))throw new Error("bad_membership_close_response");
     return r;
   }
   function renderMembershipClose(r){
     validateMembershipClose(r);
     var rows=r.checks.map(function(c){return "<li>"+esc(c.name)+" · 过</li>";}).join("");
-    return '<div class="membership-close"><h3>会员收尾总核</h3><p>记录 '+esc(r.record_date)+' · 套餐/文案/收入/进展四面一判定 · 待掌舵人定价/付费/部署 · 未部署, 价格待定</p><ul>'+rows+"</ul></div>";
+    return '<div class="membership-close"><h3>会员收尾总核</h3><p>记录 '+esc(r.record_date)+' · 套餐/文案/收入/进展/运营接线七面一判定 · 待掌舵人定价/付费/部署 · 未部署, 价格待定</p><ul>'+rows+"</ul></div>";
   }
   async function callMembershipClose(fetchFn){
     var res=await fetchFn("/cockpit/api/call",{

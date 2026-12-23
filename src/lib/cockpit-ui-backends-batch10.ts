@@ -34,6 +34,7 @@ import { planIncomeAllocationAcceptance } from "./income-allocation-acceptance-c
 import { planRevenueAllocationTotal } from "./revenue-allocation-total-core";
 import { planRevenueTotalAcceptance } from "./revenue-total-acceptance-core";
 import { planRevenueTrueClose } from "./revenue-true-close-core";
+import { planRevenueSameLedger } from "./revenue-same-ledger-core";
 import { planRevenueLedgerAcceptance } from "./revenue-ledger-acceptance-core";
 import { planRevenueFinalAcceptance } from "./revenue-final-acceptance-core";
 import { planPackageCopyAcceptance } from "./package-copy-acceptance-core";
@@ -998,6 +999,12 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
       revenue_true_close: async (...args: unknown[]) => {
         ctxOf(args);
         return planRevenueTrueClose();
+      },
+      // Revenue same ledger monthly: one book simulated 12
+      // months, refund = unearned deferred. Read-only, price=null.
+      revenue_same_ledger: async (...args: unknown[]) => {
+        ctxOf(args);
+        return planRevenueSameLedger();
       },
       revenue_ledger_acceptance: async (...args: unknown[]) => {
         ctxOf(args);

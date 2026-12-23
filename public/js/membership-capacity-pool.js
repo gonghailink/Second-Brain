@@ -55,16 +55,18 @@
          typeof r.avg_used_bytes_by_tier[k]!=="number"||
          Math.abs(r.avg_used_bytes_by_tier[k]-wantAvg)>1e-9))bad();
     }
-    var wantDom=r.used_bytes===0?null:
-      (u.expanded>=u.free&&u.expanded>=u.admin)?"expanded":
-      u.admin>=u.free?"admin":"free";
-    if(r.dominant_tier!==wantDom)bad();
     var maxUsed=Math.max(u.free,u.expanded,u.admin);
     var wantTiers=r.used_bytes===0?[]:tiers.filter(function(k){return u[k]===maxUsed;});
+    // dominant_tier must be tiers[0], not an arbitrary winner.
+    if(r.dominant_tier!==(wantTiers[0]||null))bad();
     if(!Array.isArray(r.dominant_tiers)||
        r.dominant_tiers.length!==wantTiers.length||
        r.dominant_tiers.some(function(k,i){return k!==wantTiers[i];})||
        r.dominant_tie!==(wantTiers.length>1))bad();
+    var sortedUsed=[u.free,u.expanded,u.admin].sort(function(a,b){return b-a;});
+    if(r.used_bytes===0?(r.dominant_used_bytes!==null||r.dominant_margin_bytes!==null):
+       (r.dominant_used_bytes!==sortedUsed[0]||
+        r.dominant_margin_bytes!==sortedUsed[0]-sortedUsed[1]))bad();
     var wantAdm=r.repo_count<1000&&r.headroom_bytes>=4*1024*1024&&r.ops_used_today<1000;
     if(r.admission_new_free_repo!==wantAdm)bad();
     var wantBlockers=[];
@@ -118,7 +120,7 @@
     var tiedTiers=r.dominant_tiers;
     var dominantLabel=r.dominant_tier===null?"暂无用量":
       tiedTiers.length>1?tiedTiers.map(function(k){return tierZh[k];}).join(" · ")+" 并列最大（各占已用 "+(r.used_share_by_tier[r.dominant_tier]*100).toFixed(1)+"%）":
-      tierZh[r.dominant_tier]+"（占已用 "+(r.used_share_by_tier[r.dominant_tier]*100).toFixed(1)+"%）";
+      tierZh[r.dominant_tier]+"（占已用 "+(r.used_share_by_tier[r.dominant_tier]*100).toFixed(1)+"% · 领先第二名 "+mb(r.dominant_margin_bytes)+"）";
     var rows=[
       ["免费统一容量池",mb(r.pool_free_bytes)],
       ["已用（用量待用户仓接线）",mb(r.used_bytes)],

@@ -113,6 +113,15 @@ export function meterCapacityPool(input: {
     blockers_after_release_or_upgrade:
       admissionBlockers.filter((b) => b === "ops_exhausted"),
   };
+  // Dominant truth once, shared by every field below:
+  // dominant_tier is dominant_tiers[0] (tier order), never an
+  // arbitrary fixed-order winner that contradicts the tie list;
+  // margin is max minus runner-up (0 exactly on a tie), and
+  // empty pool is null/null, never a fake 0-byte dominant.
+  const tierOrder = ["free", "expanded", "admin"] as const;
+  const sortedUsed = tierOrder.map((k) => usedByTier[k]).sort((a, b) => b - a);
+  const dominantTiers = used === 0 ? []
+    : tierOrder.filter((k) => usedByTier[k] === sortedUsed[0]);
   return {
     ok: true as const,
     pool_scope: "cf_account_unified",
@@ -145,19 +154,11 @@ export function meterCapacityPool(input: {
       expanded: byTier.expanded > 0 ? usedByTier.expanded / byTier.expanded : null,
       admin: byTier.admin > 0 ? usedByTier.admin / byTier.admin : null,
     },
-    dominant_tier: used === 0 ? null
-      : usedByTier.expanded >= usedByTier.free && usedByTier.expanded >= usedByTier.admin ? "expanded"
-      : usedByTier.admin >= usedByTier.free ? "admin" : "free",
-    // Tie truth in the backend, not re-derived by each consumer:
-    // dominant_tier alone crowns the fixed-order winner and hides
-    // 并列最大 from API readers. Every tier at the max is named
-    // (tier order); zero used is no dominant, never a 0-byte tie.
-    dominant_tiers: used === 0 ? []
-      : (["free", "expanded", "admin"] as const).filter(
-          (k) => usedByTier[k] === Math.max(usedByTier.free, usedByTier.expanded, usedByTier.admin)),
-    dominant_tie: used > 0 &&
-      (["free", "expanded", "admin"] as const).filter(
-        (k) => usedByTier[k] === Math.max(usedByTier.free, usedByTier.expanded, usedByTier.admin)).length > 1,
+    dominant_tier: dominantTiers[0] ?? null,
+    dominant_tiers: dominantTiers,
+    dominant_tie: dominantTiers.length > 1,
+    dominant_used_bytes: used === 0 ? null : sortedUsed[0],
+    dominant_margin_bytes: used === 0 ? null : sortedUsed[0] - sortedUsed[1],
     repo_headroom: Math.max(POOL_MAX_REPOS - repoCount, 0),
     logical_vs_pool_ratio:
       logicalCommitted !== null ? logicalCommitted / POOL_FREE_BYTES : null,

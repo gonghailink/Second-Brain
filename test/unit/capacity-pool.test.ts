@@ -91,7 +91,7 @@ describe("capacity pool dominant tie truth (price=null, not deployed)", () => {
       { tier: "expanded", usedBytes: 4 * MiB },
       { tier: "admin", usedBytes: MiB },
     ], opsUsedToday: 0 }) as any;
-    expect(tie.dominant_tier).toBe("expanded");
+    expect(tie.dominant_tier).toBe("free");
     expect(tie.dominant_tiers).toEqual(["free", "expanded"]);
     expect(tie.dominant_tie).toBe(true);
     const tie3 = meterCapacityPool({ repos: [
@@ -110,6 +110,30 @@ describe("capacity pool dominant tie truth (price=null, not deployed)", () => {
     const empty = meterCapacityPool({ repos: [], opsUsedToday: 0 }) as any;
     expect(empty.dominant_tiers).toEqual([]);
     expect(empty.dominant_tie).toBe(false);
+    expect(empty.price).toBeNull();
+  });
+});
+
+describe("capacity dominant margin backend truth (price=null, not deployed)", () => {
+  it("dominant_tier is tiers[0]; used/margin bytes named, tie margin 0, empty null", () => {
+    const tie = meterCapacityPool({ repos: [
+      { tier: "free", usedBytes: 4 * MiB }, { tier: "admin", usedBytes: 4 * MiB },
+      { tier: "expanded", usedBytes: MiB },
+    ], opsUsedToday: 0 }) as any;
+    expect(tie.dominant_tiers).toEqual(["free", "admin"]);
+    expect(tie.dominant_tier).toBe("free");
+    expect(tie.dominant_used_bytes).toBe(4 * MiB);
+    expect(tie.dominant_margin_bytes).toBe(0);
+    const solo = meterCapacityPool({ repos: [
+      { tier: "free", usedBytes: MiB }, { tier: "expanded", usedBytes: 8 * MiB },
+      { tier: "admin", usedBytes: 3 * MiB },
+    ], opsUsedToday: 0 }) as any;
+    expect(solo.dominant_tier).toBe("expanded");
+    expect(solo.dominant_used_bytes).toBe(8 * MiB);
+    expect(solo.dominant_margin_bytes).toBe(5 * MiB);
+    const empty = meterCapacityPool({ repos: [], opsUsedToday: 0 }) as any;
+    expect(empty.dominant_used_bytes).toBeNull();
+    expect(empty.dominant_margin_bytes).toBeNull();
     expect(empty.price).toBeNull();
   });
 });

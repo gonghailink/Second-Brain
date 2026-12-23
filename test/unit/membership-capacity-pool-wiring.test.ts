@@ -151,7 +151,7 @@ describe("capacity pool share render completion", () => {
     expect(html).toContain("分档仓均");
     expect(html).toContain("3.1MB"); // free avg 3MiB
     expect(html).toContain("管理员 无仓");
-    expect(html).toMatch(/最大用量档<\/span><span>付费（占已用 84\.2%）/);
+    expect(html).toMatch(/最大用量档<\/span><span>付费（占已用 84\.2% · 领先第二名 27\.3MB）/);
     expect(html).not.toContain("undefined");
     expect(html).not.toContain("NaN");
     const empty: any = meterCapacityPool({ repos: [], opsUsedToday: 0 });
@@ -420,7 +420,7 @@ describe("capacity legend tie all tiers (price=null, not deployed)", () => {
       ],
       opsUsedToday: 0,
     });
-    expect(tie.dominant_tier).toBe("expanded");
+    expect(tie.dominant_tier).toBe("free");
     const html = client.renderCapacityPool(tie);
     const legend = html.slice(html.indexOf("capacity-legend"), html.indexOf("capacity-mini"));
     // Both tied tiers carry the label, not only the fixed-order winner.
@@ -455,7 +455,7 @@ describe("capacity legend tie all tiers (price=null, not deployed)", () => {
     const soloLegend = soloHtml.slice(soloHtml.indexOf("capacity-legend"), soloHtml.indexOf("capacity-mini"));
     expect(soloLegend).not.toContain("并列最大");
     expect(soloLegend.match(/· 最大/g)).toHaveLength(1);
-    expect(soloHtml).toMatch(/最大用量档<\/span><span>付费（占已用 88\.9%）/);
+    expect(soloHtml).toMatch(/最大用量档<\/span><span>付费（占已用 88\.9% · 领先第二名 7\.3MB）/);
     // Empty pool: zero-byte three-way "tie" must not label 最大.
     const emptyHtml = client.renderCapacityPool(meterCapacityPool({ repos: [], opsUsedToday: 0 }));
     expect(emptyHtml).toMatch(/最大用量档<\/span><span>暂无用量/);
@@ -559,6 +559,25 @@ describe("capacity queue horizon remaining legs (price=null, not deployed)", () 
       { ...countOps, admission_queue_summary: { ...countOps.admission_queue_summary, blockers_after_ops_reset: [] } },
       { ...countOps, admission_queue_summary: { ...countOps.admission_queue_summary, blockers_after_release_or_upgrade: [] } },
       { ...ok, admission_queue_summary: { ...ok.admission_queue_summary, blockers_after_ops_reset: ["ops_exhausted"] } },
+describe("capacity dominant margin frontend pin (price=null, not deployed)", () => {
+  it("rejects used/margin lies; solo row shows margin over runner-up", () => {
+    const solo: any = meterCapacityPool({ repos: [
+      { tier: "free", usedBytes: 1024 * 1024 },
+      { tier: "expanded", usedBytes: 8 * 1024 * 1024 },
+      { tier: "admin", usedBytes: 3 * 1024 * 1024 },
+    ], opsUsedToday: 0 });
+    expect(client.validateCapacityPool(solo)).toBe(solo);
+    for (const bad of [
+      { ...solo, dominant_used_bytes: 7 * 1024 * 1024 },
+      { ...solo, dominant_margin_bytes: 0 },
+      { ...solo, dominant_margin_bytes: undefined },
+      { ...solo, dominant_tier: "free" },
+    ]) expect(() => client.validateCapacityPool(bad)).toThrow();
+    expect(client.renderCapacityPool(solo)).toMatch(/领先第二名 5\.2MB/);
+    const empty: any = meterCapacityPool({ repos: [], opsUsedToday: 0 });
+    for (const bad of [
+      { ...empty, dominant_used_bytes: 0 },
+      { ...empty, dominant_margin_bytes: 0 },
     ]) expect(() => client.validateCapacityPool(bad)).toThrow();
   });
 });

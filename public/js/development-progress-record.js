@@ -25,11 +25,13 @@
       return "数据异常，已拦截显示，请稍后重试";
     return zhText(m, "网络或服务异常，请稍后重试");
   }
+  var CHECK_ORDER=["five_stages_ordered","order_never_skips","finish_record_aligned","package_record_aligned","every_stage_dated_evidenced","price_null_not_deployed"];
+  var CHECK_ZH={five_stages_ordered:"五阶段顺序",order_never_skips:"顺序不跳步",finish_record_aligned:"收尾记录对齐",package_record_aligned:"套餐记录对齐",every_stage_dated_evidenced:"每阶段有日期证据",price_null_not_deployed:"价格待定未部署"};
   function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
   function validateDevelopmentProgressRecord(r){
     if(!r||r.ok!==true||r.aligned!==true||r.price!==null||r.purchasable!==false||r.deployed!==false)throw new Error("bad_development_progress_record_response");
     if(r.record_date!=="2026-12-23"||r.current_stage!=="cockpit_ui_membership")throw new Error("bad_development_progress_record_response");
-    if(!Array.isArray(r.checks)||r.checks.length<6||r.checks.some(function(c){return !c||c.pass!==true;}))throw new Error("bad_development_progress_record_response");
+    if(!Array.isArray(r.checks)||r.checks.length!==CHECK_ORDER.length||r.checks.some(function(c,i){return !c||c.pass!==true||c.name!==CHECK_ORDER[i];}))throw new Error("bad_development_progress_record_response");
     if(!Array.isArray(r.stages)||r.stages.length!==5)throw new Error("bad_development_progress_record_response");
     if(r.stages.map(function(s){return s&&s.key;}).join()!=="skeleton,organs,cockpit_ui_membership,deployment,income")throw new Error("bad_development_progress_record_response");
     if(r.stages.map(function(s){return s&&s.status;}).join()!=="done,in_progress,in_progress,pending_reserved,pending_reserved")throw new Error("bad_development_progress_record_response");
@@ -41,7 +43,8 @@
     var rows=r.stages.map(function(s){
       return "<li>"+esc(s.order)+". "+esc(s.summary_zh)+"（"+esc(s.date)+" · "+esc(s.evidence)+"）· "+esc(label[s.status]||s.status)+"</li>";
     }).join("");
-    return '<div class="development-progress-record"><h3>开发进展总记录</h3><p>骨架→器官→驾驶舱UI+公共会员收尾→部署→开收入 · 顺序不乱 · 未部署, 价格待定</p><ol>'+rows+"</ol></div>";
+    var checkRows=r.checks.map(function(c){return "<li>"+esc(CHECK_ZH[c.name]||"未知核查")+" · 过</li>";}).join("");
+    return '<div class="development-progress-record"><h3>开发进展总记录</h3><p>骨架→器官→驾驶舱UI+公共会员收尾→部署→开收入 · 顺序不乱 · 未部署, 价格待定</p><ol>'+rows+"</ol><ul>"+checkRows+"</ul></div>";
   }
   async function callDevelopmentProgressRecord(fetchFn){
     var res=await fetchFn("/cockpit/api/call",{
@@ -64,7 +67,7 @@
       if(msgEl)msgEl.textContent=zhError(e);
     });
   }
-  var api={validateDevelopmentProgressRecord:validateDevelopmentProgressRecord,renderDevelopmentProgressRecord:renderDevelopmentProgressRecord,callDevelopmentProgressRecord:callDevelopmentProgressRecord,mount:mount,zhError:zhError};
+  var api={validateDevelopmentProgressRecord:validateDevelopmentProgressRecord,renderDevelopmentProgressRecord:renderDevelopmentProgressRecord,callDevelopmentProgressRecord:callDevelopmentProgressRecord,mount:mount,zhError:zhError,CHECK_ORDER:CHECK_ORDER,CHECK_ZH:CHECK_ZH};
   if(typeof module!=="undefined"&&module.exports)module.exports=api;
   if(typeof window!=="undefined"){
     window.DevelopmentProgressRecord=api;

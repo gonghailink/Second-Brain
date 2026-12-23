@@ -41,6 +41,7 @@ import {
 } from "./chart-pref-core";
 import { checkAdminSuperset } from "./admin-superset-core";
 import { buildCockpitBackendsBatch11 } from "./cockpit-ui-backends-batch11";
+import { fetchWeather } from "./weather-core";
 
 type Ctx = { session: CockpitSession };
 
@@ -59,6 +60,12 @@ export function buildCockpitBackends(env: Env): UiBackends {
   const db = env.DB;
   const backends: UiBackends = {
     health: {
+      // Weather face: Open-Meteo via weather-core (fixed host, coords
+      // only, rounded ~1km, fail-closed available:false). Read-only.
+      weather: async (...args: unknown[]) => {
+        ctxOf(args);
+        return fetchWeather(args[0], args[1], args[2]);
+      },
       check: async () => {
         const row = await db.prepare("SELECT 1 AS ok").first<{ ok: number }>();
         return {

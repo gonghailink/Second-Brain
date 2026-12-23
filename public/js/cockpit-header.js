@@ -1,9 +1,10 @@
 // Cockpit header strip (驾驶舱图纸 2026-12-16: 日期/天气顶部居中).
-// Date is the client's real clock. Weather has NO wired source yet, so
-// the slot is fail-closed: it only renders a reading when a caller
-// injects {temp_c, condition, source, freshness} complete — otherwise
-// it says the source is pending. Never a fabricated temperature.
-// No fetch, no polling, no secret; refresh() is explicit.
+// Date is the client's real clock. Weather source is the mother
+// health.weather face (Open-Meteo, fixed host, coords rounded ~1km):
+// the slot is fail-closed and only renders a complete sourced reading
+// {temp_c, condition, source, freshness}. Never a fabricated temp.
+// No polling, no secret; refreshWeather() is explicit and location is
+// requested only on the user's click on the weather slot.
 (function (global) {
   'use strict';
 
@@ -52,6 +53,37 @@
     };
   }
 
+  // Explicit weather refresh via the mother whitelist face. Bad coords
+  // refused locally with zero requests; backend available:false and
+  // transport errors keep the pending label, never fake success.
+  function refreshWeather(el, opts) {
+    opts = opts || {};
+    var locale = opts.locale || 'en';
+    var lat = opts.lat, lon = opts.lon;
+    if (typeof lat !== 'number' || typeof lon !== 'number' ||
+        !isFinite(lat) || !isFinite(lon) ||
+        lat < -90 || lat > 90 || lon < -180 || lon > 180) {
+      return Promise.resolve(mount(el, { locale: locale }));
+    }
+    var fetchFn = opts.fetchFn || (typeof fetch === 'function' ? fetch : null);
+    if (!fetchFn) return Promise.resolve(mount(el, { locale: locale }));
+    return fetchFn('/cockpit/api/call', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        column: 'health', method: 'weather', args: [lat, lon, locale],
+      }),
+    }).then(function (res) { return res.json(); }).then(function (data) {
+      var result = data && data.ok ? data.result : null;
+      return mount(el, {
+        locale: locale,
+        weather: result && result.available ? result : null,
+      });
+    }).catch(function () {
+      return mount(el, { locale: locale });
+    });
+  }
+
   function mount(el, opts) {
     if (!el) return null;
     var view = headerView(opts);
@@ -80,6 +112,7 @@
     weatherView: weatherView,
     headerView: headerView,
     mount: mount,
+    refreshWeather: refreshWeather,
   };
 
   // Auto-mount the topbar slot when present; locale follows the app.
@@ -90,6 +123,16 @@
       var locale = 'en';
       try { if (typeof getLocale === 'function') locale = getLocale(); } catch (e) { /* keep en */ }
       mount(el, { locale: locale });
+      el.addEventListener('click', function () {
+        if (!navigator.geolocation) return;
+        navigator.geolocation.getCurrentPosition(function (pos) {
+          refreshWeather(el, {
+            locale: locale,
+            lat: pos.coords.latitude,
+            lon: pos.coords.longitude,
+          });
+        }, function () { /* denied: pending label stays */ });
+      });
     };
     if (document.readyState === 'loading') {
       document.addEventListener('DOMContentLoaded', boot);

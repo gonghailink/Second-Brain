@@ -50,7 +50,7 @@ export const UI_WHITELIST: Record<string, readonly string[]> = {
   "developer-ecosystem": ["apply", "call_interface"],
   "erp": ["create", "assign", "advance", "approve", "reject", "audit_log"],
   "guanshi": ["ask", "audit_log"],
-  "health": ["check", "audit_log"],
+  "health": ["check", "weather", "audit_log"],
   "junshi": ["assess", "audit_log"],
   "matrix-social": ["create_group", "add_member", "remove_member", "post", "audit_log"],
   "membership-switch": ["can_use", "panel", "package_area", "place_order", "cancel_order", "expire_stale_pending_orders", "my_orders", "payment_event", "set_entitlement", "set_data_permission", "audit_log"],

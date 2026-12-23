@@ -89,3 +89,25 @@ describe("one-box intent switch, Chinese signals (shipped home.js)", () => {
     expect(detect("shipped the chart switch")).toBe("remember");
   });
 });
+
+describe("weather refresh wiring (shipped public/js)", () => {
+  it("bad coords zero requests, good coords call health.weather", async () => {
+    const h = loadHeader();
+    const el: any = {
+      textContent: "", children: [] as any[],
+      ownerDocument: { createElement: () => ({ className: "", textContent: "", title: "", setAttribute() {} }) },
+      appendChild(c: any) { this.children.push(c); },
+    };
+    let calls = 0;
+    const fetchFn = async (_u: string, init: any) => {
+      calls++;
+      expect(JSON.parse(init.body)).toEqual({ column: "health", method: "weather", args: [31.23, 121.47, "zh"] });
+      return { json: async () => ({ ok: true, result: { available: true, temp_c: 18.6, condition: "晴间多云", source: "open-meteo", freshness: "2026-12-23T03:00:00.000Z" } }) };
+    };
+    await h.refreshWeather(el, { locale: "zh", lat: 999, lon: 0, fetchFn });
+    expect(calls).toBe(0);
+    const view = await h.refreshWeather(el, { locale: "zh", lat: 31.23, lon: 121.47, fetchFn });
+    expect(calls).toBe(1);
+    expect(view.weather).toMatchObject({ available: true, label: "晴间多云 19°C", source: "open-meteo" });
+  });
+});

@@ -44,8 +44,8 @@ describe("cockpit eye intent reserved", () => {
     expect(sel.ok).toBe(true); expect(sel.intent).toBe("select");
     expect(sel.channel).toBe("eye");
     expect(sel.uploaded).toBe(false);
-    expect(client.parseEyeIntent("gaze_dwell",
-      { ...on, dwellMs: 850 }).intent).toBe("select");
+    expect((client.parseEyeIntent("gaze_dwell",
+      { ...on, dwellMs: 850 }) as any).intent).toBe("select");
   });
   it("blink confirm requires on-screen re-confirm", () => {
     const c: any = parseEyeIntent("blink_confirm", on);
@@ -86,7 +86,7 @@ describe("cockpit eye intent reserved", () => {
     expect((classifyGazeSamples([{ x: 2, y: 0, t: 0 },
       { x: 0, y: 0, t: 1 }]) as any).reason)
       .toBe("gaze_sample_out_of_range");
-    expect(client.classifyGazeSamples(stable).signal)
+    expect((client.classifyGazeSamples(stable) as any).signal)
       .toBe("gaze_dwell");
   });
 });

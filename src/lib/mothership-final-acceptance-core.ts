@@ -60,6 +60,8 @@ export function evaluateMothershipFinalAcceptance(
         incomePlan.refunded_allocated === false &&
         incomePlan.cashout_units === 0 &&
         incomePlan.shares_are_candidate_not_final === true &&
+        JSON.stringify(incomePlan.candidate_shares) ===
+          JSON.stringify({ running_costs: 40, development_token: 30, survival_reserve: 20, owner_living_small_share: 10, cashout: 0 }) &&
         !incomePlan.cost_exposed,
     },
     {
@@ -129,6 +131,10 @@ export function evaluateMothershipFinalAcceptance(
     pending: [...PENDING],
     blockers: [...close.blockers],
     income_sample: true,
+    // Candidate body beside the flag at the top face too: flag
+    // alone hid 40/30/20/10/0 (candidate, not final定版).
+    candidate_shares: { ...incomePlan.candidate_shares },
+    shares_are_candidate_not_final: true,
     checks,
     can_deploy: false,
     can_open_income: false,

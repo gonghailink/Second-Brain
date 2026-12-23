@@ -36,11 +36,16 @@ export async function resolveEntryAction(
   env: Env, ctx: AuditContext, identity: Identity, id: string,
   action: ResolveAction, untilInput: string | undefined, change: ChangeContext,
 ): Promise<ActionResult> {
-  const cfg = await resolveConfig(env);
+  // Firewall (registry: expensive-read brake): config resolved lazily —
+  // a snooze with no until, an unknown id and the not-a-task /
+  // not-owed / not-standing refusals are no-work answers and must not
+  // pay the config KV read ahead of them.
+  let cfgPromise: ReturnType<typeof resolveConfig> | undefined;
+  const getCfg = () => (cfgPromise ??= resolveConfig(env));
   let until: number | undefined;
   if (action === "snooze") {
     if (!untilInput?.trim()) return { ok: false, error: "until is required", status: 400 };
-    const parsed = parseExplicitWhen(untilInput, undefined, undefined, cfg.TIMEZONE);
+    const parsed = parseExplicitWhen(untilInput, undefined, undefined, (await getCfg()).TIMEZONE);
     if (parsed.error) return { ok: false, error: parsed.error, status: 400 };
     until = parsed.value!.at;
     if (until <= Date.now()) return { ok: false, error: "until must be in the future", status: 400 };
@@ -65,6 +70,7 @@ export async function resolveEntryAction(
       const tagsIdx = p.add(JSON.stringify(nextTags));
       const nowIdx = p.add(now);
       const idIdx = p.add(id);
+      const cfg = await getCfg();
       const results = await env.DB.batch([
         snapshotStatement(env, {
           entryId: id, reason: "status", change, content: { kind: "unchanged" }, nextTags, meta: { stale_confirmed: true }, now,
@@ -170,6 +176,7 @@ export async function resolveEntryAction(
       statement = env.DB.prepare(`UPDATE entries AS e SET when_at = NULL, when_kind = NULL, when_label = NULL, when_source = 'cleared' WHERE e.id = ${idIdx} AND ${buildCasGuard(p, casColumns)}`).bind(...p.values());
       payload = { due_action: "clear", prior: priorWhen };
     }
+    const cfg = await getCfg();
     const results = await env.DB.batch([snapshot, statement, pruneStatement(env, id, cfg.VERSION_KEEP)]);
     if (changesOf(results[1]) > 0) {
       auditEvent(env, ctx, { entryId: id, actorId: identity.userId, event: "status_changed", payload: { ...payload, ...channelPayload(change) } });
@@ -215,7 +222,11 @@ export async function resolveDecisionOutcome(
   env: Env, ctx: AuditContext, identity: Identity, id: string,
   result: DecisionOutcomeResult, note: string | undefined, change: ChangeContext,
 ): Promise<OutcomeActionResult> {
-  const cfg = await resolveConfig(env);
+  // Firewall (registry: expensive-read brake): config resolved lazily
+  // after the row/ledger checks — unknown-id and not-a-decision
+  // refusals are no-work answers and must not pay the config KV read.
+  let cfgPromise: ReturnType<typeof resolveConfig> | undefined;
+  const getCfg = () => (cfgPromise ??= resolveConfig(env));
   for (let attempt = 0; attempt < 3; attempt++) {
     const row = await getReadableEntry(env, identity, id, "id, workspace_id, actor_id, tags, content, when_at, when_kind, when_label, when_source") as (EntryAccessRow & Record<string, any> | null);
     if (!row) return { ok: false, error: `No entry found with ID: ${id}`, status: 404 };
@@ -230,6 +241,7 @@ export async function resolveDecisionOutcome(
     // shortDecision(...) subject (see its own doc comment) -- never the write itself (nextContent,
     // below, always reads the real row.content) -- so a held row gets a blind, grammatical subject
     // ("it") in the reply text without touching what gets written or reverted.
+    const cfg = await getCfg();
     const update = buildOutcomeUpdate(tags, result, isHeld(tags) ? "it" : (row.content as string), now, { reviewDefaultDays: cfg.DECISION_REVIEW_DEFAULT_DAYS, timezone: cfg.TIMEZONE });
     const trimmedNote = note?.trim();
     const nextContent = trimmedNote ? `${row.content as string}${outcomeNoteSuffix(result, trimmedNote, now)}` : (row.content as string);
@@ -274,7 +286,10 @@ export async function applyInsightResolution(
   env: Env, ctx: AuditContext, change: ChangeContext,
   found: Record<string, any>[], requestedCount: number, action: InsightAction,
 ): Promise<InsightResolution> {
-  const cfg = await resolveConfig(env);
+  // Firewall (registry: expensive-read brake): config resolved only
+  // when at least one row will actually write — an all-skipped batch
+  // (already resolved / not an insight) is a no-work answer and must
+  // not pay the config KV read.
   const now = Date.now();
   const statements: D1PreparedStatement[] = [];
   // Each row's own guard equals its own snapshot's guard (buildCasGuard, spec P3, ADV-1) and pins
@@ -317,6 +332,7 @@ export async function applyInsightResolution(
   let hook: ValidityHook | null = null;
   let hookOffset = 0;
   if (statements.length) {
+    const cfg = await resolveConfig(env);
     statements.push(pruneManyStatement(env, rows.map(r => r.id), cfg.VERSION_KEEP));
     // D-RET: a dismissed insight that had replaced an older one hands it back; lands per row once it reads deprecated.
     if (action === "dismiss") {

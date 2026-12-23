@@ -54,6 +54,7 @@ import { planCockpitBodyFrame } from "./cockpit-body-frame-core";
 import { planCockpitBodyStarmap } from "./cockpit-body-starmap-core";
 import { planCockpitHoloInteract } from "./cockpit-holo-interact-core";
 import { planCockpitGlowBrain } from "./cockpit-glow-brain-core";
+import { planCockpitReactorRing } from "./cockpit-reactor-ring-core";
 import { planCockpitBodyLightup } from "./cockpit-body-lightup-core";
 import { planCockpitBodySound } from "./cockpit-body-sound-core";
 import { planCockpitBodyStardust } from "./cockpit-body-stardust-core";
@@ -1907,6 +1908,19 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         });
       },
 
+      // Reactor ring voice-drive （反应环声驱）: segmented
+      // ring around glowing brain breathes with sound.
+      // Mic opt-in local only. price=null.
+      cockpit_reactor_ring: async (...args: unknown[]) => {
+        ctxOf(args);
+        return planCockpitReactorRing({
+          density: (str(args[0], 16) || "luxury") as never,
+          motion: args[1] as never,
+          reducedMotion: args[2] as never,
+          voiceOptIn: args[3] as never,
+        });
+      },
+
       // Body lightup layer 4 （点亮时刻入本体）: switch-on /
       // tier-upgrade glow ceremony in the control room.
       // price=null.
@@ -1941,6 +1955,9 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
           motion: args[1] as never,
           reducedMotion: args[2] as never,
           pointerFine: args[3] as never,
+        });
+      },
+
       // Body typography layer 6 (奢侈字体图标入本体):
       // serif wide-tracking type + thin-line icons in the
       // single-face control room. price=null.

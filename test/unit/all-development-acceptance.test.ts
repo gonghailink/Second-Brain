@@ -309,6 +309,20 @@ describe("all development acceptance 全部开发验收 (price=null)", () => {
     expect(rendered).toContain("最高账占100%");
     const maxShareLie={...r,direct_only_summary:{...r.direct_only_summary,checks_passed_share_max_books_share:0.3333}};
     expect(()=>client.validateAllDevelopmentAcceptance(maxShareLie)).toThrow();
+    // max/min book shares alone hide their gap and the non-max remainder: all tied must be explicit
+    expect(r.direct_only_summary.checks_passed_share_max_min_books_share_diff).toBe(0);
+    expect(r.direct_only_summary.checks_passed_share_non_max_books_count).toBe(0);
+    expect(r.direct_only_summary.checks_passed_share_non_max_books_share).toBe(0);
+    expect(r.direct_only_summary.checks_passed_share_all_books_tied).toBe(true);
+    expect(rendered).toContain("最高最低账占比差0%");
+    expect(rendered).toContain("非最高账占0%");
+    expect(rendered).toContain("三账通过率并列");
+    const diffLie={...r,direct_only_summary:{...r.direct_only_summary,checks_passed_share_max_min_books_share_diff:0.6667}};
+    expect(()=>client.validateAllDevelopmentAcceptance(diffLie)).toThrow();
+    const nonMaxLie={...r,direct_only_summary:{...r.direct_only_summary,checks_passed_share_non_max_books_share:0.3333}};
+    expect(()=>client.validateAllDevelopmentAcceptance(nonMaxLie)).toThrow();
+    const tiedLie={...r,direct_only_summary:{...r.direct_only_summary,checks_passed_share_all_books_tied:false}};
+    expect(()=>client.validateAllDevelopmentAcceptance(tiedLie)).toThrow();
     const failedLie={...r,direct_only_summary:{...r.direct_only_summary,checks_failed_total:1}};
     expect(()=>client.validateAllDevelopmentAcceptance(failedLie)).toThrow();
     const totalLie={...r,direct_only_summary:{...r.direct_only_summary,check_count_total:25}};

@@ -402,6 +402,12 @@ function allocationBucketsDirectOnly() {
       // Min-book share alone is asymmetric: expose the max-book
       // share too, derived the same way from the books.
       checks_passed_share_max_books_share: books.length > 0 && books.every((b: any) => typeof b.checks_passed_share === "number") ? Math.round((books.filter((b: any) => b.checks_passed_share === Math.max(...books.map((x: any) => x.checks_passed_share))).length / books.length) * 10000) / 10000 : null,
+      // Max/min shares alone hide their gap, the non-max remainder,
+      // and whether every book is tied at the same pass rate.
+      checks_passed_share_max_min_books_share_diff: books.length > 0 && books.every((b: any) => typeof b.checks_passed_share === "number") ? Math.round(((books.filter((b: any) => b.checks_passed_share === Math.max(...books.map((x: any) => x.checks_passed_share))).length - books.filter((b: any) => b.checks_passed_share === Math.min(...books.map((x: any) => x.checks_passed_share))).length) / books.length) * 10000) / 10000 : null,
+      checks_passed_share_non_max_books_count: books.length > 0 && books.every((b: any) => typeof b.checks_passed_share === "number") ? books.filter((b: any) => b.checks_passed_share !== Math.max(...books.map((x: any) => x.checks_passed_share))).length : 0,
+      checks_passed_share_non_max_books_share: books.length > 0 && books.every((b: any) => typeof b.checks_passed_share === "number") ? Math.round((books.filter((b: any) => b.checks_passed_share !== Math.max(...books.map((x: any) => x.checks_passed_share))).length / books.length) * 10000) / 10000 : null,
+      checks_passed_share_all_books_tied: books.length > 0 && books.every((b: any) => typeof b.checks_passed_share === "number") ? Math.max(...books.map((b: any) => b.checks_passed_share)) === Math.min(...books.map((b: any) => b.checks_passed_share)) : false,
       books_full_pass_count: books.filter((b: any) => b.checks_passed_share === 1).length,
       books,
     },

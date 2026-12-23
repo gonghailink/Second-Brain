@@ -109,6 +109,28 @@ describe("membership package close 套餐收尾总核", () => {
     k[6].derived_allocation = { ...k[6].derived_allocation, recognized_units: k[6].derived_allocation.recognized_units - 1, refunded_units: k[6].derived_allocation.refunded_units + 1 };
     expect(evaluatePackageClose(...(k as any)).aligned).toBe(false);
   });
+  it("renewal derived allocation buckets exact-pin drift fails close", () => {
+    // bucket sum inflated past platform_net: recognised/refunded/
+    // cashout untouched, only the bucket detail lies
+    const f = faces();
+    f[6].derived_allocation = { ...f[6].derived_allocation, owner_living_units: f[6].derived_allocation.owner_living_units + 20 };
+    const r = evaluatePackageClose(...(f as any));
+    expect(r.aligned).toBe(false);
+    expect(r.checks.find((c) => c.key === "revenue_renewal_ledger_monthly")?.pass).toBe(false);
+    // agent split pushed outside platform 60-70, sums rebalanced
+    const g = faces();
+    const da = { ...g[6].derived_allocation };
+    const shift = da.platform_from_agent_units * 0.5;
+    da.platform_from_agent_units -= shift; da.agent_share_units += shift;
+    da.platform_net_units -= shift;
+    da.running_cost_units -= shift; // bucket sum still = platform_net
+    g[6].derived_allocation = da;
+    expect(evaluatePackageClose(...(g as any)).aligned).toBe(false);
+    // deferred reserved allocated (future money spent) fails
+    const k = faces();
+    k[6].derived_allocation = { ...k[6].derived_allocation, deferred_reserved_units: 5 };
+    expect(evaluatePackageClose(...(k as any)).aligned).toBe(false);
+  });
   it("garbage throws", () => {
     expect(() => evaluatePackageClose(null, null, null, null, null, null, null)).toThrow();
   });

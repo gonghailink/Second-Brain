@@ -117,6 +117,29 @@ export function evaluatePackageClose(total: unknown, term: unknown, revFinal: un
             + (refundMonth > 0 && m.month >= refundMonth ? 0 : refundersN * (10 - (10 / 12) * elapsed));
         if (Math.abs(m.deferred_end_units - Math.max(0, deferredExact)) > 1e-3) return false;
       }
+      // derived allocation buckets exact-pinned, not just
+      // recognised/refunded/cashout: bucket sum = platform_net,
+      // candidate shares 40/30/20/10 of platform_net exact,
+      // platform_net + agent_share = final recognised,
+      // agent channel splits platform 60-70 / agent remainder,
+      // deferred reserved stays 0 (future money never allocated)
+      const da = h.derived_allocation;
+      if (!da || typeof da !== "object") return false;
+      const bucketKeys = ["platform_net_units", "deferred_reserved_units", "agent_channel_recognized_units", "platform_from_agent_units", "agent_share_units", "running_cost_units", "development_units", "survival_reserve_units", "owner_living_units"];
+      if (!bucketKeys.every((k) => num(da[k]) && da[k] >= 0)) return false;
+      const bucketSum = da.running_cost_units + da.development_units + da.survival_reserve_units + da.owner_living_units;
+      if (Math.abs(bucketSum - da.platform_net_units) > 1e-3) return false;
+      if (Math.abs(da.running_cost_units - da.platform_net_units * 0.4) > 1e-3) return false;
+      if (Math.abs(da.development_units - da.platform_net_units * 0.3) > 1e-3) return false;
+      if (Math.abs(da.survival_reserve_units - da.platform_net_units * 0.2) > 1e-3) return false;
+      if (Math.abs(da.owner_living_units - da.platform_net_units * 0.1) > 1e-3) return false;
+      if (Math.abs(da.platform_net_units + da.agent_share_units - ms[23].cum_recognized_units) > 1e-3) return false;
+      if (Math.abs(da.agent_channel_recognized_units - (da.platform_from_agent_units + da.agent_share_units)) > 1e-3) return false;
+      if (da.agent_channel_recognized_units > 0) {
+        const pct = (da.platform_from_agent_units / da.agent_channel_recognized_units) * 100;
+        if (pct < 60 - 1e-6 || pct > 70 + 1e-6) return false;
+      }
+      if (da.deferred_reserved_units !== 0) return false;
       const t = h.totals;
       return ms[11].deferred_end_units === 0 && ms[23].deferred_end_units === 0
         && ms[12].cum_cash_units > ms[11].cum_cash_units

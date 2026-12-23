@@ -124,6 +124,12 @@ export function planPackagePage(input: PackagePageInput = {}) {
           // could read as sellable/free while price=null).
           sku: a.sku,
           label_zh: a.label_zh,
+          // Shop/ads shared one merchant note and read as the
+          // same thing; each addon says what it actually is.
+          description_zh:
+            a.sku === "virtual_shop"
+              ? "在虚拟世界开店卖商品"
+              : "在虚拟世界投放广告",
           switch_kind: a.switch_kind,
           note_zh: a.note_zh,
           extra_charge: a.extra_charge,

@@ -610,3 +610,35 @@ describe("capacity pool warn buffer exposed (price=null)", () => {
     expect(c.warn_no_early_count).toBe(2);
   });
 });
+describe("capacity pool warn buffer remaining (price=null)", () => {
+  it("buffer size alone hid how much buffer past-warn usage already ate", () => {
+    const ok = meterCapacityPool({ repos: [], opsUsedToday: 0 }) as any;
+    expect(ok.warn_buffer_remaining_bytes).toBe(20000000);
+    expect(ok.ops_warn_buffer_remaining_today).toBe(200);
+    expect(ok.repo_warn_buffer_remaining).toBe(200);
+    expect(ok.warn_buffer_consumed_share).toEqual({ pool: 0, ops: 0, repos: 0 });
+    expect(ok.warn_buffer_exhausted_legs).toEqual([]);
+    expect(ok.warn_buffer_exhausted_count).toBe(0);
+    // pool 90MB used: excess 10MB eats half the 20MB buffer;
+    // ops 1000: excess 200 eats whole buffer; repos 900: half.
+    const r = meterCapacityPool({
+      repos: Array.from({ length: 900 }, () => ({ tier: "free", usedBytes: 100000 })),
+      opsUsedToday: 1000,
+    }) as any;
+    expect(r.warn_buffer_remaining_bytes).toBe(10000000);
+    expect(r.ops_warn_buffer_remaining_today).toBe(0);
+    expect(r.repo_warn_buffer_remaining).toBe(100);
+    expect(r.warn_buffer_consumed_share).toEqual({ pool: 0.5, ops: 1, repos: 0.5 });
+    expect(r.warn_buffer_exhausted_legs).toEqual(["ops"]);
+    expect(r.warn_buffer_exhausted_count).toBe(1);
+    // No-early leg (buffer 0): consumed share honest null, never fake 0/0.
+    const c = meterCapacityPool({
+      repos: [], opsUsedToday: 0, poolWarnRatio: 0.8,
+      poolFreeBytes: 3, poolFreeOpsPerDay: 3, poolMaxRepos: 333,
+    }) as any;
+    expect(c.warn_buffer_consumed_share.pool).toBeNull();
+    expect(c.warn_buffer_consumed_share.ops).toBeNull();
+    expect(c.warn_buffer_consumed_share.repos).toBe(0);
+    expect(c.warn_buffer_remaining_bytes).toBe(0);
+  });
+});

@@ -494,6 +494,41 @@ export function meterCapacityPool(input: {
       (Math.ceil(poolFreeBytes * poolWarnRatio) >= poolFreeBytes ? 1 : 0) +
       (Math.ceil(poolFreeOpsPerDay * poolWarnRatio) >= poolFreeOpsPerDay ? 1 : 0) +
       (Math.ceil(poolMaxRepos * poolWarnRatio) >= poolMaxRepos ? 1 : 0),
+    // Buffer size alone hid how much of it past-warn usage
+    // already ate (90MB used vs 80MB line: half the 20MB
+    // buffer gone, same buffer readout as empty pool):
+    // remaining = buffer - excess clamped 0, consumed share
+    // = excess / buffer (null on no-early legs, never 0/0),
+    // exhausted legs named where usage reached full budget.
+    warn_buffer_remaining_bytes: Math.max(
+      poolFreeBytes - Math.ceil(poolFreeBytes * poolWarnRatio) -
+        Math.max(used - Math.ceil(poolFreeBytes * poolWarnRatio), 0), 0),
+    ops_warn_buffer_remaining_today: Math.max(
+      poolFreeOpsPerDay - Math.ceil(poolFreeOpsPerDay * poolWarnRatio) -
+        Math.max(ops - Math.ceil(poolFreeOpsPerDay * poolWarnRatio), 0), 0),
+    repo_warn_buffer_remaining: Math.max(
+      poolMaxRepos - Math.ceil(poolMaxRepos * poolWarnRatio) -
+        Math.max(repoCount - Math.ceil(poolMaxRepos * poolWarnRatio), 0), 0),
+    warn_buffer_consumed_share: {
+      pool: poolFreeBytes - Math.ceil(poolFreeBytes * poolWarnRatio) > 0
+        ? Math.max(used - Math.ceil(poolFreeBytes * poolWarnRatio), 0) /
+          (poolFreeBytes - Math.ceil(poolFreeBytes * poolWarnRatio)) : null,
+      ops: poolFreeOpsPerDay - Math.ceil(poolFreeOpsPerDay * poolWarnRatio) > 0
+        ? Math.max(ops - Math.ceil(poolFreeOpsPerDay * poolWarnRatio), 0) /
+          (poolFreeOpsPerDay - Math.ceil(poolFreeOpsPerDay * poolWarnRatio)) : null,
+      repos: poolMaxRepos - Math.ceil(poolMaxRepos * poolWarnRatio) > 0
+        ? Math.max(repoCount - Math.ceil(poolMaxRepos * poolWarnRatio), 0) /
+          (poolMaxRepos - Math.ceil(poolMaxRepos * poolWarnRatio)) : null,
+    },
+    warn_buffer_exhausted_legs: [
+      ...(used >= poolFreeBytes ? ["pool"] : []),
+      ...(ops >= poolFreeOpsPerDay ? ["ops"] : []),
+      ...(repoCount >= poolMaxRepos ? ["repos"] : []),
+    ],
+    warn_buffer_exhausted_count:
+      (used >= poolFreeBytes ? 1 : 0) +
+      (ops >= poolFreeOpsPerDay ? 1 : 0) +
+      (repoCount >= poolMaxRepos ? 1 : 0),
     warn_headroom_bytes:
       Math.max(Math.ceil(poolFreeBytes * poolWarnRatio) - used, 0),
     ops_warn_headroom_today:

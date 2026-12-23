@@ -292,6 +292,15 @@ describe("all development acceptance 全部开发验收 (price=null)", () => {
     expect(()=>client.validateAllDevelopmentAcceptance(invLie)).toThrow();
     const invFakeZero={...r,direct_only_summary:{...r.direct_only_summary,books:r.direct_only_summary.books.map((x:any,i:number)=>i===1?{...x,recognized_to_deferred_ratio:0}:x)}};
     expect(()=>client.validateAllDevelopmentAcceptance(invFakeZero)).toThrow();
+    // reciprocal consistency summary: forward x inverse = 1 where deferred>0,
+    // deferred=0 books honest forward 0 + inverse null; summary lie rejected
+    expect(r.direct_only_summary.deferred_ratio_reciprocal_consistent).toBe(true);
+    expect(r.direct_only_summary.books[0].deferred_to_recognized_ratio*r.direct_only_summary.books[0].recognized_to_deferred_ratio).toBeCloseTo(1,3);
+    expect(rendered).toContain("递延反向比互为倒数");
+    const recipLie={...r,direct_only_summary:{...r.direct_only_summary,deferred_ratio_reciprocal_consistent:false}};
+    expect(()=>client.validateAllDevelopmentAcceptance(recipLie)).toThrow();
+    const recipMissing={...r,direct_only_summary:{...r.direct_only_summary,deferred_ratio_reciprocal_consistent:undefined}};
+    expect(()=>client.validateAllDevelopmentAcceptance(recipMissing)).toThrow();
     const html = readFileSync("public/index.html", "utf8");
     expect(html).toContain('id="all-development-acceptance"');
     expect(html).toContain('src="js/all-development-acceptance.js" defer');

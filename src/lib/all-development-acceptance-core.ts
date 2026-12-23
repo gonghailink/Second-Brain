@@ -185,19 +185,29 @@ function allocationBucketsDirectOnly() {
         : null,
     owner_last_smallest: a.owner_last_smallest,
   });
+  const books = [
+    book("revenue_true_close", null, truth.derived_allocation),
+    book("revenue_same_ledger", 12, same.derived_allocation),
+    book("revenue_renewal_ledger", 24, renewal.derived_allocation),
+  ];
+  // Reciprocal consistency across all three books: where deferred>0
+  // forward x inverse must be 1 (rounding only); where deferred=0 the
+  // forward ratio is honest 0 and the inverse stays null, never fake.
+  const deferredRatioReciprocalConsistent = books.every((b: any) =>
+    b.deferred_reserved_units > 0
+      ? Math.abs(b.deferred_to_recognized_ratio * b.recognized_to_deferred_ratio - 1) < 2e-3
+      : b.deferred_to_recognized_ratio === 0 && b.recognized_to_deferred_ratio === null,
+  );
   return {
-    pass,
+    pass: pass && deferredRatioReciprocalConsistent,
     summary: {
       agent_channel_share_of_recognized: 0,
       platform_share_of_agent_pct: null,
       candidate_shares: { ...shares },
       candidate_final: false,
       shares_are_candidate_not_final: true,
-      books: [
-        book("revenue_true_close", null, truth.derived_allocation),
-        book("revenue_same_ledger", 12, same.derived_allocation),
-        book("revenue_renewal_ledger", 24, renewal.derived_allocation),
-      ],
+      deferred_ratio_reciprocal_consistent: deferredRatioReciprocalConsistent,
+      books,
     },
   };
 }

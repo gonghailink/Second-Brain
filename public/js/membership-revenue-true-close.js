@@ -41,6 +41,12 @@
     var nums = [d.recognized_units, d.agent_channel_recognized_units, d.platform_from_agent_units, d.agent_share_units, d.platform_net_units, d.running_cost_units, d.development_units, d.survival_reserve_units, d.owner_living_units, sh.running_costs, sh.development_token, sh.survival_reserve, sh.owner_living_small_share, sh.cashout];
     if (nums.some(function (n) { return typeof n !== "number" || !isFinite(n) || n < 0; })) throw new Error("bad_revenue_true_close_response");
     if (Math.abs(sh.running_costs + sh.development_token + sh.survival_reserve + sh.owner_living_small_share + sh.cashout - 100) > 1e-6 || sh.cashout !== 0) throw new Error("bad_revenue_true_close_response");
+    // Candidate shares pinned, not payload-trusted: drifted shares with
+    // buckets recomputed must not render (候选份额非定版).
+    if (sh.running_costs !== 40 || sh.development_token !== 30 || sh.survival_reserve !== 20 || sh.owner_living_small_share !== 10) throw new Error("bad_revenue_true_close_response");
+    var t = r.totals;
+    if (!t || [t.recognized_units, t.deferred_units, t.refunded_units, d.deferred_reserved_units, d.refunded_units].some(function (n) { return typeof n !== "number" || !isFinite(n) || n < 0; })) throw new Error("bad_revenue_true_close_response");
+    if (Math.abs(d.recognized_units - t.recognized_units) > 1e-3 || Math.abs(d.deferred_reserved_units - t.deferred_units) > 1e-3 || Math.abs(d.refunded_units - t.refunded_units) > 1e-3) throw new Error("bad_revenue_true_close_response");
     var tol = 1e-3;
     if (Math.abs(d.running_cost_units + d.development_units + d.survival_reserve_units + d.owner_living_units - d.platform_net_units) > tol) throw new Error("bad_revenue_true_close_response");
     if (Math.abs(d.running_cost_units - (d.platform_net_units * sh.running_costs) / 100) > tol) throw new Error("bad_revenue_true_close_response");
@@ -58,7 +64,7 @@
     validateRevenueTrueClose(r);
     return '<div class="revenue-true-close"><h3>收入真判定收尾</h3>' +
       "<p>分配数从总账同数派生, 总账/收尾/核查/分配/分配总核/总核六面同账真判定: " +
-      "递延未来钱不分配, " + splitText(r.derived_allocation) + ", 生存优先不套现, 店主份额不超过20%且最小最后, 价格待定</p></div>";
+      "递延未来钱不分配, " + splitText(r.derived_allocation) + ", 候选份额运行40%·开发30%·生存储备20%·店主10%, 生存优先不套现, 店主份额不超过20%且最小最后, 价格待定</p></div>";
   }
   async function mount(el, msgEl, fetchFn) {
     try {

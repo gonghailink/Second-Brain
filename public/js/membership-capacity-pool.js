@@ -8,8 +8,88 @@
   function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
   function bad(){throw new Error("bad_capacity_pool_response");}
   function int0(n){return typeof n==="number"&&Number.isInteger(n)&&n>=0;}
+  // Exact response shape: ghost sellable/can_deploy/transactions
+  // keys (top level or nested) rode through and rendered as if
+  // this face claimed sale/deployment. Declared keys only,
+  // fail-closed; price=null, purchasable=false pinned below.
+  var TOP_KEYS=["ok","pool_scope","paid_users_separate_pool","per_user_quota","allocation","logical_committed_bytes",
+    "physical_used_bytes","physical_reserved_bytes","oversubscription_ratio","repo_count","repos_by_tier",
+    "used_bytes_by_tier","used_share_by_tier","pool_share_by_tier","avg_used_bytes_by_tier","dominant_tier",
+    "dominant_tiers","dominant_tie","dominant_used_bytes","dominant_margin_bytes","runner_up_tiers",
+    "runner_up_used_bytes","dominant_margin_share_of_used","non_dominant_used_bytes",
+    "dominant_margin_vs_rest_bytes","dominant_exceeds_rest","non_dominant_tiers","non_dominant_share_of_used",
+    "non_dominant_share_of_pool","dominant_share_of_pool","dominant_tiers_combined_used_bytes",
+    "dominant_tiers_combined_share_of_pool","dominant_tiers_combined_share_of_used",
+    "dominant_margin_vs_rest_share_of_used","outside_dominant_tiers","outside_dominant_used_bytes",
+    "outside_dominant_share_of_used","outside_dominant_share_of_pool",
+    "dominant_tiers_combined_margin_vs_outside_bytes","dominant_tiers_combined_margin_vs_outside_share_of_used",
+    "dominant_tiers_combined_margin_vs_outside_share_of_pool",
+    "dominant_tiers_combined_margin_vs_outside_share_of_outside",
+    "dominant_tiers_combined_margin_vs_outside_share_of_combined","dominant_tiers_combined_exceeds_outside",
+    "non_dominant_breakdown","outside_dominant_breakdown","repo_headroom","logical_vs_pool_ratio","used_bytes",
+    "pool_free_bytes","pool_free_bytes_configured","pool_max_repos","pool_max_repos_configured",
+    "pool_free_ops_per_day_configured","pool_repo_cap_bytes_configured","free_quota_bytes",
+    "free_quota_bytes_configured","pool_warn_ratio","pool_warn_ratio_configured","headroom_bytes","overage_bytes",
+    "utilization_ratio","ops_used_today","ops_budget_per_day","ops_headroom_today","ops_state","repos_state",
+    "warn_threshold_bytes","ops_warn_threshold_today","repo_warn_threshold","warn_buffer_bytes",
+    "ops_warn_buffer_today","repo_warn_buffer","warn_buffer_share","warn_threshold_share","warn_no_early_legs",
+    "warn_no_early_count","warn_buffer_remaining_bytes","ops_warn_buffer_remaining_today",
+    "repo_warn_buffer_remaining","warn_buffer_consumed_share","warn_buffer_exhausted_legs",
+    "warn_buffer_exhausted_count","warn_buffer_remaining_share","warn_buffer_most_consumed_leg",
+    "warn_buffer_most_consumed_share","warn_buffer_least_consumed_leg","warn_buffer_least_consumed_share",
+    "warn_buffer_untouched_legs","warn_buffer_untouched_count","warn_buffer_partial_legs",
+    "warn_buffer_partial_count","warn_headroom_bytes","ops_warn_headroom_today","repo_warn_headroom",
+    "warn_excess_bytes","ops_warn_excess_today","repo_warn_excess","warn_legs_past","warn_legs_past_count",
+    "warn_excess_share","warn_worst_leg","warn_worst_excess_share","warn_legs_past_share","warn_legs_remaining",
+    "warn_legs_remaining_count","warn_headroom_share","warn_closest_leg","warn_closest_headroom_share","state",
+    "admission_new_free_repo","admission_blockers","admission_queue_guidance","admission_queue_summary",
+    "pool_repo_cap_bytes","largest_repo_bytes","repos_at_cap","paid_coverage_required","paid_coverage_legs",
+    "paid_coverage_summary_zh","overage_storage_cents_per_gb_month",
+    "overage_storage_cents_per_gb_month_configured","overage_ops_cents_per_thousand",
+    "overage_ops_cents_per_thousand_configured","overage_storage_cost_cents_per_month","ops_overage_today",
+    "ops_overage_cost_cents_today","overage_total_estimated_cents_per_month","overage_ops_cost_cents_per_month",
+    "overage_storage_cost_share_of_total","overage_ops_cost_share_of_total","overage_dominant_cost_leg",
+    "overage_cost_summary_zh","monthly_revenue_cents","overage_income_coverage_state","overage_income_covered",
+    "overage_income_coverage_ratio","overage_income_shortfall_cents_per_month",
+    "overage_income_surplus_cents_per_month","overage_cost_share_of_revenue","overage_income_net_cents_per_month",
+    "overage_income_net_cents_per_year","overage_break_even_monthly_revenue_cents",
+    "overage_break_even_cents_per_expanded_repo_month","overage_income_shortfall_cents_per_expanded_repo_month",
+    "monthly_revenue_cents_per_expanded_repo","overage_income_surplus_cents_per_expanded_repo_month",
+    "overage_income_net_cents_per_expanded_repo_month","overage_income_coverage_summary_zh",
+    "paid_capacity_burned","price","purchasable"];
+  var TIER_KEYS=["free","expanded","admin"];
+  var LEG_KEYS=["pool","ops","repos"];
+  var QS_KEYS=["admission_capacity_now","admission_capacity_limiting_legs","admission_capacity_after_ops_reset","admission_capacity_after_ops_reset_limiting_legs","admission_capacity_gain_after_ops_reset","admission_capacity_gain_share_of_tomorrow","admission_capacity_gain_growth_vs_now","admission_capacity_gain_growth_state","queued","blocker_count","actions","all_blockers_must_clear","upgrade_alone_admits","retry_next_day_alone_admits","space_shortfall_bytes","repo_slots_to_free","clearing_horizon","ops_excess_today","ops_reduction_needed_today","blockers_after_ops_reset","blockers_after_release_or_upgrade","admits_after_ops_reset","admits_after_release_or_upgrade","remaining_after_ops_reset","remaining_after_release_or_upgrade"];
+  function exactKeys(o,keys){
+    if(!o||typeof o!=="object"||Array.isArray(o))return false;
+    var ks=Object.keys(o);
+    return ks.length===keys.length&&ks.every(function(k,i){return k===keys[i];});
+  }
   function validateCapacityPool(r){
     if(!r||r.ok!==true||r.price!==null||r.purchasable!==false)bad();
+    if(!exactKeys(r,TOP_KEYS))bad();
+    if(!exactKeys(r.repos_by_tier,TIER_KEYS)||!exactKeys(r.used_bytes_by_tier,TIER_KEYS)||
+       !exactKeys(r.used_share_by_tier,TIER_KEYS)||!exactKeys(r.pool_share_by_tier,TIER_KEYS)||
+       !exactKeys(r.avg_used_bytes_by_tier,TIER_KEYS))bad();
+    if(!exactKeys(r.warn_buffer_share,LEG_KEYS)||!exactKeys(r.warn_threshold_share,LEG_KEYS)||
+       !exactKeys(r.warn_buffer_consumed_share,LEG_KEYS)||
+       !exactKeys(r.warn_buffer_remaining_share,LEG_KEYS)||
+       !exactKeys(r.warn_excess_share,LEG_KEYS)||
+       !exactKeys(r.warn_headroom_share,LEG_KEYS))bad();
+    if(!exactKeys(r.admission_queue_summary,QS_KEYS)||
+       !exactKeys(r.admission_queue_summary.remaining_after_ops_reset,
+         ["space_shortfall_bytes","repo_slots_to_free"])||
+       !exactKeys(r.admission_queue_summary.remaining_after_release_or_upgrade,
+         ["ops_excess_today","ops_reduction_needed_today"]))bad();
+    if(!Array.isArray(r.admission_queue_guidance)||
+       r.admission_queue_guidance.some(function(g){
+         return !exactKeys(g,["blocker","action","retry"]);}))bad();
+    if(!Array.isArray(r.non_dominant_breakdown)||
+       r.non_dominant_breakdown.some(function(b){
+         return !exactKeys(b,["tier","used_bytes","share_of_used","share_of_rest","share_of_pool"]);})||
+       !Array.isArray(r.outside_dominant_breakdown)||
+       r.outside_dominant_breakdown.some(function(b){
+         return !exactKeys(b,["tier","used_bytes","share_of_used","share_of_outside","share_of_pool"]);}))bad();
     if(r.pool_scope!=="cf_account_unified"||r.paid_users_separate_pool!==false)bad();
     if(r.allocation!=="pooled_logical_reuse"||r.physical_reserved_bytes!==0||r.paid_capacity_burned!==false)bad();
     if(r.per_user_quota!=="logical_membership_tier")bad();

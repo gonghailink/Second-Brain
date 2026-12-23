@@ -581,6 +581,34 @@ export function evaluateCockpitCloseGrandAcceptance(
     shares_are_candidate_not_final:
       sameLedger.derived_allocation.shares_are_candidate_not_final === true &&
       renewal.derived_allocation.shares_are_candidate_not_final === true,
+    // Tomorrow-gain state evidence exposed: the grand check
+    // verified growth_state internally across four scenarios,
+    // but the payload carried none of it, so the face showed
+    // only the check name and state drift was invisible here.
+    tomorrow_gain_summary: Object.fromEntries(
+      (
+        [
+          ["exact_quota", poolExact],
+          ["ops_exhausted", poolOpsExhausted],
+          ["all_blocked", poolAllBlocked],
+          ["ops_990", poolOps990],
+        ] as const
+      ).map(([key, pool]) => [
+        key,
+        {
+          capacity_now: pool.admission_queue_summary.admission_capacity_now,
+          capacity_after_ops_reset:
+            pool.admission_queue_summary.admission_capacity_after_ops_reset,
+          gain: pool.admission_queue_summary.admission_capacity_gain_after_ops_reset,
+          gain_share_of_tomorrow:
+            pool.admission_queue_summary.admission_capacity_gain_share_of_tomorrow,
+          growth_vs_now:
+            pool.admission_queue_summary.admission_capacity_gain_growth_vs_now,
+          growth_state:
+            pool.admission_queue_summary.admission_capacity_gain_growth_state,
+        },
+      ]),
+    ),
     pending: [...PENDING],
     checks,
     can_deploy: false,

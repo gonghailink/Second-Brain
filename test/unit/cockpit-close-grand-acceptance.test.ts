@@ -61,4 +61,22 @@ describe("cockpit close grand acceptance 收尾大总核 (price=null)", () => {
     expect(html).toContain('id="cockpit-close-grand-acceptance"');
     expect(html).toContain('src="js/cockpit-close-grand-acceptance.js" defer');
   });
+  it("tomorrow gain state summary exposed exact, frontend pinned", () => {
+    const b = buildCockpitBackends(fakeEnv()) as any;
+    const r = evaluateCockpitCloseGrandAcceptance(b, { today: "2026-12-23" }) as any;
+    expect(r.tomorrow_gain_summary).toEqual({
+      exact_quota: { capacity_now: 1, capacity_after_ops_reset: 1, gain: 0, gain_share_of_tomorrow: 0, growth_vs_now: 0, growth_state: "computed" },
+      ops_exhausted: { capacity_now: 0, capacity_after_ops_reset: 23, gain: 23, gain_share_of_tomorrow: 1, growth_vs_now: null, growth_state: "from_zero" },
+      all_blocked: { capacity_now: 0, capacity_after_ops_reset: 0, gain: 0, gain_share_of_tomorrow: null, growth_vs_now: null, growth_state: "still_zero" },
+      ops_990: { capacity_now: 10, capacity_after_ops_reset: 23, gain: 13, gain_share_of_tomorrow: 13 / 23, growth_vs_now: 1.3, growth_state: "computed" },
+    });
+    const rendered = client.renderCockpitCloseGrandAcceptance(r);
+    expect(rendered).toContain("明日增量状态");
+    expect(rendered).toContain("从0涨起");
+    expect(rendered).toContain("明日仍为0");
+    expect(rendered).not.toContain("from_zero");
+    expect(() => client.validateCockpitCloseGrandAcceptance({ ...r, tomorrow_gain_summary: undefined })).toThrow();
+    expect(() => client.validateCockpitCloseGrandAcceptance({ ...r, tomorrow_gain_summary: { ...r.tomorrow_gain_summary, ops_990: { ...r.tomorrow_gain_summary.ops_990, growth_state: "from_zero" } } })).toThrow();
+    expect(() => client.validateCockpitCloseGrandAcceptance({ ...r, tomorrow_gain_summary: { ...r.tomorrow_gain_summary, ghost: {} } })).toThrow();
+  });
 });

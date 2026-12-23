@@ -16,6 +16,11 @@ describe("cockpit fullscreen nav", () => {
     expect(r.fullscreen.edge_to_edge).toBe(true);
     expect(r.fullscreen.inset_px).toBe(0);
     expect(r.nav.position).toBe("fixed");
+    expect(r.nav.topbar_visible).toBe(true);
+    expect(r.nav.topbar_visibility).toBe("always");
+    expect(r.nav.topbar_top_px).toBe(0);
+    expect(r.nav.topbar_mount_gate).toBe(false);
+    expect(r.nav.z_index).toBeGreaterThanOrEqual(60);
     expect(r.nav.min_touch_px).toBeGreaterThanOrEqual(44);
     expect(r.nav.pointer_events_container).toBe("none");
     expect(r.nav.pointer_events_nav).toBe("auto");
@@ -66,5 +71,10 @@ describe("cockpit fullscreen nav", () => {
     const css = readFileSync(join(process.cwd(), "public/css/main.css"), "utf8");
     expect(css).toContain("body.cockpit-fullscreen-nav #recall-messages{padding:0;gap:0}");
     expect(css).toContain("#cockpit-control-room[data-fullscreen-nav]{width:100dvw;height:100dvh");
+    // Topbar floats ungated: visible whole-screen from first
+    // paint, never waiting on the async config mount.
+    expect(css).toContain("#topbar{display:flex;position:fixed;top:0;left:0;right:0;z-index:60;visibility:visible");
+    expect(css).not.toContain("body.cockpit-fullscreen-nav #topbar{position:fixed");
+    expect(js).toContain("n.topbar_mount_gate !== false");
   });
 });

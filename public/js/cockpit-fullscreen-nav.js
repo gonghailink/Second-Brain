@@ -13,6 +13,8 @@
     if (f.border_radius_px !== 0 || f.padding_px !== 0 || f.gap_px !== 0) return false;
     if (f.edge_to_edge !== true || f.inset_px !== 0 || f.brain_inset !== 0) return false;
     if (!n || n.position !== "fixed" || n.min_touch_px < 44) return false;
+    if (n.topbar_visible !== true || n.topbar_visibility !== "always") return false;
+    if (n.topbar_top_px !== 0 || n.topbar_mount_gate !== false || n.z_index < 60) return false;
     if (n.pointer_events_container !== "none" || n.pointer_events_nav !== "auto") return false;
     if (!(n.glass_blur_px >= 4 && n.glass_blur_px <= 24)) return false;
     var m = r.mobile;

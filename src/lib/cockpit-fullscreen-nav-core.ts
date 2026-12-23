@@ -42,6 +42,12 @@ export function planCockpitFullscreenNav(opts: {
       glass_blur_px: luxury ? 14 : 8,
       glass_alpha: luxury ? 0.42 : 0.55,
       z_index: 60,
+      // Topbar floats visible from first paint: CSS is NOT
+      // gated on the async config mount (body class), so a
+      // slow/failed config fetch can never push it off-screen
+      // into layout above the fullscreen hologram.
+      topbar_visible: true, topbar_visibility: "always" as const,
+      topbar_top_px: 0, topbar_mount_gate: false,
       pointer_events_container: "none" as const,
       pointer_events_nav: "auto" as const,
       min_touch_px: 44,

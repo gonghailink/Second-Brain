@@ -106,6 +106,13 @@ const canonicalFieldParts = (field: unknown): [string, string] | null => {
 const RESERVED_KEYS = new Set(["__proto__", "constructor", "prototype"]);
 const ownKey = (obj: object, key: string) =>
   Object.prototype.hasOwnProperty.call(obj, key);
+// Multiplier numeric boundary: term months-paid and region
+// coefficients are hundredth-precision values (candidates 2.85,
+// 5.4, 0.35). A micro value like 0.0000001 passed the old (0,cap]
+// check and rounded a paid quote to 0 cents — effectively free.
+const isHundredth = (v: unknown): v is number =>
+  typeof v === "number" && Number.isFinite(v) &&
+  Math.abs(v * 100 - Math.round(v * 100)) < 1e-9;
 
 // Config integrity: a tampered/stale stored config must never quote.
 // version must equal audit length, audit seq continuous, sellable
@@ -163,11 +170,11 @@ export function validateFlexiblePricingConfig(
   }
   for (const term of TERMS) {
     const v = config.term_months_paid?.[term as FlexTerm];
-    if (v !== null && (!(v > 0) || v > TERM_MONTHS[term as FlexTerm])) return bad("term_discount_invalid");
+    if (v !== null && (!isHundredth(v) || !(v > 0) || v > TERM_MONTHS[term as FlexTerm])) return bad("term_discount_invalid");
   }
   if (config.term_months_paid?.monthly !== 1) return bad("monthly_not_one");
   for (const v of Object.values(config.region_coefficient ?? {})) {
-    if (!(v > 0) || v > 2) return bad("region_coefficient_invalid");
+    if (!isHundredth(v) || !(v > 0) || v > 2) return bad("region_coefficient_invalid");
   }
   // Audit replay integrity: replaying the audit chain from the
   // default config must reproduce the stored config exactly, and
@@ -193,14 +200,14 @@ export function validateFlexiblePricingConfig(
     }
     if (kind === "term" && key?.endsWith("_months_paid") && TERMS.includes(key.slice(0, -12))) {
       const term = key.slice(0, -12) as FlexTerm;
-      if (value !== null && (!(value > 0) || value > TERM_MONTHS[term])) return null;
+      if (value !== null && (!isHundredth(value) || !(value > 0) || value > TERM_MONTHS[term])) return null;
       if (term === "monthly" && value !== 1) return null;
       const old = replay.term_months_paid[term];
       replay.term_months_paid[term] = value;
       return { old };
     }
     if (kind === "region" && ownKey(replay.region_coefficient, key)) {
-      if (value === null || !(value > 0) || value > 2) return null;
+      if (value === null || !isHundredth(value) || !(value > 0) || value > 2) return null;
       const old = replay.region_coefficient[key];
       replay.region_coefficient[key] = value;
       return { old };
@@ -267,12 +274,12 @@ export function adminSetPrice(
     next.data_pack_monthly_cents[key] = v;
   } else if (kind === "term" && key?.endsWith("_months_paid") && TERMS.includes(key.slice(0, -12))) {
     const term = key.slice(0, -12) as FlexTerm;
-    if (v !== null && (!(v > 0) || v > TERM_MONTHS[term])) return { ok: false, reason: "invalid_term_discount" };
+    if (v !== null && (!isHundredth(v) || !(v > 0) || v > TERM_MONTHS[term])) return { ok: false, reason: "invalid_term_discount" };
     if (term === "monthly" && v !== 1) return { ok: false, reason: "monthly_fixed_one" };
     old = next.term_months_paid[term];
     next.term_months_paid[term] = v;
   } else if (kind === "region" && ownKey(next.region_coefficient, key)) {
-    if (v === null || !(v > 0) || v > 2) return { ok: false, reason: "invalid_coefficient" };
+    if (v === null || !isHundredth(v) || !(v > 0) || v > 2) return { ok: false, reason: "invalid_coefficient" };
     old = next.region_coefficient[key];
     next.region_coefficient[key] = v;
   } else {
@@ -334,6 +341,12 @@ export function quoteFlexiblePrice(
   // an unsafe total silently loses cents, so fail closed.
   if (!Number.isSafeInteger(quoted)) {
     return { price_cents: null, purchasable: false, reason: "price_overflow", config_version: config.version, breakdown: null };
+  }
+  // A paid quote must never round down to free: 1 cent in a 0.2
+  // region is below the minimum chargeable cent, fail closed
+  // instead of quoting 0. Free tier with no packs quotes honest 0.
+  if (quoted === 0 && tierCents + packCents > 0) {
+    return { price_cents: null, purchasable: false, reason: "price_below_minimum", config_version: config.version, breakdown: null };
   }
   return {
     price_cents: quoted,

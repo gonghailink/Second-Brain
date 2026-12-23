@@ -339,3 +339,39 @@ describe("flexible pricing numeric bounds: renewal + quote overflow", () => {
     expect(q.reason).toBe("price_overflow");
   });
 });
+
+describe("flexible pricing numeric bounds: tiny multipliers never quote zero", () => {
+  const NOW = "2026-12-23T16:30:00+08:00";
+  const AT = "2026-12-23T16:20:00+08:00";
+  const set = (config: ReturnType<typeof defaultFlexiblePricing>, field: string, price_cents: number | null) =>
+    adminSetPrice(config, { actor_is_admin: true, actor: "owner", field, price_cents, at: AT, reason: "定价", now: NOW });
+  it("term/region multipliers must be hundredth precision, micro values rejected at write", () => {
+    for (const [field, v] of [
+      ["term:quarterly_months_paid", 0.0000001],
+      ["term:quarterly_months_paid", 2.855],
+      ["region:low", 0.0000001],
+      ["region:low", 0.355],
+    ] as const) expect(set(defaultFlexiblePricing(), field, v).ok).toBe(false);
+    // Legit hundredth values still settable (candidates 2.85 / 0.35).
+    expect(set(defaultFlexiblePricing(), "term:quarterly_months_paid", 2.85).ok).toBe(true);
+    expect(set(defaultFlexiblePricing(), "region:low", 0.35).ok).toBe(true);
+  });
+  it("stored micro multiplier fails validation; paid quote rounding to zero fail-closed", () => {
+    const r = set(defaultFlexiblePricing(), "tier:medium", 2500);
+    expect(r.ok).toBe(true); if (!r.ok) return;
+    const tampered = JSON.parse(JSON.stringify(r.config));
+    tampered.region_coefficient.low = 0.0000001;
+    expect(validateFlexiblePricingConfig(tampered, NOW).ok).toBe(false);
+    const q = quoteFlexiblePrice(tampered, { tier: "medium", term: "monthly", region_tier: "low", data_packs: [], now: NOW });
+    expect(q.price_cents).toBeNull();
+    // Even legit bounds: 1-cent paid tier in low region rounds to 0, never free.
+    const r2 = set(defaultFlexiblePricing(), "tier:entry", 1);
+    expect(r2.ok).toBe(true); if (!r2.ok) return;
+    const q2 = quoteFlexiblePrice(r2.config, { tier: "entry", term: "monthly", region_tier: "low", data_packs: [], now: NOW });
+    expect(q2.price_cents).toBeNull();
+    expect(q2.reason).toBe("price_below_minimum");
+    // Free tier with no packs still quotes honest 0.
+    const q3 = quoteFlexiblePrice(r2.config, { tier: "free", term: "monthly", region_tier: "low", data_packs: [], now: NOW });
+    expect(q3.price_cents).toBe(0);
+  });
+});

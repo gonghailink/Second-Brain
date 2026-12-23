@@ -848,7 +848,22 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         if (session.role !== "admin") {
           return { ok: false, reason: "admin_only", price: null };
         }
-        return meterCapacityPool({ repos: args[0], opsUsedToday: args[1], logicalQuotas: args[2] });
+        // Options (4th arg, ctx stays last) carry monthly
+        // revenue + every admin-configurable pool setting
+        // (数值不要写死) into the core; without this the
+        // income face was permanently revenue_unknown through
+        // the real route. Non-object options and ghost keys
+        // fail-closed (core exact-shape gate); positional
+        // repos/ops/quotas always win over option spoofs.
+        const options = args.length > 4 ? args[3] : undefined;
+        if (options !== undefined &&
+            (!options || typeof options !== "object" || Array.isArray(options))) {
+          return { ok: false, reason: "unexpected_input_keys", price: null };
+        }
+        return meterCapacityPool({
+          ...(options as Record<string, unknown> | undefined),
+          repos: args[0], opsUsedToday: args[1], logicalQuotas: args[2],
+        });
       },
 
       // Region pricing tiers (掌舵人 2026-12-23): developed-country

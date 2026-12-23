@@ -208,6 +208,23 @@ describe("all development acceptance 全部开发验收 (price=null)", () => {
     const shareMissing={...r,direct_only_summary:{...r.direct_only_summary,books:r.direct_only_summary.books.map((x:any,i:number)=>i===0?{...x,actual_shares_of_platform_net:undefined}:x)}};
     expect(()=>client.validateAllDevelopmentAcceptance(shareMissing)).toThrow();
     expect(()=>client.validateAllDevelopmentAcceptance({...r,direct_only_summary:{...r.direct_only_summary,shares_are_candidate_not_final:false}})).toThrow();
+    // deferred + owner-last exposed per book; cashout actual share rendered
+    for(const bk of r.direct_only_summary.books){
+      expect(Number.isFinite(bk.deferred_reserved_units)).toBe(true);
+      expect(bk.deferred_reserved_units).toBeGreaterThanOrEqual(0);
+      expect(bk.owner_last_smallest).toBe(true);
+      expect(bk.owner_living_units).toBeLessThan(bk.survival_reserve_units);
+    }
+    expect(r.direct_only_summary.books[0].deferred_reserved_units).toBeGreaterThan(0);
+    expect(r.direct_only_summary.books[1].deferred_reserved_units).toBe(0);
+    expect(r.direct_only_summary.books[2].deferred_reserved_units).toBe(0);
+    expect(rendered).toContain("套现0%");
+    expect(rendered).toContain("递延");
+    expect(rendered).toContain("店主最小最后");
+    const deferredLie={...r,direct_only_summary:{...r.direct_only_summary,books:r.direct_only_summary.books.map((x:any,i:number)=>i===1?{...x,deferred_reserved_units:9}:x)}};
+    expect(()=>client.validateAllDevelopmentAcceptance(deferredLie)).toThrow();
+    const ownerLie={...r,direct_only_summary:{...r.direct_only_summary,books:r.direct_only_summary.books.map((x:any,i:number)=>i===0?{...x,owner_last_smallest:false}:x)}};
+    expect(()=>client.validateAllDevelopmentAcceptance(ownerLie)).toThrow();
     const html = readFileSync("public/index.html", "utf8");
     expect(html).toContain('id="all-development-acceptance"');
     expect(html).toContain('src="js/all-development-acceptance.js" defer');

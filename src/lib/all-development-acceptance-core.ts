@@ -149,6 +149,8 @@ function allocationBucketsDirectOnly() {
     owner_living_units: a.owner_living_units,
     agent_share_units: a.agent_share_units,
     cashout_units: a.cashout_units,
+    deferred_reserved_units: a.deferred_reserved_units,
+    owner_last_smallest: a.owner_last_smallest,
   });
   return {
     pass,

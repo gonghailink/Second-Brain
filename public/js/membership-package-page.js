@@ -57,7 +57,7 @@
   // annual extras must fail closed, never ride beside
   // price=null. Numeric values stay unpinned (改数值不发版).
   var TOP_KEYS = "ok,state,config_invalid_reason,config_invalid_reason_zh,summary_zh,current_tier,cards,annual,billing_terms,billing_terms_zh,addons_heading_zh,addon_count,addons_summary_zh,addons,config_version,config_version_zh,config_valid,price,purchasable,sellable";
-  var CARD_KEYS = "tier,label_zh,audience_zh,audience_line_zh,capacity_label,storage_quota_bytes,iot_device_quota,group_quota,data_source_quota,data_mode,candidate_anchor_band_usd_monthly,anchor_is_final_price,checklist,recommended,is_current,cta,price,purchasable";
+  var CARD_KEYS = "tier,label_zh,audience_zh,audience_line_zh,capacity_label,storage_quota_bytes,iot_device_quota,group_quota,data_source_quota,data_mode,data_line_zh,candidate_anchor_band_usd_monthly,anchor_is_final_price,checklist,recommended,is_current,cta,price,purchasable";
   function validatePackagePage(r) {
     if (!r || Object.keys(r).join(",") !== TOP_KEYS ||
         r.ok !== true || r.price !== null || r.purchasable !== false || r.sellable !== 0) bad();
@@ -130,6 +130,19 @@
       if (c.label_zh !== e.label_zh || c.audience_zh !== e.audience_zh) bad();
       if (c.audience_line_zh !== "适合：" + e.audience_zh) bad();
       if (c.data_mode !== e.data_mode) bad();
+      // Data line mirrors the backend single source exact:
+      // advanced finite quota keeps 选择性单独购买 (selective
+      // single-buy 定版), a tampered/bundled line fails
+      // closed; invalid config carries none. Quota unpinned.
+      if (c.data_line_zh !== (r.config_valid === false ? null
+        : e.tier === "free" ? "数据头条浅层 · 无数据接口"
+        : e.tier === "entry" ? "数据源" + c.data_source_quota + "个"
+        : e.tier === "medium" ? (c.data_source_quota === null
+            ? "物联数据 · 数据源选择性单独购买"
+            : "物联数据 · 数据源" + c.data_source_quota + "个 · 选择性单独购买")
+        : (c.data_source_quota === null
+            ? "全部数据按类型 · 数据源选择性单独购买"
+            : "全部数据 · 数据源" + c.data_source_quota + "个 · 选择性单独购买"))) bad();
       if (r.config_valid === false) {
         if (c.capacity_label !== null || c.storage_quota_bytes !== null ||
             c.iot_device_quota !== null || c.group_quota !== null ||
@@ -229,15 +242,7 @@
       }).join("");
       var badges = (c.is_current ? '<span class="badge lit">当前套餐</span>' : "") +
         (c.recommended ? '<span class="badge">推荐</span>' : "");
-      var dataLine = r.config_valid === false ? ""
-        : c.tier === "free" ? "数据头条浅层 · 无数据接口"
-        : c.tier === "entry" ? "数据源" + c.data_source_quota + "个"
-        : c.tier === "medium" ? (c.data_source_quota === null
-            ? "物联数据 · 数据源选择性单独购买"
-            : "物联数据 · 数据源" + c.data_source_quota + "个 · 选择性单独购买")
-        : (c.data_source_quota === null
-            ? "全部数据按类型 · 数据源选择性单独购买"
-            : "全部数据 · 数据源" + c.data_source_quota + "个");
+      var dataLine = c.data_line_zh || "";
       var quotaLine = c.capacity_label === null
         ? "数值配置无效，暂不显示数值"
         : esc(c.capacity_label) + " · " + c.iot_device_quota + "台设备 · " + c.group_quota + "个群 · " + dataLine;

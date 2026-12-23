@@ -137,6 +137,7 @@ describe("cockpit package page four-tier config face", () => {
     // Admin raising entry source count renders without release.
     const raised = clone();
     raised.cards[1].data_source_quota = 3;
+    raised.cards[1].data_line_zh = "数据源3个";
     expect(client.renderPackagePage(raised)).toContain("数据源3个");
   });
 

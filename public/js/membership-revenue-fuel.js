@@ -12,7 +12,9 @@
     if (r.sellable !== 0 || r.transactions !== 0)
       throw new Error("bad_revenue_fuel_response");
     var s = r.candidate_shares;
-    if (!s || s.cashout !== 0)
+    if (!s || typeof s !== "object" || Array.isArray(s) ||
+        JSON.stringify(Object.keys(s)) !== JSON.stringify(["running_costs","development_token","survival_reserve","owner_living_small_share","cashout"]) ||
+        s.cashout !== 0)
       throw new Error("bad_revenue_fuel_response");
     if (s.running_costs + s.development_token + s.survival_reserve +
         s.owner_living_small_share + s.cashout !== 100)

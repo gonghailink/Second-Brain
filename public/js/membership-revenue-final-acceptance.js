@@ -12,7 +12,7 @@
     if (JSON.stringify(r.pending) !== JSON.stringify(["final_price","payment_opening","deployment"]))
       throw new Error("bad_revenue_final_acceptance_response");
     if (r.cost_exposed !== false) throw new Error("bad_revenue_final_acceptance_response");
-    if (!r.candidate_shares || r.candidate_shares.cashout !== 0)
+    if (JSON.stringify(r.candidate_shares) !== JSON.stringify({running_costs:40,development_token:30,survival_reserve:20,owner_living_small_share:10,cashout:0}))
       throw new Error("bad_revenue_final_acceptance_response");
     if (r.shares_are_candidate_not_final !== true)
       throw new Error("bad_revenue_final_acceptance_response");

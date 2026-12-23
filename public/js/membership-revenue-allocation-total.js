@@ -17,7 +17,7 @@
     if (!exactList(r.allocation_priority, PRIORITY)) throw new Error("bad_revenue_allocation_total_response");
     if (r.candidate_shares_sum !== 100 || r.cashout_units !== 0 || r.cost_exposed !== false) throw new Error("bad_revenue_allocation_total_response");
     var cs = r.candidate_shares;
-    if (!cs || Object.keys(cs).length !== 5) throw new Error("bad_revenue_allocation_total_response");
+    if (!cs || typeof cs !== "object" || Array.isArray(cs) || JSON.stringify(Object.keys(cs)) !== JSON.stringify(Object.keys(SHARES))) throw new Error("bad_revenue_allocation_total_response");
     for (var k in SHARES) if (cs[k] !== SHARES[k]) throw new Error("bad_revenue_allocation_total_response");
     if (r.shares_are_candidate_not_final !== true || r.allocatable !== "recognized_only") throw new Error("bad_revenue_allocation_total_response");
     if (r.owner_share_max !== 0.2 || r.owner_last_smallest !== true) throw new Error("bad_revenue_allocation_total_response");

@@ -861,13 +861,19 @@ export function meterCapacityPool(input: {
         : overage / 1_000_000_000 * storageRateS.value >=
             Math.max(ops - poolFreeOpsPerDay, 0) / 1000 * opsRateS.value * 30
           ? "storage" : "ops",
+    // Waived rates: overage exists but total cost is 0 — the
+    // summary must not claim income coverage is needed while
+    // paid_coverage/coverage summaries say none is.
     overage_cost_summary_zh:
       overage === 0 && ops <= poolFreeOpsPerDay
         ? "无超额成本 · 免费池内"
-        : "超额成本估算每月约" +
-          (overage / 1_000_000_000 * storageRateS.value +
-            Math.max(ops - poolFreeOpsPerDay, 0) / 1000 * opsRateS.value * 30)
-            .toFixed(1) + "美分 · 需收入覆盖（估算非账单）",
+        : overage / 1_000_000_000 * storageRateS.value +
+            Math.max(ops - poolFreeOpsPerDay, 0) / 1000 * opsRateS.value * 30 === 0
+          ? "有超额但费率全免 · 超额成本0美分 · 无需收入覆盖"
+          : "超额成本估算每月约" +
+            (overage / 1_000_000_000 * storageRateS.value +
+              Math.max(ops - poolFreeOpsPerDay, 0) / 1000 * opsRateS.value * 30)
+              .toFixed(1) + "美分 · 需收入覆盖（估算非账单）",
     // Cost estimate alone never said whether income covers it:
     // revenue unknown is honest null state, shortfall/surplus
     // exact against the estimated monthly overage cost.

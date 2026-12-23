@@ -863,3 +863,19 @@ describe("capacity pool overage cost legs monthly share (price=null)", () => {
     expect(both.price).toBeNull();
   });
 });
+describe("capacity pool waived-rate cost summary (price=null)", () => {
+  it("overage with rates waived to 0 must not claim income coverage needed", () => {
+    const repos = Array.from({ length: 6 }, () => ({ tier: "expanded", usedBytes: 32 * MiB }));
+    const waived = meterCapacityPool({ repos, opsUsedToday: 2000, overageStorageCentsPerGbMonth: 0, overageOpsCentsPerThousand: 0 } as any) as any;
+    expect(waived.overage_total_estimated_cents_per_month).toBe(0);
+    expect(waived.paid_coverage_required).toBe(false);
+    expect(waived.overage_cost_summary_zh).toContain("费率全免");
+    expect(waived.overage_cost_summary_zh).toContain("无需收入覆盖");
+    expect(waived.overage_cost_summary_zh).not.toContain("需收入覆盖（估算非账单）");
+    // One leg waived, other costing: still needs coverage.
+    const half = meterCapacityPool({ repos, opsUsedToday: 2000, overageStorageCentsPerGbMonth: 0 } as any) as any;
+    expect(half.overage_total_estimated_cents_per_month).toBeGreaterThan(0);
+    expect(half.overage_cost_summary_zh).toContain("需收入覆盖");
+    expect(half.price).toBeNull();
+  });
+});

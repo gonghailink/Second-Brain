@@ -1177,3 +1177,16 @@ describe("capacity pool overage cost legs frontend pin (price=null)", () => {
     expect(plan.price).toBeNull();
   });
 });
+describe("capacity pool waived-rate cost summary frontend pin (price=null)", () => {
+  it("waived summary rendered, fake coverage claim fail-closed", () => {
+    const repos = Array.from({ length: 6 }, () => ({ tier: "expanded", usedBytes: 32 * 1024 * 1024 }));
+    const plan: any = meterCapacityPool({ repos, opsUsedToday: 2000, overageStorageCentsPerGbMonth: 0, overageOpsCentsPerThousand: 0 } as any);
+    const html = client.renderCapacityPool(plan);
+    expect(html).toContain("费率全免");
+    expect(html).toContain("无需收入覆盖");
+    expect(() => client.validateCapacityPool({
+      ...plan, overage_cost_summary_zh: "超额成本估算每月约0.0美分 · 需收入覆盖（估算非账单）",
+    })).toThrow();
+    expect(plan.price).toBeNull();
+  });
+});

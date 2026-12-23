@@ -279,7 +279,7 @@
     var wantOpsOver=Math.max(r.ops_used_today-r.ops_budget_per_day,0);
     var wantOpsCost=wantOpsOver/1000*r.overage_ops_cents_per_thousand;
     if(typeof r.overage_storage_cost_cents_per_month!=="number"||Math.abs(r.overage_storage_cost_cents_per_month-wantStorageCost)>1e-9||r.ops_overage_today!==wantOpsOver||typeof r.ops_overage_cost_cents_today!=="number"||Math.abs(r.ops_overage_cost_cents_today-wantOpsCost)>1e-9||typeof r.overage_total_estimated_cents_per_month!=="number"||Math.abs(r.overage_total_estimated_cents_per_month-(wantStorageCost+wantOpsCost*30))>1e-9)bad();
-    var wantCostZh=r.overage_bytes===0&&r.ops_used_today<=r.ops_budget_per_day?"无超额成本 · 免费池内":"超额成本估算每月约"+(wantStorageCost+wantOpsCost*30).toFixed(1)+"美分 · 需收入覆盖（估算非账单）";
+    var wantCostZh=r.overage_bytes===0&&r.ops_used_today<=r.ops_budget_per_day?"无超额成本 · 免费池内":wantStorageCost+wantOpsCost*30===0?"有超额但费率全免 · 超额成本0美分 · 无需收入覆盖":"超额成本估算每月约"+(wantStorageCost+wantOpsCost*30).toFixed(1)+"美分 · 需收入覆盖（估算非账单）";
     if(r.overage_cost_summary_zh!==wantCostZh)bad();
     var wantCost=wantStorageCost+wantOpsCost*30;
     var wantLegs=[];if(wantStorageCost>0)wantLegs.push("storage");if(wantOpsCost>0)wantLegs.push("ops");

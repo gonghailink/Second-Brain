@@ -1190,3 +1190,17 @@ describe("capacity pool waived-rate cost summary frontend pin (price=null)", () 
     expect(plan.price).toBeNull();
   });
 });
+describe("capacity pool income input bounds frontend pin (price=null)", () => {
+  it("past-bound revenue/rates/ops tamper fail-closed", () => {
+    const repos = Array.from({ length: 6 }, () => ({ tier: "expanded", usedBytes: 32 * 1024 * 1024 }));
+    const plan: any = meterCapacityPool({ repos, opsUsedToday: 2000, monthlyRevenueCents: 100 } as any);
+    expect(client.renderCapacityPool(plan)).toContain("收入覆盖");
+    for (const bad of [
+      { ...plan, monthly_revenue_cents: 1_000_000_000_001 },
+      { ...plan, overage_storage_cents_per_gb_month: 1_000_001 },
+      { ...plan, overage_ops_cents_per_thousand: 1_000_001 },
+      { ...plan, ops_used_today: 1_000_000_001 },
+    ]) expect(() => client.validateCapacityPool(bad)).toThrow();
+    expect(plan.price).toBeNull();
+  });
+});

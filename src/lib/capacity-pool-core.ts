@@ -104,9 +104,16 @@ export function meterCapacityPool(input: {
   }
   const poolWarnRatio = warnConfigured
     ? (input.poolWarnRatio as number) : POOL_WARN_RATIO;
+  // Income inputs were unbounded: a typo'd rate/revenue/ops
+  // count (or unsafe integer) overflowed derived cost/net/
+  // ratio fields to Infinity, rendered as if true. Generous
+  // shape bounds (rates 1,000,000c = $10k per GB-month / per
+  // 1k ops, revenue 1e12c = $10bn/month, ops 1e9/day) keep
+  // every derived field finite; values inside stay fully
+  // admin-configurable, never hardcoded. Past bound rejects.
   const rate = (v: unknown, dflt: number, reason: string) =>
     v === undefined ? { value: dflt, configured: false, error: "" }
-    : typeof v === "number" && Number.isInteger(v) && v >= 0
+    : typeof v === "number" && Number.isSafeInteger(v) && v >= 0 && v <= 1_000_000
       ? { value: v, configured: true, error: "" }
       : { value: dflt, configured: false, error: reason };
   const storageRateS = rate(input.overageStorageCentsPerGbMonth, 50, "invalid_overage_storage_rate");
@@ -115,8 +122,9 @@ export function meterCapacityPool(input: {
   if (opsRateS.error) return { ok: false as const, reason: opsRateS.error, price: null };
   if (input.monthlyRevenueCents !== undefined &&
       (typeof input.monthlyRevenueCents !== "number" ||
-       !Number.isInteger(input.monthlyRevenueCents) ||
-       input.monthlyRevenueCents < 0)) {
+       !Number.isSafeInteger(input.monthlyRevenueCents) ||
+       input.monthlyRevenueCents < 0 ||
+       input.monthlyRevenueCents > 1_000_000_000_000)) {
     return { ok: false as const, reason: "invalid_monthly_revenue", price: null };
   }
   const monthlyRevenueCents = input.monthlyRevenueCents === undefined
@@ -129,7 +137,8 @@ export function meterCapacityPool(input: {
     return { ok: false as const, reason: "invalid_repos", price: null };
   }
   const ops = input.opsUsedToday;
-  if (typeof ops !== "number" || !Number.isInteger(ops) || ops < 0) {
+  if (typeof ops !== "number" || !Number.isSafeInteger(ops) || ops < 0 ||
+      ops > 1_000_000_000) {
     return { ok: false as const, reason: "invalid_ops_used", price: null };
   }
   // Logical committed = sum of per-user logical quotas (e.g.

@@ -894,3 +894,32 @@ describe("capacity pool input exact shape (price=null)", () => {
     expect(ok.price).toBeNull();
   });
 });
+describe("capacity pool income input bounds (price=null)", () => {
+  it("unbounded revenue/rates/ops overflow derived income fields to Infinity", () => {
+    const repos = Array.from({ length: 6 }, () => ({ tier: "expanded", usedBytes: 32 * MiB }));
+    // Generous bounds still pass and stay finite.
+    const ok = meterCapacityPool({ repos, opsUsedToday: 1_000_000_000,
+      monthlyRevenueCents: 1_000_000_000_000,
+      overageStorageCentsPerGbMonth: 1_000_000,
+      overageOpsCentsPerThousand: 1_000_000 } as any) as any;
+    expect(ok.ok).toBe(true);
+    expect(Number.isFinite(ok.overage_total_estimated_cents_per_month)).toBe(true);
+    expect(Number.isFinite(ok.overage_income_net_cents_per_year)).toBe(true);
+    // Past bound / unsafe integer rejects fail-closed, never Infinity.
+    expect(meterCapacityPool({ repos, opsUsedToday: 0,
+      monthlyRevenueCents: 1_000_000_000_001 } as any))
+      .toMatchObject({ ok: false, reason: "invalid_monthly_revenue", price: null });
+    expect(meterCapacityPool({ repos, opsUsedToday: 0,
+      monthlyRevenueCents: Number.MAX_SAFE_INTEGER + 1 } as any))
+      .toMatchObject({ ok: false, reason: "invalid_monthly_revenue", price: null });
+    expect(meterCapacityPool({ repos, opsUsedToday: 0,
+      overageStorageCentsPerGbMonth: 1_000_001 } as any))
+      .toMatchObject({ ok: false, reason: "invalid_overage_storage_rate", price: null });
+    expect(meterCapacityPool({ repos, opsUsedToday: 0,
+      overageOpsCentsPerThousand: 1_000_001 } as any))
+      .toMatchObject({ ok: false, reason: "invalid_overage_ops_rate", price: null });
+    expect(meterCapacityPool({ repos, opsUsedToday: 1_000_000_001 } as any))
+      .toMatchObject({ ok: false, reason: "invalid_ops_used", price: null });
+    expect(ok.price).toBeNull();
+  });
+});

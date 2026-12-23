@@ -22,7 +22,7 @@
     if(typeof r.pool_warn_ratio!=="number"||!Number.isFinite(r.pool_warn_ratio)||r.pool_warn_ratio<=0||r.pool_warn_ratio>1||typeof r.pool_warn_ratio_configured!=="boolean")bad();
     var wantState=r.overage_bytes>0?"over_free_pool":r.utilization_ratio>=r.pool_warn_ratio?"warn":"ok";
     if(r.state!==wantState)bad();
-    if(!int0(r.repo_count)||!int0(r.ops_used_today)||!int0(r.ops_budget_per_day)||r.ops_budget_per_day===0||typeof r.pool_free_ops_per_day_configured!=="boolean")bad();
+    if(!int0(r.repo_count)||!int0(r.ops_used_today)||r.ops_used_today>1000000000||!int0(r.ops_budget_per_day)||r.ops_budget_per_day===0||typeof r.pool_free_ops_per_day_configured!=="boolean")bad();
     if(!int0(r.pool_max_repos)||r.pool_max_repos===0||typeof r.pool_max_repos_configured!=="boolean"||!int0(r.free_quota_bytes)||r.free_quota_bytes===0||typeof r.free_quota_bytes_configured!=="boolean"||typeof r.pool_repo_cap_bytes_configured!=="boolean")bad();
     var t=r.repos_by_tier;
     if(!t||!int0(t.free)||!int0(t.expanded)||!int0(t.admin)||
@@ -274,7 +274,7 @@
        !qs.remaining_after_release_or_upgrade||
        qs.remaining_after_release_or_upgrade.ops_excess_today!==(wantBlockers.indexOf("ops_exhausted")>=0?Math.max(r.ops_used_today-r.ops_budget_per_day,0):0)||
        qs.remaining_after_release_or_upgrade.ops_reduction_needed_today!==(wantBlockers.indexOf("ops_exhausted")>=0?Math.max(r.ops_used_today-(r.ops_budget_per_day-1),0):0))bad();
-    if(!int0(r.overage_storage_cents_per_gb_month)||typeof r.overage_storage_cents_per_gb_month_configured!=="boolean"||!int0(r.overage_ops_cents_per_thousand)||typeof r.overage_ops_cents_per_thousand_configured!=="boolean")bad();
+    if(!int0(r.overage_storage_cents_per_gb_month)||r.overage_storage_cents_per_gb_month>1000000||typeof r.overage_storage_cents_per_gb_month_configured!=="boolean"||!int0(r.overage_ops_cents_per_thousand)||r.overage_ops_cents_per_thousand>1000000||typeof r.overage_ops_cents_per_thousand_configured!=="boolean")bad();
     var wantStorageCost=r.overage_bytes/1e9*r.overage_storage_cents_per_gb_month;
     var wantOpsOver=Math.max(r.ops_used_today-r.ops_budget_per_day,0);
     var wantOpsCost=wantOpsOver/1000*r.overage_ops_cents_per_thousand;
@@ -285,7 +285,7 @@
     var wantLegs=[];if(wantStorageCost>0)wantLegs.push("storage");if(wantOpsCost>0)wantLegs.push("ops");
     var wantCovSummary=wantLegs.length===2?"需付费覆盖 · 储存超额+操作超额":wantLegs[0]==="storage"?"需付费覆盖 · 储存超额":wantLegs[0]==="ops"?"需付费覆盖 · 操作超额":"无需付费覆盖 · 无超额成本";
     if(r.paid_coverage_required!==(wantLegs.length>0)||JSON.stringify(r.paid_coverage_legs)!==JSON.stringify(wantLegs)||r.paid_coverage_summary_zh!==wantCovSummary)bad();
-    if(!(r.monthly_revenue_cents===null||int0(r.monthly_revenue_cents)))bad();
+    if(!(r.monthly_revenue_cents===null||(int0(r.monthly_revenue_cents)&&r.monthly_revenue_cents<=1000000000000)))bad();
     var wantCovState=wantCost===0?"no_overage_cost":r.monthly_revenue_cents===null?"revenue_unknown":r.monthly_revenue_cents>=wantCost?"covered":"shortfall";
     var wantCovered=wantCost===0?true:r.monthly_revenue_cents===null?null:r.monthly_revenue_cents>=wantCost;
     var wantRatio=r.monthly_revenue_cents===null||wantCost===0?null:r.monthly_revenue_cents/wantCost;

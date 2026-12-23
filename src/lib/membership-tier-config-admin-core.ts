@@ -67,6 +67,8 @@ const REASON_ZH: Record<string, string> = {
   free_tier_fixed_zero: "免费档月价固定为零，不能修改",
   invalid_value: "数值不合法",
   superset_monotonicity_broken: "高档数值不能低于低档",
+  changes_empty: "批量修改不能为空",
+  duplicate_field: "同一字段不能重复修改",
 };
 function fail(status: number, reason: string, extra: object = {}): Response {
   return json(status, {
@@ -139,6 +141,29 @@ function auditLatestZh(config: TierConfig) {
   };
 }
 
+// Batch preview diff in Chinese per change, so the admin sees
+// 中级档·物联设备台数 5 改为 8 instead of raw field keys
+// (数值配置后台批量中文; single-value face already zh).
+function previewZh(
+  config: TierConfig,
+  preview: { changes: Array<{ field: string; old_value: number | null; new_value: number | null }> },
+) {
+  const tiers = planPackageFourTierWithConfig(config).tiers;
+  const fmt = (v: number | null) => (v === null ? "未定" : String(v));
+  return {
+    ...preview,
+    changes: preview.changes.map((c) => {
+      const [tier, field] = c.field.split(":");
+      const tier_zh = tiers.find((t) => t.tier === tier)?.label_zh ?? "未知档位";
+      const field_zh = ADMIN_FIELDS.find((f) => f.field === field)?.label_zh ?? "未知字段";
+      return {
+        ...c, tier_zh, field_zh,
+        summary_zh: `${tier_zh}·${field_zh} ${fmt(c.old_value)} 改为 ${fmt(c.new_value)}`,
+      };
+    }),
+  };
+}
+
 export async function handleTierConfigAdminRoute(
   request: Request,
   session: CockpitSession | null,
@@ -191,19 +216,17 @@ export async function handleTierConfigAdminRoute(
     const allowedBatch = ["changes", "expected_version", "preview", "reason"];
     if (keys.some((k) => !allowedBatch.includes(k)) ||
         !["changes", "reason"].every((k) => keys.includes(k))) {
-      return json(400, { ok: false, reason: "body_invalid" });
+      return fail(400, "body_invalid");
     }
     const bb = body as Record<string, unknown>;
     if (typeof bb.reason !== "string" || !Array.isArray(bb.changes) ||
         (bb.preview !== undefined && typeof bb.preview !== "boolean") ||
         (bb.expected_version !== undefined &&
           (!Number.isInteger(bb.expected_version) || (bb.expected_version as number) < 0))) {
-      return json(400, { ok: false, reason: "body_invalid" });
+      return fail(400, "body_invalid");
     }
     if (bb.expected_version !== undefined && bb.expected_version !== config.version) {
-      return json(409, {
-        ok: false, reason: "version_conflict", config_version: config.version,
-      });
+      return fail(409, "version_conflict", { config_version: config.version });
     }
     const input = {
       actor_is_admin: true,
@@ -215,17 +238,18 @@ export async function handleTierConfigAdminRoute(
     };
     if (bb.preview === true) {
       const pv = planTierConfigBatchPreview(config, input);
-      if (!pv.ok) return json(400, { ok: false, reason: pv.reason });
+      if (!pv.ok) return fail(400, pv.reason);
       return json(200, {
-        ok: true, preview: pv.preview, price: null, purchasable: false, sellable: 0,
+        ok: true, preview: previewZh(config, pv.preview),
+        price: null, purchasable: false, sellable: 0,
       });
     }
     const applied = adminSetTierValuesBatch(config, input);
-    if (!applied.ok) return json(400, { ok: false, reason: applied.reason });
+    if (!applied.ok) return fail(400, applied.reason);
     try {
       await deps.saveConfig(applied.config);
     } catch {
-      return json(503, { ok: false, reason: "config_save_failed" });
+      return fail(503, "config_save_failed");
     }
     return json(200, face(applied.config, "stored"));
   }

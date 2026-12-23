@@ -79,3 +79,53 @@ describe("membership tier-config admin batch route", () => {
     expect(h.saves).toHaveLength(0);
   });
 });
+
+describe("数值配置后台批量中文 (batch refusals + preview zh)", () => {
+  it("batch refusals carry specific reason_zh, not English only", async () => {
+    const h = harness();
+    const cases: Array<[unknown, number, string]> = [
+      [{ ...batch, actor: "evil" }, 400, "提交内容格式不对"],
+      [{ ...batch, expected_version: 9 }, 409, "配置版本已变化，请刷新后重试"],
+      [{ ...batch, changes: [] }, 400, "批量修改不能为空"],
+      [{ ...batch, changes: [batch.changes[0], batch.changes[0]] }, 400, "同一字段不能重复修改"],
+      [{ ...batch, changes: [{ field: "free:monthly_cents", value: 100 }] }, 400, "免费档月价固定为零，不能修改"],
+      [{ ...batch, preview: true, changes: [] }, 400, "批量修改不能为空"],
+    ];
+    for (const [body, status, zh] of cases) {
+      const r = await handleTierConfigAdminRoute(req(body), admin, h.deps);
+      expect(r.status).toBe(status);
+      const b: any = await r.json();
+      expect(b.ok).toBe(false);
+      expect(b.reason_zh).toBe(zh);
+    }
+    expect(h.saves).toHaveLength(0);
+  });
+
+  it("batch save failure carries reason_zh", async () => {
+    const deps = {
+      loadConfig: async () => defaultTierConfig(),
+      saveConfig: async () => { throw new Error("d1 down"); },
+      now: () => "2026-12-23T16:50:00+08:00",
+    };
+    const r = await handleTierConfigAdminRoute(req(batch), admin, deps);
+    expect(r.status).toBe(503);
+    const b: any = await r.json();
+    expect(b.reason_zh).toBe("档位数值保存失败，未生效");
+  });
+
+  it("preview changes carry Chinese tier/field labels and summary", async () => {
+    const h = harness();
+    const r = await handleTierConfigAdminRoute(req({ ...batch, preview: true }), admin, h.deps);
+    expect(r.status).toBe(200);
+    const b: any = await r.json();
+    expect(b.preview.changes[0]).toMatchObject({
+      tier_zh: "中级档", field_zh: "物联设备台数",
+      summary_zh: "中级档·物联设备台数 5 改为 8",
+    });
+    expect(b.preview.changes[1]).toMatchObject({
+      tier_zh: "入门档", field_zh: "群数量",
+      summary_zh: "入门档·群数量 0 改为 1",
+    });
+    expect(h.saves).toHaveLength(0);
+  });
+});

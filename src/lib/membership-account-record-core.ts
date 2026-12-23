@@ -410,6 +410,14 @@ export function queryAccountRecord(
   const integrity = verifyAccountLedger(ledger, input.accountId);
   if (!integrity.ok) return { ok: false as const, reason: "ledger_broken" };
   const events = ledger.filter((e) => e.account_id === input.accountId);
+  // Query clock must not precede the ledger: state derives
+  // from every stored row, so a now earlier than the last
+  // row (clock skew / stale caller) read future rows as
+  // already in effect — tomorrow's upgrade showed active
+  // paid today. Fail closed; no clock stays honest unknown.
+  if (nowMs !== null && events.length > 0 &&
+      nowMs < Date.parse(events[events.length - 1].at))
+    return { ok: false as const, reason: "now_before_ledger" };
   // Current state derived from the ledger, never stored apart.
   let tier: PackageFourTierName = "free";
   let expiresAt: string | null = null;

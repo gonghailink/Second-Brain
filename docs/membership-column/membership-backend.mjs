@@ -11,6 +11,7 @@ import { readFileSync } from 'node:fs';
 export const BASIC = ['chart_basic', 'brain_navigate'];
 export const ADVANCED = ['matrix_social', 'data_sale', 'byo_key_ai', 'platform_compute', 'advanced_charts', 'data_access', 'semantic_advanced'];
 export const GRACE_MS = 3 * 864e5; // 自然过期宽限3天只读；退款立即撤不进宽限（CMD026）
+export const PENDING_ORDER_TTL_MS = 30 * 60e3; // pending占位单30分钟未支付自动过期关闭，防僵尸单占位（CMD033下一件）
 export const DATA_SCOPES = ['own_workspace_read', 'own_data_export', 'aggregate_opt_in', 'advanced_charts', 'data_sale_catalogue'];
 export const FORBIDDEN = ['gw_bus', 'brain_body', 'credentials', 'user_raw_data', 'other_user_raw', 'admin_grant', 'payment', 'deploy', 'delete'];
 
@@ -136,7 +137,8 @@ export function createBackend(db = createDb()) {
       db.prepare(`INSERT INTO membership_orders(id,user_id,feature_key,period,channel,status,price_cents,sku,provider,provider_order_id,provider_session_id,idempotency_key,created_at,paid_at,expires_at)
         VALUES(?,?,?,?,?,'pending',NULL,?,?,NULL,NULL,?,?,NULL,NULL)`)
         .run(id, session.userId, sku, period, channel, sku, channel, idempotencyKey, now);
-      return { ok: true, duplicate: false, order_id: id, status: 'pending', sku, kind: item.kind, price: null };
+      return { ok: true, duplicate: false, order_id: id, status: 'pending', sku, kind: item.kind,
+        pending_expires_at: now + PENDING_ORDER_TTL_MS, price: null };
     },
 
     // 支付事件履约一条链（admin/系统面；生产由 verify_webhook 验签后同形调用）。
@@ -273,7 +275,9 @@ export function createBackend(db = createDb()) {
       }));
       const orders = db.prepare(`SELECT id,feature_key,sku,period,channel,status,provider,provider_order_id,provider_session_id,created_at,paid_at,expires_at
         FROM membership_orders WHERE user_id=? ORDER BY created_at DESC LIMIT 20`).all(target)
-        .map((o) => ({ ...o, cancellable: o.status === 'pending' }));
+        .map((o) => ({ ...o, cancellable: o.status === 'pending',
+          pending_expires_at: o.status === 'pending' ? o.created_at + PENDING_ORDER_TTL_MS : null,
+          stale_pending: o.status === 'pending' && o.created_at + PENDING_ORDER_TTL_MS <= now }));
       const agents = db.prepare('SELECT agent_id,name,workspace_id,caps_json,price_points,daily_quota_points,enabled FROM agents WHERE user_id=? ORDER BY created_at').all(target)
         .map((a) => ({ ...a, caps: JSON.parse(a.caps_json), caps_json: undefined, enabled: !!a.enabled }));
       const dayStart = new Date(); dayStart.setHours(0, 0, 0, 0);
@@ -460,6 +464,29 @@ export function createBackend(db = createDb()) {
         { order_id: orderId, sku: order.sku || order.feature_key, price: null });
       return { ok: true, duplicate: false, order_id: orderId, status: 'cancelled',
         event_id: eventId, price: null };
+    },
+
+    // pending占位单过期清理（CMD033下一件自选）：系统/管理员面扫超TTL未支付单
+    // 置expired+审计，幂等（再扫0）；已履约/已取消/未到期不动，不撤权益、
+    // 不涉及退款（price=null真收款未开通）；过期单不可再履约（payment_event拒）。
+    expire_stale_pending_orders(session, now = Date.now()) {
+      if (session.role !== 'admin') return { ok: false, reason: 'admin_only', price: null };
+      if (!Number.isSafeInteger(now) || now <= 0) return { ok: false, reason: 'invalid_now', price: null };
+      const cutoff = now - PENDING_ORDER_TTL_MS;
+      const stale = db.prepare(`SELECT id,user_id,sku,feature_key FROM membership_orders
+        WHERE status='pending' AND created_at<=? ORDER BY created_at`).all(cutoff);
+      const expiredIds = [];
+      for (const o of stale) {
+        const r = db.prepare(`UPDATE membership_orders SET status='expired'
+          WHERE id=? AND status='pending'`).run(o.id);
+        if (r.changes === 1) {
+          expiredIds.push(o.id);
+          writeEvent(session.userId, o.user_id, '', 'membership_order_expired',
+            { order_id: o.id, sku: o.sku || o.feature_key, ttl_ms: PENDING_ORDER_TTL_MS, price: null });
+        }
+      }
+      return { ok: true, expired: expiredIds.length, order_ids: expiredIds,
+        ttl_ms: PENDING_ORDER_TTL_MS, price: null };
     },
 
     // gw 短票签发面：会员系统签、总线验（总线不设数据开关）；短时效+验票时复查

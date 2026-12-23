@@ -168,3 +168,33 @@ describe("search copy shortened mobile （搜索文案缩短）", () => {
     expect(client.validAlign(narrowHead)).toBe(false);
   });
 });
+
+describe("constellation wings mount （星座翼挂载）", () => {
+  it("core pins mount guarantee, edges visible into brain", () => {
+    const r = planCockpitReferenceAlign({});
+    if (!r.ok) throw new Error(r.reason);
+    expect(r.constellation.mount.fallback_on_config_failure).toBe(true);
+    expect(r.constellation.mount.first_frame_static).toBe(true);
+    expect(r.constellation.mount.edges_visible_in_frame).toBe(true);
+    expect(r.constellation.mount.canvas_z_index).toBeGreaterThanOrEqual(3);
+    expect(r.constellation.mount.edge_alpha_min).toBeGreaterThanOrEqual(0.3);
+    expect(r.price).toBeNull();
+  });
+  it("client fallback valid, tampered mount spec rejected whole", () => {
+    const req = createRequire(import.meta.url);
+    const client = req("../../public/js/cockpit-reference-align.js");
+    const fb = client.fallbackCfg(false, 1440);
+    expect(client.validAlign(fb)).toBe(true);
+    const noMount = JSON.parse(JSON.stringify(fb));
+    delete noMount.constellation.mount;
+    expect(client.validAlign(noMount)).toBe(false);
+    const faint = JSON.parse(JSON.stringify(fb));
+    faint.constellation.mount.edge_alpha_min = 0.05;
+    expect(client.validAlign(faint)).toBe(false);
+    const noStatic = JSON.parse(JSON.stringify(fb));
+    noStatic.constellation.mount.first_frame_static = false;
+    expect(client.validAlign(noStatic)).toBe(false);
+    const narrow = client.fallbackCfg(true, 390);
+    expect(client.validAlign(narrow)).toBe(true);
+  });
+});

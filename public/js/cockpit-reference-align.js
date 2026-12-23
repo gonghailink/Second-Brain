@@ -57,6 +57,13 @@
     if (r.constellation.edge_style !== "curved_gradient") return false;
     if (r.constellation.pulses_into_brain !== true) return false;
     if (r.constellation.monochrome_wings !== false) return false;
+    // Wings mount guarantee: fallback on config failure,
+    // synchronous first frame, edges visible in-frame —
+    // tampered mount spec rejects whole.
+    var wm = r.constellation.mount;
+    if (!wm || wm.fallback_on_config_failure !== true) return false;
+    if (wm.first_frame_static !== true || wm.edges_visible_in_frame !== true) return false;
+    if (!(wm.canvas_z_index >= 3) || !(wm.edge_alpha_min >= 0.3)) return false;
     var lp = r.constellation.left.palette, rp = r.constellation.right.palette;
     if (!Array.isArray(lp) || lp.length < 3 || new Set(lp).size !== lp.length) return false;
     if (!Array.isArray(rp) || rp.length < 3 || new Set(rp).size !== rp.length) return false;
@@ -112,7 +119,10 @@
     canvas.setAttribute("data-constellation-wings",
       cfg.constellation.left.nodes + ":" + cfg.constellation.right.nodes);
     canvas.setAttribute("aria-hidden", "true");
-    canvas.style.cssText = "position:absolute;inset:0;width:100%;height:100%";
+    canvas.setAttribute("data-edges-into-brain", "visible");
+    canvas.style.cssText = "position:absolute;inset:0;width:100%;height:100%;" +
+      "display:block;visibility:visible;opacity:1;z-index:" +
+      cfg.constellation.mount.canvas_z_index;
     wrap.appendChild(canvas);
     // Top-center title + search pill (reference chrome).
     var head = doc.createElement("div");
@@ -336,8 +346,11 @@
           grad.addColorStop(1, cfg.center_brain.glow);
           var dist = Math.min(1, Math.abs(p.x - cx) / (w * 0.42));
           ctx.strokeStyle = grad;
-          ctx.globalAlpha = 0.34 - dist * 0.16;
-          ctx.lineWidth = 1.4 - dist * 0.5;
+          // Edge alpha floor 0.3: lines into the brain read
+          // in-frame, never fade to invisible spokes.
+          ctx.globalAlpha = Math.max(cfg.constellation.mount.edge_alpha_min,
+            0.5 - dist * 0.2);
+          ctx.lineWidth = 1.6 - dist * 0.5;
           ctx.beginPath(); ctx.moveTo(p.x, p.y);
           ctx.quadraticCurveTo(mx, my, cx, cy); ctx.stroke();
           // Pulse travelling into the brain along the curve.
@@ -363,11 +376,20 @@
       }
       wing(left, cfg.constellation.left.palette);
       wing(right, cfg.constellation.right.palette);
+      // Convergence glow where every edge lands in the
+      // brain — the into-brain endpoint reads in-frame.
+      ctx.globalAlpha = 0.85; ctx.fillStyle = cfg.center_brain.glow;
+      ctx.shadowColor = cfg.center_brain.glow; ctx.shadowBlur = 18;
+      ctx.beginPath(); ctx.arc(cx, cy, 3.2, 0, 6.29); ctx.fill();
+      ctx.shadowBlur = 0;
       ctx.globalCompositeOperation = "source-over";
       ctx.globalAlpha = 1;
       if (cfg.motion_enabled && !doc.hidden) raf = requestAnimationFrame(draw);
     }
-    raf = requestAnimationFrame(draw);
+    // Static first frame synchronously: wings + edges into
+    // the brain in frame on first paint / still capture /
+    // reduced motion; rAF continues when motion enabled.
+    draw(typeof performance !== "undefined" ? performance.now() : 0);
     doc.addEventListener("visibilitychange", function () {
       if (!doc.hidden && cfg.motion_enabled) { cancelAnimationFrame(raf); raf = requestAnimationFrame(draw); }
     });
@@ -408,7 +430,9 @@
           palette: [holoVar("--holo-purple"), holoVar("--holo-pink"), holoVar("--holo-fuchsia"), holoVar("--holo-indigo"), holoVar("--holo-gold")] },
         edges_into_brain: true, deterministic_seed: 20261223,
         edge_style: "curved_gradient", pulses_into_brain: true,
-        pulse_every: 3, neighbor_edges: 2, monochrome_wings: false },
+        pulse_every: 3, neighbor_edges: 2, monochrome_wings: false,
+        mount: { fallback_on_config_failure: true, first_frame_static: true,
+          edges_visible_in_frame: true, canvas_z_index: 3, edge_alpha_min: 0.3 } },
       left_panels: [
         panel("agent_metrics", "ACTIVE AI AGENT METRICS",
           ["Knowledge Nodes", "Knowledge Links", "New (24h)", "Data Sources"],
@@ -461,14 +485,19 @@
     function mountFallback(why) {
       var room = document.getElementById("cockpit-control-room");
       if (room && room.querySelector("[data-cockpit-reference-align]")) return;
-      if (!mount(document, fallbackCfg(!!reduced, window.innerWidth || 1440)) &&
-          window.CockpitMountGuard)
-        window.CockpitMountGuard.report("reference_align", false, why || "mount_rejected");
+      var el = mount(document, fallbackCfg(!!reduced, window.innerWidth || 1440));
+      if (window.CockpitMountGuard)
+        window.CockpitMountGuard.report("reference_align", !!el,
+          el ? "fallback_mounted" : (why || "mount_rejected"));
     }
     call.then(function (cfg) {
         var room = document.getElementById("cockpit-control-room");
         var already = room && room.querySelector("[data-cockpit-reference-align]");
-        if (!already && !mount(document, cfg)) mountFallback("mount_rejected");
+        if (already) return;
+        if (mount(document, cfg)) {
+          if (window.CockpitMountGuard)
+            window.CockpitMountGuard.report("reference_align", true, "");
+        } else mountFallback("mount_rejected");
       })
       .catch(function (e) { mountFallback(e && e.message); });
   }

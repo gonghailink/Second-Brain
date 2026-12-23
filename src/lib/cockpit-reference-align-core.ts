@@ -84,6 +84,17 @@ export function planCockpitReferenceAlign(opts: {
       edge_style: "curved_gradient" as const,
       pulses_into_brain: true, pulse_every: 3,
       neighbor_edges: 2, monochrome_wings: false,
+      // Wings mount guarantee （星座翼挂载）: config failure
+      // falls back to the mirrored plan, first frame paints
+      // synchronously (still capture / hidden tab never
+      // blank), edges into the brain stay visible in-frame
+      // above the brain layer at readable alpha.
+      mount: {
+        fallback_on_config_failure: true,
+        first_frame_static: true,
+        edges_visible_in_frame: true,
+        canvas_z_index: 3, edge_alpha_min: 0.3,
+      },
     },
     // Reference left in-screen panels (button columns inside
     // the face, anchored left; narrow screens stack below).

@@ -40,7 +40,7 @@ export function evaluateAllDevelopmentClose(
     {
       name: "package_close_aligned",
       pass:
-        pkgClose.aligned && pkgClose.checks.length === 8 &&
+        pkgClose.aligned && pkgClose.checks.length === 9 &&
         pkgClose.checks.every((c) => c.pass) && !pkgClose.cost_exposed &&
         pkgClose.deployed === false &&
         JSON.stringify([...pkgClose.pending].sort()) ===

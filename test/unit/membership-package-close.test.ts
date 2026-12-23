@@ -6,15 +6,17 @@ import { planRevenueFinalAcceptance } from "../../src/lib/revenue-final-acceptan
 import { planIncomeAllocationAcceptance } from "../../src/lib/income-allocation-acceptance-core";
 import { planGenerousDecentCopyAudit } from "../../src/lib/generous-decent-copy-audit-core";
 import { planFirstComeCareCopyAudit } from "../../src/lib/first-come-care-copy-audit-core";
+import { planRevenueRenewalLedger } from "../../src/lib/revenue-renewal-ledger-core";
 
-const faces = () => [planPackageTotalAcceptance(), planTermAcceptance(), planRevenueFinalAcceptance(), planIncomeAllocationAcceptance(), planGenerousDecentCopyAudit(), planFirstComeCareCopyAudit()] as any[];
+const faces = () => [planPackageTotalAcceptance(), planTermAcceptance(), planRevenueFinalAcceptance(), planIncomeAllocationAcceptance(), planGenerousDecentCopyAudit(), planFirstComeCareCopyAudit(), planRevenueRenewalLedger()] as any[];
 
 describe("membership package close 套餐收尾总核", () => {
   it("total+term+revenue-close+allocation+copy faces one verdict, price=null", () => {
     const r = planPackageClose();
     expect(r.ok).toBe(true);
     expect(r.aligned).toBe(true);
-    expect(r.checks).toHaveLength(8);
+    expect(r.checks).toHaveLength(9);
+    expect(r.checks.map((c) => c.key)).toContain("revenue_renewal_ledger_monthly");
     expect(r.checks.every((c) => c.pass)).toBe(true);
     expect(r.pending).toEqual(["final_price", "payment_opening", "deployment"]);
     expect(r.price).toBeNull();
@@ -31,7 +33,15 @@ describe("membership package close 套餐收尾总核", () => {
     const f = faces(); f[2].pending = ["final_price"];
     expect(evaluatePackageClose(...(f as any)).aligned).toBe(false);
   });
+  it("renewal ledger drift fails close", () => {
+    const f = faces(); f[6].accepted = false;
+    const r = evaluatePackageClose(...(f as any));
+    expect(r.aligned).toBe(false);
+    expect(r.checks.find((c) => c.key === "revenue_renewal_ledger_monthly")?.pass).toBe(false);
+    const g = faces(); g[6].months = g[6].months.slice(0, 12);
+    expect(evaluatePackageClose(...(g as any)).aligned).toBe(false);
+  });
   it("garbage throws", () => {
-    expect(() => evaluatePackageClose(null, null, null, null, null, null)).toThrow();
+    expect(() => evaluatePackageClose(null, null, null, null, null, null, null)).toThrow();
   });
 });

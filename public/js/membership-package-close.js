@@ -6,7 +6,7 @@
   function validatePackageClose(r){
     if(!r||r.ok!==true||r.price!==null||r.purchasable!==false)throw new Error("bad_package_close_response");
     if(r.aligned!==true||r.cost_exposed!==false||r.deployed!==false)throw new Error("bad_package_close_response");
-    if(!Array.isArray(r.checks)||r.checks.length!==8||!r.checks.every(function(c){return c&&c.pass===true;}))throw new Error("bad_package_close_response");
+    if(!Array.isArray(r.checks)||r.checks.length!==9||!r.checks.every(function(c){return c&&c.pass===true;}))throw new Error("bad_package_close_response");
     if(!Array.isArray(r.pending)||r.pending.join()!=="final_price,payment_opening,deployment")throw new Error("bad_package_close_response");
     return r;
   }

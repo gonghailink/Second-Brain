@@ -38,9 +38,9 @@ export async function loadStoredTierConfig(
 ): Promise<TierConfig | null> {
   const row = await db
     .prepare(
-      `SELECT config_json, version FROM membership_tier_config WHERE id = 1 LIMIT 1`,
+      `SELECT config_json, version, updated_at FROM membership_tier_config WHERE id = 1 LIMIT 1`,
     )
-    .first<{ config_json: unknown; version: unknown }>();
+    .first<{ config_json: unknown; version: unknown; updated_at: unknown }>();
   if (!row) return null;
   if (typeof row.config_json !== "string" || !row.config_json) {
     throw new Error("tier_config_stored_invalid");
@@ -57,6 +57,23 @@ export async function loadStoredTierConfig(
     !Number.isSafeInteger(row.version) ||
     (row.version as number) < 0 ||
     row.version !== (parsed as TierConfig).version
+  ) {
+    throw new Error("tier_config_stored_invalid");
+  }
+  // Row integrity, time side: updated_at is stamped at save and
+  // must agree with the audit it stores — corrupt, backdated
+  // before the last audit entry, or far-future stamps mean the
+  // row was tampered with or half-written. Fail closed.
+  const audit = (parsed as TierConfig).audit;
+  const lastAuditMs = Array.isArray(audit) && audit.length
+    ? Date.parse(audit[audit.length - 1]?.at as string)
+    : null;
+  if (
+    !Number.isSafeInteger(row.updated_at) ||
+    (row.updated_at as number) < Date.UTC(2020, 0, 1) ||
+    (row.updated_at as number) > Date.now() + 5 * 60 * 1000 ||
+    (lastAuditMs !== null &&
+      (!Number.isFinite(lastAuditMs) || (row.updated_at as number) < lastAuditMs))
   ) {
     throw new Error("tier_config_stored_invalid");
   }
@@ -106,7 +123,20 @@ export async function saveStoredTierConfig(
          updated_at = excluded.updated_at
        WHERE membership_tier_config.version = ?`,
     )
-    .bind(JSON.stringify(config), config.version, Date.now(), expectedVersion)
+    .bind(
+      JSON.stringify(config),
+      config.version,
+      // Stamp no earlier than the last audit entry: an admin
+      // clock inside the future tolerance would otherwise store
+      // a row that fails its own load integrity check.
+      Math.max(
+        Date.now(),
+        config.audit.length
+          ? Date.parse(config.audit[config.audit.length - 1].at)
+          : 0,
+      ),
+      expectedVersion,
+    )
     .run();
   if ((res.meta?.changes ?? 0) === 0) {
     throw new Error("tier_config_version_race");

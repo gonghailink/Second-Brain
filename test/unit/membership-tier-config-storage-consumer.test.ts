@@ -52,7 +52,7 @@ function fakeEnv(configJson: string | null, entitlements: Record<string, unknown
             if (configJson === null) return null;
             let version: unknown = null;
             try { version = JSON.parse(configJson).version; } catch { /* corrupt row */ }
-            return { config_json: configJson, version };
+            return { config_json: configJson, version, updated_at: Date.now() };
           }
           return null;
         },

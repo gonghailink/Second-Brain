@@ -52,7 +52,10 @@ function fakeEnv(configJson: string | null, entitlements: Record<string, unknown
         async run() { return { success: true, meta: { changes: 0 } }; },
         async first() {
           if (sql.includes("membership_tier_config")) {
-            return configJson === null ? null : { config_json: configJson };
+            if (configJson === null) return null;
+            let version: unknown = null;
+            try { version = JSON.parse(configJson).version; } catch { /* corrupt row */ }
+            return { config_json: configJson, version, updated_at: Date.now() };
           }
           return null;
         },

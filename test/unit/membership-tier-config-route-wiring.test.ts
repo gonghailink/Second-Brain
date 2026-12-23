@@ -10,7 +10,7 @@ const SID = "a".repeat(64);
 const exp = Math.floor(Date.now() / 1000) + 3600;
 
 function harness(role: "admin" | "member" = "admin") {
-  let row: { config_json: string; version: number } | null = null;
+  let row: { config_json: string; version: number; updated_at: number } | null = null;
   const db = {
     prepare(sql: string) {
       const stmt = (args: unknown[]) => ({
@@ -24,11 +24,11 @@ function harness(role: "admin" | "member" = "admin") {
             },
             async run() {
               if (sql.includes("membership_tier_config")) {
-                const [json, version, , expected] = args as [string, number, number, number];
+                const [json, version, updated_at, expected] = args as [string, number, number, number];
                 if (row && row.version !== expected) {
                   return { meta: { changes: 0 } };
                 }
-                row = { config_json: json, version };
+                row = { config_json: json, version, updated_at };
                 return { meta: { changes: 1 } };
               }
               return { meta: { changes: 0 } };

@@ -106,7 +106,7 @@ describe("tier-config store row version integrity", () => {
       expect(r.config).toBeNull();
     }
     const ok = await resolveTierConfig(
-      dbWith({ config_json: JSON.stringify(config), version: 1 }),
+      dbWith({ config_json: JSON.stringify(config), version: 1, updated_at: Date.now() }),
     );
     expect(ok.source).toBe("stored");
     expect(ok.config?.tiers.medium.iot_device_quota).toBe(8);
@@ -121,5 +121,46 @@ describe("tier-config store row version integrity", () => {
       ).rejects.toThrow();
       expect(ran).toBe(false);
     }
+  });
+});
+
+describe("tier-config store row updated_at integrity", () => {
+  const changedAt = (at: string) => {
+    const r = adminSetTierValue(defaultTierConfig(), {
+      actor_is_admin: true, actor: "owner",
+      field: "medium:iot_device_quota", value: 8,
+      at, reason: "生态扩容",
+    });
+    if (!r.ok) throw new Error(r.reason);
+    return r.config;
+  };
+
+  it("row updated_at corrupt/backdated/future fails closed", async () => {
+    const at = new Date(Date.now() - 60_000).toISOString();
+    const config = changedAt(at);
+    const auditMs = Date.parse(at);
+    for (const updated_at of [undefined, null, "now", 1.5, -1, 0,
+      auditMs - 1, Date.now() + 60 * 60 * 1000]) {
+      const row = { config_json: JSON.stringify(config), version: 1, updated_at };
+      await expect(loadStoredTierConfig(dbWith(row))).rejects.toThrow();
+      const r = await resolveTierConfig(dbWith(row));
+      expect(r.source).toBe("invalid");
+      expect(r.config).toBeNull();
+    }
+    const ok = await resolveTierConfig(dbWith({
+      config_json: JSON.stringify(config), version: 1, updated_at: auditMs,
+    }));
+    expect(ok.source).toBe("stored");
+  });
+
+  it("save stamps updated_at no earlier than the last audit entry", async () => {
+    // Admin clock within the 5-minute future tolerance: a plain
+    // Date.now() stamp would precede the audit it stores and the
+    // row would then fail its own load integrity check.
+    const at = new Date(Date.now() + 4 * 60 * 1000).toISOString();
+    const config = changedAt(at);
+    let saved: unknown[] = [];
+    await saveStoredTierConfig(dbWith(null, (args) => { saved = args; }), config);
+    expect(saved[2]).toBeGreaterThanOrEqual(Date.parse(at));
   });
 });

@@ -95,6 +95,14 @@ describe("cockpit glow brain center", () => {
     expect(mob.exposure.fresnel_alpha_cap).toBeLessThanOrEqual(0.12);
     expect(mob.exposure.particle_alpha_cap).toBeLessThanOrEqual(0.55);
     expect(mob.exposure.white_core_alpha).toBeLessThanOrEqual(0.4);
+    // mobile star points: round capped stars, no light ball
+    expect(mob.star_points).toMatchObject({ shape: "circle", square: false, light_ball: false, shadow_blur_px: 0 });
+    expect(mob.star_points.max_diameter_px).toBeLessThanOrEqual(2.4);
+    expect(mob.star_points.core_max_diameter_px).toBeLessThanOrEqual(1.2);
+    expect(mob.star_points.outline_alpha_cap).toBeLessThanOrEqual(0.2);
+    expect(mob.star_points.rim_alpha_cap).toBeLessThanOrEqual(0.25);
+    expect(mob.exposure.hemisphere_fill_alpha).toBe(0);
+    expect(mob.exposure.particle_size_scale).toBeLessThanOrEqual(1.3);
     const bh = 390 * mob.frame_height_width_ratio;
     const cy = 844 * mob.frame_center_y;
     expect(cy + bh * 0.68).toBeLessThan(844 - 188);

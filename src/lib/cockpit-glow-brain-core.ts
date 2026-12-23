@@ -198,10 +198,23 @@ export function planCockpitGlowBrain(opts: {
           clear_of_buttons: true as const,
           exposure: {
             exposure_cap: 0.5, halo_alpha_cap: 0.04,
-            fresnel_alpha_cap: 0.1, hemisphere_fill_alpha: 0.01,
-            particle_alpha_floor: 0.22, particle_alpha_cap: 0.5,
-            particle_size_scale: 1.7, white_core_alpha: 0.35,
-            synapse_alpha_scale: 0.5, neuron_alpha_scale: 0.6,
+            fresnel_alpha_cap: 0.1, hemisphere_fill_alpha: 0,
+            particle_alpha_floor: 0.18, particle_alpha_cap: 0.42,
+            particle_size_scale: 1.15, white_core_alpha: 0.3,
+            synapse_alpha_scale: 0.35, neuron_alpha_scale: 0.45,
+          },
+          // Star points, not a light ball (手机粒子细化):
+          // portrait frame packs 7000 additive squares plus
+          // bright hemisphere outline/fill into a solid ball.
+          // Mobile renders small round stars only: diameter
+          // hard-capped, outline/rim demoted to faint guide,
+          // zero fill, zero shadow blur smearing points.
+          star_points: {
+            shape: "circle" as const, square: false as const,
+            light_ball: false as const,
+            max_diameter_px: 2.2, core_max_diameter_px: 1,
+            outline_alpha_cap: 0.18, rim_alpha_cap: 0.22,
+            shadow_blur_px: 0,
           },
         },
       },

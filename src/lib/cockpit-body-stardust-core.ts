@@ -22,6 +22,9 @@ export function planCockpitBodyStardust(opts: {
   if (!base.ok) return base;
   return {
     ...base,
+    // Extra star layer deleted: no cursor stardust trail;
+    // knowledge-graph points are the stars (2026-12-24 02:30).
+    trail_enabled: false,
     layer: 6 as const, layer_name: "body_stardust" as const,
     target_id: BACKDROP_TARGET_ID,
     layout_mode: "single_face" as const, side_columns: 0,

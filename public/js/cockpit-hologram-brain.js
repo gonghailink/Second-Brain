@@ -14,7 +14,7 @@
     if (typeof r.motion_enabled !== "boolean") return false;
     if (r.center_locked !== true) return false;
     if (!Array.isArray(r.stardust) || r.stardust_count !== r.stardust.length) return false;
-    if (!(r.satellite_count >= 36)) return false;
+    if (r.satellite_count !== 0 || r.stardust_count !== 0) return false;
     for (var d = 0; d < r.stardust.length; d++) {
       var dust = r.stardust[d];
       if (!dust || !(dust.x >= 0.01 && dust.x <= 0.99 && dust.y >= 0.05 && dust.y <= 0.95 && dust.r > 0)) return false;

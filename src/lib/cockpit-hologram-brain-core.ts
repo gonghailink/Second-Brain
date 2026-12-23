@@ -6,8 +6,11 @@
 // hologram too (starfield + luxury frame faces). Pure config
 // core; canvas client renders only. price=null, not deployed.
 export type BrainDensity = "basic" | "luxury";
-const SATELLITES: Record<BrainDensity, number> = { basic: 36, luxury: 96 };
-const STARDUST: Record<BrainDensity, number> = { basic: 60, luxury: 180 };
+// No extra decorative stars: knowledge-graph points are
+// the stars (helmsman 2026-12-24 02:30). Satellites and
+// stardust layers deleted; knowledge starmap twinkles.
+const SATELLITES: Record<BrainDensity, number> = { basic: 0, luxury: 0 };
+const STARDUST: Record<BrainDensity, number> = { basic: 0, luxury: 0 };
 // Organ big dots + straight links deleted (helmsman
 // 2026-12-24 02:28: peripheral big dots with straight
 // lines all removed; brain + satellite stars only).

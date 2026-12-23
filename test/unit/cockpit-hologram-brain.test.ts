@@ -28,29 +28,21 @@ describe("cockpit hologram brain center", () => {
     expect(planCockpitHologramBrain({ density: "luxury" })).toEqual(
       planCockpitHologramBrain({ density: "luxury" }));
     const basic: any = planCockpitHologramBrain({ density: "basic" });
-    expect(basic.node_count).toBeLessThan(r.node_count);
+    expect(basic.node_count).toBe(r.node_count);
     expect(r.motion_enabled).toBe(true);
     const calm: any = planCockpitHologramBrain({ motion: true, reducedMotion: true });
     expect(calm.motion_enabled).toBe(false);
     expect(planCockpitHologramBrain({ density: "ultra" as never }).ok).toBe(false);
     expect(planCockpitHologramBrain({ motion: "yes" as never }).ok).toBe(false);
   });
-  it("dense satellites + stardust centered in frame, brain dead center", () => {
+  it("no extra stars: satellites+stardust deleted, brain dead center", () => {
     const r: any = planCockpitHologramBrain({ density: "luxury" });
     expect(r.center_locked).toBe(true);
-    expect(r.satellite_count).toBe(96);
-    expect(r.stardust_count).toBe(180);
-    const sats = r.nodes.filter((n: any) => n.kind === "satellite");
-    expect(sats.length).toBe(96);
-    for (const n of [...sats, ...r.stardust]) {
-      expect(n.x).toBeGreaterThanOrEqual(0.02); expect(n.x).toBeLessThanOrEqual(0.98);
-      expect(n.y).toBeGreaterThanOrEqual(0.1); expect(n.y).toBeLessThanOrEqual(0.9);
-    }
-    const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
-    expect(Math.abs(mean(sats.map((n: any) => n.x)) - 0.5)).toBeLessThan(0.03);
-    expect(Math.abs(mean(sats.map((n: any) => n.y)) - 0.5)).toBeLessThan(0.03);
+    expect(r.satellite_count).toBe(0);
+    expect(r.stardust_count).toBe(0);
+    expect(r.nodes).toHaveLength(1);
     const basic: any = planCockpitHologramBrain({ density: "basic" });
-    expect(basic.satellite_count).toBe(36); expect(basic.stardust_count).toBe(60);
+    expect(basic.satellite_count).toBe(0); expect(basic.stardust_count).toBe(0);
   });
   it("client validator rejects tampered payloads", () => {
     const r: any = planCockpitHologramBrain({ density: "basic" });

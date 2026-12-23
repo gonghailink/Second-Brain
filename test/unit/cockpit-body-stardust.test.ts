@@ -15,7 +15,7 @@ describe("cockpit body stardust layer 6", () => {
     expect(r.card_selector).not.toContain(".panel,");
     expect(r.max_particles).toBe(90);
     expect(r.magnet_radius_px).toBe(140);
-    expect(r.trail_enabled).toBe(true);
+    expect(r.trail_enabled).toBe(false); // extra star layer deleted
     expect(r.magnet_enabled).toBe(true);
     expect(r.external_assets).toEqual([]);
     expect(r.price).toBeNull();

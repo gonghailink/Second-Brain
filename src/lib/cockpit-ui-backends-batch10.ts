@@ -36,6 +36,7 @@ import { planCashflowSurvival } from "./cashflow-survival-core";
 import { planExpiryRenewal } from "./expiry-renewal-core";
 import { planTermAcceptance } from "./term-acceptance-core";
 import { planPackageFinalAcceptance } from "./package-final-acceptance-core";
+import { planPackageRecord } from "./package-record-core";
 import { planOldUserLockCopy } from "./old-user-lock-copy-core";
 import { planFirstComeCareCopyAudit } from "./first-come-care-copy-audit-core";
 
@@ -1005,6 +1006,14 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
       // Old-user price-lock copy (老用户锁价文案, 2026-12-23):
       // plain generous wording from lock constants, cost never
       // exposed. Read-only, price=null.
+      // Package record 套餐定版记录 (2026-12-23): dated
+      // ruling ledger, settled vs reserved pending.
+      // Read-only, price=null.
+      package_record: async (...args: unknown[]) => {
+        ctxOf(args);
+        return planPackageRecord();
+      },
+
       old_user_lock_copy: async (...args: unknown[]) => {
         ctxOf(args);
         return planOldUserLockCopy();

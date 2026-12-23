@@ -58,14 +58,14 @@
       }).join("");
       var badges = (c.is_current ? '<span class="badge lit">当前套餐</span>' : "") +
         (c.recommended ? '<span class="badge">推荐</span>' : "");
-      return '<div class="package-card" data-tier="' + esc(c.tier) + '"><h4>' + esc(c.label_zh) + " " + badges +
+      return '<div class="package-card" data-tier="' + esc(c.tier) + '" data-screenshot-card="' + esc(c.tier) + '"><h4>' + esc(c.label_zh) + " " + badges +
         "</h4><div>" + esc(c.capacity_label) + " · " + c.group_quota + "个群</div><div>" + band +
         " · 价格待定</div><ul>" + items + '</ul><button disabled>' + esc(c.cta.label_zh) + "</button></div>";
     }).join("");
     var addons = r.addons.map(function (x) {
       return '<div class="row"><span>' + esc(x.label_zh) + "</span><span>另外收费 · 价格待定</span></div>";
     }).join("");
-    return '<div class="package-page"><h3>套餐</h3>' + cards + addons + "</div>";
+    return '<div class="package-page" data-screenshot="membership-package-page" data-screenshot-ready="true"><h3>套餐</h3>' + cards + addons + "</div>";
   }
   async function mount(el, msgEl, fetchFn) {
     try {

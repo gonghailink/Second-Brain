@@ -135,6 +135,15 @@ export async function handleGraphRoutes(
     const id = url.searchParams.get("id")?.trim();
     if (!id) return json({ ok: false, error: "id is required" }, 400);
     const type = url.searchParams.get("type")?.trim() || undefined;
+    // Firewall (registry: expensive-read brake): link/unlink refuse
+    // an unknown edge type before any brake and the MCP twin's
+    // schema is an enum, but this face passed any string through
+    // the brake, a config KV read and the edge scan, then filtered
+    // to an empty 200 — looping a garbage type burned allowance,
+    // config reads and D1 scan reads for a no-work answer.
+    if (type && !isValidEdgeType(type)) {
+      return json({ ok: false, error: `type must be one of: ${Object.keys(EDGE_TYPES).join(", ")}` }, 400);
+    }
 
     // Firewall (registry: expensive-read brake): expandGraph's edge
     // scan has no LIMIT — every edge touching the seed is read back

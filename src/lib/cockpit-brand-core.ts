@@ -1,6 +1,6 @@
 // Brand face (品牌面 2026-12-23, 掌舵人令): top-left brand
 // no longer uses the open-source project icon; self-drawn
-// Nexus Prime mothership mark + "Nexus Prime" wordmark beside
+// Nexus Prime brain mark + "Nexus Prime" wordmark beside
 // it. Placements: sidebar brand, mobile topbar, auth card,
 // favicon. Pure config core; static HTML renders only.
 // price=null, not deployed.
@@ -36,12 +36,12 @@ export function planCockpitBrand(opts: {
     wordmark: BRAND_WORDMARK,
     mark_src: BRAND_MARK_SRC,
     mark_source: "self_drawn" as const,
-    mark_motif: "holographic_mothership_brain_core_orbit_stars" as const,
+    mark_motif: "side_profile_glowing_brain_gyri_knowledge_stars" as const,
     open_source_icon: false,
     placements: [...BRAND_PLACEMENTS],
     banned_assets: [...BANNED_BRAND_ASSETS],
     asset_source: "procedural" as const, external_assets: [] as string[],
-    summary_zh: "品牌面 · 自绘母舰图标 + Nexus Prime 字标 · 左上角/顶栏/登录/页签四处同标",
+    summary_zh: "品牌面 · 自绘大脑图标 + Nexus Prime 字标 · 左上角/顶栏/登录/页签四处同标",
     price: null, purchasable: false,
   };
 }

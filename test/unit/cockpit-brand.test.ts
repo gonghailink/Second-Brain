@@ -5,7 +5,7 @@ import {
 } from "../../src/lib/cockpit-brand-core";
 
 describe("cockpit brand face", () => {
-  it("self-drawn mothership mark + Nexus Prime wordmark, four placements", () => {
+  it("self-drawn brain mark + Nexus Prime wordmark, four placements", () => {
     const r = planCockpitBrand();
     if (!r.ok) throw new Error("expected ok");
     expect(r.wordmark).toBe("Nexus Prime");
@@ -26,6 +26,8 @@ describe("cockpit brand face", () => {
       expect(html).not.toContain(banned);
     const svg = readFileSync("public/nexus-prime-mark.svg", "utf8");
     expect(svg).toContain("Nexus Prime");
+    expect(svg).toContain("brain mark");
+    expect(svg).not.toContain("saucer hull");
     expect(svg).not.toContain("href=");
   });
   it("fail-closed on wordmark/mark tamper and open-source icon", () => {

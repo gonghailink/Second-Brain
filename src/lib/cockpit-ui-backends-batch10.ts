@@ -855,14 +855,25 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         // the real route. Non-object options and ghost keys
         // fail-closed (core exact-shape gate); positional
         // repos/ops/quotas always win over option spoofs.
-        const options = args.length > 4 ? args[3] : undefined;
+        // Positional shape exact: repos/ops[/quotas[/options]]
+        // + ctx last. Frontend mount sends only [[],0], so ctx
+        // landed in the quotas slot and core rejected
+        // invalid_logical_quotas — real mount always showed
+        // 暂不可用; extra positional args were silently
+        // swallowed (caller believed they took effect).
+        const positional = args.length - 1;
+        if (positional > 4) {
+          return { ok: false, reason: "unexpected_input_keys", price: null };
+        }
+        const options = positional > 3 ? args[3] : undefined;
         if (options !== undefined &&
             (!options || typeof options !== "object" || Array.isArray(options))) {
           return { ok: false, reason: "unexpected_input_keys", price: null };
         }
         return meterCapacityPool({
           ...(options as Record<string, unknown> | undefined),
-          repos: args[0], opsUsedToday: args[1], logicalQuotas: args[2],
+          repos: args[0], opsUsedToday: args[1],
+          logicalQuotas: positional > 2 ? args[2] : undefined,
         });
       },
 

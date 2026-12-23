@@ -612,7 +612,11 @@ export function quoteFlexiblePrice(
         pack_lines: [] as { pack: string; monthly_cents: number; summary_zh: string }[],
         distinct_packs: [],
         months_paid: monthsPaid,
+        term_months_granted: TERM_MONTHS[input.term],
         region_coefficient: config.region_coefficient[input.region_tier],
+        // Whole-quote zh single source (below): free names the
+        // granted months without inventing a pending discount.
+        summary_zh: `免费档0美分，${TERM_ZH[input.term]}${typeof monthsPaid === "number" ? `付${monthsPaid}` : ""}用${TERM_MONTHS[input.term]}个月，共0美分，未开售`,
       },
       pending_legs: [] as string[],
       pending_zh: "",
@@ -693,7 +697,13 @@ export function quoteFlexiblePrice(
       pack_lines: packLines,
       distinct_packs: distinctPacks,
       months_paid: monthsPaid,
+      // Granted term length + whole-quote zh from the same read:
+      // breakdown named months_paid only, so rendering 年付付10用12
+      // forced the consumer to hardcode the 1/3/6/12 term map and
+      // assemble the sentence itself, free to drift from the quote.
+      term_months_granted: TERM_MONTHS[input.term],
       region_coefficient: coeff,
+      summary_zh: `${TIER_ZH[input.tier]}月价${tierCents}美分${packCents > 0 ? `+数据包合计${packCents}美分` : ""}，${TERM_ZH[input.term]}付${monthsPaid}用${TERM_MONTHS[input.term]}个月，地区系数${coeff}，共${quoted}美分，未开售`,
     },
     pending_legs: [] as string[],
     pending_zh: "",

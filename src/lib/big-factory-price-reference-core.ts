@@ -89,6 +89,30 @@ import { DEVELOPED_ANCHOR_BAND_USD_MONTHLY, ADVANCED_ANCHOR_BAND_USD_MONTHLY } f
 // monthly entry 12-14.99 second-hand), band mixes annual low
 // with monthly high like team_chat, stack low 41 -> 39.25,
 // category stays needs_first_hand_check, fully closed 0/4.
+//
+// Sixth-seventh-eighth first-hand checks 2026-12-24 (official
+// pages opened directly, crawled 2026-12-23T20:09Z), closing
+// the three remaining second-hand band ends without changing
+// any band or price (price stays null):
+// - AI band low 17: Anthropic official page shows Pro $17/mo
+//   with annual subscription discount ($200 billed up front),
+//   $20 billed monthly, tax excluded. Closes ai_band_low_end.
+//   Google annual equiv 16.67 (third check) sits below the
+//   band low, so the band is a rounded anchor, not a floor.
+// - Cloud band high 12: Dropbox official individual page with
+//   monthly billing shows Plus 2TB $11.99/mo (annual equiv
+//   9.99 already first-hand in the fourth check). Closes
+//   cloud_storage_band_high_end at 11.99 (band high 12).
+// - Notes band high 15: Evernote official help FAQ (updated
+//   2026-10-22) lists Starter monthly USD 14.99 / yearly
+//   99.00, Advanced 24.99 / 249.99. Closes
+//   brain_notes_band_high_end at 14.99 (band high 15); Notion
+//   Plus prices still not rendered first-hand.
+// All four categories now have both band ends first-hand, but
+// every band mixes annual and monthly bases (and Notion /
+// Teams-monthly remain unrendered), so verification_status
+// stays needs_first_hand_check and fully-closed categories
+// remain 0/4 until a same-basis check before pricing.
 export const BIG_FACTORY_FIRST_HAND_CHECKS = [
   {
     vendor: "Slack", category: "team_chat", plan: "Pro",
@@ -157,6 +181,37 @@ export const BIG_FACTORY_FIRST_HAND_CHECKS = [
     source: "official_pages",
     checked_at: "2026-12-23T18:17:00Z",
     closes: "brain_notes_annual_low_end",
+  },
+  {
+    vendor: "Anthropic", category: "ai_subscription", plan: "Claude Pro",
+    annual_usd_monthly: 17,
+    annual_billed_upfront_usd: 200,
+    monthly_usd: 20,
+    tax_basis: "tax_excluded",
+    google_annual_equiv_below_band_low_usd: 16.67,
+    source: "official_page",
+    checked_at: "2026-12-23T20:09:00Z",
+    closes: "ai_band_low_end",
+  },
+  {
+    vendor: "Dropbox", category: "cloud_storage", plan: "Plus 2TB",
+    monthly_usd: 11.99,
+    annual_monthly_equiv_usd: 9.99,
+    storage_tb: 2,
+    source: "official_page_monthly_billing",
+    checked_at: "2026-12-23T20:09:00Z",
+    closes: "cloud_storage_band_high_end",
+  },
+  {
+    vendor: "Evernote", category: "brain_notes", plan: "Starter/Advanced",
+    starter_monthly_usd: 14.99,
+    starter_yearly_usd: 99,
+    advanced_monthly_usd: 24.99,
+    advanced_yearly_usd: 249.99,
+    notion_prices_rendered_first_hand: false,
+    source: "official_help_faq",
+    checked_at: "2026-12-23T20:09:00Z",
+    closes: "brain_notes_band_high_end",
   },
 ] as const;
 export const BIG_FACTORY_REFERENCE_CATEGORIES = [

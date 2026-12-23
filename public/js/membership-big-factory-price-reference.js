@@ -25,7 +25,7 @@
         throw new Error("bad_big_factory_price_reference_response");
     }
     var fh = r.first_hand_checks;
-    if (!Array.isArray(fh) || fh.length !== 5 || !fh[0] || !fh[1] || !fh[2] || !fh[3] || !fh[4] ||
+    if (!Array.isArray(fh) || fh.length !== 8 || !fh[0] || !fh[1] || !fh[2] || !fh[3] || !fh[4] || !fh[5] || !fh[6] || !fh[7] ||
         fh[0].vendor !== "Slack" || fh[0].category !== "team_chat" ||
         fh[0].monthly_usd_per_person !== 8.75 ||
         fh[0].annual_usd_per_person_monthly !== 7.25 ||
@@ -53,8 +53,26 @@
         fh[4].notion_prices_rendered_first_hand !== false ||
         fh[4].source !== "official_pages" ||
         fh[4].closes !== "brain_notes_annual_low_end" ||
+        fh[5].vendor !== "Anthropic" || fh[5].category !== "ai_subscription" ||
+        fh[5].annual_usd_monthly !== 17 ||
+        fh[5].annual_billed_upfront_usd !== 200 ||
+        fh[5].monthly_usd !== 20 ||
+        fh[5].source !== "official_page" ||
+        fh[5].closes !== "ai_band_low_end" ||
+        fh[6].vendor !== "Dropbox" || fh[6].category !== "cloud_storage" ||
+        fh[6].monthly_usd !== 11.99 ||
+        fh[6].annual_monthly_equiv_usd !== 9.99 ||
+        fh[6].source !== "official_page_monthly_billing" ||
+        fh[6].closes !== "cloud_storage_band_high_end" ||
+        fh[7].vendor !== "Evernote" || fh[7].category !== "brain_notes" ||
+        fh[7].starter_monthly_usd !== 14.99 ||
+        fh[7].starter_yearly_usd !== 99 ||
+        fh[7].advanced_monthly_usd !== 24.99 ||
+        fh[7].notion_prices_rendered_first_hand !== false ||
+        fh[7].source !== "official_help_faq" ||
+        fh[7].closes !== "brain_notes_band_high_end" ||
         !r.first_hand_coverage ||
-        r.first_hand_coverage.checked_entries !== 5 ||
+        r.first_hand_coverage.checked_entries !== 8 ||
         r.first_hand_coverage.categories_total !== 4 ||
         r.first_hand_coverage.categories_fully_closed !== 0)
       throw new Error("bad_big_factory_price_reference_response");

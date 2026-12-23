@@ -70,6 +70,7 @@ export function planTierConfigFace(config: TierConfig = defaultTierConfig()) {
       config_version: null,
       audit_count: null,
       config_source: null,
+      config_source_zh: null,
       configured_tier_count: null,
       configured_tiers: null,
       configured_tiers_zh: null,
@@ -367,6 +368,13 @@ export function planTierConfigFace(config: TierConfig = defaultTierConfig()) {
     config_version: config.version,
     audit_count: config.audit.length,
     config_source: config.version > 0 ? "admin_set" : "default",
+    // Chinese source name single-source (admin-face parity):
+    // the machine value alone forced readers to decode
+    // version/audit counts to tell default numerics from
+    // admin-set ones, and the footer never named the source.
+    // A reverted-to-default config stays admin-set here.
+    config_source_zh: config.version > 0
+      ? "管理员已设定的配置" : "默认配置（尚未修改）",
     configured_tier_count: configured_tiers.length,
     configured_tiers,
     configured_tiers_zh: tiers.filter((t) => t.configured).map((t) => t.label_zh).join("、"),

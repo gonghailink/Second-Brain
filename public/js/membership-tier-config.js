@@ -135,7 +135,7 @@
       ["configured_field_types", "configured_field_type_count",
        "configured_field_types_zh", "unconfigured_field_types",
        "unconfigured_field_type_count", "unconfigured_field_types_zh",
-       "config_version", "audit_count", "config_source",
+       "config_version", "audit_count", "config_source", "config_source_zh",
        "configured_tier_count", "configured_tiers", "configured_tiers_zh",
        "unconfigured_tiers", "unconfigured_tier_count", "unconfigured_tiers_zh",
        "audit_latest_at", "audit_latest",
@@ -182,6 +182,11 @@
     if (!Array.isArray(r.editable_fields) || r.editable_fields.length !== FIELDS.length) bad();
     r.editable_fields.forEach(function (f, i) { if (!f || f.field !== FIELDS[i] || f.label_zh !== FIELD_LABELS[i] || f.unit_zh !== FIELD_UNITS[i]) bad(); });
     if (r.config_source !== (r.config_version > 0 ? "admin_set" : "default")) bad();
+    // Source zh pinned exact to the machine source: default
+    // numerics must not render as admin-set (or the reverse
+    // after a revert, when values read default again).
+    if (r.config_source_zh !== (r.config_source === "admin_set" ?
+      "管理员已设定的配置" : "默认配置（尚未修改）")) bad();
     if (!Number.isInteger(r.configured_tier_count) || r.configured_tier_count < 0 || r.configured_tier_count > 4) bad();
     if (!Array.isArray(r.tiers) || r.tiers.length !== 4) bad();
     if (r.tiers.filter(function (t) { return t && t.configured === true; }).length !== r.configured_tier_count) bad();
@@ -564,7 +569,8 @@
     }).join("");
     return '<div class="tier-config"><h3>四档数值可设置</h3>' + rows +
       '<div class="row"><span>数值可设置 · 管理员后台修改 · 不用重新发布版本 · 配置版本' +
-      r.config_version + " · 改动留痕" + r.audit_count + "条 · " +
+      r.config_version + " · " + esc(r.config_source_zh) +
+      " · 改动留痕" + r.audit_count + "条 · " +
       (r.audit_latest_at ? "最后修改" + esc(formatAuditTime(r.audit_latest_at)) +
         " · " + esc(r.audit_latest.summary_zh) : "暂无修改") + " · " +
       "已改" + r.configured_field_count + "项 · 仍默认" + r.unconfigured_field_count +

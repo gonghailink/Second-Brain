@@ -358,6 +358,50 @@ export function evaluateMembershipClose(
       })(),
     },
     {
+      // 全桶实际份额复核: same-ledger/renewal faces expose
+      // actual_shares_of_platform_net for every bucket, but
+      // this closing verdict only re-verified the owner
+      // bucket — a lying running/development/reserve share
+      // (sum still 1) or a dropped candidate-not-final flag
+      // could hide behind the owner check. Re-verify every
+      // exposed bucket share against bucket units / platform
+      // net and the candidate shares on both monthly faces.
+      name: "revenue_all_bucket_actual_shares_reverified",
+      pass: (() => {
+        const cand = planRevenueFuel().candidate_shares;
+        const buckets = [
+          ["running_costs", "running_cost_units"],
+          ["development_token", "development_units"],
+          ["survival_reserve", "survival_reserve_units"],
+          ["owner_living_small_share", "owner_living_units"],
+          ["cashout", "cashout_units"],
+        ] as const;
+        const allOk = (a: any) =>
+          a.platform_net_units > 0 &&
+          a.shares_are_candidate_not_final === true &&
+          a.actual_shares_of_platform_net !== null &&
+          typeof a.actual_shares_of_platform_net === "object" &&
+          buckets.every(([shareKey, unitKey]) => {
+            const s = a.actual_shares_of_platform_net[shareKey];
+            return (
+              typeof s === "number" && Number.isFinite(s) &&
+              Math.abs(s - a[unitKey] / a.platform_net_units) <= 2e-4 &&
+              Math.abs(s - cand[shareKey] / 100) <= 2e-4
+            );
+          }) &&
+          Math.abs(
+            buckets.reduce((sum, [k]) => sum + a.actual_shares_of_platform_net[k], 0) - 1,
+          ) <= 2e-4 &&
+          a.actual_shares_of_platform_net.cashout === 0;
+        return (
+          allOk(sameLedger.derived_allocation) &&
+          allOk(renewalLedger.derived_allocation) &&
+          JSON.stringify(sameLedger.derived_allocation.actual_shares_of_platform_net) ===
+            JSON.stringify(renewalLedger.derived_allocation.actual_shares_of_platform_net)
+        );
+      })(),
+    },
+    {
       name: "price_null_sellable_zero",
       pass:
         pkg.price === null && copy.price === null && rev.price === null &&
@@ -379,6 +423,10 @@ export function evaluateMembershipClose(
     // closing face itself shows it instead of only the cap.
     owner_share_of_platform_net: sameLedger.derived_allocation.owner_share_of_platform_net,
     owner_share_max: sameLedger.derived_allocation.owner_share_max,
+    // All-bucket actual shares of platform net (candidate
+    // sample, both monthly faces agree — reverified above).
+    actual_shares_of_platform_net: sameLedger.derived_allocation.actual_shares_of_platform_net,
+    shares_are_candidate_not_final: sameLedger.derived_allocation.shares_are_candidate_not_final,
     pending: [...PENDING],
     checks,
     can_open_income: false,

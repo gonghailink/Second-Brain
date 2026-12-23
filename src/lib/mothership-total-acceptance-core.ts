@@ -14,6 +14,7 @@ import { planMembershipCockpitCloseCheck } from "./membership-cockpit-close-chec
 import { evaluateMembershipClose } from "./membership-close-core";
 import { planRevenueRenewalLedger } from "./revenue-renewal-ledger-core";
 import { planRevenueSameLedger } from "./revenue-same-ledger-core";
+import { BILLING_PERIODS } from "./billing-period-ladder-core";
 
 const PENDING = ["deployment", "final_price", "payment_opening", "call_opening"];
 const FACES = [
@@ -75,6 +76,55 @@ function monthlyRowsReverified(
   );
 }
 
+// Exact-phase pin for both monthly books at the total layer:
+// identity/monotonicity alone let recognition shift between
+// months (deferred counter-shifted, totals unchanged) and
+// still pass. Expected recognised/deferred/refunded per month
+// are re-derived here from the canonical cohorts (same-ledger:
+// annual10/semiannual4/quarterly6/monthly5, 2 annual refunders
+// at month 6; renewal: 10 subs, 7 renewers, 1 refunder at
+// month 18, pay-10-use-12 locked) via BILLING_PERIODS, so any
+// phase drift flips the total verdict.
+function monthlyRowsExactPhase(
+  same: ReturnType<typeof planRevenueSameLedger>,
+  renewal: ReturnType<typeof planRevenueRenewalLedger>,
+): boolean {
+  const near = (a: number, b: number) => Math.abs(a - b) < 1e-3;
+  const cohorts = BILLING_PERIODS.map((bp) => ({
+    granted: bp.months_granted, paid: bp.months_paid,
+    n: { annual: 10, semiannual: 4, quarterly: 6, monthly: 5 }[bp.period],
+    refunders: bp.period === "annual" ? 2 : 0,
+    refundAt: bp.period === "annual" ? 6 : 0,
+  }));
+  for (let m = 1; m <= 12; m++) {
+    let rec = 0, def = 0;
+    for (const c of cohorts) {
+      const per = c.paid / c.granted;
+      const active = m <= c.granted ? c.n - (c.refundAt > 0 && m > c.refundAt ? c.refunders : 0) : 0;
+      rec += active * per;
+      def += (c.n - c.refunders) * Math.max(0, c.paid - per * Math.min(m, c.granted));
+      if (c.refunders > 0 && m < c.refundAt) def += c.refunders * (c.paid - per * m);
+    }
+    const row = same.months[m - 1] as unknown as Record<string, number>;
+    const refunded = m < 6 ? 0 : 2 * (10 - (10 / 12) * 6);
+    if (!near(row.recognized_month_units, rec) || !near(row.deferred_end_units, def) || !near(row.cum_refunded_units, refunded)) return false;
+  }
+  const per = 10 / 12;
+  for (let m = 1; m <= 24; m++) {
+    const active = m <= 12 ? 10 : m <= 18 ? 7 : 6;
+    const elapsed = m <= 12 ? m : m - 12;
+    const base = m <= 12 ? 10 : 6;
+    let def = base * Math.max(0, 10 - per * elapsed);
+    if (m > 12 && m < 18) def += 10 - per * elapsed;
+    const row = renewal.months[m - 1] as unknown as Record<string, number>;
+    const refunded = m < 18 ? 0 : 10 - per * 6;
+    const cash = m <= 12 ? 100 : 170;
+    if (!near(row.recognized_month_units, active * per) || !near(row.deferred_end_units, def) ||
+        !near(row.cum_refunded_units, refunded) || !near(row.cum_cash_units, cash)) return false;
+  }
+  return true;
+}
+
 export function evaluateMothershipTotalAcceptance(
   backends: UiBackends,
   input: Record<string, unknown> = {},
@@ -126,6 +176,10 @@ export function evaluateMothershipTotalAcceptance(
     {
       name: "revenue_monthly_rows_reverified",
       pass: monthlyRowsReverified(same, 12, false) && monthlyRowsReverified(renewal, 24, true),
+    },
+    {
+      name: "revenue_monthly_rows_exact_phase",
+      pass: monthlyRowsExactPhase(same, renewal),
     },
     {
       name: "pending_reserved_only",

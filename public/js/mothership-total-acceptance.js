@@ -11,13 +11,13 @@
     if(JSON.stringify(r.pending)!==JSON.stringify(["deployment","final_price","payment_opening","call_opening"]))throw new Error("bad_mothership_total_acceptance_response");
     if(!Array.isArray(r.faces)||r.faces.length!==6||r.pending_count!==4)throw new Error("bad_mothership_total_acceptance_response");
     if(!Array.isArray(r.blockers)||r.blockers.length<1)throw new Error("bad_mothership_total_acceptance_response");
-    if(!Array.isArray(r.checks)||r.checks.length<12||r.checks.some(function(c){return !c||c.pass!==true;})||!r.checks.some(function(c){return c.name==="revenue_monthly_rows_reverified";}))throw new Error("bad_mothership_total_acceptance_response");
+    if(!Array.isArray(r.checks)||r.checks.length<13||r.checks.some(function(c){return !c||c.pass!==true;})||!r.checks.some(function(c){return c.name==="revenue_monthly_rows_reverified";})||!r.checks.some(function(c){return c.name==="revenue_monthly_rows_exact_phase";}))throw new Error("bad_mothership_total_acceptance_response");
     return r;
   }
   function renderMothershipTotalAcceptance(r){
     validateMothershipTotalAcceptance(r);
     var rows=r.checks.map(function(c){return "<li>"+esc(c.name)+" · 过</li>";}).join("");
-    return '<div class="mothership-total-acceptance"><h3>母舰验收总核</h3><p>记录 '+esc(r.record_date)+' · 五面真跑全过 · 待掌舵人 '+esc(r.pending_count)+' 件（部署/定价/付费/通话）· 全部开发完再部署, 未部署, 价格待定</p><ul>'+rows+"</ul></div>";
+    return '<div class="mothership-total-acceptance"><h3>母舰验收总核</h3><p>记录 '+esc(r.record_date)+' · 六面真跑全过 · 待掌舵人 '+esc(r.pending_count)+' 件（部署/定价/付费/通话）· 全部开发完再部署, 未部署, 价格待定</p><ul>'+rows+"</ul></div>";
   }
   async function callMothershipTotalAcceptance(fetchFn){
     var res=await fetchFn("/cockpit/api/call",{

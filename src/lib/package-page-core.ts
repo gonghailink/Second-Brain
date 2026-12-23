@@ -192,6 +192,15 @@ export function planPackagePage(input: PackagePageInput = {}) {
     // single source; invalid config still names it (the
     // derivation does not depend on tier config numerics).
     current_tier_zh: `当前套餐：${cards.find((c) => c.is_current)!.label_zh}`,
+    // Recommendation lived only as a badge on the medium
+    // card: the summary never named the recommended tier, so
+    // it could not be reconciled against current_tier.
+    // Derive from the card badge single source — medium only
+    // below it, honestly null at/above it and invalid config.
+    recommended_tier: cards.find((c) => c.recommended)?.tier ?? null,
+    recommended_tier_zh: cards.find((c) => c.recommended)
+      ? `推荐套餐：${cards.find((c) => c.recommended)!.label_zh}`
+      : null,
     cards,
     annual: plan.config_valid ? planTierPricingTable().annual : null,
     // 四档时效 (月付/三个月付/半年付/年付) from the pricing

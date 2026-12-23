@@ -56,7 +56,7 @@
   // discount on the envelope or a card, cta/checklist/band/
   // annual extras must fail closed, never ride beside
   // price=null. Numeric values stay unpinned (改数值不发版).
-  var TOP_KEYS = "ok,state,config_invalid_reason,config_invalid_reason_zh,summary_zh,current_tier,current_tier_zh,cards,annual,billing_terms,billing_terms_zh,addons_heading_zh,addon_count,addons_summary_zh,addons,config_version,config_version_zh,config_valid,price,purchasable,sellable";
+  var TOP_KEYS = "ok,state,config_invalid_reason,config_invalid_reason_zh,summary_zh,current_tier,current_tier_zh,recommended_tier,recommended_tier_zh,cards,annual,billing_terms,billing_terms_zh,addons_heading_zh,addon_count,addons_summary_zh,addons,config_version,config_version_zh,config_valid,price,purchasable,sellable";
   var CARD_KEYS = "tier,label_zh,audience_zh,audience_line_zh,capacity_label,storage_quota_bytes,iot_device_quota,group_quota,data_source_quota,data_mode,data_line_zh,quota_line_zh,candidate_anchor_band_usd_monthly,anchor_line_zh,anchor_is_final_price,checklist,recommended,is_current,cta,price,purchasable";
   function validatePackagePage(r) {
     if (!r || Object.keys(r).join(",") !== TOP_KEYS ||
@@ -120,6 +120,14 @@
     var CURRENT_ZH = { free: "免费档", entry: "入门档", medium: "中级档", advanced: "高级档" };
     if (!Object.prototype.hasOwnProperty.call(CURRENT_ZH, r.current_tier) ||
         r.current_tier_zh !== "当前套餐：" + CURRENT_ZH[r.current_tier]) bad();
+    // Recommended tier mirrors the card badge single source:
+    // medium only below it with valid config, honestly null
+    // at/above it and invalid config — a tampered top-level
+    // recommendation (downgrade push) fails closed.
+    var recommend = r.config_valid === true &&
+      (r.current_tier === "free" || r.current_tier === "entry");
+    if (r.recommended_tier !== (recommend ? "medium" : null) ||
+        r.recommended_tier_zh !== (recommend ? "推荐套餐：中级档" : null)) bad();
     var current = 0;
     var prev = null;
     r.cards.forEach(function (c, i) {
@@ -292,6 +300,7 @@
     return '<div class="package-page" data-screenshot="membership-package-page" data-screenshot-ready="true"><h3>套餐</h3><div>' + esc(r.summary_zh) +
       (r.config_valid === false ? "（" + esc(r.config_invalid_reason_zh) + "）" : "") + "</div>" +
       '<div class="current-tier">' + esc(r.current_tier_zh) + "</div>" +
+      (r.recommended_tier_zh ? '<div class="recommended-tier">' + esc(r.recommended_tier_zh) + "</div>" : "") +
       (r.config_version_zh ? '<div class="config-version">' + esc(r.config_version_zh) + "</div>" : "") +
       (r.billing_terms_zh ? '<div class="billing-terms">' + esc(r.billing_terms_zh) + "</div>" : "") +
       cards + addons + "</div>";

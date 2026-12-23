@@ -375,6 +375,7 @@ describe("capacity pool admission queue summary", () => {
       all_blockers_must_clear: false, upgrade_alone_admits: false,
       retry_next_day_alone_admits: false,
       space_shortfall_bytes: 0, repo_slots_to_free: 0,
+      clearing_horizon: "none", ops_excess_today: 0,
     });
     const ops: any = meterCapacityPool({ repos: [], opsUsedToday: 1000 });
     expect(ops.admission_queue_summary.actions).toEqual(["retry_next_day"]);
@@ -459,5 +460,38 @@ describe("capacity legend tie all tiers (price=null, not deployed)", () => {
     expect(emptyHtml).toMatch(/最大用量档<\/span><span>暂无用量/);
     const emptyLegend = emptyHtml.slice(emptyHtml.indexOf("capacity-legend"), emptyHtml.indexOf("capacity-mini"));
     expect(emptyLegend).not.toContain("最大");
+  });
+});
+
+describe("capacity queue clearing horizon (price=null, not deployed)", () => {
+  it("horizon separates next-day reset from release/upgrade; ops excess quantified", () => {
+    // Queue verdict said actions but not the time horizon: ops
+    // leg only clears at tomorrow's reset, space/count legs
+    // clear on release/upgrade, both together means tomorrow's
+    // retry still queues. Ops over-budget was unquantified.
+    const ok: any = meterCapacityPool({ repos: [], opsUsedToday: 0 });
+    expect(ok.admission_queue_summary.clearing_horizon).toBe("none");
+    expect(ok.admission_queue_summary.ops_excess_today).toBe(0);
+    const ops: any = meterCapacityPool({ repos: [], opsUsedToday: 1250 });
+    expect(ops.admission_queue_summary.clearing_horizon).toBe("next_day_reset");
+    expect(ops.admission_queue_summary.ops_excess_today).toBe(250);
+    expect(client.renderCapacityPool(ops)).toContain("排队时限");
+    expect(client.renderCapacityPool(ops)).toContain("明日重置后可重试");
+    const space: any = meterCapacityPool({
+      repos: Array.from({ length: 3 }, () => ({ tier: "expanded", usedBytes: 32 * 1024 * 1024 })),
+      opsUsedToday: 0,
+    });
+    expect(space.admission_queue_summary.clearing_horizon).toBe("release_or_upgrade");
+    const both: any = meterCapacityPool({
+      repos: Array.from({ length: 3 }, () => ({ tier: "expanded", usedBytes: 32 * 1024 * 1024 })),
+      opsUsedToday: 1000,
+    });
+    expect(both.admission_queue_summary.clearing_horizon).toBe("next_day_and_release");
+    expect(client.renderCapacityPool(both)).toContain("明日重试仍排队");
+    for (const bad of [
+      { ...both, admission_queue_summary: { ...both.admission_queue_summary, clearing_horizon: "next_day_reset" } },
+      { ...ops, admission_queue_summary: { ...ops.admission_queue_summary, ops_excess_today: 0 } },
+      { ...ok, admission_queue_summary: { ...ok.admission_queue_summary, clearing_horizon: "next_day_reset" } },
+    ]) expect(() => client.validateCapacityPool(bad)).toThrow();
   });
 });

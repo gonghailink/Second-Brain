@@ -308,6 +308,10 @@ export function evaluateCockpitCloseGrandAcceptance(
         poolAllBlocked.admission_queue_summary.repo_slots_to_free === 1 &&
         poolAllBlocked.admission_queue_summary.space_shortfall_bytes ===
           4 * 1024 * 1024 - (100000000 - 1000 * 1024 * 1024) &&
+        poolExact.admission_queue_summary.clearing_horizon === "none" &&
+        poolOpsExhausted.admission_queue_summary.clearing_horizon === "next_day_reset" &&
+        poolAllBlocked.admission_queue_summary.clearing_horizon === "next_day_and_release" &&
+        poolAllBlocked.admission_queue_summary.ops_excess_today === 0 &&
         poolAllBlocked.price === null,
     },
     {

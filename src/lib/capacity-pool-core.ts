@@ -93,6 +93,16 @@ export function meterCapacityPool(input: {
       ? FREE_QUOTA_BYTES - headroom : 0,
     repo_slots_to_free: admissionBlockers.includes("repo_count_full")
       ? repoCount - (POOL_MAX_REPOS - 1) : 0,
+    // Clearing horizon: ops leg only clears at tomorrow's
+    // reset, space/count legs on release/upgrade; both kinds
+    // together means tomorrow's retry still queues.
+    clearing_horizon:
+      admissionBlockers.length === 0 ? "none"
+      : admissionBlockers.includes("ops_exhausted") &&
+          admissionBlockers.length > 1 ? "next_day_and_release"
+      : admissionBlockers.includes("ops_exhausted") ? "next_day_reset"
+      : "release_or_upgrade",
+    ops_excess_today: Math.max(ops - POOL_FREE_OPS_PER_DAY, 0),
   };
   return {
     ok: true as const,

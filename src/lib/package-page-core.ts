@@ -55,7 +55,7 @@ export function planPackagePage(input: PackagePageInput = {}) {
     if (input[k] !== undefined && typeof input[k] !== "boolean")
       throw new Error(`bad_entitlement:${k}`);
   }
-  const current_tier =
+  const current_tier: "free" | "entry" | "medium" | "advanced" =
     input.admin === true || (input.iot_connect === true && input.data_interface === true)
       ? "advanced"
       : input.iot_connect === true
@@ -86,7 +86,13 @@ export function planPackagePage(input: PackagePageInput = {}) {
         label_zh,
         included: Array.isArray(t.features) && t.features.includes(key),
       })),
-      recommended: plan.config_valid && t.tier === "medium",
+      // Recommend medium only below it: an advanced user was
+      // "recommended" a downgrade, a medium user saw 当前+推荐
+      // double badges. Free/entry keep the 推荐 guidance.
+      recommended:
+        plan.config_valid &&
+        t.tier === "medium" &&
+        (current_tier === "free" || current_tier === "entry"),
       is_current,
       cta: {
         // Free tier monthly price is fixed zero, never pending:

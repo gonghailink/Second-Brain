@@ -138,7 +138,10 @@
       if (!c.cta || c.cta.disabled !== true ||
           c.cta.label_zh !== (c.is_current === true ? "当前套餐"
             : e.tier === "free" ? "免费档" : "价格待定")) bad();
-      if (c.recommended !== (r.config_valid === true && e.tier === "medium")) bad();
+      // 推荐 only below medium: advanced users must not be
+      // recommended a downgrade, medium users no double badge.
+      if (c.recommended !== (r.config_valid === true && e.tier === "medium" &&
+          (r.current_tier === "free" || r.current_tier === "entry"))) bad();
       if (!Array.isArray(c.checklist) || c.checklist.length !== 6) bad();
       c.checklist.forEach(function (x, j) {
         if (!x || Object.keys(x).join(",") !== "key,label_zh,included" ||

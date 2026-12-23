@@ -399,3 +399,40 @@ describe("membership auto tier stray payment verified", () => {
     expect(absent.ok).toBe(true);
   });
 });
+describe("membership auto tier upgrade honoured previous term", () => {
+  it("names honoured term, remaining and added days so paid upgrade is auditable", () => {
+    // Longer already-paid term honoured: expiry unchanged by the
+    // 1-month upgrade — must say so, added days honestly 0.
+    const h = planAutoTier({ event: "payment_succeeded", userId: "usr-abc123", currentTier: "entry", targetTier: "medium", paymentVerified: true, currentExpiresAt: "2027-12-23T00:00:00.000Z", termMonths: 1, now: "2026-12-23T00:00:00.000Z" });
+    expect(h.ok).toBe(true); if (!h.ok) return;
+    expect(h.previous_term_honoured).toBe(true);
+    expect(h.previous_remaining_days).toBe(365);
+    expect(h.upgrade_added_days).toBe(0);
+    expect(h.previous_remaining_days! + h.upgrade_added_days!).toBe(h.expiry_days_from_now);
+    expect(h.summary_zh).toContain("已付时效保留");
+    // Shorter previous term: new term wins, added = beyond old expiry.
+    const s = planAutoTier({ event: "payment_succeeded", userId: "usr-abc123", currentTier: "entry", targetTier: "medium", paymentVerified: true, currentExpiresAt: "2027-01-02T00:00:00.000Z", termMonths: 3, now: "2026-12-23T00:00:00.000Z" });
+    expect(s.ok).toBe(true); if (!s.ok) return;
+    expect(s.previous_term_honoured).toBe(false);
+    expect(s.previous_remaining_days).toBe(10);
+    expect(s.previous_remaining_days! + s.upgrade_added_days!).toBe(s.expiry_days_from_now);
+    expect(s.upgrade_added_days!).toBeGreaterThan(0);
+    // No previous term / lapsed previous: remaining honestly 0.
+    const n = planAutoTier({ event: "payment_succeeded", userId: "usr-abc123", currentTier: "free", targetTier: "entry", paymentVerified: true, termMonths: 1, now: "2026-12-23T00:00:00.000Z" });
+    expect(n.ok && n.previous_term_honoured).toBe(false);
+    expect(n.ok && n.previous_remaining_days).toBe(0);
+    expect(n.ok && n.upgrade_added_days).toBe(31);
+    const l = planAutoTier({ event: "payment_succeeded", userId: "usr-abc123", currentTier: "entry", targetTier: "medium", paymentVerified: true, currentExpiresAt: "2026-12-01T00:00:00.000Z", termMonths: 1, now: "2026-12-23T00:00:00.000Z" });
+    expect(l.ok && l.previous_term_honoured).toBe(false);
+    expect(l.ok && l.previous_remaining_days).toBe(0);
+    expect(l.ok && l.upgrade_added_days).toBe(l.ok ? l.expiry_days_from_now : -1);
+    // Undated upgrade / non-upgrade: honest null, never fake 0/false.
+    const u = planAutoTier({ event: "payment_succeeded", userId: "usr-abc123", currentTier: "free", targetTier: "entry", paymentVerified: true });
+    expect(u.ok && u.previous_term_honoured).toBeNull();
+    expect(u.ok && u.previous_remaining_days).toBeNull();
+    expect(u.ok && u.upgrade_added_days).toBeNull();
+    const r = planAutoTier({ event: "register", userId: "usr-abc123" });
+    expect(r.ok && r.previous_term_honoured).toBeNull();
+    expect(r.ok && r.upgrade_added_days).toBeNull();
+  });
+});

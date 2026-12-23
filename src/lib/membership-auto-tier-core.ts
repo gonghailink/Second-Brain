@@ -68,6 +68,15 @@ export function planAutoTier(input: {
   // term really leads by the term length) — callers reading
   // reminder_days alone would misjudge it. Undated: null.
   let expiry_reminder_lead_days: number | null = null;
+  // Upgrade expiry audit: when a longer already-paid term is
+  // honoured the paid upgrade leaves expiry unchanged — name
+  // it, with remaining/added whole days reconciling to
+  // expiry_days_from_now, so callers never read it as a failed
+  // upgrade or recompute the split and drift. Undated or
+  // non-upgrade: honest null.
+  let previous_term_honoured: boolean | null = null;
+  let previous_remaining_days: number | null = null;
+  let upgrade_added_days: number | null = null;
   let grace_ends_at: string | null = null;
   let reminder_days: number | null = null;
   let grace_days: number | null = null;
@@ -251,6 +260,10 @@ export function planAutoTier(input: {
       // days) even when a longer paid term is honoured —
       // schedulers must not recompute it and drift.
       expiry_days_from_now = wholeDays(now_at, new_expires_at);
+      previous_term_honoured = !!(previous_expires_at && previous_expires_at > fromNow);
+      previous_remaining_days = previous_expires_at
+        ? Math.max(0, wholeDays(now_at, previous_expires_at)) : 0;
+      upgrade_added_days = expiry_days_from_now - previous_remaining_days;
       deriveReminderGrace(new_expires_at, now_at);
     }
   } else if (input.event === "refund" || input.event === "expire") {
@@ -317,6 +330,9 @@ export function planAutoTier(input: {
     renewal_paid_at,
     renewal_extension_days,
     expiry_days_from_now,
+    previous_term_honoured,
+    previous_remaining_days,
+    upgrade_added_days,
     lapsed_days,
     expiry_reminder_at,
     expiry_reminder_due_now,
@@ -329,7 +345,7 @@ export function planAutoTier(input: {
     reminder_days: new_expires_at ? reminder_days : null,
     grace_days: new_expires_at ? grace_days : null,
     summary_zh: new_expires_at && grace_ends_at
-      ? `${input.event === "renew" ? "续费" : "升级"}后到期 ${new_expires_at.slice(0, 10)}，${expiry_reminder_due_now ? "立即提醒" : `到期前${reminder_days}天提醒`}，宽限至 ${grace_ends_at!.slice(0, 10)}`
+      ? `${input.event === "renew" ? "续费" : "升级"}后到期 ${new_expires_at.slice(0, 10)}${previous_term_honoured ? "（已付时效保留）" : ""}，${expiry_reminder_due_now ? "立即提醒" : `到期前${reminder_days}天提醒`}，宽限至 ${grace_ends_at!.slice(0, 10)}`
       : null,
     price: null,
     purchasable: false,

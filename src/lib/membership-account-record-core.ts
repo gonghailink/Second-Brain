@@ -394,6 +394,31 @@ export function queryAccountRecord(
   const effectiveQuota = quotas[effectiveTier];
   const reminderMs = expiresMs === null ? null
     : expiresMs - reminderDays * DAY;
+  // Data-source usage vs effective quota: the quota alone
+  // never said how many sources the ledger actually chose.
+  // Distinct data_pack rows are the chosen sources (a repeat
+  // row is a duplicate, named as such); remaining/over read
+  // off the effective quota, so past grace (effective free 0)
+  // every chosen pack reads over, and unlimited stays
+  // honestly null-remaining, never a fabricated number.
+  const dataPackDistinct = new Set(dataPacks).size;
+  const effSourceQuota = effectiveQuota.data_source_quota;
+  const dataSourceOverBy = effSourceQuota === null ? 0
+    : Math.max(0, dataPackDistinct - effSourceQuota);
+  const dataSourceUsage = {
+    data_pack_event_count: dataPacks.length,
+    data_pack_distinct_count: dataPackDistinct,
+    data_pack_duplicate_count: dataPacks.length - dataPackDistinct,
+    data_source_quota_remaining: effSourceQuota === null ? null
+      : Math.max(0, effSourceQuota - dataPackDistinct),
+    data_source_over_quota: dataSourceOverBy > 0,
+    data_source_over_by: dataSourceOverBy,
+    data_source_usage_zh: effSourceQuota === null
+      ? `已选数据源${dataPackDistinct}个 · 配额不限`
+      : dataSourceOverBy > 0
+        ? `已选数据源${dataPackDistinct}个 · 配额${effSourceQuota}个 · 超配额${dataSourceOverBy}个`
+        : `已选数据源${dataPackDistinct}个 · 配额${effSourceQuota}个 · 剩余${effSourceQuota - dataPackDistinct}个`,
+  };
   const paidTerm = {
     state: paidState,
     expires_at: expiresAt,
@@ -441,6 +466,7 @@ export function queryAccountRecord(
       effective_data_source_quota: paidTerm.effective_data_source_quota,
       quota_source: quotaSource,
       data_packs: dataPacks,
+      ...dataSourceUsage,
       expires_at: expiresAt,
       paid_term: paidTerm,
       order_count: events.filter((e) => e.kind === "order").length,

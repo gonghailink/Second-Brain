@@ -102,6 +102,14 @@
         r.glass_panels.column_opacity !== 1 ||
         r.glass_panels.hidden_behind_buttons !== false) return false;
     if (r.glass_panels.data_state_marking !== true || r.glass_panels.retry_once !== true) return false;
+    // Glass never blocks the brain wings: translucent
+    // tint + light blur only, wings readable through the
+    // four panels — heavy fill/blur tamper rejects whole.
+    if (r.glass_panels.wings_visible_through !== true) return false;
+    if (r.glass_panels.wing_occlusion !== "none") return false;
+    if (!(r.glass_panels.panel_bg_alpha >= 0.12 && r.glass_panels.panel_bg_alpha <= 0.3)) return false;
+    if (!(r.glass_panels.panel_blur_px >= 0 && r.glass_panels.panel_blur_px <= 6)) return false;
+    if (r.glass_panels.panel_text_shadow !== true) return false;
     if (r.glass_panels.number_format !== "grouped" || r.glass_panels.labels_en !== true) return false;
     if (r.left_panels.some(function (p) { return p.data_source !== "cockpit_left_column"; })) return false;
     if (r.right_panels.some(function (p) { return p.data_source !== "cockpit_right_market"; })) return false;
@@ -302,10 +310,13 @@
       el.setAttribute("data-glass-panel", panel.id);
       el.setAttribute("data-panel-anchor", panel.id);
       el.setAttribute("data-panel-state", "loading");
+      el.setAttribute("data-wings-through", "visible");
       el.setAttribute("aria-label", panel.header_en);
       el.style.cssText = "border:1px solid " + cfg.panel_style.border_color +
         ";border-radius:" + cfg.panel_style.corner_radius_px + "px;" +
-        "background:rgba(2,12,24,.52);backdrop-filter:blur(10px);padding:10px 12px;" +
+        "background:rgba(2,12,24," + cfg.glass_panels.panel_bg_alpha + ");" +
+        "backdrop-filter:blur(" + cfg.glass_panels.panel_blur_px + "px);padding:10px 12px;" +
+        "text-shadow:0 1px 6px var(--holo-void),0 0 2px var(--holo-void);" +
         "color:var(--holo-sky-pale);pointer-events:auto;flex:none;visibility:visible;opacity:1;" +
         "box-shadow:0 0 18px rgba(34,211,238,.18) inset";
       var head3 = doc.createElement("div");
@@ -588,6 +599,9 @@
         unavailable_label_en: "Live data unavailable", empty_label_en: "No data yet",
         sources: ["cockpit_left_column", "cockpit_right_market"],
         data_state_marking: true, retry_once: true,
+        wings_visible_through: true, wing_occlusion: "none",
+        panel_bg_alpha: 0.26, panel_blur_px: 5,
+        panel_text_shadow: true,
         number_format: "grouped", labels_en: true },
       external_assets: [],
     };

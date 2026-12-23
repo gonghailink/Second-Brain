@@ -290,3 +290,28 @@ describe("predictive dropdown truly shows", () => {
     expect(client.validAlign(low)).toBe(false);
   });
 });
+
+describe("glass panels never block brain wings", () => {
+  it("core caps tint/blur, client rejects heavy glass", () => {
+    const r = planCockpitReferenceAlign({});
+    if (!r.ok) throw new Error(r.reason);
+    expect(r.glass_panels.wings_visible_through).toBe(true);
+    expect(r.glass_panels.wing_occlusion).toBe("none");
+    expect(r.glass_panels.panel_bg_alpha).toBeLessThanOrEqual(0.3);
+    expect(r.glass_panels.panel_blur_px).toBeLessThanOrEqual(6);
+    expect(r.glass_panels.panel_text_shadow).toBe(true);
+    const req = createRequire(import.meta.url);
+    const client = req("../../public/js/cockpit-reference-align.js");
+    const fb = client.fallbackCfg(false, 1440);
+    expect(client.validAlign(fb)).toBe(true);
+    const heavy = JSON.parse(JSON.stringify(fb));
+    heavy.glass_panels.panel_bg_alpha = 0.52;
+    expect(client.validAlign(heavy)).toBe(false);
+    const blurry = JSON.parse(JSON.stringify(fb));
+    blurry.glass_panels.panel_blur_px = 10;
+    expect(client.validAlign(blurry)).toBe(false);
+    const blocked = JSON.parse(JSON.stringify(fb));
+    blocked.glass_panels.wings_visible_through = false;
+    expect(client.validAlign(blocked)).toBe(false);
+  });
+});

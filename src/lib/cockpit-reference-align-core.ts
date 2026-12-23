@@ -187,6 +187,15 @@ export function planCockpitReferenceAlign(opts: {
       // every panel marks live/empty/unavailable, numbers
       // formatted, one retry on failure, English labels.
       data_state_marking: true, retry_once: true,
+      // Wings shine through the glass （玻璃不挡大脑翼）:
+      // panel tint capped translucent + light blur so the
+      // constellation wings behind the four panels stay
+      // readable; text carries its own shadow instead of
+      // a heavy dark fill. Old .52 alpha + 10px blur
+      // washed the outer wing nodes out.
+      wings_visible_through: true, wing_occlusion: "none" as const,
+      panel_bg_alpha: 0.26, panel_blur_px: 5,
+      panel_text_shadow: true,
       number_format: "grouped" as const, labels_en: true,
     },
     button_min_touch_px: 44,

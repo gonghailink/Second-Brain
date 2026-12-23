@@ -1,8 +1,9 @@
 // All-development acceptance 全部开发验收 (掌舵人 2026-12-23
 // "等全部开发完后再部署"): ONE acceptance verdict over the
-// four top faces that existed separately — all-development
-// close + mothership final + progress alignment + revenue
-// total. Cross-face pending/record drift fails loudly. Pass
+// eight top faces — all-development close + mothership
+// final + progress alignment + revenue total + membership/
+// cockpit ops wiring + membership close + revenue true
+// close + cockpit close total. Cross-face pending/record drift fails loudly. Pass
 // never means deployable: can_deploy/can_open_income false
 // until helmsman nods; price=null, sellable=0, undeployed.
 import type { UiBackends } from "./cockpit-ui-api-core";
@@ -10,6 +11,10 @@ import { evaluateAllDevelopmentClose } from "./all-development-close-core";
 import { planMothershipFinalAcceptance } from "./mothership-final-acceptance-core";
 import { planProgressAlignmentAcceptance } from "./progress-alignment-acceptance-core";
 import { planRevenueTotalAcceptance } from "./revenue-total-acceptance-core";
+import { planMembershipCockpitCloseCheck } from "./membership-cockpit-close-check-core";
+import { planMembershipClose } from "./membership-close-core";
+import { planRevenueTrueClose } from "./revenue-true-close-core";
+import { planCockpitCloseTotalAcceptance } from "./cockpit-close-total-acceptance-core";
 
 const PENDING = ["deployment", "final_price", "payment_opening", "call_opening"];
 const FACES = [
@@ -17,6 +22,10 @@ const FACES = [
   "mothership_final_acceptance",
   "progress_alignment_acceptance",
   "revenue_total_acceptance",
+  "membership_cockpit_close_check",
+  "membership_close",
+  "revenue_true_close",
+  "cockpit_close_total_acceptance",
 ];
 
 export function evaluateAllDevelopmentAcceptance(
@@ -34,6 +43,10 @@ export function evaluateAllDevelopmentAcceptance(
   const mothership = planMothershipFinalAcceptance(backends, today);
   const progress = planProgressAlignmentAcceptance(backends, today);
   const revenue = planRevenueTotalAcceptance();
+  const opsCheck = planMembershipCockpitCloseCheck(backends);
+  const membershipClose = planMembershipClose(backends, today);
+  const revenueTrue = planRevenueTrueClose();
+  const cockpitTotal = planCockpitCloseTotalAcceptance(backends, today);
   const checks = [
     { name: "all_development_close_pass", pass: close.close_pass && close.checks.every((c) => c.pass) },
     {
@@ -57,12 +70,38 @@ export function evaluateAllDevelopmentAcceptance(
         revenue.cost_exposed === false,
     },
     {
+      name: "membership_cockpit_ops_wired",
+      pass:
+        opsCheck.aligned && opsCheck.checks.every((c) => c.pass) &&
+        opsCheck.summary.membership_ops_wired === opsCheck.summary.membership_ops_total &&
+        opsCheck.summary.cockpit_ui_wired === opsCheck.summary.cockpit_ui_total &&
+        opsCheck.summary.columns === 20,
+    },
+    {
+      name: "membership_close_pass",
+      pass: membershipClose.close_pass && membershipClose.aligned && membershipClose.checks.every((c) => c.pass),
+    },
+    {
+      name: "revenue_true_close_accepted",
+      pass:
+        revenueTrue.accepted && revenueTrue.cost_exposed === false &&
+        revenueTrue.sellable === 0 && revenueTrue.transactions === 0,
+    },
+    {
+      name: "cockpit_close_total_pass",
+      pass:
+        cockpitTotal.total_pass && cockpitTotal.aligned &&
+        cockpitTotal.checks.every((c: any) => c.pass) &&
+        cockpitTotal.deploy_after_all_dev_done === true,
+    },
+    {
       name: "pending_reserved_only",
       pass:
         JSON.stringify(close.pending) === JSON.stringify(PENDING) &&
         JSON.stringify([...mothership.pending]) === JSON.stringify(PENDING) &&
         JSON.stringify([...progress.pending]) === JSON.stringify(PENDING) &&
-        revenue.pending.includes("final_price"),
+        revenue.pending.includes("final_price") &&
+        JSON.stringify([...opsCheck.pending]) === JSON.stringify(PENDING),
     },
     {
       name: "record_fresh_not_stale",
@@ -85,7 +124,11 @@ export function evaluateAllDevelopmentAcceptance(
         close.deployed === false && close.purchasable === false &&
         mothership.deployed === false && mothership.purchasable === false &&
         progress.deployed === false && progress.purchasable === false &&
-        revenue.purchasable === false,
+        revenue.purchasable === false &&
+        opsCheck.deployed === false && opsCheck.purchasable === false &&
+        membershipClose.deployed === false && membershipClose.purchasable === false &&
+        revenueTrue.purchasable === false &&
+        cockpitTotal.deployed === false && cockpitTotal.purchasable === false,
     },
     {
       name: "price_null_sellable_zero",
@@ -93,7 +136,9 @@ export function evaluateAllDevelopmentAcceptance(
         close.price === null && mothership.price === null &&
         progress.price === null && revenue.price === null &&
         close.sellable === 0 && close.transactions === 0 &&
-        revenue.sellable === 0 && revenue.transactions === 0,
+        revenue.sellable === 0 && revenue.transactions === 0 &&
+        opsCheck.price === null && membershipClose.price === null &&
+        revenueTrue.price === null && cockpitTotal.price === null,
     },
   ];
   const pass = checks.every((c) => c.pass);

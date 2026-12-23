@@ -68,6 +68,7 @@ import { planCockpitVoiceIntentFace } from "./cockpit-voice-intent-core";
 import { planCockpitGestureIntentFace } from "./cockpit-gesture-intent-core";
 import { planCockpitResponsiveAcceptance } from "./cockpit-responsive-acceptance-core";
 import { planCockpitAiAgentIntentFace } from "./cockpit-ai-agent-intent-core";
+import { planCockpitEyeIntentFace } from "./cockpit-eye-intent-core";
 import {
   DOCUMENT_CREATION_ADVANCED_FEATURE, planDocumentCreation,
 } from "./membership-document-creation-core";
@@ -2051,6 +2052,14 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
       cockpit_ai_agent_intent_face: async (...args: unknown[]) => {
         ctxOf(args);
         return planCockpitAiAgentIntentFace();
+      },
+
+      // Eye intent reserved face （眼动意图预留）: default
+      // OFF, catalog only — backend never receives frames
+      // or gaze samples; dwell selection rides intent bus.
+      cockpit_eye_intent_face: async (...args: unknown[]) => {
+        ctxOf(args);
+        return planCockpitEyeIntentFace();
       },
 
       // Marketing copy face （营销文案创作）: advanced switch

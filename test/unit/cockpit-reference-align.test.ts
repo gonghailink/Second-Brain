@@ -315,3 +315,58 @@ describe("glass panels never block brain wings", () => {
     expect(client.validAlign(blocked)).toBe(false);
   });
 });
+describe("title/search capsule hologram texture （胶囊全息质感）", () => {
+  it("core pins gradient title/border, layered glass, focus glow, sheen", () => {
+    const r = planCockpitReferenceAlign({});
+    if (!r.ok) throw new Error(r.reason);
+    const ch = r.search.capsule_holo;
+    expect(ch.title_gradient).toBe(true);
+    expect(ch.title_from).not.toBe(ch.title_to);
+    expect(ch.title_glow_layers).toBeGreaterThanOrEqual(2);
+    expect(ch.gradient_border).toBe(true);
+    expect(ch.border_from).not.toBe(ch.border_to);
+    expect(ch.glass_fill).toBe(true);
+    expect(ch.inner_highlight).toBe(true);
+    expect(ch.scanlines).toBe(true);
+    expect(ch.backdrop_blur_px).toBeGreaterThanOrEqual(8);
+    expect(ch.focus_glow_px).toBeGreaterThan(ch.outer_glow_px);
+    expect(ch.sheen_sweep).toBe(true);
+    expect(ch.reduced_motion_static).toBe(true);
+    const basic = planCockpitReferenceAlign({ density: "basic" });
+    if (!basic.ok) throw new Error(basic.reason);
+    expect(basic.search.capsule_holo.outer_glow_px)
+      .toBeLessThan(ch.outer_glow_px);
+  });
+  it("client fallback valid, flat/no-sheen/no-glow capsule rejected", () => {
+    const req = createRequire(import.meta.url);
+    const client = req("../../public/js/cockpit-reference-align.js");
+    const fb = client.fallbackCfg(false, 1440);
+    expect(client.validAlign(fb)).toBe(true);
+    const flat = JSON.parse(JSON.stringify(fb));
+    flat.search.capsule_holo.border_to = flat.search.capsule_holo.border_from;
+    expect(client.validAlign(flat)).toBe(false);
+    const noSheen = JSON.parse(JSON.stringify(fb));
+    noSheen.search.capsule_holo.sheen_sweep = false;
+    expect(client.validAlign(noSheen)).toBe(false);
+    const noGlow = JSON.parse(JSON.stringify(fb));
+    noGlow.search.capsule_holo.focus_glow_px =
+      noGlow.search.capsule_holo.outer_glow_px;
+    expect(client.validAlign(noGlow)).toBe(false);
+    const gone = JSON.parse(JSON.stringify(fb));
+    delete gone.search.capsule_holo;
+    expect(client.validAlign(gone)).toBe(false);
+  });
+  it("client paints gradient glass, sheen sweep, focus glow", () => {
+    const req = createRequire(import.meta.url);
+    const fs = req("node:fs");
+    const src = fs.readFileSync(
+      new URL("../../public/js/cockpit-reference-align.js", import.meta.url),
+      "utf8");
+    expect(src).toContain("data-capsule-holo");
+    expect(src).toContain("data-capsule-sheen");
+    expect(src).toContain("background-clip:text");
+    expect(src).toContain("border-box");
+    expect(src).toContain("data-capsule-focused");
+    expect(src).toContain("sheen.animate");
+  });
+});

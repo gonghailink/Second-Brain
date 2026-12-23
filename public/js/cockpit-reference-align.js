@@ -55,6 +55,25 @@
       if (!(r.search.head_width_pct >= 88)) return false;
       if (!(r.search.placeholder_max_chars <= 18)) return false;
     }
+    // Capsule hologram texture enforcement: gradient
+    // title/border, layered glass, focus glow, sheen —
+    // flat solid pill or plain title rejects whole.
+    var ch = r.search.capsule_holo;
+    if (!ch || ch.title_gradient !== true || ch.gradient_border !== true) return false;
+    if (ch.glass_fill !== true || ch.inner_highlight !== true) return false;
+    if (ch.scanlines !== true || ch.sheen_sweep !== true) return false;
+    if (ch.reduced_motion_static !== true) return false;
+    if (!ch.border_from || !ch.border_via || !ch.border_to) return false;
+    if (ch.border_from === ch.border_to) return false;
+    if (!ch.title_from || !ch.title_to || ch.title_from === ch.title_to) return false;
+    if (!(ch.title_glow_layers >= 2)) return false;
+    if (!(ch.fill_top_alpha > 0 && ch.fill_top_alpha <= 0.3)) return false;
+    if (!(ch.fill_bottom_alpha >= 0.3 && ch.fill_bottom_alpha <= 0.8)) return false;
+    if (!(ch.scanline_alpha > 0 && ch.scanline_alpha <= 0.12)) return false;
+    if (!(ch.backdrop_blur_px >= 8) || !(ch.saturate_pct >= 120)) return false;
+    if (!(ch.outer_glow_px >= 8)) return false;
+    if (!(ch.focus_glow_px > ch.outer_glow_px)) return false;
+    if (!(ch.sheen_period_s >= 4 && ch.sheen_period_s <= 12)) return false;
     if (!r.center_brain || r.center_brain.earth !== false) return false;
     if (!r.constellation || r.constellation.edges_into_brain !== true) return false;
     if (!(r.constellation.left.nodes >= 10) || !(r.constellation.right.nodes >= 10)) return false;
@@ -162,28 +181,94 @@
     head.style.cssText = "position:absolute;top:" + cfg.title.top_offset_px + "px;left:50%;" +
       "transform:translateX(-50%);text-align:center;pointer-events:auto;" +
       "width:min(520px," + cfg.search.head_width_pct + "%);z-index:" + cfg.title.z_index;
+    var ch = cfg.search.capsule_holo;
     var title = doc.createElement("div");
     title.setAttribute("data-cockpit-title", cfg.title.text_en);
+    title.setAttribute("data-title-holo", "gradient_glow");
     title.textContent = cfg.title.text_en;
-    title.style.cssText = "color:var(--holo-sky-pale);font-size:20px;letter-spacing:.14em;" +
-      "text-shadow:0 0 14px " + cfg.screen.frame_glow;
+    // Gradient-lit title: pale -> cyan -> purple clipped
+    // into the glyphs, layered drop-shadow glow (text-
+    // shadow would paint over the clipped gradient).
+    title.style.cssText = "font-size:20px;font-weight:600;letter-spacing:.14em;" +
+      "background:linear-gradient(90deg," + ch.title_from + "," +
+      ch.title_via + " 55%," + ch.title_to + ");" +
+      "-webkit-background-clip:text;background-clip:text;color:transparent;" +
+      "filter:drop-shadow(0 0 6px " + ch.title_via + ")" +
+      " drop-shadow(0 0 16px " + ch.border_via + ")" +
+      " drop-shadow(0 0 30px " + ch.title_to + ")";
     var pill = doc.createElement("div");
     pill.setAttribute("data-cockpit-search-pill", "search");
-    pill.style.cssText = "margin-top:10px;display:flex;align-items:center;gap:8px;" +
-      "border:1px solid " + cfg.panel_style.border_color + ";border-radius:999px;" +
-      "padding:0 16px;min-height:44px;background:rgba(2,12,24,.55);backdrop-filter:blur(8px)";
+    pill.setAttribute("data-capsule-holo", "gradient_glass_sheen");
+    // Layered glass capsule: gradient border via padding/
+    // border-box backgrounds, top-lit glass fill, faint
+    // scanlines, inner highlight + outer glow. Focus
+    // intensifies the glow (listeners below).
+    var pillGlow = "0 0 " + ch.outer_glow_px + "px " + "color-mix(in srgb," + ch.border_from + " 33%,transparent)," +
+      "0 6px 24px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.28)," +
+      "inset 0 -10px 18px rgba(2,12,24,.35)";
+    var pillFocusGlow = "0 0 " + ch.focus_glow_px + "px " + "color-mix(in srgb," + ch.border_from + " 53%,transparent)," +
+      "0 0 " + ch.focus_glow_px + "px " + "color-mix(in srgb," + ch.border_to + " 33%,transparent)," +
+      "0 6px 24px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.4)," +
+      "inset 0 -10px 18px rgba(2,12,24,.35)";
+    pill.style.cssText = "position:relative;overflow:hidden;margin-top:10px;" +
+      "display:flex;align-items:center;gap:8px;border:1px solid transparent;" +
+      "border-radius:999px;padding:0 16px;min-height:44px;" +
+      "background:repeating-linear-gradient(0deg,rgba(255,255,255," +
+      ch.scanline_alpha + ") 0 1px,transparent 1px 3px) padding-box," +
+      "linear-gradient(180deg,rgba(56,189,248," + ch.fill_top_alpha + ")," +
+      "rgba(2,12,24," + ch.fill_bottom_alpha + ")) padding-box," +
+      "linear-gradient(90deg," + ch.border_from + "," + ch.border_via +
+      " 55%," + ch.border_to + ") border-box;" +
+      "backdrop-filter:blur(" + ch.backdrop_blur_px + "px) saturate(" +
+      ch.saturate_pct + "%);-webkit-backdrop-filter:blur(" +
+      ch.backdrop_blur_px + "px) saturate(" + ch.saturate_pct + "%);" +
+      "box-shadow:" + pillGlow + ";transition:box-shadow .35s ease";
+    // Sheen sweep: a skewed light band crossing the glass
+    // on a slow period; static (parked off-capsule) when
+    // motion is off / reduced motion.
+    var sheen = doc.createElement("div");
+    sheen.setAttribute("aria-hidden", "true");
+    sheen.setAttribute("data-capsule-sheen", cfg.motion_enabled ? "sweep" : "static");
+    sheen.style.cssText = "position:absolute;top:0;bottom:0;left:0;width:38%;" +
+      "pointer-events:none;background:linear-gradient(100deg,transparent," +
+      "rgba(255,255,255,.16) 45%,rgba(255,255,255,.30) 50%," +
+      "rgba(255,255,255,.16) 55%,transparent);" +
+      "transform:translateX(-160%) skewX(-18deg)";
+    pill.appendChild(sheen);
+    if (cfg.motion_enabled && typeof sheen.animate === "function") {
+      sheen.animate([
+        { transform: "translateX(-160%) skewX(-18deg)" },
+        { transform: "translateX(340%) skewX(-18deg)" },
+      ], { duration: ch.sheen_period_s * 1000, iterations: Infinity,
+        easing: "ease-in-out" });
+    }
     var input = doc.createElement("input");
     input.type = "search"; input.placeholder = cfg.search.placeholder_en;
     input.setAttribute("aria-label", cfg.search.placeholder_en);
-    input.style.cssText = "flex:1;background:transparent;border:0;outline:0;color:var(--holo-sky-pale);" +
+    input.style.cssText = "position:relative;z-index:1;flex:1;background:transparent;" +
+      "border:0;outline:0;color:var(--holo-sky-pale);" +
       "font-size:13px;letter-spacing:.08em;min-height:44px";
+    input.addEventListener("focus", function () {
+      pill.setAttribute("data-capsule-focused", "true");
+      pill.style.boxShadow = pillFocusGlow;
+    });
+    input.addEventListener("blur", function () {
+      pill.removeAttribute("data-capsule-focused");
+      pill.style.boxShadow = pillGlow;
+    });
     var predictive = doc.createElement("div");
     predictive.setAttribute("data-predictive-dropdown", "closed");
     predictive.setAttribute("role", cfg.search.predictive_dropdown.role);
     predictive.setAttribute("aria-label", cfg.search.predictive_label_en);
     predictive.style.cssText = "display:none;position:relative;margin-top:6px;text-align:left;" +
-      "border:1px solid " + cfg.panel_style.border_color + ";border-radius:10px;" +
-      "padding:10px 14px;background:rgba(2,12,24,.88);color:var(--holo-sky-200);font-size:12px;" +
+      "border:1px solid transparent;border-radius:14px;" +
+      "padding:10px 14px;color:var(--holo-sky-200);font-size:12px;" +
+      "background:linear-gradient(180deg,rgba(56,189,248,.10),rgba(2,12,24,.88)) padding-box," +
+      "linear-gradient(90deg," + ch.border_from + "," + ch.border_via + " 55%," +
+      ch.border_to + ") border-box;" +
+      "backdrop-filter:blur(" + ch.backdrop_blur_px + "px) saturate(" + ch.saturate_pct + "%);" +
+      "box-shadow:0 0 " + ch.outer_glow_px + "px color-mix(in srgb," +
+      ch.border_via + " 33%,transparent),inset 0 1px 0 rgba(255,255,255,.22);" +
       "max-height:" + cfg.search.predictive_dropdown.max_height_px + "px;overflow:auto;" +
       "visibility:visible;opacity:1;z-index:" + cfg.search.predictive_dropdown.z_index;
     predictive.textContent = cfg.search.predictive_label_en;
@@ -552,6 +637,18 @@
           hint_en: "Type to search your knowledge brain",
           searching_en: "Searching your knowledge…",
         },
+        capsule_holo: {
+          title_gradient: true, title_from: holoVar("--holo-white"),
+          title_via: holoVar("--holo-cyan"), title_to: holoVar("--holo-purple"),
+          title_glow_layers: 3,
+          gradient_border: true, border_from: holoVar("--holo-cyan"),
+          border_via: holoVar("--holo-indigo"), border_to: holoVar("--holo-purple"),
+          glass_fill: true, fill_top_alpha: 0.16, fill_bottom_alpha: 0.55,
+          inner_highlight: true, scanlines: true, scanline_alpha: 0.05,
+          backdrop_blur_px: 14, saturate_pct: 160,
+          outer_glow_px: 18, focus_glow_px: 30,
+          sheen_sweep: true, sheen_period_s: 7,
+          reduced_motion_static: true },
         always_visible: true, never_covered: true, z_index: 30 },
       center_brain: { x: 0.5, y: 0.54, profile: "side", earth: false,
         glow: holoVar("--holo-cyan"), particle_model: "glow_brain_core" },

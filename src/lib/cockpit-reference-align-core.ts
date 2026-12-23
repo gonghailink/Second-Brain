@@ -69,6 +69,28 @@ export function planCockpitReferenceAlign(opts: {
         hint_en: "Type to search your knowledge brain",
         searching_en: "Searching your knowledge…",
       },
+      // Capsule hologram texture （标题搜索胶囊全息质感）:
+      // title gradient-lit, pill gradient border (cyan ->
+      // indigo -> purple, matching wings), layered glass
+      // fill with inner top highlight + faint scanlines,
+      // outer glow that intensifies on focus, slow sheen
+      // sweep across the glass (static under reduced
+      // motion). Flat solid pill / plain title = fail.
+      capsule_holo: {
+        title_gradient: true, title_from: "#e0f2fe",
+        title_via: "#22d3ee", title_to: "#c084fc",
+        title_glow_layers: 3,
+        gradient_border: true, border_from: "#22d3ee",
+        border_via: "#818cf8", border_to: "#c084fc",
+        glass_fill: true, fill_top_alpha: luxury ? 0.16 : 0.1,
+        fill_bottom_alpha: 0.55, inner_highlight: true,
+        scanlines: true, scanline_alpha: 0.05,
+        backdrop_blur_px: luxury ? 14 : 8, saturate_pct: 160,
+        outer_glow_px: luxury ? 18 : 10,
+        focus_glow_px: luxury ? 30 : 18,
+        sheen_sweep: true, sheen_period_s: 7,
+        reduced_motion_static: true,
+      },
       // No fake results: box stays empty until real search.
       fake_results: false, always_visible: true, never_covered: true, z_index: 30,
     },

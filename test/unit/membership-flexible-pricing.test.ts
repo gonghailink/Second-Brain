@@ -173,3 +173,45 @@ describe("flexible pricing audit time strictness (future / timezone / impossible
     expect(adminSetPrice(futureStored, { actor_is_admin: true, actor: "owner", field: "tier:entry", price_cents: 900, at: "2026-12-23T16:29:00+08:00", reason: "定价", now: NOW }).ok).toBe(false);
   });
 });
+
+describe("flexible pricing audit entry shape + canonical timestamp strictness", () => {
+  const NOW = "2026-12-23T16:30:00+08:00";
+  const good = () => {
+    const r = adminSetPrice(defaultFlexiblePricing(), { actor_is_admin: true, actor: "owner", field: "tier:medium", price_cents: 2500, at: "2026-12-23T16:20:00+08:00", reason: "定价", now: NOW });
+    if (!r.ok) throw new Error("setup");
+    return r.config;
+  };
+  it("malformed stored audit entries fail-closed, never throw", () => {
+    const g = good();
+    for (const audit of [
+      [null],
+      [{ ...g.audit[0], actor: 123 }],
+      [{ ...g.audit[0], field: 42 }],
+      [{ ...g.audit[0], reason: null }],
+      [{ ...g.audit[0], ghost: true }],
+      [{ ...g.audit[0], actor: " owner " }],
+      [{ ...g.audit[0], old_value: "2500" }],
+    ]) {
+      const bad = { ...g, audit } as never;
+      expect(validateFlexiblePricingConfig(bad, NOW).ok).toBe(false);
+      expect(quoteFlexiblePrice(bad, { tier: "medium", term: "monthly", region_tier: "developed", data_packs: [], now: NOW }).reason).toBe("config_invalid");
+    }
+  });
+  it("non-canonical timestamps rejected: padded, fake offset, pre-system year", () => {
+    for (const at of [
+      " 2026-12-23T16:20:00+08:00 ",
+      "2026-12-23T16:20:00-14:00",
+      "2026-12-23T16:20:00+14:01",
+      "1999-12-31T23:59:59Z",
+      "1970-01-01T00:00:00Z",
+    ]) {
+      expect(adminSetPrice(defaultFlexiblePricing(), { actor_is_admin: true, actor: "owner", field: "tier:medium", price_cents: 2500, at, reason: "定价", now: NOW }).ok).toBe(false);
+    }
+    // real extreme offsets still pass
+    for (const at of ["2026-12-23T16:20:00+14:00", "2026-12-22T13:20:00-12:00", "2026-12-23T13:20:00+05:45"]) {
+      expect(adminSetPrice(defaultFlexiblePricing(), { actor_is_admin: true, actor: "owner", field: "tier:medium", price_cents: 2500, at, reason: "定价", now: NOW }).ok).toBe(true);
+    }
+    // padded attribution rejected at write time
+    expect(adminSetPrice(defaultFlexiblePricing(), { actor_is_admin: true, actor: " owner", field: "tier:medium", price_cents: 2500, at: "2026-12-23T16:20:00+08:00", reason: "定价", now: NOW }).ok).toBe(false);
+  });
+});

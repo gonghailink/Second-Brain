@@ -107,15 +107,23 @@
     });
     if (current !== 1) bad();
     if (!Array.isArray(r.addons) || r.addons.length !== (r.config_valid === false ? 0 : 2)) bad();
+    // Addon section heading/count mirror the backend: valid
+    // config names the extra-charge section, invalid exposes
+    // none — a tampered heading/count fails closed.
+    if (r.addon_count !== r.addons.length) bad();
+    if (r.addons_heading_zh !== (r.config_valid
+      ? "附加项 · 另外收费（不含在任何档位内）" : null)) bad();
     var ADDONS = [["virtual_shop", "虚拟世界店铺"], ["virtual_ads", "广告位"]];
     r.addons.forEach(function (x, j) {
       // Shop/ads are extra-charge addons on every tier, never
       // bundled or free: sku/label pinned, included_in_tiers
       // must stay empty or the page lies about the charge.
+      // CTA stays disabled 价格待定 like the cards.
       if (!x || x.sku !== ADDONS[j][0] || x.label_zh !== ADDONS[j][1] ||
           x.switch_kind !== "merchant_paid" ||
           x.note_zh !== "商家开关单独开通 · 另外收费 · 价格待定 · 普通用户可买商品，不能开店打广告" ||
           x.extra_charge !== true || x.price !== null || x.purchasable !== false ||
+          !x.cta || x.cta.label_zh !== "价格待定" || x.cta.disabled !== true ||
           !Array.isArray(x.included_in_tiers) || x.included_in_tiers.length !== 0) bad();
     });
     return r;
@@ -151,9 +159,12 @@
         "</h4><div>" + esc(c.audience_line_zh) + "</div><div>" + quotaLine + "</div><div>" + band +
         " · 价格待定</div><ul>" + items + '</ul><button disabled>' + esc(c.cta.label_zh) + "</button></div>";
     }).join("");
-    var addons = r.addons.map(function (x) {
-      return '<div class="row"><span>' + esc(x.label_zh) + "</span><span>" + esc(x.note_zh) + "</span></div>";
-    }).join("");
+    var addons = (r.addons_heading_zh
+      ? '<div class="addons-heading">' + esc(r.addons_heading_zh) + "</div>" : "") +
+      r.addons.map(function (x) {
+        return '<div class="row"><span>' + esc(x.label_zh) + "</span><span>" + esc(x.note_zh) +
+          '</span><button disabled>' + esc(x.cta.label_zh) + "</button></div>";
+      }).join("");
     return '<div class="package-page" data-screenshot="membership-package-page" data-screenshot-ready="true"><h3>套餐</h3><div>' + esc(r.summary_zh) +
       (r.config_valid === false ? "（" + esc(r.config_invalid_reason_zh) + "）" : "") + "</div>" + cards + addons + "</div>";
   }

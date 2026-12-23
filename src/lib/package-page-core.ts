@@ -109,7 +109,20 @@ export function planPackagePage(input: PackagePageInput = {}) {
     current_tier,
     cards,
     annual: plan.config_valid ? planTierPricingTable().annual : null,
-    addons: plan.config_valid ? planTierPricingTable().addons : [],
+    // Addons are a separate extra-charge section, never part
+    // of any tier: heading/count say so, each addon carries
+    // the same disabled 价格待定 CTA as the cards so it never
+    // reads as purchasable. Invalid config exposes no section.
+    addons_heading_zh: plan.config_valid
+      ? "附加项 · 另外收费（不含在任何档位内）"
+      : null,
+    addon_count: plan.config_valid ? planTierPricingTable().addons.length : 0,
+    addons: plan.config_valid
+      ? planTierPricingTable().addons.map((a) => ({
+          ...a,
+          cta: { label_zh: "价格待定", disabled: true as const },
+        }))
+      : [],
     config_version: plan.config_version,
     config_valid: plan.config_valid,
     price: null,

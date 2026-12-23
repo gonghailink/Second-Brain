@@ -27,7 +27,7 @@
     { id: 'membership-switch', label: '会员套餐', icon: 'ti-crown', target: 'cockpit-membership-packages-wrap' },
     { id: 'notification', label: '通知', icon: 'ti-bell', target: 'cockpit-notification-wrap' },
     { id: 'semantic-column', label: '语义', icon: 'ti-search' },
-    { id: 'user-data-sovereignty', label: '数据主权', icon: 'ti-lock' },
+    { id: 'user-data-sovereignty', label: '数据主权', icon: 'ti-lock', target: 'cockpit-consent-wrap' },
   ];
 
   function entryPlan(id) {

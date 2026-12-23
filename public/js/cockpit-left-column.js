@@ -31,7 +31,7 @@
   }
   function render(el, r) {
     var html = '<div style="padding:14px;color:var(--holo-cyan-mist);font-family:inherit;box-sizing:border-box;min-width:0;max-width:100%;overflow:hidden">' +
-      '<div style="letter-spacing:.35em;font-size:12px;color:var(--holo-cyan-soft)">左栏状态</div>';
+      '<div style="letter-spacing:.18em;overflow-wrap:anywhere;font-size:12px;color:var(--holo-cyan-soft)">左栏状态</div>';
     r.metrics.forEach(function (m) {
       html += '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-top:10px;min-width:0">' +
         '<span style="color:var(--holo-cyan-pale);flex:1 1 auto;min-width:0;overflow-wrap:anywhere">' + m.label_zh + '</span>' +
@@ -77,7 +77,7 @@
       if (!res.ok || !validLeftColumn(result)) throw new Error("bad_left_column_response");
       render(el, result);
     } catch (e) {
-      el.textContent = "左栏状态暂时读不到真数据。";
+      el.innerHTML = '<div style="padding:14px;box-sizing:border-box;color:var(--holo-cyan-mist)">左栏状态暂时读不到真数据。</div>';
     }
   }
   if (typeof document !== "undefined") {

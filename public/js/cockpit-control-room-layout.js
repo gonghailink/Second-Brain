@@ -46,8 +46,18 @@
       el.style.order = String(c.order);
       if (cfg.mode === "center_stack" && c.id === "center_brain") el.style.gridColumn = "1 / -1";
       else el.style.gridColumn = "";
+      el.style.position = "relative"; el.style.zIndex = "1";
+      el.style.width = "100%"; el.style.maxWidth = "100%";
+      el.style.boxSizing = "border-box"; el.style.minWidth = "0";
+      if (cfg.mode === "single_stack")
+        el.style.minHeight = c.id === "center_brain" ? "340px" : "180px";
       el.style.border = "none";
       el.style.boxShadow = "inset 0 0 0 1px rgba(34,211,238,0.22)";
+    });
+    if (cfg.mode === "single_stack") { wrap.style.minHeight = "0"; wrap.style.height = "auto"; }
+    Array.prototype.forEach.call(wrap.querySelectorAll(":scope > canvas"), function (cv) {
+      cv.style.position = "absolute"; cv.style.inset = "0";
+      cv.style.pointerEvents = "none"; cv.style.zIndex = "0";
     });
     wrap.setAttribute("data-layout-mode", cfg.mode);
     return wrap;

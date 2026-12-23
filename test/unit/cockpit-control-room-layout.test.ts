@@ -68,4 +68,25 @@ describe("cockpit control room three-column layout", () => {
     expect(css).toContain("calc(100dvh - 84px)");
     expect(css).toContain("minmax(220px,22fr) minmax(420px,56fr) minmax(220px,22fr)");
   });
+
+  it("mobile single stack: height, overlay, left crop, header, right fallback", () => {
+    const css = readFileSync("public/css/main.css", "utf8");
+    const mobile = css.slice(css.indexOf("@media (max-width:767px)"));
+    expect(mobile).toContain("grid-template-columns:minmax(0,1fr)");
+    expect(mobile).toContain("height:min(52dvh,420px)");
+    expect(mobile).toContain("min-height:340px!important");
+    expect(mobile).toContain("#cockpit-left-column,#cockpit-right-market{min-height:180px}");
+    expect(mobile).toContain("pointer-events:none;z-index:0");
+    expect(mobile).toContain("overflow:visible");
+    expect(mobile).toContain("overflow-wrap:anywhere");
+    expect(mobile).toContain(".cockpit-header{flex:0 1 auto");
+    expect(mobile).toContain(".topbar-menu{flex:none;width:44px;height:44px}");
+    const right = readFileSync("public/js/cockpit-right-market.js", "utf8");
+    expect(right).toContain("renderFallback");
+    expect(right).toContain("不编造店铺");
+    expect(right).toContain("flex-wrap:wrap");
+    const layout = readFileSync("public/js/cockpit-control-room-layout.js", "utf8");
+    expect(layout).toContain('cfg.mode === "single_stack"');
+    expect(layout).toContain('c.id === "center_brain" ? "340px" : "180px"');
+  });
 });

@@ -32,7 +32,8 @@
     "test:eval:public-download": "EVAL_PUBLIC_DOWNLOAD=1 vitest run test/eval/public/download.test.ts",
     "eval:recall": "node scripts/eval-run-ts.mjs test/eval/cli.ts",
     "cf-typegen": "wrangler types",
-    "typecheck": "wrangler types && tsc --noEmit"
+    "typecheck": "wrangler types && tsc --noEmit",
+    "check:mass-delete": "node scripts/mass-delete-guard.mjs"
   },
   "dependencies": {
     "@cloudflare/workers-oauth-provider": "^0.8.2",

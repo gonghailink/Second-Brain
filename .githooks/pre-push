@@ -1,0 +1,4 @@
+#!/bin/sh
+# Mass-delete guard: refuse pushes that wipe the tree (2026-12-24 incident).
+# Enable once per clone: git config core.hooksPath .githooks
+exec node scripts/mass-delete-guard.mjs origin/main HEAD

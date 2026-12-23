@@ -1,0 +1,33 @@
+{
+  "connected": "brain-article-skeleton <- embedding hourly-log + CF D1 write usage + skeleton MANIFEST (read-only)",
+  "production_connected": "7/20",
+  "deployed": 0,
+  "production_ui": "0/20",
+  "sellable": 0,
+  "utc_day": "2026-12-22",
+  "d1_write_used": 5311,
+  "d1_write_cap": 100000,
+  "embedding_verdict": "STILL_DEGRADED_OR_ERROR",
+  "embedding_ok": false,
+  "embedding_checked_at_cst": "2026-12-22T07:38:06.671566+08:00",
+  "degraded_since_cst": "2026-12-20T09:00:00+08:00",
+  "shuban_gap": 177,
+  "shuban_checked": 182,
+  "navigation": {
+    "ok": true,
+    "tree_dirs": 20,
+    "dir_count": 20,
+    "manifest_files": 86,
+    "manifest_bytes": 160419,
+    "public_denied": "PERMISSION_DENIED"
+  },
+  "write_gate": {
+    "verified_tagged": "EMBEDDING_DEGRADED_WRITE_BLOCKED",
+    "machine": "MACHINE_ARTICLE_TO_SHELF_POINTER_ONLY",
+    "unverified": "UNVERIFIED_NOT_IN_BRAIN",
+    "untagged": "TAG_GATE"
+  },
+  "articles_in_memory": 0,
+  "audit_entries": 6,
+  "ran_at_cst": "2026-12-22T15:57:50.789466+08:00"
+}

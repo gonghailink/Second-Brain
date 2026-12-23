@@ -1,0 +1,69 @@
+{
+  "piece": "production-connect-fourteenth",
+  "column": "admin-superset",
+  "sock": "SOCK-16",
+  "interface_cards": 20,
+  "unique_ids": 20,
+  "columns": [
+    "admin-superset",
+    "audit",
+    "auth",
+    "backup",
+    "brain-article",
+    "call-placeholder",
+    "chart",
+    "collab-chat",
+    "collection",
+    "data-sale",
+    "developer-ecosystem",
+    "erp",
+    "guanshi",
+    "health",
+    "junshi",
+    "matrix-social",
+    "membership-switch",
+    "notification",
+    "semantic-column",
+    "user-data-sovereignty"
+  ],
+  "role_columns": {
+    "admin": "all",
+    "user": 9,
+    "public": 3
+  },
+  "public_subset_of_user": true,
+  "superset_check": {
+    "ok": true,
+    "public_total": 9,
+    "missing": []
+  },
+  "admin_can_use": 20,
+  "user_entitled_can_use": 9,
+  "user_basic_can_use": 3,
+  "advanced_denied_unentitled": 6,
+  "bus_route_cols": {
+    "admin": 20,
+    "user": 9,
+    "public": 3
+  },
+  "bus_routes": {
+    "admin": 69,
+    "team": 69,
+    "user": 35,
+    "public": 6,
+    "nobody": 0
+  },
+  "admin_actions_ok": 4,
+  "audit_entries": 4,
+  "negatives": {
+    "unknown_feature": "unknown_feature",
+    "not_public_user": "not_public",
+    "non_admin_action": "admin_only",
+    "unknown_action": "unknown_action"
+  },
+  "card_sha256_sample": {
+    "admin-superset": "c35d84e464172e22",
+    "audit": "f0a473c6c4ea8b92",
+    "auth": "3545529462311672"
+  }
+}

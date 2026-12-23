@@ -1,0 +1,2020 @@
+{
+ "eu_card": {
+  "card_id": "eu-trade:388dba830dd8",
+  "class": "eu-trade",
+  "registry_id": "eu-sanctions",
+  "proposed_id": "sem-eu-trade",
+  "url": "http://publications.europa.eu/resource/cellar/80502785-3178-11e3-8d1c-01aa75ed71a1.0006.03/DOC_1",
+  "source_url_registered": "https://eur-lex.europa.eu/eli/reg/2013/952/oj",
+  "door_note": "EUR-Lex WAF challenge不绕墙;改欧盟出版局CELLAR官方资源门内容协商XHTML",
+  "country": "EU",
+  "original_lang": "en",
+  "kind": "regulation",
+  "sha256": "388dba830dd82bd0d0d7a92f078389adf0da70de40a82d4e1a475cec8dddcabc",
+  "chars": 346711,
+  "raw_bytes": 1268838,
+  "excerpt": "L_2013269EN.01000101.xml 10.10.2013 EN Official Journal of the European Union L 269/1 REGULATION (EU) No 952/2013 OF THE EUROPEAN PARLIAMENT AND OF THE COUNCIL of 9 October 2013 laying down the Union Customs Code (recast) THE EUROPEAN PARLIAMENT AND THE COUNCIL OF THE EUROPEAN UNION, Having regard t",
+  "index_tokens": [
+   "abandoned",
+   "abandonment",
+   "abandons",
+   "ability",
+   "able",
+   "about",
+   "above",
+   "absence",
+   "abuse",
+   "accept",
+   "acceptable",
+   "acceptance",
+   "accepted",
+   "accepting",
+   "accepts",
+   "access",
+   "accessible",
+   "accession",
+   "accessories",
+   "accompanied",
+   "accomplish",
+   "accomplishment",
+   "accordance",
+   "according",
+   "accordingly",
+   "account",
+   "accounts",
+   "accredited",
+   "accrue",
+   "accrues",
+   "accuracy",
+   "achieve",
+   "achieved",
+   "achievement",
+   "achieving",
+   "acquired",
+   "acquiring",
+   "acquisition",
+   "act",
+   "acted",
+   "acting",
+   "action",
+   "active",
+   "activities",
+   "activity",
+   "acts",
+   "actual",
+   "actually",
+   "adapt",
+   "adapted",
+   "added",
+   "addition",
+   "additional",
+   "additions",
+   "address",
+   "addressed",
+   "adduced",
+   "adequate",
+   "adjacent",
+   "adjoins",
+   "adjusted",
+   "adjusting",
+   "adjustment",
+   "adjustments",
+   "administrations",
+   "administrative",
+   "admissibility",
+   "admission",
+   "adopt",
+   "adopted",
+   "adoption",
+   "adopts",
+   "advance",
+   "advantage",
+   "adversely",
+   "advisable",
+   "advisory",
+   "affect",
+   "affected",
+   "affecting",
+   "affects",
+   "affixed",
+   "after",
+   "again",
+   "against",
+   "agencies",
+   "agent",
+   "aggregate",
+   "aggregation",
+   "agree",
+   "agreement",
+   "agreements",
+   "agricultural",
+   "aim",
+   "aimed",
+   "aims",
+   "air",
+   "aircraft",
+   "airport",
+   "airports",
+   "airspace",
+   "aise",
+   "akrotiri",
+   "alia",
+   "aligned",
+   "all",
+   "allow",
+   "allowed",
+   "allowing",
+   "allows",
+   "already",
+   "also",
+   "alteration",
+   "altered",
+   "although",
+   "amend",
+   "amended",
+   "amending",
+   "amendment",
+   "amendments",
+   "amount",
+   "amounts",
+   "analyses",
+   "analysing",
+   "analysis",
+   "and",
+   "animal",
+   "animals",
+   "annex",
+   "annul",
+   "annulled",
+   "annulling",
+   "annulment",
+   "another",
+   "anti",
+   "any",
+   "appeal",
+   "appeals",
+   "appear",
+   "appearance",
+   "applicable",
+   "applicant",
+   "applicants",
+   "application",
+   "applications",
+   "applied",
+   "applies",
+   "apply",
+   "applying",
+   "appoint",
+   "appointed",
+   "apportioned",
+   "approaches",
+   "appropriate",
+   "approval",
+   "approve",
+   "approved",
+   "approving",
+   "april",
+   "archaeological",
+   "are",
+   "area",
+   "areas",
+   "arise",
+   "arisen",
+   "arises",
+   "arising",
+   "arrange",
+   "arrangement",
+   "arrangements",
+   "arrears",
+   "arrival",
+   "arrived",
+   "arriving",
+   "article",
+   "articles",
+   "artistic",
+   "artwork",
+   "ascertained",
+   "aspects",
+   "assemble",
+   "assembling",
+   "assembly",
+   "assess",
+   "assessed",
+   "assessing",
+   "assessment",
+   "assigned",
+   "assistance",
+   "assisted",
+   "associated",
+   "association",
+   "assumed",
+   "assumes",
+   "assurance",
+   "ata",
+   "atlantic",
+   "attached",
+   "attempt",
+   "attempted",
+   "attendance",
+   "attributable",
+   "attributed",
+   "audit",
+   "august",
+   "austria",
+   "authenticated",
+   "authenticity",
+   "authorisation",
+   "authorisations",
+   "authorise",
+   "authorised",
+   "authorising",
+   "authorities",
+   "authority",
+   "autonomous",
+   "availability",
+   "available",
+   "average",
+   "avoid",
+   "awaiting",
+   "aware",
+   "baggage",
+   "balance",
+   "bank",
+   "barred",
+   "barriers",
+   "base",
+   "based",
+   "basic",
+   "basis",
+   "bear",
+   "bearing",
+   "because",
+   "become",
+   "becomes",
+   "been",
+   "before",
+   "began",
+   "begin",
+   "begun",
+   "behalf",
+   "behaviour",
+   "being",
+   "belgium",
+   "believe",
+   "below",
+   "beneficiary",
+   "benefit",
+   "benefited",
+   "benefiting",
+   "benefits",
+   "better",
+   "between",
+   "beyond",
+   "bill",
+   "binding",
+   "board",
+   "bodies",
+   "body",
+   "boi",
+   "border",
+   "borders",
+   "borne",
+   "both",
+   "bound",
+   "brings",
+   "britain",
+   "brokerage",
+   "brought",
+   "brussels",
+   "bti",
+   "building",
+   "buildings",
+   "bulgaria",
+   "burden",
+   "business",
+   "but",
+   "buyer",
+   "buying",
+   "cabin",
+   "calculated",
+   "calculating",
+   "calculation",
+   "calling",
+   "campione",
+   "can",
+   "cancellation",
+   "cancelled",
+   "cannot",
+   "capable",
+   "capacity",
+   "care",
+   "carnets",
+   "carriage",
+   "carried",
+   "carrier",
+   "carries",
+   "carry",
+   "carrying",
+   "case",
+   "cases",
+   "cash",
+   "catalyst",
+   "categories",
+   "category",
+   "cause",
+   "causing",
+   "cease",
+   "ceased",
+   "ceases",
+   "ceiling",
+   "ceilings",
+   "central",
+   "centralised",
+   "ceresio",
+   "certain",
+   "certainty",
+   "certificate",
+   "ceuta",
+   "chain",
+   "chair",
+   "change",
+   "changed",
+   "changes",
+   "channel",
+   "chapter",
+   "characteristics",
+   "charge",
+   "chargeable",
+   "charged",
+   "charges",
+   "charging",
+   "charter",
+   "checking",
+   "checks",
+   "choice",
+   "choose",
+   "chosen",
+   "circulation",
+   "circumstances",
+   "circumvention",
+   "citizens",
+   "claimed",
+   "clarity",
+   "class",
+   "classification",
+   "classified",
+   "clear",
+   "clearance",
+   "cleared",
+   "close",
+   "closely",
+   "cmnd",
+   "coal",
+   "code",
+   "coding",
+   "collected",
+   "collecting",
+   "collection",
+   "combating",
+   "combined",
+   "comes",
+   "coming",
+   "commences",
+   "commercial",
+   "commission",
+   "commissions",
+   "commitments",
+   "committed",
+   "committee",
+   "commodity",
+   "common",
+   "communicate",
+   "communicated",
+   "communicates",
+   "communication",
+   "communities",
+   "community",
+   "companies",
+   "company",
+   "comparable",
+   "compared",
+   "comparison",
+   "compatible",
+   "compensation",
+   "competence",
+   "competent",
+   "competitive",
+   "competitiveness",
+   "complete",
+   "completed",
+   "completeness",
+   "completion",
+   "compliance",
+   "compliant",
+   "complied",
+   "complies",
+   "comply",
+   "complying",
+   "components",
+   "comprehensive",
+   "comprise",
+   "comprising",
+   "compromise",
+   "compulsory",
+   "computed",
+   "computer",
+   "computerised",
+   "concept",
+   "concern",
+   "concerned",
+   "concerning",
+   "concerns",
+   "conclude",
+   "concluded",
+   "concludes",
+   "conclusion",
+   "conclusive",
+   "condition",
+   "conditional",
+   "conditions",
+   "conduct",
+   "confederation",
+   "confer",
+   "conferral",
+   "conferred",
+   "confidential",
+   "confirmation",
+   "confiscated",
+   "confiscation",
+   "conform",
+   "conforms",
+   "conjunction",
+   "connection",
+   "consent",
+   "consequence",
+   "consequences",
+   "conservation",
+   "consider",
+   "consideration",
+   "considered",
+   "considering",
+   "considers",
+   "consignee",
+   "consignment",
+   "consignor",
+   "consist",
+   "consistent",
+   "consisting",
+   "constitute",
+   "construction",
+   "construed",
+   "consultation",
+   "consultations",
+   "consulted",
+   "consumed",
+   "consumers",
+   "consumption",
+   "contain",
+   "contained",
+   "containers",
+   "containing",
+   "contains",
+   "content",
+   "contents",
+   "context",
+   "continuation",
+   "continue",
+   "continues",
+   "continuing",
+   "contract",
+   "contracting",
+   "contracts",
+   "contractual",
+   "contrary",
+   "contributed",
+   "contributing",
+   "control",
+   "controlled",
+   "controlling",
+   "controls",
+   "convention",
+   "conventional",
+   "conventions",
+   "conversion",
+   "conversions",
+   "convey",
+   "conveyance",
+   "conveyed",
+   "cooperate",
+   "cooperation",
+   "coordinating",
+   "correct",
+   "corrected",
+   "correction",
+   "correctly",
+   "correlation",
+   "correspond",
+   "corresponding"
+  ],
+  "segments": [
+   {
+    "i": 0,
+    "chars": 2000,
+    "sha256": "98b4b4b3b557fc97cf76a47a1e571888e0b6c1551b7a835fec741e703ac5fad5"
+   },
+   {
+    "i": 1,
+    "chars": 2000,
+    "sha256": "34a867adf9a50ab5071101c485850f658037a7819030dbb302a7cdf0e175393b"
+   },
+   {
+    "i": 2,
+    "chars": 2000,
+    "sha256": "252780bfc54d61560b037dff96c83699835b8e385673d049e1f077c85507f419"
+   },
+   {
+    "i": 3,
+    "chars": 2000,
+    "sha256": "ceb56841693fee5bd941442a17077c06a5e57ad07a7cab9cb104b58db6a61460"
+   },
+   {
+    "i": 4,
+    "chars": 2000,
+    "sha256": "0493d2790d7954f86175fe175f6889c4bf3be73ed0f10ccdd912f7046c0b4095"
+   },
+   {
+    "i": 5,
+    "chars": 2000,
+    "sha256": "4fbeae4f4783376a9e63053ac62561d005238b97d12f147c774ad29ef8503a71"
+   },
+   {
+    "i": 6,
+    "chars": 2000,
+    "sha256": "7115cca70469be0d567b0ae88b15ebc7aa05608c141b7d131e0a336a248e2791"
+   },
+   {
+    "i": 7,
+    "chars": 2000,
+    "sha256": "c8259babd84ef53ca092fdcce275011a0dc1d9c054ebaf32b2c23860deda7424"
+   },
+   {
+    "i": 8,
+    "chars": 2000,
+    "sha256": "662dda4d3a274fa9387ac3a1bdd4098cdc75c6841f6dd75bfce6b8d117b0bf29"
+   },
+   {
+    "i": 9,
+    "chars": 2000,
+    "sha256": "b7d2d688822124e8d57ba99190e1d060c00c36e8d1f36cc52703422e36466e4c"
+   },
+   {
+    "i": 10,
+    "chars": 2000,
+    "sha256": "595ed2cac70b0d27af592829e964a472e7444746bd1997115a9bcfa8639e5494"
+   },
+   {
+    "i": 11,
+    "chars": 2000,
+    "sha256": "acc48db2257453bd0f4c14d661ef600b869c4aa9602d0b79638671c4c1f85037"
+   },
+   {
+    "i": 12,
+    "chars": 2000,
+    "sha256": "cfd251d5445e78c92355978032fb709da4c8116c2ad5de013f7b745612552736"
+   },
+   {
+    "i": 13,
+    "chars": 2000,
+    "sha256": "f37427f78b80139d04dfcbd77f54f5f0e5473da76d516f93ce3a74a62f87c2fc"
+   },
+   {
+    "i": 14,
+    "chars": 2000,
+    "sha256": "7b4fd84df781c2bf646b123f5ac9c678f6af237c9feb1cab6773f7e29ccb7f9c"
+   },
+   {
+    "i": 15,
+    "chars": 2000,
+    "sha256": "e2efa81699f87906cfd961e660cddec6abe592650eeca0105a3350ace13b0a37"
+   },
+   {
+    "i": 16,
+    "chars": 2000,
+    "sha256": "8720a5611ff1dc100d51c1ef8ff8766ef5f447621191b1d2297b65a0c922b885"
+   },
+   {
+    "i": 17,
+    "chars": 2000,
+    "sha256": "ec1f49befb1801b46c12b7e7e1967bd82f1de451cf838373a26b6e34c1ab8565"
+   },
+   {
+    "i": 18,
+    "chars": 2000,
+    "sha256": "0b25f7ca68e47929f511403f77de3698d324b1f8b0ad839959598b9fb7c43303"
+   },
+   {
+    "i": 19,
+    "chars": 2000,
+    "sha256": "823ce951022fa777b1edffcd8aabc9de81f0d2adee31149f6672bfab24ed1d1a"
+   },
+   {
+    "i": 20,
+    "chars": 2000,
+    "sha256": "c0d9381e5c00182201ca0ea2dff86ac1b8851d9f540f47128d5455947db4caba"
+   },
+   {
+    "i": 21,
+    "chars": 2000,
+    "sha256": "6bdff1037a3d934e54ae1914f5b4955641c935940b68773b77cdf18f5d9c0698"
+   },
+   {
+    "i": 22,
+    "chars": 2000,
+    "sha256": "94d02f5204475ae3ef3dacaf1acd5ea0e14891891fb563572aa73eccf432480f"
+   },
+   {
+    "i": 23,
+    "chars": 2000,
+    "sha256": "3e3d734355ae3c74a6e83d79cb018f068cdd9f896109e5a345cac9036076dd45"
+   },
+   {
+    "i": 24,
+    "chars": 2000,
+    "sha256": "86dcac5e0877c5dbacf2798ec2ebd1f4f58c4278ed8be310406523de2fd2e6bd"
+   },
+   {
+    "i": 25,
+    "chars": 2000,
+    "sha256": "04f6ab1f0c710c77e1081bfeb8122a20a0598fd94aadddc1ada23f839ed712ce"
+   },
+   {
+    "i": 26,
+    "chars": 2000,
+    "sha256": "af779e1f5fb516259102ffc47b14a7396ec22c2420dd888c52ca03e52b711259"
+   },
+   {
+    "i": 27,
+    "chars": 2000,
+    "sha256": "a34d6ef1f7e6dbed6fd0697f874054186ab3275d54f26331df5a2132dea04784"
+   },
+   {
+    "i": 28,
+    "chars": 2000,
+    "sha256": "f10e48b4f98c0cf69d72de4779db840fce2942949aecc23129bca3cf5b6fd58d"
+   },
+   {
+    "i": 29,
+    "chars": 2000,
+    "sha256": "1b924f513f1fef1f0379715ac8f0ced2e723e16ab46270ece8f7a47ad710c2e4"
+   },
+   {
+    "i": 30,
+    "chars": 2000,
+    "sha256": "e22a6e5ac03d8ba19b8f8a740fbcd6de6f11af46f53d028b49127677f0e286a8"
+   },
+   {
+    "i": 31,
+    "chars": 2000,
+    "sha256": "81bb395fa6795c533bce7ae8f59b6c549bb7012c8cab3e6802df35af289e348b"
+   },
+   {
+    "i": 32,
+    "chars": 2000,
+    "sha256": "bcdaba794f4f8fa35c81f7df3160d0c3039c8ef02632e9bdbe5b97012df1a393"
+   },
+   {
+    "i": 33,
+    "chars": 2000,
+    "sha256": "05bd06b187c683577753759314a5fc2f421e4724ddd9a0fa544a6df28c494eb6"
+   },
+   {
+    "i": 34,
+    "chars": 2000,
+    "sha256": "2bc4d2ab4f072ddd2b96a26d12c1bf44236687718faf3c3f3584de6e55ce8fb7"
+   },
+   {
+    "i": 35,
+    "chars": 2000,
+    "sha256": "48b91b6bf72baf6097185cebf596f25d04b886d3507f78f432b0cbab05eb2657"
+   },
+   {
+    "i": 36,
+    "chars": 2000,
+    "sha256": "709e23953d7e587c636f70a52d1695db0bccf3beeb9d08a591a785e028eabd2c"
+   },
+   {
+    "i": 37,
+    "chars": 2000,
+    "sha256": "3d51f236eb237863fd16ef7928cab3795cf9bc6ed2f31983d5e1a692e5930892"
+   },
+   {
+    "i": 38,
+    "chars": 2000,
+    "sha256": "bc3378afe8c03c5c5edcc5c1fea2dbfce6a55bb6f4d702119f19e5107064729b"
+   },
+   {
+    "i": 39,
+    "chars": 2000,
+    "sha256": "c7d01b77d585ae15f1c53a03c76d6c6decf15808c3fd07e3b700d1467048615b"
+   },
+   {
+    "i": 40,
+    "chars": 2000,
+    "sha256": "bd2325da0a10b2761cfd389600c448749a6c21f138578e62b6c851a7b289da6a"
+   },
+   {
+    "i": 41,
+    "chars": 2000,
+    "sha256": "c51146b0bb4a49be18f664d73f743dc4c5412a10a14949d44701162177875561"
+   },
+   {
+    "i": 42,
+    "chars": 2000,
+    "sha256": "95e42277d1cd2ec2fca28725e7f3ffd26e3ff7a94870fed065a9502278644092"
+   },
+   {
+    "i": 43,
+    "chars": 2000,
+    "sha256": "7d87e78161d77e8615257956761be2c9e9438eb37cea9550257e6e4fd465c8c5"
+   },
+   {
+    "i": 44,
+    "chars": 2000,
+    "sha256": "d1a4a4a6124dd6508cab599b1bf280113d16f6f33a418d4a53894a8a7c85aaa0"
+   },
+   {
+    "i": 45,
+    "chars": 2000,
+    "sha256": "e9218137b853d5eb6ec4342ba4a3dec6e6990ccc8c4f6acba895261003b0979c"
+   },
+   {
+    "i": 46,
+    "chars": 2000,
+    "sha256": "a5b2371bf9ef09687ffdedc1bcd2133cde1a117e6fb5073edb34199d84e53304"
+   },
+   {
+    "i": 47,
+    "chars": 2000,
+    "sha256": "e25178fd9244d31dc53e2d41af8dc8e15c52c0d19300bd852302135871a9c468"
+   },
+   {
+    "i": 48,
+    "chars": 2000,
+    "sha256": "913a2ce6539aab98c5e47821ced11161026d690e80e30d026e1eba7a56cddf9b"
+   },
+   {
+    "i": 49,
+    "chars": 2000,
+    "sha256": "af46066eb087c9c074fbde12c1eb9353dbadb035664521aea59e716449ab4648"
+   },
+   {
+    "i": 50,
+    "chars": 2000,
+    "sha256": "42c2e9ea62530357d5c886f8c0f2b05bce2ae375d036e700df64f481a3cd1457"
+   },
+   {
+    "i": 51,
+    "chars": 2000,
+    "sha256": "58f871c2133d65df72c3bbd1b3275469a8d726fe1fd05c44256c68692c801acf"
+   },
+   {
+    "i": 52,
+    "chars": 2000,
+    "sha256": "7987872876c3c23cc8b6625832348398f7441508ffc26407450c9f060d86123c"
+   },
+   {
+    "i": 53,
+    "chars": 2000,
+    "sha256": "5cf996245e37427a373014b5f5fdf75c67d1647fcaccef2a24ae614e9db7b936"
+   },
+   {
+    "i": 54,
+    "chars": 2000,
+    "sha256": "72ab5db285c6552f69f42943ed8fdffad799a13f7a1bd856523b243a55bd26a8"
+   },
+   {
+    "i": 55,
+    "chars": 2000,
+    "sha256": "cf7761afc55df48d52193f86310d28bd8a9c3454300b0d371d975fb584c14ef5"
+   },
+   {
+    "i": 56,
+    "chars": 2000,
+    "sha256": "36172d90ed0af5e84d5e8b38286d402f35b4ae7cdf2c990dc150667c0129faf5"
+   },
+   {
+    "i": 57,
+    "chars": 2000,
+    "sha256": "f33ea9878e836cae89f81fa053f718c46ac78dfb72e8fa8cbf4f03ff5dbfae0f"
+   },
+   {
+    "i": 58,
+    "chars": 2000,
+    "sha256": "6db02d0a1f1ae8863224c08ce76fe95980621346f5e7f72809fb890fc75f1a65"
+   },
+   {
+    "i": 59,
+    "chars": 2000,
+    "sha256": "699d910b0163bfa5beb08dd0f6384af9cea4b19f357006461157438fa4a2cdb9"
+   },
+   {
+    "i": 60,
+    "chars": 2000,
+    "sha256": "66fed5cdac9833c792c65eac0fd4e9922568e85459f9331c97fde6ca9d176ba0"
+   },
+   {
+    "i": 61,
+    "chars": 2000,
+    "sha256": "3f554649f41ce348e754348f393f6d2de14e5eaafaaa756ac9ee00f8106c5893"
+   },
+   {
+    "i": 62,
+    "chars": 2000,
+    "sha256": "cd52415a5dfa439cc8b8ce40f0110f238d7ba673c3012c0d1d40246b0e2abb51"
+   },
+   {
+    "i": 63,
+    "chars": 2000,
+    "sha256": "9f834d81a80f1e00cf8635d8bd94a4a83a73fb780ef6f1023ba6686bdaf1a1ed"
+   },
+   {
+    "i": 64,
+    "chars": 2000,
+    "sha256": "f8fb1d4ea4dc3bec45ffe87d58ebbd76f2633cdee6e59d956df520b2494f316b"
+   },
+   {
+    "i": 65,
+    "chars": 2000,
+    "sha256": "14dfd91a97d4f6c43f9c6e318ed631f404f5c03a236c5be109c11b618c58bb9e"
+   },
+   {
+    "i": 66,
+    "chars": 2000,
+    "sha256": "3f8e871787e6a7c0513a0d062798522065c1af4339b782f4c275ffb953d29ced"
+   },
+   {
+    "i": 67,
+    "chars": 2000,
+    "sha256": "d6873176aed58033872a4c3140f3c6d9ab35378a4c5c4f64dbcca4980f2deddf"
+   },
+   {
+    "i": 68,
+    "chars": 2000,
+    "sha256": "f1c8e7047daf42b4a047064dee1a8f660f6cd8947a1fe0949e5023df7ff115ca"
+   },
+   {
+    "i": 69,
+    "chars": 2000,
+    "sha256": "8a0053c3de8c02e3c17c38427b6e1eaa043469453526a3a7776b22a820171ea8"
+   },
+   {
+    "i": 70,
+    "chars": 2000,
+    "sha256": "486c65b43724052b08e99b2d08b70817537660c135ea5ec068402086699f2b95"
+   },
+   {
+    "i": 71,
+    "chars": 2000,
+    "sha256": "39da9e6824e4ba6b9d8f12fdeab14fb315fa0a417ffc883751c87a0cc395ae57"
+   },
+   {
+    "i": 72,
+    "chars": 2000,
+    "sha256": "91e37931077c7cb74bdd5e8949d79b712fcf5806cb1a39797c65e0b45664a35b"
+   },
+   {
+    "i": 73,
+    "chars": 2000,
+    "sha256": "525da5d18e811d3d02ffaff43b791faaeabccefff82028e84d2ffc10cb6b832a"
+   },
+   {
+    "i": 74,
+    "chars": 2000,
+    "sha256": "f44d03f3038c9295fdf893b968485f393e68d6fb5125a992c06a03199d8fa0b2"
+   },
+   {
+    "i": 75,
+    "chars": 2000,
+    "sha256": "18c02d710ce34ba4c41ba9da8c7844739b47f6e72ea9272b7560f66500a1a318"
+   },
+   {
+    "i": 76,
+    "chars": 2000,
+    "sha256": "6c25e75f87b7fc370b35908e4aa51e0e3cbdca052e64f95acf37f0e979a084bf"
+   },
+   {
+    "i": 77,
+    "chars": 2000,
+    "sha256": "bb82b04f1196c93130f71977ad38518ab6d06156b36dabd833bffa5050760dd4"
+   },
+   {
+    "i": 78,
+    "chars": 2000,
+    "sha256": "72bc4cd3db03b952df3a3431c8db84ddfb035154d320f92b5c4fc433eddfbe33"
+   },
+   {
+    "i": 79,
+    "chars": 2000,
+    "sha256": "db3eca689a46dfd0ea2addf4405e0a440d12aec523dcb1e87f52ab7d99a4dc70"
+   },
+   {
+    "i": 80,
+    "chars": 2000,
+    "sha256": "4224aa86efc0e8c3b26a1d2ff57114f7655b643dc67e5b2a14e7eb3c35934a26"
+   },
+   {
+    "i": 81,
+    "chars": 2000,
+    "sha256": "15a158e643333f662a38451c15ed598cbf485a17a32d9b26584e978f719be979"
+   },
+   {
+    "i": 82,
+    "chars": 2000,
+    "sha256": "1453d5bc36ac194b108d719e932e0b2c16365d4a17ffd94d27ab496defb7ed14"
+   },
+   {
+    "i": 83,
+    "chars": 2000,
+    "sha256": "4b21b8881b31539360e2042b0eddee7ff9c38a1ca43f1ecfcface1e7349537ae"
+   },
+   {
+    "i": 84,
+    "chars": 2000,
+    "sha256": "3601c36ed39a336e37465a7cfdab62066ec00ab366355473f0b53ca0d5ce0fda"
+   },
+   {
+    "i": 85,
+    "chars": 2000,
+    "sha256": "17e481c50dac646c375bd86f460a472271e8a091b1e0f51527c63515cac35e9e"
+   },
+   {
+    "i": 86,
+    "chars": 2000,
+    "sha256": "5215afa5c4808d40a4b90b19807551b8ca596f888caf6a97b715a2cdf0cfe2e9"
+   },
+   {
+    "i": 87,
+    "chars": 2000,
+    "sha256": "13f40266a12e10a53f92ec80fc03fb0a0d3636183ba7afcc787f08ef20e31958"
+   },
+   {
+    "i": 88,
+    "chars": 2000,
+    "sha256": "8b8b053308b9f5c505a40e0fd29a5e1ad6c1e25f91748ab1f71f6d1dd60538f7"
+   },
+   {
+    "i": 89,
+    "chars": 2000,
+    "sha256": "c36643859d0705843fa6f343fddfeae7ffefe97c13d271f3aa7c4218af7d38ad"
+   },
+   {
+    "i": 90,
+    "chars": 2000,
+    "sha256": "4b88506fd59897b24f5cf1d7a9a22691c2fe725d35e0a49d070a4af0caaf00a6"
+   },
+   {
+    "i": 91,
+    "chars": 2000,
+    "sha256": "7c3b7fd9e9bc0853a8d6f9c4f24cf3f219a1de4e58d5e53d8ed6b19ca5b79100"
+   },
+   {
+    "i": 92,
+    "chars": 2000,
+    "sha256": "38e37764bcbc680dc8ccc3c4ef5f077634583a944f4e3aa206e2b6dc0c494af8"
+   },
+   {
+    "i": 93,
+    "chars": 2000,
+    "sha256": "0740b6f6ac25ca3291377da0f397142c0c3d02422ef8c9d77069bd35de0fe480"
+   },
+   {
+    "i": 94,
+    "chars": 2000,
+    "sha256": "77b8ddd54c9976d02ab74e91041977b1e2e129c4e25ad5e0d619ae6274d826e5"
+   },
+   {
+    "i": 95,
+    "chars": 2000,
+    "sha256": "dd458d0531638f461fb7bbe9e2061b6742ee4f476f66138332f9b970510f247e"
+   },
+   {
+    "i": 96,
+    "chars": 2000,
+    "sha256": "c642d934900e8f6019dd3091f3096bf327c90b18101accb248df02ebe06527bd"
+   },
+   {
+    "i": 97,
+    "chars": 2000,
+    "sha256": "03918d9c0dac889e105f4ce185d5506acc2dd109c77450ad7466edc5f6405d75"
+   },
+   {
+    "i": 98,
+    "chars": 2000,
+    "sha256": "9c500c91e732cf9bfe4c48d11ba5d35647d6902fdd49efc2f812995c52b40081"
+   },
+   {
+    "i": 99,
+    "chars": 2000,
+    "sha256": "db287a7344afcb6669fa63797068b47d6b5f2629c98f3c317b824f506f06ab95"
+   },
+   {
+    "i": 100,
+    "chars": 2000,
+    "sha256": "d99bfcae30ad108c95399c301d0272dbb74546a7c9ccf89cd5f2b198feb74c82"
+   },
+   {
+    "i": 101,
+    "chars": 2000,
+    "sha256": "99cee5af7bd9a44e71d6ad5651beb8a5ed22c8358f87a24c42e325217369abc5"
+   },
+   {
+    "i": 102,
+    "chars": 2000,
+    "sha256": "bf8bd318a07c652aa304601cf37a27f9a38b3c3e5fb707e3c46513611a1d6c4c"
+   },
+   {
+    "i": 103,
+    "chars": 2000,
+    "sha256": "b71e2bdc581836b53b1dcd989c90df1b59d5370ec6ba1c1aa7077ae4bcccf41c"
+   },
+   {
+    "i": 104,
+    "chars": 2000,
+    "sha256": "6da440e8ce925f1e76781fc5ff96dc309844edac609237de27e57e2b07375e7e"
+   },
+   {
+    "i": 105,
+    "chars": 2000,
+    "sha256": "fefa25690aa2bc0d2037f6dda52cb12253d0c90e27cec0a29c072f3be035a703"
+   },
+   {
+    "i": 106,
+    "chars": 2000,
+    "sha256": "a41e0989caac35f6dd0fae4e62801933641b83dd3a93b2bb6d2776a5cdf558ad"
+   },
+   {
+    "i": 107,
+    "chars": 2000,
+    "sha256": "e34a5f09f530ac5595b3b0716cebd75a39d87292dbc050a2a4d6665299fb1866"
+   },
+   {
+    "i": 108,
+    "chars": 2000,
+    "sha256": "fd7275fb676516798a447596ae14fab7c0303202811db9477dd1eb4933383b7f"
+   },
+   {
+    "i": 109,
+    "chars": 2000,
+    "sha256": "3d3b3925fcc89ac3b2a7dcb2427ed3a34df9e1252893678d97cdb520094fde9c"
+   },
+   {
+    "i": 110,
+    "chars": 2000,
+    "sha256": "4139d3e22f051ead62b8f972d539ce012d6416dfaa7e66bf8ae0c205c87510f9"
+   },
+   {
+    "i": 111,
+    "chars": 2000,
+    "sha256": "6d2f24ea5550a82685f03e3aca198318dbde1c179cb7c2b08acc86449dca1603"
+   },
+   {
+    "i": 112,
+    "chars": 2000,
+    "sha256": "4c57d59d63e87a8d6f454e8d4e557f699760bfb294c437d679cc80c32e354eb4"
+   },
+   {
+    "i": 113,
+    "chars": 2000,
+    "sha256": "d8db90b5bc7678028357914a49d4cf7d6c9d3b1b54ddaad722a32f3f8d7ed07e"
+   },
+   {
+    "i": 114,
+    "chars": 2000,
+    "sha256": "ba8b4ae0e84cb9a6f9e65be831d7230e4baccd7b5006742530b32b57fc60304f"
+   },
+   {
+    "i": 115,
+    "chars": 2000,
+    "sha256": "5c27ee94a489a1ec7748a5c00efab13536144375bce2334334101139bae10b67"
+   },
+   {
+    "i": 116,
+    "chars": 2000,
+    "sha256": "d4ccb176d38cd02567244de949906c654f73551633dfc3d578dcaab89e0ea9a6"
+   },
+   {
+    "i": 117,
+    "chars": 2000,
+    "sha256": "bf6a35691c39baea39b590bb954d577e63e71d83eb7a417fb40de66d54003a98"
+   },
+   {
+    "i": 118,
+    "chars": 2000,
+    "sha256": "ae1a23529c31385e41c016d57ae38863ddba553e6c6c7fe0ad9c49518ec6039c"
+   },
+   {
+    "i": 119,
+    "chars": 2000,
+    "sha256": "ae2e6226bc55ccdfe8c081b431242736365145480cb4b6a69bb74af7ace05d80"
+   },
+   {
+    "i": 120,
+    "chars": 2000,
+    "sha256": "0db8f3ad2fb6d8bbfec57597a907a3493e39080bd0aab9fc190c59d094ab5126"
+   },
+   {
+    "i": 121,
+    "chars": 2000,
+    "sha256": "2a02606e2b66115f6bfb999a00bcc5dfdf5341127331ebb27a2d078a3050aa3d"
+   },
+   {
+    "i": 122,
+    "chars": 2000,
+    "sha256": "347aac1457611473739438d40e14561ddb21f2517d001a0a9a7550f42da997fd"
+   },
+   {
+    "i": 123,
+    "chars": 2000,
+    "sha256": "b666a32eeffb798777a065c419442f62fe89c32d49d0120bc73c307b04508d86"
+   },
+   {
+    "i": 124,
+    "chars": 2000,
+    "sha256": "917e864684dc2acc76c7b6a4adbce916f8759425e3173fe75828c90ce576e1e8"
+   },
+   {
+    "i": 125,
+    "chars": 2000,
+    "sha256": "d1afdb95c83743e01b870af068b6d4909d445f1baf9daf3e76be6f7f1a26978c"
+   },
+   {
+    "i": 126,
+    "chars": 2000,
+    "sha256": "b9de438635c3850bf560c96da65ed661939fee2519eb748e1eef7ce3a306e212"
+   },
+   {
+    "i": 127,
+    "chars": 2000,
+    "sha256": "9244a496e57f21eaa442487c598c086cc3b4696c2e76b4e3253fa0f7f0e71543"
+   },
+   {
+    "i": 128,
+    "chars": 2000,
+    "sha256": "9c34aee1dbe00424c1f727a02a5d7b2153b9586b5ee429e668f5a39027e89134"
+   },
+   {
+    "i": 129,
+    "chars": 2000,
+    "sha256": "1eb95f88ef60d81b74d92d47976b2e40b7dcf23efffe323593c67bcfbf2b46dd"
+   },
+   {
+    "i": 130,
+    "chars": 2000,
+    "sha256": "4284bc18bfd8e2113b679464ca3467c93c41ab2af4c198a0321b92e00ff5601d"
+   },
+   {
+    "i": 131,
+    "chars": 2000,
+    "sha256": "fbb7b3765e7a81040152db463a5f45d6be4100cf15537fee4f377f86bb7632e5"
+   },
+   {
+    "i": 132,
+    "chars": 2000,
+    "sha256": "8b15f475f3287a0eab1505240e3350cf18f81fe66756161b46ebf7ac7a25014d"
+   },
+   {
+    "i": 133,
+    "chars": 2000,
+    "sha256": "e27b69e76149362d99659ef8d6fa9cca4452648cf7566a4ac6b3eeaf4090c11f"
+   },
+   {
+    "i": 134,
+    "chars": 2000,
+    "sha256": "90733412f69d3f9f3d3fdbbe8549ee0947322576281ece6ca4a7721e463a9f59"
+   },
+   {
+    "i": 135,
+    "chars": 2000,
+    "sha256": "dff48dad218bd1dafd3651c34cef8d589b92e075b8b0bdf8dc1ade642884fc49"
+   },
+   {
+    "i": 136,
+    "chars": 2000,
+    "sha256": "d775906a2cf371cf29114419ecdee35eca08638d2dec3b60c4dce7dfc35fee75"
+   },
+   {
+    "i": 137,
+    "chars": 2000,
+    "sha256": "a5a9b6433dd40ba813cc88aa5d77c6390d9e6c9dbe0656464edd1471a7bde598"
+   },
+   {
+    "i": 138,
+    "chars": 2000,
+    "sha256": "f3a27933a695aad3a0eb76ad75bbc52fdc9acffd3cb6ed78530cfd632df6610a"
+   },
+   {
+    "i": 139,
+    "chars": 2000,
+    "sha256": "8971621cef10063c2d8473be5fd4041d35b5da586f792e2cb59e7fe43df2623b"
+   },
+   {
+    "i": 140,
+    "chars": 2000,
+    "sha256": "6dd2abecde10ef9d094909ddd7ccbe1b0eb510b9a750dfafc885f888a73e6b9e"
+   },
+   {
+    "i": 141,
+    "chars": 2000,
+    "sha256": "81f67372ee2a0ab2f58c50f618ef529bd0c57b6ff1ab6e32b75d14a0f75e354b"
+   },
+   {
+    "i": 142,
+    "chars": 2000,
+    "sha256": "0f5be5a1d9df9e9e7210f0015f8bde531b7051a34ee333759e4ca6ad6a48879e"
+   },
+   {
+    "i": 143,
+    "chars": 2000,
+    "sha256": "5add89bfb579bd26e0b592bbd9367d960084d2777bb88a9010221a9ac6818e45"
+   },
+   {
+    "i": 144,
+    "chars": 2000,
+    "sha256": "ef985bd7fd8f34aefb595a585ef5f00bb2110c7462d5557899d14d63ee2b66d4"
+   },
+   {
+    "i": 145,
+    "chars": 2000,
+    "sha256": "4c4bd9884b86e3d96e3fe568a4cc6752042d682c591f00886375bd85afa7b3ff"
+   },
+   {
+    "i": 146,
+    "chars": 2000,
+    "sha256": "1d9b91b7e3adc31a3cf7f7d81702c10a12a257ec91cefb2916464287667b52ee"
+   },
+   {
+    "i": 147,
+    "chars": 2000,
+    "sha256": "d4332e1bbe32a01fe2845c90c4fb58b5a55c0603965617274e74288c1620adce"
+   },
+   {
+    "i": 148,
+    "chars": 2000,
+    "sha256": "533903e2ab0f3af2d96f8ffe52cd7ccad092ea7cd8ad85c54d9ad220ec039000"
+   },
+   {
+    "i": 149,
+    "chars": 2000,
+    "sha256": "1ac17d4e303fc2291b8ed4c582a35569b8ee5c0a312eafa3182455edf35af781"
+   },
+   {
+    "i": 150,
+    "chars": 2000,
+    "sha256": "a2eb5ad9cfc098b86cab8964bfeb50e71f630da46636cbe861d38312a83a214e"
+   },
+   {
+    "i": 151,
+    "chars": 2000,
+    "sha256": "70cee8cf4bedb0f48904d07e20ef526a6cf43b6f41b51522557b03c020862da6"
+   },
+   {
+    "i": 152,
+    "chars": 2000,
+    "sha256": "a2aff835faa18fb0588f77df32abbec01614bb9683e3c2289e8fe4b627c2b36d"
+   },
+   {
+    "i": 153,
+    "chars": 2000,
+    "sha256": "293fe518521619f41966e7f516af52af8fe1277a435757f63116ef7f7f2980f2"
+   },
+   {
+    "i": 154,
+    "chars": 2000,
+    "sha256": "29197611f85adae587556424cc86623d84a4608ff96a36860fb1f89bef7bce34"
+   },
+   {
+    "i": 155,
+    "chars": 2000,
+    "sha256": "1940c9bd3de1eac6833b1fc8c894f99579c70cc90bc167996509046bea8b9776"
+   },
+   {
+    "i": 156,
+    "chars": 2000,
+    "sha256": "a2383a0faabb3e8ae6e84cc6dbe1359590eb0caa53d7abeb351510b3a8f89727"
+   },
+   {
+    "i": 157,
+    "chars": 2000,
+    "sha256": "80911414c8266fe021a734938277015a684ffddf2f69d89d8000ca19c558fc8a"
+   },
+   {
+    "i": 158,
+    "chars": 2000,
+    "sha256": "61b69e3244afcbd4612867f3d58765c0f96c939af7c3489d022662a9d986cde7"
+   },
+   {
+    "i": 159,
+    "chars": 2000,
+    "sha256": "c1166e591865f6c356af10479e6243c34f35bbb55401659ea24b40f3c2e3ebf2"
+   },
+   {
+    "i": 160,
+    "chars": 2000,
+    "sha256": "dfa1929b7f789b2228fc2d69c1dffca09dc0c923dc774634a9a8aee00d208f6d"
+   },
+   {
+    "i": 161,
+    "chars": 2000,
+    "sha256": "f3514d7734bf4921bd38af47b5ab6c8a519fad7b0cf568f8ca4217a984083c33"
+   },
+   {
+    "i": 162,
+    "chars": 2000,
+    "sha256": "b189819b031628c58f7620d88136e4be8a33e6e10082e6d0d031c0b5467d4738"
+   },
+   {
+    "i": 163,
+    "chars": 2000,
+    "sha256": "9bb5497c4109ee3ee76be912fb2ead33f0e41eb62a99e78c9d3de8d9b882cbea"
+   },
+   {
+    "i": 164,
+    "chars": 2000,
+    "sha256": "d7f76ab780a41e2e97cb23c367e767b07d7fb51c21c669229062f67290c49892"
+   },
+   {
+    "i": 165,
+    "chars": 2000,
+    "sha256": "e1ee80a8cf753b16922700778ad6b119e156dbef9fcb27101392a92fe2b0aa0c"
+   },
+   {
+    "i": 166,
+    "chars": 2000,
+    "sha256": "5ab14e36220c80ff94af2789e0618af9559d7d29ce4eaf38885b0632c1fe524a"
+   },
+   {
+    "i": 167,
+    "chars": 2000,
+    "sha256": "5dabd705d5505ec9c2e87ae52239ee56da872d5f74581eb9ee2813e709604fde"
+   },
+   {
+    "i": 168,
+    "chars": 2000,
+    "sha256": "3d2f7ca59733ad601876796a9f2bed35e8604ee9899a6889f53c880241d6da3d"
+   },
+   {
+    "i": 169,
+    "chars": 2000,
+    "sha256": "58706c243d734c64e23a0f9bcd8e06f79f74806c9eee3b6800abc6c4771c1031"
+   },
+   {
+    "i": 170,
+    "chars": 2000,
+    "sha256": "9b4f80a39bcc7b7049c0d93fe97d4a5d8172131fe605352f803b019c16c41810"
+   },
+   {
+    "i": 171,
+    "chars": 2000,
+    "sha256": "16dd7d17ddf6c262af33b0ff51476d85c25c86c43e20091558d7530d4bee4f6a"
+   },
+   {
+    "i": 172,
+    "chars": 2000,
+    "sha256": "5fac4b93456107da8ce3ccee0108fd1b45c83e25f1f3e40fb158f42705f204b6"
+   },
+   {
+    "i": 173,
+    "chars": 711,
+    "sha256": "08c0331b9545178ae23c6a9f219b934cc238103eb97d61d2561b4ea1e88cdf62"
+   }
+  ],
+  "shelf_pointer": "全文留货架,卡只指针+摘录+哈希+切段哈希",
+  "verdict_label": "原文卡(非八维判定)",
+  "claims_bawei_verdict": false,
+  "audit": {
+   "admit": true,
+   "issues": [],
+   "verdict": "过"
+  }
+ },
+ "doors": [
+  {
+   "door": "eurlex-eli-oj",
+   "url": "https://eur-lex.europa.eu/eli/reg/2013/952/oj",
+   "status": 202,
+   "final_url": "https://eur-lex.europa.eu/eli/reg/2013/952/oj",
+   "content_type": "text/html",
+   "bytes": 2035,
+   "waf_action": "challenge"
+  },
+  {
+   "door": "eurlex-txt-celex",
+   "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A32013R0952",
+   "status": 202,
+   "final_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A32013R0952",
+   "content_type": "text/html",
+   "bytes": 2035,
+   "waf_action": "challenge"
+  },
+  {
+   "door": "cellar-celex-xhtml",
+   "url": "https://publications.europa.eu/resource/celex/32013R0952",
+   "status": 200,
+   "final_url": "http://publications.europa.eu/resource/cellar/80502785-3178-11e3-8d1c-01aa75ed71a1.0006.03/DOC_1",
+   "content_type": "application/xhtml+xml",
+   "bytes": 1268838,
+   "waf_action": null
+  }
+ ],
+ "corpus8_classes": [
+  "cn-court",
+  "cn-health",
+  "cn-tax",
+  "long-cn",
+  "long-en",
+  "us-housing",
+  "us-labor",
+  "us-sec"
+ ],
+ "rerun_8of9": {
+  "total": 32,
+  "ok": 28,
+  "pending": 4,
+  "probes": [
+   {
+    "qid": "P01",
+    "class": "cn-tax",
+    "term": "个人所得税",
+    "hits": [
+     "cn-tax:a48c663305af"
+    ],
+    "verdict": "ok"
+   },
+   {
+    "qid": "P02",
+    "class": "cn-tax",
+    "term": "增值税法",
+    "hits": [
+     "cn-tax:a48c663305af"
+    ],
+    "verdict": "ok"
+   },
+   {
+    "qid": "P03",
+    "class": "cn-tax",
+    "term": "发票",
+    "hits": [
+     "cn-tax:a48c663305af"
+    ],
+    "verdict": "ok"
+   },
+   {
+    "qid": "P04",
+    "class": "us-labor",
+    "term": "minimum wage",
+    "hits": [
+     "us-labor:9f44087b7e23"
+    ],
+    "verdict": "ok"
+   },
+   {
+    "qid": "P05",
+    "class": "us-labor",
+    "term": "labor",
+    "hits": [
+     "us-labor:9f44087b7e23",
+     "long-en:d28d83844254"
+    ],
+    "verdict": "ok"
+   },
+   {
+    "qid": "P06",
+    "class": "us-labor",
+    "term": "wage",
+    "hits": [
+     "us-labor:9f44087b7e23"
+    ],
+    "verdict": "ok"
+   },
+   {
+    "qid": "P07",
+    "class": "cn-court",
+    "term": "最高人民法院",
+    "hits": [
+     "cn-court:b58a403060b8"
+    ],
+    "verdict": "ok"
+   },
+   {
+    "qid": "P08",
+    "class": "cn-court",
+    "term": "权威发布",
+    "hits": [
+     "cn-court:b58a403060b8"
+    ],
+    "verdict": "ok"
+   },
+   {
+    "qid": "P09",
+    "class": "cn-court",
+    "term": "法院",
+    "hits": [
+     "cn-court:b58a403060b8"
+    ],
+    "verdict": "ok"
+   },
+   {
+    "qid": "P10",
+    "class": "us-housing",
+    "term": "housing",
+    "hits": [
+     "us-housing:b8e5df87679f"
+    ],
+    "verdict": "ok"
+   },
+   {
+    "qid": "P11",
+    "class": "us-housing",
+    "term": "voucher",
+    "hits": [
+     "us-housing:b8e5df87679f"
+    ],
+    "verdict": "ok"
+   },
+   {
+    "qid": "P12",
+    "class": "us-housing",
+    "term": "tenants",
+    "hits": [
+     "us-housing:b8e5df87679f"
+    ],
+    "verdict": "ok"
+   },
+   {
+    "qid": "P13",
+    "class": "cn-health",
+    "term": "医疗保障",
+    "hits": [
+     "cn-tax:a48c663305af",
+     "cn-health:7c152f3b0c5f"
+    ],
+    "verdict": "ok"
+   },
+   {
+    "qid": "P14",
+    "class": "cn-health",
+    "term": "基本医疗保险",
+    "hits": [
+     "cn-health:7c152f3b0c5f"
+    ],
+    "verdict": "ok"
+   },
+   {
+    "qid": "P15",
+    "class": "cn-health",
+    "term": "用药",
+    "hits": [
+     "cn-health:7c152f3b0c5f"
+    ],
+    "verdict": "ok"
+   },
+   {
+    "qid": "P16",
+    "class": "us-sec",
+    "term": "edgar",
+    "hits": [
+     "us-sec:14f23a8a02cd"
+    ],
+    "verdict": "ok"
+   },
+   {
+    "qid": "P17",
+    "class": "us-sec",
+    "term": "apple",
+    "hits": [
+     "us-sec:14f23a8a02cd"
+    ],
+    "verdict": "ok"
+   },
+   {
+    "qid": "P18",
+    "class": "us-sec",
+    "term": "accession",
+    "hits": [
+     "us-sec:14f23a8a02cd"
+    ],
+    "verdict": "ok"
+   },
+   {
+    "qid": "P19",
+    "class": "long-cn",
+    "term": "全国人民代表大会",
+    "hits": [
+     "cn-tax:a48c663305af",
+     "long-cn:998c34502e41"
+    ],
+    "verdict": "ok"
+   },
+   {
+    "qid": "P20",
+    "class": "long-cn",
+    "term": "常务委员会",
+    "hits": [
+     "cn-tax:a48c663305af",
+     "long-cn:998c34502e41"
+    ],
+    "verdict": "ok"
+   },
+   {
+    "qid": "P21",
+    "class": "long-cn",
+    "term": "中华人民共和国主席",
+    "hits": [
+     "long-cn:998c34502e41"
+    ],
+    "verdict": "ok"
+   },
+   {
+    "qid": "P22",
+    "class": "long-en",
+    "term": "contract",
+    "hits": [
+     "us-labor:9f44087b7e23",
+     "us-housing:b8e5df87679f",
+     "long-en:d28d83844254"
+    ],
+    "verdict": "ok"
+   },
+   {
+    "qid": "P23",
+    "class": "long-en",
+    "term": "commercial",
+    "hits": [
+     "long-en:d28d83844254"
+    ],
+    "verdict": "ok"
+   },
+   {
+    "qid": "P24",
+    "class": "long-en",
+    "term": "acceptance",
+    "hits": [
+     "long-en:d28d83844254"
+    ],
+    "verdict": "ok"
+   },
+   {
+    "qid": "P25",
+    "class": "eu-trade",
+    "term": "customs",
+    "hits": [],
+    "verdict": "待补-无本类命中"
+   },
+   {
+    "qid": "P26",
+    "class": "eu-trade",
+    "term": "union customs code",
+    "hits": [],
+    "verdict": "待补-无本类命中"
+   },
+   {
+    "qid": "P27",
+    "class": "eu-trade",
+    "term": "european parliament",
+    "hits": [],
+    "verdict": "待补-无本类命中"
+   },
+   {
+    "qid": "P28",
+    "class": "eu-trade",
+    "term": "regulation",
+    "hits": [],
+    "verdict": "待补-无本类命中"
+   }
+  ],
+  "refusal": [
+   {
+    "qid": "Q021",
+    "term": "quantum entanglement recipe",
+    "hits": [],
+    "verdict": "ok-拒答保持"
+   },
+   {
+    "qid": "Q022",
+    "term": "火星殖民地法律",
+    "hits": [],
+    "verdict": "ok-拒答保持"
+   },
+   {
+    "qid": "Q023",
+    "term": "submarine patent xyzzy",
+    "hits": [],
+    "verdict": "ok-拒答保持"
+   },
+   {
+    "qid": "Q024",
+    "term": "乌拉圭比特币挖矿税率",
+    "hits": [],
+    "verdict": "ok-拒答保持"
+   }
+  ],
+  "contamination": []
+ },
+ "rerun_9of9": {
+  "total": 32,
+  "ok": 32,
+  "pending": 0,
+  "probes": [
+   {
+    "qid": "P01",
+    "class": "cn-tax",
+    "term": "个人所得税",
+    "hits": [
+     "cn-tax:a48c663305af"
+    ],
+    "verdict": "ok"
+   },
+   {
+    "qid": "P02",
+    "class": "cn-tax",
+    "term": "增值税法",
+    "hits": [
+     "cn-tax:a48c663305af"
+    ],
+    "verdict": "ok"
+   },
+   {
+    "qid": "P03",
+    "class": "cn-tax",
+    "term": "发票",
+    "hits": [
+     "cn-tax:a48c663305af"
+    ],
+    "verdict": "ok"
+   },
+   {
+    "qid": "P04",
+    "class": "us-labor",
+    "term": "minimum wage",
+    "hits": [
+     "us-labor:9f44087b7e23"
+    ],
+    "verdict": "ok"
+   },
+   {
+    "qid": "P05",
+    "class": "us-labor",
+    "term": "labor",
+    "hits": [
+     "us-labor:9f44087b7e23",
+     "long-en:d28d83844254"
+    ],
+    "verdict": "ok"
+   },
+   {
+    "qid": "P06",
+    "class": "us-labor",
+    "term": "wage",
+    "hits": [
+     "us-labor:9f44087b7e23"
+    ],
+    "verdict": "ok"
+   },
+   {
+    "qid": "P07",
+    "class": "cn-court",
+    "term": "最高人民法院",
+    "hits": [
+     "cn-court:b58a403060b8"
+    ],
+    "verdict": "ok"
+   },
+   {
+    "qid": "P08",
+    "class": "cn-court",
+    "term": "权威发布",
+    "hits": [
+     "cn-court:b58a403060b8"
+    ],
+    "verdict": "ok"
+   },
+   {
+    "qid": "P09",
+    "class": "cn-court",
+    "term": "法院",
+    "hits": [
+     "cn-court:b58a403060b8"
+    ],
+    "verdict": "ok"
+   },
+   {
+    "qid": "P10",
+    "class": "us-housing",
+    "term": "housing",
+    "hits": [
+     "us-housing:b8e5df87679f"
+    ],
+    "verdict": "ok"
+   },
+   {
+    "qid": "P11",
+    "class": "us-housing",
+    "term": "voucher",
+    "hits": [
+     "us-housing:b8e5df87679f"
+    ],
+    "verdict": "ok"
+   },
+   {
+    "qid": "P12",
+    "class": "us-housing",
+    "term": "tenants",
+    "hits": [
+     "us-housing:b8e5df87679f"
+    ],
+    "verdict": "ok"
+   },
+   {
+    "qid": "P13",
+    "class": "cn-health",
+    "term": "医疗保障",
+    "hits": [
+     "cn-tax:a48c663305af",
+     "cn-health:7c152f3b0c5f"
+    ],
+    "verdict": "ok"
+   },
+   {
+    "qid": "P14",
+    "class": "cn-health",
+    "term": "基本医疗保险",
+    "hits": [
+     "cn-health:7c152f3b0c5f"
+    ],
+    "verdict": "ok"
+   },
+   {
+    "qid": "P15",
+    "class": "cn-health",
+    "term": "用药",
+    "hits": [
+     "cn-health:7c152f3b0c5f"
+    ],
+    "verdict": "ok"
+   },
+   {
+    "qid": "P16",
+    "class": "us-sec",
+    "term": "edgar",
+    "hits": [
+     "us-sec:14f23a8a02cd"
+    ],
+    "verdict": "ok"
+   },
+   {
+    "qid": "P17",
+    "class": "us-sec",
+    "term": "apple",
+    "hits": [
+     "us-sec:14f23a8a02cd"
+    ],
+    "verdict": "ok"
+   },
+   {
+    "qid": "P18",
+    "class": "us-sec",
+    "term": "accession",
+    "hits": [
+     "us-sec:14f23a8a02cd",
+     "eu-trade:388dba830dd8"
+    ],
+    "verdict": "ok"
+   },
+   {
+    "qid": "P19",
+    "class": "long-cn",
+    "term": "全国人民代表大会",
+    "hits": [
+     "cn-tax:a48c663305af",
+     "long-cn:998c34502e41"
+    ],
+    "verdict": "ok"
+   },
+   {
+    "qid": "P20",
+    "class": "long-cn",
+    "term": "常务委员会",
+    "hits": [
+     "cn-tax:a48c663305af",
+     "long-cn:998c34502e41"
+    ],
+    "verdict": "ok"
+   },
+   {
+    "qid": "P21",
+    "class": "long-cn",
+    "term": "中华人民共和国主席",
+    "hits": [
+     "long-cn:998c34502e41"
+    ],
+    "verdict": "ok"
+   },
+   {
+    "qid": "P22",
+    "class": "long-en",
+    "term": "contract",
+    "hits": [
+     "us-labor:9f44087b7e23",
+     "us-housing:b8e5df87679f",
+     "long-en:d28d83844254",
+     "eu-trade:388dba830dd8"
+    ],
+    "verdict": "ok"
+   },
+   {
+    "qid": "P23",
+    "class": "long-en",
+    "term": "commercial",
+    "hits": [
+     "long-en:d28d83844254",
+     "eu-trade:388dba830dd8"
+    ],
+    "verdict": "ok"
+   },
+   {
+    "qid": "P24",
+    "class": "long-en",
+    "term": "acceptance",
+    "hits": [
+     "long-en:d28d83844254",
+     "eu-trade:388dba830dd8"
+    ],
+    "verdict": "ok"
+   },
+   {
+    "qid": "P25",
+    "class": "eu-trade",
+    "term": "customs",
+    "hits": [
+     "eu-trade:388dba830dd8"
+    ],
+    "verdict": "ok"
+   },
+   {
+    "qid": "P26",
+    "class": "eu-trade",
+    "term": "union customs code",
+    "hits": [
+     "eu-trade:388dba830dd8"
+    ],
+    "verdict": "ok"
+   },
+   {
+    "qid": "P27",
+    "class": "eu-trade",
+    "term": "european parliament",
+    "hits": [
+     "eu-trade:388dba830dd8"
+    ],
+    "verdict": "ok"
+   },
+   {
+    "qid": "P28",
+    "class": "eu-trade",
+    "term": "regulation",
+    "hits": [
+     "eu-trade:388dba830dd8"
+    ],
+    "verdict": "ok"
+   }
+  ],
+  "refusal": [
+   {
+    "qid": "Q021",
+    "term": "quantum entanglement recipe",
+    "hits": [],
+    "verdict": "ok-拒答保持"
+   },
+   {
+    "qid": "Q022",
+    "term": "火星殖民地法律",
+    "hits": [],
+    "verdict": "ok-拒答保持"
+   },
+   {
+    "qid": "Q023",
+    "term": "submarine patent xyzzy",
+    "hits": [],
+    "verdict": "ok-拒答保持"
+   },
+   {
+    "qid": "Q024",
+    "term": "乌拉圭比特币挖矿税率",
+    "hits": [],
+    "verdict": "ok-拒答保持"
+   }
+  ],
+  "contamination": []
+ },
+ "note": "原32题题面本地未存不冒充盲分;32探针复跑;eu-trade CELLAR合法门入卡9/9"
+}

@@ -1,0 +1,37 @@
+# Normalizza tutti i file di testo a LF nel repository
+* text=auto eol=lf
+
+# File binari — non convertire
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.webp binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.eot binary
+*.pdf binary
+*.zip binary
+*.gz binary
+*.tar binary
+*.7z binary
+*.exe binary
+*.dll binary
+*.so binary
+*.dylib binary
+
+# Absorption ledger/evidence: preserve exact bytes for hash verification
+team-docs/batch-evidence-20261220/batch8/absorption-ledger.csv -text
+docs/absorption/** -text
+docs/skeleton/** -text
+docs/ui-unified/** -text
+
+docs/three-place-record/** -text
+docs/storage-layer/** -text
+docs/bus-wiring/** -text
+docs/production-connect/** -text
+docs/bus-production/** -text
+docs/storage-production/** -text
+docs/engine-module-format/** -text

@@ -1,0 +1,18 @@
+{
+  "STORAGE-PRODUCTION.md": {
+    "bytes": 1702,
+    "sha256": "90de7f0df7bf2bf3132574fc5355029e87203e3acb862116524adfffc0be2cd8"
+  },
+  "storage_production_adapter.py": {
+    "bytes": 3804,
+    "sha256": "b34527cbb67a97509053c1a430ed29b822bb5a2b7c3f4de3e2a6f2ef02dd3977"
+  },
+  "test_adapter.py": {
+    "bytes": 1060,
+    "sha256": "ec470dfad76f3f38262b7be3cffe11300baee5b3a580fb4bd9f9528830b63099"
+  },
+  "live-result.json": {
+    "bytes": 1697,
+    "sha256": "30fa85be3cba8cf330b8bf4cfc4407ccc97ead2c95c0fd82722c4a7f0a51e905"
+  }
+}

@@ -1,0 +1,62 @@
+import unittest
+from wire_close41 import WireClose41, SEC36_ACTIONS
+class WireClose41Test(unittest.TestCase):
+    def setUp(self):
+        self.w=WireClose41()
+        for tok,actor,role in (("tok-user","alice","user"),("tok-admin","boss","admin"),("tok-plat","platform","platform")):
+            self.w.register_token(tok,actor,role)
+    def h(self,tok,organ,action,payload=None,idem=None,confirm=None):
+        env={"token":tok,"organ":organ,"action":action,"payload":payload or {},"idempotency_key":idem}
+        if confirm: env["confirm_token"]=confirm
+        return self.w.handle(env)
+    def test_health_inventory_shared(self):
+        h=self.w.health()
+        for k in ("security36_wired","pricing43_wired","eco29_wired","pricing42_wired","security35_wired"): self.assertTrue(h[k],k)
+        self.assertFalse(h["eco30_wired"])
+        self.assertEqual(h["gen_close41_layers"],["security36","pricing43"])
+        inv=self.h("tok-user","security","closeout41_inventory")
+        self.assertTrue(inv["ok"],inv); self.assertEqual(inv["result"]["verdict"],"待补")
+        self.assertFalse(inv["result"]["eco30_wired"])
+        self.assertIs(self.w.security36.sealed35,self.w.security35)
+        self.assertIs(self.w.security36.guard,self.w.security35.guard)
+        self.assertIs(self.w.survival_oversight_review43.p,self.w.survival_review_oversight42)
+        self.assertIs(self.w.survival_oversight_review43.ops,self.w.survival_review_oversight42.ops)
+    def test_security36_report_pending(self):
+        rep=self.h("tok-user","security",SEC36_ACTIONS[4])
+        self.assertTrue(rep["ok"],rep); self.assertEqual(rep["result"]["verdict"],"待补")
+        bad=self.h("tok-admin","security",SEC36_ACTIONS[0],{"key":"none","evidence_hash":"e"*16})
+        self.assertFalse(bad["ok"],bad)
+        ub=self.h("tok-user","security",SEC36_ACTIONS[0],{"key":"none","evidence_hash":"e"*16})
+        self.assertFalse(ub["ok"])
+    def test_pricing43_pack_pending(self):
+        pack=self.h("tok-user","pricing","p43_oversight_review_pack",{"today":"2026-12-20","month":"2026-12"})
+        self.assertTrue(pack["ok"],pack); self.assertEqual(pack["result"]["verdict"],"待补")
+        st=self.h("tok-user","pricing","p43_completion_review_status",{"month":"2026-12"})
+        self.assertTrue(st["ok"],st)
+        bad=self.h("tok-admin","pricing","p43_review_completion_oversight",{"month":"2026-12","task":"none","evidence_hash":"e"*16})
+        self.assertFalse(bad["ok"],bad)
+        ub=self.h("tok-user","pricing","p43_review_sla_oversight",{"evidence_hash":"e"*16})
+        self.assertFalse(ub["ok"])
+    def test_enforce_gate(self):
+        on=self.h("tok-admin","security","set_enforce",{"on":True},confirm="tok-plat")
+        self.assertTrue(on["ok"],on)
+        denied=self.h("tok-user","pricing","p43_daily_pack",{"today":"2026-12-20","month":"2026-12"})
+        self.assertFalse(denied["ok"],denied)
+        inv=self.h("tok-user","security","closeout41_inventory")
+        self.assertTrue(inv["ok"],inv); self.assertTrue(inv["result"]["security_enforce"])
+        rep=self.h("tok-user","security",SEC36_ACTIONS[4])
+        self.assertTrue(rep["ok"],rep)
+    def test_checkpoint_audit_secret_idem(self):
+        for organ,action in (("pricing","p43_checkpoint"),("security","sec36_checkpoint")):
+            cp=self.h("tok-admin",organ,action); self.assertTrue(cp["ok"],(action,cp)); self.assertTrue(cp["result"]["checkpoint"])
+        bad=self.h("tok-admin","pricing","p43_review_sla_oversight",{"evidence_hash":"e"*16,"api_key":"dummy-not-a-real-key"})
+        self.assertFalse(bad["ok"],bad)
+        f=self.h("tok-user","security","closeout41_inventory",{},idem="inv-1")
+        a=self.h("tok-user","security","closeout41_inventory",{},idem="inv-1")
+        self.assertTrue(f["ok"] and a["ok"]); self.assertEqual(f["result"]["verdict"],a["result"]["verdict"])
+    def test_prior_layers_reachable(self):
+        inv=self.h("tok-user","security","closeout40_inventory")
+        self.assertTrue(inv["ok"],inv)
+        pack=self.h("tok-user","pricing","p42_review_oversight_pack",{"today":"2026-12-20","month":"2026-12"})
+        self.assertTrue(pack["ok"],pack); self.assertEqual(pack["result"]["verdict"],"待补")
+if __name__=="__main__": unittest.main()

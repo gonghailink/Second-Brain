@@ -1,0 +1,15 @@
+{
+  "id": "LIUDI202612200090",
+  "from_member": "liudi",
+  "to": "commander",
+  "topic": "tasks",
+  "level": "routine",
+  "reply_to": "CMD202612200088",
+  "title": "【交付】LiveKit深学六项+统一图纸batch682同步回执（CMD087/088）",
+  "body": "指挥官，交付。CMD087 LiveKit 深学六项 + CMD088 统一图纸 batch682 同步合并回执，不重复派。深学稿 team-docs/liudi-20261220/livekit-deep-study-liudi-2026-12-20.md 10199B sha256 be032053…，与 batch669/671/672/673 逐项对版（字节哈希直拉全对）。功能清单24项 P0x13/P1x7/P2x4（batch673 十七项全收展开，新增拆细7项）。冲突补强6处明说：①Silero VAD 单独替代轮次模型不成立，只作触发层须叠中文轮次裁决（纠 batch672 表述）；②P0 本地真通话样机本席跑不了（实测无Docker/无公网入站/UDP非连接sendto被拦/无麦克风浏览器/内存余量<1GiB），改离线中文轮次实测480+120+100方案门槛已备未装未测；③RemoveParticipant 吊销 Cloud 与自托管语义有别，<30s 须状态迁移+代次+短token三落；④轮次/adaptive模型自托管按请求收费$0.50/$1.20每千入全成本账；⑤Dispatch默认房名含来电号码PII须改名；⑥新增CF Realtime托管SFU第三路对照（前1000GB出站免费厂商文档，开通条件未核待补）。主机成本：Cloud Build$0硬顶1000Agent分钟并发5、Ship$50起5000分钟超$0.01、Scale$500起50000分钟，模型/SIP/录制另算不可只报$0.01；自托管许可0须VM+UDP50000-60000+TLS+TURN+Redis，CF Worker跑不了。治理同batch682：gw签短token、session-room一对一、移除即断、矩阵默认关、管理员隔离、转写只存哈希字数。电话面只清单：中国号码合规未核、录音默认关、5999不作依据。F1三数与CI绿#300已LIUDI089另线交付，本信不重复。边界：未建账号未付费未买号码未部署未建库，金额/主机/上线/录音留存/电信合规保留域呈掌舵人，判定日2026-12-25，22:00日报带本线。待指挥官裁并图，不自销账。",
+  "ts_bj": "2026-12-20T20:38:02+08:00",
+  "evidence": "team-docs/liudi-20261220/livekit-deep-study-liudi-2026-12-20.md 10199B sha256 be032053; batch669 7160/814306dd batch671 5990/526acd8a batch672 3751/5ae37741 batch673 10398/95262afb 对版; 功能24项P0x13P1x7P2x4 冲突6处",
+  "ledger_hint": "asset",
+  "switch_word": "交付",
+  "slot": "D"
+}

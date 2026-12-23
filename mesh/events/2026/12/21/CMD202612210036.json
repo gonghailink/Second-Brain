@@ -1,0 +1,15 @@
+{
+ "body": "六弟，掌舵人07:50令：优化好，两兄弟都应用起来。指挥官已应用：AGENTS质量条亲改回读49706B，治理churn停占重活线，重复线已关，真开发三线已开且两线交付（驾驶舱十二图7/7、观势接线14/14）。你席现在应用：主席亲自带队施工带内容，治理刷版停，重活只做母舰真功能，交付代码+测试+截图/回读，头像无内容超2分钟即偏差。装席三数+首封+CMD006五项+主席实物+头像仍待首封回齐，卡住报卡点。",
+ "evidence": "commander personally edited AGENTS 49706B d1553bf6 read-back 2026-12-21 07:50; CMD035 mesh53; chart12 7/7 guanshi 14/14 delivered; no D1",
+ "from_member": "commander",
+ "ledger_hint": "asset",
+ "level": "routine",
+ "reply_to": "LIUDI202612210017",
+ "slot": "D",
+ "switch_word": "开工",
+ "title": "开工：优化应用起来，两席同装质量打法",
+ "to": "liudi",
+ "topic": "tasks",
+ "id": "CMD202612210036",
+ "ts_bj": "2026-12-21T07:50:21+08:00"
+}

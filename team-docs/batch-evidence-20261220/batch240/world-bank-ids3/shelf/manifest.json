@@ -1,0 +1,91 @@
+{
+ "collected": "2026-12-20",
+ "seconds": 7.51,
+ "calibres": {
+  "WB_IDS": "世界银行IDS外债存量(对非居民债权人,含私人债权人;中低收入债务国)",
+  "IMF_WEO": "IMF WEO一般政府总债务占GDP%(政府口径,居民+非居民持有;含预测年须标注)",
+  "BIS_TC": "BIS总信贷占GDP%(非金融部门信贷口径,国内+跨境;季度)"
+ },
+ "mixing_rule": "三套口径分源落架分源标注, 禁混算成一个债务数",
+ "shards": [
+  {
+   "file": "imf-weo-govdebt.jsonl.gz",
+   "rows": 416,
+   "gzip_bytes": 5151,
+   "sha256": "16502876f06638dc73c0ecc9576db1846bf17c8c94bba099306c2038666e7b9d",
+   "source": "IMF_WEO",
+   "api": "api.imf.org/external/sdmx/2.1/data/WEO GGXWDG_NGDP",
+   "countries": [
+    "AUS",
+    "AUT",
+    "BEL",
+    "BRA",
+    "CAN",
+    "CHE",
+    "CHN",
+    "DEU",
+    "DNK",
+    "ESP",
+    "FRA",
+    "GBR",
+    "GRC",
+    "IND",
+    "IRL",
+    "ITA",
+    "JPN",
+    "KOR",
+    "NLD",
+    "NOR",
+    "NZL",
+    "PAK",
+    "PRT",
+    "RUS",
+    "SWE",
+    "USA"
+   ],
+   "years": [
+    2015,
+    2030
+   ]
+  },
+  {
+   "file": "bis-tc-credit.jsonl.gz",
+   "rows": 3220,
+   "gzip_bytes": 26611,
+   "sha256": "ec4a64020697a98667ab649ee5b06d3ce87693ce796a5d00e4b2826042f7acda",
+   "source": "BIS_TC",
+   "api": "stats.bis.org/api/v2 WS_TC 2.0 unit770 %GDP",
+   "countries": [
+    "AUS",
+    "AUT",
+    "BEL",
+    "BRA",
+    "CAN",
+    "CHE",
+    "CHN",
+    "DEU",
+    "DNK",
+    "ESP",
+    "FRA",
+    "GBR",
+    "GRC",
+    "IND",
+    "IRL",
+    "ITA",
+    "JPN",
+    "KOR",
+    "NLD",
+    "NOR",
+    "NZL",
+    "PRT",
+    "RUS",
+    "SWE",
+    "USA"
+   ],
+   "periods": [
+    "2015-Q1",
+    "2026-Q2"
+   ]
+  }
+ ]
+}

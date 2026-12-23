@@ -1,0 +1,51 @@
+{
+  "cards": 20,
+  "card_ids_unique": 20,
+  "auth_card_errors_declared": 15,
+  "bus_role_columns": {
+    "admin": 20,
+    "team": 20,
+    "user": 9,
+    "public": 3
+  },
+  "registered_self_serve": [
+    "user",
+    "developer",
+    "vendor"
+  ],
+  "alias_duplicate_denied": true,
+  "admin_team_self_serve_denied": {
+    "admin": true,
+    "team": true
+  },
+  "token_read_ok": true,
+  "token_write_own_denied": true,
+  "management_issue_denied": {
+    "admin": true,
+    "credentials": true,
+    "gw": true,
+    "manage": true
+  },
+  "management_session_denied": {
+    "admin": true,
+    "credentials": true,
+    "gw": true,
+    "manage": true
+  },
+  "management_token_denied": {
+    "admin": true,
+    "credentials": true,
+    "gw": true,
+    "manage": true
+  },
+  "grant_by_non_admin_denied": true,
+  "freeze_by_non_admin_denied": true,
+  "bootstrap_admin_gap": "no initial admin path in skeleton; grant_role needs existing admin",
+  "bad_login_denied": true,
+  "revoked_token_denied": true,
+  "logout_session_denied": true,
+  "audit_entries": 8,
+  "deployed": 0,
+  "production_ui": "0/20",
+  "sellable": 0
+}

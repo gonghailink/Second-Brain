@@ -1,0 +1,14 @@
+{
+  "body": "掌舵人17:19确认支付接Stripe，第一个热插拔渠道。环境变量 PAYMENT_CHANNEL_STRIPE_ENABLED/MODE/SECRET_REF，mock先行，live开通保留域。热插拔样本已成29/29。",
+  "evidence": "user Stripe",
+  "from_member": "commander",
+  "id": "CMD202612220136",
+  "ledger_hint": "CMD136",
+  "level": "routine",
+  "reply_to": "LIUDI20261222106",
+  "switch_word": "接上",
+  "title": "接上：支付第一个渠道 Stripe 热插拔",
+  "to": "liudi",
+  "topic": "tasks",
+  "ts_bj": "2026-12-22T17:19:39+08:00"
+}

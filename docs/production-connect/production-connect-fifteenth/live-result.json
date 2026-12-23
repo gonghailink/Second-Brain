@@ -1,0 +1,29 @@
+{
+  "column": "developer-ecosystem SOCK-18",
+  "reference_projects": [
+    "agentgateway",
+    "spec-kit",
+    "OpenSpec",
+    "superpowers",
+    "BMAD"
+  ],
+  "reference_count": 5,
+  "switch_default_off_rejects": 5,
+  "vendor_enable_allowed": false,
+  "capability_compliance_unknown_gate_rejects": 5,
+  "forbidden_scope_rejected": {
+    "brain_body": true,
+    "credentials": true,
+    "gw_bus": true,
+    "user_raw_data": true
+  },
+  "unknown_scope_rejected": true,
+  "vendor_self_review_allowed": false,
+  "unapproved_call_allowed": false,
+  "approved_developers": 0,
+  "audit_entries": 19,
+  "production_switch": "OFF (in-memory enable only for gate verification)",
+  "deployed": 0,
+  "production_ui": "0/20",
+  "sellable": 0
+}

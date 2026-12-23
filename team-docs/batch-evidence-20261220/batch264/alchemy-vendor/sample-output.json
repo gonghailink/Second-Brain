@@ -1,0 +1,330 @@
+{
+ "screen_kim": {
+  "data": {
+   "query": "KIM",
+   "signal": "dual-list",
+   "hits": {
+    "ofac-sdn": [
+     {
+      "name": "KIM, Tong-Myo'ng",
+      "program": "NPWMD",
+      "type": "individual",
+      "match": "token-subset"
+     },
+     {
+      "name": "KIM, Yong Chol",
+      "program": "DPRK",
+      "type": "individual",
+      "match": "token-subset"
+     },
+     {
+      "name": "KIM, Kwang-Il",
+      "program": "NPWMD",
+      "type": "individual",
+      "match": "token-subset"
+     },
+     {
+      "name": "KIM, Lidia",
+      "program": "SDGT] [IFSR",
+      "type": "individual",
+      "match": "token-subset"
+     },
+     {
+      "name": "KIM, Chol Sam",
+      "program": "NPWMD",
+      "type": "individual",
+      "match": "token-subset"
+     },
+     {
+      "name": "KIM, Yong Chol",
+      "program": "DPRK2",
+      "type": "individual",
+      "match": "token-subset"
+     },
+     {
+      "name": "KIM, Kwang Chun",
+      "program": "DPRK2",
+      "type": "individual",
+      "match": "token-subset"
+     },
+     {
+      "name": "KIM, Kwang Yon",
+      "program": "DPRK2",
+      "type": "individual",
+      "match": "token-subset"
+     },
+     {
+      "name": "KIM, Sok Chol",
+      "program": "DPRK2",
+      "type": "individual",
+      "match": "token-subset"
+     },
+     {
+      "name": "KIM, Kyu",
+      "program": "DPRK2",
+      "type": "individual",
+      "match": "token-subset"
+     },
+     {
+      "name": "KIM, Kyong Nam",
+      "program": "NPWMD",
+      "type": "individual",
+      "match": "token-subset"
+     },
+     {
+      "name": "KIM, Jung Jong",
+      "program": "NPWMD",
+      "type": "individual",
+      "match": "token-subset"
+     },
+     {
+      "name": "KIM, Kwang Hyok",
+      "program": "DPRK2",
+      "type": "individual",
+      "match": "token-subset"
+     },
+     {
+      "name": "KIM, Song Chol",
+      "program": "NPWMD",
+      "type": "individual",
+      "match": "token-subset"
+     },
+     {
+      "name": "KIM, Kyong Ok",
+      "program": "DPRK2",
+      "type": "individual",
+      "match": "token-subset"
+     },
+     {
+      "name": "KIM, Ki Nam",
+      "program": "DPRK2",
+      "type": "individual",
+      "match": "token-subset"
+     },
+     {
+      "name": "KIM, Jong Un",
+      "program": "DPRK3",
+      "type": "individual",
+      "match": "token-subset"
+     },
+     {
+      "name": "KIM, Chol Nam",
+      "program": "NPWMD",
+      "type": "individual",
+      "match": "token-subset"
+     },
+     {
+      "name": "KIM, Se Gon",
+      "program": "NPWMD",
+      "type": "individual",
+      "match": "token-subset"
+     },
+     {
+      "name": "KIM, Il-Nam",
+      "program": "DPRK2",
+      "type": "individual",
+      "match": "token-subset"
+     }
+    ],
+    "un-sc-sanctions": [
+     {
+      "name": "KIM KWANG-IL",
+      "regime": "DPRK",
+      "kind": "individual",
+      "match": "token-subset"
+     },
+     {
+      "name": "KIM JUNG JONG",
+      "regime": "DPRK",
+      "kind": "individual",
+      "match": "token-subset"
+     },
+     {
+      "name": "KIM KYU",
+      "regime": "DPRK",
+      "kind": "individual",
+      "match": "token-subset"
+     },
+     {
+      "name": "KIM TONG MY’ONG",
+      "regime": "DPRK",
+      "kind": "individual",
+      "match": "token-subset"
+     },
+     {
+      "name": "KIM YONG CHOL",
+      "regime": "DPRK",
+      "kind": "individual",
+      "match": "token-subset"
+     },
+     {
+      "name": "KIM SONG CHOL",
+      "regime": "DPRK",
+      "kind": "individual",
+      "match": "token-subset"
+     },
+     {
+      "name": "KIM SE GON",
+      "regime": "DPRK",
+      "kind": "individual",
+      "match": "token-subset"
+     },
+     {
+      "name": "KIM CHOL SAM",
+      "regime": "DPRK",
+      "kind": "individual",
+      "match": "token-subset"
+     },
+     {
+      "name": "KIM SOK CHOL",
+      "regime": "DPRK",
+      "kind": "individual",
+      "match": "token-subset"
+     },
+     {
+      "name": "KIM CHOL NAM",
+      "regime": "DPRK",
+      "kind": "individual",
+      "match": "token-subset"
+     },
+     {
+      "name": "KIM KYONG OK",
+      "regime": "DPRK",
+      "kind": "individual",
+      "match": "token-subset"
+     },
+     {
+      "name": "KIM TONG-HO",
+      "regime": "DPRK",
+      "kind": "individual",
+      "match": "token-subset"
+     },
+     {
+      "name": "KIM MUN CHOL",
+      "regime": "DPRK",
+      "kind": "individual",
+      "match": "token-subset"
+     },
+     {
+      "name": "KIM NAM UNG",
+      "regime": "DPRK",
+      "kind": "individual",
+      "match": "token-subset"
+     },
+     {
+      "name": "KIM JONG SIK",
+      "regime": "DPRK",
+      "kind": "individual",
+      "match": "token-subset"
+     },
+     {
+      "name": "KIM KYONG IL",
+      "regime": "DPRK",
+      "kind": "individual",
+      "match": "token-subset"
+     },
+     {
+      "name": "KIM TONG CHOL",
+      "regime": "DPRK",
+      "kind": "individual",
+      "match": "token-subset"
+     }
+    ]
+   },
+   "hit_counts": {
+    "ofac-sdn": 62,
+    "un-sc-sanctions": 17
+   },
+   "coverage_gap": "EU FSD 合法门待补, 未筛不等于无风险"
+  },
+  "registry_id": "ofac+un-sc-sanctions",
+  "calibre": "sanctions-list-screening",
+  "conflict_label": "ofac/un/eu lists separate, source-labelled, never merge identity",
+  "freshness": "ofac/un shelf 2026-12-20 pull",
+  "note": "炼金指标是证据, 不冒充八维判定; 口径分标禁混算"
+ },
+ "debt_pak": {
+  "data": {
+   "debtor": "PAK",
+   "year": 2024,
+   "total_usd_bn": 129.921,
+   "creditors": 39,
+   "hhi": 0.1284,
+   "top5": [
+    {
+     "creditor": "Other Multiple Lenders",
+     "usd_bn": 27.993,
+     "share_pct": 21.55
+    },
+    {
+     "creditor": "China",
+     "usd_bn": 22.385,
+     "share_pct": 17.23
+    },
+    {
+     "creditor": "World Bank-IDA",
+     "usd_bn": 17.564,
+     "share_pct": 13.52
+    },
+    {
+     "creditor": "Asian Dev. Bank",
+     "usd_bn": 15.933,
+     "share_pct": 12.26
+    },
+    {
+     "creditor": "International Monetary Fund",
+     "usd_bn": 12.321,
+     "share_pct": 9.48
+    }
+   ]
+  },
+  "registry_id": "world-bank-ids",
+  "calibre": "ids-external-debt-stock DT.DOD.DECT.CD total incl. private",
+  "conflict_label": "ids/imf-govdebt/bis-credit separate, do not merge",
+  "freshness": "ids 2024 annual",
+  "note": "炼金指标是证据, 不冒充八维判定; 口径分标禁混算"
+ },
+ "trade_cn_us": {
+  "data": {
+   "reporter": "China",
+   "partner": "USA",
+   "year": 2024,
+   "reporter_exports_usd_bn": 525.65,
+   "partner_imports_usd_bn": 462.62,
+   "mirror_gap_pct": -11.99
+  },
+  "registry_id": "un-comtrade",
+  "calibre": "comtrade-mirror TOTAL FOB/CIF as reported",
+  "conflict_label": "comtrade mirror vs customs-cn separate, do not merge/average",
+  "freshness": "comtrade 2024",
+  "note": "炼金指标是证据, 不冒充八维判定; 口径分标禁混算"
+ },
+ "grain_cn_wheat": {
+  "data": {
+   "country": "China",
+   "commodity": "Wheat",
+   "market_year": 2025,
+   "production_kt": 140070.0,
+   "ending_stocks_kt": 122204.0,
+   "imports_kt": 5457.0,
+   "consumption_kt": 150000.0,
+   "coverage_months": 9.78,
+   "import_dependency_pct": 3.64
+  },
+  "registry_id": "usda-psd",
+  "calibre": "usda-psd marketing-year forecast (1000 MT)",
+  "conflict_label": "usda forecast vs fao-stat separate, do not merge",
+  "freshness": "psd 2025",
+  "note": "炼金指标是证据, 不冒充八维判定; 口径分标禁混算"
+ },
+ "receipt": {
+  "request_id": "demo-req-1",
+  "vendor": "vendor-demo",
+  "scope": "compliance.screen",
+  "points_charged": 5,
+  "points_used": 5,
+  "points_quota": 100000,
+  "price": null,
+  "price_note": "金额团队定案, 施工时点保留域, 样机只计点不标价"
+ }
+}

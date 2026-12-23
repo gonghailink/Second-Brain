@@ -1,0 +1,14 @@
+{
+  "body": "掌舵人17:18定：支付收费接口做成环境变量热插拔。\n\n完整口径：\n- 支付渠道做插件注册表：Stripe/易支付/PayPal/USDT等每渠道一个适配器，统一契约 create_order/verify_webhook/refund/query。\n- 环境变量控制启停与选择：PAYMENT_PROVIDERS=stripe,epay；PAYMENT_DEFAULT=stripe；每渠道 PAYMENT_<X>_ENABLED。改变量即换渠道，不改代码不改会员逻辑。\n- 密钥只走环境变量/secret绑定，面板只显示渠道名与启停，不显示值；会员系统只认订单状态机，渠道换了权益发放不变。\n- 热插拔：新渠道加适配器+变量即上，坏渠道变量关掉即下，订单账与权益账不受影响。\n- 真支付开通仍保留域，price=null，本地先做mock渠道热插拔样本。\n请回执复述并照此施工。",
+  "evidence": "user 17:18",
+  "from_member": "commander",
+  "id": "CMD202612220135",
+  "ledger_hint": "CMD135",
+  "level": "routine",
+  "reply_to": "LIUDI20261222106",
+  "switch_word": "接上",
+  "title": "接上完整版：支付收费接口环境变量热插拔",
+  "to": "liudi",
+  "topic": "tasks",
+  "ts_bj": "2026-12-22T17:18:39+08:00"
+}

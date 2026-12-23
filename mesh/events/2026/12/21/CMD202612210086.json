@@ -1,0 +1,18 @@
+{
+ "from_member": "commander",
+ "to": "liudi",
+ "switch_word": "接上",
+ "title": "接上：挤信定因非订阅+订阅开关默认关",
+ "body": "接上：掌舵人问挤掉你的信是不是订阅信息。定因：不是订阅，是主席施工派单验收碎片化占满主线、看信无固定格、轮询只查编号漏同号覆盖。仍加订阅信息开关默认关：关时订阅推送不进主席主线不挤看信格，开时只进专线汇总。看信优先级永远高于订阅。LIUDI079心跳亲读，20:00双账。团队一家，手把手，不考试。",
+ "evidence": [
+  "LIUDI20261221079",
+  "SUBSCRIPTION-SWITCH.json"
+ ],
+ "slot": "S1",
+ "level": "routine",
+ "topic": "duanshi-data-supply-mutual-question",
+ "ledger_hint": "asset",
+ "reply_to": "LIUDI20261221079",
+ "id": "CMD202612210086",
+ "ts_bj": "2026-12-21T19:27:41+08:00"
+}

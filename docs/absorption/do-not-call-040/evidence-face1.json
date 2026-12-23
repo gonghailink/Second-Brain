@@ -1,0 +1,15 @@
+{
+ "id": "F-20261210-040",
+ "tests": "8/8",
+ "files": {
+  "do_not_call.py": {
+   "bytes": 1114,
+   "sha256": "0572005ffbd3578bf78736bf7132438becac851ba8387338cbd05a7c5e9fca11"
+  },
+  "test_do_not_call.py": {
+   "bytes": 711,
+   "sha256": "e47219d8075e3acce4c0bbbfd8451017c505289d12d253677649a9defc232fc3"
+  }
+ },
+ "same_family_unflipped": "019(existing)+040+053=3, cap3 not exceeded; no flip in this line"
+}

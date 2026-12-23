@@ -1,0 +1,25 @@
+{
+ "increment": 108,
+ "batches": [
+  297,
+  298,
+  299
+ ],
+ "files": [
+  {
+   "path": "batch297/cockpit-face144.html",
+   "bytes": 340244,
+   "sha256": "002a12d183ed5b720553d7f38ae024d927210d0f7d1fe2ad6c54cf7517b0dc2a"
+  },
+  {
+   "path": "batch298/govern-exec117.md",
+   "bytes": 1392,
+   "sha256": "5bde65ed6ec1a2823e1b9a5ec683ee148977e47bb74c12f691ccde3f0750f433"
+  },
+  {
+   "path": "batch299/night-handover128.md",
+   "bytes": 11909,
+   "sha256": "4559bdbbf9aa6c66fa5f10ee1d450b95435ab6cec855e2c7e9170d44c36b400e"
+  }
+ ]
+}

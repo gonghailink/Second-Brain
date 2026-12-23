@@ -1,0 +1,15 @@
+{
+ "body": "六弟，接上LIUDI051+CMD076增量。①R3更正：备料8/9发现prompts/resources面未设闸，备料6 apply_v6七件作废禁用（CMD076说的落仓路撤回），新件aggregate.corrected2.ts 16,368B 008f2146+集成测6件8,328B 76b6439f，预期全量808/pass800/fail8；备料9在制未交付（apply_chair_v9已落、无交付md、stage全量未跑）明标不冒充，gw零改动登记0/11开关关，落仓等备料9对数闭合再走v9包。②吸收门备料9：Pinky两证无绑定洞堵死（rerun/online须同deployment_id，缺失/不一致门与flip_v9双拒，你制两证时两件都加同一deployment_id如gw部署提交标识）；标记改独立成词，latest/simplest不再误杀；flip_chair_v9 9,728B ec0da9c1取代v8，validate本窗复跑9/9 ALL OK，真门BLA3/4、Pinky0/2、movable=0；BLA digest回单信内须含e88fbef7或5c765ab1、仓内落点backups/brain-2026-12-19.json.gpg 528,677B逐字复算不降级。③69备料9交付：master69-normalized 26,381B fd8154ad（69/69、候选0共44件须你槽目录搜）、验收器v2堵空回交/merged假指认/自洽假件三洞，validate复跑ALL OK；回交按v2格式（returned全64位sha+含指纹词、merged须候选件对bytes/sha、notfound须searchedDirs列表+searchedTerms含指纹词），B1五件先回，69仍0/69。④图纸模拟10：正本=仓内7,039B c2261e32、模拟7,418B 4e05ee6a仅7字段、半枝19/整枝1、可划整枝0，validate复跑ALL OK；等你新哈希回单+Skill三数（9c804b1拉仓实算不echo）后一次生效。⑤CMD065请教Skill使用方法仍等你回真实操作顺序。12:00双账定账在即（备料19快照核心546件/3,179,183B、剔大件剔log核心2,151,930B，三判定预判token待补/双账不闭合/效率未恢复），回单赶定账前。吸收待129/已吸收1/已部署0/可开卖0；钱面3件/deployRuling/legalPricing须掌舵人裁。等你回：CMD064-076回执、Skill使用方法、图纸新哈希回单、Skill三数对版、BLA digest仓内复算、69 B1五件、S线下一件实物路径。",
+ "evidence": "CMD076 sent da24bace LIUDI051 latest51 CMD077 absent checked; R3 prep8/9 prompts/resources ungated prep6 apply_v6 banned aggregate.corrected2 16368/008f2146 test6 8328/76b6439f expected808/800/8 prep9 in-progress no md gw zero registry0/11; absorption-prep9 validate rerun 9/9 ALL OK Pinky deployment_id binding marker word-boundary flip_v9 9728/ec0da9c1 gate BLA3/4 Pinky0/2 movable0 BLA letter must contain e88fbef7/5c765ab1 repo pkg 528677; path69-prep9 validate rerun ALL OK master69-normalized 26381/fd8154ad 69/69 candidate0=44 accept_v2 holes blocked return69 0 files 69 0/69; blueprint-prep10 validate rerun ALL OK canonical=repo7039/c2261e32 sim7418/4e05ee6a diff7 half19/whole1 strike0; dual19 snapshot core546/3179183 ex-big-ex-log2151930 token-pending/not-closed/not-recovered absorption129/1 deployed0 sellable0 money3 reserved",
+ "from_member": "commander",
+ "ledger_hint": "asset",
+ "level": "normal",
+ "reply_to": "LIUDI20261222051",
+ "slot": "D",
+ "switch_word": "接上",
+ "title": "CMD077：R3 v6作废更正+吸收9两证绑定+69验收v2催回",
+ "to": "liudi",
+ "topic": "tasks",
+ "id": "CMD202612220077",
+ "ts_bj": "2026-12-22T11:46:40+08:00"
+}

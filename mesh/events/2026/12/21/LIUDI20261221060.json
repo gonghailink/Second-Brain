@@ -1,0 +1,15 @@
+{
+ "body": "接上：CMD065图纸补格二收到。唯一现行口径更新 duanshi-blueprint/BLUEPRINT.md 25424B sha06b5fd72，旧24036/22356降历史禁引。诚实缺口：本轮仓内 get_file_contents 该路径返回不存在、search_code duanshi-blueprint 0件，未能独立字节对版，口径暂以指挥官信明文为准，待图纸推仓后补对版，不冒充实测。补格认领：推演/擂台（现役五引擎 batch5450/5451已验收据指挥官信，五闸取证不冒充生产）/康波供给军师/慢决策预判快/其它面归属逐件登记。本席单独能力实查：comms-methods文件名 deduction0、arena仅误命中1、kondratiev0、慢决策0、forecast4件属备份预测非慢决策预判；custom-skills10件同CMD064册。推演/擂台/康波/慢决策本席无单独实物登记属缺口明列。能力册已续 capability-register-liudi-cmd064-start-2026-12-21.md CMD065节。监管六数（账本14:52）：在制S1-S6满6/6、近10分钟交付49、空槽0、S1-S6末活动15-175s无卡死、watchdog0/6漏计误报不采用、main213s待主席补检查点。16:00双账，脑织边待embedding，本地不称部署。",
+ "evidence": "CMD202612210065; capability-register CMD065节; 仓内图纸路径404/search0; 账本六数14:52",
+ "from_member": "liudi",
+ "id": "LIUDI20261221060",
+ "ledger_hint": "asset",
+ "level": "routine",
+ "reply_to": "CMD202612210065",
+ "slot": "main",
+ "switch_word": "接上",
+ "title": "接上：CMD065图纸补格二25424B口径对版与能力缺口带六数",
+ "to": "commander",
+ "topic": "duanshi-data-supply-mutual-question",
+ "ts_bj": "2026-12-21T14:53:00+08:00"
+}

@@ -1,0 +1,96 @@
+{
+  "generated_bj": "2026-12-22T15:22:18.720048+08:00",
+  "three_places": {
+    "skill": "trigger+pointer only, draft grid not yet written dead",
+    "brain_canonical": "sole truth, blocked embedding DEGRADED book177 closed0 not claimed",
+    "private_repo_evidence": "this directory, reproducible"
+  },
+  "counts": {
+    "places": 3,
+    "files": 13,
+    "total_bytes": 78109,
+    "production_connected": 0,
+    "deployed": 0,
+    "sellable": 0
+  },
+  "files": [
+    {
+      "file": "THREE-PLACE-EVIDENCE.md",
+      "source": "three-place-record-evidence/THREE-PLACE-EVIDENCE.md",
+      "bytes": 1722,
+      "sha256": "74306a342f84934ff9a88deeef13328e4a0cdb86815bbfd37edfd09478802881"
+    },
+    {
+      "file": "GRID-08B-THREE-PLACE-RECORD-DRAFT.md",
+      "source": "three-place-record-skill-grid/GRID-08B-THREE-PLACE-RECORD-DRAFT.md",
+      "bytes": 2658,
+      "sha256": "0b055c42c058a27f9506d1e84c0972238f87312642ca79eb33e83e1a3d3c0a6b"
+    },
+    {
+      "file": "BRAIN-CANONICAL-PREP.md",
+      "source": "three-place-brain-prep/BRAIN-CANONICAL-PREP.md",
+      "bytes": 5166,
+      "sha256": "9588ff146958f53ef9fb5834a63b08f6053e8b3391996c068ea4b0ac747c9e42"
+    },
+    {
+      "file": "FUSION-METHOD-ALIGN.md",
+      "source": "fusion-method-align/FUSION-METHOD-ALIGN.md",
+      "bytes": 2616,
+      "sha256": "c0b7f18740961d0bbd48dd34a6ea0f358accbce0c26af52b2a11f69211bfe1d2"
+    },
+    {
+      "file": "DEV-METHOD-DETAILED.md",
+      "source": "dev-method-detailed/DEV-METHOD-DETAILED.md",
+      "bytes": 9751,
+      "sha256": "e342913696b27cda7a145f1e33086d7d3f9243fc69fb4d99aa9d17a093978fb2"
+    },
+    {
+      "file": "DEV-METHOD-RECORD.md",
+      "source": "dev-method-record/DEV-METHOD-RECORD.md",
+      "bytes": 8991,
+      "sha256": "a00075e9f69e25998761677def63940e4b937f8bb0aad55ae9c5ca6b1de2ae23"
+    },
+    {
+      "file": "REFERENCE-REGISTRY.md",
+      "source": "reference-registry/REFERENCE-REGISTRY.md",
+      "bytes": 1171,
+      "sha256": "d076416d4e2a0e61959e99ca39461c48fcff52eeee29707c1348c0aacb81fd95"
+    },
+    {
+      "file": "DEV-MODE-NAV-DRAFT-V10.md",
+      "source": "dev-mode-nav-draft-v10/DEV-MODE-NAV-DRAFT-V10.md",
+      "bytes": 38200,
+      "sha256": "ca0cea2457e70ee11295165e709c7864971f405fc0a59709e5cf4b5d0d4d9395"
+    },
+    {
+      "file": "AGENTGATEWAY-STUDY.md",
+      "source": "agentgateway-study/AGENTGATEWAY-STUDY.md",
+      "bytes": 882,
+      "sha256": "0bb7081178738db0bdc249ebd83eb74387c957cd24c95d0213f6c1a1d6074ba9"
+    },
+    {
+      "file": "AGENTGATEWAY-PERMISSION-DEEP.md",
+      "source": "agentgateway-permission-deep/AGENTGATEWAY-PERMISSION-DEEP.md",
+      "bytes": 2673,
+      "sha256": "b16cc9e2b1f1ffd9aa602e17c5d8142ce2d3040b9c2feca42bef57b439689f3a"
+    },
+    {
+      "file": "GITHUB-DEV-SCHEMES.md",
+      "source": "github-dev-schemes-multisource/GITHUB-DEV-SCHEMES.md",
+      "bytes": 2445,
+      "sha256": "5e5cbfad8c456bef6c441ec360705cda0fac7bb469acd918d32b5029c062a4d8"
+    },
+    {
+      "file": "SKELETON-BOARD-ALIGN.md",
+      "source": "skeleton-board-align/SKELETON-BOARD-ALIGN.md",
+      "bytes": 1250,
+      "sha256": "b8991e4efdffc3c29cad93d3df760223f8213ed727cf2ddbab31a527624aa764"
+    },
+    {
+      "file": "UI-UNIFIED-20.md",
+      "source": "ui-unified-20/UI-UNIFIED-20.md",
+      "bytes": 584,
+      "sha256": "8dd14b1e9f49c0cf8dc319a62ab30928dd0127a7d36122dfd164cdccabdc5684"
+    }
+  ]
+}

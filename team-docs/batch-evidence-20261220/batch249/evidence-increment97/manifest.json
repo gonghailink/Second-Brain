@@ -1,0 +1,387 @@
+[
+ {
+  "path": "batch238/world-bank-ids/README.md",
+  "bytes": 4251,
+  "sha256": "19ecff389c8e450236ad6eda1909fa3aa57a1af822743dd48f7469b853ee48f9"
+ },
+ {
+  "path": "batch238/world-bank-ids/sample-live-2024-china.json",
+  "bytes": 9876,
+  "sha256": "4749a87b0f78f5eb6fed36b803176f1c729de2479109a82854a355a575b8dcc9"
+ },
+ {
+  "path": "batch238/world-bank-ids/test_world_bank_ids.py",
+  "bytes": 2592,
+  "sha256": "66df64d420a86305f1657243edc3ce39dc9f1288270085e7231ed98fce5c9115"
+ },
+ {
+  "path": "batch238/world-bank-ids/world_bank_ids.py",
+  "bytes": 4527,
+  "sha256": "a23b89cdf248890e07011568ff9ae46a6fb476b6d96e0e73aa0cd9f66728e40f"
+ },
+ {
+  "path": "batch239/world-bank-ids2/README.md",
+  "bytes": 4874,
+  "sha256": "d9d7e62b2d7bf069f1982a3dd37b1cf70b1474fd9f5191db6aa5837e80adfc53"
+ },
+ {
+  "path": "batch239/world-bank-ids2/catalogue-card.md",
+  "bytes": 2735,
+  "sha256": "3623eba37d34b72498205e11a35519f230f4e8c809990e6d297c2f10b4b002e9"
+ },
+ {
+  "path": "batch239/world-bank-ids2/ids2_collector.py",
+  "bytes": 6013,
+  "sha256": "8f9e6c146320c437f7b51add0fd6a2a1aa82a0d24d1aafd1deec84fb79a01752"
+ },
+ {
+  "path": "batch239/world-bank-ids2/ids2_query.py",
+  "bytes": 1368,
+  "sha256": "7ac15e0ab7324e89476297cf1a926961c0d30b7db06da2f5536f18f2160fc1db"
+ },
+ {
+  "path": "batch239/world-bank-ids2/test_ids2.py",
+  "bytes": 3135,
+  "sha256": "a67f6f413dde7ddd00b39a3f0e00915df7f9d42bf22efdd88711549bfa1b5310"
+ },
+ {
+  "path": "batch239/world-bank-ids2/shelf/history-wld.jsonl.gz",
+  "bytes": 588392,
+  "sha256": "c3817785bf55e6cf7c88064505a08197bbc755d663e0e5c082b01025d87c31bb"
+ },
+ {
+  "path": "batch239/world-bank-ids2/shelf/manifest.json",
+  "bytes": 1143,
+  "sha256": "0b6f4c53beaef4b5fac4c013f7fc73afadf6f9b15ea0fd200ebc5dc1d90b9584"
+ },
+ {
+  "path": "batch239/world-bank-ids2/shelf/matrix-2024.jsonl.gz",
+  "bytes": 206950,
+  "sha256": "38c2e472f7c53eed8d957a224ca8a4915e7ccf9c1b58e817e9bce06d6f8bb23e"
+ },
+ {
+  "path": "batch240/world-bank-ids3/README.md",
+  "bytes": 3722,
+  "sha256": "16a8bcaa22739a1543b3191340fb8cd3dbbac4a7e2e668de0907664dbbe88cec"
+ },
+ {
+  "path": "batch240/world-bank-ids3/debt_collectors.py",
+  "bytes": 7176,
+  "sha256": "4d62c4e58acc4e3de90c5e675e0285b091081823c1d6258d4992d34651e67cac"
+ },
+ {
+  "path": "batch240/world-bank-ids3/guanshi_debt_qa.py",
+  "bytes": 3961,
+  "sha256": "e42d60891482c434fe6b05f9897af5fb270afc9cf71d7a82ecba73cb8ba44d6d"
+ },
+ {
+  "path": "batch240/world-bank-ids3/sample-qa.md",
+  "bytes": 3264,
+  "sha256": "fcf52318963d73ee08c35f93f8dfc3cd8c108b31af567fda8c18867752499814"
+ },
+ {
+  "path": "batch240/world-bank-ids3/test_debt3.py",
+  "bytes": 3315,
+  "sha256": "129e03689089991f5937a5f59494ace0a685945f4bc5b40855ae4548bb131d25"
+ },
+ {
+  "path": "batch240/world-bank-ids3/shelf/bis-tc-credit.jsonl.gz",
+  "bytes": 26611,
+  "sha256": "ec4a64020697a98667ab649ee5b06d3ce87693ce796a5d00e4b2826042f7acda"
+ },
+ {
+  "path": "batch240/world-bank-ids3/shelf/imf-weo-govdebt.jsonl.gz",
+  "bytes": 5151,
+  "sha256": "16502876f06638dc73c0ecc9576db1846bf17c8c94bba099306c2038666e7b9d"
+ },
+ {
+  "path": "batch240/world-bank-ids3/shelf/manifest.json",
+  "bytes": 1669,
+  "sha256": "31a407b5235a885a90f1e6e726f633cc0eda213ebececace0b1e54f6cbfec9d2"
+ },
+ {
+  "path": "batch241/official-data-map/README.md",
+  "bytes": 9164,
+  "sha256": "e111cd23b17191601b335788caeb7aebd16b47fe3bec039d705a81f091b3fcb5"
+ },
+ {
+  "path": "batch241/official-data-map/build_map.py",
+  "bytes": 17828,
+  "sha256": "cd2686125bd22c2c2e57c0556e054b5648ce3ed59d972b222368481125082278"
+ },
+ {
+  "path": "batch241/official-data-map/official-data-map.csv",
+  "bytes": 15042,
+  "sha256": "1014e3992e0bf939e1a8b369c00d661e8f3cbd55ee61a471370efafc4bb994fc"
+ },
+ {
+  "path": "batch241/official-data-map/official-data-map.json",
+  "bytes": 32798,
+  "sha256": "36a5419e324944745e6dd63bd3cc5080bd6590ae6cc8b7dedc1282d6a3f212b7"
+ },
+ {
+  "path": "batch241/official-data-map/validate_map.py",
+  "bytes": 1694,
+  "sha256": "677be125be58f7737a43eb2c6fe7ed6e0318f7f106fdb5b8df674c4e7ea70b51"
+ },
+ {
+  "path": "batch242/official-wave1/README.md",
+  "bytes": 4805,
+  "sha256": "5e3945ce953f149cafac76fec2f9674586512cdd794af9cbc9a1926c5d14fff4"
+ },
+ {
+  "path": "batch242/official-wave1/test_wave1.py",
+  "bytes": 2859,
+  "sha256": "b3be298056049eb5cfce68e411b562a267a498597350157b842cc0ff4906fc01"
+ },
+ {
+  "path": "batch242/official-wave1/wave1_collector.py",
+  "bytes": 8727,
+  "sha256": "9c0852b62a9683dcaeea0de8954d82fceeef70af797f3b47d27f7a9902c32db0"
+ },
+ {
+  "path": "batch242/official-wave1/wave1_query.py",
+  "bytes": 1965,
+  "sha256": "df166835154b5ed2cddc19173e5be96eca46241e39b7b38a2e863b2f18c6ce43"
+ },
+ {
+  "path": "batch242/official-wave1/shelf/comtrade-total-2022-2024.jsonl.gz",
+  "bytes": 4108,
+  "sha256": "b02d4a40ae73dada67246c7c4545b16f6b3dc2de0a68de405a71a6f1c86cef3c"
+ },
+ {
+  "path": "batch242/official-wave1/shelf/manifest.json",
+  "bytes": 4275,
+  "sha256": "887b59ceba4f3ef03753755551a2eb924832954739b8f84ffc122c63578e9739"
+ },
+ {
+  "path": "batch242/official-wave1/shelf/portwatch-chokepoints-30d.jsonl.gz",
+  "bytes": 38526,
+  "sha256": "b62f72bb33181e9b8bb156f1e140941df61e3a8f21b7acd35c296e1d9c6d484b"
+ },
+ {
+  "path": "batch242/official-wave1/shelf/portwatch-ports-top20-30d.jsonl.gz",
+  "bytes": 43838,
+  "sha256": "909f4299d21f49d13dfef1e41ec14051368add2867e143b3803fdb180432d70f"
+ },
+ {
+  "path": "batch243/official-wave1b/README.md",
+  "bytes": 3842,
+  "sha256": "15229f7c5db8213883a12ce4986698d9eaa3beed3088231ab4b23f4739d79fb2"
+ },
+ {
+  "path": "batch243/official-wave1b/test_wave1b.py",
+  "bytes": 1826,
+  "sha256": "070640cc23ec09661998c369aea24585bd6c736f10e0d5a40f8697e3d4a2ab0b"
+ },
+ {
+  "path": "batch243/official-wave1b/wave1b_collector.py",
+  "bytes": 5520,
+  "sha256": "5400bade9c322f6b6715e5853c946f369187157041f9c247f0dedb97f0a78c19"
+ },
+ {
+  "path": "batch243/official-wave1b/wave1b_query.py",
+  "bytes": 1447,
+  "sha256": "0f4fb373a386ca0155f85d1b619be6b985cdb4bab60b375370676b6fdcfc6581"
+ },
+ {
+  "path": "batch243/official-wave1b/shelf/fao-ffpi.jsonl.gz",
+  "bytes": 2064,
+  "sha256": "0a131c47862659ef21f6c77b1ad46d8ebf5f0a45038a6f78fd39b34b00a60829"
+ },
+ {
+  "path": "batch243/official-wave1b/shelf/manifest.json",
+  "bytes": 1243,
+  "sha256": "27e92702395dc5ebdc49a17e4a083d0c75ac76a2c83886a59479681239a0b096"
+ },
+ {
+  "path": "batch243/official-wave1b/shelf/ofac-sdn.jsonl.gz",
+  "bytes": 342493,
+  "sha256": "6c949af04feb3471464fade99bde72eb94c8d3c54a0f63137028da258f87b423"
+ },
+ {
+  "path": "batch243/official-wave1b/shelf/usda-psd-grains-2020plus.jsonl.gz",
+  "bytes": 122033,
+  "sha256": "c38c7a0662cba268904665f0477f1b6b3e89977caad9679ff8d96e937bede730"
+ },
+ {
+  "path": "batch244/source-alignment/README.md",
+  "bytes": 3954,
+  "sha256": "fc731713527f3f709a3dfe3aff23c07e99b360fb8b27886816eba4c78a04b9ca"
+ },
+ {
+  "path": "batch244/source-alignment/source-registry.json",
+  "bytes": 63957,
+  "sha256": "459857bec523653ffeafb581501cfa6be4908f4fdc5fdb2f1cd25ab27af57400"
+ },
+ {
+  "path": "batch244/source-alignment/source_router.py",
+  "bytes": 1848,
+  "sha256": "39b06d0d58c65f0f5978bdb0edde302cfa83b315f31ec89795e737e57a84d6ed"
+ },
+ {
+  "path": "batch244/source-alignment/test_source_router.py",
+  "bytes": 884,
+  "sha256": "b767130acdf1ab9aa0f5033db8fafe9aea97e4ff2caf29880d1fe062d546bc5a"
+ },
+ {
+  "path": "batch245/semantic-align/README.md",
+  "bytes": 3358,
+  "sha256": "e5c39948a7945ea28504fe10509e93d1c852c07583367243a97f9263ba74265c"
+ },
+ {
+  "path": "batch245/semantic-align/sample-cards.json",
+  "bytes": 15909,
+  "sha256": "8e83547f5ebd9e71781f11b748eee58c9a6a7ac9664d6f049c532044a62077e7"
+ },
+ {
+  "path": "batch245/semantic-align/semantic-registry-links.json",
+  "bytes": 7664,
+  "sha256": "cba39598022735fdea18bbe12a029804ccba92405f7c4477c8c3dfbdcc5ecde1"
+ },
+ {
+  "path": "batch245/semantic-align/semantic_align.py",
+  "bytes": 7792,
+  "sha256": "84928654c2a5000b88b4d5f1c0d74b0ca84b139472834e93ced2a2728876e745"
+ },
+ {
+  "path": "batch245/semantic-align/test_semantic_align.py",
+  "bytes": 1500,
+  "sha256": "00099a94cb5211af1d7da6424db7d5ee40fe3b598d701fc2249beeb633e88e2d"
+ },
+ {
+  "path": "batch246/official-wave2/README.md",
+  "bytes": 2483,
+  "sha256": "b89ae4d03f33dc06174e9eeb2b1af677d49eb8bbdbffc2c0be1f96d94ef81e08"
+ },
+ {
+  "path": "batch246/official-wave2/test_wave2.py",
+  "bytes": 2109,
+  "sha256": "de4b2e13e3629a9cb5068c20f6cb12f191967a21bb42af2d7d666de6396d72f5"
+ },
+ {
+  "path": "batch246/official-wave2/wave2_collector.py",
+  "bytes": 8137,
+  "sha256": "bb7f08b9820b030e4fddd9f431360ed1520599448cd46d52ade2565b19359d3c"
+ },
+ {
+  "path": "batch246/official-wave2/wave2_query.py",
+  "bytes": 2144,
+  "sha256": "5c5f8c6ce6de8b6d12003848cfaf2ac68968a0e048a36dd06221dca5e26e7269"
+ },
+ {
+  "path": "batch246/official-wave2/shelf/manifest.json",
+  "bytes": 1641,
+  "sha256": "a120cdf0e8afd43a391e808a49ad6d20e99ccc9f0c087a03de9cd330125d3b63"
+ },
+ {
+  "path": "batch246/official-wave2/shelf/oecd-cli-2023plus.jsonl.gz",
+  "bytes": 9217,
+  "sha256": "df55c92a354db3f39aab0ee621916486d495a94fe76b1cb4a11f144e56d6bc7b"
+ },
+ {
+  "path": "batch246/official-wave2/shelf/unhcr-population.jsonl.gz",
+  "bytes": 19381,
+  "sha256": "5efe70b4d5fdc5c63311298940c89e3d58696b0af77b0aec33144620960d3ce8"
+ },
+ {
+  "path": "batch246/official-wave2/shelf/usgs-quake-m45-90d.jsonl.gz",
+  "bytes": 81241,
+  "sha256": "e19c7f46a33719dd72cf12020af85555ddd6c68a8885440b2ce7938953bce37a"
+ },
+ {
+  "path": "batch246/official-wave2/shelf/who-gho-2015plus.jsonl.gz",
+  "bytes": 87146,
+  "sha256": "230675172d4acd064dd97a56f73c2ac25d9afc8904dd9a5f8d64e4a7500fd0af"
+ },
+ {
+  "path": "batch247/official-wave2b/README.md",
+  "bytes": 2936,
+  "sha256": "cb38b31530a302c2ecd400a364376b5d5f1e1d307f7ff1e53e5ee915189698b5"
+ },
+ {
+  "path": "batch247/official-wave2b/test_wave2b.py",
+  "bytes": 2630,
+  "sha256": "f186ffb2eed04b97a5fe663bdd2e754bdebbc14b21255ae1e99f1ec88b6897b9"
+ },
+ {
+  "path": "batch247/official-wave2b/wave2b_collector.py",
+  "bytes": 9259,
+  "sha256": "b9b2bd44caf0a9610937e81859ca378856c5adcbcd051a0a6da441029d62cc5f"
+ },
+ {
+  "path": "batch247/official-wave2b/wave2b_query.py",
+  "bytes": 2120,
+  "sha256": "dc83535b638094b708d53fb9c55f5e023a66178bb6cd5c09409b531d83d10d55"
+ },
+ {
+  "path": "batch247/official-wave2b/shelf/eurostat-hicp-unemp.jsonl.gz",
+  "bytes": 3684,
+  "sha256": "af02808eccdf5147cbf4b8e1bcf97adb0e4ee21a2a71a940b38c260f5ae3a304"
+ },
+ {
+  "path": "batch247/official-wave2b/shelf/manifest.json",
+  "bytes": 1592,
+  "sha256": "48d1a01113dd312953e2c547853a8fe0c2b3ee88de46aea72ae861bc74ff03a8"
+ },
+ {
+  "path": "batch247/official-wave2b/shelf/noaa-climate.jsonl.gz",
+  "bytes": 8996,
+  "sha256": "fb88bdc2017cf4d8d2455f57113124e9ef163c137a768281371232cbc539a84c"
+ },
+ {
+  "path": "batch247/official-wave2b/shelf/un-sc-sanctions.jsonl.gz",
+  "bytes": 23521,
+  "sha256": "314cc0dbe7495b2e1f14d2e7ab4775267c454df2774785aefa9504405f4ae54b"
+ },
+ {
+  "path": "batch247/official-wave2b/shelf/un-wpp2024-population.jsonl.gz",
+  "bytes": 610513,
+  "sha256": "b84aa985ecc955e5f24ac36cc88962502b374cb24bfae8fd820858946b0afc16"
+ },
+ {
+  "path": "batch248/official-wave2c/README.md",
+  "bytes": 2816,
+  "sha256": "a7f9610165d60611f4fedcd141acad3aeaa5ac116b458cf962cf4f020887a8eb"
+ },
+ {
+  "path": "batch248/official-wave2c/test_wave2c.py",
+  "bytes": 2237,
+  "sha256": "07e6cd4dcd36ca551f5ae8127e93107a4c562e1970ad7d97cc7938ef989568d1"
+ },
+ {
+  "path": "batch248/official-wave2c/wave2c_collector.py",
+  "bytes": 8839,
+  "sha256": "c5966176d7922f590f9b0836502fb7e843f7a22a4c357243ce30c0988930b8a4"
+ },
+ {
+  "path": "batch248/official-wave2c/wave2c_query.py",
+  "bytes": 1993,
+  "sha256": "87c341bbc6b899c059a9a53c84bc4d45f0a2a4ee7bd7b283d1bbde3610608a92"
+ },
+ {
+  "path": "batch248/official-wave2c/shelf/bis-debt-sec.jsonl.gz",
+  "bytes": 64856,
+  "sha256": "0e270337007be7f4ca55de5bd64ef868e67cc44c26a1c2f49ca642d6ce36b38f"
+ },
+ {
+  "path": "batch248/official-wave2c/shelf/bis-dsr.jsonl.gz",
+  "bytes": 18843,
+  "sha256": "3daa1c332fc1dc8126e51277aff45b09117352d23c13a9e6148189af35189c45"
+ },
+ {
+  "path": "batch248/official-wave2c/shelf/ilo-employment.jsonl.gz",
+  "bytes": 47306,
+  "sha256": "089ce2812688afbccf8a398e0cfc5c7d2ed3d72cfa913efd65c85e16f8060c37"
+ },
+ {
+  "path": "batch248/official-wave2c/shelf/manifest.json",
+  "bytes": 3676,
+  "sha256": "81e54a3b9c8ae317bc369556852d4a7991a645be71dc891af3c2f42fad8271dd"
+ },
+ {
+  "path": "batch248/official-wave2c/shelf/sec-edgar-sample.jsonl.gz",
+  "bytes": 9594,
+  "sha256": "d95e3c3e6155c8e53e39311a1f19f621dbc5def664ac314a5d298f4ee7d73713"
+ }
+]

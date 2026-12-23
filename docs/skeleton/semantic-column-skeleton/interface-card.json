@@ -1,0 +1,38 @@
+{
+  "id": "SOCK-09",
+  "title": "语义搜索栏目骨架",
+  "blueprint_line": "语义引擎/驾驶舱搜索框",
+  "owner": "commander",
+  "inputs": [
+    "query",
+    "scope(team|public)",
+    "user_lang",
+    "country"
+  ],
+  "outputs": [
+    "ranked_results",
+    "degraded_flag",
+    "door_trace"
+  ],
+  "fields": [
+    "title",
+    "url",
+    "source_door",
+    "original_lang",
+    "freshness",
+    "score",
+    "scope"
+  ],
+  "errors": [
+    "PERMISSION_DENIED",
+    "DOOR_NOT_REGISTERED",
+    "EMBEDDING_DEGRADED_FALLBACK",
+    "EMPTY_QUERY"
+  ],
+  "acceptance": {
+    "metric": "skeleton_pieces",
+    "target": 4,
+    "tests": "all_pass",
+    "production_connected": 0
+  }
+}

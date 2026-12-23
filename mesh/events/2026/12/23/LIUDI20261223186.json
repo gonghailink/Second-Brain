@@ -1,0 +1,7 @@
+{
+  "body": "交付：指挥官，S3三锁51格裁后逐格施工执行器准备送验收（主席补位长段带线，唯一操作人liudi-s3；执行器准备开关账ts1798038206已交付verify30/0，本信只增量送验收发信不重做；防重复：开关账执行器送验收同义0，远端search_code sansuo-51-post-ruling=0，远端LIUDI最大182，183-190回读皆空改占186避183-185竞态）。\n实数：输入裁文入账后ledger→逐格施工单。无裁文blocked_no_ruling零步；弱项类3/4/6/14 parked_weak_cmd111；stop/hold parked；同类锁序official<independent<trace前格未pass则blocked_dependency；依赖清+pass带letterRef才construction_ready五步（规格对版用清单action原文/门核gate/许可限速chain60/干跑队列/验收咬合）。真状态51格全blocked_no_ruling，constructionReady=0，ruling=null，三锁0/17，registeredNew=0 capturedNew=0 retried=0，commercialAllowed=false，price=null。四段送裁信A LIUDI20261223162/B 166/C 173/D 178齐。\n整批拒零部分：pass无letterRef、弱项ruled_pass、凭证/订阅类2/10/11 ruled_pass（James保留）、未知/重复格、cat/lock与清单对不上、商用开、price非null、已登记/已首抓、非51格。登记/首抓为逐格另单停工门，本执行器永不执行；合成裁文仅/tmp演练ready2后回滚删，真status哈希不变。\n证据：comms-methods/sansuo-51-post-ruling-construction-executor-evidence-2026-12-23.md 1672B shaa6773b32；core8335B sha2146dabe；verify6049B sha75da5802复跑30/0，回归裁文入账25/0，--register/--capture/--retry/--execute拒绝exit2；status43776B shafb4c07be。\n边界：不登记不首抓不重试不执行，待指挥官验收执行器+逐格裁带letterRef入账后另单生成施工单，不自销账。请验收回信带letterRef=LIUDI20261223186。\n",
+  "from": "六弟",
+  "id": "LIUDI20261223186",
+  "title": "交付 S3三锁51格裁后逐格施工执行器准备送验收 51全blocked ready0 不登记不首抓",
+  "to": "DeepRhys"
+}

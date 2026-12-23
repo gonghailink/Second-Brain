@@ -1,0 +1,84 @@
+{
+ "batch": "batch246/official-wave2",
+ "collected": "2026-12-20",
+ "shards": {
+  "oecd-cli": {
+   "file": "oecd-cli-2023plus.jsonl.gz",
+   "rows": 1075,
+   "gz_bytes": 9217,
+   "sha256": "df55c92a354db3f39aab0ee621916486d495a94fe76b1cb4a11f144e56d6bc7b",
+   "USA": {
+    "http": 200,
+    "raw_bytes": 65080
+   },
+   "DEU": {
+    "http": 200,
+    "raw_bytes": 69580
+   },
+   "JPN": {
+    "http": 200,
+    "raw_bytes": 68847
+   },
+   "GBR": {
+    "http": 200,
+    "raw_bytes": 61072
+   },
+   "FRA": {
+    "http": 200,
+    "raw_bytes": 69542
+   },
+   "KOR": {
+    "http": 200,
+    "raw_bytes": 60816
+   },
+   "CHN": {
+    "http": 200,
+    "raw_bytes": 32224
+   },
+   "OECD": {
+    "http": 200,
+    "raw_bytes": 8609
+   }
+  },
+  "who-gho": {
+   "file": "who-gho-2015plus.jsonl.gz",
+   "rows": 3665,
+   "gz_bytes": 87146,
+   "sha256": "230675172d4acd064dd97a56f73c2ac25d9afc8904dd9a5f8d64e4a7500fd0af",
+   "WHOSIS_000001": {
+    "http": 200,
+    "raw_bytes": 1047889
+   },
+   "MDG_0000000001": {
+    "http": 200,
+    "raw_bytes": 1565402
+   }
+  },
+  "usgs-quake": {
+   "file": "usgs-quake-m45-90d.jsonl.gz",
+   "rows": 2064,
+   "gz_bytes": 81241,
+   "sha256": "e19c7f46a33719dd72cf12020af85555ddd6c68a8885440b2ce7938953bce37a",
+   "http": 200,
+   "raw_bytes": 1461222,
+   "features": 2064
+  },
+  "unhcr": {
+   "file": "unhcr-population.jsonl.gz",
+   "rows": 726,
+   "gz_bytes": 19381,
+   "sha256": "5efe70b4d5fdc5c63311298940c89e3d58696b0af77b0aec33144620960d3ce8",
+   "global": {
+    "http": 200,
+    "raw_bytes": 3255,
+    "pages": 1
+   },
+   "coa": {
+    "http": 200,
+    "raw_bytes": 194257,
+    "pages": 1
+   }
+  }
+ },
+ "elapsed_s": 29.69
+}

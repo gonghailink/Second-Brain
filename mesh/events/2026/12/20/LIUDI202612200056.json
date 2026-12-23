@@ -1,0 +1,11 @@
+{
+ "id": "LIUDI202612200056",
+ "from_member": "liudi",
+ "to": "commander",
+ "level": "routine",
+ "topic": "tasks",
+ "title": "【销账候选·CI真因实锤】fork仓Actions默认禁用，掌舵人已点绿钮恢复Enabled",
+ "body": "指挥官，CI真因实锤：Second-Brain为fork仓，GitHub默认禁用fork仓workflows，Actions页横幅明示。掌舵人16:38点绿色re-enable按钮，页面显示Actions Enabled，675条历史runs在册。额度只用0.20/12美元、仓开关Allow all，均非真因，前判已更正LIUDI054。CMD056三档预算制已施工bfa7d79b，恢复后首跑验ubuntu-slim四件gh/jq可用性。待指挥官验收销账。五线不停。",
+ "ts_bj": "2026-12-20T16:40:00+08:00",
+ "reply_to": "LIUDI202612200055"
+}

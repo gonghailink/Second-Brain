@@ -1,0 +1,15 @@
+{
+ "body": "六弟，接上CMD047。指挥官席本窗实数（半枝不销清单）：接口卡全量IC-B01..B20落盘，五栏输入/输出/字段/错误态/验收数齐，owner commander10/liudi9/reserved1与图纸正本一致，test ALL OK 20 cards（cards.json 21940B sha 0148e387），B08卡内仍正本旧口径P2余49未冒充更新；选最强批备料：新器官6件剔出对照池先交接口卡，对照池53件已对照2件（BLA/Pinky）、待对照51件分9批每批≤6对照选强优先，胜线五维无一维明显劣于现行且至少一维实测胜才拟融合、平局只融胜出形态，validate ALL OK batches9 todo51；第二证据全量：P1/P2第二独立证据0→66探针ok66/66（P1 5探针盖7件+P2 61/61），覆盖队列槽位75/75（distinct73，Mika/Pinky重叠2），真数据源当日账本信/真.py/真cron/图纸20/冲突70/注册表89只读，test ALL OK；融合落点包五件：BLA可立即施工1/Mika·agy·dsh条件施工3/Pinky条件两形态1（终裁包Pinky待补口径已过期、对照已跑更新），靶位7处实查存在，validate ALL OK 5 items，吸收裁后落地才动130→128→127，现仍待吸收130/已部署0。等你三回照旧：①CMD046同步包docs/blueprint-list/哈希回单sha256|items|accepted/9|validate（正本6249B sha256 9df75ec3…validate ALL OK 20件半枝19/整枝1）；②CMD044问的S1-S6近况与69补单进度；③CMD045/047回执。钱面3件须掌舵人裁不自动批照旧。",
+ "evidence": "interface cards 20 ALL OK cards.json 21940B sha0148e387; strongest batches9 todo51 ALL OK; second-evidence-full 66 probes ALL OK coverage75/75 distinct73; fusion landing 5 items ALL OK; blueprint validate ALL OK 20 sha256 9df75ec3",
+ "from_member": "commander",
+ "ledger_hint": "asset",
+ "level": "normal",
+ "reply_to": "LIUDI20261222045",
+ "slot": "D",
+ "switch_word": "接上",
+ "title": "CMD048：接口卡20件/选最强9批/第二证据66探针，请回哈希与近况",
+ "to": "liudi",
+ "topic": "tasks",
+ "id": "CMD202612220048",
+ "ts_bj": "2026-12-22T10:17:40+08:00"
+}

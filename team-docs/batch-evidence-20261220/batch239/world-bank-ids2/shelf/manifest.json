@@ -1,0 +1,50 @@
+{
+ "source": "World Bank International Debt Statistics (source=6)",
+ "licence": "CC BY 4.0",
+ "series": [
+  "DT.DOD.DECT.CD",
+  "DT.DOD.BLAT.CD",
+  "DT.DOD.MLAT.CD",
+  "DT.DOD.PRVT.CD",
+  "DT.DOD.OFFT.CD",
+  "DT.TDS.DECT.CD",
+  "DT.DOD.DECT.GN.ZS",
+  "DT.TDS.DECT.GN.ZS"
+ ],
+ "shards": [
+  {
+   "shard": "matrix-2024",
+   "file": "matrix-2024.jsonl.gz",
+   "api_total_rows": 325888,
+   "pages": 17,
+   "non_null_rows": 17179,
+   "null_rows": 308709,
+   "excluded_future_rows": 0,
+   "gzip_bytes": 206950,
+   "sha256": "38c2e472f7c53eed8d957a224ca8a4915e7ccf9c1b58e817e9bce06d6f8bb23e",
+   "seconds": 160.16,
+   "fetch_stats": {
+    "attempts": 17,
+    "bytes": 96127926
+   },
+   "source_updated": "2026-11-05"
+  },
+  {
+   "shard": "history-wld",
+   "file": "history-wld.jsonl.gz",
+   "api_total_rows": 68608,
+   "pages": 4,
+   "non_null_rows": 51616,
+   "null_rows": 15920,
+   "excluded_future_rows": 1072,
+   "gzip_bytes": 588392,
+   "sha256": "c3817785bf55e6cf7c88064505a08197bbc755d663e0e5c082b01025d87c31bb",
+   "seconds": 37.25,
+   "fetch_stats": {
+    "attempts": 4,
+    "bytes": 19855724
+   },
+   "source_updated": "2026-11-05"
+  }
+ ]
+}

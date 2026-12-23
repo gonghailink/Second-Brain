@@ -1,0 +1,102 @@
+{
+  "version": 1,
+  "mode": "7-work+1-dedicated",
+  "trial_until": "2026-12-20T18:44:00+08:00",
+  "baseline_mode": "5-work",
+  "judgement": "18:44 对账：7 条实物产出 vs 5 条基线、回话延迟、空槽分钟；数据说话",
+  "updated_at": "2026-12-20T09:52:48+00:00",
+  "dedicated": {
+    "slot": "D0",
+    "role": "对话/看信箱/调度补位/验收呈裁",
+    "counts_as_development": false
+  },
+  "slots": [
+    {
+      "slot": "S1",
+      "state": "running",
+      "generation_id": "eco-service165",
+      "line": "eco-service",
+      "task": "生态客服一百六五",
+      "output_path": "见各线交付回报（主会话回填）",
+      "started_at": null,
+      "emptied_at": null,
+      "last_artifact_at": null
+    },
+    {
+      "slot": "S2",
+      "state": "running",
+      "generation_id": "pricing236",
+      "line": "pricing",
+      "task": "收费生存二三六",
+      "output_path": "见各线交付回报（主会话回填）",
+      "started_at": null,
+      "emptied_at": null,
+      "last_artifact_at": null
+    },
+    {
+      "slot": "S3",
+      "state": "running",
+      "generation_id": "security142",
+      "line": "security",
+      "task": "安全底座一百四二",
+      "output_path": "见各线交付回报（主会话回填）",
+      "started_at": null,
+      "emptied_at": null,
+      "last_artifact_at": null
+    },
+    {
+      "slot": "S4",
+      "state": "running",
+      "generation_id": "wire-close186",
+      "line": "wire-close",
+      "task": "接线收口一八六",
+      "output_path": "见各线交付回报（主会话回填）",
+      "started_at": null,
+      "emptied_at": null,
+      "last_artifact_at": null
+    },
+    {
+      "slot": "S5",
+      "state": "running",
+      "generation_id": "govern-exec159",
+      "line": "govern-exec",
+      "task": "治理执行一百五九",
+      "output_path": "见各线交付回报（主会话回填）",
+      "started_at": null,
+      "emptied_at": null,
+      "last_artifact_at": null
+    },
+    {
+      "slot": "S6",
+      "state": "running",
+      "generation_id": "slot-table-reserve",
+      "line": "slot-table-reserve",
+      "task": "槽位表与储备队列文件落地（本件）",
+      "output_path": "见各线交付回报（主会话回填）",
+      "started_at": null,
+      "emptied_at": null,
+      "last_artifact_at": null
+    },
+    {
+      "slot": "S7",
+      "state": "empty",
+      "generation_id": null,
+      "line": null,
+      "task": null,
+      "output_path": null,
+      "started_at": null,
+      "emptied_at": null,
+      "last_artifact_at": null
+    }
+  ],
+  "events": [
+    {
+      "at": "2026-12-20T17:52:00+08:00",
+      "kind": "trial_start",
+      "mode": "7-work+1-dedicated",
+      "trial_until": "2026-12-20T18:44:00+08:00",
+      "note": "掌舵人17:51定7线程+1专线，18:00中途账，18:44对账判最适合否"
+    }
+  ],
+  "seed_note": "2026-12-20 17:52 CST 试行起表：S1-S6 为派单时已知在制线名（started_at 待主会话回填实数，不编造），S7 空槽待补位示范缺几补几；主会话每派/收一线即更新本表，看守只读本表判定。"
+}

@@ -1,0 +1,265 @@
+{
+ "chokepoint_grain": {
+  "indicator": "chokepoint_x_grain",
+  "top5_dry_bulk_chokepoints": [
+   {
+    "chokepoint": "Bohai Strait",
+    "dry_bulk_capacity_avg": 4965342,
+    "share_pct": 14.47
+   },
+   {
+    "chokepoint": "Luzon Strait",
+    "dry_bulk_capacity_avg": 4179425,
+    "share_pct": 12.18
+   },
+   {
+    "chokepoint": "Malacca Strait",
+    "dry_bulk_capacity_avg": 3315674,
+    "share_pct": 9.66
+   },
+   {
+    "chokepoint": "Mindoro Strait",
+    "dry_bulk_capacity_avg": 3213700,
+    "share_pct": 9.37
+   },
+   {
+    "chokepoint": "Makassar Strait",
+    "dry_bulk_capacity_avg": 3164380,
+    "share_pct": 9.22
+   }
+  ],
+  "top3_share_pct": 36.32,
+  "grain_cases": [
+   {
+    "country_code": "CH",
+    "commodity": "Wheat",
+    "year": 2025,
+    "import_dependence_pct": 3.64,
+    "stock_cover_months": 9.78,
+    "channel_exposure_proxy": 1.32
+   },
+   {
+    "country_code": "CH",
+    "commodity": "Corn",
+    "year": 2025,
+    "import_dependence_pct": 1.19,
+    "stock_cover_months": 6.64,
+    "channel_exposure_proxy": 0.43
+   },
+   {
+    "country_code": "EG",
+    "commodity": "Wheat",
+    "year": 2025,
+    "import_dependence_pct": 73.76,
+    "stock_cover_months": 3.0,
+    "channel_exposure_proxy": 26.79
+   },
+   {
+    "country_code": "ID",
+    "commodity": "Wheat",
+    "year": 2025,
+    "import_dependence_pct": 106.74,
+    "stock_cover_months": 1.83,
+    "channel_exposure_proxy": 38.77
+   }
+  ],
+  "calibre": "PortWatch flow capacity (30d, lag 7-9d) x USDA PSD forecast; exposure is global-concentration proxy, NOT route-specific; components labelled, not merged",
+  "conflict_label": "portwatch-flow vs scfi-price separate; usda-forecast vs fao-stat separate"
+ },
+ "debt_sanctions": {
+  "indicator": "debt_x_sanctions",
+  "rows": [
+   {
+    "iso3": "RUS",
+    "name": null,
+    "external_debt_usd_bn_2024": null,
+    "ofac_entries": 6426,
+    "un_entries": 0,
+    "note": "IDS covers developing debtors only; missing debt = not in IDS, not zero"
+   },
+   {
+    "iso3": "IRN",
+    "name": "Iran, Islamic Rep.",
+    "external_debt_usd_bn_2024": 9.657,
+    "ofac_entries": 2783,
+    "un_entries": 121,
+    "note": "IDS covers developing debtors only; missing debt = not in IDS, not zero"
+   },
+   {
+    "iso3": "PRK",
+    "name": null,
+    "external_debt_usd_bn_2024": null,
+    "ofac_entries": 551,
+    "un_entries": 155,
+    "note": "IDS covers developing debtors only; missing debt = not in IDS, not zero"
+   },
+   {
+    "iso3": "VEN",
+    "name": null,
+    "external_debt_usd_bn_2024": null,
+    "ofac_entries": 404,
+    "un_entries": 0,
+    "note": "IDS covers developing debtors only; missing debt = not in IDS, not zero"
+   },
+   {
+    "iso3": "BLR",
+    "name": "Belarus",
+    "external_debt_usd_bn_2024": 33.993,
+    "ofac_entries": 253,
+    "un_entries": 0,
+    "note": "IDS covers developing debtors only; missing debt = not in IDS, not zero"
+   },
+   {
+    "iso3": "CUB",
+    "name": null,
+    "external_debt_usd_bn_2024": null,
+    "ofac_entries": 203,
+    "un_entries": 0,
+    "note": "IDS covers developing debtors only; missing debt = not in IDS, not zero"
+   },
+   {
+    "iso3": "MMR",
+    "name": "Myanmar",
+    "external_debt_usd_bn_2024": 10.896,
+    "ofac_entries": 152,
+    "un_entries": 0,
+    "note": "IDS covers developing debtors only; missing debt = not in IDS, not zero"
+   },
+   {
+    "iso3": "IRQ",
+    "name": "Iraq",
+    "external_debt_usd_bn_2024": 18.662,
+    "ofac_entries": 127,
+    "un_entries": 74,
+    "note": "IDS covers developing debtors only; missing debt = not in IDS, not zero"
+   },
+   {
+    "iso3": "SDN",
+    "name": "Sudan",
+    "external_debt_usd_bn_2024": 23.384,
+    "ofac_entries": 81,
+    "un_entries": 13,
+    "note": "IDS covers developing debtors only; missing debt = not in IDS, not zero"
+   },
+   {
+    "iso3": "LBY",
+    "name": null,
+    "external_debt_usd_bn_2024": null,
+    "ofac_entries": 68,
+    "un_entries": 32,
+    "note": "IDS covers developing debtors only; missing debt = not in IDS, not zero"
+   },
+   {
+    "iso3": "YEM",
+    "name": "Yemen, Rep.",
+    "external_debt_usd_bn_2024": 7.134,
+    "ofac_entries": 10,
+    "un_entries": 11,
+    "note": "IDS covers developing debtors only; missing debt = not in IDS, not zero"
+   },
+   {
+    "iso3": "SYR",
+    "name": "Syrian Arab Republic",
+    "external_debt_usd_bn_2024": 5.711,
+    "ofac_entries": 0,
+    "un_entries": 0,
+    "note": "IDS covers developing debtors only; missing debt = not in IDS, not zero"
+   },
+   {
+    "iso3": "AFG",
+    "name": "Afghanistan",
+    "external_debt_usd_bn_2024": 3.344,
+    "ofac_entries": 0,
+    "un_entries": 140,
+    "note": "IDS covers developing debtors only; missing debt = not in IDS, not zero"
+   },
+   {
+    "iso3": "HTI",
+    "name": "Haiti",
+    "external_debt_usd_bn_2024": 0.948,
+    "ofac_entries": 0,
+    "un_entries": 11,
+    "note": "IDS covers developing debtors only; missing debt = not in IDS, not zero"
+   }
+  ],
+  "calibre": "IDS external debt stock 2024 (DT.DOD.DECT.CD total) x OFAC/UN list counts; name/program keyword mapping proxy, lists labelled separately, never merged",
+  "conflict_label": "ids vs imf gov-debt vs bis credit separate; ofac vs un vs eu separate"
+ },
+ "population_employment": {
+  "indicator": "population_x_employment",
+  "joined_countries": 175,
+  "cases": [
+   {
+    "iso3": "CHN",
+    "pop_mn_2024": 1419.3,
+    "unemployment_pct_2024": 4.59,
+    "employment_ratio_pct_2024": 61.931,
+    "pop_change_2024_2050_pct_forecast": -11.2,
+    "labour_pressure_proxy": 4.59
+   },
+   {
+    "iso3": "IND",
+    "pop_mn_2024": 1450.9,
+    "unemployment_pct_2024": 4.173,
+    "employment_ratio_pct_2024": 53.2,
+    "pop_change_2024_2050_pct_forecast": 15.8,
+    "labour_pressure_proxy": 4.83
+   },
+   {
+    "iso3": "USA",
+    "pop_mn_2024": 345.4,
+    "unemployment_pct_2024": 4.022,
+    "employment_ratio_pct_2024": 59.467,
+    "pop_change_2024_2050_pct_forecast": 10.3,
+    "labour_pressure_proxy": 4.43
+   },
+   {
+    "iso3": "NGA",
+    "pop_mn_2024": 232.7,
+    "unemployment_pct_2024": 3.454,
+    "employment_ratio_pct_2024": 78.947,
+    "pop_change_2024_2050_pct_forecast": 54.4,
+    "labour_pressure_proxy": 5.33
+   },
+   {
+    "iso3": "PAK",
+    "pop_mn_2024": 251.3,
+    "unemployment_pct_2024": 5.39,
+    "employment_ratio_pct_2024": 51.493,
+    "pop_change_2024_2050_pct_forecast": 48.0,
+    "labour_pressure_proxy": 7.98
+   },
+   {
+    "iso3": "JPN",
+    "pop_mn_2024": 123.8,
+    "unemployment_pct_2024": 2.5,
+    "employment_ratio_pct_2024": 61.305,
+    "pop_change_2024_2050_pct_forecast": -15.1,
+    "labour_pressure_proxy": 2.5
+   },
+   {
+    "iso3": "DEU",
+    "pop_mn_2024": 84.6,
+    "unemployment_pct_2024": 3.364,
+    "employment_ratio_pct_2024": 59.2,
+    "pop_change_2024_2050_pct_forecast": -7.4,
+    "labour_pressure_proxy": 3.36
+   },
+   {
+    "iso3": "IDN",
+    "pop_mn_2024": 283.5,
+    "unemployment_pct_2024": 3.298,
+    "employment_ratio_pct_2024": 65.323,
+    "pop_change_2024_2050_pct_forecast": 13.1,
+    "labour_pressure_proxy": 3.73
+   }
+  ],
+  "calibre": "WPP2024 estimate (2050 forecast flagged) x ILO modelled estimate; pressure proxy = unemployment x (1+positive pop growth); modelled != national LFS, labelled separate",
+  "conflict_label": "wpp-original vs wdi double-collect forbidden; ilo modelled vs national-lfs separate"
+ },
+ "guanshi_samples": [
+  "干散货容量最集中航道 Bohai Strait 占 14.47%, 前三占 36.32%; 粮食案例见分量表, 暴露为全球集中度代理非航线专属。",
+  "制裁敞口最高 RUS OFAC 6426 条, 外债 IDS未覆盖(缺失非零) (IDS口径)。",
+  "人口×就业已 join 175 国; 案例含2024人口/失业率/2050预测变化与劳动压力代理, 预测与模型估算均已标注。"
+ ]
+}

@@ -1,0 +1,84 @@
+{
+  "evidence_date": "2026-12-22",
+  "remote_dir": "NexusPrime/brain-cold/",
+  "remote_packs_in_evidence": 5,
+  "registered_in_skeleton": 5,
+  "sha_three_way_match": 5,
+  "readback_ok_in_skeleton": 5,
+  "keep_latest2": [
+    "brain-2026-12-21.json.gpg",
+    "brain-2026-12-22.json.gpg"
+  ],
+  "pending_delete_approval": [
+    "brain-2026-12-17.json.gpg",
+    "brain-2026-12-18.json.gpg",
+    "brain-2026-12-19.json.gpg"
+  ],
+  "admin_delete_deny": "RESERVED_HELMSMAN_ONLY",
+  "criteria_from_evidence": {
+    "C1_latest2_present_remote": true,
+    "C2_latest2_sha_match": true,
+    "C3_all_remote_sha_match": true,
+    "C4_keep2_held": false,
+    "C5_auto_sync_mounted": false,
+    "C6_decrypt_reverified": false
+  },
+  "local_gap_dates": [
+    "2026-11-27",
+    "2026-12-11",
+    "2026-12-20"
+  ],
+  "audit_entries": 15,
+  "rows": [
+    {
+      "name": "brain-2026-12-17.json.gpg",
+      "skeleton_id": "pkg-001",
+      "bytes": 518508,
+      "local_sha256_recomputed": "330b10e132cf76a240b4c581dd31be75b26457a70aaba15613ae3dd2c442c515",
+      "evidence_local_sha256": "330b10e132cf76a240b4c581dd31be75b26457a70aaba15613ae3dd2c442c515",
+      "remote_sha256_evidence": "330b10e132cf76a240b4c581dd31be75b26457a70aaba15613ae3dd2c442c515",
+      "sha_three_way_match": true,
+      "readback_ok_in_skeleton": true
+    },
+    {
+      "name": "brain-2026-12-18.json.gpg",
+      "skeleton_id": "pkg-002",
+      "bytes": 519410,
+      "local_sha256_recomputed": "9199ca83e3a00a749852d7ac60d4bfc150acebb0db0d6ea587c23df652c2bd47",
+      "evidence_local_sha256": "9199ca83e3a00a749852d7ac60d4bfc150acebb0db0d6ea587c23df652c2bd47",
+      "remote_sha256_evidence": "9199ca83e3a00a749852d7ac60d4bfc150acebb0db0d6ea587c23df652c2bd47",
+      "sha_three_way_match": true,
+      "readback_ok_in_skeleton": true
+    },
+    {
+      "name": "brain-2026-12-19.json.gpg",
+      "skeleton_id": "pkg-003",
+      "bytes": 528677,
+      "local_sha256_recomputed": "e88fbef72156c453d4668fdc7d6084cb3b13ad57c53b543d8d193ee1bfcc18dd",
+      "evidence_local_sha256": "e88fbef72156c453d4668fdc7d6084cb3b13ad57c53b543d8d193ee1bfcc18dd",
+      "remote_sha256_evidence": "e88fbef72156c453d4668fdc7d6084cb3b13ad57c53b543d8d193ee1bfcc18dd",
+      "sha_three_way_match": true,
+      "readback_ok_in_skeleton": true
+    },
+    {
+      "name": "brain-2026-12-21.json.gpg",
+      "skeleton_id": "pkg-004",
+      "bytes": 528793,
+      "local_sha256_recomputed": "e7d5ccfff20e0b61efc608e8974e2daca36bed20a4dc97d12d1bc3a988f2dc08",
+      "evidence_local_sha256": "e7d5ccfff20e0b61efc608e8974e2daca36bed20a4dc97d12d1bc3a988f2dc08",
+      "remote_sha256_evidence": "e7d5ccfff20e0b61efc608e8974e2daca36bed20a4dc97d12d1bc3a988f2dc08",
+      "sha_three_way_match": true,
+      "readback_ok_in_skeleton": true
+    },
+    {
+      "name": "brain-2026-12-22.json.gpg",
+      "skeleton_id": "pkg-005",
+      "bytes": 528794,
+      "local_sha256_recomputed": "745567643fa678bb64770f21b7c757a5d67f00e47e4c5d02ae54744154647fd7",
+      "evidence_local_sha256": "745567643fa678bb64770f21b7c757a5d67f00e47e4c5d02ae54744154647fd7",
+      "remote_sha256_evidence": "745567643fa678bb64770f21b7c757a5d67f00e47e4c5d02ae54744154647fd7",
+      "sha_three_way_match": true,
+      "readback_ok_in_skeleton": true
+    }
+  ]
+}

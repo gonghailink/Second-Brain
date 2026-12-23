@@ -1,0 +1,41 @@
+{
+  "increment": 176,
+  "items": [
+    {
+      "path": "batch800/daily-22-refresh16/README.md",
+      "bytes": 1532,
+      "sha256": "df56f8ea86d179b4ff4251f4fe3d1ceb04d01f16d40f4c6b6f25eafca422ac84"
+    },
+    {
+      "path": "batch801/letter-check13/README.md",
+      "bytes": 2000,
+      "sha256": "3a0712564d599a3ea485a6414b3d9fff1321bf390c5059c47863c1d27f6cf18b"
+    },
+    {
+      "path": "batch802/night-queue10/README.md",
+      "bytes": 4058,
+      "sha256": "6a6f8b1ea9b53f7bb3413a05493e0016955c2e32c88d197d7f04c05965bc1f73"
+    },
+    {
+      "path": "batch803/evidence-inc175/README.md",
+      "bytes": 1023,
+      "sha256": "04be7ddb64b0710638c3261d41f5d5eac294e13648ff3b1dbc50faafdd210dda"
+    },
+    {
+      "path": "batch803/evidence-inc175/manifest.json",
+      "bytes": 1257,
+      "sha256": "0c663cf0ee34e0100909b24e5f10028eb3e8b2624c1b31ca7790cff13cb8df54"
+    },
+    {
+      "path": "batch804/blueprint-index19/README.md",
+      "bytes": 4312,
+      "sha256": "1911d962913f21de615f6beb7a90509c6286ac320be509a6966ace84d1b2ce23"
+    },
+    {
+      "path": "batch805/aladdin-ingest2/README.md",
+      "bytes": 1701,
+      "sha256": "f0418ae914adc188600e80edeafae4a5896e04ae4a754066d8985c9b28fdd83b"
+    }
+  ],
+  "total_bytes": 15883
+}

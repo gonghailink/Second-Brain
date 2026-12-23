@@ -1,0 +1,29 @@
+{
+ "real_heartbeat_check": {
+  "id": "LIUDI20261221001",
+  "verdict": "pass_with_alignment",
+  "errors": [],
+  "alignment_notes": [
+   "reply_to_missing_alignment_needed",
+   "ledger_hint_heartbeat_alignment_needed",
+   "seq_width_3_alignment_needed"
+  ],
+  "canonical_id": "LIUDI202612210001",
+  "canonical_hint": "heartbeat",
+  "is_heartbeat": true
+ },
+ "audit_2026_12_21": {
+  "total": 6,
+  "pass": 4,
+  "pass_with_alignment": 1,
+  "blocked": 1,
+  "by_code": {
+   "BAD_SWITCH_WORD": 1
+  },
+  "by_note": {
+   "reply_to_missing_alignment_needed": 1,
+   "ledger_hint_heartbeat_alignment_needed": 1,
+   "seq_width_N_alignment_needed": 1
+  }
+ }
+}

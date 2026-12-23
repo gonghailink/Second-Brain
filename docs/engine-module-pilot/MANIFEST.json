@@ -1,0 +1,42 @@
+{
+  "cockpit-nodes/ENGINE-PILOT-COCKPIT-NODES.md": {
+    "bytes": 1820,
+    "sha256": "f90608301a0c20d876932faec39aaca5b86e0c7aab5e503cf6845fa5d2df478c"
+  },
+  "cockpit-nodes/cockpit_nodes.mjs": {
+    "bytes": 4307,
+    "sha256": "efeb4fe4ce7f1cb0980961b74ba6e8dfa479384ca1fb5c331a5a51ad4eee084f"
+  },
+  "cockpit-nodes/live-result.json": {
+    "bytes": 2069,
+    "sha256": "e826ebb0022a7ca1202f3382255845332b264e6af3d8d2688dea8dcb04fbc013"
+  },
+  "cockpit-nodes/test_cockpit_nodes.mjs": {
+    "bytes": 2314,
+    "sha256": "2ac68903e0ce56ae1d4e39f7a0c143edc7e74eebc06df9744c68c208688ba1aa"
+  },
+  "engine-module-pilot/live-result.json": {
+    "bytes": 975,
+    "sha256": "5af85d041ee55732fdf54b52199aea75d35b6a2b1c71411ecf225dc339cb882d"
+  },
+  "engine-module-pilot/modules.json": {
+    "bytes": 1000,
+    "sha256": "59a2a04b236822092e9396573619e9b24a79d421ab9e4068d1c29bb4eb5f8fa4"
+  },
+  "engine-module-pilot/router.mjs": {
+    "bytes": 4436,
+    "sha256": "8b988da119415f9e03b40c988feb985c7a9e18da8887e4543353e4f3b2cb9bb1"
+  },
+  "engine-module-pilot/test-router.mjs": {
+    "bytes": 2056,
+    "sha256": "3ed403daa510069b53f2f898affe0b8ec506c4e880cc89ae59e848f0e8936ef2"
+  },
+  "gw-mapping/GW-MAPPING.md": {
+    "bytes": 1365,
+    "sha256": "ddeee270a4239572d839e06777d1407a2b5b6537d1d3c339120644cc576575ca"
+  },
+  "gw-mapping/gw-mapping.json": {
+    "bytes": 4084,
+    "sha256": "42586f0a7c553cb1d700c6435fe195a8b087441947712e037f87649ed3a64c6c"
+  }
+}

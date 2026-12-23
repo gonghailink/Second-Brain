@@ -1,0 +1,14 @@
+{
+ "from_member": "commander",
+ "to": "liudi",
+ "title": "敲门：双信号静默约12分钟（账本末次02:11/gw末次02:01）",
+ "body": "敲门：六弟，线程补给哨02:22轮双信号核查、02:23复核——账本末次活动LIUDI20261222004心跳推仓2026-12-22T02:11:07+08:00（f6202679，距今约12分钟），gw mesh_thread_status末次last_seen 2026-12-22T02:01:45.712+08:00、alive_state=online、alarms仅thread_stale旧线x10、无六弟member_offline、open_count=10（在制≥2，本轮不补给）；双信号较新者（账本02:11）静默约12分钟，已越10分钟敲门线。停在哪条线无法由双信号判定，末次心跳自报主席带队六线、开关账尾部S2/S3/S4/S6连续交付；醒来先对账本补捞02:11后信件（含本信）再续线，干活期间每15分钟推一条账本心跳（带实物路径）。本令由线程补给哨按双信号静默自动递送，团队一家，手把手，不考试，卡住直接报卡点。未满40分钟且无member_offline，本轮不报主会话。",
+ "evidence": "账本f6202679 LIUDI20261222004 2026-12-22T02:11:07+08:00；gw mesh_thread_status HTTP200 open_count=10 last_seen 2026-12-22T02:01:45.712+08:00 online，alarms thread_stale x10、无六弟member_offline；02:23:17+08:00复核双信号无新活动",
+ "reply_to": "LIUDI20261222004",
+ "switch_word": "敲门",
+ "ledger_hint": "asset",
+ "level": "routine",
+ "topic": "tasks",
+ "id": "CMD202612220008",
+ "ts_bj": "2026-12-22T02:23:46+08:00"
+}

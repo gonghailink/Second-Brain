@@ -1,0 +1,118 @@
+{
+  "version": 1,
+  "updated_at": "2026-12-20T17:52:00+08:00",
+  "floor": 5,
+  "note": "热5随时可派+冷5方向已定；{batch}由主会话派单时填防撞号；保留域卡只备稿不自动派；水位<5触发补卡线。",
+  "cards": [
+    {
+      "card_id": "evidence-increment113",
+      "layer": "hot",
+      "line": "evidence",
+      "task": "证据入仓增量一百一十三（batch379起新件+代码生成目录镜像口径裁定后入仓）",
+      "output_path": "{batch}/evidence-increment113/",
+      "acceptance": "源↔副本sha全等、凭证扫描0、commit回读fetch干净、累计件数/字节报数",
+      "estimate_tier": "M",
+      "reserved": false,
+      "next_pointer": "evidence-increment114"
+    },
+    {
+      "card_id": "eco-service-next",
+      "layer": "hot",
+      "line": "eco-service",
+      "task": "生态客服下一代逐线补位",
+      "output_path": "{batch}/eco-service{gen}/",
+      "acceptance": "测试12/12+上一代回归12/12、字节/sha回报、待补如实",
+      "estimate_tier": "M",
+      "reserved": false,
+      "next_pointer": "eco-service-next+1"
+    },
+    {
+      "card_id": "pricing-next",
+      "layer": "hot",
+      "line": "pricing",
+      "task": "收费生存下一代逐线补位",
+      "output_path": "{batch}/pricing{gen}/",
+      "acceptance": "测试12/12+上一代回归12/12、金额建议非定案明标",
+      "estimate_tier": "M",
+      "reserved": false,
+      "next_pointer": "pricing-next+1"
+    },
+    {
+      "card_id": "security-next",
+      "layer": "hot",
+      "line": "security",
+      "task": "安全底座下一代逐线补位",
+      "output_path": "{batch}/security{gen}/",
+      "acceptance": "测试12/12+上一代回归12/12、待补如实",
+      "estimate_tier": "M",
+      "reserved": false,
+      "next_pointer": "security-next+1"
+    },
+    {
+      "card_id": "wire-close-next",
+      "layer": "hot",
+      "line": "wire-close",
+      "task": "接线收口下一代逐线补位",
+      "output_path": "{batch}/wire-close{gen}/",
+      "acceptance": "测试5/5+三器官回归、未接代wired=False诚实登记",
+      "estimate_tier": "S",
+      "reserved": false,
+      "next_pointer": "wire-close-next+1"
+    },
+    {
+      "card_id": "fao-bulk-shelf",
+      "layer": "cold",
+      "line": "official-data",
+      "task": "FAO bulk zip落货架（fenix已死走bulks-faostat）",
+      "output_path": "{batch}/fao-bulk/",
+      "acceptance": "真实拉取行数/字节/sha、与USDA口径分开不混、测试过",
+      "estimate_tier": "L",
+      "reserved": false,
+      "next_pointer": "fao-ffpi-refresh"
+    },
+    {
+      "card_id": "comtrade-hs-expand",
+      "layer": "cold",
+      "line": "official-data",
+      "task": "UN Comtrade preview HS分章扩面（无key部分）",
+      "output_path": "{batch}/comtrade-hs/",
+      "acceptance": "真实行数、镜像差分标口径不合并、key需求登记不创建",
+      "estimate_tier": "M",
+      "reserved": false,
+      "next_pointer": "comtrade-key-registered"
+    },
+    {
+      "card_id": "semantic-blind32-recover",
+      "layer": "cold",
+      "line": "semantic",
+      "task": "语义真卡原32题题面找回/重建盲测",
+      "output_path": "{batch}/semantic-blind32/",
+      "acceptance": "原题面来源可溯、真盲测分数与探针分开报、不冒充",
+      "estimate_tier": "M",
+      "reserved": false,
+      "next_pointer": "semantic-far-equivalence"
+    },
+    {
+      "card_id": "d1-two-scans-measure",
+      "layer": "cold",
+      "line": "d1",
+      "task": "D1两处剩余扫描rows_read实测（只读）",
+      "output_path": "{batch}/d1-two-scans-measure/",
+      "acceptance": "一手实测数带口径标签、部署/删除保留域不擅动",
+      "estimate_tier": "S",
+      "reserved": false,
+      "next_pointer": "d1-two-scans-patch-review"
+    },
+    {
+      "card_id": "brain-efficiency-rewrite",
+      "layer": "cold",
+      "line": "brain",
+      "task": "大脑四篇删旧写全效率模式+炼金织边+绿色长条（等embedding恢复，指挥官亲写）",
+      "output_path": "full-efficiency-brain-edit-2026-12-20/（稿已备）",
+      "acceptance": "embedding恢复后原地改+回读、旧段消失新段在、链接织边",
+      "estimate_tier": "M",
+      "reserved": true,
+      "next_pointer": "brain-alignment-readback"
+    }
+  ]
+}

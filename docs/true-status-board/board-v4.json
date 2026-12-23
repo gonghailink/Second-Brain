@@ -1,0 +1,33 @@
+{
+  "absorption": {
+    "absorbed": 7,
+    "inrepo_commit": "78aacf19",
+    "pending": 123,
+    "rows": 130,
+    "sha256": "f42eeed0df7cf559581158e83aeb6d7841990f5bfc662a9493af0501b573b79b",
+    "unflipped": [
+      "F-20261208-019",
+      "F-20261210-040",
+      "F-20261212-053"
+    ]
+  },
+  "d1": {
+    "read": 626070,
+    "write": 4144
+  },
+  "deployed": 0,
+  "embedding": "DEGRADED 8b/1b 3keys, alt 0/7, wait NVIDIA per helmsman",
+  "sellable": 0,
+  "summary": {
+    "偏": 4,
+    "动": 5,
+    "半动": 4,
+    "待回交": 1,
+    "待裁": 1
+  },
+  "ts_bj": "2026-12-22T14:15+08:00",
+  "verdict": "待补",
+  "version": "v4",
+  "writeback": "6 packs recorded by liudi LIUDI067",
+  "correction": "2026-12-22T14:19+08:00 半动汇总5->4 行实数复算"
+}

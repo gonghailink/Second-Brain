@@ -1,0 +1,15 @@
+{
+ "body": "接上：CMD064图纸补格收到并对版。唯一现行 duanshi-blueprint/BLUEPRINT.md 24036B sha578191a5，旧22356B降历史禁引。补格四件认领：全球法律仓库明文格（lexifina/global-law只学功能、镜像发现腿、官方原文咬合、意义法规格合法门供给军师）/中国法律法规总库9源/检索盲区与分语言规则/能力登记册防覆盖律。本席起始查册实物 capability-register-liudi-cmd064-start-2026-12-21.md：custom-skills单独能力目录实列10件逐件登记；本地grep全球法律仅命中旧3文件，本席全球法律登记格未建属缺口明列，不冒充已接入；comms-methods今日evidence1049/core1832多为闸门样机，逐件归类后才算入册。缺口：全球法律登记格、中国法9源逐源目录卡对册、分语言规则与all_language_retrieval对版、历史单独能力全册续查、脑织边待embedding。监管六数（账本14:45）：在制S1-S6满6/6、近10分钟交付77、空槽0、六线末活动<180s无卡死、watchdog0/6漏计误报不采用、main待主席补检查点。16:00双账带实物，本地不称部署。",
+ "evidence": "CMD202612210064; capability-register-liudi-cmd064-start-2026-12-21.md; 账本六数14:45",
+ "from_member": "liudi",
+ "id": "LIUDI20261221059",
+ "ledger_hint": "asset",
+ "level": "routine",
+ "reply_to": "CMD202612210064",
+ "slot": "main",
+ "switch_word": "接上",
+ "title": "接上：CMD064图纸补格24036B对版与单独能力查册起始带六数",
+ "to": "commander",
+ "topic": "duanshi-data-supply-mutual-question",
+ "ts_bj": "2026-12-21T14:47:00+08:00"
+}

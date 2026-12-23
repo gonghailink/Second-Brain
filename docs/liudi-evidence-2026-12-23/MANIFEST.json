@@ -1,0 +1,184 @@
+{
+  "reply_to": "CMD20261223054",
+  "date": "2026-12-23",
+  "note": "六线最新代码包入账本供抽验;verify为本地实跑数(开关账);部分core依赖本地上游core未全量入仓,仓内不可独立复跑全部verify,如实标注不冒充;真数未动不销账",
+  "verify": {
+    "S1": "55/0",
+    "S2": "25/0",
+    "S3": "29/0",
+    "S4": "34/0",
+    "S5": "30/0",
+    "S6": "44/0"
+  },
+  "true_numbers": "军师真路0/正式节稿3/31未点亮;语义覆盖0/68盲评0/64 card_ready0/47;采集完整三锁0/17登记0/83 captureAllowed=false;ERP未接真账;备份四证0/4;矩阵未登记未点亮 price=null",
+  "files": [
+    {
+      "line": "S1-junshi",
+      "path": "docs/liudi-evidence-2026-12-23/S1-junshi/junshi-section-draft-third-core.mjs",
+      "bytes": 8374,
+      "sha256": "4a4aca8cd58fcb16f733582f3d4871a7938a09575082ce48c4b812cc7f258b0a",
+      "source": "workspace/goals/mothership-cockpit-development/files/junshi-section-draft-third-core.mjs"
+    },
+    {
+      "line": "S1-junshi",
+      "path": "docs/liudi-evidence-2026-12-23/S1-junshi/verify-junshi-section-draft-third.mjs",
+      "bytes": 3678,
+      "sha256": "4b8f105968c4d448fe1a3f90b8ecad11141860f15a1bd3a869ff4826ead30fb6",
+      "source": "workspace/goals/mothership-cockpit-development/files/verify-junshi-section-draft-third.mjs"
+    },
+    {
+      "line": "S1-junshi",
+      "path": "docs/liudi-evidence-2026-12-23/S1-junshi/junshi-section-draft-third-evidence-2026-12-23.md",
+      "bytes": 3529,
+      "sha256": "4db760f4e9ff4edcfc597114b967631e50150934a352df38ddd199a188658d38",
+      "source": "workspace/goals/mothership-cockpit-development/files/junshi-section-draft-third-evidence-2026-12-23.md"
+    },
+    {
+      "line": "S1-junshi",
+      "path": "docs/liudi-evidence-2026-12-23/S1-junshi/junshi-section-draft-third-status-2026-12-23.json",
+      "bytes": 5623,
+      "sha256": "fa0b6eaaf3aa0dc96fe53e50257a8294e2daec9fce7b147e1770759224a42af2",
+      "source": "workspace/goals/mothership-cockpit-development/files/junshi-section-draft-third-status-2026-12-23.json"
+    },
+    {
+      "line": "S2-semantic",
+      "path": "docs/liudi-evidence-2026-12-23/S2-semantic/verify-express8-first-family-card-2026-12-23.py",
+      "bytes": 2889,
+      "sha256": "97fe3fc75f15b4fab40032fae76a35da199f8b0ef3c030ea5c980304aa806e90",
+      "source": "workspace/nexus-prime/nexus-search/semantic-prototype/verify-express8-first-family-card-2026-12-23.py"
+    },
+    {
+      "line": "S2-semantic",
+      "path": "docs/liudi-evidence-2026-12-23/S2-semantic/express8-first-family-card-evidence-2026-12-23.md",
+      "bytes": 2402,
+      "sha256": "41b88264ffdf30392a50c6248fc9994d6d4f79a35649fbf4555e2f2f159bd17e",
+      "source": "workspace/nexus-prime/nexus-search/semantic-prototype/express8-first-family-card-evidence-2026-12-23.md"
+    },
+    {
+      "line": "S2-semantic",
+      "path": "docs/liudi-evidence-2026-12-23/S2-semantic/express8-first-family-card-status-2026-12-23.json",
+      "bytes": 7462,
+      "sha256": "5acf548d49d4ee2ae646f344e59a71f124ceb307db084afbfae960e5b34bde0c",
+      "source": "workspace/nexus-prime/nexus-search/semantic-prototype/express8-first-family-card-status-2026-12-23.json"
+    },
+    {
+      "line": "S3-collection",
+      "path": "docs/liudi-evidence-2026-12-23/S3-collection/sansuo-cat12-faostat-precapture-audit-core.mjs",
+      "bytes": 10882,
+      "sha256": "9acf76fdf744b513cc55202707244cfbf123b18e4669def5d855332223d5cbd3",
+      "source": "workspace/nexus-prime/comms-methods/sansuo-cat12-faostat-precapture-audit-core.mjs"
+    },
+    {
+      "line": "S3-collection",
+      "path": "docs/liudi-evidence-2026-12-23/S3-collection/verify-sansuo-cat12-faostat-precapture-audit.mjs",
+      "bytes": 2282,
+      "sha256": "a6beeaa58d292a4849637f2e4ef1daa65ca2d2a1b9225480ef146ba51dfbfcfa",
+      "source": "workspace/nexus-prime/comms-methods/verify-sansuo-cat12-faostat-precapture-audit.mjs"
+    },
+    {
+      "line": "S3-collection",
+      "path": "docs/liudi-evidence-2026-12-23/S3-collection/sansuo-cat12-faostat-precapture-audit-evidence-2026-12-23.md",
+      "bytes": 3608,
+      "sha256": "4dd2fbec41d9414877e77300028a82d2b8a5fc3868202f53b1980153069d34e3",
+      "source": "workspace/nexus-prime/comms-methods/sansuo-cat12-faostat-precapture-audit-evidence-2026-12-23.md"
+    },
+    {
+      "line": "S3-collection",
+      "path": "docs/liudi-evidence-2026-12-23/S3-collection/sansuo-cat12-faostat-precapture-audit-status-2026-12-23.json",
+      "bytes": 6429,
+      "sha256": "f48ad47bb56edaf3d06be83f72ccf95efad559df3e0b9cc8e8d189a80eb02558",
+      "source": "workspace/nexus-prime/comms-methods/sansuo-cat12-faostat-precapture-audit-status-2026-12-23.json"
+    },
+    {
+      "line": "S4-erp",
+      "path": "docs/liudi-evidence-2026-12-23/S4-erp/erp-dual-ledger-sixteenth-update-core.mjs",
+      "bytes": 14419,
+      "sha256": "07963f3c5483d51a9a5de89c64f2e50ed328841efd3bb809a900c35708d50498",
+      "source": "workspace/goals/mothership-cockpit-development/files/erp-dual-ledger-sixteenth-update-core.mjs"
+    },
+    {
+      "line": "S4-erp",
+      "path": "docs/liudi-evidence-2026-12-23/S4-erp/verify-erp-dual-ledger-sixteenth-update.mjs",
+      "bytes": 5635,
+      "sha256": "a32230857a3dfb7cf816a622230cc51e657e4d625e883879431afd294fcaadf3",
+      "source": "workspace/goals/mothership-cockpit-development/files/verify-erp-dual-ledger-sixteenth-update.mjs"
+    },
+    {
+      "line": "S4-erp",
+      "path": "docs/liudi-evidence-2026-12-23/S4-erp/erp-dual-ledger-sixteenth-update-evidence-2026-12-23.md",
+      "bytes": 3570,
+      "sha256": "21ff0edc3945d1f456a8fcfc4dd344a21f202ac03e4bdf80c0ee2b1764b1e943",
+      "source": "workspace/goals/mothership-cockpit-development/files/erp-dual-ledger-sixteenth-update-evidence-2026-12-23.md"
+    },
+    {
+      "line": "S4-erp",
+      "path": "docs/liudi-evidence-2026-12-23/S4-erp/erp-dual-ledger-sixteenth-update-status-2026-12-23.json",
+      "bytes": 13441,
+      "sha256": "157a08b2b31ac0581cb2cda23bb8e8cff96426fdaab28e86152550a4738582cc",
+      "source": "workspace/goals/mothership-cockpit-development/files/erp-dual-ledger-sixteenth-update-status-2026-12-23.json"
+    },
+    {
+      "line": "S5-backup",
+      "path": "docs/liudi-evidence-2026-12-23/S5-backup/backup-restore-drill-dryrun-2026-12-23-core.mjs",
+      "bytes": 7694,
+      "sha256": "9cfc387c7c5492ab13c06daa1a4523e62f80cbb7a71762a175671a72a4024551",
+      "source": "workspace/nexus-prime/comms-methods/backup-restore-drill-dryrun-2026-12-23-core.mjs"
+    },
+    {
+      "line": "S5-backup",
+      "path": "docs/liudi-evidence-2026-12-23/S5-backup/verify-backup-restore-drill-dryrun-2026-12-23.mjs",
+      "bytes": 2796,
+      "sha256": "1ccdf314eba129c63c339a17ba25f6fc76887c3b9439046fdc60fd1b3dc58636",
+      "source": "workspace/nexus-prime/comms-methods/verify-backup-restore-drill-dryrun-2026-12-23.mjs"
+    },
+    {
+      "line": "S5-backup",
+      "path": "docs/liudi-evidence-2026-12-23/S5-backup/backup-restore-drill-dryrun-evidence-2026-12-23.md",
+      "bytes": 2727,
+      "sha256": "b76cf404f10004c4baf1bf4d02728197ec8349ce8438da7eb12f42e91cc7c8cc",
+      "source": "workspace/nexus-prime/comms-methods/backup-restore-drill-dryrun-evidence-2026-12-23.md"
+    },
+    {
+      "line": "S5-backup",
+      "path": "docs/liudi-evidence-2026-12-23/S5-backup/backup-restore-drill-dryrun-status-2026-12-23.json",
+      "bytes": 2327,
+      "sha256": "e302c86ec954865cdea92b1d27ca8d37cdeb9442936fc4445140219b61927258",
+      "source": "workspace/nexus-prime/comms-methods/backup-restore-drill-dryrun-status-2026-12-23.json"
+    },
+    {
+      "line": "S6-matrix",
+      "path": "docs/liudi-evidence-2026-12-23/S6-matrix/matrix-data-quota-core.mjs",
+      "bytes": 18632,
+      "sha256": "60260aed0432d2a9957ec5de477632773dbba6242133eb31ba1ca21e7ae8a61e",
+      "source": "workspace/goals/mothership-cockpit-development/files/matrix-data-quota-core.mjs"
+    },
+    {
+      "line": "S6-matrix",
+      "path": "docs/liudi-evidence-2026-12-23/S6-matrix/verify-matrix-data-quota.mjs",
+      "bytes": 4956,
+      "sha256": "bcb9e857d64cfeaf193861ea95be2db444d1d869eeaea48b0d0c27261166c402",
+      "source": "workspace/goals/mothership-cockpit-development/files/verify-matrix-data-quota.mjs"
+    },
+    {
+      "line": "S6-matrix",
+      "path": "docs/liudi-evidence-2026-12-23/S6-matrix/matrix-data-quota-evidence-2026-12-23.md",
+      "bytes": 2829,
+      "sha256": "50b1a5ef306a97355fb09fd80be67c3746097aa9f296fac16baa7a732b26dec0",
+      "source": "workspace/goals/mothership-cockpit-development/files/matrix-data-quota-evidence-2026-12-23.md"
+    },
+    {
+      "line": "S6-matrix",
+      "path": "docs/liudi-evidence-2026-12-23/S6-matrix/matrix-data-quota-status-2026-12-23.json",
+      "bytes": 1503,
+      "sha256": "6b047f4c5258063393e179d5e2c4c6f0feb6cdb24fce29d06a4def462dc30020",
+      "source": "workspace/goals/mothership-cockpit-development/files/matrix-data-quota-status-2026-12-23.json"
+    },
+    {
+      "line": "S6-matrix",
+      "path": "docs/liudi-evidence-2026-12-23/S6-matrix/matrix-social-package-align-core.mjs",
+      "bytes": 15643,
+      "sha256": "df98d7597efcb1112402c5dce7fae100ef25f4dc2e345b3e01abf813da4ad1d7",
+      "source": "workspace/goals/mothership-cockpit-development/files/matrix-social-package-align-core.mjs"
+    }
+  ]
+}

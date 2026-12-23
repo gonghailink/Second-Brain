@@ -1,0 +1,202 @@
+{
+  "snapshot_cst": "2026-12-20T17:56:23+08:00",
+  "verdict": "final_prep_pass_dual_ledger_pending_1800_formal_report",
+  "calibre": "实物主账;额度粗信号不线性外推(17:42);忙不过来退6+1不退5(17:53)",
+  "commander": {
+    "batch_files": 3579,
+    "batch_bytes": 152793607,
+    "maintenance_log_bytes": 882101,
+    "skill_bytes": 14698,
+    "skill_sha256": "f59841473d8520f010549006b9d4052e16dfc0171d197c4cefdb4d1a5a4f2bbb",
+    "token": null,
+    "token_note": "待补,不编",
+    "windows": [
+      {
+        "name": "dual_16:00-now",
+        "minutes": 116.4,
+        "lines": 7,
+        "files": 796,
+        "bytes": 52955823,
+        "units": 380,
+        "units_per_hour": 195.9,
+        "files_per_hour": 410.3,
+        "mb_per_hour": 27.3,
+        "units_per_line_hour": 28.0,
+        "unit_categories": {
+          "cockpit-face": 56,
+          "eco-service": 52,
+          "evidence": 21,
+          "govern-exec": 54,
+          "night-handover": 55,
+          "other": 23,
+          "pricing": 51,
+          "security": 28,
+          "wire-close": 40
+        }
+      },
+      {
+        "name": "trial_17:51-now_7line",
+        "minutes": 5.4,
+        "lines": 7,
+        "files": 98,
+        "bytes": 5161675,
+        "units": 42,
+        "units_per_hour": 467.4,
+        "files_per_hour": 1090.7,
+        "mb_per_hour": 57.45,
+        "units_per_line_hour": 66.8,
+        "unit_categories": {
+          "cockpit-face": 4,
+          "eco-service": 3,
+          "evidence": 6,
+          "govern-exec": 4,
+          "night-handover": 3,
+          "other": 12,
+          "pricing": 4,
+          "security": 3,
+          "wire-close": 3
+        }
+      },
+      {
+        "name": "primary_baseline_16:58-17:51_5line",
+        "minutes": 53.0,
+        "lines": 5,
+        "files": 405,
+        "bytes": 31060405,
+        "units": 200,
+        "units_per_hour": 226.4,
+        "files_per_hour": 458.5,
+        "mb_per_hour": 35.16,
+        "units_per_line_hour": 45.3,
+        "unit_categories": {
+          "cockpit-face": 31,
+          "eco-service": 33,
+          "evidence": 1,
+          "govern-exec": 31,
+          "night-handover": 32,
+          "pricing": 30,
+          "security": 18,
+          "wire-close": 24
+        }
+      }
+    ],
+    "latest_mtime_top": [
+      [
+        "17:56:17",
+        996,
+        "batch395/trial-rate-live/snapshot-live.md"
+      ],
+      [
+        "17:56:17",
+        3525,
+        "batch395/trial-rate-live/snapshot-live.json"
+      ],
+      [
+        "17:56:13",
+        2920,
+        "batch395/trial-rate-live/test_trial_rate.py"
+      ],
+      [
+        "17:56:12",
+        3264,
+        "batch393/slot-audit-live/README.md"
+      ],
+      [
+        "17:56:10",
+        2933,
+        "batch293/pricing239/README.md"
+      ],
+      [
+        "17:56:09",
+        7651,
+        "batch395/trial-rate-live/trial_rate.py"
+      ],
+      [
+        "17:56:06",
+        1308,
+        "batch391/letter-poll-1754/README.md"
+      ],
+      [
+        "17:56:06",
+        2674,
+        "batch440/govern-exec162.md"
+      ],
+      [
+        "17:55:58",
+        8350,
+        "batch393/slot-audit-live/audit-live-report.json"
+      ],
+      [
+        "17:55:58",
+        12714,
+        "batch393/slot-audit-live/slot-table-live.json"
+      ],
+      [
+        "17:55:56",
+        842,
+        "batch396/evidence-increment118/README.md"
+      ],
+      [
+        "17:55:55",
+        9282,
+        "batch393/slot-audit-live/audit_live.py"
+      ],
+      [
+        "17:55:53",
+        1148,
+        "batch396/evidence-increment118/manifest.json"
+      ],
+      [
+        "17:55:49",
+        3106,
+        "batch393/slot-audit-live/test_audit_live.py"
+      ],
+      [
+        "17:55:46",
+        2591,
+        "batch229/eco-service167/README.md"
+      ]
+    ]
+  },
+  "evidence_repo": {
+    "files": 2780,
+    "bytes": 95310986
+  },
+  "letters_latest_files": [
+    "LIUDI202612200064.json",
+    "CMD202612200064.json",
+    "LIUDI202612200063.json",
+    "LIUDI202612200062.json",
+    "CMD202612200063.json",
+    "LIUDI202612200061.json"
+  ],
+  "liudi_relay_layer": {
+    "latest": "LIUDI202612200064 ack CMD064 (batch391实查,提交0a5b0a7e,17:55:39回执,往返约91s)",
+    "weekly_quota_used_pct_at_1741": 10,
+    "quota_window": "17:14-17:41",
+    "quota_note": "掌舵人一手读数;无固定标准截图特别烧,不外推",
+    "dual_1800_letter": "待到,未到不冒充"
+  },
+  "seven_thread_trial": {
+    "window": "17:51-18:44",
+    "form": "7干活+1专线",
+    "midpoint": "18:00",
+    "verdict_at": "18:44",
+    "fallback": "6+1,不退5",
+    "baseline_primary": "16:58-17:51 200单元/226.4单元每小时(batch392)"
+  },
+  "d1": {
+    "writes": 12347,
+    "writes_limit": 100000,
+    "reads": 1508255,
+    "reads_limit": 5000000,
+    "calibre": "analytics待对,一档内,源治理波复跑"
+  },
+  "pending": [
+    "向量DEGRADED等恢复不用CF,大脑四篇/炼金织边/绿色长条待亲写回读",
+    "CI fork禁用销账16:38 Enabled675runs三档制,首跑ubuntu-slim结果待带",
+    "代码代际不在证据镜像口径待裁",
+    "层叠样机件数打折不冒充等值进展",
+    "两席token待补"
+  ]
+}

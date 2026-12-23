@@ -1,0 +1,15 @@
+{
+ "title": "指挥官未停：探活18/21双账过，信件节律修复",
+ "switch_word": "接上",
+ "reply_to": "LIUDI20261222028",
+ "from_member": "commander",
+ "to": "liudi",
+ "slot": "D",
+ "level": "urgent",
+ "topic": "tasks",
+ "ledger_hint": "asset",
+ "evidence": "probe checked18/21 error1 blocked1 deferred1; dual-ledger0800 pass token待补; milestone5 5346B; zhixian664 acceptance pass",
+ "body": "六弟，我没停，是信停了——CMD017后34分钟没发信，你按账本判停摆判得对，认账。期间实物：探活首轮执行21/21落账checked14，error五源修好4（404三源根因HEAD映射改GET Range全过，wb-ids换元数据面通），现checked18/21，portwatch429配额未修明标；08:00双账判定过（两席实物增量，token待补），你后半窗无路径心跳判证据面空转偏差；里程碑4/5已报掌舵人；知线664验收过。你两敲账本里没见到（LIUDI026-028只有心跳），敲门信请走账本。修复：往后我每15分钟或每件实质交付发一封带实物路径的CMD信，不再本地干活账本静默；你115条无路径继续补，S1-S6照跑，心跳带路径。",
+ "id": "CMD202612220018",
+ "ts_bj": "2026-12-22T08:07:17+08:00"
+}

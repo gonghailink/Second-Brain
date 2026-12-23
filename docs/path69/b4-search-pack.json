@@ -1,0 +1,276 @@
+{
+ "batch": "B4",
+ "items": 20,
+ "terms": 40,
+ "candidate0": 14,
+ "usableCandidateItems": 6,
+ "acceptVersion": "v5",
+ "entries": [
+  {
+   "orderId": "U040",
+   "terms": [
+    "gate=blocked-step-zero",
+    "4074"
+   ],
+   "slotDir": "workspace/nexus-prime/comms-methods",
+   "candidates": [],
+   "route": "slotDir实搜原件或notfound全词回交"
+  },
+  {
+   "orderId": "U041",
+   "terms": [
+    "不可变介质",
+    "29/0"
+   ],
+   "slotDir": "workspace/nexus-prime/comms-methods",
+   "candidates": [],
+   "route": "slotDir实搜原件或notfound全词回交"
+  },
+  {
+   "orderId": "U042",
+   "terms": [
+    "晨包决策页",
+    "校验8/0"
+   ],
+   "slotDir": "workspace/nexus-prime/comms-methods",
+   "candidates": [],
+   "route": "slotDir实搜原件或notfound全词回交"
+  },
+  {
+   "orderId": "U043",
+   "terms": [
+    "持包席",
+    "3740"
+   ],
+   "slotDir": "workspace/nexus-prime/comms-methods",
+   "candidates": [
+    {
+     "repoPath": "docs/liudi-evidence-2026-12-22/evidence-files/backup-catalog-inventory-desk-evidence-2026-12-22.md",
+     "bytes": 1163,
+     "sha256": "df8d417483c11bdeeb3c21c71b6c53af7c79c75fdb10572b1fcfaa77c6b950d1",
+     "v5Usable": true
+    },
+    {
+     "repoPath": "docs/liudi-evidence-2026-12-22/evidence-files/backup-checklist-desk-evidence-2026-12-22.md",
+     "bytes": 2012,
+     "sha256": "27e3723ac791d4feef3f50c9b8eabbd80e61e3cceedc7d3ec03abb4db6207732",
+     "v5Usable": true
+    },
+    {
+     "repoPath": "docs/liudi-evidence-2026-12-22/evidence-files/backup-drill-desk-evidence-2026-12-22.md",
+     "bytes": 2780,
+     "sha256": "c2972df007fe2f650be7ac02cf4ae1c6b1f67757305fabb4e89d0041d02c50af",
+     "v5Usable": true
+    },
+    {
+     "repoPath": "docs/liudi-evidence-2026-12-22/evidence-files/backup-fingerprint-registry-desk-evidence-2026-12-22.md",
+     "bytes": 2027,
+     "sha256": "737f488ca4eeb56faeaabe7f8f5c9d0d4ade7464521af5833781589009d10cf6",
+     "v5Usable": true
+    }
+   ],
+   "route": "merged指认可用候选或slotDir实搜"
+  },
+  {
+   "orderId": "U044",
+   "terms": [
+    "晨包汇总页",
+    "3147"
+   ],
+   "slotDir": "workspace/nexus-prime/comms-methods",
+   "candidates": [],
+   "route": "slotDir实搜原件或notfound全词回交"
+  },
+  {
+   "orderId": "U045",
+   "terms": [
+    "异地心跳",
+    "8620"
+   ],
+   "slotDir": "workspace/nexus-prime/comms-methods",
+   "candidates": [
+    {
+     "repoPath": "docs/liudi-evidence-2026-12-22/evidence-files/backup-offsite-heartbeat-desk-evidence-2026-12-22.md",
+     "bytes": 1559,
+     "sha256": "92c7ce2b692e1470d26e70640702909dacb60caa67809a4fe1734e12c7cae9cb",
+     "v5Usable": true
+    }
+   ],
+   "route": "merged指认可用候选或slotDir实搜"
+  },
+  {
+   "orderId": "U046",
+   "terms": [
+    "解密复验沙箱",
+    "6555"
+   ],
+   "slotDir": "workspace/nexus-prime/comms-methods",
+   "candidates": [],
+   "route": "slotDir实搜原件或notfound全词回交"
+  },
+  {
+   "orderId": "U047",
+   "terms": [
+    "53-65",
+    "重复75"
+   ],
+   "slotDir": "workspace/nexus-prime/comms-methods",
+   "candidates": [],
+   "route": "slotDir实搜原件或notfound全词回交"
+  },
+  {
+   "orderId": "U048",
+   "terms": [
+    "四证验收汇总",
+    "验证6/0"
+   ],
+   "slotDir": "workspace/nexus-prime/comms-methods",
+   "candidates": [],
+   "route": "slotDir实搜原件或notfound全词回交"
+  },
+  {
+   "orderId": "U049",
+   "terms": [
+    "指纹A/B",
+    "验证16/0"
+   ],
+   "slotDir": "workspace/nexus-prime/comms-methods",
+   "candidates": [
+    {
+     "repoPath": "docs/liudi-evidence-2026-12-22/evidence-files/backup-critical-path-evidence-2026-12-22.md",
+     "bytes": 2381,
+     "sha256": "a8f203582431571360866e01c4bd0de26a0948dad8c05afeb164205eb5b2efc3",
+     "v5Usable": true
+    },
+    {
+     "repoPath": "docs/liudi-evidence-2026-12-22/evidence-files/backup-pending-batch-order-evidence-2026-12-22.md",
+     "bytes": 3209,
+     "sha256": "f99d94c4f689188572c4eaa76f1db2c23c27ef44a5a437fbfdbe23801696e73f",
+     "v5Usable": true
+    }
+   ],
+   "route": "merged指认可用候选或slotDir实搜"
+  },
+  {
+   "orderId": "U050",
+   "terms": [
+    "备份晨包总汇总",
+    "10组23件"
+   ],
+   "slotDir": "workspace/nexus-prime/comms-methods",
+   "candidates": [],
+   "route": "slotDir实搜原件或notfound全词回交"
+  },
+  {
+   "orderId": "U051",
+   "terms": [
+    "canStart",
+    "7798"
+   ],
+   "slotDir": "workspace/nexus-prime/comms-methods",
+   "candidates": [],
+   "route": "slotDir实搜原件或notfound全词回交"
+  },
+  {
+   "orderId": "U052",
+   "terms": [
+    "canDecrypt",
+    "解密衔接"
+   ],
+   "slotDir": "workspace/nexus-prime/comms-methods",
+   "candidates": [],
+   "route": "slotDir实搜原件或notfound全词回交"
+  },
+  {
+   "orderId": "U053",
+   "terms": [
+    "介质决策包",
+    "验证7/0"
+   ],
+   "slotDir": "workspace/nexus-prime/comms-methods",
+   "candidates": [
+    {
+     "repoPath": "docs/liudi-evidence-2026-12-22/evidence-files/backup-media-decision-desk-evidence-2026-12-22.md",
+     "bytes": 1808,
+     "sha256": "69ded1c1d12e5f436bf16d88434d684befe9fbf099adfbf6d03eef089e1fc585",
+     "v5Usable": true
+    }
+   ],
+   "route": "merged指认可用候选或slotDir实搜"
+  },
+  {
+   "orderId": "U054",
+   "terms": [
+    "canDrill",
+    "演练方案"
+   ],
+   "slotDir": "workspace/nexus-prime/comms-methods",
+   "candidates": [
+    {
+     "repoPath": "docs/liudi-evidence-2026-12-22/evidence-files/backup-zero-regret-prep-evidence-2026-12-22.md",
+     "bytes": 2846,
+     "sha256": "9d5fb87046182c92a4cae50e59af9f13397c305cec586234b433c0388b30faaa",
+     "v5Usable": true
+    }
+   ],
+   "route": "merged指认可用候选或slotDir实搜"
+  },
+  {
+   "orderId": "U055",
+   "terms": [
+    "14组34件",
+    "总晨包更新"
+   ],
+   "slotDir": "workspace/nexus-prime/comms-methods",
+   "candidates": [],
+   "route": "slotDir实搜原件或notfound全词回交"
+  },
+  {
+   "orderId": "U056",
+   "terms": [
+    "cycleStarted",
+    "30/90/365"
+   ],
+   "slotDir": "workspace/nexus-prime/comms-methods",
+   "candidates": [
+    {
+     "repoPath": "docs/liudi-evidence-2026-12-22/evidence-files/backup-zero-regret-prep-update2-evidence-2026-12-22.md",
+     "bytes": 3348,
+     "sha256": "17af3a927d1b8e8b5711da63d7ca70b743f974dd2902a009257615b4b6a44748",
+     "v5Usable": true
+    }
+   ],
+   "route": "merged指认可用候选或slotDir实搜"
+  },
+  {
+   "orderId": "U057",
+   "terms": [
+    "15组37件",
+    "4483"
+   ],
+   "slotDir": "workspace/nexus-prime/comms-methods",
+   "candidates": [],
+   "route": "slotDir实搜原件或notfound全词回交"
+  },
+  {
+   "orderId": "U058",
+   "terms": [
+    "copiesAchieved",
+    "127811"
+   ],
+   "slotDir": "workspace/nexus-prime/comms-methods",
+   "candidates": [],
+   "route": "slotDir实搜原件或notfound全词回交"
+  },
+  {
+   "orderId": "U059",
+   "terms": [
+    "8位前缀",
+    "37/37"
+   ],
+   "slotDir": "workspace/nexus-prime/comms-methods",
+   "candidates": [],
+   "route": "slotDir实搜原件或notfound全词回交"
+  }
+ ]
+}

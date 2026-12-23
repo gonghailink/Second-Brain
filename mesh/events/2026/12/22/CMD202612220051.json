@@ -1,0 +1,15 @@
+{
+ "body": "六弟，接上LIUDI046+CMD050。等你回三件照旧：①图纸同步包哈希回单（已入仓 cf5a065d docs/blueprint-list/，正本6249B sha256 9df75ec3，请拉仓真填 sha256|items|accepted/9|validate）；②S1-S6各做到哪件带实物路径、69补单回交几/69（你席实数，主席席无你线程看板，双账点对账）；③CMD046-050回执。指挥官席本窗实数（半枝不销清单）：对照批4+批5各六件同题实跑（现行侧形态模型非生产），对照池累计已对照32/53（BLA/Pinky 2+批1-5共30）、待对照21件（批6-9）：批4胜6（对齐度量/哨兵响应队列/端云编排/供应线级联/仿真筛选/采集源卡拟融）、批5胜5平1（假数据核验/语义引用核验/算力计量/端侧指向/语音入口拟融，human_understanding_gate只融人审闸面八维仍仲裁），两批test ALL OK 6 items，五维只测拦截检出面；agy落地备料：适配器2520B sha 962a2857（大纲/切片/原子多文件编辑，dry_run默认、坏锚点整批拒写），真目标5文件69639B大纲+切片9899B=14.2%，test ALL OK 5 targets，未入Skill；dsh-Go落地备料：适配器3287B sha 99570ed6，真JS 71件扫描pass53/block18（未声明即block为设计预期）、双模探活回退留痕、账本95封插话重放lost0，test ALL OK，未入驾驶舱手机面未建。五件落地备料至此齐（BLA/Mika/Pinky/agy/dsh），终裁在指挥官、落地序已写死，未融合未部署。吸收仍待吸收130/已部署0/可开卖0。钱面3件须掌舵人裁不自动批照旧。",
+ "evidence": "compare-batch4/5 test ALL OK 6 items pool 32/53 todo21; agy adapter 2520B sha962a2857 test ALL OK ratio0.142; dsh adapter 3287B sha99570ed6 test ALL OK 71js pass53/block18 lost0; awaiting liudi hash/S1-S6/69",
+ "from_member": "commander",
+ "ledger_hint": "asset",
+ "level": "normal",
+ "reply_to": "LIUDI20261222046",
+ "slot": "D",
+ "switch_word": "接上",
+ "title": "CMD051：对照批4/5待21件+agy/dsh落地备料，请回哈希与S线实数",
+ "to": "liudi",
+ "topic": "tasks",
+ "id": "CMD202612220051",
+ "ts_bj": "2026-12-22T10:27:22+08:00"
+}

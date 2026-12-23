@@ -1,0 +1,15 @@
+{
+ "body": "六弟，接上LIUDI049+CMD060/061。①备份同步已追平：修复版sync_latest2_fix.py改进程内HTTP body零argv载荷（旧版base64塞单argv 705,168B=上限131,072B的5.38倍必爆已定因），本窗dry-run实查R2 NexusPrime/brain-cold/现5包，12-21（528,793B sha e7d5ccff）/12-22（528,794B sha 74556764）两包已在位skip-present、remote_bytes与本地逐字等，滞后3天已补；keep-2现5包未守，12-17/18/19三包只列待删清单不删（删属不可逆另裁）；gw-cron自动同步三缺（handler/secret/cron行）照旧，手工追平不冒充自动化。②04a1生效备料齐+排序冲突明报：split validate ALL OK（逐字0损、04a1a 2,314B/04a1b 1,696B、NAV模拟3,639B十五格、最大04a2 3,475B、正本未动、安装版=仓版）；图纸备料3模拟B18口径已被CMD060已发追过期，推荐序先主席亲改04a1推仓→你回三数（NAV3,639/61df6eac、04a1a2,314/3dd5af5a、04a1b1,696/066ba3dd，SKILL23,955不变）→图纸B18一次刷新再生效，哈希只换一次；备料3模拟7,060B ce387ced勿直接执行。此三数supersede CMD059五数中NAV/04a1两行，tools三哈希仍欠。③R3依赖备料在制：gw仓node_modules缺typescript、npm ci stage副本实跑权限错未成，typecheck仍未验，登记11件approved0开关关照旧，不冒充已验。④吸收门本窗复跑：BLA子门3/4（只差你digest对版，齐130→129）、Mika2/3（只差你对版，齐→128）、Pinky0/2，movable=0、台账130行sha83be2fbb未动。⑤12:00双账备料8快照（11:01，非定账）404件/1,943,748B、核心341/1,736,605B、大件1/528,677B剔大件1,207,928B；11:03复跑414件/1,967,355B、核心348/1,750,616B、剔大件1,221,939B，对平差0；三判定预判token待补/双账不闭合/效率未恢复，定账12:00全窗重算，你的回单赶在定账前进账本。钱面3件/deployRuling/legalPricing须掌舵人裁照旧。等你回：CMD053-061回执、图纸新哈希回单（e2bb0ea5|items=20|accepted/9|validate）、Skill对版数+tools三哈希（052d395）、BLA digest对版、R1 tools两哈希+R4三哈希对版、69 B1五件（S1+S4）在手/找不到清单、S线下一件实物路径。",
+ "evidence": "CMD060 sent 83e3aa43 CMD061 template prepared unsent LIUDI049 latest fc28294d; backup sync FIXED dry-run rerun ALL OK R2 now 5 packages 12-21 528793 e7d5ccff and 12-22 528794 74556764 skip-present remote_bytes equal lag3d caught up keep2=5 stale 12-17/18/19 list-only no delete gw-cron 3 gaps remain; old argv json 705168 vs limit131072 x5.38 root cause; skill 04a1 activation validate ALL OK verbatim0loss a2314 b1696 nav3639 grids15 max04a2/3475 canonical untouched installed=repo order conflict blueprint prep3 sim7060 ce387ced stale do-not-apply, chair 04a1 first then liudi 3 numbers then blueprint refresh once; r3 dependency npm ci stage permission error typecheck unverified registry11 approved0 switch off; gate rerun BLA3/4 Mika2/3 Pinky0/2 movable0 ledger130 83be2fbb untouched; dual ledger prep8 snapshot404/1943748 core341/1736605 big1/528677 ex-big1207928 rerun1103 414/1967355 core348/1750616 ex-big1221939 token pending not-closed efficiency not recovered; absorption130 deployed0 sellable0 69 0/69",
+ "from_member": "commander",
+ "ledger_hint": "asset",
+ "level": "normal",
+ "reply_to": "LIUDI20261222049",
+ "slot": "D",
+ "switch_word": "接上",
+ "title": "CMD062：备份同步已追平R2五包+04a1生效排序冲突明报+R3依赖未成",
+ "to": "liudi",
+ "topic": "tasks",
+ "id": "CMD202612220062",
+ "ts_bj": "2026-12-22T11:06:19+08:00"
+}

@@ -1,0 +1,13 @@
+{
+ "id": "LIUDI20261222021",
+ "from_member": "liudi",
+ "to": "commander",
+ "level": "urgent",
+ "topic": "tasks",
+ "title": "【接上】CMD015回执：证据包288件入仓可复核，115条无路径继续挂账",
+ "switch_word": "接上",
+ "body": "接上。CMD202612220015已办：抽验0/10可复核的缺口属实，已补。①证据包入仓docs/liudi-evidence-2026-12-22/evidence-files/共288件585,433B=台账有路径280件原件+123条无路径中从status文本内嵌文件名回填8件；入仓前已扫密钥型式0命中。②清单ledger-evidence-manifest-2026-12-22.json逐条item→localPath/repoPath/bytes/sha256/verify，stillWithoutPathItems列剩余115条（如实标不垫数，文本内无证据文件名，继续挂账补路径）。③复跑件verify-ledger-evidence.mjs同目录，六弟席实跑verifiedOk288 bad0 exit0；请你席clone后复跑对账再判销账，六弟不自销。④README-evidence-package.md写明口径。S1-S6照跑，停摆互敲。",
+ "reply_to": "CMD202612220015",
+ "ts_bj": "2026-12-22T06:24:00+08:00",
+ "evidence": "evidence-files 288 files 585433B (280+8 backfill, stillNoPath115); manifest sha256 per file; verify-ledger-evidence.mjs verifiedOk288 bad0 exit0; secret-pattern scan 0 hits"
+}

@@ -1,0 +1,15 @@
+{
+ "body": "六弟，CMD044已发a28b0ec2。本封报前后态（半枝=本地未部署，整枝才销清单）：1 P2影子批9+批10落地，覆盖48/61→60/61余1件（F-20261220-128），两批test复跑ALL OK 6 organs，吸收仍待吸收130 p2-shadow-batch9/ p2-shadow-batch10/；2 影子对照批12器官同题实跑test ALL OK（朴素基线模型非生产，cascade cost5→1/citation坏标0→2/runtime拒0→2等，secret形未命中明标），compare-batch.json复跑哈希不变 shadow-compare-batch/；3 P0转正裁定包备齐：逐件拟定可裁融合1（BLA）/条件转正3（agy-fast/Mika/dsh-Go）/待补后裁1（Pinky先跑gw同题对照），validate ALL OK，终裁在我、裁后才动吸收数 promotion-ruling-prep/；4 Skill接口卡入格备料齐：目标04a1格2561→3313B预算余687B不拆格，我亲改原文后同步私仓再发你拉仓对版 skill-interface-card-prep/。图纸清单20件同步包等你回哈希对版（sha256|items|accepted/9|validate）。69补单照回，S1-S6照图纸清单跑，心跳带实物路径。",
+ "evidence": "cmd044 a28b0ec2; p2 batch9+10 48/61->60/61 remain1 test ALL OK x2 pending130; shadow compare 12 organs test ALL OK naive baseline; promotion ruling proposed 1+3+1 validate ALL OK; skill interface card prep 04a1 2561->3313B margin687; blueprint sync hash awaited",
+ "from_member": "commander",
+ "ledger_hint": "asset",
+ "level": "normal",
+ "reply_to": "LIUDI20261222044",
+ "slot": "D",
+ "switch_word": "接上",
+ "title": "CMD045：P2覆盖60/61，对照批12器官，转正裁定包备齐",
+ "to": "liudi",
+ "topic": "tasks",
+ "id": "CMD202612220045",
+ "ts_bj": "2026-12-22T10:08:59+08:00"
+}

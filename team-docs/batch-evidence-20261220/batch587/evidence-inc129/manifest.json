@@ -1,0 +1,32 @@
+[
+  {
+    "path": "batch579/hidr-p3-audit/README.md",
+    "bytes": 4014,
+    "sha256": "b934057dc22fb3dd97e3f433402e09361e96aeed700cd41c3a418db1e4182a4d"
+  },
+  {
+    "path": "batch581/admin-delete-fix/README.md",
+    "bytes": 2744,
+    "sha256": "737d803b112fede1a523e89be912cbf79670d0cb4961c5fb23abef58c86685be"
+  },
+  {
+    "path": "batch583/evidence-inc128/README.md",
+    "bytes": 515,
+    "sha256": "c9e1a6b31fd249a82b1f2d87c31f968bf8017519abb88577bee17eb27c2ae3cf"
+  },
+  {
+    "path": "batch583/evidence-inc128/manifest.json",
+    "bytes": 748,
+    "sha256": "ac2025736c263934c5743bf83f04c295805921e1f1d04a07812ff0afb915f2b3"
+  },
+  {
+    "path": "batch584/guanshi-134-debtors/README.md",
+    "bytes": 2322,
+    "sha256": "bdfe24a4059ec9b25c90e905ea337b9c26a48d61fef7c319ae052df7e053744b"
+  },
+  {
+    "path": "batch585/collection-slim-verify/README.md",
+    "bytes": 3138,
+    "sha256": "b6e48115289084a58ec2d85ba4461419210b7ce932018389939814a9521d87c9"
+  }
+]

@@ -1,0 +1,19 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>母体驾驶舱 · 真数据一线样机</title>
+<style>body{font-family:system-ui,sans-serif;background:#0b1220;color:#e8eef7;margin:0;padding:20px}h1{font-size:20px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}.card{background:#141e33;border:1px solid #26365a;border-radius:12px;padding:16px}.big{font-size:30px;font-weight:700}.ok{color:#3ddc84}.warn{color:#ffb020}.muted{color:#93a4c0;font-size:13px}.bar{height:12px;background:#26365a;border-radius:6px;overflow:hidden}.fill{height:100%;background:#3ddc84}.fill.warn{background:#ffb020}canvas{width:100%;height:180px;background:#0e1730;border-radius:8px}table{width:100%;border-collapse:collapse}td{padding:6px 4px;border-bottom:1px solid #26365a}</style></head>
+<body><h1>母体驾驶舱 · 真数据一线（D1 读量）</h1>
+<p class="muted">来源：一手实测 d1_usage_check.py（d1AnalyticsAdaptiveGroups）· 取数 2026-12-20 11:28 CST · 样机未部署 · 八维判定色：绿=过 黄=待补/预警</p>
+<div class="grid">
+<div class="card"><div class="muted">今日读量 UTC日 2026-12-20</div><div class="big ok">498,572</div><div>/ 5,000,000（10.0%）判定：过</div><div class="bar"><div class="fill" style="width:10%"></div></div></div>
+<div class="card"><div class="muted">昨日读量 UTC日 2026-12-19</div><div class="big warn">4,052,347</div><div>/ 5,000,000（81.0%）判定：预警</div><div class="bar"><div class="fill warn" style="width:81%"></div></div></div>
+<div class="card"><div class="muted">今日写量</div><div class="big ok">2,022</div><div>/ 100,000（2.0%）判定：过</div><div class="bar"><div class="fill" style="width:2%"></div></div></div>
+<div class="card"><div class="muted">今日五线批次实物文件 batch1–9</div><div class="big">81</div><div>件（本地实查）双账：有实物</div></div>
+</div>
+<div class="card" style="margin-top:14px"><div class="muted">读量折线（两日真数据，十二图自选之折线）</div><canvas id="c" width="900" height="180"></canvas></div>
+<div class="card" style="margin-top:14px"><div class="muted">今日分库读量</div><table>
+<tr><td>gonghai-gw</td><td>399,703</td><td>80.2%</td></tr>
+<tr><td>second-brain-db</td><td>91,695</td><td>18.4%</td></tr>
+<tr><td>aladdin-db</td><td>7,128</td><td>1.4%</td></tr>
+<tr><td>其他</td><td>46</td><td>0.0%</td></tr></table></div>
+<script>const d=[4052347,498572],x=document.getElementById('c').getContext('2d');x.strokeStyle='#3ddc84';x.lineWidth=3;x.beginPath();d.forEach((v,i)=>{const px=80+i*740,py=160-v/5000000*140;i?x.lineTo(px,py):x.moveTo(px,py)});x.stroke();x.fillStyle='#e8eef7';x.font='16px system-ui';x.fillText('12-19 4,052,347',60,30);x.fillText('12-20 498,572',720,140);</script>
+</body></html>

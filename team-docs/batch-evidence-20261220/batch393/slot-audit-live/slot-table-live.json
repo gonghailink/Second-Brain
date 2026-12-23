@@ -1,0 +1,398 @@
+{
+  "version": 1,
+  "mode": "7-work+1-dedicated",
+  "trial_until": "2026-12-20T18:44:00+08:00",
+  "baseline_mode": "5-work",
+  "judgement": "18:44 对账：7 条实物产出 vs 5 条基线、回话延迟、空槽分钟；数据说话",
+  "updated_at": "2026-12-20T17:54:49+08:00",
+  "dedicated": {
+    "slot": "D0",
+    "role": "对话/看信箱/调度补位/验收呈裁",
+    "counts_as_development": false
+  },
+  "slots": [
+    {
+      "slot": "S1",
+      "state": "running",
+      "generation_id": "eco-service166",
+      "line": "eco-service",
+      "task": "生态客服一百六六",
+      "output_path": "batch228/eco-service166",
+      "started_at": "2026-12-20T09:52:15+00:00",
+      "emptied_at": null,
+      "last_artifact_at": "2026-12-20T09:52:15+00:00"
+    },
+    {
+      "slot": "S2",
+      "state": "running",
+      "generation_id": "pricing238",
+      "line": "pricing",
+      "task": "收费生存二三八",
+      "output_path": "batch292/pricing238",
+      "started_at": "2026-12-20T09:51:47+00:00",
+      "emptied_at": null,
+      "last_artifact_at": "2026-12-20T09:51:47+00:00"
+    },
+    {
+      "slot": "S3",
+      "state": "running",
+      "generation_id": "security144",
+      "line": "security",
+      "task": "安全底座一百四四",
+      "output_path": "batch204/security144",
+      "started_at": "2026-12-20T09:51:53+00:00",
+      "emptied_at": null,
+      "last_artifact_at": "2026-12-20T09:51:53+00:00"
+    },
+    {
+      "slot": "S4",
+      "state": "running",
+      "generation_id": "wire-close187",
+      "line": "wire-close",
+      "task": "接线收口一八七",
+      "output_path": "batch243/wire-close187",
+      "started_at": "2026-12-20T09:51:57+00:00",
+      "emptied_at": null,
+      "last_artifact_at": "2026-12-20T09:51:57+00:00"
+    },
+    {
+      "slot": "S5",
+      "state": "running",
+      "generation_id": "cockpit-face189",
+      "line": "cockpit-face",
+      "task": "母体可见面一八九",
+      "output_path": "batch436/cockpit-face189.html",
+      "started_at": "2026-12-20T09:51:31+00:00",
+      "emptied_at": null,
+      "last_artifact_at": "2026-12-20T09:51:31+00:00"
+    },
+    {
+      "slot": "S6",
+      "state": "running",
+      "generation_id": "slot-table-backfill",
+      "line": "slot-table-backfill",
+      "task": "槽位表实时回填纪律",
+      "output_path": "batch388/slot-table-backfill",
+      "started_at": "2026-12-20T09:54:04+00:00",
+      "emptied_at": null,
+      "last_artifact_at": "2026-12-20T09:54:04+00:00"
+    },
+    {
+      "slot": "S7",
+      "state": "running",
+      "generation_id": "slot-audit-live",
+      "line": "slot-audit-live",
+      "task": "槽位表审计转正实跑",
+      "output_path": "batch393/slot-audit-live",
+      "started_at": "2026-12-20T17:54:49+08:00",
+      "emptied_at": null,
+      "last_artifact_at": "2026-12-20T17:54:49+08:00"
+    }
+  ],
+  "events": [
+    {
+      "at": "2026-12-20T17:52:00+08:00",
+      "kind": "trial_start",
+      "mode": "7-work+1-dedicated",
+      "trial_until": "2026-12-20T18:44:00+08:00",
+      "note": "掌舵人17:51定7线程+1专线，18:00中途账，18:44对账判最适合否"
+    },
+    {
+      "at": "2026-12-20T09:52:15+00:00",
+      "kind": "backfill_assign",
+      "slot": "S1",
+      "generation_id": "eco-service165",
+      "started_at": "2026-12-20T09:51:58+00:00",
+      "output_path": "batch227/eco-service165"
+    },
+    {
+      "at": "2026-12-20T09:52:15+00:00",
+      "kind": "audit_note",
+      "slot": "S1",
+      "generation_id": "eco-service165",
+      "started_at_source": "artifact_earliest_mtime_proxy",
+      "note": "派单真时刻无一手记录，proxy 明标不冒充；空槽分钟不以此洗白"
+    },
+    {
+      "at": "2026-12-20T09:52:15+00:00",
+      "kind": "deliver",
+      "slot": "S1",
+      "generation_id": "eco-service165",
+      "artifact_path": "batch227/eco-service165",
+      "artifact_bytes": 51801,
+      "tests": "12/12",
+      "verdict": "样机过",
+      "refill_delay_seconds": 0
+    },
+    {
+      "at": "2026-12-20T09:52:15+00:00",
+      "kind": "assign",
+      "slot": "S1",
+      "generation_id": "eco-service166"
+    },
+    {
+      "at": "2026-12-20T09:52:15+00:00",
+      "kind": "refill",
+      "slot": "S1",
+      "generation_id": "eco-service166",
+      "refill_delay_seconds": 0
+    },
+    {
+      "at": "2026-12-20T09:52:15+00:00",
+      "kind": "audit_note",
+      "slot": "S1",
+      "generation_id": "eco-service166",
+      "started_at_source": "predecessor_delivery_same_round_refill",
+      "note": "后继代派单时刻取前代交付同轮补位口径，主会话回填真时刻后以真值为准"
+    },
+    {
+      "at": "2026-12-20T09:51:47+00:00",
+      "kind": "backfill_assign",
+      "slot": "S2",
+      "generation_id": "pricing236",
+      "started_at": "2026-12-20T09:51:18+00:00",
+      "output_path": "batch290/pricing236"
+    },
+    {
+      "at": "2026-12-20T09:51:47+00:00",
+      "kind": "audit_note",
+      "slot": "S2",
+      "generation_id": "pricing236",
+      "started_at_source": "artifact_earliest_mtime_proxy",
+      "note": "派单真时刻无一手记录，proxy 明标不冒充；空槽分钟不以此洗白"
+    },
+    {
+      "at": "2026-12-20T09:51:47+00:00",
+      "kind": "deliver",
+      "slot": "S2",
+      "generation_id": "pricing236",
+      "artifact_path": "batch290/pricing236",
+      "artifact_bytes": 197055,
+      "tests": "12/12",
+      "verdict": "样机过",
+      "refill_delay_seconds": 0
+    },
+    {
+      "at": "2026-12-20T09:51:47+00:00",
+      "kind": "assign",
+      "slot": "S2",
+      "generation_id": "pricing238"
+    },
+    {
+      "at": "2026-12-20T09:51:47+00:00",
+      "kind": "refill",
+      "slot": "S2",
+      "generation_id": "pricing238",
+      "refill_delay_seconds": 0
+    },
+    {
+      "at": "2026-12-20T09:51:47+00:00",
+      "kind": "audit_note",
+      "slot": "S2",
+      "generation_id": "pricing238",
+      "started_at_source": "predecessor_delivery_same_round_refill",
+      "note": "后继代派单时刻取前代交付同轮补位口径，主会话回填真时刻后以真值为准"
+    },
+    {
+      "at": "2026-12-20T09:51:53+00:00",
+      "kind": "backfill_assign",
+      "slot": "S3",
+      "generation_id": "security142",
+      "started_at": "2026-12-20T09:51:51+00:00",
+      "output_path": "batch202/security142"
+    },
+    {
+      "at": "2026-12-20T09:51:53+00:00",
+      "kind": "audit_note",
+      "slot": "S3",
+      "generation_id": "security142",
+      "started_at_source": "artifact_earliest_mtime_proxy",
+      "note": "派单真时刻无一手记录，proxy 明标不冒充；空槽分钟不以此洗白"
+    },
+    {
+      "at": "2026-12-20T09:51:53+00:00",
+      "kind": "deliver",
+      "slot": "S3",
+      "generation_id": "security142",
+      "artifact_path": "batch202/security142",
+      "artifact_bytes": 687512,
+      "tests": "12/12",
+      "verdict": "样机过",
+      "refill_delay_seconds": 0
+    },
+    {
+      "at": "2026-12-20T09:51:53+00:00",
+      "kind": "assign",
+      "slot": "S3",
+      "generation_id": "security144"
+    },
+    {
+      "at": "2026-12-20T09:51:53+00:00",
+      "kind": "refill",
+      "slot": "S3",
+      "generation_id": "security144",
+      "refill_delay_seconds": 0
+    },
+    {
+      "at": "2026-12-20T09:51:53+00:00",
+      "kind": "audit_note",
+      "slot": "S3",
+      "generation_id": "security144",
+      "started_at_source": "predecessor_delivery_same_round_refill",
+      "note": "后继代派单时刻取前代交付同轮补位口径，主会话回填真时刻后以真值为准"
+    },
+    {
+      "at": "2026-12-20T09:51:57+00:00",
+      "kind": "backfill_assign",
+      "slot": "S4",
+      "generation_id": "wire-close186",
+      "started_at": "2026-12-20T09:50:53+00:00",
+      "output_path": "batch242/wire-close186"
+    },
+    {
+      "at": "2026-12-20T09:51:57+00:00",
+      "kind": "audit_note",
+      "slot": "S4",
+      "generation_id": "wire-close186",
+      "started_at_source": "artifact_earliest_mtime_proxy",
+      "note": "派单真时刻无一手记录，proxy 明标不冒充；空槽分钟不以此洗白"
+    },
+    {
+      "at": "2026-12-20T09:51:57+00:00",
+      "kind": "deliver",
+      "slot": "S4",
+      "generation_id": "wire-close186",
+      "artifact_path": "batch242/wire-close186",
+      "artifact_bytes": 20928,
+      "tests": "5/5",
+      "verdict": "样机接线收口过",
+      "refill_delay_seconds": 0
+    },
+    {
+      "at": "2026-12-20T09:51:57+00:00",
+      "kind": "assign",
+      "slot": "S4",
+      "generation_id": "wire-close187"
+    },
+    {
+      "at": "2026-12-20T09:51:57+00:00",
+      "kind": "refill",
+      "slot": "S4",
+      "generation_id": "wire-close187",
+      "refill_delay_seconds": 0
+    },
+    {
+      "at": "2026-12-20T09:51:57+00:00",
+      "kind": "audit_note",
+      "slot": "S4",
+      "generation_id": "wire-close187",
+      "started_at_source": "predecessor_delivery_same_round_refill",
+      "note": "后继代派单时刻取前代交付同轮补位口径，主会话回填真时刻后以真值为准"
+    },
+    {
+      "at": "2026-12-20T09:51:31+00:00",
+      "kind": "backfill_assign",
+      "slot": "S5",
+      "generation_id": "govern-exec159",
+      "started_at": "2026-12-20T09:51:31+00:00",
+      "output_path": "batch431/govern-exec159.md"
+    },
+    {
+      "at": "2026-12-20T09:51:31+00:00",
+      "kind": "audit_note",
+      "slot": "S5",
+      "generation_id": "govern-exec159",
+      "started_at_source": "artifact_earliest_mtime_proxy",
+      "note": "派单真时刻无一手记录，proxy 明标不冒充；空槽分钟不以此洗白"
+    },
+    {
+      "at": "2026-12-20T09:51:31+00:00",
+      "kind": "deliver",
+      "slot": "S5",
+      "generation_id": "govern-exec159",
+      "artifact_path": "batch431/govern-exec159.md",
+      "artifact_bytes": 1721,
+      "tests": "日志落行回读",
+      "verdict": "部分过",
+      "refill_delay_seconds": 0
+    },
+    {
+      "at": "2026-12-20T09:51:31+00:00",
+      "kind": "assign",
+      "slot": "S5",
+      "generation_id": "cockpit-face189"
+    },
+    {
+      "at": "2026-12-20T09:51:31+00:00",
+      "kind": "refill",
+      "slot": "S5",
+      "generation_id": "cockpit-face189",
+      "refill_delay_seconds": 0
+    },
+    {
+      "at": "2026-12-20T09:51:31+00:00",
+      "kind": "audit_note",
+      "slot": "S5",
+      "generation_id": "cockpit-face189",
+      "started_at_source": "predecessor_delivery_same_round_refill",
+      "note": "后继代派单时刻取前代交付同轮补位口径，主会话回填真时刻后以真值为准"
+    },
+    {
+      "at": "2026-12-20T09:54:04+00:00",
+      "kind": "backfill_assign",
+      "slot": "S6",
+      "generation_id": "slot-table-reserve",
+      "started_at": "2026-12-20T09:52:36+00:00",
+      "output_path": "batch381/slot-table-reserve"
+    },
+    {
+      "at": "2026-12-20T09:54:04+00:00",
+      "kind": "audit_note",
+      "slot": "S6",
+      "generation_id": "slot-table-reserve",
+      "started_at_source": "artifact_earliest_mtime_proxy",
+      "note": "派单真时刻无一手记录，proxy 明标不冒充；空槽分钟不以此洗白"
+    },
+    {
+      "at": "2026-12-20T09:54:04+00:00",
+      "kind": "deliver",
+      "slot": "S6",
+      "generation_id": "slot-table-reserve",
+      "artifact_path": "batch381/slot-table-reserve",
+      "artifact_bytes": 26928,
+      "tests": "12/12",
+      "verdict": "样机过",
+      "refill_delay_seconds": 0
+    },
+    {
+      "at": "2026-12-20T09:54:04+00:00",
+      "kind": "assign",
+      "slot": "S6",
+      "generation_id": "slot-table-backfill"
+    },
+    {
+      "at": "2026-12-20T09:54:04+00:00",
+      "kind": "refill",
+      "slot": "S6",
+      "generation_id": "slot-table-backfill",
+      "refill_delay_seconds": 0
+    },
+    {
+      "at": "2026-12-20T09:54:04+00:00",
+      "kind": "audit_note",
+      "slot": "S6",
+      "generation_id": "slot-table-backfill",
+      "started_at_source": "predecessor_delivery_same_round_refill",
+      "note": "后继代派单时刻取前代交付同轮补位口径，主会话回填真时刻后以真值为准"
+    },
+    {
+      "at": "2026-12-20T17:54:49+08:00",
+      "kind": "assign",
+      "slot": "S7",
+      "generation_id": "slot-audit-live"
+    }
+  ],
+  "seed_note": "2026-12-20 17:52 CST 试行起表：S1-S6 为派单时已知在制线名（started_at 待主会话回填实数，不编造），S7 空槽待补位示范缺几补几；主会话每派/收一线即更新本表，看守只读本表判定。",
+  "promoted_from": "batch381/slot-table-reserve/slot-table.json",
+  "promotion_note": "候选正表：审计过待主会话切换正本；切换后须持续回填，>120s 未回填审计判 stale 不过"
+}

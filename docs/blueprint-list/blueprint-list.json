@@ -1,0 +1,227 @@
+{
+ "version": "2026-12-22",
+ "maintainer": "commander",
+ "rule": "清单没有的不许自创;问不出母舰哪条主线往前走一步就不派;划件以验收为准;半枝整枝分开",
+ "items": [
+  {
+   "id": "B01",
+   "title": "驾驶舱鉴权落仓+部署",
+   "layer": "母体",
+   "owner": "commander",
+   "state": "半枝",
+   "blocker": "deployRuling待裁",
+   "next_step": "裁定后落仓 wrangler types+全测+curl矩阵",
+   "acceptance": "no-cookie302/JSON401/member/admin/logout全过=整枝",
+   "mother_step": "母体主线:驾驶舱鉴权落仓+部署"
+  },
+  {
+   "id": "B02",
+   "title": "驾驶舱对外开放 legalPricing",
+   "layer": "母体",
+   "owner": "reserved",
+   "state": "半枝",
+   "blocker": "legalPricing保留域",
+   "next_step": "法律审核后定价",
+   "acceptance": "掌舵人裁定",
+   "mother_step": "母体主线:驾驶舱对外开放 legalPricing"
+  },
+  {
+   "id": "B03",
+   "title": "注册表89源checked84→89",
+   "layer": "数据",
+   "owner": "liudi",
+   "state": "半枝",
+   "blocker": "irena/eia/opec/customs探针",
+   "next_step": "Actions探针dispatch+artifact回读",
+   "acceptance": "checked数上升有artifact",
+   "mother_step": "数据主线:注册表89源checked84→89"
+  },
+  {
+   "id": "B04",
+   "title": "注册表生产回读差58/GBA5对平",
+   "layer": "数据",
+   "owner": "liudi",
+   "state": "半枝",
+   "blocker": "生产差",
+   "next_step": "逐源对账",
+   "acceptance": "差=0或明标",
+   "mother_step": "数据主线:注册表生产回读差58/GBA5对平"
+  },
+  {
+   "id": "B05",
+   "title": "边30接线+炼金7生产接线",
+   "layer": "数据",
+   "owner": "liudi",
+   "state": "半枝",
+   "blocker": "未接生产",
+   "next_step": "接线+回读",
+   "acceptance": "生产查询有数",
+   "mother_step": "数据主线:边30接线+炼金7生产接线"
+  },
+  {
+   "id": "B06",
+   "title": "军师触发9/盲测首十",
+   "layer": "军师",
+   "owner": "commander",
+   "state": "半枝",
+   "blocker": "盲测题数/层/过线待裁",
+   "next_step": "裁定后封题盲测",
+   "acceptance": "盲测报告",
+   "mother_step": "军师主线:军师触发9/盲测首十"
+  },
+  {
+   "id": "B07",
+   "title": "影子P0五件转正",
+   "layer": "借智",
+   "owner": "commander",
+   "state": "半枝",
+   "blocker": "R1闸入技能仓6349d86/R4闸入母舰仓ae7bbbe7/R2入格合并052d395;R3入gw包dry-run过登记11approved0开关关,typecheck卡依赖未装;吸收门BLA3/4 Mika2/3 Pinky0/2 movable0,吸收待130",
+   "next_step": "六弟digest+三数对版→BLA129/Mika128;主席装gw依赖跑typecheck→R3入仓真复跑→Pinky127",
+   "acceptance": "融合入器官+回读+吸收数动=整枝",
+   "mother_step": "借智主线:影子P0五件转正"
+  },
+  {
+   "id": "B08",
+   "title": "影子P1/P2对照选强融合",
+   "layer": "借智",
+   "owner": "commander",
+   "state": "半枝",
+   "blocker": "对照池53/53闭合LIUDI049登记(胜41/平局偏胜9/平1,五维只测拦截面);逐件融合裁未下,吸收待130",
+   "next_step": "逐批胜件报融合裁,弱者备查不融",
+   "acceptance": "融合入器官才销B08,原型/对照齐不算整枝",
+   "mother_step": "借智主线:影子P1/P2对照选强融合"
+  },
+  {
+   "id": "B09",
+   "title": "69原件补回P69",
+   "layer": "账本",
+   "owner": "liudi",
+   "state": "半枝",
+   "blocker": "69仍0/69 LIUDI049实查;分批B1五件已随CMD059催,未回",
+   "next_step": "B1五件先回路径bytes sha破零,余批5/15/26/46/69",
+   "acceptance": "回读对平销69",
+   "mother_step": "账本主线:69原件补回P69"
+  },
+  {
+   "id": "B10",
+   "title": "rae语义真站三锁+注册",
+   "layer": "语义",
+   "owner": "liudi",
+   "state": "半枝",
+   "blocker": "真no-API站",
+   "next_step": "试点+三锁+注册裁",
+   "acceptance": "目录卡+实取数",
+   "mother_step": "语义主线:rae语义真站三锁+注册"
+  },
+  {
+   "id": "B11",
+   "title": "数据售卖三闸2待",
+   "layer": "售卖",
+   "owner": "commander",
+   "state": "半枝",
+   "blocker": "R2保留+gw只读",
+   "next_step": "生产回读",
+   "acceptance": "sellable>0或明标0",
+   "mother_step": "售卖主线:数据售卖三闸2待"
+  },
+  {
+   "id": "B12",
+   "title": "TiDB gw只读接通",
+   "layer": "储存",
+   "owner": "commander",
+   "state": "半枝",
+   "blocker": "未接gw",
+   "next_step": "只读活检+回读",
+   "acceptance": "SELECT回读过才通知同步",
+   "mother_step": "储存主线:TiDB gw只读接通"
+  },
+  {
+   "id": "B13",
+   "title": "embedding恢复书办177",
+   "layer": "大脑",
+   "owner": "commander",
+   "state": "半枝",
+   "blocker": "DEGRADED",
+   "next_step": "等恢复亲写回读",
+   "acceptance": "177销账",
+   "mother_step": "大脑主线:embedding恢复书办177"
+  },
+  {
+   "id": "B14",
+   "title": "weekly整枝调度证据",
+   "layer": "采集",
+   "owner": "liudi",
+   "state": "整枝",
+   "blocker": "2026-12-28证据",
+   "next_step": "等调度跑",
+   "acceptance": "08:00跑通记录",
+   "mother_step": "采集主线:weekly整枝调度证据"
+  },
+  {
+   "id": "B15",
+   "title": "FAO复采闹钟首跑",
+   "layer": "采集",
+   "owner": "liudi",
+   "state": "半枝",
+   "blocker": "17:00首跑",
+   "next_step": "验首跑",
+   "acceptance": "cron记录",
+   "mother_step": "采集主线:FAO复采闹钟首跑"
+  },
+  {
+   "id": "B16",
+   "title": "USGS cron首跑",
+   "layer": "采集",
+   "owner": "liudi",
+   "state": "半枝",
+   "blocker": "12-23 08:10",
+   "next_step": "验首跑",
+   "acceptance": "cron记录",
+   "mother_step": "采集主线:USGS cron首跑"
+  },
+  {
+   "id": "B17",
+   "title": "CI macos看门狗",
+   "layer": "母体",
+   "owner": "commander",
+   "state": "半枝",
+   "blocker": "16:23/19:41",
+   "next_step": "验补跑",
+   "acceptance": "CI绿",
+   "mother_step": "母体主线:CI macos看门狗"
+  },
+  {
+   "id": "B18",
+   "title": "NAV-MAP漂移+04c拆分",
+   "layer": "Skill",
+   "owner": "commander",
+   "state": "整枝",
+   "blocker": "按A划整枝:04c拆04c1/04c2+04a1拆分十五格全≤4000B(最大04a2 3475B),前版两席同版已回单(LIUDI052);现三数SKILL25793B/1ec09cf1+NAV3681B/7d90a52c+04c2 3112B/c763dfe2(私仓72adfcc,八问草案)待六弟对版回改,草案未定版",
+   "next_step": "六弟拉私仓72adfcc回现三数对版+八问回改;接近解决问题再定版,不提前定版",
+   "acceptance": "04c拆后各格≤4000B+回读字节哈希两席同版=整枝",
+   "mother_step": "Skill主线:NAV-MAP漂移+04c拆分"
+  },
+  {
+   "id": "B19",
+   "title": "会员开关清单后定价",
+   "layer": "售卖",
+   "owner": "commander",
+   "state": "半枝",
+   "blocker": "功能清单未完",
+   "next_step": "清单齐再定价",
+   "acceptance": "清单+定价报掌舵人",
+   "mother_step": "售卖主线:会员开关清单后定价"
+  },
+  {
+   "id": "B20",
+   "title": "通话CF Realtime团队测",
+   "layer": "母体",
+   "owner": "liudi",
+   "state": "半枝",
+   "blocker": "免费额度复核",
+   "next_step": "复核价后团队测",
+   "acceptance": "免费内通话记录",
+   "mother_step": "母体主线:通话CF Realtime团队测"
+  }
+ ]
+}

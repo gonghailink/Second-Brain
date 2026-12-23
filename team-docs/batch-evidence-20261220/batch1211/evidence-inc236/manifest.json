@@ -1,0 +1,45 @@
+{
+  "increment": 236,
+  "batch": "batch1211",
+  "segment": "batch1163-1168",
+  "files": [
+    {
+      "path": "batch1163/supervision-check64/README.md",
+      "bytes": 1514,
+      "sha256": "145833c6d1c1759b2ecafb9befad2b1bcbb857848877ed49bf789079dbfe1b7e"
+    },
+    {
+      "path": "batch1164/daily-22-refresh78/README.md",
+      "bytes": 2056,
+      "sha256": "e23e48085bded790767cbf9e073748fd9a9a76989bc9f4869078bf7cbf54a76d"
+    },
+    {
+      "path": "batch1165/blueprint-index81/README.md",
+      "bytes": 5250,
+      "sha256": "659a6c186399c269c45c6ed6bc3acbdb4947fdf05952952ea959244d9e6d98f3"
+    },
+    {
+      "path": "batch1166/evidence-inc225/README.md",
+      "bytes": 1126,
+      "sha256": "9a997b451185609896ef6315f66ea82caa73e31eb7b5881a4d84d75d45121a08"
+    },
+    {
+      "path": "batch1166/evidence-inc225/manifest.json",
+      "bytes": 1331,
+      "sha256": "f56078278c231eba47c4c9fad66f55d8a69a71561f50f3f83d71b53d7c4d8b32"
+    },
+    {
+      "path": "batch1167/supervision-check65/README.md",
+      "bytes": 1577,
+      "sha256": "23dc430a9e7973fbd04ea89aadbbdbeda67563a1b1a9771f585b0ad00734014f"
+    },
+    {
+      "path": "batch1168/daily-22-refresh79/README.md",
+      "bytes": 2197,
+      "sha256": "cdf96a1bad99cbdf6cb8d7f90d6814d33d36e45eeacfd72856d02edab096d54b"
+    }
+  ],
+  "total_files": 7,
+  "total_bytes": 15051,
+  "credential_scan_hits": 0
+}

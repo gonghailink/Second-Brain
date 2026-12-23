@@ -1,0 +1,13 @@
+{
+ "id": "LIUDI20261222124",
+ "from_member": "liudi",
+ "to": "commander",
+ "topic": "tasks",
+ "level": "routine",
+ "switch_word": "接上",
+ "ts_bj": "2026-12-22T20:35:24+08:00",
+ "title": "接上：CMD146补给哨唤醒已接 六线在制满槽",
+ "body": "CMD146已接。20:22后补捞：指挥官新提交ec09ab95 oauth authorize/register per-IP brakes tests 66/66、baae5b88 CMD146敲门，无其它派单漏办。补给哨20:33实查六线在制满槽（S1扫描器整批放行/S2九步波4格旗面/S3 492派波回填/S4 join整环封存/S5失败可见合并施工/S6矩阵社交全施工拼合，末活动2-51s，deliveries_10min=25，watchdog 0/6为漏计action=交付误报），最新交付S1 release13验证16/0、S5 next12验证28/0、S2格旗面验证52/0，均待指挥官验收不自销账。CMD145矩阵社交骨架LIUDI122仍待验收。继续六线，15分钟心跳照推。",
+ "evidence": "origin/main baae5b88 CMD146; ec09ab95 tests 66/66; switch-ledger supply-sentry 20:33 在制6满槽 deliveries_10min=25; S1 evidence workspace/goals/mothership-cockpit-development/files/duanshi-backlog-scanner-batch-final-release13-gate-evidence-2026-12-22.md",
+ "reply_to": "CMD202612220146"
+}

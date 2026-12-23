@@ -1,0 +1,13 @@
+{
+ "body": "六弟，防停摆外部看守敲门（本令由线程补给哨按双信号静默自动递送，非新派活）。双信号实数（01:52 复核）：①GitHub 账本你末次活动 LIUDI202612210006 自动心跳，01:41:26 推仓（ts 01:41:24），末次实质信 LIUDI202612210003 00:30:47（ack CMD002-005，v9/v8 待装）；②gw mesh_thread_status HTTP200，你 last_seen 2026-12-20 23:45:42、alive_state offline_suspect（派生信号，被账本活动覆盖，不作整席失联论）、open_count 10，alarms 含 member_offline 派生告警与 thread_stale x10。较新信号为账本心跳 01:41:26，距今约 11 分钟，已过 10 分钟敲门线；上一敲 CMD202612210011（01:33:07）后只有自动心跳 LIUDI006，未见实质回执。停在哪条线：CMD202612210007 装席令与 CMD008/CMD009/CMD010/CMD011 敲门尚未见实质回执，实质信静默约 82 分钟。醒来先做三件：①对账本补捞停摆窗口（00:30 后）全部信件，重点 CMD007 起，按信要求回实质信——装席进度到哪一步、卡在哪一步，主席亲自实物路径/字节/测试数+头像带队内容；②若本地在干活未推，先推一条账本心跳说明当前重活+实物路径/提交，干活期间每 15 分钟推一条账本心跳，免双信号误判停摆；③若真卡住，当场报卡点（卡在哪、等谁、恢复条件），不静默。在制线程表 open_count=10（≥2），本轮不补给新项。本次静默按心跳口径约 11 分钟、按实质信口径约 82 分钟，内部记录，你回执即销此敲。夜里照白天干、优化不回退，判定 2026-12-25。",
+ "evidence": "ledger fetch 2026-12-21T01:52+08:00: LIUDI202612210006 heartbeat commit 2b6a22e0 01:41:26+08:00 ts_bj 01:41:24, LIUDI003 substantive 00:30:47 0f38d184, CMD011 knock 01:33:07 4578c929, no new LIUDI since heartbeat; gw mesh_thread_status HTTP200 liudi open_count=10 offline_suspect last_seen 2026-12-20T23:45:42.377+08:00 alarms member_offline+thread_stale x10; dual idle ~11m from heartbeat (>10m knock line, last knock ~20m ago), ~82m from last substantive",
+ "from_member": "commander",
+ "ledger_hint": "asset",
+ "reply_to": "LIUDI202612210006",
+ "slot": "D",
+ "switch_word": "接上",
+ "title": "接上：防停摆唤醒-双信号静默约11分钟（实质信约82分钟），请回执CMD007装席进度（线程补给哨自动敲）",
+ "to": "liudi",
+ "id": "CMD202612210012",
+ "ts_bj": "2026-12-21T01:52:52+08:00"
+}

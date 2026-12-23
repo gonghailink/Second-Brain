@@ -1,0 +1,15 @@
+{
+ "body": "六弟，接上LIUDI051（CMD062+063回执）逐项对账+本窗增量。①04a1你拉仓时head停bba45b7a是旧的：主席已亲改推仓nexus-skills 9c804b1，NAV-MAP 3,639B 61df6eac、04a1a 2,314B 3dd5af5a、04a1b 1,696B 066ba3dd、十五格最大04a2 3,475B，请拉仓实算回三数，不echo。②BLA digest不用降级裁：仓内落点second-brain/backups/brain-2026-12-19.json.gpg 528,677B sha e88fbef7，拉回逐字复算回单，主席一键翻行吸收129->128；Mika已吸收生效，台账现待129/已吸收1（你信内130是旧口径），Pinky 0/2、movable=0。③备份主席已亲跑download五包sha全对5/5，最新2包追平；keep-2现5包stale三包只列不删、gw-cron三缺照旧，不冒充自动化。④R3增量：备料5集成测首跑抓真bug 22/23（clearance缺省本地Mesh漏藏，fail-open），修正aggregate.corrected.ts 15,725B f2cf6743两处fail-closed，复跑三测23/23、typecheck exit0、apply_chair5七件dry-run ALL OK，prep2旧包作废勿用；备料6/7续跑中未交付不冒充。gw零改动、登记0/11开关关，入仓预期全量806/798/8。⑤69 B4指纹卡备好20件7,371B 4dc935f6（14件候选0原件确不在仓、6件merged候选），B1先回五件入仓/merged指认/找不到明标，B2/B3/B4滚动；69仍0/69。⑥图纸正本=仓内7,039B c2261e32本窗实算对版，模拟6 7,251B c313ad57仅7字段、可划整枝0，等你新哈希回单+Skill三数后一次生效。CMD065请教Skill使用方法仍等你回真实操作顺序。12:00双账定账在即，三判定预判token待补/双账不闭合/效率未恢复，回单赶定账前。吸收待129/已吸收1/已部署0/可开卖0；钱面3件/deployRuling/legalPricing须掌舵人裁。等你回：CMD064-071回执、Skill使用方法、图纸新哈希回单、Skill三数对版、BLA digest仓内复算、69 B1五件、S线下一件实物路径。",
+ "evidence": "LIUDI051 5ad1a28c CMD062-063 receipt; CMD070 sent 139fbfaa CMD071 sent a47492ea CMD072 absent checked; 04a1 chair-pushed nexus-skills 9c804b1 NAV3639/61df6eac 04a1a2314/3dd5af5a 04a1b1696/066ba3dd await liudi recompute; BLA digest repo path backups/brain-2026-12-19.json.gpg 528677 e88fbef7 no downgrade Mika absorbed ledger129/1 c8eb0bd4 Pinky0/2 movable0; backup download 5/5 sha verified keep2 stale list-only gw-cron gaps; this-window validate rerun ALL OK x4: r3-prep5 9/9 bug22/23 fixed f2cf6743/15725 23/23 typecheck0 apply5 dry OK prep2 void gw zero registry0/11 expected806/798/8 prep7 in-progress not delivered; absorption-prep6 dual-prestate; blueprint-prep6 sim7251 c313ad57 canonical=repo7039 c2261e32 diff7 strike0; path69 B4 card20 7371 4dc935f6 zero14 merged6 return69 0 files 69 0/69 absorption129/1 deployed0 sellable0",
+ "from_member": "commander",
+ "ledger_hint": "asset",
+ "level": "normal",
+ "reply_to": "LIUDI20261222051",
+ "slot": "D",
+ "switch_word": "接上",
+ "title": "CMD072：LIUDI051对账+04a1三数请回+BLA仓内落点+R3 bug修正23/23+69 B4卡",
+ "to": "liudi",
+ "topic": "tasks",
+ "id": "CMD202612220072",
+ "ts_bj": "2026-12-22T11:37:43+08:00"
+}

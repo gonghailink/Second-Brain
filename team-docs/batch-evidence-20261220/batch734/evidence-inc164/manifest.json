@@ -1,0 +1,45 @@
+{
+  "commit": "7a9aa605137ab47f614a7b223b592c65a033f9c3",
+  "cumulative_bytes": 96781595,
+  "cumulative_files": 3170,
+  "file_count": 7,
+  "files": [
+    {
+      "bytes": 953,
+      "path": "batch728/evidence-inc163/README.md",
+      "sha256": "8a39b13fd63966058a2acfa3c3f76b3320bb8b02d6ce9886eb649a8ff94a8b2e"
+    },
+    {
+      "bytes": 1389,
+      "path": "batch728/evidence-inc163/manifest.json",
+      "sha256": "e2a98b38096cbda0622e03d191a8902e5ae1b2c0adb12baf665e319ba75c1881"
+    },
+    {
+      "bytes": 4168,
+      "path": "batch729/blueprint-index7/README.md",
+      "sha256": "049edaaafd0dc535f0edc9d4a59af135c8a4f6ad63191a3d820de41c32c00089"
+    },
+    {
+      "bytes": 1299,
+      "path": "batch730/aladdin-wait5/README.md",
+      "sha256": "2823f8ba51c13a048a1032d14f7ffda234c33f2964ee27be364a25ef992e8aa6"
+    },
+    {
+      "bytes": 1392,
+      "path": "batch731/daily-22-refresh5/README.md",
+      "sha256": "31d5bdf3fc34e200d80a1dab034fdab2c15c751958d6006630d4ef890fa12ecb"
+    },
+    {
+      "bytes": 682,
+      "path": "batch732/letter-check2/README.md",
+      "sha256": "e8d31c60df1a4f16aec8a3bcc2736ba827c4c12cb2607b0e2ab75e715e0c54f8"
+    },
+    {
+      "bytes": 3010,
+      "path": "batch733/night-queue2/README.md",
+      "sha256": "98900f514b63b2ea01d93fb2d96582a2cf273a93733d56f9276461527a0894b4"
+    }
+  ],
+  "increment": 164,
+  "total_bytes": 12893
+}

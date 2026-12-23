@@ -1,0 +1,3032 @@
+{
+ "for": "CMD20261223065",
+ "note": "六线最新已交付包送验收(core+verify+evidence+status),前置包动词轮换停,真数未动不自销账",
+ "files": [
+  {
+   "slot": "S1-junshi",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S1-junshi/junshi-receipt-dispatch-registration-optimistic-concurrency-precondition-core.mjs",
+   "bytes": 37324,
+   "sha256": "1d2a5ad7ef03bb67e0ff71f505f64f1b813ebe0f078c146e439ef4502d332cde",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/junshi-receipt-dispatch-registration-optimistic-concurrency-precondition-core.mjs"
+  },
+  {
+   "slot": "S1-junshi",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S1-junshi/verify-junshi-receipt-dispatch-registration-optimistic-concurrency-precondition.mjs",
+   "bytes": 10204,
+   "sha256": "b78144deae74052cf0fd3df85e93cc02796c4106b91f10f3501127be6de46c52",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/verify-junshi-receipt-dispatch-registration-optimistic-concurrency-precondition.mjs"
+  },
+  {
+   "slot": "S1-junshi",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S1-junshi/junshi-receipt-dispatch-registration-optimistic-concurrency-precondition-evidence-2026-12-23.md",
+   "bytes": 6677,
+   "sha256": "50e5ab3539a1da1612c68612235df8b0d9c6f84b1c0d37bc7276dc8caa8f12bb",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/junshi-receipt-dispatch-registration-optimistic-concurrency-precondition-evidence-2026-12-23.md"
+  },
+  {
+   "slot": "S1-junshi",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S1-junshi/junshi-receipt-dispatch-registration-optimistic-concurrency-precondition-status-2026-12-23.json",
+   "bytes": 106442,
+   "sha256": "63d081e9beafe731de0b6d574bdfb4e3ce6689f6ba873c1cfc2b243321808a04",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/junshi-receipt-dispatch-registration-optimistic-concurrency-precondition-status-2026-12-23.json"
+  },
+  {
+   "slot": "S2-semantic",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S2-semantic/receipt_dispatch_registration_compression_precondition_2026_12_23.py",
+   "bytes": 33665,
+   "sha256": "df4cf1f6638968d2cbb579209071cf6c19c037b4264416ab79d676e5975ca45b",
+   "local_source": "/home/hatch/workspace/nexus-prime/nexus-search/semantic-prototype/receipt_dispatch_registration_compression_precondition_2026_12_23.py"
+  },
+  {
+   "slot": "S2-semantic",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S2-semantic/verify-receipt-dispatch-registration-compression-precondition-2026-12-23.py",
+   "bytes": 6214,
+   "sha256": "5b8cb4529020a57124d7edd6ff313d4736595f1a89ec44e498b4422a5ee93be9",
+   "local_source": "/home/hatch/workspace/nexus-prime/nexus-search/semantic-prototype/verify-receipt-dispatch-registration-compression-precondition-2026-12-23.py"
+  },
+  {
+   "slot": "S2-semantic",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S2-semantic/receipt-dispatch-registration-compression-precondition-evidence-2026-12-23.md",
+   "bytes": 6543,
+   "sha256": "b8dee0fe0cc0dbd8af6fc3d3b8309a945dfc3f0f5afeced1d89ef5d67df30039",
+   "local_source": "/home/hatch/workspace/nexus-prime/nexus-search/semantic-prototype/receipt-dispatch-registration-compression-precondition-evidence-2026-12-23.md"
+  },
+  {
+   "slot": "S2-semantic",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S2-semantic/receipt-dispatch-registration-compression-precondition-status-2026-12-23.json",
+   "bytes": 113326,
+   "sha256": "1f1f3da3074d3371853d4e35585663f586552378dd0b7726596fc1e254d71ef4",
+   "local_source": "/home/hatch/workspace/nexus-prime/nexus-search/semantic-prototype/receipt-dispatch-registration-compression-precondition-status-2026-12-23.json"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-receipt-dispatch-registration-access-matrix-precondition-core.mjs",
+   "bytes": 34376,
+   "sha256": "944224345e9e88bd6ffff4268143655107893c0d5de9b5a5606acad1cf35649f",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-receipt-dispatch-registration-access-matrix-precondition-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/verify-sansuo-receipt-dispatch-registration-access-matrix-precondition.mjs",
+   "bytes": 4417,
+   "sha256": "058b3d54ac9f5ec64e595a10c9f00a028fb478719348d1cc40ba77fc30d03431",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/verify-sansuo-receipt-dispatch-registration-access-matrix-precondition.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-receipt-dispatch-registration-access-matrix-precondition-evidence-2026-12-23.md",
+   "bytes": 6114,
+   "sha256": "29b704c991159cdd14142305007836d6e433aebeadbfd045cbec4f5569f0b8f0",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-receipt-dispatch-registration-access-matrix-precondition-evidence-2026-12-23.md"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-receipt-dispatch-registration-access-matrix-precondition-status-2026-12-23.json",
+   "bytes": 77118,
+   "sha256": "e8c2f3f0852b8a0a2b20f9b8ad7d847c16be544bba23b751bda09c87d7b5fe4f",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-receipt-dispatch-registration-access-matrix-precondition-status-2026-12-23.json"
+  },
+  {
+   "slot": "S4-erp",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S4-erp/erp-receipt-dispatch-registration-data-quality-precondition-core.mjs",
+   "bytes": 26110,
+   "sha256": "8fa4da79fe9c05d8d413526cc4f09f1f639625dc0b967df7a6f3f262b6eeb47e",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/erp-receipt-dispatch-registration-data-quality-precondition-core.mjs"
+  },
+  {
+   "slot": "S4-erp",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S4-erp/verify-erp-receipt-dispatch-registration-data-quality-precondition.mjs",
+   "bytes": 4060,
+   "sha256": "851a0cf2189a4659e51bc330eb696b76877991754dc7f8158558cd4cf5c71bbc",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/verify-erp-receipt-dispatch-registration-data-quality-precondition.mjs"
+  },
+  {
+   "slot": "S4-erp",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S4-erp/erp-receipt-dispatch-registration-data-quality-precondition-evidence-2026-12-23.md",
+   "bytes": 4471,
+   "sha256": "33722412c2d3db54a7931e25535cfeca8376203b36df1cc560cf01507b59c3fb",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/erp-receipt-dispatch-registration-data-quality-precondition-evidence-2026-12-23.md"
+  },
+  {
+   "slot": "S4-erp",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S4-erp/erp-receipt-dispatch-registration-data-quality-precondition-status-2026-12-23.json",
+   "bytes": 45492,
+   "sha256": "fd083fc99915975b7b2060ab3f6a3a540cc66bdde2256dd9453a32f82bd12375",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/erp-receipt-dispatch-registration-data-quality-precondition-status-2026-12-23.json"
+  },
+  {
+   "slot": "S5-backup",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S5-backup/backup-receipt-dispatch-registration-ordered-delivery-precondition-2026-12-23-core.mjs",
+   "bytes": 39058,
+   "sha256": "39a38b5baa5301bc2732eff29a21b7214f63eaadd839f3b8734d0b27a2906df0",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/backup-receipt-dispatch-registration-ordered-delivery-precondition-2026-12-23-core.mjs"
+  },
+  {
+   "slot": "S5-backup",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S5-backup/verify-backup-receipt-dispatch-registration-ordered-delivery-precondition-2026-12-23.mjs",
+   "bytes": 6935,
+   "sha256": "932c7b7977e3323b93199bc9846ecaae2268f29a9821485f04ef13b1c5f4f3b3",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/verify-backup-receipt-dispatch-registration-ordered-delivery-precondition-2026-12-23.mjs"
+  },
+  {
+   "slot": "S5-backup",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S5-backup/backup-receipt-dispatch-registration-ordered-delivery-precondition-evidence-2026-12-23.md",
+   "bytes": 5056,
+   "sha256": "7ee8d465b9dfda755e047e852dc34ae319fc698bb5293d2115174650824ef3e7",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/backup-receipt-dispatch-registration-ordered-delivery-precondition-evidence-2026-12-23.md"
+  },
+  {
+   "slot": "S5-backup",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S5-backup/backup-receipt-dispatch-registration-ordered-delivery-precondition-status-2026-12-23.json",
+   "bytes": 74730,
+   "sha256": "e7c98795781b196d0cc2a292acce163817d651517e89aa3a3f7f12f6f1e4060c",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/backup-receipt-dispatch-registration-ordered-delivery-precondition-status-2026-12-23.json"
+  },
+  {
+   "slot": "S6-matrix",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S6-matrix/package-panel-receipt-dispatch-registration-circuit-breaker-precondition-core.mjs",
+   "bytes": 47872,
+   "sha256": "1ae0bfc141c5cbe0461e3900a6fb22343c2305bafb5c3bed598c125dd04d75c2",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/package-panel-receipt-dispatch-registration-circuit-breaker-precondition-core.mjs"
+  },
+  {
+   "slot": "S6-matrix",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S6-matrix/verify-package-panel-receipt-dispatch-registration-circuit-breaker-precondition.mjs",
+   "bytes": 10219,
+   "sha256": "d267c249039a349ae4cbc3f35caaff1fab702a64c498554d76d42333d2387a4c",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/verify-package-panel-receipt-dispatch-registration-circuit-breaker-precondition.mjs"
+  },
+  {
+   "slot": "S6-matrix",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S6-matrix/package-panel-receipt-dispatch-registration-circuit-breaker-precondition-evidence-2026-12-23.md",
+   "bytes": 10403,
+   "sha256": "7fba0534f3bf6650c918201ddbd0aacdac8b812dee24b4f2691928ca47c02677",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/package-panel-receipt-dispatch-registration-circuit-breaker-precondition-evidence-2026-12-23.md"
+  },
+  {
+   "slot": "S6-matrix",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S6-matrix/package-panel-receipt-dispatch-registration-circuit-breaker-precondition-status-2026-12-23.json",
+   "bytes": 121408,
+   "sha256": "2300bd6631dcd5d92333585163d92cca58a282bb0fa00c6ec8ed50c34fc2cab1",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/package-panel-receipt-dispatch-registration-circuit-breaker-precondition-status-2026-12-23.json"
+  },
+  {
+   "slot": "S1-junshi",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S1-junshi/junshi-receipt-dispatch-registration-query-precondition-core.mjs",
+   "bytes": 14478,
+   "sha256": "4c0c83bae00ff20b1a0829b7b62de6d091540d27a5bbffb596f4754f295c2318",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/junshi-receipt-dispatch-registration-query-precondition-core.mjs"
+  },
+  {
+   "slot": "S1-junshi",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S1-junshi/junshi-receipt-dispatch-registration-rate-limit-quota-precondition-core.mjs",
+   "bytes": 39269,
+   "sha256": "cdbbfb7e7b74e2489debba6d096950ca9a48bd76b34dc244cae937513b3e9e53",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/junshi-receipt-dispatch-registration-rate-limit-quota-precondition-core.mjs"
+  },
+  {
+   "slot": "S1-junshi",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S1-junshi/junshi-receipt-dispatch-registration-watermark-precondition-core.mjs",
+   "bytes": 28507,
+   "sha256": "b310e61c4af9c2dbe2b9604f7a07e99cfba5d816d0d7bbc62e52ef355456a840",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/junshi-receipt-dispatch-registration-watermark-precondition-core.mjs"
+  },
+  {
+   "slot": "S1-junshi",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S1-junshi/junshi-receipt-dispatch-registration-access-matrix-precondition-core.mjs",
+   "bytes": 37941,
+   "sha256": "067715f8de33bb9387f9ae2f6b5dfc4a774ddb718ac0958f352eab480918b59b",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/junshi-receipt-dispatch-registration-access-matrix-precondition-core.mjs"
+  },
+  {
+   "slot": "S1-junshi",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S1-junshi/junshi-receipt-dispatch-registration-decryption-precondition-core.mjs",
+   "bytes": 26212,
+   "sha256": "242fa7e4ee5fdcaed46a26fb3de1e8cca0cdedf646a2a1342ea180611aad2233",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/junshi-receipt-dispatch-registration-decryption-precondition-core.mjs"
+  },
+  {
+   "slot": "S1-junshi",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S1-junshi/junshi-receipt-dispatch-registration-precondition-core.mjs",
+   "bytes": 11083,
+   "sha256": "081d118ad57a594dea671523d7533af06030971264ecc9e1e9a1f682ceb5e087",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/junshi-receipt-dispatch-registration-precondition-core.mjs"
+  },
+  {
+   "slot": "S1-junshi",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S1-junshi/junshi-receipt-dispatch-registration-redaction-precondition-core.mjs",
+   "bytes": 25177,
+   "sha256": "1e9668bc1d306883db091e040994a1c05efb85a15d8c1a1a49c3a7d2392f576d",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/junshi-receipt-dispatch-registration-redaction-precondition-core.mjs"
+  },
+  {
+   "slot": "S1-junshi",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S1-junshi/junshi-receipt-dispatch-registration-encryption-precondition-core.mjs",
+   "bytes": 24492,
+   "sha256": "578cc94886dac1debee52d54f6fcf7895219b0a7255d653945980d647acbee26",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/junshi-receipt-dispatch-registration-encryption-precondition-core.mjs"
+  },
+  {
+   "slot": "S1-junshi",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S1-junshi/junshi-receipt-dispatch-registration-shard-transfer-precondition-core.mjs",
+   "bytes": 36413,
+   "sha256": "64c3cf2ba508bba215131d8bcceb54ceb400292b579eb50b77fb757cf2737372",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/junshi-receipt-dispatch-registration-shard-transfer-precondition-core.mjs"
+  },
+  {
+   "slot": "S1-junshi",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S1-junshi/junshi-receipt-full-chain-total-order-precondition-core.mjs",
+   "bytes": 11115,
+   "sha256": "0db2fba0c3db771176b081bdfa347ae09da8fac36268ba7c9e75f900d5cef42c",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/junshi-receipt-full-chain-total-order-precondition-core.mjs"
+  },
+  {
+   "slot": "S1-junshi",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S1-junshi/junshi-dispatch-receipt-full-chain-precondition-core.mjs",
+   "bytes": 14111,
+   "sha256": "074b09ad4f56eb2452fd589816b37936ecb5bf6daae5ed0dc2b6e8aa26b980c1",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/junshi-dispatch-receipt-full-chain-precondition-core.mjs"
+  },
+  {
+   "slot": "S1-junshi",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S1-junshi/junshi-receipt-dispatch-registration-format-conversion-precondition-core.mjs",
+   "bytes": 37470,
+   "sha256": "0dbdaaba381a6f33652cbe2796886b8f438742b8b3219628122964529beca11f",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/junshi-receipt-dispatch-registration-format-conversion-precondition-core.mjs"
+  },
+  {
+   "slot": "S1-junshi",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S1-junshi/junshi-receipt-dispatch-registration-signature-verification-precondition-core.mjs",
+   "bytes": 23989,
+   "sha256": "ba04fb735f2d1657a59aafa8b94289e73e034c4489c730f2df4927b2a627b318",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/junshi-receipt-dispatch-registration-signature-verification-precondition-core.mjs"
+  },
+  {
+   "slot": "S1-junshi",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S1-junshi/junshi-receipt-dispatch-registration-validation-precondition-core.mjs",
+   "bytes": 21602,
+   "sha256": "0b7ce3a7de5b01b5e788f057acb11a4ed20ba94bc9080990c67d6204a8f61738",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/junshi-receipt-dispatch-registration-validation-precondition-core.mjs"
+  },
+  {
+   "slot": "S1-junshi",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S1-junshi/junshi-receipt-full-chain-total-reconciliation-precondition-core.mjs",
+   "bytes": 10931,
+   "sha256": "9d68270f26222ef82136c75016864c33f7cd7119c19c9e7481ed302ef39a8c7a",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/junshi-receipt-full-chain-total-reconciliation-precondition-core.mjs"
+  },
+  {
+   "slot": "S1-junshi",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S1-junshi/junshi-dispatch-slip-registry-precondition-core.mjs",
+   "bytes": 9272,
+   "sha256": "40f272a12e1817137c5bda67a55de1fbfea861212a1aa09ff98986020a0956ff",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/junshi-dispatch-slip-registry-precondition-core.mjs"
+  },
+  {
+   "slot": "S1-junshi",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S1-junshi/junshi-receipt-archive-precondition-core.mjs",
+   "bytes": 16394,
+   "sha256": "b8c69dd5617b0a464c1f93d87852177da96597b82a2d75cc7d8a9d06542fd4b9",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/junshi-receipt-archive-precondition-core.mjs"
+  },
+  {
+   "slot": "S1-junshi",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S1-junshi/junshi-receipt-arrival-precondition-core.mjs",
+   "bytes": 12576,
+   "sha256": "6c581d855541e926e06ca6b8292a6abe1acba603a6d4cecc290aa1ab98bb74b2",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/junshi-receipt-arrival-precondition-core.mjs"
+  },
+  {
+   "slot": "S1-junshi",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S1-junshi/junshi-receipt-audit-precondition-core.mjs",
+   "bytes": 18457,
+   "sha256": "04ac5b3d2b74076a323a8318c95b46800c742794b1b61251f884ae88e50886e4",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/junshi-receipt-audit-precondition-core.mjs"
+  },
+  {
+   "slot": "S1-junshi",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S1-junshi/junshi-receipt-confirmation-precondition-core.mjs",
+   "bytes": 12519,
+   "sha256": "c8e9d73e818f47f747729f6056d0b088ff71d033f59ca53f5f61a8e7a2ae2a15",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/junshi-receipt-confirmation-precondition-core.mjs"
+  },
+  {
+   "slot": "S1-junshi",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S1-junshi/junshi-receipt-delivery-precondition-core.mjs",
+   "bytes": 13498,
+   "sha256": "9a62220586ac067f1db867cd2ea5e674a8ccb79dbed10cc6151fe61a49e4eabf",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/junshi-receipt-delivery-precondition-core.mjs"
+  },
+  {
+   "slot": "S1-junshi",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S1-junshi/junshi-receipt-dispatch-registration-decompression-precondition-core.mjs",
+   "bytes": 36130,
+   "sha256": "5a31394ac3b0a75c62f8ea0b54891486140253f356c55cc777b9da036c642e48",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/junshi-receipt-dispatch-registration-decompression-precondition-core.mjs"
+  },
+  {
+   "slot": "S1-junshi",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S1-junshi/junshi-receipt-export-precondition-core.mjs",
+   "bytes": 15987,
+   "sha256": "c722dabb6ef42445b79850721180580f83e765520e437e0c737d7226da264de1",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/junshi-receipt-export-precondition-core.mjs"
+  },
+  {
+   "slot": "S1-junshi",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S1-junshi/junshi-receipt-import-precondition-core.mjs",
+   "bytes": 18236,
+   "sha256": "a5beebdab4c6abbfdea089a3a419a99b65ab3f3c63fda93f9da61e12b82e8314",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/junshi-receipt-import-precondition-core.mjs"
+  },
+  {
+   "slot": "S1-junshi",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S1-junshi/junshi-receipt-query-precondition-core.mjs",
+   "bytes": 15464,
+   "sha256": "df63fb7131b7975e029fef738044439d4204940b620f656520efd6c88f5ee3e8",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/junshi-receipt-query-precondition-core.mjs"
+  },
+  {
+   "slot": "S1-junshi",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S1-junshi/junshi-receipt-retention-execution-precondition-core.mjs",
+   "bytes": 15917,
+   "sha256": "3532afdd48c8a00bccaa8016e09f3eab57874b77640e4af73dad92079edb7656",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/junshi-receipt-retention-execution-precondition-core.mjs"
+  },
+  {
+   "slot": "S1-junshi",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S1-junshi/junshi-receipt-return-precondition-core.mjs",
+   "bytes": 16314,
+   "sha256": "4b5951aafe1201a1fc991ed125eabafb97aa1c953a493d6594579cf3f09ffd11",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/junshi-receipt-return-precondition-core.mjs"
+  },
+  {
+   "slot": "S1-junshi",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S1-junshi/junshi-full-chain-total-order-precondition-core.mjs",
+   "bytes": 11672,
+   "sha256": "20b398c7504b83c48b6993c4960bdbd3ad4b5e3a44709f302e81d0237ce7aade",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/junshi-full-chain-total-order-precondition-core.mjs"
+  },
+  {
+   "slot": "S1-junshi",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S1-junshi/junshi-receipt-dispatch-registration-compression-precondition-core.mjs",
+   "bytes": 31110,
+   "sha256": "df957d29d6c53bac9837d4277c67a5742a8182c0a5e0a9eee659862f76ce0c44",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/junshi-receipt-dispatch-registration-compression-precondition-core.mjs"
+  },
+  {
+   "slot": "S1-junshi",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S1-junshi/junshi-full-chain-total-reconciliation-core.mjs",
+   "bytes": 12645,
+   "sha256": "5b2ab3d7e1d64d5abb8c7181e6fa3c69212852bf33fd9b1dafb567737c988560",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/junshi-full-chain-total-reconciliation-core.mjs"
+  },
+  {
+   "slot": "S2-semantic",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S2-semantic/receipt_dispatch_registration_watermark_precondition_2026_12_23.py",
+   "bytes": 32623,
+   "sha256": "eeb7d2a5e4afeb69f020f7a21cc5508d40d3293832d815d6b57e0ecfc60aba53",
+   "local_source": "/home/hatch/workspace/nexus-prime/nexus-search/semantic-prototype/receipt_dispatch_registration_watermark_precondition_2026_12_23.py"
+  },
+  {
+   "slot": "S2-semantic",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S2-semantic/receipt_dispatch_registration_redaction_precondition_2026_12_23.py",
+   "bytes": 31464,
+   "sha256": "4740eeb7d730f6e957bacc4c4b21c97329b0f5de4ca1b92051b79ae2285888ca",
+   "local_source": "/home/hatch/workspace/nexus-prime/nexus-search/semantic-prototype/receipt_dispatch_registration_redaction_precondition_2026_12_23.py"
+  },
+  {
+   "slot": "S2-semantic",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S2-semantic/receipt_dispatch_registration_decryption_precondition_2026_12_23.py",
+   "bytes": 29353,
+   "sha256": "704fe9bf67a7a7ee84eddebf1a4c786b67f79283d507fc99a65f8f4af6540225",
+   "local_source": "/home/hatch/workspace/nexus-prime/nexus-search/semantic-prototype/receipt_dispatch_registration_decryption_precondition_2026_12_23.py"
+  },
+  {
+   "slot": "S2-semantic",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S2-semantic/receipt_dispatch_registration_encryption_precondition_2026_12_23.py",
+   "bytes": 28456,
+   "sha256": "5fb02687875cc582f41c101c0c7e68c8b649ab1c555166498f5c44f42e927d88",
+   "local_source": "/home/hatch/workspace/nexus-prime/nexus-search/semantic-prototype/receipt_dispatch_registration_encryption_precondition_2026_12_23.py"
+  },
+  {
+   "slot": "S2-semantic",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S2-semantic/receipt_dispatch_registration_signature_verification_precondition_2026_12_23.py",
+   "bytes": 29802,
+   "sha256": "30a5acb0be8a7c0d6155387a552d0ee4aafe5f73eeaa61178985ea01790aa618",
+   "local_source": "/home/hatch/workspace/nexus-prime/nexus-search/semantic-prototype/receipt_dispatch_registration_signature_verification_precondition_2026_12_23.py"
+  },
+  {
+   "slot": "S2-semantic",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S2-semantic/receipt_dispatch_registration_validation_precondition_2026_12_23.py",
+   "bytes": 27337,
+   "sha256": "3d9bc988cda907638a817dc16f5057f8b987536a813d7083c6d410b149605240",
+   "local_source": "/home/hatch/workspace/nexus-prime/nexus-search/semantic-prototype/receipt_dispatch_registration_validation_precondition_2026_12_23.py"
+  },
+  {
+   "slot": "S2-semantic",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S2-semantic/receipt_dispatch_registration_compare_precondition_2026_12_23.py",
+   "bytes": 26740,
+   "sha256": "3f190c143b3bce8d23edd064bd5f5726887d4db061d02f7a3ad4d8b58acdb08d",
+   "local_source": "/home/hatch/workspace/nexus-prime/nexus-search/semantic-prototype/receipt_dispatch_registration_compare_precondition_2026_12_23.py"
+  },
+  {
+   "slot": "S2-semantic",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S2-semantic/receipt_dispatch_registration_snapshot_precondition_2026_12_23.py",
+   "bytes": 25974,
+   "sha256": "46c4d890258fcb8767466c1e18ac35fd26155ce7ac2625b5ee4d8371d8c6aa15",
+   "local_source": "/home/hatch/workspace/nexus-prime/nexus-search/semantic-prototype/receipt_dispatch_registration_snapshot_precondition_2026_12_23.py"
+  },
+  {
+   "slot": "S2-semantic",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S2-semantic/receipt_dispatch_registration_recovery_precondition_2026_12_23.py",
+   "bytes": 26000,
+   "sha256": "89cfab5e4e8963cf507af7c8fa00c38a6025e77be0fe81507defa559141899c0",
+   "local_source": "/home/hatch/workspace/nexus-prime/nexus-search/semantic-prototype/receipt_dispatch_registration_recovery_precondition_2026_12_23.py"
+  },
+  {
+   "slot": "S2-semantic",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S2-semantic/receipt_dispatch_registration_archive_precondition_2026_12_23.py",
+   "bytes": 24622,
+   "sha256": "5926a526fcdc71734451586f9f7b9f17b60e704e86476716a518d8b24904633f",
+   "local_source": "/home/hatch/workspace/nexus-prime/nexus-search/semantic-prototype/receipt_dispatch_registration_archive_precondition_2026_12_23.py"
+  },
+  {
+   "slot": "S2-semantic",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S2-semantic/receipt_dispatch_registration_clone_precondition_2026_12_23.py",
+   "bytes": 25876,
+   "sha256": "ad20fa682c18ef31070060ea34b814b5501a34689115c3c368a01e54f5f1e1b5",
+   "local_source": "/home/hatch/workspace/nexus-prime/nexus-search/semantic-prototype/receipt_dispatch_registration_clone_precondition_2026_12_23.py"
+  },
+  {
+   "slot": "S2-semantic",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S2-semantic/receipt_dispatch_registration_split_precondition_2026_12_23.py",
+   "bytes": 29557,
+   "sha256": "ef93cd42cf4775da05c28b1c8f3dac42a983e72c40d0ba4b33d246bc19f94f56",
+   "local_source": "/home/hatch/workspace/nexus-prime/nexus-search/semantic-prototype/receipt_dispatch_registration_split_precondition_2026_12_23.py"
+  },
+  {
+   "slot": "S2-semantic",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S2-semantic/receipt_dispatch_registration_merge_precondition_2026_12_23.py",
+   "bytes": 25609,
+   "sha256": "eb1bfcd6867f56e16bdefe71a2743a49cb669093eadb5946ed0143d2902199b5",
+   "local_source": "/home/hatch/workspace/nexus-prime/nexus-search/semantic-prototype/receipt_dispatch_registration_merge_precondition_2026_12_23.py"
+  },
+  {
+   "slot": "S2-semantic",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S2-semantic/receipt_dispatch_registration_transfer_precondition_2026_12_23.py",
+   "bytes": 23630,
+   "sha256": "1683d1051d21c2f88389c263879750eee9085b7d4779f4f373bc0538aa807cae",
+   "local_source": "/home/hatch/workspace/nexus-prime/nexus-search/semantic-prototype/receipt_dispatch_registration_transfer_precondition_2026_12_23.py"
+  },
+  {
+   "slot": "S2-semantic",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S2-semantic/receipt_dispatch_registration_deferral_precondition_2026_12_23.py",
+   "bytes": 23036,
+   "sha256": "863efe8424fb3e58e341899b65e2fd4f3c30894af97848b5b0d8fb6d49b1ab19",
+   "local_source": "/home/hatch/workspace/nexus-prime/nexus-search/semantic-prototype/receipt_dispatch_registration_deferral_precondition_2026_12_23.py"
+  },
+  {
+   "slot": "S2-semantic",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S2-semantic/receipt_dispatch_registration_freeze_precondition_2026_12_23.py",
+   "bytes": 22927,
+   "sha256": "61ebb36500335af908d687ca68c14bb87924eccf81dc9d8e95b69ee7a6ddbf26",
+   "local_source": "/home/hatch/workspace/nexus-prime/nexus-search/semantic-prototype/receipt_dispatch_registration_freeze_precondition_2026_12_23.py"
+  },
+  {
+   "slot": "S2-semantic",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S2-semantic/receipt_dispatch_registration_rollback_precondition_2026_12_23.py",
+   "bytes": 23867,
+   "sha256": "913b29681a647bba00cf9446b56207282c51332ee745bf115bc470a2f85a46f9",
+   "local_source": "/home/hatch/workspace/nexus-prime/nexus-search/semantic-prototype/receipt_dispatch_registration_rollback_precondition_2026_12_23.py"
+  },
+  {
+   "slot": "S2-semantic",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S2-semantic/receipt_dispatch_registration_upgrade_precondition_2026_12_23.py",
+   "bytes": 24003,
+   "sha256": "dc9489bd93a50c4720a9001bd7e19918452d4a637bb97be025a4e59cc7d470c6",
+   "local_source": "/home/hatch/workspace/nexus-prime/nexus-search/semantic-prototype/receipt_dispatch_registration_upgrade_precondition_2026_12_23.py"
+  },
+  {
+   "slot": "S2-semantic",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S2-semantic/receipt_dispatch_registration_reminder_precondition_2026_12_23.py",
+   "bytes": 22911,
+   "sha256": "4fe0b82c5443aab081a49bbb62d43f823a38f6a7c6ccef6b83eac6696bb4cafe",
+   "local_source": "/home/hatch/workspace/nexus-prime/nexus-search/semantic-prototype/receipt_dispatch_registration_reminder_precondition_2026_12_23.py"
+  },
+  {
+   "slot": "S2-semantic",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S2-semantic/receipt_dispatch_registration_subscription_precondition_2026_12_23.py",
+   "bytes": 23729,
+   "sha256": "ce6f8e1e01fa4ddc73e5f5cf5e8e918d2765866dea162352fb4299463681c4cb",
+   "local_source": "/home/hatch/workspace/nexus-prime/nexus-search/semantic-prototype/receipt_dispatch_registration_subscription_precondition_2026_12_23.py"
+  },
+  {
+   "slot": "S2-semantic",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S2-semantic/receipt_dispatch_registration_notification_precondition_2026_12_23.py",
+   "bytes": 18970,
+   "sha256": "7965a0648d09b8e8fdd36ee1697dfeb8d435cf898dd6c315741cb9c5c7247f69",
+   "local_source": "/home/hatch/workspace/nexus-prime/nexus-search/semantic-prototype/receipt_dispatch_registration_notification_precondition_2026_12_23.py"
+  },
+  {
+   "slot": "S2-semantic",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S2-semantic/receipt_dispatch_registration_query_precondition_2026_12_23.py",
+   "bytes": 15971,
+   "sha256": "115665e0d4c711d22949e1d721fb5d4eb5cc5179e49ea78c17afc3d759fae2a3",
+   "local_source": "/home/hatch/workspace/nexus-prime/nexus-search/semantic-prototype/receipt_dispatch_registration_query_precondition_2026_12_23.py"
+  },
+  {
+   "slot": "S2-semantic",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S2-semantic/receipt_dispatch_registration_precondition_2026_12_23.py",
+   "bytes": 11960,
+   "sha256": "788457525118823e8597ad1bd7c8ab1667bf34afeb8b885dcf86f795ba237c8c",
+   "local_source": "/home/hatch/workspace/nexus-prime/nexus-search/semantic-prototype/receipt_dispatch_registration_precondition_2026_12_23.py"
+  },
+  {
+   "slot": "S2-semantic",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S2-semantic/receipt_full_chain_total_order_precondition_2026_12_23.py",
+   "bytes": 13163,
+   "sha256": "5d636b8fd00c9a3574e400b0865b16d6364c814ee83be50ab371ed095ebe411b",
+   "local_source": "/home/hatch/workspace/nexus-prime/nexus-search/semantic-prototype/receipt_full_chain_total_order_precondition_2026_12_23.py"
+  },
+  {
+   "slot": "S2-semantic",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S2-semantic/receipt_full_chain_total_reconciliation_precondition_2026_12_23.py",
+   "bytes": 12881,
+   "sha256": "b66bf50a167032a86e4c261730c83ef73e1b2dc7258ec8c5a07d1e9a33e81aaf",
+   "local_source": "/home/hatch/workspace/nexus-prime/nexus-search/semantic-prototype/receipt_full_chain_total_reconciliation_precondition_2026_12_23.py"
+  },
+  {
+   "slot": "S2-semantic",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S2-semantic/receipt_archive_precondition_2026_12_23.py",
+   "bytes": 14826,
+   "sha256": "312889e48e3697ac9a5a7df5418a5246f4b0e41eec11e24816509082c44ec77d",
+   "local_source": "/home/hatch/workspace/nexus-prime/nexus-search/semantic-prototype/receipt_archive_precondition_2026_12_23.py"
+  },
+  {
+   "slot": "S2-semantic",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S2-semantic/receipt_arrival_precondition_2026_12_23.py",
+   "bytes": 11213,
+   "sha256": "77d23928f2798808f475d389b89bd3656874d5d1de03cce9ba4bacf1cfc66fdf",
+   "local_source": "/home/hatch/workspace/nexus-prime/nexus-search/semantic-prototype/receipt_arrival_precondition_2026_12_23.py"
+  },
+  {
+   "slot": "S2-semantic",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S2-semantic/receipt_audit_precondition_2026_12_23.py",
+   "bytes": 14540,
+   "sha256": "4e4264368f894a58cb501318320d0266ef4a2012f99ff3544deb19146ad086ae",
+   "local_source": "/home/hatch/workspace/nexus-prime/nexus-search/semantic-prototype/receipt_audit_precondition_2026_12_23.py"
+  },
+  {
+   "slot": "S2-semantic",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S2-semantic/receipt_confirmation_precondition_2026_12_23.py",
+   "bytes": 12126,
+   "sha256": "5868e9cadc5df6fc77e7c0798ffb0e5a31e6622a988a236d58e86172318d8bca",
+   "local_source": "/home/hatch/workspace/nexus-prime/nexus-search/semantic-prototype/receipt_confirmation_precondition_2026_12_23.py"
+  },
+  {
+   "slot": "S2-semantic",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S2-semantic/receipt_delivery_precondition_2026_12_23.py",
+   "bytes": 13735,
+   "sha256": "07edaac9f004082595476164453d81b480be931ea808ef2d6392b4f7d9a70c60",
+   "local_source": "/home/hatch/workspace/nexus-prime/nexus-search/semantic-prototype/receipt_delivery_precondition_2026_12_23.py"
+  },
+  {
+   "slot": "S2-semantic",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S2-semantic/receipt_export_precondition_2026_12_23.py",
+   "bytes": 15182,
+   "sha256": "4a5086d2d38679497fc8c0610044f4975939800c58e78af320cf3dab02dd6607",
+   "local_source": "/home/hatch/workspace/nexus-prime/nexus-search/semantic-prototype/receipt_export_precondition_2026_12_23.py"
+  },
+  {
+   "slot": "S2-semantic",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S2-semantic/receipt_import_precondition_2026_12_23.py",
+   "bytes": 16755,
+   "sha256": "3d99825fd0782f3435f22beba0d125db4b9964ddb1cd0934e96dc6a4f9059fa9",
+   "local_source": "/home/hatch/workspace/nexus-prime/nexus-search/semantic-prototype/receipt_import_precondition_2026_12_23.py"
+  },
+  {
+   "slot": "S2-semantic",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S2-semantic/receipt_query_precondition_2026_12_23.py",
+   "bytes": 14573,
+   "sha256": "11f50a21e46f23ca52cc64e9e22d924ad7df165ec2332ab5059923e29c50507f",
+   "local_source": "/home/hatch/workspace/nexus-prime/nexus-search/semantic-prototype/receipt_query_precondition_2026_12_23.py"
+  },
+  {
+   "slot": "S2-semantic",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S2-semantic/receipt_retention_execution_precondition_2026_12_23.py",
+   "bytes": 15821,
+   "sha256": "6f4da71d8086b7283ea976c24e84bf36c77a3ec0892e2d3a911b417c46d5e908",
+   "local_source": "/home/hatch/workspace/nexus-prime/nexus-search/semantic-prototype/receipt_retention_execution_precondition_2026_12_23.py"
+  },
+  {
+   "slot": "S2-semantic",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S2-semantic/receipt_return_precondition_2026_12_23.py",
+   "bytes": 15076,
+   "sha256": "98727e6269b841045db6a5762ce32527bfb41bf03400c33c6d200a2b3e9c73e5",
+   "local_source": "/home/hatch/workspace/nexus-prime/nexus-search/semantic-prototype/receipt_return_precondition_2026_12_23.py"
+  },
+  {
+   "slot": "S2-semantic",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S2-semantic/dispatch_receipt_full_chain_precondition_2026_12_23.py",
+   "bytes": 9554,
+   "sha256": "bf60fcc27919d499ccb0d12f36474d36099a7466691932e9958fbe7c7bec1647",
+   "local_source": "/home/hatch/workspace/nexus-prime/nexus-search/semantic-prototype/dispatch_receipt_full_chain_precondition_2026_12_23.py"
+  },
+  {
+   "slot": "S2-semantic",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S2-semantic/dispatch_registration_precondition_2026_12_23.py",
+   "bytes": 8609,
+   "sha256": "8b90f87030b4e2925975d31b4dab3aca62a7a8e780ddf7f3f25856802bb9062f",
+   "local_source": "/home/hatch/workspace/nexus-prime/nexus-search/semantic-prototype/dispatch_registration_precondition_2026_12_23.py"
+  },
+  {
+   "slot": "S2-semantic",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S2-semantic/full_chain_total_order_precondition_2026_12_23.py",
+   "bytes": 9034,
+   "sha256": "dcec4449a7eb29f898a184a0f853fc4a917a1b23aca4d56baaf2879aa241174a",
+   "local_source": "/home/hatch/workspace/nexus-prime/nexus-search/semantic-prototype/full_chain_total_order_precondition_2026_12_23.py"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-receipt-delivery-precondition-core.mjs",
+   "bytes": 17110,
+   "sha256": "1cb137a3530defe34670e0dca7e1d499a6fe178d56f3ec6c6e9398f1bc19b855",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-receipt-delivery-precondition-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-receipt-dispatch-registration-shard-transfer-precondition-core.mjs",
+   "bytes": 36344,
+   "sha256": "7c3e4e7d28a4298b7f6892687e57c20441c48adb4cfd7e2de7f29103e513506f",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-receipt-dispatch-registration-shard-transfer-precondition-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-receipt-dispatch-registration-watermark-precondition-core.mjs",
+   "bytes": 26340,
+   "sha256": "0fc922c21cb5529e6ad41016e8ac03667fbfc2affe2e29c53ad9d172719d853c",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-receipt-dispatch-registration-watermark-precondition-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-full-chain-receipt-precondition-core.mjs",
+   "bytes": 15027,
+   "sha256": "6adc5ac791c7fe0d85d83a8b2e0c6d4b8e8c9f29f48882466bd3ee9cb7aeac19",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-full-chain-receipt-precondition-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-receipt-arrival-precondition-core.mjs",
+   "bytes": 13912,
+   "sha256": "4b95b65b08d512a33de001e8865d4ff418b37b37f942e5863a45154f229f42b9",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-receipt-arrival-precondition-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-receipt-confirmation-precondition-core.mjs",
+   "bytes": 14468,
+   "sha256": "c5d2ad9ac56df8eb37a961e3aebd2ebcc3fbe06dfa551ece43e272915995d38b",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-receipt-confirmation-precondition-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-receipt-dispatch-registration-format-conversion-precondition-core.mjs",
+   "bytes": 38363,
+   "sha256": "c9a585392e2a3d4a7c6b0540349dd3846c95ec231e92e236dbd5a26c52b790b6",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-receipt-dispatch-registration-format-conversion-precondition-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-receipt-dispatch-registration-redaction-precondition-core.mjs",
+   "bytes": 27985,
+   "sha256": "a861cc21b19fcbab7edf5e59cfd46d34473b63abc1b15cfe704b56440ebd92ab",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-receipt-dispatch-registration-redaction-precondition-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-receipt-dispatch-slip-registration-precondition-core.mjs",
+   "bytes": 9536,
+   "sha256": "f4757552a42538ac1d277b5f33b5c053416b2276b608434cd78aec54989178fc",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-receipt-dispatch-slip-registration-precondition-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-dispatch-receipt-full-chain-precondition-core.mjs",
+   "bytes": 14791,
+   "sha256": "802a0d5f80336428e1dfdc8428aa2eb0f2d1d8a1515ccf13fc6a75a4b8649019",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-dispatch-receipt-full-chain-precondition-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-receipt-dispatch-registration-decompression-precondition-core.mjs",
+   "bytes": 31613,
+   "sha256": "cd93a7d1a1e041f35735eae0db5a581ca510c4c25d559dc93def907a354f900d",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-receipt-dispatch-registration-decompression-precondition-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-receipt-dispatch-registration-decryption-precondition-core.mjs",
+   "bytes": 32024,
+   "sha256": "1a2e645895558e18bfd2a79fd511ec14f381b14339bac359a3da76dc4fffa82c",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-receipt-dispatch-registration-decryption-precondition-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-receipt-dispatch-registration-query-precondition-core.mjs",
+   "bytes": 15624,
+   "sha256": "343e38b3135cd66a8a872e59d29c32c77cc74b80b490fd52fa770882ab711dde",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-receipt-dispatch-registration-query-precondition-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-receipt-full-chain-total-order-precondition-core.mjs",
+   "bytes": 17621,
+   "sha256": "4ed7f945f75e3deaeb24a9074e9e7bc27a80cd037ef58b0ff998c0b26c1e055b",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-receipt-full-chain-total-order-precondition-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-receipt-ledger-total-reconciliation-core.mjs",
+   "bytes": 8964,
+   "sha256": "6f6712b7149504fd1bf27bda4d02155a8144e6acb3e169d07182a6529049fd79",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-receipt-ledger-total-reconciliation-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-card-precondition-total-reconciliation-core.mjs",
+   "bytes": 13469,
+   "sha256": "f27d3ca39032782470a42514e5b8753ee95c8757c6df9120310cdbcb0e2c11ca",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-card-precondition-total-reconciliation-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-dispatch-slip-registry-precondition-core.mjs",
+   "bytes": 10817,
+   "sha256": "2704a83ebdf7b317e419d9e6d90343aceef1cfe20688513c7465c949491cad2b",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-dispatch-slip-registry-precondition-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-full-chain-total-reconciliation-core.mjs",
+   "bytes": 11494,
+   "sha256": "75157ba6dfaab917f02a06a00b008fc65ce228e734810c32d467fd33f15b3b6e",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-full-chain-total-reconciliation-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-receipt-dispatch-registration-compression-precondition-core.mjs",
+   "bytes": 26154,
+   "sha256": "7cb01c1bef4c95886491a522b4d2d20e129cafd4d2b71574eea1707b7d81e8e2",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-receipt-dispatch-registration-compression-precondition-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-receipt-dispatch-registration-encryption-precondition-core.mjs",
+   "bytes": 30012,
+   "sha256": "998dc4d83b5f2efdc7123debef2c8dae8834c3589e232017043dd381e67e39b4",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-receipt-dispatch-registration-encryption-precondition-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-receipt-full-chain-total-reconciliation-precondition-core.mjs",
+   "bytes": 20419,
+   "sha256": "f7577d650ba0d7db759ca0ac804cdf18af634dbbbed70e039891a45a77e1c4ec",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-receipt-full-chain-total-reconciliation-precondition-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-seventeen-receipt-registry-precondition-core.mjs",
+   "bytes": 16799,
+   "sha256": "29fb2d3e88a05cde4fbaecfff3d1062885e32cdc26f1aac8dcfede680b499e7c",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-seventeen-receipt-registry-precondition-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-a-wave-registration-step-dispatch-core.mjs",
+   "bytes": 18211,
+   "sha256": "035d25fc80f9924ba3675cc7c0fb8ba84cef64fbf3e68122e2ea0304136fb91a",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-a-wave-registration-step-dispatch-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-a-wave-second-dispatch-core.mjs",
+   "bytes": 13978,
+   "sha256": "b218c4962a9b05319db4df7d0a90cdc61ac079510e1fde1f88fa4b3491202eb3",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-a-wave-second-dispatch-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-acceptance-gate-precondition-core.mjs",
+   "bytes": 15328,
+   "sha256": "334fc6853364c930f46c86e59b64bb552570e7fe521caf4a8fbe116b8d1c318f",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-acceptance-gate-precondition-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-approval-card-merge-plan-precondition-core.mjs",
+   "bytes": 10096,
+   "sha256": "66fa21a365c9575439576fc6428f7057783f4a0eef5ba879af8358dda7c60f0b",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-approval-card-merge-plan-precondition-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-b-wave-calibre-dispatch-core.mjs",
+   "bytes": 12936,
+   "sha256": "c69de3a9e372e180a7c120a6b95a4a7e3a218b3253c3e3d67bc78d76a35626ab",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-b-wave-calibre-dispatch-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-c-wave-james-commercial-dispatch-core.mjs",
+   "bytes": 11257,
+   "sha256": "3c97f2a8e2c33707bae289a16cb59792ff88892e170e02bf5560917a8bae18fa",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-c-wave-james-commercial-dispatch-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-card-announce-phrasing-registry-precondition-core.mjs",
+   "bytes": 15290,
+   "sha256": "d8aaec2fd0bda89be4985fd7ed259e9148468b5668f6abef0a7c99a0ac42a512",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-card-announce-phrasing-registry-precondition-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-close-gate-precondition-core.mjs",
+   "bytes": 15804,
+   "sha256": "6f8eaafcf09b9244fd2f8a13ce84528ccfe3f7b72cef5999387b67f13cd9f7db",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-close-gate-precondition-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-first-capture-gate-precondition-total-core.mjs",
+   "bytes": 11788,
+   "sha256": "897cb91f8041513207e4b6bb202fa78f42fb7e083012f216972baa11c49dbaf9",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-first-capture-gate-precondition-total-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-full-chain-total-order-precondition-core.mjs",
+   "bytes": 11856,
+   "sha256": "89d6a9ac6f639213c30497fe728fbac3b6b4d170ee8a756e553ce8417c5998f9",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-full-chain-total-order-precondition-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-merged-script-registry-precondition-core.mjs",
+   "bytes": 13856,
+   "sha256": "447f6a91fc85c5db39276a7bd910b84be4bafda0c313a10437cf1b9cf1e23e41",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-merged-script-registry-precondition-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-receipt-archive-precondition-core.mjs",
+   "bytes": 19532,
+   "sha256": "60db7c3e2af1c73c891a01fb652f13f5b77a82f1075a79c62a8592ce103b277e",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-receipt-archive-precondition-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-receipt-audit-precondition-core.mjs",
+   "bytes": 23336,
+   "sha256": "309b95a8a44468eb9434b7eda3b18fde28681cc7e3ddbacaa7f5e357abfd645c",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-receipt-audit-precondition-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-receipt-dispatch-order-precondition-core.mjs",
+   "bytes": 14532,
+   "sha256": "8326764253b9d1590a8b023211ee79fb6535ea604352bc17ed76ff63a63fa799",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-receipt-dispatch-order-precondition-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-receipt-dispatch-registration-signature-verification-precondition-core.mjs",
+   "bytes": 27857,
+   "sha256": "8bea06992fa68b84c826c6afc1cefbb36688a6684801c16c20d0aa2a5f2aa096",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-receipt-dispatch-registration-signature-verification-precondition-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-receipt-export-precondition-core.mjs",
+   "bytes": 21768,
+   "sha256": "ecbf2a67111320c4098ed7d96418c24da5d597889e1ae50c474c6b262386d6b8",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-receipt-export-precondition-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-receipt-import-precondition-core.mjs",
+   "bytes": 23917,
+   "sha256": "5078a360d063b92125ea43b881cfa57cc2eb1f5a3d7a8c71891f6e730b87dcb1",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-receipt-import-precondition-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-receipt-query-precondition-core.mjs",
+   "bytes": 19369,
+   "sha256": "da22779fd34f16271a906e7a263f9568d40c881a3024b3af7462bb184abf38f4",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-receipt-query-precondition-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-receipt-retention-execution-precondition-core.mjs",
+   "bytes": 22815,
+   "sha256": "eb004a59e03deda0e9dcf8f4c730d32a437f54e3d3fed531efc1bc749b4607af",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-receipt-retention-execution-precondition-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-receipt-return-precondition-core.mjs",
+   "bytes": 19385,
+   "sha256": "1b5a6bc746df8df0d2fefd3929a0a6a230ec202ab56292b432f2a07b23988253",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-receipt-return-precondition-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-sample-lake-gate-precondition-core.mjs",
+   "bytes": 12928,
+   "sha256": "50ea50f88f9c0affadbe45dd80ae18ac6e427decfe17f47a161bf6c7099b1183",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-sample-lake-gate-precondition-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-seventeen-registration-step-reconcile-core.mjs",
+   "bytes": 11135,
+   "sha256": "7ac85b6ef08a784b2d275178cdb70cf4530a04ba12c7baa5ee828c831d529075",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-seventeen-registration-step-reconcile-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-supply-gate-precondition-core.mjs",
+   "bytes": 13516,
+   "sha256": "73d82f3068fcd443c730ff84b359abf44086355dc3229e7e5782e5caa1d670cf",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-supply-gate-precondition-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-17cat-review-total-desk-core.mjs",
+   "bytes": 10340,
+   "sha256": "a0b615af8f4f9b4203faec4a115b43a09c6a53429aec69bbb560faf61e014ad0",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-17cat-review-total-desk-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-a-wave-pilot-dispatch-core.mjs",
+   "bytes": 10963,
+   "sha256": "ffa2aa12021cb66a3be403a3f617bf9b1f54f3185c60d67bd2dbe7da90dd9d68",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-a-wave-pilot-dispatch-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-c-wave-registration-step-reconcile-core.mjs",
+   "bytes": 12148,
+   "sha256": "a479c3cc807e153424a33eb89e50ac61680ead3b6031e41781ad887647155611",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-c-wave-registration-step-reconcile-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-cat15-patent-review-core.mjs",
+   "bytes": 8202,
+   "sha256": "c209e879ce22215a0393527483ff4e43be779b5b9ffbd79ff67472c2166de378",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-cat15-patent-review-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-cat5-happiness-review-core.mjs",
+   "bytes": 8464,
+   "sha256": "3ac9d3142ca7219faa11654005e775c4a39ff6c6f5c40f895aa78aa555634d31",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-cat5-happiness-review-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-cat8-health-review-core.mjs",
+   "bytes": 9313,
+   "sha256": "4a4de0a0e7130ab39bdd5c0c3269855ba0db70f1e061e4706af37374e4830301",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-cat8-health-review-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-dispatch-construction-order-precondition-core.mjs",
+   "bytes": 14170,
+   "sha256": "1240bef99c8bfbe02d2e53c713bc4b2d49070e94e7bfbf6c04697edb61fd6404",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-dispatch-construction-order-precondition-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-first-capture-gate-dispatch-core.mjs",
+   "bytes": 17659,
+   "sha256": "c3ee2273d1456f193075ce1937655d6c769e995a06b712ba6ca3a75cbb371fdc",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-first-capture-gate-dispatch-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-lake-gate-dispatch-core.mjs",
+   "bytes": 18699,
+   "sha256": "4a974847f642d0879a1d9e89e52f1091cba58b45ac86061fb93c0eb455fbaff2",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-lake-gate-dispatch-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-lake-gate-receipt-desk-core.mjs",
+   "bytes": 8072,
+   "sha256": "6e93ab9e4ee765afd0f2e8a51d1cd6cc51137b589003e11172a29095228ddcae",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-lake-gate-receipt-desk-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-receipt-dispatch-registration-validation-precondition-core.mjs",
+   "bytes": 27163,
+   "sha256": "0eccc6b3c1028bf340c1ec304a202620b91bce3e521ffa48a5ed131b9e8f53a8",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-receipt-dispatch-registration-validation-precondition-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-supply-gate-dispatch-core.mjs",
+   "bytes": 19411,
+   "sha256": "4c9c8bc8de33622addaa53edf2cc4bdd98b641538a3531535540bacc619768b4",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-supply-gate-dispatch-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-supply-gate-receipt-desk-core.mjs",
+   "bytes": 8402,
+   "sha256": "aebd24deb41f95a6bd48a5a7029b7ba477637c584526c7081cc20f7c6fcb1b19",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-supply-gate-receipt-desk-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-twelve-registration-step-reconcile-core.mjs",
+   "bytes": 9389,
+   "sha256": "23cb8acc202345d86c3ff5f9af672e8edba1b686d9de51268fc06a886df5c7c7",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-twelve-registration-step-reconcile-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-12cat-baseline-review-order-core.mjs",
+   "bytes": 7946,
+   "sha256": "1050acc8975c9fe3fd6e7ac6f8e64124d65ce30d1affa903b7a7dd5292435326",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-12cat-baseline-review-order-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-17cat-total-gap-desk-core.mjs",
+   "bytes": 9933,
+   "sha256": "4bee09a22847dc6ecd8f6d1108a8447a6cbb8a8af1c6bd81e47427691396f3c9",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-17cat-total-gap-desk-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-a-wave-registration-step-reconcile-core.mjs",
+   "bytes": 11068,
+   "sha256": "3d46c4d8f231843d4e2a913f7e36281d3b3e7e63f7ee0076279e17790be0e10d",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-a-wave-registration-step-reconcile-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-b-wave-registration-step-reconcile-core.mjs",
+   "bytes": 10804,
+   "sha256": "6653cac6fdbbb25662f68422cd27dffc780803b4e39c29cafab4dbe0c51d6165",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-b-wave-registration-step-reconcile-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-cat10-first-registration-draft-core.mjs",
+   "bytes": 7041,
+   "sha256": "89e10e2380a08cccc0744a2e52f53841a265176e5dfcc1c0af626722a3a13eba",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-cat10-first-registration-draft-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-cat11-energy-review-core.mjs",
+   "bytes": 10425,
+   "sha256": "4da607014e5957ae4dce253b8f5d3bbce1daeb48be6bbb919ebebe5d0982caef",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-cat11-energy-review-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-cat12-prep-psd-licence-mapping-section-core.mjs",
+   "bytes": 8928,
+   "sha256": "795e37efa45ee06bc14ecebe693699cff9d0dad7580e8e2c9b94f30012fc9283",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-cat12-prep-psd-licence-mapping-section-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-cat13-trade-review-core.mjs",
+   "bytes": 7936,
+   "sha256": "33cfd9a978189ec5f9b5597bbc117bb8959a57de56dc938f8f2fd2422528cfab",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-cat13-trade-review-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-cat14-registration-step-precondition-core.mjs",
+   "bytes": 14253,
+   "sha256": "d606319e39d7919172020e08759560704433a2ddb1d2ce0e9e58ffb2d036b22a",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-cat14-registration-step-precondition-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-cat14-sipri-review-core.mjs",
+   "bytes": 8351,
+   "sha256": "a7ccc18362b2aff6d3e7e9586529334b21b3c1580ff41ad9e8d2e76401039be9",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-cat14-sipri-review-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-cat15-wipo-three-lock-deep-core.mjs",
+   "bytes": 7246,
+   "sha256": "dfa46e2c9db53070107be5d689935b317428e4ec747f32d248cbd8ae043a6daf",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-cat15-wipo-three-lock-deep-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-cat16-prep-granularity-attribution-tic-core.mjs",
+   "bytes": 5235,
+   "sha256": "dcb99f614fb47f5ff070710442c77d6a843dbacdc35684d87b267539cb9d42de",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-cat16-prep-granularity-attribution-tic-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-cat2-rating-review-core.mjs",
+   "bytes": 8219,
+   "sha256": "74e4c84cc6480242d970cfb0e643005e7a5d503df2d279449ae29a5449ece2b2",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-cat2-rating-review-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-cat2-registration-step-precondition-core.mjs",
+   "bytes": 12464,
+   "sha256": "c4aaa166db518e78f129444fb11ea069d7c43f8876af752f3cba3b080194700e",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-cat2-registration-step-precondition-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-cat3-henley-review-core.mjs",
+   "bytes": 9316,
+   "sha256": "7cbcea20cfaa8024b06b24844473a11cf890d9e63fb4e706203e6296c7b703f8",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-cat3-henley-review-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-cat3-registration-step-precondition-core.mjs",
+   "bytes": 13395,
+   "sha256": "d1b216b460e9e3e20b5e6d334687b01514bfd7904a8acaad107acd510e83167f",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-cat3-registration-step-precondition-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-cat4-livability-review-core.mjs",
+   "bytes": 8350,
+   "sha256": "f75fdf714f950d767ad57d699f85cbf39adf713c8f8528f2bba61a8aa9fadd2e",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-cat4-livability-review-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-cat4-registration-step-precondition-core.mjs",
+   "bytes": 13950,
+   "sha256": "7026483eb7044bdaa2596a15f3a704dd9fc578256572ba2a01e58526fe8878c2",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-cat4-registration-step-precondition-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-cat5-whr-three-lock-deep-core.mjs",
+   "bytes": 6455,
+   "sha256": "98a112cf921df4bfd15cfb9a07aba3618c976635396395c233ab26552a2f22dd",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-cat5-whr-three-lock-deep-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-cat6-freedom-review-core.mjs",
+   "bytes": 8643,
+   "sha256": "40a11bd7f55fbb8de1ee806496e2047ce444251c9a8dcc8852908d525857306e",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-cat6-freedom-review-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-cat6-registration-step-precondition-core.mjs",
+   "bytes": 14400,
+   "sha256": "3f42528579736d0716b4e7d69acc604cfc89385b1bb31f74018e2e1de6d21c28",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-cat6-registration-step-precondition-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-cat7-weo-review-core.mjs",
+   "bytes": 5919,
+   "sha256": "87550a4f88f7920f710f7e8643e4a7e6cc6a0270bd6c066942a508b02260c34e",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-cat7-weo-review-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-cat8-health-three-lock-deep-core.mjs",
+   "bytes": 7497,
+   "sha256": "56719c0321124ab5fb5c610538eb4a0947883ba78e921054d455a291084ee6b9",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-cat8-health-three-lock-deep-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-cat9-education-review-core.mjs",
+   "bytes": 8441,
+   "sha256": "8ebed23f44b4340f6e0c2541e2054edc66029a0951bbc89e34752c1a4db0548f",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-cat9-education-review-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-five-candidate-first-registration-order-core.mjs",
+   "bytes": 5453,
+   "sha256": "437aa0ef4601731aacd9321381859a03f2096b70a24b80fb82b31f6682c90b5f",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-five-candidate-first-registration-order-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-receipt-dispatch-registration-compare-precondition-core.mjs",
+   "bytes": 27829,
+   "sha256": "a937a7943c11a4b24b2a636f638b0082f99561e65b22b7c19a3e92a98dd15e62",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-receipt-dispatch-registration-compare-precondition-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-cat1-epoch-three-lock-breakthrough-core.mjs",
+   "bytes": 5158,
+   "sha256": "0ff514a9b987bef1bde745a58521bc91b35aa7577f2ba160046b97bf9f514107",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-cat1-epoch-three-lock-breakthrough-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-cat1-registration-step-precondition-core.mjs",
+   "bytes": 10318,
+   "sha256": "edf336c53aef67d86bac403f6a5cbfe1e1e659e24a85eda2fe71bdbb43e97288",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-cat1-registration-step-precondition-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-cat10-registration-step-precondition-core.mjs",
+   "bytes": 10416,
+   "sha256": "c1aa0f604e4cba3597393046b8776b15fe6d3b1ff86ee7c46867d224c593aca0",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-cat10-registration-step-precondition-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-cat10-wpp-closest-three-lock-breakthrough-core.mjs",
+   "bytes": 6661,
+   "sha256": "02dc9df9a1179cf69eadc3ce512aa1000fa73a8fa01658d0ddfb0f4227584bb0",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-cat10-wpp-closest-three-lock-breakthrough-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-cat10-wpp-lock2-licence-cards-core.mjs",
+   "bytes": 2744,
+   "sha256": "3769081ff853fa28c32dbe79eecf8cb3367ba419821765a8ee3d21f9ac0a77e0",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-cat10-wpp-lock2-licence-cards-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-cat11-energy-three-lock-deep-core.mjs",
+   "bytes": 5330,
+   "sha256": "9c9c64bda2d008a04507d6a8aec796c29f06b5a98e9948cac40e8b91e6bcf6a4",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-cat11-energy-three-lock-deep-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-cat11-registration-step-precondition-core.mjs",
+   "bytes": 11380,
+   "sha256": "34928ba545187c4260f8e0b5ea233fde5ab382f23d7430d43c7e1f96e150dbe7",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-cat11-registration-step-precondition-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-cat12-faostat-three-lock-breakthrough-core.mjs",
+   "bytes": 4879,
+   "sha256": "af2583515f8e2fea6a329036f185b90babc3f37f505956ab1876e17ba61e1fce",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-cat12-faostat-three-lock-breakthrough-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-cat12-registration-step-precondition-core.mjs",
+   "bytes": 10574,
+   "sha256": "a14e5764b31edb987128af667cad38b057b354381d80952f4c75c4c51a26af58",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-cat12-registration-step-precondition-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-cat13-registration-step-precondition-core.mjs",
+   "bytes": 11789,
+   "sha256": "df59ed5d62b7fca308fc6b73af119945b55aa515ab928af79e03d59e4ef354db",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-cat13-registration-step-precondition-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-cat13-trade-three-lock-deep-core.mjs",
+   "bytes": 6370,
+   "sha256": "41192330bd2a66dfd659818efb735c4c3409c6af75243840c5bd39c4b551b85a",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-cat13-trade-three-lock-deep-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-cat14-sipri-precapture-audit-core.mjs",
+   "bytes": 12078,
+   "sha256": "eee4abcd6f59aaddae3e6aea32e0c30f11f58858fbae760bd88e66fbfeaaf669",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-cat14-sipri-precapture-audit-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-cat14-sipri-three-lock-deep-core.mjs",
+   "bytes": 6662,
+   "sha256": "fdf6c9bceebe8c79ef6b78d36e481864bf53ba90ad3dc076eaa446f436a98181",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-cat14-sipri-three-lock-deep-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-cat15-registration-step-precondition-core.mjs",
+   "bytes": 12331,
+   "sha256": "e60cfecb30867292ffec9281921bd6f1aa47f40eadd791592f7c99f073b260de",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-cat15-registration-step-precondition-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-cat16-bis-three-lock-breakthrough-core.mjs",
+   "bytes": 5146,
+   "sha256": "b3751dd6169ac527e4f6697e689b31f93fa3ffe8c30247edd0a93e95a7c65523",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-cat16-bis-three-lock-breakthrough-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-cat16-registration-step-precondition-core.mjs",
+   "bytes": 10837,
+   "sha256": "9a3122a6d71ef3825b31074ec8a3324dbc5866f6e198604b4832773c1438e789",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-cat16-registration-step-precondition-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-cat17-registration-step-precondition-core.mjs",
+   "bytes": 10965,
+   "sha256": "ced3b22ba42589e3963c8e9914662b6c8e92eba694db3bdfdba7b66cdb0339ae",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-cat17-registration-step-precondition-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-cat17-wgi-three-lock-breakthrough-core.mjs",
+   "bytes": 5871,
+   "sha256": "d271a1ec3ad2f385f7c51aa02a94cfd47d4f6b2a89fe6f16e7780be9ee46335c",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-cat17-wgi-three-lock-breakthrough-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-cat2-rating-precapture-audit-core.mjs",
+   "bytes": 11007,
+   "sha256": "e44934533f45c4c4a1187841f536b45cdfd2ae86f196814b7d0781893ccbfd3a",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-cat2-rating-precapture-audit-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-cat2-sovereign-rating-three-lock-deep-core.mjs",
+   "bytes": 7252,
+   "sha256": "e0fa30135dc94a56bfc8781819996ba6b8ebe22efa824bd40ff10a3a2dbff525",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-cat2-sovereign-rating-three-lock-deep-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-cat3-henley-three-lock-deep-core.mjs",
+   "bytes": 6989,
+   "sha256": "c90284be1964100f2bd4087ef89cb4d4531bbff1f87f3a81b410816fffce22a9",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-cat3-henley-three-lock-deep-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-cat3-wealth-precapture-audit-core.mjs",
+   "bytes": 11521,
+   "sha256": "93a9e1c1cb7b4b504e7904c2667ff439714eb6dd40851ee9343c5dfb1c3557c5",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-cat3-wealth-precapture-audit-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-cat4-eiu-mercer-three-lock-deep-core.mjs",
+   "bytes": 6858,
+   "sha256": "ec9a6a3993d4f81bb0cfc82bec07e2006aa6d00d3cce07fbb88350fb836e1162",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-cat4-eiu-mercer-three-lock-deep-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-cat4-livability-precapture-audit-core.mjs",
+   "bytes": 11470,
+   "sha256": "f0656a6ed02fd913e447838ba0e6cc7819cb8d2046b0c2ee2f00aea57cc8c745",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-cat4-livability-precapture-audit-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-cat5-registration-step-precondition-core.mjs",
+   "bytes": 11943,
+   "sha256": "e18883b9a2bccc1247f330de4265273fad92d09b9832ed649cc5e17cc7da54ee",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-cat5-registration-step-precondition-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-cat6-freedom-precapture-audit-core.mjs",
+   "bytes": 12032,
+   "sha256": "85c62ea9ae75c698a2a75ad13ba1f451b49704d7bd0406876968e1ffc2900bef",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-cat6-freedom-precapture-audit-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-cat6-freedomhouse-three-lock-deep-core.mjs",
+   "bytes": 7672,
+   "sha256": "1a4718d9ecbd7b4b5cca93f8054ded1a473934d8dc93cc02b61d81f46df7d12c",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-cat6-freedomhouse-three-lock-deep-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-cat7-registration-step-precondition-core.mjs",
+   "bytes": 10851,
+   "sha256": "c5f77538d1d192a69df77f387560c7e6afe2f9aa805db38bd20074af9d7810c0",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-cat7-registration-step-precondition-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-cat7-weo-three-lock-deep-core.mjs",
+   "bytes": 3408,
+   "sha256": "6022dae98be29d3c31a069d37aa0b26342ad4de26e5f97e194358539f1f8396b",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-cat7-weo-three-lock-deep-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-cat8-registration-step-precondition-core.mjs",
+   "bytes": 12147,
+   "sha256": "5acda79234f9a6856e91a8656fb7e8616e17e2b9fcdd68bf34db6fbb065275cf",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-cat8-registration-step-precondition-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-cat9-education-three-lock-deep-core.mjs",
+   "bytes": 7792,
+   "sha256": "c3a9c2e033515372e150448ce7c6a6d3cb0a47e33ef42dbe666d9c893ef8c93b",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-cat9-education-three-lock-deep-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-cat9-registration-step-precondition-core.mjs",
+   "bytes": 11020,
+   "sha256": "123a827efae05e6b1842705a65a2f3dab94ccc454d31b17cbe1dccbb2273feb8",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-cat9-registration-step-precondition-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-receipt-dispatch-registration-snapshot-precondition-core.mjs",
+   "bytes": 29098,
+   "sha256": "91bf72fa196de7bff987a7a46a466db4add0fe3bf53d0796764c768d094d2e34",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-receipt-dispatch-registration-snapshot-precondition-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-c-wave-precapture-precheck-core.mjs",
+   "bytes": 6298,
+   "sha256": "b378fabf7a570c1feffc5939a23ad72a5fa8e079134b5c4e66b71d5a805c8b42",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-c-wave-precapture-precheck-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-cat1-epoch-precapture-audit-core.mjs",
+   "bytes": 9876,
+   "sha256": "b440ed5a7d5f29f17642f9f1ee29ccf41627a788e0e82afb45c6239fa76c9bc1",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-cat1-epoch-precapture-audit-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-cat10-wpp-precapture-audit-core.mjs",
+   "bytes": 10464,
+   "sha256": "2c776c97973fc9690f306d771a412d011763ee3e931960a4ed99aabcb495bfeb",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-cat10-wpp-precapture-audit-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-cat11-energy-precapture-audit-core.mjs",
+   "bytes": 12378,
+   "sha256": "9331355689a6e1403087283ba6a5af31c26b6680e2448b2dd6a6ffbd7220c046",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-cat11-energy-precapture-audit-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-cat13-trade-precapture-audit-core.mjs",
+   "bytes": 12494,
+   "sha256": "287eee6ed417f8c583e0d46a83263835398fabe8b9efdc819e21154a8aca03d1",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-cat13-trade-precapture-audit-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-cat15-patent-precapture-audit-core.mjs",
+   "bytes": 10848,
+   "sha256": "ccdf1cd631bc3ee4566a976035a6fd13fb09c56afb7e0ee6f7b1f2c6a2681cf3",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-cat15-patent-precapture-audit-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-cat16-bis-precapture-audit-core.mjs",
+   "bytes": 10729,
+   "sha256": "b05e8578ea114a0b51adcf6771440b88a0f535d4213c831c44548fd7cf81d095",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-cat16-bis-precapture-audit-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-cat17-prep-version-constituent-independent-core.mjs",
+   "bytes": 7533,
+   "sha256": "0db83951fab0876bcb818623dc34d01729bd252aa884478b5c56f2c39a0c7275",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-cat17-prep-version-constituent-independent-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-cat17-wgi-precapture-audit-core.mjs",
+   "bytes": 7956,
+   "sha256": "c55f92d25fd095ccafb71309f67b467ecd9dcfdc53ad118a4856d0e40d03721c",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-cat17-wgi-precapture-audit-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-cat5-whr-precapture-audit-core.mjs",
+   "bytes": 9755,
+   "sha256": "a6b77b5226b698cac4d254ecbfe048431d24d33e19c07831e19927c64b86808e",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-cat5-whr-precapture-audit-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-cat7-weo-precapture-audit-core.mjs",
+   "bytes": 11060,
+   "sha256": "3ca5dbde4ff9a9116c75fcd70d61473c0b971c6c213c13e1c5d45e07c37c0e81",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-cat7-weo-precapture-audit-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-cat8-health-precapture-audit-core.mjs",
+   "bytes": 9997,
+   "sha256": "073325926bc2039019916c345f739750293a69bd9f1e10a38b1cbddad46f2b2f",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-cat8-health-precapture-audit-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-cat9-education-precapture-audit-core.mjs",
+   "bytes": 11370,
+   "sha256": "c0d69285d80fa158bcfe7ede812909be05bca0424058b101138e59cf327e587f",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-cat9-education-precapture-audit-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-receipt-dispatch-registration-recovery-precondition-core.mjs",
+   "bytes": 27510,
+   "sha256": "98be8418003dd3eac6d3eada3ef94014b970606ad0bad67334f57964a69187ef",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-receipt-dispatch-registration-recovery-precondition-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-cat1-prep-granularity-sample-attribution-capex-core.mjs",
+   "bytes": 6340,
+   "sha256": "8bbe591c6d8c2272bdb73661043e7b5d7bea9fdb12d8a43f7c33b8128c099a9f",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-cat1-prep-granularity-sample-attribution-capex-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-receipt-dispatch-registration-archive-precondition-core.mjs",
+   "bytes": 26223,
+   "sha256": "ff4a478df230f45ff7f463ca47f0d0bdd13371e37ab1c980cfcb47ce9d58aa4d",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-receipt-dispatch-registration-archive-precondition-core.mjs"
+  },
+  {
+   "slot": "S4-erp",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S4-erp/erp-receipt-dispatch-registration-audit-traceability-precondition-core.mjs",
+   "bytes": 26147,
+   "sha256": "4d72f72959bac93c1a77c73eeb6dcc7989cd1f3701cd2ff94fc85c2c9a39a4d0",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/erp-receipt-dispatch-registration-audit-traceability-precondition-core.mjs"
+  },
+  {
+   "slot": "S4-erp",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S4-erp/erp-receipt-dispatch-registration-query-precondition-core.mjs",
+   "bytes": 13761,
+   "sha256": "def854d32ebbda9444db3236a7162758e0eb3cb4d67bcc861001d4c28393726a",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/erp-receipt-dispatch-registration-query-precondition-core.mjs"
+  },
+  {
+   "slot": "S4-erp",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S4-erp/erp-receipt-dispatch-registration-data-migration-validation-precondition-core.mjs",
+   "bytes": 26544,
+   "sha256": "5bd206a673627afae5b9a7dc14779b2e3f5154868b0b4cd777ea73a57b73a0b6",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/erp-receipt-dispatch-registration-data-migration-validation-precondition-core.mjs"
+  },
+  {
+   "slot": "S4-erp",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S4-erp/erp-receipt-dispatch-slip-registration-precondition-core.mjs",
+   "bytes": 9376,
+   "sha256": "0891f0e58be7f48c7389df7456e88c7ecaee3a3648c6a0227a733910a8a81235",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/erp-receipt-dispatch-slip-registration-precondition-core.mjs"
+  },
+  {
+   "slot": "S4-erp",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S4-erp/erp-receipt-dispatch-registration-batch-reconciliation-precondition-core.mjs",
+   "bytes": 26940,
+   "sha256": "052b74d2143c271f3ff91f46e3a929a51bb87ef380218b7b03bff333ee964143",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/erp-receipt-dispatch-registration-batch-reconciliation-precondition-core.mjs"
+  },
+  {
+   "slot": "S4-erp",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S4-erp/erp-receipt-full-chain-total-order-precondition-core.mjs",
+   "bytes": 9350,
+   "sha256": "249e66dfb35a4bca0a749c9a7c6f6f1e2db4ca0386c19043bad9e7170b68698b",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/erp-receipt-full-chain-total-order-precondition-core.mjs"
+  },
+  {
+   "slot": "S4-erp",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S4-erp/erp-receipt-dispatch-registration-stream-window-precondition-core.mjs",
+   "bytes": 25734,
+   "sha256": "f422d48f5cc32770f7e6e744f886bdc421b4a0c333c050cd689fe6daba3f1459",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/erp-receipt-dispatch-registration-stream-window-precondition-core.mjs"
+  },
+  {
+   "slot": "S4-erp",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S4-erp/erp-receipt-full-chain-total-reconciliation-precondition-core.mjs",
+   "bytes": 6223,
+   "sha256": "2c6f5fda529a9bce27e9b11a338a0f989b14791a135913e55c48b40be5114ac5",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/erp-receipt-full-chain-total-reconciliation-precondition-core.mjs"
+  },
+  {
+   "slot": "S4-erp",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S4-erp/erp-receipt-archive-precondition-core.mjs",
+   "bytes": 20520,
+   "sha256": "e7ff0f875870b8cdc17271e5aa25e89908dc3d48f54f3339f596e937b2472643",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/erp-receipt-archive-precondition-core.mjs"
+  },
+  {
+   "slot": "S4-erp",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S4-erp/erp-receipt-arrival-precondition-core.mjs",
+   "bytes": 14735,
+   "sha256": "7b138a8631416914bf9fc1726eab1a4e3c1c33201e36adef3913533733dfed8a",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/erp-receipt-arrival-precondition-core.mjs"
+  },
+  {
+   "slot": "S4-erp",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S4-erp/erp-receipt-audit-precondition-core.mjs",
+   "bytes": 23729,
+   "sha256": "2b8f0759c776817767aba368eb807366b3481b6fdcb7e52dfae62bad8d81bafb",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/erp-receipt-audit-precondition-core.mjs"
+  },
+  {
+   "slot": "S4-erp",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S4-erp/erp-receipt-confirmation-precondition-core.mjs",
+   "bytes": 14036,
+   "sha256": "2ab208be06b8caf1661c47ddf6ba4c4e586360e9142e06aaa3c9571305555527",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/erp-receipt-confirmation-precondition-core.mjs"
+  },
+  {
+   "slot": "S4-erp",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S4-erp/erp-receipt-delivery-precondition-core.mjs",
+   "bytes": 17082,
+   "sha256": "7fe2e171713b0f4426287cbbcaf0ca3e5c743e9133e469313f67c812ccae8f76",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/erp-receipt-delivery-precondition-core.mjs"
+  },
+  {
+   "slot": "S4-erp",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S4-erp/erp-receipt-dispatch-registration-message-queue-consumer-precondition-core.mjs",
+   "bytes": 30525,
+   "sha256": "c8f68b097ff625c32ed75d1eb462676148d555b1a4b648542b1ea97b5a60e8fd",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/erp-receipt-dispatch-registration-message-queue-consumer-precondition-core.mjs"
+  },
+  {
+   "slot": "S4-erp",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S4-erp/erp-receipt-export-precondition-core.mjs",
+   "bytes": 21484,
+   "sha256": "88129bf79fbdccb9ce5d036f6181573702c147872d2f1ff3a8ff77d9c54aef13",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/erp-receipt-export-precondition-core.mjs"
+  },
+  {
+   "slot": "S4-erp",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S4-erp/erp-receipt-import-precondition-core.mjs",
+   "bytes": 24326,
+   "sha256": "f349b392055b391860e3de87bd2f21c8a1882a7d61a0b3029fb69eb3c9317153",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/erp-receipt-import-precondition-core.mjs"
+  },
+  {
+   "slot": "S4-erp",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S4-erp/erp-receipt-query-precondition-core.mjs",
+   "bytes": 20206,
+   "sha256": "2adc7c96e977d99360b5f9467d853197b3d085eacf444988a14686f3783e2adf",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/erp-receipt-query-precondition-core.mjs"
+  },
+  {
+   "slot": "S4-erp",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S4-erp/erp-receipt-retention-execution-precondition-core.mjs",
+   "bytes": 22553,
+   "sha256": "ce3410bfed25b281bf8d31a038d81e56c8528b10aa6e34acea87c5537adbd479",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/erp-receipt-retention-execution-precondition-core.mjs"
+  },
+  {
+   "slot": "S4-erp",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S4-erp/erp-receipt-return-precondition-core.mjs",
+   "bytes": 18397,
+   "sha256": "62769cc142ae00d5997cc1c0e5b266a434998e4b5c31a542a013180d4419cb99",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/erp-receipt-return-precondition-core.mjs"
+  },
+  {
+   "slot": "S4-erp",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S4-erp/erp-dispatch-receipt-full-chain-precondition-core.mjs",
+   "bytes": 17381,
+   "sha256": "7d2816000e61b9b78f39d4c2828febed940e413d0abd585489373b04208a2c1d",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/erp-dispatch-receipt-full-chain-precondition-core.mjs"
+  },
+  {
+   "slot": "S4-erp",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S4-erp/erp-receipt-dispatch-registration-cache-consistency-precondition-core.mjs",
+   "bytes": 30454,
+   "sha256": "b786e383adcd21a106b65b0b0d391e964dbf5be29826e63a0aaedc84617e0b98",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/erp-receipt-dispatch-registration-cache-consistency-precondition-core.mjs"
+  },
+  {
+   "slot": "S4-erp",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S4-erp/erp-dispatch-slip-registry-precondition-core.mjs",
+   "bytes": 13125,
+   "sha256": "e7557a93c4a2e0c96c4f782764e9f8e83b54868ccd112d232d34812ebf6166f8",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/erp-dispatch-slip-registry-precondition-core.mjs"
+  },
+  {
+   "slot": "S4-erp",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S4-erp/erp-receipt-dispatch-registration-shard-routing-precondition-core.mjs",
+   "bytes": 29122,
+   "sha256": "6989a7f188ecb67215d9067c0445e09302c8cc2a52977e0953ac03909a64e91b",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/erp-receipt-dispatch-registration-shard-routing-precondition-core.mjs"
+  },
+  {
+   "slot": "S4-erp",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S4-erp/erp-full-chain-total-order-precondition-core.mjs",
+   "bytes": 13758,
+   "sha256": "d6e770d6474d764c9089e2f248c8b9d5aa0bd34c5e9ba7faf0a6388a4790063e",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/erp-full-chain-total-order-precondition-core.mjs"
+  },
+  {
+   "slot": "S4-erp",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S4-erp/erp-receipt-dispatch-registration-consensus-replication-precondition-core.mjs",
+   "bytes": 34573,
+   "sha256": "fe5a9a65fae5601cd45f99e65cb925ebadded6dfafdadb21e33ee8b669d32e8b",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/erp-receipt-dispatch-registration-consensus-replication-precondition-core.mjs"
+  },
+  {
+   "slot": "S4-erp",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S4-erp/erp-append-construction-order-precondition-core.mjs",
+   "bytes": 15914,
+   "sha256": "95008cc9a99253be07a71d93e2a91bba23873ad1b6b7f9b1ff085c4fec90e33a",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/erp-append-construction-order-precondition-core.mjs"
+  },
+  {
+   "slot": "S4-erp",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S4-erp/erp-receipt-dispatch-registration-leader-election-precondition-core.mjs",
+   "bytes": 32180,
+   "sha256": "d33f1d941277fc360c540c968c9223e6cc5ffcf0789878ef9d9609da7bd66d94",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/erp-receipt-dispatch-registration-leader-election-precondition-core.mjs"
+  },
+  {
+   "slot": "S4-erp",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S4-erp/erp-receipt-ledger-total-reconciliation-core.mjs",
+   "bytes": 13695,
+   "sha256": "4f3ac233e06d5aaee9cf9aa480d1227c0a9ac7a81ac7c2e77c8fbf64cfc04745",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/erp-receipt-ledger-total-reconciliation-core.mjs"
+  },
+  {
+   "slot": "S4-erp",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S4-erp/erp-append-receipt-gate-dryrun-core.mjs",
+   "bytes": 14721,
+   "sha256": "febef5a3af98a07a1db286e613462a68924aa1e99dbb1313a118d75c7d6bf371",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/erp-append-receipt-gate-dryrun-core.mjs"
+  },
+  {
+   "slot": "S4-erp",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S4-erp/erp-card-precondition-total-reconciliation-core.mjs",
+   "bytes": 17111,
+   "sha256": "8ed5d761a7937a4647ee433c57400c25b11d63d8f208119206484b4d226bb979",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/erp-card-precondition-total-reconciliation-core.mjs"
+  },
+  {
+   "slot": "S4-erp",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S4-erp/erp-lighting-acceptance-precondition-core.mjs",
+   "bytes": 16741,
+   "sha256": "f6ca0a66a3f61ed4c188219d1318c8c1c4eeb616265c03b8c7a39042ece0a704",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/erp-lighting-acceptance-precondition-core.mjs"
+  },
+  {
+   "slot": "S4-erp",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S4-erp/erp-receipt-dispatch-registration-distributed-lock-lease-precondition-core.mjs",
+   "bytes": 29289,
+   "sha256": "3bfe4ff0844e895b33a80920db8450926822af0aa215dc7f9a15c7417cb8c2f2",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/erp-receipt-dispatch-registration-distributed-lock-lease-precondition-core.mjs"
+  },
+  {
+   "slot": "S4-erp",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S4-erp/erp-append-gap-disposition-core.mjs",
+   "bytes": 10276,
+   "sha256": "ce1aa86fc2bfbb8bc8cc5b2eba4108db8d009bd668880ae4cf535f47a9c76924",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/erp-append-gap-disposition-core.mjs"
+  },
+  {
+   "slot": "S4-erp",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S4-erp/erp-append-simulation-dryrun-core.mjs",
+   "bytes": 8722,
+   "sha256": "ca0df8adbcc1c74f36df83394475c6f5fb7cb5b908cf5e6d73b128301d9ce4af",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/erp-append-simulation-dryrun-core.mjs"
+  },
+  {
+   "slot": "S4-erp",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S4-erp/erp-approval-card-merge-plan-precondition-core.mjs",
+   "bytes": 16116,
+   "sha256": "98572394be3755534e88f605d47e778fc51fb0ce35f37255cddc200bc4b7f995",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/erp-approval-card-merge-plan-precondition-core.mjs"
+  },
+  {
+   "slot": "S4-erp",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S4-erp/erp-card-announce-phrasing-registry-precondition-core.mjs",
+   "bytes": 19641,
+   "sha256": "25d6e98b4508cddee6ad7c30259f6fbd8deb894af2b862abbf7a1b31ef8ddcaa",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/erp-card-announce-phrasing-registry-precondition-core.mjs"
+  },
+  {
+   "slot": "S4-erp",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S4-erp/erp-merged-script-registry-precondition-core.mjs",
+   "bytes": 17985,
+   "sha256": "0f09ebd5599e6fe05eb299cfeb122676e60a2ad2cbf9ac29a03888afb22275ae",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/erp-merged-script-registry-precondition-core.mjs"
+  },
+  {
+   "slot": "S4-erp",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S4-erp/erp-receipt-dispatch-registration-two-phase-commit-precondition-core.mjs",
+   "bytes": 29332,
+   "sha256": "fa6979cb2838e8a5e073549811e206b866366d8a4000331024e5bbb4e0a07851",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/erp-receipt-dispatch-registration-two-phase-commit-precondition-core.mjs"
+  },
+  {
+   "slot": "S4-erp",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S4-erp/erp-receipt-dispatch-registration-saga-compensation-precondition-core.mjs",
+   "bytes": 29099,
+   "sha256": "0362bd7b3ca8a8ff95f126baeb3583cf3f88e51956dd9bad3c52e26354c6327e",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/erp-receipt-dispatch-registration-saga-compensation-precondition-core.mjs"
+  },
+  {
+   "slot": "S4-erp",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S4-erp/erp-section-draft-total-reconciliation-core.mjs",
+   "bytes": 8633,
+   "sha256": "c2a786047d3ed8f0fe9795b08b87d0813f393e5c8ce844122c5bdd51f8e5fbe2",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/erp-section-draft-total-reconciliation-core.mjs"
+  },
+  {
+   "slot": "S4-erp",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S4-erp/erp-receipt-dispatch-registration-cqrs-projection-precondition-core.mjs",
+   "bytes": 31733,
+   "sha256": "5a5dabe499dafc5f50e6232f056acf98ffe18ea60d81ebbc237f19c5ff16d04b",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/erp-receipt-dispatch-registration-cqrs-projection-precondition-core.mjs"
+  },
+  {
+   "slot": "S4-erp",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S4-erp/erp-receipt-dispatch-registration-event-sourcing-precondition-core.mjs",
+   "bytes": 29411,
+   "sha256": "f5092b6a139ecf3d7e3a52934025dd184c1bfe29c5b0c6ee3bb6f6221a6d9403",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/erp-receipt-dispatch-registration-event-sourcing-precondition-core.mjs"
+  },
+  {
+   "slot": "S4-erp",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S4-erp/erp-receipt-dispatch-registration-transactional-outbox-precondition-core.mjs",
+   "bytes": 31390,
+   "sha256": "3f85c11c21b6fe7913e85f1afbf5289692124877aad62f98a39eada3c6c6e94a",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/erp-receipt-dispatch-registration-transactional-outbox-precondition-core.mjs"
+  },
+  {
+   "slot": "S4-erp",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S4-erp/erp-receipt-dispatch-registration-exactly-once-precondition-core.mjs",
+   "bytes": 28739,
+   "sha256": "a517d6841d03dd6b8173098a6315d9f6844e87cbe26604b09d52c9cfe60a4ef0",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/erp-receipt-dispatch-registration-exactly-once-precondition-core.mjs"
+  },
+  {
+   "slot": "S4-erp",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S4-erp/erp-receipt-dispatch-registration-ordered-delivery-precondition-core.mjs",
+   "bytes": 26486,
+   "sha256": "d15779309dbe2bc479b08634fbfa7d3106c7af0b2e67ae725fb4fb6499cb0598",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/erp-receipt-dispatch-registration-ordered-delivery-precondition-core.mjs"
+  },
+  {
+   "slot": "S4-erp",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S4-erp/erp-receipt-dispatch-registration-retry-backoff-precondition-core.mjs",
+   "bytes": 21856,
+   "sha256": "81d4283b77c120610e325e900d873ede10e4d52fd22da457962e878c74a0a8bf",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/erp-receipt-dispatch-registration-retry-backoff-precondition-core.mjs"
+  },
+  {
+   "slot": "S4-erp",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S4-erp/erp-receipt-dispatch-registration-export-precondition-core.mjs",
+   "bytes": 15211,
+   "sha256": "6fb8ece5c3a0b4e77d519aae0300ce18cfec9b5b3fd55450a2139111ea66bf53",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/erp-receipt-dispatch-registration-export-precondition-core.mjs"
+  },
+  {
+   "slot": "S5-backup",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S5-backup/backup-receipt-dispatch-registration-dead-letter-precondition-2026-12-23-core.mjs",
+   "bytes": 42718,
+   "sha256": "e937f3a09a132f8640ca5fd01bd3bf5174831992a638ccecaeb8a4fa99094424",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/backup-receipt-dispatch-registration-dead-letter-precondition-2026-12-23-core.mjs"
+  },
+  {
+   "slot": "S5-backup",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S5-backup/backup-receipt-dispatch-registration-precondition-2026-12-23-core.mjs",
+   "bytes": 17271,
+   "sha256": "920655c1b1c482fed08a42aaf716c74bf2f1b0414ffb506c5d680c3204c65f03",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/backup-receipt-dispatch-registration-precondition-2026-12-23-core.mjs"
+  },
+  {
+   "slot": "S5-backup",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S5-backup/backup-dispatch-slip-registration-precondition-2026-12-23-core.mjs",
+   "bytes": 13285,
+   "sha256": "1fb355f3addc079722f5abf583a8ef8b5f87edf55ef052e554eba88a7f20c195",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/backup-dispatch-slip-registration-precondition-2026-12-23-core.mjs"
+  },
+  {
+   "slot": "S5-backup",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S5-backup/backup-receipt-chain-audit-precondition-2026-12-23-core.mjs",
+   "bytes": 15046,
+   "sha256": "b5fa34a27cd219654202b7bd35530886aa0f56e9b7d9fc355b5fd57a716d45f9",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/backup-receipt-chain-audit-precondition-2026-12-23-core.mjs"
+  },
+  {
+   "slot": "S5-backup",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S5-backup/backup-receipt-chain-retention-precondition-2026-12-23-core.mjs",
+   "bytes": 15073,
+   "sha256": "b6d7b2c63c147e8bd340e4b6282d781605615249c09d9c13985f1794dc784662",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/backup-receipt-chain-retention-precondition-2026-12-23-core.mjs"
+  },
+  {
+   "slot": "S5-backup",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S5-backup/backup-receipt-chain-total-reconciliation-precondition-2026-12-23-core.mjs",
+   "bytes": 14113,
+   "sha256": "cc366e00bdc3550a9e9ab3280cc44642111d7ff61b414069cb87b8a36011618a",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/backup-receipt-chain-total-reconciliation-precondition-2026-12-23-core.mjs"
+  },
+  {
+   "slot": "S5-backup",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S5-backup/backup-receipt-dispatch-receipt-full-chain-precondition-2026-12-23-core.mjs",
+   "bytes": 11744,
+   "sha256": "8ee30d743763668d4e5ae7824e537d844bf913b7d9270449870d50f86cd9c322",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/backup-receipt-dispatch-receipt-full-chain-precondition-2026-12-23-core.mjs"
+  },
+  {
+   "slot": "S5-backup",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S5-backup/backup-receipt-dispatch-registration-compensation-precondition-2026-12-23-core.mjs",
+   "bytes": 43441,
+   "sha256": "014b8080509975828203339b0357729a8cf474d5f9b7efb41d2cd612777633f3",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/backup-receipt-dispatch-registration-compensation-precondition-2026-12-23-core.mjs"
+  },
+  {
+   "slot": "S5-backup",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S5-backup/backup-next-batch-unlock-precondition-2026-12-23-core.mjs",
+   "bytes": 12796,
+   "sha256": "954d943f13de4f0a629663cc1f6e306eb4e373a574937fa581ea57bae7deb6d1",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/backup-next-batch-unlock-precondition-2026-12-23-core.mjs"
+  },
+  {
+   "slot": "S5-backup",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S5-backup/backup-receipt-acceptance-close-total-gate-precondition-2026-12-23-core.mjs",
+   "bytes": 12001,
+   "sha256": "07b231077d8b264f4306e3f7c231e1a598041c77cda0d6e9b1fd89e38f2a9398",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/backup-receipt-acceptance-close-total-gate-precondition-2026-12-23-core.mjs"
+  },
+  {
+   "slot": "S5-backup",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S5-backup/backup-receipt-archive-precondition-2026-12-23-core.mjs",
+   "bytes": 21556,
+   "sha256": "2411e72760b24a6e98e7090a19e0a48aa65b9eb2ddf7d4b48b5c07b3d0afd275",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/backup-receipt-archive-precondition-2026-12-23-core.mjs"
+  },
+  {
+   "slot": "S5-backup",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S5-backup/backup-receipt-dispatch-registration-cancellation-propagation-precondition-2026-12-23-core.mjs",
+   "bytes": 42991,
+   "sha256": "06c38870678aa72867322a9c212e42ac8379eb9739bbc57d51237f72fd889c01",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/backup-receipt-dispatch-registration-cancellation-propagation-precondition-2026-12-23-core.mjs"
+  },
+  {
+   "slot": "S5-backup",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S5-backup/backup-receipt-dispatch-total-gate-precondition-2026-12-23-core.mjs",
+   "bytes": 15765,
+   "sha256": "b3f68402fad58685b6291a4d05e0f32cde778af0127e2739694b7f3c874f6f2f",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/backup-receipt-dispatch-total-gate-precondition-2026-12-23-core.mjs"
+  },
+  {
+   "slot": "S5-backup",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S5-backup/backup-receipt-first-batch-receipt-registration-precondition-2026-12-23-core.mjs",
+   "bytes": 13045,
+   "sha256": "f2dcd3143bc1651a7825f97a5f836bce602c2156d32760827a4907bcfe631645",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/backup-receipt-first-batch-receipt-registration-precondition-2026-12-23-core.mjs"
+  },
+  {
+   "slot": "S5-backup",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S5-backup/backup-receipt-full-chain-total-order-precondition-2026-12-23-core.mjs",
+   "bytes": 16520,
+   "sha256": "15fcdbbc99b7b28c184b0f3b9acbe3f7661bd75aa31fd5a7e63eed6af8daa1f1",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/backup-receipt-full-chain-total-order-precondition-2026-12-23-core.mjs"
+  },
+  {
+   "slot": "S5-backup",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S5-backup/backup-receipt-full-chain-total-reconciliation-precondition-2026-12-23-core.mjs",
+   "bytes": 21838,
+   "sha256": "9d2a145603d9da8bddf3eb8409b78a8a029b60fe81434cd89787bd702f1e2fb3",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/backup-receipt-full-chain-total-reconciliation-precondition-2026-12-23-core.mjs"
+  },
+  {
+   "slot": "S5-backup",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S5-backup/backup-full-chain-receipt-precondition-2026-12-23-core.mjs",
+   "bytes": 14729,
+   "sha256": "4400b5683e83b9e0f14d7b55cdf56bd00a9a32ca7279246687697da13a393dec",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/backup-full-chain-receipt-precondition-2026-12-23-core.mjs"
+  },
+  {
+   "slot": "S5-backup",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S5-backup/backup-receipt-arrival-precondition-2026-12-23-core.mjs",
+   "bytes": 16261,
+   "sha256": "c82d9c5bd5f25dca27a6f3198b8a395a07da0dcc668fcb150fb7e0d7eede5c88",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/backup-receipt-arrival-precondition-2026-12-23-core.mjs"
+  },
+  {
+   "slot": "S5-backup",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S5-backup/backup-receipt-audit-precondition-2026-12-23-core.mjs",
+   "bytes": 24484,
+   "sha256": "5ba926ca1f62dc1b83fd3a79d9ebedb8cd9af0bb3048d7b660c181eb38a2ed2b",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/backup-receipt-audit-precondition-2026-12-23-core.mjs"
+  },
+  {
+   "slot": "S5-backup",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S5-backup/backup-receipt-confirmation-precondition-2026-12-23-core.mjs",
+   "bytes": 16564,
+   "sha256": "8036c71aac9e9706565091da4d7c42907316e4a916eb014ffea6fcdacc56cce2",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/backup-receipt-confirmation-precondition-2026-12-23-core.mjs"
+  },
+  {
+   "slot": "S5-backup",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S5-backup/backup-receipt-delivery-precondition-2026-12-23-core.mjs",
+   "bytes": 18133,
+   "sha256": "0e8c7e475aa4b8d80765cebbcadcd190ab553cc1f8b2d94be6826b7da72fdcba",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/backup-receipt-delivery-precondition-2026-12-23-core.mjs"
+  },
+  {
+   "slot": "S5-backup",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S5-backup/backup-receipt-dispatch-registration-timeout-deadline-precondition-2026-12-23-core.mjs",
+   "bytes": 42809,
+   "sha256": "a3d1a694ed17a4319471f98e4247845a7fb5d523e3ad6c35bfe66152020c299b",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/backup-receipt-dispatch-registration-timeout-deadline-precondition-2026-12-23-core.mjs"
+  },
+  {
+   "slot": "S5-backup",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S5-backup/backup-receipt-export-precondition-2026-12-23-core.mjs",
+   "bytes": 22128,
+   "sha256": "b10efd0073a44c63c5445343585c14846af3afcbf91072eb50789ffe503f6de2",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/backup-receipt-export-precondition-2026-12-23-core.mjs"
+  },
+  {
+   "slot": "S5-backup",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S5-backup/backup-receipt-first-batch-dispatch-precondition-2026-12-23-core.mjs",
+   "bytes": 13121,
+   "sha256": "5b339eb2297f9b75405449734ab0951d9852e985ad6ae31a9a9da9341c9f0ad9",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/backup-receipt-first-batch-dispatch-precondition-2026-12-23-core.mjs"
+  },
+  {
+   "slot": "S5-backup",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S5-backup/backup-receipt-import-precondition-2026-12-23-core.mjs",
+   "bytes": 26147,
+   "sha256": "ec9ba98c49a978efc92071ca7c67240e686b982d5ac85715943fe104935849b7",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/backup-receipt-import-precondition-2026-12-23-core.mjs"
+  },
+  {
+   "slot": "S5-backup",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S5-backup/backup-receipt-ledger-total-reconciliation-precondition-2026-12-23-core.mjs",
+   "bytes": 10487,
+   "sha256": "6fd87559a48109615071481313adae2e3dd8b4387263e4ef9e35fa029f283424",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/backup-receipt-ledger-total-reconciliation-precondition-2026-12-23-core.mjs"
+  },
+  {
+   "slot": "S5-backup",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S5-backup/backup-receipt-query-precondition-2026-12-23-core.mjs",
+   "bytes": 21744,
+   "sha256": "e2c5209a34fd340512e362f3910d7183d0594d16d8deb0b452cfe4a7d1f65081",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/backup-receipt-query-precondition-2026-12-23-core.mjs"
+  },
+  {
+   "slot": "S5-backup",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S5-backup/backup-receipt-retention-execution-precondition-2026-12-23-core.mjs",
+   "bytes": 26932,
+   "sha256": "95988f841600830fc47a7a6edb3c6538dc03a644569a3ab0936b9fe0764f015c",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/backup-receipt-retention-execution-precondition-2026-12-23-core.mjs"
+  },
+  {
+   "slot": "S5-backup",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S5-backup/backup-receipt-return-precondition-2026-12-23-core.mjs",
+   "bytes": 19878,
+   "sha256": "45f4427aaabdf8707221a12177cf58988535021358b947d77f1a68208a0f521b",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/backup-receipt-return-precondition-2026-12-23-core.mjs"
+  },
+  {
+   "slot": "S5-backup",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S5-backup/backup-card-precondition-total-reconciliation-2026-12-23-core.mjs",
+   "bytes": 13873,
+   "sha256": "cd5e30e186e8d1df31fcbecb00f427f22bf1d6d99b25cf711d57804d11fe2881",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/backup-card-precondition-total-reconciliation-2026-12-23-core.mjs"
+  },
+  {
+   "slot": "S5-backup",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S5-backup/backup-dispatch-construction-order-precondition-2026-12-23-core.mjs",
+   "bytes": 10143,
+   "sha256": "548bee8cac8c3931790b59dbc7ec138685f9daeb3d2bdbd9a491168caba64558",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/backup-dispatch-construction-order-precondition-2026-12-23-core.mjs"
+  },
+  {
+   "slot": "S5-backup",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S5-backup/backup-dispatch-receipt-full-chain-precondition-2026-12-23-core.mjs",
+   "bytes": 14746,
+   "sha256": "7858533c8223f3c3708af3faa6b9d894b5047ca6d1cf1860cdfc8b93aa007521",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/backup-dispatch-receipt-full-chain-precondition-2026-12-23-core.mjs"
+  },
+  {
+   "slot": "S5-backup",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S5-backup/backup-four-evidence-flip-precondition-2026-12-23-core.mjs",
+   "bytes": 11795,
+   "sha256": "6f59816b2b88325f56dd49396213c4aa677df13e196ae3f03bb8883d6c1fb7fb",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/backup-four-evidence-flip-precondition-2026-12-23-core.mjs"
+  },
+  {
+   "slot": "S5-backup",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S5-backup/backup-receipt-dispatch-registration-bulkhead-precondition-2026-12-23-core.mjs",
+   "bytes": 42042,
+   "sha256": "fee2f6697b235cd49d9c73249a0badf7e806fd8ad71dc57ff4730363b7c51a48",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/backup-receipt-dispatch-registration-bulkhead-precondition-2026-12-23-core.mjs"
+  },
+  {
+   "slot": "S5-backup",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S5-backup/backup-approval-card-merge-plan-precondition-2026-12-23-core.mjs",
+   "bytes": 10876,
+   "sha256": "bbb76674da9db2e13919bd82106ce7f5ec9ff9314b8bfc5178333c87a2fbd10a",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/backup-approval-card-merge-plan-precondition-2026-12-23-core.mjs"
+  },
+  {
+   "slot": "S5-backup",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S5-backup/backup-card-announce-phrasing-registry-precondition-2026-12-23-core.mjs",
+   "bytes": 12561,
+   "sha256": "bcc2518f40e86ed0c3c76de068dc995756aa6302d12560deefeba1cdd0a12a7f",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/backup-card-announce-phrasing-registry-precondition-2026-12-23-core.mjs"
+  },
+  {
+   "slot": "S5-backup",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S5-backup/backup-construction-readback-acceptance-precondition-2026-12-23-core.mjs",
+   "bytes": 13204,
+   "sha256": "ee63aa146341cdba7760d34941fc7353e7e759eb479dc7d0161cd53452db3c78",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/backup-construction-readback-acceptance-precondition-2026-12-23-core.mjs"
+  },
+  {
+   "slot": "S5-backup",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S5-backup/backup-dispatch-slip-registry-precondition-2026-12-23-core.mjs",
+   "bytes": 13700,
+   "sha256": "4d5fd0e52fc9d717ed8c3834ae5186ef9cb78dc6621b8ab2dd563ec359aa8a0b",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/backup-dispatch-slip-registry-precondition-2026-12-23-core.mjs"
+  },
+  {
+   "slot": "S5-backup",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S5-backup/backup-five-session-merged-script-registry-precondition-2026-12-23-core.mjs",
+   "bytes": 11845,
+   "sha256": "1ab93f715479f17c00427947f9ea3887bc36c4e6496b42fd67c97c652e151044",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/backup-five-session-merged-script-registry-precondition-2026-12-23-core.mjs"
+  },
+  {
+   "slot": "S5-backup",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S5-backup/backup-four-evidence-construction-order-2026-12-23-core.mjs",
+   "bytes": 13090,
+   "sha256": "5e83e5b0667c19f075131506c5b2103e83c97f9015ee29d8808e6c44929bbbad",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/backup-four-evidence-construction-order-2026-12-23-core.mjs"
+  },
+  {
+   "slot": "S5-backup",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S5-backup/backup-four-evidence-true-evidence-construction-precondition-2026-12-23-core.mjs",
+   "bytes": 9908,
+   "sha256": "69241f4834a75b60a2fe917a18358a62c49e7e9d66930e984c715bc76327ad71",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/backup-four-evidence-true-evidence-construction-precondition-2026-12-23-core.mjs"
+  },
+  {
+   "slot": "S5-backup",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S5-backup/backup-full-chain-total-reconciliation-precondition-2026-12-23-core.mjs",
+   "bytes": 11381,
+   "sha256": "ef0469790068ffd1e8bd6e5e5d8599e077d2d9485a1c3b334342c0d1d0c3021e",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/backup-full-chain-total-reconciliation-precondition-2026-12-23-core.mjs"
+  },
+  {
+   "slot": "S5-backup",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S5-backup/backup-receipt-dispatch-registration-circuit-breaker-precondition-2026-12-23-core.mjs",
+   "bytes": 43324,
+   "sha256": "8ca0e144228bcc7524cefe2bb9d562a2f285a3e126c1882670b94b519af9e208",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/backup-receipt-dispatch-registration-circuit-breaker-precondition-2026-12-23-core.mjs"
+  },
+  {
+   "slot": "S5-backup",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S5-backup/backup-acceptance-close-precondition-2026-12-23-core.mjs",
+   "bytes": 10275,
+   "sha256": "00e3263d7aed97436c6abb30d54258512734c60f3894d5a4b458666db190c95b",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/backup-acceptance-close-precondition-2026-12-23-core.mjs"
+  },
+  {
+   "slot": "S5-backup",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S5-backup/backup-construction-approved-channel-2026-12-23-core.mjs",
+   "bytes": 10851,
+   "sha256": "b722177a7c394dbee5683c659b1f4fd661dfc1400056bfab06f180fd27526620",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/backup-construction-approved-channel-2026-12-23-core.mjs"
+  },
+  {
+   "slot": "S5-backup",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S5-backup/backup-four-evidence-acceptance-desk-2026-12-23-core.mjs",
+   "bytes": 9074,
+   "sha256": "3a0f2b0f7b59713eed9bfb15d61d9ab0dd6869a799e27241d9458e3c3ab06490",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/backup-four-evidence-acceptance-desk-2026-12-23-core.mjs"
+  },
+  {
+   "slot": "S5-backup",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S5-backup/backup-four-evidence-registry-update-total-reconciliation-2026-12-23-core.mjs",
+   "bytes": 8857,
+   "sha256": "07e0867fb5b803888135663516c65e27e2504ea7b879d5e1a6420f78b798233d",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/backup-four-evidence-registry-update-total-reconciliation-2026-12-23-core.mjs"
+  },
+  {
+   "slot": "S5-backup",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S5-backup/backup-four-evidence-total-desk-2026-12-23-core.mjs",
+   "bytes": 11332,
+   "sha256": "d1fb2bc18f6f827ad324934f4fb857aff7d45adcb82925085494b0538919638d",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/backup-four-evidence-total-desk-2026-12-23-core.mjs"
+  },
+  {
+   "slot": "S5-backup",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S5-backup/backup-full-chain-total-order-precondition-2026-12-23-core.mjs",
+   "bytes": 14727,
+   "sha256": "0c257a864b0ae3cb378b72df7cc399952ad601a124f169c08848301dac58220c",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/backup-full-chain-total-order-precondition-2026-12-23-core.mjs"
+  },
+  {
+   "slot": "S5-backup",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S5-backup/backup-receipt-dispatch-registration-retry-backoff-precondition-2026-12-23-core.mjs",
+   "bytes": 39611,
+   "sha256": "db32d94c24007d8896bca9cefa85887b9e095eb61f4a9bebcc2ba01745461665",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/backup-receipt-dispatch-registration-retry-backoff-precondition-2026-12-23-core.mjs"
+  },
+  {
+   "slot": "S5-backup",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S5-backup/backup-receipt-registry-total-reconciliation-2026-12-23-core.mjs",
+   "bytes": 14495,
+   "sha256": "87476627a6ffbd7012e985d77ac9b30224059d3b70d03ff96263b3a6808780d1",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/backup-receipt-registry-total-reconciliation-2026-12-23-core.mjs"
+  },
+  {
+   "slot": "S5-backup",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S5-backup/backup-approval-card-construction-order-precondition-2026-12-23-core.mjs",
+   "bytes": 11780,
+   "sha256": "57030e488bfd584a9a7859cde1ad503bbadd2200b509bc3fb68ab42e442a0344",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/backup-approval-card-construction-order-precondition-2026-12-23-core.mjs"
+  },
+  {
+   "slot": "S5-backup",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S5-backup/backup-approval-card-total-reconciliation-precondition-2026-12-23-core.mjs",
+   "bytes": 15588,
+   "sha256": "05bf6ea812f3b87dc610ea8ef4e947655bfed3563b286ea6dded067a975d31e9",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/backup-approval-card-total-reconciliation-precondition-2026-12-23-core.mjs"
+  },
+  {
+   "slot": "S5-backup",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S5-backup/backup-construction-readback-total-reconciliation-precondition-2026-12-23-core.mjs",
+   "bytes": 12188,
+   "sha256": "663d434229de85b2ca1cccfbb46c4755b89d4e74e46aabc2a5806390dce55bac",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/backup-construction-readback-total-reconciliation-precondition-2026-12-23-core.mjs"
+  },
+  {
+   "slot": "S5-backup",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S5-backup/backup-first-wave-ruling-dispatch-2026-12-23-core.mjs",
+   "bytes": 17587,
+   "sha256": "5795b6dc6b6c4df1012b025f79ff2b0c589ab5bd6443ca74a0466c63a57e05eb",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/backup-first-wave-ruling-dispatch-2026-12-23-core.mjs"
+  },
+  {
+   "slot": "S5-backup",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S5-backup/backup-first-wave-ruling-receipt-registry-precondition-2026-12-23-core.mjs",
+   "bytes": 12196,
+   "sha256": "56e952b15d7e1200ab7ef36f02c951a6af01bf7b9ca2c7dd3b5f496589e724ca",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/backup-first-wave-ruling-receipt-registry-precondition-2026-12-23-core.mjs"
+  },
+  {
+   "slot": "S5-backup",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S5-backup/backup-james-retained-gate-dispatch-2026-12-23-core.mjs",
+   "bytes": 15294,
+   "sha256": "29e9117f48617b21950b1536cc6191f585f72e39c4fcb6934b4492277a48e538",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/backup-james-retained-gate-dispatch-2026-12-23-core.mjs"
+  },
+  {
+   "slot": "S5-backup",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S5-backup/backup-ledger-repo-landing-2026-12-23-core.mjs",
+   "bytes": 7287,
+   "sha256": "dda9035c24b4a2c5fce0c45997b0a5ddfc8757382c3a10a8469f45949051725c",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/backup-ledger-repo-landing-2026-12-23-core.mjs"
+  },
+  {
+   "slot": "S5-backup",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S5-backup/backup-local-cron-mount-draft-2026-12-23-core.mjs",
+   "bytes": 9957,
+   "sha256": "b74e2d77928fcde4f69e228751d63d2a73a661affe01069deaa5390459782eeb",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/backup-local-cron-mount-draft-2026-12-23-core.mjs"
+  },
+  {
+   "slot": "S5-backup",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S5-backup/backup-receipt-dispatch-registration-idempotency-key-precondition-2026-12-23-core.mjs",
+   "bytes": 39940,
+   "sha256": "b31251d9b5e61aec3e39cc86afd9c685246211068ea9f81c7ed5bfc967c68a5f",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/backup-receipt-dispatch-registration-idempotency-key-precondition-2026-12-23-core.mjs"
+  },
+  {
+   "slot": "S5-backup",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S5-backup/backup-retained-s05s06-receipt-registry-precondition-2026-12-23-core.mjs",
+   "bytes": 13045,
+   "sha256": "92878bfc54f969162692c71ce7427dfd9be0046abcf783355fc5aaf9962afae1",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/backup-retained-s05s06-receipt-registry-precondition-2026-12-23-core.mjs"
+  },
+  {
+   "slot": "S5-backup",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S5-backup/backup-alert-mount-package-2026-12-23-core.mjs",
+   "bytes": 6067,
+   "sha256": "ca58c6dd66e6f96450d7c2a1c18f17446f4532c2b46b96999d91a50f4554766b",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/backup-alert-mount-package-2026-12-23-core.mjs"
+  },
+  {
+   "slot": "S5-backup",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S5-backup/backup-missing-day-alert-2026-12-23-core.mjs",
+   "bytes": 3728,
+   "sha256": "07eb825ce8810b0efaae1c7c070485f607d36749b8dde29f13528a16a47992b1",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/backup-missing-day-alert-2026-12-23-core.mjs"
+  },
+  {
+   "slot": "S5-backup",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S5-backup/backup-proof2-netdisk-write-preapply-2026-12-23-core.mjs",
+   "bytes": 9210,
+   "sha256": "e6c1fb5e5fccb50465c9625504b7ce8c5da6082338fa14d4e279c5296e3b7fdc",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/backup-proof2-netdisk-write-preapply-2026-12-23-core.mjs"
+  },
+  {
+   "slot": "S5-backup",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S5-backup/backup-proof3-decrypt-registry-package-2026-12-23-core.mjs",
+   "bytes": 9796,
+   "sha256": "afb5b3d3f09bf3d4aa8d8820e218fca96467379cdc060f5cc915087300a486da",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/backup-proof3-decrypt-registry-package-2026-12-23-core.mjs"
+  },
+  {
+   "slot": "S5-backup",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S5-backup/backup-receipt-dispatch-registration-optimistic-concurrency-precondition-2026-12-23-core.mjs",
+   "bytes": 35947,
+   "sha256": "7a5dca3b9eb30320ed0757ce5d48e9cc7490a3f64f3c4d2c7063455ade2edfa0",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/backup-receipt-dispatch-registration-optimistic-concurrency-precondition-2026-12-23-core.mjs"
+  },
+  {
+   "slot": "S5-backup",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S5-backup/backup-decrypt-reverify-registry-2026-12-23-core.mjs",
+   "bytes": 6281,
+   "sha256": "a29a01bf9b3d818bcdd8a807459ddf6462fceadd400f274468434583b1ec6470",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/backup-decrypt-reverify-registry-2026-12-23-core.mjs"
+  },
+  {
+   "slot": "S5-backup",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S5-backup/backup-netdisk-sync-desk-2026-12-23-core.mjs",
+   "bytes": 10842,
+   "sha256": "29d740ebc5a3babd7385223a3e8177f371e17698f05a933535e0fbf029707a0f",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/backup-netdisk-sync-desk-2026-12-23-core.mjs"
+  },
+  {
+   "slot": "S5-backup",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S5-backup/backup-netdisk-sync-plan-2026-12-23-core.mjs",
+   "bytes": 5001,
+   "sha256": "d46a59c4e4691e38fb1ff9d4e2098679f09a13b455900da2da1c62ceda405839",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/backup-netdisk-sync-plan-2026-12-23-core.mjs"
+  },
+  {
+   "slot": "S5-backup",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S5-backup/backup-receipt-dispatch-registration-rate-limit-quota-precondition-2026-12-23-core.mjs",
+   "bytes": 36338,
+   "sha256": "9e59837e58b92772e3e4d9e42d008b08447e8ea75da2e5e82a3bfbfd407c8c8d",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/backup-receipt-dispatch-registration-rate-limit-quota-precondition-2026-12-23-core.mjs"
+  },
+  {
+   "slot": "S5-backup",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S5-backup/backup-receipt-dispatch-registration-access-matrix-precondition-2026-12-23-core.mjs",
+   "bytes": 36780,
+   "sha256": "80bafca8911403cf275afaca3ce62d2d3f552f4b5a38bde923638370a2d1c53f",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/backup-receipt-dispatch-registration-access-matrix-precondition-2026-12-23-core.mjs"
+  },
+  {
+   "slot": "S5-backup",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S5-backup/backup-retention-policy-2026-12-23-core.mjs",
+   "bytes": 6073,
+   "sha256": "6e4a16d079324630b84ab436109015ee02e8ac178abeced1875c21d96fd87503",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/backup-retention-policy-2026-12-23-core.mjs"
+  },
+  {
+   "slot": "S5-backup",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S5-backup/backup-receipt-dispatch-registration-shard-transfer-precondition-2026-12-23-core.mjs",
+   "bytes": 34746,
+   "sha256": "95ad23c0af69c41f71f200869931c350b90fbc3907123a1cedb2d57fb5232d24",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/backup-receipt-dispatch-registration-shard-transfer-precondition-2026-12-23-core.mjs"
+  },
+  {
+   "slot": "S5-backup",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S5-backup/backup-receipt-dispatch-registration-format-conversion-precondition-2026-12-23-core.mjs",
+   "bytes": 39059,
+   "sha256": "8f13fb13f61bfc0746f397567d84da17384b9e20fe7db71e635ac54613fad4a4",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/backup-receipt-dispatch-registration-format-conversion-precondition-2026-12-23-core.mjs"
+  },
+  {
+   "slot": "S5-backup",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S5-backup/backup-receipt-dispatch-registration-watermark-precondition-2026-12-23-core.mjs",
+   "bytes": 28897,
+   "sha256": "20922fac1b065edac6c0ee3e8de6e6115362120e6a457a515573e586e91128e0",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/backup-receipt-dispatch-registration-watermark-precondition-2026-12-23-core.mjs"
+  },
+  {
+   "slot": "S5-backup",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S5-backup/backup-receipt-dispatch-registration-decompression-precondition-2026-12-23-core.mjs",
+   "bytes": 36021,
+   "sha256": "198025d7122b80fa5de8cb6257ecc2deca9b6e3d313ff1ece5d67f9b851de327",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/backup-receipt-dispatch-registration-decompression-precondition-2026-12-23-core.mjs"
+  },
+  {
+   "slot": "S5-backup",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S5-backup/backup-receipt-dispatch-registration-redaction-precondition-2026-12-23-core.mjs",
+   "bytes": 28252,
+   "sha256": "d50f78a5db82e19d39dab8132496d573525143d622b1bf250be9ca544161d47d",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/backup-receipt-dispatch-registration-redaction-precondition-2026-12-23-core.mjs"
+  },
+  {
+   "slot": "S5-backup",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S5-backup/backup-receipt-dispatch-registration-compression-precondition-2026-12-23-core.mjs",
+   "bytes": 31724,
+   "sha256": "2d55727d6191026ecbc4f60080a546130706bd495ae32dd9ac57ed66f0f9962a",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/backup-receipt-dispatch-registration-compression-precondition-2026-12-23-core.mjs"
+  },
+  {
+   "slot": "S5-backup",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S5-backup/backup-receipt-dispatch-registration-decryption-precondition-2026-12-23-core.mjs",
+   "bytes": 28139,
+   "sha256": "75d52cde06c0520eb3840f8148c1b1ac455eca26ce807b53d6ed14e898d28a0a",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/backup-receipt-dispatch-registration-decryption-precondition-2026-12-23-core.mjs"
+  },
+  {
+   "slot": "S5-backup",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S5-backup/backup-receipt-dispatch-registration-query-precondition-2026-12-23-core.mjs",
+   "bytes": 17763,
+   "sha256": "ed3001b21b191b19707f73e857440adc9baaf30af09b932489f94e9a62cadbe7",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/backup-receipt-dispatch-registration-query-precondition-2026-12-23-core.mjs"
+  },
+  {
+   "slot": "S5-backup",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S5-backup/backup-receipt-dispatch-registration-encryption-precondition-2026-12-23-core.mjs",
+   "bytes": 24323,
+   "sha256": "b74c39b59c97aafe2e4983a078f3dcc83ffc82541f278d1a58dacdc0f531c956",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/backup-receipt-dispatch-registration-encryption-precondition-2026-12-23-core.mjs"
+  },
+  {
+   "slot": "S5-backup",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S5-backup/backup-receipt-dispatch-registration-signature-verification-precondition-2026-12-23-core.mjs",
+   "bytes": 28545,
+   "sha256": "65870dde8d29a5d57d8c5274724f60e2d3854668802e5b12029350db585086e0",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/backup-receipt-dispatch-registration-signature-verification-precondition-2026-12-23-core.mjs"
+  },
+  {
+   "slot": "S5-backup",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S5-backup/backup-receipt-dispatch-registration-validation-precondition-2026-12-23-core.mjs",
+   "bytes": 25466,
+   "sha256": "6048485c1c0ced6d49b48d8884e0401a85852913172e3a0b5efff75ad6539a24",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/backup-receipt-dispatch-registration-validation-precondition-2026-12-23-core.mjs"
+  },
+  {
+   "slot": "S5-backup",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S5-backup/backup-receipt-dispatch-registration-compare-precondition-2026-12-23-core.mjs",
+   "bytes": 27145,
+   "sha256": "397e2090a3cfe31cc2b065fedaaae41eb465d514eeebb031d7e3612dab9a4f3d",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/backup-receipt-dispatch-registration-compare-precondition-2026-12-23-core.mjs"
+  },
+  {
+   "slot": "S5-backup",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S5-backup/backup-receipt-dispatch-registration-snapshot-precondition-2026-12-23-core.mjs",
+   "bytes": 26892,
+   "sha256": "16c4285dbc829c15efd0febb2be12754ed067291a656ca612114970541d6c75a",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/backup-receipt-dispatch-registration-snapshot-precondition-2026-12-23-core.mjs"
+  },
+  {
+   "slot": "S6-matrix",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S6-matrix/package-panel-receipt-dispatch-registration-precondition-core.mjs",
+   "bytes": 16626,
+   "sha256": "27eaac6e651c4e6bddec810f2a2bd84c0fe86a0e286a83c075234271968af043",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/package-panel-receipt-dispatch-registration-precondition-core.mjs"
+  },
+  {
+   "slot": "S6-matrix",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S6-matrix/package-panel-receipt-dispatch-registration-query-precondition-core.mjs",
+   "bytes": 18427,
+   "sha256": "a83eae65bb1361bbb61a303a1da01e57d1e60c934e22849fc0f17071f2c2b5df",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/package-panel-receipt-dispatch-registration-query-precondition-core.mjs"
+  },
+  {
+   "slot": "S6-matrix",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S6-matrix/package-panel-receipt-dispatch-registration-retry-backoff-precondition-core.mjs",
+   "bytes": 46353,
+   "sha256": "2d464ff1647ba7be966c2cf1bd19f174e6b983a4d8b3c51c8f79f72683679e42",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/package-panel-receipt-dispatch-registration-retry-backoff-precondition-core.mjs"
+  },
+  {
+   "slot": "S6-matrix",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S6-matrix/package-panel-receipt-dispatch-registration-watermark-precondition-core.mjs",
+   "bytes": 35567,
+   "sha256": "9e539c317b8c3820ee44a3c5b8fcf500c03e7ce08fc69495064279d933ef4ea8",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/package-panel-receipt-dispatch-registration-watermark-precondition-core.mjs"
+  },
+  {
+   "slot": "S6-matrix",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S6-matrix/package-panel-receipt-dispatch-registration-idempotency-key-precondition-core.mjs",
+   "bytes": 47361,
+   "sha256": "87bb9e3585fbbcbf9eb7dbfbb85d42a8f62ad6d6346d8d353b4cd3d3765e5ac5",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/package-panel-receipt-dispatch-registration-idempotency-key-precondition-core.mjs"
+  },
+  {
+   "slot": "S6-matrix",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S6-matrix/package-panel-receipt-dispatch-registration-redaction-precondition-core.mjs",
+   "bytes": 33206,
+   "sha256": "aee9405e69d00412f489b320c8f90d0b85180c4f524da436f16883d60f7eedfd",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/package-panel-receipt-dispatch-registration-redaction-precondition-core.mjs"
+  },
+  {
+   "slot": "S6-matrix",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S6-matrix/package-panel-receipt-full-chain-total-order-precondition-core.mjs",
+   "bytes": 17694,
+   "sha256": "3ef37335c459b910dda416aea8ab66cdbe268e8e50c74387ad60f92b8b08b305",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/package-panel-receipt-full-chain-total-order-precondition-core.mjs"
+  },
+  {
+   "slot": "S6-matrix",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S6-matrix/package-panel-receipt-dispatch-registration-decryption-precondition-core.mjs",
+   "bytes": 32780,
+   "sha256": "cc71567a2fdeb2c3ca5651fe0e92f6a84c22358a455995ce2e2e050b84d6032a",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/package-panel-receipt-dispatch-registration-decryption-precondition-core.mjs"
+  },
+  {
+   "slot": "S6-matrix",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S6-matrix/package-panel-receipt-dispatch-registration-optimistic-concurrency-precondition-core.mjs",
+   "bytes": 41564,
+   "sha256": "4466b97f4ed2f9d5de80d1ab4a67f130f2cc2ab147212906c0f234424f41cbe8",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/package-panel-receipt-dispatch-registration-optimistic-concurrency-precondition-core.mjs"
+  },
+  {
+   "slot": "S6-matrix",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S6-matrix/package-panel-receipt-full-chain-total-reconciliation-precondition-core.mjs",
+   "bytes": 18132,
+   "sha256": "105985963b506fd1b9a126e8f7cdbdf73333ef82aca0535cfa381e1a3d995a9e",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/package-panel-receipt-full-chain-total-reconciliation-precondition-core.mjs"
+  },
+  {
+   "slot": "S6-matrix",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S6-matrix/package-panel-receipt-archive-precondition-core.mjs",
+   "bytes": 22998,
+   "sha256": "813c5274f60eab142805ab65ec747d6009aad7bc5419ca817a625c352631c730",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/package-panel-receipt-archive-precondition-core.mjs"
+  },
+  {
+   "slot": "S6-matrix",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S6-matrix/package-panel-receipt-arrival-precondition-core.mjs",
+   "bytes": 14679,
+   "sha256": "648906f78ce03c785cdff24928c2ef82acf4129d2fa2660321aac830ca19b700",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/package-panel-receipt-arrival-precondition-core.mjs"
+  },
+  {
+   "slot": "S6-matrix",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S6-matrix/package-panel-receipt-audit-precondition-core.mjs",
+   "bytes": 26455,
+   "sha256": "0c5dc7ee200f9c7a0e7423538948089dc93bbbea210e49dfa36ba97020cfe655",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/package-panel-receipt-audit-precondition-core.mjs"
+  },
+  {
+   "slot": "S6-matrix",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S6-matrix/package-panel-receipt-confirmation-precondition-core.mjs",
+   "bytes": 15026,
+   "sha256": "01144e1040ea2d6f163f2dda7ffe0351d33f344de0bbdbd792243d12841fcdd0",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/package-panel-receipt-confirmation-precondition-core.mjs"
+  },
+  {
+   "slot": "S6-matrix",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S6-matrix/package-panel-receipt-delivery-precondition-core.mjs",
+   "bytes": 15443,
+   "sha256": "29dc210ed7f60558741180f9d493b830f8053b17707775b5155ab5d979ba4b23",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/package-panel-receipt-delivery-precondition-core.mjs"
+  },
+  {
+   "slot": "S6-matrix",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S6-matrix/package-panel-receipt-dispatch-registration-encryption-precondition-core.mjs",
+   "bytes": 32565,
+   "sha256": "1078bf4d5d90763ca9d0b9eb382c25ccaaf592967f0a6d43b875d713d992119b",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/package-panel-receipt-dispatch-registration-encryption-precondition-core.mjs"
+  },
+  {
+   "slot": "S6-matrix",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S6-matrix/package-panel-receipt-dispatch-registration-rate-limit-quota-precondition-core.mjs",
+   "bytes": 41170,
+   "sha256": "a77a1f3eef7af3e86aea5e8a7e8833143bb158cbdc399762dd6f9696421561a8",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/package-panel-receipt-dispatch-registration-rate-limit-quota-precondition-core.mjs"
+  },
+  {
+   "slot": "S6-matrix",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S6-matrix/package-panel-receipt-export-precondition-core.mjs",
+   "bytes": 24964,
+   "sha256": "b39c013955135c16b7cd726e6691f4872a2cd4f6fdacf34ac5f50871af60ce1c",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/package-panel-receipt-export-precondition-core.mjs"
+  },
+  {
+   "slot": "S6-matrix",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S6-matrix/package-panel-receipt-import-precondition-core.mjs",
+   "bytes": 26184,
+   "sha256": "8e18b59a56c84dbad60df86db859cc5c1a6da986fe0398ec227bddb1e0ec9bb9",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/package-panel-receipt-import-precondition-core.mjs"
+  },
+  {
+   "slot": "S6-matrix",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S6-matrix/package-panel-receipt-query-precondition-core.mjs",
+   "bytes": 22201,
+   "sha256": "a24da3225292d39597f652af44c7b755a8d12ec4f864a8d7b94c4cd28efa9150",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/package-panel-receipt-query-precondition-core.mjs"
+  },
+  {
+   "slot": "S6-matrix",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S6-matrix/package-panel-receipt-retention-precondition-core.mjs",
+   "bytes": 24382,
+   "sha256": "e9a3f87af3db742b99757c25e0d0abf907e5a289e7827de765867a5ae19c1966",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/package-panel-receipt-retention-precondition-core.mjs"
+  },
+  {
+   "slot": "S6-matrix",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S6-matrix/package-panel-receipt-return-precondition-core.mjs",
+   "bytes": 20717,
+   "sha256": "ef1dfc2067df94553924e2113e2b62b2198a711a9405ed017a91784d81dd73be",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/package-panel-receipt-return-precondition-core.mjs"
+  },
+  {
+   "slot": "S6-matrix",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S6-matrix/package-panel-dispatch-receipt-full-chain-precondition-core.mjs",
+   "bytes": 22560,
+   "sha256": "210bb7b8ea6266bdd0fda73c41b574d9ea98d85b188b5b6d53c88f564f58e3b0",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/package-panel-dispatch-receipt-full-chain-precondition-core.mjs"
+  },
+  {
+   "slot": "S6-matrix",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S6-matrix/package-panel-receipt-dispatch-registration-access-matrix-precondition-core.mjs",
+   "bytes": 41231,
+   "sha256": "d89b0867b5394ae43591a380f04fb914449d8bfd823a7f655d15913b03a88d40",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/package-panel-receipt-dispatch-registration-access-matrix-precondition-core.mjs"
+  },
+  {
+   "slot": "S6-matrix",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S6-matrix/package-panel-receipt-dispatch-registration-signature-verification-precondition-core.mjs",
+   "bytes": 31397,
+   "sha256": "681eb92b0ccba1531812b5ab88ef2e19fed3e5afc0a299e23dfd4a1d0769166a",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/package-panel-receipt-dispatch-registration-signature-verification-precondition-core.mjs"
+  },
+  {
+   "slot": "S6-matrix",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S6-matrix/package-panel-dispatch-slip-registry-precondition-core.mjs",
+   "bytes": 17081,
+   "sha256": "553b12703c406edd4f7392eb976662f38891e8088e2ae04c446bb7a8e3bd105c",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/package-panel-dispatch-slip-registry-precondition-core.mjs"
+  },
+  {
+   "slot": "S6-matrix",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S6-matrix/package-panel-full-chain-total-order-precondition-core.mjs",
+   "bytes": 18310,
+   "sha256": "7ae117dfd52bd3ae39e97f100a50a288797113d4347cba69245f8843ff9b4140",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/package-panel-full-chain-total-order-precondition-core.mjs"
+  },
+  {
+   "slot": "S6-matrix",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S6-matrix/package-panel-receipt-dispatch-registration-shard-transfer-precondition-core.mjs",
+   "bytes": 41388,
+   "sha256": "6e38a4caf5c355306c8d69656339416db66e512419bd93c82bfb61265df9f4dc",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/package-panel-receipt-dispatch-registration-shard-transfer-precondition-core.mjs"
+  },
+  {
+   "slot": "S6-matrix",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S6-matrix/package-panel-receipt-dispatch-registration-validation-precondition-core.mjs",
+   "bytes": 28012,
+   "sha256": "32106fc41771e1dad09b1c6b3952a4ab04e78db3aa4744a397e5cb7c4424ce0a",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/package-panel-receipt-dispatch-registration-validation-precondition-core.mjs"
+  },
+  {
+   "slot": "S6-matrix",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S6-matrix/package-panel-append-construction-order-precondition-core.mjs",
+   "bytes": 23218,
+   "sha256": "bfdf2a74eed8c144b6924b460564ba7f54db563c9fc85eabf4f6ada368a28470",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/package-panel-append-construction-order-precondition-core.mjs"
+  },
+  {
+   "slot": "S6-matrix",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S6-matrix/package-panel-card-precondition-total-reconciliation-core.mjs",
+   "bytes": 18322,
+   "sha256": "b182dcaa5f1339061f69daaa5616425469cbf8dbfff3dce211494ffc18d06424",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/package-panel-card-precondition-total-reconciliation-core.mjs"
+  },
+  {
+   "slot": "S6-matrix",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S6-matrix/package-panel-receipt-dispatch-registration-compare-precondition-core.mjs",
+   "bytes": 29343,
+   "sha256": "1ee09887e841ef450a57fe5a0ef0c67457174c3586b49f62284d35904e95be90",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/package-panel-receipt-dispatch-registration-compare-precondition-core.mjs"
+  },
+  {
+   "slot": "S6-matrix",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S6-matrix/package-panel-receipt-dispatch-registration-format-conversion-precondition-core.mjs",
+   "bytes": 46694,
+   "sha256": "c2598135e7e7c358fb9a4c32ee65f1f948c824ea71bf2037d0bcefe5540d3c0e",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/package-panel-receipt-dispatch-registration-format-conversion-precondition-core.mjs"
+  },
+  {
+   "slot": "S6-matrix",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S6-matrix/package-panel-receipt-ledger-total-reconciliation-core.mjs",
+   "bytes": 15591,
+   "sha256": "529d2952f4c149f91dd4354189aa773977c1a8c5dad712c8e83d5cc5b4d53bbd",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/package-panel-receipt-ledger-total-reconciliation-core.mjs"
+  },
+  {
+   "slot": "S6-matrix",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S6-matrix/package-panel-append-execution-readback-precondition-core.mjs",
+   "bytes": 21677,
+   "sha256": "b69bf2b3aa3413fffa0e099ea03d4131ca470f14a7999e8eb094ed93aee92165",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/package-panel-append-execution-readback-precondition-core.mjs"
+  },
+  {
+   "slot": "S6-matrix",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S6-matrix/package-panel-append-gap-disposition-core.mjs",
+   "bytes": 11643,
+   "sha256": "798a329ab6af8c4d80a7db060f31c759be18a1518d96b9a52fef66f2cb7e32f2",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/package-panel-append-gap-disposition-core.mjs"
+  },
+  {
+   "slot": "S6-matrix",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S6-matrix/package-panel-append-receipt-gate-dryrun-core.mjs",
+   "bytes": 15171,
+   "sha256": "1580c5ba4c2c59215d53e12dbde496a7a5883e79ed6b63b6ed682998a1920b48",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/package-panel-append-receipt-gate-dryrun-core.mjs"
+  },
+  {
+   "slot": "S6-matrix",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S6-matrix/package-panel-append-simulation-dryrun-core.mjs",
+   "bytes": 12601,
+   "sha256": "ea3db9be7f83821e2bff0203fbe3a6a3a2fee4aae766042e76defb63111ecee6",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/package-panel-append-simulation-dryrun-core.mjs"
+  },
+  {
+   "slot": "S6-matrix",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S6-matrix/package-panel-append-triple-receipt-reconciliation-core.mjs",
+   "bytes": 19648,
+   "sha256": "3560e7882a13048689c074c32a1243565d6f3fc075b4a3ec13aa1826ea0bec9d",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/package-panel-append-triple-receipt-reconciliation-core.mjs"
+  },
+  {
+   "slot": "S6-matrix",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S6-matrix/package-panel-approval-card-merge-plan-precondition-core.mjs",
+   "bytes": 18196,
+   "sha256": "4c7d3616f4ed5310813de2856e2e439dbbdc857b778477c632f38dc2c5df54e6",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/package-panel-approval-card-merge-plan-precondition-core.mjs"
+  },
+  {
+   "slot": "S6-matrix",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S6-matrix/package-panel-card-announce-phrasing-registry-precondition-core.mjs",
+   "bytes": 23683,
+   "sha256": "93aa1c18a265ec157347330209bd39128e3176e2ba1fee0ebc866155c2ef536b",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/package-panel-card-announce-phrasing-registry-precondition-core.mjs"
+  },
+  {
+   "slot": "S6-matrix",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S6-matrix/package-panel-lighting-acceptance-precondition-core.mjs",
+   "bytes": 18553,
+   "sha256": "5bd0ff50485e9d2fe9e26cbc84045ce7a09d89a0f96fae969d412f1198421c84",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/package-panel-lighting-acceptance-precondition-core.mjs"
+  },
+  {
+   "slot": "S6-matrix",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S6-matrix/package-panel-merged-script-registry-precondition-core.mjs",
+   "bytes": 23216,
+   "sha256": "c96469b58dd37bb4e1a40522b811b4c5494adecf0dd20378c9f070cdbc8882fa",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/package-panel-merged-script-registry-precondition-core.mjs"
+  },
+  {
+   "slot": "S6-matrix",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S6-matrix/package-panel-receipt-dispatch-registration-decompression-precondition-core.mjs",
+   "bytes": 44630,
+   "sha256": "c0bad0342d1d7aa17b097816aadf5cdbe056ec2b63e04db081e36383e285a090",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/package-panel-receipt-dispatch-registration-decompression-precondition-core.mjs"
+  },
+  {
+   "slot": "S6-matrix",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S6-matrix/package-panel-receipt-dispatch-registration-snapshot-precondition-core.mjs",
+   "bytes": 26630,
+   "sha256": "0183e4a4be87bae9ddf66643bec38a2c2faf653386a4760db64065c77238b2e8",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/package-panel-receipt-dispatch-registration-snapshot-precondition-core.mjs"
+  },
+  {
+   "slot": "S6-matrix",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S6-matrix/package-panel-style-finalization-precondition-core.mjs",
+   "bytes": 19566,
+   "sha256": "4626153e95f35d9ca508d0fa801a0a61f40e7c3ceaef8bb9372a00b025265559",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/package-panel-style-finalization-precondition-core.mjs"
+  },
+  {
+   "slot": "S6-matrix",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S6-matrix/package-panel-patch-execution-precondition-core.mjs",
+   "bytes": 16492,
+   "sha256": "3a2f7fc63cb0e406e3df8949737b898d421fd0af4caf3d1bb3e73a542baf6528",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/package-panel-patch-execution-precondition-core.mjs"
+  },
+  {
+   "slot": "S6-matrix",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S6-matrix/package-panel-receipt-dispatch-registration-compression-precondition-core.mjs",
+   "bytes": 37537,
+   "sha256": "3eb37058ce8805b830324fec1440a94d2673273a1b0db65e94dad970712d7c31",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/package-panel-receipt-dispatch-registration-compression-precondition-core.mjs"
+  },
+  {
+   "slot": "S6-matrix",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S6-matrix/package-panel-receipt-dispatch-registration-recovery-precondition-core.mjs",
+   "bytes": 26358,
+   "sha256": "dbbb3d013e3936a4c2f76a15aab8e6a4351301a53ecb69fcf29c4b7a0538eb8d",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/package-panel-receipt-dispatch-registration-recovery-precondition-core.mjs"
+  },
+  {
+   "slot": "S6-matrix",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S6-matrix/package-panel-section-draft-total-reconciliation-core.mjs",
+   "bytes": 12770,
+   "sha256": "64eba4ed76e6acc92fc56d03af667cbd78eb19cca2fd99cfea85df89953f61da",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/package-panel-section-draft-total-reconciliation-core.mjs"
+  },
+  {
+   "slot": "S6-matrix",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S6-matrix/package-panel-receipt-dispatch-registration-archive-precondition-core.mjs",
+   "bytes": 25686,
+   "sha256": "d7be1b22e4aff504b4b1630cc096b28f079c3a37533c6de78999cd56968b8361",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/package-panel-receipt-dispatch-registration-archive-precondition-core.mjs"
+  },
+  {
+   "slot": "S6-matrix",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S6-matrix/package-panel-receipt-dispatch-registration-clone-precondition-core.mjs",
+   "bytes": 24050,
+   "sha256": "e0ad6556de010b262873f27a56e29e9bf50961568f5e496bf655a6e7d81059c3",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/package-panel-receipt-dispatch-registration-clone-precondition-core.mjs"
+  },
+  {
+   "slot": "S6-matrix",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S6-matrix/package-panel-receipt-dispatch-registration-split-precondition-core.mjs",
+   "bytes": 24550,
+   "sha256": "21e194a82ecf704b4a15af2f66031625eded42ea40f5de9283858631f1ded39a",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/package-panel-receipt-dispatch-registration-split-precondition-core.mjs"
+  },
+  {
+   "slot": "S6-matrix",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S6-matrix/package-panel-receipt-dispatch-registration-merge-precondition-core.mjs",
+   "bytes": 24106,
+   "sha256": "d6daf9a70d60a3d5784573bf475ce426eed6a51f18ecad387da7fdd92661d00c",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/package-panel-receipt-dispatch-registration-merge-precondition-core.mjs"
+  },
+  {
+   "slot": "S6-matrix",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S6-matrix/package-panel-receipt-dispatch-registration-transfer-precondition-core.mjs",
+   "bytes": 22896,
+   "sha256": "5783677a7748baf4eab96a3782a8c38303ccab067ba4011187b9c6918912dc24",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/package-panel-receipt-dispatch-registration-transfer-precondition-core.mjs"
+  },
+  {
+   "slot": "S6-matrix",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S6-matrix/package-panel-receipt-dispatch-registration-reminder-precondition-core.mjs",
+   "bytes": 22404,
+   "sha256": "7b812e71ea8e9f8f9c0ede4edcca96fc9881fc464b23788d3dc685a57b16aa16",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/package-panel-receipt-dispatch-registration-reminder-precondition-core.mjs"
+  },
+  {
+   "slot": "S6-matrix",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S6-matrix/package-panel-receipt-dispatch-registration-subscription-precondition-core.mjs",
+   "bytes": 23396,
+   "sha256": "8f10c46eaf633a8d5ed77c42cb3502d66d56aef9444a146c707a595c06c20aef",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/package-panel-receipt-dispatch-registration-subscription-precondition-core.mjs"
+  },
+  {
+   "slot": "S6-matrix",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S6-matrix/package-panel-receipt-dispatch-registration-notification-precondition-core.mjs",
+   "bytes": 20663,
+   "sha256": "93b6795ffa2666f9965428f155329736c6edc080ccd78ed8dd64136a6877e3b7",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/package-panel-receipt-dispatch-registration-notification-precondition-core.mjs"
+  },
+  {
+   "slot": "S3-collection",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S3-collection/sansuo-cat12-faostat-precapture-audit-core.mjs",
+   "bytes": 10882,
+   "sha256": "9acf76fdf744b513cc55202707244cfbf123b18e4669def5d855332223d5cbd3",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/sansuo-cat12-faostat-precapture-audit-core.mjs"
+  },
+  {
+   "slot": "S1-junshi",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S1-junshi/junshi-card-precondition-total-reconciliation-status-2026-12-23.json",
+   "bytes": 21370,
+   "sha256": "e487b098ff6fc77d96de6c87dc1d7ce030f4803caeb75f6412df805237987b69",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/junshi-card-precondition-total-reconciliation-status-2026-12-23.json"
+  },
+  {
+   "slot": "S1-junshi",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S1-junshi/junshi-dual-axis-construction-order-precondition-status-2026-12-23.json",
+   "bytes": 37652,
+   "sha256": "574e3ead0f399cbde8a47a90fe731b543df5b4a25e85cf4b0850810f93f527f4",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/junshi-dual-axis-construction-order-precondition-status-2026-12-23.json"
+  },
+  {
+   "slot": "S1-junshi",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S1-junshi/junshi-construction-readback-acceptance-precondition-status-2026-12-23.json",
+   "bytes": 9060,
+   "sha256": "3f034cadb2760869575c6d372f3b92a685bd250e8ddd39007692406424ef45e0",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/junshi-construction-readback-acceptance-precondition-status-2026-12-23.json"
+  },
+  {
+   "slot": "S1-junshi",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S1-junshi/junshi-flip-close-precondition-status-2026-12-23.json",
+   "bytes": 11495,
+   "sha256": "c2b5f158bf2544a28a9814de0c4421b40176eb819087d878e2d3218ba4bcd392",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/junshi-flip-close-precondition-status-2026-12-23.json"
+  },
+  {
+   "slot": "S1-junshi",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S1-junshi/mothership-cockpit-slice.html",
+   "bytes": 7522363,
+   "sha256": "c6d680adbc2f7e277353e72592f647cc3ac5138dc92ec29b25ff3a207b03da17",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/mothership-cockpit-slice.html"
+  },
+  {
+   "slot": "S2-semantic",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S2-semantic/receipt-dispatch-registration-watermark-precondition-status-2026-12-23.json",
+   "bytes": 116265,
+   "sha256": "507a2c22686ce951eb198acc843f90206776a7ccc42fce224abb1d55973572c8",
+   "local_source": "/home/hatch/workspace/nexus-prime/nexus-search/semantic-prototype/receipt-dispatch-registration-watermark-precondition-status-2026-12-23.json"
+  },
+  {
+   "slot": "S4-erp",
+   "path": "docs/liudi-evidence-2026-12-23-1800/S4-erp/mothership-cockpit-slice.html",
+   "bytes": 7522363,
+   "sha256": "c6d680adbc2f7e277353e72592f647cc3ac5138dc92ec29b25ff3a207b03da17",
+   "local_source": "/home/hatch/workspace/goals/mothership-cockpit-development/files/mothership-cockpit-slice.html"
+  },
+  {
+   "slot": "S6-matrix",
+   "path": "nexus-prime/comms-methods/PACKAGE_FOUR_TIERS.md",
+   "bytes": 2937,
+   "sha256": "4d61a7df3e1b0ed9a422d9f7d2642765b63aeb9eddfa852460efe06defccb547",
+   "local_source": "/home/hatch/workspace/nexus-prime/comms-methods/PACKAGE_FOUR_TIERS.md"
+  }
+ ],
+ "verify_rerun": {
+  "S1-junshi": {
+   "claim": "148/0",
+   "exit": 0,
+   "tail": [
+    "148 pass / 0 fail"
+   ]
+  },
+  "S2-semantic": {
+   "claim": "137/0",
+   "exit": 0,
+   "tail": [
+    "137 pass / 0 fail"
+   ]
+  },
+  "S3-collection": {
+   "claim": "152/0",
+   "exit": 0,
+   "tail": [
+    "152 pass / 0 fail"
+   ]
+  },
+  "S4-erp": {
+   "claim": "109/0",
+   "exit": 0,
+   "tail": [
+    "109 pass / 0 fail"
+   ]
+  },
+  "S5-backup": {
+   "claim": "161/0",
+   "exit": 0,
+   "tail": [
+    "{\"pass\":161,\"fail\":0}"
+   ]
+  },
+  "S6-matrix": {
+   "claim": "198/0",
+   "exit": 0,
+   "tail": [
+    "198 pass / 0 fail"
+   ]
+  }
+ },
+ "total_bytes": 838234,
+ "backfill": {
+  "for": "CMD20261223065",
+  "note": "补仓:此前24文件包缺依赖件仓内verify跑不起来,补392件+elsewhereOnly1件+fileReferences8件(S1 status4+本体html,S2 status1,S4本体html,S6四档正本),原24条目不动,仓内包目录直跑六线verify全过,真数未动验收0不自销账",
+  "added_files": 401,
+  "added_bytes": 22507893
+ }
+}

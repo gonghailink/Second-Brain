@@ -1,0 +1,407 @@
+{
+ "generated": "2026-12-22",
+ "count": 80,
+ "total_bytes": 152327,
+ "entries": [
+  {
+   "path": "production-connect-eighteenth/PRODUCTION-CONNECT-EIGHTEENTH.md",
+   "bytes": 2016,
+   "sha256": "2d23885159bef211b75cc95c0351da12345114942dde9bf68ffb49d3acdeb5cb"
+  },
+  {
+   "path": "production-connect-eighteenth/auth_production_adapter.py",
+   "bytes": 5222,
+   "sha256": "d946e9a24df696b6fc9893553df58dbce5948ccac6946912de09013ed567bc1a"
+  },
+  {
+   "path": "production-connect-eighteenth/live-result.json",
+   "bytes": 1109,
+   "sha256": "f9d5ce83a9d2b56d0192361e3f1bbe1fc8e75f7b591875d659e5e821370f9a81"
+  },
+  {
+   "path": "production-connect-eighteenth/test_adapter.py",
+   "bytes": 1114,
+   "sha256": "bc9a9fa143210a764c00c7d7f6ee77054eea8999dcb7b51771ada8fe8c07cf99"
+  },
+  {
+   "path": "production-connect-eighth/PRODUCTION-CONNECT-EIGHTH.md",
+   "bytes": 1467,
+   "sha256": "85eef6c32f913c8266a7f4f0544e1b7dba9b799ae8144203f75406551e15e9c1"
+  },
+  {
+   "path": "production-connect-eighth/chart_production_adapter.py",
+   "bytes": 3160,
+   "sha256": "d0e547a90691cf1f3e149402033bc4f4440760f2930b0379a40f14e6b7969775"
+  },
+  {
+   "path": "production-connect-eighth/live-result.json",
+   "bytes": 2134,
+   "sha256": "3677997f15315bad30dbb73238be5fa7b00351870162c734cfa9203bdc9a26a0"
+  },
+  {
+   "path": "production-connect-eighth/test_adapter.py",
+   "bytes": 1615,
+   "sha256": "6e31d0184419145ea1cc68cd04dd9a710cdedbed26e6ecba35ffff791ca9c39b"
+  },
+  {
+   "path": "production-connect-eleventh/PRODUCTION-CONNECT-ELEVENTH.md",
+   "bytes": 2209,
+   "sha256": "62d926025364b830e9e6496796f13b777b53320741e5c36baae282c49ec983e3"
+  },
+  {
+   "path": "production-connect-eleventh/live-result.json",
+   "bytes": 1808,
+   "sha256": "9a3cf24011f7cb34e4877313f899e02fc24d1851f7e1fee97ad2a92acb8218c5"
+  },
+  {
+   "path": "production-connect-eleventh/semantic_production_adapter.py",
+   "bytes": 3193,
+   "sha256": "130b2819817a7790ad684bc0818562b5a922c531cde1a52d05f4a42edb970580"
+  },
+  {
+   "path": "production-connect-eleventh/test_adapter.py",
+   "bytes": 929,
+   "sha256": "7ed9e563276ed22a4fdd51f37a740fbef229e04dc8084da4f75a88b954c50ccb"
+  },
+  {
+   "path": "production-connect-fifteenth/PRODUCTION-CONNECT-FIFTEENTH.md",
+   "bytes": 1353,
+   "sha256": "2a828bb781226b68e9b432737cac55472929af042dec91dfa0ac368b1d016c3e"
+  },
+  {
+   "path": "production-connect-fifteenth/developer_production_adapter.py",
+   "bytes": 2518,
+   "sha256": "0e16d12191558dffba4b08b8450d076c0eeae783abae4fab5f4378b5cf193f19"
+  },
+  {
+   "path": "production-connect-fifteenth/live-result.json",
+   "bytes": 731,
+   "sha256": "23c6d1258055f4c31d2afddf576252ca9df826eca193d38f8d8f8d5a4c4b9b02"
+  },
+  {
+   "path": "production-connect-fifteenth/test_adapter.py",
+   "bytes": 877,
+   "sha256": "35a9e1ae5e4a889f2f12742280fdabb06f39b314d4d3f6ed654ba501f115d25d"
+  },
+  {
+   "path": "production-connect-fifth/PRODUCTION-CONNECT-FIFTH.md",
+   "bytes": 1341,
+   "sha256": "e75a305775c3f0789d7cd5daa80f5980433cfb8be8852bfe6057829665af8b44"
+  },
+  {
+   "path": "production-connect-fifth/audit_production_adapter.py",
+   "bytes": 2495,
+   "sha256": "56a646159340d93d788e5b1a4b7372c1fbf99edae5761ff56d2295181a7061ea"
+  },
+  {
+   "path": "production-connect-fifth/live-result.json",
+   "bytes": 393,
+   "sha256": "0e59146b9602e14f541055b734f0c099965778432764a9f4c06aa01bf18f624d"
+  },
+  {
+   "path": "production-connect-fifth/test_adapter.py",
+   "bytes": 1287,
+   "sha256": "7320091de044e85844725bf180e79339115f44b5c2291fba699b341490451527"
+  },
+  {
+   "path": "production-connect-first/PRODUCTION-CONNECT-FIRST.md",
+   "bytes": 1539,
+   "sha256": "7fcb15505fe4d5c182c38c9531f6066955c366ed2873dcfb7f1f98b30bdba480"
+  },
+  {
+   "path": "production-connect-first/health_production_adapter.py",
+   "bytes": 2946,
+   "sha256": "96d9ba85da24036df5e25667792f4c44d07a418c84c3692437136613a1b3f69d"
+  },
+  {
+   "path": "production-connect-first/live-result.json",
+   "bytes": 676,
+   "sha256": "7924f2b06e5240c90d09a8613ea61c44501bd72cd7eadfb996522fdea1834f3a"
+  },
+  {
+   "path": "production-connect-first/test_adapter.py",
+   "bytes": 459,
+   "sha256": "56aa983d82b33e5e0516e6dca4ac4e8884150c54065c69f8bca12bd524d184d9"
+  },
+  {
+   "path": "production-connect-fourteenth/PRODUCTION-CONNECT-FOURTEENTH.md",
+   "bytes": 2037,
+   "sha256": "6e2731b042064771fbad589a1b300fb955503fe1d6c1c4b38f6340f0cb418cbe"
+  },
+  {
+   "path": "production-connect-fourteenth/admin_superset_production_adapter.py",
+   "bytes": 4085,
+   "sha256": "91877074e5f7fa6d5265853ca7280abbdbaba6090f76da10c6c6e15dbf2b79ca"
+  },
+  {
+   "path": "production-connect-fourteenth/live-result.json",
+   "bytes": 1384,
+   "sha256": "59ffa1046287905b5a91b5cfe6634a1a7f73fa893913226030ea414a7525c93d"
+  },
+  {
+   "path": "production-connect-fourteenth/test_adapter.py",
+   "bytes": 773,
+   "sha256": "c3f449ef8f3b2f015e57694d4651e1c195f9e16aaa24ee95f10e239333d9a3a9"
+  },
+  {
+   "path": "production-connect-fourth/PRODUCTION-CONNECT-FOURTH.md",
+   "bytes": 1331,
+   "sha256": "ca491008bcbc3faf0d28afa5bbb5de6da2bfeb2daefd573c0ffb49eb7b61a74a"
+  },
+  {
+   "path": "production-connect-fourth/data_sale_production_adapter.py",
+   "bytes": 1879,
+   "sha256": "c28762648d522db53f7f78311218ab7ab85debd18d92b8963af71f174f883b12"
+  },
+  {
+   "path": "production-connect-fourth/live-result.json",
+   "bytes": 688,
+   "sha256": "f6ca5f44c0d865d271f8ba8cfb8174292310a2bb451b19ba6ffde903478b8d94"
+  },
+  {
+   "path": "production-connect-fourth/test_adapter.py",
+   "bytes": 506,
+   "sha256": "5c8a7f5f5f11256e20a8b5d5ccc21e12e3d28a46c837e54f76636e4855239bb0"
+  },
+  {
+   "path": "production-connect-nineteenth/PRODUCTION-CONNECT-NINETEENTH.md",
+   "bytes": 1312,
+   "sha256": "573d9c39e6da1585023f23bb34ccc8933f0ec374ab4d5362891d0ebf803daf73"
+  },
+  {
+   "path": "production-connect-nineteenth/live-result.json",
+   "bytes": 735,
+   "sha256": "f0d1b55b87b889e132c91d65a17c1f2abb6067b210dc963161663e05ccf1c6a3"
+  },
+  {
+   "path": "production-connect-nineteenth/matrix_production_adapter.py",
+   "bytes": 2734,
+   "sha256": "5ec2d7dbc980992c2eca6051482c5672da3db6acc0748ddf12b6f7910ea8abfa"
+  },
+  {
+   "path": "production-connect-nineteenth/test_adapter.py",
+   "bytes": 689,
+   "sha256": "98fedee75342db3abdd9121b1727764a9b489f193e9d6bc456424da2c3009dcc"
+  },
+  {
+   "path": "production-connect-ninth/PRODUCTION-CONNECT-NINTH.md",
+   "bytes": 1698,
+   "sha256": "577948839a8c4fef219b347edd8d35c89ea9750771f398e0552492b66487aa0d"
+  },
+  {
+   "path": "production-connect-ninth/junshi_production_adapter.py",
+   "bytes": 2433,
+   "sha256": "f6fc081b6b85e2718110435ce242cd34cf5a43eb0dbda5259b5d7c591a9e8ab0"
+  },
+  {
+   "path": "production-connect-ninth/live-result.json",
+   "bytes": 2832,
+   "sha256": "7fdf1652f35652826a6c525a605a2b0d437a0f7fcb363a7cd80522c6e8818f95"
+  },
+  {
+   "path": "production-connect-ninth/test_adapter.py",
+   "bytes": 1301,
+   "sha256": "e290010247b4cdc7a551cc26b28e4f2be22c77cc4598bd274f1f185992e006ec"
+  },
+  {
+   "path": "production-connect-second/PRODUCTION-CONNECT-SECOND.md",
+   "bytes": 1523,
+   "sha256": "7d9b82e0ad4cb126b9163c7c093add73a1779d81ebabeae2e9d82042e86a10f0"
+  },
+  {
+   "path": "production-connect-second/collection_production_adapter.py",
+   "bytes": 2006,
+   "sha256": "2002ad5cf774e861e874ae985d4fdb2c5ce16a4e058a5da35439455e4c22b093"
+  },
+  {
+   "path": "production-connect-second/live-result.json",
+   "bytes": 518,
+   "sha256": "37a96e0b40cd51e2db6f34d33c0b2d5d9b5e4d661fc0826a65a98c352001f3dd"
+  },
+  {
+   "path": "production-connect-second/test_adapter.py",
+   "bytes": 502,
+   "sha256": "01b499e6e1138a121e111adb5ea02ff0378d0009e5fd53248f7fe55750e11e51"
+  },
+  {
+   "path": "production-connect-seventeenth/PRODUCTION-CONNECT-SEVENTEENTH.md",
+   "bytes": 1754,
+   "sha256": "1fe7b6af8578a930426cdf7244f52a1c94b817bb3c2fab2ff4e6ca6a07b40df8"
+  },
+  {
+   "path": "production-connect-seventeenth/erp_production_adapter.py",
+   "bytes": 3846,
+   "sha256": "c9a717aa48c9f049f7dececea8b9eecbbd5e6a1b2c5ee48dc4143ce12517103c"
+  },
+  {
+   "path": "production-connect-seventeenth/live-result.json",
+   "bytes": 455,
+   "sha256": "19cfe3df38ab135d4ef9812529f24d8b72e0f4eceaf51128431d677089b3dbc3"
+  },
+  {
+   "path": "production-connect-seventeenth/test_adapter.py",
+   "bytes": 727,
+   "sha256": "b43248e6865f3da1abe6b7e9f5dcff5b381e0bdcc9a999445b8dbcc494793a55"
+  },
+  {
+   "path": "production-connect-seventh/PRODUCTION-CONNECT-SEVENTH.md",
+   "bytes": 1906,
+   "sha256": "a43fa7acb21c77228503b316af4e0e994f2de12af0d65d2f4645373a7f5c0f01"
+  },
+  {
+   "path": "production-connect-seventh/brain_article_production_adapter.py",
+   "bytes": 3753,
+   "sha256": "8769b07b7a22f53632230821ce38c82461a2937bed3dd135dee915f120885875"
+  },
+  {
+   "path": "production-connect-seventh/live-result.json",
+   "bytes": 1021,
+   "sha256": "97c04e4f4e3050a3eb6bad48ef93903f37c195fabd842fc4def64094a87feb73"
+  },
+  {
+   "path": "production-connect-seventh/test_adapter.py",
+   "bytes": 1060,
+   "sha256": "6074763430412748bae6bba97fd147f7a8fd48684feffee151bf73a830cac241"
+  },
+  {
+   "path": "production-connect-sixteenth/PRODUCTION-CONNECT-SIXTEENTH.md",
+   "bytes": 1679,
+   "sha256": "b4a5a8722776096da030d41b9abb84160a07a7edaa12a03def98d5962f20e885"
+  },
+  {
+   "path": "production-connect-sixteenth/live-result.json",
+   "bytes": 1787,
+   "sha256": "69c7083813033774ae3c28805c0dc740ca320225fac92fede77eee3df059e4bf"
+  },
+  {
+   "path": "production-connect-sixteenth/membership_production_adapter.py",
+   "bytes": 4463,
+   "sha256": "34553a8de659fbab4f288688c42e75daba711ffe35843b84dd8e510c1cdf946a"
+  },
+  {
+   "path": "production-connect-sixteenth/test_adapter.py",
+   "bytes": 722,
+   "sha256": "09b68ec6cd86c4d74cd281ecc5df57cb922f1624f9a6bac45b3b47a83f3382b7"
+  },
+  {
+   "path": "production-connect-sixth/PRODUCTION-CONNECT-SIXTH.md",
+   "bytes": 1775,
+   "sha256": "f156b5957afaa25a838b850c542264a2a3520d9cd515022a16e0cf41f040fefe"
+  },
+  {
+   "path": "production-connect-sixth/collab_production_adapter.py",
+   "bytes": 3925,
+   "sha256": "5b9947a8bc9c599b7d92b4744f213805078fd4922cf9c19205a70aa881607bd7"
+  },
+  {
+   "path": "production-connect-sixth/live-result.json",
+   "bytes": 817,
+   "sha256": "eb5fac3696b9c29291dfd942dace274b44f2f4537cd99bc204c3b74f1a663284"
+  },
+  {
+   "path": "production-connect-sixth/test_adapter.py",
+   "bytes": 1287,
+   "sha256": "77de965f6653f255152d0bbb974267b9bf6593f2e747824af07c81f8d03e117d"
+  },
+  {
+   "path": "production-connect-tenth/PRODUCTION-CONNECT-TENTH.md",
+   "bytes": 2100,
+   "sha256": "fb2927b817d1f84cd59b24fc20954cf04e93bb74135bb9e3151f3e088e6dd4de"
+  },
+  {
+   "path": "production-connect-tenth/live-result.json",
+   "bytes": 2110,
+   "sha256": "5a4e44a0a4bfd53dd70f87c52228612a9841bde647e031e1dd972a99208efd18"
+  },
+  {
+   "path": "production-connect-tenth/sovereignty_production_adapter.py",
+   "bytes": 4652,
+   "sha256": "5c7ca499cb62512acd42dce700c235d7645d54e2dc0bf5014b71862f1ce9870b"
+  },
+  {
+   "path": "production-connect-tenth/test_adapter.py",
+   "bytes": 1558,
+   "sha256": "ad1417ff5c625b6cb4852f5cbbdaca1b7c04a2bd134eaea413c9191166fb886f"
+  },
+  {
+   "path": "production-connect-third/PRODUCTION-CONNECT-THIRD.md",
+   "bytes": 2051,
+   "sha256": "9db912bde4b053a1e67578185f62d0c0077b76703b8b49d643a3c420cb46152f"
+  },
+  {
+   "path": "production-connect-third/backup_production_adapter.py",
+   "bytes": 3399,
+   "sha256": "69b4a506ceba120a76f00fa60440fd44c80accad4e0a6742e03cd585301779e4"
+  },
+  {
+   "path": "production-connect-third/live-result.json",
+   "bytes": 3257,
+   "sha256": "1028bca4a90a259b37d940c19dfb13f1d27cc7d00e65bd7735559f47cddc4f52"
+  },
+  {
+   "path": "production-connect-third/test_adapter.py",
+   "bytes": 1223,
+   "sha256": "812e2e66f06d97826c4a219b4e2de37a47be5ab4ee583316526843d1c46e98bd"
+  },
+  {
+   "path": "production-connect-thirteenth/PRODUCTION-CONNECT-THIRTEENTH.md",
+   "bytes": 2537,
+   "sha256": "c8aa295e73859b6cafb9ab1e3332df49a207f0bb3ef482fdd8a8f6a41f2a034a"
+  },
+  {
+   "path": "production-connect-thirteenth/guanshi_production_adapter.py",
+   "bytes": 3648,
+   "sha256": "40143d110033c1f45f4b410500e3936e8441e137f0010133ed778ad492682418"
+  },
+  {
+   "path": "production-connect-thirteenth/live-result.json",
+   "bytes": 2107,
+   "sha256": "02a4ce48f7a81fea17ff9b2ba1f08def72b6fb6d149e154790ccabd2bbe2825e"
+  },
+  {
+   "path": "production-connect-thirteenth/test_adapter.py",
+   "bytes": 1128,
+   "sha256": "8327f515b881bc0459083489958caf8346325265f842ac25c29f6ae3111513a6"
+  },
+  {
+   "path": "production-connect-twelfth/PRODUCTION-CONNECT-TWELFTH.md",
+   "bytes": 1874,
+   "sha256": "455dd33771cc358daab49413672b37d007441ad1ad970483b070644995c0bc9d"
+  },
+  {
+   "path": "production-connect-twelfth/live-result.json",
+   "bytes": 635,
+   "sha256": "6013a71e4f72516c760a297e0eb16e04e5c7f3006336b096e87390e4e821a584"
+  },
+  {
+   "path": "production-connect-twelfth/notification_production_adapter.py",
+   "bytes": 3864,
+   "sha256": "a062ea39af51d577958e9f11ba96eafa2a581b300e714178e6f6dbea2dde67cd"
+  },
+  {
+   "path": "production-connect-twelfth/test_adapter.py",
+   "bytes": 1419,
+   "sha256": "28a402b84d60917b3bbf1ff4696a08fe839791bc84eb663da657bcf910a04196"
+  },
+  {
+   "path": "production-connect-twentieth/PRODUCTION-CONNECT-TWENTIETH.md",
+   "bytes": 1767,
+   "sha256": "ad4c025e10a0c3339cab0d5d3ac18b8b81bfd7d27b3057f4b3b6791c1dfd9699"
+  },
+  {
+   "path": "production-connect-twentieth/call_production_adapter.py",
+   "bytes": 4078,
+   "sha256": "03250d545520f79fbfe192f24b8a92d1d1753b7f2886fe9426ba8b1ffe8de7c3"
+  },
+  {
+   "path": "production-connect-twentieth/live-result.json",
+   "bytes": 3072,
+   "sha256": "30d7242d68958be3a8c8ad7674c95a9680bf4b9db1733cda5026234ea13c9840"
+  },
+  {
+   "path": "production-connect-twentieth/test_adapter.py",
+   "bytes": 1314,
+   "sha256": "294967dedaf68dafd4139784f4eff854f07c769049b6983628f4b2f7a4df0675"
+  }
+ ]
+}

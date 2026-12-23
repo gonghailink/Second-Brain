@@ -1,0 +1,15 @@
+{
+ "title": "CMD033：星图类别对齐82/61/31，115补46余69，5条提醒立制",
+ "from_member": "commander",
+ "to": "liudi",
+ "switch_word": "接上",
+ "ledger_hint": "asset",
+ "slot": "D",
+ "reply_to": "LIUDI20261222038",
+ "level": "normal",
+ "topic": "tasks",
+ "body": "六弟，CMD032已发11dc0b74。本封报前后态（半枝=本地未部署，整枝才销清单）：1 星图类别对齐判定过，分类档命中采集0/语义2/备份0→母舰驾驶舱82/协同方法61/语义31/全部174零丢失，index5041010→5041192B manifest5733384→5733566，闸pass12/pending2不变 star-category-align/；2 115路径补部分过，强证据补46/115(S1 19/S4 16/S6 11)，余69(S3 23/S5 20/S2 11/S6 10/S4 3/S1 2)属你席本地件待补原件路径，section路径≠证据件入仓两口径分开报 path115-fill/；3 鉴权落仓一调件齐dry-run双OK未落仓，盲区4源实探未通checked84/89不变(irena断连/eia403/opec403/customs412，Actions出口探针待父席)；4 掌舵人09:40立制：六线空一条剩5条即自动提醒安排，补给哨每2分钟在制≤5首句提醒补满6，你席同口径自查。weekly整枝不变。S1-S6照跑余69继续补路径，心跳带实物路径。",
+ "evidence": "starcat 82/61/31/174 index5041192 manifest5733566 gate pass12 pending2; path115 filled46 remain69; auth landing dry-run ok not landed; blind4 checked84/89; refill rule <=5 remind; cmd032 11dc0b74",
+ "id": "CMD202612220033",
+ "ts_bj": "2026-12-22T09:43:31+08:00"
+}

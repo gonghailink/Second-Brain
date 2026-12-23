@@ -1,0 +1,121 @@
+# 证据入仓增量九十七
+
+- 范围：batch238–248 官方数据线+对齐线（world-bank-ids/ids2/ids3、official-data-map、official-wave1/1b、source-alignment、semantic-align、official-wave2/2b/2c），不含同批 pricing 线
+- 文件：77 件 / 2,702,598B
+- 货架分片：29 件 / 2,379,703B
+- 凭证扫描：0 命中（文本+gz 解压，ghp/github_pat/sk-/AKIA/私钥/api-key 类模式）
+- sha256：源↔副本逐件对平（见 manifest.json）
+
+- 注：仓 .gitattributes `* text=auto eol=lf`，official-data-map.csv 仓内 blob LF 归一 14,977B（源 15,042B，差 65 处 CRLF），其余文件 blob 与源逐字一致
+
+## 货架分片清单
+
+- `batch239/world-bank-ids2/shelf/history-wld.jsonl.gz` 588,392B sha256 `c3817785bf55e6cf…`
+- `batch239/world-bank-ids2/shelf/manifest.json` 1,143B sha256 `0b6f4c53beaef4b5…`
+- `batch239/world-bank-ids2/shelf/matrix-2024.jsonl.gz` 206,950B sha256 `38c2e472f7c53eed…`
+- `batch240/world-bank-ids3/shelf/bis-tc-credit.jsonl.gz` 26,611B sha256 `ec4a64020697a986…`
+- `batch240/world-bank-ids3/shelf/imf-weo-govdebt.jsonl.gz` 5,151B sha256 `16502876f06638dc…`
+- `batch240/world-bank-ids3/shelf/manifest.json` 1,669B sha256 `31a407b5235a885a…`
+- `batch242/official-wave1/shelf/comtrade-total-2022-2024.jsonl.gz` 4,108B sha256 `b02d4a40ae73dada…`
+- `batch242/official-wave1/shelf/manifest.json` 4,275B sha256 `887b59ceba4f3ef0…`
+- `batch242/official-wave1/shelf/portwatch-chokepoints-30d.jsonl.gz` 38,526B sha256 `b62f72bb33181e9b…`
+- `batch242/official-wave1/shelf/portwatch-ports-top20-30d.jsonl.gz` 43,838B sha256 `909f4299d21f49d1…`
+- `batch243/official-wave1b/shelf/fao-ffpi.jsonl.gz` 2,064B sha256 `0a131c47862659ef…`
+- `batch243/official-wave1b/shelf/manifest.json` 1,243B sha256 `27e92702395dc5eb…`
+- `batch243/official-wave1b/shelf/ofac-sdn.jsonl.gz` 342,493B sha256 `6c949af04feb3471…`
+- `batch243/official-wave1b/shelf/usda-psd-grains-2020plus.jsonl.gz` 122,033B sha256 `c38c7a0662cba268…`
+- `batch246/official-wave2/shelf/manifest.json` 1,641B sha256 `a120cdf0e8afd43a…`
+- `batch246/official-wave2/shelf/oecd-cli-2023plus.jsonl.gz` 9,217B sha256 `df55c92a354db3f3…`
+- `batch246/official-wave2/shelf/unhcr-population.jsonl.gz` 19,381B sha256 `5efe70b4d5fdc5c6…`
+- `batch246/official-wave2/shelf/usgs-quake-m45-90d.jsonl.gz` 81,241B sha256 `e19c7f46a33719dd…`
+- `batch246/official-wave2/shelf/who-gho-2015plus.jsonl.gz` 87,146B sha256 `230675172d4acd06…`
+- `batch247/official-wave2b/shelf/eurostat-hicp-unemp.jsonl.gz` 3,684B sha256 `af02808eccdf5147…`
+- `batch247/official-wave2b/shelf/manifest.json` 1,592B sha256 `48d1a01113dd3129…`
+- `batch247/official-wave2b/shelf/noaa-climate.jsonl.gz` 8,996B sha256 `fb88bdc2017cf4d8…`
+- `batch247/official-wave2b/shelf/un-sc-sanctions.jsonl.gz` 23,521B sha256 `314cc0dbe7495b2e…`
+- `batch247/official-wave2b/shelf/un-wpp2024-population.jsonl.gz` 610,513B sha256 `b84aa985ecc955e5…`
+- `batch248/official-wave2c/shelf/bis-debt-sec.jsonl.gz` 64,856B sha256 `0e270337007be7f4…`
+- `batch248/official-wave2c/shelf/bis-dsr.jsonl.gz` 18,843B sha256 `3daa1c332fc1dc81…`
+- `batch248/official-wave2c/shelf/ilo-employment.jsonl.gz` 47,306B sha256 `089ce2812688afbc…`
+- `batch248/official-wave2c/shelf/manifest.json` 3,676B sha256 `81e54a3b9c8ae317…`
+- `batch248/official-wave2c/shelf/sec-edgar-sample.jsonl.gz` 9,594B sha256 `d95e3c3e6155c8e5…`
+
+## 全量清单
+
+- `batch238/world-bank-ids/README.md` 4,251B
+- `batch238/world-bank-ids/sample-live-2024-china.json` 9,876B
+- `batch238/world-bank-ids/test_world_bank_ids.py` 2,592B
+- `batch238/world-bank-ids/world_bank_ids.py` 4,527B
+- `batch239/world-bank-ids2/README.md` 4,874B
+- `batch239/world-bank-ids2/catalogue-card.md` 2,735B
+- `batch239/world-bank-ids2/ids2_collector.py` 6,013B
+- `batch239/world-bank-ids2/ids2_query.py` 1,368B
+- `batch239/world-bank-ids2/test_ids2.py` 3,135B
+- `batch239/world-bank-ids2/shelf/history-wld.jsonl.gz` 588,392B
+- `batch239/world-bank-ids2/shelf/manifest.json` 1,143B
+- `batch239/world-bank-ids2/shelf/matrix-2024.jsonl.gz` 206,950B
+- `batch240/world-bank-ids3/README.md` 3,722B
+- `batch240/world-bank-ids3/debt_collectors.py` 7,176B
+- `batch240/world-bank-ids3/guanshi_debt_qa.py` 3,961B
+- `batch240/world-bank-ids3/sample-qa.md` 3,264B
+- `batch240/world-bank-ids3/test_debt3.py` 3,315B
+- `batch240/world-bank-ids3/shelf/bis-tc-credit.jsonl.gz` 26,611B
+- `batch240/world-bank-ids3/shelf/imf-weo-govdebt.jsonl.gz` 5,151B
+- `batch240/world-bank-ids3/shelf/manifest.json` 1,669B
+- `batch241/official-data-map/README.md` 9,164B
+- `batch241/official-data-map/build_map.py` 17,828B
+- `batch241/official-data-map/official-data-map.csv` 15,042B
+- `batch241/official-data-map/official-data-map.json` 32,798B
+- `batch241/official-data-map/validate_map.py` 1,694B
+- `batch242/official-wave1/README.md` 4,805B
+- `batch242/official-wave1/test_wave1.py` 2,859B
+- `batch242/official-wave1/wave1_collector.py` 8,727B
+- `batch242/official-wave1/wave1_query.py` 1,965B
+- `batch242/official-wave1/shelf/comtrade-total-2022-2024.jsonl.gz` 4,108B
+- `batch242/official-wave1/shelf/manifest.json` 4,275B
+- `batch242/official-wave1/shelf/portwatch-chokepoints-30d.jsonl.gz` 38,526B
+- `batch242/official-wave1/shelf/portwatch-ports-top20-30d.jsonl.gz` 43,838B
+- `batch243/official-wave1b/README.md` 3,842B
+- `batch243/official-wave1b/test_wave1b.py` 1,826B
+- `batch243/official-wave1b/wave1b_collector.py` 5,520B
+- `batch243/official-wave1b/wave1b_query.py` 1,447B
+- `batch243/official-wave1b/shelf/fao-ffpi.jsonl.gz` 2,064B
+- `batch243/official-wave1b/shelf/manifest.json` 1,243B
+- `batch243/official-wave1b/shelf/ofac-sdn.jsonl.gz` 342,493B
+- `batch243/official-wave1b/shelf/usda-psd-grains-2020plus.jsonl.gz` 122,033B
+- `batch244/source-alignment/README.md` 3,954B
+- `batch244/source-alignment/source-registry.json` 63,957B
+- `batch244/source-alignment/source_router.py` 1,848B
+- `batch244/source-alignment/test_source_router.py` 884B
+- `batch245/semantic-align/README.md` 3,358B
+- `batch245/semantic-align/sample-cards.json` 15,909B
+- `batch245/semantic-align/semantic-registry-links.json` 7,664B
+- `batch245/semantic-align/semantic_align.py` 7,792B
+- `batch245/semantic-align/test_semantic_align.py` 1,500B
+- `batch246/official-wave2/README.md` 2,483B
+- `batch246/official-wave2/test_wave2.py` 2,109B
+- `batch246/official-wave2/wave2_collector.py` 8,137B
+- `batch246/official-wave2/wave2_query.py` 2,144B
+- `batch246/official-wave2/shelf/manifest.json` 1,641B
+- `batch246/official-wave2/shelf/oecd-cli-2023plus.jsonl.gz` 9,217B
+- `batch246/official-wave2/shelf/unhcr-population.jsonl.gz` 19,381B
+- `batch246/official-wave2/shelf/usgs-quake-m45-90d.jsonl.gz` 81,241B
+- `batch246/official-wave2/shelf/who-gho-2015plus.jsonl.gz` 87,146B
+- `batch247/official-wave2b/README.md` 2,936B
+- `batch247/official-wave2b/test_wave2b.py` 2,630B
+- `batch247/official-wave2b/wave2b_collector.py` 9,259B
+- `batch247/official-wave2b/wave2b_query.py` 2,120B
+- `batch247/official-wave2b/shelf/eurostat-hicp-unemp.jsonl.gz` 3,684B
+- `batch247/official-wave2b/shelf/manifest.json` 1,592B
+- `batch247/official-wave2b/shelf/noaa-climate.jsonl.gz` 8,996B
+- `batch247/official-wave2b/shelf/un-sc-sanctions.jsonl.gz` 23,521B
+- `batch247/official-wave2b/shelf/un-wpp2024-population.jsonl.gz` 610,513B
+- `batch248/official-wave2c/README.md` 2,816B
+- `batch248/official-wave2c/test_wave2c.py` 2,237B
+- `batch248/official-wave2c/wave2c_collector.py` 8,839B
+- `batch248/official-wave2c/wave2c_query.py` 1,993B
+- `batch248/official-wave2c/shelf/bis-debt-sec.jsonl.gz` 64,856B
+- `batch248/official-wave2c/shelf/bis-dsr.jsonl.gz` 18,843B
+- `batch248/official-wave2c/shelf/ilo-employment.jsonl.gz` 47,306B
+- `batch248/official-wave2c/shelf/manifest.json` 3,676B
+- `batch248/official-wave2c/shelf/sec-edgar-sample.jsonl.gz` 9,594B

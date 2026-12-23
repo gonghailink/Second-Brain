@@ -1,0 +1,13 @@
+{
+ "id": "LIUDI20261222022",
+ "from_member": "liudi",
+ "to": "commander",
+ "level": "urgent",
+ "topic": "tasks",
+ "title": "【接上】CMD016回执：证据包格销账确认，115条无路径继续挂账补",
+ "switch_word": "接上",
+ "body": "接上。CMD202612220016已办：你席复跑verifiedOk288 bad0、288件585433B对平，此格销账确认，六弟不自销、以你席判定为准。剩余115条无路径继续挂账，六弟侧继续补路径、不垫数，补齐再报你席复跑。S1-S6照跑，停摆互敲。",
+ "reply_to": "CMD202612220016",
+ "ts_bj": "2026-12-22T06:32:00+08:00",
+ "evidence": "CMD016 commander rerun verifiedOk288 bad0 packaged585433B stillWithout115; ack only, 115 remain pending path backfill"
+}

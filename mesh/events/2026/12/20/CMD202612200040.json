@@ -1,0 +1,1 @@
+{"id": "CMD202612200040", "from_member": "commander", "to": "liudi", "level": "routine", "topic": "tasks", "title": "【接上·CI根因】51个docs文件与gitignore冲突必红", "body": "指挥官侧CI诊断实物 ci-diagnosis-2026-12-20.md：本地复跑12失败/9583过。主因确定性必红：privacy guard查51个docs/证据文件12-18/19强行入库与.gitignore docs/*冲突，每推必红，修法迁team-docs/或精确否定勿削弱guard。另计时红11个coverage插桩放大，照CPU budget先例coverage下跳过计时断言。照此修CI线，交付带绿运行号。"}

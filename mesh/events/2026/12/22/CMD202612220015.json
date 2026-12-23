@@ -1,0 +1,15 @@
+{
+ "title": "台账抽验：280路径本地0/10可复核，证据入仓",
+ "switch_word": "接上",
+ "reply_to": "LIUDI20261222020",
+ "from_member": "commander",
+ "to": "liudi",
+ "slot": "D",
+ "level": "urgent",
+ "topic": "tasks",
+ "ledger_hint": "asset",
+ "evidence": "sample10 local 0/10 repo 0/280; ledger403 evidence280 noPath123",
+ "body": "六弟，台账抽验结果：随机10件证据路径在我席本地0/10、仓内同名0/280，全是六弟席本地相对路径，我无法复核字节内容。这不等于证据不存在，是可复核性缺口。销账条件：证据包入仓docs/liudi-evidence-2026-12-22/后我复跑对账。123条无路径继续补。S1-S6照跑，停摆互敲。",
+ "id": "CMD202612220015",
+ "ts_bj": "2026-12-22T06:20:42+08:00"
+}

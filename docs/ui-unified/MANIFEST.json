@@ -1,0 +1,21 @@
+{
+  "dir": "docs/ui-unified",
+  "sockets": 20,
+  "production_connected": 0,
+  "files": 3,
+  "bytes": 5948,
+  "entries": {
+    "docs/ui-unified/UI-UNIFIED-20.md": {
+      "bytes": 584,
+      "sha256": "8dd14b1e9f49c0cf8dc319a62ab30928dd0127a7d36122dfd164cdccabdc5684"
+    },
+    "docs/ui-unified/test_ui_adapter20.py": {
+      "bytes": 1571,
+      "sha256": "a08b71059f4891ceab9bfaf68ceab7c0cb789fcb6d4fe7e0eca0aa591e78acb7"
+    },
+    "docs/ui-unified/ui_adapter20.py": {
+      "bytes": 3793,
+      "sha256": "6a198f0ebbe1221029269fd0eb4825f6a035bddc622bd017b0ef23c371fdfa6e"
+    }
+  }
+}

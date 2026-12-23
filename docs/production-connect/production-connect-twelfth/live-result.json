@@ -1,0 +1,29 @@
+{
+  "ledger_files": 218,
+  "letters_parsed": 218,
+  "parse_errors": [],
+  "levels": {
+    "deviation": 30,
+    "milestone": 150,
+    "routine": 38
+  },
+  "outcomes": {
+    "evidence_required": 6,
+    "notified": 174,
+    "silent_level_no_notify": 38
+  },
+  "inbox_unread": {
+    "commander": 63,
+    "liudi": 112
+  },
+  "pending_external": 1,
+  "denied": {
+    "duplicate": null,
+    "external_email": "external_reserved_pending_approval",
+    "mute_blocker": "critical_cannot_mute",
+    "member_other": "member_self_only",
+    "no_evidence": "evidence_required",
+    "heartbeat": "silent_level_no_notify"
+  },
+  "audit_entries": 224
+}

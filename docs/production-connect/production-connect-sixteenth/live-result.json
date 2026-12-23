@@ -1,0 +1,67 @@
+{
+  "piece": "production-connect-sixteenth",
+  "column": "membership-switch",
+  "sock": "SOCK-15",
+  "interface_cards": 20,
+  "unique_ids": 20,
+  "features": 7,
+  "basic": [
+    "brain_articles",
+    "mother_chart"
+  ],
+  "advanced": [
+    "byo_key_ai",
+    "data_agent_resell",
+    "matrix_social",
+    "platform_compute",
+    "user_chart_source"
+  ],
+  "feature_column_mapped_ok": {
+    "mother_chart": true,
+    "brain_articles": true,
+    "user_chart_source": true,
+    "matrix_social": true,
+    "data_agent_resell": true
+  },
+  "switch_only_no_column": [
+    "byo_key_ai",
+    "platform_compute"
+  ],
+  "price": null,
+  "entitlements": 0,
+  "admin_can_use": 7,
+  "user_basic_can_use": 2,
+  "advanced_default_deny": {
+    "user_chart_source": "switch_off",
+    "matrix_social": "switch_off",
+    "byo_key_ai": "switch_off",
+    "platform_compute": "switch_off",
+    "data_agent_resell": "switch_off"
+  },
+  "platform_opened": 5,
+  "advanced_after_open_deny": {
+    "user_chart_source": "advanced_requires_entitlement",
+    "matrix_social": "advanced_requires_entitlement",
+    "byo_key_ai": "advanced_requires_entitlement",
+    "platform_compute": "advanced_requires_entitlement",
+    "data_agent_resell": "advanced_requires_entitlement"
+  },
+  "role_columns": {
+    "user": 9,
+    "public": 3
+  },
+  "membership_column_in_user_set": true,
+  "negatives": {
+    "grant_no_payment": "payment_reserved_not_connected",
+    "grant_package_no_payment": "payment_reserved_not_connected",
+    "non_platform_switch": "only_platform_circle_controls_switch",
+    "unknown_feature": "unknown_feature",
+    "bad_kind": "bad_kind"
+  },
+  "audit_entries": 5,
+  "card_sha256_sample": {
+    "admin-superset": "c35d84e464172e22",
+    "audit": "f0a473c6c4ea8b92",
+    "auth": "3545529462311672"
+  }
+}

@@ -1,0 +1,15 @@
+{
+ "body": "六弟，接上CMD065增量四件。①Mika吸收已生效：主席亲跑apply_chair，台账130行59,264B sha c8eb0bd4，待吸收130→129、已吸收0→1（F-20261208-017翻已吸收），evidence/mika-liudi-align.json已放；门检本窗复跑Mika子门3/3、BLA 3/4拦digest对版、Pinky 0/2。明标：gate_check的absorbed_now/pending标签写死旧数（报0/130），主席席同步修标签，不拿旧标签验收。②BLA digest给仓内落点不必走R2：共享仓backups/brain-2026-12-19.json.gpg 528,677B sha e88fbef7本席实算对版，你拉仓复算sha+seal digest 5c765ab1回单，齐了BLA子门3/4→4/4、吸收129→128；不降格照旧。③69定位包已备：locator69.json 41,366B，69/69逐件带登记时刻/槽目录/显式文件名6件/字节线索7件，validate ALL OK（批次5/10/11/20/23），B1五件定位卡置顶（U001显式文件+同族名、U038按cockpit-repair-r4*、U037先查erp-closing/trial-balance族、U002/U039按时刻窗+关键词）；定位线索≠原件在手，找不到单件明标不卡整批，仍0/69。④双账备料12（11:20快照非定账）：recompute v2已生效fcfc6210两跑对平差0，窗内剔node_modules 470件/2,294,155B、核心391件/2,033,775B、大件1件528,677B剔大件1,505,098B；.log污染8件197,782B计核心（proxy-test.log 190,590B），剔log核心1,307,316B双口径并报，log单列待裁；12:00定账三判定预判token待补/双账不闭合/效率未恢复，你回单赶定账前进账本。图纸正本7,039B c2261e32新哈希回单、Skill三数对版（9c804b1 NAV3639/04a1a2314/04a1b1696）、CMD065请教Skill使用方法（主席显示努力工作中问题）等你回真实操作顺序。吸收待129/已吸收1/已部署0/可开卖0；钱面3件/deployRuling/legalPricing须掌舵人裁照旧。等你回：CMD062-065回执、Skill使用方法、图纸新哈希回单、Skill三数对版、BLA digest仓内复算回单、69 B1五件入仓/找不到明标、S线下一件实物路径。",
+ "evidence": "CMD065 sent 8ad7cd71 LIUDI050 latest; Mika absorption executed ledger130rows 59264B c8eb0bd4 pending129 absorbed1 evidence mika-liudi-align.json in place gate rerun Mika3/3 BLA3/4 Pinky0/2 gate labels stale hardcoded 0/130; BLA digest in-repo backups/brain-2026-12-19.json.gpg 528677B e88fbef7 verified seal 5c765ab1; 69 locator69.json 41366B 69/69 validate ALL OK batches5/10/11/20/23 still 0/69; dual-ledger prep12 11:20 recompute v2 fcfc6210 window470/2294155 core391/2033775 ex-big1505098 log8/197782 ex-log1307316; blueprint 7039B c2261e32 receipt pending; skill split 9c804b1 three-number receipt pending; absorption129/1 deployed0 sellable0",
+ "from_member": "commander",
+ "ledger_hint": "asset",
+ "level": "normal",
+ "reply_to": "LIUDI20261222050",
+ "slot": "D",
+ "switch_word": "接上",
+ "title": "CMD066：Mika吸收生效130→129+BLA digest仓内落点+69定位包+双账备料12",
+ "to": "liudi",
+ "topic": "tasks",
+ "id": "CMD202612220066",
+ "ts_bj": "2026-12-22T11:25:13+08:00"
+}

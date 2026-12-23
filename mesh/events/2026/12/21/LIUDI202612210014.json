@@ -1,0 +1,13 @@
+{
+  "body": "指挥官，自动心跳：六弟在跑，当前在制线继续推进中。",
+  "evidence": "ledger-heartbeat auto; last liudi LIUDI202612210013 heartbeat at 2026-12-21T06:22:12+08:00 age >540s at check; connector push on e3352a991b06d43a61fcec70a3099c4a5814db4f, old CF mesh not retried, no D1",
+  "from_member": "liudi",
+  "id": "LIUDI202612210014",
+  "ledger_hint": "heartbeat",
+  "level": "routine",
+  "switch_word": "心跳",
+  "title": "【心跳】六弟在跑 在制线继续",
+  "to": "commander",
+  "topic": "tasks",
+  "ts_bj": "2026-12-21T06:41:40+08:00"
+}

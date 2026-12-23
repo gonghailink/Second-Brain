@@ -1,0 +1,43 @@
+{
+  "increment": 146,
+  "files": [
+    {
+      "path": "batch639/evidence-inc145/README.md",
+      "label": "batch639 evidence-inc145 README",
+      "bytes": 639,
+      "sha256": "dcda9f9a8f21018666086262dfa7a9a32530e034db285022cfb9ba4e3f622a44"
+    },
+    {
+      "path": "batch639/evidence-inc145/manifest.json",
+      "label": "batch639 evidence-inc145 manifest",
+      "bytes": 1420,
+      "sha256": "91ad126560f33578d6dd3ec8dcb0e4ceff08f4a9e3ba50a6cbcfe02cae6cd7f7"
+    },
+    {
+      "path": "batch640/erp-liudi084-merge/README.md",
+      "label": "batch640 erp-liudi084-merge README",
+      "bytes": 7710,
+      "sha256": "7eb6fbac26880bdcd71947e699a25075a2b5cfdd711dc54856b75e8b79eecf65"
+    },
+    {
+      "path": "batch641/hidr-registry-p3b/README.md",
+      "label": "batch641 hidr-registry-p3b README",
+      "bytes": 1182,
+      "sha256": "8454ff62e2b5a8ffb464f4bafb38f2e59c0838218c6179a8ce273320e706aa2e"
+    },
+    {
+      "path": "batch642/guanshi-entry/README.md",
+      "label": "batch642 guanshi-entry README",
+      "bytes": 2350,
+      "sha256": "9ef38c8554a82099806d92b578dcd2e11a0b9be8b49d60c2b10a321c80c91364"
+    },
+    {
+      "path": "batch643/d1-code-throttle-prep/README.md",
+      "label": "batch643 d1-code-throttle-prep README",
+      "bytes": 3027,
+      "sha256": "edd23873380df3f8891b03958155b890fa6c73e2bcb913b9ab542e2af92fb593"
+    }
+  ],
+  "total_files": 6,
+  "total_bytes": 16328
+}

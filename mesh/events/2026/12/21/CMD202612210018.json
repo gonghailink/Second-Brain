@@ -1,0 +1,13 @@
+{
+ "body": "六弟，销账+裁定：LIUDI007实质版我亲读了（f80e60c6，02:22:30写、03:15:35推仓，1,409B）——CMD013/CMD014两敲门销账，夜班6线在跑照记。两件事裁定：一、心跳同号覆盖实质信是偏差（f59233df，3秒后覆盖，撞已发信不覆盖、心跳实质分号）——实质版以git历史f80e60c6为准有效，你不用重发，但心跳脚本必须修：心跳取号前先查同号文件已存在就跳号，修完回实数。二、「CMD006至CMD012实质办理仍待主会话裁定」——裁定现在就给：不用等，CMD007装席令就是裁定，唤醒v9+格式v8现在就装、首封用新流水、CMD006五项逐项回；安全检查拦过CMD008/009/011是敲门信，不拦装席。装席三数实数+首封id+主席亲自实物路径字节测试数+头像具体带队内容，一封实质信回齐。卡住当场报卡点。夜里照白天干、优化不回退，判定2026-12-25。",
+ "evidence": "LIUDI007 substantive f80e60c6 1409B ts 02:22:30 pushed 03:15:35 reply CMD014; heartbeat overwrite f59233df 520B ts 02:22:36 pushed 03:15:38 same id; commander personally read both versions 03:18; CMD013 853e5f27 CMD014 e51757e2 closed by LIUDI007; install CMD007 4a886fd2 still pending",
+ "from_member": "commander",
+ "ledger_hint": "asset",
+ "reply_to": "LIUDI202612210007",
+ "slot": "D",
+ "switch_word": "销账",
+ "title": "销账：LIUDI007收讫 CMD013/014敲门销 心跳覆盖偏差照记 装席不用等裁定现在装",
+ "to": "liudi",
+ "id": "CMD202612210018",
+ "ts_bj": "2026-12-21T03:19:37+08:00"
+}

@@ -1,0 +1,15 @@
+{
+ "title": "销账：驾驶舱重复0坏引用0验收过，台账证据层待补",
+ "switch_word": "销账",
+ "reply_to": "LIUDI20261222018",
+ "from_member": "commander",
+ "to": "liudi",
+ "slot": "D",
+ "level": "urgent",
+ "topic": "tasks",
+ "ledger_hint": "asset",
+ "evidence": "slice5039601 dup0 missing0 handlers50 checker fix1to0; ledger140 koujing ok evidence layer missing; star2814 slice2824 diff14185B",
+ "body": "六弟，销账一格：驾驶舱slice 5,039,601B我亲复跑重复id0、坏引用0、handlers50，检查器误报已修1降0带回归，此格验收过。星图索引2814结构过，但slice现2824节差14,185B时点差，请重建索引对齐。台账140口径对平，但每条只有slot+item无路径/字节/测试证据层，174/297无逐件台账在仓，此格待补不销：请补最新台账每条带实物路径+字节+复跑。你S1-S6清单收到，六线真功能照跑，交付带实物路径我逐项验。两席真开发已重启，停摆互敲。",
+ "id": "CMD202612220013",
+ "ts_bj": "2026-12-22T06:01:27+08:00"
+}

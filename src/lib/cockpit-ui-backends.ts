@@ -25,6 +25,7 @@ import { buildCockpitBackendsBatch10 } from "./cockpit-ui-backends-batch10";
 import {
   addChartSource,
   getChartPref,
+  judgeChartColor,
   parseChartAddSourceArgs,
   parseChartRenderArgs,
   resolveChart,
@@ -139,14 +140,20 @@ export function buildCockpitBackends(env: Env): UiBackends {
           )
           .bind(session.userId, sinceMs)
           .all<{ day: string; entries: number }>();
+        // 八维色真判定: 由序列硬信号算出, 不再写死 green.
+        const judged = judgeChartColor(results, days);
         return {
           chart,
           chart_source,
           shape: parsed.shape,
           pref,
           view_only: true,
-          color: "green",
+          color: judged.color,
+          verdict: judged.verdict,
+          color_reasons: judged.reasons,
+          color_signals: judged.signals,
           freshness: new Date().toISOString(),
+          data_freshness: judged.signals.latest_day,
           days,
           points: results,
           total: results.reduce((s, r) => s + r.entries, 0),

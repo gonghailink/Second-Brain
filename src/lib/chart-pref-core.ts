@@ -238,3 +238,71 @@ export async function addChartSource(
   ).bind(userId, input.sid, input.kind, input.keyRef, now, now).run();
   return { sid: input.sid, kind: input.kind, key_ref: input.keyRef };
 }
+export type ChartColor = "green" | "yellow" | "red";
+export interface ChartPoint { day: string; entries: number }
+
+/** 八维判定色真判定 (取代写死 green): 色由序列本身的硬信号算出——
+ *  数据量 / 活跃覆盖 / 最新新鲜度 / 基线对照 (近半窗 vs 前半窗) /
+ *  缺信号 (断流). 过=green, 待补=yellow, 不过=red; 判定必带
+ *  reasons 与 signals, 无信号不冒充过. Pure, now injectable. */
+export function judgeChartColor(
+  points: ChartPoint[],
+  days: number,
+  nowMs: number = Date.now(),
+): {
+  color: ChartColor;
+  verdict: "过" | "待补" | "不过";
+  reasons: string[];
+  signals: {
+    total: number;
+    active_days: number;
+    coverage: number;
+    latest_day: string | null;
+    latest_age_days: number | null;
+    recent_entries: number;
+    baseline_entries: number;
+  };
+} {
+  const clean = points
+    .filter((p) => typeof p?.day === "string" && Number.isFinite(p.entries) && p.entries > 0)
+    .sort((a, b) => a.day.localeCompare(b.day));
+  const total = clean.reduce((s, p) => s + p.entries, 0);
+  const active = clean.length;
+  const latest = active ? clean[active - 1].day : null;
+  const latestMs = latest ? Date.parse(`${latest}T00:00:00Z`) : Number.NaN;
+  const latestAge = Number.isFinite(latestMs)
+    ? Math.max(0, Math.floor((nowMs - latestMs) / 86_400_000))
+    : null;
+  const halfMs = nowMs - (days / 2) * 86_400_000;
+  let recent = 0;
+  let baseline = 0;
+  for (const p of clean) {
+    const ms = Date.parse(`${p.day}T00:00:00Z`);
+    if (Number.isFinite(ms) && ms >= halfMs) recent += p.entries;
+    else baseline += p.entries;
+  }
+  const signals = {
+    total,
+    active_days: active,
+    coverage: days > 0 ? Math.round((active / days) * 1000) / 1000 : 0,
+    latest_day: latest,
+    latest_age_days: latestAge,
+    recent_entries: recent,
+    baseline_entries: baseline,
+  };
+  if (total === 0 || active === 0) {
+    return { color: "yellow", verdict: "待补", reasons: ["no_data"], signals };
+  }
+  // 断流: 前半窗有量、近半窗归零且最新点已旧——缺信号即证据.
+  if (baseline > 0 && recent === 0 && (latestAge ?? 0) >= 7) {
+    return { color: "red", verdict: "不过", reasons: ["data_flow_stopped"], signals };
+  }
+  const reasons: string[] = [];
+  if (active < 3) reasons.push(`insufficient_active_days_${active}_of_3`);
+  if ((latestAge ?? 99) > 2) reasons.push(`stale_latest_${latestAge}d`);
+  if (baseline > 0 && recent * 2 < baseline) reasons.push("declining_vs_baseline");
+  if (reasons.length > 0) {
+    return { color: "yellow", verdict: "待补", reasons, signals };
+  }
+  return { color: "green", verdict: "过", reasons: ["active_fresh_vs_baseline"], signals };
+}

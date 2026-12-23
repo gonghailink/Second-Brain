@@ -3,6 +3,7 @@ import {
   CHART_SHAPES,
   CHART_TYPES,
   getChartPref,
+  judgeChartColor,
   parseChartRenderArgs,
   resolveChart,
   setChartPref,
@@ -109,7 +110,7 @@ describe("chart pref core (十二图/形状/偏好落表)", () => {
     const r1 = (await b.chart!.render({ days: 7, chart: "bar", shape: "category" }, ctx)) as {
       chart: string; chart_source: string; shape: string; view_only: boolean; color: string;
     };
-    expect(r1).toMatchObject({ chart: "bar", chart_source: "explicit", shape: "category", view_only: true, color: "green" });
+    expect(r1).toMatchObject({ chart: "bar", chart_source: "explicit", shape: "category", view_only: true, color: "yellow" });
     // shape recommend
     const r2 = (await b.chart!.render({ shape: "flow" }, ctx)) as { chart: string };
     expect(r2.chart).toBe("sankey");
@@ -129,5 +130,40 @@ describe("chart pref core (十二图/形状/偏好落表)", () => {
     expect(await b.chart!.set_pref(null, ctx)).toMatchObject({ ok: true, pref: null });
     const r5 = (await b.chart!.render(14, ctx)) as { chart: string; chart_source: string };
     expect(r5).toMatchObject({ chart: "line", chart_source: "recommend" });
+  });
+});
+
+describe("judgeChartColor 八维色真判定", () => {
+  const now = Date.parse("2026-12-23T12:00:00Z");
+  it("no data = yellow 待补, never green", () => {
+    const r = judgeChartColor([], 14, now);
+    expect(r).toMatchObject({ color: "yellow", verdict: "待补", reasons: ["no_data"] });
+  });
+  it("active fresh vs baseline = green 过", () => {
+    const r = judgeChartColor([
+      { day: "2026-12-18", entries: 2 },
+      { day: "2026-12-20", entries: 3 },
+      { day: "2026-12-22", entries: 4 },
+      { day: "2026-12-23", entries: 3 },
+    ], 14, now);
+    expect(r.color).toBe("green");
+    expect(r.verdict).toBe("过");
+    expect(r.signals.total).toBe(12);
+  });
+  it("single day / stale / declining = yellow 待补 with reasons", () => {
+    expect(judgeChartColor([{ day: "2026-12-22", entries: 3 }], 14, now).color).toBe("yellow");
+    const stale = judgeChartColor([
+      { day: "2026-12-17", entries: 2 }, { day: "2026-12-18", entries: 2 },
+      { day: "2026-12-19", entries: 2 },
+    ], 14, now);
+    expect(stale.color).toBe("yellow");
+    expect(stale.reasons.some((x) => x.startsWith("stale_latest"))).toBe(true);
+  });
+  it("flow stopped (baseline>0 recent=0 old) = red 不过", () => {
+    const r = judgeChartColor([
+      { day: "2026-12-10", entries: 5 }, { day: "2026-12-11", entries: 5 },
+      { day: "2026-12-12", entries: 5 },
+    ], 14, now);
+    expect(r).toMatchObject({ color: "red", verdict: "不过", reasons: ["data_flow_stopped"] });
   });
 });

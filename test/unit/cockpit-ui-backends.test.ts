@@ -118,7 +118,7 @@ describe("cockpit UI backends (UI注入三)", () => {
       view_only: boolean;
       total: number;
     };
-    expect(r.color).toBe("green");
+    expect(r.color).toBe("yellow"); // single active day = 待补, no longer hardcoded green
     expect(r.freshness).toBeTruthy();
     expect(r.view_only).toBe(true);
     expect(r.total).toBe(3);

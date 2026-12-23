@@ -14,7 +14,14 @@ export default defineConfig({
     // per worktree — the counts multiply, and in-progress work in a sibling branch
     // reports as a failure of the branch you are actually on. Excluded rather than
     // relocated because the ignore rule already establishes the location.
-    exclude: [...configDefaults.exclude, ".worktrees/**"],
+    // tools/heartbeat-artifact-guard/*.test.mjs are node:test suites, run with
+    // `node --test`, not vitest: vitest collects them by filename and reports
+    // "No test suite found" (5 files) even though they pass under node --test.
+    exclude: [
+      ...configDefaults.exclude,
+      ".worktrees/**",
+      "tools/heartbeat-artifact-guard/**",
+    ],
     // Processed by Vite rather than loaded by node directly, so a test that
     // needs the real OAuth provider (test/integration/oauth-client-expiry.test.ts)
     // can stub its `cloudflare:workers` import with vi.mock. Every other test

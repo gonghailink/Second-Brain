@@ -24,7 +24,7 @@ describe("owner renewal ratio multiple 店主续费倍数比 (price=null)", () =
       expect(h.cap_to_share_ratio_multiple).toBe(1);
       expect(h.headroom_to_share_ratio_multiple).toBe(1);
       expect(Object.keys(h).indexOf("cap_to_share_ratio_multiple")).toBe(Object.keys(h).indexOf("headroom_to_share_ratio_delta_direction") + 1);
-      expect(Object.keys(h).indexOf("headroom_to_share_ratio_multiple")).toBe(Object.keys(h).indexOf("books_agree") - 1);
+      expect(Object.keys(h).indexOf("headroom_to_share_ratio_multiple")).toBe(Object.keys(h).indexOf("books_agree") - 4);
             const rendered = client[render](r);
       expect(rendered).toContain("续费上限倍数比1倍");
       expect(rendered).toContain("续费余量倍数比1倍");

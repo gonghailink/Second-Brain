@@ -96,6 +96,28 @@ export function planPricedAutoTier(input: {
     reminderDays: input.reminderDays ?? undefined,
     graceDays: input.graceDays ?? undefined };
 
+  // Pricing fields only belong to payment_succeeded/renew.
+  // On register/refund/expire/downgrade a stray term/region/
+  // paid amount/quote version (or packs off-register, whose
+  // register reason stays free_tier_no_data_packs) was silently
+  // swallowed: register+term=annual+paid_cents read as a paid
+  // annual plan while the join quoted free 0, refund+paid_cents
+  // read as a priced refund while no money moved. Same
+  // fail-closed rule as stray termMonths/dates/day-config;
+  // null is absence, same as the date fields above.
+  if (
+    input.event === "register" || input.event === "refund" ||
+    input.event === "expire" || input.event === "downgrade"
+  ) {
+    if (
+      (input.term !== undefined && input.term !== null) ||
+      (input.region_tier !== undefined && input.region_tier !== null) ||
+      (input.paid_cents !== undefined && input.paid_cents !== null) ||
+      (input.quote_config_version !== undefined && input.quote_config_version !== null) ||
+      (input.event !== "register" && packs.length > 0)
+    ) return { ok: false as const, reason: "unexpected_pricing_fields" };
+  }
+
   if (input.event === "register") {
     // A term on a free registration derives nothing — reject
     // instead of silently swallowing the caller's expectation.

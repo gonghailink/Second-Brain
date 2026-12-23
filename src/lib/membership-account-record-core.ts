@@ -37,17 +37,28 @@ const isIso = (v: unknown): v is string =>
   typeof v === "string" && !Number.isNaN(Date.parse(v));
 // Kind shape: each kind carries the fields that make it
 // auditable — orders/payments name their order, tier moves
-// name the tier landed on, data packs name the pack. A row
-// missing its kind's field is not a record of anything.
+// name the tier landed on, data packs name the pack, a
+// renewal names the future expiry it bought, switch/
+// capacity/device rows name what changed, and register/
+// expire rows land on the free tier only (registration is
+// auto-free, expiry downgrades to free). A row missing its
+// kind's field is not a record of anything.
 const kindShapeOk = (
   kind: string, tier: unknown, detailZh: unknown, orderRef: unknown,
+  at?: unknown, expiresAt?: unknown,
 ) => {
   if (kind === "order" || kind === "payment")
     return typeof orderRef === "string" && orderRef.trim().length > 0;
   if (kind === "tier_change" || kind === "upgrade" || kind === "downgrade")
     return isTier(tier);
-  if (kind === "data_pack")
+  if (kind === "data_pack" || kind === "switch" ||
+      kind === "capacity" || kind === "device")
     return typeof detailZh === "string" && detailZh.trim().length > 0;
+  if (kind === "renew")
+    return isIso(at) && isIso(expiresAt) &&
+      Date.parse(expiresAt) > Date.parse(at);
+  if (kind === "register" || kind === "expire")
+    return tier === undefined || tier === null || tier === "free";
   return true;
 };
 
@@ -68,17 +79,10 @@ export function appendAccountRecord(
     return { ok: false as const, reason: "unknown_tier" };
   if (input.expiresAt !== undefined && input.expiresAt !== null && !isIso(input.expiresAt))
     return { ok: false as const, reason: "bad_expiry" };
-  // Shape is refused, never coerced: a non-string detail or
-  // order ref, or a kind missing its required field, is
-  // rejected instead of silently stored as ""/null.
-  if ((input.detailZh !== undefined && input.detailZh !== null &&
-        typeof input.detailZh !== "string") ||
-      (input.orderRef !== undefined && input.orderRef !== null &&
-        typeof input.orderRef !== "string") ||
-      !kindShapeOk(input.kind, input.tier, input.detailZh, input.orderRef))
-    return { ok: false as const, reason: "bad_kind_shape" };
   // Never extend a broken chain: verify before appending, and
-  // the register row opens the account exactly once.
+  // the register row opens the account exactly once. Chain
+  // and time faults outrank kind shape, so a broken ledger
+  // or a backwards clock is named as itself.
   if (!verifyAccountLedger(ledger, input.accountId).ok)
     return { ok: false as const, reason: "ledger_broken" };
   const mine = ledger.filter((e) => e.account_id === input.accountId);
@@ -90,6 +94,16 @@ export function appendAccountRecord(
   // Append-only: time never goes backwards within an account.
   if (last && Date.parse(input.at) < Date.parse(last.at))
     return { ok: false as const, reason: "time_goes_backwards" };
+  // Shape is refused, never coerced: a non-string detail or
+  // order ref, or a kind missing its required field, is
+  // rejected instead of silently stored as ""/null.
+  if ((input.detailZh !== undefined && input.detailZh !== null &&
+        typeof input.detailZh !== "string") ||
+      (input.orderRef !== undefined && input.orderRef !== null &&
+        typeof input.orderRef !== "string") ||
+      !kindShapeOk(input.kind, input.tier, input.detailZh, input.orderRef,
+        input.at, input.expiresAt))
+    return { ok: false as const, reason: "bad_kind_shape" };
   const event: AccountRecordEvent = {
     seq: (last?.seq ?? 0) + 1,
     account_id: input.accountId,
@@ -150,7 +164,7 @@ export function verifyAccountLedger(
       return { ok: false as const, reason: "bad_time", at_seq: e.seq };
     if (e.expires_at !== null && !isIso(e.expires_at))
       return { ok: false as const, reason: "bad_expiry", at_seq: e.seq };
-    if (!kindShapeOk(e.kind, e.tier, e.detail_zh, e.order_ref))
+    if (!kindShapeOk(e.kind, e.tier, e.detail_zh, e.order_ref, e.at, e.expires_at))
       return { ok: false as const, reason: "bad_kind_shape", at_seq: e.seq };
     const at = Date.parse(e.at);
     if (at < prevAt)

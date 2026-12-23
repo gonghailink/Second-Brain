@@ -6,6 +6,7 @@
 import type { Env } from "../env";
 import type { CockpitSession } from "./cockpit-gate-core";
 import type { UiBackends } from "./cockpit-ui-api-core";
+import { planRepoProvision } from "./user-repo-provision-core";
 
 type Ctx = { session: CockpitSession };
 function ctxOf(args: unknown[]): Ctx {
@@ -668,6 +669,26 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
           price: null,
           purchasable: false,
         };
+      },
+
+
+      // Registration auto-provision skeleton: free repo on signup,
+      // paid entitlement auto-upgrades tier. Plan-only, no real
+      // Artifacts creation (awaits helmsman nod + deployment).
+      repo_provision: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const existing = typeof args[0] === "string" ? args[0] : undefined;
+        let tier: "free" | "expanded" | "admin" = "free";
+        if (session.role === "admin") tier = "admin";
+        else {
+          const v = (await membershipCanUseMany(env, session, ["storage_expanded"]))["storage_expanded"];
+          if (v?.allowed === true) tier = "expanded";
+        }
+        return planRepoProvision({
+          userId: session.userId, tier, existingRepo: existing,
+          freeQuotaBytes: STORAGE_FREE_QUOTA_BYTES,
+          expandedQuotaBytes: STORAGE_EXPANDED_QUOTA_BYTES,
+        });
       },
 
       // Late payment-callback gate (docs skeleton payment_event into

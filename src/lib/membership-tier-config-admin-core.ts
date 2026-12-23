@@ -172,12 +172,24 @@ function face(config: TierConfig, source: "stored" | "default") {
         fixed_reason_zh: fixed_zh,
       };
     });
+    // Per-tier ever/never field lists with zh names, same
+    // audit source as the booleans above: counts alone left
+    // which fields a tier ever touched (incl. reverted) vs
+    // never touched to consumer rescans that rebuild labels
+    // and can drift from the counts. Empty ever list reads
+    // honest "" zh, never a fabricated name.
+    const everFields = fields.filter((f) => f.ever_changed);
+    const neverFields = fields.filter((f) => f.never_changed);
     return {
       tier: t.tier,
       label_zh: t.label_zh,
       configured_count: fields.filter((f) => f.configured).length,
-      ever_changed_count: fields.filter((f) => f.ever_changed).length,
-      never_changed_count: fields.filter((f) => f.never_changed).length,
+      ever_changed_count: everFields.length,
+      ever_changed_fields: everFields.map((f) => f.field),
+      ever_changed_fields_zh: everFields.map((f) => f.label_zh).join("、"),
+      never_changed_count: neverFields.length,
+      never_changed_fields: neverFields.map((f) => f.field),
+      never_changed_fields_zh: neverFields.map((f) => f.label_zh).join("、"),
       fields,
     };
   });

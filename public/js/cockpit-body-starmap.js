@@ -27,7 +27,11 @@
       ids[n.id] = 1;
     }
     var brain = r.nodes.filter(function (n) { return n.id === "brain"; })[0];
-    if (!brain || brain.x !== 0.5 || brain.y !== 0.5) return false;
+    if (!brain || brain.x !== 0.66 || brain.y !== 0.18) return false;
+    var bc = r.brain_node_clear;
+    if (!bc || bc.clear_of_brain !== true || bc.anchor !== "upper_right") return false;
+    if (!(bc.node_x === brain.x && bc.node_y === brain.y)) return false;
+    if (!(brain.y <= bc.max_y && bc.max_y <= 0.2 && brain.x >= bc.min_x && bc.min_x >= 0.6)) return false;
     if (!r.links.every(function (l) {
       return Array.isArray(l) && ids[l[0]] && ids[l[1]] && l[0] !== l[1];
     })) return false;
@@ -62,6 +66,7 @@
     });
     if (!handle) { host.remove(); return null; }
     center.setAttribute("data-body-starmap", cfg.density);
+    center.setAttribute("data-brain-node-clear", "upper-right");
     return host;
   }
   async function load(doc) {

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { planCockpitBodyStarmap } from "../../src/lib/cockpit-body-starmap-core";
 
 describe("cockpit body starmap layer 3", () => {
-  it("mounts touch starmap in control-room center, brain exact center", () => {
+  it("mounts touch starmap in control-room center, brain node clear of brain", () => {
     const r = planCockpitBodyStarmap({ density: "luxury" });
     if (!r.ok) throw new Error("expected ok");
     expect(r.layer).toBe(3);
@@ -14,7 +14,9 @@ describe("cockpit body starmap layer 3", () => {
     expect(r.solid_border).toBe(false);
     expect(r.brain_center).toEqual({ x: 0.5, y: 0.5 });
     const brain = r.nodes.find((n) => n.id === "brain");
-    expect(brain).toMatchObject({ x: 0.5, y: 0.5 });
+    expect(brain).toMatchObject({ x: 0.66, y: 0.18 });
+    expect(r.brain_node_clear).toMatchObject({ clear_of_brain: true, anchor: "upper_right" });
+    expect(brain!.y).toBeLessThanOrEqual(0.2); expect(brain!.x).toBeGreaterThanOrEqual(0.6);
     expect(r.skeleton_count).toBe(5);
     expect(r.satellite_count).toBe(120);
     expect(r.node_count).toBe(125);

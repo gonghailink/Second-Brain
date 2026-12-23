@@ -24,7 +24,7 @@
   // Normalized world coords (0..1); brain center, bus the hub every
   // organ hangs off — the skeleton the user approved 2026-12-22.
   var NODES = [
-    { id: 'brain', label: 'Brain', label_en: 'Brain', label_zh: '大脑', x: 0.5, y: 0.42 },
+    { id: 'brain', label: 'Brain', label_en: 'Brain', label_zh: '大脑', x: 0.66, y: 0.18 },
     { id: 'bus', label: 'Bus', label_en: 'Bus', label_zh: '总线', x: 0.5, y: 0.68 },
     { id: 'panel', label: 'Panel', label_en: 'Panel', label_zh: '面板', x: 0.2, y: 0.78 },
     { id: 'membership', label: 'Membership', label_en: 'Membership', label_zh: '会员', x: 0.8, y: 0.78 },
@@ -268,7 +268,7 @@
       nodes.forEach(function (n) {
         var p = pos[n.id];
         var glow = litIntensity(wave, n.id, now);
-        var r = (n.id === 'brain' ? 13 : 9) * Math.sqrt(state.scale);
+        var r = (n.id === 'brain' ? 10 : 9) * Math.sqrt(state.scale);
         ctx.fillStyle = 'rgba(64,224,255,' + (0.25 + 0.55 * glow).toFixed(3) + ')';
         ctx.beginPath(); ctx.arc(p.x, p.y, r + 7 * glow, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = holoVar("--holo-star");

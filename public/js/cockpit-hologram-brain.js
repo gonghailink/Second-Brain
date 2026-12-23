@@ -27,6 +27,10 @@
       ids[n.id] = n;
     }
     if (!ids.brain || ids.brain.x !== 0.5 || ids.brain.y !== 0.5) return false;
+    var bc = r.brain_node_clear;
+    if (!bc || bc.clear_of_brain !== true || bc.label_above !== true) return false;
+    if (!(ids.brain.r <= bc.node_r_max && bc.node_r_max <= 16)) return false;
+    if (!(bc.halo_alpha_cap <= 0.18)) return false;
     for (var j = 0; j < r.edges.length; j++) {
       var e = r.edges[j];
       if (!e || !ids[e.from] || !ids[e.to]) return false;
@@ -79,7 +83,7 @@
       var r = n.r * breathe * Math.min(w, h) / 520;
       var g = ctx.createRadialGradient(n.x * w, n.y * h, 0, n.x * w, n.y * h, r * 3.4);
       g.addColorStop(0, n.tint); g.addColorStop(1, "rgba(0,0,0,0)");
-      ctx.globalAlpha = n.kind === "brain" ? 0.5 : 0.32;
+      ctx.globalAlpha = n.kind === "brain" ? 0.18 : 0.32;
       ctx.fillStyle = g;
       ctx.beginPath(); ctx.arc(n.x * w, n.y * h, r * 3.4, 0, Math.PI * 2); ctx.fill();
       ctx.globalAlpha = 1; ctx.fillStyle = n.tint;
@@ -91,7 +95,7 @@
         ctx.fillStyle = "rgba(224,242,254,0.92)";
         ctx.font = (n.kind === "brain" ? "600 15px" : "12px") + " system-ui, sans-serif";
         ctx.textAlign = "center";
-        ctx.fillText(label, n.x * w, n.y * h + Math.max(1.6, r) + 16);
+        ctx.fillText(label, n.x * w, n.y * h + (n.kind === "brain" ? -(Math.max(1.6, r) + 8) : Math.max(1.6, r) + 16));
       }
     });
   }

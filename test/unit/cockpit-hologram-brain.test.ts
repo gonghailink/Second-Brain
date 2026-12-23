@@ -14,6 +14,8 @@ describe("cockpit hologram brain center", () => {
     const brain = r.nodes.find((n: any) => n.id === "brain");
     expect(brain.x).toBe(0.5); expect(brain.y).toBe(0.5);
     expect(brain.r).toBeGreaterThan(Math.max(...r.nodes.filter((n: any) => n.id !== "brain").map((n: any) => n.r)));
+    expect(brain.r).toBeLessThanOrEqual(16);
+    expect(r.brain_node_clear).toMatchObject({ clear_of_brain: true, halo_alpha_cap: 0.18 });
     expect(r.node_count).toBe(r.nodes.length);
     expect(r.edge_count).toBe(r.edges.length);
     // every non-center node has an edge to brain or via bus; no dangling refs
@@ -55,6 +57,7 @@ describe("cockpit hologram brain center", () => {
     expect(client.validHologramBrain({ ...r, center: { x: 0.1, y: 0.5 } })).toBe(false);
     expect(client.validHologramBrain({ ...r, stardust_count: r.stardust_count + 1 })).toBe(false);
     expect(client.validHologramBrain({ ...r, center_locked: false })).toBe(false);
+    expect(client.validHologramBrain({ ...r, brain_node_clear: { ...r.brain_node_clear, node_r_max: 42 } })).toBe(false);
     expect(client.validHologramBrain(null)).toBe(false);
   });
 });

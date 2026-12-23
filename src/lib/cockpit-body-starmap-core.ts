@@ -15,7 +15,7 @@ export type BodyStarmapDensity = "basic" | "luxury";
 export const BODY_STARMAP_CENTER_ID = "cockpit-hologram-brain";
 
 const SKELETON = [
-  { id: "brain", label: "Brain", label_en: "Brain", label_zh: "大脑", x: 0.5, y: 0.5 },
+  { id: "brain", label: "Brain", label_en: "Brain", label_zh: "大脑", x: 0.66, y: 0.18 },
   { id: "bus", label: "Bus", label_en: "Bus", label_zh: "总线", x: 0.5, y: 0.78 },
   { id: "panel", label: "Panel", label_en: "Panel", label_zh: "面板", x: 0.16, y: 0.72 },
   { id: "membership", label: "Membership", label_en: "Membership", label_zh: "会员", x: 0.84, y: 0.72 },
@@ -75,6 +75,19 @@ export function planCockpitBodyStarmap(opts: {
     skeleton_count: SKELETON.length, satellite_count: satelliteCount,
     links, link_count: links.length,
     brain_center: { x: 0.5, y: 0.5 },
+    // Central Brain node clear of the particle brain
+    // (中央Brain节点不盖大脑): the skeleton Brain marker
+    // sat dead-center (0.5,0.5) as a filled disc + label
+    // over the glowing particle brain. It now anchors
+    // upper-right (0.66,0.18) — outside the desktop brain
+    // ellipse (center .5/.52, span ~.35-.65 x .23-.81) and
+    // above the mobile brain top (~.26) below the search
+    // capsule — while brain_center stays the satellite
+    // ring geometry center. Links still fan from the node.
+    brain_node_clear: {
+      clear_of_brain: true as const, anchor: "upper_right" as const,
+      node_x: 0.66, node_y: 0.18, max_y: 0.2, min_x: 0.6,
+    },
     touch: {
       drag_pan: true, pinch_zoom: true, wheel_zoom: true,
       tap_ripple: true, tap_light_wave: true,
@@ -84,7 +97,7 @@ export function planCockpitBodyStarmap(opts: {
     motion_enabled: motionEnabled,
     asset_source: "procedural" as const, external_assets: [] as string[],
     summary_zh:
-      `本体第三层 · 全息星图触摸层接控制室中央 · 大脑正中 · 节点 ${nodes.length}` +
+      `本体第三层 · 全息星图触摸层接控制室中央 · Brain节点右上不盖大脑 · 节点 ${nodes.length}` +
       `（骨架 ${SKELETON.length} + 知识卫星 ${satelliteCount}）· 拖动/双指缩放/点星传光` +
       (motionEnabled ? "" : " · 静止（减少动态）"),
     price: null, purchasable: false,

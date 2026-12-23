@@ -53,7 +53,7 @@ export function planCockpitHologramBrain(opts: {
   const rand = rng(opts.seed || "nexus-hologram-brain");
   const nodes: BrainNode[] = [{
     id: "brain", label_zh: "大脑", label_en: "Brain", kind: "brain",
-    x: 0.5, y: 0.5, r: 42, tint: "#22d3ee", pulse: 1, phase: 0,
+    x: 0.5, y: 0.5, r: 16, tint: "#22d3ee", pulse: 1, phase: 0,
   }];
   const edges: BrainEdge[] = [];
   for (const o of ORGANS) {
@@ -112,6 +112,14 @@ export function planCockpitHologramBrain(opts: {
     ok: true as const, density,
     center: { x: 0.5, y: 0.5 },
     center_locked: true,
+    // Central Brain node must not cover the particle brain
+    // (中央Brain节点不盖大脑): r42 disc + 3.4x halo at
+    // alpha .5 buried the brain center. Node shrinks to
+    // r16 (still largest), halo capped in client.
+    brain_node_clear: {
+      clear_of_brain: true as const, node_r_max: 16,
+      halo_alpha_cap: 0.18, label_above: true as const,
+    },
     satellite_count: satCount,
     stardust, stardust_count: stardust.length,
     nodes, node_count: nodes.length,

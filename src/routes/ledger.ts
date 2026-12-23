@@ -106,10 +106,12 @@ export async function handleLedgerRoutes(
     const auth = await requireIdentity(request, env);
     if (auth instanceof Response) return auth;
 
-    let body: { id?: string; result?: string; note?: string };
+    let body: { id?: unknown; result?: unknown; note?: unknown };
     try { body = await request.json(); } catch { return json({ ok: false, error: "Invalid JSON" }, 400); }
-    if (!body.id?.trim()) return json({ ok: false, error: "id is required" }, 400);
-    if (!body.result || !OUTCOME_RESULTS.has(body.result)) {
+    if (body === null || typeof body !== "object" || Array.isArray(body)) return json({ ok: false, error: "Invalid JSON" }, 400);
+    if (body.id !== undefined && typeof body.id !== "string") return json({ ok: false, error: "id must be a string" }, 400);
+    if (!(body.id as string | undefined)?.trim()) return json({ ok: false, error: "id is required" }, 400);
+    if (typeof body.result !== "string" || !OUTCOME_RESULTS.has(body.result)) {
       return json({ ok: false, error: "result must be one of: right, wrong, mixed, unknown" }, 400);
     }
     if (body.note !== undefined && (typeof body.note !== "string" || body.note.length > 1000)) {
@@ -124,7 +126,7 @@ export async function handleLedgerRoutes(
     if (!checkEntryWriteBrake(auth.userId)) return expensiveReadDenyResponse();
 
     const outcome = await resolveDecisionOutcome(
-      env, ctx, auth, body.id.trim(), body.result as DecisionOutcomeResult, body.note, { actorId: auth.userId, channel: "rest" },
+      env, ctx, auth, (body.id as string).trim(), body.result as DecisionOutcomeResult, body.note as string | undefined, { actorId: auth.userId, channel: "rest" },
     );
     if (!outcome.ok) return json({ ok: false, error: outcome.error }, outcome.status);
     // review_at/reviews_done (18-copy-deck.md 8.4): structured next-review data for the dashboard,

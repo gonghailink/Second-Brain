@@ -22,12 +22,22 @@ export async function handleGraphRoutes(
     const auth = await requireIdentity(request, env);
     if (auth instanceof Response) return auth;
 
-    let body: { source_id?: string; target_id?: string; type?: string };
+    let body: { source_id?: unknown; target_id?: unknown; type?: unknown };
     try { body = await request.json(); } catch { return json({ ok: false, error: "Invalid JSON" }, 400); }
-    const sourceId = body.source_id?.trim();
-    const targetId = body.target_id?.trim();
+    // Firewall (registry: expensive-read brake): body typed as
+    // strings but never checked — numeric source_id crashed
+    // `.trim()` 500, null/array body crashed on field access
+    // (entry lifecycle writes sealed last batch, these sibling
+    // entry-write faces left). Shape/type first, bad params
+    // burn no paid read or brake.
+    if (body === null || typeof body !== "object" || Array.isArray(body)) return json({ ok: false, error: "Invalid JSON" }, 400);
+    if (body.source_id !== undefined && typeof body.source_id !== "string") return json({ ok: false, error: "source_id must be a string" }, 400);
+    if (body.target_id !== undefined && typeof body.target_id !== "string") return json({ ok: false, error: "target_id must be a string" }, 400);
+    if (body.type !== undefined && typeof body.type !== "string") return json({ ok: false, error: "type must be a string" }, 400);
+    const sourceId = (body.source_id as string | undefined)?.trim();
+    const targetId = (body.target_id as string | undefined)?.trim();
     if (!sourceId || !targetId) return json({ ok: false, error: "source_id and target_id are required" }, 400);
-    const type = body.type?.trim() || "relates_to";
+    const type = (body.type as string | undefined)?.trim() || "relates_to";
     if (!isValidEdgeType(type)) {
       return json({ ok: false, error: `type must be one of: ${Object.keys(EDGE_TYPES).join(", ")}` }, 400);
     }
@@ -94,12 +104,16 @@ export async function handleGraphRoutes(
     const auth = await requireIdentity(request, env);
     if (auth instanceof Response) return auth;
 
-    let body: { source_id?: string; target_id?: string; type?: string };
+    let body: { source_id?: unknown; target_id?: unknown; type?: unknown };
     try { body = await request.json(); } catch { return json({ ok: false, error: "Invalid JSON" }, 400); }
-    const sourceId = body.source_id?.trim();
-    const targetId = body.target_id?.trim();
+    if (body === null || typeof body !== "object" || Array.isArray(body)) return json({ ok: false, error: "Invalid JSON" }, 400);
+    if (body.source_id !== undefined && typeof body.source_id !== "string") return json({ ok: false, error: "source_id must be a string" }, 400);
+    if (body.target_id !== undefined && typeof body.target_id !== "string") return json({ ok: false, error: "target_id must be a string" }, 400);
+    if (body.type !== undefined && typeof body.type !== "string") return json({ ok: false, error: "type must be a string" }, 400);
+    const sourceId = (body.source_id as string | undefined)?.trim();
+    const targetId = (body.target_id as string | undefined)?.trim();
     if (!sourceId || !targetId) return json({ ok: false, error: "source_id and target_id are required" }, 400);
-    const type = body.type?.trim() || undefined;
+    const type = (body.type as string | undefined)?.trim() || undefined;
     if (type && !isValidEdgeType(type)) {
       return json({ ok: false, error: `type must be one of: ${Object.keys(EDGE_TYPES).join(", ")}` }, 400);
     }

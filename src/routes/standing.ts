@@ -121,9 +121,11 @@ export async function handleStandingRoutes(
     const auth = await requireIdentity(request, env);
     if (auth instanceof Response) return auth;
 
-    let body: { id?: string };
+    let body: { id?: unknown };
     try { body = await request.json(); } catch { return json({ ok: false, error: "Invalid JSON" }, 400); }
-    if (!body.id?.trim()) return json({ ok: false, error: "id is required" }, 400);
+    if (body === null || typeof body !== "object" || Array.isArray(body)) return json({ ok: false, error: "Invalid JSON" }, 400);
+    if (body.id !== undefined && typeof body.id !== "string") return json({ ok: false, error: "id must be a string" }, 400);
+    if (!(body.id as string | undefined)?.trim()) return json({ ok: false, error: "id is required" }, 400);
 
     // Firewall (registry: expensive-read brake): review-action
     // writes (snapshot + update + prune batch plus audit row) were
@@ -132,7 +134,7 @@ export async function handleStandingRoutes(
     // do not burn allowance.
     if (!checkEntryWriteBrake(auth.userId)) return expensiveReadDenyResponse();
 
-    const result = await resolveEntryAction(env, ctx, auth, body.id.trim(), "stop_standing", undefined, { actorId: auth.userId, channel: "rest" });
+    const result = await resolveEntryAction(env, ctx, auth, (body.id as string).trim(), "stop_standing", undefined, { actorId: auth.userId, channel: "rest" });
     if (!result.ok) return json({ ok: false, error: result.error }, result.status);
     return json({ ok: true, id: result.id });
   }

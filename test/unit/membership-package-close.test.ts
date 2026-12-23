@@ -41,6 +41,25 @@ describe("membership package close 套餐收尾总核", () => {
     const g = faces(); g[6].months = g[6].months.slice(0, 12);
     expect(evaluatePackageClose(...(g as any)).aligned).toBe(false);
   });
+  it("renewal per-row identity drift fails close even if accepted claims true", () => {
+    const f = faces();
+    f[6].months = f[6].months.map((m: any) => ({ ...m }));
+    f[6].months[17].cum_recognized_units += 5; // month 18 identity breaks, ends/length untouched
+    const r = evaluatePackageClose(...(f as any));
+    expect(r.aligned).toBe(false);
+    expect(r.checks.find((c) => c.key === "revenue_renewal_ledger_monthly")?.pass).toBe(false);
+  });
+  it("renewal totals / renewal-cash drift fails close", () => {
+    const f = faces();
+    f[6].totals = { ...f[6].totals, cash_units: f[6].totals.cash_units + 10 };
+    expect(evaluatePackageClose(...(f as any)).aligned).toBe(false);
+    const g = faces();
+    g[6].months = g[6].months.map((m: any) => ({ ...m }));
+    // erase the month-13 renewal cash jump but keep identity by inflating deferred
+    for (let i = 12; i < 24; i++) { g[6].months[i].cum_cash_units = g[6].months[11].cum_cash_units; g[6].months[i].deferred_end_units += 70; }
+    g[6].months[23].deferred_end_units = 0;
+    expect(evaluatePackageClose(...(g as any)).aligned).toBe(false);
+  });
   it("garbage throws", () => {
     expect(() => evaluatePackageClose(null, null, null, null, null, null, null)).toThrow();
   });

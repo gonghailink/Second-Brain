@@ -7,7 +7,8 @@
 // + income-allocation + generous-copy + first-come-copy +
 // revenue-renewal-ledger (续费总核: 24个月两周期逐月, 续费
 // 现金只来自续费者锁价, 流失停确认 — landed outside this
-// close, so renewal drift never failed it): every
+// close, so renewal drift never failed it; renewal check is
+// deep per-row, not face-value accepted): every
 // face aligned/accepted, pending identical (final price /
 // payment / deployment stay 掌舵人 reserved), cost never
 // exposed, future money never earned. Drift aligned=false.
@@ -41,7 +42,42 @@ export function evaluatePackageClose(total: unknown, term: unknown, revFinal: un
     { key: "income_allocation_face_honest", pass: d.allocatable === "recognized_only" && d.deferred_allocated === false && d.refunded_allocated === false && d.cashout_units === 0 },
     { key: "generous_decent_copy_aligned", pass: alignedFace(e) },
     { key: "first_come_care_copy_aligned", pass: alignedFace(g) },
-    { key: "revenue_renewal_ledger_monthly", pass: h.accepted === true && h.months.length === 24 && h.months[11]?.deferred_end_units === 0 && h.months[23]?.deferred_end_units === 0 && h.totals.deferred_end_units === 0 && h.derived_allocation?.cashout_units === 0 && h.sellable === 0 && h.transactions === 0 },
+    { key: "revenue_renewal_ledger_monthly", pass: (() => {
+      // Deep renewal verdict, not face-value: every one of the
+      // 24 rows must satisfy cum_cash = cum_recognized +
+      // deferred_end + cum_refunded, month sequence 1..24,
+      // cumulative recognized/refunded never decrease, deferred
+      // never negative and zero at both cycle ends, renewal
+      // cash actually arrives at month 13 (jump > 0) and cum
+      // cash is flat after it, churn drops month-13 recognized
+      // below month-12, and totals reconcile with the last row
+      // and the derived allocation. A face claiming accepted
+      // with drifted rows fails here.
+      const ms = h.months;
+      const num = (v: any) => typeof v === "number" && Number.isFinite(v);
+      if (h.accepted !== true || ms.length !== 24) return false;
+      for (let i = 0; i < 24; i++) {
+        const m = ms[i];
+        if (!m || m.month !== i + 1) return false;
+        if (![m.cum_cash_units, m.recognized_month_units, m.cum_recognized_units, m.deferred_end_units, m.cum_refunded_units].every(num)) return false;
+        if (Math.abs(m.cum_cash_units - (m.cum_recognized_units + m.deferred_end_units + m.cum_refunded_units)) > 1e-3) return false;
+        if (m.deferred_end_units < 0 || m.recognized_month_units < 0) return false;
+        if (i > 0 && (m.cum_recognized_units < ms[i - 1].cum_recognized_units - 1e-9 || m.cum_refunded_units < ms[i - 1].cum_refunded_units - 1e-9)) return false;
+      }
+      const t = h.totals;
+      return ms[11].deferred_end_units === 0 && ms[23].deferred_end_units === 0
+        && ms[12].cum_cash_units > ms[11].cum_cash_units
+        && ms.slice(13).every((m: any) => m.cum_cash_units === ms[12].cum_cash_units)
+        && ms[12].recognized_month_units < ms[11].recognized_month_units
+        && num(t.cash_units) && num(t.recognized_units) && num(t.refunded_units) && t.deferred_end_units === 0
+        && Math.abs(t.cash_units - ms[23].cum_cash_units) < 1e-3
+        && Math.abs(t.cash_units - (t.recognized_units + t.refunded_units + t.deferred_end_units)) < 1e-3
+        && Math.abs(t.recognized_units - ms[23].cum_recognized_units) < 1e-3
+        && Math.abs(t.refunded_units - ms[23].cum_refunded_units) < 1e-3
+        && Math.abs((h.derived_allocation?.recognized_units ?? NaN) - t.recognized_units) < 1e-3
+        && Math.abs((h.derived_allocation?.refunded_units ?? NaN) - t.refunded_units) < 1e-3
+        && h.derived_allocation?.cashout_units === 0 && h.sellable === 0 && h.transactions === 0;
+    })() },
     { key: "pending_consistent_reserved", pass: a.pending.join() === "final_price,payment_opening,deployment" && c.pending.join() === a.pending.join() && h.pending.join() === a.pending.join() },
     { key: "price_null_cost_hidden", pass: faces.every((f: any) => f.price === null && f.purchasable === false) && [a, c, d, e, h].every((f) => f.cost_exposed === false) },
   ];

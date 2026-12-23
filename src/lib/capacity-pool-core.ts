@@ -103,6 +103,15 @@ export function meterCapacityPool(input: {
       : admissionBlockers.includes("ops_exhausted") ? "next_day_reset"
       : "release_or_upgrade",
     ops_excess_today: Math.max(ops - POOL_FREE_OPS_PER_DAY, 0),
+    // Which legs survive each clearing path, named: after
+    // tomorrow's ops reset the space/count legs still queue;
+    // after release/upgrade the ops leg still queues. Horizon
+    // alone never said what remains (count leg was rendered
+    // as 空间释放 even with space to spare).
+    blockers_after_ops_reset:
+      admissionBlockers.filter((b) => b !== "ops_exhausted"),
+    blockers_after_release_or_upgrade:
+      admissionBlockers.filter((b) => b === "ops_exhausted"),
   };
   return {
     ok: true as const,

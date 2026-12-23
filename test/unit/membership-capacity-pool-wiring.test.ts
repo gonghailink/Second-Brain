@@ -376,6 +376,7 @@ describe("capacity pool admission queue summary", () => {
       retry_next_day_alone_admits: false,
       space_shortfall_bytes: 0, repo_slots_to_free: 0,
       clearing_horizon: "none", ops_excess_today: 0,
+      blockers_after_ops_reset: [], blockers_after_release_or_upgrade: [],
     });
     const ops: any = meterCapacityPool({ repos: [], opsUsedToday: 1000 });
     expect(ops.admission_queue_summary.actions).toEqual(["retry_next_day"]);
@@ -520,6 +521,44 @@ describe("capacity legend tie backend truth (price=null, not deployed)", () => {
     for (const bad of [
       { ...empty, dominant_tiers: ["free", "expanded", "admin"] },
       { ...empty, dominant_tie: true },
+    ]) expect(() => client.validateCapacityPool(bad)).toThrow();
+  });
+});
+
+describe("capacity queue horizon remaining legs (price=null, not deployed)", () => {
+  it("names legs remaining after reset / after release; count leg not called space", () => {
+    // Horizon said "next_day_and_release" and the row always
+    // blamed 空间释放 — even when the surviving leg is repo
+    // count only, and never named which legs survive tomorrow's
+    // reset or an upgrade/release. User could retry tomorrow
+    // (or upgrade) without knowing what still queues them.
+    const countOps: any = meterCapacityPool({
+      repos: Array.from({ length: 1000 }, () => ({ tier: "free", usedBytes: 0 })),
+      opsUsedToday: 1000,
+    });
+    expect(countOps.admission_blockers).toEqual(["repo_count_full", "ops_exhausted"]);
+    expect(countOps.admission_queue_summary.blockers_after_ops_reset)
+      .toEqual(["repo_count_full"]);
+    expect(countOps.admission_queue_summary.blockers_after_release_or_upgrade)
+      .toEqual(["ops_exhausted"]);
+    const html = client.renderCapacityPool(countOps);
+    expect(html).toContain("明日重置后仍剩：仓数量已满");
+    expect(html).not.toContain("须等明日重置且空间释放");
+    const spaceOnly: any = meterCapacityPool({
+      repos: Array.from({ length: 3 }, () => ({ tier: "expanded", usedBytes: 32 * 1024 * 1024 })),
+      opsUsedToday: 0,
+    });
+    expect(spaceOnly.admission_queue_summary.blockers_after_ops_reset)
+      .toEqual(["headroom_below_free_quota"]);
+    expect(spaceOnly.admission_queue_summary.blockers_after_release_or_upgrade).toEqual([]);
+    expect(client.renderCapacityPool(spaceOnly)).toContain("等剩余空间释放或升级后可重试");
+    const ok: any = meterCapacityPool({ repos: [], opsUsedToday: 0 });
+    expect(ok.admission_queue_summary.blockers_after_ops_reset).toEqual([]);
+    expect(ok.admission_queue_summary.blockers_after_release_or_upgrade).toEqual([]);
+    for (const bad of [
+      { ...countOps, admission_queue_summary: { ...countOps.admission_queue_summary, blockers_after_ops_reset: [] } },
+      { ...countOps, admission_queue_summary: { ...countOps.admission_queue_summary, blockers_after_release_or_upgrade: [] } },
+      { ...ok, admission_queue_summary: { ...ok.admission_queue_summary, blockers_after_ops_reset: ["ops_exhausted"] } },
     ]) expect(() => client.validateCapacityPool(bad)).toThrow();
   });
 });

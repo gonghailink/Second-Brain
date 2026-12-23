@@ -369,6 +369,12 @@ export function evaluateCockpitCloseGrandAcceptance(
         poolOpsExhausted.admission_queue_summary.clearing_horizon === "next_day_reset" &&
         poolAllBlocked.admission_queue_summary.clearing_horizon === "next_day_and_release" &&
         poolAllBlocked.admission_queue_summary.ops_excess_today === 0 &&
+        JSON.stringify(poolAllBlocked.admission_queue_summary.blockers_after_ops_reset) ===
+          '["repo_count_full","headroom_below_free_quota"]' &&
+        JSON.stringify(poolAllBlocked.admission_queue_summary.blockers_after_release_or_upgrade) ===
+          '["ops_exhausted"]' &&
+        JSON.stringify(poolOpsExhausted.admission_queue_summary.blockers_after_ops_reset) === "[]" &&
+        JSON.stringify(poolExact.admission_queue_summary.blockers_after_release_or_upgrade) === "[]" &&
         poolAllBlocked.price === null,
     },
     {

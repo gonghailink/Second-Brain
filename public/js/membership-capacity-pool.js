@@ -93,7 +93,9 @@
        qs.clearing_horizon!==(wantBlockers.length===0?"none":
          wantBlockers.indexOf("ops_exhausted")>=0&&wantBlockers.length>1?"next_day_and_release":
          wantBlockers.indexOf("ops_exhausted")>=0?"next_day_reset":"release_or_upgrade")||
-       qs.ops_excess_today!==Math.max(r.ops_used_today-1000,0))bad();
+       qs.ops_excess_today!==Math.max(r.ops_used_today-1000,0)||
+       JSON.stringify(qs.blockers_after_ops_reset)!==JSON.stringify(wantBlockers.filter(function(b){return b!=="ops_exhausted";}))||
+       JSON.stringify(qs.blockers_after_release_or_upgrade)!==JSON.stringify(wantBlockers.filter(function(b){return b==="ops_exhausted";})))bad();
     if(r.pool_repo_cap_bytes!==32*1024*1024)bad();
     if(!int0(r.largest_repo_bytes)||r.largest_repo_bytes>r.pool_repo_cap_bytes||
        (r.repo_count===0&&r.largest_repo_bytes!==0)||(r.used_bytes===0&&r.largest_repo_bytes!==0)||
@@ -140,7 +142,7 @@
       ["排队原因",r.admission_blockers.length===0?"无":r.admission_blockers.map(function(b){return {repo_count_full:"仓数量已满",headroom_below_free_quota:"剩余空间不足免费额度",ops_exhausted:"今日操作已耗尽"}[b];}).join(" · ")],
       ["排队下一步",r.admission_queue_summary.actions.length===0?"无":r.admission_queue_summary.actions.map(function(a){return {upgrade_or_wait:"升级会员或等空间释放后重试",retry_next_day:"明日操作重置后重试"}[a];}).join(" · ")],
       ["排队判定",!r.admission_queue_summary.queued?"无需排队":r.admission_queue_summary.all_blockers_must_clear?"多个原因须全部解除 · 单做一项仍排队":r.admission_queue_summary.retry_next_day_alone_admits?"明日重置即可重试":"升级或等释放即可"],
-      ["排队时限",{none:"无需排队",next_day_reset:"明日重置后可重试"+(r.admission_queue_summary.ops_excess_today>0?" · 今日操作超预算 "+r.admission_queue_summary.ops_excess_today+" 次":""),release_or_upgrade:"等空间释放或升级后可重试",next_day_and_release:"明日重试仍排队 · 须等明日重置且空间释放或升级"}[r.admission_queue_summary.clearing_horizon]],
+      ["排队时限",{none:"无需排队",next_day_reset:"明日重置后可重试"+(r.admission_queue_summary.ops_excess_today>0?" · 今日操作超预算 "+r.admission_queue_summary.ops_excess_today+" 次":""),release_or_upgrade:"等"+r.admission_queue_summary.blockers_after_ops_reset.map(function(b){return {repo_count_full:"仓位释放",headroom_below_free_quota:"剩余空间释放"}[b];}).join("、")+"或升级后可重试",next_day_and_release:"明日重试仍排队 · 明日重置后仍剩："+r.admission_queue_summary.blockers_after_ops_reset.map(function(b){return {repo_count_full:"仓数量已满",headroom_below_free_quota:"剩余空间不足免费额度"}[b];}).join("、")+" · 须全部解除"}[r.admission_queue_summary.clearing_horizon]],
       ["排队缺口",!r.admission_queue_summary.queued?"无":(r.admission_queue_summary.space_shortfall_bytes>0?"还差空间 "+mb(r.admission_queue_summary.space_shortfall_bytes):"")+(r.admission_queue_summary.space_shortfall_bytes>0&&r.admission_queue_summary.repo_slots_to_free>0?" · ":"")+(r.admission_queue_summary.repo_slots_to_free>0?"还差仓位 "+r.admission_queue_summary.repo_slots_to_free+" 个":"")||"今日操作已耗尽"],
     ].map(function(p){return '<div class="row"><span>'+esc(p[0])+"</span><span>"+esc(p[1])+"</span></div>";}).join("");
     var pct=Math.min(r.utilization_ratio*100,100);

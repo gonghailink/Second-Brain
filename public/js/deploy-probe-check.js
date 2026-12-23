@@ -3,12 +3,12 @@
 // probe order or expected-status drift) throws fail-closed.
 (function () {
   "use strict";
-  var ORDER = ["health_face","auth_face_no_token","membership_panel","cockpit_panels","ticket_chain","price_null_guard","rollback_health","no_secret_leak"];
-  var EXPECTED = [200,401,200,200,200,403,200,200];
+  var ORDER = ["health_face","auth_face_no_token","membership_panel","cockpit_panels","ticket_chain","price_null_guard","rollback_health","no_secret_leak","hologram_starmap_static"];
+  var EXPECTED = [200,401,200,200,200,403,200,200,200];
   function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
   function validateDeployProbeCheck(r){
     if(!r||r.ok!==true||r.deployed!==false||r.price!==null||r.purchasable!==false)throw new Error("bad_deploy_probe_check_response");
-    if(!Array.isArray(r.probes)||r.probes.length!==8||!Array.isArray(r.missing)||!Array.isArray(r.mismatched))throw new Error("bad_deploy_probe_check_response");
+    if(!Array.isArray(r.probes)||r.probes.length!==9||!Array.isArray(r.missing)||!Array.isArray(r.mismatched))throw new Error("bad_deploy_probe_check_response");
     if(r.probes.map(function(p){return p&&p.key;}).join()!==ORDER.join())throw new Error("bad_deploy_probe_check_response");
     if(r.probes.map(function(p){return p&&p.expected_status;}).join()!==EXPECTED.join())throw new Error("bad_deploy_probe_check_response");
     var missing=r.probes.filter(function(p){return p.observed_status===null;}).map(function(p){return p.key;});
@@ -16,6 +16,7 @@
     if(missing.join()!==r.missing.join()||mismatched.join()!==r.mismatched.join())throw new Error("bad_deploy_probe_check_response");
     if(r.probe_passed!==(missing.length===0&&mismatched.length===0))throw new Error("bad_deploy_probe_check_response");
     if(r.probes.some(function(p){return !p||typeof p.label_zh!=="string"||typeof p.passed!=="boolean";}))throw new Error("bad_deploy_probe_check_response");
+    if(r.probes[8].probe_path!=="/js/cockpit-hologram-starmap.js")throw new Error("bad_deploy_probe_check_response");
     return r;
   }
   function renderDeployProbeCheck(r){

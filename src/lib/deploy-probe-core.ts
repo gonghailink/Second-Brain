@@ -18,6 +18,7 @@ const PROBES = [
   { key: "price_null_guard", label_zh: "价格未定守卫面（真购拒）", expected_status: 403 },
   { key: "rollback_health", label_zh: "回滚后健康面", expected_status: 200 },
   { key: "no_secret_leak", label_zh: "无密钥外露面", expected_status: 200 },
+  { key: "hologram_starmap_static", label_zh: "全息星图静态面", expected_status: 200, probe_path: "/js/cockpit-hologram-starmap.js" },
 ] as const;
 
 export function evaluateDeployProbe(input: Record<string, unknown>) {
@@ -48,6 +49,7 @@ export function evaluateDeployProbe(input: Record<string, unknown>) {
       key: p.key,
       label_zh: p.label_zh,
       expected_status: p.expected_status,
+      probe_path: "probe_path" in p ? p.probe_path : null,
       observed_status: typeof obs === "number" ? obs : null,
       passed: obs === p.expected_status,
     };

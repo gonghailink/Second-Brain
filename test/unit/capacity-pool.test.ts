@@ -370,3 +370,32 @@ describe("capacity outside dominant breakdown (price=null, not deployed)", () =>
     expect(empty.price).toBeNull();
   });
 });
+
+describe("capacity pool bytes configurable, margin share follows setting (price=null)", () => {
+  it("poolFreeBytes setting drives margin share_of_pool; default unchanged; bad setting rejected", () => {
+    const repos = [
+      { tier: "free", usedBytes: 8 * MiB }, { tier: "expanded", usedBytes: 8 * MiB },
+      { tier: "admin", usedBytes: 4 * MiB },
+    ];
+    const custom = meterCapacityPool({ repos, opsUsedToday: 0, poolFreeBytes: 200_000_000 }) as any;
+    expect(custom.ok).toBe(true);
+    expect(custom.pool_free_bytes).toBe(200_000_000);
+    expect(custom.pool_free_bytes_configured).toBe(true);
+    // 12MiB combined-vs-outside margin over the configured pool, not hardcoded 100MB
+    expect(custom.dominant_tiers_combined_margin_vs_outside_share_of_pool)
+      .toBeCloseTo(12 * MiB / 200_000_000, 12);
+    expect(custom.utilization_ratio).toBeCloseTo(20 * MiB / 200_000_000, 12);
+    expect(custom.headroom_bytes).toBe(200_000_000 - 20 * MiB);
+    const dflt = meterCapacityPool({ repos, opsUsedToday: 0 }) as any;
+    expect(dflt.pool_free_bytes).toBe(100_000_000);
+    expect(dflt.pool_free_bytes_configured).toBe(false);
+    expect(dflt.dominant_tiers_combined_margin_vs_outside_share_of_pool)
+      .toBeCloseTo(12 * MiB / 100_000_000, 12);
+    for (const bad of [0, -1, 1.5, "200MB", null, NaN]) {
+      const r = meterCapacityPool({ repos, opsUsedToday: 0, poolFreeBytes: bad }) as any;
+      expect(r.ok).toBe(false);
+      expect(r.reason).toBe("invalid_pool_free_bytes");
+      expect(r.price).toBeNull();
+    }
+  });
+});

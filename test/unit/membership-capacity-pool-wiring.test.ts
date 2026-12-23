@@ -1008,3 +1008,25 @@ describe("capacity outside dominant breakdown frontend pin (price=null, not depl
     ]) expect(() => client.validateCapacityPool(bad)).toThrow();
   });
 });
+
+describe("capacity pool configured bytes wiring (price=null)", () => {
+  it("custom pool setting renders margin share of configured pool; tamper rejected", () => {
+    const MiB = 1024 * 1024;
+    const plan: any = meterCapacityPool({
+      repos: [
+        { tier: "free", usedBytes: 8 * MiB }, { tier: "expanded", usedBytes: 8 * MiB },
+        { tier: "admin", usedBytes: 4 * MiB },
+      ],
+      opsUsedToday: 0, poolFreeBytes: 200_000_000,
+    });
+    expect(() => client.validateCapacityPool(plan)).not.toThrow();
+    const html = client.renderCapacityPool(plan);
+    // 12MiB margin / 200MB configured pool = 6.3%, not hardcoded 100MB 12.6%
+    expect(html).toContain("合计对并列外差 12.6MB · 占已用 60.0% · 占免费池 6.3%");
+    expect(html).toContain("200.0MB（管理员设置）");
+    expect(() => client.validateCapacityPool({ ...plan, pool_free_bytes_configured: "yes" })).toThrow();
+    expect(() => client.validateCapacityPool({
+      ...plan, dominant_tiers_combined_margin_vs_outside_share_of_pool: 12 * MiB / 100_000_000,
+    })).toThrow();
+  });
+});

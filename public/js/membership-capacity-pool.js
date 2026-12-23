@@ -13,7 +13,7 @@
     if(r.pool_scope!=="cf_account_unified"||r.paid_users_separate_pool!==false)bad();
     if(r.allocation!=="pooled_logical_reuse"||r.physical_reserved_bytes!==0||r.paid_capacity_burned!==false)bad();
     if(r.per_user_quota!=="logical_membership_tier")bad();
-    if(!int0(r.pool_free_bytes)||r.pool_free_bytes===0||!int0(r.used_bytes)||!int0(r.headroom_bytes))bad();
+    if(!int0(r.pool_free_bytes)||r.pool_free_bytes===0||typeof r.pool_free_bytes_configured!=="boolean"||!int0(r.used_bytes)||!int0(r.headroom_bytes))bad();
     if(r.physical_used_bytes!==r.used_bytes||!int0(r.overage_bytes))bad();
     if(r.headroom_bytes!==Math.max(r.pool_free_bytes-r.used_bytes,0))bad();
     if(r.overage_bytes!==Math.max(r.used_bytes-r.pool_free_bytes,0))bad();
@@ -250,7 +250,7 @@
       tiedTiers.length>1?tiedTiers.map(function(k){return tierZh[k];}).join(" · ")+" 并列最大（各占已用 "+(r.used_share_by_tier[r.dominant_tier]*100).toFixed(1)+"% · 各占免费池 "+(r.dominant_share_of_pool*100).toFixed(1)+"% · 并列最大合计占免费池 "+(r.dominant_tiers_combined_share_of_pool*100).toFixed(1)+"% · 合计占已用 "+(r.dominant_tiers_combined_share_of_used*100).toFixed(1)+"% · 并列外其余档（"+(r.outside_dominant_breakdown.length?r.outside_dominant_breakdown.map(function(b){return tierZh[b.tier]+" "+mb(b.used_bytes)+" 占已用 "+(b.share_of_used*100).toFixed(1)+"% 占并列外 "+(b.share_of_outside===null?"—":(b.share_of_outside*100).toFixed(1)+"%")+" 占免费池 "+(b.share_of_pool*100).toFixed(1)+"%";}).join(" · "):"无")+"）合计 "+mb(r.outside_dominant_used_bytes)+" · 占已用 "+(r.outside_dominant_share_of_used*100).toFixed(1)+"% · 占免费池 "+(r.outside_dominant_share_of_pool*100).toFixed(1)+"% · 合计对并列外差 "+mb(r.dominant_tiers_combined_margin_vs_outside_bytes)+" · 占已用 "+(r.dominant_tiers_combined_margin_vs_outside_share_of_used*100).toFixed(1)+"% · 占免费池 "+(r.dominant_tiers_combined_margin_vs_outside_share_of_pool*100).toFixed(1)+"% · 占并列外 "+(r.dominant_tiers_combined_margin_vs_outside_share_of_outside===null?"—":(r.dominant_tiers_combined_margin_vs_outside_share_of_outside*100).toFixed(1)+"%")+" · 占并列合计 "+(r.dominant_tiers_combined_margin_vs_outside_share_of_combined*100).toFixed(1)+"% · "+(r.dominant_tiers_combined_exceeds_outside?"已超过并列外合计":"未超过并列外合计")+" · "+restLabel+"）":
       tierZh[r.dominant_tier]+"（占已用 "+(r.used_share_by_tier[r.dominant_tier]*100).toFixed(1)+"% · 占免费池 "+(r.dominant_share_of_pool*100).toFixed(1)+"% · 领先第二名"+r.runner_up_tiers.map(function(k){return tierZh[k];}).join(" · ")+" "+mb(r.dominant_margin_bytes)+" · 领先幅度占已用 "+(r.dominant_margin_share_of_used*100).toFixed(1)+"% · "+restLabel+"）";
     var rows=[
-      ["免费统一容量池",mb(r.pool_free_bytes)],
+      ["免费统一容量池",mb(r.pool_free_bytes)+(r.pool_free_bytes_configured?"（管理员设置）":"（默认）")],
       ["已用（用量待用户仓接线）",mb(r.used_bytes)],
       ["剩余空间",mb(r.headroom_bytes)],
       ["利用率",(r.utilization_ratio*100).toFixed(1)+"% · "+stateZh],

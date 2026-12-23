@@ -20,7 +20,22 @@ export function meterCapacityPool(input: {
   repos: unknown;
   opsUsedToday: unknown;
   logicalQuotas?: unknown;
+  // Pool size is a setting, never hardcoded into the shares
+  // (掌舵人 2026-12-23 数值不要写死): admin-configured pool
+  // bytes drive every share_of_pool denominator incl. the
+  // dominant-tiers combined margin share; omitted = CF free
+  // 100MB default. Invalid setting rejects, never silently
+  // falls back to the default.
+  poolFreeBytes?: unknown;
 }) {
+  const poolFreeBytesConfigured = input.poolFreeBytes !== undefined;
+  if (poolFreeBytesConfigured &&
+      (typeof input.poolFreeBytes !== "number" ||
+       !Number.isInteger(input.poolFreeBytes) || input.poolFreeBytes <= 0)) {
+    return { ok: false as const, reason: "invalid_pool_free_bytes", price: null };
+  }
+  const poolFreeBytes = poolFreeBytesConfigured
+    ? (input.poolFreeBytes as number) : POOL_FREE_BYTES;
   if (!Array.isArray(input.repos) || input.repos.length > 10000) {
     return { ok: false as const, reason: "invalid_repos", price: null };
   }
@@ -57,9 +72,9 @@ export function meterCapacityPool(input: {
     usedByTier[r.tier as keyof typeof usedByTier] += r.usedBytes;
   }
   const repoCount = input.repos.length;
-  const headroom = POOL_FREE_BYTES - used;
-  const overage = Math.max(used - POOL_FREE_BYTES, 0);
-  const ratio = used / POOL_FREE_BYTES;
+  const headroom = poolFreeBytes - used;
+  const overage = Math.max(used - poolFreeBytes, 0);
+  const ratio = used / poolFreeBytes;
   // Queueing must say why AND what next: space/count legs clear
   // by upgrading (paid logical quota, capacity逼升级) or waiting
   // for release (cancel/expire frees the unified pool); the ops
@@ -226,9 +241,9 @@ export function meterCapacityPool(input: {
       admin: used > 0 ? usedByTier.admin / used : 0,
     },
     pool_share_by_tier: {
-      free: usedByTier.free / POOL_FREE_BYTES,
-      expanded: usedByTier.expanded / POOL_FREE_BYTES,
-      admin: usedByTier.admin / POOL_FREE_BYTES,
+      free: usedByTier.free / poolFreeBytes,
+      expanded: usedByTier.expanded / poolFreeBytes,
+      admin: usedByTier.admin / poolFreeBytes,
     },
     avg_used_bytes_by_tier: {
       free: byTier.free > 0 ? usedByTier.free / byTier.free : null,
@@ -273,13 +288,13 @@ export function meterCapacityPool(input: {
     // pool itself (rest=60% of used can be 4% of pool): rest
     // combined + per-tier pool share. Empty pool null.
     non_dominant_share_of_pool:
-      used === 0 ? null : (used - sortedUsed[0]) / POOL_FREE_BYTES,
+      used === 0 ? null : (used - sortedUsed[0]) / poolFreeBytes,
     // Rest pool share alone never said the dominant tier's own
     // weight against the pool (dominant 84% of used can be 6%
     // of pool): dominant + rest pool shares sum to utilization.
     // Empty pool null, never fake 0.
     dominant_share_of_pool:
-      used === 0 ? null : sortedUsed[0] / POOL_FREE_BYTES,
+      used === 0 ? null : sortedUsed[0] / poolFreeBytes,
     // On a tie dominant_share_of_pool is per-tier only; the tied
     // tiers combined weight was invisible (each 8.4% reads half
     // of their true 16.8% pool claim). Solo combined = dominant.
@@ -288,7 +303,7 @@ export function meterCapacityPool(input: {
       used === 0 ? null : sortedUsed[0] * dominantTiers.length,
     dominant_tiers_combined_share_of_pool:
       used === 0 ? null
-        : sortedUsed[0] * dominantTiers.length / POOL_FREE_BYTES,
+        : sortedUsed[0] * dominantTiers.length / poolFreeBytes,
     dominant_tiers_combined_share_of_used:
       used === 0 ? null : sortedUsed[0] * dominantTiers.length / used,
     dominant_margin_vs_rest_share_of_used:
@@ -307,7 +322,7 @@ export function meterCapacityPool(input: {
         : (used - sortedUsed[0] * dominantTiers.length) / used,
     outside_dominant_share_of_pool:
       used === 0 ? null
-        : (used - sortedUsed[0] * dominantTiers.length) / POOL_FREE_BYTES,
+        : (used - sortedUsed[0] * dominantTiers.length) / poolFreeBytes,
     dominant_tiers_combined_margin_vs_outside_bytes:
       used === 0 ? null
         : sortedUsed[0] * dominantTiers.length -
@@ -322,7 +337,7 @@ export function meterCapacityPool(input: {
     dominant_tiers_combined_margin_vs_outside_share_of_pool:
       used === 0 ? null
         : (sortedUsed[0] * dominantTiers.length -
-            (used - sortedUsed[0] * dominantTiers.length)) / POOL_FREE_BYTES,
+            (used - sortedUsed[0] * dominantTiers.length)) / poolFreeBytes,
     // Margin shares of used/pool never said the margin against
     // the outside total itself (12MiB margin is 300% of a 4MiB
     // outside, 30% of a 40MiB one): signed margin / outside.
@@ -357,7 +372,7 @@ export function meterCapacityPool(input: {
           // holds everything) is null, never a fake 0/0 split.
           share_of_rest: used - sortedUsed[0] > 0
             ? usedByTier[k] / (used - sortedUsed[0]) : null,
-          share_of_pool: usedByTier[k] / POOL_FREE_BYTES,
+          share_of_pool: usedByTier[k] / poolFreeBytes,
         })),
     // Outside combined still hid each outside tier's own weight
     // within the outside total (non-dominant breakdown mixes the
@@ -371,13 +386,14 @@ export function meterCapacityPool(input: {
             used - sortedUsed[0] * dominantTiers.length > 0
               ? usedByTier[k] /
                 (used - sortedUsed[0] * dominantTiers.length) : null,
-          share_of_pool: usedByTier[k] / POOL_FREE_BYTES,
+          share_of_pool: usedByTier[k] / poolFreeBytes,
         })),
     repo_headroom: Math.max(POOL_MAX_REPOS - repoCount, 0),
     logical_vs_pool_ratio:
-      logicalCommitted !== null ? logicalCommitted / POOL_FREE_BYTES : null,
+      logicalCommitted !== null ? logicalCommitted / poolFreeBytes : null,
     used_bytes: used,
-    pool_free_bytes: POOL_FREE_BYTES,
+    pool_free_bytes: poolFreeBytes,
+    pool_free_bytes_configured: poolFreeBytesConfigured,
     headroom_bytes: Math.max(headroom, 0),
     overage_bytes: overage,
     utilization_ratio: ratio,

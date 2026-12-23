@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-// @ts-expect-error plain .mjs guard script, no types
 import { judgeMassDelete, LIMITS } from "../../scripts/mass-delete-guard.mjs";
 
 const del = (path: string, deleted = 10) => ({ status: "D", path, added: 0, deleted });
@@ -40,7 +39,7 @@ describe("mass-delete guard", () => {
 describe("mass-delete guard CI wiring", () => {
   it("ci.yml runs the guard server-side on push and PR", async () => {
     const { readFileSync } = await import("node:fs");
-    const ci = readFileSync(new URL("../../.github/workflows/ci.yml", import.meta.url), "utf8");
+    const ci = readFileSync(new URL("../../.github/workflows/ci.yml", import.meta.url).pathname, "utf8");
     expect(ci).toContain("mass-delete-guard:");
     expect(ci).toContain("node scripts/mass-delete-guard.mjs");
     expect(ci).toContain("fetch-depth: 0");

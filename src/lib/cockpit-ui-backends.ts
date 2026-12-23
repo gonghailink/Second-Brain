@@ -257,6 +257,116 @@ export function buildCockpitBackends(env: Env): UiBackends {
           membership_gate: false,
         };
       },
+      // Gap4 (2026-12-23): admin_action four management actions wired
+      // into the production unified entry (cockpit api whitelist +
+      // this backend). Admin-only; every accepted action is awaited
+      // into admin_events (insert-only) before responding, same
+      // contract as batch10 set_entitlement. close_feature/set_quota
+      // record the management decision here; switch enforcement stays
+      // with membership entitlement faces, price stays null.
+      admin_action: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        if (session.role !== "admin") {
+          return { ok: false, reason: "admin_only", price: null };
+        }
+        const action = typeof args[0] === "string" ? args[0].trim() : "";
+        const target =
+          typeof args[1] === "string" ? args[1].trim().slice(0, 80) : "";
+        const opts =
+          args[2] && typeof args[2] === "object" && !Array.isArray(args[2])
+            ? (args[2] as Record<string, unknown>)
+            : {};
+        if (!["audit", "close_feature", "set_quota", "review"].includes(action)) {
+          return { ok: false, reason: "unknown_action", action, price: null };
+        }
+        if (!target) {
+          return { ok: false, reason: "invalid_target", action, price: null };
+        }
+        if (action === "close_feature" && !UI_COLUMNS.includes(target)) {
+          return { ok: false, reason: "unknown_feature", action, target, price: null };
+        }
+        const quota =
+          typeof opts.quota === "number" && Number.isFinite(opts.quota)
+            ? Math.max(0, Math.floor(opts.quota))
+            : null;
+        if (action === "set_quota" && quota === null) {
+          return { ok: false, reason: "invalid_quota", action, target, price: null };
+        }
+        const reason =
+          typeof opts.reason === "string" ? opts.reason.trim().slice(0, 200) : "";
+        const eventId = crypto.randomUUID();
+        await db
+          .prepare(
+            `INSERT INTO admin_events
+               (id, actor_id, target_user_id, workspace_id, event, payload, created_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?)`,
+          )
+          .bind(
+            eventId,
+            session.userId,
+            "",
+            "",
+            "admin_superset_action",
+            JSON.stringify({ action, target, quota, reason, price: null }),
+            Date.now(),
+          )
+          .run();
+        return {
+          ok: true,
+          action,
+          target,
+          quota,
+          event_id: eventId,
+          audit: "admin_events",
+          price: null,
+        };
+      },
+      audit_log: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const limit = clampLimit(args[0], 50, 200);
+        const rows = (
+          session.role === "admin"
+            ? await db
+                .prepare(
+                  `SELECT id, actor_id, event, payload, created_at
+                     FROM admin_events
+                    WHERE event = 'admin_superset_action'
+                    ORDER BY created_at DESC
+                    LIMIT ?`,
+                )
+                .bind(limit)
+                .all<Record<string, unknown>>()
+            : await db
+                .prepare(
+                  `SELECT id, actor_id, event, payload, created_at
+                     FROM admin_events
+                    WHERE event = 'admin_superset_action' AND actor_id = ?
+                    ORDER BY created_at DESC
+                    LIMIT ?`,
+                )
+                .bind(session.userId, limit)
+                .all<Record<string, unknown>>()
+        ).results;
+        return {
+          events: rows.map((r) => ({
+            id: r.id,
+            actor_id: r.actor_id,
+            event: r.event,
+            payload: (() => {
+              try {
+                const v = JSON.parse(String(r.payload ?? "{}")) as unknown;
+                return v && typeof v === "object" && !Array.isArray(v) ? v : {};
+              } catch {
+                return {};
+              }
+            })(),
+            created_at: r.created_at,
+          })),
+          limit,
+          scope: session.role === "admin" ? "admin_panel" : "session_user",
+          price: null,
+        };
+      },
       superset_check: async (...args: unknown[]) => {
         const { session } = ctxOf(args);
         const reachable = [...UI_COLUMNS];

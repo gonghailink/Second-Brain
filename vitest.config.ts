@@ -17,10 +17,14 @@ export default defineConfig({
     // tools/heartbeat-artifact-guard/*.test.mjs are node:test suites, run with
     // `node --test`, not vitest: vitest collects them by filename and reports
     // "No test suite found" (5 files) even though they pass under node --test.
+    // docs/aladdin-caam-fix/caam.test.mjs is the same shape and also reads the
+    // aladdin engine's ../worker.js, which does not exist in this repo (the
+    // mirror here is patch+test only); it runs in the engine repo.
     exclude: [
       ...configDefaults.exclude,
       ".worktrees/**",
       "tools/heartbeat-artifact-guard/**",
+      "docs/aladdin-caam-fix/**",
     ],
     // Processed by Vite rather than loaded by node directly, so a test that
     // needs the real OAuth provider (test/integration/oauth-client-expiry.test.ts)

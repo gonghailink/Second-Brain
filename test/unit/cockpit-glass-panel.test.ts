@@ -54,7 +54,7 @@ describe("cockpit chamfered glass HUD panel", () => {
     const css = readFileSync(join(process.cwd(), "public/css/main.css"), "utf8");
     expect(css).toContain(".cockpit-button-panel:not([hidden])");
     expect(css).toContain("panel-holo-sheen");
-    expect(css).toContain("linear-gradient(135deg,#22d3ee,#818cf8,#c084fc) border-box");
+    expect(css).toContain("linear-gradient(135deg,var(--holo-cyan,#22d3ee),var(--holo-indigo,#818cf8),var(--holo-purple,#c084fc)) border-box");
     const js = readFileSync(join(process.cwd(), "public/js/cockpit-glass-panel.js"), "utf8");
     expect(js).toContain("r.holo.gradient_edge === true");
     expect(js).toContain('el.dataset.panelHolo = "gradient_edge"');

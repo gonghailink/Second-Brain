@@ -20,6 +20,8 @@
     var m = r.mobile;
     if (!m || m.same_hologram !== true || m.edge_to_edge !== true) return false;
     if (m.width !== "100dvw" || m.height !== "100dvh" || m.min_touch_px < 44) return false;
+    if (m.first_paint_edge_to_edge !== true || m.mount_gate !== false) return false;
+    if (m.container_padding_px !== 0 || m.top_inset_px !== 0 || m.border_radius_px !== 0) return false;
     if (m.horizontal_overflow !== false || m.glass_columns !== "above_panel_buttons") return false;
     if (m.buttons_clear_of_columns !== true || m.panel_buttons_rows !== 2) return false;
     if (!(m.panel_buttons_height_px >= 96) || !(m.column_button_gap_px >= 12)) return false;

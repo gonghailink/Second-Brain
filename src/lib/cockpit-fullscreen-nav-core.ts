@@ -61,6 +61,10 @@ export function planCockpitFullscreenNav(opts: {
     mobile: {
       breakpoint_px: 767, same_hologram: true,
       width: "100dvw", height: "100dvh", edge_to_edge: true,
+      // Edge-to-edge from first paint: CSS is NOT gated on
+      // the async config mount, container inset is zero.
+      first_paint_edge_to_edge: true, mount_gate: false,
+      container_padding_px: 0, top_inset_px: 0, border_radius_px: 0,
       title_top: "calc(68px + env(safe-area-inset-top))",
       search_width: "calc(100% - 24px)",
       glass_columns: "above_panel_buttons",

@@ -57,7 +57,10 @@ const isIso = (v: unknown): v is string =>
 // direction: an upgrade cannot land already expired, a move
 // down cannot extend the paid term (or land on free still
 // carrying one), and a renewal must extend past the current
-// expiry, never shrink it.
+// expiry, never shrink it. Moving up likewise cannot shrink
+// the term already paid for, and an expire row cannot fire
+// before that term ends, rewrite the expiry it closes, or
+// expire an account already on the free tier.
 const rank = (t: PackageFourTierName) => TIERS.indexOf(t);
 const currentTier = (events: AccountRecordEvent[]): PackageFourTierName => {
   let tier: PackageFourTierName = "free";
@@ -87,10 +90,13 @@ const kindShapeOk = (
   const noExpiry = expiresAt === undefined || expiresAt === null;
   const futureExpiry = isIso(at) && isIso(expiresAt) &&
     Date.parse(expiresAt) > Date.parse(at);
-  // Moving up may set a fresh future term; moving down may
-  // only keep or shorten the term already paid for, and
-  // landing on free carries no term at all.
-  const upExpiryOk = noExpiry || futureExpiry;
+  // Moving up may set a fresh future term but never shrink
+  // the term already paid for; moving down may only keep or
+  // shorten that term, and landing on free carries no term.
+  const upExpiryOk = noExpiry || (futureExpiry &&
+    (prevExpiresAt === null ||
+      (isIso(expiresAt) &&
+        Date.parse(expiresAt) >= Date.parse(prevExpiresAt))));
   const downExpiryOk = (t: PackageFourTierName) =>
     noExpiry || (rank(t) > 0 && futureExpiry && prevExpiresAt !== null &&
       isIso(expiresAt) && Date.parse(expiresAt) <= Date.parse(prevExpiresAt));
@@ -120,9 +126,14 @@ const kindShapeOk = (
       (expiresAt === undefined || expiresAt === null);
   if (kind === "expire")
     return (tier === undefined || tier === null || tier === "free") &&
-      (expiresAt === undefined || expiresAt === null ||
-        (isIso(at) && isIso(expiresAt) &&
-          Date.parse(expiresAt) <= Date.parse(at)));
+      rank(prevTier) > 0 && isIso(at) &&
+      (prevExpiresAt === null
+        ? (noExpiry ||
+            (isIso(expiresAt) && Date.parse(expiresAt) <= Date.parse(at)))
+        : Date.parse(at) >= Date.parse(prevExpiresAt) &&
+          (noExpiry ||
+            (isIso(expiresAt) &&
+              Date.parse(expiresAt) === Date.parse(prevExpiresAt))));
   return true;
 };
 

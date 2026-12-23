@@ -123,3 +123,5 @@ devharness/
 # Recall eval caches: replay caches for large corpora, workerd D1 state, the
 # bundled CLI. Local only; a private corpus's derived data must never be tracked.
 .eval-cache/
+!docs/aladdin-freq-fix/
+!docs/aladdin-freq-fix/**

@@ -217,6 +217,13 @@ function allocationBucketsDirectOnly() {
   const deferredReciprocalStatusAgreement = {
     status_reciprocal_books: statusReciprocalKeys.length,
     status_no_deferred_books: statusNoDeferredKeys.length,
+    // Counts alone hide the total and each status share of books:
+    // 1 reciprocal of 3 reads differently from 1 of 30.
+    status_total_books: books.length,
+    status_reciprocal_share:
+      books.length > 0 ? Math.round((statusReciprocalKeys.length / books.length) * 1e4) / 1e4 : null,
+    status_no_deferred_share:
+      books.length > 0 ? Math.round((statusNoDeferredKeys.length / books.length) * 1e4) / 1e4 : null,
     agrees_with_counts:
       statusReciprocalKeys.length === books.filter((b: any) => b.deferred_reserved_units > 0).length &&
       statusNoDeferredKeys.length === books.filter((b: any) => b.deferred_reserved_units === 0).length &&
@@ -232,7 +239,15 @@ function allocationBucketsDirectOnly() {
       pass &&
       deferredRatioReciprocalConsistent &&
       deferredReciprocalStatusAgreement.agrees_with_counts &&
-      deferredReciprocalStatusAgreement.agrees_with_named,
+      deferredReciprocalStatusAgreement.agrees_with_named &&
+      deferredReciprocalStatusAgreement.status_total_books === books.length &&
+      deferredReciprocalStatusAgreement.status_reciprocal_share !== null &&
+      deferredReciprocalStatusAgreement.status_no_deferred_share !== null &&
+      Math.abs(
+        deferredReciprocalStatusAgreement.status_reciprocal_share +
+          deferredReciprocalStatusAgreement.status_no_deferred_share -
+          1,
+      ) < 2e-4,
     summary: {
       agent_channel_share_of_recognized: 0,
       platform_share_of_agent_pct: null,

@@ -390,10 +390,15 @@ describe("all development acceptance 全部开发验收 (price=null)", () => {
     const statusMissing={...r,direct_only_summary:{...r.direct_only_summary,books:r.direct_only_summary.books.map((x:any)=>({...x,deferred_reciprocal_status:undefined}))}};
     expect(()=>client.validateAllDevelopmentAcceptance(statusMissing)).toThrow();
     // per-book status vs summary counts/named: derived separately, no agreement proof
-    expect(r.direct_only_summary.deferred_reciprocal_status_agreement).toEqual({status_reciprocal_books:1,status_no_deferred_books:2,agrees_with_counts:true,agrees_with_named:true});
+    // agreement counts alone hide the total and each status share of books
+    expect(r.direct_only_summary.deferred_reciprocal_status_agreement).toEqual({status_reciprocal_books:1,status_no_deferred_books:2,status_total_books:3,status_reciprocal_share:0.3333,status_no_deferred_share:0.6667,agrees_with_counts:true,agrees_with_named:true});
     expect(rendered).toContain("逐账状态与汇总一致");
-    const agreeLie={...r,direct_only_summary:{...r.direct_only_summary,deferred_reciprocal_status_agreement:{status_reciprocal_books:2,status_no_deferred_books:1,agrees_with_counts:true,agrees_with_named:true}}};
+    expect(rendered).toContain("状态互为倒数1账");
+    expect(rendered).toContain("状态无递延2账");
+    const agreeLie={...r,direct_only_summary:{...r.direct_only_summary,deferred_reciprocal_status_agreement:{status_reciprocal_books:2,status_no_deferred_books:1,status_total_books:3,status_reciprocal_share:0.6667,status_no_deferred_share:0.3333,agrees_with_counts:true,agrees_with_named:true}}};
     expect(()=>client.validateAllDevelopmentAcceptance(agreeLie)).toThrow();
+    const agreeShareLie={...r,direct_only_summary:{...r.direct_only_summary,deferred_reciprocal_status_agreement:{...r.direct_only_summary.deferred_reciprocal_status_agreement,status_reciprocal_share:0.5,status_no_deferred_share:0.5}}};
+    expect(()=>client.validateAllDevelopmentAcceptance(agreeShareLie)).toThrow();
     const agreeMissing={...r,direct_only_summary:{...r.direct_only_summary,deferred_reciprocal_status_agreement:undefined}};
     expect(()=>client.validateAllDevelopmentAcceptance(agreeMissing)).toThrow();
     const html = readFileSync("public/index.html", "utf8");

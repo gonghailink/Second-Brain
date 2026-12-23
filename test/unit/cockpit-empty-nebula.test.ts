@@ -23,7 +23,7 @@ describe("cockpit empty-state nebula", () => {
   });
 
   it("every face empty shows nebula guide + one action, price null", () => {
-    expect(EMPTY_NEBULA_FACES).toHaveLength(8);
+    expect(EMPTY_NEBULA_FACES).toHaveLength(9);
     for (const face of EMPTY_NEBULA_FACES) {
       const r: any = planCockpitEmptyNebula({ face, count: 0 });
       expect(r.ok).toBe(true);

@@ -35,4 +35,53 @@ describe("cockpit right-column market face", () => {
     expect(client.validRightMarket({ ...r, platform_share_pct: { low: 10, high: 90 } })).toBe(false);
     expect(client.validRightMarket(null)).toBe(false);
   });
+  it("empty rail shows nebula fallback, not a black box", () => {
+    const r: any = planRightMarketFace({ role: "member", entitlements: {} });
+    expect(r.connected).toBe(true); expect(r.state).toBe("empty");
+    expect(r.empty_state.face).toBe("right_market");
+    expect(r.empty_state.show_empty).toBe(true);
+    expect(r.empty_state.star_count).toBeGreaterThan(0);
+    expect(client.validRightMarket(r)).toBe(true);
+    const el: any = { innerHTML: "" };
+    client.render(el, r);
+    expect(el.innerHTML).toContain("cockpit-right-market-nebula");
+    expect(el.innerHTML).toContain("暂无店铺");
+    expect(el.innerHTML).toContain(r.empty_state.guide_zh);
+    const live: any = planRightMarketFace({
+      role: "member", entitlements: { virtual_shop: true },
+      shopRows: [{ shop_id: "s1" }],
+    });
+    expect(live.state).toBe("live");
+    expect(live.empty_state.show_empty).toBe(false);
+    expect(client.validRightMarket(live)).toBe(true);
+    const el2: any = { innerHTML: "" };
+    client.render(el2, live);
+    expect(el2.innerHTML).toContain("s1 · 营业中");
+    expect(el2.innerHTML).not.toContain("cockpit-right-market-nebula");
+  });
+  it("not connected labelled 未接通, claims no shops, tamper rejected", () => {
+    const r: any = planRightMarketFace({
+      role: "admin", entitlements: {}, connected: false,
+      shopRows: [{ shop_id: "ghost" }], adRows: [{ ad_id: "a1" }],
+    });
+    expect(r.state).toBe("not_connected"); expect(r.connected).toBe(false);
+    expect(r.shop_count).toBe(0); expect(r.ad_count).toBe(0);
+    expect(r.can_buy).toBe(false);
+    expect(r.summary_zh).toContain("未接通");
+    expect(r.empty_state.show_empty).toBe(true);
+    expect(client.validRightMarket(r)).toBe(true);
+    const el: any = { innerHTML: "" };
+    client.render(el, r);
+    expect(el.innerHTML).toContain("未接通");
+    expect(el.innerHTML).not.toContain("ghost");
+    expect((planRightMarketFace({ connected: "yes" as never }) as any).reason)
+      .toBe("connected_must_be_boolean");
+    expect(client.validRightMarket({ ...r, state: "live" })).toBe(false);
+    expect(client.validRightMarket({ ...r, connected: true })).toBe(false);
+    const el3: any = { innerHTML: "" };
+    client.renderNotConnected(el3);
+    expect(el3.innerHTML).toContain("未接通");
+    expect(el3.innerHTML).toContain("cockpit-right-market-nebula");
+    expect(el3.innerHTML).not.toContain("营业中");
+  });
 });

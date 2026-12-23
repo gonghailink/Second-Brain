@@ -8,7 +8,7 @@
 export type EmptyNebulaFace =
   | "skill_center" | "data_center" | "creation_center"
   | "task_center" | "member_center" | "works_shelf"
-  | "notification" | "orders";
+  | "notification" | "orders" | "right_market";
 
 const FACES: Record<EmptyNebulaFace, {
   label_zh: string; guide_zh: string;
@@ -49,6 +49,11 @@ const FACES: Record<EmptyNebulaFace, {
     label_zh: "通知", guide_zh: "深空很安静，没有新通知",
     action_key: "five_face_overview", action_zh: "回五面总览",
     colors: ["rgba(148,163,184,0.28)", "rgba(56,189,248,0.22)", "rgba(129,140,248,0.18)"],
+  },
+  right_market: {
+    label_zh: "右栏市场", guide_zh: "市场星云还空着，还没有店铺落进来",
+    action_key: "open_shop", action_zh: "开第一间店铺",
+    colors: ["rgba(34,211,238,0.34)", "rgba(56,189,248,0.26)", "rgba(240,171,252,0.22)"],
   },
   orders: {
     label_zh: "订单", guide_zh: "还没有订单星迹，开通会员后会出现在这里",

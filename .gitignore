@@ -30,6 +30,50 @@ docs/*
 !docs/engine-module-pilot/**
 !docs/engine-module-format/
 !docs/engine-module-format/**
+# Tracked docs bundles force-added since: re-include each tracked top-level
+# entry by name so guard 1 (no tracked file is also ignored) stays green;
+# new untracked docs/* remain ignored.
+!docs/absorption/
+!docs/absorption/**
+!docs/backup-failure-visibility/
+!docs/backup-failure-visibility/**
+!docs/blueprint-list/
+!docs/blueprint-list/**
+!docs/bus-production/
+!docs/bus-production/**
+!docs/bus-wiring/
+!docs/bus-wiring/**
+!docs/engine-function-registry/
+!docs/engine-function-registry/**
+!docs/firewall-registry/
+!docs/firewall-registry/**
+!docs/five-part-skeleton/
+!docs/five-part-skeleton/**
+!docs/liudi-evidence-2026-12-23/
+!docs/liudi-evidence-2026-12-23/**
+!docs/liudi-evidence-2026-12-23-1800/
+!docs/liudi-evidence-2026-12-23-1800/**
+!docs/matrix-social-skeleton/
+!docs/matrix-social-skeleton/**
+!docs/membership-column/
+!docs/membership-column/**
+!docs/path69/
+!docs/path69/**
+!docs/payment-hotplug/
+!docs/payment-hotplug/**
+!docs/production-connect/
+!docs/production-connect/**
+!docs/rae-fusion-trial-evidence-2026-12-22.md
+!docs/skeleton/
+!docs/skeleton/**
+!docs/storage-layer/
+!docs/storage-layer/**
+!docs/three-place-record/
+!docs/three-place-record/**
+!docs/true-status-board/
+!docs/true-status-board/**
+!docs/ui-unified/
+!docs/ui-unified/**
 .claude/
 # .cursor/** rather than .cursor/* so anything else added anywhere under
 # .cursor stays ignored. Only the shipped memory rule is re-included:
@@ -65,6 +109,11 @@ devharness/
 *.sql
 !db/schema.sql
 !test/fixtures/schema-3.7.0.sql
+# Tracked membership migration/readback SQL under docs/ (not dumps).
+!docs/membership-column/column-migration.sql
+!docs/membership-column/entitlement-migration.sql
+!docs/membership-column/production/migration.sql
+!docs/membership-column/production/readback.sql
 *.sqlite
 *.sqlite3
 *.db

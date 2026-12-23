@@ -216,6 +216,7 @@ export function buildCockpitBackends(env: Env): UiBackends {
         const sinceMs = Date.now() - days * 86_400_000;
         const { results } = await db
           .prepare(
+            // validity: any: daily counts include expired rows by design
             `SELECT date(e.created_at / 1000, 'unixepoch') AS day,
                     COUNT(*) AS entries
                FROM entries e
@@ -311,6 +312,7 @@ export function buildCockpitBackends(env: Env): UiBackends {
         const like = `%${q.replace(/[%_\\]/g, "\\$&")}%`;
         const { results } = await db
           .prepare(
+            // validity: current: valid_until filter
             `SELECT e.id AS id, e.content AS content, e.source AS source,
                     e.created_at AS created_at
                FROM entries e

@@ -149,6 +149,7 @@ export async function planFleetMedalFace(
   if (session.role !== "admin" && accountId !== session.userId)
     return { ok: false as const, reason: "cannot_read_other_user", price: null };
   const entryRows = (await db.prepare(
+    // validity: current: valid_until filter above
     `SELECT e.id FROM entries e
       JOIN memberships m ON m.workspace_id = e.workspace_id
       WHERE m.user_id = ? AND (e.valid_until IS NULL OR e.valid_until > ?)

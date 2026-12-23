@@ -38,6 +38,7 @@ export async function planWorksShelfFace(db:Db,session:{userId:string;role:strin
  if(session.role!=="admin"&&accountId!==session.userId)
   return {ok:false as const,reason:"cannot_read_other_user",price:null};
  const entries=(await db.prepare(
+  // validity: current: valid_until filter
   `SELECT e.id,e.content,e.tags,e.source,e.created_at FROM entries e
    JOIN memberships m ON m.workspace_id=e.workspace_id
    WHERE m.user_id=? AND (e.valid_until IS NULL OR e.valid_until>?)

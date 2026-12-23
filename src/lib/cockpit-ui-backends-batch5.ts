@@ -164,6 +164,7 @@ export function buildCockpitBackendsBatch5(env: Env): UiBackends {
         const { session } = ctxOf(args);
         const { results } = await db
           .prepare(
+            // validity: any: per-source counts include expired rows by design
             `SELECT e.source AS source, COUNT(*) AS entries,
                     MAX(e.created_at) AS latest_at
                FROM entries e
@@ -188,6 +189,7 @@ export function buildCockpitBackendsBatch5(env: Env): UiBackends {
         const { session } = ctxOf(args);
         const { results } = await db
           .prepare(
+            // validity: any: per-source counts include expired rows by design
             `SELECT e.source AS source, COUNT(*) AS entries,
                     MAX(e.created_at) AS latest_at
                FROM entries e
@@ -213,6 +215,7 @@ export function buildCockpitBackendsBatch5(env: Env): UiBackends {
         const since = now - CADENCE_WINDOW_DAYS * 86400_000;
         const { results: sourceRows } = await db
           .prepare(
+            // validity: any: source list include expired rows by design
             `SELECT DISTINCT e.source AS source
                FROM entries e
                JOIN memberships m ON m.workspace_id = e.workspace_id
@@ -223,6 +226,7 @@ export function buildCockpitBackendsBatch5(env: Env): UiBackends {
           .all<{ source: string }>();
         const { results: buckets } = await db
           .prepare(
+            // validity: any: cadence buckets include expired rows by design
             `SELECT e.source AS source,
                     CAST(e.created_at / 86400000 AS INTEGER) AS day_idx,
                     COUNT(*) AS entries
@@ -260,6 +264,7 @@ export function buildCockpitBackendsBatch5(env: Env): UiBackends {
         const since = now - CADENCE_WINDOW_DAYS * 86400_000;
         const { results: sourceRows } = await db
           .prepare(
+            // validity: any: per-source counts include expired rows by design
             `SELECT e.source AS source, COUNT(*) AS entries,
                     MAX(e.created_at) AS latest_at
                FROM entries e
@@ -272,6 +277,7 @@ export function buildCockpitBackendsBatch5(env: Env): UiBackends {
           .all<{ source: string; entries: number; latest_at: number | null }>();
         const { results: buckets } = await db
           .prepare(
+            // validity: any: cadence buckets include expired rows by design
             `SELECT e.source AS source,
                     CAST(e.created_at / 86400000 AS INTEGER) AS day_idx,
                     COUNT(*) AS entries
@@ -313,6 +319,7 @@ export function buildCockpitBackendsBatch5(env: Env): UiBackends {
           throw new Error("bad_data_freshness_input");
         const { results } = await db
           .prepare(
+            // validity: any: per-source counts include expired rows by design
             `SELECT e.source AS source, COUNT(*) AS entries,
                     MAX(e.created_at) AS latest_at
                FROM entries e
@@ -352,6 +359,7 @@ export function buildCockpitBackendsBatch5(env: Env): UiBackends {
         const since = now - DATA_RHYTHM_WINDOW_DAYS * 86400_000;
         const { results: sourceRows } = await db
           .prepare(
+            // validity: any: per-source counts include expired rows by design
             `SELECT e.source AS source, COUNT(*) AS entries,
                     MAX(e.created_at) AS latest_at
                FROM entries e
@@ -364,6 +372,7 @@ export function buildCockpitBackendsBatch5(env: Env): UiBackends {
           .all<{ source: string; entries: number; latest_at: number | null }>();
         const { results: buckets } = await db
           .prepare(
+            // validity: any: cadence buckets include expired rows by design
             `SELECT e.source AS source,
                     CAST(e.created_at / 86400000 AS INTEGER) AS day_idx,
                     COUNT(*) AS entries
@@ -490,6 +499,7 @@ export function buildCockpitBackendsBatch5(env: Env): UiBackends {
         const { session } = ctxOf(args);
         const { results } = await db
           .prepare(
+            // validity: any: per-source counts include expired rows by design
             `SELECT e.workspace_id AS workspace_id, e.source AS source,
                     COUNT(*) AS entries, MAX(e.created_at) AS latest_at
                FROM entries e

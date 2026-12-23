@@ -34,6 +34,7 @@ export function buildCockpitBackendsBatch8(env: Env): UiBackends {
   async function catalogue(userId: string) {
     const { results } = await db
       .prepare(
+        // validity: current: valid_until filter
         `SELECT COALESCE(e.source, 'unlabelled') AS source,
                 COUNT(*) AS entries,
                 MAX(e.created_at) AS latest_at

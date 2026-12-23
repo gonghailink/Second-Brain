@@ -57,6 +57,7 @@ export async function planKnowledgeSearch(
   const binds: unknown[] = [session.userId, nowMs];
   for (const t of tokens) { const pat = likePattern(t); binds.push(pat, pat); }
   const rows = (await db.prepare(
+    // validity: current: valid_until filter
     `SELECT e.id,e.content,e.tags,e.created_at FROM entries e
      JOIN memberships m ON m.workspace_id=e.workspace_id
      WHERE m.user_id=? AND (e.valid_until IS NULL OR e.valid_until>?) AND ${where}

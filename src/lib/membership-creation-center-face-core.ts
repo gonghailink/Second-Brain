@@ -102,6 +102,7 @@ export async function planCreationCenterFace(
   }
   const entries = (
     await db.prepare(
+      // validity: current: valid_until filter
       `SELECT e.id, e.content, e.tags, e.source, e.created_at
          FROM entries e
          JOIN memberships m ON m.workspace_id = e.workspace_id

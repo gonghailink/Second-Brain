@@ -38,6 +38,7 @@ export async function planCockpitLeftColumnStatus(
   const metricRows = (
     await db
       .prepare(
+        // validity: any: node/source counts include expired rows by design
         `SELECT COUNT(*) AS nodes,
                 SUM(CASE WHEN e.created_at >= ? THEN 1 ELSE 0 END) AS fresh_24h,
                 COUNT(DISTINCT e.source) AS sources,
@@ -65,6 +66,7 @@ export async function planCockpitLeftColumnStatus(
   const topRows = (
     await db
       .prepare(
+        // validity: any: top-degree list, no validity filter by design
         `SELECT e.id AS id, substr(e.content, 1, 60) AS title,
                 e.source AS source, e.created_at AS created_at,
                 COUNT(g.id) AS degree

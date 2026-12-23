@@ -111,6 +111,7 @@ export function buildCockpitBackendsBatch11(env: Env): UiBackends {
     if (!id) return { ok: false, reason: "invalid_id", price: null };
     const row = await db
       .prepare(
+        // validity: any: direct id fetch, caller sees the row as stored
         `SELECT e.id AS id, e.content AS content, e.source AS source,
                 e.workspace_id AS workspace_id, e.created_at AS created_at
            FROM entries e
@@ -491,6 +492,7 @@ export function buildCockpitBackendsBatch11(env: Env): UiBackends {
         const { session } = ctxOf(args);
         const { results } = await db
           .prepare(
+            // validity: any: per-source counts include expired rows by design
             `SELECT e.source AS source, COUNT(*) AS entries
                FROM entries e
                JOIN memberships m ON m.workspace_id = e.workspace_id

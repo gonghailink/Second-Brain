@@ -133,9 +133,9 @@ const SHARED_FILE_EXEMPT_LINES: Record<string, number[]> = {
   // MOVED +1 (fork patch #5, D7, 2026-11-28): one import line added at the top of admin.ts for
   // the /jev/run route shifted every read below it by one line; recomputed against the real
   // scanner output.
-  "src/routes/admin.ts": [637, 650, 662, 687, 760, 785, 834, 883, 888, 1027, 1034, 1151, 1157, 1486, 1577, 1607, 1723],
+  "src/routes/admin.ts": [708, 721, 733, 758, 844, 869, 926, 983, 988, 1148, 1155, 1284, 1290, 1685, 1786, 1816, 1941],
   // MOVED +1 (R16): entries.ts imports supersededBySql.
-  "src/routes/entries.ts": [42, 64, 95],
+  "src/routes/entries.ts": [48, 83, 121],
 };
 
 /**

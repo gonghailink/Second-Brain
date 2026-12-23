@@ -42,6 +42,7 @@ export function buildCockpitBackendsBatch7(env: Env): UiBackends {
         const like = `%${question.replace(/[%_\\]/g, "\\$&")}%`;
         const { results } = await db
           .prepare(
+            // validity: current: valid_until filter
             `SELECT e.id AS id, e.source AS source,
                     e.created_at AS created_at
                FROM entries e

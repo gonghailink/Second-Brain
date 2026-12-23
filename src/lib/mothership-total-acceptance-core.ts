@@ -400,6 +400,25 @@ export function evaluateMothershipTotalAcceptance(
     same_ledger_actual_shares: (same.derived_allocation as any).actual_shares_of_platform_net,
     renewal_ledger_actual_shares: (renewal.derived_allocation as any).actual_shares_of_platform_net,
     owner_share_max: (same.derived_allocation as any).owner_share_max,
+    // Dual-book cap summary: total previously exposed only the
+    // same-ledger cap, so renewal cap/last drift was invisible
+    // at total even though ownerActualShareTotal checked both.
+    owner_share_summary: {
+      same_ledger_share: (same.derived_allocation as any).owner_share_of_platform_net,
+      renewal_share: (renewal.derived_allocation as any).owner_share_of_platform_net,
+      books_agree:
+        (same.derived_allocation as any).owner_share_of_platform_net ===
+          (renewal.derived_allocation as any).owner_share_of_platform_net &&
+        (same.derived_allocation as any).owner_share_max ===
+          (renewal.derived_allocation as any).owner_share_max &&
+        (same.derived_allocation as any).owner_last_smallest ===
+          (renewal.derived_allocation as any).owner_last_smallest,
+      same_ledger_owner_share_max: (same.derived_allocation as any).owner_share_max,
+      renewal_owner_share_max: (renewal.derived_allocation as any).owner_share_max,
+      same_ledger_owner_last_smallest: (same.derived_allocation as any).owner_last_smallest,
+      renewal_owner_last_smallest: (renewal.derived_allocation as any).owner_last_smallest,
+      shares_are_candidate_not_final: true,
+    },
     shares_are_candidate_not_final: true,
     can_deploy: false,
     can_open_income: false,

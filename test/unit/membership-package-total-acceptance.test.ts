@@ -7,7 +7,7 @@ import { planPackageCopyAcceptance } from "../../src/lib/package-copy-acceptance
 import { planPackageRevenueAudit } from "../../src/lib/package-revenue-audit-core";
 import { planRevenueLedgerAcceptance } from "../../src/lib/revenue-ledger-acceptance-core";
 
-const faces = () => [planPackageFinalAcceptance(), planPackageRecord(), planCopyFinalAudit(), planPackageCopyAcceptance(), planPackageRevenueAudit(), planRevenueLedgerAcceptance()] as any[];
+const faces = () => [planPackageFinalAcceptance(), planPackageRecord(), planCopyFinalAudit(), planPackageCopyAcceptance(), planPackageRevenueAudit(), planRevenueLedgerAcceptance()] as [any, any, any, any, any, any];
 
 describe("membership package total acceptance 套餐总验收", () => {
   it("all package faces one verdict, price=null", () => {
@@ -24,14 +24,14 @@ describe("membership package total acceptance 套餐总验收", () => {
   it("pending drift between faces fails", () => {
     const f = faces();
     f[5].pending = ["final_price"];
-    const r = evaluatePackageTotalAcceptance(...(f as any));
+    const r = evaluatePackageTotalAcceptance(...f);
     expect(r.aligned).toBe(false);
     expect(r.checks.find((c) => c.key === "pending_consistent")?.pass).toBe(false);
   });
   it("revenue identity / future-money drift fails", () => {
     const f = faces();
     f[4].future_money_counted_as_earned = true;
-    const r = evaluatePackageTotalAcceptance(...(f as any));
+    const r = evaluatePackageTotalAcceptance(...f);
     expect(r.aligned).toBe(false);
   });
   it("garbage input throws", () => {

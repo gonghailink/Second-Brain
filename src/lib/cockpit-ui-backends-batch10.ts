@@ -60,6 +60,7 @@ import { planUpgradeProration } from "./membership-upgrade-proration-core";
 import { buildFiveFaceOverview } from "./five-face-overview-core";
 import { buildTaskCenter, TASK_CENTER_FEATURE, type TaskOrder } from "./task-center-core";
 import { planSkillCenterFace } from "./membership-skill-center-face-core";
+import { planExternalSkillSecurityFace, reviewExternalSkill } from "./external-skill-security-core";
 import { planDocTemplateLibraryFace, planDocTemplateApply } from "./membership-doc-template-library-core";
 import {
   decideMarketingCopyCreate, planMarketingCopyFace,
@@ -1617,6 +1618,29 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
             price: null,
           });
         return { ok: true, skill_key: key, price: null, purchasable: false };
+      },
+      // External skill security face （外部技能安全审查）:
+      // Skill.sh blacklist hard-reject, official-repo
+      // whitelist, pre-install checklist. price=null.
+      skill_security_face: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        return planExternalSkillSecurityFace(
+          db, session, str(args[0], 128) || undefined);
+      },
+      skill_security_review: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const sourceUrl = str(args[0], 512);
+        const checklist = (args[1] && typeof args[1] === "object")
+          ? args[1] as Record<string, unknown> : {};
+        const verdict = reviewExternalSkill(
+          { source_url: sourceUrl, checklist });
+        await writeEvent(session.userId, session.userId, "",
+          "external_skill_reviewed", {
+            source_url: sourceUrl, verdict: verdict.verdict,
+            source_kind: verdict.source_kind,
+            missing_checks: verdict.missing_checks, price: null,
+          });
+        return verdict;
       },
       skill_use: async (...args: unknown[]) => {
         const { session } = ctxOf(args);

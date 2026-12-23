@@ -332,9 +332,19 @@ export function validateFlexiblePricingConfig(
     }
     return null;
   };
-  for (const a of config.audit) {
+  for (let i = 0; i < config.audit.length; i++) {
+    const a = config.audit[i];
     const applied = applyField(a.field, a.new_value);
     if (!applied || applied.old !== a.old_value) return bad("audit_replay_mismatch");
+    // Batch atomic repricing writes consecutive entries with one
+    // actor/at/reason and judges monotonicity on the final state;
+    // replay mirrors that: check at each group end, not inside a
+    // group whose intermediate step inverts. A lone entry is its
+    // own group, so single-set chains keep the per-entry check.
+    const nextEntry = config.audit[i + 1];
+    const groupEnd = !nextEntry || nextEntry.actor !== a.actor ||
+      nextEntry.at !== a.at || nextEntry.reason !== a.reason;
+    if (!groupEnd) continue;
     if (!tierPricesMonotonic(replay.tier_monthly_cents)) return bad("audit_replay_mismatch");
     if (!termDiscountMonotonic(replay.term_months_paid)) return bad("audit_replay_mismatch");
     if (!regionCoefficientMonotonic(replay.region_coefficient)) return bad("audit_replay_mismatch");
@@ -351,6 +361,46 @@ export function validateFlexiblePricingConfig(
     !sameMap(replay.region_coefficient, config.region_coefficient ?? {})
   ) return bad("audit_replay_mismatch");
   return { ok: true };
+}
+
+// One field write into a working copy, no monotonicity verdict:
+// single set checks it right after, batch checks only the final
+// state so a whole repricing whose intermediate step inverts
+// (entry raised past the old medium before medium moves) lands
+// atomically instead of forcing the admin to order the steps.
+function applyPriceField(
+  next: FlexiblePricingConfig,
+  field: string,
+  v: number | null,
+): { ok: true; old: number | null } | { ok: false; reason: string } {
+  const fieldParts = canonicalFieldParts(field);
+  if (!fieldParts) return { ok: false, reason: "unknown_field" };
+  const [kind, key] = fieldParts;
+  let old: number | null;
+  if (kind === "tier" && TIERS.includes(key)) {
+    if (key === "free") return { ok: false, reason: "free_tier_fixed_zero" };
+    if (v !== null && (!Number.isSafeInteger(v) || v <= 0)) return { ok: false, reason: "invalid_price" };
+    old = next.tier_monthly_cents[key as FlexTier];
+    next.tier_monthly_cents[key as FlexTier] = v;
+  } else if (kind === "pack" && PACK_KEY_RE.test(key ?? "") && !RESERVED_KEYS.has(key)) {
+    if (v !== null && (!Number.isSafeInteger(v) || v <= 0)) return { ok: false, reason: "invalid_price" };
+    old = ownKey(next.data_pack_monthly_cents, key) ? next.data_pack_monthly_cents[key] : null;
+    next.data_pack_monthly_cents[key] = v;
+  } else if (kind === "term" && key?.endsWith("_months_paid") && TERMS.includes(key.slice(0, -12))) {
+    const term = key.slice(0, -12) as FlexTerm;
+    if (v !== null && (!isHundredth(v) || !(v > 0) || v > TERM_MONTHS[term])) return { ok: false, reason: "invalid_term_discount" };
+    if (term === "monthly" && v !== 1) return { ok: false, reason: "monthly_fixed_one" };
+    old = next.term_months_paid[term];
+    next.term_months_paid[term] = v;
+  } else if (kind === "region" && ownKey(next.region_coefficient, key)) {
+    if (v === null || !isHundredth(v) || !(v > 0) || v > 2) return { ok: false, reason: "invalid_coefficient" };
+    old = next.region_coefficient[key];
+    next.region_coefficient[key] = v;
+  } else {
+    return { ok: false, reason: "unknown_field" };
+  }
+  if (old === v) return { ok: false, reason: "price_unchanged" };
+  return { ok: true, old };
 }
 
 export function adminSetPrice(
@@ -383,35 +433,11 @@ export function adminSetPrice(
   if (!Number.isFinite(atMs) || !Number.isFinite(nowMs) || atMs < lastAt || atMs > nowMs + CLOCK_SKEW_MS) return { ok: false, reason: "audit_time_invalid" };
   // Never extend a tampered/future-dated chain; restore first.
   if (!validateFlexiblePricingConfig(config, nowMs).ok) return { ok: false, reason: "config_invalid" };
-  const fieldParts = canonicalFieldParts(input.field);
-  if (!fieldParts) return { ok: false, reason: "unknown_field" };
-  const [kind, key] = fieldParts;
-  const v = input.price_cents;
   const next: FlexiblePricingConfig = JSON.parse(JSON.stringify(config));
-  let old: number | null;
-  if (kind === "tier" && TIERS.includes(key)) {
-    if (key === "free") return { ok: false, reason: "free_tier_fixed_zero" };
-    if (v !== null && (!Number.isSafeInteger(v) || v <= 0)) return { ok: false, reason: "invalid_price" };
-    old = next.tier_monthly_cents[key as FlexTier];
-    next.tier_monthly_cents[key as FlexTier] = v;
-  } else if (kind === "pack" && PACK_KEY_RE.test(key ?? "") && !RESERVED_KEYS.has(key)) {
-    if (v !== null && (!Number.isSafeInteger(v) || v <= 0)) return { ok: false, reason: "invalid_price" };
-    old = ownKey(next.data_pack_monthly_cents, key) ? next.data_pack_monthly_cents[key] : null;
-    next.data_pack_monthly_cents[key] = v;
-  } else if (kind === "term" && key?.endsWith("_months_paid") && TERMS.includes(key.slice(0, -12))) {
-    const term = key.slice(0, -12) as FlexTerm;
-    if (v !== null && (!isHundredth(v) || !(v > 0) || v > TERM_MONTHS[term])) return { ok: false, reason: "invalid_term_discount" };
-    if (term === "monthly" && v !== 1) return { ok: false, reason: "monthly_fixed_one" };
-    old = next.term_months_paid[term];
-    next.term_months_paid[term] = v;
-  } else if (kind === "region" && ownKey(next.region_coefficient, key)) {
-    if (v === null || !isHundredth(v) || !(v > 0) || v > 2) return { ok: false, reason: "invalid_coefficient" };
-    old = next.region_coefficient[key];
-    next.region_coefficient[key] = v;
-  } else {
-    return { ok: false, reason: "unknown_field" };
-  }
-  if (old === v) return { ok: false, reason: "price_unchanged" };
+  const applied = applyPriceField(next, input.field, input.price_cents);
+  if (!applied.ok) return applied;
+  const old = applied.old;
+  const v = input.price_cents;
   if (!tierPricesMonotonic(next.tier_monthly_cents)) return { ok: false, reason: "tier_price_monotonicity_broken" };
   if (!termDiscountMonotonic(next.term_months_paid)) return { ok: false, reason: "term_discount_monotonicity_broken" };
   if (!regionCoefficientMonotonic(next.region_coefficient)) return { ok: false, reason: "region_coefficient_monotonicity_broken" };
@@ -424,6 +450,73 @@ export function adminSetPrice(
     new_value: v,
     at: input.at,
     reason: input.reason,
+  });
+  return { ok: true, config: next };
+}
+
+// Batch atomic repricing: a whole price set (tiers/packs/terms/
+// regions) in one audited step. Single-field sets left a
+// half-priced config live when a later field failed, and the
+// intermediate monotonicity check forced step ordering. Here
+// every field is applied to a working copy, monotonicity is
+// judged on the final state only, and any failure returns the
+// named field with nothing applied. Audit stays per-field
+// (seq/version per change) so replay integrity is unchanged.
+export const MAX_PRICE_BATCH = 64;
+export function adminSetPrices(
+  config: FlexiblePricingConfig,
+  input: {
+    actor_is_admin: boolean;
+    actor: string;
+    changes: { field: string; price_cents: number | null }[];
+    at: string;
+    reason: string;
+    now?: string | number;
+  },
+): { ok: true; config: FlexiblePricingConfig } | { ok: false; reason: string; failed_field?: string } {
+  if (!input || typeof input !== "object" || Array.isArray(input) ||
+      !exactInputKeys(input, ["actor_is_admin", "actor", "changes", "at", "reason"]) ||
+      !Array.isArray(input.changes) || input.changes.length === 0 ||
+      input.changes.length > MAX_PRICE_BATCH ||
+      Object.keys(input.changes).length !== input.changes.length ||
+      !input.changes.every((c) => c && typeof c === "object" && !Array.isArray(c) &&
+        Object.keys(c).length === 2 && "field" in c && "price_cents" in c &&
+        typeof c.field === "string" &&
+        (c.price_cents === null || (typeof c.price_cents === "number" && Number.isFinite(c.price_cents)))))
+    return { ok: false, reason: "input_invalid" };
+  if (input.actor_is_admin !== true) return { ok: false, reason: "admin_only" };
+  if (!cleanAttribution(input.actor) || !cleanAttribution(input.reason) || typeof input.at !== "string" || !input.at.trim()) return { ok: false, reason: "audit_attribution_required" };
+  const seen = new Set<string>();
+  for (const c of input.changes) {
+    if (seen.has(c.field)) return { ok: false, reason: "duplicate_field", failed_field: c.field };
+    seen.add(c.field);
+  }
+  const atMs = parseAuditTime(input.at);
+  const nowMs = resolveNowMs(input.now);
+  const lastAt = config?.audit?.length ? parseAuditTime((config.audit[config.audit.length - 1] as PriceAuditEntry | null)?.at) : -Infinity;
+  if (!Number.isFinite(atMs) || !Number.isFinite(nowMs) || atMs < lastAt || atMs > nowMs + CLOCK_SKEW_MS) return { ok: false, reason: "audit_time_invalid" };
+  if (!validateFlexiblePricingConfig(config, nowMs).ok) return { ok: false, reason: "config_invalid" };
+  const next: FlexiblePricingConfig = JSON.parse(JSON.stringify(config));
+  const olds: (number | null)[] = [];
+  for (const c of input.changes) {
+    const applied = applyPriceField(next, c.field, c.price_cents);
+    if (!applied.ok) return { ok: false, reason: applied.reason, failed_field: c.field };
+    olds.push(applied.old);
+  }
+  if (!tierPricesMonotonic(next.tier_monthly_cents)) return { ok: false, reason: "tier_price_monotonicity_broken" };
+  if (!termDiscountMonotonic(next.term_months_paid)) return { ok: false, reason: "term_discount_monotonicity_broken" };
+  if (!regionCoefficientMonotonic(next.region_coefficient)) return { ok: false, reason: "region_coefficient_monotonicity_broken" };
+  input.changes.forEach((c, i) => {
+    next.version += 1;
+    next.audit.push({
+      seq: next.audit.length + 1,
+      actor: input.actor,
+      field: c.field,
+      old_value: olds[i],
+      new_value: c.price_cents,
+      at: input.at,
+      reason: input.reason,
+    });
   });
   return { ok: true, config: next };
 }

@@ -20,6 +20,7 @@ import type { CockpitSession } from "./cockpit-gate-core";
 import { readBodyCapped } from "./membership-firewall";
 import {
   adminSetPrice,
+  adminSetPrices,
   defaultFlexiblePricing,
   validateFlexiblePricingConfig,
   type FlexiblePricingConfig,
@@ -68,6 +69,7 @@ const REASON_ZH: Record<string, string> = {
   tier_price_monotonicity_broken: "高档月价不能低于低档",
   term_discount_monotonicity_broken: "长周期每用月不能比短周期贵",
   region_coefficient_monotonicity_broken: "低收入地区系数不能高于发达地区",
+  duplicate_field: "同一字段在批量里重复，不能修改",
   clock_unavailable: "服务器时间暂时读不到，未作修改",
   session_unavailable: "账号信息暂时读不到，未作修改",
 };
@@ -172,12 +174,26 @@ export async function handleFlexiblePricingAdminRoute(
   }
   const bb = body as Record<string, unknown>;
   const keys = Object.keys(bb);
-  const allowed = ["field", "value", "reason", "expected_version"];
+  // Single {field,value} or batch {changes:[{field,value}]}
+  // (atomic whole repricing); both at once is ambiguous.
+  const isBatch = keys.includes("changes");
+  const allowed = isBatch
+    ? ["changes", "reason", "expected_version"]
+    : ["field", "value", "reason", "expected_version"];
+  const changeShape = (c: unknown): boolean =>
+    !!c && typeof c === "object" && !Array.isArray(c) &&
+    Object.keys(c as object).length === 2 &&
+    typeof (c as Record<string, unknown>).field === "string" &&
+    ((c as Record<string, unknown>).value === null ||
+      typeof (c as Record<string, unknown>).value === "number");
   if (keys.some((k) => !allowed.includes(k)) ||
-      !["field", "value", "reason"].every((k) => keys.includes(k)) ||
-      typeof bb.field !== "string" ||
       typeof bb.reason !== "string" ||
-      (bb.value !== null && typeof bb.value !== "number") ||
+      (isBatch
+        ? !Array.isArray(bb.changes) || bb.changes.length === 0 ||
+          !bb.changes.every(changeShape)
+        : !["field", "value"].every((k) => keys.includes(k)) ||
+          typeof bb.field !== "string" ||
+          (bb.value !== null && typeof bb.value !== "number")) ||
       (bb.expected_version !== undefined &&
         (!Number.isSafeInteger(bb.expected_version) ||
           (bb.expected_version as number) < 0))) {
@@ -189,18 +205,30 @@ export async function handleFlexiblePricingAdminRoute(
   }
   const at = serverNow(deps);
   if (at === null) return fail(503, "clock_unavailable");
-  const applied = adminSetPrice(config, {
-    actor_is_admin: true,
-    actor: effective.userId,
-    field: bb.field,
-    price_cents: bb.value as number | null,
-    at,
-    reason: bb.reason,
-  });
+  const applied = isBatch
+    ? adminSetPrices(config, {
+        actor_is_admin: true,
+        actor: effective.userId,
+        changes: (bb.changes as { field: string; value: number | null }[])
+          .map((c) => ({ field: c.field, price_cents: c.value })),
+        at,
+        reason: bb.reason,
+      })
+    : adminSetPrice(config, {
+        actor_is_admin: true,
+        actor: effective.userId,
+        field: bb.field as string,
+        price_cents: bb.value as number | null,
+        at,
+        reason: bb.reason,
+      });
   if (!applied.ok) {
-    return applied.reason === "audit_time_invalid"
-      ? fail(503, "clock_unavailable")
-      : fail(400, applied.reason);
+    if (applied.reason === "audit_time_invalid") {
+      return fail(503, "clock_unavailable");
+    }
+    const failedField = "failed_field" in applied ? applied.failed_field : undefined;
+    return fail(400, applied.reason,
+      failedField ? { failed_field: failedField } : {});
   }
   try {
     await deps.saveConfig(applied.config, config.version);

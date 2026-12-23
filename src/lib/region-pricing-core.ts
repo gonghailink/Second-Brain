@@ -28,7 +28,43 @@ for (const c of ["IN","ID","VN","PH","EG","NG","KE","PK","BD","UA","MA","TN","LK
 for (const c of ["ET","AF","YE","SO","MZ","MG","NE","ML","BF","TD","MW","UG","RW","NP"])
   COUNTRY_TIER[c] = "low";
 
-export function planRegionPricing(input: { country: unknown }) {
+// Coefficients are admin-settable in flexible pricing
+// (region_coefficient, 掌舵人 2026-12-23 数值不写死): this face
+// accepts that configured map and must never keep showing the
+// hardcoded defaults after an admin change. Same gate as the
+// flexible-pricing core: exact four tiers, hundredth precision,
+// (0,2], non-increasing along tier order (equal allowed). Bad
+// config fails closed with no stale numbers exposed.
+const isHundredth = (v: unknown): v is number =>
+  typeof v === "number" && Number.isFinite(v) &&
+  Math.abs(v * 100 - Math.round(v * 100)) < 1e-9;
+
+function resolveCoefficients(input: unknown):
+  | { ok: true; source: "default" | "configured"; values: Record<string, number> }
+  | { ok: false } {
+  if (input === undefined) {
+    return {
+      ok: true, source: "default",
+      values: Object.fromEntries(REGION_PRICING_TIERS.map((t) => [t.tier, t.relative_coefficient])),
+    };
+  }
+  if (!input || typeof input !== "object" || Array.isArray(input)) return { ok: false };
+  const keys = Object.keys(input as Record<string, unknown>);
+  if (keys.length !== REGION_PRICING_TIERS.length) return { ok: false };
+  const values: Record<string, number> = {};
+  let prev: number | null = null;
+  for (const t of REGION_PRICING_TIERS) {
+    if (!Object.prototype.hasOwnProperty.call(input, t.tier)) return { ok: false };
+    const v = (input as Record<string, unknown>)[t.tier];
+    if (!isHundredth(v) || !(v > 0) || v > 2) return { ok: false };
+    if (prev !== null && v > prev) return { ok: false };
+    prev = v;
+    values[t.tier] = v;
+  }
+  return { ok: true, source: "configured", values };
+}
+
+export function planRegionPricing(input: { country: unknown; coefficients?: unknown }) {
   const raw = input.country;
   if (typeof raw !== "string") {
     return { ok: false as const, reason: "invalid_country", price: null, purchasable: false };
@@ -36,6 +72,10 @@ export function planRegionPricing(input: { country: unknown }) {
   const country = raw.trim().toUpperCase();
   if (!/^[A-Z]{2}$/.test(country)) {
     return { ok: false as const, reason: "invalid_country", price: null, purchasable: false };
+  }
+  const coeff = resolveCoefficients(input.coefficients);
+  if (!coeff.ok) {
+    return { ok: false as const, reason: "region_coefficient_invalid", price: null, purchasable: false };
   }
   const selected = COUNTRY_TIER[country] ?? null;
   return {
@@ -47,8 +87,11 @@ export function planRegionPricing(input: { country: unknown }) {
     baseline_tier: "developed" as const,
     region_basis: "billing_country",
     ip_alone_sufficient: false,
+    coefficient_source: coeff.source,
     tiers: REGION_PRICING_TIERS.map((t) => ({
-      ...t,
+      tier: t.tier,
+      label_zh: t.label_zh,
+      relative_coefficient: coeff.values[t.tier],
       selected: t.tier === selected,
       price: null,
       purchasable: false,

@@ -32,15 +32,27 @@
       throw new Error("bad_region_pricing_response");
     if (!Array.isArray(r.tiers) || r.tiers.length !== 4)
       throw new Error("bad_region_pricing_response");
-    var prev = Infinity;
-    r.tiers.forEach(function (t) {
-      if (!t || !TIER_ZH[t.tier] || t.price !== null || t.purchasable !== false)
+    // Coefficients follow admin flexible-pricing config; mirror
+    // the core gate: exact tier order/labels, hundredth (0,2],
+    // non-increasing (equal allowed), at most one selected,
+    // source default|configured. Anything else fail-closed.
+    if (r.coefficient_source !== "default" && r.coefficient_source !== "configured")
+      throw new Error("bad_region_pricing_response");
+    var ORDER = ["developed", "upper_middle", "lower_middle", "low"];
+    var prev = Infinity, selectedCount = 0;
+    r.tiers.forEach(function (t, i) {
+      if (!t || t.tier !== ORDER[i] || t.label_zh !== TIER_ZH[t.tier] ||
+          t.price !== null || t.purchasable !== false)
         throw new Error("bad_region_pricing_response");
-      if (!(t.relative_coefficient > 0) || t.relative_coefficient >= prev && prev !== Infinity)
+      var v = t.relative_coefficient;
+      if (typeof v !== "number" || !isFinite(v) || !(v > 0) || v > 2 ||
+          Math.abs(v * 100 - Math.round(v * 100)) > 1e-9 || v > prev)
         throw new Error("bad_region_pricing_response");
-      if (t.relative_coefficient > prev) throw new Error("bad_region_pricing_response");
-      prev = t.relative_coefficient;
+      if (t.selected === true) selectedCount++;
+      else if (t.selected !== false) throw new Error("bad_region_pricing_response");
+      prev = v;
     });
+    if (selectedCount > 1) throw new Error("bad_region_pricing_response");
     return r;
   }
   function renderRegionPricing(r) {

@@ -134,7 +134,7 @@ const stateBefore = (events: AccountRecordEvent[], atMs: number) => {
       tier = pendingFrom!; expiresAt = e.expires_at;
       pendingFrom = null; pendingUntil = null;
     } else if (e.tier) {
-      const from = inPending ? pendingFrom! : tier;
+      const from: PackageFourTierName = inPending ? pendingFrom! : tier;
       tier = e.tier;
       if (e.tier === "free" && e.expires_at &&
           (e.kind === "downgrade" || e.kind === "tier_change")) {
@@ -369,7 +369,7 @@ export function verifyAccountLedger(
         pendingUntil = null;
       }
     }
-    const prevTierBefore = prevTier;
+    const prevTierBefore: PackageFourTierName = prevTier;
     if (!kindShapeOk(e.kind, e.tier, e.detail_zh, e.order_ref, e.at, e.expires_at, prevTier, prevExpiresAt))
       return { ok: false as const, reason: "bad_kind_shape", at_seq: e.seq };
     const at = Date.parse(e.at);
@@ -522,7 +522,7 @@ export function queryAccountRecord(
   for (const e of events) {
     const inPending = pendingUntil !== null &&
       Date.parse(e.at) < Date.parse(pendingUntil);
-    const from = inPending ? pendingFrom! : tier;
+    const from: PackageFourTierName = inPending ? pendingFrom! : tier;
     if (e.kind === "renew" && inPending) {
       tier = pendingFrom!;
       expiresAt = e.expires_at;
@@ -889,7 +889,7 @@ export function queryAccountRecord(
     }
     const inPending = grantPendingUntil !== null &&
       Date.parse(e.at) < Date.parse(grantPendingUntil);
-    const from = inPending ? grantPendingFrom! : grantTier;
+    const from: PackageFourTierName = inPending ? grantPendingFrom! : grantTier;
     const isGrant = e.kind === "upgrade" || e.kind === "renew" ||
       (e.kind === "tier_change" && e.tier !== null &&
         rank(e.tier) > rank(from));

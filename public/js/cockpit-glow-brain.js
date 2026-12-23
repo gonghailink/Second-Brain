@@ -58,6 +58,18 @@
       p.particle_spec.render.neural_links.additive === true &&
       p.particle_spec.render.neural_links.first_frame_static === true &&
       p.particle_spec.render.neural_links.fallback_on_config_failure === true &&
+      p.particle_spec.render.gyri &&
+      p.particle_spec.render.gyri.texture === "curvature_shading" &&
+      p.particle_spec.render.gyri.source === "knn12_radius_residual" &&
+      p.particle_spec.render.gyri.crest_alpha_boost >= 1.25 &&
+      p.particle_spec.render.gyri.crest_alpha_boost <= 1.5 &&
+      p.particle_spec.render.gyri.sulcus_alpha_dim >= 0.45 &&
+      p.particle_spec.render.gyri.sulcus_alpha_dim <= 0.65 &&
+      p.particle_spec.render.gyri.alpha_contrast_ratio >= 2 &&
+      p.particle_spec.render.gyri.white_core_crest_only === true &&
+      p.particle_spec.render.gyri.sulcus_visible === true &&
+      typeof p.particles[0].fold === "number" &&
+      p.particles[0].fold >= -1 && p.particles[0].fold <= 1 &&
       p.particle_spec.render.halo_alpha_cap <= 0.1 &&
       p.particle_spec.render.fresnel_alpha_cap <= 0.2 &&
       p.particle_spec.render.particle_alpha_cap <= 0.85 &&
@@ -167,6 +179,7 @@
     canvas.dataset.synapses = String(plan.synapses.length);
     canvas.dataset.neuralLinks = "visible";
     canvas.dataset.orientation = plan.particle_spec.orientation.view;
+    canvas.dataset.gyri = plan.particle_spec.render.gyri.texture;
     host.appendChild(canvas);
     var ctx = canvas.getContext("2d");
     var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -268,14 +281,22 @@
         var rh = plan.particle_spec.asset.auto_twinkle.rhythm;
         var tw2 = plan.motion && !reduced ? rh.particle_center + rh.particle_amp * Math.sin(t * (plan.brain.breathing.period_ms / rh.particle_cycle_ms) + pt.phase) : 1;
         var pscale = ex.particle_size_scale;
-        ctx.globalAlpha = Math.max(ex.particle_alpha_floor, Math.min(ex.particle_alpha_cap, depth * tw2) * glow);
+        // Gyri shading: crest brighter/bigger, groove dimmer/
+        // smaller; groove floor is dimmed floor, never zero.
+        var gy = fr2.gyri, fold = pt.fold || 0;
+        var shade = fold >= 0 ? 1 + fold * (gy.crest_alpha_boost - 1)
+          : 1 + fold * (1 - gy.sulcus_alpha_dim);
+        var fsize = fold >= 0 ? 1 + fold * (gy.crest_size_boost - 1)
+          : 1 + fold * (1 - gy.sulcus_size_dim);
+        ctx.globalAlpha = Math.max(ex.particle_alpha_floor * shade,
+          Math.min(ex.particle_alpha_cap, depth * tw2 * shade) * glow);
         ctx.fillStyle = pt.tint;
-        var sz = pt.r * depth * pscale;
+        var sz = pt.r * depth * pscale * fsize;
         var py = cy + (pt.y - 0.5) * bh * fr2.frame_extent.span_factor;
         // round star, diameter hard-capped, both frames
         var rad = Math.min(sz * 1.6, sp.max_diameter_px) / 2; // true star diameter, not halved faint
         ctx.beginPath(); ctx.arc(cx + rx, py, rad, 0, Math.PI * 2); ctx.fill();
-        if (pt.r > 1.1) { // bright core so points read as stars
+        if (pt.r > 1.1 && fold >= gy.white_core_fold_min) { // white core on crests only
           ctx.globalAlpha = Math.min(ctx.globalAlpha, ex.white_core_alpha);
           ctx.fillStyle = holoVar("--holo-white") || "white";
           var cz = Math.max(1, sz * 0.38);

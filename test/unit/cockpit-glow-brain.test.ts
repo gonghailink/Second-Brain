@@ -231,6 +231,34 @@ describe("cockpit glow brain center", () => {
     for (const s of p.synapses)
       expect(s.pulse_speed).toBeLessThanOrEqual(tw.rhythm.pulse_speed_max);
   });
+  it("gyri texture: curvature fold per particle, crest/groove contrast", () => {
+    const p = planCockpitGlowBrain({});
+    if (!p.ok) throw new Error("plan failed");
+    const gy = p.particle_spec.render.gyri;
+    expect(gy).toMatchObject({
+      texture: "curvature_shading", source: "knn12_radius_residual",
+      white_core_crest_only: true, sulcus_visible: true,
+    });
+    expect(gy.crest_alpha_boost).toBeGreaterThanOrEqual(1.25);
+    expect(gy.sulcus_alpha_dim).toBeLessThanOrEqual(0.65);
+    expect(gy.sulcus_alpha_dim).toBeGreaterThanOrEqual(0.45);
+    expect(gy.alpha_contrast_ratio).toBeGreaterThanOrEqual(2);
+    expect(gy.crest_alpha_boost / gy.sulcus_alpha_dim)
+      .toBeCloseTo(gy.alpha_contrast_ratio, 1);
+    // real fold spread on the asset, not a flat field
+    const folds = p.particles.map((q) => q.fold);
+    for (const f of folds) { expect(f).toBeGreaterThanOrEqual(-1); expect(f).toBeLessThanOrEqual(1); }
+    const crest = folds.filter((f) => f >= gy.white_core_fold_min).length;
+    const groove = folds.filter((f) => f <= -0.35).length;
+    expect(crest).toBeGreaterThan(800);
+    expect(groove).toBeGreaterThan(800);
+    const meanAbs = folds.reduce((a, f) => a + Math.abs(f), 0) / folds.length;
+    expect(meanAbs).toBeGreaterThan(0.25);
+    // deterministic fold, basic density too
+    const b = planCockpitGlowBrain({ density: "basic" });
+    if (!b.ok) throw new Error("plan failed");
+    expect(b.particles[0].fold).toBe(p.particles[0].fold);
+  });
   it("tamper inputs rejected named", () => {
     expect(planCockpitGlowBrain({ density: "earth" as never }))
       .toMatchObject({ ok: false, reason: "unknown_density", price: null });

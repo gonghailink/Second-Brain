@@ -27,6 +27,49 @@ export interface Synapse { from: number; to: number; strength: number; pulse_spe
 export interface BrainParticle {
   x: number; y: number; z: number; r: number; tint: string;
   phase: number; region: "cerebrum" | "cerebellum" | "brainstem";
+  // Gyri texture (脑回纹理可读): local curvature residual
+  // -1..1, +1 = gyral crest, -1 = sulcal groove floor.
+  fold: number;
+}
+// Fold per sampled vertex: own radius minus mean radius of
+// its 12 nearest surface neighbours. Uniform depth-only
+// shading flattened crests and grooves to one brightness,
+// so the cortex read as a smooth blob. Measured on the
+// asset: p10=-0.0146, p90=+0.0129, scale 0.016 spreads
+// both tails without saturating the middle. Cached once.
+let foldCache: number[] | null = null;
+function vertexFolds(): number[] {
+  if (foldCache) return foldCache;
+  const total = AI_BRAIN_POINTS.length / 3;
+  const px = new Float64Array(total), py = new Float64Array(total),
+    pz = new Float64Array(total), rad = new Float64Array(total);
+  for (let i = 0; i < total; i++) {
+    px[i] = (AI_BRAIN_POINTS[i * 3] - 500) / 500;
+    py[i] = (AI_BRAIN_POINTS[i * 3 + 1] - 500) / 500;
+    pz[i] = AI_BRAIN_POINTS[i * 3 + 2] / 1000;
+    rad[i] = Math.hypot(px[i], py[i], pz[i]);
+  }
+  const out = new Array<number>(total);
+  const bestD = new Float64Array(12), bestJ = new Int32Array(12);
+  for (let i = 0; i < total; i++) {
+    bestD.fill(Infinity);
+    for (let j = 0; j < total; j++) {
+      if (j === i) continue;
+      const dx = px[i] - px[j], dy = py[i] - py[j], dz = pz[i] - pz[j];
+      const d = dx * dx + dy * dy + dz * dz;
+      if (d < bestD[11]) {
+        let k = 11;
+        while (k > 0 && bestD[k - 1] > d) { bestD[k] = bestD[k - 1]; bestJ[k] = bestJ[k - 1]; k--; }
+        bestD[k] = d; bestJ[k] = j;
+      }
+    }
+    let mean = 0;
+    for (let k = 0; k < 12; k++) mean += rad[bestJ[k]];
+    mean /= 12;
+    out[i] = Math.max(-1, Math.min(1, (rad[i] - mean) / 0.016));
+  }
+  foldCache = out;
+  return out;
 }
 const r4 = (v: number) => Math.round(v * 10000) / 10000;
 function brainParticles(count: number, rand: () => number): BrainParticle[] {
@@ -50,6 +93,8 @@ function brainParticles(count: number, rand: () => number): BrainParticle[] {
     if (Math.abs(x - 0.5) < 0.014) x = 0.5 + (x >= 0.5 ? 0.014 : -0.014);
     const y = lerp(AI_BRAIN_POINTS[k + 1], AI_BRAIN_POINTS[nk + 1]) + (rand() - 0.5) * 0.01;
     const z = lerp(AI_BRAIN_POINTS[k + 2], AI_BRAIN_POINTS[nk + 2]);
+    const folds = vertexFolds();
+    const fold = folds[idx] + (folds[(idx + 1) % total] - folds[idx]) * mix;
     const region: BrainParticle["region"] =
       y > 0.72 && Math.abs(x - 0.5) < 0.05 ? "brainstem"
       : y > 0.66 && z < -0.2 ? "cerebellum" : "cerebrum";
@@ -58,6 +103,7 @@ function brainParticles(count: number, rand: () => number): BrainParticle[] {
       r: r4(0.8 + rand() * 1.4),
       tint: TINTS[Math.floor(rand() * TINTS.length)],
       phase: r4(rand() * Math.PI * 2),
+      fold: r4(fold),
       region,
     });
   }
@@ -217,6 +263,21 @@ export function planCockpitGlowBrain(opts: {
           additive: true as const,
           first_frame_static: true as const,
           fallback_on_config_failure: true as const,
+        },
+        // Gyri texture readable (脑回纹理可读): crests draw
+        // brighter/bigger with white core, grooves dimmer/
+        // smaller with no core, so folds read as texture
+        // instead of one uniform additive blob. Contrast
+        // bounded so grooves never vanish nor crests wash.
+        gyri: {
+          texture: "curvature_shading" as const,
+          source: "knn12_radius_residual" as const,
+          crest_alpha_boost: 1.35, sulcus_alpha_dim: 0.55,
+          crest_size_boost: 1.25, sulcus_size_dim: 0.75,
+          alpha_contrast_ratio: 2.45,
+          white_core_crest_only: true as const,
+          white_core_fold_min: 0.35,
+          sulcus_visible: true as const,
         },
         halo_alpha_cap: 0.08, fresnel_alpha_cap: 0.18,
         hemisphere_fill_alpha: 0.02,

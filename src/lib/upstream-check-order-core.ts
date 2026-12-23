@@ -36,6 +36,19 @@ export const UPSTREAM_ORDERS_GRAND = {
   mothership_total: ["closeout_pass", "all_development_acceptance_pass", "membership_cockpit_wired", "membership_close_pass", "revenue_renewal_ledger_monthly", "revenue_same_ledger_monthly", "revenue_monthly_rows_reverified", "revenue_monthly_rows_exact_phase", "revenue_allocation_buckets_exact", "revenue_allocation_buckets_direct_only_exact", "owner_actual_share_total", "same_ledger_all_bucket_actual_shares_total", "pending_reserved_only", "record_consistent", "deploy_honestly_blocked", "no_face_claims_deployed_or_purchasable", "price_null_sellable_zero"],
 } as const;
 
+// Mothership-total upstream faces (2026-12-23): mothership-total
+// only required closeout / all-development / membership-cockpit /
+// membership-close checks every-pass, so renamed/reordered/filler
+// checks drifted behind the total verdict. Pin exact name order
+// fail-closed; all-development and membership-close reuse the
+// grand orders above so the two pins cannot drift apart.
+export const UPSTREAM_ORDERS_MOTHERSHIP_TOTAL = {
+  closeout: ["mothership_final_pass", "deploy_total_honest_blocked", "package_total_aligned", "revenue_renewal_ledger_monthly", "revenue_same_ledger_monthly", "pending_reserved_only", "no_face_claims_deployed_or_purchasable", "price_null_sellable_zero"],
+  all_development: UPSTREAM_ORDERS_GRAND.all_development,
+  membership_cockpit: ["cockpit_membership_final_aligned", "mothership_close_pass", "membership_ops_all_wired", "cockpit_ui_ops_all_wired", "columns_20_methods_fully_injected", "chart_types_12", "pending_reserved_exact", "price_null_sellable_zero_not_deployed"],
+  membership_close: UPSTREAM_ORDERS_GRAND.membership_close,
+} as const;
+
 export function exactChecks(
   checks: unknown,
   field: "name" | "key",

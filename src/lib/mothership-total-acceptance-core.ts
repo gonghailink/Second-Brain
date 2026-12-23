@@ -15,6 +15,7 @@ import { evaluateMembershipClose } from "./membership-close-core";
 import { evaluateRevenueRenewalLedger, planRevenueRenewalLedger } from "./revenue-renewal-ledger-core";
 import { evaluateRevenueSameLedger, planRevenueSameLedger } from "./revenue-same-ledger-core";
 import { BILLING_PERIODS } from "./billing-period-ladder-core";
+import { exactChecks, UPSTREAM_ORDERS_MOTHERSHIP_TOTAL } from "./upstream-check-order-core";
 import { planRevenueFuel } from "./revenue-fuel-core";
 
 const PENDING = ["deployment", "final_price", "payment_opening", "call_opening"];
@@ -301,17 +302,17 @@ export function evaluateMothershipTotalAcceptance(
   const renewal = planRevenueRenewalLedger();
   const same = planRevenueSameLedger();
   const checks = [
-    { name: "closeout_pass", pass: closeout.closeout_pass && closeout.checks.every((c) => c.pass) },
-    { name: "all_development_acceptance_pass", pass: allDev.acceptance_pass && allDev.checks.every((c) => c.pass) },
+    { name: "closeout_pass", pass: closeout.closeout_pass && exactChecks(closeout.checks, "name", UPSTREAM_ORDERS_MOTHERSHIP_TOTAL.closeout) },
+    { name: "all_development_acceptance_pass", pass: allDev.acceptance_pass && exactChecks(allDev.checks, "name", UPSTREAM_ORDERS_MOTHERSHIP_TOTAL.all_development) },
     {
       name: "membership_cockpit_wired",
       pass:
-        mc.aligned && mc.checks.every((c) => c.pass) &&
+        mc.aligned && exactChecks(mc.checks, "name", UPSTREAM_ORDERS_MOTHERSHIP_TOTAL.membership_cockpit) &&
         mc.summary.membership_ops_wired === mc.summary.membership_ops_total &&
         mc.summary.cockpit_ui_wired === mc.summary.cockpit_ui_total &&
         mc.summary.methods_injected === mc.summary.methods_total,
     },
-    { name: "membership_close_pass", pass: member.close_pass && member.checks.every((c) => c.pass) },
+    { name: "membership_close_pass", pass: member.close_pass && exactChecks(member.checks, "name", UPSTREAM_ORDERS_MOTHERSHIP_TOTAL.membership_close) },
     {
       name: "revenue_renewal_ledger_monthly",
       pass:

@@ -2049,13 +2049,26 @@ export async function handleAdminRoutes(
   if (url.pathname === "/jev/run" && request.method === "POST") {
     const auth = await requireAdmin(request, env);
     if (auth instanceof Response) return auth;
+    // Firewall (registry: expensive-read brake): the optional body
+    // was typed as an object without a runtime check — a null body
+    // crashed 500 after burning the admin-batch brake, garbage
+    // fields were silently ignored while a default pass still ran
+    // model calls, and entry_ids had no length cap (unbounded
+    // placeholders past the D1 bound-parameter ceiling). Validate
+    // before the brake; an empty body keeps config defaults.
+    let body: { limit?: unknown; mode?: unknown; entry_ids?: unknown } = {};
+    try { body = await request.json(); } catch { /* an empty body means config defaults */ }
+    if (body === null || typeof body !== "object" || Array.isArray(body)) return json({ ok: false, error: "Invalid JSON" }, 400);
+    if (body.mode !== undefined && !isJevGateMode(body.mode)) return json({ ok: false, error: "mode must be a valid jev gate mode" }, 400);
+    if (body.limit !== undefined && (typeof body.limit !== "number" || !Number.isFinite(body.limit))) return json({ ok: false, error: "limit must be a number" }, 400);
+    if (body.entry_ids !== undefined && (!Array.isArray(body.entry_ids) || body.entry_ids.length > 100 || body.entry_ids.some((x) => typeof x !== "string"))) {
+      return json({ ok: false, error: "entry_ids must be an array of at most 100 strings" }, 400);
+    }
     // Firewall (registry: expensive-read brake): admin batch-AI faces
     // share one 10/min per-identity bucket, checked before any model
     // call; rotating faces cannot multiply the allowance.
     if (!checkAdminBatchBrake(auth.userId)) return expensiveReadDenyResponse();
 
-    let body: { limit?: unknown; mode?: unknown; entry_ids?: unknown } = {};
-    try { body = await request.json(); } catch { /* an empty body means config defaults */ }
     const mode = isJevGateMode(body.mode) ? body.mode : undefined;
     const limit = typeof body.limit === "number" && Number.isFinite(body.limit) ? body.limit : undefined;
     const entryIds = Array.isArray(body.entry_ids)

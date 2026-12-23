@@ -354,6 +354,10 @@ export async function handleRecallRoutes(
 
     let body: { query?: unknown; memories?: unknown };
     try { body = await request.json(); } catch { return json({ ok: false, error: "Invalid JSON" }, 400); }
+    // Firewall (registry: expensive-read brake): a null/array/string
+    // body crashed on field access below (optional-body siblings
+    // jev/move/disconnect sealed in the same batch).
+    if (body === null || typeof body !== "object" || Array.isArray(body)) return json({ ok: false, error: "Invalid JSON" }, 400);
     // Firewall (registry: expensive-read brake): query/memories went
     // straight into the LLM prompt unvalidated — a non-string query
     // crashed 500, and the 2MiB body cap let one call carry ~2MB of

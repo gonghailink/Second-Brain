@@ -318,8 +318,16 @@ export async function handleIntegrationsRoutes(
     // refusal response below carries none of the count fields: a completed
     // zero-item move and a refused attempt must not look alike.
     if (action === "move") {
-      let body: { cursor?: string; expectedTarget?: string } = {};
+      let body: { cursor?: unknown; expectedTarget?: unknown } = {};
       try { body = await request.json(); } catch { /* empty body — start from the beginning */ }
+      // Firewall (registry: expensive-read brake): the optional body
+      // was typed as strings without a runtime check — a null body
+      // crashed on field access after bootstrap/KV reads, numeric
+      // cursor/expectedTarget answered no-work after paid reads.
+      // Validate first; garbage counts as a miss like connect/layer.
+      if (body === null || typeof body !== "object" || Array.isArray(body)) { recordIntegrationMiss(missIp); return json({ ok: false, error: "Invalid JSON" }, 400); }
+      if (body.cursor !== undefined && typeof body.cursor !== "string") { recordIntegrationMiss(missIp); return json({ ok: false, error: "cursor must be a string" }, 400); }
+      if (body.expectedTarget !== undefined && typeof body.expectedTarget !== "string") { recordIntegrationMiss(missIp); return json({ ok: false, error: "expectedTarget must be a string" }, 400); }
 
       const roots = await ensureTenantBootstrap(env);
       if (auth.userId !== roots.ownerUserId) {
@@ -360,7 +368,7 @@ export async function handleIntegrationsRoutes(
       const keys = Object.keys(record.itemMap).sort();
       let startIndex = 0;
       if (body.cursor) {
-        const idx = keys.findIndex((k) => k > body.cursor!);
+        const idx = keys.findIndex((k) => k > (body.cursor as string));
         startIndex = idx === -1 ? keys.length : idx;
       }
       const batchKeys = keys.slice(startIndex, startIndex + MOVE_BATCH_SIZE);
@@ -504,8 +512,16 @@ export async function handleIntegrationsRoutes(
 
     // disconnect — remove the connection. Mirrored memories are kept
     // (they're the user's data) unless purge=true.
-    let body: { purge?: boolean; cursor?: unknown } = {};
+    let body: { purge?: unknown; cursor?: unknown } = {};
     try { body = await request.json(); } catch { /* empty body — keep memories */ }
+    // Firewall (registry: expensive-read brake): same optional-body
+    // shape as move — a null body crashed after the KV record read,
+    // and a truthy non-boolean purge (e.g. the string "false")
+    // started a purge the caller did not ask for. Validate before
+    // the record read; garbage counts as a miss.
+    if (body === null || typeof body !== "object" || Array.isArray(body)) { recordIntegrationMiss(missIp); return json({ ok: false, error: "Invalid JSON" }, 400); }
+    if (body.purge !== undefined && typeof body.purge !== "boolean") { recordIntegrationMiss(missIp); return json({ ok: false, error: "purge must be a boolean" }, 400); }
+    if (body.cursor !== undefined && typeof body.cursor !== "string") { recordIntegrationMiss(missIp); return json({ ok: false, error: "cursor must be a string" }, 400); }
     const record = await loadIntegration(env, provider.id);
     if (!record) {
       recordIntegrationMiss(missIp);

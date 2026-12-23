@@ -66,6 +66,7 @@ import { planCockpitScanline } from "./cockpit-scanline-core";
 import { planCockpitFullscreenNav } from "./cockpit-fullscreen-nav-core";
 import { planCockpitReferenceAlign } from "./cockpit-reference-align-core";
 import { planCockpitFirstScreenHierarchy } from "./cockpit-first-screen-hierarchy-core";
+import { planCockpitDegradedRender } from "./cockpit-degraded-render-core";
 import { planCockpitBootSequence } from "./cockpit-boot-sequence-core";
 import { planCockpitBodyLightup } from "./cockpit-body-lightup-core";
 import { planCockpitBodySound } from "./cockpit-body-sound-core";
@@ -2054,6 +2055,15 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
           motion: args[1] as never,
           reducedMotion: args[2] as never,
         });
+      },
+
+      // 401 degraded rendering (无会话降级渲染): pure
+      // visual plans degrade without a session so the
+      // particle brain + colorful layers are in frame for
+      // a new visitor. Data methods stay 401. price=null.
+      cockpit_degraded_render: async (...args: unknown[]) => {
+        ctxOf(args);
+        return planCockpitDegradedRender();
       },
 
       // Boot sequence (boot启动序列): Jarvis-style power-on

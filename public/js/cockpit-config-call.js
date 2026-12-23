@@ -17,6 +17,10 @@
     }).then(function (res) {
       if (!res.ok) throw new Error("cockpit_call_" + res.status);
       return res.json();
+    }).then(function (j) {
+      // Authed face wraps {result}; degraded face rides the
+      // plan at top level. Visual clients mount the plan.
+      return j && typeof j === "object" && "result" in j ? j.result : j;
     });
   };
 })();

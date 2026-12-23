@@ -9,6 +9,10 @@
 import type { CockpitSession } from "./cockpit-gate-core";
 import { buildMotherPanelData } from "./mother-panel-core";
 import { MembershipRateLimiter, readBodyCapped } from "./membership-firewall";
+import {
+  degradedGuestSession,
+  isDegradedVisualMethod,
+} from "./cockpit-degraded-render-core";
 
 export const COCKPIT_CALL_MAX_BODY_BYTES = 65_536;
 export const COCKPIT_CALL_MAX_ARGS = 16;
@@ -53,7 +57,7 @@ export const UI_WHITELIST: Record<string, readonly string[]> = {
   "health": ["check", "weather", "get_sound_pref", "set_sound_pref", "audit_log"],
   "junshi": ["assess", "audit_log"],
   "matrix-social": ["create_group", "add_member", "remove_member", "post", "audit_log"],
-  "membership-switch": ["connect_device", "panel", "package_area", "place_order", "cancel_order", "expire_stale_pending_orders", "my_orders", "account_record", "request_downgrade", "data_center", "creation_center", "document_create", "design_create", "image_create", "works_shelf", "cockpit_starfield", "cockpit_opening_ceremony", "cockpit_luxury_frame", "cockpit_hologram_brain", "cockpit_left_column", "member_center", "five_face_overview", "storage_quota", "storage_stickiness", "capacity_pool", "region_pricing", "price_feel", "price_anchor", "tier_pricing_table", "tier_config", "virtual_shop_ads", "open_shop", "place_ad", "set_shop_ads_split", "tier_access", "matrix_group_chat", "tencent_tier_fusion", "sell_function_data_secret", "price_adjustment", "big_factory_price_reference", "rooting_stickiness", "package_alignment", "data_source_tier", "vanity_prestige", "package_page", "trial_apply", "get_billing_country", "set_billing_country", "package_details", "annual_term", "billing_period_ladder", "prepaid_cashflow", "cashflow_survival", "survival_cashflow_audit", "revenue_fuel", "repo_provision", "deletion_lifecycle", "cancel_membership", "restore_membership", "export_my_data", "payment_event", "set_entitlement", "set_data_permission", "audit_log", "admin_audit", "maintenance_inspection", "group_quota", "expiry_renewal", "renewal_price_lock", "term_acceptance", "package_final_acceptance", "old_user_lock_copy", "first_come_care_copy_audit", "package_record", "panel_deploy_checklist", "deploy_order_check", "generous_decent_copy_audit", "deploy_rollback_check", "deploy_probe_check", "copy_final_audit", "package_revenue_audit", "income_allocation_acceptance", "development_progress", "deploy_acceptance_check", "progress_record_acceptance", "revenue_ledger_acceptance", "revenue_final_acceptance", "package_copy_acceptance", "package_total_acceptance", "revenue_total_acceptance", "revenue_allocation_total", "package_close", "membership_close", "revenue_true_close", "revenue_same_ledger", "revenue_renewal_ledger", "skill_center", "doc_template_library", "doc_template_apply", "skill_security_face", "skill_security_review", "skill_fusion_face", "skill_fusion_register", "skill_register", "skill_use", "skill_annotate", "bind_referrer", "set_referral_share", "referral_commission", "marketing_copy_face", "marketing_copy_create", "content_review_face", "content_review_submit", "content_review_decide", "moderation_status", "moderation_sanction", "moderation_appeal", "moderation_appeal_review", "customer_service_face", "customer_service_submit", "business_assistant_face", "business_assistant_dispatch", "dev_assistant_face", "dev_assistant_create", "health_center_face", "health_center_record", "learning_center_face", "learning_center_progress", "finance_center_face", "finance_center_record", "cockpit_cursor_stardust", "lightup_moment_face", "lightup_moment_seen", "cockpit_empty_nebula", "sound_design_face", "sound_design_set", "theme_skin_face", "theme_skin_select", "fleet_medal_rank", "cockpit_knowledge_starmap", "cockpit_motion_light", "cockpit_right_market", "cockpit_evolution_interface", "cockpit_deep_space", "cockpit_luxury_typography", "cockpit_control_room_layout", "cockpit_body_backdrop", "cockpit_voice_intent_face", "cockpit_responsive_acceptance", "cockpit_holo_button", "cockpit_body_frame", "cockpit_ai_agent_intent_face", "cockpit_eye_intent_face", "cockpit_body_starmap", "cockpit_ui_language", "cockpit_body_lightup", "cockpit_brand", "cockpit_body_sound", "cockpit_body_stardust", "cockpit_holo_interact", "cockpit_body_motion", "cockpit_body_typography", "cockpit_glow_brain", "cockpit_neural_signal", "cockpit_reactor_ring", "cockpit_waveform_bars", "cockpit_glass_panel", "cockpit_body_evolution", "cockpit_stage_color", "cockpit_boot_sequence", "cockpit_gesture_intent_face", "cockpit_head_parallax", "cockpit_bloom_glow", "cockpit_body_opening", "cockpit_scanline", "cockpit_fullscreen_nav", "cockpit_en_labels", "cockpit_reference_align", "cockpit_mount_guard", , "cockpit_first_screen_hierarchy", "cockpit_fps_guard"],
+  "membership-switch": ["connect_device", "panel", "package_area", "place_order", "cancel_order", "expire_stale_pending_orders", "my_orders", "account_record", "request_downgrade", "data_center", "creation_center", "document_create", "design_create", "image_create", "works_shelf", "cockpit_starfield", "cockpit_opening_ceremony", "cockpit_luxury_frame", "cockpit_hologram_brain", "cockpit_left_column", "member_center", "five_face_overview", "storage_quota", "storage_stickiness", "capacity_pool", "region_pricing", "price_feel", "price_anchor", "tier_pricing_table", "tier_config", "virtual_shop_ads", "open_shop", "place_ad", "set_shop_ads_split", "tier_access", "matrix_group_chat", "tencent_tier_fusion", "sell_function_data_secret", "price_adjustment", "big_factory_price_reference", "rooting_stickiness", "package_alignment", "data_source_tier", "vanity_prestige", "package_page", "trial_apply", "get_billing_country", "set_billing_country", "package_details", "annual_term", "billing_period_ladder", "prepaid_cashflow", "cashflow_survival", "survival_cashflow_audit", "revenue_fuel", "repo_provision", "deletion_lifecycle", "cancel_membership", "restore_membership", "export_my_data", "payment_event", "set_entitlement", "set_data_permission", "audit_log", "admin_audit", "maintenance_inspection", "group_quota", "expiry_renewal", "renewal_price_lock", "term_acceptance", "package_final_acceptance", "old_user_lock_copy", "first_come_care_copy_audit", "package_record", "panel_deploy_checklist", "deploy_order_check", "generous_decent_copy_audit", "deploy_rollback_check", "deploy_probe_check", "copy_final_audit", "package_revenue_audit", "income_allocation_acceptance", "development_progress", "deploy_acceptance_check", "progress_record_acceptance", "revenue_ledger_acceptance", "revenue_final_acceptance", "package_copy_acceptance", "package_total_acceptance", "revenue_total_acceptance", "revenue_allocation_total", "package_close", "membership_close", "revenue_true_close", "revenue_same_ledger", "revenue_renewal_ledger", "skill_center", "doc_template_library", "doc_template_apply", "skill_security_face", "skill_security_review", "skill_fusion_face", "skill_fusion_register", "skill_register", "skill_use", "skill_annotate", "bind_referrer", "set_referral_share", "referral_commission", "marketing_copy_face", "marketing_copy_create", "content_review_face", "content_review_submit", "content_review_decide", "moderation_status", "moderation_sanction", "moderation_appeal", "moderation_appeal_review", "customer_service_face", "customer_service_submit", "business_assistant_face", "business_assistant_dispatch", "dev_assistant_face", "dev_assistant_create", "health_center_face", "health_center_record", "learning_center_face", "learning_center_progress", "finance_center_face", "finance_center_record", "cockpit_cursor_stardust", "lightup_moment_face", "lightup_moment_seen", "cockpit_empty_nebula", "sound_design_face", "sound_design_set", "theme_skin_face", "theme_skin_select", "fleet_medal_rank", "cockpit_knowledge_starmap", "cockpit_motion_light", "cockpit_right_market", "cockpit_evolution_interface", "cockpit_deep_space", "cockpit_luxury_typography", "cockpit_control_room_layout", "cockpit_body_backdrop", "cockpit_voice_intent_face", "cockpit_responsive_acceptance", "cockpit_holo_button", "cockpit_body_frame", "cockpit_ai_agent_intent_face", "cockpit_eye_intent_face", "cockpit_body_starmap", "cockpit_ui_language", "cockpit_body_lightup", "cockpit_brand", "cockpit_body_sound", "cockpit_body_stardust", "cockpit_holo_interact", "cockpit_body_motion", "cockpit_body_typography", "cockpit_glow_brain", "cockpit_neural_signal", "cockpit_reactor_ring", "cockpit_waveform_bars", "cockpit_glass_panel", "cockpit_body_evolution", "cockpit_stage_color", "cockpit_boot_sequence", "cockpit_gesture_intent_face", "cockpit_head_parallax", "cockpit_bloom_glow", "cockpit_body_opening", "cockpit_scanline", "cockpit_fullscreen_nav", "cockpit_en_labels", "cockpit_reference_align", "cockpit_mount_guard", "cockpit_first_screen_hierarchy", "cockpit_fps_guard", "cockpit_degraded_render"],
   "notification": ["notify", "list_inbox", "ack", "unread", "set_pref", "audit_log"],
   "semantic-column": ["search"],
   "user-data-sovereignty": ["put", "read_raw", "export", "set_consent", "aggregate", "audit_log"],
@@ -181,4 +185,57 @@ export async function handleCockpitApi(
   }
 
   return json(404, { ok: false, error: "not_found" });
+}
+
+/** 401 degraded rendering: no session, pure visual plans only.
+ *  Returns null when the call is not degradable so the route
+ *  keeps its 401. Same-origin JSON + capped body + strict
+ *  fields, same face as the authed call. The plan rides at
+ *  top level (labelled degraded) so visual clients mount
+ *  the particle brain / colorful layers as-is. */
+export async function handleDegradedCockpitApi(
+  request: Request,
+  url: URL,
+  backends: UiBackends,
+): Promise<Response | null> {
+  if (url.pathname !== "/cockpit/api/call" || request.method !== "POST") {
+    return null;
+  }
+  const ct = (request.headers.get("content-type") ?? "")
+    .split(";")[0].trim().toLowerCase();
+  if (request.headers.get("origin") !== url.origin || ct !== "application/json") {
+    return null;
+  }
+  const raw = await readBodyCapped(request, COCKPIT_CALL_MAX_BODY_BYTES);
+  if (raw === null) return json(413, { ok: false, error: "body_too_large" });
+  let d: { column?: unknown; method?: unknown; args?: unknown };
+  try { d = JSON.parse(raw) as typeof d; } catch { return null; }
+  if (!d || typeof d !== "object" || Array.isArray(d)) return null;
+  for (const key of Object.keys(d)) {
+    if (key !== "column" && key !== "method" && key !== "args") return null;
+  }
+  if (d.args !== undefined &&
+      (!Array.isArray(d.args) || d.args.length > COCKPIT_CALL_MAX_ARGS)) {
+    return null;
+  }
+  if (!isDegradedVisualMethod(d.column, d.method)) return null;
+  const column = d.column as string;
+  const method = d.method as string;
+  const args = Array.isArray(d.args) ? d.args : [];
+  const fn = backends[column]?.[method];
+  if (typeof fn !== "function") return null;
+  try {
+    const session = degradedGuestSession(Math.floor(Date.now() / 1000));
+    const result = await fn(...args, { session });
+    if (!result || typeof result !== "object" || Array.isArray(result)) {
+      return null;
+    }
+    return json(200, {
+      ...(result as Record<string, unknown>),
+      degraded: true,
+      session: "none",
+    });
+  } catch {
+    return null;
+  }
 }

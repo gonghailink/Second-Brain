@@ -27,7 +27,11 @@ import {
   parseSession,
   sessionCookieHeader,
 } from "../lib/cockpit-gate-core";
-import { cockpitApiLimiter, handleCockpitApi } from "../lib/cockpit-ui-api-core";
+import {
+  cockpitApiLimiter,
+  handleCockpitApi,
+  handleDegradedCockpitApi,
+} from "../lib/cockpit-ui-api-core";
 import { buildCockpitBackends } from "../lib/cockpit-ui-backends";
 import { PANEL_NODE_GATES, decideLitNodes, mintPanelTicket, resolveGwEnginesBase, resolveTicketSession, ticketMintLimiter } from "../lib/panel-ticket-core";
 import type { CockpitSession } from "../lib/cockpit-gate-core";
@@ -408,8 +412,21 @@ export async function handleCockpitRoutes(
   switch (decision.action) {
     case "redirect-login":
       return Response.redirect(new URL("/cockpit/login", url.origin).toString(), 302);
-    case "unauthorized":
+    case "unauthorized": {
+      // 401 degraded rendering: pure visual plans (particle
+      // brain, colorful backdrop) serve without a session,
+      // per-IP braked; everything else keeps its 401.
+      if (url.pathname === "/cockpit/api/call" && request.method === "POST") {
+        const ip = request.headers.get("cf-connecting-ip") ?? "unknown";
+        if (!cockpitApiLimiter.check(`degraded:${ip}`, request.method)) {
+          return jsonError(429, "rate_limited");
+        }
+        const degraded = await handleDegradedCockpitApi(
+          request, url, buildCockpitBackends(cenv));
+        if (degraded) return degraded;
+      }
       return jsonError(401, "unauthorized");
+    }
     case "forbidden":
       return jsonError(403, "forbidden");
     case "allow": {

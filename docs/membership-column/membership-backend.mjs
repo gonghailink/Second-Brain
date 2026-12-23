@@ -170,6 +170,22 @@ export function createBackend(db = createDb()) {
           return { ok: true, duplicate: true, order_id: orderId, status: 'fulfilled', price: null };
         }
         if (order.status !== 'pending') return { ok: false, reason: `order_${order.status}`, price: null };
+        // 迟到支付回调闸（CMD035 下一件自选）：pending 已超 TTL 但过期扫
+        // 尚未跑到时，迟到 paid 不履约——当场置 expired+审计（与扫过期
+        // 同形同事件），不发权益；真收款开通后迟到付款走客服退款/重下单，
+        // 不凭过期占位单开通。未超 TTL 的正常回调不受影响。
+        if (order.created_at + PENDING_ORDER_TTL_MS <= now) {
+          const r = db.prepare(`UPDATE membership_orders SET status='expired'
+            WHERE id=? AND status='pending'`).run(orderId);
+          if (r.changes === 1)
+            writeEvent(session.userId, order.user_id, '', 'membership_order_expired',
+              { order_id: orderId, sku: order.sku || order.feature_key,
+                ttl_ms: PENDING_ORDER_TTL_MS, late_payment_event: true, price: null });
+          return { ok: false, reason: 'order_expired', code: 'ORDER_EXPIRED',
+            message: '订单已过期，迟到支付不履约，请重新下单', status: 'expired',
+            order_id: orderId, pending_expires_at: order.created_at + PENDING_ORDER_TTL_MS,
+            price: null };
+        }
         const item = db.prepare('SELECT * FROM entitlement_catalog WHERE feature_key=?').get(order.sku || order.feature_key);
         const features = item.kind === 'bundle' ? JSON.parse(item.bundle_members) : [item.feature_key];
         const grantIds = [];

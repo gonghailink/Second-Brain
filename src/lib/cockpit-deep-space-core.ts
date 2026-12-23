@@ -130,6 +130,26 @@ export function planCockpitDeepSpace(opts: {
     band: { angle: -0.42, width: 0.34, alpha: density === "luxury" ? 0.05 : 0.03 },
     vignette: 0.55,
     background: COLORFUL_BACKGROUND,
+    // Mobile portrait exposure (手机粉彩洗白 2026-12-24):
+    // narrow screen concentrates 400 screen-blended puffs
+    // whose radius was based on height, stacking to pastel.
+    // Portrait scales alpha down and bases radius on the
+    // geometric mean; CSS wash likewise darkened. Color
+    // stays saturated deep-space, never pastel white.
+    mobile_exposure: {
+      portrait_alpha_scale: 0.42,
+      portrait_core_alpha_scale: 0.5,
+      portrait_band_alpha_scale: 0.5,
+      portrait_radius_basis: "geometric_mean" as const,
+      pastel_wash: false as const, deep_space: true as const,
+    },
+    mobile_background:
+      "radial-gradient(70% 55% at 18% 12%, rgba(167,139,250,0.16) 0%, rgba(167,139,250,0) 60%)," +
+      "radial-gradient(65% 50% at 85% 18%, rgba(232,121,249,0.14) 0%, rgba(232,121,249,0) 60%)," +
+      "radial-gradient(80% 60% at 50% 42%, rgba(34,211,238,0.12) 0%, rgba(34,211,238,0) 62%)," +
+      "radial-gradient(60% 45% at 12% 88%, rgba(52,211,153,0.12) 0%, rgba(52,211,153,0) 60%)," +
+      "radial-gradient(55% 42% at 90% 90%, rgba(251,191,36,0.1) 0%, rgba(251,191,36,0) 60%)," +
+      "radial-gradient(130% 100% at 50% 0%, #0a0f28 0%, #04061a 55%, #01020a 100%)",
     asset_source: "procedural" as const, external_assets: [] as string[],
     motion_enabled: motionEnabled,
     summary_zh: `深空影像 · 绚丽多彩星云 ${cores.length} 团 ${puffs.length} 气团 · 极光带 ${aurora.length} 条 · 尘埃带 ${dust.length} 条 · 无外部素材` +

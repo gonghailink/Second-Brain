@@ -50,4 +50,21 @@ describe("cockpit deep-space imagery", () => {
     expect((client as any).validDeepSpace({ ...r, external_assets: ["nasa.jpg"] })).toBe(false);
     expect((client as any).validDeepSpace(null)).toBe(false);
   });
+  it("mobile portrait exposure: alpha scaled, radius geometric, no pastel", () => {
+    const r: any = planCockpitDeepSpace({ density: "luxury" });
+    expect(r.mobile_exposure.pastel_wash).toBe(false);
+    expect(r.mobile_exposure.portrait_alpha_scale).toBeLessThanOrEqual(0.5);
+    const mob = (client as any).exposureFor(390, 844, r);
+    expect(mob.portrait).toBe(true);
+    expect(mob.alphaScale).toBe(r.mobile_exposure.portrait_alpha_scale);
+    expect(mob.radiusBasis).toBeCloseTo(Math.sqrt(390 * 844));
+    expect(mob.radiusBasis).toBeLessThan(844);
+    const desk = (client as any).exposureFor(1600, 1000, r);
+    expect(desk.portrait).toBe(false); expect(desk.alphaScale).toBe(1);
+    expect(desk.radiusBasis).toBe(1600);
+    // tampered pastel exposure rejected
+    expect((client as any).validDeepSpace({ ...r,
+      mobile_exposure: { ...r.mobile_exposure, portrait_alpha_scale: 1 } })).toBe(false);
+    expect((client as any).validDeepSpace({ ...r, mobile_background: "" })).toBe(false);
+  });
 });

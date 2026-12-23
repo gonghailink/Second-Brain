@@ -15,6 +15,13 @@
       Array.isArray(r.cores) && r.core_count === r.cores.length && r.core_count > 0 &&
       Array.isArray(r.dust) && r.dust_count === r.dust.length &&
       typeof r.motion_enabled === "boolean" &&
+      !!r.mobile_exposure && r.mobile_exposure.pastel_wash === false &&
+      r.mobile_exposure.deep_space === true &&
+      r.mobile_exposure.portrait_radius_basis === "geometric_mean" &&
+      r.mobile_exposure.portrait_alpha_scale > 0 && r.mobile_exposure.portrait_alpha_scale <= 0.5 &&
+      r.mobile_exposure.portrait_core_alpha_scale > 0 && r.mobile_exposure.portrait_core_alpha_scale <= 0.6 &&
+      r.mobile_exposure.portrait_band_alpha_scale > 0 && r.mobile_exposure.portrait_band_alpha_scale <= 0.6 &&
+      typeof r.mobile_background === "string" && r.mobile_background.length > 0 &&
       r.puffs.every(function (p) {
         return p && inRange(p.x) && inRange(p.y) && p.radius > 0 && p.alpha > 0 &&
           Array.isArray(p.rgb) && p.rgb.length === 3 &&
@@ -22,15 +29,23 @@
       });
   }
   function rgba(rgb, a) { return "rgba(" + rgb[0] + "," + rgb[1] + "," + rgb[2] + "," + a + ")"; }
+  function exposureFor(w, h, cfg) {
+    var portrait = w < h, me = cfg.mobile_exposure;
+    return { portrait: portrait,
+      alphaScale: portrait ? me.portrait_alpha_scale : 1,
+      coreScale: portrait ? me.portrait_core_alpha_scale : 1,
+      bandScale: portrait ? me.portrait_band_alpha_scale : 1,
+      radiusBasis: portrait ? Math.sqrt(w * h) : Math.max(w, h) };
+  }
   function draw(ctx, w, h, cfg, t) {
     ctx.clearRect(0, 0, w, h);
-    var m = Math.max(w, h);
+    var m = Math.max(w, h), ex = exposureFor(w, h, cfg);
     // Galactic band: soft diagonal wash.
     ctx.save();
     ctx.translate(w / 2, h / 2); ctx.rotate(cfg.band.angle);
     var band = ctx.createLinearGradient(0, -cfg.band.width * m, 0, cfg.band.width * m);
     band.addColorStop(0, "rgba(148,163,255,0)");
-    band.addColorStop(0.5, "rgba(148,163,255," + cfg.band.alpha + ")");
+    band.addColorStop(0.5, "rgba(148,163,255," + cfg.band.alpha * ex.bandScale + ")");
     band.addColorStop(1, "rgba(148,163,255,0)");
     ctx.fillStyle = band;
     ctx.fillRect(-m, -cfg.band.width * m, m * 2, cfg.band.width * m * 2);
@@ -42,8 +57,8 @@
       var dx = cfg.motion_enabled ? Math.sin(t * 0.00004 * p.drift + p.x * 9) * 6 : 0;
       var dy = cfg.motion_enabled ? Math.cos(t * 0.00003 * p.drift + p.y * 7) * 4 : 0;
       var g = ctx.createRadialGradient(p.x * w + dx, p.y * h + dy, 0,
-        p.x * w + dx, p.y * h + dy, p.radius * m);
-      g.addColorStop(0, rgba(p.rgb, p.alpha));
+        p.x * w + dx, p.y * h + dy, p.radius * ex.radiusBasis);
+      g.addColorStop(0, rgba(p.rgb, p.alpha * ex.alphaScale));
       g.addColorStop(1, rgba(p.rgb, 0));
       ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
     }
@@ -51,9 +66,9 @@
     for (var c = 0; c < cfg.cores.length; c++) {
       var core = cfg.cores[c];
       var cg = ctx.createRadialGradient(core.x * w, core.y * h, 0,
-        core.x * w, core.y * h, core.radius * m);
-      cg.addColorStop(0, rgba(core.rgb, 0.14));
-      cg.addColorStop(0.4, rgba(core.rgb, 0.05));
+        core.x * w, core.y * h, core.radius * ex.radiusBasis);
+      cg.addColorStop(0, rgba(core.rgb, 0.14 * ex.coreScale));
+      cg.addColorStop(0.4, rgba(core.rgb, 0.05 * ex.coreScale));
       cg.addColorStop(1, rgba(core.rgb, 0));
       ctx.fillStyle = cg; ctx.fillRect(0, 0, w, h);
     }
@@ -86,7 +101,8 @@
     var canvas = document.createElement("canvas");
     canvas.className = "cockpit-deep-space-canvas";
     canvas.setAttribute("aria-hidden", "true");
-    el.style.background = cfg.background;
+    el.style.background = el.clientWidth < el.clientHeight ? cfg.mobile_background : cfg.background;
+    el.setAttribute("data-mobile-exposure", el.clientWidth < el.clientHeight ? "portrait-deep" : "landscape");
     el.appendChild(canvas);
     var ctx = canvas.getContext("2d");
     var raf = 0, running = true;
@@ -122,7 +138,7 @@
     if (!res.ok || !validDeepSpace(result)) throw new Error("bad_deep_space_response");
     return mount(el, result);
   }
-  var api = { validDeepSpace: validDeepSpace, mount: mount, load: load, draw: draw };
+  var api = { validDeepSpace: validDeepSpace, mount: mount, load: load, draw: draw, exposureFor: exposureFor };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (typeof window !== "undefined") {
     window.CockpitDeepSpace = api;

@@ -119,7 +119,17 @@ export function planPackagePage(input: PackagePageInput = {}) {
     addon_count: plan.config_valid ? planTierPricingTable().addons.length : 0,
     addons: plan.config_valid
       ? planTierPricingTable().addons.map((a) => ({
-          ...a,
+          // Exact shape, no spread: a future pricing-table field
+          // must not leak onto the page unreviewed (ghost keys
+          // could read as sellable/free while price=null).
+          sku: a.sku,
+          label_zh: a.label_zh,
+          switch_kind: a.switch_kind,
+          note_zh: a.note_zh,
+          extra_charge: a.extra_charge,
+          included_in_tiers: a.included_in_tiers,
+          price: null,
+          purchasable: false as const,
           cta: { label_zh: "价格待定", disabled: true as const },
         }))
       : [],

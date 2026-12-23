@@ -114,7 +114,12 @@
     if (r.addons_heading_zh !== (r.config_valid
       ? "附加项 · 另外收费（不含在任何档位内）" : null)) bad();
     var ADDONS = [["virtual_shop", "虚拟世界店铺"], ["virtual_ads", "广告位"]];
+    var ADDON_KEYS = "sku,label_zh,switch_kind,note_zh,extra_charge,included_in_tiers,price,purchasable,cta";
     r.addons.forEach(function (x, j) {
+      // Exact keys: ghost sellable/free/discount or cta extras
+      // must fail closed, never ride silently beside price=null.
+      if (!x || Object.keys(x).join(",") !== ADDON_KEYS ||
+          !x.cta || Object.keys(x.cta).join(",") !== "label_zh,disabled") bad();
       // Shop/ads are extra-charge addons on every tier, never
       // bundled or free: sku/label pinned, included_in_tiers
       // must stay empty or the page lies about the charge.
@@ -162,7 +167,7 @@
     var addons = (r.addons_heading_zh
       ? '<div class="addons-heading">' + esc(r.addons_heading_zh) + "</div>" : "") +
       r.addons.map(function (x) {
-        return '<div class="row"><span>' + esc(x.label_zh) + "</span><span>" + esc(x.note_zh) +
+        return '<div class="row" data-addon-sku="' + esc(x.sku) + '"><span>' + esc(x.label_zh) + "</span><span>" + esc(x.note_zh) +
           '</span><button disabled>' + esc(x.cta.label_zh) + "</button></div>";
       }).join("");
     return '<div class="package-page" data-screenshot="membership-package-page" data-screenshot-ready="true"><h3>套餐</h3><div>' + esc(r.summary_zh) +

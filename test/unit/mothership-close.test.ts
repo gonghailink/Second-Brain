@@ -16,10 +16,10 @@ describe("mothership close 母舰收尾总核 (price=null)", () => {
     expect(r.can_deploy).toBe(false); expect(r.can_open_income).toBe(false);
     expect(r.sellable).toBe(0); expect(r.transactions).toBe(0);
     expect(r.pending).toEqual(["deployment", "final_price", "payment_opening", "call_opening"]);
-    expect(r.checks.length).toBeGreaterThanOrEqual(9);
+    expect(r.checks.length).toBeGreaterThanOrEqual(10);
     expect(r.checks.every((c: any) => c.pass === true)).toBe(true);
     const names = r.checks.map((c: any) => c.name);
-    for (const n of ["cockpit_close_pass", "package_final_aligned", "revenue_sample_accepted", "copy_final_aligned", "pending_reserved_only", "no_face_claims_deployed_or_purchasable", "price_null_sellable_zero", "deploy_not_ready_honest", "revenue_same_ledger_monthly"]) expect(names).toContain(n);
+    for (const n of ["cockpit_close_pass", "package_final_aligned", "revenue_sample_accepted", "copy_final_aligned", "pending_reserved_only", "no_face_claims_deployed_or_purchasable", "price_null_sellable_zero", "deploy_not_ready_honest", "revenue_same_ledger_monthly", "revenue_same_ledger_rows_reverified"]) expect(names).toContain(n);
   });
   it("stale cockpit record fails mothership close, garbage throws", () => {
     const b = buildCockpitBackends(fakeEnv()) as any;
@@ -44,7 +44,7 @@ describe("mothership close 母舰收尾总核 (price=null)", () => {
     expect(() => client.validateMothershipClose({ ...r, close_pass: false })).toThrow();
     expect(() => client.validateMothershipClose({ ...r, sellable: 1 })).toThrow();
     expect(() => client.validateMothershipClose({ ...r, pending: [] })).toThrow();
-    expect(() => client.validateMothershipClose({ ...r, checks: r.checks.slice(0, 8) })).toThrow();
+    expect(() => client.validateMothershipClose({ ...r, checks: r.checks.slice(0, 9) })).toThrow();
     const html = readFileSync("public/index.html", "utf8");
     expect(html).toContain('id="mothership-close"');
     expect(html).toContain('src="js/mothership-close.js" defer');

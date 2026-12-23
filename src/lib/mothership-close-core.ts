@@ -58,6 +58,40 @@ export function evaluateMothershipClose(
         same.pending.every((x) => PENDING.includes(x)),
     },
     {
+      // Row-level reverification, not the accepted flag: a
+      // mid-book identity/monotonicity regression must fail
+      // here even if totals still reconcile.
+      name: "revenue_same_ledger_rows_reverified",
+      pass: (() => {
+        const rows = same.months;
+        if (rows.length !== 12) return false;
+        let prevCum = 0, prevDeferred = Infinity, prevRefunded = 0;
+        for (let i = 0; i < rows.length; i++) {
+          const m = rows[i];
+          if (m.month !== i + 1) return false;
+          if (Math.abs(m.cum_recognized_units + m.deferred_end_units + m.cum_refunded_units - same.totals.cash_units) >= 1e-3) return false;
+          if (m.recognized_month_units < -1e-9) return false;
+          if (Math.abs(m.cum_recognized_units - prevCum - m.recognized_month_units) >= 1e-3) return false;
+          if (m.deferred_end_units < -1e-9 || m.deferred_end_units > prevDeferred + 1e-3) return false;
+          if (m.cum_refunded_units < prevRefunded - 1e-9) return false;
+          prevCum = m.cum_recognized_units;
+          prevDeferred = m.deferred_end_units;
+          prevRefunded = m.cum_refunded_units;
+        }
+        const last = rows[11];
+        return (
+          last.deferred_end_units === 0 &&
+          Math.abs(last.cum_recognized_units - same.totals.recognized_units) < 1e-3 &&
+          Math.abs(last.cum_refunded_units - same.totals.refunded_units) < 1e-3 &&
+          Math.abs(same.derived_allocation.recognized_units - last.cum_recognized_units) < 1e-3 &&
+          Math.abs(same.derived_allocation.refunded_units - last.cum_refunded_units) < 1e-3 &&
+          same.derived_allocation.platform_net_units > 0 &&
+          same.derived_allocation.platform_net_units <= last.cum_recognized_units + 1e-3 &&
+          same.derived_allocation.cashout_units === 0
+        );
+      })(),
+    },
+    {
       name: "pending_reserved_only",
       pass:
         JSON.stringify(cockpit.pending) === JSON.stringify(PENDING) &&

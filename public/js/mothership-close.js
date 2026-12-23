@@ -12,7 +12,7 @@
     if(JSON.stringify(r.pending)!==JSON.stringify(["deployment","final_price","payment_opening","call_opening"]))throw new Error("bad_mothership_close_response");
     if(!(r.settled_count>=8)||r.pending_count!==4)throw new Error("bad_mothership_close_response");
     if(!Array.isArray(r.blockers)||r.blockers.length<1)throw new Error("bad_mothership_close_response");
-    if(!Array.isArray(r.checks)||r.checks.length<9||r.checks.some(function(c){return !c||c.pass!==true;}))throw new Error("bad_mothership_close_response");
+    if(!Array.isArray(r.checks)||r.checks.length<10||r.checks.some(function(c){return !c||c.pass!==true;}))throw new Error("bad_mothership_close_response");
     return r;
   }
   function renderMothershipClose(r){

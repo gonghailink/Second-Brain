@@ -58,6 +58,12 @@ export function planAutoTier(input: {
     const [y, mo, da, h, mi, se] = m.slice(1, 7).map(Number);
     const days = new Date(Date.UTC(y, mo, 0)).getUTCDate();
     if (mo < 1 || mo > 12 || da < 1 || da > days || h > 23 || mi > 59 || se > 59) return null;
+    // Real timezone offsets cap at +/-14:00; JS Date happily
+    // accepts +23:59, shifting expiry by almost a day.
+    if (m[8] !== "Z") {
+      const oh = Number(m[8].slice(1, 3)), om = Number(m[8].slice(4, 6));
+      if (oh > 14 || om > 59 || (oh === 14 && om !== 0)) return null;
+    }
     const d = new Date(v);
     return Number.isNaN(d.getTime()) ? null : d;
   };
@@ -98,6 +104,10 @@ export function planAutoTier(input: {
     // Half a date pair silently produced no new expiry — reject.
     if ((previous_expires_at === null) !== (term_months === null))
       return { ok: false as const, reason: "incomplete_renewal_dates" };
+    // Dated renewal without now cannot tell lapsed from active:
+    // extending a stale expiry can leave a payer still expired.
+    if (previous_expires_at !== null && now_at === null)
+      return { ok: false as const, reason: "incomplete_renewal_dates" };
     next = input.currentTier;
     lifecycle_action = "renew_extend";
     if (previous_expires_at && term_months) {
@@ -135,7 +145,10 @@ export function planAutoTier(input: {
     lifecycle_action = "upgrade_on_payment";
     if (now_at && term_months) {
       effective_at = now_at;
-      new_expires_at = addMonths(new Date(now_at), term_months);
+      const fromNow = addMonths(new Date(now_at), term_months);
+      // Upgrade never shrinks the remaining already-paid term.
+      new_expires_at = previous_expires_at && previous_expires_at > fromNow
+        ? previous_expires_at : fromNow;
     }
   } else if (input.event === "refund" || input.event === "expire") {
     if (!isTier(input.currentTier) || input.currentTier === "free")

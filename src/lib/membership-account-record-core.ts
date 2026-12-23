@@ -265,15 +265,47 @@ export function verifyAccountLedger(
   return { ok: true as const, event_count: mine.length, last_seq: mine.length };
 }
 
+// Strict clock for the paid-term face: a loose/impossible now
+// (Feb 31 rolling into March) would misjudge expiry, so the
+// query clock must be a real ISO instant, fail-closed.
+const strictIsoMs = (v: unknown): number | null => {
+  if (typeof v !== "string") return null;
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(\.\d{1,3})?(Z|[+-]\d{2}:\d{2})$/.exec(v);
+  if (!m) return null;
+  const [y, mo, da, h, mi, se] = m.slice(1, 7).map(Number);
+  const days = new Date(Date.UTC(y, mo, 0)).getUTCDate();
+  if (mo < 1 || mo > 12 || da < 1 || da > days || h > 23 || mi > 59 || se > 59)
+    return null;
+  const t = Date.parse(v);
+  return Number.isNaN(t) ? null : t;
+};
+
 export function queryAccountRecord(
   ledger: AccountRecordEvent[],
-  input: { accountId: unknown; viewerId: unknown; viewerIsAdmin?: unknown },
+  input: {
+    accountId: unknown; viewerId: unknown; viewerIsAdmin?: unknown;
+    now?: unknown; reminderDays?: unknown; graceDays?: unknown;
+  },
 ) {
   if (typeof input.accountId !== "string" || !input.accountId)
     return { ok: false as const, reason: "unknown_account" };
   const isOwner = input.viewerId === input.accountId;
   const isAdmin = input.viewerIsAdmin === true;
   if (!isOwner && !isAdmin) return { ok: false as const, reason: "forbidden" };
+  // Paid-term clock/config are validated before any state is
+  // derived: bad values fail closed, never silently default.
+  // Reminder/grace days are configurable (default 7 only).
+  const dayConfig = (v: unknown): number | null =>
+    v === undefined ? 7
+    : typeof v === "number" && Number.isSafeInteger(v) && v >= 0 && v <= 90
+      ? v : null;
+  const reminderDays = dayConfig(input.reminderDays);
+  const graceDays = dayConfig(input.graceDays);
+  if (reminderDays === null || graceDays === null)
+    return { ok: false as const, reason: "invalid_day_config" };
+  const nowMs = input.now === undefined ? null : strictIsoMs(input.now);
+  if (input.now !== undefined && nowMs === null)
+    return { ok: false as const, reason: "bad_time" };
   const integrity = verifyAccountLedger(ledger, input.accountId);
   if (!integrity.ok) return { ok: false as const, reason: "ledger_broken" };
   const events = ledger.filter((e) => e.account_id === input.accountId);
@@ -289,6 +321,41 @@ export function queryAccountRecord(
     if (e.kind === "expire") { tier = "free"; expiresAt = null; }
   }
   const quota = PACKAGE_FOUR_TIER_QUOTAS[tier];
+  // Paid term (付费时效) derived in-core: expires_at alone left
+  // a past-expiry account reading as a live paid tier until an
+  // expire row landed. With a caller clock the state is
+  // active/expiring/grace/expired (grace readonly, past grace
+  // effective free); without one it is honestly unknown.
+  const DAY = 86400000;
+  const expiresMs = expiresAt === null ? null : Date.parse(expiresAt);
+  const reminderAt = expiresMs === null ? null
+    : new Date(expiresMs - reminderDays * DAY).toISOString();
+  const graceEndsAt = expiresMs === null ? null
+    : new Date(expiresMs + graceDays * DAY).toISOString();
+  const paidState = tier === "free" || expiresMs === null ? "free"
+    : nowMs === null ? "unknown"
+    : nowMs < expiresMs - reminderDays * DAY ? "active"
+    : nowMs < expiresMs ? "expiring"
+    : nowMs < expiresMs + graceDays * DAY ? "grace"
+    : "expired";
+  const paidTerm = {
+    state: paidState,
+    expires_at: expiresAt,
+    reminder_at: reminderAt,
+    grace_ends_at: graceEndsAt,
+    reminder_days: reminderDays,
+    grace_days: graceDays,
+    days_remaining: expiresMs === null || nowMs === null ? null
+      : Math.floor((expiresMs - nowMs) / DAY),
+    effective_tier: (paidState === "expired" ? "free" : tier) as PackageFourTierName,
+    readonly: paidState === "grace" || paidState === "expired",
+    summary_zh: paidState === "free" ? "免费档，无付费时效"
+      : paidState === "unknown" ? "付费时效未知（未提供当前时间）"
+      : paidState === "active" ? "付费时效生效中"
+      : paidState === "expiring" ? "付费时效即将到期"
+      : paidState === "grace" ? "付费时效宽限期，只读保留"
+      : "付费时效已过宽限，按免费档",
+  };
   return {
     ok: true as const,
     account_id: input.accountId,
@@ -302,6 +369,7 @@ export function queryAccountRecord(
       group_quota: quota.group_quota,
       data_packs: dataPacks,
       expires_at: expiresAt,
+      paid_term: paidTerm,
       order_count: events.filter((e) => e.kind === "order").length,
       payment_count: events.filter((e) => e.kind === "payment").length,
       renewal_count: events.filter((e) => e.kind === "renew").length,

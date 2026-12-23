@@ -94,35 +94,45 @@ export function planPackagePage(input: PackagePageInput = {}) {
   const plan = planPackageFourTierWithConfig(config);
   const cards = plan.tiers.map((t: any) => {
     const is_current = t.tier === current_tier;
+    const capacity_label = capacityLabel(t.storage_quota_bytes);
+    // Data line single source: the frontend rebuilt it and
+    // the advanced finite-quota branch dropped 选择性单独
+    // 购买 while medium kept it — advanced data read as
+    // bundled against the 定版 selective single-buy. Quota
+    // follows admin config; invalid config exposes no line.
+    const data_line_zh = !plan.config_valid
+      ? null
+      : t.tier === "free"
+        ? "数据头条浅层 · 无数据接口"
+        : t.tier === "entry"
+          ? `数据源${t.data_source_quota}个`
+          : t.tier === "medium"
+            ? t.data_source_quota == null
+              ? "物联数据 · 数据源选择性单独购买"
+              : `物联数据 · 数据源${t.data_source_quota}个 · 选择性单独购买`
+            : t.data_source_quota == null
+              ? "全部数据按类型 · 数据源选择性单独购买"
+              : `全部数据 · 数据源${t.data_source_quota}个 · 选择性单独购买`;
     return {
       tier: t.tier,
       label_zh: t.label_zh,
       audience_zh: t.audience_zh,
       audience_line_zh: `适合：${t.audience_zh}`,
-      capacity_label: capacityLabel(t.storage_quota_bytes),
+      capacity_label,
       storage_quota_bytes: t.storage_quota_bytes,
       iot_device_quota: t.iot_device_quota,
       group_quota: t.group_quota,
       data_source_quota: t.data_source_quota ?? null,
       data_mode: t.data?.mode ?? null,
-      // Data line single source: the frontend rebuilt it and
-      // the advanced finite-quota branch dropped 选择性单独
-      // 购买 while medium kept it — advanced data read as
-      // bundled against the 定版 selective single-buy. Quota
-      // follows admin config; invalid config exposes no line.
-      data_line_zh: !plan.config_valid
-        ? null
-        : t.tier === "free"
-          ? "数据头条浅层 · 无数据接口"
-          : t.tier === "entry"
-            ? `数据源${t.data_source_quota}个`
-            : t.tier === "medium"
-              ? t.data_source_quota == null
-                ? "物联数据 · 数据源选择性单独购买"
-                : `物联数据 · 数据源${t.data_source_quota}个 · 选择性单独购买`
-              : t.data_source_quota == null
-                ? "全部数据按类型 · 数据源选择性单独购买"
-                : `全部数据 · 数据源${t.data_source_quota}个 · 选择性单独购买`,
+      data_line_zh,
+      // Quota line single source: capacity/device/group/data
+      // was the last line rebuilt in the frontend, unpinned
+      // against the card — a drift could drop the device or
+      // group counts the admin set. Values follow config
+      // (改数值不发版); invalid config exposes no line.
+      quota_line_zh: plan.config_valid
+        ? `${capacity_label} · ${t.iot_device_quota}台设备 · ${t.group_quota}个群 · ${data_line_zh}`
+        : null,
       candidate_anchor_band_usd_monthly: plan.config_valid ? t.candidate_anchor_band_usd_monthly : null,
       anchor_is_final_price: false as const,
       checklist: CHECKLIST.map(([key, label_zh]) => ({

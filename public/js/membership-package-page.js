@@ -57,7 +57,7 @@
   // annual extras must fail closed, never ride beside
   // price=null. Numeric values stay unpinned (改数值不发版).
   var TOP_KEYS = "ok,state,config_invalid_reason,config_invalid_reason_zh,summary_zh,current_tier,cards,annual,billing_terms,billing_terms_zh,addons_heading_zh,addon_count,addons_summary_zh,addons,config_version,config_version_zh,config_valid,price,purchasable,sellable";
-  var CARD_KEYS = "tier,label_zh,audience_zh,audience_line_zh,capacity_label,storage_quota_bytes,iot_device_quota,group_quota,data_source_quota,data_mode,data_line_zh,candidate_anchor_band_usd_monthly,anchor_is_final_price,checklist,recommended,is_current,cta,price,purchasable";
+  var CARD_KEYS = "tier,label_zh,audience_zh,audience_line_zh,capacity_label,storage_quota_bytes,iot_device_quota,group_quota,data_source_quota,data_mode,data_line_zh,quota_line_zh,candidate_anchor_band_usd_monthly,anchor_is_final_price,checklist,recommended,is_current,cta,price,purchasable";
   function validatePackagePage(r) {
     if (!r || Object.keys(r).join(",") !== TOP_KEYS ||
         r.ok !== true || r.price !== null || r.purchasable !== false || r.sellable !== 0) bad();
@@ -166,6 +166,13 @@
               (prev.data_source_quota === null ? Infinity : prev.data_source_quota))) bad();
         prev = c;
       }
+      // Quota line mirrors the backend single source exact:
+      // capacity/device/group/data counts the admin set must
+      // reconcile with the card fields — a tampered line
+      // (999台设备) fails closed; invalid config none.
+      if (c.quota_line_zh !== (r.config_valid === false ? null
+        : c.capacity_label + " · " + c.iot_device_quota + "台设备 · " +
+          c.group_quota + "个群 · " + c.data_line_zh)) bad();
       if (c.anchor_is_final_price !== false) bad();
       var b = c.candidate_anchor_band_usd_monthly;
       if (r.config_valid === false ? b !== null
@@ -242,10 +249,11 @@
       }).join("");
       var badges = (c.is_current ? '<span class="badge lit">当前套餐</span>' : "") +
         (c.recommended ? '<span class="badge">推荐</span>' : "");
-      var dataLine = c.data_line_zh || "";
-      var quotaLine = c.capacity_label === null
+      // Render the backend quota line single source; invalid
+      // config carries none and shows no numbers.
+      var quotaLine = c.quota_line_zh === null
         ? "数值配置无效，暂不显示数值"
-        : esc(c.capacity_label) + " · " + c.iot_device_quota + "台设备 · " + c.group_quota + "个群 · " + dataLine;
+        : esc(c.quota_line_zh);
       // 价格待定 suffix only on paid anchor cards: free card
       // rendered "免费 · 价格待定", invalid config likewise
       // carries no pending-price claim on the band line.

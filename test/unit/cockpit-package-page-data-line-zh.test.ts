@@ -23,6 +23,8 @@ describe("cockpit package page data line zh", () => {
     finite.cards[2].data_line_zh = "物联数据 · 数据源5个 · 选择性单独购买";
     finite.cards[3].data_source_quota = 9;
     finite.cards[3].data_line_zh = "全部数据 · 数据源9个 · 选择性单独购买";
+    finite.cards[2].quota_line_zh = "1 GB · 5台设备 · 1个群 · 物联数据 · 数据源5个 · 选择性单独购买";
+    finite.cards[3].quota_line_zh = "10 GB · 100台设备 · 10个群 · 全部数据 · 数据源9个 · 选择性单独购买";
     const html = client.renderPackagePage(finite);
     expect(html).toContain("全部数据 · 数据源9个 · 选择性单独购买");
     expect(p.price).toBeNull();

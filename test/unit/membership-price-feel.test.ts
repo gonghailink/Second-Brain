@@ -50,7 +50,7 @@ describe("price-feel scheme (annual discount + anchor, price=null)", () => {
     const html = client.renderPriceFeel(r);
     expect(html).toContain("年付");
     expect(html).toContain("价格待定");
-    expect(html).toContain("1G");
+    expect(html).toContain("1 GB");
     for (const bad of [
       { ...r, price: 9 },
       { ...r, purchasable: true },
@@ -61,5 +61,25 @@ describe("price-feel scheme (annual discount + anchor, price=null)", () => {
     const page = readFileSync("public/index.html", "utf8");
     expect(page).toContain('id="cockpit-membership-price-feel"');
     expect(page).toContain('<script src="js/membership-price-feel.js" defer></script>');
+  });
+});
+
+describe("price-feel capacity label exact (storage rule, no rounding)", () => {
+  it("capZh never rounds admin-set capacity away; malformed rejected", () => {
+    const MB = 1024 * 1024, GB = 1024 * MB;
+    expect((client as any).capZh(1025 * MB)).toBe("1025 MB"); // not "1G"
+    expect((client as any).capZh(300 * MB + 12345)).toBe(`${300 * MB + 12345} 字节`);
+    expect((client as any).capZh(1.5 * GB)).toBe("1.5 GB"); // not "2G"
+    expect((client as any).capZh(4 * MB)).toBe("4 MB");
+    expect((client as any).capZh(1536 * 1024)).toBe("1536 KB");
+    const r = planPriceFeel() as any;
+    const html = client.renderPriceFeel(r);
+    expect(html).toContain("4 MB");
+    expect(html).toContain("1 GB");
+    expect(html).toContain("10 GB");
+    for (const badCap of [1.5, -1, 0, "1073741824", Number.MAX_SAFE_INTEGER + 1]) {
+      const bad = { ...r, plans: r.plans.map((p: any, i: number) => i === 1 ? { ...p, capacity_bytes: badCap } : p) };
+      expect(() => client.validatePriceFeel(bad)).toThrow("bad_price_feel_response");
+    }
   });
 });

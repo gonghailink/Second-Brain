@@ -15,14 +15,26 @@
     if (!Array.isArray(r.plans) || r.plans.length !== 3)
       throw new Error("bad_price_feel_response");
     r.plans.forEach(function (p) {
-      if (!p || p.price !== null || p.purchasable !== false || !(p.capacity_bytes > 0))
+      if (!p || p.price !== null || p.purchasable !== false || !Number.isSafeInteger(p.capacity_bytes) || p.capacity_bytes <= 0)
         throw new Error("bad_price_feel_response");
     });
     return r;
   }
   function capZh(bytes) {
-    if (bytes >= 1024 * 1024 * 1024) return Math.round(bytes / (1024 * 1024 * 1024)) + "G";
-    return Math.round(bytes / (1024 * 1024)) + "M";
+    // Exact only, same rule as storage/package/numeric faces:
+    // capacity is admin-settable (数值不写死), so a retuned
+    // value must never be rounded away (1025MB is "1025 MB",
+    // not "1G"; 1.5GB is "1.5 GB", not "2G"; non-round shows
+    // exact bytes). 改数值不发版.
+    var gb = 1024 * 1024 * 1024, mb = 1024 * 1024;
+    if (bytes >= gb && (bytes * 10) % gb === 0) {
+      var v = bytes / gb;
+      return (Number.isInteger(v) ? v : v.toFixed(1)) + " GB";
+    }
+    if (bytes >= mb && bytes % mb === 0) return (bytes / mb) + " MB";
+    if (bytes >= 1024 && bytes % 1024 === 0) return (bytes / 1024) + " KB";
+    if (bytes >= 1024) return bytes + " 字节";
+    return bytes + " B";
   }
   function renderPriceFeel(r) {
     validatePriceFeel(r);
@@ -48,7 +60,7 @@
       if (msgEl) msgEl.textContent = "价格方案暂不可用";
     }
   }
-  var api = { validatePriceFeel: validatePriceFeel, renderPriceFeel: renderPriceFeel , mount: mount};
+  var api = { validatePriceFeel: validatePriceFeel, renderPriceFeel: renderPriceFeel, capZh: capZh, mount: mount};
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (typeof window !== "undefined") {
     window.MembershipPriceFeel = api;

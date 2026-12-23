@@ -10,7 +10,12 @@
       p.center.x === 0.5 && p.center.y === 0.5 &&
       Array.isArray(p.neurons) && Array.isArray(p.synapses) &&
       p.neuron_count === p.neurons.length &&
-      p.brain && p.brain.hemispheres === 2;
+      p.brain && p.brain.hemispheres === 2 &&
+      p.brain.fresnel && p.brain.fresnel.model === "fresnel_rim" &&
+      p.brain.fresnel.exponent >= 2 && p.brain.fresnel.exponent <= 3 &&
+      p.brain.fresnel.intensity > 0 && p.brain.fresnel.intensity <= 1 &&
+      Array.isArray(p.brain.fresnel.curve) && p.brain.fresnel.curve.length === 9 &&
+      p.brain.fresnel.curve[0].factor === 0 && p.brain.fresnel.curve[8].factor === 1;
   }
   function brainPath(ctx, cx, cy, w, h, side) {
     // One hemisphere: bumpy cortex outline via bezier lobes.
@@ -62,6 +67,32 @@
         ctx.fillStyle = "rgba(34,211,238,0.10)"; ctx.fill();
         ctx.strokeStyle = "rgba(103,232,249," + (0.55 + glow * 0.35) + ")";
         ctx.lineWidth = 2; ctx.shadowColor = "#22d3ee"; ctx.shadowBlur = 18 * glow;
+        ctx.stroke(); ctx.shadowBlur = 0;
+        // Fresnel rim: clip to hemisphere, radial gradient
+        // transparent at face-on center -> bright at grazing
+        // silhouette edge, layered tints, additive composite.
+        var fr = plan.brain.fresnel;
+        ctx.save();
+        brainPath(ctx, cx, cy, bw, bh, side);
+        ctx.clip();
+        ctx.globalCompositeOperation = "lighter";
+        fr.tints.slice(0, fr.layers).forEach(function (tint, li) {
+          var rr = bw * (0.56 - li * fr.rim_width * 0.35);
+          var fg = ctx.createRadialGradient(cx, cy, rr * (1 - fr.rim_width * 2.2), cx, cy, rr);
+          fg.addColorStop(0, tint + "00");
+          fg.addColorStop(0.72, tint + "22");
+          fg.addColorStop(1, tint + "cc");
+          ctx.globalAlpha = fr.intensity * glow * (0.85 - li * 0.16);
+          ctx.fillStyle = fg;
+          ctx.fillRect(cx - bw, cy - bh, bw * 2, bh * 2);
+        });
+        ctx.restore();
+        ctx.globalAlpha = 1;
+        // rim edge stroke: brightest line on the silhouette
+        brainPath(ctx, cx, cy, bw, bh, side);
+        ctx.strokeStyle = "rgba(165,243,252," + Math.min(1, fr.intensity * glow) + ")";
+        ctx.lineWidth = 1.4; ctx.shadowColor = "#67e8f9";
+        ctx.shadowBlur = 26 * glow * fr.intensity;
         ctx.stroke(); ctx.shadowBlur = 0;
       });
       // synapse links with travelling light pulses

@@ -36,6 +36,22 @@ describe("cockpit glow brain center", () => {
     expect(p.brain.breathing.scale_amp).toBe(0);
     expect(p.brain.breathing.glow_amp).toBe(0);
   });
+  it("fresnel rim: grazing edge brightest, center zero, monotonic curve", () => {
+    const p = planCockpitGlowBrain({});
+    if (!p.ok) throw new Error("plan failed");
+    const f = p.brain.fresnel;
+    expect(f.model).toBe("fresnel_rim");
+    expect(f.exponent).toBeGreaterThanOrEqual(2);
+    expect(f.intensity).toBeGreaterThan(0);
+    expect(f.curve).toHaveLength(9);
+    expect(f.curve[0].factor).toBe(0);
+    expect(f.curve[8].factor).toBe(1);
+    for (let i = 1; i < f.curve.length; i++)
+      expect(f.curve[i].factor).toBeGreaterThanOrEqual(f.curve[i - 1].factor);
+    const b = planCockpitGlowBrain({ density: "basic" });
+    if (!b.ok) throw new Error("plan failed");
+    expect(b.brain.fresnel.layers).toBeLessThan(f.layers);
+  });
   it("tamper inputs rejected named", () => {
     expect(planCockpitGlowBrain({ density: "earth" as never }))
       .toMatchObject({ ok: false, reason: "unknown_density", price: null });

@@ -71,6 +71,24 @@ export function planCockpitGlowBrain(opts: {
       breathing: { period_ms: 4200, scale_amp: motionOn ? 0.035 : 0, glow_amp: motionOn ? 0.3 : 0 },
       halo: { layers: density === "luxury" ? 4 : 2, tints: [...TINTS] },
       folds: density === "luxury" ? 14 : 8,
+      // Fresnel rim (贾维斯元素): grazing-angle edge glow —
+      // silhouette brightest, face-on center transparent.
+      // 2D approx factor = pow(normalized_radius, exponent).
+      fresnel: (() => {
+        const exponent = density === "luxury" ? 2.6 : 2.2;
+        return {
+          model: "fresnel_rim" as const,
+          exponent,
+          intensity: density === "luxury" ? 0.95 : 0.7,
+          rim_width: density === "luxury" ? 0.16 : 0.12,
+          layers: density === "luxury" ? 4 : 3,
+          tints: ["#67e8f9", "#22d3ee", "#a78bfa", "#fbbf24"],
+          curve: Array.from({ length: 9 }, (_, i) => {
+            const r = i / 8;
+            return { r, factor: Math.round(Math.pow(r, exponent) * 1000) / 1000 };
+          }),
+        };
+      })(),
     },
     neurons, synapses,
     neuron_count: neurons.length, synapse_count: synapses.length,

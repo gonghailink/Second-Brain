@@ -44,6 +44,7 @@ import { planCockpitFinalAcceptance } from "./cockpit-final-acceptance-core";
 import { planCockpitFinishRecord } from "./cockpit-finish-record-core";
 import { planDevelopmentProgressRecord } from "./development-progress-record-core";
 import { planProgressRecordAlignment } from "./progress-record-alignment-core";
+import { planProgressAlignmentAcceptance } from "./progress-alignment-acceptance-core";
 import { buildCockpitBackendsBatch11 } from "./cockpit-ui-backends-batch11";
 import { fetchWeather } from "./weather-core";
 import { fetchChartSource } from "./chart-source-fetch-core";
@@ -588,6 +589,14 @@ export function buildCockpitBackends(env: Env): UiBackends {
     backends["admin-superset"].progress_record_alignment = async (...args: unknown[]) => {
       ctxOf(args);
       return planProgressRecordAlignment(backends);
+    };
+    // Progress alignment acceptance 进展对齐验收 (2026-12-23):
+    // one verdict over alignment + deploy checklist blockers +
+    // probe contract + final pending. Read-only, price=null,
+    // deployed=false, can_deploy=false.
+    backends["admin-superset"].progress_alignment_acceptance = async (...args: unknown[]) => {
+      ctxOf(args);
+      return planProgressAlignmentAcceptance(backends);
     };
   }
   return backends;

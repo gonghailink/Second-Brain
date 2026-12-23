@@ -480,8 +480,14 @@ export function resolveRenewalPrice(input: {
 }): number | null {
   // Malformed lock data must fail closed, never quote NaN or a
   // negative-cycle discount below the locked price.
+  // Exact shape: a ghost key (discount_cents/sellable/
+  // purchasable) beside the three fields was silently swallowed,
+  // so a caller believed it took effect while the plain cap was
+  // quoted. Three keys only, fail closed.
   if (
-    !input || typeof input !== "object" ||
+    !input || typeof input !== "object" || Array.isArray(input) ||
+    Object.keys(input).length !== 3 ||
+    !("locked_cents" in input) || !("current_cents" in input) || !("cycles_since_lock" in input) ||
     !Number.isSafeInteger(input.locked_cents) || input.locked_cents < 0 ||
     !Number.isSafeInteger(input.current_cents) || input.current_cents < 0 ||
     !Number.isSafeInteger(input.cycles_since_lock) || input.cycles_since_lock < 0
@@ -495,6 +501,9 @@ export function resolveRenewalPrice(input: {
   // of quoting 0) — current 0 is a pending price coerced to 0 or
   // corrupt data. One-sided zero either way fails closed.
   if ((input.locked_cents === 0) !== (input.current_cents === 0)) return null;
+  // Canonical zero: Math.min(-0, -0) is -0, a signed-zero price
+  // leaking to callers. Both-zero is honest free at exactly 0.
+  if (input.locked_cents === 0) return 0;
   if (input.cycles_since_lock <= 2) return Math.min(input.locked_cents, input.current_cents);
   // Exact +10% cap: locked * 11^n / 10^n in integers, rounded
   // DOWN. A cap is a maximum: half-up breached the promise on

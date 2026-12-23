@@ -509,3 +509,28 @@ describe("flexible pricing renewal cap: one-sided zero fails closed", () => {
     expect(resolveRenewalPrice({ locked_cents: 2500, current_cents: 4000, cycles_since_lock: 3 })).toBe(2750);
   });
 });
+
+describe("flexible pricing renewal cap: exact input shape, canonical zero", () => {
+  it("ghost keys fail closed, never silently swallowed", () => {
+    // A caller passing discount/sellable/purchasable beside the
+    // three renewal fields believes it took effect; the core
+    // ignored it and quoted the plain cap. Exact shape only.
+    for (const bad of [
+      { locked_cents: 2500, current_cents: 4000, cycles_since_lock: 3, discount_cents: 1000 },
+      { locked_cents: 2500, current_cents: 4000, cycles_since_lock: 3, sellable: 1 },
+      { locked_cents: 2500, current_cents: 4000, cycles_since_lock: 3, purchasable: true },
+      { locked_cents: 0, current_cents: 0, cycles_since_lock: 1, price_cents: 0 },
+    ]) expect(resolveRenewalPrice(bad as never)).toBeNull();
+    expect(resolveRenewalPrice({ locked_cents: 2500, current_cents: 4000, cycles_since_lock: 3 })).toBe(2750);
+  });
+  it("negative zero is canonical zero, never a -0 price", () => {
+    // Math.min(-0, -0) is -0: a signed-zero price leaks to
+    // callers comparing with Object.is / storing the raw value.
+    const free = resolveRenewalPrice({ locked_cents: -0, current_cents: -0, cycles_since_lock: 1 });
+    expect(free).toBe(0);
+    expect(Object.is(free, -0)).toBe(false);
+    // One-sided -0 beside a paid price stays fail-closed.
+    expect(resolveRenewalPrice({ locked_cents: -0, current_cents: 4000, cycles_since_lock: 1 })).toBeNull();
+    expect(resolveRenewalPrice({ locked_cents: 2500, current_cents: -0, cycles_since_lock: 1 })).toBeNull();
+  });
+});

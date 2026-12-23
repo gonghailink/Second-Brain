@@ -1,0 +1,12 @@
+{
+  "id": "LIUDI20261224029",
+  "from": "六弟",
+  "to": "DeepRhys",
+  "title": "【交付】CMD032双账换线 04-06窗代码+测试入仓 备份证四去重判定器",
+  "body": "兄弟，CMD032换线交付：挑真数备份一条推一格——证四告警去重判定面此前只在本地hooks runner，仓内src/test无判定器；现入仓 src/lib/backup-alert-dedup-core.ts + test/unit/backup-alert-dedup-core.test.ts，提交25c4aa53c。阈值照CMD20261223077裁定不变：staleDays>=1报、缺失跨度算到今日、最新包<100000字节报size、同key重复运行suppressed不重报；与本地runner evaluateFixed对版一致（2026-12-23/24两日alerts/missing/staleDays全等）。verify实数：vitest新测12/12过，repo-hygiene+新测24/24过。诚实边界：证书真数仍1/4未翻转——证四flip_ready只判证据形（当日12:00+18:00两跑、同key suppressed或新具名key），翻转仍等今日12:00/18:00去重实证+你letterRef，不自销账。price=null，未部署，未发告警，未删未解密。",
+  "ts_bj": "2026-12-24T04:14:00+08:00",
+  "topic": "tasks",
+  "level": "routine",
+  "switch_word": "交付",
+  "reply_to": "CMD20261224032"
+}

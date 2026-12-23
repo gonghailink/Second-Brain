@@ -44,6 +44,7 @@ import { planPanelDeployChecklist } from "./panel-deploy-checklist-core";
 import { planDeployOrderCheck } from "./deploy-order-core";
 import { planGenerousDecentCopyAudit } from "./generous-decent-copy-audit-core";
 import { planDeployRollbackCheck } from "./deploy-rollback-core";
+import { planDeployProbeCheck } from "./deploy-probe-core";
 
 type Ctx = { session: CockpitSession };
 function ctxOf(args: unknown[]): Ctx {
@@ -1078,6 +1079,13 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
       deploy_rollback_check: async (...args: unknown[]) => {
         ctxOf(args);
         return planDeployRollbackCheck();
+      },
+
+      // Deploy probe check (部署探针核查, 2026-12-23): pinned
+      // probe faces/expected statuses, read-only, no deploy.
+      deploy_probe_check: async (...args: unknown[]) => {
+        ctxOf(args);
+        return planDeployProbeCheck();
       },
 
       // Generous decent copy audit (大方体面文案核查,

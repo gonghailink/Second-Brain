@@ -170,7 +170,7 @@ export function planPricedAutoTier(input: {
     // stray targetTier=advanced before the core could reject it.
     const r = planAutoTier({ event: "register", userId: input.userId, currentTier: input.currentTier, targetTier: input.targetTier, orderRef: input.orderRef, paymentVerified: input.paymentVerified });
     if (!r.ok) return r;
-    return { ...r, quoted_price_cents: 0, config_version: input.config?.version ?? null } as typeof r & { quoted_price_cents: 0; config_version: number | null; term?: undefined; price_lock_applied?: undefined; price_lock_saved_cents?: undefined };
+    return { ...r, quoted_price_cents: 0, config_version: input.config?.version ?? null } as typeof r & { quoted_price_cents: 0; config_version: number | null; term?: undefined; term_months?: undefined; due_price_cents?: undefined; due_summary_zh?: undefined; price_lock_applied?: undefined; price_lock_saved_cents?: undefined };
   }
 
   if (input.event === "payment_succeeded" || input.event === "renew") {
@@ -298,5 +298,5 @@ export function planPricedAutoTier(input: {
   // block the lifecycle — but it lends no version either.
   const configVersion = validateFlexiblePricingConfig(input.config).ok
     ? input.config.version : null;
-  return { ...r, quoted_price_cents: null, config_version: configVersion } as typeof r & { quoted_price_cents: null; config_version: number | null; term?: undefined; price_lock_applied?: undefined; price_lock_saved_cents?: undefined };
+  return { ...r, quoted_price_cents: null, config_version: configVersion } as typeof r & { quoted_price_cents: null; config_version: number | null; term?: undefined; term_months?: undefined; due_price_cents?: undefined; due_summary_zh?: undefined; price_lock_applied?: undefined; price_lock_saved_cents?: undefined };
 }

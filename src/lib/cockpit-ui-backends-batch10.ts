@@ -42,6 +42,8 @@ import { planAccountRecordFace } from "./membership-account-record-face-core";
 import { planDataCenterFace } from "./membership-data-center-face-core";
 import { planCreationCenterFace } from "./membership-creation-center-face-core";
 import { planMemberCenterFace } from "./membership-member-center-face-core";
+import { decideGraceAction } from "./membership-grace-readonly-core";
+import type { AccountRecordEvent } from "./membership-account-record-core";
 import { planUpgradeProration } from "./membership-upgrade-proration-core";
 import { buildFiveFaceOverview } from "./five-face-overview-core";
 import { buildTaskCenter, TASK_CENTER_FEATURE, type TaskOrder } from "./task-center-core";
@@ -407,8 +409,31 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
     return row ? { row, payload: parsePayload(row.payload) } : null;
   }
 
+
+  // Grace readonly gate (宽限只读执法): paid term in grace
+  // (expiry+7d configurable in ledger core) refuses member
+  // writes named grace_readonly, no ledger row; read/export/
+  // renew (place_order) stay open. Admin superset direct.
+  async function graceWriteRefusal(session: CockpitSession) {
+    if (session.role === "admin") return null;
+    let rows: AccountRecordEvent[] = [];
+    try {
+      const r = await db.prepare(
+        `SELECT seq, account_id, kind, at, tier, detail_zh, order_ref, expires_at
+           FROM membership_account_record_events
+          WHERE account_id = ? ORDER BY seq ASC LIMIT 5000`,
+      ).bind(session.userId).all<AccountRecordEvent>();
+      rows = r.results ?? [];
+    } catch { return null; }
+    const d = decideGraceAction(rows, session.userId,
+      new Date().toISOString(), "write");
+    return d.allowed ? null : { ok: false, ...d, purchasable: false };
+  }
+
   async function shopAdsAction(action: "open_shop" | "place_ad", args: unknown[]) {
     const { session } = ctxOf(args);
+    const graceRefusal = await graceWriteRefusal(session);
+    if (graceRefusal) return graceRefusal;
     const id = str(args[0], 80);
     if (!id) return { ok: false, reason: action === "open_shop" ? "invalid_shop_id" : "invalid_ad_id", price: null };
     const cfg = await db.prepare(
@@ -503,6 +528,8 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
       // fails closed. price=null, not deployed.
       connect_device: async (...args: unknown[]) => {
         const { session } = ctxOf(args);
+        const graceRefusal = await graceWriteRefusal(session);
+        if (graceRefusal) return graceRefusal;
         const deviceId = str(args[0], 80);
         if (!deviceId) return { ok: false, reason: "invalid_device_id", price: null };
         const { config } = await resolveTierConfig(env.DB);
@@ -565,6 +592,8 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
       // fails closed. price=null, not deployed.
       select_data_source: async (...args: unknown[]) => {
         const { session } = ctxOf(args);
+        const graceRefusal = await graceWriteRefusal(session);
+        if (graceRefusal) return graceRefusal;
         const sourceId = str(args[0], 80);
         const sourceKind = str(args[1], 20);
         if (!sourceId) return { ok: false, reason: "invalid_source_id", price: null };
@@ -630,6 +659,8 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
       // Corrupt config fails closed. price=null, not deployed.
       storage_write: async (...args: unknown[]) => {
         const { session } = ctxOf(args);
+        const graceRefusal = await graceWriteRefusal(session);
+        if (graceRefusal) return graceRefusal;
         const writeBytes = args[0];
         const writeKey = str(args[1], 80);
         if (!writeKey) return { ok: false, reason: "invalid_write_key", price: null };
@@ -2128,6 +2159,8 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
       },
       set_billing_country: async (...args: unknown[]) => {
         const { session } = ctxOf(args);
+        const graceRefusal = await graceWriteRefusal(session);
+        if (graceRefusal) return graceRefusal;
         const r = await setBillingCountry(env.DB, session.userId, args[0], "profile");
         return { ...r, region_basis: "billing_country" as const, price: null, purchasable: false };
       },
@@ -2141,6 +2174,8 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
       // even after expiry. price=null, payment stays closed.
       trial_apply: async (...args: unknown[]) => {
         const { session } = ctxOf(args);
+        const graceRefusal = await graceWriteRefusal(session);
+        if (graceRefusal) return { ...graceRefusal, state: "grace_readonly", trial_days: advancedTrialDays(), expires_at: null, sellable: 0 };
         const reject = (reason: string, message: string) => ({
           ok: false, reason, message, state: "used",
           trial_days: advancedTrialDays(), expires_at: null,

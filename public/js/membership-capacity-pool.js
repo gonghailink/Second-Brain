@@ -13,7 +13,7 @@
     if(r.pool_scope!=="cf_account_unified"||r.paid_users_separate_pool!==false)bad();
     if(r.allocation!=="pooled_logical_reuse"||r.physical_reserved_bytes!==0||r.paid_capacity_burned!==false)bad();
     if(r.per_user_quota!=="logical_membership_tier")bad();
-    if(!int0(r.pool_free_bytes)||r.pool_free_bytes===0||typeof r.pool_free_bytes_configured!=="boolean"||!int0(r.used_bytes)||!int0(r.headroom_bytes))bad();
+    if(!int0(r.pool_free_bytes)||r.pool_free_bytes===0||r.pool_free_bytes>1000000000000000||typeof r.pool_free_bytes_configured!=="boolean"||!int0(r.used_bytes)||!int0(r.headroom_bytes))bad();
     if(r.physical_used_bytes!==r.used_bytes||!int0(r.overage_bytes))bad();
     if(r.headroom_bytes!==Math.max(r.pool_free_bytes-r.used_bytes,0))bad();
     if(r.overage_bytes!==Math.max(r.used_bytes-r.pool_free_bytes,0))bad();
@@ -22,12 +22,12 @@
     if(typeof r.pool_warn_ratio!=="number"||!Number.isFinite(r.pool_warn_ratio)||r.pool_warn_ratio<=0||r.pool_warn_ratio>1||typeof r.pool_warn_ratio_configured!=="boolean")bad();
     var wantState=r.overage_bytes>0?"over_free_pool":r.utilization_ratio>=r.pool_warn_ratio?"warn":"ok";
     if(r.state!==wantState)bad();
-    if(!int0(r.repo_count)||!int0(r.ops_used_today)||r.ops_used_today>1000000000||!int0(r.ops_budget_per_day)||r.ops_budget_per_day===0||typeof r.pool_free_ops_per_day_configured!=="boolean")bad();
-    if(!int0(r.pool_max_repos)||r.pool_max_repos===0||typeof r.pool_max_repos_configured!=="boolean"||!int0(r.free_quota_bytes)||r.free_quota_bytes===0||typeof r.free_quota_bytes_configured!=="boolean"||typeof r.pool_repo_cap_bytes_configured!=="boolean")bad();
+    if(!int0(r.repo_count)||!int0(r.ops_used_today)||r.ops_used_today>1000000000||!int0(r.ops_budget_per_day)||r.ops_budget_per_day===0||r.ops_budget_per_day>1000000000000||typeof r.pool_free_ops_per_day_configured!=="boolean")bad();
+    if(!int0(r.pool_max_repos)||r.pool_max_repos===0||r.pool_max_repos>1000000000||typeof r.pool_max_repos_configured!=="boolean"||!int0(r.free_quota_bytes)||r.free_quota_bytes===0||r.free_quota_bytes>1000000000000000||typeof r.free_quota_bytes_configured!=="boolean"||typeof r.pool_repo_cap_bytes_configured!=="boolean")bad();
     var t=r.repos_by_tier;
     if(!t||!int0(t.free)||!int0(t.expanded)||!int0(t.admin)||
        t.free+t.expanded+t.admin!==r.repo_count)bad();
-    if(r.logical_committed_bytes!==null&&!int0(r.logical_committed_bytes))bad();
+    if(r.logical_committed_bytes!==null&&(!int0(r.logical_committed_bytes)||r.logical_committed_bytes>9007199254740991))bad();
     var u=r.used_bytes_by_tier;
     if(!u||!int0(u.free)||!int0(u.expanded)||!int0(u.admin)||
        u.free+u.expanded+u.admin!==r.used_bytes)bad();
@@ -326,7 +326,7 @@
     if(wantStorageShare===null?r.overage_storage_cost_share_of_total!==null:typeof r.overage_storage_cost_share_of_total!=="number"||Math.abs(r.overage_storage_cost_share_of_total-wantStorageShare)>1e-9)bad();
     if(wantOpsShare===null?r.overage_ops_cost_share_of_total!==null:typeof r.overage_ops_cost_share_of_total!=="number"||Math.abs(r.overage_ops_cost_share_of_total-wantOpsShare)>1e-9)bad();
     if(r.overage_dominant_cost_leg!==wantDominantLeg)bad();
-    if(!int0(r.pool_repo_cap_bytes)||r.pool_repo_cap_bytes===0)bad();
+    if(!int0(r.pool_repo_cap_bytes)||r.pool_repo_cap_bytes===0||r.pool_repo_cap_bytes>1000000000000000)bad();
     if(!int0(r.largest_repo_bytes)||r.largest_repo_bytes>r.pool_repo_cap_bytes||
        (r.repo_count===0&&r.largest_repo_bytes!==0)||(r.used_bytes===0&&r.largest_repo_bytes!==0)||
        r.largest_repo_bytes>r.used_bytes)bad();

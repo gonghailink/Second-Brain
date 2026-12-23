@@ -75,25 +75,36 @@ export function meterCapacityPool(input: {
     return { ok: false as const, reason: "unexpected_input_keys", price: null };
   }
   const poolFreeBytesConfigured = input.poolFreeBytes !== undefined;
+  // Setting/logical inputs were unbounded (income inputs were
+  // bounded earlier): extreme or unsafe-integer values
+  // overflowed derived logical/ratio/threshold fields to
+  // Infinity and the frontend rejected the whole face.
+  // Generous shape bounds (pool/cap/quota 1e15B, repo slots
+  // 1e9, ops budget 1e12/day, logical quota 1e15B each with
+  // safe-integer sum) keep every derived field finite;
+  // values inside stay fully admin-configurable, never
+  // hardcoded (数值不要写死). Past bound rejects fail-closed.
   if (poolFreeBytesConfigured &&
       (typeof input.poolFreeBytes !== "number" ||
-       !Number.isInteger(input.poolFreeBytes) || input.poolFreeBytes <= 0)) {
+       !Number.isSafeInteger(input.poolFreeBytes) ||
+       input.poolFreeBytes <= 0 ||
+       input.poolFreeBytes > 1_000_000_000_000_000)) {
     return { ok: false as const, reason: "invalid_pool_free_bytes", price: null };
   }
   const poolFreeBytes = poolFreeBytesConfigured
     ? (input.poolFreeBytes as number) : POOL_FREE_BYTES;
-  const setting = (v: unknown, dflt: number, reason: string) =>
+  const setting = (v: unknown, dflt: number, reason: string, max: number) =>
     v === undefined ? { value: dflt, configured: false, error: "" }
-    : typeof v === "number" && Number.isInteger(v) && v > 0
+    : typeof v === "number" && Number.isSafeInteger(v) && v > 0 && v <= max
       ? { value: v, configured: true, error: "" }
       : { value: dflt, configured: false, error: reason };
-  const maxReposS = setting(input.poolMaxRepos, POOL_MAX_REPOS, "invalid_pool_max_repos");
+  const maxReposS = setting(input.poolMaxRepos, POOL_MAX_REPOS, "invalid_pool_max_repos", 1_000_000_000);
   if (maxReposS.error) return { ok: false as const, reason: maxReposS.error, price: null };
-  const opsPerDayS = setting(input.poolFreeOpsPerDay, POOL_FREE_OPS_PER_DAY, "invalid_pool_free_ops_per_day");
+  const opsPerDayS = setting(input.poolFreeOpsPerDay, POOL_FREE_OPS_PER_DAY, "invalid_pool_free_ops_per_day", 1_000_000_000_000);
   if (opsPerDayS.error) return { ok: false as const, reason: opsPerDayS.error, price: null };
-  const repoCapS = setting(input.poolRepoCapBytes, POOL_REPO_CAP_BYTES, "invalid_pool_repo_cap_bytes");
+  const repoCapS = setting(input.poolRepoCapBytes, POOL_REPO_CAP_BYTES, "invalid_pool_repo_cap_bytes", 1_000_000_000_000_000);
   if (repoCapS.error) return { ok: false as const, reason: repoCapS.error, price: null };
-  const freeQuotaS = setting(input.freeQuotaBytes, FREE_QUOTA_BYTES, "invalid_free_quota_bytes");
+  const freeQuotaS = setting(input.freeQuotaBytes, FREE_QUOTA_BYTES, "invalid_free_quota_bytes", 1_000_000_000_000_000);
   if (freeQuotaS.error) return { ok: false as const, reason: freeQuotaS.error, price: null };
   const warnConfigured = input.poolWarnRatio !== undefined;
   if (warnConfigured &&
@@ -147,10 +158,14 @@ export function meterCapacityPool(input: {
   let logicalCommitted: number | null = null;
   if (input.logicalQuotas !== undefined) {
     if (!Array.isArray(input.logicalQuotas) || input.logicalQuotas.length > 100000 ||
-        input.logicalQuotas.some((q) => typeof q !== "number" || !Number.isInteger(q) || q < 0)) {
+        input.logicalQuotas.some((q) => typeof q !== "number" ||
+          !Number.isSafeInteger(q) || q < 0 || q > 1_000_000_000_000_000)) {
       return { ok: false as const, reason: "invalid_logical_quotas", price: null };
     }
     logicalCommitted = (input.logicalQuotas as number[]).reduce((s, q) => s + q, 0);
+    if (!Number.isSafeInteger(logicalCommitted)) {
+      return { ok: false as const, reason: "invalid_logical_quotas", price: null };
+    }
   }
   let used = 0;
   let largestRepo = 0;

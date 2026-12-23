@@ -64,6 +64,7 @@ import { planCockpitLeftColumnStatus } from "./cockpit-left-column-status-core";
 import { planRightMarketFace } from "./cockpit-right-market-core";
 import { planCockpitControlRoomLayout } from "./cockpit-control-room-layout-core";
 import { planCockpitOpeningCeremony } from "./cockpit-opening-ceremony-core";
+import { planCockpitBodyOpening } from "./cockpit-body-opening-core";
 import { planCockpitCursorStardust } from "./cockpit-cursor-stardust-core";
 import { planCockpitEmptyNebula } from "./cockpit-empty-nebula-core";
 import { planFleetMedalFace } from "./cockpit-fleet-medal-rank-core";
@@ -1909,6 +1910,20 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         return planCockpitBrand({
           wordmark: str(args[0], 32) || undefined,
           openSourceIcon: args[1] as never,
+        });
+      },
+
+      // Body opening layer 4 (开舱仪式入本体): login
+      // three-phase ceremony overlay on the first-screen
+      // control room, hatch-open reveals. price=null.
+      cockpit_body_opening: async (...args: unknown[]) => {
+        ctxOf(args);
+        return planCockpitBodyOpening({
+          tier: (str(args[0], 16) || "free") as never,
+          admin: args[1] as never,
+          firstLogin: args[2] as never,
+          motion: args[3] as never,
+          reducedMotion: args[4] as never,
         });
       },
 

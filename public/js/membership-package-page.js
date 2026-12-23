@@ -57,7 +57,7 @@
   // annual extras must fail closed, never ride beside
   // price=null. Numeric values stay unpinned (改数值不发版).
   var TOP_KEYS = "ok,state,state_zh,config_invalid_reason,config_invalid_reason_zh,summary_zh,current_tier,current_tier_zh,recommended_tier,recommended_tier_zh,recommended_tiers_above,recommended_tiers_above_zh,next_tier,next_tier_zh,tiers_above_current,tiers_above_current_zh,tiers_below_current,tiers_below_current_zh,cards,annual,billing_terms,billing_terms_zh,addons_heading_zh,addon_count,addons_summary_zh,addons,data_packs_heading_zh,data_pack_count,data_packs_summary_zh,data_packs,region_tier,region_tier_zh,region_basis,billing_country,region_needs_classification,pricing_config_version,pricing_valid,config_version,config_version_zh,config_valid,price,purchasable,sellable";
-  var CARD_KEYS = "tier,label_zh,audience_zh,audience_line_zh,capacity_label,storage_quota_bytes,iot_device_quota,group_quota,data_source_quota,data_mode,data_line_zh,quota_line_zh,candidate_anchor_band_usd_monthly,anchor_line_zh,anchor_is_final_price,configured_monthly_cents,configured_monthly_price_zh,checklist,checklist_line_zh,recommended,is_current,relation_zh,vs_current_line_zh,monthly_price_cents,term_prices,price_line_zh,cta,order_sku,price,purchasable";
+  var CARD_KEYS = "tier,label_zh,audience_zh,audience_line_zh,capacity_label,storage_quota_bytes,iot_device_quota,group_quota,data_source_quota,data_mode,data_line_zh,quota_line_zh,candidate_anchor_band_usd_monthly,anchor_line_zh,anchor_is_final_price,configured_monthly_cents,configured_monthly_price_zh,checklist,checklist_line_zh,recommended,is_current,relation_zh,vs_current_line_zh,monthly_price_cents,term_prices,price_line_zh,cta,trial,order_sku,price,purchasable";
   function validatePackagePage(r) {
     if (!r || Object.keys(r).join(",") !== TOP_KEYS ||
         r.ok !== true || r.price !== null || r.purchasable !== false || r.sellable !== 0) bad();
@@ -198,6 +198,23 @@
       // ordering a different tier than the card shows fails
       // closed. Entry wired, sale closed: purchasable false.
       if (c.order_sku !== (e.tier === "free" ? null : "tier:" + e.tier)) bad();
+      // Advanced trial entry: only advanced card carries it,
+      // state pinned to the trial core enum, 7 days, one per
+      // account — a tampered eligible_forever fails closed.
+      if (e.tier !== "advanced") { if (c.trial !== null) bad(); }
+      else {
+        var tr = c.trial;
+        if (!tr || Object.keys(tr).join(",") !== "state,eligible,trial_days,grant_tier,prior_tier,reclaim_tier,effective_tier,expires_at,label_zh,price,purchasable") bad();
+        var TRIAL_LABEL = { eligible: "免费试用高级档7天", active: "高级档试用中，到期自动回收",
+          expired: "高级档试用已到期，已回收", used: "已试用过，每账号限一次",
+          already_advanced: "已是高级档，无需试用" };
+        if (!TRIAL_LABEL[tr.state] || tr.label_zh !== TRIAL_LABEL[tr.state] ||
+            tr.trial_days !== 7 || tr.grant_tier !== "advanced" ||
+            tr.eligible !== (tr.state === "eligible") ||
+            tr.price !== null || tr.purchasable !== false) bad();
+        if ((tr.state === "active" || tr.state === "expired")
+            ? typeof tr.expires_at !== "string" : tr.expires_at !== null) bad();
+      }
       if (c.candidate_anchor_band_usd_monthly !== null &&
           (!c.candidate_anchor_band_usd_monthly ||
            Object.keys(c.candidate_anchor_band_usd_monthly).join(",") !== "low,high")) bad();
@@ -460,7 +477,12 @@
         '<div class="checklist-line">' + esc(c.checklist_line_zh) + "</div><ul>" + items + '</ul><button disabled aria-label="' +
         esc(c.label_zh + " " + c.cta.label_zh) + '"' +
         (c.order_sku ? ' data-order-sku="' + esc(c.order_sku) + '"' : "") +
-        '>' + esc(c.cta.label_zh) + "</button></div>";
+        '>' + esc(c.cta.label_zh) + "</button>" +
+        (c.trial ? (c.trial.eligible
+          ? '<button data-trial-apply aria-label="' + esc(c.trial.label_zh) + '">' + esc(c.trial.label_zh) + "</button>"
+          : '<div class="trial-state">' + esc(c.trial.label_zh) +
+            (c.trial.expires_at ? "（到期 " + esc(c.trial.expires_at) + "）" : "") + "</div>") : "") +
+        "</div>";
     }).join("");
     // Heading carries the validated count; each row/button is
     // identified by sku + label so shop and ads never render as
@@ -521,6 +543,15 @@
         });
       });
       if (el.querySelector) {
+        var trialBtn = el.querySelector("[data-trial-apply]");
+        if (trialBtn) trialBtn.addEventListener("click", function () {
+          applyTrial(fetchFn).then(function (r) {
+            if (msgEl) msgEl.textContent = r.ok
+              ? "高级档试用已开通7天，到期自动回收"
+              : (r.message || "试用暂不可申请");
+            return mount(el, msgEl, fetchFn);
+          }).catch(function () { if (msgEl) msgEl.textContent = "试用入口暂不可用"; });
+        });
         var saveBtn = el.querySelector("[data-billing-country-save]");
         var bcInput = el.querySelector("[data-billing-country-input]");
         if (saveBtn && bcInput) saveBtn.addEventListener("click", function () {
@@ -580,7 +611,23 @@
         r.price !== null || r.purchasable !== false) bad();
     return r;
   }
-  var api = { validatePackagePage: validatePackagePage, renderPackagePage: renderPackagePage, mount: mount, placeOrder: placeOrder, saveBillingCountry: saveBillingCountry };
+  // Trial application wired to trial_apply: grants missing
+  // advanced switches 7d, repeat refused server-side.
+  // Response pinned fail-closed beside price=null.
+  async function applyTrial(fetchFn) {
+    var res = await (fetchFn || fetch)("/cockpit/api/call", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ column: "membership-switch", method: "trial_apply", args: [] }),
+    });
+    var j = await res.json();
+    if (!j.ok) throw new Error(j.reason || res.status);
+    var r = j.result;
+    if (!r || r.price !== null || r.purchasable !== false ||
+        (r.ok === true && (r.state !== "active" || r.trial_days !== 7))) bad();
+    return r;
+  }
+  var api = { validatePackagePage: validatePackagePage, renderPackagePage: renderPackagePage, mount: mount, placeOrder: placeOrder, saveBillingCountry: saveBillingCountry, applyTrial: applyTrial };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (typeof window !== "undefined") {
     window.MembershipPackagePage = api;

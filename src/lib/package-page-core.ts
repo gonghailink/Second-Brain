@@ -21,6 +21,7 @@ import {
   validateTierConfig,
   type TierConfig,
 } from "./membership-tier-config-core";
+import { planAdvancedTrial } from "./membership-trial-core";
 
 const CHECKLIST: Array<[string, string]> = [
   ["buy_goods", "购买商品"],
@@ -70,6 +71,13 @@ export interface PackagePageInput {
    *  region-pricing single source; unknown/absent honestly
    *  defaults to developed + needs_classification. */
   billing_country?: string;
+  /** Advanced 7d trial state (one per account ever): used
+   *  blocks repeat even after expiry; expires_at drives
+   *  active/expired naming on the advanced card. */
+  trial_used?: boolean;
+  trial_expires_at?: string | null;
+  trial_prior_tier?: string;
+  now?: string;
 }
 
 const INPUT_KEYS = new Set([
@@ -81,6 +89,10 @@ const INPUT_KEYS = new Set([
   "pricing",
   "region_tier",
   "billing_country",
+  "trial_used",
+  "trial_expires_at",
+  "trial_prior_tier",
+  "now",
 ]);
 
 export function planPackagePage(input: PackagePageInput = {}) {
@@ -323,6 +335,19 @@ export function planPackagePage(input: PackagePageInput = {}) {
               : "价格待定",
         disabled: true as const,
       },
+      // Advanced trial entry single source (高级档7天试用):
+      // only the advanced card carries it; state derives
+      // from trial core (eligible/active/expired/used/
+      // already_advanced), repeat blocked after expiry.
+      trial: t.tier === "advanced"
+        ? planAdvancedTrial({
+            current_tier,
+            trial_used: input.trial_used === true,
+            trial_expires_at: input.trial_expires_at ?? null,
+            prior_tier: input.trial_prior_tier,
+            now: input.now,
+          })
+        : null,
       // Order entry single source: the card button must name
       // the sku place_order gates on (tier:<tier>, same naming
       // as flexible-pricing legs) or the frontend invents its

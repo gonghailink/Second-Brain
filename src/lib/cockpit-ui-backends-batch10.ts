@@ -32,6 +32,7 @@ import { planBigFactoryPriceReference } from "./big-factory-price-reference-core
 import { planDataSourceTier } from "./data-source-tier-core";
 import { planVanityPrestige } from "./vanity-prestige-core";
 import { planPackagePage } from "./package-page-core";
+import { planAdvancedTrial, advancedTrialDays } from "./membership-trial-core";
 import { getBillingCountry, resolveBillingCountry, setBillingCountry } from "./membership-billing-country-core";
 import { planAccountRecordFace } from "./membership-account-record-face-core";
 import { appendAccountRecordEvent, recordRefundDowngrade } from "./membership-account-record-store";
@@ -375,6 +376,22 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
       if (key && !bySku.has(key)) bySku.set(key, o);
     }
     return bySku;
+  }
+
+  // Advanced trial ledger: one row per account ever
+  // (membership_trial_grant) is the repeat-prevention truth;
+  // grant rows themselves expire via entitlement gate.
+  async function latestTrial(userId: string) {
+    const { results } = await db
+      .prepare(
+        `SELECT id, payload, created_at FROM admin_events
+          WHERE target_user_id = ? AND event = 'membership_trial_grant'
+          ORDER BY created_at DESC, rowid DESC LIMIT 1`,
+      )
+      .bind(userId)
+      .all<EventRow>();
+    const row = results?.[0];
+    return row ? { row, payload: parsePayload(row.payload) } : null;
   }
 
   return {
@@ -1579,7 +1596,15 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         // field (payment-verified outranks profile); the legacy
         // client args[0] is fallback only when no field exists.
         const billing_country = await resolveBillingCountry(env.DB, session.userId, args[0]);
-        if (session.role === "admin") return planPackagePage({ admin: true, config: cfg, pricing, billing_country });
+        const trial = session.role === "admin" ? null : await latestTrial(session.userId);
+        const trialInput = {
+          trial_used: !!trial,
+          trial_expires_at: typeof trial?.payload.expires_at === "number"
+            ? new Date(trial.payload.expires_at).toISOString() : null,
+          trial_prior_tier: typeof trial?.payload.prior_tier === "string"
+            ? trial.payload.prior_tier : undefined,
+        };
+        if (session.role === "admin") return planPackagePage({ admin: true, config: cfg, pricing, billing_country, ...trialInput });
         const v = await membershipCanUseMany(env, session, [
           "iot_connect",
           "data_interface",
@@ -1593,6 +1618,7 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
           config: cfg,
           pricing,
           billing_country,
+          ...trialInput,
         });
       },
 
@@ -1613,6 +1639,57 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         const { session } = ctxOf(args);
         const r = await setBillingCountry(env.DB, session.userId, args[0], "profile");
         return { ...r, region_basis: "billing_country" as const, price: null, purchasable: false };
+      },
+
+      // Advanced 7d trial application (高级档试用申请):
+      // grants only the advanced switches the user does not
+      // already hold, each expiring in 7 days — expiry
+      // reclaim rides the entitlement expires_at gate, a
+      // paid medium grant is never shadowed. One trial per
+      // account ever: the trial ledger row blocks repeats
+      // even after expiry. price=null, payment stays closed.
+      trial_apply: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const reject = (reason: string, message: string) => ({
+          ok: false, reason, message, state: "used",
+          trial_days: advancedTrialDays(), expires_at: null,
+          price: null, purchasable: false, sellable: 0,
+        });
+        if (session.role === "admin")
+          return { ...reject("already_advanced", "管理员已全功能，无需试用"), state: "already_advanced" };
+        const prior = await latestTrial(session.userId);
+        if (prior) return reject("trial_already_used", "已试用过，每账号限一次");
+        const feats = ["iot_connect", "storage_expanded", "data_interface"] as const;
+        const v = await membershipCanUseMany(env, session, [...feats]);
+        const missing = feats.filter((f) => v[f]?.allowed !== true);
+        if (missing.length === 0)
+          return { ...reject("already_advanced", "已是高级档，无需试用"), state: "already_advanced" };
+        const prior_tier = v["iot_connect"]?.allowed === true
+          ? (v["storage_expanded"]?.allowed === true ? "medium" : "entry")
+          : "free";
+        const days = advancedTrialDays();
+        const expires_at = Date.now() + days * 86400000;
+        for (const feature of missing) {
+          await writeEvent(session.userId, session.userId, "", "membership_entitlement_set", {
+            feature, action: "grant", source: "advanced_trial", expires_at,
+          });
+        }
+        await writeEvent(session.userId, session.userId, "", "membership_trial_grant", {
+          tier: "advanced", trial_days: days, prior_tier,
+          granted_features: [...missing], expires_at,
+        });
+        const plan = planAdvancedTrial({
+          current_tier: "advanced", trial_used: true, prior_tier,
+          trial_expires_at: new Date(expires_at).toISOString(),
+        });
+        return {
+          ok: true, state: plan.state, trial_days: days,
+          grant_tier: "advanced", prior_tier, reclaim_tier: prior_tier,
+          granted_features: [...missing],
+          expires_at: new Date(expires_at).toISOString(),
+          message: `高级档试用已开通${days}天，到期自动回收`,
+          price: null, purchasable: false, sellable: 0,
+        };
       },
 
       // Registration auto-provision skeleton: free repo on signup,

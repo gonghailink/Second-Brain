@@ -152,3 +152,38 @@ describe("数值配置后台批量中文 (batch refusals + preview zh)", () => {
     expect(h.saves).toHaveLength(0);
   });
 });
+
+describe("数值配置批量路由时钟/会话故障fail-closed", () => {
+  it("batch apply/preview with broken clock refuse 503 zh, save nothing", async () => {
+    const h = harness();
+    const deps = { ...h.deps, now: () => { throw new Error("clock down"); } };
+    for (const body of [batch, { ...batch, preview: true }]) {
+      const r = await handleTierConfigAdminRoute(req(body), admin, deps);
+      expect(r.status).toBe(503);
+      const b: any = await r.json();
+      expect(b.reason).toBe("clock_unavailable");
+      expect(b.reason_zh).toMatch(/[一-鿿]/);
+    }
+    expect(h.saves).toHaveLength(0);
+  });
+  it("single set broken clock also carries reason_zh", async () => {
+    const h = harness();
+    const deps = { ...h.deps, now: () => { throw new Error("clock down"); } };
+    const r = await handleTierConfigAdminRoute(req({
+      field: "medium:iot_device_quota", value: 8, reason: "调数值",
+    }), admin, deps);
+    expect(r.status).toBe(503);
+    const b: any = await r.json();
+    expect(b.reason_zh).toMatch(/[一-鿿]/);
+    expect(h.saves).toHaveLength(0);
+  });
+  it("effective-session lookup throw refuses 503 zh, save nothing", async () => {
+    const h = harness();
+    const deps = { ...h.deps, resolveEffectiveSession: async () => { throw new Error("db down"); } };
+    const r = await handleTierConfigAdminRoute(req(batch), admin, deps);
+    expect(r.status).toBe(503);
+    const b: any = await r.json();
+    expect(b.reason_zh).toMatch(/[一-鿿]/);
+    expect(h.saves).toHaveLength(0);
+  });
+});

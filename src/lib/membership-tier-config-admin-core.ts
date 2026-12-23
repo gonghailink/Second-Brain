@@ -69,6 +69,8 @@ const REASON_ZH: Record<string, string> = {
   superset_monotonicity_broken: "高档数值不能低于低档",
   changes_empty: "批量修改不能为空",
   duplicate_field: "同一字段不能重复修改",
+  clock_unavailable: "服务器时间暂时读不到，未作修改",
+  session_unavailable: "账号信息暂时读不到，未作修改",
 };
 function fail(status: number, reason: string, extra: object = {}): Response {
   return json(status, {
@@ -170,9 +172,14 @@ export async function handleTierConfigAdminRoute(
   deps: TierConfigAdminDeps,
 ): Promise<Response> {
   if (!session) return fail(401, "unauthorized");
-  const effective = deps.resolveEffectiveSession
-    ? await deps.resolveEffectiveSession(session)
-    : session;
+  let effective: CockpitSession | null;
+  try {
+    effective = deps.resolveEffectiveSession
+      ? await deps.resolveEffectiveSession(session)
+      : session;
+  } catch {
+    return fail(503, "session_unavailable");
+  }
   if (!effective) return fail(401, "unauthorized");
   if (effective.role !== "admin") {
     return fail(403, "admin_only");
@@ -228,10 +235,18 @@ export async function handleTierConfigAdminRoute(
     if (bb.expected_version !== undefined && bb.expected_version !== config.version) {
       return fail(409, "version_conflict", { config_version: config.version });
     }
+    let batchAt: string;
+    try {
+      batchAt = deps.now ? deps.now() : new Date().toISOString();
+    } catch {
+      // Broken server clock: batch preview/apply refuse like
+      // the single path, never throw or save unaudited.
+      return fail(503, "clock_unavailable");
+    }
     const input = {
       actor_is_admin: true,
       actor: effective.userId,
-      at: deps.now ? deps.now() : new Date().toISOString(),
+      at: batchAt,
       reason: bb.reason,
       expected_version: (bb.expected_version as number | undefined) ?? config.version,
       changes: bb.changes as { field: string; value: number | null }[],
@@ -278,7 +293,7 @@ export async function handleTierConfigAdminRoute(
   } catch {
     // Broken server clock: refuse, never save an unaudited
     // or mis-timestamped change.
-    return json(503, { ok: false, reason: "clock_unavailable" });
+    return fail(503, "clock_unavailable");
   }
   const result = adminSetTierValue(config, {
     actor_is_admin: true,

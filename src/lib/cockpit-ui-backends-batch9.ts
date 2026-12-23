@@ -17,7 +17,13 @@
 // open/close writes developer_switch_opened/closed ledger events
 // (self-switch denied, open only from approved, suspend forces
 // off). call_interface allows only approved + switch on + scope
-// actually granted in the approved application. price stays null.
+// actually granted in the approved application. Scope grant
+// (2026-12-23): approve may carry an explicit granted-scope subset
+// of the requested scopes (least privilege; default = requested
+// for back-compat) — beyond-requested/forbidden/empty refused
+// with no ledger write, granted scopes land in the approved
+// payload so call_interface SCOPE_NOT_GRANTED has a real grantor.
+// price stays null.
 // No entry content or event payload leaves here.
 import type { Env } from "../env";
 import type { CockpitSession } from "./cockpit-gate-core";
@@ -261,7 +267,7 @@ export function buildCockpitBackendsBatch9(env: Env): UiBackends {
           const key = `${r.actor_id}\0${r.target_user_id}`;
           if (seen.has(key)) continue;
           seen.add(key);
-          let payload: { scopes?: unknown; application_id?: unknown } = {};
+          let payload: { scopes?: unknown; requested_scopes?: unknown; granted_scopes?: unknown; application_id?: unknown } = {};
           try { payload = JSON.parse(r.payload); } catch { payload = {}; }
           applications.push({
             application_id:
@@ -272,6 +278,15 @@ export function buildCockpitBackendsBatch9(env: Env): UiBackends {
             scopes: Array.isArray(payload.scopes)
               ? payload.scopes.filter((x): x is string => typeof x === "string" && ALLOWED_SCOPES.has(x))
               : [],
+            requested_scopes: Array.isArray(payload.requested_scopes)
+              ? payload.requested_scopes.filter((x): x is string => typeof x === "string" && ALLOWED_SCOPES.has(x))
+              : Array.isArray(payload.scopes)
+                ? payload.scopes.filter((x): x is string => typeof x === "string" && ALLOWED_SCOPES.has(x))
+                : [],
+            granted_scopes:
+              r.event === "developer_application_approved"
+                ? grantedScopes(r.payload)
+                : [],
             switch_state:
               r.event === "developer_application_approved"
                 ? switchState.get(key) ?? "off_default"
@@ -323,15 +338,41 @@ export function buildCockpitBackendsBatch9(env: Env): UiBackends {
         if (status !== allowedFrom[decision]) {
           return { ok: false, reason: "invalid_transition", status, price: null };
         }
-        let scopes: string[] = [];
+        let requested: string[] = [];
         try {
-          const parsed = JSON.parse(origin.payload) as { scopes?: unknown };
-          if (Array.isArray(parsed.scopes)) {
-            scopes = parsed.scopes.filter(
+          const parsed = JSON.parse(origin.payload) as { scopes?: unknown; requested_scopes?: unknown };
+          const raw = Array.isArray(parsed.requested_scopes) ? parsed.requested_scopes : parsed.scopes;
+          if (Array.isArray(raw)) {
+            requested = [...new Set(raw.filter(
               (x): x is string => typeof x === "string" && ALLOWED_SCOPES.has(x),
-            );
+            ))].sort();
           }
-        } catch { scopes = []; }
+        } catch { requested = []; }
+        // Explicit grant on approve: subset of requested only.
+        let granted: string[] = [];
+        if (decision === "approve") {
+          if (Array.isArray(args[2])) {
+            const want = [...new Set(args[2].filter((x): x is string => typeof x === "string"))];
+            const forbidden = want.filter((x) => FORBIDDEN_SCOPES.has(x));
+            if (forbidden.length > 0) {
+              return { ok: false, reason: "FORBIDDEN_SCOPE", forbidden, price: null };
+            }
+            if (want.length === 0) {
+              return { ok: false, reason: "empty_grant", price: null };
+            }
+            const beyond = want.filter((x) => !requested.includes(x));
+            if (beyond.length > 0) {
+              return { ok: false, reason: "grant_beyond_requested", beyond, requested_scopes: requested, price: null };
+            }
+            granted = want.sort();
+          } else {
+            granted = requested;
+          }
+          if (granted.length === 0) {
+            return { ok: false, reason: "empty_grant", price: null };
+          }
+        }
+        const scopes = decision === "approve" ? granted : requested;
         const nextStatus =
           decision === "approve" ? "approved" : decision === "reject" ? "rejected" : "suspended";
         const eventId = crypto.randomUUID();
@@ -345,7 +386,8 @@ export function buildCockpitBackendsBatch9(env: Env): UiBackends {
             eventId, applicantId, devId,
             `developer_application_${nextStatus}`,
             JSON.stringify({
-              dev_id: devId, scopes, application_id: applicationId,
+              dev_id: devId, scopes, requested_scopes: requested,
+              granted_scopes: granted, application_id: applicationId,
               reviewer_id: session.userId, decision,
             }),
             Date.now(),
@@ -354,6 +396,7 @@ export function buildCockpitBackendsBatch9(env: Env): UiBackends {
         return {
           ok: true, application_id: applicationId, dev_id: devId,
           status: nextStatus, event_id: eventId,
+          requested_scopes: requested, granted_scopes: granted,
           switch: "off_default", interface_only: true, price: null,
         };
       },

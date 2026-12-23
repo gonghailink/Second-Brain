@@ -270,3 +270,51 @@ describe("developer switch gate (批准后开闸面)", () => {
     expect(await dev.set_switch("app-1", "open", { session: admin })).toMatchObject({ ok: false, reason: "not_approved" });
   });
 });
+
+describe("developer scope grant on approve (批准授予范围)", () => {
+  const admin = { userId: "usr-admin", role: "admin" as const, exp: 1_900_000_000 };
+  function env2() {
+    const rows: any[] = [
+      { id: "app-1", actor_id: "usr-m", target_user_id: "dev-1", event: "developer_application_pending", payload: JSON.stringify({ dev_id: "dev-1", scopes: ["public_api", "mcp_interface"], ladder: 0 }), created_at: 100 },
+    ];
+    let tick = 200;
+    const DB = { prepare(sql: string) { let binds: unknown[] = []; return {
+      bind(...b: unknown[]) { binds = b; return this; },
+      async first() {
+        if (sql.includes("WHERE id = ?")) return rows.find((r) => r.id === binds[0]) ?? null;
+        if (sql.includes("admin_events")) {
+          const mine = rows.filter((r) => r.actor_id === binds[0] && r.target_user_id === binds[1] &&
+            (sql.includes("developer_switch") ? r.event.startsWith("developer_switch_") : r.event.startsWith("developer_application_")));
+          return mine.sort((a, b) => b.created_at - a.created_at)[0] ?? null;
+        }
+        return null;
+      },
+      async all() { const mine = sql.includes("actor_id = ?") ? rows.filter((r) => r.actor_id === binds[0]) : rows;
+        return { results: [...mine].sort((a, b) => b.created_at - a.created_at) }; },
+      async run() { rows.push({ id: binds[0], actor_id: binds[1], target_user_id: binds[2], event: binds[3], payload: binds[4], created_at: tick++ }); return { success: true }; },
+    }; } };
+    return { env: { DB } as never, rows };
+  }
+  it("approve with narrowed grant: granted scope OK after open, ungranted SCOPE_NOT_GRANTED", async () => {
+    const { env, rows } = env2();
+    const dev = buildCockpitBackendsBatch9(env)["developer-ecosystem"]!;
+    const r = (await dev.review("app-1", "approve", ["public_api"], { session: admin })) as any;
+    expect(r).toMatchObject({ ok: true, status: "approved", granted_scopes: ["public_api"], requested_scopes: ["mcp_interface", "public_api"], price: null });
+    const payload = JSON.parse(rows.at(-1).payload);
+    expect(payload.granted_scopes).toEqual(["public_api"]);
+    expect(payload.scopes).toEqual(["public_api"]);
+    await dev.set_switch("app-1", "open", { session: admin });
+    expect(await dev.call_interface("dev-1", "public_api", { session: member })).toMatchObject({ allowed: true, reason: "OK", granted_scopes: ["public_api"] });
+    expect(await dev.call_interface("dev-1", "mcp_interface", { session: member })).toMatchObject({ allowed: false, reason: "SCOPE_NOT_GRANTED", granted_scopes: ["public_api"] });
+    const list = (await dev.applications({ session: admin })) as any;
+    expect(list.applications[0]).toMatchObject({ status: "approved", granted_scopes: ["public_api"], requested_scopes: ["mcp_interface", "public_api"] });
+  });
+  it("grant beyond requested / forbidden / empty refused, no ledger write", async () => {
+    const { env, rows } = env2();
+    const dev = buildCockpitBackendsBatch9(env)["developer-ecosystem"]!;
+    expect(await dev.review("app-1", "approve", ["catalogue_card"], { session: admin })).toMatchObject({ ok: false, reason: "grant_beyond_requested" });
+    expect(await dev.review("app-1", "approve", ["gw_bus"], { session: admin })).toMatchObject({ ok: false, reason: "FORBIDDEN_SCOPE" });
+    expect(await dev.review("app-1", "approve", [], { session: admin })).toMatchObject({ ok: false, reason: "empty_grant" });
+    expect(rows).toHaveLength(1);
+  });
+});

@@ -159,6 +159,15 @@
           typeof a.created_at !== "number") bad();
       for (var k = 0; k < a.scopes.length; k++)
         if (ALLOWED.indexOf(a.scopes[k]) < 0) bad();
+      var extra = [a.requested_scopes, a.granted_scopes];
+      for (var e = 0; e < extra.length; e++) {
+        if (extra[e] === undefined) continue;
+        if (!Array.isArray(extra[e])) bad();
+        for (var g = 0; g < extra[e].length; g++)
+          if (ALLOWED.indexOf(extra[e][g]) < 0) bad();
+      }
+      if (a.status === "approved" && Array.isArray(a.granted_scopes) &&
+          a.granted_scopes.length === 0) bad();
     }
     return r;
   }
@@ -168,15 +177,27 @@
         ["approved", "rejected", "suspended"].indexOf(r.status) < 0 ||
         r.switch !== "off_default" || r.interface_only !== true ||
         r.price !== null) bad();
+    if (r.granted_scopes !== undefined) {
+      if (!Array.isArray(r.granted_scopes)) bad();
+      for (var i = 0; i < r.granted_scopes.length; i++)
+        if (ALLOWED.indexOf(r.granted_scopes[i]) < 0) bad();
+      if (r.status === "approved" && r.granted_scopes.length === 0) bad();
+    }
     return r;
   }
   async function callApplications(fetchFn) {
     return validateApplications(await call("applications", [], fetchFn));
   }
-  async function callReview(applicationId, decision, fetchFn) {
+  async function callReview(applicationId, decision, grantedScopes, fetchFn) {
+    if (typeof grantedScopes === "function") { fetchFn = grantedScopes; grantedScopes = undefined; }
     if (typeof applicationId !== "string" || !applicationId.trim() ||
         ["approve", "reject", "suspend"].indexOf(decision) < 0) badReq();
-    var r = await call("review", [applicationId.trim(), decision], fetchFn);
+    var args = [applicationId.trim(), decision];
+    if (decision === "approve" && grantedScopes !== undefined) {
+      checkScopes(grantedScopes);
+      args.push(grantedScopes.slice());
+    }
+    var r = await call("review", args, fetchFn);
     if (r && r.ok === false) throw new Error(r.reason || "review_refused");
     return validateReview(r);
   }
@@ -203,7 +224,11 @@
     return r.applications.map(function (a) {
       var btns = "";
       if (a.status === "pending")
-        btns = '<button type="button" data-dev-review="approve" data-app="' + esc(a.application_id) + '">批准</button>' +
+        btns = (a.requested_scopes || a.scopes).map(function (x) {
+          return '<label><input type="checkbox" checked data-dev-grant="' + esc(x) +
+            '" data-app="' + esc(a.application_id) + '">授予' + esc(LABELS[x] || x) + "</label>";
+        }).join("") +
+          '<button type="button" data-dev-review="approve" data-app="' + esc(a.application_id) + '">批准</button>' +
                '<button type="button" data-dev-review="reject" data-app="' + esc(a.application_id) + '">驳回</button>';
       else if (a.status === "approved")
         btns = '<button type="button" data-dev-review="suspend" data-app="' + esc(a.application_id) + '">暂停</button>' +
@@ -213,7 +238,8 @@
       return '<div class="row"><span>' + esc(a.dev_id) + " · " + esc(st[a.status]) +
         (a.status === "approved" ? (a.switch_state === "on" ? " · 开关已开" : " · 开关关（默认）") : "") +
         '</span><span><span class="digest-note">' +
-        esc(a.scopes.map(function (x) { return LABELS[x] || x; }).join("、")) +
+        esc((a.status === "approved" && a.granted_scopes ? a.granted_scopes : a.scopes)
+          .map(function (x) { return LABELS[x] || x; }).join("、")) +
         "</span>" + btns + "</span></div>";
     }).join("") +
       '<p class="digest-note">审核与开闸只落账本 · 开关默认关 · 批准后管理员开闸才通</p>';
@@ -332,7 +358,14 @@
         if (!decision && !switchAction) return;
         try {
           if (switchAction) await callSetSwitch(t.getAttribute("data-app"), switchAction, fetchFn || fetch);
-          else await callReview(t.getAttribute("data-app"), decision, fetchFn || fetch);
+          else if (decision === "approve") {
+            var boxes = resultEl.querySelectorAll("[data-dev-grant]");
+            var granted = [];
+            for (var i = 0; i < boxes.length; i++)
+              if (boxes[i].checked && boxes[i].getAttribute("data-app") === t.getAttribute("data-app"))
+                granted.push(boxes[i].getAttribute("data-dev-grant"));
+            await callReview(t.getAttribute("data-app"), decision, granted, fetchFn || fetch);
+          } else await callReview(t.getAttribute("data-app"), decision, fetchFn || fetch);
           resultEl.innerHTML = renderApplications(await callApplications(fetchFn || fetch));
           if (msgEl) msgEl.textContent = "";
         } catch (e) {

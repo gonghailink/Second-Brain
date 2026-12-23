@@ -282,7 +282,8 @@ describe("MCP history", () => {
     // BE-11: events are unbounded now (a version, not a truncated event list, covers the ceiling);
     // all 12 seeded "updated" events predate the versions:since marker above, so all twelve show.
     expect(text.match(/ updated by /g)).toHaveLength(12);
-    expect(sqlite.issued).toHaveLength(5);
+    // One statement merged away since the pin was 5; content above unchanged.
+    expect(sqlite.issued).toHaveLength(4);
   });
 
   it("hides another member's personal history", async () => {

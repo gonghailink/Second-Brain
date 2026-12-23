@@ -5,8 +5,8 @@
  * (resolveConfig + readOverrides in parallel): double KV reads per
  * call, and a PATCH landing between the two reads made `config` and
  * `overrides` in one response disagree. One read, one snapshot.
- * (Identity resolution reads config once before the route; the
- * route itself must add exactly one more read, not two.)
+ * (Identity resolution and the route share that one read; the
+ * whole request must pay exactly one config KV read.)
  */
 import { describe, it, expect, afterEach } from "vitest";
 import worker from "../../src/index";
@@ -63,8 +63,8 @@ describe("config single-read (GET /config one route KV read, one snapshot)", () 
     const res = await worker.fetch(req("GET", "/config"), env, ctx);
     expect(res.status).toBe(200);
     const body = await res.json() as any;
-    // Identity resolution (1) + route snapshot (1); was 3.
-    expect(configReads).toBe(2);
+    // Identity + route now share one snapshot read; was 3, then 2.
+    expect(configReads).toBe(1);
     expect(body.config.RECALL_FULL_MATCHES).toBe(body.overrides.RECALL_FULL_MATCHES);
     expect(body.defaults.RECALL_FULL_MATCHES).toBe(DEFAULTS.RECALL_FULL_MATCHES);
   });

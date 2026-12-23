@@ -333,6 +333,15 @@ export function meterCapacityPool(input: {
         : (sortedUsed[0] * dominantTiers.length -
             (used - sortedUsed[0] * dominantTiers.length)) /
           (used - sortedUsed[0] * dominantTiers.length),
+    // Margin against outside still hid margin weight inside the
+    // combined total itself (12MiB margin is 75% of a 16MiB
+    // combined, 30% of a 40MiB one): signed margin / combined.
+    // Empty pool null, never fake 0.
+    dominant_tiers_combined_margin_vs_outside_share_of_combined:
+      used === 0 ? null
+        : (sortedUsed[0] * dominantTiers.length -
+            (used - sortedUsed[0] * dominantTiers.length)) /
+          (sortedUsed[0] * dominantTiers.length),
     dominant_tiers_combined_exceeds_outside:
       used === 0 ? null
         : sortedUsed[0] * dominantTiers.length >

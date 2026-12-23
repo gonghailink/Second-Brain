@@ -439,7 +439,7 @@ describe("capacity legend tie all tiers (price=null, not deployed)", () => {
     expect(legend).toMatch(/付费占池[^<]*并列最大/);
     expect(legend).not.toMatch(/管理员占池[^<]*最大/);
     // Row must not crown a single tier on a tie.
-    expect(html).toMatch(/最大用量档<\/span><span>免费 · 付费 并列最大（各占已用 44\.4% · 各占免费池 4\.2% · 并列最大合计占免费池 8\.4% · 合计占已用 88\.9% · 并列外其余档（管理员 1\.0MB 占已用 11\.1% 占并列外 100\.0% 占免费池 1\.0%）合计 1\.0MB · 占已用 11\.1% · 占免费池 1\.0% · 合计对并列外差 7\.3MB · 占已用 77\.8% · 占免费池 7\.3% · 占并列外 700\.0% · 已超过并列外合计 · 其余档（付费 4\.2MB 占已用 44\.4% 占其余档 80.0% 占免费池 4.2% · 管理员 1\.0MB 占已用 11\.1% 占其余档 20.0% 占免费池 1.0%）合计 5\.2MB · 占已用 55\.6% · 占免费池 5.2% · 对余档差占已用 -11\.1% · 未超过其余档合计）/);
+    expect(html).toMatch(/最大用量档<\/span><span>免费 · 付费 并列最大（各占已用 44\.4% · 各占免费池 4\.2% · 并列最大合计占免费池 8\.4% · 合计占已用 88\.9% · 并列外其余档（管理员 1\.0MB 占已用 11\.1% 占并列外 100\.0% 占免费池 1\.0%）合计 1\.0MB · 占已用 11\.1% · 占免费池 1\.0% · 合计对并列外差 7\.3MB · 占已用 77\.8% · 占免费池 7\.3% · 占并列外 700\.0% · 占并列合计 87\.5% · 已超过并列外合计 · 其余档（付费 4\.2MB 占已用 44\.4% 占其余档 80.0% 占免费池 4.2% · 管理员 1\.0MB 占已用 11\.1% 占其余档 20.0% 占免费池 1.0%）合计 5\.2MB · 占已用 55\.6% · 占免费池 5.2% · 对余档差占已用 -11\.1% · 未超过其余档合计）/);
     // Three-way tie: all three labelled, row names all three.
     const tie3: any = meterCapacityPool({
       repos: [
@@ -452,7 +452,7 @@ describe("capacity legend tie all tiers (price=null, not deployed)", () => {
     const html3 = client.renderCapacityPool(tie3);
     const legend3 = html3.slice(html3.indexOf("capacity-legend"), html3.indexOf("capacity-mini"));
     expect(legend3.match(/并列最大/g)).toHaveLength(3);
-    expect(html3).toMatch(/最大用量档<\/span><span>免费 · 付费 · 管理员 并列最大（各占已用 33\.3% · 各占免费池 2\.1% · 并列最大合计占免费池 6\.3% · 合计占已用 100\.0% · 并列外其余档（无）合计 0\.0MB · 占已用 0\.0% · 占免费池 0\.0% · 合计对并列外差 6\.3MB · 占已用 100\.0% · 占免费池 6\.3% · 占并列外 — · 已超过并列外合计 · 其余档（付费 2\.1MB 占已用 33\.3% 占其余档 50.0% 占免费池 2.1% · 管理员 2\.1MB 占已用 33\.3% 占其余档 50.0% 占免费池 2.1%）合计 4\.2MB · 占已用 66\.7% · 占免费池 4.2% · 对余档差占已用 -33\.3% · 未超过其余档合计）/);
+    expect(html3).toMatch(/最大用量档<\/span><span>免费 · 付费 · 管理员 并列最大（各占已用 33\.3% · 各占免费池 2\.1% · 并列最大合计占免费池 6\.3% · 合计占已用 100\.0% · 并列外其余档（无）合计 0\.0MB · 占已用 0\.0% · 占免费池 0\.0% · 合计对并列外差 6\.3MB · 占已用 100\.0% · 占免费池 6\.3% · 占并列外 — · 占并列合计 100.0% · 已超过并列外合计 · 其余档（付费 2\.1MB 占已用 33\.3% 占其余档 50.0% 占免费池 2.1% · 管理员 2\.1MB 占已用 33\.3% 占其余档 50.0% 占免费池 2.1%）合计 4\.2MB · 占已用 66\.7% · 占免费池 4.2% · 对余档差占已用 -33\.3% · 未超过其余档合计）/);
     // No tie: single 最大 stays single, row unchanged.
     const solo: any = meterCapacityPool({
       repos: [
@@ -968,7 +968,7 @@ describe("capacity dominant combined vs outside frontend pin (price=null, not de
     expect(client.validateCapacityPool(tie)).toBe(tie);
     expect(client.renderCapacityPool(tie)).toContain("并列外其余档（管理员 4.2MB 占已用 20.0% 占并列外 100.0% 占免费池 4.2%）合计");
     expect(client.renderCapacityPool(tie)).toContain("已超过并列外合计");
-    expect(client.renderCapacityPool(tie)).toContain("合计对并列外差 12.6MB · 占已用 60.0% · 占免费池 12.6% · 占并列外 300.0%");
+    expect(client.renderCapacityPool(tie)).toContain("合计对并列外差 12.6MB · 占已用 60.0% · 占免费池 12.6% · 占并列外 300.0% · 占并列合计 75.0%");
     for (const bad of [
       { ...tie, outside_dominant_tiers: ["expanded", "admin"] },
       { ...tie, outside_dominant_used_bytes: 12 * 1024 * 1024 },
@@ -978,6 +978,8 @@ describe("capacity dominant combined vs outside frontend pin (price=null, not de
       { ...tie, dominant_tiers_combined_margin_vs_outside_share_of_pool: null },
       { ...tie, dominant_tiers_combined_margin_vs_outside_share_of_outside: 0.6 },
       { ...tie, dominant_tiers_combined_margin_vs_outside_share_of_outside: null },
+      { ...tie, dominant_tiers_combined_margin_vs_outside_share_of_combined: 0.6 },
+      { ...tie, dominant_tiers_combined_margin_vs_outside_share_of_combined: null },
       { ...tie, dominant_tiers_combined_exceeds_outside: false },
       { ...tie, outside_dominant_share_of_pool: null },
     ]) expect(() => client.validateCapacityPool(bad)).toThrow();
@@ -985,6 +987,7 @@ describe("capacity dominant combined vs outside frontend pin (price=null, not de
     expect(() => client.validateCapacityPool({ ...empty, outside_dominant_used_bytes: 0 })).toThrow();
     expect(() => client.validateCapacityPool({ ...empty, dominant_tiers_combined_margin_vs_outside_share_of_pool: 0 })).toThrow();
     expect(() => client.validateCapacityPool({ ...empty, dominant_tiers_combined_margin_vs_outside_share_of_outside: 0 })).toThrow();
+    expect(() => client.validateCapacityPool({ ...empty, dominant_tiers_combined_margin_vs_outside_share_of_combined: 0 })).toThrow();
   });
 });
 

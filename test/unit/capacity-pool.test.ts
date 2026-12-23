@@ -325,6 +325,7 @@ describe("capacity dominant combined vs outside tiers (price=null, not deployed)
     expect(tie.dominant_tiers_combined_margin_vs_outside_share_of_used).toBeCloseTo(0.6, 12);
     expect(tie.dominant_tiers_combined_margin_vs_outside_share_of_pool).toBeCloseTo(12 * MiB / 100_000_000, 12);
     expect(tie.dominant_tiers_combined_margin_vs_outside_share_of_outside).toBeCloseTo(3, 12);
+    expect(tie.dominant_tiers_combined_margin_vs_outside_share_of_combined).toBeCloseTo(0.75, 12);
     expect(tie.dominant_tiers_combined_exceeds_outside).toBe(true);
     const solo = meterCapacityPool({ repos: [
       { tier: "free", usedBytes: MiB }, { tier: "expanded", usedBytes: 8 * MiB },
@@ -338,6 +339,7 @@ describe("capacity dominant combined vs outside tiers (price=null, not deployed)
     expect(empty.dominant_tiers_combined_exceeds_outside).toBeNull();
     expect(empty.dominant_tiers_combined_margin_vs_outside_share_of_pool).toBeNull();
     expect(empty.dominant_tiers_combined_margin_vs_outside_share_of_outside).toBeNull();
+    expect(empty.dominant_tiers_combined_margin_vs_outside_share_of_combined).toBeNull();
     expect(empty.price).toBeNull();
   });
 });

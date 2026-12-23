@@ -35,11 +35,29 @@ describe("income allocation acceptance", () => {
     expect(() => evaluateIncomeAllocation({ ...good, recognized_units: -1 })).toThrow();
     expect(() => evaluateIncomeAllocation("x" as never)).toThrow();
   });
+  it("owner share small AND last: owner bigger than reserve / zero reserve fails, boundary passes", () => {
+    // platform net 86: owner 17.2 = exactly 20% but bigger than reserve 8.6
+    const big = evaluateIncomeAllocation({ ...good, running_cost_units: 34.4, development_units: 25.8, survival_reserve_units: 8.6, owner_living_units: 17.2 });
+    expect(big.accepted).toBe(false); expect(big.failed_checks).toContain("owner_share_small_last");
+    expect(big.owner_share_of_platform_net).toBe(0.2);
+    // zero survival reserve, owner within 20%: survival-first broken
+    const noReserve = evaluateIncomeAllocation({ ...good, running_cost_units: 43, development_units: 34.4, survival_reserve_units: 0, owner_living_units: 8.6 });
+    expect(noReserve.accepted).toBe(false); expect(noReserve.failed_checks).toContain("survival_buckets_positive");
+    // owner exactly reserve is not strictly last-smallest (mirrors fuel core)
+    const tied = evaluateIncomeAllocation({ ...good, running_cost_units: 34.4, development_units: 25.8, survival_reserve_units: 12.9, owner_living_units: 12.9 });
+    expect(tied.failed_checks).toContain("owner_share_small_last");
+    expect(evaluateIncomeAllocation(good).owner_share_of_platform_net).toBe(0.1);
+    const p = planIncomeAllocationAcceptance();
+    expect(p.owner_last_smallest).toBe(true); expect(p.owner_share_max).toBe(0.2);
+  });
   it("frontend fail-closed + homepage wiring", () => {
     const p = planIncomeAllocationAcceptance();
     expect(fe.validateIncomeAllocationAcceptance(p)).toBe(p);
     expect(() => fe.validateIncomeAllocationAcceptance({ ...p, price: 20 })).toThrow();
     expect(() => fe.validateIncomeAllocationAcceptance({ ...p, deferred_allocated: true })).toThrow();
+    expect(() => fe.validateIncomeAllocationAcceptance({ ...p, owner_share_max: 0.5 })).toThrow();
+    expect(() => fe.validateIncomeAllocationAcceptance({ ...p, owner_last_smallest: false })).toThrow();
+    expect(() => fe.validateIncomeAllocationAcceptance({ ...p, allocation_priority: ["owner_living_small_share", "running_costs", "development_token", "survival_reserve"] })).toThrow();
     expect(fe.renderIncomeAllocationAcceptance(p)).toContain("收入分配验收");
     const html = readFileSync("public/index.html", "utf8");
     expect(html).toContain('id="cockpit-membership-income-allocation-acceptance-head"');

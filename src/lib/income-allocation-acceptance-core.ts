@@ -36,6 +36,7 @@ export function planIncomeAllocationAcceptance() {
       "owner_living_small_share",
     ] as const,
     owner_share_max: OWNER_SHARE_MAX,
+    owner_last_smallest: true,
     cashout_units: 0,
     shares_are_candidate_not_final: true,
     cost_exposed: false,
@@ -96,8 +97,19 @@ export function evaluateIncomeAllocation(input: IncomeAllocationInput) {
   // Buckets must equal platform net exactly: allocating deferred
   // or refunded money (or recognised money twice) breaks this.
   if (Math.abs(buckets - platformNet) > 1e-9) failed.push("buckets_equal_platform_net");
-  if (platformNet > 0 && input.owner_living_units / platformNet > OWNER_SHARE_MAX + 1e-9)
+  // Owner share is small AND last: the 20% cap alone let owner
+  // (exactly 20%) exceed the survival reserve, and a zero
+  // reserve passed outright — survival-first in name only.
+  // Mirror the fuel core: owner strictly below reserve, no
+  // bigger than development/running, survival buckets funded.
+  if (platformNet > 0 && (input.owner_living_units / platformNet > OWNER_SHARE_MAX + 1e-9 ||
+      !(input.owner_living_units < input.survival_reserve_units &&
+        input.owner_living_units <= input.development_units &&
+        input.owner_living_units <= input.running_cost_units)))
     failed.push("owner_share_small_last");
+  if (platformNet > 0 && !(input.running_cost_units > 0 &&
+      input.development_units > 0 && input.survival_reserve_units > 0))
+    failed.push("survival_buckets_positive");
   if (platformNet > 0 &&
       (input.running_cost_units + input.development_units) / platformNet < 0.5 - 1e-9)
     failed.push("survival_first_fuel_majority");
@@ -109,6 +121,7 @@ export function evaluateIncomeAllocation(input: IncomeAllocationInput) {
     failed_checks: failed,
     platform_net_units: round4(platformNet),
     platform_share_of_agent_pct: sharePct === null ? null : round4(sharePct),
+    owner_share_of_platform_net: platformNet > 0 ? round4(input.owner_living_units / platformNet) : null,
     allocatable_units: round4(input.recognized_units),
     deferred_reserved_units: round4(input.deferred_reserved_units),
     price: null,

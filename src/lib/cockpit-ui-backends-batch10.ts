@@ -31,6 +31,7 @@ import { planPackageDetails } from "./package-details-core";
 import { planAnnualTerm } from "./annual-term-core";
 import { planPackageRevenueAudit } from "./package-revenue-audit-core";
 import { planRevenueLedgerAcceptance } from "./revenue-ledger-acceptance-core";
+import { planPackageCopyAcceptance } from "./package-copy-acceptance-core";
 import { planRevenueFuel } from "./revenue-fuel-core";
 import { planBillingPeriodLadder } from "./billing-period-ladder-core";
 import { planRenewalPriceLock } from "./renewal-price-lock-core";
@@ -972,6 +973,14 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
       revenue_ledger_acceptance: async (...args: unknown[]) => {
         ctxOf(args);
         return planRevenueLedgerAcceptance();
+      },
+
+      // Package copy acceptance (套餐文案验收, 2026-12-23):
+      // card checklist wording truth vs tier rules, drift
+      // fails loudly. Read-only, price=null.
+      package_copy_acceptance: async (...args: unknown[]) => {
+        ctxOf(args);
+        return planPackageCopyAcceptance();
       },
 
       annual_term: async (...args: unknown[]) => {

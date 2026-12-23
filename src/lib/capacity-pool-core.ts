@@ -112,6 +112,24 @@ export function meterCapacityPool(input: {
       admissionBlockers.filter((b) => b !== "ops_exhausted"),
     blockers_after_release_or_upgrade:
       admissionBlockers.filter((b) => b === "ops_exhausted"),
+    // Named legs alone never said whether that path alone
+    // admits, nor how much shortfall remains on it: quantify
+    // each path's remainder (space/slots survive the reset;
+    // ops excess survives release/upgrade).
+    admits_after_ops_reset:
+      admissionBlockers.every((b) => b === "ops_exhausted"),
+    admits_after_release_or_upgrade:
+      !admissionBlockers.includes("ops_exhausted"),
+    remaining_after_ops_reset: {
+      space_shortfall_bytes: admissionBlockers.includes("headroom_below_free_quota")
+        ? FREE_QUOTA_BYTES - headroom : 0,
+      repo_slots_to_free: admissionBlockers.includes("repo_count_full")
+        ? repoCount - (POOL_MAX_REPOS - 1) : 0,
+    },
+    remaining_after_release_or_upgrade: {
+      ops_excess_today: admissionBlockers.includes("ops_exhausted")
+        ? Math.max(ops - POOL_FREE_OPS_PER_DAY, 0) : 0,
+    },
   };
   // Dominant truth once, shared by every field below:
   // dominant_tier is dominant_tiers[0] (tier order), never an

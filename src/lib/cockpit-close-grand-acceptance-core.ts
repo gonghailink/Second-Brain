@@ -375,6 +375,14 @@ export function evaluateCockpitCloseGrandAcceptance(
           '["ops_exhausted"]' &&
         JSON.stringify(poolOpsExhausted.admission_queue_summary.blockers_after_ops_reset) === "[]" &&
         JSON.stringify(poolExact.admission_queue_summary.blockers_after_release_or_upgrade) === "[]" &&
+        poolExact.admission_queue_summary.admits_after_ops_reset === true &&
+        poolOpsExhausted.admission_queue_summary.admits_after_ops_reset === true &&
+        poolOpsExhausted.admission_queue_summary.admits_after_release_or_upgrade === false &&
+        poolAllBlocked.admission_queue_summary.admits_after_ops_reset === false &&
+        poolAllBlocked.admission_queue_summary.admits_after_release_or_upgrade === false &&
+        poolAllBlocked.admission_queue_summary.remaining_after_ops_reset.repo_slots_to_free === 1 &&
+        poolAllBlocked.admission_queue_summary.remaining_after_ops_reset.space_shortfall_bytes ===
+          poolAllBlocked.admission_queue_summary.space_shortfall_bytes &&
         poolAllBlocked.price === null,
     },
     {

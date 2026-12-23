@@ -377,6 +377,9 @@ describe("capacity pool admission queue summary", () => {
       space_shortfall_bytes: 0, repo_slots_to_free: 0,
       clearing_horizon: "none", ops_excess_today: 0,
       blockers_after_ops_reset: [], blockers_after_release_or_upgrade: [],
+      admits_after_ops_reset: true, admits_after_release_or_upgrade: true,
+      remaining_after_ops_reset: { space_shortfall_bytes: 0, repo_slots_to_free: 0 },
+      remaining_after_release_or_upgrade: { ops_excess_today: 0 },
     });
     const ops: any = meterCapacityPool({ repos: [], opsUsedToday: 1000 });
     expect(ops.admission_queue_summary.actions).toEqual(["retry_next_day"]);
@@ -578,6 +581,42 @@ describe("capacity dominant margin frontend pin (price=null, not deployed)", () 
     for (const bad of [
       { ...empty, dominant_used_bytes: 0 },
       { ...empty, dominant_margin_bytes: 0 },
+    ]) expect(() => client.validateCapacityPool(bad)).toThrow();
+  });
+});
+
+describe("capacity queue remaining legs quantified (price=null, not deployed)", () => {
+  it("each clearing path says admits-or-not and quantified remaining shortfall", () => {
+    const ok: any = meterCapacityPool({ repos: [], opsUsedToday: 0 });
+    expect(ok.admission_queue_summary.admits_after_ops_reset).toBe(true);
+    expect(ok.admission_queue_summary.admits_after_release_or_upgrade).toBe(true);
+    expect(ok.admission_queue_summary.remaining_after_ops_reset)
+      .toEqual({ space_shortfall_bytes: 0, repo_slots_to_free: 0 });
+    expect(ok.admission_queue_summary.remaining_after_release_or_upgrade)
+      .toEqual({ ops_excess_today: 0 });
+    const ops: any = meterCapacityPool({ repos: [], opsUsedToday: 1005 });
+    expect(ops.admission_queue_summary.admits_after_ops_reset).toBe(true);
+    expect(ops.admission_queue_summary.admits_after_release_or_upgrade).toBe(false);
+    expect(ops.admission_queue_summary.remaining_after_release_or_upgrade)
+      .toEqual({ ops_excess_today: 5 });
+    const full: any = meterCapacityPool({
+      repos: Array.from({ length: 1000 }, () => ({ tier: "expanded", usedBytes: 1024 * 1024 })),
+      opsUsedToday: 1000,
+    });
+    const s = full.admission_queue_summary;
+    expect(s.admits_after_ops_reset).toBe(false);
+    expect(s.admits_after_release_or_upgrade).toBe(false);
+    expect(s.remaining_after_ops_reset).toEqual({
+      space_shortfall_bytes: s.space_shortfall_bytes, repo_slots_to_free: 1 });
+    const html = client.renderCapacityPool(full);
+    expect(html).toContain("剩余腿");
+    expect(html).toContain("明日重置后仍排队");
+    expect(html).toContain("释放或升级后仍排队");
+    for (const bad of [
+      { ...full, admission_queue_summary: { ...s, admits_after_ops_reset: true } },
+      { ...full, admission_queue_summary: { ...s, admits_after_release_or_upgrade: true } },
+      { ...full, admission_queue_summary: { ...s, remaining_after_ops_reset: { space_shortfall_bytes: 0, repo_slots_to_free: 0 } } },
+      { ...ops, admission_queue_summary: { ...ops.admission_queue_summary, remaining_after_release_or_upgrade: { ops_excess_today: 0 } } },
     ]) expect(() => client.validateCapacityPool(bad)).toThrow();
   });
 });

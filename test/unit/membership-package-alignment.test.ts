@@ -13,10 +13,10 @@ describe("package complete alignment acceptance (price=null)",()=>{
   expect(r.ok).toBe(true); expect(r.aligned).toBe(true); expect(r.price).toBeNull(); expect(r.purchasable).toBe(false);
   expect(r.checks.length).toBeGreaterThanOrEqual(8);
   expect(r.checks.every((c:any)=>c.pass===true)).toBe(true);
-  expect(r.tiers.map((t:any)=>t.storage_label)).toEqual(["4M","1G","10G"]);
-  expect(r.tiers.map((t:any)=>t.group_quota)).toEqual([0,1,10]);
-  expect(r.tiers[1].anchor).toEqual({low:20,high:30});
-  expect(r.tiers[2].anchor).toEqual({low:50,high:60});
+  expect(r.tiers.map((t:any)=>t.storage_label)).toEqual(["4M","300M","1G","10G"]);
+  expect(r.tiers.map((t:any)=>t.group_quota)).toEqual([0,0,1,10]);
+  expect(r.tiers[1].anchor).toEqual({low:9,high:15}); expect(r.tiers[2].anchor).toEqual({low:20,high:30});
+  expect(r.tiers[3].anchor).toEqual({low:50,high:60});
  });
  it("backend whitelisted",async()=>{
   expect(UI_WHITELIST["membership-switch"]).toContain("package_alignment");

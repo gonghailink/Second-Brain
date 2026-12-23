@@ -14,8 +14,8 @@ describe("package final acceptance 定版总验收 (price=null)",()=>{
   expect(r.price).toBeNull(); expect(r.purchasable).toBe(false);
   expect(r.checks.length).toBeGreaterThanOrEqual(12);
   expect(r.checks.every((c:any)=>c.pass===true)).toBe(true);
-  expect(r.tiers.map((t:any)=>t.storage_label)).toEqual(["4M","1G","10G"]);
-  expect(r.tiers.map((t:any)=>t.group_quota)).toEqual([0,1,10]);
+  expect(r.tiers.map((t:any)=>t.storage_label)).toEqual(["4M","300M","1G","10G"]);
+  expect(r.tiers.map((t:any)=>t.group_quota)).toEqual([0,0,1,10]);
   expect(r.terms.map((t:any)=>t.months_granted)).toEqual([1,3,6,12]);
   expect(r.pending).toContain("final_price");
   expect(r.pending).toContain("payment_opening");

@@ -26,7 +26,7 @@ export function planCockpitMembershipFinalAcceptance(backends: UiBackends) {
     { name: "package_final_aligned", pass: pkg.aligned && exactChecks(pkg.checks, "name", UPSTREAM_ORDERS.package_final) },
     { name: "copy_final_aligned_cost_hidden", pass: copy.aligned && copy.cost_exposed === false && exactChecks(copy.checks, "key", UPSTREAM_ORDERS.copy_final) },
     { name: "columns_20_methods_fully_injected", pass: cockpit.summary.columns === 20 && cockpit.summary.reachable === 20 && cockpit.summary.methods_injected === cockpit.summary.methods_total && cockpit.summary.methods_total > 0 },
-    { name: "tiers_terms_package_shape", pass: pkg.tiers.map((t) => t.storage_label).join() === "4M,1G,10G" && pkg.terms.map((t) => t.months_granted).join() === "1,3,6,12" },
+    { name: "tiers_terms_package_shape", pass: pkg.tiers.map((t) => t.storage_label).join() === "4M,300M,1G,10G" && pkg.terms.map((t) => t.months_granted).join() === "1,3,6,12" },
     { name: "deploy_blockers_honest_not_ready", pass: deploy.ready_for_deploy === false && deploy.post_deploy_acceptance_passed === false && deploy.blockers.length > 0 },
     { name: "pending_reserved_exact", pass: cockpit.pending.join() === "deployment,final_price,payment_opening,call_opening" && pkg.pending.join() === "final_price,payment_opening,deployment" },
     { name: "price_null_not_purchasable_not_deployed", pass: [cockpit, pkg, copy, deploy].every((f) => f.price === null && f.purchasable === false) && cockpit.deployed === false && deploy.deployed === false },

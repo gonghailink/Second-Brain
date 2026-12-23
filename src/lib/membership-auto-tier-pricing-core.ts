@@ -44,6 +44,9 @@ export function planPricedAutoTier(input: {
   quote_config_version?: unknown;
   locked_cents?: unknown;
   cycles_since_lock?: unknown;
+  locked_term?: unknown;
+  locked_region_tier?: unknown;
+  locked_data_packs?: unknown;
   currentExpiresAt?: unknown;
   termMonths?: unknown;
   now?: unknown;
@@ -61,7 +64,8 @@ export function planPricedAutoTier(input: {
   const DECLARED_KEYS = [
     "event", "userId", "currentTier", "targetTier", "paymentVerified",
     "orderRef", "config", "term", "region_tier", "data_packs",
-    "paid_cents", "quote_config_version", "locked_cents", "cycles_since_lock", "currentExpiresAt",
+    "paid_cents", "quote_config_version", "locked_cents", "cycles_since_lock",
+    "locked_term", "locked_region_tier", "locked_data_packs", "currentExpiresAt",
     "termMonths", "now", "reminderDays", "graceDays",
   ];
   if (
@@ -70,7 +74,11 @@ export function planPricedAutoTier(input: {
     (input.data_packs !== undefined && input.data_packs !== null &&
       (!Array.isArray(input.data_packs) ||
         Object.keys(input.data_packs).length !== input.data_packs.length ||
-        !input.data_packs.every((p) => typeof p === "string")))
+        !input.data_packs.every((p) => typeof p === "string"))) ||
+    (input.locked_data_packs !== undefined && input.locked_data_packs !== null &&
+      (!Array.isArray(input.locked_data_packs) ||
+        Object.keys(input.locked_data_packs).length !== input.locked_data_packs.length ||
+        !input.locked_data_packs.every((p) => typeof p === "string")))
   ) return { ok: false as const, reason: "input_invalid" };
   const packs = [...new Set(input.data_packs ?? [])];
   // JSON callers send null for an absent date: null is absence,
@@ -114,7 +122,17 @@ export function planPricedAutoTier(input: {
   // quote — the lock promise silently broken at the money gate.
   const hasLock = input.locked_cents !== undefined && input.locked_cents !== null;
   const hasCycles = input.cycles_since_lock !== undefined && input.cycles_since_lock !== null;
-  if (input.event !== "renew" && (hasLock || hasCycles))
+  // The locked cents are an absolute amount for one basket
+  // (term x region x packs): a monthly lock carried into an
+  // annual renewal bought twelve months for one month's locked
+  // price, and a pack-free lock capped a pack renewal. The
+  // basket fields name what was locked; they belong to renew
+  // with the lock itself, nowhere else.
+  const hasBasketTerm = input.locked_term !== undefined && input.locked_term !== null;
+  const hasBasketRegion = input.locked_region_tier !== undefined && input.locked_region_tier !== null;
+  const hasBasketPacks = input.locked_data_packs !== undefined && input.locked_data_packs !== null;
+  const hasAnyBasket = hasBasketTerm || hasBasketRegion || hasBasketPacks;
+  if (input.event !== "renew" && (hasLock || hasCycles || hasAnyBasket))
     return { ok: false as const, reason: "unexpected_pricing_fields" };
   if (
     input.event === "register" || input.event === "refund" ||
@@ -179,9 +197,18 @@ export function planPricedAutoTier(input: {
     // closed — never silently renews at current or at free.
     let dueCents = quote.price_cents;
     let priceLockApplied = false;
-    if (input.event === "renew" && (hasLock || hasCycles)) {
-      if (hasLock !== hasCycles)
+    if (input.event === "renew" && (hasLock || hasCycles || hasAnyBasket)) {
+      if (hasLock !== hasCycles || (!hasLock && hasAnyBasket))
         return { ok: false as const, reason: "incomplete_price_lock" };
+      if (!hasBasketTerm || !hasBasketRegion || !hasBasketPacks)
+        return { ok: false as const, reason: "incomplete_price_lock_basket" };
+      const lockedPacks = [...new Set(input.locked_data_packs as string[])].sort();
+      if (
+        input.locked_term !== input.term ||
+        input.locked_region_tier !== input.region_tier ||
+        lockedPacks.length !== packs.length ||
+        !lockedPacks.every((p, i) => p === [...packs].sort()[i])
+      ) return { ok: false as const, reason: "price_lock_basket_mismatch" };
       const due = resolveRenewalPrice({
         locked_cents: input.locked_cents as number,
         current_cents: quote.price_cents,

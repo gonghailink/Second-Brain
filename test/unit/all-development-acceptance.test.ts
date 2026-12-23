@@ -330,6 +330,16 @@ describe("all development acceptance 全部开发验收 (price=null)", () => {
     expect(()=>client.validateAllDevelopmentAcceptance(nonMaxLie)).toThrow();
     const tiedLie={...r,direct_only_summary:{...r.direct_only_summary,checks_passed_share_all_books_tied:false}};
     expect(()=>client.validateAllDevelopmentAcceptance(tiedLie)).toThrow();
+    // non-max remainder exposed but non-min complement and both remainders' names hidden
+    expect(r.direct_only_summary.checks_passed_share_non_max_book_keys).toEqual([]);
+    expect(r.direct_only_summary.checks_passed_share_non_min_books_count).toBe(0);
+    expect(r.direct_only_summary.checks_passed_share_non_min_books_share).toBe(0);
+    expect(r.direct_only_summary.checks_passed_share_non_min_book_keys).toEqual([]);
+    expect(rendered).toContain("非最低账占0%");
+    const nonMinLie={...r,direct_only_summary:{...r.direct_only_summary,checks_passed_share_non_min_books_share:0.3333}};
+    expect(()=>client.validateAllDevelopmentAcceptance(nonMinLie)).toThrow();
+    const nonMaxKeysLie={...r,direct_only_summary:{...r.direct_only_summary,checks_passed_share_non_max_book_keys:["revenue_true_close"]}};
+    expect(()=>client.validateAllDevelopmentAcceptance(nonMaxKeysLie)).toThrow();
     const failedLie={...r,direct_only_summary:{...r.direct_only_summary,checks_failed_total:1}};
     expect(()=>client.validateAllDevelopmentAcceptance(failedLie)).toThrow();
     const totalLie={...r,direct_only_summary:{...r.direct_only_summary,check_count_total:25}};

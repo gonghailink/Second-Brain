@@ -105,6 +105,44 @@
       " · 可售 0</span></div>"
     );
   }
+  function validateCadence(r) {
+    if (
+      !r || r.ok !== true ||
+      ["steady", "degraded", "not_steady", "no_sources"].indexOf(r.verdict) < 0 ||
+      r.acceptance !== (r.verdict === "steady" ? "pass" : "fail") ||
+      r.sellable !== 0 ||
+      r.ignition !== "commander_order_only" ||
+      r.scope !== "session_workspaces" ||
+      r.basis !== "entry_day_proxy" ||
+      typeof r.window_days !== "number" ||
+      !r.counts || typeof r.source_count !== "number"
+    ) bad();
+    var sum = r.counts.steady + r.counts.degraded + r.counts.not_steady + r.counts.no_data;
+    if (sum !== r.source_count) bad();
+    return r;
+  }
+  function renderCadence(r) {
+    validateCadence(r);
+    var label = { steady: "节律稳", degraded: "节律降级", not_steady: "节律未稳", no_sources: "暂无采集源" }[r.verdict];
+    return (
+      '<div class="row"><span>采集节律核查</span><span>' + esc(label) +
+      " · 近" + esc(r.window_days) + "天 · 稳 " + esc(r.counts.steady) +
+      " · 降级 " + esc(r.counts.degraded) +
+      " · 未稳 " + esc(r.counts.not_steady) +
+      " · 无数据 " + esc(r.counts.no_data) +
+      " · 条目日代理 · 可售 0</span></div>"
+    );
+  }
+  async function callCadence(fetchFn) {
+    var res = await fetchFn("/cockpit/api/call", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ column: "collection", method: "run_cadence", args: [] }),
+    });
+    var j = await res.json();
+    if (!j.ok) throw new Error(j.reason || res.status);
+    return validateCadence(j.result);
+  }
   async function callSteady(fetchFn) {
     var res = await fetchFn("/cockpit/api/call", {
       method: "POST",
@@ -128,6 +166,8 @@
         out.innerHTML = renderCatalogue(cat);
         var steadyHost = document.getElementById("cockpit-collection-steady");
         if (steadyHost) steadyHost.innerHTML = renderSteady(await callSteady(fetchFn || fetch));
+        var cadenceHost = document.getElementById("cockpit-collection-cadence");
+        if (cadenceHost) cadenceHost.innerHTML = renderCadence(await callCadence(fetchFn || fetch));
         if (msgEl) msgEl.textContent = "";
       } catch (e) {
         out.innerHTML =
@@ -144,6 +184,9 @@
     callSteady: callSteady,
     renderSteady: renderSteady,
     validateSteady: validateSteady,
+    callCadence: callCadence,
+    renderCadence: renderCadence,
+    validateCadence: validateCadence,
     mount: mount,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;

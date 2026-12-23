@@ -11,6 +11,7 @@ import type { Env } from "../env";
 import type { CockpitSession } from "./cockpit-gate-core";
 import type { UiBackends } from "./cockpit-ui-api-core";
 import { evaluateCollectionSteady } from "./collection-steady-core";
+import { evaluateCollectionCadence, CADENCE_WINDOW_DAYS } from "./collection-cadence-core";
 
 type Ctx = { session: CockpitSession };
 
@@ -72,6 +73,54 @@ export function buildCockpitBackendsBatch5(env: Env): UiBackends {
           .all<{ source: string; entries: number; latest_at: number | null }>();
         return {
           ...evaluateCollectionSteady(results, Date.now()),
+          scope: "session_workspaces",
+        };
+      },
+      // Run-cadence check: distinct active days per source over the
+      // window (entry_day_proxy — no collector run-log table exists,
+      // labelled as such). Sources with no active day in window stay
+      // in the verdict as no_data. Read-only, sellable=0.
+      run_cadence: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const now = Date.now();
+        const since = now - CADENCE_WINDOW_DAYS * 86400_000;
+        const { results: sourceRows } = await db
+          .prepare(
+            `SELECT DISTINCT e.source AS source
+               FROM entries e
+               JOIN memberships m ON m.workspace_id = e.workspace_id
+              WHERE m.user_id = ?
+              ORDER BY e.source`,
+          )
+          .bind(session.userId)
+          .all<{ source: string }>();
+        const { results: buckets } = await db
+          .prepare(
+            `SELECT e.source AS source,
+                    CAST(e.created_at / 86400000 AS INTEGER) AS day_idx,
+                    COUNT(*) AS entries
+               FROM entries e
+               JOIN memberships m ON m.workspace_id = e.workspace_id
+              WHERE m.user_id = ? AND e.created_at >= ?
+              GROUP BY e.source, day_idx`,
+          )
+          .bind(session.userId, since)
+          .all<{ source: string; day_idx: number; entries: number }>();
+        const bySource = new Map<string, number[]>(
+          sourceRows.map((r) => [r.source, []]),
+        );
+        for (const b of buckets) {
+          const list = bySource.get(b.source);
+          if (list) list.push(b.day_idx * 86400_000);
+        }
+        return {
+          ...evaluateCollectionCadence(
+            [...bySource.entries()].map(([source, active_at]) => ({
+              source,
+              active_at,
+            })),
+            now,
+          ),
           scope: "session_workspaces",
         };
       },

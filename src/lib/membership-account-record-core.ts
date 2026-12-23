@@ -80,8 +80,10 @@ const isIso = (v: unknown): v is string => strictIsoMs(v) !== null;
 // would move state around the direction checks entirely.
 // Registration likewise carries no expiry. Expiry also has a
 // direction: an upgrade cannot land already expired, a move
-// down cannot extend the paid term (or land on free still
-// carrying one), and a renewal must extend past the current
+// down cannot extend the paid term (landing on free may
+// carry that term's end as a pending downgrade, honoured
+// until expiry like auto-tier), and a renewal must extend
+// past the current
 // expiry, never shrink it. Moving up likewise cannot shrink
 // the term already paid for, and an expire row cannot fire
 // before that term ends, rewrite the expiry it closes, or
@@ -112,21 +114,46 @@ const exactInputKeys = (input: unknown, declared: string[]) =>
 const isAccountId = (v: unknown): v is string =>
   typeof v === "string" && /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/.test(v);
 const rank = (t: PackageFourTierName) => TIERS.indexOf(t);
-const currentTier = (events: AccountRecordEvent[]): PackageFourTierName => {
+// Effective state before a row at atMs: a downgrade landing
+// on free carrying the honoured expiry is pending until that
+// expiry (auto-tier honours the paid term), so the paid tier
+// is still current inside the window and free only after it.
+// A renewal inside the window renews the honoured tier.
+const stateBefore = (events: AccountRecordEvent[], atMs: number) => {
   let tier: PackageFourTierName = "free";
-  for (const e of events) {
-    if (e.tier) tier = e.tier;
-    if (e.kind === "expire") tier = "free";
-  }
-  return tier;
-};
-const currentExpiry = (events: AccountRecordEvent[]): string | null => {
   let expiresAt: string | null = null;
+  let pendingFrom: PackageFourTierName | null = null;
+  let pendingUntil: string | null = null;
   for (const e of events) {
-    if (e.expires_at) expiresAt = e.expires_at;
-    if (e.kind === "expire" || e.tier === "free") expiresAt = null;
+    const inPending = pendingUntil !== null &&
+      Date.parse(e.at) < Date.parse(pendingUntil);
+    if (e.kind === "expire") {
+      tier = "free"; expiresAt = null;
+      pendingFrom = null; pendingUntil = null;
+    } else if (e.kind === "renew" && inPending) {
+      tier = pendingFrom!; expiresAt = e.expires_at;
+      pendingFrom = null; pendingUntil = null;
+    } else if (e.tier) {
+      const from = inPending ? pendingFrom! : tier;
+      tier = e.tier;
+      if (e.tier === "free" && e.expires_at &&
+          (e.kind === "downgrade" || e.kind === "tier_change")) {
+        pendingFrom = from; pendingUntil = e.expires_at;
+        expiresAt = e.expires_at;
+      } else {
+        pendingFrom = null; pendingUntil = null;
+        if (e.expires_at) expiresAt = e.expires_at;
+        if (e.tier === "free") expiresAt = null;
+      }
+    } else if (e.expires_at) {
+      expiresAt = e.expires_at;
+    }
   }
-  return expiresAt;
+  if (pendingUntil !== null)
+    return atMs < Date.parse(pendingUntil)
+      ? { tier: pendingFrom!, expiresAt: pendingUntil }
+      : { tier: "free" as PackageFourTierName, expiresAt: null };
+  return { tier, expiresAt };
 };
 const kindShapeOk = (
   kind: string, tier: unknown, detailZh: unknown, orderRef: unknown,
@@ -163,7 +190,10 @@ const kindShapeOk = (
     Date.parse(expiresAt) > Date.parse(at);
   // Moving up may set a fresh future term but never shrink
   // the term already paid for; moving down may only keep or
-  // shorten that term, and landing on free carries no term.
+  // shorten that term. Landing on free may carry the
+  // honoured term end (pending until expiry, never extended
+  // and never invented without a term already running), or
+  // no expiry for an immediate free landing.
   const upExpiryOk = (noExpiry && prevExpiresAt !== null) ||
     (futureExpiry &&
       (prevExpiresAt === null ||
@@ -171,7 +201,9 @@ const kindShapeOk = (
           Date.parse(expiresAt) >= Date.parse(prevExpiresAt))));
   const downExpiryOk = (t: PackageFourTierName) =>
     rank(t) === 0
-      ? noExpiry
+      ? noExpiry ||
+        (futureExpiry && prevExpiresAt !== null && isIso(expiresAt) &&
+          Date.parse(expiresAt) <= Date.parse(prevExpiresAt))
       : (noExpiry && prevExpiresAt !== null) ||
         (futureExpiry &&
           (prevExpiresAt === null ||
@@ -251,12 +283,13 @@ export function appendAccountRecord(
   // Shape is refused, never coerced: a non-string detail or
   // order ref, or a kind missing its required field, is
   // rejected instead of silently stored as ""/null.
+  const before = stateBefore(mine, Date.parse(input.at));
   if ((input.detailZh !== undefined && input.detailZh !== null &&
         typeof input.detailZh !== "string") ||
       (input.orderRef !== undefined && input.orderRef !== null &&
         typeof input.orderRef !== "string") ||
       !kindShapeOk(input.kind, input.tier, input.detailZh, input.orderRef,
-        input.at, input.expiresAt, currentTier(mine), currentExpiry(mine)))
+        input.at, input.expiresAt, before.tier, before.expiresAt))
     return { ok: false as const, reason: "bad_kind_shape" };
   const event: AccountRecordEvent = {
     seq: (last?.seq ?? 0) + 1,
@@ -299,6 +332,8 @@ export function verifyAccountLedger(
   let prevAt = -Infinity;
   let prevTier: PackageFourTierName = "free";
   let prevExpiresAt: string | null = null;
+  let pendingFrom: PackageFourTierName | null = null;
+  let pendingUntil: string | null = null;
   for (let i = 0; i < mine.length; i++) {
     const e = mine[i];
     if (typeof e !== "object" || e === null ||
@@ -320,16 +355,52 @@ export function verifyAccountLedger(
       return { ok: false as const, reason: "bad_time", at_seq: e.seq };
     if (e.expires_at !== null && !isIso(e.expires_at))
       return { ok: false as const, reason: "bad_expiry", at_seq: e.seq };
+    // Resolve a pending free landing against this row's time:
+    // inside the window the honoured paid tier is current
+    // (a renewal renews it), after it the landing is free.
+    if (pendingUntil !== null) {
+      if (Date.parse(e.at) < Date.parse(pendingUntil)) {
+        prevTier = pendingFrom!;
+        prevExpiresAt = pendingUntil;
+      } else {
+        prevTier = "free";
+        prevExpiresAt = null;
+        pendingFrom = null;
+        pendingUntil = null;
+      }
+    }
+    const prevTierBefore = prevTier;
     if (!kindShapeOk(e.kind, e.tier, e.detail_zh, e.order_ref, e.at, e.expires_at, prevTier, prevExpiresAt))
       return { ok: false as const, reason: "bad_kind_shape", at_seq: e.seq };
     const at = Date.parse(e.at);
     if (at < prevAt)
       return { ok: false as const, reason: "time_goes_backwards", at_seq: e.seq };
     prevAt = at;
-    if (e.tier) prevTier = e.tier;
-    if (e.expires_at) prevExpiresAt = e.expires_at;
-    if (e.kind === "expire" || e.tier === "free") prevExpiresAt = null;
-    if (e.kind === "expire") prevTier = "free";
+    if ((e.kind === "downgrade" || e.kind === "tier_change") &&
+        e.tier === "free" && e.expires_at) {
+      pendingFrom = prevTierBefore;
+      pendingUntil = e.expires_at;
+      prevTier = "free";
+      prevExpiresAt = e.expires_at;
+    } else if (e.kind === "renew" && pendingUntil !== null) {
+      prevTier = pendingFrom!;
+      prevExpiresAt = e.expires_at;
+      pendingFrom = null;
+      pendingUntil = null;
+    } else {
+      if (e.tier) {
+        prevTier = e.tier;
+        pendingFrom = null;
+        pendingUntil = null;
+      }
+      if (e.expires_at) prevExpiresAt = e.expires_at;
+      if (e.kind === "expire" || e.tier === "free") prevExpiresAt = null;
+      if (e.kind === "expire") {
+        prevTier = "free";
+        pendingFrom = null;
+        pendingUntil = null;
+      }
+    }
   }
   return { ok: true as const, event_count: mine.length, last_seq: mine.length };
 }
@@ -436,17 +507,48 @@ export function queryAccountRecord(
   // showed medium effective quotas — stripping paid term.
   let lastMove: { from: PackageFourTierName; to: PackageFourTierName;
     down: boolean; expiresAt: string | null } | null = null;
+  // Pending free landing: the ledger tier reads free while
+  // the honoured paid tier is still effective until the
+  // carried expiry; a renewal inside the window restores it.
+  let pendingFrom: PackageFourTierName | null = null;
+  let pendingUntil: string | null = null;
   for (const e of events) {
-    const from = tier;
-    if (e.tier) tier = e.tier;
-    if (e.expires_at) expiresAt = e.expires_at;
-    if (e.tier === "free") expiresAt = null;
+    const inPending = pendingUntil !== null &&
+      Date.parse(e.at) < Date.parse(pendingUntil);
+    const from = inPending ? pendingFrom! : tier;
+    if (e.kind === "renew" && inPending) {
+      tier = pendingFrom!;
+      expiresAt = e.expires_at;
+      pendingFrom = null;
+      pendingUntil = null;
+      lastMove = null;
+    } else if (e.tier) {
+      tier = e.tier;
+      if ((e.kind === "downgrade" || e.kind === "tier_change") &&
+          e.tier === "free" && e.expires_at) {
+        pendingFrom = from;
+        pendingUntil = e.expires_at;
+        expiresAt = e.expires_at;
+      } else {
+        pendingFrom = null;
+        pendingUntil = null;
+        if (e.expires_at) expiresAt = e.expires_at;
+        if (e.tier === "free") expiresAt = null;
+      }
+      if (e.kind !== "register")
+        lastMove = { from, to: tier, down: rank(tier) < rank(from),
+          expiresAt };
+    } else if (e.expires_at) {
+      expiresAt = e.expires_at;
+    }
     if (e.kind === "data_pack" && e.detail_zh) dataPacks.push(e.detail_zh);
-    if (e.kind === "expire") { tier = "free"; expiresAt = null; }
-    if (e.tier && e.kind !== "register")
-      lastMove = { from, to: tier, down: rank(tier) < rank(from),
-        expiresAt };
-    if (e.kind === "expire") lastMove = null;
+    if (e.kind === "expire") {
+      tier = "free";
+      expiresAt = null;
+      pendingFrom = null;
+      pendingUntil = null;
+      lastMove = null;
+    }
   }
   const pendingCandidate = lastMove?.down && lastMove.expiresAt !== null
     ? lastMove : null;
@@ -476,7 +578,10 @@ export function queryAccountRecord(
     : new Date(expiresMs - reminderDays * DAY).toISOString();
   const graceEndsAt = expiresMs === null ? null
     : new Date(expiresMs + graceDays * DAY).toISOString();
-  const paidState = tier === "free" || expiresMs === null ? "free"
+  // A pending free landing still carries a live paid term:
+  // state reads off the honoured expiry, never plain free.
+  const paidState = (tier === "free" && !pendingCandidate) ||
+      expiresMs === null ? "free"
     : nowMs === null ? "unknown"
     : nowMs < expiresMs - reminderDays * DAY ? "active"
     : nowMs < expiresMs ? "expiring"

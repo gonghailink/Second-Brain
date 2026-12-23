@@ -34,14 +34,20 @@ describe("membership account ledger expiry direction", () => {
     expect(!r.ok && r.reason).toBe("bad_kind_shape");
   });
 
-  it("downgrade cannot extend the paid term or land free with expiry", () => {
+  it("downgrade cannot extend the paid term; free landing pending within it", () => {
     const { add, get } = build();
     const extend = add({ kind: "downgrade", at: "2026-12-24T00:00:00Z",
       tier: "entry", expiresAt: "2028-01-01T00:00:00Z" });
     expect(extend.ok).toBe(false);
-    const freeFuture = add({ kind: "downgrade", at: "2026-12-24T00:00:00Z",
-      tier: "free", expiresAt: "2027-01-01T00:00:00Z" });
-    expect(freeFuture.ok).toBe(false);
+    const freeExtend = add({ kind: "downgrade", at: "2026-12-24T00:00:00Z",
+      tier: "free", expiresAt: "2028-01-01T00:00:00Z" });
+    expect(freeExtend.ok).toBe(false);
+    // Landing free carrying the honoured end records pending.
+    const separate = build();
+    const freePending = separate.add({ kind: "downgrade",
+      at: "2026-12-24T00:00:00Z", tier: "free",
+      expiresAt: "2027-01-01T00:00:00Z" });
+    expect(freePending.ok).toBe(true);
     // Downgrade keeping the existing expiry still works.
     const keep = add({ kind: "downgrade", at: "2026-12-24T00:00:00Z",
       tier: "entry", expiresAt: "2027-06-23T00:00:00Z" });

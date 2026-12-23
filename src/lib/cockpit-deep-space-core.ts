@@ -68,7 +68,7 @@ export function generateDeepSpace(seed: string, density: DeepSpaceDensity) {
         x: Math.min(0.99, Math.max(0.01, cx + Math.cos(ang) * dist)),
         y: Math.min(0.99, Math.max(0.01, cy + Math.sin(ang) * dist * 0.72)),
         radius: [0.34, 0.2, 0.1][octave] * (0.6 + rand() * 0.8),
-        alpha: [0.16, 0.26, 0.42][octave] * (0.6 + rand() * 0.7),
+        alpha: Math.min(0.16, [0.16, 0.26, 0.42][octave] * (0.6 + rand() * 0.7) * 0.35),
         rgb, octave, drift: 0.2 + rand() * 0.8,
       });
     }
@@ -127,7 +127,7 @@ export function planCockpitDeepSpace(opts: {
     dust, dust_count: dust.length,
     aurora, aurora_count: aurora.length,
     palette: NEBULA_GAS.map((rgb) => [...rgb]),
-    band: { angle: -0.42, width: 0.34, alpha: density === "luxury" ? 0.1 : 0.06 },
+    band: { angle: -0.42, width: 0.34, alpha: density === "luxury" ? 0.05 : 0.03 },
     vignette: 0.55,
     background: COLORFUL_BACKGROUND,
     asset_source: "procedural" as const, external_assets: [] as string[],

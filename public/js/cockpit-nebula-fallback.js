@@ -70,7 +70,7 @@
       clusters.push({
         x: 0.12 + rand() * 0.76, y: 0.15 + rand() * 0.7,
         radius: 0.28 + rand() * 0.34,
-        color: hues[i % hues.length] + (0.05 + rand() * 0.05).toFixed(3) + ")",
+        color: hues[i % hues.length] + (0.025 + rand() * 0.025).toFixed(3) + ")",
       });
     }
     var stars = [];
@@ -116,7 +116,7 @@
       // per host. 28 down layers share it, never stack
       // five full-screen nebulas into washed white.
       stack: { max_canvases_per_host: 1, shared: true,
-        washed_white: false, cluster_alpha_max: 0.1 },
+        washed_white: false, cluster_alpha_max: 0.05 },
       clusters: clusters, stars: stars,
       star_count: stars.length, motif: motif,
     };
@@ -128,10 +128,10 @@
       r.covers_particle_brain === false &&
       !!r.stack && r.stack.max_canvases_per_host === 1 &&
       r.stack.shared === true && r.stack.washed_white === false &&
-      r.stack.cluster_alpha_max <= 0.1 &&
+      r.stack.cluster_alpha_max <= 0.05 &&
       Array.isArray(r.clusters) && r.clusters.every(function (c) {
         var m = /,([0-9.]+)\)$/.exec(String(c && c.color || ""));
-        return !!m && parseFloat(m[1]) <= 0.1;
+        return !!m && parseFloat(m[1]) <= 0.05;
       }) &&
       typeof r.background === "string" &&
       r.background.indexOf("rgba(") >= 0 &&
@@ -166,7 +166,7 @@
     if (m.type === "hologram-brain") {
       var cx = m.center.x * w, cy = m.center.y * h;
       var glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.min(w, h) * 0.34);
-      glow.addColorStop(0, "rgba(34,211,238,0.18)");
+      glow.addColorStop(0, "rgba(34,211,238,0.08)");
       glow.addColorStop(1, "rgba(0,0,0,0)");
       ctx.fillStyle = glow; ctx.fillRect(0, 0, w, h);
       ctx.strokeStyle = "rgba(103,232,249,0.22)"; ctx.lineWidth = 1;

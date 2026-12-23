@@ -34,9 +34,9 @@ export function planCockpitHoloFrameBg(opts: {
       // with a plateau gradient stacked to a pale cyan-yellow
       // wash (side-profile reshot 2026-12-24). Cap per-layer
       // alpha at deep-space level; color stays, wash goes.
-      visible_alpha: luxury ? 0.14 : 0.11,
+      visible_alpha: luxury ? 0.06 : 0.05,
       exposure: { deep_space: true as const, washed_white: false as const,
-        stacked_alpha_cap: 0.42, falloff_stop: 0.3 },
+        stacked_alpha_cap: 0.3, falloff_stop: 0.3 },
       float_amplitude_px: luxury ? 26 : 14,
       float_period_ms: luxury ? 9000 : 12000,
       depth_parallax: true as const,

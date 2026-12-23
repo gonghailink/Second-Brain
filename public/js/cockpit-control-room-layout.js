@@ -46,9 +46,9 @@
     wrap.style.borderRadius = "20px";
     wrap.style.padding = cfg.gap_px + "px";
     wrap.style.background =
-      "radial-gradient(90% 70% at 50% 38%, var(--cockpit-glow,rgba(34,211,238,0.45)) 0%, transparent 55%)," +
+      "radial-gradient(90% 70% at 50% 38%, var(--cockpit-glow,rgba(34,211,238,0.12)) 0%, transparent 55%)," +
       "radial-gradient(120% 90% at 50% 0%, var(--holo-navy) 0%, var(--holo-void) 55%, var(--holo-deep) 100%)";
-    wrap.style.boxShadow = "inset 0 0 0 1px var(--cockpit-border,var(--holo-border-deep)), inset 0 0 42px var(--cockpit-glow,rgba(34,211,238,0.45))";
+    wrap.style.boxShadow = "inset 0 0 0 1px var(--cockpit-border,var(--holo-border-deep)), inset 0 0 42px var(--cockpit-glow,rgba(34,211,238,0.12))";
     var center = doc.getElementById(cfg.center.section_id);
     if (center) {
       center.style.position = "relative"; center.style.zIndex = "1";

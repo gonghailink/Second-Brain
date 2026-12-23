@@ -57,7 +57,7 @@ export function generateNebulaWash(seed: string, density: BackdropDensity) {
       x: (gx + 0.5) / cols + (rand() - 0.5) * 0.12,
       y: (gy + 0.5) / rows + (rand() - 0.5) * 0.12,
       radius: 0.42 + rand() * 0.24,
-      alpha: 0.1 + rand() * 0.04,
+      alpha: 0.035 + rand() * 0.015,
       rgb: [...STARDUST_HUES[i % STARDUST_HUES.length]],
       phase: rand() * Math.PI * 2,
     });
@@ -92,8 +92,8 @@ export function planCockpitBodyBackdrop(opts: {
   // hues glow on a dark base instead of summing to white.
   const deep = {
     ...deepRaw,
-    puffs: deepRaw.puffs.map((p) => ({ ...p, alpha: Math.min(0.18, p.alpha * 0.45) })),
-    aurora: deepRaw.aurora.map((a) => ({ ...a, alpha: Math.min(0.11, a.alpha * 0.5) })),
+    puffs: deepRaw.puffs.map((p) => ({ ...p, alpha: Math.min(0.07, p.alpha * 0.18) })),
+    aurora: deepRaw.aurora.map((a) => ({ ...a, alpha: Math.min(0.05, a.alpha * 0.25) })),
   };
   const nebula = generateNebulaWash(seed, density);
   const motionEnabled = (opts.motion ?? true) && !(opts.reducedMotion ?? false);
@@ -143,8 +143,8 @@ export function planCockpitBodyBackdrop(opts: {
     // 绚丽多彩: violet/magenta/cyan/emerald/gold glow wash.
     exposure: {
       deep_space: true as const, washed_white: false as const,
-      wash_alpha_cap: 0.14, puff_alpha_cap: 0.18,
-      aurora_alpha_cap: 0.11, core_alpha_cap: 0.18,
+      wash_alpha_cap: 0.06, puff_alpha_cap: 0.08,
+      aurora_alpha_cap: 0.06, core_alpha_cap: 0.09,
       // Mobile deep-space: narrow tall frame stacks the
       // same blobs over far less width and radii keyed to
       // the long edge cover the whole screen — screen
@@ -152,14 +152,14 @@ export function planCockpitBodyBackdrop(opts: {
       // every glow alpha down and key radii to short edge.
       mobile: {
         max_width_px: 640, alpha_scale: 0.55,
-        wash_alpha_cap: 0.08, puff_alpha_cap: 0.1,
-        aurora_alpha_cap: 0.06, core_alpha_cap: 0.1,
+        wash_alpha_cap: 0.04, puff_alpha_cap: 0.05,
+        aurora_alpha_cap: 0.04, core_alpha_cap: 0.06,
         radius_basis: "short_edge" as const,
         deep_space: true as const, washed_white: false as const,
       },
     },
     background: COLORFUL_BACKGROUND.replace(/0\.(38|32|28|22)/g,
-      (m) => String(Number(m) / 2)),
+      (m) => String(Number(m) / 4)),
     asset_source: "procedural" as const, external_assets: [] as string[],
     motion_enabled: motionEnabled,
     summary_zh:

@@ -52,8 +52,8 @@
       var core = cfg.cores[c];
       var cg = ctx.createRadialGradient(core.x * w, core.y * h, 0,
         core.x * w, core.y * h, core.radius * m);
-      cg.addColorStop(0, rgba(core.rgb, 0.35));
-      cg.addColorStop(0.4, rgba(core.rgb, 0.12));
+      cg.addColorStop(0, rgba(core.rgb, 0.14));
+      cg.addColorStop(0.4, rgba(core.rgb, 0.05));
       cg.addColorStop(1, rgba(core.rgb, 0));
       ctx.fillStyle = cg; ctx.fillRect(0, 0, w, h);
     }

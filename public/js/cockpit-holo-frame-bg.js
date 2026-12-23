@@ -13,7 +13,7 @@
     if (r.mode !== "single_face" || r.side_columns !== 0) return false;
     if (!r.background || r.background.holographic !== true || r.background.colorful !== true) return false;
     if (r.background.monochrome !== false || r.background.solid_fill !== false) return false;
-    if (!(r.background.visible_alpha >= 0.08 && r.background.visible_alpha <= 0.18)) return false; // deep-space cap: >0.18 screen-stacks to wash
+    if (!(r.background.visible_alpha >= 0.03 && r.background.visible_alpha <= 0.07)) return false; // deep-space cap: >0.18 screen-stacks to wash
     var ex = r.background.exposure;
     if (!ex || ex.deep_space !== true || ex.washed_white !== false) return false;
     if (!(ex.stacked_alpha_cap > 0 && ex.stacked_alpha_cap <= 0.5)) return false;
@@ -49,8 +49,8 @@
       mode: "single_face", side_columns: 0, density: "luxury",
       background: { holographic: true, nebula_layers: 6,
         palette: ["darkturquoise", "mediumpurple", "orchid", "mediumseagreen", "slateblue", "dodgerblue"],
-        colorful: true, monochrome: false, visible_alpha: 0.14, float_amplitude_px: 26,
-        exposure: { deep_space: true, washed_white: false, stacked_alpha_cap: 0.42, falloff_stop: 0.3 },
+        colorful: true, monochrome: false, visible_alpha: 0.06, float_amplitude_px: 26,
+        exposure: { deep_space: true, washed_white: false, stacked_alpha_cap: 0.3, falloff_stop: 0.3 },
         float_period_ms: 9000, depth_parallax: true,
         grid: { enabled: true, gap_px: 120, alpha: 0.025, perspective: true },
         vignette: true,

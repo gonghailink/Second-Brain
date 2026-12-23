@@ -28,7 +28,7 @@ export const THEME_SKINS: ThemeSkin[] = [
       "--cockpit-bg": "#05070f", "--cockpit-surface": "#0b1226",
       "--cockpit-accent": "#22d3ee", "--cockpit-accent-2": "#7dd3fc",
       "--cockpit-text": "#e2e8f0", "--cockpit-border": "#164e63",
-      "--cockpit-glow": "rgba(34,211,238,0.45)",
+      "--cockpit-glow": "rgba(34,211,238,0.12)",
     },
   },
   {
@@ -37,7 +37,7 @@ export const THEME_SKINS: ThemeSkin[] = [
       "--cockpit-bg": "#070503", "--cockpit-surface": "#14100a",
       "--cockpit-accent": "#fbbf24", "--cockpit-accent-2": "#f59e0b",
       "--cockpit-text": "#fef3c7", "--cockpit-border": "#92400e",
-      "--cockpit-glow": "rgba(251,191,36,0.5)",
+      "--cockpit-glow": "rgba(251,191,36,0.14)",
     },
   },
   {
@@ -46,7 +46,7 @@ export const THEME_SKINS: ThemeSkin[] = [
       "--cockpit-bg": "#0a0618", "--cockpit-surface": "#17102e",
       "--cockpit-accent": "#a78bfa", "--cockpit-accent-2": "#e879f9",
       "--cockpit-text": "#ede9fe", "--cockpit-border": "#5b21b6",
-      "--cockpit-glow": "rgba(167,139,250,0.5)",
+      "--cockpit-glow": "rgba(167,139,250,0.14)",
     },
   },
   {
@@ -55,7 +55,7 @@ export const THEME_SKINS: ThemeSkin[] = [
       "--cockpit-bg": "#02120e", "--cockpit-surface": "#06231c",
       "--cockpit-accent": "#34d399", "--cockpit-accent-2": "#22d3ee",
       "--cockpit-text": "#d1fae5", "--cockpit-border": "#065f46",
-      "--cockpit-glow": "rgba(52,211,153,0.5)",
+      "--cockpit-glow": "rgba(52,211,153,0.14)",
     },
   },
 ];

@@ -945,6 +945,34 @@ export function queryAccountRecord(
         ? `无审计缺口 · 未付订单${orderUnpaidRefs.length}笔`
         : "无审计缺口",
   };
+  // Payment-history face: counts alone never said when the
+  // account first/last paid, last ordered or last renewed —
+  // win-back and renewal operations rescanned events and
+  // drifted on day rounding. Instants derive single-source
+  // here; days since latest payment read the same query
+  // clock (whole days, floor), no clock stays honestly
+  // unknown, never paid stays honestly null.
+  const paymentRows = events.filter((e) => e.kind === "payment");
+  const orderRows = events.filter((e) => e.kind === "order");
+  const renewRows = events.filter((e) => e.kind === "renew");
+  const latestPaymentAt = paymentRows.length
+    ? paymentRows[paymentRows.length - 1].at : null;
+  const daysSinceLatestPayment = latestPaymentAt === null ||
+      nowMs === null ? null
+    : Math.floor((nowMs - Date.parse(latestPaymentAt)) / DAY);
+  const paymentHistory = {
+    first_payment_at: paymentRows.length ? paymentRows[0].at : null,
+    latest_payment_at: latestPaymentAt,
+    latest_order_at: orderRows.length
+      ? orderRows[orderRows.length - 1].at : null,
+    latest_renew_at: renewRows.length
+      ? renewRows[renewRows.length - 1].at : null,
+    days_since_latest_payment: daysSinceLatestPayment,
+    payment_history_zh: latestPaymentAt === null ? "无付款记录"
+      : daysSinceLatestPayment === null
+        ? `付款${paymentRows.length}笔 · 最近付款天数未知（未提供当前时间）`
+        : `付款${paymentRows.length}笔 · 最近付款${daysSinceLatestPayment}天前`,
+  };
   const paidTerm = {
     state: paidState,
     expires_at: expiresAt,
@@ -1014,6 +1042,7 @@ export function queryAccountRecord(
       order_count: events.filter((e) => e.kind === "order").length,
       payment_count: events.filter((e) => e.kind === "payment").length,
       ...paymentLinkage,
+      ...paymentHistory,
       renewal_count: events.filter((e) => e.kind === "renew").length,
     },
     price: null,

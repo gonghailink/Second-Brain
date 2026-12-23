@@ -12,8 +12,12 @@
 // applications lists latest state per applicant+dev (admin all,
 // member own only); review is admin-only approve/reject/suspend
 // with self-review denied, ledger actor stays the applicant so
-// call_interface readback sees the verdict. Approved still needs
-// the platform switch opened (SWITCH_OFF), price stays null.
+// call_interface readback sees the verdict. Switch gate
+// (2026-12-23): approval alone still default-off; admin set_switch
+// open/close writes developer_switch_opened/closed ledger events
+// (self-switch denied, open only from approved, suspend forces
+// off). call_interface allows only approved + switch on + scope
+// actually granted in the approved application. price stays null.
 // No entry content or event payload leaves here.
 import type { Env } from "../env";
 import type { CockpitSession } from "./cockpit-gate-core";
@@ -60,6 +64,40 @@ export function buildCockpitBackendsBatch9(env: Env): UiBackends {
         suspended: number;
         workspaces: number;
       }>();
+  }
+
+  async function latestApplication(applicantId: string, devId: string) {
+    return db
+      .prepare(
+        `SELECT event, payload, created_at FROM admin_events
+          WHERE actor_id = ? AND target_user_id = ?
+            AND event LIKE 'developer_application_%'
+          ORDER BY created_at DESC, rowid DESC LIMIT 1`,
+      )
+      .bind(applicantId, devId)
+      .first<{ event: string; payload: string; created_at: number }>();
+  }
+  async function switchOn(applicantId: string, devId: string) {
+    const latest = await db
+      .prepare(
+        `SELECT event, created_at FROM admin_events
+          WHERE actor_id = ? AND target_user_id = ?
+            AND event IN ('developer_switch_opened', 'developer_switch_closed')
+          ORDER BY created_at DESC, rowid DESC LIMIT 1`,
+      )
+      .bind(applicantId, devId)
+      .first<{ event: string; created_at: number }>();
+    return latest?.event === "developer_switch_opened";
+  }
+  function grantedScopes(payload: string | undefined): string[] {
+    try {
+      const parsed = JSON.parse(payload ?? "{}") as { scopes?: unknown };
+      return Array.isArray(parsed.scopes)
+        ? parsed.scopes.filter(
+            (x): x is string => typeof x === "string" && ALLOWED_SCOPES.has(x),
+          )
+        : [];
+    } catch { return []; }
   }
 
   return {
@@ -166,41 +204,27 @@ export function buildCockpitBackendsBatch9(env: Env): UiBackends {
             switch: "off_default",
           };
         }
-        const latest = await db
-          .prepare(
-            `SELECT event, created_at FROM admin_events
-              WHERE actor_id = ? AND target_user_id = ?
-                AND event IN ('developer_application_pending',
-                              'developer_application_approved',
-                              'developer_application_rejected',
-                              'developer_application_suspended')
-              ORDER BY created_at DESC
-              LIMIT 1`,
-          )
-          .bind(session.userId, devId)
-          .first<{ event: string; created_at: number }>();
-        const status =
-          latest?.event === "developer_application_approved"
-            ? "approved"
-            : latest?.event === "developer_application_suspended"
-              ? "suspended"
-              : latest?.event === "developer_application_rejected"
-              ? "rejected"
-              : latest
-                ? "pending"
-                : "none";
+        const latest = await latestApplication(session.userId, devId);
+        const status = latest
+          ? latest.event.replace("developer_application_", "")
+          : "none";
+        const on = status === "approved" && (await switchOn(session.userId, devId));
+        const granted = grantedScopes(latest?.payload);
+        const allowed = on && granted.includes(scope);
         return {
           dev_id: devId,
           scope,
-          allowed: false,
-          reason:
-            status === "suspended"
+          allowed,
+          reason: allowed
+            ? "OK"
+            : status === "suspended"
               ? "SUSPENDED"
               : status === "approved"
-                ? "SWITCH_OFF"
+                ? on ? "SCOPE_NOT_GRANTED" : "SWITCH_OFF"
                 : "NOT_APPROVED",
           application_status: status,
-          switch: "off_default",
+          switch: on ? "on" : "off_default",
+          granted_scopes: granted,
           interface_only: true,
           scope_note: "session_user",
         };
@@ -212,20 +236,28 @@ export function buildCockpitBackendsBatch9(env: Env): UiBackends {
             admin
               ? `SELECT id, actor_id, target_user_id, event, payload, created_at
                    FROM admin_events
-                  WHERE event LIKE 'developer_application_%'
-                  ORDER BY created_at DESC LIMIT 200`
+                  WHERE (event LIKE 'developer_application_%' OR event LIKE 'developer_switch_%')
+                  ORDER BY created_at DESC, rowid DESC LIMIT 200`
               : `SELECT id, actor_id, target_user_id, event, payload, created_at
                    FROM admin_events
-                  WHERE actor_id = ? AND event LIKE 'developer_application_%'
-                  ORDER BY created_at DESC LIMIT 200`,
+                  WHERE actor_id = ? AND (event LIKE 'developer_application_%' OR event LIKE 'developer_switch_%')
+                  ORDER BY created_at DESC, rowid DESC LIMIT 200`,
           );
         const { results } = await (admin ? stmt : stmt.bind(session.userId)).all<{
             id: string; actor_id: string; target_user_id: string;
             event: string; payload: string; created_at: number;
           }>();
         const seen = new Set<string>();
+        const switchState = new Map<string, string>();
+        for (const r of results) {
+          if (!r.event.startsWith("developer_switch_")) continue;
+          const key = `${r.actor_id}\0${r.target_user_id}`;
+          if (!switchState.has(key))
+            switchState.set(key, r.event === "developer_switch_opened" ? "on" : "off_default");
+        }
         const applications = [];
         for (const r of results) {
+          if (!r.event.startsWith("developer_application_")) continue;
           const key = `${r.actor_id}\0${r.target_user_id}`;
           if (seen.has(key)) continue;
           seen.add(key);
@@ -240,6 +272,10 @@ export function buildCockpitBackendsBatch9(env: Env): UiBackends {
             scopes: Array.isArray(payload.scopes)
               ? payload.scopes.filter((x): x is string => typeof x === "string" && ALLOWED_SCOPES.has(x))
               : [],
+            switch_state:
+              r.event === "developer_application_approved"
+                ? switchState.get(key) ?? "off_default"
+                : "off_default",
             created_at: r.created_at,
           });
           if (applications.length >= 50) break;
@@ -277,15 +313,7 @@ export function buildCockpitBackendsBatch9(env: Env): UiBackends {
         if (applicantId === session.userId) {
           return { ok: false, reason: "self_review_denied", price: null };
         }
-        const latest = await db
-          .prepare(
-            `SELECT event, created_at FROM admin_events
-              WHERE actor_id = ? AND target_user_id = ?
-                AND event LIKE 'developer_application_%'
-              ORDER BY created_at DESC LIMIT 1`,
-          )
-          .bind(applicantId, devId)
-          .first<{ event: string; created_at: number }>();
+        const latest = await latestApplication(applicantId, devId);
         const status = latest
           ? latest.event.replace("developer_application_", "")
           : "none";
@@ -327,6 +355,72 @@ export function buildCockpitBackendsBatch9(env: Env): UiBackends {
           ok: true, application_id: applicationId, dev_id: devId,
           status: nextStatus, event_id: eventId,
           switch: "off_default", interface_only: true, price: null,
+        };
+      },
+      set_switch: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        if (session.role !== "admin") {
+          return { ok: false, reason: "admin_only", price: null };
+        }
+        const applicationId = typeof args[0] === "string" ? args[0].trim().slice(0, 120) : "";
+        const action = typeof args[1] === "string" ? args[1] : "";
+        if (!applicationId || !["open", "close"].includes(action)) {
+          return { ok: false, reason: "invalid_args", price: null };
+        }
+        const origin = await db
+          .prepare(
+            `SELECT id, actor_id, target_user_id, event, payload, created_at
+               FROM admin_events WHERE id = ?`,
+          )
+          .bind(applicationId)
+          .first<{
+            id: string; actor_id: string; target_user_id: string;
+            event: string; payload: string; created_at: number;
+          }>();
+        if (!origin || !origin.event.startsWith("developer_application_")) {
+          return { ok: false, reason: "not_found", price: null };
+        }
+        const applicantId = origin.actor_id;
+        const devId = origin.target_user_id;
+        if (applicantId === session.userId) {
+          return { ok: false, reason: "self_switch_denied", price: null };
+        }
+        const latest = await latestApplication(applicantId, devId);
+        const status = latest
+          ? latest.event.replace("developer_application_", "")
+          : "none";
+        if (status !== "approved") {
+          return { ok: false, reason: "not_approved", status, price: null };
+        }
+        const on = await switchOn(applicantId, devId);
+        if (action === "open" && on) {
+          return { ok: false, reason: "already_on", price: null };
+        }
+        if (action === "close" && !on) {
+          return { ok: false, reason: "already_off", price: null };
+        }
+        const eventId = crypto.randomUUID();
+        await db
+          .prepare(
+            `INSERT INTO admin_events
+               (id, actor_id, target_user_id, workspace_id, event, payload, created_at)
+             VALUES (?, ?, ?, '', ?, ?, ?)`,
+          )
+          .bind(
+            eventId, applicantId, devId,
+            action === "open" ? "developer_switch_opened" : "developer_switch_closed",
+            JSON.stringify({
+              dev_id: devId, application_id: applicationId,
+              reviewer_id: session.userId, action,
+            }),
+            Date.now(),
+          )
+          .run();
+        return {
+          ok: true, application_id: applicationId, dev_id: devId,
+          status, event_id: eventId,
+          switch: action === "open" ? "on" : "off_default",
+          interface_only: true, price: null,
         };
       },
     },

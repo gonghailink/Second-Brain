@@ -105,7 +105,7 @@ describe("developer review frontend", () => {
   it("callApplications/callReview post review face, render approve buttons", async () => {
     const seen: any[] = [];
     const list = { ok: true, switch: "off_default", scope: "admin_panel", price: null,
-      applications: [{ application_id: "app-1", applicant_id: "usr-m", dev_id: "dev-a", status: "pending", scopes: ["public_api"], created_at: 100 }] };
+      applications: [{ application_id: "app-1", applicant_id: "usr-m", dev_id: "dev-a", status: "pending", scopes: ["public_api"], switch_state: "off_default", created_at: 100 }] };
     const r = await client.callApplications(fake(list, seen));
     expect(seen[0]).toEqual({ column: "developer-ecosystem", method: "applications", args: [] });
     const html = client.renderApplications(r);
@@ -117,5 +117,29 @@ describe("developer review frontend", () => {
     expect(seen2[0]).toEqual({ column: "developer-ecosystem", method: "review", args: ["app-1", "approve"] });
     await expect(client.callReview("app-1", "bogus", fake(ok))).rejects.toThrow("bad_developer_request");
     await expect(client.callReview("app-1", "approve", fake({ ok: false, reason: "admin_only", price: null }))).rejects.toThrow("admin_only");
+  });
+});
+
+describe("developer switch gate frontend", () => {
+  it("approved off renders 开闸, on renders 关闸, callSetSwitch posts set_switch", async () => {
+    const base = { ok: true, switch: "off_default", scope: "admin_panel", price: null,
+      applications: [{ application_id: "app-1", applicant_id: "usr-m", dev_id: "dev-a", status: "approved", scopes: ["public_api"], switch_state: "off_default", created_at: 100 }] };
+    const html = client.renderApplications(base);
+    expect(html).toContain("开关关（默认）");
+    expect(html).toContain('data-dev-switch="open"');
+    const on = JSON.parse(JSON.stringify(base)); on.applications[0].switch_state = "on";
+    const html2 = client.renderApplications(on);
+    expect(html2).toContain("开关已开");
+    expect(html2).toContain('data-dev-switch="close"');
+    const seen: any[] = [];
+    const ok = { ok: true, application_id: "app-1", dev_id: "dev-a", status: "approved", event_id: "e2", switch: "on", interface_only: true, price: null };
+    await client.callSetSwitch("app-1", "open", fake(ok, seen));
+    expect(seen[0]).toEqual({ column: "developer-ecosystem", method: "set_switch", args: ["app-1", "open"] });
+    await expect(client.callSetSwitch("app-1", "bogus", fake(ok))).rejects.toThrow("bad_developer_request");
+    await expect(client.callSetSwitch("app-1", "open", fake({ ok: false, reason: "admin_only", price: null }))).rejects.toThrow("admin_only");
+    // 接口已开通渲染 + 假开通拦截
+    const opened = { dev_id: "dev-a", scope: "public_api", allowed: true, reason: "OK", application_status: "approved", switch: "on", granted_scopes: ["public_api"], interface_only: true, scope_note: "session_user" };
+    expect(client.renderInterface(opened)).toContain("接口已开通");
+    expect(() => client.validateInterface({ ...opened, switch: "off_default" })).toThrow("bad_developer_response");
   });
 });

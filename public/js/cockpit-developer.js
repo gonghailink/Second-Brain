@@ -9,7 +9,10 @@
 // panel honestly renders pending review / interface not opened,
 // never a fake approval. Review face: applications list (admin all,
 // member own) + admin approve/reject/suspend buttons; backend
-// refuses member/self review and the refusal surfaces as-is. Malformed payloads refused whole
+// refuses member/self review and the refusal surfaces as-is.
+// Switch gate: approved rows show switch on/off with admin
+// open/close buttons (default off); interface check renders
+// opened only when backend allowed=true. Malformed payloads refused whole
 // (fail-closed). No polling, no keys.
 (function () {
   "use strict";
@@ -106,10 +109,14 @@
       typeof r.dev_id !== "string" ||
       !r.dev_id ||
       ALLOWED.indexOf(r.scope) < 0 ||
-      r.allowed !== false ||
-      ["NOT_APPROVED", "SWITCH_OFF", "SUSPENDED"].indexOf(r.reason) < 0 ||
+      typeof r.allowed !== "boolean" ||
+      ["OK", "NOT_APPROVED", "SWITCH_OFF", "SUSPENDED", "SCOPE_NOT_GRANTED"].indexOf(r.reason) < 0 ||
+      (r.allowed !== (r.reason === "OK")) ||
       ["none", "pending", "approved", "rejected", "suspended"].indexOf(r.application_status) < 0 ||
-      r.switch !== "off_default" ||
+      ["on", "off_default"].indexOf(r.switch) < 0 ||
+      (r.allowed && (r.switch !== "on" || r.application_status !== "approved")) ||
+      (r.reason === "SWITCH_OFF" && r.switch !== "off_default") ||
+      (r.reason === "SCOPE_NOT_GRANTED" && r.switch !== "on") ||
       r.interface_only !== true ||
       r.scope_note !== "session_user"
     )
@@ -147,6 +154,8 @@
       if (!a || typeof a.application_id !== "string" || !a.application_id ||
           typeof a.dev_id !== "string" || !a.dev_id ||
           STATUSES.indexOf(a.status) < 0 || !Array.isArray(a.scopes) ||
+          ["on", "off_default"].indexOf(a.switch_state) < 0 ||
+          (a.switch_state === "on" && a.status !== "approved") ||
           typeof a.created_at !== "number") bad();
       for (var k = 0; k < a.scopes.length; k++)
         if (ALLOWED.indexOf(a.scopes[k]) < 0) bad();
@@ -171,6 +180,21 @@
     if (r && r.ok === false) throw new Error(r.reason || "review_refused");
     return validateReview(r);
   }
+  function validateSwitch(r) {
+    if (!r || r.ok !== true || typeof r.application_id !== "string" ||
+        !r.application_id || typeof r.dev_id !== "string" || !r.dev_id ||
+        r.status !== "approved" ||
+        ["on", "off_default"].indexOf(r.switch) < 0 ||
+        r.interface_only !== true || r.price !== null) bad();
+    return r;
+  }
+  async function callSetSwitch(applicationId, action, fetchFn) {
+    if (typeof applicationId !== "string" || !applicationId.trim() ||
+        ["open", "close"].indexOf(action) < 0) badReq();
+    var r = await call("set_switch", [applicationId.trim(), action], fetchFn);
+    if (r && r.ok === false) throw new Error(r.reason || "switch_refused");
+    return validateSwitch(r);
+  }
   function renderApplications(r) {
     validateApplications(r);
     if (r.applications.length === 0)
@@ -182,13 +206,17 @@
         btns = '<button type="button" data-dev-review="approve" data-app="' + esc(a.application_id) + '">批准</button>' +
                '<button type="button" data-dev-review="reject" data-app="' + esc(a.application_id) + '">驳回</button>';
       else if (a.status === "approved")
-        btns = '<button type="button" data-dev-review="suspend" data-app="' + esc(a.application_id) + '">暂停</button>';
+        btns = '<button type="button" data-dev-review="suspend" data-app="' + esc(a.application_id) + '">暂停</button>' +
+          (a.switch_state === "on"
+            ? '<button type="button" data-dev-switch="close" data-app="' + esc(a.application_id) + '">关闸</button>'
+            : '<button type="button" data-dev-switch="open" data-app="' + esc(a.application_id) + '">开闸</button>');
       return '<div class="row"><span>' + esc(a.dev_id) + " · " + esc(st[a.status]) +
+        (a.status === "approved" ? (a.switch_state === "on" ? " · 开关已开" : " · 开关关（默认）") : "") +
         '</span><span><span class="digest-note">' +
         esc(a.scopes.map(function (x) { return LABELS[x] || x; }).join("、")) +
         "</span>" + btns + "</span></div>";
     }).join("") +
-      '<p class="digest-note">审核只落账本 · 开关默认关 · 批准后仍须平台开闸</p>';
+      '<p class="digest-note">审核与开闸只落账本 · 开关默认关 · 批准后管理员开闸才通</p>';
   }
   function renderApply(r) {
     validateApply(r);
@@ -225,13 +253,15 @@
     return (
       '<div class="row"><span>' +
       esc(r.dev_id) +
-      " · 接口未开通</span>" +
+      (r.allowed ? " · 接口已开通</span>" : " · 接口未开通</span>") +
       '<span><span class="digest-note">' +
       esc(LABELS[r.scope] || r.scope) +
       " · 申请状态 " +
       esc(st) +
       "</span></span></div>" +
-      '<p class="digest-note">只接接口 · 开关默认关 · 审核通过后仍须平台开闸</p>'
+      '<p class="digest-note">' +
+      (r.allowed ? "只接接口 · 开关已开 · 仅授予范围" : "只接接口 · 开关默认关 · 审核通过后仍须平台开闸") +
+      "</p>"
     );
   }
   function mount(el, msgEl, fetchFn) {
@@ -298,9 +328,11 @@
       resultEl.addEventListener("click", async function (ev) {
         var t = ev && ev.target;
         var decision = t && t.getAttribute && t.getAttribute("data-dev-review");
-        if (!decision) return;
+        var switchAction = t && t.getAttribute && t.getAttribute("data-dev-switch");
+        if (!decision && !switchAction) return;
         try {
-          await callReview(t.getAttribute("data-app"), decision, fetchFn || fetch);
+          if (switchAction) await callSetSwitch(t.getAttribute("data-app"), switchAction, fetchFn || fetch);
+          else await callReview(t.getAttribute("data-app"), decision, fetchFn || fetch);
           resultEl.innerHTML = renderApplications(await callApplications(fetchFn || fetch));
           if (msgEl) msgEl.textContent = "";
         } catch (e) {
@@ -316,6 +348,8 @@
     callInterface: callInterface,
     callApplications: callApplications,
     callReview: callReview,
+    callSetSwitch: callSetSwitch,
+    validateSwitch: validateSwitch,
     renderApplications: renderApplications,
     validateApplications: validateApplications,
     validateReview: validateReview,

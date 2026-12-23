@@ -194,3 +194,79 @@ describe("developer review write face (恒pending接通)", () => {
     expect(m.applications).toHaveLength(0);
   });
 });
+
+describe("developer switch gate (批准后开闸面)", () => {
+  const admin = { userId: "usr-admin", role: "admin" as const, exp: 1_900_000_000 };
+  function statefulEnv() {
+    const rows: any[] = [
+      { id: "app-1", actor_id: "usr-m", target_user_id: "dev-1", event: "developer_application_pending", payload: JSON.stringify({ dev_id: "dev-1", scopes: ["public_api"], ladder: 0 }), created_at: 100 },
+    ];
+    let tick = 200;
+    const DB = {
+      prepare(sql: string) {
+        let binds: unknown[] = [];
+        return {
+          bind(...b: unknown[]) { binds = b; return this; },
+          async first() {
+            if (sql.includes("WHERE id = ?")) return rows.find((r) => r.id === binds[0]) ?? null;
+            if (sql.includes("admin_events")) {
+              const mine = rows.filter((r) => r.actor_id === binds[0] && r.target_user_id === binds[1] &&
+                (sql.includes("developer_switch") ? r.event.startsWith("developer_switch_") : r.event.startsWith("developer_application_")));
+              return mine.sort((a, b) => b.created_at - a.created_at)[0] ?? null;
+            }
+            return null;
+          },
+          async all() {
+            const mine = sql.includes("actor_id = ?") ? rows.filter((r) => r.actor_id === binds[0]) : rows;
+            return { results: [...mine].sort((a, b) => b.created_at - a.created_at) };
+          },
+          async run() {
+            rows.push({ id: binds[0], actor_id: binds[1], target_user_id: binds[2], event: binds[3], payload: binds[4], created_at: tick++ });
+            return { success: true };
+          },
+        };
+      },
+    };
+    return { env: { DB } as never, rows };
+  }
+
+  it("approved+admin open -> call allowed granted scope only; close -> SWITCH_OFF again", async () => {
+    const { env, rows } = statefulEnv();
+    const b = buildCockpitBackendsBatch9(env);
+    const dev = b["developer-ecosystem"]!;
+    // 未批准开闸拒绝
+    expect(await dev.set_switch("app-1", "open", { session: admin })).toMatchObject({ ok: false, reason: "not_approved" });
+    await dev.review("app-1", "approve", { session: admin });
+    // 批准后默认关
+    expect(await dev.call_interface("dev-1", "public_api", { session: member })).toMatchObject({ allowed: false, reason: "SWITCH_OFF", switch: "off_default" });
+    // 成员开闸拒绝、自开拒绝
+    expect(await dev.set_switch("app-1", "open", { session: member })).toMatchObject({ ok: false, reason: "admin_only" });
+    const selfAdmin = { userId: "usr-m", role: "admin" as const, exp: 1_900_000_000 };
+    expect(await dev.set_switch("app-1", "open", { session: selfAdmin })).toMatchObject({ ok: false, reason: "self_switch_denied" });
+    const opened = (await dev.set_switch("app-1", "open", { session: admin })) as any;
+    expect(opened).toMatchObject({ ok: true, switch: "on", dev_id: "dev-1", price: null });
+    expect(rows.at(-1).event).toBe("developer_switch_opened");
+    expect(await dev.call_interface("dev-1", "public_api", { session: member })).toMatchObject({ allowed: true, reason: "OK", switch: "on", application_status: "approved" });
+    // 未授予 scope 仍拒
+    expect(await dev.call_interface("dev-1", "mcp_interface", { session: member })).toMatchObject({ allowed: false, reason: "SCOPE_NOT_GRANTED" });
+    // 重复开拒绝
+    expect(await dev.set_switch("app-1", "open", { session: admin })).toMatchObject({ ok: false, reason: "already_on" });
+    const list = (await dev.applications({ session: admin })) as any;
+    expect(list.applications[0]).toMatchObject({ status: "approved", switch_state: "on" });
+    // 关闸后恢复拒绝，重复关拒绝
+    expect(await dev.set_switch("app-1", "close", { session: admin })).toMatchObject({ ok: true, switch: "off_default" });
+    expect(await dev.call_interface("dev-1", "public_api", { session: member })).toMatchObject({ allowed: false, reason: "SWITCH_OFF" });
+    expect(await dev.set_switch("app-1", "close", { session: admin })).toMatchObject({ ok: false, reason: "already_off" });
+  });
+
+  it("suspend forces off even if switch was opened", async () => {
+    const { env } = statefulEnv();
+    const b = buildCockpitBackendsBatch9(env);
+    const dev = b["developer-ecosystem"]!;
+    await dev.review("app-1", "approve", { session: admin });
+    await dev.set_switch("app-1", "open", { session: admin });
+    await dev.review("app-1", "suspend", { session: admin });
+    expect(await dev.call_interface("dev-1", "public_api", { session: member })).toMatchObject({ allowed: false, reason: "SUSPENDED", switch: "off_default" });
+    expect(await dev.set_switch("app-1", "open", { session: admin })).toMatchObject({ ok: false, reason: "not_approved" });
+  });
+});

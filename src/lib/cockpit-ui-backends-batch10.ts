@@ -42,6 +42,7 @@ import { planTrialConversion, TIER_FEATURES } from "./membership-trial-conversio
 import { getBillingCountry, resolveBillingCountry, setBillingCountry } from "./membership-billing-country-core";
 import { planAccountRecordFace } from "./membership-account-record-face-core";
 import { planDataCenterFace } from "./membership-data-center-face-core";
+import { planAdminAuditFace } from "./membership-admin-audit-face-core";
 import { planCreationCenterFace } from "./membership-creation-center-face-core";
 import { planMemberCenterFace } from "./membership-member-center-face-core";
 import { decideGraceAction } from "./membership-grace-readonly-core";
@@ -2893,6 +2894,14 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
           price: null,
           audit: "admin_events",
         };
+      },
+
+      // Admin audit face: switch / price / numeric changes in
+      // one timeline from admin_events + the two config audit
+      // chains; admin only. price=null.
+      admin_audit: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        return planAdminAuditFace(db, session, clamp(args[0], 50, 200));
       },
 
       audit_log: async (...args: unknown[]) => {

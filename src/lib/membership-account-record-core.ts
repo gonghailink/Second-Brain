@@ -33,8 +33,23 @@ const KINDS: AccountRecordEventKind[] = [
 const TIERS = Object.keys(PACKAGE_FOUR_TIER_QUOTAS) as PackageFourTierName[];
 const isTier = (v: unknown): v is PackageFourTierName =>
   typeof v === "string" && (TIERS as string[]).includes(v);
-const isIso = (v: unknown): v is string =>
-  typeof v === "string" && !Number.isNaN(Date.parse(v));
+// Strict clock, one gate for event time, expiry and the
+// paid-term query clock: a loose/impossible instant
+// (Feb 31 rolling into March, date-only, no timezone,
+// "Dec 23 2026") would silently shift ordering and expiry
+// judgement, so only a real ISO instant is a time here.
+const strictIsoMs = (v: unknown): number | null => {
+  if (typeof v !== "string") return null;
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(\.\d{1,3})?(Z|[+-]\d{2}:\d{2})$/.exec(v);
+  if (!m) return null;
+  const [y, mo, da, h, mi, se] = m.slice(1, 7).map(Number);
+  const days = new Date(Date.UTC(y, mo, 0)).getUTCDate();
+  if (mo < 1 || mo > 12 || da < 1 || da > days || h > 23 || mi > 59 || se > 59)
+    return null;
+  const t = Date.parse(v);
+  return Number.isNaN(t) ? null : t;
+};
+const isIso = (v: unknown): v is string => strictIsoMs(v) !== null;
 // Kind shape: each kind carries the fields that make it
 // auditable — orders/payments name their order, tier moves
 // name the tier landed on, data packs name the pack, a
@@ -272,21 +287,6 @@ export function verifyAccountLedger(
   }
   return { ok: true as const, event_count: mine.length, last_seq: mine.length };
 }
-
-// Strict clock for the paid-term face: a loose/impossible now
-// (Feb 31 rolling into March) would misjudge expiry, so the
-// query clock must be a real ISO instant, fail-closed.
-const strictIsoMs = (v: unknown): number | null => {
-  if (typeof v !== "string") return null;
-  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(\.\d{1,3})?(Z|[+-]\d{2}:\d{2})$/.exec(v);
-  if (!m) return null;
-  const [y, mo, da, h, mi, se] = m.slice(1, 7).map(Number);
-  const days = new Date(Date.UTC(y, mo, 0)).getUTCDate();
-  if (mo < 1 || mo > 12 || da < 1 || da > days || h > 23 || mi > 59 || se > 59)
-    return null;
-  const t = Date.parse(v);
-  return Number.isNaN(t) ? null : t;
-};
 
 export function queryAccountRecord(
   ledger: AccountRecordEvent[],

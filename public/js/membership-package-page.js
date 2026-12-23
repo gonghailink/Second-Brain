@@ -56,8 +56,8 @@
   // discount on the envelope or a card, cta/checklist/band/
   // annual extras must fail closed, never ride beside
   // price=null. Numeric values stay unpinned (改数值不发版).
-  var TOP_KEYS = "ok,state,state_zh,config_invalid_reason,config_invalid_reason_zh,summary_zh,current_tier,current_tier_zh,recommended_tier,recommended_tier_zh,recommended_tiers_above,recommended_tiers_above_zh,next_tier,next_tier_zh,tiers_above_current,tiers_above_current_zh,tiers_below_current,tiers_below_current_zh,cards,annual,billing_terms,billing_terms_zh,addons_heading_zh,addon_count,addons_summary_zh,addons,config_version,config_version_zh,config_valid,price,purchasable,sellable";
-  var CARD_KEYS = "tier,label_zh,audience_zh,audience_line_zh,capacity_label,storage_quota_bytes,iot_device_quota,group_quota,data_source_quota,data_mode,data_line_zh,quota_line_zh,candidate_anchor_band_usd_monthly,anchor_line_zh,anchor_is_final_price,configured_monthly_cents,configured_monthly_price_zh,checklist,checklist_line_zh,recommended,is_current,relation_zh,vs_current_line_zh,cta,order_sku,price,purchasable";
+  var TOP_KEYS = "ok,state,state_zh,config_invalid_reason,config_invalid_reason_zh,summary_zh,current_tier,current_tier_zh,recommended_tier,recommended_tier_zh,recommended_tiers_above,recommended_tiers_above_zh,next_tier,next_tier_zh,tiers_above_current,tiers_above_current_zh,tiers_below_current,tiers_below_current_zh,cards,annual,billing_terms,billing_terms_zh,addons_heading_zh,addon_count,addons_summary_zh,addons,pricing_config_version,pricing_valid,config_version,config_version_zh,config_valid,price,purchasable,sellable";
+  var CARD_KEYS = "tier,label_zh,audience_zh,audience_line_zh,capacity_label,storage_quota_bytes,iot_device_quota,group_quota,data_source_quota,data_mode,data_line_zh,quota_line_zh,candidate_anchor_band_usd_monthly,anchor_line_zh,anchor_is_final_price,configured_monthly_cents,configured_monthly_price_zh,checklist,checklist_line_zh,recommended,is_current,relation_zh,vs_current_line_zh,monthly_price_cents,term_prices,price_line_zh,cta,order_sku,price,purchasable";
   function validatePackagePage(r) {
     if (!r || Object.keys(r).join(",") !== TOP_KEYS ||
         r.ok !== true || r.price !== null || r.purchasable !== false || r.sellable !== 0) bad();
@@ -103,6 +103,11 @@
     // carries none.
     if (r.config_version_zh !== (r.config_valid
       ? "数值配置版本" + r.config_version : null)) bad();
+    // Pricing version mirrors backend: valid pricing carries a
+    // safe-integer version, corrupt carries null (no fake price).
+    if (typeof r.pricing_valid !== "boolean" ||
+        (r.pricing_valid ? !isQuota(r.pricing_config_version)
+                         : r.pricing_config_version !== null)) bad();
     if (r.config_valid === false && r.state !== "config_invalid") bad();
     if (r.config_valid === true && r.state !== "price_pending") bad();
     // State line mirrors the backend single source exact
@@ -269,12 +274,36 @@
       // Free price is fixed zero, never pending: non-current
       // free card CTA is 免费档, paid cards 价格待定 — a
       // swapped label fails closed.
+      // Prices come from the backend quote single source;
+      // frontend never computes: term_prices exact shape,
+      // monthly mirrors the monthly term, price_line_zh pins
+      // exact against the quoted cents (unset = 价格待定,
+      // corrupt pricing = all null, no fake price).
+      if (r.pricing_valid === false || r.config_valid === false) {
+        if (c.monthly_price_cents !== null || c.term_prices !== null ||
+            c.price_line_zh !== null) bad();
+      } else {
+        var QTERMS = [["monthly","月付"],["quarterly","三个月付"],["semiannual","半年付"],["annual","年付"]];
+        if (!Array.isArray(c.term_prices) || c.term_prices.length !== 4) bad();
+        c.term_prices.forEach(function (x, j) {
+          if (!x || Object.keys(x).join(",") !== "term,label_zh,price_cents,pending_zh" ||
+              x.term !== QTERMS[j][0] || x.label_zh !== QTERMS[j][1] ||
+              !(x.price_cents === null || isQuota(x.price_cents)) ||
+              typeof x.pending_zh !== "string") bad();
+        });
+        if (c.monthly_price_cents !== c.term_prices[0].price_cents) bad();
+        if (e.tier === "free" && c.monthly_price_cents !== 0) bad();
+        var line = e.tier === "free" ? "免费 · 未开售"
+          : c.term_prices.map(function (x) {
+              return x.price_cents === null ? x.label_zh + "价格待定"
+                : (x.term === "monthly" ? "月价" : x.label_zh) + x.price_cents + "美分";
+            }).join(" · ") + " · 未开售";
+        if (c.price_line_zh !== line) bad();
+      }
       if (!c.cta || c.cta.disabled !== true ||
           c.cta.label_zh !== (c.is_current === true ? "当前套餐"
             : e.tier === "free" ? "免费档"
-            : (r.config_valid === true &&
-               c.configured_monthly_cents !== null)
-              ? "尚未开售" : "价格待定")) bad();
+            : ((r.config_valid === true && c.configured_monthly_cents !== null) || c.monthly_price_cents !== null) ? "尚未开售" : "价格待定")) bad();
       // 推荐 only below medium: advanced users must not be
       // recommended a downgrade, medium users no double badge.
       if (c.recommended !== (r.config_valid === true && e.tier === "medium" &&
@@ -390,6 +419,7 @@
         '</div>' + (c.configured_monthly_price_zh
           ? '<div class="configured-monthly-price">' +
             esc(c.configured_monthly_price_zh) + "</div>" : "") +
+        '</div>' + (c.price_line_zh ? '<div class="price-line">' + esc(c.price_line_zh) + "</div>" : "") +
         '<div class="checklist-line">' + esc(c.checklist_line_zh) + "</div><ul>" + items + '</ul><button disabled aria-label="' +
         esc(c.label_zh + " " + c.cta.label_zh) + '"' +
         (c.order_sku ? ' data-order-sku="' + esc(c.order_sku) + '"' : "") +

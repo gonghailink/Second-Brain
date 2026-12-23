@@ -19,6 +19,7 @@ import { planMatrixGroupChat } from "./matrix-group-chat-core";
 import { planTierPricingTable } from "./tier-pricing-table-core";
 import { planTierConfigFace } from "./membership-tier-config-face-core";
 import { resolveTierConfig } from "./membership-tier-config-store";
+import { resolveFlexiblePricing } from "./membership-flexible-pricing-store";
 import type { TierConfig } from "./membership-tier-config-core";
 import { planTencentTierFusion, TENCENT_TIER_SWITCHES } from "./tencent-tier-fusion-core";
 import { planSellFunctionDataSecret } from "./sell-function-data-secret-core";
@@ -1431,7 +1432,10 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         // 不发版); corrupt row = config_valid false, no values.
         const { config } = await resolveTierConfig(env.DB);
         const cfg = config as TierConfig;
-        if (session.role === "admin") return planPackagePage({ admin: true, config: cfg });
+        // Prices from the admin flexible-pricing backend via
+        // the quote single source; corrupt row = no fake price.
+        const { config: pricing } = await resolveFlexiblePricing(env.DB);
+        if (session.role === "admin") return planPackagePage({ admin: true, config: cfg, pricing });
         const v = await membershipCanUseMany(env, session, [
           "iot_connect",
           "data_interface",
@@ -1443,6 +1447,7 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
           // Entry also has iot_connect; 1G expansion marks medium.
           storage_expanded: v["storage_expanded"]?.allowed === true,
           config: cfg,
+          pricing,
         });
       },
 

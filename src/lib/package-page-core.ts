@@ -7,6 +7,13 @@
 // 掌舵人 opens payment.
 import { planTierPricingTable } from "./tier-pricing-table-core";
 import {
+  defaultFlexiblePricing,
+  quoteFlexiblePrice,
+  validateFlexiblePricingConfig,
+  type FlexiblePricingConfig,
+  type FlexTerm,
+} from "./flexible-pricing-core";
+import {
   defaultTierConfig,
   planPackageFourTierWithConfig,
   tierConfigInvalidReasonZh,
@@ -50,6 +57,12 @@ export interface PackagePageInput {
   storage_expanded?: boolean;
   /** Undefined = defaults; null = corrupt stored config (fail closed). */
   config?: TierConfig | null;
+  /** Flexible pricing: undefined = defaults (price=null pending);
+   *  null = corrupt stored pricing (fail closed, no fake price). */
+  pricing?: FlexiblePricingConfig | null;
+  /** Region tier for the quote; default developed (coefficient
+   *  itself is admin-set in pricing, never hardcoded here). */
+  region_tier?: string;
 }
 
 const INPUT_KEYS = new Set([
@@ -58,6 +71,8 @@ const INPUT_KEYS = new Set([
   "data_interface",
   "storage_expanded",
   "config",
+  "pricing",
+  "region_tier",
 ]);
 
 export function planPackagePage(input: PackagePageInput = {}) {
@@ -93,8 +108,29 @@ export function planPackagePage(input: PackagePageInput = {}) {
   const verdict = validateTierConfig(config);
   const plan = planPackageFourTierWithConfig(config);
   const current_index = plan.tiers.findIndex((t: any) => t.tier === current_tier);
+  // Flexible-pricing quote single source: cards carried
+  // price:null hardcoded, so an admin-set monthly price in
+  // the pricing backend never reached the page. Quote every
+  // tier x term through quoteFlexiblePrice (same source as
+  // order/renewal); unset legs stay honestly 价格待定, corrupt
+  // pricing exposes no price at all. Setting a price never
+  // opens payment: purchasable stays false, sellable 0.
+  const pricing = input.pricing === undefined ? defaultFlexiblePricing() : input.pricing;
+  const pricing_valid = pricing !== null && validateFlexiblePricingConfig(pricing).ok;
+  const region_tier = typeof input.region_tier === "string" && input.region_tier
+    ? input.region_tier : "developed";
+  const TERM_LABEL: Array<[FlexTerm, string]> = [
+    ["monthly", "月付"], ["quarterly", "三个月付"],
+    ["semiannual", "半年付"], ["annual", "年付"],
+  ];
+  const quoteFor = (tier: string) => !pricing_valid || !plan.config_valid ? null : TERM_LABEL.map(([term, label_zh]) => {
+    const q = quoteFlexiblePrice(pricing as FlexiblePricingConfig,
+      { tier: tier as never, term, region_tier, data_packs: [] });
+    return { term, label_zh, price_cents: q.price_cents, pending_zh: q.pending_zh };
+  });
   const cards = plan.tiers.map((t: any, i: number) => {
     const is_current = t.tier === current_tier;
+    const quotes = quoteFor(t.tier);
     const capacity_label = capacityLabel(t.storage_quota_bytes);
     // Data line single source: the frontend rebuilt it and
     // the advanced finite-quota branch dropped 选择性单独
@@ -232,6 +268,21 @@ export function planPackagePage(input: PackagePageInput = {}) {
           (gained.length ? ` · 新增功能：${gained.join("、")}` : "")
         );
       })(),
+      // Monthly + term prices from the quote single source;
+      // frontend renders price_line_zh, never computes. Free
+      // honest 0, unset honest null + 价格待定, corrupt pricing
+      // null line (no fake price). Invalid tier config still
+      // Invalid tier config exposes none, same as quotas.
+      monthly_price_cents: quotes ? quotes[0].price_cents : null,
+      term_prices: quotes,
+      price_line_zh: (() => {
+        const q = quotes;
+        if (!q) return null;
+        if (t.tier === "free") return "免费 · 未开售";
+        return q.map((x) => x.price_cents === null
+          ? `${x.label_zh}价格待定`
+          : `${x.term === "monthly" ? "月价" : x.label_zh}${x.price_cents}美分`).join(" · ") + " · 未开售";
+      })(),
       cta: {
         // Free tier monthly price is fixed zero, never pending:
         // a non-current free card must not carry the paid
@@ -240,7 +291,7 @@ export function planPackagePage(input: PackagePageInput = {}) {
           ? "当前套餐"
           : t.tier === "free"
             ? "免费档"
-            : plan.config_valid && t.price_cents != null
+            : (plan.config_valid && t.price_cents != null) || quotes?.[0].price_cents != null
               ? "尚未开售"
               : "价格待定",
         disabled: true as const,
@@ -413,6 +464,8 @@ export function planPackagePage(input: PackagePageInput = {}) {
           cta: { label_zh: "价格待定", disabled: true as const },
         }))
       : [],
+    pricing_config_version: pricing_valid ? (pricing as FlexiblePricingConfig).version : null,
+    pricing_valid,
     config_version: plan.config_version,
     // Version was machine-only and never rendered: card
     // values follow the admin config (改数值不发版), so the

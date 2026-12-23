@@ -362,12 +362,17 @@ export function quoteFlexiblePrice(
   if (!Number.isSafeInteger(packCents) || !Number.isSafeInteger(tierCents + packCents)) {
     return { price_cents: null, purchasable: false, reason: "price_overflow", config_version: config.version, breakdown: null };
   }
-  const quoted = Math.round((tierCents + packCents) * monthsPaid * coeff);
+  // Exact half-cent rounding: both multipliers are hundredth
+  // precision, so quote = sum * months*100 * coeff*100 / 10000 in
+  // integers. Binary float shaved exact .5 cases (625*5.56*1.18
+  // = 4100.5 computed as 4100.499999999999, quoted 4100).
+  const quotedBig = (BigInt(tierCents + packCents) * BigInt(Math.round(monthsPaid * 100)) * BigInt(Math.round(coeff * 100)) + 5000n) / 10000n;
   // Safe-integer prices can still overflow when summed/scaled;
   // an unsafe total silently loses cents, so fail closed.
-  if (!Number.isSafeInteger(quoted)) {
+  if (quotedBig > BigInt(Number.MAX_SAFE_INTEGER)) {
     return { price_cents: null, purchasable: false, reason: "price_overflow", config_version: config.version, breakdown: null };
   }
+  const quoted = Number(quotedBig);
   // A paid quote must never round down to free: 1 cent in a 0.2
   // region is below the minimum chargeable cent, fail closed
   // instead of quoting 0. Free tier with no packs quotes honest 0.
@@ -410,6 +415,13 @@ export function resolveRenewalPrice(input: {
   // both-zero stays honest free.
   if (input.locked_cents === 0 && input.current_cents > 0) return null;
   if (input.cycles_since_lock <= 2) return Math.min(input.locked_cents, input.current_cents);
-  const cap = Math.round(input.locked_cents * Math.pow(1.1, input.cycles_since_lock - 2));
-  return Math.min(input.current_cents, cap);
+  // Exact +10% cap: locked * 11^n / 10^n in integers, half up;
+  // float pow drifts on exact .5 cents. Beyond 400 cycles the cap
+  // exceeds every safe-integer current price, so current wins
+  // without computing an unbounded power.
+  const n = input.cycles_since_lock - 2;
+  if (n >= 400) return input.current_cents;
+  const den = 10n ** BigInt(n);
+  const cap = (BigInt(input.locked_cents) * 11n ** BigInt(n) + den / 2n) / den;
+  return cap >= BigInt(input.current_cents) ? input.current_cents : Number(cap);
 }

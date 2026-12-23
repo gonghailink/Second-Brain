@@ -422,3 +422,29 @@ describe("flexible pricing numeric bounds: zero lock + pre-scale overflow", () =
     expect(q.reason).toBe("price_overflow");
   });
 });
+
+describe("flexible pricing numeric boundary: exact half-cent rounding", () => {
+  const NOW = "2026-12-23T16:30:00+08:00";
+  const AT = "2026-12-23T16:20:00+08:00";
+  const set = (config: ReturnType<typeof defaultFlexiblePricing>, field: string, price_cents: number | null) =>
+    adminSetPrice(config, { actor_is_admin: true, actor: "owner", field, price_cents, at: AT, reason: "定价", now: NOW });
+  it("quote rounds exact .5 cents up, float error never shaves a cent", () => {
+    // 625 * 5.56 * 1.18 = 4100.5 exactly, but binary float gives
+    // 4100.499999999999 and Math.round shaved it to 4100.
+    let r = set(defaultFlexiblePricing(), "tier:medium", 625);
+    expect(r.ok).toBe(true); if (!r.ok) return;
+    r = set(r.config, "term:semiannual_months_paid", 5.56);
+    expect(r.ok).toBe(true); if (!r.ok) return;
+    r = set(r.config, "region:developed", 1.18);
+    expect(r.ok).toBe(true); if (!r.ok) return;
+    const q = quoteFlexiblePrice(r.config, { tier: "medium", term: "semiannual", region_tier: "developed", data_packs: [], now: NOW });
+    expect(q.price_cents).toBe(4101);
+    expect(q.purchasable).toBe(false);
+  });
+  it("renewal +10% cap rounds exact .5 cents up and huge cycles stay bounded", () => {
+    // 5 * 1.1 = 5.5 exactly; float 5.500000000000001/5.4999.. must not drift.
+    expect(resolveRenewalPrice({ locked_cents: 5, current_cents: 100, cycles_since_lock: 3 })).toBe(6);
+    expect(resolveRenewalPrice({ locked_cents: 15, current_cents: 100, cycles_since_lock: 3 })).toBe(17);
+    expect(resolveRenewalPrice({ locked_cents: 1, current_cents: 100, cycles_since_lock: 1000000 })).toBe(100);
+  });
+});

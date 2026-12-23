@@ -91,10 +91,23 @@ export function meterCapacityPool(input: {
     { leg: "ops_today", fits: Math.max(POOL_FREE_OPS_PER_DAY - ops, 0) },
   ];
   const admissionCapacityNow = Math.min(...capacityLegs.map((l) => l.fits));
+  // Boolean admits_after_ops_reset never said HOW MANY fit
+  // tomorrow: ops leg refills to full budget at reset, slots/
+  // space legs unchanged (no release assumed).
+  const capacityLegsAfterOpsReset = [
+    capacityLegs[0], capacityLegs[1],
+    { leg: "ops_today", fits: POOL_FREE_OPS_PER_DAY },
+  ];
+  const admissionCapacityAfterOpsReset =
+    Math.min(...capacityLegsAfterOpsReset.map((l) => l.fits));
   const admissionQueueSummary = {
     admission_capacity_now: admissionCapacityNow,
     admission_capacity_limiting_legs:
       capacityLegs.filter((l) => l.fits === admissionCapacityNow).map((l) => l.leg),
+    admission_capacity_after_ops_reset: admissionCapacityAfterOpsReset,
+    admission_capacity_after_ops_reset_limiting_legs:
+      capacityLegsAfterOpsReset
+        .filter((l) => l.fits === admissionCapacityAfterOpsReset).map((l) => l.leg),
     queued: admissionBlockers.length > 0,
     blocker_count: admissionBlockers.length,
     actions: queueActions,

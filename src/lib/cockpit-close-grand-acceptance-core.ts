@@ -400,6 +400,13 @@ export function evaluateCockpitCloseGrandAcceptance(
         poolAllBlocked.admission_queue_summary.admission_capacity_now === 0 &&
         JSON.stringify(poolAllBlocked.admission_queue_summary.admission_capacity_limiting_legs) ===
           '["repo_slots","space","ops_today"]' &&
+        poolExact.admission_queue_summary.admission_capacity_after_ops_reset === 1 &&
+        JSON.stringify(poolExact.admission_queue_summary.admission_capacity_after_ops_reset_limiting_legs) ===
+          '["space"]' &&
+        poolOpsExhausted.admission_queue_summary.admission_capacity_after_ops_reset === 23 &&
+        JSON.stringify(poolOpsExhausted.admission_queue_summary.admission_capacity_after_ops_reset_limiting_legs) ===
+          '["space"]' &&
+        poolAllBlocked.admission_queue_summary.admission_capacity_after_ops_reset === 0 &&
         poolAllBlocked.price === null,
     },
     {

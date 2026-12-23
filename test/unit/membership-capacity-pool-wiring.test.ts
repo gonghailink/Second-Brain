@@ -372,6 +372,8 @@ describe("capacity pool admission queue summary", () => {
     const ok: any = meterCapacityPool({ repos: [], opsUsedToday: 0 });
     expect(ok.admission_queue_summary).toEqual({
       admission_capacity_now: 23, admission_capacity_limiting_legs: ["space"],
+      admission_capacity_after_ops_reset: 23,
+      admission_capacity_after_ops_reset_limiting_legs: ["space"],
       queued: false, blocker_count: 0, actions: [],
       all_blockers_must_clear: false, upgrade_alone_admits: false,
       retry_next_day_alone_admits: false,
@@ -768,6 +770,33 @@ describe("capacity rest tiers named frontend pin (price=null, not deployed)", ()
       { ...empty, non_dominant_tiers: ["free"] },
       { ...empty, non_dominant_share_of_used: 0 },
       { ...empty, dominant_margin_vs_rest_share_of_used: 0 },
+    ]) expect(() => client.validateCapacityPool(bad)).toThrow();
+  });
+});
+
+describe("capacity queue creatable after ops reset (price=null, not deployed)", () => {
+  it("quantifies creatable count tomorrow, not just boolean admits", () => {
+    const queued: any = meterCapacityPool({ repos: [], opsUsedToday: 1000 });
+    expect(queued.admission_queue_summary.admission_capacity_now).toBe(0);
+    expect(queued.admission_queue_summary.admission_capacity_after_ops_reset).toBe(23);
+    expect(queued.admission_queue_summary.admission_capacity_after_ops_reset_limiting_legs).toEqual(["space"]);
+    expect(client.renderCapacityPool(queued)).toContain("明日重置后可建免费仓 23 个 · 受限于剩余空间");
+    const slots: any = meterCapacityPool({
+      repos: Array.from({ length: 999 }, () => ({ tier: "free", usedBytes: 0 })),
+      opsUsedToday: 1000,
+    });
+    expect(slots.admission_queue_summary.admission_capacity_after_ops_reset).toBe(1);
+    expect(slots.admission_queue_summary.admission_capacity_after_ops_reset_limiting_legs).toEqual(["repo_slots"]);
+    const full: any = meterCapacityPool({
+      repos: Array.from({ length: 1000 }, () => ({ tier: "free", usedBytes: 0 })),
+      opsUsedToday: 1000,
+    });
+    expect(full.admission_queue_summary.admission_capacity_after_ops_reset).toBe(0);
+    expect(full.admission_queue_summary.admission_capacity_after_ops_reset_limiting_legs).toEqual(["repo_slots"]);
+    for (const bad of [
+      { ...queued, admission_queue_summary: { ...queued.admission_queue_summary, admission_capacity_after_ops_reset: 24 } },
+      { ...queued, admission_queue_summary: { ...queued.admission_queue_summary, admission_capacity_after_ops_reset_limiting_legs: ["ops_today"] } },
+      { ...full, admission_queue_summary: { ...full.admission_queue_summary, admission_capacity_after_ops_reset: 1 } },
     ]) expect(() => client.validateCapacityPool(bad)).toThrow();
   });
 });

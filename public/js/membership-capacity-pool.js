@@ -118,6 +118,11 @@
     var wantCapLegs=capLegs.filter(function(l){return l[1]===wantCap;}).map(function(l){return l[0];});
     if(!qs||qs.admission_capacity_now!==wantCap||
        JSON.stringify(qs.admission_capacity_limiting_legs)!==JSON.stringify(wantCapLegs))bad();
+    var capLegsReset=[capLegs[0],capLegs[1],["ops_today",1000]];
+    var wantCapReset=Math.min(capLegsReset[0][1],capLegsReset[1][1],capLegsReset[2][1]);
+    var wantCapResetLegs=capLegsReset.filter(function(l){return l[1]===wantCapReset;}).map(function(l){return l[0];});
+    if(qs.admission_capacity_after_ops_reset!==wantCapReset||
+       JSON.stringify(qs.admission_capacity_after_ops_reset_limiting_legs)!==JSON.stringify(wantCapResetLegs))bad();
     var wantActions=[];wantGuidance.forEach(function(g){if(wantActions.indexOf(g.action)<0)wantActions.push(g.action);});
     if(!qs||qs.queued!==(wantBlockers.length>0)||qs.blocker_count!==wantBlockers.length||
        JSON.stringify(qs.actions)!==JSON.stringify(wantActions)||
@@ -186,6 +191,7 @@
       ["最大单仓",mb(r.largest_repo_bytes)+" / 单仓上限 "+mb(r.pool_repo_cap_bytes)+(r.repos_at_cap>0?" · 已达单仓上限 "+r.repos_at_cap+" 个":"")],
       ["新免费仓准入",r.admission_new_free_repo?"可建":"排队"],
       ["现在可建","现在可建免费仓 "+r.admission_queue_summary.admission_capacity_now+" 个 · 受限于"+r.admission_queue_summary.admission_capacity_limiting_legs.map(function(l){return {repo_slots:"仓位",space:"剩余空间",ops_today:"今日操作"}[l];}).join("、")],
+      ["明日可建","明日重置后可建免费仓 "+r.admission_queue_summary.admission_capacity_after_ops_reset+" 个 · 受限于"+r.admission_queue_summary.admission_capacity_after_ops_reset_limiting_legs.map(function(l){return {repo_slots:"仓位",space:"剩余空间",ops_today:"今日操作"}[l];}).join("、")],
       ["排队原因",r.admission_blockers.length===0?"无":r.admission_blockers.map(function(b){return {repo_count_full:"仓数量已满",headroom_below_free_quota:"剩余空间不足免费额度",ops_exhausted:"今日操作已耗尽"}[b];}).join(" · ")],
       ["排队下一步",r.admission_queue_summary.actions.length===0?"无":r.admission_queue_summary.actions.map(function(a){return {upgrade_or_wait:"升级会员或等空间释放后重试",retry_next_day:"明日操作重置后重试"}[a];}).join(" · ")],
       ["排队判定",!r.admission_queue_summary.queued?"无需排队":r.admission_queue_summary.all_blockers_must_clear?"多个原因须全部解除 · 单做一项仍排队":r.admission_queue_summary.retry_next_day_alone_admits?"明日重置即可重试":"升级或等释放即可"],

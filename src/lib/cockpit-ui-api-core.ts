@@ -18,6 +18,12 @@ export const COCKPIT_CALL_MAX_BODY_BYTES = 65_536;
 export const COCKPIT_CALL_MAX_ARGS = 16;
 export const COCKPIT_CALL_LIMIT_PER_MINUTE = 60;
 export const COCKPIT_READ_LIMIT_PER_MINUTE = 120;
+/** One page load fires ~53 visual-layer calls; at 60 POST/min the
+ *  brake blocked the page itself. Clients coalesce a page's calls
+ *  into ONE /cockpit/api/batch (counts once against the brake) and
+ *  cache visual config client-side — see cockpit-config-call.js. */
+export const COCKPIT_BATCH_MAX_CALLS = 64;
+export const COCKPIT_BATCH_MAX_BODY_BYTES = 262_144;
 
 /** Per-session-user burst brake for the generic API face. Status (60),
  *  intent (10) and ticket mint (30) already brake per user before their
@@ -83,6 +89,47 @@ export function connectedColumns(backends: UiBackends): string[] {
   return UI_COLUMNS.filter(
     (c) => backends[c] && Object.keys(backends[c] as object).length > 0,
   );
+}
+
+
+type CallOutcome = { status: number; body: Record<string, unknown> };
+
+async function dispatchCall(
+  column: string, method: string, args: unknown[],
+  session: CockpitSession, backends: UiBackends,
+  productionConnected: string,
+): Promise<CallOutcome> {
+  if (!UI_COLUMNS.includes(column)) {
+    return { status: 404, body: { ok: false, error: `unknown_column:${column}` } };
+  }
+  if (!UI_WHITELIST[column].includes(method)) {
+    return { status: 403, body: { ok: false, error: `ui_cannot_call:${column}.${method}` } };
+  }
+  const fn = backends[column]?.[method];
+  if (typeof fn !== "function") {
+    return { status: 503, body: { ok: false, error: `backend_not_connected:${column}`, production_connected: productionConnected } };
+  }
+  try {
+    const result = await fn(...args, { session });
+    return { status: 200, body: { ok: true, column, method, result } };
+  } catch (e) {
+    const err = e as Error;
+    return { status: 400, body: { ok: false, error: `${err?.name ?? "Error"}: ${err?.message ?? String(e)}` } };
+  }
+}
+
+function parseCallItem(d: unknown): { column: string; method: string; args: unknown[] } | null {
+  if (!d || typeof d !== "object" || Array.isArray(d)) return null;
+  const o = d as { column?: unknown; method?: unknown; args?: unknown };
+  for (const key of Object.keys(o)) {
+    if (key !== "column" && key !== "method" && key !== "args") return null;
+  }
+  if (o.args !== undefined && (!Array.isArray(o.args) || o.args.length > COCKPIT_CALL_MAX_ARGS)) return null;
+  return {
+    column: typeof o.column === "string" ? o.column : "",
+    method: typeof o.method === "string" ? o.method : "",
+    args: Array.isArray(o.args) ? o.args : [],
+  };
 }
 
 /** Handle /cockpit/api/* for an already gate-approved session.
@@ -154,33 +201,38 @@ export async function handleCockpitApi(
     ) {
       return json(400, { ok: false, error: "bad_args" });
     }
-    const column = typeof d?.column === "string" ? d.column : "";
-    const method = typeof d?.method === "string" ? d.method : "";
-    const args = Array.isArray(d?.args) ? d.args : [];
-    if (!UI_COLUMNS.includes(column)) {
-      return json(404, { ok: false, error: `unknown_column:${column}` });
+    const item = parseCallItem(d);
+    if (!item) return json(400, { ok: false, error: "bad_call" });
+    const out = await dispatchCall(item.column, item.method, item.args, session, backends, productionConnected);
+    return json(out.status, out.body);
+  }
+
+  if (url.pathname === "/cockpit/api/batch" && request.method === "POST") {
+    const ct = (request.headers.get("content-type") ?? "")
+      .split(";")[0].trim().toLowerCase();
+    if (request.headers.get("origin") !== url.origin || ct !== "application/json") {
+      return json(403, { ok: false, error: "cross_origin" });
     }
-    if (!UI_WHITELIST[column].includes(method)) {
-      return json(403, { ok: false, error: `ui_cannot_call:${column}.${method}` });
+    const raw = await readBodyCapped(request, COCKPIT_BATCH_MAX_BODY_BYTES);
+    if (raw === null) return json(413, { ok: false, error: "body_too_large" });
+    let d: { calls?: unknown };
+    try { d = JSON.parse(raw) as typeof d; } catch {
+      return json(400, { ok: false, error: "bad_json" });
     }
-    const fn = backends[column]?.[method];
-    if (typeof fn !== "function") {
-      return json(503, {
-        ok: false,
-        error: `backend_not_connected:${column}`,
-        production_connected: productionConnected,
-      });
+    if (!d || typeof d !== "object" || Array.isArray(d) ||
+        !Array.isArray(d.calls) || d.calls.length === 0 ||
+        d.calls.length > COCKPIT_BATCH_MAX_CALLS ||
+        Object.keys(d).some((k) => k !== "calls")) {
+      return json(400, { ok: false, error: "bad_batch" });
     }
-    try {
-      const result = await fn(...args, { session });
-      return json(200, { ok: true, column, method, result });
-    } catch (e) {
-      const err = e as Error;
-      return json(400, {
-        ok: false,
-        error: `${err?.name ?? "Error"}: ${err?.message ?? String(e)}`,
-      });
+    const results: CallOutcome[] = [];
+    for (const rawItem of d.calls) {
+      const item = parseCallItem(rawItem);
+      results.push(item
+        ? await dispatchCall(item.column, item.method, item.args, session, backends, productionConnected)
+        : { status: 400, body: { ok: false, error: "bad_call" } });
     }
+    return json(200, { ok: true, batch: true, results });
   }
 
   return json(404, { ok: false, error: "not_found" });
@@ -197,7 +249,8 @@ export async function handleDegradedCockpitApi(
   url: URL,
   backends: UiBackends,
 ): Promise<Response | null> {
-  if (url.pathname !== "/cockpit/api/call" || request.method !== "POST") {
+  const isBatch = url.pathname === "/cockpit/api/batch";
+  if ((url.pathname !== "/cockpit/api/call" && !isBatch) || request.method !== "POST") {
     return null;
   }
   const ct = (request.headers.get("content-type") ?? "")
@@ -205,10 +258,42 @@ export async function handleDegradedCockpitApi(
   if (request.headers.get("origin") !== url.origin || ct !== "application/json") {
     return null;
   }
-  const raw = await readBodyCapped(request, COCKPIT_CALL_MAX_BODY_BYTES);
+  const raw = await readBodyCapped(
+    request, isBatch ? COCKPIT_BATCH_MAX_BODY_BYTES : COCKPIT_CALL_MAX_BODY_BYTES);
   if (raw === null) return json(413, { ok: false, error: "body_too_large" });
-  let d: { column?: unknown; method?: unknown; args?: unknown };
-  try { d = JSON.parse(raw) as typeof d; } catch { return null; }
+  let parsed: unknown;
+  try { parsed = JSON.parse(raw); } catch { return null; }
+  if (isBatch) {
+    const d = parsed as { calls?: unknown };
+    if (!d || typeof d !== "object" || Array.isArray(d) ||
+        !Array.isArray(d.calls) || d.calls.length === 0 ||
+        d.calls.length > COCKPIT_BATCH_MAX_CALLS ||
+        Object.keys(d).some((k) => k !== "calls")) return null;
+    const session = degradedGuestSession(Math.floor(Date.now() / 1000));
+    const results: CallOutcome[] = [];
+    for (const rawItem of d.calls) {
+      const item = parseCallItem(rawItem);
+      if (!item || !isDegradedVisualMethod(item.column, item.method)) {
+        results.push({ status: 401, body: { ok: false, error: "unauthorized" } });
+        continue;
+      }
+      const fn = backends[item.column]?.[item.method];
+      if (typeof fn !== "function") {
+        results.push({ status: 503, body: { ok: false, error: `backend_not_connected:${item.column}` } });
+        continue;
+      }
+      try {
+        const result = await fn(...item.args, { session });
+        results.push(result && typeof result === "object" && !Array.isArray(result)
+          ? { status: 200, body: { ...(result as Record<string, unknown>), degraded: true, session: "none" } }
+          : { status: 401, body: { ok: false, error: "unauthorized" } });
+      } catch {
+        results.push({ status: 401, body: { ok: false, error: "unauthorized" } });
+      }
+    }
+    return json(200, { ok: true, batch: true, degraded: true, results });
+  }
+  const d = parsed as { column?: unknown; method?: unknown; args?: unknown };
   if (!d || typeof d !== "object" || Array.isArray(d)) return null;
   for (const key of Object.keys(d)) {
     if (key !== "column" && key !== "method" && key !== "args") return null;

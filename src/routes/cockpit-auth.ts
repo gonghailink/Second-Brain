@@ -416,7 +416,7 @@ export async function handleCockpitRoutes(
       // 401 degraded rendering: pure visual plans (particle
       // brain, colorful backdrop) serve without a session,
       // per-IP braked; everything else keeps its 401.
-      if (url.pathname === "/cockpit/api/call" && request.method === "POST") {
+      if ((url.pathname === "/cockpit/api/call" || url.pathname === "/cockpit/api/batch") && request.method === "POST") {
         const ip = request.headers.get("cf-connecting-ip") ?? "unknown";
         if (!cockpitApiLimiter.check(`degraded:${ip}`, request.method)) {
           return jsonError(429, "rate_limited");

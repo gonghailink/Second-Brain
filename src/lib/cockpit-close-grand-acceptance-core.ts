@@ -16,6 +16,7 @@ import { evaluateAllDevelopmentAcceptance } from "./all-development-acceptance-c
 import { evaluateMothershipTotalAcceptance } from "./mothership-total-acceptance-core";
 import { planRevenueRenewalLedger } from "./revenue-renewal-ledger-core";
 import { planRevenueSameLedger } from "./revenue-same-ledger-core";
+import { meterCapacityPool } from "./capacity-pool-core";
 
 const PENDING = ["deployment", "final_price", "payment_opening", "call_opening"];
 const MEMBERSHIP_PENDING = ["final_price", "payment_opening", "deployment"];
@@ -41,6 +42,15 @@ export function evaluateCockpitCloseGrandAcceptance(
   // all-development/membership-close; run it directly so its
   // own regression flips the grand verdict.
   const sameLedger = planRevenueSameLedger();
+  // Capacity-pool face (unified CF pool, just deepened) was in
+  // no grand total; run it directly: logical 1GiB quota pooled
+  // over small physical use, no separate paid pool, no paid
+  // capacity burned pre-revenue.
+  const pool = meterCapacityPool({
+    repos: [{ tier: "expanded", usedBytes: 1024 * 1024 }],
+    opsUsedToday: 0,
+    logicalQuotas: [1024 * 1024 * 1024],
+  });
   const checks = [
     { name: "close_total_pass", pass: total.total_pass && total.checks.every((c) => c.pass) },
     { name: "membership_close_pass", pass: membership.close_pass && membership.checks.every((c) => c.pass) },
@@ -77,6 +87,19 @@ export function evaluateCockpitCloseGrandAcceptance(
         sameLedger.price === null &&
         sameLedger.sellable === 0 &&
         sameLedger.pending.every((x) => PENDING.includes(x)),
+    },
+    {
+      name: "capacity_pool_unified_direct",
+      pass:
+        pool.ok === true &&
+        pool.pool_scope === "cf_account_unified" &&
+        pool.paid_users_separate_pool === false &&
+        pool.allocation === "pooled_logical_reuse" &&
+        pool.physical_reserved_bytes === 0 &&
+        (pool.oversubscription_ratio ?? 0) > 1 &&
+        pool.paid_capacity_burned === false &&
+        pool.price === null &&
+        pool.purchasable === false,
     },
     {
       name: "pending_cross_face_consistent",

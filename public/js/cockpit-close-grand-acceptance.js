@@ -13,7 +13,7 @@
     if(r.current_stage!=="cockpit_ui_membership"||r.next_stage!=="deployment"||r.deploy_after_all_dev_done!==true)throw new Error("bad_cockpit_close_grand_acceptance_response");
     if(JSON.stringify(r.pending)!==JSON.stringify(["deployment","final_price","payment_opening","call_opening"]))throw new Error("bad_cockpit_close_grand_acceptance_response");
     if(!r.summary||r.summary.columns!==20||r.summary.membership_ops_wired!==r.summary.membership_ops_total||r.summary.cockpit_ui_wired!==r.summary.cockpit_ui_total)throw new Error("bad_cockpit_close_grand_acceptance_response");
-    if(!Array.isArray(r.checks)||r.checks.length<11||r.checks.some(function(c){return !c||c.pass!==true;}))throw new Error("bad_cockpit_close_grand_acceptance_response");
+    if(!Array.isArray(r.checks)||r.checks.length<12||r.checks.some(function(c){return !c||c.pass!==true;}))throw new Error("bad_cockpit_close_grand_acceptance_response");
     return r;
   }
   function renderCockpitCloseGrandAcceptance(r){

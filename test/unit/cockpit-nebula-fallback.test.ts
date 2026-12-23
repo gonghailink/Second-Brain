@@ -111,6 +111,6 @@ describe("luxury zone empty-state nebula fallback (black-block fix)", () => {
     for (const kind of fb.KINDS) fb.draw(ctx, 800, 400, fb.buildScene(kind));
     expect(calls.filter((c) => c === "arc").length).toBeGreaterThan(800);
     expect(calls).toContain("strokeRect");
-    expect(calls).toContain("ellipse");
+    expect(calls).not.toContain("ellipse"); // orbit rings deleted 2026-12-24: no dashed big circles
   });
 });

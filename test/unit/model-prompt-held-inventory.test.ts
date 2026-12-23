@@ -62,7 +62,7 @@ function scanChatCalls(): Site[] {
 
 const ACCOUNTED_FOR: { file: string; line: number; why: string }[] = [
   {
-    file: "src/lib/ai.ts", line: 138,
+    file: "src/lib/ai.ts", line: 152,
     why: "Fork patch #4 (2026-11-27): chatComplete is the single Workers AI chat transport -- every background prompt is built by one of its seven call sites and only the completion runs here, so this site reads no rows itself. Each prompt-building caller's own row source keeps the class-E guarantee, unchanged by the transport swap: classify.ts:66 classifyEntry(content, ...) takes raw content, never a row query -- entry.ts returns early at decision.hold before classify runs for the write's own content; the merge-target path only reaches a row duplicate.ts's excludeHeld-filtered candidateRows offered; mirror.ts classifies fresh provider content before any row exists; admin.ts's /classify-pending scans UNCLASSIFIED_WHERE (tags NOT LIKE '%\"status:%'), which structurally excludes held rows (withHold always adds status:draft atomically alongside quarantine:, and applyTagReplacement preserves both as worker-owned). duplicate.ts:219 (merge/replace) and duplicate.ts:264 (contradiction) build existingList from candidateRows filtered through excludeHeld before anything else touches them. digest.ts:43 synthesizeDigest's rows come from compressTag, which runs excludeHeld on rawEntries before rawEntries.length is even checked. reason.ts:372 reasonOverPair(a, b) takes two rows its callers already read -- weekly.ts's draw query and admin.ts's /insights/dry-run both filter a/b through notHeldSqlFor alongside their status:deprecated/valid_until re-checks. recall/insight.ts:34 synthesizeInsight's only caller (search.ts) builds matches from rcRows filtered by notHeld() before rerank, with an explicit isHeld re-check on the evidence-slot fallback, and resolveAtT redacts as-of-rewritten content to \"\" whenever the resolved historical tags were held. when/pass.ts:269 judgeCommitment's prompt is built from candidateSql rows carrying NOT_HELD_SQL alongside the when_at/when_source/openLoopSql predicates. Under CHAT_PROVIDER=external these same prompts go to the gw /v1 endpoint instead (chatExternal, a fetch -- no .run( site); the guarantee is a property of the row sources, not the transport.",
   },
   {
@@ -70,7 +70,7 @@ const ACCOUNTED_FOR: { file: string; line: number; why: string }[] = [
     why: "scoreRerankCandidates' candidates.text comes from search.ts's loadContent, which now re-checks isHeld via d1Tags (already in memory, no extra read) immediately before its own fallback fetch, on top of notHeld() already filtering the candidate ids upstream of rerank.",
   },
   {
-    file: "src/routes/recall.ts", line: 309,
+    file: "src/routes/recall.ts", line: 408,
     why: "POST /chat's body.memories is opaque client-composed text (see the route's own comment: the shipped client serializes a prior GET /recall response into it), never a server-side row read here -- there is no candidate query at this boundary to filter. The row-read boundary this rule protects is GET /recall and get(), which already exclude/warn on held content before the client ever sees it to compose from.",
   },
 ];

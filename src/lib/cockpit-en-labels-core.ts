@@ -6,6 +6,7 @@
 // whenever locale is not zh. Native language names in the
 // language selector stay native by design. price=null.
 export const COCKPIT_EN_LABEL_GLOSSARY: Record<string, string> = {
+  "用户知识图谱：知识星自动关联连线，摸星直达知识": "Your knowledge graph: knowledge stars auto-connected, touch a star to open it",
   "静态资源探活: 纯客户端JS逐个探": "Static asset probe: pure-client JS probes each asset",
   "缺一个驾驶舱就黑一块": "one missing asset blacks out part of the cockpit",
   "静态资源探活": "Static asset probe",

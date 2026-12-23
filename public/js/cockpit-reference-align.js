@@ -73,11 +73,59 @@
       "border:1px solid " + cfg.panel_style.border_color + ";border-radius:10px;" +
       "padding:10px 14px;background:rgba(2,12,24,.6);color:#bae6fd;font-size:12px";
     predictive.textContent = cfg.search.predictive_label_en;
+    // Real search: debounced call to cockpit_knowledge_search
+    // (own knowledge entries, ranked title>tag>body). Results
+    // render in the predictive box; click opens that entry
+    // (same knowledge-star-open as touching its star). No
+    // fake results: no-hit / failure are named honest states.
+    var searchTimer = 0, searchSeq = 0;
+    function renderSearch(res, q) {
+      predictive.textContent = "";
+      var head2 = doc.createElement("div");
+      head2.textContent = cfg.search.predictive_label_en;
+      head2.style.cssText = "opacity:.75;letter-spacing:.1em;margin-bottom:4px";
+      predictive.appendChild(head2);
+      if (!res || res.ok !== true) {
+        var fail = doc.createElement("div");
+        fail.textContent = "Search unavailable — try again";
+        predictive.appendChild(fail); return;
+      }
+      if (!res.results || !res.results.length) {
+        var none = doc.createElement("div");
+        none.textContent = res.hint_en || "No knowledge matched";
+        predictive.appendChild(none); return;
+      }
+      res.results.forEach(function (r) {
+        var row = doc.createElement("button");
+        row.type = "button";
+        row.style.cssText = "display:block;width:100%;text-align:left;background:transparent;" +
+          "border:0;border-top:1px solid rgba(103,232,249,.18);color:#e0f2fe;cursor:pointer;" +
+          "padding:8px 2px;min-height:44px;font-size:12px";
+        var t = doc.createElement("div"); t.textContent = r.title;
+        t.style.cssText = "font-size:13px;color:#f0fdff";
+        var sn = doc.createElement("div"); sn.textContent = r.snippet || "";
+        sn.style.cssText = "opacity:.75;margin-top:2px";
+        row.appendChild(t); row.appendChild(sn);
+        row.addEventListener("click", function () {
+          room.dispatchEvent(new CustomEvent("knowledge-star-open",
+            { detail: { entry_id: r.entry_id, title: r.title } }));
+        });
+        predictive.appendChild(row);
+      });
+    }
     input.addEventListener("input", function () {
       var q = input.value.trim();
       predictive.style.display = q ? "block" : "none";
-      // Real search hook; empty box until results return.
       room.dispatchEvent(new CustomEvent("cockpit-knowledge-search", { detail: { query: q } }));
+      if (!q) return;
+      var seq = ++searchSeq;
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(function () {
+        if (typeof window.cockpitCall !== "function") { renderSearch(null, q); return; }
+        window.cockpitCall("cockpit_knowledge_search", [q]).then(function (res) {
+          if (seq === searchSeq) renderSearch(res, q);
+        }).catch(function () { if (seq === searchSeq) renderSearch(null, q); });
+      }, 250);
     });
     pill.appendChild(input);
     head.appendChild(title); head.appendChild(pill); head.appendChild(predictive);

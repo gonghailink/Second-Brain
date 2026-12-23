@@ -80,6 +80,7 @@ import { planCockpitBodyEvolution } from "./cockpit-body-evolution-core";
 import { planCockpitBrand } from "./cockpit-brand-core";
 import { planCockpitLuxuryTypography } from "./cockpit-luxury-typography-core";
 import { planKnowledgeStarmapFace } from "./cockpit-knowledge-starmap-core";
+import { planKnowledgeSearch } from "./cockpit-knowledge-search-core";
 import { planCockpitMotionLight } from "./cockpit-motion-light-core";
 import { planCockpitLuxuryFrame } from "./cockpit-luxury-frame-core";
 import { planCockpitHologramBrain } from "./cockpit-hologram-brain-core";
@@ -2228,6 +2229,14 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         return planKnowledgeStarmapFace(
           db, session, str(args[0], 128) || undefined,
           args[1] as never, args[2] as never);
+      },
+
+      // Knowledge search (搜索胶囊真搜索): top-center pill
+      // queries own knowledge entries for real, ranked
+      // title>tag>body, no fake results. price=null.
+      cockpit_knowledge_search: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        return planKnowledgeSearch(db, session, args[0], args[1]);
       },
 
       // Motion light （动效光感）: light pulses flow along

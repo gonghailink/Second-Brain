@@ -89,6 +89,23 @@ describe("cockpit UI backends (UI注入三)", () => {
     expect(await b["admin-superset"]!.superset_check(adminCtx)).toMatchObject({ ok: true, missing: [], reachable: 20 });
   });
 
+  it("admin-superset can_use: member advanced needs entitlement, admin direct, basic free", async () => {
+    const { env } = fakeEnv();
+    const b = buildCockpitBackends(env);
+    const adminCtx = { session: { ...session, role: "admin" as const } };
+    expect(await b["admin-superset"]!.can_use("matrix-social", ctx)).toMatchObject({
+      can_use: false, reason: "needs_entitlement", membership_gate: true,
+    });
+    expect(await b["admin-superset"]!.can_use("data_sale", ctx)).toMatchObject({
+      can_use: false, reason: "needs_entitlement",
+    });
+    expect(await b["admin-superset"]!.can_use("matrix-social", adminCtx)).toMatchObject({
+      can_use: true, membership_gate: false,
+    });
+    expect(await b["admin-superset"]!.can_use("chart", ctx)).toMatchObject({ can_use: true });
+    expect(await b["admin-superset"]!.can_use("chart_basic", ctx)).toMatchObject({ can_use: true });
+  });
+
   it("brain-article.navigate is workspace-scoped, counts only", async () => {
     const { env, calls } = fakeEnv();
     const b = buildCockpitBackends(env);

@@ -21,7 +21,12 @@ import { buildCockpitBackendsBatch6 } from "./cockpit-ui-backends-batch6";
 import { buildCockpitBackendsBatch7 } from "./cockpit-ui-backends-batch7";
 import { buildCockpitBackendsBatch8 } from "./cockpit-ui-backends-batch8";
 import { buildCockpitBackendsBatch9 } from "./cockpit-ui-backends-batch9";
-import { buildCockpitBackendsBatch10 } from "./cockpit-ui-backends-batch10";
+import {
+  buildCockpitBackendsBatch10,
+  membershipCanUseMany,
+  MEMBERSHIP_ADVANCED_FEATURES,
+  MEMBERSHIP_BASIC_FEATURES,
+} from "./cockpit-ui-backends-batch10";
 import {
   addChartSource,
   getChartPref,
@@ -251,10 +256,54 @@ export function buildCockpitBackends(env: Env): UiBackends {
     // roles map admin->admin, member->team; both reach all 20 columns,
     // so the superset check computes missing=[] from the real whitelist.
     "admin-superset": {
+      // Gap2 alignment (2026-12-23): member advanced columns/features
+      // go through the batch10 entitlement verdict (switch_off /
+      // expired -> needs_entitlement); admin stays direct-through
+      // with no membership gate; basic columns/features stay free.
       can_use: async (...args: unknown[]) => {
         const { session } = ctxOf(args);
         const feature = typeof args[0] === "string" ? args[0] : "";
-        if (!UI_COLUMNS.includes(feature)) {
+        const columnFeature: Record<string, string> = {
+          "matrix-social": "matrix_social",
+          "data-sale": "data_sale",
+        };
+        const advancedFeature =
+          columnFeature[feature] ??
+          ((MEMBERSHIP_ADVANCED_FEATURES as readonly string[]).includes(feature)
+            ? feature
+            : null);
+        if (advancedFeature) {
+          if (session.role === "admin") {
+            return {
+              feature,
+              can_use: true,
+              role: session.role,
+              membership_gate: false,
+              reason: "admin_superset_no_membership_gate",
+            };
+          }
+          const verdict = (
+            await membershipCanUseMany(env, session, [advancedFeature])
+          )[advancedFeature];
+          const allowed = verdict?.allowed === true;
+          return {
+            feature,
+            can_use: allowed,
+            role: session.role,
+            membership_gate: true,
+            tier: "advanced",
+            ...(allowed
+              ? { reason: "advanced_entitlement" }
+              : {
+                  reason: "needs_entitlement",
+                  entitlement_reason: verdict?.reason ?? "switch_off",
+                }),
+          };
+        }
+        if (
+          !UI_COLUMNS.includes(feature) &&
+          !(MEMBERSHIP_BASIC_FEATURES as readonly string[]).includes(feature)
+        ) {
           return { feature, can_use: false, reason: "unknown_feature" };
         }
         return {

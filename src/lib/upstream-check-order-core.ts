@@ -65,6 +65,28 @@ export const UPSTREAM_ORDERS_ALL_DEV = {
   stage_record: ["five_stages_ordered", "order_never_skips", "finish_record_aligned", "package_record_aligned", "every_stage_dated_evidenced", "price_null_not_deployed"],
 } as const;
 
+// All-development revenue upstream name lists (2026-12-23): the
+// revenue-total / true-close / same-ledger / renewal-ledger
+// faces expose checks (and total faces) as bare name strings;
+// all-development only required accepted/length, so renamed/
+// reordered/filler check names drifted behind the verdict.
+// Pin exact name order fail-closed; price=null.
+export const UPSTREAM_ORDERS_ALL_DEV_REVENUE = {
+  revenue_total_checks: ["identity_shared", "ordinary_zero_addon_separate", "deferred_refunded_not_allocated", "allocation_total_accepted", "survival_first_cashout_zero", "pending_reserved", "six_faces_all_accepted", "price_null_not_purchasable"],
+  revenue_total_faces: ["package_revenue_audit", "revenue_ledger_acceptance", "revenue_fuel", "income_allocation_acceptance", "revenue_final_acceptance", "revenue_allocation_total"],
+  revenue_true_close: ["ledger_accepted", "final_accepted", "audit_addon_matches_ledger", "allocation_derived_from_ledger", "allocation_buckets_pinned", "income_allocation_accepted", "allocation_total_accepted", "total_acceptance_accepted", "price_null_not_purchasable"],
+  revenue_same_ledger: ["cash_identity_every_month", "deferred_never_negative_zero_at_end", "refund_equals_unearned_deferred", "recognized_plus_refunded_equals_cash", "allocation_only_from_recognized", "month1_matches_snapshot_faces", "audit_final_row_identity", "price_null_not_purchasable"],
+  revenue_renewal_ledger: ["cash_identity_every_month", "deferred_zero_both_cycle_ends", "renewal_cash_only_from_renewers_locked_price", "churn_stops_recognising", "refund_equals_unearned_deferred", "recognized_plus_refunded_equals_cash", "first12_matches_same_ledger_face", "allocation_only_from_recognized", "price_null_not_purchasable"],
+} as const;
+
+export function exactNames(names: unknown, order: readonly string[]): boolean {
+  return (
+    Array.isArray(names) &&
+    names.length === order.length &&
+    names.every((n: unknown, i: number) => n === order[i])
+  );
+}
+
 export function exactChecks(
   checks: unknown,
   field: "name" | "key",

@@ -21,7 +21,7 @@ import { evaluateRevenueRenewalLedger, planRevenueRenewalLedger } from "./revenu
 import { planRevenueFuel } from "./revenue-fuel-core";
 import { planDevelopmentProgressRecord } from "./development-progress-record-core";
 import { planDeployOrderCheck } from "./deploy-order-core";
-import { exactChecks, UPSTREAM_ORDERS_ALL_DEV } from "./upstream-check-order-core";
+import { exactChecks, exactNames, UPSTREAM_ORDERS_ALL_DEV, UPSTREAM_ORDERS_ALL_DEV_REVENUE } from "./upstream-check-order-core";
 
 const STATUS_ZH: Record<string, string> = { done: "已完成", in_progress: "进行中", pending_reserved: "待保留" };
 const PENDING = ["deployment", "final_price", "payment_opening", "call_opening"];
@@ -275,7 +275,8 @@ export function evaluateAllDevelopmentAcceptance(
       name: "revenue_total_honest",
       pass:
         revenue.state === "price_pending" &&
-        revenue.faces.length === 6 &&
+        exactNames(revenue.checks, UPSTREAM_ORDERS_ALL_DEV_REVENUE.revenue_total_checks) &&
+        exactNames(revenue.faces, UPSTREAM_ORDERS_ALL_DEV_REVENUE.revenue_total_faces) &&
         revenue.ordinary_revenue_units === 0 &&
         revenue.deferred_allocated === false &&
         revenue.refunded_allocated === false &&
@@ -298,7 +299,7 @@ export function evaluateAllDevelopmentAcceptance(
     {
       name: "revenue_true_close_accepted",
       pass:
-        revenueTrue.accepted && revenueTrue.cost_exposed === false &&
+        revenueTrue.accepted && exactNames(revenueTrue.checks, UPSTREAM_ORDERS_ALL_DEV_REVENUE.revenue_true_close) && revenueTrue.cost_exposed === false &&
         revenueTrue.sellable === 0 && revenueTrue.transactions === 0,
     },
     {
@@ -311,7 +312,7 @@ export function evaluateAllDevelopmentAcceptance(
     {
       name: "revenue_same_ledger_monthly",
       pass:
-        sameLedger.accepted && sameLedger.months.length === 12 &&
+        sameLedger.accepted && exactNames(sameLedger.checks, UPSTREAM_ORDERS_ALL_DEV_REVENUE.revenue_same_ledger) && sameLedger.months.length === 12 &&
         sameLedger.totals.deferred_end_units === 0 &&
         sameLedger.derived_allocation.cashout_units === 0 &&
         sameLedger.cost_exposed === false && sameLedger.price === null &&
@@ -320,7 +321,7 @@ export function evaluateAllDevelopmentAcceptance(
     {
       name: "revenue_renewal_ledger_monthly",
       pass:
-        renewalLedger.accepted && renewalLedger.months.length === 24 &&
+        renewalLedger.accepted && exactNames(renewalLedger.checks, UPSTREAM_ORDERS_ALL_DEV_REVENUE.revenue_renewal_ledger) && renewalLedger.months.length === 24 &&
         renewalLedger.months[11].deferred_end_units === 0 &&
         renewalLedger.months[23].deferred_end_units === 0 &&
         Math.abs(

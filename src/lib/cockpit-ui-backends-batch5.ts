@@ -10,6 +10,7 @@
 import type { Env } from "../env";
 import type { CockpitSession } from "./cockpit-gate-core";
 import type { UiBackends } from "./cockpit-ui-api-core";
+import { evaluateCollectionSteady } from "./collection-steady-core";
 
 type Ctx = { session: CockpitSession };
 
@@ -50,6 +51,27 @@ export function buildCockpitBackendsBatch5(env: Env): UiBackends {
           source_count: results.length,
           total_entries: results.reduce((s, r) => s + r.entries, 0),
           ignition: "commander_order_only",
+          scope: "session_workspaces",
+        };
+      },
+      // Steady-run acceptance: same scoped rows, freshness verdict.
+      // Read-only, sellable=0, never triggers collection.
+      steady_acceptance: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const { results } = await db
+          .prepare(
+            `SELECT e.source AS source, COUNT(*) AS entries,
+                    MAX(e.created_at) AS latest_at
+               FROM entries e
+               JOIN memberships m ON m.workspace_id = e.workspace_id
+              WHERE m.user_id = ?
+              GROUP BY e.source
+              ORDER BY entries DESC`,
+          )
+          .bind(session.userId)
+          .all<{ source: string; entries: number; latest_at: number | null }>();
+        return {
+          ...evaluateCollectionSteady(results, Date.now()),
           scope: "session_workspaces",
         };
       },

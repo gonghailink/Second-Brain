@@ -81,6 +81,40 @@
       " 条 · 点火需指挥官令</p>"
     );
   }
+  function validateSteady(r) {
+    if (
+      !r || r.ok !== true ||
+      ["steady", "degraded", "not_steady", "no_sources"].indexOf(r.verdict) < 0 ||
+      r.acceptance !== (r.verdict === "steady" ? "pass" : "fail") ||
+      r.sellable !== 0 ||
+      r.ignition !== "commander_order_only" ||
+      r.scope !== "session_workspaces" ||
+      !r.counts || typeof r.source_count !== "number"
+    ) bad();
+    var sum = r.counts.fresh + r.counts.stale + r.counts.overdue + r.counts.no_data;
+    if (sum !== r.source_count) bad();
+    return r;
+  }
+  function renderSteady(r) {
+    validateSteady(r);
+    var label = { steady: "稳跑", degraded: "降级", not_steady: "未稳跑", no_sources: "暂无采集源" }[r.verdict];
+    return (
+      '<div class="row"><span>采集稳跑验收</span><span>' + esc(label) +
+      " · 新鲜 " + esc(r.counts.fresh) + " · 陈旧 " + esc(r.counts.stale) +
+      " · 逾期 " + esc(r.counts.overdue) + " · 无数据 " + esc(r.counts.no_data) +
+      " · 可售 0</span></div>"
+    );
+  }
+  async function callSteady(fetchFn) {
+    var res = await fetchFn("/cockpit/api/call", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ column: "collection", method: "steady_acceptance", args: [] }),
+    });
+    var j = await res.json();
+    if (!j.ok) throw new Error(j.reason || res.status);
+    return validateSteady(j.result);
+  }
   function mount(el, msgEl, fetchFn) {
     el.innerHTML =
       '<button type="button" id="cockpit-collection-go">查看采集目录</button>' +
@@ -92,6 +126,8 @@
       try {
         var cat = await callCatalogue(fetchFn || fetch);
         out.innerHTML = renderCatalogue(cat);
+        var steadyHost = document.getElementById("cockpit-collection-steady");
+        if (steadyHost) steadyHost.innerHTML = renderSteady(await callSteady(fetchFn || fetch));
         if (msgEl) msgEl.textContent = "";
       } catch (e) {
         out.innerHTML =
@@ -105,6 +141,9 @@
     callCatalogue: callCatalogue,
     renderCatalogue: renderCatalogue,
     validateCatalogue: validateCatalogue,
+    callSteady: callSteady,
+    renderSteady: renderSteady,
+    validateSteady: validateSteady,
     mount: mount,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;

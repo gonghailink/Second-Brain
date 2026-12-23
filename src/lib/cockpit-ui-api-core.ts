@@ -6,7 +6,7 @@
 // unknown column 404, non-whitelist method 403, backend not injected
 // 503 (never fake success). production_connected counts only columns
 // with a real injected backend.
-import type { CockpitSession } from "./cockpit-gate-core";
+import { isSameOriginRequest, type CockpitSession } from "./cockpit-gate-core";
 import { buildMotherPanelData } from "./mother-panel-core";
 import { MembershipRateLimiter, readBodyCapped } from "./membership-firewall";
 import {
@@ -172,7 +172,7 @@ export async function handleCockpitApi(
       .split(";")[0]
       .trim()
       .toLowerCase();
-    if (request.headers.get("origin") !== url.origin || ct !== "application/json") {
+    if (!isSameOriginRequest(request.headers.get("origin"), url.origin, request.headers.get("host")) || ct !== "application/json") {
       return json(403, { ok: false, error: "cross_origin" });
     }
     // Body measured on the actual stream and capped, strict top-level
@@ -210,7 +210,7 @@ export async function handleCockpitApi(
   if (url.pathname === "/cockpit/api/batch" && request.method === "POST") {
     const ct = (request.headers.get("content-type") ?? "")
       .split(";")[0].trim().toLowerCase();
-    if (request.headers.get("origin") !== url.origin || ct !== "application/json") {
+    if (!isSameOriginRequest(request.headers.get("origin"), url.origin, request.headers.get("host")) || ct !== "application/json") {
       return json(403, { ok: false, error: "cross_origin" });
     }
     const raw = await readBodyCapped(request, COCKPIT_BATCH_MAX_BODY_BYTES);
@@ -255,7 +255,7 @@ export async function handleDegradedCockpitApi(
   }
   const ct = (request.headers.get("content-type") ?? "")
     .split(";")[0].trim().toLowerCase();
-  if (request.headers.get("origin") !== url.origin || ct !== "application/json") {
+  if (!isSameOriginRequest(request.headers.get("origin"), url.origin, request.headers.get("host")) || ct !== "application/json") {
     return null;
   }
   const raw = await readBodyCapped(

@@ -97,16 +97,34 @@ export function isCockpitSessionId(sid: string | null): sid is string {
 export function isSameOriginRequest(
   origin: string | null,
   selfOrigin: string,
+  host?: string | null,
 ): boolean {
-  return !!origin && origin === selfOrigin;
+  if (!origin) return false;
+  if (origin === selfOrigin) return true;
+  // Non-default port （栏目数据入镜）: workerd/harness url.origin
+  // drops the port (http://localhost) while the browser Origin
+  // carries it (http://localhost:8917), so exact compare refused
+  // every same-origin call and the glass columns stayed
+  // "Live data unavailable". Accept when the Origin host equals
+  // the Host the browser addressed and schemes match; a
+  // cross-site Origin host never equals the victim Host.
+  if (!host) return false;
+  try {
+    const o = new URL(origin);
+    const self = new URL(selfOrigin);
+    return o.protocol === self.protocol && o.host === host;
+  } catch {
+    return false;
+  }
 }
 
 export function isSameOriginJsonRequest(
   origin: string | null,
   selfOrigin: string,
   contentType: string | null,
+  host?: string | null,
 ): boolean {
-  if (!isSameOriginRequest(origin, selfOrigin)) return false;
+  if (!isSameOriginRequest(origin, selfOrigin, host)) return false;
   const ct = (contentType ?? "").split(";")[0].trim().toLowerCase();
   return ct === "application/json";
 }
@@ -115,8 +133,9 @@ export function isCockpitLoginRequest(
   origin: string | null,
   selfOrigin: string,
   contentType: string | null,
+  host?: string | null,
 ): boolean {
-  return isSameOriginJsonRequest(origin, selfOrigin, contentType);
+  return isSameOriginJsonRequest(origin, selfOrigin, contentType, host);
 }
 
 /** Ticket-mint body: the panel sends exactly `{}`; anything else

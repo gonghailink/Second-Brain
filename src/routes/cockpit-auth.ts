@@ -202,6 +202,7 @@ async function handleLogin(request: Request, env: CockpitEnv): Promise<Response>
       request.headers.get("origin"),
       new URL(request.url).origin,
       request.headers.get("content-type"),
+      request.headers.get("host"),
     )
   ) {
     return jsonError(401, "invalid_token");
@@ -268,6 +269,7 @@ async function handleGwTicket(
       request.headers.get("origin"),
       new URL(request.url).origin,
       request.headers.get("content-type"),
+      request.headers.get("host"),
     )
   ) {
     return jsonError(403, "cross_origin");
@@ -361,7 +363,7 @@ export async function handleCockpitRoutes(
     if (request.method !== "POST") return jsonError(405, "method_not_allowed");
     // Same-origin only: a cross-site simple request must not kill the
     // session (logout CSRF); SameSite=Lax is one layer, Origin the next.
-    if (!isSameOriginRequest(request.headers.get("origin"), url.origin)) {
+    if (!isSameOriginRequest(request.headers.get("origin"), url.origin, request.headers.get("host"))) {
       return jsonError(403, "cross_origin");
     }
     const sid = parseCookie(request.headers.get("cookie"), COCKPIT_COOKIE);
@@ -447,6 +449,7 @@ export async function handleCockpitRoutes(
             request.headers.get("origin"),
             url.origin,
             request.headers.get("content-type"),
+            request.headers.get("host"),
           )
         ) {
           return jsonError(403, "cross_origin");
@@ -471,6 +474,7 @@ export async function handleCockpitRoutes(
             request.headers.get("origin"),
             url.origin,
             request.headers.get("content-type"),
+            request.headers.get("host"),
           )
         ) {
           return jsonError(403, "cross_origin");

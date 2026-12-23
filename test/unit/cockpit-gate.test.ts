@@ -96,6 +96,12 @@ describe("cockpit gate", () => {
     expect(isSameOriginJsonRequest(self, self, "application/json")).toBe(true);
     expect(isSameOriginJsonRequest(self, self, "text/plain")).toBe(false);
     expect(isSameOriginJsonRequest(null, self, "application/json")).toBe(false);
+    // Non-default port: url.origin drops port, browser Origin
+    // carries it — Host-aligned origin passes, cross-site not.
+    expect(isSameOriginRequest("http://localhost:8917", "http://localhost", "localhost:8917")).toBe(true);
+    expect(isSameOriginRequest("http://evil.example:8917", "http://localhost", "localhost:8917")).toBe(false);
+    expect(isSameOriginRequest("https://localhost:8917", "http://localhost", "localhost:8917")).toBe(false);
+    expect(isSameOriginRequest("http://localhost:8917", "http://localhost")).toBe(false);
     expect(parseTicketMintBody("{}")).toBe(true);
     expect(parseTicketMintBody('{"caps":["admin"]}')).toBe(false);
     expect(parseTicketMintBody('{"role":"admin"}')).toBe(false);

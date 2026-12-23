@@ -48,6 +48,30 @@ describe("401 degraded rendering", () => {
     expect(j.particles.length).toBe(j.particle_count);
   });
 
+  it("column data in frame on non-default port (origin carries port)", async () => {
+    const colBackends = { "membership-switch": {
+      cockpit_left_column: async () => ({ ok: true, price: null,
+        metrics: [{ key: "knowledge_nodes", value: 7, data_state: "live" }],
+        mini_graph: { nodes: [], node_count: 0, edges: [], edge_count: 0 } }),
+      cockpit_right_market: async () => ({ ok: true, price: null,
+        zones: [{ id: "central_plaza" }], shop_count: 2, ad_count: 1 }),
+    } };
+    for (const method of ["cockpit_left_column", "cockpit_right_market"]) {
+      const req = new Request("http://localhost/cockpit/api/call", {
+        method: "POST",
+        headers: { "content-type": "application/json",
+          origin: "http://localhost:8917", host: "localhost:8917" },
+        body: JSON.stringify({ column: "membership-switch", method, args: [] }),
+      });
+      const res = await handleDegradedCockpitApi(
+        req, new URL("http://localhost/cockpit/api/call"), colBackends);
+      expect(res?.status).toBe(200);
+      const j = (await res!.json()) as Record<string, any>;
+      expect(j.ok).toBe(true);
+      expect(j.degraded).toBe(true);
+    }
+  });
+
   it("data/state methods never degrade", async () => {
     const url = new URL("https://x.test/cockpit/api/call");
     expect(await handleDegradedCockpitApi(

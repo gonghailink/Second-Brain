@@ -2,9 +2,10 @@
 // Inbox + unread count through /cockpit/api/call notification/*
 // (session cookie, same origin, scoped to the session user's
 // workspaces, other actors' events only). Metadata only — event
-// payload/content never leaves the backend. No read-state table
-// yet: unread is an honest since-window count (default 24h) and
-// the panel says so, never faking read/ack state. Malformed
+// payload/content never leaves the backend. Read state is real:
+// ack writes the insert-only notification_ack ledger (batch11)
+// and inbox/unread read it back, so 已读 rows leave 未读数.
+// Malformed
 // payloads refused whole (fail-closed). No auto-polling, no
 // keys, price stays null.
 (function () {
@@ -38,6 +39,7 @@
   function isCount(v) { return typeof v === "number" && isFinite(v) && v >= 0; }
   function validateInbox(r) {
     if (!r || !Array.isArray(r.inbox) || !isCount(r.limit) ||
+        r.read_state !== "ack_ledger" ||
         r.scope !== "session_workspaces") bad();
     for (var i = 0; i < r.inbox.length; i++) {
       var e = r.inbox[i];
@@ -45,13 +47,14 @@
           typeof e.entry_id !== "string" ||
           typeof e.actor_id !== "string" ||
           typeof e.event !== "string" || !e.event ||
+          typeof e.read !== "boolean" ||
           !isCount(e.created_at)) bad();
     }
     return r;
   }
   function validateUnread(r) {
     if (!r || !isCount(r.unread) || !isCount(r.since) ||
-        r.read_state !== "no_table_yet_since_window" ||
+        r.read_state !== "ack_ledger" ||
         r.scope !== "session_workspaces") bad();
     return r;
   }
@@ -83,13 +86,26 @@
     return r.inbox.map(function (e) {
       return '<div class="row"><span>' + esc(e.event) +
         '</span><span class="digest-note">' + esc(e.actor_id) + " · " +
-        esc(new Date(e.created_at).toLocaleString("zh-CN")) + "</span></div>";
+        esc(new Date(e.created_at).toLocaleString("zh-CN")) + " · " +
+        (e.read ? "已读" : "未读") + "</span>" +
+        (e.read ? "" :
+          '<button type="button" data-ack="' + esc(e.id) + '">标为已读</button>') +
+        "</div>";
     }).join("");
+  }
+  function validateAck(r, id) {
+    if (!r || r.ok !== true || r.ack_event_id !== id ||
+        typeof r.event_id !== "string" || !r.event_id) bad();
+    return r;
+  }
+  async function callAck(fetchFn, id) {
+    if (typeof id !== "string" || !id) throw new Error("BAD_ID");
+    return validateAck(await call(fetchFn, "ack", [id]), id);
   }
   function renderUnread(r) {
     return '<div class="row"><span><span class="badge lit">未读 ' +
       esc(r.unread) + '</span></span><span class="digest-note">' +
-      "近24小时窗口 · 已读状态待接</span></div>";
+      "近24小时窗口 · 已读不计</span></div>";
   }
   function mount(el, msgEl, fetchFn) {
     el.innerHTML =
@@ -114,9 +130,18 @@
     el.querySelector("#cockpit-notification-inbox").addEventListener("click", function () {
       show(callInbox(fetchFn || fetch, 50), renderInbox);
     });
+    out.addEventListener("click", function (ev) {
+      var btn = ev.target && ev.target.closest
+        ? ev.target.closest("[data-ack]") : null;
+      if (!btn) return;
+      var id = btn.getAttribute("data-ack");
+      show(callAck(fetchFn || fetch, id).then(function () {
+        return callInbox(fetchFn || fetch, 50);
+      }), renderInbox);
+    });
     return el;
   }
-  var api = { callInbox: callInbox, callUnread: callUnread,
+  var api = { callInbox: callInbox, callUnread: callUnread, callAck: callAck,
     renderInbox: renderInbox, renderUnread: renderUnread,
     validateInbox: validateInbox, validateUnread: validateUnread, zhError: zhError, mount: mount };
   if (typeof module !== "undefined" && module.exports) module.exports = api;

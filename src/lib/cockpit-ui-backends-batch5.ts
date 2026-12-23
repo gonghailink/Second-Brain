@@ -275,7 +275,10 @@ export function buildCockpitBackendsBatch5(env: Env): UiBackends {
       },
     },
     // Notification inbox face: recent entry_events by other actors in
-    // the session's workspaces, metadata only (payload not selected).
+    // the session's workspaces, metadata only (entry payload never
+    // selected). Read state is real: batch11 ack writes an insert-only
+    // notification_ack ledger row; inbox/unread now read it back
+    // (own acks only), so acked events leave the unread count.
     notification: {
       list_inbox: async (...args: unknown[]) => {
         const { session } = ctxOf(args);
@@ -284,7 +287,12 @@ export function buildCockpitBackendsBatch5(env: Env): UiBackends {
           .prepare(
             `SELECT ev.id AS id, ev.entry_id AS entry_id,
                     ev.actor_id AS actor_id, ev.event AS event,
-                    ev.created_at AS created_at
+                    ev.created_at AS created_at,
+                    EXISTS (SELECT 1 FROM admin_events ack
+                             WHERE ack.actor_id = ?
+                               AND ack.event = 'notification_ack'
+                               AND json_extract(ack.payload, '$.ack_event_id') = ev.id
+                           ) AS read_flag
                FROM entry_events ev
                JOIN entries e ON e.id = ev.entry_id
                JOIN memberships m ON m.workspace_id = e.workspace_id
@@ -292,15 +300,24 @@ export function buildCockpitBackendsBatch5(env: Env): UiBackends {
               ORDER BY ev.created_at DESC
               LIMIT ?`,
           )
-          .bind(session.userId, session.userId, limit)
+          .bind(session.userId, session.userId, session.userId, limit)
           .all<{
             id: string;
             entry_id: string;
             actor_id: string;
             event: string;
             created_at: number;
+            read_flag: number;
           }>();
-        return { inbox: results, limit, scope: "session_workspaces" };
+        return {
+          inbox: results.map(({ read_flag, ...row }) => ({
+            ...row,
+            read: read_flag === 1,
+          })),
+          limit,
+          read_state: "ack_ledger",
+          scope: "session_workspaces",
+        };
       },
       unread: async (...args: unknown[]) => {
         const { session } = ctxOf(args);
@@ -315,14 +332,19 @@ export function buildCockpitBackendsBatch5(env: Env): UiBackends {
                JOIN entries e ON e.id = ev.entry_id
                JOIN memberships m ON m.workspace_id = e.workspace_id
               WHERE m.user_id = ? AND ev.actor_id != ?
-                AND ev.created_at >= ?`,
+                AND ev.created_at >= ?
+                AND NOT EXISTS (SELECT 1 FROM admin_events ack
+                                 WHERE ack.actor_id = ?
+                                   AND ack.event = 'notification_ack'
+                                   AND json_extract(ack.payload, '$.ack_event_id') = ev.id
+                               )`,
           )
-          .bind(session.userId, session.userId, since)
+          .bind(session.userId, session.userId, since, session.userId)
           .first<{ n: number }>();
         return {
           unread: row?.n ?? 0,
           since,
-          read_state: "no_table_yet_since_window",
+          read_state: "ack_ledger",
           scope: "session_workspaces",
         };
       },

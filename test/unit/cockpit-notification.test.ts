@@ -4,12 +4,12 @@ import { readFileSync } from "node:fs";
 import client from "../../public/js/cockpit-notification.js";
 
 const inbox = (over: Record<string, unknown> = {}) => ({
-  inbox: [{ id: "ev-1", entry_id: "en-1", actor_id: "usr-2", event: "created", created_at: 1766534400000 }],
-  limit: 50, scope: "session_workspaces", ...over,
+  inbox: [{ id: "ev-1", entry_id: "en-1", actor_id: "usr-2", event: "created", created_at: 1766534400000, read: false }],
+  limit: 50, read_state: "ack_ledger", scope: "session_workspaces", ...over,
 });
 const unread = (over: Record<string, unknown> = {}) => ({
   unread: 3, since: 1766448000000,
-  read_state: "no_table_yet_since_window", scope: "session_workspaces", ...over,
+  read_state: "ack_ledger", scope: "session_workspaces", ...over,
 });
 const okFetch = (result: unknown, capture?: (b: any) => void) =>
   async (_url: string, init: any) => {
@@ -25,16 +25,33 @@ describe("cockpit notification panel frontend", () => {
     const html = client.renderInbox(r);
     expect(html).toContain("created");
     expect(html).toContain("usr-2");
+    expect(html).toContain("未读");
+    expect(html).toContain('data-ack="ev-1"');
     const empty = await client.callInbox(okFetch(inbox({ inbox: [] })), 50);
     expect(client.renderInbox(empty)).toContain("暂无通知");
   });
-  it("callUnread posts since window, renders count honestly (no read table yet)", async () => {
+  it("callUnread posts since window, renders count with ack-ledger read state", async () => {
     let body: any;
     const r = await client.callUnread(okFetch(unread(), (b) => (body = b)), 1766448000000);
     expect(body).toEqual({ column: "notification", method: "unread", args: [1766448000000] });
     const html = client.renderUnread(r);
     expect(html).toContain("未读 3");
     expect(html).toContain("近24小时窗口");
+    expect(html).toContain("已读不计");
+    expect(html).not.toContain("待接");
+  });
+  it("callAck posts notification/ack, mismatched ack refused whole", async () => {
+    let body: any;
+    const r = await client.callAck(
+      okFetch({ ok: true, ack_event_id: "ev-1", event_id: "ack-1", price: null }, (b) => (body = b)),
+      "ev-1",
+    );
+    expect(body).toEqual({ column: "notification", method: "ack", args: ["ev-1"] });
+    expect(r.event_id).toBe("ack-1");
+    await expect(client.callAck(
+      okFetch({ ok: true, ack_event_id: "ev-9", event_id: "ack-1" }), "ev-1",
+    )).rejects.toThrow("bad_notification_response");
+    await expect(client.callAck(okFetch({}), "")).rejects.toThrow("BAD_ID");
   });
   it("garbage since refused locally, zero requests", async () => {
     let calls = 0;

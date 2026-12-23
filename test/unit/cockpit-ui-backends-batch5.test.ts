@@ -31,7 +31,7 @@ function fakeEnv() {
           }
           return {
             results: [
-              { id: "ev1", entry_id: "e1", actor_id: "usr-x", event: "update", created_at: 9 },
+              { id: "ev1", entry_id: "e1", actor_id: "usr-x", event: "update", created_at: 9, read_flag: 1 },
             ],
           };
         },
@@ -76,17 +76,26 @@ describe("cockpit UI backends batch5 (UI注入五)", () => {
     const { env, calls } = fakeEnv();
     const b = buildCockpitBackendsBatch5(env);
     const inbox = (await b.notification!.list_inbox(10, { session: member })) as {
-      inbox: unknown[];
+      inbox: { read: boolean }[];
+      read_state: string;
     };
     expect(inbox.inbox).toHaveLength(1);
-    expect(calls[0].binds).toEqual(["usr-m", "usr-m", 10]);
-    expect(calls[0].sql).not.toContain("payload");
+    expect(inbox.inbox[0].read).toBe(true);
+    expect(inbox.read_state).toBe("ack_ledger");
+    expect(calls[0].binds).toEqual(["usr-m", "usr-m", "usr-m", 10]);
+    expect(calls[0].sql).toContain("notification_ack");
+    expect(calls[0].sql).not.toContain("ev.payload");
     const un = (await b.notification!.unread(123, { session: member })) as {
       unread: number;
       since: number;
+      read_state: string;
     };
     expect(un.unread).toBe(2);
     expect(un.since).toBe(123);
+    expect(un.read_state).toBe("ack_ledger");
+    expect(calls[1].sql).toContain("NOT EXISTS");
+    expect(calls[1].sql).toContain("notification_ack");
+    expect(calls[1].binds).toEqual(["usr-m", "usr-m", 123, "usr-m"]);
   });
 
   it("sovereignty export is own metadata only, admin cannot read others raw", async () => {

@@ -45,6 +45,7 @@ import { planCockpitFinishRecord } from "./cockpit-finish-record-core";
 import { planDevelopmentProgressRecord } from "./development-progress-record-core";
 import { planProgressRecordAlignment } from "./progress-record-alignment-core";
 import { planProgressAlignmentAcceptance } from "./progress-alignment-acceptance-core";
+import { planCockpitAcceptanceClose } from "./cockpit-acceptance-close-core";
 import { buildCockpitBackendsBatch11 } from "./cockpit-ui-backends-batch11";
 import { fetchWeather } from "./weather-core";
 import { fetchChartSource } from "./chart-source-fetch-core";
@@ -597,6 +598,13 @@ export function buildCockpitBackends(env: Env): UiBackends {
     backends["admin-superset"].progress_alignment_acceptance = async (...args: unknown[]) => {
       ctxOf(args);
       return planProgressAlignmentAcceptance(backends);
+    };
+    // Cockpit acceptance close 驾驶舱验收收尾 (2026-12-23): one
+    // closing verdict over final/finish-record/progress/deploy
+    // faces. Read-only, price=null, deployed=false.
+    backends["admin-superset"].cockpit_acceptance_close = async (...args: unknown[]) => {
+      ctxOf(args);
+      return planCockpitAcceptanceClose(backends);
     };
   }
   return backends;

@@ -520,7 +520,7 @@ describe("tier config face marks fixed fields per tier", () => {
       expect(t.editable_field_names).toHaveLength(5);
     }
     const html = client.renderTierConfig(r);
-    expect(html).toContain("固定不可改（数据源个数、月价）");
+    expect(html).toContain("免费档无数据接口、月价固定为零不可改");
     for (const bad of [
       { ...r, tiers: r.tiers.map((t: any, i: number) =>
         i === 0 ? { ...t, fixed_fields: [], editable_field_names: [...t.editable_field_names, "data_source_quota", "monthly_cents"] } : t) },

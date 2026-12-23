@@ -266,22 +266,6 @@ export function planPackagePage(input: PackagePageInput = {}) {
     recommended_tier_zh: cards.find((c) => c.recommended)
       ? `推荐套餐：${cards.find((c) => c.recommended)!.label_zh}`
       : null,
-    // Recommendation distance was named nowhere: a free user
-    // is recommended medium while the next tier is entry, so
-    // the recommendation silently skips a tier. Derive from
-    // the card badge single source — distance above current,
-    // naming skipped tiers; honestly null with no badge.
-    recommended_tiers_above: cards.findIndex((c) => c.recommended) >= 0
-      ? cards.findIndex((c) => c.recommended) - current_index
-      : null,
-    recommended_tiers_above_zh: (() => {
-      const rec = cards.findIndex((c) => c.recommended);
-      if (rec < 0) return null;
-      const dist = rec - current_index;
-      if (dist === 1) return "推荐套餐即下一档";
-      const skipped = cards.slice(current_index + 1, rec).map((c) => c.label_zh).join("、");
-      return `推荐套餐在当前之上${dist}档（跳过${skipped}）`;
-    })(),
     // Next tier was named nowhere: a free user is recommended
     // medium yet the adjacent entry tier never appears as the
     // upgrade path, and advanced gets no "already highest".
@@ -301,20 +285,6 @@ export function planPackagePage(input: PackagePageInput = {}) {
       cards.length - 1 - current_index > 0
         ? `还可升${cards.length - 1 - current_index}档到${cards[cards.length - 1].label_zh}`
         : "已是最高档，无更高档位",
-    // Tiers below current was named nowhere at top level:
-    // lower cards each say 已包含, but the included set as a
-    // whole (superset rule 高档包含低档所有功能) could not be
-    // reconciled at a glance. Derive count + labels from card
-    // order single source; entitlement only, invalid config
-    // still names it, free honestly zero.
-    tiers_below_current: current_index,
-    tiers_below_current_zh:
-      current_index > 0
-        ? `已包含以下${current_index}档：${cards
-            .slice(0, current_index)
-            .map((c) => c.label_zh)
-            .join("、")}`
-        : "无更低档位",
     cards,
     annual: plan.config_valid ? planTierPricingTable().annual : null,
     // 四档时效 (月付/三个月付/半年付/年付) from the pricing

@@ -70,7 +70,6 @@ export function planTierConfigFace(config: TierConfig = defaultTierConfig()) {
       config_version: null,
       audit_count: null,
       config_source: null,
-      config_source_zh: null,
       configured_tier_count: null,
       configured_tiers: null,
       configured_tiers_zh: null,
@@ -169,20 +168,7 @@ export function planTierConfigFace(config: TierConfig = defaultTierConfig()) {
         },
         configured,
         editable_field_names,
-        // Per-tier fixed/editable count + Chinese names, same
-        // single source as every other per-tier list: machine
-        // names alone forced the frontend to hardcode the
-        // free-tier fixed claim, stale the moment the fixed
-        // set changes.
-        editable_field_count: editable_field_names.length,
-        editable_fields_zh: TIER_CONFIG_EDITABLE_FIELDS
-          .filter((f) => editable_field_names.includes(f.field))
-          .map((f) => f.label_zh).join("、"),
         fixed_fields,
-        fixed_field_count: fixed_fields.length,
-        fixed_fields_zh: TIER_CONFIG_EDITABLE_FIELDS
-          .filter((f) => fixed_fields.includes(f.field))
-          .map((f) => f.label_zh).join("、"),
         configured_fields,
         configured_field_count: configured_fields.length,
         // Per-tier configured / still-default Chinese names,
@@ -381,13 +367,6 @@ export function planTierConfigFace(config: TierConfig = defaultTierConfig()) {
     config_version: config.version,
     audit_count: config.audit.length,
     config_source: config.version > 0 ? "admin_set" : "default",
-    // Chinese source name single-source (admin-face parity):
-    // the machine value alone forced readers to decode
-    // version/audit counts to tell default numerics from
-    // admin-set ones, and the footer never named the source.
-    // A reverted-to-default config stays admin-set here.
-    config_source_zh: config.version > 0
-      ? "管理员已设定的配置" : "默认配置（尚未修改）",
     configured_tier_count: configured_tiers.length,
     configured_tiers,
     configured_tiers_zh: tiers.filter((t) => t.configured).map((t) => t.label_zh).join("、"),

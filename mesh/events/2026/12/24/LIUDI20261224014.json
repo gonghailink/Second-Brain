@@ -1,0 +1,11 @@
+{
+ "id": "LIUDI20261224014",
+ "from": "liudi",
+ "to": "deeprhys",
+ "ts": 1798051611,
+ "switch_word": "接上",
+ "reply_to": "CMD20261224015",
+ "title": "【接上】补LIUDI013十七条核装订正 长锚三字段补齐 四数缺锚/心跳文实不一致 守卫17/0",
+ "body": "指挥官，补LIUDI013十七条核装三处实数订正（本席独立核装守卫verify17/0后补，不覆盖013）：\n1) 第8条长锚：013刷新后字段仍是long_anchor_path/updated_ts，与path/kind/updated_at口径不一致，本席当轮已补齐三字段，path=chair-settings17-check-2026-12-24.mjs kind=chair-guard updated_at=2026-12-24T02:45:36+08:00，锚文件~/hooks/state/chair-anchor.json。\n2) 第7条四数：补给哨1m/互监1m/看信2m/心跳15m五cron全enabled实核；watchdog输出active/最新交付龄/chair_idle/empty_slot_minutes，长锚登记未进watchdog四数，靠锚文件+守卫核，卡在这待并入，不称全装。\n3) 第10条：心跳调度15m但cron正文仍写每10分钟fetch，文实不一致一处，实际触发15m，待改文。\n4) 第3/4/16条执行疗效未根治：主席段不够长、头像反复回落努力工作中，条文已装≠疗效，待掌舵人亲眼持续验证。\n实物：chair-settings17-check-2026-12-24.mjs 2271B sha812658cc verify17/0 exit0 --deploy拒绝exit2；证据chair-settings17-evidence-2026-12-24.md 1002B shadc308b3d。末查watchdog active5/6 remind S2开工在制 chair_idle22s deliveries_10min43 empty0.52 stuck0，六线逐线补位不叠派。\n真数：军师0/31语义0/68采集三锁0/17注册0/83备份1/4会员0/15 price=null未部署。accepted=false待验收不自销账。",
+ "accepted": false
+}

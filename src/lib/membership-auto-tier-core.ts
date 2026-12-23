@@ -155,17 +155,23 @@ export function planAutoTier(input: {
     t.setUTCDate(Math.min(day, lastDay));
     return t.toISOString();
   };
-  if (input.currentExpiresAt !== undefined) {
+  // JSON null is absence for dates/term/day-config, same rule
+  // the pricing wrapper and the stray-field gates below apply:
+  // direct core callers sending null were rejected as invalid
+  // dates/term while the wrapper accepted the same payload.
+  // One null beside one real date stays a half pair and fails
+  // closed in the event branches below.
+  if (input.currentExpiresAt !== undefined && input.currentExpiresAt !== null) {
     const d = parseIso(input.currentExpiresAt);
     if (!d) return { ok: false as const, reason: "invalid_expiry" };
     previous_expires_at = d.toISOString();
   }
-  if (input.now !== undefined) {
+  if (input.now !== undefined && input.now !== null) {
     const d = parseIso(input.now);
     if (!d) return { ok: false as const, reason: "invalid_now" };
     now_at = d.toISOString();
   }
-  if (input.termMonths !== undefined) {
+  if (input.termMonths !== undefined && input.termMonths !== null) {
     if (typeof input.termMonths !== "number" || !TERM_MONTHS.includes(input.termMonths))
       return { ok: false as const, reason: "invalid_term" };
     term_months = input.termMonths;
@@ -173,7 +179,7 @@ export function planAutoTier(input: {
   // Term only belongs to renew/upgrade; stray term/dates on
   // other events were silently echoed as if they applied.
   const dayConfig = (v: unknown, dflt: number): number | null =>
-    v === undefined ? dflt
+    v === undefined || v === null ? dflt
     : typeof v === "number" && Number.isSafeInteger(v) && v >= 0 && v <= 90 ? v : null;
   // Reminder/grace belong to any dated paid term (renew or
   // upgrade): an upgrade expiry with no reminder/grace left
@@ -183,7 +189,8 @@ export function planAutoTier(input: {
     grace_days = dayConfig(input.graceDays, 7);
     if (reminder_days === null || grace_days === null)
       return { ok: false as const, reason: "invalid_day_config" };
-  } else if (input.reminderDays !== undefined || input.graceDays !== undefined) {
+  } else if ((input.reminderDays !== undefined && input.reminderDays !== null) ||
+             (input.graceDays !== undefined && input.graceDays !== null)) {
     return { ok: false as const, reason: "unexpected_day_config" };
   }
   // Order ref is the audit link to the money event: malformed

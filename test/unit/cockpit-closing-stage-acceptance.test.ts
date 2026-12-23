@@ -45,6 +45,11 @@ describe("cockpit closing stage acceptance 收尾阶段验收 (price=null)", () 
     expect(() => client.validateCockpitClosingStageAcceptance({ ...r, stage_pass: false })).toThrow();
     expect(() => client.validateCockpitClosingStageAcceptance({ ...r, current_stage: "deployment" })).toThrow();
     expect(() => client.validateCockpitClosingStageAcceptance({ ...r, pending: [] })).toThrow();
+    expect(() => client.validateCockpitClosingStageAcceptance({ ...r, free_trial: true })).toThrow();
+    expect(() => client.validateCockpitClosingStageAcceptance({ ...r, settled_count: 9999 })).toThrow();
+    expect(() => client.validateCockpitClosingStageAcceptance({ ...r, record_date: "2099-01-01" })).toThrow();
+    expect(() => client.validateCockpitClosingStageAcceptance({ ...r, blockers: ["free"] })).toThrow();
+    expect(() => client.validateCockpitClosingStageAcceptance({ ...r, checks: r.checks.map((c: any, i: number) => i === 0 ? { ...c, sellable: 1 } : c) })).toThrow();
     const html = readFileSync("public/index.html", "utf8");
     expect(html).toContain('id="cockpit-closing-stage-acceptance"');
     expect(html).toContain('src="js/cockpit-closing-stage-acceptance.js" defer');

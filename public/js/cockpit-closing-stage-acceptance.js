@@ -32,9 +32,13 @@
     if(r.can_deploy!==false||r.can_open_income!==false||r.sellable!==0||r.transactions!==0)throw new Error("bad_cockpit_closing_stage_acceptance_response");
     if(r.current_stage!=="cockpit_ui_membership"||r.next_stage!=="deployment"||r.deploy_after_all_dev_done!==true)throw new Error("bad_cockpit_closing_stage_acceptance_response");
     if(JSON.stringify(r.pending)!==JSON.stringify(["deployment","final_price","payment_opening","call_opening"]))throw new Error("bad_cockpit_closing_stage_acceptance_response");
-    if(!(r.settled_count>=8)||r.pending_count!==4)throw new Error("bad_cockpit_closing_stage_acceptance_response");
-    if(!Array.isArray(r.blockers)||r.blockers.length<1)throw new Error("bad_cockpit_closing_stage_acceptance_response");
-    if(!Array.isArray(r.checks)||r.checks.map(function(c){return c&&c.name;}).join()!==CHECK_ORDER.join()||r.checks.some(function(c){return !c||c.pass!==true;}))throw new Error("bad_cockpit_closing_stage_acceptance_response");
+    // Exact shape pin (total/grand faces already pin; this face
+    // was loose): ghost keys, inflated settled_count, drifted
+    // record_date and fake blockers rode the render unchecked.
+    if(JSON.stringify(Object.keys(r))!==JSON.stringify(["ok","stage_pass","aligned","current_stage","next_stage","deploy_after_all_dev_done","record_date","settled_count","pending_count","pending","blockers","checks","can_deploy","can_open_income","sellable","transactions","price","purchasable","deployed"]))throw new Error("bad_cockpit_closing_stage_acceptance_response");
+    if(r.record_date!=="2026-12-23"||r.settled_count!==10||r.pending_count!==4)throw new Error("bad_cockpit_closing_stage_acceptance_response");
+    if(!Array.isArray(r.blockers)||r.blockers.length<1||new Set(r.blockers).size!==r.blockers.length||r.blockers.some(function(b){return typeof b!=="string"||!/^deploy_acceptance:[a-z_]+:/.test(b)||/[\s\u0000-\u001f]/.test(b)||b.length>160;}))throw new Error("bad_cockpit_closing_stage_acceptance_response");
+    if(!Array.isArray(r.checks)||r.checks.map(function(c){return c&&c.name;}).join()!==CHECK_ORDER.join()||r.checks.some(function(c){return !c||c.pass!==true||JSON.stringify(Object.keys(c))!==JSON.stringify(["name","pass"]);} ))throw new Error("bad_cockpit_closing_stage_acceptance_response");
     return r;
   }
   var CHECK_ZH={mothership_close_pass:"母舰收尾核",cockpit_membership_final_aligned:"驾驶舱会员总验收对齐",deploy_total_not_ready_honest:"部署总核未就绪诚实",stage_order_closing_before_deploy:"收尾阶段在部署前",pending_reserved_exact:"保留待办精确",no_face_claims_deployed_or_purchasable:"无面冒充已部署可购",price_null_sellable_zero:"价格待定不可售"};

@@ -27,6 +27,16 @@ export function meterCapacityPool(input: {
   // 100MB default. Invalid setting rejects, never silently
   // falls back to the default.
   poolFreeBytes?: unknown;
+  // Every pool numeric is a setting, none hardcoded
+  // (掌舵人 2026-12-23 所有档次数值不要写死): repo slots,
+  // daily ops budget, per-repo cap and free quota are
+  // admin-configured like pool bytes; omitted = CF free
+  // defaults (1000 / 1000 / 32MiB / 4MiB). Invalid setting
+  // rejects fail-closed, never silently falls back.
+  poolMaxRepos?: unknown;
+  poolFreeOpsPerDay?: unknown;
+  poolRepoCapBytes?: unknown;
+  freeQuotaBytes?: unknown;
 }) {
   const poolFreeBytesConfigured = input.poolFreeBytes !== undefined;
   if (poolFreeBytesConfigured &&
@@ -36,6 +46,23 @@ export function meterCapacityPool(input: {
   }
   const poolFreeBytes = poolFreeBytesConfigured
     ? (input.poolFreeBytes as number) : POOL_FREE_BYTES;
+  const setting = (v: unknown, dflt: number, reason: string) =>
+    v === undefined ? { value: dflt, configured: false, error: "" }
+    : typeof v === "number" && Number.isInteger(v) && v > 0
+      ? { value: v, configured: true, error: "" }
+      : { value: dflt, configured: false, error: reason };
+  const maxReposS = setting(input.poolMaxRepos, POOL_MAX_REPOS, "invalid_pool_max_repos");
+  if (maxReposS.error) return { ok: false as const, reason: maxReposS.error, price: null };
+  const opsPerDayS = setting(input.poolFreeOpsPerDay, POOL_FREE_OPS_PER_DAY, "invalid_pool_free_ops_per_day");
+  if (opsPerDayS.error) return { ok: false as const, reason: opsPerDayS.error, price: null };
+  const repoCapS = setting(input.poolRepoCapBytes, POOL_REPO_CAP_BYTES, "invalid_pool_repo_cap_bytes");
+  if (repoCapS.error) return { ok: false as const, reason: repoCapS.error, price: null };
+  const freeQuotaS = setting(input.freeQuotaBytes, FREE_QUOTA_BYTES, "invalid_free_quota_bytes");
+  if (freeQuotaS.error) return { ok: false as const, reason: freeQuotaS.error, price: null };
+  const poolMaxRepos = maxReposS.value;
+  const poolFreeOpsPerDay = opsPerDayS.value;
+  const poolRepoCapBytes = repoCapS.value;
+  const freeQuotaBytes = freeQuotaS.value;
   if (!Array.isArray(input.repos) || input.repos.length > 10000) {
     return { ok: false as const, reason: "invalid_repos", price: null };
   }
@@ -62,12 +89,12 @@ export function meterCapacityPool(input: {
   for (const r of input.repos as any[]) {
     if (!r || !TIERS.has(r.tier) ||
         typeof r.usedBytes !== "number" || !Number.isInteger(r.usedBytes) ||
-        r.usedBytes < 0 || r.usedBytes > POOL_REPO_CAP_BYTES) {
+        r.usedBytes < 0 || r.usedBytes > poolRepoCapBytes) {
       return { ok: false as const, reason: "invalid_repo_row", price: null };
     }
     used += r.usedBytes;
     if (r.usedBytes > largestRepo) largestRepo = r.usedBytes;
-    if (r.usedBytes >= POOL_REPO_CAP_BYTES) reposAtCap++;
+    if (r.usedBytes >= poolRepoCapBytes) reposAtCap++;
     byTier[r.tier as keyof typeof byTier]++;
     usedByTier[r.tier as keyof typeof usedByTier] += r.usedBytes;
   }
@@ -81,9 +108,9 @@ export function meterCapacityPool(input: {
   // leg only clears at the daily reset — upgrading must not be
   // promised as an ops cure. Empty exactly when admitted.
   const admissionBlockers = [
-    ...(repoCount >= POOL_MAX_REPOS ? ["repo_count_full"] : []),
-    ...(headroom < FREE_QUOTA_BYTES ? ["headroom_below_free_quota"] : []),
-    ...(ops >= POOL_FREE_OPS_PER_DAY ? ["ops_exhausted"] : []),
+    ...(repoCount >= poolMaxRepos ? ["repo_count_full"] : []),
+    ...(headroom < freeQuotaBytes ? ["headroom_below_free_quota"] : []),
+    ...(ops >= poolFreeOpsPerDay ? ["ops_exhausted"] : []),
   ];
   const admissionQueueGuidance = admissionBlockers.map((blocker) =>
     blocker === "ops_exhausted"
@@ -101,9 +128,9 @@ export function meterCapacityPool(input: {
   // one create op each); limiting legs name every leg at the
   // min (ties included, 0 exactly when queued).
   const capacityLegs = [
-    { leg: "repo_slots", fits: Math.max(POOL_MAX_REPOS - repoCount, 0) },
-    { leg: "space", fits: Math.floor(Math.max(headroom, 0) / FREE_QUOTA_BYTES) },
-    { leg: "ops_today", fits: Math.max(POOL_FREE_OPS_PER_DAY - ops, 0) },
+    { leg: "repo_slots", fits: Math.max(poolMaxRepos - repoCount, 0) },
+    { leg: "space", fits: Math.floor(Math.max(headroom, 0) / freeQuotaBytes) },
+    { leg: "ops_today", fits: Math.max(poolFreeOpsPerDay - ops, 0) },
   ];
   const admissionCapacityNow = Math.min(...capacityLegs.map((l) => l.fits));
   // Boolean admits_after_ops_reset never said HOW MANY fit
@@ -111,7 +138,7 @@ export function meterCapacityPool(input: {
   // space legs unchanged (no release assumed).
   const capacityLegsAfterOpsReset = [
     capacityLegs[0], capacityLegs[1],
-    { leg: "ops_today", fits: POOL_FREE_OPS_PER_DAY },
+    { leg: "ops_today", fits: poolFreeOpsPerDay },
   ];
   const admissionCapacityAfterOpsReset =
     Math.min(...capacityLegsAfterOpsReset.map((l) => l.fits));
@@ -161,9 +188,9 @@ export function meterCapacityPool(input: {
     retry_next_day_alone_admits:
       admissionBlockers.length === 1 && admissionBlockers[0] === "ops_exhausted",
     space_shortfall_bytes: admissionBlockers.includes("headroom_below_free_quota")
-      ? FREE_QUOTA_BYTES - headroom : 0,
+      ? freeQuotaBytes - headroom : 0,
     repo_slots_to_free: admissionBlockers.includes("repo_count_full")
-      ? repoCount - (POOL_MAX_REPOS - 1) : 0,
+      ? repoCount - (poolMaxRepos - 1) : 0,
     // Clearing horizon: ops leg only clears at tomorrow's
     // reset, space/count legs on release/upgrade; both kinds
     // together means tomorrow's retry still queues.
@@ -173,12 +200,12 @@ export function meterCapacityPool(input: {
           admissionBlockers.length > 1 ? "next_day_and_release"
       : admissionBlockers.includes("ops_exhausted") ? "next_day_reset"
       : "release_or_upgrade",
-    ops_excess_today: Math.max(ops - POOL_FREE_OPS_PER_DAY, 0),
+    ops_excess_today: Math.max(ops - poolFreeOpsPerDay, 0),
     // Excess alone lies at exactly budget: ops=1000 blocks with
     // excess 0. Reduction needed to admit today (ops must fall
     // below budget; only the daily reset actually clears it)
     // quantifies the leg at every blocked level.
-    ops_reduction_needed_today: Math.max(ops - (POOL_FREE_OPS_PER_DAY - 1), 0),
+    ops_reduction_needed_today: Math.max(ops - (poolFreeOpsPerDay - 1), 0),
     // Which legs survive each clearing path, named: after
     // tomorrow's ops reset the space/count legs still queue;
     // after release/upgrade the ops leg still queues. Horizon
@@ -198,15 +225,15 @@ export function meterCapacityPool(input: {
       !admissionBlockers.includes("ops_exhausted"),
     remaining_after_ops_reset: {
       space_shortfall_bytes: admissionBlockers.includes("headroom_below_free_quota")
-        ? FREE_QUOTA_BYTES - headroom : 0,
+        ? freeQuotaBytes - headroom : 0,
       repo_slots_to_free: admissionBlockers.includes("repo_count_full")
-        ? repoCount - (POOL_MAX_REPOS - 1) : 0,
+        ? repoCount - (poolMaxRepos - 1) : 0,
     },
     remaining_after_release_or_upgrade: {
       ops_excess_today: admissionBlockers.includes("ops_exhausted")
-        ? Math.max(ops - POOL_FREE_OPS_PER_DAY, 0) : 0,
+        ? Math.max(ops - poolFreeOpsPerDay, 0) : 0,
       ops_reduction_needed_today: admissionBlockers.includes("ops_exhausted")
-        ? Math.max(ops - (POOL_FREE_OPS_PER_DAY - 1), 0) : 0,
+        ? Math.max(ops - (poolFreeOpsPerDay - 1), 0) : 0,
     },
   };
   // Dominant truth once, shared by every field below:
@@ -388,31 +415,37 @@ export function meterCapacityPool(input: {
                 (used - sortedUsed[0] * dominantTiers.length) : null,
           share_of_pool: usedByTier[k] / poolFreeBytes,
         })),
-    repo_headroom: Math.max(POOL_MAX_REPOS - repoCount, 0),
+    repo_headroom: Math.max(poolMaxRepos - repoCount, 0),
     logical_vs_pool_ratio:
       logicalCommitted !== null ? logicalCommitted / poolFreeBytes : null,
     used_bytes: used,
     pool_free_bytes: poolFreeBytes,
     pool_free_bytes_configured: poolFreeBytesConfigured,
+    pool_max_repos: poolMaxRepos,
+    pool_max_repos_configured: maxReposS.configured,
+    pool_free_ops_per_day_configured: opsPerDayS.configured,
+    pool_repo_cap_bytes_configured: repoCapS.configured,
+    free_quota_bytes: freeQuotaBytes,
+    free_quota_bytes_configured: freeQuotaS.configured,
     headroom_bytes: Math.max(headroom, 0),
     overage_bytes: overage,
     utilization_ratio: ratio,
     ops_used_today: ops,
-    ops_budget_per_day: POOL_FREE_OPS_PER_DAY,
-    ops_headroom_today: Math.max(POOL_FREE_OPS_PER_DAY - ops, 0),
-    ops_state: ops >= POOL_FREE_OPS_PER_DAY ? "exhausted" : ops >= POOL_FREE_OPS_PER_DAY * 0.8 ? "warn" : "ok",
+    ops_budget_per_day: poolFreeOpsPerDay,
+    ops_headroom_today: Math.max(poolFreeOpsPerDay - ops, 0),
+    ops_state: ops >= poolFreeOpsPerDay ? "exhausted" : ops >= poolFreeOpsPerDay * 0.8 ? "warn" : "ok",
     state: overage > 0 ? "over_free_pool" : ratio >= 0.8 ? "warn" : "ok",
     // New free repo only while the unified pool can actually hold
     // its quota and ops remain; otherwise queue, never overcommit.
     admission_new_free_repo:
-      repoCount < POOL_MAX_REPOS && headroom >= FREE_QUOTA_BYTES &&
-      ops < POOL_FREE_OPS_PER_DAY,
+      repoCount < poolMaxRepos && headroom >= freeQuotaBytes &&
+      ops < poolFreeOpsPerDay,
     // Queueing must say why: each failed admission leg named,
     // empty exactly when admission is open.
     admission_blockers: admissionBlockers,
     admission_queue_guidance: admissionQueueGuidance,
     admission_queue_summary: admissionQueueSummary,
-    pool_repo_cap_bytes: POOL_REPO_CAP_BYTES,
+    pool_repo_cap_bytes: poolRepoCapBytes,
     largest_repo_bytes: largestRepo,
     repos_at_cap: reposAtCap,
     paid_coverage_required: overage > 0,

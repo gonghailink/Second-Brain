@@ -1030,3 +1030,31 @@ describe("capacity pool configured bytes wiring (price=null)", () => {
     })).toThrow();
   });
 });
+
+describe("capacity pool configured numerics wiring (price=null)", () => {
+  it("custom maxRepos/ops/repoCap/freeQuota render as admin settings; tamper rejected", () => {
+    const MiB = 1024 * 1024;
+    const plan: any = meterCapacityPool({
+      repos: [{ tier: "free", usedBytes: 8 * MiB }],
+      opsUsedToday: 5, poolMaxRepos: 10, poolFreeOpsPerDay: 50,
+      poolRepoCapBytes: 16 * MiB, freeQuotaBytes: 2 * MiB,
+    });
+    expect(plan.ok).toBe(true);
+    expect(() => client.validateCapacityPool(plan)).not.toThrow();
+    const html = client.renderCapacityPool(plan);
+    expect(html).toContain("1 / 10（管理员设置）");
+    expect(html).toContain("5 / 50（管理员设置）");
+    expect(html).toContain("单仓上限 16.8MB（管理员设置）");
+    expect(html).toContain("免费额度</span><span>2.1MB（管理员设置）");
+    for (const bad of [
+      { ...plan, pool_max_repos: 1000 },
+      { ...plan, pool_max_repos_configured: "yes" },
+      { ...plan, ops_budget_per_day: 1000 },
+      { ...plan, pool_repo_cap_bytes: 4 * MiB },
+      { ...plan, pool_repo_cap_bytes_configured: "yes" },
+      { ...plan, pool_free_ops_per_day_configured: "yes" },
+      { ...plan, free_quota_bytes: 200 * MiB },
+      { ...plan, free_quota_bytes_configured: "yes" },
+    ]) expect(() => client.validateCapacityPool(bad)).toThrow();
+  });
+});

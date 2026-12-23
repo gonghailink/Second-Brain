@@ -399,3 +399,55 @@ describe("capacity pool bytes configurable, margin share follows setting (price=
     }
   });
 });
+
+describe("capacity pool numerics configurable, none hardcoded (price=null)", () => {
+  it("maxRepos/opsPerDay/repoCap/freeQuota settings drive admission; defaults unchanged; bad rejected", () => {
+    const repos = [{ tier: "free", usedBytes: 8 * MiB }];
+    // Custom: 1 repo slot (full), ops budget 5 (used 5 exhausted),
+    // repo cap 16MiB (8MiB row legal), free quota 200MiB > headroom.
+    const custom = meterCapacityPool({
+      repos, opsUsedToday: 5, poolMaxRepos: 1, poolFreeOpsPerDay: 5,
+      poolRepoCapBytes: 16 * MiB, freeQuotaBytes: 200 * MiB,
+    }) as any;
+    expect(custom.ok).toBe(true);
+    expect(custom.pool_max_repos).toBe(1);
+    expect(custom.pool_max_repos_configured).toBe(true);
+    expect(custom.ops_budget_per_day).toBe(5);
+    expect(custom.pool_free_ops_per_day_configured).toBe(true);
+    expect(custom.pool_repo_cap_bytes).toBe(16 * MiB);
+    expect(custom.pool_repo_cap_bytes_configured).toBe(true);
+    expect(custom.free_quota_bytes).toBe(200 * MiB);
+    expect(custom.free_quota_bytes_configured).toBe(true);
+    expect(custom.admission_blockers).toEqual(
+      ["repo_count_full", "headroom_below_free_quota", "ops_exhausted"]);
+    expect(custom.repo_headroom).toBe(0);
+    expect(custom.ops_headroom_today).toBe(0);
+    expect(custom.ops_state).toBe("exhausted");
+    // Row over configured cap rejected; same row legal by default.
+    expect(meterCapacityPool({ repos: [{ tier: "free", usedBytes: 20 * MiB }],
+      opsUsedToday: 0, poolRepoCapBytes: 16 * MiB })).toMatchObject({ ok: false, reason: "invalid_repo_row" });
+    const dflt = meterCapacityPool({ repos, opsUsedToday: 5 }) as any;
+    expect(dflt.pool_max_repos).toBe(1000);
+    expect(dflt.pool_max_repos_configured).toBe(false);
+    expect(dflt.ops_budget_per_day).toBe(1000);
+    expect(dflt.pool_free_ops_per_day_configured).toBe(false);
+    expect(dflt.pool_repo_cap_bytes).toBe(32 * MiB);
+    expect(dflt.pool_repo_cap_bytes_configured).toBe(false);
+    expect(dflt.free_quota_bytes).toBe(4 * MiB);
+    expect(dflt.free_quota_bytes_configured).toBe(false);
+    expect(dflt.admission_new_free_repo).toBe(true);
+    for (const [field, reason] of [
+      ["poolMaxRepos", "invalid_pool_max_repos"],
+      ["poolFreeOpsPerDay", "invalid_pool_free_ops_per_day"],
+      ["poolRepoCapBytes", "invalid_pool_repo_cap_bytes"],
+      ["freeQuotaBytes", "invalid_free_quota_bytes"],
+    ] as const) {
+      for (const bad of [0, -1, 1.5, "5", null, NaN]) {
+        const r = meterCapacityPool({ repos, opsUsedToday: 0, [field]: bad }) as any;
+        expect(r.ok).toBe(false);
+        expect(r.reason).toBe(reason);
+        expect(r.price).toBeNull();
+      }
+    }
+  });
+});

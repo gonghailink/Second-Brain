@@ -21,7 +21,8 @@
        Math.abs(r.utilization_ratio-r.used_bytes/r.pool_free_bytes)>1e-9)bad();
     var wantState=r.overage_bytes>0?"over_free_pool":r.utilization_ratio>=0.8?"warn":"ok";
     if(r.state!==wantState||r.paid_coverage_required!==(r.overage_bytes>0))bad();
-    if(!int0(r.repo_count)||!int0(r.ops_used_today)||r.ops_budget_per_day!==1000)bad();
+    if(!int0(r.repo_count)||!int0(r.ops_used_today)||!int0(r.ops_budget_per_day)||r.ops_budget_per_day===0||typeof r.pool_free_ops_per_day_configured!=="boolean")bad();
+    if(!int0(r.pool_max_repos)||r.pool_max_repos===0||typeof r.pool_max_repos_configured!=="boolean"||!int0(r.free_quota_bytes)||r.free_quota_bytes===0||typeof r.free_quota_bytes_configured!=="boolean"||typeof r.pool_repo_cap_bytes_configured!=="boolean")bad();
     var t=r.repos_by_tier;
     if(!t||!int0(t.free)||!int0(t.expanded)||!int0(t.admin)||
        t.free+t.expanded+t.admin!==r.repo_count)bad();
@@ -29,9 +30,9 @@
     var u=r.used_bytes_by_tier;
     if(!u||!int0(u.free)||!int0(u.expanded)||!int0(u.admin)||
        u.free+u.expanded+u.admin!==r.used_bytes)bad();
-    if(r.repo_headroom!==Math.max(1000-r.repo_count,0))bad();
-    if(r.ops_headroom_today!==Math.max(1000-r.ops_used_today,0))bad();
-    var wantOps=r.ops_used_today>=1000?"exhausted":r.ops_used_today>=800?"warn":"ok";
+    if(r.repo_headroom!==Math.max(r.pool_max_repos-r.repo_count,0))bad();
+    if(r.ops_headroom_today!==Math.max(r.ops_budget_per_day-r.ops_used_today,0))bad();
+    var wantOps=r.ops_used_today>=r.ops_budget_per_day?"exhausted":r.ops_used_today>=r.ops_budget_per_day*0.8?"warn":"ok";
     if(r.ops_state!==wantOps)bad();
     var wantOver=(r.logical_committed_bytes!==null&&r.used_bytes>0)?
       r.logical_committed_bytes/r.used_bytes:null;
@@ -169,12 +170,12 @@
              b.share_of_outside!==null)||
            typeof b.share_of_pool!=="number"||
            Math.abs(b.share_of_pool-r.used_bytes_by_tier[k]/r.pool_free_bytes)>1e-9;}))bad();
-    var wantAdm=r.repo_count<1000&&r.headroom_bytes>=4*1024*1024&&r.ops_used_today<1000;
+    var wantAdm=r.repo_count<r.pool_max_repos&&r.headroom_bytes>=r.free_quota_bytes&&r.ops_used_today<r.ops_budget_per_day;
     if(r.admission_new_free_repo!==wantAdm)bad();
     var wantBlockers=[];
-    if(r.repo_count>=1000)wantBlockers.push("repo_count_full");
-    if(r.pool_free_bytes-r.used_bytes<4*1024*1024)wantBlockers.push("headroom_below_free_quota");
-    if(r.ops_used_today>=1000)wantBlockers.push("ops_exhausted");
+    if(r.repo_count>=r.pool_max_repos)wantBlockers.push("repo_count_full");
+    if(r.pool_free_bytes-r.used_bytes<r.free_quota_bytes)wantBlockers.push("headroom_below_free_quota");
+    if(r.ops_used_today>=r.ops_budget_per_day)wantBlockers.push("ops_exhausted");
     if(!Array.isArray(r.admission_blockers)||
        r.admission_blockers.length!==wantBlockers.length||
        r.admission_blockers.some(function(b,i){return b!==wantBlockers[i];}))bad();
@@ -186,14 +187,14 @@
        r.admission_queue_guidance.some(function(g,i){return !g||g.blocker!==wantGuidance[i].blocker||
          g.action!==wantGuidance[i].action||g.retry!==wantGuidance[i].retry;}))bad();
     var qs=r.admission_queue_summary;
-    var capLegs=[["repo_slots",Math.max(1000-r.repo_count,0)],
-      ["space",Math.floor(r.headroom_bytes/(4*1024*1024))],
-      ["ops_today",Math.max(1000-r.ops_used_today,0)]];
+    var capLegs=[["repo_slots",Math.max(r.pool_max_repos-r.repo_count,0)],
+      ["space",Math.floor(r.headroom_bytes/r.free_quota_bytes)],
+      ["ops_today",Math.max(r.ops_budget_per_day-r.ops_used_today,0)]];
     var wantCap=Math.min(capLegs[0][1],capLegs[1][1],capLegs[2][1]);
     var wantCapLegs=capLegs.filter(function(l){return l[1]===wantCap;}).map(function(l){return l[0];});
     if(!qs||qs.admission_capacity_now!==wantCap||
        JSON.stringify(qs.admission_capacity_limiting_legs)!==JSON.stringify(wantCapLegs))bad();
-    var capLegsReset=[capLegs[0],capLegs[1],["ops_today",1000]];
+    var capLegsReset=[capLegs[0],capLegs[1],["ops_today",r.ops_budget_per_day]];
     var wantCapReset=Math.min(capLegsReset[0][1],capLegsReset[1][1],capLegsReset[2][1]);
     var wantCapResetLegs=capLegsReset.filter(function(l){return l[1]===wantCapReset;}).map(function(l){return l[0];});
     if(qs.admission_capacity_after_ops_reset!==wantCapReset||
@@ -208,24 +209,24 @@
        qs.all_blockers_must_clear!==(wantBlockers.length>1)||
        qs.upgrade_alone_admits!==(wantBlockers.length>0&&wantBlockers.indexOf("ops_exhausted")<0)||
        qs.retry_next_day_alone_admits!==(wantBlockers.length===1&&wantBlockers[0]==="ops_exhausted")||
-       qs.space_shortfall_bytes!==(wantBlockers.indexOf("headroom_below_free_quota")>=0?4*1024*1024-(r.pool_free_bytes-r.used_bytes):0)||
-       qs.repo_slots_to_free!==(wantBlockers.indexOf("repo_count_full")>=0?r.repo_count-999:0)||
+       qs.space_shortfall_bytes!==(wantBlockers.indexOf("headroom_below_free_quota")>=0?r.free_quota_bytes-(r.pool_free_bytes-r.used_bytes):0)||
+       qs.repo_slots_to_free!==(wantBlockers.indexOf("repo_count_full")>=0?r.repo_count-(r.pool_max_repos-1):0)||
        qs.clearing_horizon!==(wantBlockers.length===0?"none":
          wantBlockers.indexOf("ops_exhausted")>=0&&wantBlockers.length>1?"next_day_and_release":
          wantBlockers.indexOf("ops_exhausted")>=0?"next_day_reset":"release_or_upgrade")||
-       qs.ops_excess_today!==Math.max(r.ops_used_today-1000,0)||
-       qs.ops_reduction_needed_today!==Math.max(r.ops_used_today-999,0)||
+       qs.ops_excess_today!==Math.max(r.ops_used_today-r.ops_budget_per_day,0)||
+       qs.ops_reduction_needed_today!==Math.max(r.ops_used_today-(r.ops_budget_per_day-1),0)||
        JSON.stringify(qs.blockers_after_ops_reset)!==JSON.stringify(wantBlockers.filter(function(b){return b!=="ops_exhausted";}))||
        JSON.stringify(qs.blockers_after_release_or_upgrade)!==JSON.stringify(wantBlockers.filter(function(b){return b==="ops_exhausted";}))||
        qs.admits_after_ops_reset!==wantBlockers.every(function(b){return b==="ops_exhausted";})||
        qs.admits_after_release_or_upgrade!==(wantBlockers.indexOf("ops_exhausted")<0)||
        !qs.remaining_after_ops_reset||
-       qs.remaining_after_ops_reset.space_shortfall_bytes!==(wantBlockers.indexOf("headroom_below_free_quota")>=0?4*1024*1024-(r.pool_free_bytes-r.used_bytes):0)||
-       qs.remaining_after_ops_reset.repo_slots_to_free!==(wantBlockers.indexOf("repo_count_full")>=0?r.repo_count-999:0)||
+       qs.remaining_after_ops_reset.space_shortfall_bytes!==(wantBlockers.indexOf("headroom_below_free_quota")>=0?r.free_quota_bytes-(r.pool_free_bytes-r.used_bytes):0)||
+       qs.remaining_after_ops_reset.repo_slots_to_free!==(wantBlockers.indexOf("repo_count_full")>=0?r.repo_count-(r.pool_max_repos-1):0)||
        !qs.remaining_after_release_or_upgrade||
-       qs.remaining_after_release_or_upgrade.ops_excess_today!==(wantBlockers.indexOf("ops_exhausted")>=0?Math.max(r.ops_used_today-1000,0):0)||
-       qs.remaining_after_release_or_upgrade.ops_reduction_needed_today!==(wantBlockers.indexOf("ops_exhausted")>=0?Math.max(r.ops_used_today-999,0):0))bad();
-    if(r.pool_repo_cap_bytes!==32*1024*1024)bad();
+       qs.remaining_after_release_or_upgrade.ops_excess_today!==(wantBlockers.indexOf("ops_exhausted")>=0?Math.max(r.ops_used_today-r.ops_budget_per_day,0):0)||
+       qs.remaining_after_release_or_upgrade.ops_reduction_needed_today!==(wantBlockers.indexOf("ops_exhausted")>=0?Math.max(r.ops_used_today-(r.ops_budget_per_day-1),0):0))bad();
+    if(!int0(r.pool_repo_cap_bytes)||r.pool_repo_cap_bytes===0)bad();
     if(!int0(r.largest_repo_bytes)||r.largest_repo_bytes>r.pool_repo_cap_bytes||
        (r.repo_count===0&&r.largest_repo_bytes!==0)||(r.used_bytes===0&&r.largest_repo_bytes!==0)||
        r.largest_repo_bytes>r.used_bytes)bad();
@@ -257,17 +258,18 @@
       ["超额",mb(r.overage_bytes)+(r.paid_coverage_required?" · 需付费覆盖":"")],
       ["逻辑承诺",r.logical_committed_bytes===null?"待接线":gb(r.logical_committed_bytes)],
       ["超订倍数",r.oversubscription_ratio===null?"待接线":r.oversubscription_ratio.toFixed(1)+"x（逻辑/物理·池化复用）"],
-      ["仓数量",r.repo_count+" / 1000（免费仓 "+t.free+" · 付费仓 "+t.expanded+" · 管理员仓 "+t.admin+"）"],
+      ["仓数量",r.repo_count+" / "+r.pool_max_repos+(r.pool_max_repos_configured?"（管理员设置）":"（默认）")+"（免费仓 "+t.free+" · 付费仓 "+t.expanded+" · 管理员仓 "+t.admin+"）"],
       ["分档用量","免费 "+mb(r.used_bytes_by_tier.free)+" · 付费 "+mb(r.used_bytes_by_tier.expanded)+" · 管理员 "+mb(r.used_bytes_by_tier.admin)],
       ["分档占比","免费 "+(r.used_share_by_tier.free*100).toFixed(1)+"% · 付费 "+(r.used_share_by_tier.expanded*100).toFixed(1)+"% · 管理员 "+(r.used_share_by_tier.admin*100).toFixed(1)+"%（占已用）"],
       ["分档占池","免费 "+(r.pool_share_by_tier.free*100).toFixed(1)+"% · 付费 "+(r.pool_share_by_tier.expanded*100).toFixed(1)+"% · 管理员 "+(r.pool_share_by_tier.admin*100).toFixed(1)+"%（占免费池）"],
       ["分档仓均","免费 "+(r.avg_used_bytes_by_tier.free===null?"无仓":mb(r.avg_used_bytes_by_tier.free))+" · 付费 "+(r.avg_used_bytes_by_tier.expanded===null?"无仓":mb(r.avg_used_bytes_by_tier.expanded))+" · 管理员 "+(r.avg_used_bytes_by_tier.admin===null?"无仓":mb(r.avg_used_bytes_by_tier.admin))],
       ["最大用量档",dominantLabel],
       ["逻辑/免费池",r.logical_vs_pool_ratio===null?"待接线":r.logical_vs_pool_ratio.toFixed(1)+"x"],
-      ["今日操作",r.ops_used_today+" / "+r.ops_budget_per_day],
+      ["今日操作",r.ops_used_today+" / "+r.ops_budget_per_day+(r.pool_free_ops_per_day_configured?"（管理员设置）":"（默认）")],
+      ["免费额度",mb(r.free_quota_bytes)+(r.free_quota_bytes_configured?"（管理员设置）":"（默认）")],
       ["操作余量",r.ops_headroom_today+"（"+({ok:"正常",warn:"接近上限",exhausted:"已耗尽"})[r.ops_state]+"）"],
       ["仓余量",r.repo_headroom+" 个"],
-      ["最大单仓",mb(r.largest_repo_bytes)+" / 单仓上限 "+mb(r.pool_repo_cap_bytes)+(r.repos_at_cap>0?" · 已达单仓上限 "+r.repos_at_cap+" 个":"")],
+      ["最大单仓",mb(r.largest_repo_bytes)+" / 单仓上限 "+mb(r.pool_repo_cap_bytes)+(r.pool_repo_cap_bytes_configured?"（管理员设置）":"（默认）")+(r.repos_at_cap>0?" · 已达单仓上限 "+r.repos_at_cap+" 个":"")],
       ["新免费仓准入",r.admission_new_free_repo?"可建":"排队"],
       ["现在可建","现在可建免费仓 "+r.admission_queue_summary.admission_capacity_now+" 个 · 受限于"+r.admission_queue_summary.admission_capacity_limiting_legs.map(function(l){return {repo_slots:"仓位",space:"剩余空间",ops_today:"今日操作"}[l];}).join("、")],
       ["明日可建","明日重置后可建免费仓 "+r.admission_queue_summary.admission_capacity_after_ops_reset+" 个 · 明日比现在多建 "+r.admission_queue_summary.admission_capacity_gain_after_ops_reset+" 个 · 增量占明日可建 "+(r.admission_queue_summary.admission_capacity_gain_share_of_tomorrow===null?"无明日可建":(r.admission_queue_summary.admission_capacity_gain_share_of_tomorrow*100).toFixed(1)+"%")+" · 增量相对现在涨幅 "+(r.admission_queue_summary.admission_capacity_gain_growth_vs_now===null?(r.admission_queue_summary.admission_capacity_gain_growth_state==="from_zero"?"从0涨起":"明日仍为0"):(r.admission_queue_summary.admission_capacity_gain_growth_vs_now*100).toFixed(1)+"%")+" · 受限于"+r.admission_queue_summary.admission_capacity_after_ops_reset_limiting_legs.map(function(l){return {repo_slots:"仓位",space:"剩余空间",ops_today:"今日操作"}[l];}).join("、")],
@@ -304,7 +306,7 @@
       return '<div class="capacity-mini"><span class="capacity-mini-label">'+esc(label)+'</span><div class="capacity-mini-bar capacity-bar-'+state+'" role="progressbar" aria-label="'+esc(label)+'利用率" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+mp.toFixed(1)+'" aria-valuetext="'+mp.toFixed(1)+"% · "+miniZh+'"><div class="capacity-mini-fill" style="width:'+mp.toFixed(1)+'%"></div></div><span class="capacity-mini-pct">'+mp.toFixed(1)+"%</span></div>";
     };
     var minis=mini("今日操作",r.ops_used_today,r.ops_budget_per_day,r.ops_state==="exhausted"?"over_free_pool":r.ops_state)+
-      mini("仓数量",r.repo_count,1000,r.repo_count>=1000?"over_free_pool":r.repo_count>=800?"warn":"ok");
+      mini("仓数量",r.repo_count,r.pool_max_repos,r.repo_count>=r.pool_max_repos?"over_free_pool":r.repo_count>=r.pool_max_repos*0.8?"warn":"ok");
     return '<div class="capacity-pool"><h3>统一容量池 · 各仓分开、容量共用</h3>'+bar+minis+rows+"</div>";
   }
   async function mount(el, msgEl, fetchFn) {

@@ -71,8 +71,8 @@ export const TAG_VOCABULARY_KEY = "tags:vocabulary";
  * company workspace lands in the company blob, which every member's read already
  * unions in, so colleagues see it immediately instead of at their next rebuild.
  *
- * Costs one KV get per readable workspace — two for a member, three for an admin
- * (who also reads the '' legacy/system space) — against one before. KV reads are a
+ * Costs one bulk KV get for every readable workspace — two blobs for a member,
+ * three for an admin (who also reads the '' legacy/system space). KV reads are a
  * separate quota from the D1 rows this cache exists to save, edge-cached, and
  * constant in the size of the brain, which is the same reason the cache is in KV at
  * all.
@@ -114,7 +114,31 @@ interface CachedVocabulary {
 /** Any failure reads as "nothing cached", which costs a scan rather than a request. */
 async function readCache(env: Env, key: string = TAG_VOCABULARY_KEY): Promise<CachedVocabulary | null> {
   try {
-    const raw = await env.OAUTH_KV.get(key);
+    return parseCachedVocabulary(await env.OAUTH_KV.get(key));
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Every readable workspace's blob in one bulk KV get (firewall
+ * registry: expensive-read brake). The identity path fanned out one
+ * get per workspace on every /tags call inside its brake allowance;
+ * the standing cache already reads its per-workspace blobs this
+ * way. Same blobs, same failure reading.
+ */
+async function readCaches(env: Env, keys: readonly string[]): Promise<(CachedVocabulary | null)[]> {
+  if (!keys.length) return [];
+  try {
+    const raw = await env.OAUTH_KV.get([...keys]);
+    return keys.map((key) => parseCachedVocabulary(raw.get(key) ?? null));
+  } catch {
+    return keys.map(() => null);
+  }
+}
+
+function parseCachedVocabulary(raw: string | null): CachedVocabulary | null {
+  try {
     if (!raw) return null;
     const parsed = JSON.parse(raw) as unknown;
     if (typeof parsed !== "object" || parsed === null) return null;
@@ -335,9 +359,8 @@ export async function getTagVocabulary(env: Env, ctx?: ExecutionContext, identit
   const union = (lists: string[][]) => [...new Set(lists.flat())].sort();
 
   for (let waits = 0; ; waits++) {
-    const cached = await Promise.all(
-      workspaces.map(async w => [w, await readCache(env, tagVocabularyKey(w))] as const),
-    );
+    const blobs = await readCaches(env, workspaces.map(tagVocabularyKey));
+    const cached = workspaces.map((w, i) => [w, blobs[i]] as const);
 
     const fresh = Date.now();
     const stale = cached.filter(([, c]) => !c || fresh - c.rebuiltAt >= TAG_VOCABULARY_MAX_AGE_MS);

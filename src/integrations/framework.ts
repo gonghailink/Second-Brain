@@ -99,6 +99,25 @@ const INTEGRATIONS_KEY_PREFIX = "integrations:";
 
 export async function loadIntegration(env: IntegrationEnv, provider: string): Promise<IntegrationRecord | null> {
   const raw = await env.OAUTH_KV.get(`${INTEGRATIONS_KEY_PREFIX}${provider}`);
+  return parseIntegrationRecord(raw);
+}
+
+/**
+ * Every provider's record in one bulk KV get (firewall registry:
+ * expensive-read brake). GET /integrations looped loadIntegration
+ * per provider — six sequential KV gets inside its 60/min brake
+ * allowance. The standing cache already reads its per-workspace
+ * blobs this way; same records, same migration, one call.
+ */
+export async function loadIntegrations(
+  env: IntegrationEnv, providers: readonly string[],
+): Promise<Map<string, IntegrationRecord | null>> {
+  if (!providers.length) return new Map();
+  const raw = await env.OAUTH_KV.get(providers.map((p) => `${INTEGRATIONS_KEY_PREFIX}${p}`));
+  return new Map(providers.map((p) => [p, parseIntegrationRecord(raw.get(`${INTEGRATIONS_KEY_PREFIX}${p}`) ?? null)]));
+}
+
+function parseIntegrationRecord(raw: string | null): IntegrationRecord | null {
   if (!raw) return null;
   try {
     const record = JSON.parse(raw) as any;

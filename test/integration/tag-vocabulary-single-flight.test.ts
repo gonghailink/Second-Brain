@@ -69,7 +69,11 @@ function harness(staleWorkspaces: string[]) {
     },
   };
   const OAUTH_KV = {
-    get: async (k: string) => kv.get(k) ?? null,
+    // Bulk form returns a Map, matching real KV (readCaches relies on it).
+    get: async (k: string | string[]) =>
+      Array.isArray(k)
+        ? new Map(k.map((key) => [key, kv.get(key) ?? null]))
+        : kv.get(k) ?? null,
     put: async (k: string, v: string) => { kv.set(k, v); },
   };
   return {

@@ -34,7 +34,7 @@ import { auditEvent, auditEvents, type AuditEventInput } from "../lib/audit";
 import { resolveEntryAction, applyInsightResolution } from "../memory/actions";
 import { createMember, listMembers, listRoster, listTeamWorkspaces, lookupAuditNames, removeMember, renameTeamWorkspace, rotateMemberToken, setMemberDefaultShare, setMemberProfile, setMemberSuspended, isTeamBrain, TeamAdminError } from "../lib/team-admin";
 import { checkActivityBrake, checkAdminBatchBrake, checkEntryWriteBrake, checkGraphDeepBrake, checkGraphStatsBrake, checkRecalledBrake, checkReviewQueueBrake, checkStatsBrake, checkHealthBrake, checkStatsNightBrake, checkTeamActivityBrake, checkTeamDirectoryBrake, checkTeamMeBrake, expensiveReadDenyResponse } from "../lib/expensive-read-firewall";
-import { readNightSummary, type NightSummary } from "../runtime/night-summary";
+import { readNightSummaries, type NightSummary } from "../runtime/night-summary";
 import { readWhenCursor, fetchWhenCandidates, judgeCommitment } from "../when/pass";
 import { DUE_WITHIN_MS, dueSql, parseExplicitWhen } from "../when/input";
 
@@ -999,9 +999,10 @@ export async function handleAdminRoutes(
     // the legacy pre-team bucket the maintenance rotation can still land on
     // (src/runtime/rotation.ts), which every other scoped read already covers.
     const workspaceIds = readableWorkspaces(auth);
-    const records = (await Promise.all(
-      workspaceIds.map(id => readNightSummary(env, id)),
-    )).filter((r): r is NightSummary => r !== null);
+    // One bulk KV get for every workspace record, not one get per
+    // workspace inside the brake allowance (readNightSummaries).
+    const records = (await readNightSummaries(env, workspaceIds))
+      .filter((r): r is NightSummary => r !== null);
 
     if (!records.length) return json({ ok: true, ranAt: null });
 

@@ -55,8 +55,37 @@ export async function recordNightSummary(
  */
 export async function readNightSummary(env: Env, workspaceId: string): Promise<NightSummary | null> {
   try {
-    const raw = await env.OAUTH_KV.get(nightSummaryKey(workspaceId));
-    if (!raw) return null;
+    return parseNightSummary(await env.OAUTH_KV.get(nightSummaryKey(workspaceId)));
+  } catch {
+    console.error("Night summary read failed (non-fatal)");
+    return null;
+  }
+}
+
+/**
+ * Every readable workspace's record in one bulk KV get (firewall
+ * registry: expensive-read brake). GET /stats/night fanned out one
+ * get per workspace inside its 60/min brake allowance — personal,
+ * every company team, and the admin legacy bucket. Same records,
+ * same never-throws contract; a failed bulk read reads as no
+ * records, exactly as each failed single read did.
+ */
+export async function readNightSummaries(
+  env: Env, workspaceIds: readonly string[],
+): Promise<(NightSummary | null)[]> {
+  if (!workspaceIds.length) return [];
+  try {
+    const raw = await env.OAUTH_KV.get(workspaceIds.map(nightSummaryKey));
+    return workspaceIds.map((id) => parseNightSummary(raw.get(nightSummaryKey(id)) ?? null));
+  } catch {
+    console.error("Night summary read failed (non-fatal)");
+    return workspaceIds.map(() => null);
+  }
+}
+
+function parseNightSummary(raw: string | null): NightSummary | null {
+  if (!raw) return null;
+  try {
     const parsed: unknown = JSON.parse(raw);
     const record = asRecord(parsed);
     if (!record || !isTimestamp(record.ranAt)) return null;

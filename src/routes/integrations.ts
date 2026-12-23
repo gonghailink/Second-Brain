@@ -2,6 +2,7 @@ import {
   INTEGRATION_PROVIDERS,
   getProvider,
   loadIntegration,
+  loadIntegrations,
   saveIntegration,
   updateIntegration,
   deleteIntegration,
@@ -54,10 +55,12 @@ export async function handleIntegrationsRoutes(
     // checked after identity resolution and ahead of any KV/D1 read;
     // unauthenticated calls burn no allowance.
     if (!checkIntegrationStatusBrake(auth.userId)) return expensiveReadDenyResponse();
-    const integrations = [];
-    for (const provider of Object.values(INTEGRATION_PROVIDERS)) {
-      integrations.push(integrationStatus(provider, await loadIntegration(env, provider.id)));
-    }
+    // One bulk KV get for every provider record, not one get per
+    // provider inside the brake allowance (loadIntegrations).
+    const providers = Object.values(INTEGRATION_PROVIDERS);
+    const records = await loadIntegrations(env, providers.map((p) => p.id));
+    const integrations = providers.map((provider) =>
+      integrationStatus(provider, records.get(provider.id) ?? null));
     // Who connected it, as a NAME. Resolved through listRoster, not
     // lookupActorLabels: the id comes out of a KV blob rather than from an
     // already-scoped read, and the roster is the only people-list in this

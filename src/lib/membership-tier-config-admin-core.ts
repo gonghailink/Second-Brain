@@ -414,7 +414,7 @@ export async function handleTierConfigAdminRoute(
       order_adjusted: applied.order_adjusted,
     });
   }
-  const allowed = ["expected_version", "field", "reason", "value"];
+  const allowed = ["expected_version", "field", "preview", "reason", "value"];
   // Exact shape: forged actor/at or any extra key refuses.
   if (keys.some((k) => !allowed.includes(k)) ||
       !["field", "reason", "value"].every((k) => keys.includes(k))) {
@@ -422,7 +422,8 @@ export async function handleTierConfigAdminRoute(
   }
   const b = body as Record<string, unknown>;
   if (typeof b.field !== "string" || typeof b.reason !== "string" ||
-      (b.value !== null && typeof b.value !== "number")) {
+      (b.value !== null && typeof b.value !== "number") ||
+      (b.preview !== undefined && typeof b.preview !== "boolean")) {
     return fail(400, "body_invalid");
   }
   if (b.expected_version !== undefined &&
@@ -444,7 +445,36 @@ export async function handleTierConfigAdminRoute(
     reason: b.reason,
   });
   if (!result.ok) return coreFail(result.reason);
+  // Single-value preview (数值配置单值预览): batch already had
+  // preview, single did not — admin had to apply blind or fake a
+  // one-item batch. Same core validation, discard the derived
+  // config, save nothing; receipt says 未生效/未保存 in Chinese
+  // with direction, pinned machine-side saved/applied=false.
+  const tail = result.config.audit[result.config.audit.length - 1];
+  const change = zhChange(result.config, {
+    field: tail.field, old_value: tail.old_value, new_value: tail.new_value,
+  });
+  if (b.preview === true) {
+    return json(200, {
+      ok: true,
+      preview: {
+        change,
+        saved: false,
+        applied: false,
+        config_version: config.version,
+        summary_zh: `单值预览（未生效，未保存）：${change.summary_zh}；确认无误后提交生效，改数值不发版，价格未定不开售`,
+      },
+      price: null, purchasable: false, sellable: 0,
+    });
+  }
   const saveFail = await trySaveConfig(deps, result.config, config.version);
   if (saveFail) return saveFail;
-  return json(200, face(result.config, "stored"));
+  return json(200, {
+    ...face(result.config, "stored"),
+    applied: {
+      change_count: 1,
+      changes: [change],
+      summary_zh: `单值修改已生效：${change.summary_zh}；改数值不发版，价格未定不开售`,
+    },
+  });
 }

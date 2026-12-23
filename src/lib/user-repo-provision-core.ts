@@ -15,7 +15,7 @@ export function repoNameForUser(userId: unknown): string | null {
   return `user-${userId.toLowerCase().replace(/_/g, "-")}`;
 }
 
-export type RepoTier = "free" | "expanded" | "admin";
+export type RepoTier = "free" | "expanded" | "data_expanded" | "admin";
 
 // CF Artifacts single-repo cap (officially verified 2026-12-23).
 // Basic paid 1G is a logical pooled quota (掌舵人 2026-12-23:
@@ -41,11 +41,14 @@ export function planRepoProvision(input: {
   existingRepo?: unknown;
   freeQuotaBytes: number;
   expandedQuotaBytes: number;
+  dataQuotaBytes?: number;
 }) {
   const repo = repoNameForUser(input.userId);
   if (!repo) return { ok: false as const, reason: "invalid_user_id" };
   const quota =
     input.tier === "admin" ? null
+    : input.tier === "data_expanded"
+      ? (input.dataQuotaBytes ?? input.expandedQuotaBytes)
     : input.tier === "expanded" ? input.expandedQuotaBytes
     : input.freeQuotaBytes;
   const already =
@@ -60,10 +63,10 @@ export function planRepoProvision(input: {
     tier: input.tier,
     quota_bytes: quota,
     logical_quota_bytes: quota,
-    allocation: input.tier === "expanded" ? "pooled_on_demand"
+    allocation: input.tier === "expanded" || input.tier === "data_expanded" ? "pooled_on_demand"
       : input.tier === "admin" ? "admin_unlimited" : "single_repo",
     physical_reserved_bytes: 0,
-    segment_growth: input.tier === "expanded" ? "on_demand" : "none",
+    segment_growth: input.tier === "expanded" || input.tier === "data_expanded" ? "on_demand" : "none",
     repos: quota === null
       ? [{ repo, quota_bytes: null }]
       : [{ repo, quota_bytes: Math.min(quota, REPO_CAP_BYTES) }],

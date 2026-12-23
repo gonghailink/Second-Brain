@@ -46,6 +46,11 @@ export const MEMBERSHIP_ADVANCED_FEATURES = [
 // defaults, not pricing — price stays null until payment opens.
 export const STORAGE_FREE_QUOTA_BYTES = 4 * 1024 * 1024;
 export const STORAGE_EXPANDED_QUOTA_BYTES = 1024 * 1024 * 1024;
+// Data-paid stacking (掌舵人 2026-12-23: 混加其它数据付费的
+// 可以再升容量): basic paid + data paid (data_sale) stacks one
+// more tier — logical 2GiB pooled, same reuse mechanics, data
+// alone never expands. Mechanism default, price stays null.
+export const STORAGE_DATA_PAID_QUOTA_BYTES = 2 * 1024 * 1024 * 1024;
 export const STORAGE_REPO_CAP_BYTES = 32 * 1024 * 1024;
 // Bundle rows (套餐行): mechanism only, sellable=0 until bundle
 // selling is opened (CMD027 no mis-sale) — rows render in the
@@ -642,7 +647,9 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         const usedBytes = Math.floor(used);
         if (session.role === "admin") {
           return {
-            ok: true, tier: "admin", quota_bytes: null,
+            ok: true, tier: "admin", data_paid: false,
+            data_upgrade_available: false, data_upgrade_sku: "data_sale",
+            next_tier_quota_bytes: null, quota_bytes: null,
             logical_quota_bytes: null, allocation: "admin_unlimited",
             physical_reserved_bytes: 0, max_repo_count: null,
             repo_count: 1, per_repo_cap_bytes: STORAGE_REPO_CAP_BYTES,
@@ -651,25 +658,36 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
             upgrade_sku: "storage_expanded", price: null, purchasable: false,
           };
         }
-        const verdict = (
-          await membershipCanUseMany(env, session, ["storage_expanded"])
-        )["storage_expanded"];
+        const verdicts = await membershipCanUseMany(env, session, [
+          "storage_expanded", "data_sale",
+        ]);
+        const verdict = verdicts["storage_expanded"];
         const expanded = verdict?.allowed === true;
+        const dataPaid = verdicts["data_sale"]?.allowed === true;
+        const dataTier = expanded && dataPaid;
         const payloadQuota =
           typeof verdict?.quota === "number" &&
           Number.isFinite(verdict.quota) &&
           verdict.quota > 0
             ? Math.floor(verdict.quota)
             : null;
+        const tierCap = dataTier
+          ? STORAGE_DATA_PAID_QUOTA_BYTES
+          : STORAGE_EXPANDED_QUOTA_BYTES;
         const quotaBytes = expanded
           ? Math.min(
-              Math.max(payloadQuota ?? STORAGE_EXPANDED_QUOTA_BYTES, STORAGE_FREE_QUOTA_BYTES),
-              STORAGE_EXPANDED_QUOTA_BYTES,
+              Math.max(payloadQuota ?? tierCap, STORAGE_FREE_QUOTA_BYTES),
+              tierCap,
             )
           : STORAGE_FREE_QUOTA_BYTES;
         return {
           ok: true,
-          tier: expanded ? "expanded" : "free",
+          tier: dataTier ? "data_expanded" : expanded ? "expanded" : "free",
+          data_paid: dataPaid,
+          data_upgrade_available: expanded && !dataPaid,
+          data_upgrade_sku: "data_sale",
+          next_tier_quota_bytes: expanded && !dataPaid
+            ? STORAGE_DATA_PAID_QUOTA_BYTES : null,
           quota_bytes: quotaBytes,
           logical_quota_bytes: quotaBytes,
           // Pooled reuse: 1G logical, zero bytes physically
@@ -724,16 +742,18 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
       repo_provision: async (...args: unknown[]) => {
         const { session } = ctxOf(args);
         const existing = typeof args[0] === "string" ? args[0] : undefined;
-        let tier: "free" | "expanded" | "admin" = "free";
+        let tier: "free" | "expanded" | "data_expanded" | "admin" = "free";
         if (session.role === "admin") tier = "admin";
         else {
-          const v = (await membershipCanUseMany(env, session, ["storage_expanded"]))["storage_expanded"];
-          if (v?.allowed === true) tier = "expanded";
+          const v = await membershipCanUseMany(env, session, ["storage_expanded", "data_sale"]);
+          if (v["storage_expanded"]?.allowed === true)
+            tier = v["data_sale"]?.allowed === true ? "data_expanded" : "expanded";
         }
         return planRepoProvision({
           userId: session.userId, tier, existingRepo: existing,
           freeQuotaBytes: STORAGE_FREE_QUOTA_BYTES,
           expandedQuotaBytes: STORAGE_EXPANDED_QUOTA_BYTES,
+          dataQuotaBytes: STORAGE_DATA_PAID_QUOTA_BYTES,
         });
       },
 

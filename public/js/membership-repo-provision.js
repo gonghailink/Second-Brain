@@ -9,7 +9,7 @@
 // No polling, no keys, read-only; this client creates nothing.
 (function () {
   "use strict";
-  var TIER_ZH = { free: "免费档", expanded: "扩容档", admin: "管理员" };
+  var TIER_ZH = { free: "免费档", expanded: "扩容档", data_expanded: "数据扩容档", admin: "管理员" };
   function esc(s) {
     return String(s == null ? "" : s)
       .replace(/&/g, "&amp;")
@@ -60,9 +60,10 @@
       if (r.quota_bytes !== 4 * 1024 * 1024 || r.repo_count !== 1 || sum !== r.quota_bytes ||
           r.allocation !== "single_repo" || r.segment_growth !== "none" || r.max_repo_count !== 1) bad();
     } else {
-      if (r.quota_bytes !== 1024 * 1024 * 1024 || r.repo_count !== 1 ||
+      var wantQuota = r.tier === "data_expanded" ? 2 * 1024 * 1024 * 1024 : 1024 * 1024 * 1024;
+      if (r.quota_bytes !== wantQuota || r.repo_count !== 1 ||
           sum !== 32 * 1024 * 1024 || r.allocation !== "pooled_on_demand" ||
-          r.segment_growth !== "on_demand" || r.max_repo_count !== 32) bad();
+          r.segment_growth !== "on_demand" || r.max_repo_count !== wantQuota / (32 * 1024 * 1024)) bad();
     }
     if (r.action === "create_free_repo") {
       if (r.state !== "pending_creation" || r.awaiting_helmsman_nod !== true) bad();

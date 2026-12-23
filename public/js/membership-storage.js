@@ -10,7 +10,7 @@
 // than inventing usage. No polling, no keys, read-only.
 (function () {
   "use strict";
-  var TIER_ZH = { free: "免费档", expanded: "扩容档", admin: "管理员" };
+  var TIER_ZH = { free: "免费档", expanded: "扩容档", data_expanded: "数据扩容档", admin: "管理员" };
   function esc(s) {
     return String(s == null ? "" : s)
       .replace(/&/g, "&amp;")
@@ -39,13 +39,14 @@
           r.allocation !== "admin_unlimited" || r.max_repo_count !== null ||
           r.over_quota !== false || r.repo_count !== 1) throw new Error("bad_storage_quota_response");
     } else {
-      if (!(r.quota_bytes > 0) || r.quota_bytes > 1024 * 1024 * 1024 ||
+      if (!(r.quota_bytes > 0) || r.quota_bytes > 2 * 1024 * 1024 * 1024 ||
           r.logical_quota_bytes !== r.quota_bytes ||
           !(r.remaining_bytes >= 0) || typeof r.over_quota !== "boolean" ||
           r.repo_count !== 1 ||
           r.max_repo_count !== Math.ceil(r.quota_bytes / (32 * 1024 * 1024)) ||
           (r.tier === "free" && (r.quota_bytes !== 4 * 1024 * 1024 || r.allocation !== "single_repo")) ||
-          (r.tier === "expanded" && (r.quota_bytes !== 1024 * 1024 * 1024 || r.allocation !== "pooled_logical")))
+          (r.tier === "expanded" && (r.quota_bytes !== 1024 * 1024 * 1024 || r.allocation !== "pooled_logical")) ||
+          (r.tier === "data_expanded" && (r.quota_bytes !== 2 * 1024 * 1024 * 1024 || r.allocation !== "pooled_logical")))
         throw new Error("bad_storage_quota_response");
     }
     if (!(r.used_bytes >= 0)) throw new Error("bad_storage_quota_response");

@@ -110,7 +110,9 @@
       r.editable_fields.forEach(function (f, i) {
         if (!f || f.field !== FIELDS[i] || f.label_zh !== FIELD_LABELS[i] ||
             f.unit_zh !== FIELD_UNITS[i] || f.configured !== null ||
-            f.configured_tiers !== null || f.configured_tier_count !== null) bad();
+            f.configured_tiers !== null || f.configured_tier_count !== null ||
+            f.fixed_tiers !== null || f.fixed_tier_count !== null ||
+            f.editable_tiers !== null || f.editable_tier_count !== null) bad();
       });
       ["configured_field_types", "configured_field_type_count",
        "configured_field_types_zh", "unconfigured_field_types",
@@ -239,6 +241,18 @@
       if (f.configured !== (wantTiers.length > 0)) bad();
       if (JSON.stringify(f.configured_tiers) !== JSON.stringify(wantTiers)) bad();
       if (f.configured_tier_count !== wantTiers.length) bad();
+      // Fixed/editable tiers per field, derived from the
+      // per-tier marks: monthly price is fixed in free only.
+      var wantFixedTiers = ORDER.filter(function (tier, i) {
+        return r.tiers[i].fixed_fields.indexOf(f.field) >= 0;
+      });
+      var wantEditableTiers = ORDER.filter(function (tier, i) {
+        return r.tiers[i].editable_field_names.indexOf(f.field) >= 0;
+      });
+      if (JSON.stringify(f.fixed_tiers) !== JSON.stringify(wantFixedTiers)) bad();
+      if (f.fixed_tier_count !== wantFixedTiers.length) bad();
+      if (JSON.stringify(f.editable_tiers) !== JSON.stringify(wantEditableTiers)) bad();
+      if (f.editable_tier_count !== wantEditableTiers.length) bad();
     });
     return r;
   }
@@ -295,6 +309,7 @@
       (r.unconfigured_tier_count > 0 ? "仍为默认档位" + esc(r.unconfigured_tiers_zh) : "全部档位已改") + " · " +
       (r.configured_field_type_count > 0 ? "已改字段" + esc(r.configured_field_types_zh) : "暂无字段改动") + " · " +
       (r.unconfigured_field_type_count > 0 ? "仍为默认字段" + esc(r.unconfigured_field_types_zh) : "全部字段已改") +
+      " · 月价免费档固定为零、付费三档可设置" +
       "</span><span>价格待定</span></div></div>";
   }
   async function mount(el, msgEl, fetchFn) {

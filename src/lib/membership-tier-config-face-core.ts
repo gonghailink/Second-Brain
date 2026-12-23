@@ -36,6 +36,8 @@ export function planTierConfigFace(config: TierConfig = defaultTierConfig()) {
       tiers: [],
       editable_fields: TIER_CONFIG_EDITABLE_FIELDS.map((f) => ({
         ...f, configured: null, configured_tiers: null, configured_tier_count: null,
+        fixed_tiers: null, fixed_tier_count: null,
+        editable_tiers: null, editable_tier_count: null,
       })),
       configured_field_types: null,
       configured_field_type_count: null,
@@ -119,11 +121,24 @@ export function planTierConfigFace(config: TierConfig = defaultTierConfig()) {
     const configured_tiers = tiers
       .filter((t) => t.configured_fields.includes(f.field))
       .map((t) => t.tier);
+    // Field-level fixed/editable tiers from the same per-tier
+    // marks: an editor list built from this summary must not
+    // offer free monthly price (fixed zero) as editable.
+    const fixed_tiers = tiers
+      .filter((t) => t.fixed_fields.includes(f.field))
+      .map((t) => t.tier);
+    const editable_tiers = tiers
+      .filter((t) => t.editable_field_names.includes(f.field))
+      .map((t) => t.tier);
     return {
       ...f,
       configured: configured_tiers.length > 0,
       configured_tiers,
       configured_tier_count: configured_tiers.length,
+      fixed_tiers,
+      fixed_tier_count: fixed_tiers.length,
+      editable_tiers,
+      editable_tier_count: editable_tiers.length,
     };
   });
   const configured_field_types = editable_fields

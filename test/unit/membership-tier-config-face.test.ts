@@ -641,6 +641,47 @@ describe("tier config face configured/unconfigured tiers summary", () => {
     expect(badFace.unconfigured_tiers).toBeNull();
     expect(badFace.unconfigured_tier_count).toBeNull();
     expect(badFace.unconfigured_tiers_zh).toBeNull();
+  });
+});
+
+describe("tier config face marks fixed tiers per field", () => {
+  it("monthly_cents fixed in free only, editable in paid tiers; frontend pins", () => {
+    const r = planTierConfigFace() as any;
+    // Per-tier fixed_fields exists, but the field summary is what
+    // an editor list is built from: without fixed/editable tiers
+    // per field it offers free monthly price as editable.
+    for (const f of r.editable_fields.slice(0, 3)) {
+      expect(f.fixed_tiers).toEqual([]);
+      expect(f.fixed_tier_count).toBe(0);
+      expect(f.editable_tiers).toEqual(["free", "entry", "medium", "advanced"]);
+      expect(f.editable_tier_count).toBe(4);
+    }
+    // data_source_quota joined fixed-in-free (identity alignment):
+    // free has no data interface, entry finite, medium/high open.
+    const dataSource = r.editable_fields[3];
+    expect(dataSource.fixed_tiers).toEqual(["free"]);
+    expect(dataSource.editable_tiers).toEqual(["entry", "medium", "advanced"]);
+    const monthly = r.editable_fields[4];
+    expect(monthly.fixed_tiers).toEqual(["free"]);
+    expect(monthly.fixed_tier_count).toBe(1);
+    expect(monthly.editable_tiers).toEqual(["entry", "medium", "advanced"]);
+    expect(monthly.editable_tier_count).toBe(3);
+    const html = client.renderTierConfig(r);
+    expect(html).toContain("月价免费档固定为零、付费三档可设置");
+    for (const bad of [
+      { ...r, editable_fields: r.editable_fields.map((f: any, i: number) =>
+        i === 4 ? { ...f, fixed_tiers: [], fixed_tier_count: 0 } : f) },
+      { ...r, editable_fields: r.editable_fields.map((f: any, i: number) =>
+        i === 4 ? { ...f, editable_tiers: ["free", "entry", "medium", "advanced"], editable_tier_count: 4 } : f) },
+      { ...r, editable_fields: r.editable_fields.map((f: any, i: number) =>
+        i === 0 ? { ...f, fixed_tiers: ["free"], fixed_tier_count: 1 } : f) },
+    ]) expect(() => client.validateTierConfig(bad)).toThrow("bad_tier_config_response");
+    const broken = planTierConfigFace({ ...defaultTierConfig(), version: 9 } as any) as any;
+    expect(broken.config_valid).toBe(false);
+    for (const f of broken.editable_fields) {
+      expect(f.fixed_tiers).toBeNull();
+      expect(f.editable_tiers).toBeNull();
+    }
     expect(r.price).toBeNull();
     expect(r.sellable).toBe(0);
   });

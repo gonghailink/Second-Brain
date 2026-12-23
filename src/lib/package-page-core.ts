@@ -275,6 +275,16 @@ export function planPackagePage(input: PackagePageInput = {}) {
     next_tier_zh: cards[current_index + 1]
       ? `下一档：${cards[current_index + 1].label_zh}`
       : "已是最高档",
+    // Tiers above current was named nowhere: free (three
+    // upgrades to advanced) and medium (one) both read as
+    // merely "has a next tier", so the upgrade path length
+    // was invisible. Derive from card order single source;
+    // entitlement only, invalid config still names it.
+    tiers_above_current: cards.length - 1 - current_index,
+    tiers_above_current_zh:
+      cards.length - 1 - current_index > 0
+        ? `还可升${cards.length - 1 - current_index}档到${cards[cards.length - 1].label_zh}`
+        : "已是最高档，无更高档位",
     cards,
     annual: plan.config_valid ? planTierPricingTable().annual : null,
     // 四档时效 (月付/三个月付/半年付/年付) from the pricing

@@ -552,6 +552,14 @@ export function evaluateAllDevelopmentAcceptance(
       summary_segment_first_present_position: summarySegmentPairs.length ? 1 : 0,
       summary_segment_last_present_position: summarySegmentPairs.length,
       summary_segment_present_minus_missing_count: summarySegmentPairs.length,
+      // Present span/distinct/unique/contiguous/gap mirror the overall
+      // position family: first/last alone hide holes inside the
+      // present range; span==count with zero gaps pins contiguity.
+      summary_segment_present_span: summarySegmentPairs.length,
+      summary_segment_present_distinct_count: new Set(summarySegmentPairs.map((_, i) => i + 1)).size,
+      summary_segment_present_positions_unique: new Set(summarySegmentPairs.map((_, i) => i + 1)).size === summarySegmentPairs.length,
+      summary_segment_present_positions_contiguous: summarySegmentPairs.map((_, i) => i + 1).every((x, i) => x === i + 1),
+      summary_segment_present_gap_count: 0,
       summary_segment_span_minus_count: summarySegmentPairs.length - summarySegments.length,
       summary_zh: `五阶段：${summarySegments.join(" · ")}`,
     };
@@ -870,6 +878,11 @@ export function evaluateAllDevelopmentAcceptance(
           summary_segment_first_present_position: 1,
           summary_segment_last_present_position: 7,
           summary_segment_present_minus_missing_count: 7,
+          summary_segment_present_span: 7,
+          summary_segment_present_distinct_count: 7,
+          summary_segment_present_positions_unique: true,
+          summary_segment_present_positions_contiguous: true,
+          summary_segment_present_gap_count: 0,
           summary_segment_span_minus_count: 0,
           summary_zh: "五阶段：已完成1（骨架） · 进行中2（器官、驾驶舱UI+公共会员收尾） · 待保留2（部署、开收入） · 部署顺序已过2（骨架、器官） · 未到3（驾驶舱UI+公共会员收尾、部署、开收入） · 当前第3阶段（驾驶舱UI+公共会员收尾） · 下一阶段（部署）",
         }) &&
@@ -918,6 +931,11 @@ export function evaluateAllDevelopmentAcceptance(
         stageStatusSummary.summary_segment_first_present_position === (stageStatusSummary.summary_segment_present_positions[0] ?? 0) &&
         stageStatusSummary.summary_segment_last_present_position === (stageStatusSummary.summary_segment_present_positions[stageStatusSummary.summary_segment_present_positions.length - 1] ?? 0) &&
         stageStatusSummary.summary_segment_present_minus_missing_count === stageStatusSummary.summary_segment_present_count - stageStatusSummary.summary_segment_missing_count &&
+        stageStatusSummary.summary_segment_present_span === (stageStatusSummary.summary_segment_has_present ? stageStatusSummary.summary_segment_last_present_position - stageStatusSummary.summary_segment_first_present_position + 1 : 0) &&
+        stageStatusSummary.summary_segment_present_distinct_count === new Set(stageStatusSummary.summary_segment_present_positions).size &&
+        stageStatusSummary.summary_segment_present_positions_unique === (stageStatusSummary.summary_segment_present_distinct_count === stageStatusSummary.summary_segment_present_positions.length) &&
+        stageStatusSummary.summary_segment_present_gap_count === stageStatusSummary.summary_segment_present_span - stageStatusSummary.summary_segment_present_distinct_count &&
+        stageStatusSummary.summary_segment_present_positions_contiguous === (stageStatusSummary.summary_segment_present_gap_count === 0 && stageStatusSummary.summary_segment_present_positions_unique) &&
         stageStatusSummary.summary_segment_span_minus_count === stageStatusSummary.summary_segment_position_span - stageStatusSummary.summary_segment_count &&
         `五阶段：${stageStatusSummary.summary_segments_zh.join(" · ")}` === stageStatusSummary.summary_zh &&
         stageStatusSummary.done + stageStatusSummary.in_progress + stageStatusSummary.pending_reserved === stageStatusSummary.total &&

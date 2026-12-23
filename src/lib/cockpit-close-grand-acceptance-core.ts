@@ -18,6 +18,7 @@ import { evaluateRevenueRenewalLedger, planRevenueRenewalLedger } from "./revenu
 import { evaluateRevenueSameLedger, planRevenueSameLedger } from "./revenue-same-ledger-core";
 import { meterCapacityPool } from "./capacity-pool-core";
 import { planRevenueFuel } from "./revenue-fuel-core";
+import { exactChecks, UPSTREAM_ORDERS_GRAND } from "./upstream-check-order-core";
 
 const PENDING = ["deployment", "final_price", "payment_opening", "call_opening"];
 const MEMBERSHIP_PENDING = ["final_price", "payment_opening", "deployment"];
@@ -201,8 +202,8 @@ export function evaluateCockpitCloseGrandAcceptance(
     opsUsedToday: 0,
   });
   const checks = [
-    { name: "close_total_pass", pass: total.total_pass && total.checks.every((c) => c.pass) },
-    { name: "membership_close_pass", pass: membership.close_pass && membership.checks.every((c) => c.pass) },
+    { name: "close_total_pass", pass: total.total_pass && exactChecks(total.checks, "name", UPSTREAM_ORDERS_GRAND.close_total) },
+    { name: "membership_close_pass", pass: membership.close_pass && exactChecks(membership.checks, "name", UPSTREAM_ORDERS_GRAND.membership_close) },
     {
       name: "membership_cockpit_check_aligned",
       pass:
@@ -212,8 +213,8 @@ export function evaluateCockpitCloseGrandAcceptance(
         wiring.summary.cockpit_ui_wired === wiring.summary.cockpit_ui_total &&
         wiring.summary.columns === 20,
     },
-    { name: "all_development_acceptance_pass", pass: allDev.acceptance_pass && allDev.checks.every((c) => c.pass) && allDev.can_deploy === false && allDev.price === null },
-    { name: "mothership_total_pass", pass: mothershipTotal.total_pass && mothershipTotal.checks.every((c) => c.pass) && mothershipTotal.can_deploy === false && mothershipTotal.price === null },
+    { name: "all_development_acceptance_pass", pass: allDev.acceptance_pass && exactChecks(allDev.checks, "name", UPSTREAM_ORDERS_GRAND.all_development) && allDev.can_deploy === false && allDev.price === null },
+    { name: "mothership_total_pass", pass: mothershipTotal.total_pass && exactChecks(mothershipTotal.checks, "name", UPSTREAM_ORDERS_GRAND.mothership_total) && mothershipTotal.can_deploy === false && mothershipTotal.price === null },
     {
       name: "revenue_renewal_ledger_accepted",
       pass:

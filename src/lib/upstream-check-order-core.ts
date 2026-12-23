@@ -24,6 +24,18 @@ export const UPSTREAM_ORDERS_LAYER2 = {
   package_close: ["package_total_aligned", "term_acceptance_aligned", "revenue_final_face_honest", "income_allocation_face_honest", "generous_decent_copy_aligned", "first_come_care_copy_aligned", "revenue_renewal_ledger_monthly", "pending_consistent_reserved", "price_null_cost_hidden"],
 } as const;
 
+// Grand-layer upstream faces (2026-12-23): cockpit close-grand
+// only required close-total / membership-close /
+// all-development / mothership-total checks every-pass, so
+// renamed/reordered/filler checks in any of the four drifted
+// behind the grand verdict. Pin exact name order fail-closed.
+export const UPSTREAM_ORDERS_GRAND = {
+  close_total: ["closing_stage_pass", "mothership_final_pass", "package_close_aligned", "pending_cross_face_consistent", "stage_order_before_deploy", "no_face_claims_deployed_or_purchasable", "price_null_sellable_zero_cost_hidden"],
+  membership_close: ["package_final_aligned", "copy_final_aligned", "revenue_ledger_accepted", "progress_acceptance_aligned", "pending_agree_all_faces", "no_face_claims_purchasable_or_deployed", "package_close_aligned", "revenue_six_faces_accepted", "newer_faces_pending_honest", "membership_ops_wired", "revenue_monthly_ledgers_accepted", "revenue_monthly_rows_reverified", "revenue_monthly_allocation_from_final_row", "revenue_monthly_allocation_buckets_reverified", "revenue_monthly_allocation_shares_reverified", "revenue_owner_actual_share_reverified", "revenue_all_bucket_actual_shares_reverified", "price_null_sellable_zero"],
+  all_development: ["all_development_close_pass", "mothership_final_pass", "progress_alignment_pass", "revenue_total_honest", "membership_cockpit_ops_wired", "membership_close_pass", "revenue_true_close_accepted", "cockpit_close_total_pass", "revenue_same_ledger_monthly", "revenue_renewal_ledger_monthly", "pending_reserved_only", "pending_price_all_faces_honest", "ten_faces_listed", "record_fresh_not_stale", "record_settled_blockers_exact", "record_cross_face_consistent", "stage_order_cross_face_consistent", "stage_table_direct_exact", "stage_table_dates_evidence_exact", "stage_evidence_exposed_exact", "stage_status_exposed_exact", "stage_status_summary_exposed_exact", "revenue_allocation_buckets_direct_only_exact", "deploy_after_all_dev_only", "no_face_claims_deployed_or_purchasable", "price_null_sellable_zero"],
+  mothership_total: ["closeout_pass", "all_development_acceptance_pass", "membership_cockpit_wired", "membership_close_pass", "revenue_renewal_ledger_monthly", "revenue_same_ledger_monthly", "revenue_monthly_rows_reverified", "revenue_monthly_rows_exact_phase", "revenue_allocation_buckets_exact", "revenue_allocation_buckets_direct_only_exact", "owner_actual_share_total", "same_ledger_all_bucket_actual_shares_total", "pending_reserved_only", "record_consistent", "deploy_honestly_blocked", "no_face_claims_deployed_or_purchasable", "price_null_sellable_zero"],
+} as const;
+
 export function exactChecks(
   checks: unknown,
   field: "name" | "key",

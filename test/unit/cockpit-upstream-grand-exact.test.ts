@@ -1,0 +1,28 @@
+import { describe, expect, it } from "vitest";
+import { exactChecks, UPSTREAM_ORDERS_GRAND } from "../../src/lib/upstream-check-order-core";
+import { evaluateCockpitCloseGrandAcceptance } from "../../src/lib/cockpit-close-grand-acceptance-core";
+import { buildCockpitBackends } from "../../src/lib/cockpit-ui-backends";
+const fakeEnv = () => ({ DB: { prepare: () => ({ bind() { return this; }, async all() { return { results: [] }; }, async first() { return null; }, async run() { return { success: true }; } }) } }) as never;
+describe("grand upstream faces exact order (price=null)", () => {
+  it("four grand upstream faces pinned exact, filler/reorder/extra/fail rejected", () => {
+    expect(Object.keys(UPSTREAM_ORDERS_GRAND)).toEqual(["close_total", "membership_close", "all_development", "mothership_total"]);
+    expect(Object.values(UPSTREAM_ORDERS_GRAND).map((o) => o.length)).toEqual([7, 18, 26, 17]);
+    for (const order of Object.values(UPSTREAM_ORDERS_GRAND)) {
+      const good = order.map((n) => ({ name: n, pass: true }));
+      expect(exactChecks(good, "name", order)).toBe(true);
+      const filler = good.map((c) => ({ ...c })); filler[0].name = "filler_check";
+      expect(exactChecks(filler, "name", order)).toBe(false);
+      const swapped = [...good]; [swapped[0], swapped[1]] = [swapped[1], swapped[0]];
+      expect(exactChecks(swapped, "name", order)).toBe(false);
+      expect(exactChecks([...good, { name: "extra", pass: true }], "name", order)).toBe(false);
+      const failed = good.map((c) => ({ ...c })); failed[0].pass = false;
+      expect(exactChecks(failed, "name", order)).toBe(false);
+    }
+  });
+  it("integration grand verdict passes honest faces, price null undeployed", () => {
+    const b = buildCockpitBackends(fakeEnv()) as any;
+    const g = evaluateCockpitCloseGrandAcceptance(b, { today: "2026-12-23" }) as any;
+    expect(g.grand_pass ?? g.total_pass ?? g.pass).toBe(true);
+    expect(g.price).toBeNull(); expect(g.deployed).toBe(false); expect(g.can_deploy).toBe(false);
+  });
+});

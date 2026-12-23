@@ -257,6 +257,9 @@ const SCHEMA_OBJECTS: Record<string, string> = {
   // reference name only, never a credential value). Additive; kind/sid/
   // key_ref validated in code (src/lib/chart-pref-core.ts).
   chart_sources: `CREATE TABLE IF NOT EXISTS chart_sources (user_id TEXT NOT NULL, sid TEXT NOT NULL, kind TEXT NOT NULL, key_ref TEXT, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, PRIMARY KEY (user_id, sid))`,
+  // Cockpit operation-sound preference (音效偏好服务端记忆; default off,
+  // strict boolean in code src/lib/sound-pref-core.ts). Additive.
+  sound_prefs: `CREATE TABLE IF NOT EXISTS sound_prefs (user_id TEXT PRIMARY KEY, sound_enabled INTEGER NOT NULL, updated_at INTEGER NOT NULL)`,
   // Membership orders (会员订单表入母体 2026-12-23: docs 骨架 membership_orders
   // 同形; price_cents CHECK NULL 钉死 price=null, 定价开通走保留域改闸).
   // Additive; status/period validated by CHECK + code (batch10 cancel/expire).

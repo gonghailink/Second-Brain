@@ -95,7 +95,10 @@
       var subject = el.querySelector("#cockpit-junshi-subject").value;
       var out = el.querySelector("#cockpit-junshi-result");
       try {
-        var r = await callAssess(fetchFn || fetch, layer, subject, []);
+        var assessP = callAssess(fetchFn || fetch, layer, subject, []);
+        var r = await (typeof window !== "undefined" && window.CockpitSounds
+          ? window.CockpitSounds.outcome(assessP)
+          : assessP);
         out.innerHTML = renderAssess(r);
         if (msgEl) msgEl.textContent = "";
       } catch (e) {

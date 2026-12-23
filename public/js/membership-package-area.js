@@ -113,13 +113,19 @@
       el.querySelectorAll("button[data-sku]").forEach(function (btn) {
         btn.addEventListener("click", function () {
           var gate = orderGate(btn);
-          if (!gate.send && msgEl) msgEl.textContent = gate.message;
+          if (!gate.send) {
+            if (typeof window !== "undefined" && window.CockpitSounds)
+              window.CockpitSounds.play("error");
+            if (msgEl) msgEl.textContent = gate.message;
+          }
         });
       });
       return pkg;
     } catch (e) {
       el.innerHTML =
         '<div class="row"><span>套餐区加载失败（fail-closed）</span></div>';
+      if (typeof window !== "undefined" && window.CockpitSounds)
+        window.CockpitSounds.play("error");
       if (msgEl) msgEl.textContent = "契约失败 fail-closed：" + e.message;
       return null;
     }

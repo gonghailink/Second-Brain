@@ -450,6 +450,11 @@ CREATE TABLE IF NOT EXISTS chart_prefs (user_id TEXT PRIMARY KEY, chart_type TEX
 -- (user_id, sid) PK. Must stay in step with src/db/init.ts chart_sources.
 CREATE TABLE IF NOT EXISTS chart_sources (user_id TEXT NOT NULL, sid TEXT NOT NULL, kind TEXT NOT NULL, key_ref TEXT, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, PRIMARY KEY (user_id, sid));
 
+-- Cockpit operation-sound preference (音效偏好服务端记忆; default off).
+-- Additive, one row per user. Must stay in step with src/db/init.ts
+-- sound_prefs.
+CREATE TABLE IF NOT EXISTS sound_prefs (user_id TEXT PRIMARY KEY, sound_enabled INTEGER NOT NULL, updated_at INTEGER NOT NULL);
+
 -- Membership orders (会员订单表入母体 2026-12-23; price_cents CHECK NULL
 -- pins price=null until pricing + 掌舵人点头). Must stay in step with
 -- src/db/init.ts membership_orders.

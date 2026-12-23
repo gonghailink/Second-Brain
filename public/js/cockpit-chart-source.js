@@ -100,11 +100,14 @@
       var sidEl = el.querySelector("#cockpit-chart-source-sid");
       var keyEl = el.querySelector("#cockpit-chart-source-keyref");
       try {
-        var r = await callAddSource(
+        var addP = callAddSource(
           fetchFn || fetch,
           sidEl && sidEl.value ? sidEl.value.trim() : "",
           keyEl && keyEl.value ? keyEl.value.trim() : "",
         );
+        var r = await (typeof window !== "undefined" && window.CockpitSounds
+          ? window.CockpitSounds.outcome(addP)
+          : addP);
         el.innerHTML = renderForm() + renderAdded(r);
         if (msgEl) msgEl.textContent = "";
         mount(el, msgEl, fetchFn);

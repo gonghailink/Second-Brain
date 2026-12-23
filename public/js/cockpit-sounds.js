@@ -4,7 +4,11 @@
 // (browser autoplay policy + no surprise noise); tones are synthesized,
 // no external audio files; play() while off, for an unknown kind, or
 // without WebAudio is a silent no-op returning false — never throws,
-// never fakes a played sound. Volume is capped low.
+// never fakes a played sound. Volume is capped low. Callers report
+// real operation outcomes via outcome()/notify(); the on/off
+// preference is remembered server-side (health get/set_sound_pref,
+// own row) so it survives reload — a remembered ON still needs a
+// user gesture before the browser lets audio actually sound.
 (function (global) {
   'use strict';
 
@@ -59,7 +63,56 @@
     }
   }
 
-  function mountToggle(el) {
+  // Operation-outcome caller: success tone on resolve, error tone on
+  // reject; value/rejection pass through untouched for the caller.
+  function outcome(promise) {
+    return Promise.resolve(promise).then(
+      function (v) { play('success'); return v; },
+      function (e) { play('error'); throw e; }
+    );
+  }
+
+  function notify() { return play('notify'); }
+
+  function callPref(fetchFn, method, args) {
+    var f = fetchFn || (typeof fetch !== 'undefined' ? fetch : null);
+    if (!f) return Promise.reject(new Error('no_fetch'));
+    return f('/cockpit/api/call', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ column: 'health', method: method, args: args }),
+    }).then(function (res) {
+      return res.json().catch(function () { return null; }).then(function (data) {
+        var r = data && data.result;
+        if (!res.ok || !data || data.ok !== true || !r || r.ok !== true ||
+            typeof r.sound_enabled !== 'boolean') {
+          throw new Error('bad_sound_pref_response');
+        }
+        return r.sound_enabled;
+      });
+    });
+  }
+
+  // Load remembered preference; bad payload refuses whole, state
+  // untouched (fail-closed, never guess sound on).
+  function loadPref(fetchFn) {
+    return callPref(fetchFn, 'get_sound_pref', []).then(function (on) {
+      setEnabled(on);
+      return on;
+    });
+  }
+
+  function persistPref(on, fetchFn) {
+    if (typeof on !== 'boolean') {
+      return Promise.reject(new Error('bad_sound_pref'));
+    }
+    return callPref(fetchFn, 'set_sound_pref', [on]).then(function (saved) {
+      if (saved !== on) throw new Error('bad_sound_pref_response');
+      return saved;
+    });
+  }
+
+  function mountToggle(el, fetchFn) {
     if (!el) return null;
     var doc = el.ownerDocument;
     var btn = doc.createElement('button');
@@ -67,13 +120,26 @@
     btn.className = 'cockpit-sound-toggle';
     btn.setAttribute('aria-pressed', 'false');
     btn.textContent = '操作音效：关';
-    btn.addEventListener('click', function () {
-      var on = setEnabled(!enabled);
+    function paint(on) {
       btn.setAttribute('aria-pressed', on ? 'true' : 'false');
       btn.textContent = on ? '操作音效：开' : '操作音效：关';
+    }
+    btn.addEventListener('click', function () {
+      var prev = enabled;
+      var on = setEnabled(!enabled);
+      paint(on);
       if (on) play('click');
+      // Persist server-side; failure reverts the toggle honestly
+      // instead of pretending the preference was remembered.
+      persistPref(on, fetchFn).catch(function () {
+        setEnabled(prev);
+        paint(prev);
+      });
     });
     el.appendChild(btn);
+    // Remembered preference arms the toggle on load (audio itself
+    // still waits for a user gesture per autoplay policy).
+    loadPref(fetchFn).then(paint).catch(function () { paint(enabled); });
     return btn;
   }
 
@@ -84,6 +150,10 @@
     setEnabled: setEnabled,
     isEnabled: isEnabled,
     play: play,
+    outcome: outcome,
+    notify: notify,
+    loadPref: loadPref,
+    persistPref: persistPref,
     mountToggle: mountToggle,
   };
 

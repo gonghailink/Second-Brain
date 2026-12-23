@@ -42,6 +42,7 @@ import {
 import { checkAdminSuperset } from "./admin-superset-core";
 import { buildCockpitBackendsBatch11 } from "./cockpit-ui-backends-batch11";
 import { fetchWeather } from "./weather-core";
+import { getSoundPref, setSoundPref } from "./sound-pref-core";
 
 type Ctx = { session: CockpitSession };
 
@@ -65,6 +66,23 @@ export function buildCockpitBackends(env: Env): UiBackends {
       weather: async (...args: unknown[]) => {
         ctxOf(args);
         return fetchWeather(args[0], args[1], args[2]);
+      },
+      // Sound preference face: own-row sound_prefs only (管理员超集
+      // 同路, 同样只读写自己行); default off, strict boolean write.
+      get_sound_pref: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        return {
+          ok: true,
+          sound_enabled: await getSoundPref(db, session.userId),
+          scope: "own_user",
+        };
+      },
+      set_sound_pref: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const { sound_enabled } = await setSoundPref(
+          db, session.userId, args[0],
+        );
+        return { ok: true, sound_enabled, scope: "own_user" };
       },
       check: async () => {
         const row = await db.prepare("SELECT 1 AS ok").first<{ ok: number }>();

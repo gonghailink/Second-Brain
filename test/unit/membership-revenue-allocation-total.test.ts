@@ -22,6 +22,29 @@ describe("revenue allocation total", () => {
     expect(evaluateRevenueAllocationTotal({ ...good, running_cost_units: 934.4 }).accepted).toBe(false);
     expect(() => evaluateRevenueAllocationTotal("x" as never)).toThrow();
   });
+  it("allocation buckets pinned to candidate shares, swap fails", () => {
+    // running/owner swapped: sum, survival-majority edge and
+    // owner cap all still pass upstream, only the pin catches it
+    const swapped = { ...good, running_cost_units: 8.6, development_units: 43, survival_reserve_units: 17.2, owner_living_units: 17.2 };
+    expect(evaluateRevenueAllocationTotal(swapped).failed_checks).toContain("allocation_buckets_pinned");
+    const drifted = { ...good, running_cost_units: 43, development_units: 17.2 };
+    expect(evaluateRevenueAllocationTotal(drifted).failed_checks).toContain("allocation_buckets_pinned");
+    const r = evaluateRevenueAllocationTotal(good);
+    expect(r.check_results.find((c) => c.name === "allocation_buckets_pinned")?.pass).toBe(true);
+    expect(r.allocation_buckets).toEqual({ running_cost_units: 34.4, development_units: 25.8, survival_reserve_units: 17.2, owner_living_units: 8.6, cashout_units: 0 });
+  });
+  it("frontend pins each bucket share, faces, checks, priority", () => {
+    const p = planRevenueAllocationTotal();
+    expect(p.checks).toContain("allocation_buckets_pinned");
+    expect(() => fe.validateRevenueAllocationTotal({ ...p, candidate_shares: { ...p.candidate_shares, running_costs: 10, owner_living_small_share: 40 } })).toThrow();
+    expect(() => fe.validateRevenueAllocationTotal({ ...p, candidate_shares: { ...p.candidate_shares, cashout: 5 } })).toThrow();
+    expect(() => fe.validateRevenueAllocationTotal({ ...p, faces: ["revenue_fuel", "revenue_fuel", "revenue_fuel"] })).toThrow();
+    expect(() => fe.validateRevenueAllocationTotal({ ...p, checks: p.checks.slice(1) })).toThrow();
+    expect(() => fe.validateRevenueAllocationTotal({ ...p, allocation_priority: [...p.allocation_priority].reverse() })).toThrow();
+    expect(() => fe.validateRevenueAllocationTotal({ ...p, allocatable: "cash" })).toThrow();
+    expect(() => fe.validateRevenueAllocationTotal({ ...p, sellable: 1 })).toThrow();
+    expect(fe.renderRevenueAllocationTotal(p)).toContain("运行成本40%");
+  });
   it("frontend fail-closed + homepage wiring", () => {
     const p = planRevenueAllocationTotal();
     expect(fe.validateRevenueAllocationTotal(p)).toBe(p);

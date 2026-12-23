@@ -2,11 +2,28 @@
 // Bad payload throws — fail-closed.
 (function () {
   "use strict";
+  var FACES = ["revenue_fuel", "revenue_ledger_acceptance", "income_allocation_acceptance"];
+  var CHECKS = ["fuel_shares_sum_100", "allocation_buckets_pinned", "ledger_identity_pending", "allocation_accepted", "deferred_refunded_not_allocated", "platform_share_60_70", "survival_first", "cashout_zero", "price_null_not_purchasable"];
+  var PRIORITY = ["running_costs", "development_token", "survival_reserve", "owner_living_small_share"];
+  // Candidate bucket shares pinned per bucket: sum-100 alone let
+  // running/owner swap while the total still read 100.
+  var SHARES = { running_costs: 40, development_token: 30, survival_reserve: 20, owner_living_small_share: 10, cashout: 0 };
+  function exactList(a, want) {
+    return Array.isArray(a) && a.length === want.length && a.every(function (v, i) { return v === want[i]; });
+  }
   function validateRevenueAllocationTotal(r) {
     if (!r || r.ok !== true || r.price !== null || r.purchasable !== false) throw new Error("bad_revenue_allocation_total_response");
-    if (!Array.isArray(r.faces) || r.faces.length !== 3) throw new Error("bad_revenue_allocation_total_response");
+    if (!exactList(r.faces, FACES) || !exactList(r.checks, CHECKS)) throw new Error("bad_revenue_allocation_total_response");
+    if (!exactList(r.allocation_priority, PRIORITY)) throw new Error("bad_revenue_allocation_total_response");
     if (r.candidate_shares_sum !== 100 || r.cashout_units !== 0 || r.cost_exposed !== false) throw new Error("bad_revenue_allocation_total_response");
+    var cs = r.candidate_shares;
+    if (!cs || Object.keys(cs).length !== 5) throw new Error("bad_revenue_allocation_total_response");
+    for (var k in SHARES) if (cs[k] !== SHARES[k]) throw new Error("bad_revenue_allocation_total_response");
+    if (r.shares_are_candidate_not_final !== true || r.allocatable !== "recognized_only") throw new Error("bad_revenue_allocation_total_response");
     if (r.deferred_allocated !== false || r.refunded_allocated !== false) throw new Error("bad_revenue_allocation_total_response");
+    if (r.ledger_identity !== "cash=recognized+deferred+refunded") throw new Error("bad_revenue_allocation_total_response");
+    if (!Array.isArray(r.pending) || r.pending.indexOf("final_price") < 0) throw new Error("bad_revenue_allocation_total_response");
+    if (r.sellable !== 0 || r.transactions !== 0) throw new Error("bad_revenue_allocation_total_response");
     if (!r.platform_share_pct || r.platform_share_pct.low !== 60 || r.platform_share_pct.high !== 70) throw new Error("bad_revenue_allocation_total_response");
     return r;
   }
@@ -14,7 +31,7 @@
     validateRevenueAllocationTotal(r);
     return '<div class="revenue-allocation-total"><h3>收入分配总核</h3>' +
       "<p>收入燃料、收入总账、收入分配三面一核: 只有已确认收入能分配, 递延未来钱与已退款不分配; " +
-      "代理渠道平台分60-70%, 平台净收入生存优先, 不套现, 价格待定</p></div>";
+      "代理渠道平台分60-70%, 平台净收入生存优先(候选份额: 运行成本40%·开发算力30%·生存储备20%·店主生活10%·套现0%), 不套现, 价格待定</p></div>";
   }
   async function mount(el, msgEl, fetchFn) {
     try {

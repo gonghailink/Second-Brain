@@ -10,7 +10,17 @@ import { evaluateIncomeAllocation, planIncomeAllocationAcceptance, type IncomeAl
 import { planRevenueFuel, REVENUE_FUEL_CANDIDATE_SHARES } from "./revenue-fuel-core";
 import { planRevenueLedgerAcceptance } from "./revenue-ledger-acceptance-core";
 
-const CHECKS = ["fuel_shares_sum_100","ledger_identity_pending","allocation_accepted","deferred_refunded_not_allocated","platform_share_60_70","survival_first","cashout_zero","price_null_not_purchasable"] as const;
+const CHECKS = ["fuel_shares_sum_100","allocation_buckets_pinned","ledger_identity_pending","allocation_accepted","deferred_refunded_not_allocated","platform_share_60_70","survival_first","cashout_zero","price_null_not_purchasable"] as const;
+
+// Bucket order = survival priority order; each bucket must equal
+// platform net x its candidate share exactly. Sum-100 alone let
+// running/owner shares swap while every bound check still passed.
+const BUCKETS = [
+  ["running_cost_units", "running_costs"],
+  ["development_units", "development_token"],
+  ["survival_reserve_units", "survival_reserve"],
+  ["owner_living_units", "owner_living_small_share"],
+] as const;
 
 export function planRevenueAllocationTotal() {
   const fuel = planRevenueFuel();
@@ -44,8 +54,13 @@ export function planRevenueAllocationTotal() {
 export function evaluateRevenueAllocationTotal(input: IncomeAllocationInput) {
   const alloc = evaluateIncomeAllocation(input);
   const plan = planRevenueAllocationTotal();
+  const platformNet = input.recognized_units - input.agent_share_units;
+  const bucketsPinned = platformNet > 0 && REVENUE_FUEL_CANDIDATE_SHARES.cashout === 0 &&
+    BUCKETS.every(([field, share]) =>
+      Math.abs(input[field] - (platformNet * REVENUE_FUEL_CANDIDATE_SHARES[share]) / 100) <= 1e-9);
   const results: Record<(typeof CHECKS)[number], boolean> = {
     fuel_shares_sum_100: plan.candidate_shares_sum === 100,
+    allocation_buckets_pinned: bucketsPinned,
     ledger_identity_pending: plan.ledger_identity === "cash=recognized+deferred+refunded" && plan.pending.includes("final_price"),
     allocation_accepted: alloc.accepted,
     deferred_refunded_not_allocated: plan.deferred_allocated === false && plan.refunded_allocated === false && !alloc.failed_checks.includes("buckets_equal_platform_net"),
@@ -55,5 +70,6 @@ export function evaluateRevenueAllocationTotal(input: IncomeAllocationInput) {
     price_null_not_purchasable: plan.price === null && alloc.price === null && plan.purchasable === false,
   };
   const failed_checks = CHECKS.filter((c)=>!results[c]);
-  return { ok: true as const, accepted: failed_checks.length===0, failed_checks, check_results: CHECKS.map((name)=>({name, pass: results[name]})), platform_net_units: alloc.platform_net_units, platform_share_of_agent_pct: alloc.platform_share_of_agent_pct, pending: plan.pending, price: null, purchasable: false };
+  const round4 = (n: number) => Math.round(n * 10000) / 10000;
+  return { ok: true as const, accepted: failed_checks.length===0, failed_checks, check_results: CHECKS.map((name)=>({name, pass: results[name]})), platform_net_units: alloc.platform_net_units, platform_share_of_agent_pct: alloc.platform_share_of_agent_pct, allocation_buckets: { running_cost_units: round4(input.running_cost_units), development_units: round4(input.development_units), survival_reserve_units: round4(input.survival_reserve_units), owner_living_units: round4(input.owner_living_units), cashout_units: round4(input.cashout_units) }, candidate_shares: { ...REVENUE_FUEL_CANDIDATE_SHARES }, shares_are_candidate_not_final: true, pending: plan.pending, price: null, purchasable: false };
 }

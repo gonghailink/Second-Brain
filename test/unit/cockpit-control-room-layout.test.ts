@@ -11,6 +11,7 @@ describe("cockpit control room single-face layout", () => {
       expect(r.ok).toBe(true); expect(r.price).toBeNull(); expect(r.purchasable).toBe(false);
       expect(r.mode).toBe("single_face");
       expect(r.side_columns).toBe(0);
+      expect(r.outer_sidebar).toEqual({ collapsed: true, width_px: 0, nav_location: "in_face_topbar" });
       expect(r.center.section_id).toBe("cockpit-hologram-brain");
       expect(r.center.ratio).toBe(1);
       expect(r.grid_template_columns).toBe("minmax(0,1fr)");
@@ -38,6 +39,7 @@ describe("cockpit control room single-face layout", () => {
     expect(client.validControlRoomLayout({ ...r, price: 9 })).toBe(false);
     expect(client.validControlRoomLayout({ ...r, mode: "three_column" })).toBe(false);
     expect(client.validControlRoomLayout({ ...r, side_columns: 2 })).toBe(false);
+    expect(client.validControlRoomLayout({ ...r, outer_sidebar: { collapsed: false, width_px: 232, nav_location: "legacy_rail" } })).toBe(false);
     expect(client.validControlRoomLayout({ ...r, center: { ...r.center, ratio: 0.56 } })).toBe(false);
     expect(client.validControlRoomLayout({ ...r, frame: { ...r.frame, solid_border: true } })).toBe(false);
     expect(client.validControlRoomLayout(null)).toBe(false);
@@ -84,6 +86,12 @@ describe("cockpit control room single-face layout", () => {
     expect(css).toContain("align-self:start;justify-content:center");
     expect(css).toContain(".cockpit-panel-buttons>button{flex:0 0 auto;width:auto;height:44px");
     expect(css).toContain("max-height:44px;padding:0 16px;font-size:13px");
+    // Legacy outer sidebar collapsed; nav in-face topbar.
+    expect(html).toContain('<div id="sidebar" hidden aria-hidden="true">');
+    expect(html).toContain('id="top-tab-home"');
+    expect(html).toContain('id="top-tab-memories"');
+    expect(css).toContain("#sidebar{display:none!important}");
+    expect(css).toContain(".top-tab{min-width:44px;min-height:44px");
   });
   it("mobile single face keeps height/overlay/header guards", () => {
     const css = readFileSync("public/css/main.css", "utf8");

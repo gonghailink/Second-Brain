@@ -97,7 +97,7 @@ async function submitTeamName() {
 
 /** The sidebar and bottom-bar entries exist in the markup, hidden by default. */
 function setTeamNavVisible(visible) {
-  ;['sb-tab-team', 'tab-team'].forEach((id) => {
+  ;['sb-tab-team', 'tab-team', 'top-tab-team'].forEach((id) => {
     const el = document.getElementById(id)
     if (el) el.style.display = visible ? '' : 'none'
   })

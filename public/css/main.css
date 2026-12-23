@@ -5416,3 +5416,12 @@ canvas.cockpit-nebula-fallback{position:relative!important;inset:auto!important;
 .cockpit-panel-buttons{display:flex;flex-direction:row;gap:8px;flex-wrap:wrap;align-items:center;align-self:start;justify-content:center;position:relative;z-index:2;height:auto}
 .cockpit-panel-buttons>button{flex:0 0 auto;width:auto;height:44px;min-width:44px;min-height:44px;max-height:44px;padding:0 16px;font-size:13px;line-height:1;border-radius:999px;border:1px solid rgba(34,211,238,.55);background:rgba(11,18,38,.72);color:#a5f3fc;cursor:pointer}
 .cockpit-button-panel[hidden]{display:none!important}
+
+/* Single-face full screen: legacy outer sidebar collapsed at
+   every width; navigation is in-face topbar buttons. */
+#sidebar{display:none!important}
+.topbar-nav{display:flex;flex-direction:row;gap:6px;align-items:center;flex:none}
+.top-tab{min-width:44px;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid rgba(34,211,238,.45);background:rgba(11,18,38,.72);color:inherit;cursor:pointer;font-size:13px}
+.top-tab.active{border-color:rgba(34,211,238,.95);box-shadow:inset 0 0 12px rgba(34,211,238,.35)}
+@media (min-width:768px){#topbar{display:flex}#app{flex-direction:column}#main-panel{width:100%;max-width:100%}}
+@media (max-width:767px){.topbar-nav{display:none}}

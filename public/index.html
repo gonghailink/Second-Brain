@@ -62,7 +62,7 @@
     </div>
 
     <div id="app" style="display: none">
-      <div id="sidebar">
+      <div id="sidebar" hidden aria-hidden="true">
         <div class="brand">
           <div class="np-lockup"><img src="/nexus-prime-mark.svg" alt="" width="44" height="44" /><span class="np-wordmark">Nexus Prime</span></div>
         </div>
@@ -103,7 +103,13 @@
             <div class="topbar-team" id="topbar-team-name" style="display: none"></div>
             <div class="topbar-status" id="topbar-status" data-i18n="nav.statusEmpty">always remembers</div>
           </div>
-          <div class="cockpit-header" id="cockpit-header" aria-label="Date and weather"></div>
+          <nav class="topbar-nav" aria-label="Screens">
+          <button class="top-tab active" id="top-tab-home" onclick="switchTab('home')"><span data-i18n="nav.home">Home</span></button>
+          <button class="top-tab" id="top-tab-memories" onclick="switchTab('memories')"><span data-i18n="nav.memories">Memories</span></button>
+          <button class="top-tab" id="top-tab-projects" onclick="switchTab('projects')"><span data-i18n="nav.projects">Projects</span></button>
+          <button class="top-tab" id="top-tab-team" onclick="switchTab('team')" style="display: none"><span data-i18n="nav.team">Team</span></button>
+        </nav>
+        <div class="cockpit-header" id="cockpit-header" aria-label="Date and weather"></div>
           <div class="cockpit-offline-banner" id="cockpit-offline" role="status" aria-live="polite" hidden>离线中 · 数据可能不是最新，恢复连接后自动收起</div>
           <button class="topbar-menu refresh-now" onclick="refreshAll()" aria-label="Refresh" data-i18n="nav.refresh" data-i18n-attr="aria-label"><i class="ti ti-refresh"></i></button>
           <button class="topbar-menu" onclick="openMenu()"><i class="ti ti-dots"></i></button>

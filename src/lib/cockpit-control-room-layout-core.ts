@@ -41,6 +41,9 @@ export function planCockpitControlRoomLayout(opts: {
     // every breakpoint; there are no side columns to bury it.
     center: { id: "center_brain", section_id: "cockpit-hologram-brain", ratio: 1 },
     side_columns: 0,
+    // Old outer sidebar collapsed: single face is full-screen,
+    // navigation lives in the in-face topbar, no legacy rail.
+    outer_sidebar: { collapsed: true, width_px: 0, nav_location: "in_face_topbar" },
     grid_template_columns: "minmax(0,1fr)",
     gap_px: density === "luxury" ? 18 : 12,
     // Left status + right market + fleet medal rank (8 ranks,

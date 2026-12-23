@@ -84,11 +84,13 @@ function switchTab(tab) {
   const previousTab = currentTab
   currentTab = tab
   document.querySelectorAll('.screen').forEach((s) => s.classList.remove('active'))
-  document.querySelectorAll('.nav-tab, .sb-tab').forEach((t) => t.classList.remove('active'))
+  document.querySelectorAll('.nav-tab, .sb-tab, .top-tab').forEach((t) => t.classList.remove('active'))
   document.getElementById('screen-' + tab).classList.add('active')
   document.getElementById('tab-' + tab).classList.add('active')
   const sbTab = document.getElementById('sb-tab-' + tab)
   if (sbTab) sbTab.classList.add('active')
+  const topTab = document.getElementById('top-tab-' + tab)
+  if (topTab) topTab.classList.add('active')
   // Only the projection on screen pays for itself; the graph is the expensive
   // one and stays unfetched until someone asks to see it.
   if (tab === 'memories') memoryView === 'graph' ? loadGraph() : loadRecent()

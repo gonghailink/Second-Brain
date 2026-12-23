@@ -10,6 +10,7 @@
   function validControlRoomLayout(r) {
     if (!r || r.ok !== true || r.price !== null || r.purchasable !== false) return false;
     if (r.mode !== "single_face" || r.side_columns !== 0) return false;
+    if (!r.outer_sidebar || r.outer_sidebar.collapsed !== true || r.outer_sidebar.width_px !== 0 || r.outer_sidebar.nav_location !== "in_face_topbar") return false;
     if (!r.center || r.center.section_id !== "cockpit-hologram-brain" || r.center.ratio !== 1) return false;
     if (!Array.isArray(r.button_panels) || r.panel_count !== 6 || r.button_panels.length !== 6) return false;
     if (r.max_open_panels !== 1 || !(r.button_min_touch_px >= 44)) return false;
@@ -73,6 +74,8 @@
       cv.style.position = "absolute"; cv.style.inset = "0";
       cv.style.pointerEvents = "none"; cv.style.zIndex = "0";
     });
+    var legacy = doc.getElementById("sidebar");
+    if (legacy) { legacy.style.display = "none"; legacy.setAttribute("aria-hidden", "true"); }
     wrap.setAttribute("data-layout-mode", cfg.mode);
     return wrap;
   }

@@ -57,7 +57,7 @@
   // annual extras must fail closed, never ride beside
   // price=null. Numeric values stay unpinned (改数值不发版).
   var TOP_KEYS = "ok,state,state_zh,config_invalid_reason,config_invalid_reason_zh,summary_zh,current_tier,current_tier_zh,recommended_tier,recommended_tier_zh,cards,annual,billing_terms,billing_terms_zh,addons_heading_zh,addon_count,addons_summary_zh,addons,config_version,config_version_zh,config_valid,price,purchasable,sellable";
-  var CARD_KEYS = "tier,label_zh,audience_zh,audience_line_zh,capacity_label,storage_quota_bytes,iot_device_quota,group_quota,data_source_quota,data_mode,data_line_zh,quota_line_zh,candidate_anchor_band_usd_monthly,anchor_line_zh,anchor_is_final_price,checklist,recommended,is_current,relation_zh,cta,price,purchasable";
+  var CARD_KEYS = "tier,label_zh,audience_zh,audience_line_zh,capacity_label,storage_quota_bytes,iot_device_quota,group_quota,data_source_quota,data_mode,data_line_zh,quota_line_zh,candidate_anchor_band_usd_monthly,anchor_line_zh,anchor_is_final_price,checklist,checklist_line_zh,recommended,is_current,relation_zh,cta,price,purchasable";
   function validatePackagePage(r) {
     if (!r || Object.keys(r).join(",") !== TOP_KEYS ||
         r.ok !== true || r.price !== null || r.purchasable !== false || r.sellable !== 0) bad();
@@ -220,6 +220,14 @@
         if (!x || Object.keys(x).join(",") !== "key,label_zh,included" ||
             x.key !== CHECKLIST[j][0] || x.label_zh !== CHECKLIST[j][1] || x.included !== e.checklist[j]) bad();
       });
+      // Checklist line mirrors the backend single source
+      // exact against the pinned checklist: a tampered line
+      // claiming 数据接口 on free fails closed. Invalid
+      // config still names it (features, not numerics).
+      var inc = CHECKLIST.filter(function (x, j) { return e.checklist[j]; }).map(function (x) { return x[1]; });
+      var exc = CHECKLIST.filter(function (x, j) { return !e.checklist[j]; }).map(function (x) { return x[1]; });
+      if (c.checklist_line_zh !== ("包含：" + inc.join("、") +
+          (exc.length ? " · 不包含：" + exc.join("、") : ""))) bad();
       // Relation mirrors the backend single source exact
       // against current_tier: lower tiers are already
       // included (superset), never a separate purchase — a
@@ -295,7 +303,7 @@
       // names its tier or a screen reader cannot tell them apart.
       return '<div class="package-card" data-tier="' + esc(c.tier) + '" data-screenshot-card="' + esc(c.tier) + '"><h4>' + esc(c.label_zh) + " " + badges +
         '</h4><div class="relation">' + esc(c.relation_zh) + "</div><div>" + esc(c.audience_line_zh) + "</div><div>" + quotaLine + "</div><div>" + bandLine +
-        "</div><ul>" + items + '</ul><button disabled aria-label="' +
+        '</div><div class="checklist-line">' + esc(c.checklist_line_zh) + "</div><ul>" + items + '</ul><button disabled aria-label="' +
         esc(c.label_zh + " " + c.cta.label_zh) + '">' + esc(c.cta.label_zh) + "</button></div>";
     }).join("");
     // Heading carries the validated count; each row/button is

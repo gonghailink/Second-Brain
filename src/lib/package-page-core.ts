@@ -152,6 +152,17 @@ export function planPackagePage(input: PackagePageInput = {}) {
         label_zh,
         included: Array.isArray(t.features) && t.features.includes(key),
       })),
+      // Checklist line single source: boolean-only checklist
+      // left the frontend rebuilding ✓/— symbols, with no
+      // Chinese line naming included/excluded features to
+      // reconcile against the superset. Features do not
+      // depend on config numerics, so invalid config still
+      // names it; all-included carries no empty 不包含 tail.
+      checklist_line_zh: (() => {
+        const inc = CHECKLIST.filter(([k]) => Array.isArray(t.features) && t.features.includes(k)).map(([, l]) => l);
+        const exc = CHECKLIST.filter(([k]) => !(Array.isArray(t.features) && t.features.includes(k))).map(([, l]) => l);
+        return `包含：${inc.join("、")}` + (exc.length ? ` · 不包含：${exc.join("、")}` : "");
+      })(),
       // Recommend medium only below it: an advanced user was
       // "recommended" a downgrade, a medium user saw 当前+推荐
       // double badges. Free/entry keep the 推荐 guidance.

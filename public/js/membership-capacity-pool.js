@@ -6,21 +6,46 @@
 (function () {
   "use strict";
   function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
+  function bad(){throw new Error("bad_capacity_pool_response");}
+  function int0(n){return typeof n==="number"&&Number.isInteger(n)&&n>=0;}
   function validateCapacityPool(r){
-    if(!r||r.ok!==true||r.price!==null||r.purchasable!==false)throw new Error("bad_capacity_pool_response");
-    if(r.pool_scope!=="cf_account_unified"||r.paid_users_separate_pool!==false)throw new Error("bad_capacity_pool_response");
-    if(r.allocation!=="pooled_logical_reuse"||r.physical_reserved_bytes!==0||r.paid_capacity_burned!==false)throw new Error("bad_capacity_pool_response");
-    if(typeof r.pool_free_bytes!=="number"||typeof r.used_bytes!=="number"||typeof r.headroom_bytes!=="number")throw new Error("bad_capacity_pool_response");
+    if(!r||r.ok!==true||r.price!==null||r.purchasable!==false)bad();
+    if(r.pool_scope!=="cf_account_unified"||r.paid_users_separate_pool!==false)bad();
+    if(r.allocation!=="pooled_logical_reuse"||r.physical_reserved_bytes!==0||r.paid_capacity_burned!==false)bad();
+    if(!int0(r.pool_free_bytes)||r.pool_free_bytes===0||!int0(r.used_bytes)||!int0(r.headroom_bytes))bad();
+    if(r.physical_used_bytes!==r.used_bytes||!int0(r.overage_bytes))bad();
+    if(r.headroom_bytes!==Math.max(r.pool_free_bytes-r.used_bytes,0))bad();
+    if(r.overage_bytes!==Math.max(r.used_bytes-r.pool_free_bytes,0))bad();
+    if(typeof r.utilization_ratio!=="number"||!Number.isFinite(r.utilization_ratio)||
+       Math.abs(r.utilization_ratio-r.used_bytes/r.pool_free_bytes)>1e-9)bad();
+    var wantState=r.overage_bytes>0?"over_free_pool":r.utilization_ratio>=0.8?"warn":"ok";
+    if(r.state!==wantState||r.paid_coverage_required!==(r.overage_bytes>0))bad();
+    if(!int0(r.repo_count)||!int0(r.ops_used_today)||r.ops_budget_per_day!==1000)bad();
+    var t=r.repos_by_tier;
+    if(!t||!int0(t.free)||!int0(t.expanded)||!int0(t.admin)||
+       t.free+t.expanded+t.admin!==r.repo_count)bad();
+    if(r.logical_committed_bytes!==null&&!int0(r.logical_committed_bytes))bad();
+    if(r.oversubscription_ratio!==null&&
+       (typeof r.oversubscription_ratio!=="number"||!Number.isFinite(r.oversubscription_ratio)||r.oversubscription_ratio<0))bad();
+    if(typeof r.admission_new_free_repo!=="boolean")bad();
+    if(r.admission_new_free_repo&&!(r.repo_count<1000&&r.headroom_bytes>=4*1024*1024&&r.ops_used_today<1000))bad();
     return r;
   }
   function renderCapacityPool(r){
     validateCapacityPool(r);
     var mb=function(n){return (n/1000000).toFixed(1)+"MB";};
+    var gb=function(n){return n>=1e9?(n/1e9).toFixed(2)+"GB":mb(n);};
+    var stateZh={ok:"正常",warn:"接近上限",over_free_pool:"已超免费池·需付费覆盖"}[r.state];
+    var t=r.repos_by_tier;
     var rows=[
       ["免费统一容量池",mb(r.pool_free_bytes)],
       ["已用（用量待用户仓接线）",mb(r.used_bytes)],
       ["剩余空间",mb(r.headroom_bytes)],
-      ["仓数量",String(r.repo_count)],
+      ["利用率",(r.utilization_ratio*100).toFixed(1)+"% · "+stateZh],
+      ["超额",mb(r.overage_bytes)+(r.paid_coverage_required?" · 需付费覆盖":"")],
+      ["逻辑承诺",r.logical_committed_bytes===null?"待接线":gb(r.logical_committed_bytes)],
+      ["超订倍数",r.oversubscription_ratio===null?"待接线":r.oversubscription_ratio.toFixed(1)+"x（逻辑/物理·池化复用）"],
+      ["仓数量",r.repo_count+" / 1000（免费仓 "+t.free+" · 付费仓 "+t.expanded+" · 管理员仓 "+t.admin+"）"],
       ["今日操作",r.ops_used_today+" / "+r.ops_budget_per_day],
       ["新免费仓准入",r.admission_new_free_repo?"可建":"排队"],
     ].map(function(p){return '<div class="row"><span>'+esc(p[0])+"</span><span>"+esc(p[1])+"</span></div>";}).join("");

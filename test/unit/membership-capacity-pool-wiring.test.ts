@@ -50,3 +50,37 @@ describe("capacity pool wiring (price=null, not deployed)", () => {
     expect(msg3.textContent).toContain("暂不可用");
   });
 });
+
+describe("capacity pool render/validate depth", () => {
+  it("renders utilization/state/overage/logical/oversubscription/tiers", () => {
+    const plan: any = meterCapacityPool({
+      repos: [
+        { tier: "free", usedBytes: 4 * 1024 * 1024 },
+        { tier: "expanded", usedBytes: 32 * 1024 * 1024 },
+        { tier: "admin", usedBytes: 1024 },
+      ],
+      opsUsedToday: 900,
+      logicalQuotas: [4 * 1024 * 1024, 1024 * 1024 * 1024],
+    });
+    const html = client.renderCapacityPool(plan);
+    expect(html).toContain("利用率");
+    expect(html).toContain("逻辑承诺");
+    expect(html).toContain("超订");
+    expect(html).toContain("免费仓 1");
+    expect(html).toContain("付费仓 1");
+    expect(html).not.toContain("undefined");
+    expect(html).not.toContain("NaN");
+  });
+  it("fail-closed on inconsistent/NaN/missing fields", () => {
+    const plan: any = meterCapacityPool({ repos: [], opsUsedToday: 0 });
+    for (const bad of [
+      { ...plan, used_bytes: NaN },
+      { ...plan, headroom_bytes: 1 },
+      { ...plan, repo_count: undefined },
+      { ...plan, ops_used_today: -1 },
+      { ...plan, state: "ok", overage_bytes: 5 },
+      { ...plan, repos_by_tier: { free: 9, expanded: 0, admin: 0 } },
+      { ...plan, admission_new_free_repo: "yes" },
+    ]) expect(() => client.validateCapacityPool(bad)).toThrow();
+  });
+});

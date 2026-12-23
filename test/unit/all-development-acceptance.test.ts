@@ -411,6 +411,22 @@ describe("all development acceptance 全部开发验收 (price=null)", () => {
     expect(()=>client.validateAllDevelopmentAcceptance(eitherLie)).toThrow();
     const eitherKeysLie={...r,direct_only_summary:{...r.direct_only_summary,checks_passed_share_either_max_or_min_book_keys:["revenue_true_close"]}};
     expect(()=>client.validateAllDevelopmentAcceptance(eitherKeysLie)).toThrow();
+    // complement partitions only had English keys: backend Chinese names must
+    // ride along (frontend BOOK_ZH mapping alone can drift from backend truth)
+    const allNames=["真判定账","同账12月","续费24月"];
+    expect(r.direct_only_summary.checks_passed_share_min_book_names_zh).toEqual(allNames);
+    expect(r.direct_only_summary.checks_passed_share_max_book_names_zh).toEqual(allNames);
+    expect(r.direct_only_summary.checks_passed_share_non_max_book_names_zh).toEqual([]);
+    expect(r.direct_only_summary.checks_passed_share_non_min_book_names_zh).toEqual([]);
+    expect(r.direct_only_summary.checks_passed_share_both_max_min_book_names_zh).toEqual(allNames);
+    expect(r.direct_only_summary.checks_passed_share_neither_max_nor_min_book_names_zh).toEqual([]);
+    expect(r.direct_only_summary.checks_passed_share_either_max_or_min_book_names_zh).toEqual(allNames);
+    expect(rendered).toContain("非最高账无");
+    expect(rendered).toContain("同为最高最低账真判定账、同账12月、续费24月");
+    const namesLie={...r,direct_only_summary:{...r.direct_only_summary,checks_passed_share_both_max_min_book_names_zh:["真判定账"]}};
+    expect(()=>client.validateAllDevelopmentAcceptance(namesLie)).toThrow();
+    const nonMaxNamesLie={...r,direct_only_summary:{...r.direct_only_summary,checks_passed_share_non_max_book_names_zh:["真判定账"]}};
+    expect(()=>client.validateAllDevelopmentAcceptance(nonMaxNamesLie)).toThrow();
     const failedLie={...r,direct_only_summary:{...r.direct_only_summary,checks_failed_total:1}};
     expect(()=>client.validateAllDevelopmentAcceptance(failedLie)).toThrow();
     const totalLie={...r,direct_only_summary:{...r.direct_only_summary,check_count_total:25}};

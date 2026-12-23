@@ -16,6 +16,7 @@ import { planStorageStickiness } from "./storage-stickiness-core";
 import { planPriceAnchor } from "./price-anchor-core";
 import { planVirtualShopAds } from "./virtual-shop-ads-core";
 import { planMatrixGroupChat } from "./matrix-group-chat-core";
+import { planTierPricingTable } from "./tier-pricing-table-core";
 
 type Ctx = { session: CockpitSession };
 function ctxOf(args: unknown[]): Ctx {
@@ -789,6 +790,14 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
       price_anchor: async (...args: unknown[]) => {
         ctxOf(args);
         return planPriceAnchor();
+      },
+
+      // Three-tier pricing master table (掌舵人 2026-12-23):
+      // ordinary/middle/advanced feature matrix + anchor bands,
+      // shop/ads extra-charge addons. Read-only, price=null.
+      tier_pricing_table: async (...args: unknown[]) => {
+        ctxOf(args);
+        return planTierPricingTable();
       },
 
       // Virtual-world shop/ads switches (掌舵人 2026-12-23):

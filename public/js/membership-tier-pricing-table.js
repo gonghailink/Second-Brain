@@ -1,0 +1,66 @@
+// Three-tier pricing master table client: ordinary/middle/
+// advanced feature matrix with candidate anchor bands + 价格待定.
+// Bad payload (price not null / purchasable / tier count or
+// feature matrix drift / addons bundled) throws fail-closed —
+// anchors are never shown as final prices.
+(function () {
+  "use strict";
+  var EXPECTED = [
+    { tier: "ordinary", quota: 4 * 1024 * 1024, band: null,
+      features: { buy_goods: true, single_chat: true, iot_connect: false, data_interface: false, matrix_group_chat: false } },
+    { tier: "middle", quota: 1024 * 1024 * 1024, band: { low: 20, high: 30 },
+      features: { buy_goods: true, single_chat: true, iot_connect: true, data_interface: false, matrix_group_chat: false } },
+    { tier: "advanced", quota: 2 * 1024 * 1024 * 1024, band: { low: 50, high: 60 },
+      features: { buy_goods: true, single_chat: true, iot_connect: true, data_interface: true, matrix_group_chat: true } },
+  ];
+  function bad() { throw new Error("bad_tier_pricing_table_response"); }
+  function validateTierPricingTable(r) {
+    if (!r || r.ok !== true || r.price !== null || r.purchasable !== false) bad();
+    if (!Array.isArray(r.tiers) || r.tiers.length !== 3) bad();
+    r.tiers.forEach(function (t, i) {
+      var e = EXPECTED[i];
+      if (!t || t.tier !== e.tier || t.price !== null || t.purchasable !== false) bad();
+      if (t.anchor_is_final_price !== false || t.storage_quota_bytes !== e.quota) bad();
+      var b = t.candidate_anchor_band_usd_monthly;
+      if (e.band === null ? b !== null : (!b || b.low !== e.band.low || b.high !== e.band.high)) bad();
+      if (!t.features) bad();
+      Object.keys(e.features).forEach(function (k) {
+        if (t.features[k] !== e.features[k]) bad();
+      });
+    });
+    if (!Array.isArray(r.addons) || r.addons.length !== 2) bad();
+    r.addons.forEach(function (x) {
+      if (!x || x.extra_charge !== true || x.price !== null || x.purchasable !== false) bad();
+      if (!Array.isArray(x.included_in_tiers) || x.included_in_tiers.length !== 0) bad();
+    });
+    return r;
+  }
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+  function renderTierPricingTable(r) {
+    validateTierPricingTable(r);
+    var rows = r.tiers.map(function (t) {
+      var f = t.features;
+      var feats = ["购买商品", "单聊"];
+      if (f.iot_connect) feats.push("万物互联");
+      if (f.data_interface) feats.push("数据接口");
+      if (f.matrix_group_chat) feats.push("矩阵群聊");
+      var cap = t.storage_quota_bytes >= 1024 * 1024 * 1024
+        ? (t.storage_quota_bytes / (1024 * 1024 * 1024)) + "G"
+        : (t.storage_quota_bytes / (1024 * 1024)) + "M";
+      var band = t.candidate_anchor_band_usd_monthly
+        ? "参考锚 $" + t.candidate_anchor_band_usd_monthly.low + "–$" + t.candidate_anchor_band_usd_monthly.high + "/月 · "
+        : "";
+      return '<div class="row"><span>' + esc(t.label_zh) + " · " + cap + " · " + feats.join("、") +
+        "</span><span>" + band + "价格待定</span></div>";
+    }).join("");
+    var addons = r.addons.map(function (x) {
+      return '<div class="row"><span>' + esc(x.label_zh) + '</span><span>另外收费 · 价格待定</span></div>';
+    }).join("");
+    return '<div class="tier-pricing-table"><h3>三档定价总表</h3>' + rows + addons + "</div>";
+  }
+  var api = { validateTierPricingTable: validateTierPricingTable, renderTierPricingTable: renderTierPricingTable };
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  if (typeof window !== "undefined") window.MembershipTierPricingTable = api;
+})();

@@ -63,11 +63,24 @@ export function planAutoTier(input: {
   // never recompute; day counts configurable (defaults only,
   // never hardcoded policy), invalid config fails closed.
   let expiry_reminder_at: string | null = null;
+  let expiry_reminder_due_now: boolean | null = null;
   let grace_ends_at: string | null = null;
   let reminder_days: number | null = null;
   let grace_days: number | null = null;
   const wholeDays = (a: string, b: string) =>
     Math.floor((new Date(b).getTime() - new Date(a).getTime()) / 86400000);
+  // Reminder window may exceed the term (admin-set 90d on a
+  // 1-month upgrade): a reminder date before payment is in
+  // the past and would never fire — clamp to payment date
+  // and flag due-now so callers remind immediately.
+  const deriveReminderGrace = (newExpiry: string, paidAt: string) => {
+    const shift = (iso: string, days: number) =>
+      new Date(new Date(iso).getTime() + days * 86400000).toISOString();
+    const raw = shift(newExpiry, -reminder_days!);
+    expiry_reminder_due_now = raw <= paidAt;
+    expiry_reminder_at = expiry_reminder_due_now ? paidAt : raw;
+    grace_ends_at = shift(newExpiry, grace_days!);
+  };
   const parseIso = (v: unknown): Date | null => {
     // Strict ISO only: loose formats / impossible dates (Feb 30)
     // must fail closed, never silently normalize to another day.
@@ -163,10 +176,7 @@ export function planAutoTier(input: {
       renewal_extension_days = wholeDays(renewal_base_at!, new_expires_at);
       expiry_days_from_now = wholeDays(now_at!, new_expires_at);
       lapsed_days = was_lapsed ? wholeDays(previous_expires_at, now_at!) : 0;
-      const shiftDays = (iso: string, days: number) =>
-        new Date(new Date(iso).getTime() + days * 86400000).toISOString();
-      expiry_reminder_at = shiftDays(new_expires_at, -reminder_days!);
-      grace_ends_at = shiftDays(new_expires_at, grace_days!);
+      deriveReminderGrace(new_expires_at, now_at!);
     }
   } else if (input.event === "downgrade") {
     // Paid downgrade takes effect at term end (already-paid
@@ -208,10 +218,7 @@ export function planAutoTier(input: {
       // Upgrade never shrinks the remaining already-paid term.
       new_expires_at = previous_expires_at && previous_expires_at > fromNow
         ? previous_expires_at : fromNow;
-      const shiftDays = (iso: string, days: number) =>
-        new Date(new Date(iso).getTime() + days * 86400000).toISOString();
-      expiry_reminder_at = shiftDays(new_expires_at, -reminder_days!);
-      grace_ends_at = shiftDays(new_expires_at, grace_days!);
+      deriveReminderGrace(new_expires_at, now_at);
     }
   } else if (input.event === "refund" || input.event === "expire") {
     if (!isTier(input.currentTier) || input.currentTier === "free")
@@ -272,11 +279,14 @@ export function planAutoTier(input: {
     expiry_days_from_now,
     lapsed_days,
     expiry_reminder_at,
+    expiry_reminder_due_now,
     grace_ends_at,
-    reminder_days,
-    grace_days,
+    // Undated term: no reminder/grace applies — honest null,
+    // never echo defaults as if they were in effect.
+    reminder_days: new_expires_at ? reminder_days : null,
+    grace_days: new_expires_at ? grace_days : null,
     summary_zh: new_expires_at && grace_ends_at
-      ? `${input.event === "renew" ? "续费" : "升级"}后到期 ${new_expires_at.slice(0, 10)}，到期前${reminder_days}天提醒，宽限至 ${grace_ends_at!.slice(0, 10)}`
+      ? `${input.event === "renew" ? "续费" : "升级"}后到期 ${new_expires_at.slice(0, 10)}，${expiry_reminder_due_now ? "立即提醒" : `到期前${reminder_days}天提醒`}，宽限至 ${grace_ends_at!.slice(0, 10)}`
       : null,
     price: null,
     purchasable: false,

@@ -278,3 +278,26 @@ describe("membership auto tier upgrade reminder grace output", () => {
     expect(planAutoTier({ event: "downgrade", userId: "usr-abc123", currentTier: "medium", targetTier: "entry", reminderDays: 3 }).ok).toBe(false);
   });
 });
+
+describe("membership auto tier upgrade reminder not in past", () => {
+  it("reminder window longer than term clamps to payment date, due now", () => {
+    const r = planAutoTier({ event: "payment_succeeded", userId: "usr-abc123", currentTier: "free", targetTier: "entry", paymentVerified: true, termMonths: 1, now: "2026-12-23T00:00:00.000Z", reminderDays: 90, graceDays: 7 });
+    expect(r.ok).toBe(true); if (!r.ok) return;
+    expect(r.new_expires_at).toBe("2027-01-23T00:00:00.000Z");
+    expect(r.expiry_reminder_at).toBe("2026-12-23T00:00:00.000Z");
+    expect(r.expiry_reminder_due_now).toBe(true);
+    expect(r.summary_zh).toContain("立即提醒");
+    const n = planAutoTier({ event: "payment_succeeded", userId: "usr-abc123", currentTier: "free", targetTier: "entry", paymentVerified: true, termMonths: 12, now: "2026-12-23T00:00:00.000Z", reminderDays: 7 });
+    expect(n.ok && n.expiry_reminder_due_now).toBe(false);
+    const u = planAutoTier({ event: "payment_succeeded", userId: "usr-abc123", currentTier: "free", targetTier: "entry", paymentVerified: true });
+    expect(u.ok && u.expiry_reminder_due_now).toBeNull();
+    expect(u.ok && u.reminder_days).toBeNull();
+    expect(u.ok && u.grace_days).toBeNull();
+  });
+  it("dated renewal reminder also never before payment date", () => {
+    const r = planAutoTier({ event: "renew", userId: "usr-abc123", currentTier: "medium", targetTier: "medium", paymentVerified: true, currentExpiresAt: "2026-12-24T00:00:00.000Z", termMonths: 1, now: "2026-12-23T00:00:00.000Z", reminderDays: 90 });
+    expect(r.ok).toBe(true); if (!r.ok) return;
+    expect(r.expiry_reminder_at).toBe("2026-12-23T00:00:00.000Z");
+    expect(r.expiry_reminder_due_now).toBe(true);
+  });
+});

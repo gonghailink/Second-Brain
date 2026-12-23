@@ -73,15 +73,13 @@ import { appendAccountRecordEvent, recordMembershipCancel, recordPaidTierGrant, 
   decideCustomerServiceSubmit, planCustomerServiceFace,
   CUSTOMER_SERVICE_FEATURE,
 } from "./membership-customer-service-face-core";
-import { appendAccountRecordEvent, recordMembershipCancel, recordPaidTierGrant, recordRefundDowngrade, recordScheduledDowngrade } from "./membership-account-record-store";import { decideMembershipCancel } from "./membership-cancel-core";
 import {
   decideContentReviewDecision, decideContentReviewSubmit,
   planContentReviewFace, CONTENT_REVIEW_FEATURE,
 } from "./membership-content-review-face-core";
-import { decideMembershipCancel } from "./membership-cancel-core";
 import { decideSanction, decideAppeal, decideAppealReview, deriveModerationState } from "./membership-moderation-core";
+import { decideMembershipCancel } from "./membership-cancel-core";
 import { decideMembershipRestore } from "./membership-cancel-restore-core";
-import {  } from "./membership-account-record-store";
 import { planPackageDetails } from "./package-details-core";
 import { planAnnualTerm } from "./annual-term-core";
 import { planPackageRevenueAudit } from "./package-revenue-audit-core";
@@ -1683,10 +1681,6 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
       // Customer service face （客服开关面）: advanced switch
       // ai_customer_service decides; off previews topics only.
       customer_service_face: async (...args: unknown[]) => {
-// Content review face （内容审核）: advanced switch
-      // content_review decides; off previews categories only,
-      // on submits own content; admin decides, no self-review.
-      content_review_face: async (...args: unknown[]) => {
         const { session } = ctxOf(args);
         const target = str(args[0], 128) || undefined;
         const subject = target && target !== session.userId
@@ -1714,7 +1708,17 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         return { ok: true, ticket_id: ticketId, topic: gate.topic,
           topic_zh: gate.topic_zh, title: gate.title,
           needs_human_review: gate.needs_human_review, price: null };
-: await latestEntitlement(subject.userId, CONTENT_REVIEW_FEATURE);
+      },
+      // Content review face （内容审核）: advanced switch
+      // content_review decides; off previews categories only.
+      content_review_face: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const target = str(args[0], 128) || undefined;
+        const subject = target && target !== session.userId
+          ? { ...session, userId: target, role: "member" as const }
+          : session;
+        const latest = subject.role === "admin" ? null
+          : await latestEntitlement(subject.userId, CONTENT_REVIEW_FEATURE);
         return planContentReviewFace(db, session,
           canUseVerdict(subject, CONTENT_REVIEW_FEATURE, latest), target);
       },

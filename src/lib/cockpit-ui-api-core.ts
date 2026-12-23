@@ -48,7 +48,7 @@ export const UI_WHITELIST: Record<string, readonly string[]> = {
   "collection": ["catalogue", "steady_acceptance", "run_cadence", "rhythm_acceptance", "freshness_check", "data_rhythm", "audit_log"],
   "data-sale": ["catalogue", "sellable_gate", "attribution"],
   "developer-ecosystem": ["apply", "call_interface", "applications", "review", "set_switch"],
-  "erp": ["create", "assign", "advance", "approve", "reject", "audit_log"],
+  "erp": ["create", "assign", "advance", "approve", "reject", "audit_log", "task_center"],
   "guanshi": ["ask", "audit_log"],
   "health": ["check", "weather", "get_sound_pref", "set_sound_pref", "audit_log"],
   "junshi": ["assess", "audit_log"],

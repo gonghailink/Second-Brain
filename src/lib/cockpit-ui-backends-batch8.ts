@@ -12,6 +12,8 @@
 import type { Env } from "../env";
 import type { CockpitSession } from "./cockpit-gate-core";
 import type { UiBackends } from "./cockpit-ui-api-core";
+import { buildTaskCenter, TASK_CENTER_FEATURE, type TaskOrder } from "./task-center-core";
+import { membershipCanUseMany } from "./cockpit-ui-backends-batch10";
 
 type Ctx = { session: CockpitSession };
 
@@ -126,6 +128,64 @@ export function buildCockpitBackendsBatch8(env: Env): UiBackends {
       advance: erpTransition("advance"),
       approve: erpTransition("approve"),
       reject: erpTransition("reject"),
+      // AI创作中心·任务中心: scheduled/running/awaiting-decision in
+      // one face, read from the ERP ledger latest-row-per-order plus
+      // notification unread (entry_events + ack ledger) — same single
+      // sources, no parallel store. Membership switch task_center
+      // decides (admin superset direct); switch off = counts only.
+      task_center: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const limit = clampLimit(args[0], 50, 200);
+        const { results } = await db.prepare(
+          `SELECT event, payload, created_at FROM (
+             SELECT *, ROW_NUMBER() OVER (
+               PARTITION BY json_extract(payload, '$.order_id')
+               ORDER BY created_at DESC, rowid DESC) AS rn
+               FROM admin_events
+              WHERE event LIKE 'erp_order_%' AND json_valid(payload)
+                AND (? = 'admin'
+                     OR json_extract(payload, '$.creator') = ?
+                     OR json_extract(payload, '$.assignee') = ?)
+           ) WHERE rn = 1 ORDER BY created_at DESC LIMIT ?`,
+        ).bind(session.role, session.userId, session.userId, limit)
+         .all<{ event: string; payload: string; created_at: number }>();
+        const orders: TaskOrder[] = [];
+        for (const r of results ?? []) {
+          try {
+            const p = JSON.parse(r.payload) as Record<string, unknown>;
+            orders.push({
+              order_id: String(p.order_id ?? ""), title: String(p.title ?? ""),
+              creator: String(p.creator ?? ""), assignee: String(p.assignee ?? ""),
+              state: r.event, updated_at: r.created_at,
+              scheduled_at: typeof p.scheduled_at === "number" ? p.scheduled_at : null,
+            });
+          } catch { /* corrupt ledger row skipped, never faked */ }
+        }
+        const unreadRow = await db.prepare(
+          `SELECT COUNT(*) AS n FROM entry_events ev
+             JOIN entries e ON e.id = ev.entry_id
+             JOIN memberships m ON m.workspace_id = e.workspace_id
+            WHERE m.user_id = ? AND ev.actor_id != ?
+              AND NOT EXISTS (SELECT 1 FROM admin_events ack
+                               WHERE ack.actor_id = ?
+                                 AND ack.event = 'notification_ack'
+                                 AND json_extract(ack.payload, '$.ack_event_id') = ev.id)`,
+        ).bind(session.userId, session.userId, session.userId)
+         .first<{ n: number }>();
+        const verdict = session.role === "admin"
+          ? { allowed: true }
+          : (await membershipCanUseMany(env, session, [TASK_CENTER_FEATURE]))[TASK_CENTER_FEATURE];
+        return {
+          ...buildTaskCenter({
+            orders,
+            notifications: Array.from({ length: unreadRow?.n ?? 0 },
+              (_, i) => ({ id: `unread-${i}`, event: "unread", created_at: 0, read: false })),
+            switchAllowed: verdict?.allowed === true,
+            now: Date.now(),
+          }),
+          scope: "session_workspaces",
+        };
+      },
       audit_log: async (...args: unknown[]) => {
         const { session } = ctxOf(args);
         const limit = clampLimit(args[0], 50, 200);

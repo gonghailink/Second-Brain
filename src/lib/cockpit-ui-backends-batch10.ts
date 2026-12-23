@@ -102,6 +102,8 @@ export const MEMBERSHIP_ADVANCED_FEATURES = [
   "virtual_ads",
   "iot_connect",
   "data_interface",
+  // AI创作中心·任务中心面: membership switch decides.
+  "task_center",
   // 万物互联 at medium tier to attract the ecosystem
   // (掌舵人 2026-12-23); Tencent-style switches fused
   // into the three tiers, not a separate system.

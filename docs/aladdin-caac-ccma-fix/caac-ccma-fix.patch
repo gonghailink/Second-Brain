@@ -1,0 +1,267 @@
+diff --git a/tests/caac-ccma.test.mjs b/tests/caac-ccma.test.mjs
+new file mode 100644
+index 0000000..5e91ba3
+--- /dev/null
++++ b/tests/caac-ccma.test.mjs
+@@ -0,0 +1,56 @@
++// CAAC/CCMA 期次解析修复测试（2026-12-24）运行：node --test tests/caac-ccma.test.mjs
++import test from "node:test";
++import assert from "node:assert/strict";
++import { readFileSync, writeFileSync, rmSync } from "node:fs";
++const src = readFileSync(new URL("../worker.js", import.meta.url), "utf8");
++const tmpUrl = new URL("./.worker-caac-ccma.mjs", import.meta.url);
++writeFileSync(tmpUrl, src);
++const W = await import(tmpUrl);
++rmSync(tmpUrl);
++const { parseCAACList, ccmaLock, ccmaParseAll, ccmaStripHtml, ccmaNormalize } = W;
++
++test("caac list: MOT镜像栏目筛期次直链PDF", () => {
++  const html = `<a href="./202612/P020261221548096418240.pdf">\n 中国民航2026年11月份主要生产指标统计\n</a>
++  <a href="./202611/P020261123336433002345.pdf">中国民航2026年10月份主要生产指标统计</a>
++  <a href="./202612/other.pdf">其他统计</a>`;
++  const items = parseCAACList(html, "https://www.mot.gov.cn/shuju/tongjishuju/minhang/index.html");
++  assert.equal(items.length, 2);
++  assert.equal(items[1].key, 202611);
++  assert.match(items[1].url, /202612\/P020261221548096418240\.pdf$/);
++});
++test("caac list: 空页零期", () => {
++  assert.deepEqual(parseCAACList("<html>404</html>", "https://www.mot.gov.cn/"), []);
++});
++
++const core = (yoy, total = 20600) => ({
++  "ccma.excavator_sales_total": total, "ccma.excavator_sales_total_yoy": yoy,
++  "ccma.excavator_sales_domestic": 9393, "ccma.excavator_sales_domestic_yoy": -4.56,
++  "ccma.excavator_sales_export": 11207, "ccma.excavator_sales_export_yoy": 10,
++});
++test("ccma lock: 镜像同比1位舍入不熔断", () => {
++  const r = ccmaLock({ official: { url: "o", parsed: core(2.86) }, sina: { url: "s", parsed: core(2.9) } });
++  assert.equal(r.conflict, null);
++  assert.equal(r.lock, "official+mirrors");
++  assert.equal(r.final["ccma.excavator_sales_total_yoy"], 2.86);
++});
++test("ccma lock: 台数真分歧照熔断", () => {
++  const r = ccmaLock({ official: { url: "o", parsed: core(2.86) }, sina: { url: "s", parsed: core(2.86, 20700) } });
++  assert.equal(r.lock, "FUSED");
++  assert.equal(r.conflict.metric, "ccma.excavator_sales_total");
++});
++test("ccma lock: 同比真分歧超容差熔断", () => {
++  const r = ccmaLock({ official: { url: "o", parsed: core(2.86) }, sina: { url: "s", parsed: core(3.4) } });
++  assert.equal(r.lock, "FUSED");
++});
++test("ccma lock: 官方独腿过锁", () => {
++  const r = ccmaLock({ official: { url: "o", parsed: core(2.86) } });
++  assert.equal(r.lock, "official_only");
++  assert.equal(Object.keys(r.final).length, 6);
++});
++test("ccma parse: 11月快报一文式核心6值", () => {
++  const txt = "2026年11月，销售各类挖掘机20600台，同比增长2.86%。国内市场销量9393台，同比下降4.56%；出口量11207台，同比增长10%。";
++  const p = ccmaNormalize(ccmaParseAll(ccmaStripHtml(`<p>${txt}</p>`)));
++  assert.equal(p["ccma.excavator_sales_total"], 20600);
++  assert.equal(p["ccma.excavator_sales_domestic_yoy"], -4.56);
++  assert.equal(p["ccma.excavator_sales_export"], 11207);
++});
+diff --git a/worker.js b/worker.js
+index 5ac9683..4d833cf 100644
+--- a/worker.js
++++ b/worker.js
+@@ -1149,24 +1149,29 @@ function caacPoints(rows, ts) {
+ }
+ __name(caacPoints, "caacPoints");
+ 
+-async function ingestCAAC(env, periodOpt) {
+-  const UA = { headers: { "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/126 Safari/537.36", "Referer": "http://www.caac.gov.cn/" } };
+-  const listUrl = (n) => "http://www.caac.gov.cn/was5/web/search?page=" + n + "&channelid=211383&fl=112";
+-  const wantOne = periodOpt && /^\d{6}$/.test(periodOpt) ? +periodOpt : null;
+-  const maxPage = periodOpt === "all" ? 6 : wantOne ? 8 : 1;
++function parseCAACList(html, baseUrl) {
++  // [2026-12-24 修复] caac.gov.cn 改版：旧 was5 搜索接口 404 channelid not supported、
++  // /XXGK/XXGK/TJSJ/ 404，例行发现 0 期连续 skipped（11月期起）。改走交通运输部
++  // 官方镜像栏目（同一快报 PDF 直链，单页全量期次），PDF 解析与守卫不变。
+   const items = [];
+-  for (let p = 1; p <= maxPage; p++) {
+-    const r = await fetch(listUrl(p), UA);
+-    if (!r.ok) break;
+-    const html = await r.text();
+-    for (const m of html.matchAll(/href="(http:\/\/www\.caac\.gov\.cn\/XXGK\/XXGK\/TJSJ\/\d+\/t\d+_\d+\.html)"[^>]*>中国民航(\d{4})年(\d{1,2})月份主要生产指标统计/g)) {
+-      const key = +m[2] * 100 + (+m[3]);
+-      if (!items.some((i) => i.key === key)) items.push({ key, year: +m[2], month: +m[3], url: m[1] });
+-    }
+-    if (wantOne && items.some((i) => i.key === wantOne)) break;
+-    await new Promise((res) => setTimeout(res, 200));
++  for (const m of String(html || "").matchAll(/href="([^"]+\.pdf)"[^>]*>\s*中国民航(\d{4})年(\d{1,2})月份主要生产指标统计/g)) {
++    const key = +m[2] * 100 + (+m[3]);
++    if (!items.some((i) => i.key === key)) items.push({ key, year: +m[2], month: +m[3], url: new URL(m[1], baseUrl).href });
+   }
+   items.sort((a, b) => a.key - b.key);
++  return items;
++}
++__name(parseCAACList, "parseCAACList");
++
++async function ingestCAAC(env, periodOpt) {
++  const UA = { headers: { "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/126 Safari/537.36" } };
++  const listUrl = "https://www.mot.gov.cn/shuju/tongjishuju/minhang/index.html";
++  const wantOne = periodOpt && /^\d{6}$/.test(periodOpt) ? +periodOpt : null;
++  let items = [];
++  try {
++    const r = await fetch(listUrl, UA);
++    if (r.ok) items = parseCAACList(await r.text(), listUrl);
++  } catch (e) { /* items 空走 skipped 留痕 */ }
+   let targets = items.filter((i) => i.key >= 202301);
+   if (wantOne) targets = items.filter((i) => i.key === wantOne);
+   else if (periodOpt !== "all") targets = items.slice(-1);
+@@ -1179,13 +1184,7 @@ async function ingestCAAC(env, periodOpt) {
+     const per = it.year + "-" + String(it.month).padStart(2, "0");
+     const ts = per + "-" + new Date(Date.UTC(it.year, it.month, 0)).getUTCDate();
+     try {
+-      const ar = await fetch(it.url, UA);
+-      if (!ar.ok) { raws.periods[per] = "article HTTP " + ar.status; continue; }
+-      const ahtml = await ar.text();
+-      const atts = [...new Set([...ahtml.matchAll(/href="(\.\/P020[^"]+\.pdf)"/g)].map((m) => m[1]))];
+-      if (!atts.length) { raws.periods[per] = "no attachment"; continue; }
+-      const furl = new URL(atts[0], it.url).href;
+-      const fr = await fetch(furl, UA);
++      const fr = await fetch(it.url, UA);
+       lastStatus = fr.status;
+       if (!fr.ok) { raws.periods[per] = "file HTTP " + fr.status; continue; }
+       const buf = new Uint8Array(await fr.arrayBuffer());
+@@ -1351,6 +1350,47 @@ function ccmaNormalize(parsed) {
+   return out;
+ }
+ 
++
++function ccmaLock(legs) {
++  // [2026-12-24 修复] 三源锁百分比容差：官方同比给 2 位小数（2.86），镜像转载常
++  // 舍入 1 位（2.9），旧锁严格相等会把舍入差判分歧整期熔断、连续 skipped。
++  // 百分比/pp 键容差 0.051（1 位舍入最大差），台数键仍严格相等；真分歧照熔断。
++  const legNames = Object.keys(legs);
++  const carriers = legNames.filter((n) => CCMA_CORE.every((k) => legs[n].parsed[k] !== undefined));
++  const tol = (k) => (/_yoy$|_mom$/.test(k) || k === "ccma.operating_rate") ? 0.051 : 0;
++  const same = (k, a, b) => Math.abs(a - b) <= tol(k);
++  let conflict = null;
++  for (let i = 0; i < carriers.length && !conflict; i++)
++    for (let j = i + 1; j < carriers.length && !conflict; j++)
++      for (const k of CCMA_CORE)
++        if (!same(k, legs[carriers[i]].parsed[k], legs[carriers[j]].parsed[k]))
++          conflict = { metric: k, a: carriers[i] + "=" + legs[carriers[i]].parsed[k], b: carriers[j] + "=" + legs[carriers[j]].parsed[k] };
++  if (!conflict) {
++    const allKeys = new Set();
++    legNames.forEach((n) => Object.keys(legs[n].parsed).forEach((k) => allKeys.add(k)));
++    for (const k of allKeys) {
++      const vals = legNames.filter((n) => legs[n].parsed[k] !== undefined).map((n) => legs[n].parsed[k]);
++      if (vals.length >= 2 && !vals.every((v) => same(k, v, vals[0]))) { conflict = { metric: k, vals }; break; }
++    }
++  }
++  if (conflict) return { conflict, carriers, base: null, final: null, single: [], lock: "FUSED" };
++  const base = legs.official ? "official" : (carriers.length >= 2 ? carriers[0] : null);
++  if (!base) return { conflict: null, carriers, base: null, final: null, single: [], lock: "insufficient_legs carriers=" + carriers.join(",") };
++  const final = { ...legs[base].parsed };
++  const single = [];
++  const allKeys = new Set();
++  legNames.forEach((n) => Object.keys(legs[n].parsed).forEach((k) => allKeys.add(k)));
++  for (const k of allKeys) {
++    if (final[k] !== undefined) continue;
++    const holders = legNames.filter((n) => legs[n].parsed[k] !== undefined);
++    if (holders.length >= 2) final[k] = legs[holders[0]].parsed[k];
++    else if (holders.length === 1) single.push(k + "@" + holders[0]);
++  }
++  const lock = legs.official ? (carriers.length >= 2 ? "official+mirrors" : "official_only") : "mirrors_" + carriers.length;
++  return { conflict: null, carriers, base, final, single, lock };
++}
++__name(ccmaLock, "ccmaLock");
++
+ async function ingestCCMA(env, periodOpt) {
+   /* 驱动方提示通道：periodOpt 形如 "YYYYMM#<urlencoded JSON>"，JSON={sina:[url],cls:[id],press:[url],em:[url]}。
+    * 提示只提供候选地址，仍须过目标期校验+解析+三源锁；快照记录实际用腿，可审计。例行运行无提示、走自发现。 */
+@@ -1362,9 +1402,17 @@ async function ingestCCMA(env, periodOpt) {
+   }
+   const UA = { headers: { "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/126 Safari/537.36" } };
+   const fetchTxt = async (url) => {
+-    const r = await fetch(url, { ...UA, signal: AbortSignal.timeout(20000) });
+-    if (!r.ok) throw new Error("HTTP " + r.status);
+-    return await r.text();
++    // [2026-12-24] cncma http 在部分出口被拦：失败自动换 https 同路径重试一次
++    const urls = url.startsWith("http://www.cncma.org/") ? [url, url.replace("http://", "https://")] : [url];
++    let lastErr = null;
++    for (const u of urls) {
++      try {
++        const r = await fetch(u, { ...UA, signal: AbortSignal.timeout(20000) });
++        if (!r.ok) throw new Error("HTTP " + r.status);
++        return await r.text();
++      } catch (e) { lastErr = e; }
++    }
++    throw lastErr;
+   };
+   const wantOne = periodOpt && /^\d{6}$/.test(periodOpt) ? +periodOpt : null;
+   /* ---- 官方腿：协会官网栏目页爬取（快报一 2025-04 起、指数快报 2024-09 起） ---- */
+@@ -1550,47 +1598,19 @@ async function ingestCCMA(env, periodOpt) {
+       }
+       for (const ln of ["sina", "cls", "press", "em"]) if (!legs[ln] && !legNote[ln]) legNote[ln] = "not_found";
+       if (Object.keys(sogouLens).length) legNote.sogou_lens = Object.values(sogouLens).join("/");
+-      /* ---- 三源锁 ---- */
+-      const legNames = Object.keys(legs);
+-      const carriers = legNames.filter((n) => CCMA_CORE.every((k) => legs[n].parsed[k] !== undefined));
+-      let conflict = null;
+-      for (let i = 0; i < carriers.length && !conflict; i++)
+-        for (let j = i + 1; j < carriers.length && !conflict; j++)
+-          for (const k of CCMA_CORE)
+-            if (legs[carriers[i]].parsed[k] !== legs[carriers[j]].parsed[k])
+-              conflict = { metric: k, a: carriers[i] + "=" + legs[carriers[i]].parsed[k], b: carriers[j] + "=" + legs[carriers[j]].parsed[k] };
+-      // 次级指标跨腿分歧同样熔断
+-      if (!conflict) {
+-        const allKeys = new Set();
+-        legNames.forEach((n) => Object.keys(legs[n].parsed).forEach((k) => allKeys.add(k)));
+-        for (const k of allKeys) {
+-          const vals = legNames.filter((n) => legs[n].parsed[k] !== undefined).map((n) => legs[n].parsed[k]);
+-          if (vals.length >= 2 && !vals.every((v) => v === vals[0])) { conflict = { metric: k, vals }; break; }
+-        }
+-      }
+-      const info = { legs: {}, lock: null };
+-      legNames.forEach((n) => { info.legs[n] = { url: legs[n].url, metrics: Object.keys(legs[n].parsed).length }; });
++      /* ---- 三源锁（ccmaLock 纯函数，百分比舍入容差） ---- */
++      const lockRes = ccmaLock(legs);
++      const info = { legs: {}, lock: lockRes.lock };
++      Object.keys(legs).forEach((n) => { info.legs[n] = { url: legs[n].url, metrics: Object.keys(legs[n].parsed).length }; });
+       if (legNote && Object.keys(legNote).length) info.leg_note = legNote;
+-      if (conflict) {
+-        info.discrepancy_alert = conflict;
+-        info.lock = "FUSED";
++      if (lockRes.conflict) {
++        info.discrepancy_alert = lockRes.conflict;
+         raws.periods[per] = info;
+         continue;
+       }
+-      const base = legs.official ? "official" : (carriers.length >= 2 ? carriers[0] : null);
+-      if (!base) { info.lock = "insufficient_legs carriers=" + carriers.join(","); raws.periods[per] = info; continue; }
+-      const final = { ...legs[base].parsed };
+-      const single = [];
+-      const allKeys = new Set();
+-      legNames.forEach((n) => Object.keys(legs[n].parsed).forEach((k) => allKeys.add(k)));
+-      for (const k of allKeys) {
+-        if (final[k] !== undefined) continue;
+-        const holders = legNames.filter((n) => legs[n].parsed[k] !== undefined);
+-        if (holders.length >= 2) final[k] = legs[holders[0]].parsed[k];
+-        else if (holders.length === 1) single.push(k + "@" + holders[0]);
+-      }
+-      info.lock = legs.official ? (carriers.length >= 2 ? "official+mirrors" : "official_only") : "mirrors_" + carriers.length;
+-      if (single.length) info.unverified_single_source = single;
++      if (!lockRes.base) { raws.periods[per] = info; continue; }
++      const final = lockRes.final;
++      if (lockRes.single.length) info.unverified_single_source = lockRes.single;
+       if (M === 1 || M === 2) info.feb_spring_distortion = 1; // 春节错期：1-2 月单月同比已在 detectEvents/基线层屏蔽
+       info.points = Object.keys(final).length;
+       raws.periods[per] = info;
+@@ -2390,7 +2410,13 @@ export {
+   PRIMARY_REFS,
+   CITATION_REGISTRY_FALLBACK,
+   parseCAAMList,
+-  parseCAAMDetail
++  parseCAAMDetail,
++  parseCAACList,
++  caacParsePdf,
++  ccmaLock,
++  ccmaParseAll,
++  ccmaStripHtml,
++  ccmaNormalize
+ };
+ //# sourceMappingURL=worker.js.map
+ 

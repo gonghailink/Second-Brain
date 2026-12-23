@@ -128,3 +128,5 @@ devharness/
 !docs/aladdin-freq-fix/**
 !docs/aladdin-caam-fix/
 !docs/aladdin-caam-fix/**
+!docs/aladdin-caac-ccma-fix/
+!docs/aladdin-caac-ccma-fix/**

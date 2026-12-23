@@ -356,6 +356,9 @@ export function evaluateAllDevelopmentAcceptance(
       // the span (density 1) or leave holes; span-count=0 pins it.
       summary_segment_position_span_density: summarySegmentPairs.length ? new Set(summarySegmentPairs.map((_, i) => i + 1)).size / summarySegmentPairs.length : 0,
       summary_segment_position_gap_density: summarySegmentPairs.length ? 0 / summarySegmentPairs.length : 0,
+      // Missing-position list derived from the 1..last range: gap
+      // count/density alone hide WHICH positions are missing.
+      summary_segment_missing_positions: Array.from({ length: summarySegmentPairs.length }, (_, i) => i + 1).filter((x) => !summarySegmentPairs.some((_, i) => i + 1 === x)),
       summary_segment_span_minus_count: summarySegmentPairs.length - summarySegments.length,
       summary_zh: `五阶段：${summarySegments.join(" · ")}`,
     };
@@ -656,6 +659,7 @@ export function evaluateAllDevelopmentAcceptance(
           summary_segment_position_gap_count: 0,
           summary_segment_position_span_density: 1,
           summary_segment_position_gap_density: 0,
+          summary_segment_missing_positions: [],
           summary_segment_span_minus_count: 0,
           summary_zh: "五阶段：已完成1（骨架） · 进行中2（器官、驾驶舱UI+公共会员收尾） · 待保留2（部署、开收入） · 部署顺序已过2（骨架、器官） · 未到3（驾驶舱UI+公共会员收尾、部署、开收入） · 当前第3阶段（驾驶舱UI+公共会员收尾） · 下一阶段（部署）",
         }) &&
@@ -682,6 +686,8 @@ export function evaluateAllDevelopmentAcceptance(
         stageStatusSummary.summary_segment_position_span_density === stageStatusSummary.summary_segment_position_distinct_count / stageStatusSummary.summary_segment_position_span &&
         stageStatusSummary.summary_segment_position_gap_density === stageStatusSummary.summary_segment_position_gap_count / stageStatusSummary.summary_segment_position_span &&
         stageStatusSummary.summary_segment_position_span_density + stageStatusSummary.summary_segment_position_gap_density === 1 &&
+        JSON.stringify(stageStatusSummary.summary_segment_missing_positions) === JSON.stringify(Array.from({ length: stageStatusSummary.summary_segment_position_span }, (_, i) => stageStatusSummary.summary_segment_first_position + i).filter((x) => !stageStatusSummary.summary_segment_positions.includes(x))) &&
+        stageStatusSummary.summary_segment_missing_positions.length === stageStatusSummary.summary_segment_position_gap_count &&
         stageStatusSummary.summary_segment_span_minus_count === stageStatusSummary.summary_segment_position_span - stageStatusSummary.summary_segment_count &&
         `五阶段：${stageStatusSummary.summary_segments_zh.join(" · ")}` === stageStatusSummary.summary_zh &&
         stageStatusSummary.done + stageStatusSummary.in_progress + stageStatusSummary.pending_reserved === stageStatusSummary.total &&

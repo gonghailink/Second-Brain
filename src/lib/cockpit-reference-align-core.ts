@@ -40,13 +40,15 @@ export function planCockpitReferenceAlign(opts: {
     },
     // Reference top-center: title, then search pill with a
     // predictive-results box under it.
-    title: { text_en: "Knowledge Brain AI", anchor: "top_center" as const },
+    title: { text_en: "Knowledge Brain AI", anchor: "top_center" as const,
+      // 标题搜索入镜：顶中常显，不随会话/取数消失。
+      always_visible: true },
     search: {
       anchor: "top_center_below_title" as const, pill: true,
       placeholder_en: "SEARCH THE KNOWLEDGE BRAIN...",
       predictive_box: true, predictive_label_en: "Predictive results",
       // No fake results: box stays empty until real search.
-      fake_results: false,
+      fake_results: false, always_visible: true,
     },
     corner_pill: { anchor: "top_left" as const },
     icon_row: { anchor: "top_right" as const, count: 5 },

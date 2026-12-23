@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { createRequire } from "node:module";
 import { planCockpitReferenceAlign } from "../../src/lib/cockpit-reference-align-core";
 
 describe("cockpit reference align （照电脑参考图对齐）", () => {
@@ -52,5 +53,28 @@ describe("cockpit reference align （照电脑参考图对齐）", () => {
     const r = planCockpitReferenceAlign({ reducedMotion: true });
     if (!r.ok) throw new Error(r.reason);
     expect(r.motion_enabled).toBe(false);
+  });
+});
+
+describe("title/search always in frame （标题搜索入镜）", () => {
+  it("core pins Knowledge Brain AI top-center always visible", () => {
+    const r = planCockpitReferenceAlign({});
+    if (!r.ok) throw new Error(r.reason);
+    expect(r.title.text_en).toBe("Knowledge Brain AI");
+    expect(r.title.always_visible).toBe(true);
+    expect(r.search.always_visible).toBe(true);
+  });
+  it("client fallback mounts title/search when config fetch fails", () => {
+    const req = createRequire(import.meta.url);
+    const client = req("../../public/js/cockpit-reference-align.js");
+    const fb = client.fallbackCfg(false, 1440);
+    expect(client.validAlign(fb)).toBe(true);
+    expect(fb.title.text_en).toBe("Knowledge Brain AI");
+    expect(fb.title.anchor).toBe("top_center");
+    expect(fb.search.pill).toBe(true);
+    expect(fb.glass_panels.fake_data).toBe(false);
+    const narrow = client.fallbackCfg(true, 390);
+    expect(client.validAlign(narrow)).toBe(true);
+    expect(narrow.motion_enabled).toBe(false);
   });
 });

@@ -13,6 +13,7 @@
     if (r.mode !== "single_face" || r.side_columns !== 0) return false;
     if (!r.screen || r.screen.one_face !== true || r.screen.solid_border !== false) return false;
     if (!r.title || r.title.anchor !== "top_center" || !r.title.text_en) return false;
+    if (r.title.always_visible !== true || r.search.always_visible !== true) return false;
     if (!r.search || r.search.pill !== true || r.search.fake_results !== false) return false;
     if (!r.center_brain || r.center_brain.earth !== false) return false;
     if (!r.constellation || r.constellation.edges_into_brain !== true) return false;
@@ -57,9 +58,11 @@
     wrap.appendChild(canvas);
     // Top-center title + search pill (reference chrome).
     var head = doc.createElement("div");
+    head.setAttribute("data-cockpit-title-search", "top_center_always_visible");
     head.style.cssText = "position:absolute;top:14px;left:50%;transform:translateX(-50%);" +
-      "text-align:center;pointer-events:auto;width:min(520px,72%)";
+      "text-align:center;pointer-events:auto;width:min(520px,72%);z-index:5";
     var title = doc.createElement("div");
+    title.setAttribute("data-cockpit-title", cfg.title.text_en);
     title.textContent = cfg.title.text_en;
     title.style.cssText = "color:#e0f2fe;font-size:20px;letter-spacing:.14em;" +
       "text-shadow:0 0 14px " + cfg.screen.frame_glow;
@@ -265,6 +268,62 @@
     });
     return wrap;
   }
+
+  // 标题搜索入镜兜底：取数失败/401/载荷无效时本地常显
+  // Knowledge Brain AI 顶中标题+搜索胶囊（镜像核默认），
+  // 玻璃栏目明名不可用，绝不假数据、绝不静默消失。
+  function fallbackCfg(reduced, width) {
+    var narrow = width < 768;
+    function panel(id, header, rows, keys, src, anchor) {
+      return { id: id, header_en: header, rows_en: rows, metric_keys: keys,
+        data_source: src, anchor: narrow ? "stacked" : anchor };
+    }
+    return {
+      ok: true, price: null, purchasable: false, degraded: true,
+      layer_name: "reference_align", target_id: "cockpit-control-room",
+      mode: "single_face", side_columns: 0, density: "luxury",
+      viewport_width: width, motion_enabled: !reduced,
+      screen: { one_face: true, corner_radius_px: 22, frame_glow: "#22d3ee",
+        frame_width_px: 1, solid_border: false, solid_fill: false },
+      title: { text_en: "Knowledge Brain AI", anchor: "top_center", always_visible: true },
+      search: { anchor: "top_center_below_title", pill: true,
+        placeholder_en: "SEARCH THE KNOWLEDGE BRAIN...", predictive_box: true,
+        predictive_label_en: "Predictive results", fake_results: false,
+        always_visible: true },
+      center_brain: { x: 0.5, y: 0.54, profile: "side", earth: false,
+        glow: "#22d3ee", particle_model: "glow_brain_core" },
+      constellation: {
+        left: { color: "#22d3ee", nodes: 46, anchor: "left_wing" },
+        right: { color: "#c084fc", accent: "#f472b6", nodes: 46, anchor: "right_wing" },
+        edges_into_brain: true, deterministic_seed: 20261223 },
+      left_panels: [
+        panel("agent_metrics", "ACTIVE AI AGENT METRICS",
+          ["Knowledge Nodes", "Knowledge Links", "New (24h)", "Data Sources"],
+          ["knowledge_nodes", "knowledge_links", "fresh_24h", "sources"],
+          "cockpit_left_column", "left_top"),
+        panel("graph_connections", "KNOWLEDGE GRAPH CONNECTIONS",
+          ["Graph Nodes", "Graph Edges", "Skills Registered", "Work Orders"],
+          ["mini_nodes", "mini_edges", "skills_registered", "erp_open_signals"],
+          "cockpit_left_column", "left_bottom")],
+      right_panels: [
+        panel("marketplace_districts", "VIRTUAL MARKETPLACE DISTRICTS",
+          ["Central Plaza", "Tech Hub", "Creator Zone"], [],
+          "cockpit_right_market", "right_top"),
+        panel("virtual_stores", "AI VIRTUAL STORES",
+          ["My Stores", "My Ads", "Open Shop", "Place Ad"], [],
+          "cockpit_right_market", "right_bottom")],
+      panel_style: { glass: true, border_color: "#22d3ee", border_width_px: 1,
+        corner_radius_px: 10, header_caps: true, solid_fill: false },
+      background: { hologram: true, monochrome: false,
+        palette: ["#22d3ee", "#818cf8", "#c084fc", "#f472b6", "#fbbf24", "#34d399"],
+        solid_fill: false },
+      glass_panels: { always_visible: true, real_data: true, fake_data: false,
+        width_px: narrow ? 0 : 232, narrow_mode: "stacked_compact",
+        unavailable_label_en: "Live data unavailable", empty_label_en: "No data yet",
+        sources: ["cockpit_left_column", "cockpit_right_market"] },
+      external_assets: [],
+    };
+  }
   function load() {
     var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     fetch("/cockpit/api/call", {
@@ -272,12 +331,17 @@
       body: JSON.stringify({ column: "membership-switch", method: "cockpit_reference_align",
         args: ["luxury", true, !!reduced, window.innerWidth || 1440] }),
     }).then(function (r) { return r.json(); })
-      .then(function (cfg) { mount(document, cfg); })
-      .catch(function () { /* no chrome beats fake hologram */ });
+      .then(function (cfg) {
+        if (!mount(document, cfg))
+          mount(document, fallbackCfg(!!reduced, window.innerWidth || 1440));
+      })
+      .catch(function () {
+        mount(document, fallbackCfg(!!reduced, window.innerWidth || 1440));
+      });
   }
   if (typeof window !== "undefined" && typeof document !== "undefined") {
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", load);
     else load();
   }
-  if (typeof module !== "undefined") module.exports = { validAlign: validAlign, mount: mount, wingNodes: wingNodes };
+  if (typeof module !== "undefined") module.exports = { validAlign: validAlign, mount: mount, wingNodes: wingNodes, fallbackCfg: fallbackCfg };
 })();

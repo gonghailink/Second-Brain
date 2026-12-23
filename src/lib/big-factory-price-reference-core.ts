@@ -28,10 +28,20 @@ import { DEVELOPED_ANCHOR_BAND_USD_MONTHLY, ADVANCED_ANCHOR_BAND_USD_MONTHLY } f
 // page opened directly (crawled 2026-12-23T18:03Z): Pro
 // $8.75/person/mo monthly, $7.25 annual; Business+ $18/$15.
 // The 50%-off 3-month promo ($4.38) is excluded from the band.
-// This closes the team_chat band HIGH end (8.75) first-hand;
-// the low end (Teams Essentials 4) is still a second-hand
-// record, so the category stays needs_first_hand_check and
-// fully-closed categories remain 0/4. Recheck after promo ends.
+// This closes the team_chat band HIGH end (8.75) first-hand.
+// Recheck after promo ends.
+//
+// Second first-hand check 2026-12-24: Microsoft Teams official
+// pages opened directly (crawled 2026-12-23T18:06Z): Teams
+// Essentials $4.00/person/mo paid yearly (annual auto-renew,
+// VAT excluded), Business Basic $7.00, Teams Premium add-on
+// $10.00, all annual basis. This closes the team_chat band
+// LOW end (4.00, annual) first-hand; annual comparable band
+// is 4.00-7.25. Teams monthly price was NOT on the official
+// pages (second-hand record 4.80 excluded, not first-hand),
+// and the band mixes annual low with monthly high, so the
+// category stays needs_first_hand_check and fully-closed
+// categories remain 0/4 until a same-basis check closes it.
 export const BIG_FACTORY_FIRST_HAND_CHECKS = [
   {
     vendor: "Slack", category: "team_chat", plan: "Pro",
@@ -44,6 +54,18 @@ export const BIG_FACTORY_FIRST_HAND_CHECKS = [
     source: "official_pricing_page",
     checked_at: "2026-12-23T18:03:00Z",
     closes: "team_chat_band_high_end",
+  },
+  {
+    vendor: "Microsoft", category: "team_chat", plan: "Teams Essentials",
+    annual_usd_per_person_monthly: 4,
+    higher_plan: "Business Basic",
+    higher_annual_usd_per_person_monthly: 7,
+    premium_addon_annual_usd_per_person_monthly: 10,
+    monthly_second_hand_excluded_usd_per_person: 4.8,
+    tax_basis: "vat_excluded",
+    source: "official_pricing_page",
+    checked_at: "2026-12-23T18:06:00Z",
+    closes: "team_chat_band_low_end",
   },
 ] as const;
 export const BIG_FACTORY_REFERENCE_CATEGORIES = [

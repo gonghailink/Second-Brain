@@ -25,13 +25,17 @@
         throw new Error("bad_big_factory_price_reference_response");
     }
     var fh = r.first_hand_checks;
-    if (!Array.isArray(fh) || fh.length !== 1 || !fh[0] ||
+    if (!Array.isArray(fh) || fh.length !== 2 || !fh[0] || !fh[1] ||
         fh[0].vendor !== "Slack" || fh[0].category !== "team_chat" ||
         fh[0].monthly_usd_per_person !== 8.75 ||
         fh[0].annual_usd_per_person_monthly !== 7.25 ||
         fh[0].source !== "official_pricing_page" ||
+        fh[1].vendor !== "Microsoft" || fh[1].category !== "team_chat" ||
+        fh[1].plan !== "Teams Essentials" ||
+        fh[1].annual_usd_per_person_monthly !== 4 ||
+        fh[1].source !== "official_pricing_page" ||
         !r.first_hand_coverage ||
-        r.first_hand_coverage.checked_entries !== 1 ||
+        r.first_hand_coverage.checked_entries !== 2 ||
         r.first_hand_coverage.categories_total !== 4 ||
         r.first_hand_coverage.categories_fully_closed !== 0)
       throw new Error("bad_big_factory_price_reference_response");

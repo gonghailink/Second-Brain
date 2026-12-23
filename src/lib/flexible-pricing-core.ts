@@ -132,6 +132,24 @@ const tierPricesMonotonic = (m: Record<FlexTier, number | null>): boolean => {
   return true;
 };
 
+// Term discount monotonicity: a longer term never costs more per
+// month than a shorter one (周期越长越划算). Compare months-paid
+// per granted month across priced terms, skipping unpriced (null)
+// middle terms — quarterly 1.5/3=0.5 with annual 10/12=0.833 is an
+// inversion even with semiannual pending. Exact integer cross-
+// multiplication on hundredth-precision values; equal allowed.
+const termDiscountMonotonic = (m: Record<FlexTerm, number | null>): boolean => {
+  let prev: { paid100: number; months: number } | null = null;
+  for (const t of TERMS) {
+    const v = m?.[t as FlexTerm];
+    if (v === null || v === undefined) continue;
+    const cur = { paid100: Math.round(v * 100), months: TERM_MONTHS[t as FlexTerm] };
+    if (prev && prev.paid100 * cur.months < cur.paid100 * prev.months) return false;
+    prev = cur;
+  }
+  return true;
+};
+
 // Config integrity: a tampered/stale stored config must never quote.
 // version must equal audit length, audit seq continuous, sellable
 // pinned 0, free tier pinned 0, prices null or positive integer
@@ -192,6 +210,7 @@ export function validateFlexiblePricingConfig(
     if (v !== null && (!isHundredth(v) || !(v > 0) || v > TERM_MONTHS[term as FlexTerm])) return bad("term_discount_invalid");
   }
   if (config.term_months_paid?.monthly !== 1) return bad("monthly_not_one");
+  if (!termDiscountMonotonic(config.term_months_paid)) return bad("term_discount_monotonicity_broken");
   for (const v of Object.values(config.region_coefficient ?? {})) {
     if (!isHundredth(v) || !(v > 0) || v > 2) return bad("region_coefficient_invalid");
   }
@@ -237,6 +256,7 @@ export function validateFlexiblePricingConfig(
     const applied = applyField(a.field, a.new_value);
     if (!applied || applied.old !== a.old_value) return bad("audit_replay_mismatch");
     if (!tierPricesMonotonic(replay.tier_monthly_cents)) return bad("audit_replay_mismatch");
+    if (!termDiscountMonotonic(replay.term_months_paid)) return bad("audit_replay_mismatch");
   }
   const sameMap = (x: Record<string, unknown>, y: Record<string, unknown>) => {
     const kx = Object.keys(x ?? {}).sort();
@@ -307,6 +327,7 @@ export function adminSetPrice(
   }
   if (old === v) return { ok: false, reason: "price_unchanged" };
   if (!tierPricesMonotonic(next.tier_monthly_cents)) return { ok: false, reason: "tier_price_monotonicity_broken" };
+  if (!termDiscountMonotonic(next.term_months_paid)) return { ok: false, reason: "term_discount_monotonicity_broken" };
   next.version += 1;
   next.audit.push({
     seq: next.audit.length + 1,

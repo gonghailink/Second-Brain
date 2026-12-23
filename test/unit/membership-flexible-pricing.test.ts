@@ -412,6 +412,8 @@ describe("flexible pricing numeric bounds: zero lock + pre-scale overflow", () =
     expect(r.ok).toBe(true); if (!r.ok) return;
     r = set(r.config, "pack:trade", Number.MAX_SAFE_INTEGER);
     expect(r.ok).toBe(true); if (!r.ok) return;
+    r = set(r.config, "term:annual_months_paid", null);
+    expect(r.ok).toBe(true); if (!r.ok) return;
     r = set(r.config, "term:quarterly_months_paid", 0.01);
     expect(r.ok).toBe(true); if (!r.ok) return;
     r = set(r.config, "region:low", 0.01);
@@ -460,5 +462,35 @@ describe("flexible pricing exact rounding: renewal cap never exceeds +10%", () =
     expect(resolveRenewalPrice({ locked_cents: 2500, current_cents: 4000, cycles_since_lock: 3 })).toBe(2750);
     expect(resolveRenewalPrice({ locked_cents: 15, current_cents: 16, cycles_since_lock: 3 })).toBe(16);
     expect(resolveRenewalPrice({ locked_cents: 1, current_cents: 100, cycles_since_lock: 1000000 })).toBe(100);
+  });
+});
+
+describe("flexible pricing term discount monotonicity", () => {
+  const NOW = "2026-12-23T16:30:00+08:00";
+  const AT = "2026-12-23T16:20:00+08:00";
+  const set = (config: ReturnType<typeof defaultFlexiblePricing>, field: string, price_cents: number | null) =>
+    adminSetPrice(config, { actor_is_admin: true, actor: "owner", field, price_cents, at: AT, reason: "定价", now: NOW });
+  it("longer term never costs more per month than a shorter term", () => {
+    // Quarterly 2.85/3=0.95 per month; annual default 10/12=0.833 ok.
+    let r = set(defaultFlexiblePricing(), "term:quarterly_months_paid", 2.85);
+    expect(r.ok).toBe(true); if (!r.ok) return;
+    // Semiannual 6/6=1.0 per month > quarterly 0.95: inversion.
+    expect(set(r.config, "term:semiannual_months_paid", 6).ok).toBe(false);
+    // Candidate ladder 5.4/6=0.9 stays ordered.
+    r = set(r.config, "term:semiannual_months_paid", 5.4);
+    expect(r.ok).toBe(true); if (!r.ok) return;
+    // Raising annual to 12/12=1.0 breaks vs semiannual 0.9.
+    expect(set(r.config, "term:annual_months_paid", 12).ok).toBe(false);
+    expect(validateFlexiblePricingConfig(r.config, NOW).ok).toBe(true);
+  });
+  it("inversion across an unpriced middle term fails closed", () => {
+    // Quarterly deep discount 1.5/3=0.5; semiannual null; annual
+    // default 10/12=0.833 > 0.5, so setting quarterly must reject.
+    expect(set(defaultFlexiblePricing(), "term:quarterly_months_paid", 1.5).ok).toBe(false);
+    // Unprice annual first, then the deep quarterly is ordered.
+    let r = set(defaultFlexiblePricing(), "term:annual_months_paid", null);
+    expect(r.ok).toBe(true); if (!r.ok) return;
+    r = set(r.config, "term:quarterly_months_paid", 1.5);
+    expect(r.ok).toBe(true);
   });
 });

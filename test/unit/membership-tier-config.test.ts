@@ -209,3 +209,35 @@ describe("tier config integrity: strict audit time + safe-integer values", () =>
     })).toThrow();
   });
 });
+
+describe("tier config audit time strict + invalid plan fail-closed", () => {
+  it("future / non-ISO / nonexistent-date / padded audit refused", () => {
+    const c = defaultTierConfig();
+    const now = Date.now();
+    const future = new Date(now + 86400000).toISOString();
+    expect(set(c, "medium:iot_device_quota", 8, { at: future }).ok).toBe(false);
+    expect(set(c, "medium:iot_device_quota", 8, { at: "Dec 23 2026" }).ok).toBe(false);
+    expect(set(c, "medium:iot_device_quota", 8, { at: "2026-02-31T10:00:00+08:00" }).ok).toBe(false);
+    expect(set(c, "medium:iot_device_quota", 8, { at: " 2026-12-23T16:30:00+08:00 " }).ok).toBe(false);
+    expect(set(c, "medium:iot_device_quota", 8, { actor: " owner " }).ok).toBe(false);
+    const r = set(c, "medium:iot_device_quota", 8);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    const bad = JSON.parse(JSON.stringify(r.config));
+    bad.audit[0].at = future;
+    expect(validateTierConfig(bad).ok).toBe(false);
+  });
+  it("invalid config plan exposes no hardcoded quotas, price=null", () => {
+    const bad: any = defaultTierConfig();
+    bad.tiers.medium.iot_device_quota = 999; // silent edit
+    const plan = planPackageFourTierWithConfig(bad) as any;
+    expect(plan.config_valid).toBe(false);
+    expect(plan.price).toBeNull();
+    expect(plan.purchasable).toBe(false);
+    for (const t of plan.tiers) {
+      expect(t.iot_device_quota ?? null).toBeNull();
+      expect(t.storage_quota_bytes ?? null).toBeNull();
+      expect(t.price_cents).toBeNull();
+    }
+  });
+});

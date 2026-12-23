@@ -31,6 +31,7 @@ import { planPackageDetails } from "./package-details-core";
 import { planAnnualTerm } from "./annual-term-core";
 import { planBillingPeriodLadder } from "./billing-period-ladder-core";
 import { planRenewalPriceLock } from "./renewal-price-lock-core";
+import { planPrepaidCashflow } from "./prepaid-cashflow-core";
 import { planExpiryRenewal } from "./expiry-renewal-core";
 import { planTermAcceptance } from "./term-acceptance-core";
 
@@ -945,6 +946,15 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
       renewal_price_lock: async (...args: unknown[]) => {
         ctxOf(args);
         return planRenewalPriceLock();
+      },
+
+      // Prepaid future-money cashflow (掌舵人 2026-12-23: 年份
+      // 先收未来钱): cash upfront in relative units, deferred
+      // monthly recognition, refund liability = unearned.
+      // Read-only, price=null.
+      prepaid_cashflow: async (...args: unknown[]) => {
+        ctxOf(args);
+        return planPrepaidCashflow();
       },
 
       // Expiry renewal reminder (套餐时效, 掌舵人 2026-12-23):

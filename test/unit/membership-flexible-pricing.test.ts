@@ -92,3 +92,28 @@ describe("flexible pricing config integrity + quote breakdown", () => {
     expect(adminSetPrice(c, { actor_is_admin: true, actor: "o", field: "term:monthly_months_paid", price_cents: 0.5, at: "t", reason: "x" }).ok).toBe(false);
   });
 });
+
+describe("flexible pricing audit replay integrity", () => {
+  it("price changed without audit, or audit chain forged, fail-closed", () => {
+    const r = adminSetPrice(defaultFlexiblePricing(), { actor_is_admin: true, actor: "owner", field: "tier:medium", price_cents: 2500, at: "2026-12-23T16:20:00+08:00", reason: "定价" });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    const good = r.config;
+    expect(validateFlexiblePricingConfig(good).ok).toBe(true);
+    // silently raise price, audit untouched
+    const silent = { ...good, tier_monthly_cents: { ...good.tier_monthly_cents, medium: 9900 } };
+    expect(validateFlexiblePricingConfig(silent).ok).toBe(false);
+    expect(quoteFlexiblePrice(silent, { tier: "medium", term: "monthly", region_tier: "developed", data_packs: [] }).reason).toBe("config_invalid");
+    // forge audit new_value to match silent price but old_value chain broken
+    const forged = { ...silent, audit: [{ ...good.audit[0], old_value: 1234, new_value: 9900 }] };
+    expect(validateFlexiblePricingConfig(forged).ok).toBe(false);
+    // ghost pack / ghost region key with no audit
+    const ghostPack = { ...good, data_pack_monthly_cents: { trade: 100 } };
+    expect(validateFlexiblePricingConfig(ghostPack).ok).toBe(false);
+    const ghostRegion = { ...good, region_coefficient: { ...good.region_coefficient, mars: 0.1 } };
+    expect(validateFlexiblePricingConfig(ghostRegion).ok).toBe(false);
+    // unknown audit field
+    const unknownField = { ...good, audit: [{ ...good.audit[0], field: "tier:god" }] };
+    expect(validateFlexiblePricingConfig(unknownField).ok).toBe(false);
+  });
+});

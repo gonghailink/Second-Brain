@@ -82,6 +82,57 @@ export function validateFlexiblePricingConfig(
   for (const v of Object.values(config.region_coefficient ?? {})) {
     if (!(v > 0) || v > 2) return bad("region_coefficient_invalid");
   }
+  // Audit replay integrity: replaying the audit chain from the
+  // default config must reproduce the stored config exactly, and
+  // every entry's old_value must match the replayed state. A price
+  // changed silently, a forged old/new chain, a ghost pack/region
+  // key, or an unknown audit field all fail closed (no quote).
+  const replay = defaultFlexiblePricing();
+  const applyField = (field: string, value: number | null): { old: number | null } | null => {
+    const [kind, key] = field.split(":");
+    if (kind === "tier" && TIERS.includes(key) && key !== "free") {
+      if (value !== null && (!Number.isInteger(value) || value <= 0)) return null;
+      const old = replay.tier_monthly_cents[key as FlexTier];
+      replay.tier_monthly_cents[key as FlexTier] = value;
+      return { old };
+    }
+    if (kind === "pack" && /^[a-z0-9_-]+$/.test(key ?? "")) {
+      if (value !== null && (!Number.isInteger(value) || value <= 0)) return null;
+      const old = replay.data_pack_monthly_cents[key] ?? null;
+      replay.data_pack_monthly_cents[key] = value;
+      return { old };
+    }
+    if (kind === "term" && key?.endsWith("_months_paid") && TERMS.includes(key.slice(0, -12))) {
+      const term = key.slice(0, -12) as FlexTerm;
+      if (value !== null && (!(value > 0) || value > TERM_MONTHS[term])) return null;
+      if (term === "monthly" && value !== 1) return null;
+      const old = replay.term_months_paid[term];
+      replay.term_months_paid[term] = value;
+      return { old };
+    }
+    if (kind === "region" && key in replay.region_coefficient) {
+      if (value === null || !(value > 0) || value > 2) return null;
+      const old = replay.region_coefficient[key];
+      replay.region_coefficient[key] = value;
+      return { old };
+    }
+    return null;
+  };
+  for (const a of config.audit) {
+    const applied = applyField(a.field, a.new_value);
+    if (!applied || applied.old !== a.old_value) return bad("audit_replay_mismatch");
+  }
+  const sameMap = (x: Record<string, unknown>, y: Record<string, unknown>) => {
+    const kx = Object.keys(x ?? {}).sort();
+    const ky = Object.keys(y ?? {}).sort();
+    return kx.length === ky.length && kx.every((k, i) => k === ky[i] && x[k] === y[k]);
+  };
+  if (
+    !sameMap(replay.tier_monthly_cents, config.tier_monthly_cents) ||
+    !sameMap(replay.data_pack_monthly_cents, config.data_pack_monthly_cents ?? {}) ||
+    !sameMap(replay.term_months_paid, config.term_months_paid) ||
+    !sameMap(replay.region_coefficient, config.region_coefficient ?? {})
+  ) return bad("audit_replay_mismatch");
   return { ok: true };
 }
 

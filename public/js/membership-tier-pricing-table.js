@@ -6,12 +6,12 @@
 (function () {
   "use strict";
   var EXPECTED = [
-    { tier: "ordinary", quota: 4 * 1024 * 1024, band: null,
-      features: { buy_goods: true, single_chat: true, iot_connect: false, data_interface: false, matrix_group_chat: false } },
-    { tier: "middle", quota: 1024 * 1024 * 1024, band: { low: 20, high: 30 },
-      features: { buy_goods: true, single_chat: true, iot_connect: true, data_interface: false, matrix_group_chat: false } },
-    { tier: "advanced", quota: 10 * 1024 * 1024 * 1024, band: { low: 50, high: 60 },
-      features: { buy_goods: true, single_chat: true, iot_connect: true, data_interface: true, matrix_group_chat: true } },
+    { tier: "ordinary", quota: 4 * 1024 * 1024, band: null, groups: 0, data_source: "none",
+      features: { buy_goods: true, single_chat: true, group_chat: false, iot_connect: false, data_interface: false, matrix_group_chat: false } },
+    { tier: "middle", quota: 1024 * 1024 * 1024, band: { low: 20, high: 30 }, groups: 1, data_source: "self_brought",
+      features: { buy_goods: true, single_chat: true, group_chat: true, iot_connect: true, data_interface: false, matrix_group_chat: false } },
+    { tier: "advanced", quota: 10 * 1024 * 1024 * 1024, band: { low: 50, high: 60 }, groups: 10, data_source: "ours",
+      features: { buy_goods: true, single_chat: true, group_chat: true, iot_connect: true, data_interface: true, matrix_group_chat: true } },
   ];
   function bad() { throw new Error("bad_tier_pricing_table_response"); }
   function validateTierPricingTable(r) {
@@ -21,6 +21,7 @@
       var e = EXPECTED[i];
       if (!t || t.tier !== e.tier || t.price !== null || t.purchasable !== false) bad();
       if (t.anchor_is_final_price !== false || t.storage_quota_bytes !== e.quota) bad();
+      if (t.group_quota !== e.groups || t.data_source !== e.data_source) bad();
       var b = t.candidate_anchor_band_usd_monthly;
       if (e.band === null ? b !== null : (!b || b.low !== e.band.low || b.high !== e.band.high)) bad();
       if (!t.features) bad();
@@ -28,6 +29,10 @@
         if (t.features[k] !== e.features[k]) bad();
       });
     });
+    var ps = r.pricing_strategy;
+    if (!ps || ps.basis !== "developed_country_and_big_tech_reference" || ps.competitive !== true ||
+        ps.adjustable !== true || ps.raise_after_rooting !== true || ps.auto_raise !== false ||
+        ps.requires_approval !== true) bad();
     if (!Array.isArray(r.addons) || r.addons.length !== 2) bad();
     r.addons.forEach(function (x) {
       if (!x || x.extra_charge !== true || x.price !== null || x.purchasable !== false) bad();
@@ -46,6 +51,9 @@
       if (f.iot_connect) feats.push("万物互联");
       if (f.data_interface) feats.push("数据接口");
       if (f.matrix_group_chat) feats.push("矩阵群聊");
+      if (t.group_quota > 0) feats.push(t.group_quota + "个群");
+      if (t.data_source === "self_brought") feats.push("自带数据源");
+      if (t.data_source === "ours") feats.push("我们的数据");
       var cap = t.storage_quota_bytes >= 1024 * 1024 * 1024
         ? (t.storage_quota_bytes / (1024 * 1024 * 1024)) + "G"
         : (t.storage_quota_bytes / (1024 * 1024)) + "M";

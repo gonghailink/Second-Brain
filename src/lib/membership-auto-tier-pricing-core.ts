@@ -93,7 +93,9 @@ export function planPricedAutoTier(input: {
     // read downstream as the current pricing version.
     if (!validateFlexiblePricingConfig(input.config).ok)
       return { ok: false as const, reason: "config_invalid" };
-    const r = planAutoTier({ event: "register", userId: input.userId, orderRef: input.orderRef, paymentVerified: input.paymentVerified });
+    // Forward tier fields too: dropping them here swallowed a
+    // stray targetTier=advanced before the core could reject it.
+    const r = planAutoTier({ event: "register", userId: input.userId, currentTier: input.currentTier, targetTier: input.targetTier, orderRef: input.orderRef, paymentVerified: input.paymentVerified });
     if (!r.ok) return r;
     return { ...r, quoted_price_cents: 0, config_version: input.config?.version ?? null };
   }

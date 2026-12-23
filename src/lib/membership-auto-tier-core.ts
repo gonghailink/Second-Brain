@@ -200,6 +200,19 @@ export function planAutoTier(input: {
   if (input.paymentVerified !== undefined && input.paymentVerified !== null &&
       input.event !== "payment_succeeded" && input.event !== "renew")
     return { ok: false as const, reason: "unexpected_payment_verified" };
+  // Tier fields only belong to moves between tiers: register
+  // auto-assigns free and refund/expire always land on free,
+  // so a stray current/target tier there was silently
+  // swallowed — targetTier=advanced on register read as an
+  // advanced assignment, targetTier=medium on refund as a
+  // downgrade-to-medium, neither ever ran. JSON null is
+  // absence, same as the other stray-field gates.
+  const hasTierField = (v: unknown) => v !== undefined && v !== null;
+  if ((input.event === "register" &&
+        (hasTierField(input.currentTier) || hasTierField(input.targetTier))) ||
+      ((input.event === "refund" || input.event === "expire") &&
+        hasTierField(input.targetTier)))
+    return { ok: false as const, reason: "unexpected_tier_fields" };
   let order_ref: string | null = null;
   if (input.orderRef !== undefined && input.orderRef !== null) {
     if (input.event !== "payment_succeeded" && input.event !== "renew" && input.event !== "refund")

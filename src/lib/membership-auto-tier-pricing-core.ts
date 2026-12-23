@@ -57,7 +57,16 @@ export function planPricedAutoTier(input: {
   // Same null-is-absence rule for the date config: JSON null
   // termMonths/reminderDays/graceDays must not read as a stray
   // term or an invalid day config.
-  const dated = { ...input,
+  // Explicit lifecycle fields only: spreading the whole priced
+  // input leaked config/term/paid_cents ghost keys into
+  // planAutoTier, whose exact-shape gate now rejects them.
+  const dated = {
+    event: input.event,
+    userId: input.userId,
+    currentTier: input.currentTier,
+    targetTier: input.targetTier,
+    paymentVerified: input.paymentVerified,
+    orderRef: input.orderRef,
     currentExpiresAt: hasExpiry ? input.currentExpiresAt : undefined,
     now: hasNow ? input.now : undefined,
     termMonths: input.termMonths ?? undefined,

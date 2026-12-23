@@ -33,6 +33,18 @@ export function planAutoTier(input: {
   reminderDays?: unknown;
   graceDays?: unknown;
 }) {
+  // Exact input shape (same gate flexible pricing has): ghost
+  // keys beside the declared fields — sellable/purchasable/price
+  // on a register/upgrade/refund — were silently swallowed, so
+  // the caller believed opening sale took effect while this core
+  // only ever plans price=null. Declared keys only (undefined-
+  // valued optionals included); anything else fails closed.
+  const DECLARED_KEYS = ["event", "userId", "currentTier", "targetTier",
+    "paymentVerified", "orderRef", "currentExpiresAt", "termMonths",
+    "now", "reminderDays", "graceDays"];
+  if (!input || typeof input !== "object" || Array.isArray(input) ||
+      Object.keys(input).some((k) => !DECLARED_KEYS.includes(k)))
+    return { ok: false as const, reason: "unexpected_input_keys" };
   const isTier = (v: unknown): v is PackageFourTierName =>
     typeof v === "string" && (ORDER as string[]).includes(v);
 

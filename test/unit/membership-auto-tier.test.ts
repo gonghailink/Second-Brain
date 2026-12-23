@@ -573,3 +573,24 @@ describe("membership auto tier payment audit gap", () => {
     expect(reg.ok && reg.payment_audit_gap_zh).toBe("无审计缺口");
   });
 });
+
+describe("membership auto tier input exact shape", () => {
+  it("ghost keys beside declared fields fail closed, never silently swallowed", () => {
+    // sellable/purchasable/price beside a register or upgrade read
+    // as if opening sale took effect; core only ever plans
+    // price=null. Same exact-shape gate flexible pricing has.
+    const reg = planAutoTier({ event: "register", userId: "usr-abc123", sellable: 1 } as never);
+    expect(reg.ok).toBe(false);
+    if (!reg.ok) expect(reg.reason).toBe("unexpected_input_keys");
+    const up = planAutoTier({ event: "payment_succeeded", userId: "usr-abc123", currentTier: "free", targetTier: "entry", paymentVerified: true, purchasable: true } as never);
+    expect(up.ok).toBe(false);
+    if (!up.ok) expect(up.reason).toBe("unexpected_input_keys");
+    const ref = planAutoTier({ event: "refund", userId: "usr-abc123", currentTier: "entry", price: 100 } as never);
+    expect(ref.ok).toBe(false);
+    if (!ref.ok) expect(ref.reason).toBe("unexpected_input_keys");
+  });
+  it("declared optional keys still accepted (incl. undefined-valued)", () => {
+    const r = planAutoTier({ event: "payment_succeeded", userId: "usr-abc123", currentTier: "free", targetTier: "entry", paymentVerified: true, orderRef: "ord-1", currentExpiresAt: undefined, termMonths: undefined, now: undefined, reminderDays: undefined, graceDays: undefined });
+    expect(r.ok).toBe(true);
+  });
+});

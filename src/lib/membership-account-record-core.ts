@@ -7,7 +7,7 @@
 // any account, everyone else is denied (fail-closed).
 // Plan-only face: price=null, purchasable=false, sellable=0
 // until payment opening is approved; no real charge here.
-import { PACKAGE_FOUR_TIER_QUOTAS, type PackageFourTierName } from "./package-four-tier-core";
+import { PACKAGE_FOUR_TIER_QUOTAS, planPackageFourTier, type PackageFourTierName } from "./package-four-tier-core";
 
 export type AccountRecordEventKind =
   | "register" | "tier_change" | "switch" | "order" | "payment"
@@ -429,13 +429,41 @@ export function queryAccountRecord(
   let tier: PackageFourTierName = "free";
   let expiresAt: string | null = null;
   const dataPacks: string[] = [];
+  // Last tier move, for the downgrade-pending face below:
+  // auto-tier honours the paid term (downgrade effective at
+  // expiry), but this summary read the target tier at once,
+  // so advanced->medium keeping the paid expiry already
+  // showed medium effective quotas — stripping paid term.
+  let lastMove: { from: PackageFourTierName; to: PackageFourTierName;
+    down: boolean; expiresAt: string | null } | null = null;
   for (const e of events) {
+    const from = tier;
     if (e.tier) tier = e.tier;
     if (e.expires_at) expiresAt = e.expires_at;
     if (e.tier === "free") expiresAt = null;
     if (e.kind === "data_pack" && e.detail_zh) dataPacks.push(e.detail_zh);
     if (e.kind === "expire") { tier = "free"; expiresAt = null; }
+    if (e.tier && e.kind !== "register")
+      lastMove = { from, to: tier, down: rank(tier) < rank(from),
+        expiresAt };
+    if (e.kind === "expire") lastMove = null;
   }
+  const pendingCandidate = lastMove?.down && lastMove.expiresAt !== null
+    ? lastMove : null;
+  const tierChangePending: boolean | null = !pendingCandidate ? false
+    : nowMs === null ? null
+    : nowMs < Date.parse(pendingCandidate.expiresAt!);
+  const tierEffectiveNow: PackageFourTierName | null =
+    tierChangePending === null ? null
+    : tierChangePending ? pendingCandidate!.from : tier;
+  const pendingTier = tierChangePending ? pendingCandidate!.to : null;
+  const daysUntilTierEffective: number | null =
+    tierChangePending === null ? null
+    : tierChangePending
+      ? Math.floor((Date.parse(pendingCandidate!.expiresAt!) - nowMs!) / 86400000)
+      : 0;
+  const tierLabelZh = (t: PackageFourTierName) =>
+    planPackageFourTier().tiers.find((x) => x.tier === t)!.label_zh;
   const quota = quotas[tier];
   // Paid term (付费时效) derived in-core: expires_at alone left
   // a past-expiry account reading as a live paid tier until an
@@ -461,8 +489,9 @@ export function queryAccountRecord(
   // keeps the ledger tier's (no clock, no downgrade invented).
   // Reminder/grace countdowns derive here too, so schedulers
   // never recompute (and drift on) the reminder instant.
-  const effectiveTier =
-    (paidState === "expired" ? "free" : tier) as PackageFourTierName;
+  const effectiveTier = (tierChangePending
+    ? pendingCandidate!.from
+    : paidState === "expired" ? "free" : tier) as PackageFourTierName;
   const effectiveQuota = quotas[effectiveTier];
   const reminderMs = expiresMs === null ? null
     : expiresMs - reminderDays * DAY;
@@ -579,6 +608,15 @@ export function queryAccountRecord(
     events,
     summary: {
       tier,
+      tier_change_pending: tierChangePending,
+      tier_effective_now: tierEffectiveNow,
+      pending_tier: pendingTier,
+      days_until_tier_effective: daysUntilTierEffective,
+      tier_change_pending_zh: tierChangePending === null
+        ? "降档生效时点未定（未提供当前时间）"
+        : tierChangePending
+          ? `降档待生效·${daysUntilTierEffective}天后生效·当前仍为${tierLabelZh(tierEffectiveNow!)}`
+          : "档位已生效",
       storage_quota_bytes: quota.storage_quota_bytes,
       iot_device_quota: quota.iot_device_quota,
       group_quota: quota.group_quota,

@@ -889,7 +889,7 @@ export function evaluateAllDevelopmentAcceptance(
           JSON.stringify([
             ["skeleton", 1, "2026-12-22", "done", "20栏目骨架全立, 接口+功能+权限先行", "docs/skeleton 20栏目"],
             ["organs", 2, "2026-12-22", "in_progress", "20引擎模块化整合总线已部署确认, 器官继续长", "gw /engines 掌舵人18:50确认"],
-            ["cockpit_ui_membership", 3, "2026-12-23", "in_progress", "驾驶舱20面板全接+套餐三档定版, UI与公共会员收尾中", "12:23里程碑+套餐13:06暂定"],
+            ["cockpit_ui_membership", 3, "2026-12-23", "in_progress", "驾驶舱20面板全接+套餐四档定版, UI与公共会员收尾中", "12:23里程碑+四档16:04定版CMD061"],
             ["deployment", 4, "2026-12-23", "pending_reserved", "UI+会员收尾后才部署, 等掌舵人点头", "掌舵人11:15-11:20顺序令"],
             ["income", 5, "2026-12-23", "pending_reserved", "部署后开收入, 价格未定付费未接", "掌舵人12:12先开发"],
           ]) &&

@@ -62,7 +62,7 @@ export const UPSTREAM_ORDERS_ALL_DEV = {
   ops: UPSTREAM_ORDERS_MOTHERSHIP_TOTAL.membership_cockpit,
   membership_close: UPSTREAM_ORDERS_GRAND.membership_close,
   cockpit_total: UPSTREAM_ORDERS_GRAND.close_total,
-  stage_record: ["five_stages_ordered", "order_never_skips", "finish_record_aligned", "package_record_aligned", "every_stage_dated_evidenced", "price_null_not_deployed"],
+  stage_record: ["five_stages_ordered", "order_never_skips", "finish_record_aligned", "package_record_aligned", "package_four_tiers_current", "every_stage_dated_evidenced", "price_null_not_deployed"],
 } as const;
 
 // All-development revenue upstream name lists (2026-12-23): the

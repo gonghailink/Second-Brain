@@ -18,6 +18,13 @@ export function evaluateDeployOrder(input: Record<string, unknown>) {
   if (!input || typeof input !== "object" || Array.isArray(input)) {
     throw new Error("bad_deploy_order_input");
   }
+  // Exact input shape: ghost claim keys (deployed/can_deploy/
+  // sellable/price/...) were silently swallowed, so a caller
+  // could believe a deploy claim took effect at this face.
+  const DECLARED = [...STAGES.map((s) => s.key), "user_deploy_nod", "pricing_payment_approved"];
+  if (Object.keys(input).some((k) => !DECLARED.includes(k))) {
+    throw new Error("bad_deploy_order_input");
+  }
   for (const k of [...STAGES.map((s) => s.key), "user_deploy_nod", "pricing_payment_approved"]) {
     const v = (input as any)[k];
     if (v !== undefined && typeof v !== "boolean") throw new Error("bad_deploy_order_input");

@@ -20,6 +20,12 @@ export function evaluateDeployRollback(input: Record<string, unknown>) {
   if (!input || typeof input !== "object" || Array.isArray(input)) {
     throw new Error("bad_deploy_rollback_input");
   }
+  // Exact input shape: ghost claim keys (deployed/can_deploy/
+  // sellable/price/...) were silently swallowed at this face.
+  const DECLARED = [...CHECKS.map((c) => c.key), "user_deploy_nod", "rollback_ready"];
+  if (Object.keys(input).some((k) => !DECLARED.includes(k))) {
+    throw new Error("bad_deploy_rollback_input");
+  }
   for (const k of [...CHECKS.map((c) => c.key), "user_deploy_nod", "rollback_ready"]) {
     const v = (input as any)[k];
     if (v !== undefined && typeof v !== "boolean") throw new Error("bad_deploy_rollback_input");

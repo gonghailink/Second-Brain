@@ -38,6 +38,15 @@ export function evaluatePanelDeployReadiness(input: Record<string, unknown>) {
   if (!input || typeof input !== "object" || Array.isArray(input)) {
     throw new Error("bad_deploy_checklist_input");
   }
+  // Exact input shape: only the eight explicit gates. Ghost
+  // claim keys (deployed/ready_to_deploy/sellable/...) and the
+  // derived fixed gates (stripe_secret_absent/price_null/
+  // no_bare_deploy, which this face pins itself) were silently
+  // swallowed -- passing stripe_secret_absent:false read as
+  // acknowledged while the face still reported it done.
+  if (Object.keys(input).some((k) => !(GATE_KEYS as readonly string[]).includes(k))) {
+    throw new Error("bad_deploy_checklist_input");
+  }
   for (const k of GATE_KEYS) {
     const v = (input as any)[k];
     if (v !== undefined && typeof v !== "boolean") throw new Error("bad_deploy_checklist_input");

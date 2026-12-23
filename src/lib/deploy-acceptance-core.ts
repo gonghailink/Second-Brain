@@ -29,6 +29,13 @@ export function evaluateDeployAcceptance(input: Record<string, unknown>) {
   if (!input || typeof input !== "object" || Array.isArray(input)) {
     throw new Error("bad_deploy_acceptance_input");
   }
+  // Exact input shape: ghost claim keys (deployed/can_deploy/
+  // sellable/price/...) were silently swallowed at this face;
+  // sub-object ghosts are rejected by each sub-face itself.
+  const DECLARED = ["user_deploy_nod", "ready_for_deploy", "post_deploy_acceptance_passed", "order", "checklist", "rollback", "probe"];
+  if (Object.keys(input).some((k) => !DECLARED.includes(k))) {
+    throw new Error("bad_deploy_acceptance_input");
+  }
   for (const k of ["user_deploy_nod", "ready_for_deploy", "post_deploy_acceptance_passed"]) {
     const v = (input as any)[k];
     if (v !== undefined && typeof v !== "boolean") throw new Error("bad_deploy_acceptance_input");

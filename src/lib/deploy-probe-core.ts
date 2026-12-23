@@ -24,6 +24,11 @@ export function evaluateDeployProbe(input: Record<string, unknown>) {
   if (!input || typeof input !== "object" || Array.isArray(input)) {
     throw new Error("bad_deploy_probe_input");
   }
+  // Exact input shape: ghost claim keys (deployed/sellable/
+  // price/...) were silently swallowed at this face.
+  if (Object.keys(input).some((k) => !["observed", "probe_passed"].includes(k))) {
+    throw new Error("bad_deploy_probe_input");
+  }
   const observed = (input as any)["observed"];
   if (observed !== undefined && (!observed || typeof observed !== "object" || Array.isArray(observed))) {
     throw new Error("bad_deploy_probe_input");

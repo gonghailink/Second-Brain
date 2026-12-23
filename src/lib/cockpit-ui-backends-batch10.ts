@@ -22,6 +22,7 @@ import { planSellFunctionDataSecret } from "./sell-function-data-secret-core";
 import { planGroupQuota } from "./group-quota-core";
 import { planPackageAlignment } from "./package-alignment-core";
 import { planPriceAdjustment } from "./price-adjustment-core";
+import { planRootingStickiness } from "./rooting-stickiness-core";
 import { planDataSourceTier } from "./data-source-tier-core";
 import { planVanityPrestige } from "./vanity-prestige-core";
 
@@ -910,6 +911,15 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
       price_adjustment: async (...args: unknown[]) => {
         ctxOf(args);
         return planPriceAdjustment();
+      },
+
+      // Rooting stickiness metrics (掌舵人 2026-12-23):
+      // aggregate metrics only, never content; score feeds
+      // the rooted signal, raise stays approval-gated.
+      // Read-only, price=null.
+      rooting_stickiness: async (...args: unknown[]) => {
+        ctxOf(args);
+        return planRootingStickiness();
       },
 
       // Data-source tiers (掌舵人 2026-12-23): medium brings

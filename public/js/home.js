@@ -157,10 +157,21 @@ function askOpenersForLocale() {
  * else is a memory, because that is the safer default on a tie: an unwanted
  * search costs a moment, an unwanted memory costs a cleanup.
  */
+// Chinese intent signals (the helmsman types Chinese; without these a
+// Chinese question with no '?' was stored as a memory — the asymmetric
+// error the header comment warns about). Explicit capture verbs win
+// first, then question shape: full-width ？, sentence-final 吗/呢, or a
+// question word anywhere. '提醒我' is capture only when no question
+// word follows it ('提醒我明天开会' vs '提醒我昨天说了什么').
+const ZH_REMEMBER_OPENERS = /^(记住|记一下|记下|记下来|备忘|待办|提醒我(?!.*(什么|怎么|为什么|谁|哪|几|多少|吗|？|\?)))/
+const ZH_ASK_SIGNAL = /(？|吗[。！!]?$|呢[。！!]?$|什么|怎么|为什么|为何|谁|哪里|哪个|哪天|几时|几点|多少|什么时候|有没有|是不是|能不能|可不可以|行不行)/
+
 function detectHomeMode(text) {
   const s = String(text || '').trim()
   if (!s) return null
   if (s.endsWith('?')) return 'ask'
+  if (ZH_REMEMBER_OPENERS.test(s)) return 'remember'
+  if (ZH_ASK_SIGNAL.test(s)) return 'ask'
   if (askOpenersForLocale().test(s)) return 'ask'
   // "remember that…" / "note:" are explicit the other way.
   if (/^(remind me to|ricordami di|remember|note|todo|log|ricorda|nota|promemoria|registra)\b/i.test(s))

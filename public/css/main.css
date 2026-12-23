@@ -506,6 +506,27 @@
         font-size: 20px;
       }
 
+      /* Cockpit date/weather strip, top centre (图纸 2026-12-16).
+         Weather slot stays honest-pending until a source is wired. */
+      .cockpit-header {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 12px;
+        color: var(--text-secondary);
+        white-space: nowrap;
+        margin: 0 auto;
+      }
+      .cockpit-header-sep {
+        color: var(--text-tertiary);
+      }
+      @media (max-width: 560px) {
+        .cockpit-header-weather,
+        .cockpit-header-sep {
+          display: none;
+        }
+      }
+
       .topbar-menu:hover {
         background: var(--surface-muted);
       }

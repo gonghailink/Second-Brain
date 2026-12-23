@@ -43,6 +43,7 @@ import { getBillingCountry, resolveBillingCountry, setBillingCountry } from "./m
 import { planAccountRecordFace } from "./membership-account-record-face-core";
 import { planDataCenterFace } from "./membership-data-center-face-core";
 import { planAdminAuditFace } from "./membership-admin-audit-face-core";
+import { planMaintenanceInspectionFace } from "./membership-maintenance-inspection-face-core";
 import { planCreationCenterFace } from "./membership-creation-center-face-core";
 import { planWorksShelfFace } from "./membership-works-shelf-face-core";
 import {
@@ -3272,6 +3273,14 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
       admin_audit: async (...args: unknown[]) => {
         const { session } = ctxOf(args);
         return planAdminAuditFace(db, session, clamp(args[0], 50, 200));
+      },
+
+      // Maintenance inspection face: sentinel events + stale
+      // pending + corrupt configs, one health verdict; admin
+      // only. price=null.
+      maintenance_inspection: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        return planMaintenanceInspectionFace(db, session);
       },
 
       audit_log: async (...args: unknown[]) => {

@@ -128,3 +128,69 @@ describe("cockpit UI backends batch9 (UI注入八收官)", () => {
     expect(calls).toHaveLength(0);
   });
 });
+
+describe("developer review write face (恒pending接通)", () => {
+  const admin = { userId: "usr-admin", role: "admin" as const, exp: 1_900_000_000 };
+  function statefulEnv() {
+    const rows: any[] = [
+      { id: "app-1", actor_id: "usr-m", target_user_id: "dev-1", event: "developer_application_pending", payload: JSON.stringify({ dev_id: "dev-1", scopes: ["public_api"], ladder: 0 }), created_at: 100 },
+    ];
+    const DB = {
+      prepare(sql: string) {
+        let binds: unknown[] = [];
+        return {
+          bind(...b: unknown[]) { binds = b; return this; },
+          async first() {
+            if (sql.includes("WHERE id = ?")) return rows.find((r) => r.id === binds[0]) ?? null;
+            if (sql.includes("admin_events")) {
+              const mine = rows.filter((r) => r.actor_id === binds[0] && r.target_user_id === binds[1]);
+              return mine.sort((a, b) => b.created_at - a.created_at)[0] ?? null;
+            }
+            return null;
+          },
+          async all() {
+            const mine = sql.includes("actor_id = ?") ? rows.filter((r) => r.actor_id === binds[0]) : rows;
+            return { results: [...mine].sort((a, b) => b.created_at - a.created_at) };
+          },
+          async run() {
+            rows.push({ id: binds[0], actor_id: binds[1], target_user_id: binds[2], event: binds[3], payload: binds[4], created_at: binds[5] });
+            return { success: true };
+          },
+        };
+      },
+    };
+    return { env: { DB } as never, rows };
+  }
+
+  it("admin approve writes approved ledger, call_interface then SWITCH_OFF not NOT_APPROVED", async () => {
+    const { env, rows } = statefulEnv();
+    const b = buildCockpitBackendsBatch9(env);
+    const r = (await b["developer-ecosystem"]!.review("app-1", "approve", { session: admin })) as any;
+    expect(r).toMatchObject({ ok: true, status: "approved", dev_id: "dev-1", switch: "off_default", price: null });
+    expect(rows.at(-1).event).toBe("developer_application_approved");
+    expect(rows.at(-1).actor_id).toBe("usr-m");
+    const c = (await b["developer-ecosystem"]!.call_interface("dev-1", "public_api", { session: member })) as any;
+    expect(c).toMatchObject({ allowed: false, reason: "SWITCH_OFF", application_status: "approved" });
+  });
+
+  it("member cannot review, admin cannot self-review, bad transition refused", async () => {
+    const { env } = statefulEnv();
+    const b = buildCockpitBackendsBatch9(env);
+    expect(await b["developer-ecosystem"]!.review("app-1", "approve", { session: member })).toMatchObject({ ok: false, reason: "admin_only" });
+    const selfAdmin = { userId: "usr-m", role: "admin" as const, exp: 1_900_000_000 };
+    expect(await b["developer-ecosystem"]!.review("app-1", "approve", { session: selfAdmin })).toMatchObject({ ok: false, reason: "self_review_denied" });
+    expect(await b["developer-ecosystem"]!.review("app-1", "suspend", { session: admin })).toMatchObject({ ok: false, reason: "invalid_transition", status: "pending" });
+    expect(await b["developer-ecosystem"]!.review("nope", "approve", { session: admin })).toMatchObject({ ok: false, reason: "not_found" });
+  });
+
+  it("applications list: admin sees pending, member only own", async () => {
+    const { env } = statefulEnv();
+    const b = buildCockpitBackendsBatch9(env);
+    const a = (await b["developer-ecosystem"]!.applications({ session: admin })) as any;
+    expect(a.applications).toHaveLength(1);
+    expect(a.applications[0]).toMatchObject({ application_id: "app-1", dev_id: "dev-1", status: "pending" });
+    const other = { userId: "usr-x", role: "member" as const, exp: 1_900_000_000 };
+    const m = (await b["developer-ecosystem"]!.applications({ session: other })) as any;
+    expect(m.applications).toHaveLength(0);
+  });
+});

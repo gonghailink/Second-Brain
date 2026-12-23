@@ -7,6 +7,13 @@
 // in the insert-only admin_events ledger scoped to the session user;
 // the ecosystem switch stays default-off and platform review is
 // required, so call_interface honestly denies until approval exists.
+// Review write face (2026-12-23): applications were恒pending —
+// call_interface read approved/suspended events nobody ever wrote.
+// applications lists latest state per applicant+dev (admin all,
+// member own only); review is admin-only approve/reject/suspend
+// with self-review denied, ledger actor stays the applicant so
+// call_interface readback sees the verdict. Approved still needs
+// the platform switch opened (SWITCH_OFF), price stays null.
 // No entry content or event payload leaves here.
 import type { Env } from "../env";
 import type { CockpitSession } from "./cockpit-gate-core";
@@ -165,6 +172,7 @@ export function buildCockpitBackendsBatch9(env: Env): UiBackends {
               WHERE actor_id = ? AND target_user_id = ?
                 AND event IN ('developer_application_pending',
                               'developer_application_approved',
+                              'developer_application_rejected',
                               'developer_application_suspended')
               ORDER BY created_at DESC
               LIMIT 1`,
@@ -176,6 +184,8 @@ export function buildCockpitBackendsBatch9(env: Env): UiBackends {
             ? "approved"
             : latest?.event === "developer_application_suspended"
               ? "suspended"
+              : latest?.event === "developer_application_rejected"
+              ? "rejected"
               : latest
                 ? "pending"
                 : "none";
@@ -193,6 +203,130 @@ export function buildCockpitBackendsBatch9(env: Env): UiBackends {
           switch: "off_default",
           interface_only: true,
           scope_note: "session_user",
+        };
+      },
+      applications: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const admin = session.role === "admin";
+        const stmt = db.prepare(
+            admin
+              ? `SELECT id, actor_id, target_user_id, event, payload, created_at
+                   FROM admin_events
+                  WHERE event LIKE 'developer_application_%'
+                  ORDER BY created_at DESC LIMIT 200`
+              : `SELECT id, actor_id, target_user_id, event, payload, created_at
+                   FROM admin_events
+                  WHERE actor_id = ? AND event LIKE 'developer_application_%'
+                  ORDER BY created_at DESC LIMIT 200`,
+          );
+        const { results } = await (admin ? stmt : stmt.bind(session.userId)).all<{
+            id: string; actor_id: string; target_user_id: string;
+            event: string; payload: string; created_at: number;
+          }>();
+        const seen = new Set<string>();
+        const applications = [];
+        for (const r of results) {
+          const key = `${r.actor_id}\0${r.target_user_id}`;
+          if (seen.has(key)) continue;
+          seen.add(key);
+          let payload: { scopes?: unknown; application_id?: unknown } = {};
+          try { payload = JSON.parse(r.payload); } catch { payload = {}; }
+          applications.push({
+            application_id:
+              typeof payload.application_id === "string" ? payload.application_id : r.id,
+            applicant_id: r.actor_id,
+            dev_id: r.target_user_id,
+            status: r.event.replace("developer_application_", ""),
+            scopes: Array.isArray(payload.scopes)
+              ? payload.scopes.filter((x): x is string => typeof x === "string" && ALLOWED_SCOPES.has(x))
+              : [],
+            created_at: r.created_at,
+          });
+          if (applications.length >= 50) break;
+        }
+        return {
+          ok: true, applications, switch: "off_default",
+          scope: admin ? "admin_panel" : "session_user", price: null,
+        };
+      },
+      review: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        if (session.role !== "admin") {
+          return { ok: false, reason: "admin_only", price: null };
+        }
+        const applicationId = typeof args[0] === "string" ? args[0].trim().slice(0, 120) : "";
+        const decision = typeof args[1] === "string" ? args[1] : "";
+        if (!applicationId || !["approve", "reject", "suspend"].includes(decision)) {
+          return { ok: false, reason: "invalid_args", price: null };
+        }
+        const origin = await db
+          .prepare(
+            `SELECT id, actor_id, target_user_id, event, payload, created_at
+               FROM admin_events WHERE id = ?`,
+          )
+          .bind(applicationId)
+          .first<{
+            id: string; actor_id: string; target_user_id: string;
+            event: string; payload: string; created_at: number;
+          }>();
+        if (!origin || !origin.event.startsWith("developer_application_")) {
+          return { ok: false, reason: "not_found", price: null };
+        }
+        const applicantId = origin.actor_id;
+        const devId = origin.target_user_id;
+        if (applicantId === session.userId) {
+          return { ok: false, reason: "self_review_denied", price: null };
+        }
+        const latest = await db
+          .prepare(
+            `SELECT event, created_at FROM admin_events
+              WHERE actor_id = ? AND target_user_id = ?
+                AND event LIKE 'developer_application_%'
+              ORDER BY created_at DESC LIMIT 1`,
+          )
+          .bind(applicantId, devId)
+          .first<{ event: string; created_at: number }>();
+        const status = latest
+          ? latest.event.replace("developer_application_", "")
+          : "none";
+        const allowedFrom: Record<string, string> = {
+          approve: "pending", reject: "pending", suspend: "approved",
+        };
+        if (status !== allowedFrom[decision]) {
+          return { ok: false, reason: "invalid_transition", status, price: null };
+        }
+        let scopes: string[] = [];
+        try {
+          const parsed = JSON.parse(origin.payload) as { scopes?: unknown };
+          if (Array.isArray(parsed.scopes)) {
+            scopes = parsed.scopes.filter(
+              (x): x is string => typeof x === "string" && ALLOWED_SCOPES.has(x),
+            );
+          }
+        } catch { scopes = []; }
+        const nextStatus =
+          decision === "approve" ? "approved" : decision === "reject" ? "rejected" : "suspended";
+        const eventId = crypto.randomUUID();
+        await db
+          .prepare(
+            `INSERT INTO admin_events
+               (id, actor_id, target_user_id, workspace_id, event, payload, created_at)
+             VALUES (?, ?, ?, '', ?, ?, ?)`,
+          )
+          .bind(
+            eventId, applicantId, devId,
+            `developer_application_${nextStatus}`,
+            JSON.stringify({
+              dev_id: devId, scopes, application_id: applicationId,
+              reviewer_id: session.userId, decision,
+            }),
+            Date.now(),
+          )
+          .run();
+        return {
+          ok: true, application_id: applicationId, dev_id: devId,
+          status: nextStatus, event_id: eventId,
+          switch: "off_default", interface_only: true, price: null,
         };
       },
     },

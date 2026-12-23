@@ -7,7 +7,9 @@
 // raw data — forbidden scopes are refused locally with zero
 // requests, and the ecosystem switch stays default-off, so the
 // panel honestly renders pending review / interface not opened,
-// never a fake approval. Malformed payloads refused whole
+// never a fake approval. Review face: applications list (admin all,
+// member own) + admin approve/reject/suspend buttons; backend
+// refuses member/self review and the refusal surfaces as-is. Malformed payloads refused whole
 // (fail-closed). No polling, no keys.
 (function () {
   "use strict";
@@ -106,7 +108,7 @@
       ALLOWED.indexOf(r.scope) < 0 ||
       r.allowed !== false ||
       ["NOT_APPROVED", "SWITCH_OFF", "SUSPENDED"].indexOf(r.reason) < 0 ||
-      ["none", "pending", "approved", "suspended"].indexOf(r.application_status) < 0 ||
+      ["none", "pending", "approved", "rejected", "suspended"].indexOf(r.application_status) < 0 ||
       r.switch !== "off_default" ||
       r.interface_only !== true ||
       r.scope_note !== "session_user"
@@ -134,6 +136,59 @@
     var id = checkDevId(devId);
     if (ALLOWED.indexOf(scope) < 0) badReq();
     return validateInterface(await call("call_interface", [id, scope], fetchFn));
+  }
+  var STATUSES = ["pending", "approved", "rejected", "suspended"];
+  function validateApplications(r) {
+    if (!r || r.ok !== true || !Array.isArray(r.applications) ||
+        r.switch !== "off_default" || r.price !== null ||
+        ["admin_panel", "session_user"].indexOf(r.scope) < 0) bad();
+    for (var i = 0; i < r.applications.length; i++) {
+      var a = r.applications[i];
+      if (!a || typeof a.application_id !== "string" || !a.application_id ||
+          typeof a.dev_id !== "string" || !a.dev_id ||
+          STATUSES.indexOf(a.status) < 0 || !Array.isArray(a.scopes) ||
+          typeof a.created_at !== "number") bad();
+      for (var k = 0; k < a.scopes.length; k++)
+        if (ALLOWED.indexOf(a.scopes[k]) < 0) bad();
+    }
+    return r;
+  }
+  function validateReview(r) {
+    if (!r || r.ok !== true || typeof r.application_id !== "string" ||
+        !r.application_id || typeof r.dev_id !== "string" || !r.dev_id ||
+        ["approved", "rejected", "suspended"].indexOf(r.status) < 0 ||
+        r.switch !== "off_default" || r.interface_only !== true ||
+        r.price !== null) bad();
+    return r;
+  }
+  async function callApplications(fetchFn) {
+    return validateApplications(await call("applications", [], fetchFn));
+  }
+  async function callReview(applicationId, decision, fetchFn) {
+    if (typeof applicationId !== "string" || !applicationId.trim() ||
+        ["approve", "reject", "suspend"].indexOf(decision) < 0) badReq();
+    var r = await call("review", [applicationId.trim(), decision], fetchFn);
+    if (r && r.ok === false) throw new Error(r.reason || "review_refused");
+    return validateReview(r);
+  }
+  function renderApplications(r) {
+    validateApplications(r);
+    if (r.applications.length === 0)
+      return '<div class="row"><span>暂无开发者申请</span></div>';
+    var st = { pending: "待审核", approved: "已批准", rejected: "已驳回", suspended: "已暂停" };
+    return r.applications.map(function (a) {
+      var btns = "";
+      if (a.status === "pending")
+        btns = '<button type="button" data-dev-review="approve" data-app="' + esc(a.application_id) + '">批准</button>' +
+               '<button type="button" data-dev-review="reject" data-app="' + esc(a.application_id) + '">驳回</button>';
+      else if (a.status === "approved")
+        btns = '<button type="button" data-dev-review="suspend" data-app="' + esc(a.application_id) + '">暂停</button>';
+      return '<div class="row"><span>' + esc(a.dev_id) + " · " + esc(st[a.status]) +
+        '</span><span><span class="digest-note">' +
+        esc(a.scopes.map(function (x) { return LABELS[x] || x; }).join("、")) +
+        "</span>" + btns + "</span></div>";
+    }).join("") +
+      '<p class="digest-note">审核只落账本 · 开关默认关 · 批准后仍须平台开闸</p>';
   }
   function renderApply(r) {
     validateApply(r);
@@ -164,7 +219,7 @@
   }
   function renderInterface(r) {
     validateInterface(r);
-    var st = { none: "未申请", pending: "待审核", approved: "已批准", suspended: "已暂停" }[
+    var st = { none: "未申请", pending: "待审核", approved: "已批准", rejected: "已驳回", suspended: "已暂停" }[
       r.application_status
     ];
     return (
@@ -195,11 +250,14 @@
       '<label><input type="checkbox" id="cockpit-developer-compliance"> 合规承诺</label>' +
       '<button type="button" id="cockpit-developer-apply">申请接入</button>' +
       '<button type="button" id="cockpit-developer-check">查接口状态</button>' +
+      '<button type="button" id="cockpit-developer-apps">申请列表/审核</button>' +
       '<div id="cockpit-developer-result"></div>' +
       '<p class="digest-note">只接接口 · 开关默认关 · 不碰总线/大脑本体/凭证/用户原始数据</p>';
     var applyBtn = el.querySelector("#cockpit-developer-apply");
     var checkBtn = el.querySelector("#cockpit-developer-check");
-    if (!applyBtn || !applyBtn.addEventListener || !checkBtn || !checkBtn.addEventListener)
+    var appsBtn = el.querySelector("#cockpit-developer-apps");
+    if (!applyBtn || !applyBtn.addEventListener || !checkBtn || !checkBtn.addEventListener ||
+        !appsBtn || !appsBtn.addEventListener)
       return null;
     function devId() {
       var input = el.querySelector("#cockpit-developer-id");
@@ -232,12 +290,35 @@
     wire(checkBtn, async function () {
       return renderInterface(await callInterface(devId(), "public_api", fetchFn || fetch));
     });
+    wire(appsBtn, async function () {
+      return renderApplications(await callApplications(fetchFn || fetch));
+    });
+    var resultEl = el.querySelector("#cockpit-developer-result");
+    if (resultEl && resultEl.addEventListener) {
+      resultEl.addEventListener("click", async function (ev) {
+        var t = ev && ev.target;
+        var decision = t && t.getAttribute && t.getAttribute("data-dev-review");
+        if (!decision) return;
+        try {
+          await callReview(t.getAttribute("data-app"), decision, fetchFn || fetch);
+          resultEl.innerHTML = renderApplications(await callApplications(fetchFn || fetch));
+          if (msgEl) msgEl.textContent = "";
+        } catch (e) {
+          if (msgEl) msgEl.textContent = zhError(e);
+        }
+      });
+    }
     return el;
   }
   var api = {
     ALLOWED_SCOPES: ALLOWED,
     callApply: callApply,
     callInterface: callInterface,
+    callApplications: callApplications,
+    callReview: callReview,
+    renderApplications: renderApplications,
+    validateApplications: validateApplications,
+    validateReview: validateReview,
     renderApply: renderApply,
     renderInterface: renderInterface,
     validateApply: validateApply,

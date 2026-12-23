@@ -100,3 +100,22 @@ describe("cockpit developer-ecosystem panel frontend", () => {
     expect(cols).toContain("target: 'cockpit-developer-wrap'");
   });
 });
+
+describe("developer review frontend", () => {
+  it("callApplications/callReview post review face, render approve buttons", async () => {
+    const seen: any[] = [];
+    const list = { ok: true, switch: "off_default", scope: "admin_panel", price: null,
+      applications: [{ application_id: "app-1", applicant_id: "usr-m", dev_id: "dev-a", status: "pending", scopes: ["public_api"], created_at: 100 }] };
+    const r = await client.callApplications(fake(list, seen));
+    expect(seen[0]).toEqual({ column: "developer-ecosystem", method: "applications", args: [] });
+    const html = client.renderApplications(r);
+    expect(html).toContain("待审核");
+    expect(html).toContain('data-dev-review="approve"');
+    const seen2: any[] = [];
+    const ok = { ok: true, application_id: "app-1", dev_id: "dev-a", status: "approved", event_id: "e1", switch: "off_default", interface_only: true, price: null };
+    await client.callReview("app-1", "approve", fake(ok, seen2));
+    expect(seen2[0]).toEqual({ column: "developer-ecosystem", method: "review", args: ["app-1", "approve"] });
+    await expect(client.callReview("app-1", "bogus", fake(ok))).rejects.toThrow("bad_developer_request");
+    await expect(client.callReview("app-1", "approve", fake({ ok: false, reason: "admin_only", price: null }))).rejects.toThrow("admin_only");
+  });
+});

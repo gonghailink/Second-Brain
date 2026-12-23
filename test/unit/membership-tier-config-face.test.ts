@@ -689,7 +689,8 @@ describe("tier config face marks fixed tiers per field", () => {
     expect(monthly.editable_tiers).toEqual(["entry", "medium", "advanced"]);
     expect(monthly.editable_tier_count).toBe(3);
     const html = client.renderTierConfig(r);
-    expect(html).toContain("月价免费档固定为零、付费三档可设置");
+    expect(html).toContain("固定不可改2项（免费档·数据源个数、免费档·月价）");
+    expect(html).not.toContain("月价免费档固定为零、付费三档可设置");
     for (const bad of [
       { ...r, editable_fields: r.editable_fields.map((f: any, i: number) =>
         i === 4 ? { ...f, fixed_tiers: [], fixed_tier_count: 0 } : f) },

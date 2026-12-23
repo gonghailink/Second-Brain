@@ -53,7 +53,8 @@ describe("tier config data-source identity matches package page", () => {
     ]);
     for (const t of r.tiers.slice(1)) expect(t.fixed_fields).toEqual([]);
     const html = client.renderTierConfig(r);
-    expect(html).toContain("免费档无数据接口、月价固定为零不可改");
+    expect(html).toContain("固定不可改2项（免费档·数据源个数、免费档·月价）");
+    expect(html).not.toContain("免费档无数据接口、月价固定为零不可改");
     const bad = { ...r, tiers: r.tiers.map((t: any, i: number) =>
       i === 0 ? { ...t, fixed_fields: ["monthly_cents"],
         editable_field_names: [...t.editable_field_names, "data_source_quota"] } : t) };

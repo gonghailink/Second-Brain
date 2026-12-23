@@ -154,7 +154,11 @@
        "never_changed_fields", "never_changed_fields_zh",
        "priced_paid_tiers", "priced_paid_tier_count",
        "priced_paid_tiers_zh", "unpriced_paid_tiers",
-       "unpriced_paid_tier_count", "unpriced_paid_tiers_zh"].forEach(function (k) {
+       "unpriced_paid_tier_count", "unpriced_paid_tiers_zh",
+       "fixed_tier_fields", "fixed_tier_field_count",
+       "fixed_tier_fields_zh", "editable_tier_fields",
+       "editable_tier_field_count",
+       "editable_tier_fields_zh"].forEach(function (k) {
         if (r[k] !== null) bad();
       });
       if (r.values_hardcoded !== false || r.editable_by_admin !== true) bad();
@@ -471,6 +475,18 @@
     if (JSON.stringify(r.unpriced_paid_tiers) !== JSON.stringify(wantUnpriced)) bad();
     if (r.unpriced_paid_tier_count !== wantUnpriced.length) bad();
     if (r.unpriced_paid_tiers_zh !== wantUnpriced.map(function (t) { return LABELS[ORDER.indexOf(t)]; }).join("、")) bad();
+    // Top-level fixed/editable lists exactly the per-tier
+    // marks flattened: a footer claiming free price fixed
+    // (or hiding an editable numeric) refuses fail-closed.
+    var topFixed = wantTop(function (t) { return t.fixed_fields; });
+    var topEditable = wantTop(function (t) { return t.editable_field_names; });
+    if (JSON.stringify(r.fixed_tier_fields) !== JSON.stringify(topFixed.fields)) bad();
+    if (r.fixed_tier_field_count !== topFixed.fields.length) bad();
+    if (r.fixed_tier_fields_zh !== topFixed.zh) bad();
+    if (JSON.stringify(r.editable_tier_fields) !== JSON.stringify(topEditable.fields)) bad();
+    if (r.editable_tier_field_count !== topEditable.fields.length) bad();
+    if (r.editable_tier_fields_zh !== topEditable.zh) bad();
+    if (r.fixed_tier_field_count + r.editable_tier_field_count !== 20) bad();
     r.editable_fields.forEach(function (f) {
       var wantTiers = ORDER.filter(function (tier, i) {
         return r.tiers[i].configured_fields.indexOf(f.field) >= 0;
@@ -594,7 +610,9 @@
       (r.configured_field_type_count > 0 ? "已改字段档位" + r.editable_fields.filter(function (f) { return f.configured_tier_count > 0; }).map(function (f) { return esc(f.label_zh) + "（" + esc(f.configured_tiers_zh) + "）"; }).join("、") : "暂无字段已改档位") + " · " +
       (r.ever_changed_field_type_count > 0 ? "曾改字段档位" + r.editable_fields.filter(function (f) { return f.ever_changed_tier_count > 0; }).map(function (f) { return esc(f.label_zh) + "（" + esc(f.ever_changed_tiers_zh) + "）"; }).join("、") : "暂无字段曾改档位") + " · " +
       (r.never_changed_field_type_count > 0 ? "从未改动字段" + esc(r.never_changed_field_types_zh) : "全部字段曾改") +
-      " · 月价免费档固定为零、付费三档可设置" +
+      " · 固定不可改" + r.fixed_tier_field_count + "项（" +
+      esc(r.fixed_tier_fields_zh) + "）· 可改" +
+      r.editable_tier_field_count + "项" +
       "</span><span>" + (r.priced_paid_tier_count > 0 ?
         "月价已设定" + r.priced_paid_tier_count + "/3档（" +
         esc(r.priced_paid_tiers_zh) + "），仍未开售" : "价格待定") +

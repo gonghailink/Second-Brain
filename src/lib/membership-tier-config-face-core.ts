@@ -97,6 +97,12 @@ export function planTierConfigFace(config: TierConfig = defaultTierConfig()) {
       unpriced_paid_tiers: null,
       unpriced_paid_tier_count: null,
       unpriced_paid_tiers_zh: null,
+      fixed_tier_fields: null,
+      fixed_tier_field_count: null,
+      fixed_tier_fields_zh: null,
+      editable_tier_fields: null,
+      editable_tier_field_count: null,
+      editable_tier_fields_zh: null,
       summary_zh: "档位数值配置无效，已整面拒绝，不显示任何数值",
       price: null,
       purchasable: false,
@@ -336,6 +342,12 @@ export function planTierConfigFace(config: TierConfig = defaultTierConfig()) {
     .filter((t) => t.price_cents !== null).map((t) => t.tier);
   const unpriced_paid_tiers = tiers.slice(1)
     .filter((t) => t.price_cents === null).map((t) => t.tier);
+  // Top-level fixed/editable all-tier lists, same per-tier
+  // marks: fixed/editable existed only per-tier, so the
+  // footer hardcoded the free-tier fixed claim and
+  // fixed+editable=20 could not reconcile at the top level.
+  const topFixed = topList((t) => t.fixed_fields);
+  const topEditable = topList((t) => t.editable_field_names);
   const topConfigured = topList((t) => t.configured_fields);
   const topUnconfigured = topList((t) => t.unconfigured_fields);
   const topEver = topList((t) => t.ever_changed_fields);
@@ -463,6 +475,12 @@ export function planTierConfigFace(config: TierConfig = defaultTierConfig()) {
     unpriced_paid_tiers_zh: tiers
       .filter((t) => unpriced_paid_tiers.includes(t.tier))
       .map((t) => t.label_zh).join("、"),
+    fixed_tier_fields: topFixed.fields,
+    fixed_tier_field_count: topFixed.fields.length,
+    fixed_tier_fields_zh: topFixed.zh,
+    editable_tier_fields: topEditable.fields,
+    editable_tier_field_count: topEditable.fields.length,
+    editable_tier_fields_zh: topEditable.zh,
     // Summary names all four counts from the same top lists
     // (admin summary parity): a static sentence left
     // 已改+仍默认=20 unreconcilable from summary_zh alone,

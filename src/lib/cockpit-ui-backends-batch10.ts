@@ -55,6 +55,7 @@ import { planCockpitLuxuryFrame } from "./cockpit-luxury-frame-core";
 import { planCockpitHologramBrain } from "./cockpit-hologram-brain-core";
 import { planCockpitLeftColumnStatus } from "./cockpit-left-column-status-core";
 import { planRightMarketFace } from "./cockpit-right-market-core";
+import { planCockpitControlRoomLayout } from "./cockpit-control-room-layout-core";
 import { planCockpitOpeningCeremony } from "./cockpit-opening-ceremony-core";
 import { planCockpitCursorStardust } from "./cockpit-cursor-stardust-core";
 import { planCockpitEmptyNebula } from "./cockpit-empty-nebula-core";
@@ -1915,6 +1916,19 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
           },
           shopRows: await rowsOf("virtual_shop_opened"),
           adRows: await rowsOf("virtual_ad_placed"),
+        });
+      },
+
+      // Control-room layout (三栏版式整合): left status /
+      // center brain starmap / right market, background and
+      // frame hologram, no solid border. price=null.
+      cockpit_control_room_layout: async (...args: unknown[]) => {
+        ctxOf(args);
+        return planCockpitControlRoomLayout({
+          viewportWidth: (typeof args[0] === "number" ? args[0] : undefined) as never,
+          density: (str(args[1], 16) || "luxury") as never,
+          motion: args[2] as never,
+          reducedMotion: args[3] as never,
         });
       },
 

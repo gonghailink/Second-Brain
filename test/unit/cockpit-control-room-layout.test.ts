@@ -1,0 +1,50 @@
+import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+// @ts-ignore plain JS client
+import client from "../../public/js/cockpit-control-room-layout.js";
+import { planCockpitControlRoomLayout } from "../../src/lib/cockpit-control-room-layout-core";
+
+describe("cockpit control room three-column layout", () => {
+  it("wide three columns, center brain widest, bg+frame hologram no solid border", () => {
+    const r: any = planCockpitControlRoomLayout({ viewportWidth: 1440, density: "luxury", motion: true });
+    expect(r.ok).toBe(true); expect(r.price).toBeNull(); expect(r.purchasable).toBe(false);
+    expect(r.mode).toBe("three_column");
+    expect(r.columns.map((c: any) => c.section_id)).toEqual([
+      "cockpit-left-column", "cockpit-hologram-brain", "cockpit-right-market"]);
+    expect(r.ratio_sum).toBeCloseTo(1);
+    const center = r.columns.find((c: any) => c.id === "center_brain");
+    expect(center.ratio).toBeGreaterThan(0.5);
+    expect(r.background.hologram).toBe(true); expect(r.background.solid_fill).toBe(false);
+    expect(r.background.layers).toContain("starfield");
+    expect(r.frame.hologram).toBe(true); expect(r.frame.solid_border).toBe(false);
+    expect(r.frame.pointer_events).toBe("none");
+    expect(r.center_stars_are_knowledge_graph).toBe(true);
+    expect(r.motion_enabled).toBe(true);
+    const calm: any = planCockpitControlRoomLayout({ motion: true, reducedMotion: true });
+    expect(calm.motion_enabled).toBe(false);
+  });
+  it("responsive modes and named refusals", () => {
+    expect((planCockpitControlRoomLayout({ viewportWidth: 1024 }) as any).mode).toBe("center_stack");
+    const narrow: any = planCockpitControlRoomLayout({ viewportWidth: 390 });
+    expect(narrow.mode).toBe("single_stack");
+    expect(narrow.columns.find((c: any) => c.id === "center_brain").order).toBe(0);
+    expect(planCockpitControlRoomLayout({ viewportWidth: 100 }).ok).toBe(false);
+    expect(planCockpitControlRoomLayout({ viewportWidth: "wide" as never }).ok).toBe(false);
+    expect(planCockpitControlRoomLayout({ density: "ultra" as never }).ok).toBe(false);
+    expect(planCockpitControlRoomLayout({ motion: "yes" as never }).ok).toBe(false);
+  });
+  it("client validator rejects tampering; index wraps three sections + script", () => {
+    const r: any = planCockpitControlRoomLayout({ viewportWidth: 1440 });
+    expect(client.validControlRoomLayout(r)).toBe(true);
+    expect(client.validControlRoomLayout({ ...r, price: 9 })).toBe(false);
+    expect(client.validControlRoomLayout({ ...r, ratio_sum: 0.9 })).toBe(false);
+    expect(client.validControlRoomLayout({ ...r, frame: { ...r.frame, solid_border: true } })).toBe(false);
+    expect(client.validControlRoomLayout(null)).toBe(false);
+    const html = readFileSync("public/index.html", "utf8");
+    expect(html).toContain('id="cockpit-control-room"');
+    expect(html).toContain("js/cockpit-control-room-layout.js");
+    const wrapAt = html.indexOf('id="cockpit-control-room"');
+    for (const id of ["cockpit-left-column", "cockpit-hologram-brain", "cockpit-right-market"])
+      expect(html.indexOf(`id="${id}"`)).toBeGreaterThan(wrapAt);
+  });
+});

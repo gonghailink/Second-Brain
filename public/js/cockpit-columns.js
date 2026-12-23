@@ -8,7 +8,7 @@
   'use strict';
 
   var COLUMNS = [
-    { id: 'admin-superset', label: '管理员', icon: 'ti-shield-check' },
+    { id: 'admin-superset', label: '管理员', icon: 'ti-shield-check', target: 'cockpit-admin-wrap' },
     { id: 'audit', label: '审计', icon: 'ti-list-search', target: 'cockpit-audit-wrap' },
     { id: 'auth', label: '账号', icon: 'ti-user-circle' },
     { id: 'backup', label: '备份', icon: 'ti-database-export' },

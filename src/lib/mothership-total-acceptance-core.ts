@@ -244,6 +244,46 @@ function ownerActualShareTotal(
   return bookOk(same) && bookOk(renewal);
 }
 
+// All-bucket actual-share pin at the total layer: owner pin above
+// exposed only the owner's actual share; the other four buckets'
+// actual shares of platform net stayed invisible at total, so a
+// running/development swap keeping owner at 10% passed unnamed.
+// Both books (same-ledger 12m + renewal 24m): five actual shares
+// each = bucket/platform_net, pinned 40/30/20/10/0 candidate,
+// sum = 1, cashout 0, both books agree, candidate-not-final.
+function allBucketActualSharesTotal(
+  same: ReturnType<typeof planRevenueSameLedger>,
+  renewal: ReturnType<typeof planRevenueRenewalLedger>,
+): boolean {
+  const want: Record<string, number> = {
+    running_costs: 0.4, development_token: 0.3, survival_reserve: 0.2,
+    owner_living_small_share: 0.1, cashout: 0,
+  };
+  const bookOk = (book: typeof same | typeof renewal) => {
+    const a = book.derived_allocation as any;
+    const s = a.actual_shares_of_platform_net;
+    if (!s || typeof s !== "object") return false;
+    const units: Record<string, number> = {
+      running_costs: a.running_cost_units, development_token: a.development_units,
+      survival_reserve: a.survival_reserve_units,
+      owner_living_small_share: a.owner_living_units, cashout: a.cashout_units,
+    };
+    return (
+      a.platform_net_units > 0 &&
+      Object.keys(want).every((k) =>
+        typeof s[k] === "number" && Number.isFinite(s[k]) &&
+        Math.abs(s[k] - want[k]) <= 2e-4 &&
+        Math.abs(s[k] - units[k] / a.platform_net_units) <= 2e-4) &&
+      Math.abs(Object.keys(want).reduce((t, k) => t + s[k], 0) - 1) <= 2e-4 &&
+      a.shares_are_candidate_not_final === true
+    );
+  };
+  const ss = (same.derived_allocation as any).actual_shares_of_platform_net;
+  const rs = (renewal.derived_allocation as any).actual_shares_of_platform_net;
+  return bookOk(same) && bookOk(renewal) &&
+    !!ss && !!rs && Object.keys(want).every((k) => Math.abs(ss[k] - rs[k]) <= 2e-4);
+}
+
 export function evaluateMothershipTotalAcceptance(
   backends: UiBackends,
   input: Record<string, unknown> = {},
@@ -313,6 +353,10 @@ export function evaluateMothershipTotalAcceptance(
       pass: ownerActualShareTotal(same, renewal),
     },
     {
+      name: "same_ledger_all_bucket_actual_shares_total",
+      pass: allBucketActualSharesTotal(same, renewal),
+    },
+    {
       name: "pending_reserved_only",
       pass:
         JSON.stringify(closeout.pending) === JSON.stringify(PENDING) &&
@@ -353,6 +397,8 @@ export function evaluateMothershipTotalAcceptance(
     blockers: [...closeout.blockers],
     checks,
     owner_share_of_platform_net: (same.derived_allocation as any).owner_share_of_platform_net,
+    same_ledger_actual_shares: (same.derived_allocation as any).actual_shares_of_platform_net,
+    renewal_ledger_actual_shares: (renewal.derived_allocation as any).actual_shares_of_platform_net,
     owner_share_max: (same.derived_allocation as any).owner_share_max,
     shares_are_candidate_not_final: true,
     can_deploy: false,

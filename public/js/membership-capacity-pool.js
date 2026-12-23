@@ -123,12 +123,17 @@
     // Legend: seg colors alone do not say which tier is which;
     // % alone hides bytes/repos/dominant/headroom, and over-pool
     // legend % sums past 100 while segs are scaled to fit.
+    // dominant_tier breaks ties by fixed order; legend must say
+    // 并列最大 on a tie, not crown one tier. Overage item carries
+    // its pool % and the exact bar scale, not just "按比例缩放".
+    var maxUsed=Math.max(r.used_bytes_by_tier.free,r.used_bytes_by_tier.expanded,r.used_bytes_by_tier.admin);
+    var tieCount=["free","expanded","admin"].filter(function(k){return r.used_bytes_by_tier[k]===maxUsed;}).length;
     var legend='<div class="capacity-legend">'+["free","expanded","admin"].map(function(k){
       var dom=r.dominant_tier===k;
-      return '<span class="capacity-legend-item'+(dom?" capacity-legend-dominant":"")+'"><span class="capacity-legend-swatch capacity-bar-seg-'+k+'" aria-hidden="true"></span>'+tierZh[k]+"占池 "+(r.pool_share_by_tier[k]*100).toFixed(1)+"% · "+mb(r.used_bytes_by_tier[k])+" · "+t[k]+"仓"+(dom?" · 最大":"")+"</span>";
+      return '<span class="capacity-legend-item'+(dom?" capacity-legend-dominant":"")+'"><span class="capacity-legend-swatch capacity-bar-seg-'+k+'" aria-hidden="true"></span>'+tierZh[k]+"占池 "+(r.pool_share_by_tier[k]*100).toFixed(1)+"% · "+mb(r.used_bytes_by_tier[k])+" · "+t[k]+"仓"+(dom?(tieCount>1?" · 并列最大":" · 最大"):"")+"</span>";
     }).join("")+
       '<span class="capacity-legend-item"><span class="capacity-legend-swatch capacity-legend-swatch-headroom" aria-hidden="true"></span>剩余 '+(r.headroom_bytes/r.pool_free_bytes*100).toFixed(1)+"% · "+mb(r.headroom_bytes)+"</span>"+
-      (r.overage_bytes>0?'<span class="capacity-legend-item">超额 '+mb(r.overage_bytes)+" · 条按比例缩放</span>":"")+
+      (r.overage_bytes>0?'<span class="capacity-legend-item">超额 '+mb(r.overage_bytes)+" · 超额占池 "+(r.overage_bytes/r.pool_free_bytes*100).toFixed(1)+"% · 条按比例缩放至 "+(scale*100).toFixed(1)+"% 显示</span>":"")+
       "</div>";
     var bar='<div class="capacity-bar capacity-bar-'+r.state+'" role="progressbar" aria-label="容量池利用率" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pct.toFixed(1)+'" aria-valuetext="'+pct.toFixed(1)+"% · "+stateZh+'">'+segs+"</div>"+legend;
     var mini=function(label,used,cap,state){

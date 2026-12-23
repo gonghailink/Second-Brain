@@ -338,3 +338,27 @@ describe("capacity legend depth (price=null, not deployed)", () => {
     expect(emptyLegend).not.toContain("最大");
   });
 });
+
+describe("capacity legend tie/overage scale (price=null, not deployed)", () => {
+  it("tied dominant labelled 并列最大; overage legend carries pool % and bar scale", () => {
+    const tie: any = meterCapacityPool({
+      repos: [
+        { tier: "free", usedBytes: 4 * 1024 * 1024 },
+        { tier: "expanded", usedBytes: 4 * 1024 * 1024 },
+      ],
+      opsUsedToday: 0,
+    });
+    const tieHtml = client.renderCapacityPool(tie);
+    const tieLegend = tieHtml.slice(tieHtml.indexOf("capacity-legend"), tieHtml.indexOf("capacity-mini"));
+    expect(tieLegend).toContain("并列最大");
+    const over: any = meterCapacityPool({
+      repos: Array.from({ length: 5 }, () => ({ tier: "expanded", usedBytes: 32 * 1024 * 1024 })),
+      opsUsedToday: 0,
+    });
+    const overHtml = client.renderCapacityPool(over);
+    const overLegend = overHtml.slice(overHtml.indexOf("capacity-legend"), overHtml.indexOf("capacity-mini"));
+    // 160MiB used / 100MB pool: overage 67.8MB = 67.8% of pool, bar scaled to 59.6%
+    expect(overLegend).toContain("超额占池 67.8%");
+    expect(overLegend).toContain("条按比例缩放至 59.6% 显示");
+  });
+});

@@ -42,6 +42,7 @@ import { planAccountRecordFace } from "./membership-account-record-face-core";
 import { planDataCenterFace } from "./membership-data-center-face-core";
 import { planCreationCenterFace } from "./membership-creation-center-face-core";
 import { planMemberCenterFace } from "./membership-member-center-face-core";
+import { planUpgradeProration } from "./membership-upgrade-proration-core";
 import { appendAccountRecordEvent, recordRefundDowngrade } from "./membership-account-record-store";
 import { planPackageDetails } from "./package-details-core";
 import { planAnnualTerm } from "./annual-term-core";
@@ -952,6 +953,8 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
           if (cents == null) {
             return tierReject("price_null_not_purchasable", "ORDER_PRICE_PENDING", "价格待定，暂不可下单", null);
           }
+          let upgradeDue: { kind: string; current_tier: string;
+            remaining_days: number; due_cents: number } | null = null;
           if (session.role !== "admin") {
             const v = await membershipCanUseMany(env, session, [
               "iot_connect", "data_interface", "storage_expanded",
@@ -964,6 +967,28 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
             if (TIERS.indexOf(current) >= TIERS.indexOf(tier)) {
               return tierReject("already_owned", "ORDER_ALREADY_OWNED", "已开通，无需重复下单", cents);
             }
+            // 升级补差执法: mid-term upgrade pays only the
+            // remaining-days diff (immediate_prorated), expiry
+            // from the account ledger single source. Paid
+            // current with a broken ledger fails closed rather
+            // than overcharging full price.
+            const face: any = await planAccountRecordFace(env.DB, session);
+            if (current !== "free" && !face?.ok) {
+              return tierReject("account_ledger_unavailable", "ORDER_CONFIG_INVALID", "账号账本不可用，暂不可下单", cents);
+            }
+            const pro = planUpgradeProration({
+              current_tier: current, target_tier: tier,
+              current_monthly_cents: current === "free" ? 0
+                : config.tiers[current as "entry" | "medium" | "advanced"].monthly_cents ?? -1,
+              target_monthly_cents: cents,
+              expires_at: face?.ok ? face.summary.expires_at : null,
+              now: new Date().toISOString(),
+            });
+            if (!pro.ok) {
+              return tierReject(pro.reason, "ORDER_CONFIG_INVALID", "补差计算无效，暂不可下单", cents);
+            }
+            upgradeDue = { kind: pro.kind, current_tier: current,
+              remaining_days: pro.remaining_days, due_cents: pro.due_cents };
           }
           const existingTier = (await freshPendingBySku(session.userId)).get(sku);
           if (existingTier) {
@@ -1017,7 +1042,7 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
           }
           const eventId = await writeEvent(session.userId, session.userId, "", "membership_order_created", {
             order_id: orderId, sku, tier, configured_monthly_cents: cents,
-            sellable: 0, price: null,
+            upgrade_proration: upgradeDue, sellable: 0, price: null,
           });
           return {
             ok: true, duplicate: false,
@@ -1026,7 +1051,7 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
             sku, tier, configured_monthly_cents: cents, sellable: 0,
             purchasable: false, order_id: orderId, status: "pending",
             pending_expires_at: now + PENDING_ORDER_TTL_MS,
-            event_id: eventId, price: null,
+            upgrade_proration: upgradeDue, event_id: eventId, price: null,
           };
         }
         if (!sku || (!ADVANCED.has(sku) && !BASIC.has(sku) && !BUNDLES.has(sku))) {

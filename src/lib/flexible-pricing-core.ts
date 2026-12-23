@@ -51,7 +51,10 @@ export function defaultFlexiblePricing(): FlexiblePricingConfig {
 // Date.parse alone accepts "Dec 23 2026", timezone-less local times
 // (ambiguous ordering across zones) and rolls impossible dates
 // over (2026-02-31 -> Mar 3); all three corrupt audit chronology.
-const AUDIT_TIME_RE = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2})(?:\.(\d{1,3}))?)?(Z|([+-])(\d{2}):(\d{2}))$/;
+// Seconds are required, same canonical stamp as tier-config
+// core and the cockpit frontend: "T16:20+08:00" is a second
+// spelling of one instant and must not enter the audit chain.
+const AUDIT_TIME_RE = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,3}))?(Z|([+-])(\d{2}):(\d{2}))$/;
 const CLOCK_SKEW_MS = 5 * 60 * 1000;
 // A price audit cannot predate the system: entries before 2020 are
 // forged backdating, not chronology.
@@ -62,7 +65,7 @@ export function parseAuditTime(at: unknown): number {
   if (typeof at !== "string") return NaN;
   const m = AUDIT_TIME_RE.exec(at);
   if (!m) return NaN;
-  const [y, mo, d, h, mi, sec, frac] = [m[1], m[2], m[3], m[4], m[5], m[6] ?? "0", (m[7] ?? "0").padEnd(3, "0")].map(Number);
+  const [y, mo, d, h, mi, sec, frac] = [m[1], m[2], m[3], m[4], m[5], m[6], (m[7] ?? "0").padEnd(3, "0")].map(Number);
   if (h > 23 || mi > 59 || sec > 59) return NaN;
   const utcMs = Date.UTC(y, mo - 1, d, h, mi, sec, frac);
   const back = new Date(utcMs);
@@ -83,7 +86,16 @@ export function parseAuditTime(at: unknown): number {
 }
 function resolveNowMs(now?: string | number): number {
   if (now === undefined) return Date.now();
-  return typeof now === "number" ? now : parseAuditTime(now);
+  const ms = typeof now === "number"
+    ? (Number.isSafeInteger(now) ? now : NaN)
+    : parseAuditTime(now);
+  // An injected clock is a test/admin convenience, not a licence
+  // to legitimise future-dated audit entries: a clock ahead of
+  // the real clock (beyond skew) would wave a 2099 entry through
+  // write and stored replay alike. Same gate as tier-config,
+  // which parses its injected now against Date.now(). A past
+  // clock stays allowed (deterministic replay/quote).
+  return ms > Date.now() + CLOCK_SKEW_MS ? NaN : ms;
 }
 
 const TIERS = ["free", "entry", "medium", "advanced"];

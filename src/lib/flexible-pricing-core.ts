@@ -609,9 +609,14 @@ export function quoteFlexiblePrice(
       breakdown: {
         tier_monthly_cents: 0,
         packs_monthly_cents: 0,
+        pack_lines: [] as { pack: string; monthly_cents: number; summary_zh: string }[],
         distinct_packs: [],
         months_paid: monthsPaid,
+        term_months_granted: TERM_MONTHS[input.term],
         region_coefficient: config.region_coefficient[input.region_tier],
+        // Whole-quote zh single source (below): free names the
+        // granted months without inventing a pending discount.
+        summary_zh: `免费档0美分，${TERM_ZH[input.term]}${typeof monthsPaid === "number" ? `付${monthsPaid}` : ""}用${TERM_MONTHS[input.term]}个月，共0美分，未开售`,
       },
       pending_legs: [] as string[],
       pending_zh: "",
@@ -627,6 +632,13 @@ export function quoteFlexiblePrice(
   if (typeof tierCents !== "number" || !Number.isFinite(tierCents)) pendingLegs.push(`tier:${input.tier}`);
   if (typeof monthsPaid !== "number" || !Number.isFinite(monthsPaid)) pendingLegs.push(`term:${input.term}`);
   let packCents = 0;
+  // Per-pack lines from the same priced read that sums the
+  // total: breakdown named only the lump packs_monthly_cents,
+  // so a consumer rendering price lines had to re-read the
+  // config per pack and re-dedupe repeats itself, free to
+  // drift from the total actually quoted. Lines are distinct
+  // (repeats charge once) and sum to packs_monthly_cents.
+  const packLines: { pack: string; monthly_cents: number; summary_zh: string }[] = [];
   for (const p of distinctPacks) {
     const pc = ownKey(config.data_pack_monthly_cents, p)
       ? config.data_pack_monthly_cents[p] : undefined;
@@ -634,6 +646,10 @@ export function quoteFlexiblePrice(
       pendingLegs.push(`pack:${p}`);
     } else {
       packCents += pc;
+      packLines.push({
+        pack: p, monthly_cents: pc,
+        summary_zh: `数据包${p}月价${pc}美分`,
+      });
     }
   }
   if (pendingLegs.length > 0 || coeff === undefined) {
@@ -678,9 +694,16 @@ export function quoteFlexiblePrice(
     breakdown: {
       tier_monthly_cents: tierCents,
       packs_monthly_cents: packCents,
+      pack_lines: packLines,
       distinct_packs: distinctPacks,
       months_paid: monthsPaid,
+      // Granted term length + whole-quote zh from the same read:
+      // breakdown named months_paid only, so rendering 年付付10用12
+      // forced the consumer to hardcode the 1/3/6/12 term map and
+      // assemble the sentence itself, free to drift from the quote.
+      term_months_granted: TERM_MONTHS[input.term],
       region_coefficient: coeff,
+      summary_zh: `${TIER_ZH[input.tier]}月价${tierCents}美分${packCents > 0 ? `+数据包合计${packCents}美分` : ""}，${TERM_ZH[input.term]}付${monthsPaid}用${TERM_MONTHS[input.term]}个月，地区系数${coeff}，共${quoted}美分，未开售`,
     },
     pending_legs: [] as string[],
     pending_zh: "",

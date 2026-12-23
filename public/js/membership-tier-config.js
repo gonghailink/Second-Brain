@@ -135,7 +135,7 @@
       ["configured_field_types", "configured_field_type_count",
        "configured_field_types_zh", "unconfigured_field_types",
        "unconfigured_field_type_count", "unconfigured_field_types_zh",
-       "config_version", "audit_count", "config_source",
+       "config_version", "audit_count", "config_source", "config_source_zh",
        "configured_tier_count", "configured_tiers", "configured_tiers_zh",
        "unconfigured_tiers", "unconfigured_tier_count", "unconfigured_tiers_zh",
        "audit_latest_at", "audit_latest",
@@ -182,6 +182,11 @@
     if (!Array.isArray(r.editable_fields) || r.editable_fields.length !== FIELDS.length) bad();
     r.editable_fields.forEach(function (f, i) { if (!f || f.field !== FIELDS[i] || f.label_zh !== FIELD_LABELS[i] || f.unit_zh !== FIELD_UNITS[i]) bad(); });
     if (r.config_source !== (r.config_version > 0 ? "admin_set" : "default")) bad();
+    // Source zh pinned exact to the machine source: default
+    // numerics must not render as admin-set (or the reverse
+    // after a revert, when values read default again).
+    if (r.config_source_zh !== (r.config_source === "admin_set" ?
+      "管理员已设定的配置" : "默认配置（尚未修改）")) bad();
     if (!Number.isInteger(r.configured_tier_count) || r.configured_tier_count < 0 || r.configured_tier_count > 4) bad();
     if (!Array.isArray(r.tiers) || r.tiers.length !== 4) bad();
     if (r.tiers.filter(function (t) { return t && t.configured === true; }).length !== r.configured_tier_count) bad();
@@ -221,6 +226,13 @@
       var wantEditable = FIELDS.filter(function (f) { return wantFixed.indexOf(f) < 0; });
       if (JSON.stringify(t.fixed_fields) !== JSON.stringify(wantFixed)) bad();
       if (JSON.stringify(t.editable_field_names) !== JSON.stringify(wantEditable)) bad();
+      // Fixed/editable count + Chinese names are backend
+      // single-source like every other per-tier list: pin
+      // exact, never render a hardcoded fixed claim.
+      if (t.fixed_field_count !== wantFixed.length) bad();
+      if (t.fixed_fields_zh !== wantFixed.map(function (f) { return FIELD_LABELS[FIELDS.indexOf(f)]; }).join("、")) bad();
+      if (t.editable_field_count !== wantEditable.length) bad();
+      if (t.editable_fields_zh !== wantEditable.map(function (f) { return FIELD_LABELS[FIELDS.indexOf(f)]; }).join("、")) bad();
       if (t.configured_fields.some(function (f) { return wantFixed.indexOf(f) >= 0; })) bad();
       // Per-tier still-default complement must be exact, never
       // a second truth the admin could be misled by.
@@ -559,12 +571,13 @@
           (t.unconfigured_field_count > 0 ? " · 仍默认（" + esc(t.unconfigured_fields_zh) + "）" : " · 全部字段已改") :
           t.ever_changed_field_count > 0 ? "曾改（" + esc(t.ever_changed_fields_zh) + "）· 现为默认值" : "默认值") +
         (t.never_changed_field_count > 0 ? " · 从未改动（" + esc(t.never_changed_fields_zh) + "）" : " · 全部字段曾改") +
-        (t.fixed_fields.length ? " · 免费档无数据接口、月价固定为零不可改" : "") +
+        (t.fixed_field_count > 0 ? " · 固定不可改（" + esc(t.fixed_fields_zh) + "）" : "") +
         "</span><span>" + priceZh + "</span></div>";
     }).join("");
     return '<div class="tier-config"><h3>四档数值可设置</h3>' + rows +
       '<div class="row"><span>数值可设置 · 管理员后台修改 · 不用重新发布版本 · 配置版本' +
-      r.config_version + " · 改动留痕" + r.audit_count + "条 · " +
+      r.config_version + " · " + esc(r.config_source_zh) +
+      " · 改动留痕" + r.audit_count + "条 · " +
       (r.audit_latest_at ? "最后修改" + esc(formatAuditTime(r.audit_latest_at)) +
         " · " + esc(r.audit_latest.summary_zh) : "暂无修改") + " · " +
       "已改" + r.configured_field_count + "项 · 仍默认" + r.unconfigured_field_count +

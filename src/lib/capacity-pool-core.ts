@@ -1187,6 +1187,66 @@ export function meterCapacityPool(input: {
               Math.max(ops - poolFreeOpsPerDay, 0) / 1000 * opsRateS.value * 30)) /
           (overage / 1_000_000_000 * storageRateS.value +
             Math.max(ops - poolFreeOpsPerDay, 0) / 1000 * opsRateS.value * 30),
+    // Total coverage/shortfall never said whether revenue
+    // alone covers EACH leg: it may cover storage yet not
+    // ops (or vice versa), hiding which leg drives the
+    // shortfall. Per-leg alone对照 — same revenue vs each
+    // leg separately, never double-counted as allocation.
+    // Leg cost 0 = covered, honest 0; revenue unknown with
+    // leg cost = null/null (never fake covered).
+    overage_storage_leg_alone_income_covered:
+      overage / 1_000_000_000 * storageRateS.value === 0 ? true
+        : monthlyRevenueCents === null ? null
+        : monthlyRevenueCents >=
+            overage / 1_000_000_000 * storageRateS.value,
+    overage_storage_leg_alone_shortfall_cents_per_month:
+      overage / 1_000_000_000 * storageRateS.value === 0 ? 0
+        : monthlyRevenueCents === null ? null
+        : Math.max(overage / 1_000_000_000 * storageRateS.value -
+            monthlyRevenueCents, 0),
+    overage_ops_leg_alone_income_covered:
+      Math.max(ops - poolFreeOpsPerDay, 0) / 1000 * opsRateS.value * 30 === 0
+        ? true
+        : monthlyRevenueCents === null ? null
+        : monthlyRevenueCents >=
+            Math.max(ops - poolFreeOpsPerDay, 0) / 1000 * opsRateS.value * 30,
+    overage_ops_leg_alone_shortfall_cents_per_month:
+      Math.max(ops - poolFreeOpsPerDay, 0) / 1000 * opsRateS.value * 30 === 0
+        ? 0
+        : monthlyRevenueCents === null ? null
+        : Math.max(Math.max(ops - poolFreeOpsPerDay, 0) / 1000 *
+            opsRateS.value * 30 - monthlyRevenueCents, 0),
+    // Leg-alone covered+shortfall read identical whether
+    // revenue barely covers a leg or far exceeds it, unlike
+    // the total face (shortfall+surplus). Per-leg surplus:
+    // shortfall leg honest 0, leg cost 0 surplus is the whole
+    // revenue, revenue unknown honest null (never fake 0).
+    overage_storage_leg_alone_surplus_cents_per_month:
+      monthlyRevenueCents === null ? null
+        : Math.max(monthlyRevenueCents -
+            overage / 1_000_000_000 * storageRateS.value, 0),
+    overage_ops_leg_alone_surplus_cents_per_month:
+      monthlyRevenueCents === null ? null
+        : Math.max(monthlyRevenueCents -
+            Math.max(ops - poolFreeOpsPerDay, 0) / 1000 *
+              opsRateS.value * 30, 0),
+    // Total face has coverage ratio (revenue/cost); leg-alone
+    // amounts never said how many times revenue covers each
+    // leg, so per-leg resilience was invisible. Ratio =
+    // revenue / leg cost; leg cost 0 or revenue unknown
+    // honest null (never fake 0/div0).
+    overage_storage_leg_alone_coverage_ratio:
+      monthlyRevenueCents === null ||
+      overage / 1_000_000_000 * storageRateS.value === 0 ? null
+        : monthlyRevenueCents /
+          (overage / 1_000_000_000 * storageRateS.value),
+    overage_ops_leg_alone_coverage_ratio:
+      monthlyRevenueCents === null ||
+      Math.max(ops - poolFreeOpsPerDay, 0) / 1000 * opsRateS.value * 30 === 0
+        ? null
+        : monthlyRevenueCents /
+          (Math.max(ops - poolFreeOpsPerDay, 0) / 1000 *
+            opsRateS.value * 30),
     overage_income_coverage_summary_zh:
       overage / 1_000_000_000 * storageRateS.value +
         Math.max(ops - poolFreeOpsPerDay, 0) / 1000 * opsRateS.value * 30 === 0

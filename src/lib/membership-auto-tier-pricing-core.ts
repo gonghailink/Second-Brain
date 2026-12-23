@@ -262,7 +262,18 @@ export function planPricedAutoTier(input: {
     const hasDateContext = input.event === "renew" ? hasExpiry : hasNow;
     const r = planAutoTier(hasDateContext ? { ...dated, termMonths } : { ...dated, termMonths: undefined });
     if (!r.ok) return r;
-    return { ...r, term: input.term, term_months: termMonths, quoted_price_cents: quote.price_cents, due_price_cents: dueCents, price_lock_applied: priceLockApplied, config_version: quote.config_version };
+    // Lock saving + due zh single source: the plan named only
+    // price_lock_applied (a boolean), so what the lock actually
+    // saves — and the sentence saying so — had to be re-derived
+    // by every consumer subtracting due from quoted itself,
+    // free to drift from the due actually charged. Derive both
+    // from the same quoted/due read here; no lock (or a lock at
+    // or above current) is an honest 0 and never claims a saving.
+    const priceLockSavedCents = quote.price_cents - dueCents;
+    const dueSummaryZh = priceLockApplied
+      ? `续费现价${quote.price_cents}美分，老用户锁价应付${dueCents}美分，省${priceLockSavedCents}美分，未开售`
+      : `${input.event === "renew" ? "续费" : ""}现价${quote.price_cents}美分，应付${dueCents}美分，未开售`;
+    return { ...r, term: input.term, term_months: termMonths, quoted_price_cents: quote.price_cents, due_price_cents: dueCents, price_lock_applied: priceLockApplied, price_lock_saved_cents: priceLockSavedCents, due_summary_zh: dueSummaryZh, config_version: quote.config_version };
   }
 
   // refund / expire / downgrade move no money: no quote needed,

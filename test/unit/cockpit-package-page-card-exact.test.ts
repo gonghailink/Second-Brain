@@ -1,0 +1,63 @@
+import { describe, expect, it } from "vitest";
+// @ts-expect-error plain JS client
+import client from "../../public/js/membership-package-page.js";
+import { planPackagePage } from "../../src/lib/package-page-core";
+
+// Card/top exact shape: addons already pin exact keys, but
+// tier cards and the page envelope only check named fields —
+// ghost keys (sellable/free/discount on a card, cta.href,
+// checklist extras, band/annual extras, envelope sellable
+// overrides riding beside price=null) pass silently and could
+// read as purchasable. Pin exact keys frontend fail-closed;
+// numeric values stay admin-configurable, never pinned.
+const TOP_KEYS = ["ok","state","config_invalid_reason","config_invalid_reason_zh","summary_zh","current_tier","cards","annual","addons_heading_zh","addon_count","addons_summary_zh","addons","config_version","config_valid","price","purchasable","sellable"];
+const CARD_KEYS = ["tier","label_zh","audience_zh","audience_line_zh","capacity_label","storage_quota_bytes","iot_device_quota","group_quota","data_source_quota","data_mode","candidate_anchor_band_usd_monthly","anchor_is_final_price","checklist","recommended","is_current","cta","price","purchasable"];
+describe("cockpit package page card exact shape", () => {
+  it("envelope/cards carry exact keys, price=null sellable=0", () => {
+    const p: any = planPackagePage();
+    expect(Object.keys(p)).toEqual(TOP_KEYS);
+    for (const c of p.cards) {
+      expect(Object.keys(c)).toEqual(CARD_KEYS);
+      expect(Object.keys(c.cta)).toEqual(["label_zh","disabled"]);
+      for (const x of c.checklist)
+        expect(Object.keys(x)).toEqual(["key","label_zh","included"]);
+      if (c.candidate_anchor_band_usd_monthly)
+        expect(Object.keys(c.candidate_anchor_band_usd_monthly)).toEqual(["low","high"]);
+      expect(c.price).toBeNull();
+      expect(c.purchasable).toBe(false);
+    }
+    expect(Object.keys(p.annual)).toEqual(["months_paid","months_used"]);
+    expect(client.renderPackagePage(p)).toContain("套餐");
+    expect(p.price).toBeNull();
+    expect(p.sellable).toBe(0);
+  });
+  it("ghost envelope/card/cta/checklist/band/annual keys fail closed", () => {
+    for (const mutate of [
+      (p: any) => { p.free_trial = true; },
+      (p: any) => { p.cards[1].sellable = 1; },
+      (p: any) => { p.cards[2].free = true; },
+      (p: any) => { p.cards[3].discount = 0.5; },
+      (p: any) => { p.cards[1].cta.href = "/buy"; },
+      (p: any) => { p.cards[1].cta.enabled = true; },
+      (p: any) => { p.cards[0].checklist[0].extra = true; },
+      (p: any) => { p.cards[1].candidate_anchor_band_usd_monthly.currency = "USD"; },
+      (p: any) => { p.annual.discount = 0.8; },
+      (p: any) => { delete p.cards[0].recommended; },
+      (p: any) => { delete p.addon_count; },
+    ]) {
+      const p: any = JSON.parse(JSON.stringify(planPackagePage()));
+      mutate(p);
+      expect(() => client.renderPackagePage(p)).toThrow();
+    }
+  });
+  it("invalid config envelope/cards still exact, no numbers leak", () => {
+    const p: any = planPackagePage({ config: null });
+    expect(Object.keys(p)).toEqual(TOP_KEYS);
+    for (const c of p.cards) expect(Object.keys(c)).toEqual(CARD_KEYS);
+    expect(p.annual).toBeNull();
+    expect(client.renderPackagePage(p)).toContain("数值配置无效");
+    const q: any = JSON.parse(JSON.stringify(p));
+    q.cards[0].sellable = 1;
+    expect(() => client.renderPackagePage(q)).toThrow();
+  });
+});

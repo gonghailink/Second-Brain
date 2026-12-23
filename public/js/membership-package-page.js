@@ -52,8 +52,17 @@
   };
   function isQuota(v) { return Number.isSafeInteger(v) && v >= 0; }
   function bad() { throw new Error("bad_package_page_response"); }
+  // Exact keys, same rule as addons: ghost sellable/free/
+  // discount on the envelope or a card, cta/checklist/band/
+  // annual extras must fail closed, never ride beside
+  // price=null. Numeric values stay unpinned (改数值不发版).
+  var TOP_KEYS = "ok,state,config_invalid_reason,config_invalid_reason_zh,summary_zh,current_tier,cards,annual,addons_heading_zh,addon_count,addons_summary_zh,addons,config_version,config_valid,price,purchasable,sellable";
+  var CARD_KEYS = "tier,label_zh,audience_zh,audience_line_zh,capacity_label,storage_quota_bytes,iot_device_quota,group_quota,data_source_quota,data_mode,candidate_anchor_band_usd_monthly,anchor_is_final_price,checklist,recommended,is_current,cta,price,purchasable";
   function validatePackagePage(r) {
-    if (!r || r.ok !== true || r.price !== null || r.purchasable !== false || r.sellable !== 0) bad();
+    if (!r || Object.keys(r).join(",") !== TOP_KEYS ||
+        r.ok !== true || r.price !== null || r.purchasable !== false || r.sellable !== 0) bad();
+    if (r.annual !== null &&
+        (!r.annual || Object.keys(r.annual).join(",") !== "months_paid,months_used")) bad();
     if (!Array.isArray(r.cards) || r.cards.length !== 4) bad();
     if (r.config_valid === false ? r.annual !== null
         : (!r.annual || r.annual.months_paid !== 10 || r.annual.months_used !== 12)) bad();
@@ -76,7 +85,12 @@
     var prev = null;
     r.cards.forEach(function (c, i) {
       var e = EXPECTED[i];
-      if (!c || c.tier !== e.tier || c.price !== null || c.purchasable !== false) bad();
+      if (!c || Object.keys(c).join(",") !== CARD_KEYS ||
+          c.tier !== e.tier || c.price !== null || c.purchasable !== false) bad();
+      if (!c.cta || Object.keys(c.cta).join(",") !== "label_zh,disabled") bad();
+      if (c.candidate_anchor_band_usd_monthly !== null &&
+          (!c.candidate_anchor_band_usd_monthly ||
+           Object.keys(c.candidate_anchor_band_usd_monthly).join(",") !== "low,high")) bad();
       if (typeof c.is_current !== "boolean") bad();
       // Tier name + audience are 定版 structure (群体), pinned
       // exact: a swapped audience must fail closed, not render
@@ -116,7 +130,8 @@
       if (c.recommended !== (r.config_valid === true && e.tier === "medium")) bad();
       if (!Array.isArray(c.checklist) || c.checklist.length !== 6) bad();
       c.checklist.forEach(function (x, j) {
-        if (!x || x.key !== CHECKLIST[j][0] || x.label_zh !== CHECKLIST[j][1] || x.included !== e.checklist[j]) bad();
+        if (!x || Object.keys(x).join(",") !== "key,label_zh,included" ||
+            x.key !== CHECKLIST[j][0] || x.label_zh !== CHECKLIST[j][1] || x.included !== e.checklist[j]) bad();
       });
       if (c.is_current === true) {
         current++;

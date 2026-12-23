@@ -48,6 +48,7 @@ import { planProgressAlignmentAcceptance } from "./progress-alignment-acceptance
 import { planCockpitAcceptanceClose } from "./cockpit-acceptance-close-core";
 import { planProgressRecordAcceptance } from "./progress-record-acceptance-core";
 import { planMothershipClose } from "./mothership-close-core";
+import { planAllDevelopmentClose } from "./all-development-close-core";
 import { planCockpitMembershipFinalAcceptance } from "./cockpit-membership-final-acceptance-core";
 import { planDeployTotalAcceptance } from "./deploy-total-acceptance-core";
 import { planMothershipFinalAcceptance } from "./mothership-final-acceptance-core";
@@ -617,6 +618,13 @@ export function buildCockpitBackends(env: Env): UiBackends {
     backends["admin-superset"].mothership_close = async (...args: unknown[]) => {
       ctxOf(args);
       return planMothershipClose(backends);
+    };
+    // All-development close 全部开发收尾核查 (2026-12-23): dev
+    // faces pass + deploy honest not-ready; deploy only after
+    // all-dev-done + helmsman nod. Read-only, price=null.
+    backends["admin-superset"].all_development_close = async (...args: unknown[]) => {
+      ctxOf(args);
+      return planAllDevelopmentClose(backends);
     };
     // Cockpit+membership FINAL acceptance 驾驶舱会员收尾总验收
     // (2026-12-23): one verdict over cockpit final + package

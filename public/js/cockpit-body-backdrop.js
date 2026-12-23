@@ -25,6 +25,12 @@
     var hues = {};
     r.puffs.forEach(function (p) { if (p && Array.isArray(p.rgb)) hues[p.rgb.join(",")] = 1; });
     if (Object.keys(hues).length < 5) return false;
+    if (r.full_screen_nebula !== true || !(r.nebula_coverage >= 0.9)) return false;
+    if (!Array.isArray(r.nebula_wash) || r.nebula_wash_count !== r.nebula_wash.length || r.nebula_wash.length < 6) return false;
+    var washHues = {};
+    if (!r.nebula_wash.every(function (w) { if (w && Array.isArray(w.rgb)) washHues[w.rgb.join(",")] = 1;
+      return w && w.radius >= 0.35 && w.alpha >= 0.15 && w.alpha <= 0.35; })) return false;
+    if (Object.keys(washHues).length < 6) return false;
     if (typeof r.motion_enabled !== "boolean" || typeof r.background !== "string") return false;
     return true;
   }
@@ -32,6 +38,16 @@
     ctx.clearRect(0, 0, w, h);
     // Aurora ribbons: flowing emerald-cyan-violet-magenta bands.
     ctx.globalCompositeOperation = "screen";
+    (cfg.nebula_wash || []).forEach(function (wb) {
+      var breathe = cfg.motion_enabled ? 0.85 + 0.15 * Math.sin(t / 6000 + wb.phase) : 1;
+      var wr = wb.radius * Math.max(w, h);
+      var wg = ctx.createRadialGradient(wb.x * w, wb.y * h, 0, wb.x * w, wb.y * h, wr);
+      wg.addColorStop(0, "rgba(" + wb.rgb.join(",") + "," + (wb.alpha * breathe) + ")");
+      wg.addColorStop(0.55, "rgba(" + wb.rgb.join(",") + "," + (wb.alpha * 0.45 * breathe) + ")");
+      wg.addColorStop(1, "rgba(" + wb.rgb.join(",") + ",0)");
+      ctx.fillStyle = wg;
+      ctx.beginPath(); ctx.arc(wb.x * w, wb.y * h, wr, 0, 6.2832); ctx.fill();
+    });
     (cfg.aurora || []).forEach(function (a) {
       var flow = cfg.motion_enabled ? Math.sin(t / 7000 + a.phase) * 0.02 : 0;
       var grad = ctx.createLinearGradient(0, 0, w, 0);

@@ -82,3 +82,23 @@ describe("colorful stardust field 多彩星尘加密", () => {
     expect((client as any).validBackdrop(mono)).toBe(false);
   });
 });
+
+describe("full-screen nebula wash 背景绚丽入镜", () => {
+  it("every quadrant glows multi-hue, tamper rejected", () => {
+    const r: any = planCockpitBodyBackdrop({ density: "luxury" });
+    expect(r.full_screen_nebula).toBe(true);
+    expect(r.nebula_wash_count).toBe(12);
+    expect(r.nebula_coverage).toBe(1);
+    expect(new Set(r.nebula_wash.map((w: any) => w.rgb.join(","))).size).toBeGreaterThanOrEqual(6);
+    for (const w of r.nebula_wash) {
+      expect(w.radius).toBeGreaterThanOrEqual(0.35);
+      expect(w.alpha).toBeGreaterThanOrEqual(0.15);
+      expect(w.alpha).toBeLessThanOrEqual(0.35);
+    }
+    expect((client as any).validBackdrop(r)).toBe(true);
+    expect((client as any).validBackdrop({ ...r, nebula_wash: [], nebula_wash_count: 0 })).toBe(false);
+    const mono = { ...r, nebula_wash: r.nebula_wash.map((w: any) => ({ ...w, rgb: [34, 211, 238] })) };
+    expect((client as any).validBackdrop(mono)).toBe(false);
+    expect((client as any).validBackdrop({ ...r, nebula_coverage: 0.5 })).toBe(false);
+  });
+});

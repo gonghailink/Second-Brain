@@ -43,6 +43,28 @@ export function generateStardust(seed: string, count: number) {
     };
   });
 }
+// Full-screen nebula wash (背景绚丽入镜): large multi-hue
+// blobs on a grid so EVERY quadrant glows colorful — the
+// facade shot was large dark-cyan because puffs alone were
+// too faint. Deterministic, screen-composited by client.
+export function generateNebulaWash(seed: string, density: BackdropDensity) {
+  const rand = dustRng(seed + ":nebula-wash");
+  const cols = density === "luxury" ? 4 : 3, rows = density === "luxury" ? 3 : 2;
+  const wash = [];
+  for (let gy = 0; gy < rows; gy++) for (let gx = 0; gx < cols; gx++) {
+    const i = gy * cols + gx;
+    wash.push({
+      x: (gx + 0.5) / cols + (rand() - 0.5) * 0.12,
+      y: (gy + 0.5) / rows + (rand() - 0.5) * 0.12,
+      radius: 0.42 + rand() * 0.24,
+      alpha: 0.2 + rand() * 0.1,
+      rgb: [...STARDUST_HUES[i % STARDUST_HUES.length]],
+      phase: rand() * Math.PI * 2,
+    });
+  }
+  const quadrants = new Set(wash.map((w) => `${w.x < 0.5 ? 0 : 1},${w.y < 0.5 ? 0 : 1}`));
+  return { wash, coverage: quadrants.size / 4 };
+}
 export const BACKDROP_TARGET_ID = "cockpit-control-room";
 export const BACKDROP_COLUMN_IDS = [
   "cockpit-left-column", "cockpit-hologram-brain", "cockpit-right-market",
@@ -65,6 +87,7 @@ export function planCockpitBodyBackdrop(opts: {
   const stars = generateStars(seed, STAR_COUNT[density]);
   const stardust = generateStardust(seed, STARDUST_COUNT[density]);
   const deep = generateDeepSpace(seed, density);
+  const nebula = generateNebulaWash(seed, density);
   const motionEnabled = (opts.motion ?? true) && !(opts.reducedMotion ?? false);
   return {
     ok: true as const, density,
@@ -81,6 +104,8 @@ export function planCockpitBodyBackdrop(opts: {
     cores: deep.cores, core_count: deep.cores.length,
     dust: deep.dust, dust_count: deep.dust.length,
     aurora: deep.aurora, aurora_count: deep.aurora.length,
+    nebula_wash: nebula.wash, nebula_wash_count: nebula.wash.length,
+    nebula_coverage: nebula.coverage, full_screen_nebula: true as const,
     band: { angle: -0.42, width: 0.34, alpha: density === "luxury" ? 0.1 : 0.06 },
     vignette: 0.55,
     // 绚丽多彩: violet/magenta/cyan/emerald/gold glow wash.

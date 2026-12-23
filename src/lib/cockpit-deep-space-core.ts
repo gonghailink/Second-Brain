@@ -68,7 +68,7 @@ export function generateDeepSpace(seed: string, density: DeepSpaceDensity) {
         x: Math.min(0.99, Math.max(0.01, cx + Math.cos(ang) * dist)),
         y: Math.min(0.99, Math.max(0.01, cy + Math.sin(ang) * dist * 0.72)),
         radius: [0.34, 0.2, 0.1][octave] * (0.6 + rand() * 0.8),
-        alpha: [0.1, 0.17, 0.3][octave] * (0.6 + rand() * 0.7),
+        alpha: [0.16, 0.26, 0.42][octave] * (0.6 + rand() * 0.7),
         rgb, octave, drift: 0.2 + rand() * 0.8,
       });
     }
@@ -87,7 +87,7 @@ export function generateDeepSpace(seed: string, density: DeepSpaceDensity) {
     y: 0.16 + i * 0.24 + rand() * 0.08,
     amplitude: 0.05 + rand() * 0.05,
     width: 0.1 + rand() * 0.08,
-    alpha: density === "luxury" ? 0.16 : 0.11,
+    alpha: density === "luxury" ? 0.22 : 0.15,
     phase: rand() * Math.PI * 2,
     stops: AURORA_STOPS.map((rgb, k) => ({
       at: k / (AURORA_STOPS.length - 1), rgb,
@@ -99,11 +99,11 @@ export function generateDeepSpace(seed: string, density: DeepSpaceDensity) {
 // 绚丽多彩 multi-hue holographic glow wash (single source,
 // shared by deep-space face + body backdrop layer 1).
 export const COLORFUL_BACKGROUND =
-  "radial-gradient(70% 55% at 18% 12%, rgba(167,139,250,0.22) 0%, rgba(167,139,250,0) 60%)," +
-  "radial-gradient(65% 50% at 85% 18%, rgba(232,121,249,0.18) 0%, rgba(232,121,249,0) 60%)," +
-  "radial-gradient(80% 60% at 50% 42%, rgba(34,211,238,0.16) 0%, rgba(34,211,238,0) 62%)," +
-  "radial-gradient(60% 45% at 12% 88%, rgba(52,211,153,0.16) 0%, rgba(52,211,153,0) 60%)," +
-  "radial-gradient(55% 42% at 90% 90%, rgba(251,191,36,0.13) 0%, rgba(251,191,36,0) 60%)," +
+  "radial-gradient(70% 55% at 18% 12%, rgba(167,139,250,0.38) 0%, rgba(167,139,250,0) 60%)," +
+  "radial-gradient(65% 50% at 85% 18%, rgba(232,121,249,0.32) 0%, rgba(232,121,249,0) 60%)," +
+  "radial-gradient(80% 60% at 50% 42%, rgba(34,211,238,0.28) 0%, rgba(34,211,238,0) 62%)," +
+  "radial-gradient(60% 45% at 12% 88%, rgba(52,211,153,0.28) 0%, rgba(52,211,153,0) 60%)," +
+  "radial-gradient(55% 42% at 90% 90%, rgba(251,191,36,0.22) 0%, rgba(251,191,36,0) 60%)," +
   "radial-gradient(130% 100% at 50% 0%, #0d1230 0%, #060818 55%, #02030c 100%)";
 
 export function planCockpitDeepSpace(opts: {

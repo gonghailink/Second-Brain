@@ -427,7 +427,14 @@ export function evaluateMothershipTotalAcceptance(
     settled_count: closeout.settled_count,
     pending_count: PENDING.length,
     pending: [...PENDING],
+    // Pending/blockers zh single-source from all-development
+    // acceptance face: this total dropped them, frontend
+    // hardcoded 部署/定价/付费/通话 and never named deploy
+    // blockers — drift had no truth to pin.
+    pending_zh: [...allDev.pending_zh],
     blockers: [...closeout.blockers],
+    blocker_count: allDev.blocker_count,
+    blockers_zh: allDev.blockers_zh,
     checks,
     owner_share_of_platform_net: (same.derived_allocation as any).owner_share_of_platform_net,
     same_ledger_actual_shares: (same.derived_allocation as any).actual_shares_of_platform_net,

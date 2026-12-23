@@ -254,6 +254,10 @@ export function meterCapacityPool(input: {
       : tierOrder.filter((k) => k !== dominantTiers[0]).map((k) => ({
           tier: k, used_bytes: usedByTier[k],
           share_of_used: usedByTier[k] / used,
+          // Share within the rest itself; rest=0 (dominant tier
+          // holds everything) is null, never a fake 0/0 split.
+          share_of_rest: used - sortedUsed[0] > 0
+            ? usedByTier[k] / (used - sortedUsed[0]) : null,
         })),
     repo_headroom: Math.max(POOL_MAX_REPOS - repoCount, 0),
     logical_vs_pool_ratio:

@@ -9,6 +9,7 @@ import type { UiBackends } from "./cockpit-ui-api-core";
 import { planRepoProvision } from "./user-repo-provision-core";
 import { planDeletionLifecycle } from "./deletion-lifecycle-core";
 import { meterCapacityPool } from "./capacity-pool-core";
+import { planRegionPricing } from "./region-pricing-core";
 
 type Ctx = { session: CockpitSession };
 function ctxOf(args: unknown[]): Ctx {
@@ -688,6 +689,14 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
           return { ok: false, reason: "admin_only", price: null };
         }
         return meterCapacityPool({ repos: args[0], opsUsedToday: args[1] });
+      },
+
+      // Region pricing tiers (掌舵人 2026-12-23): developed-country
+      // income baseline, lower income levels step down relatively.
+      // Read-only mechanism, price=null, billing-country basis.
+      region_pricing: async (...args: unknown[]) => {
+        ctxOf(args);
+        return planRegionPricing({ country: args[0] });
       },
 
       // Registration auto-provision skeleton: free repo on signup,

@@ -92,6 +92,15 @@ const kindShapeOk = (
     (tier === undefined || tier === null) &&
     (expiresAt === undefined || expiresAt === null);
   const noExpiry = expiresAt === undefined || expiresAt === null;
+  // Order ref is the audit link to the money event, same
+  // shape as auto-tier: padded/control/oversized refs break
+  // the linkage join silently (and evade duplicate checks),
+  // and a stray ref on a non-money row reads as payment
+  // backing it never had. Only order/payment rows carry one.
+  const orderRefOk = typeof orderRef === "string" &&
+    orderRef.length <= 128 &&
+    /^[A-Za-z0-9][A-Za-z0-9._:-]*$/.test(orderRef);
+  const noOrderRef = orderRef === undefined || orderRef === null;
   const futureExpiry = isIso(at) && isIso(expiresAt) &&
     Date.parse(expiresAt) > Date.parse(at);
   // Moving up may set a fresh future term but never shrink
@@ -111,32 +120,31 @@ const kindShapeOk = (
             (isIso(expiresAt) &&
               Date.parse(expiresAt) <= Date.parse(prevExpiresAt))));
   if (kind === "order" || kind === "payment")
-    return typeof orderRef === "string" && orderRef.trim().length > 0 &&
-      noTierNoExpiry;
+    return orderRefOk && noTierNoExpiry;
   if (kind === "upgrade")
-    return isTier(tier) && rank(tier) > rank(prevTier) && upExpiryOk;
+    return isTier(tier) && rank(tier) > rank(prevTier) && upExpiryOk && noOrderRef;
   if (kind === "downgrade")
-    return isTier(tier) && rank(tier) < rank(prevTier) && downExpiryOk(tier);
+    return isTier(tier) && rank(tier) < rank(prevTier) && downExpiryOk(tier) && noOrderRef;
   if (kind === "tier_change")
-    return isTier(tier) && tier !== prevTier &&
+    return isTier(tier) && tier !== prevTier && noOrderRef &&
       (rank(tier) > rank(prevTier) ? upExpiryOk : downExpiryOk(tier));
   if (kind === "data_pack" || kind === "switch" ||
       kind === "capacity" || kind === "device")
     return typeof detailZh === "string" && detailZh.trim().length > 0 &&
-      noTierNoExpiry;
+      noTierNoExpiry && noOrderRef;
   if (kind === "renew")
     return isIso(at) && isIso(expiresAt) &&
       Date.parse(expiresAt) > Date.parse(at) &&
       (prevExpiresAt === null ||
         Date.parse(expiresAt) > Date.parse(prevExpiresAt)) &&
-      rank(prevTier) > 0 &&
+      rank(prevTier) > 0 && noOrderRef &&
       (tier === undefined || tier === null || tier === prevTier);
   if (kind === "register")
     return (tier === undefined || tier === null || tier === "free") &&
-      (expiresAt === undefined || expiresAt === null);
+      (expiresAt === undefined || expiresAt === null) && noOrderRef;
   if (kind === "expire")
     return (tier === undefined || tier === null || tier === "free") &&
-      rank(prevTier) > 0 && isIso(at) &&
+      rank(prevTier) > 0 && isIso(at) && noOrderRef &&
       (prevExpiresAt === null
         ? (noExpiry ||
             (isIso(expiresAt) && Date.parse(expiresAt) <= Date.parse(at)))

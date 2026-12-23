@@ -185,6 +185,13 @@ export function planPackagePage(input: PackagePageInput = {}) {
       ? "四档数值由管理员后台设置，改完即生效，不用重新发布版本"
       : "数值配置无效，套餐数值暂不显示，不露写死数值",
     current_tier,
+    // Current tier was machine-only at top level: the page
+    // named it nowhere in words except a badge on one card,
+    // so the summary could not be reconciled against the
+    // entitlement derivation. Name it from the current card
+    // single source; invalid config still names it (the
+    // derivation does not depend on tier config numerics).
+    current_tier_zh: `当前套餐：${cards.find((c) => c.is_current)!.label_zh}`,
     cards,
     annual: plan.config_valid ? planTierPricingTable().annual : null,
     // 四档时效 (月付/三个月付/半年付/年付) from the pricing

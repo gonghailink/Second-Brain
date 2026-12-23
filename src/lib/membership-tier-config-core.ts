@@ -190,7 +190,9 @@ function unpadded(v: unknown): boolean {
 // only (decomposed "cafe<U+0301>" displays identical to
 // composed "café" but is different bytes — two signatures,
 // one display) and well-formed (a lone surrogate mangles
-// when the audit row round-trips through storage).
+// when the audit row round-trips through storage). The
+// \p{Cf} gate covers whole format-char families the explicit
+// ranges missed, same as flexible-pricing attribution.
 function attribution(v: unknown): boolean {
   if (!unpadded(v) || (v as string).length > 500) return false;
   const s = v as string;
@@ -200,7 +202,7 @@ function attribution(v: unknown): boolean {
     if (cp >= 0xd800 && cp <= 0xdfff) return false;
     if ((cp & 0xfffe) === 0xfffe) return false; // plane-end noncharacters
   }
-  return !/[\u0000-\u001f\u007f-\u009f\u00a0\u00ad\u034f\u061c\u115f\u1160\u1680\u17b4\u17b5\u180b-\u180f\u2000-\u200f\u2028\u2029\u202a-\u202e\u202f\u205f\u2060-\u2064\u2066-\u2069\u2800\u3000\u3164\ufe00-\ufe0f\ufeff\uffa0\ufdd0-\ufdef\ufff0-\ufffb\ufffe\uffff\u{E0001}\u{E0020}-\u{E007F}\u{E0100}-\u{E01EF}]/u.test(s);
+  return !/[\u0000-\u001f\u007f-\u009f\u00a0\u00ad\u034f\u061c\u115f\u1160\u1680\u17b4\u17b5\u180b-\u180f\u2000-\u200f\u2028\u2029\u202a-\u202e\u202f\u205f\u2060-\u2064\u2066-\u2069\u2800\u3000\u3164\ufe00-\ufe0f\ufeff\uffa0\ufdd0-\ufdef\ufff0-\ufffb\ufffe\uffff\u{E0001}\u{E0020}-\u{E007F}\u{E0100}-\u{E01EF}]/u.test(s) && !/\p{Cf}/u.test(s);
 }
 
 export function validateTierConfig(

@@ -344,3 +344,38 @@ describe("tier config audit signature: no invisible/bidi spoofing chars", () => 
     }
   });
 });
+
+describe("tier config audit signature: canonical form, no blank/tag spoofing", () => {
+  it("non-NFC, blank-rendering, tag/variation-selector or lone-surrogate signature refused at write", () => {
+    const c = defaultTierConfig();
+    for (const extra of [
+      // Decomposed accent renders identical to composed "café"
+      // but is different bytes: two signatures, one display.
+      { actor: "cafe\u0301" },
+      { actor: "own\u3164er" }, // Hangul filler, renders blank
+      { actor: "own\u2800er" }, // braille blank
+      { actor: "own\u034fer" }, // combining grapheme joiner
+      { reason: "改\ufe0f数值" }, // variation selector
+      { actor: "own\ud800er" }, // lone surrogate, mangles in storage
+      { actor: "own\u{E0041}er" }, // invisible tag character
+    ]) {
+      expect(set(c, "medium:iot_device_quota", 8, extra).ok).toBe(false);
+    }
+    // Composed form and ordinary emoji signature still pass.
+    expect(set(c, "medium:iot_device_quota", 8, { actor: "caf\u00e9 掌舵人" }).ok).toBe(true);
+  });
+
+  it("stored audit with non-canonical signature fails validation", () => {
+    const r = set(defaultTierConfig(), "medium:iot_device_quota", 8);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    for (const mutate of [
+      (a: any) => { a.actor = "cafe\u0301"; },
+      (a: any) => { a.reason = "改\u3164数值"; },
+    ]) {
+      const bad = JSON.parse(JSON.stringify(r.config));
+      mutate(bad.audit[0]);
+      expect(validateTierConfig(bad).ok).toBe(false);
+    }
+  });
+});

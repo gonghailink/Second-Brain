@@ -34,6 +34,7 @@ import { planIncomeAllocationAcceptance } from "./income-allocation-acceptance-c
 import { planRevenueLedgerAcceptance } from "./revenue-ledger-acceptance-core";
 import { planRevenueFinalAcceptance } from "./revenue-final-acceptance-core";
 import { planPackageCopyAcceptance } from "./package-copy-acceptance-core";
+import { planPackageTotalAcceptance } from "./package-total-acceptance-core";
 import { planRevenueFuel } from "./revenue-fuel-core";
 import { planBillingPeriodLadder } from "./billing-period-ladder-core";
 import { planRenewalPriceLock } from "./renewal-price-lock-core";
@@ -998,6 +999,14 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
       package_copy_acceptance: async (...args: unknown[]) => {
         ctxOf(args);
         return planPackageCopyAcceptance();
+      },
+
+      // Package total acceptance (套餐总验收, 2026-12-23):
+      // one verdict over final/record/copy/revenue faces,
+      // drift fails loudly. Read-only, price=null.
+      package_total_acceptance: async (...args: unknown[]) => {
+        ctxOf(args);
+        return planPackageTotalAcceptance();
       },
 
       annual_term: async (...args: unknown[]) => {

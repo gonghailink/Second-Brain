@@ -625,6 +625,34 @@ export function queryAccountRecord(
         ? `已选数据源${dataPackDistinct}个 · 配额${effSourceQuota}个 · 超配额${dataSourceOverBy}个`
         : `已选数据源${dataPackDistinct}个 · 配额${effSourceQuota}个 · 剩余${effSourceQuota - dataPackDistinct}个`,
   };
+  // Device usage vs effective IoT quota, same face as data
+  // sources: effective_iot_device_quota alone never said how
+  // many devices the ledger actually connected. Distinct
+  // device rows are the connected devices (a repeat row is a
+  // duplicate, named as such); remaining/over read off the
+  // effective quota, so past grace (effective free 0) every
+  // connected device reads over. Values stay configurable.
+  const devices = events.filter((e) => e.kind === "device")
+    .map((e) => e.detail_zh);
+  const deviceDistinct = new Set(devices).size;
+  const effDeviceQuota = effectiveQuota.iot_device_quota;
+  const deviceOverBy = effDeviceQuota === null ? 0
+    : Math.max(0, deviceDistinct - effDeviceQuota);
+  const deviceUsage = {
+    devices,
+    device_event_count: devices.length,
+    device_distinct_count: deviceDistinct,
+    device_duplicate_count: devices.length - deviceDistinct,
+    device_quota_remaining: effDeviceQuota === null ? null
+      : Math.max(0, effDeviceQuota - deviceDistinct),
+    device_over_quota: deviceOverBy > 0,
+    device_over_by: deviceOverBy,
+    device_usage_zh: effDeviceQuota === null
+      ? `已连设备${deviceDistinct}台 · 配额不限`
+      : deviceOverBy > 0
+        ? `已连设备${deviceDistinct}台 · 配额${effDeviceQuota}台 · 超配额${deviceOverBy}台`
+        : `已连设备${deviceDistinct}台 · 配额${effDeviceQuota}台 · 剩余${effDeviceQuota - deviceDistinct}台`,
+  };
   // Payment/order linkage audit: counts alone never said
   // whether money rows link to an order. A payment naming an
   // order_ref with no order row moved money with no audit
@@ -822,6 +850,7 @@ export function queryAccountRecord(
       quota_source: quotaSource,
       data_packs: dataPacks,
       ...dataSourceUsage,
+      ...deviceUsage,
       expires_at: expiresAt,
       paid_term: paidTerm,
       order_count: events.filter((e) => e.kind === "order").length,

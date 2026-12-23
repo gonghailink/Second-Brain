@@ -188,12 +188,26 @@ export function evaluateAllDevelopmentAcceptance(
     const passed = deployOrder.stages.filter((x) => x.done).length;
     const current = stageRecord.stages.find((x) => x.key === stageRecord.current_stage);
     const done = count("done"), doing = count("in_progress"), pending = count("pending_reserved");
+    // Named buckets: counts alone hide WHICH stages; labels derive
+    // from the same rows (deploy labels aligned by index).
+    const labels = (st: string) => stageRecord.stages
+      .map((x, i) => (x.status === st ? deployOrder.stages[i].label_zh : null))
+      .filter(Boolean);
+    const deployLabels = (d: boolean) => deployOrder.stages.filter((x) => x.done === d).map((x) => x.label_zh);
+    const curIdx = current ? current.order - 1 : -1;
     return {
       total: stageRecord.stages.length, done, in_progress: doing, pending_reserved: pending,
       deploy_passed: passed, deploy_not_yet: deployOrder.stages.length - passed,
       current_order: current ? current.order : 0,
       next_order: current ? current.order + 1 : 0,
-      summary_zh: `五阶段：已完成${done} · 进行中${doing} · 待保留${pending} · 部署顺序已过${passed} · 未到${deployOrder.stages.length - passed} · 当前第${current ? current.order : 0}阶段`,
+      done_labels_zh: labels("done"),
+      in_progress_labels_zh: labels("in_progress"),
+      pending_labels_zh: labels("pending_reserved"),
+      deploy_passed_labels_zh: deployLabels(true),
+      deploy_not_yet_labels_zh: deployLabels(false),
+      current_label_zh: curIdx >= 0 ? deployOrder.stages[curIdx].label_zh : "",
+      next_label_zh: curIdx >= 0 && deployOrder.stages[curIdx + 1] ? deployOrder.stages[curIdx + 1].label_zh : "",
+      summary_zh: `五阶段：已完成${done}（${labels("done").join("、")}） · 进行中${doing}（${labels("in_progress").join("、")}） · 待保留${pending}（${labels("pending_reserved").join("、")}） · 部署顺序已过${passed} · 未到${deployOrder.stages.length - passed} · 当前第${current ? current.order : 0}阶段`,
     };
   })();
   const checks = [
@@ -461,8 +475,19 @@ export function evaluateAllDevelopmentAcceptance(
         JSON.stringify(stageStatusSummary) === JSON.stringify({
           total: 5, done: 1, in_progress: 2, pending_reserved: 2,
           deploy_passed: 2, deploy_not_yet: 3, current_order: 3, next_order: 4,
-          summary_zh: "五阶段：已完成1 · 进行中2 · 待保留2 · 部署顺序已过2 · 未到3 · 当前第3阶段",
+          done_labels_zh: ["骨架"],
+          in_progress_labels_zh: ["器官", "驾驶舱UI+公共会员收尾"],
+          pending_labels_zh: ["部署", "开收入"],
+          deploy_passed_labels_zh: ["骨架", "器官"],
+          deploy_not_yet_labels_zh: ["驾驶舱UI+公共会员收尾", "部署", "开收入"],
+          current_label_zh: "驾驶舱UI+公共会员收尾", next_label_zh: "部署",
+          summary_zh: "五阶段：已完成1（骨架） · 进行中2（器官、驾驶舱UI+公共会员收尾） · 待保留2（部署、开收入） · 部署顺序已过2 · 未到3 · 当前第3阶段",
         }) &&
+        stageStatusSummary.done_labels_zh.length === stageStatusSummary.done &&
+        stageStatusSummary.in_progress_labels_zh.length === stageStatusSummary.in_progress &&
+        stageStatusSummary.pending_labels_zh.length === stageStatusSummary.pending_reserved &&
+        stageStatusSummary.deploy_passed_labels_zh.length === stageStatusSummary.deploy_passed &&
+        stageStatusSummary.deploy_not_yet_labels_zh.length === stageStatusSummary.deploy_not_yet &&
         stageStatusSummary.done + stageStatusSummary.in_progress + stageStatusSummary.pending_reserved === stageStatusSummary.total &&
         stageStatusSummary.deploy_passed + stageStatusSummary.deploy_not_yet === stageStatusSummary.total &&
         stageRecord.deployed === false && stageRecord.price === null,

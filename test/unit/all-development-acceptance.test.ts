@@ -139,10 +139,12 @@ describe("all development acceptance 全部开发验收 (price=null)", () => {
     expect(() => client.validateAllDevelopmentAcceptance({ ...r, stage_table: r.stage_table.map((x:any)=>x.key==="organs"?{...x,deploy_state_zh:"部署顺序未到"}:x) })).toThrow();
     expect(() => client.validateAllDevelopmentAcceptance({ ...r, checks: r.checks.filter((c: any) => c.name !== "stage_status_exposed_exact").concat([{ name: "filler24", pass: true }]) })).toThrow();
     // stage status summary: counts derived from rows, not hand-claimed
-    expect(r.stage_status_summary).toEqual({total:5,done:1,in_progress:2,pending_reserved:2,deploy_passed:2,deploy_not_yet:3,current_order:3,next_order:4,summary_zh:"五阶段：已完成1 · 进行中2 · 待保留2 · 部署顺序已过2 · 未到3 · 当前第3阶段"});
+    expect(r.stage_status_summary).toEqual({"total":5,"done":1,"in_progress":2,"pending_reserved":2,"deploy_passed":2,"deploy_not_yet":3,"current_order":3,"next_order":4,"done_labels_zh":["骨架"],"in_progress_labels_zh":["器官","驾驶舱UI+公共会员收尾"],"pending_labels_zh":["部署","开收入"],"deploy_passed_labels_zh":["骨架","器官"],"deploy_not_yet_labels_zh":["驾驶舱UI+公共会员收尾","部署","开收入"],"current_label_zh":"驾驶舱UI+公共会员收尾","next_label_zh":"部署","summary_zh":"五阶段：已完成1（骨架） · 进行中2（器官、驾驶舱UI+公共会员收尾） · 待保留2（部署、开收入） · 部署顺序已过2 · 未到3 · 当前第3阶段"});
     expect(r.checks.map((c: any) => c.name)).toContain("stage_status_summary_exposed_exact");
     expect(rendered).toContain("阶段状态汇总外露精确");
-    expect(rendered).toContain("五阶段：已完成1 · 进行中2 · 待保留2");
+    expect(rendered).toContain("五阶段：已完成1（骨架） · 进行中2（器官、驾驶舱UI+公共会员收尾） · 待保留2（部署、开收入）");
+    expect(() => client.validateAllDevelopmentAcceptance({ ...r, stage_status_summary: {...r.stage_status_summary, pending_labels_zh: ["部署"]} })).toThrow();
+    expect(() => client.validateAllDevelopmentAcceptance({ ...r, stage_status_summary: {...r.stage_status_summary, current_label_zh: "部署"} })).toThrow();
     expect(rendered).not.toContain("stage_status_summary_exposed_exact");
     expect(() => client.validateAllDevelopmentAcceptance({ ...r, stage_status_summary: {...r.stage_status_summary, done: 5} })).toThrow();
     expect(() => client.validateAllDevelopmentAcceptance({ ...r, stage_status_summary: {...r.stage_status_summary, summary_zh: "五阶段全完成"} })).toThrow();

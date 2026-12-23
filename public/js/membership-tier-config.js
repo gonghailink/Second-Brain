@@ -1,0 +1,93 @@
+// Cockpit membership numeric config client (掌舵人 2026-12-23:
+// 所有档次的数值都不要写死,后期直接修改数值不需要重新发布
+// 版本). Renders whatever values the config face returns —
+// this client deliberately does NOT pin expected numbers, or
+// an admin change (e.g. medium devices 5 -> 8) would break
+// the page. It validates shape only: four tiers in order,
+// superset monotonicity, price=null, not purchasable, values
+// declared editable / not hardcoded / no release needed.
+// Anything else throws fail-closed.
+(function () {
+  "use strict";
+  var ORDER = ["free", "entry", "medium", "advanced"];
+  var LABELS = ["免费档", "入门档", "中级档", "高级档"];
+  var FIELDS = ["storage_quota_bytes", "iot_device_quota", "group_quota", "data_source_quota", "monthly_cents"];
+  function bad() { throw new Error("bad_tier_config_response"); }
+  function numOrNull(v) { return v === null || (typeof v === "number" && isFinite(v) && v >= 0); }
+  function validateTierConfig(r) {
+    if (!r || r.ok !== true || r.config_valid !== true) bad();
+    if (r.price !== null || r.purchasable !== false || r.sellable !== 0) bad();
+    if (r.values_hardcoded !== false || r.editable_by_admin !== true) bad();
+    if (r.change_requires_release !== false) bad();
+    if (!Number.isInteger(r.config_version) || r.config_version < 0) bad();
+    if (!Number.isInteger(r.audit_count) || r.audit_count !== r.config_version) bad();
+    if (!Array.isArray(r.editable_fields) || r.editable_fields.length !== FIELDS.length) bad();
+    r.editable_fields.forEach(function (f, i) { if (!f || f.field !== FIELDS[i]) bad(); });
+    if (!Array.isArray(r.tiers) || r.tiers.length !== 4) bad();
+    r.tiers.forEach(function (t, i) {
+      if (!t || t.tier !== ORDER[i] || t.label_zh !== LABELS[i]) bad();
+      if (t.price !== null || t.purchasable !== false) bad();
+      if (!(typeof t.storage_quota_bytes === "number" && t.storage_quota_bytes > 0)) bad();
+      if (!Number.isInteger(t.iot_device_quota) || t.iot_device_quota < 0) bad();
+      if (!Number.isInteger(t.group_quota) || t.group_quota < 0) bad();
+      if (!numOrNull(t.data_source_quota) || !numOrNull(t.price_cents)) bad();
+      if (i === 0 && t.price_cents !== 0) bad();
+      if (i > 0) {
+        var lo = r.tiers[i - 1];
+        // superset monotonicity: higher tier never below lower
+        if (t.storage_quota_bytes < lo.storage_quota_bytes) bad();
+        if (t.iot_device_quota < lo.iot_device_quota) bad();
+        if (t.group_quota < lo.group_quota) bad();
+        var loQ = lo.data_source_quota === null ? Infinity : lo.data_source_quota;
+        var hiQ = t.data_source_quota === null ? Infinity : t.data_source_quota;
+        if (hiQ < loQ) bad();
+        if (lo.price_cents !== null && t.price_cents !== null && t.price_cents < lo.price_cents) bad();
+      }
+    });
+    return r;
+  }
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+  function cap(bytes) {
+    if (bytes >= 1024 * 1024 * 1024) return (bytes / (1024 * 1024 * 1024)) + "G";
+    if (bytes >= 1024 * 1024) return (bytes / (1024 * 1024)) + "M";
+    return bytes + "字节";
+  }
+  function renderTierConfig(r) {
+    validateTierConfig(r);
+    var rows = r.tiers.map(function (t) {
+      var data = t.data_source_quota === null ? "数据源不限量选择性单买" : "数据源" + t.data_source_quota + "个";
+      return '<div class="row"><span>' + esc(t.label_zh) + " · " + esc(t.audience_zh) + " · " + cap(t.storage_quota_bytes) +
+        " · 万物互联" + t.iot_device_quota + "台 · " + t.group_quota + "个群 · " + data +
+        "</span><span>价格待定</span></div>";
+    }).join("");
+    return '<div class="tier-config"><h3>四档数值可设置</h3>' + rows +
+      '<div class="row"><span>数值可设置 · 管理员后台修改 · 不用重新发布版本 · 配置版本' +
+      r.config_version + " · 改动留痕" + r.audit_count + "条</span><span>价格待定</span></div></div>";
+  }
+  async function mount(el, msgEl, fetchFn) {
+    try {
+      var res = await (fetchFn || fetch)("/cockpit/api/call", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ column: "membership-switch", method: "tier_config", args: [] }),
+      });
+      var j = await res.json();
+      if (!j.ok) throw new Error(j.reason || res.status);
+      el.innerHTML = renderTierConfig(j.result);
+      if (msgEl) msgEl.textContent = "";
+    } catch (e) {
+      if (msgEl) msgEl.textContent = "四档数值配置暂不可用";
+    }
+  }
+  var api = { validateTierConfig: validateTierConfig, renderTierConfig: renderTierConfig, mount: mount };
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  if (typeof window !== "undefined") {
+    window.MembershipTierConfig = api;
+    document.addEventListener("DOMContentLoaded", function () {
+      var el = document.getElementById("cockpit-membership-tier-config");
+      if (el) mount(el, document.getElementById("cockpit-membership-tier-config-msg"));
+    });
+  }
+})();

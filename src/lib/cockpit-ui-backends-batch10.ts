@@ -17,6 +17,7 @@ import { planPriceAnchor } from "./price-anchor-core";
 import { planVirtualShopAds } from "./virtual-shop-ads-core";
 import { planMatrixGroupChat } from "./matrix-group-chat-core";
 import { planTierPricingTable } from "./tier-pricing-table-core";
+import { planTierConfigFace } from "./membership-tier-config-face-core";
 import { planTencentTierFusion, TENCENT_TIER_SWITCHES } from "./tencent-tier-fusion-core";
 import { planSellFunctionDataSecret } from "./sell-function-data-secret-core";
 import { planGroupQuota } from "./group-quota-core";
@@ -865,6 +866,18 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
       tier_pricing_table: async (...args: unknown[]) => {
         ctxOf(args);
         return planTierPricingTable();
+      },
+
+      // Four-tier numeric config face (掌舵人 2026-12-23
+      // 16:29-16:30): every tier value (capacity/devices/
+      // groups/data sources/price) is admin-settable config,
+      // never hardcoded — changing values needs no new
+      // release. Read-only face over the tier-config core
+      // defaults until admin config is persisted; tampered
+      // config fails closed inside the core. price=null.
+      tier_config: async (...args: unknown[]) => {
+        ctxOf(args);
+        return planTierConfigFace();
       },
 
       // Virtual-world shop/ads switches (掌舵人 2026-12-23):

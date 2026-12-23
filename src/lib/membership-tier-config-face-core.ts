@@ -1,0 +1,85 @@
+// Cockpit membership numeric config face (掌舵人 2026-12-23
+// 16:29-16:30: 所有档次的数值都不要写死,比如中档5台设备,
+// 我们是可以设置的;这样后期直接修改数值而不需要重新发布
+// 版本). The tier-config core already holds every numeric as
+// admin-settable config; this face is what the cockpit reads:
+// current values per tier straight from config (defaults until
+// admin changes them), editable field list, config version and
+// audit count. A tampered/invalid config fails closed with no
+// tiers exposed — never invented values. price=null and
+// purchasable=false until payment opening (reserved); showing
+// or changing values alone never opens sale (sellable=0).
+import {
+  defaultTierConfig,
+  validateTierConfig,
+  type TierConfig,
+} from "./membership-tier-config-core";
+import { planPackageFourTier } from "./package-four-tier-core";
+
+export const TIER_CONFIG_EDITABLE_FIELDS = [
+  { field: "storage_quota_bytes", label_zh: "储存容量", unit_zh: "字节" },
+  { field: "iot_device_quota", label_zh: "万物互联设备台数", unit_zh: "台" },
+  { field: "group_quota", label_zh: "群数量", unit_zh: "个" },
+  { field: "data_source_quota", label_zh: "数据源个数", unit_zh: "个" },
+  { field: "monthly_cents", label_zh: "月价", unit_zh: "分" },
+] as const;
+
+export function planTierConfigFace(config: TierConfig = defaultTierConfig()) {
+  const verdict = validateTierConfig(config);
+  if (!verdict.ok) {
+    return {
+      ok: false,
+      config_valid: false,
+      config_invalid_reason: verdict.reason,
+      tiers: [],
+      editable_fields: TIER_CONFIG_EDITABLE_FIELDS.map((f) => ({ ...f })),
+      values_hardcoded: false,
+      editable_by_admin: true,
+      change_requires_release: false,
+      config_version: null,
+      audit_count: null,
+      summary_zh: "档位数值配置无效，已整面拒绝，不显示任何数值",
+      price: null,
+      purchasable: false,
+      sellable: 0,
+    };
+  }
+  const labels = new Map(
+    planPackageFourTier().tiers.map((t) => [t.tier, t]),
+  );
+  const tiers = (["free", "entry", "medium", "advanced"] as const).map(
+    (tier) => {
+      const v = config.tiers[tier];
+      const base = labels.get(tier);
+      return {
+        tier,
+        label_zh: base?.label_zh ?? tier,
+        audience_zh: base?.audience_zh ?? "",
+        storage_quota_bytes: v.storage_quota_bytes,
+        iot_device_quota: v.iot_device_quota,
+        group_quota: v.group_quota,
+        data_source_quota: v.data_source_quota,
+        price_cents: v.monthly_cents,
+        price: null,
+        purchasable: false,
+      };
+    },
+  );
+  return {
+    ok: true,
+    config_valid: true,
+    config_invalid_reason: null,
+    tiers,
+    editable_fields: TIER_CONFIG_EDITABLE_FIELDS.map((f) => ({ ...f })),
+    values_hardcoded: false,
+    editable_by_admin: true,
+    change_requires_release: false,
+    config_version: config.version,
+    audit_count: config.audit.length,
+    summary_zh:
+      "四档数值可设置：容量、设备台数、群数量、数据源、价格全由管理员后台修改，改完即生效，不用重新发布版本，老用户权益不缩水",
+    price: null,
+    purchasable: false,
+    sellable: 0,
+  };
+}

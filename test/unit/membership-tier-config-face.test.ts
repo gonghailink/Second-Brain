@@ -1,0 +1,122 @@
+import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { planTierConfigFace } from "../../src/lib/membership-tier-config-face-core";
+import {
+  adminSetTierValue,
+  defaultTierConfig,
+} from "../../src/lib/membership-tier-config-core";
+import { buildCockpitBackendsBatch10 } from "../../src/lib/cockpit-ui-backends-batch10";
+import { UI_WHITELIST } from "../../src/lib/cockpit-ui-api-core";
+// @ts-expect-error plain JS client
+import client from "../../public/js/membership-tier-config.js";
+
+const member = { userId: "usr-m", role: "member" as const, exp: 1_900_000_000 };
+const fakeEnv = () =>
+  ({
+    DB: {
+      prepare: () => ({
+        bind() { return this; },
+        async all() { return { results: [] }; },
+        async first() { return null; },
+        async run() { return { success: true }; },
+      }),
+    },
+  }) as never;
+
+describe("cockpit membership tier numeric config face (price=null)", () => {
+  it("exposes four tiers from config defaults, editable, no release needed", () => {
+    const r = planTierConfigFace() as any;
+    expect(r.ok).toBe(true);
+    expect(r.price).toBeNull();
+    expect(r.purchasable).toBe(false);
+    expect(r.sellable).toBe(0);
+    expect(r.values_hardcoded).toBe(false);
+    expect(r.editable_by_admin).toBe(true);
+    expect(r.change_requires_release).toBe(false);
+    expect(r.config_version).toBe(0);
+    expect(r.audit_count).toBe(0);
+    expect(r.tiers.map((t: any) => t.tier)).toEqual(["free", "entry", "medium", "advanced"]);
+    expect(r.tiers.map((t: any) => t.label_zh)).toEqual(["免费档", "入门档", "中级档", "高级档"]);
+    expect(r.tiers.map((t: any) => t.iot_device_quota)).toEqual([0, 2, 5, 100]);
+    expect(r.tiers.map((t: any) => t.group_quota)).toEqual([0, 0, 1, 10]);
+    expect(r.tiers[1].storage_quota_bytes).toBe(300 * 1024 * 1024);
+    expect(r.tiers[1].data_source_quota).toBe(1);
+    expect(r.tiers[3].data_source_quota).toBeNull();
+    for (const t of r.tiers) {
+      expect(t.price).toBeNull();
+      expect(t.purchasable).toBe(false);
+    }
+    expect(r.editable_fields.map((f: any) => f.field)).toEqual([
+      "storage_quota_bytes", "iot_device_quota", "group_quota",
+      "data_source_quota", "monthly_cents",
+    ]);
+    expect(r.summary_zh).toContain("数值可设置");
+    expect(r.summary_zh).toContain("不用重新发布版本");
+  });
+
+  it("admin-changed values flow to the face (medium 5 devices is a default, not hardcoded)", () => {
+    const changed = adminSetTierValue(defaultTierConfig(), {
+      actor_is_admin: true,
+      actor: "admin",
+      field: "medium:iot_device_quota",
+      value: 8,
+      at: "2026-12-23T16:40:00+08:00",
+      reason: "数值可设置验证",
+    });
+    expect(changed.ok).toBe(true);
+    if (!changed.ok) return;
+    const r = planTierConfigFace(changed.config) as any;
+    expect(r.tiers[2].iot_device_quota).toBe(8);
+    expect(r.config_version).toBe(1);
+    expect(r.audit_count).toBe(1);
+    // frontend must render the changed value, not a hardcoded 5
+    const html = client.renderTierConfig(r);
+    expect(html).toContain("中级档");
+    expect(html).toContain("万物互联8台");
+    expect(html).toContain("数值可设置");
+    expect(html).toContain("不用重新发布版本");
+    expect(html).toContain("价格待定");
+  });
+
+  it("tampered config fails closed, never exposes invented values", () => {
+    const bad = defaultTierConfig() as any;
+    bad.tiers.medium.iot_device_quota = 999; // silent edit, no audit
+    const r = planTierConfigFace(bad) as any;
+    expect(r.ok).toBe(false);
+    expect(r.config_valid).toBe(false);
+    expect(r.tiers).toEqual([]);
+    expect(r.price).toBeNull();
+    expect(() => client.validateTierConfig(r)).toThrow("bad_tier_config_response");
+  });
+
+  it("backend face whitelisted and returns config face", async () => {
+    expect(UI_WHITELIST["membership-switch"]).toContain("tier_config");
+    const b = buildCockpitBackendsBatch10(fakeEnv())["membership-switch"]!;
+    const r = (await b.tier_config({ session: member })) as any;
+    expect(r.ok).toBe(true);
+    expect(r.price).toBeNull();
+    expect(r.tiers).toHaveLength(4);
+    expect(r.values_hardcoded).toBe(false);
+  });
+
+  it("frontend validates shape/monotonicity fail-closed without hardcoding values", () => {
+    const r = planTierConfigFace() as any;
+    const html = client.renderTierConfig(r);
+    for (const s of ["免费档", "入门档", "中级档", "高级档", "万物互联5台", "价格待定"])
+      expect(html).toContain(s);
+    for (const bad of [
+      { ...r, price: 25 },
+      { ...r, purchasable: true },
+      { ...r, values_hardcoded: true },
+      { ...r, change_requires_release: true },
+      { ...r, tiers: r.tiers.slice(0, 3) },
+      // monotonicity broken: medium devices above advanced
+      { ...r, tiers: r.tiers.map((t: any, i: number) => i === 2 ? { ...t, iot_device_quota: 999 } : t) },
+      { ...r, tiers: r.tiers.map((t: any, i: number) => i === 1 ? { ...t, price: 9 } : t) },
+      null,
+    ]) expect(() => client.validateTierConfig(bad)).toThrow("bad_tier_config_response");
+    const page = readFileSync("public/index.html", "utf8");
+    expect(page).toContain('id="cockpit-membership-tier-config"');
+    expect(page).toContain('<script src="js/membership-tier-config.js" defer></script>');
+  });
+});

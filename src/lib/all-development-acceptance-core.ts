@@ -21,6 +21,7 @@ import { evaluateRevenueRenewalLedger, planRevenueRenewalLedger } from "./revenu
 import { planRevenueFuel } from "./revenue-fuel-core";
 import { planDevelopmentProgressRecord } from "./development-progress-record-core";
 import { planDeployOrderCheck } from "./deploy-order-core";
+import { exactChecks, UPSTREAM_ORDERS_ALL_DEV } from "./upstream-check-order-core";
 
 const STATUS_ZH: Record<string, string> = { done: "已完成", in_progress: "进行中", pending_reserved: "待保留" };
 const PENDING = ["deployment", "final_price", "payment_opening", "call_opening"];
@@ -248,14 +249,14 @@ export function evaluateAllDevelopmentAcceptance(
     };
   })();
   const checks = [
-    { name: "all_development_close_pass", pass: close.close_pass && close.checks.every((c) => c.pass) },
+    { name: "all_development_close_pass", pass: close.close_pass && exactChecks(close.checks, "name", UPSTREAM_ORDERS_ALL_DEV.close) },
     {
       name: "mothership_final_pass",
-      pass: mothership.acceptance_pass && mothership.checks.every((c: any) => c.pass),
+      pass: mothership.acceptance_pass && exactChecks(mothership.checks, "name", UPSTREAM_ORDERS_ALL_DEV.mothership_final),
     },
     {
       name: "progress_alignment_pass",
-      pass: progress.acceptance_pass && progress.checks.every((c: any) => c.pass) && progress.stale === false,
+      pass: progress.acceptance_pass && exactChecks(progress.checks, "name", UPSTREAM_ORDERS_ALL_DEV.progress) && progress.stale === false,
     },
     {
       name: "revenue_total_honest",
@@ -272,14 +273,14 @@ export function evaluateAllDevelopmentAcceptance(
     {
       name: "membership_cockpit_ops_wired",
       pass:
-        opsCheck.aligned && opsCheck.checks.every((c) => c.pass) &&
+        opsCheck.aligned && exactChecks(opsCheck.checks, "name", UPSTREAM_ORDERS_ALL_DEV.ops) &&
         opsCheck.summary.membership_ops_wired === opsCheck.summary.membership_ops_total &&
         opsCheck.summary.cockpit_ui_wired === opsCheck.summary.cockpit_ui_total &&
         opsCheck.summary.columns === 20,
     },
     {
       name: "membership_close_pass",
-      pass: membershipClose.close_pass && membershipClose.aligned && membershipClose.checks.every((c) => c.pass),
+      pass: membershipClose.close_pass && membershipClose.aligned && exactChecks(membershipClose.checks, "name", UPSTREAM_ORDERS_ALL_DEV.membership_close),
     },
     {
       name: "revenue_true_close_accepted",
@@ -291,7 +292,7 @@ export function evaluateAllDevelopmentAcceptance(
       name: "cockpit_close_total_pass",
       pass:
         cockpitTotal.total_pass && cockpitTotal.aligned &&
-        cockpitTotal.checks.every((c: any) => c.pass) &&
+        exactChecks(cockpitTotal.checks, "name", UPSTREAM_ORDERS_ALL_DEV.cockpit_total) &&
         cockpitTotal.deploy_after_all_dev_done === true,
     },
     {
@@ -406,7 +407,7 @@ export function evaluateAllDevelopmentAcceptance(
       // behind a still-honest current_stage label.
       name: "stage_table_direct_exact",
       pass:
-        stageRecord.aligned && stageRecord.checks.every((c) => c.pass) &&
+        stageRecord.aligned && exactChecks(stageRecord.checks, "name", UPSTREAM_ORDERS_ALL_DEV.stage_record) &&
         stageRecord.current_stage === "cockpit_ui_membership" &&
         JSON.stringify(stageRecord.stages.map((x) => [x.key, x.order, x.status])) ===
           JSON.stringify([

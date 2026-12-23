@@ -49,6 +49,22 @@ export const UPSTREAM_ORDERS_MOTHERSHIP_TOTAL = {
   membership_close: UPSTREAM_ORDERS_GRAND.membership_close,
 } as const;
 
+// All-development upstream faces (2026-12-23): all-development
+// acceptance only required close / mothership-final / progress /
+// ops / membership-close / cockpit-total / stage-record checks
+// every-pass, so renamed/reordered/filler checks drifted behind
+// the verdict. Pin exact name order fail-closed; faces already
+// pinned above reuse those orders so pins cannot drift apart.
+export const UPSTREAM_ORDERS_ALL_DEV = {
+  close: ["mothership_close_pass", "cockpit_membership_final_aligned", "package_total_aligned", "package_close_aligned", "deploy_total_honest_not_ready", "pending_reserved_only", "deploy_after_all_dev_only", "no_face_claims_deployed_or_purchasable", "price_null_sellable_zero"],
+  mothership_final: UPSTREAM_ORDERS_LAYER2.mothership_final,
+  progress: ["alignment_aligned_fresh", "checklist_honest_blockers", "probe_contract_not_executed", "final_pending_reserved", "stage_transition_criteria_listed", "no_skip_to_deployment_or_income", "price_null_not_deployed"],
+  ops: UPSTREAM_ORDERS_MOTHERSHIP_TOTAL.membership_cockpit,
+  membership_close: UPSTREAM_ORDERS_GRAND.membership_close,
+  cockpit_total: UPSTREAM_ORDERS_GRAND.close_total,
+  stage_record: ["five_stages_ordered", "order_never_skips", "finish_record_aligned", "package_record_aligned", "every_stage_dated_evidenced", "price_null_not_deployed"],
+} as const;
+
 export function exactChecks(
   checks: unknown,
   field: "name" | "key",

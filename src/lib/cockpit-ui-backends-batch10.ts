@@ -30,6 +30,7 @@ import { planPackagePage } from "./package-page-core";
 import { planPackageDetails } from "./package-details-core";
 import { planAnnualTerm } from "./annual-term-core";
 import { planPackageRevenueAudit } from "./package-revenue-audit-core";
+import { planRevenueFuel } from "./revenue-fuel-core";
 import { planBillingPeriodLadder } from "./billing-period-ladder-core";
 import { planRenewalPriceLock } from "./renewal-price-lock-core";
 import { planPrepaidCashflow } from "./prepaid-cashflow-core";
@@ -968,6 +969,14 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
       annual_term: async (...args: unknown[]) => {
         ctxOf(args);
         return planAnnualTerm();
+      },
+
+      // Revenue fuel audit (营业只是开始我们是永久的, 生存第一):
+      // recognised revenue allocated survival-first, cash-out
+      // zero. Read-only, price=null.
+      revenue_fuel: async (...args: unknown[]) => {
+        ctxOf(args);
+        return planRevenueFuel();
       },
 
       // Billing period ladder (掌舵人 2026-12-23: 月付/三个月付/

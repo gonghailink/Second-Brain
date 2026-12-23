@@ -35,7 +35,7 @@
       income === r.income_cents && expense === r.expense_cents;
   }
   async function callFace(fetchFn) {
-    var res = await fetchFn("/api/ui", {
+    var res = await fetchFn("/cockpit/api/call", {
       method: "POST", headers: { "content-type": "application/json" },
       body: JSON.stringify({
         column: "membership-switch", method: "finance_center_face",

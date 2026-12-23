@@ -4,6 +4,7 @@
 // rejected. price=null prototype, not deployed.
 (function () {
   "use strict";
+  function holoVar(name){return getComputedStyle(document.documentElement).getPropertyValue(name).trim();}
   function validLeftColumn(r) {
     if (!r || r.ok !== true || r.price !== null || r.purchasable !== false) return false;
     if (!Array.isArray(r.metrics) || r.metrics.length !== 4) return false;
@@ -29,15 +30,15 @@
     return true;
   }
   function render(el, r) {
-    var html = '<div style="padding:14px;color:#cffafe;font-family:inherit">' +
-      '<div style="letter-spacing:.35em;font-size:12px;color:#67e8f9">左栏状态</div>';
+    var html = '<div style="padding:14px;color:var(--holo-cyan-mist);font-family:inherit">' +
+      '<div style="letter-spacing:.35em;font-size:12px;color:var(--holo-cyan-soft)">左栏状态</div>';
     r.metrics.forEach(function (m) {
       html += '<div style="display:flex;justify-content:space-between;margin-top:10px">' +
-        '<span style="color:#a5f3fc">' + m.label_zh + '</span>' +
-        '<strong style="color:#ecfeff;font-size:20px">' + m.value + '</strong></div>';
+        '<span style="color:var(--holo-cyan-pale)">' + m.label_zh + '</span>' +
+        '<strong style="color:var(--holo-ice);font-size:20px">' + m.value + '</strong></div>';
     });
     if (r.nebula_guide) {
-      html += '<p style="color:#a5b4fc;margin-top:14px">知识库还空着，星云等你点亮第一颗星。</p>';
+      html += '<p style="color:var(--holo-indigo-pale);margin-top:14px">知识库还空着，星云等你点亮第一颗星。</p>';
     }
     html += '<canvas width="260" height="200" style="width:100%;margin-top:12px" aria-label="知识图谱小图"></canvas></div>';
     el.innerHTML = html;
@@ -56,7 +57,7 @@
     });
     r.mini_graph.nodes.forEach(function (n) {
       ctx.fillStyle = "rgba(165,243,252," + n.brightness + ")";
-      ctx.shadowColor = "#22d3ee";
+      ctx.shadowColor = holoVar("--holo-cyan");
       ctx.shadowBlur = 12 * n.brightness;
       ctx.beginPath();
       ctx.arc(n.x * 260, n.y * 200, n.r, 0, Math.PI * 2);

@@ -35,7 +35,7 @@
         '">' + (m.earned ? "🏅" : "☆") + " " + m.name_zh + "</span>";
     }).join("");
     el.innerHTML =
-      '<div style="padding:18px;color:#e2e8f0">' +
+      '<div style="padding:18px;color:var(--holo-slate-pale)">' +
       '<div style="font-size:28px;color:' + cfg.rank.color + '">' + stars +
       ' <span style="font-size:16px">' + bars + "</span></div>" +
       '<div style="font-size:22px;letter-spacing:.2em">' + cfg.rank.name_zh +

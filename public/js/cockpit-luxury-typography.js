@@ -66,9 +66,9 @@
     var display = cfg.type_scale.filter(function (s) { return s.role === "display"; })[0];
     var eyebrow = cfg.type_scale.filter(function (s) { return s.role === "eyebrow"; })[0];
     el.innerHTML =
-      '<div style="padding:28px 24px;color:#e8ecf6">' +
+      '<div style="padding:28px 24px;color:var(--holo-mist-text)">' +
       '<div style="font-family:var(--lux-font-sans);font-size:' + eyebrow.size_px +
-      'px;letter-spacing:' + eyebrow.letter_spacing_em + 'em;color:#8fd8e8">NEXUS PRIME</div>' +
+      'px;letter-spacing:' + eyebrow.letter_spacing_em + 'em;color:var(--holo-sky-soft)">NEXUS PRIME</div>' +
       '<div style="font-family:var(--lux-font-serif);font-size:' + display.size_px +
       'px;font-weight:' + display.weight + ';letter-spacing:' +
       display.letter_spacing_em + 'em;line-height:' + display.line_height +
@@ -77,10 +77,10 @@
       cfg.icons.map(function (i) {
         return '<span title="' + i.label_zh + '" style="display:inline-flex;' +
           'flex-direction:column;align-items:center;gap:6px;width:52px;' +
-          'color:#cfe4ff"><span style="width:var(--lux-icon-size);' +
+          'color:var(--holo-peri)"><span style="width:var(--lux-icon-size);' +
           'height:var(--lux-icon-size);display:block">' +
           iconSvg(i, cfg.stroke_width) + "</span>" +
-          '<span style="font-size:11px;letter-spacing:.18em;color:#93a4c4">' +
+          '<span style="font-size:11px;letter-spacing:.18em;color:var(--holo-slate-soft)">' +
           i.label_zh + "</span></span>";
       }).join("") + "</div></div>";
     return { icons: cfg.icon_count };

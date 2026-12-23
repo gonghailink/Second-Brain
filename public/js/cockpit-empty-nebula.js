@@ -6,6 +6,7 @@
 // price=null prototype, not deployed.
 (function () {
   "use strict";
+  function holoVar(name){return getComputedStyle(document.documentElement).getPropertyValue(name).trim();}
   function validEmptyNebula(r) {
     if (!r || r.ok !== true || r.price !== null || r.purchasable !== false)
       return false;
@@ -29,7 +30,7 @@
   function draw(ctx, w, h, cfg, t) {
     ctx.clearRect(0, 0, w, h);
     var base = ctx.createLinearGradient(0, 0, 0, h);
-    base.addColorStop(0, "#0b1226"); base.addColorStop(1, "#02030a");
+    base.addColorStop(0, holoVar("--holo-navy")); base.addColorStop(1, holoVar("--holo-deep"));
     ctx.fillStyle = base; ctx.fillRect(0, 0, w, h);
     for (var i = 0; i < cfg.blobs.length; i++) {
       var b = cfg.blobs[i];
@@ -43,7 +44,7 @@
       var s = cfg.stars[j];
       var tw = cfg.motion_enabled ? 0.75 + 0.25 * Math.sin(t * 0.001 * s.twinkle + s.phase) : 1;
       ctx.globalAlpha = Math.min(1, s.alpha * tw);
-      ctx.fillStyle = "#e2e8f0";
+      ctx.fillStyle = holoVar("--holo-slate-pale");
       ctx.beginPath();
       ctx.arc(s.x * w, s.y * h, s.r, 0, Math.PI * 2);
       ctx.fill();
@@ -63,7 +64,7 @@
     overlay.className = "cockpit-empty-nebula-guide";
     overlay.style.cssText = "position:relative;z-index:1;display:flex;flex-direction:column;" +
       "align-items:center;justify-content:center;gap:12px;min-height:inherit;padding:24px;" +
-      "color:#e2e8f0;text-align:center";
+      "color:var(--holo-slate-pale);text-align:center";
     var guide = document.createElement("p");
     guide.textContent = cfg.guide_zh;
     var button = document.createElement("button");

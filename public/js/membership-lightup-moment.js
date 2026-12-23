@@ -26,7 +26,7 @@
     });
   }
   async function callFace(fetchFn) {
-    var res = await fetchFn("/api/ui", {
+    var res = await fetchFn("/cockpit/api/call", {
       method: "POST", headers: { "content-type": "application/json" },
       body: JSON.stringify({
         column: "membership-switch", method: "lightup_moment_face",

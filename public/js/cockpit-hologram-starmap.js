@@ -200,7 +200,7 @@
       if (!ctx) return;
       ctx.setTransform(s.dpr, 0, 0, s.dpr, 0, 0);
       // Deep-space cabin window + cyan hologram grid.
-      ctx.fillStyle = '#04121e';
+      ctx.fillStyle = holoVar("--holo-abyss");
       ctx.fillRect(0, 0, s.w, s.h);
       ctx.strokeStyle = 'rgba(64,224,255,0.14)';
       ctx.lineWidth = 1;
@@ -235,9 +235,9 @@
         var r = (n.id === 'brain' ? 13 : 9) * Math.sqrt(state.scale);
         ctx.fillStyle = 'rgba(64,224,255,' + (0.25 + 0.55 * glow).toFixed(3) + ')';
         ctx.beginPath(); ctx.arc(p.x, p.y, r + 7 * glow, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#aef4ff';
+        ctx.fillStyle = holoVar("--holo-star");
         ctx.beginPath(); ctx.arc(p.x, p.y, r * 0.45, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#dff8ff';
+        ctx.fillStyle = holoVar("--holo-star-bright");
         ctx.font = '12px sans-serif';
         ctx.textAlign = 'center';
         ctx.fillText(n.label, p.x, p.y + r + 14);

@@ -39,6 +39,29 @@
       }
 
       :root {
+        /* 全息深空调色板: 驾驶舱星图/边框/仪式共用, 双主题同色 */
+        --holo-deep: #02030a;
+        --holo-abyss: #04121e;
+        --holo-navy: #0b1226;
+        --holo-teal-dark: #082f3a;
+        --holo-cyan: #22d3ee;
+        --holo-cyan-soft: #67e8f9;
+        --holo-cyan-pale: #a5f3fc;
+        --holo-cyan-mist: #cffafe;
+        --holo-ice: #ecfeff;
+        --holo-star: #aef4ff;
+        --holo-star-bright: #dff8ff;
+        --holo-indigo-pale: #a5b4fc;
+        --holo-slate-pale: #e2e8f0;
+        --holo-mist-text: #e8ecf6;
+        --holo-sky-soft: #8fd8e8;
+        --holo-peri: #cfe4ff;
+        --holo-slate-soft: #93a4c4;
+        --holo-white: #ffffff;
+        --holo-void: #05070f;
+        --holo-slate: #94a3b8;
+        --holo-slate-dim: #64748b;
+        --holo-sky-pale: #e0f2fe;
         color-scheme: light;
         /* surfaces */
         --bg: #ffffff;

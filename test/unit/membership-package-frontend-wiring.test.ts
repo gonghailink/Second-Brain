@@ -15,6 +15,12 @@ const METHOD: Record<string, string> = {
   "repo-provision": "repo_provision",
   close: "membership_close",
   "cockpit-close-check": "membership_cockpit_close_check",
+  "business-assistant": "business_assistant_face",
+  "content-review": "content_review_face",
+  "finance-center": "finance_center_face",
+  "health-center": "health_center_face",
+  "lightup-moment": "lightup_moment_face",
+  "marketing-copy": "marketing_copy_face",
 };
 const CONTAINER: Record<string, string> = {
   "account-cancel": "cockpit-membership-cancel",
@@ -22,6 +28,7 @@ const CONTAINER: Record<string, string> = {
   "order-history": "cockpit-membership-orders",
   "repo-provision": "cockpit-membership-repo",
   "cockpit-close-check": "membership-cockpit-close-check",
+  "lightup-moment": "cockpit-membership-lightup",
 };
 // tier-config-admin-form 走管理员专路 /cockpit/admin/api/... (admin-only),
 // 不走 /cockpit/api/call 白名单; 单独钉其专路存在于后端核心。

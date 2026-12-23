@@ -82,11 +82,11 @@
     el.innerHTML = "";
     var title = document.createElement("h3");
     title.textContent = "全息控制 · 演进接口";
-    title.style.cssText = "color:#e2e8f0;margin:12px 16px 4px;font-weight:600";
+    title.style.cssText = "color:var(--holo-slate-pale);margin:12px 16px 4px;font-weight:600";
     el.appendChild(title);
     var note = document.createElement("p");
     note.textContent = cfg.contract_zh;
-    note.style.cssText = "color:#94a3b8;margin:0 16px 10px;font-size:13px";
+    note.style.cssText = "color:var(--holo-slate);margin:0 16px 10px;font-size:13px";
     el.appendChild(note);
     var row = document.createElement("div");
     row.style.cssText = "display:flex;flex-wrap:wrap;gap:8px;padding:0 16px 14px";
@@ -96,8 +96,8 @@
       chip.title = c.requires_zh + "；" + c.privacy_zh;
       chip.style.cssText = "padding:6px 12px;border-radius:999px;font-size:13px;" +
         (c.enabled
-          ? "color:#22d3ee;border:1px solid rgba(34,211,238,.6);background:rgba(34,211,238,.08)"
-          : "color:#64748b;border:1px dashed rgba(100,116,139,.5)");
+          ? "color:var(--holo-cyan);border:1px solid rgba(34,211,238,.6);background:rgba(34,211,238,.08)"
+          : "color:var(--holo-slate-dim);border:1px dashed rgba(100,116,139,.5)");
       row.appendChild(chip);
     });
     el.appendChild(row);

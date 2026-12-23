@@ -5,6 +5,7 @@
 // prefers-reduced-motion = instant badge. price=null.
 (function () {
   "use strict";
+  function holoVar(name){return getComputedStyle(document.documentElement).getPropertyValue(name).trim();}
   function validCeremony(r) {
     return !!r && r.ok === true && r.price === null && r.purchasable === false &&
       r.skip_allowed === true && typeof r.motion_enabled === "boolean" &&
@@ -36,7 +37,7 @@
       var x = s.x * w + (tx - s.x * w) * local;
       var y = s.y * h + (ty - s.y * h) * local;
       ctx.globalAlpha = 0.35 + 0.65 * local;
-      ctx.fillStyle = local > 0.98 ? cfg.badge.color : "#ffffff";
+      ctx.fillStyle = local > 0.98 ? cfg.badge.color : holoVar("--holo-white");
       ctx.beginPath(); ctx.arc(x, y, s.r, 0, Math.PI * 2); ctx.fill();
     }
     // Badge rings ignite after convergence.

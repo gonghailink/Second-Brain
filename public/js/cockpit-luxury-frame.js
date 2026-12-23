@@ -5,6 +5,7 @@
 // reduced-motion = static frame. price=null, not deployed.
 (function () {
   "use strict";
+  function holoVar(name){return getComputedStyle(document.documentElement).getPropertyValue(name).trim();}
   function inBox(p) { return p && p.x >= 0 && p.x <= 1 && p.y >= 0 && p.y <= 1; }
   function validFrame(r) {
     return !!r && r.ok === true && r.price === null && r.purchasable === false &&
@@ -41,19 +42,19 @@
         "stroke-width": t.width, opacity: t.alpha, "stroke-linejoin": "round" }));
       t.vias.forEach(function (v) {
         svg.appendChild(el("circle", { cx: v.x * 1000, cy: v.y * 1000, r: 3.2,
-          fill: "#082f3a", stroke: t.tint, "stroke-width": 1.4, opacity: t.alpha }));
+          fill: holoVar("--holo-teal-dark"), stroke: t.tint, "stroke-width": 1.4, opacity: t.alpha }));
       });
     });
     cfg.corners.forEach(function (c) {
       var x = c.x * 1000, y = c.y * 1000, arm = c.arm * 1000;
-      svg.appendChild(el("path", { fill: "none", stroke: "#a5f3fc", "stroke-width": 3.4,
+      svg.appendChild(el("path", { fill: "none", stroke: holoVar("--holo-cyan-pale"), "stroke-width": 3.4,
         "stroke-linecap": "round",
         d: "M" + (x + c.dx * arm) + " " + y + " L" + x + " " + y + " L" + x + " " + (y + c.dy * arm) }));
     });
     var pulses = [];
     if (cfg.motion_enabled) {
       for (var i = 0; i < 4; i++) {
-        var dot = el("circle", { r: 5, fill: "#ecfeff" });
+        var dot = el("circle", { r: 5, fill: holoVar("--holo-ice") });
         svg.appendChild(dot); pulses.push(dot);
       }
     }

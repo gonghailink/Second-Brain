@@ -27,16 +27,16 @@
   function render(el, r) {
     var zones = r.zones.map(function (z) {
       return '<div style="flex:1;padding:10px;border:1px solid ' + z.tint +
-        '55;border-radius:10px;color:#e0f2fe;text-align:center">' + esc(z.label_zh) + "</div>";
+        '55;border-radius:10px;color:var(--holo-sky-pale);text-align:center">' + esc(z.label_zh) + "</div>";
     }).join("");
     var shops = r.shops.length ? r.shops.map(function (s) {
-      return '<li style="color:#a5f3fc">' + esc(s.shop_id) + " · 营业中</li>";
-    }).join("") : '<li style="color:#94a3b8">暂无店铺</li>';
+      return '<li style="color:var(--holo-cyan-pale)">' + esc(s.shop_id) + " · 营业中</li>";
+    }).join("") : '<li style="color:var(--holo-slate)">暂无店铺</li>';
     el.innerHTML =
-      '<div style="padding:14px"><h3 style="color:#e0f2fe;margin:0 0 10px">虚拟市场 · AI虚拟商店</h3>' +
+      '<div style="padding:14px"><h3 style="color:var(--holo-sky-pale);margin:0 0 10px">虚拟市场 · AI虚拟商店</h3>' +
       '<div style="display:flex;gap:8px;margin-bottom:10px">' + zones + "</div>" +
       '<ul style="margin:0 0 8px;padding-left:18px">' + shops + "</ul>" +
-      '<p style="color:#94a3b8;margin:0">' + esc(r.summary_zh) +
+      '<p style="color:var(--holo-slate);margin:0">' + esc(r.summary_zh) +
       " · 平台分成 " + r.platform_share_pct.low + "–" + r.platform_share_pct.high + "%</p></div>";
     return el;
   }

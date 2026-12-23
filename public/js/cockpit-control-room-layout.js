@@ -38,7 +38,7 @@
     wrap.style.padding = cfg.gap_px + "px";
     wrap.style.background =
       "radial-gradient(90% 70% at 50% 38%, rgba(34,211,238,0.10) 0%, rgba(11,18,38,0) 55%)," +
-      "radial-gradient(120% 90% at 50% 0%, #0b1226 0%, #05070f 55%, #02030a 100%)";
+      "radial-gradient(120% 90% at 50% 0%, var(--holo-navy) 0%, var(--holo-void) 55%, var(--holo-deep) 100%)";
     wrap.style.boxShadow = "inset 0 0 0 1px rgba(34,211,238,0.35), inset 0 0 42px rgba(34,211,238,0.12)";
     cfg.columns.forEach(function (c) {
       var el = doc.getElementById(c.section_id);

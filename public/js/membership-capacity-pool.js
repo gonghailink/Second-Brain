@@ -35,6 +35,11 @@
     if(r.ops_headroom_today!==Math.max(r.ops_budget_per_day-r.ops_used_today,0))bad();
     var wantOps=r.ops_used_today>=r.ops_budget_per_day?"exhausted":r.ops_used_today>=r.ops_budget_per_day*r.pool_warn_ratio?"warn":"ok";
     if(r.ops_state!==wantOps)bad();
+    var wantRepos=r.repo_count>=r.pool_max_repos?"full":r.repo_count>=r.pool_max_repos*r.pool_warn_ratio?"warn":"ok";
+    if(r.repos_state!==wantRepos)bad();
+    if(r.warn_headroom_bytes!==Math.max(Math.ceil(r.pool_free_bytes*r.pool_warn_ratio)-r.used_bytes,0))bad();
+    if(r.ops_warn_headroom_today!==Math.max(Math.ceil(r.ops_budget_per_day*r.pool_warn_ratio)-r.ops_used_today,0))bad();
+    if(r.repo_warn_headroom!==Math.max(Math.ceil(r.pool_max_repos*r.pool_warn_ratio)-r.repo_count,0))bad();
     var wantOver=(r.logical_committed_bytes!==null&&r.used_bytes>0)?
       r.logical_committed_bytes/r.used_bytes:null;
     if(wantOver===null?r.oversubscription_ratio!==null:
@@ -257,6 +262,7 @@
       ["剩余空间",mb(r.headroom_bytes)],
       ["利用率",(r.utilization_ratio*100).toFixed(1)+"% · "+stateZh],
       ["预警线",(r.pool_warn_ratio*100).toFixed(1)+"%"+(r.pool_warn_ratio_configured?"（管理员设置）":"（默认）")],
+      ["距预警线","空间还差 "+mb(r.warn_headroom_bytes)+" · 今日操作还差 "+r.ops_warn_headroom_today+" 次 · 仓数量还差 "+r.repo_warn_headroom+" 个（仓数量"+({ok:"正常",warn:"接近上限",full:"已满"})[r.repos_state]+"）"],
       ["超额",mb(r.overage_bytes)+(r.paid_coverage_required?" · 需付费覆盖":"")],
       ["逻辑承诺",r.logical_committed_bytes===null?"待接线":gb(r.logical_committed_bytes)],
       ["超订倍数",r.oversubscription_ratio===null?"待接线":r.oversubscription_ratio.toFixed(1)+"x（逻辑/物理·池化复用）"],
@@ -308,7 +314,7 @@
       return '<div class="capacity-mini"><span class="capacity-mini-label">'+esc(label)+'</span><div class="capacity-mini-bar capacity-bar-'+state+'" role="progressbar" aria-label="'+esc(label)+'利用率" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+mp.toFixed(1)+'" aria-valuetext="'+mp.toFixed(1)+"% · "+miniZh+'"><div class="capacity-mini-fill" style="width:'+mp.toFixed(1)+'%"></div></div><span class="capacity-mini-pct">'+mp.toFixed(1)+"%</span></div>";
     };
     var minis=mini("今日操作",r.ops_used_today,r.ops_budget_per_day,r.ops_state==="exhausted"?"over_free_pool":r.ops_state)+
-      mini("仓数量",r.repo_count,r.pool_max_repos,r.repo_count>=r.pool_max_repos?"over_free_pool":r.repo_count>=r.pool_max_repos*r.pool_warn_ratio?"warn":"ok");
+      mini("仓数量",r.repo_count,r.pool_max_repos,r.repos_state==="full"?"over_free_pool":r.repos_state);
     return '<div class="capacity-pool"><h3>统一容量池 · 各仓分开、容量共用</h3>'+bar+minis+rows+"</div>";
   }
   async function mount(el, msgEl, fetchFn) {

@@ -451,6 +451,19 @@ export function meterCapacityPool(input: {
     ops_budget_per_day: poolFreeOpsPerDay,
     ops_headroom_today: Math.max(poolFreeOpsPerDay - ops, 0),
     ops_state: ops >= poolFreeOpsPerDay ? "exhausted" : ops >= poolFreeOpsPerDay * poolWarnRatio ? "warn" : "ok",
+    // Warn line drove pool + ops state but the repo-count leg
+    // had no backend state (frontend mini derived it alone, two
+    // truths), and no leg said HOW FAR from the warn line it
+    // sits. repos_state mirrors ops_state; warn headrooms are
+    // distance to the configured warn threshold, 0 once past.
+    repos_state: repoCount >= poolMaxRepos ? "full"
+      : repoCount >= poolMaxRepos * poolWarnRatio ? "warn" : "ok",
+    warn_headroom_bytes:
+      Math.max(Math.ceil(poolFreeBytes * poolWarnRatio) - used, 0),
+    ops_warn_headroom_today:
+      Math.max(Math.ceil(poolFreeOpsPerDay * poolWarnRatio) - ops, 0),
+    repo_warn_headroom:
+      Math.max(Math.ceil(poolMaxRepos * poolWarnRatio) - repoCount, 0),
     state: overage > 0 ? "over_free_pool" : ratio >= poolWarnRatio ? "warn" : "ok",
     // New free repo only while the unified pool can actually hold
     // its quota and ops remain; otherwise queue, never overcommit.

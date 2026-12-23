@@ -1081,3 +1081,21 @@ describe("capacity pool warn ratio wiring", () => {
     ]) expect(() => client.validateCapacityPool(bad)).toThrow();
   });
 });
+
+describe("capacity pool warn headroom wiring", () => {
+  it("renders distance-to-warn; repos_state/headroom lies fail closed", () => {
+    const plan: any = meterCapacityPool({
+      repos: Array.from({ length: 600 }, () => ({ tier: "free", usedBytes: 0 })),
+      opsUsedToday: 400, poolWarnRatio: 0.5,
+    });
+    const html = client.renderCapacityPool(plan);
+    expect(html).toContain("距预警线");
+    expect(html).toContain("仓数量接近上限");
+    for (const bad of [
+      { ...plan, repos_state: "ok" },
+      { ...plan, warn_headroom_bytes: 1 },
+      { ...plan, ops_warn_headroom_today: 1 },
+      { ...plan, repo_warn_headroom: 5 },
+    ]) expect(() => client.validateCapacityPool(bad)).toThrow();
+  });
+});

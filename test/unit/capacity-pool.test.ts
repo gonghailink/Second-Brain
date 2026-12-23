@@ -475,3 +475,27 @@ describe("capacity pool warn ratio configurable, not hardcoded 80% (price=null)"
     }
   });
 });
+
+describe("capacity pool warn headroom three legs (price=null)", () => {
+  it("repos_state + distance-to-warn for pool/ops/repos follow configured ratio", () => {
+    const repos = Array.from({ length: 600 }, () => ({ tier: "free", usedBytes: 0 }));
+    const r = meterCapacityPool({ repos, opsUsedToday: 400, poolWarnRatio: 0.5 }) as any;
+    expect(r.ok).toBe(true);
+    expect(r.repos_state).toBe("warn");
+    expect(r.warn_headroom_bytes).toBe(50_000_000);
+    expect(r.ops_warn_headroom_today).toBe(100);
+    expect(r.repo_warn_headroom).toBe(0);
+    const ok = meterCapacityPool({ repos: repos.slice(0, 100), opsUsedToday: 100 }) as any;
+    expect(ok.repos_state).toBe("ok");
+    expect(ok.warn_headroom_bytes).toBe(80_000_000);
+    expect(ok.ops_warn_headroom_today).toBe(700);
+    expect(ok.repo_warn_headroom).toBe(700);
+    const full = meterCapacityPool({
+      repos: Array.from({ length: 1000 }, () => ({ tier: "free", usedBytes: 0 })),
+      opsUsedToday: 1000,
+    }) as any;
+    expect(full.repos_state).toBe("full");
+    expect(full.repo_warn_headroom).toBe(0);
+    expect(full.ops_warn_headroom_today).toBe(0);
+  });
+});

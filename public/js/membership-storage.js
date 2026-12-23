@@ -22,6 +22,7 @@
     if (n == null) return "不限";
     var v = Number(n);
     if (!isFinite(v) || v < 0) return "未知";
+    if (v >= 1024 * 1024 * 1024) return (v / (1024 * 1024 * 1024)).toFixed(v % (1024 * 1024 * 1024) ? 1 : 0) + " GB";
     if (v >= 1024 * 1024) return (v / (1024 * 1024)).toFixed(v % (1024 * 1024) ? 1 : 0) + " MB";
     if (v >= 1024) return (v / 1024).toFixed(v % 1024 ? 1 : 0) + " KB";
     return v + " B";
@@ -30,15 +31,21 @@
     if (!r || r.ok !== true || !TIER_ZH[r.tier]) throw new Error("bad_storage_quota_response");
     if (r.price !== null || r.purchasable !== false) throw new Error("bad_storage_quota_response");
     if (r.per_repo_cap_bytes !== 32 * 1024 * 1024) throw new Error("bad_storage_quota_response");
+    // Pooled reuse (掌舵人 2026-12-23): basic paid 1G is logical,
+    // zero physically reserved, segments grow on demand.
+    if (r.physical_reserved_bytes !== 0) throw new Error("bad_storage_quota_response");
     if (r.tier === "admin") {
-      if (r.quota_bytes !== null || r.over_quota !== false || r.repo_count !== 1) throw new Error("bad_storage_quota_response");
+      if (r.quota_bytes !== null || r.logical_quota_bytes !== null ||
+          r.allocation !== "admin_unlimited" || r.max_repo_count !== null ||
+          r.over_quota !== false || r.repo_count !== 1) throw new Error("bad_storage_quota_response");
     } else {
-      // Free 4MiB one repo; paid 50MiB across two repos (32+18):
-      // repo_count must match the 32MiB single-repo cap split.
-      if (!(r.quota_bytes > 0) || r.quota_bytes > 50 * 1024 * 1024 ||
+      if (!(r.quota_bytes > 0) || r.quota_bytes > 1024 * 1024 * 1024 ||
+          r.logical_quota_bytes !== r.quota_bytes ||
           !(r.remaining_bytes >= 0) || typeof r.over_quota !== "boolean" ||
-          r.repo_count !== Math.ceil(r.quota_bytes / (32 * 1024 * 1024)) ||
-          (r.tier === "free" && r.quota_bytes !== 4 * 1024 * 1024))
+          r.repo_count !== 1 ||
+          r.max_repo_count !== Math.ceil(r.quota_bytes / (32 * 1024 * 1024)) ||
+          (r.tier === "free" && (r.quota_bytes !== 4 * 1024 * 1024 || r.allocation !== "single_repo")) ||
+          (r.tier === "expanded" && (r.quota_bytes !== 1024 * 1024 * 1024 || r.allocation !== "pooled_logical")))
         throw new Error("bad_storage_quota_response");
     }
     if (!(r.used_bytes >= 0)) throw new Error("bad_storage_quota_response");
@@ -77,7 +84,7 @@
       esc(fmtBytes(r.used_bytes)) +
       " / " +
       esc(fmtBytes(r.quota_bytes)) +
-      (r.repo_count > 1 ? " · " + r.repo_count + "仓" : "") +
+      (r.allocation === "pooled_logical" ? " · 按需扩仓" : "") +
       (r.remaining_bytes == null ? "" : " · 剩余 " + esc(fmtBytes(r.remaining_bytes))) +
       over +
       upgrade +

@@ -34,15 +34,17 @@ export const MEMBERSHIP_ADVANCED_FEATURES = [
   "advanced_charts",
   "storage_expanded",
 ] as const;
-// Storage tiers (掌舵人 2026-12-23: free 4M is reasonable, basic
-// paid is normal use at 50M, capacity visible to the user so the
-// upgrade pressure is felt): free = 4MiB in one repo; paid
-// (storage_expanded) = 50MiB across two repos (32+18) because the
-// CF Artifacts single-repo cap is 32MB (officially verified
-// 2026-12-23). Constants are mechanism defaults, not pricing —
-// price stays null until 掌舵人 opens payment.
+// Storage tiers (掌舵人 2026-12-23: free 4M is reasonable; basic
+// paid gives 1G — users rarely use 1G and CF capacity we buy is
+// reusable across users, so 1G is a LOGICAL pooled quota, never
+// physically reserved per user; capacity visible so upgrade
+// pressure is felt): free = 4MiB one repo; paid
+// (storage_expanded) = logical 1GiB pooled, physical segments
+// (32MiB single-repo cap, officially verified 2026-12-23) grow
+// on demand to at most 32 repos. Constants are mechanism
+// defaults, not pricing — price stays null until payment opens.
 export const STORAGE_FREE_QUOTA_BYTES = 4 * 1024 * 1024;
-export const STORAGE_EXPANDED_QUOTA_BYTES = 50 * 1024 * 1024;
+export const STORAGE_EXPANDED_QUOTA_BYTES = 1024 * 1024 * 1024;
 export const STORAGE_REPO_CAP_BYTES = 32 * 1024 * 1024;
 // Bundle rows (套餐行): mechanism only, sellable=0 until bundle
 // selling is opened (CMD027 no mis-sale) — rows render in the
@@ -627,8 +629,8 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
       // is small on purpose, upgrading membership expands it
       // (掌舵人 2026-12-23). Read-only verdict from the same
       // entitlement truth as can_use; an entitlement payload quota
-      // may raise the expanded tier but never past the paid 50MiB
-      // multi-repo tier. Admin direct-through is unlimited.
+      // may raise the expanded tier but never past the basic-paid
+      // logical 1GiB pooled tier. Admin direct-through unlimited.
       // price=null: upgrade is shown, never purchasable yet.
       storage_quota: async (...args: unknown[]) => {
         const { session } = ctxOf(args);
@@ -640,6 +642,8 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         if (session.role === "admin") {
           return {
             ok: true, tier: "admin", quota_bytes: null,
+            logical_quota_bytes: null, allocation: "admin_unlimited",
+            physical_reserved_bytes: 0, max_repo_count: null,
             repo_count: 1, per_repo_cap_bytes: STORAGE_REPO_CAP_BYTES,
             used_bytes: usedBytes, remaining_bytes: null,
             over_quota: false, upgrade_available: false,
@@ -666,7 +670,13 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
           ok: true,
           tier: expanded ? "expanded" : "free",
           quota_bytes: quotaBytes,
-          repo_count: Math.ceil(quotaBytes / STORAGE_REPO_CAP_BYTES),
+          logical_quota_bytes: quotaBytes,
+          // Pooled reuse: 1G logical, zero bytes physically
+          // reserved; segments grow on demand (max 32 repos).
+          allocation: expanded ? "pooled_logical" : "single_repo",
+          physical_reserved_bytes: 0,
+          repo_count: 1,
+          max_repo_count: Math.ceil(quotaBytes / STORAGE_REPO_CAP_BYTES),
           per_repo_cap_bytes: STORAGE_REPO_CAP_BYTES,
           used_bytes: usedBytes,
           remaining_bytes: Math.max(quotaBytes - usedBytes, 0),
@@ -688,7 +698,7 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         if (session.role !== "admin") {
           return { ok: false, reason: "admin_only", price: null };
         }
-        return meterCapacityPool({ repos: args[0], opsUsedToday: args[1] });
+        return meterCapacityPool({ repos: args[0], opsUsedToday: args[1], logicalQuotas: args[2] });
       },
 
       // Region pricing tiers (掌舵人 2026-12-23): developed-country

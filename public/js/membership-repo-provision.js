@@ -21,6 +21,7 @@
     if (n == null) return "不限";
     var v = Number(n);
     if (!isFinite(v) || v < 0) return "未知";
+    if (v >= 1024 * 1024 * 1024) return (v / (1024 * 1024 * 1024)).toFixed(v % (1024 * 1024 * 1024) ? 1 : 0) + " GB";
     if (v >= 1024 * 1024) return (v / (1024 * 1024)).toFixed(v % (1024 * 1024) ? 1 : 0) + " MB";
     if (v >= 1024) return (v / 1024).toFixed(v % 1024 ? 1 : 0) + " KB";
     return v + " B";
@@ -35,9 +36,9 @@
     if (r.upgrade_sku !== "storage_expanded") bad();
     if (r.upgrade_available !== (r.tier === "free")) bad();
     if (r.tier === "admin" ? r.quota_bytes !== null : !(r.quota_bytes > 0)) bad();
-    // Multi-repo split must sum to the tier quota, each repo at or
-    // under the 32MiB cap: paid 50MiB is 32+18 over two repos,
-    // never a single 50MiB repo.
+    // Pooled on-demand (掌舵人 2026-12-23): basic paid 1G logical,
+    // only the initial 32MiB segment is planned, further segments
+    // grow on demand to max_repo_count; nothing reserved.
     if (r.per_repo_cap_bytes !== 32 * 1024 * 1024) bad();
     if (!Array.isArray(r.repos) || r.repo_count !== r.repos.length || !r.repos.length) bad();
     if (r.repos[0].repo !== r.repo) bad();
@@ -51,9 +52,18 @@
         sum += part.quota_bytes;
       }
     }
-    if (r.tier !== "admin" && sum !== r.quota_bytes) bad();
-    if (r.tier === "free" && (r.quota_bytes !== 4 * 1024 * 1024 || r.repo_count !== 1)) bad();
-    if (r.tier === "expanded" && (r.quota_bytes !== 50 * 1024 * 1024 || r.repo_count !== 2)) bad();
+    if (r.logical_quota_bytes !== r.quota_bytes) bad();
+    if (r.physical_reserved_bytes !== 0) bad();
+    if (r.tier === "admin") {
+      if (r.allocation !== "admin_unlimited" || r.segment_growth !== "none" || r.max_repo_count !== null) bad();
+    } else if (r.tier === "free") {
+      if (r.quota_bytes !== 4 * 1024 * 1024 || r.repo_count !== 1 || sum !== r.quota_bytes ||
+          r.allocation !== "single_repo" || r.segment_growth !== "none" || r.max_repo_count !== 1) bad();
+    } else {
+      if (r.quota_bytes !== 1024 * 1024 * 1024 || r.repo_count !== 1 ||
+          sum !== 32 * 1024 * 1024 || r.allocation !== "pooled_on_demand" ||
+          r.segment_growth !== "on_demand" || r.max_repo_count !== 32) bad();
+    }
     if (r.action === "create_free_repo") {
       if (r.state !== "pending_creation" || r.awaiting_helmsman_nod !== true) bad();
     } else if (r.action === "already_provisioned") {
@@ -89,7 +99,7 @@
       esc(TIER_ZH[r.tier]) +
       " · " +
       esc(fmtBytes(r.quota_bytes)) +
-      (r.repo_count > 1 ? " · " + r.repo_count + "仓" : "") +
+      (r.allocation === "pooled_on_demand" ? " · 按需扩仓" : "") +
       " " + state + upgrade +
       "</span></div>"
     );

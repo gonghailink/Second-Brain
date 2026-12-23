@@ -7,7 +7,9 @@ const free = {
   ok: true, action: "create_free_repo", namespace: "customers", repo: "user-usr-m1",
   template: "templates/user-brain-template", fork: "shallow", tier: "free",
   quota_bytes: 4 * 1024 * 1024, repos: [{ repo: "user-usr-m1", quota_bytes: 4 * 1024 * 1024 }],
-  repo_count: 1, per_repo_cap_bytes: 32 * 1024 * 1024,
+  repo_count: 1, max_repo_count: 1, per_repo_cap_bytes: 32 * 1024 * 1024,
+  logical_quota_bytes: 4 * 1024 * 1024, allocation: "single_repo",
+  physical_reserved_bytes: 0, segment_growth: "none",
   upgrade_sku: "storage_expanded", upgrade_available: true,
   real_repo_created: false, state: "pending_creation", awaiting_helmsman_nod: true,
   price: null, purchasable: false,
@@ -35,12 +37,12 @@ describe("membership auto repo provision frontend", () => {
   });
 
   it("expanded provisioned and admin render without upgrade hint", () => {
-    const expanded = { ...free, action: "already_provisioned", tier: "expanded", quota_bytes: 50 * 1024 * 1024, repos: [{ repo: "user-usr-m1", quota_bytes: 32 * 1024 * 1024 }, { repo: "user-usr-m1-2", quota_bytes: 18 * 1024 * 1024 }], repo_count: 2, upgrade_available: false, state: "provisioned", awaiting_helmsman_nod: false };
+    const expanded = { ...free, action: "already_provisioned", tier: "expanded", quota_bytes: 1024 * 1024 * 1024, logical_quota_bytes: 1024 * 1024 * 1024, allocation: "pooled_on_demand", segment_growth: "on_demand", repos: [{ repo: "user-usr-m1", quota_bytes: 32 * 1024 * 1024 }], repo_count: 1, max_repo_count: 32, upgrade_available: false, state: "provisioned", awaiting_helmsman_nod: false };
     const html = client.renderProvision(client.validateProvision(expanded));
-    expect(html).toContain("扩容档 · 50 MB · 2仓");
+    expect(html).toContain("扩容档 · 1 GB · 按需扩仓");
     expect(html).toContain("已开通");
     expect(html).not.toContain("升级会员自动扩容");
-    const admin = { ...expanded, tier: "admin", quota_bytes: null, repos: [{ repo: "user-usr-m1", quota_bytes: null }], repo_count: 1 };
+    const admin = { ...expanded, tier: "admin", quota_bytes: null, logical_quota_bytes: null, allocation: "admin_unlimited", segment_growth: "none", max_repo_count: null, repos: [{ repo: "user-usr-m1", quota_bytes: null }], repo_count: 1 };
     expect(client.renderProvision(client.validateProvision(admin))).toContain("管理员 · 不限");
   });
 

@@ -17,9 +17,11 @@ export function repoNameForUser(userId: unknown): string | null {
 
 export type RepoTier = "free" | "expanded" | "admin";
 
-// CF Artifacts single-repo cap (officially verified 2026-12-23):
-// a paid 50MiB tier therefore spans two repos (32+18), never one
-// repo over the cap. Free stays one small repo.
+// CF Artifacts single-repo cap (officially verified 2026-12-23).
+// Basic paid 1G is a logical pooled quota (掌舵人 2026-12-23:
+// users rarely use 1G, bought CF capacity is reusable): plan
+// only the initial segment, further 32MiB segments grow on
+// demand to at most ceil(quota/cap) repos, nothing reserved.
 export const REPO_CAP_BYTES = 32 * 1024 * 1024;
 
 export function splitQuotaAcrossRepos(repo: string, quotaBytes: number) {
@@ -57,10 +59,16 @@ export function planRepoProvision(input: {
     fork: "shallow",
     tier: input.tier,
     quota_bytes: quota,
+    logical_quota_bytes: quota,
+    allocation: input.tier === "expanded" ? "pooled_on_demand"
+      : input.tier === "admin" ? "admin_unlimited" : "single_repo",
+    physical_reserved_bytes: 0,
+    segment_growth: input.tier === "expanded" ? "on_demand" : "none",
     repos: quota === null
       ? [{ repo, quota_bytes: null }]
-      : splitQuotaAcrossRepos(repo, quota),
-    repo_count: quota === null ? 1 : splitQuotaAcrossRepos(repo, quota).length,
+      : [{ repo, quota_bytes: Math.min(quota, REPO_CAP_BYTES) }],
+    repo_count: 1,
+    max_repo_count: quota === null ? null : Math.ceil(quota / REPO_CAP_BYTES),
     per_repo_cap_bytes: REPO_CAP_BYTES,
     upgrade_sku: "storage_expanded",
     upgrade_available: input.tier === "free",

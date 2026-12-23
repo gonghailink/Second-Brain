@@ -2,8 +2,11 @@
 // free capacity is ONE pool under our CF account — 100MB total,
 // <=1,000 repos, 1,000 ops/day, 32MB/repo (officially verified
 // 2026-12-23). Paid users do NOT get a separate CF pool; membership
-// only raises their logical quota (free 4MiB one repo -> paid
-// 50MiB across two repos 32+18, each repo still capped 32MiB), and paid revenue covers unified-pool overage. Metering
+// only raises their logical quota (free 4MiB one repo -> basic
+// paid logical 1GiB pooled, segments capped 32MiB grow on
+// demand, nothing physically reserved per user — bought CF
+// capacity is reusable across users), paid revenue covers
+// unified-pool overage. Metering
 // here is plan-only/read-only: it admits or queues new free repos
 // against pool headroom, never burns paid capacity pre-revenue.
 export const POOL_FREE_BYTES = 100 * 1000 * 1000;
@@ -16,6 +19,7 @@ const TIERS = new Set(["free", "expanded", "admin"]);
 export function meterCapacityPool(input: {
   repos: unknown;
   opsUsedToday: unknown;
+  logicalQuotas?: unknown;
 }) {
   if (!Array.isArray(input.repos) || input.repos.length > 10000) {
     return { ok: false as const, reason: "invalid_repos", price: null };
@@ -23,6 +27,17 @@ export function meterCapacityPool(input: {
   const ops = input.opsUsedToday;
   if (typeof ops !== "number" || !Number.isInteger(ops) || ops < 0) {
     return { ok: false as const, reason: "invalid_ops_used", price: null };
+  }
+  // Logical committed = sum of per-user logical quotas (e.g.
+  // many 1G basic-paid quotas); admission/metering run on
+  // physical used bytes only — that gap is the pooled reuse.
+  let logicalCommitted: number | null = null;
+  if (input.logicalQuotas !== undefined) {
+    if (!Array.isArray(input.logicalQuotas) || input.logicalQuotas.length > 100000 ||
+        input.logicalQuotas.some((q) => typeof q !== "number" || !Number.isInteger(q) || q < 0)) {
+      return { ok: false as const, reason: "invalid_logical_quotas", price: null };
+    }
+    logicalCommitted = (input.logicalQuotas as number[]).reduce((s, q) => s + q, 0);
   }
   let used = 0;
   const byTier = { free: 0, expanded: 0, admin: 0 };
@@ -44,6 +59,12 @@ export function meterCapacityPool(input: {
     pool_scope: "cf_account_unified",
     paid_users_separate_pool: false,
     per_user_quota: "logical_membership_tier",
+    allocation: "pooled_logical_reuse",
+    logical_committed_bytes: logicalCommitted,
+    physical_used_bytes: used,
+    physical_reserved_bytes: 0,
+    oversubscription_ratio:
+      logicalCommitted !== null && used > 0 ? logicalCommitted / used : null,
     repo_count: repoCount,
     repos_by_tier: byTier,
     used_bytes: used,

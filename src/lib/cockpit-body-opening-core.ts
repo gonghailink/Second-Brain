@@ -14,6 +14,7 @@ import { BACKDROP_COLUMN_IDS, BACKDROP_TARGET_ID } from "./cockpit-body-backdrop
 import {
   planCockpitOpeningCeremony, type CeremonyTier,
 } from "./cockpit-opening-ceremony-core";
+import { planCockpitFullscreenNav } from "./cockpit-fullscreen-nav-core";
 
 export const BODY_OPENING_OVERLAY_CLASS = "cockpit-body-opening";
 
@@ -23,15 +24,36 @@ export function planCockpitBodyOpening(opts: {
 } = {}) {
   const ceremony = planCockpitOpeningCeremony(opts);
   if (!ceremony.ok) return ceremony;
+  const fullscreenNav = planCockpitFullscreenNav({
+    motion: opts.motion, reducedMotion: opts.reducedMotion,
+  });
+  if (!fullscreenNav.ok) return fullscreenNav;
   return {
     ok: true as const,
     layer: 4 as const, layer_name: "body_opening" as const,
     target_id: BACKDROP_TARGET_ID,
     overlay_class: BODY_OPENING_OVERLAY_CLASS,
     column_ids: [...BACKDROP_COLUMN_IDS],
-    z_index: 3, backdrop_z_index: 0, column_z_index: 1,
+    // Fullscreen hologram ceremony (开舱仪式入整屏):
+    // fixed over the whole viewport, above floating nav,
+    // transparent hologram (brain starmap shows through),
+    // hatch reveal uncovers the single-face fullscreen.
+    fullscreen: true,
+    width: fullscreenNav.fullscreen.width,
+    height: fullscreenNav.fullscreen.height,
+    edge_to_edge: fullscreenNav.fullscreen.edge_to_edge,
+    nav_z_index: fullscreenNav.nav.z_index,
+    z_index: fullscreenNav.nav.z_index + 10,
+    backdrop_z_index: 0, column_z_index: 1,
     frame_z_index: 2, starmap_z_index: 1,
-    position: "absolute" as const, inset: 0,
+    position: "fixed" as const, inset: 0,
+    hologram: {
+      transparent: true, backdrop_blur_px: 6,
+      stage_glow: true, colorful: true,
+      hatch_doors: 2, safe_area: true,
+    },
+    greeting_en: opts.firstLogin ? "Welcome aboard" : "Welcome back",
+    skip_label_en: "Skip",
     overflow: "hidden" as const,
     solid_fill: false, solid_border: false,
     pointer_events_during: "auto" as const,
@@ -40,6 +62,8 @@ export function planCockpitBodyOpening(opts: {
     reveal: {
       on: "hatch_open" as const,
       fade_ms: ceremony.motion_enabled ? 700 : 0,
+      scale_from: ceremony.motion_enabled ? 1.04 : 1,
+      uncovers: "fullscreen_single_face" as const,
       remove_after: true,
     },
     once_per_session: true,
@@ -50,7 +74,7 @@ export function planCockpitBodyOpening(opts: {
     asset_source: "procedural" as const, external_assets: [] as string[],
     summary_zh:
       `本体第四层 · 开舱仪式接主界面首屏 · ${ceremony.summary_zh}` +
-      " · 舱门开启后显露三栏控制室",
+      " · 舱门开启后显露整屏单面全息",
     price: null, purchasable: false,
   };
 }

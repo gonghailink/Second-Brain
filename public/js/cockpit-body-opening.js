@@ -14,6 +14,12 @@
     if (r.layer !== 4 || r.target_id !== "cockpit-control-room") return false;
     if (r.solid_fill !== false || r.solid_border !== false) return false;
     if (!(r.z_index > r.frame_z_index && r.frame_z_index > r.column_z_index)) return false;
+    if (r.fullscreen !== true || r.position !== "fixed" || r.edge_to_edge !== true) return false;
+    if (r.width !== "100dvw" || r.height !== "100dvh") return false;
+    if (!(r.z_index > r.nav_z_index)) return false;
+    if (!r.hologram || r.hologram.transparent !== true || r.hologram.colorful !== true ||
+        r.hologram.hatch_doors !== 2 || r.hologram.safe_area !== true) return false;
+    if (!r.reveal || r.reveal.uncovers !== "fullscreen_single_face") return false;
     if (!Array.isArray(r.column_ids) || r.column_ids.length !== 3) return false;
     if (!r.reveal || r.reveal.on !== "hatch_open" || r.reveal.remove_after !== true) return false;
     if (r.pointer_events_after !== "none" || !(r.skip_target_px >= 44)) return false;
@@ -28,24 +34,33 @@
     var wrap = doc.getElementById(cfg.target_id);
     if (!wrap) return null;
     if (getComputedStyle(wrap).position === "static") wrap.style.position = "relative";
-    var old = wrap.querySelector(":scope > ." + cfg.overlay_class);
+    var old = doc.querySelector("." + cfg.overlay_class);
     if (old) old.remove();
     var overlay = doc.createElement("div");
     overlay.className = cfg.overlay_class;
-    overlay.setAttribute("aria-label", "开舱仪式");
-    overlay.style.cssText = "position:absolute;inset:0;overflow:hidden;" +
-      "z-index:" + cfg.z_index + ";border-radius:inherit;" +
-      "background:radial-gradient(120% 90% at 50% 0%,var(--holo-navy) 0%,var(--holo-void) 55%,var(--holo-deep) 100%);" +
-      "transition:opacity " + cfg.reveal.fade_ms + "ms ease";
-    wrap.appendChild(overlay);
+    overlay.setAttribute("aria-label", "Opening ceremony");
+    overlay.setAttribute("data-fullscreen-ceremony", "true");
+    overlay.style.cssText = "position:fixed;inset:0;width:100dvw;height:100dvh;overflow:hidden;" +
+      "z-index:" + cfg.z_index + ";border-radius:0;" +
+      "background:radial-gradient(90% 70% at 50% 42%,rgba(34,211,238,.16),transparent 60%)," +
+      "radial-gradient(70% 60% at 18% 80%,rgba(167,139,250,.14),transparent 65%)," +
+      "radial-gradient(70% 60% at 84% 16%,rgba(251,191,36,.10),transparent 65%);" +
+      "backdrop-filter:blur(" + cfg.hologram.backdrop_blur_px + "px);" +
+      "-webkit-backdrop-filter:blur(" + cfg.hologram.backdrop_blur_px + "px);" +
+      "transition:opacity " + cfg.reveal.fade_ms + "ms ease,transform " + cfg.reveal.fade_ms + "ms ease";
+    (doc.body || wrap).appendChild(overlay);
     var handle = ceremonyApi.mount(overlay, cfg.ceremony);
     var skip = overlay.querySelector("button");
     if (skip) {
-      skip.style.cssText = "position:absolute;right:16px;bottom:16px;z-index:1;" +
+      skip.textContent = cfg.skip_label_en || "Skip";
+      skip.style.cssText = "position:absolute;right:calc(16px + env(safe-area-inset-right));" +
+        "bottom:calc(92px + env(safe-area-inset-bottom));z-index:1;" +
         "min-width:" + cfg.skip_target_px + "px;min-height:" + cfg.skip_target_px + "px";
     }
     var label = overlay.querySelector(".cockpit-opening-ceremony-greeting");
-    if (label) label.style.cssText = "position:absolute;left:0;right:0;bottom:24px;text-align:center";
+    if (label) { label.textContent = cfg.greeting_en || label.textContent;
+      label.style.cssText = "position:absolute;left:0;right:0;" +
+        "bottom:calc(24px + env(safe-area-inset-bottom));text-align:center"; }
     var canvas = overlay.querySelector("canvas");
     if (canvas) canvas.style.cssText = "position:absolute;inset:0";
     var revealed = false;
@@ -53,6 +68,7 @@
       if (revealed) return; revealed = true;
       overlay.style.pointerEvents = cfg.pointer_events_after;
       overlay.style.opacity = "0";
+      overlay.style.transform = "scale(" + cfg.reveal.scale_from + ")";
       overlay.setAttribute("data-ceremony", "revealed");
       setTimeout(function () { overlay.remove(); }, cfg.reveal.fade_ms);
     }

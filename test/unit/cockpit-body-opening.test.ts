@@ -17,6 +17,15 @@ describe("cockpit body opening layer 4", () => {
     expect(r.pointer_events_after).toBe("none");
     expect(r.reveal).toMatchObject({ on: "hatch_open", remove_after: true });
     expect(r.once_per_session).toBe(true);
+    expect(r.fullscreen).toBe(true);
+    expect(r.position).toBe("fixed");
+    expect(r.width).toBe("100dvw");
+    expect(r.height).toBe("100dvh");
+    expect(r.edge_to_edge).toBe(true);
+    expect(r.z_index).toBeGreaterThan(r.nav_z_index);
+    expect(r.hologram).toMatchObject({ transparent: true, colorful: true, hatch_doors: 2, safe_area: true });
+    expect(r.reveal.uncovers).toBe("fullscreen_single_face");
+    expect(r.greeting_en).toBe("Welcome aboard");
     expect(r.ceremony.phase_count).toBe(3);
     expect(r.ceremony.phases.map((p) => p.key)).toEqual(
       ["starmap_converge", "badge_ignite", "hatch_open"]);
@@ -49,6 +58,9 @@ describe("cockpit body opening layer 4", () => {
     expect(client.validBodyOpening({ ...r, price: 9 })).toBe(false);
     expect(client.validBodyOpening({ ...r, target_id: "board" })).toBe(false);
     expect(client.validBodyOpening({ ...r, z_index: 1 })).toBe(false);
+    expect(client.validBodyOpening({ ...r, fullscreen: false })).toBe(false);
+    expect(client.validBodyOpening({ ...r, position: "absolute" })).toBe(false);
+    expect(client.validBodyOpening({ ...r, hologram: { ...r.hologram, transparent: false } })).toBe(false);
     expect(client.validBodyOpening(null)).toBe(false);
   });
 });

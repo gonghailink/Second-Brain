@@ -469,6 +469,27 @@ export function quoteFlexiblePrice(
   }
   const tierCents = config.tier_monthly_cents[input.tier];
   const monthsPaid = config.term_months_paid[input.term];
+  // Free tier is fixed zero, not price-pending: quarterly/
+  // semiannual discounts default null (pending for paid tiers),
+  // but 0 x any term x any region is honest 0 — the same 0 the
+  // register path quotes. Breakdown keeps months_paid honest
+  // (null while that term discount is unset), never invents a
+  // discount to multiply zero by. Packs already refused above.
+  if (input.tier === "free") {
+    return {
+      price_cents: 0,
+      purchasable: false,
+      reason: "payment_not_opened",
+      config_version: config.version,
+      breakdown: {
+        tier_monthly_cents: 0,
+        packs_monthly_cents: 0,
+        distinct_packs: [],
+        months_paid: monthsPaid,
+        region_coefficient: config.region_coefficient[input.region_tier],
+      },
+    };
+  }
   const coeff = ownKey(config.region_coefficient, input.region_tier)
     ? config.region_coefficient[input.region_tier] : undefined;
   let packCents = 0;

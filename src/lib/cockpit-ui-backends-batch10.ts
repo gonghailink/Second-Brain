@@ -29,6 +29,7 @@ import { planVanityPrestige } from "./vanity-prestige-core";
 import { planPackagePage } from "./package-page-core";
 import { planPackageDetails } from "./package-details-core";
 import { planAnnualTerm } from "./annual-term-core";
+import { planBillingPeriodLadder } from "./billing-period-ladder-core";
 import { planExpiryRenewal } from "./expiry-renewal-core";
 
 type Ctx = { session: CockpitSession };
@@ -926,6 +927,14 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
       annual_term: async (...args: unknown[]) => {
         ctxOf(args);
         return planAnnualTerm();
+      },
+
+      // Billing period ladder (掌舵人 2026-12-23: 月付/三个月付/
+      // 半年付/年付, 周期越长越划算): candidate discount steps,
+      // annual pay10use12 anchor. Read-only, price=null.
+      billing_period_ladder: async (...args: unknown[]) => {
+        ctxOf(args);
+        return planBillingPeriodLadder();
       },
 
       // Expiry renewal reminder (套餐时效, 掌舵人 2026-12-23):

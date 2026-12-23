@@ -37,13 +37,13 @@ export function createCockpitApiLimiter(now: () => number = Date.now): {
 export const cockpitApiLimiter = createCockpitApiLimiter();
 
 export const UI_WHITELIST: Record<string, readonly string[]> = {
-  "admin-superset": ["can_use", "superset_check", "cockpit_final_acceptance", "cockpit_finish_record", "development_progress_record", "progress_record_alignment", "progress_alignment_acceptance", "cockpit_acceptance_close", "mothership_close", "all_development_close", "cockpit_membership_final_acceptance", "mothership_final_acceptance", "admin_action", "audit_log", "deploy_total_acceptance", "cockpit_closing_stage_acceptance"],
+  "admin-superset": ["can_use", "superset_check", "cockpit_final_acceptance", "cockpit_finish_record", "development_progress_record", "progress_record_alignment", "progress_alignment_acceptance", "cockpit_acceptance_close", "mothership_close", "all_development_close", "cockpit_membership_final_acceptance", "mothership_final_acceptance", "admin_action", "audit_log", "deploy_total_acceptance", "cockpit_closing_stage_acceptance", "membership_cockpit_close_check"],
   "audit": ["query", "verify_chain", "audit_log"],
   "auth": ["register", "login", "verify_session", "logout", "authorize", "audit_log"],
   "backup": ["verify_readback", "keep2_plan", "audit_log"],
   "brain-article": ["navigate", "read", "audit_log"],
   "call-placeholder": ["placeholder", "audit_log"],
-  "chart": ["add_source", "fetch_source", "render"],
+  "chart": ["add_source", "fetch_source", "render", "set_pref"],
   "collab-chat": ["create_channel", "join", "leave", "post", "poll", "heartbeat", "status_light", "presence", "audit_log"],
   "collection": ["catalogue", "steady_acceptance", "run_cadence", "rhythm_acceptance", "freshness_check", "data_rhythm", "audit_log"],
   "data-sale": ["catalogue", "sellable_gate", "attribution"],

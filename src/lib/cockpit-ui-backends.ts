@@ -53,6 +53,7 @@ import { planCockpitClosingStageAcceptance } from "./cockpit-closing-stage-accep
 import { planCockpitMembershipFinalAcceptance } from "./cockpit-membership-final-acceptance-core";
 import { planDeployTotalAcceptance } from "./deploy-total-acceptance-core";
 import { planMothershipFinalAcceptance } from "./mothership-final-acceptance-core";
+import { planMembershipCockpitCloseCheck } from "./membership-cockpit-close-check-core";
 import { buildCockpitBackendsBatch11 } from "./cockpit-ui-backends-batch11";
 import { fetchWeather } from "./weather-core";
 import { fetchChartSource } from "./chart-source-fetch-core";
@@ -649,6 +650,14 @@ export function buildCockpitBackends(env: Env): UiBackends {
     backends["admin-superset"].cockpit_closing_stage_acceptance = async (...args: unknown[]) => {
       ctxOf(args);
       return planCockpitClosingStageAcceptance(backends);
+    };
+    // Membership+cockpit close check 会员系统与驾驶舱UI收尾核查
+    // (2026-12-23): membership operational ops + cockpit UI ops
+    // whitelist-wired and injected, closing faces agree.
+    // Read-only, price=null, sellable=0, deployed=false.
+    backends["admin-superset"].membership_cockpit_close_check = async (...args: unknown[]) => {
+      ctxOf(args);
+      return planMembershipCockpitCloseCheck(backends);
     };
   }
   // Progress record acceptance 进展记录验收 (2026-12-23): one

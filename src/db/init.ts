@@ -275,6 +275,11 @@ const SCHEMA_OBJECTS: Record<string, string> = {
   // src/lib/membership-tier-config-core.ts); absent row = defaults.
   // Additive; price stays null in the JSON until pricing opens.
   membership_tier_config: `CREATE TABLE IF NOT EXISTS membership_tier_config (id INTEGER PRIMARY KEY CHECK (id = 1), config_json TEXT NOT NULL, version INTEGER NOT NULL, updated_at INTEGER NOT NULL)`,
+  // Flexible pricing config (灵活定价持久层 2026-12-23: 价格灵活设置,
+  // 改数值不发版). Same one-row shape as the tier config; absent row =
+  // price=null defaults, sellable pinned 0 in the JSON until the
+  // reserved payment opening. Additive.
+  membership_flexible_pricing: `CREATE TABLE IF NOT EXISTS membership_flexible_pricing (id INTEGER PRIMARY KEY CHECK (id = 1), config_json TEXT NOT NULL, version INTEGER NOT NULL, updated_at INTEGER NOT NULL)`,
   // Per-trigram document counts over entries_fts, read by distillation to price its df counts (src/recall/distill.ts).
   // Stores nothing and resolves entries_fts by name at query time, so it may exist before, and survive a rebuild of, the index.
   entries_fts_vocab: ENTRIES_FTS_VOCAB_DDL,

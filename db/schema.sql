@@ -470,3 +470,9 @@ CREATE INDEX IF NOT EXISTS idx_orders_pending_created ON membership_orders(statu
 -- row = defaults. Must stay in step with src/db/init.ts
 -- membership_tier_config.
 CREATE TABLE IF NOT EXISTS membership_tier_config (id INTEGER PRIMARY KEY CHECK (id = 1), config_json TEXT NOT NULL, version INTEGER NOT NULL, updated_at INTEGER NOT NULL);
+
+-- Flexible pricing config (灵活定价持久层 2026-12-23: 价格灵活设置,
+-- 改数值不发版). One row, whole config JSON + audit; absent row =
+-- price=null defaults, sellable pinned 0 in the JSON. Must stay in
+-- step with src/db/init.ts membership_flexible_pricing.
+CREATE TABLE IF NOT EXISTS membership_flexible_pricing (id INTEGER PRIMARY KEY CHECK (id = 1), config_json TEXT NOT NULL, version INTEGER NOT NULL, updated_at INTEGER NOT NULL);

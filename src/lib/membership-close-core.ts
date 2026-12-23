@@ -1,0 +1,98 @@
+// Membership close 会员收尾总核 (掌舵人 2026-12-23: 公共
+// 会员系统收尾, 顺序骨架→器官→驾驶舱UI+公共会员→部署→
+// 开收入): ONE closing verdict over the four faces that each
+// claim a piece of membership finishing — package final
+// acceptance (三档/时效/8细则), copy final audit (大方体面/
+// 先来先照顾, 成本不外露), revenue ledger acceptance (预收
+// 未来钱恒等+生存核查), progress record acceptance (六阶段
+// 对五阶段, 新鲜度). Close pass means the faces agree and
+// reserved pending is honest; never purchasable/deployed:
+// price=null, sellable=0, can_open_income=false until the
+// helmsman prices and opens payment (reserved).
+import type { UiBackends } from "./cockpit-ui-api-core";
+import { planPackageFinalAcceptance } from "./package-final-acceptance-core";
+import { planCopyFinalAudit } from "./copy-final-audit-core";
+import { evaluateRevenueLedgerAcceptance, planRevenueLedgerAcceptance } from "./revenue-ledger-acceptance-core";
+import { evaluateProgressRecordAcceptance } from "./progress-record-acceptance-core";
+
+const PENDING = ["final_price", "payment_opening", "deployment"];
+
+export function evaluateMembershipClose(
+  backends: UiBackends,
+  input: Record<string, unknown> = {},
+) {
+  if (!input || typeof input !== "object" || Array.isArray(input)) {
+    throw new Error("bad_membership_close_input");
+  }
+  const pkg = planPackageFinalAcceptance();
+  const copy = planCopyFinalAudit();
+  const revPlan = planRevenueLedgerAcceptance();
+  // Sample ledger in relative units proves the identity end to
+  // end; it is not real revenue (transactions=0, price=null).
+  const rev = evaluateRevenueLedgerAcceptance({
+    counts: { annual: 10, monthly: 5 },
+    monthly_burn_units: 1,
+    addon_rows: [{ source: "shop", cash_units: 4, recognized_units: 4, deferred_units: 0, refunded_units: 0 }],
+  });
+  const prog = evaluateProgressRecordAcceptance(backends, input);
+  const checks = [
+    {
+      name: "package_final_aligned",
+      pass: pkg.aligned && pkg.checks.every((c) => c.pass),
+    },
+    {
+      name: "copy_final_aligned",
+      pass: copy.aligned && copy.checks.every((c) => c.pass) && copy.cost_exposed === false,
+    },
+    {
+      name: "revenue_ledger_accepted",
+      pass: rev.accepted && rev.failed_checks.length === 0 && revPlan.cost_exposed === false,
+    },
+    {
+      name: "progress_acceptance_aligned",
+      pass: prog.aligned && prog.checks.every((c) => c.pass) && prog.current_stage === "cockpit_ui_membership",
+    },
+    {
+      name: "pending_agree_all_faces",
+      pass:
+        JSON.stringify(pkg.pending) === JSON.stringify(PENDING) &&
+        JSON.stringify(rev.pending) === JSON.stringify(PENDING) &&
+        JSON.stringify(revPlan.pending) === JSON.stringify(PENDING),
+    },
+    {
+      name: "no_face_claims_purchasable_or_deployed",
+      pass:
+        pkg.purchasable === false && copy.purchasable === false &&
+        rev.purchasable === false && prog.purchasable === false &&
+        prog.deployed === false,
+    },
+    {
+      name: "price_null_sellable_zero",
+      pass:
+        pkg.price === null && copy.price === null && rev.price === null &&
+        prog.price === null && prog.sellable === 0,
+    },
+  ];
+  const pass = checks.every((c) => c.pass);
+  return {
+    ok: true as const,
+    close_pass: pass,
+    aligned: pass,
+    record_date: prog.record_date,
+    current_stage: prog.current_stage,
+    pending: [...PENDING],
+    checks,
+    can_open_income: false,
+    sellable: 0,
+    price: null,
+    purchasable: false,
+    deployed: false,
+  };
+}
+
+export function planMembershipClose(backends: UiBackends, today?: string) {
+  const day =
+    today ??
+    new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Shanghai" }).format(new Date());
+  return evaluateMembershipClose(backends, { today: day });
+}

@@ -47,6 +47,7 @@ import { planProgressRecordAlignment } from "./progress-record-alignment-core";
 import { planProgressAlignmentAcceptance } from "./progress-alignment-acceptance-core";
 import { planCockpitAcceptanceClose } from "./cockpit-acceptance-close-core";
 import { planProgressRecordAcceptance } from "./progress-record-acceptance-core";
+import { planMembershipClose } from "./membership-close-core";
 import { planMothershipClose } from "./mothership-close-core";
 import { planAllDevelopmentClose } from "./all-development-close-core";
 import { planCockpitClosingStageAcceptance } from "./cockpit-closing-stage-acceptance-core";
@@ -668,6 +669,10 @@ export function buildCockpitBackends(env: Env): UiBackends {
     backends["membership-switch"].progress_record_acceptance = async (...args: unknown[]) => {
       ctxOf(args);
       return planProgressRecordAcceptance(backends);
+    };
+    backends["membership-switch"].membership_close = async (...args: unknown[]) => {
+      ctxOf(args);
+      return planMembershipClose(backends);
     };
     // Deploy TOTAL acceptance 部署总验收 (2026-12-23): cockpit
     // final + package final + progress alignment + deploy

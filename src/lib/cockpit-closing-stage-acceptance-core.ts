@@ -22,6 +22,29 @@ export function evaluateCockpitClosingStageAcceptance(
   if (!input || typeof input !== "object" || Array.isArray(input)) {
     throw new Error("bad_cockpit_closing_stage_acceptance_input");
   }
+  // Exact input shape: only optional today. Ghost claim keys
+  // (deployed/can_deploy/sellable) were silently swallowed, so a
+  // caller could believe a claim took effect; fake calendar
+  // dates (2026-02-30) rode the format-only downstream check.
+  const keys = Object.keys(input);
+  if (keys.some((k) => k !== "today")) {
+    throw new Error("bad_cockpit_closing_stage_acceptance_input");
+  }
+  const today = (input as any)["today"];
+  if (today !== undefined) {
+    const m = typeof today === "string" && /^(\d{4})-(\d{2})-(\d{2})$/.exec(today);
+    const real =
+      m &&
+      (() => {
+        const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+        return (
+          d.getUTCFullYear() === +m[1] &&
+          d.getUTCMonth() === +m[2] - 1 &&
+          d.getUTCDate() === +m[3]
+        );
+      })();
+    if (!real) throw new Error("bad_cockpit_closing_stage_acceptance_input");
+  }
   const mothership = evaluateMothershipClose(backends, input);
   const final = planCockpitMembershipFinalAcceptance(backends);
   const deploy = evaluateDeployTotalAcceptance(backends, input);

@@ -54,4 +54,15 @@ describe("cockpit closing stage acceptance 收尾阶段验收 (price=null)", () 
     expect(html).toContain('id="cockpit-closing-stage-acceptance"');
     expect(html).toContain('src="js/cockpit-closing-stage-acceptance.js" defer');
   });
+  it("backend input exact shape: ghost claim keys and fake dates throw fail-closed", () => {
+    const b = buildCockpitBackends(fakeEnv()) as any;
+    expect(() => evaluateCockpitClosingStageAcceptance(b, { today: "2026-12-23", deployed: true } as never)).toThrow();
+    expect(() => evaluateCockpitClosingStageAcceptance(b, { today: "2026-12-23", can_deploy: true } as never)).toThrow();
+    expect(() => evaluateCockpitClosingStageAcceptance(b, { sellable: 1 } as never)).toThrow();
+    expect(() => evaluateCockpitClosingStageAcceptance(b, { today: "2026-02-30" })).toThrow();
+    expect(() => evaluateCockpitClosingStageAcceptance(b, { today: "2026-13-01" })).toThrow();
+    expect(() => evaluateCockpitClosingStageAcceptance(b, { today: 20261223 } as never)).toThrow();
+    expect(() => planCockpitClosingStageAcceptance(b, "2026-02-30")).toThrow();
+    expect(evaluateCockpitClosingStageAcceptance(b, {}).price).toBeNull();
+  });
 });

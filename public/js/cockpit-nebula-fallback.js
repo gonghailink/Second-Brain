@@ -70,7 +70,7 @@
       clusters.push({
         x: 0.12 + rand() * 0.76, y: 0.15 + rand() * 0.7,
         radius: 0.28 + rand() * 0.34,
-        color: hues[i % hues.length] + (0.10 + rand() * 0.08).toFixed(3) + ")",
+        color: hues[i % hues.length] + (0.05 + rand() * 0.05).toFixed(3) + ")",
       });
     }
     var stars = [];
@@ -112,6 +112,11 @@
       background: "radial-gradient(120% 90% at 50% 0%,rgba(11,18,38,.45) 0%,rgba(5,7,15,.30) 55%,rgba(2,3,10,.18) 100%)",
       layer: "behind-particle-brain",
       covers_particle_brain: false,
+      // Anti-wash stack budget: ONE shared fallback canvas
+      // per host. 28 down layers share it, never stack
+      // five full-screen nebulas into washed white.
+      stack: { max_canvases_per_host: 1, shared: true,
+        washed_white: false, cluster_alpha_max: 0.1 },
       clusters: clusters, stars: stars,
       star_count: stars.length, motif: motif,
     };
@@ -121,6 +126,13 @@
       r.purchasable === false && r.source === "empty-state-nebula" &&
       r.layer === "behind-particle-brain" &&
       r.covers_particle_brain === false &&
+      !!r.stack && r.stack.max_canvases_per_host === 1 &&
+      r.stack.shared === true && r.stack.washed_white === false &&
+      r.stack.cluster_alpha_max <= 0.1 &&
+      Array.isArray(r.clusters) && r.clusters.every(function (c) {
+        var m = /,([0-9.]+)\)$/.exec(String(c && c.color || ""));
+        return !!m && parseFloat(m[1]) <= 0.1;
+      }) &&
       typeof r.background === "string" &&
       r.background.indexOf("rgba(") >= 0 &&
       !/#[0-9a-f]{6}/i.test(r.background) &&
@@ -154,7 +166,7 @@
     if (m.type === "hologram-brain") {
       var cx = m.center.x * w, cy = m.center.y * h;
       var glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.min(w, h) * 0.34);
-      glow.addColorStop(0, "rgba(34,211,238,0.42)");
+      glow.addColorStop(0, "rgba(34,211,238,0.18)");
       glow.addColorStop(1, "rgba(0,0,0,0)");
       ctx.fillStyle = glow; ctx.fillRect(0, 0, w, h);
       ctx.strokeStyle = "rgba(103,232,249,0.5)"; ctx.lineWidth = 1.2;
@@ -193,8 +205,16 @@
     var scene = buildScene(kind);
     if (!scene || !el || typeof document === "undefined") return null;
     var existing = el.querySelectorAll(".cockpit-nebula-fallback");
-    for (var i = 0; i < existing.length; i++)
-      if (existing[i].getAttribute("data-fallback-kind") === kind) return null;
+    if (existing.length) {
+      // Shared single canvas: prune any pre-existing stack
+      // to one, reuse it for every down layer/kind.
+      for (var i = 1; i < existing.length; i++)
+        if (existing[i].parentNode) existing[i].parentNode.removeChild(existing[i]);
+      var labels = el.querySelectorAll(".cockpit-nebula-fallback-label");
+      for (var j = 1; j < labels.length; j++)
+        if (labels[j].parentNode) labels[j].parentNode.removeChild(labels[j]);
+      return { canvas: existing[0], scene: scene, shared: true, stacked: false };
+    }
     if (getComputedStyle(el).position === "static") el.style.position = "relative";
     el.style.background = scene.background;
     el.setAttribute("data-nebula-fallback", kind);
@@ -222,7 +242,7 @@
     }
     window.addEventListener("resize", resize);
     resize();
-    return { canvas: canvas, scene: scene };
+    return { canvas: canvas, scene: scene, shared: true, stacked: false };
   }
   var api = { KINDS: KINDS, LABELS: LABELS, LABELS_EN: LABELS_EN,
     labelFor: labelFor, buildScene: buildScene,

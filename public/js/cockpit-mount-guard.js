@@ -16,6 +16,7 @@
   var audited = false;
   var pending = {}; // method results before registry lands
   var fallbackMounted = {};
+  var sharedFallback = false;
   // Every registered layer maps to a nebula fallback kind:
   // config failure / mount rejection / missing report all
   // mount fallback behind the particle brain, never dark.
@@ -31,7 +32,13 @@
     var fb = window.CockpitNebulaFallback;
     if (!room || !fb || typeof fb.mount !== "function") return false;
     var kind = FALLBACK_KIND[layer] || "starfield";
-    try { fb.mount(room, kind); } catch (e) { return false; }
+    // Physical mount once only: every other down layer
+    // shares the single canvas (named, not stacked).
+    if (!sharedFallback) {
+      try { fb.mount(room, kind); } catch (e) { return false; }
+      sharedFallback = true;
+      room.setAttribute("data-mount-fallback-stack", "1");
+    }
     fallbackMounted[layer] = kind;
     room.setAttribute("data-mount-fallback",
       Object.keys(fallbackMounted).join(","));
@@ -136,6 +143,9 @@
     call("cockpit_mount_guard", []).then(function (cfg) {
       if (!cfg || cfg.ok !== true || cfg.silent !== false ||
           !cfg.fallback || cfg.fallback.never_dark !== true ||
+          cfg.fallback.max_stacked !== 1 ||
+          cfg.fallback.shared_single_canvas !== true ||
+          cfg.fallback.washed_white !== false ||
           cfg.fallback.on_failure !== true || cfg.fallback.on_missing !== true ||
           !Array.isArray(cfg.layers) || cfg.layers.length !== 28) {
         report("mount_guard", false, "guard_config_rejected");

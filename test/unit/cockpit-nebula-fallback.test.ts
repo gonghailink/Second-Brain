@@ -82,6 +82,22 @@ describe("luxury zone empty-state nebula fallback (black-block fix)", () => {
     const css = readFileSync("public/css/main.css", "utf8");
     expect(css).toMatch(/canvas\.cockpit-nebula-fallback\{[^}]*z-index:0\}/);
   });
+  it("anti-wash: one shared canvas per host, alpha budget capped", () => {
+    for (const kind of fb.KINDS) {
+      const s = fb.buildScene(kind);
+      expect(s.stack.max_canvases_per_host).toBe(1);
+      expect(s.stack.shared).toBe(true);
+      expect(s.stack.washed_white).toBe(false);
+      for (const c of s.clusters)
+        expect(parseFloat(/,([0-9.]+)\)$/.exec(c.color)![1])).toBeLessThanOrEqual(0.1);
+      expect(fb.validScene({ ...s, stack: { ...s.stack, max_canvases_per_host: 5 } })).toBe(false);
+      expect(fb.validScene({ ...s, stack: { ...s.stack, washed_white: true } })).toBe(false);
+    }
+    const src = readFileSync("public/js/cockpit-nebula-fallback.js", "utf8");
+    expect(src).toContain("shared: true, stacked: false");
+    expect(src).toContain("removeChild(existing[i])");
+    expect(src).not.toContain("0.42");
+  });
   it("draw paints nebula, stars and motif without throwing", () => {
     const calls: string[] = [];
     const ctx: any = new Proxy({}, {

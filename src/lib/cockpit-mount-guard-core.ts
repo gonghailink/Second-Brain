@@ -122,6 +122,10 @@ export function planCockpitMountGuard(opts: {
       on_failure: true, on_missing: true, never_dark: true,
       organ: "cockpit_nebula_fallback",
       behind_particle_brain: true, covers_particle_brain: false,
+      // Anti-wash: all down layers share ONE fallback
+      // canvas; stacking per layer washed the face white.
+      max_stacked: 1, shared_single_canvas: true,
+      washed_white: false,
       named: "fallback_mounted:<layer>",
     },
     surface: {

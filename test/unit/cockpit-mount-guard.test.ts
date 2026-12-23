@@ -55,6 +55,9 @@ describe("cockpit mount guard", () => {
     expect(p.fallback.never_dark).toBe(true);
     expect(p.fallback.behind_particle_brain).toBe(true);
     expect(p.fallback.covers_particle_brain).toBe(false);
+    expect(p.fallback.max_stacked).toBe(1);
+    expect(p.fallback.shared_single_canvas).toBe(true);
+    expect(p.fallback.washed_white).toBe(false);
     expect(planCockpitMountGuard({ fallback: false }).ok).toBe(false);
     const all: Record<string, { ok: boolean; reason?: string; fallback?: boolean }> = {};
     for (const l of MOUNT_LAYERS) all[l.layer] = { ok: true };
@@ -71,6 +74,9 @@ describe("cockpit mount guard", () => {
     expect(client).toContain("CockpitNebulaFallback");
     expect(client).toContain("fallback_mounted:");
     expect(client).toContain("cfg.fallback.never_dark !== true");
+    expect(client).toContain("cfg.fallback.max_stacked !== 1");
+    expect(client).toContain("sharedFallback");
+    expect(client).toContain('data-mount-fallback-stack", "1"');
     const html = readFileSync("public/index.html", "utf8");
     expect(html.indexOf("cockpit-nebula-fallback.js"))
       .toBeLessThan(html.indexOf("cockpit-mount-guard.js"));

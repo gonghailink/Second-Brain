@@ -39,6 +39,7 @@ import { planPackageFinalAcceptance } from "./package-final-acceptance-core";
 import { planPackageRecord } from "./package-record-core";
 import { planOldUserLockCopy } from "./old-user-lock-copy-core";
 import { planFirstComeCareCopyAudit } from "./first-come-care-copy-audit-core";
+import { planPanelDeployChecklist } from "./panel-deploy-checklist-core";
 
 type Ctx = { session: CockpitSession };
 function ctxOf(args: unknown[]): Ctx {
@@ -1025,6 +1026,13 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
       first_come_care_copy_audit: async (...args: unknown[]) => {
         ctxOf(args);
         return planFirstComeCareCopyAudit();
+      },
+
+      // Panel deploy pre-check checklist (部署准备, 2026-12-23):
+      // lists gates only, never deploys. Read-only, price=null.
+      panel_deploy_checklist: async (...args: unknown[]) => {
+        ctxOf(args);
+        return planPanelDeployChecklist();
       },
 
       price_adjustment: async (...args: unknown[]) => {

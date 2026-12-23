@@ -157,7 +157,10 @@ export function meterCapacityPool(input: {
   // physical used bytes only — that gap is the pooled reuse.
   let logicalCommitted: number | null = null;
   if (input.logicalQuotas !== undefined) {
+    // Dense only: some()/reduce() skip holes, so a sparse
+    // quota list summed past its gaps as if complete.
     if (!Array.isArray(input.logicalQuotas) || input.logicalQuotas.length > 100000 ||
+        Object.keys(input.logicalQuotas).length !== input.logicalQuotas.length ||
         input.logicalQuotas.some((q) => typeof q !== "number" ||
           !Number.isSafeInteger(q) || q < 0 || q > 1_000_000_000_000_000)) {
       return { ok: false as const, reason: "invalid_logical_quotas", price: null };
@@ -173,7 +176,13 @@ export function meterCapacityPool(input: {
   const byTier = { free: 0, expanded: 0, admin: 0 };
   const usedByTier = { free: 0, expanded: 0, admin: 0 };
   for (const r of input.repos as any[]) {
-    if (!r || !TIERS.has(r.tier) ||
+    // Exact row shape: ghost keys (quotaBytes believing the
+    // logical quota counted, monthlyRevenueCents believing
+    // revenue reached the income face) were silently
+    // swallowed. Declared tier/usedBytes only, fail-closed.
+    if (!r || typeof r !== "object" || Array.isArray(r) ||
+        Object.keys(r).some((k) => k !== "tier" && k !== "usedBytes") ||
+        !TIERS.has(r.tier) ||
         typeof r.usedBytes !== "number" || !Number.isInteger(r.usedBytes) ||
         r.usedBytes < 0 || r.usedBytes > poolRepoCapBytes) {
       return { ok: false as const, reason: "invalid_repo_row", price: null };

@@ -70,4 +70,42 @@ describe("membership tier config batch admin", () => {
     expect(adminSetTierValuesBatch(cfg, { ...base, extra: 1 } as never).ok).toBe(false);
     expect(planTierConfigBatchPreview(cfg, { ...base, actor_is_admin: false }).ok).toBe(false);
   });
+
+  it("applies final-valid batch regardless of input order (raise lower+upper)", () => {
+    const r = adminSetTierValuesBatch(defaultTierConfig(), {
+      ...base,
+      changes: [
+        { field: "entry:iot_device_quota", value: 10 },
+        { field: "medium:iot_device_quota", value: 12 },
+      ],
+    });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.config.tiers.entry.iot_device_quota).toBe(10);
+    expect(r.config.tiers.medium.iot_device_quota).toBe(12);
+    expect(r.config.audit).toHaveLength(2);
+  });
+
+  it("applies final-valid batch regardless of input order (lower upper+lower)", () => {
+    const up = adminSetTierValuesBatch(defaultTierConfig(), {
+      ...base,
+      changes: [
+        { field: "entry:iot_device_quota", value: 10 },
+        { field: "medium:iot_device_quota", value: 12 },
+      ],
+    });
+    expect(up.ok).toBe(true);
+    if (!up.ok) return;
+    const r = adminSetTierValuesBatch(up.config, {
+      ...base, expected_version: up.config.version,
+      changes: [
+        { field: "medium:iot_device_quota", value: 5 },
+        { field: "entry:iot_device_quota", value: 2 },
+      ],
+    });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.config.tiers.entry.iot_device_quota).toBe(2);
+    expect(r.config.tiers.medium.iot_device_quota).toBe(5);
+  });
 });

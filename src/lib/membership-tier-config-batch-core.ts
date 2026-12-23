@@ -68,18 +68,39 @@ function applyBatch(
 ): { ok: true; config: TierConfig } | Refused {
   const bad = checkInput(config, input);
   if (bad) return bad;
+  // Order-independent: a final-valid retune must not refuse
+  // just because input order transiently breaks superset
+  // monotonicity (entry devices 2->10 before medium 5->12).
+  // Greedily apply any change that is safe now (upper tier
+  // first when raising, lower first when lowering); audit
+  // records the safe applied order, so replay stays valid.
+  // If no pending change can move, the final state itself is
+  // invalid (or a change is invalid for a non-order reason).
   let next = config;
-  for (const c of input.changes) {
-    const r = adminSetTierValue(next, {
-      actor_is_admin: true,
-      actor: input.actor,
-      field: c.field,
-      value: c.value,
-      at: input.at,
-      reason: input.reason,
-    });
-    if (!r.ok) return r;
-    next = r.config;
+  const pending = [...input.changes];
+  while (pending.length) {
+    let progressed = false;
+    let firstRefusal: Refused | null = null;
+    for (let i = 0; i < pending.length; i++) {
+      const c = pending[i];
+      const r = adminSetTierValue(next, {
+        actor_is_admin: true,
+        actor: input.actor,
+        field: c.field,
+        value: c.value,
+        at: input.at,
+        reason: input.reason,
+      });
+      if (r.ok) {
+        next = r.config;
+        pending.splice(i, 1);
+        progressed = true;
+        break;
+      }
+      if (r.reason !== "superset_monotonicity_broken") return r;
+      firstRefusal ??= r;
+    }
+    if (!progressed) return firstRefusal ?? { ok: false, reason: "superset_monotonicity_broken" };
   }
   return { ok: true, config: next };
 }

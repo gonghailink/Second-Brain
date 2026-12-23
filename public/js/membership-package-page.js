@@ -56,7 +56,7 @@
   // discount on the envelope or a card, cta/checklist/band/
   // annual extras must fail closed, never ride beside
   // price=null. Numeric values stay unpinned (改数值不发版).
-  var TOP_KEYS = "ok,state,config_invalid_reason,config_invalid_reason_zh,summary_zh,current_tier,cards,annual,addons_heading_zh,addon_count,addons_summary_zh,addons,config_version,config_valid,price,purchasable,sellable";
+  var TOP_KEYS = "ok,state,config_invalid_reason,config_invalid_reason_zh,summary_zh,current_tier,cards,annual,addons_heading_zh,addon_count,addons_summary_zh,addons,config_version,config_version_zh,config_valid,price,purchasable,sellable";
   var CARD_KEYS = "tier,label_zh,audience_zh,audience_line_zh,capacity_label,storage_quota_bytes,iot_device_quota,group_quota,data_source_quota,data_mode,candidate_anchor_band_usd_monthly,anchor_is_final_price,checklist,recommended,is_current,cta,price,purchasable";
   function validatePackagePage(r) {
     if (!r || Object.keys(r).join(",") !== TOP_KEYS ||
@@ -71,6 +71,13 @@
     // safe-integer version, invalid carries null — never a
     // string/null version on a valid page (改数值不发版靠版本对账).
     if (r.config_valid ? !isQuota(r.config_version) : r.config_version !== null) bad();
+    // Version line mirrors the backend derivation from
+    // config_version: values follow admin config (改数值
+    // 不发版), so the shown version must reconcile exact —
+    // a tampered version line fails closed, invalid config
+    // carries none.
+    if (r.config_version_zh !== (r.config_valid
+      ? "数值配置版本" + r.config_version : null)) bad();
     if (r.config_valid === false && r.state !== "config_invalid") bad();
     if (r.config_valid === true && r.state !== "price_pending") bad();
     if (r.config_valid === false &&
@@ -220,7 +227,9 @@
           '</span><button disabled aria-label="' + esc(x.label_zh + " " + x.cta.label_zh) + '">' + esc(x.cta.label_zh) + "</button></div>";
       }).join("");
     return '<div class="package-page" data-screenshot="membership-package-page" data-screenshot-ready="true"><h3>套餐</h3><div>' + esc(r.summary_zh) +
-      (r.config_valid === false ? "（" + esc(r.config_invalid_reason_zh) + "）" : "") + "</div>" + cards + addons + "</div>";
+      (r.config_valid === false ? "（" + esc(r.config_invalid_reason_zh) + "）" : "") + "</div>" +
+      (r.config_version_zh ? '<div class="config-version">' + esc(r.config_version_zh) + "</div>" : "") +
+      cards + addons + "</div>";
   }
   async function mount(el, msgEl, fetchFn) {
     try {

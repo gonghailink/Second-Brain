@@ -147,6 +147,14 @@ export function planPackagePage(input: PackagePageInput = {}) {
         }))
       : [],
     config_version: plan.config_version,
+    // Version was machine-only and never rendered: card
+    // values follow the admin config (改数值不发版), so the
+    // page must name which config version it shows or an
+    // admin edit cannot be reconciled against it. Invalid
+    // config exposes no version line (no fake version).
+    config_version_zh: plan.config_valid
+      ? `数值配置版本${plan.config_version}`
+      : null,
     config_valid: plan.config_valid,
     price: null,
     purchasable: false as const,

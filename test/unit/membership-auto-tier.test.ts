@@ -186,3 +186,22 @@ describe("membership auto tier renewal date strict completeness", () => {
     }
   });
 });
+
+describe("membership auto tier renewal date complete output", () => {
+  it("derived expiry beyond plausible window rejected, not unparseable output", () => {
+    expect(planAutoTier({ event: "renew", userId: "usr-abc123", currentTier: "medium", targetTier: "medium", paymentVerified: true, currentExpiresAt: "2100-06-15T00:00:00.000Z", termMonths: 12, now: "2026-12-23T00:00:00.000Z" }).ok).toBe(false);
+    expect(planAutoTier({ event: "payment_succeeded", userId: "usr-abc123", currentTier: "free", targetTier: "entry", paymentVerified: true, termMonths: 12, now: "2100-06-15T00:00:00.000Z" }).ok).toBe(false);
+  });
+  it("stray term/dates on non-term events rejected, not silently echoed", () => {
+    expect(planAutoTier({ event: "register", userId: "usr-abc123", termMonths: 12 }).ok).toBe(false);
+    expect(planAutoTier({ event: "register", userId: "usr-abc123", currentExpiresAt: "2027-06-15T00:00:00.000Z" }).ok).toBe(false);
+    expect(planAutoTier({ event: "refund", userId: "usr-abc123", currentTier: "medium", termMonths: 3 }).ok).toBe(false);
+    expect(planAutoTier({ event: "expire", userId: "usr-abc123", currentTier: "medium", termMonths: 3 }).ok).toBe(false);
+    expect(planAutoTier({ event: "downgrade", userId: "usr-abc123", currentTier: "advanced", targetTier: "entry", termMonths: 3 }).ok).toBe(false);
+  });
+  it("renewal exactly at expiry extends from expiry, not lapsed", () => {
+    const r = planAutoTier({ event: "renew", userId: "usr-abc123", currentTier: "medium", targetTier: "medium", paymentVerified: true, currentExpiresAt: "2026-12-23T00:00:00.000Z", termMonths: 1, now: "2026-12-23T00:00:00.000Z" });
+    expect(r.ok && r.was_lapsed).toBe(false);
+    expect(r.ok && r.new_expires_at).toBe("2027-01-23T00:00:00.000Z");
+  });
+});

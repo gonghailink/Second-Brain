@@ -94,6 +94,12 @@ export function planAutoTier(input: {
       return { ok: false as const, reason: "invalid_term" };
     term_months = input.termMonths;
   }
+  // Term only belongs to renew/upgrade; stray term/dates on
+  // other events were silently echoed as if they applied.
+  if (term_months !== null && input.event !== "renew" && input.event !== "payment_succeeded")
+    return { ok: false as const, reason: "unexpected_term" };
+  if (input.event === "register" && (previous_expires_at !== null || now_at !== null))
+    return { ok: false as const, reason: "unexpected_dates" };
   if (input.event === "register") {
     next = "free";
     lifecycle_action = "register_assign_free";
@@ -178,6 +184,10 @@ export function planAutoTier(input: {
     return { ok: false as const, reason: "unknown_event" };
   }
 
+  // Derived expiry must stay inside the plausible window our
+  // own parser accepts (2100-06 + 12mo = 2101 was unparseable).
+  if (new_expires_at !== null && !parseIso(new_expires_at))
+    return { ok: false as const, reason: "expiry_overflow" };
   const face = tierFace(next);
   const repo = planRepoProvision({
     userId: input.userId,

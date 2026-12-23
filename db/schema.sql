@@ -449,3 +449,13 @@ CREATE TABLE IF NOT EXISTS chart_prefs (user_id TEXT PRIMARY KEY, chart_type TEX
 -- key_ref 只登记引用名不存钥匙值). Additive, user-layer isolated by
 -- (user_id, sid) PK. Must stay in step with src/db/init.ts chart_sources.
 CREATE TABLE IF NOT EXISTS chart_sources (user_id TEXT NOT NULL, sid TEXT NOT NULL, kind TEXT NOT NULL, key_ref TEXT, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, PRIMARY KEY (user_id, sid));
+
+-- Membership orders (会员订单表入母体 2026-12-23; price_cents CHECK NULL
+-- pins price=null until pricing + 掌舵人点头). Must stay in step with
+-- src/db/init.ts membership_orders.
+CREATE TABLE IF NOT EXISTS membership_orders (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, feature_key TEXT NOT NULL, period TEXT NOT NULL CHECK (period IN ('month','quarter','year','lifetime')), channel TEXT NOT NULL DEFAULT '', status TEXT NOT NULL CHECK (status IN ('pending','paid','fulfilled','expired','refunded','cancelled')), price_cents INTEGER CHECK (price_cents IS NULL), sku TEXT NOT NULL DEFAULT '', provider TEXT NOT NULL DEFAULT '', provider_order_id TEXT, provider_session_id TEXT, idempotency_key TEXT, created_at INTEGER NOT NULL, paid_at INTEGER, expires_at INTEGER);
+CREATE INDEX IF NOT EXISTS idx_orders_user ON membership_orders(user_id, created_at DESC);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_orders_provider_ref ON membership_orders(provider, provider_order_id) WHERE provider_order_id IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_orders_provider_session ON membership_orders(provider, provider_session_id) WHERE provider_session_id IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_orders_idempotency ON membership_orders(idempotency_key) WHERE idempotency_key IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_orders_pending_created ON membership_orders(status, created_at);

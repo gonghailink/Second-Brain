@@ -257,6 +257,15 @@ const SCHEMA_OBJECTS: Record<string, string> = {
   // reference name only, never a credential value). Additive; kind/sid/
   // key_ref validated in code (src/lib/chart-pref-core.ts).
   chart_sources: `CREATE TABLE IF NOT EXISTS chart_sources (user_id TEXT NOT NULL, sid TEXT NOT NULL, kind TEXT NOT NULL, key_ref TEXT, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, PRIMARY KEY (user_id, sid))`,
+  // Membership orders (会员订单表入母体 2026-12-23: docs 骨架 membership_orders
+  // 同形; price_cents CHECK NULL 钉死 price=null, 定价开通走保留域改闸).
+  // Additive; status/period validated by CHECK + code (batch10 cancel/expire).
+  membership_orders: `CREATE TABLE IF NOT EXISTS membership_orders (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, feature_key TEXT NOT NULL, period TEXT NOT NULL CHECK (period IN ('month','quarter','year','lifetime')), channel TEXT NOT NULL DEFAULT '', status TEXT NOT NULL CHECK (status IN ('pending','paid','fulfilled','expired','refunded','cancelled')), price_cents INTEGER CHECK (price_cents IS NULL), sku TEXT NOT NULL DEFAULT '', provider TEXT NOT NULL DEFAULT '', provider_order_id TEXT, provider_session_id TEXT, idempotency_key TEXT, created_at INTEGER NOT NULL, paid_at INTEGER, expires_at INTEGER)`,
+  idx_orders_user: `CREATE INDEX IF NOT EXISTS idx_orders_user ON membership_orders(user_id, created_at DESC)`,
+  idx_orders_provider_ref: `CREATE UNIQUE INDEX IF NOT EXISTS idx_orders_provider_ref ON membership_orders(provider, provider_order_id) WHERE provider_order_id IS NOT NULL`,
+  idx_orders_provider_session: `CREATE UNIQUE INDEX IF NOT EXISTS idx_orders_provider_session ON membership_orders(provider, provider_session_id) WHERE provider_session_id IS NOT NULL`,
+  idx_orders_idempotency: `CREATE UNIQUE INDEX IF NOT EXISTS idx_orders_idempotency ON membership_orders(idempotency_key) WHERE idempotency_key IS NOT NULL`,
+  idx_orders_pending_created: `CREATE INDEX IF NOT EXISTS idx_orders_pending_created ON membership_orders(status, created_at)`,
   // Per-trigram document counts over entries_fts, read by distillation to price its df counts (src/recall/distill.ts).
   // Stores nothing and resolves entries_fts by name at query time, so it may exist before, and survive a rebuild of, the index.
   entries_fts_vocab: ENTRIES_FTS_VOCAB_DDL,

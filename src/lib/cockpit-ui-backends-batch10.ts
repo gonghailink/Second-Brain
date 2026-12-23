@@ -48,6 +48,8 @@ export const MEMBERSHIP_FORBIDDEN_SCOPES = [
   "delete",
 ] as const;
 
+export const PENDING_ORDER_TTL_MS = 30 * 60e3; // pending 占位单30分钟未支付自动过期关闭 (docs 骨架同口径)
+
 const BASIC = new Set<string>(MEMBERSHIP_BASIC_FEATURES);
 const ADVANCED = new Set<string>(MEMBERSHIP_ADVANCED_FEATURES);
 const SCOPES = new Set<string>(MEMBERSHIP_DATA_SCOPES);
@@ -379,6 +381,88 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
           "ORDER_PRICE_PENDING",
           "价格待定，暂不可下单",
         );
+      },
+
+      // Order cancel face (docs skeleton cancel_order into mother):
+      // own pending order only (admin any); other-user and missing
+      // orders share ORDER_NOT_FOUND so existence never leaks;
+      // already-cancelled is idempotent ok; paid/fulfilled/expired/
+      // refunded reject ORDER_NOT_CANCELLABLE (refund path is the
+      // payment event, never here). Conditional UPDATE on
+      // status='pending' so a racing fulfil/expire wins cleanly.
+      // price=null: no money moves, audit row only.
+      cancel_order: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        if (session.role !== "member" && session.role !== "admin") {
+          return { ok: false, reason: "external_forbidden", code: "ORDER_EXTERNAL_FORBIDDEN", message: "订单只在驾驶舱内开放", price: null };
+        }
+        const orderId = str(args[0], 128);
+        const order = orderId
+          ? await db
+              .prepare(`SELECT id, user_id, feature_key, sku, status FROM membership_orders WHERE id = ?`)
+              .bind(orderId)
+              .first<{ id: string; user_id: string; feature_key: string; sku: string; status: string }>()
+          : null;
+        if (!order || (session.role !== "admin" && order.user_id !== session.userId)) {
+          return { ok: false, reason: "order_not_found", code: "ORDER_NOT_FOUND", message: "订单不存在", price: null };
+        }
+        if (order.status === "cancelled") {
+          return { ok: true, duplicate: true, order_id: orderId, status: "cancelled", price: null };
+        }
+        if (order.status !== "pending") {
+          return { ok: false, reason: `order_${order.status}`, code: "ORDER_NOT_CANCELLABLE", message: "该订单已生效或已结束，不可取消", status: order.status, price: null };
+        }
+        const upd = await db
+          .prepare(`UPDATE membership_orders SET status = 'cancelled' WHERE id = ? AND status = 'pending'`)
+          .bind(orderId)
+          .run();
+        if ((upd as { meta?: { changes?: number } }).meta?.changes === 0) {
+          return { ok: false, reason: "order_not_pending", code: "ORDER_NOT_CANCELLABLE", message: "该订单已生效或已结束，不可取消", price: null };
+        }
+        const eventId = await writeEvent(session.userId, order.user_id, "", "membership_order_cancelled", {
+          order_id: orderId, sku: order.sku || order.feature_key, price: null,
+        });
+        return { ok: true, duplicate: false, order_id: orderId, status: "cancelled", event_id: eventId, price: null };
+      },
+
+      // Stale pending expiry sweep (docs skeleton
+      // expire_stale_pending_orders into mother): admin/system face,
+      // pending orders older than the 30-minute TTL close as expired
+      // with one audit row each; fulfilled/cancelled/fresh rows are
+      // untouched and a re-sweep expires 0 (idempotent). Bounded at
+      // 200 rows per sweep (D1 write brake); price=null, no refund,
+      // no entitlement is revoked here.
+      expire_stale_pending_orders: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        if (session.role !== "admin") {
+          return { ok: false, reason: "admin_only", price: null };
+        }
+        const now = args[0] === undefined || (args[0] !== null && typeof args[0] === "object") ? Date.now() : args[0];
+        if (typeof now !== "number" || !Number.isSafeInteger(now) || now <= 0) {
+          return { ok: false, reason: "invalid_now", price: null };
+        }
+        const cutoff = now - PENDING_ORDER_TTL_MS;
+        const { results } = await db
+          .prepare(
+            `SELECT id, user_id, feature_key, sku FROM membership_orders
+              WHERE status = 'pending' AND created_at <= ?
+              ORDER BY created_at ASC LIMIT 200`,
+          )
+          .bind(cutoff)
+          .all<{ id: string; user_id: string; feature_key: string; sku: string }>();
+        const expiredIds: string[] = [];
+        for (const o of results ?? []) {
+          const upd = await db
+            .prepare(`UPDATE membership_orders SET status = 'expired' WHERE id = ? AND status = 'pending'`)
+            .bind(o.id)
+            .run();
+          if ((upd as { meta?: { changes?: number } }).meta?.changes === 0) continue;
+          expiredIds.push(o.id);
+          await writeEvent(session.userId, o.user_id, "", "membership_order_expired", {
+            order_id: o.id, sku: o.sku || o.feature_key, ttl_ms: PENDING_ORDER_TTL_MS, price: null,
+          });
+        }
+        return { ok: true, expired: expiredIds.length, order_ids: expiredIds, ttl_ms: PENDING_ORDER_TTL_MS, price: null };
       },
 
       set_entitlement: async (...args: unknown[]) => {

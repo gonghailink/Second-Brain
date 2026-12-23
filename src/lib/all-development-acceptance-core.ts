@@ -47,6 +47,7 @@ const CHECK_ORDER = [
   "ten_faces_listed",
   "record_fresh_not_stale",
   "record_settled_blockers_exact",
+  "record_cross_face_consistent",
   "deploy_after_all_dev_only",
   "no_face_claims_deployed_or_purchasable",
   "price_null_sellable_zero",
@@ -191,6 +192,25 @@ export function evaluateAllDevelopmentAcceptance(
         close.blockers.every((b: string) =>
           /^(cockpit_final|package_final|progress_alignment|deploy_acceptance):.+/.test(b),
         ),
+    },
+    {
+      // Cross-face record reconciliation: every face carrying a
+      // record date / settled count / blockers must agree, not
+      // just close=mothership=progress date. Cockpit-total
+      // blockers are mothership blockers deploy_acceptance-prefixed;
+      // progress blockers each appear as checklist:<name> there.
+      name: "record_cross_face_consistent",
+      pass:
+        [close, mothership, progress, cockpitTotal, membershipClose].every(
+          (f: any) => f.record_date === "2026-12-23",
+        ) &&
+        close.settled_count === 10 &&
+        mothership.settled_count === 10 &&
+        cockpitTotal.settled_count === 10 &&
+        JSON.stringify(cockpitTotal.blockers) ===
+          JSON.stringify(mothership.blockers.map((b: string) => `deploy_acceptance:${b}`)) &&
+        progress.blockers.length >= 1 &&
+        progress.blockers.every((b: string) => mothership.blockers.includes(`checklist:${b}`)),
     },
     {
       name: "deploy_after_all_dev_only",

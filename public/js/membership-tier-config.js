@@ -206,6 +206,11 @@
       var wantDefaultFields = FIELDS.filter(function (f) { return t.configured_fields.indexOf(f) < 0; });
       if (JSON.stringify(t.unconfigured_fields) !== JSON.stringify(wantDefaultFields)) bad();
       if (t.unconfigured_field_count !== wantDefaultFields.length) bad();
+      // Configured / still-default Chinese names are backend
+      // single-source like ever/never names: pin exact, never
+      // rebuild from a frontend label map that can drift.
+      if (t.configured_fields_zh !== t.configured_fields.map(function (f) { return FIELD_LABELS[FIELDS.indexOf(f)]; }).join("、")) bad();
+      if (t.unconfigured_fields_zh !== wantDefaultFields.map(function (f) { return FIELD_LABELS[FIELDS.indexOf(f)]; }).join("、")) bad();
       // Ever-changed (audit history) must be an ordered subset
       // covering every currently-configured field, never a
       // fixed field: a value reverted to default stays visible
@@ -428,7 +433,7 @@
         "月价已设置" + t.price_cents + "分（未开售）";
       return '<div class="row"><span>' + esc(t.label_zh) + " · " + esc(t.audience_zh) + " · " + cap(t.storage_quota_bytes) +
         " · 万物互联" + t.iot_device_quota + "台 · " + t.group_quota + "个群 · " + data +
-        " · " + (t.configured ? "管理员设置（" + t.configured_fields.map(function (f) { return esc(labelByField[f] || f); }).join("、") + "）" +
+        " · " + (t.configured ? "管理员设置（" + esc(t.configured_fields_zh) + "）" +
           " · " + t.configured_fields.map(function (f) {
             var dvv = t.default_values[f];
             var zh = f === "storage_quota_bytes" ? cap(dvv) :
@@ -438,7 +443,7 @@
               (dvv === null ? "未设置" : dvv + "分");
             return "默认" + esc(labelByField[f] || f) + zh;
           }).join("、") +
-          (t.unconfigured_field_count > 0 ? " · 仍默认（" + t.unconfigured_fields.map(function (f) { return esc(labelByField[f] || f); }).join("、") + "）" : " · 全部字段已改") :
+          (t.unconfigured_field_count > 0 ? " · 仍默认（" + esc(t.unconfigured_fields_zh) + "）" : " · 全部字段已改") :
           t.ever_changed_field_count > 0 ? "曾改（" + esc(t.ever_changed_fields_zh) + "）· 现为默认值" : "默认值") +
         (t.never_changed_field_count > 0 ? " · 从未改动（" + esc(t.never_changed_fields_zh) + "）" : " · 全部字段曾改") +
         (t.fixed_fields.length ? " · 免费档无数据接口、月价固定为零不可改" : "") +

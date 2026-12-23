@@ -152,8 +152,18 @@ export function planTierConfigFace(config: TierConfig = defaultTierConfig()) {
         fixed_fields,
         configured_fields,
         configured_field_count: configured_fields.length,
+        // Per-tier configured / still-default Chinese names,
+        // same single source as ever/never names: the frontend
+        // rebuilt these from its own label map, so a drifted
+        // label rendered a different field than the marks.
+        configured_fields_zh: TIER_CONFIG_EDITABLE_FIELDS
+          .filter((f) => configured_fields.includes(f.field))
+          .map((f) => f.label_zh).join("、"),
         unconfigured_fields,
         unconfigured_field_count: unconfigured_fields.length,
+        unconfigured_fields_zh: TIER_CONFIG_EDITABLE_FIELDS
+          .filter((f) => unconfigured_fields.includes(f.field))
+          .map((f) => f.label_zh).join("、"),
         ever_changed_fields,
         ever_changed_field_count: ever_changed_fields.length,
         // Per-tier ever-changed Chinese names, same audit

@@ -5287,3 +5287,6 @@
 .cockpit-home-section table{display:block;max-width:100%;overflow-x:auto}
 .cockpit-sound-toggle,.cockpit-voice-btn{min-height:44px;padding:10px 14px}
 }
+
+/* Cockpit accessibility: keyboard focus ring on all cockpit controls. */
+.cockpit-column-entry:focus-visible,.cockpit-home-section button:focus-visible,.cockpit-home-section select:focus-visible,.cockpit-home-section input:focus-visible,.cockpit-home-section a:focus-visible,.cockpit-sound-toggle:focus-visible,.cockpit-voice-btn:focus-visible{outline:2px solid var(--accent-ink,#888);outline-offset:2px}

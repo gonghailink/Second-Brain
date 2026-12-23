@@ -63,6 +63,7 @@
       btn.setAttribute('data-column-entry', col.id);
       var icon = doc.createElement('i');
       icon.className = 'ti ' + col.icon;
+      icon.setAttribute('aria-hidden', 'true');
       var label = doc.createElement('span');
       label.textContent = col.label;
       btn.appendChild(icon);
@@ -72,7 +73,10 @@
         if (!plan) return;
         if (plan.action === 'scroll') {
           var el = doc.getElementById(plan.target);
-          if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth' });
+          if (el && el.scrollIntoView) {
+            var reduce = global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' });
+          }
         } else if (msg) {
           msg.textContent = plan.message;
         }

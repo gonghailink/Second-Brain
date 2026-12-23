@@ -1,0 +1,121 @@
+// Tier-config admin batch backend (数值配置后台批量改).
+//
+// 掌舵人 2026-12-23 16:29-16:30: 所有档次的数值都不要写死，
+// 后期直接修改数值不需要重新发布版本. The single-value admin
+// face sets one numeric at a time; operations often retune
+// several tiers at once (e.g. medium devices 5->8 plus entry
+// capacity). This core previews the whole diff first and then
+// applies it atomically: every change lands with its own audit
+// entry, or none does — a half-applied retune never persists.
+// Optimistic lock: expected_version must match the config the
+// admin previewed, so two admins cannot silently overwrite each
+// other. Fail-closed: non-admin, empty/duplicate/ghost-key input,
+// stale version, or any invalid change refuses the whole batch.
+// Setting values never opens payment: price=null,
+// purchasable=false, sellable=0. Plan-only, stores nothing.
+import {
+  adminSetTierValue,
+  validateTierConfig,
+  type TierConfig,
+} from "./membership-tier-config-core";
+
+export interface TierConfigBatchInput {
+  actor_is_admin: boolean;
+  actor: string;
+  at: string;
+  reason: string;
+  expected_version: number;
+  changes: { field: string; value: number | null }[];
+}
+
+type Refused = { ok: false; reason: string };
+
+const INPUT_KEYS = ["actor_is_admin", "actor", "at", "reason", "expected_version", "changes"];
+const CHANGE_KEYS = ["field", "value"];
+
+function exactKeys(obj: unknown, keys: readonly string[]): boolean {
+  return !!obj && typeof obj === "object" && !Array.isArray(obj) &&
+    Object.keys(obj as object).length === keys.length &&
+    keys.every((k) => k in (obj as object));
+}
+
+function checkInput(config: TierConfig, input: TierConfigBatchInput): Refused | null {
+  if (!exactKeys(input, INPUT_KEYS)) return { ok: false, reason: "input_invalid" };
+  if (input.actor_is_admin !== true) return { ok: false, reason: "admin_only" };
+  if (!validateTierConfig(config).ok) return { ok: false, reason: "config_invalid" };
+  if (!Number.isInteger(input.expected_version) || input.expected_version !== config.version) {
+    return { ok: false, reason: "version_conflict" };
+  }
+  if (!Array.isArray(input.changes) || input.changes.length === 0) {
+    return { ok: false, reason: "changes_empty" };
+  }
+  const seen = new Set<string>();
+  for (const c of input.changes) {
+    if (!exactKeys(c, CHANGE_KEYS) || typeof c.field !== "string" || !c.field) {
+      return { ok: false, reason: "input_invalid" };
+    }
+    if (seen.has(c.field)) return { ok: false, reason: "duplicate_field" };
+    seen.add(c.field);
+  }
+  return null;
+}
+
+// Apply on a scratch chain; any refusal aborts before the caller
+// ever sees a partial config (atomicity by construction).
+function applyBatch(
+  config: TierConfig,
+  input: TierConfigBatchInput,
+): { ok: true; config: TierConfig } | Refused {
+  const bad = checkInput(config, input);
+  if (bad) return bad;
+  let next = config;
+  for (const c of input.changes) {
+    const r = adminSetTierValue(next, {
+      actor_is_admin: true,
+      actor: input.actor,
+      field: c.field,
+      value: c.value,
+      at: input.at,
+      reason: input.reason,
+    });
+    if (!r.ok) return r;
+    next = r.config;
+  }
+  return { ok: true, config: next };
+}
+
+export function planTierConfigBatchPreview(
+  config: TierConfig,
+  input: TierConfigBatchInput,
+) {
+  const r = applyBatch(config, input);
+  if (!r.ok) return r;
+  const changes = input.changes.map((c) => {
+    const [tier, field] = c.field.split(":");
+    return {
+      field: c.field,
+      old_value: (config.tiers as Record<string, Record<string, number | null>>)[tier][field],
+      new_value: c.value,
+    };
+  });
+  return {
+    ok: true as const,
+    preview: {
+      change_count: changes.length,
+      changes,
+      from_version: config.version,
+      to_version: r.config.version,
+      summary_zh: `批量修改${changes.length}项数值，确认后生效不发版；价格未定不开售`,
+      price: null,
+      purchasable: false,
+      sellable: 0 as const,
+    },
+  };
+}
+
+export function adminSetTierValuesBatch(
+  config: TierConfig,
+  input: TierConfigBatchInput,
+): { ok: true; config: TierConfig } | Refused {
+  return applyBatch(config, input);
+}

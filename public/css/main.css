@@ -5276,3 +5276,14 @@
 .cockpit-home-section{border:1px solid var(--border,#ccc);border-radius:12px;padding:12px 14px;margin:10px 0}
 .cockpit-home-section>h3{margin:0 0 8px;font-size:15px}
 .cockpit-home-section .digest-note{margin:6px 0 0}
+
+/* Cockpit mobile adaptation: 20 columns on a phone — touch grid,
+   44px targets, no sideways overflow. Desktop untouched. */
+@media (max-width: 640px){
+.cockpit-column-entries{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.cockpit-column-entry{justify-content:center;min-height:44px;padding:8px 4px;text-align:center}
+.cockpit-home-section{padding:10px;margin:8px 0;overflow-wrap:anywhere}
+.cockpit-home-section svg,.cockpit-home-section img{max-width:100%;height:auto}
+.cockpit-home-section table{display:block;max-width:100%;overflow-x:auto}
+.cockpit-sound-toggle,.cockpit-voice-btn{min-height:44px;padding:10px 14px}
+}

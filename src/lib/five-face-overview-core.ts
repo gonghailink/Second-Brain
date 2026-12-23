@@ -4,7 +4,7 @@
 // user had no one entry answering "五面各有多少、哪面要我
 // 处理". This core aggregates the faces' own results only —
 // counts are read from each face's single source, never
-// recomputed here. A face that is not wired yet (skill) or
+// recomputed here. A face that is not wired yet or
 // malformed stays honestly unavailable with count=null,
 // never a fabricated zero. price=null, purchasable=false.
 type FaceResult = Record<string, unknown> | null | undefined;

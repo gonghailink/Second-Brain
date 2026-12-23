@@ -1346,6 +1346,7 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         ]);
         return planMemberCenterFace(db, session, target, verdicts);
       },
+
       // Skill center face （技能中心）: own AI skills list /
       // categories / frequent-dusty; basic free, annotation
       // management is the advanced switch. price=null.
@@ -1402,15 +1403,16 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
 
       // Five-face overview navigation (AI创作中心五面总览):
       // one entry counting skill/data/creation/task/member
-      // from each face's own single source. Skill face not
-      // wired yet stays honestly unavailable. price=null.
+      // from each face's own single source, skill center
+      // included (total/dusty true counts). price=null.
       five_face_overview: async (...args: unknown[]) => {
         const { session } = ctxOf(args);
         const target = str(args[0], 128) || undefined;
         const subject = target && target !== session.userId
           ? { ...session, userId: target, role: "member" as const } : session;
-        const [data, creation, verdicts, ordersRes, unreadRow] =
+        const [skill, data, creation, verdicts, ordersRes, unreadRow] =
           await Promise.all([
+            planSkillCenterFace(db, session, target),
             planDataCenterFace(db, session, target),
             planCreationCenterFace(db, session, target),
             membershipCanUseMany(env, subject, [
@@ -1463,7 +1465,7 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
           now: Date.now(),
         });
         return buildFiveFaceOverview({
-          skill: null, data, creation, task, member });
+          skill, data, creation, task, member });
       },
 
       // Storage quota face (public membership gap): free capacity

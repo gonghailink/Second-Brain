@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildFiveFaceOverview } from "../../src/lib/five-face-overview-core";
+import { buildCockpitBackendsBatch10 } from "../../src/lib/cockpit-ui-backends-batch10";
 
 const ok = {
   skill: { ok: true, total_count: 63, dusty_count: 5, summary_zh: "技能63个" },
@@ -42,5 +43,30 @@ describe("five face overview navigation", () => {
     expect(r.faces[1].count).toBeNull();
     expect(r.faces[3].available).toBe(false);
     expect(r.faces[3].count).toBeNull();
+  });
+});
+
+describe("five face overview backend wiring", () => {
+  it("skill face true count from skill center ledger, not unavailable", async () => {
+    const skillRows = [
+      { event: "user_skill_registered", created_at: 100,
+        payload: JSON.stringify({ skill_key: "flash", name_zh: "闪念", category: "团队", self_built: true }) },
+      { event: "user_skill_registered", created_at: 110,
+        payload: JSON.stringify({ skill_key: "old", name_zh: "旧", category: "脚本", self_built: false }) },
+      { event: "user_skill_used", created_at: Date.now(),
+        payload: JSON.stringify({ skill_key: "flash" }) },
+    ];
+    const DB = { prepare: (sql: string) => ({ bind: (..._b: unknown[]) => ({
+      all: async () => ({ results: sql.includes("user_skill_registered") ? skillRows : [] }),
+      first: async () => sql.includes("COUNT(*)") ? { n: 0 } : null,
+      run: async () => ({ success: true }),
+    }) }) };
+    const b = buildCockpitBackendsBatch10({ DB } as never)["membership-switch"]!;
+    const r: any = await b.five_face_overview(
+      { session: { userId: "usr-m", role: "member", exp: 1900000000 } });
+    expect(r.price).toBeNull();
+    expect(r.faces[0]).toMatchObject(
+      { face: "skill", available: true, count: 2, attention: 1, reason: null });
+    expect(r.available_count).toBe(5);
   });
 });

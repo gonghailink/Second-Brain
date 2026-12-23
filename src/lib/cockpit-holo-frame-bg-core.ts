@@ -56,7 +56,7 @@ export function planCockpitHoloFrameBg(opts: {
     // corner brackets, breathing glow, perimeter light run.
     border: {
       holographic: true as const,
-      inset_px: luxury ? 10 : 8,
+      inset_px: 4, // uniform breathing gap to corner boxes
       radius_px: luxury ? 22 : 16,
       rim_width_px: luxury ? 3.5 : 3,
       multicolor: true as const,
@@ -79,7 +79,7 @@ export function planCockpitHoloFrameBg(opts: {
     color_fallback: "#22d3ee",
     blend: "screen" as const,
     pointer_events: "none" as const,
-    z_index: 4, // above section backgrounds, below title/buttons: border glow stays in frame
+    z_index: 0, // border line bottom layer (掌舵人令): above nebula by DOM order, below panels/brain/buttons
     motion_enabled: motionEnabled,
     // Mount guarantee: patrol glow must be in frame even if
     // the config call fails (401/429/network) — client mounts

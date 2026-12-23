@@ -12,7 +12,7 @@ export type FrameDensity = "basic" | "luxury";
 export const FRAME_ALPHA_CAP = 0.42;
 export const FRAME_WIDTH_CAP = 1.4;
 const TRACE_COUNT: Record<FrameDensity, number> = { basic: 10, luxury: 20 };
-export const FRAME_INSET = 0.018;
+export const FRAME_INSET = 0.004; // ~4-6px edge, breathing gap to corner boxes
 const CYAN = ["#22d3ee", "#67e8f9", "#0ea5e9", "#a5f3fc"] as const;
 
 function seedHash(seed: string): number {

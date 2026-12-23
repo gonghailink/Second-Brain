@@ -36,7 +36,7 @@ export function planCockpitBodyStarmap(opts: {
     target_id: BACKDROP_TARGET_ID,
     center_id: BODY_STARMAP_CENTER_ID,
     column_ids: [...BACKDROP_COLUMN_IDS],
-    z_index: 1, backdrop_z_index: 0, column_z_index: 1, frame_z_index: 2,
+    z_index: 1, backdrop_z_index: 0, column_z_index: 1, frame_z_index: 0,
     pointer_events: "auto" as const, touch_action: "manipulation" as const,
     position: "absolute" as const, inset: 0, overflow: "hidden" as const,
     solid_fill: false, solid_border: false,

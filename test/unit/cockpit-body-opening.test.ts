@@ -10,7 +10,8 @@ describe("cockpit body opening layer 4", () => {
     expect(r.target_id).toBe("cockpit-control-room");
     expect(r.column_ids).toHaveLength(3);
     expect(r.z_index).toBeGreaterThan(r.frame_z_index);
-    expect(r.frame_z_index).toBeGreaterThan(r.column_z_index);
+    expect(r.frame_z_index).toBe(0); // border line bottom layer
+    expect(r.column_z_index).toBeGreaterThan(r.frame_z_index);
     expect(r.solid_fill).toBe(false);
     expect(r.solid_border).toBe(false);
     expect(r.skip_target_px).toBeGreaterThanOrEqual(44);
@@ -55,11 +56,11 @@ describe("cockpit body opening layer 4", () => {
     if (!r.ok) throw new Error("expected ok");
     expect(r.mobile_auto_dismiss).toMatchObject({
       breakpoint_px: 767, auto: true, requires_tap: false,
-      max_hold_ms: 3000, disperse_ms: 600, disperse: "scale_blur_fade",
+      max_hold_ms: 1800, disperse_ms: 600, disperse: "scale_blur_fade",
     });
     // Phone widths arm the cap; desktop keeps hatch reveal.
-    expect(client.mobileAutoDismissMs(r, 390)).toBe(3000);
-    expect(client.mobileAutoDismissMs(r, 767)).toBe(3000);
+    expect(client.mobileAutoDismissMs(r, 390)).toBe(1800);
+    expect(client.mobileAutoDismissMs(r, 767)).toBe(1800);
     expect(client.mobileAutoDismissMs(r, 768)).toBeNull();
     expect(client.mobileAutoDismissMs(r, 1600)).toBeNull();
     expect(client.mobileAutoDismissMs(r, 0)).toBeNull();
@@ -77,6 +78,11 @@ describe("cockpit body opening layer 4", () => {
       mobile_auto_dismiss: { ...r.mobile_auto_dismiss, max_hold_ms: 99999 } })).toBe(false);
     expect(client.mobileAutoDismissMs({ ...r,
       mobile_auto_dismiss: { ...r.mobile_auto_dismiss, auto: false } }, 390)).toBeNull();
+    // Regression: cap must stay below full ceremony so the
+    // mask scatters without waiting it out or tapping Skip.
+    expect(r.mobile_auto_dismiss.max_hold_ms).toBeLessThan(r.ceremony.total_ms);
+    expect(client.validBodyOpening({ ...r,
+      mobile_auto_dismiss: { ...r.mobile_auto_dismiss, max_hold_ms: 3000 } })).toBe(false);
   });
   it("fail-closed on unknown tier / non-boolean / tampered payload", () => {
     expect(planCockpitBodyOpening({ tier: "ultra" as never }).ok).toBe(false);

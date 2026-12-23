@@ -45,7 +45,7 @@ describe("cockpit hologram background + border", () => {
     expect(r.border.perimeter_radius_px).toBeGreaterThanOrEqual(90);
     expect(r.border.glow_passes).toBeGreaterThanOrEqual(3);
     expect(r.border.rim_width_px).toBeGreaterThanOrEqual(2.5);
-    expect(r.z_index).toBeGreaterThanOrEqual(3);
+    expect(r.z_index).toBe(0); // border bottom layer
     // Client must unwrap {result} via cockpitCall or border
     // never mounts logged-in (root cause of invisible glow).
     const js = readFileSync("public/js/cockpit-holo-frame-bg.js", "utf8");

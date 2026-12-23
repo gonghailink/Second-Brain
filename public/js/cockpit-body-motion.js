@@ -16,7 +16,7 @@
       r.target_id === "cockpit-control-room" &&
       r.pointer_events === "none" && r.solid_fill === false &&
       r.solid_border === false &&
-      r.z_index >= r.frame_z_index && r.frame_z_index > r.column_z_index &&
+      r.z_index >= r.frame_z_index && r.column_z_index > r.frame_z_index && r.frame_z_index === 0 &&
       Array.isArray(r.paths) && r.path_count === r.paths.length &&
       r.path_count > 0 && r.pulses_total > 0 && r.pulses_total <= MAX_PULSES &&
       r.speed > 0 && r.speed <= MAX_SPEED &&

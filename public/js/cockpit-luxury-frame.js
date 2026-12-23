@@ -34,7 +34,7 @@
     var svg = el("svg", { "class": "cockpit-luxury-frame", "aria-hidden": "true",
       viewBox: "0 0 1000 1000", preserveAspectRatio: "none" });
     svg.style.cssText = "position:absolute;inset:0;width:100%;height:100%;" +
-      "pointer-events:none;filter:" + cfg.glow + ";z-index:3";
+      "pointer-events:none;filter:" + cfg.glow + ";z-index:0"; // border bottom layer
     var inset = cfg.inset * 1000;
     svg.appendChild(el("rect", { x: inset, y: inset, width: 1000 - inset * 2,
       height: 1000 - inset * 2, rx: 26, fill: "none", stroke: cfg.rail, "stroke-width": 1.2 }));

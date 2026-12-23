@@ -1,8 +1,8 @@
 // Body frame layer 2 (奢侈层入本体第二层 2026-12-23):
 // cyan circuit light-vein frame mounted INSIDE the
 // control-room main interface (#cockpit-control-room),
-// above layer-1 backdrop and the three columns as a
-// holographic overlay — whole screen no solid edge,
+// at the background layer (z0, above nebula by DOM order,
+// below columns/panels/brain/buttons) as a holographic underlay — whole screen no solid edge,
 // pointer-events none, never blocks touch. Reuses the
 // luxury-frame generator (single source, no duplicate
 // organs). Pure config core; SVG client renders only.
@@ -35,9 +35,10 @@ export function planCockpitBodyFrame(opts: {
     layer: 2 as const, layer_name: "body_frame" as const,
     target_id: BACKDROP_TARGET_ID,
     column_ids: [...BACKDROP_COLUMN_IDS],
-    // Frame overlays backdrop (z0) and columns (z1) as pure
-    // light; touch passes straight through to the columns.
-    z_index: 2, backdrop_z_index: 0, column_z_index: 1,
+    // Border line at the BOTTOM layer (掌舵人令): z0 with
+    // backdrop, DOM order above nebula, below columns (z1)
+    // and every panel/brain/button -- never presses content.
+    z_index: 0, backdrop_z_index: 0, column_z_index: 1,
     pointer_events: "none" as const,
     position: "absolute" as const, inset: 0, overflow: "hidden" as const,
     solid_fill: false, solid_border: false,

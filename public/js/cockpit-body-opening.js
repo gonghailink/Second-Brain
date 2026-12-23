@@ -13,7 +13,7 @@
     if (!r || r.ok !== true || r.price !== null || r.purchasable !== false) return false;
     if (r.layer !== 4 || r.target_id !== "cockpit-control-room") return false;
     if (r.solid_fill !== false || r.solid_border !== false) return false;
-    if (!(r.z_index > r.frame_z_index && r.frame_z_index > r.column_z_index)) return false;
+    if (!(r.z_index > r.column_z_index && r.column_z_index > r.frame_z_index && r.frame_z_index === 0)) return false; // border bottom
     if (r.fullscreen !== true || r.position !== "fixed" || r.edge_to_edge !== true) return false;
     if (r.width !== "100dvw" || r.height !== "100dvh") return false;
     if (!(r.z_index > r.nav_z_index)) return false;
@@ -27,10 +27,10 @@
     var m = r.mobile_auto_dismiss;
     if (!m || m.breakpoint_px !== 767 || m.auto !== true ||
         m.requires_tap !== false || m.disperse !== "scale_blur_fade" ||
-        !(m.max_hold_ms >= 0 && m.max_hold_ms <= 3000) ||
+        !(m.max_hold_ms >= 0 && m.max_hold_ms <= 1800) ||
         !(m.disperse_ms >= 0 && m.disperse_ms <= 600)) return false;
     var c = r.ceremony;
-    if (!c || m.max_hold_ms !== c.total_ms) return false;
+    if (!c || m.max_hold_ms > c.total_ms) return false;
     return !!c && c.ok === true && c.price === null && c.purchasable === false &&
       c.skip_allowed === true && Array.isArray(c.phases) && c.phase_count === 3 &&
       Array.isArray(c.stars) && c.star_count === c.stars.length;

@@ -17,7 +17,8 @@ describe("cockpit body motion layer 7", () => {
     expect(r.paths[0].points).toEqual(frame.traces[0].points);
     expect(r.via_count).toBe(frame.via_count);
     expect(r.z_index).toBeGreaterThanOrEqual(r.frame_z_index);
-    expect(r.frame_z_index).toBeGreaterThan(r.column_z_index);
+    expect(r.frame_z_index).toBe(0);
+    expect(r.column_z_index).toBeGreaterThan(r.frame_z_index);
     expect(r.pointer_events).toBe("none");
     expect(r.solid_fill).toBe(false);
     expect(r.solid_border).toBe(false);

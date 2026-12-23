@@ -56,7 +56,7 @@ export function planCockpitBodyMotion(opts: {
     column_ids: [...BACKDROP_COLUMN_IDS],
     // Rides with the frame (z2) above columns (z1);
     // touch passes straight through.
-    z_index: 2, frame_z_index: 2, column_z_index: 1, backdrop_z_index: 0,
+    z_index: 2, frame_z_index: 0, column_z_index: 1, backdrop_z_index: 0,
     pointer_events: "none" as const,
     position: "absolute" as const, inset: 0, overflow: "hidden" as const,
     solid_fill: false, solid_border: false,

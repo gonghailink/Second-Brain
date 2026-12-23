@@ -33,7 +33,7 @@
     if (!(r.border.glow_passes >= 2 && r.border.glow_passes <= 5)) return false;
     if (!(r.border.comet_trail_px >= 120)) return false;
     if (!(r.border.perimeter_radius_px >= 60)) return false;
-    if (!(r.z_index >= 3)) return false; // below sections = glow covered, reject
+    if (r.z_index !== 0) return false; // border bottom layer only, never above content/buttons
     if (r.color_var !== "--stage-color" || r.pointer_events !== "none") return false;
     if (r.solid_fill !== false || r.solid_border !== false) return false;
     if (!r.mount || r.mount.fallback_on_config_failure !== true) return false;
@@ -56,14 +56,14 @@
         vignette: true,
         bottom_row_exposure: { zone_px: 110, alpha_cap: 0.3, fade: true, white_band: false },
         solid_fill: false },
-      border: { holographic: true, inset_px: 10, radius_px: 22, rim_width_px: 3.5,
+      border: { holographic: true, inset_px: 4, radius_px: 22, rim_width_px: 3.5,
         multicolor: true, glow_px: 42, glow_passes: 3, corner_brackets: true, bracket_len_px: 54,
         bracket_width_px: 4.5, breathing: !reduced, breathing_period_ms: 4200,
         perimeter_light: !reduced, perimeter_period_ms: 8000, perimeter_alpha: 0.95,
         perimeter_radius_px: 110, comet_trail_px: 420, visible_in_frame: true,
         solid_border: false },
       color_var: "--stage-color", color_fallback: "cyan", blend: "screen",
-      pointer_events: "none", z_index: 4, motion_enabled: !reduced,
+      pointer_events: "none", z_index: 0, motion_enabled: !reduced,
       mount: { fallback_on_config_failure: true, first_frame_static: true, patrol_in_frame: true },
       solid_fill: false, solid_border: false, external_assets: [],
       price: null, purchasable: false,

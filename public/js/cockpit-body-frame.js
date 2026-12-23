@@ -13,7 +13,7 @@
     if (!r || r.ok !== true || r.price !== null || r.purchasable !== false) return false;
     if (r.layer !== 2 || r.target_id !== "cockpit-control-room") return false;
     if (r.pointer_events !== "none" || r.solid_fill !== false || r.solid_border !== false) return false;
-    if (!(r.z_index > r.column_z_index && r.column_z_index > r.backdrop_z_index)) return false;
+    if (!(r.z_index === 0 && r.z_index < r.column_z_index && r.backdrop_z_index === 0)) return false; // border bottom layer
     if (!Array.isArray(r.traces) || r.trace_count !== r.traces.length || r.trace_count <= 0) return false;
     if (!Array.isArray(r.corners) || r.corners.length !== 4) return false;
     if (!Array.isArray(r.column_ids) || r.column_ids.length !== 3) return false;

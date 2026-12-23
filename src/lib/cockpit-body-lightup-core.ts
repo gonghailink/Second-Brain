@@ -37,7 +37,7 @@ export function planCockpitBodyLightup(opts: {
     target_id: BACKDROP_TARGET_ID,
     column_ids: [...BACKDROP_COLUMN_IDS],
     center: { x: 0.5, y: 0.5 },
-    z_index: 3, frame_z_index: 2, column_z_index: 1, backdrop_z_index: 0,
+    z_index: 3, frame_z_index: 0, column_z_index: 1, backdrop_z_index: 0,
     pointer_events: "none" as const,
     position: "absolute" as const, inset: 0, overflow: "hidden" as const,
     solid_fill: false, solid_border: false,

@@ -9,7 +9,8 @@ describe("cockpit body frame layer 2", () => {
     expect(r.target_id).toBe("cockpit-control-room");
     expect(r.column_ids).toEqual([
       "cockpit-left-column", "cockpit-hologram-brain", "cockpit-right-market"]);
-    expect(r.z_index).toBeGreaterThan(r.column_z_index);
+    expect(r.z_index).toBe(0); // border bottom, below columns/buttons
+    expect(r.column_z_index).toBeGreaterThan(r.z_index);
     expect(r.column_z_index).toBeGreaterThan(r.backdrop_z_index);
     expect(r.pointer_events).toBe("none");
     expect(r.solid_fill).toBe(false);

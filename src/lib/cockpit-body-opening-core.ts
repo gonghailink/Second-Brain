@@ -45,7 +45,7 @@ export function planCockpitBodyOpening(opts: {
     nav_z_index: fullscreenNav.nav.z_index,
     z_index: fullscreenNav.nav.z_index + 20, // 80: above panel buttons 70, no tie
     backdrop_z_index: 0, column_z_index: 1,
-    frame_z_index: 2, starmap_z_index: 1,
+    frame_z_index: 0, starmap_z_index: 1,
     position: "fixed" as const, inset: 0,
     hologram: {
       transparent: true, backdrop_blur_px: 6,
@@ -70,11 +70,16 @@ export function planCockpitBodyOpening(opts: {
     // layer must scatter away by itself at a hard cap, even
     // if rAF is throttled and the ceremony never reports
     // done -- no tap on Skip required to reach the cockpit.
+    // Cap is 1800ms, NOT the full 3000ms ceremony: the trial
+    // mobile screenshot still showed the mask because users
+    // (and screenshots) had to wait out the whole ceremony
+    // plus fade. Scatter starts at 1.8s, gone by 2.4s.
     mobile_auto_dismiss: {
       breakpoint_px: 767,
       auto: true,
       requires_tap: false,
-      max_hold_ms: ceremony.total_ms,
+      max_hold_ms: ceremony.motion_enabled
+        ? Math.min(ceremony.total_ms, 1800) : 0,
       disperse_ms: ceremony.motion_enabled ? 600 : 0,
       disperse: "scale_blur_fade" as const,
     },

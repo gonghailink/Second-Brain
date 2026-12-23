@@ -1,40 +1,27 @@
 import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
 import { planCockpitNeuralSignal } from "../../src/lib/cockpit-neural-signal-core";
 
-describe("cockpit neural signal chain", () => {
-  it("chains travel hop-by-hop lighting neurons with decay", () => {
+describe("cockpit neural signal chain (deleted, gold rings gone)", () => {
+  it("layer deleted: no neurons, synapses, chains or rings", () => {
     const p = planCockpitNeuralSignal({});
     expect(p.ok).toBe(true);
     if (!p.ok) return;
     expect(p.price).toBeNull();
     expect(p.kind).toBe("neural_signal_chain");
-    expect(p.chain_count).toBe(6);
-    expect(p.trigger).toBe("knowledge-star-open");
-    for (const c of p.chains) {
-      expect(c.hops.length).toBeGreaterThan(5);
-      expect(c.hops[0]).toMatchObject({ node: c.origin, hop: 0, at_ms: 0, intensity: 1 });
-      for (const h of c.hops) {
-        expect(h.at_ms).toBe(h.hop * p.hop_ms);
-        expect(h.intensity).toBeCloseTo(Math.pow(p.decay, h.hop), 3);
-        expect(h.node).toBeLessThan(p.neuron_count);
-      }
-      const links = new Set(p.synapses.flatMap((s) => [s.from + "-" + s.to, s.to + "-" + s.from]));
-      for (const [a, b] of c.edges) expect(links.has(a + "-" + b)).toBe(true);
-    }
+    expect(p.deleted).toBe(true); expect(p.rings).toBe(false);
+    expect(p.neurons).toEqual([]); expect(p.neuron_count).toBe(0);
+    expect(p.synapses).toEqual([]);
+    expect(p.chains).toEqual([]); expect(p.chain_count).toBe(0);
+    expect(p.motion).toBe(false);
+    const js = readFileSync("public/js/cockpit-neural-signal.js", "utf8");
+    expect(js).not.toContain("createElement(\"canvas\")");
+    expect(js).toContain("deleted layer: no canvas, no rings");
   });
-  it("origins spread both hemispheres, basic fewer chains", () => {
+  it("basic density same tombstone; bad density rejected", () => {
     const p = planCockpitNeuralSignal({ density: "basic" });
     if (!p.ok) throw new Error("plan failed");
-    expect(p.chain_count).toBe(3);
-    const lux = planCockpitNeuralSignal({});
-    if (!lux.ok) throw new Error("plan failed");
-    const hemis = new Set(lux.chains.map((c) => lux.neurons[c.origin].hemi));
-    expect(hemis.size).toBe(2);
-  });
-  it("reduced motion still plan, motion off; bad density rejected", () => {
-    const p = planCockpitNeuralSignal({ reducedMotion: true });
-    if (!p.ok) throw new Error("plan failed");
-    expect(p.motion).toBe(false);
+    expect(p.chain_count).toBe(0);
     expect(planCockpitNeuralSignal({ density: "nope" as never }).ok).toBe(false);
   });
 });

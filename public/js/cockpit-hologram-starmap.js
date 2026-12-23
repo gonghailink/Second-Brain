@@ -25,13 +25,9 @@
 
   // Normalized world coords (0..1); brain center, bus the hub every
   // organ hangs off — the skeleton the user approved 2026-12-22.
-  var NODES = [
-    { id: 'brain', label: 'Brain', label_en: 'Brain', label_zh: '大脑', x: 0.66, y: 0.18 },
-    { id: 'bus', label: 'Bus', label_en: 'Bus', label_zh: '总线', x: 0.5, y: 0.68 },
-    { id: 'panel', label: 'Panel', label_en: 'Panel', label_zh: '面板', x: 0.2, y: 0.78 },
-    { id: 'membership', label: 'Membership', label_en: 'Membership', label_zh: '会员', x: 0.8, y: 0.78 },
-    { id: 'organ', label: 'Organs', label_en: 'Organs', label_zh: '器官', x: 0.82, y: 0.3 },
-  ];
+  // Fan/skeleton fallback deleted (helmsman 2026-12-24
+  // 03:11): no decorative organ nodes anywhere.
+  var NODES = [];
   var LABEL_EN = { brain: 'Brain', bus: 'Bus', panel: 'Panel', membership: 'Membership', organ: 'Organs' };
   function isZh() {
     try {
@@ -49,13 +45,7 @@
     if (typeof n.label === 'string' && n.label && !/[\u4e00-\u9fff]/.test(n.label)) return n.label;
     return LABEL_EN[n.id] || n.id;
   }
-  var LINKS = [
-    ['brain', 'bus'],
-    ['bus', 'panel'],
-    ['bus', 'membership'],
-    ['bus', 'organ'],
-    ['brain', 'organ'],
-  ];
+  var LINKS = [];
 
   function finite(v) { return typeof v === 'number' && isFinite(v); }
 

@@ -9,6 +9,9 @@
       Array.isArray(r.stars) && r.star_count === r.stars.length &&
       Array.isArray(r.edges) && r.edge_count === r.edges.length &&
       r.colorful_net === true &&
+      !!r.auto_connect && r.auto_connect.enabled === true &&
+      Array.isArray(r.auto_connect.kinds) && r.auto_connect.kinds.join(",") === "tag,web" &&
+      r.auto_connect.line === "thin_hologram" && r.auto_connect.rings === false &&
       Array.isArray(r.web_edges) && r.web_edge_count === r.web_edges.length &&
       Array.isArray(r.edge_tints) &&
       typeof r.motion_enabled === "boolean" &&
@@ -93,17 +96,19 @@
     var sel = state.selected != null ? state.selected : state.hover;
     var lit = litNeighbors(cfg, sel);
     ctx.clearRect(0, 0, w, h);
-    var g = ctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, Math.max(w, h) * 0.7);
-    g.addColorStop(0, "rgba(34,211,238,0.10)"); g.addColorStop(1, "rgba(0,0,0,0)");
-    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+    if (!cfg.facade) {
+      var g = ctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, Math.max(w, h) * 0.7);
+      g.addColorStop(0, "rgba(34,211,238,0.10)"); g.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+    }
     ctx.globalCompositeOperation = "lighter";
     for (var k = 0; k < cfg.web_edges.length; k++) {
       var we = cfg.web_edges[k], wa = cfg.stars[we.a], wb = cfg.stars[we.b];
       var wg = ctx.createLinearGradient(wa.x * w, wa.y * h, wb.x * w, wb.y * h);
       wg.addColorStop(0, we.tint_a); wg.addColorStop(1, we.tint_b);
       var weLit = sel != null && (we.a === sel || we.b === sel);
-      ctx.globalAlpha = (sel == null ? we.alpha : weLit ? Math.min(1, we.alpha * 2.4) : we.alpha * cfg.touch.dim_others) * (cfg.motion_enabled ? 0.7 + 0.3 * Math.sin(t * 0.0016 + wa.phase) : 1);
-      ctx.strokeStyle = wg; ctx.lineWidth = weLit ? 2 : 1;
+      ctx.globalAlpha = Math.min(1, (sel == null ? we.alpha : weLit ? Math.min(1, we.alpha * 2.4) : we.alpha * cfg.touch.dim_others)) * (cfg.motion_enabled ? 0.7 + 0.3 * Math.sin(t * 0.0016 + wa.phase) : 1);
+      ctx.strokeStyle = wg; ctx.lineWidth = weLit ? 2.2 : 1.25;
       ctx.beginPath(); ctx.moveTo(wa.x * w, wa.y * h); ctx.lineTo(wb.x * w, wb.y * h); ctx.stroke();
     }
     for (var i = 0; i < cfg.edges.length; i++) {
@@ -111,14 +116,14 @@
       var eg = ctx.createLinearGradient(a.x * w, a.y * h, b.x * w, b.y * h);
       eg.addColorStop(0, a.tint); eg.addColorStop(0.5, e.tint); eg.addColorStop(1, b.tint);
       var eLit = sel != null && (e.a === sel || e.b === sel);
-      ctx.globalAlpha = (sel == null ? e.alpha : eLit ? Math.min(1, e.alpha * 1.8) : e.alpha * cfg.touch.dim_others) * (cfg.motion_enabled ? 0.72 + 0.28 * Math.sin(t * 0.002 + a.phase) : 1);
+      ctx.globalAlpha = Math.min(1, (sel == null ? e.alpha : eLit ? Math.min(1, e.alpha * 1.8) : e.alpha * cfg.touch.dim_others)) * (cfg.motion_enabled ? 0.72 + 0.28 * Math.sin(t * 0.002 + a.phase) : 1);
       ctx.strokeStyle = eg; ctx.lineWidth = eLit ? e.width * 1.9 : e.width;
-      ctx.shadowColor = e.tint; ctx.shadowBlur = 6;
+      ctx.shadowColor = e.tint; ctx.shadowBlur = cfg.facade ? 0 : 6;
       ctx.beginPath(); ctx.moveTo(a.x * w, a.y * h); ctx.lineTo(b.x * w, b.y * h); ctx.stroke();
     }
     ctx.shadowBlur = 0; ctx.globalAlpha = 1;
     for (var j = 0; j < cfg.stars.length; j++) {
-      var s = cfg.stars[j];
+      var s = cfg.stars[j]; if (cfg.facade) s = Object.assign({}, s, { r: s.r * 1.25 });
       var tw = twinkleAt(cfg, s, t);
       var breathe = 1 + cfg.auto_twinkle.radius_amp * (tw - cfg.auto_twinkle.alpha_floor);
       var isSel = j === sel, isLit = lit.indexOf(j) >= 0;
@@ -135,8 +140,6 @@
       if (isSel) {
         ctx.globalAlpha = 0.95; ctx.fillStyle = "white";
         ctx.beginPath(); ctx.arc(s.x * w, s.y * h, s.r * 0.9, 0, Math.PI * 2); ctx.fill();
-        ctx.globalAlpha = 0.9; ctx.strokeStyle = s.tint; ctx.lineWidth = 1.6;
-        ctx.beginPath(); ctx.arc(s.x * w, s.y * h, s.r * 3.1, 0, Math.PI * 2); ctx.stroke();
       }
     }
     if (sel != null && cfg.stars[sel]) {
@@ -170,7 +173,7 @@
       }
     }
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
-    if (cfg.star_count === 0) {
+    if (cfg.star_count === 0 && !cfg.facade) {
       ctx.fillStyle = "rgba(207,228,255,0.85)";
       ctx.font = "15px sans-serif"; ctx.textAlign = "center";
       ctx.fillText((typeof getLocale === "function" ? getLocale()
@@ -251,11 +254,14 @@
       if (running) raf = requestAnimationFrame(frame); else cancelAnimationFrame(raf);
     });
     window.addEventListener("resize", resize);
+    // Host may mount before layout (facade center): a 0-size
+    // host froze the canvas at 1x1 and lines never showed.
+    if (typeof ResizeObserver !== "undefined") new ResizeObserver(resize).observe(el);
     resize();
     if (cfg.motion_enabled) frame(performance.now()); // static first frame sync
     return { canvas: canvas, stop: function () { running = false; cancelAnimationFrame(raf); } };
   }
-  async function load(el, onOpen) {
+  async function load(el, onOpen, opts) {
     var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     var res = await fetch("/cockpit/api/call", {
       method: "POST", headers: { "content-type": "application/json" },
@@ -264,6 +270,7 @@
     var result = await res.json();
     result = result && result.ok === true && "result" in result ? result.result : result;
     if (!res.ok || !validKnowledgeStarmap(result)) throw new Error("bad_knowledge_starmap_response");
+    if (opts && opts.facade) result.facade = true;
     return mount(el, result, onOpen);
   }
   var api = { validKnowledgeStarmap: validKnowledgeStarmap, mount: mount, load: load, draw: draw, nearestStar: nearestStar, litNeighbors: litNeighbors, twinkleAt: twinkleAt, rippleRings: rippleRings };

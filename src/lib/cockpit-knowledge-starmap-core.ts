@@ -53,11 +53,11 @@ export async function planKnowledgeStarmapFace(
  for(let i=0;i<shown.length&&edges.length<EDGE_CAP;i++)
   for(let j=i+1;j<shown.length&&edges.length<EDGE_CAP;j++){
    const sharedTags=[...tagSets[i]].filter(t=>tagSets[j].has(t));
-   if(sharedTags.length>0){const w=sharedTags.length;
+   if(sharedTags.length>0&&degree[i]<3&&degree[j]<3){const w=sharedTags.length;
     edges.push({a:i,b:j,weight:w,kind:"tag",
      tint:KB_TINTS[seedHash(sharedTags[0])%KB_TINTS.length],
      shared_tags:sharedTags.slice(0,4),
-     alpha:+Math.min(0.85,0.3+w*0.16).toFixed(2),width:+(0.8+w*0.55).toFixed(2)});
+     alpha:+Math.min(0.62,0.3+w*0.12).toFixed(2),width:+(0.8+w*0.4).toFixed(2)});
     degree[i]++;degree[j]++;}
   }
  const DAY=86400000;
@@ -68,8 +68,14 @@ export async function planKnowledgeStarmapFace(
   const substance=Math.min(1,(e.content||"").length/2000);
   const brightness=Math.min(1,0.3+0.35*recency+0.08*Math.min(degree[i],5)+0.15*substance);
   const firstTag=[...tagSets[i]][0];
+  // Graph layout around the brain (03:14, Google-AI cockpit
+  // reference): stars orbit the center in a wide ring so
+  // association lines read as a knowledge graph hugging the
+  // brain, not points scattered to the corners.
+  const ang=rand()*Math.PI*2, rad=0.15+rand()*0.23;
   return{entry_id:e.id,title:titleLine(e.content),
-   x:0.04+rand()*0.92,y:0.06+rand()*0.88,
+   x:+Math.min(0.96,Math.max(0.04,0.5+Math.cos(ang)*rad*1.22)).toFixed(4),
+   y:+Math.min(0.94,Math.max(0.06,0.5+Math.sin(ang)*rad*0.95)).toFixed(4),
    r:+(1+brightness*2.4).toFixed(2),brightness:+brightness.toFixed(3),
    degree:degree[i],tags:[...tagSets[i]].slice(0,6),
    tint:firstTag?KB_TINTS[seedHash(firstTag)%KB_TINTS.length]:"#cfe4ff",
@@ -91,7 +97,7 @@ export async function planKnowledgeStarmapFace(
    const key=Math.min(i,o.j)+"-"+Math.max(i,o.j);
    if(seenWeb.has(key))continue;seenWeb.add(key);
    webEdges.push({a:i,b:o.j,kind:"web",tint_a:stars[i].tint,tint_b:stars[o.j].tint,
-    dist:+o.d.toFixed(3),alpha:+Math.max(0.12,0.5-o.d*0.45).toFixed(2)});
+    dist:+o.d.toFixed(3),alpha:+Math.max(0.16,0.44-o.d*0.4).toFixed(2)});
   }
  }
  const edgeTints=[...new Set(edges.map(e=>e.tint))];
@@ -104,6 +110,14 @@ export async function planKnowledgeStarmapFace(
   truncated:rows.length>stars.length,edges,edge_count:edges.length,
   web_edges:webEdges,web_edge_count:webEdges.length,
   edge_tints:edgeTints,colorful_net:true,
+  // Auto-connect (helmsman 2026-12-24 03:14): knowledge
+  // points join point-to-point by association — shared-tag
+  // edges are the real links, proximity web completes the
+  // net; thin holographic lines, no rings around points
+  // (03:11 金圈删), never stealing the brain.
+  auto_connect:{enabled:true,kinds:["tag","web"],
+   line:"thin_hologram",rings:false,
+   tag_edge_count:edges.length,web_edge_count:webEdges.length},
   density_level:dens.level,density_level_zh:dens.level_zh,density_level_en:dens.level_en,growth_hint_zh:dens.hint_zh,growth_hint_en:dens.hint_en,
   brightest_title:brightest?brightest.title:null,
   motion_enabled:motionEnabled,

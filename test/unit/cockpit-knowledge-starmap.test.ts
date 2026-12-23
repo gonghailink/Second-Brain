@@ -44,6 +44,11 @@ describe("knowledge starmap face", () => {
     expect(r.web_edge_count).toBe(r.web_edges.length);
     expect(r.web_edges.length).toBeGreaterThanOrEqual(40);
     expect(r.web_edges.every((e: any) => e.kind === "web" && /^#[0-9a-f]{6}$/i.test(e.tint_a) && /^#[0-9a-f]{6}$/i.test(e.tint_b))).toBe(true);
+    // auto-connect: points join by association, thin lines, no rings
+    expect(r.auto_connect).toMatchObject({ enabled: true, kinds: ["tag", "web"], line: "thin_hologram", rings: false });
+    expect(r.auto_connect.tag_edge_count).toBe(r.edge_count);
+    expect(r.auto_connect.web_edge_count).toBe(r.web_edge_count);
+    expect(Math.min(...r.web_edges.map((e: any) => e.alpha))).toBeGreaterThanOrEqual(0.16);
     expect((client as any).validKnowledgeStarmap(r)).toBe(true);
     const badEdge = { ...r, edges: r.edges.map((e: any, i: number) => i === 0 ? { ...e, tint: "red" } : e) };
     expect((client as any).validKnowledgeStarmap(badEdge)).toBe(false);

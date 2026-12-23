@@ -93,9 +93,13 @@ async function connect(f: Fetcher, env: Env) {
     response_type: "code", client_id, redirect_uri: REDIRECT, state: "s",
     code_challenge: await pkceChallenge(VERIFIER), code_challenge_method: "S256",
   });
-  const form = new FormData();
-  form.set("password", env.AUTH_TOKEN);
-  const auth = await f.fetch(new Request(`${ORIGIN}/oauth/authorize?${q}`, { method: "POST", body: form }), env, ctx);
+  // The hosted login form posts urlencoded (pages.ts <form method="POST">,
+  // no enctype); parseAuthorizePassword reads that capped shape only.
+  const auth = await f.fetch(new Request(`${ORIGIN}/oauth/authorize?${q}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ password: env.AUTH_TOKEN }),
+  }), env, ctx);
   expect(auth.status).toBe(302);
   const code = new URL(auth.headers.get("Location")!).searchParams.get("code")!;
   expect(code).toBeTruthy();

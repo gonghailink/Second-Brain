@@ -174,6 +174,27 @@ export function planCockpitGlowBrain(opts: {
           center_glow: true as const, frame_center_x: 0.5,
           frame_width_ratio: 0.6, frame_height_ratio: 0.62,
           frame_center_y: 0.56,
+          // Star points, not a light ball (桌面粒子细化):
+          // wide frame still drew 7000 additive squares at
+          // size scale 2.6 under a bright shadow-blurred
+          // outline/rim, reading as a solid glowing ball.
+          // Desktop now mirrors mobile star discipline at
+          // wide-frame scale: round capped stars, outline/
+          // rim faint guides, zero fill, zero shadow smear.
+          exposure: {
+            exposure_cap: 0.62, halo_alpha_cap: 0.05,
+            fresnel_alpha_cap: 0.12, hemisphere_fill_alpha: 0,
+            particle_alpha_floor: 0.26, particle_alpha_cap: 0.58,
+            particle_size_scale: 1.5, white_core_alpha: 0.45,
+            synapse_alpha_scale: 0.6, neuron_alpha_scale: 0.65,
+          },
+          star_points: {
+            shape: "circle" as const, square: false as const,
+            light_ball: false as const,
+            max_diameter_px: 3, core_max_diameter_px: 1.4,
+            outline_alpha_cap: 0.26, rim_alpha_cap: 0.32,
+            shadow_blur_px: 0,
+          },
         },
         // Mobile mount: desktop ratios shrink the brain to a
         // small ball buried behind glass columns on portrait

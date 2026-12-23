@@ -119,6 +119,16 @@ describe("cockpit glow brain center", () => {
     expect(desk.frame_height_ratio).toBeLessThanOrEqual(0.65);
     expect(desk.frame_center_y).toBeGreaterThanOrEqual(0.54);
     expect(desk.frame_center_y).toBeLessThanOrEqual(0.6);
+    // desktop star points: round capped stars, no light ball
+    expect(desk.star_points).toMatchObject({ shape: "circle", square: false, light_ball: false, shadow_blur_px: 0 });
+    expect(desk.star_points.max_diameter_px).toBeLessThanOrEqual(3.2);
+    expect(desk.star_points.core_max_diameter_px).toBeLessThanOrEqual(1.6);
+    expect(desk.star_points.outline_alpha_cap).toBeLessThanOrEqual(0.3);
+    expect(desk.star_points.rim_alpha_cap).toBeLessThanOrEqual(0.36);
+    expect(desk.exposure.hemisphere_fill_alpha).toBe(0);
+    expect(desk.exposure.particle_size_scale).toBeLessThanOrEqual(1.7);
+    expect(desk.exposure.particle_alpha_cap).toBeLessThanOrEqual(0.62);
+    expect(desk.exposure.white_core_alpha).toBeLessThanOrEqual(0.5);
     const regions = new Set(p.particles.map((q) => q.region));
     expect(regions).toEqual(new Set(["cerebrum", "cerebellum", "brainstem"]));
     for (const q of p.particles) {

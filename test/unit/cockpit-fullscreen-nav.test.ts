@@ -59,13 +59,25 @@ describe("cockpit fullscreen nav", () => {
     expect(r.mobile.top_inset_px).toBe(0);
     expect(r.mobile.border_radius_px).toBe(0);
     const css = readFileSync(join(process.cwd(), "public/css/main.css"), "utf8");
-    expect(css).toContain("[data-cockpit-title-search]{top:calc(68px");
+    const align = readFileSync(join(process.cwd(), "public/js/cockpit-reference-align.js"), "utf8");
+    expect(css).toContain("[data-cockpit-title-search]{top:calc(72px");
+    // Mobile top chrome uncrowded: slim topbar, name only,
+    // title/search breathing room, desktop untouched.
+    expect(r.mobile.topbar_height_px).toBe(52);
+    expect(r.mobile.topbar_status_hidden).toBe(true);
+    expect(r.mobile.topbar_header_hidden).toBe(true);
+    expect(r.mobile.title_font_px).toBe(15);
+    expect(r.mobile.search_width).toBe("calc(100% - 32px)");
+    expect(r.mobile.title_search_gap_below_topbar_px).toBe(20);
+    expect(css).toContain("#topbar{height:52px;min-height:52px;gap:6px");
+    expect(css).toContain("#topbar .topbar-status,#topbar .cockpit-header{display:none}");
+    expect(css).toContain("[data-cockpit-search-pill]{margin-top:8px!important}");
+    expect(align).toContain('data-cockpit-search-pill');
     expect(css).toContain("[data-glass-column]{bottom:calc(188px");
     expect(r.mobile.buttons_clear_of_columns).toBe(true);
     expect(r.mobile.panel_buttons_rows).toBe(2);
     expect(r.mobile.panel_buttons_height_px).toBeGreaterThanOrEqual(96);
     expect(r.mobile.panel_buttons_z_index).toBeGreaterThan(r.mobile.glass_column_z_index);
-    const align = readFileSync(join(process.cwd(), "public/js/cockpit-reference-align.js"), "utf8");
     expect(align).toContain("bottom:188px");
     const js = readFileSync(join(process.cwd(), "public/js/cockpit-fullscreen-nav.js"), "utf8");
     expect(js).toContain("m.same_hologram !== true");

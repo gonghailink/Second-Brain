@@ -160,6 +160,7 @@
     title.style.cssText = "color:var(--holo-sky-pale);font-size:20px;letter-spacing:.14em;" +
       "text-shadow:0 0 14px " + cfg.screen.frame_glow;
     var pill = doc.createElement("div");
+    pill.setAttribute("data-cockpit-search-pill", "search");
     pill.style.cssText = "margin-top:10px;display:flex;align-items:center;gap:8px;" +
       "border:1px solid " + cfg.panel_style.border_color + ";border-radius:999px;" +
       "padding:0 16px;min-height:44px;background:rgba(2,12,24,.55);backdrop-filter:blur(8px)";

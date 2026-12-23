@@ -5526,3 +5526,15 @@ body.cockpit-fullscreen-nav #main-panel{border-left:0;border-right:0}
    a future brain organ picks internally. */
 #cockpit-control-room>#cockpit-hologram-brain{isolation:isolate;z-index:2}
 #cockpit-control-room>.cockpit-panel-buttons{z-index:70}
+
+/* Mobile top chrome uncrowded: slim 52px topbar, brand name
+   only (status + date/weather hide on phones), title/search
+   20px below it with side air. Desktop untouched. */
+@media (max-width:767px){
+#topbar{height:52px;min-height:52px;gap:6px;padding:4px 8px;padding-top:calc(4px + env(safe-area-inset-top))}
+#topbar .topbar-status,#topbar .cockpit-header{display:none}
+#topbar .topbar-name{font-size:15px}
+#cockpit-control-room[data-fullscreen-nav] [data-cockpit-title-search]{top:calc(72px + env(safe-area-inset-top))!important;width:calc(100% - 32px)!important}
+#cockpit-control-room[data-fullscreen-nav] [data-cockpit-title]{font-size:15px!important;letter-spacing:.1em}
+#cockpit-control-room[data-fullscreen-nav] [data-cockpit-search-pill]{margin-top:8px!important}
+}

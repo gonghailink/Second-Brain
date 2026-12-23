@@ -87,8 +87,17 @@ export function planCockpitFullscreenNav(opts: {
       // the async config mount, container inset is zero.
       first_paint_edge_to_edge: true, mount_gate: false,
       container_padding_px: 0, top_inset_px: 0, border_radius_px: 0,
-      title_top: "calc(68px + env(safe-area-inset-top))",
-      search_width: "calc(100% - 24px)",
+      // Phone top chrome breathes: slim 52px topbar (brand
+      // name only — status line and date/weather strip hide
+      // on phones), title/search starts 20px below it at
+      // 72px, 15px title, search inset 16px per side. Same
+      // bottom edge as before, air redistributed, no crowd.
+      topbar_height_px: 52, topbar_status_hidden: true,
+      topbar_header_hidden: true,
+      title_top: "calc(72px + env(safe-area-inset-top))",
+      title_font_px: 15, title_letter_spacing_em: 0.1,
+      search_width: "calc(100% - 32px)", search_pill_gap_px: 8,
+      title_search_gap_below_topbar_px: 20,
       glass_columns: "above_panel_buttons",
       // Six buttons wrap to two 44px rows on phones: reserve
       // the full 96px band (76 bottom + 96 + 16 gap = 188)

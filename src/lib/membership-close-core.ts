@@ -458,6 +458,10 @@ export function evaluateMembershipClose(
     // All-bucket actual shares of platform net (candidate
     // sample, both monthly faces agree — reverified above).
     actual_shares_of_platform_net: sameLedger.derived_allocation.actual_shares_of_platform_net,
+    // Candidate shares themselves (40/30/20/10/0, candidate
+    // not final): this face exposed only actual shares + the
+    // candidate flag, so the assumed split was invisible here.
+    candidate_shares: { ...planRevenueFuel().candidate_shares },
     shares_are_candidate_not_final: sameLedger.derived_allocation.shares_are_candidate_not_final,
     pending: [...PENDING],
     checks,

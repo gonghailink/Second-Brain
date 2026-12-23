@@ -4,9 +4,11 @@ import { buildCockpitBackendsBatch8 } from "../../src/lib/cockpit-ui-backends-ba
 import { connectedColumns } from "../../src/lib/cockpit-ui-api-core";
 
 const member = { userId: "usr-m", role: "member" as const, exp: 1_900_000_000 };
+const admin = { userId: "usr-a", role: "admin" as const, exp: 1_900_000_000 };
 
 function fakeEnv() {
   const calls: { sql: string; binds: unknown[] }[] = [];
+  const ledger: Record<string, unknown>[] = [];
   const DB = {
     prepare(sql: string) {
       const call = { sql, binds: [] as unknown[] };
@@ -16,13 +18,20 @@ function fakeEnv() {
           call.binds = b;
           return this;
         },
+        async run() {
+          const b = call.binds;
+          ledger.push({ id: b[0], actor_id: b[1], target_user_id: b[2], event: b[3], payload: b[4], created_at: b[5] });
+          return { success: true };
+        },
         async all() {
-          if (sql.includes("entry_events")) {
-            return {
-              results: [
-                { id: "ev1", entry_id: "e1", actor_id: "usr-x", event: "update", created_at: 42 },
-              ],
-            };
+          if (sql.includes("admin_events")) {
+            const [role, uid, , , limit] = call.binds as [string, string, string, string, number];
+            const rows = ledger.filter((r) => {
+              const pl = JSON.parse(String(r.payload));
+              return role === "admin" || r.actor_id === uid || pl.creator === uid || pl.assignee === uid;
+            }).slice().reverse().slice(0, limit)
+              .map((r) => ({ id: r.id, actor_id: r.actor_id, event: r.event, created_at: r.created_at, entry_id: JSON.parse(String(r.payload)).order_id }));
+            return { results: rows };
           }
           return {
             results: [
@@ -32,12 +41,17 @@ function fakeEnv() {
           };
         },
         async first() {
+          if (sql.includes("admin_events")) {
+            const oid = call.binds[0];
+            const rows = ledger.filter((r) => JSON.parse(String(r.payload)).order_id === oid);
+            return rows.length ? rows[rows.length - 1] : null;
+          }
           return null;
         },
       };
     },
   };
-  return { env: { DB } as never, calls };
+  return { env: { DB } as never, calls, ledger };
 }
 
 describe("cockpit UI backends batch8 (UI注入七)", () => {
@@ -54,20 +68,31 @@ describe("cockpit UI backends batch8 (UI注入七)", () => {
     expect(connectedColumns(buildCockpitBackends(env))).toHaveLength(20);
   });
 
-  it("erp audit face is session-scoped metadata, writes stay 503", async () => {
-    const { env, calls } = fakeEnv();
+  it("erp work orders run on ledger: create assign advance approve, audit readback", async () => {
+    const { env, ledger } = fakeEnv();
     const b = buildCockpitBackendsBatch8(env);
-    const r = (await b.erp!.audit_log(50, { session: member })) as {
-      events: unknown[];
-      reserved_never_auto: boolean;
-      write_actions: string;
-    };
-    expect(r.events).toHaveLength(1);
+    const c = (await b.erp!.create("修水管", { session: member })) as { ok: boolean; state: string; order_id: string; price: null };
+    expect(c.ok).toBe(true); expect(c.state).toBe("erp_order_created"); expect(c.price).toBeNull();
+    const badApprove = (await b.erp!.approve(c.order_id, { session: admin })) as { ok: boolean };
+    expect(badApprove.ok).toBe(false); // not advanced yet
+    const asg = (await b.erp!.assign(c.order_id, "usr-m", { session: member })) as { ok: boolean; state: string };
+    expect(asg.state).toBe("erp_order_assigned");
+    const adv = (await b.erp!.advance(c.order_id, { session: member })) as { ok: boolean; state: string };
+    expect(adv.state).toBe("erp_order_advanced");
+    const memberApprove = (await b.erp!.approve(c.order_id, { session: member })) as { ok: boolean };
+    expect(memberApprove.ok).toBe(false); // admin only
+    const apv = (await b.erp!.approve(c.order_id, { session: admin })) as { ok: boolean; state: string };
+    expect(apv.state).toBe("erp_order_approved");
+    expect(ledger).toHaveLength(4);
+    const r = (await b.erp!.audit_log(50, { session: member })) as { events: { event: string }[]; reserved_never_auto: boolean; write_actions: string };
+    expect(r.events.map((e) => e.event)).toEqual(["erp_order_approved", "erp_order_advanced", "erp_order_assigned", "erp_order_created"]);
     expect(r.reserved_never_auto).toBe(true);
-    expect(r.write_actions).toBe("not_connected_503");
-    expect(calls[0].binds).toEqual(["usr-m", 50]);
-    expect(calls[0].sql).not.toContain("payload");
-    expect(calls[0].sql).not.toContain("content");
+    expect(r.write_actions).toBe("connected_ledger");
+    const stranger = { userId: "usr-z", role: "member" as const, exp: 1_900_000_000 };
+    const hidden = (await b.erp!.audit_log(50, { session: stranger })) as { events: unknown[] };
+    expect(hidden.events).toHaveLength(0);
+    const ghost = (await b.erp!.advance(c.order_id, { session: stranger })) as { ok: boolean };
+    expect(ghost.ok).toBe(false);
   });
 
   it("data-sale catalogue metadata, sellable honestly 0 pricing null", async () => {

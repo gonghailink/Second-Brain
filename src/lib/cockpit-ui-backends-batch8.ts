@@ -3,8 +3,10 @@
 // guanshi/junshi/matrix-social (14/20 -> 17/20) to avoid collision.
 // All read-only, scoped to the session user's workspaces via
 // memberships; no entry content or event payload leaves here.
-// ERP write actions (create/assign/advance/approve/reject) stay 503
-// until the work-order store lands; only the audit face is injected.
+// ERP work orders are real: create/assign/advance/approve/reject
+// append insert-only admin_events ledger rows (erp_order_*), state
+// is the latest row per order; approve/reject admin-only and
+// self-approve denied, reserved matters never auto.
 // Data-sale catalogue is a metadata readback by source; sellable
 // stays honestly false (pricing null / not uploaded, reserved).
 import type { Env } from "../env";
@@ -46,38 +48,106 @@ export function buildCockpitBackendsBatch8(env: Env): UiBackends {
     return results;
   }
 
+  type ErpRow = { id: string; actor_id: string; event: string; payload: string; created_at: number };
+  const ERP_NEXT: Record<string, { event: string; from: string[] }> = {
+    assign: { event: "erp_order_assigned", from: ["erp_order_created", "erp_order_assigned"] },
+    advance: { event: "erp_order_advanced", from: ["erp_order_assigned", "erp_order_advanced"] },
+    approve: { event: "erp_order_approved", from: ["erp_order_advanced"] },
+    reject: { event: "erp_order_rejected", from: ["erp_order_assigned", "erp_order_advanced"] },
+  };
+  async function erpLatest(orderId: string): Promise<ErpRow | null> {
+    return db.prepare(
+      `SELECT id, actor_id, event, payload, created_at FROM admin_events
+        WHERE event LIKE 'erp_order_%'
+          AND json_extract(payload, '$.order_id') = ?
+        ORDER BY created_at DESC, rowid DESC LIMIT 1`,
+    ).bind(orderId).first<ErpRow>();
+  }
+  async function erpAppend(session: CockpitSession, event: string, payload: Record<string, unknown>) {
+    const eventId = crypto.randomUUID();
+    await db.prepare(
+      `INSERT INTO admin_events
+         (id, actor_id, target_user_id, workspace_id, event, payload, created_at)
+       VALUES (?, ?, ?, '', ?, ?, ?)`,
+    ).bind(eventId, session.userId, String(payload.assignee ?? ""), event,
+      JSON.stringify(payload), Date.now()).run();
+    return eventId;
+  }
+  function erpTransition(action: string) {
+    return async (...args: unknown[]) => {
+      const { session } = ctxOf(args);
+      const orderId = typeof args[0] === "string" ? args[0].trim() : "";
+      if (!/^[A-Za-z0-9][A-Za-z0-9_-]{2,79}$/.test(orderId))
+        return { ok: false, reason: "工单号不合规" };
+      const latest = await erpLatest(orderId);
+      if (!latest) return { ok: false, reason: "工单不存在" };
+      let prev: Record<string, unknown> = {};
+      try { prev = JSON.parse(latest.payload); } catch { return { ok: false, reason: "工单账本损坏，已拦截" }; }
+      const creator = String(prev.creator ?? "");
+      const assigneePrev = String(prev.assignee ?? "");
+      const visible = session.role === "admin" || creator === session.userId || assigneePrev === session.userId;
+      if (!visible) return { ok: false, reason: "工单不存在" };
+      const spec = ERP_NEXT[action];
+      if (!spec.from.includes(latest.event))
+        return { ok: false, reason: "当前状态不能这样流转" };
+      let assignee = assigneePrev;
+      if (action === "assign") {
+        assignee = typeof args[1] === "string" ? args[1].trim().slice(0, 120) : "";
+        if (!assignee) return { ok: false, reason: "指派须具名接单人" };
+        if (session.role !== "admin" && creator !== session.userId)
+          return { ok: false, reason: "只有建单人或管理员能指派" };
+      }
+      if (action === "advance" && session.role !== "admin" &&
+          creator !== session.userId && assigneePrev !== session.userId)
+        return { ok: false, reason: "只有建单人、接单人或管理员能推进" };
+      if ((action === "approve" || action === "reject") && session.role !== "admin")
+        return { ok: false, reason: "批准驳回须管理员" };
+      if (action === "approve" && creator === session.userId)
+        return { ok: false, reason: "自批禁止" };
+      const eventId = await erpAppend(session, spec.event,
+        { order_id: orderId, title: prev.title ?? "", creator, assignee });
+      return { ok: true, state: spec.event, order_id: orderId, event_id: eventId, price: null };
+    };
+  }
+
   return {
     erp: {
+      create: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const title = typeof args[0] === "string" ? args[0].trim() : "";
+        if (!title || title.length > 120)
+          return { ok: false, reason: "工单标题须1到120字" };
+        const orderId = "erp-" + crypto.randomUUID().slice(0, 8);
+        const eventId = await erpAppend(session, "erp_order_created",
+          { order_id: orderId, title, creator: session.userId, assignee: "" });
+        return { ok: true, state: "erp_order_created", order_id: orderId, event_id: eventId, price: null };
+      },
+      assign: erpTransition("assign"),
+      advance: erpTransition("advance"),
+      approve: erpTransition("approve"),
+      reject: erpTransition("reject"),
       audit_log: async (...args: unknown[]) => {
         const { session } = ctxOf(args);
         const limit = clampLimit(args[0], 50, 200);
-        const { results } = await db
-          .prepare(
-            `SELECT ev.id AS id, ev.entry_id AS entry_id,
-                    ev.actor_id AS actor_id, ev.event AS event,
-                    ev.created_at AS created_at
-               FROM entry_events ev
-               JOIN entries e ON e.id = ev.entry_id
-               JOIN memberships m ON m.workspace_id = e.workspace_id
-              WHERE m.user_id = ?
-              ORDER BY ev.created_at DESC
-              LIMIT ?`,
-          )
-          .bind(session.userId, limit)
-          .all<{
-            id: string;
-            entry_id: string;
-            actor_id: string;
-            event: string;
-            created_at: number;
-          }>();
+        const { results } = await db.prepare(
+          `SELECT id, actor_id, event, created_at,
+                  json_extract(payload, '$.order_id') AS entry_id
+             FROM admin_events
+            WHERE event LIKE 'erp_order_%'
+              AND (? = 'admin' OR actor_id = ?
+                   OR json_extract(payload, '$.creator') = ?
+                   OR json_extract(payload, '$.assignee') = ?)
+            ORDER BY created_at DESC, rowid DESC
+            LIMIT ?`,
+        ).bind(session.role, session.userId, session.userId, session.userId, limit)
+         .all<{ id: string; actor_id: string; event: string; created_at: number; entry_id: string }>();
         return {
           events: results,
           limit,
           tiers: ["manual", "semi_auto", "full_auto"],
           reserved_never_auto: true,
           self_approve_denied: true,
-          write_actions: "not_connected_503",
+          write_actions: "connected_ledger",
           scope: "session_workspaces",
         };
       },

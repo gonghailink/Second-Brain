@@ -164,7 +164,6 @@
         --shadow-sheet: 0 -10px 44px rgba(32, 33, 36, 0.16);
 
         /* brand mark (S-ribbon), used to replace the brain glyph in identity spots */
-        --sb-mark: url('data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz48c3ZnIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgdmlld0JveD0iMCAtNTMuMzUgMjcwLjI3IDI3MC4yNyI+PGRlZnM+PHN0eWxlPi5jbHMtMXtmaWxsOiNmZDU0MGE7fS5jbHMtMntmaWxsOiNmZDZmMTI7fTwvc3R5bGU+PC9kZWZzPjxnPjxwYXRoIGNsYXNzPSJjbHMtMSIgZD0iTS4wNCwxMDUuODNjLS4wMi40MS0uMDQuODQtLjA0LDEuMjZsLjAyLTEuMjZoLjAyWiIvPjxwYXRoIGNsYXNzPSJjbHMtMSIgZD0iTTI2OC43NCwxNjMuNThsLTIxNS44Ny0zLjI0Yy0yOS4xNi0uNDMtNTIuNTYtMjQuMTYtNTIuODctNTMuMjJ2LS4wMmw5NS4wMywxLjQyLDE0Mi45NSw1LjY5YzUuODcsMi43MiwxMS4xMyw2LjUxLDE1LjU4LDExLjE1LDkuNiw5Ljg1LDE1LjQsMjMuMzcsMTUuMTcsMzguMjFaIi8+PHBhdGggY2xhc3M9ImNscy0xIiBkPSJNMjcwLjI2LDU3LjVsLTExOS4yNS0xLjc5LTExNC41MS00LjUxQzE1Ljg1LDQzLjQ1LDEuMjYsMjMuMzksMS42MSwwbDIxNS44MSwzLjI0YzE0Ljg0LjIzLDI4LjE3LDYuNDEsMzcuNzIsMTYuMyw5LjUsOS43OSwxNS4yOSwyMy4yNSwxNS4xMywzNy45NloiLz48cGF0aCBjbGFzcz0iY2xzLTIiIGQ9Ik0yNzAuMjYsNTcuNXYuMjVjLS4yOSwxNC43LTYuNDcsMjcuOTctMTYuMjQsMzcuNDctNS40LDUuMjMtMTEuOTMsOS4zNi0xOS4xMSwxMS45M2gtLjA2bC04Ny44Ljg5aC0uMzFsLTUxLjU5LjQ5aC0uMTJMMCwxMDcuMTF2LS4wMmMwLS40MS4wMi0uODQuMDQtMS4yNi44Ny0yMi40NCwxNS41Mi00MS4zNiwzNS42NC00OC40OGwxMjUuMjEtMS4yNi05Ljg3LS4zOSwxMTkuMjUsMS43OVoiLz48L2c+PC9zdmc+Cg==');
 
         /* motion */
         --ease: cubic-bezier(0.16, 1, 0.3, 1);
@@ -372,7 +371,7 @@
 
       /* The lockup image (.auth-lockup) already carries the wordmark
          visually; this heading stays for its accessible name rather than
-         showing "Second Brain" twice. */
+         showing "Nexus Prime" twice. */
       #auth-overlay h1 {
         position: absolute;
         width: 1px;
@@ -474,9 +473,8 @@
         flex-shrink: 0;
       }
 
-      /* The rail and top bar render the brand-lockup/brand-mark images
-         directly (see index.html); the auth card now does too (.auth-lockup
-         above), replacing the icon-font glyph mask this used to be. */
+      /* Rail, top bar and auth card render the self-drawn Nexus
+         Prime mothership mark + wordmark directly (see index.html). */
 
       .topbar-info {
         flex: 1;
@@ -3171,7 +3169,7 @@
 
       .brand {
         display: block;
-        width: 174px;
+        width: auto;
         margin: 2px 0 0 2px;
       }
 
@@ -3184,10 +3182,31 @@
       /* The ink lockup's wordmark is unreadable on a dark ground; swap in the
          reverse (white-text) mark, same asset the site's own header/mobile
          menu convention uses. */
-      html[data-theme='dark'] .brand img,
-      html[data-theme='dark'] .auth-lockup {
-        content: url(../brand-lockup-reverse.png);
+      /* Self-drawn Nexus Prime mothership mark reads on both
+         themes; wordmark follows the text token. */
+      .np-lockup {
+        display: flex;
+        align-items: center;
+        gap: 10px;
       }
+      .np-lockup img {
+        width: 44px;
+        height: 44px;
+        flex-shrink: 0;
+      }
+      .np-wordmark {
+        font-family: var(--font-display);
+        font-size: 21px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        color: var(--text-primary);
+        white-space: nowrap;
+      }
+      .auth-lockup.np-lockup {
+        width: auto;
+        justify-content: center;
+      }
+      .auth-lockup.np-lockup img { width: 40px; height: 40px; }
 
       .rail-status {
         margin: 14px 0 22px 2px;

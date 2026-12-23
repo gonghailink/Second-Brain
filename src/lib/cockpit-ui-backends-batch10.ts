@@ -53,6 +53,7 @@ import { planCockpitHoloButton } from "./cockpit-holo-button-core";
 import { planCockpitBodyFrame } from "./cockpit-body-frame-core";
 import { planCockpitBodyStarmap } from "./cockpit-body-starmap-core";
 import { planCockpitBodyLightup } from "./cockpit-body-lightup-core";
+import { planCockpitBrand } from "./cockpit-brand-core";
 import { planCockpitLuxuryTypography } from "./cockpit-luxury-typography-core";
 import { planKnowledgeStarmapFace } from "./cockpit-knowledge-starmap-core";
 import { planCockpitMotionLight } from "./cockpit-motion-light-core";
@@ -1885,6 +1886,14 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
           kind: (str(args[1], 16) || "switch_on") as never,
           motion: args[2] as never,
           reducedMotion: args[3] as never,
+      // Brand face (品牌面): self-drawn Nexus Prime
+      // mothership mark + wordmark, no open-source icon.
+      // price=null.
+      cockpit_brand: async (...args: unknown[]) => {
+        ctxOf(args);
+        return planCockpitBrand({
+          wordmark: str(args[0], 32) || undefined,
+          openSourceIcon: args[1] as never,
         });
       },
 

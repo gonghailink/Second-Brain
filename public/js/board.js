@@ -347,7 +347,7 @@ function renderResurfacePanel(board, brief) {
     .join('')
   panel.body.innerHTML = `
     <div class="memory-mark">
-      <div class="memory-mark-head"><img class="memory-mark-icon" src="/brand-mark.png" width="36" height="22" alt=""><span class="memory-mark-label">${escHtml(t('board.saved'))}</span></div>
+      <div class="memory-mark-head"><img class="memory-mark-icon" src="/nexus-prime-mark.svg" width="30" height="30" alt=""><span class="memory-mark-label">${escHtml(t('board.saved'))}</span></div>
       ${meta ? `<span class="memory-mark-meta">${escHtml(meta)}</span>` : ''}
     </div>
     <p class="reread-text">${escHtml(titleLine(m.content, 180))}</p>

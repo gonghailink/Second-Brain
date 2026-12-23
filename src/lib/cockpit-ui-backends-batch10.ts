@@ -37,6 +37,7 @@ import { planExpiryRenewal } from "./expiry-renewal-core";
 import { planTermAcceptance } from "./term-acceptance-core";
 import { planPackageFinalAcceptance } from "./package-final-acceptance-core";
 import { planOldUserLockCopy } from "./old-user-lock-copy-core";
+import { planFirstComeCareCopyAudit } from "./first-come-care-copy-audit-core";
 
 type Ctx = { session: CockpitSession };
 function ctxOf(args: unknown[]): Ctx {
@@ -1007,6 +1008,14 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
       old_user_lock_copy: async (...args: unknown[]) => {
         ctxOf(args);
         return planOldUserLockCopy();
+      },
+
+      // First-come care copy audit (先来先照顾文案核查,
+      // 2026-12-23): copy vs lock rule cross-check, drift
+      // fails loudly. Read-only, price=null.
+      first_come_care_copy_audit: async (...args: unknown[]) => {
+        ctxOf(args);
+        return planFirstComeCareCopyAudit();
       },
 
       price_adjustment: async (...args: unknown[]) => {

@@ -49,6 +49,7 @@ import { planWorksShelfFace } from "./membership-works-shelf-face-core";
 import { planCockpitStarfield } from "./cockpit-starfield-core";
 import { planCockpitDeepSpace } from "./cockpit-deep-space-core";
 import { planCockpitBodyBackdrop } from "./cockpit-body-backdrop-core";
+import { planCockpitHoloButton } from "./cockpit-holo-button-core";
 import { planCockpitLuxuryTypography } from "./cockpit-luxury-typography-core";
 import { planKnowledgeStarmapFace } from "./cockpit-knowledge-starmap-core";
 import { planCockpitMotionLight } from "./cockpit-motion-light-core";
@@ -1828,6 +1829,19 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
           density: (str(args[0], 16) || "luxury") as never,
           motion: args[1] as never,
           reducedMotion: args[2] as never,
+        });
+      },
+
+      // Mobile holographic button (手机端全息按钮): touch
+      // ripple light propagation + magnet amplify + cyan
+      // outline + press feedback, target >=44px. price=null.
+      cockpit_holo_button: async (...args: unknown[]) => {
+        ctxOf(args);
+        return planCockpitHoloButton({
+          density: (str(args[0], 16) || "luxury") as never,
+          motion: args[1] as never,
+          reducedMotion: args[2] as never,
+          touchTargetPx: args[3] as never,
         });
       },
 

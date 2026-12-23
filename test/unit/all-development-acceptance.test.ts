@@ -81,7 +81,7 @@ describe("all development acceptance 全部开发验收 (price=null)", () => {
     expect(rendered).not.toContain("ten_faces_listed");
     expect(rendered).not.toContain("all_development_close_pass");
     // exact binding: extra filler or reordered checks must fail closed
-    expect(r.checks.length).toBe(22);
+    expect(r.checks.length).toBe(23);
     expect(r.checks.map((c: any) => c.name)).toContain("record_cross_face_consistent");
     // stage order cross-face: 顺序不乱 must hold at the total gate, not only inside faces
     expect(r.current_stage).toBe("cockpit_ui_membership");
@@ -104,12 +104,23 @@ describe("all development acceptance 全部开发验收 (price=null)", () => {
     // stage dates/evidence/labels exact: summary or date drift behind honest status must fail
     expect(r.checks.map((c: any) => c.name)).toContain("stage_table_dates_evidence_exact");
     expect(r.stage_table).toEqual([
-      {key:"skeleton",order:1,date:"2026-12-22",status:"done",deploy_key:"skeleton",deploy_label_zh:"骨架",deploy_done:true},
-      {key:"organs",order:2,date:"2026-12-22",status:"in_progress",deploy_key:"organs",deploy_label_zh:"器官",deploy_done:true},
-      {key:"cockpit_ui_membership",order:3,date:"2026-12-23",status:"in_progress",deploy_key:"ui_membership",deploy_label_zh:"驾驶舱UI+公共会员收尾",deploy_done:false},
-      {key:"deployment",order:4,date:"2026-12-23",status:"pending_reserved",deploy_key:"deploy",deploy_label_zh:"部署",deploy_done:false},
-      {key:"income",order:5,date:"2026-12-23",status:"pending_reserved",deploy_key:"income",deploy_label_zh:"开收入",deploy_done:false},
+      {key:"skeleton",order:1,date:"2026-12-22",status:"done",summary_zh:"20栏目骨架全立, 接口+功能+权限先行",evidence:"docs/skeleton 20栏目",deploy_key:"skeleton",deploy_label_zh:"骨架",deploy_done:true},
+      {key:"organs",order:2,date:"2026-12-22",status:"in_progress",summary_zh:"20引擎模块化整合总线已部署确认, 器官继续长",evidence:"gw /engines 掌舵人18:50确认",deploy_key:"organs",deploy_label_zh:"器官",deploy_done:true},
+      {key:"cockpit_ui_membership",order:3,date:"2026-12-23",status:"in_progress",summary_zh:"驾驶舱20面板全接+套餐三档定版, UI与公共会员收尾中",evidence:"12:23里程碑+套餐13:06暂定",deploy_key:"ui_membership",deploy_label_zh:"驾驶舱UI+公共会员收尾",deploy_done:false},
+      {key:"deployment",order:4,date:"2026-12-23",status:"pending_reserved",summary_zh:"UI+会员收尾后才部署, 等掌舵人点头",evidence:"掌舵人11:15-11:20顺序令",deploy_key:"deploy",deploy_label_zh:"部署",deploy_done:false},
+      {key:"income",order:5,date:"2026-12-23",status:"pending_reserved",summary_zh:"部署后开收入, 价格未定付费未接",evidence:"掌舵人12:12先开发",deploy_key:"income",deploy_label_zh:"开收入",deploy_done:false},
     ]);
+    // evidence exposed exact: summary/evidence must reach payload+render, not only backend-internal pin
+    expect(r.checks.map((c: any) => c.name)).toContain("stage_evidence_exposed_exact");
+    expect(rendered).toContain("阶段证据外露精确");
+    expect(rendered).toContain("等掌舵人点头");
+    expect(rendered).toContain("掌舵人11:15-11:20顺序令");
+    expect(rendered).toContain("价格未定付费未接");
+    expect(rendered).not.toContain("stage_evidence_exposed_exact");
+    expect(() => client.validateAllDevelopmentAcceptance({ ...r, stage_table: r.stage_table.map((x:any)=>x.key==="deployment"?{...x,summary_zh:"已部署上线"}:x) })).toThrow();
+    expect(() => client.validateAllDevelopmentAcceptance({ ...r, stage_table: r.stage_table.map((x:any)=>x.key==="income"?{...x,evidence:"已收款"}:x) })).toThrow();
+    expect(() => client.validateAllDevelopmentAcceptance({ ...r, stage_table: r.stage_table.map((x:any)=>{const {evidence,...rest}=x;return rest;}) })).toThrow();
+    expect(() => client.validateAllDevelopmentAcceptance({ ...r, checks: r.checks.filter((c: any) => c.name !== "stage_evidence_exposed_exact").concat([{ name: "filler23", pass: true }]) })).toThrow();
     expect(rendered).toContain("阶段日期证据精确");
     expect(rendered).toContain("2026-12-22");
     expect(rendered).not.toContain("stage_table_dates_evidence_exact");

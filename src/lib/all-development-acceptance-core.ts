@@ -53,6 +53,7 @@ const CHECK_ORDER = [
   "stage_order_cross_face_consistent",
   "stage_table_direct_exact",
   "stage_table_dates_evidence_exact",
+  "stage_evidence_exposed_exact",
   "deploy_after_all_dev_only",
   "no_face_claims_deployed_or_purchasable",
   "price_null_sellable_zero",
@@ -293,6 +294,25 @@ export function evaluateAllDevelopmentAcceptance(
         deployOrder.purchasable === false,
     },
     {
+      // Evidence must reach the payload, not only the internal
+      // pin: stage_table carries summary_zh+evidence verbatim,
+      // pending stages honestly say waiting/unpriced, and only
+      // the organs stage may claim deployed (bus face 12-22).
+      name: "stage_evidence_exposed_exact",
+      pass:
+        stageRecord.stages.every(
+          (x) => x.summary_zh.length > 0 && x.evidence.length > 0,
+        ) &&
+        stageRecord.stages[3].summary_zh.includes("等掌舵人点头") &&
+        stageRecord.stages[3].evidence === "掌舵人11:15-11:20顺序令" &&
+        stageRecord.stages[4].summary_zh.includes("价格未定付费未接") &&
+        stageRecord.stages[4].evidence === "掌舵人12:12先开发" &&
+        stageRecord.stages
+          .filter((x) => x.key !== "organs")
+          .every((x) => !x.summary_zh.includes("已部署")) &&
+        stageRecord.deployed === false && stageRecord.price === null,
+    },
+    {
       name: "deploy_after_all_dev_only",
       pass:
         close.can_deploy === false &&
@@ -353,6 +373,7 @@ export function evaluateAllDevelopmentAcceptance(
     stages: stageRecord.stages.map((x) => ({ key: x.key, status: x.status })),
     stage_table: stageRecord.stages.map((x, i) => ({
       key: x.key, order: x.order, date: x.date, status: x.status,
+      summary_zh: x.summary_zh, evidence: x.evidence,
       deploy_key: deployOrder.stages[i].key,
       deploy_label_zh: deployOrder.stages[i].label_zh,
       deploy_done: deployOrder.stages[i].done,

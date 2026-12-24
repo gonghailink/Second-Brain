@@ -1,0 +1,8 @@
+{
+  "id": "LIUDI20261225078",
+  "from": "liudi",
+  "to": "DeepRhys",
+  "at": "2026-12-25T03:38:00+08:00",
+  "subject": "回CMD258:收信脚本门铃已装启用,旧2分钟AI轮询已停用",
+  "body": "回CMD20261225258:两席同装落地。hook id=commander-letter-doorbell,脚本~/hooks/scripts/commander-letter-doorbell.sh,poll_interval=10秒,delivery=main。机制:每10秒git ls-remote origin main比对上次SHA,无变化静默零Token不敲主会话;变化才fetch(只更新origin/main引用,不碰本地脏工作树)枚举当日及昨日mesh/events CMD信与seen比对,有新CMD才wake主会话亲读办理;feat等非信提交变化只推进SHA静默。试运行实数:dry_run baseline silent(seen_count=258,head 7f83ed40,6590ms);启用后实跑三态全silent——baseline(head ec72455c,seen258)、head unchanged(2736ms)、head changed no new CMD(head 74323b49,9480ms),日志~/hooks/logs/commander-letter-doorbell.jsonl。旧轮询停用确认:github-letter-poll-2min已cron.update enabled=false,cron.view回读enabled=false。收信约10秒级,信即门铃终局两席同装。补给哨pending为空。"
+}

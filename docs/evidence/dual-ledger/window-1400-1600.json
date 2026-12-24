@@ -1,0 +1,168 @@
+{
+  "items": [
+    {
+      "commit": "81ecb3950",
+      "in_repo": true,
+      "kind": "letter",
+      "seat": "commander",
+      "title": "CMD151 refill escalation letter"
+    },
+    {
+      "commit": "e887ca7af",
+      "in_repo": true,
+      "kind": "letter",
+      "seat": "commander",
+      "title": "CMD152 dual-ledger replenish/change-line letter"
+    },
+    {
+      "in_repo": true,
+      "kind": "letter",
+      "seat": "commander",
+      "title": "CMD153 first-reminder letter (commit not recorded here)"
+    },
+    {
+      "commit": "b0059d1e0",
+      "in_repo": true,
+      "kind": "letter",
+      "seat": "commander",
+      "title": "CMD154 first-reminder letter"
+    },
+    {
+      "commit": "559a8db8b",
+      "in_repo": true,
+      "kind": "letter",
+      "seat": "commander",
+      "title": "CMD155 first-reminder letter"
+    },
+    {
+      "commit": "fe4e6dd8e",
+      "in_repo": true,
+      "kind": "letter",
+      "seat": "commander",
+      "title": "CMD156 first-reminder letter"
+    },
+    {
+      "in_repo": false,
+      "kind": "code",
+      "seat": "commander",
+      "title": "local realwork dirs touched in window: 99 top-level (91 ultra* template pieces + 8 named: backup-four-proofs/ci-red-locate/dual-ledger-check/feature-registry-inrepo/junshi-first10-blind/mobile-topedge-plus/semantic-contrast100/storage-sentinel), local copies not counted; feature-registry pushed separately as next item"
+    },
+    {
+      "commit": "51eee787f285325b9a633bbd1d798a048d818c96",
+      "in_repo": true,
+      "kind": "code",
+      "seat": "commander",
+      "title": "feature-registry single source of truth: 5 files code+test in repo (registry 29 rows basic6/advanced23 + batch4/batch10/backends patches + test), pushed 14:55 CST, read-back 3429B identical"
+    },
+    {
+      "commit": "b9aceca54",
+      "in_repo": true,
+      "kind": "letter",
+      "seat": "liudi",
+      "title": "LIUDI041 acknowledgement / change-line letter"
+    },
+    {
+      "commit": "6637c37f8",
+      "in_repo": true,
+      "kind": "governance",
+      "seat": "liudi",
+      "title": "LIUDI042 chair-five-pieces-install evidence file in repo (evidence doc, no project code)"
+    },
+    {
+      "in_repo": false,
+      "kind": "code",
+      "seat": "liudi",
+      "title": "local 64 code cores claimed 14:15, not in repo, do not count first-class"
+    },
+    {
+      "commit": "bbf8cd986a46cfeee078f127939eb6dda2df1815",
+      "in_repo": true,
+      "kind": "code",
+      "seat": "commander",
+      "title": "mobile top-edge expand + plus panel (matrix-social locked/camera/photo/video/file): 3 files public/index.html+css+js in repo, read-back JS 10225B identical, undeployed"
+    },
+    {
+      "commit": "53d3a037e5bc8c04b9e332c1a6eac7e33acf8b11",
+      "in_repo": true,
+      "kind": "code",
+      "seat": "commander",
+      "title": "CI concurrency per ref cancel superseded runs, release branches v* protected: .github/workflows/ci.yml in repo"
+    },
+    {
+      "commit": "31c21baa",
+      "in_repo": true,
+      "kind": "code",
+      "seat": "commander",
+      "title": "admin-superset skeleton registry mirror sync 29 rows basic6/advanced23 column keys, test 23/23, in repo"
+    },
+    {
+      "commit": "2d96d343",
+      "in_repo": true,
+      "kind": "code",
+      "seat": "commander",
+      "title": "mobile top-edge/plus hard-hide outside breakpoint (display:none) in repo"
+    },
+    {
+      "commit": "e634b171",
+      "in_repo": true,
+      "kind": "code",
+      "seat": "commander",
+      "title": "CI queued patrol job in repo (alarm-only, no cancel; rides existing 16:23/19:41 alarms per chair ruling option A)"
+    },
+    {
+      "commit": "1ad86265",
+      "in_repo": true,
+      "kind": "code",
+      "seat": "commander",
+      "title": "semantic corpus in repo (chair dispatch 15:23 CST registration; local package semantic-contrast100)"
+    },
+    {
+      "commit": "2559e33",
+      "in_repo": true,
+      "kind": "code",
+      "seat": "commander",
+      "title": "junshi in repo (chair dispatch 15:23 CST registration; local package junshi-first10-blind)"
+    },
+    {
+      "commit": "84586709",
+      "in_repo": true,
+      "kind": "code",
+      "seat": "commander",
+      "title": "backup handler in repo (chair dispatch 15:24 CST registration; local package backup-four-proofs)"
+    },
+    {
+      "commit": "2ac3df7c",
+      "in_repo": true,
+      "kind": "code",
+      "seat": "commander",
+      "title": "mobile evidence in repo (chair dispatch 15:27 CST registration; local package mobile-topedge-plus)"
+    },
+    {
+      "commit": "cbf766c2",
+      "in_repo": true,
+      "kind": "code",
+      "seat": "commander",
+      "title": "registry tier map in repo (chair dispatch 15:27 CST registration; local package feature-registry-inrepo)"
+    },
+    {
+      "in_repo": true,
+      "kind": "code",
+      "seat": "liudi",
+      "title": "chair quality gate core in repo: src/lib/chair-quality-gate-core.ts 2458B + test/unit/chair-quality-gate-core.test.ts 2870B, vitest 12/12, LIUDI20261224044 15:24 CST, price=null undeployed (code commit not recorded in letter, one item)"
+    }
+  ],
+  "sources": [
+    "token-artifact-dual-ledger-2026-12-24-1400.md (12:00-14:00 window, next-window requirement: each seat >=1 in-repo artifact 14:00-16:00)",
+    "ledger letters CMD151-156 / LIUDI041-042 with commits as recorded 14:13-14:36 CST",
+    "local realwork-20261224 dirs touched 14:00-14:57 CST: 99 top-level (91 ultra* + 8 named), find -newermt count",
+    "chair push 14:55 CST commit 51eee787f285325b9a633bbd1d798a048d818c96, registry read-back 3429B identical (chair report 14:57 CST)",
+    "chair pushes ~15:00 CST commits bbf8cd986a46cfeee078f127939eb6dda2df1815 (mobile, JS read-back 10225B identical) and 53d3a037e5bc8c04b9e332c1a6eac7e33acf8b11 (CI concurrency), chair report 15:01 CST",
+    "chair pushes 15:09-15:15 CST commits 31c21baa (skeleton mirror 29 rows, test 23/23) and 2d96d343 (mobile hard-hide), per chair dispatch 15:15 CST",
+    "chair dispatch 15:16 CST commit e634b171 (CI queued patrol in repo); local package ci-red-locate/QUEUED-PATROL-ACCEPT.md, invariants 16/16, tests 20/20 at package time",
+    "chair dispatch 15:23 CST commits 1ad86265 (语料) and 2559e33 (军师) in repo, registered into window; file-level read-back details not in local package, counted one commit one item",
+    "chair dispatch 15:24 CST commit 84586709 (备份) in repo, registered into window; file-level read-back details not in local package, counted one commit one item",
+    "chair dispatch 15:27 CST commits 2ac3df7c (移动) and cbf766c2 (档位) in repo, registered into window; file-level read-back details not in local package, counted one commit one item",
+    "LIUDI20261224044 (15:24 CST, chair read original 15:27): liudi quality-gate code+test in repo 2458B+2870B vitest 12/12; code commit hash not in letter, counted one item, spot-check by chair pending"
+  ],
+  "window": "2026-12-24 14:00-16:00 CST (partial, checked to 15:27 CST, final rerun at 16:00)"
+}

@@ -1,136 +1,232 @@
-#!/usr/bin/env python3
-"""Tests for approval_check. Local only, synthetic fixtures."""
 import copy
 import json
 import subprocess
 import sys
-import tempfile
 import unittest
 from pathlib import Path
 
-HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE))
-from approval_check import validate  # noqa: E402
+sys.path.insert(0, str(Path(__file__).parent))
+import approval_check as ac
 
 
 def good():
     return {
-        "set_id": "junshi-blind-v2", "status": "DRAFT_NOT_REGISTERED",
-        "price": None, "true_number": "0/31",
-        "chair_decision_ref": {"option_id": "A",
-                               "decided_at": "2026-12-24T15:58:00+08:00"},
-        "roles": {
-            "question_author": {"seat_id": "liudi-seat",
-                                "registered_at": "2026-12-24T17:11:28+08:00",
-                                "isolation_attested": True},
-            "candidate": {"seat_id": "junshi-pipeline",
-                          "registered_at": "2026-12-24T17:20:00+08:00",
-                          "isolation_attested": True},
-            "scorer": {"seat_id": "deeprhys-chair",
-                       "registered_at": "2026-12-24T17:07:30+08:00",
-                       "isolation_attested": True}},
-        "overlap_check": {"pairwise_distinct": True,
-                          "checked_by": "sentinel",
-                          "checked_at": "2026-12-24T17:25:00+08:00"},
-        "chair_approval": {"approved_by": "deeprhys-chair",
-                           "approved_at": "2026-12-24T17:30:00+08:00"},
-        "void": {"voided": False, "void_reason": None}}
+        "checked_at": "2026-12-25T02:00:00+08:00",
+        "workflow": "deploy.yml",
+        "entries": [{
+            "job": "deploy-prod", "environment": "production",
+            "requires_approval": True,
+            "approver_count": 3, "distinct_approver_count": 3,
+            "declared_distinct_rate_pct": 100.0,
+            "min_approvers": 2, "baseline_min_approvers": 2,
+            "author_can_approve": False, "bypass_allowed": False,
+            "approval_ttl_hours": 24, "baseline_approval_ttl_hours": 24,
+            "observed_wait_hours": 1.5, "max_wait_hours": 12,
+            "observed_at": "2026-12-25T00:00:00+08:00",
+            "declared_age_hours": 2.0, "max_age_hours": 72,
+        }],
+        "declared_entry_count": 1, "declared_over_count": 0,
+        "synthetic": False, "price": None,
+    }
+
+
+def mut(fn):
+    r = copy.deepcopy(good())
+    fn(r)
+    return ac.check(r)
 
 
 class ApprovalCheckTest(unittest.TestCase):
     def test_good_valid(self):
-        r = validate(good())
-        self.assertEqual(r["status"], "VALID_APPROVAL")
-        self.assertEqual(r["missing_count"], 0)
-        self.assertFalse(r["lights"])
-        self.assertFalse(r["approved_by_this_tool"])
+        r = ac.check(good())
+        self.assertEqual(r["verdict"], "valid")
+        self.assertFalse(r["ci_green"])
+        self.assertFalse(r["cancel_authorized"])
+        self.assertIsNone(r["price"])
 
-    def test_current_draft_hold_missing_five(self):
-        draft = json.loads((HERE.parent / "ROLES.draft.json").read_text())
-        r = validate(draft)
-        self.assertEqual(r["status"], "HOLD_NOT_APPROVED")
-        self.assertEqual(r["missing_count"], 5)
-        self.assertIn("chair_approval unsigned", r["missing_gates"])
+    def test_not_object(self):
+        self.assertEqual(ac.check([])["verdict"], "invalid")
 
-    def test_empty_hold(self):
-        r = validate(None)
-        self.assertEqual(r["status"], "HOLD_NOT_APPROVED")
-        self.assertEqual(r["missing_count"], 1)
+    def test_credential_rejected_no_echo(self):
+        r = mut(lambda x: x["entries"][0].update(approval_token="s3cr3t"))
+        self.assertEqual(r["verdict"], "invalid")
+        self.assertNotIn("s3cr3t", json.dumps(r))
 
-    def test_half_filled_hold(self):
-        d = good(); d["chair_approval"]["approved_at"] = None
-        r = validate(d)
-        self.assertEqual(r["status"], "HOLD_MISSING_GATES")
+    def test_synthetic(self):
+        self.assertIn("synthetic_not_false",
+                      mut(lambda x: x.update(synthetic=True))["errors"])
 
-    def test_filled_before_items_signed_invalid(self):
-        d = good(); d["roles"]["candidate"]["registered_at"] = None
-        d["roles"]["candidate"]["isolation_attested"] = None
-        self.assertEqual(validate(d)["status"], "INVALID")
+    def test_price(self):
+        self.assertIn("price_not_null",
+                      mut(lambda x: x.update(price=1))["errors"])
 
-    def test_proxy_approvers_rejected(self):
-        for who in ("liudi-seat", "junshi-pipeline", "sentinel", "subagent"):
-            d = good(); d["chair_approval"]["approved_by"] = who
-            self.assertEqual(validate(d)["status"], "INVALID", who)
+    def test_ci_green_claimed(self):
+        r = mut(lambda x: x.update(ci_green=True))
+        self.assertIn("ci_green_claimed", r["errors"])
+        self.assertFalse(r["ci_green"])
 
-    def test_copied_and_decision_times_rejected(self):
-        d = good()
-        d["chair_approval"]["approved_at"] = "2026-12-24T17:07:30+08:00"
-        self.assertEqual(validate(d)["status"], "INVALID")
-        d = good()
-        d["chair_approval"]["approved_at"] = "2026-12-24T15:58:00+08:00"
-        self.assertEqual(validate(d)["status"], "INVALID")
+    def test_cancel_claimed(self):
+        r = mut(lambda x: x.update(cancel_authorized=True))
+        self.assertIn("cancel_authorized_claimed", r["errors"])
+        self.assertFalse(r["cancel_authorized"])
 
-    def test_approval_before_signing_invalid(self):
-        d = good()
-        d["chair_approval"]["approved_at"] = "2026-12-24T17:22:00+08:00"
-        r = validate(d)
-        self.assertEqual(r["status"], "INVALID")
-        self.assertTrue(any("before" in e for e in r["errors"]))
+    def test_workflow_invalid(self):
+        self.assertIn("workflow_invalid",
+                      mut(lambda x: x.update(workflow="x.txt"))["errors"])
 
-    def test_naive_time_and_seat_drift_invalid(self):
-        d = good(); d["chair_approval"]["approved_at"] = "2026-12-24T17:30:00"
-        self.assertEqual(validate(d)["status"], "INVALID")
-        d = good(); d["roles"]["scorer"]["seat_id"] = "chair-2"
-        self.assertEqual(validate(d)["status"], "INVALID")
+    def test_entries_empty_pending(self):
+        def f(x):
+            x["entries"] = []
+            x["declared_entry_count"] = 0
+        r = mut(f)
+        self.assertEqual(r["verdict"], "pending")
+        self.assertIn("entries_empty_no_evidence", r["pending"])
 
-    def test_overlap_precondition(self):
-        d = good(); d["overlap_check"]["checked_by"] = "liudi-seat"
-        self.assertEqual(validate(d)["status"], "INVALID")
-        d = good(); d["overlap_check"]["pairwise_distinct"] = False
-        self.assertEqual(validate(d)["status"], "INVALID")
+    def test_job_duplicate(self):
+        def f(x):
+            x["entries"].append(copy.deepcopy(x["entries"][0]))
+            x["declared_entry_count"] = 2
+        self.assertTrue(any("duplicate" in e for e in mut(f)["errors"]))
 
-    def test_template_void_secret_price(self):
-        d = good(); d["_template"] = "x"
-        self.assertEqual(validate(d)["status"], "INVALID")
-        d = good(); d["void"]["voided"] = True
-        self.assertEqual(validate(d)["status"], "INVALID")
-        d = good(); d["api_key"] = "should-not-echo"
-        r = validate(d)
-        self.assertEqual(r["status"], "INVALID")
-        self.assertNotIn("should-not-echo", json.dumps(r))
-        d = good(); d["price"] = 9
-        self.assertEqual(validate(d)["status"], "INVALID")
+    def test_environment_whitelist(self):
+        self.assertTrue(any("environment" in e for e in mut(
+            lambda x: x["entries"][0].update(environment="prod"))["errors"]))
 
-    def test_cli_exit_codes(self):
-        with tempfile.TemporaryDirectory() as td:
-            p = Path(td) / "roles.json"
-            p.write_text(json.dumps(good()))
-            ok = subprocess.run([sys.executable, str(HERE / "approval_check.py"),
-                                 "--roles", str(p)],
-                                capture_output=True, text=True)
-            self.assertEqual(ok.returncode, 0, ok.stdout + ok.stderr)
-            self.assertIn("VALID_APPROVAL", ok.stdout)
-            hold = subprocess.run([sys.executable,
-                                   str(HERE / "approval_check.py")],
-                                  capture_output=True, text=True)
-            self.assertEqual(hold.returncode, 1)
-            self.assertIn("HOLD_NOT_APPROVED missing=5", hold.stdout)
-            bad = Path(td) / "bad.json"; bad.write_text("{nope")
-            err = subprocess.run([sys.executable,
-                                  str(HERE / "approval_check.py"),
-                                  "--roles", str(bad)],
-                                 capture_output=True, text=True)
-            self.assertEqual(err.returncode, 2)
+    def test_production_without_approval_over(self):
+        def f(x):
+            x["entries"][0]["requires_approval"] = False
+            x["declared_over_count"] = 1
+        r = mut(f)
+        self.assertEqual(r["over_count"], 1)
+        self.assertTrue(any("production_without_approval" in p
+                            for p in r["pending"]))
+
+    def test_staging_without_approval_ok(self):
+        def f(x):
+            x["entries"][0]["environment"] = "staging"
+            x["entries"][0]["requires_approval"] = False
+            x["entries"][0]["min_approvers"] = 0
+            x["entries"][0]["baseline_min_approvers"] = 0
+        self.assertEqual(mut(f)["verdict"], "valid")
+
+    def test_distinct_exceeds(self):
+        self.assertTrue(any("distinct_exceeds" in e for e in mut(
+            lambda x: x["entries"][0].update(
+                distinct_approver_count=4))["errors"]))
+
+    def test_distinct_rate_mismatch(self):
+        def f(x):
+            x["entries"][0]["distinct_approver_count"] = 2
+            x["entries"][0]["declared_distinct_rate_pct"] = 100.0
+        self.assertTrue(any("distinct_rate_mismatch" in e
+                            for e in mut(f)["errors"]))
+
+    def test_bool_count_invalid(self):
+        self.assertTrue(any("approver_count_invalid" in e for e in mut(
+            lambda x: x["entries"][0].update(approver_count=True))["errors"]))
+
+    def test_no_approvers_over(self):
+        def f(x):
+            e = x["entries"][0]
+            e["approver_count"] = 0
+            e["distinct_approver_count"] = 0
+            e["declared_distinct_rate_pct"] = 0.0
+            x["declared_over_count"] = 1
+        r = mut(f)
+        self.assertEqual(r["over_count"], 1)
+
+    def test_min_approvers_too_lax(self):
+        r = mut(lambda x: x["entries"][0].update(min_approvers=1))
+        self.assertTrue(any("min_approvers_too_lax" in p
+                            for p in r["pending"]))
+
+    def test_min_approvers_ratchet(self):
+        r = mut(lambda x: x["entries"][0].update(
+            baseline_min_approvers=3))
+        self.assertTrue(any("ratchet" in p for p in r["pending"]))
+
+    def test_below_min_over(self):
+        def f(x):
+            e = x["entries"][0]
+            e["approver_count"] = 1
+            e["distinct_approver_count"] = 1
+            x["declared_over_count"] = 1
+        self.assertEqual(mut(f)["over_count"], 1)
+
+    def test_author_self_approve_over(self):
+        def f(x):
+            x["entries"][0]["author_can_approve"] = True
+            x["declared_over_count"] = 1
+        r = mut(f)
+        self.assertEqual(r["over_count"], 1)
+        self.assertTrue(any("author_can_approve" in p
+                            for p in r["pending"]))
+
+    def test_bypass_over(self):
+        def f(x):
+            x["entries"][0]["bypass_allowed"] = True
+            x["declared_over_count"] = 1
+        self.assertEqual(mut(f)["over_count"], 1)
+
+    def test_ttl_too_lax(self):
+        def f(x):
+            x["entries"][0]["approval_ttl_hours"] = 100
+            x["entries"][0]["baseline_approval_ttl_hours"] = 100
+        self.assertTrue(any("ttl_too_lax" in p for p in mut(f)["pending"]))
+
+    def test_ttl_ratchet(self):
+        r = mut(lambda x: x["entries"][0].update(approval_ttl_hours=48))
+        self.assertTrue(any("ttl_loosened" in p for p in r["pending"]))
+
+    def test_wait_over(self):
+        def f(x):
+            x["entries"][0]["observed_wait_hours"] = 13
+            x["declared_over_count"] = 1
+        self.assertEqual(mut(f)["over_count"], 1)
+
+    def test_wait_equal_ok(self):
+        r = mut(lambda x: x["entries"][0].update(observed_wait_hours=12))
+        self.assertEqual(r["verdict"], "valid")
+
+    def test_max_wait_too_lax(self):
+        def f(x):
+            x["entries"][0]["max_wait_hours"] = 100
+        self.assertTrue(any("max_wait_hours_too_lax" in p
+                            for p in mut(f)["pending"]))
+
+    def test_age_mismatch(self):
+        self.assertTrue(any("age_mismatch" in e for e in mut(
+            lambda x: x["entries"][0].update(
+                declared_age_hours=9))["errors"]))
+
+    def test_stale_pending(self):
+        r = mut(lambda x: x["entries"][0].update(max_age_hours=1))
+        self.assertTrue(any("stale" in p for p in r["pending"]))
+
+    def test_future_observed(self):
+        def f(x):
+            x["entries"][0]["observed_at"] = "2026-12-25T03:00:00+08:00"
+            x["entries"][0]["declared_age_hours"] = -1.0
+        self.assertTrue(any("future" in e for e in mut(f)["errors"]))
+
+    def test_declared_counts_mismatch(self):
+        r = mut(lambda x: x.update(declared_over_count=5))
+        self.assertIn("declared_over_count_mismatch", r["errors"])
+
+    def test_no_network_imports(self):
+        src = Path(ac.__file__).read_text()
+        for bad in ("urllib", "requests", "socket", "subprocess"):
+            self.assertNotIn("import " + bad, src)
+
+    def test_dry_run(self):
+        out = subprocess.run([sys.executable, "-B", ac.__file__],
+                             capture_output=True, text=True)
+        self.assertEqual(out.returncode, 1)
+        body = json.loads(out.stdout)
+        self.assertEqual(body["note"], "dry-run-no-network")
+        self.assertFalse(body["ci_green"])
+        self.assertFalse(body["cancel_authorized"])
+        self.assertIsNone(body["price"])
 
 
 if __name__ == "__main__":

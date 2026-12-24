@@ -1,128 +1,195 @@
-import copy
-import unittest
+import copy, hashlib, unittest
+from timeout_check import validate, timeout_hash, main
 
-from timeout_check import check, main
-
-BASE = {
-    "checked_at": "2026-12-24T22:00:00+08:00",
-    "workflow": "ci.yml",
-    "jobs": [
-        {"job_id": "build", "runner_kind": "github_hosted",
-         "timeout_minutes": 30,
-         "steps": [{"step_id": "test", "timeout_minutes": 10},
-                   {"step_id": "lint", "timeout_minutes": None}]},
-        {"job_id": "deploy", "runner_kind": "self_hosted",
-         "timeout_minutes": 600, "steps": []},
-    ],
-    "declared_job_count": 2, "declared_explicit_timeout_count": 3,
-    "synthetic": False, "price": None,
-}
-
-
-def variant(jobs, **kw):
-    r = copy.deepcopy(BASE)
-    r["jobs"] = jobs
-    r["declared_job_count"] = len(jobs)
-    r["declared_explicit_timeout_count"] = None
+def run(**kw):
+    r = {"run_id": "semantic-timeout-1", "case_ref": "timeout-cohort-a",
+         "measured_at": "2026-12-25T00:10:00+08:00",
+         "cohort_hash": hashlib.sha256(b"a").hexdigest(),
+         "status": "completed", "reason": None,
+         "slow_sources": 40, "timed_out_cleanly": 38,
+         "connect_timeout_sources": 25, "read_timeout_sources": 15,
+         "nonslow_sources": 40, "completed_in_time": 39,
+         "declared_hang_rate": 0.05,
+         "declared_false_timeout_rate": 0.025,
+         "hang_target": 0.1, "false_timeout_target": 0.1,
+         "hung_sources": 0, "meets_target": True}
     r.update(kw)
     return r
 
+def doc(runs=None, **kw):
+    d = {"item": "semantic_contrast100", "price": None,
+         "flips_true_number": False, "true_number": "0/68",
+         "runs": [run()] if runs is None else runs}
+    d.update(kw)
+    return d
 
-def job(**kw):
-    j = {"job_id": "build", "runner_kind": "github_hosted",
-         "timeout_minutes": 30, "steps": []}
-    j.update(kw)
-    return j
-
-
-class TimeoutCheckTest(unittest.TestCase):
-    def test_ok(self):
-        r = check(BASE)
-        self.assertEqual(r["verdict"], "ok")
-        self.assertFalse(r["ci_green"])
-        self.assertFalse(r["cancel_authorized"])
+class TimeoutTest(unittest.TestCase):
+    def test_valid(self):
+        r = validate(doc())
+        self.assertEqual(r["verdict"], "valid", r)
+        self.assertFalse(r["flips_true_number"])
+        self.assertEqual(r["true_number"], "0/68")
+        self.assertEqual(r["contrast"], "0/100")
         self.assertIsNone(r["price"])
-        self.assertEqual(r["explicit_timeout_count"], 3)
-        self.assertEqual(r["jobs_without_timeout"], [])
 
-    def test_undeclared_job_timeout_pending_named(self):
-        r = check(variant([job(timeout_minutes=None)]))
-        self.assertEqual(r["verdict"], "pending")
-        self.assertIn("job_timeout_undeclared_default_360:build",
-                      r["pending"])
-        self.assertEqual(r["jobs_without_timeout"], ["build"])
+    def test_empty_no_record(self):
+        self.assertEqual(validate(doc([]))["verdict"], "no_timeout_record")
+        d = doc(); del d["runs"]
+        self.assertEqual(validate(d)["verdict"], "no_timeout_record")
 
-    def test_hosted_over_360_invalid_self_hosted_ok(self):
-        r = check(variant([job(timeout_minutes=361)]))
-        self.assertIn("hosted_timeout_over_360:build", r["errors"])
-        r = check(variant([job(runner_kind="self_hosted",
-                               timeout_minutes=600)]))
-        self.assertEqual(r["verdict"], "ok")
-        r = check(variant([job(timeout_minutes=360)]))
-        self.assertEqual(r["verdict"], "ok")
+    def test_synthetic_rejected(self):
+        self.assertEqual(validate(doc(synthetic=True))["verdict"], "invalid")
 
-    def test_step_over_job_invalid_equal_ok(self):
-        steps = [{"step_id": "test", "timeout_minutes": 31}]
-        r = check(variant([job(steps=steps)]))
-        self.assertIn("step_timeout_over_job:build/test", r["errors"])
-        steps = [{"step_id": "test", "timeout_minutes": 30}]
-        self.assertEqual(check(variant([job(steps=steps)]))["verdict"],
-                         "ok")
+    def test_price_and_flip_rejected(self):
+        self.assertEqual(validate(doc(price=1))["verdict"], "invalid")
+        self.assertEqual(validate(doc(flips_true_number=True))["verdict"], "invalid")
+        self.assertEqual(validate(doc(true_number="1/68"))["verdict"], "invalid")
 
-    def test_timeout_values_invalid(self):
-        for value in (0, -5, 1.5, True, "30"):
-            r = check(variant([job(timeout_minutes=value)]))
-            self.assertEqual(r["verdict"], "invalid", repr(value))
+    def test_missed_rate_mismatch(self):
+        r = validate(doc([run(declared_hang_rate=0.0)]))
+        self.assertEqual(r["verdict"], "invalid")
 
-    def test_expression_timeout_pending_unaudited(self):
-        r = check(variant([job(timeout_minutes="${{ vars.T }}")]))
-        self.assertEqual(r["verdict"], "pending")
-        self.assertIn("timeout_expression_unaudited:build", r["pending"])
-        self.assertEqual(r["jobs_without_timeout"], [])
+    def test_false_rate_mismatch(self):
+        r = validate(doc([run(declared_false_timeout_rate=0.5)]))
+        self.assertEqual(r["verdict"], "invalid")
 
-    def test_runner_kind_and_duplicates(self):
-        r = check(variant([job(runner_kind="windows")]))
-        self.assertIn("runner_kind_invalid:build", r["errors"])
-        r = check(variant([job(), job()]))
-        self.assertIn("job_duplicate:build", r["errors"])
-        steps = [{"step_id": "a"}, {"step_id": "a"}]
-        r = check(variant([job(steps=steps)]))
-        self.assertIn("step_duplicate:build/a", r["errors"])
+    def test_timed_out_cleanly_exceeds(self):
+        r = validate(doc([run(timed_out_cleanly=41, declared_hang_rate=0.0)]))
+        self.assertEqual(r["verdict"], "invalid")
 
-    def test_missing_ids_and_empty_jobs(self):
-        r = check(variant([{"runner_kind": "github_hosted",
-                            "timeout_minutes": 5}]))
-        self.assertIn("job_id_missing", r["errors"])
-        r = check(variant([job(steps=[{"timeout_minutes": 5}])]))
-        self.assertIn("step_id_missing:build", r["errors"])
-        r = check(variant([]))
-        self.assertIn("jobs_empty_not_evidence", r["pending"])
+    def test_completed_in_time_exceeds(self):
+        r = validate(doc([run(completed_in_time=41, declared_false_timeout_rate=0.0)]))
+        self.assertEqual(r["verdict"], "invalid")
 
-    def test_declared_counts_bool_not_int(self):
-        r = copy.deepcopy(BASE)
-        r["declared_job_count"] = True
-        self.assertIn("declared_job_count_mismatch", check(r)["errors"])
-        r = copy.deepcopy(BASE)
-        r["declared_explicit_timeout_count"] = 2
-        self.assertIn("declared_explicit_timeout_count_mismatch",
-                      check(r)["errors"])
+    def test_zero_class_rejected(self):
+        r = validate(doc([run(slow_sources=0, timed_out_cleanly=0,
+                               declared_hang_rate=0.0)]))
+        self.assertEqual(r["verdict"], "invalid")
 
-    def test_guards(self):
-        r = copy.deepcopy(BASE); r["synthetic"] = True
-        self.assertEqual(check(r)["verdict"], "synthetic_not_counted")
-        r = copy.deepcopy(BASE); r["price"] = 1
-        self.assertEqual(check(r)["verdict"], "invalid")
-        r = copy.deepcopy(BASE); r["cancel_authorized"] = True
-        self.assertIn("claim_out_of_scope", check(r)["errors"])
-        r = copy.deepcopy(BASE); r["jobs"][0]["token"] = "x"
-        self.assertIn("credential_field_rejected", check(r)["errors"])
-        r = copy.deepcopy(BASE); r["checked_at"] = "2026-12-24T22:00:00"
-        self.assertIn("checked_at_missing_or_no_timezone",
-                      check(r)["errors"])
+    def test_bool_not_int(self):
+        r = validate(doc([run(timed_out_cleanly=True)]))
+        self.assertEqual(r["verdict"], "invalid")
 
-    def test_dry_run(self):
-        self.assertEqual(main([]), 0)
+    def test_meets_target_small_sample(self):
+        r = validate(doc([run(slow_sources=10, timed_out_cleanly=10,
+                              connect_timeout_sources=6, read_timeout_sources=4,
+                              nonslow_sources=10, completed_in_time=10,
+                              declared_hang_rate=0.0,
+                              declared_false_timeout_rate=0.0,
+                              meets_target=True)]))
+        self.assertEqual(r["verdict"], "invalid")
 
+    def test_meets_target_rate_over(self):
+        r = validate(doc([run(timed_out_cleanly=20, declared_hang_rate=0.5,
+                              meets_target=True)]))
+        self.assertEqual(r["verdict"], "invalid")
+
+    def test_hiding_met_target(self):
+        r = validate(doc([run(meets_target=False)]))
+        self.assertEqual(r["verdict"], "invalid")
+
+    def test_honest_not_met(self):
+        r = validate(doc([run(timed_out_cleanly=20, declared_hang_rate=0.5,
+                              meets_target=False)]))
+        self.assertEqual(r["verdict"], "valid", r)
+
+    def test_duplicate_cohort(self):
+        r2 = run(run_id="semantic-timeout-2", case_ref="timeout-cohort-b",
+                 measured_at="2026-12-25T00:20:00+08:00")
+        self.assertEqual(validate(doc([run(), r2]))["verdict"], "invalid")
+
+    def test_duplicate_ref_and_id_order(self):
+        r2 = run(run_id="semantic-timeout-1",
+                 measured_at="2026-12-25T00:20:00+08:00",
+                 cohort_hash=hashlib.sha256(b"b").hexdigest())
+        self.assertEqual(validate(doc([run(), r2]))["verdict"], "invalid")
+
+    def test_time_backwards_and_naive(self):
+        r2 = run(run_id="semantic-timeout-2", case_ref="timeout-cohort-b",
+                 measured_at="2026-12-25T00:00:00+08:00",
+                 cohort_hash=hashlib.sha256(b"b").hexdigest())
+        self.assertEqual(validate(doc([run(), r2]))["verdict"], "invalid")
+        r3 = run(measured_at="2026-12-25T00:10:00")
+        self.assertEqual(validate(doc([r3]))["verdict"], "invalid")
+
+    def test_forbidden_fields(self):
+        for f in ("query_text", "source_text", "evidence_text", "claim_text", "api_key", "page_url", "source_url", "timeout_value", "slow_url"):
+            r = run(); r[f] = "x"
+            self.assertEqual(validate(doc([r]))["verdict"], "invalid", f)
+
+    def test_failed_attention(self):
+        r = run(status="failed", reason="engine down",
+                slow_sources=None, timed_out_cleanly=None,
+                connect_timeout_sources=None, read_timeout_sources=None,
+                nonslow_sources=None, completed_in_time=None,
+                declared_hang_rate=None,
+                declared_false_timeout_rate=None,
+                hang_target=None, false_timeout_target=None,
+                hung_sources=None, meets_target=None)
+        v = validate(doc([r]))
+        self.assertEqual(v["verdict"], "timeout_attention", v)
+        self.assertEqual(v["attention_ids"], ["semantic-timeout-1"])
+
+    def test_failed_with_metrics_rejected(self):
+        r = run(status="skipped", reason="no cohort yet")
+        self.assertEqual(validate(doc([r]))["verdict"], "invalid")
+
+    def test_failed_without_reason(self):
+        r = run(status="failed", reason=None,
+                slow_sources=None, timed_out_cleanly=None,
+                connect_timeout_sources=None, read_timeout_sources=None,
+                nonslow_sources=None, completed_in_time=None,
+                declared_hang_rate=None,
+                declared_false_timeout_rate=None,
+                hang_target=None, false_timeout_target=None,
+                hung_sources=None, meets_target=None)
+        self.assertEqual(validate(doc([r]))["verdict"], "invalid")
+
+    def test_declared_counts_and_hash(self):
+        d = doc()
+        d["declared_counts"] = {"completed": 1, "failed": 0,
+                                "skipped": 0, "total": 1}
+        d["timeout_hash"] = timeout_hash(d["runs"])
+        self.assertEqual(validate(d)["verdict"], "valid")
+        d2 = copy.deepcopy(d); d2["declared_counts"]["total"] = 2
+        self.assertEqual(validate(d2)["verdict"], "invalid")
+        d3 = copy.deepcopy(d); d3["timeout_hash"] = "0" * 64
+        self.assertEqual(validate(d3)["verdict"], "invalid")
+
+    def test_subcounts_both_positive_and_sum(self):
+        r = validate(doc([run(connect_timeout_sources=40, read_timeout_sources=0)]))
+        self.assertEqual(r["verdict"], "invalid")
+        r = validate(doc([run(connect_timeout_sources=25, read_timeout_sources=14)]))
+        self.assertEqual(r["verdict"], "invalid")
+
+    def test_undecodable_blocks_meets_target(self):
+        r = validate(doc([run(hung_sources=1, meets_target=True)]))
+        self.assertEqual(r["verdict"], "invalid")
+        r = validate(doc([run(hung_sources=1, meets_target=False)]))
+        self.assertEqual(r["verdict"], "valid", r)
+        r = validate(doc([run(hung_sources=41, meets_target=False)]))
+        self.assertEqual(r["verdict"], "invalid")
+        r = validate(doc([run(hung_sources=True)]))
+        self.assertEqual(r["verdict"], "invalid")
+
+    def test_placeholder_ref(self):
+        self.assertEqual(validate(doc([run(case_ref="todo")]))["verdict"],
+                         "invalid")
+
+    def test_subcount_sum_mismatch(self):
+        r = validate(doc([run(connect_timeout_sources=24)]))
+        self.assertEqual(r["verdict"], "invalid")
+
+    def test_subcount_single_type_rejected(self):
+        r = validate(doc([run(connect_timeout_sources=40, read_timeout_sources=0)]))
+        self.assertEqual(r["verdict"], "invalid")
+
+    def test_subcount_bool_rejected(self):
+        r = validate(doc([run(connect_timeout_sources=True)]))
+        self.assertEqual(r["verdict"], "invalid")
+
+    def test_main_no_args(self):
+        self.assertEqual(main([]), 1)
 
 if __name__ == "__main__":
     unittest.main()

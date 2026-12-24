@@ -1,203 +1,252 @@
-#!/usr/bin/env python3
-"""CI timeout-minutes 声明校验（图纸行:CI，只本地）。
-
-与 job_check/step_check（单个 job/step 回执）、queue_check（排队）
-分工：本件专管一个 workflow 全部 job/step 的 `timeout-minutes`
-声明面——job 无显式超时默认烧满 360 分钟须明报 pending、
-GitHub-hosted job 超时超 360 无效、step 超时不得超过所属 job、
-表达式超时未审计判 pending。timeout 对版 != CI 全绿 !=
-已授权 cancel，永不联网。合成永不计，凭证字段整单拒绝不回显。
-
-输入 JSON：{"checked_at": ISO带时区, "workflow": "ci.yml",
-  "jobs": [{"job_id": "build", "runner_kind": "github_hosted",
-            "timeout_minutes": 30,
-            "steps": [{"step_id": "test", "timeout_minutes": 10}]}],
-  "declared_job_count": int, "declared_explicit_timeout_count": int,
-  "synthetic": false, "price": null}
-timeout_minutes: 正整数 | "${{ ... }}" 表达式 | null(未声明)。
-runner_kind: github_hosted|self_hosted。
-退出 0 对版 / 1 不过·待补 / 2 读不了。price=null。
+"""Validate semantic engine timeout register.
+Local only. Neighbours: backoff is retry rhythm, latency is
+delay measurement, politeness is rate-limit respect; this
+validates only fetch timeout discipline -- meaning engine
+grabbing global data must time out slow sources cleanly
+(slow sources classified connect-stall/read-stall, both counted), never hang a
+worker forever on a dead source, and must let responsive
+sources complete in time, never false-timeout healthy
+sources. Hung sources (beyond hard cap) must be zero to
+meet target. Connect/read subcounts both positive summing
+to slow. Rates derived. meets_target both rates <= targets
+and >=20/class; hiding rejected. Same cohort once.
+Counts/hashes only, never slow url/timeout value or sealed
+answers. failed/skipped reason, metrics null, attention.
+Empty no_timeout_record. flips always False, true 0/68,
+contrast 0/100, price null, synthetic never counts.
+Exit 0 valid, 1 invalid/no record/synthetic/attention,
+2 unreadable.
 """
-import argparse
-import json
-import sys
+import argparse, hashlib, json, math, re, sys
 from datetime import datetime
 from pathlib import Path
+ITEM = "semantic_contrast100"
+RUN_RE = re.compile(r"^semantic-timeout-([1-9][0-9]*)$")
+HASH_RE = re.compile(r"^[0-9a-f]{64}$")
+STATUSES = ("completed", "failed", "skipped")
+MIN_PER_CLASS = 20
+TOL = 0.001
+FORBIDDEN = {"api_key", "apikey", "token", "secret", "password",
+             "authorization", "seal_key", "sealed_answer", "query_text",
+             "raw_query", "page_query_text", "answer_key",
+             "result_text", "snippet_text", "claim_text",
+             "source_text", "evidence_text", "page_url", "source_url",
+             "timeout_value", "slow_url", "timeout_token"}
+PLACEHOLDERS = {"todo", "tbd", "pending", "n/a", "none", "-", "待定", "待补"}
 
-HOSTED_MAX_MINUTES = 360
-RUNNER_KINDS = {"github_hosted", "self_hosted"}
-CREDENTIAL_FIELDS = {"token_value", "api_key", "password", "secret",
-                     "credential", "token", "authorization"}
+def timeout_hash(runs):
+    return hashlib.sha256(json.dumps(runs, sort_keys=True,
+        separators=(",", ":"), ensure_ascii=False).encode()).hexdigest()
 
+def derive(vc, timed_out_cleanly, fc, completed_in_time):
+    return (vc - timed_out_cleanly) / vc, (fc - completed_in_time) / fc
 
-def _time(value):
-    if not isinstance(value, str) or not value.strip():
+def _forbidden(o, w, e):
+    if isinstance(o, dict):
+        for k, v in o.items():
+            if k in FORBIDDEN:
+                e.append(f"{w}.{k} forbidden field")
+            _forbidden(v, f"{w}.{k}", e)
+    elif isinstance(o, list):
+        for i, v in enumerate(o):
+            _forbidden(v, f"{w}[{i}]", e)
+
+def _text(v, f, e):
+    if not isinstance(v, str) or not v.strip() or v.strip().lower() in PLACEHOLDERS:
+        e.append(f"{f} must be real text")
+        return None
+    return v.strip()
+
+def _int(v):
+    return isinstance(v, int) and not isinstance(v, bool)
+
+def _num(v):
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
+
+def _time(v, f, e):
+    if not isinstance(v, str):
+        e.append(f"{f} must be ISO timestamp")
         return None
     try:
-        dt = datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
+        p = datetime.fromisoformat(v.replace("Z", "+00:00"))
     except ValueError:
+        e.append(f"{f} invalid ISO timestamp")
         return None
-    return dt if dt.tzinfo is not None else None
-
-
-def _int(value):
-    return isinstance(value, int) and not isinstance(value, bool)
-
-
-def _has_credential(obj):
-    if isinstance(obj, dict):
-        return bool(CREDENTIAL_FIELDS & set(obj)) or any(
-            _has_credential(v) for v in obj.values())
-    if isinstance(obj, list):
-        return any(_has_credential(v) for v in obj)
-    return False
-
-
-def _timeout(value, label, errors, pending):
-    """返回显式整数超时或 None；问题写入 errors/pending。"""
-    if value is None:
+    if p.tzinfo is None:
+        e.append(f"{f} must carry timezone")
         return None
-    if isinstance(value, str):
-        if "${{" in value and "}}" in value:
-            pending.append("timeout_expression_unaudited:" + label)
+    return p
+
+def _res(verdict, errors, att):
+    return {"item": ITEM, "verdict": verdict, "errors": errors,
+            "attention_ids": att, "flips_true_number": False,
+            "true_number": "0/68", "contrast": "0/100", "price": None}
+
+def validate(data):
+    e, att = [], []
+    if not isinstance(data, dict):
+        return _res("invalid", ["top level must be object"], att)
+    _forbidden(data, "$", e)
+    if data.get("item") != ITEM:
+        e.append("item must be semantic_contrast100")
+    if data.get("price") is not None:
+        e.append("price must be null")
+    if data.get("flips_true_number") not in (None, False):
+        e.append("flips_true_number must be false")
+    if data.get("true_number") not in (None, "0/68"):
+        e.append("true_number must be 0/68")
+    if data.get("synthetic") is True:
+        e.append("synthetic never counts")
+    runs = data.get("runs")
+    if runs is None or runs == []:
+        if e:
+            return _res("invalid", e, att)
+        return _res("no_timeout_record", [], att)
+    if not isinstance(runs, list):
+        return _res("invalid", e + ["runs must be list"], att)
+    seen_ids, seen_refs, seen_cohorts = set(), set(), set()
+    prev_n, prev_t = 0, None
+    counts = {s: 0 for s in STATUSES}
+    for i, r in enumerate(runs):
+        w = f"runs[{i}]"
+        if not isinstance(r, dict):
+            e.append(f"{w} must be object"); continue
+        rid = r.get("run_id")
+        m = RUN_RE.match(rid) if isinstance(rid, str) else None
+        if not m:
+            e.append(f"{w}.run_id must match semantic-timeout-<n>")
         else:
-            errors.append("timeout_string_invalid:" + label)
-        return None
-    if not _int(value):
-        errors.append("timeout_not_integer_minutes:" + label)
-        return None
-    if value <= 0:
-        errors.append("timeout_not_positive:" + label)
-        return None
-    return value
-
-
-def check(receipt):
-    base = {"ci_green": False, "cancel_authorized": False, "price": None,
-            "job_count": None, "explicit_timeout_count": None,
-            "jobs_without_timeout": None}
-    if not isinstance(receipt, dict):
-        return dict(base, verdict="invalid",
-                    errors=["receipt_not_object"], pending=[])
-    if _has_credential(receipt):
-        return dict(base, verdict="invalid",
-                    errors=["credential_field_rejected"], pending=[])
-    if receipt.get("price") is not None:
-        return dict(base, verdict="invalid",
-                    errors=["price_must_be_null"], pending=[])
-    if receipt.get("synthetic"):
-        return dict(base, verdict="synthetic_not_counted",
-                    errors=[], pending=[])
-    if receipt.get("ci_green") or receipt.get("cancel_authorized"):
-        return dict(base, verdict="invalid",
-                    errors=["claim_out_of_scope"], pending=[])
-
-    errors, pending = [], []
-    if _time(receipt.get("checked_at")) is None:
-        errors.append("checked_at_missing_or_no_timezone")
-    if not isinstance(receipt.get("workflow"), str) \
-            or not receipt["workflow"].strip():
-        pending.append("workflow_missing_not_evidence")
-
-    jobs = receipt.get("jobs")
-    if not isinstance(jobs, list):
-        errors.append("jobs_missing")
-        jobs = []
-    elif not jobs:
-        pending.append("jobs_empty_not_evidence")
-
-    explicit = 0
-    without = []
-    seen_jobs = set()
-    for job in jobs:
-        if not isinstance(job, dict):
-            errors.append("job_entry_not_object")
+            n = int(m.group(1))
+            if rid in seen_ids:
+                e.append(f"{w}.run_id duplicate")
+            if n <= prev_n:
+                e.append(f"{w}.run_id not strictly increasing")
+            seen_ids.add(rid); prev_n = max(prev_n, n)
+        ref = _text(r.get("case_ref"), f"{w}.case_ref", e)
+        if ref:
+            if ref in seen_refs:
+                e.append(f"{w}.case_ref duplicate")
+            seen_refs.add(ref)
+        t = _time(r.get("measured_at"), f"{w}.measured_at", e)
+        if t:
+            if prev_t and t < prev_t:
+                e.append(f"{w}.measured_at goes backwards")
+            prev_t = t
+        ch = r.get("cohort_hash")
+        if not isinstance(ch, str) or not HASH_RE.match(ch):
+            e.append(f"{w}.cohort_hash must be 64hex")
+        elif ch in seen_cohorts:
+            e.append(f"{w}.cohort_hash duplicate cohort")
+        else:
+            seen_cohorts.add(ch)
+        status = r.get("status")
+        if status not in STATUSES:
+            e.append(f"{w}.status invalid"); continue
+        counts[status] += 1
+        metric_fields = ("slow_sources", "timed_out_cleanly",
+                         "connect_timeout_sources", "read_timeout_sources",
+                         "nonslow_sources", "completed_in_time",
+                         "declared_hang_rate",
+                         "declared_false_timeout_rate",
+                         "hang_target", "false_timeout_target",
+                         "hung_sources", "meets_target")
+        if status != "completed":
+            _text(r.get("reason"), f"{w}.reason", e)
+            for f in metric_fields:
+                if r.get(f) is not None:
+                    e.append(f"{w}.{f} must be null when {status}")
+            att.append(rid if isinstance(rid, str) else w)
             continue
-        job_id = job.get("job_id")
-        if not isinstance(job_id, str) or not job_id.strip():
-            errors.append("job_id_missing")
-            continue
-        if job_id in seen_jobs:
-            errors.append("job_duplicate:" + job_id)
-        seen_jobs.add(job_id)
-        runner = job.get("runner_kind")
-        if runner not in RUNNER_KINDS:
-            errors.append("runner_kind_invalid:" + job_id)
-        job_timeout = _timeout(job.get("timeout_minutes"), job_id,
-                               errors, pending)
-        if job.get("timeout_minutes") is None:
-            without.append(job_id)
-            pending.append("job_timeout_undeclared_default_360:" + job_id)
-        elif job_timeout is not None:
-            explicit += 1
-            if runner == "github_hosted" \
-                    and job_timeout > HOSTED_MAX_MINUTES:
-                errors.append("hosted_timeout_over_360:" + job_id)
-        steps = job.get("steps")
-        if steps is None:
-            steps = []
-        if not isinstance(steps, list):
-            errors.append("steps_not_list:" + job_id)
-            continue
-        seen_steps = set()
-        for step in steps:
-            if not isinstance(step, dict):
-                errors.append("step_entry_not_object:" + job_id)
-                continue
-            step_id = step.get("step_id")
-            if not isinstance(step_id, str) or not step_id.strip():
-                errors.append("step_id_missing:" + job_id)
-                continue
-            label = job_id + "/" + step_id
-            if step_id in seen_steps:
-                errors.append("step_duplicate:" + label)
-            seen_steps.add(step_id)
-            step_timeout = _timeout(step.get("timeout_minutes"), label,
-                                    errors, pending)
-            if step_timeout is not None:
-                explicit += 1
-                if job_timeout is not None \
-                        and step_timeout > job_timeout:
-                    errors.append("step_timeout_over_job:" + label)
-
-    base.update(job_count=len(jobs), explicit_timeout_count=explicit,
-                jobs_without_timeout=sorted(without))
-    declared = receipt.get("declared_job_count")
-    if declared is not None and (not _int(declared)
-                                 or declared != len(jobs)):
-        errors.append("declared_job_count_mismatch")
-    declared_exp = receipt.get("declared_explicit_timeout_count")
-    if declared_exp is not None and (not _int(declared_exp)
-                                     or declared_exp != explicit):
-        errors.append("declared_explicit_timeout_count_mismatch")
-
-    errors, pending = sorted(set(errors)), sorted(set(pending))
-    verdict = "invalid" if errors else "pending" if pending else "ok"
-    return dict(base, verdict=verdict, errors=errors, pending=pending)
-
+        if r.get("reason") is not None:
+            e.append(f"{w}.reason must be null when completed")
+        vc, timed_out_cleanly = r.get("slow_sources"), r.get("timed_out_cleanly")
+        fc, completed_in_time = r.get("nonslow_sources"), r.get("completed_in_time")
+        vi = r.get("connect_timeout_sources")
+        si = r.get("read_timeout_sources")
+        ok = True
+        for name, v in (("slow_sources", vc), ("timed_out_cleanly", timed_out_cleanly),
+                        ("nonslow_sources", fc), ("completed_in_time", completed_in_time),
+                        ("connect_timeout_sources", vi),
+                        ("read_timeout_sources", si)):
+            if not _int(v) or v < 0:
+                e.append(f"{w}.{name} must be non-negative int"); ok = False
+        if ok:
+            if vc == 0 or fc == 0:
+                e.append(f"{w} both classes must be positive"); ok = False
+            if timed_out_cleanly > vc:
+                e.append(f"{w}.timed_out_cleanly exceeds slow_sources"); ok = False
+            if completed_in_time > fc:
+                e.append(f"{w}.completed_in_time exceeds nonslow_sources"); ok = False
+            if vi == 0 or si == 0:
+                e.append(f"{w} connect-timeout and read-timeout both positive"); ok = False
+            if vi + si != vc:
+                e.append(f"{w}.connect+read-timeout != slow_sources"); ok = False
+        dmc = r.get("declared_hang_rate")
+        dfc = r.get("declared_false_timeout_rate")
+        mt = r.get("hang_target")
+        ft = r.get("false_timeout_target")
+        for name, v in (("declared_hang_rate", dmc),
+                        ("declared_false_timeout_rate", dfc),
+                        ("hang_target", mt),
+                        ("false_timeout_target", ft)):
+            if not _num(v) or not (0 <= v <= 1):
+                e.append(f"{w}.{name} must be number in [0,1]"); ok = False
+        loops = r.get("hung_sources")
+        if not _int(loops) or loops < 0:
+            e.append(f"{w}.hung_sources must be non-negative int"); ok = False
+        elif ok and loops > vc:
+            e.append(f"{w}.hung_sources exceeds slow_sources"); ok = False
+        meets = r.get("meets_target")
+        if not isinstance(meets, bool):
+            e.append(f"{w}.meets_target must be bool"); ok = False
+        if ok:
+            missed, falsec = derive(vc, timed_out_cleanly, fc, completed_in_time)
+            if abs(dmc - missed) > TOL:
+                e.append(f"{w}.declared_hang_rate != derived {missed:.4f}")
+            if abs(dfc - falsec) > TOL:
+                e.append(f"{w}.declared_false_timeout_rate != derived {falsec:.4f}")
+            truly = (missed <= mt and falsec <= ft
+                     and vc >= MIN_PER_CLASS and fc >= MIN_PER_CLASS and loops == 0)
+            if meets and not truly:
+                e.append(f"{w}.meets_target claimed but rates/sample do not meet")
+            if truly and not meets:
+                e.append(f"{w}.meets_target false but target truly met (hiding)")
+    declared = data.get("declared_counts")
+    if declared is not None:
+        if not isinstance(declared, dict):
+            e.append("declared_counts must be object")
+        else:
+            for s in STATUSES:
+                v = declared.get(s)
+                if v is not None and (not _int(v) or v != counts[s]):
+                    e.append(f"declared_counts.{s} != derived {counts[s]}")
+            tot = declared.get("total")
+            if tot is not None and (not _int(tot) or tot != len(runs)):
+                e.append(f"declared_counts.total != derived {len(runs)}")
+    dh = data.get("timeout_hash")
+    if dh is not None and dh != timeout_hash(runs):
+        e.append("timeout_hash mismatch")
+    if e:
+        return _res("invalid", e, att)
+    if att:
+        return _res("timeout_attention", [], att)
+    return _res("valid", [], att)
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description="CI timeout 声明校验（只本地）")
-    ap.add_argument("--fixture", help="timeout 回执 JSON 路径")
-    ap.add_argument("receipt", nargs="?", help="timeout 回执 JSON 路径")
-    args = ap.parse_args(argv)
-    path = args.fixture or args.receipt
-    if not path:
-        print(json.dumps({"mode": "dry-run-no-network", "ci_green": False,
-                          "cancel_authorized": False, "price": None},
-                         ensure_ascii=False))
-        return 0
+    ap = argparse.ArgumentParser()
+    ap.add_argument("path", nargs="?")
+    a = ap.parse_args(argv)
+    if not a.path:
+        print(json.dumps(_res("no_timeout_record", [], []), ensure_ascii=False))
+        return 1
     try:
-        receipt = json.loads(Path(path).read_text())
-    except (OSError, ValueError) as exc:
-        print(json.dumps({"verdict": "unreadable", "error": str(exc),
-                          "ci_green": False, "price": None},
-                         ensure_ascii=False))
+        data = json.loads(Path(a.path).read_text(encoding="utf-8"))
+    except Exception as ex:
+        print(json.dumps({"verdict": "unreadable", "error": type(ex).__name__}))
         return 2
-    result = check(receipt)
-    print(json.dumps(result, ensure_ascii=False))
-    return 0 if result["verdict"] == "ok" else 1
-
+    r = validate(data)
+    print(json.dumps(r, ensure_ascii=False))
+    return 0 if r["verdict"] == "valid" else 1
 
 if __name__ == "__main__":
     sys.exit(main())

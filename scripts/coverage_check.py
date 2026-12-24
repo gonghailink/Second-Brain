@@ -1,276 +1,193 @@
 #!/usr/bin/env python3
-"""Validate the source-coverage register.
+"""CI 覆盖率门声明校验（图纸行:CI，只本地）。
 
-Local only. Distinct from neighbours: recall is relevant found
-share per query, diversity is result variety, registry is source
-enrolment; this validates only what share of enrolled corpus
-sources actually contributed at least one retrieved chunk --
-declared_coverage must equal sources_covered/sources_total,
-covered never exceeds total, zero coverage honestly declared 0.
-Register carries counts/hashes only, never query text/sealed
-answers. Run ids semantic-coverage-<n> unique strictly
-increasing; case_ref real unique; measured_at tz-aware
-non-decreasing. meets_target true requires derived>=target and
-sources>=20; false hiding a met target rejected. Same corpus
-hash registered once only. failed/skipped need reason, metrics
-null, verdict coverage_attention. Counts and coverage_hash
-derived. Empty is no_coverage_record. flips_true_number always
-False, true 0/68, contrast 0/100, price null, synthetic never
-counts. Exit 0 valid, 1 invalid/no record/synthetic/attention,
-2 unreadable.
+与 quarantine_check（flaky 隔离面）、attempt_check（重跑尝试面）、
+summary_check（汇总面）分工：本件专管覆盖率门面——声明的覆盖率
+百分比必须由 covered/total 派生复算，不许自己说了算；低于门槛
+逐件点名不许藏红；门槛只许升不许悄悄降（棘轮）；排除文件占比
+过高等于把没测的代码藏起来；小样本不许冒充达标。
+覆盖率声明对版 != 测试真有效 != CI 全绿 != 已授权 cancel，
+永不联网。合成永不计，凭证字段整单拒绝不回显。
+
+输入 JSON：{"checked_at": ISO带时区, "workflow": "ci.yml",
+  "entries": [{"scope": "src/lib", "lines_total": 1000,
+               "lines_covered": 850, "declared_pct": 85.0,
+               "threshold_pct": 80, "baseline_threshold_pct": 80,
+               "baseline_pct": 84.0, "total_files": 50,
+               "excluded_files": 2, "includes_generated": false}],
+  "declared_entry_count": int, "declared_below_count": int,
+  "synthetic": false, "price": null}
+退出 0 对版 / 1 不过·待补 / 2 读不了。price=null。
 """
 import argparse
-import hashlib
 import json
-import math
-import re
 import sys
 from datetime import datetime
 from pathlib import Path
 
-ITEM = "semantic_contrast100"
-RUN_ID_RE = re.compile(r"^semantic-coverage-([1-9][0-9]*)$")
-HASH_RE = re.compile(r"^[0-9a-f]{64}$")
-STATUSES = ("completed", "failed", "skipped")
-MIN_SOURCES_FOR_TARGET = 20
-TOL = 0.001
-FORBIDDEN = {"api_key", "apikey", "token", "secret", "password",
-             "authorization", "seal_key", "sealed_answer",
-             "query_text", "raw_query", "answer_key"}
-PLACEHOLDERS = {"todo", "tbd", "pending", "n/a", "none", "-",
-                "待定", "待补"}
+CREDENTIAL_FIELDS = {"token_value", "api_key", "password", "secret",
+                     "secret_value", "credential", "token", "jwt",
+                     "coverage_token", "authorization",
+                     "access_key", "session_token", "private_key"}
 
 
-def coverage_hash(runs):
-    raw = json.dumps(runs, sort_keys=True,
-                     separators=(",", ":"),
-                     ensure_ascii=False).encode("utf-8")
-    return hashlib.sha256(raw).hexdigest()
-
-
-def _forbidden(obj, where, errors):
-    if isinstance(obj, dict):
-        for k, v in obj.items():
-            if k in FORBIDDEN:
-                errors.append(f"{where}.{k} forbidden field")
-            _forbidden(v, f"{where}.{k}", errors)
-    elif isinstance(obj, list):
-        for i, v in enumerate(obj):
-            _forbidden(v, f"{where}[{i}]", errors)
-
-
-def _real_text(value, field, errors):
+def _time(value):
     if not isinstance(value, str) or not value.strip():
-        errors.append(f"{field} must be real text")
         return None
-    if value.strip().lower() in PLACEHOLDERS:
-        errors.append(f"{field} is a placeholder, not real text")
+    try:
+        dt = datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
+    except ValueError:
         return None
-    return value.strip()
+    return dt if dt.tzinfo is not None else None
 
 
-def _is_int(value):
+def _int(value):
     return isinstance(value, int) and not isinstance(value, bool)
 
 
-def _is_num(value):
+def _num(value):
     return (isinstance(value, (int, float))
-            and not isinstance(value, bool)
-            and math.isfinite(value))
+            and not isinstance(value, bool))
 
 
-def _parse_time(value, field, errors):
-    if not isinstance(value, str):
-        errors.append(f"{field} must be an ISO timestamp")
-        return None
-    try:
-        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
-    except ValueError:
-        errors.append(f"{field} is not a valid ISO timestamp")
-        return None
-    if parsed.tzinfo is None:
-        errors.append(f"{field} must carry a timezone")
-        return None
-    return parsed
+def _has_credential(obj):
+    if isinstance(obj, dict):
+        return bool(CREDENTIAL_FIELDS & set(obj)) or any(
+            _has_credential(v) for v in obj.values())
+    if isinstance(obj, list):
+        return any(_has_credential(v) for v in obj)
+    return False
 
 
-def _result(verdict, errors, attention):
-    return {"item": ITEM, "verdict": verdict, "errors": errors,
-            "attention_ids": attention,
-            "flips_true_number": False,
-            "true_number": "0/68", "contrast": "0/100",
-            "price": None}
-
-
-def check_coverage(record):
-    errors = []
-    attention = []
-    if record is None:
-        return _result("no_coverage_record", [], [])
-    if not isinstance(record, dict):
-        return _result("coverage_invalid",
-                       ["record must be an object"], [])
-    _forbidden(record, "record", errors)
-    if record.get("item") != ITEM:
-        errors.append(f"item must be {ITEM}")
-    if record.get("price") is not None:
-        errors.append("price must be null")
-    if record.get("synthetic") is True:
-        errors.append("synthetic register never counts")
-    if record.get("flips_true_number") is True:
-        errors.append("flips_true_number must not be claimed")
-    runs = record.get("runs")
-    if not isinstance(runs, list):
-        errors.append("runs must be a list")
-        return _result("coverage_invalid", errors, attention)
-    if not runs:
-        if errors:
-            return _result("coverage_invalid", errors, attention)
-        return _result("no_coverage_record", [], [])
-
-    seen_ids = set()
-    seen_cases = set()
-    seen_corpus = set()
-    last_num = 0
-    last_time = None
-    counts = {s: 0 for s in STATUSES}
-    for i, run in enumerate(runs):
-        where = f"runs[{i}]"
-        if not isinstance(run, dict):
-            errors.append(f"{where} must be an object")
+def check(receipt):
+    base = {"ci_green": False, "cancel_authorized": False, "price": None,
+            "entry_count": None, "below_count": None}
+    if not isinstance(receipt, dict):
+        return dict(base, verdict="invalid",
+                    errors=["receipt_not_object"], pending=[])
+    if _has_credential(receipt):
+        return dict(base, verdict="invalid",
+                    errors=["credential_field_present"], pending=[])
+    errors, pending = [], []
+    if receipt.get("synthetic") is not False:
+        errors.append("synthetic_not_false")
+    if receipt.get("price") is not None:
+        errors.append("price_not_null")
+    if receipt.get("ci_green"):
+        errors.append("ci_green_claimed")
+    if receipt.get("cancel_authorized"):
+        errors.append("cancel_authorized_claimed")
+    if _time(receipt.get("checked_at")) is None:
+        errors.append("checked_at_invalid")
+    wf = receipt.get("workflow")
+    if not isinstance(wf, str) or not wf.endswith((".yml", ".yaml")):
+        errors.append("workflow_invalid")
+    entries = receipt.get("entries")
+    if not isinstance(entries, list):
+        return dict(base, verdict="invalid",
+                    errors=errors + ["entries_not_list"], pending=pending)
+    if not entries:
+        pending.append("no_coverage_entries")
+    seen = set()
+    below = 0
+    for i, e in enumerate(entries):
+        p = f"entry[{i}]"
+        if not isinstance(e, dict):
+            errors.append(p + "_not_object")
             continue
-        run_id = run.get("run_id")
-        match = RUN_ID_RE.match(run_id) if isinstance(
-            run_id, str) else None
-        if not match:
-            errors.append(f"{where}.run_id must be semantic-coverage-<n>")
-        else:
-            num = int(match.group(1))
-            if run_id in seen_ids:
-                errors.append(f"{where}.run_id duplicated")
-            if num <= last_num:
-                errors.append(f"{where}.run_id not strictly increasing")
-            seen_ids.add(run_id)
-            last_num = max(last_num, num)
-        case_ref = _real_text(run.get("case_ref"),
-                              f"{where}.case_ref", errors)
-        if case_ref is not None:
-            if case_ref in seen_cases:
-                errors.append(f"{where}.case_ref duplicated")
-            seen_cases.add(case_ref)
-        measured = _parse_time(run.get("measured_at"),
-                               f"{where}.measured_at", errors)
-        if measured is not None:
-            if last_time is not None and measured < last_time:
-                errors.append(f"{where}.measured_at goes backwards")
-            last_time = measured
-        for flag in ("contains_credential", "contains_sealed_answer"):
-            if run.get(flag) is not False:
-                errors.append(f"{where}.{flag} must be explicit false")
-        status = run.get("status")
-        if status not in STATUSES:
-            errors.append(f"{where}.status must be one of {STATUSES}")
-            continue
-        counts[status] += 1
-        metric_fields = ("sources_total", "sources_covered",
-                         "declared_coverage", "target_coverage",
-                         "meets_target", "corpus_hash")
-        if status in ("failed", "skipped"):
-            _real_text(run.get("reason"), f"{where}.reason", errors)
-            for field in metric_fields:
-                if run.get(field) is not None:
-                    errors.append(
-                        f"{where}.{field} must be null when {status}")
-            attention.append(run_id)
-            continue
-        if run.get("reason") is not None:
-            errors.append(f"{where}.reason must be null when completed")
-        total = run.get("sources_total")
-        covered = run.get("sources_covered")
-        for name, value in (("sources_total", total),):
-            if not _is_int(value) or value <= 0:
-                errors.append(f"{where}.{name} must be a positive int")
-        if not _is_int(covered) or covered < 0:
-            errors.append(
-                f"{where}.sources_covered must be a non-negative int")
-        derived = None
-        if _is_int(total) and total > 0 and _is_int(covered) and covered >= 0:
-            if covered > total:
-                errors.append(
-                    f"{where}.sources_covered exceeds sources_total")
-            else:
-                derived = covered / total
-        declared = run.get("declared_coverage")
-        if not _is_num(declared) or not 0 <= declared <= 1:
-            errors.append(f"{where}.declared_coverage must be in [0, 1]")
-        elif derived is not None and abs(declared - derived) > TOL:
-            errors.append(
-                f"{where}.declared_coverage does not match derived")
-        target = run.get("target_coverage")
-        if not _is_num(target) or not 0 < target <= 1:
-            errors.append(f"{where}.target_coverage must be in (0, 1]")
-            target = None
-        meets = run.get("meets_target")
-        if not isinstance(meets, bool):
-            errors.append(f"{where}.meets_target must be bool")
-        elif derived is not None and target is not None and _is_int(total):
-            enough = total >= MIN_SOURCES_FOR_TARGET
-            if meets and not (derived >= target and enough):
-                errors.append(
-                    f"{where} claims meets_target without coverage "
-                    f">= target on >= {MIN_SOURCES_FOR_TARGET} sources")
-            if not meets and derived >= target and enough:
-                errors.append(f"{where} hides a met target as not met")
-        chash = run.get("corpus_hash")
-        if not isinstance(chash, str) or not HASH_RE.match(chash):
-            errors.append(f"{where}.corpus_hash must be 64-hex")
-        else:
-            if chash in seen_corpus:
-                errors.append(
-                    f"{where} same corpus registered twice")
-            seen_corpus.add(chash)
-
-    declared_counts = {
-        "declared_total": len(runs),
-        "declared_completed": counts["completed"],
-        "declared_failed": counts["failed"],
-        "declared_skipped": counts["skipped"],
-    }
-    for field, expected in declared_counts.items():
-        value = record.get(field)
-        if not _is_int(value) or value != expected:
-            errors.append(f"{field} must equal derived {expected}")
-    if record.get("coverage_hash") != coverage_hash(runs):
-        errors.append("coverage_hash does not match derived hash")
-    if errors:
-        return _result("coverage_invalid", errors, attention)
-    if attention:
-        return _result("coverage_attention", [], attention)
-    return _result("coverage_valid", [], [])
+        scope = e.get("scope")
+        if not isinstance(scope, str) or not scope.strip():
+            errors.append(p + "_scope_invalid")
+        elif scope in seen:
+            errors.append(p + "_duplicate_scope")
+        seen.add(scope)
+        total = e.get("lines_total")
+        covered = e.get("lines_covered")
+        pct = None
+        if not _int(total) or total < 1:
+            errors.append(p + "_lines_total_invalid")
+        elif total < 100:
+            pending.append(p + "_sample_too_small_to_claim")
+        if not _int(covered) or covered < 0:
+            errors.append(p + "_lines_covered_invalid")
+        elif _int(total) and covered > total:
+            errors.append(p + "_covered_exceeds_total")
+        if _int(total) and total >= 1 and _int(covered) \
+                and 0 <= covered <= total:
+            pct = covered * 100.0 / total
+        declared = e.get("declared_pct")
+        if not _num(declared) or declared < 0 or declared > 100:
+            errors.append(p + "_declared_pct_invalid")
+        elif pct is not None and abs(declared - pct) > 0.1:
+            errors.append(p + "_declared_pct_mismatch_derived")
+        threshold = e.get("threshold_pct")
+        if not _num(threshold) or threshold < 0 or threshold > 100:
+            errors.append(p + "_threshold_invalid")
+        elif threshold == 0:
+            errors.append(p + "_threshold_zero_gate_disabled")
+        elif threshold < 50:
+            pending.append(p + "_threshold_too_low")
+        if pct is not None and _num(threshold) and pct < threshold:
+            below += 1
+            pending.append(p + "_coverage_below_threshold")
+        base_thr = e.get("baseline_threshold_pct")
+        if base_thr is not None:
+            if not _num(base_thr) or base_thr < 0 or base_thr > 100:
+                errors.append(p + "_baseline_threshold_invalid")
+            elif _num(threshold) and threshold < base_thr:
+                pending.append(p + "_threshold_lowered_ratchet_broken")
+        base_pct = e.get("baseline_pct")
+        if base_pct is not None:
+            if not _num(base_pct) or base_pct < 0 or base_pct > 100:
+                errors.append(p + "_baseline_pct_invalid")
+            elif pct is not None and base_pct - pct > 2.0:
+                pending.append(p + "_coverage_regressed_vs_baseline")
+        total_files = e.get("total_files")
+        excluded = e.get("excluded_files")
+        if not _int(total_files) or total_files < 1:
+            errors.append(p + "_total_files_invalid")
+        if not _int(excluded) or excluded < 0:
+            errors.append(p + "_excluded_files_invalid")
+        elif _int(total_files) and total_files >= 1:
+            if excluded > total_files:
+                errors.append(p + "_excluded_exceeds_total_files")
+            elif excluded * 100.0 / total_files > 20:
+                pending.append(p + "_exclusion_ratio_too_broad")
+        gen = e.get("includes_generated")
+        if not isinstance(gen, bool):
+            errors.append(p + "_includes_generated_not_bool")
+        elif gen:
+            pending.append(p + "_generated_code_inflates_coverage")
+    if not _int(receipt.get("declared_entry_count")) or \
+            receipt.get("declared_entry_count") != len(entries):
+        errors.append("declared_entry_count_mismatch")
+    if not _int(receipt.get("declared_below_count")) or \
+            receipt.get("declared_below_count") != below:
+        errors.append("declared_below_count_mismatch")
+    verdict = "invalid" if errors else ("pending" if pending else "ok")
+    return dict(base, verdict=verdict, errors=errors, pending=pending,
+                entry_count=len(entries), below_count=below)
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("path", nargs="?",
-                        help="source-coverage register JSON; omit for dry run")
-    args = parser.parse_args(argv)
+    ap = argparse.ArgumentParser()
+    ap.add_argument("path", nargs="?")
+    args = ap.parse_args(argv)
     if not args.path:
-        print(json.dumps(check_coverage(None), ensure_ascii=False))
+        print(json.dumps({"verdict": "pending", "mode": "dry-run-no-network",
+                          "ci_green": False, "cancel_authorized": False,
+                          "price": None, "pending": ["no_receipt"]}))
         return 1
     try:
-        record = json.loads(Path(args.path).read_text(
-            encoding="utf-8"))
-    except (OSError, ValueError) as exc:
-        print(json.dumps({"verdict": "coverage_unreadable",
-                          "error": str(exc),
-                          "flips_true_number": False,
-                          "true_number": "0/68",
-                          "contrast": "0/100", "price": None},
-                         ensure_ascii=False))
+        receipt = json.loads(Path(args.path).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        print(json.dumps({"verdict": "invalid", "ci_green": False,
+                          "cancel_authorized": False, "price": None,
+                          "errors": ["unreadable"], "pending": []}))
         return 2
-    result = check_coverage(record)
+    result = check(receipt)
     print(json.dumps(result, ensure_ascii=False))
-    return 0 if result["verdict"] == "coverage_valid" else 1
+    return 0 if result["verdict"] == "ok" else 1
 
 
 if __name__ == "__main__":

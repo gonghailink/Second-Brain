@@ -218,7 +218,7 @@ describe("cockpit-quota-entry-core strict validation", () => {
     delete rec4.tier;
     expect(validateQuotaEntryClaim(fw).ok).toBe(false);
     const sym = good();
-    (sym as Record<symbol, unknown>)[Symbol("x")] = 1;
+    (sym as unknown as Record<symbol, unknown>)[Symbol("x")] = 1;
     expect(validateQuotaEntryClaim(sym).defects)
       .toContain("symbol-key");
     // 条目级同严

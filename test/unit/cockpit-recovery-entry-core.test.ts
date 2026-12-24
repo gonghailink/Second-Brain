@@ -149,7 +149,7 @@ describe("cockpit-recovery-entry-core", () => {
   });
 
   it("exact keys: missing/extra/homoglyph/zero-width/fullwidth/symbol", () => {
-    const missing = base() as Record<string, unknown>;
+    const missing = base() as unknown as Record<string, unknown>;
     delete missing.enabled;
     expect(validateRecoveryEntryClaim(missing).ok).toBe(false);
     expect(validateRecoveryEntryClaim({ ...base(), extra: 1 }).ok).toBe(false);
@@ -166,7 +166,7 @@ describe("cockpit-recovery-entry-core", () => {
     const sym = { ...base(), [Symbol("x")]: 1 };
     expect(validateRecoveryEntryClaim(sym).ok).toBe(false);
     const sExtra = base();
-    (sExtra.sections[0] as Record<string, unknown>).extra = 1;
+    (sExtra.sections[0] as unknown as Record<string, unknown>).extra = 1;
     expect(validateRecoveryEntryClaim(sExtra).ok).toBe(false);
   });
 

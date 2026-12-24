@@ -1,0 +1,25 @@
+'use strict';
+const assert = require('node:assert');
+const { validateMembershipSwitchPolicy, deriveMembershipSwitches,
+  checkTierChange, checkUserAiPermission } = require('./membership_switch_check.js');
+let n = 0; const t = (name, fn) => { fn(); n++; console.log('ok', name); };
+const sw = (r, id) => r.switches.find((s) => s.feature === id);
+t('policy clean', () => assert.strictEqual(validateMembershipSwitchPolicy({}).ok, true));
+t('policy rejects manual activation', () => assert.ok(validateMembershipSwitchPolicy({ manualPerFeatureActivation: true }).errors.includes('tier_activation_auto_opens')));
+t('policy rejects bus switches', () => assert.ok(validateMembershipSwitchPolicy({ busCarriesSwitches: true }).errors.length));
+t('free basic on advanced locked to shop', () => { const r = deriveMembershipSwitches({ tier: 'free' }); assert.strictEqual(sw(r, 'chart_basic').on, true); assert.strictEqual(sw(r, 'iot_connect').goTo, 'shop'); });
+t('entry auto opens finalized entry features', () => { const r = deriveMembershipSwitches({ tier: 'entry' }); assert.strictEqual(sw(r, 'iot_connect').reason, 'membership_tier_auto_open'); assert.strictEqual(sw(r, 'virtual_shop').on, true); });
+t('medium matrix still reserved off incl would-open', () => { const r = deriveMembershipSwitches({ tier: 'medium' }); assert.strictEqual(sw(r, 'matrix_social').on, false); assert.strictEqual(sw(r, 'matrix_social').membershipWouldOpen, true); });
+t('platform on plus medium auto opens matrix', () => { const r = deriveMembershipSwitches({ tier: 'medium', platformSwitches: { matrix_social: true } }); assert.strictEqual(sw(r, 'matrix_social').on, true); });
+t('admin locked by reserved off', () => { const r = deriveMembershipSwitches({ tier: 'free', isAdmin: true }); assert.strictEqual(sw(r, 'matrix_social').on, false); assert.strictEqual(sw(r, 'iot_connect').on, true); });
+t('draft row not auto opened or promised', () => { const r = deriveMembershipSwitches({ tier: 'advanced' }); assert.strictEqual(sw(r, 'finance_center').reason, 'draft_min_tier_pending_ruling'); });
+t('single grant kept and opens draft', () => { const r = deriveMembershipSwitches({ tier: 'free', singleGrants: ['finance_center'] }); assert.strictEqual(sw(r, 'finance_center').on, true); });
+t('upgrade auto opens delta zero manual', () => { const r = checkTierChange({ fromTier: 'free', toTier: 'entry' }); assert.strictEqual(r.direction, 'upgrade'); assert.ok(r.opened.includes('iot_connect')); assert.strictEqual(r.manualSteps, 0); });
+t('downgrade auto closes keeps basic data single', () => { const r = checkTierChange({ fromTier: 'medium', toTier: 'free', platformSwitches: { matrix_social: true }, singleGrants: ['finance_center'] }); assert.ok(r.closed.includes('matrix_social')); assert.ok(!r.closed.includes('chart_basic')); assert.strictEqual(r.dataRetained, true); assert.ok(r.singleGrantsKept.includes('finance_center')); });
+t('expired falls to free switches', () => { const r = deriveMembershipSwitches({ tier: 'advanced', membershipState: 'expired' }); assert.strictEqual(r.tier, 'free'); assert.strictEqual(sw(r, 'iot_connect').on, false); });
+t('owner manages own ai scope when open', () => { const r = checkUserAiPermission({ ownerId: 'u1', actorId: 'u1', tier: 'medium', platformSwitches: { matrix_social: true }, scope: 'authorized_public_only' }); assert.strictEqual(r.ok, true); assert.strictEqual(r.manager, 'user_own_ai'); });
+t('platform or other cannot manage user ai', () => assert.strictEqual(checkUserAiPermission({ ownerId: 'u1', actorId: 'platform', tier: 'medium', platformSwitches: { matrix_social: true }, scope: 'none' }).reason, 'owner_manages_own_ai'));
+t('user cannot override tier lock', () => { const r = checkUserAiPermission({ ownerId: 'u1', actorId: 'u1', tier: 'entry', platformSwitches: { matrix_social: true }, scope: 'none' }); assert.strictEqual(r.reason, 'membership_switch_off'); assert.strictEqual(r.goTo, 'shop'); });
+t('private scope into group rejected', () => assert.strictEqual(checkUserAiPermission({ ownerId: 'u1', actorId: 'u1', tier: 'medium', platformSwitches: { matrix_social: true }, scope: 'private' }).reason, 'ai_authorized_public_scope_only'));
+t('credential field rejected', () => assert.strictEqual(deriveMembershipSwitches({ tier: 'entry', apiKey: 'x' }).reason, 'credential_field_rejected'));
+console.log(n + '/18 pass');

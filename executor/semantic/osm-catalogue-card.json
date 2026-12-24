@@ -1,0 +1,20 @@
+{
+  "source_id": "osm-nominatim-api",
+  "name": "OpenStreetMap Nominatim Search API",
+  "official_door": "https://nominatim.openstreetmap.org/search?q=Berlin&format=jsonv2&limit=5",
+  "method": "GET",
+  "auth": "none, descriptive User-Agent required",
+  "rate_limit": "1 req/s max, no bulk",
+  "licence": "ODbL (OpenStreetMap data), attribution required",
+  "fetched_at": "2026-12-25T04:24:15.356300+08:00",
+  "http_status": 200,
+  "entries_fetched": 1,
+  "entries_bytes": 239,
+  "entries_sha256": "95b58f7dc923d955b08c64b962dfc394e6dee9534cad93c8051695fb3b15e0be",
+  "raw_bytes": 417,
+  "raw_sha256": "c56512573d9d04d2ff0a71219d7796d21b52bc179c82b801edcef277d9a22726",
+  "price": null,
+  "sellable": 0,
+  "flips_true_number": false,
+  "deployed": false
+}

@@ -1,0 +1,90 @@
+{
+  "source": "pubmed-eutils",
+  "query": "electron",
+  "fetched_at": "2026-12-25T04:17:31.564599+08:00",
+  "total_count": 1100868,
+  "entries": [
+    {
+      "pmid": "43229378",
+      "title": "Mitochondrial quality control in sleep deprivation: redox dysregulation, neuroinflammation, and cognitive dysfunction.",
+      "authors": [
+        "Li Y",
+        "Zhu X",
+        "Yu M",
+        "Zhu Y",
+        "Han W",
+        "Jiang P",
+        "Qiao C",
+        "Xu Y"
+      ],
+      "journal": "Redox report : communications in free radical research",
+      "pubdate": "2027 Dec 31",
+      "doi": "10.1080/13510002.2026.2781157",
+      "pmcid": null
+    },
+    {
+      "pmid": "43207914",
+      "title": "Development and optimisation of gedunin-loaded TPGS-soluplus mixed polymeric micelles for oral anticancer delivery: a 3² Full factorial design and in vitro evaluation against MCF-7 cells.",
+      "authors": [
+        "Pawar HR",
+        "Bibave GS",
+        "Lukkad AJ",
+        "Gavande MD",
+        "Varade OR",
+        "Kanawade SN",
+        "Patel SG",
+        "Laware RB"
+      ],
+      "journal": "In vitro models",
+      "pubdate": "2027 Dec",
+      "doi": "10.1007/s44164-026-00168-0",
+      "pmcid": "PMC13877805"
+    },
+    {
+      "pmid": "43201203",
+      "title": "Green synthesis of copper oxide nanoparticles using Hibiscus rosa-sinensis flower powder extract: structural characterization and antioxidant, antimicrobial and in-vitro cytotoxicity evaluation.",
+      "authors": [
+        "Devi VA",
+        "Kalaiselvi V"
+      ],
+      "journal": "In vitro models",
+      "pubdate": "2027 Dec",
+      "doi": "10.1007/s44164-026-00157-3",
+      "pmcid": "PMC13874025"
+    },
+    {
+      "pmid": "43219585",
+      "title": "Electroacupuncture ameliorates sleep disturbance in rats through regulation of the PGC-1α/NRF1/TFAM signaling pathway.",
+      "authors": [
+        "Wang J",
+        "Chen R",
+        "Liu G",
+        "Pan X",
+        "Yu Q",
+        "Zhang Y"
+      ],
+      "journal": "IBRO neuroscience reports",
+      "pubdate": "2027 Jun",
+      "doi": "10.1016/j.ibneur.2026.12.002",
+      "pmcid": "PMC13889273"
+    },
+    {
+      "pmid": "42963921",
+      "title": "Circuit Topology Shapes the Mapping Between Excitatory-Inhibitory Input Composition and Aperiodic Spectral Slope.",
+      "authors": [
+        "Cai Z",
+        "Chang Y",
+        "Yu X",
+        "Liu J",
+        "Zhang J",
+        "Guo X",
+        "Liu S",
+        "Ming D"
+      ],
+      "journal": "International journal of neural systems",
+      "pubdate": "2027 Jun",
+      "doi": "10.1142/S012906572750033X",
+      "pmcid": null
+    }
+  ]
+}

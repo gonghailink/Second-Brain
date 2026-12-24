@@ -1,0 +1,27 @@
+{
+  "source_id": "pubmed-eutils",
+  "name": "PubMed NCBI E-utilities",
+  "official_door": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/",
+  "endpoints": [
+    "esearch.fcgi",
+    "esummary.fcgi"
+  ],
+  "auth": "none required; api_key optional",
+  "rate_limit": "3 req/s without key, 10 req/s with key",
+  "compliance": "official open API, tool parameter sent, 1s interval between calls",
+  "query": "electron",
+  "total_count": 1100868,
+  "entries_fetched": 5,
+  "evidence_file": "pubmed-electron-entries.json",
+  "evidence_bytes": 2648,
+  "evidence_sha256": "f75bb0a4976302c7c81dddee3bedf8e056b36e8f63649ae9ec2f6051ff341e34",
+  "raw_files": [
+    "raw-esearch.json",
+    "raw-esummary.json"
+  ],
+  "licence": "conditional per-article; PubMed metadata open, abstracts/full text per publisher/PMC",
+  "fetched_at": "2026-12-25T04:17:31.564599+08:00",
+  "deployed": false,
+  "flips_true_number": false,
+  "price": null
+}

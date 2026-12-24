@@ -555,7 +555,7 @@ export function downloadDecryptPct(claim: unknown): number | null {
 export function planCockpitDownloadDecrypt(opts: {
   decryptCount?: number; decryptedCount?: number;
   fileCount?: number; decryptMode?: string;
-  decryptScope?: string; maxDecryptMb?: number; snapshotRetentionDays?: number; decryptCopyCount?: number; columns?: number;
+  decryptScope?: string; maxDecryptMb?: number; snapshotRetentionDays?: number; decryptAgeDays?: number; decryptCopyCount?: number; columns?: number;
   reducedMotion?: boolean;
 } = {}) {
   const fail = (reason: string) =>

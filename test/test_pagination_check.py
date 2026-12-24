@@ -1,179 +1,137 @@
-import copy, hashlib, unittest
-from pagination_check import validate, pagination_hash, main
+import copy
+import pathlib
+import unittest
 
-def run(**kw):
-    r = {"run_id": "semantic-pagination-1", "case_ref": "pagination-cohort-a",
-         "measured_at": "2026-12-25T00:10:00+08:00",
-         "cohort_hash": hashlib.sha256(b"a").hexdigest(),
-         "status": "completed", "reason": None,
-         "paginated_sources": 40, "fully_traversed": 38,
-         "cursor_sources": 25, "offset_sources": 15,
-         "unpaginated_sources": 40, "stayed_single": 39,
-         "declared_missed_pagination_rate": 0.05,
-         "declared_false_pagination_rate": 0.025,
-         "missed_pagination_target": 0.1, "false_pagination_target": 0.1,
-         "meets_target": True}
-    r.update(kw)
-    return r
+from pagination_check import check, main
 
-def doc(runs=None, **kw):
-    d = {"item": "semantic_contrast100", "price": None,
-         "flips_true_number": False, "true_number": "0/68",
-         "runs": [run()] if runs is None else runs}
-    d.update(kw)
-    return d
 
-class PaginationTest(unittest.TestCase):
+def receipt():
+    return {
+        "checked_at": "2026-12-25T02:00:00+08:00", "workflow": "ci.yml",
+        "entries": [{
+            "target": "repo", "pages_total": 100, "stable_pages": 98,
+            "unstable_pages": 2, "allowlisted_unstable_pages": 2, "skipped_items": 0, "duplicate_items": 0,
+            "declared_stable_pages_rate_pct": 98.0,
+            "declared_unstable_pages_rate_pct": 2.0,
+            "max_unallowlisted_unstable_pages": 0, "min_stable_pages_rate_pct": 90,
+            "baseline_min_stable_pages_rate_pct": 90,
+            "pagination_kinds_scanned": ['cursor', 'offset'],
+            "observed_at": "2026-12-25T00:00:00+08:00",
+            "declared_age_hours": 2.0, "max_age_hours": 72}],
+        "declared_entry_count": 1, "declared_over_count": 0,
+        "synthetic": False, "price": None}
+
+
+class PaginationCheckTest(unittest.TestCase):
     def test_valid(self):
-        r = validate(doc())
-        self.assertEqual(r["verdict"], "valid", r)
-        self.assertFalse(r["flips_true_number"])
-        self.assertEqual(r["true_number"], "0/68")
-        self.assertEqual(r["contrast"], "0/100")
+        r = check(receipt())
+        self.assertEqual(r["verdict"], "valid")
+        self.assertFalse(r["ci_green"]); self.assertFalse(r["cancel_authorized"])
         self.assertIsNone(r["price"])
 
-    def test_empty_no_record(self):
-        self.assertEqual(validate(doc([]))["verdict"], "no_pagination_record")
-        d = doc(); del d["runs"]
-        self.assertEqual(validate(d)["verdict"], "no_pagination_record")
+    def test_accounting_mismatch(self):
+        x = receipt(); x["entries"][0]["stable_pages"] = 97
+        x["entries"][0]["declared_stable_pages_rate_pct"] = 97.0
+        self.assertIn("entry0_accounting_mismatch", check(x)["errors"])
 
-    def test_synthetic_rejected(self):
-        self.assertEqual(validate(doc(synthetic=True))["verdict"], "invalid")
+    def test_unallowlisted_over(self):
+        x = receipt(); x["entries"][0]["allowlisted_unstable_pages"] = 1
+        x["declared_over_count"] = 1
+        self.assertIn("entry0_unallowlisted_over_cap", check(x)["pending"])
 
-    def test_price_and_flip_rejected(self):
-        self.assertEqual(validate(doc(price=1))["verdict"], "invalid")
-        self.assertEqual(validate(doc(flips_true_number=True))["verdict"], "invalid")
-        self.assertEqual(validate(doc(true_number="1/68"))["verdict"], "invalid")
+    def test_cap_lax(self):
+        x = receipt(); x["entries"][0]["max_unallowlisted_unstable_pages"] = 5
+        self.assertIn("entry0_cap_too_lax", check(x)["pending"])
 
-    def test_missed_rate_mismatch(self):
-        r = validate(doc([run(declared_missed_pagination_rate=0.0)]))
-        self.assertEqual(r["verdict"], "invalid")
+    def test_extra1_over(self):
+        x = receipt(); x["entries"][0]["skipped_items"] = 1
+        x["declared_over_count"] = 1
+        self.assertIn("entry0_skipped_items_present", check(x)["pending"])
 
-    def test_false_rate_mismatch(self):
-        r = validate(doc([run(declared_false_pagination_rate=0.5)]))
-        self.assertEqual(r["verdict"], "invalid")
+    def test_extra2_over(self):
+        x = receipt(); x["entries"][0]["duplicate_items"] = 1
+        x["declared_over_count"] = 1
+        self.assertIn("entry0_duplicate_items_present", check(x)["pending"])
 
-    def test_fully_traversed_exceeds(self):
-        r = validate(doc([run(fully_traversed=41, declared_missed_pagination_rate=0.0)]))
-        self.assertEqual(r["verdict"], "invalid")
+    def test_rate_mismatch(self):
+        x = receipt(); x["entries"][0]["declared_stable_pages_rate_pct"] = 99.0
+        self.assertIn("entry0_declared_matched_rate_mismatch", check(x)["errors"])
 
-    def test_stayed_single_exceeds(self):
-        r = validate(doc([run(stayed_single=41, declared_false_pagination_rate=0.0)]))
-        self.assertEqual(r["verdict"], "invalid")
+    def test_allow_over_bad(self):
+        x = receipt(); x["entries"][0]["allowlisted_unstable_pages"] = 3
+        self.assertIn("entry0_allowlisted_over_bad", check(x)["errors"])
 
-    def test_zero_class_rejected(self):
-        r = validate(doc([run(paginated_sources=0, fully_traversed=0,
-                               declared_missed_pagination_rate=0.0)]))
-        self.assertEqual(r["verdict"], "invalid")
+    def test_zero_total_pending(self):
+        x = receipt(); e = x["entries"][0]
+        e.update(pages_total=0, stable_pages=0, unstable_pages=0, allowlisted_unstable_pages=0,
+                 declared_stable_pages_rate_pct=100.0,
+                 declared_unstable_pages_rate_pct=0.0)
+        self.assertIn("entry0_zero_total_no_evidence", check(x)["pending"])
 
-    def test_bool_not_int(self):
-        r = validate(doc([run(fully_traversed=True)]))
-        self.assertEqual(r["verdict"], "invalid")
+    def test_bool_invalid(self):
+        x = receipt(); x["entries"][0]["skipped_items"] = True
+        self.assertIn("entry0_skipped_items_invalid", check(x)["errors"])
 
-    def test_meets_target_small_sample(self):
-        r = validate(doc([run(paginated_sources=10, fully_traversed=10,
-                              cursor_sources=6, offset_sources=4,
-                              unpaginated_sources=10, stayed_single=10,
-                              declared_missed_pagination_rate=0.0,
-                              declared_false_pagination_rate=0.0,
-                              meets_target=True)]))
-        self.assertEqual(r["verdict"], "invalid")
+    def test_kinds(self):
+        x = receipt(); x["entries"][0]["pagination_kinds_scanned"] = ['bogus_kind', 'bogus_kind']
+        self.assertIn("entry0_kinds_duplicate", check(x)["errors"])
+        y = receipt(); y["entries"][0]["pagination_kinds_scanned"] = ["bogus"]
+        self.assertIn("entry0_kinds_unknown", check(y)["errors"])
+        z = receipt(); z["entries"][0]["pagination_kinds_scanned"] = []
+        self.assertIn("entry0_kinds_empty", check(z)["pending"])
 
-    def test_meets_target_rate_over(self):
-        r = validate(doc([run(fully_traversed=20, declared_missed_pagination_rate=0.5,
-                              meets_target=True)]))
-        self.assertEqual(r["verdict"], "invalid")
+    def test_floor_ratchet(self):
+        x = receipt(); e = x["entries"][0]
+        e["min_stable_pages_rate_pct"] = 99; e["baseline_min_stable_pages_rate_pct"] = 99
+        x["declared_over_count"] = 1
+        self.assertIn("entry0_under_floor", check(x)["pending"])
+        y = receipt(); y["entries"][0]["min_stable_pages_rate_pct"] = 80
+        r = check(y)
+        self.assertIn("entry0_floor_too_lax", r["pending"])
+        self.assertIn("entry0_ratchet_loosened", r["pending"])
 
-    def test_hiding_met_target(self):
-        r = validate(doc([run(meets_target=False)]))
-        self.assertEqual(r["verdict"], "invalid")
+    def test_claims(self):
+        x = receipt(); x["synthetic"] = True
+        self.assertIn("synthetic_not_false", check(x)["errors"])
+        y = receipt(); y["price"] = 1
+        self.assertIn("price_not_null", check(y)["errors"])
+        z = receipt(); z["ci_green"] = True
+        r = check(z); self.assertIn("ci_green_claimed", r["errors"])
+        self.assertFalse(r["ci_green"])
+        w = receipt(); w["cancel_authorized"] = True
+        self.assertIn("cancel_authorized_claimed", check(w)["errors"])
 
-    def test_honest_not_met(self):
-        r = validate(doc([run(fully_traversed=20, declared_missed_pagination_rate=0.5,
-                              meets_target=False)]))
-        self.assertEqual(r["verdict"], "valid", r)
+    def test_credential(self):
+        x = receipt(); x["pagination_token"] = "x"
+        self.assertEqual(check(x)["errors"], ["credential_field_present"])
 
-    def test_duplicate_cohort(self):
-        r2 = run(run_id="semantic-pagination-2", case_ref="pagination-cohort-b",
-                 measured_at="2026-12-25T00:20:00+08:00")
-        self.assertEqual(validate(doc([run(), r2]))["verdict"], "invalid")
+    def test_stale_future(self):
+        x = receipt(); e = x["entries"][0]
+        e["observed_at"] = "2026-12-20T00:00:00+08:00"
+        e["declared_age_hours"] = 122.0
+        self.assertIn("entry0_observation_stale", check(x)["pending"])
+        y = receipt(); e = y["entries"][0]
+        e["observed_at"] = "2026-12-25T03:00:00+08:00"
+        e["declared_age_hours"] = -1.0
+        self.assertIn("entry0_observed_in_future", check(y)["errors"])
 
-    def test_duplicate_ref_and_id_order(self):
-        r2 = run(run_id="semantic-pagination-1",
-                 measured_at="2026-12-25T00:20:00+08:00",
-                 cohort_hash=hashlib.sha256(b"b").hexdigest())
-        self.assertEqual(validate(doc([run(), r2]))["verdict"], "invalid")
+    def test_empty_and_counts(self):
+        x = receipt(); x["entries"] = []; x["declared_entry_count"] = 0
+        self.assertIn("entries_empty_no_evidence", check(x)["pending"])
+        y = receipt(); y["declared_entry_count"] = 2
+        self.assertIn("declared_entry_count_mismatch", check(y)["errors"])
 
-    def test_time_backwards_and_naive(self):
-        r2 = run(run_id="semantic-pagination-2", case_ref="pagination-cohort-b",
-                 measured_at="2026-12-25T00:00:00+08:00",
-                 cohort_hash=hashlib.sha256(b"b").hexdigest())
-        self.assertEqual(validate(doc([run(), r2]))["verdict"], "invalid")
-        r3 = run(measured_at="2026-12-25T00:10:00")
-        self.assertEqual(validate(doc([r3]))["verdict"], "invalid")
+    def test_duplicate_target(self):
+        x = receipt(); x["entries"].append(copy.deepcopy(x["entries"][0]))
+        x["declared_entry_count"] = 2
+        self.assertIn("entry1_target_duplicate", check(x)["errors"])
 
-    def test_forbidden_fields(self):
-        for f in ("query_text", "source_text", "evidence_text", "claim_text", "api_key", "page_url", "cursor_value", "next_link"):
-            r = run(); r[f] = "x"
-            self.assertEqual(validate(doc([r]))["verdict"], "invalid", f)
-
-    def test_failed_attention(self):
-        r = run(status="failed", reason="engine timeout",
-                paginated_sources=None, fully_traversed=None,
-                cursor_sources=None, offset_sources=None,
-                unpaginated_sources=None, stayed_single=None,
-                declared_missed_pagination_rate=None,
-                declared_false_pagination_rate=None,
-                missed_pagination_target=None, false_pagination_target=None,
-                meets_target=None)
-        v = validate(doc([r]))
-        self.assertEqual(v["verdict"], "pagination_attention", v)
-        self.assertEqual(v["attention_ids"], ["semantic-pagination-1"])
-
-    def test_failed_with_metrics_rejected(self):
-        r = run(status="skipped", reason="no cohort yet")
-        self.assertEqual(validate(doc([r]))["verdict"], "invalid")
-
-    def test_failed_without_reason(self):
-        r = run(status="failed", reason=None,
-                paginated_sources=None, fully_traversed=None,
-                cursor_sources=None, offset_sources=None,
-                unpaginated_sources=None, stayed_single=None,
-                declared_missed_pagination_rate=None,
-                declared_false_pagination_rate=None,
-                missed_pagination_target=None, false_pagination_target=None,
-                meets_target=None)
-        self.assertEqual(validate(doc([r]))["verdict"], "invalid")
-
-    def test_declared_counts_and_hash(self):
-        d = doc()
-        d["declared_counts"] = {"completed": 1, "failed": 0,
-                                "skipped": 0, "total": 1}
-        d["pagination_hash"] = pagination_hash(d["runs"])
-        self.assertEqual(validate(d)["verdict"], "valid")
-        d2 = copy.deepcopy(d); d2["declared_counts"]["total"] = 2
-        self.assertEqual(validate(d2)["verdict"], "invalid")
-        d3 = copy.deepcopy(d); d3["pagination_hash"] = "0" * 64
-        self.assertEqual(validate(d3)["verdict"], "invalid")
-
-    def test_placeholder_ref(self):
-        self.assertEqual(validate(doc([run(case_ref="todo")]))["verdict"],
-                         "invalid")
-
-    def test_subcount_sum_mismatch(self):
-        r = validate(doc([run(cursor_sources=24)]))
-        self.assertEqual(r["verdict"], "invalid")
-
-    def test_subcount_single_type_rejected(self):
-        r = validate(doc([run(cursor_sources=40, offset_sources=0)]))
-        self.assertEqual(r["verdict"], "invalid")
-
-    def test_subcount_bool_rejected(self):
-        r = validate(doc([run(cursor_sources=True)]))
-        self.assertEqual(r["verdict"], "invalid")
-
-    def test_main_no_args(self):
+    def test_dry_run_and_no_network(self):
         self.assertEqual(main([]), 1)
+        src = pathlib.Path(__file__).with_name("pagination_check.py").read_text()
+        for bad in ("urllib", "requests", "socket", "subprocess"):
+            self.assertNotIn("import " + bad, src)
+
 
 if __name__ == "__main__":
     unittest.main()

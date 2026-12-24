@@ -58,23 +58,23 @@ describe("cockpit billing entry core", () => {
     for (const v of [-1, 10000, 1.5, Number.NaN, Number.POSITIVE_INFINITY,
       "3", true, null] as unknown[]) {
       const c = clone();
-      (c as Record<string, unknown>).invoice_count = v;
+      (c as unknown as Record<string, unknown>).invoice_count = v;
       expect(validateBillingEntryClaim(c).ok).toBe(false);
     }
     const c = clone();
-    (c.steps[0] as Record<string, unknown>).badge_count = "1";
+    (c.steps[0] as unknown as Record<string, unknown>).badge_count = "1";
     expect(validateBillingEntryClaim(c).ok).toBe(false);
   });
 
   it("非 boolean 与未知档周期步拒", () => {
     const c = clone();
-    (c as Record<string, unknown>).enabled = 1;
+    (c as unknown as Record<string, unknown>).enabled = 1;
     expect(validateBillingEntryClaim(c).defects)
       .toContain("enabled-not-boolean");
     const c2 = clone(); c2.active_step = "refund";
     expect(validateBillingEntryClaim(c2).ok).toBe(false);
     const c3 = clone();
-    (c3.steps[0] as Record<string, unknown>).locked = "false";
+    (c3.steps[0] as unknown as Record<string, unknown>).locked = "false";
     expect(validateBillingEntryClaim(c3).ok).toBe(false);
   });
 
@@ -99,7 +99,7 @@ describe("cockpit billing entry core", () => {
       ["payment_opened", true],
     ] as const) {
       const c = clone();
-      (c as Record<string, unknown>)[k] = v;
+      (c as unknown as Record<string, unknown>)[k] = v;
       expect(validateBillingEntryClaim(c).ok).toBe(false);
     }
     const c = clone(); c.show_invoice = false; c.invoice_count = 2;
@@ -113,13 +113,13 @@ describe("cockpit billing entry core", () => {
       ["purchasable", true], ["price", 9.99], ["price", 0],
     ] as const) {
       const c = clone();
-      (c as Record<string, unknown>)[k] = v;
+      (c as unknown as Record<string, unknown>)[k] = v;
       expect(validateBillingEntryClaim(c).ok).toBe(false);
     }
   });
 
   it("缺失多余同形字零宽全角键拒, 条目级同严", () => {
-    const missing = clone() as Record<string, unknown>;
+    const missing = clone() as unknown as Record<string, unknown>;
     delete missing.columns;
     expect(validateBillingEntryClaim(missing).defects)
       .toContain("missing:columns");
@@ -133,7 +133,7 @@ describe("cockpit billing entry core", () => {
     const fw = { ...clone(), "ｃolumns": 2 };
     expect(validateBillingEntryClaim(fw).ok).toBe(false);
     const entry = clone();
-    (entry.steps[0] as Record<string, unknown>)["badge_counт"] = 0;
+    (entry.steps[0] as unknown as Record<string, unknown>)["badge_counт"] = 0;
     expect(validateBillingEntryClaim(entry).ok).toBe(false);
   });
 

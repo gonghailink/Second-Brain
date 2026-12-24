@@ -82,7 +82,7 @@ describe("cockpit-browse-core strict validation", () => {
   });
 
   it("missing/extra/homoglyph/zero-width/fullwidth keys rejected", () => {
-    const missing = good() as Record<string, unknown>;
+    const missing = good() as unknown as Record<string, unknown>;
     delete missing.columns;
     expect(validateBrowseClaim(missing).ok).toBe(false);
     const extra = { ...good(), purchasable: true };

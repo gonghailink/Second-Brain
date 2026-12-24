@@ -1,0 +1,22 @@
+{
+ "source_id": "openfda-api",
+ "name": "openFDA Drug Label API",
+ "official_door": "https://api.fda.gov/drug/label.json",
+ "auth": "none (optional api_key raises limit)",
+ "rate_limit": "240 req/min, 1000 req/day without key (official docs)",
+ "licence": "US government public data, attribution requested; disclaimer: do not rely on openFDA to make decisions regarding medical care",
+ "fetched_at": "2026-12-25T04:59:32.760971+08:00",
+ "query": "https://api.fda.gov/drug/label.json?search=openfda.brand_name:%22aspirin%22&limit=5",
+ "entries_fetched": 5,
+ "meta_total": 423,
+ "evidence": {
+  "raw_bytes": 40996,
+  "raw_sha256": "82fde93e18c541e70b8684ddb9cf23a0a504f50163bf2d5f1e0ac2d39392429a",
+  "entries_bytes": 1733,
+  "entries_sha256": "0d8abe63c6c0da9650b88d3563b92af1e50cf566f65ae1c0f034d66a9366dd95"
+ },
+ "price": null,
+ "sellable": 0,
+ "flips_true_number": false,
+ "deployed": false
+}

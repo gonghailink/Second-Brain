@@ -1,0 +1,67 @@
+[
+ {
+  "id": "008ee85b-5cac-45a6-a857-a828f8125175",
+  "set_id": "0058175f-3474-40c3-a046-6cfaec86d84b",
+  "effective_time": "20240416",
+  "brand_name": "Low Dose Aspirin",
+  "generic_name": "ASPIRIN",
+  "manufacturer_name": "P & L Development, LLC",
+  "product_type": "HUMAN OTC DRUG",
+  "route": "ORAL",
+  "substance_name": [
+   "ASPIRIN"
+  ]
+ },
+ {
+  "id": "55f373b7-0c70-b19c-e063-6294a90a82d2",
+  "set_id": "00d9ab0d-ff25-784f-e063-6294a90a8497",
+  "effective_time": "20260706",
+  "brand_name": "Rapidol Aspirin",
+  "generic_name": "ASPIRIN",
+  "manufacturer_name": "Pharmadel LLC",
+  "product_type": "HUMAN OTC DRUG",
+  "route": "ORAL",
+  "substance_name": [
+   "ASPIRIN"
+  ]
+ },
+ {
+  "id": "385229c2-9b6a-56ca-e063-6394a90aa5b7",
+  "set_id": "024c5054-959f-4ea5-a71f-c0e16cc4b90c",
+  "effective_time": "20250624",
+  "brand_name": "Aspirin Low Dose",
+  "generic_name": "ASPIRIN",
+  "manufacturer_name": "ATLANTIC BIOLOGICALS CORP.",
+  "product_type": "HUMAN OTC DRUG",
+  "route": "ORAL",
+  "substance_name": [
+   "ASPIRIN"
+  ]
+ },
+ {
+  "id": "249d869c-d17e-ebcb-e063-6394a90a94b6",
+  "set_id": "03ed19dd-1cfc-47d5-b83e-ffa2ebe93f48",
+  "effective_time": "20241016",
+  "brand_name": "Enteric Coated Aspirin",
+  "generic_name": "ASPIRIN",
+  "manufacturer_name": "DISCOUNT DRUG MART",
+  "product_type": "HUMAN OTC DRUG",
+  "route": "ORAL",
+  "substance_name": [
+   "ASPIRIN"
+  ]
+ },
+ {
+  "id": "c8032d71-2485-4ab4-a20f-153fc3dc6281",
+  "set_id": "04017bc9-602a-4204-96a9-b7f9713155f6",
+  "effective_time": "20230131",
+  "brand_name": "Aspirin Enteric Coated",
+  "generic_name": "ASPIRIN 81 MG",
+  "manufacturer_name": "Lodaat LLC",
+  "product_type": "HUMAN OTC DRUG",
+  "route": "ORAL",
+  "substance_name": [
+   "ASPIRIN"
+  ]
+ }
+]

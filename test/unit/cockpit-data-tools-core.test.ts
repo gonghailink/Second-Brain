@@ -86,7 +86,7 @@ describe("cockpit-data-tools-core strict validation", () => {
   });
 
   it("missing/extra/homoglyph/zero-width/fullwidth keys rejected", () => {
-    const a = good() as Record<string, unknown>;
+    const a = good() as unknown as Record<string, unknown>;
     delete a.columns;
     expect(validateDataToolsClaim(a).ok).toBe(false);
     const b = { ...good(), extra: 1 };
@@ -99,7 +99,7 @@ describe("cockpit-data-tools-core strict validation", () => {
     const e = { ...good(), "ｅｎａｂｌｅｄ": true };
     expect(validateDataToolsClaim(e).ok).toBe(false);
     const f = good();
-    (f.tools[0] as Record<string, unknown>).price = 1;
+    (f.tools[0] as unknown as Record<string, unknown>).price = 1;
     expect(validateDataToolsClaim(f).ok).toBe(false);
   });
 

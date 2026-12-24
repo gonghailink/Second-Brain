@@ -74,14 +74,12 @@ export interface ParticipantNormalizeClaim {
   normalize_not_secret_required: boolean;
   normalize_one_based_required: boolean;
   normalize_exact_required: boolean;
-  normalize_whitespace_trimmed_required: boolean;
   normalize_case_separator_order_pinned_required: boolean;
   normalize_single_form_required: boolean;
   normalize_no_reuse_after_revoke_required: boolean;
   normalize_idempotent_required: boolean;
   normalize_source_bound_required: boolean;
   normalize_original_preserved_required: boolean;
-  normalize_not_secret_required: boolean;
   normalize_monotonic_required: boolean;
   normalize_contiguous_required: boolean;
   normalize_no_reuse_after_remove_required: boolean;
@@ -542,13 +540,11 @@ export function currentParticipantNormalizeClaim(): ParticipantNormalizeClaim {
     normalize_not_secret_required: true,
     normalize_one_based_required: true,
     normalize_exact_required: true,
-    normalize_whitespace_trimmed_required: true,
     normalize_case_separator_order_pinned_required: true,
     normalize_single_form_required: true,
     normalize_no_reuse_after_revoke_required: true,
     normalize_idempotent_required: true,
-    normalize_source_bound_required: true, normalize_original_preserved_required: true, normalize_not_secret_required: true,
-    normalize_monotonic_required: true,
+    normalize_source_bound_required: true, normalize_original_preserved_required: true,     normalize_monotonic_required: true,
     normalize_contiguous_required: true,
     normalize_no_reuse_after_remove_required: true,
     full_participant_details_shown: false,

@@ -78,7 +78,7 @@ export interface TransferEntryClaim {
   auto_charge: boolean;
   auto_transfer: boolean;
   cash_transfer_opened: boolean;
-  transferable: boolean;
+  withdrawable: boolean;
   balance_not_cash: boolean;
   transfer_requires_confirmation: boolean;
   recipient_verification_required: boolean;

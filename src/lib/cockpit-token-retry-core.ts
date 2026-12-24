@@ -454,19 +454,19 @@ export function planCockpitTokenRetry(opts: {
   maxDevices?: number; tokenTtlDays?: number; reviewIntervalDays?: number;
   columns?: number; reducedMotion?: boolean;
 } = {}): TokenRetryClaim {
-  if (!isPlainObject(opts)) throw new Retry("plan-opts-not-object");
+  if (!isPlainObject(opts)) throw new Error("plan-opts-not-object");
   for (const k of Object.keys(opts)) {
-    if (!PLAN_KEYS.has(k)) throw new Retry(`plan-unknown-key:${k}`);
+    if (!PLAN_KEYS.has(k)) throw new Error(`plan-unknown-key:${k}`);
   }
   if (Object.getOwnPropertySymbols(opts).length > 0) {
-    throw new Retry("plan-symbol-key");
+    throw new Error("plan-symbol-key");
   }
   const claim = currentTokenRetryClaim();
   if (opts.reducedMotion === true) { claim.enabled = false; return claim; }
   if (opts.maxDevices !== undefined) {
     if (!isIntIn(opts.maxDevices, TOKEN_CHARSET_LIMITS.max_devices_min,
         TOKEN_CHARSET_LIMITS.max_devices_max)) {
-      throw new Retry("plan-max-devices-out-of-range");
+      throw new Error("plan-max-devices-out-of-range");
     }
     claim.max_devices = opts.maxDevices;
   }
@@ -474,21 +474,21 @@ export function planCockpitTokenRetry(opts: {
     if (!isIntIn(opts.tokenTtlDays,
         TOKEN_CHARSET_LIMITS.token_ttl_days_min,
         TOKEN_CHARSET_LIMITS.token_ttl_days_max)) {
-      throw new Retry("plan-grant-ttl-out-of-range");
+      throw new Error("plan-grant-ttl-out-of-range");
     }
     claim.token_ttl_days = opts.tokenTtlDays;
   }
   if (opts.reviewIntervalDays !== undefined) {
     if (!isIntIn(opts.reviewIntervalDays, TOKEN_CHARSET_LIMITS.review_interval_days_min,
         TOKEN_CHARSET_LIMITS.review_interval_days_max)) {
-      throw new Retry("plan-review-interval-out-of-range");
+      throw new Error("plan-review-interval-out-of-range");
     }
     claim.review_interval_days = opts.reviewIntervalDays;
   }
   if (opts.columns !== undefined) {
     if (!isIntIn(opts.columns, TOKEN_CHARSET_LIMITS.columns_min,
         TOKEN_CHARSET_LIMITS.columns_max)) {
-      throw new Retry("plan-columns-out-of-range");
+      throw new Error("plan-columns-out-of-range");
     }
     claim.columns = opts.columns;
   }
@@ -508,6 +508,6 @@ export function planCockpitTokenRetry(opts: {
     }
   }
   const verdict = validateTokenRetryClaim(claim);
-  if (!verdict.ok) throw new Retry(`plan-invalid:${verdict.defects[0]}`);
+  if (!verdict.ok) throw new Error(`plan-invalid:${verdict.defects[0]}`);
   return claim;
 }

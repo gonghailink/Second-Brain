@@ -1,0 +1,32 @@
+diff --git a/src/lib/membership-close-core.ts b/src/lib/membership-close-core.ts
+index 9acaa3f11..9a00c1f0c 100644
+--- a/src/lib/membership-close-core.ts
++++ b/src/lib/membership-close-core.ts
+@@ -58,7 +58,7 @@ export function evaluateMembershipClose(
+     agent_share_units: 14, running_cost_units: 34.4, development_units: 25.8,
+     survival_reserve_units: 17.2, owner_living_units: 8.6, cashout_units: 0,
+   });
+-  const ops = planMembershipCockpitCloseCheck(backends);
++  const ops = planMembershipCockpitCloseCheck(backends, typeof input.today === "string" ? input.today : undefined);
+   // 真跑补核: same-ledger 12-month and renewal 24-month
+   // monthly faces landed after this verdict; without truly
+   // running them here their regression would not fail the
+diff --git a/src/lib/membership-cockpit-close-check-core.ts b/src/lib/membership-cockpit-close-check-core.ts
+index 6a5ba6d0d..f5fc8b879 100644
+--- a/src/lib/membership-cockpit-close-check-core.ts
++++ b/src/lib/membership-cockpit-close-check-core.ts
+@@ -48,12 +48,12 @@ function wired(backends: UiBackends, column: string, method: string): boolean {
+   );
+ }
+ 
+-export function planMembershipCockpitCloseCheck(backends: UiBackends) {
++export function planMembershipCockpitCloseCheck(backends: UiBackends, today?: string) {
+   if (!backends || typeof backends !== "object" || Array.isArray(backends)) {
+     throw new Error("bad_membership_cockpit_close_check_input");
+   }
+   const fin = planCockpitMembershipFinalAcceptance(backends);
+-  const mother = planMothershipClose(backends);
++  const mother = planMothershipClose(backends, today);
+   const membershipWired = MEMBERSHIP_OPS.filter((m) =>
+     wired(backends, "membership-switch", m),
+   ).length;

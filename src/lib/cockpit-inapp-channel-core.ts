@@ -310,6 +310,7 @@ export function validateInappChannelClaim(
   }
   if (isFiniteNumber(rec.enabled_channel_count) &&
       isFiniteNumber(rec.inbox_channel_count) &&
+      isFiniteNumber(rec.channel_count) &&
       rec.enabled_channel_count > rec.channel_count) {
     defects.push("enabled-exceeds-channels");
   }

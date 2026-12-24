@@ -95,7 +95,7 @@ describe("cockpit-auth-entry-core strict validation", () => {
   });
 
   it("missing/extra/homoglyph/zero-width/fullwidth keys rejected", () => {
-    const a = good() as Record<string, unknown>; delete a.scope;
+    const a = good() as unknown as Record<string, unknown>; delete a.scope;
     expect(validateAuthEntryClaim(a).ok).toBe(false);
     const b = { ...good(), open: true };
     expect(validateAuthEntryClaim(b).ok).toBe(false);
@@ -118,7 +118,7 @@ describe("cockpit-auth-entry-core strict validation", () => {
     const c = good(); c.methods = c.methods.slice(0, 2);
     expect(validateAuthEntryClaim(c).ok).toBe(false);
     const d = good();
-    (d.methods[0] as Record<string, unknown>).secret = "x";
+    (d.methods[0] as unknown as Record<string, unknown>).secret = "x";
     expect(validateAuthEntryClaim(d).ok).toBe(false);
     const e = good(); e.methods = "oauth" as never;
     expect(validateAuthEntryClaim(e).ok).toBe(false);

@@ -1,0 +1,27 @@
+'use strict';
+const assert = require('node:assert');
+const { validateDowngradePolicy, scheduleDowngrade,
+  cancelScheduledDowngrade, applyDowngrade } = require('./downgrade_check.js');
+let n = 0; const t = (name, fn) => { fn(); n++; console.log('ok', name); };
+const NOW = '2026-12-24T23:00:00+08:00';
+const END = '2027-01-24T23:00:00+08:00';
+const base = { ownerId: 'u1', actorId: 'u1', fromTier: 'medium', toTier: 'entry', now: NOW, periodEnd: END };
+t('policy clean', () => assert.strictEqual(validateDowngradePolicy({}).ok, true));
+t('policy rejects immediate downgrade', () => assert.ok(validateDowngradePolicy({ immediateDowngrade: true }).errors.includes('downgrade_effective_at_period_end')));
+t('policy rejects deleting excess', () => assert.ok(validateDowngradePolicy({ excessContentDeleted: true }).errors.length));
+t('schedule keeps current tier until period end', () => { const r = scheduleDowngrade(base); assert.strictEqual(r.ok, true); assert.strictEqual(r.immediate, false); assert.strictEqual(r.switchesUntilEffective, 'current_tier_kept'); assert.strictEqual(r.effectiveAt, new Date(END).toISOString()); });
+t('schedule previews closed switches data kept', () => { const r = scheduleDowngrade({ ...base, platformSwitches: { matrix_social: true } }); assert.ok(r.closedAtEffective.includes('matrix_social')); assert.strictEqual(r.dataRetained, true); assert.strictEqual(r.charge, 0); assert.strictEqual(r.price, null); });
+t('downgrade to free turns auto renew off', () => { const r = scheduleDowngrade({ ...base, toTier: 'free' }); assert.strictEqual(r.autoRenewAfter, false); });
+t('same or higher tier is not downgrade', () => { assert.strictEqual(scheduleDowngrade({ ...base, toTier: 'medium' }).reason, 'not_a_downgrade'); assert.strictEqual(scheduleDowngrade({ ...base, toTier: 'advanced' }).goTo, 'shop'); });
+t('only owner schedules', () => assert.strictEqual(scheduleDowngrade({ ...base, actorId: 'platform' }).reason, 'owner_only_downgrade'));
+t('period already ended rejected', () => assert.strictEqual(scheduleDowngrade({ ...base, periodEnd: NOW }).reason, 'period_already_ended_apply_directly'));
+t('excess storage frozen not deleted', () => { const r = scheduleDowngrade({ ...base, toTier: 'free', storageUsedBytes: 100 * 1024 * 1024, shopCount: 3, shopCapAfter: 0 }); assert.strictEqual(r.excess.freezeWrites, true); assert.strictEqual(r.excess.shopFreezeNew, true); assert.strictEqual(r.excess.deleteContent, false); assert.ok(r.excess.storageOverBytes > 0); });
+t('capacity host configurable', () => { const r = scheduleDowngrade({ ...base, storageUsedBytes: 500, capacityBytes: { entry: 1000 } }); assert.strictEqual(r.excess.freezeWrites, false); assert.strictEqual(r.excess.storageCapBytes, 1000); });
+t('cancel before effective keeps tier', () => { const r = cancelScheduledDowngrade({ ownerId: 'u1', actorId: 'u1', state: 'scheduled', fromTier: 'medium', now: NOW, effectiveAt: END }); assert.strictEqual(r.ok, true); assert.strictEqual(r.tierKept, 'medium'); });
+t('cancel after effective goes to shop', () => { const r = cancelScheduledDowngrade({ ownerId: 'u1', actorId: 'u1', state: 'scheduled', now: END, effectiveAt: END }); assert.strictEqual(r.reason, 'already_effective_upgrade_at_shop'); assert.strictEqual(r.goTo, 'shop'); });
+t('apply before effective rejected', () => { const r = applyDowngrade({ requestId: 'r1', state: 'scheduled', fromTier: 'medium', toTier: 'entry', now: NOW, effectiveAt: END }); assert.strictEqual(r.reason, 'not_yet_effective'); });
+t('apply at effective closes delta keeps basic single', () => { const r = applyDowngrade({ requestId: 'r1', state: 'scheduled', fromTier: 'medium', toTier: 'free', now: END, effectiveAt: END, platformSwitches: { matrix_social: true }, singleGrants: ['finance_center'] }); assert.strictEqual(r.ok, true); assert.ok(r.closed.includes('matrix_social')); assert.ok(!r.closed.includes('chart_basic')); assert.ok(r.singleGrantsKept.includes('finance_center')); assert.strictEqual(r.manualSteps, 0); });
+t('apply needs request id and scheduled state', () => { assert.strictEqual(applyDowngrade({ state: 'scheduled' }).reason, 'missing_request_id'); assert.strictEqual(applyDowngrade({ requestId: 'r1', state: 'active' }).reason, 'no_scheduled_downgrade'); });
+t('reserved off stays off after downgrade', () => { const r = scheduleDowngrade({ ...base, fromTier: 'advanced', toTier: 'medium' }); assert.ok(r.reservedStillOff.includes('matrix_social')); });
+t('credential field rejected no echo', () => { const r = scheduleDowngrade({ ...base, cardNumber: 'x' }); assert.strictEqual(r.reason, 'credential_field_rejected'); assert.strictEqual(r.field, 'cardNumber'); });
+console.log(n + '/18 pass');

@@ -92,3 +92,369 @@ export async function planKnowledgeSearch(
     hint_en: results.length ? "" : "No knowledge matched — try another word",
   };
 }
+
+// --- strict validation core (liudi merge-push3 union) ---
+// Cockpit knowledge search core — 知识搜索面 + 严格校验
+// (2026-12-24 最新界面右栏 CHARTS 知识节点/知识链接示例数
+// 须标示例, 真大脑数据未接线不冒充真数; 大脑只留核心手工
+// 文章, 聊天/订阅不沉淀; 来源回溯官方咬合才下结论).
+// Pure logic, no bindings, no real search. Facade NOT finished:
+// facade_ready pinned strictly false — 未完成不冒充.
+// accepted=false, price=null, purchasable=false until
+// Commander acceptance. Not deployed.
+export const KNOWLEDGE_SECTION_IDS = [
+  "knowledge-nodes", "knowledge-links",
+  "knowledge-graph", "source-trace",
+] as const;
+export type KnowledgeSectionId = (typeof KNOWLEDGE_SECTION_IDS)[number];
+
+export const KNOWLEDGE_SECTION_LABELS_ZH: Record<KnowledgeSectionId, string> = {
+  "knowledge-nodes": "知识节点",
+  "knowledge-links": "知识链接",
+  "knowledge-graph": "知识图谱",
+  "source-trace": "来源回溯",
+};
+
+export const KNOWLEDGE_SEARCH_LIMITS = {
+  badge_count_min: 0, badge_count_max: 999,
+  node_count_min: 0, node_count_max: 999999,
+  link_count_min: 0, link_count_max: 999999,
+  result_count_min: 0, result_count_max: 99999,
+  query_max_len_min: 1, query_max_len_max: 512,
+  columns_min: 1, columns_max: 2,
+} as const;
+
+/** 数据来源只许 example: 真大脑未接线, real-brain 冒充拒. */
+export const KNOWLEDGE_DATA_SOURCE = "example";
+
+export interface KnowledgeSectionEntry {
+  id: string;
+  label_zh: string;
+  locked: boolean;
+  badge_count: number;
+}
+
+export interface KnowledgeSearchClaim {
+  enabled: boolean;
+  active_section: string;
+  sections: KnowledgeSectionEntry[];
+  data_source: string;
+  example_data: boolean;
+  show_example_label: boolean;
+  show_sources: boolean;
+  node_count: number;
+  link_count: number;
+  result_count: number;
+  query_max_len: number;
+  columns: number;
+  facade_ready: boolean;
+  accepted: boolean;
+  purchasable: boolean;
+  price: number | null;
+}
+
+export interface KnowledgeSearchVerdict {
+  ok: boolean;
+  facade_ready: false;
+  defects: string[];
+}
+
+const FOLD: Record<string, string> = {
+  "а": "a", "с": "c", "е": "e", "о": "o", "р": "p", "х": "x",
+  "у": "y", "і": "i", "ј": "j", "ѕ": "s", "т": "t", "ԁ": "d",
+};
+function foldKey(k: string): string {
+  let out = "";
+  for (const ch of k.normalize("NFKC")) {
+    if (ch === "​" || ch === "‌" || ch === "‍" || ch === "﻿") continue;
+    out += FOLD[ch] ?? FOLD[ch.toLowerCase()] ?? ch;
+  }
+  return out.toLowerCase();
+}
+
+const ALLOWED_KEYS = new Set([
+  "enabled", "active_section", "sections", "data_source",
+  "example_data", "show_example_label", "show_sources",
+  "node_count", "link_count", "result_count",
+  "query_max_len", "columns",
+  "facade_ready", "accepted", "purchasable", "price",
+]);
+const ENTRY_KEYS = new Set(["id", "label_zh", "locked", "badge_count"]);
+
+function isFiniteNumber(v: unknown): v is number {
+  return typeof v === "number" && Number.isFinite(v);
+}
+function isIntIn(v: unknown, lo: number, hi: number): boolean {
+  return isFiniteNumber(v) && Number.isInteger(v) && v >= lo && v <= hi;
+}
+
+function checkKeys(
+  rec: Record<string, unknown>,
+  allowed: Set<string>,
+  defects: string[],
+  prefix: string,
+): void {
+  const seen = new Set<string>();
+  for (const k of Object.keys(rec)) {
+    const folded = foldKey(k);
+    if (k !== folded || !allowed.has(k)) defects.push(`${prefix}bad-key:${k}`);
+    if (seen.has(folded)) defects.push(`${prefix}dup-key:${folded}`);
+    seen.add(folded);
+  }
+  for (const k of allowed) {
+    if (!(k in rec)) defects.push(`${prefix}missing:${k}`);
+  }
+  for (const s of Object.getOwnPropertySymbols(rec)) {
+    defects.push(`${prefix}bad-key:${String(s)}`);
+  }
+}
+
+/** 严格校验知识搜索声明. 精确键集 (多余/缺失/同形字含
+ *  西里尔 т·ԁ/零宽/全角/Symbol 伪装键一律拒, 条目级同严);
+ *  enabled/example_data/show_example_label/show_sources/locked
+ *  严格 boolean; sections 恰四节顺序/中文标签钉死,
+ *  badge_count 整数 0..999; active_section 四节白名单大小写
+ *  敏感且不得为锁定节; data_source 恒 example (real-brain
+ *  未接线冒充真数拒); example_data 恒严格 true 且
+ *  show_example_label 恒严格 true (示例藏标签冒充真数拒);
+ *  node/link 整数 0..999999 且无节点不许有链接;
+ *  result_count 整数 0..99999 且关面时恒 0;
+ *  query_max_len 整数 1..512; columns 整数 1..2;
+ *  字符串数/NaN/Infinity/boolean/小数冒充数拒;
+ *  facade_ready/accepted/purchasable 恒严格 false; price 恒
+ *  null. Fail-closed, 不抛错. */
+export function validateKnowledgeSearchClaim(
+  input: unknown,
+): KnowledgeSearchVerdict {
+  const defects: string[] = [];
+  const done = (): KnowledgeSearchVerdict => ({
+    ok: defects.length === 0,
+    facade_ready: false,
+    defects,
+  });
+  if (typeof input !== "object" || input === null || Array.isArray(input)) {
+    defects.push("not-object");
+    return done();
+  }
+  const rec = input as Record<string, unknown>;
+  checkKeys(rec, ALLOWED_KEYS, defects, "");
+  for (const k of ["enabled", "example_data",
+    "show_example_label", "show_sources"]) {
+    if (k in rec && typeof rec[k] !== "boolean") {
+      defects.push(`${k.replaceAll("_", "-")}-not-boolean`);
+    }
+  }
+  if ("data_source" in rec && rec.data_source !== KNOWLEDGE_DATA_SOURCE) {
+    defects.push("data-source-not-example");
+  }
+  if ("example_data" in rec && rec.example_data !== true) {
+    defects.push("example-data-not-labelled");
+  }
+  if ("show_example_label" in rec && rec.show_example_label !== true) {
+    defects.push("example-label-hidden");
+  }
+  let nodeOk = false;
+  if ("node_count" in rec) {
+    nodeOk = isIntIn(rec.node_count,
+      KNOWLEDGE_SEARCH_LIMITS.node_count_min,
+      KNOWLEDGE_SEARCH_LIMITS.node_count_max);
+    if (!nodeOk) defects.push("node-count-out-of-range");
+  }
+  let linkOk = false;
+  if ("link_count" in rec) {
+    linkOk = isIntIn(rec.link_count,
+      KNOWLEDGE_SEARCH_LIMITS.link_count_min,
+      KNOWLEDGE_SEARCH_LIMITS.link_count_max);
+    if (!linkOk) defects.push("link-count-out-of-range");
+  }
+  if (nodeOk && linkOk && rec.node_count === 0 &&
+      (rec.link_count as number) > 0) {
+    defects.push("links-without-nodes");
+  }
+  let resultOk = false;
+  if ("result_count" in rec) {
+    resultOk = isIntIn(rec.result_count,
+      KNOWLEDGE_SEARCH_LIMITS.result_count_min,
+      KNOWLEDGE_SEARCH_LIMITS.result_count_max);
+    if (!resultOk) defects.push("result-count-out-of-range");
+  }
+  if (resultOk && rec.enabled === false &&
+      (rec.result_count as number) > 0) {
+    defects.push("result-count-while-disabled");
+  }
+  if ("query_max_len" in rec &&
+      !isIntIn(rec.query_max_len,
+        KNOWLEDGE_SEARCH_LIMITS.query_max_len_min,
+        KNOWLEDGE_SEARCH_LIMITS.query_max_len_max)) {
+    defects.push("query-max-len-out-of-range");
+  }
+  if ("columns" in rec &&
+      !isIntIn(rec.columns,
+        KNOWLEDGE_SEARCH_LIMITS.columns_min,
+        KNOWLEDGE_SEARCH_LIMITS.columns_max)) {
+    defects.push("columns-out-of-range");
+  }
+  const activeKnown = typeof rec.active_section === "string" &&
+    (KNOWLEDGE_SECTION_IDS as readonly string[]).includes(rec.active_section);
+  if ("active_section" in rec && !activeKnown) {
+    defects.push("active-section-unknown");
+  }
+  if ("sections" in rec) {
+    const sections = rec.sections;
+    if (!Array.isArray(sections) ||
+        sections.length !== KNOWLEDGE_SECTION_IDS.length) {
+      defects.push("sections-not-four");
+    } else {
+      sections.forEach((entry, i) => {
+        const wantId = KNOWLEDGE_SECTION_IDS[i];
+        if (typeof entry !== "object" || entry === null ||
+            Array.isArray(entry)) {
+          defects.push(`entry-not-object:${i}`);
+          return;
+        }
+        const e = entry as Record<string, unknown>;
+        checkKeys(e, ENTRY_KEYS, defects, `entry${i}-`);
+        if ("id" in e && e.id !== wantId) {
+          defects.push(`entry-id-mismatch:${i}`);
+        }
+        if ("label_zh" in e &&
+            e.label_zh !== KNOWLEDGE_SECTION_LABELS_ZH[wantId]) {
+          defects.push(`entry-label-mismatch:${i}`);
+        }
+        if ("locked" in e && typeof e.locked !== "boolean") {
+          defects.push(`locked-not-boolean:${i}`);
+        }
+        if (activeKnown && rec.active_section === wantId &&
+            e.locked === true) {
+          defects.push("active-section-locked");
+        }
+        if ("badge_count" in e &&
+            !isIntIn(e.badge_count,
+              KNOWLEDGE_SEARCH_LIMITS.badge_count_min,
+              KNOWLEDGE_SEARCH_LIMITS.badge_count_max)) {
+          defects.push(`badge-count-out-of-range:${i}`);
+        }
+      });
+    }
+  }
+  if ("facade_ready" in rec && rec.facade_ready !== false) {
+    defects.push("facade-claimed-ready");
+  }
+  if ("accepted" in rec && rec.accepted !== false) {
+    defects.push("accepted-claimed");
+  }
+  if ("purchasable" in rec && rec.purchasable !== false) {
+    defects.push("purchasable-claimed");
+  }
+  if ("price" in rec && rec.price !== null) {
+    defects.push("price-claimed");
+  }
+  return done();
+}
+
+/** 当前默认声明: 知识节点为当前节、前两节开放后两节灰锁,
+ *  示例数据明标, 节点/链接/结果计数恒 0 起 (示例不冒充
+ *  真数, 界面 1,284/3,517 不入账). */
+export function currentKnowledgeSearchClaim(): KnowledgeSearchClaim {
+  return {
+    enabled: true,
+    active_section: "knowledge-nodes",
+    sections: KNOWLEDGE_SECTION_IDS.map((id, i) => ({
+      id,
+      label_zh: KNOWLEDGE_SECTION_LABELS_ZH[id],
+      locked: i >= 2,
+      badge_count: 0,
+    })),
+    data_source: KNOWLEDGE_DATA_SOURCE,
+    example_data: true,
+    show_example_label: true,
+    show_sources: true,
+    node_count: 0,
+    link_count: 0,
+    result_count: 0,
+    query_max_len: 256,
+    columns: 1,
+    facade_ready: false,
+    accepted: false,
+    purchasable: false,
+    price: null,
+  };
+}
+
+/** 知识搜索布局: 合法且 enabled 时按列切分未锁定节 id 行
+ *  (灰锁节不冒充可点); 不合法/disabled 返回空数组. */
+export function knowledgeSearchLayout(claim: unknown): string[][] {
+  if (!validateKnowledgeSearchClaim(claim).ok) return [];
+  const c = claim as KnowledgeSearchClaim;
+  if (!c.enabled) return [];
+  const usable = c.sections.filter((s) => !s.locked);
+  const rows: string[][] = [];
+  for (let i = 0; i < usable.length; i += c.columns) {
+    rows.push(usable.slice(i, i + c.columns).map((e) => e.id));
+  }
+  return rows;
+}
+
+/** 知识搜索摘要: 合法启用才出当前节/计数串 (恒带示例字样,
+ *  空结果明标暂无), 非法/disabled 空串. */
+export function knowledgeSearchSummary(claim: unknown): string {
+  if (!validateKnowledgeSearchClaim(claim).ok) return "";
+  const c = claim as KnowledgeSearchClaim;
+  if (!c.enabled) return "";
+  const label =
+    KNOWLEDGE_SECTION_LABELS_ZH[c.active_section as KnowledgeSectionId];
+  const results = c.result_count > 0
+    ? `结果 ${c.result_count}` : "暂无结果";
+  return `知识搜索 · ${label} · 示例节点 ${c.node_count} · ` +
+    `示例链接 ${c.link_count} · ${results}`;
+}
+
+/** 规划知识搜索: opts 精确键集严格校验, reducedMotion 关面.
+ *  非法返回 ok=false + reason, 不抛错, price 恒 null. */
+export function planCockpitKnowledgeSearch(opts: {
+  nodeCount?: number; linkCount?: number;
+  showSources?: boolean; columns?: number; reducedMotion?: boolean;
+} = {}) {
+  const fail = (reason: string) =>
+    ({ ok: false as const, reason, facade_ready: false as const, price: null });
+  if (typeof opts !== "object" || opts === null || Array.isArray(opts)) {
+    return fail("opts-not-object");
+  }
+  const allowed = new Set([
+    "nodeCount", "linkCount", "showSources",
+    "columns", "reducedMotion",
+  ]);
+  for (const k of Object.keys(opts)) {
+    if (k.toLowerCase() !== foldKey(k) || !allowed.has(k)) {
+      return fail(`bad-key:${k}`);
+    }
+  }
+  for (const k of ["showSources", "reducedMotion"] as const) {
+    if (opts[k] !== undefined && typeof opts[k] !== "boolean") {
+      return fail(`${k}-must-be-boolean`);
+    }
+  }
+  const claim: KnowledgeSearchClaim = {
+    ...currentKnowledgeSearchClaim(),
+    enabled: !(opts.reducedMotion ?? false),
+    ...(opts.nodeCount !== undefined ? { node_count: opts.nodeCount } : {}),
+    ...(opts.linkCount !== undefined ? { link_count: opts.linkCount } : {}),
+    ...(opts.showSources !== undefined
+      ? { show_sources: opts.showSources } : {}),
+    ...(opts.columns !== undefined ? { columns: opts.columns } : {}),
+  };
+  const verdict = validateKnowledgeSearchClaim(claim);
+  if (!verdict.ok) return fail(verdict.defects[0]);
+  return {
+    ok: true as const,
+    claim,
+    layout: knowledgeSearchLayout(claim),
+    facade_ready: false as const,
+    accepted: false as const,
+    price: null,
+    purchasable: false,
+    summary_zh: claim.enabled
+      ? knowledgeSearchSummary(claim)
+      : "知识搜索静止（减少动态）",
+  };
+}

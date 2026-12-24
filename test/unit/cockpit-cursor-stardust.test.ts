@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import client from "../../public/js/cockpit-cursor-stardust.js";
 import {
-  emitCount, magneticTransform, planCockpitCursorStardust,
-  spawnParticles, stepParticle,
+  currentCursorStardustClaim, emitCount, magneticTransform,
+  planCockpitCursorStardust, spawnParticles, stepParticle,
+  validateCursorStardustClaim,
 } from "../../src/lib/cockpit-cursor-stardust-core";
 
 describe("cursor stardust + magnetic cards", () => {
@@ -69,5 +70,58 @@ describe("cursor stardust + magnetic cards", () => {
     expect((client as any).validStardust({ ...r, magnet_strength: 5 })).toBe(false);
     expect((client as any).validStardust({ ...r, max_tilt_deg: 90 })).toBe(false);
     expect((client as any).validStardust(null)).toBe(false);
+  });
+});
+
+describe("cursor stardust strict claim validation", () => {
+  const good = () => currentCursorStardustClaim();
+  it("current claim passes; basic params pass; disabled both-off passes", () => {
+    expect(validateCursorStardustClaim(good()).ok).toBe(true);
+    const basic = { ...good(), density: "basic", max_particles: 40,
+      emit_per_move: 2, life_ms: 700, size_min: 1, size_max: 2.4,
+      magnet_radius_px: 90, magnet_strength: 0.18, max_tilt_deg: 4, lift_px: 4 };
+    expect(validateCursorStardustClaim(basic).ok).toBe(true);
+    expect(validateCursorStardustClaim({ ...good(), enabled: false,
+      trail_enabled: false, magnet_enabled: false }).ok).toBe(true);
+    expect(validateCursorStardustClaim({ ...good(), enabled: false }).ok).toBe(false);
+  });
+  it("tampered params, fake numbers, unknown density rejected", () => {
+    for (const bad of [
+      { ...good(), max_particles: 9000 }, { ...good(), magnet_strength: 5 },
+      { ...good(), max_tilt_deg: "7" }, { ...good(), life_ms: Number.NaN },
+      { ...good(), size_max: Number.POSITIVE_INFINITY },
+      { ...good(), emit_per_move: true }, { ...good(), density: "ultra" },
+      { ...good(), density: "LUXURY" }, { ...good(), enabled: 1 },
+    ]) expect(validateCursorStardustClaim(bad).ok).toBe(false);
+  });
+  it("facade/accepted/purchasable/price impersonation rejected", () => {
+    for (const bad of [
+      { ...good(), facade_ready: true }, { ...good(), accepted: true },
+      { ...good(), purchasable: true }, { ...good(), price: 9 },
+      { ...good(), price: 0 }, { ...good(), price: "null" },
+    ]) expect(validateCursorStardustClaim(bad).ok).toBe(false);
+  });
+  it("exact key set: extra/missing/homoglyph/zero-width/fullwidth rejected", () => {
+    const { price: _p, ...missing } = good();
+    expect(validateCursorStardustClaim(missing).ok).toBe(false);
+    expect(validateCursorStardustClaim({ ...good(), extra: 1 }).ok).toBe(false);
+    // Cyrillic т (U+0442) / ԁ (U+0501) homoglyph keys
+    expect(validateCursorStardustClaim({ ...good(),
+      ["trail_enabled".replace("t", "т")]: false }).ok).toBe(false);
+    expect(validateCursorStardustClaim({ ...good(),
+      ["density".replace("d", "ԁ")]: "luxury" }).ok).toBe(false);
+    expect(validateCursorStardustClaim({ ...good(), "price​": null }).ok).toBe(false);
+    expect(validateCursorStardustClaim({ ...good(), "ｐrice": null }).ok).toBe(false);
+    for (const bad of [null, [], "x", 42, undefined])
+      expect(validateCursorStardustClaim(bad).ok).toBe(false);
+  });
+  it("plan opts strict: unknown/homoglyph key and bad seed rejected", () => {
+    expect(planCockpitCursorStardust({ density: "basic" }).ok).toBe(true);
+    expect(planCockpitCursorStardust({ seed: "nexus" }).ok).toBe(true);
+    expect((planCockpitCursorStardust as any)({ density: "basic", price: 9 }).ok).toBe(false);
+    expect((planCockpitCursorStardust as any)({ ["density".replace("d", "ԁ")]: "basic" }).ok).toBe(false);
+    expect((planCockpitCursorStardust as any)(null).ok).toBe(false);
+    for (const seed of ["", " x", "x".repeat(65), 42])
+      expect((planCockpitCursorStardust as any)({ seed }).ok).toBe(false);
   });
 });

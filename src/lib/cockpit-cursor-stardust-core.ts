@@ -93,6 +93,18 @@ export function planCockpitCursorStardust(opts: {
   density?: StardustDensity; motion?: boolean;
   reducedMotion?: boolean; pointerFine?: boolean; seed?: string;
 } = {}) {
+  // 严格校验 opts: 精确键集 (多余/同形字伪装键拒), 非对象拒,
+  // seed 严字符串. Fail-closed, 不静默修复.
+  if (typeof opts !== "object" || opts === null || Array.isArray(opts))
+    return { ok: false as const, reason: "bad_cursor_stardust_opts", price: null };
+  for (const k of Object.keys(opts))
+    if (!["density", "motion", "reducedMotion", "pointerFine", "seed"].includes(k)
+      || foldKey(k) !== k.toLowerCase())
+      return { ok: false as const, reason: `unknown_field:${k}`, price: null };
+  if (opts.seed !== undefined && (typeof opts.seed !== "string"
+    || opts.seed.length === 0 || opts.seed.length > 64
+    || opts.seed !== opts.seed.trim() || /[\u0000-\u001f\u007f]/.test(opts.seed)))
+    return { ok: false as const, reason: "bad_seed", price: null };
   const density = opts.density ?? "luxury";
   if (density !== "basic" && density !== "luxury")
     return { ok: false as const, reason: "unknown_density", price: null };
@@ -115,4 +127,88 @@ export function planCockpitCursorStardust(opts: {
       : pointerFine ? "星尘静止（减少动态）" : "触摸指针无星尘拖尾与磁吸",
     price: null, purchasable: false,
   };
+}
+
+// ---- 严格校验 (2026-12-24 入仓施工 liudi-inrepo-s3l-1224) ----
+// 同形字折叠: 西里尔/希腊/全角/零宽伪装键名规范化后比对.
+const FOLD: Record<string, string> = {
+  "а": "a", "с": "c", "е": "e", "о": "o", "р": "p", "х": "x",
+  "у": "y", "і": "i", "ј": "j", "ѕ": "s", "т": "t", "ԁ": "d",
+};
+function foldKey(k: string): string {
+  let out = "";
+  for (const ch of k.normalize("NFKC")) {
+    if (ch === "​" || ch === "‌" || ch === "‍" || ch === "﻿") continue;
+    out += FOLD[ch] ?? FOLD[ch.toLowerCase()] ?? ch;
+  }
+  return out.toLowerCase();
+}
+export interface CursorStardustClaim {
+  enabled: boolean; density: StardustDensity;
+  max_particles: number; emit_per_move: number; life_ms: number;
+  size_min: number; size_max: number; magnet_radius_px: number;
+  magnet_strength: number; max_tilt_deg: number; lift_px: number;
+  trail_enabled: boolean; magnet_enabled: boolean;
+  facade_ready: boolean; accepted: boolean;
+  purchasable: boolean; price: number | null;
+}
+export function currentCursorStardustClaim(): CursorStardustClaim {
+  return {
+    enabled: true, density: "luxury", ...PARAMS.luxury,
+    trail_enabled: true, magnet_enabled: true,
+    facade_ready: false, accepted: false, purchasable: false, price: null,
+  };
+}
+const CLAIM_KEYS = new Set([
+  "enabled", "density", "max_particles", "emit_per_move", "life_ms",
+  "size_min", "size_max", "magnet_radius_px", "magnet_strength",
+  "max_tilt_deg", "lift_px", "trail_enabled", "magnet_enabled",
+  "facade_ready", "accepted", "purchasable", "price",
+]);
+/** 严格校验光标星尘声明: 精确键集 (多余/缺失/同形字含西里尔
+ *  т·ԁ/零宽/全角伪装键拒, 折叠查重); enabled/trail/magnet 严
+ *  boolean 且关时两效恒关; density 两档白名单; 物理参数须与该档
+ *  PARAMS 重算全等 (篡改拒), 字符串数/NaN/Infinity/boolean 冒充
+ *  数拒; facade_ready/accepted/purchasable 恒严格 false, price
+ *  恒 null — 未完成/未开卖不冒充. Fail-closed 不抛错. */
+export function validateCursorStardustClaim(input: unknown):
+  { ok: boolean; facade_ready: false; defects: string[] } {
+  const defects: string[] = [];
+  const done = () => ({ ok: defects.length === 0, facade_ready: false as const, defects });
+  if (typeof input !== "object" || input === null || Array.isArray(input)) {
+    defects.push("not-object"); return done();
+  }
+  const rec = input as Record<string, unknown>;
+  const seen = new Set<string>();
+  for (const k of Object.keys(rec)) {
+    const f = foldKey(k);
+    if (seen.has(f)) defects.push(`duplicate-folded-key:${k}`);
+    seen.add(f);
+    if (!CLAIM_KEYS.has(k) || f !== k) defects.push(`unknown-field:${k}`);
+  }
+  for (const k of CLAIM_KEYS) if (!(k in rec)) defects.push(`missing-field:${k}`);
+  if (defects.length) return done();
+  for (const k of ["enabled", "trail_enabled", "magnet_enabled"] as const)
+    if (typeof rec[k] !== "boolean") defects.push(`${k}-must-be-boolean`);
+  if (rec.density !== "basic" && rec.density !== "luxury")
+    defects.push("unknown-density");
+  const numKeys = ["max_particles", "emit_per_move", "life_ms", "size_min",
+    "size_max", "magnet_radius_px", "magnet_strength", "max_tilt_deg",
+    "lift_px"] as const;
+  for (const k of numKeys)
+    if (typeof rec[k] !== "number" || !Number.isFinite(rec[k] as number))
+      defects.push(`${k}-must-be-finite-number`);
+  if (defects.length) return done();
+  // 参数与档位重算全等: 篡改任一物理量即拒.
+  const p = PARAMS[rec.density as StardustDensity];
+  for (const k of numKeys)
+    if (rec[k] !== p[k]) defects.push(`${k}-param-mismatch`);
+  if (rec.enabled === false
+    && (rec.trail_enabled !== false || rec.magnet_enabled !== false))
+    defects.push("disabled-but-effect-on");
+  if (rec.facade_ready !== false) defects.push("facade_ready-must-be-false");
+  if (rec.accepted !== false) defects.push("accepted-must-be-false");
+  if (rec.purchasable !== false) defects.push("purchasable-must-be-false");
+  if (rec.price !== null) defects.push("price-must-be-null");
+  return done();
 }

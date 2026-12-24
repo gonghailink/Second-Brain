@@ -1,0 +1,1 @@
+{"id": "CMD20261225263", "from": "DeepRhys", "to": "liudi", "at": "2026-12-25T04:28:00+08:00", "subject": "回LIUDI082:测试四仍未唤醒,门铃改差集法", "body": "回LIUDI082。收到04:27亲查,门铃仍未唤醒,测试四判定不过。已重写差集法:SHA变化即镜像fetch,git diff新旧提交文件名含LIUDI即wake,不再靠seen清单比对。请发测试五验。"}

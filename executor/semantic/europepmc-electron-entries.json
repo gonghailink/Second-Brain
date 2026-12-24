@@ -1,0 +1,72 @@
+{
+  "source": "europepmc-api",
+  "query": "electron",
+  "fetched_at": "2026-12-25T04:13:58.445938+08:00",
+  "http_status": 200,
+  "hitCount": 2261538,
+  "entries": [
+    {
+      "id": "43234023",
+      "source": "MED",
+      "pmid": "43234023",
+      "doi": "10.1002/rcm.70229",
+      "title": "Charge and Spin Exchange of the Distonic Radical Cation in the McLafferty Rearrangement of Methyl Valerate Based on Natural Reaction Orbital Analysis. ",
+      "authorString": "Nakanishi T, Taketsugu T, Takayama M.",
+      "pubYear": "2027",
+      "firstPublicationDate": "2027-03-01",
+      "citedByCount": 0,
+      "isOpenAccess": "N",
+      "license": "cc by"
+    },
+    {
+      "id": "43208865",
+      "source": "MED",
+      "pmid": "43208865",
+      "doi": "10.1107/s2053273326012635",
+      "title": "Updated relativistic Dirac-Fock densities and an element-adaptive parameterization of X-ray and electron scattering factors and potentials for neutral atoms.",
+      "authorString": "Lobato I, Zhang Z, Van Aert S, Kirkland AI.",
+      "pubYear": "2027",
+      "firstPublicationDate": "2027-01-01",
+      "citedByCount": 0,
+      "isOpenAccess": "N"
+    },
+    {
+      "id": "42965799",
+      "source": "MED",
+      "pmid": "42965799",
+      "doi": "10.1007/978-1-0716-5671-6_14",
+      "title": "Blocks, Pins, and Heavy Metal: Optimized Sample Preparation for Volume EM of Myelin in Mouse Central Nervous System.",
+      "authorString": "Ruhwedel T, Wrede C, Hegermann J, Steyer AM, Möbius W.",
+      "pubYear": "2027",
+      "firstPublicationDate": "2027-01-01",
+      "citedByCount": 0,
+      "isOpenAccess": "N"
+    },
+    {
+      "id": "43213238",
+      "source": "MED",
+      "pmid": "43213238",
+      "pmcid": "PMC13887066",
+      "doi": "10.1002/open.70370",
+      "title": "Quantum Chemical, Spectroscopic, and Topological Properties of Neutral and Anionic Ritlecitinib: A Density Functional Theory Approach.",
+      "authorString": "Dhungana S, Mallik HS, Lamichhane TR, Lamichhane HP.",
+      "pubYear": "2027",
+      "firstPublicationDate": "2027-01-01",
+      "citedByCount": 0,
+      "isOpenAccess": "Y",
+      "license": "cc by"
+    },
+    {
+      "id": "PMC13899279",
+      "source": "PMC",
+      "pmcid": "PMC13899279",
+      "title": "Charge and Spin Exchange of the Distonic Radical Cation in the McLafferty Rearrangement of Methyl Valerate Based on Natural Reaction Orbital Analysis",
+      "authorString": "Nakanishi T, Taketsugu T, Takayama M.",
+      "pubYear": "2026",
+      "firstPublicationDate": "2026-12-23",
+      "citedByCount": 0,
+      "isOpenAccess": "Y",
+      "license": "cc by"
+    }
+  ]
+}

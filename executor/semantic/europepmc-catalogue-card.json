@@ -1,0 +1,30 @@
+{
+  "source_id": "europepmc-api",
+  "name": "Europe PMC REST API",
+  "official_endpoint": "https://www.ebi.ac.uk/europepmc/webservices/rest/search",
+  "door": "official open API, no key",
+  "query": "electron",
+  "pageSize": 5,
+  "resultType": "core",
+  "hitCount": 2261538,
+  "entries_fetched": 5,
+  "licence": "conditional per-article, check license field",
+  "rate_limit": "respectful single request",
+  "fetched_at": "2026-12-25T04:14:04.965341+08:00",
+  "evidence": [
+    {
+      "file": "raw-response.json",
+      "bytes": 23987,
+      "sha256": "803a5e244392da9c3816d78b9396bc16569006fb4556940534685f4fe8e47a7c"
+    },
+    {
+      "file": "europepmc-electron-entries.json",
+      "bytes": 2627,
+      "sha256": "a853426d68a03ee9e5227a7776eeeb0d9716350c5563877caf758dccaa1b7fcc"
+    }
+  ],
+  "deployed": false,
+  "flips_true_number": false,
+  "price": null,
+  "sellable": 0
+}

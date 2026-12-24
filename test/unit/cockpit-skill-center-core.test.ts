@@ -99,7 +99,7 @@ describe("cockpit-skill-center-core strict validation", () => {
   });
 
   it("missing/extra/homoglyph/zero-width/fullwidth keys rejected", () => {
-    const a = good() as Record<string, unknown>; delete a.columns;
+    const a = good() as unknown as Record<string, unknown>; delete a.columns;
     expect(validateSkillCenterClaim(a).ok).toBe(false);
     const b = { ...good(), open: true };
     expect(validateSkillCenterClaim(b).ok).toBe(false);
@@ -122,7 +122,7 @@ describe("cockpit-skill-center-core strict validation", () => {
     const c = good(); c.sections = c.sections.slice(0, 3);
     expect(validateSkillCenterClaim(c).ok).toBe(false);
     const d = good();
-    (d.sections[0] as Record<string, unknown>).price = 1;
+    (d.sections[0] as unknown as Record<string, unknown>).price = 1;
     expect(validateSkillCenterClaim(d).ok).toBe(false);
     const e = good(); e.sections = "my-skills" as never;
     expect(validateSkillCenterClaim(e).ok).toBe(false);

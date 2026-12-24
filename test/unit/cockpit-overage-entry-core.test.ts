@@ -208,7 +208,7 @@ describe("cockpit-overage-entry-core strict validation", () => {
     delete rec4.tier;
     expect(validateOverageEntryClaim(fw).ok).toBe(false);
     const sym = good();
-    (sym as Record<symbol, unknown>)[Symbol("x")] = 1;
+    (sym as unknown as Record<symbol, unknown>)[Symbol("x")] = 1;
     expect(validateOverageEntryClaim(sym).defects)
       .toContain("symbol-key");
     const entryBad = good();

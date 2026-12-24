@@ -1,333 +1,209 @@
 #!/usr/bin/env python3
-"""Validate the operator-notes register for semantic contrast. Local only.
+"""CI notes Git注释纪律声明校验（图纸行:CI，只本地）。
 
-Distinct from neighbours: changelog_check validates version
-changes, incidents_check real incidents, blocker_check stage
-blockers, claim/citation/evidence checks formal claims. This
-tool validates the free-form operator notes attached to the
-semantic_contrast100 run -- observations, decisions, questions,
-risks and handovers written while working -- so a note is a
-named, authored, dated fact that can be superseded or retracted
-with a trace, never quietly edited, deleted, or used as a side
-channel for sealed answers or credentials.
-
-Rules: note ids are semantic-note-<n>, unique and strictly
-increasing with created_at; body is real text (no placeholders),
-normalised bodies never repeat. Category is one of observation /
-decision / question / risk / handover; a decision note is
-authored only by deeprhys-chair or user-helmsman (a seat cannot
-record its own ruling as decided). Author is a known seat,
-target_stage (if given) is a real stage, visibility is internal
-or public. contains_sealed_answer / contains_credential must be
-explicitly False on every note, and a public note additionally
-may not be category risk/question (unresolved internal matter
-does not go public as settled fact). Status active carries no
-supersede/retract fields; superseded needs superseded_by naming
-a later existing note (never itself, chains end at an active or
-retracted note, no cycles); retracted needs a real retract_reason
-and retracted_at after created_at, and the note stays visible.
-Declared total/active/superseded/retracted counts and notes_hash
-(canonical JSON of the note list) must match derived values
-verbatim, so hiding or editing a note breaks the register.
-Timestamps carry a timezone and, with as_of given, are never in
-the future. Absent/empty register is honest no_notes_record,
-which is not evidence that nothing was observed. This tool
-never writes a note and never flips the number:
-flips_true_number is always False, true number still 0/68,
-contrast 0/100. Synthetic never counts. Exit 0 = register
-valid, 1 = invalid/no_notes_record/synthetic,
-2 = unreadable input.
+CI构建注释缺失/注释指向不存在对象冒充可追溯是假绿。确需例外走白名单逐个登记，两类独有项零容忍。
+声明对版 != 真已治理 != CI 全绿 != 已授权 cancel，永不联网。
+合成永不计，凭证字段整单拒绝不回显。price=null。
+退出 0 对版 / 1 不过·待补 / 2 读不了。
 """
 import argparse
-import datetime
-import hashlib
 import json
-import re
 import sys
+from datetime import datetime
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).parent))
-from blocker_check import OWNERS
-from history_check import STAGES
-from ledger_check import ITEM
-
-NOTE_ID_RE = re.compile(r"^semantic-note-([1-9][0-9]*)$")
-CATEGORIES = ("observation", "decision", "question", "risk",
-              "handover")
-DECISION_AUTHORS = {"deeprhys-chair", "user-helmsman"}
-VISIBILITIES = ("internal", "public")
-PUBLIC_FORBIDDEN_CATEGORIES = {"risk", "question"}
-STATUSES = ("active", "superseded", "retracted")
-FORBIDDEN = {"api_key", "apikey", "token", "secret", "password",
-             "authorization", "seal_key", "seal_key_content",
-             "sealed_answer", "answer_key"}
-PLACEHOLDERS = {"todo", "tbd", "pending", "n/a", "none", "-",
-                "待定", "待补"}
+CREDENTIAL_FIELDS = {"token_value", "api_key", "password", "secret",
+                     "secret_value", "credential", "token", "jwt",
+                     "notes_token", "authorization", "access_key",
+                     "session_token", "private_key", "github_token"}
+KINDS = ['build', 'review', 'deploy', 'audit', 'release', 'ci', 'provenance', 'attestation']
 
 
-def notes_hash(notes):
-    raw = json.dumps(notes, sort_keys=True,
-                     separators=(",", ":"),
-                     ensure_ascii=False).encode("utf-8")
-    return hashlib.sha256(raw).hexdigest()
-
-
-def _forbidden(obj, where, errors):
-    if isinstance(obj, dict):
-        for k, v in obj.items():
-            if k in FORBIDDEN:
-                errors.append(f"{where}.{k} forbidden (notes "
-                              "never carry credentials or "
-                              "sealed answers)")
-            _forbidden(v, f"{where}.{k}", errors)
-    elif isinstance(obj, list):
-        for i, v in enumerate(obj):
-            _forbidden(v, f"{where}[{i}]", errors)
-
-
-def _real_text(value, field, errors):
-    if not isinstance(value, str) or not value.strip():
-        errors.append(f"{field} must be non-empty text")
-        return None
-    if value.strip().lower() in PLACEHOLDERS:
-        errors.append(f"{field} is a placeholder, not real text")
-        return None
-    return value.strip()
-
-
-def _ts(value, field, errors):
-    if not isinstance(value, str) or not value.strip():
-        errors.append(f"{field} must be an ISO timestamp string")
+def _time(v):
+    if not isinstance(v, str) or not v.strip():
         return None
     try:
-        dt = datetime.datetime.fromisoformat(value.strip())
+        dt = datetime.fromisoformat(v.strip().replace("Z", "+00:00"))
     except ValueError:
-        errors.append(f"{field} is not ISO datetime")
         return None
-    if dt.tzinfo is None:
-        errors.append(f"{field} must carry a timezone")
-        return None
-    return dt
+    return dt if dt.tzinfo is not None else None
 
 
-def check_notes(record, as_of=None):
-    errors = []
-    base = {"flips_true_number": False, "true_number": "0/68",
-            "contrast": "0/100", "price": None}
-    empty = {"verdict": "no_notes_record", "notes": 0,
-             "active": 0, "errors": [], **base,
-             "note": "无备注登记≠没观察到事；真数仍 0/68。"}
-    if record is None:
-        return dict(empty)
-    if not isinstance(record, dict):
-        return {"verdict": "invalid", "notes": 0, "active": 0,
-                "errors": ["record must be an object"], **base}
-    if record.get("synthetic") is True:
-        return {"verdict": "synthetic_not_counted", "notes": 0,
-                "active": 0, "errors": [], **base}
-    _forbidden(record, "record", errors)
-    if record.get("item") not in (None, ITEM):
-        errors.append(f"item must be {ITEM}")
-    if record.get("price") is not None:
-        errors.append("price must be null")
-    if record.get("flips_true_number") is True:
-        errors.append("notes never flip the true number")
-    notes = record.get("notes")
-    if notes is None or notes == []:
-        if errors:
-            return {"verdict": "invalid", "notes": 0,
-                    "active": 0, "errors": errors, **base}
-        return dict(empty)
-    if not isinstance(notes, list):
-        return {"verdict": "invalid", "notes": 0, "active": 0,
-                "errors": errors + ["notes must be a list"],
-                **base}
+def _int(v):
+    return isinstance(v, int) and not isinstance(v, bool)
 
-    as_of_dt = None
-    if as_of is not None:
-        as_of_dt = _ts(as_of if "T" in str(as_of)
-                       else f"{as_of}T23:59:59+08:00",
-                       "as_of", errors)
 
-    seen_ids, seen_bodies, by_id = set(), set(), {}
-    prev_num, prev_created = 0, None
-    counts = {"active": 0, "superseded": 0, "retracted": 0}
-    for i, note in enumerate(notes):
-        where = f"notes[{i}]"
-        if not isinstance(note, dict):
-            errors.append(f"{where} must be an object")
-            continue
-        nid = note.get("note_id")
-        m = NOTE_ID_RE.match(nid) if isinstance(nid, str) else None
-        if not m:
-            errors.append(f"{where}.note_id must be "
-                          "semantic-note-<n>")
-            continue
-        num = int(m.group(1))
-        if nid in seen_ids:
-            errors.append(f"{where}.note_id duplicates {nid}")
-        seen_ids.add(nid)
-        by_id[nid] = note
-        if num <= prev_num:
-            errors.append(f"{where}.note_id not strictly "
-                          "increasing (register is append-ordered)")
-        prev_num = max(prev_num, num)
+def _num(v):
+    return isinstance(v, (int, float)) and not isinstance(v, bool)
 
-        body = _real_text(note.get("body"), f"{where}.body",
-                          errors)
-        if body is not None:
-            norm = " ".join(body.lower().split())
-            if norm in seen_bodies:
-                errors.append(f"{where}.body repeats an earlier "
-                              "note (no padding the register)")
-            seen_bodies.add(norm)
-        category = note.get("category")
-        if category not in CATEGORIES:
-            errors.append(f"{where}.category must be one of "
-                          f"{CATEGORIES}")
-        author = note.get("author")
-        if author not in OWNERS:
-            errors.append(f"{where}.author must be a known seat")
-        if category == "decision" and author not in DECISION_AUTHORS:
-            errors.append(f"{where} decision note authored by "
-                          f"{author!r}: only chair/helmsman "
-                          "record a ruling as decided")
-        stage = note.get("target_stage")
-        if stage is not None and stage not in STAGES:
-            errors.append(f"{where}.target_stage is not a real "
-                          "stage")
-        visibility = note.get("visibility", "internal")
-        if visibility not in VISIBILITIES:
-            errors.append(f"{where}.visibility must be internal "
-                          "or public")
-        if visibility == "public" and \
-                category in PUBLIC_FORBIDDEN_CATEGORIES:
-            errors.append(f"{where} public note may not be "
-                          f"{category} (unresolved internal "
-                          "matter is not public fact)")
-        for flag in ("contains_sealed_answer",
-                     "contains_credential"):
-            if note.get(flag) is not False:
-                errors.append(f"{where}.{flag} must be "
-                              "explicitly false (notes are "
-                              "never a side channel)")
-        created = _ts(note.get("created_at"),
-                      f"{where}.created_at", errors)
-        if created is not None:
-            if prev_created is not None and created <= prev_created:
-                errors.append(f"{where}.created_at not strictly "
-                              "increasing with note order")
-            prev_created = created
-            if as_of_dt is not None and created > as_of_dt:
-                errors.append(f"{where}.created_at is in the "
-                              "future vs as_of")
-        status = note.get("status", "active")
-        if status not in STATUSES:
-            errors.append(f"{where}.status must be one of "
-                          f"{STATUSES}")
-            continue
-        counts[status] += 1
-        if status == "active":
-            for f in ("superseded_by", "retract_reason",
-                      "retracted_at"):
-                if note.get(f) is not None:
-                    errors.append(f"{where} active note carries "
-                                  f"{f}")
-        elif status == "superseded":
-            target = note.get("superseded_by")
-            if target == nid:
-                errors.append(f"{where} supersedes itself")
-            elif not isinstance(target, str) or \
-                    not NOTE_ID_RE.match(target):
-                errors.append(f"{where}.superseded_by must name "
-                              "a semantic-note-<n>")
-            elif int(NOTE_ID_RE.match(target).group(1)) <= num:
-                errors.append(f"{where}.superseded_by must be a "
-                              "later note")
-            if note.get("retract_reason") is not None:
-                errors.append(f"{where} superseded note carries "
-                              "retract_reason")
-        else:  # retracted
-            _real_text(note.get("retract_reason"),
-                       f"{where}.retract_reason", errors)
-            retracted = _ts(note.get("retracted_at"),
-                            f"{where}.retracted_at", errors)
-            if retracted is not None and created is not None \
-                    and retracted <= created:
-                errors.append(f"{where}.retracted_at must be "
-                              "after created_at")
-            if note.get("superseded_by") is not None:
-                errors.append(f"{where} retracted note carries "
-                              "superseded_by")
 
-    # Supersede targets exist and chains terminate without cycles.
-    for nid, note in by_id.items():
-        if note.get("status") != "superseded":
-            continue
-        target = note.get("superseded_by")
-        if isinstance(target, str) and target not in by_id:
-            errors.append(f"{nid} superseded_by {target} not in "
-                          "register (dangling supersede)")
-            continue
-        chain, cur = {nid}, target
-        while isinstance(cur, str) and cur in by_id and \
-                by_id[cur].get("status") == "superseded":
-            if cur in chain:
-                errors.append(f"supersede cycle at {cur}")
-                break
-            chain.add(cur)
-            cur = by_id[cur].get("superseded_by")
+def _has_credential(o):
+    if isinstance(o, dict):
+        return bool(CREDENTIAL_FIELDS & set(o)) or any(
+            _has_credential(v) for v in o.values())
+    if isinstance(o, list):
+        return any(_has_credential(v) for v in o)
+    return False
 
-    for field, derived in (
-            ("declared_total", len(notes)),
-            ("declared_active", counts["active"]),
-            ("declared_superseded", counts["superseded"]),
-            ("declared_retracted", counts["retracted"])):
-        claimed = record.get(field)
-        if claimed is not None and (
-                isinstance(claimed, bool)
-                or claimed != derived):
-            errors.append(f"{field} differs from the derived "
-                          "count (hiding a note breaks the "
-                          "count)")
-    declared_hash = record.get("notes_hash")
-    if declared_hash is not None and \
-            declared_hash != notes_hash(notes):
-        errors.append("notes_hash does not recompute from the "
-                      "note list (silent edit to the register)")
-    verdict = "invalid" if errors else "notes_valid"
-    return {"verdict": verdict, "notes": len(notes),
-            "active": counts["active"],
-            "superseded": counts["superseded"],
-            "retracted": counts["retracted"],
-            "errors": errors, **base,
-            "note": "备注登记对版≠已验收≠已翻数；真数仍 0/68。"}
+
+def check(receipt):
+    base = {"ci_green": False, "cancel_authorized": False,
+            "price": None, "entry_count": None, "over_count": None}
+    if not isinstance(receipt, dict):
+        return dict(base, verdict="invalid",
+                    errors=["receipt_not_object"], pending=[])
+    if _has_credential(receipt):
+        return dict(base, verdict="invalid",
+                    errors=["credential_field_present"], pending=[])
+    errors, pending = [], []
+    if receipt.get("synthetic") is not False:
+        errors.append("synthetic_not_false")
+    if receipt.get("price") is not None:
+        errors.append("price_not_null")
+    if receipt.get("ci_green"):
+        errors.append("ci_green_claimed")
+    if receipt.get("cancel_authorized"):
+        errors.append("cancel_authorized_claimed")
+    checked = _time(receipt.get("checked_at"))
+    if checked is None:
+        errors.append("checked_at_invalid")
+    wf = receipt.get("workflow")
+    if not isinstance(wf, str) or not wf.endswith((".yml", ".yaml")):
+        errors.append("workflow_invalid")
+    entries = receipt.get("entries")
+    if not isinstance(entries, list):
+        return dict(base, verdict="invalid",
+                    errors=errors + ["entries_not_list"], pending=pending)
+    if not entries:
+        pending.append("entries_empty_no_evidence")
+    seen, over = set(), 0
+    for i, e in enumerate(entries):
+        p = "entry%d" % i
+        if not isinstance(e, dict):
+            errors.append(p + "_not_object"); continue
+        target = e.get("target")
+        if not isinstance(target, str) or not target.strip():
+            errors.append(p + "_target_invalid")
+        elif target in seen:
+            errors.append(p + "_target_duplicate")
+        else:
+            seen.add(target)
+        counts, ok = {}, True
+        for name in ("notes_total", "attached_notes", "unattached_notes", "allowlisted_unattached_notes",
+                     "dangling_note_refs", "overwritten_notes"):
+            val = e.get(name); counts[name] = val
+            if not _int(val) or val < 0:
+                errors.append(p + "_" + name + "_invalid"); ok = False
+        entry_over = False
+        if ok:
+            total = counts["notes_total"]; good = counts["attached_notes"]
+            bad = counts["unattached_notes"]; allow = counts["allowlisted_unattached_notes"]
+            x1 = counts["dangling_note_refs"]; x2 = counts["overwritten_notes"]
+            if good + bad != total:
+                errors.append(p + "_accounting_mismatch")
+            if allow > bad:
+                errors.append(p + "_allowlisted_over_bad")
+            if x1 > total:
+                errors.append(p + "_dangling_note_refs_over_total")
+            if x2 > total:
+                errors.append(p + "_overwritten_notes_over_total")
+            if total == 0:
+                pending.append(p + "_zero_total_no_evidence")
+            gr = good * 100.0 / total if total else 100.0
+            br = bad * 100.0 / total if total else 0.0
+            d = e.get("declared_attached_rate_pct")
+            if not _num(d) or abs(d - gr) > 0.01:
+                errors.append(p + "_declared_matched_rate_mismatch")
+            d = e.get("declared_detached_rate_pct")
+            if not _num(d) or abs(d - br) > 0.01:
+                errors.append(p + "_declared_unmatched_rate_mismatch")
+            cap = e.get("max_unallowlisted_unattached_notes")
+            if not _int(cap) or cap < 0:
+                errors.append(p + "_cap_invalid")
+            else:
+                if cap > 0:
+                    pending.append(p + "_cap_too_lax")
+                if bad - allow > cap:
+                    entry_over = True
+                    pending.append(p + "_unallowlisted_over_cap")
+            if x1 > 0:
+                entry_over = True
+                pending.append(p + "_dangling_note_refs_present")
+            if x2 > 0:
+                entry_over = True
+                pending.append(p + "_overwritten_notes_present")
+            floor = e.get("min_attached_rate_pct")
+            if not _num(floor) or floor < 0 or floor > 100:
+                errors.append(p + "_floor_invalid")
+            else:
+                if floor < 90:
+                    pending.append(p + "_floor_too_lax")
+                if total and gr < floor:
+                    entry_over = True
+                    pending.append(p + "_under_floor")
+                bl = e.get("baseline_min_attached_rate_pct")
+                if not _num(bl) or bl < 0 or bl > 100:
+                    errors.append(p + "_baseline_invalid")
+                elif floor < bl:
+                    pending.append(p + "_ratchet_loosened")
+        kinds = e.get("note_kinds_scanned")
+        if not isinstance(kinds, list):
+            errors.append(p + "_kinds_invalid")
+        elif not kinds:
+            pending.append(p + "_kinds_empty")
+        else:
+            if len(set(kinds)) != len(kinds):
+                errors.append(p + "_kinds_duplicate")
+            if any(k not in KINDS for k in kinds):
+                errors.append(p + "_kinds_unknown")
+        if entry_over:
+            over += 1
+        observed = _time(e.get("observed_at"))
+        if observed is None:
+            errors.append(p + "_observed_at_invalid")
+        elif checked is not None:
+            age = (checked - observed).total_seconds() / 3600.0
+            if age < 0:
+                errors.append(p + "_observed_in_future")
+            da = e.get("declared_age_hours")
+            if not _num(da) or abs(da - age) > 0.01:
+                errors.append(p + "_declared_age_mismatch")
+            ma = e.get("max_age_hours")
+            if not _num(ma) or ma < 1 or ma > 720:
+                errors.append(p + "_max_age_hours_invalid")
+            elif age > ma:
+                pending.append(p + "_observation_stale")
+    if receipt.get("declared_entry_count") != len(entries):
+        errors.append("declared_entry_count_mismatch")
+    if receipt.get("declared_over_count") != over:
+        errors.append("declared_over_count_mismatch")
+    if over:
+        pending.append("over_threshold_entries_present")
+    verdict = "invalid" if errors else ("pending" if pending else "valid")
+    return dict(base, verdict=verdict, errors=errors, pending=pending,
+                entry_count=len(entries), over_count=over)
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(
-        description="语义备注登记校验（只本地）")
-    ap.add_argument("record", nargs="?", help="notes JSON")
-    ap.add_argument("--as-of", dest="as_of",
-                    help="YYYY-MM-DD for future checks")
+    ap = argparse.ArgumentParser(); ap.add_argument("receipt", nargs="?")
     args = ap.parse_args(argv)
-    if not args.record:
-        print(json.dumps({"verdict": "no_notes_record",
-                          "note": "no notes record; "
-                                  "contrast=0/100 true=0/68"},
-                         ensure_ascii=False))
+    if not args.receipt:
+        print(json.dumps({"verdict": "pending",
+                          "note": "dry-run-no-network",
+                          "ci_green": False,
+                          "cancel_authorized": False, "price": None}))
         return 1
     try:
-        record = json.loads(Path(args.record).read_text(
-            encoding="utf-8"))
-    except (OSError, ValueError) as exc:
-        print(json.dumps({"verdict": "unreadable",
-                          "error": str(exc)},
-                         ensure_ascii=False))
+        receipt = json.loads(Path(args.receipt).read_text())
+    except (OSError, ValueError):
+        print(json.dumps({"verdict": "invalid",
+                          "errors": ["receipt_unreadable"],
+                          "ci_green": False,
+                          "cancel_authorized": False, "price": None}))
         return 2
-    result = check_notes(record, as_of=args.as_of)
-    print(json.dumps(result, ensure_ascii=False, indent=2))
-    return 0 if result["verdict"] == "notes_valid" else 1
+    result = check(receipt)
+    print(json.dumps(result, ensure_ascii=False))
+    return 0 if result["verdict"] == "valid" else 1
 
 
 if __name__ == "__main__":

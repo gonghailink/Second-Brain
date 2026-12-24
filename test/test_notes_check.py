@@ -1,177 +1,136 @@
+import copy
+import pathlib
 import unittest
 
-from notes_check import check_notes, notes_hash
-
-AS_OF = "2026-12-24"
+from notes_check import check, main
 
 
-def note(n, body=None, **kw):
-    d = {"note_id": f"semantic-note-{n}",
-         "body": body or f"observed rerank tie case {n}",
-         "category": "observation", "author": "liudi-seat",
-         "created_at": f"2026-12-2{n}T10:00:00+08:00",
-         "visibility": "internal", "status": "active",
-         "contains_sealed_answer": False,
-         "contains_credential": False}
-    d.update(kw)
-    return d
-
-
-def record(notes, **kw):
-    rec = {"item": "semantic_contrast100", "price": None,
-           "notes": notes}
-    rec.update(kw)
-    return rec
+def receipt():
+    return {
+        "checked_at": "2026-12-25T02:00:00+08:00", "workflow": "ci.yml",
+        "entries": [{
+            "target": "repo", "notes_total": 100, "attached_notes": 98,
+            "unattached_notes": 2, "allowlisted_unattached_notes": 2, "dangling_note_refs": 0, "overwritten_notes": 0,
+            "declared_attached_rate_pct": 98.0,
+            "declared_detached_rate_pct": 2.0,
+            "max_unallowlisted_unattached_notes": 0, "min_attached_rate_pct": 90,
+            "baseline_min_attached_rate_pct": 90,
+            "note_kinds_scanned": ['build', 'review'],
+            "observed_at": "2026-12-25T00:00:00+08:00",
+            "declared_age_hours": 2.0, "max_age_hours": 72}],
+        "declared_entry_count": 1, "declared_over_count": 0,
+        "synthetic": False, "price": None}
 
 
 class NotesCheckTest(unittest.TestCase):
-    def test_valid_register_counts_and_hash(self):
-        notes = [note(1, status="superseded",
-                      superseded_by="semantic-note-2"),
-                 note(2, category="decision",
-                      author="deeprhys-chair",
-                      target_stage="sealed"),
-                 note(3, status="retracted",
-                      retract_reason="wrong corpus slice named",
-                      retracted_at="2026-12-23T12:00:00+08:00")]
-        out = check_notes(record(
-            notes, declared_total=3, declared_active=1,
-            declared_superseded=1, declared_retracted=1,
-            notes_hash=notes_hash(notes)), as_of=AS_OF)
-        self.assertEqual(out["verdict"], "notes_valid", out)
-        self.assertEqual(out["active"], 1)
-        self.assertFalse(out["flips_true_number"])
-        self.assertEqual(out["true_number"], "0/68")
+    def test_valid(self):
+        r = check(receipt())
+        self.assertEqual(r["verdict"], "valid")
+        self.assertFalse(r["ci_green"]); self.assertFalse(r["cancel_authorized"])
+        self.assertIsNone(r["price"])
 
-    def test_empty_and_none_honest(self):
-        for rec in (None, record([]), {"notes": []}):
-            out = check_notes(rec)
-            self.assertEqual(out["verdict"], "no_notes_record")
-            self.assertEqual(out["notes"], 0)
+    def test_accounting_mismatch(self):
+        x = receipt(); x["entries"][0]["attached_notes"] = 97
+        x["entries"][0]["declared_attached_rate_pct"] = 97.0
+        self.assertIn("entry0_accounting_mismatch", check(x)["errors"])
 
-    def test_synthetic_and_price_and_flip_claim(self):
-        self.assertEqual(check_notes(
-            {"synthetic": True, "notes": [note(1)]})["verdict"],
-            "synthetic_not_counted")
-        self.assertEqual(check_notes(
-            record([note(1)], price=5))["verdict"], "invalid")
-        self.assertEqual(check_notes(
-            record([note(1)], flips_true_number=True))["verdict"],
-            "invalid")
+    def test_unallowlisted_over(self):
+        x = receipt(); x["entries"][0]["allowlisted_unattached_notes"] = 1
+        x["declared_over_count"] = 1
+        self.assertIn("entry0_unallowlisted_over_cap", check(x)["pending"])
 
-    def test_sealed_or_credential_side_channel_rejected(self):
-        for kw in ({"contains_sealed_answer": True},
-                   {"contains_credential": True},
-                   {"sealed_answer": "x"}):
-            n = note(1)
-            n.update(kw)
-            if "contains_sealed_answer" not in kw and \
-                    "contains_credential" not in kw:
-                pass
-            self.assertEqual(
-                check_notes(record([n]))["verdict"], "invalid", kw)
-        n = note(1)
-        del n["contains_sealed_answer"]
-        self.assertEqual(check_notes(record([n]))["verdict"],
-                         "invalid")
+    def test_cap_lax(self):
+        x = receipt(); x["entries"][0]["max_unallowlisted_unattached_notes"] = 5
+        self.assertIn("entry0_cap_too_lax", check(x)["pending"])
 
-    def test_decision_author_gate(self):
-        out = check_notes(record([
-            note(1, category="decision", author="liudi-seat")]))
-        self.assertEqual(out["verdict"], "invalid")
-        out = check_notes(record([
-            note(1, category="decision",
-                 author="user-helmsman")]))
-        self.assertEqual(out["verdict"], "notes_valid")
+    def test_extra1_over(self):
+        x = receipt(); x["entries"][0]["dangling_note_refs"] = 1
+        x["declared_over_count"] = 1
+        self.assertIn("entry0_dangling_note_refs_present", check(x)["pending"])
 
-    def test_public_risk_question_rejected(self):
-        for cat in ("risk", "question"):
-            out = check_notes(record([
-                note(1, category=cat, visibility="public")]))
-            self.assertEqual(out["verdict"], "invalid", cat)
-        out = check_notes(record([
-            note(1, category="observation",
-                 visibility="public")]))
-        self.assertEqual(out["verdict"], "notes_valid")
+    def test_extra2_over(self):
+        x = receipt(); x["entries"][0]["overwritten_notes"] = 1
+        x["declared_over_count"] = 1
+        self.assertIn("entry0_overwritten_notes_present", check(x)["pending"])
 
-    def test_duplicate_id_body_and_order(self):
-        self.assertEqual(check_notes(record(
-            [note(1), note(1, body="other body here")])
-        )["verdict"], "invalid")
-        self.assertEqual(check_notes(record(
-            [note(1, body="same body"), note(2, body="Same  body")])
-        )["verdict"], "invalid")
-        self.assertEqual(check_notes(record(
-            [note(2), note(1, body="earlier id later")])
-        )["verdict"], "invalid")
+    def test_rate_mismatch(self):
+        x = receipt(); x["entries"][0]["declared_attached_rate_pct"] = 99.0
+        self.assertIn("entry0_declared_matched_rate_mismatch", check(x)["errors"])
 
-    def test_placeholder_and_unknown_fields(self):
-        self.assertEqual(check_notes(record(
-            [note(1, body="待补")]))["verdict"], "invalid")
-        self.assertEqual(check_notes(record(
-            [note(1, category="memo")]))["verdict"], "invalid")
-        self.assertEqual(check_notes(record(
-            [note(1, author="nobody")]))["verdict"], "invalid")
-        self.assertEqual(check_notes(record(
-            [note(1, target_stage="outer_space")])
-        )["verdict"], "invalid")
+    def test_allow_over_bad(self):
+        x = receipt(); x["entries"][0]["allowlisted_unattached_notes"] = 3
+        self.assertIn("entry0_allowlisted_over_bad", check(x)["errors"])
 
-    def test_supersede_rules(self):
-        # dangling target
-        self.assertEqual(check_notes(record([
-            note(1, status="superseded",
-                 superseded_by="semantic-note-9")])
-        )["verdict"], "invalid")
-        # superseded by earlier note
-        self.assertEqual(check_notes(record([
-            note(1), note(2, status="superseded",
-                          superseded_by="semantic-note-1")])
-        )["verdict"], "invalid")
-        # active carrying supersede field
-        self.assertEqual(check_notes(record([
-            note(1, superseded_by="semantic-note-2"), note(2)])
-        )["verdict"], "invalid")
-        # valid chain 1 -> 2 -> 3
-        out = check_notes(record([
-            note(1, status="superseded",
-                 superseded_by="semantic-note-2"),
-            note(2, status="superseded",
-                 superseded_by="semantic-note-3"),
-            note(3)]))
-        self.assertEqual(out["verdict"], "notes_valid", out)
+    def test_zero_total_pending(self):
+        x = receipt(); e = x["entries"][0]
+        e.update(notes_total=0, attached_notes=0, unattached_notes=0, allowlisted_unattached_notes=0,
+                 declared_attached_rate_pct=100.0,
+                 declared_detached_rate_pct=0.0)
+        self.assertIn("entry0_zero_total_no_evidence", check(x)["pending"])
 
-    def test_retracted_rules(self):
-        self.assertEqual(check_notes(record([
-            note(1, status="retracted")]))["verdict"], "invalid")
-        self.assertEqual(check_notes(record([
-            note(1, status="retracted",
-                 retract_reason="named wrong slice",
-                 retracted_at="2026-12-21T09:00:00+08:00")])
-        )["verdict"], "invalid")  # before created_at
+    def test_bool_invalid(self):
+        x = receipt(); x["entries"][0]["dangling_note_refs"] = True
+        self.assertIn("entry0_dangling_note_refs_invalid", check(x)["errors"])
 
-    def test_declared_counts_and_hash_tamper(self):
-        notes = [note(1)]
-        self.assertEqual(check_notes(record(
-            notes, declared_total=2))["verdict"], "invalid")
-        self.assertEqual(check_notes(record(
-            notes, declared_active=True))["verdict"], "invalid")
-        self.assertEqual(check_notes(record(
-            notes, notes_hash="0" * 64))["verdict"], "invalid")
+    def test_kinds(self):
+        x = receipt(); x["entries"][0]["note_kinds_scanned"] = ['build', 'build']
+        self.assertIn("entry0_kinds_duplicate", check(x)["errors"])
+        y = receipt(); y["entries"][0]["note_kinds_scanned"] = ["bogus"]
+        self.assertIn("entry0_kinds_unknown", check(y)["errors"])
+        z = receipt(); z["entries"][0]["note_kinds_scanned"] = []
+        self.assertIn("entry0_kinds_empty", check(z)["pending"])
 
-    def test_future_and_naive_timestamp(self):
-        self.assertEqual(check_notes(record([
-            note(1, created_at="2026-12-25T10:00:00+08:00")]),
-            as_of=AS_OF)["verdict"], "invalid")
-        self.assertEqual(check_notes(record([
-            note(1, created_at="2026-12-21T10:00:00")])
-        )["verdict"], "invalid")
+    def test_floor_ratchet(self):
+        x = receipt(); e = x["entries"][0]
+        e["min_attached_rate_pct"] = 99; e["baseline_min_attached_rate_pct"] = 99
+        x["declared_over_count"] = 1
+        self.assertIn("entry0_under_floor", check(x)["pending"])
+        y = receipt(); y["entries"][0]["min_attached_rate_pct"] = 80
+        r = check(y)
+        self.assertIn("entry0_floor_too_lax", r["pending"])
+        self.assertIn("entry0_ratchet_loosened", r["pending"])
 
-    def test_credential_field_not_echoed(self):
-        n = note(1)
-        n["api_key"] = "should-not-appear"
-        out = check_notes(record([n]))
-        self.assertEqual(out["verdict"], "invalid")
-        self.assertNotIn("should-not-appear", str(out))
+    def test_claims(self):
+        x = receipt(); x["synthetic"] = True
+        self.assertIn("synthetic_not_false", check(x)["errors"])
+        y = receipt(); y["price"] = 1
+        self.assertIn("price_not_null", check(y)["errors"])
+        z = receipt(); z["ci_green"] = True
+        r = check(z); self.assertIn("ci_green_claimed", r["errors"])
+        self.assertFalse(r["ci_green"])
+        w = receipt(); w["cancel_authorized"] = True
+        self.assertIn("cancel_authorized_claimed", check(w)["errors"])
+
+    def test_credential(self):
+        x = receipt(); x["notes_token"] = "x"
+        self.assertEqual(check(x)["errors"], ["credential_field_present"])
+
+    def test_stale_future(self):
+        x = receipt(); e = x["entries"][0]
+        e["observed_at"] = "2026-12-20T00:00:00+08:00"
+        e["declared_age_hours"] = 122.0
+        self.assertIn("entry0_observation_stale", check(x)["pending"])
+        y = receipt(); e = y["entries"][0]
+        e["observed_at"] = "2026-12-25T03:00:00+08:00"
+        e["declared_age_hours"] = -1.0
+        self.assertIn("entry0_observed_in_future", check(y)["errors"])
+
+    def test_empty_and_counts(self):
+        x = receipt(); x["entries"] = []; x["declared_entry_count"] = 0
+        self.assertIn("entries_empty_no_evidence", check(x)["pending"])
+        y = receipt(); y["declared_entry_count"] = 2
+        self.assertIn("declared_entry_count_mismatch", check(y)["errors"])
+
+    def test_duplicate_target(self):
+        x = receipt(); x["entries"].append(copy.deepcopy(x["entries"][0]))
+        x["declared_entry_count"] = 2
+        self.assertIn("entry1_target_duplicate", check(x)["errors"])
+
+    def test_dry_run_and_no_network(self):
+        self.assertEqual(main([]), 1)
+        src = pathlib.Path(__file__).with_name("notes_check.py").read_text()
+        for bad in ("urllib", "requests", "socket", "subprocess"):
+            self.assertNotIn("import " + bad, src)
 
 
 if __name__ == "__main__":

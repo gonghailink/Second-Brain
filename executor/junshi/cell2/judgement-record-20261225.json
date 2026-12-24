@@ -1,0 +1,46 @@
+{
+ "cell": "junshi universities four-layer true sample (second cell)",
+ "at": "2026-12-25T04:15:00+08:00",
+ "source": "manual list of 40 real universities, 10 per layer, see source-list.md",
+ "sample_file": "universities-true-sample.json",
+ "sample_sha256": "0ee69ef8f65d701012b09f03c41f422f079629b9d894ab6bfa486ecdd615187c",
+ "verdict": {
+  "status": "valid",
+  "errors": [],
+  "uncovered_universities_layers": [],
+  "under_rate_ids": [],
+  "unresolved_ids": [],
+  "pending_ids": [],
+  "counts": {
+   "total": 4,
+   "active": 4,
+   "retired": 0,
+   "proposed": 0,
+   "uncovered": 0,
+   "under_rate": 0,
+   "unresolved": 0,
+   "pending": 0
+  },
+  "true_number": "0/31",
+  "lights_lit": 0,
+  "price": null,
+  "flips_true_number": false
+ },
+ "tamper_control_status": "invalid",
+ "readback_checks": [
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+  true
+ ],
+ "readback_all_pass": true,
+ "lights_lit": 0,
+ "true_number": "0/31",
+ "flips_true_number": false
+}

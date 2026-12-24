@@ -1,0 +1,75 @@
+{
+  "source": "crossref-api",
+  "query": "query.bibliographic=electron&rows=5",
+  "fetched_at": "2026-12-25T04:12:00+08:00",
+  "total_results": 1043946,
+  "items_per_page": 5,
+  "entries": [
+    {
+      "doi": "10.1007/978-1-349-02595-4_1",
+      "title": "Electron Diffraction in the Electron Microscope",
+      "type": "book-chapter",
+      "container_title": "Electron Diffraction in the Electron Microscope",
+      "published": [
+        [
+          1975
+        ]
+      ],
+      "is_referenced_by_count": 15,
+      "license_url": "http://www.springer.com/tdm",
+      "authors": [
+        "J. W. Edington"
+      ],
+      "url": "https://doi.org/10.1007/978-1-349-02595-4_1"
+    },
+    {
+      "doi": "10.1093/oxfordjournals.jmicro.a050409",
+      "title": "Electron Optics of Point Cathode Electron Gun",
+      "type": "journal-article",
+      "container_title": "Journal of Electron Microscopy",
+      "published": [
+        [
+          1983
+        ]
+      ],
+      "is_referenced_by_count": 0,
+      "url": "https://doi.org/10.1093/oxfordjournals.jmicro.a050409"
+    },
+    {
+      "doi": "10.1093/oxfordjournals.jmicro.a050684",
+      "title": "Anti-Contamination Electron Biprism for Electron Holography",
+      "type": "journal-article",
+      "container_title": "Journal of Electron Microscopy",
+      "published": [
+        [
+          1988
+        ]
+      ],
+      "is_referenced_by_count": 1,
+      "url": "https://doi.org/10.1093/oxfordjournals.jmicro.a050684"
+    },
+    {
+      "doi": "10.1515/9783111449333-001",
+      "title": "Chapter 1 Understanding the electron is essential physics of electron microscopy",
+      "type": "book-chapter",
+      "container_title": "Electrons and Electron Microscopy",
+      "published": [
+        [
+          2024,
+          12,
+          16
+        ]
+      ],
+      "is_referenced_by_count": 0,
+      "url": "https://doi.org/10.1515/9783111449333-001"
+    },
+    {
+      "doi": "10.3403/30157805",
+      "title": "Microbeam analysis. Analytical electron microscopy. Selected-area electron diffraction analysis using a transmission electron microscope",
+      "type": "standard",
+      "is_referenced_by_count": 0,
+      "url": "https://doi.org/10.3403/30157805"
+    }
+  ],
+  "note": "extracted structured records from official API JSON via browser text layer; not raw HTTP bytes"
+}

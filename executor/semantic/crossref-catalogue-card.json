@@ -1,0 +1,49 @@
+{
+  "cards": [
+    {
+      "source_id": "crossref-api",
+      "name": "Crossref REST API",
+      "registered": true,
+      "licence": "conditional",
+      "licence_note": "metadata open via official API; per-item licence only present on 1/5 entries (Springer TDM), pending per-item licence capture before redistribution/sale; sellable=0",
+      "official": {
+        "exists": true,
+        "door": "https://api.crossref.org/works",
+        "probe_ok": true,
+        "covers_needed_fields": true
+      },
+      "compliance": {
+        "auth_required": false,
+        "conditions_met": true,
+        "personal_data": false,
+        "personal_data_note": "author names public scholarly metadata",
+        "tos_checked_at": "2026-12-25",
+        "tos_note": "official open API, no key; public pool rate cap documented 5 req/s concurrency 1, polite pool via mailto"
+      },
+      "rate_limit": {
+        "concurrency": 1,
+        "max_rps": 5
+      },
+      "drift": {
+        "expected_fields": [
+          "doi",
+          "title",
+          "type",
+          "published",
+          "is_referenced_by_count"
+        ],
+        "last_verified_at": "2026-12-25T04:12:00+08:00",
+        "status": "ok-extracted",
+        "verify_interval_days": 30
+      },
+      "evidence": {
+        "data_file": "crossref-electron-entries.json",
+        "bytes": 2336,
+        "sha256": "58a6c998fd3ac8f6fa845e77878ceebbf06881628bc5e11b4df12f8d442f2e78",
+        "entry_count": 5,
+        "total_results": 1043946
+      },
+      "note": "local only, not deployed, not delivered to gw/Aladdin yet, true number not flipped"
+    }
+  ]
+}

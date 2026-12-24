@@ -148,7 +148,7 @@
       'button',
       'sb-topedge-handle',
       '<span class="sb-topedge-grip" aria-hidden="true"></span>' +
-        '<span class="sb-topedge-label">Nexus Prime</span>' +
+        '<span class="sb-topedge-label">🧠Nexus Prime中心</span>' +
         '<i class="ti ti-chevron-down" aria-hidden="true"></i>'
     );
     handle.type = 'button';

@@ -44,7 +44,7 @@
   }
   .sb-topedge-label {
     flex: 1;
-    text-align: left;
+    text-align: center;
     font-weight: 600;
     letter-spacing: -0.01em;
   }
@@ -105,7 +105,12 @@
     color: var(--accent-ink);
   }
 
-  /* --- plus sheet: exactly five entries, matrix social locked --- */
+  /* --- plus sheet: exactly five entries, matrix social locked ---
+     Panel background is pinned to var(--bg) (chair ruling 2026-12-24
+     15:34): the accent contrast gate judges --accent-ink/--accent-soft
+     composited over --bg, so changing this background without changing
+     the gate calibre would silently drift. Guarded by
+     test_mobile_topedge_plus.js panel-background pin. */
   .sb-plus-panel {
     position: fixed;
     left: 12px;
@@ -134,7 +139,7 @@
     color: var(--text-primary);
     font: inherit;
     font-size: 15px;
-    text-align: left;
+    text-align: center;
     cursor: pointer;
   }
   .sb-plus-item .ti {
@@ -182,12 +187,28 @@
   }
 }
 
+/* Hard hide outside the mobile breakpoint (>=768px): every injected
+   node stays display:none even if it carries .open from a mobile-width
+   resize/rotation, and even if a later host rule sets display.
+   Complements the base rule at the top of this file; the mobile block
+   above (max-width: 767px) is the only place these ever show. */
 @media (min-width: 768px) {
-  .sb-topedge, .sb-topedge-handle, .sb-topedge-grip, .sb-topedge-label,
-  .sb-topedge-panel, .sb-topedge-panel.open, .sb-topedge-item,
-  .sb-plus-btn, .sb-plus-panel, .sb-plus-panel.open, .sb-plus-item,
-  .sb-plus-lock, .sb-plus-note, .sb-plus-file,
-  .sb-panel-scrim, .sb-panel-scrim.open {
+  .sb-topedge,
+  .sb-topedge-handle,
+  .sb-topedge-grip,
+  .sb-topedge-label,
+  .sb-topedge-panel,
+  .sb-topedge-panel.open,
+  .sb-topedge-item,
+  .sb-plus-btn,
+  .sb-plus-panel,
+  .sb-plus-panel.open,
+  .sb-plus-item,
+  .sb-plus-lock,
+  .sb-plus-note,
+  .sb-plus-file,
+  .sb-panel-scrim,
+  .sb-panel-scrim.open {
     display: none !important;
   }
 }

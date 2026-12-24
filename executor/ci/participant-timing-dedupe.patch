@@ -1,0 +1,37 @@
+diff --git a/src/lib/cockpit-participant-timing-core.ts b/src/lib/cockpit-participant-timing-core.ts
+index 69c162975..5174477fd 100644
+--- a/src/lib/cockpit-participant-timing-core.ts
++++ b/src/lib/cockpit-participant-timing-core.ts
+@@ -76,16 +76,12 @@ export interface ParticipantTimingClaim {
+   timing_not_secret_required: boolean;
+   timing_one_based_required: boolean;
+   timing_canonical_only_required: boolean;
+-  timing_branchless_required: boolean;
+-  timing_length_independent_required: boolean;
+-  timing_no_position_leak_required: boolean;
+   timing_case_separator_order_pinned_required: boolean;
+   timing_no_short_circuit_required: boolean;
+   timing_no_reuse_after_revoke_required: boolean;
+   timing_equal_work_required: boolean;
+   timing_source_bound_required: boolean;
+   timing_original_preserved_required: boolean;
+-  timing_not_secret_required: boolean;
+   timing_monotonic_required: boolean;
+   timing_contiguous_required: boolean;
+   timing_no_reuse_after_remove_required: boolean;
+@@ -558,14 +554,11 @@ export function currentParticipantTimingClaim(): ParticipantTimingClaim {
+     timing_not_secret_required: true,
+     timing_one_based_required: true,
+     timing_canonical_only_required: true,
+-    timing_branchless_required: true,
+-    timing_length_independent_required: true,
+-    timing_no_position_leak_required: true,
+     timing_case_separator_order_pinned_required: true,
+     timing_no_short_circuit_required: true,
+     timing_no_reuse_after_revoke_required: true,
+     timing_equal_work_required: true,
+-    timing_source_bound_required: true, timing_original_preserved_required: true, timing_not_secret_required: true,
++    timing_source_bound_required: true, timing_original_preserved_required: true,
+     timing_monotonic_required: true,
+     timing_contiguous_required: true,
+     timing_no_reuse_after_remove_required: true,

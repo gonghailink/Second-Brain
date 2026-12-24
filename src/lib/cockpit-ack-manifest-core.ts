@@ -1,0 +1,647 @@
+// Cockpit ack-manifest core — 回执清单入口 + 严格校验 (James
+// 2026-12-23 四档定版: 价格与所有数值灵活配置不写死;
+// 会员在支付系统内衍生, 套餐只连驾驶舱; 用户仓全
+// Cloudflare, 注册自动免费仓、付费自动升级, 真建仓等
+// James 点头; 到期/退费/超限先降级不删; 超额计费/
+// 自动扣费/外部发送/清单/清空清单未开通).
+// 与 ack-archive 分工: 那核管回执归档面,
+// 本核管回执清单面 (清单须带校验和、清单条目数须与回执数对版、不符须阻断) (清单源数据保留不删·清单须带校验和·清单条目数须与回执数对版不符须阻断、到期不自动删除、清单只追加不改删、清单须引用原通知、
+// 清单分页查看、仅掩码预览、保留护栏防误删对账证据、
+// 清单留痕、清单不可篡改)
+// (清单总览、系统清单、团队清单与清单记录灰锁).
+// Pure logic, no bindings, no real metering/billing.
+// Facade NOT finished: facade_ready pinned strictly false —
+// 未完成不冒充. accepted=false, price=null,
+// purchasable=false until Commander acceptance. Not deployed.
+export const ACK_MANIFEST_SECTION_IDS = [
+  "overview", "system", "team", "manifest",
+] as const;
+export type AckManifestSectionId = (typeof ACK_MANIFEST_SECTION_IDS)[number];
+
+export const ACK_MANIFEST_SECTION_LABELS_ZH:
+  Record<AckManifestSectionId, string> = {
+  "overview": "清单总览",
+  "system": "系统清单",
+  "team": "团队清单",
+  "manifest": "清单记录",
+};
+
+export const ACK_MANIFEST_TIERS = [
+  "free", "entry", "mid", "high",
+] as const;
+export type AckManifestTier = (typeof ACK_MANIFEST_TIERS)[number];
+
+export const ACK_MANIFEST_BILLING_CYCLES = [
+  "monthly", "quarterly", "semiannual", "annual",
+] as const;
+export type AckManifestBillingCycle =
+  (typeof ACK_MANIFEST_BILLING_CYCLES)[number];
+
+export const ACK_MANIFEST_LIMITS = {
+  badge_count_min: 0, badge_count_max: 999,
+  columns_min: 1, columns_max: 4,
+  period_days_min: 1, period_days_max: 366,
+  threshold_pct_min: 50, threshold_pct_max: 100,
+  retention_days_min: 1, retention_days_max: 365,
+  manifest_count_min: 0, manifest_count_max: 9999,
+  max_manifest_min: 1, max_manifest_max: 9999,
+  review_window_days_min: 1, review_window_days_max: 365,
+  remind_after_minutes_min: 1, remind_after_minutes_max: 1440,
+  escalate_after_minutes_min: 1, escalate_after_minutes_max: 10080,
+} as const;
+
+export interface AckManifestSectionEntry {
+  id: string;
+  label_zh: string;
+  available: boolean;
+  badge_count: number;
+}
+
+export interface AckManifestClaim {
+  enabled: boolean;
+  show_manifest: boolean;
+  manifest_active: boolean;
+  tier: string;
+  billing_cycle: string;
+  sections: AckManifestSectionEntry[];
+  listed_done_count: number;
+  pending_count: number;
+  manifest_count: number;
+  system_manifest_count: number;
+  team_manifest_count: number;
+  retained_manifest_count: number;
+  max_manifest: number;
+  retention_days: number;
+  period_days: number;
+  days_remaining: number;
+  warning_threshold_pct: number;
+  critical_threshold_pct: number;
+  configurable: boolean;
+  membership_in_payment: boolean;
+  payment_opened: boolean;
+  warehouse_created: boolean;
+  real_creation_requires_james_nod: boolean;
+  downgrade_after_grace: boolean;
+  immediate_downgrade: boolean;
+  data_retained_in_grace: boolean;
+  delete_on_over_limit: boolean;
+  overage_billing_opened: boolean;
+  auto_charge: boolean;
+  permanent_delete_opened: boolean;
+  clear_manifest_opened: boolean;
+  confirmation_required: boolean;
+  manifest_trail_required: boolean;
+  manifest_immutable: boolean;
+  commander_notification_required: boolean;
+  commander_ack_required: boolean;
+  manifest_reference_required: boolean;
+  manifest_required: boolean;
+  export_manifest_opened: boolean;
+  delete_manifest_opened: boolean;
+  edit_manifest_opened: boolean;
+  manifest_opened: boolean;
+  review_window_days: number;
+  remind_after_minutes: number;
+  escalate_after_minutes: number;
+  remind_before_escalation_required: boolean;
+  manifest_append_only_required: boolean;
+  manifest_pagination_required: boolean;
+  manifest_masked_preview_only: boolean;
+  manifest_retention_guardrail_required: boolean;
+  manifest_source_retained_required: boolean;
+  manifest_checksum_required: boolean;
+  manifest_count_match_required: boolean;
+  auto_manifest_delete_opened: boolean;
+  manifest_mismatch_ignored_opened: boolean;
+  email_sending_opened: boolean;
+  sms_sending_opened: boolean;
+  push_sending_opened: boolean;
+  columns: number;
+  facade_ready: boolean;
+  accepted: boolean;
+  purchasable: boolean;
+  price: number | null;
+}
+
+export interface AckManifestVerdict {
+  ok: boolean;
+  facade_ready: false;
+  defects: string[];
+}
+
+const FOLD: Record<string, string> = {
+  "а": "a", "с": "c", "е": "e", "о": "o", "р": "p", "х": "x",
+  "у": "y", "і": "i", "ј": "j", "ѕ": "s", "т": "t", "ԁ": "d",
+};
+function foldKey(k: string): string {
+  let out = "";
+  for (const ch of k.normalize("NFKC")) {
+    if (ch === "\u200b" || ch === "\u200c" || ch === "\u200d" ||
+        ch === "\ufeff") continue;
+    out += FOLD[ch] ?? FOLD[ch.toLowerCase()] ?? ch;
+  }
+  return out.toLowerCase();
+}
+
+const ALLOWED_KEYS = new Set([
+  "enabled", "show_manifest", "manifest_active", "tier", "billing_cycle",
+  "sections", "listed_done_count", "pending_count",
+  "manifest_count", "system_manifest_count", "team_manifest_count",
+  "retained_manifest_count",
+  "max_manifest", "retention_days",
+  "period_days", "days_remaining",
+  "warning_threshold_pct", "critical_threshold_pct",
+  "configurable", "membership_in_payment", "payment_opened",
+  "warehouse_created", "real_creation_requires_james_nod",
+  "downgrade_after_grace", "immediate_downgrade",
+  "data_retained_in_grace", "delete_on_over_limit",
+  "overage_billing_opened", "auto_charge",
+  "permanent_delete_opened", "clear_manifest_opened",
+  "confirmation_required", "manifest_trail_required",
+  "manifest_immutable", "commander_notification_required", "commander_ack_required",
+  "manifest_reference_required", "manifest_required",
+  "export_manifest_opened", "delete_manifest_opened", "edit_manifest_opened", "manifest_opened",
+  "review_window_days", "remind_after_minutes",
+  "escalate_after_minutes", "remind_before_escalation_required",
+  "manifest_append_only_required",
+  "manifest_pagination_required",
+  "manifest_masked_preview_only",
+  "manifest_retention_guardrail_required",
+  "manifest_source_retained_required", "manifest_checksum_required",
+  "manifest_count_match_required", "auto_manifest_delete_opened",
+  "manifest_mismatch_ignored_opened",
+  "email_sending_opened", "sms_sending_opened",
+  "push_sending_opened", "columns",
+  "facade_ready", "accepted", "purchasable", "price",
+]);
+const ENTRY_KEYS = new Set([
+  "id", "label_zh", "available", "badge_count",
+]);
+
+function isFiniteNumber(v: unknown): v is number {
+  return typeof v === "number" && Number.isFinite(v);
+}
+
+function checkKeys(
+  rec: Record<string, unknown>,
+  allowed: Set<string>,
+  defects: string[],
+  prefix: string,
+): void {
+  const seen = new Set<string>();
+  for (const k of Object.keys(rec)) {
+    const folded = foldKey(k);
+    if (k !== folded || !allowed.has(k)) defects.push(`${prefix}bad-key:${k}`);
+    if (seen.has(folded)) defects.push(`${prefix}dup-key:${folded}`);
+    seen.add(folded);
+  }
+  for (const k of allowed) {
+    if (!(k in rec)) defects.push(`${prefix}missing:${k}`);
+  }
+  if (Object.getOwnPropertySymbols(rec).length > 0) {
+    defects.push(`${prefix}symbol-key`);
+  }
+}
+
+function checkIntRange(
+  rec: Record<string, unknown>,
+  key: string,
+  min: number,
+  max: number,
+  defects: string[],
+): void {
+  if (!(key in rec)) return;
+  const v = rec[key];
+  if (!isFiniteNumber(v) || !Number.isInteger(v) || v < min || v > max) {
+    defects.push(`${key.replaceAll("_", "-")}-out-of-range`);
+  }
+}
+
+/** 严格校验清单声明. 精确键集 (多余/缺失/同形字含
+ *  西里尔 т·ԁ U+0501/零宽/全角/Symbol 伪装键一律拒,
+ *  条目级同严); enabled/show_manifest/manifest_active 严格
+ *  boolean; tier 四档、billing_cycle 四周期白名单大小写
+ *  敏感; sections 恰四节顺序/中文标签钉死, 清单总览恒
+ *  可见、清单记录恒灰锁 (清单未开通不冒充已有清单记录),
+ *  badge_count 整数 0..999 且总览徽章恒等于
+ *  min(清单数,999); 可见+隐藏恒等于清单数且
+ *  系统清单+团队清单恒等于清单数, 清单不超清单数,
+ *  未启用计数恒 0; 清单数不超 max_manifest; period/days
+ *  与 warning<critical 对版; configurable/membership/
+ *  james-nod/downgrade-after/data-retained/confirmation/
+ *  manifest-trail/manifest-immutable 恒严格 true;
+ *  payment/warehouse/immediate-downgrade/delete/
+ *  overage-billing/auto-charge/permanent-delete/
+ *  clear-manifest/delete-manifest/manifest/外部发送恒严格
+ *  false, 未建仓时全部计数恒 0 且不许启用清单;
+ *  columns 整数 1..4; 冒充数拒;
+ *  facade/accepted/purchasable 恒严格 false;
+ *  price 恒 null. Fail-closed. */
+export function validateAckManifestClaim(
+  input: unknown,
+): AckManifestVerdict {
+  const defects: string[] = [];
+  const done = (): AckManifestVerdict => ({
+    ok: defects.length === 0,
+    facade_ready: false,
+    defects,
+  });
+  if (typeof input !== "object" || input === null || Array.isArray(input)) {
+    defects.push("not-object");
+    return done();
+  }
+  const rec = input as Record<string, unknown>;
+  checkKeys(rec, ALLOWED_KEYS, defects, "");
+  for (const k of ["enabled", "show_manifest", "manifest_active"]) {
+    if (k in rec && typeof rec[k] !== "boolean") {
+      defects.push(`${k.replaceAll("_", "-")}-not-boolean`);
+    }
+  }
+  if ("tier" in rec &&
+      !(ACK_MANIFEST_TIERS as readonly unknown[]).includes(rec.tier)) {
+    defects.push("tier-not-whitelisted");
+  }
+  if ("billing_cycle" in rec &&
+      !(ACK_MANIFEST_BILLING_CYCLES as readonly unknown[])
+        .includes(rec.billing_cycle)) {
+    defects.push("billing-cycle-not-whitelisted");
+  }
+  const pinnedTrue: Array<[string, string]> = [
+    ["configurable", "manifest-values-hardcoded"],
+    ["membership_in_payment", "membership-outside-payment"],
+    ["real_creation_requires_james_nod", "james-nod-gate-denied"],
+    ["downgrade_after_grace", "downgrade-after-grace-denied"],
+    ["data_retained_in_grace", "data-retained-in-grace-denied"],
+    ["confirmation_required", "confirmation-required-denied"],
+    ["manifest_trail_required", "manifest-trail-required-denied"],
+    ["manifest_immutable", "manifest-immutable-denied"],
+    ["commander_notification_required", "commander-notification-required-denied"],
+    ["commander_ack_required", "commander-ack-required-denied"],
+    ["manifest_reference_required", "manifest-reference-required-denied"],
+    ["manifest_required", "manifest-required-denied"],
+    ["remind_before_escalation_required", "remind-before-escalation-required-denied"],
+    ["manifest_append_only_required", "manifest-append-only-required-denied"],
+    ["manifest_pagination_required", "manifest-pagination-required-denied"],
+    ["manifest_masked_preview_only", "manifest-masked-preview-only-denied"],
+    ["manifest_retention_guardrail_required", "manifest-retention-guardrail-required-denied"],
+    ["manifest_source_retained_required", "manifest-source-retained-required-denied"],
+    ["manifest_checksum_required", "manifest-checksum-required-denied"],
+    ["manifest_count_match_required", "manifest-count-match-required-denied"],
+  ];
+  for (const [k, defect] of pinnedTrue) {
+    if (k in rec && rec[k] !== true) defects.push(defect);
+  }
+  const pinnedFalse: Array<[string, string]> = [
+    ["payment_opened", "payment-opened-claimed"],
+    ["warehouse_created", "warehouse-created-claimed"],
+    ["immediate_downgrade", "immediate-downgrade-claimed"],
+    ["delete_on_over_limit", "delete-on-over-limit-claimed"],
+    ["overage_billing_opened", "overage-billing-opened-claimed"],
+    ["auto_charge", "auto-charge-claimed"],
+    ["permanent_delete_opened", "permanent-delete-opened-claimed"],
+    ["clear_manifest_opened", "clear-manifest-opened-claimed"],
+    ["export_manifest_opened", "export-manifest-opened-claimed"],
+    ["delete_manifest_opened", "delete-manifest-opened-claimed"],
+    ["edit_manifest_opened", "edit-manifest-opened-claimed"],
+    ["manifest_opened", "manifest-opened-claimed"],
+    ["auto_manifest_delete_opened", "auto-manifest-delete-opened-claimed"],
+    ["manifest_mismatch_ignored_opened", "manifest-mismatch-ignored-opened-claimed"],
+    ["email_sending_opened", "email-sending-opened-claimed"],
+    ["sms_sending_opened", "sms-sending-opened-claimed"],
+    ["push_sending_opened", "push-sending-opened-claimed"],
+  ];
+  for (const [k, defect] of pinnedFalse) {
+    if (k in rec && rec[k] !== false) defects.push(defect);
+  }
+  for (const k of [
+    "listed_done_count", "pending_count", "manifest_count",
+    "system_manifest_count", "team_manifest_count", "retained_manifest_count",
+  ]) {
+    checkIntRange(rec, k,
+      ACK_MANIFEST_LIMITS.manifest_count_min,
+      ACK_MANIFEST_LIMITS.manifest_count_max, defects);
+  }
+  checkIntRange(rec, "max_manifest",
+    ACK_MANIFEST_LIMITS.max_manifest_min,
+    ACK_MANIFEST_LIMITS.max_manifest_max, defects);
+  checkIntRange(rec, "retention_days",
+    ACK_MANIFEST_LIMITS.retention_days_min,
+    ACK_MANIFEST_LIMITS.retention_days_max, defects);
+  checkIntRange(rec, "review_window_days",
+    ACK_MANIFEST_LIMITS.review_window_days_min,
+    ACK_MANIFEST_LIMITS.review_window_days_max, defects);
+  checkIntRange(rec, "remind_after_minutes",
+    ACK_MANIFEST_LIMITS.remind_after_minutes_min,
+    ACK_MANIFEST_LIMITS.remind_after_minutes_max, defects);
+  checkIntRange(rec, "escalate_after_minutes",
+    ACK_MANIFEST_LIMITS.escalate_after_minutes_min,
+    ACK_MANIFEST_LIMITS.escalate_after_minutes_max, defects);
+  if (isFiniteNumber(rec.remind_after_minutes) &&
+      isFiniteNumber(rec.escalate_after_minutes) &&
+      rec.remind_after_minutes >= rec.escalate_after_minutes) {
+    defects.push("remind-not-before-escalation");
+  }
+  checkIntRange(rec, "period_days",
+    ACK_MANIFEST_LIMITS.period_days_min,
+    ACK_MANIFEST_LIMITS.period_days_max, defects);
+  checkIntRange(rec, "days_remaining", 0,
+    ACK_MANIFEST_LIMITS.period_days_max, defects);
+  for (const k of ["warning_threshold_pct", "critical_threshold_pct"]) {
+    checkIntRange(rec, k,
+      ACK_MANIFEST_LIMITS.threshold_pct_min,
+      ACK_MANIFEST_LIMITS.threshold_pct_max, defects);
+  }
+  checkIntRange(rec, "columns",
+    ACK_MANIFEST_LIMITS.columns_min,
+    ACK_MANIFEST_LIMITS.columns_max, defects);
+  if (isFiniteNumber(rec.days_remaining) &&
+      isFiniteNumber(rec.period_days) &&
+      rec.days_remaining > rec.period_days) {
+    defects.push("days-remaining-exceeds-period");
+  }
+  if (isFiniteNumber(rec.warning_threshold_pct) &&
+      isFiniteNumber(rec.critical_threshold_pct) &&
+      rec.warning_threshold_pct >= rec.critical_threshold_pct) {
+    defects.push("warning-not-below-critical");
+  }
+  if (isFiniteNumber(rec.listed_done_count) &&
+      isFiniteNumber(rec.pending_count) &&
+      isFiniteNumber(rec.manifest_count) &&
+      rec.listed_done_count + rec.pending_count !==
+        rec.manifest_count) {
+    defects.push("manifest-counts-mismatch");
+  }
+  if (isFiniteNumber(rec.system_manifest_count) &&
+      isFiniteNumber(rec.team_manifest_count) &&
+      isFiniteNumber(rec.manifest_count) &&
+      rec.system_manifest_count + rec.team_manifest_count !==
+        rec.manifest_count) {
+    defects.push("manifest-kind-counts-mismatch");
+  }
+  if (isFiniteNumber(rec.retained_manifest_count) &&
+      isFiniteNumber(rec.manifest_count) &&
+      rec.retained_manifest_count > rec.manifest_count) {
+    defects.push("listed-manifest-exceeds-manifest");
+  }
+  if (isFiniteNumber(rec.manifest_count) &&
+      isFiniteNumber(rec.max_manifest) &&
+      rec.manifest_count > rec.max_manifest) {
+    defects.push("manifest-exceeds-max");
+  }
+  if (rec.manifest_active === true) {
+    if (isFiniteNumber(rec.manifest_count) &&
+        rec.manifest_count === 0) {
+      defects.push("active-without-manifest");
+    }
+  }
+  const countKeys = [
+    "listed_done_count", "pending_count", "manifest_count",
+    "system_manifest_count", "team_manifest_count", "retained_manifest_count",
+  ];
+  if (rec.manifest_active === false) {
+    for (const k of countKeys) {
+      if (isFiniteNumber(rec[k]) && rec[k] !== 0) {
+        defects.push("manifest-counts-without-active");
+        break;
+      }
+    }
+  }
+  if (rec.warehouse_created === false) {
+    for (const k of countKeys) {
+      if (isFiniteNumber(rec[k]) && rec[k] !== 0) {
+        defects.push("counts-before-creation");
+        break;
+      }
+    }
+    if (rec.manifest_active === true) {
+      defects.push("active-before-creation");
+    }
+  }
+  if ("sections" in rec) {
+    const sections = rec.sections;
+    if (!Array.isArray(sections) ||
+        sections.length !== ACK_MANIFEST_SECTION_IDS.length) {
+      defects.push("sections-not-four");
+    } else {
+      sections.forEach((entry, i) => {
+        const wantId = ACK_MANIFEST_SECTION_IDS[i];
+        if (typeof entry !== "object" || entry === null ||
+            Array.isArray(entry)) {
+          defects.push(`entry-not-object:${i}`);
+          return;
+        }
+        const e = entry as Record<string, unknown>;
+        checkKeys(e, ENTRY_KEYS, defects, `entry${i}-`);
+        if ("id" in e && e.id !== wantId) {
+          defects.push(`entry-id-mismatch:${i}`);
+        }
+        if ("label_zh" in e &&
+            e.label_zh !== ACK_MANIFEST_SECTION_LABELS_ZH[wantId]) {
+          defects.push(`entry-label-mismatch:${i}`);
+        }
+        if ("available" in e && typeof e.available !== "boolean") {
+          defects.push(`available-not-boolean:${i}`);
+        }
+        if (wantId === "overview" && e.available === false) {
+          defects.push("overview-entry-hidden");
+        }
+        if (wantId === "manifest" && e.available === true) {
+          defects.push("manifest-entry-opened-claimed");
+        }
+        if ("badge_count" in e) {
+          const v = e.badge_count;
+          if (!isFiniteNumber(v) || !Number.isInteger(v) ||
+              v < ACK_MANIFEST_LIMITS.badge_count_min ||
+              v > ACK_MANIFEST_LIMITS.badge_count_max) {
+            defects.push(`badge-count-out-of-range:${i}`);
+          } else if (wantId === "overview" &&
+              isFiniteNumber(rec.pending_count) &&
+              v !== Math.min(rec.pending_count,
+                ACK_MANIFEST_LIMITS.badge_count_max)) {
+            defects.push("overview-badge-mismatch");
+          }
+        }
+      });
+    }
+  }
+  if ("facade_ready" in rec && rec.facade_ready !== false) {
+    defects.push("facade-claimed-ready");
+  }
+  if ("accepted" in rec && rec.accepted !== false) {
+    defects.push("accepted-claimed");
+  }
+  if ("purchasable" in rec && rec.purchasable !== false) {
+    defects.push("purchasable-claimed");
+  }
+  if ("price" in rec && rec.price !== null) {
+    defects.push("price-claimed");
+  }
+  return done();
+}
+
+/** 当前默认声明: 免费档月付清单总览可见, 系统/团队/
+ *  记录灰置待真建仓点头, 全部计数恒 0 示例不冒充真数,
+ *  预警 80% 危急 95%, 保留期 90 天未启用, 清单上限 999. */
+export function currentAckManifestClaim(): AckManifestClaim {
+  return {
+    enabled: true,
+    show_manifest: true,
+    manifest_active: false,
+    tier: "free",
+    billing_cycle: "monthly",
+    sections: ACK_MANIFEST_SECTION_IDS.map((id) => ({
+      id,
+      label_zh: ACK_MANIFEST_SECTION_LABELS_ZH[id],
+      available: id === "overview",
+      badge_count: 0,
+    })),
+    listed_done_count: 0,
+    pending_count: 0,
+    manifest_count: 0,
+    system_manifest_count: 0,
+    team_manifest_count: 0,
+    retained_manifest_count: 0,
+    max_manifest: 999,
+    retention_days: 90,
+    period_days: 30,
+    days_remaining: 30,
+    warning_threshold_pct: 80,
+    critical_threshold_pct: 95,
+    configurable: true,
+    membership_in_payment: true,
+    payment_opened: false,
+    warehouse_created: false,
+    real_creation_requires_james_nod: true,
+    downgrade_after_grace: true,
+    immediate_downgrade: false,
+    data_retained_in_grace: true,
+    delete_on_over_limit: false,
+    overage_billing_opened: false,
+    auto_charge: false,
+    permanent_delete_opened: false,
+    clear_manifest_opened: false,
+    confirmation_required: true,
+    manifest_trail_required: true,
+    manifest_immutable: true,
+    commander_notification_required: true,
+    commander_ack_required: true,
+    manifest_reference_required: true,
+    manifest_required: true,
+    export_manifest_opened: false,
+    delete_manifest_opened: false,
+    edit_manifest_opened: false,
+    manifest_opened: false,
+    review_window_days: 90,
+    remind_after_minutes: 1,
+    escalate_after_minutes: 5,
+    remind_before_escalation_required: true,
+    manifest_append_only_required: true,
+    manifest_pagination_required: true,
+    manifest_masked_preview_only: true,
+    manifest_retention_guardrail_required: true,
+    manifest_source_retained_required: true,
+    manifest_checksum_required: true,
+    manifest_count_match_required: true,
+    auto_manifest_delete_opened: false,
+    manifest_mismatch_ignored_opened: false,
+    email_sending_opened: false,
+    sms_sending_opened: false,
+    push_sending_opened: false,
+    columns: 1,
+    facade_ready: false,
+    accepted: false,
+    purchasable: false,
+    price: null,
+  };
+}
+
+/** 清单布局: 合法且 enabled/show_manifest 时按列切分
+ *  可用节 id 行; 不合法/disabled/藏清单返回空数组. */
+export function ackManifestLayout(claim: unknown): string[][] {
+  if (!validateAckManifestClaim(claim).ok) return [];
+  const c = claim as AckManifestClaim;
+  if (!c.enabled || !c.show_manifest) return [];
+  const usable = c.sections.filter((s) => s.available);
+  const rows: string[][] = [];
+  for (let i = 0; i < usable.length; i += c.columns) {
+    rows.push(usable.slice(i, i + c.columns).map((e) => e.id));
+  }
+  return rows;
+}
+
+/** 待清单百分比: 合法启用且清单启用、清单数 >0 才出
+ *  待清单占清单 0..100 整数; 未启用/非法/disabled 返 null. */
+export function ackManifestEnabledPct(claim: unknown): number | null {
+  if (!validateAckManifestClaim(claim).ok) return null;
+  const c = claim as AckManifestClaim;
+  if (!c.enabled || !c.manifest_active ||
+      c.manifest_count <= 0) return null;
+  return Math.round(
+    (c.pending_count / c.manifest_count) * 100);
+}
+
+/** 清单摘要: 合法启用才出档位/周期/待清单串, 非法空串. */
+export function ackManifestSummary(claim: unknown): string {
+  if (!validateAckManifestClaim(claim).ok) return "";
+  const c = claim as AckManifestClaim;
+  if (!c.enabled) return "";
+  const state = c.manifest_active
+    ? `${c.listed_done_count}条已清单`
+    : "暂无清单记录 · 真建仓待点头";
+  return `清单 · ${c.tier}档 · ${c.billing_cycle} · ${state}` +
+    ` · ${c.remind_after_minutes}分钟提醒${c.escalate_after_minutes}分钟升级 · 复核窗口${c.review_window_days}天 · 保留期${c.retention_days}天 · 清单留痕 · 清单不可篡改 · 清单须引用原通知 · 清单须确认回执 · 清单须确认 · 清单只追加不改删 · 清单须引用原通知 · 清单分页查看 · 仅掩码预览 · 保留护栏防误删对账证据 · 清单源数据保留不删·清单须带校验和·清单条目数须与回执数对版不符须阻断 · 到期不自动删除 · 外部发送未开通 · 清单未开通 · 不自动扣费`;
+}
+
+/** 规划清单: opts 精确键集严格校验 (camelCase 合法,
+ *  同形字键仍挡), reducedMotion 关面. 非法返回
+ *  ok=false + reason, 不抛错, price 恒 null. */
+export function planCockpitAckManifest(opts: {
+  tier?: string; billingCycle?: string; showAckManifest?: boolean;
+  columns?: number; reducedMotion?: boolean;
+} = {}) {
+  const fail = (reason: string) =>
+    ({ ok: false as const, reason, facade_ready: false as const, price: null });
+  if (typeof opts !== "object" || opts === null || Array.isArray(opts)) {
+    return fail("opts-not-object");
+  }
+  const allowed = new Set([
+    "tier", "billingCycle", "showAckManifest", "columns", "reducedMotion",
+  ]);
+  for (const k of Object.keys(opts)) {
+    if (k.toLowerCase() !== foldKey(k) || !allowed.has(k)) {
+      return fail(`bad-key:${k}`);
+    }
+  }
+  if (Object.getOwnPropertySymbols(opts).length > 0) {
+    return fail("symbol-key");
+  }
+  for (const k of ["showAckManifest", "reducedMotion"] as const) {
+    if (opts[k] !== undefined && typeof opts[k] !== "boolean") {
+      return fail(`${k}-must-be-boolean`);
+    }
+  }
+  const claim: AckManifestClaim = {
+    ...currentAckManifestClaim(),
+    enabled: !(opts.reducedMotion ?? false),
+    ...(opts.tier !== undefined ? { tier: opts.tier } : {}),
+    ...(opts.billingCycle !== undefined
+      ? { billing_cycle: opts.billingCycle } : {}),
+    ...(opts.showAckManifest !== undefined
+      ? { show_manifest: opts.showAckManifest } : {}),
+    ...(opts.columns !== undefined ? { columns: opts.columns } : {}),
+  };
+  const verdict = validateAckManifestClaim(claim);
+  if (!verdict.ok) return fail(verdict.defects[0]);
+  return {
+    ok: true as const,
+    claim,
+    layout: ackManifestLayout(claim),
+    facade_ready: false as const,
+    accepted: false as const,
+    price: null,
+    purchasable: false,
+    summary_zh: claim.enabled
+      ? ackManifestSummary(claim)
+      : "清单静止（减少动态）",
+  };
+}

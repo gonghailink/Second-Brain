@@ -1,0 +1,17 @@
+'use strict';
+const test=require('node:test');const assert=require('node:assert');
+const s=require('./invite_check.js');
+const base={accountId:'u1',inviterId:'u1',requestId:'r1',inviteeKey:'friend@example.com',channel:'email',history:[]};
+test('invite allowed free consent required',()=>{const d=s.inviteDecision(base);assert.equal(d.decision,'invite_allowed');assert.equal(d.charge,0);assert.equal(d.price,null);assert.equal(d.autoJoin,false);assert.equal(d.consentRequired,true);});
+test('cannot invite self',()=>{assert.equal(s.inviteDecision({...base,inviteeKey:'u1'}).reason,'cannot_invite_self');});
+test('already member refused',()=>{assert.equal(s.inviteDecision({...base,inviteeAlreadyMember:true}).reason,'already_member');});
+test('not own invite refused',()=>{assert.equal(s.inviteDecision({...base,inviterId:'u2'}).reason,'not_own_invite');});
+test('group invite matrix closed fail-closed',()=>{assert.equal(s.inviteDecision({...base,channel:'group',groupId:'g1'}).reason,'matrix_social_not_open');assert.equal(s.inviteDecision({...base,channel:'group',groupId:'g1',matrixSocialOpen:true}).ok,true);});
+test('history unknown refused',()=>{const x={...base};delete x.history;assert.equal(s.inviteDecision(x).reason,'history_unknown_refused');});
+test('idempotent already_invited',()=>{const d=s.inviteDecision({...base,history:[{requestId:'r1',inviteeKey:'friend@example.com',status:'pending'}]});assert.equal(d.decision,'already_invited');assert.equal(d.duplicate,true);});
+test('pending same invitee refused',()=>{assert.equal(s.inviteDecision({...base,history:[{requestId:'r0',inviteeKey:'friend@example.com',status:'pending'}]}).reason,'invite_already_pending');});
+test('limit nextStep shop never market',()=>{const h=Array.from({length:10},(_,i)=>({requestId:'x'+i,inviteeKey:'f'+i,status:'pending'}));const d=s.inviteDecision({...base,history:h});assert.equal(d.reason,'invite_limit_reached');assert.ok(d.nextStep.includes('shop'));assert.ok(!d.nextStep.includes('market'));});
+test('policy guards',()=>{assert.equal(s.validateInvitePolicy({autoJoin:true}).ok,false);assert.equal(s.validateInvitePolicy({bypassOneEmail:true}).ok,false);assert.equal(s.validateInvitePolicy({rewardPerInvite:true}).ok,false);assert.equal(s.validateInvitePolicy({expiryDays:999}).ok,false);});
+test('intent fail-closed',()=>{assert.equal(s.validateInviteIntent(base).reason,'invite_not_open');assert.equal(s.validateInviteIntent({...base,inviteOpen:true}).ok,true);});
+test('actions',()=>{assert.equal(s.validateInviteAction({action:'revoke'}).ok,true);assert.equal(s.validateInviteAction({action:'auto_join'}).ok,false);assert.equal(s.validateInviteAction({action:'multi_account'}).ok,false);});
+test('state',()=>{assert.equal(s.inviteState({history:[]}).state,'none');assert.equal(s.inviteState({}).state,'unknown');});

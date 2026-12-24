@@ -74,14 +74,12 @@ export interface ParticipantCompareClaim {
   compare_not_secret_required: boolean;
   compare_one_based_required: boolean;
   compare_canonical_only_required: boolean;
-  compare_branchless_required: boolean;
   compare_case_separator_order_pinned_required: boolean;
   compare_no_short_circuit_required: boolean;
   compare_no_reuse_after_revoke_required: boolean;
   compare_equal_work_required: boolean;
   compare_source_bound_required: boolean;
   compare_original_preserved_required: boolean;
-  compare_not_secret_required: boolean;
   compare_monotonic_required: boolean;
   compare_contiguous_required: boolean;
   compare_no_reuse_after_remove_required: boolean;
@@ -542,13 +540,11 @@ export function currentParticipantCompareClaim(): ParticipantCompareClaim {
     compare_not_secret_required: true,
     compare_one_based_required: true,
     compare_canonical_only_required: true,
-    compare_branchless_required: true,
     compare_case_separator_order_pinned_required: true,
     compare_no_short_circuit_required: true,
     compare_no_reuse_after_revoke_required: true,
     compare_equal_work_required: true,
-    compare_source_bound_required: true, compare_original_preserved_required: true, compare_not_secret_required: true,
-    compare_monotonic_required: true,
+    compare_source_bound_required: true, compare_original_preserved_required: true,     compare_monotonic_required: true,
     compare_contiguous_required: true,
     compare_no_reuse_after_remove_required: true,
     full_participant_details_shown: false,

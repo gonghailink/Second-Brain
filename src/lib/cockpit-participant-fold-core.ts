@@ -74,14 +74,12 @@ export interface ParticipantFoldClaim {
   fold_not_secret_required: boolean;
   fold_one_based_required: boolean;
   fold_fullwidth_folded_required: boolean;
-  fold_whitespace_trimmed_required: boolean;
   fold_case_separator_order_pinned_required: boolean;
   fold_collision_not_ignored_required: boolean;
   fold_no_reuse_after_revoke_required: boolean;
   fold_idempotent_required: boolean;
   fold_source_bound_required: boolean;
   fold_original_preserved_required: boolean;
-  fold_not_secret_required: boolean;
   fold_monotonic_required: boolean;
   fold_contiguous_required: boolean;
   fold_no_reuse_after_remove_required: boolean;
@@ -542,13 +540,11 @@ export function currentParticipantFoldClaim(): ParticipantFoldClaim {
     fold_not_secret_required: true,
     fold_one_based_required: true,
     fold_fullwidth_folded_required: true,
-    fold_whitespace_trimmed_required: true,
     fold_case_separator_order_pinned_required: true,
     fold_collision_not_ignored_required: true,
     fold_no_reuse_after_revoke_required: true,
     fold_idempotent_required: true,
-    fold_source_bound_required: true, fold_original_preserved_required: true, fold_not_secret_required: true,
-    fold_monotonic_required: true,
+    fold_source_bound_required: true, fold_original_preserved_required: true,     fold_monotonic_required: true,
     fold_contiguous_required: true,
     fold_no_reuse_after_remove_required: true,
     full_participant_details_shown: false,

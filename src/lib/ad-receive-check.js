@@ -6,10 +6,13 @@
  * 掌舵人定（2026-12-24 22:15-22:20）：开店照常、用户开通
  * 店铺发布开发产品，广告位让用户接触最新开发者产品信息；
  * 设一个用户可打开/关闭的开关决定接不接受产品广告；
- * 用户广告分站内与站外，站外的是分享功能。落法：开关
- * 唯一家=开发者市场功能内设置，不在个人中心重复开第二个
- * 入口（个人中心管储存/API Key/密码/关联账号，不混市场
- * 偏好）；默认开，用户自管、随时可关可开、不按会员档卡、
+ * 用户广告分站内与站外，站外的是分享功能。落法（掌舵人
+ * 2026-12-24 22:28 纠正，取代 22:20 旧落法）：开关唯一家
+ * =用户个人中心（与储存/API Key/密码/关联账号同处，用户
+ * 自己的偏好自己管），开发者市场功能内设置不再放完整开关；
+ * 市场只在主界面上方推广位旁留「× 不想看」顺手关——那是
+ * 同一开关的快捷入口、只能关不能开、不算第二家，免得非
+ * 开发者用户不知道去哪关；想再打开回个人中心。默认开，用户自管、随时可关可开、不按会员档卡、
  * 不收费；关后站内推广不展示，但自然产品浏览/搜索/类目
  * 照常，关广告不等于关市场；站外分享链接不受此开关管
  * （自己分享出去、别人点链接进来，都不因接收开关被拦）；
@@ -18,10 +21,13 @@
  * 「推广」，付费不买自然排名。判定只到 intent，不落库
  * 不真展示，price=null、commission=null。 */
 const { COMMISSION } = require('./market_logic.js');
-const SWITCH_HOME = 'dev_market';
-const SWITCH_HOME_PATH = '🏪开发者市场 › ⚙️功能内设置 › 📣接收产品广告';
+const SWITCH_HOME = 'personal_center';
+const SWITCH_HOME_PATH = '👤个人中心 › 📣接收产品广告';
+const QUICK_CLOSE_SURFACE = 'dev_market_promo_top';
+const QUICK_CLOSE_LABEL = '× 不想看';
 const DEFAULT_RECEIVE_ADS = true;
-const FORBIDDEN_SURFACES = Object.freeze(['personal_center', 'settings',
+const FORBIDDEN_SURFACES = Object.freeze(['dev_market',
+  'dev_market_settings', 'settings',
   'display_settings', 'shop', 'my_brain', 'home', 'cockpit_home',
   'chat', 'group', 'matrix_social', 'admin_console', 'share_link',
   'public_page', 'notification']);
@@ -63,10 +69,14 @@ function rejectSensitive(input) {
 function validateAdReceivePolicy(p = {}) {
   const errors = [];
   if (p.adReceiveHome !== undefined && p.adReceiveHome !== SWITCH_HOME) {
-    errors.push('ad_receive_only_in_dev_market_settings');
+    errors.push('ad_receive_only_in_personal_center');
   }
-  if (p.switchInPersonalCenter || p.personalCenterCanToggleAds) {
-    errors.push('not_duplicated_in_personal_center');
+  if (p.switchInDevMarketSettings || p.devMarketCanToggleAds) {
+    errors.push('not_duplicated_in_dev_market_settings');
+  }
+  if (p.quickCloseCanTurnOn || p.quickCloseIsSecondHome ||
+      p.noQuickCloseOnPromo) {
+    errors.push('quick_close_only_turn_off_not_second_home');
   }
   if (p.duplicateSwitchEntries || p.multipleSwitchHomes) {
     errors.push('ad_receive_single_home_only');
@@ -99,18 +109,29 @@ function validateAdReceivePolicy(p = {}) {
     path: SWITCH_HOME_PATH, defaultReceiveAds: DEFAULT_RECEIVE_ADS,
     charge: 0, price: null, commission: COMMISSION, sellable: 0 };
 }
-/** 开关在哪：唯一路径，个人中心不重复。 */
+/** 开关在哪：唯一家个人中心；市场推广位旁 × 只是顺手关快捷。 */
 function locateAdReceiveSetting() {
   return { decision: 'located', ok: true, switchHome: SWITCH_HOME,
     path: SWITCH_HOME_PATH, manageSurfaces: Object.freeze([SWITCH_HOME]),
+    quickCloseSurface: QUICK_CLOSE_SURFACE,
+    quickCloseLabel: QUICK_CLOSE_LABEL, quickCloseAction: 'turn_off',
+    quickCloseIsSecondHome: false,
     defaultReceiveAds: DEFAULT_RECEIVE_ADS, userManaged: true,
     platformCanTurnOn: false,
     charge: 0, price: null, commission: COMMISSION, sellable: 0 };
 }
-/** 放置校验：只能放开发者市场功能内设置，错放指回正确家。 */
+/** 放置校验：完整开关只放个人中心；市场上方只许 × 快捷关。 */
 function validateAdReceivePlacement(surface) {
+  if (surface === QUICK_CLOSE_SURFACE) {
+    return { decision: 'shortcut_only', ok: true, surface,
+      switchHome: SWITCH_HOME, path: SWITCH_HOME_PATH,
+      manageHere: false, quickClose: true,
+      quickCloseLabel: QUICK_CLOSE_LABEL, quickCloseAction: 'turn_off',
+      isSecondHome: false,
+      charge: 0, price: null, commission: COMMISSION, sellable: 0 };
+  }
   if (surface !== SWITCH_HOME) {
-    return stop('ad_receive_only_in_dev_market_settings', { surface });
+    return stop('ad_receive_only_in_personal_center', { surface });
   }
   return { decision: 'placed', ok: true, surface, switchHome: SWITCH_HOME,
     path: SWITCH_HOME_PATH, manageHere: true,
@@ -140,7 +161,7 @@ function resolveAdReceiveState(input = {}) {
     platformCanTurnOn: false,
     charge: 0, price: null, commission: COMMISSION, sellable: 0 };
 }
-/** 开关动作判定：用户自己在开发者市场一处管，fail-closed。 */
+/** 开关动作判定：完整开关在个人中心管；市场 × 只能顺手关。 */
 function checkAdReceiveToggle(input = {}) {
   const bad = rejectSensitive(input);
   if (bad) return bad;
@@ -162,8 +183,14 @@ function checkAdReceiveToggle(input = {}) {
     }
   }
   const surface = input.surface === undefined ? SWITCH_HOME : input.surface;
-  if (surface !== SWITCH_HOME) {
-    return stop('ad_receive_only_in_dev_market_settings',
+  const viaQuickClose = surface === QUICK_CLOSE_SURFACE;
+  if (viaQuickClose && action !== 'turn_off') {
+    // × 只是顺手关：想再打开/查看完整设置，回个人中心
+    return stop('quick_close_only_turn_off_manage_in_personal_center',
+      { surface, action, quickCloseLabel: QUICK_CLOSE_LABEL });
+  }
+  if (!viaQuickClose && surface !== SWITCH_HOME) {
+    return stop('ad_receive_only_in_personal_center',
       { surface, action });
   }
   const cur = resolveAdReceiveState({ receiveAds: input.receiveAds });
@@ -172,7 +199,8 @@ function checkAdReceiveToggle(input = {}) {
     : action === 'turn_off' ? false : cur.receiveAds;
   return { decision: 'allow', ok: true, action, ownerId: input.ownerId,
     surface, switchHome: SWITCH_HOME, path: SWITCH_HOME_PATH,
-    manageHere: true, receiveAds: next, previousReceiveAds: cur.receiveAds,
+    manageHere: !viaQuickClose, viaQuickClose,
+    sameSwitch: true, isSecondHome: false, receiveAds: next, previousReceiveAds: cur.receiveAds,
     idempotent: next === cur.receiveAds, userManaged: true,
     platformCanTurnOn: false, gatedByTier: false,
     // 接收开关只管自己站内看不看推广：不影响自己开店/投放/分享
@@ -217,9 +245,13 @@ function checkAdDisplay(input = {}) {
       { channel: input.channel, show: false });
   }
   return { ...base, decision: 'allow', show: true,
-    governedBySwitch: true, sponsored: true, sponsoredLabel: true };
+    governedBySwitch: true, sponsored: true, sponsoredLabel: true,
+    quickClose: { surface: QUICK_CLOSE_SURFACE,
+      label: QUICK_CLOSE_LABEL, action: 'turn_off',
+      isSecondHome: false } };
 }
-module.exports = { SWITCH_HOME, SWITCH_HOME_PATH, DEFAULT_RECEIVE_ADS,
+module.exports = { SWITCH_HOME, SWITCH_HOME_PATH, QUICK_CLOSE_SURFACE,
+  QUICK_CLOSE_LABEL, DEFAULT_RECEIVE_ADS,
   FORBIDDEN_SURFACES, ACTIONS, CHANNELS, validateAdReceivePolicy,
   locateAdReceiveSetting, validateAdReceivePlacement,
   resolveAdReceiveState, checkAdReceiveToggle, checkAdDisplay };

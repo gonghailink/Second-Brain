@@ -1,6 +1,7 @@
 'use strict';
 const assert = require('node:assert');
-const { SWITCH_HOME, DEFAULT_RECEIVE_ADS, validateAdReceivePolicy,
+const { SWITCH_HOME, QUICK_CLOSE_SURFACE, DEFAULT_RECEIVE_ADS,
+  validateAdReceivePolicy,
   locateAdReceiveSetting, validateAdReceivePlacement,
   resolveAdReceiveState, checkAdReceiveToggle,
   checkAdDisplay } = require('./ad_receive_check.js');
@@ -8,10 +9,13 @@ let n = 0;
 function t(name, fn) { fn(); n += 1; console.log('ok', name); }
 const own = { ownerId: 'u1' };
 
-t('single home is dev market settings, default on', () => {
+t('single home is personal center, default on', () => {
   const r = locateAdReceiveSetting();
-  assert.strictEqual(r.switchHome, 'dev_market');
-  assert.deepStrictEqual(r.manageSurfaces, ['dev_market']);
+  assert.strictEqual(r.switchHome, 'personal_center');
+  assert.deepStrictEqual(r.manageSurfaces, ['personal_center']);
+  assert.strictEqual(r.quickCloseSurface, 'dev_market_promo_top');
+  assert.strictEqual(r.quickCloseAction, 'turn_off');
+  assert.strictEqual(r.quickCloseIsSecondHome, false);
   assert.strictEqual(r.defaultReceiveAds, true);
   assert.strictEqual(DEFAULT_RECEIVE_ADS, true);
   assert.strictEqual(r.price, null);
@@ -29,7 +33,7 @@ t('unset resolves default on, explicit off stays off', () => {
     { receiveAds: false, platformOverride: true }).reason,
     'platform_never_turns_on_for_user');
 });
-t('user turns off and on in dev market', () => {
+t('user turns off and on in personal center', () => {
   const off = checkAdReceiveToggle({ ...own, action: 'turn_off' });
   assert.strictEqual(off.ok, true);
   assert.strictEqual(off.receiveAds, false);
@@ -42,19 +46,45 @@ t('user turns off and on in dev market', () => {
     receiveAds: false });
   assert.strictEqual(again.idempotent, true);
 });
-t('not duplicated in personal center or elsewhere', () => {
-  for (const s of ['personal_center', 'settings', 'shop', 'my_brain',
-    'home', 'admin_console', 'chat']) {
+t('not duplicated in dev market settings or elsewhere', () => {
+  for (const s of ['dev_market', 'dev_market_settings', 'settings',
+    'shop', 'my_brain', 'home', 'admin_console', 'chat']) {
     const r = checkAdReceiveToggle({ ...own, action: 'turn_off',
       surface: s });
     assert.strictEqual(r.ok, false, s);
-    assert.strictEqual(r.redirectTo, 'dev_market', s);
+    assert.strictEqual(r.redirectTo, 'personal_center', s);
   }
-  assert.strictEqual(validateAdReceivePlacement('personal_center').ok, false);
+  assert.strictEqual(validateAdReceivePlacement('dev_market').ok, false);
   assert.strictEqual(validateAdReceivePlacement(SWITCH_HOME).ok, true);
   assert.strictEqual(checkAdReceiveToggle({ ...own, action: 'turn_off',
-    manageHomes: ['dev_market', 'personal_center'] }).reason,
+    manageHomes: ['personal_center', 'dev_market'] }).reason,
     'ad_receive_single_home_only');
+  assert.strictEqual(checkAdReceiveToggle({ ...own, action: 'turn_off',
+    manageHomes: ['personal_center'] }).ok, true);
+});
+t('promo top x quick close only, not second home', () => {
+  const place = validateAdReceivePlacement(QUICK_CLOSE_SURFACE);
+  assert.strictEqual(place.decision, 'shortcut_only');
+  assert.strictEqual(place.manageHere, false);
+  assert.strictEqual(place.isSecondHome, false);
+  const off = checkAdReceiveToggle({ ...own, action: 'turn_off',
+    surface: QUICK_CLOSE_SURFACE });
+  assert.strictEqual(off.ok, true);
+  assert.strictEqual(off.receiveAds, false);
+  assert.strictEqual(off.viaQuickClose, true);
+  assert.strictEqual(off.manageHere, false);
+  assert.strictEqual(off.sameSwitch, true);
+  assert.strictEqual(off.switchHome, 'personal_center');
+  for (const action of ['turn_on', 'view_setting']) {
+    const r = checkAdReceiveToggle({ ...own, action,
+      surface: QUICK_CLOSE_SURFACE, receiveAds: false });
+    assert.strictEqual(r.ok, false, action);
+    assert.strictEqual(r.redirectTo, 'personal_center', action);
+  }
+  // 别人也不能借 × 替用户关
+  assert.strictEqual(checkAdReceiveToggle({ ...own, actorId: 'seller9',
+    action: 'turn_off', surface: QUICK_CLOSE_SURFACE }).reason,
+    'only_user_manages_own_ad_receive');
 });
 t('platform admin seller cannot turn on for user', () => {
   for (const actorId of ['platform', 'admin', 'seller9', 'u2']) {
@@ -63,7 +93,7 @@ t('platform admin seller cannot turn on for user', () => {
     assert.strictEqual(r.ok, false, actorId);
     assert.strictEqual(r.reason, 'only_user_manages_own_ad_receive');
   }
-  // 管理员管自己的开关走自己的开发者市场，照常（超集同路）
+  // 管理员管自己的开关走自己的个人中心，照常（超集同路）
   assert.strictEqual(checkAdReceiveToggle({ ownerId: 'admin',
     action: 'turn_off' }).ok, true);
 });
@@ -83,6 +113,9 @@ t('on shows labeled promo only', () => {
     sponsoredLabel: true });
   assert.strictEqual(r.show, true);
   assert.strictEqual(r.sponsoredLabel, true);
+  assert.strictEqual(r.quickClose.label, '× 不想看');
+  assert.strictEqual(r.quickClose.action, 'turn_off');
+  assert.strictEqual(r.quickClose.isSecondHome, false);
   assert.strictEqual(r.organicRankingAffected, false);
   const unlabeled = checkAdDisplay({ channel: 'in_app_promo' });
   assert.strictEqual(unlabeled.ok, false);
@@ -101,8 +134,10 @@ t('external share link not governed by switch', () => {
   assert.strictEqual(tog.affectsOwnPromo, false);
 });
 t('policy rejects drift', () => {
-  for (const p of [{ adReceiveHome: 'personal_center' },
-    { switchInPersonalCenter: true }, { duplicateSwitchEntries: true },
+  for (const p of [{ adReceiveHome: 'dev_market' },
+    { switchInDevMarketSettings: true },
+    { quickCloseCanTurnOn: true }, { quickCloseIsSecondHome: true },
+    { noQuickCloseOnPromo: true }, { duplicateSwitchEntries: true },
     { defaultReceiveAds: false }, { platformCanTurnOn: true },
     { adminCanTurnOnForUser: true }, { sellerCanOverrideReceiver: true },
     { autoReenableOnUpgrade: true }, { autoReenableOnLogin: true },
@@ -114,7 +149,7 @@ t('policy rejects drift', () => {
       JSON.stringify(p));
   }
   assert.strictEqual(validateAdReceivePolicy(
-    { adReceiveHome: 'dev_market', defaultReceiveAds: true }).ok, true);
+    { adReceiveHome: 'personal_center', defaultReceiveAds: true }).ok, true);
 });
 t('not gated by tier, free user can turn off', () => {
   const r = checkAdReceiveToggle({ ...own, action: 'turn_off',

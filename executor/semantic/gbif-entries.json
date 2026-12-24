@@ -1,0 +1,67 @@
+[
+  {
+    "key": 177701467,
+    "scientificName": "Electron",
+    "rank": "GENUS",
+    "kingdom": "Metazoa",
+    "phylum": "Chordata",
+    "class": "Aves",
+    "order": "Coraciiformes",
+    "family": "Momotidae",
+    "genus": "Electron",
+    "species": null,
+    "taxonomicStatus": "ACCEPTED"
+  },
+  {
+    "key": 116805246,
+    "scientificName": "Electron",
+    "rank": "GENUS",
+    "kingdom": "Animalia",
+    "phylum": "Chordata",
+    "class": "Aves",
+    "order": "Coraciiformes",
+    "family": "Momotidae",
+    "genus": "Electron",
+    "species": null,
+    "taxonomicStatus": "ACCEPTED"
+  },
+  {
+    "key": 342422117,
+    "scientificName": "Electron",
+    "rank": "GENUS",
+    "kingdom": "ANIMALIA",
+    "phylum": "CHORDATA",
+    "class": "AVES",
+    "order": "CORACIIFORMES",
+    "family": "MOMOTIDAE",
+    "genus": "Electron",
+    "species": null,
+    "taxonomicStatus": "ACCEPTED"
+  },
+  {
+    "key": 344571393,
+    "scientificName": "Electron",
+    "rank": "GENUS",
+    "kingdom": "Animalia",
+    "phylum": "Chordata",
+    "class": "Aves",
+    "order": "Coraciiformes",
+    "family": "Momotidae",
+    "genus": "Electron",
+    "species": null,
+    "taxonomicStatus": "ACCEPTED"
+  },
+  {
+    "key": 344657072,
+    "scientificName": "Electron",
+    "rank": "GENUS",
+    "kingdom": "Animalia",
+    "phylum": "Chordata",
+    "class": "Aves",
+    "order": "Coraciiformes",
+    "family": "Momotidae",
+    "genus": "Electron",
+    "species": null,
+    "taxonomicStatus": "ACCEPTED"
+  }
+]

@@ -1,0 +1,23 @@
+{
+  "source_id": "gbif-api",
+  "name": "GBIF Species API",
+  "official_door": "https://api.gbif.org/v1/species/search",
+  "legal_door": true,
+  "auth": "none",
+  "rate_limit": "public, descriptive UA",
+  "licence": "CC-BY per dataset (conditional)",
+  "fetched_at": "2026-12-25T04:21:00+08:00",
+  "query": "electron",
+  "total_count": 2307,
+  "entries_fetched": 5,
+  "entries_file": "gbif-electron-entries.json",
+  "entries_bytes": 1486,
+  "entries_sha256": "ab529c215eabc8e83e19cab465e88f604436ed61627e0e523b9dc6dea525e75d",
+  "raw_bytes": 4272,
+  "raw_sha256": "643133d6c850545f6776023585f86a16b9caef4fe41a06c84b1e71072827a941",
+  "price": null,
+  "sellable": 0,
+  "flips_true_number": false,
+  "deployed": false,
+  "gw_delivered": false
+}

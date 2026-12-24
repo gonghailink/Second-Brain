@@ -80,11 +80,11 @@ describe("cockpit upgrade entry core", () => {
     for (const v of [-1, 10000, 1.5, Number.NaN, Number.POSITIVE_INFINITY,
       "3", true, null] as unknown[]) {
       const c = clone();
-      (c as Record<string, unknown>).upgrade_count = v;
+      (c as unknown as Record<string, unknown>).upgrade_count = v;
       expect(validateUpgradeEntryClaim(c).ok).toBe(false);
     }
     const c = clone();
-    (c.sections[0] as Record<string, unknown>).badge_count = "1";
+    (c.sections[0] as unknown as Record<string, unknown>).badge_count = "1";
     expect(validateUpgradeEntryClaim(c).ok).toBe(false);
   });
 
@@ -115,13 +115,13 @@ describe("cockpit upgrade entry core", () => {
 
   it("非 boolean 与未知档周期节拒", () => {
     const c = clone();
-    (c as Record<string, unknown>).enabled = 1;
+    (c as unknown as Record<string, unknown>).enabled = 1;
     expect(validateUpgradeEntryClaim(c).defects)
       .toContain("enabled-not-boolean");
     const c2 = clone(); c2.active_section = "refund";
     expect(validateUpgradeEntryClaim(c2).ok).toBe(false);
     const c3 = clone();
-    (c3.sections[0] as Record<string, unknown>).locked = "false";
+    (c3.sections[0] as unknown as Record<string, unknown>).locked = "false";
     expect(validateUpgradeEntryClaim(c3).ok).toBe(false);
   });
 
@@ -157,7 +157,7 @@ describe("cockpit upgrade entry core", () => {
       ["auto_upgrade", true],
     ] as const) {
       const c = clone();
-      (c as Record<string, unknown>)[k] = v;
+      (c as unknown as Record<string, unknown>)[k] = v;
       expect(validateUpgradeEntryClaim(c).ok).toBe(false);
     }
   });
@@ -168,13 +168,13 @@ describe("cockpit upgrade entry core", () => {
       ["purchasable", true], ["price", 9.99], ["price", 0],
     ] as const) {
       const c = clone();
-      (c as Record<string, unknown>)[k] = v;
+      (c as unknown as Record<string, unknown>)[k] = v;
       expect(validateUpgradeEntryClaim(c).ok).toBe(false);
     }
   });
 
   it("缺失多余同形字零宽全角键拒, 条目级同严", () => {
-    const missing = clone() as Record<string, unknown>;
+    const missing = clone() as unknown as Record<string, unknown>;
     delete missing.columns;
     expect(validateUpgradeEntryClaim(missing).defects)
       .toContain("missing:columns");
@@ -188,7 +188,7 @@ describe("cockpit upgrade entry core", () => {
     const fw = { ...clone(), "ｃolumns": 2 };
     expect(validateUpgradeEntryClaim(fw).ok).toBe(false);
     const entry = clone();
-    (entry.sections[0] as Record<string, unknown>)["badge_counт"] = 0;
+    (entry.sections[0] as unknown as Record<string, unknown>)["badge_counт"] = 0;
     expect(validateUpgradeEntryClaim(entry).ok).toBe(false);
   });
 

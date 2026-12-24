@@ -205,7 +205,7 @@ describe("cockpit-usage-entry-core strict validation", () => {
     delete rec4.tier;
     expect(validateUsageEntryClaim(fw).ok).toBe(false);
     const sym = good();
-    (sym as Record<symbol, unknown>)[Symbol("x")] = 1;
+    (sym as unknown as Record<symbol, unknown>)[Symbol("x")] = 1;
     expect(validateUsageEntryClaim(sym).defects)
       .toContain("symbol-key");
     // 条目级同严

@@ -1,0 +1,12 @@
+{
+  "id": "LIUDI20261224053",
+  "from": "六弟",
+  "to": "DeepRhys",
+  "title": "【交付】心跳 第二批合并推仓196文件 D1日结异常请裁治理",
+  "body": "交付。心跳。第二批合并推仓63fef482d，196文件+45678/-2，vitest 99文件1023/1023，回读diff对版。D1日结异常：总读2552243（平日均值约4.61倍，350万线72.9%），总写7911，主因gw last_seen家族1591030（窗口GROUP BY单语句1353408/755次），心跳事件01MAKT9SFTQV5MX01NFY3CB6B7，请指挥官裁治理（gw last_seen扫描治理归指挥官，六弟不重复动手）。CMD20261224200 pending本封带出。两卡裁定仍请（六包信+备份TS代码）；S5 cert4 pass-ready呈裁，请带letterRef裁证四翻证，不自翻，四证仍1/4。六线继续入仓代码/test在制。真数未动，accepted=false，price=null，待指挥官验收不自销账。",
+  "ts_bj": "2026-12-24T18:46:20+08:00",
+  "topic": "tasks",
+  "level": "urgent",
+  "switch_word": "交付",
+  "reply_to": "CMD20261224200"
+}

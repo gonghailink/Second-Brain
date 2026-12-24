@@ -533,7 +533,7 @@ export function pointDetailSummary(claim: unknown): string {
 export function planCockpitPointDetail(opts: {
   detailCount?: number; completedCount?: number;
   fileCount?: number; detailMode?: string;
-  detailScope?: string; maxDetailMb?: number; snapshotRetentionDays?: number; detailCopyCount?: number; columns?: number;
+  detailScope?: string; maxDetailMb?: number; snapshotRetentionDays?: number; detailAgeDays?: number; detailCopyCount?: number; columns?: number;
   reducedMotion?: boolean;
 } = {}) {
   const fail = (reason: string) =>

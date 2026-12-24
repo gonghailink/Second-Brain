@@ -17,6 +17,13 @@ permissions:
   contents: read
   pull-requests: write
 
+# One CI run per ref: a newer push cancels the superseded run so the
+# macOS queue is not clogged by stale rounds (2026-12-24). Release
+# branches (v*) are never cancelled.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/heads/v') }}
+
 jobs:
   test:
     runs-on: ubuntu-latest

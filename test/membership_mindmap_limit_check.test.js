@@ -1,0 +1,16 @@
+'use strict';
+const{test}=require('node:test');const assert=require('node:assert/strict');
+const{validateMindmapLimitPolicy,checkMindmapLimit}=require('./membership_mindmap_limit_check.js');
+function base(){return{userId:'u1',tier:'entry',usedCount:1};}
+test('ready derived remaining',()=>{const r=checkMindmapLimit(base());assert.equal(r.derived.quota,50);assert.equal(r.derived.remaining,50-1);assert.equal(r.mindmapLimitDelivered,false);assert.equal(r.price,null);assert.equal(r.sellable,0);});
+test('free quota',()=>{const i=base();i.tier='free';i.usedCount=0;assert.equal(checkMindmapLimit(i).derived.quota,5);});
+test('medium quota',()=>{const i=base();i.tier='medium';i.usedCount=0;assert.equal(checkMindmapLimit(i).derived.quota,300);});
+test('advanced quota',()=>{const i=base();i.tier='advanced';i.usedCount=0;assert.equal(checkMindmapLimit(i).derived.quota,1500);});
+test('at limit',()=>{const i=base();i.usedCount=50;const r=checkMindmapLimit(i);assert.equal(r.ok,true);assert.equal(r.derived.atLimit,true);});
+test('over quota stops',()=>{const i=base();i.usedCount=50+1;const r=checkMindmapLimit(i);assert.equal(r.reason,'quota_exceeded');assert.equal(r.derived.overBy,1);});
+test('negative stops',()=>{const i=base();i.usedCount=-1;assert.equal(checkMindmapLimit(i).reason,'used_count_invalid');});
+test('float stops',()=>{const i=base();i.usedCount=1.5;assert.equal(checkMindmapLimit(i).ok,false);});
+test('tier invalid',()=>{const i=base();i.tier='vip';assert.equal(checkMindmapLimit(i).reason,'tier_invalid');});
+test('reserved escalates',()=>{const i=base();i.feature='matrix_social';assert.equal(checkMindmapLimit(i).reason,'platform_reserved_escalate');});
+test('policy draft not promise',()=>{assert.equal(validateMindmapLimitPolicy({quotaIsPromise:true}).ok,false);assert.equal(validateMindmapLimitPolicy({reservedMayReadOn:true}).ok,false);});
+test('forbidden field nested',()=>{const i=base();i.meta={secret:'x'};const r=checkMindmapLimit(i);assert.equal(r.field,'secret');assert.equal(JSON.stringify(r).includes('"x"'),false);});

@@ -1,0 +1,43 @@
+{
+  "source": "wikidata-api",
+  "query": "electron",
+  "fetched_at": "2026-12-25T04:18:39.411706+08:00",
+  "http_status": 200,
+  "entries": [
+    {
+      "id": "Q21614124",
+      "label": "Electron",
+      "description": "framework that enables cross-platform desktop applications",
+      "url": "//www.wikidata.org/wiki/Q21614124",
+      "match_type": "label"
+    },
+    {
+      "id": "Q728487",
+      "label": "Electron",
+      "description": "genus of motmots",
+      "url": "//www.wikidata.org/wiki/Q728487",
+      "match_type": "label"
+    },
+    {
+      "id": "Q173941",
+      "label": "Electronic Arts",
+      "description": "American video game company",
+      "url": "//www.wikidata.org/wiki/Q173941",
+      "match_type": "label"
+    },
+    {
+      "id": "Q2225",
+      "label": "electron",
+      "description": "subatomic particle with negative charge",
+      "url": "//www.wikidata.org/wiki/Q2225",
+      "match_type": "label"
+    },
+    {
+      "id": "Q269415",
+      "label": "digital distribution",
+      "description": "delivery method of media content",
+      "url": "//www.wikidata.org/wiki/Q269415",
+      "match_type": "alias"
+    }
+  ]
+}

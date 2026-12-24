@@ -1,0 +1,19 @@
+{
+  "source_id": "wikidata-api",
+  "name": "Wikidata Action API wbsearchentities",
+  "official_door": "https://www.wikidata.org/w/api.php",
+  "auth": "none",
+  "licence": "CC0",
+  "rate_limit": "descriptive User-Agent required; pace >=1s batch",
+  "query": "electron",
+  "fetched_at": "2026-12-25T04:18:39.411706+08:00",
+  "http_status": 200,
+  "entries_fetched": 5,
+  "entries_bytes": 1157,
+  "entries_sha256": "8ccf3ff99e160f084cf8e5312b15c53c38de72b24f3ed275473fcc8473fdcb24",
+  "raw_bytes": 2359,
+  "raw_sha256": "fbd13ed32c0145d222a88666da4b063257ae02e3a852655f2666d4ded4f8bcab",
+  "flips_true_number": false,
+  "price": null,
+  "sellable": 0
+}

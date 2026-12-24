@@ -166,5 +166,36 @@ class RunnerCheckTest(unittest.TestCase):
         self.assertNotIn("x", str(r["errors"]))
 
 
+    def test_ci_green_claim_rejected(self):
+        r = check(variant(ci_green=True))
+        self.assertEqual(r["verdict"], "fail")
+        self.assertIn("ci_green_claimed", r["errors"])
+        self.assertFalse(r["ci_green"])
+
+    def test_ephemeral_and_group_type(self):
+        self.assertIn("mac-mini-1_ephemeral_invalid",
+                      check(runner(0, ephemeral="yes"))["errors"])
+        self.assertIn("mac-mini-1_group_invalid",
+                      check(runner(0, group="  "))["errors"])
+        self.assertIn("mac-mini-1_group_invalid",
+                      check(runner(0, group=None))["errors"])
+
+    def test_arch_label_mismatch(self):
+        rec = runner(0, labels=["self-hosted", "macos", "arm64",
+                                "x64", "macos-14"])
+        self.assertIn("mac-mini-1_arch_label_mismatch",
+                      check(rec)["errors"])
+
+    def test_version_leading_zero_invalid(self):
+        self.assertIn("mac-mini-1_version_invalid",
+                      check(runner(0, version="02.320.0"))["errors"])
+
+    def test_online_last_seen_missing_pending(self):
+        r = check(runner(1, last_seen_at=None))
+        self.assertEqual(r["verdict"], "pending")
+        self.assertIn("linux-box-1_online_last_seen_missing",
+                      r["pending"])
+
+
 if __name__ == "__main__":
     unittest.main()

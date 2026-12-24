@@ -46,7 +46,7 @@ KNOWN_ARCH = {"X64", "ARM64", "X86", "ARM"}
 OS_LABEL = {"Linux": "linux", "Windows": "windows", "macOS": "macos"}
 ARCH_LABEL = {"X64": "x64", "ARM64": "arm64", "X86": "x86",
               "ARM": "arm"}
-VERSION_RE = re.compile(r"^(\d+)\.(\d+)\.(\d+)$")
+VERSION_RE = re.compile(r"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$")
 CREDENTIAL_FIELDS = {"token_value", "api_key", "password", "secret",
                      "credential", "token", "authorization"}
 STALE_ONLINE_SECONDS = 15 * 60
@@ -110,6 +110,8 @@ def check(receipt):
         errors.append("price_not_null")
     if receipt.get("cancel_authorized") is True:
         errors.append("cancel_claimed_authorized")
+    if receipt.get("ci_green") is True:
+        errors.append("ci_green_claimed")
     if receipt.get("synthetic") is True:
         errors.append("synthetic_not_counted")
     elif receipt.get("synthetic") is not False:
@@ -210,6 +212,15 @@ def check(receipt):
                 errors.append(f"{name}_os_label_mismatch")
         if arch in KNOWN_ARCH and ARCH_LABEL[arch] not in labels:
             errors.append(f"{name}_arch_label_missing")
+        for other_arch, other_label in ARCH_LABEL.items():
+            if arch in KNOWN_ARCH and other_arch != arch \
+                    and other_label in labels:
+                errors.append(f"{name}_arch_label_mismatch")
+        if not isinstance(runner.get("ephemeral"), bool):
+            errors.append(f"{name}_ephemeral_invalid")
+        group = runner.get("group")
+        if not isinstance(group, str) or not group.strip():
+            errors.append(f"{name}_group_invalid")
         if status == "online":
             online_label_sets.append(set(labels))
 
@@ -221,6 +232,8 @@ def check(receipt):
                 pending.append(f"{name}_version_below_minimum")
 
         last_seen = runner.get("last_seen_at")
+        if last_seen is None and status == "online":
+            pending.append(f"{name}_online_last_seen_missing")
         if last_seen is not None:
             seen_at = _time(last_seen)
             if seen_at is None:

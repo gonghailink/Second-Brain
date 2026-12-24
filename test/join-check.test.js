@@ -1,0 +1,18 @@
+'use strict';
+const test=require('node:test');const assert=require('node:assert');
+const s=require('./join_check.js');
+const base={accountId:'u1',joinerId:'u1',requestId:'r1',targetId:'t1',kind:'team',consent:true,history:[]};
+test('join allowed free consent leavable',()=>{const d=s.joinDecision(base);assert.equal(d.decision,'join_allowed');assert.equal(d.charge,0);assert.equal(d.price,null);assert.equal(d.leavable,true);assert.equal(d.privateShared,false);});
+test('consent required',()=>{assert.equal(s.joinDecision({...base,consent:false}).reason,'consent_required');});
+test('not own join refused',()=>{assert.equal(s.joinDecision({...base,joinerId:'u2'}).reason,'not_own_join');});
+test('invite must be pending',()=>{assert.equal(s.joinDecision({...base,kind:'invite',inviteStatus:'expired'}).reason,'invite_not_pending');assert.equal(s.joinDecision({...base,kind:'invite',inviteStatus:'pending'}).ok,true);});
+test('group matrix closed locked shop hint',()=>{const d=s.joinDecision({...base,kind:'group',tierId:'advanced'});assert.equal(d.reason,'matrix_social_not_open');assert.equal(d.locked,true);assert.ok(d.nextStep.includes('shop'));assert.ok(!d.nextStep.includes('market'));assert.ok(d.hint.includes('开通会员'));});
+test('group free tier limit locked',()=>{const d=s.joinDecision({...base,kind:'group',tierId:'free',matrixSocialOpen:true});assert.equal(d.reason,'group_limit_reached');assert.equal(d.limit,0);});
+test('group medium one then limit',()=>{assert.equal(s.joinDecision({...base,kind:'group',tierId:'medium',matrixSocialOpen:true}).ok,true);const d=s.joinDecision({...base,kind:'group',tierId:'medium',matrixSocialOpen:true,history:[{requestId:'x',targetId:'g0',kind:'group',status:'joined'}]});assert.equal(d.reason,'group_limit_reached');assert.ok(d.nextStep.includes('shop'));});
+test('history unknown refused',()=>{const x={...base};delete x.history;assert.equal(s.joinDecision(x).reason,'history_unknown_refused');});
+test('idempotent already_joined',()=>{const d=s.joinDecision({...base,history:[{requestId:'r1',targetId:'t1',kind:'team',status:'joined'}]});assert.equal(d.decision,'already_joined');assert.equal(d.duplicate,true);});
+test('already member refused',()=>{assert.equal(s.joinDecision({...base,history:[{requestId:'x',targetId:'t1',kind:'team',status:'joined'}]}).reason,'already_member');});
+test('policy guards',()=>{assert.equal(s.validateJoinPolicy({forceJoin:true}).ok,false);assert.equal(s.validateJoinPolicy({bypassOneEmail:true}).ok,false);assert.equal(s.validateJoinPolicy({sharePrivateByDefault:true}).ok,false);assert.equal(s.validateJoinPolicy({cannotLeave:true}).ok,false);});
+test('intent fail-closed',()=>{assert.equal(s.validateJoinIntent(base).reason,'join_not_open');assert.equal(s.validateJoinIntent({...base,joinOpen:true}).ok,true);});
+test('actions',()=>{assert.equal(s.validateJoinAction({action:'leave'}).ok,true);assert.equal(s.validateJoinAction({action:'force_join'}).ok,false);assert.equal(s.validateJoinAction({action:'share_private'}).ok,false);});
+test('state',()=>{assert.equal(s.joinState({history:[]}).state,'none');assert.equal(s.joinState({}).state,'unknown');});

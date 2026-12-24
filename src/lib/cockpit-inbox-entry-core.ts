@@ -310,6 +310,7 @@ export function validateInboxEntryClaim(
   }
   if (isFiniteNumber(rec.unread_message_count) &&
       isFiniteNumber(rec.system_message_count) &&
+      isFiniteNumber(rec.message_count) &&
       rec.unread_message_count > rec.message_count) {
     defects.push("unread-exceeds-messages");
   }

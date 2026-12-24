@@ -1,0 +1,45 @@
+{
+  "source": "sec-edgar",
+  "cik": "0000320193",
+  "name": "Apple Inc.",
+  "tickers": [
+    "AAPL"
+  ],
+  "entries": [
+    {
+      "accessionNumber": "0001140361-26-049485",
+      "filingDate": "2026-12-23",
+      "form": "4",
+      "primaryDocument": "xslF345X06/form4.xml",
+      "primaryDocDescription": "FORM 4"
+    },
+    {
+      "accessionNumber": "0001950047-26-012600",
+      "filingDate": "2026-12-22",
+      "form": "144",
+      "primaryDocument": "xsl144X01/primary_doc.xml",
+      "primaryDocDescription": ""
+    },
+    {
+      "accessionNumber": "0001140361-26-048649",
+      "filingDate": "2026-12-17",
+      "form": "4",
+      "primaryDocument": "xslF345X06/form4.xml",
+      "primaryDocDescription": "FORM 4"
+    },
+    {
+      "accessionNumber": "0001140361-26-048647",
+      "filingDate": "2026-12-17",
+      "form": "4",
+      "primaryDocument": "xslF345X06/form4.xml",
+      "primaryDocDescription": "FORM 4"
+    },
+    {
+      "accessionNumber": "0001140361-26-047716",
+      "filingDate": "2026-12-10",
+      "form": "4",
+      "primaryDocument": "xslF345X06/form4.xml",
+      "primaryDocDescription": "FORM 4"
+    }
+  ]
+}

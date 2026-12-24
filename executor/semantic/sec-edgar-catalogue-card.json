@@ -1,0 +1,20 @@
+{
+  "source_id": "sec-edgar-api",
+  "name": "SEC EDGAR Submissions API",
+  "official_door": "https://data.sec.gov/submissions/CIK##########.json",
+  "auth": "none, descriptive User-Agent required",
+  "rate_limit": "10 req/s fair access",
+  "licence": "public domain US government, attribution requested",
+  "fetched_at": "2026-12-25T04:41:45.660369+08:00",
+  "entries_fetched": 5,
+  "evidence": {
+    "raw_bytes": 163474,
+    "raw_sha256": "221a81c10669d7a810d5ced67d05a99b87751a0ea497564b2c52ac51786ee0b6",
+    "entries_bytes": 1145,
+    "entries_sha256": "832b5b3471585794b1bab529f70cff287675c0728e2c3a8326eec1b9ffdc0552"
+  },
+  "price": null,
+  "sellable": 0,
+  "flips_true_number": false,
+  "deployed": false
+}

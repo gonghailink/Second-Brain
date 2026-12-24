@@ -1,285 +1,209 @@
 #!/usr/bin/env python3
-"""Validate custody transfers for semantic contrast. Local only.
+"""CI transfer Git传输纪律声明校验（图纸行:CI，只本地）。
 
-Distinct from neighbours: owner_check validates who owns each
-stage (including ownership handovers), seal_check the sealed
-package itself, blind_check the blind response set. This tool
-validates the chain of custody of the physical artifacts of
-semantic_contrast100 -- sealed package, blind responses, scores,
-candidate set, evidence bundle -- as they move seat to seat:
-who sent what (hash + bytes) to whom, when, whether the
-recipient acknowledged with a read-back hash equal to the
-artifact hash, and whether the seal stayed intact and contents
-unexposed in transit.
-
-Rules: transfer ids are semantic-transfer-<n>, unique; seats
-are the frozen role seats and sender != recipient; per artifact
-hash the chain is continuous (next sender is the previous
-recipient), bytes never change for one hash, and send times
-strictly increase -- a gap or a byte change is a broken chain,
-never silently re-based. Acknowledged transfers need
-acknowledged_at at/after sent_at and received_hash verbatim
-equal to artifact_hash (read-back, not trust); pending ones
-carry neither and make the verdict transfer_pending, never
-transfers_valid. Sealed kinds require seal_intact true, every
-transfer requires contents_exposed false, and pinned routing
-holds: sealed_package only to sentinel (seal holder),
-blind_responses never to liudi-seat (the informed collector),
-scores only to deeprhys-chair. Purpose must be real text.
-Declared transfer / acknowledged counts, if given, match the
-derived counts verbatim. With as_of given, later timestamps
-are future-dated. Absent record is honest no_transfer, which
-is not evidence anything was handed over. This tool never
-transfers, acknowledges or opens anything and never flips the
-number: flips_true_number is always False, true number still
-0/68, contrast 0/100. Synthetic never counts. Exit 0 =
-transfers valid, 1 = invalid/pending/no_transfer/synthetic,
-2 = unreadable input.
+传输未校验冒充完整是假绿。确需例外走白名单逐个登记，两类独有项零容忍。
+声明对版 != 真已治理 != CI 全绿 != 已授权 cancel，永不联网。
+合成永不计，凭证字段整单拒绝不回显。price=null。
+退出 0 对版 / 1 不过·待补 / 2 读不了。
 """
 import argparse
-import datetime
 import json
-import re
 import sys
+from datetime import datetime
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).parent))
-from ledger_check import ITEM
-
-HASH_RE = re.compile(r"^[0-9a-f]{64}$")
-TRANSFER_ID_RE = re.compile(r"^semantic-transfer-([1-9][0-9]*)$")
-SEATS = {"liudi-seat", "sentinel", "deeprhys-chair", "55b-backup"}
-KINDS = {"sealed_package", "blind_responses", "scores",
-         "candidate_set", "evidence_bundle"}
-SEALED_KINDS = {"sealed_package", "blind_responses"}
-FORBIDDEN = {"api_key", "apikey", "token", "secret", "password",
-             "authorization", "seal_key", "seal_key_content",
-             "contents", "plaintext"}
-PLACEHOLDERS = {"todo", "tbd", "pending", "n/a", "none", "-",
-                "待定", "待补"}
+CREDENTIAL_FIELDS = {"token_value", "api_key", "password", "secret",
+                     "secret_value", "credential", "token", "jwt",
+                     "transfer_token", "authorization", "access_key",
+                     "session_token", "private_key", "github_token"}
+KINDS = ['fetch', 'push', 'clone', 'bundle', 'archive', 'lfs', 'submodule', 'mirror']
 
 
-def _forbidden(obj, where, errors):
-    if isinstance(obj, dict):
-        for k, v in obj.items():
-            if k in FORBIDDEN:
-                errors.append(f"{where}.{k} forbidden (hash only, "
-                              "no key content/credentials/contents)")
-            _forbidden(v, f"{where}.{k}", errors)
-    elif isinstance(obj, list):
-        for i, v in enumerate(obj):
-            _forbidden(v, f"{where}[{i}]", errors)
-
-
-def _ts(value, field, errors):
-    if not isinstance(value, str) or not value.strip():
-        errors.append(f"{field} must be an ISO timestamp string")
+def _time(v):
+    if not isinstance(v, str) or not v.strip():
         return None
     try:
-        dt = datetime.datetime.fromisoformat(value.strip())
+        dt = datetime.fromisoformat(v.strip().replace("Z", "+00:00"))
     except ValueError:
-        errors.append(f"{field} is not ISO datetime")
         return None
-    if dt.tzinfo is None:
-        errors.append(f"{field} must carry a timezone")
-        return None
-    return dt
+    return dt if dt.tzinfo is not None else None
 
 
-def _hash(value, field, errors):
-    if not isinstance(value, str) or not HASH_RE.match(value):
-        errors.append(f"{field} must be 64-char lowercase sha256 hex")
-        return None
-    return value
+def _int(v):
+    return isinstance(v, int) and not isinstance(v, bool)
 
 
-def check_transfers(record, as_of=None):
-    errors = []
-    base = {"flips_true_number": False, "true_number": "0/68",
-            "contrast": "0/100", "price": None}
-    if record is None:
-        return {"verdict": "no_transfer", "transfers": 0,
-                "errors": [], **base,
-                "note": "无移交记录≠已移交；真数仍 0/68。"}
-    if not isinstance(record, dict):
-        return {"verdict": "invalid", "transfers": 0,
-                "errors": ["record must be an object"], **base}
-    if record.get("synthetic") is True:
-        return {"verdict": "synthetic_not_counted", "transfers": 0,
-                "errors": [], **base}
-    _forbidden(record, "record", errors)
-    if record.get("price") is not None:
-        errors.append("price must be null")
-    if record.get("item") not in (None, ITEM):
-        errors.append(f"item must be {ITEM}")
-    if record.get("flips_true_number") is True:
-        errors.append("transfer record must not claim "
-                      "flips_true_number")
-    asof_dt = None
-    if as_of is not None:
-        asof_dt = _ts(as_of, "as_of", errors)
-    transfers = record.get("transfers")
-    if transfers is None or transfers == []:
-        if errors:
-            return {"verdict": "invalid", "transfers": 0,
-                    "errors": errors, **base}
-        return {"verdict": "no_transfer", "transfers": 0,
-                "errors": [], **base,
-                "note": "无移交记录≠已移交；真数仍 0/68。"}
-    if not isinstance(transfers, list):
-        errors.append("transfers must be a list")
-        transfers = []
+def _num(v):
+    return isinstance(v, (int, float)) and not isinstance(v, bool)
 
-    seen_ids, seen_replays = set(), set()
-    chains = {}
-    acknowledged = 0
-    pending = []
-    for i, t in enumerate(transfers):
-        where = f"transfers[{i}]"
-        if not isinstance(t, dict):
-            errors.append(f"{where} must be an object")
-            continue
-        tid = t.get("transfer_id")
-        if not isinstance(tid, str) or not TRANSFER_ID_RE.match(tid):
-            errors.append(f"{where}.transfer_id must be "
-                          "semantic-transfer-<n>")
-        elif tid in seen_ids:
-            errors.append(f"{where}.transfer_id duplicate {tid}")
-        seen_ids.add(tid)
-        kind = t.get("artifact_kind")
-        if kind not in KINDS:
-            errors.append(f"{where}.artifact_kind must be one of "
-                          f"{sorted(KINDS)}")
-        ahash = _hash(t.get("artifact_hash"),
-                      f"{where}.artifact_hash", errors)
-        nbytes = t.get("artifact_bytes")
-        if (not isinstance(nbytes, int) or isinstance(nbytes, bool)
-                or nbytes <= 0):
-            errors.append(f"{where}.artifact_bytes must be a "
-                          "positive integer")
-            nbytes = None
-        frm, to = t.get("from_seat"), t.get("to_seat")
-        for name, seat in (("from_seat", frm), ("to_seat", to)):
-            if seat not in SEATS:
-                errors.append(f"{where}.{name} must be a frozen "
-                              f"role seat, got {seat!r}")
-        if frm is not None and frm == to:
-            errors.append(f"{where} sender and recipient must differ")
-        if kind == "sealed_package" and to != "sentinel":
-            errors.append(f"{where} sealed_package goes only to "
-                          "sentinel (seal holder)")
-        if kind == "blind_responses" and to == "liudi-seat":
-            errors.append(f"{where} blind_responses never go to "
-                          "liudi-seat (informed collector)")
-        if kind == "scores" and to != "deeprhys-chair":
-            errors.append(f"{where} scores go only to deeprhys-chair")
-        purpose = t.get("purpose")
-        if (not isinstance(purpose, str)
-                or purpose.strip().lower() in PLACEHOLDERS
-                or len(purpose.strip()) < 4):
-            errors.append(f"{where}.purpose must be real text")
-        if t.get("contents_exposed") is not False:
-            errors.append(f"{where}.contents_exposed must be "
-                          "explicitly false")
-        if kind in SEALED_KINDS and t.get("seal_intact") is not True:
-            errors.append(f"{where}.seal_intact must be explicitly "
-                          "true for sealed kinds")
-        sent = _ts(t.get("sent_at"), f"{where}.sent_at", errors)
-        status = t.get("status")
-        if status not in ("acknowledged", "pending"):
-            errors.append(f"{where}.status must be acknowledged "
-                          "or pending")
-        ack_raw = t.get("acknowledged_at")
-        recv_raw = t.get("received_hash")
-        if status == "acknowledged":
-            acknowledged += 1
-            ack = _ts(ack_raw, f"{where}.acknowledged_at", errors)
-            recv = _hash(recv_raw, f"{where}.received_hash", errors)
-            if ack and sent and ack < sent:
-                errors.append(f"{where} acknowledged before sent")
-            if recv and ahash and recv != ahash:
-                errors.append(f"{where}.received_hash != "
-                              "artifact_hash (read-back mismatch)")
-            if asof_dt and ack and ack > asof_dt:
-                errors.append(f"{where}.acknowledged_at after as_of")
-        elif status == "pending":
-            pending.append(tid)
-            if ack_raw is not None or recv_raw is not None:
-                errors.append(f"{where} pending carries no "
-                              "acknowledgement yet")
-        if asof_dt and sent and sent > asof_dt:
-            errors.append(f"{where}.sent_at after as_of")
-        replay = (ahash, frm, to, t.get("sent_at"))
-        if replay in seen_replays:
-            errors.append(f"{where} duplicate transfer replay")
-        seen_replays.add(replay)
-        if ahash:
-            chains.setdefault(ahash, []).append(
-                (i, frm, to, nbytes, sent))
 
-    for ahash, links in chains.items():
-        for prev, cur in zip(links, links[1:]):
-            pi, _pf, pto, pbytes, psent = prev
-            ci, cfrm, _cto, cbytes, csent = cur
-            if cfrm != pto:
-                errors.append(
-                    f"transfers[{ci}] chain gap for artifact "
-                    f"{ahash[:8]}: sender {cfrm!r} != previous "
-                    f"recipient {pto!r} (transfers[{pi}])")
-            if pbytes is not None and cbytes is not None \
-                    and pbytes != cbytes:
-                errors.append(
-                    f"transfers[{ci}] artifact_bytes changed for "
-                    f"same hash {ahash[:8]}")
-            if psent and csent and csent <= psent:
-                errors.append(
-                    f"transfers[{ci}] sent_at not strictly after "
-                    f"previous link transfers[{pi}]")
+def _has_credential(o):
+    if isinstance(o, dict):
+        return bool(CREDENTIAL_FIELDS & set(o)) or any(
+            _has_credential(v) for v in o.values())
+    if isinstance(o, list):
+        return any(_has_credential(v) for v in o)
+    return False
 
-    for field, derived in (
-            ("declared_transfer_count", len(transfers)),
-            ("declared_acknowledged_count", acknowledged)):
-        declared = record.get(field)
-        if declared is not None and declared != derived:
-            errors.append(f"{field} {declared!r} != derived {derived}")
 
-    if errors:
-        verdict = "invalid"
-    elif pending:
-        verdict = "transfer_pending"
-    else:
-        verdict = "transfers_valid"
-    return {"verdict": verdict, "transfers": len(transfers),
-            "acknowledged": acknowledged, "pending": pending,
-            "artifacts": len(chains), "errors": errors, **base,
-            "note": "移交链校验有效≠本件已移交/已翻数；"
-                    "真数仍报 0/68。"}
+def check(receipt):
+    base = {"ci_green": False, "cancel_authorized": False,
+            "price": None, "entry_count": None, "over_count": None}
+    if not isinstance(receipt, dict):
+        return dict(base, verdict="invalid",
+                    errors=["receipt_not_object"], pending=[])
+    if _has_credential(receipt):
+        return dict(base, verdict="invalid",
+                    errors=["credential_field_present"], pending=[])
+    errors, pending = [], []
+    if receipt.get("synthetic") is not False:
+        errors.append("synthetic_not_false")
+    if receipt.get("price") is not None:
+        errors.append("price_not_null")
+    if receipt.get("ci_green"):
+        errors.append("ci_green_claimed")
+    if receipt.get("cancel_authorized"):
+        errors.append("cancel_authorized_claimed")
+    checked = _time(receipt.get("checked_at"))
+    if checked is None:
+        errors.append("checked_at_invalid")
+    wf = receipt.get("workflow")
+    if not isinstance(wf, str) or not wf.endswith((".yml", ".yaml")):
+        errors.append("workflow_invalid")
+    entries = receipt.get("entries")
+    if not isinstance(entries, list):
+        return dict(base, verdict="invalid",
+                    errors=errors + ["entries_not_list"], pending=pending)
+    if not entries:
+        pending.append("entries_empty_no_evidence")
+    seen, over = set(), 0
+    for i, e in enumerate(entries):
+        p = "entry%d" % i
+        if not isinstance(e, dict):
+            errors.append(p + "_not_object"); continue
+        target = e.get("target")
+        if not isinstance(target, str) or not target.strip():
+            errors.append(p + "_target_invalid")
+        elif target in seen:
+            errors.append(p + "_target_duplicate")
+        else:
+            seen.add(target)
+        counts, ok = {}, True
+        for name in ("transfers_total", "verified_transfers", "unverified_transfers", "allowlisted_unverified_transfers",
+                     "checksum_gap_transfers", "partial_transfers"):
+            val = e.get(name); counts[name] = val
+            if not _int(val) or val < 0:
+                errors.append(p + "_" + name + "_invalid"); ok = False
+        entry_over = False
+        if ok:
+            total = counts["transfers_total"]; good = counts["verified_transfers"]
+            bad = counts["unverified_transfers"]; allow = counts["allowlisted_unverified_transfers"]
+            x1 = counts["checksum_gap_transfers"]; x2 = counts["partial_transfers"]
+            if good + bad != total:
+                errors.append(p + "_accounting_mismatch")
+            if allow > bad:
+                errors.append(p + "_allowlisted_over_bad")
+            if x1 > total:
+                errors.append(p + "_checksum_gap_transfers_over_total")
+            if x2 > total:
+                errors.append(p + "_partial_transfers_over_total")
+            if total == 0:
+                pending.append(p + "_zero_total_no_evidence")
+            gr = good * 100.0 / total if total else 100.0
+            br = bad * 100.0 / total if total else 0.0
+            d = e.get("declared_verified_rate_pct")
+            if not _num(d) or abs(d - gr) > 0.01:
+                errors.append(p + "_declared_matched_rate_mismatch")
+            d = e.get("declared_unverified_rate_pct")
+            if not _num(d) or abs(d - br) > 0.01:
+                errors.append(p + "_declared_unmatched_rate_mismatch")
+            cap = e.get("max_unallowlisted_unverified_transfers")
+            if not _int(cap) or cap < 0:
+                errors.append(p + "_cap_invalid")
+            else:
+                if cap > 0:
+                    pending.append(p + "_cap_too_lax")
+                if bad - allow > cap:
+                    entry_over = True
+                    pending.append(p + "_unallowlisted_over_cap")
+            if x1 > 0:
+                entry_over = True
+                pending.append(p + "_checksum_gap_transfers_present")
+            if x2 > 0:
+                entry_over = True
+                pending.append(p + "_partial_transfers_present")
+            floor = e.get("min_verified_rate_pct")
+            if not _num(floor) or floor < 0 or floor > 100:
+                errors.append(p + "_floor_invalid")
+            else:
+                if floor < 90:
+                    pending.append(p + "_floor_too_lax")
+                if total and gr < floor:
+                    entry_over = True
+                    pending.append(p + "_under_floor")
+                bl = e.get("baseline_min_verified_rate_pct")
+                if not _num(bl) or bl < 0 or bl > 100:
+                    errors.append(p + "_baseline_invalid")
+                elif floor < bl:
+                    pending.append(p + "_ratchet_loosened")
+        kinds = e.get("transfer_kinds_scanned")
+        if not isinstance(kinds, list):
+            errors.append(p + "_kinds_invalid")
+        elif not kinds:
+            pending.append(p + "_kinds_empty")
+        else:
+            if len(set(kinds)) != len(kinds):
+                errors.append(p + "_kinds_duplicate")
+            if any(k not in KINDS for k in kinds):
+                errors.append(p + "_kinds_unknown")
+        if entry_over:
+            over += 1
+        observed = _time(e.get("observed_at"))
+        if observed is None:
+            errors.append(p + "_observed_at_invalid")
+        elif checked is not None:
+            age = (checked - observed).total_seconds() / 3600.0
+            if age < 0:
+                errors.append(p + "_observed_in_future")
+            da = e.get("declared_age_hours")
+            if not _num(da) or abs(da - age) > 0.01:
+                errors.append(p + "_declared_age_mismatch")
+            ma = e.get("max_age_hours")
+            if not _num(ma) or ma < 1 or ma > 720:
+                errors.append(p + "_max_age_hours_invalid")
+            elif age > ma:
+                pending.append(p + "_observation_stale")
+    if receipt.get("declared_entry_count") != len(entries):
+        errors.append("declared_entry_count_mismatch")
+    if receipt.get("declared_over_count") != over:
+        errors.append("declared_over_count_mismatch")
+    if over:
+        pending.append("over_threshold_entries_present")
+    verdict = "invalid" if errors else ("pending" if pending else "valid")
+    return dict(base, verdict=verdict, errors=errors, pending=pending,
+                entry_count=len(entries), over_count=over)
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(
-        description="语义实物移交链校验（只本地）")
-    ap.add_argument("record", nargs="?", help="transfer JSON")
-    ap.add_argument("--as-of", dest="as_of",
-                    help="ISO timestamp; later transfers are "
-                         "future-dated")
+    ap = argparse.ArgumentParser(); ap.add_argument("receipt", nargs="?")
     args = ap.parse_args(argv)
-    if not args.record:
-        print(json.dumps({"verdict": "no_transfer", "transfers": 0,
-                          "note": "no transfer record; "
-                                  "contrast=0/100 true=0/68"},
-                         ensure_ascii=False))
+    if not args.receipt:
+        print(json.dumps({"verdict": "pending",
+                          "note": "dry-run-no-network",
+                          "ci_green": False,
+                          "cancel_authorized": False, "price": None}))
         return 1
     try:
-        record = json.loads(Path(args.record).read_text(
-            encoding="utf-8"))
-    except (OSError, ValueError) as exc:
-        print(json.dumps({"verdict": "unreadable",
-                          "error": str(exc)}, ensure_ascii=False))
+        receipt = json.loads(Path(args.receipt).read_text())
+    except (OSError, ValueError):
+        print(json.dumps({"verdict": "invalid",
+                          "errors": ["receipt_unreadable"],
+                          "ci_green": False,
+                          "cancel_authorized": False, "price": None}))
         return 2
-    result = check_transfers(record, as_of=args.as_of)
-    print(json.dumps(result, ensure_ascii=False, indent=2))
-    return 0 if result["verdict"] == "transfers_valid" else 1
+    result = check(receipt)
+    print(json.dumps(result, ensure_ascii=False))
+    return 0 if result["verdict"] == "valid" else 1
 
 
 if __name__ == "__main__":

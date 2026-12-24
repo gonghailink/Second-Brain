@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>驾驶舱真接一格 · 会员账本真数据</title>
+<style>
+ body{margin:0;min-height:100vh;display:grid;place-items:center;
+  background:radial-gradient(120% 90% at 50% 0%,#1b2a52 0%,#0a1024 55%,#05070f 100%);
+  font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:#eaf7ff}
+ .cell{width:min(350px,92vw);padding:16px 18px;border-radius:20px;
+  background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.22);
+  backdrop-filter:blur(14px);box-shadow:0 18px 50px rgba(0,0,0,.45)}
+ .tag{font-size:11px;letter-spacing:.08em;color:#7dd3fc}
+ h1{font-size:17px;margin:6px 0 2px}
+ .sub{font-size:12px;color:#bcd7f5;margin-bottom:12px}
+ .row{display:flex;justify-content:space-between;align-items:center;
+  padding:8px 0;border-top:1px solid rgba(255,255,255,.12);font-size:14px}
+ .bar{height:8px;border-radius:99px;background:rgba(255,255,255,.15);overflow:hidden;margin:4px 0 2px}
+ .fill{height:100%;width:87.5%;border-radius:99px;
+  background:linear-gradient(90deg,#38bdf8,#a78bfa)}
+ .pill{padding:2px 10px;border-radius:99px;font-size:12px;border:1px solid rgba(255,255,255,.35)}
+ .pill.on{color:#6ee7b7;border-color:rgba(52,211,153,.7)}
+ .pill.off{color:#fda4af;border-color:rgba(251,113,133,.55)}
+ .foot{margin-top:12px;font-size:11px;color:#93b8dd;line-height:1.6}
+</style></head><body>
+<section class="cell" id="wiredCell"
+  data-user="demo-user" data-tier="free"
+  data-storage-used-mb="3.5" data-storage-quota-mb="4"
+  data-storage-pct="87.5" data-charts-quota="2"
+  data-matrix-social="off"
+  data-virtual-shop="off"
+  data-notes-retained="2" data-last-event="expired_reclaimed">
+ <div class="tag">Nexus Prime中心 · 真接一格(本地)</div>
+ <h1>会员配额 · 真读执行器账本</h1>
+ <div class="sub">用户 demo-user · 当前档位 <b id="tier">free</b></div>
+ <div class="row"><span>存储配额</span>
+   <b id="storageText">3.5 / 4 MB(87.5%)</b></div>
+ <div class="bar"><div class="fill" id="storageFill"></div></div>
+ <div class="row"><span>图表格数配额</span><b id="chartsQuota">2 格</b></div>
+ <div class="row"><span>虚拟商店开关</span>
+   <span class="pill off" id="virtualShop">关</span></div>
+ <div class="row"><span>矩阵社交开关(保留)</span>
+   <span class="pill off" id="matrixSocial">关</span></div>
+ <div class="row"><span>到期回收后数据保留</span><b id="notesRetained">2 条笔记</b></div>
+ <div class="foot">数据源:会员执行器账本 ledger-demo.json(sha256 ae84704bb358…)<br>
+ 账本末事件:expired_reclaimed · 冻结驾驶舱 HTML 未改布局<br>
+ 只本地真读演示:未联网/未部署/sellable=0,真数未翻。</div>
+</section></body></html>

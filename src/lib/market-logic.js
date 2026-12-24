@@ -9,8 +9,9 @@
  *  - 市场三区：购物 shopping / 开店 open_shop / 广告 advertising。
  *  - 市场尚未开通：三区默认「即将开放」占位，管理员同界面同流程，
  *    未开通功能不因管理员身份提前可用；意图校验 fail-closed。
- *  - 定价、分成、支付与交易施工属保留域：本件不写死金额/分成比例，
- *    不接支付、不下单、不扣款。COMMISSION = null（分成待定）。
+ *  - 定价、支付与交易施工属保留域：本件不接支付、不下单、不扣款。
+ *    分成定版（2026-12-24 22:39）：商品卖出平台抽成 10%、开发者 90%，
+ *    没卖不收；比例可配置（商店设置，默认 0.10），须在商店明示。
  *  - 公共面不出现内部方法名。
  *
  * 纯逻辑零依赖（仅复用同目录 shop_logic 边界）：不读 DOM、不联网、不存偏好。
@@ -20,7 +21,22 @@
 
 const { MARKET, venueFor } = require('./shop_logic.js');
 
-const COMMISSION = null; // 平台分成待定，禁止在此写死比例
+const DEFAULT_COMMISSION_RATE = 0.10; // 默认平台抽成 10%，商店设置可配置
+const COMMISSION = DEFAULT_COMMISSION_RATE;
+function isValidCommissionRate(v) {
+  return typeof v === 'number' && Number.isFinite(v) && v >= 0 && v < 1;
+}
+function commissionTerms(rate) {
+  const r = rate === undefined ? DEFAULT_COMMISSION_RATE : rate;
+  if (!isValidCommissionRate(r)) return null;
+  const developerShare = Math.round((1 - r) * 10000) / 10000;
+  const pct = (x) => String(Math.round(x * 10000) / 100);
+  return Object.freeze({ commission: r, commissionRate: r,
+    developerShare, commissionOnSaleOnly: true, noSaleNoCharge: true,
+    commissionSettingHome: 'shop_settings', commissionDisclosed: true,
+    commissionDisplay: '卖出抽成' + pct(r) + '%，开发者' +
+      pct(developerShare) + '%，没卖不收' });
+}
 
 const ZONES = Object.freeze([
   Object.freeze({ id: 'shopping', label: '购物', icon: '🛍️', action: 'buy_virtual_goods' }),
@@ -59,13 +75,19 @@ function charLength(s) {
  * marketOpen=false（默认）三区全 coming_soon、不可操作，管理员亦然——
  * 未开通是功能状态，不是会员锁，不引导去商店买会员。
  */
-function marketCatalog({ marketOpen = false } = {}) {
+function marketCatalog({ marketOpen = false, commissionRate } = {}) {
+  const terms = commissionTerms(commissionRate);
   return ZONES.map((zone) => Object.freeze({
     zone,
     state: marketOpen ? 'open' : 'coming_soon',
     actionable: marketOpen === true,
     disabledReason: marketOpen ? null : 'market_not_open',
-    commission: COMMISSION,
+    commission: terms ? terms.commission : null,
+    developerShare: terms ? terms.developerShare : null,
+    commissionOnSaleOnly: true, noSaleNoCharge: true,
+    commissionSettingHome: 'shop_settings',
+    commissionDisclosed: terms !== null,
+    commissionDisplay: terms ? terms.commissionDisplay : null,
   }));
 }
 
@@ -254,6 +276,9 @@ function validateMarketSettings(input = {}) {
 module.exports = {
   MARKET,
   COMMISSION,
+  DEFAULT_COMMISSION_RATE,
+  isValidCommissionRate,
+  commissionTerms,
   ZONES,
   LISTING_CATEGORIES,
   marketCatalog,

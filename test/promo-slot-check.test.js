@@ -1,6 +1,6 @@
 'use strict';
 const assert = require('node:assert');
-const { ALLOWED_PLACEMENT, PLACEMENTS, RETIRED_PLACEMENTS,
+const { ALLOWED_PLACEMENT, PRICING_MODEL, PLACEMENTS, RETIRED_PLACEMENTS,
   validatePromoSlotPolicy, checkPromoSlot,
   checkPromoSlotFreeze } = require('./promo_slot_check.js');
 const base = { promoId: 'p1', sellerId: 'u1', listingId: 'l1',
@@ -27,6 +27,25 @@ t('policy: unlabeled / paid organic / financing / private targeting rejected', (
   assert.strictEqual(validatePromoSlotPolicy(
     { placement: 'dev_market_main_top' }).ok, true);
   assert.strictEqual(validatePromoSlotPolicy({}).ok, true);
+  for (const p of [{ chargingModel: 'per_click' },
+    { chargingModel: 'undecided' }, { pricingModel: 'per_day' },
+    { chargeAdFee: true }, { payForPromo: true },
+    { commissionBeforeSale: true }, { commissionWithoutSale: true }]) {
+    assert.strictEqual(validatePromoSlotPolicy(p).ok, false,
+      JSON.stringify(p));
+  }
+  const free = validatePromoSlotPolicy(
+    { chargingModel: 'free_no_ad_fee' });
+  assert.strictEqual(free.ok, true);
+  assert.strictEqual(free.pricingModel, 'free_no_ad_fee');
+  assert.strictEqual(PRICING_MODEL, 'free_no_ad_fee');
+  assert.strictEqual(free.adFee, 0);
+  assert.strictEqual(free.commission, 0.1);
+  assert.strictEqual(free.commissionOnSaleOnly, true);
+  assert.strictEqual(free.developerShare, 0.9);
+  assert.strictEqual(free.commissionSettingHome, 'shop_settings');
+  assert.strictEqual(free.commissionDisplay,
+    '卖出抽成10%，开发者90%，没卖不收');
 });
 t('listed dev product promo schedules, labeled, organic untouched', () => {
   const r = checkPromoSlot(base);
@@ -34,6 +53,10 @@ t('listed dev product promo schedules, labeled, organic untouched', () => {
   assert.strictEqual(r.sponsoredLabel, true);
   assert.strictEqual(r.organicRankingAffected, false);
   assert.strictEqual(r.price, null); assert.strictEqual(r.sellable, 0);
+  assert.strictEqual(r.pricingModel, 'free_no_ad_fee');
+  assert.strictEqual(r.adFee, 0); assert.strictEqual(r.charge, 0);
+  assert.strictEqual(r.commission, 0.1);
+  assert.strictEqual(r.commissionOnSaleOnly, true);
 });
 t('only listed dev products, regulated and unknown rejected', () => {
   assert.strictEqual(checkPromoSlot({ ...base, listingState: 'draft' }).ok, false);
@@ -141,10 +164,29 @@ t('downgrade expiry freezes excess, addons kept, creative retained', () => {
   assert.strictEqual(checkPromoSlotFreeze({ isAdmin: true,
     activePromos: 99 }).frozenPromos, 0);
 });
-t('credential and payment fields rejected, not echoed', () => {
+t('credential and ad fee fields rejected, not echoed', () => {
   const r = checkPromoSlot({ ...base, apiKey: 'sk-x' });
   assert.strictEqual(r.ok, false);
   assert.strictEqual(JSON.stringify(r).includes('sk-x'), false);
   assert.strictEqual(checkPromoSlot({ ...base, price: 10 }).ok, false);
+  for (const extra of [{ adFee: 9 }, { ad_fee: 9 },
+    { advertisingFee: 9 }, { promoFee: 9 }, { slotFee: 9 },
+    { costPerClick: 2 }, { bid: 5 },
+    { creative: { ...base.creative, promo_fee: 2 } }]) {
+    const bad = checkPromoSlot({ ...base, ...extra });
+    assert.strictEqual(bad.ok, false, JSON.stringify(extra));
+    assert.strictEqual(bad.reason,
+      'ad_fee_fields_rejected_free_no_ad_fee');
+    assert.strictEqual(bad.pricingModel, 'free_no_ad_fee');
+    assert.strictEqual(bad.adFee, 0);
+    assert.strictEqual(bad.commission, 0.1);
+  }
+  assert.strictEqual(checkPromoSlotFreeze(
+    { baseAdSlots: 1, activePromos: 1, adFee: 9 }).ok, false);
+  const custom = checkPromoSlot({ ...base, commissionRate: 0.2 });
+  assert.strictEqual(custom.commission, 0.2);
+  assert.strictEqual(custom.developerShare, 0.8);
+  assert.strictEqual(checkPromoSlot(
+    { ...base, commissionRate: 1.5 }).ok, false);
 });
 console.log(n + ' tests passed');

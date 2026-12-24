@@ -23,11 +23,15 @@
  * 本件不写死），普通/到期去商店、永不去市场买会员；
  * 市场未开通含管理员全锁；降档/到期超额推广冻结停投
  * 不删素材，续费自动恢复；同产品同位置时间重叠不重复
- * 占位，位置容量满了排队不超卖。判定只到 intent，
- * 不真投放不扣款，price=null、commission=null。 */
-const { COMMISSION } = require('./market_logic.js');
+ * 占位，位置容量满了排队不超卖。补定（22:36-22:37）：
+ * 开发者不容易，不收广告费、广告费取消，收费模型=
+ * free_no_ad_fee，广告费字段一律拒绝；卖出才分成，
+ * 分成比例未定 commission=0.10默认可配置，卖出抽成10%开发者90%，没卖不收。判定只
+ * 到 intent，不真投放不扣款，price=null。 */
+const { COMMISSION, commissionTerms } = require('./market_logic.js');
 const { DEV_CATEGORIES, REJECTED_CATEGORIES } = require('./dev_market_check.js');
 const ALLOWED_PLACEMENT = 'dev_market_main_top';
+const PRICING_MODEL = 'free_no_ad_fee';
 const PLACEMENTS = Object.freeze([ALLOWED_PLACEMENT]);
 /** 旧位置表已退役：出现即拒，不静默映射到主界面上方。 */
 const RETIRED_PLACEMENTS = Object.freeze(['market_home_featured',
@@ -36,24 +40,32 @@ const BANNED_CLAIMS = ['guaranteed income', 'guaranteed return',
   'risk free profit', '保证收益', '稳赚', '融资', 'fundraising'];
 const CREDENTIAL_FIELDS = ['apiKey', 'api_key', 'keyValue', 'key_value',
   'secret', 'token', 'password', 'authorization', 'bearer'];
+const AD_FEE_FIELDS = ['amount', 'paymentMethod', 'price', 'rate',
+  'bid', 'bidAmount', 'costPerClick', 'costPerDay', 'fee',
+  'adFee', 'ad_fee', 'advertisingFee', 'advertising_fee',
+  'promoFee', 'promo_fee', 'promotionFee', 'promotion_fee',
+  'sponsoredFee', 'sponsored_fee', 'placementFee', 'slotFee'];
 function stop(reason, extra) {
-  return { decision: 'stop', ok: false, reason, charge: 0, price: null,
-    commission: COMMISSION, sellable: 0, usable: false, ...extra };
+  return { decision: 'stop', ok: false, reason,
+    pricingModel: PRICING_MODEL, adFee: 0, charge: 0, price: null,
+    commission: COMMISSION, commissionOnSaleOnly: true,
+    sellable: 0, usable: false, ...extra };
 }
 function isId(v) { return typeof v === 'string' && v.trim().length > 0 && v.trim().length <= 128; }
 function isText(v, min, max) {
   return typeof v === 'string' && v.trim().length >= min && v.trim().length <= max;
 }
 function isCount(v) { return Number.isInteger(v) && v >= 0; }
-function hasCredentialField(obj) {
+function findField(obj, fields) {
   if (!obj || typeof obj !== 'object') return null;
   for (const k of Object.keys(obj)) {
-    if (CREDENTIAL_FIELDS.includes(k)) return k;
+    if (fields.includes(k)) return k;
     const v = obj[k];
-    if (v && typeof v === 'object') { const hit = hasCredentialField(v); if (hit) return hit; }
+    if (v && typeof v === 'object') { const hit = findField(v, fields); if (hit) return hit; }
   }
   return null;
 }
+function hasCredentialField(obj) { return findField(obj, CREDENTIAL_FIELDS); }
 function validatePromoSlotPolicy(p = {}) {
   const errors = [];
   if (p.unlabeledPromo) errors.push('promo_must_be_labeled_sponsored');
@@ -70,10 +82,26 @@ function validatePromoSlotPolicy(p = {}) {
       p.adsFloating || p.adsOutsideDevMarket) {
     errors.push('single_placement_main_top_only');
   }
+  if ((p.chargingModel !== undefined &&
+       p.chargingModel !== PRICING_MODEL) ||
+      (p.pricingModel !== undefined &&
+       p.pricingModel !== PRICING_MODEL)) {
+    errors.push('free_no_ad_fee_only');
+  }
+  if (p.chargeAdFee || p.adFeeCharged || p.payForPromo ||
+      p.paidPromoPriority) errors.push('no_ad_fee_charged');
+  if (p.commissionBeforeSale || p.commissionOnPromoShow ||
+      p.commissionWithoutSale) errors.push('commission_only_on_sale');
   if (p.price !== undefined && p.price !== null) errors.push('price_null_pending_ruling');
-  if (p.commission !== undefined && p.commission !== null) errors.push('commission_null_pending_ruling');
-  return { ok: errors.length === 0, errors, charge: 0, price: null,
-    commission: COMMISSION, sellable: 0 };
+  const rate = p.commissionRate !== undefined
+    ? p.commissionRate : p.commission;
+  if (rate !== undefined && commissionTerms(rate) === null) {
+    errors.push('commission_rate_invalid_default_0_10_configurable');
+  }
+  const terms = commissionTerms(rate) || commissionTerms();
+  return { ok: errors.length === 0, errors, ...terms,
+    pricingModel: PRICING_MODEL, adFee: 0, charge: 0, price: null,
+    commission: COMMISSION, commissionOnSaleOnly: true, sellable: 0 };
 }
 function parseTime(v) {
   if (typeof v !== 'string') return null;
@@ -84,11 +112,16 @@ function parseTime(v) {
 function checkPromoSlot(input = {}) {
   const cred = hasCredentialField(input);
   if (cred) return stop('credential_field_rejected', { field: cred });
-  if ('amount' in input || 'paymentMethod' in input || 'price' in input) {
-    return stop('payment_fields_not_accepted');
+  const adFeeField = findField(input, AD_FEE_FIELDS);
+  if (adFeeField) {
+    return stop('ad_fee_fields_rejected_free_no_ad_fee',
+      { field: adFeeField });
   }
   const pol = validatePromoSlotPolicy(input.policy || {});
   if (!pol.ok) return stop('invalid_policy', { errors: pol.errors });
+  const terms = commissionTerms(input.commissionRate !== undefined
+    ? input.commissionRate : pol.commissionRate);
+  if (!terms) return stop('commission_rate_invalid_default_0_10_configurable');
   if (!isId(input.sellerId)) return stop('seller_required');
   const actorId = input.actorId === undefined ? input.sellerId : input.actorId;
   if (actorId !== input.sellerId) return stop('seller_manages_own_promo');
@@ -197,12 +230,18 @@ function checkPromoSlot(input = {}) {
     occupiesSellerCapacityBytes: mediaBytes,
     sellerResponsible: true, platformWritesOrSells: false,
     status: 'intent_only_not_executed',
-    charge: 0, price: null, commission: COMMISSION, sellable: 0 };
+    pricingModel: PRICING_MODEL, adFee: 0,
+    charge: 0, price: null, ...terms, sellable: 0 };
 }
 /** 降档/到期：超额推广冻结停投不删，续费恢复；加购不没收。 */
 function checkPromoSlotFreeze(input = {}) {
   const cred = hasCredentialField(input);
   if (cred) return stop('credential_field_rejected', { field: cred });
+  const adFeeField = findField(input, AD_FEE_FIELDS);
+  if (adFeeField) {
+    return stop('ad_fee_fields_rejected_free_no_ad_fee',
+      { field: adFeeField });
+  }
   for (const [name, v] of [['baseAdSlots', input.baseAdSlots],
     ['addOnAdSlots', input.addOnAdSlots], ['activePromos', input.activePromos]]) {
     if (v !== undefined && !isCount(v)) return stop('invalid_count', { field: name });
@@ -213,6 +252,8 @@ function checkPromoSlotFreeze(input = {}) {
   const addOn = input.addOnAdSlots || 0;
   const active = input.activePromos || 0;
   const slots = admin ? null : base + addOn;
+  const terms = commissionTerms(input.commissionRate);
+  if (!terms) return stop('commission_rate_invalid_default_0_10_configurable');
   const frozen = admin ? 0 : Math.max(0, active - slots);
   return { decision: 'promo_slot_freeze', ok: true, auto: true, manualSteps: 0,
     manager: 'membership_group', adSlots: slots, activePromos: active,
@@ -220,8 +261,9 @@ function checkPromoSlotFreeze(input = {}) {
     creativeRetained: true, promoDeleted: false,
     goTo: frozen > 0 ? 'shop' : null,
     status: 'intent_only_not_executed',
-    charge: 0, price: null, commission: COMMISSION, sellable: 0 };
+    pricingModel: PRICING_MODEL, adFee: 0,
+    charge: 0, price: null, ...terms, sellable: 0 };
 }
-module.exports = { ALLOWED_PLACEMENT, PLACEMENTS, RETIRED_PLACEMENTS,
+module.exports = { ALLOWED_PLACEMENT, PRICING_MODEL, PLACEMENTS, RETIRED_PLACEMENTS,
   BANNED_CLAIMS, validatePromoSlotPolicy, checkPromoSlot,
   checkPromoSlotFreeze };

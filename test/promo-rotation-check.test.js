@@ -1,6 +1,6 @@
 'use strict';
 const assert = require('node:assert');
-const { ALLOWED_PLACEMENT, SLOT_CAPACITY,
+const { ALLOWED_PLACEMENT, SLOT_CAPACITY, PRICING_MODEL,
   validatePromoRotationPolicy, buildPromoRotation,
   checkPromoRotationDisplay } = require('./promo_rotation_check.js');
 let n = 0;
@@ -27,8 +27,11 @@ t('single top slot rotates tier and addon round-robin', () => {
     ['tier', 'addon', 'tier', 'addon']);
   assert.strictEqual(r.oversold, false);
   assert.strictEqual(r.price, null);
-  assert.strictEqual(r.commission, null);
-  assert.strictEqual(r.pricingModel, 'undecided');
+  assert.strictEqual(r.commission, 0.1);
+  assert.strictEqual(r.pricingModel, 'free_no_ad_fee');
+  assert.strictEqual(PRICING_MODEL, 'free_no_ad_fee');
+  assert.strictEqual(r.adFee, 0);
+  assert.strictEqual(r.commissionOnSaleOnly, true);
 });
 t('queue order is queued time, addon does not jump queue', () => {
   const r = buildPromoRotation({ ...base, entries: [
@@ -147,30 +150,54 @@ t('overlapping hand-made schedule is oversold, rejected', () => {
   assert.strictEqual(r.ok, false);
   assert.strictEqual(r.reason, 'rotation_oversold_overlapping_slices');
 });
-t('price rate bid and credential fields rejected not echoed', () => {
+t('ad fee price rate bid and credential fields rejected not echoed', () => {
   for (const extra of [{ price: 10 }, { rate: 3 }, { bid: 5 },
-    { amount: 1 }, { entries: [entry('p1', 'tier',
-      '2026-12-24T10:00:00.000Z', { costPerClick: 2 })] }]) {
+    { amount: 1 }, { adFee: 9 }, { ad_fee: 9 },
+    { advertisingFee: 9 }, { promoFee: 9 }, { slotFee: 9 },
+    { entries: [entry('p1', 'tier',
+      '2026-12-24T10:00:00.000Z', { costPerClick: 2 })] },
+    { entries: [entry('p1', 'tier',
+      '2026-12-24T10:00:00.000Z', { promo_fee: 2 })] }]) {
     const r = buildPromoRotation({ ...base, ...extra });
     assert.strictEqual(r.ok, false, JSON.stringify(extra));
     assert.strictEqual(r.price, null);
-    assert.strictEqual(r.commission, null);
+    assert.strictEqual(r.commission, 0.1);
+    assert.strictEqual(r.pricingModel, 'free_no_ad_fee');
+    assert.strictEqual(r.adFee, 0);
   }
   const cred = buildPromoRotation({ ...base, apiKey: 'x' });
   assert.strictEqual(cred.reason, 'credential_field_rejected');
   assert.strictEqual(JSON.stringify(cred).includes('"x"'), false);
 });
-t('policy rejects oversell, queue jumping, fixed charging model', () => {
+t('policy rejects oversell, queue jumping, any ad fee model', () => {
   assert.strictEqual(validatePromoRotationPolicy({}).ok, true);
   for (const p of [{ oversell: true }, { capacity: 3 },
     { addonJumpsQueue: true }, { tierStarvesAddon: true },
     { switchOffStillShows: true }, { unlabeledPromo: true },
     { chargingModel: 'per_click' }, { chargingModel: 'per_day' },
-    { price: 9 }, { commission: 0.2 }]) {
+    { chargingModel: 'undecided' },
+    { pricingModel: 'per_day' }, { chargeAdFee: true },
+    { payForPromo: true }, { commissionBeforeSale: true },
+    { commissionWithoutSale: true },
+    { price: 9 }, { commission: -0.1 }]) {
     assert.strictEqual(validatePromoRotationPolicy(p).ok, false,
       JSON.stringify(p));
   }
-  assert.strictEqual(validatePromoRotationPolicy(
-    { chargingModel: 'undecided' }).ok, true);
+  const free = validatePromoRotationPolicy(
+    { chargingModel: 'free_no_ad_fee' });
+  assert.strictEqual(free.ok, true);
+  assert.strictEqual(free.pricingModel, 'free_no_ad_fee');
+  assert.strictEqual(free.adFee, 0);
+  assert.strictEqual(free.commission, 0.1);
+  assert.strictEqual(free.commissionOnSaleOnly, true);
+  assert.strictEqual(free.developerShare, 0.9);
+  assert.strictEqual(free.commissionSettingHome, 'shop_settings');
+  assert.strictEqual(free.commissionDisplay,
+    '卖出抽成10%，开发者90%，没卖不收');
+  const custom = buildPromoRotation({ ...base, commissionRate: 0.2 });
+  assert.strictEqual(custom.commission, 0.2);
+  assert.strictEqual(custom.developerShare, 0.8);
+  assert.strictEqual(buildPromoRotation(
+    { ...base, commissionRate: 1.5 }).ok, false);
 });
 console.log('promo_rotation_check', n, 'tests passed');

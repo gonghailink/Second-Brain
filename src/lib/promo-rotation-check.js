@@ -19,23 +19,30 @@
  * 卖家名额受其套餐位/加购位数字上限（宿主配置传入，
  * 不写死档位数字）；展示必须明标「推广」、付费不买
  * 自然排名；接收开关关则轮到谁都不展示、自然产品
- * 照常；收费方式（按时段/按天/按点击等）待团队拿
- * 数据定案，本件不写死任何收费方式与金额，价格/费率/
- * 竞价字段一律拒绝，price=null、commission=null。
+ * 照常。补定（22:36-22:37）：开发者不容易，不收广告
+ * 费、广告费取消，收费模型=free_no_ad_fee，上架/自然
+ * 展示/上方推广轮换都不收广告费，广告费/价格/费率/
+ * 竞价字段一律拒绝；卖出才分成，卖出抽成10%、开发者90%
+ * commission=0.10默认可配置，没卖不收。
  * 判定只到 intent，不真排期不真展示不扣款。 */
-const { COMMISSION } = require('./market_logic.js');
+const { COMMISSION, commissionTerms } = require('./market_logic.js');
 const ALLOWED_PLACEMENT = 'dev_market_main_top';
 const SLOT_CAPACITY = 1;
+const PRICING_MODEL = 'free_no_ad_fee';
 const SOURCES = Object.freeze(['tier', 'addon']);
 const CREDENTIAL_FIELDS = ['apiKey', 'api_key', 'keyValue', 'key_value',
   'secret', 'token', 'password', 'authorization', 'bearer',
   'accessToken', 'refreshToken'];
 const PRICE_FIELDS = ['amount', 'paymentMethod', 'price', 'rate',
-  'bid', 'bidAmount', 'costPerClick', 'costPerDay', 'fee'];
+  'bid', 'bidAmount', 'costPerClick', 'costPerDay', 'fee',
+  'adFee', 'ad_fee', 'advertisingFee', 'advertising_fee',
+  'promoFee', 'promo_fee', 'promotionFee', 'promotion_fee',
+  'sponsoredFee', 'sponsored_fee', 'placementFee', 'slotFee'];
 function stop(reason, extra) {
   return { decision: 'stop', ok: false, reason, show: false,
     placement: ALLOWED_PLACEMENT, capacity: SLOT_CAPACITY,
-    pricingModel: 'undecided', charge: 0, price: null,
+    pricingModel: PRICING_MODEL, adFee: 0, charge: 0, price: null,
+    commissionOnSaleOnly: true,
     commission: COMMISSION, sellable: 0, ...extra };
 }
 function isId(v) {
@@ -65,12 +72,12 @@ function rejectSensitive(input) {
   if (cred) return stop('credential_field_rejected', { field: cred });
   const priced = findField(input, PRICE_FIELDS);
   if (priced) {
-    return stop('price_fields_not_accepted_pricing_undecided',
+    return stop('ad_fee_fields_rejected_free_no_ad_fee',
       { field: priced });
   }
   return null;
 }
-/** 政策校验：唯一位轮换、不超卖、不插队、收费方式未定。 */
+/** 政策校验：唯一位轮换、不超卖、不插队、不收广告费。 */
 function validatePromoRotationPolicy(p = {}) {
   const errors = [];
   if (p.placement !== undefined && p.placement !== ALLOWED_PLACEMENT) {
@@ -97,19 +104,33 @@ function validatePromoRotationPolicy(p = {}) {
   if (p.paidOrganicRanking) {
     errors.push('paid_promo_never_buys_organic_ranking');
   }
-  if (p.chargingModel !== undefined && p.chargingModel !== 'undecided') {
-    errors.push('charging_model_pending_team_data_not_fixed');
+  if ((p.chargingModel !== undefined &&
+       p.chargingModel !== PRICING_MODEL) ||
+      (p.pricingModel !== undefined &&
+       p.pricingModel !== PRICING_MODEL)) {
+    errors.push('free_no_ad_fee_only');
+  }
+  if (p.chargeAdFee || p.adFeeCharged || p.payForPromo ||
+      p.paidPromoPriority) {
+    errors.push('no_ad_fee_charged');
+  }
+  if (p.commissionBeforeSale || p.commissionOnPromoShow ||
+      p.commissionWithoutSale) {
+    errors.push('commission_only_on_sale');
   }
   if (p.price !== undefined && p.price !== null) {
     errors.push('price_null_pending_ruling');
   }
-  if (p.commission !== undefined && p.commission !== null) {
-    errors.push('commission_null_pending_ruling');
+  const rate = p.commissionRate !== undefined
+    ? p.commissionRate : p.commission;
+  if (rate !== undefined && commissionTerms(rate) === null) {
+    errors.push('commission_rate_invalid_default_0_10_configurable');
   }
-  return { ok: errors.length === 0, errors,
+  const terms = commissionTerms(rate) || commissionTerms();
+  return { ok: errors.length === 0, errors, ...terms,
     placement: ALLOWED_PLACEMENT, capacity: SLOT_CAPACITY,
-    pricingModel: 'undecided', charge: 0, price: null,
-    commission: COMMISSION, sellable: 0 };
+    pricingModel: PRICING_MODEL, adFee: 0, charge: 0, price: null,
+    ...terms, sellable: 0 };
 }
 /** 入队校验：名额来源、卖家上限、同一产品只占一个名额。 */
 function validateEntries(entries) {
@@ -186,6 +207,9 @@ function buildPromoRotation(input = {}) {
   if (bad) return bad;
   const pol = validatePromoRotationPolicy(input.policy || {});
   if (!pol.ok) return stop('invalid_policy', { errors: pol.errors });
+  const terms = commissionTerms(input.commissionRate !== undefined
+    ? input.commissionRate : pol.commissionRate);
+  if (!terms) return stop('commission_rate_invalid_default_0_10_configurable');
   const placement = input.placement === undefined
     ? ALLOWED_PLACEMENT : input.placement;
   if (placement !== ALLOWED_PLACEMENT) {
@@ -253,9 +277,10 @@ function buildPromoRotation(input = {}) {
     queueOrder: queue.map((e) => e.promoId),
     slices, queuedPromoIds,
     oversold: false, organicRankingAffected: false,
-    pricingModel: 'undecided', manager: 'membership_group',
+    pricingModel: PRICING_MODEL, adFee: 0, ...terms,
+    manager: 'membership_group',
     status: 'intent_only_not_executed',
-    charge: 0, price: null, commission: COMMISSION, sellable: 0 };
+    charge: 0, price: null, sellable: 0 };
 }
 /** 某时刻展示判定：唯一位至多一家，开关关谁都不展示。 */
 function checkPromoRotationDisplay(input = {}) {
@@ -263,6 +288,9 @@ function checkPromoRotationDisplay(input = {}) {
   if (bad) return bad;
   const pol = validatePromoRotationPolicy(input.policy || {});
   if (!pol.ok) return stop('invalid_policy', { errors: pol.errors });
+  const terms = commissionTerms(input.commissionRate !== undefined
+    ? input.commissionRate : pol.commissionRate);
+  if (!terms) return stop('commission_rate_invalid_default_0_10_configurable');
   const at = parseTime(input.at);
   if (at === null) return stop('display_time_required');
   const receiveAds = input.receiveAds === undefined
@@ -299,8 +327,8 @@ function checkPromoRotationDisplay(input = {}) {
   const base = { ok: true, placement: ALLOWED_PLACEMENT,
     capacity: SLOT_CAPACITY, receiveAds,
     organicRankingAffected: false, organicUnaffected: true,
-    pricingModel: 'undecided', charge: 0, price: null,
-    commission: COMMISSION, sellable: 0 };
+    pricingModel: PRICING_MODEL, adFee: 0, charge: 0, price: null,
+    ...terms, sellable: 0 };
   if (!current) {
     return { ...base, decision: 'empty_slot', show: false,
       reason: 'no_promo_scheduled_at_this_time' };
@@ -321,6 +349,6 @@ function checkPromoRotationDisplay(input = {}) {
     sponsoredLabel: true, startsAt: current.startsAt,
     endsAt: current.endsAt, intentOnly: true };
 }
-module.exports = { ALLOWED_PLACEMENT, SLOT_CAPACITY, SOURCES,
+module.exports = { ALLOWED_PLACEMENT, SLOT_CAPACITY, PRICING_MODEL, SOURCES,
   validatePromoRotationPolicy, buildPromoRotation,
   checkPromoRotationDisplay };

@@ -11,7 +11,7 @@
  * 本件专管站外公开链接（引流面）；market_shop_check 管开店
  * 资格，user_storage_check 管内容存放。商店=买会员，市场=
  * 虚拟世界购物/开店/广告，分享本身免费。price=null、
- * sellable=0、commission=null（分成未定不承诺），不联网
+ * sellable=0、commission=0.10默认可配置（卖出抽成10%开发者90%，没卖不收），不联网
  * 不落库不真生成链接。 */
 const TARGET_KINDS = Object.freeze(['shop_listing', 'ad', 'public_page']);
 const CREDENTIAL_FIELDS = ['apiKey', 'api_key', 'keyValue', 'key_value',
@@ -21,7 +21,7 @@ const PRIVATE_FIELDS = ['privateKnowledge', 'private_knowledge', 'apiKey',
 const HARD_EXPIRY_DAYS = 365;
 function stop(reason, extra) {
   return { decision: 'stop', ok: false, reason, charge: 0, price: null,
-    sellable: 0, commission: null, usable: false, linkCreated: false,
+    sellable: 0, commission: 0.1, usable: false, linkCreated: false,
     contentVisible: false, ...extra };
 }
 function isId(v) { return typeof v === 'string' && v.trim().length > 0 && v.trim().length <= 128; }
@@ -46,9 +46,9 @@ function validateShareLinkPolicy(p = {}) {
   if (p.chargeForShare) errors.push('share_must_be_free');
   if (p.adminCanShareOthers) errors.push('admin_never_shares_others');
   if (p.price !== undefined && p.price !== null) errors.push('price_null');
-  if (p.commission !== undefined && p.commission !== null) errors.push('commission_null_undecided');
+  if (p.commission !== undefined && !(typeof p.commission === 'number' && p.commission >= 0 && p.commission < 1)) errors.push('commission_rate_invalid_default_0_10_configurable');
   return { ok: errors.length === 0, errors, charge: 0, price: null,
-    sellable: 0, commission: null };
+    sellable: 0, commission: 0.1 };
 }
 /** 生成站外分享链接判定：主人亲定范围 × 目标公开 × 内容在主人空间。 */
 function checkShareLinkCreate(input = {}) {
@@ -98,7 +98,7 @@ function checkShareLinkCreate(input = {}) {
   const dup = input.history.find(h => h.requestId === input.requestId && h.status === 'active');
   if (dup) {
     return { decision: 'already_shared', ok: true, duplicate: true,
-      charge: 0, price: null, sellable: 0, commission: null, revocable: true,
+      charge: 0, price: null, sellable: 0, commission: 0.1, revocable: true,
       idempotencyKey: `share-link:${input.ownerId}:${input.requestId}` };
   }
   return { decision: 'allow', ok: true, usable: true, action: 'create_share_link',
@@ -110,7 +110,7 @@ function checkShareLinkCreate(input = {}) {
     ownershipTransferred: false, privateLeaked: false,
     status: 'intent_only_not_executed',
     idempotencyKey: `share-link:${input.ownerId}:${input.requestId}`,
-    charge: 0, price: null, sellable: 0, commission: null };
+    charge: 0, price: null, sellable: 0, commission: 0.1 };
 }
 /** 站外点开链接判定：只见主人公开集，撤销/到期/目标隐藏即不可见。 */
 function checkShareLinkView(input = {}) {
@@ -132,7 +132,7 @@ function checkShareLinkView(input = {}) {
     ownerId: input.ownerId, visibleFields: [...fields], contentVisible: true,
     viewWithoutAccount: true, registerOptional: true,
     funnel: 'discover_brain_may_register', privateLeaked: false,
-    charge: 0, price: null, sellable: 0, commission: null };
+    charge: 0, price: null, sellable: 0, commission: 0.1 };
 }
 /** 撤销判定：主人随时可撤销，撤销后立即不可见；他人/平台不得代撤。 */
 function checkShareLinkRevoke(input = {}) {
@@ -141,13 +141,13 @@ function checkShareLinkRevoke(input = {}) {
   if (actorId !== input.ownerId) return stop('owner_manages_own_link');
   if (input.linkStatus === 'revoked') {
     return { decision: 'already_revoked', ok: true, duplicate: true,
-      contentVisible: false, charge: 0, price: null, sellable: 0, commission: null };
+      contentVisible: false, charge: 0, price: null, sellable: 0, commission: 0.1 };
   }
   return { decision: 'allow', ok: true, usable: true, action: 'revoke_share_link',
     ownerId: input.ownerId, linkId: input.linkId, contentVisible: false,
     effectiveImmediately: true, contentDeleted: false,
     status: 'intent_only_not_executed',
-    charge: 0, price: null, sellable: 0, commission: null };
+    charge: 0, price: null, sellable: 0, commission: 0.1 };
 }
 module.exports = { TARGET_KINDS, validateShareLinkPolicy,
   checkShareLinkCreate, checkShareLinkView, checkShareLinkRevoke };

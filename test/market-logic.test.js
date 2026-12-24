@@ -13,12 +13,24 @@ test('市场三区与 shop_logic 边界对平：购物/开店/广告，不卖会
   assert.equal(m.venueFor('buy_membership'), 'shop');
 });
 
-test('默认未开通：三区全 coming_soon 不可操作，分成 null 不冒充可交易', () => {
+test('默认未开通：三区全 coming_soon 不可操作，分成默认10%明示', () => {
   const cards = m.marketCatalog();
   assert.equal(cards.length, 3);
   assert.ok(cards.every((c) => c.state === 'coming_soon' && !c.actionable
-    && c.disabledReason === 'market_not_open' && c.commission === null));
-  assert.equal(m.COMMISSION, null);
+    && c.disabledReason === 'market_not_open' && c.commission === 0.1));
+  assert.equal(m.COMMISSION, 0.1);
+  assert.equal(m.DEFAULT_COMMISSION_RATE, 0.1);
+  assert.ok(cards.every((c) => c.developerShare === 0.9
+    && c.commissionOnSaleOnly && c.noSaleNoCharge
+    && c.commissionSettingHome === 'shop_settings'
+    && c.commissionDisclosed
+    && c.commissionDisplay === '卖出抽成10%，开发者90%，没卖不收'));
+  const custom = m.marketCatalog({ commissionRate: 0.2 });
+  assert.ok(custom.every((c) => c.commission === 0.2
+    && c.developerShare === 0.8
+    && c.commissionDisplay === '卖出抽成20%，开发者80%，没卖不收'));
+  assert.equal(m.commissionTerms(1.5), null);
+  assert.equal(m.commissionTerms(-0.1), null);
   const open = m.marketCatalog({ marketOpen: true });
   assert.ok(open.every((c) => c.state === 'open' && c.actionable && c.disabledReason === null));
 });

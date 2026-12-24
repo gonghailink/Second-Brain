@@ -1,154 +1,162 @@
-#!/usr/bin/env python3
-import copy
-import unittest
+import copy, json, subprocess, sys, unittest
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).parent))
+import cache_check as dc
 
-from cache_check import check
+def run(**kw):
+    r = {"run_id": "semantic-cache-1", "case_ref": "cache cohort alpha",
+         "measured_at": "2026-12-25T01:50:00+08:00",
+         "cohort_hash": "a" * 64, "status": "completed", "reason": None,
+         "cacheable_sources": 40, "served_fresh_correctly": 40,
+         "max_age_sources": 25, "s_maxage_sources": 15,
+         "no_store_sources": 30, "rejected_no_store": 30,
+         "declared_stale_served_rate": 0.0,
+         "declared_no_store_cached_rate": 0.0,
+         "stale_served_target": 0.05, "no_store_cached_target": 0.0,
+         "expired_without_revalidation": 0, "meets_target": True}
+    r.update(kw)
+    return r
 
-
-def good():
-    return {
-        "checked_at": "2026-12-24T22:20:00+08:00",
-        "caches": [
-            {"id": "npm-linux", "ecosystem": "npm", "os": "linux",
-             "key": "linux-npm-${{ hashFiles('package-lock.json') }}",
-             "restore_keys": ["linux-npm-"],
-             "paths": ["~/.npm"], "size_bytes": 1000,
-             "last_accessed_at": "2026-12-24T20:00:00+08:00",
-             "hit": "exact", "lockfile_changed": False,
-             "source": "push", "writes_cache": True},
-            {"id": "pip-linux", "ecosystem": "pip", "os": "ubuntu",
-             "key": "linux-pip-${{ hashFiles('requirements.txt') }}",
-             "restore_keys": ["linux-pip-"],
-             "paths": ["~/.cache/pip"], "size_bytes": 2000,
-             "last_accessed_at": "2026-12-23T20:00:00+08:00",
-             "hit": "restore", "lockfile_changed": True,
-             "source": "pull_request", "writes_cache": False},
-        ],
-        "declared_cache_count": 2, "declared_total_bytes": 3000,
-        "synthetic": False, "price": None,
-    }
-
+def data(runs, **kw):
+    d = {"item": "semantic_contrast100", "price": None,
+         "flips_true_number": False, "true_number": "0/68",
+         "runs": runs}
+    d.update(kw)
+    return d
 
 class CacheCheckTest(unittest.TestCase):
-    def test_good_ok(self):
-        r = check(good())
-        self.assertEqual(r["verdict"], "ok", r)
-        self.assertEqual(r["total_bytes"], 3000)
-        self.assertEqual(r["hit_counts"],
-                         {"exact": 1, "restore": 1, "miss": 0})
-        self.assertFalse(r["ci_green"])
-        self.assertFalse(r["cancel_authorized"])
+    def test_valid_meets(self):
+        self.assertEqual(dc.validate(data([run()]))["verdict"], "valid")
+
+    def test_empty_no_record(self):
+        r = dc.validate(data([]))
+        self.assertEqual(r["verdict"], "no_cache_record")
+        self.assertFalse(r["flips_true_number"])
+        self.assertEqual(r["true_number"], "0/68")
         self.assertIsNone(r["price"])
 
-    def test_key_without_lockfile_hash_invalid(self):
-        d = good()
-        d["caches"][0]["key"] = "linux-npm-fixed"
-        self.assertIn("key_without_lockfile_hash:npm-linux",
-                      check(d)["errors"])
+    def test_stale_served_rate_derived(self):
+        r = run(served_fresh_correctly=36, declared_stale_served_rate=0.0,
+                meets_target=False)
+        self.assertEqual(dc.validate(data([r]))["verdict"], "invalid")
+        r["declared_stale_served_rate"] = 0.1
+        self.assertEqual(dc.validate(data([r]))["verdict"], "valid")
 
-    def test_restore_key_not_prefix_invalid(self):
-        d = good()
-        d["caches"][0]["restore_keys"] = ["windows-npm-"]
-        self.assertIn("restore_key_not_key_prefix:npm-linux",
-                      check(d)["errors"])
+    def test_no_store_cached_rate_derived(self):
+        r = run(rejected_no_store=27, declared_no_store_cached_rate=0.0,
+                meets_target=False)
+        self.assertEqual(dc.validate(data([r]))["verdict"], "invalid")
+        r["declared_no_store_cached_rate"] = 0.1
+        self.assertEqual(dc.validate(data([r]))["verdict"], "valid")
 
-    def test_restore_key_broader_than_ecosystem_invalid(self):
-        d = good()
-        d["caches"][0]["restore_keys"] = ["linux-"]
-        self.assertIn(
-            "restore_key_broader_than_ecosystem:npm-linux",
-            check(d)["errors"])
+    def test_max_age_s_maxage_both_positive_and_sum(self):
+        self.assertEqual(dc.validate(data([run(s_maxage_sources=0,
+            max_age_sources=40)]))["verdict"], "invalid")
+        self.assertEqual(dc.validate(data([run(max_age_sources=24)]))["verdict"],
+                         "invalid")
 
-    def test_credential_path_invalid(self):
-        d = good()
-        d["caches"][0]["paths"] = ["~/.ssh"]
-        self.assertIn("path_credential_dir:npm-linux",
-                      check(d)["errors"])
+    def test_expired_without_revalidation_blocks_meets(self):
+        r = run(expired_without_revalidation=1)
+        self.assertEqual(dc.validate(data([r]))["verdict"], "invalid")
+        r["meets_target"] = False
+        self.assertEqual(dc.validate(data([r]))["verdict"], "valid")
 
-    def test_whole_workspace_path_invalid(self):
-        d = good()
-        d["caches"][0]["paths"] = ["."]
-        self.assertIn("path_whole_workspace:npm-linux",
-                      check(d)["errors"])
+    def test_expired_without_revalidation_exceeds_public(self):
+        r = run(expired_without_revalidation=41, meets_target=False)
+        self.assertEqual(dc.validate(data([r]))["verdict"], "invalid")
 
-    def test_stale_cache_pending(self):
-        d = good()
-        d["caches"][0]["last_accessed_at"] = "2026-12-10T20:00:00+08:00"
-        r = check(d)
-        self.assertEqual(r["verdict"], "pending")
-        self.assertEqual(r["stale_caches"], ["npm-linux"])
+    def test_hiding_rejected(self):
+        self.assertEqual(dc.validate(data([run(meets_target=False)]))["verdict"],
+                         "invalid")
 
-    def test_exact_hit_lockfile_changed_invalid(self):
-        d = good()
-        d["caches"][0]["lockfile_changed"] = True
-        self.assertIn("exact_hit_but_lockfile_changed:npm-linux",
-                      check(d)["errors"])
+    def test_small_sample_cannot_meet(self):
+        r = run(cacheable_sources=10, served_fresh_correctly=10, max_age_sources=6,
+                s_maxage_sources=4)
+        self.assertEqual(dc.validate(data([r]))["verdict"], "invalid")
+        r["meets_target"] = False
+        self.assertEqual(dc.validate(data([r]))["verdict"], "valid")
 
-    def test_fork_pr_write_poisoning_invalid(self):
-        d = good()
-        d["caches"][1]["source"] = "fork_pr"
-        d["caches"][1]["writes_cache"] = True
-        self.assertIn("fork_pr_cache_write_poisoning:pip-linux",
-                      check(d)["errors"])
+    def test_bool_not_int(self):
+        self.assertEqual(dc.validate(data([run(cacheable_sources=True)]))["verdict"],
+                         "invalid")
 
-    def test_total_over_limit_pending(self):
-        d = good()
-        d["caches"][0]["size_bytes"] = 11 * 1024 ** 3
-        d["declared_total_bytes"] = 11 * 1024 ** 3 + 2000
-        r = check(d)
-        self.assertEqual(r["verdict"], "pending")
-        self.assertIn("total_over_hosted_limit_10gb", r["pending"])
+    def test_exceeds_class(self):
+        self.assertEqual(dc.validate(data([run(served_fresh_correctly=41)]))["verdict"],
+                         "invalid")
+        self.assertEqual(dc.validate(data([run(rejected_no_store=31)]))["verdict"],
+                         "invalid")
 
-    def test_duplicate_key_invalid(self):
-        d = good()
-        d["caches"][1]["key"] = d["caches"][0]["key"]
-        self.assertEqual(check(d)["verdict"], "invalid")
+    def test_failed_attention(self):
+        r = run(status="failed", reason="resolver unreachable in sandbox")
+        for f in ("cacheable_sources", "served_fresh_correctly", "max_age_sources",
+                  "s_maxage_sources", "no_store_sources", "rejected_no_store",
+                  "declared_stale_served_rate",
+                  "declared_no_store_cached_rate", "stale_served_target",
+                  "no_store_cached_target", "expired_without_revalidation",
+                  "meets_target"):
+            r[f] = None
+        out = dc.validate(data([r]))
+        self.assertEqual(out["verdict"], "cache_attention")
+        self.assertEqual(out["attention_ids"], ["semantic-cache-1"])
 
-    def test_declared_mismatch_and_bool_rejected(self):
-        d = good()
-        d["declared_total_bytes"] = 9999
-        self.assertIn("declared_total_bytes_mismatch", check(d)["errors"])
-        d = good()
-        d["declared_cache_count"] = True
-        self.assertIn("declared_cache_count_mismatch", check(d)["errors"])
+    def test_failed_metrics_must_null(self):
+        r = run(status="skipped", reason="no cache fixture")
+        self.assertEqual(dc.validate(data([r]))["verdict"], "invalid")
 
-    def test_key_without_os_pending(self):
-        d = good()
-        d["caches"][0]["key"] = "npm-${{ hashFiles('package-lock.json') }}"
-        d["caches"][0]["restore_keys"] = ["npm-"]
-        r = check(d)
-        self.assertEqual(r["verdict"], "pending")
-        self.assertIn("key_without_os:npm-linux", r["pending"])
+    def test_forbidden_fields(self):
+        for f in ("cache_key", "cached_body", "cache_control_header", "etag_value",
+                  "cache_token", "source_url", "sealed_answer"):
+            r = run(); r[f] = "x"
+            self.assertEqual(dc.validate(data([r]))["verdict"], "invalid", f)
 
-    def test_empty_caches_pending(self):
-        d = copy.deepcopy(good())
-        d["caches"] = []
-        d["declared_cache_count"] = 0
-        d["declared_total_bytes"] = 0
-        r = check(d)
-        self.assertEqual(r["verdict"], "pending")
-        self.assertIn("caches_empty_not_evidence", r["pending"])
+    def test_duplicate_cohort_and_ref(self):
+        r2 = run(run_id="semantic-cache-2")
+        self.assertEqual(dc.validate(data([run(), r2]))["verdict"], "invalid")
 
-    def test_synthetic_not_counted(self):
-        d = good()
-        d["synthetic"] = True
-        self.assertEqual(check(d)["verdict"], "synthetic_not_counted")
+    def test_time_backwards_and_no_tz(self):
+        r2 = run(run_id="semantic-cache-2", case_ref="cache cohort beta",
+                 cohort_hash="b" * 64,
+                 measured_at="2026-12-25T01:40:00+08:00")
+        self.assertEqual(dc.validate(data([run(), r2]))["verdict"], "invalid")
+        r3 = run(measured_at="2026-12-25T01:50:00")
+        self.assertEqual(dc.validate(data([r3]))["verdict"], "invalid")
 
-    def test_credential_rejected_not_echoed(self):
-        d = good()
-        d["caches"][0]["api_key"] = "should-not-echo"
-        r = check(d)
-        self.assertEqual(r["verdict"], "invalid")
-        self.assertNotIn("should-not-echo", str(r))
+    def test_synthetic_price_flips(self):
+        self.assertEqual(dc.validate(data([run()], synthetic=True))["verdict"],
+                         "invalid")
+        self.assertEqual(dc.validate(data([run()], price=1))["verdict"],
+                         "invalid")
+        self.assertEqual(dc.validate(data([run()],
+            flips_true_number=True))["verdict"], "invalid")
+        self.assertEqual(dc.validate(data([run()],
+            true_number="1/68"))["verdict"], "invalid")
 
-    def test_price_and_claims_rejected(self):
-        d = good()
-        d["price"] = 1
-        self.assertEqual(check(d)["verdict"], "invalid")
-        d = good()
-        d["ci_green"] = True
-        self.assertIn("claim_out_of_scope", check(d)["errors"])
+    def test_declared_counts_and_hash(self):
+        runs = [run()]
+        d = data(runs, declared_counts={"completed": 1, "total": 1},
+                 cache_hash=dc.cache_hash(runs))
+        self.assertEqual(dc.validate(d)["verdict"], "valid")
+        d2 = copy.deepcopy(d); d2["declared_counts"]["total"] = 2
+        self.assertEqual(dc.validate(d2)["verdict"], "invalid")
+        d3 = copy.deepcopy(d); d3["cache_hash"] = "0" * 64
+        self.assertEqual(dc.validate(d3)["verdict"], "invalid")
 
+    def test_placeholder_ref(self):
+        self.assertEqual(dc.validate(data([run(case_ref="todo")]))["verdict"],
+                         "invalid")
+
+    def test_no_network_imports(self):
+        src = Path(dc.__file__).read_text()
+        for bad in ("urllib", "requests", "socket", "subprocess"):
+            self.assertNotIn(bad, src)
+
+    def test_cli_dry_run(self):
+        p = subprocess.run([sys.executable, "-B", dc.__file__],
+                           capture_output=True, text=True)
+        self.assertEqual(p.returncode, 1)
+        out = json.loads(p.stdout)
+        self.assertEqual(out["verdict"], "no_cache_record")
+        self.assertFalse(out["flips_true_number"])
 
 if __name__ == "__main__":
     unittest.main()

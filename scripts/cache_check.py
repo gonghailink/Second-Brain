@@ -1,282 +1,253 @@
-#!/usr/bin/env python3
-"""CI 依赖缓存校验（图纸行:CI，只本地）。
-
-与 version_check（版本/缓存提及）、runner_check（舰队实物）、
-job_check（单 job）分工：本件专管一个 workflow 的依赖缓存面
-——cache key 必须带 OS+生态+lockfile 哈希（不带哈希=依赖变了
-还命中旧缓存，假绿温床）、restore-keys 必须是 key 的真前缀
-（等于 key 或宽于生态前缀=串味）、缓存路径不得指向凭证目录
-或整个工作区、总容量不超托管上限 10GB、7 天未访问判淘汰
-风险 pending、fork PR 不许写缓存（投毒面）、exact 命中却
-lockfile 已变更判错（命中与事实打架）、声明件数/总字节对版。
-缓存对版 != 命中率达标 != CI 全绿 != 已授权 cancel/清缓存，
-永不联网。合成永不计，凭证字段整单拒绝不回显。
-
-输入 JSON：{"checked_at": ISO带时区,
-  "caches": [{"id": "npm-linux", "ecosystem": "npm", "os": "linux",
-    "key": "linux-npm-${{ hashFiles('package-lock.json') }}",
-    "restore_keys": ["linux-npm-"],
-    "paths": ["~/.npm"], "size_bytes": 123456,
-    "last_accessed_at": ISO带时区, "hit": "exact|restore|miss",
-    "lockfile_changed": false, "source": "push|pull_request|fork_pr",
-    "writes_cache": true}],
-  "declared_cache_count": int, "declared_total_bytes": int,
-  "synthetic": false, "price": null}
-退出 0 对版 / 1 不过·待补 / 2 读不了。price=null。
+"""Validate semantic engine cache register.
+Local only. Neighbours: etag is conditional revalidation,
+freshness is age judgement, incremental is delta fetching;
+this validates only HTTP cache discipline -- meaning engine
+grabbing global data must serve cacheable sources truly fresh
+(max-age and s-maxage both counted, summing to cacheable),
+never cache private/no-store responses, and never serve an
+expired copy without revalidation as if fresh
+(expired_without_revalidation must be zero to meet target).
+Rates derived: stale-served and no-store-cached.
+meets_target both rates <= targets and >=20/class; hiding
+rejected. Same cohort once. Counts/hashes only, never
+cache key/body/header or sealed answers.
+failed/skipped reason, metrics null, attention.
+Empty no_cache_record. flips always False, true 0/68,
+contrast 0/100, price null, synthetic never counts.
+Exit 0 valid, 1 invalid/no record/synthetic/attention,
+2 unreadable.
 """
-import argparse
-import json
-import re
-import sys
-from datetime import datetime, timedelta
+import argparse, hashlib, json, math, re, sys
+from datetime import datetime
 from pathlib import Path
+ITEM = "semantic_contrast100"
+RUN_RE = re.compile(r"^semantic-cache-([1-9][0-9]*)$")
+HASH_RE = re.compile(r"^[0-9a-f]{64}$")
+STATUSES = ("completed", "failed", "skipped")
+MIN_PER_CLASS = 20
+TOL = 0.001
+FORBIDDEN = {"api_key", "apikey", "token", "secret", "password",
+             "authorization", "seal_key", "sealed_answer", "query_text",
+             "raw_query", "page_query_text", "answer_key",
+             "result_text", "snippet_text", "claim_text",
+             "source_text", "evidence_text", "page_url", "source_url",
+             "cache_key", "cached_body", "cache_control_header",
+             "set_cookie_header", "etag_value", "cache_token"}
+PLACEHOLDERS = {"todo", "tbd", "pending", "n/a", "none", "-", "待定", "待补"}
 
-ECOSYSTEMS = {"npm", "yarn", "pnpm", "pip", "cargo", "go",
-              "maven", "gradle", "nuget", "bundler", "composer"}
-OSES = {"linux", "windows", "macos"}
-OS_ALIASES = {"ubuntu": "linux", "win": "windows", "mac": "macos",
-              "osx": "macos", "darwin": "macos"}
-HITS = {"exact", "restore", "miss"}
-SOURCES = {"push", "pull_request", "fork_pr", "schedule",
-           "workflow_dispatch"}
-TOTAL_LIMIT_BYTES = 10 * 1024 ** 3
-STALE_AFTER = timedelta(days=7)
-HASH_RE = re.compile(r"hashFiles\s*\(")
-ID_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_-]*$")
-FORBIDDEN_PATH_PARTS = (".ssh", ".aws", ".gnupg", ".netrc",
-                        "credentials", "id_rsa")
-CREDENTIAL_FIELDS = {"token_value", "api_key", "password", "secret",
-                     "credential", "token", "authorization"}
+def cache_hash(runs):
+    return hashlib.sha256(json.dumps(runs, sort_keys=True,
+        separators=(",", ":"), ensure_ascii=False).encode()).hexdigest()
 
+def derive(vc, served_fresh_correctly, fc, rejected_no_store):
+    return (vc - served_fresh_correctly) / vc, (fc - rejected_no_store) / fc
 
-def _time(value):
-    if not isinstance(value, str) or not value.strip():
+def _forbidden(o, w, e):
+    if isinstance(o, dict):
+        for k, v in o.items():
+            if k in FORBIDDEN:
+                e.append(f"{w}.{k} forbidden field")
+            _forbidden(v, f"{w}.{k}", e)
+    elif isinstance(o, list):
+        for i, v in enumerate(o):
+            _forbidden(v, f"{w}[{i}]", e)
+
+def _text(v, f, e):
+    if not isinstance(v, str) or not v.strip() or v.strip().lower() in PLACEHOLDERS:
+        e.append(f"{f} must be real text")
+        return None
+    return v.strip()
+
+def _int(v):
+    return isinstance(v, int) and not isinstance(v, bool)
+
+def _num(v):
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
+
+def _time(v, f, e):
+    if not isinstance(v, str):
+        e.append(f"{f} must be ISO timestamp")
         return None
     try:
-        dt = datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
+        p = datetime.fromisoformat(v.replace("Z", "+00:00"))
     except ValueError:
+        e.append(f"{f} invalid ISO timestamp")
         return None
-    return dt if dt.tzinfo is not None else None
+    if p.tzinfo is None:
+        e.append(f"{f} must carry timezone")
+        return None
+    return p
 
+def _res(verdict, errors, att):
+    return {"item": ITEM, "verdict": verdict, "errors": errors,
+            "attention_ids": att, "flips_true_number": False,
+            "true_number": "0/68", "contrast": "0/100", "price": None}
 
-def _int(value):
-    return isinstance(value, int) and not isinstance(value, bool)
-
-
-def _has_credential(obj):
-    if isinstance(obj, dict):
-        return bool(CREDENTIAL_FIELDS & set(obj)) or any(
-            _has_credential(v) for v in obj.values())
-    if isinstance(obj, list):
-        return any(_has_credential(v) for v in obj)
-    return False
-
-
-def check(receipt):
-    base = {"ci_green": False, "cancel_authorized": False,
-            "cache_clear_authorized": False, "price": None,
-            "cache_count": None, "total_bytes": None,
-            "hit_counts": None, "stale_caches": None}
-    if not isinstance(receipt, dict):
-        return dict(base, verdict="invalid",
-                    errors=["receipt_not_object"], pending=[])
-    if _has_credential(receipt):
-        return dict(base, verdict="invalid",
-                    errors=["credential_field_rejected"], pending=[])
-    if receipt.get("price") is not None:
-        return dict(base, verdict="invalid",
-                    errors=["price_must_be_null"], pending=[])
-    if receipt.get("synthetic"):
-        return dict(base, verdict="synthetic_not_counted", errors=[],
-                    pending=[])
-    if receipt.get("ci_green") or receipt.get("cancel_authorized") \
-            or receipt.get("cache_clear_authorized"):
-        return dict(base, verdict="invalid",
-                    errors=["claim_out_of_scope"], pending=[])
-
-    errors, pending = [], []
-    checked_at = _time(receipt.get("checked_at"))
-    if checked_at is None:
-        errors.append("checked_at_missing_or_no_timezone")
-
-    caches = receipt.get("caches")
-    if not isinstance(caches, list):
-        errors.append("caches_missing")
-        caches = []
-    elif not caches:
-        pending.append("caches_empty_not_evidence")
-
-    seen_ids, seen_keys = set(), set()
-    total_bytes = 0
-    hit_counts = {"exact": 0, "restore": 0, "miss": 0}
-    stale = []
-    for cache in caches:
-        if not isinstance(cache, dict):
-            errors.append("cache_entry_not_object")
+def validate(data):
+    e, att = [], []
+    if not isinstance(data, dict):
+        return _res("invalid", ["top level must be object"], att)
+    _forbidden(data, "$", e)
+    if data.get("item") != ITEM:
+        e.append("item must be semantic_contrast100")
+    if data.get("price") is not None:
+        e.append("price must be null")
+    if data.get("flips_true_number") not in (None, False):
+        e.append("flips_true_number must be false")
+    if data.get("true_number") not in (None, "0/68"):
+        e.append("true_number must be 0/68")
+    if data.get("synthetic") is True:
+        e.append("synthetic never counts")
+    runs = data.get("runs")
+    if runs is None or runs == []:
+        if e:
+            return _res("invalid", e, att)
+        return _res("no_cache_record", [], att)
+    if not isinstance(runs, list):
+        return _res("invalid", e + ["runs must be list"], att)
+    seen_ids, seen_refs, seen_cohorts = set(), set(), set()
+    prev_n, prev_t = 0, None
+    counts = {s: 0 for s in STATUSES}
+    for i, r in enumerate(runs):
+        w = f"runs[{i}]"
+        if not isinstance(r, dict):
+            e.append(f"{w} must be object"); continue
+        rid = r.get("run_id")
+        m = RUN_RE.match(rid) if isinstance(rid, str) else None
+        if not m:
+            e.append(f"{w}.run_id must match semantic-cache-<n>")
+        else:
+            n = int(m.group(1))
+            if rid in seen_ids:
+                e.append(f"{w}.run_id duplicate")
+            if n <= prev_n:
+                e.append(f"{w}.run_id not strictly increasing")
+            seen_ids.add(rid); prev_n = max(prev_n, n)
+        ref = _text(r.get("case_ref"), f"{w}.case_ref", e)
+        if ref:
+            if ref in seen_refs:
+                e.append(f"{w}.case_ref duplicate")
+            seen_refs.add(ref)
+        t = _time(r.get("measured_at"), f"{w}.measured_at", e)
+        if t:
+            if prev_t and t < prev_t:
+                e.append(f"{w}.measured_at goes backwards")
+            prev_t = t
+        ch = r.get("cohort_hash")
+        if not isinstance(ch, str) or not HASH_RE.match(ch):
+            e.append(f"{w}.cohort_hash must be 64hex")
+        elif ch in seen_cohorts:
+            e.append(f"{w}.cohort_hash duplicate cohort")
+        else:
+            seen_cohorts.add(ch)
+        status = r.get("status")
+        if status not in STATUSES:
+            e.append(f"{w}.status invalid"); continue
+        counts[status] += 1
+        metric_fields = ("cacheable_sources", "served_fresh_correctly",
+                         "max_age_sources", "s_maxage_sources",
+                         "no_store_sources", "rejected_no_store",
+                         "declared_stale_served_rate",
+                         "declared_no_store_cached_rate",
+                         "stale_served_target", "no_store_cached_target",
+                         "expired_without_revalidation", "meets_target")
+        if status != "completed":
+            _text(r.get("reason"), f"{w}.reason", e)
+            for f in metric_fields:
+                if r.get(f) is not None:
+                    e.append(f"{w}.{f} must be null when {status}")
+            att.append(rid if isinstance(rid, str) else w)
             continue
-        cid = cache.get("id")
-        if not isinstance(cid, str) or not ID_RE.match(cid):
-            errors.append("cache_id_invalid:%s" % cid)
-            continue
-        if cid in seen_ids:
-            errors.append("cache_id_duplicate:" + cid)
-        seen_ids.add(cid)
-
-        eco = cache.get("ecosystem")
-        eco = eco.strip().lower() if isinstance(eco, str) else None
-        if eco is None:
-            pending.append("ecosystem_missing:" + cid)
-        elif eco not in ECOSYSTEMS:
-            errors.append("ecosystem_unknown:%s:%s" % (cid, eco))
-        os_raw = cache.get("os")
-        os_name = None
-        if os_raw is None:
-            pending.append("os_missing:" + cid)
+        if r.get("reason") is not None:
+            e.append(f"{w}.reason must be null when completed")
+        vc, served_fresh_correctly = r.get("cacheable_sources"), r.get("served_fresh_correctly")
+        fc, rejected_no_store = r.get("no_store_sources"), r.get("rejected_no_store")
+        vi = r.get("max_age_sources")
+        si = r.get("s_maxage_sources")
+        ok = True
+        for name, v in (("cacheable_sources", vc), ("served_fresh_correctly", served_fresh_correctly),
+                        ("no_store_sources", fc), ("rejected_no_store", rejected_no_store),
+                        ("max_age_sources", vi),
+                        ("s_maxage_sources", si)):
+            if not _int(v) or v < 0:
+                e.append(f"{w}.{name} must be non-negative int"); ok = False
+        if ok:
+            if vc == 0 or fc == 0:
+                e.append(f"{w} both classes must be positive"); ok = False
+            if served_fresh_correctly > vc:
+                e.append(f"{w}.served_fresh_correctly exceeds cacheable_sources"); ok = False
+            if rejected_no_store > fc:
+                e.append(f"{w}.rejected_no_store exceeds no_store_sources"); ok = False
+            if vi == 0 or si == 0:
+                e.append(f"{w} max-age and s-maxage sources both positive"); ok = False
+            if vi + si != vc:
+                e.append(f"{w}.max_age+s_maxage != cacheable_sources"); ok = False
+        dmc = r.get("declared_stale_served_rate")
+        dfc = r.get("declared_no_store_cached_rate")
+        mt = r.get("stale_served_target")
+        ft = r.get("no_store_cached_target")
+        for name, v in (("declared_stale_served_rate", dmc),
+                        ("declared_no_store_cached_rate", dfc),
+                        ("stale_served_target", mt),
+                        ("no_store_cached_target", ft)):
+            if not _num(v) or not (0 <= v <= 1):
+                e.append(f"{w}.{name} must be number in [0,1]"); ok = False
+        loops = r.get("expired_without_revalidation")
+        if not _int(loops) or loops < 0:
+            e.append(f"{w}.expired_without_revalidation must be non-negative int"); ok = False
+        elif ok and loops > vc:
+            e.append(f"{w}.expired_without_revalidation exceeds cacheable_sources"); ok = False
+        meets = r.get("meets_target")
+        if not isinstance(meets, bool):
+            e.append(f"{w}.meets_target must be bool"); ok = False
+        if ok:
+            missed, falsec = derive(vc, served_fresh_correctly, fc, rejected_no_store)
+            if abs(dmc - missed) > TOL:
+                e.append(f"{w}.declared_stale_served_rate != derived {missed:.4f}")
+            if abs(dfc - falsec) > TOL:
+                e.append(f"{w}.declared_no_store_cached_rate != derived {falsec:.4f}")
+            truly = (missed <= mt and falsec <= ft
+                     and vc >= MIN_PER_CLASS and fc >= MIN_PER_CLASS and loops == 0)
+            if meets and not truly:
+                e.append(f"{w}.meets_target claimed but rates/sample do not meet")
+            if truly and not meets:
+                e.append(f"{w}.meets_target false but target truly met (hiding)")
+    declared = data.get("declared_counts")
+    if declared is not None:
+        if not isinstance(declared, dict):
+            e.append("declared_counts must be object")
         else:
-            os_name = OS_ALIASES.get(str(os_raw).strip().lower(),
-                                     str(os_raw).strip().lower())
-            if os_name not in OSES:
-                errors.append("os_unknown:%s:%s" % (cid, os_raw))
-                os_name = None
-
-        key = cache.get("key")
-        if not isinstance(key, str) or not key.strip():
-            pending.append("key_missing:" + cid)
-            key = None
-        else:
-            key = key.strip()
-            if key in seen_keys:
-                errors.append("key_duplicate:" + cid)
-            seen_keys.add(key)
-            if not HASH_RE.search(key):
-                errors.append("key_without_lockfile_hash:" + cid)
-            lowered = key.lower()
-            if os_name and os_name not in lowered \
-                    and str(os_raw).strip().lower() not in lowered:
-                pending.append("key_without_os:" + cid)
-            if eco in ECOSYSTEMS and eco not in lowered:
-                pending.append("key_without_ecosystem:" + cid)
-
-        restore = cache.get("restore_keys")
-        if restore is not None:
-            if not isinstance(restore, list):
-                errors.append("restore_keys_not_list:" + cid)
-            else:
-                for item in restore:
-                    if not isinstance(item, str) or not item.strip():
-                        errors.append("restore_key_invalid:" + cid)
-                    elif key is not None:
-                        item = item.strip()
-                        if item == key:
-                            errors.append(
-                                "restore_key_equals_key:" + cid)
-                        elif not key.startswith(item):
-                            errors.append(
-                                "restore_key_not_key_prefix:" + cid)
-                        elif eco in ECOSYSTEMS and eco not in item.lower():
-                            errors.append(
-                                "restore_key_broader_than_ecosystem:"
-                                + cid)
-
-        paths = cache.get("paths")
-        if not isinstance(paths, list) or not paths:
-            pending.append("paths_missing:" + cid)
-        else:
-            for path in paths:
-                if not isinstance(path, str) or not path.strip():
-                    errors.append("path_invalid:" + cid)
-                    continue
-                p = path.strip()
-                if p in (".", "./", "~", "~/", "/", "**", "./**"):
-                    errors.append("path_whole_workspace:" + cid)
-                if any(part in p for part in FORBIDDEN_PATH_PARTS):
-                    errors.append("path_credential_dir:" + cid)
-
-        size = cache.get("size_bytes")
-        if size is None:
-            pending.append("size_missing:" + cid)
-        elif not _int(size) or size < 0:
-            errors.append("size_invalid:" + cid)
-        else:
-            total_bytes += size
-
-        accessed = _time(cache.get("last_accessed_at"))
-        if cache.get("last_accessed_at") is None:
-            pending.append("last_accessed_missing:" + cid)
-        elif accessed is None:
-            errors.append("last_accessed_invalid:" + cid)
-        elif checked_at is not None:
-            if accessed > checked_at:
-                errors.append("last_accessed_in_future:" + cid)
-            elif checked_at - accessed > STALE_AFTER:
-                stale.append(cid)
-                pending.append("cache_stale_eviction_risk:" + cid)
-
-        hit = cache.get("hit")
-        if hit is None:
-            pending.append("hit_missing:" + cid)
-        elif hit not in HITS:
-            errors.append("hit_unknown:%s:%s" % (cid, hit))
-        else:
-            hit_counts[hit] += 1
-            if hit == "exact" and cache.get("lockfile_changed") is True:
-                errors.append(
-                    "exact_hit_but_lockfile_changed:" + cid)
-        if cache.get("lockfile_changed") is not None and not isinstance(
-                cache.get("lockfile_changed"), bool):
-            errors.append("lockfile_changed_not_bool:" + cid)
-
-        source = cache.get("source")
-        if source is not None and source not in SOURCES:
-            errors.append("source_unknown:%s:%s" % (cid, source))
-        writes = cache.get("writes_cache")
-        if writes is not None and not isinstance(writes, bool):
-            errors.append("writes_cache_not_bool:" + cid)
-        elif source == "fork_pr" and writes is True:
-            errors.append("fork_pr_cache_write_poisoning:" + cid)
-
-    if total_bytes > TOTAL_LIMIT_BYTES:
-        pending.append("total_over_hosted_limit_10gb")
-
-    base.update(cache_count=len(seen_ids), total_bytes=total_bytes,
-                hit_counts=hit_counts, stale_caches=sorted(stale))
-    declared_count = receipt.get("declared_cache_count")
-    if declared_count is not None and (not _int(declared_count)
-                                       or declared_count != len(seen_ids)):
-        errors.append("declared_cache_count_mismatch")
-    declared_bytes = receipt.get("declared_total_bytes")
-    if declared_bytes is not None and (not _int(declared_bytes)
-                                       or declared_bytes != total_bytes):
-        errors.append("declared_total_bytes_mismatch")
-
-    errors, pending = sorted(set(errors)), sorted(set(pending))
-    verdict = "invalid" if errors else "pending" if pending else "ok"
-    return dict(base, verdict=verdict, errors=errors, pending=pending)
-
+            for s in STATUSES:
+                v = declared.get(s)
+                if v is not None and (not _int(v) or v != counts[s]):
+                    e.append(f"declared_counts.{s} != derived {counts[s]}")
+            tot = declared.get("total")
+            if tot is not None and (not _int(tot) or tot != len(runs)):
+                e.append(f"declared_counts.total != derived {len(runs)}")
+    dh = data.get("cache_hash")
+    if dh is not None and dh != cache_hash(runs):
+        e.append("cache_hash mismatch")
+    if e:
+        return _res("invalid", e, att)
+    if att:
+        return _res("cache_attention", [], att)
+    return _res("valid", [], att)
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description="CI 依赖缓存校验（只本地）")
-    ap.add_argument("--fixture", help="缓存回执 JSON 路径")
-    ap.add_argument("receipt", nargs="?", help="缓存回执 JSON 路径")
-    args = ap.parse_args(argv)
-    path = args.fixture or args.receipt
-    if not path:
-        print(json.dumps({"mode": "dry-run-no-network",
-                          "ci_green": False,
-                          "cancel_authorized": False, "price": None},
-                         ensure_ascii=False))
-        return 0
+    ap = argparse.ArgumentParser()
+    ap.add_argument("path", nargs="?")
+    a = ap.parse_args(argv)
+    if not a.path:
+        print(json.dumps(_res("no_cache_record", [], []), ensure_ascii=False))
+        return 1
     try:
-        receipt = json.loads(Path(path).read_text())
-    except (OSError, ValueError) as exc:
-        print(json.dumps({"verdict": "unreadable", "error": str(exc),
-                          "ci_green": False, "price": None},
-                         ensure_ascii=False))
+        data = json.loads(Path(a.path).read_text(encoding="utf-8"))
+    except Exception as ex:
+        print(json.dumps({"verdict": "unreadable", "error": type(ex).__name__}))
         return 2
-    result = check(receipt)
-    print(json.dumps(result, ensure_ascii=False))
-    return 0 if result["verdict"] == "ok" else 1
-
+    r = validate(data)
+    print(json.dumps(r, ensure_ascii=False))
+    return 0 if r["verdict"] == "valid" else 1
 
 if __name__ == "__main__":
     sys.exit(main())

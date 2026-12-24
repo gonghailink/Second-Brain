@@ -1,0 +1,43 @@
+{
+  "source_id": "worldbank-api",
+  "name": "World Bank Indicators API v2",
+  "official_door": "https://api.worldbank.org/v2/",
+  "endpoint_used": "https://api.worldbank.org/v2/country/CHN;USA;IND;DEU;JPN/indicator/SP.POP.TOTL?format=json&date=2020:2024&per_page=100",
+  "auth": "none (API keys no longer necessary per official docs)",
+  "licence": "CC-BY-4.0 (World Bank Open Data terms; attribution required)",
+  "rate_limit": "no key; polite single request, descriptive User-Agent",
+  "indicator": "SP.POP.TOTL Population, total",
+  "countries": [
+    "CHN",
+    "USA",
+    "IND",
+    "DEU",
+    "JPN"
+  ],
+  "date_range": "2020:2024",
+  "entries_fetched": 25,
+  "meta_total": 25,
+  "source_lastupdated": "2026-12-16",
+  "evidence": [
+    {
+      "file": "raw-response.json",
+      "bytes": 5022,
+      "sha256": "7bb0841cf563c0977a20eedc0b2c3e44c5f2a3ff0f5c9b57cf529c749b06589c"
+    },
+    {
+      "file": "worldbank-population-entries.json",
+      "bytes": 7533,
+      "sha256": "e185549d63da3a5c3b5f065ba4283e54dc24430a6bdf24dcc5570c793737dfd5"
+    }
+  ],
+  "compliance": "official open API, single request, no bypass",
+  "drift_fields": [
+    "value revisions on source update",
+    "lastupdated changes"
+  ],
+  "price": null,
+  "sellable": 0,
+  "flips_true_number": false,
+  "deployed": false,
+  "gw_delivered": false
+}

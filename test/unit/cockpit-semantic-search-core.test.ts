@@ -105,30 +105,30 @@ describe("cockpit-semantic-search-core strict validation", () => {
   });
 
   it("missing/extra/homoglyph/zero-width/fullwidth/symbol keys rejected", () => {
-    const missing = good() as Record<string, unknown>;
+    const missing = good() as unknown as Record<string, unknown>;
     delete missing.threshold;
     expect(validateSemanticSearchClaim(missing).ok).toBe(false);
     const extra = { ...good(), extra_key: 1 };
     expect(validateSemanticSearchClaim(extra).ok).toBe(false);
     // Cyrillic т (U+0442) in place of t in "threshold".
-    const homo = good() as Record<string, unknown>;
+    const homo = good() as unknown as Record<string, unknown>;
     homo["thresholт"] = homo.threshold;
     delete homo.threshold;
     expect(validateSemanticSearchClaim(homo).ok).toBe(false);
     // Cyrillic ԁ (U+0501) in place of d in "enabled".
-    const homo2 = good() as Record<string, unknown>;
+    const homo2 = good() as unknown as Record<string, unknown>;
     homo2["enableԁ"] = homo2.enabled;
     delete homo2.enabled;
     expect(validateSemanticSearchClaim(homo2).ok).toBe(false);
-    const zw = good() as Record<string, unknown>;
+    const zw = good() as unknown as Record<string, unknown>;
     zw["thres​hold"] = zw.threshold;
     delete zw.threshold;
     expect(validateSemanticSearchClaim(zw).ok).toBe(false);
-    const fw = good() as Record<string, unknown>;
+    const fw = good() as unknown as Record<string, unknown>;
     fw["ｔhreshold"] = fw.threshold;
     delete fw.threshold;
     expect(validateSemanticSearchClaim(fw).ok).toBe(false);
-    const sym = good() as Record<PropertyKey, unknown>;
+    const sym = good() as unknown as Record<PropertyKey, unknown>;
     sym[Symbol("ghost")] = 1;
     expect(validateSemanticSearchClaim(sym).ok).toBe(false);
   });

@@ -158,7 +158,7 @@ describe("cockpit-session-entry-core", () => {
   });
 
   it("缺失多余同形字零宽全角 Symbol 键拒, 节顺序标签钉死", () => {
-    const missing = base() as Record<string, unknown>;
+    const missing = base() as unknown as Record<string, unknown>;
     delete missing.columns;
     expect(validateSessionEntryClaim(missing).ok).toBe(false);
     expect(validateSessionEntryClaim({ ...base(), extra: 1 }).ok)
@@ -178,7 +178,7 @@ describe("cockpit-session-entry-core", () => {
     const sym = { ...base(), [Symbol("x")]: 1 };
     expect(validateSessionEntryClaim(sym).ok).toBe(false);
     const entryHomo = base();
-    (entryHomo.sections[0] as Record<string, unknown>)["lockeԁ"] = false;
+    (entryHomo.sections[0] as unknown as Record<string, unknown>)["lockeԁ"] = false;
     expect(validateSessionEntryClaim(entryHomo).ok).toBe(false);
     const swapped = signedIn();
     [swapped.sections[0], swapped.sections[1]] =

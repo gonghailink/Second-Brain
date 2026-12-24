@@ -1,0 +1,20 @@
+{
+ "source_id": "clinicaltrials-api",
+ "name": "ClinicalTrials.gov API v2",
+ "official_door": "https://clinicaltrials.gov/api/v2/studies",
+ "auth": "none",
+ "rate_limit": "fair use, no key",
+ "licence": "public domain US government (NLM), attribution requested, per-study terms conditional",
+ "fetched_at": "2026-12-25T04:46:35.213687+08:00",
+ "entries_fetched": 5,
+ "evidence": {
+  "raw_bytes": 86826,
+  "raw_sha256": "9fdc04134e863746410d6b0c228a673817b877268587aa40332f67cfb4244ece",
+  "entries_bytes": 2936,
+  "entries_sha256": "e38a22e084d46c231b89fe38cfcd2f8cce7a1a30636d2e455ee2845569656fc2"
+ },
+ "price": null,
+ "sellable": 0,
+ "flips_true_number": false,
+ "deployed": false
+}

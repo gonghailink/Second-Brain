@@ -1,0 +1,85 @@
+{
+ "source": "clinicaltrials-api-v2",
+ "query": "electron",
+ "total_count": null,
+ "entries": [
+  {
+   "nct_id": "NCT07148752",
+   "brief_title": "Evaluation of Resveratrol and Its Loaded Nanoparticles on Acanthamoeba",
+   "official_title": "Evaluation of Amoebicidal Efficacy of Resveratrol and Resveratrol Loaded Nanoparticles on Acanthamoeba Keratitis Isolates",
+   "organization": "Assiut University",
+   "overall_status": "NOT_YET_RECRUITING",
+   "start_date": "2025-10-15",
+   "phases": null,
+   "conditions": [
+    "Corneal Ulcer Caused by Acanthamoeba"
+   ]
+  },
+  {
+   "nct_id": "NCT01480154",
+   "brief_title": "Akt Inhibitor MK2206 and Hydroxychloroquine in Treating Patients With Advanced Solid Tumors, Melanoma, Prostate or Kidney Cancer",
+   "official_title": "A Phase I Trial of MK-2206 and Hydroxychloroquine in Solid Tumors, Melanoma, Renal and Prostate Cancer to Examine the Role of Autophagy in Tumorigenesis",
+   "organization": "National Cancer Institute (NCI)",
+   "overall_status": "ACTIVE_NOT_RECRUITING",
+   "start_date": "2011-11-23",
+   "phases": [
+    "PHASE1"
+   ],
+   "conditions": [
+    "Advanced Malignant Solid Neoplasm",
+    "Stage III Cutaneous Melanoma AJCC v7",
+    "Stage III Prostate Cancer AJCC v7",
+    "Stage III Renal Cell Cancer AJCC v7",
+    "Stage IIIA Cutaneous Melanoma AJCC v7",
+    "Stage IIIB Cutaneous Melanoma AJCC v7",
+    "Stage IIIC Cutaneous Melanoma AJCC v7",
+    "Stage IV Cutaneous Melanoma AJCC v6 and v7",
+    "Stage IV Prostate Cancer AJCC v7",
+    "Stage IV Renal Cell Cancer AJCC v7"
+   ]
+  },
+  {
+   "nct_id": "NCT01263379",
+   "brief_title": "Gene Transfer for Recessive Dystrophic Epidermolysis Bullosa",
+   "official_title": "A Phase 1/2A Single Center Trial of Gene Transfer for Recessive Dystrophic Epidermolysis Bullosa (RDEB) Using the Drug LZRSE-Col7A1 Engineered Autologous Epidermal Sheets (LEAES)",
+   "organization": "Abeona Therapeutics, Inc",
+   "overall_status": "COMPLETED",
+   "start_date": "2010-10-05",
+   "phases": [
+    "PHASE1",
+    "PHASE2"
+   ],
+   "conditions": [
+    "Epidermolysis Bullosa Dystrophica",
+    "Epidermolysis Bullosa"
+   ]
+  },
+  {
+   "nct_id": "NCT05021705",
+   "brief_title": "Non Diabetic Causes of Chronic Kidney Disease in Type 2 Diabetic Patients",
+   "official_title": "Non Diabetic Causes of Chronic Kidney Disease in Type 2 Diabetic Patients",
+   "organization": "Assiut University",
+   "overall_status": "COMPLETED",
+   "start_date": "2016-01",
+   "phases": null,
+   "conditions": [
+    "Diabetic Kidney Disease"
+   ]
+  },
+  {
+   "nct_id": "NCT05543070",
+   "brief_title": "Low-dose Radiotherapy in iNHL",
+   "official_title": "Low-dose Radiotherapy in Indolent Lymphoma：A Multi-center Phase II Study",
+   "organization": "ChineseAMS",
+   "overall_status": "UNKNOWN",
+   "start_date": "2022-05-01",
+   "phases": [
+    "PHASE2"
+   ],
+   "conditions": [
+    "Indolent Lymphoma",
+    "Low-dose Radiotherapy"
+   ]
+  }
+ ]
+}

@@ -1,6 +1,7 @@
 'use strict';
 const assert = require('node:assert');
 const { ALLOWED_PLACEMENT, SLOT_CAPACITY, PRICING_MODEL,
+  DEFAULT_TIER_WEIGHTS, resolveTierWeights,
   validatePromoRotationPolicy, buildPromoRotation,
   checkPromoRotationDisplay } = require('./promo_rotation_check.js');
 let n = 0;
@@ -199,5 +200,81 @@ t('policy rejects oversell, queue jumping, any ad fee model', () => {
   assert.strictEqual(custom.developerShare, 0.8);
   assert.strictEqual(buildPromoRotation(
     { ...base, commissionRate: 1.5 }).ok, false);
+});
+t('display share weighted by tier default 1/2/4 entry not zero', () => {
+  assert.deepStrictEqual(DEFAULT_TIER_WEIGHTS,
+    { entry: 1, medium: 2, advanced: 4 });
+  const r = buildPromoRotation({ ...base,
+    windowEndsAt: '2026-12-25T07:00:00.000Z', entries: [
+      entry('e1', 'tier', '2026-12-24T08:00:00.000Z',
+        { sellerTier: 'entry' }),
+      entry('m1', 'tier', '2026-12-24T09:00:00.000Z',
+        { sellerTier: 'medium' }),
+      entry('a1', 'tier', '2026-12-24T10:00:00.000Z',
+        { sellerTier: 'advanced' })] });
+  assert.strictEqual(r.ok, true);
+  assert.strictEqual(r.displayShare.e1.slices, 1);
+  assert.strictEqual(r.displayShare.m1.slices, 2);
+  assert.strictEqual(r.displayShare.a1.slices, 4);
+  assert.ok(r.displayShare.e1.share > 0);
+  assert.strictEqual(r.entryWeightPositive, true);
+  assert.strictEqual(r.tierWeightsConfigurable, true);
+  assert.strictEqual(r.slices[0].promoId, 'e1');
+});
+t('tier weights configurable, entry zero or flat rejected', () => {
+  const custom = buildPromoRotation({ ...base,
+    windowEndsAt: '2026-12-25T06:00:00.000Z',
+    tierWeights: { entry: 1, medium: 2, advanced: 3 },
+    entries: [
+      entry('e1', 'tier', '2026-12-24T08:00:00.000Z',
+        { sellerTier: 'entry' }),
+      entry('a1', 'tier', '2026-12-24T09:00:00.000Z',
+        { sellerTier: 'advanced' })] });
+  assert.strictEqual(custom.displayShare.e1.slices, 2);
+  assert.strictEqual(custom.displayShare.a1.slices, 4);
+  assert.deepStrictEqual(custom.tierWeights,
+    { entry: 1, medium: 2, advanced: 3 });
+  for (const tierWeights of [{ entry: 0 }, { entry: -1 },
+    { entry: 2, medium: 2, advanced: 4 },
+    { entry: 1, medium: 4, advanced: 2 },
+    { entry: 'x' }, { vip: 9 }, { advanced: 1000 }]) {
+    assert.strictEqual(resolveTierWeights(tierWeights), null,
+      JSON.stringify(tierWeights));
+    assert.strictEqual(buildPromoRotation(
+      { ...base, tierWeights }).ok, false);
+    assert.strictEqual(validatePromoRotationPolicy(
+      { tierWeights }).ok, false);
+  }
+  const pol = validatePromoRotationPolicy(
+    { tierWeights: { entry: 1, medium: 3, advanced: 6 } });
+  assert.strictEqual(pol.ok, true);
+  assert.strictEqual(pol.tierWeights.advanced, 6);
+});
+t('free tier cannot enter rotation, unknown tier fail closed', () => {
+  const free = buildPromoRotation({ ...base, entries: [
+    entry('f1', 'tier', '2026-12-24T08:00:00.000Z',
+      { sellerTier: 'free' })] });
+  assert.strictEqual(free.ok, false);
+  assert.strictEqual(free.reason, 'free_tier_cannot_open_shop');
+  assert.strictEqual(free.goTo, 'shop');
+  assert.strictEqual(buildPromoRotation({ ...base, entries: [
+    entry('x1', 'tier', '2026-12-24T08:00:00.000Z',
+      { sellerTier: 'vip' })] }).reason,
+  'seller_tier_unknown_fail_closed');
+  assert.strictEqual(buildPromoRotation({ ...base, entries: [
+    entry('s1', 'tier', '2026-12-24T08:00:00.000Z',
+      { sellerTier: 'entry', weight: 99 })] }).reason,
+  'seller_cannot_self_set_weight');
+});
+t('policy rejects ignoring tier, entry zero, paid weight', () => {
+  for (const p of [{ displayShareIgnoresTier: true },
+    { equalDisplayShareAllTiers: true },
+    { entryWeightZero: true }, { entryTierZeroDisplay: true },
+    { tierWeightsHardcoded: true },
+    { weightByAdFee: true }, { paidWeightBoost: true },
+    { sellerSelfSetWeight: true }]) {
+    assert.strictEqual(validatePromoRotationPolicy(p).ok, false,
+      JSON.stringify(p));
+  }
 });
 console.log('promo_rotation_check', n, 'tests passed');

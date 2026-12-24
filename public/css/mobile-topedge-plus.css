@@ -181,3 +181,13 @@
     }
   }
 }
+
+@media (min-width: 768px) {
+  .sb-topedge, .sb-topedge-handle, .sb-topedge-grip, .sb-topedge-label,
+  .sb-topedge-panel, .sb-topedge-panel.open, .sb-topedge-item,
+  .sb-plus-btn, .sb-plus-panel, .sb-plus-panel.open, .sb-plus-item,
+  .sb-plus-lock, .sb-plus-note, .sb-plus-file,
+  .sb-panel-scrim, .sb-panel-scrim.open {
+    display: none !important;
+  }
+}

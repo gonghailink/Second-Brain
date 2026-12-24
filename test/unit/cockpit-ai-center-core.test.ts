@@ -100,7 +100,7 @@ describe("cockpit-ai-center-core strict validation", () => {
   });
 
   it("missing/extra/homoglyph/zero-width/fullwidth/symbol keys rejected", () => {
-    const a = good() as Record<string, unknown>; delete a.columns;
+    const a = good() as unknown as Record<string, unknown>; delete a.columns;
     expect(validateAiCenterClaim(a).ok).toBe(false);
     const b = { ...good(), open: true };
     expect(validateAiCenterClaim(b).ok).toBe(false);
@@ -125,7 +125,7 @@ describe("cockpit-ai-center-core strict validation", () => {
     const c = good(); c.sections = c.sections.slice(0, 4);
     expect(validateAiCenterClaim(c).ok).toBe(false);
     const d = good();
-    (d.sections[0] as Record<string, unknown>).price = 1;
+    (d.sections[0] as unknown as Record<string, unknown>).price = 1;
     expect(validateAiCenterClaim(d).ok).toBe(false);
     const e = good(); e.sections = "chat" as never;
     expect(validateAiCenterClaim(e).ok).toBe(false);

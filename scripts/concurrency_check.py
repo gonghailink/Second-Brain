@@ -38,6 +38,46 @@ def _runs(payload, key):
     return [r for r in v if isinstance(r, dict)] if isinstance(v, list) else None
 
 
+_CRED = re.compile(r"(token|secret|password|passwd|api[_-]?key|authorization|cookie|credential|private[_-]?key)", re.I)
+
+
+def _guard(payload):
+    """凭证字段整单拒绝不回显；合成/价格/绿灯宣称不许冒充疗效证据。"""
+    def walk(x):
+        if isinstance(x, dict):
+            for k, v in x.items():
+                if _CRED.search(str(k)):
+                    raise ValueError(f"credential field rejected: {k}")
+                walk(v)
+        elif isinstance(x, list):
+            for v in x:
+                walk(v)
+    walk(payload)
+    if payload.get("synthetic") is True:
+        raise ValueError("synthetic fixture never counts")
+    if payload.get("price") is not None:
+        raise ValueError("price must be null")
+    for k in ("ci_green", "cancel_authorized"):
+        if payload.get(k) is True:
+            raise ValueError(f"{k} claim rejected: efficacy != green/authorized")
+    for key in ("main_runs", "all_runs", "macos_retry_runs", "queued_runs"):
+        runs = _runs(payload, key)
+        if runs is None:
+            continue
+        ids = [r.get("id") for r in runs if r.get("id") is not None]
+        if len(ids) != len(set(ids)):
+            raise ValueError(f"duplicate run id in {key}")
+        for r in runs:
+            st, cc = r.get("status"), r.get("conclusion")
+            if st == "completed" and not cc:
+                raise ValueError(f"completed run without conclusion in {key}")
+            if st in ACTIVE and cc:
+                raise ValueError(f"active run with conclusion in {key}")
+    main = _runs(payload, "main_runs")
+    if main and any(r.get("head_branch") not in (None, "main") for r in main):
+        raise ValueError("main_runs contains non-main branch")
+
+
 def check_workflow_text(text):
     """origin ci.yml 回读：concurrency 段在位且口径为已推版（main 也取消、v* 保护）。"""
     if not isinstance(text, str) or not text.strip():
@@ -47,11 +87,19 @@ def check_workflow_text(text):
         return {"verdict": FAIL, "reason": f"顶层 concurrency 段 {len(heads)} 处，须恰一"}
     if text.index("concurrency:") > text.index("\njobs:") if "\njobs:" in text else False:
         return {"verdict": FAIL, "reason": "concurrency 段不在 jobs: 前"}
-    group = re.search(r"(?m)^\s+group:\s*(.+?)\s*$", text)
-    cancel = re.search(r"(?m)^\s+cancel-in-progress:\s*(.+?)\s*$", text)
-    if not group or group.group(1) != EXPECTED_GROUP:
+    # 只在顶层 concurrency 段内取值，job 级同名字段不许冒充
+    _lines = text[text.index("concurrency:"):].splitlines()[1:]
+    seg = "\n".join(l for l in _lines[:next((i for i, l in enumerate(_lines)
+                    if l and not l[0].isspace()), len(_lines))])
+    def _val(name):
+        m = re.search(rf"(?m)^\s+{name}:\s*(.+?)\s*$", seg)
+        if not m:
+            return None
+        v = m.group(1).split(" #", 1)[0].strip()
+        return v[1:-1] if len(v) >= 2 and v[0] == v[-1] and v[0] in "\"'" else v
+    if _val("group") != EXPECTED_GROUP:
         return {"verdict": FAIL, "reason": "group 不是 ci-${{ github.ref }}（同 ref 取代不成立）"}
-    if not cancel or cancel.group(1) != EXPECTED_CANCEL:
+    if _val("cancel-in-progress") != EXPECTED_CANCEL:
         return {"verdict": FAIL,
                 "reason": "cancel-in-progress 不是已推口径（main 也取消、v* 保护）"}
     return {"verdict": PASS, "reason": "concurrency 段在位，group/cancel 口径对版"}
@@ -126,7 +174,11 @@ def _item6(payload):
     if payload.get("queued_runs_truncated"):
         return PENDING, "queued 构成样本截断，不判大头"
     if not queued:
+        if isinstance(total, int) and not isinstance(total, bool) and total > 0:
+            return PENDING, f"queued_total={total} 但构成样本为空，不判大头"
         return PASS, "queued 样本为空"
+    if isinstance(total, int) and not isinstance(total, bool) and len(queued) > total:
+        return FAIL, f"queued 样本 {len(queued)} 多于 total {total}，取数不一致"
     branches = Counter(str(r.get("head_branch") or "?") for r in queued)
     old_same_ref = sum(n - 1 for n in branches.values())
     if old_same_ref * 2 > len(queued):
@@ -137,6 +189,7 @@ def _item6(payload):
 def analyze(payload):
     if not isinstance(payload, dict):
         raise ValueError("payload must be dict")
+    _guard(payload)
     main = _runs(payload, "main_runs")
     items = [
         ("queued总量", *_item1(payload)),
@@ -152,8 +205,8 @@ def analyze(payload):
     config = check_workflow_text(payload.get("workflow_text"))
     if config["verdict"] == FAIL:
         overall = "未达预期"  # 生效层不对，先修层不改口径
-    elif counts[PASS] == 6:
-        overall = "疗效成立"
+    elif counts[PASS] == 6 and config["verdict"] == PASS:
+        overall = "疗效成立"  # 六项过但未回读生效层，仍待补不凑过
     elif rows[0]["verdict"] == FAIL or rows[1]["verdict"] == FAIL:
         overall = "未达预期"
     elif counts[FAIL]:
@@ -165,6 +218,7 @@ def analyze(payload):
         "items": rows,
         "pass": counts[PASS], "fail": counts[FAIL], "pending": counts[PENDING],
         "config": config,
+        "ci_green": False, "cancel_authorized": False, "price": None,
         "verdict": overall,
         "note": "疗效成立 != CI 全绿；待补不凑过；本件零联网不处置",
     }
@@ -177,7 +231,8 @@ def main(argv=None):
     if not a.fixture:
         print(json.dumps({"mode": "dry-run-no-network",
                           "plan": "主席只读取六数后 --fixture 回执判定六项",
-                          "baseline_queued_approx": BASELINE_QUEUED},
+                          "baseline_queued_approx": BASELINE_QUEUED,
+                          "ci_green": False, "cancel_authorized": False, "price": None},
                          ensure_ascii=False))
         return 0
     try:

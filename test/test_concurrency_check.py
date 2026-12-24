@@ -23,7 +23,7 @@ def good():
                       run(rid=1)],
         "all_runs": [run(branch="v1.2", rid=9)],
         "macos_retry_misfire": False,
-        "queued_runs": [run(branch="main"), run(branch="feat/a"), run(branch="feat/b")],
+        "queued_runs": [run(branch="main", rid=21), run(branch="feat/a", rid=22), run(branch="feat/b", rid=23)],
         "workflow_text": WF,
     }
 
@@ -85,7 +85,7 @@ class ConcurrencyCheckTest(unittest.TestCase):
 
     def test_queued_majority_old_same_ref_fails_item6(self):
         p = good()
-        p["queued_runs"] = [run(branch="main") for _ in range(5)] + [run(branch="feat")]
+        p["queued_runs"] = [run(branch="main", rid=30+i) for i in range(5)] + [run(branch="feat", rid=39)]
         self.assertEqual(analyze(p)["items"][5]["verdict"], "不过")
 
     def test_truncated_composition_pending(self):
@@ -110,6 +110,43 @@ class ConcurrencyCheckTest(unittest.TestCase):
     def test_config_fail_overrides(self):
         p = good(); p["workflow_text"] = "jobs:\n  test:\n"
         self.assertEqual(analyze(p)["verdict"], "未达预期")
+
+    def test_config_pending_blocks_efficacy(self):
+        p = good(); del p["workflow_text"]
+        r = analyze(p)
+        self.assertEqual((r["pass"], r["verdict"]), (6, "待补"))
+        self.assertEqual((r["ci_green"], r["cancel_authorized"], r["price"]), (False, False, None))
+
+    def test_guards_reject(self):
+        for mut in ({"synthetic": True}, {"price": 1}, {"ci_green": True},
+                    {"cancel_authorized": True}, {"meta": {"api_key": "x"}}):
+            p = good(); p.update(mut)
+            with self.assertRaises(ValueError):
+                analyze(p)
+
+    def test_run_shape_guards(self):
+        p = good(); p["main_runs"][1]["id"] = 3
+        with self.assertRaises(ValueError):
+            analyze(p)
+        p = good(); p["main_runs"][0]["head_branch"] = "feat"
+        with self.assertRaises(ValueError):
+            analyze(p)
+        p = good(); p["main_runs"][0]["conclusion"] = None
+        with self.assertRaises(ValueError):
+            analyze(p)
+
+    def test_queued_empty_sample_with_total_pending(self):
+        p = good(); p["queued_runs"] = []
+        self.assertEqual(analyze(p)["items"][5]["verdict"], "待补")
+        p = good(); p["queued_total"] = 2
+        self.assertEqual(analyze(p)["items"][5]["verdict"], "不过")
+
+    def test_job_level_group_does_not_impersonate(self):
+        text = WF.replace("  group: ci-${{ github.ref }}\n", "") + \
+            "    concurrency:\n      group: ci-${{ github.ref }}\n"
+        self.assertEqual(check_workflow_text(text)["verdict"], "不过")
+        quoted = WF.replace("group: ci-", "group: 'ci-").replace("github.ref }}", "github.ref }}'")
+        self.assertEqual(check_workflow_text(quoted)["verdict"], "过")
 
     def test_cli_dry_and_fixture(self):
         self.assertEqual(main([]), 0)

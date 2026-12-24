@@ -1,0 +1,26 @@
+{
+ "source_id": "bls-public-api",
+ "name": "U.S. Bureau of Labor Statistics Public Data API v2",
+ "official_door": "https://api.bls.gov/publicAPI/v2/timeseries/data/",
+ "auth": "none (unregistered tier)",
+ "rate_limit": "unregistered: 25 queries/day (BLS official docs); multi-series latest returned 503, single-series used",
+ "licence": "US government public data, attribution requested",
+ "fetched_at": "2026-12-25T06:04:35.768369+08:00",
+ "query": "GET /publicAPI/v2/timeseries/data/{series}?latest=true x3",
+ "entries_fetched": 3,
+ "series": {
+  "LNS14000000": "unemployment rate (%)",
+  "CUUR0000SA0": "CPI-U all items index",
+  "CES0000000001": "total nonfarm employment (thousands)"
+ },
+ "evidence": {
+  "raw_bytes": 911,
+  "raw_sha256": "0fb5e3bf7f53aa5fcdf731a84ed9560ef5a1c83d468ecd278cc46289ea32e477",
+  "entries_bytes": 548,
+  "entries_sha256": "e521680f481fdffe0ed5a25a0c532cbcd0a1a8e679d228a5f1ed3184bfa80d73"
+ },
+ "price": null,
+ "sellable": 0,
+ "flips_true_number": false,
+ "deployed": false
+}

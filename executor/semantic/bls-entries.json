@@ -1,0 +1,29 @@
+[
+ {
+  "series_id": "LNS14000000",
+  "label": "unemployment rate (%)",
+  "year": "2026",
+  "period": "M11",
+  "period_name": "November",
+  "value": "4.0",
+  "latest": true
+ },
+ {
+  "series_id": "CUUR0000SA0",
+  "label": "CPI-U all items index",
+  "year": "2026",
+  "period": "M11",
+  "period_name": "November",
+  "value": "336.040",
+  "latest": true
+ },
+ {
+  "series_id": "CES0000000001",
+  "label": "total nonfarm employment (thousands)",
+  "year": "2026",
+  "period": "M11",
+  "period_name": "November",
+  "value": "159209",
+  "latest": true
+ }
+]

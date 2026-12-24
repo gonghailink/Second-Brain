@@ -65,7 +65,7 @@ describe("cockpit-category-center-core strict validation", () => {
   });
 
   it("missing/extra/homoglyph/zero-width/fullwidth keys rejected", () => {
-    const a = good() as Record<string, unknown>; delete a.columns;
+    const a = good() as unknown as Record<string, unknown>; delete a.columns;
     expect(validateCategoryCenterClaim(a).ok).toBe(false);
     const b = { ...good(), purchasable: true };
     expect(validateCategoryCenterClaim(b).ok).toBe(false);
@@ -90,7 +90,7 @@ describe("cockpit-category-center-core strict validation", () => {
     const c = good(); c.categories = c.categories.slice(0, 5);
     expect(validateCategoryCenterClaim(c).ok).toBe(false);
     const d = good();
-    (d.categories[0] as Record<string, unknown>).price = 1;
+    (d.categories[0] as unknown as Record<string, unknown>).price = 1;
     expect(validateCategoryCenterClaim(d).ok).toBe(false);
     const e = good(); e.categories = "browse" as never;
     expect(validateCategoryCenterClaim(e).ok).toBe(false);

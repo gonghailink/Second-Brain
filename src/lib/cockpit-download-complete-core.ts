@@ -542,7 +542,7 @@ export function downloadCompletePct(claim: unknown): number | null {
 export function planCockpitDownloadComplete(opts: {
   completeCount?: number; completedCount?: number;
   fileCount?: number; completeMode?: string;
-  completeScope?: string; maxCompleteMb?: number; snapshotRetentionDays?: number; completeCopyCount?: number; columns?: number;
+  completeScope?: string; maxCompleteMb?: number; snapshotRetentionDays?: number; completeAgeDays?: number; completeCopyCount?: number; columns?: number;
   reducedMotion?: boolean;
 } = {}) {
   const fail = (reason: string) =>

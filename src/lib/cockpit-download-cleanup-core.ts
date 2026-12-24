@@ -554,7 +554,7 @@ export function downloadCleanupPct(claim: unknown): number | null {
 export function planCockpitDownloadCleanup(opts: {
   cleanupCount?: number; cleanedCount?: number;
   fileCount?: number; cleanupMode?: string;
-  cleanupScope?: string; maxCleanupMb?: number; snapshotRetentionDays?: number; cleanupCopyCount?: number; columns?: number;
+  cleanupScope?: string; maxCleanupMb?: number; snapshotRetentionDays?: number; cleanupAgeDays?: number; cleanupCopyCount?: number; columns?: number;
   reducedMotion?: boolean;
 } = {}) {
   const fail = (reason: string) =>

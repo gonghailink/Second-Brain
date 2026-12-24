@@ -132,22 +132,22 @@ describe("cockpit-claim-coupon-core strict validation", () => {
   });
 
   it("missing/extra/homoglyph/zero-width/fullwidth keys rejected", () => {
-    const a = good() as Record<string, unknown>; delete a.enabled;
+    const a = good() as unknown as Record<string, unknown>; delete a.enabled;
     expect(validateClaimCouponClaim(a).ok).toBe(false);
-    const b = good() as Record<string, unknown>; b.extra = 1;
+    const b = good() as unknown as Record<string, unknown>; b.extra = 1;
     expect(validateClaimCouponClaim(b).ok).toBe(false);
-    const c = good() as Record<string, unknown>;
+    const c = good() as unknown as Record<string, unknown>;
     c["acтive_section"] = c.active_section; delete c.active_section;
     expect(validateClaimCouponClaim(c).ok).toBe(false);
-    const d = good() as Record<string, unknown>;
+    const d = good() as unknown as Record<string, unknown>;
     d["en​abled"] = d.enabled; delete d.enabled;
     expect(validateClaimCouponClaim(d).ok).toBe(false);
-    const e = good() as Record<string, unknown>;
+    const e = good() as unknown as Record<string, unknown>;
     e["ｅｎabled"] = e.enabled; delete e.enabled;
     expect(validateClaimCouponClaim(e).ok).toBe(false);
     const f = good();
-    (f.sections[0] as Record<string, unknown>)["baԁge_count"] = 0;
-    delete (f.sections[0] as Record<string, unknown>).badge_count;
+    (f.sections[0] as unknown as Record<string, unknown>)["baԁge_count"] = 0;
+    delete (f.sections[0] as unknown as Record<string, unknown>).badge_count;
     expect(validateClaimCouponClaim(f).ok).toBe(false);
   });
 

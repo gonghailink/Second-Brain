@@ -99,3 +99,57 @@ jobs:
           fi
           gh api -X POST "repos/$REPO/actions/runs/$RUN_ID/rerun-failed-jobs"
           echo "rerun-failed-jobs dispatched for run $RUN_ID (was attempt $ATTEMPT)"
+
+  # Queued patrol (M2 blind spot): a CI run stuck QUEUED on macos-latest
+  # never completes, so workflow_run and the completed-only sweep above
+  # cannot see it. This job only registers and alarms. It never cancels
+  # or reruns anything: cancel is an irreversible disposition and needs
+  # the commander's order. Read-only: job-level permissions downgrade
+  # the workflow-level actions:write to actions:read.
+  queued-patrol:
+    if: github.event_name != 'workflow_run'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      QUEUED_WARN_MINUTES: "60"
+      QUEUED_ALERT_MINUTES: "180"
+    steps:
+      - name: Patrol queued CI runs (alarm only, never cancel)
+        run: |
+          set -euo pipefail
+          REPO="${{ github.repository }}"
+          NOW=$(date -u +%s)
+          RUNS=$(gh api "repos/$REPO/actions/workflows/ci.yml/runs?status=queued&per_page=100")
+          TOTAL=$(echo "$RUNS" | jq -r '.total_count')
+          echo "queued CI runs: $TOTAL"
+          {
+            echo "## CI queued patrol (alarm only)"
+            echo ""
+            echo "queued total: $TOTAL; warn > ${QUEUED_WARN_MINUTES}m, alert > ${QUEUED_ALERT_MINUTES}m; no cancel or rerun performed"
+            echo ""
+            echo "| run | branch | sha | queued minutes | level |"
+            echo "|---|---|---|---|---|"
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "$RUNS" | jq -c '.workflow_runs[]' | while read -r run; do
+            ID=$(echo "$run" | jq -r '.id')
+            BRANCH=$(echo "$run" | jq -r '.head_branch')
+            SHA=$(echo "$run" | jq -r '.head_sha[0:7]')
+            CREATED=$(echo "$run" | jq -r '.created_at')
+            AGE_MIN=$(( (NOW - $(date -u -d "$CREATED" +%s)) / 60 ))
+            if [ "$AGE_MIN" -gt "$QUEUED_ALERT_MINUTES" ]; then
+              LEVEL="ALERT"
+              echo "::error title=CI queued too long::run $ID ($BRANCH $SHA) queued ${AGE_MIN}m; alarm only, cancel needs commander order"
+            elif [ "$AGE_MIN" -gt "$QUEUED_WARN_MINUTES" ]; then
+              LEVEL="WARN"
+              echo "::warning title=CI queued::run $ID ($BRANCH $SHA) queued ${AGE_MIN}m"
+            else
+              LEVEL="ok"
+            fi
+            echo "| $ID | $BRANCH | $SHA | $AGE_MIN | $LEVEL |" >> "$GITHUB_STEP_SUMMARY"
+          done
+          # Alarm only: always exit 0 so the patrol itself never turns
+          # the watchdog red; visibility is via annotations + summary.
+          exit 0

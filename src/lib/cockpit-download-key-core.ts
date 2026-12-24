@@ -579,7 +579,7 @@ export function downloadKeyPct(claim: unknown): number | null {
 export function planCockpitDownloadKey(opts: {
   keyCount?: number; keyedCount?: number;
   fileCount?: number; keyMode?: string;
-  keyScope?: string; maxKeyMb?: number; snapshotRetentionDays?: number; keyCopyCount?: number; columns?: number;
+  keyScope?: string; maxKeyMb?: number; snapshotRetentionDays?: number; keyAgeDays?: number; keyCopyCount?: number; columns?: number;
   reducedMotion?: boolean;
 } = {}) {
   const fail = (reason: string) =>

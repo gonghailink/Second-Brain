@@ -1,0 +1,17 @@
+'use strict';
+const test=require('node:test');const assert=require('node:assert');
+const c=require('./copy_check.js');
+const H='a'.repeat(64);
+const base={accountId:'u1',ownerId:'u1',requestId:'r1',tierId:'free',sourceHash:H,sourceBytes:100,history:[]};
+test('policy free keep original',()=>{assert.equal(c.validateCopyPolicy({}).ok,true);assert.equal(c.validateCopyPolicy({chargeForCopy:true}).ok,false);assert.equal(c.validateCopyPolicy({deleteOriginalAfterCopy:true}).ok,false);});
+test('allowed',()=>{const d=c.copyDecision(base);assert.equal(d.decision,'copy_allowed');assert.equal(d.charge,0);assert.equal(d.price,null);assert.equal(d.originalKept,true);});
+test('not own refused',()=>{assert.equal(c.copyDecision({...base,ownerId:'u2'}).reason,'not_own_data');});
+test('credentials refused',()=>{assert.equal(c.copyDecision({...base,includesCredentials:true}).reason,'credentials_never_copied');});
+test('history unknown refused',()=>{const{history,...rest}=base;assert.equal(c.copyDecision(rest).reason,'history_unknown_refused');});
+test('duplicate idempotent',()=>{const d=c.copyDecision({...base,history:[{requestId:'r1',copyHash:H,status:'active'}]});assert.equal(d.decision,'already_copied');});
+test('limit',()=>{const h=[1,2,3].map(i=>({requestId:'x'+i,copyHash:H,status:'active'}));assert.equal(c.copyDecision({...base,history:h}).reason,'copy_limit_reached');});
+test('hash mismatch',()=>{assert.equal(c.copyDecision({...base,copyHash:'b'.repeat(64)}).reason,'copy_hash_mismatch');});
+test('intent fail closed',()=>{assert.equal(c.validateCopyIntent(base).reason,'copy_not_open');assert.equal(c.validateCopyIntent({...base,copyOpen:true}).ok,true);});
+test('actions',()=>{assert.equal(c.validateCopyAction('request_copy').ok,true);assert.equal(c.validateCopyAction('delete_original').ok,false);});
+test('state',()=>{assert.equal(c.copyState({history:[]}).state,'none');});
+test('unknown tier throws',()=>{assert.throws(()=>c.copyDecision({...base,tierId:'x'}),RangeError);});

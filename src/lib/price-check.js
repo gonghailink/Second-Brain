@@ -4,9 +4,11 @@
  *
  * 掌舵人定版（2026-12-23/24）：
  *  - 四档：普通 free / 入门 entry / 中级 medium / 高级 advanced，高档包含低档。
- *  - price = null（价格待定）：定价金额团队拿数据定案、报掌舵人知晓，
- *    收费施工时点属保留域。本件不写死任何金额、不接支付、不产生扣款；
- *    默认价表全 null，未经批准（approved !== true）永远不可售。
+ *  - 暂定四档月价（2026-12-24 22:58 掌舵人暂定）：普通免费 / 入门 USD 15 /
+ *    中级 USD 35 / 高级 USD 70。暂定价只是默认配置（status='provisional'），
+ *    数值可配置不写死：宿主经 resolvePriceTable(overrides) 覆盖任意档/货币，
+ *    本件只校验结构与可售闸。approved !== true 或支付未开永远不可售，
+ *    price 恒 null（未开通售卖），不接支付、不产生扣款。
  *  - 商店 = 买会员的地方；价格未定/未批准/支付未开时界面只显示「价格待定」，
  *    锁格解锁去商店，不去市场。
  *  - 公共面不出现内部方法名。
@@ -21,14 +23,32 @@ const { DURATIONS, quote } = require('./shop_logic.js');
 
 const PAID_TIER_IDS = Object.freeze(TIERS.filter((t) => t.id !== 'free').map((t) => t.id));
 
-// 默认价表：全待定。free 恒 0（注册即免费档，不是可购买商品）。
+// 默认价表：暂定四档（免费/15/35/70 USD），可配置覆盖，不写死。
+// free 恒 0（注册即免费档，不是可购买商品）；approved/effectiveAt 未定，
+// 故默认不 ready、不可售——暂定价不等于已开通收费。
 const DEFAULT_PRICE_TABLE = Object.freeze({
-  version: null,
-  currency: null,
+  version: 'provisional-2026-12-24',
+  status: 'provisional',
+  currency: 'USD',
   approved: false,
   effectiveAt: null,
-  monthly: Object.freeze({ free: 0, entry: null, medium: null, advanced: null }),
+  monthly: Object.freeze({ free: 0, entry: 15, medium: 35, advanced: 70 }),
 });
+
+/**
+ * 配置化价表：以默认暂定表为底，宿主 overrides 覆盖顶层字段与 monthly
+ * 逐档月价（未覆盖档保留默认）。返回冻结新表，不改默认表；
+ * 覆盖值合法性仍由 validatePriceTable 判定，本函数不静默修正。
+ */
+function resolvePriceTable(overrides = {}) {
+  const o = isPlainObject(overrides) ? overrides : {};
+  const monthly = { ...DEFAULT_PRICE_TABLE.monthly, ...(isPlainObject(o.monthly) ? o.monthly : {}) };
+  return Object.freeze({
+    ...DEFAULT_PRICE_TABLE,
+    ...o,
+    monthly: Object.freeze(monthly),
+  });
+}
 
 // 常见货币代码白名单（宿主可经 opts.currencies 扩；未知代码不静默放行）
 const DEFAULT_CURRENCIES = Object.freeze(['USD', 'EUR', 'GBP', 'JPY', 'CNY', 'HKD', 'SGD', 'AUD', 'CAD']);
@@ -180,6 +200,7 @@ module.exports = {
   PRICE,
   PAID_TIER_IDS,
   DEFAULT_PRICE_TABLE,
+  resolvePriceTable,
   DEFAULT_CURRENCIES,
   DURATIONS,
   validatePriceTable,

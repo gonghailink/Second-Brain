@@ -332,7 +332,7 @@ const PLAN_KEYS = new Set([
 export function planCockpitPrivacyEntry(
   opts: PlanPrivacyEntryOpts = {},
 ): PrivacyEntryClaim {
-  if (!isPlainObject(opts)) throw new Error("plan-opts-not-plain-object");
+  if (!isPlainObject(opts as unknown)) throw new Error("plan-opts-not-plain-object");
   const defects: string[] = [];
   const seen = new Map<string, string>();
   for (const k of Object.keys(opts)) {

@@ -1,0 +1,50 @@
+{
+  "cards": [
+    {
+      "source_id": "arxiv-api",
+      "name": "arXiv API",
+      "registered": true,
+      "licence": "conditional",
+      "licence_note": "API metadata open; per-paper licence not present in extracted text, pending raw-XML capture before any redistribution/sale; sellable=0",
+      "official": {
+        "exists": true,
+        "door": "https://export.arxiv.org/api/query",
+        "probe_ok": true,
+        "covers_needed_fields": true
+      },
+      "compliance": {
+        "auth_required": false,
+        "conditions_met": true,
+        "personal_data": false,
+        "personal_data_note": "author names are public scholarly metadata; not extracted in this record",
+        "tos_checked_at": "2026-12-25",
+        "tos_note": "official API manual + terms: max 1 request/3s, single connection"
+      },
+      "rate_limit": {
+        "concurrency": 1,
+        "min_interval_s": 3.0,
+        "max_rps": 0.333
+      },
+      "drift": {
+        "expected_fields": [
+          "arxiv_id",
+          "title",
+          "updated",
+          "published"
+        ],
+        "last_verified_at": "2026-12-25T04:10:00+08:00",
+        "status": "ok-extracted",
+        "verify_interval_days": 30,
+        "schema_fingerprint": "ec10cdbb59bef1e6f55f3482e623e8c05e6a8fa101fc8fc3fdf76dbdaa940cf8"
+      },
+      "evidence": {
+        "data_file": "arxiv-electron-entries.json",
+        "bytes": 2984,
+        "sha256": "33e5b0661904a3b5832f21c191e671af3f3d92cbad18e78c571c4a9db94b5575",
+        "entry_count": 10,
+        "feed_updated": "2026-12-24T19:27:46Z"
+      },
+      "note": "local only, not deployed, not delivered to gw/Aladdin yet, true number not flipped by this card alone"
+    }
+  ]
+}

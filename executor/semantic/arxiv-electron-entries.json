@@ -1,0 +1,74 @@
+{
+  "source": "arXiv API (export.arxiv.org)",
+  "door": "https://export.arxiv.org/api/query?search_query=all:electron",
+  "legal_door": "official open API, no key, Atom XML; rate limit 1 request / 3s per arXiv terms (search-verified 2026-12-25)",
+  "fetched_via": "browser.open text fetch (XML tags stripped by fetch layer; this file is extracted structured record, NOT raw HTTP XML bytes)",
+  "feed_updated": "2026-12-24T19:27:46Z",
+  "fetched_at_cst": "2026-12-25T04:10:00+08:00",
+  "entry_count": 10,
+  "entries": [
+    {
+      "arxiv_id": "cond-mat/0011267v1",
+      "title": "The electronic structure of cuprates from high energy spectroscopy",
+      "updated": "2000-11-15T16:19:15Z",
+      "published": "2000-11-15T16:19:15Z"
+    },
+    {
+      "arxiv_id": "cond-mat/0211289v1",
+      "title": "Surface effects on the electronic energy loss of charged particles entering a metal surface",
+      "updated": "2002-11-14T15:23:14Z",
+      "published": "2002-11-14T15:23:14Z"
+    },
+    {
+      "arxiv_id": "hep-th/0505137v1",
+      "title": "A geometrical meaning to the electron mass from breakdown of Lorentz invariance",
+      "updated": "2005-05-16T12:42:07Z",
+      "published": "2005-05-16T12:42:07Z"
+    },
+    {
+      "arxiv_id": "1401.3078v2",
+      "title": "Ultrafast Electron Dynamics in the Topological Insulator Bi2Se3 Studied by Time-Resolved Photoemission Spectroscopy",
+      "updated": "2014-02-06T18:56:13Z",
+      "published": "2014-01-14T06:16:36Z"
+    },
+    {
+      "arxiv_id": "1711.09828v1",
+      "title": "Electronic and magnetic properties of the graphene densely decorated with 3d metallic adatoms",
+      "updated": "2017-11-27T16:56:22Z",
+      "published": "2017-11-27T16:56:22Z"
+    },
+    {
+      "arxiv_id": "cond-mat/0310718v2",
+      "title": "Effect of discrete impurities on electron transport in ultra-short MOSFET using 3D Monte Carlo simulation",
+      "updated": "2004-02-23T12:58:55Z",
+      "published": "2003-10-30T08:51:58Z"
+    },
+    {
+      "arxiv_id": "2102.03929v1",
+      "title": "A flexible 300 mm integrated Si MOS platform for electron- and hole-spin qubits exploration",
+      "updated": "2021-02-07T21:56:59Z",
+      "published": "2021-02-07T21:56:59Z"
+    },
+    {
+      "arxiv_id": "1912.06461v1",
+      "title": "A sparse spin qubit array with integrated control electronics",
+      "updated": "2019-12-13T13:18:45Z",
+      "published": "2019-12-13T13:18:45Z"
+    },
+    {
+      "arxiv_id": "cond-mat/0107042v1",
+      "title": "From Mott insulator to overdoped superconductor: Evolution of the electronic structure of cuprates studied by ARPES",
+      "updated": "2001-07-02T23:08:47Z",
+      "published": "2001-07-02T23:08:47Z"
+    },
+    {
+      "arxiv_id": "1201.2815v2",
+      "title": "Radiation of the electron bunch moving in non-regular fields",
+      "updated": "2012-03-07T13:06:45Z",
+      "published": "2012-01-12T16:19:16Z"
+    }
+  ],
+  "deployed": false,
+  "price": null,
+  "flips_true_number": false
+}

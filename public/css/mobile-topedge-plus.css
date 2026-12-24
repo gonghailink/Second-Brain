@@ -1,0 +1,183 @@
+/* Mobile top-edge expand + plus panel. Mobile only: every rule lives
+   inside the same <=767px breakpoint main.css uses to swap sidebar ->
+   topbar, so desktop layout is untouched. Colours read the existing
+   theme tokens (--bg/--surface-2/--line/--text-primary/--accent), so
+   light/dark follow the host theme with no second palette. */
+
+.sb-topedge,
+.sb-plus-panel,
+.sb-plus-btn,
+.sb-panel-scrim {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  /* --- top edge: rounded handle attached to the very top edge --- */
+  .sb-topedge {
+    display: block;
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    flex-shrink: 0;
+  }
+  .sb-topedge-handle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 44px;
+    padding: calc(6px + env(safe-area-inset-top, 0px)) 16px 6px;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    border-radius: 0 0 18px 18px;
+    background: var(--surface-2);
+    color: var(--text-primary);
+    font: inherit;
+    cursor: pointer;
+  }
+  .sb-topedge-grip {
+    width: 36px;
+    height: 4px;
+    border-radius: 999px;
+    background: var(--border-soft);
+    flex-shrink: 0;
+  }
+  .sb-topedge-label {
+    flex: 1;
+    text-align: left;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  .sb-topedge-handle .ti-chevron-down {
+    transition: transform 160ms ease;
+  }
+  .sb-topedge-handle[aria-expanded='true'] .ti-chevron-down {
+    transform: rotate(180deg);
+  }
+  .sb-topedge-panel {
+    display: none;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    padding: 12px;
+    border-bottom: 1px solid var(--line);
+    border-radius: 0 0 18px 18px;
+    background: var(--bg);
+  }
+  .sb-topedge-panel.open {
+    display: grid;
+  }
+  .sb-topedge-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    min-height: 64px;
+    padding: 12px 6px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: var(--surface-2);
+    color: var(--text-primary);
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .sb-topedge-item .ti {
+    font-size: 20px;
+  }
+
+  /* --- plus button in the bottom input row --- */
+  .sb-plus-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface-2);
+    color: var(--text-primary);
+    font-size: 18px;
+    cursor: pointer;
+  }
+  .sb-plus-btn[aria-expanded='true'] {
+    background: var(--accent-soft);
+    color: var(--accent-ink);
+  }
+
+  /* --- plus sheet: exactly five entries, matrix social locked --- */
+  .sb-plus-panel {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    z-index: 40;
+    padding: 8px;
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    background: var(--bg);
+    box-shadow: var(--shadow-float, 0 12px 32px rgba(0, 0, 0, 0.18));
+  }
+  .sb-plus-panel.open {
+    display: block;
+  }
+  .sb-plus-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 52px;
+    padding: 10px 12px;
+    border: 0;
+    border-radius: 12px;
+    background: none;
+    color: var(--text-primary);
+    font: inherit;
+    font-size: 15px;
+    text-align: left;
+    cursor: pointer;
+  }
+  .sb-plus-item .ti {
+    font-size: 20px;
+  }
+  .sb-plus-item.locked {
+    color: var(--text-tertiary, var(--text-secondary));
+    cursor: not-allowed;
+  }
+  .sb-plus-lock {
+    margin-left: auto;
+    font-size: 12px;
+    padding: 2px 8px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+  }
+  .sb-plus-note {
+    margin: 4px 12px 8px;
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: var(--text-secondary);
+  }
+  .sb-plus-note:empty {
+    display: none;
+  }
+
+  .sb-panel-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 35;
+    background: rgba(0, 0, 0, 0.28);
+  }
+  .sb-panel-scrim.open {
+    display: block;
+  }
+  /* Top edge stays above its own scrim so the handle can collapse it. */
+  .sb-topedge {
+    z-index: 36;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .sb-topedge-handle .ti-chevron-down {
+      transition: none;
+    }
+  }
+}

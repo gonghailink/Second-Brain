@@ -1,198 +1,136 @@
+import copy
+import pathlib
 import unittest
 
-from changelog_check import check_changelog, changelog_hash
-
-AS_OF = "2026-12-24"
+from changelog_check import check, main
 
 
-def entry(category="added", text="added corpus slice", **kw):
-    e = {"category": category, "text": text}
-    e.update(kw)
-    return e
-
-
-def section(version, date="2026-12-20", entries=None, **kw):
-    s = {"version": version,
-         "entries": [entry()] if entries is None else entries}
-    if version != "unreleased":
-        s["date"] = date
-        s["edited_by"] = "liudi-seat"
-        s["reviewed_by"] = "sentinel"
-    s.update(kw)
-    return s
-
-
-def record(sections, **kw):
-    rec = {"item": "semantic_contrast100", "price": None,
-           "sections": sections}
-    rec.update(kw)
-    return rec
+def receipt():
+    return {
+        "checked_at": "2026-12-25T02:00:00+08:00", "workflow": "ci.yml",
+        "entries": [{
+            "target": "repo", "entries_total": 100, "documented_entries": 98,
+            "undocumented_entries": 2, "allowlisted_undocumented_entries": 2, "missing_breaking_entries": 0, "duplicate_entries": 0,
+            "declared_documented_rate_pct": 98.0,
+            "declared_undocumented_rate_pct": 2.0,
+            "max_unallowlisted_undocumented_entries": 0, "min_documented_rate_pct": 90,
+            "baseline_min_documented_rate_pct": 90,
+            "change_kinds_scanned": ['feature', 'fix'],
+            "observed_at": "2026-12-25T00:00:00+08:00",
+            "declared_age_hours": 2.0, "max_age_hours": 72}],
+        "declared_entry_count": 1, "declared_over_count": 0,
+        "synthetic": False, "price": None}
 
 
 class ChangelogCheckTest(unittest.TestCase):
-    def test_valid_newest_first_latest_derived(self):
-        out = check_changelog(record([
-            section("unreleased",
-                    entries=[entry("fixed", "fix rerank tie")]),
-            section("0.2.0", "2026-12-20"),
-            section("0.1.0", "2026-12-10",
-                    entries=[entry("added", "first corpus")]),
-        ], latest_version="0.2.0"), as_of=AS_OF)
-        # 0.2.0 over 0.1.0 is a 0.x minor bump: needs breaking
-        self.assertEqual(out["verdict"], "invalid")
-        out = check_changelog(record([
-            section("unreleased",
-                    entries=[entry("fixed", "fix rerank tie")]),
-            section("0.1.1", "2026-12-20"),
-            section("0.1.0", "2026-12-10",
-                    entries=[entry("added", "first corpus")]),
-        ], latest_version="0.1.1"), as_of=AS_OF)
-        self.assertEqual(out["verdict"], "changelog_valid")
-        self.assertEqual(out["latest_version"], "0.1.1")
-        self.assertFalse(out["flips_true_number"])
+    def test_valid(self):
+        r = check(receipt())
+        self.assertEqual(r["verdict"], "valid")
+        self.assertFalse(r["ci_green"]); self.assertFalse(r["cancel_authorized"])
+        self.assertIsNone(r["price"])
 
-    def test_empty_and_none_honest(self):
-        for rec in (None, record([]), {"sections": []}):
-            out = check_changelog(rec)
-            self.assertEqual(out["verdict"],
-                             "no_changelog_record")
-            self.assertIsNone(out["latest_version"])
+    def test_accounting_mismatch(self):
+        x = receipt(); x["entries"][0]["documented_entries"] = 97
+        x["entries"][0]["declared_documented_rate_pct"] = 97.0
+        self.assertIn("entry0_accounting_mismatch", check(x)["errors"])
 
-    def test_synthetic_not_counted(self):
-        out = check_changelog({"synthetic": True,
-                               "sections": [section("0.1.0")]})
-        self.assertEqual(out["verdict"], "synthetic_not_counted")
+    def test_unallowlisted_over(self):
+        x = receipt(); x["entries"][0]["allowlisted_undocumented_entries"] = 1
+        x["declared_over_count"] = 1
+        self.assertIn("entry0_unallowlisted_over_cap", check(x)["pending"])
 
-    def test_unreleased_must_be_first_dateless_nonempty(self):
-        out = check_changelog(record([
-            section("0.1.0", "2026-12-10"),
-            section("unreleased")]))
-        self.assertEqual(out["verdict"], "invalid")
-        dated = section("unreleased")
-        dated["date"] = "2026-12-21"
-        out = check_changelog(record([
-            dated, section("0.1.0", "2026-12-10")]))
-        self.assertEqual(out["verdict"], "invalid")
-        out = check_changelog(record([
-            section("unreleased", entries=[])]))
-        self.assertEqual(out["verdict"], "invalid")
+    def test_cap_lax(self):
+        x = receipt(); x["entries"][0]["max_unallowlisted_undocumented_entries"] = 5
+        self.assertIn("entry0_cap_too_lax", check(x)["pending"])
 
-    def test_versions_strictly_decrease_and_semver(self):
-        out = check_changelog(record([
-            section("0.1.0", "2026-12-20"),
-            section("0.1.0", "2026-12-10")]))
-        self.assertEqual(out["verdict"], "invalid")
-        out = check_changelog(record([section("v0.1.0")]))
-        self.assertEqual(out["verdict"], "invalid")
-        out = check_changelog(record([
-            section("0.1.0", "2026-12-20"),
-            section("0.1.1", "2026-12-10")]))
-        self.assertEqual(out["verdict"], "invalid")
+    def test_extra1_over(self):
+        x = receipt(); x["entries"][0]["missing_breaking_entries"] = 1
+        x["declared_over_count"] = 1
+        self.assertIn("entry0_missing_breaking_entries_present", check(x)["pending"])
 
-    def test_dates_real_not_future_not_increasing_down(self):
-        out = check_changelog(record([
-            section("0.1.1", "2026-12-25"),
-            section("0.1.0", "2026-12-10")]), as_of=AS_OF)
-        self.assertEqual(out["verdict"], "invalid")
-        out = check_changelog(record([
-            section("0.1.1", "2026-12-05"),
-            section("0.1.0", "2026-12-10")]), as_of=AS_OF)
-        self.assertEqual(out["verdict"], "invalid")
-        out = check_changelog(record([section("0.1.0",
-                                              "2026-02-30")]))
-        self.assertEqual(out["verdict"], "invalid")
+    def test_extra2_over(self):
+        x = receipt(); x["entries"][0]["duplicate_entries"] = 1
+        x["declared_over_count"] = 1
+        self.assertIn("entry0_duplicate_entries_present", check(x)["pending"])
 
-    def test_entry_category_text_and_duplicates(self):
-        out = check_changelog(record([section(
-            "0.1.0", entries=[entry("misc", "stuff")])]))
-        self.assertEqual(out["verdict"], "invalid")
-        out = check_changelog(record([section(
-            "0.1.0", entries=[entry("added", "todo")])]))
-        self.assertEqual(out["verdict"], "invalid")
-        out = check_changelog(record([section("0.1.0", entries=[
-            entry("added", "New slice"),
-            entry("fixed", "new  slice")])]))
-        self.assertEqual(out["verdict"], "invalid")
+    def test_rate_mismatch(self):
+        x = receipt(); x["entries"][0]["declared_documented_rate_pct"] = 99.0
+        self.assertIn("entry0_declared_matched_rate_mismatch", check(x)["errors"])
 
-    def test_breaking_needs_category_migration_and_bump(self):
-        breaking = entry("removed", "dropped legacy field",
-                         breaking=True,
-                         migration="reindex with schema 2")
-        out = check_changelog(record([
-            section("1.0.0", "2026-12-20", entries=[breaking]),
-            section("0.9.0", "2026-12-10")]), as_of=AS_OF)
-        self.assertEqual(out["verdict"], "changelog_valid")
-        self.assertEqual(out["breaking"], 1)
-        # breaking on a patch bump
-        out = check_changelog(record([
-            section("1.0.1", "2026-12-20", entries=[breaking]),
-            section("1.0.0", "2026-12-10")]), as_of=AS_OF)
-        self.assertEqual(out["verdict"], "invalid")
-        # breaking without migration
-        out = check_changelog(record([
-            section("1.0.0", "2026-12-20", entries=[
-                entry("removed", "dropped legacy field",
-                      breaking=True)]),
-            section("0.9.0", "2026-12-10")]), as_of=AS_OF)
-        self.assertEqual(out["verdict"], "invalid")
-        # breaking under added
-        out = check_changelog(record([
-            section("1.0.0", "2026-12-20", entries=[
-                entry("added", "new thing", breaking=True,
-                      migration="do x")]),
-            section("0.9.0", "2026-12-10")]), as_of=AS_OF)
-        self.assertEqual(out["verdict"], "invalid")
+    def test_allow_over_bad(self):
+        x = receipt(); x["entries"][0]["allowlisted_undocumented_entries"] = 3
+        self.assertIn("entry0_allowlisted_over_bad", check(x)["errors"])
 
-    def test_major_bump_without_breaking_invalid(self):
-        out = check_changelog(record([
-            section("2.0.0", "2026-12-20"),
-            section("1.0.0", "2026-12-10")]), as_of=AS_OF)
-        self.assertEqual(out["verdict"], "invalid")
+    def test_zero_total_pending(self):
+        x = receipt(); e = x["entries"][0]
+        e.update(entries_total=0, documented_entries=0, undocumented_entries=0, allowlisted_undocumented_entries=0,
+                 declared_documented_rate_pct=100.0,
+                 declared_undocumented_rate_pct=0.0)
+        self.assertIn("entry0_zero_total_no_evidence", check(x)["pending"])
 
-    def test_security_needs_reference(self):
-        out = check_changelog(record([section("0.1.0", entries=[
-            entry("security", "fixed leak")])]))
-        self.assertEqual(out["verdict"], "invalid")
-        out = check_changelog(record([section("0.1.0", entries=[
-            entry("security", "fixed leak",
-                  reference="semantic-incident-3")])]),
-            as_of=AS_OF)
-        self.assertEqual(out["verdict"], "changelog_valid")
+    def test_bool_invalid(self):
+        x = receipt(); x["entries"][0]["missing_breaking_entries"] = True
+        self.assertIn("entry0_missing_breaking_entries_invalid", check(x)["errors"])
 
-    def test_no_self_review(self):
-        out = check_changelog(record([section(
-            "0.1.0", reviewed_by="liudi-seat")]))
-        self.assertEqual(out["verdict"], "invalid")
+    def test_kinds(self):
+        x = receipt(); x["entries"][0]["change_kinds_scanned"] = ['feature', 'feature']
+        self.assertIn("entry0_kinds_duplicate", check(x)["errors"])
+        y = receipt(); y["entries"][0]["change_kinds_scanned"] = ["bogus"]
+        self.assertIn("entry0_kinds_unknown", check(y)["errors"])
+        z = receipt(); z["entries"][0]["change_kinds_scanned"] = []
+        self.assertIn("entry0_kinds_empty", check(z)["pending"])
 
-    def test_latest_claim_and_counts_and_hash(self):
-        secs = [section("0.1.1", "2026-12-20"),
-                section("0.1.0", "2026-12-10",
-                        entries=[entry("added", "first")])]
-        out = check_changelog(record(secs,
-                                     latest_version="unreleased"))
-        self.assertEqual(out["verdict"], "invalid")
-        out = check_changelog(record(secs, declared_entries=5))
-        self.assertEqual(out["verdict"], "invalid")
-        out = check_changelog(record(
-            secs, declared_sections=2, declared_entries=2,
-            declared_breaking=0,
-            changelog_hash=changelog_hash(secs)), as_of=AS_OF)
-        self.assertEqual(out["verdict"], "changelog_valid")
-        out = check_changelog(record(secs,
-                                     changelog_hash="0" * 64))
-        self.assertEqual(out["verdict"], "invalid")
+    def test_floor_ratchet(self):
+        x = receipt(); e = x["entries"][0]
+        e["min_documented_rate_pct"] = 99; e["baseline_min_documented_rate_pct"] = 99
+        x["declared_over_count"] = 1
+        self.assertIn("entry0_under_floor", check(x)["pending"])
+        y = receipt(); y["entries"][0]["min_documented_rate_pct"] = 80
+        r = check(y)
+        self.assertIn("entry0_floor_too_lax", r["pending"])
+        self.assertIn("entry0_ratchet_loosened", r["pending"])
 
-    def test_forbidden_price_and_flip_claim(self):
-        out = check_changelog(record([section("0.1.0")],
-                                     api_key="x"))
-        self.assertEqual(out["verdict"], "invalid")
-        self.assertNotIn("x", str(out["errors"]))
-        out = check_changelog(record([section("0.1.0")],
-                                     price=10))
-        self.assertEqual(out["verdict"], "invalid")
-        out = check_changelog(record([section("0.1.0")],
-                                     flips_true_number=True))
-        self.assertEqual(out["verdict"], "invalid")
+    def test_claims(self):
+        x = receipt(); x["synthetic"] = True
+        self.assertIn("synthetic_not_false", check(x)["errors"])
+        y = receipt(); y["price"] = 1
+        self.assertIn("price_not_null", check(y)["errors"])
+        z = receipt(); z["ci_green"] = True
+        r = check(z); self.assertIn("ci_green_claimed", r["errors"])
+        self.assertFalse(r["ci_green"])
+        w = receipt(); w["cancel_authorized"] = True
+        self.assertIn("cancel_authorized_claimed", check(w)["errors"])
+
+    def test_credential(self):
+        x = receipt(); x["changelog_token"] = "x"
+        self.assertEqual(check(x)["errors"], ["credential_field_present"])
+
+    def test_stale_future(self):
+        x = receipt(); e = x["entries"][0]
+        e["observed_at"] = "2026-12-20T00:00:00+08:00"
+        e["declared_age_hours"] = 122.0
+        self.assertIn("entry0_observation_stale", check(x)["pending"])
+        y = receipt(); e = y["entries"][0]
+        e["observed_at"] = "2026-12-25T03:00:00+08:00"
+        e["declared_age_hours"] = -1.0
+        self.assertIn("entry0_observed_in_future", check(y)["errors"])
+
+    def test_empty_and_counts(self):
+        x = receipt(); x["entries"] = []; x["declared_entry_count"] = 0
+        self.assertIn("entries_empty_no_evidence", check(x)["pending"])
+        y = receipt(); y["declared_entry_count"] = 2
+        self.assertIn("declared_entry_count_mismatch", check(y)["errors"])
+
+    def test_duplicate_target(self):
+        x = receipt(); x["entries"].append(copy.deepcopy(x["entries"][0]))
+        x["declared_entry_count"] = 2
+        self.assertIn("entry1_target_duplicate", check(x)["errors"])
+
+    def test_dry_run_and_no_network(self):
+        self.assertEqual(main([]), 1)
+        src = pathlib.Path(__file__).with_name("changelog_check.py").read_text()
+        for bad in ("urllib", "requests", "socket", "subprocess"):
+            self.assertNotIn("import " + bad, src)
 
 
 if __name__ == "__main__":

@@ -131,7 +131,7 @@ describe("cockpit-token-entry-core strict validation", () => {
   });
 
   it("missing/extra/homoglyph/zero-width/fullwidth/symbol keys rejected", () => {
-    const a = good() as Record<string, unknown>;
+    const a = good() as unknown as Record<string, unknown>;
     delete a.scopes;
     expect(validateTokenEntryClaim(a).ok).toBe(false);
     const b = { ...good(), extra: 1 };
@@ -148,7 +148,7 @@ describe("cockpit-token-entry-core strict validation", () => {
     const g = { ...good(), [Symbol("ghost")]: 1 };
     expect(validateTokenEntryClaim(g).ok).toBe(false);
     const h = good();
-    (h.kinds[0] as Record<string, unknown>).extra = 1;
+    (h.kinds[0] as unknown as Record<string, unknown>).extra = 1;
     expect(validateTokenEntryClaim(h).ok).toBe(false);
   });
 

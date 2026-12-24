@@ -127,7 +127,7 @@ describe("cockpit-two-factor-core", () => {
   });
 
   it("exact keys: missing/extra/homoglyph/zero-width/fullwidth/symbol", () => {
-    const missing = base() as Record<string, unknown>;
+    const missing = base() as unknown as Record<string, unknown>;
     delete missing.enabled;
     expect(validateTwoFactorClaim(missing).ok).toBe(false);
     expect(validateTwoFactorClaim({ ...base(), extra: 1 }).ok).toBe(false);
@@ -144,7 +144,7 @@ describe("cockpit-two-factor-core", () => {
     const sym = { ...base(), [Symbol("x")]: 1 };
     expect(validateTwoFactorClaim(sym).ok).toBe(false);
     const mExtra = base();
-    (mExtra.methods[0] as Record<string, unknown>).extra = 1;
+    (mExtra.methods[0] as unknown as Record<string, unknown>).extra = 1;
     expect(validateTwoFactorClaim(mExtra).ok).toBe(false);
   });
 

@@ -1,140 +1,160 @@
-#!/usr/bin/env python3
-import copy, unittest
-from datetime import datetime, timedelta, timezone
-import event_check as ec
+import unittest
 
-CST = timezone(timedelta(hours=8))
-AS_OF = datetime(2026, 12, 24, 6, 0, tzinfo=CST)
-CHAIN = [("scheduled", "due", "system-scheduler"),
-         ("started", "begun", "backup-handler"),
-         ("packaged", "sealed", "backup-handler"),
-         ("manifest_written", "written", "backup-handler"),
-         ("sync_started", "uploading", "gateway"),
-         ("sync_readback", "readback_ok", "gateway"),
-         ("completed", "done", "backup-handler")]
+from event_check import check
+
+SHA = "a" * 40
+SHA2 = "b" * 40
 
 
-def good():
-    tr = []
-    base = datetime(2026, 12, 24, 5, 30, tzinfo=CST)
-    for i, (s, d, a) in enumerate(CHAIN):
-        tr.append({"state": s, "detail_code": d, "actor": a,
-                   "at": (base + timedelta(minutes=i)).isoformat()})
-    return {"event_version": 1, "kind": "backup-run-event",
-            "event_id": "backup-event-2026-12-24-ab12",
-            "package_date": "2026-12-24", "source": "scheduler",
-            "attempt": 1, "retry_of": None, "synthetic": False,
-            "declared_terminal": "completed",
-            "declared_duration_seconds": 360,
-            "idempotency_key": "backup:2026-12-24:attempt1",
-            "transitions": tr}
+def ev(eid="a", event="push", action=None, ref="refs/heads/main",
+       sha=SHA, actor="gonghailink", delivery=None,
+       occurred="2026-12-24T10:00:00+08:00",
+       received="2026-12-24T10:00:30+08:00"):
+    return {"id": eid, "delivery_id": delivery or ("d-" + eid),
+            "event": event, "action": action, "ref": ref, "sha": sha,
+            "actor": actor, "occurred_at": occurred,
+            "received_at": received}
+
+
+def receipt(events, **kw):
+    counts = {}
+    for e in events:
+        counts[e["event"]] = counts.get(e["event"], 0) + 1
+    r = {"checked_at": "2026-12-24T12:00:00+08:00", "events": events,
+         "declared_total_count": len(events),
+         "declared_event_counts": counts,
+         "declared_duplicate_count": 0,
+         "declared_max_lag_seconds": 30.0,
+         "synthetic": False, "price": None}
+    r.update(kw)
+    return r
 
 
 class EventCheckTest(unittest.TestCase):
-    def run_check(self, ev):
-        return ec.check(ev, as_of=AS_OF)
+    def test_push_event_pass(self):
+        r = check(receipt([ev()]))
+        self.assertEqual(r["verdict"], "pass")
+        self.assertFalse(r["ci_green"])
+        self.assertEqual(r["event_counts"], {"push": 1})
 
-    def test_good_completed(self):
-        r = self.run_check(good())
-        self.assertTrue(r["ok"], r)
-        self.assertEqual(r["verdict"], "event_completed")
-        self.assertEqual(r["true_number"], "0/4")
-        self.assertFalse(r["flips_true_number"])
+    def test_pr_action_and_ref_pass(self):
+        r = check(receipt([ev(event="pull_request", action="opened",
+                               ref="refs/pull/7/head")]))
+        self.assertEqual(r["verdict"], "pass")
 
-    def test_no_event_and_empty(self):
-        self.assertEqual(self.run_check(None)["verdict"], "no_event")
-        self.assertEqual(self.run_check({})["verdict"],
-                         "empty_not_evidence")
+    def test_action_mismatch_rejected(self):
+        r = check(receipt([ev(action="opened")]))
+        self.assertIn("event_a_action_mismatch", r["errors"])
+        r2 = check(receipt([ev(event="pull_request", action="published",
+                                ref="refs/pull/7/head")]))
+        self.assertIn("event_a_action_mismatch", r2["errors"])
 
-    def test_skip_step_rejected(self):
-        ev = good(); del ev["transitions"][2]
-        self.assertFalse(self.run_check(ev)["ok"])
+    def test_ref_shape_mismatch_rejected(self):
+        r = check(receipt([ev(event="release", action="published")]))
+        self.assertIn("event_a_ref_shape_mismatch", r["errors"])
+        ok = check(receipt([ev(event="release", action="published",
+                                ref="refs/tags/v1")]))
+        self.assertEqual(ok["verdict"], "pass")
+        bad_pr = check(receipt([ev(event="pull_request",
+                                    action="synchronize")]))
+        self.assertIn("event_a_ref_shape_mismatch", bad_pr["errors"])
 
-    def test_after_terminal_rejected(self):
-        ev = good()
-        ev["transitions"].append(
-            {"state": "failed", "detail_code": "error",
-             "actor": "backup-handler",
-             "at": "2026-12-24T05:40:00+08:00"})
-        self.assertFalse(self.run_check(ev)["ok"])
+    def test_actor_rules(self):
+        sched = check(receipt([ev(event="schedule",
+                                   actor="github-actions[bot]")]))
+        self.assertEqual(sched["verdict"], "pass")
+        bad = check(receipt([ev(event="schedule")]))
+        self.assertIn("event_a_schedule_actor_not_system", bad["errors"])
+        disp = check(receipt([ev(event="workflow_dispatch", actor=None)]))
+        self.assertIn("event_a_dispatch_actor_missing", disp["errors"])
+        no_actor = check(receipt([ev(actor=None)]))
+        self.assertIn("event_a_actor_missing", no_actor["errors"])
 
-    def test_not_terminal(self):
-        ev = good(); ev["transitions"] = ev["transitions"][:3]
-        ev["declared_terminal"] = None
-        ev["declared_duration_seconds"] = 120
-        r = self.run_check(ev)
-        self.assertFalse(r["ok"])
-        self.assertEqual(r["verdict"], "not_terminal")
+    def test_delivery_replay_pending_named(self):
+        r = check(receipt([ev(), ev(eid="b", delivery="d-a", sha=SHA2)],
+                          declared_duplicate_count=1))
+        self.assertEqual(r["verdict"], "pending")
+        self.assertEqual(r["replay_ids"], ["b"])
+        self.assertIn("delivery_replay_same_delivery_id", r["pending"])
 
-    def test_failed_terminal_ok(self):
-        ev = good(); ev["transitions"] = ev["transitions"][:2] + [
-            {"state": "failed", "detail_code": "unavailable",
-             "actor": "backup-handler",
-             "at": "2026-12-24T05:32:00+08:00"}]
-        ev["declared_terminal"] = "failed"
-        ev["declared_duration_seconds"] = 120
-        r = self.run_check(ev)
-        self.assertTrue(r["ok"], r)
-        self.assertEqual(r["verdict"], "event_failed")
+    def test_duplicate_tuple_pending_named(self):
+        r = check(receipt([ev(), ev(eid="b")],
+                          declared_duplicate_count=1))
+        self.assertEqual(r["verdict"], "pending")
+        self.assertEqual(r["duplicate_ids"], ["b"])
+        self.assertIn("duplicate_event_same_action_ref_sha",
+                      r["pending"])
 
-    def test_skipped_same_sha_only_from_packaged(self):
-        ev = good(); ev["transitions"] = ev["transitions"][:3] + [
-            {"state": "skipped_same_sha", "detail_code": "same_sha",
-             "actor": "backup-handler",
-             "at": "2026-12-24T05:33:00+08:00"}]
-        ev["declared_terminal"] = "skipped_same_sha"
-        ev["declared_duration_seconds"] = 180
-        self.assertTrue(self.run_check(ev)["ok"])
-        ev2 = good(); ev2["transitions"] = ev2["transitions"][:2] + [
-            {"state": "skipped_same_sha", "detail_code": "same_sha",
-             "actor": "backup-handler",
-             "at": "2026-12-24T05:32:00+08:00"}]
-        ev2["declared_terminal"] = "skipped_same_sha"
-        ev2["declared_duration_seconds"] = 120
-        self.assertFalse(self.run_check(ev2)["ok"])
+    def test_same_sha_different_action_not_duplicate(self):
+        r = check(receipt([
+            ev(event="workflow_run", action="requested"),
+            ev(eid="b", event="workflow_run", action="completed",
+               occurred="2026-12-24T10:05:00+08:00",
+               received="2026-12-24T10:05:30+08:00")]))
+        self.assertEqual(r["verdict"], "pass")
 
-    def test_retry_rules(self):
-        ev = good(); ev["attempt"] = 2
-        ev["idempotency_key"] = "backup:2026-12-24:attempt2"
-        self.assertFalse(self.run_check(ev)["ok"])  # 无 retry_of
-        ev["source"] = "manual_retry"
-        ev["retry_of"] = "backup-event-2026-12-24-zz99"
-        self.assertTrue(self.run_check(ev)["ok"])
-        ev["retry_of"] = ev["event_id"]
-        self.assertFalse(self.run_check(ev)["ok"])
+    def test_out_of_order_pending_named(self):
+        r = check(receipt([
+            ev(occurred="2026-12-24T10:10:00+08:00",
+               received="2026-12-24T10:10:30+08:00"),
+            ev(eid="b", sha=SHA2)]))
+        self.assertEqual(r["verdict"], "pending")
+        self.assertEqual(r["out_of_order_ids"], ["b"])
+        self.assertIn("out_of_order_event_same_ref", r["pending"])
 
-    def test_idempotency_and_duration_drift(self):
-        ev = good(); ev["idempotency_key"] = "backup:2026-12-24:attempt9"
-        self.assertFalse(self.run_check(ev)["ok"])
-        ev = good(); ev["declared_duration_seconds"] = 999
-        self.assertFalse(self.run_check(ev)["ok"])
+    def test_lag_above_maximum_pending_named(self):
+        r = check(receipt([ev(received="2026-12-24T10:10:00+08:00")],
+                          maximum_lag_seconds=60,
+                          declared_max_lag_seconds=600.0))
+        self.assertEqual(r["verdict"], "pending")
+        self.assertEqual(r["lagging_ids"], ["a"])
+        self.assertIn("event_lag_above_maximum", r["pending"])
 
-    def test_time_regress_and_naive(self):
-        ev = good()
-        ev["transitions"][3]["at"] = "2026-12-24T05:31:00+08:00"
-        self.assertFalse(self.run_check(ev)["ok"])
-        ev = good(); ev["transitions"][0]["at"] = "2026-12-24T05:30:00"
-        self.assertFalse(self.run_check(ev)["ok"])
+    def test_occurred_after_received_and_future_rejected(self):
+        r = check(receipt([ev(occurred="2026-12-24T10:01:00+08:00")]))
+        self.assertIn("event_a_occurred_after_received", r["errors"])
+        fut = check(receipt([ev(
+            occurred="2026-12-24T12:30:00+08:00",
+            received="2026-12-24T12:30:30+08:00")]))
+        self.assertIn("event_a_received_in_future", fut["errors"])
 
-    def test_delete_action_forbidden(self):
-        ev = good(); ev["transitions"][2]["state"] = "delete_executed"
-        r = self.run_check(ev)
-        self.assertFalse(r["ok"])
-        self.assertTrue(any("保留域" in i for i in r["issues"]))
+    def test_unknown_event_and_bad_sha_rejected(self):
+        r = check(receipt([ev(event="issues", action="opened",
+                               sha="xyz")],
+                          declared_event_counts={}))
+        self.assertIn("event_a_event_invalid", r["errors"])
+        self.assertIn("event_a_sha_invalid", r["errors"])
 
-    def test_synthetic_and_credential(self):
-        ev = good(); ev["synthetic"] = True
-        r = self.run_check(ev)
-        self.assertFalse(r["ok"])
-        ev = good(); ev["transitions"][0]["api_key"] = "x"
-        r = self.run_check(ev)
-        self.assertFalse(r["ok"])
-        self.assertNotIn('"x"', str(r["issues"]))
+    def test_declared_counts_drift_rejected(self):
+        r = check(receipt([ev()], declared_event_counts={"push": 2},
+                          declared_total_count=5,
+                          declared_max_lag_seconds=99.0))
+        self.assertIn("declared_event_counts_mismatch", r["errors"])
+        self.assertIn("declared_total_count_mismatch", r["errors"])
+        self.assertIn("declared_max_lag_seconds_mismatch", r["errors"])
 
-    def test_package_date_mismatch(self):
-        ev = good(); ev["package_date"] = "2026-12-23"
-        ev["idempotency_key"] = "backup:2026-12-23:attempt1"
-        self.assertFalse(self.run_check(ev)["ok"])
+    def test_duplicate_ids_rejected(self):
+        r = check(receipt([ev(), ev(sha=SHA2)],
+                          declared_total_count=1))
+        self.assertIn("duplicate_event_ids", r["errors"])
+
+    def test_synthetic_price_scaling_rejected(self):
+        r = check(receipt([ev()], synthetic=True, price=1,
+                          scaling_authorized=True))
+        self.assertIn("synthetic_not_counted", r["errors"])
+        self.assertIn("price_not_null", r["errors"])
+        self.assertIn("scaling_claimed_authorized", r["errors"])
+
+    def test_credential_field_rejected_not_echoed(self):
+        r0 = receipt([ev()])
+        r0["events"][0]["nested"] = {"token": "x"}
+        r = check(r0)
+        self.assertEqual(r["errors"], ["credential_field_present"])
+
+    def test_no_events_pending(self):
+        r = check(receipt([], declared_max_lag_seconds=0.0))
+        self.assertEqual(r["verdict"], "pending")
+        self.assertIn("no_events_in_receipt", r["pending"])
 
 
 if __name__ == "__main__":

@@ -1,253 +1,292 @@
 #!/usr/bin/env python3
-"""单次备份运行事件回执校验（图纸行:备份，只本地只读，永不联网/删除）。
+"""CI 事件（event）回执校验（图纸行:CI，只本地）。
 
-分工：audit_check 管一段时期审计链，handler_check 管处理器骨架，
-receipt_check 管同步回执，age/fresh 管时效；本件专管「一次备份
-运行事件本身」——触发来源、尝试次数、状态迁移序列须按状态机
-逐级推进不跳步不倒退，终态只能 completed/failed/skipped_same_sha
-之一且终态后不得再有迁移，时刻带时区单调不超未来容差，声明
-终态/时长/幂等键须与逐条派生对平。重试须明标 retry_of 且
-attempt>=2，首跑不得冒充重试；删除/解密动作不属本事件，出现
-即判越界（保留域另行批准）。事件完整 != 已同步 != 已解密 !=
-翻证（真数仍 0/4，price=null）；synthetic 永不计真，空事件明报
-无实物，凭证形态字段递归拒绝只报字段名不回显。
-退出码 0 事件完整终态 / 1 无效·未终态·合成·空 / 2 读不了。
+与 trigger_check（该不该触发）、schedule_check（定时节律）、
+ref_check（引用本身）分工：本件专管事件回执本身是否自洽——
+事件类型与 action 必须配对（push/schedule/workflow_dispatch
+无 action，pull_request 只认 opened/synchronize/reopened/
+closed/ready_for_review，release 只认 published/created/
+edited/deleted，workflow_run 只认 requested/in_progress/
+completed），错配判错（事件被改写或登记串行）；ref 形态随
+事件走（pull_request 须 refs/pull/N/head|merge，release 须
+refs/tags/，push/dispatch/schedule/workflow_run 须 branch 或
+tag），形态不对判错；schedule actor 须 system 类、dispatch
+须人工 actor 留痕、其余 actor 不得为空；occurred_at 不得
+晚于 received_at、received_at 不得晚于 checked_at（未来
+事件判错），接收滞后超声明上限判 pending 点名（事件迟到，
+据此下的结论可能已过期）；同一 delivery_id 重放判 pending
+点名（webhook 重投不冒充新事件），同一
+event+action+ref+sha 不同 delivery 重复判 pending 点名；
+同 ref 事件 occurred_at 逆序到达判 pending 点名（乱序，
+后到旧事件不得覆盖新状态）；声明的总数/逐类型计数/重复数/
+最大滞后与派生逐字对版，漂移判错。无事件判 pending。
+事件对版 != CI 全绿 != 已授权 cancel != 已授权扩容 != 已清仓，
+永不联网、永不 cancel。合成永不计，凭证字段整单拒绝不回显。
+
+输入 JSON：{"checked_at": ISO带时区,
+  "events": [{"id": str, "delivery_id": str,
+              "event": "push"|"pull_request"|"workflow_dispatch"|
+                       "schedule"|"release"|"workflow_run",
+              "action": str|null, "ref": str, "sha": 40位hex,
+              "actor": str|null,
+              "occurred_at": ISO带时区,
+              "received_at": ISO带时区}],
+  "maximum_lag_seconds": float,           // 可选
+  "declared_total_count": int,
+  "declared_event_counts": {event: int},
+  "declared_duplicate_count": int,
+  "declared_max_lag_seconds": float,
+  "synthetic": false, "price": null}
+退出 0 事件对版且在限内 / 1 不过·待补 / 2 读不了。price=null。
 """
-import argparse, json, re, sys
-from datetime import datetime, timedelta, timezone
+import argparse
+import json
+import math
+import re
+import sys
+from datetime import datetime
+from pathlib import Path
 
-CST = timezone(timedelta(hours=8))
-EVENT_VERSION = 1
-EVENT_KIND = "backup-run-event"
-SOURCES = ("scheduler", "manual_retry", "catch_up")
-ACTORS = ("backup-handler", "gateway", "deeprhys-chair", "system-scheduler")
-STATES = ("scheduled", "started", "packaged", "manifest_written",
-          "sync_started", "sync_readback", "completed", "failed",
-          "skipped_same_sha")
-TERMINAL = ("completed", "failed", "skipped_same_sha")
-# 合法迁移：正常链逐级；failed 可自任一非终态进入；
-# skipped_same_sha 只能自 packaged 进入（同 sha 无需再同步）。
-NEXT = {
-    "scheduled": {"started", "failed"},
-    "started": {"packaged", "failed"},
-    "packaged": {"manifest_written", "skipped_same_sha", "failed"},
-    "manifest_written": {"sync_started", "failed"},
-    "sync_started": {"sync_readback", "failed"},
-    "sync_readback": {"completed", "failed"},
-    "completed": set(), "failed": set(), "skipped_same_sha": set(),
+CREDENTIAL_FIELDS = {"token_value", "api_key", "password", "secret",
+                     "credential", "token", "authorization"}
+ACTIONS = {
+    "push": {None},
+    "pull_request": {"opened", "synchronize", "reopened", "closed",
+                     "ready_for_review"},
+    "workflow_dispatch": {None},
+    "schedule": {None},
+    "release": {"published", "created", "edited", "deleted"},
+    "workflow_run": {"requested", "in_progress", "completed"},
 }
-DETAIL_CODES = {
-    "scheduled": {"due"}, "started": {"begun"}, "packaged": {"sealed"},
-    "manifest_written": {"written"}, "sync_started": {"uploading"},
-    "sync_readback": {"readback_ok"}, "completed": {"done"},
-    "failed": {"error", "unavailable", "mismatch"},
-    "skipped_same_sha": {"same_sha"},
-}
-REQUIRED_KEYS = {"event_version", "kind", "event_id", "package_date",
-                 "source", "attempt", "retry_of", "synthetic",
-                 "declared_terminal", "declared_duration_seconds",
-                 "idempotency_key", "transitions"}
-TRANSITION_KEYS = {"state", "at", "actor", "detail_code"}
-MAX_TRANSITIONS = 32
-CREDENTIAL_HINTS = ("passphrase", "password", "secret", "token",
-                    "credential", "private_key", "api_key")
-_EVENT_ID_RE = re.compile(r"^backup-event-(\d{4}-\d{2}-\d{2})-[0-9a-z]{4,32}$")
-_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
-_FORBIDDEN = ("delete", "decrypt", "purge", "wipe")
+SYSTEM_ACTORS = {"system", "github-actions", "github-actions[bot]"}
+SHA_RE = re.compile(r"^[0-9a-f]{40}$")
+PR_REF_RE = re.compile(r"^refs/pull/[1-9][0-9]*/(head|merge)$")
 
 
-def _parse_dt(text):
-    if not isinstance(text, str):
+def _time(value):
+    if not isinstance(value, str) or not value.strip():
         return None
     try:
-        dt = datetime.fromisoformat(text.replace("Z", "+00:00"))
+        dt = datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
     except ValueError:
         return None
     return dt if dt.tzinfo is not None else None
 
 
-def _credential_fields(obj, path=""):
-    found = []
+def _int(value):
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def _num(value):
+    return (isinstance(value, (int, float))
+            and not isinstance(value, bool)
+            and math.isfinite(value))
+
+
+def _has_credential(obj):
     if isinstance(obj, dict):
-        for k, v in obj.items():
-            p = f"{path}.{k}" if path else str(k)
-            if any(h in str(k).lower() for h in CREDENTIAL_HINTS):
-                found.append(p)
-            found += _credential_fields(v, p)
-    elif isinstance(obj, list):
-        for i, v in enumerate(obj):
-            found += _credential_fields(v, f"{path}[{i}]")
-    return found
+        return bool(CREDENTIAL_FIELDS & set(obj)) or any(
+            _has_credential(v) for v in obj.values())
+    if isinstance(obj, list):
+        return any(_has_credential(v) for v in obj)
+    return False
 
 
-def check(event, as_of=None):
-    as_of = as_of or datetime.now(CST)
-    base = {"ok": False, "verdict": "invalid", "true_number": "0/4",
-            "price": None, "flips_true_number": False, "issues": []}
-    if event is None:
-        base["verdict"] = "no_event"
-        base["issues"] = ["无备份运行事件实物，不冒充已运行"]
-        return base
-    if not isinstance(event, dict) or not event:
-        base["verdict"] = "empty_not_evidence"
-        base["issues"] = ["空事件明报无实物"]
-        return base
-    errors = []
-    cred = _credential_fields(event)
-    if cred:
-        errors.append(f"凭证形态字段拒绝（只报字段名）: {cred}")
-    extra = sorted(set(event) - REQUIRED_KEYS)
-    missing = sorted(REQUIRED_KEYS - set(event))
-    if extra:
-        errors.append(f"多出字段: {extra}")
-    if missing:
-        errors.append(f"缺字段: {missing}")
-    if event.get("event_version") != EVENT_VERSION:
-        errors.append("event_version 须为 1")
-    if event.get("kind") != EVENT_KIND:
-        errors.append(f"kind 须为 {EVENT_KIND}")
-    synthetic = event.get("synthetic")
-    if not isinstance(synthetic, bool):
-        errors.append("synthetic 须布尔明标不默认")
-    elif synthetic:
-        errors.append("synthetic 合成事件永不计真")
-    pkg_date = event.get("package_date")
-    if not isinstance(pkg_date, str) or not _DATE_RE.match(pkg_date):
-        errors.append("package_date 须为 YYYY-MM-DD")
-        pkg_date = None
-    m = _EVENT_ID_RE.match(event.get("event_id") or "")
-    if not m:
-        errors.append("event_id 形态须 backup-event-<日期>-<后缀>")
-    elif pkg_date and m.group(1) != pkg_date:
-        errors.append("event_id 日期与 package_date 不对平，串日停手")
-    source = event.get("source")
-    if source not in SOURCES:
-        errors.append(f"source 未知: {source!r}")
-    attempt = event.get("attempt")
-    if not isinstance(attempt, int) or isinstance(attempt, bool) \
-            or attempt < 1 or attempt > 10:
-        errors.append("attempt 须为 1..10 整数")
-        attempt = None
-    retry_of = event.get("retry_of")
-    if attempt == 1 and retry_of is not None:
-        errors.append("首跑 retry_of 须为 null，不得冒充重试")
-    if attempt is not None and attempt >= 2:
-        rm = _EVENT_ID_RE.match(retry_of or "")
-        if not rm:
-            errors.append("重试须明标 retry_of 为原事件 id")
-        elif retry_of == event.get("event_id"):
-            errors.append("retry_of 不得指向自身")
-        if source == "scheduler":
-            errors.append("attempt>=2 来源不得为 scheduler，须 manual_retry/catch_up")
-    if source in ("manual_retry", "catch_up") and attempt == 1:
-        errors.append("重试来源 attempt 须 >=2")
-    # 幂等键派生：同一包日+尝试只许一个事件，重复投递靠此键去重。
-    if pkg_date and attempt:
-        expect_key = f"backup:{pkg_date}:attempt{attempt}"
-        if event.get("idempotency_key") != expect_key:
-            errors.append(f"idempotency_key 须派生为 {expect_key}，漂移停手")
-    transitions = event.get("transitions")
-    states, times = [], []
-    if not isinstance(transitions, list) or not transitions:
-        errors.append("transitions 须为非空数组，无迁移不冒充已运行")
-        transitions = []
-    if len(transitions) > MAX_TRANSITIONS:
-        errors.append(f"transitions 超上限 {MAX_TRANSITIONS}，停手查事件")
-    for i, t in enumerate(transitions):
-        where = f"transitions[{i}]"
-        if not isinstance(t, dict):
-            errors.append(f"{where} 非对象")
+def _ref_ok(event, ref):
+    if event == "pull_request":
+        return bool(PR_REF_RE.match(ref))
+    if event == "release":
+        return ref.startswith("refs/tags/") and len(ref) > 10
+    return (ref.startswith("refs/heads/") and len(ref) > 11) or \
+        (ref.startswith("refs/tags/") and len(ref) > 10)
+
+
+def check(receipt):
+    errors, pending = [], []
+    out = {"verdict": "fail", "errors": errors, "pending": pending,
+           "total_count": 0, "event_counts": {},
+           "duplicate_count": 0, "duplicate_ids": [],
+           "replay_ids": [], "out_of_order_ids": [],
+           "lagging_ids": [], "max_lag_seconds": 0.0,
+           "ci_green": False, "cancel_authorized": False,
+           "scaling_authorized": False, "price": None}
+    if not isinstance(receipt, dict):
+        errors.append("receipt_not_object")
+        return out
+    if _has_credential(receipt):
+        errors.append("credential_field_present")
+        return out
+    if receipt.get("price") is not None:
+        errors.append("price_not_null")
+    if receipt.get("cancel_authorized") is True:
+        errors.append("cancel_claimed_authorized")
+    if receipt.get("scaling_authorized") is True:
+        errors.append("scaling_claimed_authorized")
+    if receipt.get("synthetic") is True:
+        errors.append("synthetic_not_counted")
+    elif receipt.get("synthetic") is not False:
+        errors.append("synthetic_not_declared_false")
+    checked = _time(receipt.get("checked_at"))
+    if checked is None:
+        errors.append("checked_at_invalid")
+    max_lag = receipt.get("maximum_lag_seconds")
+    if max_lag is not None and (not _num(max_lag) or max_lag < 0):
+        errors.append("maximum_lag_seconds_invalid")
+        max_lag = None
+    events_raw = receipt.get("events")
+    if not isinstance(events_raw, list):
+        errors.append("events_not_list")
+        events_raw = []
+    if not events_raw:
+        pending.append("no_events_in_receipt")
+    ids, replay_ids, dup_ids = [], [], []
+    ooo_ids, lagging_ids = [], []
+    counts = {}
+    seen_deliveries = {}
+    seen_tuples = {}
+    last_occurred_by_ref = {}
+    max_lag_seen = 0.0
+    for i, ev in enumerate(events_raw):
+        tag = "event_%d" % i
+        if not isinstance(ev, dict):
+            errors.append(tag + "_not_object")
             continue
-        textra = sorted(set(t) - TRANSITION_KEYS)
-        if textra:
-            errors.append(f"{where} 多出字段: {textra}")
-        state = t.get("state")
-        if isinstance(state, str) and any(f in state.lower()
-                                          for f in _FORBIDDEN):
-            errors.append(f"{where} 删除/解密动作不属本事件，保留域另行批准")
+        eid = ev.get("id")
+        if not isinstance(eid, str) or not eid.strip():
+            errors.append(tag + "_id_invalid")
             continue
-        if state not in STATES:
-            errors.append(f"{where} 未知状态: {state!r}")
-            continue
-        if state in states:
-            errors.append(f"{where} 状态 {state} 重复，同一迁移不得重放")
-        if states and state not in NEXT[states[-1]]:
-            errors.append(f"{where} 迁移 {states[-1]}->{state} 非法，"
-                          "跳步/倒退/终态后迁移停手")
-        states.append(state)
-        if t.get("actor") not in ACTORS:
-            errors.append(f"{where} actor 未知: {t.get('actor')!r}")
-        if t.get("detail_code") not in DETAIL_CODES[state]:
-            errors.append(f"{where} detail_code 与状态 {state} 不对版")
-        at = _parse_dt(t.get("at"))
-        if at is None:
-            errors.append(f"{where} at 须带时区 ISO 时刻")
+        tag = "event_" + eid
+        ids.append(eid)
+        delivery = ev.get("delivery_id")
+        if not isinstance(delivery, str) or not delivery.strip():
+            errors.append(tag + "_delivery_id_invalid")
+            delivery = None
+        elif delivery in seen_deliveries:
+            replay_ids.append(eid)
         else:
-            if times and at < times[-1]:
-                errors.append(f"{where} 时刻倒退，迁移时序停手")
-            if at > as_of + timedelta(minutes=5):
-                errors.append(f"{where} 时刻超未来容差 5min")
-            times.append(at)
-    if states and states[0] != "scheduled":
-        errors.append("首个迁移须为 scheduled，无触发不冒充运行")
-    terminal = states[-1] if states and states[-1] in TERMINAL else None
-    if states and terminal is None:
-        errors.append("事件未达终态，明报未完成不冒充已运行完")
-    if event.get("declared_terminal") != terminal:
-        errors.append(f"declared_terminal={event.get('declared_terminal')!r} "
-                      f"与派生终态 {terminal!r} 不对平")
-    if len(times) >= 2 and len(times) == len(states):
-        duration = int((times[-1] - times[0]).total_seconds())
-        declared = event.get("declared_duration_seconds")
-        if not isinstance(declared, int) or isinstance(declared, bool) \
-                or abs(declared - duration) > 1:
-            errors.append(f"declared_duration_seconds 与派生 {duration}s "
-                          "不对平（容差 1s）")
-        # 包日对平：scheduled 的 CST 日期须等于 package_date，
-        # catch_up 补跑可晚于包日但不得早于包日。
-        sched_date = times[0].astimezone(CST).strftime("%Y-%m-%d")
-        if pkg_date and source != "catch_up" and sched_date != pkg_date:
-            errors.append("scheduled CST 日期与 package_date 不对平，串日停手")
-        if pkg_date and sched_date < pkg_date:
-            errors.append("scheduled 早于 package_date，未到期不得提前跑")
+            seen_deliveries[delivery] = eid
+        event = ev.get("event")
+        if event not in ACTIONS:
+            errors.append(tag + "_event_invalid")
+            event = None
+        else:
+            counts[event] = counts.get(event, 0) + 1
+            action = ev.get("action")
+            if action not in ACTIONS[event]:
+                errors.append(tag + "_action_mismatch")
+        action = ev.get("action")
+        ref = ev.get("ref")
+        if not isinstance(ref, str) or not ref.strip():
+            errors.append(tag + "_ref_invalid")
+            ref = None
+        elif event is not None and not _ref_ok(event, ref):
+            errors.append(tag + "_ref_shape_mismatch")
+        sha = ev.get("sha")
+        if not isinstance(sha, str) or not SHA_RE.match(sha):
+            errors.append(tag + "_sha_invalid")
+            sha = None
+        actor = ev.get("actor")
+        if actor is not None and (not isinstance(actor, str)
+                                  or not actor.strip()):
+            errors.append(tag + "_actor_invalid")
+            actor = None
+        if event == "schedule" and actor not in SYSTEM_ACTORS:
+            errors.append(tag + "_schedule_actor_not_system")
+        elif event == "workflow_dispatch" and actor is None:
+            errors.append(tag + "_dispatch_actor_missing")
+        elif event is not None and event != "schedule" \
+                and actor is None:
+            errors.append(tag + "_actor_missing")
+        occurred = _time(ev.get("occurred_at"))
+        received = _time(ev.get("received_at"))
+        if occurred is None:
+            errors.append(tag + "_occurred_at_invalid")
+        if received is None:
+            errors.append(tag + "_received_at_invalid")
+        if occurred is not None and received is not None:
+            if occurred > received:
+                errors.append(tag + "_occurred_after_received")
+            else:
+                lag = (received - occurred).total_seconds()
+                max_lag_seen = max(max_lag_seen, lag)
+                if max_lag is not None and lag > max_lag:
+                    lagging_ids.append(eid)
+        if received is not None and checked is not None \
+                and received > checked:
+            errors.append(tag + "_received_in_future")
+        if event and ref and sha and delivery \
+                and eid not in replay_ids:
+            key = (event, action, ref, sha)
+            if key in seen_tuples:
+                dup_ids.append(eid)
+            else:
+                seen_tuples[key] = eid
+        if ref and occurred is not None:
+            prev = last_occurred_by_ref.get(ref)
+            if prev is not None and occurred < prev:
+                ooo_ids.append(eid)
+            else:
+                last_occurred_by_ref[ref] = occurred
+    if len(ids) != len(set(ids)):
+        errors.append("duplicate_event_ids")
+    total = len(set(ids))
+    dup_count = len(replay_ids) + len(dup_ids)
+    out["total_count"] = total
+    out["event_counts"] = dict(sorted(counts.items()))
+    out["duplicate_count"] = dup_count
+    out["duplicate_ids"] = sorted(dup_ids)
+    out["replay_ids"] = sorted(replay_ids)
+    out["out_of_order_ids"] = sorted(ooo_ids)
+    out["lagging_ids"] = sorted(lagging_ids)
+    out["max_lag_seconds"] = round(max_lag_seen, 3)
+    if replay_ids:
+        pending.append("delivery_replay_same_delivery_id")
+    if dup_ids:
+        pending.append("duplicate_event_same_action_ref_sha")
+    if ooo_ids:
+        pending.append("out_of_order_event_same_ref")
+    if lagging_ids:
+        pending.append("event_lag_above_maximum")
+    declared_counts = receipt.get("declared_event_counts")
+    if not isinstance(declared_counts, dict):
+        errors.append("declared_event_counts_missing")
+    elif declared_counts != counts:
+        errors.append("declared_event_counts_mismatch")
+    declared = [("declared_total_count", total),
+                ("declared_duplicate_count", dup_count),
+                ("declared_max_lag_seconds", round(max_lag_seen, 3))]
+    for key, derived in declared:
+        if key not in receipt:
+            errors.append(key + "_missing")
+            continue
+        val = receipt[key]
+        if not _num(val) or abs(float(val) - float(derived)) > 0.001:
+            errors.append(key + "_mismatch")
     if errors:
-        base["issues"] = errors
-        if synthetic is True:
-            base["verdict"] = "synthetic_not_counted"
-        elif terminal is None and all("未达终态" in e or
-                                      "declared_terminal" in e
-                                      for e in errors):
-            base["verdict"] = "not_terminal"
-        return base
-    base["ok"] = True
-    base["verdict"] = f"event_{terminal}"
-    base["terminal"] = terminal
-    base["attempt"] = attempt
-    return base
+        out["verdict"] = "fail"
+    elif pending:
+        out["verdict"] = "pending"
+    else:
+        out["verdict"] = "pass"
+    return out
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description="单次备份运行事件只读校验")
-    ap.add_argument("event", nargs="?",
-                    help="事件 JSON 路径，- 为 stdin；缺省报无实物")
-    ap.add_argument("--as-of", help="判定时刻 ISO 带时区，默认现在")
-    a = ap.parse_args(argv)
+    ap = argparse.ArgumentParser()
+    ap.add_argument("path", nargs="?")
+    args = ap.parse_args(argv)
+    if not args.path:
+        print(json.dumps({"mode": "dry-run-no-network",
+                          "ci_green": False, "price": None}))
+        return 0
     try:
-        as_of = _parse_dt(a.as_of) if a.as_of else datetime.now(CST)
-        if as_of is None:
-            raise ValueError("--as-of 须带时区 ISO 时刻")
-        if not a.event:
-            r = check(None, as_of=as_of)
-            print(json.dumps(r, ensure_ascii=False))
-            return 1
-        raw = sys.stdin.read() if a.event == "-" else \
-            open(a.event, encoding="utf-8").read()
-        r = check(json.loads(raw), as_of=as_of)
-    except (OSError, ValueError) as e:
-        print(f"READ_ERROR {e}")
+        receipt = json.loads(Path(args.path).read_text())
+    except Exception:
+        print(json.dumps({"verdict": "unreadable", "price": None}))
         return 2
-    print(json.dumps(r, ensure_ascii=False))
-    return 0 if r["ok"] else 1
+    result = check(receipt)
+    print(json.dumps(result, ensure_ascii=False))
+    return 0 if result["verdict"] == "pass" else 1
 
 
 if __name__ == "__main__":

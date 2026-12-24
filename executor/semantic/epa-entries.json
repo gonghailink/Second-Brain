@@ -1,0 +1,52 @@
+[
+ {
+  "tri_facility_id": "00602BXTRF111CO",
+  "facility_name": "BAXTER HEALTHCARE CORP, FENWAL DIV",
+  "city_name": "AGUADA",
+  "county_name": "AGUADA MUNICIPIO",
+  "state_abbr": "PR",
+  "zip_code": "00602",
+  "region": "2",
+  "fac_closed_ind": "1"
+ },
+ {
+  "tri_facility_id": "00602BXTRHRD115",
+  "facility_name": "DADE DIAGNOSTICS OF PR INC",
+  "city_name": "AGUADA",
+  "county_name": "AGUADA MUNICIPIO",
+  "state_abbr": "PR",
+  "zip_code": "00602",
+  "region": "2",
+  "fac_closed_ind": "0"
+ },
+ {
+  "tri_facility_id": "00602DSCFPPOBOA",
+  "facility_name": "DSC OF PUERTO RICO INC BLDG 9",
+  "city_name": "AGUADA",
+  "county_name": "AGUADA MUNICIPIO",
+  "state_abbr": "PR",
+  "zip_code": "006020580",
+  "region": "2",
+  "fac_closed_ind": "0"
+ },
+ {
+  "tri_facility_id": "00602DSCFPPOBOX",
+  "facility_name": "DSC OF PUERTO RICO INC BLDG 1",
+  "city_name": "AGUADA",
+  "county_name": "AGUADA MUNICIPIO",
+  "state_abbr": "PR",
+  "zip_code": "006020580",
+  "region": "2",
+  "fac_closed_ind": "0"
+ },
+ {
+  "tri_facility_id": "00602GRNGRAGUAD",
+  "facility_name": "DSC OF PUERTO RICO INC BLDG 8",
+  "city_name": "AGUADA",
+  "county_name": "AGUADA MUNICIPIO",
+  "state_abbr": "PR",
+  "zip_code": "006020580",
+  "region": "2",
+  "fac_closed_ind": "0"
+ }
+]

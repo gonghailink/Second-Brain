@@ -1,0 +1,21 @@
+{
+ "source_id": "epa-envirofacts-api",
+ "name": "U.S. EPA Envirofacts Data Service API (TRI_FACILITY)",
+ "official_door": "https://data.epa.gov/efservice/",
+ "auth": "none",
+ "rate_limit": "public Envirofacts REST; ROWS paging used",
+ "licence": "US government public data, attribution requested",
+ "fetched_at": "2026-12-25T06:12:41.121106+08:00",
+ "query": "GET /efservice/TRI_FACILITY/ROWS/0:4/JSON",
+ "entries_fetched": 5,
+ "evidence": {
+  "raw_bytes": 7622,
+  "raw_sha256": "57c26315b9ef046556df844a76f99ee7b666e4a80df7c06ba7e432c93647ad1e",
+  "entries_bytes": 1251,
+  "entries_sha256": "8f6002ce058dd206c59d9056f7848e2af610daafba59721d88ed35f8173c04e3"
+ },
+ "price": null,
+ "sellable": 0,
+ "flips_true_number": false,
+ "deployed": false
+}

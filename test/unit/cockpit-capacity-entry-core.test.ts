@@ -176,7 +176,7 @@ describe("cockpit-capacity-entry-core strict validation", () => {
     delete rec4.tier;
     expect(validateCapacityEntryClaim(fw).ok).toBe(false);
     const sym = good();
-    (sym as Record<symbol, unknown>)[Symbol("x")] = 1;
+    (sym as unknown as Record<symbol, unknown>)[Symbol("x")] = 1;
     expect(validateCapacityEntryClaim(sym).defects)
       .toContain("symbol-key");
     // 条目级同严

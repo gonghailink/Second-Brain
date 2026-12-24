@@ -554,7 +554,7 @@ export function downloadRetentionPct(claim: unknown): number | null {
 export function planCockpitDownloadRetention(opts: {
   retentionCount?: number; retainedCount?: number;
   fileCount?: number; retentionMode?: string;
-  retentionScope?: string; maxRetentionMb?: number; snapshotRetentionDays?: number; retentionCopyCount?: number; columns?: number;
+  retentionScope?: string; maxRetentionMb?: number; snapshotRetentionDays?: number; retentionAgeDays?: number; retentionCopyCount?: number; columns?: number;
   reducedMotion?: boolean;
 } = {}) {
   const fail = (reason: string) =>

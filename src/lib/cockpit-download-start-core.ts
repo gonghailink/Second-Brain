@@ -533,7 +533,7 @@ export function downloadStartSummary(claim: unknown): string {
 export function planCockpitDownloadStart(opts: {
   startCount?: number; completedCount?: number;
   fileCount?: number; startMode?: string;
-  startScope?: string; maxStartMb?: number; snapshotRetentionDays?: number; startCopyCount?: number; columns?: number;
+  startScope?: string; maxStartMb?: number; snapshotRetentionDays?: number; startAgeDays?: number; startCopyCount?: number; columns?: number;
   reducedMotion?: boolean;
 } = {}) {
   const fail = (reason: string) =>

@@ -1,0 +1,18 @@
+'use strict';
+const{test}=require('node:test');const assert=require('node:assert/strict');
+const D=d=>new Date(Date.UTC(2026,11,25)+d*24*3600*1000).toISOString();
+const{validatePasskeyPolicy,checkPasskey}=require('./membership_passkey_check.js');
+const H=c=>c.repeat(64);
+const base=()=>({userId:'u1',tier:'entry',now:D(0),credentials:[{credentialIdHash:H('a'),transports:['internal']}],action:'add',newCredentialIdHash:H('b'),attestationVerified:true,recoveryCodeSet:true});
+test('add allowed logic only',()=>{const r=checkPasskey(base());assert.equal(r.decision,'passkey_add_allowed_logic_only');assert.equal(r.derived.passkeyCount,1);assert.equal(r.passkeyDelivered,false);});
+test('already registered named',()=>{const i=base();i.newCredentialIdHash=H('a');assert.equal(checkPasskey(i).decision,'passkey_already_registered_logic_only');});
+test('attestation required',()=>{const i=base();i.attestationVerified=false;assert.equal(checkPasskey(i).reason,'attestation_must_be_verified');});
+test('first passkey needs backup',()=>{const i=base();i.credentials=[];i.recoveryCodeSet=false;assert.equal(checkPasskey(i).decision,'passkey_needs_backup_logic_only');});
+test('limit reached named',()=>{const i=base();i.policy={maxPasskeys:1};assert.equal(checkPasskey(i).decision,'passkey_limit_reached_logic_only');});
+test('remove last login stops',()=>{const i=base();i.action='remove';i.removeCredentialIdHash=H('a');assert.equal(checkPasskey(i).reason,'cannot_remove_last_login_method');});
+test('remove with alternative ok',()=>{const i=base();i.action='remove';i.removeCredentialIdHash=H('a');i.alternativeLogin=true;assert.equal(checkPasskey(i).decision,'passkey_remove_allowed_logic_only');});
+test('duplicate credential stops',()=>{const i=base();i.credentials.push({credentialIdHash:H('a'),transports:['usb']});assert.equal(checkPasskey(i).reason,'duplicate_credential');});
+test('invalid transport stops',()=>{const i=base();i.credentials[0].transports=['smoke_signal'];assert.equal(checkPasskey(i).reason,'invalid_transport');});
+test('reserved escalates',()=>{const i=base();i.features=['matrix_social'];assert.equal(checkPasskey(i).reason,'platform_reserved_escalate');});
+test('policy keeps login method',()=>{assert.equal(validatePasskeyPolicy({removeLastLoginAllowed:true}).ok,false);assert.equal(validatePasskeyPolicy({maxPasskeys:0}).ok,false);});
+test('private key forbidden by name',()=>{const i=base();i.passkeyPrivateKey='x';const r=checkPasskey(i);assert.equal(r.field,'passkeyPrivateKey');assert.equal(JSON.stringify(r).includes('"x"'),false);});

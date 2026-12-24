@@ -1,0 +1,17 @@
+'use strict';
+const{test}=require('node:test');const assert=require('node:assert/strict');
+const D=d=>new Date(Date.UTC(2026,11,25)+d*24*3600*1000).toISOString();
+const{validateGroupPolicy,checkGroupMembership}=require('./membership_group_membership_check.js');
+const base=()=>({userId:'u1',tier:'medium',now:D(0),ownedGroups:0,members:['u1'],action:'create_group'});
+test('create allowed logic only',()=>{const r=checkGroupMembership(base());assert.equal(r.decision,'group_create_allowed_logic_only');assert.equal(r.derived.groupQuota,1);assert.equal(r.groupMembershipDelivered,false);assert.equal(r.matrixSocial,'OFF_RESERVED');});
+test('medium one group full',()=>{const i=base();i.ownedGroups=1;assert.equal(checkGroupMembership(i).decision,'group_quota_full_logic_only');});
+test('entry zero groups',()=>{const i=base();i.tier='entry';assert.equal(checkGroupMembership(i).decision,'group_quota_full_logic_only');});
+test('advanced ten groups',()=>{const i=base();i.tier='advanced';i.ownedGroups=9;const r=checkGroupMembership(i);assert.equal(r.derived.groupQuota,10);assert.equal(r.decision,'group_create_allowed_logic_only');});
+test('add member allowed',()=>{const i=base();i.action='add_member';i.newMemberId='u2';assert.equal(checkGroupMembership(i).decision,'member_add_allowed_logic_only');});
+test('already member named',()=>{const i=base();i.action='add_member';i.newMemberId='u1';assert.equal(checkGroupMembership(i).decision,'already_member_logic_only');});
+test('member full named',()=>{const i=base();i.action='add_member';i.newMemberId='u9';i.policy={membersPerGroup:2};i.members=['u1','u2'];assert.equal(checkGroupMembership(i).decision,'group_member_full_logic_only');});
+test('duplicate member stops',()=>{const i=base();i.members=['u1','u1'];assert.equal(checkGroupMembership(i).reason,'duplicate_member');});
+test('invalid action stops',()=>{const i=base();i.action='kick_all';assert.equal(checkGroupMembership(i).reason,'invalid_group_action');});
+test('reserved escalates',()=>{const i=base();i.features=['matrix_social'];assert.equal(checkGroupMembership(i).reason,'platform_reserved_escalate');});
+test('policy range checked',()=>{assert.equal(validateGroupPolicy({membersPerGroup:1}).ok,false);assert.equal(validateGroupPolicy({quotas:{free:1,entry:0,medium:1,advanced:10}}).ok,false);});
+test('forbidden by name only',()=>{const i=base();i.secret='x';const r=checkGroupMembership(i);assert.equal(r.field,'secret');assert.equal(JSON.stringify(r).includes('"x"'),false);});

@@ -1,0 +1,17 @@
+'use strict';
+const{test}=require('node:test');const assert=require('node:assert/strict');
+const D=d=>new Date(Date.UTC(2026,11,25)+d*24*3600*1000).toISOString();
+const{validateInvitePolicy,checkInviteCode}=require('./membership_invite_code_check.js');
+const base=()=>({userId:'u1',tier:'entry',now:D(0),codeHash:'c'.repeat(64),issuedAt:D(-2),redemptions:['u2'],redeemerId:'u3'});
+test('redeemable logic only',()=>{const r=checkInviteCode(base());assert.equal(r.decision,'invite_code_redeemable_logic_only');assert.equal(r.derived.usedCount,1);assert.equal(r.inviteCodeDelivered,false);});
+test('expired named',()=>{const i=base();i.issuedAt=D(-40);assert.equal(checkInviteCode(i).decision,'invite_code_expired_logic_only');});
+test('exhausted named',()=>{const i=base();i.redemptions=['a','b','c','d','e'];assert.equal(checkInviteCode(i).decision,'invite_code_exhausted_logic_only');});
+test('already redeemed named',()=>{const i=base();i.redeemerId='u2';assert.equal(checkInviteCode(i).decision,'already_redeemed_logic_only');});
+test('self invite stops',()=>{const i=base();i.redeemerId='u1';assert.equal(checkInviteCode(i).reason,'self_invite_not_allowed');});
+test('duplicate redemption stops',()=>{const i=base();i.redemptions=['u2','u2'];assert.equal(checkInviteCode(i).reason,'duplicate_redemption');});
+test('code hash required',()=>{const i=base();i.codeHash='ABC123';assert.equal(checkInviteCode(i).reason,'code_hash_required');});
+test('plain code forbidden',()=>{const i=base();i.inviteCodePlain='x';const r=checkInviteCode(i);assert.equal(r.field,'inviteCodePlain');assert.equal(JSON.stringify(r).includes('"x"'),false);});
+test('future issue stops',()=>{const i=base();i.issuedAt=D(1);assert.equal(checkInviteCode(i).reason,'invalid_issued_at');});
+test('reserved escalates',()=>{const i=base();i.features=['matrix_social'];assert.equal(checkInviteCode(i).reason,'platform_reserved_escalate');});
+test('policy bans plain storage',()=>{assert.equal(validateInvitePolicy({plainCodeStorageAllowed:true}).ok,false);assert.equal(validateInvitePolicy({maxUses:0}).ok,false);});
+test('forbidden by name only',()=>{const i=base();i.token='x';assert.equal(checkInviteCode(i).field,'token');});

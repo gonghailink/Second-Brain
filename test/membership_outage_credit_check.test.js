@@ -1,0 +1,17 @@
+'use strict';
+const{test}=require('node:test');const assert=require('node:assert/strict');
+const D=d=>new Date(Date.UTC(2026,11,25)+d*24*3600*1000).toISOString();
+const{validateOutagePolicy,checkOutageCredit}=require('./membership_outage_credit_check.js');
+const base=()=>({userId:'u1',tier:'entry',now:D(0),outageMinutes:4320,paidCents:1500,outageEndedAt:D(-1)});
+test('credit due derived',()=>{const r=checkOutageCredit(base());assert.equal(r.decision,'outage_credit_due_logic_only');assert.equal(r.derived.creditPct,10);assert.equal(r.derived.creditCents,150);assert.equal(r.outageCreditDelivered,false);});
+test('below threshold named',()=>{const i=base();i.outageMinutes=30;const r=checkOutageCredit(i);assert.equal(r.decision,'outage_below_credit_threshold_logic_only');assert.equal(r.derived.creditCents,0);});
+test('claim window expired named',()=>{const i=base();i.outageEndedAt=D(-40);assert.equal(checkOutageCredit(i).decision,'outage_claim_window_expired_logic_only');});
+test('cap pct applied',()=>{const i=base();i.outageMinutes=43200;const r=checkOutageCredit(i);assert.equal(r.derived.creditPct,50);assert.equal(r.derived.creditCents,750);});
+test('free tier zero credit',()=>{const i=base();i.tier='free';i.paidCents=0;assert.equal(checkOutageCredit(i).derived.creditCents,0);});
+test('free tier paid stops',()=>{const i=base();i.tier='free';assert.equal(checkOutageCredit(i).reason,'free_tier_paid_must_be_zero');});
+test('negative outage stops',()=>{const i=base();i.outageMinutes=-1;assert.equal(checkOutageCredit(i).reason,'outage_minutes_must_be_nonnegative');});
+test('future outage end stops',()=>{const i=base();i.outageEndedAt=D(1);assert.equal(checkOutageCredit(i).reason,'invalid_outage_ended_at');});
+test('next bill only',()=>{assert.equal(checkOutageCredit(base()).appliesTo,'next_bill_only');});
+test('reserved escalates',()=>{const i=base();i.features=['matrix_social'];assert.equal(checkOutageCredit(i).reason,'platform_reserved_escalate');});
+test('policy bans cash payout',()=>{assert.equal(validateOutagePolicy({cashPayoutAllowed:true}).ok,false);assert.equal(validateOutagePolicy({capPct:101}).ok,false);});
+test('forbidden by name only',()=>{const i=base();i.cardNumber='x';const r=checkOutageCredit(i);assert.equal(r.field,'cardNumber');assert.equal(JSON.stringify(r).includes('"x"'),false);});

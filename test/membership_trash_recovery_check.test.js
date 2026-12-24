@@ -1,0 +1,17 @@
+'use strict';
+const{test}=require('node:test');const assert=require('node:assert/strict');
+const D=d=>new Date(Date.UTC(2026,11,25)+d*24*3600*1000).toISOString();
+const{validateTrashPolicy,checkTrashRecovery}=require('./membership_trash_recovery_check.js');
+const base=()=>({userId:'u1',tier:'entry',now:D(0),ownerId:'u1',deletedAt:D(-5),action:'restore'});
+test('restore allowed logic only',()=>{const r=checkTrashRecovery(base());assert.equal(r.decision,'trash_restore_allowed_logic_only');assert.equal(r.derived.daysRemaining,25);assert.equal(r.trashRecoveryDelivered,false);});
+test('expired named',()=>{const i=base();i.deletedAt=D(-40);assert.equal(checkTrashRecovery(i).decision,'trash_expired_logic_only');});
+test('legal hold restore still allowed',()=>{const i=base();i.deletedAt=D(-40);i.legalHold=true;assert.equal(checkTrashRecovery(i).decision,'trash_restore_allowed_logic_only');});
+test('legal hold purge stops',()=>{const i=base();i.action='purge';i.legalHold=true;i.explicitConfirm=true;i.deletedAt=D(-40);assert.equal(checkTrashRecovery(i).reason,'legal_hold_must_never_purge');});
+test('purge needs confirm',()=>{const i=base();i.action='purge';i.deletedAt=D(-40);assert.equal(checkTrashRecovery(i).reason,'purge_requires_explicit_confirm');});
+test('purge before retention named',()=>{const i=base();i.action='purge';i.explicitConfirm=true;assert.equal(checkTrashRecovery(i).decision,'trash_retention_not_expired_logic_only');});
+test('purge allowed after retention',()=>{const i=base();i.action='purge';i.explicitConfirm=true;i.deletedAt=D(-40);assert.equal(checkTrashRecovery(i).decision,'trash_purge_allowed_logic_only');});
+test('only owner stops',()=>{const i=base();i.ownerId='u2';assert.equal(checkTrashRecovery(i).reason,'only_owner_can_recover');});
+test('invalid action stops',()=>{const i=base();i.action='shred';assert.equal(checkTrashRecovery(i).reason,'invalid_trash_action');});
+test('reserved escalates',()=>{const i=base();i.features=['matrix_social'];assert.equal(checkTrashRecovery(i).reason,'platform_reserved_escalate');});
+test('policy bans legal hold purge',()=>{assert.equal(validateTrashPolicy({purgeLegalHoldAllowed:true}).ok,false);assert.equal(validateTrashPolicy({retentionDays:0}).ok,false);});
+test('forbidden by name only',()=>{const i=base();i.secret='x';const r=checkTrashRecovery(i);assert.equal(r.field,'secret');assert.equal(JSON.stringify(r).includes('"x"'),false);});

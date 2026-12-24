@@ -1,0 +1,21 @@
+'use strict';
+/** membership_outage_credit_check.js — 会员故障服务抵扣判定：故障时长派生抵扣比例、门槛与上限草案、只抵下期不兑现（纯逻辑，图纸行:会员系统真接线）
+ * 铁律：平台保留开关 matrix_social 出现即升级停（含管理员 OFF_RESERVED）；
+ * 计数/时长/金额只认派生；草案配置 configIsDraft 不冒充承诺；
+ * 凭证字段递归拒绝只报字段名；纯逻辑不落库不真执行，
+ * price=null、sellable=0，真数仍会员0/15，对版≠已真接线。 */
+const RESERVED=['matrix_social'];
+const PLACEHOLDERS=['todo','tbd','n/a','unknown','待定','未知','无'];
+const FORBIDDEN=['apiKey','api_key','keyValue','password','secret','token','authorization','bearer','credential','privateKey','seedPhrase','cookie','sessionId','cardNumber','cvv','idNumber','passportNumber','inviteCodePlain','passkeyPrivateKey'];
+function findForbidden(v,s=new Set()){if(!v||typeof v!=='object'||s.has(v))return null;s.add(v);for(const[k,val]of Object.entries(v)){if(FORBIDDEN.includes(k))return k;const h=findForbidden(val,s);if(h)return h;}return null;}
+function pt(v){if(typeof v!=='string')return null;const t=Date.parse(v);return Number.isNaN(t)?null:t;}
+function real(v){return typeof v==='string'&&v.trim().length>=4&&!PLACEHOLDERS.includes(v.trim().toLowerCase());}
+function hashOk(v){return typeof v==='string'&&/^[0-9a-f]{64}$/.test(v);}
+const DAY=24*3600*1000;
+function stop(reason,extra){return{ok:false,decision:'stop',reason,charge:0,price:null,sellable:0,outageCreditDelivered:false,flipsTrueNumber:false,dataRetained:true,matrixSocial:'OFF_RESERVED',...(extra||{})};}
+function baseOf(i){return{userId:i.userId,tier:i.tier,configIsDraft:true,charge:0,price:null,sellable:0,outageCreditDelivered:false,flipsTrueNumber:false,dataRetained:true,matrixSocial:'OFF_RESERVED'};}
+function prelude(i,policyFn){const f=findForbidden(i);if(f)return stop('forbidden_field_present',{field:f});const p=policyFn(i.policy);if(!p.ok)return stop('policy_invalid',{errors:p.errors});if(typeof i.userId!=='string'||!i.userId.trim())return stop('user_id_required');const now=pt(i.now);if(now===null)return stop('invalid_now');const cells=i.caseCells||i.features||[];if(Array.isArray(cells))for(const c of cells){const fe=c&&typeof c==='object'?c.feature:c;if(RESERVED.includes(fe))return stop('platform_reserved_escalate',{feature:fe});}return{policy:p,now};}
+
+function validateOutagePolicy(p={}){const e=[];if(p.cashPayoutAllowed)e.push('credit_must_not_be_cash');const c={minOutageMinutes:60,capPct:50,claimWindowDays:30,monthlyMinutes:43200};if(p.minOutageMinutes!==undefined){if(!Number.isInteger(p.minOutageMinutes)||p.minOutageMinutes<1||p.minOutageMinutes>1440)e.push('minOutageMinutes_out_of_config_range');else c.minOutageMinutes=p.minOutageMinutes;}if(p.capPct!==undefined){if(typeof p.capPct!=='number'||p.capPct<=0||p.capPct>100)e.push('capPct_out_of_config_range');else c.capPct=p.capPct;}if(p.claimWindowDays!==undefined){if(!Number.isInteger(p.claimWindowDays)||p.claimWindowDays<1||p.claimWindowDays>90)e.push('claimWindowDays_out_of_config_range');else c.claimWindowDays=p.claimWindowDays;}return{ok:e.length===0,errors:e,...c,configIsDraft:true,price:null,sellable:0,matrixSocial:'OFF_RESERVED'};}
+function checkOutageCredit(i={}){const pre=prelude(i,validateOutagePolicy);if(pre.decision)return pre;if(!Number.isInteger(i.outageMinutes)||i.outageMinutes<0)return stop('outage_minutes_must_be_nonnegative');if(!Number.isInteger(i.paidCents)||i.paidCents<0)return stop('paid_cents_must_be_nonnegative');if(i.tier==='free'&&i.paidCents!==0)return stop('free_tier_paid_must_be_zero');const ended=pt(i.outageEndedAt);if(ended===null||ended>pre.now)return stop('invalid_outage_ended_at');const rawPct=i.outageMinutes/pre.policy.monthlyMinutes*100;const creditPct=Math.round(Math.min(rawPct,pre.policy.capPct)*100)/100;const derived={creditPct,creditCents:Math.floor(i.paidCents*creditPct/100),daysSinceOutage:Math.floor((pre.now-ended)/DAY)};if(i.outageMinutes<pre.policy.minOutageMinutes)return{ok:true,decision:'outage_below_credit_threshold_logic_only',derived:{...derived,creditCents:0},...baseOf(i)};if(derived.daysSinceOutage>pre.policy.claimWindowDays)return{ok:true,decision:'outage_claim_window_expired_logic_only',derived:{...derived,creditCents:0},...baseOf(i)};return{ok:true,decision:'outage_credit_due_logic_only',derived,appliesTo:'next_bill_only',...baseOf(i)};}
+module.exports={validateOutagePolicy,checkOutageCredit};

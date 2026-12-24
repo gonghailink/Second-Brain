@@ -1,308 +1,296 @@
 #!/usr/bin/env python3
-"""备份操作审计链校验（图纸行:备份，只本地只读，永不联网/删除）。
+"""Validate a semantic contrast audit-trail register. Local only.
 
-分工：verify_check 管单包复验回执，snapshot/export/migrate 各管
-快照/导出/迁移对平，fresh/age 管时效；本件专管「一段时期内备份
-操作审计日志本身」——事件 seq 连续、时刻不倒退、prev_event_hash
-逐条链到前件、event_hash 按规范 JSON 复算，改史/删条/插条必断链；
-声明件数/失败数/链头哈希须与逐条派生对平，status 须与派生一致
-（无失败且里程碑齐才 clean，有失败或缺里程碑必 findings，不冒充
-干净）。删旧包/解密是保留域动作：审计中出现 delete_executed /
-decrypt_executed 必须带 approval_ref 且执行者为 deeprhys-chair，
-否则判未授权；审计者不得同时是事件执行者（自审判错）。审计链
-完整 != 已同步 != 已解密 != 翻证（真数仍 0/4，price=null）；
-synthetic 永不计真，空审计明报无实物，明文在场/源未保留判错，
-凭证形态字段递归拒绝只报字段名不回显。
-退出码 0 审计干净 / 1 无效·有发现·合成·空 / 2 读不了。
+Distinct from neighbours: review_check validates a periodic review,
+appeal_check a challenge, history_check a quoted history, ledger_check
+the item ledger. This tool validates the audit trail itself -- the
+append-only, hash-chained record of who did what to the
+semantic_contrast100 item in a period. Every event carries only a
+subject hash, never plaintext, gold text or credentials; each event
+hash chains to its predecessor (genesis is 64 zeros), sequence
+numbers are contiguous from 1, timestamps never go backwards, and
+the declared head hash, per-action counts and chain-intact claim are
+recomputed, never taken on trust -- deleting or editing one event
+breaks the chain and is named. The auditor must not be an actor in
+the period (self-audit is not audit). Expected actions missing from
+the trail are honest audit_gaps (missing signal is evidence), never
+silently complete. No audit lights a cell, flips the true number or
+makes anything sellable. Absent register is honest no_audit.
+flips_true_number is always False, true number still 0/68,
+contrast 0/100. Synthetic never counts.
+Exit 0 = audit valid and complete, 1 = invalid/gaps/stale/no_audit/
+synthetic, 2 = unreadable.
 """
-import argparse, hashlib, json, re, sys
-from datetime import datetime, timedelta, timezone
+import argparse
+import datetime
+import hashlib
+import json
+import re
+import sys
+from pathlib import Path
 
-CST = timezone(timedelta(hours=8))
-AUDIT_VERSION = 1
-AUDIT_KIND = "backup-audit-trail"
-ACTORS = ("backup-handler", "gateway", "deeprhys-chair",
-          "system-scheduler")
-ACTIONS = ("schedule_fired", "package_created", "manifest_written",
-           "sync_started", "sync_readback", "verify_completed",
-           "retention_evaluated", "delete_executed", "decrypt_executed",
-           "restore_tested")
-MILESTONES = ("schedule_fired", "package_created", "manifest_written",
-              "sync_readback")
-RESERVED_ACTIONS = ("delete_executed", "decrypt_executed")
-OUTCOMES = ("ok", "failed", "skipped")
-REQUIRED_KEYS = {"audit_version", "kind", "audit_id", "status",
-                 "period_start", "period_end", "auditor", "synthetic",
-                 "events", "declared_event_count",
-                 "declared_failure_count", "declared_head_hash",
-                 "plaintext_present", "source_retained"}
-EVENT_KEYS = {"seq", "at", "actor", "action", "outcome", "subject",
-              "evidence_sha256", "approval_ref", "prev_event_hash",
-              "event_hash"}
+sys.path.insert(0, str(Path(__file__).parent))
+from ledger_check import ITEM
+from transfer_check import SEATS
+
+HASH_RE = re.compile(r"^[0-9a-f]{64}$")
+SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9._-]*$")
 GENESIS = "0" * 64
-MAX_EVENTS = 10000
-MAX_LABEL_CHARS = 200
-CREDENTIAL_HINTS = ("passphrase", "password", "secret", "token",
-                    "credential", "private_key", "api_key")
-_SHA_RE = re.compile(r"^[0-9a-f]{64}$")
-_ID_RE = re.compile(r"^backup-audit-\d{4}-\d{2}-\d{2}-[0-9a-z]{4,32}$")
-_APPROVAL_RE = re.compile(r"^approval-[0-9a-z][0-9a-z-]{3,63}$")
+ACTIONS = ("collect", "seal", "score", "judge", "appeal",
+           "review", "publish", "retract")
+FORBIDDEN_KEYS = ("password", "secret", "token", "api_key",
+                  "credential", "plaintext", "gold_text",
+                  "private_key", "email")
+FIELDS = {"audit_id", "item", "period_start", "period_end",
+          "auditor", "audited_at", "expected_actions", "events",
+          "declared_counts", "declared_head_hash",
+          "claim_chain_intact", "next_step", "claim_lit",
+          "claim_true_number_flipped", "claim_sellable",
+          "price", "synthetic", "register_hash"}
+EVENT_FIELDS = {"seq", "at", "actor", "action", "subject_sha256",
+                "prev_event_hash", "event_hash"}
 
 
-def _parse_dt(text):
-    if not isinstance(text, str):
-        return None
-    try:
-        dt = datetime.fromisoformat(text.replace("Z", "+00:00"))
-    except ValueError:
-        return None
-    return dt if dt.tzinfo is not None else None
+def _digest(body):
+    raw = json.dumps(body, sort_keys=True,
+                     separators=(",", ":"), ensure_ascii=False)
+    return hashlib.sha256(raw.encode()).hexdigest()
 
 
-def _is_int(v):
-    return isinstance(v, int) and not isinstance(v, bool)
-
-
-def _credential_fields(obj, path=""):
-    found = []
-    if isinstance(obj, dict):
-        for k, v in obj.items():
-            p = f"{path}.{k}" if path else str(k)
-            if any(h in str(k).lower() for h in CREDENTIAL_HINTS):
-                found.append(p)
-            found += _credential_fields(v, p)
-    elif isinstance(obj, list):
-        for i, v in enumerate(obj):
-            found += _credential_fields(v, f"{path}[{i}]")
-    return found
+def register_digest(record):
+    return _digest({k: v for k, v in record.items()
+                    if k != "register_hash"})
 
 
 def event_digest(event):
-    """事件哈希：规范 JSON（去 event_hash 本身）sha256。"""
-    body = {k: v for k, v in event.items() if k != "event_hash"}
-    raw = json.dumps(body, ensure_ascii=False, sort_keys=True,
-                     separators=(",", ":")).encode("utf-8")
-    return hashlib.sha256(raw).hexdigest()
+    return _digest({k: v for k, v in event.items()
+                    if k != "event_hash"})
 
 
-def check(receipt, as_of=None, future_tolerance_minutes=5,
-          require_milestones=True):
-    """receipt 为审计日志 dict；require_milestones 时 clean 须含
-    schedule/package/manifest/sync_readback 四里程碑且首现顺序不乱。"""
-    if not isinstance(future_tolerance_minutes, (int, float)) \
-            or isinstance(future_tolerance_minutes, bool) \
-            or future_tolerance_minutes < 0:
-        raise ValueError("future_tolerance_minutes 须为非负数")
-    if as_of is not None and as_of.tzinfo is None:
-        raise ValueError("as_of 须带时区")
-    base = {"ok": False, "verdict": "invalid", "issues": [],
-            "audit_id": None, "status": None, "event_count": 0,
-            "failure_count": 0, "head_hash": None,
-            "missing_milestones": list(MILESTONES),
-            "flips_true_number": False, "true": "0/4", "price": None}
-    if not isinstance(receipt, dict) or not receipt:
-        base["issues"] = ["无审计日志实物，操作史无从判定，不冒充干净"]
-        base["verdict"] = "incomplete"
+def _ts(value, name, errors):
+    if not isinstance(value, str):
+        errors.append(f"{name} must be an ISO timestamp string")
+        return None
+    try:
+        parsed = datetime.datetime.fromisoformat(
+            value.replace("Z", "+00:00"))
+    except ValueError:
+        errors.append(f"{name} is not a valid ISO timestamp")
+        return None
+    if parsed.tzinfo is None:
+        errors.append(f"{name} must carry a timezone")
+        return None
+    return parsed
+
+
+def _forbidden(obj, path, errors):
+    if isinstance(obj, dict):
+        for key, value in obj.items():
+            lowered = str(key).lower()
+            if any(bad in lowered for bad in FORBIDDEN_KEYS):
+                errors.append(
+                    f"{path}.{key} is a forbidden field "
+                    "(hashes only, never plaintext/credentials)")
+            _forbidden(value, f"{path}.{key}", errors)
+    elif isinstance(obj, list):
+        for index, value in enumerate(obj):
+            _forbidden(value, f"{path}[{index}]", errors)
+
+
+def check_audit(record, as_of=None):
+    base = {"item": ITEM, "true_number": "0/68",
+            "contrast": "0/100", "flips_true_number": False,
+            "errors": [], "gaps": []}
+    if record is None:
+        base.update(verdict="no_audit",
+                    gaps=["no_audit: no audit-trail register "
+                          "on file"])
         return base
-    errors = []
-    for field in _credential_fields(receipt):
-        errors.append(f"含凭证形态字段: {field}（不回显值）")
-    extra = sorted(set(receipt) - REQUIRED_KEYS)
-    missing_keys = sorted(REQUIRED_KEYS - set(receipt))
+    errors = base["errors"]
+    gaps = base["gaps"]
+    if not isinstance(record, dict):
+        errors.append("register must be a JSON object")
+        base["verdict"] = "audit_invalid"
+        return base
+    _forbidden(record, "audit", errors)
+    extra = set(record) - FIELDS
     if extra:
-        errors.append(f"多出字段: {extra}")
-    if missing_keys:
-        errors.append(f"缺字段: {missing_keys}")
-    if receipt.get("audit_version") != AUDIT_VERSION:
-        errors.append(f"audit_version 须为 {AUDIT_VERSION}")
-    if receipt.get("kind") != AUDIT_KIND:
-        errors.append(f"kind 须为 {AUDIT_KIND}")
-    audit_id = receipt.get("audit_id")
-    if not isinstance(audit_id, str) or not _ID_RE.match(audit_id):
-        errors.append("audit_id 须为 backup-audit-<日期>-<4~32位小写标识>")
-    else:
-        base["audit_id"] = audit_id
-    period_start = _parse_dt(receipt.get("period_start"))
-    period_end = _parse_dt(receipt.get("period_end"))
-    if period_start is None:
-        errors.append("period_start 须带时区 ISO 时刻")
-    if period_end is None:
-        errors.append("period_end 须带时区 ISO 时刻")
-    if period_start and period_end and period_end <= period_start:
-        errors.append("period_end 须晚于 period_start，空周期不冒充审计")
-    if as_of is not None and period_end and period_end > as_of + timedelta(
-            minutes=future_tolerance_minutes):
-        errors.append("period_end 晚于 as_of+容差，未来审计/时钟错位停手")
-    if isinstance(audit_id, str) and _ID_RE.match(audit_id) and period_end:
-        id_date = audit_id[len("backup-audit-"):][:10]
-        end_date = period_end.astimezone(CST).date().isoformat()
-        if id_date != end_date:
-            errors.append(f"audit_id 日期 {id_date} 与 period_end 的 "
-                          f"CST 日期 {end_date} 不对平，疑拼凑日志")
-    auditor = receipt.get("auditor")
-    if not isinstance(auditor, str) or not auditor.strip() \
-            or len(auditor) > MAX_LABEL_CHARS:
-        errors.append(f"auditor 须为 1~{MAX_LABEL_CHARS} 字非空标签")
-        auditor = None
-    else:
-        auditor = auditor.strip()
-    synthetic = receipt.get("synthetic")
-    if synthetic is not False:
-        errors.append("synthetic 须逐字声明 false，合成日志永不计真")
-    if receipt.get("plaintext_present") is not False:
-        errors.append("plaintext_present 须逐字 false，明文在场判错")
-    if receipt.get("source_retained") is not True:
-        errors.append("source_retained 须逐字 true，源未保留判错")
-    events = receipt.get("events")
+        errors.append(f"unknown fields: {sorted(extra)}")
+    missing = FIELDS - set(record)
+    if missing:
+        errors.append(f"missing fields: {sorted(missing)}")
+    if record.get("item") != ITEM:
+        errors.append(f"item must be {ITEM}")
+    audit_id = record.get("audit_id")
+    if not isinstance(audit_id, str) or not SLUG_RE.match(audit_id):
+        errors.append("audit_id must be a slug")
+    auditor = record.get("auditor")
+    if auditor not in SEATS:
+        errors.append("auditor must be a known seat")
+    start = _ts(record.get("period_start"), "period_start", errors)
+    end = _ts(record.get("period_end"), "period_end", errors)
+    audited = _ts(record.get("audited_at"), "audited_at", errors)
+    if start is not None and end is not None and end <= start:
+        errors.append("period_end must be after period_start")
+    if audited is not None and end is not None and audited < end:
+        errors.append("audited_at must not precede period_end "
+                      "(audit of an unfinished period)")
+    if record.get("synthetic") is not False:
+        errors.append("synthetic audits never count")
+    if record.get("price") is not None:
+        errors.append("price must stay null")
+    for claim in ("claim_lit", "claim_true_number_flipped",
+                  "claim_sellable"):
+        if record.get(claim) is not False:
+            errors.append(f"{claim} is overclaim: an audit "
+                          "never lights, flips or sells")
+
+    expected = record.get("expected_actions")
+    if not isinstance(expected, list) or not expected:
+        errors.append("expected_actions must be a non-empty list")
+        expected = []
+    if len(expected) != len(set(expected)):
+        errors.append("expected_actions must not repeat")
+    for action in expected:
+        if action not in ACTIONS:
+            errors.append(f"expected action {action!r} is not "
+                          "a pinned audit action")
+
+    events = record.get("events")
     if not isinstance(events, list) or not events:
-        errors.append("events 须为非空数组，无事件不冒充审计")
+        errors.append("events must be a non-empty list")
         events = []
-    if len(events) > MAX_EVENTS:
-        errors.append(f"events 超上限 {MAX_EVENTS} 条，停手查日志")
-    base["event_count"] = len(events)
-    failures = 0
+    counts = {action: 0 for action in ACTIONS}
+    actors = set()
+    subjects = []
     prev_hash = GENESIS
     prev_at = None
-    actors_seen = set()
-    first_seen = {}
-    for i, ev in enumerate(events):
-        where = f"events[{i}]"
-        if not isinstance(ev, dict):
-            errors.append(f"{where} 非对象")
+    chain_ok = True
+    for index, event in enumerate(events):
+        where = f"events[{index}]"
+        if not isinstance(event, dict):
+            errors.append(f"{where} must be an object")
+            chain_ok = False
             continue
-        eextra = sorted(set(ev) - EVENT_KEYS)
-        emissing = sorted(EVENT_KEYS - set(ev))
-        if eextra:
-            errors.append(f"{where} 多出字段: {eextra}")
-        if emissing:
-            errors.append(f"{where} 缺字段: {emissing}")
-        if ev.get("seq") != i + 1:
-            errors.append(f"{where} seq={ev.get('seq')!r} 须为 {i + 1}，"
-                          "缺号/重号疑删条改史")
-        at = _parse_dt(ev.get("at"))
-        if at is None:
-            errors.append(f"{where} at 须带时区 ISO 时刻")
-        else:
+        if set(event) != EVENT_FIELDS:
+            errors.append(f"{where} fields must be exactly "
+                          f"{sorted(EVENT_FIELDS)}")
+            chain_ok = False
+            continue
+        if event["seq"] != index + 1:
+            errors.append(f"{where}.seq {event['seq']!r} != "
+                          f"{index + 1} (sequence gap or reorder)")
+            chain_ok = False
+        at = _ts(event["at"], f"{where}.at", errors)
+        if at is not None:
+            if start is not None and at < start:
+                errors.append(f"{where}.at precedes the period")
+            if end is not None and at > end:
+                errors.append(f"{where}.at is after the period")
             if prev_at is not None and at < prev_at:
-                errors.append(f"{where} at 早于前件，审计时序倒置停手")
-            if period_start and at < period_start:
-                errors.append(f"{where} at 早于 period_start，周期外事件混入")
-            if period_end and at > period_end:
-                errors.append(f"{where} at 晚于 period_end，周期外事件混入")
+                errors.append(f"{where}.at goes backwards "
+                              "(trail is append-only)")
+                chain_ok = False
             prev_at = at
-        actor = ev.get("actor")
-        if actor not in ACTORS:
-            errors.append(f"{where} 未知 actor: {actor!r}")
+        if event["actor"] not in SEATS:
+            errors.append(f"{where}.actor must be a known seat")
         else:
-            actors_seen.add(actor)
-        action = ev.get("action")
-        if action not in ACTIONS:
-            errors.append(f"{where} 未知 action: {action!r}")
-        elif action not in first_seen:
-            first_seen[action] = i
-        outcome = ev.get("outcome")
-        if outcome not in OUTCOMES:
-            errors.append(f"{where} 未知 outcome: {outcome!r}")
-        elif outcome == "failed":
-            failures += 1
-        subject = ev.get("subject")
-        if not isinstance(subject, str) or not subject.strip() \
-                or len(subject) > MAX_LABEL_CHARS \
-                or subject.startswith("/") or ".." in subject.split("/"):
-            errors.append(f"{where} subject 须为相对标识且不含 ..")
-        evidence = ev.get("evidence_sha256")
-        if not isinstance(evidence, str) or not _SHA_RE.match(evidence):
-            errors.append(f"{where} evidence_sha256 须为 64 位小写十六进制")
-        approval = ev.get("approval_ref")
-        if action in RESERVED_ACTIONS:
-            if actor != "deeprhys-chair":
-                errors.append(f"{where} {action} 执行者须为 deeprhys-chair，"
-                              "保留域动作他人执行判未授权")
-            if not isinstance(approval, str) \
-                    or not _APPROVAL_RE.match(approval):
-                errors.append(f"{where} {action} 须带 approval_ref，"
-                              "无批准删/解密判未授权")
-        elif approval is not None and (
-                not isinstance(approval, str)
-                or not _APPROVAL_RE.match(approval)):
-            errors.append(f"{where} approval_ref 形态须为 approval-<标识> 或 null")
-        if ev.get("prev_event_hash") != prev_hash:
-            errors.append(f"{where} prev_event_hash 未链到前件，"
-                          "删条/插条/改史断链停手")
-        ev_hash = ev.get("event_hash")
-        if not isinstance(ev_hash, str) or not _SHA_RE.match(ev_hash):
-            errors.append(f"{where} event_hash 须为 64 位小写十六进制")
-        elif set(ev) == EVENT_KEYS and event_digest(ev) != ev_hash:
-            errors.append(f"{where} event_hash 复算不一致，事件被改停手")
-        prev_hash = ev_hash if isinstance(ev_hash, str) else prev_hash
-    base["failure_count"] = failures
-    base["head_hash"] = prev_hash if events else None
-    if auditor is not None and auditor in actors_seen:
-        errors.append(f"auditor={auditor} 同时是事件执行者，自审判错")
-    missing_milestones = [m for m in MILESTONES if m not in first_seen]
-    base["missing_milestones"] = missing_milestones
-    seen_order = [first_seen[m] for m in MILESTONES if m in first_seen]
-    if seen_order != sorted(seen_order):
-        errors.append("里程碑首现顺序错乱（schedule→package→manifest→"
-                      "sync_readback），疑拼凑日志")
-    if receipt.get("declared_event_count") != len(events):
-        errors.append(f"declared_event_count="
-                      f"{receipt.get('declared_event_count')!r} 与事件数 "
-                      f"{len(events)} 不对平")
-    if receipt.get("declared_failure_count") != failures:
-        errors.append(f"declared_failure_count="
-                      f"{receipt.get('declared_failure_count')!r} 与派生失败数 "
-                      f"{failures} 不对平")
-    if events and receipt.get("declared_head_hash") != prev_hash:
-        errors.append("declared_head_hash 与链头 event_hash 不对平，"
-                      "日志尾被截/被续停手")
-    derived_status = "clean" if failures == 0 and (
-        not require_milestones or not missing_milestones) else "findings"
-    status = receipt.get("status")
-    base["status"] = status if isinstance(status, str) else None
-    if status != derived_status:
-        errors.append(f"status={status!r} 与派生 {derived_status} 不一致，"
-                      "有失败/缺里程碑不冒充干净")
+            actors.add(event["actor"])
+        if event["action"] not in ACTIONS:
+            errors.append(f"{where}.action {event['action']!r} "
+                          "is not a pinned audit action")
+        else:
+            counts[event["action"]] += 1
+        subject = event["subject_sha256"]
+        if not isinstance(subject, str) or not HASH_RE.match(subject):
+            errors.append(f"{where}.subject_sha256 must be a "
+                          "sha256 hex digest")
+        else:
+            subjects.append(subject)
+        if event["prev_event_hash"] != prev_hash:
+            errors.append(f"{where}.prev_event_hash breaks the "
+                          "chain (event deleted or edited)")
+            chain_ok = False
+        if event["event_hash"] != event_digest(event):
+            errors.append(f"{where}.event_hash does not "
+                          "recompute (event edited after hashing)")
+            chain_ok = False
+        prev_hash = event["event_hash"]
+    if len(subjects) != len(set(subjects)):
+        errors.append("one subject hash reused across events "
+                      "(one artefact, one audit event)")
+    if auditor in actors:
+        errors.append("auditor acted in the period "
+                      "(self-audit is not audit)")
+    head = events[-1]["event_hash"] if events and \
+        isinstance(events[-1], dict) else GENESIS
+    if record.get("declared_head_hash") != head:
+        errors.append("declared_head_hash != derived chain head")
+        chain_ok = False
+    if record.get("declared_counts") != counts:
+        errors.append(f"declared_counts "
+                      f"{record.get('declared_counts')!r} != "
+                      f"derived {counts!r}")
+    if record.get("claim_chain_intact") is not chain_ok:
+        errors.append(f"claim_chain_intact "
+                      f"{record.get('claim_chain_intact')!r} != "
+                      f"derived {chain_ok!r}")
+    absent = [a for a in expected if counts.get(a, 0) == 0]
+    for action in absent:
+        gaps.append(f"audit_gap: expected action {action} has "
+                    "no event in the trail")
+    want_step = "collect_missing_events" if absent \
+        else "continue_to_next_gate"
+    if record.get("next_step") != want_step:
+        errors.append(f"next_step must be {want_step}")
+    if record.get("register_hash") != register_digest(record):
+        errors.append("register_hash does not recompute "
+                      "(register edited after hashing)")
+    stale = False
+    if as_of is not None and audited is not None:
+        moment = _ts(as_of, "as_of", errors) \
+            if isinstance(as_of, str) else as_of
+        if moment is not None and moment - audited > \
+                datetime.timedelta(days=30):
+            stale = True
+            gaps.append("audit_stale: audit is over 30 days old, "
+                        "not current assurance")
+    base["counts"] = counts
+    base["chain_intact"] = chain_ok
+    base["head_hash"] = head
     if errors:
-        base["issues"] = errors
-        base["verdict"] = "synthetic_not_counted" if synthetic is True \
-            else "invalid"
-        return base
-    if derived_status == "findings":
-        base["verdict"] = "audit_findings"
-        base["issues"] = [f"审计有发现: 失败 {failures} 条，"
-                           f"缺里程碑 {missing_milestones}"]
-        return base
-    base["ok"] = True
-    base["verdict"] = "audit_clean"
+        base["verdict"] = "audit_invalid"
+    elif stale:
+        base["verdict"] = "audit_stale"
+    elif gaps:
+        base["verdict"] = "audit_gaps"
+    else:
+        base["verdict"] = "audit_valid"
     return base
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description="备份操作审计链只读校验")
-    ap.add_argument("receipt", nargs="?",
-                    help="审计日志 JSON 路径，- 为 stdin；缺省报无实物")
-    ap.add_argument("--as-of", help="判定时刻 ISO 带时区，默认现在")
-    ap.add_argument("--no-require-milestones", action="store_true",
-                    help="不要求四里程碑齐（短周期审计）")
-    a = ap.parse_args(argv)
+    parser = argparse.ArgumentParser(
+        description="Validate a semantic audit-trail register "
+                    "(local only, no network).")
+    parser.add_argument("register", nargs="?",
+                        help="audit register JSON; omit for "
+                             "honest no_audit")
+    parser.add_argument("--as-of", default=None,
+                        help="ISO timestamp for staleness")
+    args = parser.parse_args(argv)
+    if not args.register:
+        out = check_audit(None)
+        print(json.dumps(out, ensure_ascii=False, sort_keys=True))
+        return 1
     try:
-        as_of = _parse_dt(a.as_of) if a.as_of else datetime.now(CST)
-        if as_of is None:
-            raise ValueError("--as-of 须带时区 ISO 时刻")
-        if not a.receipt:
-            r = check(None, as_of=as_of)
-            print(json.dumps(r, ensure_ascii=False))
-            return 1
-        raw = sys.stdin.read() if a.receipt == "-" else \
-            open(a.receipt, encoding="utf-8").read()
-        r = check(json.loads(raw), as_of=as_of,
-                  require_milestones=not a.no_require_milestones)
-    except (OSError, ValueError) as e:
-        print(f"READ_ERROR {e}")
+        record = json.loads(Path(args.register).read_text())
+    except (OSError, ValueError) as exc:
+        print(f"unreadable: {exc}", file=sys.stderr)
         return 2
-    print(json.dumps(r, ensure_ascii=False))
-    return 0 if r["ok"] else 1
+    out = check_audit(record, as_of=args.as_of)
+    print(json.dumps(out, ensure_ascii=False, sort_keys=True))
+    return 0 if out["verdict"] == "audit_valid" else 1
 
 
 if __name__ == "__main__":

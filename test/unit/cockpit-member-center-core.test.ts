@@ -87,7 +87,7 @@ describe("cockpit-member-center-core strict validation", () => {
   });
 
   it("missing/extra/homoglyph/zero-width/fullwidth keys rejected", () => {
-    const a = good() as Record<string, unknown>; delete a.columns;
+    const a = good() as unknown as Record<string, unknown>; delete a.columns;
     expect(validateMemberCenterClaim(a).ok).toBe(false);
     const b = { ...good(), open: true };
     expect(validateMemberCenterClaim(b).ok).toBe(false);
@@ -110,7 +110,7 @@ describe("cockpit-member-center-core strict validation", () => {
     const c = good(); c.tiers = c.tiers.slice(0, 3);
     expect(validateMemberCenterClaim(c).ok).toBe(false);
     const d = good();
-    (d.tiers[0] as Record<string, unknown>).price = 1;
+    (d.tiers[0] as unknown as Record<string, unknown>).price = 1;
     expect(validateMemberCenterClaim(d).ok).toBe(false);
     const e = good(); e.tiers = "free" as never;
     expect(validateMemberCenterClaim(e).ok).toBe(false);

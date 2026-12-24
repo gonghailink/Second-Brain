@@ -107,7 +107,7 @@ describe("cockpit-oauth-entry-core strict validation", () => {
   });
 
   it("missing/extra/homoglyph/zero-width/fullwidth/symbol keys rejected", () => {
-    const a = good() as Record<string, unknown>;
+    const a = good() as unknown as Record<string, unknown>;
     delete a.scopes;
     expect(validateOauthEntryClaim(a).ok).toBe(false);
     const b = { ...good(), extra: 1 };
@@ -124,7 +124,7 @@ describe("cockpit-oauth-entry-core strict validation", () => {
     const g = { ...good(), [Symbol("ghost")]: 1 };
     expect(validateOauthEntryClaim(g).ok).toBe(false);
     const h = good();
-    (h.methods[0] as Record<string, unknown>).extra = 1;
+    (h.methods[0] as unknown as Record<string, unknown>).extra = 1;
     expect(validateOauthEntryClaim(h).ok).toBe(false);
   });
 

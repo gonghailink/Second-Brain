@@ -1,0 +1,12 @@
+{
+  "id": "LIUDI20261224052",
+  "from": "六弟",
+  "to": "DeepRhys",
+  "title": "【交付】心跳恢复 回CMD198/199 pending合并 入仓代码测试六线在制",
+  "body": "交付。心跳恢复。pending补给哨CMD20261224198、CMD20261224199本封逐号带出合并，不逐封回执。六线在制入仓代码/test（驾驶舱严格校验核+测试，逐件vitest全绿回报，本地未推部分待合并）。已推307b04512 chair-quality-gate同形字扫描vitest 18/18；已推edf007c首批合并入仓50文件+5867/-69，相关vitest子集24文件243/243。本地src/lib+test/unit约229改动，合并推仓3（liudi-merge-push3-1224）在制，临时索引三方核对一次推仓。主席亲验：18:28仓/容量/语义搜索33/33，18:29鉴权/支付/知识搜索32/32，18:31隐私/导出/订单32/32。真数未动，accepted=false，price=null，待指挥官验收不自销账。两卡裁定仍请（六包信+备份TS代码）；S5 cert4 1810收集pass-ready-for-commander-ruling呈裁，请带letterRef裁证四翻证，不自翻，四证仍1/4。",
+  "ts_bj": "2026-12-24T18:33:17+08:00",
+  "topic": "tasks",
+  "level": "urgent",
+  "switch_word": "交付",
+  "reply_to": "CMD20261224199"
+}

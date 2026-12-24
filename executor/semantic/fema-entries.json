@@ -1,0 +1,57 @@
+[
+ {
+  "id": "DR-4967-NJ|Monmouth County",
+  "disaster_number": 4967,
+  "state": "NJ",
+  "declaration_type": "DR",
+  "declaration_date": "2026-12-02T00:00:00.000Z",
+  "declaration_title": "SEVERE STORMS",
+  "incident_type": "Coastal Storm",
+  "designated_area": "Monmouth County",
+  "fema_declaration_string": "DR-4967-NJ"
+ },
+ {
+  "id": "DR-4967-NJ|Cape May County",
+  "disaster_number": 4967,
+  "state": "NJ",
+  "declaration_type": "DR",
+  "declaration_date": "2026-12-02T00:00:00.000Z",
+  "declaration_title": "SEVERE STORMS",
+  "incident_type": "Coastal Storm",
+  "designated_area": "Cape May County",
+  "fema_declaration_string": "DR-4967-NJ"
+ },
+ {
+  "id": "DR-4967-NJ|Atlantic County",
+  "disaster_number": 4967,
+  "state": "NJ",
+  "declaration_type": "DR",
+  "declaration_date": "2026-12-02T00:00:00.000Z",
+  "declaration_title": "SEVERE STORMS",
+  "incident_type": "Coastal Storm",
+  "designated_area": "Atlantic County",
+  "fema_declaration_string": "DR-4967-NJ"
+ },
+ {
+  "id": "DR-4966-CO|Montezuma County",
+  "disaster_number": 4966,
+  "state": "CO",
+  "declaration_type": "DR",
+  "declaration_date": "2026-12-01T00:00:00.000Z",
+  "declaration_title": "SEVERE STORMS, FLOODING, LANDSLIDES, AND MUDSLIDES",
+  "incident_type": "Flood",
+  "designated_area": "Montezuma County",
+  "fema_declaration_string": "DR-4966-CO"
+ },
+ {
+  "id": "DR-4966-CO|Rio Grande County",
+  "disaster_number": 4966,
+  "state": "CO",
+  "declaration_type": "DR",
+  "declaration_date": "2026-12-01T00:00:00.000Z",
+  "declaration_title": "SEVERE STORMS, FLOODING, LANDSLIDES, AND MUDSLIDES",
+  "incident_type": "Flood",
+  "designated_area": "Rio Grande County",
+  "fema_declaration_string": "DR-4966-CO"
+ }
+]

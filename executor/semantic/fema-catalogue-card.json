@@ -1,0 +1,23 @@
+{
+ "source_id": "fema-openfema-api",
+ "name": "FEMA OpenFEMA Disaster Declarations Summaries API v2",
+ "official_door": "https://www.fema.gov/api/open/v2/DisasterDeclarationsSummaries",
+ "auth": "none",
+ "rate_limit": "no key required (OpenFEMA official docs; fair use)",
+ "licence": "US government public data, attribution requested",
+ "fetched_at": "2026-12-25T06:02:25.183780+08:00",
+ "query": "https://www.fema.gov/api/open/v2/DisasterDeclarationsSummaries?$top=5&$orderby=declarationDate desc&$select=disasterNumber,state,declarationType,declarationDate,declarationTitle,incidentType,designatedArea,femaDeclarationString",
+ "entries_fetched": 5,
+ "meta_rundate": "2026-12-24T22:02:09.641Z",
+ "meta_count_field": 0,
+ "evidence": {
+  "raw_bytes": 1902,
+  "raw_sha256": "a39a1961d00d3ffd5ac3395b914ab211f694a68730b6d764adebe1cf87c1022c",
+  "entries_bytes": 1691,
+  "entries_sha256": "d9c2a12ca6a0353bbf5255c5036c362ecedeecb344ee88da944e737103f0db1e"
+ },
+ "price": null,
+ "sellable": 0,
+ "flips_true_number": false,
+ "deployed": false
+}

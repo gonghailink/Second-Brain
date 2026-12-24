@@ -5,11 +5,16 @@
  * 管上架审核；本件专管旧「打广告」改成的推广产品位本身
  * 「推什么、推在哪、怎样标、怎样排期冻结」。
  * 掌舵人定（2026-12-24 22:07-22:11）：市场改开发者市场，
- * 开店改上架开发产品、广告改推广产品位按类目展示，不卖
- * 传统商品广告；不搞开发者融资（金融法律红线），专心
- * 开发服务平台。落法：推广位只推已审核上架的开发产品，
- * 位置四类（市场首页精选/类目顶部/搜索推广/相关产品），
- * 类目位与搜索位必须与产品类目一致；推广必须明标
+ * 开店改上架开发产品、广告改推广产品位，不卖传统商品
+ * 广告；不搞开发者融资（金融法律红线），专心开发服务
+ * 平台。补定（22:15-22:23）：开店照常发布产品，广告让
+ * 用户接触最新开发者产品信息，但只在开发者市场主界面
+ * 上方，不能影响用户、要保留平台好体验。落法：推广位
+ * 只推已审核上架的开发产品，位置唯一=
+ * dev_market_main_top（开发者市场主界面上方），旧四类
+ * 位置（市场首页精选/类目顶部/搜索推广/相关产品）全部
+ * 退役、投放一律拒绝并指回唯一位置，与
+ * ad_placement_check 同口径；推广必须明标
  * 「推广」不冒充自然排名、付费不买自然排名；素材存卖家
  * 自己空间占其容量，平台只提供系统功能不代写；宣称须
  * 有依据，收益保证/融资类宣称一律拒；定向只按类目与
@@ -22,9 +27,11 @@
  * 不真投放不扣款，price=null、commission=null。 */
 const { COMMISSION } = require('./market_logic.js');
 const { DEV_CATEGORIES, REJECTED_CATEGORIES } = require('./dev_market_check.js');
-const PLACEMENTS = ['market_home_featured', 'category_top',
-  'search_sponsored', 'product_related'];
-const CATEGORY_BOUND = ['category_top', 'search_sponsored'];
+const ALLOWED_PLACEMENT = 'dev_market_main_top';
+const PLACEMENTS = Object.freeze([ALLOWED_PLACEMENT]);
+/** 旧位置表已退役：出现即拒，不静默映射到主界面上方。 */
+const RETIRED_PLACEMENTS = Object.freeze(['market_home_featured',
+  'category_top', 'search_sponsored', 'product_related']);
 const BANNED_CLAIMS = ['guaranteed income', 'guaranteed return',
   'risk free profit', '保证收益', '稳赚', '融资', 'fundraising'];
 const CREDENTIAL_FIELDS = ['apiKey', 'api_key', 'keyValue', 'key_value',
@@ -56,6 +63,13 @@ function validatePromoSlotPolicy(p = {}) {
   if (p.privateDataTargeting) errors.push('no_private_knowledge_or_personal_data_targeting');
   if (p.platformWritesCreative) errors.push('creative_in_seller_space_seller_writes');
   if (p.freezeDeletesCreative) errors.push('freeze_stops_promo_keeps_creative');
+  if (p.placement !== undefined && p.placement !== ALLOWED_PLACEMENT) {
+    errors.push('ads_only_dev_market_main_top');
+  }
+  if (p.multipleAdPlacements || p.adsInProductFeed || p.adsPopup ||
+      p.adsFloating || p.adsOutsideDevMarket) {
+    errors.push('single_placement_main_top_only');
+  }
   if (p.price !== undefined && p.price !== null) errors.push('price_null_pending_ruling');
   if (p.commission !== undefined && p.commission !== null) errors.push('commission_null_pending_ruling');
   return { ok: errors.length === 0, errors, charge: 0, price: null,
@@ -86,12 +100,12 @@ function checkPromoSlot(input = {}) {
   if (input.listingState !== 'listed') {
     return stop('only_listed_product_promoted', { listingState: input.listingState || null });
   }
+  if (RETIRED_PLACEMENTS.includes(input.placement)) {
+    return stop('placement_retired_only_dev_market_main_top',
+      { placement: input.placement, allowed: PLACEMENTS.slice() });
+  }
   if (!PLACEMENTS.includes(input.placement)) {
     return stop('unknown_placement', { allowed: PLACEMENTS.slice() });
-  }
-  if (CATEGORY_BOUND.includes(input.placement) &&
-      input.placementCategory !== input.category) {
-    return stop('placement_category_must_match_product');
   }
   // 市场总开关最高：未开通含管理员全锁，不引导买套餐
   if (input.marketOpen !== true) {
@@ -208,5 +222,6 @@ function checkPromoSlotFreeze(input = {}) {
     status: 'intent_only_not_executed',
     charge: 0, price: null, commission: COMMISSION, sellable: 0 };
 }
-module.exports = { PLACEMENTS, CATEGORY_BOUND, BANNED_CLAIMS,
-  validatePromoSlotPolicy, checkPromoSlot, checkPromoSlotFreeze };
+module.exports = { ALLOWED_PLACEMENT, PLACEMENTS, RETIRED_PLACEMENTS,
+  BANNED_CLAIMS, validatePromoSlotPolicy, checkPromoSlot,
+  checkPromoSlotFreeze };

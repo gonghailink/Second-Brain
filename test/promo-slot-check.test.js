@@ -1,10 +1,11 @@
 'use strict';
 const assert = require('node:assert');
-const { validatePromoSlotPolicy, checkPromoSlot,
+const { ALLOWED_PLACEMENT, PLACEMENTS, RETIRED_PLACEMENTS,
+  validatePromoSlotPolicy, checkPromoSlot,
   checkPromoSlotFreeze } = require('./promo_slot_check.js');
 const base = { promoId: 'p1', sellerId: 'u1', listingId: 'l1',
-  category: 'skill', listingState: 'listed', placement: 'category_top',
-  placementCategory: 'skill', marketOpen: true, tier: 'entry',
+  category: 'skill', listingState: 'listed',
+  placement: 'dev_market_main_top', marketOpen: true, tier: 'entry',
   baseAdSlots: 2, addOnAdSlots: 0, usedAdSlots: 0,
   creative: { headline: 'Brain Chart Skill',
     summary: 'Charts for your own brain data, install in one step',
@@ -19,6 +20,12 @@ t('policy: unlabeled / paid organic / financing / private targeting rejected', (
   assert.strictEqual(validatePromoSlotPolicy({ financingPromo: true }).ok, false);
   assert.strictEqual(validatePromoSlotPolicy({ privateDataTargeting: true }).ok, false);
   assert.strictEqual(validatePromoSlotPolicy({ price: 9 }).ok, false);
+  assert.strictEqual(validatePromoSlotPolicy(
+    { placement: 'category_top' }).ok, false);
+  assert.strictEqual(validatePromoSlotPolicy(
+    { multipleAdPlacements: true }).ok, false);
+  assert.strictEqual(validatePromoSlotPolicy(
+    { placement: 'dev_market_main_top' }).ok, true);
   assert.strictEqual(validatePromoSlotPolicy({}).ok, true);
 });
 t('listed dev product promo schedules, labeled, organic untouched', () => {
@@ -31,17 +38,31 @@ t('listed dev product promo schedules, labeled, organic untouched', () => {
 t('only listed dev products, regulated and unknown rejected', () => {
   assert.strictEqual(checkPromoSlot({ ...base, listingState: 'draft' }).ok, false);
   assert.strictEqual(checkPromoSlot({ ...base, listingState: 'paused' }).ok, false);
-  assert.strictEqual(checkPromoSlot({ ...base, category: 'physical_goods',
-    placementCategory: 'physical_goods' }).ok, false);
-  assert.strictEqual(checkPromoSlot({ ...base, category: 'mystery',
-    placementCategory: 'mystery' }).ok, false);
+  assert.strictEqual(checkPromoSlot({ ...base,
+    category: 'physical_goods' }).ok, false);
+  assert.strictEqual(checkPromoSlot({ ...base,
+    category: 'mystery' }).ok, false);
 });
-t('category-bound placements must match product category', () => {
+t('only dev market main top, retired placements rejected', () => {
+  assert.strictEqual(ALLOWED_PLACEMENT, 'dev_market_main_top');
+  assert.deepStrictEqual([...PLACEMENTS], ['dev_market_main_top']);
+  for (const placement of ['market_home_featured', 'category_top',
+    'search_sponsored', 'product_related']) {
+    const r = checkPromoSlot({ ...base, placement });
+    assert.strictEqual(r.ok, false, placement);
+    assert.strictEqual(r.reason,
+      'placement_retired_only_dev_market_main_top', placement);
+    assert.deepStrictEqual(r.allowed, ['dev_market_main_top']);
+  }
+  assert.deepStrictEqual([...RETIRED_PLACEMENTS],
+    ['market_home_featured', 'category_top', 'search_sponsored',
+      'product_related']);
+  assert.strictEqual(checkPromoSlot(base).placement,
+    'dev_market_main_top');
   assert.strictEqual(checkPromoSlot({ ...base,
-    placementCategory: 'data_product' }).ok, false);
+    placement: 'billboard' }).reason, 'unknown_placement');
   assert.strictEqual(checkPromoSlot({ ...base,
-    placement: 'market_home_featured', placementCategory: undefined }).ok, true);
-  assert.strictEqual(checkPromoSlot({ ...base, placement: 'billboard' }).ok, false);
+    placement: undefined }).ok, false);
 });
 t('market closed locks everyone including admin, no shop guide', () => {
   const r = checkPromoSlot({ ...base, marketOpen: false, isAdmin: true });
@@ -95,10 +116,12 @@ t('schedule window valid and capped', () => {
   assert.strictEqual(checkPromoSlot({ ...base, startsAt: 'soon' }).ok, false);
 });
 t('duplicate overlap and full placement not oversold', () => {
-  const active = [{ promoId: 'p0', listingId: 'l1', placement: 'category_top',
+  const active = [{ promoId: 'p0', listingId: 'l1',
+    placement: 'dev_market_main_top',
     startsAt: base.startsAt, endsAt: base.endsAt }];
   assert.strictEqual(checkPromoSlot({ ...base, activePromos: active }).ok, false);
-  const others = [{ promoId: 'p9', listingId: 'l9', placement: 'category_top',
+  const others = [{ promoId: 'p9', listingId: 'l9',
+    placement: 'dev_market_main_top',
     startsAt: base.startsAt, endsAt: base.endsAt }];
   assert.strictEqual(checkPromoSlot({ ...base, activePromos: others,
     placementCapacity: 1 }).reason, 'placement_full_queue_not_oversold');

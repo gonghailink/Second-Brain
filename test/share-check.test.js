@@ -1,0 +1,16 @@
+'use strict';
+const test=require('node:test');const assert=require('node:assert');
+const s=require('./share_check.js');
+const base={accountId:'u1',ownerId:'u1',requestId:'r1',scopeId:'scope1',scopeVisibility:'authorized',audience:'group',audienceId:'g1',history:[]};
+test('authorized share allowed free revocable',()=>{const d=s.shareDecision(base);assert.equal(d.decision,'share_allowed');assert.equal(d.charge,0);assert.equal(d.price,null);assert.equal(d.revocable,true);});
+test('private scope never shared',()=>{assert.equal(s.shareDecision({...base,scopeVisibility:'private'}).reason,'private_scope_never_shared');});
+test('not own refused',()=>{assert.equal(s.shareDecision({...base,ownerId:'u2'}).reason,'not_own_data');});
+test('credentials refused',()=>{assert.equal(s.shareDecision({...base,includesCredentials:true}).reason,'credentials_never_shared');});
+test('unknown audience refused',()=>{assert.equal(s.shareDecision({...base,audience:'everyone'}).reason,'unknown_audience');});
+test('history unknown refused',()=>{const x={...base};delete x.history;assert.equal(s.shareDecision(x).reason,'history_unknown_refused');});
+test('idempotent already_shared',()=>{const d=s.shareDecision({...base,history:[{requestId:'r1',scopeId:'scope1',status:'active'}]});assert.equal(d.decision,'already_shared');assert.equal(d.duplicate,true);});
+test('limit nextStep shop never market',()=>{const h=Array.from({length:10},(_,i)=>({requestId:'x'+i,scopeId:'s'+i,status:'active'}));const d=s.shareDecision({...base,history:h});assert.equal(d.reason,'share_limit_reached');assert.ok(d.nextStep.includes('shop'));assert.ok(!d.nextStep.includes('market'));});
+test('policy guards',()=>{assert.equal(s.validateSharePolicy({irrevocable:true}).ok,false);assert.equal(s.validateSharePolicy({privateScopeShareable:true}).ok,false);assert.equal(s.validateSharePolicy({expiryDays:9999}).ok,false);});
+test('intent fail-closed',()=>{assert.equal(s.validateShareIntent(base).reason,'share_not_open');assert.equal(s.validateShareIntent({...base,shareOpen:true}).ok,true);});
+test('actions',()=>{assert.equal(s.validateShareAction({action:'revoke'}).ok,true);assert.equal(s.validateShareAction({action:'share_private'}).ok,false);});
+test('state',()=>{assert.equal(s.shareState({history:[]}).state,'none');assert.equal(s.shareState({}).state,'unknown');});

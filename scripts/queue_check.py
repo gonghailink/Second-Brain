@@ -75,10 +75,15 @@ def check(receipt):
     if receipt.get("synthetic"):
         return dict(base, verdict="synthetic_not_counted", errors=[])
     errors, pending = [], []
+    # 回执不得自称全绿/已授权 cancel：本件恒 false，声称即判错
+    if receipt.get("ci_green"):
+        errors.append("ci_green_claim_rejected")
+    if receipt.get("cancel_authorized"):
+        errors.append("cancel_authorized_claim_rejected")
     checked = _time(receipt.get("checked_at"))
     if checked is None:
         errors.append("checked_at_missing_or_no_timezone")
-    if receipt.get("workflow", "ci.yml") != "ci.yml":
+    if receipt.get("workflow") != "ci.yml":
         errors.append("workflow_not_ci_yml")
     entries = receipt.get("entries")
     if not isinstance(entries, list):
@@ -138,8 +143,7 @@ def check(receipt):
         elif checked is not None and created > checked:
             errors.append(f"entry_{i}_created_after_checked_at")
         sha, branch = e.get("head_sha"), e.get("head_branch")
-        if sha is not None and not (isinstance(sha, str)
-                                    and SHA_RE.match(sha)):
+        if not (isinstance(sha, str) and SHA_RE.match(sha)):
             errors.append(f"entry_{i}_head_sha_not_40hex_lower")
             sha = None
         if not isinstance(branch, str) or not branch.strip():
@@ -155,7 +159,7 @@ def check(receipt):
             if key in seen_sha_branch:
                 errors.append(f"duplicate_queued_sha_branch_attempt_{i}")
             seen_sha_branch[key] = i
-        group = e.get("group") or "__global__"
+        group = e.get("group", "__global__")
         if not isinstance(group, str) or not group.strip():
             errors.append(f"entry_{i}_group_invalid")
             group = "__global__"
@@ -183,18 +187,21 @@ def check(receipt):
                              .total_seconds() // 60)
         if oldest_minutes < 0:
             oldest_minutes = 0
-    declared = receipt.get("declared_total")
-    if declared is not None and declared != len(entries):
-        errors.append("declared_total_mismatch")
-    declared = receipt.get("declared_head_run_id")
-    if declared is not None and declared != head_run_id:
-        errors.append("declared_head_run_id_mismatch")
-    declared = receipt.get("declared_group_count")
-    if declared is not None and declared != len(groups):
-        errors.append("declared_group_count_mismatch")
+    def _declared_int(name, derived):
+        declared = receipt.get(name)
+        if declared is None:
+            return
+        if not isinstance(declared, int) \
+                or isinstance(declared, bool) or declared != derived:
+            errors.append(f"{name}_mismatch")
+
+    _declared_int("declared_total", len(entries))
+    _declared_int("declared_head_run_id", head_run_id)
+    _declared_int("declared_group_count", len(groups))
     declared = receipt.get("declared_oldest_minutes")
     if declared is not None:
         if oldest_minutes is None or not isinstance(declared, int) \
+                or isinstance(declared, bool) \
                 or abs(declared - oldest_minutes) > 1:
             errors.append("declared_oldest_minutes_mismatch")
 

@@ -143,6 +143,26 @@ class QueueCheckTest(unittest.TestCase):
         self.assertEqual(qc.check(receipt(price=1))["verdict"],
                          "invalid")
 
+    def test_claims_and_missing_fields_rejected(self):
+        for kw in ({"ci_green": True}, {"cancel_authorized": True},
+                   {"workflow": None}, {"declared_total": True},
+                   {"declared_head_run_id": True}):
+            self.assertEqual(qc.check(receipt(**kw))["verdict"],
+                             "invalid", kw)
+        e = [entry(101, 1, "2026-12-24T19:00:00+08:00", SHA1)]
+        del e[0]["head_sha"]
+        self.assertEqual(qc.check(receipt(
+            e, declared_group_count=1))["verdict"], "invalid")
+        e = [entry(101, 1, "2026-12-24T19:00:00+08:00", SHA1,
+                   group="  ")]
+        self.assertEqual(qc.check(receipt(
+            e, declared_group_count=1))["verdict"], "invalid")
+        # group 缺省仍走全局组放行
+        e = [entry(101, 1, "2026-12-24T19:00:00+08:00", SHA1)]
+        del e[0]["group"]
+        self.assertEqual(qc.check(receipt(
+            e, declared_group_count=1))["verdict"], "ok")
+
     def test_cli_exit_codes(self):
         here = Path(__file__).parent
         out = subprocess.run([sys.executable, str(here / "queue_check.py")],

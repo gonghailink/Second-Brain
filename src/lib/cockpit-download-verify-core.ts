@@ -542,7 +542,7 @@ export function downloadVerifyPct(claim: unknown): number | null {
 export function planCockpitDownloadVerify(opts: {
   verifyCount?: number; verifiedCount?: number;
   fileCount?: number; verifyMode?: string;
-  verifyScope?: string; maxVerifyMb?: number; snapshotRetentionDays?: number; verifyCopyCount?: number; columns?: number;
+  verifyScope?: string; maxVerifyMb?: number; snapshotRetentionDays?: number; verifyAgeDays?: number; verifyCopyCount?: number; columns?: number;
   reducedMotion?: boolean;
 } = {}) {
   const fail = (reason: string) =>

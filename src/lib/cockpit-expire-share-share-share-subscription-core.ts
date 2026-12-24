@@ -677,7 +677,7 @@ const PLAN_KEYS = new Set([
 export function planCockpitExpireShareShareShareSubscription(
   opts: PlanExpireShareShareShareSubscriptionOpts = {},
 ): ExpireShareShareShareSubscriptionClaim {
-  if (!isPlainObject(opts)) throw new Error("plan-opts-not-plain-object");
+  if (!isPlainObject(opts as unknown)) throw new Error("plan-opts-not-plain-object");
   const defects: string[] = [];
   const seen = new Map<string, string>();
   for (const k of Object.keys(opts)) {

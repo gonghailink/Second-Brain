@@ -116,7 +116,7 @@ describe("cockpit-checkout-entry-core strict validation", () => {
   });
 
   it("missing/extra/homoglyph/zero-width/fullwidth keys rejected", () => {
-    const a = good() as Record<string, unknown>; delete a.columns;
+    const a = good() as unknown as Record<string, unknown>; delete a.columns;
     expect(validateCheckoutEntryClaim(a).ok).toBe(false);
     const b = { ...good(), open: true };
     expect(validateCheckoutEntryClaim(b).ok).toBe(false);
@@ -139,7 +139,7 @@ describe("cockpit-checkout-entry-core strict validation", () => {
     const c = good(); c.steps = c.steps.slice(0, 3);
     expect(validateCheckoutEntryClaim(c).ok).toBe(false);
     const d = good();
-    (d.steps[0] as Record<string, unknown>).price = 1;
+    (d.steps[0] as unknown as Record<string, unknown>).price = 1;
     expect(validateCheckoutEntryClaim(d).ok).toBe(false);
     const e = good(); e.steps = "pay" as never;
     expect(validateCheckoutEntryClaim(e).ok).toBe(false);

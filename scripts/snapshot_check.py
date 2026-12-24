@@ -1,275 +1,330 @@
 #!/usr/bin/env python3
-"""备份回执快照完整性校验（图纸行:备份，只本地只读，永不联网）。
+"""Validate one current semantic true-number snapshot. Local only.
 
-分工：fresh_check 管证据够不够新，receipt_check 管真回执本身，
-file_receipt_source.validate_snapshot 只查快照外形；本件专管快照
-导出件的深层自洽——listed_keys 与 entries 同集合同序、每件 content
-恰六键且形态合法、entry key 须等于由 started_at+package_name 派生
-的确定性回执键（改名/串件停手）、package 日期与 started_at 的 CST
-日期对平、条目按 started_at 严格递增且包名不重复、exported_at 不
-早于最新回执且不超未来容差、可选 heads 与每件 remote_key 的
-sha256/bytes 逐件对平（多/少/漂移都点名）。快照完整 != 已同步
-!= 已解密 != 翻证（真数仍 0/4，price=null）；synthetic 永不计真，
-空快照明报无实物不冒充完整；凭证形态字段递归拒绝只报字段名。
-退出码 0 完整 / 1 无效·合成·空 / 2 读不了。
+Distinct from neighbours: history_check validates the whole
+hash-chained history of observations, ledger_check the append-only
+ledger, entry/append the ledger append gates. This tool validates
+a single snapshot on its own -- the one someone would quote right
+now for semantic_contrast100 -- plus whether it is fresh enough
+to quote, and optionally whether it matches the history tail.
+
+Pinned values, no invented numbers: contrast is n/100 with
+0 <= n <= 100; true_number stays 0/68 unless the snapshot is the
+terminal closed one (stage closed, contrast 100/100, recorded
+by deeprhys-chair personally). Stages passed/accepted/closed
+require contrast 100/100. snapshot_hash must recompute verbatim
+(history_check.snapshot_digest, reused so the two never drift);
+prev_snapshot_hash is genesis only for seq 1. Freshness: with
+as_of given, a snapshot observed after as_of is future-dated
+(invalid), and one older than max_age_minutes (default 1440)
+is stale_snapshot -- still self-consistent, but too old to quote
+as current; age is reported, never silently refreshed. Optional
+history cross-check: the history must itself be history_valid
+and this snapshot must be its tail verbatim (same snapshot_hash)
+or the exact next link (seq = tail seq + 1, prev = tail hash,
+strictly later, contrast/stage never backwards); a snapshot
+that contradicts the recorded history is drift. Optional ledger
+cross-check mirrors history_check: a closed snapshot needs a
+ledger_valid ledger recorded no later than it, and a closing
+ledger with a still-open snapshot is drift. Absent snapshot is
+honest no_snapshot, true number still 0/68. This tool never
+records a snapshot and never flips the number:
+flips_true_number is always False. Synthetic never counts.
+Exit 0 = snapshot valid and fresh, 1 = invalid/no_snapshot/
+stale/synthetic, 2 = unreadable input.
 """
-import argparse, json, re, sys
-from datetime import datetime, timedelta, timezone
+import argparse
+import datetime
+import json
+import re
+import sys
+from pathlib import Path
 
-CST = timezone(timedelta(hours=8))
-SNAPSHOT_VERSION = 1
-SNAPSHOT_KIND = "backup-sync-receipt-snapshot"
-RECEIPT_PREFIX = "backup-sync-run-receipt/"
-COLD_PREFIX = "NexusPrime/brain-cold/"
-REQUIRED_KEYS = {"snapshot_version", "kind", "exported_at",
-                 "source_label", "synthetic", "prefix",
-                 "listed_keys", "entries"}
-OPTIONAL_KEYS = {"heads"}
-RECEIPT_KEYS = {"started_at", "package_name", "bytes",
-                "sha256", "remote_key", "outcome"}
-OUTCOMES = ("synced_readback_ok", "skipped_same_sha")
-MAX_ENTRIES = 10000
-MAX_LABEL_CHARS = 200
-CREDENTIAL_HINTS = ("passphrase", "password", "secret", "token",
-                    "credential", "private_key", "api_key")
-_PACKAGE_RE = re.compile(r"^brain-(\d{4}-\d{2}-\d{2})\.json\.gpg$")
-_SHA_RE = re.compile(r"^[0-9a-f]{64}$")
+sys.path.insert(0, str(Path(__file__).parent))
+from history_check import STAGES, check_history, snapshot_digest
+from ledger_check import GENESIS_PREV, ITEM, RECORDER, check_ledger
+
+HASH_RE = re.compile(r"^[0-9a-f]{64}$")
+SNAPSHOT_ID_RE = re.compile(r"^semantic-history-[1-9][0-9]*$")
+CONTRAST_RE = re.compile(r"^([0-9]{1,3})/100$")
+FORBIDDEN = {"api_key", "apikey", "token", "secret", "password",
+             "authorization", "seal_key", "seal_key_content"}
+PLACEHOLDERS = {"todo", "tbd", "pending", "n/a", "none", "-",
+                "待定", "待补"}
+DEFAULT_MAX_AGE_MINUTES = 1440
 
 
-def _parse_dt(text):
-    if not isinstance(text, str):
-        return None
-    try:
-        dt = datetime.fromisoformat(text.replace("Z", "+00:00"))
-    except ValueError:
-        return None
-    return dt if dt.tzinfo is not None else None
-
-
-def _credential_fields(obj, path=""):
-    found = []
+def _forbidden(obj, where, errors):
     if isinstance(obj, dict):
         for k, v in obj.items():
-            p = f"{path}.{k}" if path else str(k)
-            if any(h in str(k).lower() for h in CREDENTIAL_HINTS):
-                found.append(p)
-            found += _credential_fields(v, p)
+            if k in FORBIDDEN:
+                errors.append(f"{where}.{k} forbidden (hash only, "
+                              "no key content/credentials)")
+            _forbidden(v, f"{where}.{k}", errors)
     elif isinstance(obj, list):
         for i, v in enumerate(obj):
-            found += _credential_fields(v, f"{path}[{i}]")
-    return found
+            _forbidden(v, f"{where}[{i}]", errors)
 
 
-def receipt_key(started_at, package_name):
-    stamp = re.sub(r"[:.]", "-", started_at)
-    return f"{RECEIPT_PREFIX}{stamp}-{package_name}.json"
+def _ts(value, field, errors):
+    if not isinstance(value, str) or not value.strip():
+        errors.append(f"{field} must be an ISO timestamp string")
+        return None
+    try:
+        dt = datetime.datetime.fromisoformat(value.strip())
+    except ValueError:
+        errors.append(f"{field} is not ISO datetime")
+        return None
+    if dt.tzinfo is None:
+        errors.append(f"{field} must carry a timezone")
+        return None
+    return dt
 
 
-def check(snapshot, as_of=None, future_tolerance_minutes=5,
-          require_heads=False):
-    """snapshot 为导出件 dict；as_of 带时区时核 exported_at 未来界。
+def _hash(value, field, errors):
+    if not isinstance(value, str) or not HASH_RE.match(value):
+        errors.append(f"{field} must be 64-char lowercase sha256 hex")
+        return None
+    return value
 
-    require_heads=True 时 heads 必备且须与全部回执逐件对平；
-    heads 给了就核（多出未知 remote_key 同样判错，防拼凑）。
-    """
-    if not isinstance(future_tolerance_minutes, (int, float)) \
-            or isinstance(future_tolerance_minutes, bool) \
-            or future_tolerance_minutes < 0:
-        raise ValueError("future_tolerance_minutes 须为非负数")
-    if as_of is not None and as_of.tzinfo is None:
-        raise ValueError("as_of 须带时区")
-    base = {"ok": False, "verdict": "invalid", "issues": [],
-            "entries": 0, "listed": 0, "synthetic": None,
-            "exported_at": None, "exported_age_hours": None,
-            "oldest_started_at": None, "newest_started_at": None,
-            "heads_checked": 0, "flips_true_number": False,
-            "true": "0/4", "price": None}
-    if not isinstance(snapshot, dict) or not snapshot:
-        base["issues"] = ["无快照实物，完整性无从判定，不冒充完整"]
-        base["verdict"] = "empty_not_evidence"
-        return base
+
+def check_snapshot(record, history_record=None, ledger_record=None,
+                   as_of=None,
+                   max_age_minutes=DEFAULT_MAX_AGE_MINUTES):
     errors = []
-    for f in _credential_fields(snapshot):
-        errors.append(f"含凭证形态字段: {f}（不回显值）")
-    keys = set(snapshot)
-    extra = sorted(keys - REQUIRED_KEYS - OPTIONAL_KEYS)
-    missing = sorted(REQUIRED_KEYS - keys)
-    if extra:
-        errors.append(f"快照多出字段: {extra}")
-    if missing:
-        errors.append(f"快照缺少字段: {missing}")
-    if missing:
-        base["issues"] = errors
-        return base
-    if snapshot["snapshot_version"] != SNAPSHOT_VERSION \
-            or isinstance(snapshot["snapshot_version"], bool):
-        errors.append("snapshot_version 须为 1")
-    if snapshot["kind"] != SNAPSHOT_KIND:
-        errors.append(f"kind 须为 {SNAPSHOT_KIND}")
-    label = snapshot["source_label"]
-    if not isinstance(label, str) or not label.strip() \
-            or len(label) > MAX_LABEL_CHARS:
-        errors.append("source_label 须为非空标注（<=200 字）")
-    synthetic = snapshot["synthetic"]
-    if not isinstance(synthetic, bool):
-        errors.append("synthetic 须布尔明标，不默认")
-        synthetic = None
-    base["synthetic"] = synthetic
-    if snapshot["prefix"] != RECEIPT_PREFIX:
-        errors.append("prefix 只许真回执前缀，演练/异前缀混入停手")
-    exported = _parse_dt(snapshot["exported_at"])
-    if exported is None:
-        errors.append("exported_at 须带时区 ISO 时刻")
+    base = {"flips_true_number": False, "true_number": "0/68",
+            "contrast": "0/100", "price": None}
+    if record is None:
+        return {"verdict": "no_snapshot", "errors": [], **base,
+                "note": "无快照≠已翻数；真数仍 0/68。"}
+    if not isinstance(record, dict):
+        return {"verdict": "invalid",
+                "errors": ["record must be an object"], **base}
+    if record.get("synthetic") is True:
+        return {"verdict": "synthetic_not_counted",
+                "errors": [], **base}
+    if not isinstance(max_age_minutes, (int, float)) \
+            or isinstance(max_age_minutes, bool) \
+            or max_age_minutes <= 0:
+        errors.append("max_age_minutes must be a positive number")
+        max_age_minutes = DEFAULT_MAX_AGE_MINUTES
+    _forbidden(record, "record", errors)
+    if record.get("price") is not None:
+        errors.append("price must be null")
+    if record.get("item") not in (None, ITEM):
+        errors.append(f"item must be {ITEM}")
+    if record.get("flips_true_number") is True:
+        errors.append("snapshot must not claim flips_true_number")
+    snap = record.get("snapshot", record)
+    if not isinstance(snap, dict) or snap is record \
+            and "snapshot_id" not in record:
+        if errors:
+            return {"verdict": "invalid", "errors": errors, **base}
+        return {"verdict": "no_snapshot", "errors": [], **base,
+                "note": "无快照实物≠已翻数；真数仍 0/68。"}
+    if snap.get("synthetic") is True:
+        errors.append("snapshot is synthetic; never counts")
+    seq = snap.get("seq")
+    if not isinstance(seq, int) or isinstance(seq, bool) or seq < 1:
+        errors.append("snapshot.seq must be a positive integer")
+        seq = None
+    sid = snap.get("snapshot_id")
+    if not isinstance(sid, str) or not SNAPSHOT_ID_RE.match(sid):
+        errors.append("snapshot.snapshot_id must be "
+                      "semantic-history-<n>")
+    elif seq is not None and sid != f"semantic-history-{seq}":
+        errors.append("snapshot.snapshot_id must match its seq "
+                      "(id/seq drift)")
+    prev = _hash(snap.get("prev_snapshot_hash"),
+                 "snapshot.prev_snapshot_hash", errors)
+    if seq == 1 and prev is not None and prev != GENESIS_PREV:
+        errors.append("seq 1 prev_snapshot_hash must be genesis")
+    if seq is not None and seq > 1 and prev == GENESIS_PREV:
+        errors.append("seq > 1 prev_snapshot_hash must link to "
+                      "the previous snapshot, not genesis")
+    claimed = _hash(snap.get("snapshot_hash"),
+                    "snapshot.snapshot_hash", errors)
+    if claimed and claimed != snapshot_digest(snap):
+        errors.append("snapshot.snapshot_hash does not match "
+                      "recomputed digest (snapshot altered after "
+                      "recording)")
+    at = _ts(snap.get("observed_at"), "snapshot.observed_at",
+             errors)
+    stage = snap.get("stage")
+    if stage not in STAGES:
+        errors.append("snapshot.stage must be one of "
+                      + "/".join(STAGES))
+    contrast = snap.get("contrast")
+    match = CONTRAST_RE.match(contrast) \
+        if isinstance(contrast, str) else None
+    numerator = None
+    if not match or int(match.group(1)) > 100:
+        errors.append("snapshot.contrast must be n/100 with "
+                      "0 <= n <= 100")
     else:
-        base["exported_at"] = exported.isoformat()
-        if as_of is not None:
-            if exported > as_of + timedelta(
-                    minutes=future_tolerance_minutes):
-                errors.append("exported_at 晚于 as_of+容差，"
-                              "未来快照/时钟错位停手")
-            base["exported_age_hours"] = round(
-                max((as_of - exported).total_seconds(), 0) / 3600, 3)
-    listed, entries = snapshot["listed_keys"], snapshot["entries"]
-    if not isinstance(listed, list) or not isinstance(entries, list):
-        errors.append("listed_keys/entries 须数组")
-        base["issues"] = errors
-        return base
-    base["listed"] = len(listed)
-    base["entries"] = len(entries)
-    if len(listed) > MAX_ENTRIES or len(entries) > MAX_ENTRIES:
-        errors.append(f"快照件数超上限 {MAX_ENTRIES}")
-    if any(not isinstance(k, str) for k in listed):
-        errors.append("listed_keys 含非字符串")
-        listed = [k for k in listed if isinstance(k, str)]
-    if len(set(listed)) != len(listed):
-        errors.append("listed_keys 重复，同一件列两次停手")
-    entry_keys, receipts = [], []
-    for i, e in enumerate(entries):
-        if not isinstance(e, dict) or set(e) != {"key", "content"} \
-                or not isinstance(e.get("key"), str):
-            errors.append(f"entries[{i}] 恰须 key/content 两键")
-            continue
-        entry_keys.append(e["key"])
-        c = e["content"]
-        if not isinstance(c, dict) or set(c) != RECEIPT_KEYS:
-            got = sorted(c) if isinstance(c, dict) else type(c).__name__
-            errors.append(f"entries[{i}] content 恰六键，实得 {got}")
-            continue
-        started = _parse_dt(c["started_at"])
-        if started is None:
-            errors.append(f"entries[{i}] started_at 须带时区 ISO")
-            continue
-        m = _PACKAGE_RE.match(c["package_name"]) \
-            if isinstance(c["package_name"], str) else None
-        if not m:
-            errors.append(f"entries[{i}] package_name 形态不符")
-            continue
-        try:
-            datetime.strptime(m.group(1), "%Y-%m-%d")
-        except ValueError:
-            errors.append(f"entries[{i}] package_name 日期不符")
-            continue
-        if m.group(1) != started.astimezone(CST).strftime("%Y-%m-%d"):
-            errors.append(f"entries[{i}] 包名日期与 started_at 的 "
-                          "CST 日期不对平，串日停手")
-        if isinstance(c["bytes"], bool) \
-                or not isinstance(c["bytes"], int) or c["bytes"] <= 0:
-            errors.append(f"entries[{i}] bytes 须正整数")
-        if not isinstance(c["sha256"], str) \
-                or not _SHA_RE.match(c["sha256"]):
-            errors.append(f"entries[{i}] sha256 须 64 位小写十六进制")
-        if c["remote_key"] != COLD_PREFIX + c["package_name"]:
-            errors.append(f"entries[{i}] remote_key 与 package_name "
-                          "不对平")
-        if c["outcome"] not in OUTCOMES:
-            errors.append(f"entries[{i}] outcome 枚举不符")
-        want = receipt_key(c["started_at"], c["package_name"])
-        if e["key"] != want:
-            errors.append(f"entries[{i}] key 与确定性回执键不对平"
-                          "（改名/串件停手）")
-        receipts.append((started, c))
-    if entry_keys != listed:
-        errors.append("listed_keys 与 entries 的 key 未同集合同序对平，"
-                      "快照不全或被动过，fail-closed 不判定")
-    bad_prefix = [k for k in listed if not k.startswith(RECEIPT_PREFIX)]
-    if bad_prefix:
-        errors.append(f"快照混入非真回执前缀 {len(bad_prefix)} 件")
-    if receipts:
-        starts = [s for s, _ in receipts]
-        if any(b <= a for a, b in zip(starts, starts[1:])):
-            errors.append("entries 未按 started_at 严格递增，"
-                          "重排/同刻重复停手")
-        pkgs = [c["package_name"] for _, c in receipts]
-        if len(set(pkgs)) != len(pkgs):
-            errors.append("同一 package_name 在快照内重复，"
-                          "重销/重放停手")
-        base["oldest_started_at"] = min(starts).isoformat()
-        base["newest_started_at"] = max(starts).isoformat()
-        if exported is not None and exported < max(starts):
-            errors.append("exported_at 早于最新回执 started_at，"
-                          "导出时刻自相矛盾停手")
-    heads = snapshot.get("heads")
-    if require_heads and heads is None:
-        errors.append("require_heads 已开但快照无 heads，包对平无法核")
-    if heads is not None:
-        if not isinstance(heads, dict):
-            errors.append("heads 须对象 {remote_key: {sha256, bytes}}")
+        numerator = int(match.group(1))
+    true_number = snap.get("true_number")
+    closed = true_number == "closed"
+    if closed:
+        if stage != "closed":
+            errors.append("true_number closed requires stage "
+                          "closed")
+        if numerator != 100:
+            errors.append("true_number closed requires contrast "
+                          "100/100")
+        if snap.get("recorded_by") != RECORDER:
+            errors.append(f"closed snapshot recorded_by must be "
+                          f"{RECORDER} personally")
+    elif true_number != "0/68":
+        errors.append("snapshot.true_number must be 0/68 until "
+                      "the terminal closed snapshot (no invented "
+                      "numerator)")
+    if stage in ("passed", "accepted", "closed") \
+            and numerator != 100:
+        errors.append(f"stage {stage} requires contrast 100/100")
+    if stage == "closed" and not closed:
+        errors.append("stage closed requires true_number closed")
+    _hash(snap.get("source_hash"), "snapshot.source_hash", errors)
+    if snap.get("source_hash") == claimed and claimed:
+        errors.append("source_hash must differ from snapshot_hash "
+                      "(evidence is not the snapshot itself)")
+    label = snap.get("source_label")
+    if not isinstance(label, str) or not label.strip() \
+            or label.strip().lower() in PLACEHOLDERS:
+        errors.append("snapshot.source_label must be a real "
+                      "non-placeholder string")
+    by = snap.get("recorded_by")
+    if not isinstance(by, str) or not by.strip() \
+            or by.strip().lower() in PLACEHOLDERS:
+        errors.append("snapshot.recorded_by must be a real seat")
+    age_minutes = None
+    stale = False
+    if as_of is not None:
+        as_of_dt = _ts(as_of, "as_of", errors)
+        if at and as_of_dt:
+            if at > as_of_dt:
+                errors.append("snapshot.observed_at is after "
+                              "as_of (future snapshot)")
+            else:
+                age_minutes = round(
+                    (as_of_dt - at).total_seconds() / 60, 3)
+                stale = age_minutes > max_age_minutes
+    if history_record is not None:
+        checked = check_history(history_record)
+        if checked["verdict"] != "history_valid":
+            errors.append("history is not history_valid: "
+                          + "; ".join(checked["errors"][:3]))
         else:
-            want = {c["remote_key"]: c for _, c in receipts}
-            for rk in sorted(set(heads) - set(want)):
-                errors.append(f"heads 多出未知 remote_key: {rk}")
-            for rk, c in want.items():
-                h = heads.get(rk)
-                if h is None:
-                    if require_heads:
-                        errors.append(f"heads 缺 {rk}，包对平不齐")
-                    continue
-                if not isinstance(h, dict) \
-                        or set(h) != {"sha256", "bytes"}:
-                    errors.append(f"heads[{rk}] 恰须 sha256/bytes")
-                    continue
-                base["heads_checked"] += 1
-                if h["sha256"] != c["sha256"] or h["bytes"] != c["bytes"]:
-                    errors.append(f"heads[{rk}] 与回执 sha256/bytes "
-                                  "漂移，包被换/截断停手")
-    if synthetic is True:
-        errors.append("synthetic 快照永不计真完整性")
+            tail = history_record["snapshots"][-1]
+            if claimed == tail.get("snapshot_hash"):
+                if snap != tail:
+                    errors.append("snapshot claims the history "
+                                  "tail hash but differs from "
+                                  "the tail verbatim (drift)")
+            elif seq == tail.get("seq", 0) + 1:
+                if prev != tail.get("snapshot_hash"):
+                    errors.append("next snapshot prev_snapshot_"
+                                  "hash must link to the history "
+                                  "tail")
+                tail_at = _ts(tail.get("observed_at"),
+                              "history.tail.observed_at", [])
+                if at and tail_at and at <= tail_at:
+                    errors.append("next snapshot observed_at "
+                                  "must be strictly after the "
+                                  "history tail")
+                tail_match = CONTRAST_RE.match(
+                    tail.get("contrast") or "")
+                if numerator is not None and tail_match \
+                        and numerator < int(tail_match.group(1)):
+                    errors.append("snapshot contrast is below "
+                                  "the history tail (numbers "
+                                  "never go backwards)")
+                if stage in STAGES and tail.get("stage") in STAGES \
+                        and STAGES.index(stage) \
+                        < STAGES.index(tail["stage"]):
+                    errors.append("snapshot stage moves backwards "
+                                  "from the history tail")
+                if tail.get("true_number") == "closed":
+                    errors.append("snapshot follows a closed "
+                                  "history tail (closed is "
+                                  "terminal; no reopening)")
+            else:
+                errors.append("snapshot is neither the history "
+                              "tail nor its exact next link "
+                              "(seq/hash drift from recorded "
+                              "history)")
+    if ledger_record is not None:
+        checked = check_ledger(ledger_record)
+        ledger_closed = checked["verdict"] == "ledger_valid"
+        if closed and not ledger_closed:
+            errors.append("snapshot claims closed but the ledger "
+                          "is not ledger_valid: "
+                          + "; ".join(checked["errors"][:3]))
+        if ledger_closed and not closed:
+            errors.append("ledger has the closing entry but the "
+                          "snapshot is still open (drift)")
+        if ledger_closed and closed and at:
+            closing = [e for e in ledger_record.get("entries", [])
+                       if isinstance(e, dict)
+                       and e.get("item") == ITEM]
+            if closing:
+                recorded = _ts(closing[0].get("recorded_at"),
+                               "ledger.recorded_at", [])
+                if recorded and recorded > at:
+                    errors.append("closed snapshot precedes the "
+                                  "ledger closing entry")
     if errors:
-        base["issues"] = errors
-        base["verdict"] = "synthetic_not_counted" \
-            if synthetic is True else "invalid"
-        return base
-    if not entries:
-        base["verdict"] = "empty_not_evidence"
-        base["issues"] = ["快照零回执，无实物不冒充完整"]
-        return base
-    base["verdict"] = "complete"
-    base["ok"] = True
-    return base
+        verdict = "invalid"
+    elif stale:
+        verdict = "stale_snapshot"
+    else:
+        verdict = "snapshot_valid"
+    return {"verdict": verdict, "seq": seq, "stage": stage,
+            "snapshot_contrast": contrast, "closed": closed,
+            "age_minutes": age_minutes,
+            "max_age_minutes": max_age_minutes,
+            "errors": errors, **base,
+            "note": "单快照校验有效≠本件已翻数；真数仍报 "
+                    "0/68，翻数须主席亲手落账本。"}
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description="备份回执快照完整性只读校验")
-    ap.add_argument("snapshot", nargs="?",
-                    help="快照 JSON 路径，- 为 stdin；缺省报无实物")
-    ap.add_argument("--as-of", help="判定时刻 ISO 带时区，默认现在")
-    ap.add_argument("--require-heads", action="store_true")
-    a = ap.parse_args(argv)
+    ap = argparse.ArgumentParser(
+        description="语义真数单快照校验（只本地）")
+    ap.add_argument("record", nargs="?", help="snapshot JSON")
+    ap.add_argument("--history", help="history JSON to match "
+                                      "the tail/next link against")
+    ap.add_argument("--ledger", help="ledger JSON to cross-check "
+                                     "a closed snapshot against")
+    ap.add_argument("--as-of", dest="as_of",
+                    help="ISO timestamp for freshness")
+    ap.add_argument("--max-age-minutes", type=float,
+                    default=DEFAULT_MAX_AGE_MINUTES,
+                    help="freshness bound in minutes")
+    args = ap.parse_args(argv)
+    if not args.record:
+        print(json.dumps({"verdict": "no_snapshot",
+                          "note": "no snapshot record; "
+                                  "contrast=0/100 true=0/68"},
+                         ensure_ascii=False))
+        return 1
     try:
-        as_of = _parse_dt(a.as_of) if a.as_of else datetime.now(CST)
-        if as_of is None:
-            raise ValueError("--as-of 须带时区 ISO 时刻")
-        if not a.snapshot:
-            r = check({}, as_of=as_of)
-            print(json.dumps(r, ensure_ascii=False)); return 1
-        raw = sys.stdin.read() if a.snapshot == "-" else \
-            open(a.snapshot, encoding="utf-8").read()
-        r = check(json.loads(raw), as_of=as_of,
-                  require_heads=a.require_heads)
-    except (OSError, ValueError) as e:
-        print(f"READ_ERROR {e}"); return 2
-    print(json.dumps(r, ensure_ascii=False))
-    return 0 if r["ok"] else 1
+        record = json.loads(Path(args.record).read_text(
+            encoding="utf-8"))
+        history_record = json.loads(Path(args.history).read_text(
+            encoding="utf-8")) if args.history else None
+        ledger_record = json.loads(Path(args.ledger).read_text(
+            encoding="utf-8")) if args.ledger else None
+    except (OSError, ValueError) as exc:
+        print(json.dumps({"verdict": "unreadable",
+                          "error": str(exc)}, ensure_ascii=False))
+        return 2
+    result = check_snapshot(
+        record, history_record=history_record,
+        ledger_record=ledger_record, as_of=args.as_of,
+        max_age_minutes=args.max_age_minutes)
+    print(json.dumps(result, ensure_ascii=False, indent=2))
+    return 0 if result["verdict"] == "snapshot_valid" else 1
 
 
 if __name__ == "__main__":

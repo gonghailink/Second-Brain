@@ -1,0 +1,17 @@
+'use strict';
+const{test}=require('node:test');const assert=require('node:assert/strict');
+const D=d=>new Date(Date.UTC(2026,11,25)+d*24*3600*1000).toISOString();
+const{validateBanAppealPolicy,checkBanAppeal}=require('./membership_ban_appeal_check.js');
+const base=()=>({userId:'u1',tier:'free',now:D(0),bannedAt:D(-5),grounds:'误判申诉说明',evidenceHash:'a'.repeat(64),bannerId:'admin1',reviewerId:'admin2',priorAppeals:0,outcome:'pending'});
+test('pending logic only',()=>{const r=checkBanAppeal(base());assert.equal(r.decision,'appeal_pending_logic_only');assert.equal(r.derived.daysSinceBan,5);assert.equal(r.banAppealDelivered,false);assert.equal(r.price,null);});
+test('overturned named',()=>{const i=base();i.outcome='overturned';assert.equal(checkBanAppeal(i).decision,'appeal_overturned_logic_only');});
+test('upheld named',()=>{const i=base();i.outcome='upheld';assert.equal(checkBanAppeal(i).decision,'appeal_upheld_logic_only');});
+test('expired window named',()=>{const i=base();i.bannedAt=D(-40);assert.equal(checkBanAppeal(i).decision,'appeal_window_expired_logic_only');});
+test('appeal limit named',()=>{const i=base();i.priorAppeals=2;assert.equal(checkBanAppeal(i).decision,'appeal_limit_reached_logic_only');});
+test('reviewer not independent stops',()=>{const i=base();i.reviewerId='admin1';assert.equal(checkBanAppeal(i).reason,'reviewer_must_be_independent');});
+test('grounds required',()=>{const i=base();i.grounds='无';assert.equal(checkBanAppeal(i).reason,'appeal_grounds_required');});
+test('evidence hash required',()=>{const i=base();i.evidenceHash='x';assert.equal(checkBanAppeal(i).reason,'evidence_hash_required');});
+test('invalid outcome stops',()=>{const i=base();i.outcome='maybe';assert.equal(checkBanAppeal(i).reason,'invalid_appeal_outcome');});
+test('reserved escalates',()=>{const i=base();i.features=['matrix_social'];assert.equal(checkBanAppeal(i).reason,'platform_reserved_escalate');});
+test('policy bans appeal fee',()=>{assert.equal(validateBanAppealPolicy({appealFeeAllowed:true}).ok,false);assert.equal(validateBanAppealPolicy({appealWindowDays:1}).ok,false);});
+test('forbidden by name only',()=>{const i=base();i.password='x';const r=checkBanAppeal(i);assert.equal(r.field,'password');assert.equal(JSON.stringify(r).includes('"x"'),false);});

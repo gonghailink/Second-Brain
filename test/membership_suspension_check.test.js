@@ -1,0 +1,17 @@
+'use strict';
+const{test}=require('node:test');const assert=require('node:assert/strict');
+const D=d=>new Date(Date.UTC(2026,11,25)+d*24*3600*1000).toISOString();
+const{validateSuspensionPolicy,checkSuspension}=require('./membership_suspension_check.js');
+const base=()=>({userId:'u1',tier:'entry',now:D(0),reasonCategory:'spam',startedAt:D(-1),endsAt:D(6),noticeSent:true,appealRightGranted:true,dataDeleted:false});
+test('active logic only',()=>{const r=checkSuspension(base());assert.equal(r.decision,'suspension_active_logic_only');assert.equal(r.derived.durationDays,7);assert.equal(r.suspensionDelivered,false);});
+test('expired restore named',()=>{const i=base();i.endsAt=D(-0);i.startedAt=D(-7);i.now=D(1);assert.equal(checkSuspension(i).decision,'suspension_expired_restore_logic_only');});
+test('data deletion stops',()=>{const i=base();i.dataDeleted=true;assert.equal(checkSuspension(i).reason,'suspension_must_retain_data');});
+test('notice required',()=>{const i=base();i.noticeSent=false;assert.equal(checkSuspension(i).reason,'suspension_notice_required');});
+test('appeal right required',()=>{const i=base();i.appealRightGranted=false;assert.equal(checkSuspension(i).reason,'appeal_right_required');});
+test('invalid reason stops',()=>{const i=base();i.reasonCategory='dislike';assert.equal(checkSuspension(i).reason,'invalid_suspension_reason');});
+test('indefinite spam stops',()=>{const i=base();delete i.endsAt;assert.equal(checkSuspension(i).reason,'indefinite_suspension_not_allowed');});
+test('indefinite legal ok',()=>{const i=base();i.reasonCategory='legal';delete i.endsAt;const r=checkSuspension(i);assert.equal(r.decision,'suspension_active_logic_only');assert.equal(r.derived.indefinite,true);});
+test('over max days stops',()=>{const i=base();i.endsAt=D(200);assert.equal(checkSuspension(i).reason,'suspension_exceeds_max_days');});
+test('reserved escalates',()=>{const i=base();i.features=['matrix_social'];assert.equal(checkSuspension(i).reason,'platform_reserved_escalate');});
+test('policy bans data deletion',()=>{assert.equal(validateSuspensionPolicy({deleteDataOnSuspensionAllowed:true}).ok,false);assert.equal(validateSuspensionPolicy({maxSuspensionDays:0}).ok,false);});
+test('forbidden by name only',()=>{const i=base();i.token='x';const r=checkSuspension(i);assert.equal(r.field,'token');assert.equal(JSON.stringify(r).includes('"x"'),false);});

@@ -1,0 +1,21 @@
+'use strict';
+/** membership_ban_appeal_check.js — 会员封禁申诉判定：申诉窗口草案、复核独立、证据哈希、申诉免费（纯逻辑，图纸行:会员系统真接线）
+ * 铁律：平台保留开关 matrix_social 出现即升级停（含管理员 OFF_RESERVED）；
+ * 计数/时长/金额只认派生；草案配置 configIsDraft 不冒充承诺；
+ * 凭证字段递归拒绝只报字段名；纯逻辑不落库不真执行，
+ * price=null、sellable=0，真数仍会员0/15，对版≠已真接线。 */
+const RESERVED=['matrix_social'];
+const PLACEHOLDERS=['todo','tbd','n/a','unknown','待定','未知','无'];
+const FORBIDDEN=['apiKey','api_key','keyValue','password','secret','token','authorization','bearer','credential','privateKey','seedPhrase','cookie','sessionId','cardNumber','cvv','idNumber','passportNumber','inviteCodePlain','passkeyPrivateKey'];
+function findForbidden(v,s=new Set()){if(!v||typeof v!=='object'||s.has(v))return null;s.add(v);for(const[k,val]of Object.entries(v)){if(FORBIDDEN.includes(k))return k;const h=findForbidden(val,s);if(h)return h;}return null;}
+function pt(v){if(typeof v!=='string')return null;const t=Date.parse(v);return Number.isNaN(t)?null:t;}
+function real(v){return typeof v==='string'&&v.trim().length>=4&&!PLACEHOLDERS.includes(v.trim().toLowerCase());}
+function hashOk(v){return typeof v==='string'&&/^[0-9a-f]{64}$/.test(v);}
+const DAY=24*3600*1000;
+function stop(reason,extra){return{ok:false,decision:'stop',reason,charge:0,price:null,sellable:0,banAppealDelivered:false,flipsTrueNumber:false,dataRetained:true,matrixSocial:'OFF_RESERVED',...(extra||{})};}
+function baseOf(i){return{userId:i.userId,tier:i.tier,configIsDraft:true,charge:0,price:null,sellable:0,banAppealDelivered:false,flipsTrueNumber:false,dataRetained:true,matrixSocial:'OFF_RESERVED'};}
+function prelude(i,policyFn){const f=findForbidden(i);if(f)return stop('forbidden_field_present',{field:f});const p=policyFn(i.policy);if(!p.ok)return stop('policy_invalid',{errors:p.errors});if(typeof i.userId!=='string'||!i.userId.trim())return stop('user_id_required');const now=pt(i.now);if(now===null)return stop('invalid_now');const cells=i.caseCells||i.features||[];if(Array.isArray(cells))for(const c of cells){const fe=c&&typeof c==='object'?c.feature:c;if(RESERVED.includes(fe))return stop('platform_reserved_escalate',{feature:fe});}return{policy:p,now};}
+
+function validateBanAppealPolicy(p={}){const e=[];if(p.appealFeeAllowed)e.push('appeal_must_be_free');const c={appealWindowDays:30,reviewSlaDays:7,maxAppeals:2};if(p.appealWindowDays!==undefined){if(!Number.isInteger(p.appealWindowDays)||p.appealWindowDays<7||p.appealWindowDays>90)e.push('appealWindowDays_out_of_config_range');else c.appealWindowDays=p.appealWindowDays;}if(p.reviewSlaDays!==undefined){if(!Number.isInteger(p.reviewSlaDays)||p.reviewSlaDays<1||p.reviewSlaDays>30)e.push('reviewSlaDays_out_of_config_range');else c.reviewSlaDays=p.reviewSlaDays;}if(p.maxAppeals!==undefined){if(!Number.isInteger(p.maxAppeals)||p.maxAppeals<1||p.maxAppeals>5)e.push('maxAppeals_out_of_config_range');else c.maxAppeals=p.maxAppeals;}return{ok:e.length===0,errors:e,...c,configIsDraft:true,price:null,sellable:0,matrixSocial:'OFF_RESERVED'};}
+function checkBanAppeal(i={}){const pre=prelude(i,validateBanAppealPolicy);if(pre.decision)return pre;const banned=pt(i.bannedAt);if(banned===null||banned>pre.now)return stop('invalid_banned_at');if(!real(i.grounds))return stop('appeal_grounds_required');if(!hashOk(i.evidenceHash))return stop('evidence_hash_required');if(typeof i.bannerId!=='string'||!i.bannerId.trim())return stop('banner_id_required');if(typeof i.reviewerId!=='string'||!i.reviewerId.trim())return stop('reviewer_id_required');if(i.reviewerId===i.bannerId)return stop('reviewer_must_be_independent');if(!Number.isInteger(i.priorAppeals)||i.priorAppeals<0)return stop('prior_appeals_must_be_nonnegative');const derived={daysSinceBan:Math.floor((pre.now-banned)/DAY),appealsUsed:i.priorAppeals+1};if(derived.daysSinceBan>pre.policy.appealWindowDays)return{ok:true,decision:'appeal_window_expired_logic_only',derived,...baseOf(i)};if(i.priorAppeals>=pre.policy.maxAppeals)return{ok:true,decision:'appeal_limit_reached_logic_only',derived,...baseOf(i)};if(!['overturned','upheld','pending'].includes(i.outcome))return stop('invalid_appeal_outcome');return{ok:true,decision:'appeal_'+i.outcome+'_logic_only',derived,reviewSlaDays:pre.policy.reviewSlaDays,...baseOf(i)};}
+module.exports={validateBanAppealPolicy,checkBanAppeal};

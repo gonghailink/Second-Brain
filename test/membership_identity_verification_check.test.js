@@ -1,0 +1,17 @@
+'use strict';
+const{test}=require('node:test');const assert=require('node:assert/strict');
+const D=d=>new Date(Date.UTC(2026,11,25)+d*24*3600*1000).toISOString();
+const{validateIdentityPolicy,checkIdentityVerification}=require('./membership_identity_verification_check.js');
+const base=()=>({userId:'u1',tier:'entry',now:D(0),method:'document',documentHash:'b'.repeat(64),attempts:1,verified:true,verifiedAt:D(-10)});
+test('verified logic only',()=>{const r=checkIdentityVerification(base());assert.equal(r.decision,'identity_verified_logic_only');assert.equal(r.derived.ageDays,10);assert.equal(r.identityVerificationDelivered,false);});
+test('pending named',()=>{const i=base();i.verified=false;assert.equal(checkIdentityVerification(i).decision,'verification_pending_logic_only');});
+test('attempts exhausted named',()=>{const i=base();i.verified=false;i.attempts=5;assert.equal(checkIdentityVerification(i).decision,'verification_attempts_exhausted_logic_only');});
+test('expired reverification named',()=>{const i=base();i.verifiedAt=D(-400);assert.equal(checkIdentityVerification(i).decision,'reverification_needed_logic_only');});
+test('email method needs no document',()=>{const i=base();i.method='email';delete i.documentHash;assert.equal(checkIdentityVerification(i).decision,'identity_verified_logic_only');});
+test('document hash required',()=>{const i=base();i.documentHash='x';assert.equal(checkIdentityVerification(i).reason,'document_hash_required');});
+test('invalid method stops',()=>{const i=base();i.method='guess';assert.equal(checkIdentityVerification(i).reason,'invalid_verification_method');});
+test('raw id number forbidden',()=>{const i=base();i.idNumber='x';const r=checkIdentityVerification(i);assert.equal(r.field,'idNumber');assert.equal(JSON.stringify(r).includes('"x"'),false);});
+test('negative attempts stops',()=>{const i=base();i.attempts=-1;assert.equal(checkIdentityVerification(i).reason,'attempts_must_be_nonnegative');});
+test('reserved escalates',()=>{const i=base();i.features=['matrix_social'];assert.equal(checkIdentityVerification(i).reason,'platform_reserved_escalate');});
+test('policy bans raw storage',()=>{assert.equal(validateIdentityPolicy({storeRawDocumentAllowed:true}).ok,false);assert.equal(validateIdentityPolicy({maxAttempts:99}).ok,false);});
+test('forbidden by name only',()=>{const i=base();i.passportNumber='x';assert.equal(checkIdentityVerification(i).field,'passportNumber');});

@@ -1,0 +1,17 @@
+'use strict';
+const{test}=require('node:test');const assert=require('node:assert/strict');
+const D=d=>new Date(Date.UTC(2026,11,25)+d*24*3600*1000).toISOString();
+const{validateDeviceSlotsPolicy,checkDeviceSlots}=require('./membership_device_slots_check.js');
+const base=()=>({userId:'u1',tier:'entry',now:D(0),devices:[{id:'tv1'}],newDeviceId:'tv2'});
+test('slot available logic only',()=>{const r=checkDeviceSlots(base());assert.equal(r.decision,'device_slot_available_logic_only');assert.equal(r.derived.quota,2);assert.equal(r.deviceSlotsDelivered,false);});
+test('slot full named',()=>{const i=base();i.devices=[{id:'a'},{id:'b'}];assert.equal(checkDeviceSlots(i).decision,'device_slot_full_logic_only');});
+test('free tier zero slots',()=>{const i=base();i.tier='free';i.devices=[];const r=checkDeviceSlots(i);assert.equal(r.derived.quota,0);assert.equal(r.decision,'device_slot_full_logic_only');});
+test('advanced ten slots',()=>{const i=base();i.tier='advanced';assert.equal(checkDeviceSlots(i).derived.quota,10);});
+test('already registered named',()=>{const i=base();i.newDeviceId='tv1';assert.equal(checkDeviceSlots(i).decision,'device_already_registered_logic_only');});
+test('over quota named',()=>{const i=base();i.devices=[{id:'a'},{id:'b'},{id:'c'}];delete i.newDeviceId;assert.equal(checkDeviceSlots(i).decision,'device_slots_over_quota_logic_only');});
+test('duplicate device stops',()=>{const i=base();i.devices=[{id:'a'},{id:'a'}];assert.equal(checkDeviceSlots(i).reason,'duplicate_device_id');});
+test('invalid tier stops',()=>{const i=base();i.tier='vip';assert.equal(checkDeviceSlots(i).reason,'invalid_tier');});
+test('within quota named',()=>{const i=base();delete i.newDeviceId;assert.equal(checkDeviceSlots(i).decision,'device_slots_within_quota_logic_only');});
+test('reserved escalates',()=>{const i=base();i.features=['matrix_social'];assert.equal(checkDeviceSlots(i).reason,'platform_reserved_escalate');});
+test('policy quotas monotonic',()=>{assert.equal(validateDeviceSlotsPolicy({quotas:{free:5,entry:2,medium:5,advanced:10}}).ok,false);});
+test('forbidden by name only',()=>{const i=base();i.apiKey='x';const r=checkDeviceSlots(i);assert.equal(r.field,'apiKey');assert.equal(JSON.stringify(r).includes('"x"'),false);});

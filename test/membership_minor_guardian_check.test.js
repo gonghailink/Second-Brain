@@ -1,0 +1,17 @@
+'use strict';
+const{test}=require('node:test');const assert=require('node:assert/strict');
+const D=d=>new Date(Date.UTC(2026,11,25)+d*24*3600*1000).toISOString();
+const{validateMinorPolicy,checkMinorGuardian}=require('./membership_minor_guardian_check.js');
+const base=()=>({userId:'u1',tier:'free',now:D(0),ageYears:15,guardianConsent:true,guardianRelation:'parent',consentAt:D(-1)});
+test('minor with consent logic only',()=>{const r=checkMinorGuardian(base());assert.equal(r.decision,'minor_with_guardian_consent_logic_only');assert.equal(r.derived.isMinor,true);assert.equal(r.minorGuardianDelivered,false);});
+test('adult named',()=>{const i=base();i.ageYears=20;assert.equal(checkMinorGuardian(i).decision,'adult_no_guardian_needed_logic_only');});
+test('below minimum named',()=>{const i=base();i.ageYears=10;assert.equal(checkMinorGuardian(i).decision,'below_minimum_age_logic_only');});
+test('consent required',()=>{const i=base();i.guardianConsent=false;assert.equal(checkMinorGuardian(i).reason,'guardian_consent_required');});
+test('relation whitelist',()=>{const i=base();i.guardianRelation='friend';assert.equal(checkMinorGuardian(i).reason,'invalid_guardian_relation');});
+test('paid needs guardian payer',()=>{const i=base();i.tier='entry';assert.equal(checkMinorGuardian(i).reason,'paid_tier_requires_guardian_payer');});
+test('paid with guardian payer ok',()=>{const i=base();i.tier='entry';i.guardianPayer=true;assert.equal(checkMinorGuardian(i).decision,'minor_with_guardian_consent_logic_only');});
+test('invalid age stops',()=>{const i=base();i.ageYears=15.5;assert.equal(checkMinorGuardian(i).reason,'invalid_age_years');});
+test('future consent stops',()=>{const i=base();i.consentAt=D(1);assert.equal(checkMinorGuardian(i).reason,'invalid_consent_at');});
+test('reserved escalates',()=>{const i=base();i.features=['matrix_social'];assert.equal(checkMinorGuardian(i).reason,'platform_reserved_escalate');});
+test('policy bans minor self pay',()=>{assert.equal(validateMinorPolicy({minorSelfPayAllowed:true}).ok,false);assert.equal(validateMinorPolicy({minAge:18,adultAge:18}).ok,false);});
+test('forbidden by name only',()=>{const i=base();i.secret='x';const r=checkMinorGuardian(i);assert.equal(r.field,'secret');assert.equal(JSON.stringify(r).includes('"x"'),false);});

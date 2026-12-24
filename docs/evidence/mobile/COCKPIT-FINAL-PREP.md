@@ -4,3 +4,8 @@
 - 四信息框收进顶边伸缩（点顶条展开六格）；左＋打开社交五段，第一格🧠我的大脑默认，其余 Off·reserved 灰锁，顶/社交互斥，Esc 关闭，≥768 硬隐藏。
 - 只本地原型，未推仓未部署，price=null，矩阵社交 OFF_RESERVED 不变。示例气泡非真实会话。
 - 截图 screenshots-final/ 五格 5/5 pass（390主/390顶开/390社交/360/768隐藏），pageerror 0。
+- 掌舵人 16:08 纠正落地：背景按钮功能 Status/Market/Medals/Theme/Nebula/Control 及 Home/Memories/Projects/Team/Light flow 共11个，全部隐藏到最上方伸缩栏 FUNCTIONS 区，主界面（顶栏收起/社交打开/360）可见数=0，顶栏展开可见=11，顶栏外按钮=0（截图台机器断言）。顶开时大脑缩至141px保聊天可见。按钮为原型占位未接线，不冒充功能开通。
+- 重拍 screenshots-final/ 五格 5/5 pass，fn-02 顶开 255,985B，pageerror 0，768 硬隐藏不变。
+
+## 16:11 大脑居中旋转定版
+中间大脑长期保持居中旋转（24s一圈），顶栏展开为覆盖浮层，不推动/不缩小大脑。

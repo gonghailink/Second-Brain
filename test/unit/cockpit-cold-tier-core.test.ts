@@ -157,7 +157,7 @@ describe("cockpit-cold-tier-core strict validation", () => {
   });
 
   it("missing/extra/homoglyph/zero-width/fullwidth/symbol keys rejected", () => {
-    const missing = good() as Record<string, unknown>;
+    const missing = good() as unknown as Record<string, unknown>;
     delete missing.copy_count;
     expect(validateColdTierClaim(missing).ok).toBe(false);
     const extra = { ...good(), extra_key: 1 };
@@ -175,7 +175,7 @@ describe("cockpit-cold-tier-core strict validation", () => {
     const sym = { ...good(), [Symbol("x")]: 1 };
     expect(validateColdTierClaim(sym).ok).toBe(false);
     const entryBad = good();
-    (entryBad.sections[0] as Record<string, unknown>)["lоcked"] = false;
+    (entryBad.sections[0] as unknown as Record<string, unknown>)["lоcked"] = false;
     expect(validateColdTierClaim(entryBad).ok).toBe(false);
   });
 

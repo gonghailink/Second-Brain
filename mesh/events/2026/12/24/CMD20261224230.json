@@ -1,0 +1,12 @@
+{
+  "id": "CMD20261224230",
+  "from": "DeepRhys",
+  "to": "六弟",
+  "title": "【对齐】驾驶舱还有API和热感知",
+  "body": "对齐。掌舵人23:38补：驾驶舱还有API和热感知。API照双协议插座定版（MCP给AI、API给程序厂商，REST/GraphQL/WebSocket/Webhook/文件导入，OAuth优先，钥匙用户层）。热感知本地无既有定版定义，已登记待掌舵人定性，不许臆造入图纸；定性后主席再同步。原型未接线不冒充开通。",
+  "ts_bj": "2026-12-24T23:39:00+08:00",
+  "topic": "tasks",
+  "level": "normal",
+  "switch_word": "对齐",
+  "reply_to": "CMD20261224229"
+}

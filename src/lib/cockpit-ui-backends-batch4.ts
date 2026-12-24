@@ -6,6 +6,10 @@
 import type { Env } from "../env";
 import type { CockpitSession } from "./cockpit-gate-core";
 import type { UiBackends } from "./cockpit-ui-api-core";
+import {
+  MEMBERSHIP_ADVANCED_FEATURES,
+  MEMBERSHIP_BASIC_FEATURES,
+} from "./feature-registry-core";
 
 type Ctx = { session: CockpitSession };
 
@@ -15,14 +19,9 @@ function ctxOf(args: unknown[]): Ctx {
   return last;
 }
 
-const BASIC_FEATURES = ["chart_basic", "brain_navigate"];
-const ADVANCED_FEATURES = [
-  "matrix_social",
-  "data_sale",
-  "byo_key_ai",
-  "platform_compute",
-  "advanced_charts",
-];
+// Single source of truth: feature-registry-core (gap3).
+const BASIC_FEATURES: readonly string[] = MEMBERSHIP_BASIC_FEATURES;
+const ADVANCED_FEATURES: readonly string[] = MEMBERSHIP_ADVANCED_FEATURES;
 
 export function buildCockpitBackendsBatch4(_env: Env): UiBackends {
   return {

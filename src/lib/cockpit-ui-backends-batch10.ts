@@ -216,61 +216,16 @@ function clamp(v: unknown, def: number, max: number): number {
   return Math.min(Math.max(n, 1), max);
 }
 
-export const MEMBERSHIP_BASIC_FEATURES = [
-  "chart_basic", "brain_navigate",
-  // 文档创作基础免费 (LIUDI110): document kind free for all.
-  "document_creation",
-  // 设计创作基础免费: single-page design free for all.
-  "design_creation",
-  // 图片创作基础免费: single image free for all.
-  "image_creation",
-  // 开发助手基础免费: snippet/script free for all.
-  "dev_assistant",
-] as const;
-export const MEMBERSHIP_ADVANCED_FEATURES = [
-  "matrix_social",
-  "data_sale",
-  "byo_key_ai",
-  "platform_compute",
-  "advanced_charts",
-  "storage_expanded",
-  // Merchant switches (掌舵人 2026-12-23): virtual-world shop
-  // and ad slots are charged extra on top of membership;
-  // ordinary users buy goods (basic) but cannot shop/advertise.
-  "virtual_shop",
-  "virtual_ads",
-  "iot_connect",
-  "data_interface",
-  // AI创作中心·任务中心面: membership switch decides.
-  "task_center",
-  // 文档创作高级开关默认关: spreadsheet/presentation/PDF.
-  "document_creation_advanced",
-  // 营销文案创作开关: advanced, default off.
-  "marketing_copy",
-  // 业务助手入口开关: advanced, default off.
-  "business_assistant",
-  // 设计创作高级开关默认关: site/poster/banner.
-  "design_creation_advanced",
-  // 图片创作高级开关默认关: hd/batch/avatar.
-  "image_creation_advanced",
-  // AI客服入口开关: advanced, default off.
-  "ai_customer_service",
-  // 内容审核入口开关: advanced, default off.
-  "content_review",
-  // 开发助手高级开关默认关: project/api/automation.
-  "dev_assistant_advanced",
-  // 健康中心入口开关: advanced, default off.
-  "health_center",
-  // 学习中心入口开关: advanced, default off.
-  "learning_center",
-  // 财务中心入口开关: advanced, default off.
-  "finance_center",
-  // 主题皮肤高级开关默认关: 深空黑金/星云紫/极光青解锁.
-  "theme_skins",
-  // 万物互联 at medium tier to attract the ecosystem
-  // (掌舵人 2026-12-23); Tencent-style switches fused
-  // into the three tiers, not a separate system.
-] as const;
+// Single source of truth: feature-registry-core (gap3). Re-exported
+// here so existing importers keep working; do not re-list features.
+export {
+  MEMBERSHIP_BASIC_FEATURES,
+  MEMBERSHIP_ADVANCED_FEATURES,
+} from "./feature-registry-core";
+import {
+  MEMBERSHIP_BASIC_FEATURES,
+  MEMBERSHIP_ADVANCED_FEATURES,
+} from "./feature-registry-core";
 // Storage tiers (掌舵人 2026-12-23: free 4M is reasonable; basic
 // paid gives 1G — users rarely use 1G and CF capacity we buy is
 // reusable across users, so 1G is a LOGICAL pooled quota, never

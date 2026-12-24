@@ -14,6 +14,7 @@
 import type { Env } from "../env";
 import type { CockpitSession } from "./cockpit-gate-core";
 import { UI_COLUMNS, type UiBackends } from "./cockpit-ui-api-core";
+import { advancedFeatureForColumn } from "./feature-registry-core";
 import { resolveIdentityByUserId } from "./identity";
 import { buildCockpitBackendsBatch4 } from "./cockpit-ui-backends-batch4";
 import { buildCockpitBackendsBatch5 } from "./cockpit-ui-backends-batch5";
@@ -379,12 +380,8 @@ export function buildCockpitBackends(env: Env): UiBackends {
       can_use: async (...args: unknown[]) => {
         const { session } = ctxOf(args);
         const feature = typeof args[0] === "string" ? args[0] : "";
-        const columnFeature: Record<string, string> = {
-          "matrix-social": "matrix_social",
-          "data-sale": "data_sale",
-        };
         const advancedFeature =
-          columnFeature[feature] ??
+          advancedFeatureForColumn(feature) ??
           ((MEMBERSHIP_ADVANCED_FEATURES as readonly string[]).includes(feature)
             ? feature
             : null);

@@ -1,0 +1,46 @@
+{
+ "cell": "junshi airports four-layer true sample",
+ "at": "2026-12-25T04:15:00+08:00",
+ "source": "manual list of 40 real IATA-coded operating airports, 10 per layer, see source-list.md",
+ "sample_file": "airports-true-sample.json",
+ "sample_sha256": "3883ad4db65f181717f3a1bdb69844d27ec6e36d8d4f5cf5bbf0b2ccc8c67e84",
+ "verdict": {
+  "status": "valid",
+  "errors": [],
+  "uncovered_airports_layers": [],
+  "under_rate_ids": [],
+  "unresolved_ids": [],
+  "pending_ids": [],
+  "counts": {
+   "total": 4,
+   "active": 4,
+   "retired": 0,
+   "proposed": 0,
+   "uncovered": 0,
+   "under_rate": 0,
+   "unresolved": 0,
+   "pending": 0
+  },
+  "true_number": "0/31",
+  "lights_lit": 0,
+  "price": null,
+  "flips_true_number": false
+ },
+ "tamper_control_status": "invalid",
+ "readback_checks": [
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+  true
+ ],
+ "readback_all_pass": true,
+ "lights_lit": 0,
+ "true_number": "0/31",
+ "flips_true_number": false
+}

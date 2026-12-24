@@ -533,7 +533,7 @@ export function pointRestoreSummary(claim: unknown): string {
 export function planCockpitPointRestore(opts: {
   restoreCount?: number; completedCount?: number;
   fileCount?: number; restoreMode?: string;
-  restoreScope?: string; maxRestoreMb?: number; snapshotRetentionDays?: number; pointCopyCount?: number; columns?: number;
+  restoreScope?: string; maxRestoreMb?: number; snapshotRetentionDays?: number; pointAgeDays?: number; pointCopyCount?: number; columns?: number;
   reducedMotion?: boolean;
 } = {}) {
   const fail = (reason: string) =>

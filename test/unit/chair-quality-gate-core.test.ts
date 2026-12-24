@@ -57,3 +57,33 @@ describe("chair quality gate", () => {
     expect(r.returnRate).toBe(0.5);
   });
 });
+import { scanHomoglyphFlags, normalizeFlagKey } from "../../src/lib/chair-quality-gate-core";
+describe("homoglyph flag scan", () => {
+  it("plain live flags are reported, false/null are clean", () => {
+    expect(scanHomoglyphFlags({ sent: true })).toHaveLength(1);
+    expect(scanHomoglyphFlags({ sent: false, presented: false, judgment: null, accepted: false, price: null })).toEqual([]);
+  });
+  it("cyrillic te and komi de disguises are caught", () => {
+    expect(scanHomoglyphFlags({ "sen\u0442": true })).toHaveLength(1);
+    expect(scanHomoglyphFlags({ "presen\u0442ed": true })).toHaveLength(1);
+    expect(scanHomoglyphFlags({ "judgmen\u0442": "pass" })).toHaveLength(1);
+    expect(scanHomoglyphFlags({ "accepte\u0501": true })).toHaveLength(1);
+  });
+  it("greek, zero-width and fullwidth disguises are caught", () => {
+    expect(scanHomoglyphFlags({ "pr\u03b9ce": 1 })).toHaveLength(1);
+    expect(scanHomoglyphFlags({ "s\u200bent": true })).toHaveLength(1);
+    expect(scanHomoglyphFlags({ "\uff53\uff45\uff4e\uff54": true })).toHaveLength(1);
+  });
+  it("nested and array flags are caught, benign keys are not", () => {
+    expect(scanHomoglyphFlags({ a: [{ accepted: 1 }] })).toHaveLength(1);
+    expect(scanHomoglyphFlags({ sender: true, prices: 3, note: "sent" })).toEqual([]);
+  });
+  it("normalize folds disguised keys to plain flag names", () => {
+    expect(normalizeFlagKey("sen\u0442")).toBe("sent");
+    expect(normalizeFlagKey("accepte\u0501")).toBe("accepted");
+  });
+  it("cycles fail closed instead of looping", () => {
+    const o: Record<string, unknown> = {}; o.self = o;
+    expect(scanHomoglyphFlags(o)).toContain("$.self:cycle");
+  });
+});

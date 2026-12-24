@@ -141,7 +141,7 @@ describe("cockpit-delete-account-core", () => {
   });
 
   it("exact keys: missing/extra/homoglyph/zero-width/fullwidth/symbol", () => {
-    const missing = base() as Record<string, unknown>;
+    const missing = base() as unknown as Record<string, unknown>;
     delete missing.enabled;
     expect(validateDeleteAccountClaim(missing).ok).toBe(false);
     expect(validateDeleteAccountClaim({ ...base(), extra: 1 }).ok).toBe(false);
@@ -158,7 +158,7 @@ describe("cockpit-delete-account-core", () => {
     expect(validateDeleteAccountClaim(
       { ...base(), [Symbol("x")]: 1 }).ok).toBe(false);
     const secExtra = base();
-    (secExtra.sections[0] as Record<string, unknown>).extra = 1;
+    (secExtra.sections[0] as unknown as Record<string, unknown>).extra = 1;
     expect(validateDeleteAccountClaim(secExtra).ok).toBe(false);
   });
 

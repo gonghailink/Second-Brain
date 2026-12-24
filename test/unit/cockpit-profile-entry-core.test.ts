@@ -94,7 +94,7 @@ describe("cockpit-profile-entry-core strict validation", () => {
       expect(validateProfileEntryClaim(c).ok).toBe(false);
     }
     for (const k of ["enabled", "signed_in", "admin", "show_avatar"]) {
-      const c = good(); (c as Record<string, unknown>)[k] = 1;
+      const c = good(); (c as unknown as Record<string, unknown>)[k] = 1;
       expect(validateProfileEntryClaim(c).ok).toBe(false);
     }
     const c = good(); c.active_entry = "security"; // locked for guest
@@ -108,13 +108,13 @@ describe("cockpit-profile-entry-core strict validation", () => {
       ["facade_ready", true], ["accepted", true],
       ["purchasable", true], ["price", 0], ["price", 9.9],
     ] as const) {
-      const c = good(); (c as Record<string, unknown>)[k] = v;
+      const c = good(); (c as unknown as Record<string, unknown>)[k] = v;
       expect(validateProfileEntryClaim(c).ok).toBe(false);
     }
   });
 
   it("missing/extra/homoglyph/zero-width/fullwidth keys rejected", () => {
-    const missing = good() as Record<string, unknown>;
+    const missing = good() as unknown as Record<string, unknown>;
     delete missing.tier;
     expect(validateProfileEntryClaim(missing).ok).toBe(false);
     const extra = { ...good(), extra_key: 1 };
@@ -127,7 +127,7 @@ describe("cockpit-profile-entry-core strict validation", () => {
     const fw = { ...good(), ["ｔier"]: "free" };
     expect(validateProfileEntryClaim(fw).ok).toBe(false);
     const entryBad = good();
-    (entryBad.entries[0] as Record<string, unknown>)["lockeԁ"] = false;
+    (entryBad.entries[0] as unknown as Record<string, unknown>)["lockeԁ"] = false;
     expect(validateProfileEntryClaim(entryBad).ok).toBe(false);
   });
 

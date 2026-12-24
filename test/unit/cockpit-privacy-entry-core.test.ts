@@ -119,24 +119,24 @@ describe("cockpit-privacy-entry-core", () => {
   it("exact keys incl homoglyph/zero-width/fullwidth/symbol", () => {
     const extra = { ...base(), extra: 1 };
     expect(validatePrivacyEntryClaim(extra).ok).toBe(false);
-    const missing = base() as Record<string, unknown>;
+    const missing = base() as unknown as Record<string, unknown>;
     delete missing.enabled;
     expect(validatePrivacyEntryClaim(missing).ok).toBe(false);
     // accepted 含字母 t,用西里尔 т 伪装;facade_ready 无 t 不用。
-    const homo = base() as Record<string, unknown>;
+    const homo = base() as unknown as Record<string, unknown>;
     homo["accep\u0442ed"] = false;
     expect(validatePrivacyEntryClaim(homo).ok).toBe(false);
-    const zw = base() as Record<string, unknown>;
+    const zw = base() as unknown as Record<string, unknown>;
     zw["accep\u200bted"] = false;
     expect(validatePrivacyEntryClaim(zw).ok).toBe(false);
-    const fw = base() as Record<string, unknown>;
+    const fw = base() as unknown as Record<string, unknown>;
     fw["ａccepted"] = false;
     expect(validatePrivacyEntryClaim(fw).ok).toBe(false);
-    const sym = base() as Record<PropertyKey, unknown>;
+    const sym = base() as unknown as Record<PropertyKey, unknown>;
     sym[Symbol("x")] = 1;
     expect(validatePrivacyEntryClaim(sym).ok).toBe(false);
     const secExtra = base();
-    (secExtra.sections[0] as Record<string, unknown>).extra = 1;
+    (secExtra.sections[0] as unknown as Record<string, unknown>).extra = 1;
     expect(validatePrivacyEntryClaim(secExtra).ok).toBe(false);
   });
 

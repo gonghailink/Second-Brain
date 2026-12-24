@@ -64,7 +64,7 @@ describe("cockpit-five-centers-core strict validation", () => {
   });
 
   it("missing/extra/homoglyph/zero-width/fullwidth keys rejected", () => {
-    const a = good() as Record<string, unknown>; delete a.columns;
+    const a = good() as unknown as Record<string, unknown>; delete a.columns;
     expect(validateFiveCentersClaim(a).ok).toBe(false);
     const b = { ...good(), open: true };
     expect(validateFiveCentersClaim(b).ok).toBe(false);
@@ -87,7 +87,7 @@ describe("cockpit-five-centers-core strict validation", () => {
     const c = good(); c.centers = c.centers.slice(0, 4);
     expect(validateFiveCentersClaim(c).ok).toBe(false);
     const d = good();
-    (d.centers[0] as Record<string, unknown>).price = 1;
+    (d.centers[0] as unknown as Record<string, unknown>).price = 1;
     expect(validateFiveCentersClaim(d).ok).toBe(false);
     const e = good(); e.centers = "data" as never;
     expect(validateFiveCentersClaim(e).ok).toBe(false);

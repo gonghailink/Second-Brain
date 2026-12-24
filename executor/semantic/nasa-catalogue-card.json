@@ -1,0 +1,18 @@
+{
+ "source_id": "nasa-images-api",
+ "name": "NASA Image and Video Library API",
+ "official_door": "https://images-api.nasa.gov/search?q=electron&media_type=image&page_size=5",
+ "licence": "public domain (NASA media, generally not copyrighted; attribution requested, some items may carry restrictions)",
+ "rate_limit": "no key, reasonable use",
+ "fetched_at_cst": "2026-12-25T04:31:58.587672+08:00",
+ "http_status": 200,
+ "entries_fetched": 5,
+ "entries_bytes": 1347,
+ "entries_sha256": "1944d9be5d0c8c5bbcb3569eb8c1e818d88a8321874bce5c42e04075235a0b8b",
+ "raw_bytes": 7185,
+ "count_metadata": 2230,
+ "price": null,
+ "sellable": 0,
+ "flips_true_number": false,
+ "deployed": false
+}

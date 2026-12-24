@@ -101,7 +101,7 @@ describe("cockpit-search-entry-core strict validation", () => {
   });
 
   it("missing/extra/homoglyph/zero-width/fullwidth keys rejected", () => {
-    const a = good() as Record<string, unknown>;
+    const a = good() as unknown as Record<string, unknown>;
     delete a.scope;
     expect(validateSearchEntryClaim(a).ok).toBe(false);
     const b = { ...good(), extra: 1 };
@@ -116,7 +116,7 @@ describe("cockpit-search-entry-core strict validation", () => {
     const f = { ...good(), "ｓcope": "international-only" };
     expect(validateSearchEntryClaim(f).ok).toBe(false);
     const g = good();
-    (g.modes[0] as Record<string, unknown>).extra = 1;
+    (g.modes[0] as unknown as Record<string, unknown>).extra = 1;
     expect(validateSearchEntryClaim(g).ok).toBe(false);
   });
 

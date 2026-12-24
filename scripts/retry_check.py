@@ -1,301 +1,271 @@
 #!/usr/bin/env python3
-"""备份失败后重试决策记录校验（图纸行:备份，只本地只读，永不联网/删除）。
+"""CI 步骤/任务内重试声明校验（图纸行:CI，只本地）。
 
-分工：attempt_check 管单次尝试回执（含 next_retry_at 退避下限），
-run_check 管整轮尝试拼合，event_check 管状态迁移；本件专管「一试
-失败之后那一次决策本身」——排重试 / 放弃 / 升级三选一是否合法：
-只有可重试错误（unavailable/timeout，口径复用 attempt_check）且未
-达尝试上限才许排重试，退避阶梯复用 attempt_check.backoff_minutes
-防漂移，排期不得早于退避下限、不得晚于失败后 7 天截止，抖动
-须声明且与排期差逐秒对平；mismatch 是数据完整性问题，恒升级
-掌舵人、不许悄悄放弃或盲目重试；可重试却提前放弃须主席亲决；
-升级须指明升级给谁。可选 --attempt 与失败试回执互证：号/错误/
-可重试/结束时刻/包名逐字对平，失败试本身须经 attempt_check 验
-为有效失败。决策有效 != 已重试 != 已同步 != 翻证（真数仍 0/4，
-price=null）；synthetic 永不计真，空记录明报无实物，凭证形态
-字段递归拒绝只报字段名不回显。删除/解密不属本决策，出现即越界。
-退出码 0 决策有效 / 1 无效·合成·空 / 2 读不了。
-入仓注意：本件 import 同目录 attempt_check，落点须同目录或改 import。
+与 rerun_check（整跑重跑）、flaky_check（不稳定测试登记）、
+continue_on_error_check（失败继续）分工：本件专管 retry 面——
+步骤/job 内自动重试有没有把真失败重试成绿掩盖掉、重试次数
+有没有上限且只许收紧、无限重试/对确定性失败（编译/断言）
+也重试有没有开、重试率与重试后通过率派生复算有没有藏、
+退避间隔够不够、观察陈旧。retry 声明对版 != 失败真已修复
+!= CI 全绿 != 已授权 cancel，永不联网。合成永不计，凭证
+字段整单拒绝不回显。
+
+输入 JSON：{"checked_at": ISO带时区, "workflow": "ci.yml",
+  "entries": [{"target": "second-brain", "scope": "step",
+               "steps_total": 200, "steps_retried": 0,
+               "steps_passed_after_retry": 0,
+               "steps_failed_after_retry": 0,
+               "declared_retry_rate_pct": 0.0,
+               "declared_retry_pass_rate_pct": 0.0,
+               "max_attempts": 3, "baseline_max_attempts": 3,
+               "max_retry_passed": 0,
+               "unlimited_retry": false,
+               "retry_on_deterministic": false,
+               "observed_backoff_seconds": 10,
+               "min_backoff_seconds": 5,
+               "observed_at": ISO带时区,
+               "declared_age_hours": 2.0, "max_age_hours": 72}],
+  "declared_entry_count": int, "declared_over_count": int,
+  "synthetic": false, "price": null}
+退出 0 对版 / 1 不过·待补 / 2 读不了。price=null。
 """
-import argparse, json, re, sys
-from datetime import datetime, timedelta, timezone
+import argparse
+import json
+import sys
+from datetime import datetime
+from pathlib import Path
 
-import attempt_check
-
-CST = timezone(timedelta(hours=8))
-RETRY_VERSION = 1
-RETRY_KIND = "backup-retry-decision"
-DECISIONS = ("schedule_retry", "give_up", "escalate")
-DECIDERS = ("deeprhys-chair", "liudi-seat", "sentinel")
-ESCALATE_TO = ("user-helmsman", "deeprhys-chair")
-ERROR_CODES = attempt_check.ERROR_CODES
-RETRYABLE_ERRORS = attempt_check.RETRYABLE_ERRORS
-MAX_ATTEMPTS = attempt_check.MAX_ATTEMPTS
-MAX_RETRY_GAP_DAYS = attempt_check.MAX_RETRY_GAP_DAYS
-MAX_JITTER_SECONDS = 3600
-REQUIRED_KEYS = {"retry_version", "kind", "decision_id", "run_id",
-                 "package_date", "package_name", "synthetic",
-                 "failed_attempt", "next_attempt", "error_code",
-                 "retryable", "decision", "decided_at", "decided_by",
-                 "failed_ended_at", "earliest_retry_at", "deadline_at",
-                 "scheduled_for", "backoff_minutes", "jitter_seconds",
-                 "escalate_to", "reason", "idempotency_key"}
-CREDENTIAL_HINTS = attempt_check.CREDENTIAL_HINTS
-_DECISION_ID_RE = re.compile(
-    r"^backup-retry-(\d{4}-\d{2}-\d{2})-[0-9a-z]{4,32}$")
-_RUN_ID_RE = re.compile(r"^backup-run-(\d{4}-\d{2}-\d{2})-[0-9a-z]{4,32}$")
-_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
-_FORBIDDEN = ("delete", "decrypt", "purge", "wipe")
-_PLACEHOLDERS = ("", "todo", "tbd", "placeholder", "待定", "无", "n/a")
+CREDENTIAL_FIELDS = {"token_value", "api_key", "password", "secret",
+                     "secret_value", "credential", "token", "jwt",
+                     "retry_token", "authorization", "access_key",
+                     "session_token", "private_key"}
+SCOPES = {"step", "job"}
 
 
-def _parse_dt(text):
-    if not isinstance(text, str):
+def _time(value):
+    if not isinstance(value, str) or not value.strip():
         return None
     try:
-        dt = datetime.fromisoformat(text.replace("Z", "+00:00"))
+        dt = datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
     except ValueError:
         return None
     return dt if dt.tzinfo is not None else None
 
 
-def _credential_fields(obj, path=""):
-    found = []
+def _int(value):
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def _num(value):
+    return (isinstance(value, (int, float))
+            and not isinstance(value, bool))
+
+
+def _has_credential(obj):
     if isinstance(obj, dict):
-        for k, v in obj.items():
-            p = f"{path}.{k}" if path else str(k)
-            if any(h in str(k).lower() for h in CREDENTIAL_HINTS):
-                found.append(p)
-            found += _credential_fields(v, p)
-    elif isinstance(obj, list):
-        for i, v in enumerate(obj):
-            found += _credential_fields(v, f"{path}[{i}]")
-    return found
+        return bool(CREDENTIAL_FIELDS & set(obj)) or any(
+            _has_credential(v) for v in obj.values())
+    if isinstance(obj, list):
+        return any(_has_credential(v) for v in obj)
+    return False
 
 
-def check(rec, attempt=None, as_of=None):
-    """校验一份重试决策记录。返回 dict，ok=True 才算决策有效。"""
-    as_of = as_of or datetime.now(CST)
-    base = {"ok": False, "verdict": "invalid", "issues": [],
-            "true_number": "0/4", "flips_true_number": False,
-            "price": None, "retried": False}
-    if rec is None or rec == {}:
-        base["verdict"] = "no_retry_record"
-        base["issues"] = ["无重试决策实物，明报无实物不冒充已决策"]
-        return base
-    if not isinstance(rec, dict):
-        base["issues"] = ["决策记录须为 JSON 对象"]
-        return base
-    errors = []
-    cred = _credential_fields(rec)
-    if cred:
-        errors.append(f"凭证形态字段拒绝（只报字段名）: {cred}")
-    keys = set(rec)
-    if keys != REQUIRED_KEYS:
-        errors.append(f"字段集不对平 缺={sorted(REQUIRED_KEYS-keys)} "
-                      f"多={sorted(keys-REQUIRED_KEYS)}")
-    if rec.get("retry_version") != RETRY_VERSION:
-        errors.append("retry_version 须为 1")
-    if rec.get("kind") != RETRY_KIND:
-        errors.append(f"kind 须为 {RETRY_KIND}")
-    if "price" in rec and rec.get("price") is not None:
-        errors.append("price 须为 null")
-    synthetic = rec.get("synthetic")
-    if not isinstance(synthetic, bool):
-        errors.append("synthetic 须为布尔")
-    package_date = rec.get("package_date")
-    if not (isinstance(package_date, str)
-            and _DATE_RE.match(package_date)):
-        errors.append("package_date 须为 YYYY-MM-DD")
-        package_date = None
-    else:
-        try:
-            datetime.strptime(package_date, "%Y-%m-%d")
-        except ValueError:
-            errors.append("package_date 不是真实日期")
-            package_date = None
-    if package_date:
-        if rec.get("package_name") != f"brain-{package_date}.json.gpg":
-            errors.append("package_name 须派生 brain-<包日>.json.gpg")
-        m = _DECISION_ID_RE.match(str(rec.get("decision_id", "")))
-        if not m or m.group(1) != package_date:
-            errors.append("decision_id 日期须与包日对平")
-        m = _RUN_ID_RE.match(str(rec.get("run_id", "")))
-        if not m or m.group(1) != package_date:
-            errors.append("run_id 日期须与包日对平")
-    failed = rec.get("failed_attempt")
-    nxt = rec.get("next_attempt")
-    if not isinstance(failed, int) or isinstance(failed, bool) \
-            or not 1 <= failed <= MAX_ATTEMPTS:
-        errors.append(f"failed_attempt 须为 1..{MAX_ATTEMPTS} 整数")
-        failed = None
-    if failed is not None and nxt != failed + 1:
-        errors.append("next_attempt 须恰为 failed_attempt+1")
-    if package_date and isinstance(nxt, int):
-        expect_key = f"backup-retry:{package_date}:attempt{nxt}"
-        if rec.get("idempotency_key") != expect_key:
-            errors.append("idempotency_key 与派生不对平（同包同试只许一决）")
-    error_code = rec.get("error_code")
-    if error_code not in ERROR_CODES:
-        errors.append(f"error_code 须为 {ERROR_CODES} 之一")
-    retryable = rec.get("retryable")
-    if not isinstance(retryable, bool):
-        errors.append("retryable 须为布尔")
-    elif error_code in ERROR_CODES \
-            and retryable != (error_code in RETRYABLE_ERRORS):
-        errors.append("retryable 与错误类不对平（仅 unavailable/timeout 可重试）")
-    decision = rec.get("decision")
-    if decision not in DECISIONS:
-        errors.append(f"decision 须为 {DECISIONS} 之一")
-    decided_by = rec.get("decided_by")
-    if decided_by not in DECIDERS:
-        errors.append(f"decided_by 须为 {DECIDERS} 之一")
-    reason = rec.get("reason")
-    if not isinstance(reason, str) \
-            or reason.strip().lower() in _PLACEHOLDERS \
-            or len(reason.strip()) < 4:
-        errors.append("reason 须为真实理由，不得占位")
-    elif any(w in reason.lower() for w in _FORBIDDEN):
-        errors.append("reason 含删除/解密越界动作，保留域另行批准")
-    decided_at = _parse_dt(rec.get("decided_at"))
-    failed_ended = _parse_dt(rec.get("failed_ended_at"))
-    earliest = _parse_dt(rec.get("earliest_retry_at"))
-    deadline = _parse_dt(rec.get("deadline_at"))
-    for name, dt in (("decided_at", decided_at),
-                     ("failed_ended_at", failed_ended),
-                     ("earliest_retry_at", earliest),
-                     ("deadline_at", deadline)):
-        if dt is None:
-            errors.append(f"{name} 须为带时区 ISO 时刻")
-    if decided_at and decided_at > as_of + timedelta(minutes=5):
-        errors.append("decided_at 超未来容差 5min")
-    if decided_at and failed_ended and decided_at < failed_ended:
-        errors.append("decided_at 不得早于失败结束时刻")
-    backoff = rec.get("backoff_minutes")
-    if failed is not None:
-        expect_backoff = attempt_check.backoff_minutes(failed)
-        if backoff != expect_backoff:
-            errors.append(f"backoff_minutes 须为阶梯值 {expect_backoff}，"
-                          "与 attempt_check 同口径防漂移")
-    if failed_ended and earliest and isinstance(backoff, int):
-        if earliest != failed_ended + timedelta(minutes=backoff):
-            errors.append("earliest_retry_at 须恰为失败结束+退避")
-    if failed_ended and deadline:
-        if deadline != failed_ended + timedelta(days=MAX_RETRY_GAP_DAYS):
-            errors.append(f"deadline_at 须恰为失败结束+{MAX_RETRY_GAP_DAYS}天")
-    scheduled = rec.get("scheduled_for")
-    jitter = rec.get("jitter_seconds")
-    if not isinstance(jitter, int) or isinstance(jitter, bool) \
-            or not 0 <= jitter <= MAX_JITTER_SECONDS:
-        errors.append(f"jitter_seconds 须为 0..{MAX_JITTER_SECONDS} 整数")
-        jitter = None
-    escalate_to = rec.get("escalate_to")
-    if decision == "schedule_retry":
-        if retryable is not True:
-            errors.append("不可重试错误不许排重试")
-        if failed is not None and failed >= MAX_ATTEMPTS:
-            errors.append("已达尝试上限，不许再排重试")
-        if error_code == "mismatch":
-            errors.append("mismatch 恒升级，不许盲目重试")
-        sched_dt = _parse_dt(scheduled)
-        if sched_dt is None:
-            errors.append("schedule_retry 须带带时区 scheduled_for")
+def check(receipt):
+    base = {"ci_green": False, "cancel_authorized": False, "price": None,
+            "entry_count": None, "over_count": None}
+    if not isinstance(receipt, dict):
+        return dict(base, verdict="invalid",
+                    errors=["receipt_not_object"], pending=[])
+    if _has_credential(receipt):
+        return dict(base, verdict="invalid",
+                    errors=["credential_field_present"], pending=[])
+    errors, pending = [], []
+    if receipt.get("synthetic") is not False:
+        errors.append("synthetic_not_false")
+    if receipt.get("price") is not None:
+        errors.append("price_not_null")
+    if receipt.get("ci_green"):
+        errors.append("ci_green_claimed")
+    if receipt.get("cancel_authorized"):
+        errors.append("cancel_authorized_claimed")
+    checked = _time(receipt.get("checked_at"))
+    if checked is None:
+        errors.append("checked_at_invalid")
+    wf = receipt.get("workflow")
+    if not isinstance(wf, str) or not wf.endswith((".yml", ".yaml")):
+        errors.append("workflow_invalid")
+    entries = receipt.get("entries")
+    if not isinstance(entries, list):
+        return dict(base, verdict="invalid",
+                    errors=errors + ["entries_not_list"], pending=pending)
+    if not entries:
+        pending.append("entries_empty_no_evidence")
+    seen, over = set(), 0
+    for i, e in enumerate(entries):
+        p = "entry%d" % i
+        if not isinstance(e, dict):
+            errors.append(p + "_not_object")
+            continue
+        target = e.get("target")
+        if not isinstance(target, str) or not target.strip():
+            errors.append(p + "_target_invalid")
+        elif target in seen:
+            errors.append(p + "_target_duplicate")
         else:
-            if earliest and sched_dt < earliest:
-                errors.append("scheduled_for 早于退避下限")
-            if deadline and sched_dt > deadline:
-                errors.append("scheduled_for 晚于 7 天截止，另起一轮不冒充重试")
-            if decided_at and sched_dt < decided_at:
-                errors.append("scheduled_for 不得早于决策时刻")
-            if earliest and jitter is not None:
-                diff = int((sched_dt - earliest).total_seconds())
-                if diff != jitter:
-                    errors.append("jitter_seconds 须与排期-退避下限逐秒对平")
-        if escalate_to is not None:
-            errors.append("schedule_retry 的 escalate_to 须为 null")
-    elif decision in ("give_up", "escalate"):
-        if scheduled is not None:
-            errors.append(f"{decision} 的 scheduled_for 须为 null，不冒充已排期")
-        if jitter not in (0, None):
-            errors.append(f"{decision} 的 jitter_seconds 须为 0")
-        if decision == "give_up":
-            if escalate_to is not None:
-                errors.append("give_up 的 escalate_to 须为 null")
-            if error_code == "mismatch":
-                errors.append("mismatch 不许悄悄放弃，恒升级掌舵人")
-            if retryable is True and failed is not None \
-                    and failed < MAX_ATTEMPTS \
-                    and decided_by != "deeprhys-chair":
-                errors.append("可重试且未达上限却提前放弃，须主席亲决")
+            seen.add(target)
+        if e.get("scope") not in SCOPES:
+            errors.append(p + "_scope_not_whitelisted")
+        counts = {}
+        counts_ok = True
+        for name in ("steps_total", "steps_retried",
+                     "steps_passed_after_retry",
+                     "steps_failed_after_retry"):
+            val = e.get(name)
+            counts[name] = val
+            if not _int(val) or val < 0:
+                errors.append(p + "_" + name + "_invalid")
+                counts_ok = False
+        if _int(counts["steps_total"]) and counts["steps_total"] == 0:
+            errors.append(p + "_steps_total_zero")
+            counts_ok = False
+        entry_over = False
+        if counts_ok:
+            total = counts["steps_total"]
+            retried = counts["steps_retried"]
+            passed = counts["steps_passed_after_retry"]
+            failed = counts["steps_failed_after_retry"]
+            if retried > total:
+                errors.append(p + "_steps_retried_exceeds_total")
+            # 一致性闸：重试过的步骤最终不是重试后过就是重试后
+            # 仍败，两者之和必须等于重试数，藏去向判错。
+            if passed + failed != retried:
+                errors.append(p + "_retry_outcome_mismatch")
+            # 双派生复算：重试率与重试后通过率不许自己说了算；
+            # 零重试时重试后通过率恒为 0。
+            rate = retried * 100.0 / total
+            declared = e.get("declared_retry_rate_pct")
+            if not _num(declared) or abs(declared - rate) > 0.01:
+                errors.append(p + "_declared_retry_rate_mismatch")
+            pass_rate = passed * 100.0 / retried if retried else 0.0
+            declared_pass = e.get("declared_retry_pass_rate_pct")
+            if (not _num(declared_pass)
+                    or abs(declared_pass - pass_rate) > 0.01):
+                errors.append(
+                    p + "_declared_retry_pass_rate_mismatch")
+            # 重试后通过零容忍闸（本面独有）：失败重试成绿是
+            # flaky 被掩盖的证据，上限只许为零，放宽 pending；
+            # 重试后通过超上限计 over 并点名。
+            max_passed = e.get("max_retry_passed")
+            if not _int(max_passed) or max_passed < 0:
+                errors.append(p + "_max_retry_passed_invalid")
+            else:
+                if max_passed > 0:
+                    pending.append(p + "_max_retry_passed_too_lax")
+                if passed > max_passed:
+                    entry_over = True
+                    pending.append(p + "_retry_passed_present")
+            # 尝试上限闸：max_attempts 至少 1（1=不重试），
+            # >5 pending 太松，棘轮只许收紧（不许较 baseline
+            # 放宽）；上限为 1 却有重试自相矛盾判错。
+            max_attempts = e.get("max_attempts")
+            if not _int(max_attempts) or max_attempts < 1:
+                errors.append(p + "_max_attempts_invalid")
+            else:
+                if max_attempts > 5:
+                    pending.append(p + "_max_attempts_too_lax")
+                baseline = e.get("baseline_max_attempts")
+                if baseline is not None:
+                    if not _int(baseline) or baseline < 1:
+                        errors.append(
+                            p + "_baseline_max_attempts_invalid")
+                    elif max_attempts > baseline:
+                        pending.append(
+                            p + "_max_attempts_loosened_ratchet_broken")
+                if max_attempts == 1 and retried > 0:
+                    errors.append(
+                        p + "_retried_despite_single_attempt")
+        # 无限重试零容忍闸（本面独有）：unlimited_retry 开着
+        # 等于失败永远重试到绿，pending 点名且计 over。
+        unlimited = e.get("unlimited_retry")
+        if not isinstance(unlimited, bool):
+            errors.append(p + "_unlimited_retry_invalid")
+        elif unlimited:
+            pending.append(p + "_unlimited_retry_enabled")
+            entry_over = True
+        # 确定性失败重试闸（本面独有）：编译错误/断言失败重试
+        # 只会掩盖真 bug，只许对瞬时故障重试，开着计 over。
+        deterministic = e.get("retry_on_deterministic")
+        if not isinstance(deterministic, bool):
+            errors.append(p + "_retry_on_deterministic_invalid")
+        elif deterministic:
+            pending.append(p + "_retry_on_deterministic_enabled")
+            entry_over = True
+        # 退避闸：观测退避低于下限计 over（无退避连打掩盖
+        # 瞬时故障也烧配额），恰等于下限算过；下限 <1 秒
+        # pending 太松。
+        backoff = e.get("observed_backoff_seconds")
+        min_backoff = e.get("min_backoff_seconds")
+        if not _num(backoff) or backoff < 0:
+            errors.append(p + "_observed_backoff_seconds_invalid")
+        elif not _num(min_backoff) or min_backoff < 0:
+            errors.append(p + "_min_backoff_seconds_invalid")
         else:
-            if escalate_to not in ESCALATE_TO:
-                errors.append(f"escalate 须指明 escalate_to {ESCALATE_TO} 之一")
-            if escalate_to == decided_by:
-                errors.append("不得升级给自己")
-    if attempt is not None:
-        att = attempt_check.check(attempt, as_of=as_of)
-        if not att.get("ok") or att.get("outcome") != "failed":
-            errors.append("互证失败试本身须经 attempt_check 验为有效 failed")
-        else:
-            if attempt.get("attempt") != failed:
-                errors.append("互证尝试号与 failed_attempt 不对平")
-            if attempt.get("error_code") != error_code:
-                errors.append("互证 error_code 不对平")
-            if attempt.get("retryable") != retryable:
-                errors.append("互证 retryable 不对平")
-            if attempt.get("package_date") != package_date:
-                errors.append("互证 package_date 不对平")
-            if _parse_dt(attempt.get("ended_at")) != failed_ended:
-                errors.append("互证失败结束时刻不对平")
-            if decision == "schedule_retry" \
-                    and attempt.get("next_retry_at") is not None \
-                    and _parse_dt(attempt.get("next_retry_at")) != earliest:
-                errors.append("互证 next_retry_at 须与退避下限对平")
-    if errors:
-        base["issues"] = errors
-        if synthetic is True:
-            base["verdict"] = "synthetic_not_counted"
-        return base
-    if synthetic:
-        base["verdict"] = "synthetic_not_counted"
-        base["issues"] = ["synthetic 决策永不计真"]
-        return base
-    base["ok"] = True
-    base["verdict"] = f"retry_{decision}"
-    base["decision"] = decision
-    base["failed_attempt"] = failed
-    base["next_attempt"] = nxt
-    return base
+            if min_backoff < 1:
+                pending.append(p + "_min_backoff_seconds_too_lax")
+            if backoff < min_backoff:
+                entry_over = True
+                pending.append(p + "_backoff_below_min")
+        if entry_over:
+            over += 1
+        observed = _time(e.get("observed_at"))
+        max_age = e.get("max_age_hours")
+        if observed is None:
+            errors.append(p + "_observed_at_invalid")
+        elif checked is not None:
+            age = (checked - observed).total_seconds() / 3600.0
+            if age < 0:
+                errors.append(p + "_observed_in_future")
+            declared_age = e.get("declared_age_hours")
+            if not _num(declared_age) or abs(declared_age - age) > 0.01:
+                errors.append(p + "_declared_age_mismatch")
+            if not _num(max_age) or max_age < 1 or max_age > 720:
+                errors.append(p + "_max_age_hours_invalid")
+            elif age > max_age:
+                pending.append(p + "_observation_stale")
+    if receipt.get("declared_entry_count") != len(entries):
+        errors.append("declared_entry_count_mismatch")
+    if receipt.get("declared_over_count") != over:
+        errors.append("declared_over_count_mismatch")
+    if over:
+        pending.append("over_threshold_entries_present")
+    verdict = "invalid" if errors else ("pending" if pending else "valid")
+    return dict(base, verdict=verdict, errors=errors, pending=pending,
+                entry_count=len(entries), over_count=over)
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description="备份重试决策只读校验")
-    ap.add_argument("record", nargs="?",
-                    help="重试决策 JSON 路径，- 为 stdin；缺省报无实物")
-    ap.add_argument("--attempt", help="失败试回执 JSON，与决策互证")
-    ap.add_argument("--as-of", help="判定时刻 ISO 带时区，默认现在")
-    a = ap.parse_args(argv)
-
-    def load(path):
-        raw = sys.stdin.read() if path == "-" else \
-            open(path, encoding="utf-8").read()
-        return json.loads(raw)
-
+    ap = argparse.ArgumentParser()
+    ap.add_argument("receipt", nargs="?")
+    args = ap.parse_args(argv)
+    if not args.receipt:
+        print(json.dumps({"verdict": "pending",
+                          "note": "dry-run-no-network",
+                          "ci_green": False,
+                          "cancel_authorized": False,
+                          "price": None}))
+        return 1
     try:
-        as_of = _parse_dt(a.as_of) if a.as_of else datetime.now(CST)
-        if as_of is None:
-            raise ValueError("--as-of 须带时区 ISO 时刻")
-        attempt = load(a.attempt) if a.attempt else None
-        if not a.record:
-            r = check(None, attempt=attempt, as_of=as_of)
-            print(json.dumps(r, ensure_ascii=False))
-            return 1
-        r = check(load(a.record), attempt=attempt, as_of=as_of)
-    except (OSError, ValueError) as e:
-        print(f"READ_ERROR {e}")
+        receipt = json.loads(Path(args.receipt).read_text())
+    except (OSError, ValueError):
+        print(json.dumps({"verdict": "invalid",
+                          "errors": ["receipt_unreadable"],
+                          "ci_green": False,
+                          "cancel_authorized": False,
+                          "price": None}))
         return 2
-    print(json.dumps(r, ensure_ascii=False))
-    return 0 if r["ok"] else 1
+    result = check(receipt)
+    print(json.dumps(result, ensure_ascii=False))
+    return 0 if result["verdict"] == "valid" else 1
 
 
 if __name__ == "__main__":

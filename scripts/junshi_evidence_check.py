@@ -1,216 +1,223 @@
 #!/usr/bin/env python3
-"""Junshi evidence check: validate per-cell scoring evidence bundles.
-
-军师盲测 v2 证据一道闸: citation_check 管答卷断言引用来源,
-retrieval_check 管答题前检索, score_check 管打分, capability_check
-管 31 格登记; 本件专管 EVIDENCE.json 本身——每个被声称有据的
-能力格, 证据包是否够格支撑后续判定: 每格至少两类独立证据且
-至少一类一手 (答卷摘录/运行日志/测试输出/截图), 打分表与量规
-注记只是二手, 单独不算数; 同一证据哈希跨格/跨类复用判错
-(一份证据冒充多格), 采集与核验异席且每格至少一件经主席或
-哨兵核验, 明文永不入登记只存哈希+字节+存放处. 给了能力格
-登记时互证: 证据的题须在该格题映射内, 无题映射格不得凭
-本题集声称有据. 只校验, 永不打分/判定/点灯/翻真数:
-VALID_EVIDENCE != 已通过 != 已点灯, 真数恒 0/31, price 恒 null.
-入仓注意改名 scripts/junshi_evidence_check.py 防撞名; import
-同目录 backup_check/capability_check/ledger_check.
+"""Junshi gate evidence register check.
+军师盲测 v2 闸门证据册: 与 audits(审计)/meetings(评审会)/
+signoffs(签收)分工, 专管每闸有没有新鲜、经他人核验的证据件
+(哈希/回读/运行日志), 证据齐 != 已点灯, lights_lit 恒 0,
+真数恒 0/31, price null, flips false。只校验, 无联网。
 """
 import argparse, hashlib, json, re, sys
-from datetime import datetime, timedelta, timezone
+from datetime import timedelta
 from pathlib import Path
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-import backup_check as bk
-import capability_check as cap
-import ledger_check as lc
-HERE = Path(__file__).resolve().parent
-ROOT = HERE.parent
-HASH_RE = lc.HASH_RE
-SEATS = bk.SEATS
-STORES = bk.STORES
-CELLS = cap.CELL_SET
-QUESTIONS = cap.QUESTIONS
-EVIDENCE_KINDS = {"answer_excerpt", "run_log", "test_output",
-                  "screenshot", "score_sheet", "rubric_note"}
-PRIMARY_KINDS = {"answer_excerpt", "run_log", "test_output", "screenshot"}
-CAPTURERS = {"deeprhys-chair", "sentinel", "liudi-seat"}
-INDEPENDENT_VERIFIERS = {"deeprhys-chair", "sentinel"}
-ID_RE = re.compile(r"^junshi-blind-v2-evidence-[1-9][0-9]*$")
-TOP_KEYS = {"set_id", "evidence_id", "declared_at", "declared_by",
-            "entries", "declared_entries", "declared_cells",
-            "declared_kinds", "root_hash", "manifest_hash",
-            "true_number", "price", "synthetic", "flips_true_number"}
-ENTRY_KEYS = {"cell_id", "question_id", "kind", "evidence_hash",
-              "evidence_bytes", "store", "captured_by", "captured_at",
-              "verified_by", "verified_at"}
-parse_ts = bk.parse_ts
-canon_hash = bk.canon_hash
-scan_cred = bk.scan_cred
+from datetime import datetime
+REG_RE = re.compile(r"^junshi-blind-v2-evidence-([1-9][0-9]*)$")
+E_RE = re.compile(r"^junshi-evidence-([1-9][0-9]*)$")
+HASH_RE = re.compile(r"^[0-9a-f]{64}$")
+SEATS = {"liudi-seat", "deeprhys-chair", "sentinel", "junshi-pipeline", "user-helmsman"}
+VERIFIERS = {"liudi-seat", "deeprhys-chair", "sentinel", "user-helmsman"}
+GATES = {"roles", "seal", "questions", "rubric", "scoring", "judgement", "light", "registry"}
+KINDS = {"file_hash", "run_log", "readback", "screenshot_hash"}
+STATUSES = {"verified", "pending", "rejected"}
+CRED = ("token_value", "secret", "password", "api_key", "credential", "private_key", "passwd")
+PLACE = {"todo", "tbd", "xxx", "placeholder", "待定", "占位"}
+REG_KEYS = {"set_id", "registry_id", "declared_at", "declared_by", "evidence",
+            "declared_counts", "registry_hash", "true_number", "price",
+            "synthetic", "flips_true_number", "lights_lit"}
+E_KEYS = {"evidence_id", "gate", "kind", "summary", "collector_seat",
+          "collected_at", "status", "verifier_seat", "verified_at",
+          "content_hash", "reject_reason",
+          "contains_answer_key", "contains_sealed_content"}
+COUNT_KEYS = {"total", "verified", "pending", "rejected", "stale", "uncovered"}
+FRESH_DAYS = 90
 
 
-def root_hash(entries):
-    lines = []
-    for e in entries if isinstance(entries, list) else []:
-        if isinstance(e, dict):
-            lines.append("{}:{}:{}:{}:{}".format(
-                e.get("cell_id"), e.get("question_id"), e.get("kind"),
-                e.get("evidence_hash"), e.get("evidence_bytes")))
-    return hashlib.sha256("\n".join(sorted(lines)).encode()).hexdigest()
+def _dt(x):
+    if not isinstance(x, str):
+        return None
+    try:
+        d = datetime.fromisoformat(x.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return d if d.tzinfo else None
 
 
-def check_evidence(data, capability=None, as_of=None, max_age_days=30):
-    errs, pending = [], []
-    base = {"true_number": "0/31", "price": None,
-            "flips_true_number": False, "lit_cells": 0}
-    if not isinstance(data, dict):
-        return {"status": "invalid", "errors": ["not_object"],
-                "pending": [], **base}
-    cred = scan_cred(data)
-    if cred:
-        errs.append("credential_or_content_fields:" + ",".join(sorted(cred)))
-    extra = set(data) - TOP_KEYS
-    if extra:
-        errs.append("unknown_fields:" + ",".join(sorted(extra)))
-    if data.get("synthetic") is True:
-        errs.append("synthetic_not_counted")
-    if data.get("flips_true_number") not in (None, False):
-        errs.append("flips_claimed")
-    if data.get("price") is not None:
-        errs.append("price_not_null")
-    if data.get("true_number") != "0/31":
-        errs.append("true_number_not_0_31")
-    if data.get("set_id") != "junshi-blind-v2":
-        errs.append("set_id_mismatch")
-    if not ID_RE.match(str(data.get("evidence_id", ""))):
-        errs.append("evidence_id_bad")
-    if data.get("declared_by") != "deeprhys-chair":
-        errs.append("declared_by_not_chair")
-    declared = parse_ts(data.get("declared_at"))
-    if declared is None:
-        errs.append("declared_at_bad")
-    now = as_of or datetime.now(timezone.utc)
-    if declared:
-        if declared > now + timedelta(minutes=5):
-            errs.append("declared_in_future")
-        elif now - declared > timedelta(days=max_age_days):
-            pending.append("stale_evidence_manifest")
-    entries = data.get("entries")
-    if not isinstance(entries, list):
-        entries = []
-        errs.append("entries_not_list")
-    if not entries and not errs:
-        pending.append("no_evidence_recorded")
-    mapping = None
-    if capability is not None:
-        cr = cap.validate(capability)
-        if cr["status"] != "VALID_REGISTRY":
-            errs.append("capability_registry_invalid")
-        mapping = {}
-        for c in capability.get("cells", []) if isinstance(capability, dict) else []:
-            if isinstance(c, dict):
-                mapping[c.get("cell_id")] = set(c.get("question_ids") or [])
-    seen_hash, per_cell, kinds = {}, {}, set()
-    for e in entries:
-        if not isinstance(e, dict):
-            errs.append("entry_not_object")
+def _real(x, n=6):
+    return isinstance(x, str) and len(x.strip()) >= n and x.strip().lower() not in PLACE
+
+
+def _cred(o):
+    f = []
+    if isinstance(o, dict):
+        for k, v in o.items():
+            if any(c in str(k).lower() for c in CRED):
+                f.append(str(k))
+            f += _cred(v)
+    elif isinstance(o, list):
+        for v in o:
+            f += _cred(v)
+    return f
+
+
+def registry_digest(reg):
+    body = {k: v for k, v in reg.items() if k != "registry_hash"}
+    return hashlib.sha256(json.dumps(body, sort_keys=True, ensure_ascii=False,
+                                     separators=(",", ":")).encode()).hexdigest()
+
+
+def check_registry(reg):
+    errors, uncovered, stale = [], [], []
+
+    def out(st, counts=None):
+        return {"status": st, "errors": errors, "uncovered_gates": uncovered,
+                "stale_evidence": stale, "counts": counts or {},
+                "true_number": "0/31", "lights_lit": 0,
+                "price": None, "flips_true_number": False}
+
+    if not isinstance(reg, dict):
+        errors.append("registry not object")
+        return out("invalid")
+    ck = _cred(reg)
+    if ck:
+        errors.append("credential fields rejected: " + ",".join(sorted(set(ck))))
+    if set(reg) != REG_KEYS:
+        errors.append(f"registry keys mismatch {sorted(set(reg) ^ REG_KEYS)}")
+    if reg.get("set_id") != "junshi-blind-v2":
+        errors.append("set_id mismatch")
+    if not isinstance(reg.get("registry_id"), str) or not REG_RE.match(reg["registry_id"]):
+        errors.append("registry_id pattern")
+    declared_at = _dt(reg.get("declared_at"))
+    if declared_at is None:
+        errors.append("declared_at must be tz-aware iso")
+    if reg.get("declared_by") not in VERIFIERS:
+        errors.append("declared_by must be a human/sentinel seat")
+    if reg.get("true_number") != "0/31":
+        errors.append("true_number must stay 0/31")
+    if reg.get("price") is not None:
+        errors.append("price must be null")
+    if reg.get("synthetic") is not False:
+        errors.append("synthetic must be false")
+    if reg.get("flips_true_number") is not False:
+        errors.append("flips_true_number must be false")
+    if reg.get("lights_lit") != 0 or isinstance(reg.get("lights_lit"), bool):
+        errors.append("lights_lit must be 0")
+    if reg.get("registry_hash") != registry_digest(reg):
+        errors.append("registry_hash mismatch")
+    items = reg.get("evidence")
+    if not isinstance(items, list):
+        errors.append("evidence must be list")
+        return out("invalid")
+    if not items:
+        errors.append("no_evidence_record")
+        return out("pending", {"total": 0, "verified": 0, "pending": 0,
+                                "rejected": 0, "stale": 0, "uncovered": len(GATES)})
+    seen_ids, seen_hashes, covered = set(), set(), set()
+    counts = {"total": len(items), "verified": 0, "pending": 0,
+              "rejected": 0, "stale": 0, "uncovered": 0}
+    prev_collected = None
+    for e in items:
+        if not isinstance(e, dict) or set(e) != E_KEYS:
+            errors.append("evidence keys mismatch")
             continue
-        ex = set(e) - ENTRY_KEYS
-        if ex:
-            errs.append("entry_unknown:" + ",".join(sorted(ex)))
-        cell = str(e.get("cell_id", ""))
-        if cell not in CELLS:
-            errs.append(f"cell_unknown:{cell}")
+        eid = e["evidence_id"]
+        if not isinstance(eid, str) or not E_RE.match(eid):
+            errors.append(f"evidence_id pattern {eid}")
+        if eid in seen_ids:
+            errors.append(f"duplicate evidence_id {eid}")
+        seen_ids.add(eid)
+        if e["gate"] not in GATES:
+            errors.append(f"{eid} gate invalid")
+        if e["kind"] not in KINDS:
+            errors.append(f"{eid} kind invalid")
+        if not _real(e["summary"]):
+            errors.append(f"{eid} summary not real text")
+        if e["collector_seat"] not in SEATS:
+            errors.append(f"{eid} collector invalid")
+        collected = _dt(e["collected_at"])
+        if collected is None:
+            errors.append(f"{eid} collected_at tz-aware required")
+        else:
+            if prev_collected and collected < prev_collected:
+                errors.append(f"{eid} collected_at order regresses")
+            prev_collected = collected
+            if declared_at and collected > declared_at:
+                errors.append(f"{eid} collected after declared_at")
+        if e["contains_answer_key"] is not False or e["contains_sealed_content"] is not False:
+            errors.append(f"{eid} sealed/answer content forbidden")
+        st = e["status"]
+        if st not in STATUSES:
+            errors.append(f"{eid} status invalid")
             continue
-        q = e.get("question_id")
-        if q not in QUESTIONS:
-            errs.append(f"question_unknown:{cell}:{q}")
-        kind = e.get("kind")
-        if kind not in EVIDENCE_KINDS:
-            errs.append(f"kind_unknown:{cell}:{kind}")
+        counts[st] += 1
+        h = e["content_hash"]
+        if not isinstance(h, str) or not HASH_RE.match(h):
+            errors.append(f"{eid} content_hash must be 64hex")
+        elif h in seen_hashes:
+            errors.append(f"{eid} duplicate content_hash")
         else:
-            kinds.add(kind)
-        eh = str(e.get("evidence_hash", ""))
-        if not HASH_RE.match(eh):
-            errs.append(f"evidence_hash_bad:{cell}")
-        elif eh in seen_hash:
-            # 同一份证据不得跨格/跨类冒充多份独立证据
-            errs.append(f"evidence_hash_reused:{cell}:{seen_hash[eh]}")
+            seen_hashes.add(h)
+        if st == "verified":
+            if e["verifier_seat"] not in VERIFIERS:
+                errors.append(f"{eid} verifier must be human/sentinel seat")
+            if e["verifier_seat"] == e["collector_seat"]:
+                errors.append(f"{eid} self-verification forbidden")
+            verified = _dt(e["verified_at"])
+            if verified is None:
+                errors.append(f"{eid} verified_at tz-aware required")
+            elif collected and verified < collected:
+                errors.append(f"{eid} verified before collected")
+            if e["reject_reason"] is not None:
+                errors.append(f"{eid} verified must not carry reject_reason")
+            fresh = bool(collected and declared_at and
+                         declared_at - collected <= timedelta(days=FRESH_DAYS))
+            if not fresh:
+                stale.append(eid)
+                counts["stale"] += 1
+            elif e["gate"] in GATES:
+                covered.add(e["gate"])
+        elif st == "pending":
+            if e["verifier_seat"] is not None or e["verified_at"] is not None:
+                errors.append(f"{eid} pending must not carry verifier fields")
+            if e["reject_reason"] is not None:
+                errors.append(f"{eid} pending must not carry reject_reason")
         else:
-            seen_hash[eh] = cell
-        b = e.get("evidence_bytes")
-        if not isinstance(b, int) or isinstance(b, bool) or b <= 0:
-            errs.append(f"evidence_bytes_bad:{cell}")
-        if e.get("store") not in STORES:
-            errs.append(f"store_unknown:{cell}:{e.get('store')}")
-        if e.get("captured_by") not in CAPTURERS:
-            errs.append(f"capturer_unknown:{cell}")
-        if e.get("verified_by") not in SEATS:
-            errs.append(f"verifier_unknown:{cell}")
-        if e.get("verified_by") == e.get("captured_by"):
-            errs.append(f"self_verified_evidence:{cell}")
-        captured = parse_ts(e.get("captured_at"))
-        verified = parse_ts(e.get("verified_at"))
-        if captured is None:
-            errs.append(f"captured_at_bad:{cell}")
-        if verified is None:
-            errs.append(f"verified_at_bad:{cell}")
-        if captured and verified and verified < captured:
-            errs.append(f"verified_before_captured:{cell}")
-        if verified and declared and verified > declared:
-            errs.append(f"verified_after_declared:{cell}")
-        if captured and captured > now + timedelta(minutes=5):
-            errs.append(f"captured_in_future:{cell}")
-        if mapping is not None and cell in mapping:
-            if q not in mapping[cell]:
-                errs.append(f"question_not_mapped_to_cell:{cell}:{q}")
-        per_cell.setdefault(cell, []).append(e)
-    for cell, es in sorted(per_cell.items()):
-        ks = {e.get("kind") for e in es}
-        if len(ks) < 2:
-            pending.append(f"cell_single_kind_evidence:{cell}")
-        if not (ks & PRIMARY_KINDS):
-            pending.append(f"cell_no_primary_evidence:{cell}")
-        if not any(e.get("verified_by") in INDEPENDENT_VERIFIERS
-                   and e.get("verified_by") != e.get("captured_by")
-                   for e in es):
-            pending.append(f"cell_no_independent_verification:{cell}")
-    if data.get("declared_entries") != len(entries):
-        errs.append("declared_entries_mismatch")
-    if data.get("declared_cells") != len(per_cell):
-        errs.append("declared_cells_mismatch")
-    if data.get("declared_kinds") != len(kinds):
-        errs.append("declared_kinds_mismatch")
-    if data.get("root_hash") != root_hash(entries):
-        errs.append("root_hash_mismatch")
-    if data.get("manifest_hash") != canon_hash(data, "manifest_hash"):
-        errs.append("manifest_hash_mismatch")
-    status = "invalid" if errs else ("pending" if pending
-                                     else "valid_evidence")
-    return {"status": status, "errors": errs, "pending": pending,
-            "entries": len(entries), "cells": len(per_cell),
-            "kinds": len(kinds), **base}
+            if not _real(e["reject_reason"]):
+                errors.append(f"{eid} rejected needs real reject_reason")
+            if e["verifier_seat"] not in VERIFIERS:
+                errors.append(f"{eid} rejecter must be human/sentinel seat")
+    uncovered.extend(sorted(GATES - covered))
+    counts["uncovered"] = len(uncovered)
+    dc = reg.get("declared_counts")
+    if not isinstance(dc, dict) or set(dc) != COUNT_KEYS:
+        errors.append("declared_counts keys mismatch")
+    else:
+        for k in COUNT_KEYS:
+            if isinstance(dc[k], bool) or not isinstance(dc[k], int) or dc[k] != counts[k]:
+                errors.append(f"declared_counts.{k} mismatch derived {counts[k]}")
+    if errors:
+        return out("invalid", counts)
+    if uncovered or counts["pending"] or counts["rejected"] or stale:
+        return out("pending", counts)
+    return out("valid", counts)
 
 
 def main(argv=None):
     p = argparse.ArgumentParser()
-    p.add_argument("path", nargs="?", default=str(ROOT / "EVIDENCE.json"))
-    p.add_argument("--capability", default=None)
-    p.add_argument("--max-age-days", type=int, default=30)
+    p.add_argument("registry", nargs="?")
     a = p.parse_args(argv)
-    try:
-        data = json.loads(Path(a.path).read_text(encoding="utf-8"))
-        capability = (json.loads(Path(a.capability).read_text(
-            encoding="utf-8")) if a.capability else None)
-    except FileNotFoundError:
-        print("HOLD_NOT_RECORDED evidence=0 true=0/31")
+    if not a.registry:
+        print(json.dumps({"status": "HOLD_NOT_RECORDED", "true_number": "0/31",
+                          "lights_lit": 0, "price": None,
+                          "flips_true_number": False}, ensure_ascii=False))
         return 1
-    except Exception as e:
-        print(f"unreadable {type(e).__name__}")
+    try:
+        reg = json.loads(Path(a.registry).read_text())
+    except Exception:
+        print(json.dumps({"status": "unreadable", "true_number": "0/31",
+                          "price": None, "flips_true_number": False}))
         return 2
-    r = check_evidence(data, capability=capability,
-                       max_age_days=a.max_age_days)
-    print(json.dumps(r, ensure_ascii=False, sort_keys=True))
-    return 0 if r["status"] == "valid_evidence" else 1
+    r = check_registry(reg)
+    print(json.dumps(r, ensure_ascii=False))
+    return 0 if r["status"] == "valid" else 1
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    sys.exit(main())

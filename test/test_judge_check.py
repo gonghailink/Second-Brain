@@ -93,6 +93,32 @@ class JudgeCheck(unittest.TestCase):
         j = good(); j["scores_hash"] = "XYZ"
         self.assertEqual(jc.validate(j)["status"], "INVALID")
 
+    def test_timing_timezone_and_merge_rejected(self):
+        j = good(); j["judged_at"] = "2026-12-24T18:00:00"
+        self.assertEqual(jc.validate(j)["status"], "INVALID")
+        s = scores(); s["scored_at"] = "2026-12-24T18:00:00+08:00"
+        r = jc.validate(good(), s)
+        self.assertTrue(any("must not merge" in e for e in r["errors"]))
+        s["scored_at"] = "2026-12-24T19:00:00+08:00"
+        self.assertEqual(jc.validate(good(), s)["status"], "INVALID")
+        s["scored_at"] = "2026-12-24T17:00:00+08:00"
+        self.assertEqual(jc.validate(good(), s)["status"], "VALID")
+
+    def test_scores_hash_credential_price_template_rejected(self):
+        self.assertEqual(jc.validate(good(), scores(), HASH)["status"], "VALID")
+        r = jc.validate(good(), scores(), "b" * 64)
+        self.assertTrue(any("scores file sha256" in e for e in r["errors"]))
+        j = good(); j["nested"] = {"api_key": "should-not-echo"}
+        r = jc.validate(j)
+        self.assertEqual(r["status"], "INVALID")
+        self.assertNotIn("should-not-echo", " ".join(r["errors"]))
+        j = good(); j["price"] = 1
+        self.assertEqual(jc.validate(j)["status"], "INVALID")
+        j = good(); j["_template"] = True
+        self.assertEqual(jc.validate(j)["status"], "INVALID")
+        j = good(); j["true_number"] = "1/31"
+        self.assertEqual(jc.validate(j)["status"], "INVALID")
+
     def test_cli_no_judgement_file_holds(self):
         # 仓内现无 judgement.json 实件 -> HOLD exit 1, 不预填
         self.assertEqual(jc.main([]), 1)

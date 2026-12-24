@@ -22,7 +22,8 @@ judgement 形态 (主席亲签实件):
 }
 给了 scores 时逐题 total/missing 必须与 scores 对平.
 """
-import argparse, json, re, sys
+import argparse, hashlib, json, re, sys
+from datetime import datetime
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -34,6 +35,24 @@ SEALED_PER_Q = 70
 SEALED_SET_MIN = 7
 EPS = 1e-6
 HASH_RE = re.compile(r"^[0-9a-f]{64}$")
+CRED_KEYS = {"api_key","apikey","token","secret","password","credential","credentials","private_key","access_token","refresh_token","authorization","cookie","session"}
+
+def _cred_keys(obj, path=""):
+    found=[]
+    if isinstance(obj, dict):
+        for k,v in obj.items():
+            kp=f"{path}.{k}" if path else str(k)
+            if str(k).lower() in CRED_KEYS: found.append(kp)
+            found += _cred_keys(v, kp)
+    elif isinstance(obj, list):
+        for i,v in enumerate(obj): found += _cred_keys(v, f"{path}[{i}]")
+    return found
+
+def _dt(x):
+    if not isinstance(x,str) or not x.strip(): return None
+    try: d=datetime.fromisoformat(x.strip().replace("Z","+00:00"))
+    except ValueError: return None
+    return d if d.tzinfo is not None else None
 
 def _num(x):
     return isinstance(x, (int, float)) and not isinstance(x, bool)
@@ -45,7 +64,7 @@ def expected_verdict(counts, void_reason=None):
         return "待补"
     return "过" if counts["pass"] >= SEALED_SET_MIN else "不过"
 
-def validate(judgement, scores=None):
+def validate(judgement, scores=None, scores_sha256=None):
     """Return report dict. status: VALID / INVALID / HOLD_NOT_JUDGED."""
     base = {"true_number": "0/31", "price": None, "lights": False}
     if not judgement:
@@ -53,13 +72,32 @@ def validate(judgement, scores=None):
                 "errors": ["no judgement file (not judged)"],
                 "verdict": None, "counts": None, **base}
     errors = []
+    for kp in _cred_keys(judgement):
+        errors.append(f"credential field forbidden: {kp}")
+    if "price" in judgement and judgement.get("price") is not None:
+        errors.append("price must be null")
+    if "true_number" in judgement and judgement.get("true_number") != "0/31":
+        errors.append("true_number claim drift (judgement does not flip 0/31)")
+    if judgement.get("_template") is True or judgement.get("template") is True:
+        errors.append("template must not masquerade as judgement")
     if judgement.get("set_id") != "junshi-blind-v2":
         errors.append("set_id mismatch")
     if judgement.get("judge") != "deeprhys-chair":
         errors.append("judge must be deeprhys-chair")
-    if not isinstance(judgement.get("judged_at"), str) \
-            or not judgement["judged_at"].strip():
-        errors.append("judged_at empty")
+    judged_dt = _dt(judgement.get("judged_at"))
+    if judged_dt is None:
+        errors.append("judged_at must be ISO with timezone")
+    if scores_sha256 is not None and judgement.get("scores_hash") != scores_sha256:
+        errors.append("scores_hash != scores file sha256 (drift, stop)")
+    if scores:
+        scored_dt = _dt(scores.get("scored_at"))
+        if scores.get("scored_at") is not None and scored_dt is None:
+            errors.append("scores.scored_at must be ISO with timezone")
+        if judged_dt is not None and scored_dt is not None:
+            if judged_dt < scored_dt:
+                errors.append("judged_at before scored_at")
+            elif judged_dt == scored_dt:
+                errors.append("judged_at == scored_at (scoring and judgement must not merge)")
     if not HASH_RE.match(str(judgement.get("scores_hash") or "")):
         errors.append("scores_hash must be 64-char lowercase sha256")
     if judgement.get("per_question_pass") != SEALED_PER_Q:
@@ -147,11 +185,15 @@ def main(argv=None):
         return 1
     try:
         judgement = json.loads(jp.read_text())
-        scores = json.loads(Path(a.scores).read_text()) if a.scores else None
+        scores = scores_hash = None
+        if a.scores:
+            raw = Path(a.scores).read_bytes()
+            scores = json.loads(raw)
+            scores_hash = hashlib.sha256(raw).hexdigest()
     except Exception as e:
         print(f"READ_ERROR {e}")
         return 2
-    report = validate(judgement, scores)
+    report = validate(judgement, scores, scores_hash)
     if a.json:
         print(json.dumps(report, ensure_ascii=False, indent=1))
     else:

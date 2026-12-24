@@ -74,7 +74,6 @@ export interface ParticipantCanonicalClaim {
   canonical_no_gap_required: boolean;
   canonical_one_based_required: boolean;
   canonical_exact_required: boolean;
-  canonical_noncanonical_rejected_required: boolean;
   canonical_case_separator_order_pinned_required: boolean;
   canonical_single_form_required: boolean;
   canonical_no_reuse_after_revoke_required: boolean;
@@ -542,7 +541,6 @@ export function currentParticipantCanonicalClaim(): ParticipantCanonicalClaim {
     canonical_no_gap_required: true,
     canonical_one_based_required: true,
     canonical_exact_required: true,
-    canonical_noncanonical_rejected_required: true,
     canonical_case_separator_order_pinned_required: true,
     canonical_single_form_required: true,
     canonical_no_reuse_after_revoke_required: true,

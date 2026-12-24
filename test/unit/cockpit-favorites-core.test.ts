@@ -73,7 +73,7 @@ describe("cockpit-favorites-core strict validation", () => {
   });
 
   it("missing/extra/homoglyph/zero-width/fullwidth keys rejected", () => {
-    const a = good() as Record<string, unknown>; delete a.max_items;
+    const a = good() as unknown as Record<string, unknown>; delete a.max_items;
     expect(validateFavoritesClaim(a).ok).toBe(false);
     const b = { ...good(), purchasable: true };
     expect(validateFavoritesClaim(b).ok).toBe(false);
@@ -98,7 +98,7 @@ describe("cockpit-favorites-core strict validation", () => {
     const d = withItems(); d.items[0].title_zh = "";
     expect(validateFavoritesClaim(d).ok).toBe(false);
     const e = withItems();
-    (e.items[0] as Record<string, unknown>).price = 1;
+    (e.items[0] as unknown as Record<string, unknown>).price = 1;
     expect(validateFavoritesClaim(e).ok).toBe(false);
     const f = good(); f.items = "note-a" as never;
     expect(validateFavoritesClaim(f).ok).toBe(false);

@@ -67,7 +67,7 @@ describe("cockpit-extension-shop-core strict validation", () => {
   });
 
   it("missing/extra/homoglyph/zero-width/fullwidth keys rejected", () => {
-    const a = good() as Record<string, unknown>; delete a.columns;
+    const a = good() as unknown as Record<string, unknown>; delete a.columns;
     expect(validateExtensionShopClaim(a).ok).toBe(false);
     const b = { ...good(), can_open_income: true };
     expect(validateExtensionShopClaim(b).ok).toBe(false);
@@ -91,7 +91,7 @@ describe("cockpit-extension-shop-core strict validation", () => {
     const c = good(); c.tabs = c.tabs.slice(0, 1);
     expect(validateExtensionShopClaim(c).ok).toBe(false);
     const d = good();
-    (d.tabs[0] as Record<string, unknown>).price = 1;
+    (d.tabs[0] as unknown as Record<string, unknown>).price = 1;
     expect(validateExtensionShopClaim(d).ok).toBe(false);
     const e = good(); e.tabs = "shop" as never;
     expect(validateExtensionShopClaim(e).ok).toBe(false);

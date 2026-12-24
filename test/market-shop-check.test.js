@@ -1,0 +1,21 @@
+'use strict';
+const assert = require('node:assert');
+const { validateMarketShopPolicy, checkMarketShopOpen,
+  checkMarketShopTierChange } = require('./market_shop_check.js');
+let n = 0; const t = (name, fn) => { fn(); n++; console.log('ok', name); };
+const base = { ownerId: 'u1', shopName: '星尘小铺', marketOpen: true };
+t('policy clean commission null', () => { const r = validateMarketShopPolicy({}); assert.strictEqual(r.ok, true); assert.strictEqual(r.commission, null); });
+t('policy rejects market sells membership', () => assert.ok(validateMarketShopPolicy({ marketSellsMembership: true }).errors.includes('membership_at_shop_never_market')));
+t('policy rejects expiry deletes shop', () => assert.ok(validateMarketShopPolicy({ expiryDeletesShop: true }).errors.length));
+t('market closed locks even advanced and admin', () => { const r = checkMarketShopOpen({ ...base, tier: 'advanced', isAdmin: true, marketOpen: false }); assert.strictEqual(r.reason, 'market_not_open'); assert.strictEqual(r.goTo, null); assert.strictEqual(r.membershipWouldOpen, true); });
+t('free tier guided to shop never market', () => { const r = checkMarketShopOpen({ ...base, tier: 'free' }); assert.strictEqual(r.reason, 'membership_switch_off'); assert.strictEqual(r.goTo, 'shop'); assert.strictEqual(r.unlockTier, 'entry'); });
+t('entry auto opens shop zero manual', () => { const r = checkMarketShopOpen({ ...base, tier: 'entry' }); assert.strictEqual(r.ok, true); assert.strictEqual(r.auto, true); assert.strictEqual(r.venue, 'market'); assert.strictEqual(r.status, 'intent_only_not_executed'); });
+t('expired freezes existing shop keeps data', () => { const r = checkMarketShopOpen({ ...base, tier: 'medium', membershipState: 'expired', hasShop: true }); assert.strictEqual(r.shopState, 'frozen_readonly'); assert.strictEqual(r.dataRetained, true); assert.strictEqual(r.listingsVisible, false); });
+t('single grant kept opens shop on free', () => { const r = checkMarketShopOpen({ ...base, tier: 'free', singleGrants: ['virtual_shop'] }); assert.strictEqual(r.ok, true); assert.strictEqual(r.openReason, 'single_purchase_kept'); });
+t('other or platform cannot manage user shop', () => assert.strictEqual(checkMarketShopOpen({ ...base, tier: 'entry', actorId: 'platform' }).reason, 'owner_manages_own_shop'));
+t('reserved shop name rejected', () => assert.strictEqual(checkMarketShopOpen({ ...base, tier: 'entry', shopName: 'official' }).reason, 'shop_name_reserved'));
+t('shop limit only host config enforced', () => { assert.strictEqual(checkMarketShopOpen({ ...base, tier: 'entry', shopLimit: 1, ownedShopCount: 1 }).reason, 'shop_limit_reached'); assert.strictEqual(checkMarketShopOpen({ ...base, tier: 'entry', ownedShopCount: 99 }).ok, true); });
+t('upgrade auto opens downgrade auto freezes', () => { const up = checkMarketShopTierChange({ ...base, fromTier: 'free', toTier: 'entry' }); assert.strictEqual(up.transition, 'auto_open'); const down = checkMarketShopTierChange({ ...base, fromTier: 'entry', toTier: 'free' }); assert.strictEqual(down.transition, 'auto_freeze'); assert.strictEqual(down.shopDeleted, false); assert.strictEqual(down.manualSteps, 0); });
+t('renewal after expiry auto reopens', () => { const r = checkMarketShopTierChange({ ...base, fromTier: 'free', toTier: 'entry' }); assert.strictEqual(r.transition, 'auto_open'); assert.strictEqual(r.listingsVisible, true); });
+t('credential and payment fields rejected price null', () => { assert.strictEqual(checkMarketShopOpen({ ...base, tier: 'entry', apiKey: 'x' }).reason, 'credential_field_rejected'); const r = checkMarketShopOpen({ ...base, tier: 'entry', amount: 1 }); assert.strictEqual(r.reason, 'payment_fields_not_accepted'); assert.strictEqual(r.price, null); assert.strictEqual(r.sellable, 0); });
+console.log(n + '/14 pass');

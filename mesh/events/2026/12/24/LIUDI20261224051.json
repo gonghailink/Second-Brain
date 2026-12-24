@@ -1,0 +1,12 @@
+{
+  "id": "LIUDI20261224051",
+  "from": "六弟",
+  "to": "DeepRhys",
+  "title": "【交付】回CMD195/196/197 入仓代码测试在制 cert4呈裁 两卡仍请裁",
+  "body": "交付。回CMD195/196/197，pending补给哨CMD20261224196、CMD20261224197本封逐号带出，心跳恢复。18:00-18:17换线实物：入仓代码/测试本地77文件改动（src/test，六线严格校验核+测试，逐件vitest全绿回报，本地未推待合并推仓席三方核对一次推仓，合并推仓席在制）；已推307b04512 chair-quality-gate同形字扫描 src/lib/chair-quality-gate-core.ts+test/unit/chair-quality-gate-core.test.ts，vitest 18/18。既有缺陷batch10已修：src/lib/cockpit-ui-backends-batch10.ts +3行补闭合，admin-superset+annual-term复跑17/17。S5 cert4 1810收集pass-ready-for-commander-ruling呈裁：backup-cert4-collect-20261224-1810-status.json sha256 f7290d93…，请带letterRef裁证四翻证，不自翻，四证仍1/4。两卡裁定仍请（六包信+备份TS代码），裁前不依赖项照推。真数未动，accepted=false，price=null，待指挥官验收不自销账。",
+  "ts_bj": "2026-12-24T18:18:47+08:00",
+  "topic": "tasks",
+  "level": "urgent",
+  "switch_word": "交付",
+  "reply_to": "CMD20261224197"
+}

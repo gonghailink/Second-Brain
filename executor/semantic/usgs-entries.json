@@ -1,0 +1,67 @@
+[
+ {
+  "id": "nc75483661",
+  "mag": 2.1,
+  "place": "3 km WSW of Anderson Springs, CA",
+  "time": 1798143568830,
+  "updated": 1798143665947,
+  "tsunami": 0,
+  "type": "earthquake",
+  "url": "https://earthquake.usgs.gov/earthquakes/eventpage/nc75483661",
+  "lon": -122.724830627441,
+  "lat": 38.7581672668457,
+  "depth_km": 2.72000002861023
+ },
+ {
+  "id": "aka2026zkydwv",
+  "mag": 1.1,
+  "place": "84 km NW of Karluk, Alaska",
+  "time": 1798142997789,
+  "updated": 1798143042541,
+  "tsunami": 0,
+  "type": "earthquake",
+  "url": "https://earthquake.usgs.gov/earthquakes/eventpage/aka2026zkydwv",
+  "lon": -155.267,
+  "lat": 58.192,
+  "depth_km": 5
+ },
+ {
+  "id": "ci41379927",
+  "mag": 0.94,
+  "place": "3 km SE of Ontario, CA",
+  "time": 1798142765390,
+  "updated": 1798142970063,
+  "tsunami": 0,
+  "type": "earthquake",
+  "url": "https://earthquake.usgs.gov/earthquakes/eventpage/ci41379927",
+  "lon": -117.59683,
+  "lat": 34.03533,
+  "depth_km": 4.43
+ },
+ {
+  "id": "nc75483656",
+  "mag": 1.19,
+  "place": "6 km W of Cobb, CA",
+  "time": 1798142394670,
+  "updated": 1798142489523,
+  "tsunami": 0,
+  "type": "earthquake",
+  "url": "https://earthquake.usgs.gov/earthquakes/eventpage/nc75483656",
+  "lon": -122.793830871582,
+  "lat": 38.8250007629395,
+  "depth_km": 2.76999998092651
+ },
+ {
+  "id": "nn00928564",
+  "mag": 2,
+  "place": "10 km SSW of Nixon, Nevada",
+  "time": 1798142390013,
+  "updated": 1798142551993,
+  "tsunami": 0,
+  "type": "earthquake",
+  "url": "https://earthquake.usgs.gov/earthquakes/eventpage/nn00928564",
+  "lon": -119.3834,
+  "lat": 39.7404,
+  "depth_km": 0.1003
+ }
+]

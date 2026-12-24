@@ -1,0 +1,18 @@
+{
+ "source_id": "usgs-earthquake-api",
+ "name": "USGS Earthquake Catalog FDSN Event API",
+ "official_door": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&limit=5&orderby=time",
+ "licence": "public domain (USGS data, attribution requested)",
+ "rate_limit": "no key, reasonable use",
+ "fetched_at_cst": "2026-12-25T04:27:58.036661+08:00",
+ "http_status": 200,
+ "entries_fetched": 5,
+ "entries_bytes": 1594,
+ "entries_sha256": "5901dfc4fb192b4cc0a13d407ff61ba6bf41c8ba82fb912184f6abaeb18ad385",
+ "raw_bytes": 3875,
+ "count_metadata": null,
+ "price": null,
+ "sellable": 0,
+ "flips_true_number": false,
+ "deployed": false
+}

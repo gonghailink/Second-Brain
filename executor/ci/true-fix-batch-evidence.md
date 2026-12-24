@@ -1,0 +1,16 @@
+# CI 重复字段病批量真修 2026-12-25 04:19 CST
+- 基线: origin/main 100521986 隔离 worktree /tmp/ci-dedupe 真跑 tsc --noEmit
+- 修前全仓 error TS: 1649 (TS2304 928/TS2352 286/TS2322 140/TS7006 102/TS2300 32/TS1117 16)
+- 同型重复字段病全盘: 7文件48错
+  - cockpit-participant-timing-core.ts 12
+  - cockpit-participant-leak-core.ts 12
+  - cockpit-participant-compare-core.ts 6
+  - cockpit-participant-fold-core.ts 6
+  - cockpit-participant-normalize-core.ts 6
+  - cockpit-participant-canonical-core.ts 3
+  - cockpit-participant-hash-core.ts 3
+- 根因: 模板融合重复字段——interface 与对象字面量各重复 *_required 字段 (同名同值 boolean/true)
+- 修法: 按 tsc 报错行列批量删第二处重复 (interface 整行删; 对象字面量整行/行内片段删), 语义不变
+- 修后真跑: 全仓 1649->1601 (净减48); TS2300+TS1117 48->0; 前后错误集 diff 只有删除、无新增
+- 补丁: participant-dedupe-batch.patch (7文件 +5/-37, 11220B) 主席亲推
+- 边界: 只本地 worktree 未推仓; 全仓仍1601错 CI仍红; 最大族 TS2304 928 需另盘根因; token-retry 等非重复字段错不在本批

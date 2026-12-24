@@ -1,0 +1,218 @@
+diff --git a/src/lib/cockpit-participant-canonical-core.ts b/src/lib/cockpit-participant-canonical-core.ts
+index 58030d298..771c15834 100644
+--- a/src/lib/cockpit-participant-canonical-core.ts
++++ b/src/lib/cockpit-participant-canonical-core.ts
+@@ -74,7 +74,6 @@ export interface ParticipantCanonicalClaim {
+   canonical_no_gap_required: boolean;
+   canonical_one_based_required: boolean;
+   canonical_exact_required: boolean;
+-  canonical_noncanonical_rejected_required: boolean;
+   canonical_case_separator_order_pinned_required: boolean;
+   canonical_single_form_required: boolean;
+   canonical_no_reuse_after_revoke_required: boolean;
+@@ -542,7 +541,6 @@ export function currentParticipantCanonicalClaim(): ParticipantCanonicalClaim {
+     canonical_no_gap_required: true,
+     canonical_one_based_required: true,
+     canonical_exact_required: true,
+-    canonical_noncanonical_rejected_required: true,
+     canonical_case_separator_order_pinned_required: true,
+     canonical_single_form_required: true,
+     canonical_no_reuse_after_revoke_required: true,
+diff --git a/src/lib/cockpit-participant-compare-core.ts b/src/lib/cockpit-participant-compare-core.ts
+index b87dde649..27e8e9d01 100644
+--- a/src/lib/cockpit-participant-compare-core.ts
++++ b/src/lib/cockpit-participant-compare-core.ts
+@@ -74,14 +74,12 @@ export interface ParticipantCompareClaim {
+   compare_not_secret_required: boolean;
+   compare_one_based_required: boolean;
+   compare_canonical_only_required: boolean;
+-  compare_branchless_required: boolean;
+   compare_case_separator_order_pinned_required: boolean;
+   compare_no_short_circuit_required: boolean;
+   compare_no_reuse_after_revoke_required: boolean;
+   compare_equal_work_required: boolean;
+   compare_source_bound_required: boolean;
+   compare_original_preserved_required: boolean;
+-  compare_not_secret_required: boolean;
+   compare_monotonic_required: boolean;
+   compare_contiguous_required: boolean;
+   compare_no_reuse_after_remove_required: boolean;
+@@ -542,13 +540,11 @@ export function currentParticipantCompareClaim(): ParticipantCompareClaim {
+     compare_not_secret_required: true,
+     compare_one_based_required: true,
+     compare_canonical_only_required: true,
+-    compare_branchless_required: true,
+     compare_case_separator_order_pinned_required: true,
+     compare_no_short_circuit_required: true,
+     compare_no_reuse_after_revoke_required: true,
+     compare_equal_work_required: true,
+-    compare_source_bound_required: true, compare_original_preserved_required: true, compare_not_secret_required: true,
+-    compare_monotonic_required: true,
++    compare_source_bound_required: true, compare_original_preserved_required: true,     compare_monotonic_required: true,
+     compare_contiguous_required: true,
+     compare_no_reuse_after_remove_required: true,
+     full_participant_details_shown: false,
+diff --git a/src/lib/cockpit-participant-fold-core.ts b/src/lib/cockpit-participant-fold-core.ts
+index d84333ed6..a9ab8efe3 100644
+--- a/src/lib/cockpit-participant-fold-core.ts
++++ b/src/lib/cockpit-participant-fold-core.ts
+@@ -74,14 +74,12 @@ export interface ParticipantFoldClaim {
+   fold_not_secret_required: boolean;
+   fold_one_based_required: boolean;
+   fold_fullwidth_folded_required: boolean;
+-  fold_whitespace_trimmed_required: boolean;
+   fold_case_separator_order_pinned_required: boolean;
+   fold_collision_not_ignored_required: boolean;
+   fold_no_reuse_after_revoke_required: boolean;
+   fold_idempotent_required: boolean;
+   fold_source_bound_required: boolean;
+   fold_original_preserved_required: boolean;
+-  fold_not_secret_required: boolean;
+   fold_monotonic_required: boolean;
+   fold_contiguous_required: boolean;
+   fold_no_reuse_after_remove_required: boolean;
+@@ -542,13 +540,11 @@ export function currentParticipantFoldClaim(): ParticipantFoldClaim {
+     fold_not_secret_required: true,
+     fold_one_based_required: true,
+     fold_fullwidth_folded_required: true,
+-    fold_whitespace_trimmed_required: true,
+     fold_case_separator_order_pinned_required: true,
+     fold_collision_not_ignored_required: true,
+     fold_no_reuse_after_revoke_required: true,
+     fold_idempotent_required: true,
+-    fold_source_bound_required: true, fold_original_preserved_required: true, fold_not_secret_required: true,
+-    fold_monotonic_required: true,
++    fold_source_bound_required: true, fold_original_preserved_required: true,     fold_monotonic_required: true,
+     fold_contiguous_required: true,
+     fold_no_reuse_after_remove_required: true,
+     full_participant_details_shown: false,
+diff --git a/src/lib/cockpit-participant-hash-core.ts b/src/lib/cockpit-participant-hash-core.ts
+index 5d82b14f5..0659e28c9 100644
+--- a/src/lib/cockpit-participant-hash-core.ts
++++ b/src/lib/cockpit-participant-hash-core.ts
+@@ -74,7 +74,6 @@ export interface ParticipantHashClaim {
+   hash_no_gap_required: boolean;
+   hash_one_based_required: boolean;
+   hash_exact_required: boolean;
+-  hash_value_not_shown_required: boolean;
+   hash_collision_not_ignored_required: boolean;
+   hash_length_pinned_required: boolean;
+   hash_no_reuse_after_revoke_required: boolean;
+@@ -542,7 +541,6 @@ export function currentParticipantHashClaim(): ParticipantHashClaim {
+     hash_no_gap_required: true,
+     hash_one_based_required: true,
+     hash_exact_required: true,
+-    hash_value_not_shown_required: true,
+     hash_collision_not_ignored_required: true,
+     hash_length_pinned_required: true,
+     hash_no_reuse_after_revoke_required: true,
+diff --git a/src/lib/cockpit-participant-leak-core.ts b/src/lib/cockpit-participant-leak-core.ts
+index 8d5b43515..c86003e63 100644
+--- a/src/lib/cockpit-participant-leak-core.ts
++++ b/src/lib/cockpit-participant-leak-core.ts
+@@ -76,16 +76,12 @@ export interface ParticipantLeakClaim {
+   leak_not_secret_required: boolean;
+   leak_one_based_required: boolean;
+   leak_canonical_only_required: boolean;
+-  leak_branchless_required: boolean;
+-  leak_length_independent_required: boolean;
+-  leak_no_position_disclosure_required: boolean;
+   leak_case_separator_order_pinned_required: boolean;
+   leak_no_short_circuit_required: boolean;
+   leak_no_reuse_after_revoke_required: boolean;
+   leak_equal_work_required: boolean;
+   leak_source_bound_required: boolean;
+   leak_original_preserved_required: boolean;
+-  leak_not_secret_required: boolean;
+   leak_monotonic_required: boolean;
+   leak_contiguous_required: boolean;
+   leak_no_reuse_after_remove_required: boolean;
+@@ -558,15 +554,11 @@ export function currentParticipantLeakClaim(): ParticipantLeakClaim {
+     leak_not_secret_required: true,
+     leak_one_based_required: true,
+     leak_canonical_only_required: true,
+-    leak_branchless_required: true,
+-    leak_length_independent_required: true,
+-    leak_no_position_disclosure_required: true,
+     leak_case_separator_order_pinned_required: true,
+     leak_no_short_circuit_required: true,
+     leak_no_reuse_after_revoke_required: true,
+     leak_equal_work_required: true,
+-    leak_source_bound_required: true, leak_original_preserved_required: true, leak_not_secret_required: true,
+-    leak_monotonic_required: true,
++    leak_source_bound_required: true, leak_original_preserved_required: true,     leak_monotonic_required: true,
+     leak_contiguous_required: true,
+     leak_no_reuse_after_remove_required: true,
+     full_participant_details_shown: false,
+diff --git a/src/lib/cockpit-participant-normalize-core.ts b/src/lib/cockpit-participant-normalize-core.ts
+index 72ffecb04..ac58581e9 100644
+--- a/src/lib/cockpit-participant-normalize-core.ts
++++ b/src/lib/cockpit-participant-normalize-core.ts
+@@ -74,14 +74,12 @@ export interface ParticipantNormalizeClaim {
+   normalize_not_secret_required: boolean;
+   normalize_one_based_required: boolean;
+   normalize_exact_required: boolean;
+-  normalize_whitespace_trimmed_required: boolean;
+   normalize_case_separator_order_pinned_required: boolean;
+   normalize_single_form_required: boolean;
+   normalize_no_reuse_after_revoke_required: boolean;
+   normalize_idempotent_required: boolean;
+   normalize_source_bound_required: boolean;
+   normalize_original_preserved_required: boolean;
+-  normalize_not_secret_required: boolean;
+   normalize_monotonic_required: boolean;
+   normalize_contiguous_required: boolean;
+   normalize_no_reuse_after_remove_required: boolean;
+@@ -542,13 +540,11 @@ export function currentParticipantNormalizeClaim(): ParticipantNormalizeClaim {
+     normalize_not_secret_required: true,
+     normalize_one_based_required: true,
+     normalize_exact_required: true,
+-    normalize_whitespace_trimmed_required: true,
+     normalize_case_separator_order_pinned_required: true,
+     normalize_single_form_required: true,
+     normalize_no_reuse_after_revoke_required: true,
+     normalize_idempotent_required: true,
+-    normalize_source_bound_required: true, normalize_original_preserved_required: true, normalize_not_secret_required: true,
+-    normalize_monotonic_required: true,
++    normalize_source_bound_required: true, normalize_original_preserved_required: true,     normalize_monotonic_required: true,
+     normalize_contiguous_required: true,
+     normalize_no_reuse_after_remove_required: true,
+     full_participant_details_shown: false,
+diff --git a/src/lib/cockpit-participant-timing-core.ts b/src/lib/cockpit-participant-timing-core.ts
+index 69c162975..299fcbab7 100644
+--- a/src/lib/cockpit-participant-timing-core.ts
++++ b/src/lib/cockpit-participant-timing-core.ts
+@@ -76,16 +76,12 @@ export interface ParticipantTimingClaim {
+   timing_not_secret_required: boolean;
+   timing_one_based_required: boolean;
+   timing_canonical_only_required: boolean;
+-  timing_branchless_required: boolean;
+-  timing_length_independent_required: boolean;
+-  timing_no_position_leak_required: boolean;
+   timing_case_separator_order_pinned_required: boolean;
+   timing_no_short_circuit_required: boolean;
+   timing_no_reuse_after_revoke_required: boolean;
+   timing_equal_work_required: boolean;
+   timing_source_bound_required: boolean;
+   timing_original_preserved_required: boolean;
+-  timing_not_secret_required: boolean;
+   timing_monotonic_required: boolean;
+   timing_contiguous_required: boolean;
+   timing_no_reuse_after_remove_required: boolean;
+@@ -558,15 +554,11 @@ export function currentParticipantTimingClaim(): ParticipantTimingClaim {
+     timing_not_secret_required: true,
+     timing_one_based_required: true,
+     timing_canonical_only_required: true,
+-    timing_branchless_required: true,
+-    timing_length_independent_required: true,
+-    timing_no_position_leak_required: true,
+     timing_case_separator_order_pinned_required: true,
+     timing_no_short_circuit_required: true,
+     timing_no_reuse_after_revoke_required: true,
+     timing_equal_work_required: true,
+-    timing_source_bound_required: true, timing_original_preserved_required: true, timing_not_secret_required: true,
+-    timing_monotonic_required: true,
++    timing_source_bound_required: true, timing_original_preserved_required: true,     timing_monotonic_required: true,
+     timing_contiguous_required: true,
+     timing_no_reuse_after_remove_required: true,
+     full_participant_details_shown: false,

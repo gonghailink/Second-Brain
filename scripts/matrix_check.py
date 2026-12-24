@@ -1,268 +1,248 @@
-#!/usr/bin/env python3
-"""CI workflow 定义期 strategy.matrix 展开校验（图纸行:CI，只本地）。
-
-与 workflow_check（workflow 清单）、needs_check（needs 声明）、
-job_check（单 job 回执）、chain_check（单次 run 时序）分工：
-本件专管单个 job 的 strategy.matrix 定义——轴非空/值标量不重复、
-笛卡尔积不超 GitHub 单矩阵 256 job 上限、exclude 只删真实命中
-的组合（删光判错、删不到判待补）、include 按 GitHub 规则合并
-（不覆盖原始轴值则并入已有组合，否则新增组合；新增组合缺轴
-判待补）、fail-fast/max-parallel 合法、声明组合数/组合集与派生
-展开逐字对版。展开对版 != CI 全绿 != 已授权 cancel，永不联网。
-合成永不计，凭证字段整单拒绝不回显。price=null。
-退出 0 对版 / 1 不过·待补 / 2 读不了。
-
-输入 JSON：{"checked_at": ISO带时区,
-  "workflow_path": ".github/workflows/ci.yml", "job_id": "test",
-  "strategy": {"fail_fast": false, "max_parallel": 4,
-    "matrix": {"os": ["ubuntu-latest", "macos-latest"],
-               "node": [20, 22],
-               "exclude": [{"os": "macos-latest", "node": 20}],
-               "include": [{"os": "ubuntu-latest", "node": 22,
-                            "experimental": true}]}},
-  "declared_combination_count": 3,
-  "declared_combinations": [{"os": "...", "node": 20}],  // 可选
-  "synthetic": false, "price": null}
+"""Validate semantic engine matrix fetch register.
+Local only. Meaning engine grabbing global data through legitimate
+matrix doors only: declared scope only (room/user事件), both classes counted
+summing to declared, anomalies surfaced not swallowed, gate
+undeclared_matrix_homeserver_joined must be zero to meet target.
+Rates derived: missed-declared and swallowed-anomaly.
+meets_target both rates <= targets and >=20/class; hiding
+rejected. Same cohort once. Counts/hashes only, never endpoints,
+payloads, credentials or sealed answers.
+failed/skipped reason, metrics null, attention.
+Empty no_matrix_record. flips always False, true 0/68,
+contrast 0/100, price null, synthetic never counts.
+Exit 0 valid, 1 invalid/no record/synthetic/attention,
+2 unreadable.
 """
-import argparse
-import itertools
-import json
-import re
-import sys
+import argparse, hashlib, json, math, re, sys
 from datetime import datetime
 from pathlib import Path
+ITEM = "semantic_contrast100"
+RUN_RE = re.compile(r"^semantic-matrix-([1-9][0-9]*)$")
+HASH_RE = re.compile(r"^[0-9a-f]{64}$")
+STATUSES = ("completed", "failed", "skipped")
+MIN_PER_CLASS = 20
+TOL = 0.001
+FORBIDDEN = {"api_key", "apikey", "token", "secret", "password",
+             "authorization", "seal_key", "sealed_answer", "query_text",
+             "raw_query", "page_query_text", "answer_key",
+             "result_text", "snippet_text", "claim_text",
+             "source_text", "evidence_text", "page_url", "source_url",
+             "matrix_url", "matrix_name", "matrix_group", "matrix_servers", "raw_payload", "record_payload", "cookie_header"}
+PLACEHOLDERS = {"todo", "tbd", "pending", "n/a", "none", "-", "待定", "待补"}
 
-CREDENTIAL_FIELDS = {"token_value", "api_key", "password", "secret",
-                     "credential", "token", "authorization"}
-JOB_ID = re.compile(r"^[A-Za-z_][A-Za-z0-9_-]*$")
-AXIS_NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_-]*$")
-PATH_RE = re.compile(r"^\.github/workflows/[A-Za-z0-9._-]+\.(yml|yaml)$")
-MAX_COMBINATIONS = 256
-RESERVED = {"include", "exclude"}
+def matrix_hash(runs):
+    return hashlib.sha256(json.dumps(runs, sort_keys=True,
+        separators=(",", ":"), ensure_ascii=False).encode()).hexdigest()
 
+def derive(vc, fetched_declared, fc, anomalies_surfaced):
+    return (vc - fetched_declared) / vc, (fc - anomalies_surfaced) / fc
 
-def _time(value):
-    if not isinstance(value, str) or not value.strip():
+def _forbidden(o, w, e):
+    if isinstance(o, dict):
+        for k, v in o.items():
+            if k in FORBIDDEN:
+                e.append(f"{w}.{k} forbidden field")
+            _forbidden(v, f"{w}.{k}", e)
+    elif isinstance(o, list):
+        for i, v in enumerate(o):
+            _forbidden(v, f"{w}[{i}]", e)
+
+def _text(v, f, e):
+    if not isinstance(v, str) or not v.strip() or v.strip().lower() in PLACEHOLDERS:
+        e.append(f"{f} must be real text")
+        return None
+    return v.strip()
+
+def _int(v):
+    return isinstance(v, int) and not isinstance(v, bool)
+
+def _num(v):
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
+
+def _time(v, f, e):
+    if not isinstance(v, str):
+        e.append(f"{f} must be ISO timestamp")
         return None
     try:
-        dt = datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
+        p = datetime.fromisoformat(v.replace("Z", "+00:00"))
     except ValueError:
+        e.append(f"{f} invalid ISO timestamp")
         return None
-    return dt if dt.tzinfo is not None else None
+    if p.tzinfo is None:
+        e.append(f"{f} must carry timezone")
+        return None
+    return p
 
+def _res(verdict, errors, att):
+    return {"item": ITEM, "verdict": verdict, "errors": errors,
+            "attention_ids": att, "flips_true_number": False,
+            "true_number": "0/68", "contrast": "0/100", "price": None}
 
-def _has_credential(obj):
-    if isinstance(obj, dict):
-        return bool(CREDENTIAL_FIELDS & set(obj)) or any(
-            _has_credential(v) for v in obj.values())
-    if isinstance(obj, list):
-        return any(_has_credential(v) for v in obj)
-    return False
-
-
-def _scalar(value):
-    return isinstance(value, (str, int, float, bool)) \
-        and not (isinstance(value, str) and not value.strip())
-
-
-def _canon(value):
-    # 类型敏感：True 与 1、1 与 1.0 不算同一矩阵值
-    return (type(value).__name__, value)
-
-
-def _combo_key(combo):
-    return tuple(sorted((k, _canon(v)) for k, v in combo.items()))
-
-
-def check(receipt):
-    base = {"ci_green": False, "price": None,
-            "cancel_authorized": False, "matrix_valid": False}
-    if not isinstance(receipt, dict):
-        return dict(base, verdict="invalid",
-                    errors=["receipt_not_object"])
-    if _has_credential(receipt):
-        return dict(base, verdict="invalid",
-                    errors=["credential_field_rejected"])
-    errors, pending = [], []
-    if receipt.get("synthetic") is True:
-        errors.append("synthetic_not_counted")
-    elif receipt.get("synthetic") is not False:
-        errors.append("synthetic_not_declared_false")
-    if receipt.get("price") is not None:
-        errors.append("price_must_be_null")
-    if receipt.get("cancel_authorized") is True:
-        errors.append("cancel_claimed_authorized")
-    if _time(receipt.get("checked_at")) is None:
-        pending.append("checked_at_missing_or_naive")
-    path = receipt.get("workflow_path")
-    if not isinstance(path, str) or not PATH_RE.match(path):
-        errors.append("workflow_path_shape_invalid")
-    job_id = receipt.get("job_id")
-    if not isinstance(job_id, str) or not JOB_ID.match(job_id):
-        errors.append("job_id_invalid")
-
-    strategy = receipt.get("strategy")
-    if not isinstance(strategy, dict):
-        pending.append("strategy_missing")
-        strategy = {}
-    fail_fast = strategy.get("fail_fast", True)
-    if not isinstance(fail_fast, bool):
-        errors.append("fail_fast_not_bool")
-        fail_fast = True
-    max_parallel = strategy.get("max_parallel")
-    if max_parallel is not None and (
-            not isinstance(max_parallel, int)
-            or isinstance(max_parallel, bool) or max_parallel < 1):
-        errors.append("max_parallel_bad")
-        max_parallel = None
-
-    matrix = strategy.get("matrix")
-    if not isinstance(matrix, dict) or not matrix:
-        pending.append("matrix_missing_or_empty")
-        matrix = matrix if isinstance(matrix, dict) else {}
-    axes = {}
-    for name, values in matrix.items():
-        if name in RESERVED:
+def validate(data):
+    e, att = [], []
+    if not isinstance(data, dict):
+        return _res("invalid", ["top level must be object"], att)
+    _forbidden(data, "$", e)
+    if data.get("item") != ITEM:
+        e.append("item must be semantic_contrast100")
+    if data.get("price") is not None:
+        e.append("price must be null")
+    if data.get("flips_true_number") not in (None, False):
+        e.append("flips_true_number must be false")
+    if data.get("true_number") not in (None, "0/68"):
+        e.append("true_number must be 0/68")
+    if data.get("synthetic") is True:
+        e.append("synthetic never counts")
+    runs = data.get("runs")
+    if runs is None or runs == []:
+        if e:
+            return _res("invalid", e, att)
+        return _res("no_matrix_record", [], att)
+    if not isinstance(runs, list):
+        return _res("invalid", e + ["runs must be list"], att)
+    seen_ids, seen_refs, seen_cohorts = set(), set(), set()
+    prev_n, prev_t = 0, None
+    counts = {s: 0 for s in STATUSES}
+    for i, r in enumerate(runs):
+        w = f"runs[{i}]"
+        if not isinstance(r, dict):
+            e.append(f"{w} must be object"); continue
+        rid = r.get("run_id")
+        m = RUN_RE.match(rid) if isinstance(rid, str) else None
+        if not m:
+            e.append(f"{w}.run_id must match semantic-matrix-<n>")
+        else:
+            n = int(m.group(1))
+            if rid in seen_ids:
+                e.append(f"{w}.run_id duplicate")
+            if n <= prev_n:
+                e.append(f"{w}.run_id not strictly increasing")
+            seen_ids.add(rid); prev_n = max(prev_n, n)
+        ref = _text(r.get("case_ref"), f"{w}.case_ref", e)
+        if ref:
+            if ref in seen_refs:
+                e.append(f"{w}.case_ref duplicate")
+            seen_refs.add(ref)
+        t = _time(r.get("measured_at"), f"{w}.measured_at", e)
+        if t:
+            if prev_t and t < prev_t:
+                e.append(f"{w}.measured_at goes backwards")
+            prev_t = t
+        ch = r.get("cohort_hash")
+        if not isinstance(ch, str) or not HASH_RE.match(ch):
+            e.append(f"{w}.cohort_hash must be 64hex")
+        elif ch in seen_cohorts:
+            e.append(f"{w}.cohort_hash duplicate cohort")
+        else:
+            seen_cohorts.add(ch)
+        status = r.get("status")
+        if status not in STATUSES:
+            e.append(f"{w}.status invalid"); continue
+        counts[status] += 1
+        metric_fields = ("declared_events", "fetched_declared",
+                         "room_events", "user_events",
+                         "event_errors", "anomalies_surfaced",
+                         "declared_missed_rate",
+                         "declared_swallowed_rate",
+                         "missed_target", "swallowed_target",
+                         "undeclared_matrix_homeserver_joined", "meets_target")
+        if status != "completed":
+            _text(r.get("reason"), f"{w}.reason", e)
+            for f in metric_fields:
+                if r.get(f) is not None:
+                    e.append(f"{w}.{f} must be null when {status}")
+            att.append(rid if isinstance(rid, str) else w)
             continue
-        if not isinstance(name, str) or not AXIS_NAME.match(name):
-            errors.append("axis_name_invalid:%s" % name)
-            continue
-        if not isinstance(values, list) or not values:
-            errors.append("axis_%s_empty_or_not_list" % name)
-            continue
-        if not all(_scalar(v) for v in values):
-            errors.append("axis_%s_non_scalar_value" % name)
-            values = [v for v in values if _scalar(v)]
-        if len({_canon(v) for v in values}) != len(values):
-            errors.append("axis_%s_duplicate_value" % name)
-        axes[name] = list(values)
-    if matrix and not axes and not (
-            set(matrix) <= RESERVED):
-        pending.append("matrix_no_axes")
-    if set(matrix) and set(matrix) <= RESERVED:
-        pending.append("matrix_only_include_exclude_no_axes")
-
-    names = sorted(axes)
-    combos = []
-    if axes and all(axes[n] for n in names):
-        for values in itertools.product(*(axes[n] for n in names)):
-            combos.append(dict(zip(names, values)))
-    cartesian = len(combos)
-    if cartesian > MAX_COMBINATIONS:
-        errors.append("matrix_over_256_combination_limit")
-
-    exclude = matrix.get("exclude", [])
-    if not isinstance(exclude, list) or not all(
-            isinstance(e, dict) and e for e in exclude):
-        errors.append("exclude_bad")
-        exclude = []
-    excluded = 0
-    for entry in exclude:
-        unknown = sorted(set(entry) - set(axes))
-        if unknown:
-            errors.append("exclude_unknown_axis:%s"
-                          % ",".join(unknown))
-            continue
-        if not all(_scalar(v) for v in entry.values()):
-            errors.append("exclude_non_scalar_value")
-            continue
-        hit = [c for c in combos if all(
-            _canon(c[k]) == _canon(v) for k, v in entry.items())]
-        if not hit:
-            pending.append("exclude_matches_nothing")
-        excluded += len(hit)
-        combos = [c for c in combos if c not in hit]
-    if cartesian and not combos and exclude:
-        errors.append("exclude_removed_all_combinations")
-
-    include = matrix.get("include", [])
-    if not isinstance(include, list) or not all(
-            isinstance(e, dict) and e for e in include):
-        errors.append("include_bad")
-        include = []
-    added = 0
-    for entry in include:
-        if not all(isinstance(k, str) and AXIS_NAME.match(k)
-                   for k in entry):
-            errors.append("include_key_invalid")
-            continue
-        if not all(_scalar(v) for v in entry.values()):
-            errors.append("include_non_scalar_value")
-            continue
-        # GitHub 规则：不覆盖原始轴值则并入每个可并组合；
-        # include 追加的键可被后续 include 覆盖。
-        merged = False
-        for combo in combos:
-            if all(k not in axes
-                   or _canon(combo.get(k)) == _canon(v)
-                   for k, v in entry.items()):
-                combo.update(entry)
-                merged = True
-        if not merged:
-            combos.append(dict(entry))
-            added += 1
-            if set(axes) - set(entry):
-                pending.append("include_new_combo_missing_axes")
-
-    if len(combos) > MAX_COMBINATIONS:
-        errors.append("matrix_final_over_256_combination_limit")
-    if len({_combo_key(c) for c in combos}) != len(combos):
-        errors.append("matrix_duplicate_combination")
-    if max_parallel is not None and combos \
-            and max_parallel > len(combos):
-        pending.append("max_parallel_exceeds_combinations")
-
-    if receipt.get("declared_combination_count") != len(combos):
-        errors.append("declared_combination_count_mismatch")
-    declared = receipt.get("declared_combinations")
+        if r.get("reason") is not None:
+            e.append(f"{w}.reason must be null when completed")
+        vc, fetched_declared = r.get("declared_events"), r.get("fetched_declared")
+        fc, anomalies_surfaced = r.get("event_errors"), r.get("anomalies_surfaced")
+        vi = r.get("room_events")
+        si = r.get("user_events")
+        ok = True
+        for name, v in (("declared_events", vc), ("fetched_declared", fetched_declared),
+                        ("event_errors", fc), ("anomalies_surfaced", anomalies_surfaced),
+                        ("room_events", vi),
+                        ("user_events", si)):
+            if not _int(v) or v < 0:
+                e.append(f"{w}.{name} must be non-negative int"); ok = False
+        if ok:
+            if vc == 0 or fc == 0:
+                e.append(f"{w} both classes must be positive"); ok = False
+            if fetched_declared > vc:
+                e.append(f"{w}.fetched_declared exceeds declared_events"); ok = False
+            if anomalies_surfaced > fc:
+                e.append(f"{w}.anomalies_surfaced exceeds event_errors"); ok = False
+            if vi == 0 or si == 0:
+                e.append(f"{w} room_events and user_events both positive"); ok = False
+            if vi + si != vc:
+                e.append(f"{w}.room_events+user_events != declared_events"); ok = False
+        dmc = r.get("declared_missed_rate")
+        dfc = r.get("declared_swallowed_rate")
+        mt = r.get("missed_target")
+        ft = r.get("swallowed_target")
+        for name, v in (("declared_missed_rate", dmc),
+                        ("declared_swallowed_rate", dfc),
+                        ("missed_target", mt),
+                        ("swallowed_target", ft)):
+            if not _num(v) or not (0 <= v <= 1):
+                e.append(f"{w}.{name} must be number in [0,1]"); ok = False
+        loops = r.get("undeclared_matrix_homeserver_joined")
+        if not _int(loops) or loops < 0:
+            e.append(f"{w}.undeclared_matrix_homeserver_joined must be non-negative int"); ok = False
+        elif ok and loops > vc:
+            e.append(f"{w}.undeclared_matrix_homeserver_joined exceeds declared_events"); ok = False
+        meets = r.get("meets_target")
+        if not isinstance(meets, bool):
+            e.append(f"{w}.meets_target must be bool"); ok = False
+        if ok:
+            missed, falsec = derive(vc, fetched_declared, fc, anomalies_surfaced)
+            if abs(dmc - missed) > TOL:
+                e.append(f"{w}.declared_missed_rate != derived {missed:.4f}")
+            if abs(dfc - falsec) > TOL:
+                e.append(f"{w}.declared_swallowed_rate != derived {falsec:.4f}")
+            truly = (missed <= mt and falsec <= ft
+                     and vc >= MIN_PER_CLASS and fc >= MIN_PER_CLASS and loops == 0)
+            if meets and not truly:
+                e.append(f"{w}.meets_target claimed but rates/sample do not meet")
+            if truly and not meets:
+                e.append(f"{w}.meets_target false but target truly met (hiding)")
+    declared = data.get("declared_counts")
     if declared is not None:
-        if not isinstance(declared, list) or not all(
-                isinstance(c, dict) for c in declared):
-            errors.append("declared_combinations_bad")
-        elif {_combo_key(c) for c in declared} != \
-                {_combo_key(c) for c in combos} \
-                or len(declared) != len(combos):
-            errors.append("declared_combinations_mismatch")
-    if "declared_axis_count" in receipt and \
-            receipt.get("declared_axis_count") != len(axes):
-        errors.append("declared_axis_count_mismatch")
-
-    errors = sorted(set(errors))
-    pending = sorted(set(pending))
-    verdict = "invalid" if errors else (
-        "pending" if pending else "pass")
-    base["matrix_valid"] = verdict == "pass"
-    return dict(base, verdict=verdict, errors=errors,
-                pending=pending, job_id=job_id, axes=names,
-                axis_sizes={n: len(axes[n]) for n in names},
-                cartesian_count=cartesian,
-                excluded_count=excluded,
-                include_added_count=added,
-                combination_count=len(combos),
-                combinations=sorted(combos, key=_combo_key),
-                fail_fast=fail_fast, max_parallel=max_parallel)
-
+        if not isinstance(declared, dict):
+            e.append("declared_counts must be object")
+        else:
+            for s in STATUSES:
+                v = declared.get(s)
+                if v is not None and (not _int(v) or v != counts[s]):
+                    e.append(f"declared_counts.{s} != derived {counts[s]}")
+            tot = declared.get("total")
+            if tot is not None and (not _int(tot) or tot != len(runs)):
+                e.append(f"declared_counts.total != derived {len(runs)}")
+    dh = data.get("matrix_hash")
+    if dh is not None and dh != matrix_hash(runs):
+        e.append("matrix_hash mismatch")
+    if e:
+        return _res("invalid", e, att)
+    if att:
+        return _res("matrix_attention", [], att)
+    return _res("valid", [], att)
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description="CI matrix check")
+    ap = argparse.ArgumentParser()
     ap.add_argument("path", nargs="?")
-    args = ap.parse_args(argv)
-    if not args.path:
-        print(json.dumps({"mode": "dry-run-no-network",
-                          "ci_green": False,
-                          "cancel_authorized": False,
-                          "price": None}))
-        return 0
+    a = ap.parse_args(argv)
+    if not a.path:
+        print(json.dumps(_res("no_matrix_record", [], []), ensure_ascii=False))
+        return 1
     try:
-        receipt = json.loads(Path(args.path).read_text(
-            encoding="utf-8"))
-    except (OSError, ValueError) as exc:
-        print("unreadable: %s" % exc, file=sys.stderr)
+        data = json.loads(Path(a.path).read_text(encoding="utf-8"))
+    except Exception as ex:
+        print(json.dumps({"verdict": "unreadable", "error": type(ex).__name__}))
         return 2
-    result = check(receipt)
-    print(json.dumps(result, ensure_ascii=False))
-    return 0 if result["verdict"] == "pass" else 1
-
+    r = validate(data)
+    print(json.dumps(r, ensure_ascii=False))
+    return 0 if r["verdict"] == "valid" else 1
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    sys.exit(main())

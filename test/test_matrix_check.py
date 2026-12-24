@@ -1,148 +1,134 @@
-import copy
-import unittest
+import copy, hashlib, pathlib, unittest
+import matrix_check as wc
 
-from matrix_check import check
+def run(**kw):
+    r = {
+        "run_id": "semantic-matrix-1",
+        "case_ref": "matrix-case-alpha",
+        "measured_at": "2026-12-25T01:00:00+08:00",
+        "cohort_hash": hashlib.sha256(b"cohort-a").hexdigest(),
+        "status": "completed",
+        "reason": None,
+        "declared_events": 100,
+        "fetched_declared": 100,
+        "room_events": 60,
+        "user_events": 40,
+        "event_errors": 50,
+        "anomalies_surfaced": 50,
+        "declared_missed_rate": 0.0,
+        "declared_swallowed_rate": 0.0,
+        "missed_target": 0.01,
+        "swallowed_target": 0.0,
+        "undeclared_matrix_homeserver_joined": 0,
+        "meets_target": True,
+    }
+    r.update(kw)
+    return r
 
-
-def base():
-    return {
-        "checked_at": "2026-12-24T21:47:00+08:00",
-        "workflow_path": ".github/workflows/ci.yml",
-        "job_id": "test",
-        "strategy": {"fail_fast": False, "max_parallel": 2,
-                     "matrix": {
-                         "os": ["ubuntu-latest", "macos-latest"],
-                         "node": [20, 22],
-                         "exclude": [{"os": "macos-latest",
-                                      "node": 20}],
-                         "include": [{"os": "ubuntu-latest",
-                                      "node": 22,
-                                      "experimental": True}]}},
-        "declared_combination_count": 3,
-        "synthetic": False, "price": None}
-
+def data(runs, **kw):
+    d = {"item": "semantic_contrast100", "price": None,
+         "flips_true_number": False, "true_number": "0/68",
+         "runs": runs}
+    d.update(kw)
+    return d
 
 class MatrixCheckTest(unittest.TestCase):
-    def test_pass_expansion(self):
-        r = check(base())
-        self.assertEqual(r["verdict"], "pass", r)
-        self.assertTrue(r["matrix_valid"])
-        self.assertFalse(r["ci_green"])
-        self.assertFalse(r["cancel_authorized"])
-        self.assertEqual(r["cartesian_count"], 4)
-        self.assertEqual(r["excluded_count"], 1)
-        self.assertIn({"os": "ubuntu-latest", "node": 22,
-                       "experimental": True}, r["combinations"])
+    def test_valid_meets(self):
+        r = wc.validate(data([run()]))
+        self.assertEqual(r["verdict"], "valid")
+        self.assertFalse(r["flips_true_number"])
+        self.assertEqual(r["true_number"], "0/68")
+        self.assertEqual(r["contrast"], "0/100")
+        self.assertIsNone(r["price"])
 
-    def test_declared_combinations_match(self):
-        d = base()
-        d["declared_combinations"] = check(base())["combinations"]
-        self.assertEqual(check(d)["verdict"], "pass")
+    def test_empty_no_record(self):
+        self.assertEqual(wc.validate(data([]))["verdict"], "no_matrix_record")
+        self.assertEqual(wc.main([]), 1)
 
-    def test_declared_count_mismatch(self):
-        d = base(); d["declared_combination_count"] = 4
-        r = check(d)
+    def test_subcounts_must_sum_and_both_positive(self):
+        self.assertEqual(wc.validate(data([run(room_events=59)]))["verdict"], "invalid")
+        self.assertEqual(wc.validate(data([run(room_events=100, user_events=0)]))["verdict"], "invalid")
+
+    def test_bool_not_int(self):
+        self.assertEqual(wc.validate(data([run(declared_events=True)]))["verdict"], "invalid")
+
+    def test_fetched_exceeds_declared(self):
+        self.assertEqual(wc.validate(data([run(fetched_declared=101)]))["verdict"], "invalid")
+
+    def test_surfaced_exceeds_anomalies(self):
+        self.assertEqual(wc.validate(data([run(anomalies_surfaced=51)]))["verdict"], "invalid")
+
+    def test_rate_derived_recompute(self):
+        bad = run(fetched_declared=90, declared_missed_rate=0.0, meets_target=False)
+        self.assertEqual(wc.validate(data([bad]))["verdict"], "invalid")
+        good = run(fetched_declared=90, declared_missed_rate=0.1, meets_target=False)
+        self.assertEqual(wc.validate(data([good]))["verdict"], "valid")
+
+    def test_swallowed_rate_recompute(self):
+        bad = run(anomalies_surfaced=45, declared_swallowed_rate=0.0, meets_target=False)
+        self.assertEqual(wc.validate(data([bad]))["verdict"], "invalid")
+
+    def test_gate_blocks_meets_claim(self):
+        self.assertEqual(wc.validate(data([run(undeclared_matrix_homeserver_joined=1)]))["verdict"], "invalid")
+        honest = run(undeclared_matrix_homeserver_joined=1, meets_target=False)
+        self.assertEqual(wc.validate(data([honest]))["verdict"], "valid")
+
+    def test_gate_exceeds_declared(self):
+        self.assertEqual(wc.validate(data([run(undeclared_matrix_homeserver_joined=101, meets_target=False)]))["verdict"], "invalid")
+
+    def test_small_sample_cannot_meet(self):
+        small = run(declared_events=10, fetched_declared=10, room_events=6,
+                    user_events=4, event_errors=10, anomalies_surfaced=10)
+        self.assertEqual(wc.validate(data([small]))["verdict"], "invalid")
+        small["meets_target"] = False
+        self.assertEqual(wc.validate(data([small]))["verdict"], "valid")
+
+    def test_hiding_true_meet_rejected(self):
+        self.assertEqual(wc.validate(data([run(meets_target=False)]))["verdict"], "invalid")
+
+    def test_failed_attention_metrics_null(self):
+        f = run(status="failed", reason="egress probe failed",
+                declared_events=None, fetched_declared=None, room_events=None,
+                user_events=None, event_errors=None, anomalies_surfaced=None,
+                declared_missed_rate=None, declared_swallowed_rate=None,
+                missed_target=None, swallowed_target=None,
+                undeclared_matrix_homeserver_joined=None, meets_target=None)
+        r = wc.validate(data([f]))
+        self.assertEqual(r["verdict"], "matrix_attention")
+        self.assertEqual(r["attention_ids"], ["semantic-matrix-1"])
+        f2 = copy.deepcopy(f); f2["declared_events"] = 5
+        self.assertEqual(wc.validate(data([f2]))["verdict"], "invalid")
+
+    def test_forbidden_fields_rejected_not_echoed(self):
+        d = data([run()])
+        d["runs"][0]["matrix_url"] = "should-not-echo"
+        r = wc.validate(d)
         self.assertEqual(r["verdict"], "invalid")
-        self.assertIn("declared_combination_count_mismatch",
-                      r["errors"])
+        self.assertNotIn("should-not-echo", str(r))
 
-    def test_empty_axis(self):
-        d = base(); d["strategy"]["matrix"]["node"] = []
-        self.assertIn("axis_node_empty_or_not_list",
-                      check(d)["errors"])
+    def test_synthetic_price_flip_rejected(self):
+        self.assertEqual(wc.validate(data([run()], synthetic=True))["verdict"], "invalid")
+        self.assertEqual(wc.validate(data([run()], price=1))["verdict"], "invalid")
+        self.assertEqual(wc.validate(data([run()], flips_true_number=True))["verdict"], "invalid")
+        self.assertEqual(wc.validate(data([run()], true_number="1/68"))["verdict"], "invalid")
 
-    def test_duplicate_and_type_sensitive(self):
-        d = base(); d["strategy"]["matrix"]["node"] = [20, 20]
-        self.assertIn("axis_node_duplicate_value", check(d)["errors"])
-        d = base(); d["strategy"]["matrix"]["node"] = [1, True]
-        d["strategy"]["matrix"].pop("exclude")
-        d["strategy"]["matrix"].pop("include")
-        d["declared_combination_count"] = 4
-        self.assertEqual(check(d)["verdict"], "pass")
+    def test_duplicate_cohort_and_id(self):
+        r2 = run(run_id="semantic-matrix-2", case_ref="matrix-case-beta",
+                 measured_at="2026-12-25T02:00:00+08:00")
+        self.assertEqual(wc.validate(data([run(), r2]))["verdict"], "invalid")
 
-    def test_over_256(self):
-        d = base()
-        d["strategy"]["matrix"] = {"a": list(range(17)),
-                                   "b": list(range(16))}
-        d["declared_combination_count"] = 272
-        self.assertIn("matrix_over_256_combination_limit",
-                      check(d)["errors"])
+    def test_hash_and_counts_recompute(self):
+        runs = [run()]
+        d = data(runs, matrix_hash=wc.matrix_hash(runs),
+                 declared_counts={"completed": 1, "failed": 0, "skipped": 0, "total": 1})
+        self.assertEqual(wc.validate(d)["verdict"], "valid")
+        d2 = data(runs, matrix_hash="0" * 64)
+        self.assertEqual(wc.validate(d2)["verdict"], "invalid")
 
-    def test_exclude_unknown_and_no_match(self):
-        d = base()
-        d["strategy"]["matrix"]["exclude"] = [{"arch": "arm64"}]
-        self.assertTrue(any(e.startswith("exclude_unknown_axis")
-                            for e in check(d)["errors"]))
-        d = base()
-        d["strategy"]["matrix"]["exclude"] = [{"os": "windows-latest"}]
-        d["declared_combination_count"] = 4
-        r = check(d)
-        self.assertEqual(r["verdict"], "pending")
-        self.assertIn("exclude_matches_nothing", r["pending"])
-
-    def test_exclude_all(self):
-        d = base()
-        d["strategy"]["matrix"] = {
-            "os": ["ubuntu-latest"],
-            "exclude": [{"os": "ubuntu-latest"}]}
-        d["declared_combination_count"] = 0
-        self.assertIn("exclude_removed_all_combinations",
-                      check(d)["errors"])
-
-    def test_include_new_combo_missing_axes_pending(self):
-        d = base()
-        d["strategy"]["matrix"]["include"] = [
-            {"os": "windows-latest", "experimental": True}]
-        d["declared_combination_count"] = 4
-        r = check(d)
-        self.assertEqual(r["verdict"], "pending")
-        self.assertIn("include_new_combo_missing_axes", r["pending"])
-        self.assertEqual(r["include_added_count"], 1)
-
-    def test_include_overwrites_added_key_not_axis(self):
-        d = base()
-        d["strategy"]["matrix"]["include"] = [
-            {"os": "ubuntu-latest", "node": 22, "tag": "a"},
-            {"os": "ubuntu-latest", "node": 22, "tag": "b"}]
-        r = check(d)
-        self.assertEqual(r["verdict"], "pass", r)
-        self.assertIn({"os": "ubuntu-latest", "node": 22,
-                       "tag": "b"}, r["combinations"])
-
-    def test_fail_fast_and_max_parallel_bad(self):
-        d = base(); d["strategy"]["fail_fast"] = "no"
-        self.assertIn("fail_fast_not_bool", check(d)["errors"])
-        d = base(); d["strategy"]["max_parallel"] = 0
-        self.assertIn("max_parallel_bad", check(d)["errors"])
-        d = base(); d["strategy"]["max_parallel"] = 99
-        r = check(d)
-        self.assertEqual(r["verdict"], "pending")
-        self.assertIn("max_parallel_exceeds_combinations",
-                      r["pending"])
-
-    def test_synthetic_price_cancel_credential(self):
-        d = base(); d["synthetic"] = True
-        self.assertIn("synthetic_not_counted", check(d)["errors"])
-        d = base(); d["price"] = 1
-        self.assertIn("price_must_be_null", check(d)["errors"])
-        d = base(); d["cancel_authorized"] = True
-        self.assertIn("cancel_claimed_authorized", check(d)["errors"])
-        d = base(); d["strategy"]["token"] = "x"
-        r = check(d)
-        self.assertEqual(r["errors"], ["credential_field_rejected"])
-
-    def test_missing_matrix_pending(self):
-        d = base(); d["strategy"] = {}
-        d["declared_combination_count"] = 0
-        r = check(d)
-        self.assertEqual(r["verdict"], "pending")
-        self.assertIn("matrix_missing_or_empty", r["pending"])
-
-    def test_non_scalar_axis(self):
-        d = base()
-        d["strategy"]["matrix"]["node"] = [[20], 22]
-        self.assertIn("axis_node_non_scalar_value", check(d)["errors"])
-
+    def test_no_network_imports(self):
+        src = pathlib.Path(wc.__file__).read_text(encoding="utf-8")
+        for bad in ("urllib", "requests", "socket", "subprocess"):
+            self.assertNotIn(f"import {bad}", src)
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,198 +1,248 @@
-#!/usr/bin/env python3
-"""CI OIDC id-token 声明校验（图纸行:CI，只本地）。
-
-与 permissions_check（GITHUB_TOKEN 权限面）、secrets_check
-（静态密钥面）分工：本件专管云厂商 OIDC 联合身份面——
-`id-token: write` 是换云凭证的钥匙：audience 须具体、
-subject 须收窄到 ref/environment、fork PR 不许拿云凭证、
-pull_request_target 带 write 判 pending 点名、audience 与
-云厂商对不上判 pending。OIDC 对版 != 云侧信任策略已收窄
-!= CI 全绿 != 已授权 cancel，永不联网。合成永不计，
-凭证字段整单拒绝不回显。
-
-输入 JSON：{"checked_at": ISO带时区, "workflow": "deploy.yml",
-  "entries": [{"job_id": "deploy", "id_token": "write",
-               "audience": "sts.amazonaws.com",
-               "subject_scope": "repo_environment",
-               "trigger": "push", "fork_pr": false,
-               "cloud_provider": "aws",
-               "role_scope": "single_role"}],
-  "declared_entry_count": int, "declared_write_count": int,
-  "synthetic": false, "price": null}
-退出 0 对版 / 1 不过·待补 / 2 读不了。price=null。
+"""Validate semantic engine oidc fetch register.
+Local only. Meaning engine grabbing global data through legitimate
+oidc doors only: declared scope only (discovery/userinfo声明), both classes counted
+summing to declared, anomalies surfaced not swallowed, gate
+undeclared_oidc_issuer_contacted must be zero to meet target.
+Rates derived: missed-declared and swallowed-anomaly.
+meets_target both rates <= targets and >=20/class; hiding
+rejected. Same cohort once. Counts/hashes only, never endpoints,
+payloads, credentials or sealed answers.
+failed/skipped reason, metrics null, attention.
+Empty no_oidc_record. flips always False, true 0/68,
+contrast 0/100, price null, synthetic never counts.
+Exit 0 valid, 1 invalid/no record/synthetic/attention,
+2 unreadable.
 """
-import argparse
-import json
-import sys
+import argparse, hashlib, json, math, re, sys
 from datetime import datetime
 from pathlib import Path
+ITEM = "semantic_contrast100"
+RUN_RE = re.compile(r"^semantic-oidc-([1-9][0-9]*)$")
+HASH_RE = re.compile(r"^[0-9a-f]{64}$")
+STATUSES = ("completed", "failed", "skipped")
+MIN_PER_CLASS = 20
+TOL = 0.001
+FORBIDDEN = {"api_key", "apikey", "token", "secret", "password",
+             "authorization", "seal_key", "sealed_answer", "query_text",
+             "raw_query", "page_query_text", "answer_key",
+             "result_text", "snippet_text", "claim_text",
+             "source_text", "evidence_text", "page_url", "source_url",
+             "oidc_url", "oidc_name", "oidc_group", "oidc_servers", "raw_payload", "record_payload", "cookie_header"}
+PLACEHOLDERS = {"todo", "tbd", "pending", "n/a", "none", "-", "待定", "待补"}
 
-CREDENTIAL_FIELDS = {"token_value", "api_key", "password", "secret",
-                     "secret_value", "credential", "token", "jwt",
-                     "oidc_token", "id_token_value", "authorization",
-                     "access_key", "session_token"}
-ID_TOKEN = {"none", "read", "write"}
-SUBJECT_SCOPES = {"repo_ref", "repo_environment", "repo_pull_request",
-                  "repo_only", "wildcard", "none"}
-TRIGGERS = {"push", "pull_request", "pull_request_target",
-            "workflow_dispatch", "release", "schedule", "reusable"}
-PROVIDERS = {"aws", "gcp", "azure", "none", "other"}
-ROLE_SCOPES = {"single_role", "multi_role", "none"}
-KNOWN_AUDIENCE = {"aws": {"sts.amazonaws.com"},
-                  "azure": {"api://AzureADTokenExchange"}}
+def oidc_hash(runs):
+    return hashlib.sha256(json.dumps(runs, sort_keys=True,
+        separators=(",", ":"), ensure_ascii=False).encode()).hexdigest()
 
+def derive(vc, fetched_declared, fc, anomalies_surfaced):
+    return (vc - fetched_declared) / vc, (fc - anomalies_surfaced) / fc
 
-def _time(value):
-    if not isinstance(value, str) or not value.strip():
+def _forbidden(o, w, e):
+    if isinstance(o, dict):
+        for k, v in o.items():
+            if k in FORBIDDEN:
+                e.append(f"{w}.{k} forbidden field")
+            _forbidden(v, f"{w}.{k}", e)
+    elif isinstance(o, list):
+        for i, v in enumerate(o):
+            _forbidden(v, f"{w}[{i}]", e)
+
+def _text(v, f, e):
+    if not isinstance(v, str) or not v.strip() or v.strip().lower() in PLACEHOLDERS:
+        e.append(f"{f} must be real text")
+        return None
+    return v.strip()
+
+def _int(v):
+    return isinstance(v, int) and not isinstance(v, bool)
+
+def _num(v):
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
+
+def _time(v, f, e):
+    if not isinstance(v, str):
+        e.append(f"{f} must be ISO timestamp")
         return None
     try:
-        dt = datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
+        p = datetime.fromisoformat(v.replace("Z", "+00:00"))
     except ValueError:
+        e.append(f"{f} invalid ISO timestamp")
         return None
-    return dt if dt.tzinfo is not None else None
+    if p.tzinfo is None:
+        e.append(f"{f} must carry timezone")
+        return None
+    return p
 
+def _res(verdict, errors, att):
+    return {"item": ITEM, "verdict": verdict, "errors": errors,
+            "attention_ids": att, "flips_true_number": False,
+            "true_number": "0/68", "contrast": "0/100", "price": None}
 
-def _int(value):
-    return isinstance(value, int) and not isinstance(value, bool)
-
-
-def _has_credential(obj):
-    if isinstance(obj, dict):
-        return bool(CREDENTIAL_FIELDS & set(obj)) or any(
-            _has_credential(v) for v in obj.values())
-    if isinstance(obj, list):
-        return any(_has_credential(v) for v in obj)
-    return False
-
-
-def check(receipt):
-    base = {"ci_green": False, "cancel_authorized": False, "price": None,
-            "entry_count": None, "write_count": None,
-            "providers": None}
-    if not isinstance(receipt, dict):
-        return dict(base, verdict="invalid",
-                    errors=["receipt_not_object"], pending=[])
-    if _has_credential(receipt):
-        return dict(base, verdict="invalid",
-                    errors=["credential_field_rejected"], pending=[])
-    errors, pending = [], []
-    if receipt.get("synthetic") is not False:
-        errors.append("synthetic_not_false")
-    if receipt.get("price") is not None:
-        errors.append("price_not_null")
-    if receipt.get("ci_green") or receipt.get("cancel_authorized"):
-        errors.append("green_or_cancel_claim_rejected")
-    if _time(receipt.get("checked_at")) is None:
-        errors.append("checked_at_invalid")
-    if not isinstance(receipt.get("workflow"), str) \
-            or not receipt["workflow"].strip():
-        errors.append("workflow_missing")
-    entries = receipt.get("entries")
-    if not isinstance(entries, list):
-        errors.append("entries_not_list")
-        entries = []
-    if not entries:
-        pending.append("no_oidc_entries_recorded")
-    seen_jobs = set()
-    write_count = 0
-    providers = set()
-    for i, e in enumerate(entries):
-        tag = f"entry[{i}]"
-        if not isinstance(e, dict):
-            errors.append(f"{tag}_not_object")
+def validate(data):
+    e, att = [], []
+    if not isinstance(data, dict):
+        return _res("invalid", ["top level must be object"], att)
+    _forbidden(data, "$", e)
+    if data.get("item") != ITEM:
+        e.append("item must be semantic_contrast100")
+    if data.get("price") is not None:
+        e.append("price must be null")
+    if data.get("flips_true_number") not in (None, False):
+        e.append("flips_true_number must be false")
+    if data.get("true_number") not in (None, "0/68"):
+        e.append("true_number must be 0/68")
+    if data.get("synthetic") is True:
+        e.append("synthetic never counts")
+    runs = data.get("runs")
+    if runs is None or runs == []:
+        if e:
+            return _res("invalid", e, att)
+        return _res("no_oidc_record", [], att)
+    if not isinstance(runs, list):
+        return _res("invalid", e + ["runs must be list"], att)
+    seen_ids, seen_refs, seen_cohorts = set(), set(), set()
+    prev_n, prev_t = 0, None
+    counts = {s: 0 for s in STATUSES}
+    for i, r in enumerate(runs):
+        w = f"runs[{i}]"
+        if not isinstance(r, dict):
+            e.append(f"{w} must be object"); continue
+        rid = r.get("run_id")
+        m = RUN_RE.match(rid) if isinstance(rid, str) else None
+        if not m:
+            e.append(f"{w}.run_id must match semantic-oidc-<n>")
+        else:
+            n = int(m.group(1))
+            if rid in seen_ids:
+                e.append(f"{w}.run_id duplicate")
+            if n <= prev_n:
+                e.append(f"{w}.run_id not strictly increasing")
+            seen_ids.add(rid); prev_n = max(prev_n, n)
+        ref = _text(r.get("case_ref"), f"{w}.case_ref", e)
+        if ref:
+            if ref in seen_refs:
+                e.append(f"{w}.case_ref duplicate")
+            seen_refs.add(ref)
+        t = _time(r.get("measured_at"), f"{w}.measured_at", e)
+        if t:
+            if prev_t and t < prev_t:
+                e.append(f"{w}.measured_at goes backwards")
+            prev_t = t
+        ch = r.get("cohort_hash")
+        if not isinstance(ch, str) or not HASH_RE.match(ch):
+            e.append(f"{w}.cohort_hash must be 64hex")
+        elif ch in seen_cohorts:
+            e.append(f"{w}.cohort_hash duplicate cohort")
+        else:
+            seen_cohorts.add(ch)
+        status = r.get("status")
+        if status not in STATUSES:
+            e.append(f"{w}.status invalid"); continue
+        counts[status] += 1
+        metric_fields = ("declared_claims", "fetched_declared",
+                         "discovery_claims", "userinfo_claims",
+                         "claim_errors", "anomalies_surfaced",
+                         "declared_missed_rate",
+                         "declared_swallowed_rate",
+                         "missed_target", "swallowed_target",
+                         "undeclared_oidc_issuer_contacted", "meets_target")
+        if status != "completed":
+            _text(r.get("reason"), f"{w}.reason", e)
+            for f in metric_fields:
+                if r.get(f) is not None:
+                    e.append(f"{w}.{f} must be null when {status}")
+            att.append(rid if isinstance(rid, str) else w)
             continue
-        job = e.get("job_id")
-        if not isinstance(job, str) or not job.strip():
-            errors.append(f"{tag}_job_id_missing")
-        elif job in seen_jobs:
-            errors.append(f"{tag}_duplicate_job")
+        if r.get("reason") is not None:
+            e.append(f"{w}.reason must be null when completed")
+        vc, fetched_declared = r.get("declared_claims"), r.get("fetched_declared")
+        fc, anomalies_surfaced = r.get("claim_errors"), r.get("anomalies_surfaced")
+        vi = r.get("discovery_claims")
+        si = r.get("userinfo_claims")
+        ok = True
+        for name, v in (("declared_claims", vc), ("fetched_declared", fetched_declared),
+                        ("claim_errors", fc), ("anomalies_surfaced", anomalies_surfaced),
+                        ("discovery_claims", vi),
+                        ("userinfo_claims", si)):
+            if not _int(v) or v < 0:
+                e.append(f"{w}.{name} must be non-negative int"); ok = False
+        if ok:
+            if vc == 0 or fc == 0:
+                e.append(f"{w} both classes must be positive"); ok = False
+            if fetched_declared > vc:
+                e.append(f"{w}.fetched_declared exceeds declared_claims"); ok = False
+            if anomalies_surfaced > fc:
+                e.append(f"{w}.anomalies_surfaced exceeds claim_errors"); ok = False
+            if vi == 0 or si == 0:
+                e.append(f"{w} discovery_claims and userinfo_claims both positive"); ok = False
+            if vi + si != vc:
+                e.append(f"{w}.discovery_claims+userinfo_claims != declared_claims"); ok = False
+        dmc = r.get("declared_missed_rate")
+        dfc = r.get("declared_swallowed_rate")
+        mt = r.get("missed_target")
+        ft = r.get("swallowed_target")
+        for name, v in (("declared_missed_rate", dmc),
+                        ("declared_swallowed_rate", dfc),
+                        ("missed_target", mt),
+                        ("swallowed_target", ft)):
+            if not _num(v) or not (0 <= v <= 1):
+                e.append(f"{w}.{name} must be number in [0,1]"); ok = False
+        loops = r.get("undeclared_oidc_issuer_contacted")
+        if not _int(loops) or loops < 0:
+            e.append(f"{w}.undeclared_oidc_issuer_contacted must be non-negative int"); ok = False
+        elif ok and loops > vc:
+            e.append(f"{w}.undeclared_oidc_issuer_contacted exceeds declared_claims"); ok = False
+        meets = r.get("meets_target")
+        if not isinstance(meets, bool):
+            e.append(f"{w}.meets_target must be bool"); ok = False
+        if ok:
+            missed, falsec = derive(vc, fetched_declared, fc, anomalies_surfaced)
+            if abs(dmc - missed) > TOL:
+                e.append(f"{w}.declared_missed_rate != derived {missed:.4f}")
+            if abs(dfc - falsec) > TOL:
+                e.append(f"{w}.declared_swallowed_rate != derived {falsec:.4f}")
+            truly = (missed <= mt and falsec <= ft
+                     and vc >= MIN_PER_CLASS and fc >= MIN_PER_CLASS and loops == 0)
+            if meets and not truly:
+                e.append(f"{w}.meets_target claimed but rates/sample do not meet")
+            if truly and not meets:
+                e.append(f"{w}.meets_target false but target truly met (hiding)")
+    declared = data.get("declared_counts")
+    if declared is not None:
+        if not isinstance(declared, dict):
+            e.append("declared_counts must be object")
         else:
-            seen_jobs.add(job)
-        idt = e.get("id_token")
-        if idt not in ID_TOKEN:
-            errors.append(f"{tag}_id_token_invalid")
-            continue
-        scope = e.get("subject_scope")
-        if scope not in SUBJECT_SCOPES:
-            errors.append(f"{tag}_subject_scope_invalid")
-        trigger = e.get("trigger")
-        if trigger not in TRIGGERS:
-            errors.append(f"{tag}_trigger_invalid")
-        provider = e.get("cloud_provider")
-        if provider not in PROVIDERS:
-            errors.append(f"{tag}_cloud_provider_invalid")
-        else:
-            providers.add(provider)
-        role = e.get("role_scope")
-        if role not in ROLE_SCOPES:
-            errors.append(f"{tag}_role_scope_invalid")
-        fork = e.get("fork_pr")
-        if not isinstance(fork, bool):
-            errors.append(f"{tag}_fork_pr_not_bool")
-            fork = False
-        audience = e.get("audience")
-        if idt == "write":
-            write_count += 1
-            if not isinstance(audience, str) or not audience.strip():
-                errors.append(f"{tag}_write_without_audience")
-            elif audience.strip() == "*":
-                errors.append(f"{tag}_wildcard_audience")
-            elif provider in KNOWN_AUDIENCE and \
-                    audience.strip() not in KNOWN_AUDIENCE[provider]:
-                pending.append(f"{tag}_audience_provider_mismatch")
-            if scope == "wildcard":
-                errors.append(f"{tag}_wildcard_subject")
-            elif scope in ("repo_only", "none"):
-                pending.append(f"{tag}_subject_too_broad")
-            if fork:
-                errors.append(f"{tag}_fork_pr_write")
-            if trigger == "pull_request_target":
-                pending.append(f"{tag}_prt_write_review")
-            if provider == "none":
-                pending.append(f"{tag}_write_without_provider")
-            if role == "multi_role":
-                pending.append(f"{tag}_multi_role_broad")
-            if role == "none":
-                pending.append(f"{tag}_write_without_role")
-        else:
-            if isinstance(audience, str) and audience.strip():
-                errors.append(f"{tag}_audience_without_write")
-            if scope not in ("none", None) and scope in SUBJECT_SCOPES:
-                pending.append(f"{tag}_scope_without_write")
-    for field, derived in (("declared_entry_count", len(entries)),
-                           ("declared_write_count", write_count)):
-        value = receipt.get(field)
-        if not _int(value):
-            errors.append(f"{field}_not_int")
-        elif value != derived:
-            errors.append(f"{field}_mismatch")
-    verdict = "invalid" if errors else ("pending" if pending else "ok")
-    return dict(base, verdict=verdict, errors=errors, pending=pending,
-                entry_count=len(entries), write_count=write_count,
-                providers=sorted(providers))
-
+            for s in STATUSES:
+                v = declared.get(s)
+                if v is not None and (not _int(v) or v != counts[s]):
+                    e.append(f"declared_counts.{s} != derived {counts[s]}")
+            tot = declared.get("total")
+            if tot is not None and (not _int(tot) or tot != len(runs)):
+                e.append(f"declared_counts.total != derived {len(runs)}")
+    dh = data.get("oidc_hash")
+    if dh is not None and dh != oidc_hash(runs):
+        e.append("oidc_hash mismatch")
+    if e:
+        return _res("invalid", e, att)
+    if att:
+        return _res("oidc_attention", [], att)
+    return _res("valid", [], att)
 
 def main(argv=None):
-    parser = argparse.ArgumentParser()
-    parser.add_argument("path", nargs="?")
-    args = parser.parse_args(argv)
-    if not args.path:
-        print(json.dumps({"verdict": "pending",
-                          "pending": ["dry-run-no-network"],
-                          "ci_green": False,
-                          "cancel_authorized": False,
-                          "price": None}, ensure_ascii=False))
+    ap = argparse.ArgumentParser()
+    ap.add_argument("path", nargs="?")
+    a = ap.parse_args(argv)
+    if not a.path:
+        print(json.dumps(_res("no_oidc_record", [], []), ensure_ascii=False))
         return 1
     try:
-        receipt = json.loads(Path(args.path).read_text())
-    except (OSError, ValueError):
-        print(json.dumps({"verdict": "unreadable", "ci_green": False,
-                          "cancel_authorized": False, "price": None}))
+        data = json.loads(Path(a.path).read_text(encoding="utf-8"))
+    except Exception as ex:
+        print(json.dumps({"verdict": "unreadable", "error": type(ex).__name__}))
         return 2
-    result = check(receipt)
-    print(json.dumps(result, ensure_ascii=False))
-    return 0 if result["verdict"] == "ok" else 1
-
+    r = validate(data)
+    print(json.dumps(r, ensure_ascii=False))
+    return 0 if r["verdict"] == "valid" else 1
 
 if __name__ == "__main__":
     sys.exit(main())

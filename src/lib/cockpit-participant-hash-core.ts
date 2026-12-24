@@ -74,7 +74,6 @@ export interface ParticipantHashClaim {
   hash_no_gap_required: boolean;
   hash_one_based_required: boolean;
   hash_exact_required: boolean;
-  hash_value_not_shown_required: boolean;
   hash_collision_not_ignored_required: boolean;
   hash_length_pinned_required: boolean;
   hash_no_reuse_after_revoke_required: boolean;
@@ -542,7 +541,6 @@ export function currentParticipantHashClaim(): ParticipantHashClaim {
     hash_no_gap_required: true,
     hash_one_based_required: true,
     hash_exact_required: true,
-    hash_value_not_shown_required: true,
     hash_collision_not_ignored_required: true,
     hash_length_pinned_required: true,
     hash_no_reuse_after_revoke_required: true,

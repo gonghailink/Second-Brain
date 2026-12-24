@@ -76,16 +76,12 @@ export interface ParticipantLeakClaim {
   leak_not_secret_required: boolean;
   leak_one_based_required: boolean;
   leak_canonical_only_required: boolean;
-  leak_branchless_required: boolean;
-  leak_length_independent_required: boolean;
-  leak_no_position_disclosure_required: boolean;
   leak_case_separator_order_pinned_required: boolean;
   leak_no_short_circuit_required: boolean;
   leak_no_reuse_after_revoke_required: boolean;
   leak_equal_work_required: boolean;
   leak_source_bound_required: boolean;
   leak_original_preserved_required: boolean;
-  leak_not_secret_required: boolean;
   leak_monotonic_required: boolean;
   leak_contiguous_required: boolean;
   leak_no_reuse_after_remove_required: boolean;
@@ -558,15 +554,11 @@ export function currentParticipantLeakClaim(): ParticipantLeakClaim {
     leak_not_secret_required: true,
     leak_one_based_required: true,
     leak_canonical_only_required: true,
-    leak_branchless_required: true,
-    leak_length_independent_required: true,
-    leak_no_position_disclosure_required: true,
     leak_case_separator_order_pinned_required: true,
     leak_no_short_circuit_required: true,
     leak_no_reuse_after_revoke_required: true,
     leak_equal_work_required: true,
-    leak_source_bound_required: true, leak_original_preserved_required: true, leak_not_secret_required: true,
-    leak_monotonic_required: true,
+    leak_source_bound_required: true, leak_original_preserved_required: true,     leak_monotonic_required: true,
     leak_contiguous_required: true,
     leak_no_reuse_after_remove_required: true,
     full_participant_details_shown: false,

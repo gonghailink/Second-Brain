@@ -84,7 +84,7 @@ describe("cockpit-left-nav-core strict validation", () => {
   });
 
   it("missing/extra/homoglyph/zero-width/fullwidth keys rejected", () => {
-    const a = good() as Record<string, unknown>; delete a.width_px;
+    const a = good() as unknown as Record<string, unknown>; delete a.width_px;
     expect(validateLeftNavClaim(a).ok).toBe(false);
     const b = { ...good(), purchasable: true };
     expect(validateLeftNavClaim(b).ok).toBe(false);

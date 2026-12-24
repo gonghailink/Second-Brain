@@ -554,7 +554,7 @@ export function downloadRestorePct(claim: unknown): number | null {
 export function planCockpitDownloadRestore(opts: {
   restoreCount?: number; restoredCount?: number;
   fileCount?: number; restoreMode?: string;
-  restoreScope?: string; maxRestoreMb?: number; snapshotRetentionDays?: number; restoreCopyCount?: number; columns?: number;
+  restoreScope?: string; maxRestoreMb?: number; snapshotRetentionDays?: number; restoreAgeDays?: number; restoreCopyCount?: number; columns?: number;
   reducedMotion?: boolean;
 } = {}) {
   const fail = (reason: string) =>

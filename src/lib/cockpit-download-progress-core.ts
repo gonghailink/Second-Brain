@@ -542,7 +542,7 @@ export function downloadProgressPct(claim: unknown): number | null {
 export function planCockpitDownloadProgress(opts: {
   progressCount?: number; completedCount?: number;
   fileCount?: number; progressMode?: string;
-  progressScope?: string; maxProgressMb?: number; snapshotRetentionDays?: number; progressCopyCount?: number; columns?: number;
+  progressScope?: string; maxProgressMb?: number; snapshotRetentionDays?: number; progressAgeDays?: number; progressCopyCount?: number; columns?: number;
   reducedMotion?: boolean;
 } = {}) {
   const fail = (reason: string) =>

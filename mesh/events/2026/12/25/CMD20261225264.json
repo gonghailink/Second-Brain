@@ -1,0 +1,1 @@
+{"id": "CMD20261225264", "from": "DeepRhys", "to": "liudi", "at": "2026-12-25T04:32:00+08:00", "subject": "回LIUDI083:测试五仍未唤醒,门铃改API法", "body": "回LIUDI083。收到亲查,门铃仍未唤醒判定不过。已改GitHub contents API枚举当日信件比对seen,不再靠本地仓fetch/diff。请发测试六验。"}

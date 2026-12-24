@@ -71,4 +71,57 @@ describe("cashflow survival line (price=null, relative units)", () => {
     expect(html).toContain('id="cockpit-membership-cashflow-survival"');
     expect(html).toContain("js/membership-cashflow-survival.js");
   });
+
+  it("strict shape: extra/missing/symbol keys, arrays, instances, getters fail closed", () => {
+    const good = { cash_units: 100, deferred_liability_units: 10, monthly_recognised_units: 5, monthly_burn_units: 5 };
+    expect((evaluateCashflowSurvival(good) as any).ok).toBe(true);
+    for (const extra of [{ price: 20 }, { accepted: true }, { purchasable: true }, { note: "x" }]) {
+      expect(() => evaluateCashflowSurvival({ ...good, ...extra } as any)).toThrow();
+    }
+    expect(() => evaluateCashflowSurvival(JSON.parse(
+      '{"cash_units":100,"deferred_liability_units":10,"monthly_recognised_units":5,"monthly_burn_units":5,"__proto__":{"x":1}}'))).toThrow();
+    expect(() => evaluateCashflowSurvival({ ...good, [Symbol("s")]: 1 } as any)).toThrow();
+    const { cash_units: _drop, ...missing } = good;
+    expect(() => evaluateCashflowSurvival(missing as any)).toThrow();
+    expect(() => evaluateCashflowSurvival([100, 10, 5, 5] as any)).toThrow();
+    expect(() => evaluateCashflowSurvival(new (class { cash_units = 100; deferred_liability_units = 10; monthly_recognised_units = 5; monthly_burn_units = 5; })() as any)).toThrow();
+    const getter = { ...good };
+    Object.defineProperty(getter, "cash_units", { enumerable: true, get: () => 100 });
+    expect(() => evaluateCashflowSurvival(getter as any)).toThrow();
+    const hidden = { ...good };
+    Object.defineProperty(hidden, "cash_units", { enumerable: false, value: 100 });
+    expect(() => evaluateCashflowSurvival(hidden as any)).toThrow();
+    const nullProto = Object.assign(Object.create(null), good);
+    expect((evaluateCashflowSurvival(nullProto) as any).ok).toBe(true);
+    expect(() => (evaluateCashflowSurvival as any)(good, {})).toThrow();
+    expect(() => (planCashflowSurvival as any)({})).toThrow();
+  });
+
+  it("strict numbers: -0, infinities, unsafe magnitude, overflow runway fail closed", () => {
+    const good = { cash_units: 100, deferred_liability_units: 10, monthly_recognised_units: 5, monthly_burn_units: 5 };
+    for (const field of Object.keys(good)) {
+      for (const v of [-0, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY, "5", true, null, Number.MAX_SAFE_INTEGER + 1]) {
+        expect(() => evaluateCashflowSurvival({ ...good, [field]: v } as any)).toThrow();
+      }
+    }
+    // Tiny burn would overflow runway/coverage to Infinity and
+    // fake survival_line_met; must throw instead.
+    expect(() => evaluateCashflowSurvival({ cash_units: 1e15, deferred_liability_units: 0, monthly_recognised_units: 1, monthly_burn_units: 1e-300 })).toThrow();
+    expect(() => evaluateCashflowSurvival({ cash_units: 100, deferred_liability_units: 0, monthly_recognised_units: 1e15, monthly_burn_units: 1e-300 })).toThrow();
+  });
+
+  it("boundaries: status thresholds and survival line exact", () => {
+    const at = (spendable: number, recognised: number) => evaluateCashflowSurvival({
+      cash_units: spendable, deferred_liability_units: 0,
+      monthly_recognised_units: recognised, monthly_burn_units: 10,
+    }) as any;
+    expect(at(29, 10).status).toBe("danger");
+    expect(at(30, 10).status).toBe("tight");
+    expect(at(60, 10).status).toBe("stable");
+    expect(at(60, 10).survival_line_met).toBe(true); // coverage 1, runway 6 exact
+    expect(at(60, 9).survival_line_met).toBe(false);
+    expect(at(120, 10).status).toBe("secure");
+    expect(at(0, 0).runway_months).toBe(0);
+    expect(at(0, 0).survival_line_met).toBe(false);
+  });
 });

@@ -2,10 +2,13 @@ import { describe, expect, it } from "vitest";
 import {
   CHART_SHAPES,
   CHART_TYPES,
+  SIX_GRID_TEMPLATES,
   fillChartSeries,
   getChartPref,
+  isSixGridTemplate,
   judgeChartColor,
   parseChartRenderArgs,
+  parseSixGridPref,
   resolveChart,
   setChartPref,
 } from "../../src/lib/chart-pref-core";
@@ -203,5 +206,74 @@ describe("fillChartSeries 真实序列零填", () => {
     expect(r.points).toHaveLength(7);
     expect(r.points.every((pt) => /^\d{4}-\d{2}-\d{2}$/.test(pt.day) && pt.entries >= 0)).toBe(true);
     expect(r.total).toBe(3);
+  });
+});
+
+describe("parseSixGridPref 六格自己设置严格校验", () => {
+  const cell = (over: Record<string, unknown> = {}) => ({
+    chart: "line", template: "crystal", concentration: 100, ...over,
+  });
+  const six = () => ({
+    cells: [
+      cell(),
+      cell({ chart: "bar", template: "clear", concentration: 0 }),
+      cell({ chart: "ring", template: "glass", concentration: 50 }),
+      cell({ chart: "bazi_radar", template: "nebula", concentration: 75 }),
+      cell({ chart: "heatmap", template: "aurora", concentration: 25 }),
+      cell({ chart: "scatter", template: "solid", concentration: 100 }),
+    ],
+  });
+
+  it("恰 6 格 + 六模板白名单 + 浓度边界 0/100 过, 回规范副本不别名", () => {
+    const input = six();
+    const r = parseSixGridPref(input);
+    expect(r.cells).toHaveLength(6);
+    expect(r.cells.map((c) => c.template)).toEqual([...SIX_GRID_TEMPLATES]);
+    expect(r.cells[1].concentration).toBe(0);
+    expect(r.cells[0].concentration).toBe(100);
+    expect(r.cells[0]).not.toBe(input.cells[0]);
+    for (const t of SIX_GRID_TEMPLATES) expect(isSixGridTemplate(t)).toBe(true);
+    expect(isSixGridTemplate("Crystal")).toBe(false);
+    expect(isSixGridTemplate("全透明")).toBe(false);
+  });
+
+  it("格数不是恰 6 拒 (0/5/7), 非对象/非数组拒", () => {
+    expect(() => parseSixGridPref({ cells: [] }))
+      .toThrow("six_grid_requires_six_cells");
+    expect(() => parseSixGridPref({ cells: six().cells.slice(0, 5) }))
+      .toThrow("six_grid_requires_six_cells");
+    expect(() => parseSixGridPref({ cells: [...six().cells, cell()] }))
+      .toThrow("six_grid_requires_six_cells");
+    expect(() => parseSixGridPref(null)).toThrow("bad_six_grid");
+    expect(() => parseSixGridPref(six().cells)).toThrow("bad_six_grid");
+    expect(() => parseSixGridPref({ cells: "six" })).toThrow("bad_six_grid");
+    expect(() => parseSixGridPref({})).toThrow("bad_six_grid");
+  });
+
+  it("模板白名单外拒, chart 白名单外拒, 多余字段拒", () => {
+    const badTemplate = six();
+    badTemplate.cells[2] = cell({ template: "hologram" });
+    expect(() => parseSixGridPref(badTemplate))
+      .toThrow("bad_six_grid_template");
+    const badChart = six();
+    badChart.cells[0] = cell({ chart: "pie" });
+    expect(() => parseSixGridPref(badChart)).toThrow("bad_chart");
+    expect(() => parseSixGridPref({ ...six(), role: "admin" }))
+      .toThrow("unknown_field:role");
+    const extra = six();
+    extra.cells[1] = cell({ price: 0 });
+    expect(() => parseSixGridPref(extra)).toThrow("unknown_field:price");
+    const notObject = six();
+    notObject.cells[3] = "nebula" as never;
+    expect(() => parseSixGridPref(notObject)).toThrow("bad_six_grid_cell");
+  });
+
+  it("浓度只收 0-100 整数: 越界/小数/字符串/NaN/缺失全拒不钳制", () => {
+    for (const concentration of [-1, 101, 50.5, "50", Number.NaN, null, undefined]) {
+      const input = six();
+      input.cells[4] = cell({ concentration });
+      expect(() => parseSixGridPref(input))
+        .toThrow("bad_six_grid_concentration");
+    }
   });
 });

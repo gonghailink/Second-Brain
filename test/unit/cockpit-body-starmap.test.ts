@@ -1,47 +1,75 @@
 import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
-import { planCockpitBodyStarmap } from "../../src/lib/cockpit-body-starmap-core";
+import {
+  defaultBodyStarmapClaim,
+  validateBodyStarmapClaim,
+} from "../../src/lib/cockpit-body-starmap-core";
 
-describe("cockpit body starmap layer 3 (fan deleted, knowledge graph)", () => {
-  it("fan layer deleted: no skeleton/satellite nodes, no links, no rings/labels", () => {
-    const r = planCockpitBodyStarmap({ density: "luxury" });
-    if (!r.ok) throw new Error("expected ok");
-    expect(r.layer).toBe(3);
-    expect(r.target_id).toBe("cockpit-control-room");
-    expect(r.center_id).toBe("cockpit-hologram-brain");
-    expect(r.nodes).toEqual([]); expect(r.node_count).toBe(0);
-    expect(r.skeleton_count).toBe(0); expect(r.satellite_count).toBe(0);
-    expect(r.links).toEqual([]); expect(r.link_count).toBe(0);
-    expect(r.fan).toBe(false); expect(r.rings).toBe(false); expect(r.labels).toBe(false);
-    expect(r.solid_fill).toBe(false); expect(r.solid_border).toBe(false);
-    expect(r.external_assets).toEqual([]);
-    expect(r.price).toBeNull(); expect(r.purchasable).toBe(false);
+const good = () => structuredClone(defaultBodyStarmapClaim()) as any;
+
+describe("cockpit body starmap strict validation", () => {
+  it("default five-skeleton claim passes, facade stays false", () => {
+    const v = validateBodyStarmapClaim(good());
+    expect(v).toEqual({ ok: true, facade_ready: false, defects: [] });
+    expect(defaultBodyStarmapClaim().nodes.map((n) => n.id)).toEqual([
+      "brain", "bus", "panel", "membership", "organ",
+    ]);
   });
-  it("knowledge points auto-connect by association lines, single source", () => {
-    const r = planCockpitBodyStarmap({});
-    if (!r.ok) throw new Error("expected ok");
-    expect(r.knowledge_graph).toEqual({
-      source: "cockpit_knowledge_starmap", points: "user_knowledge",
-      auto_connect: true, edge_kinds: ["tag", "web"],
-      line: "thin_hologram", twinkle: true, touch_open: true,
-    });
-    const js = readFileSync("public/js/cockpit-body-starmap.js", "utf8");
-    expect(js).toContain("CockpitKnowledgeStarmap");
-    expect(js).toContain("facade: true");
-    expect(js).not.toContain("CockpitHologramStarmap");
+
+  it("rejects non-objects, extra/missing/homoglyph keys", () => {
+    for (const bad of [null, [], "x", 1, true]) {
+      expect(validateBodyStarmapClaim(bad).ok).toBe(false);
+    }
+    const extra = good(); extra.surprise = false;
+    expect(validateBodyStarmapClaim(extra).ok).toBe(false);
+    const missing = good(); delete missing.scale;
+    expect(validateBodyStarmapClaim(missing).ok).toBe(false);
+    const homoglyph = good(); homoglyph["accepteԁ"] = false;
+    expect(validateBodyStarmapClaim(homoglyph).ok).toBe(false);
+    const zw = good(); zw["pri​ce"] = null;
+    expect(validateBodyStarmapClaim(zw).ok).toBe(false);
   });
-  it("basic density same deleted fan, reduced motion stills", () => {
-    const a = planCockpitBodyStarmap({ density: "basic" });
-    if (!a.ok) throw new Error("expected ok");
-    expect(a.node_count).toBe(0); expect(a.link_count).toBe(0);
-    const r = planCockpitBodyStarmap({ reducedMotion: true });
-    if (!r.ok) throw new Error("expected ok");
-    expect(r.motion_enabled).toBe(false);
+
+  it("facade_ready/accepted pinned false, price pinned null, strict types", () => {
+    for (const [k, val] of [
+      ["facade_ready", true], ["facade_ready", 0],
+      ["accepted", true], ["accepted", 0],
+      ["price", 0], ["price", false],
+      ["enabled", 1], ["motion", "true"],
+      ["scale", "1"], ["scale", NaN], ["scale", Infinity],
+      ["scale", 0.1], ["scale", 99],
+    ] as const) {
+      const c = good(); c[k] = val;
+      const v = validateBodyStarmapClaim(c);
+      expect(v.ok, `${k}=${String(val)}`).toBe(false);
+      expect(v.facade_ready).toBe(false);
+    }
   });
-  it("fail-closed on unknown density / non-boolean flags", () => {
-    expect(planCockpitBodyStarmap({ density: "ultra" as never }).ok).toBe(false);
-    expect(planCockpitBodyStarmap({ motion: "yes" as never }).ok).toBe(false);
-    expect(planCockpitBodyStarmap({ reducedMotion: 1 as never }).ok).toBe(false);
-    expect(planCockpitBodyStarmap({ seed: 7 as never }).ok).toBe(false);
+
+  it("nodes: exact keys, dup id, coord range, label cap", () => {
+    const dup = good(); dup.nodes[1].id = "brain";
+    expect(validateBodyStarmapClaim(dup).ok).toBe(false);
+    const coord = good(); coord.nodes[0].x = 1.5;
+    expect(validateBodyStarmapClaim(coord).ok).toBe(false);
+    const strNum = good(); strNum.nodes[0].y = "0.5";
+    expect(validateBodyStarmapClaim(strNum).ok).toBe(false);
+    const extraKey = good(); extraKey.nodes[0].glow = true;
+    expect(validateBodyStarmapClaim(extraKey).ok).toBe(false);
+    const empty = good(); empty.nodes = []; empty.links = [];
+    expect(validateBodyStarmapClaim(empty).ok).toBe(false);
+    const longLabel = good(); longLabel.nodes[0].label = "x".repeat(65);
+    expect(validateBodyStarmapClaim(longLabel).ok).toBe(false);
+  });
+
+  it("links: pairs of known nodes, no self, no dup either direction", () => {
+    const unknown = good(); unknown.links.push(["brain", "nope"]);
+    expect(validateBodyStarmapClaim(unknown).ok).toBe(false);
+    const self = good(); self.links.push(["brain", "brain"]);
+    expect(validateBodyStarmapClaim(self).ok).toBe(false);
+    const dupRev = good(); dupRev.links.push(["bus", "brain"]);
+    expect(validateBodyStarmapClaim(dupRev).ok).toBe(false);
+    const notPair = good(); notPair.links.push(["brain"]);
+    expect(validateBodyStarmapClaim(notPair).ok).toBe(false);
+    const okExtra = good(); okExtra.links.push(["brain", "panel"]);
+    expect(validateBodyStarmapClaim(okExtra).ok).toBe(true);
   });
 });

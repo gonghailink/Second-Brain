@@ -17,6 +17,67 @@ export const POOL_WARN_RATIO = 0.8;
 const FREE_QUOTA_BYTES = 4 * 1024 * 1024;
 const TIERS = new Set(["free", "expanded", "admin"]);
 
+// Strict shape precheck (fail-closed): meterCapacityPool's
+// Object.keys ghost-key gate cannot see symbol keys, and a
+// caller pre-validating untrusted JSON-ish input needs the
+// row/quota shape checked without running metering. Exact
+// declared keys only (symbol keys reject), required legs
+// present, dense repos/logicalQuotas, exact row shape, safe
+// integers. Range/setting semantics stay in meterCapacityPool;
+// values remain admin-configurable, never hardcoded here.
+const DECLARED_INPUT_KEYS = new Set([
+  "repos", "opsUsedToday", "logicalQuotas", "poolFreeBytes",
+  "poolMaxRepos", "poolFreeOpsPerDay", "poolRepoCapBytes",
+  "freeQuotaBytes", "poolWarnRatio",
+  "overageStorageCentsPerGbMonth", "overageOpsCentsPerThousand",
+  "monthlyRevenueCents",
+]);
+export function validateCapacityPoolInputStrict(input: unknown) {
+  const bad = (reason: string) =>
+    ({ ok: false as const, reason, price: null });
+  if (!input || typeof input !== "object" || Array.isArray(input)) {
+    return bad("unexpected_input_keys");
+  }
+  if (Object.getOwnPropertySymbols(input).length > 0 ||
+      Object.keys(input).some((k) => !DECLARED_INPUT_KEYS.has(k)) ||
+      !("repos" in input) || !("opsUsedToday" in input)) {
+    return bad("unexpected_input_keys");
+  }
+  const v = input as Record<string, unknown>;
+  if (!Array.isArray(v.repos) ||
+      Object.keys(v.repos).length !== v.repos.length ||
+      v.repos.some((r) => !r || typeof r !== "object" ||
+        Array.isArray(r) ||
+        Object.getOwnPropertySymbols(r).length > 0 ||
+        Object.keys(r).some((k) => k !== "tier" && k !== "usedBytes") ||
+        !TIERS.has((r as Record<string, unknown>).tier as string) ||
+        typeof (r as Record<string, unknown>).usedBytes !== "number" ||
+        !Number.isSafeInteger((r as Record<string, unknown>).usedBytes) ||
+        ((r as Record<string, unknown>).usedBytes as number) < 0)) {
+    return bad("invalid_repo_row");
+  }
+  if (typeof v.opsUsedToday !== "number" ||
+      !Number.isSafeInteger(v.opsUsedToday) || v.opsUsedToday < 0) {
+    return bad("invalid_ops_used");
+  }
+  if (v.logicalQuotas !== undefined && v.logicalQuotas !== null &&
+      (!Array.isArray(v.logicalQuotas) ||
+       Object.keys(v.logicalQuotas).length !== v.logicalQuotas.length ||
+       v.logicalQuotas.some((q) => typeof q !== "number" ||
+         !Number.isSafeInteger(q) || q < 0))) {
+    return bad("invalid_logical_quotas");
+  }
+  for (const k of DECLARED_INPUT_KEYS) {
+    if (k === "repos" || k === "opsUsedToday" || k === "logicalQuotas") continue;
+    const s = v[k];
+    if (s !== undefined && s !== null &&
+        (typeof s !== "number" || !Number.isFinite(s))) {
+      return bad("invalid_setting");
+    }
+  }
+  return { ok: true as const, price: null };
+}
+
 export function meterCapacityPool(input: {
   repos: unknown;
   opsUsedToday: unknown;

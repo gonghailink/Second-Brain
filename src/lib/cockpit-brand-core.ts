@@ -45,3 +45,117 @@ export function planCockpitBrand(opts: {
     price: null, purchasable: false,
   };
 }
+
+// ---- merged increment (liudi-merge-push2-1224): strict-validation core appended, origin implementation above preserved ----
+// Cockpit brand core — 品牌面 + 门面严格校验 (James 2026-12-23 奢侈又强大,
+// 2026-12-24 最新设计评审: 骨架接近成形, 门面未完成). Pure logic, no
+// bindings. The facade (全息门面) is NOT finished: facade_ready is pinned
+// strictly false and any claim otherwise is rejected — 未完成不冒充.
+// accepted=false, price=null until Commander acceptance / James pricing.
+export const COCKPIT_BRAND = {
+  name: "Nexus Prime中心",
+  tagline: "我的大脑·默认对话",
+  accepted: false,
+  price: null,
+} as const;
+
+/** 门面未完成: 恒严格 false, 不是可配置项. */
+export const FACADE_READY = false as const;
+
+/** 门面缺口 (2026-12-24 18:02 评审): 缺口未清前 facade 不得翻 true. */
+export const FACADE_GAPS = [
+  "hologram-insufficient", // 全息感不足, 仍深蓝玻璃
+  "brain-occluded", // 发光大脑被设置面板遮住
+  "mixed-language", // 中英混排, 英文小字偏多
+  "five-centers-absent", // 五中心未露面
+  "dense-small-text", // 文字小密
+  "example-numbers", // 示例数未接真脑数据
+] as const;
+export type FacadeGap = (typeof FACADE_GAPS)[number];
+
+export interface FacadeClaim {
+  facade_ready: boolean;
+  gaps: readonly string[];
+  accepted: boolean;
+  price: number | null;
+}
+
+export interface FacadeVerdict {
+  ok: boolean;
+  facade_ready: false;
+  defects: string[];
+}
+
+// 同形字折叠: 西里尔/希腊/全角/零宽伪装键名一律规范化后比对.
+const FOLD: Record<string, string> = {
+  "а": "a", "с": "c", "е": "e", "о": "o", "р": "p", "х": "x",
+  "у": "y", "і": "i", "ј": "j", "ѕ": "s", "т": "t", "ԁ": "d",
+};
+function foldKey(k: string): string {
+  let out = "";
+  for (const ch of k.normalize("NFKC")) {
+    if (ch === "​" || ch === "‌" || ch === "‍" || ch === "﻿") continue;
+    out += FOLD[ch] ?? FOLD[ch.toLowerCase()] ?? ch;
+  }
+  return out.toLowerCase();
+}
+
+const ALLOWED_KEYS = new Set(["facade_ready", "gaps", "accepted", "price"]);
+
+/** 严格校验一份门面声明. facade 未完成恒 false: 任何 facade_ready
+ *  非严格 false (true/1/"false"/缺失/同形字键) 一律拒; gaps 必须与
+ *  FACADE_GAPS 逐项全等 (顺序敏感); accepted 恒严格 false;
+ *  price 恒 null; 多余/缺失/伪装键一律拒. Fail-closed, 不抛错. */
+export function validateFacadeClaim(input: unknown): FacadeVerdict {
+  const defects: string[] = [];
+  const done = (): FacadeVerdict => ({
+    ok: defects.length === 0,
+    facade_ready: false,
+    defects,
+  });
+  if (typeof input !== "object" || input === null || Array.isArray(input)) {
+    defects.push("not-object");
+    return done();
+  }
+  const rec = input as Record<string, unknown>;
+  const seen = new Set<string>();
+  for (const k of Object.keys(rec)) {
+    const folded = foldKey(k);
+    if (k !== folded || !ALLOWED_KEYS.has(k)) defects.push(`bad-key:${k}`);
+    if (seen.has(folded)) defects.push(`dup-key:${folded}`);
+    seen.add(folded);
+  }
+  for (const k of ALLOWED_KEYS) {
+    if (!(k in rec)) defects.push(`missing:${k}`);
+  }
+  if ("facade_ready" in rec && rec.facade_ready !== false) {
+    defects.push("facade-claimed-ready");
+  }
+  if ("accepted" in rec && rec.accepted !== false) {
+    defects.push("accepted-claimed");
+  }
+  if ("price" in rec && rec.price !== null) {
+    defects.push("price-claimed");
+  }
+  if ("gaps" in rec) {
+    const g = rec.gaps;
+    if (
+      !Array.isArray(g) ||
+      g.length !== FACADE_GAPS.length ||
+      g.some((v, i) => v !== FACADE_GAPS[i])
+    ) {
+      defects.push("gaps-mismatch");
+    }
+  }
+  return done();
+}
+
+/** 当前实盘声明: 唯一合法形状, 供调用方组装后过 validateFacadeClaim. */
+export function currentFacadeClaim(): FacadeClaim {
+  return {
+    facade_ready: FACADE_READY,
+    gaps: [...FACADE_GAPS],
+    accepted: false,
+    price: null,
+  };
+}

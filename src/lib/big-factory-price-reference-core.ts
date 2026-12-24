@@ -286,7 +286,7 @@ export function comparableStackBand() {
 }
 
 export function planBigFactoryPriceReference() {
-  return {
+  return validateBigFactoryPriceReferencePlan({
     ok: true as const,
     state: "price_pending" as const,
     currency: "USD" as const,
@@ -317,11 +317,101 @@ export function planBigFactoryPriceReference() {
     ip_alone_sufficient: false,
     price: null,
     purchasable: false,
-  };
+  });
+}
+
+// Strict validation (fail-closed): price must stay exactly null
+// (0 / false / "" / undefined / missing / any hardcoded number is
+// rejected), exact key sets everywhere (no smuggled price fields),
+// strict types (no string/bool coercion), bands finite and ordered,
+// comparable stack must equal the sum of reference bands, anchors
+// must equal the imported anchor constants.
+const isRecord = (v: unknown): v is Record<string, unknown> =>
+  typeof v === "object" && v !== null && !Array.isArray(v);
+const exactKeys = (v: Record<string, unknown>, keys: readonly string[]) =>
+  Object.keys(v).length === keys.length && keys.every((k) => Object.hasOwn(v, k));
+const isBand = (v: unknown): v is { low: number; high: number } =>
+  isRecord(v) && exactKeys(v, ["low", "high"]) &&
+  typeof v.low === "number" && Number.isFinite(v.low) && v.low > 0 &&
+  typeof v.high === "number" && Number.isFinite(v.high) && v.high > v.low;
+const isAnchor = (v: unknown, a: { low: number; high: number; mid: number }) =>
+  isRecord(v) && exactKeys(v, ["low", "high", "mid"]) &&
+  v.low === a.low && v.high === a.high && v.mid === a.mid;
+
+export function validateBigFactoryPriceReferencePlan<T>(input: T): T {
+  const bad = (): never => { throw new Error("bad_big_factory_price_reference_plan"); };
+  if (!isRecord(input)) bad();
+  const r = input as Record<string, unknown>;
+  if (!exactKeys(r, ["ok", "state", "currency", "references",
+    "first_hand_checks", "first_hand_coverage", "basis_unification",
+    "comparable_stack_band_usd_monthly", "our_anchor_band_usd_monthly",
+    "our_advanced_anchor_band_usd_monthly", "competitive_rule",
+    "reference_is_final_price", "verification_required_before_pricing",
+    "region_basis", "ip_alone_sufficient", "price", "purchasable"])) bad();
+  if (r.ok !== true || r.state !== "price_pending" || r.currency !== "USD") bad();
+  if (r.price !== null || r.purchasable !== false) bad();
+  if (r.reference_is_final_price !== false ||
+      r.verification_required_before_pricing !== true ||
+      r.ip_alone_sufficient !== false) bad();
+  if (r.competitive_rule !== "at_or_below_comparable_stack_more_generous" ||
+      r.region_basis !== "billing_country") bad();
+  if (!Array.isArray(r.references) ||
+      r.references.length !== BIG_FACTORY_REFERENCE_CATEGORIES.length) bad();
+  let low = 0, high = 0;
+  (r.references as unknown[]).forEach((x, i) => {
+    const want = BIG_FACTORY_REFERENCE_CATEGORIES[i]!;
+    if (!isRecord(x) || !exactKeys(x, ["category", "label_zh",
+      "candidate_band_usd_monthly", "note_zh", "verification_status"])) bad();
+    const rec = x as Record<string, unknown>;
+    if (rec.category !== want.category || rec.label_zh !== want.label_zh ||
+        rec.note_zh !== want.note_zh ||
+        rec.verification_status !== "needs_first_hand_check") bad();
+    if (!isBand(rec.candidate_band_usd_monthly) ||
+        rec.candidate_band_usd_monthly.low !== want.candidate_band_usd_monthly.low ||
+        rec.candidate_band_usd_monthly.high !== want.candidate_band_usd_monthly.high) bad();
+    low += (rec.candidate_band_usd_monthly as { low: number }).low;
+    high += (rec.candidate_band_usd_monthly as { high: number }).high;
+  });
+  if (!isBand(r.comparable_stack_band_usd_monthly) ||
+      r.comparable_stack_band_usd_monthly.low !== low ||
+      r.comparable_stack_band_usd_monthly.high !== high) bad();
+  // Origin increment fields validated strictly against constants.
+  if (!Array.isArray(r.first_hand_checks) ||
+      r.first_hand_checks.length !== BIG_FACTORY_FIRST_HAND_CHECKS.length) bad();
+  (r.first_hand_checks as unknown[]).forEach((x, i) => {
+    const want = BIG_FACTORY_FIRST_HAND_CHECKS[i]! as Record<string, unknown>;
+    if (!isRecord(x) || !exactKeys(x, Object.keys(want))) bad();
+    for (const k of Object.keys(want))
+      if ((x as Record<string, unknown>)[k] !== want[k]) bad();
+  });
+  const cov = r.first_hand_coverage;
+  if (!isRecord(cov) || !exactKeys(cov, ["checked_entries",
+    "categories_total", "categories_fully_closed"]) ||
+    cov.checked_entries !== BIG_FACTORY_FIRST_HAND_CHECKS.length ||
+    cov.categories_total !== BIG_FACTORY_REFERENCE_CATEGORIES.length ||
+    cov.categories_fully_closed !== 0) bad();
+  const basis = r.basis_unification;
+  const wantBasis = BIG_FACTORY_BASIS_UNIFICATION as unknown as Record<string, unknown>;
+  if (!isRecord(basis) || !exactKeys(basis, Object.keys(wantBasis))) bad();
+  for (const k of Object.keys(wantBasis)) {
+    const got = (basis as Record<string, unknown>)[k], want = wantBasis[k];
+    if (Array.isArray(want)) {
+      if (!Array.isArray(got) || got.length !== want.length ||
+        got.some((v, i) => v !== want[i])) bad();
+    } else if (isRecord(want)) {
+      if (!isRecord(got) || !exactKeys(got, Object.keys(want)) ||
+        Object.keys(want).some((kk) => got[kk] !== want[kk])) bad();
+    } else if (got !== want) bad();
+  }
+  if (!isAnchor(r.our_anchor_band_usd_monthly, DEVELOPED_ANCHOR_BAND_USD_MONTHLY) ||
+      !isAnchor(r.our_advanced_anchor_band_usd_monthly, ADVANCED_ANCHOR_BAND_USD_MONTHLY)) bad();
+  return input;
 }
 
 export function evaluateAgainstBigFactory(input: { candidate_usd_monthly: number }) {
-  const v = input?.candidate_usd_monthly;
+  if (!isRecord(input) || !exactKeys(input, ["candidate_usd_monthly"]))
+    throw new Error("bad_big_factory_candidate");
+  const v = input.candidate_usd_monthly;
   if (typeof v !== "number" || !Number.isFinite(v) || v <= 0)
     throw new Error("bad_big_factory_candidate");
   const stack = comparableStackBand();

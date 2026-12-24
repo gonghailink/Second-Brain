@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { planBillingPeriodLadder, BILLING_PERIODS } from "../../src/lib/billing-period-ladder-core";
+import { planBillingPeriodLadder, validateBillingPeriodLadder, BILLING_PERIODS } from "../../src/lib/billing-period-ladder-core";
 import { buildCockpitBackendsBatch10 } from "../../src/lib/cockpit-ui-backends-batch10";
 import { UI_WHITELIST } from "../../src/lib/cockpit-ui-api-core";
 import client from "../../public/js/membership-billing-period-ladder.js";
@@ -42,6 +42,52 @@ describe("billing period ladder: 月/季/半年/年 discount steps (price=null)"
     expect(() => client.validateBillingPeriodLadder(drift)).toThrow();
     const flat = JSON.parse(JSON.stringify(r)); flat.periods[1].effective_monthly_factor = 1;
     expect(() => client.validateBillingPeriodLadder(flat)).toThrow();
+  });
+
+  it("strict validator: canonical plan passes, any drift throws (price恒null)", () => {
+    const r = planBillingPeriodLadder();
+    expect(validateBillingPeriodLadder(r)).toBe(r);
+    expect(validateBillingPeriodLadder(JSON.parse(JSON.stringify(r)))).toEqual(r);
+    const clone = () => JSON.parse(JSON.stringify(r));
+    // price must stay null: number/0/false/string/undefined all rejected, top and per-period
+    for (const v of [20, 0, false, "null", undefined]) {
+      const a = clone(); a.price = v;
+      expect(() => validateBillingPeriodLadder(a)).toThrow();
+      const b = clone(); b.periods[3].price = v;
+      expect(() => validateBillingPeriodLadder(b)).toThrow();
+    }
+    // purchasable / flags strict, no coercion
+    for (const [k, v] of [["purchasable", true], ["purchasable", 0], ["auto_renew", true],
+      ["discount_rates_final", true], ["prepaid_future_money", 1], ["ok", 1],
+      ["state", "live"], ["cash_collected_upfront", false]] as const) {
+      const a = clone(); a[k] = v;
+      expect(() => validateBillingPeriodLadder(a)).toThrow();
+    }
+    // extra / missing keys, top and period
+    const extra = clone(); extra.discount = 0.5;
+    expect(() => validateBillingPeriodLadder(extra)).toThrow();
+    const missing = clone(); delete missing.price;
+    expect(() => validateBillingPeriodLadder(missing)).toThrow();
+    const pExtra = clone(); pExtra.periods[0].amount = 9;
+    expect(() => validateBillingPeriodLadder(pExtra)).toThrow();
+    const pMissing = clone(); delete pMissing.periods[0].price;
+    expect(() => validateBillingPeriodLadder(pMissing)).toThrow();
+    // period order / count / derived fields recomputed, annual anchor pinned
+    const swapped = clone(); [swapped.periods[0], swapped.periods[1]] = [swapped.periods[1], swapped.periods[0]];
+    expect(() => validateBillingPeriodLadder(swapped)).toThrow();
+    const short = clone(); short.periods.pop();
+    expect(() => validateBillingPeriodLadder(short)).toThrow();
+    for (const [i, k, v] of [[3, "months_paid", 12], [1, "discount_rate", 0.5],
+      [2, "effective_monthly_factor", 1], [0, "saving_months", 1],
+      [0, "recommended", true], [3, "recommended", false],
+      [1, "months_granted", "3"], [1, "purchasable", true]] as const) {
+      const a = clone(); a.periods[i][k] = v;
+      expect(() => validateBillingPeriodLadder(a)).toThrow();
+    }
+    // non-object inputs
+    for (const v of [null, undefined, [], "ladder", 42, true]) {
+      expect(() => validateBillingPeriodLadder(v)).toThrow();
+    }
   });
 
   it("homepage wires section, nav anchor and defer script", () => {

@@ -4,6 +4,7 @@ import {
   planArtifactsWiring,
   planColdBackup,
   planRepoToken,
+  validateArtifactsWiringInput,
 } from "../../src/lib/artifacts-wiring-core";
 
 describe("artifacts wiring skeleton (plan-only)", () => {
@@ -47,5 +48,23 @@ describe("artifacts wiring skeleton (plan-only)", () => {
     expect(r).toMatchObject({ ok: true, cold_store: "r2", keep: 2, encrypted: true, telegram_cold: false, github_cold: false, real_backup_written: false, price: null });
     expect(r.key_prefix).toContain("user-usr-m1");
     expect(planColdBackup({ userId: "x" })).toMatchObject({ ok: false });
+  });
+
+  it("strict validator: exact keys and strict types, fail-closed", () => {
+    expect(validateArtifactsWiringInput({ userId: "usr-m1", operation: "push", opsUsedToday: 0 })).toMatchObject({ ok: true, price: null });
+    // extra / missing keys rejected
+    expect(validateArtifactsWiringInput({ userId: "usr-m1", operation: "push", opsUsedToday: 0, price: 1 })).toMatchObject({ ok: false, reason: "exact_keys_required" });
+    expect(validateArtifactsWiringInput({ userId: "usr-m1", operation: "push" })).toMatchObject({ ok: false, reason: "exact_keys_required" });
+    // non-plain shapes rejected
+    for (const bad of [null, undefined, [], "push", 1, true, new Date(0)]) {
+      expect(validateArtifactsWiringInput(bad)).toMatchObject({ ok: false, reason: "not_plain_object" });
+    }
+    // strict types: bool/string/float ops, bad operation, bad user
+    expect(validateArtifactsWiringInput({ userId: "usr-m1", operation: "push", opsUsedToday: true })).toMatchObject({ ok: false, reason: "invalid_ops_used" });
+    expect(validateArtifactsWiringInput({ userId: "usr-m1", operation: "push", opsUsedToday: "0" })).toMatchObject({ ok: false, reason: "invalid_ops_used" });
+    expect(validateArtifactsWiringInput({ userId: "usr-m1", operation: "push", opsUsedToday: 0.5 })).toMatchObject({ ok: false, reason: "invalid_ops_used" });
+    expect(validateArtifactsWiringInput({ userId: "usr-m1", operation: "push", opsUsedToday: -1 })).toMatchObject({ ok: false, reason: "invalid_ops_used" });
+    expect(validateArtifactsWiringInput({ userId: "usr-m1", operation: "nuke", opsUsedToday: 0 })).toMatchObject({ ok: false, reason: "invalid_operation" });
+    expect(validateArtifactsWiringInput({ userId: "../etc", operation: "push", opsUsedToday: 0 })).toMatchObject({ ok: false, reason: "invalid_user_id" });
   });
 });

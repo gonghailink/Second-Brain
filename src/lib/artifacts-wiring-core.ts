@@ -67,6 +67,36 @@ export function planArtifactsWiring(input: {
   };
 }
 
+// Strict shape gate (fail-closed): plain object, exact key set, no
+// extra/missing keys, strict types. Anything else is rejected before
+// planning; price stays null, nothing is created.
+export function validateArtifactsWiringInput(input: unknown) {
+  if (typeof input !== "object" || input === null || Array.isArray(input)) {
+    return { ok: false as const, reason: "not_plain_object", price: null };
+  }
+  const proto = Object.getPrototypeOf(input);
+  if (proto !== Object.prototype && proto !== null) {
+    return { ok: false as const, reason: "not_plain_object", price: null };
+  }
+  const keys = Object.keys(input).sort();
+  const expected = ["operation", "opsUsedToday", "userId"];
+  if (keys.length !== expected.length || keys.some((k, i) => k !== expected[i])) {
+    return { ok: false as const, reason: "exact_keys_required", price: null };
+  }
+  const rec = input as Record<string, unknown>;
+  if (!repoNameForUser(rec.userId)) {
+    return { ok: false as const, reason: "invalid_user_id", price: null };
+  }
+  if (typeof rec.operation !== "string" || !OPERATIONS.has(rec.operation)) {
+    return { ok: false as const, reason: "invalid_operation", price: null };
+  }
+  const used = rec.opsUsedToday;
+  if (typeof used !== "number" || !Number.isInteger(used) || used < 0) {
+    return { ok: false as const, reason: "invalid_ops_used", price: null };
+  }
+  return { ok: true as const, price: null };
+}
+
 const TOKEN_TTL_MIN_SECONDS = 60;
 const TOKEN_TTL_MAX_SECONDS = 3600;
 

@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { checkAdminSuperset } from "../../src/lib/admin-superset-core";
+import {
+  checkAdminSuperset,
+  isStrictAdminSupersetCheck,
+} from "../../src/lib/admin-superset-core";
 import { UI_COLUMNS, UI_WHITELIST } from "../../src/lib/cockpit-ui-api-core";
 import { buildCockpitBackends } from "../../src/lib/cockpit-ui-backends";
 
@@ -85,5 +88,41 @@ describe("admin superset true check (抄表恒ok已除)", () => {
     )) as { ok: boolean; missing_catalog: string[] };
     expect(bad.ok).toBe(false);
     expect(bad.missing_catalog).toEqual(["ghost_column"]);
+  });
+});
+
+describe("isStrictAdminSupersetCheck (strict shape guard)", () => {
+  const good = () => checkAdminSuperset(fullBackends(), [...UI_COLUMNS]);
+
+  it("accepts a genuine result, incl. JSON round-trip and invalid_catalog", () => {
+    expect(isStrictAdminSupersetCheck(good())).toBe(true);
+    expect(isStrictAdminSupersetCheck(JSON.parse(JSON.stringify(good())))).toBe(true);
+    expect(isStrictAdminSupersetCheck(checkAdminSuperset(fullBackends(), [123]))).toBe(true);
+    const b = fullBackends();
+    delete b["chart"];
+    expect(isStrictAdminSupersetCheck(checkAdminSuperset(b))).toBe(true);
+  });
+
+  it("refuses forged ok / inconsistent counts and flags", () => {
+    expect(isStrictAdminSupersetCheck({ ...good(), missing: ["chart"] })).toBe(false);
+    expect(isStrictAdminSupersetCheck({ ...good(), reachable: 0 })).toBe(false);
+    expect(isStrictAdminSupersetCheck({ ...good(), complete: false })).toBe(false);
+    expect(isStrictAdminSupersetCheck({ ...good(), methods_injected: 0 })).toBe(false);
+    expect(
+      isStrictAdminSupersetCheck({ ...good(), reason: "invalid_catalog" }),
+    ).toBe(false);
+  });
+
+  it("refuses extra/missing keys, loose types, dup or empty names", () => {
+    const { ok: _ok, ...noOk } = good();
+    expect(isStrictAdminSupersetCheck(noOk)).toBe(false);
+    expect(isStrictAdminSupersetCheck({ ...good(), extra: false })).toBe(false);
+    expect(isStrictAdminSupersetCheck({ ...good(), ok: 1 })).toBe(false);
+    expect(isStrictAdminSupersetCheck({ ...good(), columns_total: 20.5 })).toBe(false);
+    expect(isStrictAdminSupersetCheck({ ...good(), missing: ["a", "a"] })).toBe(false);
+    expect(isStrictAdminSupersetCheck({ ...good(), missing: [""] })).toBe(false);
+    expect(isStrictAdminSupersetCheck(null)).toBe(false);
+    expect(isStrictAdminSupersetCheck([])).toBe(false);
+    expect(isStrictAdminSupersetCheck("ok")).toBe(false);
   });
 });

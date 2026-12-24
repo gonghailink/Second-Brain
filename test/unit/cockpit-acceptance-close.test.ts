@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { evaluateCockpitAcceptanceClose, planCockpitAcceptanceClose } from "../../src/lib/cockpit-acceptance-close-core";
+import { evaluateCockpitAcceptanceClose, parseCockpitAcceptanceCloseInput, planCockpitAcceptanceClose } from "../../src/lib/cockpit-acceptance-close-core";
 import { buildCockpitBackends } from "../../src/lib/cockpit-ui-backends";
 import { UI_WHITELIST } from "../../src/lib/cockpit-ui-api-core";
 import client from "../../public/js/cockpit-acceptance-close.js";
@@ -29,6 +29,43 @@ describe("cockpit acceptance close 驾驶舱验收收尾 (price=null)", () => {
     expect(() => evaluateCockpitAcceptanceClose(b, { today: "tomorrow" })).toThrow();
     expect(() => evaluateCockpitAcceptanceClose(b, [] as never)).toThrow();
     expect(planCockpitAcceptanceClose(b, "2026-12-24").close_pass).toBe(true);
+  });
+  it("strict input gate: only optional real-day today, everything else fail-closed", () => {
+    const b = buildCockpitBackends(fakeEnv()) as any;
+    // accepted shapes stay accepted (baseline not over-killed)
+    expect(parseCockpitAcceptanceCloseInput()).toEqual({});
+    expect(parseCockpitAcceptanceCloseInput({})).toEqual({});
+    expect(parseCockpitAcceptanceCloseInput({ today: undefined })).toEqual({});
+    expect(parseCockpitAcceptanceCloseInput({ today: "2026-12-23" })).toEqual({ today: "2026-12-23" });
+    expect(parseCockpitAcceptanceCloseInput(Object.assign(Object.create(null), { today: "2024-02-29" }))).toEqual({ today: "2024-02-29" });
+    expect(evaluateCockpitAcceptanceClose(b, {}).price).toBeNull();
+    // unknown / smuggled fields rejected, incl. reserved-domain flags
+    for (const bad of [
+      { today: "2026-12-23", price: 1 }, { deployed: true }, { can_deploy: true },
+      { can_open_income: true }, { purchasable: true }, { close_pass: true },
+      { pending: [] }, { extra: false }, { "tоday": "2026-12-23" },
+      { Today: "2026-12-23" }, { "today ": "2026-12-23" },
+    ]) expect(() => evaluateCockpitAcceptanceClose(b, bad as never)).toThrow(/unknown_field/);
+    expect(() => parseCockpitAcceptanceCloseInput({ [Symbol("x")]: 1 })).toThrow(/unknown_field/);
+    expect(() => parseCockpitAcceptanceCloseInput(JSON.parse('{"__proto__":{"polluted":true}}'))).toThrow(/unknown_field/);
+    expect(({} as any).polluted).toBeUndefined();
+    // bad today: type, format, impossible calendar day
+    for (const day of [null, 20261223, true, "", "2026-2-3", "2026/12/23", "2026-12-23T00:00:00Z", "2026-02-30", "2023-02-29", "2026-13-01", " 2026-12-23"])
+      expect(() => evaluateCockpitAcceptanceClose(b, { today: day } as never)).toThrow(/bad_today/);
+    // non-plain / non-object input and backends
+    for (const bad of [null, [], "2026-12-23", 42, new Date(), new Map()])
+      expect(() => evaluateCockpitAcceptanceClose(b, bad as never)).toThrow(/bad_cockpit_acceptance_close_input/);
+    for (const badB of [null, undefined, [], "x"])
+      expect(() => evaluateCockpitAcceptanceClose(badB as never, { today: "2026-12-23" })).toThrow(/bad_cockpit_acceptance_close_backends/);
+    // plan entry validates today the same way (null no longer defaults)
+    expect(() => planCockpitAcceptanceClose(b, "tomorrow")).toThrow(/bad_today/);
+    expect(() => planCockpitAcceptanceClose(b, null as never)).toThrow(/bad_today/);
+    expect(() => planCockpitAcceptanceClose(b, "2026-02-30")).toThrow(/bad_today/);
+    // normalized copy: mutating caller object after parse cannot leak in
+    const raw: any = { today: "2026-12-23" };
+    const parsed = parseCockpitAcceptanceCloseInput(raw);
+    raw.today = "2026-12-26"; raw.price = 1;
+    expect(parsed).toEqual({ today: "2026-12-23" });
   });
   it("backend whitelisted read-only", async () => {
     expect(UI_WHITELIST["admin-superset"]).toContain("cockpit_acceptance_close");

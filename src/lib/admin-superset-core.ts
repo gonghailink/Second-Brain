@@ -75,3 +75,74 @@ export function checkAdminSuperset(
     missing_methods: missingMethods,
   };
 }
+
+// Strict shape guard for a check result crossing a trust boundary
+// (stored/replayed JSON): exact key set, strict types, count
+// arithmetic and flag/list consistency. Anything else is refused,
+// never coerced — a forged ok=true must not pass.
+const CHECK_KEYS = [
+  "ok",
+  "verified",
+  "complete",
+  "columns_total",
+  "reachable",
+  "missing",
+  "missing_catalog",
+  "methods_total",
+  "methods_injected",
+  "missing_methods",
+] as const;
+
+function isCount(v: unknown): v is number {
+  return typeof v === "number" && Number.isInteger(v) && v >= 0;
+}
+
+function isNameList(v: unknown): v is string[] {
+  return (
+    Array.isArray(v) &&
+    v.every((s) => typeof s === "string" && s.length > 0) &&
+    new Set(v).size === v.length
+  );
+}
+
+export function isStrictAdminSupersetCheck(
+  value: unknown,
+): value is AdminSupersetCheck {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return false;
+  }
+  const r = value as Record<string, unknown>;
+  const keys = Object.keys(r);
+  const allowed = new Set<string>([...CHECK_KEYS, "reason"]);
+  if (
+    keys.some((k) => !allowed.has(k)) ||
+    CHECK_KEYS.some((k) => !(k in r)) ||
+    ("reason" in r && r.reason !== "invalid_catalog")
+  ) {
+    return false;
+  }
+  if (
+    typeof r.ok !== "boolean" ||
+    typeof r.verified !== "boolean" ||
+    typeof r.complete !== "boolean" ||
+    !isCount(r.columns_total) ||
+    !isCount(r.reachable) ||
+    !isCount(r.methods_total) ||
+    !isCount(r.methods_injected) ||
+    !isNameList(r.missing) ||
+    !isNameList(r.missing_catalog) ||
+    !isNameList(r.missing_methods)
+  ) {
+    return false;
+  }
+  if (r.reachable + r.missing.length !== r.columns_total) return false;
+  if (r.methods_injected + r.missing_methods.length !== r.methods_total) {
+    return false;
+  }
+  if (r.complete !== (r.missing_methods.length === 0)) return false;
+  if (r.ok && (r.missing.length > 0 || r.missing_catalog.length > 0)) {
+    return false;
+  }
+  if (r.reason === "invalid_catalog" && (r.ok || r.verified)) return false;
+  return true;
+}

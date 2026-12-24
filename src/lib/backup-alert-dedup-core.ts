@@ -171,3 +171,65 @@ export function evaluateCert4FlipEvidence(runs: BackupAlertRunEvidence[]) {
     price: null,
   };
 }
+
+// Strict flag validation (2026-12-24): evidence/decision records
+// must carry flags with exact names and exact types. Homoglyph
+// keys (Cyrillic т/ԁ, Greek lookalikes, zero-width, fullwidth)
+// that fold to a known flag are rejected, never silently ignored,
+// so a forged "accepteԁ": true cannot slip past a flag scan.
+// Strict types: boolean flags must be real booleans (0/"false"
+// fail), price and judgment must be exactly null.
+const STRICT_BOOL_FLAGS = new Set([
+  "accepted",
+  "suppressed",
+  "should_alert",
+  "flip_ready",
+  "certificate_flipped",
+  "requires_commander_letter_ref",
+  "sent",
+  "pushed",
+  "presented",
+  "card_popped",
+]);
+const STRICT_NULL_FLAGS = new Set(["price", "judgment"]);
+const HOMOGLYPH_FOLD: Record<string, string> = {
+  "а": "a", "е": "e", "о": "o", "р": "p", "с": "c", "х": "x",
+  "у": "y", "і": "i", "ј": "j", "т": "t", "ԁ": "d", "к": "k",
+  "м": "m", "н": "h", "в": "b", "α": "a", "ο": "o", "ρ": "p",
+  "τ": "t", "ν": "v", "ι": "i",
+};
+
+function foldFlagKey(key: string): string {
+  return key
+    .normalize("NFKC")
+    .replace(/[​‌‍﻿]/g, "")
+    .split("")
+    .map((ch) => HOMOGLYPH_FOLD[ch] ?? ch)
+    .join("");
+}
+
+export function assertStrictBackupFlags(input: unknown, depth = 0): void {
+  if (depth > 32) throw new Error("bad_backup_flags_depth");
+  if (Array.isArray(input)) {
+    for (const item of input) assertStrictBackupFlags(item, depth + 1);
+    return;
+  }
+  if (!input || typeof input !== "object") {
+    if (depth === 0) throw new Error("bad_backup_flags_shape");
+    return;
+  }
+  const proto = Object.getPrototypeOf(input);
+  if (proto !== Object.prototype && proto !== null)
+    throw new Error("bad_backup_flags_shape");
+  for (const [key, value] of Object.entries(input)) {
+    const folded = foldFlagKey(key);
+    const isFlag = STRICT_BOOL_FLAGS.has(folded) || STRICT_NULL_FLAGS.has(folded);
+    if (isFlag && folded !== key)
+      throw new Error("bad_backup_homoglyph_flag");
+    if (STRICT_BOOL_FLAGS.has(key) && typeof value !== "boolean")
+      throw new Error("bad_backup_flag_type");
+    if (STRICT_NULL_FLAGS.has(key) && value !== null)
+      throw new Error("bad_backup_flag_type");
+    assertStrictBackupFlags(value, depth + 1);
+  }
+}

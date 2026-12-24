@@ -68,3 +68,48 @@ describe("annual term: pay a year upfront, collect future money (price=null)", (
     expect(html).toContain("js/membership-annual-term.js");
   });
 });
+
+import { TERM_CYCLES, planTermCycles, validateTermCycle, termEndIso } from "../../src/lib/annual-term-core";
+
+describe("term cycles: monthly/quarterly/semiannual/annual strict, price=null", () => {
+  it("four cycles exact months, price null, not purchasable", () => {
+    expect(Object.keys(TERM_CYCLES)).toEqual(["monthly", "quarterly", "semiannual", "annual"]);
+    for (const [cycle, months] of [["monthly", 1], ["quarterly", 3], ["semiannual", 6], ["annual", 12]] as const) {
+      const r = validateTermCycle({ cycle }) as any;
+      expect(r.months_granted).toBe(months);
+      expect(r.price).toBeNull();
+      expect(r.purchasable).toBe(false);
+      expect((validateTermCycle({ cycle, months_granted: months, price: null }) as any).cycle).toBe(cycle);
+    }
+    const plan = planTermCycles() as any;
+    expect(plan.cycles.map((c: any) => c.months_granted)).toEqual([1, 3, 6, 12]);
+    expect(plan.price).toBeNull();
+  });
+
+  it("hardcoded price rejected in every shape", () => {
+    for (const price of [0, 1, 9.9, false, true, "null", "0", undefined, NaN]) {
+      expect(() => validateTermCycle({ cycle: "monthly", price })).toThrow();
+    }
+  });
+
+  it("aliases, case, mismatch, extra keys, non-objects rejected", () => {
+    for (const cycle of ["month", "1m", "quarter", "half", "year", "Monthly", " monthly", "monthly ", "", 1, 12, null]) {
+      expect(() => validateTermCycle({ cycle })).toThrow();
+    }
+    expect(() => validateTermCycle({ cycle: "quarterly", months_granted: 1 })).toThrow();
+    expect(() => validateTermCycle({ cycle: "annual", months_granted: "12" })).toThrow();
+    expect(() => validateTermCycle({ cycle: "annual", months_granted: 12.0, discount: 2 })).toThrow();
+    expect(() => validateTermCycle(null)).toThrow();
+    expect(() => validateTermCycle(["monthly"])).toThrow();
+    expect(() => validateTermCycle({})).toThrow();
+  });
+
+  it("termEndIso per cycle with month-end clamp; bad cycle throws", () => {
+    expect(termEndIso("2026-01-15T00:00:00Z", "monthly")).toBe("2026-02-15T00:00:00.000Z");
+    expect(termEndIso("2026-01-15T00:00:00Z", "quarterly")).toBe("2026-04-15T00:00:00.000Z");
+    expect(termEndIso("2026-01-31T00:00:00Z", "semiannual")).toBe("2026-07-31T00:00:00.000Z");
+    expect(termEndIso("2026-08-31T00:00:00Z", "annual")).toBe("2027-08-31T00:00:00.000Z");
+    expect(() => termEndIso("2026-01-15T00:00:00Z", "year" as any)).toThrow();
+    expect(() => termEndIso("junk", "monthly")).toThrow();
+  });
+});

@@ -16,7 +16,15 @@ function bad(): never {
   throw new Error("bad_cashflow_survival_input");
 }
 
-export function planCashflowSurvival() {
+const FIELDS = [
+  "cash_units",
+  "deferred_liability_units",
+  "monthly_recognised_units",
+  "monthly_burn_units",
+] as const;
+
+export function planCashflowSurvival(...rest: unknown[]) {
+  if (rest.length !== 0) bad();
   const fuel = planRevenueFuel();
   return {
     ok: true as const,
@@ -42,17 +50,37 @@ export function evaluateCashflowSurvival(input: {
   deferred_liability_units: number;
   monthly_recognised_units: number;
   monthly_burn_units: number;
-}) {
-  if (!input || typeof input !== "object") bad();
+}, ...rest: unknown[]) {
+  if (rest.length !== 0) bad();
+  // Strict shape: plain object only, exactly the four fields as
+  // own enumerable data properties. Extra keys (price, accepted,
+  // purchasable, __proto__, symbols), arrays, class instances and
+  // getters all fail closed instead of being silently ignored.
+  if (!input || typeof input !== "object" || Array.isArray(input)) bad();
+  const proto = Object.getPrototypeOf(input);
+  if (proto !== Object.prototype && proto !== null) bad();
+  const keys = Reflect.ownKeys(input);
+  if (keys.length !== FIELDS.length) bad();
+  const values = {} as Record<(typeof FIELDS)[number], number>;
+  for (const field of FIELDS) {
+    const desc = Object.getOwnPropertyDescriptor(input, field);
+    if (!desc || !desc.enumerable || !("value" in desc)) bad();
+    values[field] = desc.value;
+  }
   const { cash_units: cash, deferred_liability_units: deferred,
-    monthly_recognised_units: recognised, monthly_burn_units: burn } = input;
+    monthly_recognised_units: recognised, monthly_burn_units: burn } = values;
   for (const v of [cash, deferred, recognised, burn]) {
-    if (typeof v !== "number" || !Number.isFinite(v) || v < 0) bad();
+    if (typeof v !== "number" || !Number.isFinite(v) || v < 0 ||
+        Object.is(v, -0) || v > Number.MAX_SAFE_INTEGER) bad();
   }
   if (deferred > cash || burn <= 0) bad();
   const spendable = cash - deferred;
   const runway = spendable / burn;
   const coverage = recognised / burn;
+  // Tiny burn can overflow runway/coverage to Infinity, which
+  // would fake survival_line_met; non-finite results fail closed.
+  if (!Number.isFinite(spendable) || !Number.isFinite(runway) ||
+      !Number.isFinite(coverage)) bad();
   const status = runway < 3 ? "danger" : runway < 6 ? "tight" : runway < 12 ? "stable" : "secure";
   return {
     ok: true as const,

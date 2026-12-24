@@ -970,3 +970,42 @@ describe("capacity pool revenue per expanded repo (price=null)", () => {
     expect(r.price).toBeNull();
   });
 });
+describe("capacity pool strict input precheck (price=null)", () => {
+  it("exact shape passes; symbol ghost keys, sparse rows, bad types fail closed", async () => {
+    const { validateCapacityPoolInputStrict } =
+      await import("../../src/lib/capacity-pool-core");
+    expect(validateCapacityPoolInputStrict({
+      repos: [{ tier: "free", usedBytes: MiB }], opsUsedToday: 3,
+      logicalQuotas: [4 * MiB], poolWarnRatio: 0.5,
+      monthlyRevenueCents: null,
+    })).toEqual({ ok: true, price: null });
+    // Symbol ghost key: invisible to Object.keys metering gate.
+    expect(validateCapacityPoolInputStrict({
+      repos: [], opsUsedToday: 0, [Symbol("sellable")]: true,
+    } as any)).toMatchObject({ ok: false, reason: "unexpected_input_keys", price: null });
+    expect(validateCapacityPoolInputStrict({ repos: [], opsUsedToday: 0, sellable: true } as any))
+      .toMatchObject({ ok: false, reason: "unexpected_input_keys" });
+    expect(validateCapacityPoolInputStrict({ opsUsedToday: 0 } as any))
+      .toMatchObject({ ok: false, reason: "unexpected_input_keys" });
+    const sparse = new Array(2); sparse[1] = { tier: "free", usedBytes: 0 };
+    expect(validateCapacityPoolInputStrict({ repos: sparse, opsUsedToday: 0 }))
+      .toMatchObject({ ok: false, reason: "invalid_repo_row" });
+    expect(validateCapacityPoolInputStrict({
+      repos: [{ tier: "free", usedBytes: 1.5 }], opsUsedToday: 0 }))
+      .toMatchObject({ ok: false, reason: "invalid_repo_row" });
+    expect(validateCapacityPoolInputStrict({
+      repos: [{ tier: "free", usedBytes: 0, quotaBytes: 9 }], opsUsedToday: 0 } as any))
+      .toMatchObject({ ok: false, reason: "invalid_repo_row" });
+    expect(validateCapacityPoolInputStrict({ repos: [], opsUsedToday: -1 }))
+      .toMatchObject({ ok: false, reason: "invalid_ops_used" });
+    expect(validateCapacityPoolInputStrict({
+      repos: [], opsUsedToday: 0, logicalQuotas: [Number.MAX_SAFE_INTEGER + 1] }))
+      .toMatchObject({ ok: false, reason: "invalid_logical_quotas" });
+    expect(validateCapacityPoolInputStrict({
+      repos: [], opsUsedToday: 0, poolFreeBytes: "100MB" } as any))
+      .toMatchObject({ ok: false, reason: "invalid_setting", price: null });
+    for (const badInput of [null, 42, "x", []] as any[]) {
+      expect(validateCapacityPoolInputStrict(badInput).ok).toBe(false);
+    }
+  });
+});

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { planBigFactoryPriceReference, evaluateAgainstBigFactory } from "../../src/lib/big-factory-price-reference-core";
+import { planBigFactoryPriceReference, evaluateAgainstBigFactory, validateBigFactoryPriceReferencePlan } from "../../src/lib/big-factory-price-reference-core";
 import { buildCockpitBackendsBatch10 } from "../../src/lib/cockpit-ui-backends-batch10";
 import { UI_WHITELIST } from "../../src/lib/cockpit-ui-api-core";
 import client from "../../public/js/membership-big-factory-price-reference.js";
@@ -246,5 +246,45 @@ describe("big-factory price reference anchors, competitive not final (price=null
     const page = readFileSync("public/index.html", "utf8");
     expect(page).toContain('id="cockpit-membership-big-factory-price-reference"');
     expect(page).toContain('<script src="js/membership-big-factory-price-reference.js" defer></script>');
+  });
+});
+
+describe("strict validation: price恒null拒写死/严类型", () => {
+  const good = () => JSON.parse(JSON.stringify(planBigFactoryPriceReference()));
+  it("baseline passes, any hardcoded/non-null price rejected", () => {
+    expect(validateBigFactoryPriceReferencePlan(good())).toBeTruthy();
+    for (const p of [25, 0, false, "", "null", undefined, NaN])
+      expect(() => validateBigFactoryPriceReferencePlan({ ...good(), price: p })).toThrow("bad_big_factory_price_reference_plan");
+    const missing = good(); delete missing.price;
+    expect(() => validateBigFactoryPriceReferencePlan(missing)).toThrow();
+    expect(() => validateBigFactoryPriceReferencePlan({ ...good(), price_usd: 25 })).toThrow();
+    expect(() => validateBigFactoryPriceReferencePlan({ ...good(), extra: false })).toThrow();
+  });
+  it("strict types and flags, no coercion false-green", () => {
+    for (const bad of [
+      { ...good(), ok: 1 }, { ...good(), purchasable: 0 },
+      { ...good(), reference_is_final_price: 0 },
+      { ...good(), verification_required_before_pricing: 1 },
+      { ...good(), ip_alone_sufficient: 0 },
+      { ...good(), state: "priced" }, { ...good(), currency: "CNY" },
+      null, [], "x", 42,
+    ]) expect(() => validateBigFactoryPriceReferencePlan(bad)).toThrow();
+  });
+  it("bands/stack/anchors tamper rejected", () => {
+    const a = good(); a.references[0].candidate_band_usd_monthly.low = "20";
+    const b = good(); b.comparable_stack_band_usd_monthly.high += 1;
+    const c = good(); c.our_anchor_band_usd_monthly.mid = 24;
+    const d = good(); d.references.reverse();
+    const e = good(); e.references[1].price = 10;
+    for (const bad of [a, b, c, d, e])
+      expect(() => validateBigFactoryPriceReferencePlan(bad)).toThrow();
+  });
+  it("evaluate rejects extra/smuggled price and bad types", () => {
+    for (const bad of [
+      { candidate_usd_monthly: 25, price: 25 },
+      { candidate_usd_monthly: true }, { candidate_usd_monthly: NaN },
+      { candidate_usd_monthly: Infinity }, { candidate_usd_monthly: 0 },
+      {}, null, [],
+    ]) expect(() => evaluateAgainstBigFactory(bad as never)).toThrow("bad_big_factory_candidate");
   });
 });

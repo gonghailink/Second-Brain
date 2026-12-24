@@ -425,3 +425,68 @@ export function normalizeSourceSeries(series: ChartPoint[]): ChartPoint[] {
     .sort((a, b) => a[0].localeCompare(b[0]))
     .map(([day, entries]) => ({ day, entries }));
 }
+
+// --- 六格图表自己设置严格校验 (驾驶舱设置显示 2026-12-24 设计) ---
+// 六格恰 6 格, 每格 {chart, template, concentration}: chart 走十二图
+// 白名单, template 走六模板白名单 (全透明/清透/磨砂玻璃/星云/极光/
+// 实底), concentration 为 0-100 整数百分比. 字段白名单严格, 多一字
+// 拒, 不钳制不猜测, 坏输入在落表/渲染前整单拒.
+export const SIX_GRID_TEMPLATES = [
+  "crystal",
+  "clear",
+  "glass",
+  "nebula",
+  "aurora",
+  "solid",
+] as const;
+export type SixGridTemplate = (typeof SIX_GRID_TEMPLATES)[number];
+export const SIX_GRID_CELL_COUNT = 6;
+
+export function isSixGridTemplate(v: unknown): v is SixGridTemplate {
+  return typeof v === "string" &&
+    (SIX_GRID_TEMPLATES as readonly string[]).includes(v);
+}
+
+export interface SixGridCell {
+  chart: ChartType;
+  template: SixGridTemplate;
+  concentration: number;
+}
+export interface SixGridPref { cells: SixGridCell[] }
+
+/** Parse a six-grid self-set preference. Canonical shape only:
+ *  {cells: [exactly 6 x {chart, template, concentration}]}.
+ *  Returns a normalized copy; the caller's objects are never aliased. */
+export function parseSixGridPref(input: unknown): SixGridPref {
+  if (!input || typeof input !== "object" || Array.isArray(input))
+    throw new Error("bad_six_grid");
+  const o = input as Record<string, unknown>;
+  for (const key of Object.keys(o)) {
+    if (key !== "cells") throw new Error(`unknown_field:${key}`);
+  }
+  if (!Array.isArray(o.cells)) throw new Error("bad_six_grid");
+  if (o.cells.length !== SIX_GRID_CELL_COUNT)
+    throw new Error("six_grid_requires_six_cells");
+  const cells = o.cells.map((cell) => {
+    if (!cell || typeof cell !== "object" || Array.isArray(cell))
+      throw new Error("bad_six_grid_cell");
+    const c = cell as Record<string, unknown>;
+    for (const key of Object.keys(c)) {
+      if (key !== "chart" && key !== "template" && key !== "concentration")
+        throw new Error(`unknown_field:${key}`);
+    }
+    if (!isChartType(c.chart)) throw new Error("bad_chart");
+    if (!isSixGridTemplate(c.template))
+      throw new Error("bad_six_grid_template");
+    if (typeof c.concentration !== "number" ||
+        !Number.isInteger(c.concentration) ||
+        c.concentration < 0 || c.concentration > 100)
+      throw new Error("bad_six_grid_concentration");
+    return {
+      chart: c.chart,
+      template: c.template,
+      concentration: c.concentration,
+    };
+  });
+  return { cells };
+}

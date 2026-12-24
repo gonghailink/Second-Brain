@@ -196,3 +196,196 @@ export function planCockpitAiAgentIntentFace() {
     price: null, purchasable: false,
   };
 }
+
+// ---- merged increment (liudi-merge-push2-1224): strict-validation core appended, origin implementation above preserved ----
+// Cockpit AI agent intent core — pure logic, no bindings.
+// Strict fail-closed validation of an intent payload coming from the
+// cockpit AI agent face before any downstream dispatch: exact key set,
+// strict types (no coercion), enum allowlists, length caps, and
+// rejection of control / zero-width / homoglyph-confusable keys and
+// prototype-pollution keys. Anything not exactly well-formed is
+// refused with named defects; nothing is silently repaired.
+export const AGENT_INTENT_KINDS = [
+  "chat",
+  "query",
+  "navigate",
+  "action",
+] as const;
+export type AgentIntentKind = (typeof AGENT_INTENT_KINDS)[number];
+
+export const AGENT_INTENT_MAX_TEXT_CHARS = 4000;
+export const AGENT_INTENT_MAX_TARGET_CHARS = 128;
+export const AGENT_INTENT_MAX_PARAM_KEYS = 16;
+export const AGENT_INTENT_MAX_PARAM_VALUE_CHARS = 512;
+export const AGENT_INTENT_MAX_DEPTH = 4;
+
+const TARGET_PATTERN = /^[a-z][a-z0-9_-]*$/;
+const PARAM_KEY_PATTERN = /^[a-z][a-z0-9_]*$/;
+// Zero-width, bidi controls and other invisible format characters.
+const INVISIBLE_PATTERN = /[\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff]/;
+// C0/C1 control characters except tab/newline/carriage-return in text.
+const CONTROL_PATTERN = /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]/;
+const POLLUTION_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+
+export interface AgentIntent {
+  kind: AgentIntentKind;
+  text: string;
+  target: string | null;
+  params: Record<string, string>;
+}
+
+export type AgentIntentParse =
+  | { ok: true; value: AgentIntent }
+  | { ok: false; defects: string[] };
+
+function isPlainObject(v: unknown): v is Record<string, unknown> {
+  if (typeof v !== "object" || v === null || Array.isArray(v)) return false;
+  const proto = Object.getPrototypeOf(v);
+  return proto === Object.prototype || proto === null;
+}
+
+function hasInvisibleOrControl(s: string, allowWhitespace: boolean): boolean {
+  if (INVISIBLE_PATTERN.test(s)) return true;
+  if (CONTROL_PATTERN.test(s)) return true;
+  if (!allowWhitespace && /[\t\n\r]/.test(s)) return true;
+  return false;
+}
+
+/** Depth/node-budget scan: rejects cycles, over-deep nesting and
+ *  pollution keys anywhere in the payload, before field checks. */
+function scanStructure(
+  v: unknown,
+  depth: number,
+  seen: Set<object>,
+  defects: string[],
+): void {
+  if (depth > AGENT_INTENT_MAX_DEPTH) {
+    defects.push("too-deep");
+    return;
+  }
+  if (typeof v !== "object" || v === null) return;
+  if (seen.has(v)) {
+    defects.push("cycle");
+    return;
+  }
+  seen.add(v);
+  if (Array.isArray(v)) {
+    for (const item of v) scanStructure(item, depth + 1, seen, defects);
+  } else {
+    for (const key of Object.keys(v)) {
+      if (POLLUTION_KEYS.has(key)) defects.push(`pollution-key:${key}`);
+      if (hasInvisibleOrControl(key, false)) {
+        defects.push("invisible-or-control-key");
+      }
+      scanStructure(
+        (v as Record<string, unknown>)[key],
+        depth + 1,
+        seen,
+        defects,
+      );
+    }
+  }
+  seen.delete(v);
+}
+
+const ALLOWED_KEYS = new Set(["kind", "text", "target", "params"]);
+
+/** Parse and strictly validate one agent intent payload.
+ *  Fail-closed: any defect => ok:false with every defect named. */
+export function parseAgentIntent(input: unknown): AgentIntentParse {
+  const defects: string[] = [];
+  scanStructure(input, 0, new Set(), defects);
+  if (!isPlainObject(input)) {
+    defects.push("not-plain-object");
+    return { ok: false, defects: [...new Set(defects)] };
+  }
+  for (const key of Object.keys(input)) {
+    if (!ALLOWED_KEYS.has(key)) defects.push(`unknown-key:${key}`);
+  }
+
+  let kind: AgentIntentKind | null = null;
+  if (
+    typeof input.kind === "string" &&
+    (AGENT_INTENT_KINDS as readonly string[]).includes(input.kind)
+  ) {
+    kind = input.kind as AgentIntentKind;
+  } else {
+    defects.push("kind-not-allowed");
+  }
+
+  let text: string | null = null;
+  if (typeof input.text !== "string") {
+    defects.push("text-not-string");
+  } else if (input.text.length === 0) {
+    defects.push("text-empty");
+  } else if (input.text.length > AGENT_INTENT_MAX_TEXT_CHARS) {
+    defects.push("text-too-long");
+  } else if (hasInvisibleOrControl(input.text, true)) {
+    defects.push("text-invisible-or-control");
+  } else if (input.text.trim() !== input.text) {
+    defects.push("text-untrimmed");
+  } else {
+    text = input.text;
+  }
+
+  let target: string | null = null;
+  if (input.target === undefined || input.target === null) {
+    target = null;
+  } else if (typeof input.target !== "string") {
+    defects.push("target-not-string");
+  } else if (input.target.length > AGENT_INTENT_MAX_TARGET_CHARS) {
+    defects.push("target-too-long");
+  } else if (!TARGET_PATTERN.test(input.target)) {
+    defects.push("target-pattern");
+  } else {
+    target = input.target;
+  }
+  // navigate/action intents must name where they go; chat/query must not.
+  if (kind === "navigate" || kind === "action") {
+    if (target === null && !defects.some((d) => d.startsWith("target-"))) {
+      defects.push("target-required");
+    }
+  } else if (kind !== null && target !== null) {
+    defects.push("target-not-allowed-for-kind");
+  }
+
+  const params: Record<string, string> = {};
+  if (input.params !== undefined) {
+    if (!isPlainObject(input.params)) {
+      defects.push("params-not-plain-object");
+    } else {
+      const keys = Object.keys(input.params);
+      if (keys.length > AGENT_INTENT_MAX_PARAM_KEYS) {
+        defects.push("params-too-many-keys");
+      }
+      for (const key of keys) {
+        if (!PARAM_KEY_PATTERN.test(key)) {
+          defects.push(`param-key-pattern:${key}`);
+          continue;
+        }
+        const value = input.params[key];
+        if (typeof value !== "string") {
+          defects.push(`param-value-not-string:${key}`);
+        } else if (value.length > AGENT_INTENT_MAX_PARAM_VALUE_CHARS) {
+          defects.push(`param-value-too-long:${key}`);
+        } else if (hasInvisibleOrControl(value, false)) {
+          defects.push(`param-value-invisible-or-control:${key}`);
+        } else {
+          params[key] = value;
+        }
+      }
+    }
+  }
+
+  if (defects.length > 0 || kind === null || text === null) {
+    return { ok: false, defects: [...new Set(defects)] };
+  }
+  return { ok: true, value: { kind, text, target, params } };
+}
+
+export function isAgentIntentKind(v: unknown): v is AgentIntentKind {
+  return (
+    typeof v === "string" &&
+    (AGENT_INTENT_KINDS as readonly string[]).includes(v)
+  );
+}

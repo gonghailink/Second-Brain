@@ -11,34 +11,60 @@ import { normalizeSourceSeries, type ChartPoint } from "./chart-pref-core";
 
 export const SOURCE_FETCH_MAX_BYTES = 262_144;
 export const SOURCE_FETCH_TIMEOUT_MS = 5_000;
-const CREDENTIAL_PARAM = /^(api[_-]?key|access[_-]?token|token|secret|password|auth|key)$/i;
+// 严格校验 (2026-12-24): 凭证参数按规范化名 (去 -/_ 后小写) 判,
+// 变体 x-api-key / client_secret / refresh_token / signature 等全拒.
+function isCredentialParam(key: string): boolean {
+  const n = key.toLowerCase().replace(/[-_]/g, "");
+  return ["key", "auth", "bearer", "session", "cookie", "jwt"].includes(n) ||
+    ["token", "secret", "password", "passwd", "credential", "signature",
+     "apikey", "privatekey"].some((w) => n.includes(w));
+}
 
 function isPrivateIpv4(host: string): boolean {
   const m = host.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
   if (!m) return false;
-  const [a, b] = [Number(m[1]), Number(m[2])];
-  return a === 0 || a === 10 || a === 127 ||
+  const [a, b, c] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  // 非全球单播全拒: 私有/环回/链路本地/CGNAT/基准/文档保留/组播保留.
+  return a === 0 || a === 10 || a === 127 || a >= 224 ||
+    (a === 100 && b >= 64 && b <= 127) ||
     (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) ||
-    (a === 192 && b === 168) || a >= 224;
+    (a === 192 && b === 0 && (c === 0 || c === 2)) ||
+    (a === 192 && b === 88 && c === 99) ||
+    (a === 192 && b === 168) || (a === 198 && (b === 18 || b === 19)) ||
+    (a === 198 && b === 51 && c === 100) ||
+    (a === 203 && b === 0 && c === 113);
 }
 
 /** Validate a user-registered source endpoint before it is stored or
  *  fetched. Returns the normalized URL string. */
 export function validateSourceUrl(raw: unknown): string {
-  if (typeof raw !== "string" || raw.length === 0 || raw.length > 2048)
+  if (typeof raw !== "string" || raw.length === 0 || raw.length > 2048 ||
+      /[\s\u0000-\u001f\u007f\\]/.test(raw))
     throw new Error("bad_endpoint_url");
   let u: URL;
   try { u = new URL(raw); } catch { throw new Error("bad_endpoint_url"); }
   const host = u.hostname.toLowerCase().replace(/^\[|\]$/g, "");
+  const isV6 = host.includes(":");
+  const labels = host.split(".");
+  const isV4 = /^\d+\.\d+\.\d+\.\d+$/.test(host);
+  const badHost = host.length > 253 || host.endsWith(".") ||
+    (!isV6 && !isV4 && (labels.length < 2 ||
+      labels.some((l) => !/^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/.test(l)) ||
+      !(/^[a-z]{2,}$/.test(labels[labels.length - 1]) ||
+        labels[labels.length - 1].startsWith("xn--")) ||
+      labels.every((l) => /^\d+$/.test(l)) && !/^\d+\.\d+\.\d+\.\d+$/.test(host)));
   if (u.protocol !== "https:" || u.username || u.password ||
+      (u.port !== "" && u.port !== "443") || badHost ||
       host === "localhost" || host.endsWith(".localhost") ||
       host.endsWith(".local") || host.endsWith(".internal") ||
-      host === "::1" || host.startsWith("fe80:") || host.startsWith("fc") && host.includes(":") ||
-      host.startsWith("fd") && host.includes(":") || isPrivateIpv4(host) ||
-      !host.includes("."))
+      host.endsWith(".home") || host.endsWith(".lan") ||
+      host === "::" || host === "::1" || host.startsWith("::ffff:") ||
+      /^fe[89ab][0-9a-f]:/.test(host) || /^f[cd]/.test(host) && isV6 ||
+      host.startsWith("ff") && isV6 || host.startsWith("2001:db8:") ||
+      isPrivateIpv4(host))
     throw new Error("bad_endpoint_url");
   for (const key of u.searchParams.keys())
-    if (CREDENTIAL_PARAM.test(key)) throw new Error("bad_endpoint_url");
+    if (isCredentialParam(key)) throw new Error("bad_endpoint_url");
   u.hash = "";
   return u.toString();
 }
@@ -50,7 +76,11 @@ export function parseFetchedSeries(body: unknown): ChartPoint[] {
   let arr: unknown = body;
   if (body && typeof body === "object" && !Array.isArray(body)) {
     const o = body as Record<string, unknown>;
-    arr = o.series ?? o.points ?? o.data;
+    const keys = Object.keys(o);
+    // 严格: 包装恰一个 series/points/data 键, 多键/异键整单拒.
+    if (keys.length !== 1 || !["series", "points", "data"].includes(keys[0]))
+      throw new Error("bad_source_response");
+    arr = o[keys[0]];
   }
   if (!Array.isArray(arr) || arr.length === 0 || arr.length > 366)
     throw new Error("bad_source_response");
@@ -58,12 +88,19 @@ export function parseFetchedSeries(body: unknown): ChartPoint[] {
     if (!pt || typeof pt !== "object" || Array.isArray(pt))
       throw new Error("bad_source_response");
     const o = pt as Record<string, unknown>;
+    const keys = Object.keys(o);
+    // 严格: 点恰 {day, value|entries}, 多字段/双值整单拒.
+    if (keys.length !== 2 || !keys.includes("day") ||
+        keys.filter((k) => k === "value" || k === "entries").length !== 1)
+      throw new Error("bad_source_response");
     const day = o.day;
     const value = o.entries !== undefined ? o.entries : o.value;
     if (typeof day !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(day) ||
         Number.isNaN(Date.parse(`${day}T00:00:00Z`)) ||
         new Date(`${day}T00:00:00Z`).toISOString().slice(0, 10) !== day ||
-        typeof value !== "number" || !Number.isFinite(value) || value < 0)
+        typeof value !== "number" || !Number.isFinite(value) || value < 0 ||
+        value > Number.MAX_SAFE_INTEGER ||
+        Number(day.slice(0, 4)) < 2000 || Number(day.slice(0, 4)) > 2100)
       throw new Error("bad_source_response");
     return { day, entries: value };
   });
@@ -89,11 +126,18 @@ export async function fetchChartSource(
   if (res.status >= 300 && res.status < 400)
     throw new Error("source_redirect_refused");
   if (!res.ok) throw new Error(`source_${res.status}`);
-  const declared = Number(res.headers.get("content-length") ?? 0);
+  const ct = (res.headers.get("content-type") ?? "").toLowerCase();
+  if (ct && !ct.includes("json") && !ct.startsWith("text/plain"))
+    throw new Error("bad_source_response");
+  const declaredRaw = res.headers.get("content-length");
+  const declared = declaredRaw === null ? 0 : Number(declaredRaw);
+  if (!Number.isInteger(declared) || declared < 0)
+    throw new Error("bad_source_response");
   if (declared > SOURCE_FETCH_MAX_BYTES)
     throw new Error("source_response_too_large");
-  const text = await res.text();
-  if (text.length > SOURCE_FETCH_MAX_BYTES)
+  let text: string;
+  try { text = await res.text(); } catch { throw new Error("source_unreachable"); }
+  if (new TextEncoder().encode(text).length > SOURCE_FETCH_MAX_BYTES)
     throw new Error("source_response_too_large");
   let body: unknown;
   try { body = JSON.parse(text); } catch { throw new Error("bad_source_response"); }

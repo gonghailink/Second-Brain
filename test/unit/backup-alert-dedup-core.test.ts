@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  assertStrictBackupFlags,
   decideBackupAlertDedup,
   evaluateBackupAlert,
   evaluateCert4FlipEvidence,
@@ -168,5 +169,65 @@ describe("backup alert dedup core (cert4, CMD20261223077/032)", () => {
         { today: "2026-12-24", slot: "09:00", key: "a", suppressed: false },
       ]),
     ).toThrow("bad_backup_run_slot");
+  });
+});
+
+describe("strict backup flag validation (homoglyph + strict types)", () => {
+  it("exact flag names with exact types pass, nested included", () => {
+    expect(() =>
+      assertStrictBackupFlags({
+        accepted: false,
+        price: null,
+        judgment: null,
+        suppressed: true,
+        certificate_flipped: false,
+        runs: [{ slot: "18:00", suppressed: true, price: null }],
+      }),
+    ).not.toThrow();
+  });
+
+  it("homoglyph flag keys are rejected, not silently ignored", () => {
+    for (const bad of [
+      { "accepteԁ": true },
+      { "presenтed": true },
+      { "senт": true },
+      { "judgmenт": "pass" },
+      { "prіce": 0 },
+      { "accep​ted": true },
+      { "ａccepted": true },
+      { nested: { "flip_ready": true, "certificaтe_flipped": true } },
+    ]) {
+      expect(() => assertStrictBackupFlags(bad)).toThrow(
+        "bad_backup_homoglyph_flag",
+      );
+    }
+  });
+
+  it("strict types: boolean flags reject 0/1/strings, price/judgment must be null", () => {
+    for (const bad of [
+      { accepted: 0 },
+      { suppressed: 1 },
+      { flip_ready: "false" },
+      { price: 0 },
+      { price: false },
+      { judgment: "pass" },
+      { runs: [{ suppressed: "true" }] },
+    ]) {
+      expect(() => assertStrictBackupFlags(bad)).toThrow(
+        "bad_backup_flag_type",
+      );
+    }
+  });
+
+  it("non-object top level and class instances fail closed", () => {
+    expect(() => assertStrictBackupFlags("accepted")).toThrow(
+      "bad_backup_flags_shape",
+    );
+    expect(() => assertStrictBackupFlags(null)).toThrow(
+      "bad_backup_flags_shape",
+    );
+    expect(() => assertStrictBackupFlags(new Date())).toThrow(
+      "bad_backup_flags_shape",
+    );
   });
 });

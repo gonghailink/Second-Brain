@@ -1353,3 +1353,158 @@ export const AI_BRAIN_MESH_INDICES_B64 =
 "5wvoC/IL6AvpC/ML6AvyC/ML6QvqC+sL6QvqC/UL6QvzC/QL6Qv0C/UL6gvrC+wL6gvrC/UL6wvsC/YL6wv1C/YL7AvtC/cL7Av2" +
 "C/cL7QvuC/kL7Qv3C/gL7Qv4C/kL8AvxC/sL8Av6C/sL8QvyC/0L8Qv7C/wL8Qv8C/0L8gvzC/0L8wv0C/4L8wv9C/4L9Av1C/8L" +
 "9Av+C/8L9Qv2CwAM9Qv/CwAM9gv3CwEM9gsADAEM9wv4CwMM9wsBDAIM9wsCDAMM/Av9CwQM/Qv+CwUM/QsEDAUM/gv/CwUM";
+
+// ---- merged increment (liudi-merge-push2-1224): strict-validation core appended, origin implementation above preserved ----
+// Cockpit AI brain asset (驾驶舱 AI 大脑素材 2026-12-24):
+// strict, fail-closed validation of the glowing-brain visual
+// asset descriptor (image/video/3D/lottie) before the cockpit
+// renders it. Exact key whitelist, strict types (no bool/float/
+// string coercion), kind<->mime<->extension agreement, https or
+// local /assets/ path only, no credential-bearing URLs, sha256
+// lowercase hex pin required. Pure validation core; no fetch,
+// no rendering. price=null, not deployed, not purchasable.
+export type BrainAssetKind = "image" | "video" | "model3d" | "lottie";
+export type BrainAssetLicense =
+  | "proprietary" | "cc0" | "cc-by" | "mit" | "apache-2.0";
+
+export interface CockpitAiBrainAsset {
+  id: string;
+  kind: BrainAssetKind;
+  url: string;
+  mime: string;
+  bytes: number;
+  width: number | null;
+  height: number | null;
+  sha256: string;
+  license: BrainAssetLicense;
+  source: string;
+  alt_zh?: string;
+}
+
+export const COCKPIT_AI_BRAIN_ASSET_LIMITS = Object.freeze({
+  max_bytes: 20 * 1024 * 1024,
+  min_dimension: 16,
+  max_dimension: 8192,
+  max_url_length: 512,
+  max_source_length: 128,
+  max_alt_zh_length: 120,
+});
+
+const MIME_BY_KIND: Record<BrainAssetKind, readonly string[]> = {
+  image: ["image/png", "image/webp", "image/avif", "image/svg+xml"],
+  video: ["video/mp4", "video/webm"],
+  model3d: ["model/gltf-binary", "model/gltf+json"],
+  lottie: ["application/json"],
+};
+const EXT_BY_MIME: Record<string, readonly string[]> = {
+  "image/png": [".png"],
+  "image/webp": [".webp"],
+  "image/avif": [".avif"],
+  "image/svg+xml": [".svg"],
+  "video/mp4": [".mp4"],
+  "video/webm": [".webm"],
+  "model/gltf-binary": [".glb"],
+  "model/gltf+json": [".gltf"],
+  "application/json": [".json"],
+};
+const LICENSES: readonly string[] =
+  ["proprietary", "cc0", "cc-by", "mit", "apache-2.0"];
+const REQUIRED_KEYS = [
+  "id", "kind", "url", "mime", "bytes",
+  "width", "height", "sha256", "license", "source",
+] as const;
+const ALLOWED_KEYS = new Set<string>([...REQUIRED_KEYS, "alt_zh"]);
+const ID_RE = /^[a-z0-9][a-z0-9-]{2,63}$/;
+const SHA256_RE = /^[0-9a-f]{64}$/;
+const CONTROL_RE = /[\u0000-\u001f\u007f]/;
+const CREDENTIAL_PARAM_RE =
+  /[?&](token|key|api[_-]?key|secret|password|passwd|signature|sig|auth)=/i;
+
+type Fail = { ok: false; reason: string; price: null };
+const fail = (reason: string): Fail => ({ ok: false, reason, price: null });
+
+function isPlainRecord(v: unknown): v is Record<string, unknown> {
+  if (typeof v !== "object" || v === null || Array.isArray(v)) return false;
+  const proto = Object.getPrototypeOf(v);
+  return proto === Object.prototype || proto === null;
+}
+function isStrictInt(v: unknown): v is number {
+  return typeof v === "number" && Number.isSafeInteger(v);
+}
+function cleanString(v: unknown, max: number): v is string {
+  return typeof v === "string" && v.length > 0 && v.length <= max &&
+    v.trim() === v && !CONTROL_RE.test(v);
+}
+
+export function validateCockpitAiBrainAsset(input: unknown):
+  | { ok: true; asset: Readonly<CockpitAiBrainAsset>; price: null; purchasable: false }
+  | Fail {
+  if (!isPlainRecord(input)) return fail("asset_must_be_plain_object");
+  const keys = Object.keys(input);
+  for (const k of keys) if (!ALLOWED_KEYS.has(k)) return fail(`unknown_key:${k}`);
+  for (const k of REQUIRED_KEYS)
+    if (!Object.prototype.hasOwnProperty.call(input, k))
+      return fail(`missing_key:${k}`);
+
+  const { id, kind, url, mime, bytes, width, height, sha256, license, source, alt_zh } = input;
+
+  if (typeof id !== "string" || !ID_RE.test(id)) return fail("invalid_id");
+  if (typeof kind !== "string" || !(kind in MIME_BY_KIND))
+    return fail("unknown_kind");
+  const k = kind as BrainAssetKind;
+  if (typeof mime !== "string" || !MIME_BY_KIND[k].includes(mime))
+    return fail("mime_kind_mismatch");
+
+  if (!cleanString(url, COCKPIT_AI_BRAIN_ASSET_LIMITS.max_url_length) ||
+      /\s/.test(url) || url.includes("\\") || url.includes(".."))
+    return fail("invalid_url");
+  const isHttps = url.startsWith("https://");
+  const isLocal = url.startsWith("/assets/");
+  if (!isHttps && !isLocal) return fail("url_must_be_https_or_local_assets");
+  if (CREDENTIAL_PARAM_RE.test(url)) return fail("url_carries_credential_param");
+  if (isHttps) {
+    let parsed: URL;
+    try { parsed = new URL(url); } catch { return fail("invalid_url"); }
+    if (parsed.protocol !== "https:" || parsed.username || parsed.password ||
+        !parsed.hostname.includes("."))
+      return fail("invalid_url");
+  }
+  const pathOnly = url.split(/[?#]/, 1)[0].toLowerCase();
+  if (!EXT_BY_MIME[mime].some((ext) => pathOnly.endsWith(ext)))
+    return fail("extension_mime_mismatch");
+
+  if (!isStrictInt(bytes) || bytes < 1 ||
+      bytes > COCKPIT_AI_BRAIN_ASSET_LIMITS.max_bytes)
+    return fail("invalid_bytes");
+
+  const needsDims = k === "image" || k === "video";
+  if (needsDims) {
+    for (const [name, v] of [["width", width], ["height", height]] as const) {
+      if (!isStrictInt(v) ||
+          v < COCKPIT_AI_BRAIN_ASSET_LIMITS.min_dimension ||
+          v > COCKPIT_AI_BRAIN_ASSET_LIMITS.max_dimension)
+        return fail(`invalid_${name}`);
+    }
+  } else if (width !== null || height !== null) {
+    return fail("dimensions_must_be_null_for_kind");
+  }
+
+  if (typeof sha256 !== "string" || !SHA256_RE.test(sha256))
+    return fail("invalid_sha256");
+  if (typeof license !== "string" || !LICENSES.includes(license))
+    return fail("unknown_license");
+  if (!cleanString(source, COCKPIT_AI_BRAIN_ASSET_LIMITS.max_source_length))
+    return fail("invalid_source");
+  if (alt_zh !== undefined &&
+      !cleanString(alt_zh, COCKPIT_AI_BRAIN_ASSET_LIMITS.max_alt_zh_length))
+    return fail("invalid_alt_zh");
+
+  const asset: CockpitAiBrainAsset = {
+    id, kind: k, url, mime, bytes,
+    width: needsDims ? (width as number) : null,
+    height: needsDims ? (height as number) : null,
+    sha256, license: license as BrainAssetLicense, source,
+    ...(alt_zh !== undefined ? { alt_zh } : {}),
+  };
+  return { ok: true, asset: Object.freeze(asset), price: null, purchasable: false };
+}

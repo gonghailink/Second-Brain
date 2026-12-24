@@ -62,3 +62,48 @@ describe("chart 外部源自动抓取面", () => {
     await expect(chart.fetch_source({ sid: "noendpoint" }, member)).rejects.toThrow("source_endpoint_required");
   });
 });
+
+describe("chart-source-fetch 严格校验 (2026-12-24)", () => {
+  it("url: port/映射IP/CGNAT/凭证变体/坏主机名全拒, 公网IP与443放行", () => {
+    expect(validateSourceUrl("https://8.8.8.8/series")).toBe("https://8.8.8.8/series");
+    expect(validateSourceUrl("https://api.example.com:443/v1?range=7d")).toContain("range=7d");
+    for (const u of [
+      "https://api.example.com:8443/v1", "https://100.64.0.1/x",
+      "https://198.18.0.1/x", "https://192.0.2.1/x", "https://[::ffff:7f00:1]/x",
+      "https://[fe90::1]/x", "https://[fd00::1]/x", "https://[2001:db8::1]/x",
+      "https://api.example.com./x", "https://-api.example.com/x",
+      "https://api_example.com/x", "https://api.example.123/x",
+      "https://api.example.com/x?x-api-key=abc",
+      "https://api.example.com/x?client_secret=abc",
+      "https://api.example.com/x?refresh_token=abc",
+      "https://api.example.com/x?signature=abc",
+      " https://api.example.com/x", "https://api.example.com\\x",
+      "https://printer.lan/x", 42, null, "",
+    ]) expect(() => validateSourceUrl(u), String(u)).toThrow("bad_endpoint_url");
+  });
+  it("parse: 包装/点多字段与双值/年份越界整单拒", () => {
+    expect(parseFetchedSeries({ points: [{ day: today, entries: 1 }] }))
+      .toEqual([{ day: today, entries: 1 }]);
+    for (const b of [
+      { series: [{ day: today, value: 1 }], meta: {} },
+      { series: [{ day: today, value: 1 }], data: [] },
+      [{ day: today, value: 1, note: "x" }],
+      [{ day: today, value: 1, entries: 2 }],
+      [{ day: "1999-12-31", value: 1 }],
+      [{ day: today, value: Number.MAX_SAFE_INTEGER + 1 }],
+      [{ day: today }], [{ value: 1 }], "nope", 7, null,
+    ]) expect(() => parseFetchedSeries(b)).toThrow("bad_source_response");
+  });
+  it("fetch: 非JSON类型/坏content-length拒, 读体失败fail-closed", async () => {
+    await expect(fetchChartSource("https://api.example.com/s",
+      (async () => new Response("<html></html>", { status: 200, headers: { "content-type": "text/html" } })) as never))
+      .rejects.toThrow("bad_source_response");
+    await expect(fetchChartSource("https://api.example.com/s",
+      (async () => new Response("[]", { status: 200, headers: { "content-length": "abc" } })) as never))
+      .rejects.toThrow("bad_source_response");
+    await expect(fetchChartSource("https://api.example.com/s",
+      (async () => ({ status: 200, ok: true, headers: new Headers(),
+        text: async () => { throw new Error("boom"); } })) as never))
+      .rejects.toThrow("source_unreachable");
+  });
+});

@@ -107,3 +107,51 @@ export function renewalEndIso(currentEndIso: string, paidAtIso: string): string 
   const base = paidAt.getTime() < currentEnd.getTime() ? currentEnd : paidAt;
   return addMonths(base, PRICE_FEEL_ANNUAL.months_granted).toISOString();
 }
+
+// Billing cycles (掌舵人 2026-12-23 四档定版: 月/三月/半年/年付,
+// 先收未来钱). Strict validation only: cycle names are exact,
+// granted months must match the cycle exactly, and price must
+// stay null — any hardcoded price (number, 0, false, string) is
+// rejected until 掌舵人 opens payment. No aliases, no coercion.
+export const TERM_CYCLES = {
+  monthly: { cycle: "monthly", months_granted: 1 },
+  quarterly: { cycle: "quarterly", months_granted: 3 },
+  semiannual: { cycle: "semiannual", months_granted: 6 },
+  annual: { cycle: "annual", months_granted: 12 },
+} as const;
+
+export type TermCycle = keyof typeof TERM_CYCLES;
+
+export function planTermCycles() {
+  return {
+    ok: true as const,
+    cycles: Object.values(TERM_CYCLES).map((c) => ({ ...c, price: null, purchasable: false })),
+    price: null,
+    purchasable: false,
+  };
+}
+
+export function validateTermCycle(input: unknown) {
+  if (!input || typeof input !== "object" || Array.isArray(input)) bad();
+  const rec = input as Record<string, unknown>;
+  for (const k of Object.keys(rec)) {
+    if (k !== "cycle" && k !== "months_granted" && k !== "price") bad();
+  }
+  const cycle = rec.cycle;
+  if (typeof cycle !== "string" || !(cycle in TERM_CYCLES)) bad();
+  const spec = TERM_CYCLES[cycle as TermCycle];
+  if ("months_granted" in rec && rec.months_granted !== spec.months_granted) bad();
+  if ("price" in rec && rec.price !== null) bad();
+  return {
+    ok: true as const,
+    cycle: spec.cycle,
+    months_granted: spec.months_granted,
+    price: null,
+    purchasable: false,
+  };
+}
+
+export function termEndIso(startIso: string, cycle: TermCycle): string {
+  const spec = validateTermCycle({ cycle });
+  return addMonths(parseIso(startIso), spec.months_granted).toISOString();
+}

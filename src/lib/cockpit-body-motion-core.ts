@@ -77,3 +77,222 @@ export function planCockpitBodyMotion(opts: {
     price: null, purchasable: false,
   };
 }
+
+// ---- merged increment (liudi-merge-push2-1224): strict-validation core appended, origin implementation above preserved ----
+// Cockpit body motion core — 全息动感 + 严格校验 (James 2026-12-23
+// 奢侈又强大/全息触摸动感; 2026-12-24 指挥官: 全息是堆砌出来的).
+// Pure logic, no bindings: transition/parallax/tilt/pulse parameters the
+// client renders on the cockpit body. Facade is NOT finished:
+// facade_ready pinned strictly false, any claim otherwise rejected —
+// 未完成不冒充. accepted=false, price=null until Commander acceptance /
+// James pricing. Not deployed.
+export const BODY_MOTION_EASINGS = [
+  "ease", "ease-in-out", "cubic-bezier(0.22,1,0.36,1)",
+  "cubic-bezier(0.34,1.56,0.64,1)", "linear",
+] as const;
+export type BodyMotionEasing = (typeof BODY_MOTION_EASINGS)[number];
+
+export const BODY_MOTION_LIMITS = {
+  duration_ms_min: 0, duration_ms_max: 2000,
+  delay_ms_min: 0, delay_ms_max: 1000,
+  parallax_px_min: 0, parallax_px_max: 40,
+  tilt_deg_min: 0, tilt_deg_max: 12,
+  pulse_hz_min: 0, pulse_hz_max: 2,
+} as const;
+
+export interface BodyMotionClaim {
+  enabled: boolean;
+  duration_ms: number;
+  delay_ms: number;
+  easing: string;
+  parallax_px: number;
+  tilt_deg: number;
+  pulse_hz: number;
+  facade_ready: boolean;
+  accepted: boolean;
+  price: number | null;
+}
+
+export interface BodyMotionVerdict {
+  ok: boolean;
+  facade_ready: false;
+  defects: string[];
+}
+
+// 同形字折叠: 西里尔/希腊/全角/零宽伪装键名一律规范化后比对.
+const FOLD: Record<string, string> = {
+  "а": "a", "с": "c", "е": "e", "о": "o", "р": "p", "х": "x",
+  "у": "y", "і": "i", "ј": "j", "ѕ": "s", "т": "t", "ԁ": "d",
+};
+function foldKey(k: string): string {
+  let out = "";
+  for (const ch of k.normalize("NFKC")) {
+    if (ch === "​" || ch === "‌" || ch === "‍" || ch === "﻿") continue;
+    out += FOLD[ch] ?? FOLD[ch.toLowerCase()] ?? ch;
+  }
+  return out.toLowerCase();
+}
+
+const ALLOWED_KEYS = new Set([
+  "enabled", "duration_ms", "delay_ms", "easing", "parallax_px",
+  "tilt_deg", "pulse_hz", "facade_ready", "accepted", "price",
+]);
+
+function isFiniteNumber(v: unknown): v is number {
+  return typeof v === "number" && Number.isFinite(v);
+}
+
+/** 严格校验一份动效声明. 精确键集 (多余/缺失/同形字/零宽/全角伪装
+ *  键一律拒); enabled 严格 boolean; duration_ms/delay_ms 整数且在限内;
+ *  parallax_px/tilt_deg/pulse_hz 有限数且在限内 (字符串数/NaN/
+ *  Infinity/boolean 冒充数一律拒); easing 须在白名单; facade_ready/
+ *  accepted 恒严格 false; price 恒 null. Fail-closed, 不抛错. */
+export function validateBodyMotionClaim(input: unknown): BodyMotionVerdict {
+  const defects: string[] = [];
+  const done = (): BodyMotionVerdict => ({
+    ok: defects.length === 0,
+    facade_ready: false,
+    defects,
+  });
+  if (typeof input !== "object" || input === null || Array.isArray(input)) {
+    defects.push("not-object");
+    return done();
+  }
+  const rec = input as Record<string, unknown>;
+  const seen = new Set<string>();
+  for (const k of Object.keys(rec)) {
+    const folded = foldKey(k);
+    if (k !== folded || !ALLOWED_KEYS.has(k)) defects.push(`bad-key:${k}`);
+    if (seen.has(folded)) defects.push(`dup-key:${folded}`);
+    seen.add(folded);
+  }
+  for (const k of ALLOWED_KEYS) {
+    if (!(k in rec)) defects.push(`missing:${k}`);
+  }
+  if ("enabled" in rec && typeof rec.enabled !== "boolean") {
+    defects.push("enabled-not-boolean");
+  }
+  const intRanged: Array<[string, number, number]> = [
+    ["duration_ms", BODY_MOTION_LIMITS.duration_ms_min, BODY_MOTION_LIMITS.duration_ms_max],
+    ["delay_ms", BODY_MOTION_LIMITS.delay_ms_min, BODY_MOTION_LIMITS.delay_ms_max],
+  ];
+  for (const [k, lo, hi] of intRanged) {
+    if (k in rec) {
+      const v = rec[k];
+      if (!isFiniteNumber(v) || !Number.isInteger(v) || v < lo || v > hi) {
+        defects.push(`${k}-out-of-range`);
+      }
+    }
+  }
+  const ranged: Array<[string, number, number]> = [
+    ["parallax_px", BODY_MOTION_LIMITS.parallax_px_min, BODY_MOTION_LIMITS.parallax_px_max],
+    ["tilt_deg", BODY_MOTION_LIMITS.tilt_deg_min, BODY_MOTION_LIMITS.tilt_deg_max],
+    ["pulse_hz", BODY_MOTION_LIMITS.pulse_hz_min, BODY_MOTION_LIMITS.pulse_hz_max],
+  ];
+  for (const [k, lo, hi] of ranged) {
+    if (k in rec && (!isFiniteNumber(rec[k]) || rec[k] < lo || rec[k] > hi)) {
+      defects.push(`${k}-out-of-range`);
+    }
+  }
+  if ("easing" in rec &&
+      !(BODY_MOTION_EASINGS as readonly string[]).includes(rec.easing as string)) {
+    defects.push("easing-not-allowed");
+  }
+  if ("facade_ready" in rec && rec.facade_ready !== false) {
+    defects.push("facade-claimed-ready");
+  }
+  if ("accepted" in rec && rec.accepted !== false) {
+    defects.push("accepted-claimed");
+  }
+  if ("price" in rec && rec.price !== null) {
+    defects.push("price-claimed");
+  }
+  return done();
+}
+
+/** 当前实盘默认声明: 唯一合法形状, 供组装后过 validateBodyMotionClaim. */
+export function currentBodyMotionClaim(): BodyMotionClaim {
+  return {
+    enabled: true,
+    duration_ms: 420,
+    delay_ms: 0,
+    easing: BODY_MOTION_EASINGS[2],
+    parallax_px: 14,
+    tilt_deg: 4,
+    pulse_hz: 0.5,
+    facade_ready: false,
+    accepted: false,
+    price: null,
+  };
+}
+
+/** 动效 CSS: transition 串 + 视差/倾斜上限 + 脉冲周期. 输入先过严格
+ *  校验, 不合法或 enabled=false 返回静止值 (fail-closed). */
+export function bodyMotionCss(claim: unknown): {
+  transition: string; parallax_px: number; tilt_deg: number;
+  pulse_period_ms: number;
+} {
+  const still = { transition: "none", parallax_px: 0, tilt_deg: 0, pulse_period_ms: 0 };
+  if (!validateBodyMotionClaim(claim).ok) return still;
+  const c = claim as BodyMotionClaim;
+  if (!c.enabled || c.duration_ms === 0) return still;
+  return {
+    transition: `transform ${c.duration_ms}ms ${c.easing} ${c.delay_ms}ms, ` +
+      `opacity ${c.duration_ms}ms ${c.easing} ${c.delay_ms}ms`,
+    parallax_px: c.parallax_px,
+    tilt_deg: c.tilt_deg,
+    pulse_period_ms: c.pulse_hz === 0 ? 0 : Math.round(1000 / c.pulse_hz),
+  };
+}
+
+/** 规划动效: opts 精确键集严格校验, reducedMotion 关全部动效.
+ *  非法输入返回 ok=false + reason, 不抛错, price 恒 null. */
+export function planCockpitBodyMotionStrict(opts: {
+  durationMs?: number; delayMs?: number; easing?: string;
+  parallaxPx?: number; tiltDeg?: number; pulseHz?: number;
+  reducedMotion?: boolean;
+} = {}) {
+  const fail = (reason: string) =>
+    ({ ok: false as const, reason, facade_ready: false as const, price: null });
+  if (typeof opts !== "object" || opts === null || Array.isArray(opts)) {
+    return fail("opts-not-object");
+  }
+  const allowed = new Set([
+    "durationMs", "delayMs", "easing", "parallaxPx", "tiltDeg",
+    "pulseHz", "reducedMotion",
+  ]);
+  for (const k of Object.keys(opts)) {
+    // camelCase 合法键只比小写折叠形, 同形字/零宽/全角仍被挡
+    if (k.toLowerCase() !== foldKey(k) || !allowed.has(k)) {
+      return fail(`bad-key:${k}`);
+    }
+  }
+  if (opts.reducedMotion !== undefined &&
+      typeof opts.reducedMotion !== "boolean") {
+    return fail("reducedMotion-must-be-boolean");
+  }
+  const claim: BodyMotionClaim = {
+    ...currentBodyMotionClaim(),
+    enabled: !(opts.reducedMotion ?? false),
+    ...(opts.durationMs !== undefined ? { duration_ms: opts.durationMs } : {}),
+    ...(opts.delayMs !== undefined ? { delay_ms: opts.delayMs } : {}),
+    ...(opts.easing !== undefined ? { easing: opts.easing } : {}),
+    ...(opts.parallaxPx !== undefined ? { parallax_px: opts.parallaxPx } : {}),
+    ...(opts.tiltDeg !== undefined ? { tilt_deg: opts.tiltDeg } : {}),
+    ...(opts.pulseHz !== undefined ? { pulse_hz: opts.pulseHz } : {}),
+  };
+  const verdict = validateBodyMotionClaim(claim);
+  if (!verdict.ok) return fail(verdict.defects[0]);
+  return {
+    ok: true as const,
+    claim,
+    css: bodyMotionCss(claim),
+    facade_ready: false as const,
+    accepted: false as const,
+    price: null,
+    purchasable: false,
+    summary_zh: claim.enabled
+      ? `全息动感 ${claim.duration_ms}ms · 视差 ${claim.parallax_px}px · 倾斜 ${claim.tilt_deg}°`
+      : "动效静止（减少动态）",
+  };
+}

@@ -19,16 +19,53 @@ const PENDING = ["deployment", "final_price", "payment_opening", "call_opening"]
 // and drifts from the closing-stage / all-dev faces.
 const PENDING_ZH = ["部署", "定价", "付费", "通话"];
 
+const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+function isRealDay(day: unknown): day is string {
+  if (typeof day !== "string" || !DAY_RE.test(day)) return false;
+  const parsed = new Date(`${day}T00:00:00Z`);
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === day;
+}
+
+/** Strict input gate: the only accepted field is an optional real
+ *  calendar day `today`. Unknown fields (incl. price/deployed/
+ *  can_deploy smuggling, homoglyph keys, symbol keys), non-plain
+ *  objects and bad days fail closed before any face is evaluated,
+ *  and downstream only ever sees the normalized copy — never the
+ *  caller's object (no getter re-reads, no extra-field passthrough
+ *  into the progress face). */
+export function parseCockpitAcceptanceCloseInput(
+  input: unknown = {},
+): { today?: string } {
+  if (!input || typeof input !== "object" || Array.isArray(input)) {
+    throw new Error("bad_cockpit_acceptance_close_input");
+  }
+  const proto = Object.getPrototypeOf(input);
+  if (proto !== Object.prototype && proto !== null) {
+    throw new Error("bad_cockpit_acceptance_close_input");
+  }
+  for (const key of Reflect.ownKeys(input)) {
+    if (key !== "today") {
+      throw new Error(`unknown_field:${String(key)}`);
+    }
+  }
+  const today = (input as Record<string, unknown>).today;
+  if (today === undefined) return {};
+  if (!isRealDay(today)) throw new Error("bad_today");
+  return { today };
+}
+
 export function evaluateCockpitAcceptanceClose(
   backends: UiBackends,
   input: Record<string, unknown> = {},
 ) {
-  if (!input || typeof input !== "object" || Array.isArray(input)) {
-    throw new Error("bad_cockpit_acceptance_close_input");
+  if (!backends || typeof backends !== "object" || Array.isArray(backends)) {
+    throw new Error("bad_cockpit_acceptance_close_backends");
   }
+  const parsed = parseCockpitAcceptanceCloseInput(input);
   const fin = planCockpitFinalAcceptance(backends);
   const rec = planCockpitFinishRecord(backends);
-  const prog = evaluateProgressAlignmentAcceptance(backends, input);
+  const prog = evaluateProgressAlignmentAcceptance(backends, parsed);
   const dep = planDeployAcceptanceCheck();
   const recPending = rec.entries
     .filter((e) => e.status === "pending_reserved")
@@ -109,6 +146,7 @@ export function evaluateCockpitAcceptanceClose(
 }
 
 export function planCockpitAcceptanceClose(backends: UiBackends, today?: string) {
+  if (today !== undefined && !isRealDay(today)) throw new Error("bad_today");
   const day =
     today ??
     new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Shanghai" }).format(new Date());

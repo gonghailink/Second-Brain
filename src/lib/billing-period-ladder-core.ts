@@ -49,3 +49,71 @@ export function planBillingPeriodLadder() {
     purchasable: false,
   };
 }
+
+// Strict validation (fail-closed): a ladder payload is accepted
+// only if it matches the canonical plan field-for-field — exact
+// key sets (no extra/missing keys), exact types (no coercion:
+// 0/false/"null" never pass as price), period order and derived
+// saving/discount/factor recomputed from BILLING_PERIODS, longer
+// period strictly cheaper per month, annual the only recommended
+// row. price must stay null at top level and on every period, and
+// nothing is purchasable, until 掌舵人 opens payment and sets
+// final rates; any drift throws instead of being repaired.
+function bad(): never {
+  throw new Error("bad_billing_period_ladder_input");
+}
+
+function exactKeys(rec: Record<string, unknown>, keys: readonly string[]) {
+  const got = Object.keys(rec);
+  if (got.length !== keys.length) bad();
+  for (const k of keys) if (!Object.prototype.hasOwnProperty.call(rec, k)) bad();
+}
+
+const TOP_KEYS = [
+  "ok", "state", "discount_rates_final", "prepaid_future_money",
+  "cash_collected_upfront", "auto_renew", "price_locked_during_term",
+  "periods", "price", "purchasable",
+] as const;
+
+const PERIOD_KEYS = [
+  "period", "label_zh", "months_granted", "months_paid",
+  "saving_months", "discount_rate", "effective_monthly_factor",
+  "recommended", "price", "purchasable",
+] as const;
+
+export function validateBillingPeriodLadder(input: unknown) {
+  if (!input || typeof input !== "object" || Array.isArray(input)) bad();
+  const rec = input as Record<string, unknown>;
+  exactKeys(rec, TOP_KEYS);
+  if (rec.ok !== true) bad();
+  if (rec.state !== "price_pending") bad();
+  if (rec.discount_rates_final !== false) bad();
+  if (rec.prepaid_future_money !== true) bad();
+  if (rec.cash_collected_upfront !== true) bad();
+  if (rec.auto_renew !== false) bad();
+  if (rec.price_locked_during_term !== true) bad();
+  if (rec.price !== null) bad();
+  if (rec.purchasable !== false) bad();
+  if (!Array.isArray(rec.periods) || rec.periods.length !== BILLING_PERIODS.length) bad();
+  let prevFactor = Number.POSITIVE_INFINITY;
+  rec.periods.forEach((row: unknown, i: number) => {
+    if (!row || typeof row !== "object" || Array.isArray(row)) bad();
+    const p = row as Record<string, unknown>;
+    exactKeys(p, PERIOD_KEYS);
+    const want = BILLING_PERIODS[i];
+    if (p.period !== want.period) bad();
+    if (p.label_zh !== want.label_zh) bad();
+    if (p.months_granted !== want.months_granted) bad();
+    if (p.months_paid !== want.months_paid) bad();
+    if (p.saving_months !== round4(want.months_granted - want.months_paid)) bad();
+    if (p.discount_rate !== round4(1 - want.months_paid / want.months_granted)) bad();
+    const factor = round4(want.months_paid / want.months_granted);
+    if (p.effective_monthly_factor !== factor) bad();
+    if (!(factor < prevFactor)) bad();
+    prevFactor = factor;
+    if (p.recommended !== (want.period === "annual")) bad();
+    if (p.price !== null) bad();
+    if (p.purchasable !== false) bad();
+  });
+  return input as ReturnType<typeof planBillingPeriodLadder>;
+}

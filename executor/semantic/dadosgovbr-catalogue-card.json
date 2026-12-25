@@ -1,0 +1,29 @@
+{
+ "source_id": "dados-gov-br-api-publico-conjuntos-dados",
+ "name": "dados.gov.br (Portal Brasileiro de Dados Abertos)",
+ "official_gate": "https://dados.gov.br/dados/api/publico/conjuntos-dados?pagina=1 (official public API; OpenAPI doc https://dados.gov.br/v3/api-docs public HTTP 200, 20 paths, all Authorization apiKey)",
+ "auth": "consumer API key required (header chave-api-dados-abertos, via Minha Conta consumer profile) - HTTP 401 probed on conjuntos-dados/organizacao/temas and legacy CKAN; key registration reserved, not applied for",
+ "licence": "per-dataset conditional (portal under Decreto 8.777/2016 per OpenAPI info); unverified without key, no blanket claim",
+ "evidence": {
+  "http_status": 401,
+  "raw_file": "raw-response.json",
+  "raw_bytes": 63785,
+  "raw_sha256": "61edfc771efbfc05ace93919d7a8c55528202f7b874dc39dc1bca35c7f2030d2",
+  "entries_bytes": 229,
+  "entries_sha256": "1d6f3663b8f6f6c49c1322ed316c4923d119af5df8f7c2ebba0fc41ead3f33c8",
+  "entries": 0,
+  "total_count": null,
+  "probe_statuses": {
+   "conjuntos_dados": 401,
+   "organizacao": 401,
+   "temas": 401,
+   "legacy_ckan_package_search": 401,
+   "openapi_docs": 200,
+   "portal_home": 200
+  }
+ },
+ "price": null,
+ "sellable": 0,
+ "flips": false,
+ "deployed": false
+}

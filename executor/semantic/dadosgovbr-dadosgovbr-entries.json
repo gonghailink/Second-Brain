@@ -1,0 +1,7 @@
+{
+ "source_id": "dados-gov-br-api-publico-conjuntos-dados",
+ "http_status": 401,
+ "total": null,
+ "entries": [],
+ "note": "401: consumer API key (chave-api-dados-abertos) required; registration reserved, entries honestly empty"
+}

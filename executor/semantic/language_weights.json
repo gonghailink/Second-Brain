@@ -1,0 +1,158 @@
+{
+  "source_calibre": {
+    "language_registry": "ISO 639 (authoritative language codes)",
+    "speaker_counts": "Ethnologue 2025 total speakers L1+L2, millions; secondary summaries cross-checked, estimates",
+    "world_languages": "UNESCO: 8324 documented, about 7000 still in use",
+    "note": "Mandarin counted separately from other Chinese varieties; Modern Standard Arabic separate from dialects; macrolanguage handling must be explicit"
+  },
+  "formula": {
+    "linear_weight": "speakers_m / max_speakers_m",
+    "sqrt_floor_weight": "0.35 + 0.65 * sqrt(speakers_m / max_speakers_m)",
+    "depth_budget": "round(10 + 20 * sqrt(speakers_m / max_speakers_m)) construction-investment priority units",
+    "adopted_query_weight": "hand_corpus_match * (0.85 + 0.5*sqrt(speakers_m/max_speakers_m)), original=1.2, query depth fixed 20",
+    "original_query_weight": 1.2,
+    "rationale": "More speakers get more construction resource and a ranking modulation; sqrt compression plus floor stops small languages being starved, and speaker weight never replaces corpus-language match"
+  },
+  "weight_table": [
+    {
+      "iso639_1": "en",
+      "language": "English",
+      "total_speakers_m": 1528,
+      "share_of_table": 0.24765,
+      "linear_weight": 1.0,
+      "sqrt_floor_weight": 1.0,
+      "depth_budget": 30,
+      "in_gateway_cell1": true
+    },
+    {
+      "iso639_1": "zh",
+      "language": "Mandarin Chinese",
+      "total_speakers_m": 1184,
+      "share_of_table": 0.191896,
+      "linear_weight": 0.774869,
+      "sqrt_floor_weight": 0.922173,
+      "depth_budget": 28,
+      "in_gateway_cell1": true
+    },
+    {
+      "iso639_1": "hi",
+      "language": "Hindi",
+      "total_speakers_m": 609,
+      "share_of_table": 0.098703,
+      "linear_weight": 0.39856,
+      "sqrt_floor_weight": 0.760356,
+      "depth_budget": 23,
+      "in_gateway_cell1": false
+    },
+    {
+      "iso639_1": "es",
+      "language": "Spanish",
+      "total_speakers_m": 558,
+      "share_of_table": 0.090438,
+      "linear_weight": 0.365183,
+      "sqrt_floor_weight": 0.742798,
+      "depth_budget": 22,
+      "in_gateway_cell1": true
+    },
+    {
+      "iso639_1": "ar",
+      "language": "Modern Standard Arabic",
+      "total_speakers_m": 335,
+      "share_of_table": 0.054295,
+      "linear_weight": 0.219241,
+      "sqrt_floor_weight": 0.654351,
+      "depth_budget": 19,
+      "in_gateway_cell1": false
+    },
+    {
+      "iso639_1": "fr",
+      "language": "French",
+      "total_speakers_m": 312,
+      "share_of_table": 0.050567,
+      "linear_weight": 0.204188,
+      "sqrt_floor_weight": 0.643717,
+      "depth_budget": 19,
+      "in_gateway_cell1": true
+    },
+    {
+      "iso639_1": "bn",
+      "language": "Bengali",
+      "total_speakers_m": 284,
+      "share_of_table": 0.046029,
+      "linear_weight": 0.185864,
+      "sqrt_floor_weight": 0.630228,
+      "depth_budget": 19,
+      "in_gateway_cell1": false
+    },
+    {
+      "iso639_1": "pt",
+      "language": "Portuguese",
+      "total_speakers_m": 267,
+      "share_of_table": 0.043274,
+      "linear_weight": 0.174738,
+      "sqrt_floor_weight": 0.621711,
+      "depth_budget": 18,
+      "in_gateway_cell1": false
+    },
+    {
+      "iso639_1": "ru",
+      "language": "Russian",
+      "total_speakers_m": 253,
+      "share_of_table": 0.041005,
+      "linear_weight": 0.165576,
+      "sqrt_floor_weight": 0.614492,
+      "depth_budget": 18,
+      "in_gateway_cell1": false
+    },
+    {
+      "iso639_1": "id",
+      "language": "Indonesian",
+      "total_speakers_m": 252,
+      "share_of_table": 0.040843,
+      "linear_weight": 0.164921,
+      "sqrt_floor_weight": 0.613968,
+      "depth_budget": 18,
+      "in_gateway_cell1": false
+    },
+    {
+      "iso639_1": "ur",
+      "language": "Urdu",
+      "total_speakers_m": 246,
+      "share_of_table": 0.03987,
+      "linear_weight": 0.160995,
+      "sqrt_floor_weight": 0.610807,
+      "depth_budget": 18,
+      "in_gateway_cell1": false
+    },
+    {
+      "iso639_1": "de",
+      "language": "Standard German",
+      "total_speakers_m": 134,
+      "share_of_table": 0.021718,
+      "linear_weight": 0.087696,
+      "sqrt_floor_weight": 0.542488,
+      "depth_budget": 16,
+      "in_gateway_cell1": true
+    },
+    {
+      "iso639_1": "ja",
+      "language": "Japanese",
+      "total_speakers_m": 126,
+      "share_of_table": 0.020421,
+      "linear_weight": 0.082461,
+      "sqrt_floor_weight": 0.536654,
+      "depth_budget": 16,
+      "in_gateway_cell1": true
+    },
+    {
+      "iso639_1": "ko",
+      "language": "Korean",
+      "total_speakers_m": 82,
+      "share_of_table": 0.01329,
+      "linear_weight": 0.053665,
+      "sqrt_floor_weight": 0.500577,
+      "depth_budget": 15,
+      "in_gateway_cell1": true
+    }
+  ]
+}

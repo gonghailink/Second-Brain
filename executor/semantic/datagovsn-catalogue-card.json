@@ -1,0 +1,22 @@
+{
+ "source_id": "data-gov-sn-senegal-open-data",
+ "source_no": 96,
+ "name": "Senegal open data (data.gov.sn tasked domain)",
+ "official_door": "https://data.gov.sn/api/3/action/package_search?rows=5",
+ "door_status": "unreachable_timeout_disconnect",
+ "true_entries": 0,
+ "total": null,
+ "public_read_expected_no_key_unverified": true,
+ "account_key_reserved_not_done": true,
+ "licence": "per-dataset conditional unverified",
+ "price": null,
+ "sellable": 0,
+ "flips": false,
+ "deployed": false,
+ "gw_aladdin_delivered": false,
+ "probe_file": "api-probe.json",
+ "probe_sha256": "27396f39972f07031643b82b1a8d2dcf1da073b008f026601fdb067a6dffbed2",
+ "entries_file": "datagovsn-entries.json",
+ "entries_sha256": "2c606feb83301b3ec3d9a9df4e7ae043eb3287502f82e815b685d338d3738829",
+ "judgement": "待补"
+}

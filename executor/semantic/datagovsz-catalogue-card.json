@@ -1,0 +1,21 @@
+{
+  "source_id": "data-gov-sz-eswatini-open-data",
+  "source_no": 125,
+  "name": "data.gov.sz Eswatini open data",
+  "country": "SZ",
+  "official_door": "https://data.gov.sz/",
+  "access": "public read expected unverified",
+  "account_key": "reserved not done",
+  "licence": "per-dataset conditional unverified",
+  "price": null,
+  "sellable": 0,
+  "flips": false,
+  "deployed": false,
+  "entries": 0,
+  "probe_bytes": 1507,
+  "probe_sha256": "a13c3d75a1ae195204cd941477ca9caeba1b4f85c1df98a712fd78a647ea2083",
+  "entries_bytes": 158,
+  "entries_sha256": "10ee268a4bebf9da94060a19852572d7f92764750268b1ef6b85928a361b3e42",
+  "judgement": "待补",
+  "fetched_at": "2026-12-25"
+}

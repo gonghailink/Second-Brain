@@ -1,0 +1,26 @@
+{
+ "source_id": "faostat-qcl-bulk",
+ "name": "FAOSTAT Crops and Livestock Products (QCL) bulk normalized CSV via official bulks-faostat.fao.org gate; API fenixservices.fao.org probed first (see api-probe.json)",
+ "official_gate": "https://bulks-faostat.fao.org/production/Production_Crops_Livestock_E_All_Data_(Normalized).zip (Range bytes=0-1048575 slice of 33,921,825B zip, descriptive UA, no key); API probe: https://fenixservices.fao.org/faostat/api/en/data/QCL?element=5510&item=15&area=2&year=2023",
+ "auth": "none (bulk); API no key but origin returned 521 at fetch time",
+ "licence": "FAO open data with attribution (FAOSTAT); per-dataset conditional, no per-entry licence field in CSV",
+ "evidence": {
+  "api_probe_http_status": 521,
+  "bulk_http_status": 206,
+  "content_range": "bytes 0-1048575/33921825",
+  "last_modified": "Wed, 31 Dec 2025 11:33:28 GMT",
+  "zip_member": "Production_Crops_Livestock_E_All_Data_(Normalized).csv",
+  "member_uncompressed_bytes": 545005770,
+  "raw_slice_bytes": 1048576,
+  "raw_slice_sha256": "62306793eda554aa9d4404e5fbb5f91bfcb69c7534fbfc4d5194e1b196b52309",
+  "entries_bytes": 1305,
+  "entries_sha256": "0b5365d59b6479eedd7a3be40c4950250998042ae2e8f937270a7a23a0fee845",
+  "entries": 5,
+  "dataset": "QCL Production_Crops_Livestock_E_All_Data_(Normalized)",
+  "filter": "Element=Production, Year=2023, 5 area/item pairs from slice head (Afghanistan-Albania-Algeria-Angola rows only)"
+ },
+ "price": null,
+ "sellable": 0,
+ "flips": false,
+ "deployed": false
+}

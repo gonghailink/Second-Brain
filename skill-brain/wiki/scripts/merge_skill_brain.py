@@ -5,6 +5,9 @@
 只建merged树+复测三数三零, 推仓由施工席另行一包回读。"""
 import hashlib, json, os, re, shutil, sys
 from datetime import datetime, timezone, timedelta
+sys.path.insert(0, os.path.join(os.path.expanduser("~"),
+    "workspace/custom-skills/obsidian-wiki-brain/wiki/scripts"))
+from compile_preserve import preserve_on_recompile, extract_preserved
 H=os.path.expanduser("~"); CST=timezone(timedelta(hours=8))
 WIKI=f"{H}/workspace/custom-skills/obsidian-wiki-brain/wiki"
 CMD=f"{H}/workspace/custom-skills/flash-ignition/skill-brain-apply"
@@ -28,14 +31,22 @@ else: print(f"SKILL入口行已在 {info(skill)}")
 # 2. merged树
 if os.path.exists(OUT): shutil.rmtree(OUT)
 os.makedirs(f"{OUT}/wiki/derived22"); os.makedirs(f"{OUT}/_meta"); os.makedirs(f"{OUT}/tools"); os.makedirs(f"{OUT}/wiki/scripts")
-replaced=[]
+replaced=[]; preserved_pages=0
 for f in sorted(os.listdir(f"{CMD}/wiki/derived22")):
     src=f"{CMD}/wiki/derived22/{f}"; dst=f"{OUT}/wiki/derived22/{f}"
     old=f"{WIKI}/derived22/{f}"
     shutil.copy2(src,dst)
+    # compile_preserve入口: 富页覆盖不丢我方keywords/aliases路由二行 (S6 2026-12-25)
+    if f!="index.md" and os.path.exists(old):
+        old_txt=open(old,encoding='utf-8').read()
+        new_txt=open(dst,encoding='utf-8').read()
+        merged_txt=preserve_on_recompile(old_txt,new_txt)
+        if merged_txt!=new_txt:
+            open(dst,'w',encoding='utf-8').write(merged_txt); preserved_pages+=1
     replaced.append({"page":f,"cmd_bytes":os.path.getsize(src),"cmd_sha256":sha(src),
                      "ours_bytes":os.path.getsize(old) if os.path.exists(old) else None,
-                     "ours_sha256":sha(old) if os.path.exists(old) else None})
+                     "ours_sha256":sha(old) if os.path.exists(old) else None,
+                     "merged_bytes":os.path.getsize(dst),"merged_sha256":sha(dst)})
 # 10h织链版保留
 shutil.copy2(f"{WIKI}/derived22/10h-融合-记忆编译.md", f"{OUT}/wiki/derived22/10h-融合-记忆编译.md")
 idx=open(f"{OUT}/wiki/derived22/index.md",encoding='utf-8').read()
@@ -50,6 +61,7 @@ open(f"{OUT}/wiki/index.md",'w',encoding='utf-8').write(_i)
 for f in ["hot.md","log.jsonl","manifest.jsonl","manifest22.jsonl","catalog-15skills.jsonl","README.md"]:
     shutil.copy2(f"{WIKI}/{f}",f"{OUT}/wiki/{f}")
 shutil.copy2(f"{WIKI}/scripts/progress_sync.py",f"{OUT}/wiki/scripts/progress_sync.py")
+shutil.copy2(f"{WIKI}/scripts/compile_preserve.py",f"{OUT}/wiki/scripts/compile_preserve.py")
 shutil.copy2(f"{CMD}/tools/verify_readback.py",f"{OUT}/tools/verify_readback.py")
 
 # 3. manifest31+17去重, 当前hash重编 (stale清零靠重编登记, 不改正本)
@@ -101,6 +113,10 @@ for rel,p in pages.items():
         if "/" in t or t in ("hot","log","index"): broken.append(f"{rel}->{t}")
         else: concept+=1
 orphans=[k for k in pages if k.startswith("derived22/") and os.path.basename(k) not in linked and k!="derived22/index"]
+# compile_preserve复验: merged derived22逐页二行在/缺 (index除外)
+kw_missing=[f for f in sorted(os.listdir(f"{OUT}/wiki/derived22"))
+            if f.endswith(".md") and f!="index.md"
+            and len(extract_preserved(open(f"{OUT}/wiki/derived22/{f}",encoding='utf-8').read()))<2]
 res={"merged_files":sum(len(fs) for _,_,fs in os.walk(OUT)),
      "merged_bytes":sum(os.path.getsize(os.path.join(r,f)) for r,_,fs in os.walk(OUT) for f in fs),
      "derived22_replaced":len(replaced),"ten_h_kept_bytes":os.path.getsize(f"{OUT}/wiki/derived22/10h-融合-记忆编译.md"),
@@ -109,7 +125,8 @@ res={"merged_files":sum(len(fs) for _,_,fs in os.walk(OUT)),
      "hot_bytes":hot_b,"full_source_bytes":full,"token_down_pct":round(token_down*100,2),
      "find_original_steps":2,"stale":stale,"broken_page_links":broken,"orphans":orphans,
      "concept_word_links_unresolved":concept,
-     "pass": token_down>=0.80 and stale==0 and not broken and not orphans}
+     "compile_preserve_pages":preserved_pages,"keywords_missing":kw_missing,
+     "pass": token_down>=0.80 and stale==0 and not broken and not orphans and not kw_missing}
 json.dump({"result":res,"replaced":replaced},open(f"{WIKI}/merged/merge-result.json",'w',encoding='utf-8'),ensure_ascii=False,indent=1)
 print(json.dumps(res,ensure_ascii=False,indent=1))
 sys.exit(0 if res["pass"] else 1)

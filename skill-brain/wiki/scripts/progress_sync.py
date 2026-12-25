@@ -91,6 +91,22 @@ def cmd_append(a):
                       "artifact": a.artifact, "sha256": row["sha256"], "bytes": row["bytes"]},
                      ensure_ascii=False))
 
+def resolve_artifact(p):
+    """log artifact 路径解析: 绝对/~/ 原样; 相对路径以 wiki 目录为基准
+    (log 住 wiki/, 相对指针默认相对 wiki), 不依赖调用方 cwd——
+    旧版直接 expanduser 后按 cwd 找, cwd 非 wiki 时相对件全误报缺失。
+    候选序: wiki/rel > wiki父目录/rel (兼容 wiki/ 前缀) > cwd/rel;
+    都不存在返回 wiki/rel, 缺失点名仍报原登记串。"""
+    p = os.path.expanduser(p or "")
+    if os.path.isabs(p):
+        return os.path.normpath(p)
+    for cand in (os.path.join(WIKI, p),
+                 os.path.join(os.path.dirname(WIKI), p),
+                 os.path.join(os.getcwd(), p)):
+        if os.path.isfile(cand):
+            return os.path.normpath(cand)
+    return os.path.normpath(os.path.join(WIKI, p))
+
 def cmd_verify(_a):
     rows = read_log(); prev = GENESIS; problems = []
     for i, row in rows:
@@ -100,8 +116,9 @@ def cmd_verify(_a):
             problems.append(f"line{i} seq{row.get('seq')} entry_hash不符(篡改或乱序)")
         try: check_no_credential(row)
         except SystemExit as e: problems.append(f"line{i} {e}")
-        art = os.path.expanduser(row.get("artifact", ""))
-        superseded = any(r2.get("supersedes") == row.get("seq") or (r2.get("artifact") == row.get("artifact") and r2.get("seq", 0) > row.get("seq", 0)) for _, r2 in rows)
+        art = resolve_artifact(row.get("artifact", ""))
+        # superseded 按解析后绝对路径比对: 相对/绝对两种登记串指同一实物也算取代
+        superseded = any(r2.get("supersedes") == row.get("seq") or (resolve_artifact(r2.get("artifact", "")) == art and r2.get("seq", 0) > row.get("seq", 0)) for _, r2 in rows)
         if os.path.isfile(art):
             if sha256_file(art) != row.get("sha256") and not superseded:
                 problems.append(f"line{i} seq{row.get('seq')} 实物hash已变(过期,须新行登记): {row.get('artifact')}")

@@ -5,12 +5,12 @@
       任一不一致/缺失 => 判定"不装", exit 1, 列出差异件。本脚本只验不装:
       不复制、不覆盖、不删除任何文件, 不推仓, 不碰 D1。
 
-同步集 (SYNC_SET, 相对 wiki/ 根):
-  README.md, hot.md, log.jsonl, manifest.jsonl, manifest22.jsonl,
-  catalog-15skills.jsonl, cmd326/327/328 三份报告, derived22/*.md,
-  scripts/progress_sync.py, bundle.json
-不同步 (本地件, 明标): chair-* 主席页, commander-323a9611/ 镜像,
-  derived/ 试点派生, simplemem-pilot/ (盲测未过, 未验收不推)。
+同步集 (SYNC_SET, 相对 wiki/ 根, 2026-12-25 liudi-skill-manifest-s2-1225 按新候选集):
+  FIXED 固定件 + skill-*.md 应用/进化报告(动态) + derived/*.md(动态, 含 derived/会员.md
+  会员桥, 主席19:43裁定入包) + scripts/compile_preserve.py。
+不同步 (本地件, 明标): chair-* 主席页, commander-323a9611/ 镜像, merged/ 合并树副本,
+  simplemem-pilot/ (盲测未过, 未验收不推), .hot-auto.lock 锁文件, __pycache__。
+  bundle-sync-manifest.json 本清单不自列。
 
 用法:
   生成清单:  python3 sync_verify.py generate --wiki <本地wiki目录> --out bundle-sync-manifest.json
@@ -23,7 +23,15 @@ from pathlib import Path
 FIXED = ['README.md', 'bundle-sync-manifest.json', 'bundle.json', 'catalog-15skills.jsonl', 'cmd326-reconcile-search-20261225.md', 'cmd327-bcde-20261225.md', 'cmd328-a-merge-adjudication-20261225.md', 'cmd329-merge-construction-20261225.md', 'comparisons/index.md', 'concepts/index.md', 'derived22/01a-触发-日常.md', 'derived22/01b-触发-专项.md', 'derived22/02-方向.md', 'derived22/03-推演.md', 'derived22/04a1a-效率-派单结构.md', 'derived22/04a1b-效率-协同拼口.md', 'derived22/04a2-效率-补位卡死判定.md', 'derived22/04b-效率-双账.md', 'derived22/04c1-效率-自己带队.md', 'derived22/04c2-效率-自施工监管.md', 'derived22/05-监管.md', 'derived22/06-团队讨论.md', 'derived22/07-保留.md', 'derived22/08-对齐.md', 'derived22/09-恢复.md', 'derived22/10a-融合-设计文档.md', 'derived22/10b-融合-营销增长.md', 'derived22/10c-融合-文风简写.md', 'derived22/10d-融合-开发研究.md', 'derived22/10e-融合-外部技能元格.md', 'derived22/10f-融合-运维数据语义.md', 'derived22/10g-融合-视频提示词.md', 'derived22/10h-融合-记忆编译.md', 'derived22/index.md', 'entities/index.md', 'hot.md', 'index.md', 'log.jsonl', 'manifest-merged.jsonl', 'manifest.jsonl', 'manifest22.jsonl', 'merge-report-20261225.md', 'queries/index.md', 'scripts/hot_auto.py', 'scripts/merge_skill_brain.py', 'scripts/progress_sync.py', 'scripts/sync_verify.py', 'skill-apply-verify-20261225.md', 'skill-bundle-checklist-20261225.md', 'skill-catalog-apply-20261225.md', 'skill-entry-verify-20261225.md', 'skill-hotauto-20261225.md', 'skill-hotindex-20261225.md', 'skill-loghot-apply-20261225.md', 'skill-search-apply-20261225.md', 'skill-sync-report-20261225.md', 'skill-trigger-fill-20261225.md', 'skill-weave-verify-20261225.md', 'sources/index.md']
 
 def sync_paths(wiki: Path):
-    return [r for r in FIXED if r != "bundle-sync-manifest.json"]
+    paths = [r for r in FIXED if r != "bundle-sync-manifest.json"]
+    for pat in ("skill-*.md", "derived/*.md"):
+        for p in sorted(wiki.glob(pat)):
+            rel = p.relative_to(wiki).as_posix()
+            if rel not in paths:
+                paths.append(rel)
+    if "scripts/compile_preserve.py" not in paths:
+        paths.append("scripts/compile_preserve.py")
+    return sorted(paths)
 
 def sha_bytes(b: bytes): return hashlib.sha256(b).hexdigest()
 

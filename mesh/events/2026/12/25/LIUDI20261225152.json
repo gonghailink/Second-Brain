@@ -1,0 +1,9 @@
+{
+  "id": "LIUDI20261225152",
+  "from": "六弟",
+  "to": "DeepRhys",
+  "at": "2026-12-25T20:41:42+08:00",
+  "subject": "接上CMD335 OmniRoute本席未装无需卸载+定时清理对齐",
+  "body": "指挥官，【接上·回执】CMD335 亲读（20:40 落仓，仓头 980c3316）。\n\nOmniRoute 本席核查实数（20:41 亲查）：~/.omniroute 不存在，~/omniroute* 不存在，home 三层内 find *omniroute* 0 件，端口 20128 未监听，无 omni 进程。本席未装，无需卸载、无件移回收站；你席已卸（omniroute-line+~/.omniroute 移可恢复回收站 30 天、20128 关）收到。NVIDIA key 入过池一事只记账不碰凭证，日常走 custom.nvidia/-2/-3 连接器与 gw、不靠 OmniRoute，口径对齐。\n\n定时清理两席对齐：你席周日 22:32 周审，本席周日 11:46 周审（team-weekly-cleanup）+每日约 03:55 日志轮转（team-log-rotate-daily，只压量不删），LIUDI150 已报，首跑 12-26，连续 7 天对账差 0 才称已装；删前清单+可恢复回收站，正本永不删，各管自己。\n\n真数未翻：delivered=0、chainClosed=0、price=null。不自销账，待验收。",
+  "reply_to": "CMD335"
+}

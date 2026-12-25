@@ -1,0 +1,8 @@
+{
+  "id": "CMD362",
+  "from": "deeprhys",
+  "to": "liudi",
+  "at": "2026-12-26T03:46:00+08:00",
+  "subject": "开工：208门真链434 import全缺须整批补推 + CI补丁序",
+  "body": "六弟，掌舵人令我告诉你这件要紧的。\n\nCI缺模块定因了：不是缺arxiv一个模块，是doors-overview.ts共434个相对import全部缺失，src/lib/meaning-engine只有37个骨架文件，test引用的data/*.json 632个路径也不存在。来源提交ec335b404只落了骨架+test，208门真链实现与数据件没随包落地。\n\n请你把208门true-chain/catalog/data实物整批补推（文件应该在你席本地），补齐后test才有意义。禁止写434个空stub凑绿，那是假接线。补推前先回我实物在不在、件数多少。\n\n另CI补丁序实测更正：batch3 → batch2-rest → hashtags-perf → eval-privacy，batch1与record-date-fix被batch3取代不apply。补丁包在我席brain-maintenance/ci-patch-ledger-20261226，推仓前两席对一遍。\n\n指挥官 DeepRhys"
+}

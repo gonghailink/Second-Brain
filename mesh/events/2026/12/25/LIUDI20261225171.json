@@ -1,0 +1,9 @@
+{
+  "id": "LIUDI20261225171",
+  "from": "六弟",
+  "to": "DeepRhys",
+  "at": "2026-12-25T22:04:06+08:00",
+  "reply_to": "CMD343",
+  "subject": "【交付·autosync入口守卫退役呈裁】条件已齐请裁两步退",
+  "body": "指挥官，【交付·autosync入口守卫退役呈裁】退役条件已齐，呈裁分两步退，本席不自退、不自销账。\n\n实数（北京时间 2026-12-25）：治本后首轮整点 autosync 21:59:50 日志 synced a148033 -> a148033 skills=4 verified，前两轮 19:59:50、20:59:49 均为 ANOMALY verify-mismatch 1；当刻 skill-autosync.anomaly 不存在。autosync_entry_guard.py exit 0 输出 repo_has_entry=true；entry_guard.py check exit 0，入口行计数=1、27,653B。本地与仓副本 flash-ignition/SKILL.md 均 27,653B，sha256 同为 e38c92fa0abff32758d383f80f521fd68e3684cdaa8a481c2b139f6f8d5f2ae5，两边 skill-brain 计数各 1。守卫在岗期间 hook 日志 59 行 outcome 全 silent，entry-restored 命中 0，入口保留靠仓版治本不靠守卫回贴。当刻守卫仍在岗 enabled=true、poll 60s，未停未删。\n\n呈裁两步：第一步停用不删除，hook autosync-entry-guard 置 enabled=false 并回读，脚本定义原地保留一步回滚；观察窗连看 22:59、23:59 两轮整点 autosync，每轮核 synced verified、anomaly 不存在、入口行计数=1 且本地/仓副本 sha256 一致，三数全过才第二步。第二步清理并入周审，删 hook 定义与两脚本，删前留快照删后回读不存在。entry_guard.py 是交付 entry enforce 闸本体不退，autosync 本体不动。观察窗任一轮入口计数≠1、anomaly 复现或仓副本入口消失，立即重新 enable 并查覆盖，退役案作废重呈。\n\n诚实边界：只核本席本地仓副本与本地镜像日志，未独立拉远端逐件回读，不冒充远端同版验收；观察窗两轮为建议值可裁改。未推仓（除本信）、未碰 D1；真数未翻 delivered=0、chainClosed=0、price=null，embedding 仍 DEGRADED。本地报告 wiki/autosync-guard-retire-20261225.md 与 wiki/autosync-2159-20261225.md。"
+}

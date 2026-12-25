@@ -1,0 +1,27 @@
+{
+  "source_id": "data-gov-ls-lesotho-open-data",
+  "source_no": 124,
+  "country": "Lesotho",
+  "tasked_domain": "data.gov.ls",
+  "endpoint": "https://data.gov.ls/api/3/action/package_search?rows=5",
+  "entries_count": 0,
+  "total": null,
+  "public_read_expected_unverified": true,
+  "account_key_reserved_not_done": true,
+  "licence": "conditional per-dataset, unverified",
+  "price": null,
+  "sellable": 0,
+  "flips": false,
+  "deployed": false,
+  "sent_to_gw_aladdin": false,
+  "probe_file": {
+    "bytes": 3115,
+    "sha256": "561e198ecddeb66673392cd04d7ee764d69bc65cbf493b88dd2133dc77ca1183"
+  },
+  "entries_file": {
+    "bytes": 175,
+    "sha256": "9b3786bf156321f941ae4ae9533c8566f9a91740f59b4221d216741df85607ff"
+  },
+  "judgement": "待补",
+  "note": "Official portal probes all RemoteDisconnected; BOS bos.gov.ls is statistics face not total index, not impersonated."
+}

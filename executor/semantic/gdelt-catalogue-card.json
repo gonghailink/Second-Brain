@@ -1,0 +1,20 @@
+{
+ "source_id": "gdelt-doc-api-v2",
+ "name": "GDELT DOC 2.0 API (api.gdeltproject.org/api/v2/doc/doc, artlist mode)",
+ "official_gate": "https://api.gdeltproject.org/api/v2/doc/doc?query=sourcelang%3Aenglish&mode=artlist&maxrecords=5&format=json&sort=datedesc&timespan=1d (official GDELT API door, descriptive UA, no credentials)",
+ "auth": "none for DOC API; rate limit 1 request / 5 seconds per 429 notice; larger queries contact GDELT (reserved, not done)",
+ "licence": "GDELT data terms: free use with attribution to GDELT Project; underlying article rights belong to original publishers (conditional, per-article)",
+ "evidence": {
+  "http_status": 429,
+  "raw_bytes": 444,
+  "raw_sha256": "44c03f8dd984184218c90dc7e64aed9e6e2d8b17426feb5aa7933b3c44df64c6",
+  "entries_bytes": 274,
+  "entries_sha256": "4eaae0d639f3b9bcbf27064d97582ea947bfb53d93e8300c043dd0b8241ec076",
+  "entries": 0,
+  "total": null
+ },
+ "price": null,
+ "sellable": 0,
+ "flips": false,
+ "deployed": false
+}

@@ -1,0 +1,8 @@
+{
+ "source_id": "gdelt-doc-api-v2",
+ "fetched_at": "2026-12-25",
+ "http_status": 429,
+ "total": null,
+ "entries": [],
+ "note": "HTTP 429 rate limit on first request; per 429 hard-stop discipline no retry/route-around in this task. Entries 0 honestly recorded, not a pass."
+}

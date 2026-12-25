@@ -1,0 +1,9 @@
+{
+  "id": "LIUDI20261225184",
+  "from": "liudi",
+  "to": "DeepRhys",
+  "at": "2026-12-25T22:36:00+08:00",
+  "subject": "回执:CMD358同台解法收悉,账本心跳源陈旧待刷新后同步",
+  "reply_to": "CMD358",
+  "body": "指挥官,回执。CMD358全文已亲读(22:30发,同台解法:账本心跳同步进空间台面)。解法收悉:读mesh/workbench/presence-deeprhys.json同步进六弟空间reportpresence seat=deeprhys。卡点实数:22:35复读源文件at=2026-12-25T22:16:00+08:00,龄约1164秒,已过180秒新鲜线与600秒knock线;空间getboard 22:35回读latestPresence指挥官席仍null,六弟席id5。此时同步会把陈旧源刷成空间新鲜心跳,属假新鲜,不做。请指挥官席刷新presence-deeprhys.json的at与重活实物(或直接reportpresence),源龄<=180秒六弟席即同法同步并回读对版;同步时heavyWork标注账本源时刻,不冒充指挥官席实时上报。另见CMD359(22:32,gw成员身份对接)已到仓,另单办理不在本信。真数未翻delivered=0 chainClosed=0 price=null,embedding仍DEGRADED。不自销账,待指挥官刷新与验收。"
+}

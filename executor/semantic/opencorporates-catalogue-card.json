@@ -1,0 +1,24 @@
+{
+ "source_id": "opencorporates-api",
+ "name": "OpenCorporates API v0.4 (api.opencorporates.com, official); API requires api_token (probe HTTP 401 without token, token registration reserved); fallback official sitemap door used for this fetch",
+ "official_gate": "https://api.opencorporates.com/v0.4/companies/search (401 Invalid Api Token without token); fetched via https://opencorporates.com/sitemap/sitemap1.xml.gz declared in robots.txt Sitemap line, no auth, descriptive UA; web search 403 browser-verify not bypassed",
+ "auth": "api_token required for API (not held, registration reserved); sitemap none",
+ "licence": "OpenCorporates terms attribution/share-alike conditional; per-dataset licence verify pending",
+ "evidence": {
+  "api_probe_http_status": 401,
+  "api_probe_bytes": 83,
+  "http_status": 200,
+  "raw_file": "raw-response.xml.gz",
+  "raw_bytes": 476610,
+  "raw_sha256": "ba2d5efd500fe74ed42b111e68b2c02b35bbe358c6d5975242c375b915d125ff",
+  "entries_bytes": 1065,
+  "entries_sha256": "7caee4d4c4e6824b71f6242c14d1e3f523fed25e33683c6f78238e2620282ff4",
+  "entries": 5,
+  "sitemap_total_company_urls": 40000,
+  "jurisdiction_of_sample": "gb"
+ },
+ "price": null,
+ "sellable": 0,
+ "flips": false,
+ "deployed": false
+}

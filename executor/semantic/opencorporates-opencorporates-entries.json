@@ -1,0 +1,36 @@
+{
+ "source": "OpenCorporates official sitemap (robots.txt-declared), sitemap1.xml.gz",
+ "api_probe_http_status": 401,
+ "entries": [
+  {
+   "jurisdiction_code": "gb",
+   "company_number": "05957738",
+   "opencorporates_url": "https://opencorporates.com/companies/gb/05957738",
+   "lastmod": "2024-12-27T10:57:48Z"
+  },
+  {
+   "jurisdiction_code": "gb",
+   "company_number": "04066366",
+   "opencorporates_url": "https://opencorporates.com/companies/gb/04066366",
+   "lastmod": "2024-12-26T00:10:12Z"
+  },
+  {
+   "jurisdiction_code": "gb",
+   "company_number": "05438136",
+   "opencorporates_url": "https://opencorporates.com/companies/gb/05438136",
+   "lastmod": "2021-02-17T12:15:06Z"
+  },
+  {
+   "jurisdiction_code": "gb",
+   "company_number": "SC322354",
+   "opencorporates_url": "https://opencorporates.com/companies/gb/SC322354",
+   "lastmod": "2015-12-22T04:28:10Z"
+  },
+  {
+   "jurisdiction_code": "gb",
+   "company_number": "05149111",
+   "opencorporates_url": "https://opencorporates.com/companies/gb/05149111",
+   "lastmod": "2025-01-14T14:35:04Z"
+  }
+ ]
+}

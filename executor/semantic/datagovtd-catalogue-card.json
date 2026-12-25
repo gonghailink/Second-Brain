@@ -1,0 +1,22 @@
+{
+ "source_id": "data-gov-td-chad-open-data",
+ "source_no": 114,
+ "name": "data.gov.td Chad open data",
+ "official_door": "https://data.gov.td/",
+ "probe_file": "api-probe.json",
+ "probe_bytes": 2172,
+ "probe_sha256": "b0e8c3261be45b07bdb5b7899ab4acfca0415bbff6ca6d5ce5a00b78ce0d5c8e",
+ "entries_file": "datagovtd-entries.json",
+ "entries_bytes": 173,
+ "entries_sha256": "28747b1511dc1527485c43e739ee250396095f46947e243afcb7449004a14565",
+ "true_entries": 0,
+ "total": null,
+ "access": "public read expected, unverified",
+ "account_key": "reserved, not done",
+ "licence": "per-dataset conditional, unverified",
+ "price": null,
+ "sellable": 0,
+ "flips": false,
+ "deployed": false,
+ "judgement": "待补"
+}

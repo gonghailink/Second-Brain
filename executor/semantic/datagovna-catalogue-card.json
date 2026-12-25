@@ -1,0 +1,24 @@
+{
+ "source_id": "data-gov-na-namibia-open-data",
+ "name": "Namibia Open Data (tasked as data.gov.na; official gate NSA SDG Portal public API)",
+ "official_gate": "https://sdg.nsa.org.na/api/public/indicators (Namibia Statistics Agency SDG Portal, documented no-key read-only JSON API); data.gov.na CKAN-shape probes disconnected, nsa.org.na/page/open-data-portal 404",
+ "auth": "public read no key (documented on sdg.nsa.org.na/data, rate limit 300/min); account/key reserved not applied",
+ "licence": "per-dataset conditional unverified; NSA open-data terms not yet verified in this cell",
+ "evidence": {
+  "http_status": 200,
+  "raw_file": "raw-indicators.json",
+  "raw_bytes": 305154,
+  "raw_sha256": "4e754ab28740f62296984b7e2b9bb682a39a857e307f6bdc0d2b63155dd2fb02",
+  "probe_file": "api-probe.json",
+  "probe_bytes": 1291,
+  "probe_sha256": "919062686472bd74a0d807d100b8ed335069e3034d4397b2d700ed98cd6a155a",
+  "entries_bytes": 3176,
+  "entries_sha256": "bdde6cfccee2f8f8893996c669d51b21c26a39d9d43ca504505b9266e0de505f",
+  "entries": 5,
+  "total_count": 552
+ },
+ "price": null,
+ "sellable": 0,
+ "flips": false,
+ "deployed": false
+}

@@ -1,0 +1,57 @@
+{
+ "source": "Internet Archive Advanced Search API",
+ "filter": "mediatype:texts AND date 2024, sort downloads desc, rows=5",
+ "numFound": 226166,
+ "entries": [
+  {
+   "identifier": "the-summer-i-turned-pretty-all-book",
+   "title": "The Summer I Turned Pretty All Book",
+   "creator": "nefeliDXB",
+   "date": "2024-06-04T00:00:00Z",
+   "downloads": 232491,
+   "mediatype": "texts",
+   "licenseurl": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "language": "eng"
+  },
+  {
+   "identifier": "2025_MandateForLeadership_FULL",
+   "title": "Project 2025 Mandate For Leadership",
+   "creator": null,
+   "date": "2024-01-01T00:00:00Z",
+   "downloads": 171369,
+   "mediatype": "texts",
+   "licenseurl": null,
+   "language": "eng"
+  },
+  {
+   "identifier": "turkiye-tubitak-bilim-ve-teknik-dergisi-arsivi-pdf-indir-oku",
+   "title": "Türkiye - TÜBİTAK - Bilim ve Teknik Dergisi Arşivi PDF İndir Oku",
+   "creator": "Ahmet Özkan Hoca",
+   "date": "2024-04-10T00:00:00Z",
+   "downloads": 116606,
+   "mediatype": "texts",
+   "licenseurl": null,
+   "language": "Turkish"
+  },
+  {
+   "identifier": "practical-idealism-english-ver-1-2",
+   "title": "Practical Idealism by Coudenhove-Kalergi (English Translation)",
+   "creator": null,
+   "date": "2024-01-01T00:00:00Z",
+   "downloads": 106529,
+   "mediatype": "texts",
+   "licenseurl": null,
+   "language": "eng"
+  },
+  {
+   "identifier": "allfnafbooks",
+   "title": "All FNaF Books",
+   "creator": "Scott Cawthon",
+   "date": "2024-01-09T00:00:00Z",
+   "downloads": 100512,
+   "mediatype": "texts",
+   "licenseurl": null,
+   "language": "eng"
+  }
+ ]
+}

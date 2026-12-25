@@ -1,0 +1,22 @@
+{
+ "source_id": "internet-archive-advancedsearch-api",
+ "name": "Internet Archive Advanced Search API (archive.org/advancedsearch.php) 2024 texts top downloads, no key",
+ "official_gate": "https://archive.org/advancedsearch.php?q=mediatype%3Atexts+AND+date%3A%5B2024-01-01+TO+2024-12-31%5D&fl%5B%5D=identifier&fl%5B%5D=title&fl%5B%5D=creator&fl%5B%5D=date&fl%5B%5D=downloads&fl%5B%5D=mediatype&fl%5B%5D=licenseurl&fl%5B%5D=language&sort%5B%5D=downloads+desc&rows=5&page=1&output=json (official Internet Archive advancedsearch door, descriptive UA, no key); metadata second door archive.org/metadata/<identifier> probed in api-probe.json",
+ "auth": "none for advancedsearch/metadata read; S3-like keys only for upload/write (not used, reserved)",
+ "licence": "Internet Archive metadata reuse with attribution; item content licence per-item (licenseurl field when present, conditional), no blanket content licence",
+ "evidence": {
+  "http_status": 200,
+  "raw_bytes": 1523,
+  "raw_sha256": "7281972025baed6b33aa3437870113f5572afaee9821620194ae0363166723cb",
+  "entries_bytes": 1605,
+  "entries_sha256": "f6d50967b4a7e4afee4bbe6d58efaf48d8eb89cb2eaa63e302fbe82b003ff09b",
+  "entries": 5,
+  "numFound": 226166,
+  "filter": "mediatype:texts AND date 2024, sort downloads desc, rows=5",
+  "metadata_probe_status": 200
+ },
+ "price": null,
+ "sellable": 0,
+ "flips": false,
+ "deployed": false
+}

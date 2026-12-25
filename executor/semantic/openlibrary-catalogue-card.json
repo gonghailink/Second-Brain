@@ -1,0 +1,22 @@
+{
+ "source_id": "openlibrary-search-api",
+ "name": "Open Library Search API (openlibrary.org/search.json), artificial intelligence works, no key",
+ "official_gate": "https://openlibrary.org/search.json?q=artificial+intelligence&fields=key%2Ctitle%2Cauthor_name%2Cfirst_publish_year%2Cedition_count%2Clanguage%2Cisbn%2Csubject&limit=5 (official Open Library API door, descriptive UA, no key)",
+ "auth": "none",
+ "licence": "Open Library / Internet Archive reuse terms conditional; attribution and per-record rights must be checked before redistribution, no per-entry licence field in search response",
+ "evidence": {
+  "http_status": 200,
+  "content_type": "application/json",
+  "raw_bytes": 4578,
+  "raw_sha256": "47e922cb587b8f07c422ae504688d5c7c4d7d8c85814c8ebaf1c32195762f282",
+  "entries_bytes": 3174,
+  "entries_sha256": "318f3e02827d6d3f8e008bb5c44df06db27805165c1e89ba09f5f538a86adc4e",
+  "entries": 5,
+  "num_found": 23211,
+  "filter": "q=artificial intelligence, fields=key,title,author_name,first_publish_year,edition_count,language,isbn,subject, limit=5"
+ },
+ "price": null,
+ "sellable": 0,
+ "flips": false,
+ "deployed": false
+}

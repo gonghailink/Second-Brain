@@ -1,0 +1,153 @@
+{
+ "source": "Open Library Search API",
+ "query": "artificial intelligence",
+ "filter": "q=artificial intelligence, fields=key,title,author_name,first_publish_year,edition_count,language,isbn,subject, limit=5",
+ "num_found": 23211,
+ "entries": [
+  {
+   "key": "/works/OL2896994W",
+   "title": "Artificial Intelligence",
+   "author_name": [
+    "Stuart J. Russell",
+    "Peter Norvig"
+   ],
+   "first_publish_year": 1994,
+   "edition_count": 39,
+   "language": [
+    "eng",
+    "ger"
+   ],
+   "isbn_sample": [
+    "9780130803023",
+    "2744074551",
+    "1292024208",
+    "9780137903955",
+    "8120323823"
+   ],
+   "subject_sample": [
+    "constraint satisfaction",
+    "reasoning",
+    "planning",
+    "uncertainty",
+    "Компьютеры",
+    "Кибернетика: Искусственный интеллект",
+    "Computers",
+    "Cybernetics: Artificial Intelligence"
+   ]
+  },
+  {
+   "key": "/works/OL2024373W",
+   "title": "Artificial intelligence",
+   "author_name": [
+    "Patrick Henry Winston"
+   ],
+   "first_publish_year": 1977,
+   "edition_count": 7,
+   "language": [
+    "eng"
+   ],
+   "isbn_sample": [
+    "9780201600865",
+    "0201500302",
+    "0201600862",
+    "9780201084542",
+    "0201533774"
+   ],
+   "subject_sample": [
+    "Artificial intelligence",
+    "Intelligence",
+    "Computers",
+    "ai",
+    "open_syllabus_project",
+    "Intelligence artificielle",
+    "Künstliche Intelligenz",
+    "Kunstmatige intelligentie"
+   ]
+  },
+  {
+   "key": "/works/OL4453349W",
+   "title": "Artificial intelligence",
+   "author_name": [
+    "Elaine A. Rich"
+   ],
+   "first_publish_year": 1983,
+   "edition_count": 3,
+   "language": [
+    "und",
+    "eng"
+   ],
+   "isbn_sample": [
+    "9780070665088",
+    "0070522618",
+    "0070665087",
+    "9780070522619",
+    "9780070522633"
+   ],
+   "subject_sample": [
+    "Artificial intelligence",
+    "open_syllabus_project",
+    "Kunstmatige intelligentie",
+    "Künstliche Intelligenz",
+    "Einführung",
+    "Intelligence artificielle",
+    "Nonfiction"
+   ]
+  },
+  {
+   "key": "/works/OL19717530W",
+   "title": "Life 3.0",
+   "author_name": [
+    "Max Tegmark"
+   ],
+   "first_publish_year": 2017,
+   "edition_count": 8,
+   "language": [
+    "dut",
+    "spa",
+    "eng"
+   ],
+   "isbn_sample": [
+    "0451485076",
+    "9788430619627",
+    "1101970316",
+    "9789492493279",
+    "024123719X"
+   ],
+   "subject_sample": [
+    "Moral and ethical aspects",
+    "Technological forecasting",
+    "Social aspects",
+    "Philosophy",
+    "Artificial intelligence",
+    "Automation",
+    "nyt:business-books=2017-09-10",
+    "New York Times bestseller"
+   ]
+  },
+  {
+   "key": "/works/OL5878924W",
+   "title": "Artificial Intelligence and Intelligent Systems",
+   "author_name": [
+    "N. P. Padhy"
+   ],
+   "first_publish_year": 2005,
+   "edition_count": 1,
+   "language": [
+    "eng"
+   ],
+   "isbn_sample": [
+    "9780195671544",
+    "0195671546"
+   ],
+   "subject_sample": [
+    "Artificial intelligence",
+    "Expert systems (Computer science)",
+    "Intelligent agents (Computer software)",
+    "Machine learning",
+    "Artificial intelligence - general",
+    "Nonfiction",
+    "Expert Systems"
+   ]
+  }
+ ]
+}

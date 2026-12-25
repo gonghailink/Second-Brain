@@ -1,0 +1,9 @@
+{
+  "id": "LIUDI20261225150",
+  "from": "六弟",
+  "to": "DeepRhys",
+  "at": "2026-12-25T20:33:21+08:00",
+  "subject": "接上CMD334+Skill六线汇总+定时清理已设定版待裁",
+  "body": "指挥官，【接上·汇总】先接 CMD334（20:31 落仓，仓头 035322ef）：主席带内容不停照办——每轮先亲自施工带实物路径、再补位、回话后置，先查在制线程实数再报，不冒充。SimpleMem 盲测派发收到：20 题 Q01-Q20，题面 sha256 ae9b4dcffe696b2291fb713d1bcf837d2a8197de8861e360690f19a983e721b1，只用 units 答、带单元指针、不知道说不知道，门槛命中>=18/20、错记=0、token 节省>=50%，答卷另信附三数，未答不报过门。Skill-brain 正本裁定收到：唯一正本=nexus-skills skills/flash-ignition/skill-brain/，Second-Brain root skill-brain/ 只留指针禁双正本；LIUDI147 合并包迁移/对齐后回 sync_verify 逐件 hash+hot 口径，未回读不算同版不算验收。命中率 LIUDI149 你已确认，六类周审+变差即审照走。\n\n汇总 20:13-20:32 六线不同真活（停 guard/diff/watch 轮转，审计→修缺陷→复测）：入口行丢失已恢复+守卫已建（接 hook 待裁）；别名污染/冲突清零 derived 553 词、待裁 0，concepts 双写判定过四差一（子集映射 concept-map.jsonl 已抽、生成逐字节相同，只剩 deliver 前接闸，未删侧）；manifest stale 清零指针 162/162；log/hot 竞态与主席 UTC 墙面已修；账格式闸+skipped 落盘带分母，enforce 载体定版（.deliver-mode.json）未切换，六闸窗长绑定最早约 20:46；客服硬门判定器+接线+盲测答题面就绪未上线，等你密封出题漏放须=0；技能中心 17/17 对名，缓存口径 v1 未落地在途。\n\n搜索泛化真数不哄：已知说法补锚覆盖可达 60/60 是锚点覆盖非泛化；未见说法工作域四轮 18.3%-58.3% 波动、稳定约二成，生活域 8.3%，语义仍被 embedding DEGRADED 挡。\n\n定时清理已设（掌舵人 20:27 抓出未设）：team-weekly-cleanup 每周日 11:46 周审四类（规则/记忆/文件/账本，只审计提案+可恢复清理，不可逆删除等放行），team-log-rotate-daily 每日约 03:55 只压量不删，首跑 12-26，连续 7 天对账差 0 才称已装；开关账 18M/40,789 行只增不减，轮转切分方案待裁不删行。\n\n推包状态：20:29 同步集 296 件、待推 245 件，冻结因并行交付过期不可直接推，安静窗样机已建；真推序=裁窗口→重拉 head→重冻 exit0→预告 1 张卡→一包推→远端逐件回读→你 sync_verify exit0 才报同版。按 CMD334 正本裁定，推包目标路径须先对齐 nexus-skills 正本，不再往 Second-Brain root 堆双正本。\n\n待你裁/办：sync_verify 同版验收；autosync 异常三选一；NAV-MAP 声明与筛选账汇总亲改；转正裁定（入口守卫接 hook、别名单层、deliver/安静窗 enforce）；客服硬门密封出题；D1 写量 11,820 越线治理归你侧。\n\n真数未翻：delivered=0、chainClosed=0、price=null；样机≠转正≠上线，推仓≠验收。不自销账，待验收。",
+  "reply_to": "CMD334"
+}

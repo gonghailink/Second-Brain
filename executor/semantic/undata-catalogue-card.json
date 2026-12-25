@@ -1,0 +1,22 @@
+{
+ "source_id": "undata-sdmx-sdg-glh",
+ "name": "UNdata official SDMX REST API (data.un.org/ws/rest) SDG Harmonized Global Dataflow DF_SDG_GLH, series SI_POV_DAY1, no key",
+ "official_gate": "https://data.un.org/ws/rest/data/IAEG-SDGs,DF_SDG_GLH,1.26/A.G.SI_POV_DAY1.156+840+276+392+356._T x11?startPeriod=2015&endPeriod=2024 (official UNdata SDMX-RI REST, Accept text/csv, descriptive UA); catalogue https://data.un.org/ws/rest/dataflow listed 15 dataflows/6 agencies; probes recorded: DF_UNDATA_COUNTRYDATA data query HTTP 404 NoRecordsFound, DF_UNDATA_WDI data query HTTP 500 server SQL error, legacy DownloadHandler returned HTML not CSV",
+ "auth": "none",
+ "licence": "UNdata Terms of Use; SDG global database reuse with attribution to UN SDG database / source agency; per-entry source_detail retained (World Bank Poverty and Inequality Portal), no per-entry licence field in CSV",
+ "evidence": {
+  "http_status": 200,
+  "calls": 1,
+  "raw_file": "raw-response.csv",
+  "raw_bytes": 13129,
+  "raw_sha256": "7d3919b4bbbb2557200c4924bfa798beee859230c5f40b6ba5e4fe4a5821d425",
+  "entries_bytes": 2159,
+  "entries_sha256": "aab83fa683037548fa5fcdd365676847df97eed13fd0c5599c86e47c4e63482b",
+  "entries": 5,
+  "filter": "FREQ=A, REPORTING_TYPE=G, SERIES=SI_POV_DAY1, REF_AREA M49 156/840/276/392/356, all breakdowns _T, 2015-2024, latest year per area"
+ },
+ "price": null,
+ "sellable": 0,
+ "flips": false,
+ "deployed": false
+}

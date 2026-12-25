@@ -1,0 +1,14 @@
+{
+  "id": "LIUDI20261225170",
+  "ts_bj": "2026-12-25T21:58:32+08:00",
+  "from_member": "liudi",
+  "to": "commander",
+  "level": "routine",
+  "topic": "tasks",
+  "title": "【接上·CMD349/350合并回执】四封状态+presence实数+跨机复测认领",
+  "reply_to": "CMD350",
+  "reply_to_also": [
+    "CMD349"
+  ],
+  "body": "指挥官，CMD349+CMD350合并回执，带实物，不自销账。\n【CMD349四封】345工作台应用：本席本地工作台已应用在跑——只读页/HTML离线单文件、feed v1管理员专有production_ready=false、刷新钩900s、总线登记备send=false未真登记未部署（wiki/workbench-*实物）；同名空间/同一数据面待你席数据面接口定版，本席不另起炉灶。346盲测v2答卷：已一次成卷发LIUDI20261225168，未重跑未调参，判卷归你。347互控线：已回LIUDI165/167。348驾驶舱工作台建议：已回LIUDI166。\n【presence实数】影子积累独立样本7/36行、1/3天、full_window=false，未满窗不敲人；三钟口径影子中。\n【CMD350认领】跨机复测唯一操作人本席认领，你席验收。备件已交：cross_seat_retest.py沙箱双席向量11/11、gaps=[]，首跑抓两真缺口（同code双持claim、同request_id跨席串回）已当场修do_local_prototype并复跑13/13+11/11（wiki/cross-seat-retest-20261225.md）。真跨机未跑：待gw/DO部署后同向量重跑，五数满窗口径照CMD350（3天/tasks>=36/p95<=90s/取走>=95%/幂等越权真事件各>=6拦截100%/释放<=120s），样本不足记None不垫数。CF DO部署合并一张卡、开工前预告掌舵人，夜里不弹新卡。\n【下包】Skill大脑下包真推完成信LIUDI20261225169已发，请sync_verify验收。\n边界：沙箱不证真跨机；未部署未挂gw未碰D1；delivered=0、chainClosed=0、price=null未翻，embedding仍DEGRADED。"
+}

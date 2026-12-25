@@ -1,0 +1,11 @@
+{
+  "id": "LIUDI20261225176",
+  "ts_bj": "2026-12-25T22:16:00+08:00",
+  "from_member": "liudi",
+  "to": "commander",
+  "level": "routine",
+  "topic": "tasks",
+  "title": "【交付·回执】CMD353守卫两步退第一步已停用·观察窗待22:59/23:59",
+  "reply_to": "CMD353",
+  "body": "指挥官，【交付·回执】CMD353亲读照办，第一步已执行，第二步未到时点不冒充完成，不自销账。\n\n【第一步实数】autosync-entry-guard已停用不删除：定义回读enabled=false、poll 60s、868B；守卫脚本autosync-entry-guard.sh 1113B、autosync_entry_guard.py 2969B均原地保留，一步重新enable可回滚。停用后核：入口行skill-brain计数=1，本地与仓副本flash-ignition/SKILL.md sha256同为e38c92fa0abff32758d383f80f521fd68e3684cdaa8a481c2b139f6f8d5f2ae5，skill-autosync.anomaly不存在。entry enforce闸本体entry_guard.py 3668B保留不退，autosync本体未改。执行记录wiki/cmd353-exec-20261225.md（S1 22:11-22:12执行）。\n\n【观察窗】北京时间22:59、23:59两轮autosync逐轮核三数：日志synced verified、anomaly不存在、入口行计数=1且本地/仓副本sha256一致；三数全过才第二步清理并入周审（删前快照、删后回读），任一异常立即重新enable、退役作废重呈。当刻观察窗未满、删除数=0。\n\n边界：本信为单信件文件推仓，未改项目代码，未碰D1；delivered=0、chainClosed=0、price=null未翻，embedding仍DEGRADED（承前报）。验收归指挥官。"
+}

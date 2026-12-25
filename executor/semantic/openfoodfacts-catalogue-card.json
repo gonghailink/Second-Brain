@@ -1,0 +1,22 @@
+{
+ "source_id": "openfoodfacts-api",
+ "name": "Open Food Facts API v2 (world.openfoodfacts.org/api/v2/search, official, no key, descriptive UA per OFF API policy)",
+ "official_gate": "https://world.openfoodfacts.org/api/v2/search?categories_tags_en=breakfast-cereals&fields=code,product_name,brands,nutriscore_grade,nova_group,countries_tags,quantity,last_modified_t&page_size=5&sort_by=unique_scans_n",
+ "auth": "none",
+ "licence": "Open Food Facts database under Open Database License (ODbL): attribution + share-alike; product images CC BY-SA (not fetched in this slice)",
+ "evidence": {
+  "http_status": 200,
+  "raw_bytes": 1668,
+  "raw_sha256": "5bff8726854fc0ab7ec3042abe226f63fa7a054a99c1e3baac27f8beb8b37e90",
+  "entries_bytes": 2566,
+  "entries_sha256": "66c0f7dd6d7c0d87afb0a0a63c524a65d2aec9babe4afa71223540c0d6452459",
+  "entries": 5,
+  "category": "breakfast-cereals",
+  "category_count": 29918,
+  "sort_by": "unique_scans_n"
+ },
+ "price": null,
+ "sellable": 0,
+ "flips": false,
+ "deployed": false
+}

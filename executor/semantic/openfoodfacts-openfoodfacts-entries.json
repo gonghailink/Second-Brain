@@ -1,0 +1,111 @@
+[
+ {
+  "code": "3168930010265",
+  "product_name": "cruesly mélange de noix",
+  "brands": "Quaker, Cruesli",
+  "quantity": "450 g",
+  "nutriscore_grade": "b",
+  "nova_group": 4,
+  "countries": [
+   "en:belgium",
+   "en:france",
+   "en:french-polynesia",
+   "en:germany",
+   "en:guadeloupe",
+   "en:italy",
+   "en:luxembourg",
+   "en:martinique",
+   "en:netherlands",
+   "en:reunion",
+   "en:slovenia",
+   "en:spain",
+   "en:switzerland",
+   "en:united-kingdom"
+  ],
+  "last_modified_utc": "2026-12-23T10:22:20+00:00",
+  "category": "breakfast-cereals",
+  "source": "Open Food Facts (world.openfoodfacts.org) api/v2/search"
+ },
+ {
+  "code": "3229820160672",
+  "product_name": "Croustillant Chocolat",
+  "brands": "Bjorg",
+  "quantity": "500 g",
+  "nutriscore_grade": "c",
+  "nova_group": 4,
+  "countries": [
+   "en:france",
+   "en:germany",
+   "en:morocco",
+   "en:switzerland"
+  ],
+  "last_modified_utc": "2026-12-01T12:08:56+00:00",
+  "category": "breakfast-cereals",
+  "source": "Open Food Facts (world.openfoodfacts.org) api/v2/search"
+ },
+ {
+  "code": "3229820019307",
+  "product_name": "Flocons d'avoine",
+  "brands": "Bjorg",
+  "quantity": "500 g",
+  "nutriscore_grade": "a",
+  "nova_group": 1,
+  "countries": [
+   "en:belgium",
+   "en:france",
+   "en:germany",
+   "en:morocco",
+   "en:new-caledonia",
+   "en:reunion",
+   "en:spain",
+   "en:switzerland"
+  ],
+  "last_modified_utc": "2026-11-12T09:12:55+00:00",
+  "category": "breakfast-cereals",
+  "source": "Open Food Facts (world.openfoodfacts.org) api/v2/search"
+ },
+ {
+  "code": "3229820129488",
+  "product_name": "muesli raisin,datte,figue",
+  "brands": "Bjorg",
+  "quantity": "375 g",
+  "nutriscore_grade": "a",
+  "nova_group": 3,
+  "countries": [
+   "en:belgium",
+   "en:cote-d-ivoire",
+   "en:france",
+   "en:french-polynesia",
+   "en:guadeloupe",
+   "en:italy",
+   "en:martinique",
+   "en:morocco",
+   "en:new-caledonia",
+   "en:reunion",
+   "en:spain",
+   "en:switzerland"
+  ],
+  "last_modified_utc": "2026-10-18T09:19:28+00:00",
+  "category": "breakfast-cereals",
+  "source": "Open Food Facts (world.openfoodfacts.org) api/v2/search"
+ },
+ {
+  "code": "3387390123210",
+  "product_name": "Chocapic",
+  "brands": "Nestlé, Chocapic",
+  "quantity": "375 g",
+  "nutriscore_grade": "b",
+  "nova_group": 4,
+  "countries": [
+   "en:belgium",
+   "en:france",
+   "en:french-polynesia",
+   "en:guadeloupe",
+   "en:reunion",
+   "en:switzerland"
+  ],
+  "last_modified_utc": "2026-12-20T02:53:30+00:00",
+  "category": "breakfast-cereals",
+  "source": "Open Food Facts (world.openfoodfacts.org) api/v2/search"
+ }
+]

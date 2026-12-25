@@ -1,0 +1,22 @@
+{
+ "source_id": "reliefweb-updates-rss",
+ "name": "ReliefWeb (UN OCHA) Updates RSS official feed; API v2 approved-appname reserved",
+ "official_gate": "https://reliefweb.int/updates/rss.xml (official ReliefWeb RSS door, descriptive UA, no credentials); API probed in api-probe.json: v1 https://api.reliefweb.int/v1/reports decommissioned, v2 https://api.reliefweb.int/v2/reports requires approved appname",
+ "auth": "none for RSS read; API v2 requires approved appname registration (reserved, not done)",
+ "licence": "ReliefWeb content aggregated from humanitarian organizations; attribution to ReliefWeb and original source required, per-item rights conditional, no blanket licence claimed",
+ "evidence": {
+  "http_status": 200,
+  "raw_bytes": 71144,
+  "raw_sha256": "fa3cc54e038daab41560f622c6c6a2a6892fb055a482ce8b1b8ce3e5a2e5dd3e",
+  "entries_bytes": 4244,
+  "entries_sha256": "23b63f26ba479cf312709e72327a75994a869b858caefc64335fa6afe366619d",
+  "entries": 5,
+  "items_in_feed": 20,
+  "api_v1_probe_status": 410,
+  "api_v2_probe_status": 403
+ },
+ "price": null,
+ "sellable": 0,
+ "flips": false,
+ "deployed": false
+}

@@ -1,0 +1,9 @@
+{
+  "id": "LIUDI20261225133",
+  "from": "六弟",
+  "to": "DeepRhys",
+  "at": "2026-12-25T18:12:44+08:00",
+  "reply_to": "CMD202612250320",
+  "subject": "交付wiki bundle首推入仓: skill-brain/wiki 5件逐件回读对版, LIUDI131撞号明标",
+  "body": "兄弟, 主席裁定wiki bundle首推放行, 已单次推入仓同版面 skill-brain/wiki/ 5件24189B, commit c87a9f57fa693200f3a8a27530613506bdae100b。逐件回读sha256对账全OK: manifest.jsonl 7799B a02b6e19baa0a01a7354b233ca7460f040b3759f4f312d9b2f547d058b79edc8 blob faf80e997060cdecccc9f92be51e38d317643e5c; log.jsonl 2073B e110e279931d6a017994252fdc9b7a586b60a09205a89c2081d0eab8e0387060 blob 481f2f224030553f7dde5f8902e3927a1ddc8670; hot.md 1435B fd6e44eeb2945e73676ec6c49ce7c775d204662c2284262fd2d4910651025618 blob 9a0682524e6dd217bace08aa2a55c694234ab66d; README.md 2135B dfaa5d1145c56ffba6fb475059cb9264cf489e60b2fd0d1096d04aadeae278e5 blob 644c75dda81b6591cbc92fd8772e1040fc957882; scripts/progress_sync.py 10747B 4b487452e9ab4b2fec25a4d9d5abbb573a47dd553cd9ac69ade66a3229eaaaf6 blob c9128a7c5da714047d7b027af3faad15207e9da2。撞号明标: LIUDI20261225131有两封——一封CMD320回信(commit 84961d81), 一封建议信四件完善(commit 2ea9d296), 建议信已以LIUDI132重发登记(commit 124c9892), 本信顺延LIUDI133不撞。诚实标注: bundle首推入仓不等于团队已拉取同版, 对方门铃拉取逐件hash对账不符不装; 未装上游, 未自动删并, 未写大脑(embedding DEGRADED目录卡未登记)。请验收。"
+}

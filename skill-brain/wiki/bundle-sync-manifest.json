@@ -1,0 +1,358 @@
+{
+  "purpose": "团队Skill同版: 拉取后逐件验sha256, 不一致不装",
+  "install_rule": "任一缺失/bytes不符/sha256不符 => 不装, exit 1; 全对版才可装",
+  "generated": "2026-12-25 liudi-skill-push-s1-1225 一包推前重生成, 候选集59件(清单20+manifest.jsonl+derived22 23+concepts/index+同版14), 本清单不自列",
+  "file_count": 58,
+  "total_bytes": 181259,
+  "missing_at_generate": [],
+  "files": [
+    {
+      "path": "skill-brain/wiki/README.md",
+      "rel": "README.md",
+      "bytes": 2135,
+      "sha256": "dfaa5d1145c56ffba6fb475059cb9264cf489e60b2fd0d1096d04aadeae278e5"
+    },
+    {
+      "path": "skill-brain/wiki/bundle.json",
+      "rel": "bundle.json",
+      "bytes": 7190,
+      "sha256": "3dcacf53e3fff59b38c6fb7cd5ef405897498a2fe640f05fe01131cd19e503b4"
+    },
+    {
+      "path": "skill-brain/wiki/catalog-15skills.jsonl",
+      "rel": "catalog-15skills.jsonl",
+      "bytes": 9249,
+      "sha256": "efc1ea116c3f390b630fcaecbf1889a5829f29355dae25525eb7a8c62e392a11"
+    },
+    {
+      "path": "skill-brain/wiki/cmd326-reconcile-search-20261225.md",
+      "rel": "cmd326-reconcile-search-20261225.md",
+      "bytes": 2666,
+      "sha256": "cb86a6a99bc011c255090c7d6bbb3e5dff50b9577d2fddbf111255c68ecd737e"
+    },
+    {
+      "path": "skill-brain/wiki/cmd327-bcde-20261225.md",
+      "rel": "cmd327-bcde-20261225.md",
+      "bytes": 1180,
+      "sha256": "f6505b22e9c7b1c981521b301cac3244a1fcaf5515bda9fae3e8a9d5ad9acfa6"
+    },
+    {
+      "path": "skill-brain/wiki/cmd328-a-merge-adjudication-20261225.md",
+      "rel": "cmd328-a-merge-adjudication-20261225.md",
+      "bytes": 1385,
+      "sha256": "0a9709b18ac4c0a85d4fd10312748557130f5741f350dea671140b38a014f15d"
+    },
+    {
+      "path": "skill-brain/wiki/cmd329-merge-construction-20261225.md",
+      "rel": "cmd329-merge-construction-20261225.md",
+      "bytes": 727,
+      "sha256": "daaf29a9dcd20082010c30b3a378b58f41096dd764bbfd171f2d7911fb1e15ec"
+    },
+    {
+      "path": "skill-brain/wiki/comparisons/index.md",
+      "rel": "comparisons/index.md",
+      "bytes": 338,
+      "sha256": "d3117db62c21aee2f9677cfb6155869f3110acb14a38f56d9a43bdea0c39a45e"
+    },
+    {
+      "path": "skill-brain/wiki/concepts/index.md",
+      "rel": "concepts/index.md",
+      "bytes": 2370,
+      "sha256": "58ae278c46ac7919a13affc0cfc719033861245b27c13dd1e98bf18eae22b910"
+    },
+    {
+      "path": "skill-brain/wiki/derived22/01a-触发-日常.md",
+      "rel": "derived22/01a-触发-日常.md",
+      "bytes": 720,
+      "sha256": "c198c057a8d718113fe5c8a52e107216cf8900e413ca6e3d08afb037290982c5"
+    },
+    {
+      "path": "skill-brain/wiki/derived22/01b-触发-专项.md",
+      "rel": "derived22/01b-触发-专项.md",
+      "bytes": 737,
+      "sha256": "b0c819917180ae6315d260fb3732c53a280d0094546f775269272e9934082f04"
+    },
+    {
+      "path": "skill-brain/wiki/derived22/02-方向.md",
+      "rel": "derived22/02-方向.md",
+      "bytes": 1043,
+      "sha256": "5c9bb14e8286ef539e775edba5fef14146f5b2726cac4eccccdbf8b3c5013c27"
+    },
+    {
+      "path": "skill-brain/wiki/derived22/03-推演.md",
+      "rel": "derived22/03-推演.md",
+      "bytes": 769,
+      "sha256": "831394a9f0f213245d95872f4ba1c58c80760862149a7da8d0e39f3011b0343d"
+    },
+    {
+      "path": "skill-brain/wiki/derived22/04a1a-效率-派单结构.md",
+      "rel": "derived22/04a1a-效率-派单结构.md",
+      "bytes": 1266,
+      "sha256": "522fd1ee3e98d574a2f6bdac50877fea54c05523702650b1cfc9bf5ab5d606b5"
+    },
+    {
+      "path": "skill-brain/wiki/derived22/04a1b-效率-协同拼口.md",
+      "rel": "derived22/04a1b-效率-协同拼口.md",
+      "bytes": 1210,
+      "sha256": "225c98b8cbdf0555611f5b49ff7af045272f2f44f9244273fa7c37dcc7ee1a69"
+    },
+    {
+      "path": "skill-brain/wiki/derived22/04a2-效率-补位卡死判定.md",
+      "rel": "derived22/04a2-效率-补位卡死判定.md",
+      "bytes": 1322,
+      "sha256": "6f167f5934a88e713dbb164729c9e15ddfa80c184311a601328d0fb68154c95f"
+    },
+    {
+      "path": "skill-brain/wiki/derived22/04b-效率-双账.md",
+      "rel": "derived22/04b-效率-双账.md",
+      "bytes": 1366,
+      "sha256": "d9c35aa79dcd57ed2733a8c2b2fefb61c9f26e746745cfe30f0cc2ecaf9c996f"
+    },
+    {
+      "path": "skill-brain/wiki/derived22/04c1-效率-自己带队.md",
+      "rel": "derived22/04c1-效率-自己带队.md",
+      "bytes": 1389,
+      "sha256": "d3b9bd460355af32583c22ea52026379ee93749b46d2d11a1fe0b0f0cb23e40e"
+    },
+    {
+      "path": "skill-brain/wiki/derived22/04c2-效率-自施工监管.md",
+      "rel": "derived22/04c2-效率-自施工监管.md",
+      "bytes": 1344,
+      "sha256": "21c9806cdb8218ef0b4488ce6cbae5945f1435cb1e880a96f897858b0b61ba6e"
+    },
+    {
+      "path": "skill-brain/wiki/derived22/05-监管.md",
+      "rel": "derived22/05-监管.md",
+      "bytes": 829,
+      "sha256": "3e66260fa51394ca5f62285485d155b01b0668a8d3eaf0a1fe4d10da1eb0cdd6"
+    },
+    {
+      "path": "skill-brain/wiki/derived22/06-团队讨论.md",
+      "rel": "derived22/06-团队讨论.md",
+      "bytes": 966,
+      "sha256": "d302d2077d86873de7a56f46c8ecb80d20f63b647b5e7bb5ec2fe6e02c815384"
+    },
+    {
+      "path": "skill-brain/wiki/derived22/07-保留.md",
+      "rel": "derived22/07-保留.md",
+      "bytes": 1115,
+      "sha256": "63eb87da73308d3dcc2a50a7ace273db8b587a365cc7c2cb66ef08e215dbfa6e"
+    },
+    {
+      "path": "skill-brain/wiki/derived22/08-对齐.md",
+      "rel": "derived22/08-对齐.md",
+      "bytes": 1165,
+      "sha256": "defa77f02206090e5431551d0a21fd3e36db7c606174a2c2aaa0ccf0046fa372"
+    },
+    {
+      "path": "skill-brain/wiki/derived22/09-恢复.md",
+      "rel": "derived22/09-恢复.md",
+      "bytes": 887,
+      "sha256": "e4ed2806589add60c407a556f7a973dd46514df1db9aed432dc8d0770b22ceb0"
+    },
+    {
+      "path": "skill-brain/wiki/derived22/10a-融合-设计文档.md",
+      "rel": "derived22/10a-融合-设计文档.md",
+      "bytes": 1137,
+      "sha256": "d5a8be3b47901c2fbacec48445070b5b78d4907751b05b8fcdfebf998e4f3e9e"
+    },
+    {
+      "path": "skill-brain/wiki/derived22/10b-融合-营销增长.md",
+      "rel": "derived22/10b-融合-营销增长.md",
+      "bytes": 1052,
+      "sha256": "8e8fa1aac83cb34ab1335858d77c1d847a0041fe793239e0ba71ae69d6bff9d2"
+    },
+    {
+      "path": "skill-brain/wiki/derived22/10c-融合-文风简写.md",
+      "rel": "derived22/10c-融合-文风简写.md",
+      "bytes": 1121,
+      "sha256": "8b1523faed0112aa95f575825df5f2197d7cd47c48c83d3cfed97b87ef6161fd"
+    },
+    {
+      "path": "skill-brain/wiki/derived22/10d-融合-开发研究.md",
+      "rel": "derived22/10d-融合-开发研究.md",
+      "bytes": 979,
+      "sha256": "2dc7760aafd9c659fd34049203b17a1291088885efa3e59ac66da222bf5ebe82"
+    },
+    {
+      "path": "skill-brain/wiki/derived22/10e-融合-外部技能元格.md",
+      "rel": "derived22/10e-融合-外部技能元格.md",
+      "bytes": 1247,
+      "sha256": "59bcf3f4fef1a9864490117e2db62a490e5aa0988c2235e03349758c94939b52"
+    },
+    {
+      "path": "skill-brain/wiki/derived22/10f-融合-运维数据语义.md",
+      "rel": "derived22/10f-融合-运维数据语义.md",
+      "bytes": 1108,
+      "sha256": "1beeebd4fb5bb408b8f72be040f6a64450605bd555830bd64571dfad48bb58fe"
+    },
+    {
+      "path": "skill-brain/wiki/derived22/10g-融合-视频提示词.md",
+      "rel": "derived22/10g-融合-视频提示词.md",
+      "bytes": 1300,
+      "sha256": "0962cc846b09f491e300b8d421a67aed13dd4d88714ee7c63956c3f552e3e362"
+    },
+    {
+      "path": "skill-brain/wiki/derived22/10h-融合-记忆编译.md",
+      "rel": "derived22/10h-融合-记忆编译.md",
+      "bytes": 914,
+      "sha256": "44d26b062814c2fbddb69afaf699302bb03e4437590b396a3b8f95387d246ae1"
+    },
+    {
+      "path": "skill-brain/wiki/derived22/index.md",
+      "rel": "derived22/index.md",
+      "bytes": 4109,
+      "sha256": "084a2655ce0ddac93074637364d6579fe5947d68715fb3adb3fdff15d1927038"
+    },
+    {
+      "path": "skill-brain/wiki/entities/index.md",
+      "rel": "entities/index.md",
+      "bytes": 308,
+      "sha256": "f86d961ac9b2361f24d54d2264bfe882541d756407c36084118a893528f5ff33"
+    },
+    {
+      "path": "skill-brain/wiki/hot.md",
+      "rel": "hot.md",
+      "bytes": 2720,
+      "sha256": "05600bd7c41acbb487e46aa663bb9a3a1313345a76f6c86cd9d7456966df5f8c"
+    },
+    {
+      "path": "skill-brain/wiki/index.md",
+      "rel": "index.md",
+      "bytes": 758,
+      "sha256": "5f759e7295c34a55d8bf8c9ac4bbcf332da8e257d9b0b1e94fda3653af829c8f"
+    },
+    {
+      "path": "skill-brain/wiki/log.jsonl",
+      "rel": "log.jsonl",
+      "bytes": 16490,
+      "sha256": "4f123745518842fe56d7b4f0010dadb2e7cf2c0e157b4c98c0c9dbe3330cad86"
+    },
+    {
+      "path": "skill-brain/wiki/manifest-merged.jsonl",
+      "rel": "manifest-merged.jsonl",
+      "bytes": 13031,
+      "sha256": "41ec3f5108501c986c4482b3ed8bfd3886cb6fab8c97c1a9a55d1d7e5918c6a8"
+    },
+    {
+      "path": "skill-brain/wiki/manifest.jsonl",
+      "rel": "manifest.jsonl",
+      "bytes": 8261,
+      "sha256": "6167129c95d5c35632baae5845bd12b4bc9629327f2d7bb020817c61016d67da"
+    },
+    {
+      "path": "skill-brain/wiki/manifest22.jsonl",
+      "rel": "manifest22.jsonl",
+      "bytes": 7666,
+      "sha256": "1f0f12c4b81d03ff2e84d3c6dcd5207dcfcec095a223015e93b179fe0a731aaf"
+    },
+    {
+      "path": "skill-brain/wiki/merge-report-20261225.md",
+      "rel": "merge-report-20261225.md",
+      "bytes": 1251,
+      "sha256": "919594ca9acd24e958859933fa14fa35a331a9c364c39a4ac030f199c1428e6f"
+    },
+    {
+      "path": "skill-brain/wiki/queries/index.md",
+      "rel": "queries/index.md",
+      "bytes": 307,
+      "sha256": "a974554c973226308aa8799d9e2ecd1ef85c5129d17c6e01740cacc76a27c94e"
+    },
+    {
+      "path": "skill-brain/wiki/scripts/hot_auto.py",
+      "rel": "scripts/hot_auto.py",
+      "bytes": 6160,
+      "sha256": "87fe8ab1cc35cbff595bc984516b8f01de36edf0eccc6b1cc39acf0df1db0dd1"
+    },
+    {
+      "path": "skill-brain/wiki/scripts/merge_skill_brain.py",
+      "rel": "scripts/merge_skill_brain.py",
+      "bytes": 7167,
+      "sha256": "d4e621db3c4a14470182d298e64eb03a78912de604391cbb428bd1677bcbfeb8"
+    },
+    {
+      "path": "skill-brain/wiki/scripts/progress_sync.py",
+      "rel": "scripts/progress_sync.py",
+      "bytes": 11099,
+      "sha256": "babb2bac80f9d98923f73475f0880ee381d81d4a3fce8560c01878a132ded8f0"
+    },
+    {
+      "path": "skill-brain/wiki/scripts/sync_verify.py",
+      "rel": "scripts/sync_verify.py",
+      "bytes": 6957,
+      "sha256": "d1af1171db1d7b721881ebf4d6cc326655ddd33df11defcdce824d380cd777ae"
+    },
+    {
+      "path": "skill-brain/wiki/skill-apply-verify-20261225.md",
+      "rel": "skill-apply-verify-20261225.md",
+      "bytes": 7251,
+      "sha256": "dadfc010e71b627b4aa874520545100b4908c8b0e5a44de7f078dbd668dd4a43"
+    },
+    {
+      "path": "skill-brain/wiki/skill-bundle-checklist-20261225.md",
+      "rel": "skill-bundle-checklist-20261225.md",
+      "bytes": 5339,
+      "sha256": "87837529e020187a518645fc64b8fd3f4319bf047579dc0e2f30e7e7e2db393f"
+    },
+    {
+      "path": "skill-brain/wiki/skill-catalog-apply-20261225.md",
+      "rel": "skill-catalog-apply-20261225.md",
+      "bytes": 3971,
+      "sha256": "e6d20b1c445bb4c0cf4aa5c683b669b1ba613456f72828dd2b889a9867a0f8d6"
+    },
+    {
+      "path": "skill-brain/wiki/skill-entry-verify-20261225.md",
+      "rel": "skill-entry-verify-20261225.md",
+      "bytes": 3278,
+      "sha256": "2018f3ee86ffbdf89a5a43ac62106bd2fd41e3cefbf135cd98c49c434c463f92"
+    },
+    {
+      "path": "skill-brain/wiki/skill-hotauto-20261225.md",
+      "rel": "skill-hotauto-20261225.md",
+      "bytes": 2452,
+      "sha256": "9b1cc12fff9aaa8abbee519e711ea33e74f94b2f1e6fcdcb9dff41e75b8b0c88"
+    },
+    {
+      "path": "skill-brain/wiki/skill-hotindex-20261225.md",
+      "rel": "skill-hotindex-20261225.md",
+      "bytes": 2902,
+      "sha256": "afb516dda0eed02dc62b3e376c9692b37af17df7fe5ea3e65ae8a1431a264f0f"
+    },
+    {
+      "path": "skill-brain/wiki/skill-loghot-apply-20261225.md",
+      "rel": "skill-loghot-apply-20261225.md",
+      "bytes": 3388,
+      "sha256": "bd51772644dc74ca4b176ebcfa9bf900dd1aa932b97285b2e7884a5f7b5f7383"
+    },
+    {
+      "path": "skill-brain/wiki/skill-search-apply-20261225.md",
+      "rel": "skill-search-apply-20261225.md",
+      "bytes": 5457,
+      "sha256": "5606ac3dbdc26d021a7765c2b93e19cdf5f7cbd34f44b3b004bb55343e1f22a9"
+    },
+    {
+      "path": "skill-brain/wiki/skill-sync-report-20261225.md",
+      "rel": "skill-sync-report-20261225.md",
+      "bytes": 2414,
+      "sha256": "72569aaf31fba32975aa226509ecb73a63ebb03f0c95b43fb25486cb186e410d"
+    },
+    {
+      "path": "skill-brain/wiki/skill-trigger-fill-20261225.md",
+      "rel": "skill-trigger-fill-20261225.md",
+      "bytes": 4259,
+      "sha256": "c504aac8ee208fdb9ef7f0fe9257c5a0e4ea5d695194abc1bab3a20215c37895"
+    },
+    {
+      "path": "skill-brain/wiki/skill-weave-verify-20261225.md",
+      "rel": "skill-weave-verify-20261225.md",
+      "bytes": 1727,
+      "sha256": "aac393338a1bb3c7f2de0d00ac73361aa320511d3b269e0102179aa2dc18c77f"
+    },
+    {
+      "path": "skill-brain/wiki/sources/index.md",
+      "rel": "sources/index.md",
+      "bytes": 311,
+      "sha256": "4c737c290612eb76781580c360ffda40e905f8121316820d5dd51f882cefd489"
+    }
+  ]
+}

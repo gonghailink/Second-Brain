@@ -120,7 +120,7 @@ def cmd_hot(a):
     lines = ["# hot 快照 (derived, 可删可重建, 只放指针)",
              f"- 生成: {now()}; log行数: {len(rows)}; manifest: wiki/manifest.jsonl",
              "- 身份指针: ~/IDENTITY.md; 规则指针: ~/AGENTS.md; 记忆指针: ~/MEMORY.md",
-             "- 章法指针: custom-skills/obsidian-wiki-brain/SKILL.md (薄格10h, 三层不破)",
+             "- 入口指针(两入口, 目录卡15张不含此二, 新席勿漏): ①触发入口 custom-skills/flash-ignition/SKILL.md (唯一入口, 触发表指回本wiki) ②章法入口 custom-skills/obsidian-wiki-brain/SKILL.md (薄格10h, 三层不破)",
              "## 最近进度 (log尾部, 实物指针)"]
     for _, r in rows[-12:]:
         lines.append(f"- seq{r['seq']} {r['ts']} {r['slot']} {r['event']} {r['artifact']} sha256:{r['sha256'][:12]} {r['status']}")

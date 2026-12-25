@@ -1,0 +1,27 @@
+{
+ "source_id": "unpaywall-api-v2",
+ "name": "Unpaywall REST API v2 DOI open-access lookup (api.unpaywall.org/v2/{doi})",
+ "official_gate": "https://api.unpaywall.org/v2/{doi}?email=<real contact email> (official Unpaywall door, descriptive UA, no API key; placeholder email rejected 422 probe recorded; real Muse mailbox contact used, address not stored in card)",
+ "auth": "none; real contact email query parameter required",
+ "licence": "Unpaywall data reuse with attribution; per-location licence field varies by OA copy and must travel with entry",
+ "evidence": {
+  "http_status": [
+   200,
+   200,
+   200,
+   200,
+   200
+  ],
+  "raw_bytes": 46196,
+  "raw_sha256": "ac7ac9dfe7663fd2725313797c651495e10f3471dc296c9bca80c76f97084931",
+  "entries_bytes": 3102,
+  "entries_sha256": "8e4ea301e937c249050869bb89cb9f71849ad54ccc554f09d4b7d865cdc15326",
+  "entries": 5,
+  "filter": "5 known DOIs across Nature/PLOS ONE/PeerJ",
+  "api_probe_status": 422
+ },
+ "price": null,
+ "sellable": 0,
+ "flips": false,
+ "deployed": false
+}

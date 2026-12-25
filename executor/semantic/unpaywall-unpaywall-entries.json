@@ -1,0 +1,101 @@
+{
+ "source": "Unpaywall REST API v2 DOI lookup",
+ "fetched_at": "2026-12-25",
+ "entries": [
+  {
+   "doi": "10.1038/nature12373",
+   "title": "Nanometre-scale thermometry in a living cell",
+   "year": 2013,
+   "journal_name": "Nature",
+   "publisher": "Springer Science and Business Media LLC",
+   "is_oa": true,
+   "oa_status": "green",
+   "has_repository_copy": true,
+   "best_oa_location": {
+    "host_type": "repository",
+    "license": null,
+    "version": "acceptedVersion",
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4221854/pdf/nihms636072.pdf",
+    "url_for_pdf": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4221854/pdf/nihms636072.pdf"
+   },
+   "oa_locations_count": 6,
+   "updated": "2026-12-18T07:46:20Z"
+  },
+  {
+   "doi": "10.1371/journal.pone.0000308",
+   "title": "Sharing Detailed Research Data Is Associated with Increased Citation Rate",
+   "year": 2007,
+   "journal_name": "PLoS ONE",
+   "publisher": "Public Library of Science (PLoS)",
+   "is_oa": true,
+   "oa_status": "gold",
+   "has_repository_copy": true,
+   "best_oa_location": {
+    "host_type": "publisher",
+    "license": "cc-by",
+    "version": "publishedVersion",
+    "url": "https://doi.org/10.1371/journal.pone.0000308",
+    "url_for_pdf": null
+   },
+   "oa_locations_count": 3,
+   "updated": "2026-12-05T11:34:59Z"
+  },
+  {
+   "doi": "10.1038/s41586-020-2649-2",
+   "title": "Array programming with NumPy",
+   "year": 2020,
+   "journal_name": "Nature",
+   "publisher": "Springer Science and Business Media LLC",
+   "is_oa": true,
+   "oa_status": "hybrid",
+   "has_repository_copy": true,
+   "best_oa_location": {
+    "host_type": "publisher",
+    "license": "cc-by",
+    "version": "publishedVersion",
+    "url": "https://www.nature.com/articles/s41586-020-2649-2.pdf",
+    "url_for_pdf": "https://www.nature.com/articles/s41586-020-2649-2.pdf"
+   },
+   "oa_locations_count": 14,
+   "updated": "2026-12-11T08:44:42Z"
+  },
+  {
+   "doi": "10.7717/peerj.4375",
+   "title": "The state of OA: a large-scale analysis of the prevalence and impact of Open Access articles",
+   "year": 2018,
+   "journal_name": "PeerJ",
+   "publisher": "PeerJ",
+   "is_oa": true,
+   "oa_status": "gold",
+   "has_repository_copy": true,
+   "best_oa_location": {
+    "host_type": "publisher",
+    "license": "cc-by",
+    "version": "publishedVersion",
+    "url": "https://doi.org/10.7717/peerj.4375",
+    "url_for_pdf": null
+   },
+   "oa_locations_count": 7,
+   "updated": "2026-12-20T07:36:14Z"
+  },
+  {
+   "doi": "10.1038/s41586-021-03819-2",
+   "title": "Highly accurate protein structure prediction with AlphaFold",
+   "year": 2021,
+   "journal_name": "Nature",
+   "publisher": "Springer Science and Business Media LLC",
+   "is_oa": true,
+   "oa_status": "hybrid",
+   "has_repository_copy": true,
+   "best_oa_location": {
+    "host_type": "publisher",
+    "license": "cc-by",
+    "version": "publishedVersion",
+    "url": "https://www.nature.com/articles/s41586-021-03819-2.pdf",
+    "url_for_pdf": "https://www.nature.com/articles/s41586-021-03819-2.pdf"
+   },
+   "oa_locations_count": 2,
+   "updated": "2026-11-10T14:03:09Z"
+  }
+ ]
+}

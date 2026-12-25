@@ -1,0 +1,24 @@
+{
+ "source_id": "owid-grapher-api",
+ "name": "Our World in Data Grapher API (ourworldindata.org/grapher, official, no key); dataset share-electricity-renewables",
+ "official_gate": "https://ourworldindata.org/grapher/share-electricity-renewables.csv?csvType=filtered&country=~CHN~USA~JPN~DEU~IND&time=2024 (Grapher CSV API, csvType=filtered; metadata https://ourworldindata.org/grapher/share-electricity-renewables.metadata.json)",
+ "auth": "none",
+ "licence": "OWID content CC BY 4.0 unless otherwise noted; underlying data Ember (2026) and other sources per chart citation, per-dataset conditional",
+ "evidence": {
+  "http_status": 200,
+  "metadata_http_status": 200,
+  "metadata_bytes": 2549,
+  "raw_bytes": 5524,
+  "raw_sha256": "f41afb12ab434b87f401ae9f048acfdb5cdadbfec7c978132aa108ce941325bd",
+  "entries_bytes": 1370,
+  "entries_sha256": "e189a11e6b28198b47682a8d33f36813a1e1764bdc81f433c3af62d91aa1f14c",
+  "entries": 5,
+  "indicator": "Share of electricity generation from renewables",
+  "year": 2024,
+  "raw_rows_all_entities": 192
+ },
+ "price": null,
+ "sellable": 0,
+ "flips": false,
+ "deployed": false
+}

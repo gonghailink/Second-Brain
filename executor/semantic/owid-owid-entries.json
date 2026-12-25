@@ -1,0 +1,47 @@
+[
+ {
+  "entity": "China",
+  "country_code": "CHN",
+  "year": 2024,
+  "indicator": "Share of electricity generation from renewables",
+  "value_percent": 33.695553,
+  "unit": "percent of total electricity generation",
+  "source_citation": "Ember (2026) and other sources"
+ },
+ {
+  "entity": "United States",
+  "country_code": "USA",
+  "year": 2024,
+  "indicator": "Share of electricity generation from renewables",
+  "value_percent": 24.063429,
+  "unit": "percent of total electricity generation",
+  "source_citation": "Ember (2026) and other sources"
+ },
+ {
+  "entity": "Japan",
+  "country_code": "JPN",
+  "year": 2024,
+  "indicator": "Share of electricity generation from renewables",
+  "value_percent": 22.935093,
+  "unit": "percent of total electricity generation",
+  "source_citation": "Ember (2026) and other sources"
+ },
+ {
+  "entity": "Germany",
+  "country_code": "DEU",
+  "year": 2024,
+  "indicator": "Share of electricity generation from renewables",
+  "value_percent": 58.64231,
+  "unit": "percent of total electricity generation",
+  "source_citation": "Ember (2026) and other sources"
+ },
+ {
+  "entity": "India",
+  "country_code": "IND",
+  "year": 2024,
+  "indicator": "Share of electricity generation from renewables",
+  "value_percent": 19.80781,
+  "unit": "percent of total electricity generation",
+  "source_citation": "Ember (2026) and other sources"
+ }
+]

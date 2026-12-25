@@ -1,0 +1,38 @@
+{
+ "source_id": "data-gov-et-ethiopia-open-data",
+ "source_no": 203,
+ "name": "Ethiopia Open Data (data.gov.et)",
+ "official_gate": "https://data.gov.et (CKAN shape probed package_search/package_list/status_show/root/http/www/opendata/data.json)",
+ "duplicate_note": "Re-probe: same gate/source_id as sources 84/134/172; duplicate face noted, do not double-count as independent portal",
+ "auth": "public read expected no key; unreachable unverified; account/key reserved not applied",
+ "licence": "per-dataset conditional unverified (portal unreachable)",
+ "evidence": {
+  "http_status": null,
+  "error": "RemoteDisconnected on all 8 data.gov.et probes; controls example.com 200/577B and ethiopia.gov.et 200/118304B prove egress alive and .gov.et government face reachable; ess.gov.et control also disconnected this run (was 200 at source 172), noted honestly",
+  "controls": {
+   "example": {
+    "status": 200,
+    "bytes_read": 577
+   },
+   "ess": {
+    "status": null,
+    "bytes_read": 0
+   },
+   "ethiopia_gov": {
+    "status": 200,
+    "bytes_read": 118304
+   }
+  },
+  "raw_file": "api-probe.json",
+  "raw_bytes": 2186,
+  "raw_sha256": "74abbc9b531384c04caaa612ba144038f7248beb2bd7a9ccf2045b913c7335f0",
+  "entries_bytes": 182,
+  "entries_sha256": "cedb78f7cd2634f8f3da2ee22a6f051e588d78c400a9f70cf967c4bc3af88cfb",
+  "entries": 0,
+  "total_count": null
+ },
+ "price": null,
+ "sellable": 0,
+ "flips": false,
+ "deployed": false
+}

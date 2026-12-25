@@ -1,0 +1,22 @@
+{
+ "source_id": "data-gov-zm-zambia-open-data",
+ "name": "Zambia Open Data (data.gov.zm)",
+ "official_gate": "https://data.gov.zm/api/3/action/package_search?rows=5 (CKAN shape probed); www/http/opendata.gov.zm variants also probed",
+ "auth": "public read expected no key; unreachable unverified; account/key reserved not applied",
+ "licence": "per-dataset conditional unverified (portal unreachable)",
+ "evidence": {
+  "http_status": null,
+  "error": "RemoteDisconnected on data.gov.zm/www/http/opendata.gov.zm probes (6/6); control www.zamstats.gov.zm 200 76574B proves egress alive",
+  "raw_file": "api-probe.json",
+  "raw_bytes": 1382,
+  "raw_sha256": "351161ca535820d2f5fe8fe722e4e570c36426559837a2134ad66c7f1eb940dd",
+  "entries_bytes": 60,
+  "entries_sha256": "695627e8108f1717ce59a55b092677d5a53088e951823fbd4268cd052009562b",
+  "entries": 0,
+  "total_count": null
+ },
+ "price": null,
+ "sellable": 0,
+ "flips": false,
+ "deployed": false
+}

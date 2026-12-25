@@ -1,0 +1,24 @@
+{
+  "source_no": 212,
+  "source_id": "data-gov-ss-south-sudan-open-data",
+  "domain": "data.gov.ss",
+  "country": "South Sudan",
+  "duplicate_note": "复探第133/171/202源同门同source_id，不双计",
+  "entries_count": 0,
+  "total": null,
+  "public_read_verified": false,
+  "account_key_reserved": true,
+  "licence": "conditional per dataset, unverified",
+  "price": null,
+  "sellable": 0,
+  "flips": false,
+  "deployed": false,
+  "probe": {
+    "bytes": 2030,
+    "sha256": "558c003ecf58929ad0b7b42ddb702626c58e69d9e11d382f23182e139c4b9ae6"
+  },
+  "entries_file": {
+    "bytes": 108,
+    "sha256": "7da3321043d25acc3378648cbe2269e40aa215298a0aa24a05b83eaa8cc5da65"
+  }
+}

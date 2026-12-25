@@ -1,0 +1,53 @@
+{
+ "source_no": 141,
+ "source_id": "data-gov-ly-libya-open-data",
+ "duplicate_note": "reprobe of source 89 same source_id; do not double-count",
+ "entries": [
+  {
+   "id": "1b5aca97-bf78-44af-a67e-0a8b2aa4d31f",
+   "name": "communication",
+   "title": "نسبة الأفراد ذكور - اناث الذين يستخدمون الإنترنت للسنوات 2019 -2025",
+   "license_id": "other-open",
+   "isopen": true,
+   "organization": "الهيئة العامة للاتصالات والمعلوماتية",
+   "metadata_modified": "2026-12-09T09:51:51.718624"
+  },
+  {
+   "id": "0fa045c7-60d6-467e-9252-e6678756baee",
+   "name": "454",
+   "title": "مؤشرات استهلاك المياه",
+   "license_id": "other-open",
+   "isopen": true,
+   "organization": "مركز المعلومات والتوثيق بوزارة الموارد المائية ",
+   "metadata_modified": "2026-10-21T12:59:55.089977"
+  },
+  {
+   "id": "e8a40fdd-2608-446f-8659-64169e5ffa46",
+   "name": "1-1-2025-31-12-2025",
+   "title": "الانفاق الحكومي",
+   "license_id": "other-open",
+   "isopen": true,
+   "organization": "مصرف ليبيا المركزي",
+   "metadata_modified": "2026-10-21T12:53:19.290645"
+  },
+  {
+   "id": "b4a7e3d5-1bc6-4505-a2d0-19b443ce76d9",
+   "name": "info10",
+   "title": "حجم الأنفاق للتعليم",
+   "license_id": "other-open",
+   "isopen": true,
+   "organization": "مركز المعلومات والتوثيق التربية والتعليم",
+   "metadata_modified": "2026-10-07T13:07:47.411453"
+  },
+  {
+   "id": "d9fe6f4d-e714-4772-9511-dde6d5f18da9",
+   "name": "cbl",
+   "title": "الانفاق على قطاع التعليم للسنوات 2022 - 2023 - 2024",
+   "license_id": "other-open",
+   "isopen": true,
+   "organization": "مصرف ليبيا المركزي",
+   "metadata_modified": "2026-10-07T12:20:27.414049"
+  }
+ ],
+ "total": 166
+}

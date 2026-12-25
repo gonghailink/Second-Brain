@@ -1,0 +1,39 @@
+{
+ "source_id": "data-gov-ly-libya-open-data",
+ "source_no": 141,
+ "name": "data.gov.ly tasked / Libya Open Data Portal (General Information Authority)",
+ "tasked_domain": "data.gov.ly — all 8 probes RemoteDisconnected",
+ "official_door": "https://opendata.gia.gov.ly/dashboard/api/3/action/package_search?rows=5",
+ "door_type": "CKAN Action API under /dashboard path (verified live 200)",
+ "duplicate_note": "reprobe of source 89 semantic-true-fetch-datagovly-20261225 same source_id; raw byte-identical sha256; do not double-count as independent source",
+ "access": "public read no key verified HTTP200",
+ "account_key": "reserved, not applied (write/publish only)",
+ "licence": "conditional per dataset; sample 5 all license_id=other-open isopen=true, not extrapolated",
+ "entries_fetched": 5,
+ "total": 166,
+ "probe_file": {
+  "bytes": 3272,
+  "sha256": "5f4532edffa5f5931364f8942f2f593085ccc19c191c55ddfc115fbba00761f0"
+ },
+ "raw_file": {
+  "bytes": 28288,
+  "sha256": "7e9fd8cd0693bc08968e1f585c8ddcf1acfd69ffb98d138c3035f1d2b27f8e92"
+ },
+ "entries_file": {
+  "bytes": 1895,
+  "sha256": "e31d8c3ab0d65b682ea9a8b8b2e9051dabdacfb2305f4ba71eda8c8bdafb934c"
+ },
+ "price": null,
+ "sellable": 0,
+ "flips": false,
+ "deployed": false,
+ "delivered_gw_aladdin": false,
+ "languages": [
+  "ar",
+  "en"
+ ],
+ "country": "LY",
+ "region": "North Africa / arabophone",
+ "alignment_hard_key": "dataset UUID + name (CKAN)",
+ "honest_boundary": "未送gw总线/阿拉丁、未部署、未推仓、price=null、sellable=0、真数未翻；源登记≠检索能力"
+}

@@ -1,7 +1,7 @@
 # 实时事件通道白名单与 outbox 总盘点真读回（2026-12-25，只本地）
 
-通道 `realtime-20261225/ws_event_channel.js` 7162B sha256 `09310db77639c65bcaf7092b9629853c858aa3c969a83e7b8ca5c0de79084dac`；白名单 **31 型**（脚本从 ALLOWED_TYPES 实抽）。
-分类：outbox同事务 **31** / 直发派生无outbox **0** / 无生产者 **0**。
+通道 `realtime-20261225/ws_event_channel.js` 7287B sha256 `38a2986cb317c10dd5302e009da6442ac76726cbe8cff311e7c7600c90ff2f5c`；白名单 **35 型**（脚本从 ALLOWED_TYPES 实抽）。
+分类：outbox同事务 **35** / 直发派生无outbox **0** / 无生产者 **0**。
 
 | 事件型 | 生产桥 | outbox | 证据 |
 |---|---|---|---|
@@ -15,7 +15,11 @@
 | `settlement.sold` | settlement-realtime-20261225/settlement_event_bridge.js | outbox同事务 | settlement-outbox-20261225/evidence-settlement-outbox-20261225.md |
 | `settlement.released` | settlement-realtime-20261225/settlement_event_bridge.js | outbox同事务 | settlement-outbox-20261225/evidence-settlement-outbox-20261225.md |
 | `settlement.refunded` | settlement-realtime-20261225/settlement_event_bridge.js | outbox同事务 | settlement-outbox-20261225/evidence-settlement-outbox-20261225.md |
+| `market.listing_submitted` | market-realtime-20261225/market_event_bridge.js | outbox同事务 | market-review-events-outbox-20261225/evidence-market-review-events-outbox-20261225.md |
 | `market.listing_approved` | market-realtime-20261225/market_event_bridge.js | outbox同事务 | market-outbox-tx-20261225/evidence-market-outbox-tx-20261225.md |
+| `market.listing_rejected` | market-realtime-20261225/market_event_bridge.js | outbox同事务 | market-review-events-outbox-20261225/evidence-market-review-events-outbox-20261225.md |
+| `market.listing_changes_requested` | market-realtime-20261225/market_event_bridge.js | outbox同事务 | market-review-events-outbox-20261225/evidence-market-review-events-outbox-20261225.md |
+| `market.listing_resubmitted` | market-realtime-20261225/market_event_bridge.js | outbox同事务 | market-review-events-outbox-20261225/evidence-market-review-events-outbox-20261225.md |
 | `market.listing_delisted` | market-delist-showcase-chain-20261225/delist_event_bridge.js | outbox同事务 | market-outbox-tx-20261225/evidence-market-outbox-tx-20261225.md |
 | `market.showcase_updated` | settlement-market-chain-20261225/sold_showcase_bridge.js | outbox同事务 | derived-outbox-tx-20261225/evidence-derived-outbox-tx-20261225.md |
 | `market.showcase_removed` | market-delist-showcase-chain-20261225/delist_showcase_bridge.js | outbox同事务 | derived-outbox-tx-20261225/evidence-derived-outbox-tx-20261225.md |
@@ -43,7 +47,7 @@
 - membership downgrade_scheduled/cancelled：桥已 outbox 同构，但专属证据为事件白名单链证据，非崩溃注入 outbox 证据（activated/expired 有 membership-outbox-tx 崩溃证据）。
 - market/shop 桥本体 dead_letter 在共享 publisher（market_outbox_publisher.js / shop_outbox_publisher.js），桥文件本身不含 dead_letter 字面。
 - `membership.registered` 原无白名单缺口已闭合（membership-registered-outbox-20261225 真跑：注册落账/断通道补发/拒绝不误发/幂等/三崩溃点/dead_letter）。
-- 无白名单事件面：market 提交/退回改/拒绝/重提等未入白名单（各证据档已明记）。
+- market 提交/退回改/拒绝/重提原无白名单缺口已闭合（market-review-events-outbox-20261225 真跑：四型落账补发/拒绝不误发/幂等/三崩溃点/dead_letter），白名单 35 型全有 outbox 生产桥；小修变更仍无白名单事件。
 
 ## 诚实边界
 只本地 127.0.0.1 WebSocket 通道 + 本地 JSON 账本 tmp+fsync+rename，不是生产 DB 事务；**未接 gw 总线统一事件层**（通道/桥代码无 gw 端点引用，各证据档均明记未接）、未接驾驶舱生产 UI、无鉴权/多租户/背压/跨实例广播，生产仍 2 分钟轮询，不冒充真实时上线。price=null、sellable=0、真数未翻。入仓建议 `executor/realtime/outbox-inventory-evidence.md`，主席亲推；共享件（通道+各桥+执行器）须同推，只推总表不生效。

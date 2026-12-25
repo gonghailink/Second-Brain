@@ -1,0 +1,32 @@
+{
+  "source_id": "data-gov-gn-guinea-open-data",
+  "source_no": 102,
+  "name": "data.gov.gn — Guinea open data (tasked domain, under construction)",
+  "official_door": "https://data.gov.gn/api/3/action/package_search?rows=5",
+  "door_type": "CKAN-style expected, not present: root 200 under-construction parking page (90,305B), API/data.json 404, opendata.gov.gn disconnected",
+  "access": "public read expected no key, unverified (no API door)",
+  "account_key": "reserved, not applied",
+  "licence": "conditional per dataset, unverified",
+  "entries_fetched": 0,
+  "total": null,
+  "probe_file": {
+    "bytes": 2827,
+    "sha256": "292398a602f6829f305096df9cf62189a86fccd75ee4e42c5f57f6dc4ca43877"
+  },
+  "entries_file": {
+    "bytes": 83,
+    "sha256": "b698e0c65e884cc0328c37e323ca2092624c6b1d3c96ac4160ad94f192547337"
+  },
+  "price": null,
+  "sellable": 0,
+  "flips": false,
+  "deployed": false,
+  "delivered_gw_aladdin": false,
+  "languages": [
+    "fr"
+  ],
+  "country": "GN",
+  "region": "West Africa, francophone",
+  "alignment_hard_key": "dataset id (UUID) + name (CKAN, expected)",
+  "honest_boundary": "未送gw总线/阿拉丁、未部署、未推仓、price=null、sellable=0、真数未翻；源登记≠检索能力"
+}

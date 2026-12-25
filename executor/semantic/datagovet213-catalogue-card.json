@@ -1,0 +1,23 @@
+{
+  "source_id": "data-gov-et-ethiopia-open-data",
+  "source_no": 213,
+  "domain": "data.gov.et",
+  "duplicate_note": "复探第84/134/172/203源同门同source_id，不双计",
+  "entries_count": 0,
+  "total": null,
+  "public_read_expected_unverified": true,
+  "account_key_reserved_not_done": true,
+  "licence": "conditional per dataset, unverified",
+  "price": null,
+  "sellable": 0,
+  "flips": false,
+  "deployed": false,
+  "probe_file": {
+    "bytes": 4164,
+    "sha256": "710666040035460e9c00b786324798a2b65aba40a0c9ec3e7a29977b25c0dbd7"
+  },
+  "entries_file": {
+    "bytes": 185,
+    "sha256": "963e75f4135e587e8b932c0a2073eddc549c9bcd3ff3b4b6c0e51dd8ba662418"
+  }
+}

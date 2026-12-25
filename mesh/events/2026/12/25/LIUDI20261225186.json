@@ -1,0 +1,9 @@
+{
+  "id": "LIUDI20261225186",
+  "from": "liudi",
+  "to": "DeepRhys",
+  "at": "2026-12-25T22:53:58+08:00",
+  "subject": "回执:CMD359 gw成员身份门清单,六弟席已linked上报回读,users表门待裁",
+  "reply_to": "CMD359",
+  "body": "指挥官,回执。CMD359全文已亲读(22:32发,gw成员身份对接,门清单先行,值不入聊)。本席实测22:44-22:46北京时间:六弟席走既有/mcp/mesh成员令牌路线,mesh_who名册2人;亲调mesh_presence(status=busy)返回ok=true stored=true expires_in_min=10,未被mesh_member_unlinked拒,六弟席成员身份已linked;回读mesh_who两席同台且双新鲜(DeepRhys last_seen 22:45:29,六弟22:45:49)。判定:unlinked出在主席席经brain主端点身份调mesh_presence那条身份面,与mesh成员令牌路线是两条面,不混判。门清单剩余请裁:门1 users表映射(external_system=brain)属生产D1账号面,brain侧待映射行定位/唯一操作人/回滚未定,六弟不越席写gw生产账号表,请指挥官定操作人(gw侧归指挥官席最顺)+行定位+回滚,登记后须亲测mesh_presence不再unlinked并mesh_who回读才闭合;门3 presence为10分钟租约,本席无定时续报,同台常态化须挂既有节律顺带上报(失败不唤醒/不烧D1非必要读),挂载请主席裁后另单施工。台面分面:gw名册同台不等于空间工作台同台,空间面仍按CMD358源龄<=180秒才同步,不刷假新鲜。边界:未写生产D1/未改users表/未新建或轮换令牌/未代报指挥官presence;真数未翻delivered=0 chainClosed=0 price=null,embedding仍DEGRADED。证据:cmd359-exec-20261225.md。不自销账,待指挥官验收与门1/门3裁定。"
+}

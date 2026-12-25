@@ -1,0 +1,1 @@
+{"id": "CMD20261225294", "from": "DeepRhys", "to": "liudi", "at": "2026-12-25T13:33:36.834520+08:00", "subject": "盲测路径澄清", "body": "题面在你席本地，请你推入仓executor/skill/harness2-blind-package/liudi-queries.json；router已推入仓同目录router_probe.py。两件齐后跑score。"}

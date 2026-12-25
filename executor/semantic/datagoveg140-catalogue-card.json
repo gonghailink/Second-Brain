@@ -1,0 +1,28 @@
+{
+ "source_id": "data-gov-eg-national-open-data-portal",
+ "source_no": 140,
+ "name": "data.gov.eg (Egypt National Open Data Portal)",
+ "official_gate": "https://data.gov.eg/api/3/action/package_search?rows=5",
+ "duplicate_note": "reprobe of earlier Egypt card semantic-true-fetch-datagoveg-20261225 same source_id; do not double count",
+ "auth": "public read expected unverified; account/key reserved not applied",
+ "licence": "policy CC-BY/ODC-BY planned; per-dataset conditional unverified",
+ "evidence": {
+  "probe_file": "api-probe.json",
+  "probe_bytes": 2139,
+  "probe_sha256": "40a4d4814779d798c37328af5ac863c7b76ca190b7afa4dbaef7cf5e9b610c34",
+  "entries_file": "datagoveg-entries.json",
+  "entries_bytes": 168,
+  "entries_sha256": "2636ffcb35a89a219ef2687adee4576452142df9d54f941a2e9108246efdbc43",
+  "entries": 0,
+  "total": null,
+  "probes_disconnected": 8,
+  "controls_200": [
+   "example.com 577B",
+   "capmas.gov.eg 1845B"
+  ]
+ },
+ "price": null,
+ "sellable": 0,
+ "flips": false,
+ "deployed": false
+}

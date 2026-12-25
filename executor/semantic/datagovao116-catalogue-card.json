@@ -1,0 +1,23 @@
+{
+ "source_id": "data-gov-ao-angola-open-data",
+ "source_no": 116,
+ "name": "data.gov.ao (Angola open data gate, as tasked; re-probe, same domain previously source 82)",
+ "official_gate": "https://data.gov.ao/api/3/action/package_search?rows=5",
+ "auth": "public read expected unverified; account/key reserved not applied",
+ "licence": "per-dataset conditional unverified",
+ "evidence": {
+  "probe_summary": "8 probes all RemoteDisconnected (ckan search/list, root, http, www, dados.gov.ao search/root, data.json); control example.com 200/577B",
+  "raw_file": "api-probe.json",
+  "raw_bytes": 1989,
+  "raw_sha256": "154820844e232bfef6ae1d3276f70cd35ff12d39c5da04c9f1e0b8e98a3e9059",
+  "entries_bytes": 53,
+  "entries_sha256": "5a846b8b84cf079294448fb0fbe4be97552b985a4e5f631632cdc082d5832296",
+  "entries": 0,
+  "total_count": null
+ },
+ "duplicate_note": "same domain as source 82 semantic-true-fetch-datagovao-20261225; this is re-probe under tasked no.116, not a new distinct source",
+ "price": null,
+ "sellable": 0,
+ "flips": false,
+ "deployed": false
+}

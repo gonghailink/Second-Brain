@@ -1,0 +1,137 @@
+{
+ "source_id": "data-gouv-fr-api-datasets",
+ "fetched_at": "2026-12-25T11:25:04.910304+08:00",
+ "total_count": 78318,
+ "http_status": 200,
+ "entries": [
+  {
+   "id": "6ac7affa6bb0f2237411d605",
+   "slug": "reseau-de-balises-meteo-de-la-ffvl-federation-francaise-de-vol-libre",
+   "title": "Réseau de balises météo de la FFVL (Fédération Française de Vol Libre)",
+   "organization": "Fédération Française de Vol Libre",
+   "organization_slug": "federation-francaise-de-vol-libre",
+   "owner": null,
+   "license": "lov2",
+   "created_at": "2026-10-08T15:00:10.150000+00:00",
+   "last_modified": "2026-12-25T03:25:02.030000+00:00",
+   "num_resources": 2,
+   "resource_formats": [
+    "json"
+   ],
+   "tags": [
+    "balise",
+    "balise-meteo",
+    "boomerang",
+    "cerf-volant",
+    "delta",
+    "deltaplane",
+    "kite",
+    "kite-surf",
+    "kitesurf",
+    "land-kite",
+    "meteo",
+    "parapente",
+    "releves",
+    "snow-kite",
+    "speed-riding",
+    "station-meteo",
+    "vent"
+   ],
+   "frequency": "continuous",
+   "spatial": [
+    "country:fr"
+   ],
+   "official_url": "https://www.data.gouv.fr/datasets/reseau-de-balises-meteo-de-la-ffvl-federation-francaise-de-vol-libre"
+  },
+  {
+   "id": "691467f0f5dd0286d55bdd48",
+   "slug": "irve-dynamique-organisation-parera-mobilite",
+   "title": "IRVE dynamique (organisation Parera Mobilité)",
+   "organization": "PARERA MOBILITE",
+   "organization_slug": "parera-mobilite",
+   "owner": null,
+   "license": "lov2",
+   "created_at": "2025-11-12T10:56:48.928000+00:00",
+   "last_modified": "2026-12-25T03:25:01.503000+00:00",
+   "num_resources": 1,
+   "resource_formats": [
+    "csv"
+   ],
+   "tags": [
+    "donnees-ouvertes",
+    "fichier-irve-de-bornes-de-recharge",
+    "irve-stations-de-recharge"
+   ],
+   "frequency": "fiveMinutes",
+   "spatial": [
+    "country-subset:fr:metro",
+    "country:fr"
+   ],
+   "official_url": "https://www.data.gouv.fr/datasets/irve-dynamique-organisation-parera-mobilite"
+  },
+  {
+   "id": "612da9f3e3cb991fc1ef6a5c",
+   "slug": "citoyennete-decoupage-des-sites-de-vote-grand-poitiers-donnees-de-reference-1",
+   "title": "Citoyenneté- Découpage des sites de vote - Grand Poitiers Données de référence",
+   "organization": "Grand Poitiers Open Data",
+   "organization_slug": "grand-poitiers-open-data",
+   "owner": null,
+   "license": "lov2",
+   "created_at": "2021-08-31T06:02:59.235000+00:00",
+   "last_modified": "2026-07-28T08:49:04.524000+00:00",
+   "num_resources": 3,
+   "resource_formats": [
+    "geojson",
+    "url"
+   ],
+   "tags": [],
+   "frequency": "unknown",
+   "spatial": null,
+   "official_url": "https://www.data.gouv.fr/datasets/citoyennete-decoupage-des-sites-de-vote-grand-poitiers-donnees-de-reference-1"
+  },
+  {
+   "id": "69e8d44ccd5a1d92bd4c363f",
+   "slug": "esim-isim-dans-les-infrastructures-iot-industrielles",
+   "title": "eSIM / iSIM dans les infrastructures IoT industrielles",
+   "organization": "sarl 1.0 acola Groupe Bisatel",
+   "organization_slug": "sarl-1-0-acola-groupe-bisatel",
+   "owner": null,
+   "license": "lov2",
+   "created_at": "2026-04-22T13:59:40.721000+00:00",
+   "last_modified": "2026-04-23T13:12:54.014000+00:00",
+   "num_resources": 2,
+   "resource_formats": [
+    "7z",
+    "csv"
+   ],
+   "tags": [
+    "iot"
+   ],
+   "frequency": "triennial",
+   "spatial": [
+    "country-group:ue"
+   ],
+   "official_url": "https://www.data.gouv.fr/datasets/esim-isim-dans-les-infrastructures-iot-industrielles"
+  },
+  {
+   "id": "550ae9dcc751df433e882845",
+   "slug": "les-panneaux-electroniques-dinformation-a-issy-les-moulineaux",
+   "title": "Les panneaux électroniques d'information à Issy-les-Moulineaux",
+   "organization": "Ville d'Issy-les-Moulineaux",
+   "organization_slug": "ville-d-issy-les-moulineaux",
+   "owner": null,
+   "license": "fr-lo",
+   "created_at": "2015-03-19T16:23:08.210000+00:00",
+   "last_modified": "2015-08-19T23:44:41.556000+00:00",
+   "num_resources": 1,
+   "resource_formats": [],
+   "tags": [
+    "mobilier-urbain",
+    "panneaux"
+   ],
+   "frequency": "annual",
+   "spatial": [],
+   "official_url": "https://www.data.gouv.fr/datasets/les-panneaux-electroniques-dinformation-a-issy-les-moulineaux"
+  }
+ ]
+}

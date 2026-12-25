@@ -1,0 +1,24 @@
+{
+ "source_id": "data-gouv-fr-api-datasets",
+ "name": "data.gouv.fr API (France official open data portal, udata)",
+ "official_gate": "https://www.data.gouv.fr/api/1/datasets/?page_size=5&sort=-last_update (official API door, descriptive UA, no credentials); probes in api-probe.json",
+ "auth": "none for public read search; write operations / API key not attempted (reserved)",
+ "licence": "per-dataset license field retained in entries, conditional per dataset; no blanket licence claimed",
+ "evidence": {
+  "http_status": 200,
+  "raw_bytes": 47319,
+  "raw_sha256": "6232ab91f62ad30b1ae9cfb473111b994c8da1ef942c46bd90e89f37ec09c64f",
+  "entries_bytes": 4188,
+  "entries_sha256": "0beb73fbb0c9e43ea72bc67d0cd2d0cb4037177c58b430975f76d0b5fbfc3434",
+  "entries": 5,
+  "total_count": 78318,
+  "organizations_status": 200,
+  "organizations": 7485,
+  "licenses_status": 200,
+  "licenses": 12
+ },
+ "price": null,
+ "sellable": 0,
+ "flips": false,
+ "deployed": false
+}

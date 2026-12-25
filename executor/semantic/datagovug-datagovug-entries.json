@@ -1,5 +1,7 @@
 {
- "source": "data.gov.ug",
- "total": null,
- "entries": []
+  "source_no": 130,
+  "source_id": "data-gov-ug-uganda-open-data",
+  "entries": [],
+  "total": null,
+  "note": "official door disconnected, zero true entries, not fabricated"
 }

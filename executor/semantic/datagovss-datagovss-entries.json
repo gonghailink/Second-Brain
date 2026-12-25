@@ -1,5 +1,9 @@
 {
   "source_id": "data-gov-ss-south-sudan-open-data",
+  "source_no": 133,
+  "endpoint": "https://data.gov.ss/api/3/action/package_search?rows=5",
   "total": null,
-  "entries": []
+  "entries": [],
+  "entries_count": 0,
+  "note": "entries=[]/total=null means no true entries obtained this probe; not fabricated"
 }

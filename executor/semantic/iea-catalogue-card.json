@@ -1,0 +1,22 @@
+{
+ "source_id": "iea-mes-api",
+ "name": "IEA Monthly Electricity Statistics API (api.iea.org/mes, official, no key); detailed balances/releases API requires enterprise licence key - reserved",
+ "official_gate": "https://api.iea.org/mes/latest/month?COUNTRY={country}&YEAR=2025&MONTH=10&PRODUCT=Net%20electricity%20production&share=true",
+ "auth": "none (mes monthly electricity); www.iea.org/api releases requires enterprise licence API key - reserved, not registered",
+ "licence": "IEA data terms / CC BY 4.0 for free highlights per IEA terms; per-dataset conditional, attribution IEA Paris",
+ "evidence": {
+  "http_status": 200,
+  "raw_bytes": 1406,
+  "raw_sha256": "f5a6859c171afcf3d2e441718160367439ce67ffb23e7cf42f1a3ecf1dad978a",
+  "entries_bytes": 2147,
+  "entries_sha256": "b4cbb7e1c3f8ac935381665616d65f61af0459d5e0150b7a30fcd1b6c029e3fc",
+  "entries": 5,
+  "product": "Net electricity production",
+  "period": "October 2025",
+  "unit": "GWh (MES convention; response carries no unit field)"
+ },
+ "price": null,
+ "sellable": 0,
+ "flips": false,
+ "deployed": false
+}

@@ -1,0 +1,19 @@
+{
+ "source_id": "unicef-sdmx-api",
+ "name": "UNICEF Data Warehouse SDMX API (GLOBAL_DATAFLOW)",
+ "official_gate": "https://sdmx.data.unicef.org/ws/public/sdmxapi/rest/data/UNICEF,GLOBAL_DATAFLOW,1.0/CHN+USA+JPN+DEU+IND.CME_MRY0T4._T?startPeriod=2020&endPeriod=2023",
+ "auth": "none",
+ "licence": "UNICEF data terms / attribution; per-dataset conditional",
+ "evidence": {
+  "http_status": 200,
+  "raw_bytes": 3704,
+  "raw_sha256": "aed960d2b939c99a6d430e12af0f42faeb5763508617a6cdedd1f2783219fd5a",
+  "entries_bytes": 4976,
+  "entries_sha256": "3cece8bf06764267f18608407e14b0b6fc32fbf714666361d9c6fbb5fb020cc9",
+  "entries": 20
+ },
+ "price": null,
+ "sellable": 0,
+ "flips": false,
+ "deployed": false
+}

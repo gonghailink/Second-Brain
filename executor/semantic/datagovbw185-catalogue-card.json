@@ -1,0 +1,30 @@
+{
+  "source_id": "data-gov-bw-botswana-open-data",
+  "source_no": 185,
+  "name": "Botswana open data portal (data.gov.bw)",
+  "country": "BW",
+  "region": "Southern Africa",
+  "languages": [
+    "en",
+    "tn"
+  ],
+  "endpoint": "https://data.gov.bw/api/3/action/package_search?rows=5",
+  "entries": 0,
+  "total": null,
+  "duplicate_note": "reprobe of source 121 same gate same source_id, do not double count",
+  "public_read": "expected_unverified",
+  "account_key": "reserved_not_done",
+  "licence": "per-dataset conditional unverified",
+  "price": null,
+  "sellable": 0,
+  "flips": false,
+  "deployed": false,
+  "delivered_gw_aladdin": false,
+  "probe_file": "api-probe.json",
+  "probe_bytes": 2765,
+  "probe_sha256": "ac1b8e83711417d3482958976c489a6667c3173c69162fd758d79306332f8bcf",
+  "entries_file": "datagovbw-entries.json",
+  "entries_bytes": 186,
+  "entries_sha256": "d533bc832dc33229602c0311eac583cc6d3874172b70ac4cce92da21773ae6cc",
+  "judgement": "待补"
+}

@@ -1,0 +1,27 @@
+{
+  "auth": "public datasets no key verified 200; account/key reserved not applied",
+  "deployed": false,
+  "duplicate_note": "reprobe of source 77, 131, 179 and 200 same gate same source_id; do not double count as independent source",
+  "evidence": {
+    "entries": 5,
+    "entries_bytes": 1327,
+    "entries_file": "datagovrw-entries.json",
+    "entries_sha256": "1515516b7b74c36d25dcef1b07c24af34e2f437811680087b8cdb602bf8ee5c8",
+    "http_status": 200,
+    "probe_bytes": 2766,
+    "probe_file": "api-probe.json",
+    "probe_sha256": "e085273a6cc5a2003440abf9b4d7d2c28d2d60a7945844286365777c2b382247",
+    "raw_bytes": 137543,
+    "raw_file": "api-raw.json",
+    "raw_sha256": "506acf9357f7f699ffc00861dc6db4fe357fd682d92d3367fdd314104c7194f9",
+    "total_count": 282
+  },
+  "flips": false,
+  "licence": "per-dataset conditional unverified; API payload no licence field in sampled entries, do not extrapolate",
+  "name": "data.gov.rw (Rwanda Data Sharing Platform)",
+  "official_gate": "https://api.data.gov.rw/api/v1/datasets/public?limit=5&page=1",
+  "price": null,
+  "sellable": 0,
+  "source_id": "data-gov-rw-rwanda-data-sharing-platform",
+  "source_no": 210
+}

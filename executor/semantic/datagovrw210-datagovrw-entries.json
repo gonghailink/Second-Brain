@@ -1,0 +1,43 @@
+{
+  "source_id": "data-gov-rw-rwanda-data-sharing-platform",
+  "source_no": 210,
+  "official_gate": "https://api.data.gov.rw/api/v1/datasets/public?limit=5&page=1",
+  "total": 282,
+  "entries": [
+    {
+      "id": "007ffcc4-2089-4964-ae0e-7083f133b865",
+      "name": "EICV7: Savings",
+      "table": "eicv7_s10c_savings",
+      "classification": "PUBLIC",
+      "published": true
+    },
+    {
+      "id": "0117f2b2-fbd0-42a6-aea3-e6667b01a20a",
+      "name": "EICV5 (VUP): Livestock (4)",
+      "table": "eicv5_vup_s7a4_livestock",
+      "classification": "PUBLIC",
+      "published": true
+    },
+    {
+      "id": "015aac9e-4e7e-4f8d-aee5-575f9dea3f3d",
+      "name": "Combined rate of unemployment and time-related underemployment (Quarterly)",
+      "table": "rwa_nisr_ind_lab_lfs_lu2_q",
+      "classification": "PUBLIC",
+      "published": true
+    },
+    {
+      "id": "025de6ff-8aed-482b-ba29-0d17e9149b85",
+      "name": "EICV5 (VUP): VUP, Ubudehe, and RSSP Schemes (1)",
+      "table": "eicv5_vup_s9c_vup_ubudehe_and_rssp_schemes",
+      "classification": "PUBLIC",
+      "published": true
+    },
+    {
+      "id": "04118c00-af29-46aa-941a-4ef118ba19c7",
+      "name": "Season A: Crop production",
+      "table": "rwa_sas_seasona_crop_production",
+      "classification": "PUBLIC",
+      "published": true
+    }
+  ]
+}

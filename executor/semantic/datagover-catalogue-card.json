@@ -1,0 +1,18 @@
+{
+  "source_id": "data-gov-er-eritrea-open-data",
+  "source_no": 93,
+  "official_door": "https://data.gov.er/api/3/action/package_search?rows=5",
+  "access": "public read expected unverified, account/key reserved not done",
+  "licence": "conditional per dataset unverified",
+  "probe_bytes": 1735,
+  "probe_sha256": "01b6259d4240b6bc6883b10cbf403123fbf15e9d87249f9b6a0fb91ecf2341cb",
+  "entries_bytes": 163,
+  "entries_sha256": "266f562ef9c5ab8749c09acff8a6763600910ff620685edbc7bae85ad25e0915",
+  "entries_count": 0,
+  "total": null,
+  "price": null,
+  "sellable": 0,
+  "flips": false,
+  "deployed": false,
+  "gw_aladdin_delivered": false
+}

@@ -1,0 +1,32 @@
+{
+  "source_id": "data-gov-mg-madagascar-open-data",
+  "source_no": 191,
+  "name": "data.gov.mg Madagascar open data (tasked domain)",
+  "country": "Madagascar",
+  "domain_tasked": "data.gov.mg",
+  "duplicate_note": "reprobe of source 117, same door same source_id, not double counted",
+  "official_door_verified": false,
+  "endpoint_candidates": [
+    "https://data.gov.mg/api/3/action/package_search?rows=5",
+    "https://data.gouv.mg/",
+    "https://opendata.gov.mg/"
+  ],
+  "access": "public_read_expected_unverified",
+  "auth": "account/key reserved not done",
+  "licence": "per-dataset conditional unverified",
+  "entries_count": 0,
+  "total": null,
+  "judgement": "待补",
+  "probe_file": "api-probe.json",
+  "probe_bytes": 3367,
+  "probe_sha256": "c53e620bc71de0ec7e515726909fcff650e7539a893a73af976671646633df2a",
+  "entries_file": "datagovmg-entries.json",
+  "entries_bytes": 242,
+  "entries_sha256": "4908d15aaed0d0acc404caf2b854d8ecf55a5cb9c1a4a70ddbb34f718def0a94",
+  "price": null,
+  "sellable": 0,
+  "flips": false,
+  "deployed": false,
+  "delivered_gw_aladdin": false,
+  "notes": "11 probes RemoteDisconnected; controls example.com 200/577B and INSTAT instat.mg 200. No wall bypass, no impersonation, third-party aggregates not counted as official entries."
+}

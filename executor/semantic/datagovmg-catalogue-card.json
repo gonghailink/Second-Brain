@@ -1,0 +1,31 @@
+{
+  "source_id": "data-gov-mg-madagascar-open-data",
+  "source_no": 117,
+  "name": "data.gov.mg Madagascar open data (tasked domain)",
+  "country": "Madagascar",
+  "domain_tasked": "data.gov.mg",
+  "official_door_verified": false,
+  "endpoint_candidates": [
+    "https://data.gov.mg/api/3/action/package_search?rows=5",
+    "https://data.gouv.mg/",
+    "https://opendata.gov.mg/"
+  ],
+  "access": "public_read_expected_unverified",
+  "auth": "account/key reserved not done",
+  "licence": "per-dataset conditional unverified",
+  "entries_count": 0,
+  "total": null,
+  "judgement": "待补",
+  "probe_file": "api-probe.json",
+  "probe_bytes": 4728,
+  "probe_sha256": "5e891e681023c80815e99836b382bc70c0dda16a74f9569e3ca5152c4501e755",
+  "entries_file": "datagovmg-entries.json",
+  "entries_bytes": 193,
+  "entries_sha256": "745697d09919e62e5319b9e833b9a9427e7030e746f517078cd8bed56b74738c",
+  "price": null,
+  "sellable": 0,
+  "flips": false,
+  "deployed": false,
+  "delivered_gw_aladdin": false,
+  "notes": "10 probes RemoteDisconnected; controls example.com 200 and INSTAT instat.mg 200. No wall bypass, no impersonation, third-party aggregates not counted as official entries."
+}

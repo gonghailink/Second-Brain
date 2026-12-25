@@ -1,0 +1,92 @@
+{
+ "source_id": "data-gov-uk-ckan-package-search",
+ "fetched_at": "2026-12-25T11:21:06.622841+08:00",
+ "total_count": 61995,
+ "entries": [
+  {
+   "id": "4e3398dc-0bf3-4d05-939c-45b0f1b44112",
+   "name": "uk-public-procurement-notices-june-20212",
+   "title": "UK Public Procurement Notices - June 2021",
+   "organization": "Crown Commercial Service",
+   "organization_name": "crown-commercial-service",
+   "license_id": null,
+   "license_title": null,
+   "metadata_created": "2023-12-08T19:02:19.085300",
+   "metadata_modified": "2026-12-24T22:00:32.214677",
+   "num_resources": 28,
+   "resource_formats": [
+    "APPLICATION/ZIP, APPLICATION/OCTET-STREAM, APPLICATION/X-ZIP-COMPRESSED, MULTIPART/X-ZIP"
+   ],
+   "tags": [],
+   "official_url": "https://www.data.gov.uk/dataset/uk-public-procurement-notices-june-20212"
+  },
+  {
+   "id": "8395a704-a83c-4712-b72a-cbe4f5c765ae",
+   "name": "uk-public-procurement-notices-september-20212",
+   "title": "UK Public Procurement Notices - September 2021",
+   "organization": "Crown Commercial Service",
+   "organization_name": "crown-commercial-service",
+   "license_id": null,
+   "license_title": null,
+   "metadata_created": "2023-12-08T19:02:17.655420",
+   "metadata_modified": "2026-12-24T22:00:31.171515",
+   "num_resources": 29,
+   "resource_formats": [
+    "APPLICATION/ZIP, APPLICATION/OCTET-STREAM, APPLICATION/X-ZIP-COMPRESSED, MULTIPART/X-ZIP"
+   ],
+   "tags": [],
+   "official_url": "https://www.data.gov.uk/dataset/uk-public-procurement-notices-september-20212"
+  },
+  {
+   "id": "ff425cee-00b2-4d09-8551-53c3ad6389d9",
+   "name": "uk-public-procurement-notices-november-20212",
+   "title": "UK Public Procurement Notices - November 2021",
+   "organization": "Crown Commercial Service",
+   "organization_name": "crown-commercial-service",
+   "license_id": null,
+   "license_title": null,
+   "metadata_created": "2023-12-08T19:02:16.732573",
+   "metadata_modified": "2026-12-24T22:00:30.358209",
+   "num_resources": 27,
+   "resource_formats": [
+    "APPLICATION/ZIP, APPLICATION/OCTET-STREAM, APPLICATION/X-ZIP-COMPRESSED, MULTIPART/X-ZIP"
+   ],
+   "tags": [],
+   "official_url": "https://www.data.gov.uk/dataset/uk-public-procurement-notices-november-20212"
+  },
+  {
+   "id": "5383597a-0170-4512-80d5-183d03ebfd04",
+   "name": "uk-public-procurement-notices-january-20222",
+   "title": "UK Public Procurement Notices - January 2022",
+   "organization": "Crown Commercial Service",
+   "organization_name": "crown-commercial-service",
+   "license_id": null,
+   "license_title": null,
+   "metadata_created": "2023-12-08T19:02:15.793387",
+   "metadata_modified": "2026-12-24T22:00:29.598320",
+   "num_resources": 31,
+   "resource_formats": [
+    "APPLICATION/ZIP, APPLICATION/OCTET-STREAM, APPLICATION/X-ZIP-COMPRESSED, MULTIPART/X-ZIP"
+   ],
+   "tags": [],
+   "official_url": "https://www.data.gov.uk/dataset/uk-public-procurement-notices-january-20222"
+  },
+  {
+   "id": "ad7b4a62-da7b-4520-a137-d5f077b7280d",
+   "name": "uk-public-procurement-notices-february-20222",
+   "title": "UK Public Procurement Notices - February 2022",
+   "organization": "Crown Commercial Service",
+   "organization_name": "crown-commercial-service",
+   "license_id": null,
+   "license_title": null,
+   "metadata_created": "2023-12-08T19:02:15.336044",
+   "metadata_modified": "2026-12-24T22:00:29.147309",
+   "num_resources": 27,
+   "resource_formats": [
+    "APPLICATION/ZIP, APPLICATION/OCTET-STREAM, APPLICATION/X-ZIP-COMPRESSED, MULTIPART/X-ZIP"
+   ],
+   "tags": [],
+   "official_url": "https://www.data.gov.uk/dataset/uk-public-procurement-notices-february-20222"
+  }
+ ]
+}

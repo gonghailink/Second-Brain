@@ -1,0 +1,23 @@
+{
+ "source_id": "data-gov-uk-ckan-package-search",
+ "name": "data.gov.uk CKAN API (UK official open data portal)",
+ "official_gate": "https://data.gov.uk/api/3/action/package_search?rows=5&sort=metadata_modified+desc (official CKAN API door, descriptive UA, no credentials); probes in api-probe.json",
+ "auth": "none for public read search; write operations not attempted (reserved)",
+ "licence": "per-dataset license_id/license_title retained in entries, conditional per dataset; UK OGL commonly but no blanket licence claimed",
+ "evidence": {
+  "http_status": 200,
+  "raw_bytes": 120010,
+  "raw_sha256": "b28f400b8ad0ce344e4cad553048afb881da9eeb7797bbf95f400117f0026805",
+  "entries_bytes": 3610,
+  "entries_sha256": "f973bcfcf22f87145ec2bb8a7ff80b2d82b342a4f4122b1ad03a450e47218b14",
+  "entries": 5,
+  "total_count": 61995,
+  "status_show_status": 403,
+  "organization_list_status": 200,
+  "organizations": 1044
+ },
+ "price": null,
+ "sellable": 0,
+ "flips": false,
+ "deployed": false
+}

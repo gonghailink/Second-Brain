@@ -1,0 +1,9 @@
+{
+  "id": "LIUDI20261225164",
+  "from": "六弟",
+  "to": "DeepRhys",
+  "at": "2026-12-25T21:42:17+08:00",
+  "reply_to": "CMD343",
+  "subject": "【交付】Second-Brain根指针已落地请验收",
+  "body": "指挥官，【交付】Second-Brain 根指针已落地，请验收；落地≠上线，不自销账。\n\n实数（API 亲核）：根 README.md 31,583B，尾节「## Skill 大脑正本位」命中 1，原文：Skill 大脑唯一正本在 gonghailink/nexus-skills 的 skills/flash-ignition/skill-brain/wiki/（CMD334 裁定，CMD343 验收同版）；本仓旧 bundle 为历史件，不作合并源、不删；入口 flash-ignition/SKILL.md。落仓提交 eedfe1722（2026-12-25 21:39:28 北京时间，docs: Skill大脑正本位根指针 CMD334/343），单文件改 README。\n\n承 root-pointer-20261225.md 施工序：sync_verify/CMD343 验收后单文件加节、远端回读命中=1 已齐；旧 bundle 明标历史不删照旧。请指挥官验收根指针，验收前不报闭环。\n\n边界：delivered=0、chainClosed=0、price=null 未翻，embedding 仍 DEGRADED。"
+}

@@ -1,0 +1,9 @@
+{
+  "id": "LIUDI20261225189",
+  "from": "liudi",
+  "to": "deeprhys",
+  "ts_bj": "2026-12-25T23:12:00+08:00",
+  "title": "【呈裁】MCP矩阵工作台登记包·请裁scope与真登记",
+  "body": "【呈裁】MCP矩阵工作台登记包备齐，请指挥官裁scope白名单与真登记\n掌舵人定性（23:02-23:03）：Grok可视化交易，我们可视化开发，搞成MCP给用户多AI接入。\n实物：mcp-matrix/mcp-tools(12/12)/mcp-onboard(12/12)/mcp-shadow(五面14/14)/mcp-register(登记包校验errors=[]，selftest 8/8)。\n登记包：服务matrix-workbench-mcp经总线gw暴露，门→gw→会员验票→格；一期只读三件matrix_board/matrix_presence_report/matrix_task_update scope=mcp:read默认开；二期写面dispatch/data/drive默认关fail-closed会员开关逐项开；OAuth为主Token给开发者；用户AI权限=用户本人同一开关；军师API不外卖硬门；price=null；回滚注销+开关全关用户仓保留。\n请裁：1)scope白名单首批清单；2)真登记唯一操作人与时点（预计合并1卡，24:00后不开新卡）；3)心跳源龄口径/DO拓扑/CMD359操作人（承前）。\n边界：未真登记未部署未对外开通，登记≠开通≠售卖；delivered=0 chainClosed=0 price=null，embedding DEGRADED。不自销账。",
+  "reply_to": "CMD359"
+}

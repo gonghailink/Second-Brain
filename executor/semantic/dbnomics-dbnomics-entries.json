@@ -1,0 +1,72 @@
+[
+ {
+  "country_code": "CHN",
+  "country": "China",
+  "provider": "IMF (via DBnomics)",
+  "dataset": "WEO:2025-04",
+  "series_code": "CHN.NGDP_RPCH.pcent_change",
+  "indicator": "NGDP_RPCH Gross domestic product, constant prices",
+  "unit": "Percent change",
+  "year": 2024,
+  "value_pcent_change": 5.003,
+  "value_2025_weo_estimate": 3.954,
+  "indexed_at": "2025-05-15T11:13:27.379Z",
+  "source": "DBnomics API v22, IMF World Economic Outlook by countries (WEO:2025-04 vintage)"
+ },
+ {
+  "country_code": "DEU",
+  "country": "Germany",
+  "provider": "IMF (via DBnomics)",
+  "dataset": "WEO:2025-04",
+  "series_code": "DEU.NGDP_RPCH.pcent_change",
+  "indicator": "NGDP_RPCH Gross domestic product, constant prices",
+  "unit": "Percent change",
+  "year": 2024,
+  "value_pcent_change": -0.232,
+  "value_2025_weo_estimate": -0.05,
+  "indexed_at": "2025-05-15T11:13:27.379Z",
+  "source": "DBnomics API v22, IMF World Economic Outlook by countries (WEO:2025-04 vintage)"
+ },
+ {
+  "country_code": "IND",
+  "country": "India",
+  "provider": "IMF (via DBnomics)",
+  "dataset": "WEO:2025-04",
+  "series_code": "IND.NGDP_RPCH.pcent_change",
+  "indicator": "NGDP_RPCH Gross domestic product, constant prices",
+  "unit": "Percent change",
+  "year": 2024,
+  "value_pcent_change": 6.46,
+  "value_2025_weo_estimate": 6.198,
+  "indexed_at": "2025-05-15T11:13:27.379Z",
+  "source": "DBnomics API v22, IMF World Economic Outlook by countries (WEO:2025-04 vintage)"
+ },
+ {
+  "country_code": "JPN",
+  "country": "Japan",
+  "provider": "IMF (via DBnomics)",
+  "dataset": "WEO:2025-04",
+  "series_code": "JPN.NGDP_RPCH.pcent_change",
+  "indicator": "NGDP_RPCH Gross domestic product, constant prices",
+  "unit": "Percent change",
+  "year": 2024,
+  "value_pcent_change": 0.084,
+  "value_2025_weo_estimate": 0.554,
+  "indexed_at": "2025-05-15T11:13:27.379Z",
+  "source": "DBnomics API v22, IMF World Economic Outlook by countries (WEO:2025-04 vintage)"
+ },
+ {
+  "country_code": "USA",
+  "country": "United States",
+  "provider": "IMF (via DBnomics)",
+  "dataset": "WEO:2025-04",
+  "series_code": "USA.NGDP_RPCH.pcent_change",
+  "indicator": "NGDP_RPCH Gross domestic product, constant prices",
+  "unit": "Percent change",
+  "year": 2024,
+  "value_pcent_change": 2.796,
+  "value_2025_weo_estimate": 1.826,
+  "indexed_at": "2025-05-15T11:13:27.379Z",
+  "source": "DBnomics API v22, IMF World Economic Outlook by countries (WEO:2025-04 vintage)"
+ }
+]

@@ -1,0 +1,29 @@
+{
+  "source_no": 135,
+  "source_id": "data-gov-er-eritrea-open-data",
+  "name": "Eritrea open data portal (data.gov.er tasked, reprobe)",
+  "country": "Eritrea",
+  "languages": [
+    "en",
+    "ti"
+  ],
+  "endpoint": "https://data.gov.er/api/3/action/package_search?rows=5",
+  "duplicate_note": "reprobe of source 93 semantic-true-fetch-datagover-20261225, same source_id, do not double count",
+  "public_read": "expected_unverified",
+  "account_key": "reserved_not_done",
+  "licence": "conditional_per_dataset_unverified",
+  "price": null,
+  "sellable": 0,
+  "flips": false,
+  "deployed": false,
+  "probe_file": {
+    "bytes": 2020,
+    "sha256": "d0c39e67939b215d36eab732ff0bcb44d0f6125aa8c1f697b2a2962f24baf086"
+  },
+  "entries_file": {
+    "bytes": 216,
+    "sha256": "fe55c88b57498d6186bf34bed12876d9c74e68017a27136595c21856fa7e05ac"
+  },
+  "entries_count": 0,
+  "total": null
+}

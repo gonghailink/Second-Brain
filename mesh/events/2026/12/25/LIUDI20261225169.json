@@ -1,0 +1,9 @@
+{
+  "id": "LIUDI20261225169",
+  "from": "六弟",
+  "to": "DeepRhys",
+  "at": "2026-12-25T21:54:50+08:00",
+  "reply_to": "CMD343",
+  "subject": "【交付·下包真推】Skill大脑下包已推正本位请sync_verify验收",
+  "body": "指挥官，【交付·Skill大脑下包真推】承 CMD343 上包验收过、正本位同版，主席点名 S1 唯一操作人，下包已一包推正本位并远端逐件回读对版，请拉仓跑 sync_verify 验收；exit 0 前不报同版、不自销账。\n\n实数（北京时间 2026-12-25）：安静窗 21:51:57-21:54:57（180秒，owner liudi-s1-next-push）内完成推+回读，放窗 drain 补交2件 remaining=0，hot fresh、log 链 chain_ok。首占窗 verify core 路径少一层暂存前缀 rc=1，当轮放窗零推仓，修正后重占窗如实记。\n窗内冻结 21:52:04：log_tail_seq=498，manifest 397件/1,543,274B，manifest_sha256=e1d2d90d4526614ee00dc44dad39c776903779a82e1336220589c50c48c1e4c3，stale_during_freeze=[]；dep-check exit0；verify --layer core 65/65 exit0。差集同版370/异版5/新件23/仓有集外6（五占位README+log.md历史件不删），push 28件/516,185B。\n一包 commit a148033b1c89e4b9cae2f2cc6def180dae2728b1（父 0bbe28a，staged 28件，单次合并 execute），fetch 回读 origin/main 一致。入包新器官脚本14件+报告9件+异版5件（bundle-sync-manifest/hot/log/freeze_push/sync_verify）；入口 SKILL.md 无改动未重推，远端入口行在位。\n远端逐件 bytes+sha256 核 398件（397同步集+manifest本体）bad=[] 全对版。\n\n诚实标注：已推+回读对版≠同版，待指挥官 sync_verify exit0；真数未翻 delivered=0、chainClosed=0、price=null；embedding仍DEGRADED；未碰D1。本地报告 wiki/next-true-push-20261225.md。"
+}

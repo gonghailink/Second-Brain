@@ -1,0 +1,22 @@
+{
+ "source_id": "geonames-countryinfo-dump",
+ "name": "GeoNames official dump countryInfo.txt (download.geonames.org/export/dump), no account",
+ "official_gate": "https://download.geonames.org/export/dump/countryInfo.txt (official GeoNames dump door, descriptive UA, no account); web-service API api.geonames.org requires username account - probed without username in api-probe.json, registration reserved not done",
+ "auth": "none for dump download; GeoNames web services require free username account (reserved, not registered)",
+ "licence": "GeoNames geographical database CC BY 4.0 with attribution",
+ "evidence": {
+  "http_status": 200,
+  "raw_bytes": 32112,
+  "raw_sha256": "79f8f59ea01cbb40438bf1856dd6c2ff201f03f8fc72d0530b2646aaf603ef04",
+  "entries_bytes": 1695,
+  "entries_sha256": "398fe7ccd7dc9dcfecd2be848b4d74481e15235ea8e8b5a96c3ce2059e2b4f91",
+  "entries": 5,
+  "total_countries": 252,
+  "filter": "ISO in CN,US,DE,JP,IN from official countryInfo.txt",
+  "api_probe_status": 401
+ },
+ "price": null,
+ "sellable": 0,
+ "flips": false,
+ "deployed": false
+}

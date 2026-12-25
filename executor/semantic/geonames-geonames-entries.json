@@ -1,0 +1,72 @@
+{
+ "source": "GeoNames countryInfo dump",
+ "filter": "ISO in CN,US,DE,JP,IN from official countryInfo.txt",
+ "total_countries": 252,
+ "entries": [
+  {
+   "iso": "CN",
+   "iso3": "CHN",
+   "country": "China",
+   "capital": "Beijing",
+   "area_sq_km": 9596960.0,
+   "population": 1406585000,
+   "continent": "AS",
+   "currency_code": "CNY",
+   "languages": "zh-CN,yue,wuu,dta,ug,za",
+   "geoname_id": 1814991,
+   "neighbours": "LA,BT,TJ,KZ,MN,AF,NP,MM,KG,PK,KP,RU,VN,IN"
+  },
+  {
+   "iso": "US",
+   "iso3": "USA",
+   "country": "United States",
+   "capital": "Washington",
+   "area_sq_km": 9629091.0,
+   "population": 341784857,
+   "continent": "NA",
+   "currency_code": "USD",
+   "languages": "en-US,es-US,haw,fr",
+   "geoname_id": 6252001,
+   "neighbours": "CA,MX,CU"
+  },
+  {
+   "iso": "DE",
+   "iso3": "DEU",
+   "country": "Germany",
+   "capital": "Berlin",
+   "area_sq_km": 357021.0,
+   "population": 83491249,
+   "continent": "EU",
+   "currency_code": "EUR",
+   "languages": "de",
+   "geoname_id": 2921044,
+   "neighbours": "CH,PL,NL,DK,BE,CZ,LU,FR,AT"
+  },
+  {
+   "iso": "JP",
+   "iso3": "JPN",
+   "country": "Japan",
+   "capital": "Tokyo",
+   "area_sq_km": 377835.0,
+   "population": 123366734,
+   "continent": "AS",
+   "currency_code": "JPY",
+   "languages": "ja",
+   "geoname_id": 1861060,
+   "neighbours": ""
+  },
+  {
+   "iso": "IN",
+   "iso3": "IND",
+   "country": "India",
+   "capital": "New Delhi",
+   "area_sq_km": 3287590.0,
+   "population": 1463865525,
+   "continent": "AS",
+   "currency_code": "INR",
+   "languages": "en-IN,hi,bn,te,mr,ta,ur,gu,kn,ml,or,pa,as,bh,sat,ks,ne,sd,kok,doi,mni,sit,sa,fr,lus,inc",
+   "geoname_id": 1269750,
+   "neighbours": "CN,NP,MM,BT,PK,BD"
+  }
+ ]
+}

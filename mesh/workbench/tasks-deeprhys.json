@@ -1,0 +1,65 @@
+{
+ "at": "2026-12-26T07:09:59+08:00",
+ "seat": "deeprhys",
+ "tasks": [
+  {
+   "claimedBy": "deeprhys",
+   "evidence": "brain-maintenance/ci-push-package-20261226/REPORT.md",
+   "id": "L1",
+   "note": "余红doors4等434真链,两席对账后推",
+   "status": "done-pending-verify",
+   "title": "CI推仓包23步组装"
+  },
+  {
+   "claimedBy": "deeprhys",
+   "evidence": "brain-maintenance/verify-stock-batch4-20261226/REPORT.md",
+   "id": "L2",
+   "note": "179/179覆盖",
+   "status": "done",
+   "title": "verify存量收编100%"
+  },
+  {
+   "claimedBy": "deeprhys",
+   "evidence": "brain-maintenance/verify-registry-merge-exec-20261226/REPORT.md",
+   "id": "L3",
+   "note": "validate PASS快照可回滚",
+   "status": "done",
+   "title": "影子registry合并入正本195件"
+  },
+  {
+   "claimedBy": "deeprhys",
+   "evidence": "brain-maintenance/dispatch-register-gate-20261226/REPORT.md",
+   "id": "L4",
+   "note": "无GATE PASS不销账",
+   "status": "done",
+   "title": "派单注册门模板"
+  },
+  {
+   "claimedBy": "deeprhys-refill",
+   "id": "L5",
+   "leaseExpiresAt": "2026-12-26T09:09:59+08:00",
+   "note": "本格,推账本留主席亲手",
+   "status": "running",
+   "title": "工作台任务板推送准备"
+  },
+  {
+   "claimedBy": "liudi",
+   "id": "B1",
+   "note": "CMD361-369待回,心跳停2026-12-25 23:29",
+   "status": "blocked",
+   "title": "六弟434真链整批补推"
+  },
+  {
+   "id": "Q1",
+   "note": "待主席裁,入口已过线",
+   "status": "queued",
+   "title": "三件套哨装机与归档执行"
+  },
+  {
+   "id": "Q2",
+   "note": "准备就绪待点火令,D1读41.62%",
+   "status": "queued",
+   "title": "阿拉丁周源首跑点火"
+  }
+ ]
+}

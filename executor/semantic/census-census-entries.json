@@ -1,0 +1,62 @@
+[
+ {
+  "dataset": "NST-EST2024-ALLDATA",
+  "dataset_label": "National State Population Totals: 2020-2024",
+  "state_fips": "06",
+  "state": "California",
+  "region": "4",
+  "division": "9",
+  "estimates_base_2020": 39555674,
+  "pop_estimate_2023": 39198693,
+  "pop_estimate_2024": 39431263,
+  "npopchg_2024": 232570
+ },
+ {
+  "dataset": "NST-EST2024-ALLDATA",
+  "dataset_label": "National State Population Totals: 2020-2024",
+  "state_fips": "48",
+  "state": "Texas",
+  "region": "3",
+  "division": "7",
+  "estimates_base_2020": 29149458,
+  "pop_estimate_2023": 30727890,
+  "pop_estimate_2024": 31290831,
+  "npopchg_2024": 562941
+ },
+ {
+  "dataset": "NST-EST2024-ALLDATA",
+  "dataset_label": "National State Population Totals: 2020-2024",
+  "state_fips": "12",
+  "state": "Florida",
+  "region": "3",
+  "division": "5",
+  "estimates_base_2020": 21538192,
+  "pop_estimate_2023": 22904868,
+  "pop_estimate_2024": 23372215,
+  "npopchg_2024": 467347
+ },
+ {
+  "dataset": "NST-EST2024-ALLDATA",
+  "dataset_label": "National State Population Totals: 2020-2024",
+  "state_fips": "36",
+  "state": "New York",
+  "region": "1",
+  "division": "2",
+  "estimates_base_2020": 20203772,
+  "pop_estimate_2023": 19737367,
+  "pop_estimate_2024": 19867248,
+  "npopchg_2024": 129881
+ },
+ {
+  "dataset": "NST-EST2024-ALLDATA",
+  "dataset_label": "National State Population Totals: 2020-2024",
+  "state_fips": "42",
+  "state": "Pennsylvania",
+  "region": "1",
+  "division": "2",
+  "estimates_base_2020": 13002909,
+  "pop_estimate_2023": 13017721,
+  "pop_estimate_2024": 13078751,
+  "npopchg_2024": 61030
+ }
+]

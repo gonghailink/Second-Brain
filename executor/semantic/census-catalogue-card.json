@@ -1,0 +1,24 @@
+{
+ "source_id": "us-census-popest-bulk",
+ "name": "U.S. Census Bureau Population Estimates Program state totals bulk CSV (www2.census.gov NST-EST2024-ALLDATA, official, no key); API door api.census.gov now returns Missing Key page without key",
+ "official_gate": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/state/totals/NST-EST2024-ALLDATA.csv (official bulk CSV, descriptive UA); API probe https://api.census.gov/data/2023/acs/acs1 recorded in api-probe.json",
+ "auth": "none for bulk; API key required for api.census.gov (registration reserved, not applied for)",
+ "licence": "U.S. federal government work, public domain; attribution to U.S. Census Bureau requested; no per-entry licence field in CSV",
+ "evidence": {
+  "http_status": 200,
+  "raw_bytes": 41378,
+  "raw_sha256": "b8b50bd345d8a5f33d5c8a28c95aeaa0a50971356f000d9b48276a65fd9022a7",
+  "entries_bytes": 1583,
+  "entries_sha256": "ba08746a3ca72b3d460f45ae34f8efb7cb56b67918b45ec4943b7448e534ff5e",
+  "entries": 5,
+  "dataset": "NST-EST2024-ALLDATA",
+  "rows_total": 66,
+  "last_modified": "Thu, 19 Dec 2024 13:35:06 GMT",
+  "filter": "SUMLEV=040, STATE in 06/48/12/36/42 (CA/TX/FL/NY/PA), POPESTIMATE2024",
+  "api_probe": "Missing Key HTML, HTTP 200, see api-probe.json"
+ },
+ "price": null,
+ "sellable": 0,
+ "flips": false,
+ "deployed": false
+}

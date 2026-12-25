@@ -1,0 +1,21 @@
+{
+ "source_id": "datacite-rest-api",
+ "name": "DataCite REST API (api.datacite.org/dois) climate datasets registered 2024, no key",
+ "official_gate": "https://api.datacite.org/dois?query=climate&resource-type-id=dataset&registered=2024&page%5Bsize%5D=5 (official DataCite REST API, descriptive UA, no key for public metadata read)",
+ "auth": "none for public metadata read",
+ "licence": "DataCite metadata reuse per DataCite terms with attribution; per-entry rights vary and are carried in entries.rights (some entries have empty rightsList)",
+ "evidence": {
+  "http_status": 200,
+  "raw_bytes": 26183,
+  "raw_sha256": "8a4fa59a7e5af37325d0afccc360c65e19c6ea7874b4328467efd21a79d149e2",
+  "entries_bytes": 4180,
+  "entries_sha256": "b3b6faec49e19a288b3ef2a99e124c13add573457b0b8d72ced0e1dde981e4cd",
+  "entries": 5,
+  "total": 18984,
+  "filter": "query=climate, resource-type-id=dataset, registered=2024, page[size]=5"
+ },
+ "price": null,
+ "sellable": 0,
+ "flips": false,
+ "deployed": false
+}

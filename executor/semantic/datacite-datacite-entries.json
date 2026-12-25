@@ -1,0 +1,117 @@
+{
+ "source": "DataCite REST API",
+ "filter": "query=climate, resource-type-id=dataset, registered=2024, page[size]=5",
+ "total": 18984,
+ "entries": [
+  {
+   "doi": "10.57760/sciencedb.16812",
+   "title": "Data for: Microbial diversity losses constrain the capacity of soils to mitigate climate change",
+   "publisher": "Science Data Bank",
+   "publicationYear": 2024,
+   "resourceTypeGeneral": "Dataset",
+   "created": "2024-11-19T01:41:14Z",
+   "registered": "2024-11-19T01:41:14Z",
+   "url": "https://www.scidb.cn/detail?dataSetId=b23bcb92f5264ace897e5e30cf70323f",
+   "rights": [
+    {
+     "rights": "Creative Commons Attribution 4.0 International",
+     "rightsIdentifier": "cc-by-4.0",
+     "rightsUri": "https://creativecommons.org/licenses/by/4.0/legalcode"
+    },
+    {
+     "rights": "open access",
+     "rightsIdentifier": null,
+     "rightsUri": "https://vocabularies.coar-repositories.org/access_rights/c_abf2/"
+    }
+   ]
+  },
+  {
+   "doi": "10.57760/sciencedb.09599",
+   "title": "China 0.1° Extreme Climate Index Dataset from 1979 to 2018",
+   "publisher": "Science Data Bank",
+   "publicationYear": 2025,
+   "resourceTypeGeneral": "Dataset",
+   "created": "2024-01-09T05:46:00Z",
+   "registered": "2024-01-09T05:46:00Z",
+   "url": "https://www.scidb.cn/detail?dataSetId=90f65ae204f94b6286461dea5fac4221",
+   "rights": [
+    {
+     "rights": "Creative Commons Attribution Non Commercial Share Alike 4.0 International",
+     "rightsIdentifier": "cc-by-nc-sa-4.0",
+     "rightsUri": "https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode"
+    },
+    {
+     "rights": "open access",
+     "rightsIdentifier": null,
+     "rightsUri": "https://vocabularies.coar-repositories.org/access_rights/c_abf2/"
+    }
+   ]
+  },
+  {
+   "doi": "10.57760/sciencedb.16001",
+   "title": "A dataset of 1km Grid Drainage Density in China(2022）",
+   "publisher": "Science Data Bank",
+   "publicationYear": 2024,
+   "resourceTypeGeneral": "Dataset",
+   "created": "2024-02-08T14:26:28Z",
+   "registered": "2024-02-08T14:26:28Z",
+   "url": "https://www.scidb.cn/detail?dataSetId=626c5afaeaf841088335262a8e39b9ab",
+   "rights": [
+    {
+     "rights": "Creative Commons Attribution Non Commercial No Derivatives 4.0 International",
+     "rightsIdentifier": "cc-by-nc-nd-4.0",
+     "rightsUri": "https://creativecommons.org/licenses/by-nc-nd/4.0/legalcode"
+    },
+    {
+     "rights": "open access",
+     "rightsIdentifier": null,
+     "rightsUri": "https://vocabularies.coar-repositories.org/access_rights/c_abf2/"
+    }
+   ]
+  },
+  {
+   "doi": "10.57760/sciencedb.16562",
+   "title": "The adaptation of Phrynocephalus theobaldi distributed at ultra-high elevations to climate change: elevational variations and survival challenges",
+   "publisher": "Science Data Bank",
+   "publicationYear": 2024,
+   "resourceTypeGeneral": "Dataset",
+   "created": "2024-03-12T07:18:05Z",
+   "registered": "2024-03-12T07:18:05Z",
+   "url": "https://www.scidb.cn/detail?dataSetId=2b5643c61a6d4c9c8747489787bc2ee3",
+   "rights": [
+    {
+     "rights": "Creative Commons Zero v1.0 Universal",
+     "rightsIdentifier": "cc0-1.0",
+     "rightsUri": "https://creativecommons.org/publicdomain/zero/1.0/legalcode"
+    },
+    {
+     "rights": "open access",
+     "rightsIdentifier": null,
+     "rightsUri": "https://vocabularies.coar-repositories.org/access_rights/c_abf2/"
+    }
+   ]
+  },
+  {
+   "doi": "10.57760/sciencedb.11436",
+   "title": "Seedling traits and community dynamics data in Ailaoshan Forest Dynamic Plot",
+   "publisher": "Science Data Bank",
+   "publicationYear": 2025,
+   "resourceTypeGeneral": "Dataset",
+   "created": "2024-08-09T03:28:36Z",
+   "registered": "2024-08-09T03:28:36Z",
+   "url": "https://www.scidb.cn/detail?dataSetId=fc8571e0d1254e5696ef229ada154dc4",
+   "rights": [
+    {
+     "rights": "Creative Commons Attribution Non Commercial No Derivatives 4.0 International",
+     "rightsIdentifier": "cc-by-nc-nd-4.0",
+     "rightsUri": "https://creativecommons.org/licenses/by-nc-nd/4.0/legalcode"
+    },
+    {
+     "rights": "open access",
+     "rightsIdentifier": null,
+     "rightsUri": "https://vocabularies.coar-repositories.org/access_rights/c_abf2/"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,72 @@
+[
+ {
+  "source_id": "ecb-data-api",
+  "dataset": "EXR",
+  "series_key": "D.CHF.EUR.SP00.A",
+  "currency": "CHF",
+  "currency_name": "Swiss franc",
+  "denominator": "EUR",
+  "rate_type": "Spot",
+  "variation": "Average",
+  "frequency": "Daily",
+  "date": "2026-12-24",
+  "value": 0.9249,
+  "unit": "CHF per 1 EUR"
+ },
+ {
+  "source_id": "ecb-data-api",
+  "dataset": "EXR",
+  "series_key": "D.CNY.EUR.SP00.A",
+  "currency": "CNY",
+  "currency_name": "Chinese yuan renminbi",
+  "denominator": "EUR",
+  "rate_type": "Spot",
+  "variation": "Average",
+  "frequency": "Daily",
+  "date": "2026-12-24",
+  "value": 7.1433,
+  "unit": "CNY per 1 EUR"
+ },
+ {
+  "source_id": "ecb-data-api",
+  "dataset": "EXR",
+  "series_key": "D.GBP.EUR.SP00.A",
+  "currency": "GBP",
+  "currency_name": "UK pound sterling",
+  "denominator": "EUR",
+  "rate_type": "Spot",
+  "variation": "Average",
+  "frequency": "Daily",
+  "date": "2026-12-24",
+  "value": 0.83718,
+  "unit": "GBP per 1 EUR"
+ },
+ {
+  "source_id": "ecb-data-api",
+  "dataset": "EXR",
+  "series_key": "D.JPY.EUR.SP00.A",
+  "currency": "JPY",
+  "currency_name": "Japanese yen",
+  "denominator": "EUR",
+  "rate_type": "Spot",
+  "variation": "Average",
+  "frequency": "Daily",
+  "date": "2026-12-24",
+  "value": 173.21,
+  "unit": "JPY per 1 EUR"
+ },
+ {
+  "source_id": "ecb-data-api",
+  "dataset": "EXR",
+  "series_key": "D.USD.EUR.SP00.A",
+  "currency": "USD",
+  "currency_name": "US dollar",
+  "denominator": "EUR",
+  "rate_type": "Spot",
+  "variation": "Average",
+  "frequency": "Daily",
+  "date": "2026-12-24",
+  "value": 1.0695,
+  "unit": "USD per 1 EUR"
+ }
+]

@@ -1,0 +1,24 @@
+{
+ "source_id": "ecb-data-api",
+ "name": "ECB Data Portal API (data-api.ecb.europa.eu/service/data, SDMX 2.1 REST, official, no key); dataset EXR Exchange Rates",
+ "official_gate": "https://data-api.ecb.europa.eu/service/data/EXR/D.USD+GBP+JPY+CNY+CHF.EUR.SP00.A?format=jsondata&lastNObservations=1 (GET, descriptive UA, Accept SDMX JSON)",
+ "auth": "none",
+ "licence": "ECB reference exchange rates: reuse with attribution to ECB per ECB data reuse terms; per-dataset conditional, verify before redistribution",
+ "evidence": {
+  "http_status": 200,
+  "raw_bytes": 4556,
+  "raw_sha256": "605db466df441b496f467659394dfbac116478271de9b19db204aec6497925a5",
+  "entries_bytes": 1593,
+  "entries_sha256": "d7a519ba03330745e32c3d9889f866bc496be7da9e88adaa039d6542ac80c290",
+  "entries": 5,
+  "dataset": "EXR",
+  "indicator": "ECB reference exchange rate, daily spot average, quoted currency per 1 EUR",
+  "date": "2026-12-24",
+  "prepared": "2026-12-25T02:34:18.073+00:00",
+  "sender": "ECB"
+ },
+ "price": null,
+ "sellable": 0,
+ "flips": false,
+ "deployed": false
+}

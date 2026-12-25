@@ -1,22 +1,27 @@
 {
- "source_id": "data-gov-zm-zambia-open-data",
- "name": "Zambia Open Data (data.gov.zm)",
- "official_gate": "https://data.gov.zm/api/3/action/package_search?rows=5 (CKAN shape probed); www/http/opendata.gov.zm variants also probed",
- "auth": "public read expected no key; unreachable unverified; account/key reserved not applied",
- "licence": "per-dataset conditional unverified (portal unreachable)",
- "evidence": {
-  "http_status": null,
-  "error": "RemoteDisconnected on data.gov.zm/www/http/opendata.gov.zm probes (6/6); control www.zamstats.gov.zm 200 76574B proves egress alive",
-  "raw_file": "api-probe.json",
-  "raw_bytes": 1382,
-  "raw_sha256": "351161ca535820d2f5fe8fe722e4e570c36426559837a2134ad66c7f1eb940dd",
-  "entries_bytes": 60,
-  "entries_sha256": "695627e8108f1717ce59a55b092677d5a53088e951823fbd4268cd052009562b",
-  "entries": 0,
-  "total_count": null
- },
- "price": null,
- "sellable": 0,
- "flips": false,
- "deployed": false
+  "source_id": "data-gov-zm-zambia-open-data",
+  "source_no": 126,
+  "country": "Zambia",
+  "tasked_domain": "data.gov.zm",
+  "endpoint": "https://data.gov.zm/api/3/action/package_search?rows=5",
+  "entries_count": 0,
+  "total": null,
+  "public_read_expected_unverified": true,
+  "account_key_reserved_not_done": true,
+  "licence": "conditional per-dataset, unverified",
+  "price": null,
+  "sellable": 0,
+  "flips": false,
+  "deployed": false,
+  "sent_to_gw_aladdin": false,
+  "probe_file": {
+    "bytes": 1472,
+    "sha256": "2bf3110401de0073e3fe67375cbcc1ab92ffc45c6585f7548fe4357551ae9750"
+  },
+  "entries_file": {
+    "bytes": 198,
+    "sha256": "e0995c2d3836a17d87f3ec415bba65f30642446499b3a989efca0bbb2a993ba0"
+  },
+  "judgement": "待补",
+  "note": "Official portal probes all RemoteDisconnected; ZamStats is statistics face not total index, not impersonated. www.zamstats.gov.zm returned 200 with anomalous protest title at probe time, not used as entries."
 }

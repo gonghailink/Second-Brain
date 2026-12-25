@@ -1,5 +1,7 @@
 {
- "source": "data.gov.zm",
- "total": null,
- "entries": []
+  "source_id": "data-gov-zm-zambia-open-data",
+  "source_no": 126,
+  "entries": [],
+  "total": null,
+  "note": "Official portal probes disconnected; no true entries obtained, not impersonated."
 }

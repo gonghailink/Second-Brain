@@ -1,0 +1,26 @@
+{
+  "source_id": "data-gov-bi-burundi-open-data",
+  "source_no": 180,
+  "name": "Burundi open data portal candidate data.gov.bi",
+  "country": "Burundi",
+  "languages": [
+    "fr",
+    "rn"
+  ],
+  "endpoint": "https://data.gov.bi/api/3/action/package_search?rows=5",
+  "duplicate_note": "reprobe of source 132, same door same source_id, do not double count",
+  "public_read_expected_unverified": true,
+  "account_key_reserved_not_done": true,
+  "licence": "conditional per-dataset, unverified",
+  "entries_count": 0,
+  "total": null,
+  "api_probe_bytes": 2956,
+  "api_probe_sha256": "0df6f73a5746ae99a10621ed2b3f3a43cb3b645ae1784ee44b1d4dc0c883b79d",
+  "entries_bytes": 200,
+  "entries_sha256": "7725ef6b664973fbf90b1f60643d426d531d97082c2397219118d89380d5b6d8",
+  "price": null,
+  "sellable": 0,
+  "flips": false,
+  "deployed": false,
+  "judgement": "待补"
+}

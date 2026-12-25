@@ -1,0 +1,34 @@
+{
+  "access": "public read expected no key, unverified",
+  "account_key": "reserved, not applied",
+  "alignment_hard_key": "dataset id + name (CKAN, unverified)",
+  "country": "UG",
+  "delivered_gw_aladdin": false,
+  "deployed": false,
+  "door_type": "CKAN-style expected, unverified",
+  "duplicate_note": "reprobe of sources 130 and 177, same door same source_id, do not double count",
+  "entries_fetched": 0,
+  "entries_file": {
+    "bytes": 103,
+    "sha256": "64e50c2781c52b2d30c6c50f6fd94a283826ec26ee101f4b766fba0eb77f2303"
+  },
+  "flips": false,
+  "honest_boundary": "not delivered gw/Aladdin, not deployed, not pushed, price=null, sellable=0, true numbers unflipped; source registration != retrieval capability",
+  "languages": [
+    "en"
+  ],
+  "licence": "per-dataset conditional unverified",
+  "name": "Uganda open data portal candidate data.gov.ug (reprobe)",
+  "official_door": "https://data.gov.ug/api/3/action/package_search?rows=5",
+  "price": null,
+  "probe_file": {
+    "bytes": 1656,
+    "sha256": "3463188f2a9b772df32f6b39621052670ad9456c5913f0bba9075b42c908db53"
+  },
+  "region": "East Africa, English",
+  "sellable": 0,
+  "source_id": "data-gov-ug-uganda-open-data",
+  "source_no": 198,
+  "tasked_domain_status": "8/8 tasked probes error, entries=0",
+  "total": null
+}

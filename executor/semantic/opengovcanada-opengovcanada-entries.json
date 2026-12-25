@@ -1,0 +1,102 @@
+{
+ "source_id": "open-government-canada-ckan-package-search",
+ "fetched_at": "2026-12-25T11:22:12.821421+08:00",
+ "total_count": 48624,
+ "entries": [
+  {
+   "id": "08132980-c6b8-45e5-a9e0-9a88f9808c8a",
+   "name": "08132980-c6b8-45e5-a9e0-9a88f9808c8a",
+   "title": "Monthly aviation occurrence statistics ",
+   "organization": "Transportation Safety Board of Canada | Bureau de la sécurité des transports du Canada",
+   "organization_name": "tsb-bst",
+   "license_id": "ca-ogl-lgo",
+   "license_title": "Open Government Licence - Canada",
+   "metadata_created": "2020-04-27T12:54:54.667553",
+   "metadata_modified": "2026-12-25T03:21:42.627367",
+   "num_resources": 24,
+   "resource_formats": [
+    "HTML"
+   ],
+   "tags": [],
+   "official_url": "https://open.canada.ca/data/en/dataset/08132980-c6b8-45e5-a9e0-9a88f9808c8a"
+  },
+  {
+   "id": "0032ce54-c5dd-4b66-99a0-320a7b5e99f2",
+   "name": "0032ce54-c5dd-4b66-99a0-320a7b5e99f2",
+   "title": "Federal Corporations",
+   "organization": "Innovation, Science and Economic Development Canada | Innovation, Sciences et Développement économique Canada",
+   "organization_name": "ic",
+   "license_id": "ca-ogl-lgo",
+   "license_title": "Open Government Licence - Canada",
+   "metadata_created": "2016-09-23T23:24:00.007677",
+   "metadata_modified": "2026-12-25T03:21:41.583724",
+   "num_resources": 10,
+   "resource_formats": [
+    "CSV",
+    "HTML"
+   ],
+   "tags": [],
+   "official_url": "https://open.canada.ca/data/en/dataset/0032ce54-c5dd-4b66-99a0-320a7b5e99f2"
+  },
+  {
+   "id": "2916fad5-ebcc-4c86-b0f3-4f619b29f412",
+   "name": "2916fad5-ebcc-4c86-b0f3-4f619b29f412",
+   "title": "Open Government Analytics",
+   "organization": "Treasury Board of Canada Secretariat | Secrétariat du Conseil du Trésor du Canada",
+   "organization_name": "tbs-sct",
+   "license_id": "ca-ogl-lgo",
+   "license_title": "Open Government Licence - Canada",
+   "metadata_created": "2016-09-24T06:31:44.896265",
+   "metadata_modified": "2026-12-25T03:21:36.908741",
+   "num_resources": 19,
+   "resource_formats": [
+    "CSV",
+    "HTML",
+    "ZIP"
+   ],
+   "tags": [],
+   "official_url": "https://open.canada.ca/data/en/dataset/2916fad5-ebcc-4c86-b0f3-4f619b29f412"
+  },
+  {
+   "id": "009f9a49-c2d9-4d29-a6d4-1a228da335ce",
+   "name": "009f9a49-c2d9-4d29-a6d4-1a228da335ce",
+   "title": "Proactive Disclosure - Travel Expenses",
+   "organization": "Treasury Board of Canada Secretariat | Secrétariat du Conseil du Trésor du Canada",
+   "organization_name": "tbs-sct",
+   "license_id": "ca-ogl-lgo",
+   "license_title": "Open Government Licence - Canada",
+   "metadata_created": "2017-02-20T20:30:25.376849",
+   "metadata_modified": "2026-12-25T03:21:31.571504",
+   "num_resources": 9,
+   "resource_formats": [
+    "CSV",
+    "HTML",
+    "JSON",
+    "PBIX",
+    "XLSX"
+   ],
+   "tags": [],
+   "official_url": "https://open.canada.ca/data/en/dataset/009f9a49-c2d9-4d29-a6d4-1a228da335ce"
+  },
+  {
+   "id": "98abeb62-7c76-4dfb-a134-1551f55ede55",
+   "name": "98abeb62-7c76-4dfb-a134-1551f55ede55",
+   "title": "Proactive Disclosure - Use of Administrative Aircraft ",
+   "organization": "Treasury Board of Canada Secretariat | Secrétariat du Conseil du Trésor du Canada",
+   "organization_name": "tbs-sct",
+   "license_id": "ca-ogl-lgo",
+   "license_title": "Open Government Licence - Canada",
+   "metadata_created": "2022-02-17T04:03:10.508785",
+   "metadata_modified": "2026-12-25T03:21:29.376769",
+   "num_resources": 5,
+   "resource_formats": [
+    "CSV",
+    "HTML",
+    "JSON",
+    "XLSX"
+   ],
+   "tags": [],
+   "official_url": "https://open.canada.ca/data/en/dataset/98abeb62-7c76-4dfb-a134-1551f55ede55"
+  }
+ ]
+}

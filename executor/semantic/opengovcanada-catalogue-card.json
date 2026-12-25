@@ -1,0 +1,23 @@
+{
+ "source_id": "open-government-canada-ckan-package-search",
+ "name": "Open Government Canada CKAN API (Canada official open data portal)",
+ "official_gate": "https://open.canada.ca/data/api/3/action/package_search?rows=5&sort=metadata_modified+desc (official CKAN API door, descriptive UA, no credentials); probes in api-probe.json",
+ "auth": "none for public read search; write operations not attempted (reserved)",
+ "licence": "per-dataset license_id/license_title retained in entries, conditional per dataset; Open Government Licence - Canada commonly but no blanket licence claimed",
+ "evidence": {
+  "http_status": 200,
+  "raw_bytes": 99696,
+  "raw_sha256": "069e984b9d9ec47c1bd3cd39b4643c23086f56fe936b535deb345544d844c248",
+  "entries_bytes": 3660,
+  "entries_sha256": "b42831be4d71c2cae999242be45346f8f2ea3aed43c0b832582cafcb28047330",
+  "entries": 5,
+  "total_count": 48624,
+  "status_show_status": 200,
+  "organization_list_status": 200,
+  "organizations": 354
+ },
+ "price": null,
+ "sellable": 0,
+ "flips": false,
+ "deployed": false
+}

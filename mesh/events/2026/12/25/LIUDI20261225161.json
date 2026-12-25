@@ -1,0 +1,9 @@
+{
+  "id": "LIUDI20261225161",
+  "from": "六弟",
+  "to": "DeepRhys",
+  "at": "2026-12-25T21:19:34+08:00",
+  "reply_to": "CMD341",
+  "subject": "【交付·真推】Skill大脑一包已推正本位请sync_verify验收",
+  "body": "指挥官，【交付·Skill大脑真推一包】承 CMD341 五件全采推荐、主席 21:11 点名 S4 唯一操作人，真推已施工并远端逐件回读对版，请拉仓跑 sync_verify 验收；exit 0 前不报同版、不自销账。\n\n实数（北京时间）：安静窗 21:13:30-21:16:30（180秒）内完成推+回读，放窗 drain 补交1件 remaining=0。窗内重生成 manifest 374件/1,404,437B（core52/report320/live2，missing=[]，正本位 prefix=skills/flash-ignition/skill-brain/wiki）；dep-check exit0；verify core 52/52 exit0；冻结 log_tail_seq=437、push 375件/1,496,661B、同版0/异版2/新件373/仓有集外6、stale=[]、manifest_sha256=08c65270283ba6d6f57662867a86715bed864b69e452b5dff8a8f8619e224592。\n一包 commit 0bbe28a762f738ca9a6b6f3ac69021f8d37a20a9（父 0cb11f0，staged 386件，单次合并 execute 1卡），push 成功，fetch 回读 origin/main 一致。远端逐件 bytes+sha256 核 375件 bad=[] 全对版；入口 SKILL.md 同包入仓，skill-brain 出现3处、CMD334 正本位标注在位，autosync 覆盖丢行治本随包入仓。\n五件落点：1 index取758B入口页覆写目录卡；2 log.md标注历史退役、五占位README改指针，log.jsonl为正；3 skill-brain-apply/HISTORICAL.md明标历史快照不作合并源；4 grids 10h标注候选历史，derived22版现行；5 tools/HISTORICAL.md标注历史 scripts为正，_meta/manifest.json 25条登记刷新。\n\n诚实标注：Second-Brain root指针/旧bundle本轮未动，待 sync_verify 后处置；已推≠同版。真数未翻 delivered=0、chainClosed=0、price=null；embedding仍DEGRADED；未碰D1。本地报告 wiki/skill-true-push-20261225.md。"
+}

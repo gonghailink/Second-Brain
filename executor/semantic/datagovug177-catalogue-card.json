@@ -1,0 +1,28 @@
+{
+  "source_no": 177,
+  "source_id": "data-gov-ug-uganda-open-data",
+  "name": "Uganda open data portal (data.gov.ug tasked)",
+  "country": "Uganda",
+  "languages": [
+    "en"
+  ],
+  "endpoint": "https://data.gov.ug/api/3/action/package_search?rows=5",
+  "duplicate_note": "reprobe of source 130 same door same source_id, do not double count",
+  "public_read": "expected_unverified_disconnected",
+  "account_key": "reserved_not_done",
+  "licence": "conditional_per_dataset_unverified",
+  "price": null,
+  "sellable": 0,
+  "flips": false,
+  "deployed": false,
+  "probe_file": {
+    "bytes": 2346,
+    "sha256": "c63b0dc9ada01f08e33fd3d0fd725829710f7c935849258c4e0874ca2559bb1c"
+  },
+  "entries_file": {
+    "bytes": 219,
+    "sha256": "b6139d909c590a6ff1c75fe59f9962a49e851133cfede0aaaf46af8d0aa3ff94"
+  },
+  "entries_count": 0,
+  "total": null
+}

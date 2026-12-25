@@ -1,0 +1,24 @@
+{
+ "source_id": "data-gov-ke-kenya-open-data",
+ "source_no": 176,
+ "name": "Kenya Open Data (opendata.go.ke; tasked as data.gov.ke)",
+ "official_gate": "https://opendata.go.ke/ (ArcGIS Hub /api/search/v1/collections/dataset/items); tasked data.gov.ke CKAN shape also probed",
+ "duplicate_note": "reprobe of source 138 and earlier Kenya card semantic-true-fetch-datagovke-20261225 same source_id; do not double-count as independent source",
+ "auth": "public read expected no key, unverified unreachable; account/key reserved not applied",
+ "licence": "per-dataset conditional unverified; re3data historically CC/Public Domain, not extrapolated to current entries",
+ "evidence": {
+  "http_status": null,
+  "error": "RemoteDisconnected on 9 portal probes and KNBS control; example.com 200/577B",
+  "raw_file": "api-probe.json",
+  "raw_bytes": 2011,
+  "raw_sha256": "aaec1919a6852238c0c0a0a8f45a7124347a8cbebe9b9e34bb06a88236f76997",
+  "entries_bytes": 197,
+  "entries_sha256": "bdcd19522cf506bb7814f80a8b850f7659630a78dab2b697d610f49c909525a6",
+  "entries": 0,
+  "total_count": null
+ },
+ "price": null,
+ "sellable": 0,
+ "flips": false,
+ "deployed": false
+}

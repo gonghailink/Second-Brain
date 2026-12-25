@@ -1,0 +1,22 @@
+{
+ "source_id": "gleif-lei-api",
+ "name": "GLEIF LEI Records API (api.gleif.org/api/v1/lei-records, official, no key); goldenCopy publishDate 2026-12-24T16:00:00Z",
+ "official_gate": "https://api.gleif.org/api/v1/lei-records?page[size]=5&page[number]=1&filter[registration.status]=ISSUED&sort=-registration.lastUpdateDate (JSON:API, descriptive UA)",
+ "auth": "none",
+ "licence": "GLEIF LEI data freely available for use under GLEIF terms with attribution; per-record conditional, no per-entry licence field in response",
+ "evidence": {
+  "http_status": 200,
+  "raw_bytes": 16964,
+  "raw_sha256": "d6917cf703f7fc9fd85b83acc8cfe573d5037e80aae410470b7d9d4f1cf6e00b",
+  "entries_bytes": 2579,
+  "entries_sha256": "36a94e80fdca845c7ff390c4aaab73092a29e79c06928d3635075756665571fe",
+  "entries": 5,
+  "total_issued_records": 2027393,
+  "golden_copy_publish_date": "2026-12-24T16:00:00Z",
+  "filter": "registration.status=ISSUED, sort=-registration.lastUpdateDate"
+ },
+ "price": null,
+ "sellable": 0,
+ "flips": false,
+ "deployed": false
+}

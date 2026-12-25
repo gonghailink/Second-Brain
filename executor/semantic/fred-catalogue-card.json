@@ -1,0 +1,24 @@
+{
+ "source_id": "fred-fredgraph-csv",
+ "name": "FRED (Federal Reserve Economic Data, Federal Reserve Bank of St. Louis) fredgraph.csv official download gate; series UNRATE Unemployment Rate (BLS LNS14000000)",
+ "official_gate": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=UNRATE (official CSV download, no key; fetched via browser text extraction crawled 2026-12-25 02:40 UTC because direct fred host connection timed out from this VM; raw-response.csv is the extracted latest-5 rows, NOT raw HTTP bytes)",
+ "api_probe": "https://api.stlouisfed.org/fred/series/observations?series_id=UNRATE&file_type=json without key -> HTTP 400 error_code 400 'Variable api_key is not set' (162B); API key registration is reserved-domain, not done",
+ "auth": "none for fredgraph.csv; api_key required for api.stlouisfed.org FRED API",
+ "licence": "FRED series notes: data copyrighted per source (BLS); cite BLS Unemployment Rate [UNRATE] retrieved from FRED; per-series conditional",
+ "evidence": {
+  "http_status": "200 via browser text fetch (crawled 2026-12-25 02:40 UTC); direct VM fetch timeout",
+  "raw_bytes": 99,
+  "raw_sha256": "4c56ee7e40cb4b56f1191cd86b7b1b09d26b2db22c8fc14e6707006dce79849d",
+  "entries_bytes": 1422,
+  "entries_sha256": "0824ee3d9c1a0135eba3d76f71911a500f5dfeff14fab1297cc4fbc0e63fc176",
+  "entries": 5,
+  "series_id": "UNRATE",
+  "range": "2026-07-01..2026-11-01",
+  "full_series_range": "1948-01-01..2026-11-01",
+  "missing_observation": "2025-10-01 blank in official CSV"
+ },
+ "price": null,
+ "sellable": 0,
+ "flips": false,
+ "deployed": false
+}

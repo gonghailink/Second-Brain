@@ -1,0 +1,32 @@
+{
+  "source_id": "data-gov-ne-niger-open-data",
+  "source_no": 99,
+  "name": "data.gov.ne — Niger open data (tasked domain, portal unverified)",
+  "official_door": "https://data.gov.ne/api/3/action/package_search?rows=5",
+  "door_type": "CKAN-style expected, unverified; 7 probes all RemoteDisconnected",
+  "access": "public read expected no key, unverified",
+  "account_key": "reserved, not applied",
+  "licence": "conditional per dataset, unverified",
+  "entries_fetched": 0,
+  "total": null,
+  "probe_file": {
+    "bytes": 1901,
+    "sha256": "ba819728a5161da711e25279825766db18be400f41ca260449481115ad639811"
+  },
+  "entries_file": {
+    "bytes": 82,
+    "sha256": "fb4ce1e98286017c360faafa60d5c72a0ddeb13af30215f8e9f04e01620a4b3c"
+  },
+  "price": null,
+  "sellable": 0,
+  "flips": false,
+  "deployed": false,
+  "delivered_gw_aladdin": false,
+  "languages": [
+    "fr"
+  ],
+  "country": "NE",
+  "region": "West Africa / Sahel, francophone",
+  "alignment_hard_key": "dataset id (UUID) + name (CKAN, expected)",
+  "honest_boundary": "未送gw总线/阿拉丁、未部署、未推仓、price=null、sellable=0、真数未翻；源登记≠检索能力"
+}

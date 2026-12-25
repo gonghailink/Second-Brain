@@ -1,0 +1,22 @@
+{
+ "source_id": "data-europa-hub-search",
+ "name": "data.europa.eu Hub-Search API (EU official portal for European data)",
+ "official_gate": "https://data.europa.eu/api/hub/search/search?filters=dataset&limit=5&page=0 (official Hub-Search API door, descriptive UA, no credentials); probes in api-probe.json",
+ "auth": "none for public read search; write/BearerAuth operations not attempted (reserved)",
+ "licence": "per-distribution licence retained in entries, conditional per dataset/distribution; no blanket licence claimed",
+ "evidence": {
+  "http_status": 200,
+  "raw_bytes": 842903,
+  "raw_sha256": "fae120ef1b500ff20ce1850c12d1a341cb42dd87e88604b8a20a8f542985363f",
+  "entries_bytes": 3796,
+  "entries_sha256": "e0c540d20bafeebdfc5127b5ebe474bed8deab0ca6c93c41609ac783a0e0d3d5",
+  "entries": 5,
+  "total_count": 1892889,
+  "probe_wrong_path_status": 400,
+  "catalogue_probe_status": 200
+ },
+ "price": null,
+ "sellable": 0,
+ "flips": false,
+ "deployed": false
+}

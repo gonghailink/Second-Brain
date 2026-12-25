@@ -1,0 +1,109 @@
+{
+ "source_id": "data-europa-hub-search",
+ "fetched_at": "2026-12-25T11:19:59.777999+08:00",
+ "total_count": 1892889,
+ "entries": [
+  {
+   "id": "2023-university-of-plymouth-uop-isles-of-scilly-bruv-and-tuv-baseline-survey",
+   "identifier": null,
+   "title_en": "2023 University of Plymouth (UoP) Isles of Scilly BRUV and TUV Baseline Survey",
+   "publisher": "Marine Environmental Data & Information Network",
+   "catalogue": "data-gov-uk",
+   "country": "gb",
+   "issued": "2024-09-11T04:00:16Z",
+   "modified": "2026-08-30T04:23:39Z",
+   "resource": "http://data.europa.eu/88u/dataset/2023-university-of-plymouth-uop-isles-of-scilly-bruv-and-tuv-baseline-survey",
+   "distributions": 1,
+   "formats": [],
+   "licences": [],
+   "landing_page": null,
+   "official_url": "https://data.europa.eu/data/datasets/2023-university-of-plymouth-uop-isles-of-scilly-bruv-and-tuv-baseline-survey"
+  },
+  {
+   "id": "sentinel-stroke-national-audit-programme-clinical-results-20-21",
+   "identifier": null,
+   "title_en": "Sentinel Stroke National Audit Programme Clinical results 20/21",
+   "publisher": "Healthcare Quality Improvement Partnership",
+   "catalogue": "data-gov-uk",
+   "country": "gb",
+   "issued": "2021-10-17T06:58:48Z",
+   "modified": "2026-08-30T04:23:52Z",
+   "resource": "http://data.europa.eu/88u/dataset/sentinel-stroke-national-audit-programme-clinical-results-20-21",
+   "distributions": 9,
+   "formats": [
+    "XLSX"
+   ],
+   "licences": [
+    "http://www.opendefinition.org/licenses/cc-by"
+   ],
+   "landing_page": null,
+   "official_url": "https://data.europa.eu/data/datasets/sentinel-stroke-national-audit-programme-clinical-results-20-21"
+  },
+  {
+   "id": "register-of-private-water-supplies-in-northern-ireland6",
+   "identifier": null,
+   "title_en": "Register of Private Water Supplies in Northern Ireland",
+   "publisher": "OpenDataNI",
+   "catalogue": "data-gov-uk",
+   "country": "gb",
+   "issued": "2025-12-31T04:00:19Z",
+   "modified": "2026-08-30T04:23:55Z",
+   "resource": "http://data.europa.eu/88u/dataset/register-of-private-water-supplies-in-northern-ireland6",
+   "distributions": 6,
+   "formats": [
+    "CSV",
+    "GEOJSON",
+    "HTML",
+    "JSON",
+    "KML",
+    "SHP"
+   ],
+   "licences": [
+    "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/"
+   ],
+   "landing_page": null,
+   "official_url": "https://data.europa.eu/data/datasets/register-of-private-water-supplies-in-northern-ireland6"
+  },
+  {
+   "id": "fuel-finder-kpi",
+   "identifier": null,
+   "title_en": "Fuel Finder KPI",
+   "publisher": "Department of Energy and Climate Change",
+   "catalogue": "data-gov-uk",
+   "country": "gb",
+   "issued": "2026-01-30T04:03:56Z",
+   "modified": "2026-08-30T04:31:11Z",
+   "resource": "http://data.europa.eu/88u/dataset/fuel-finder-kpi",
+   "distributions": 1,
+   "formats": [
+    "HTML"
+   ],
+   "licences": [
+    "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/"
+   ],
+   "landing_page": null,
+   "official_url": "https://data.europa.eu/data/datasets/fuel-finder-kpi"
+  },
+  {
+   "id": "organogram-british-transport-police-authority",
+   "identifier": null,
+   "title_en": "Organogram of Staff Roles & Salaries",
+   "publisher": "British Transport Police Authority",
+   "catalogue": "data-gov-uk",
+   "country": "gb",
+   "issued": "2021-10-12T05:58:34Z",
+   "modified": "2026-08-30T04:29:56Z",
+   "resource": "http://data.europa.eu/88u/dataset/organogram-british-transport-police-authority",
+   "distributions": 79,
+   "formats": [
+    "CSV",
+    "PDF"
+   ],
+   "licences": [
+    "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/"
+   ],
+   "landing_page": null,
+   "official_url": "https://data.europa.eu/data/datasets/organogram-british-transport-police-authority"
+  }
+ ]
+}

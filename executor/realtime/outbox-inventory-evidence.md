@@ -1,7 +1,7 @@
 # 实时事件通道白名单与 outbox 总盘点真读回（2026-12-25，只本地）
 
 通道 `realtime-20261225/ws_event_channel.js` 7135B sha256 `fbe347cf49bfcea3bf0802ad3f66f2f5d1c62c3513253bbf761cdc8eceb086a6`；白名单 **30 型**（脚本从 ALLOWED_TYPES 实抽）。
-分类：outbox同事务 **29** / 直发派生无outbox **0** / 无生产者 **1**。
+分类：outbox同事务 **30** / 直发派生无outbox **0** / 无生产者 **0**。
 
 | 事件型 | 生产桥 | outbox | 证据 |
 |---|---|---|---|
@@ -20,7 +20,7 @@
 | `market.showcase_removed` | market-delist-showcase-chain-20261225/delist_showcase_bridge.js | outbox同事务 | derived-outbox-tx-20261225/evidence-derived-outbox-tx-20261225.md |
 | `market.showcase_rolled_back` | settlement-refund-showcase-chain-20261225/refund_showcase_bridge.js | outbox同事务 | derived-outbox-tx-20261225/evidence-derived-outbox-tx-20261225.md |
 | `market.showcase_visibility_changed` | personal-market-hide-20261225/switch_visibility_bridge.js | outbox同事务 | derived-outbox-tx-20261225/evidence-derived-outbox-tx-20261225.md |
-| `brain.note_added` | — | 无生产者(仅白名单+凭证拒绝测试) | — |
+| `brain.note_added` | brain-note-outbox-20261225/brain_event_bridge.js | outbox同事务 | brain-note-outbox-20261225/evidence-brain-note-outbox-20261225.md |
 | `personal.key_registered` | personal-realtime-20261225/personal_event_bridge.js | outbox同事务 | personal-outbox-tx-20261225/evidence-personal-outbox-tx-20261225.md |
 | `personal.key_verified` | personal-realtime-20261225/personal_event_bridge.js | outbox同事务 | personal-outbox-tx-20261225/evidence-personal-outbox-tx-20261225.md |
 | `personal.key_disconnected` | personal-realtime-20261225/personal_event_bridge.js | outbox同事务 | personal-outbox-tx-20261225/evidence-personal-outbox-tx-20261225.md |
@@ -37,7 +37,7 @@
 | `robot.confirmation_resolved` | robot-outbox-20261225/robot_event_bridge.js | outbox同事务 | robot-outbox-20261225/evidence-robot-outbox-20261225.md |
 
 ## 缺口（真读回所见，不掩盖）
-- `brain.note_added`：仅白名单 + realtime run_evidence 凭证拒绝测试，无生产桥、无证据档——白名单预留型。
+- `brain.note_added` 原无生产者缺口已闭合（brain-note-outbox-20261225 真跑：笔记落账/断通道补发/凭证拒绝/幂等/三崩溃点/dead_letter），白名单 30 型全有 outbox 生产桥。
 - 原直发派生 6 型已改 outbox 同事务（derived-outbox-tx-20261225 真跑：六型全发、断通道补发、三崩溃点、重放幂等），崩溃窗口已关。
 - membership downgrade_scheduled/cancelled：桥已 outbox 同构，但专属证据为事件白名单链证据，非崩溃注入 outbox 证据（activated/expired 有 membership-outbox-tx 崩溃证据）。
 - market/shop 桥本体 dead_letter 在共享 publisher（market_outbox_publisher.js / shop_outbox_publisher.js），桥文件本身不含 dead_letter 字面。

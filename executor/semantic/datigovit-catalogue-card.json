@@ -1,0 +1,25 @@
+{
+ "source_id": "dati-gov-it-ckan-package-search",
+ "name": "dati.gov.it (Italy national open data catalogue, CKAN mounted under /opendata, DCAT-AP_IT)",
+ "official_gate": "https://www.dati.gov.it/opendata/api/3/action/package_search?rows=5&sort=metadata_modified%20desc (official API door, descriptive UA, no credentials); probes in api-probe.json",
+ "auth": "none for public read search; publishing/write operations not attempted (reserved)",
+ "licence": "per-dataset license_id/license_title retained in entries, conditional per dataset; no blanket licence claimed",
+ "evidence": {
+  "http_status": 200,
+  "raw_bytes": 38489,
+  "raw_sha256": "1c47ffb9970f22a9d9af5474317a1b53f7ae4d513f1cb1844f35077e686504fd",
+  "entries_bytes": 3936,
+  "entries_sha256": "c1320b51512ddac91d938a9f3bb13dcd0eb266aab01415ef51f620678261786a",
+  "entries": 5,
+  "total_count": 77778,
+  "root_mount_status": 404,
+  "status_show_status": 200,
+  "site_title": "Dati Gov IT",
+  "organization_list_status": 200,
+  "organizations": 491
+ },
+ "price": null,
+ "sellable": 0,
+ "flips": false,
+ "deployed": false
+}

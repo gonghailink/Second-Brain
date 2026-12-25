@@ -1,0 +1,118 @@
+{
+ "source": "dati.gov.it CKAN package_search",
+ "fetched_from": "https://www.dati.gov.it/opendata/api/3/action/package_search?rows=5&sort=metadata_modified%20desc",
+ "http_status": 200,
+ "total_count": 77778,
+ "entries": [
+  {
+   "id": "ac8c1f1d-88c3-4958-b625-55b169462d1d",
+   "name": "studenti-superiori-puoi-ap-2026",
+   "title": "Studenti Superiori Puoi AP 2026",
+   "organization": "consorzio-universitario-piceno",
+   "organization_title": "Consorzio Universitario Piceno",
+   "license_id": "Creative Commons Attribuzione 4.0 Internazionale (CC BY 4.0)",
+   "license_title": "Creative Commons Attribuzione 4.0 Internazionale (CC BY 4.0)",
+   "metadata_created": "2026-12-19T18:16:50.664520",
+   "metadata_modified": "2026-12-24T12:11:53.882352",
+   "resources": 2,
+   "formats": [
+    "CSV",
+    "XLSX"
+   ],
+   "tags": [
+    "puoi",
+    "studenti",
+    "superiori"
+   ],
+   "url": "https://www.dati.gov.it/opendata/dataset/studenti-superiori-puoi-ap-2026"
+  },
+  {
+   "id": "12495512-4f34-4a9e-8e1f-15af6f6fe2bd",
+   "name": "studenti-medie-orizzonti-ap-2026",
+   "title": "Studenti Medie Orizzonti AP 2026",
+   "organization": "consorzio-universitario-piceno",
+   "organization_title": "Consorzio Universitario Piceno",
+   "license_id": "Creative Commons Attribuzione 4.0 Internazionale (CC BY 4.0)",
+   "license_title": "Creative Commons Attribuzione 4.0 Internazionale (CC BY 4.0)",
+   "metadata_created": "2026-12-19T18:16:49.697327",
+   "metadata_modified": "2026-12-24T12:11:53.355625",
+   "resources": 2,
+   "formats": [
+    "CSV",
+    "XLSX"
+   ],
+   "tags": [
+    "medie",
+    "orizzonti",
+    "studenti"
+   ],
+   "url": "https://www.dati.gov.it/opendata/dataset/studenti-medie-orizzonti-ap-2026"
+  },
+  {
+   "id": "739c122b-d63c-49b0-851a-c7c85c5e5d48",
+   "name": "docenti-superiori-puoi-ap-2026",
+   "title": "Docenti Superiori Puoi AP 2026",
+   "organization": "consorzio-universitario-piceno",
+   "organization_title": "Consorzio Universitario Piceno",
+   "license_id": "Creative Commons Attribuzione 4.0 Internazionale (CC BY 4.0)",
+   "license_title": "Creative Commons Attribuzione 4.0 Internazionale (CC BY 4.0)",
+   "metadata_created": "2026-12-19T18:16:47.689371",
+   "metadata_modified": "2026-12-24T12:11:52.845526",
+   "resources": 2,
+   "formats": [
+    "CSV",
+    "XLSX"
+   ],
+   "tags": [
+    "docenti",
+    "puoi",
+    "superiori"
+   ],
+   "url": "https://www.dati.gov.it/opendata/dataset/docenti-superiori-puoi-ap-2026"
+  },
+  {
+   "id": "23f8a741-c5a7-47a7-a5bb-19218dd1ce19",
+   "name": "docenti-medie-orizzonti-ap-2026",
+   "title": "Docenti Medie Orizzonti AP 2026",
+   "organization": "consorzio-universitario-piceno",
+   "organization_title": "Consorzio Universitario Piceno",
+   "license_id": "Creative Commons Attribuzione 4.0 Internazionale (CC BY 4.0)",
+   "license_title": "Creative Commons Attribuzione 4.0 Internazionale (CC BY 4.0)",
+   "metadata_created": "2026-12-19T18:16:47.279880",
+   "metadata_modified": "2026-12-24T12:11:52.454289",
+   "resources": 2,
+   "formats": [
+    "CSV",
+    "XLSX"
+   ],
+   "tags": [
+    "docenti",
+    "medie",
+    "orizzonti"
+   ],
+   "url": "https://www.dati.gov.it/opendata/dataset/docenti-medie-orizzonti-ap-2026"
+  },
+  {
+   "id": "eb829bc0-7929-451a-b41b-fd0d384efe8a",
+   "name": "studio-estero-giugno-2026",
+   "title": "Studio Estero Giugno 2026",
+   "organization": "consorzio-universitario-piceno",
+   "organization_title": "Consorzio Universitario Piceno",
+   "license_id": "Creative Commons Attribuzione 4.0 Internazionale (CC BY 4.0)",
+   "license_title": "Creative Commons Attribuzione 4.0 Internazionale (CC BY 4.0)",
+   "metadata_created": "2026-12-19T18:16:46.613693",
+   "metadata_modified": "2026-12-24T12:11:51.835003",
+   "resources": 2,
+   "formats": [
+    "CSV",
+    "XLSX"
+   ],
+   "tags": [
+    "borse",
+    "erasmus",
+    "estero"
+   ],
+   "url": "https://www.dati.gov.it/opendata/dataset/studio-estero-giugno-2026"
+  }
+ ]
+}

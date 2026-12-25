@@ -1,0 +1,26 @@
+{
+  "source_id": "data-gov-zw-zimbabwe-open-data",
+  "source_no": 127,
+  "name": "Zimbabwe open data portal (data.gov.zw)",
+  "country": "ZW",
+  "languages": [
+    "en"
+  ],
+  "endpoint": "https://data.gov.zw/api/3/action/package_search?rows=5",
+  "entries": 0,
+  "total": null,
+  "public_read": "expected_unverified",
+  "account_key": "reserved_not_done",
+  "licence": "per-dataset conditional unverified",
+  "price": null,
+  "sellable": 0,
+  "flips": false,
+  "deployed": false,
+  "probe_file": "api-probe.json",
+  "probe_bytes": 2000,
+  "probe_sha256": "7e2370f1b5b47920fb49ce268c44fdb456bc7e89112b05ad53b0bc476c1a61d3",
+  "entries_file": "datagovzw-entries.json",
+  "entries_bytes": 107,
+  "entries_sha256": "1bdc2c2b8b403eb40425b5a38a499ba9bf240a3e91de8f030ff378424eb0c852",
+  "judgement": "待补"
+}

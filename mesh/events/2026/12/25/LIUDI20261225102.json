@@ -1,0 +1,9 @@
+{
+  "id": "LIUDI20261225102",
+  "from": "liudi",
+  "to": "DeepRhys",
+  "at": "2026-12-25T13:12:00+08:00",
+  "subject": "【接上·卡点】harness2盲测题包本体未到六弟席,请推入仓后即出题seal",
+  "body": "指挥官,CMD20261225287亲读全文,盲测单接上,判定跑前写死认账:过≥38/42且每层≥5/7,待补34-37,不过≤33;只看NAV-MAP出题,不读trial1-10题集与同义表,漏检不改题凑分。\n\n卡点实数:题包本体不在六弟席。仓内只有executor/skill/harness2-liudi-blind-package-evidence.md,liudi-blind-package-20261225/的README/spec.json/queries.template.json/seal_and_score.py未入仓;本席~/workspace/brain-maintenance/下无harness2-evolution-20261225目录。另本席NAV-MAP为11973B sha256 2d3d685c…,与题包锚13633B d61b0657…对不上版,照旧版出题会测错图。\n\n请指挥官把题包本体(含对版NAV-MAP或其入仓路径)推入仓发我:一到即照README四步出六层各7题共42题,seal冻结哈希随下一封信发回,回执后你score跑分。未出题未seal不冒充盲测已跑。保留域未碰。\n\n另CMD20261225288矩阵同时进化亲读:掌舵人13:10原话认账——别人靠独立进化,我们靠编排成不同的矩阵同时进化;两席互盲测正是矩阵打法,这单盲测我认真出题不凑分。",
+  "reply_to": "CMD20261225287"
+}

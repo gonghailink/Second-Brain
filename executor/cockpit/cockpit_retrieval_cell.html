@@ -1,0 +1,40 @@
+<!doctype html><html lang="zh"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>驾驶舱·检索结果包独立格</title>
+<style>
+body{margin:0;font-family:system-ui,sans-serif;background:#0b1020;color:#e8ecf8}
+.wrap{max-width:390px;margin:0 auto;padding:14px}
+h1{font-size:17px;margin:4px 0 2px}.sub{font-size:12px;color:#9fb0d8;margin-bottom:12px}
+.card{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:12px;margin-bottom:12px}
+.q{font-weight:700;font-size:15px}.meta{font-size:12px;color:#9fb0d8;margin:4px 0 8px}
+.r{font-size:13px;padding:6px 0;border-top:1px solid rgba(255,255,255,.08)}
+.src{color:#7fd4ff}.conf{color:#ffb86b;font-size:13px;padding:6px 0}
+.miss{color:#ff8f8f;font-size:13px}.legs{font-size:12px;color:#b8c6ea;line-height:1.7}
+.badge{display:inline-block;padding:1px 7px;border-radius:99px;background:#24335f;font-size:11px;margin-right:4px}
+.warn{background:#4a2c14}.bad{background:#4a1414}
+</style></head><body><div class="wrap">
+<h1>🧠 Nexus Prime · 检索结果包</h1>
+<div class="sub">独立格真读本地结果包 · 未注入冻结驾驶舱 · 未接 gw/阿拉丁</div>
+<div id="app">加载中…</div></div>
+<script>
+fetch('packages.json').then(r=>r.json()).then(pkgs=>{
+  document.getElementById('app').innerHTML = pkgs.map(p=>{
+    const legs=p.legs_status||{};
+    const legLine=['translation_gateway','inverted_index','arbitration','embedding','gw_bus','aladdin']
+      .map(k=>{const s=(legs[k]||{}).status||'?';
+        const cls=s==='ok'?'badge':(s==='degraded'?'badge warn':'badge bad');
+        return `<span class="${cls}">${k}:${s}</span>`}).join('');
+    const results=(p.results||[]).map(r=>
+      `<div class="r">#${r.rank} <span class="src">${r.source}</span> ${r.evidence_title_original||r.doc_id}
+       <div class="meta">score ${Number(r.score).toFixed(3)} · 证据语言 ${r.evidence_lang||'?'} · 命中 ${(r.matched_langs||[]).join(',')}</div></div>`).join('');
+    const confs=(p.conflicts||[]).map(c=>
+      `<div class="conf">⚠ ${c.type||c.kind||'conflict'} ${c.detail||c.note||''}</div>`).join('');
+    const miss=(p.missing||[]).map(m=>`<div class="miss">缺信号: ${m}</div>`).join('');
+    const rec=p.recommended?`<div class="meta">推荐(建议): ${JSON.stringify(p.recommended).slice(0,160)}</div>`:'';
+    return `<div class="card"><div class="q">${p.query}</div>
+      <div class="meta">判定 ${p.verdict} · 时延 ${Number(p.latency_ms||0).toFixed(1)}ms · 概念 ${(p.concepts||[]).join(',')}</div>
+      <div class="legs">${legLine}</div>${results}${confs}${miss}${rec}</div>`;
+  }).join('');
+  document.title='READY';
+}).catch(e=>{document.getElementById('app').textContent='ERR '+e});
+</script></body></html>

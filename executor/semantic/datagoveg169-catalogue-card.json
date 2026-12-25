@@ -1,0 +1,35 @@
+{
+ "source_id": "data-gov-eg-national-open-data-portal",
+ "source_no": 169,
+ "duplicate_note": "reprobe of source 140 and earlier Egypt card, same door same source_id, do not double count",
+ "name": "Egypt National Open Data Portal - data.gov.eg tasked, all disconnected (reprobe)",
+ "official_door": "https://data.gov.eg/api/3/action/package_search?rows=5",
+ "door_type": "CKAN-style expected per 2025 policy, unverified; portal possibly still in development",
+ "tasked_domain_status": "8 probes all RemoteDisconnected, not impersonated",
+ "access": "public read expected no key, unverified",
+ "account_key": "reserved, not applied",
+ "licence": "policy CC-BY/ODC-BY planned; per-dataset conditional unverified",
+ "entries_fetched": 0,
+ "total": null,
+ "probe_file": {
+  "bytes": 2251,
+  "sha256": "0ff1e9226c12760d52b793c96e79ee64a27d11dbec3726e387d9ce71158c551d"
+ },
+ "entries_file": {
+  "bytes": 206,
+  "sha256": "8e4c5b0e4abf4f39fec1f68d40245d8bc1f71a7c5391950d19d5d87d4e6512dc"
+ },
+ "price": null,
+ "sellable": 0,
+ "flips": false,
+ "deployed": false,
+ "delivered_gw_aladdin": false,
+ "languages": [
+  "ar",
+  "en"
+ ],
+ "country": "EG",
+ "region": "North Africa, Arabic/English",
+ "alignment_hard_key": "dataset id + name (CKAN, unverified)",
+ "honest_boundary": "not delivered gw/Aladdin, not deployed, not pushed, price=null, sellable=0, true numbers unflipped; source registration != retrieval capability"
+}

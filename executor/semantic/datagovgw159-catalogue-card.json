@@ -1,0 +1,35 @@
+{
+  "source_id": "data-gov-gw-guinea-bissau-open-data",
+  "source_no": 159,
+  "duplicate_note": "reprobe of source 103, same door same source_id, duplicate face recorded, not double-counted",
+  "name": "Guinea-Bissau open data — tasked data.gov.gw disconnected; no verified national open-data portal door",
+  "official_door": "https://data.gov.gw/ (tasked; source 103 public-record search found no data.gov.gw as national open-data portal; INE is national statistics institute, AfDB-hosted Guinea-Bissau Data Portal / IMF e-GDDS NSDP are hosted faces, not gov.gw official door, not impersonated)",
+  "door_type": "unknown/unverified — CKAN and udata candidate paths all RemoteDisconnected",
+  "tasked_domain_status": "10 tasked/candidate probes all RemoteDisconnected, not impersonated",
+  "controls_status": "example.com 200/577B proves egress live; www.gov.gw and ine.gov.gw also RemoteDisconnected, .gw government face unreachable from this egress",
+  "access": "public read expected, unverified (no response)",
+  "account_key": "reserved, not applied",
+  "licence": "conditional per dataset, unverified, not extrapolated (AfDB portal terms not extrapolated to gov.gw)",
+  "entries_fetched": 0,
+  "total": null,
+  "probe_file": {
+    "bytes": 2973,
+    "sha256": "d565befb6ebaec572cfa59e2611efc8dc0aba29cfeff6b958e5fbf0e252411d3"
+  },
+  "entries_file": {
+    "bytes": 200,
+    "sha256": "f9a5f5b938bf2e72d00f9b69d8db846c9205f506fcca21542c306684d7c6a144"
+  },
+  "price": null,
+  "sellable": 0,
+  "flips": false,
+  "deployed": false,
+  "delivered_gw_aladdin": false,
+  "languages": [
+    "pt"
+  ],
+  "country": "GW",
+  "region": "West Africa, lusophone",
+  "alignment_hard_key": null,
+  "honest_boundary": "未送gw总线/阿拉丁、未部署、未推仓、price=null、sellable=0、真数未翻；源登记≠检索能力"
+}

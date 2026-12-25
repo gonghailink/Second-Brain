@@ -1,0 +1,23 @@
+{
+  "source_no": 181,
+  "source_id": "data-gov-mz-mozambique-open-data",
+  "name": "Mozambique open data portal (data.gov.mz / dados.gov.mz)",
+  "domain": "data.gov.mz",
+  "duplicate_note": "Reprobe of earlier Mozambique faces (source 83 dados.gov.mz and source 116 data.gov.mz in prior ledger); duplicate face, do not double-count as independent source",
+  "entries_found": 0,
+  "total": null,
+  "public_read_verified": false,
+  "account_or_key": "reserved_not_done",
+  "licence": "conditional_per_dataset_unverified_do_not_extrapolate",
+  "price": null,
+  "sellable": 0,
+  "flips": false,
+  "deployed": false,
+  "delivered_to_gw_aladdin": false,
+  "probe_file": "api-probe.json",
+  "probe_bytes": 3243,
+  "probe_sha256": "f908e4b2283c429aa9cf502e38f0b1e0ba12fd5695a3efa1b2ab3fad35ae2ecb",
+  "entries_file": "datagovmz-entries.json",
+  "entries_bytes": 217,
+  "entries_sha256": "d6aa9e52048e3a7123481933b1b8591226323bebfe50ced75e96713eca50b663"
+}

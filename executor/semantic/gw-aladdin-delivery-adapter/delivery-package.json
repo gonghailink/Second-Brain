@@ -1,0 +1,134 @@
+{
+  "schema_version": "gw-aladdin-delivery/v1",
+  "package_type": "semantic_source_delivery",
+  "created_at": "2026-12-25T10:54:36+08:00",
+  "idempotency_key": "5dd36ea4cdea91d79f03a7fa6b97e1f8e9b35e59634aff73ff68a0d2a1ada49e",
+  "target": {
+    "bus": "gw",
+    "organ": "aladdin",
+    "proposed_tools": [
+      "aladdin__register_source",
+      "aladdin__ingest_entries"
+    ],
+    "proposed_tools_exist_on_gw": false,
+    "observed_gw_surface": "aladdin health/query/stats read-only; collection catalogue registry_only_no_ignition; sources=[]; no register/ingest tool"
+  },
+  "source": {
+    "source_id": "arxiv-api",
+    "name": "arXiv API",
+    "registered_on_catalogue_card": true,
+    "licence": "conditional",
+    "licence_note": "API metadata open; per-paper licence not present in extracted text, pending raw-XML capture before any redistribution/sale; sellable=0",
+    "official_door": "https://export.arxiv.org/api/query",
+    "rate_limit": {
+      "concurrency": 1,
+      "min_interval_s": 3,
+      "max_rps": 0.333
+    },
+    "drift": {
+      "expected_fields": [
+        "arxiv_id",
+        "title",
+        "updated",
+        "published"
+      ],
+      "last_verified_at": "2026-12-25T04:10:00+08:00",
+      "status": "ok-extracted",
+      "verify_interval_days": 30,
+      "schema_fingerprint": "ec10cdbb59bef1e6f55f3482e623e8c05e6a8fa101fc8fc3fdf76dbdaa940cf8"
+    }
+  },
+  "provenance": {
+    "source_files": [
+      "semantic-true-fetch-arxiv-20261225/catalogue-card.json",
+      "semantic-true-fetch-arxiv-20261225/arxiv-electron-entries.json"
+    ],
+    "entries_file_bytes": 2984,
+    "entries_file_sha256": "33e5b0661904a3b5832f21c191e671af3f3d92cbad18e78c571c4a9db94b5575",
+    "feed_updated": "2026-12-24T19:27:46Z",
+    "fetched_at_cst": "2026-12-25T04:10:00+08:00",
+    "fetched_via": "browser.open text fetch (XML tags stripped by fetch layer; this file is extracted structured record, NOT raw HTTP XML bytes)",
+    "known_gaps": [
+      "raw_xml_bytes_not_captured",
+      "per_paper_licence_pending",
+      "category_pending",
+      "gw_aladdin_delivery_pending"
+    ]
+  },
+  "entries": [
+    {
+      "arxiv_id": "cond-mat/0011267v1",
+      "title": "The electronic structure of cuprates from high energy spectroscopy",
+      "updated": "2000-11-15T16:19:15Z",
+      "published": "2000-11-15T16:19:15Z"
+    },
+    {
+      "arxiv_id": "cond-mat/0211289v1",
+      "title": "Surface effects on the electronic energy loss of charged particles entering a metal surface",
+      "updated": "2002-11-14T15:23:14Z",
+      "published": "2002-11-14T15:23:14Z"
+    },
+    {
+      "arxiv_id": "hep-th/0505137v1",
+      "title": "A geometrical meaning to the electron mass from breakdown of Lorentz invariance",
+      "updated": "2005-05-16T12:42:07Z",
+      "published": "2005-05-16T12:42:07Z"
+    },
+    {
+      "arxiv_id": "1401.3078v2",
+      "title": "Ultrafast Electron Dynamics in the Topological Insulator Bi2Se3 Studied by Time-Resolved Photoemission Spectroscopy",
+      "updated": "2014-02-06T18:56:13Z",
+      "published": "2014-01-14T06:16:36Z"
+    },
+    {
+      "arxiv_id": "1711.09828v1",
+      "title": "Electronic and magnetic properties of the graphene densely decorated with 3d metallic adatoms",
+      "updated": "2017-11-27T16:56:22Z",
+      "published": "2017-11-27T16:56:22Z"
+    },
+    {
+      "arxiv_id": "cond-mat/0310718v2",
+      "title": "Effect of discrete impurities on electron transport in ultra-short MOSFET using 3D Monte Carlo simulation",
+      "updated": "2004-02-23T12:58:55Z",
+      "published": "2003-10-30T08:51:58Z"
+    },
+    {
+      "arxiv_id": "2102.03929v1",
+      "title": "A flexible 300 mm integrated Si MOS platform for electron- and hole-spin qubits exploration",
+      "updated": "2021-02-07T21:56:59Z",
+      "published": "2021-02-07T21:56:59Z"
+    },
+    {
+      "arxiv_id": "1912.06461v1",
+      "title": "A sparse spin qubit array with integrated control electronics",
+      "updated": "2019-12-13T13:18:45Z",
+      "published": "2019-12-13T13:18:45Z"
+    },
+    {
+      "arxiv_id": "cond-mat/0107042v1",
+      "title": "From Mott insulator to overdoped superconductor: Evolution of the electronic structure of cuprates studied by ARPES",
+      "updated": "2001-07-02T23:08:47Z",
+      "published": "2001-07-02T23:08:47Z"
+    },
+    {
+      "arxiv_id": "1201.2815v2",
+      "title": "Radiation of the electron bunch moving in non-regular fields",
+      "updated": "2012-03-07T13:06:45Z",
+      "published": "2012-01-12T16:19:16Z"
+    }
+  ],
+  "write_budget": {
+    "estimated_write_rows": 13,
+    "row_model": "1 source registry + N entries + 1 audit + 1 receipt"
+  },
+  "delivery_state": {
+    "deployed": false,
+    "delivered_to_gw": false,
+    "delivered_to_aladdin": false,
+    "simulation_only": true,
+    "flips_true_number": false,
+    "price": null,
+    "sellable": 0
+  },
+  "package_sha256": "350308b759adee74cc56657957c1c1df5e75140cf2eda823ed70c60d345dab56"
+}

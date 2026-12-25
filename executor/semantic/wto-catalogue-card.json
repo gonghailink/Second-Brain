@@ -1,0 +1,20 @@
+{
+ "source_id": "wto-rss-api",
+ "name": "WTO Latest News RSS (official); Timeseries API requires subscription key (401 probed)",
+ "official_gate": "https://www.wto.org/library/rss/latest_news_e.xml",
+ "auth": "none (RSS); timeseries api.wto.org requires subscription key - reserved, not registered",
+ "licence": "WTO website terms / attribution; per-item conditional",
+ "evidence": {
+  "http_status": 200,
+  "raw_bytes": 56724,
+  "raw_sha256": "bea706afce569cc37b1f9021cbec640c4d8aa6b7ab99ac7a4eeee43ba74109a3",
+  "entries_bytes": 3083,
+  "entries_sha256": "f1df30cab54aa90cbad0182bceae5acb6d49b855bfd6e1101687eb96707e0078",
+  "entries": 5,
+  "feed_items_total": 10
+ },
+ "price": null,
+ "sellable": 0,
+ "flips": false,
+ "deployed": false
+}

@@ -101,8 +101,9 @@ def cmd_verify(_a):
         try: check_no_credential(row)
         except SystemExit as e: problems.append(f"line{i} {e}")
         art = os.path.expanduser(row.get("artifact", ""))
+        superseded = any(r2.get("supersedes") == row.get("seq") or (r2.get("artifact") == row.get("artifact") and r2.get("seq", 0) > row.get("seq", 0)) for _, r2 in rows)
         if os.path.isfile(art):
-            if sha256_file(art) != row.get("sha256"):
+            if sha256_file(art) != row.get("sha256") and not superseded:
                 problems.append(f"line{i} seq{row.get('seq')} 实物hash已变(过期,须新行登记): {row.get('artifact')}")
         else:
             problems.append(f"line{i} seq{row.get('seq')} 实物缺失: {row.get('artifact')}")

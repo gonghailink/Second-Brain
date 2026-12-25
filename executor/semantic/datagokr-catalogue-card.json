@@ -1,0 +1,29 @@
+{
+ "source_id": "data-go-kr-dataset-list",
+ "name": "data.go.kr (Korea Open Data Portal, 공공데이터포털)",
+ "official_gate": "https://www.data.go.kr/tcs/dss/selectDataSetList.do?dType=FILE&keyword=&sort=date&currentPage=1&perPage=5 (official public catalogue list face, descriptive UA, no credentials); OpenAPI data face apis.data.go.kr requires serviceKey - probed in api-probe.json, key application reserved, not applied for",
+ "auth": "none for public catalogue list read; serviceKey required for apis.data.go.kr OpenAPI calls (401 SERVICE_KEY_IS_NULL probed), registration reserved",
+ "licence": "per-dataset licence not shown on list face, retained as null in entries, conditional per dataset (공공누리 types on detail face); no blanket licence claimed",
+ "evidence": {
+  "http_status": 200,
+  "raw_file": "raw-response.html",
+  "raw_bytes": 455635,
+  "raw_sha256": "32a6f3fc0b67de2889a620f36925d2dc88917ca2333b6d9202aeb62414fc3d0d",
+  "entries_bytes": 6447,
+  "entries_sha256": "e6b73588f8e42d5283947a24b5a16038d2d36b8b30c29bee1ab6c20427f08ecc",
+  "entries": 5,
+  "total_count": 377840,
+  "counts": {
+   "total": 377840,
+   "file": 91203,
+   "openapi": 12167,
+   "linked": 261399
+  },
+  "openapi_probe_status": 401,
+  "portal_home_status": 200
+ },
+ "price": null,
+ "sellable": 0,
+ "flips": false,
+ "deployed": false
+}

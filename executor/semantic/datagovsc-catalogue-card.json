@@ -1,0 +1,31 @@
+{
+  "source_id": "data-gov-sc-seychelles-open-data",
+  "source_no": 119,
+  "name": "data.gov.sc Seychelles open data (tasked domain)",
+  "country": "Seychelles",
+  "domain_tasked": "data.gov.sc",
+  "official_door_verified": false,
+  "endpoint_candidates": [
+    "https://data.gov.sc/api/3/action/package_search?rows=5",
+    "https://opendata.gov.sc/",
+    "https://data.gouv.sc/"
+  ],
+  "access": "public_read_expected_unverified",
+  "auth": "account/key reserved not done",
+  "licence": "per-dataset conditional unverified",
+  "entries_count": 0,
+  "total": null,
+  "judgement": "待补",
+  "probe_file": "api-probe.json",
+  "probe_bytes": 3482,
+  "probe_sha256": "08ad01cc65483b264cab99bfa32c075aa5f26a5131eee014839c8b0b4f396317",
+  "entries_file": "datagovsc-entries.json",
+  "entries_bytes": 201,
+  "entries_sha256": "c0d6ccd2b05879b8f5b774daf30e58f0034f6410d942564b19cecf2395044f5f",
+  "price": null,
+  "sellable": 0,
+  "flips": false,
+  "deployed": false,
+  "delivered_gw_aladdin": false,
+  "notes": "9 probes RemoteDisconnected; controls example.com 200/577B and NBS nbs.gov.sc 200 (truncated read), www.gov.sc read timeout. No wall bypass, no impersonation, NBS statistics face not counted as total index entries."
+}

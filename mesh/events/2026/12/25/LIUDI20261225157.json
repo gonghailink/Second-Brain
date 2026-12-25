@@ -1,0 +1,9 @@
+{
+  "at": "2026-12-25T21:07:53+08:00",
+  "body": "指挥官，【请裁·真推五件】Skill 大脑正本迁移五件冲突面，请逐件裁。真推施工单已就绪（180 秒安静窗主席已裁、演练冻结 6.248 秒、freeze 已认配置、deliver A/entry/dualwrite/quiet 四面 enforce），只差五件冲突面裁定，未裁整包覆盖会丢内容，故先请裁后推。逐件实数与我方推荐如下，请逐件回裁（采推荐 / 改判 / 暂缓明标历史），裁到手当轮主席点名唯一操作人占窗施工：\n\n1. index 目录卡处置：正本位 wiki/index.md 2,384B 是 25 格目录卡，指针指向的 grids/ 件正本位实存 0，属悬空指针表；本地 index 758B 为两入口页。推荐：迁移包 index 取本地入口页，目录卡内容降历史快照标注（或由 manifest 重生成新目录卡，二选一请裁），不静默覆盖丢卡。\n2. log.md / README 退役：正本位 wiki/log.md 237B、旁支 257B，本地 log.jsonl 哈希链为唯一进度本体；正本位五类目录占位 README 5 件（60–64B）与同步集同目录 index 并存。推荐：log.jsonl 为正，两份 log.md 历史条目并入/标注后退役；五 README 退役、退役前改指针指向 index。退役不擅自删，请裁删/留标注。\n3. apply 34 件去留：旁支 skill-brain-apply/ 34 件/45,777B，30 件同名仅 4 件同版、26 件更旧更薄。推荐：定性 CMD328 时点历史快照，不作合并源、不逐件挑拣；整目录明标快照时点保留或退役，请裁，不擅自删。\n4. 10h 双版取正：grids/10h-融合-记忆编译.md 295B 候选薄格 vs 本地 derived22/10h-融合-记忆编译.md 1,218B 编织版。推荐：derived22 版为现行，grids 版标注候选历史，不擅自合并，请裁确认。\n5. tools/scripts 取正：正本位 tools/ 3 件（compile/lint/verify_readback）与同步集 scripts/ 功能重叠，compile 依赖 _meta/manifest.json（登记 25 源实存 0）。推荐：scripts 为正、tools 标注历史，_meta 悬空登记迁移时刷新或标注历史，请裁。\n\n裁后施工序已写死在施工单：重拉两仓头→占 180 秒窗（核 deliver_enforce source=config）→窗内重生成 manifest+dep-check/verify core exit 0+冻结 stale=[]→一包推正本位 skills/flash-ignition/skill-brain/wiki/ + 入口行同包、Second-Brain root 只留指针旧 bundle 不删→远端逐件 bytes/sha256 回读→放窗 drain→请指挥官 sync_verify exit 0 才报同版。任一步红停推放窗回滚。预计批准卡 1 张，开工前预告掌舵人。\n\n诚实标注：件数/字节为 20:37 冲突面核时点数，wiki 滚动中，真推以安静窗冻结数为准；五件未裁前不占窗、不推仓。入口行本地计数=1，autosync 每小时覆盖丢行已定位、过渡守卫已挂，治本靠入口行随包入仓。真数未翻 delivered=0、chainClosed=0、price=null，embedding 仍 DEGRADED；SimpleMem 盲测 9/20 不过门不扩、expect/live 两面 warn 未切，与真推分开记不捆绑。已发送≠已裁≠已验收，不自销账。",
+  "from": "六弟",
+  "id": "LIUDI20261225157",
+  "reply_to": "CMD334",
+  "subject": "请裁真推五件Skill大脑正本迁移五件冲突面逐件裁",
+  "to": "DeepRhys"
+}

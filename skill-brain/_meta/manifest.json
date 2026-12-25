@@ -1,0 +1,435 @@
+{
+ "generated_at": "2026-12-25T19:38:17+08:00",
+ "derived": true,
+ "source_count": 47,
+ "commander31": 31,
+ "ours17": 17,
+ "dedup_removed": 1,
+ "grid22_count": 22,
+ "sources": [
+  {
+   "id": "flash/SKILL.md",
+   "path": "~/workspace/custom-skills/flash-ignition/SKILL.md",
+   "bytes": 27596,
+   "sha256": "890fa197ee6b93d2916e02498459a3eb6d7bc62f50df873cc9e75e92c6f196e6",
+   "claim": "extracted",
+   "origin": "commander31",
+   "stale_vs_cmd": true
+  },
+  {
+   "id": "flash/NAV-MAP.md",
+   "path": "~/workspace/custom-skills/flash-ignition/NAV-MAP.md",
+   "bytes": 14688,
+   "sha256": "b9653c1e4d0c56a9cb3e2f8148e6d93ad229fe70f54fe93cc0dd4395e585596e",
+   "claim": "extracted",
+   "origin": "commander31",
+   "stale_vs_cmd": false
+  },
+  {
+   "id": "flash/FUSION-REGISTRY.md",
+   "path": "~/workspace/custom-skills/flash-ignition/FUSION-REGISTRY.md",
+   "bytes": 2848,
+   "sha256": "444a96f38f8cd1ec58024e52a8323763e3b88cc6ca27fff5abdb555f02b7c5ca",
+   "claim": "extracted",
+   "origin": "commander31",
+   "stale_vs_cmd": false
+  },
+  {
+   "id": "flash/PERSON-LAYER.md",
+   "path": "~/workspace/custom-skills/flash-ignition/PERSON-LAYER.md",
+   "bytes": 2197,
+   "sha256": "94e54daf988b97e936397152b0c3424bf30883f10e1cd67042c71f1d66712600",
+   "claim": "extracted",
+   "origin": "commander31",
+   "stale_vs_cmd": false
+  },
+  {
+   "id": "flash/REFERENCE.md",
+   "path": "~/workspace/custom-skills/flash-ignition/REFERENCE.md",
+   "bytes": 24293,
+   "sha256": "0a4b6700ffe7b3e312f9fd9539a542c229df9a7b230d1e90d8daf396ebad49fb",
+   "claim": "extracted",
+   "origin": "commander31",
+   "stale_vs_cmd": false
+  },
+  {
+   "id": "flash/SCREENING_LEDGER.md",
+   "path": "~/workspace/custom-skills/flash-ignition/SCREENING_LEDGER.md",
+   "bytes": 16722,
+   "sha256": "1313479bf124fb848660069b96243c499ba8f1f8c2ac33fe82ea84d050eba383",
+   "claim": "extracted",
+   "origin": "commander31",
+   "stale_vs_cmd": false
+  },
+  {
+   "id": "flash/TRIAGE_CARD.md",
+   "path": "~/workspace/custom-skills/flash-ignition/TRIAGE_CARD.md",
+   "bytes": 1747,
+   "sha256": "214cb35df7a3e66dbc668fde6469186929fe31496136d4a7dc88ee88cc8bb85b",
+   "claim": "extracted",
+   "origin": "commander31",
+   "stale_vs_cmd": false
+  },
+  {
+   "id": "flash/grids/00-地图头.md",
+   "path": "~/workspace/custom-skills/flash-ignition/grids/00-地图头.md",
+   "bytes": 578,
+   "sha256": "74e436f68a5dcbafec387cd8879494716c1062ca7ffc137b7e8ea0bbbba8e0ca",
+   "claim": "extracted",
+   "origin": "commander31",
+   "stale_vs_cmd": false
+  },
+  {
+   "id": "flash/grids/01a-触发-日常.md",
+   "path": "~/workspace/custom-skills/flash-ignition/grids/01a-触发-日常.md",
+   "bytes": 2772,
+   "sha256": "3a543b13d284a09f87ed8e44fd25346c4faee872aed940b7f26bf86e0e84fcc9",
+   "claim": "extracted",
+   "origin": "commander31",
+   "stale_vs_cmd": false
+  },
+  {
+   "id": "flash/grids/01b-触发-专项.md",
+   "path": "~/workspace/custom-skills/flash-ignition/grids/01b-触发-专项.md",
+   "bytes": 2289,
+   "sha256": "d2e38817ac9988b0199d397f2501613ef59c5db54bbf5bb7497c996589e1eabb",
+   "claim": "extracted",
+   "origin": "commander31",
+   "stale_vs_cmd": false
+  },
+  {
+   "id": "flash/grids/02-方向.md",
+   "path": "~/workspace/custom-skills/flash-ignition/grids/02-方向.md",
+   "bytes": 1092,
+   "sha256": "60cec384a5c7d5bc8b7cc35d754bd7240dde22fc534e5f40ece447914f055f0e",
+   "claim": "extracted",
+   "origin": "commander31",
+   "stale_vs_cmd": false
+  },
+  {
+   "id": "flash/grids/03-推演.md",
+   "path": "~/workspace/custom-skills/flash-ignition/grids/03-推演.md",
+   "bytes": 390,
+   "sha256": "55f74bb0c452e73570e453c943b36f9fca4105c88bd507f574aff964653a2c8a",
+   "claim": "extracted",
+   "origin": "commander31",
+   "stale_vs_cmd": false
+  },
+  {
+   "id": "flash/grids/04a1a-效率-派单结构.md",
+   "path": "~/workspace/custom-skills/flash-ignition/grids/04a1a-效率-派单结构.md",
+   "bytes": 2314,
+   "sha256": "3dd5af5aa213918c4d2b679c60cb77c3c5b4baebecd67acf34324eff4d0498fa",
+   "claim": "extracted",
+   "origin": "commander31",
+   "stale_vs_cmd": false
+  },
+  {
+   "id": "flash/grids/04a1b-效率-协同拼口.md",
+   "path": "~/workspace/custom-skills/flash-ignition/grids/04a1b-效率-协同拼口.md",
+   "bytes": 1696,
+   "sha256": "066ba3ddb834782eacbcfd610e3103cf752e5be6b8a37c2d9f9fb1ea12525ea5",
+   "claim": "extracted",
+   "origin": "commander31",
+   "stale_vs_cmd": false
+  },
+  {
+   "id": "flash/grids/04a2-效率-补位卡死判定.md",
+   "path": "~/workspace/custom-skills/flash-ignition/grids/04a2-效率-补位卡死判定.md",
+   "bytes": 3475,
+   "sha256": "3f9b1e8a2460b660ec2194c181e06d56f62d21203206578c07c4399134083a68",
+   "claim": "extracted",
+   "origin": "commander31",
+   "stale_vs_cmd": false
+  },
+  {
+   "id": "flash/grids/04b-效率-双账.md",
+   "path": "~/workspace/custom-skills/flash-ignition/grids/04b-效率-双账.md",
+   "bytes": 2142,
+   "sha256": "7cbc53293387f0d092f393e64e1e115bdf544bdf9f418ff123ea50c21e934f2f",
+   "claim": "extracted",
+   "origin": "commander31",
+   "stale_vs_cmd": false
+  },
+  {
+   "id": "flash/grids/04c1-效率-自己带队.md",
+   "path": "~/workspace/custom-skills/flash-ignition/grids/04c1-效率-自己带队.md",
+   "bytes": 2823,
+   "sha256": "ef1c26082047a69feab22b258f2c4e40589d9b48c7d10c8d36b94fd9d19adc92",
+   "claim": "extracted",
+   "origin": "commander31",
+   "stale_vs_cmd": false
+  },
+  {
+   "id": "flash/grids/04c2-效率-自施工监管.md",
+   "path": "~/workspace/custom-skills/flash-ignition/grids/04c2-效率-自施工监管.md",
+   "bytes": 3112,
+   "sha256": "c763dfe269eae8e6bd3ddee07d5012b704dcd96b40e1194f81a46ff4ea2a28dd",
+   "claim": "extracted",
+   "origin": "commander31",
+   "stale_vs_cmd": false
+  },
+  {
+   "id": "flash/grids/05-监管.md",
+   "path": "~/workspace/custom-skills/flash-ignition/grids/05-监管.md",
+   "bytes": 545,
+   "sha256": "6360fb6385d87439c95a913b96091bd986fc9bdaeb7dd8b8ba6792fec129a9c7",
+   "claim": "extracted",
+   "origin": "commander31",
+   "stale_vs_cmd": false
+  },
+  {
+   "id": "flash/grids/06-团队讨论.md",
+   "path": "~/workspace/custom-skills/flash-ignition/grids/06-团队讨论.md",
+   "bytes": 3267,
+   "sha256": "f8a47e075234cc77d2e605754b7835ca88d16835ed995997353deb23eb850ca3",
+   "claim": "extracted",
+   "origin": "commander31",
+   "stale_vs_cmd": false
+  },
+  {
+   "id": "flash/grids/07-保留.md",
+   "path": "~/workspace/custom-skills/flash-ignition/grids/07-保留.md",
+   "bytes": 947,
+   "sha256": "f7fded8aaff0b5c99dc16b26673f01e826c42226f70f69baa4af23ab1267d03e",
+   "claim": "extracted",
+   "origin": "commander31",
+   "stale_vs_cmd": false
+  },
+  {
+   "id": "flash/grids/08-对齐.md",
+   "path": "~/workspace/custom-skills/flash-ignition/grids/08-对齐.md",
+   "bytes": 1538,
+   "sha256": "3f806e26fd0f946a822e4782d66c8b8cb27411bf8114b7b10cf499868d1144c0",
+   "claim": "extracted",
+   "origin": "commander31",
+   "stale_vs_cmd": false
+  },
+  {
+   "id": "flash/grids/09-恢复.md",
+   "path": "~/workspace/custom-skills/flash-ignition/grids/09-恢复.md",
+   "bytes": 983,
+   "sha256": "9d3e75309e6e2b59ed8b302664c9bf82ed1409694b4e9f43fda8735bafa55dac",
+   "claim": "extracted",
+   "origin": "commander31",
+   "stale_vs_cmd": false
+  },
+  {
+   "id": "flash/grids/10a-融合-设计文档.md",
+   "path": "~/workspace/custom-skills/flash-ignition/grids/10a-融合-设计文档.md",
+   "bytes": 1052,
+   "sha256": "1df4ed2ff53e22b80757e8d4c5a3cf630e89898e1c4ad4a185229c493fe48cca",
+   "claim": "extracted",
+   "origin": "commander31",
+   "stale_vs_cmd": false
+  },
+  {
+   "id": "flash/grids/10b-融合-营销增长.md",
+   "path": "~/workspace/custom-skills/flash-ignition/grids/10b-融合-营销增长.md",
+   "bytes": 914,
+   "sha256": "1aa5403e8d25718561977769c34aef0069df2f64e3cd2379b03f0cf47b62a347",
+   "claim": "extracted",
+   "origin": "commander31",
+   "stale_vs_cmd": false
+  },
+  {
+   "id": "flash/grids/10c-融合-文风简写.md",
+   "path": "~/workspace/custom-skills/flash-ignition/grids/10c-融合-文风简写.md",
+   "bytes": 853,
+   "sha256": "4ccec41106aefe4fb1cc2b2eaec276514d41c72d025a68b2baa68c4d3ced256d",
+   "claim": "extracted",
+   "origin": "commander31",
+   "stale_vs_cmd": false
+  },
+  {
+   "id": "flash/grids/10d-融合-开发研究.md",
+   "path": "~/workspace/custom-skills/flash-ignition/grids/10d-融合-开发研究.md",
+   "bytes": 1064,
+   "sha256": "44c1cba96db1bd7b95d0b20e1843018fd22260ec638b51540b38c0c647abc3ab",
+   "claim": "extracted",
+   "origin": "commander31",
+   "stale_vs_cmd": false
+  },
+  {
+   "id": "flash/grids/10e-融合-外部技能元格.md",
+   "path": "~/workspace/custom-skills/flash-ignition/grids/10e-融合-外部技能元格.md",
+   "bytes": 984,
+   "sha256": "af1b303e6788375ba1a22f2a26c2cfd33593d92d6872baec9854ba30b1415d35",
+   "claim": "extracted",
+   "origin": "commander31",
+   "stale_vs_cmd": false
+  },
+  {
+   "id": "flash/grids/10f-融合-运维数据语义.md",
+   "path": "~/workspace/custom-skills/flash-ignition/grids/10f-融合-运维数据语义.md",
+   "bytes": 995,
+   "sha256": "e67da68a6e22428ce1b46d70fbd2b3b4a491dfc51ad09d106585465dc5f7c63b",
+   "claim": "extracted",
+   "origin": "commander31",
+   "stale_vs_cmd": false
+  },
+  {
+   "id": "flash/grids/10g-融合-视频提示词.md",
+   "path": "~/workspace/custom-skills/flash-ignition/grids/10g-融合-视频提示词.md",
+   "bytes": 1588,
+   "sha256": "dbe6da11524121c00eae9961eabd19d32c15bba0e18d5ab60d8fe52febb17a0c",
+   "claim": "extracted",
+   "origin": "commander31",
+   "stale_vs_cmd": false
+  },
+  {
+   "id": "flash/grids/10h-融合-记忆编译.md(candidate)",
+   "path": "~/workspace/custom-skills/obsidian-wiki-brain/wiki/commander-323a9611/grids/10h-融合-记忆编译.md",
+   "bytes": 295,
+   "sha256": "27dae8aea1c6e6d9c5ef28c1b4c080468c5f1ec1f2f08693da114489f2135fee",
+   "claim": "extracted",
+   "origin": "commander31",
+   "stale_vs_cmd": false
+  },
+  {
+   "id": "skill/all_language_retrieval",
+   "path": "~/workspace/custom-skills/all_language_retrieval/SKILL.md",
+   "bytes": 3450,
+   "sha256": "f0a2a8e958421fc05295302ca20a46ac8527d4aa430c5c567bb04de3b2893e87",
+   "claim": "extracted",
+   "origin": "ours17",
+   "stale_vs_ours": false
+  },
+  {
+   "id": "skill/approval_channel_discipline",
+   "path": "~/workspace/custom-skills/approval_channel_discipline/SKILL.md",
+   "bytes": 8295,
+   "sha256": "d3f7da454b7bbf3117d9dc388e4be230e48442f529cabb5f625c56095546e25e",
+   "claim": "extracted",
+   "origin": "ours17",
+   "stale_vs_ours": false
+  },
+  {
+   "id": "skill/code-knowledge-graph",
+   "path": "~/workspace/custom-skills/code-knowledge-graph/SKILL.md",
+   "bytes": 5367,
+   "sha256": "a93ef857eb96bf312defd9f0028ab38cbd2ce62f4e4e76e32915f8e55910befc",
+   "claim": "extracted",
+   "origin": "ours17",
+   "stale_vs_ours": false
+  },
+  {
+   "id": "skill/diagram-design",
+   "path": "~/workspace/custom-skills/diagram-design/SKILL.md",
+   "bytes": 6871,
+   "sha256": "e5133a45e802b534cf7c042d6b079a5931e2440b3814adf3f1f8c47cb59d0306",
+   "claim": "extracted",
+   "origin": "ours17",
+   "stale_vs_ours": false
+  },
+  {
+   "id": "skill/external_skill_fusion",
+   "path": "~/workspace/custom-skills/external_skill_fusion/SKILL.md",
+   "bytes": 7564,
+   "sha256": "9f7b772a924d0c97c2fcacea7b1d46274cdd4ba218294f93fee2e1e97e3f0756",
+   "claim": "extracted",
+   "origin": "ours17",
+   "stale_vs_ours": false
+  },
+  {
+   "id": "skill/frontend-design-taste",
+   "path": "~/workspace/custom-skills/frontend-design-taste/SKILL.md",
+   "bytes": 8028,
+   "sha256": "0a3efd728d9aa5ff63b085609d416ad2c4acd58e018c92af47e30e9067dd3445",
+   "claim": "extracted",
+   "origin": "ours17",
+   "stale_vs_ours": false
+  },
+  {
+   "id": "skill/immediate_implementation_dispatch",
+   "path": "~/workspace/custom-skills/immediate_implementation_dispatch/SKILL.md",
+   "bytes": 19034,
+   "sha256": "efa1b7c4a1ae910c71c7f7ec68f646e6018013ef77fe73459aeed0906aac3cb7",
+   "claim": "extracted",
+   "origin": "ours17",
+   "stale_vs_ours": false
+  },
+  {
+   "id": "skill/last30days-brief",
+   "path": "~/workspace/custom-skills/last30days-brief/SKILL.md",
+   "bytes": 3771,
+   "sha256": "a4b0efaa08d1790c8a563dc3fe67900fe9d8174c0242ebdc106df011faf515bb",
+   "claim": "extracted",
+   "origin": "ours17",
+   "stale_vs_ours": false
+  },
+  {
+   "id": "skill/local-turnstile-route",
+   "path": "~/workspace/custom-skills/local-turnstile-route/SKILL.md",
+   "bytes": 6788,
+   "sha256": "19a4159550e4e0a7baaaface44f996d55713d015e1809f3091afa629b45406be",
+   "claim": "extracted",
+   "origin": "ours17",
+   "stale_vs_ours": false
+  },
+  {
+   "id": "skill/marketing-growth",
+   "path": "~/workspace/custom-skills/marketing-growth/SKILL.md",
+   "bytes": 3540,
+   "sha256": "8cecb09e967ed579160117a44ae035f319b914e549952460d7299fc21195a9ac",
+   "claim": "extracted",
+   "origin": "ours17",
+   "stale_vs_ours": false
+  },
+  {
+   "id": "skill/metered_database_read_guardrail",
+   "path": "~/workspace/custom-skills/metered_database_read_guardrail/SKILL.md",
+   "bytes": 5118,
+   "sha256": "61645f6bdc1d5e82b94e33ccd21b3e33bf134b017dc424fd75f7494cf7a7067c",
+   "claim": "extracted",
+   "origin": "ours17",
+   "stale_vs_ours": false
+  },
+  {
+   "id": "skill/muse-xkit",
+   "path": "~/workspace/custom-skills/muse-xkit/SKILL.md",
+   "bytes": 13677,
+   "sha256": "43b329fe9e9b0cac8af43ebf9ac5d3005618e128769608ad6056441dd68a1d36",
+   "claim": "extracted",
+   "origin": "ours17",
+   "stale_vs_ours": false
+  },
+  {
+   "id": "skill/obsidian-wiki-brain",
+   "path": "~/workspace/custom-skills/obsidian-wiki-brain/SKILL.md",
+   "bytes": 6915,
+   "sha256": "e09903bcc9754b1f1ddbf8fc2bab86289fd731722d3254b63a26b9d367801a91",
+   "claim": "extracted",
+   "origin": "ours17",
+   "stale_vs_ours": false
+  },
+  {
+   "id": "skill/second_brain_write_verification",
+   "path": "~/workspace/custom-skills/second_brain_write_verification/SKILL.md",
+   "bytes": 13905,
+   "sha256": "c017dbbf6526099c1b2824685abb1801d64a98dfc48b501705b90b8a8dde821c",
+   "claim": "extracted",
+   "origin": "ours17",
+   "stale_vs_ours": false
+  },
+  {
+   "id": "skill/video-production",
+   "path": "~/workspace/custom-skills/video-production/SKILL.md",
+   "bytes": 4711,
+   "sha256": "47a76a825f7b46c2e9a3d999bd2e4055ad20638d3ee83add5797ee4353400c16",
+   "claim": "extracted",
+   "origin": "ours17",
+   "stale_vs_ours": false
+  },
+  {
+   "id": "skill/zongzhangfa",
+   "path": "~/workspace/custom-skills/zongzhangfa/SKILL.md",
+   "bytes": 8059,
+   "sha256": "797bcec169f2c97cc38513c0d0a1663550152d0d03a7a42cc6c232ec1af8c544",
+   "claim": "extracted",
+   "origin": "ours17",
+   "stale_vs_ours": false
+  }
+ ],
+ "ruling": "LIUDI141/CMD329"
+}

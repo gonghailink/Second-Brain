@@ -1,0 +1,23 @@
+{
+  "source_id": "data-gov-za-south-africa-open-data",
+  "source_no": 123,
+  "name": "data.gov.za South Africa open data (reprobe of source 71)",
+  "country": "ZA",
+  "official_door": "https://data.gov.za/",
+  "duplicate_note": "Same portal as source 71 (data-gov-za-ckan-package-search); reprobe only, do not double-count as new independent source",
+  "access": "public read expected unverified",
+  "account_key": "reserved not done",
+  "licence": "per-dataset conditional unverified",
+  "price": null,
+  "sellable": 0,
+  "flips": false,
+  "deployed": false,
+  "entries": 0,
+  "total": null,
+  "probe_bytes": 2420,
+  "probe_sha256": "aa5675c9a7e14bacc5e576ebbd303a43beecadc266edf38e2916f6dc57d55457",
+  "entries_bytes": 131,
+  "entries_sha256": "c7ca333108472c951ec3501c767759ba4c0f4f17461ccb88025fb0b6ca4072cf",
+  "judgement": "待补",
+  "fetched_at": "2026-12-25"
+}

@@ -1,0 +1,165 @@
+{
+ "source_id": "datagov-catalog-api-v4",
+ "query": "sort=last_harvested_date&per_page=5",
+ "sort": "last_harvested_date",
+ "total_count": null,
+ "total_count_note": "v4 search response carries no total count field; cursor pagination only (after present = more pages)",
+ "has_more_pages": true,
+ "entries": [
+  {
+   "slug": "east-canyon-reservoir-and-dam-daily-lake-reservoir-release-total-cfs-time-series-data",
+   "identifier": "https://datainventory.usbr.gov/rise/item/4329",
+   "title": "East Canyon Reservoir and Dam Daily Lake/Reservoir Release - Total-cfs Time Series Data",
+   "publisher": "Bureau of Reclamation",
+   "organization": {
+    "name": "Department of the Interior",
+    "slug": "doi",
+    "organization_type": "Federal Government"
+   },
+   "access_level": "public",
+   "license": null,
+   "rights": null,
+   "issued": null,
+   "modified": "2026-12-22T14:02:24Z",
+   "last_harvested_date": "2026-12-25T00:32:57.467154",
+   "keyword": [
+    "Reservoir Operations",
+    "Water Operations",
+    "Water Resources Management"
+   ],
+   "theme": [],
+   "distribution_titles": [
+    "RISE Item Details Page URL for \"East Canyon Reservoir and Dam Daily Lake/Reservoir Release - Total-cfs Time Series Data\"",
+    "RISE Time Series Query for \"East Canyon Reservoir and Dam Daily Lake/Reservoir Release - Total-cfs Time Series Data\"",
+    "RISE API Request for \"East Canyon Reservoir and Dam Daily Lake/Reservoir Release - Total-cfs Time Series Data\""
+   ],
+   "has_download": false,
+   "has_spatial": false,
+   "catalogue_url": "https://catalog.data.gov/dataset/east-canyon-reservoir-and-dam-daily-lake-reservoir-release-total-cfs-time-series-data"
+  },
+  {
+   "slug": "scofield-reservoir-and-dam-daily-lake-reservoir-release-total-cfs-time-series-data",
+   "identifier": "https://datainventory.usbr.gov/rise/item/4321",
+   "title": "Scofield Reservoir and Dam Daily Lake/Reservoir Release - Total-cfs Time Series Data",
+   "publisher": "Bureau of Reclamation",
+   "organization": {
+    "name": "Department of the Interior",
+    "slug": "doi",
+    "organization_type": "Federal Government"
+   },
+   "access_level": "public",
+   "license": null,
+   "rights": null,
+   "issued": null,
+   "modified": "2026-12-22T14:02:17Z",
+   "last_harvested_date": "2026-12-25T00:32:57.439155",
+   "keyword": [
+    "Reservoir Operations",
+    "Water Operations",
+    "Water Resources Management"
+   ],
+   "theme": [],
+   "distribution_titles": [
+    "RISE Item Details Page URL for \"Scofield Reservoir and Dam Daily Lake/Reservoir Release - Total-cfs Time Series Data\"",
+    "RISE Time Series Query for \"Scofield Reservoir and Dam Daily Lake/Reservoir Release - Total-cfs Time Series Data\"",
+    "RISE API Request for \"Scofield Reservoir and Dam Daily Lake/Reservoir Release - Total-cfs Time Series Data\""
+   ],
+   "has_download": false,
+   "has_spatial": false,
+   "catalogue_url": "https://catalog.data.gov/dataset/scofield-reservoir-and-dam-daily-lake-reservoir-release-total-cfs-time-series-data"
+  },
+  {
+   "slug": "joes-valley-reservoir-and-dam-daily-lake-reservoir-release-total-cfs-time-series-data",
+   "identifier": "https://datainventory.usbr.gov/rise/item/4322",
+   "title": "Joes Valley Reservoir and Dam Daily Lake/Reservoir Release - Total-cfs Time Series Data",
+   "publisher": "Bureau of Reclamation",
+   "organization": {
+    "name": "Department of the Interior",
+    "slug": "doi",
+    "organization_type": "Federal Government"
+   },
+   "access_level": "public",
+   "license": null,
+   "rights": null,
+   "issued": null,
+   "modified": "2026-12-22T14:02:18Z",
+   "last_harvested_date": "2026-12-25T00:32:57.410909",
+   "keyword": [
+    "Reservoir Operations",
+    "Water Operations",
+    "Water Resources Management"
+   ],
+   "theme": [],
+   "distribution_titles": [
+    "RISE Item Details Page URL for \"Joes Valley Reservoir and Dam Daily Lake/Reservoir Release - Total-cfs Time Series Data\"",
+    "RISE Time Series Query for \"Joes Valley Reservoir and Dam Daily Lake/Reservoir Release - Total-cfs Time Series Data\"",
+    "RISE API Request for \"Joes Valley Reservoir and Dam Daily Lake/Reservoir Release - Total-cfs Time Series Data\""
+   ],
+   "has_download": false,
+   "has_spatial": false,
+   "catalogue_url": "https://catalog.data.gov/dataset/joes-valley-reservoir-and-dam-daily-lake-reservoir-release-total-cfs-time-series-data"
+  },
+  {
+   "slug": "vallecito-reservoir-and-dam-daily-lake-reservoir-release-total-cfs-time-series-data",
+   "identifier": "https://datainventory.usbr.gov/rise/item/4323",
+   "title": "Vallecito Reservoir and Dam Daily Lake/Reservoir Release - Total-cfs Time Series Data",
+   "publisher": "Bureau of Reclamation",
+   "organization": {
+    "name": "Department of the Interior",
+    "slug": "doi",
+    "organization_type": "Federal Government"
+   },
+   "access_level": "public",
+   "license": null,
+   "rights": null,
+   "issued": null,
+   "modified": "2026-12-22T14:02:19Z",
+   "last_harvested_date": "2026-12-25T00:32:57.381895",
+   "keyword": [
+    "Reservoir Operations",
+    "Water Operations",
+    "Water Resources Management"
+   ],
+   "theme": [],
+   "distribution_titles": [
+    "RISE Item Details Page URL for \"Vallecito Reservoir and Dam Daily Lake/Reservoir Release - Total-cfs Time Series Data\"",
+    "RISE Time Series Query for \"Vallecito Reservoir and Dam Daily Lake/Reservoir Release - Total-cfs Time Series Data\"",
+    "RISE API Request for \"Vallecito Reservoir and Dam Daily Lake/Reservoir Release - Total-cfs Time Series Data\""
+   ],
+   "has_download": false,
+   "has_spatial": false,
+   "catalogue_url": "https://catalog.data.gov/dataset/vallecito-reservoir-and-dam-daily-lake-reservoir-release-total-cfs-time-series-data"
+  },
+  {
+   "slug": "lemon-reservoir-and-dam-daily-lake-reservoir-release-total-cfs-time-series-data",
+   "identifier": "https://datainventory.usbr.gov/rise/item/4324",
+   "title": "Lemon Reservoir and Dam Daily Lake/Reservoir Release - Total-cfs Time Series Data",
+   "publisher": "Bureau of Reclamation",
+   "organization": {
+    "name": "Department of the Interior",
+    "slug": "doi",
+    "organization_type": "Federal Government"
+   },
+   "access_level": "public",
+   "license": null,
+   "rights": null,
+   "issued": null,
+   "modified": "2026-12-22T14:02:19Z",
+   "last_harvested_date": "2026-12-25T00:32:57.354366",
+   "keyword": [
+    "Reservoir Operations",
+    "Water Operations",
+    "Water Resources Management"
+   ],
+   "theme": [],
+   "distribution_titles": [
+    "RISE Item Details Page URL for \"Lemon Reservoir and Dam Daily Lake/Reservoir Release - Total-cfs Time Series Data\"",
+    "RISE Time Series Query for \"Lemon Reservoir and Dam Daily Lake/Reservoir Release - Total-cfs Time Series Data\"",
+    "RISE API Request for \"Lemon Reservoir and Dam Daily Lake/Reservoir Release - Total-cfs Time Series Data\""
+   ],
+   "has_download": false,
+   "has_spatial": false,
+   "catalogue_url": "https://catalog.data.gov/dataset/lemon-reservoir-and-dam-daily-lake-reservoir-release-total-cfs-time-series-data"
+  }
+ ]
+}

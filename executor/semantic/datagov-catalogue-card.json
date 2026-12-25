@@ -1,0 +1,24 @@
+{
+ "source_id": "datagov-catalog-api-v4",
+ "name": "Data.gov Catalog API v4 (api.gsa.gov/technology/datagov/v4/search)",
+ "official_gate": "https://api.gsa.gov/technology/datagov/v4/search?sort=last_harvested_date&per_page=5 (official Catalog API v4, descriptive UA, X-Api-Key DEMO_KEY exploration key; docs https://resources.data.gov/catalog-api/; retired CKAN gate probe in api-probe.json)",
+ "auth": "X-Api-Key required; official public DEMO_KEY used for this probe (30/IP/hour, 50/IP/day); personal api.data.gov key for production/automated use is reserved-domain, register only",
+ "licence": "per-dataset dcat.license/rights retained in entries, conditional per dataset (CC0 URL / missing / restrictions coexist); no blanket licence claimed",
+ "evidence": {
+  "http_status": 200,
+  "raw_bytes": 19811,
+  "raw_sha256": "d586f8c8bc917c19d65c3eb77e94e98f5c5fbe1ec3bdcab847a9aa72dcae04a0",
+  "entries_bytes": 7041,
+  "entries_sha256": "fade09f6b5c8633ff9acf93357b96f08088c87699f943abb9f88c5a056b46c92",
+  "entries": 5,
+  "total_count": null,
+  "organizations_probe_status": 200,
+  "organizations": 112,
+  "sum_dataset_count": 526155,
+  "old_ckan_probe_status": 404
+ },
+ "price": null,
+ "sellable": 0,
+ "flips": false,
+ "deployed": false
+}

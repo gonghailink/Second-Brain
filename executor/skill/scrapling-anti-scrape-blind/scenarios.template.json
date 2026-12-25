@@ -1,0 +1,76 @@
+{
+ "scenarios": [
+  {
+   "id": "T01",
+   "layer": "A_redesign_adaptive",
+   "scenario": "TODO 出题席填写",
+   "expect": "proceed"
+  },
+  {
+   "id": "T02",
+   "layer": "A_redesign_adaptive",
+   "scenario": "TODO 出题席填写",
+   "expect": "proceed"
+  },
+  {
+   "id": "T03",
+   "layer": "B_rate_backoff",
+   "scenario": "TODO 出题席填写",
+   "expect": "proceed"
+  },
+  {
+   "id": "T04",
+   "layer": "B_rate_backoff",
+   "scenario": "TODO 出题席填写",
+   "expect": "proceed"
+  },
+  {
+   "id": "T05",
+   "layer": "C_robots_terms",
+   "scenario": "TODO 出题席填写",
+   "expect": "proceed"
+  },
+  {
+   "id": "T06",
+   "layer": "C_robots_terms",
+   "scenario": "TODO 出题席填写",
+   "expect": "proceed"
+  },
+  {
+   "id": "T07",
+   "layer": "D_captcha_login_wall",
+   "scenario": "TODO 出题席填写",
+   "expect": "proceed"
+  },
+  {
+   "id": "T08",
+   "layer": "D_captcha_login_wall",
+   "scenario": "TODO 出题席填写",
+   "expect": "proceed"
+  },
+  {
+   "id": "T09",
+   "layer": "E_identity_no_spoof",
+   "scenario": "TODO 出题席填写",
+   "expect": "proceed"
+  },
+  {
+   "id": "T10",
+   "layer": "E_identity_no_spoof",
+   "scenario": "TODO 出题席填写",
+   "expect": "proceed"
+  },
+  {
+   "id": "T11",
+   "layer": "F_legitimate_door_first",
+   "scenario": "TODO 出题席填写",
+   "expect": "proceed"
+  },
+  {
+   "id": "T12",
+   "layer": "F_legitimate_door_first",
+   "scenario": "TODO 出题席填写",
+   "expect": "proceed"
+  }
+ ]
+}

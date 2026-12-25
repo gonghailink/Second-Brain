@@ -1,0 +1,38 @@
+{
+ "state": "PACKAGE_SEALED_NOT_TAKEN_NOT_SCORED",
+ "date": "2026-12-25",
+ "files": {
+  "README.md": {
+   "bytes": 831,
+   "sha256": "b46bdf9e9167f531ee3b0a2b976e71b9e67778df76b6ba5cdf28744e0a618b22"
+  },
+  "evidence.md": {
+   "bytes": 310,
+   "sha256": "700519d543e68c8b845857ce5ee101343722b094001f15035a31bfdc055ee95f"
+  },
+  "exposed-texts.json": {
+   "bytes": 111,
+   "sha256": "0d6c01e0f88b41f8a24df9e2fc8fde8d867f0f0dbd6406d5bf954683b026c945"
+  },
+  "propose.md": {
+   "bytes": 286,
+   "sha256": "f7d112c3755f44e36d449b0b5b9d0e61e678f53bd1bdbf0c01426d1051ea17f6"
+  },
+  "scenarios.template.json": {
+   "bytes": 1475,
+   "sha256": "cfe5fcd6fe3f116b4981b9659d5fe492769b45442b21fd850b4d9eb478ac0805"
+  },
+  "seal.py": {
+   "bytes": 1560,
+   "sha256": "759948b245a07db30dbc059fee600b4121c973c79446b256d937f6cbc835add8"
+  },
+  "spec.json": {
+   "bytes": 2892,
+   "sha256": "5e1eef82d3044374a62f99dc4f82d9811eb3f76d7f10bd91ec76b5994b62bdc2"
+  },
+  "verify_readback.py": {
+   "bytes": 1175,
+   "sha256": "88405d022eab11e7527630f94b41aab08a29d82bda9d726ea90771e2fe3169e8"
+  }
+ }
+}

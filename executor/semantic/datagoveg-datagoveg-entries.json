@@ -1,0 +1,8 @@
+{
+ "source_id": "data-gov-eg-national-open-data-portal",
+ "entries": [],
+ "total": null,
+ "http_status": null,
+ "error": "RemoteDisconnected all 5 probes",
+ "note": "official gate unreachable from this egress; entries 0 honestly recorded"
+}

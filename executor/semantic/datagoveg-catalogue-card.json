@@ -1,0 +1,22 @@
+{
+ "source_id": "data-gov-eg-national-open-data-portal",
+ "name": "data.gov.eg (Egypt National Open Data Portal)",
+ "official_gate": "https://data.gov.eg/api/3/action/package_search?rows=5 (CKAN-style probe; portal designated single national portal in Egypt Open Data Policy 2025, API/bulk planned)",
+ "auth": "public read expected; portal unreachable unverified; account/key reserved not applied",
+ "licence": "policy aligned CC-BY/ODC-BY planned; per-dataset conditional unverified",
+ "evidence": {
+  "http_status": null,
+  "error": "RemoteDisconnected all 5 probes https/http/api/root",
+  "raw_file": "api-probe.json",
+  "raw_bytes": 891,
+  "raw_sha256": "b5c9d1b856d482202b27f41121bbca4177e25158b390502aed06d959bd4d6f96",
+  "entries_bytes": 240,
+  "entries_sha256": "e93e25705e81d293de4d41a3e937dcd67a5125d0785981b6e77ad7f521ffc1ff",
+  "entries": 0,
+  "total_count": null
+ },
+ "price": null,
+ "sellable": 0,
+ "flips": false,
+ "deployed": false
+}

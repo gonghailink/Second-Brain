@@ -1,0 +1,29 @@
+{
+  "source_id": "data-gov-dj-djibouti-open-data",
+  "source_no": 205,
+  "name": "Djibouti open data portal (data.gov.dj)",
+  "country": "DJ",
+  "languages": [
+    "fr",
+    "ar"
+  ],
+  "duplicate_note": "reprobe of source 136/174/195 same gate same source_id, not double-counted",
+  "public_read": "expected unverified, gate disconnected",
+  "account_key": "reserved not done",
+  "licence": "per-dataset conditional unverified",
+  "price": null,
+  "sellable": 0,
+  "flips": false,
+  "deployed": false,
+  "entries_count": 0,
+  "total": null,
+  "probe_file": {
+    "bytes": 3044,
+    "sha256": "43f5f2da0edc96d5c895f7454820f9ce2e7c947796a518825873192c4fcef756"
+  },
+  "entries_file": {
+    "bytes": 271,
+    "sha256": "0e5c0fa0266c4edc15709cc2286a7bc3ab4cf3b1be804b80790b0ac712ae9e3f"
+  },
+  "judgement": "待补"
+}

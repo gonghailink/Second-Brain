@@ -1,0 +1,130 @@
+{
+ "source": "data.overheid.nl CKAN package_search",
+ "fetched_from": "https://data.overheid.nl/data/api/3/action/package_search?rows=5&sort=metadata_modified%20desc",
+ "http_status": 200,
+ "total_count": 20850,
+ "entries": [
+  {
+   "id": "3dd4b3ac-b2f3-4672-8587-f2cdc1b6939b",
+   "name": "subsidieregister-2016-breda",
+   "title": "Subsidieregister 2016 Breda",
+   "organization": "gemeente-breda",
+   "organization_title": "Gemeente Breda",
+   "license_id": "http://creativecommons.org/publicdomain/zero/1.0/deed.nl",
+   "license_title": "CC-0 (1.0)",
+   "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.nl",
+   "metadata_created": "2026-12-16T15:49:38.716833",
+   "metadata_modified": "2026-12-24T11:03:14.109693",
+   "resources": 2,
+   "formats": [
+    "http://publications.europa.eu/resource/authority/file-type/CSV",
+    "http://publications.europa.eu/resource/authority/file-type/JSON"
+   ],
+   "tags": [
+    "Cultuur en recreatie",
+    "Financiën",
+    "Register",
+    "Subsidie"
+   ],
+   "groups": [],
+   "url": "https://data.overheid.nl/dataset/subsidieregister-2016-breda"
+  },
+  {
+   "id": "e8c13539-2ed3-4db7-bac7-9ab1dca87a04",
+   "name": "parkeren-grote-voertuigen-breda",
+   "title": "Parkeren grote voertuigen Breda",
+   "organization": "gemeente-breda",
+   "organization_title": "Gemeente Breda",
+   "license_id": "http://creativecommons.org/publicdomain/zero/1.0/deed.nl",
+   "license_title": "CC-0 (1.0)",
+   "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.nl",
+   "metadata_created": "2026-12-16T15:49:38.409980",
+   "metadata_modified": "2026-12-24T11:03:10.902887",
+   "resources": 4,
+   "formats": [
+    "http://publications.europa.eu/resource/authority/file-type/CSV",
+    "http://publications.europa.eu/resource/authority/file-type/JSON",
+    "http://publications.europa.eu/resource/authority/file-type/KML",
+    "http://publications.europa.eu/resource/authority/file-type/SHP"
+   ],
+   "tags": [
+    "Gemeente Breda",
+    "Verkeer"
+   ],
+   "groups": [],
+   "url": "https://data.overheid.nl/dataset/parkeren-grote-voertuigen-breda"
+  },
+  {
+   "id": "e8e73e64-94f5-4294-bc95-dc301c1a6471",
+   "name": "bomen-breda",
+   "title": "Bomen Breda",
+   "organization": "gemeente-breda",
+   "organization_title": "Gemeente Breda",
+   "license_id": "http://creativecommons.org/publicdomain/zero/1.0/deed.nl",
+   "license_title": "CC-0 (1.0)",
+   "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.nl",
+   "metadata_created": "2026-12-16T15:49:38.652192",
+   "metadata_modified": "2026-12-24T11:03:06.418952",
+   "resources": 4,
+   "formats": [
+    "http://publications.europa.eu/resource/authority/file-type/CSV",
+    "http://publications.europa.eu/resource/authority/file-type/JSON",
+    "http://publications.europa.eu/resource/authority/file-type/KML",
+    "http://publications.europa.eu/resource/authority/file-type/SHP"
+   ],
+   "tags": [],
+   "groups": [],
+   "url": "https://data.overheid.nl/dataset/bomen-breda"
+  },
+  {
+   "id": "6aec429c-dc3f-4090-b3f7-542d96a9bd42",
+   "name": "verkiezingsuitslag-tweede-kamer-2017-breda",
+   "title": "Verkiezingsuitslag Tweede Kamer 2017 Breda",
+   "organization": "gemeente-breda",
+   "organization_title": "Gemeente Breda",
+   "license_id": "http://creativecommons.org/publicdomain/zero/1.0/deed.nl",
+   "license_title": "CC-0 (1.0)",
+   "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.nl",
+   "metadata_created": "2026-12-16T15:49:38.179461",
+   "metadata_modified": "2026-12-24T11:03:01.657262",
+   "resources": 2,
+   "formats": [
+    "http://publications.europa.eu/resource/authority/file-type/CSV",
+    "http://publications.europa.eu/resource/authority/file-type/JSON"
+   ],
+   "tags": [
+    "Bestuur",
+    "Uitslag",
+    "Verkiezing",
+    "Verkiezingen"
+   ],
+   "groups": [],
+   "url": "https://data.overheid.nl/dataset/verkiezingsuitslag-tweede-kamer-2017-breda"
+  },
+  {
+   "id": "d44c5532-eb15-481d-b629-d8f416d74a54",
+   "name": "verkiezingsuitslag-gemeenteraad-2010-breda",
+   "title": "Verkiezingsuitslag Gemeenteraad 2010 Breda",
+   "organization": "gemeente-breda",
+   "organization_title": "Gemeente Breda",
+   "license_id": "http://creativecommons.org/publicdomain/zero/1.0/deed.nl",
+   "license_title": "CC-0 (1.0)",
+   "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.nl",
+   "metadata_created": "2026-12-16T15:49:35.461970",
+   "metadata_modified": "2026-12-24T11:02:58.979038",
+   "resources": 2,
+   "formats": [
+    "http://publications.europa.eu/resource/authority/file-type/CSV",
+    "http://publications.europa.eu/resource/authority/file-type/JSON"
+   ],
+   "tags": [
+    "Bestuur",
+    "Gemeenteraad",
+    "Verkiezing",
+    "Verkiezingen"
+   ],
+   "groups": [],
+   "url": "https://data.overheid.nl/dataset/verkiezingsuitslag-gemeenteraad-2010-breda"
+  }
+ ]
+}

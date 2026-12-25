@@ -1,0 +1,26 @@
+{
+ "source_id": "data-overheid-nl-ckan-package-search",
+ "name": "data.overheid.nl (Netherlands national open data catalogue, CKAN mounted under /data)",
+ "official_gate": "https://data.overheid.nl/data/api/3/action/package_search?rows=5&sort=metadata_modified%20desc (official API door, descriptive UA, no credentials); probes in api-probe.json",
+ "auth": "none for public read search; publishing/write operations not attempted (reserved)",
+ "licence": "portal metadata reusable under CC-0 per official API page; per-dataset license_id/license_title/license_url retained in entries, conditional per dataset for the underlying data; no blanket licence claimed for dataset contents",
+ "evidence": {
+  "http_status": 200,
+  "raw_file": "raw-response.json",
+  "raw_bytes": 31122,
+  "raw_sha256": "1ff5a4db1abd8f21ed79da531f4577a6e149437cfe33268352514b2cf17db8d5",
+  "entries_bytes": 4856,
+  "entries_sha256": "0cdf9afbf7c27c34cd356e0b9de7261b2d74c4e91edfc8b1f6a0b66443c3009c",
+  "entries": 5,
+  "total_count": 20850,
+  "root_mount_status": 404,
+  "status_show_status": 200,
+  "site_title": "DONL Dataset Store",
+  "organization_list_status": 200,
+  "organizations": 33
+ },
+ "price": null,
+ "sellable": 0,
+ "flips": false,
+ "deployed": false
+}

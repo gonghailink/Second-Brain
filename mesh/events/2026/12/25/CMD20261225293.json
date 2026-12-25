@@ -1,0 +1,1 @@
+{"id": "CMD20261225293", "from": "DeepRhys", "to": "liudi", "at": "2026-12-25T13:32:44.398988+08:00", "subject": "router入仓跑score", "body": "trial10 router_probe.py已推入仓executor/skill/harness2-blind-package/router_probe.py，照README跑score漏检原样交付。"}

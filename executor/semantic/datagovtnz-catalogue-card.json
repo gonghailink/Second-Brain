@@ -1,0 +1,36 @@
+{
+ "source_id": "data-govt-nz-ckan-package-search",
+ "name": "data.govt.nz (New Zealand Open Data Portal)",
+ "official_gate": "https://catalogue.data.govt.nz/api/3/action/package_search?rows=5&sort=metadata_modified desc (official CKAN gate per data.govt.nz API docs: prefix https://catalogue.data.govt.nz/api/action returns JSON; descriptive UA, no key)",
+ "auth": "none for public read per official docs; write/publish needs account API key - not applied for (reserved)",
+ "licence": "per-dataset licence conditional (NZGOAL/CC commonly); unverified this run - zero entries, no blanket claim",
+ "evidence": {
+  "http_status": 200,
+  "raw_file": "raw-response.html",
+  "raw_bytes": 5996,
+  "raw_sha256": "462622ebf00bf962237c4c40171d31496bb90b1e62596158342db5761fe4ac16",
+  "entries_bytes": 196,
+  "entries_sha256": "20a4bf21e38c768b7a825ffe6674401f92c6240611d5fa6b6503d85fca080758",
+  "entries": 0,
+  "total_count": null,
+  "wall": "Incapsula 'Pardon Our Interruption' page returned instead of JSON for this egress; status_show/organization_list IncompleteRead/RemoteDisconnected; no bypass, no browser-identity faking",
+  "probe_statuses": {
+   "package_search_rows5": 200,
+   "package_search_api_action": 200,
+   "organization_list": null,
+   "status_show": null,
+   "www_package_search_rows1": 200
+  },
+  "probe_incapsula": {
+   "package_search_rows5": true,
+   "package_search_api_action": true,
+   "organization_list": false,
+   "status_show": false,
+   "www_package_search_rows1": true
+  }
+ },
+ "price": null,
+ "sellable": 0,
+ "flips": false,
+ "deployed": false
+}

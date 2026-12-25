@@ -1,0 +1,30 @@
+{
+  "source_id": "data-gov-sc-seychelles-open-data",
+  "source_no": 193,
+  "name": "data.gov.sc Seychelles open data (reprobe of source 119)",
+  "country": "SC",
+  "languages": [
+    "en",
+    "fr"
+  ],
+  "official_door": "https://data.gov.sc/",
+  "endpoint": "https://data.gov.sc/api/3/action/package_search?rows=5",
+  "entries": 0,
+  "total": null,
+  "duplicate_note": "reprobe of source 119 same gate same source_id, do not double count",
+  "public_read": "expected_unverified",
+  "account_key": "reserved_not_done",
+  "licence": "per-dataset conditional unverified",
+  "price": null,
+  "sellable": 0,
+  "flips": false,
+  "deployed": false,
+  "probe_file": "api-probe.json",
+  "probe_bytes": 2742,
+  "probe_sha256": "1f8cbd380cf93260328eafc0ffd83b70bf8af1664772259ecb53d52f41cc66d2",
+  "entries_file": "datagovsc-entries.json",
+  "entries_bytes": 212,
+  "entries_sha256": "18e8e9c77ca0872a60d711ad45dba391bafb2d5fa4e394213659d1ea4aba626e",
+  "judgement": "待补",
+  "fetched_at": "2026-12-25"
+}

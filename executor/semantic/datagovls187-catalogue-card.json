@@ -1,0 +1,28 @@
+{
+  "source_id": "data-gov-ls-lesotho-open-data",
+  "source_no": 187,
+  "country": "Lesotho",
+  "tasked_domain": "data.gov.ls",
+  "endpoint": "https://data.gov.ls/api/3/action/package_search?rows=5",
+  "entries_count": 0,
+  "total": null,
+  "duplicate_note": "Reprobe of source 124, same gate and source_id; duplicate face recorded, do not double count.",
+  "public_read_expected_unverified": true,
+  "account_key_reserved_not_done": true,
+  "licence": "conditional per-dataset, unverified",
+  "price": null,
+  "sellable": 0,
+  "flips": false,
+  "deployed": false,
+  "sent_to_gw_aladdin": false,
+  "probe_file": {
+    "bytes": 3085,
+    "sha256": "475a6ac765e40a89fbc5a1247563f59448983f05fc70e2827d3a8d77ab13ea81"
+  },
+  "entries_file": {
+    "bytes": 220,
+    "sha256": "d625ae92b700fe1e728985d50ed77fb986ad2a44c6871b394b80c72c63f6c398"
+  },
+  "judgement": "待补",
+  "note": "Official portal 8 probes all RemoteDisconnected; controls example.com 200/577B and BOS bos.gov.ls 200/23671B prove egress and Lesotho statistics face reachable; gov.ls also disconnected. BOS is statistics face not total index, not impersonated."
+}

@@ -1,0 +1,30 @@
+{
+  "source_no": 188,
+  "source_id": "data-gov-sz-eswatini-open-data",
+  "name": "Eswatini Open Data Portal (data.gov.sz)",
+  "country": "Eswatini",
+  "domain": "data.gov.sz",
+  "official_gate": "https://data.gov.sz/api/3/action/package_search?rows=5",
+  "duplicate_note": "复探第125源同门同 source_id，重复面明记不双计",
+  "entries": 0,
+  "total": null,
+  "status": "disconnected",
+  "judgement": "待补",
+  "public_read": "预期未核验",
+  "account_key": "保留未办",
+  "licence": "逐数据集 conditional 未核验，不外推",
+  "price": null,
+  "sellable": 0,
+  "flips": false,
+  "deployed": false,
+  "probe": {
+    "file": "api-probe.json",
+    "bytes": 2209,
+    "sha256": "03a1caf657d7af1f0ac4497a288d24d3a6d8ea72bbe8fff64b1f8f28798fbd04"
+  },
+  "entries_file": {
+    "file": "datagovsz-entries.json",
+    "bytes": 105,
+    "sha256": "3d7f6e9642de255d465893ec074c014704f90b0b4681c3a378a2d37c595e1db0"
+  }
+}

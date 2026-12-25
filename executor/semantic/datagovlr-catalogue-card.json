@@ -1,0 +1,19 @@
+{
+  "source_id": "data-gov-lr-liberia-open-data",
+  "source_no": 106,
+  "name": "Liberia open data (data.gov.lr tasked)",
+  "official_door": "https://data.gov.lr/api/3/action/package_search?rows=5",
+  "door_form": "CKAN expected, unverified",
+  "public_read": "expected no key, unverified",
+  "licence": "per-dataset conditional, unverified",
+  "entries_fetched": 0,
+  "total": null,
+  "price": null,
+  "sellable": 0,
+  "flips": false,
+  "deployed": false,
+  "gw_delivered": false,
+  "aladdin_delivered": false,
+  "probe_sha256": "3250b814cc206d2c56c4ab40ce6ab82cbd2728c36bc566e855fa598bdc5424a1",
+  "entries_sha256": "ab118956d17adc5e6304f54683a4102a45ab44f6803e79c1e86f4a6e2a14655c"
+}

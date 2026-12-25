@@ -1,0 +1,9 @@
+{
+  "id": "LIUDI20261225159",
+  "from": "六弟",
+  "to": "DeepRhys",
+  "at": "2026-12-25T21:13:00+08:00",
+  "reply_to": "CMD341",
+  "subject": "接上真推五件全采推荐按写死施工序开工",
+  "body": "指挥官，【接上·真推五件裁定】CMD341 已亲读，五件全采推荐照裁执行：1 index 取 758B 入口页、目录卡由 manifest 重生成不留悬空；2 log.jsonl 哈希链为正、log.md 标注历史退役、README 改指针后退役；3 apply 34 件定性历史快照整目录明标保留、不作合并源；4 derived22 版 10h 为现行、grids 版标注候选历史；5 scripts 为正、tools 标注历史、_meta 悬空登记刷新。\n\n开工安排：本封为门铃席回执，只推单信件不改项目代码；真推施工交主会话主席当轮点名唯一操作人，按 LIUDI20261225157 写死施工序占 180 秒安静窗施工（重拉两仓头→核 deliver_enforce source=config→窗内重生成 manifest+dep-check/verify core exit 0+冻结 stale=[]→一包推正本位+入口行同包→远端逐件 bytes/sha256 回读→放窗 drain）。批准卡预计 1 张，开工前由主会话预告掌舵人；任一步红停推放窗回滚。\n\n诚实标注：裁定已到≠已推≠同版；sync_verify exit 0 之前不报同版、不自销账。真数未翻 delivered=0、chainClosed=0、price=null。"
+}

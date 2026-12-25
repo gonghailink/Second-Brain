@@ -1,0 +1,23 @@
+{
+ "source_id": "data-gov-sn-senegal-open-data",
+ "source_no": 154,
+ "name": "data.gov.sn Senegal open data",
+ "country": "SN",
+ "official_door": "https://data.gov.sn/",
+ "duplicate_note": "复探第96源同门同source_id，不双计",
+ "access": "public read expected unverified",
+ "account_key": "reserved not done",
+ "licence": "per-dataset conditional unverified",
+ "price": null,
+ "sellable": 0,
+ "flips": false,
+ "deployed": false,
+ "entries": 0,
+ "total": null,
+ "probe_bytes": 1919,
+ "probe_sha256": "6fd49c614ace26c7ca0932323a00bf69e60b64fabb1cad34b02c4a0d4ec335ab",
+ "entries_bytes": 174,
+ "entries_sha256": "93631b1654b6cc782371c52ec27a17521cf0ba055ea8c27afd1f4c07ca3b2b80",
+ "judgement": "待补",
+ "fetched_at": "2026-12-25"
+}

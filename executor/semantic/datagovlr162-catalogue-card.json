@@ -1,0 +1,34 @@
+{
+  "source_id": "data-gov-lr-liberia-open-data",
+  "source_no": 162,
+  "duplicate_note": "reprobe of source 106, same door same source_id, do not double count",
+  "name": "Liberia open data — data.gov.lr tasked, all disconnected (reprobe)",
+  "official_door": "https://data.gov.lr/api/3/action/package_search?rows=5",
+  "door_type": "CKAN-style expected, unverified; opendata.gov.lr also disconnected",
+  "tasked_domain_status": "8 probes all RemoteDisconnected, not impersonated",
+  "access": "public read expected no key, unverified",
+  "account_key": "reserved, not applied",
+  "licence": "conditional per dataset, unverified",
+  "entries_fetched": 0,
+  "total": null,
+  "probe_file": {
+    "bytes": 2620,
+    "sha256": "687b72575d34bfd8930a7b076b60ba727aad555240286b79b633a74598e7a7c3"
+  },
+  "entries_file": {
+    "bytes": 105,
+    "sha256": "1f4218c8ef85b417ab1f7ea441cf14b0270d3b2f11136c9c4c99d5dda9327f30"
+  },
+  "price": null,
+  "sellable": 0,
+  "flips": false,
+  "deployed": false,
+  "delivered_gw_aladdin": false,
+  "languages": [
+    "en"
+  ],
+  "country": "LR",
+  "region": "West Africa, anglophone",
+  "alignment_hard_key": "dataset id + name (CKAN, unverified)",
+  "honest_boundary": "未送gw总线/阿拉丁、未部署、未推仓、price=null、sellable=0、真数未翻；源登记≠检索能力"
+}

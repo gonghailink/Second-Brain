@@ -1,0 +1,23 @@
+{
+  "source_id": "data-gov-so-somalia-open-data",
+  "source_no": 216,
+  "name": "Somalia data.gov.so open data portal (probed)",
+  "url": "https://data.gov.so/",
+  "duplicate_note": "reprobe of sources 92/137/175/196/206 same gate same source_id, not double-counted",
+  "entries_count": 0,
+  "total": null,
+  "public_read_verified": false,
+  "account_key": "reserved_not_done",
+  "licence": "conditional_per_dataset_unverified",
+  "price": null,
+  "sellable": 0,
+  "flips": false,
+  "deployed": false,
+  "probe_file": "api-probe.json",
+  "probe_bytes": 2543,
+  "probe_sha256": "a575d184c82dcb54118528ba348cba778a73837bc20bf2162f5e18f36c71f5ee",
+  "entries_file": "datagovso-entries.json",
+  "entries_bytes": 181,
+  "entries_sha256": "bcc7de2c73682340b9e0d73316275ac3c8a496d8f8241639b40c1a8ae55d47fe",
+  "judgement": "待补"
+}

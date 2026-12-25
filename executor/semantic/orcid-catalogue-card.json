@@ -1,0 +1,22 @@
+{
+ "source_id": "orcid-public-api",
+ "name": "ORCID public API v3.0 expanded-search (pub.orcid.org) researcher registry, no key",
+ "official_gate": "https://pub.orcid.org/v3.0/expanded-search/?q=affiliation-org-name:%22Tsinghua%20University%22&rows=5 (official ORCID public API door, descriptive UA, Accept application/json, no key); member API api.orcid.org requires OAuth client credentials - probe recorded in api-probe.json, credential registration reserved not done",
+ "auth": "none for public API search/read of public records; OAuth client credentials for member API (reserved)",
+ "licence": "ORCID public data file / public API data under CC0 1.0 per ORCID terms; per-record visibility is researcher-controlled, only public fields returned",
+ "evidence": {
+  "http_status": 200,
+  "raw_bytes": 949,
+  "raw_sha256": "16df32e8699e8ca168897f3ba71fb925d9e112a5a54a6a6069cd72662429ed56",
+  "entries_bytes": 1499,
+  "entries_sha256": "ff1d53086086a0b17e3e4f684ae61fb1d7cf297df6210e438bbe96eeb6fabe33",
+  "entries": 5,
+  "filter": "affiliation-org-name=Tsinghua University, rows=5, public records only, email/other-name stripped",
+  "num_found": 31439,
+  "api_probe_status": 403
+ },
+ "price": null,
+ "sellable": 0,
+ "flips": false,
+ "deployed": false
+}

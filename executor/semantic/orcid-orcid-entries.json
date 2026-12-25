@@ -1,0 +1,60 @@
+{
+ "source": "ORCID public API v3.0 expanded-search (pub.orcid.org)",
+ "filter": "affiliation-org-name=Tsinghua University, rows=5, public records only, email/other-name stripped",
+ "num_found": 31439,
+ "entries": [
+  {
+   "orcid_id": "0000-0003-1219-2436",
+   "orcid_uri": "https://orcid.org/0000-0003-1219-2436",
+   "given_names": "Yi",
+   "family_names": "Dai",
+   "credit_name": null,
+   "institution_names": [
+    "Tsinghua University"
+   ]
+  },
+  {
+   "orcid_id": "0000-0003-4846-4587",
+   "orcid_uri": "https://orcid.org/0000-0003-4846-4587",
+   "given_names": "Bingqing",
+   "family_names": "Shi",
+   "credit_name": null,
+   "institution_names": [
+    "Tsinghua University"
+   ]
+  },
+  {
+   "orcid_id": "0009-0009-3969-6555",
+   "orcid_uri": "https://orcid.org/0009-0009-3969-6555",
+   "given_names": "YunFeng",
+   "family_names": "Deng",
+   "credit_name": null,
+   "institution_names": [
+    "Tsinghua University",
+    "Tsinghua university"
+   ]
+  },
+  {
+   "orcid_id": "0000-0003-0833-2117",
+   "orcid_uri": "https://orcid.org/0000-0003-0833-2117",
+   "given_names": "Fei",
+   "family_names": "Xing",
+   "credit_name": null,
+   "institution_names": [
+    "Tsinghua University",
+    "Tsinghua university"
+   ]
+  },
+  {
+   "orcid_id": "0000-0002-1956-5015",
+   "orcid_uri": "https://orcid.org/0000-0002-1956-5015",
+   "given_names": "Kexin",
+   "family_names": "Lu",
+   "credit_name": null,
+   "institution_names": [
+    "Tsinghua University",
+    "Tsinghua University Beijing"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,67 @@
+{
+  "source_id": "data-gov-tg-togo-open-data",
+  "total": 1714,
+  "entries_fetched": 5,
+  "entries": [
+    {
+      "id": "6b0625936032c72b5c2b4d60",
+      "slug": "foundational-learning-skills-unpacking-numeracy-donnees-unicef-togo",
+      "title": "Foundational learning skills: unpacking numeracy : données UNICEF (Togo)",
+      "license": "notspecified",
+      "access_type": "open",
+      "created_at": "2026-11-25T00:02:27.092000+00:00",
+      "last_modified": "2026-11-25T00:02:27.092000+00:00",
+      "organization": "Fonds des Nations unies pour l'enfance (UNICEF)",
+      "resources": 2,
+      "page": "https://opendata.gouv.tg/datasets/foundational-learning-skills-unpacking-numeracy-donnees-unicef-togo"
+    },
+    {
+      "id": "6b00df526032c72b5c2b4d45",
+      "slug": "enquete-harmonisee-sur-le-conditions-de-vie-des-menages-2021-2022-1",
+      "title": "Enquête Harmonisée sur le Conditions de Vie des Ménages, 2021-2022",
+      "license": "notspecified",
+      "access_type": "open",
+      "created_at": "2024-08-02T14:37:44+00:00",
+      "last_modified": "2026-11-20T15:10:25+00:00",
+      "organization": "Institut National de la Statistique et des Études Économiques et Démographiques",
+      "resources": 3,
+      "page": "https://opendata.gouv.tg/datasets/enquete-harmonisee-sur-le-conditions-de-vie-des-menages-2021-2022-1"
+    },
+    {
+      "id": "6aff910b6032c72b5c2b4d3a",
+      "slug": "monthly-food-price-estimates-by-product-and-market",
+      "title": "Monthly food price estimates by product and market",
+      "license": "notspecified",
+      "access_type": "open",
+      "created_at": "2026-11-19T18:42:54+00:00",
+      "last_modified": "2026-12-16T19:22:57+00:00",
+      "organization": "Banque Mondiale",
+      "resources": 3,
+      "page": "https://opendata.gouv.tg/datasets/monthly-food-price-estimates-by-product-and-market"
+    },
+    {
+      "id": "6aff910a6032c72b5c2b4d39",
+      "slug": "monthly-currency-exchange-rate-estimates-by-market",
+      "title": "Monthly currency exchange rate estimates by market",
+      "license": "notspecified",
+      "access_type": "open",
+      "created_at": "2026-11-19T19:01:47+00:00",
+      "last_modified": "2026-12-16T20:51:26+00:00",
+      "organization": "Banque Mondiale",
+      "resources": 3,
+      "page": "https://opendata.gouv.tg/datasets/monthly-currency-exchange-rate-estimates-by-market"
+    },
+    {
+      "id": "6afe3da66032c72b5c2b4d36",
+      "slug": "enquete-harmonisee-sur-le-conditions-de-vie-des-menages-2018-2019-1",
+      "title": "Enquête Harmonisée sur le Conditions de Vie des Ménages 2018-2019",
+      "license": "notspecified",
+      "access_type": "open",
+      "created_at": "2022-02-15T19:46:22+00:00",
+      "last_modified": "2026-11-18T20:35:13+00:00",
+      "organization": "Institut National de la Statistique et des Études Économiques et Démographiques",
+      "resources": 3,
+      "page": "https://opendata.gouv.tg/datasets/enquete-harmonisee-sur-le-conditions-de-vie-des-menages-2018-2019-1"
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "source_id": "data-gov-tg-togo-open-data",
+  "source_no": 100,
+  "name": "Togo open data — tasked data.gov.tg disconnected; official opendata.gouv.tg (udata)",
+  "official_door": "https://opendata.gouv.tg/api/1/datasets/?page_size=5",
+  "door_type": "udata API /api/1/datasets/ (same software as data.gouv.fr), HTTP200 verified",
+  "tasked_domain_status": "7 probes all RemoteDisconnected, not impersonated",
+  "access": "public read no key, HTTP200 verified",
+  "account_key": "reserved, not applied",
+  "licence": "conditional per dataset, sample licences in entries, not extrapolated",
+  "entries_fetched": 5,
+  "total": 1714,
+  "probe_file": {
+    "bytes": 2001,
+    "sha256": "fc2a1efed95e754ecf2b21509e0851f591e0500780df51c907d49172ef605d89"
+  },
+  "entries_file": {
+    "bytes": 3034,
+    "sha256": "fca5b10c1d7a61a453e2bba609683f3e6415f5d1dc113728c04ecaba2836e452"
+  },
+  "raw_file": {
+    "bytes": 32346,
+    "sha256": "c3b224d929160c2de334e2feaecadb1d96293baa51a98930fd1b7cc754c35987"
+  },
+  "price": null,
+  "sellable": 0,
+  "flips": false,
+  "deployed": false,
+  "delivered_gw_aladdin": false,
+  "languages": [
+    "fr"
+  ],
+  "country": "TG",
+  "region": "West Africa, francophone",
+  "alignment_hard_key": "dataset id + slug (udata)",
+  "honest_boundary": "未送gw总线/阿拉丁、未部署、未推仓、price=null、sellable=0、真数未翻；源登记≠检索能力"
+}

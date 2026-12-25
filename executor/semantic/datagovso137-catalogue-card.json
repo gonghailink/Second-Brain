@@ -1,0 +1,35 @@
+{
+  "source_id": "data-gov-so-somalia-open-data",
+  "source_no": 137,
+  "name": "data.gov.so — Somalia National Open Data Portal",
+  "duplicate_note": "复探第92源同门同source_id，不双计；本格目录semantic-true-fetch-datagovso137-20261225，避免覆盖第92源同名件。事故明记：初探曾写入第92源目录覆盖其api-probe.json/datagovso-entries.json两件，第92源卡/判定仍在，entries已逐字节复原，api-probe重构明记restored_note非原版。",
+  "official_door": "https://data.gov.so/api/3/action/package_search?rows=5",
+  "door_type": "CKAN-style Action API (expected, unverified — portal unreachable)",
+  "access": "public read expected no key, unverified — 8 probes RemoteDisconnected from this egress; controls example.com/nbs.gov.so HTTP200, gov.so disconnected",
+  "account_key": "reserved, not applied",
+  "licence": "per-dataset conditional unverified (no entries fetched); public-record licence claims not extrapolated",
+  "entries_fetched": 0,
+  "total": null,
+  "probe_file": {
+    "bytes": 2583,
+    "sha256": "6a67625b7c297a64be232cf8f9f5c32bf3868475636a879f0fb737f9bd3876fd"
+  },
+  "entries_file": {
+    "bytes": 256,
+    "sha256": "c75a8f7a8f42e6410e6a63844c0d1c502f3830bf72258d70e02daeb8f02260f5"
+  },
+  "price": null,
+  "sellable": 0,
+  "flips": false,
+  "deployed": false,
+  "delivered_gw_aladdin": false,
+  "languages": [
+    "so",
+    "en",
+    "ar"
+  ],
+  "country": "SO",
+  "region": "East Africa / Horn of Africa, Somali-language face",
+  "alignment_hard_key": "dataset id/name (CKAN) after portal recovery",
+  "honest_boundary": "未送gw总线/阿拉丁、未部署、未推仓、price=null、sellable=0、真数未翻；源登记≠检索能力"
+}

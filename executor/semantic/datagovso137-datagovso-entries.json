@@ -1,0 +1,7 @@
+{
+  "source_no": 137,
+  "source_id": "data-gov-so-somalia-open-data",
+  "total": null,
+  "entries": [],
+  "note": "entries only from official CKAN package_search if HTTP200 JSON; empty means no true entries obtained, not proof source permanently offline"
+}

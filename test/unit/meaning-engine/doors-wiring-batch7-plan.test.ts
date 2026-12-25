@@ -1,0 +1,93 @@
+// 真接线扩接第七批准备对账 (liudi-real-s6w4-1225)
+// 名单 10 门都在未接集内(实盘 *true-chain.ts 减 doors-overview.ts import),
+// 为未接集字母序第51-60门(剔除第二至六批各10门与 send-judge 门后),
+// 不重复、不含重复门96/138/139/143/145/172与190pending、不含已在总览
+// 走 send-judge 路径的门、不与第二至六批重叠;状态全 pending,
+// delivered/accepted/chainClosed 恒 false。
+// 第六批(第41-50门)名单文件并行在制,本测以其字母序名单内联剔除,不依赖其文件。
+import { describe, it, expect } from 'vitest';
+import { readdirSync, readFileSync } from 'node:fs';
+import { DOORS_WIRING_BATCH7_PLAN } from '../../../src/lib/meaning-engine/doors-wiring-batch7-plan';
+import { DOORS_WIRING_BATCH5_PLAN } from '../../../src/lib/meaning-engine/doors-wiring-batch5-plan';
+import { DOORS_WIRING_BATCH4_PLAN } from '../../../src/lib/meaning-engine/doors-wiring-batch4-plan';
+import { DOORS_WIRING_BATCH3_PLAN } from '../../../src/lib/meaning-engine/doors-wiring-batch3-plan';
+import { DOORS_WIRING_BATCH2_PLAN } from '../../../src/lib/meaning-engine/doors-wiring-batch2-plan';
+
+const srcDir = new URL('../../../src/lib/meaning-engine/', import.meta.url);
+const diskTrueChain = readdirSync(srcDir).filter((f) => f.endsWith('-true-chain.ts')).sort();
+const overviewSrc = readFileSync(new URL('doors-overview.ts', srcDir), 'utf8');
+const overviewImports = new Set(
+  [...overviewSrc.matchAll(/from '\.\/([a-z0-9-]+-true-chain)'/g)].map((m) => `${m[1]}.ts`),
+);
+const unwired = diskTrueChain.filter((f) => !overviewImports.has(f));
+const sendJudgeOnly = ['pubchem', 'federalregister', 'loc', 'bls-labor', 'cdc-mortality'];
+const batch6Files = new Set([
+  'ecfr-titles-true-chain.ts',
+  'emojihub-true-chain.ts',
+  'endoflife-python-true-chain.ts',
+  'ensembl-species-true-chain.ts',
+  'eol-search-true-chain.ts',
+  'eonet-events-true-chain.ts',
+  'exchangerate-rates-true-chain.ts',
+  'exoplanet-archive-ps-true-chain.ts',
+  'fbi-wanted-true-chain.ts',
+  'fdic-institutions-true-chain.ts',
+]);
+const priorBatchFiles = new Set([
+  ...DOORS_WIRING_BATCH2_PLAN.doors.map((d) => d.trueChainFile),
+  ...DOORS_WIRING_BATCH3_PLAN.doors.map((d) => d.trueChainFile),
+  ...DOORS_WIRING_BATCH4_PLAN.doors.map((d) => d.trueChainFile),
+  ...DOORS_WIRING_BATCH5_PLAN.doors.map((d) => d.trueChainFile),
+  ...batch6Files,
+]);
+const eligible = unwired.filter(
+  (f) =>
+    !priorBatchFiles.has(f) &&
+    !sendJudgeOnly.includes(f.replace(/-true-chain\.ts$/, '')),
+);
+
+describe('doors-wiring-batch7-plan 真接线扩接第七批准备', () => {
+  it('名单10门都在未接集内、不重复、不与第二至六批重叠', () => {
+    const files = DOORS_WIRING_BATCH7_PLAN.doors.map((d) => d.trueChainFile);
+    expect(files).toHaveLength(10);
+    expect(new Set(files).size).toBe(10);
+    expect(new Set(DOORS_WIRING_BATCH7_PLAN.doors.map((d) => d.id)).size).toBe(10);
+    for (const d of DOORS_WIRING_BATCH7_PLAN.doors) {
+      expect(unwired).toContain(d.trueChainFile);
+      expect(priorBatchFiles.has(d.trueChainFile)).toBe(false);
+      expect(d.id).toBe(d.trueChainFile.replace(/-true-chain\.ts$/, ''));
+      expect(d.status).toBe('pending');
+    }
+  });
+
+  it('名单为未接集字母序第51-60门(剔除第二至六批与send-judge门)', () => {
+    expect(DOORS_WIRING_BATCH7_PLAN.doors.map((d) => d.trueChainFile)).toEqual(
+      eligible.slice(0, 10),
+    );
+  });
+
+  it('避重复门与190pending,避已在总览send-judge门', () => {
+    expect(DOORS_WIRING_BATCH7_PLAN.excludedSlots.map((s) => s.doorNumber)).toEqual([
+      96, 138, 139, 143, 145, 172, 190,
+    ]);
+    const ids = DOORS_WIRING_BATCH7_PLAN.doors.map((d) => d.id);
+    for (const id of sendJudgeOnly) {
+      expect(ids).not.toContain(id);
+    }
+  });
+
+  it('快照真数与实盘对账,恒未送达未闭环', () => {
+    expect(DOORS_WIRING_BATCH7_PLAN.totals.trueChainFiles).toBe(diskTrueChain.length);
+    expect(DOORS_WIRING_BATCH7_PLAN.totals.wiredInOverview).toBe(overviewImports.size);
+    expect(DOORS_WIRING_BATCH7_PLAN.totals.unwiredTrueChain).toBe(unwired.length);
+    expect(DOORS_WIRING_BATCH7_PLAN.totals.batchDoors).toBe(10);
+    expect(DOORS_WIRING_BATCH7_PLAN.batch).toBe(7);
+    expect(DOORS_WIRING_BATCH7_PLAN.status).toBe('pending');
+    expect(DOORS_WIRING_BATCH7_PLAN.delivered).toBe(false);
+    expect(DOORS_WIRING_BATCH7_PLAN.accepted).toBe(false);
+    expect(DOORS_WIRING_BATCH7_PLAN.price).toBeNull();
+    expect(DOORS_WIRING_BATCH7_PLAN.chainClosed).toBe(false);
+    expect(DOORS_WIRING_BATCH7_PLAN.totals.delivered).toBe(0);
+    expect(DOORS_WIRING_BATCH7_PLAN.totals.chainClosed).toBe(0);
+  });
+});

@@ -1,0 +1,113 @@
+{
+  "source_no": 131,
+  "source_id": "data-gov-rw-rwanda-data-sharing-platform",
+  "duplicate_of_source_no": 77,
+  "total": 282,
+  "entries": [
+    {
+      "id": "007ffcc4-2089-4964-ae0e-7083f133b865",
+      "displayName": "EICV7: Savings",
+      "tableName": "eicv7_s10c_savings",
+      "schemaName": "EICV7_Cross-Sectional Sample",
+      "classification": "PUBLIC",
+      "isPublished": true,
+      "organization": "National Institute of Statistics of Rwanda",
+      "downloadFormats": [
+        {
+          "format": "csv",
+          "label": "CSV"
+        },
+        {
+          "format": "json",
+          "label": "JSON"
+        }
+      ],
+      "downloadCount": 36,
+      "updatedAt": "2026-12-23T10:59:23.497Z"
+    },
+    {
+      "id": "0117f2b2-fbd0-42a6-aea3-e6667b01a20a",
+      "displayName": "EICV5 (VUP): Livestock (4)",
+      "tableName": "eicv5_vup_s7a4_livestock",
+      "schemaName": "EICV5_VUP",
+      "classification": "PUBLIC",
+      "isPublished": true,
+      "organization": "National Institute of Statistics of Rwanda",
+      "downloadFormats": [
+        {
+          "format": "csv",
+          "label": "CSV"
+        },
+        {
+          "format": "json",
+          "label": "JSON"
+        }
+      ],
+      "downloadCount": 6,
+      "updatedAt": "2026-12-13T08:49:29.476Z"
+    },
+    {
+      "id": "015aac9e-4e7e-4f8d-aee5-575f9dea3f3d",
+      "displayName": "Combined rate of unemployment and time-related underemployment (Quarterly)",
+      "tableName": "rwa_nisr_ind_lab_lfs_lu2_q",
+      "schemaName": "Labour_Force_Survey_Indicators",
+      "classification": "PUBLIC",
+      "isPublished": true,
+      "organization": "National Institute of Statistics of Rwanda",
+      "downloadFormats": [
+        {
+          "format": "csv",
+          "label": "CSV"
+        },
+        {
+          "format": "json",
+          "label": "JSON"
+        }
+      ],
+      "downloadCount": 0,
+      "updatedAt": "2026-12-11T10:35:53.198Z"
+    },
+    {
+      "id": "025de6ff-8aed-482b-ba29-0d17e9149b85",
+      "displayName": "EICV5 (VUP): VUP, Ubudehe, and RSSP Schemes (1)",
+      "tableName": "eicv5_vup_s9c_vup_ubudehe_and_rssp_schemes",
+      "schemaName": "EICV5_VUP",
+      "classification": "PUBLIC",
+      "isPublished": true,
+      "organization": "National Institute of Statistics of Rwanda",
+      "downloadFormats": [
+        {
+          "format": "csv",
+          "label": "CSV"
+        },
+        {
+          "format": "json",
+          "label": "JSON"
+        }
+      ],
+      "downloadCount": 7,
+      "updatedAt": "2026-12-13T08:49:24.994Z"
+    },
+    {
+      "id": "04118c00-af29-46aa-941a-4ef118ba19c7",
+      "displayName": "Season A: Crop production",
+      "tableName": "rwa_sas_seasona_crop_production",
+      "schemaName": "sas_2021",
+      "classification": "PUBLIC",
+      "isPublished": true,
+      "organization": "National Institute of Statistics of Rwanda",
+      "downloadFormats": [
+        {
+          "format": "csv",
+          "label": "CSV"
+        },
+        {
+          "format": "json",
+          "label": "JSON"
+        }
+      ],
+      "downloadCount": 11,
+      "updatedAt": "2026-12-10T14:52:26.463Z"
+    }
+  ]
+}

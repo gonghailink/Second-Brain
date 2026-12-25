@@ -1,0 +1,25 @@
+{
+  "source_no": 215,
+  "source_id": "data-gov-dj-djibouti-open-data",
+  "name": "Djibouti data.gov.dj",
+  "domain": "data.gov.dj",
+  "duplicate_note": "reprobe of source 136/174/195/205 same door same source_id, not double-counted",
+  "entries_count": 0,
+  "total": null,
+  "public_read_verified": false,
+  "account_key_reserved": true,
+  "licence": "conditional per-dataset unverified",
+  "price": null,
+  "sellable": 0,
+  "flips": false,
+  "deployed": false,
+  "probe": {
+    "bytes": 2167,
+    "sha256": "4180da09124c4bd42d509405d78a75fae67ea88b92f167e27e78504b3cc0a3bf"
+  },
+  "entries_file": {
+    "bytes": 180,
+    "sha256": "9769c4f672b3d8748794bbc17405b29b4871a561dc4dc1d3951ffd4df23764ab"
+  },
+  "judgement": "待补"
+}

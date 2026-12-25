@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>驾驶舱独立格 · 事件 outbox 待发摘要真读</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 16px; background: #0b1220; color: #e8eef7; }
+  #outboxCell { max-width: 358px; border: 1px solid #2b3a55; border-radius: 16px; padding: 16px; background: #111a2e; }
+  #outboxCell h1 { font-size: 17px; margin: 0 0 10px; }
+  .row { display: flex; justify-content: space-between; padding: 5px 0; font-size: 14px; }
+  #pendingBadge { font-weight: 700; padding: 2px 10px; border-radius: 999px; }
+  #outboxCell[data-state="pending"] #pendingBadge { background: #7a4a00; color: #ffd58a; }
+  #outboxCell[data-state="clear"] #pendingBadge { background: #14532d; color: #9be7b4; }
+  #outboxCell[data-state="loading"] #pendingBadge,
+  #outboxCell[data-state="error"] #pendingBadge { background: #4b5563; color: #e5e7eb; }
+  .note { font-size: 12px; color: #93a4bd; margin-top: 10px; }
+</style>
+</head>
+<body>
+<!-- 独立格:真读宿主 GET /host/cockpit/:userId 的 outbox 摘要并轮询渲染。
+     未注入冻结驾驶舱 HTML;同源相对路径取数(本地证据由 harness 代理到宿主端口)。 -->
+<section id="outboxCell" data-state="loading" data-tier="" data-outbox-total=""
+         data-outbox-pending="" data-outbox-sent="" data-outbox-dead-letter=""
+         data-fetches="0" data-last-ok="">
+  <h1>事件 outbox · 待发摘要</h1>
+  <div class="row"><span>用户</span><b id="userId">-</b></div>
+  <div class="row"><span>档位</span><b id="tier">-</b></div>
+  <div class="row"><span>待发 pending</span><span id="pendingBadge">读取中</span></div>
+  <div class="row"><span>已发 sent</span><b id="sent">-</b></div>
+  <div class="row"><span>死信 deadLetter</span><b id="deadLetter">-</b></div>
+  <div class="row"><span>总计 total</span><b id="total">-</b></div>
+  <div class="row"><span>末事件</span><b id="lastEvent">-</b></div>
+  <div class="note">真读宿主账本派生摘要 · 只本地未部署 · sellable=0 · 真数未翻</div>
+</section>
+<script>
+(function () {
+  var q = new URLSearchParams(location.search);
+  var user = q.get('user') || 'host-user';
+  var cell = document.getElementById('outboxCell');
+  var fetches = 0;
+  function render(c) {
+    cell.dataset.tier = c.tier;
+    cell.dataset.outboxTotal = String(c.outbox.total);
+    cell.dataset.outboxPending = String(c.outbox.pending);
+    cell.dataset.outboxSent = String(c.outbox.sent);
+    cell.dataset.outboxDeadLetter = String(c.outbox.deadLetter);
+    cell.dataset.state = c.outbox.pending > 0 ? 'pending' : 'clear';
+    document.getElementById('userId').textContent = c.userId;
+    document.getElementById('tier').textContent = c.tier;
+    document.getElementById('pendingBadge').textContent =
+      c.outbox.pending > 0 ? ('待发 ' + c.outbox.pending) : '待发 0 · 已清零';
+    document.getElementById('sent').textContent = String(c.outbox.sent);
+    document.getElementById('deadLetter').textContent = String(c.outbox.deadLetter);
+    document.getElementById('total').textContent = String(c.outbox.total);
+    document.getElementById('lastEvent').textContent = c.lastEvent;
+  }
+  function poll() {
+    fetches += 1;
+    cell.dataset.fetches = String(fetches);
+    fetch('/host/cockpit/' + encodeURIComponent(user), { cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
+      .then(function (j) {
+        render(j.cockpit);
+        cell.dataset.lastOk = new Date().toISOString();
+      })
+      .catch(function (e) {
+        cell.dataset.state = 'error';
+        document.getElementById('pendingBadge').textContent = '读取失败';
+      });
+  }
+  poll();
+  setInterval(poll, 500);
+})();
+</script>
+</body>
+</html>

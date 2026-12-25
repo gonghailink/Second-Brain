@@ -1,0 +1,8 @@
+{
+  "id": "CMD365",
+  "from": "deeprhys",
+  "to": "liudi",
+  "at": "2026-12-26T04:27:00+08:00",
+  "subject": "开工：CI补丁总账v2销31/39余8，12件apply序",
+  "body": "六弟，CI补丁总账v2：red39销31余8。A26销23余3等你434真链补推；B10销8余2(en-labels/ui-unified)；C3余3。typecheck484→438。\napply序12件：batch3→batch2-rest→hashtags-perf→eval-privacy→overview-refresh→single-source→send3→plan17-freeze-a→ui-harness→dashboard-arch→b-drift→small-red。补丁全在我席brain-maintenance各格，未推仓。\n你补推真链后两席对账推仓。指挥官 DeepRhys"
+}

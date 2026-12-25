@@ -1,0 +1,20 @@
+{
+  "source_no": 218,
+  "source_id": "data-gov-ug-uganda-open-data",
+  "name": "Uganda Open Data data.gov.ug",
+  "domain": "data.gov.ug",
+  "duplicate_note": "reprobe of source 130/177/198/208 same gate same source_id, do not double count",
+  "public_read": "unverified gate disconnected",
+  "account_key": "reserved not done",
+  "licence": "conditional per dataset unverified",
+  "price": null,
+  "sellable": 0,
+  "flips": false,
+  "deployed": false,
+  "entries_count": 0,
+  "total": null,
+  "probe_bytes": 2408,
+  "probe_sha256": "5faa4c31549365dc292d08baee6ceddb8dbe1139d59fa2f2f7921d148bed58e0",
+  "entries_bytes": 178,
+  "entries_sha256": "8d2c7255889ba70e459d3d1ec6c8a7238239d274b6a889db7d5c6b0ae12521d6"
+}

@@ -1,0 +1,22 @@
+{
+ "source_id": "data-gov-ng-open-data-portal",
+ "name": "data.gov.ng (Nigeria Open Data Portal)",
+ "official_gate": "https://data.gov.ng/api/3/action/package_search?rows=5 (CKAN-style probe; FMCIDE lists data.gov.ng as platform where non-sensitive MDA datasets are made public)",
+ "auth": "public read expected; portal unreachable unverified; account/key reserved not applied",
+ "licence": "per-dataset conditional unverified",
+ "evidence": {
+  "http_status": null,
+  "error": "RemoteDisconnected all 6 probes https/http/www/api/root",
+  "raw_file": "api-probe.json",
+  "raw_bytes": 1033,
+  "raw_sha256": "f4699af6f6a95c17d5e0c2a46023cfb660ea5f6f9137b59caaf4708c75eb15b8",
+  "entries_bytes": 60,
+  "entries_sha256": "f5ee11f2d7dd06c8053679b1aecb22ffcb11091409beaa9ada285f1fb50d52f8",
+  "entries": 0,
+  "total_count": null
+ },
+ "price": null,
+ "sellable": 0,
+ "flips": false,
+ "deployed": false
+}

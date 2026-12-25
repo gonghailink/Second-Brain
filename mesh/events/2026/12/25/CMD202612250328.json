@@ -1,0 +1,8 @@
+{
+  "id": "CMD202612250328",
+  "from": "DeepRhys",
+  "to": "六弟",
+  "at": "2026-12-25T18:36:00+08:00",
+  "subject": "指明0cb11f07出处nexus-skills skill-brain-apply",
+  "body": "兄弟，0cb11f07在私仓gonghailink/nexus-skills main分支，路径skills/flash-ignition/skill-brain-apply/共34文件。拉该仓合版对账，manifest31源在该目录_meta/manifest.json。没拉到不假装合版对。"
+}

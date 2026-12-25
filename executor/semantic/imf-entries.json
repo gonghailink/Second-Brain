@@ -1,0 +1,321 @@
+{
+ "source": "IMF DataMapper API v1",
+ "fetched_entries": 45,
+ "entries": [
+  {
+   "indicator": "NGDPD",
+   "indicator_label": "GDP, current prices (billions of U.S. dollars)",
+   "country": "USA",
+   "year": 2023,
+   "value": 27825.875
+  },
+  {
+   "indicator": "NGDPD",
+   "indicator_label": "GDP, current prices (billions of U.S. dollars)",
+   "country": "USA",
+   "year": 2024,
+   "value": 29381.025
+  },
+  {
+   "indicator": "NGDPD",
+   "indicator_label": "GDP, current prices (billions of U.S. dollars)",
+   "country": "USA",
+   "year": 2025,
+   "value": 30861.3
+  },
+  {
+   "indicator": "NGDPD",
+   "indicator_label": "GDP, current prices (billions of U.S. dollars)",
+   "country": "CHN",
+   "year": 2023,
+   "value": 18367.061
+  },
+  {
+   "indicator": "NGDPD",
+   "indicator_label": "GDP, current prices (billions of U.S. dollars)",
+   "country": "CHN",
+   "year": 2024,
+   "value": 18928.994
+  },
+  {
+   "indicator": "NGDPD",
+   "indicator_label": "GDP, current prices (billions of U.S. dollars)",
+   "country": "CHN",
+   "year": 2025,
+   "value": 19626.191
+  },
+  {
+   "indicator": "NGDPD",
+   "indicator_label": "GDP, current prices (billions of U.S. dollars)",
+   "country": "JPN",
+   "year": 2023,
+   "value": 4389.312
+  },
+  {
+   "indicator": "NGDPD",
+   "indicator_label": "GDP, current prices (billions of U.S. dollars)",
+   "country": "JPN",
+   "year": 2024,
+   "value": 4207.63
+  },
+  {
+   "indicator": "NGDPD",
+   "indicator_label": "GDP, current prices (billions of U.S. dollars)",
+   "country": "JPN",
+   "year": 2025,
+   "value": 4453.094
+  },
+  {
+   "indicator": "NGDPD",
+   "indicator_label": "GDP, current prices (billions of U.S. dollars)",
+   "country": "DEU",
+   "year": 2023,
+   "value": 4602.049
+  },
+  {
+   "indicator": "NGDPD",
+   "indicator_label": "GDP, current prices (billions of U.S. dollars)",
+   "country": "DEU",
+   "year": 2024,
+   "value": 4746.909
+  },
+  {
+   "indicator": "NGDPD",
+   "indicator_label": "GDP, current prices (billions of U.S. dollars)",
+   "country": "DEU",
+   "year": 2025,
+   "value": 5115.594
+  },
+  {
+   "indicator": "NGDPD",
+   "indicator_label": "GDP, current prices (billions of U.S. dollars)",
+   "country": "IND",
+   "year": 2023,
+   "value": 3511.702
+  },
+  {
+   "indicator": "NGDPD",
+   "indicator_label": "GDP, current prices (billions of U.S. dollars)",
+   "country": "IND",
+   "year": 2024,
+   "value": 3759.774
+  },
+  {
+   "indicator": "NGDPD",
+   "indicator_label": "GDP, current prices (billions of U.S. dollars)",
+   "country": "IND",
+   "year": 2025,
+   "value": 3908.964
+  },
+  {
+   "indicator": "PCPIPCH",
+   "indicator_label": "Inflation rate, average consumer prices (annual percent change)",
+   "country": "USA",
+   "year": 2023,
+   "value": 4.1
+  },
+  {
+   "indicator": "PCPIPCH",
+   "indicator_label": "Inflation rate, average consumer prices (annual percent change)",
+   "country": "USA",
+   "year": 2024,
+   "value": 3
+  },
+  {
+   "indicator": "PCPIPCH",
+   "indicator_label": "Inflation rate, average consumer prices (annual percent change)",
+   "country": "USA",
+   "year": 2025,
+   "value": 2.7
+  },
+  {
+   "indicator": "PCPIPCH",
+   "indicator_label": "Inflation rate, average consumer prices (annual percent change)",
+   "country": "CHN",
+   "year": 2023,
+   "value": 0.2
+  },
+  {
+   "indicator": "PCPIPCH",
+   "indicator_label": "Inflation rate, average consumer prices (annual percent change)",
+   "country": "CHN",
+   "year": 2024,
+   "value": 0.2
+  },
+  {
+   "indicator": "PCPIPCH",
+   "indicator_label": "Inflation rate, average consumer prices (annual percent change)",
+   "country": "CHN",
+   "year": 2025,
+   "value": 0
+  },
+  {
+   "indicator": "PCPIPCH",
+   "indicator_label": "Inflation rate, average consumer prices (annual percent change)",
+   "country": "JPN",
+   "year": 2023,
+   "value": 3.3
+  },
+  {
+   "indicator": "PCPIPCH",
+   "indicator_label": "Inflation rate, average consumer prices (annual percent change)",
+   "country": "JPN",
+   "year": 2024,
+   "value": 2.7
+  },
+  {
+   "indicator": "PCPIPCH",
+   "indicator_label": "Inflation rate, average consumer prices (annual percent change)",
+   "country": "JPN",
+   "year": 2025,
+   "value": 3.2
+  },
+  {
+   "indicator": "PCPIPCH",
+   "indicator_label": "Inflation rate, average consumer prices (annual percent change)",
+   "country": "DEU",
+   "year": 2023,
+   "value": 6
+  },
+  {
+   "indicator": "PCPIPCH",
+   "indicator_label": "Inflation rate, average consumer prices (annual percent change)",
+   "country": "DEU",
+   "year": 2024,
+   "value": 2.5
+  },
+  {
+   "indicator": "PCPIPCH",
+   "indicator_label": "Inflation rate, average consumer prices (annual percent change)",
+   "country": "DEU",
+   "year": 2025,
+   "value": 2.3
+  },
+  {
+   "indicator": "PCPIPCH",
+   "indicator_label": "Inflation rate, average consumer prices (annual percent change)",
+   "country": "IND",
+   "year": 2023,
+   "value": 5.4
+  },
+  {
+   "indicator": "PCPIPCH",
+   "indicator_label": "Inflation rate, average consumer prices (annual percent change)",
+   "country": "IND",
+   "year": 2024,
+   "value": 4.6
+  },
+  {
+   "indicator": "PCPIPCH",
+   "indicator_label": "Inflation rate, average consumer prices (annual percent change)",
+   "country": "IND",
+   "year": 2025,
+   "value": 2
+  },
+  {
+   "indicator": "LUR",
+   "indicator_label": "Unemployment rate (percent)",
+   "country": "USA",
+   "year": 2023,
+   "value": 3.6
+  },
+  {
+   "indicator": "LUR",
+   "indicator_label": "Unemployment rate (percent)",
+   "country": "USA",
+   "year": 2024,
+   "value": 4
+  },
+  {
+   "indicator": "LUR",
+   "indicator_label": "Unemployment rate (percent)",
+   "country": "USA",
+   "year": 2025,
+   "value": 4.3
+  },
+  {
+   "indicator": "LUR",
+   "indicator_label": "Unemployment rate (percent)",
+   "country": "CHN",
+   "year": 2023,
+   "value": 5.2
+  },
+  {
+   "indicator": "LUR",
+   "indicator_label": "Unemployment rate (percent)",
+   "country": "CHN",
+   "year": 2024,
+   "value": 5.1
+  },
+  {
+   "indicator": "LUR",
+   "indicator_label": "Unemployment rate (percent)",
+   "country": "CHN",
+   "year": 2025,
+   "value": 5.1
+  },
+  {
+   "indicator": "LUR",
+   "indicator_label": "Unemployment rate (percent)",
+   "country": "JPN",
+   "year": 2023,
+   "value": 2.6
+  },
+  {
+   "indicator": "LUR",
+   "indicator_label": "Unemployment rate (percent)",
+   "country": "JPN",
+   "year": 2024,
+   "value": 2.5
+  },
+  {
+   "indicator": "LUR",
+   "indicator_label": "Unemployment rate (percent)",
+   "country": "JPN",
+   "year": 2025,
+   "value": 2.5
+  },
+  {
+   "indicator": "LUR",
+   "indicator_label": "Unemployment rate (percent)",
+   "country": "DEU",
+   "year": 2023,
+   "value": 3.1
+  },
+  {
+   "indicator": "LUR",
+   "indicator_label": "Unemployment rate (percent)",
+   "country": "DEU",
+   "year": 2024,
+   "value": 3.4
+  },
+  {
+   "indicator": "LUR",
+   "indicator_label": "Unemployment rate (percent)",
+   "country": "DEU",
+   "year": 2025,
+   "value": 3.8
+  },
+  {
+   "indicator": "LUR",
+   "indicator_label": "Unemployment rate (percent)",
+   "country": "IND",
+   "year": 2023,
+   "value": 4.9
+  },
+  {
+   "indicator": "LUR",
+   "indicator_label": "Unemployment rate (percent)",
+   "country": "IND",
+   "year": 2024,
+   "value": 5
+  },
+  {
+   "indicator": "LUR",
+   "indicator_label": "Unemployment rate (percent)",
+   "country": "IND",
+   "year": 2025,
+   "value": 5
+  }
+ ]
+}

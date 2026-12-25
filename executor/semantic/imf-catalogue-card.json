@@ -1,0 +1,33 @@
+{
+ "source_id": "imf-datamapper-api",
+ "name": "IMF DataMapper API v1 (World Economic Outlook data)",
+ "official_door": "https://www.imf.org/external/datamapper/api/v1/",
+ "auth": "none",
+ "rate_limit": "no key required; fair use, single request used",
+ "licence": "IMF data, attribution requested; per-series terms conditional",
+ "fetched_at": "2026-12-25T07:08:14.013133+08:00",
+ "query": "GET /external/datamapper/api/v1/NGDPD/PCPIPCH/LUR/USA/CHN/JPN/DEU/IND?periods=2023,2024,2025 (API returned all countries/years, extracted 5 countries x 3 indicators x 2023-2025)",
+ "entries_fetched": 45,
+ "indicators": {
+  "NGDPD": "GDP, current prices (billions of U.S. dollars)",
+  "PCPIPCH": "Inflation rate, average consumer prices (annual percent change)",
+  "LUR": "Unemployment rate (percent)"
+ },
+ "countries": [
+  "USA",
+  "CHN",
+  "JPN",
+  "DEU",
+  "IND"
+ ],
+ "evidence": {
+  "raw_bytes": 336818,
+  "raw_sha256": "cb39db2a58e5bad5b659c5cfec3f7829378e0d64cd2dd768ed19466060f4f268",
+  "entries_bytes": 7313,
+  "entries_sha256": "367770e43f851b86b495a2acc276f0f93b080284e3d6bad1fff4b973c41bfa13"
+ },
+ "price": null,
+ "sellable": 0,
+ "flips_true_number": false,
+ "deployed": false
+}

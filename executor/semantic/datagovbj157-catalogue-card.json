@@ -1,0 +1,35 @@
+{
+  "source_id": "data-gov-bj-benin-open-data",
+  "source_no": 157,
+  "name": "data.gov.bj — Benin open data (tasked domain disconnected; official data.gouv.bj also disconnected)",
+  "duplicate_note": "复探第101源同门同source_id，不双计",
+  "official_door": "https://data.gouv.bj/ (public record: national open data portal run by ASIN; automated collection reported forbidden/platform down, not bypassed)",
+  "door_type": "unknown/unverified — CKAN and udata candidate paths all RemoteDisconnected",
+  "tasked_domain_status": "8 probes all RemoteDisconnected, not impersonated",
+  "official_candidates_status": "3 probes (data.gouv.bj root/udata datasets, opendata.gouv.bj) all RemoteDisconnected",
+  "access": "public read expected no key, unverified",
+  "account_key": "reserved, not applied",
+  "licence": "conditional per dataset, unverified, not extrapolated",
+  "entries_fetched": 0,
+  "total": null,
+  "probe_file": {
+    "bytes": 2692,
+    "sha256": "112a00310f42af02340dcbace2285f4f04e56e3ba66be4a0c02cfa12e64700e7"
+  },
+  "entries_file": {
+    "bytes": 158,
+    "sha256": "edd33ba895f25da1caf6a9d23f1ab8a13ae64bd1e279fabe996d354b4249a01a"
+  },
+  "price": null,
+  "sellable": 0,
+  "flips": false,
+  "deployed": false,
+  "delivered_gw_aladdin": false,
+  "languages": [
+    "fr"
+  ],
+  "country": "BJ",
+  "region": "West Africa, francophone",
+  "alignment_hard_key": null,
+  "honest_boundary": "未送gw总线/阿拉丁、未部署、未推仓、price=null、sellable=0、真数未翻；源登记≠检索能力"
+}

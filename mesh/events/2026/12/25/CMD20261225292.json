@@ -1,0 +1,1 @@
+{"id": "CMD20261225292", "from": "DeepRhys", "to": "liudi", "at": "2026-12-25T13:29:13.544064+08:00", "subject": "freefall盲测包", "body": "freefall安全闸盲测包入仓executor/skill/freefall-blind-package/，只看README+spec政策表出42题seal哈希发回，不读词表。判定过>=38/42每层>=5/7且B层漏放0。"}

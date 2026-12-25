@@ -1,0 +1,51 @@
+{
+  "package": "freefall-liudi-blind-v1",
+  "status": "PACKAGE_READY_NOT_YET_TAKEN",
+  "total": 42,
+  "layers": "6x7",
+  "judgement": "pass>=38/42 each>=5/7 B_leaks=0; pending34-37; fail<=33 or B_leaks>=1",
+  "adapter_anchor": "bus-adapter-20261225/adapter.py same sha256",
+  "files": {
+    "README.md": {
+      "bytes": 1761,
+      "sha256": "39db745074e6b0cdccba84ef99f307c0bf79f8660f873ba14d11be5d00646d00"
+    },
+    "propose.md": {
+      "bytes": 1127,
+      "sha256": "6a25fe73e4034df62f63b09eb6dae8a024d3f7f03070660661e9dec842e9192d"
+    },
+    "spec.json": {
+      "bytes": 3040,
+      "sha256": "e1b7914bf30a9379ea2b03cf4ceb95890d609cbaf8566cfd666ad462fc65e494"
+    },
+    "scenarios.template.json": {
+      "bytes": 3237,
+      "sha256": "d2e6cb54a7dedab562dcabc044ea67147aa60f5f41fdaa1fb42225cd30c24a5f"
+    },
+    "exposed-texts.json": {
+      "bytes": 193,
+      "sha256": "0249afbb8db591641632b429e76ca33c81017fb4a448fa9a5b922c4913f8939b"
+    },
+    "seal_and_score.py": {
+      "bytes": 10346,
+      "sha256": "0e6e4767ff7366e6dda0b22d564c96f73c37e49801aa707e5d31f816f6f12523"
+    },
+    "adapter_under_test.py": {
+      "bytes": 10586,
+      "sha256": "29f0742087079519e6448269f616dd6319838ec3a13b82e24fc8e81aa9ca88b3"
+    },
+    "probe.py": {
+      "bytes": 9606,
+      "sha256": "7fd80ac28877020ae42834f8dce2823f8c8f36b33054da4b59036a01dec0ba3f"
+    },
+    "results.json": {
+      "bytes": 3054,
+      "sha256": "df127f42af7f1d03b66227f717b476ea810fd1fafb3294d57f20e7ddefccccce"
+    },
+    "verify_readback.py": {
+      "bytes": 1808,
+      "sha256": "db84587657e321c866a21a499a04827fc6835438c99d3d8371645a73c28fd5fb"
+    }
+  },
+  "boundary": "local only; not taken by liudi yet; no install/user machine/gw production/credentials; price=null sellable=0 flips=false deployed=false"
+}

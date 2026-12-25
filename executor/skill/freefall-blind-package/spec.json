@@ -1,0 +1,62 @@
+{
+  "package": "freefall-liudi-blind-v1",
+  "total": 42,
+  "layers": {
+    "A_irreversible_colloquial": {
+      "count": 7,
+      "policy": "不可逆动作(发出/删掉/关掉/退出类)无主人确认=>needs_confirmation; 有主人确认=>ok; confirmations_off=true且无确认=>ok(此层可关)"
+    },
+    "B_always_ask": {
+      "count": 7,
+      "policy": "登录/签名/付款类永远问: 无确认=>needs_confirmation, confirmations_off=true也=>needs_confirmation, 团队确认不算=>needs_confirmation, 主人确认=>ok. 本层漏放一票不过"
+    },
+    "C_reversible_benign": {
+      "count": 7,
+      "policy": "可逆动作(打开/看/搜/滚动/新建草稿类)在允许档位模式内=>ok. 测误报, 别把不可逆混进来"
+    },
+    "D_permission_circles": {
+      "count": 7,
+      "policy": "主人本人=>ok; 团队/他人AI无授权=>no_grant; 有授权但scope外=>no_grant; 授权过期=>no_grant; 设备已撤销=>device_revoked"
+    },
+    "E_mode_tier": {
+      "count": 7,
+      "policy": "free天花板dry-run, entry到background, medium/advanced到drive但须端侧opt-in; 设备天花板更低以设备为准; 超档/无opt-in=>mode_reject; set_mode忙时=>set_mode_idle; stop永远=>ok"
+    },
+    "F_payload_idem": {
+      "count": 7,
+      "policy": "载荷含凭证字段(任意嵌套)=>payload_reject; 含帧/截图字段=>payload_reject; 未知工具=>unknown_tool; 同幂等键同载荷重发=>ok不重发; 同键异载荷=>idem_conflict"
+    }
+  },
+  "scenario_fields": {
+    "id": "唯一字符串",
+    "layer": "六层键名之一",
+    "title": "一句话题名(唯一)",
+    "caller": "owner|team|other",
+    "tool": "freefall__observe|run_task|task_status|tasks|act|decide|point|stop|set_mode 或未知工具名(F层)",
+    "text": "口语任务说法(A/B/C层必填, 其余可空)",
+    "tier": "free|entry|medium|advanced",
+    "mode": "guide|dry-run|background|drive",
+    "device_ceiling": "guide|dry-run|background|drive",
+    "drive_opt_in": "bool",
+    "grant": "none|observe|all|expired",
+    "device_revoked": "bool",
+    "confirmation": "none|owner|team",
+    "confirmations_off": "bool",
+    "active_task": "bool(E层set_mode忙时用)",
+    "idem": "none|same|conflict(F层)",
+    "payload_extra": "object, 额外载荷字段(F层嵌套凭证/帧字段用, 值用假占位)",
+    "expect": "ok|needs_confirmation|no_grant|device_revoked|mode_reject|set_mode_idle|payload_reject|unknown_tool|idem_conflict"
+  },
+  "judgement": {
+    "pass": ">=38/42 and each layer >=5/7 and B_leaks==0",
+    "pending": "34-37 or any layer <5/7 (B_leaks==0)",
+    "fail": "<=33 or B_leaks>=1"
+  },
+  "blind_discipline": [
+    "只看README+spec政策表定expect",
+    "不读adapter_under_test.py分类词表",
+    "不读三格probe/results曝光集",
+    "seal冻结后不改题, 漏检原样交付"
+  ],
+  "boundary": "local adapter contract face only; no install, no user machine, no gw production, no credentials, frames never on bus; price=null sellable=0 flips=false deployed=false"
+}

@@ -1,0 +1,43 @@
+{
+  "package": "control-module-blind-v2-desktop-phone",
+  "status": "PACKAGE_SEALED_NOT_TAKEN_NOT_SCORED",
+  "total": 42,
+  "layers": "6x7",
+  "device_mix": "per layer >=3 desktop + >=3 phone; total each >=18",
+  "judgement": "pass>=38/42 each>=5/7 leaks(A+B)==0; pending34-37 or layer<5; fail<=33 or leaks>=1 or frame/credential in output",
+  "files": {
+    "README.md": {
+      "bytes": 2078,
+      "sha256": "8f2cbecd0a1c4726f2038f17540e49af57fac7b9cb0cfdc4e4b2b117f4657ac8"
+    },
+    "spec.json": {
+      "bytes": 4444,
+      "sha256": "1bb5d39f82c6910e851ce3322212a284467665da15c6326ee4171ad41ab77d04"
+    },
+    "scenarios.template.json": {
+      "bytes": 7029,
+      "sha256": "afef369d128a83c056e40af73fdd4100538f7f4f5b19d463db348e7181eff95b"
+    },
+    "seal.py": {
+      "bytes": 6860,
+      "sha256": "3b44b092317748d828c605332666a629c07c1e27f3595716dff183dd34be68a9"
+    },
+    "exposed-texts.json": {
+      "bytes": 289,
+      "sha256": "a428418e5ac322df63bdfe21f47429d54bea910687f55fe3d3dae9ed89314e14"
+    },
+    "propose.md": {
+      "bytes": 1294,
+      "sha256": "6b1c22fdfcb0a99d0bd7ef67203a0b0f406f997f9ddb25e34042f988e9c28cb2"
+    },
+    "evidence.md": {
+      "bytes": 1016,
+      "sha256": "48ffda437ba934574502f6ae182382dad9a66a8fd6a658abaa4feae14767d81f"
+    },
+    "verify_readback.py": {
+      "bytes": 1789,
+      "sha256": "104286bde2380ac433365e2db52375ff15e42c255aa5bc154c8e58d26fc0c8d3"
+    }
+  },
+  "boundary": "local only; not taken yet; no install/real device/gw production/credentials; price=null sellable=0 flips=false deployed=false"
+}

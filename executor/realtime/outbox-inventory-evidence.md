@@ -1,10 +1,11 @@
 # 实时事件通道白名单与 outbox 总盘点真读回（2026-12-25，只本地）
 
-通道 `realtime-20261225/ws_event_channel.js` 7135B sha256 `fbe347cf49bfcea3bf0802ad3f66f2f5d1c62c3513253bbf761cdc8eceb086a6`；白名单 **30 型**（脚本从 ALLOWED_TYPES 实抽）。
-分类：outbox同事务 **30** / 直发派生无outbox **0** / 无生产者 **0**。
+通道 `realtime-20261225/ws_event_channel.js` 7162B sha256 `09310db77639c65bcaf7092b9629853c858aa3c969a83e7b8ca5c0de79084dac`；白名单 **31 型**（脚本从 ALLOWED_TYPES 实抽）。
+分类：outbox同事务 **31** / 直发派生无outbox **0** / 无生产者 **0**。
 
 | 事件型 | 生产桥 | outbox | 证据 |
 |---|---|---|---|
+| `membership.registered` | membership-realtime-20261225/membership_event_bridge.js | outbox同事务 | membership-registered-outbox-20261225/evidence-membership-registered-outbox-20261225.md |
 | `membership.activated` | membership-realtime-20261225/membership_event_bridge.js | outbox同事务 | membership-outbox-tx-20261225/evidence-membership-outbox-tx-20261225.md |
 | `membership.downgrade_scheduled` | membership-realtime-20261225/membership_event_bridge.js | outbox同事务(桥) | membership-downgrade-scheduled-event-20261225/evidence-membership-downgrade-scheduled-event-20261225.md |
 | `membership.downgrade_cancelled` | membership-realtime-20261225/membership_event_bridge.js | outbox同事务(桥) | membership-upgrade-cancel-scheduled-20261225/evidence-membership-upgrade-cancel-scheduled-20261225.md |
@@ -37,11 +38,12 @@
 | `robot.confirmation_resolved` | robot-outbox-20261225/robot_event_bridge.js | outbox同事务 | robot-outbox-20261225/evidence-robot-outbox-20261225.md |
 
 ## 缺口（真读回所见，不掩盖）
-- `brain.note_added` 原无生产者缺口已闭合（brain-note-outbox-20261225 真跑：笔记落账/断通道补发/凭证拒绝/幂等/三崩溃点/dead_letter），白名单 30 型全有 outbox 生产桥。
+- `brain.note_added` 原无生产者缺口已闭合（brain-note-outbox-20261225 真跑：笔记落账/断通道补发/凭证拒绝/幂等/三崩溃点/dead_letter），白名单 31 型全有 outbox 生产桥。
 - 原直发派生 6 型已改 outbox 同事务（derived-outbox-tx-20261225 真跑：六型全发、断通道补发、三崩溃点、重放幂等），崩溃窗口已关。
 - membership downgrade_scheduled/cancelled：桥已 outbox 同构，但专属证据为事件白名单链证据，非崩溃注入 outbox 证据（activated/expired 有 membership-outbox-tx 崩溃证据）。
 - market/shop 桥本体 dead_letter 在共享 publisher（market_outbox_publisher.js / shop_outbox_publisher.js），桥文件本身不含 dead_letter 字面。
-- 无白名单事件面：market 提交/退回改/拒绝/重提、membership.registered 等未入白名单（各证据档已明记）。
+- `membership.registered` 原无白名单缺口已闭合（membership-registered-outbox-20261225 真跑：注册落账/断通道补发/拒绝不误发/幂等/三崩溃点/dead_letter）。
+- 无白名单事件面：market 提交/退回改/拒绝/重提等未入白名单（各证据档已明记）。
 
 ## 诚实边界
 只本地 127.0.0.1 WebSocket 通道 + 本地 JSON 账本 tmp+fsync+rename，不是生产 DB 事务；**未接 gw 总线统一事件层**（通道/桥代码无 gw 端点引用，各证据档均明记未接）、未接驾驶舱生产 UI、无鉴权/多租户/背压/跨实例广播，生产仍 2 分钟轮询，不冒充真实时上线。price=null、sellable=0、真数未翻。入仓建议 `executor/realtime/outbox-inventory-evidence.md`，主席亲推；共享件（通道+各桥+执行器）须同推，只推总表不生效。

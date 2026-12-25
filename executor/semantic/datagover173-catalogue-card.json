@@ -1,0 +1,31 @@
+{
+ "source_no": 173,
+ "source_id": "data-gov-er-eritrea-open-data",
+ "name": "Eritrea open data portal (data.gov.er tasked, reprobe)",
+ "country": "Eritrea",
+ "languages": [
+  "en",
+  "ti"
+ ],
+ "endpoint": "https://data.gov.er/api/3/action/package_search?rows=5",
+ "duplicate_note": "reprobe of source 93 and source 135, same door same source_id, do not double count",
+ "public_read": "expected_unverified",
+ "account_key": "reserved_not_done",
+ "licence": "conditional_per_dataset_unverified",
+ "price": null,
+ "sellable": 0,
+ "flips": false,
+ "deployed": false,
+ "delivered_gw_aladdin": false,
+ "probe_file": {
+  "bytes": 2535,
+  "sha256": "4da97508478fb2cad7dfa7fe0040756ab4af9f486dd4b5fa8b9285ae6de66a25"
+ },
+ "entries_file": {
+  "bytes": 213,
+  "sha256": "10114a05e1c52ca6fe103892160aa39512771c708aef34e2ed079a69697f3b6e"
+ },
+ "entries_count": 0,
+ "total": null,
+ "honest_boundary": "not delivered gw/Aladdin, not deployed, not pushed, price=null, sellable=0, true numbers unflipped; source registration != retrieval capability"
+}

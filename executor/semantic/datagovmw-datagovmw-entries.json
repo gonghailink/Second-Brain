@@ -1,0 +1,9 @@
+{
+  "source_id": "data-gov-mw-malawi-open-data",
+  "source_no": 128,
+  "endpoint": "https://data.gov.mw/api/3/action/package_search?rows=5",
+  "total": null,
+  "entries": [],
+  "raw_sha256": null,
+  "note": "entries empty and total null if portal unreachable; not fabricated"
+}

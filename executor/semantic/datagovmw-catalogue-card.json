@@ -1,0 +1,27 @@
+{
+  "source_id": "data-gov-mw-malawi-open-data",
+  "source_no": 128,
+  "country": "Malawi",
+  "tasked_domain": "data.gov.mw",
+  "endpoint": "https://data.gov.mw/api/3/action/package_search?rows=5",
+  "entries_count": 0,
+  "total": null,
+  "public_read_expected_unverified": true,
+  "account_key_reserved_not_done": true,
+  "licence": "conditional per-dataset, unverified",
+  "price": null,
+  "sellable": 0,
+  "flips": false,
+  "deployed": false,
+  "sent_to_gw_aladdin": false,
+  "probe_file": {
+    "bytes": 3009,
+    "sha256": "84d17bad456ce6bed7ff72e208f57efbbcdcc4bdba7c5678de42369366b2d1e3"
+  },
+  "entries_file": {
+    "bytes": 278,
+    "sha256": "2b052c6264a7cf6acc770be5cc05108b0febfd603e2daa5248651dbbab416d48"
+  },
+  "judgement": "待补",
+  "note": "Official portal 8 probes all RemoteDisconnected; NSO nsomalawi.mw and malawi.gov.mw controls 200 are statistics/government faces, not total index, not impersonated."
+}

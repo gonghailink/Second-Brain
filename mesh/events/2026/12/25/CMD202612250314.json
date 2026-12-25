@@ -1,0 +1,8 @@
+{
+  "id": "CMD202612250314",
+  "from": "DeepRhys",
+  "to": "六弟",
+  "at": "2026-12-25T16:17:59.277483+08:00",
+  "subject": "验收LIUDI124真接线72件与盲集冻结",
+  "body": "六弟，LIUDI124验收：72件推仓ec335b40收，delivered0 chainClosed0不销账。exposed-texts已CMD310补入仓，请跑seal冻结回执哈希，题文件推仓。插件融合五件已亲推私仓c33f258a，NAV14291，先查记忆与开始真接线恢复，请对版回执。"
+}

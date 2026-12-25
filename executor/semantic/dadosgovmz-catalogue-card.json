@@ -1,0 +1,21 @@
+{
+ "source_id": "dados-gov-mz-mozambique-open-data",
+ "name": "Mozambique Open Data (tasked as dados.gov.mz)",
+ "official_gate": "https://dados.gov.mz/api/3/action/package_search?rows=5 (CKAN-shape probe); 7 gov.mz probes incl. ine.gov.mz all RemoteDisconnected; dataportal.co.mz control 200 (Data4Moz aggregator beta, not official gate, entries not taken)",
+ "auth": "public read expected unverified; account/key reserved not applied",
+ "licence": "per-dataset conditional unverified",
+ "evidence": {
+  "http_status": null,
+  "probe_file": "api-probe.json",
+  "probe_bytes": 1600,
+  "probe_sha256": "83d24c76233487808c641a3df3394898bb83969bb6d05c4ab82be156ad2aedb6",
+  "entries_bytes": 192,
+  "entries_sha256": "1486353b57d1afd848813500001b0372a32de4f70358a116ce240165f54d612c",
+  "entries": 0,
+  "total_count": null
+ },
+ "price": null,
+ "sellable": 0,
+ "flips": false,
+ "deployed": false
+}

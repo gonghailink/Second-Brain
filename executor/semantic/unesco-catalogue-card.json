@@ -1,0 +1,19 @@
+{
+ "source_id": "unesco-uis-api",
+ "name": "UNESCO Institute for Statistics (UIS) Data API",
+ "official_gate": "https://api.uis.unesco.org/api/public/data/indicators?indicator=CR.1&geoUnit=USA&geoUnit=CHN&geoUnit=JPN&geoUnit=DEU&geoUnit=IND&start=2020&end=2024",
+ "auth": "none",
+ "licence": "CC BY-SA 4.0 per UIS API documentation / attribution",
+ "evidence": {
+  "http_status": 200,
+  "raw_bytes": 1252,
+  "raw_sha256": "f594f71e50745192f02fd49b7d9b445ac7c4e6a00f3d8f9753e59a6c4225814c",
+  "entries_bytes": 1768,
+  "entries_sha256": "ff01aef9373c3e4e597206c22b5bdf1add19634fbd6e3898ba6a8d0c67239d7b",
+  "entries": 11
+ },
+ "price": null,
+ "sellable": 0,
+ "flips": false,
+ "deployed": false
+}

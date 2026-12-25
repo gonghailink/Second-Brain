@@ -1,0 +1,28 @@
+{
+ "source_id": "data-gov-ng-open-data-portal",
+ "source_no": 151,
+ "name": "Nigeria Open Data Portal (data.gov.ng)",
+ "country": "Nigeria",
+ "languages": [
+  "en"
+ ],
+ "endpoint": "https://data.gov.ng/api/3/action/package_search?rows=5",
+ "entries": 0,
+ "total": null,
+ "duplicate_note": "复探此前尼日利亚卡 semantic-true-fetch-datagovng-20261225 同 source_id，不双计",
+ "public_read": "unverified_disconnected",
+ "account_key": "reserved_not_done",
+ "licence": "conditional_per_dataset_unverified",
+ "price": null,
+ "sellable": 0,
+ "flips": false,
+ "deployed": false,
+ "probe_file": {
+  "bytes": 1594,
+  "sha256": "610e6a42fab43255b2b201f2c1b24a06ba2bd15ec506d674a50f1e86f9d57e2c"
+ },
+ "entries_file": {
+  "bytes": 99,
+  "sha256": "c25b895fe037ba38ae6231fb058604a164f338e4ebf6fd0be9e2bd13137c1634"
+ }
+}

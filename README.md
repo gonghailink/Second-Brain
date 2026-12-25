@@ -410,3 +410,7 @@ Release binaries are built from this repository by [GitHub Actions](.github/work
 </a>
 
 [MIT License](LICENSE) · [Discussions](https://github.com/rahilp/second-brain-cloudflare/discussions)
+
+## Skill 大脑正本位
+
+Skill 大脑唯一正本在 `gonghailink/nexus-skills` 的 `skills/flash-ignition/skill-brain/wiki/`（CMD334 裁定，CMD343 验收同版）。本仓旧 bundle 为历史件，不作合并源、不删；找 Skill 大脑去正本位，入口 `flash-ignition/SKILL.md`。

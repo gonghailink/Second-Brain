@@ -1,0 +1,33 @@
+{
+  "source_id": "data-gov-dz-algeria-open-data",
+  "source_no": 166,
+  "name": "data.gov.dz — Algeria Open Data Portal (tasked domain, reprobe)",
+  "duplicate_note": "reprobe of source 87 and source 143, same source_id/domain; do not double-count as independent source",
+  "official_door": "https://data.gov.dz/api/3/action/package_search?rows=5",
+  "door_type": "CKAN Action API expected shape probed; public records conflict on a working central portal",
+  "access": "public read expected no key, unverified — all data.gov.dz probes RemoteDisconnected from this egress",
+  "account_key": "reserved, not applied",
+  "licence": "conditional per dataset, unverified (no entries fetched)",
+  "entries_fetched": 0,
+  "total": null,
+  "probe_file": {
+    "bytes": 3062,
+    "sha256": "970b5de3f4064b3ffb3aed09b95449188028dc2085256dafec6e76e5f766a544"
+  },
+  "entries_file": {
+    "bytes": 168,
+    "sha256": "32fc890838cd3e12a406a26fecdc7914c4c8ac638c275efa554d408f1c66e8dd"
+  },
+  "price": null,
+  "sellable": 0,
+  "flips": false,
+  "deployed": false,
+  "delivered_gw_aladdin": false,
+  "languages": [
+    "fr",
+    "ar"
+  ],
+  "country": "DZ",
+  "region": "North Africa / francophone-arabophone",
+  "honest_boundary": "未送gw总线/阿拉丁、未部署、未推仓、price=null、sellable=0、真数未翻；源登记≠检索能力"
+}

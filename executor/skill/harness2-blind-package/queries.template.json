@@ -1,0 +1,12 @@
+{
+ "author": "liudi",
+ "sealed_at": "",
+ "queries": [
+  {
+   "id": "L01",
+   "stratum": "A_colloquial_daily_specialist",
+   "q": "<自拟口语题面>",
+   "expect": "<格名>"
+  }
+ ]
+}

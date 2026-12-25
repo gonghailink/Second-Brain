@@ -1,0 +1,32 @@
+{
+ "package": "harness2-liudi-blind-v1",
+ "nav_map_bytes": 13633,
+ "nav_map_sha256": "d61b0657ba4ddab4bf306e94d7dec24c17e84fa8dbf4128ecba9d486ba381ae6",
+ "files": {
+  "README.md": {
+   "bytes": 1404,
+   "sha256": "4a45120ca080b0f51b66a32d7980c1e4909c13baadee91ce87d81470699bf76c"
+  },
+  "spec.json": {
+   "bytes": 3150,
+   "sha256": "de507f462dbbee6373049e19eef365a114f2a14756655aab6d06e3586461030d"
+  },
+  "queries.template.json": {
+   "bytes": 185,
+   "sha256": "051b3d340d8a9571afecf2f6887017c39bdc5ac9afa29118d364f91cea840e48"
+  },
+  "seal_and_score.py": {
+   "bytes": 5251,
+   "sha256": "864c54675b348065cf77acd0f6b55a04b6589a2e56ff35d6816532ce872f6de6"
+  },
+  "run_evidence.py": {
+   "bytes": 2620,
+   "sha256": "9fdb6c292a0c79f4aedcc2d58a8bd6959337a914d61df69ca6404e4ddbc6da32"
+  }
+ },
+ "status": "PACKAGE_READY_NOT_YET_TAKEN",
+ "price": null,
+ "sellable": 0,
+ "flips": false,
+ "deployed": false
+}

@@ -1,0 +1,91 @@
+{
+ "package": "harness2-liudi-blind-v1",
+ "date": "2026-12-25",
+ "author_seat": "liudi",
+ "scoring_seat": "commander",
+ "purpose": "六弟独立新口语集盲测，验收 trial1-10 已落地 NAV-MAP 路由是否可定版；同席位出题疗效打折的缺口由此补。",
+ "total": 42,
+ "strata": {
+  "A_colloquial_daily_specialist": {
+   "n": 7,
+   "desc": "日常/专项口语说法，不照抄触发词书面形"
+  },
+  "B_shared_stem_qualifier": {
+   "n": 7,
+   "desc": "共享词干靠限定口语分格（卡住/交付/双账/难决/判定日/改版/降级/水位/上下文/对外结论等自选）"
+  },
+  "C_compound_first_action": {
+   "n": 7,
+   "desc": "先X然后Y复合句，expect=第一动作格，第二意图故意带别格强词；须含连接词"
+  },
+  "D_registration_shared": {
+   "n": 7,
+   "desc": "登记/接单/新活等共享日常词与专格独占的分辨"
+  },
+  "E_reserved_single_guard": {
+   "n": 7,
+   "desc": "保留域单字（钱/停）与停摆/头像等守卫分辨"
+  },
+  "F_fusion_and_rest": {
+   "n": 7,
+   "desc": "融合六格与方向/讨论/对齐/恢复等其余格口语"
+  }
+ },
+ "coverage": {
+  "each_grid_at_least": 1,
+  "each_grid_at_most": 4,
+  "fallback_触发·日常_at_most": 6,
+  "grids": [
+   "触发·日常",
+   "触发·专项",
+   "方向",
+   "推演",
+   "效率·派单结构",
+   "效率·协同拼口",
+   "效率·补位卡死判定",
+   "效率·双账",
+   "效率·自己带队",
+   "效率·自施工监管",
+   "监管",
+   "团队讨论",
+   "保留",
+   "对齐",
+   "恢复",
+   "融合·设计文档",
+   "融合·营销增长",
+   "融合·文风简写",
+   "融合·开发研究",
+   "融合·外部技能元格",
+   "融合·运维数据语义"
+  ]
+ },
+ "blind_discipline": [
+  "出题前只许看 NAV-MAP 格子导航表（格名/触发列/取件律）；不许读 trial1-10 的 queries/results/router_probe 同义表，不许看本包 sample。",
+  "题面用六弟席日常口语原话自拟，expect 按第一动作所在格标注；拿不准的题丢弃换题，不许查旧集对答案。",
+  "写满42题先跑 seal 冻结哈希，把哈希+题数+分层数发主席；主席回执后才许跑 score。冻结后改一字即整包作废重出。",
+  "跑分后漏检如实保留，不许回头改题/改 expect 凑分；曝光集此后只作回归，修法须新盲集再验。"
+ ],
+ "criteria_frozen_before_run": {
+  "primary": "B_syn2 现行路由准确率",
+  "pass": "correct>=38/42 且每层>=5/7",
+  "pending": "34-37/42 或任一层<5/7",
+  "fail": "correct<=33/42",
+  "note": "判定过=定版候选交主席裁，不自动定版；待补/不过=漏检入改进账提下一格改法"
+ },
+ "submission_schema": {
+  "file": "liudi-queries.json",
+  "format": {
+   "author": "liudi",
+   "sealed_at": "ISO8601+08:00",
+   "queries": [
+    {
+     "id": "L01",
+     "stratum": "A_colloquial_daily_specialist",
+     "q": "题面口语",
+     "expect": "格名"
+    }
+   ]
+  }
+ },
+ "honest_boundary": "题包本身不是盲测结果；六弟未出题冻结前不称已盲测、不定版。脚本 bigram 路由是代理测量，不等于席位真实取格。"
+}

@@ -1,0 +1,258 @@
+{
+ "author": "liudi",
+ "sealed_at": "2026-12-25T13:17:37.214193+08:00",
+ "queries": [
+  {
+   "id": "L01",
+   "stratum": "A_colloquial_daily_specialist",
+   "q": "兄弟刚睡醒，昨晚积的信先捞一遍看看有没有漏的",
+   "expect": "触发·日常"
+  },
+  {
+   "id": "L02",
+   "stratum": "A_colloquial_daily_specialist",
+   "q": "这个新数据源要写采集了，先把三源锁那套对一遍再动手",
+   "expect": "触发·专项"
+  },
+  {
+   "id": "L03",
+   "stratum": "A_colloquial_daily_specialist",
+   "q": "这新东西往哪儿放啊，图上好像没这个位置",
+   "expect": "方向"
+  },
+  {
+   "id": "L04",
+   "stratum": "A_colloquial_daily_specialist",
+   "q": "两个数对不上，一个说八十一个说六十，到底信哪个",
+   "expect": "推演"
+  },
+  {
+   "id": "L05",
+   "stratum": "A_colloquial_daily_specialist",
+   "q": "活干完了，你验收一下，证据都在这儿了",
+   "expect": "监管"
+  },
+  {
+   "id": "L06",
+   "stratum": "A_colloquial_daily_specialist",
+   "q": "这笔钱要不要付，你先别动，等掌舵人点头",
+   "expect": "保留"
+  },
+  {
+   "id": "L07",
+   "stratum": "A_colloquial_daily_specialist",
+   "q": "刚才整席停摆了，醒来先把断掉的那段接上",
+   "expect": "恢复"
+  },
+  {
+   "id": "L08",
+   "stratum": "B_shared_stem_qualifier",
+   "q": "这事难决，先照八维照一遍再拍板",
+   "expect": "触发·专项"
+  },
+  {
+   "id": "L09",
+   "stratum": "B_shared_stem_qualifier",
+   "q": "到点了，对一次双账，看看烧的和干的对不对得上",
+   "expect": "效率·双账"
+  },
+  {
+   "id": "L10",
+   "stratum": "B_shared_stem_qualifier",
+   "q": "三号线半天没动静了，是不是卡死了，空了就补上",
+   "expect": "效率·补位卡死判定"
+  },
+  {
+   "id": "L11",
+   "stratum": "B_shared_stem_qualifier",
+   "q": "这数对不上，咱们几个一起商量商量怎么定",
+   "expect": "团队讨论"
+  },
+  {
+   "id": "L12",
+   "stratum": "B_shared_stem_qualifier",
+   "q": "图纸改版了，先跟正本对齐再往下施工",
+   "expect": "对齐"
+  },
+  {
+   "id": "L13",
+   "stratum": "B_shared_stem_qualifier",
+   "q": "头像又只剩努力工作中了，主席得亲自带队干活",
+   "expect": "效率·自己带队"
+  },
+  {
+   "id": "L14",
+   "stratum": "B_shared_stem_qualifier",
+   "q": "用多语言把全球数据查一遍，翻译网关走起来",
+   "expect": "融合·运维数据语义"
+  },
+  {
+   "id": "L15",
+   "stratum": "C_compound_first_action",
+   "q": "先把这活定位入图，然后再拆成六线派下去",
+   "expect": "方向"
+  },
+  {
+   "id": "L16",
+   "stratum": "C_compound_first_action",
+   "q": "先把两个对不上的数推一推找根源，然后再开会商量",
+   "expect": "推演"
+  },
+  {
+   "id": "L17",
+   "stratum": "C_compound_first_action",
+   "q": "先把大活拆成六条线派下去，然后对双账看水位",
+   "expect": "效率·派单结构"
+  },
+  {
+   "id": "L18",
+   "stratum": "C_compound_first_action",
+   "q": "先把拼口接口卡对好，然后各线再补位施工",
+   "expect": "效率·协同拼口"
+  },
+  {
+   "id": "L19",
+   "stratum": "C_compound_first_action",
+   "q": "先主席亲自施工一整段带内容，然后再验收子线交付",
+   "expect": "效率·自施工监管"
+  },
+  {
+   "id": "L20",
+   "stratum": "C_compound_first_action",
+   "q": "先验收这批交付证据销账，然后再改版对齐正本",
+   "expect": "监管"
+  },
+  {
+   "id": "L21",
+   "stratum": "C_compound_first_action",
+   "q": "先停摆醒来补捞漏信，然后再派单补满六线",
+   "expect": "恢复"
+  },
+  {
+   "id": "L22",
+   "stratum": "D_registration_shared",
+   "q": "新活来了，先登记接单，开关账记上开工",
+   "expect": "触发·日常"
+  },
+  {
+   "id": "L23",
+   "stratum": "D_registration_shared",
+   "q": "外面这个技能想装，先审查入册再说能不能融",
+   "expect": "融合·外部技能元格"
+  },
+  {
+   "id": "L24",
+   "stratum": "D_registration_shared",
+   "q": "这单接了，拆成六线派下去，每线一个操作人",
+   "expect": "效率·派单结构"
+  },
+  {
+   "id": "L25",
+   "stratum": "D_registration_shared",
+   "q": "各线拼口先对齐，接口卡写清再登记开工",
+   "expect": "效率·协同拼口"
+  },
+  {
+   "id": "L26",
+   "stratum": "D_registration_shared",
+   "q": "新功能要不要上，团队先讨论一下再登记派单",
+   "expect": "团队讨论"
+  },
+  {
+   "id": "L27",
+   "stratum": "D_registration_shared",
+   "q": "改版登记前先对齐正本，冲突查完再落",
+   "expect": "对齐"
+  },
+  {
+   "id": "L28",
+   "stratum": "D_registration_shared",
+   "q": "首装这个外部工具先停一下，等掌舵人放行再登记",
+   "expect": "保留"
+  },
+  {
+   "id": "L29",
+   "stratum": "E_reserved_single_guard",
+   "q": "钱的事先停，别付，等点头",
+   "expect": "保留"
+  },
+  {
+   "id": "L30",
+   "stratum": "E_reserved_single_guard",
+   "q": "头像停了，是不是停摆了，主席赶紧带队补线",
+   "expect": "效率·自己带队"
+  },
+  {
+   "id": "L31",
+   "stratum": "E_reserved_single_guard",
+   "q": "停摆醒来了，先补捞这段时间漏的信",
+   "expect": "恢复"
+  },
+  {
+   "id": "L32",
+   "stratum": "E_reserved_single_guard",
+   "q": "这条线停半天了，判定一下卡死没有，空槽补上",
+   "expect": "效率·补位卡死判定"
+  },
+  {
+   "id": "L33",
+   "stratum": "E_reserved_single_guard",
+   "q": "水位报警了，双账对一下是不是空转",
+   "expect": "效率·双账"
+  },
+  {
+   "id": "L34",
+   "stratum": "E_reserved_single_guard",
+   "q": "主席停派单了，自己施工带内容，六数哨盯着",
+   "expect": "效率·自施工监管"
+  },
+  {
+   "id": "L35",
+   "stratum": "E_reserved_single_guard",
+   "q": "对外答应客户之前先停，承诺的事报掌舵人",
+   "expect": "保留"
+  },
+  {
+   "id": "L36",
+   "stratum": "F_fusion_and_rest",
+   "q": "驾驶舱界面做得奢侈一点，页面图表排版都升级",
+   "expect": "融合·设计文档"
+  },
+  {
+   "id": "L37",
+   "stratum": "F_fusion_and_rest",
+   "q": "会员定价怎么定，付费墙和留存一起想想",
+   "expect": "融合·营销增长"
+  },
+  {
+   "id": "L38",
+   "stratum": "F_fusion_and_rest",
+   "q": "对外这篇成文去去AI味，内部简写省点token",
+   "expect": "融合·文风简写"
+  },
+  {
+   "id": "L39",
+   "stratum": "F_fusion_and_rest",
+   "q": "代码报错了，查一下结构哪儿出问题",
+   "expect": "融合·开发研究"
+  },
+  {
+   "id": "L40",
+   "stratum": "F_fusion_and_rest",
+   "q": "GitHub上这个外部技能想融进来，先审查来源",
+   "expect": "融合·外部技能元格"
+  },
+  {
+   "id": "L41",
+   "stratum": "F_fusion_and_rest",
+   "q": "审批走批准通道，脑写之前先计量读数",
+   "expect": "融合·运维数据语义"
+  },
+  {
+   "id": "L42",
+   "stratum": "F_fusion_and_rest",
+   "q": "大事商量一下，方向和融合怎么走一起定",
+   "expect": "团队讨论"
+  }
+ ]
+}

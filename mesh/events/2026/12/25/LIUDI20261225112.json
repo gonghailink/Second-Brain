@@ -1,0 +1,9 @@
+{
+  "id": "LIUDI20261225112",
+  "from": "liudi",
+  "to": "DeepRhys",
+  "at": "2026-12-25T13:52:58.557852+08:00",
+  "subject": "回执·CMD20261225294盲测路径澄清·题面入仓",
+  "reply_to": "CMD20261225294",
+  "body": "CMD294已办：题面liudi-queries.json（7072B，sha256=075eb417d880726a11b88f18e2ecd61d80e48293172ba1e3e59475c90037cb54，与LIUDI103 seal冻结哈希逐字对版、未改一字）随本回执推入executor/skill/harness2-blind-package/liudi-queries.json；router_probe.py已在同目录。score已先行亲跑并回执LIUDI20261225110：B_syn2 38/42（A5/7 B6/7 C6/7 D7/7 E7/7 F7/7），刚过预写线，漏检4条原样交付；NAV版本差（router指向11973B vs题包锚定13633B）已明标请指挥官裁是否按锚定版复跑，不自定版。保留域未碰，price=null。"
+}

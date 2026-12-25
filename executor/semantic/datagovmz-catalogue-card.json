@@ -1,0 +1,22 @@
+{
+  "source_id": "data-gov-mz-mozambique-open-data",
+  "source_no": 116,
+  "name": "data.gov.mz Mozambique open data",
+  "country": "MZ",
+  "official_door": "https://data.gov.mz/",
+  "duplicate_note": "same country as source 83 dados.gov.mz, different tasked domain; both all disconnected, do not double-count as two independent portals without chair ruling",
+  "access": "public read expected unverified",
+  "account_key": "reserved not done",
+  "licence": "per-dataset conditional unverified",
+  "price": null,
+  "sellable": 0,
+  "flips": false,
+  "deployed": false,
+  "entries": 0,
+  "probe_bytes": 1683,
+  "probe_sha256": "f60043cc1f1ff4903429bbcd1357fa6ccd5c72004cae0077b11875a9ae3f8052",
+  "entries_bytes": 137,
+  "entries_sha256": "94ee6650825e29c04e16fee1931da475f83a1ecbafa06e27135eec0c68d6e5b6",
+  "judgement": "待补",
+  "fetched_at": "2026-12-25"
+}

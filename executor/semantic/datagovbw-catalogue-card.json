@@ -1,1 +1,31 @@
-{"auth":"public read expected no key; unreachable unverified; account/key reserved not applied","deployed":false,"evidence":{"entries":0,"entries_bytes":61,"entries_sha256":"eeedfa50781e22e2d3d66fa151de219023fb76bfa8f4988558dfc941d6df8753","error":"RemoteDisconnected on all 7 probes (data.gov.bw https/http/www CKAN+root+ArcGIS shape, opendata.gov.bw CKAN)","http_status":null,"raw_bytes":1335,"raw_file":"api-probe.json","raw_sha256":"d3dc0ac9e7376da61218d9043bc6af8838dfb2ab56d44898764d3191b53c7eed","total_count":null},"flips":false,"licence":"per-dataset conditional unverified (portal unreachable)","name":"Botswana Open Data (tasked as data.gov.bw)","official_gate":"https://data.gov.bw/ CKAN Action API /api/3/action/package_search (tasked domain; public records do not list data.gov.bw as a Botswana portal - official statistics face is Statistics Botswana statsbots.org.bw, not substituted as this source)","price":null,"sellable":0,"source_id":"data-gov-bw-botswana-open-data"}
+{
+  "source_id": "data-gov-bw-botswana-open-data",
+  "source_no": 121,
+  "name": "Botswana open data portal (tasked data.gov.bw)",
+  "country": "Botswana",
+  "region": "Southern Africa",
+  "languages": [
+    "en",
+    "tn"
+  ],
+  "tasked_domain": "data.gov.bw",
+  "endpoint": "https://data.gov.bw/api/3/action/package_search?rows=5",
+  "access": "public_read_expected_unverified",
+  "auth": "account_or_key_reserved_not_done",
+  "licence": "conditional_per_dataset_unverified",
+  "entries_count": 0,
+  "total": null,
+  "probe_file": "api-probe.json",
+  "probe_bytes": 2214,
+  "probe_sha256": "24c83dcaccc4619a233d0e97837b45409f173847dac39a505f1eb2ed0f29be4e",
+  "entries_file": "datagovbw-entries.json",
+  "entries_bytes": 179,
+  "entries_sha256": "fff42adb87bfb689d10d075b02ab15ed042f6ba8f4b51253602b13da4272a3d1",
+  "judgement": "待补",
+  "price": null,
+  "sellable": 0,
+  "flips": false,
+  "deployed": false,
+  "delivered_gw_aladdin": false,
+  "note": "Official tasked domain all disconnected; Statistics Botswana live but statistical portal, not national open-data index; do not impersonate."
+}

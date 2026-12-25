@@ -1,5 +1,8 @@
 {
- "source": "data.gov.bw",
- "total": null,
- "entries": []
+  "source_id": "data-gov-bw-botswana-open-data",
+  "source_no": 121,
+  "total": null,
+  "entries": [],
+  "fetched_at": "2026-12-25T13:40:48.132392+08:00",
+  "raw_sha256": null
 }

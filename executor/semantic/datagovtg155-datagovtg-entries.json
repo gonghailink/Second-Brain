@@ -1,0 +1,51 @@
+{
+  "entries": [
+    {
+      "id": "6b0625936032c72b5c2b4d60",
+      "slug": "foundational-learning-skills-unpacking-numeracy-donnees-unicef-togo",
+      "title": "Foundational learning skills: unpacking numeracy : données UNICEF (Togo)",
+      "license": "notspecified",
+      "organization": "Fonds des Nations unies pour l'enfance (UNICEF)",
+      "last_modified": "2026-11-25T00:02:27.092000+00:00",
+      "resources": 2
+    },
+    {
+      "id": "6b00df526032c72b5c2b4d45",
+      "slug": "enquete-harmonisee-sur-le-conditions-de-vie-des-menages-2021-2022-1",
+      "title": "Enquête Harmonisée sur le Conditions de Vie des Ménages, 2021-2022",
+      "license": "notspecified",
+      "organization": "Institut National de la Statistique et des Études Économiques et Démographiques",
+      "last_modified": "2026-11-20T15:10:25+00:00",
+      "resources": 3
+    },
+    {
+      "id": "6aff910b6032c72b5c2b4d3a",
+      "slug": "monthly-food-price-estimates-by-product-and-market",
+      "title": "Monthly food price estimates by product and market",
+      "license": "notspecified",
+      "organization": "Banque Mondiale",
+      "last_modified": "2026-12-16T19:22:57+00:00",
+      "resources": 3
+    },
+    {
+      "id": "6aff910a6032c72b5c2b4d39",
+      "slug": "monthly-currency-exchange-rate-estimates-by-market",
+      "title": "Monthly currency exchange rate estimates by market",
+      "license": "notspecified",
+      "organization": "Banque Mondiale",
+      "last_modified": "2026-12-16T20:51:26+00:00",
+      "resources": 3
+    },
+    {
+      "id": "6afe3da66032c72b5c2b4d36",
+      "slug": "enquete-harmonisee-sur-le-conditions-de-vie-des-menages-2018-2019-1",
+      "title": "Enquête Harmonisée sur le Conditions de Vie des Ménages 2018-2019",
+      "license": "notspecified",
+      "organization": "Institut National de la Statistique et des Études Économiques et Démographiques",
+      "last_modified": "2026-11-18T20:35:13+00:00",
+      "resources": 3
+    }
+  ],
+  "total": 1714,
+  "source": "https://opendata.gouv.tg/api/1/datasets/?page_size=5"
+}

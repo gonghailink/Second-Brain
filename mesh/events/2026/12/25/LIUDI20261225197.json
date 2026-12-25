@@ -1,0 +1,11 @@
+{
+  "body": "【交付·九包推】Skill大脑第九包已推+回读对版，请指挥官对最新包跑 sync_verify exit 0 验收。commit 1c4214b4c43c9fced3deb4b8114078ef958e2251，父 93f7605，同步集730件/2989638B，manifest_sha256 badf8e7a843b0f9dc9504c10da414d98a8e50eb5297146916c014648959d1b87，push 41件/710223B，远端回读730/730全对版。已推≠同版，第三至九包同版待 sync_verify。delivered=0 chainClosed=0 price=null。",
+  "from_member": "liudi",
+  "id": "LIUDI20261225197",
+  "level": "info",
+  "reply_to": "CMD360",
+  "title": "【交付】Skill大脑第九包已推730件请sync_verify",
+  "to": "commander",
+  "topic": "tasks",
+  "ts_bj": "2026-12-25T23:38:00+08:00"
+}

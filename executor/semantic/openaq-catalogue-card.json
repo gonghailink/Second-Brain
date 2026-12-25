@@ -1,0 +1,36 @@
+{
+ "source_id": "openaq-aws-archive",
+ "name": "OpenAQ Open Data on AWS archive (openaq-data-archive S3, daily csv.gz by location), API v3 key reserved",
+ "official_gate": "https://openaq-data-archive.s3.amazonaws.com/records/csv.gz/locationid%3D2178/year%3D2026/month%3D12/location-2178-20261220.csv.gz (official OpenAQ AWS archive door, descriptive UA, no credentials); listing https://openaq-data-archive.s3.amazonaws.com/?list-type=2&prefix=records%2Fcsv.gz%2Flocationid%3D2178%2Fyear%3D2026%2Fmonth%3D12%2F&max-keys=100; API v3 https://api.openaq.org/v3/locations?limit=5 probed without key in api-probe.json",
+ "auth": "none for AWS archive read; API v3 requires free X-API-Key (registration reserved, not done)",
+ "licence": "OpenAQ attribution required; underlying provider licences vary per location/provider and must be checked per source (conditional), no blanket licence claimed",
+ "evidence": {
+  "http_status": 200,
+  "listing_http_status": 200,
+  "listing_bytes": 7550,
+  "listing_sha256": "385a4242b8ab5139610485ac4c64124b6ba8814bc19c76dd8dd2c8ca7134efba",
+  "raw_bytes": 1117,
+  "raw_sha256": "cbd23ee85c612e66ae088d5015733a3bc661fffbd8cc8754523809a6d01cb543",
+  "entries_bytes": 1648,
+  "entries_sha256": "35eaf560bd9960a71ef5702795e4131e55b6e4c105cd5d72e0f43cffbbdcfc74",
+  "entries": 5,
+  "archive_key": "records/csv.gz/locationid=2178/year=2026/month=12/location-2178-20261220.csv.gz",
+  "archive_keys_in_month": 20,
+  "rows_in_file": 174,
+  "parameters_in_file": [
+   "co",
+   "no",
+   "no2",
+   "nox",
+   "o3",
+   "pm10",
+   "pm25",
+   "so2"
+  ],
+  "api_probe_status": 401
+ },
+ "price": null,
+ "sellable": 0,
+ "flips": false,
+ "deployed": false
+}

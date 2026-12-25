@@ -1,0 +1,74 @@
+{
+ "source": "OpenAQ Open Data on AWS archive (openaq-data-archive)",
+ "filter": "locationid=2178 (docs example), latest Dec 2026 daily file in listing, latest row per parameter, up to 5 parameters",
+ "archive_key": "records/csv.gz/locationid=2178/year=2026/month=12/location-2178-20261220.csv.gz",
+ "archive_keys_in_month": 20,
+ "rows_in_file": 174,
+ "parameters_in_file": [
+  "co",
+  "no",
+  "no2",
+  "nox",
+  "o3",
+  "pm10",
+  "pm25",
+  "so2"
+ ],
+ "entries": [
+  {
+   "location_id": 2178,
+   "sensors_id": 3920,
+   "location": "Del Norte-2178",
+   "datetime": "2026-12-21T00:00:00-07:00",
+   "lat": 35.1353,
+   "lon": -106.584702,
+   "parameter": "pm25",
+   "units": "µg/m³",
+   "value": 15.0
+  },
+  {
+   "location_id": 2178,
+   "sensors_id": 3919,
+   "location": "Del Norte-2178",
+   "datetime": "2026-12-21T00:00:00-07:00",
+   "lat": 35.1353,
+   "lon": -106.584702,
+   "parameter": "pm10",
+   "units": "µg/m³",
+   "value": 34.0
+  },
+  {
+   "location_id": 2178,
+   "sensors_id": 3916,
+   "location": "Del Norte-2178",
+   "datetime": "2026-12-21T00:00:00-07:00",
+   "lat": 35.1353,
+   "lon": -106.584702,
+   "parameter": "no2",
+   "units": "ppm",
+   "value": 0.0344
+  },
+  {
+   "location_id": 2178,
+   "sensors_id": 3917,
+   "location": "Del Norte-2178",
+   "datetime": "2026-12-21T00:00:00-07:00",
+   "lat": 35.1353,
+   "lon": -106.584702,
+   "parameter": "o3",
+   "units": "ppm",
+   "value": 0.001
+  },
+  {
+   "location_id": 2178,
+   "sensors_id": 25227,
+   "location": "Del Norte-2178",
+   "datetime": "2026-12-21T00:00:00-07:00",
+   "lat": 35.1353,
+   "lon": -106.584702,
+   "parameter": "co",
+   "units": "ppm",
+   "value": 0.7
+  }
+ ]
+}

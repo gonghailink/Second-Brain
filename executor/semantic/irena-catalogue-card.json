@@ -1,0 +1,22 @@
+{
+ "source_id": "irena-pxweb-api",
+ "name": "IRENASTAT PxWeb API (pxweb.irena.org/api/v1/en/IRENASTAT, official, no key); table Country_ELECSTAT_2026_H2_PX.px updated 2026-09-28",
+ "official_gate": "http://pxweb.irena.org/api/v1/en/IRENASTAT/Power Capacity and Generation/Country_ELECSTAT_2026_H2_PX.px (POST PxWeb query, json-stat2; https endpoint connection-reset observed, http official host used)",
+ "auth": "none",
+ "licence": "IRENA Renewable Energy Statistics 2026: material may be freely used/shared/copied provided clearly attributed to IRENA with copyright notation; per-dataset conditional",
+ "evidence": {
+  "http_status": 200,
+  "raw_bytes": 1056,
+  "raw_sha256": "7c99f20d51fd08ea0a81e318449fcb67acf8dde48f71caaf7c162e1c3990e892",
+  "entries_bytes": 1656,
+  "entries_sha256": "e5b879bcf3897988cf6e86ec47d139e64f3f4bec64c1749ee7b3978a96372828",
+  "entries": 5,
+  "technology": "Total Renewable",
+  "data_type": "Electrical Installed Capacity (MW)",
+  "year": 2025
+ },
+ "price": null,
+ "sellable": 0,
+ "flips": false,
+ "deployed": false
+}

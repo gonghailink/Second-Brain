@@ -1,0 +1,52 @@
+[
+ {
+  "country_code": "CHN",
+  "country": "China",
+  "technology": "Total Renewable",
+  "data_type": "Electrical Installed Capacity (MW)",
+  "grid_connection": "All",
+  "year": 2025,
+  "value_mw": 2258015.77,
+  "source": "IRENA (2026), Renewable Energy Statistics 2026, International Renewable Energy Agency (IRENA), Abu Dhabi."
+ },
+ {
+  "country_code": "DEU",
+  "country": "Germany",
+  "technology": "Total Renewable",
+  "data_type": "Electrical Installed Capacity (MW)",
+  "grid_connection": "All",
+  "year": 2025,
+  "value_mw": 200901.5,
+  "source": "IRENA (2026), Renewable Energy Statistics 2026, International Renewable Energy Agency (IRENA), Abu Dhabi."
+ },
+ {
+  "country_code": "IND",
+  "country": "India",
+  "technology": "Total Renewable",
+  "data_type": "Electrical Installed Capacity (MW)",
+  "grid_connection": "All",
+  "year": 2025,
+  "value_mw": 250498.44,
+  "source": "IRENA (2026), Renewable Energy Statistics 2026, International Renewable Energy Agency (IRENA), Abu Dhabi."
+ },
+ {
+  "country_code": "JPN",
+  "country": "Japan",
+  "technology": "Total Renewable",
+  "data_type": "Electrical Installed Capacity (MW)",
+  "grid_connection": "All",
+  "year": 2025,
+  "value_mw": 134948.88,
+  "source": "IRENA (2026), Renewable Energy Statistics 2026, International Renewable Energy Agency (IRENA), Abu Dhabi."
+ },
+ {
+  "country_code": "USA",
+  "country": "USA",
+  "technology": "Total Renewable",
+  "data_type": "Electrical Installed Capacity (MW)",
+  "grid_connection": "All",
+  "year": 2025,
+  "value_mw": 466446.8,
+  "source": "IRENA (2026), Renewable Energy Statistics 2026, International Renewable Energy Agency (IRENA), Abu Dhabi."
+ }
+]

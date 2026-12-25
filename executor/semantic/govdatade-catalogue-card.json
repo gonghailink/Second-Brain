@@ -1,0 +1,23 @@
+{
+ "source_id": "govdata-de-ckan-package-search",
+ "name": "GovData.de CKAN API (Germany official open data portal)",
+ "official_gate": "https://www.govdata.de/ckan/api/3/action/package_search?rows=5&sort=metadata_modified+desc (official CKAN API door, descriptive UA, no credentials); probes in api-probe.json",
+ "auth": "none for public read search; write operations not attempted (reserved)",
+ "licence": "CKAN license_id empty on sampled datasets; per-resource DCAT-AP.de licence URIs retained in entries (resource_licences), conditional per resource incl. dl-zero-de/other-closed/owner-consultation terms, no blanket licence claimed",
+ "evidence": {
+  "http_status": 200,
+  "raw_bytes": 62296,
+  "raw_sha256": "6e7591e43fc139931bf45b9745ef284b4a0f106f038f0b825638f0c7c8e8b2a2",
+  "entries_bytes": 5879,
+  "entries_sha256": "ee679abf3a035bdf227e5e5462afac364021677551be8eee70059b49f9e65a7c",
+  "entries": 5,
+  "total_count": 175401,
+  "status_show_status": 200,
+  "organization_list_status": 200,
+  "organizations": 77
+ },
+ "price": null,
+ "sellable": 0,
+ "flips": false,
+ "deployed": false
+}

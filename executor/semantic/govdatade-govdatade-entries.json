@@ -1,0 +1,165 @@
+{
+ "source_id": "govdata-de-ckan-package-search",
+ "fetched_at": "2026-12-25T11:24:13.643110+08:00",
+ "total_count": 175401,
+ "entries": [
+  {
+   "id": "22e3e5ec-0b72-4c02-9a7a-575069fe98f9",
+   "name": "gebiete-nach-13a-dungeverordnung-nrw-daten-der-vorjahre25a20",
+   "title": "Gebiete nach §13a Düngeverordnung NRW - Daten der Vorjahre",
+   "organization": "Mobilithek",
+   "organization_name": "mcloud",
+   "license_id": null,
+   "license_title": null,
+   "metadata_created": "2026-09-19T22:37:32.832595",
+   "metadata_modified": "2026-12-25T03:23:48.046969",
+   "num_resources": 3,
+   "resource_formats": [
+    "http://publications.europa.eu/resource/authority/file-type/WFS_SRVC",
+    "http://publications.europa.eu/resource/authority/file-type/WMS_SRVC"
+   ],
+   "tags": [
+    "historische-daten",
+    "lanuk",
+    "lanuk-wms",
+    "opendata",
+    "umwelt_klima"
+   ],
+   "resource_licences": [
+    "http://dcat-ap.de/def/licenses/dl-zero-de/2.0"
+   ],
+   "access_rights": "http://publications.europa.eu/resource/authority/access-right/PUBLIC",
+   "official_url": "https://www.govdata.de/web/guest/suchen/-/details/gebiete-nach-13a-dungeverordnung-nrw-daten-der-vorjahre25a20"
+  },
+  {
+   "id": "26a0d685-972d-4521-a6ae-7aab80e03b05",
+   "name": "gebiete-mit-sondernutzungen-im-schleswig-holsteinischen-wattenmeer-1996-gk",
+   "title": "Gebiete mit Sondernutzungen im schleswig-holsteinischen Wattenmeer 1996 (GK)",
+   "organization": "Mobilithek",
+   "organization_name": "mcloud",
+   "license_id": null,
+   "license_title": null,
+   "metadata_created": "2026-01-05T18:07:43.140772",
+   "metadata_modified": "2026-12-25T03:23:46.647037",
+   "num_resources": 1,
+   "resource_formats": [
+    "http://publications.europa.eu/resource/authority/file-type/SHP"
+   ],
+   "tags": [
+    "envi",
+    "fremdenverkehr",
+    "ozeanografisch-geografische-kennwerte",
+    "umwelt-und-klima"
+   ],
+   "resource_licences": [
+    "http://dcat-ap.de/def/licenses/other-closed"
+   ],
+   "access_rights": "http://inspire.ec.europa.eu/metadata-codelist/LimitationsOnPublicAccess/noLimitations",
+   "official_url": "https://www.govdata.de/web/guest/suchen/-/details/gebiete-mit-sondernutzungen-im-schleswig-holsteinischen-wattenmeer-1996-gk"
+  },
+  {
+   "id": "98d79668-8d52-4e65-b188-6cd04c6ce6d2",
+   "name": "gastlieger-in-den-kieler-sportboothafen",
+   "title": "Gastlieger in den Kieler Sportboothäfen",
+   "organization": "Mobilithek",
+   "organization_name": "mcloud",
+   "license_id": null,
+   "license_title": null,
+   "metadata_created": "2026-09-02T03:34:46.759829",
+   "metadata_modified": "2026-12-25T03:23:43.928232",
+   "num_resources": 1,
+   "resource_formats": [
+    "http://publications.europa.eu/resource/authority/file-type/CSV"
+   ],
+   "tags": [
+    "gastlieger",
+    "kiel",
+    "segeln",
+    "sporthäfen"
+   ],
+   "resource_licences": [
+    "http://dcat-ap.de/def/licenses/dl-zero-de/2.0"
+   ],
+   "access_rights": "http://publications.europa.eu/resource/authority/access-right/PUBLIC",
+   "official_url": "https://www.govdata.de/web/guest/suchen/-/details/gastlieger-in-den-kieler-sportboothafen"
+  },
+  {
+   "id": "04a0b8ed-5184-4c0a-97fd-8e3f35ea24e1",
+   "name": "gartendenkmaler-erkrath-laut-denkmallistef9322",
+   "title": "Gartendenkmäler Erkrath laut Denkmalliste",
+   "organization": "Mobilithek",
+   "organization_name": "mcloud",
+   "license_id": null,
+   "license_title": null,
+   "metadata_created": "2026-11-12T13:49:07.194841",
+   "metadata_modified": "2026-12-25T03:23:42.579905",
+   "num_resources": 5,
+   "resource_formats": [
+    "http://publications.europa.eu/resource/authority/file-type/GEOJSON",
+    "http://publications.europa.eu/resource/authority/file-type/WFS_SRVC",
+    "http://publications.europa.eu/resource/authority/file-type/WMS_SRVC",
+    "http://publications.europa.eu/resource/authority/file-type/XML"
+   ],
+   "tags": [
+    "baudenkmal",
+    "baudenkmöler",
+    "bodendenkmal",
+    "bodendenkmäler",
+    "denkmal",
+    "denkmalbereiche",
+    "denkmalübersicht",
+    "denkmäler",
+    "erkrath",
+    "gartendenkmal",
+    "gartendenkmäler",
+    "mettmann",
+    "opendata"
+   ],
+   "resource_licences": [
+    "Nutzung der Daten nur nach Rücksprache mit dem Dateneigentümer",
+    "http://dcat-ap.de/def/licenses/geonutz/20130319"
+   ],
+   "access_rights": "http://publications.europa.eu/resource/authority/access-right/PUBLIC",
+   "official_url": "https://www.govdata.de/web/guest/suchen/-/details/gartendenkmaler-erkrath-laut-denkmallistef9322"
+  },
+  {
+   "id": "76e85777-e0f6-4d6f-b52a-fd80e474941b",
+   "name": "gartendenkmaler-erkrath-in-vorbereitung",
+   "title": "Gartendenkmäler Erkrath in Vorbereitung",
+   "organization": "Mobilithek",
+   "organization_name": "mcloud",
+   "license_id": null,
+   "license_title": null,
+   "metadata_created": "2026-11-12T13:49:17.789925",
+   "metadata_modified": "2026-12-25T03:23:41.388390",
+   "num_resources": 5,
+   "resource_formats": [
+    "http://publications.europa.eu/resource/authority/file-type/GEOJSON",
+    "http://publications.europa.eu/resource/authority/file-type/WFS_SRVC",
+    "http://publications.europa.eu/resource/authority/file-type/WMS_SRVC",
+    "http://publications.europa.eu/resource/authority/file-type/XML"
+   ],
+   "tags": [
+    "baudenkmal",
+    "baudenkmöler",
+    "bodendenkmal",
+    "bodendenkmäler",
+    "denkmal",
+    "denkmalbereiche",
+    "denkmalübersicht",
+    "denkmäler",
+    "erkrath",
+    "gartendenkmal",
+    "gartendenkmäler",
+    "mettmann",
+    "opendata"
+   ],
+   "resource_licences": [
+    "Nutzung der Daten nur nach Rücksprache mit dem Dateneigentümer",
+    "http://dcat-ap.de/def/licenses/geonutz/20130319"
+   ],
+   "access_rights": "http://publications.europa.eu/resource/authority/access-right/PUBLIC",
+   "official_url": "https://www.govdata.de/web/guest/suchen/-/details/gartendenkmaler-erkrath-in-vorbereitung"
+  }
+ ]
+}

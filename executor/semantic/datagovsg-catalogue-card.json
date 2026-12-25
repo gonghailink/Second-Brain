@@ -1,0 +1,28 @@
+{
+ "source_id": "data-gov-sg-v2-public-datasets",
+ "name": "data.gov.sg (Singapore Open Data Portal)",
+ "official_gate": "https://api-production.data.gov.sg/v2/public/api/datasets?page=1 (official v2 public API, descriptive UA, no key sent); metadata and legacy CKAN/datastore faces probed in api-probe.json",
+ "auth": "none sent for v2 public datasets list read (HTTP 200 probed); developer guide recommends x-api-key for higher limits/production - key registration reserved, not applied for",
+ "licence": "Singapore Open Data Licence v1.0 portal terms (attribution), retained conditional per dataset; verify on dataset page, no blanket claim beyond portal terms",
+ "evidence": {
+  "http_status": 200,
+  "raw_file": "raw-response.json",
+  "raw_bytes": 7308,
+  "raw_sha256": "54358dffcfcef271b23451d0f0e01a793092a2820e5de1042bc2da7e92ed940c",
+  "entries_bytes": 3519,
+  "entries_sha256": "1929d6c2df65188b4c661d75d21f59b581a18b5232450d34aaf45cc946e0aabc",
+  "entries": 5,
+  "total_count": 5627,
+  "pages": 563,
+  "probe_statuses": {
+   "metadata_first": 200,
+   "legacy_ckan_package_search": 404,
+   "legacy_package_list": 403,
+   "datastore_search_first": 200
+  }
+ },
+ "price": null,
+ "sellable": 0,
+ "flips": false,
+ "deployed": false
+}

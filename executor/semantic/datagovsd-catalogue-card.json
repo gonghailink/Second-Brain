@@ -1,0 +1,33 @@
+{
+  "source_id": "data-gov-sd-sudan-open-data",
+  "source_no": 90,
+  "name": "data.gov.sd — Sudan open data portal (tasked domain, official status unverified)",
+  "official_door": "https://data.gov.sd/api/3/action/package_search?rows=5",
+  "door_type": "CKAN Action API (expected shape only; no public record found naming data.gov.sd as the national portal)",
+  "access": "public read expected no key, unverified — all portal probes RemoteDisconnected from this egress; control sudan.gov.sd 200",
+  "account_key": "reserved, not applied",
+  "licence": "conditional per dataset, unverified (no entries fetched)",
+  "entries_fetched": 0,
+  "total": null,
+  "probe_file": {
+    "bytes": 1541,
+    "sha256": "e862aa96a25e9181d0192f51cc57970505e33410b7048d67df9985db21a5dd47"
+  },
+  "entries_file": {
+    "bytes": 82,
+    "sha256": "42fbc8ba6bb2761755c05a994f81bfe04114d416fbcc4447e67794bd9ed5387c"
+  },
+  "price": null,
+  "sellable": 0,
+  "flips": false,
+  "deployed": false,
+  "delivered_gw_aladdin": false,
+  "languages": [
+    "ar",
+    "en"
+  ],
+  "country": "SD",
+  "region": "North/East Africa / arabophone",
+  "alignment_hard_key": "dataset id/name (CKAN) after portal recovery / official-door confirmation",
+  "honest_boundary": "未送gw总线/阿拉丁、未部署、未推仓、price=null、sellable=0、真数未翻；源登记≠检索能力"
+}

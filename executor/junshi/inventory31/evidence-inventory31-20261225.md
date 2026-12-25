@@ -1,12 +1,13 @@
 # 军师31格样本总盘点真读回（2026-12-25）
 
 - 盘点范围：本地 `junshi-blind-v2/true-run*20261225` 第1–31格；逐格核样本/名单/证据/判定/sha。
-- 结果：30/31 格全检通过（样本唯一、证据与名单在、样本sha与判定记录对版、判定valid、篡改invalid、读回全过、四层各10、未点灯边界在）。
+- 结果：31/31 格全检通过（样本唯一、证据与名单在、样本sha与判定记录对版、判定valid、篡改invalid、读回全过、四层各10、未点灯边界在）。
+- 修正：2026-12-25 第1格 airports 证据档补样本档字节与完整 sha256 后重跑本盘点；样本本体未改。
 - 诚实边界：**总盘点不是点灯**——lights_lit=0、true_number=0/31、flips=false、price=null；无真实 ROLES/SEAL/盲测题/评分；手工名单未经各行业机构逐项核验，册面派生口径不冒充审计；只本地、未部署，主席亲推。
 
 |格|册面|样本B|样本sha256(前12)|名单B|证据B|读回|全检|未点灯|
 |---:|---|---:|---|---:|---:|---|---|---|
-|1|airports|3803|`3883ad4db65f`|687|918|10/10|FAIL:evidence_mentions_sha_or_prefix|0/31|
+|1|airports|3803|`3883ad4db65f`|687|1044|10/10|PASS|0/31|
 |2|universities|3953|`0ee69ef8f65d`|1316|1058|10/10|PASS|0/31|
 |3|ports|3665|`5e835a89f99f`|545|894|10/10|PASS|0/31|
 |4|hospitals|3802|`eecdef1f01e6`|1367|902|10/10|PASS|0/31|
@@ -40,7 +41,7 @@
 
 ## 逐格实物路径
 
-- 第1格 airports：`true-run-20261225/airports-true-sample.json` sha256 `3883ad4db65f181717f3a1bdb69844d27ec6e36d8d4f5cf5bbf0b2ccc8c67e84`；名单 `true-run-20261225/source-list.md` 687B sha256 `3f113f285ec8b7ffd10dfd2ae729af16f2a8cd6792f11a47ea3240856072de8f`；证据 `true-run-20261225/evidence-20261225.md` 918B；判定器 `code/junshi_airports_check.py` sha256 `a11e112f9cb19119d5bf127a425b17f88bc946847fb6151b2cdcc9bd79c0ad39`。
+- 第1格 airports：`true-run-20261225/airports-true-sample.json` sha256 `3883ad4db65f181717f3a1bdb69844d27ec6e36d8d4f5cf5bbf0b2ccc8c67e84`；名单 `true-run-20261225/source-list.md` 687B sha256 `3f113f285ec8b7ffd10dfd2ae729af16f2a8cd6792f11a47ea3240856072de8f`；证据 `true-run-20261225/evidence-20261225.md` 1044B；判定器 `code/junshi_airports_check.py` sha256 `a11e112f9cb19119d5bf127a425b17f88bc946847fb6151b2cdcc9bd79c0ad39`。
 - 第2格 universities：`true-run2-20261225/universities-true-sample.json` sha256 `0ee69ef8f65d701012b09f03c41f422f079629b9d894ab6bfa486ecdd615187c`；名单 `true-run2-20261225/source-list.md` 1316B sha256 `9adb34aa835809cf0526bf61b85f8d51233e83b3f5f6071f06b05d3ed30871af`；证据 `true-run2-20261225/evidence-20261225.md` 1058B；判定器 `code/junshi_universities_check.py` sha256 `0d96e0a34fdf659533e51dd85163fc247bf5ac5473c735bda440827cc275f15d`。
 - 第3格 ports：`true-run3-20261225/ports-true-sample.json` sha256 `5e835a89f99fccf825ec0c23a19fc76e1da2867c7cc6ec74abe9175380d9b378`；名单 `true-run3-20261225/source-list.md` 545B sha256 `9982eb855c954ef6bff3ed27a0a3440848b7ea72a9d5accb7c29f31b2346815f`；证据 `true-run3-20261225/evidence-20261225.md` 894B；判定器 `code/junshi_ports_check.py` sha256 `89f7ee233c989d4024f7fc7e8473ac0113e49cde0c493ab614a95be8d56e2e87`。
 - 第4格 hospitals：`true-run4-20261225/hospitals-true-sample.json` sha256 `eecdef1f01e6f9841da4ce60fbc0fd866137a5a059537d25a876ab65842f329b`；名单 `true-run4-20261225/source-list.md` 1367B sha256 `b3d348b0ab7a27d04c7355edae1f8e9193d05ce1ee6f2ab783bf745a0e910a0e`；证据 `true-run4-20261225/evidence-20261225.md` 902B；判定器 `code/junshi_hospitals_check.py` sha256 `ae1babf229957d0cb5a9302370f437e8e07cb35c3fccb444f6b612659eeaa514`。

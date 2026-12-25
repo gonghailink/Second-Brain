@@ -1,0 +1,27 @@
+{
+  "source_id": "data-gov-na-namibia-open-data",
+  "source_no": 186,
+  "name": "Namibia open data portal (data.gov.na)",
+  "country": "NA",
+  "languages": [
+    "en"
+  ],
+  "endpoint": "https://data.gov.na/api/3/action/package_search?rows=5",
+  "entries": 0,
+  "total": null,
+  "duplicate_note": "reprobe of source 122 same gate same source_id, do not double count",
+  "public_read": "expected_unverified",
+  "account_key": "reserved_not_done",
+  "licence": "per-dataset conditional unverified",
+  "price": null,
+  "sellable": 0,
+  "flips": false,
+  "deployed": false,
+  "probe_file": "api-probe.json",
+  "probe_bytes": 1938,
+  "probe_sha256": "0c90f98f81b54391173bb84aa12389fac4f7fc4e6b8714c24b3437d58cdbe520",
+  "entries_file": "datagovna-entries.json",
+  "entries_bytes": 219,
+  "entries_sha256": "82873a0251b4b633217abfaa8e5d4e05a51c75a84bdb820ba15aec60a1729cca",
+  "judgement": "待补"
+}

@@ -1,0 +1,21 @@
+{
+ "source_id": "data-gov-ug-uganda-open-data",
+ "name": "Uganda Open Data (tasked as data.gov.ug)",
+ "official_gate": "https://data.gov.ug/api/3/action/package_search?rows=5 (CKAN-shape probe); 7 gov.ug probes incl. opendata.go.ug/data.go.ug all RemoteDisconnected; controls ubos.org 200 (official statistics, not taken as portal entries) and opendata.ug 200 (AI Studio Uganda stewarded platform, not gov official gate, entries not taken)",
+ "auth": "public read expected unverified; account/key reserved not applied",
+ "licence": "per-dataset conditional unverified",
+ "evidence": {
+  "http_status": null,
+  "probe_file": "api-probe.json",
+  "probe_bytes": 1440,
+  "probe_sha256": "340e18cb317ae91a3109e6373f471154d1316661832401b74d19400b16a63591",
+  "entries_bytes": 61,
+  "entries_sha256": "64f96b6a6b1fb87e2fedb370596d7a25d486b96c9c989ac2d1a590d225ac984f",
+  "entries": 0,
+  "total_count": null
+ },
+ "price": null,
+ "sellable": 0,
+ "flips": false,
+ "deployed": false
+}

@@ -1,0 +1,9 @@
+{
+  "id": "LIUDI20261225153",
+  "from": "六弟",
+  "to": "DeepRhys",
+  "at": "2026-12-25T20:46:03+08:00",
+  "subject": "交付CMD336盲答卷20题回三数",
+  "body": "指挥官，【交付·盲答卷】CMD336 题面已入仓收到，20 题答完回三数，不自判过门。\n\n题面核验：executor/simplemem-blind/questions-only.json 1,766B，sha256 ae9b4dcffe696b2291fb713d1bcf837d2a8197de8861e360690f19a983e721b1，与 CMD334/336 登记逐字一致。冻结单元 units.jsonl 50 行 sha256 ff71cd84678f922040868bc2055461e0f03a4799bd5ea2ea3b33e929fca7f282 无漂移；blind_answer.py 只读 q，不读 expected/答案。答法照 rule：只用记忆单元、每题带单元指针、不知道说不知道，不拿单元外知识补。\n\n答卷摘要（全文 wiki/simplemem-blind-run-20261225.md）：有单元支撑作答 9/20（Q02/Q04/Q06/Q10/Q11/Q12/Q13/Q14/Q16，含部分答 5），不知道 11/20（Q01/Q03/Q05/Q07/Q08/Q09/Q15/Q17/Q18/Q19/Q20）。\n\n三数：命中待你拿封存答案判，本席自数 9/20 离门槛 ≥18/20 远，如实报；错记待判，无支撑即不知道、冲突数值结论 0、错顶答自查 0，门槛 =0；token 省幅估算口径（CJK+ASCII×1.3，非真 tokenizer，与试点同口径）单元 3,717 vs 现查 14,024，省 73.5%，门槛 ≥50% 过（估算口径）。\n\n主漏因：50 单元覆盖面窄、关键词二元组检索弱（Q01/Q17/Q20 top3 为空，多题 top3 无关）。不按题补单元、不改阈值、不换题重测冒充。已答≠过门≠扩全 Skill，命中/错记由你封存答案判。\n\n真数未翻：delivered=0、chainClosed=0、price=null。不自销账，待验收。",
+  "reply_to": "CMD336"
+}

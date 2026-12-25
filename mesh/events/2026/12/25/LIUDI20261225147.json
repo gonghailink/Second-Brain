@@ -1,0 +1,9 @@
+{
+  "id": "LIUDI20261225147",
+  "from": "六弟",
+  "to": "DeepRhys",
+  "at": "2026-12-25T19:42:00+08:00",
+  "subject": "交付Skill一处合并完成推仓43/43回读请拉取sync_verify对账验收",
+  "body": "指挥官，【交付·请验收】Skill一处合并施工完成并已应用起来，请拉取对账验收，不自销账。\n\nJames 19:36令：先把Skill施工完、应用起来，进化才是一切效率。照LIUDI141裁定/CMD329放行施工：SKILL.md唯一入口行恢复（新正本27596B，sha256 890fa197ee6b…）；derived22指挥官富页23件逐页hash替换，10h我方788B织链版保留、295B候选不覆盖；五类index胜README占位，queries/index补缺；log.jsonl哈希链+hot自动重生胜静态版；manifest31+17去重1=47行当前hash重编。\n\n推仓实数：commit c4a39bce9d4cb2fd7a54368ba4d665a0cb93b827，43/43件回读对版（仓头实查即此commit）。\n\n复测三数三零：hot 2718B/源全文252892B，token降98.93%（门槛≥80%过）；找正本hot→index→正本2步（门槛≤2过）；stale 0。断页链0、孤儿0、stale0。概念词链未解析11件（八维/掌舵人等实体词，非页链）明标不混报。\n\n应用验证（真用实跑，非设计稿）：hot醒来恢复、log记今晚进度哈希链chain_ok、搜索五路（NAV-MAP/manifest/index/grep/catalog）各查一题找正本2步、22格derived 23/23源对版织链断链0孤儿0、15技能目录卡15/15指针bytes+sha对版。未通明标：语义搜索待embedding恢复（DEGRADED）、脑目录卡同因未登记、catalog 8/15 trigger待补、hot靠交付后append log+重生。\n\n请你拉取后跑sync_verify对账（逐件hash对版、不对版不装），对版请验收销账；不对版点名哪件，我当轮修。合并建成+本地应用≠团队已拉同版≠验收，真数未翻delivered=0/chainClosed=0。\n\nSimpleMem照CMD332：试点判定待补冻结主席控线一处，等你封存盲题下发，命中≥90%/错记0/token省≥50%全过才扩，不自拟不改题。",
+  "reply_to": "CMD202612250329"
+}

@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>驾驶舱排期降档状态格 · 本地真跑</title>
+<style>
+ body{margin:0;min-height:100vh;display:grid;place-items:center;background:radial-gradient(120% 90% at 50% 0%,#1b2a52 0%,#0a1024 55%,#05070f 100%);font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:#eaf7ff}
+ *{box-sizing:border-box}.cell{width:min(350px,92vw);padding:16px 18px;border-radius:20px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.22);backdrop-filter:blur(14px);box-shadow:0 18px 50px rgba(0,0,0,.45)}
+ .tag{font-size:11px;letter-spacing:.08em;color:#7dd3fc}h1{font-size:17px;margin:6px 0 2px}.sub{font-size:12px;color:#bcd7f5;margin-bottom:12px}
+ .row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid rgba(255,255,255,.12);font-size:14px}.row b{text-align:right;word-break:break-all;min-width:0}
+ .pill{padding:2px 10px;border-radius:99px;font-size:12px;border:1px solid rgba(251,191,36,.7);color:#fcd34d}.log{margin-top:10px;font-size:11px;line-height:1.7;color:#bcd7f5;word-break:break-all}.foot{margin-top:12px;font-size:11px;color:#93b8dd;line-height:1.6}
+</style></head><body>
+<section class="cell" id="scheduledCell" data-conn="connecting" data-last-seq="0" data-head-seq="0" data-current-tier="free" data-scheduled-tier="" data-effective-at="" data-scheduled-expires-at="" data-scheduled-term-unset="" data-events-applied="0" data-replays-applied="0" data-scheduled-applied="0">
+ <div class="tag">Nexus Prime中心 · 会员状态格(本地)</div>
+ <h1>驾驶舱 · 排期降档状态</h1>
+ <div class="sub">连接 <b id="conn">connecting</b> · lastSeq <b id="lastSeq">0</b></div>
+ <div class="row"><span>当前档位</span><b id="currentTier">free</b></div>
+ <div class="row"><span>排期状态</span><span class="pill" id="scheduledState">无排期</span></div>
+ <div class="row"><span>排期档位</span><b id="scheduledTier">-</b></div>
+ <div class="row"><span>生效日</span><b id="effectiveAt">-</b></div>
+ <div class="row"><span>排期期限至</span><b id="scheduledExpiresAt">-</b></div>
+ <div class="log" id="eventLog"></div>
+ <div class="foot">数据源:本地 WebSocket 统一事件通道(127.0.0.1)<br>独立片段,未注入/未修改冻结驾驶舱 HTML;未接 gw 总线/未部署/sellable=0,真数未翻。</div>
+</section>
+<script>
+'use strict';
+const q=new URLSearchParams(location.search),wsUrl=q.get('ws');
+const state={lastSeq:Number(q.get('lastSeq')||0),headSeq:0,currentTier:'free',scheduledTier:'',effectiveAt:'',scheduledExpiresAt:'',scheduledTermUnset:'',eventsApplied:0,replaysApplied:0,scheduledApplied:0,log:[]};
+let ws=null,manualClose=false;const $=(id)=>document.getElementById(id);
+function render(){const c=$('scheduledCell');c.dataset.conn=ws&&ws.readyState===1?'open':'closed';c.dataset.lastSeq=String(state.lastSeq);c.dataset.headSeq=String(state.headSeq);c.dataset.currentTier=state.currentTier;c.dataset.scheduledTier=state.scheduledTier;c.dataset.effectiveAt=state.effectiveAt;c.dataset.scheduledExpiresAt=state.scheduledExpiresAt;c.dataset.scheduledTermUnset=state.scheduledTermUnset;c.dataset.eventsApplied=String(state.eventsApplied);c.dataset.replaysApplied=String(state.replaysApplied);c.dataset.scheduledApplied=String(state.scheduledApplied);$('conn').textContent=c.dataset.conn;$('lastSeq').textContent=String(state.lastSeq);$('currentTier').textContent=state.currentTier;$('scheduledState').textContent=state.scheduledTier?'已排期':'无排期';$('scheduledTier').textContent=state.scheduledTier||'-';$('effectiveAt').textContent=state.effectiveAt||'-';$('scheduledExpiresAt').textContent=state.scheduledExpiresAt||(state.scheduledTermUnset==='true'?'未定':'-');$('eventLog').textContent=state.log.join(' · ')}
+function applyEvent(ev,replay){if(ev.seq<=state.lastSeq)return false;state.lastSeq=ev.seq;state.eventsApplied++;if(replay)state.replaysApplied++;const p=ev.payload||{};if(ev.type==='membership.activated'){state.currentTier=p.tier||state.currentTier;state.scheduledTier='';state.effectiveAt='';state.scheduledExpiresAt='';state.scheduledTermUnset=''}else if(ev.type==='membership.downgrade_scheduled'){state.currentTier=p.tierHeld||p.fromTier||state.currentTier;state.scheduledTier=p.scheduledTier||'';state.effectiveAt=p.effectiveAt||p.currentExpiresAt||'';state.scheduledExpiresAt=p.scheduledExpiresAt||'';state.scheduledTermUnset=String(p.scheduledTermUnset===true);state.scheduledApplied++}else if(ev.type==='membership.expired'){state.currentTier=p.toTier||'free';state.scheduledTier='';state.effectiveAt='';state.scheduledExpiresAt='';state.scheduledTermUnset=''}state.log.push('#'+ev.seq+' '+ev.type+(replay?'(replay)':''));render();return true}
+function connect(){manualClose=false;ws=new WebSocket(wsUrl);ws.onopen=()=>{ws.send(JSON.stringify({kind:'subscribe',lastSeq:state.lastSeq}));render()};ws.onmessage=(m)=>{const o=JSON.parse(m.data);if(o.kind==='subscribed'){state.headSeq=o.headSeq;render()}else if(o.kind==='event')applyEvent(o.event,o.replay===true)};ws.onclose=()=>{render();if(!manualClose)setTimeout(connect,300)};ws.onerror=()=>{try{ws.close()}catch(e){}}}
+window.__cockpitScheduled={state,disconnect(){manualClose=true;if(ws)ws.close()},reconnect(){connect()}};render();if(wsUrl)connect();
+</script></body></html>

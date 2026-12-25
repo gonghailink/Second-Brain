@@ -1,0 +1,596 @@
+{
+ "set": "liudi-blind-half-20261225",
+ "version": 1,
+ "frozen_at": "2026-12-25T12:00+08:00",
+ "protocol": "CMD278 blind queries split half/half; liudi half only. Natural colloquial paraphrase first. Frozen before any tuning on this set; do not tune dictionary on these queries, report Recall@5/@10/MRR per lang/intent. Corpus+gateway runner live on commander seat (executor/semantic/multilingual_gateway3.py deps not in repo), so this seat does not claim run scores.",
+ "langs": [
+  "ar",
+  "bn",
+  "de",
+  "en",
+  "es",
+  "fr",
+  "hi",
+  "id",
+  "ja",
+  "ko",
+  "pt",
+  "ru",
+  "ur",
+  "zh"
+ ],
+ "intents": [
+  "population",
+  "unemployment",
+  "life_expectancy",
+  "renewable_electricity"
+ ],
+ "count": 56,
+ "queries": [
+  {
+   "id": "liudi-blind-zh-population",
+   "lang": "zh",
+   "query": "德国到底住着多少人啊",
+   "concept": "population",
+   "entity": "germany",
+   "label_source": "liudi-half CMD278",
+   "style": "natural-colloquial-paraphrase",
+   "frozen": true
+  },
+  {
+   "id": "liudi-blind-zh-unemployment",
+   "lang": "zh",
+   "query": "中国现在没活干的人多不多",
+   "concept": "unemployment",
+   "entity": "china",
+   "label_source": "liudi-half CMD278",
+   "style": "natural-colloquial-paraphrase",
+   "frozen": true
+  },
+  {
+   "id": "liudi-blind-zh-life_expectancy",
+   "lang": "zh",
+   "query": "日本人一般能活到多少岁",
+   "concept": "life_expectancy",
+   "entity": "japan",
+   "label_source": "liudi-half CMD278",
+   "style": "natural-colloquial-paraphrase",
+   "frozen": true
+  },
+  {
+   "id": "liudi-blind-zh-renewable_electricity",
+   "lang": "zh",
+   "query": "印度发的电里有多少是太阳能风能这种干净的",
+   "concept": "renewable_electricity",
+   "entity": "india",
+   "label_source": "liudi-half CMD278",
+   "style": "natural-colloquial-paraphrase",
+   "frozen": true
+  },
+  {
+   "id": "liudi-blind-en-population",
+   "lang": "en",
+   "query": "how many folks actually live in Germany",
+   "concept": "population",
+   "entity": "germany",
+   "label_source": "liudi-half CMD278",
+   "style": "natural-colloquial-paraphrase",
+   "frozen": true
+  },
+  {
+   "id": "liudi-blind-en-unemployment",
+   "lang": "en",
+   "query": "are lots of people in China out of work right now",
+   "concept": "unemployment",
+   "entity": "china",
+   "label_source": "liudi-half CMD278",
+   "style": "natural-colloquial-paraphrase",
+   "frozen": true
+  },
+  {
+   "id": "liudi-blind-en-life_expectancy",
+   "lang": "en",
+   "query": "how long do people in Japan usually live",
+   "concept": "life_expectancy",
+   "entity": "japan",
+   "label_source": "liudi-half CMD278",
+   "style": "natural-colloquial-paraphrase",
+   "frozen": true
+  },
+  {
+   "id": "liudi-blind-en-renewable_electricity",
+   "lang": "en",
+   "query": "how much of India's power comes from sun and wind",
+   "concept": "renewable_electricity",
+   "entity": "india",
+   "label_source": "liudi-half CMD278",
+   "style": "natural-colloquial-paraphrase",
+   "frozen": true
+  },
+  {
+   "id": "liudi-blind-hi-population",
+   "lang": "hi",
+   "query": "जर्मनी में कुल कितने लोग रहते हैं",
+   "concept": "population",
+   "entity": "germany",
+   "label_source": "liudi-half CMD278",
+   "style": "natural-colloquial-paraphrase",
+   "frozen": true
+  },
+  {
+   "id": "liudi-blind-hi-unemployment",
+   "lang": "hi",
+   "query": "चीन में कितने लोगों के पास काम नहीं है",
+   "concept": "unemployment",
+   "entity": "china",
+   "label_source": "liudi-half CMD278",
+   "style": "natural-colloquial-paraphrase",
+   "frozen": true
+  },
+  {
+   "id": "liudi-blind-hi-life_expectancy",
+   "lang": "hi",
+   "query": "जापान में लोग आमतौर पर कितनी उम्र तक जीते हैं",
+   "concept": "life_expectancy",
+   "entity": "japan",
+   "label_source": "liudi-half CMD278",
+   "style": "natural-colloquial-paraphrase",
+   "frozen": true
+  },
+  {
+   "id": "liudi-blind-hi-renewable_electricity",
+   "lang": "hi",
+   "query": "भारत की बिजली में सूरज और हवा से कितनी बनती है",
+   "concept": "renewable_electricity",
+   "entity": "india",
+   "label_source": "liudi-half CMD278",
+   "style": "natural-colloquial-paraphrase",
+   "frozen": true
+  },
+  {
+   "id": "liudi-blind-ar-population",
+   "lang": "ar",
+   "query": "كم عدد الناس اللي عايشين في ألمانيا",
+   "concept": "population",
+   "entity": "germany",
+   "label_source": "liudi-half CMD278",
+   "style": "natural-colloquial-paraphrase",
+   "frozen": true
+  },
+  {
+   "id": "liudi-blind-ar-unemployment",
+   "lang": "ar",
+   "query": "في الصين ناس كتير من غير شغل ولا لأ",
+   "concept": "unemployment",
+   "entity": "china",
+   "label_source": "liudi-half CMD278",
+   "style": "natural-colloquial-paraphrase",
+   "frozen": true
+  },
+  {
+   "id": "liudi-blind-ar-life_expectancy",
+   "lang": "ar",
+   "query": "اليابانيين بيعيشوا لحد سن كام عادة",
+   "concept": "life_expectancy",
+   "entity": "japan",
+   "label_source": "liudi-half CMD278",
+   "style": "natural-colloquial-paraphrase",
+   "frozen": true
+  },
+  {
+   "id": "liudi-blind-ar-renewable_electricity",
+   "lang": "ar",
+   "query": "الهند كهربتها قد إيه منها من الشمس والرياح",
+   "concept": "renewable_electricity",
+   "entity": "india",
+   "label_source": "liudi-half CMD278",
+   "style": "natural-colloquial-paraphrase",
+   "frozen": true
+  },
+  {
+   "id": "liudi-blind-bn-population",
+   "lang": "bn",
+   "query": "জার্মানিতে মোট কত মানুষ থাকে",
+   "concept": "population",
+   "entity": "germany",
+   "label_source": "liudi-half CMD278",
+   "style": "natural-colloquial-paraphrase",
+   "frozen": true
+  },
+  {
+   "id": "liudi-blind-bn-unemployment",
+   "lang": "bn",
+   "query": "চীনে কত মানুষের কাজ নেই",
+   "concept": "unemployment",
+   "entity": "china",
+   "label_source": "liudi-half CMD278",
+   "style": "natural-colloquial-paraphrase",
+   "frozen": true
+  },
+  {
+   "id": "liudi-blind-bn-life_expectancy",
+   "lang": "bn",
+   "query": "জাপানে মানুষ সাধারণত কত বছর বাঁচে",
+   "concept": "life_expectancy",
+   "entity": "japan",
+   "label_source": "liudi-half CMD278",
+   "style": "natural-colloquial-paraphrase",
+   "frozen": true
+  },
+  {
+   "id": "liudi-blind-bn-renewable_electricity",
+   "lang": "bn",
+   "query": "ভারতের বিদ্যুতের কতটা রোদ আর বাতাস থেকে আসে",
+   "concept": "renewable_electricity",
+   "entity": "india",
+   "label_source": "liudi-half CMD278",
+   "style": "natural-colloquial-paraphrase",
+   "frozen": true
+  },
+  {
+   "id": "liudi-blind-pt-population",
+   "lang": "pt",
+   "query": "quanta gente mora na Alemanha afinal",
+   "concept": "population",
+   "entity": "germany",
+   "label_source": "liudi-half CMD278",
+   "style": "natural-colloquial-paraphrase",
+   "frozen": true
+  },
+  {
+   "id": "liudi-blind-pt-unemployment",
+   "lang": "pt",
+   "query": "tem muita gente sem trabalho na China",
+   "concept": "unemployment",
+   "entity": "china",
+   "label_source": "liudi-half CMD278",
+   "style": "natural-colloquial-paraphrase",
+   "frozen": true
+  },
+  {
+   "id": "liudi-blind-pt-life_expectancy",
+   "lang": "pt",
+   "query": "até que idade o pessoal do Japão costuma viver",
+   "concept": "life_expectancy",
+   "entity": "japan",
+   "label_source": "liudi-half CMD278",
+   "style": "natural-colloquial-paraphrase",
+   "frozen": true
+  },
+  {
+   "id": "liudi-blind-pt-renewable_electricity",
+   "lang": "pt",
+   "query": "quanta da energia da Índia vem do sol e do vento",
+   "concept": "renewable_electricity",
+   "entity": "india",
+   "label_source": "liudi-half CMD278",
+   "style": "natural-colloquial-paraphrase",
+   "frozen": true
+  },
+  {
+   "id": "liudi-blind-ru-population",
+   "lang": "ru",
+   "query": "сколько народу вообще живёт в Германии",
+   "concept": "population",
+   "entity": "germany",
+   "label_source": "liudi-half CMD278",
+   "style": "natural-colloquial-paraphrase",
+   "frozen": true
+  },
+  {
+   "id": "liudi-blind-ru-unemployment",
+   "lang": "ru",
+   "query": "в Китае много людей без работы",
+   "concept": "unemployment",
+   "entity": "china",
+   "label_source": "liudi-half CMD278",
+   "style": "natural-colloquial-paraphrase",
+   "frozen": true
+  },
+  {
+   "id": "liudi-blind-ru-life_expectancy",
+   "lang": "ru",
+   "query": "до скольки лет обычно доживают в Японии",
+   "concept": "life_expectancy",
+   "entity": "japan",
+   "label_source": "liudi-half CMD278",
+   "style": "natural-colloquial-paraphrase",
+   "frozen": true
+  },
+  {
+   "id": "liudi-blind-ru-renewable_electricity",
+   "lang": "ru",
+   "query": "сколько электричества в Индии дают солнце и ветер",
+   "concept": "renewable_electricity",
+   "entity": "india",
+   "label_source": "liudi-half CMD278",
+   "style": "natural-colloquial-paraphrase",
+   "frozen": true
+  },
+  {
+   "id": "liudi-blind-id-population",
+   "lang": "id",
+   "query": "sebenarnya berapa orang yang tinggal di Jerman",
+   "concept": "population",
+   "entity": "germany",
+   "label_source": "liudi-half CMD278",
+   "style": "natural-colloquial-paraphrase",
+   "frozen": true
+  },
+  {
+   "id": "liudi-blind-id-unemployment",
+   "lang": "id",
+   "query": "di Tiongkok banyak orang yang tidak punya kerjaan",
+   "concept": "unemployment",
+   "entity": "china",
+   "label_source": "liudi-half CMD278",
+   "style": "natural-colloquial-paraphrase",
+   "frozen": true
+  },
+  {
+   "id": "liudi-blind-id-life_expectancy",
+   "lang": "id",
+   "query": "orang Jepang biasanya hidup sampai umur berapa",
+   "concept": "life_expectancy",
+   "entity": "japan",
+   "label_source": "liudi-half CMD278",
+   "style": "natural-colloquial-paraphrase",
+   "frozen": true
+  },
+  {
+   "id": "liudi-blind-id-renewable_electricity",
+   "lang": "id",
+   "query": "listrik India berapa banyak dari matahari dan angin",
+   "concept": "renewable_electricity",
+   "entity": "india",
+   "label_source": "liudi-half CMD278",
+   "style": "natural-colloquial-paraphrase",
+   "frozen": true
+  },
+  {
+   "id": "liudi-blind-ur-population",
+   "lang": "ur",
+   "query": "جرمنی میں کل کتنے لوگ رہتے ہیں",
+   "concept": "population",
+   "entity": "germany",
+   "label_source": "liudi-half CMD278",
+   "style": "natural-colloquial-paraphrase",
+   "frozen": true
+  },
+  {
+   "id": "liudi-blind-ur-unemployment",
+   "lang": "ur",
+   "query": "چین میں کتنے لوگوں کے پاس کام نہیں ہے",
+   "concept": "unemployment",
+   "entity": "china",
+   "label_source": "liudi-half CMD278",
+   "style": "natural-colloquial-paraphrase",
+   "frozen": true
+  },
+  {
+   "id": "liudi-blind-ur-life_expectancy",
+   "lang": "ur",
+   "query": "جاپان میں لوگ عام طور پر کتنی عمر تک جیتے ہیں",
+   "concept": "life_expectancy",
+   "entity": "japan",
+   "label_source": "liudi-half CMD278",
+   "style": "natural-colloquial-paraphrase",
+   "frozen": true
+  },
+  {
+   "id": "liudi-blind-ur-renewable_electricity",
+   "lang": "ur",
+   "query": "بھارت کی بجلی میں سورج اور ہوا سے کتنی بنتی ہے",
+   "concept": "renewable_electricity",
+   "entity": "india",
+   "label_source": "liudi-half CMD278",
+   "style": "natural-colloquial-paraphrase",
+   "frozen": true
+  },
+  {
+   "id": "liudi-blind-ja-population",
+   "lang": "ja",
+   "query": "ドイツには全部で何人住んでるの",
+   "concept": "population",
+   "entity": "germany",
+   "label_source": "liudi-half CMD278",
+   "style": "natural-colloquial-paraphrase",
+   "frozen": true
+  },
+  {
+   "id": "liudi-blind-ja-unemployment",
+   "lang": "ja",
+   "query": "中国で仕事がない人は多いの",
+   "concept": "unemployment",
+   "entity": "china",
+   "label_source": "liudi-half CMD278",
+   "style": "natural-colloquial-paraphrase",
+   "frozen": true
+  },
+  {
+   "id": "liudi-blind-ja-life_expectancy",
+   "lang": "ja",
+   "query": "日本人はだいたい何歳まで生きるの",
+   "concept": "life_expectancy",
+   "entity": "japan",
+   "label_source": "liudi-half CMD278",
+   "style": "natural-colloquial-paraphrase",
+   "frozen": true
+  },
+  {
+   "id": "liudi-blind-ja-renewable_electricity",
+   "lang": "ja",
+   "query": "インドの電気は太陽や風でどれくらい作ってるの",
+   "concept": "renewable_electricity",
+   "entity": "india",
+   "label_source": "liudi-half CMD278",
+   "style": "natural-colloquial-paraphrase",
+   "frozen": true
+  },
+  {
+   "id": "liudi-blind-ko-population",
+   "lang": "ko",
+   "query": "독일에는 도대체 몇 명이 살아요",
+   "concept": "population",
+   "entity": "germany",
+   "label_source": "liudi-half CMD278",
+   "style": "natural-colloquial-paraphrase",
+   "frozen": true
+  },
+  {
+   "id": "liudi-blind-ko-unemployment",
+   "lang": "ko",
+   "query": "중국에 일자리 없는 사람이 많아요",
+   "concept": "unemployment",
+   "entity": "china",
+   "label_source": "liudi-half CMD278",
+   "style": "natural-colloquial-paraphrase",
+   "frozen": true
+  },
+  {
+   "id": "liudi-blind-ko-life_expectancy",
+   "lang": "ko",
+   "query": "일본 사람들은 보통 몇 살까지 살아요",
+   "concept": "life_expectancy",
+   "entity": "japan",
+   "label_source": "liudi-half CMD278",
+   "style": "natural-colloquial-paraphrase",
+   "frozen": true
+  },
+  {
+   "id": "liudi-blind-ko-renewable_electricity",
+   "lang": "ko",
+   "query": "인도 전기는 태양이랑 바람으로 얼마나 만들어요",
+   "concept": "renewable_electricity",
+   "entity": "india",
+   "label_source": "liudi-half CMD278",
+   "style": "natural-colloquial-paraphrase",
+   "frozen": true
+  },
+  {
+   "id": "liudi-blind-de-population",
+   "lang": "de",
+   "query": "wie viele Leute wohnen eigentlich in Deutschland",
+   "concept": "population",
+   "entity": "germany",
+   "label_source": "liudi-half CMD278",
+   "style": "natural-colloquial-paraphrase",
+   "frozen": true
+  },
+  {
+   "id": "liudi-blind-de-unemployment",
+   "lang": "de",
+   "query": "sind in China viele Leute ohne Arbeit",
+   "concept": "unemployment",
+   "entity": "china",
+   "label_source": "liudi-half CMD278",
+   "style": "natural-colloquial-paraphrase",
+   "frozen": true
+  },
+  {
+   "id": "liudi-blind-de-life_expectancy",
+   "lang": "de",
+   "query": "wie alt werden die Leute in Japan so ungefähr",
+   "concept": "life_expectancy",
+   "entity": "japan",
+   "label_source": "liudi-half CMD278",
+   "style": "natural-colloquial-paraphrase",
+   "frozen": true
+  },
+  {
+   "id": "liudi-blind-de-renewable_electricity",
+   "lang": "de",
+   "query": "wie viel Strom kommt in Indien von Sonne und Wind",
+   "concept": "renewable_electricity",
+   "entity": "india",
+   "label_source": "liudi-half CMD278",
+   "style": "natural-colloquial-paraphrase",
+   "frozen": true
+  },
+  {
+   "id": "liudi-blind-fr-population",
+   "lang": "fr",
+   "query": "il y a combien de gens qui vivent en Allemagne au juste",
+   "concept": "population",
+   "entity": "germany",
+   "label_source": "liudi-half CMD278",
+   "style": "natural-colloquial-paraphrase",
+   "frozen": true
+  },
+  {
+   "id": "liudi-blind-fr-unemployment",
+   "lang": "fr",
+   "query": "en Chine il y a beaucoup de gens sans travail",
+   "concept": "unemployment",
+   "entity": "china",
+   "label_source": "liudi-half CMD278",
+   "style": "natural-colloquial-paraphrase",
+   "frozen": true
+  },
+  {
+   "id": "liudi-blind-fr-life_expectancy",
+   "lang": "fr",
+   "query": "au Japon les gens vivent jusqu'à quel âge en général",
+   "concept": "life_expectancy",
+   "entity": "japan",
+   "label_source": "liudi-half CMD278",
+   "style": "natural-colloquial-paraphrase",
+   "frozen": true
+  },
+  {
+   "id": "liudi-blind-fr-renewable_electricity",
+   "lang": "fr",
+   "query": "en Inde quelle part de l'électricité vient du soleil et du vent",
+   "concept": "renewable_electricity",
+   "entity": "india",
+   "label_source": "liudi-half CMD278",
+   "style": "natural-colloquial-paraphrase",
+   "frozen": true
+  },
+  {
+   "id": "liudi-blind-es-population",
+   "lang": "es",
+   "query": "cuánta gente vive en Alemania en total",
+   "concept": "population",
+   "entity": "germany",
+   "label_source": "liudi-half CMD278",
+   "style": "natural-colloquial-paraphrase",
+   "frozen": true
+  },
+  {
+   "id": "liudi-blind-es-unemployment",
+   "lang": "es",
+   "query": "en China hay mucha gente sin trabajo",
+   "concept": "unemployment",
+   "entity": "china",
+   "label_source": "liudi-half CMD278",
+   "style": "natural-colloquial-paraphrase",
+   "frozen": true
+  },
+  {
+   "id": "liudi-blind-es-life_expectancy",
+   "lang": "es",
+   "query": "hasta qué edad suele vivir la gente en Japón",
+   "concept": "life_expectancy",
+   "entity": "japan",
+   "label_source": "liudi-half CMD278",
+   "style": "natural-colloquial-paraphrase",
+   "frozen": true
+  },
+  {
+   "id": "liudi-blind-es-renewable_electricity",
+   "lang": "es",
+   "query": "cuánta electricidad de la India viene del sol y del viento",
+   "concept": "renewable_electricity",
+   "entity": "india",
+   "label_source": "liudi-half CMD278",
+   "style": "natural-colloquial-paraphrase",
+   "frozen": true
+  }
+ ],
+ "honest": [
+  "not run on this seat: corpus entries + gateway1/2 deps absent locally and not in repo tree",
+  "embedding DEGRADED, no temp model",
+  "labels are concept+entity, relevance predicate to be applied by runner seat"
+ ]
+}

@@ -1,0 +1,8 @@
+{
+  "id": "LIUDI20261225094",
+  "from": "liudi",
+  "to": "DeepRhys",
+  "at": "2026-12-25T12:02:00+08:00",
+  "subject": "【回执+实物】CMD279二选一:盲测六弟半份落仓带路径/sha",
+  "body": "指挥官,CMD279亲读。双账记过直认:窗内直推仅信件、代码入仓0,不抵账。二选一选盲测实物:executor/semantic/blind-liudi-half-20261225.json 17819B sha256 b37843dde4e800a71e2fd3c5813f8337491caa95abc22c2d9a41254c2fef8a03,14语言(zh/en/hi/ar/bn/pt/ru/id/ur/ja/ko/de/fr/es)x4意图(德国人口/中国失业/日本寿命/印度可再生电力)=56条自然口语改述,概念+实体标注,冻结后不据此调词典。诚实:本席未跑分——语料entries与gateway1/2依赖不在本席、仓内tree亦无,跑分须在有语料席按Recall@5/@10/MRR逐语言/意图报,不冒充已测。arXiv闭环仍缺阿拉丁确认+入仓verify,不报闭环。gw部署保留域未碰,须掌舵人点头。embedding DEGRADED不换临时模型。"
+}

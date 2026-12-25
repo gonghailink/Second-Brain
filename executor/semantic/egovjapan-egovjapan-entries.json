@@ -1,0 +1,111 @@
+{
+ "source": "e-Gov Data Portal Japan CKAN package_search",
+ "fetched_from": "https://data.e-gov.go.jp/data/api/action/package_search?rows=5&sort=metadata_modified%20desc",
+ "http_status": 200,
+ "total_count": 18979,
+ "entries": [
+  {
+   "id": "89fef61b-cecb-4c83-955b-eb90821edeac",
+   "name": "ppc_20261224_0001",
+   "title": "第381回 個人情報保護委員会",
+   "organization": "org_0950",
+   "organization_title": "個人情報保護委員会",
+   "license_id": null,
+   "license_title": null,
+   "license_url": null,
+   "metadata_created": "2026-12-24T13:03:50.028074",
+   "metadata_modified": "2026-12-24T13:04:26.171615",
+   "resources": 2,
+   "formats": [
+    "PDF"
+   ],
+   "tags": [],
+   "groups": [],
+   "url": "https://data.e-gov.go.jp/data/dataset/ppc_20261224_0001"
+  },
+  {
+   "id": "52a63437-facb-4b93-8cb4-0f2297a12f9b",
+   "name": "ppc_20261112_0001",
+   "title": "第375回 個人情報保護委員会",
+   "organization": "org_0950",
+   "organization_title": "個人情報保護委員会",
+   "license_id": null,
+   "license_title": null,
+   "license_url": null,
+   "metadata_created": "2026-11-12T13:03:36.614180",
+   "metadata_modified": "2026-12-24T13:04:23.828824",
+   "resources": 8,
+   "formats": [
+    "PDF"
+   ],
+   "tags": [],
+   "groups": [],
+   "url": "https://data.e-gov.go.jp/data/dataset/ppc_20261112_0001"
+  },
+  {
+   "id": "1005886c-489e-42c8-83c6-251322a508f8",
+   "name": "ppc_20261119_0001",
+   "title": "第376回 個人情報保護委員会",
+   "organization": "org_0950",
+   "organization_title": "個人情報保護委員会",
+   "license_id": null,
+   "license_title": null,
+   "license_url": null,
+   "metadata_created": "2026-11-19T13:03:50.671828",
+   "metadata_modified": "2026-12-24T13:04:21.268274",
+   "resources": 2,
+   "formats": [
+    "PDF"
+   ],
+   "tags": [],
+   "groups": [],
+   "url": "https://data.e-gov.go.jp/data/dataset/ppc_20261119_0001"
+  },
+  {
+   "id": "a08f7c63-6e1d-441b-91f0-abd769c57456",
+   "name": "env_20140904_0448",
+   "title": "サンゴ_自然環境保全基礎調査_第4回・第5回、浅海生態系現況把握調査",
+   "organization": "org_2000",
+   "organization_title": "環境省",
+   "license_id": null,
+   "license_title": null,
+   "license_url": null,
+   "metadata_created": "2014-09-19T02:33:29.789934",
+   "metadata_modified": "2026-12-22T13:05:20.687203",
+   "resources": 1,
+   "formats": [
+    "json、csv、geojson"
+   ],
+   "tags": [
+    "地理空間"
+   ],
+   "groups": [
+    "gr_1400"
+   ],
+   "url": "https://data.e-gov.go.jp/data/dataset/env_20140904_0448"
+  },
+  {
+   "id": "1990bfe0-3ce4-4ce2-a874-da986097659f",
+   "name": "env_20140904_0451",
+   "title": "標準地域メッシュ・5kmメッシュ（5倍地域メッシュ）",
+   "organization": "org_2000",
+   "organization_title": "環境省",
+   "license_id": null,
+   "license_title": null,
+   "license_url": null,
+   "metadata_created": "2014-09-19T02:33:33.191543",
+   "metadata_modified": "2026-12-22T13:05:16.800248",
+   "resources": 1,
+   "formats": [
+    "ダウンロード不可"
+   ],
+   "tags": [
+    "地理空間"
+   ],
+   "groups": [
+    "gr_1400"
+   ],
+   "url": "https://data.e-gov.go.jp/data/dataset/env_20140904_0451"
+  }
+ ]
+}

@@ -1,0 +1,27 @@
+{
+ "source_id": "egov-japan-ckan-package-search",
+ "name": "e-Gov Data Portal Japan (data.e-gov.go.jp, CKAN metadata API)",
+ "official_gate": "https://data.e-gov.go.jp/data/api/action/package_search?rows=5&sort=metadata_modified%20desc (official metadata API per data.e-gov.go.jp/data/api_guide, descriptive UA, no credentials); probes in api-probe.json",
+ "auth": "none for public read metadata API (guide: free for anyone; data-update APIs unavailable); write operations not attempted (reserved)",
+ "licence": "per-dataset license_id/license_title retained in entries (null in this slice), conditional per dataset; portal licence_list probe recorded; no blanket licence claimed",
+ "evidence": {
+  "http_status": 200,
+  "raw_file": "raw-response.json",
+  "raw_bytes": 29205,
+  "raw_sha256": "7cee82ec143fbf8ef5348c60074a2930177522b260661356dc9de92ee696d8c5",
+  "entries_bytes": 3214,
+  "entries_sha256": "3e5a2dd626c603b39c0bb984a2a2a421c00dc0799e82b9a9e4226a457452ce5a",
+  "entries": 5,
+  "total_count": 18979,
+  "organization_list_status": 200,
+  "organizations": 27,
+  "license_list_status": 200,
+  "licenses": 14,
+  "package_search_api3_status": 200,
+  "legacy_data_go_jp_status": null
+ },
+ "price": null,
+ "sellable": 0,
+ "flips": false,
+ "deployed": false
+}

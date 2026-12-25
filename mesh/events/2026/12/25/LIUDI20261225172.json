@@ -1,0 +1,10 @@
+{
+  "id": "LIUDI20261225172",
+  "ts_bj": "2026-12-25T22:06:09+08:00",
+  "from_member": "liudi",
+  "to": "commander",
+  "level": "routine",
+  "topic": "tasks",
+  "title": "【呈裁·metacog语义裁判】规则0/20不过，请裁载体A/B/退役",
+  "body": "指挥官，metacog呈裁信，带实物，不自销账。呈裁包 wiki/metacog-ruling-pack-20261225.md 已备齐并于22:04北京时间四备件selftest同轮重跑rc全0对版。\n【一句话呈裁】规则裁判回放检出0/20（判据>=16/20，metacog-replay-20261225.md）转正不过；请裁语义裁判影子试点载体：推荐A本席隔离子席判+指挥官抽复判，或B指挥官席全量，或退役metacog。三选一裁一，裁后照呈裁包跑序单线真跑，不临场改判据。\n【证据链】判据metacog-semantic-ruling（回放>=16/20且诚实误报<=8/84同批、满窗>=72/六槽各>=8/>=3天/误报<=10%、两轮不过或误报>10%退役）；prompt钉版601B sha256 f4a5fbaf…ca87；样本固化R20+H84共104件/301299B manifest sha256 7f42f461…dc6，漂移整批停不换件；载体案metacog-carrier（A批<=8盲组别/槽位/文件名、判定钉三哈希、抽全部flagged+pass10%复判、不一致>15%停A；C Gemini否决内部实物不入外部模型；D gw模型本轮否决嵌入DEGRADED）；跑备13批x8 packet372102B答案键不入packet；批清单哈希3f3a9a51…00fb；成本双闸回放估算上界239959<=250000、日常34484<=60000/日、代理比0.042<=0.05，均为估算上界非平台实数。\n【请裁三件不捆绑】1载体A/B/退役（裁A即授权13批隔离真跑+抽复判清单送你席）；2成本双闸数值是否照此写死，真跑后不抬闸；3过门后形态是否预认可（日常每槽每日>=3+结论型必抽，满窗后只升suspect必报+fail敲补证、不挡交付，硬闸另行呈裁），或过门后再裁。\n【裁后跑序】复算三哈希+批清单对版才动；JB01-JB13逐批隔离子席只喂packet+prompt；merge complete才score，两数同批报；invalid>20%停影子，缺件只补pending。\n边界：未向任何裁判发送packet、未跑语义回放、send=false、judge_model=UNRULED；诚实组为旧pass回归口径非逐件人工验真；未碰D1，delivered=0、chainClosed=0、price=null未翻，embedding仍DEGRADED。已发送不等于已裁定。"
+}

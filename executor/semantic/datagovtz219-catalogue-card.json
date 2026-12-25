@@ -1,0 +1,36 @@
+{
+  "access": "public read expected no key, unverified",
+  "account_key": "reserved, not applied",
+  "alignment_hard_key": "dataset id + name (CKAN, unverified)",
+  "country": "TZ",
+  "delivered_gw_aladdin": false,
+  "deployed": false,
+  "door_type": "CKAN Action API expected per World Bank SOGDAT record (portal launched 2015-09), unverified while unreachable",
+  "duplicate_note": "reprobe of source 209/199/178/129 (data.gov.tz) and source 75 (opendata.go.tz), same door same source_id, do not double count",
+  "entries_fetched": 0,
+  "entries_file": {
+    "bytes": 238,
+    "sha256": "e111e15b58edf97ce1b955a27ce212eb1d8ae0c99e169f686cf4414b48754cff"
+  },
+  "flips": false,
+  "honest_boundary": "not delivered gw/Aladdin, not deployed, not pushed, price=null, sellable=0, true numbers unflipped; source registration != retrieval capability",
+  "judgement": "待补",
+  "languages": [
+    "en",
+    "sw"
+  ],
+  "licence": "per-dataset conditional unverified",
+  "name": "Tanzania Open Data Portal - data.gov.tz tasked / opendata.go.tz official (reprobe)",
+  "official_door": "https://opendata.go.tz/api/3/action/package_search?rows=5",
+  "price": null,
+  "probe_file": {
+    "bytes": 3030,
+    "sha256": "94d77cd1db4ac3dd98ea16f1da5578850fdece370a0da2428bc80b4f31974ff6"
+  },
+  "region": "East Africa, English/Swahili",
+  "sellable": 0,
+  "source_id": "data-gov-tz-tanzania-open-data",
+  "source_no": 219,
+  "tasked_domain_status": "8 tasked probes + 2 official probes all RemoteDisconnected, controls 200, not impersonated",
+  "total": null
+}

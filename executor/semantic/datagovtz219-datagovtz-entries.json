@@ -1,0 +1,7 @@
+{
+  "source_no": 219,
+  "source_id": "data-gov-tz-tanzania-open-data",
+  "entries": [],
+  "total": null,
+  "note": "entries only from live official CKAN package_search if reachable; empty means no true entries fetched, not impersonated"
+}

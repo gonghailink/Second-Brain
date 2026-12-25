@@ -1,0 +1,29 @@
+{
+ "source_id": "bis-cbpol-bulk",
+ "name": "BIS Central bank policy rates WS_CBPOL (BIS Data Portal official bulk, no key); SDMX API stats.bis.org/api/v2 probed 2026-12-25 returned HTTP 503, official bulk door used",
+ "official_gate": "https://data.bis.org/static/bulk/WS_CBPOL_csv_flat.zip (official bulk download; SDMX API https://stats.bis.org/api/v2/data/dataflow/BIS/WS_CBPOL/1.0/M.US+CN+IN+JP+XM?lastNObservations=1 returned 503 on probe)",
+ "auth": "none",
+ "licence": "BIS Data Portal terms: use of statistics unrestricted provided BIS cited as source when reproduced; per-dataset conditional",
+ "evidence": {
+  "http_status": 200,
+  "bulk_last_modified": "Tue, 22 Dec 2026 16:12:41 GMT",
+  "raw_bytes": 4159548,
+  "raw_sha256": "396cb827a9e1053ff80005ce780bf27ad44d392096eda0e6c038bfe4e3b71873",
+  "entries_bytes": 1567,
+  "entries_sha256": "9a26d5e672fe51a9fd4a116357891861f770162ba3a7a1286df1e07d448e35fe",
+  "entries": 5,
+  "dataflow": "BIS:WS_CBPOL(1.0)",
+  "frequency": "M (monthly, end of period)",
+  "areas": [
+   "US",
+   "CN",
+   "IN",
+   "JP",
+   "XM"
+  ]
+ },
+ "price": null,
+ "sellable": 0,
+ "flips": false,
+ "deployed": false
+}

@@ -1,0 +1,57 @@
+[
+ {
+  "area_code": "US",
+  "area_name": "United States",
+  "frequency": "M",
+  "period": "2026-11",
+  "value_percent_per_year": 3.875,
+  "unit": "Per cent per year",
+  "title": "Central bank policy rates - United States - Monthly - End of period",
+  "obs_status": "A: Normal value",
+  "source_ref": "US Federal Reserve System"
+ },
+ {
+  "area_code": "CN",
+  "area_name": "China",
+  "frequency": "M",
+  "period": "2026-11",
+  "value_percent_per_year": 3.0,
+  "unit": "Per cent per year",
+  "title": "Central bank policy rates - China - Monthly - End of period",
+  "obs_status": "A: Normal value",
+  "source_ref": "People's Bank of China"
+ },
+ {
+  "area_code": "IN",
+  "area_name": "India",
+  "frequency": "M",
+  "period": "2026-09",
+  "value_percent_per_year": 5.25,
+  "unit": "Per cent per year",
+  "title": "Central bank policy rates - India - Monthly - End of period",
+  "obs_status": "A: Normal value",
+  "source_ref": "Reserve Bank of India"
+ },
+ {
+  "area_code": "JP",
+  "area_name": "Japan",
+  "frequency": "M",
+  "period": "2026-11",
+  "value_percent_per_year": 1.25,
+  "unit": "Per cent per year",
+  "title": "Central bank policy rates - Japan - Monthly - End of period",
+  "obs_status": "A: Normal value",
+  "source_ref": "Bank of Japan"
+ },
+ {
+  "area_code": "XM",
+  "area_name": "Euro area",
+  "frequency": "M",
+  "period": "2026-11",
+  "value_percent_per_year": 2.5,
+  "unit": "Per cent per year",
+  "title": "Central bank policy rates - Euro area - Monthly - End of period",
+  "obs_status": "A: Normal value",
+  "source_ref": "European Central Bank"
+ }
+]

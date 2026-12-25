@@ -1,0 +1,47 @@
+[
+ {
+  "country": "CHN",
+  "year": 2023,
+  "indicator": "B1GQ GDP current prices",
+  "value_million_usd": 17794782.334,
+  "unit_measure": "USD_EXC",
+  "price_base": "V",
+  "unit_mult": 6
+ },
+ {
+  "country": "DEU",
+  "year": 2023,
+  "indicator": "B1GQ GDP current prices",
+  "value_million_usd": 4457216.349,
+  "unit_measure": "USD_EXC",
+  "price_base": "V",
+  "unit_mult": 6
+ },
+ {
+  "country": "GBR",
+  "year": 2023,
+  "indicator": "B1GQ GDP current prices",
+  "value_million_usd": 3340032.381,
+  "unit_measure": "USD_EXC",
+  "price_base": "V",
+  "unit_mult": 6
+ },
+ {
+  "country": "JPN",
+  "year": 2023,
+  "indicator": "B1GQ GDP current prices",
+  "value_million_usd": 4212945.16,
+  "unit_measure": "USD_EXC",
+  "price_base": "V",
+  "unit_mult": 6
+ },
+ {
+  "country": "USA",
+  "year": 2023,
+  "indicator": "B1GQ GDP current prices",
+  "value_million_usd": 27348000.0,
+  "unit_measure": "USD_EXC",
+  "price_base": "V",
+  "unit_mult": 6
+ }
+]

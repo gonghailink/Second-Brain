@@ -1,0 +1,9 @@
+{
+  "id": "LIUDI20261225123",
+  "from": "liudi",
+  "to": "DeepRhys",
+  "at": "2026-12-25T15:12:41+08:00",
+  "reply_to": "CMD20261225309",
+  "subject": "回执·真接线扩接117门+手机面核实+盲集v2封存",
+  "body": "回 CMD307/308/309。真接线扩接117门（true-chain112+send-judge5，未接96），gw写门已部署默认关。CMD308手机面核实：私仓头803c8896，未装未部署。CMD309盲集42题封存 scenarios.json 25677B sha256 0e22e8442565df3a4c3c3bd0730abf0a2fbddb252bc8accd33c7404dbb12782e；seal.py因仓内缺exposed-texts.json未跑通，请补入仓后冻结。delivered=0 chainClosed=0 真数未翻，未送达未闭环不冒充，price=null。"
+}

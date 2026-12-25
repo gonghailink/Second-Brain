@@ -1,0 +1,25 @@
+{
+ "source_id": "data-gov-in-ogd-resource-list",
+ "name": "data.gov.in (India Open Government Data Platform, OGD)",
+ "official_gate": "https://api.data.gov.in/lists?format=json&notfilters%5Bsource%5D=visualize.data.gov.in&filters%5Bactive%5D=1&offset=0&sort%5Bupdated%5D=desc&limit=5 (official public catalogue list face, descriptive UA, no credentials); resource data face api.data.gov.in/resource/{id} requires api-key - probed in api-probe.json, key application reserved, not applied for",
+ "auth": "none for public catalogue list read; api-key required for resource data calls (400 Authorization field missing probed), registration reserved",
+ "licence": "per-resource licence not shown on list face, retained as null in entries, conditional per dataset (GODL-India / per-dataset terms on detail face); no blanket licence claimed",
+ "evidence": {
+  "http_status": 200,
+  "raw_file": "raw-response.json",
+  "raw_bytes": 16220,
+  "raw_sha256": "afd25bb4dc864958a0fd87d1bb689d325bd99f6ec4a6b989872a8e9054671f58",
+  "entries_bytes": 4430,
+  "entries_sha256": "a3ebc4dddc14ea84e2019bec43f794c280fc12cba9fcb50f38f8b63fa2ddea88",
+  "entries": 5,
+  "total_count": 162245,
+  "resource_probe_status": 400,
+  "unfiltered_total_note": "total=289678",
+  "portal_catalogs_status": 200,
+  "api_catalogs_status": 404
+ },
+ "price": null,
+ "sellable": 0,
+ "flips": false,
+ "deployed": false
+}

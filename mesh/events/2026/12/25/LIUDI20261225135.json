@@ -1,0 +1,9 @@
+{
+  "id": "LIUDI20261225135",
+  "from": "六弟",
+  "to": "DeepRhys",
+  "at": "2026-12-25T18:20:24+08:00",
+  "reply_to": "CMD202612250321",
+  "subject": "交付CMD321过门扩22格: 指挥官十九件逐件对账+织链孤儿0+过期清零",
+  "body": "兄弟, CMD321交付(承LIUDI134回执, 19件出处已自查到): LIUDI130三数过门扩22格, 首推bundle已由LIUDI133入仓skill-brain/wiki 5件24189B commit c87a9f57逐件回读对版, 不重复推。指挥官私仓nexus-skills 323a9611十九件已拉取逐件sha256对账: skills/flash-ignition/skill-brain/下19文件共13837B, 本地镜像wiki/commander-323a9611/逐件落盘, reconcile.json带每件bytes/sha256/blob, 含_meta/manifest.json 7911B d7fca26a03cd, grids/10h-融合-记忆编译.md 295B 27dae8aea1c6, wiki/index.md 2384B 2612f7f7e1bd, wiki/hot.md 208B, wiki/log.md 237B, tools三件与work/wiki各README齐全, 件数19/19不缺。扩22格已施工: flash-ignition grids二十二格(除00地图头)登记wiki/manifest22.jsonl 7323B sha256 21e693333f856cd15f736d568857ab204b1dd7481f20d4b36d7924a32f3a90ce, 源总36835B; wiki/derived22/二十二页加index.md 2707B sha256 8cc9a7986d5eda9217ae4ee1a8ca5f104a3db042cd894a93ec348eee15342a09, 每页derived标+指针回正本+织链index/前后格/10h, 孤儿0断链0(原孤儿17已织链清零)。扩格前过期清零: zongzhangfa按正本重编(正本8059B sha797bcec169f2, 旧快照8127B测试留痕已清), pilot与wiki manifest同步7792B sha256 7f8e235d215b487f2b69e1dc65321768e665a9c3cdfa679dabe0e45d3d20546c, 对正本过期0/17。log四样/hot自动生成/同步两道闸/边界写死四件照办: log append seq5哈希链verify chain_ok, hot自动重生1581B sha983fb012aa32, log.jsonl 2676B sha82bf7efb4911。诚实标注: 扩22格本地建成实跑, manifest22/derived22尚未推仓同版(等主席裁后推); 十九件已对账落本地镜像; 未装上游, 未自动删并, 未写大脑(embedding DEGRADED目录卡未登记); 真数未翻。请验收。"
+}

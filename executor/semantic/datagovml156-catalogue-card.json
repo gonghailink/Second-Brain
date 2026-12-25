@@ -1,0 +1,33 @@
+{
+  "source_id": "data-gov-ml-mali-open-data",
+  "source_no": 156,
+  "name": "data.gov.ml — Mali open data (tasked domain, portal unverified)",
+  "duplicate_note": "复探第146源（及第97源）同门同source_id，不双计",
+  "official_door": "https://data.gov.ml/api/3/action/package_search?rows=5",
+  "door_type": "CKAN-style expected, unverified; 8 probes all RemoteDisconnected",
+  "access": "public read expected no key, unverified",
+  "account_key": "reserved, not applied",
+  "licence": "conditional per dataset, unverified; INSTAT AfDB portal CC-BY 4.0 is separate face, not extrapolated",
+  "entries_fetched": 0,
+  "total": null,
+  "probe_file": {
+    "bytes": 1883,
+    "sha256": "fa6ef38956084650a4da9a9d6e3824dc7ee116c0ac2316df9f4e106da3bcf331"
+  },
+  "entries_file": {
+    "bytes": 143,
+    "sha256": "5397a69dd6b2be21028b6df11dba7c780411ceb041426838a4f10a5fc1b20064"
+  },
+  "price": null,
+  "sellable": 0,
+  "flips": false,
+  "deployed": false,
+  "delivered_gw_aladdin": false,
+  "languages": [
+    "fr"
+  ],
+  "country": "ML",
+  "region": "West Africa / Sahel, francophone",
+  "alignment_hard_key": "dataset id (UUID) + name (CKAN, expected)",
+  "honest_boundary": "未送gw总线/阿拉丁、未部署、未推仓、price=null、sellable=0、真数未翻；源登记≠检索能力"
+}

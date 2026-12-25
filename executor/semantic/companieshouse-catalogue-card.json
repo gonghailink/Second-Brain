@@ -1,0 +1,26 @@
+{
+ "source_id": "companies-house-bulk",
+ "name": "Companies House Free Company Data Product (BasicCompanyData-2026-12-24-part1_7.zip, official bulk, no key); official API api.company-information.service.gov.uk probed HTTP 401 Empty Authorization header, API key registration reserved",
+ "official_gate": "http://download.companieshouse.gov.uk/BasicCompanyData-2026-12-24-part1_7.zip (HTTP Range bytes=0-262143 slice, descriptive UA); API probe https://api.company-information.service.gov.uk/search/companies?q=tesco&items_per_page=5",
+ "auth": "bulk none; API api_key (basic auth) required, not held",
+ "licence": "Companies House free data products under Open Government Licence v3.0 attribution; per-dataset conditional, no per-entry licence field in CSV",
+ "evidence": {
+  "api_probe_http_status": 401,
+  "bulk_http_status": 206,
+  "content_range": "bytes 0-262143/73153976",
+  "bulk_total_bytes": 73153976,
+  "bulk_last_modified": "Thu, 24 Dec 2026 06:03:20 GMT",
+  "raw_bytes": 262144,
+  "raw_sha256": "287e9d1cc7882cbb6a8f8acac1aa2b3664064330acd7784c1ccc0704171a1404",
+  "raw_is_range_slice": true,
+  "zip_entry_name": "BasicCompanyData-2026-12-24-part1_7.csv",
+  "csv_lines_decompressed_from_slice": 2803,
+  "entries_bytes": 1706,
+  "entries_sha256": "6377854adf9a4b69ab760684af0f87b2374f9304ee99a581f1965f8bf2f286c9",
+  "entries": 5
+ },
+ "price": null,
+ "sellable": 0,
+ "flips": false,
+ "deployed": false
+}

@@ -1,0 +1,52 @@
+[
+ {
+  "company_name": "! LTD",
+  "company_number": "08209948",
+  "company_status": "Active",
+  "company_category": "Private Limited Company",
+  "country_of_origin": "United Kingdom",
+  "incorporation_date": "11/09/2012",
+  "reg_address_post_town": "HARROGATE",
+  "sic_code_1": "99999 - Dormant Company"
+ },
+ {
+  "company_name": "!ABRIDGE TAX LTD",
+  "company_number": "16092999",
+  "company_status": "Active",
+  "company_category": "Private Limited Company",
+  "country_of_origin": "United Kingdom",
+  "incorporation_date": "21/11/2024",
+  "reg_address_post_town": "HATFIELD",
+  "sic_code_1": "62012 - Business and domestic software development"
+ },
+ {
+  "company_name": "!BIG IMPACT GRAPHICS LIMITED",
+  "company_number": "11743365",
+  "company_status": "Active",
+  "company_category": "Private Limited Company",
+  "country_of_origin": "United Kingdom",
+  "incorporation_date": "28/12/2018",
+  "reg_address_post_town": "LONDON",
+  "sic_code_1": "59112 - Video production activities"
+ },
+ {
+  "company_name": "!FE NETWORK LIMITED",
+  "company_number": "16873705",
+  "company_status": "Active",
+  "company_category": "Private Limited Company",
+  "country_of_origin": "United Kingdom",
+  "incorporation_date": "25/11/2025",
+  "reg_address_post_town": "HARLOW",
+  "sic_code_1": "86210 - General medical practice activities"
+ },
+ {
+  "company_name": "!NFLECTION ADVISORY LIMITED",
+  "company_number": "15073164",
+  "company_status": "Active",
+  "company_category": "Private Limited Company",
+  "country_of_origin": "United Kingdom",
+  "incorporation_date": "15/08/2023",
+  "reg_address_post_town": "POTTERS BAR",
+  "sic_code_1": "70229 - Management consultancy activities other than financial management"
+ }
+]

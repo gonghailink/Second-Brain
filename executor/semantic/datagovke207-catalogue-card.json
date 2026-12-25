@@ -1,0 +1,28 @@
+{
+  "source_no": 207,
+  "source_id": "data-gov-ke-kenya-open-data",
+  "domain": "data.gov.ke",
+  "country": "Kenya",
+  "duplicate_note": "复探第138/176/197源同门同 source_id，重复面明记不双计",
+  "status": "tasked_disconnected_official_shell_api_401",
+  "entries_count": 0,
+  "total": null,
+  "public_read_expected_unverified": true,
+  "account_key_reserved_not_done": true,
+  "licence": "conditional_per_dataset_unverified",
+  "price": null,
+  "sellable": 0,
+  "flips": false,
+  "deployed": false,
+  "delivered_to_gw_aladdin": false,
+  "probe": {
+    "file": "api-probe.json",
+    "bytes": 2603,
+    "sha256": "a97b37a1cd54891c373ae3860d1e263d1fe914c0495aba629b8d2a3ea553668f"
+  },
+  "entries_file": {
+    "file": "datagovke-entries.json",
+    "bytes": 251,
+    "sha256": "e1346f47a3cb805a7865b3b293d4ceca0a6b712062eeff27f8290bbdb3bf30c1"
+  }
+}

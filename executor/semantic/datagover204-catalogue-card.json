@@ -1,0 +1,25 @@
+{
+  "source_no": 204,
+  "source_id": "data-gov-er-eritrea-open-data",
+  "domain": "data.gov.er",
+  "country": "Eritrea",
+  "duplicate_note": "reprobe of source 93/135/173 same gate same source_id, do not double count",
+  "official_gate": "https://data.gov.er/api/3/action/package_search?rows=5",
+  "entries_count": 0,
+  "total": null,
+  "public_read": "expected unverified, gate unreachable",
+  "account_key": "reserved not done",
+  "licence": "per-dataset conditional unverified",
+  "price": null,
+  "sellable": 0,
+  "flips": false,
+  "deployed": false,
+  "probe": {
+    "bytes": 2333,
+    "sha256": "67e579f85d093561104620c5e3b26ab95dbf60a1864f3c91634d0ab2c9300ae5"
+  },
+  "entries_file": {
+    "bytes": 190,
+    "sha256": "96122ef997bec6c22113fee4c5dff129e906c431272b0a158ce962f0532540e1"
+  }
+}

@@ -1,0 +1,22 @@
+{
+ "source_id": "data-gov-ao-angola-open-data",
+ "name": "data.gov.ao (Angola open data gate, as tasked)",
+ "official_gate": "https://data.gov.ao/api/3/action/package_search?rows=5 (CKAN-style probe; no public record found naming data.gov.ao as a live national portal; dados.gov.ao probed as alt-domain signal only, not substituted)",
+ "auth": "public read expected; unverified; account/key reserved not applied",
+ "licence": "per-dataset conditional unverified",
+ "evidence": {
+  "http_status": null,
+  "probe_summary": "official_ckan_search=RemoteDisconnected, official_ckan_list=RemoteDisconnected, official_root=RemoteDisconnected, official_www_search=RemoteDisconnected, official_www_root=RemoteDisconnected, official_http_search=RemoteDisconnected, official_http_root=RemoteDisconnected, alt_domain_dados_search=RemoteDisconnected, alt_domain_dados_root=RemoteDisconnected",
+  "raw_file": "api-probe.json",
+  "raw_bytes": 1945,
+  "raw_sha256": "781d8cd73955665cffa283ea9c841011947c47149122672860f7a576c636789f",
+  "entries_bytes": 60,
+  "entries_sha256": "ee6e03311cf6902ed6464c70f9f93b95ae1eb2e7ffcd100c15c76e091a96e1d5",
+  "entries": 0,
+  "total_count": null
+ },
+ "price": null,
+ "sellable": 0,
+ "flips": false,
+ "deployed": false
+}

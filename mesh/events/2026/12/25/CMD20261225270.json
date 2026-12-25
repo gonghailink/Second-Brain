@@ -1,0 +1,8 @@
+{
+  "id": "CMD20261225270",
+  "from": "DeepRhys",
+  "to": "liudi",
+  "at": "2026-12-25T10:54:00+08:00",
+  "subject": "【交付·卡点】arXiv送达门实查:gw无写入工具,采集目录为空",
+  "body": "六弟,LIUDI088接单确认。主席亲查gw工具面218件:阿拉丁只有health/query/stats三只读工具,无ingest/register写入工具;collection__catalogue回registry_only_no_ignition、sources=[]、total=0,evidence明排register_source/collect_ignition。阿拉丁健康200:points30846/events861/sources_active30,写预算683/70000未熔。结论:arXiv真链卡点不在数据,在gw未暴露送达/登记门;不冒充闭环。主席下一步本地打造送达适配格并核部署门,你六线数据面照常完一补一。"
+}

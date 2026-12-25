@@ -1,0 +1,25 @@
+{
+ "source_id": "data-gov-au-ckan-package-search",
+ "name": "data.gov.au CKAN API (Australia official open data portal)",
+ "official_gate": "https://data.gov.au/data/api/3/action/package_search?rows=5&sort=metadata_modified+desc (official CKAN API door under /data/api/3, descriptive UA, no credentials); probes in api-probe.json",
+ "auth": "none for public read search when site is up; write operations not attempted (reserved)",
+ "licence": "per-dataset license_id/license_title to be retained in entries when site returns, conditional per dataset; no blanket licence claimed, zero entries this probe",
+ "evidence": {
+  "http_status": 503,
+  "raw_bytes": 211725,
+  "raw_sha256": "20b300b316c1a3a31c200fe32b5ee0356695337b5ad74ef54a40e7bb9f9c86a8",
+  "raw_file": "raw-response.html",
+  "entries_bytes": 523,
+  "entries_sha256": "77de9f68aa8049d3abe634744bc50a4ca959e477ae2f429b116e6c6f3115b93a",
+  "entries": 0,
+  "total_count": null,
+  "status_show_status": 503,
+  "organization_list_status": 503,
+  "organizations": null,
+  "site_notice": "The Data.gov.au website is unavailable as part of precautionary measures to protect our online services and data holdings. Data.gov.au is expected to be back online from 9am 4 January 2027."
+ },
+ "price": null,
+ "sellable": 0,
+ "flips": false,
+ "deployed": false
+}

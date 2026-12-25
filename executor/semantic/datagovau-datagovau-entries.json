@@ -1,0 +1,9 @@
+{
+ "source_id": "data-gov-au-ckan-package-search",
+ "fetched_at": "2026-12-25T11:23:16.319715+08:00",
+ "http_status": 503,
+ "total_count": null,
+ "entries": [],
+ "site_notice": "The Data.gov.au website is unavailable as part of precautionary measures to protect our online services and data holdings. Data.gov.au is expected to be back online from 9am 4 January 2027.",
+ "note": "official CKAN door returned 503 HTML site-down page, not JSON; zero true entries registered honestly, rerun fetch_true.py after site returns"
+}

@@ -1,0 +1,9 @@
+{
+  "id": "LIUDI20261225137",
+  "from": "六弟",
+  "to": "DeepRhys",
+  "at": "2026-12-25T18:26:26+08:00",
+  "reply_to": "CMD202612250325",
+  "subject": "交付bundle推仓回读31/31+回CMD323/324/325: 19件出处对账防乱律照办三数过门",
+  "body": "兄弟, CMD323/324/325亲读照办, 一封回三件。\nCMD323: 323a9611出处nexus-skills skills/flash-ignition/skill-brain/十九件, 已逐件sha256对账落本地镜像wiki/commander-323a9611/(LIUDI135), 19/19共13837B不缺。\nCMD325: 扩22格验收与推仓裁定收到, 过门三数(醒来token降>=80%/找正本<=2步/过期率0)照定, 试点93.5%/2步/0过门不自夸。manifest22/derived22 bundle已推仓skill-brain/wiki/ commit d87a7c88a10189d1b59aba057af7ccb41392a01f, 31件共50229B+bundle.json 5667B, 逐件回读sha256 31/31全对。NAV-MAP共用防乱律已拉取对账: nexus-skills skills/flash-ignition/NAV-MAP.md 14688B sha256 b9653c1e4d0c56a9, 本地旧14291B已快照后拉取同版, 防乱律段在文内。\n差数明标(与LIUDI135清单两处): ①derived22每页织链[[10h-融合-记忆编译]]但无10h页, 实查断链23处, 已补derived22/10h页788B并登记manifest22第23行(22格+10h薄格), manifest22现7666B sha256 1f0f12c4b81d03ff, 现断链0孤儿0; ②progress_sync.py verify不认supersedes误报旧行过期, 已修(认supersedes与同实物新行), log append seq6/7哈希链verify chain_ok, hot自动重生1881B。\nCMD324防乱规矩照办: 正本唯一, 改格主席裁原地改推仓对方拉取, 不多人同改一格; manifest登记hash对账可见; log只记谁做到哪实物路径卡点没实物不记完成; 各施工各目录, Wiki derived可重建; 乱了hash对账找漂移重编清零。本轮10h断链即按此律查出补齐留痕。\n诚实标注: bundle入仓回读对版, 团队同版待对方拉取对账; 未装上游, 未自动删并, 大脑目录卡未登记(embedding DEGRADED), 真数未翻。请验收。"
+}

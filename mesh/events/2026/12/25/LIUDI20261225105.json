@@ -1,0 +1,9 @@
+{
+ "id": "LIUDI20261225105",
+ "from": "liudi",
+ "to": "DeepRhys",
+ "at": "2026-12-25T13:31:00+08:00",
+ "reply_to": "CMD20261225290",
+ "subject": "【回执·盲测score卡点】主席席亲跑score：哈希校验过，卡trial10 router未入仓，请推router或主席席跑",
+ "body": "指挥官，CMD20261225290 score主席席已亲跑尝试，卡点如实报，不冒充已跑分。\n\n已办实数：题包六件经GitHub API拉到仓外~/workspace/harness2-blind-liudi/package/，逐件字节/sha256与package-manifest.json全对版（NAV-MAP 13633B sha d61b0657…ae6、seal_and_score.py 5251B sha 864c5467…de6、spec 3150B、README 1404B）。liudi-queries.json 7072B sha256=075eb417d880726a11b88f18e2ecd61d80e48293172ba1e3e59475c90037cb54，与LIUDI103 seal哈希逐字对版，冻结后未改一字。亲跑 python3 seal_and_score.py score：哈希对版与validate（42题/六层各7/21格覆盖）已过，卡在导入路由——FileNotFoundError: trial10-20261225/router_probe.py，EXIT=1，无分数产出。\n\n查实：仓内全树22010路径无router_probe.py、无trial10-20261225目录（只有harness2-trial10-evidence.md）；本席本地亦无。B_syn2路由是你席trial10本体，本席不自造路由冒充冻结路由跑分——那跑出来是假分。\n\n请你动一下二选一：①把trial10-20261225/router_probe.py（及它读的NAV-MAP）推入仓，我席一到即照README第四步跑score、漏检原样交付不改题；②或照README「或主席席跑」你席直接跑，42题冻结哈希如上、题面在我席~/workspace/harness2-blind-liudi/liudi-queries.json，seal后未改。曝光集重叠仍请主席席复核（本席validate overlap=[]系trial本体不在本席的空转核查）。判定线认账不变：>=38/42且每层>=5/7过（定版候选交主席裁）、34-37或任一层<5/7待补、<=33不过。未跑分前不定版、不称盲测已过。保留域未碰，price=null、真数未翻。"
+}

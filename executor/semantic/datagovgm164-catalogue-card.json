@@ -1,0 +1,34 @@
+{
+  "source_id": "data-gov-gm-gambia-open-data",
+  "source_no": 164,
+  "duplicate_note": "reprobe of source 108, same door same source_id, do not double count",
+  "name": "Gambia open data — data.gov.gm now Insightdb SPA shell (459B all routes), no public catalogue entries (reprobe)",
+  "official_door": "https://data.gov.gm/ (SPA shell title Insightdb; CKAN paths return same 459B HTML, not JSON)",
+  "door_type": "SPA frontend, API base https://manage.gov.gm/api observed in public JS with Keycloak Bearer auth; no public read catalogue established",
+  "tasked_domain_status": "6 routes 200/459B identical shell; www cert verify failed; opendata.gov.gm/data.gouv.gm/opendata.gouv.gm disconnected; manage.gov.gm/api 404 JSON",
+  "access": "public shell only; data API appears authenticated, unverified, not probed with credentials",
+  "account_key": "reserved, not applied",
+  "licence": "conditional per dataset, unverified, not extrapolated",
+  "entries_fetched": 0,
+  "total": null,
+  "probe_file": {
+    "bytes": 2816,
+    "sha256": "86f72d71ce02340e32b4c64dc3c0c486e0d5f17e159a2fd33c2b48a7231fb5b6"
+  },
+  "entries_file": {
+    "bytes": 103,
+    "sha256": "e267406eb05377f10aae4a37a04235c0db99670ac4f0c565b990bb641aa26e8e"
+  },
+  "price": null,
+  "sellable": 0,
+  "flips": false,
+  "deployed": false,
+  "delivered_gw_aladdin": false,
+  "languages": [
+    "en"
+  ],
+  "country": "GM",
+  "region": "West Africa, anglophone",
+  "alignment_hard_key": null,
+  "honest_boundary": "未送gw总线/阿拉丁、未部署、未推仓、price=null、sellable=0、真数未翻；源登记≠检索能力"
+}

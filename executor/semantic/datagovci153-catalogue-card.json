@@ -1,0 +1,40 @@
+{
+  "source_id": "data-gov-ci-cote-divoire-open-data",
+  "source_no": 153,
+  "duplicate_note": "复探第95源同门同source_id，不双计",
+  "name": "data.gouv.ci — Portail officiel des données ouvertes (Côte d'Ivoire); tasked data.gov.ci disconnected",
+  "tasked_domain": "data.gov.ci",
+  "tasked_status": "7 probes all RemoteDisconnected",
+  "official_door": "https://data.gouv.ci/data-fair/api/v1/datasets?size=5&select=id,title,owner,slug,updatedAt,license&owner=organization%3AHAbYP_-xC",
+  "door_type": "data-fair (Koumoul) API v1, owner-filtered organization:HAbYP_-xC (data354-CI)",
+  "access": "public read no key, HTTP200 verified",
+  "account_key": "reserved, not applied",
+  "licence": "conditional per dataset; sample Licence Ouverte / Open Licence 2.0, not extrapolated",
+  "entries_fetched": 5,
+  "total": 261,
+  "unfiltered_total_note": "unfiltered includes Koumoul reference datasets (France); owner filter required, count=261",
+  "probe_file": {
+    "bytes": 1844,
+    "sha256": "2f1af0d144d70dc0051e8b00621b6f5d90e4de050f89e3dfda301a6adec145eb"
+  },
+  "entries_file": {
+    "bytes": 4058,
+    "sha256": "76618975ce8fefee14cb98cb9e5bac8ecc240f0fce18953a17ff1299eb08b376"
+  },
+  "raw_file": {
+    "bytes": 5755,
+    "sha256": "b2e37396ad320194b0df4b3976c8de8a1548c5b669c13e6cd69bf7ba735cf12d"
+  },
+  "price": null,
+  "sellable": 0,
+  "flips": false,
+  "deployed": false,
+  "delivered_gw_aladdin": false,
+  "languages": [
+    "fr"
+  ],
+  "country": "CI",
+  "region": "West Africa, francophone",
+  "alignment_hard_key": "dataset id + slug (data-fair)",
+  "honest_boundary": "未送gw总线/阿拉丁、未部署、未推仓、price=null、sellable=0、真数未翻；源登记≠检索能力"
+}

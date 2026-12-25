@@ -1,0 +1,95 @@
+{
+  "source_id": "data-gov-ci-cote-divoire-open-data",
+  "source_no": 153,
+  "tasked_domain": "data.gov.ci",
+  "official_door": "https://data.gouv.ci/data-fair/api/v1/datasets?size=5&select=id,title,owner,slug,updatedAt,license&owner=organization%3AHAbYP_-xC",
+  "total_owner_filtered": 261,
+  "entries": [
+    {
+      "id": "govi5cotjejybev7xlgr250y",
+      "title": "Importations de produits de pêche et dérivés par pays d’origine et zone économique (2022-2023)",
+      "slug": "importation-de-produits-de-peche-et-derives-par-zone-economique",
+      "owner": {
+        "type": "organization",
+        "id": "HAbYP_-xC",
+        "name": "data354-CI"
+      },
+      "license": {
+        "href": "https://www.etalab.gouv.fr/licence-ouverte-open-licence",
+        "title": "Licence Ouverte / Open Licence version 2.0"
+      },
+      "updatedAt": "2026-10-20T16:30:23.504Z",
+      "href": "https://data.gouv.ci/data-fair/api/v1/datasets/importation-de-produits-de-peche-et-derives-par-zone-economique",
+      "page": "https://data.gouv.ci/datasets/importation-de-produits-de-peche-et-derives-par-zone-economique"
+    },
+    {
+      "id": "gljxuliva3wqjm50aid7e75o",
+      "title": "Périmètres d'exploitation forestière (PEF) par région entre 2022 et 2023",
+      "slug": "perimetres-dexploitation-forestiere-pef-par-region",
+      "owner": {
+        "type": "organization",
+        "id": "HAbYP_-xC",
+        "name": "data354-CI"
+      },
+      "license": {
+        "href": "https://www.etalab.gouv.fr/licence-ouverte-open-licence",
+        "title": "Licence Ouverte / Open Licence version 2.0"
+      },
+      "updatedAt": "2026-10-19T17:27:14.636Z",
+      "href": "https://data.gouv.ci/data-fair/api/v1/datasets/perimetres-dexploitation-forestiere-pef-par-region",
+      "page": "https://data.gouv.ci/datasets/perimetres-dexploitation-forestiere-pef-par-region"
+    },
+    {
+      "id": "mr9yr7pb5j1lzr7eogghkdoq",
+      "title": "Exploitation des produits secondaires de la forêt en Côte d’Ivoire en 2022 et 2023",
+      "slug": "t68produitssecondaires20222023",
+      "owner": {
+        "type": "organization",
+        "id": "HAbYP_-xC",
+        "name": "data354-CI"
+      },
+      "license": {
+        "href": "https://www.etalab.gouv.fr/licence-ouverte-open-licence",
+        "title": "Licence Ouverte / Open Licence version 2.0"
+      },
+      "updatedAt": "2026-10-16T12:59:03.217Z",
+      "href": "https://data.gouv.ci/data-fair/api/v1/datasets/t68produitssecondaires20222023",
+      "page": "https://data.gouv.ci/datasets/t68produitssecondaires20222023"
+    },
+    {
+      "id": "poby-3tekqkf8z0nwc5xfwxs",
+      "title": "Proportion des populations en insécurité alimentaire par région en 2023",
+      "slug": "t72insecuritealimentaireregions2023",
+      "owner": {
+        "type": "organization",
+        "id": "HAbYP_-xC",
+        "name": "data354-CI"
+      },
+      "license": {
+        "href": "https://www.etalab.gouv.fr/licence-ouverte-open-licence",
+        "title": "Licence Ouverte / Open Licence version 2.0"
+      },
+      "updatedAt": "2026-10-16T12:32:23.849Z",
+      "href": "https://data.gouv.ci/data-fair/api/v1/datasets/t72insecuritealimentaireregions2023",
+      "page": "https://data.gouv.ci/datasets/t72insecuritealimentaireregions2023"
+    },
+    {
+      "id": "h165f6vavek7lj65shlq3z4j",
+      "title": "Transformation mensuelle de bois en 2022 et 2023(m³)",
+      "slug": "transformation-mensuelle-de-bois-en-2022-m-2",
+      "owner": {
+        "type": "organization",
+        "id": "HAbYP_-xC",
+        "name": "data354-CI"
+      },
+      "license": {
+        "href": "https://www.etalab.gouv.fr/licence-ouverte-open-licence",
+        "title": "Licence Ouverte / Open Licence version 2.0"
+      },
+      "updatedAt": "2026-10-16T10:57:53.323Z",
+      "href": "https://data.gouv.ci/data-fair/api/v1/datasets/transformation-mensuelle-de-bois-en-2022-m-2",
+      "page": "https://data.gouv.ci/datasets/transformation-mensuelle-de-bois-en-2022-m-2"
+    }
+  ],
+  "fetched_at": "2026-12-25T14:20:27.425733+08:00"
+}

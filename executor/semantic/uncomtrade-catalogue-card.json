@@ -1,0 +1,21 @@
+{
+ "source_id": "un-comtrade-preview-api",
+ "name": "UN Comtrade public preview API (comtradeapi.un.org/public/v1/preview) 2023 total exports, no key",
+ "official_gate": "https://comtradeapi.un.org/public/v1/preview/C/A/HS?reporterCode=156,842,276,392,699&period=2023&flowCode=X&partnerCode=0&cmdCode=TOTAL (official UN Comtrade preview door, descriptive UA, no key, rate/record limited); full data API comtradeapi.un.org/data/v1/get requires subscription key - probe recorded in api-probe.json, key registration reserved not done",
+ "auth": "none for preview; subscription key for full API (reserved)",
+ "licence": "UN Comtrade data reuse with attribution to UN Comtrade; per-dataset terms conditional, no per-entry licence field in preview response",
+ "evidence": {
+  "http_status": 200,
+  "raw_bytes": 4565,
+  "raw_sha256": "fdc9a3dc562cf1276d4cb08f3faa10badcf046c4952db430e88ff496bd66752a",
+  "entries_bytes": 1900,
+  "entries_sha256": "d4b1187f81d05bdd50e59539b3fd215d63e4d989a48ef8425075b5f73019caf5",
+  "entries": 5,
+  "filter": "2023 exports (flow X) to World (partner 0), TOTAL commodities, reporters CHN/USA/DEU/JPN/IND",
+  "api_probe_status": 401
+ },
+ "price": null,
+ "sellable": 0,
+ "flips": false,
+ "deployed": false
+}

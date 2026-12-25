@@ -1,0 +1,76 @@
+{
+ "source": "UN Comtrade public preview API",
+ "filter": "2023 exports (flow X) to World (partner 0), TOTAL commodities, reporters CHN/USA/DEU/JPN/IND",
+ "entries": [
+  {
+   "reporterCode": 156,
+   "reporterISO_mapped": "CHN",
+   "reporterName_mapped": "China",
+   "period": "2023",
+   "flowCode": "X",
+   "partnerCode": 0,
+   "cmdCode": "TOTAL",
+   "classificationCode": "H6",
+   "primaryValueUSD": 3379747834884.0,
+   "fobvalueUSD": 3379747834884.0,
+   "isAggregate": true,
+   "legacyEstimationFlag": 4
+  },
+  {
+   "reporterCode": 842,
+   "reporterISO_mapped": "USA",
+   "reporterName_mapped": "United States",
+   "period": "2023",
+   "flowCode": "X",
+   "partnerCode": 0,
+   "cmdCode": "TOTAL",
+   "classificationCode": "H6",
+   "primaryValueUSD": 2018542583771.0,
+   "fobvalueUSD": 2018542583771.0,
+   "isAggregate": true,
+   "legacyEstimationFlag": 4
+  },
+  {
+   "reporterCode": 276,
+   "reporterISO_mapped": "DEU",
+   "reporterName_mapped": "Germany",
+   "period": "2023",
+   "flowCode": "X",
+   "partnerCode": 0,
+   "cmdCode": "TOTAL",
+   "classificationCode": "H6",
+   "primaryValueUSD": 1711347832972.371,
+   "fobvalueUSD": 1711347832972.371,
+   "isAggregate": true,
+   "legacyEstimationFlag": 0
+  },
+  {
+   "reporterCode": 392,
+   "reporterISO_mapped": "JPN",
+   "reporterName_mapped": "Japan",
+   "period": "2023",
+   "flowCode": "X",
+   "partnerCode": 0,
+   "cmdCode": "TOTAL",
+   "classificationCode": "H6",
+   "primaryValueUSD": 717219220218.556,
+   "fobvalueUSD": 717219220218.556,
+   "isAggregate": true,
+   "legacyEstimationFlag": 4
+  },
+  {
+   "reporterCode": 699,
+   "reporterISO_mapped": "IND",
+   "reporterName_mapped": "India",
+   "period": "2023",
+   "flowCode": "X",
+   "partnerCode": 0,
+   "cmdCode": "TOTAL",
+   "classificationCode": "H6",
+   "primaryValueUSD": 431411977211.3,
+   "fobvalueUSD": 431411977211.3,
+   "isAggregate": true,
+   "legacyEstimationFlag": 0
+  }
+ ]
+}

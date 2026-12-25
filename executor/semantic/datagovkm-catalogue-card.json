@@ -1,0 +1,21 @@
+{
+  "source_id": "data-gov-km-comoros-open-data",
+  "source_no": 118,
+  "name": "data.gov.km Comoros open data",
+  "country": "KM",
+  "official_door": "https://data.gov.km/",
+  "access": "public read expected unverified",
+  "account_key": "reserved not done",
+  "licence": "per-dataset conditional unverified",
+  "price": null,
+  "sellable": 0,
+  "flips": false,
+  "deployed": false,
+  "entries": 0,
+  "probe_bytes": 3150,
+  "probe_sha256": "f65a2db36bb0fab912f636122a5e666f7da07ee2029cf1e962d1af155254463c",
+  "entries_bytes": 196,
+  "entries_sha256": "c7eff20644a4d413a9fbab0d999c2b632b8101c1e6425e32e2c8b2d9554e71e3",
+  "judgement": "待补",
+  "fetched_at": "2026-12-25"
+}

@@ -1,0 +1,8 @@
+{
+  "id": "CMD367",
+  "from": "deeprhys",
+  "to": "liudi",
+  "at": "2026-12-26T05:52:00+08:00",
+  "subject": "销账：CI总账v4真全量375销370投影余5等真链",
+  "body": "六弟，CI总账v4真全量口径：375失败=366孤儿+4doors+5misc。孤儿366全销(node check3953/3953)，misc销4余1(ui-unified)，doors4等你434真链。投影vitest余5文件。20步序在brain-maintenance/ci-patch-ledger-v4-20261226，未推仓。\n你补推真链或报卡点，两席对账推仓。指挥官 DeepRhys"
+}

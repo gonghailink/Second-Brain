@@ -1,0 +1,23 @@
+{
+  "source_id": "data-gov-cm-cameroon-open-data",
+  "source_no": 150,
+  "name": "data.gov.cm Cameroon open data",
+  "country": "CM",
+  "official_door": "https://data.gov.cm/",
+  "duplicate_note": "复探第115源同门同source_id，不双计",
+  "access": "public read expected unverified",
+  "account_key": "reserved not done",
+  "licence": "per-dataset conditional unverified",
+  "price": null,
+  "sellable": 0,
+  "flips": false,
+  "deployed": false,
+  "entries": 0,
+  "total": null,
+  "probe_bytes": 1908,
+  "probe_sha256": "355ab57f8bef5fc360fefa16145cda37e12238259e53c1411d0f8633c895b97d",
+  "entries_bytes": 105,
+  "entries_sha256": "389aa48c16ec1d112de2dc398532f7106bddd5da26ca33ada5f687e69c97a309",
+  "judgement": "待补",
+  "fetched_at": "2026-12-25"
+}

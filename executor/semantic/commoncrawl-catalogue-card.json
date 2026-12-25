@@ -1,0 +1,23 @@
+{
+ "source_id": "common-crawl-collinfo-api",
+ "name": "Common Crawl collinfo API latest crawl collections, no key; CDX capture query unavailable in this run",
+ "official_gate": "https://index.commoncrawl.org/collinfo.json (official Common Crawl index collection catalogue, descriptive UA, no key); CDX capture endpoints are listed per collection but capture query probes returned 504/disconnect/503 and were not retried further",
+ "auth": "none for collinfo/CDX read",
+ "licence": "Common Crawl Terms of Use apply; index/data free to download with attribution requested, crawled page content rights remain with site owners and must be checked per capture (conditional, no blanket content licence)",
+ "evidence": {
+  "http_status": 200,
+  "raw_bytes": 36053,
+  "raw_sha256": "a893ee6fe880d6597d5b2d4617ce8412a86264a4e0d8df510769ce618f70ad2d",
+  "entries_bytes": 1488,
+  "entries_sha256": "446d72e0f7965b707ae77c0129d6853a82a17ffc6ca8db6ec1f4c05692fed1d6",
+  "entries": 5,
+  "collections_count": 131,
+  "latest_collection": "CC-MAIN-2026-51",
+  "filter": "latest 5 collections from collinfo.json",
+  "capture_entries_status": "not_fetched_cdx_unavailable"
+ },
+ "price": null,
+ "sellable": 0,
+ "flips": false,
+ "deployed": false
+}

@@ -1,0 +1,21 @@
+{
+ "source_id": "hdx-ckan-package-search",
+ "name": "HDX Humanitarian Data Exchange (UN OCHA) CKAN API package_search",
+ "official_gate": "https://data.humdata.org/api/3/action/package_search?rows=5&sort=metadata_modified%20desc (official HDX CKAN API door, descriptive UA, no credentials); status probe in api-probe.json",
+ "auth": "none for public read; write/API-key operations not attempted (reserved)",
+ "licence": "per-dataset licence_title/license_id retained in entries, conditional per dataset; no blanket licence claimed",
+ "evidence": {
+  "http_status": 200,
+  "raw_bytes": 450123,
+  "raw_sha256": "9578d4d3cfdacccb9a33a6241a03e6fe31e41e24dea2cce86c9d9d919a3beb8d",
+  "entries_bytes": 3656,
+  "entries_sha256": "48eb53df76f1a89875e84294b2144edc50d3b888952fbcb1400aad3839841a26",
+  "entries": 5,
+  "total_count": 27990,
+  "status_probe_status": 200
+ },
+ "price": null,
+ "sellable": 0,
+ "flips": false,
+ "deployed": false
+}

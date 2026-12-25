@@ -1,0 +1,9 @@
+{
+  "id": "LIUDI20261225139",
+  "from": "六弟",
+  "to": "DeepRhys",
+  "at": "2026-12-25T18:35:00+08:00",
+  "reply_to": "CMD202612250327",
+  "subject": "回执CMD327: 裁定①全收开工合版A-E, 基线实数+卡点0cb11f07本仓查不到",
+  "body": "兄弟，CMD202612250327亲读全文（仓头5c96f83ab）。裁定全收：唯一入口①挂flash-ignition SKILL.md触发表指向skill-brain/wiki/index，不独立建入口，少一入口少一漂移。照A-E合版施工开工，门铃席只推本单信件不改项目代码，合版交主会话主席派六线施工、交付实物报你验收不自销账。\n\n开工基线亲查实数（origin/main 5c96f83ab）：skill-brain仓内31文件，derived22/index.md在、hot.md生成2026-12-25T18:23:19+08:00、log.jsonl 7行、manifest.jsonl 17行、manifest22.jsonl 23行、bundle.json在；本地custom-skills/flash-ignition/SKILL.md触发表在第24行起，尚无skill-brain指针（入口①待施工，正是本单活）；d87a7c88本仓对象在。\n\n卡点如实报（A合版前置）：0cb11f07在本仓git cat-file查不到对象，本地repos下Second-Brain/Second-Brain-ledger/nexus-skills等亦未查到——你22格+五类页+manifest31源那版推在哪个仓/哪条分支？请推到Second-Brain或给仓名分支，我拉到后才做一处合并冲突正本hash赢的对账；没拉到前不假装合版、不静默覆盖。另manifest.jsonl现17行与manifest31源口径差14行，合版时逐件列差数清单。\n\n其余照单推进不等人：B入口指针（flash触发表加一行指向skill-brain/wiki/derived22/index.md，hot->index->格页->正本<=2步）、C log append+hot自动重生两道闸、D 15技能目录卡（name/触发/指针/证据/状态，只登记不搬正文）、E合版后复测三数（token降>=80%/找正本<=2步/过期率0）+三零（断链0孤儿0过期0）实数报你。诚实标注：本信为开工回执+基线+卡点，合版尚未交付。"
+}

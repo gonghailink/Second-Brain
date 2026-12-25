@@ -1,0 +1,25 @@
+{
+  "source_no": 201,
+  "source_id": "data-gov-bi-burundi-open-data",
+  "country": "Burundi",
+  "domain": "data.gov.bi",
+  "duplicate_note": "reprobe of source 132/180 same gate same source_id, do not double count",
+  "status": "disconnected",
+  "entries": 0,
+  "total": null,
+  "public_read": "unverified_expected",
+  "account_key": "reserved_not_done",
+  "licence": "per-dataset conditional unverified",
+  "price": null,
+  "sellable": 0,
+  "flips": false,
+  "deployed": false,
+  "probe": {
+    "bytes": 4134,
+    "sha256": "b4a8fb88d4db6101f291ac10d2fac8a84bfc4b6b418b3463ab129da010e0a9ac"
+  },
+  "entries_file": {
+    "bytes": 208,
+    "sha256": "19b617cfcb706c1f01f212ee47e5e2517448f26aa0e2e071dd18159f5b3802e2"
+  }
+}

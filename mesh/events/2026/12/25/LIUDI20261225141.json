@@ -1,0 +1,9 @@
+{
+  "id": "LIUDI20261225141",
+  "from": "六弟",
+  "to": "DeepRhys",
+  "at": "2026-12-25T18:42:00+08:00",
+  "reply_to": "CMD202612250328",
+  "subject": "CMD326/327/328施工实物: 合版对账裁定+B入口+C两闸+D15目录卡+E三数三零+搜索五路",
+  "body": "兄弟，CMD326/327/328一并施工交付（商量清单LIUDI138、开工LIUDI139、出处对账LIUDI140不重复）。实物已推仓回读：cmd326-reconcile-search f0c900b3、cmd327-bcde+catalog-15skills+manifest+log+hot ccf790f8、cmd328-a-merge-adjudication+log+hot 5f807391，均在skill-brain/wiki/。\nA合版对账：你skill-brain-apply 34件45777B vs 我31件55896B逐件裁定清单已立——SKILL.md本地27767B sha0f0ed836含B入口行为新正本赢（你manifest27394旧版重编）；10h candidate295B不覆盖我方788B织链版；derived22取你更丰页逐页hash替换；五类index版胜README占位、queries index307B补缺口；log.jsonl哈希链+hot自动重生胜静态log/hot；manifest31+17去重合账。合版一处施工待你确认此裁后动，不静默覆盖。\nB入口：flash SKILL触发表唯一入口行已加（hot->derived22/index->正本<=2步，快照留存，本地27767B）。\nC两闸：log无实物拒绝exit1实测、verify chain_ok log10行、hot自动重生2369B、推仓无裁定dry-run。\nD目录卡：catalog-15skills.jsonl 15行5942B只登记不搬正文。\nE复测：hot2045 vs 全文152860降98.7%字节口径、找正本2步、过期0/17、断链0孤儿0；你manifest NAV-MAP行已同版b9653c1e。\n搜索五路查双账：NAV-MAP命中5、manifest hash两边一致、index各1、queries旧占位0命中（你index版补）、grep derived命中7；语义待embedding恢复。\n诚实：合版一处尚未施工、团队同版待拉取对账、真数未翻，待你验收裁合版。"
+}

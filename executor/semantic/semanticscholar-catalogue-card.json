@@ -1,0 +1,21 @@
+{
+ "source_id": "semantic-scholar-graph-api",
+ "name": "Semantic Scholar Graph API paper search (api.semanticscholar.org/graph/v1/paper/search), no key",
+ "official_gate": "https://api.semanticscholar.org/graph/v1/paper/search?query=large+language+models&limit=5&fields=title%2Cyear%2Cauthors%2CcitationCount%2CinfluentialCitationCount%2CexternalIds%2Cvenue%2CpublicationTypes%2CisOpenAccess%2CopenAccessPdf (official Semantic Scholar Graph API door, descriptive UA, no key; optional x-api-key raises rate limit, registration reserved)",
+ "auth": "none for public Graph API read at shared rate limit; api key optional for higher limits (not used, reserved)",
+ "licence": "Semantic Scholar API data under ODC-BY / API terms with attribution; paper metadata per-source conditional, no blanket full-text licence",
+ "evidence": {
+  "http_status": 429,
+  "raw_bytes": 174,
+  "raw_sha256": "65ab993d12c5c2cc9b68e6da2bb79b326930283e520363ffcdc145f88cd5a148",
+  "entries_bytes": 193,
+  "entries_sha256": "5a4f853900c655607d853cdc3d178c6bbdbb4068c7889e05f71dac487d82e0d7",
+  "entries": 0,
+  "total": null,
+  "query": "large language models"
+ },
+ "price": null,
+ "sellable": 0,
+ "flips": false,
+ "deployed": false
+}

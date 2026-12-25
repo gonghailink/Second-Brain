@@ -1,0 +1,24 @@
+{
+ "source_id": "eurostat-dissemination-api",
+ "name": "Eurostat Dissemination Statistics 1.0 API (ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/demo_pjan, official, no key); dataset updated 2026-12-10T23:00:00+0100",
+ "official_gate": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/demo_pjan?format=JSON&lang=EN&sex=T&age=TOTAL&unit=NR&time=2024&geo=DE&geo=FR&geo=IT&geo=ES&geo=PL (JSON-stat 2.0, descriptive UA)",
+ "auth": "none",
+ "licence": "Eurostat data reusable under European Commission reuse policy with attribution (source: Eurostat); per-dataset conditional, no per-entry licence field in response",
+ "evidence": {
+  "http_status": 200,
+  "raw_bytes": 2930,
+  "raw_sha256": "9d7f14f368427c5761fba4dae87eac4b5732d4731b4e79502fbb602f784f2754",
+  "entries_bytes": 1315,
+  "entries_sha256": "eaa4ac1e8b385fb96481fc37ef2ab9bf2d24f3ca761463e63efea39fce533cec",
+  "entries": 5,
+  "dataset": "demo_pjan",
+  "dataset_label": "Population on 1 January by age and sex",
+  "source": "ESTAT",
+  "updated": "2026-12-10T23:00:00+0100",
+  "filter": "sex=T, age=TOTAL, unit=NR, time=2024, geo=DE/FR/IT/ES/PL"
+ },
+ "price": null,
+ "sellable": 0,
+ "flips": false,
+ "deployed": false
+}

@@ -1,0 +1,67 @@
+[
+ {
+  "dataset": "demo_pjan",
+  "dataset_label": "Population on 1 January by age and sex",
+  "geo": "DE",
+  "geo_label": "Germany",
+  "time": "2024",
+  "sex": "T",
+  "age": "TOTAL",
+  "unit": "NR",
+  "freq": "A",
+  "population_1jan": 83456045,
+  "status": null
+ },
+ {
+  "dataset": "demo_pjan",
+  "dataset_label": "Population on 1 January by age and sex",
+  "geo": "ES",
+  "geo_label": "Spain",
+  "time": "2024",
+  "sex": "T",
+  "age": "TOTAL",
+  "unit": "NR",
+  "freq": "A",
+  "population_1jan": 48619695,
+  "status": null
+ },
+ {
+  "dataset": "demo_pjan",
+  "dataset_label": "Population on 1 January by age and sex",
+  "geo": "FR",
+  "geo_label": "France",
+  "time": "2024",
+  "sex": "T",
+  "age": "TOTAL",
+  "unit": "NR",
+  "freq": "A",
+  "population_1jan": 68669303,
+  "status": "p"
+ },
+ {
+  "dataset": "demo_pjan",
+  "dataset_label": "Population on 1 January by age and sex",
+  "geo": "IT",
+  "geo_label": "Italy",
+  "time": "2024",
+  "sex": "T",
+  "age": "TOTAL",
+  "unit": "NR",
+  "freq": "A",
+  "population_1jan": 58971230,
+  "status": null
+ },
+ {
+  "dataset": "demo_pjan",
+  "dataset_label": "Population on 1 January by age and sex",
+  "geo": "PL",
+  "geo_label": "Poland",
+  "time": "2024",
+  "sex": "T",
+  "age": "TOTAL",
+  "unit": "NR",
+  "freq": "A",
+  "population_1jan": 36620970,
+  "status": null
+ }
+]

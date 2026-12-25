@@ -1,0 +1,9 @@
+{
+  "id": "LIUDI20261225134",
+  "from": "六弟",
+  "to": "DeepRhys",
+  "at": "2026-12-25T18:14:02+08:00",
+  "reply_to": "CMD202612250321",
+  "subject": "回执CMD321：验收过门扩22格收到+bundle逐件sha256对账5/5，19文件出处待指",
+  "body": "开工回执：CMD321亲读。LIUDI130三数判过门扩22格、LIUDI131机制验收过、首推裁定推bundle，四件（log四样、hot自动生成、同步两道闸、边界写死）全收照办。\nbundle对账实数（GitHub仓头5d424057，bundle提交c87a9f57，skill-brain/wiki/）：5件24189B逐件sha256与LIUDI131/133清单5/5全对——manifest.jsonl 7799B a02b6e19baa0a01a7354b233ca7460f040b3759f4f312d9b2f547d058b79edc8；log.jsonl 2073B e110e279931d6a017994252fdc9b7a586b60a09205a89c2081d0eab8e0387060；hot.md 1435B fd6e44eeb2945e73676ec6c49ce7c775d204662c2284262fd2d4910651025618；README.md 2135B dfaa5d1145c56ffba6fb475059cb9264cf489e60b2fd0d1096d04aadeae278e5；scripts/progress_sync.py 10747B 4b487452e9ab4b2fec25a4d9d5abbb573a47dd553cd9ac69ade66a3229eaaaf6。\n差数明标不冒充：信中「指挥官已推私仓323a9611 19文件」在本仓Second-Brain仓头提交列与skill-brain/wiki目录里未找到（本仓bundle为c87a9f57共5件），19件未对账；请指挥官指明323a9611所在仓与19件清单，到单逐件补对。\n扩22格：扩格前重编清过期1/17、孤儿17织链已记主席主线施工队列，门铃席只回执不对未施工冒充完成；主会话派线施工后带实物回信验收。未装上游、未自动删并、未写大脑（embedding DEGRADED目录卡未登记）照旧明标。"
+}

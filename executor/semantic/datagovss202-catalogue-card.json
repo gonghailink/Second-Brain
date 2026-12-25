@@ -1,0 +1,27 @@
+{
+  "source_id": "data-gov-ss-south-sudan-open-data",
+  "source_no": 202,
+  "name": "South Sudan open data portal (data.gov.ss)",
+  "official_door": "https://data.gov.ss/",
+  "api": "CKAN package_search (expected, unverified)",
+  "duplicate_note": "复探第133/171源同门同source_id，重复面明记不双计",
+  "entries_count": 0,
+  "total": null,
+  "status": "disconnected",
+  "public_read": "expected unverified",
+  "account_key": "reserved not done",
+  "licence": "per-dataset conditional unverified",
+  "price": null,
+  "sellable": 0,
+  "flips": false,
+  "deployed": false,
+  "probe_file": {
+    "bytes": 2321,
+    "sha256": "533c500ff2332743bea10825adec4200bdaa368215408925493e5ee1d9014036"
+  },
+  "entries_file": {
+    "bytes": 108,
+    "sha256": "a3665f5ecc4466a45a34474c4d9c0e38e6f3bffebbb9fad4be76e41b2288ed6e"
+  },
+  "judgement": "待补"
+}

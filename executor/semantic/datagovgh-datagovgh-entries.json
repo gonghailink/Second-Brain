@@ -1,0 +1,52 @@
+{
+ "source_id": "data-gov-gh-package-search",
+ "official_gate": "https://data.gov.gh/api/3/action/package_list",
+ "total": 272,
+ "entries": [
+  {
+   "id": "1b19d4d7-6901-46c6-a16e-d8a550d042ff",
+   "name": "agriculture-inputsoutputs",
+   "title": "Agriculture inputs_outputs ",
+   "organization": null,
+   "license_id": null,
+   "metadata_modified": "2016-02-24",
+   "resources": 5
+  },
+  {
+   "id": "a4402d3f-06bd-48bd-8230-48edf74070fa",
+   "name": "agriculture-financial-records-data",
+   "title": "Agriculture Financial records data",
+   "organization": null,
+   "license_id": null,
+   "metadata_modified": "2016-02-24",
+   "resources": 3
+  },
+  {
+   "id": "6eceb7a7-fb05-4098-9e15-27a14a0f6a39",
+   "name": "census-data-household-population",
+   "title": "Census Data-Household population",
+   "organization": null,
+   "license_id": null,
+   "metadata_modified": "2016-06-20",
+   "resources": 13
+  },
+  {
+   "id": "48997108-bdb8-4da4-9bf8-00fd593666ab",
+   "name": "agriculture-mechanization-data",
+   "title": "Agriculture Mechanization data",
+   "organization": null,
+   "license_id": null,
+   "metadata_modified": "2016-02-24",
+   "resources": 4
+  },
+  {
+   "id": "9d9f6fe3-8254-435a-9997-03aa754489d9",
+   "name": "agriculture-prices-data",
+   "title": "Agriculture Prices data ",
+   "organization": null,
+   "license_id": null,
+   "metadata_modified": "2016-02-24",
+   "resources": 4
+  }
+ ]
+}

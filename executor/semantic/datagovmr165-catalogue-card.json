@@ -1,0 +1,23 @@
+{
+ "source_id": "data-gov-mr-mauritania-open-data",
+ "source_no": 165,
+ "name": "data.gov.mr Mauritania open data",
+ "country": "MR",
+ "official_door": "https://data.gov.mr/",
+ "duplicate_note": "复探第145源同门同source_id，不双计",
+ "access": "public read expected unverified",
+ "account_key": "reserved not done",
+ "licence": "per-dataset conditional unverified",
+ "price": null,
+ "sellable": 0,
+ "flips": false,
+ "deployed": false,
+ "entries": 0,
+ "total": null,
+ "probe_bytes": 2457,
+ "probe_sha256": "e59b2a4841c526c0541bc56cb3236e92ad4871119985754cd9b1ab4a254c5d3e",
+ "entries_bytes": 177,
+ "entries_sha256": "e1ff4e0ad0beb303e9ff2ddbf0a9308e74bcebe1131745e4784f71bc3f8159c9",
+ "judgement": "待补",
+ "fetched_at": "2026-12-25"
+}

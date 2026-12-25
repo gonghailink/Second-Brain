@@ -1,0 +1,41 @@
+{
+ "source_id": "ilostat-rplumber-api",
+ "name": "ILOSTAT official API (rplumber.ilo.org) unemployment rate UNE_2EAP_SEX_AGE_RT, no key",
+ "official_gate": "https://rplumber.ilo.org/data/indicator/?id=UNE_2EAP_SEX_AGE_RT&ref_area=<ISO3>&sex=SEX_T&classif1=AGE_YTHADULT_YGE15&timefrom=2023&timeto=2024&format=.csv (official ILO API, descriptive UA); multi ref_area in one call returned HTTP 500, fetched per-country; SDMX door sdmx.ilo.org timed out 500 recorded",
+ "auth": "none",
+ "licence": "ILO data reuse with attribution to ILOSTAT; per-dataset terms conditional, no per-entry licence field in CSV",
+ "evidence": {
+  "http_status": 200,
+  "calls": 5,
+  "raw_files": {
+   "CHN": {
+    "bytes": 201,
+    "sha256": "ae1d5dbcd18e2f50fe50f1b6c095a4cd09e63291d2e5c2d1ae030ca0aa043514"
+   },
+   "USA": {
+    "bytes": 205,
+    "sha256": "f26d0bcfaede93c2caef7e8adcb5d242dd679c51205444a7c9757a5410b8aeb3"
+   },
+   "DEU": {
+    "bytes": 205,
+    "sha256": "aab0d794779c280dc8d06e76f990e6613e7eb351124270d04a5178d206c2ecbb"
+   },
+   "JPN": {
+    "bytes": 203,
+    "sha256": "a1d11eaad7e17e081f3e8330533b195540ff51d6cff23feda3daa17ac43426b5"
+   },
+   "IND": {
+    "bytes": 205,
+    "sha256": "27be7e6d9a8073055f82f7243929a51dab682d1e667ae66ec52d61e2505b9c3b"
+   }
+  },
+  "entries_bytes": 1475,
+  "entries_sha256": "51c7352b0dd27cb993f8008010fa27b4f423cb6365aba372e5c2d158b58d8de1",
+  "entries": 5,
+  "filter": "sex=SEX_T, age 15+, time=2024, CHN/USA/DEU/JPN/IND"
+ },
+ "price": null,
+ "sellable": 0,
+ "flips": false,
+ "deployed": false
+}

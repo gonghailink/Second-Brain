@@ -1,0 +1,62 @@
+[
+ {
+  "ref_area": "CHN",
+  "country": "China",
+  "indicator": "UNE_2EAP_SEX_AGE_RT",
+  "indicator_label": "Unemployment rate by sex and age (%)",
+  "sex": "SEX_T",
+  "classif1": "AGE_YTHADULT_YGE15",
+  "time": 2024,
+  "obs_value_pct": 4.59,
+  "obs_status": null,
+  "source_code": "XA:2070"
+ },
+ {
+  "ref_area": "USA",
+  "country": "United States",
+  "indicator": "UNE_2EAP_SEX_AGE_RT",
+  "indicator_label": "Unemployment rate by sex and age (%)",
+  "sex": "SEX_T",
+  "classif1": "AGE_YTHADULT_YGE15",
+  "time": 2024,
+  "obs_value_pct": 4.022,
+  "obs_status": "R",
+  "source_code": "XA:2174"
+ },
+ {
+  "ref_area": "DEU",
+  "country": "Germany",
+  "indicator": "UNE_2EAP_SEX_AGE_RT",
+  "indicator_label": "Unemployment rate by sex and age (%)",
+  "sex": "SEX_T",
+  "classif1": "AGE_YTHADULT_YGE15",
+  "time": 2024,
+  "obs_value_pct": 3.364,
+  "obs_status": "R",
+  "source_code": "XA:2165"
+ },
+ {
+  "ref_area": "JPN",
+  "country": "Japan",
+  "indicator": "UNE_2EAP_SEX_AGE_RT",
+  "indicator_label": "Unemployment rate by sex and age (%)",
+  "sex": "SEX_T",
+  "classif1": "AGE_YTHADULT_YGE15",
+  "time": 2024,
+  "obs_value_pct": 2.5,
+  "obs_status": "R",
+  "source_code": "XA:1843"
+ },
+ {
+  "ref_area": "IND",
+  "country": "India",
+  "indicator": "UNE_2EAP_SEX_AGE_RT",
+  "indicator_label": "Unemployment rate by sex and age (%)",
+  "sex": "SEX_T",
+  "classif1": "AGE_YTHADULT_YGE15",
+  "time": 2024,
+  "obs_value_pct": 4.173,
+  "obs_status": "R",
+  "source_code": "XA:1976"
+ }
+]

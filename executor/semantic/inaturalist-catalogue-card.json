@@ -1,0 +1,22 @@
+{
+ "source_id": "inaturalist-api-v1-observations",
+ "name": "iNaturalist API v1 observations research-grade Aves latest, no key",
+ "official_gate": "https://api.inaturalist.org/v1/observations?quality_grade=research&iconic_taxa=Aves&photos=true&per_page=5&order=desc&order_by=created_at (official iNaturalist API v1 door, descriptive UA, no key); taxa second door api.inaturalist.org/v1/taxa/<id> probed in api-probe.json",
+ "auth": "none for public observations/taxa read; OAuth/JWT only for user/private/write operations (not used, reserved)",
+ "licence": "Per-observation and per-photo licence_code retained in entries (conditional); no blanket licence assumed",
+ "evidence": {
+  "http_status": 200,
+  "raw_bytes": 199605,
+  "raw_sha256": "af0fbe6e3ef99405e459e3cc33313bdb93b1776afd3fd712a81ae0da4e7a8087",
+  "entries_bytes": 3471,
+  "entries_sha256": "7ae6af8a19889f983642029fdba9d512c4cd0c5b5450cc0bd163b5c8ab10b5be",
+  "entries": 5,
+  "total_results": 46803062,
+  "filter": "quality_grade=research, iconic_taxa=Aves, photos=true, per_page=5, order_by=created_at desc",
+  "taxa_probe_status": 200
+ },
+ "price": null,
+ "sellable": 0,
+ "flips": false,
+ "deployed": false
+}

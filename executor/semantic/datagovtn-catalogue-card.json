@@ -1,0 +1,33 @@
+{
+  "source_id": "data-gov-tn-tunisia-open-data",
+  "source_no": 86,
+  "name": "data.gov.tn — Tunisia National Open Data Portal",
+  "official_door": "https://data.gov.tn/fr/api/3/action/package_search?rows=5",
+  "door_type": "CKAN Action API (expected, per public records / tndata package description)",
+  "access": "public read expected no key, unverified — all probes RemoteDisconnected from this egress",
+  "account_key": "reserved, not applied",
+  "licence": "conditional per dataset, unverified (no entries fetched)",
+  "entries_fetched": 0,
+  "total": null,
+  "probe_file": {
+    "bytes": 1994,
+    "sha256": "d4d5d50b37b89f942dbda607d8564d572d8bab2b548c940d08ccc6a678013544"
+  },
+  "entries_file": {
+    "bytes": 84,
+    "sha256": "39634106db638d4f044a1ec2d6620ea544c10b9a720f3d4f9c70d8e92fe0973a"
+  },
+  "price": null,
+  "sellable": 0,
+  "flips": false,
+  "deployed": false,
+  "delivered_gw_aladdin": false,
+  "languages": [
+    "fr",
+    "ar"
+  ],
+  "country": "TN",
+  "region": "North Africa / francophone-arabophone",
+  "alignment_hard_key": "dataset id/name (CKAN) after portal recovery",
+  "honest_boundary": "未送gw总线/阿拉丁、未部署、未推仓、price=null、sellable=0、真数未翻；源登记≠检索能力"
+}

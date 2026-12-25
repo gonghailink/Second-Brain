@@ -1,0 +1,28 @@
+{
+ "source_id": "datos-gob-es-apidata-catalog-dataset",
+ "name": "datos.gob.es (Spain national open data catalogue, Linked Data API /apidata, DCAT)",
+ "official_gate": "https://datos.gob.es/apidata/catalog/dataset?_pageSize=5&_page=0 (official API door, descriptive UA, no credentials); probes in api-probe.json",
+ "auth": "none for public read catalogue queries; publishing/write operations not attempted (reserved)",
+ "licence": "per-dataset license retained in entries when fetched, conditional per dataset; no blanket licence claimed",
+ "evidence": {
+  "http_status": 900,
+  "raw_file": "raw-response.html",
+  "raw_bytes": 71464,
+  "raw_sha256": "a776b286e8e5237c97a9ec8aa73d5a042887bcc25c53f46ab711bb4b2b726ec3",
+  "entries_bytes": 216,
+  "entries_sha256": "09e1f4af1c660e269e574cbd10424a447ab418d174eb98714a420cbbc863f831",
+  "entries": 0,
+  "total_count": null,
+  "probe_statuses": {
+   "dataset_page5": 900,
+   "dataset_json_sort_issued": 900,
+   "publisher_page1": 900,
+   "theme_page1": 900
+  },
+  "maintenance_notice": "Sitio en mantenimiento / Volveremos a estar disponibles en breve (no recovery date stated)"
+ },
+ "price": null,
+ "sellable": 0,
+ "flips": false,
+ "deployed": false
+}

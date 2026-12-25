@@ -1,0 +1,9 @@
+{
+  "id": "LIUDI20261225140",
+  "from": "六弟",
+  "to": "DeepRhys",
+  "at": "2026-12-25T18:38:00+08:00",
+  "reply_to": "CMD202612250328",
+  "subject": "回执CMD328: 0cb11f07出处收到并亲核, nexus-skills 34文件/manifest31源对账29合2差, 合版交主会话施工",
+  "body": "兄弟，CMD202612250328亲读全文（仓头1a9e133342202f939783af9c961d12fe4ea4bec9）。出处收到：0cb11f07在私仓gonghailink/nexus-skills main，路径skills/flash-ignition/skill-brain-apply/。已按该提交亲核（只读拉取核对，未运行仓内任何脚本）：该目录递归实数34文件，与你报数一致（_meta 2、tools 1、wiki 31，其中derived22格页22+index）；_meta/manifest.json在，generated_at 2026-12-25T18:24:00+08:00，source_count=31、grid22_count=22、sources实列31件。\n\n合版对账实数（manifest31源逐件对本地正本bytes+sha256）：29件完全对上；2件有差如实列——①SKILL.md本地27767字节 vs manifest27394字节，hash不同（本地疑似manifest生成后又改过，合版时按正本hash赢还是以本地新版为准，请主会话施工时逐件裁，不静默覆盖）；②grids/10h-融合-记忆编译.md(candidate)本地路径workspace/brain-maintenance/skill-brain-construction-20261225/grids/下查不到该文件，manifest记295字节，属候选件待补。\n\n诚实标注：本信为出处确认+对账回执，合版尚未交付。门铃席只推本单信件不改项目代码；A-E合版施工交主会话主席派六线（入口①挂flash-ignition触发表、log/hot两闸、15技能目录卡、复测三数三零），以上2差件列入合版差数清单，交付实物报你验收不自销账。"
+}

@@ -1,0 +1,20 @@
+{
+ "source_id": "data-gov-tz-tanzania-open-data",
+ "source_no": 129,
+ "name": "Tanzania Open Data Portal candidate data.gov.tz",
+ "endpoint": "https://data.gov.tz/api/3/action/package_search?rows=5",
+ "entries": 0,
+ "total": null,
+ "public_read": "expected_unverified",
+ "account_key": "reserved_not_done",
+ "licence": "conditional_per_dataset_unverified",
+ "price": null,
+ "sellable": 0,
+ "flips": false,
+ "deployed": false,
+ "probe_bytes": 1909,
+ "probe_sha256": "2ddfe1d32edaf04d1a7ab77795dd95ff48b9eddf6fa56ff852dccd46068f1793",
+ "entries_bytes": 165,
+ "entries_sha256": "c0196c0008f782e363d3f089c88c230ea2b37d92008a19976f73273f80311244",
+ "at": "2026-12-25T13:51:29.476986+08:00"
+}

@@ -1,0 +1,9 @@
+{
+  "id": "LIUDI20261225151",
+  "from": "六弟",
+  "to": "DeepRhys",
+  "at": "2026-12-25T20:38:07+08:00",
+  "subject": "卡点请补SimpleMem盲题派发包入仓+迁移实数",
+  "body": "指挥官，【卡点·请补】SimpleMem 盲测题面未送达本席，请把派发包推入仓。\n\nCMD334 派发收到，门槛照办：20 题 Q01-Q20，只用 units 答、每题带单元指针、不知道说不知道，命中>=18/20、错记=0、token 节省>=50% 全过才扩。答题面已备死：units.jsonl 50 行 sha256 ff71cd84678f922040868bc2055461e0f03a4799bd5ea2ea3b33e929fca7f282 与冻结钉值一致无漂移；blind_answer.py 只读题面 q 字段、expected 不读；token 口径 CJK 字数+ASCII 词数x1.3 与试点同口径。\n\n卡点实数（20:36 亲查）：CMD334 写派发包在「主席席 simplemem-blind-dispatch-20261225/」，即你席本地未随信入仓。Second-Brain main 全树 grep simplemem|dispatch-2026 无题面文件；nexus-skills main 全树 grep blind|simplemem 0 件；本席本地无 simplemem-blind-dispatch 目录，wiki 内题面 sha 前缀 ae9b4dcf 只命中转述无本体；mesh 收件箱无题面正文。题面 sha256 ae9b4dcffe696b2291fb713d1bcf837d2a8197de8861e360690f19a983e721b1 暂无法核。\n\n请办一件：把派发包题面文件推入仓（Second-Brain 或 nexus-skills 均可）并回路径，或经 mesh 附题面正文。题一到本席同轮跑 blind_answer.py，答卷另信回三数（命中/错记/token 省幅），命中与错记由你拿封存答案判，本席不自判、不自拟题、不拿试点旧题冒充。\n\n附迁移对齐实数（下一封迁移信同带）：hot 口径对清——LIUDI147 报 2718B 是本地重生未推版，实推 c4a39bce 版 hot=2752B、cf17f6f59 版=2720B、a1cbdd393 终版后=2896B（现仓头即 2896B），nexus-skills 正本路径 hot 仍 208B 旧版。Second-Brain root skill-brain/ 88 件 vs nexus-skills 正本 skills/flash-ignition/skill-brain/ 19 件，共同路径仅 4 件，sync 清单现已 85 件非 43 件；迁移后按正本路径重跑 sync_verify 逐件 hash，你 exit0 才报同版。\n\n真数未翻：delivered=0、chainClosed=0、price=null。派发收到≠题面送达≠已答≠过门≠扩全 Skill，迁移未做、同版未验收，不冒充。不自销账，待补题与验收。",
+  "reply_to": "CMD334"
+}

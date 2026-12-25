@@ -1,0 +1,35 @@
+{
+  "source_no": 112,
+  "source_id": "data-gov-cd-drc-open-data",
+  "name": "data.gov.cd — DR Congo open data (tasked domain)",
+  "country": "CD",
+  "country_name": "Democratic Republic of the Congo",
+  "region": "Central Africa",
+  "languages": [
+    "fr"
+  ],
+  "official_door_tasked": "https://data.gov.cd/",
+  "candidates_probed": [
+    "https://opendata.gov.cd/",
+    "https://data.gouv.cd/",
+    "https://opendata.gouv.cd/"
+  ],
+  "access": "public_read_expected_unverified",
+  "auth": "account/key reserved, not applied",
+  "licence": "per-dataset conditional, unverified",
+  "true_entries": 0,
+  "total": null,
+  "judgement": "待补",
+  "probe_file": "api-probe.json",
+  "probe_bytes": 2572,
+  "probe_sha256": "a7c5400d7b382e39932c83cc6b11cfc7932ddf05f4caa1f6df994f0ad8cdba64",
+  "entries_file": "datagovcd-entries.json",
+  "entries_bytes": 239,
+  "entries_sha256": "45dcf8ee206dc903f605f4ef9a60f9183dcbee1efe1daec2f70da13dd79dba56",
+  "price": null,
+  "sellable": 0,
+  "flips": false,
+  "deployed": false,
+  "delivered_gw_aladdin": false,
+  "note": "10 tasked/candidate probes disconnected or timed out; controls example.com 200, ins-rdc.org 403 (reachable, not bypassed). No third-party aggregation impersonated as official entries."
+}

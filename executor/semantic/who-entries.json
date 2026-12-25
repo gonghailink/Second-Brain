@@ -1,0 +1,45 @@
+{
+ "source": "who-gho-api",
+ "entries": [
+  {
+   "country": "CHN",
+   "year": 2021,
+   "sex": "SEX_BTSX",
+   "indicator": "WHOSIS_000001",
+   "indicator_name": "Life expectancy at birth (years)",
+   "value": 78.5
+  },
+  {
+   "country": "DEU",
+   "year": 2021,
+   "sex": "SEX_BTSX",
+   "indicator": "WHOSIS_000001",
+   "indicator_name": "Life expectancy at birth (years)",
+   "value": 80.6
+  },
+  {
+   "country": "IND",
+   "year": 2021,
+   "sex": "SEX_BTSX",
+   "indicator": "WHOSIS_000001",
+   "indicator_name": "Life expectancy at birth (years)",
+   "value": 68.1
+  },
+  {
+   "country": "JPN",
+   "year": 2021,
+   "sex": "SEX_BTSX",
+   "indicator": "WHOSIS_000001",
+   "indicator_name": "Life expectancy at birth (years)",
+   "value": 84.3
+  },
+  {
+   "country": "USA",
+   "year": 2021,
+   "sex": "SEX_BTSX",
+   "indicator": "WHOSIS_000001",
+   "indicator_name": "Life expectancy at birth (years)",
+   "value": 76.4
+  }
+ ]
+}

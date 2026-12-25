@@ -1,0 +1,18 @@
+{
+ "source_id": "who-gho-api",
+ "name": "WHO Global Health Observatory OData API",
+ "official_gate": "https://ghoapi.azureedge.net/api/WHOSIS_000001",
+ "auth": "none",
+ "licence": "WHO data terms attribution / per-dataset conditional",
+ "evidence": {
+  "raw_bytes": 535,
+  "raw_sha256": "c16ba90efdc5b2b0fce7a18a8f7f46ae4a55e1f43b0ba07e47b60fb898d074cd",
+  "entries_bytes": 925,
+  "entries_sha256": "c5280bdd00106ea6998181a43c31f51680d72d5815b9065a03fad8958bdcc3de",
+  "entries": 5
+ },
+ "price": null,
+ "sellable": 0,
+ "flips": false,
+ "deployed": false
+}

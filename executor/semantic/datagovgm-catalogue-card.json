@@ -1,0 +1,34 @@
+{
+  "source_id": "data-gov-gm-gambia-open-data",
+  "source_no": 108,
+  "name": "Gambia open data — tasked data.gov.gm unreachable (TLS handshake timeout); no government open data portal per 2024-2027 strategy",
+  "official_door": "none established — Government Open Data Strategy 2024-2027 states no government open data portal exists yet; GBoS data.gbos.gov.gm is statistics face, not total index, not impersonated",
+  "door_type": "unknown/unverified — CKAN candidate paths all TLS handshake timeout",
+  "tasked_domain_status": "7 probes all TLS handshake timeout, not impersonated",
+  "official_candidates_status": "2 probes (data.gouv.gm/opendata.gouv.gm) all TLS handshake timeout",
+  "access": "public read expected, unverified (no response)",
+  "account_key": "reserved, not applied",
+  "licence": "conditional per dataset, unverified, not extrapolated",
+  "entries_fetched": 0,
+  "total": null,
+  "probe_file": {
+    "bytes": 2203,
+    "sha256": "d72dc161ce2d7baade19741f0ef6af67d7a45a0802a25c656974786077305edc"
+  },
+  "entries_file": {
+    "bytes": 210,
+    "sha256": "5c1e7a2a66f5fe5039e609fecad686dfc16d976e43e8ae61e6425af9e44ff228"
+  },
+  "price": null,
+  "sellable": 0,
+  "flips": false,
+  "deployed": false,
+  "delivered_gw_aladdin": false,
+  "languages": [
+    "en"
+  ],
+  "country": "GM",
+  "region": "West Africa, anglophone",
+  "alignment_hard_key": null,
+  "honest_boundary": "未送gw总线/阿拉丁、未部署、未推仓、price=null、sellable=0、真数未翻；源登记≠检索能力"
+}

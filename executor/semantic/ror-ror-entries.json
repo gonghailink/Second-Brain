@@ -1,0 +1,129 @@
+{
+ "source": "ROR API v2",
+ "fetched_at": "2026-12-25T11:02:00+08:00",
+ "entries": [
+  {
+   "query": "Harvard University",
+   "ror_id": "https://ror.org/03vek6s52",
+   "name": "Harvard University",
+   "types": [
+    "education",
+    "funder"
+   ],
+   "status": "active",
+   "established": 1636,
+   "country_code": "US",
+   "country_name": "United States",
+   "city": "Cambridge",
+   "lat": 42.3751,
+   "lng": -71.10561,
+   "domains": [
+    "harvard.edu"
+   ],
+   "number_of_results": 16022,
+   "exact_display_match": true,
+   "last_modified": {
+    "date": "2026-12-14",
+    "schema_version": "2.1"
+   }
+  },
+  {
+   "query": "University of Oxford",
+   "ror_id": "https://ror.org/052gg0110",
+   "name": "University of Oxford",
+   "types": [
+    "education",
+    "funder"
+   ],
+   "status": "active",
+   "established": 1096,
+   "country_code": "GB",
+   "country_name": "United Kingdom",
+   "city": "Oxford",
+   "lat": 51.75222,
+   "lng": -1.25596,
+   "domains": [
+    "ox.ac.uk"
+   ],
+   "number_of_results": 38280,
+   "exact_display_match": true,
+   "last_modified": {
+    "date": "2026-11-19",
+    "schema_version": "2.1"
+   }
+  },
+  {
+   "query": "Tsinghua University",
+   "ror_id": "https://ror.org/03cve4549",
+   "name": "Tsinghua University",
+   "types": [
+    "education",
+    "funder"
+   ],
+   "status": "active",
+   "established": 1911,
+   "country_code": "CN",
+   "country_name": "China",
+   "city": "Beijing",
+   "lat": 39.9075,
+   "lng": 116.39723,
+   "domains": [
+    "tsinghua.edu.cn"
+   ],
+   "number_of_results": 15999,
+   "exact_display_match": true,
+   "last_modified": {
+    "date": "2026-09-22",
+    "schema_version": "2.1"
+   }
+  },
+  {
+   "query": "Kyoto University",
+   "ror_id": "https://ror.org/02kpeqv85",
+   "name": "Kyoto University",
+   "types": [
+    "education",
+    "funder"
+   ],
+   "status": "active",
+   "established": 1897,
+   "country_code": "JP",
+   "country_name": "Japan",
+   "city": "Kyoto",
+   "lat": 35.02107,
+   "lng": 135.75385,
+   "domains": [],
+   "number_of_results": 16099,
+   "exact_display_match": true,
+   "last_modified": {
+    "date": "2026-10-20",
+    "schema_version": "2.1"
+   }
+  },
+  {
+   "query": "Max Planck Society",
+   "ror_id": "https://ror.org/01hhn8329",
+   "name": "Max Planck Society",
+   "types": [
+    "funder",
+    "nonprofit"
+   ],
+   "status": "active",
+   "established": 1948,
+   "country_code": "DE",
+   "country_name": "Germany",
+   "city": "Munich",
+   "lat": 48.13743,
+   "lng": 11.57549,
+   "domains": [
+    "mpg.de"
+   ],
+   "number_of_results": 3802,
+   "exact_display_match": true,
+   "last_modified": {
+    "date": "2026-12-14",
+    "schema_version": "2.1"
+   }
+  }
+ ]
+}

@@ -1,0 +1,66 @@
+{
+ "source_id": "ror-api-v2",
+ "name": "Research Organization Registry (ROR) API v2 organizations search, no key",
+ "official_gate": "https://api.ror.org/v2/organizations?query=<name> (official ROR API, descriptive UA, no key); five named-organization queries, exact ror_display match preferred",
+ "auth": "none",
+ "licence": "ROR data released under CC0 1.0 Universal (public domain dedication) per ROR; attribution retained in card",
+ "evidence": {
+  "http_status": [
+   200,
+   200,
+   200,
+   200,
+   200
+  ],
+  "raw_files": [
+   {
+    "query": "Harvard University",
+    "url": "https://api.ror.org/v2/organizations?query=Harvard%20University",
+    "http_status": 200,
+    "raw_file": "raw-harvard-university.json",
+    "raw_bytes": 26634,
+    "raw_sha256": "fc26b1ae36783f34aa73ac164ea61312f9270de57c0ddba92aa7f9dd56ef7a3d"
+   },
+   {
+    "query": "University of Oxford",
+    "url": "https://api.ror.org/v2/organizations?query=University%20of%20Oxford",
+    "http_status": 200,
+    "raw_file": "raw-university-of-oxford.json",
+    "raw_bytes": 25096,
+    "raw_sha256": "987581662b325f26e786f9c2445118aeb69c9eb1fde4442dfeb00ccd081e11e7"
+   },
+   {
+    "query": "Tsinghua University",
+    "url": "https://api.ror.org/v2/organizations?query=Tsinghua%20University",
+    "http_status": 200,
+    "raw_file": "raw-tsinghua-university.json",
+    "raw_bytes": 28512,
+    "raw_sha256": "91b444575ece2f29ee3279a041298e6cb3ede0ebe80b7949e573c741dd89e31c"
+   },
+   {
+    "query": "Kyoto University",
+    "url": "https://api.ror.org/v2/organizations?query=Kyoto%20University",
+    "http_status": 200,
+    "raw_file": "raw-kyoto-university.json",
+    "raw_bytes": 30369,
+    "raw_sha256": "1007794ca1a8471922564850e95551fc6b76969f0622e00f1bef33df60e6498e"
+   },
+   {
+    "query": "Max Planck Society",
+    "url": "https://api.ror.org/v2/organizations?query=Max%20Planck%20Society",
+    "http_status": 200,
+    "raw_file": "raw-max-planck-society.json",
+    "raw_bytes": 36333,
+    "raw_sha256": "7df2ab31d4426cb53407afe2780c9eb8c3e098d532ec0512ef5fc52831885f85"
+   }
+  ],
+  "entries_bytes": 2651,
+  "entries_sha256": "23ef0932dae8be80b53cff15966016a3d22622c276ac1236fef57a7a311a5199",
+  "entries": 5,
+  "filter": "Harvard/Oxford/Tsinghua/Kyoto/Max Planck Society exact display-name match"
+ },
+ "price": null,
+ "sellable": 0,
+ "flips": false,
+ "deployed": false
+}

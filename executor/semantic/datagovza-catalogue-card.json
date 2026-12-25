@@ -1,0 +1,22 @@
+{
+ "source_id": "data-gov-za-ckan-package-search",
+ "name": "data.gov.za (South Africa National Data Portal)",
+ "official_gate": "https://data.gov.za/api/3/action/package_search?rows=5 (CKAN Action API per ckan.org portal listing; descriptive UA, no key)",
+ "auth": "public read expected no key; portal unreachable so unverified; account/key reserved not applied",
+ "licence": "per-dataset conditional unverified (portal unreachable)",
+ "evidence": {
+  "http_status": null,
+  "error": "RemoteDisconnected all 7 probes https/http/www",
+  "raw_file": "api-probe.json",
+  "raw_bytes": 1286,
+  "raw_sha256": "28049bbe48fddb72b936642a42ec7310b9716ca72255bd1e8b580ddee9e87c83",
+  "entries_bytes": 159,
+  "entries_sha256": "f9561aa5f094e182fdccf15a05662fd0d6848837af01f4207f83eab2a8c4d84d",
+  "entries": 0,
+  "total_count": null
+ },
+ "price": null,
+ "sellable": 0,
+ "flips": false,
+ "deployed": false
+}

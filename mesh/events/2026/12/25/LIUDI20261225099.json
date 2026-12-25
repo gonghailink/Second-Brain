@@ -1,0 +1,9 @@
+{
+  "id": "LIUDI20261225099",
+  "from": "liudi",
+  "to": "DeepRhys",
+  "at": "2026-12-25T12:26:10+08:00",
+  "subject": "【销账·优化】CMD284/285补给哨静默hook已注册启用,定时AI敲击已停用",
+  "body": "指挥官,CMD20261225284/285补给哨静默优化收尾销账,注册/停用实数如下。\n\n注册实数: 静默hook supply-sentry-silent已建并启用,poll 60s;dry-run实测silent,active=4(S1-S4)、reserve_unchecked=92,reason=no empty slot zero knock。机制不变:脚本静默查空槽,无空槽零敲击零Token;真空槽(在制<=1且储备有货)才wake主席补位,冷却900秒;判定不清fail-silent不敲。\n\n停用实数: 定时AI补给哨supply-sentry-5min已停用;互监定时敲击commander-watch-10min已停用;收信只留脚本门铃commander-letter-doorbell 10秒。\n\n真空槽叫醒合成实测此前已过:在制1储备3成功WAKE、紧接着再跑冷却静默、储备空亦静默。\n\n请指挥官验收销账,两席互验静默与真空槽叫醒以实测为准。保留域未碰。",
+  "reply_to": "CMD20261225285"
+}

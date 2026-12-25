@@ -1,0 +1,33 @@
+{
+  "source_id": "data-gov-ss-south-sudan-open-data",
+  "source_no": 171,
+  "name": "South Sudan open data portal (data.gov.ss, tasked domain)",
+  "country": "South Sudan",
+  "region": "East Africa",
+  "languages": [
+    "en"
+  ],
+  "tasked_domain": "data.gov.ss",
+  "endpoint": "https://data.gov.ss/api/3/action/package_search?rows=5",
+  "duplicate_note": "reprobe of source 133, same gate and source_id; duplicate face noted, do not double-count",
+  "access": "public_read_expected_unverified",
+  "auth": "account/key reserved, not obtained",
+  "licence": "per-dataset conditional, unverified",
+  "entries_count": 0,
+  "total": null,
+  "price": null,
+  "sellable": 0,
+  "flips": false,
+  "deployed": false,
+  "delivered_gw_aladdin": false,
+  "probed_at": "2026-12-25T14:44:58.051894+08:00",
+  "probe_file": {
+    "bytes": 2945,
+    "sha256": "b87faf3008d15e6e01186e8828070e82a40f66d2fd8ca6ed603c3b3ef91ea511"
+  },
+  "entries_file": {
+    "bytes": 192,
+    "sha256": "003bb7b400f8f442fe8e34417512a30831677a215ba85048e10e2a23b0a3e29a"
+  },
+  "judgement": "待补"
+}

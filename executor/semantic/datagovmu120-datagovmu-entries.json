@@ -1,0 +1,58 @@
+{
+ "source_no": 120,
+ "source_id": "data-gov-mu-mauritius-open-data",
+ "total": 856,
+ "entries": [
+  {
+   "id": "ca802593-048c-4734-8ae8-ec8b01c2a379",
+   "name": "monthly-ambient-air-quality-monitoring-at-fixed-stations-2024",
+   "title": "Monthly ambient air quality monitoring at fixed stations, 2024",
+   "organization": "MDPA",
+   "license_id": "cc-by",
+   "isopen": true,
+   "metadata_modified": "2026-09-22T06:48:13.668383",
+   "resources": 3
+  },
+  {
+   "id": "d6c3ee72-5c2e-46f7-8da9-7b99f392a49a",
+   "name": "electricity-generation-by-source-of-energy-for-mauritius-and-rodrigues-2020-2024",
+   "title": "Electricity Generation by Source of Energy for Mauritius and Rodrigues 2020-2024",
+   "organization": "MDPA",
+   "license_id": "cc-by",
+   "isopen": true,
+   "metadata_modified": "2026-09-18T08:02:15.467946",
+   "resources": 3
+  },
+  {
+   "id": "b956f25f-4239-4d68-8d5e-ce9f90e65144",
+   "name": "average-price-of-petroleum-products-and-coal-used-as-energy-sources-from-2020-to-2024",
+   "title": "Average price of petroleum products and coal used as energy sources from 2020 to 2024",
+   "organization": "MDPA",
+   "license_id": "cc-by",
+   "isopen": true,
+   "metadata_modified": "2026-08-26T07:56:07.732616",
+   "resources": 3
+  },
+  {
+   "id": "a786c66a-ede8-404a-9827-3749ed46ecda",
+   "name": "average-import-price-of-energy-sources-2020-2024",
+   "title": "Average  import  price  of energy sources 2020 - 2024",
+   "organization": "MDPA",
+   "license_id": "cc-by",
+   "isopen": true,
+   "metadata_modified": "2026-08-14T09:14:28.752071",
+   "resources": 3
+  },
+  {
+   "id": "f49d9dcf-1a1c-4a89-a6a8-8a1edecd0ff4",
+   "name": "peak-demand-of-electricity-by-island-2020-2024",
+   "title": "Peak Demand of Electricity by Island 2020 - 2024",
+   "organization": "MDPA",
+   "license_id": "cc-by",
+   "isopen": true,
+   "metadata_modified": "2026-08-10T04:52:45.864302",
+   "resources": 3
+  }
+ ],
+ "duplicate_note": "reprobe of source78, not new independent source"
+}

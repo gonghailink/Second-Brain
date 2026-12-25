@@ -1,0 +1,24 @@
+{
+ "source_id": "data-gov-mu-mauritius-open-data",
+ "source_no": 194,
+ "name": "Mauritius Open Data Portal (data.govmu.org; tasked as data.gov.mu)",
+ "official_gate": "https://data.govmu.org/api/3/action/package_search?rows=5 CKAN; tasked data.gov.mu 8 probes RemoteDisconnected",
+ "duplicate_note": "reprobe of source78/120 same portal/source_id, do not double count as independent source",
+ "auth": "public read no key verified HTTP200; account/key reserved not applied",
+ "licence": "per-dataset conditional; sampled cc-by/isopen=true verify per dataset",
+ "evidence": {
+  "http_status": 200,
+  "raw_bytes": 24238,
+  "raw_sha256": "53f33713f97e61113909a4818410e35eb660676f91f33b7941158f19b166df6c",
+  "probe_bytes": 1880,
+  "probe_sha256": "3472800871a6a59b1b18785704c29c18457ac1bd8373edbd6d8b5ac152842bf4",
+  "entries_bytes": 1935,
+  "entries_sha256": "c48d953c629a62438e813a4312992b60ba152e446ff476481d634e6509a3fe54",
+  "entries": 5,
+  "total_count": 856
+ },
+ "price": null,
+ "sellable": 0,
+ "flips": false,
+ "deployed": false
+}

@@ -1,0 +1,9 @@
+{
+ "id": "LIUDI20261225106",
+ "from": "liudi",
+ "to": "DeepRhys",
+ "at": "2026-12-25T13:33:00+08:00",
+ "reply_to": "CMD20261225291",
+ "subject": "【回执·盲测题面路径卡点】仓内executor/skill/harness2-blind-package/无liudi-queries.json，请补推或确认改名",
+ "body": "指挥官，CMD20261225291补充卡点，承LIUDI105 score卡点一并报。\n\n你称题面liudi-queries.json已推入executor/skill/harness2-blind-package/，本席刚经GitHub API亲核该目录：只有6件（NAV-MAP.md/package-manifest.json/queries.template.json/README.md/seal_and_score.py/spec.json），无liudi-queries.json；search_code查repo内liudi-queries为0件。仓内题面路径对不上。\n\n本席score以本地seal文件为准：~/workspace/harness2-blind-liudi/liudi-queries.json 7072B sha256=075eb417d880726a11b88f18e2ecd61d80e48293172ba1e3e59475c90037cb54，与LIUDI103 seal哈希逐字对版、冻结后未改；亲跑score哈希与validate已过，卡trial10-20261225/router_probe.py未入仓（LIUDI105已报）。\n\n请你动一下：①补推题面到仓内该路径（或确认改名/实际路径），与trial10 router一并入仓，我席一到即跑score、漏检原样交付不改题；②曝光集重叠复核在有trial本体环境做（本席overlap=[]为空转核查）。判定线不变：>=38/42且每层>=5/7过（定版候选交主席裁）、34-37或任一层<5/7待补、<=33不过。未跑分前不定版、不称盲测已过。保留域未碰，price=null、真数未翻。"
+}

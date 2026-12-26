@@ -1,0 +1,26 @@
+{
+  "accepted": false,
+  "attributionRequired": true,
+  "catalogSha256": "5a91a60b00ad35570caff79c604cbb50f9ab2cb5fcfe1147572d692040438214",
+  "cmd": "CMD20261225254",
+  "commercialAll": false,
+  "institution": "Zippopotam.us (new management ekotechnology/Trea Hauet, data adapted from GeoNames)",
+  "license": "Zippopotam.us homepage states API made available under Open Database License ODbL 1.0, individual contents under Database Contents License DbCL 1.0, data adapted from GeoNames; ODbL is conditional share-alike with attribution, not unconditional commercial redistribution",
+  "pages": [
+    {
+      "bytes": 23683,
+      "httpStatus": 200,
+      "sha256": "12d702a03adc72cbc64be6b85fab9fc0abfab46767042329c0357fbe38a57894",
+      "url": "https://zippopotam.us/"
+    },
+    {
+      "bytes": 2128,
+      "httpStatus": 200,
+      "sha256": "d92dd6e06678d15db810606490bd5166f11a70d26d629bdcfb78dca801345056",
+      "url": "https://raw.githubusercontent.com/ekotechnology/Zippopotamus-Cloud/master/README.md"
+    }
+  ],
+  "price": null,
+  "source": "zippopotam-postal",
+  "verdict": "checked-restricted"
+}

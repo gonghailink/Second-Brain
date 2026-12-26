@@ -1,0 +1,50 @@
+{
+  "accepted": false,
+  "catalogSha256": "5a91a60b00ad35570caff79c604cbb50f9ab2cb5fcfe1147572d692040438214",
+  "checked": 3,
+  "cmd": "CMD20261225254",
+  "entries": [
+    {
+      "country": "United States",
+      "countryAbbreviation": "US",
+      "httpStatus": 200,
+      "match": true,
+      "placeName": "Los Angeles",
+      "postCode": "90001",
+      "refetchBytes": 10747,
+      "refetchSha256": "5a91a60b00ad35570caff79c604cbb50f9ab2cb5fcfe1147572d692040438214",
+      "state": "California",
+      "stateAbbreviation": "CA"
+    },
+    {
+      "country": "United States",
+      "countryAbbreviation": "US",
+      "httpStatus": 200,
+      "match": true,
+      "placeName": "Los Angeles",
+      "postCode": "90002",
+      "refetchBytes": 10747,
+      "refetchSha256": "5a91a60b00ad35570caff79c604cbb50f9ab2cb5fcfe1147572d692040438214",
+      "state": "California",
+      "stateAbbreviation": "CA"
+    },
+    {
+      "country": "United States",
+      "countryAbbreviation": "US",
+      "httpStatus": 200,
+      "match": true,
+      "placeName": "Los Angeles",
+      "postCode": "90003",
+      "refetchBytes": 10747,
+      "refetchSha256": "5a91a60b00ad35570caff79c604cbb50f9ab2cb5fcfe1147572d692040438214",
+      "state": "California",
+      "stateAbbreviation": "CA"
+    }
+  ],
+  "matchCount": 3,
+  "price": null,
+  "refetchSha256": "5a91a60b00ad35570caff79c604cbb50f9ab2cb5fcfe1147572d692040438214",
+  "refetchTotalResults": 104,
+  "source": "zippopotam-postal",
+  "trueReadback": "done"
+}

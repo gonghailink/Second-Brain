@@ -1,0 +1,62 @@
+{
+  "source": "worldbank",
+  "kind": "worldbank-true-readback",
+  "cmd": "CMD20261225252",
+  "catalogSha256": "232a9ba699e7ffb5b9d6de79944afa688da5762bcf259f57090c993ea58973d1",
+  "readbackAt": "2026-12-24T18:34:15.865970Z",
+  "method": "country-id-api-true-fetch",
+  "entries": [
+    {
+      "id": "ABW",
+      "url": "https://api.worldbank.org/v2/country/ABW?format=json",
+      "name": "Aruba",
+      "catalogName": "Aruba",
+      "nameMatch": true,
+      "iso2Match": true,
+      "regionMatch": true,
+      "incomeLevelMatch": true,
+      "capitalCityMatch": true,
+      "readbackHttpStatus": 200,
+      "readbackBytes": 422,
+      "readbackSha256": "b164e318cc9a0e95f87ec659c3fcd5677a349dce879c4ff25b9bd1ce5ee65269",
+      "total": 1
+    },
+    {
+      "id": "AFE",
+      "url": "https://api.worldbank.org/v2/country/AFE?format=json",
+      "name": "Africa Eastern and Southern",
+      "catalogName": "Africa Eastern and Southern",
+      "nameMatch": true,
+      "iso2Match": true,
+      "regionMatch": true,
+      "incomeLevelMatch": true,
+      "capitalCityMatch": true,
+      "readbackHttpStatus": 200,
+      "readbackBytes": 391,
+      "readbackSha256": "cd5da4d83c982914f191fea82aaf5e1e7d82aedeaa43a53d22702e1208b03d63",
+      "total": 1
+    },
+    {
+      "id": "AFG",
+      "url": "https://api.worldbank.org/v2/country/AFG?format=json",
+      "name": "Afghanistan",
+      "catalogName": "Afghanistan",
+      "nameMatch": true,
+      "iso2Match": true,
+      "regionMatch": true,
+      "incomeLevelMatch": true,
+      "capitalCityMatch": true,
+      "readbackHttpStatus": 200,
+      "readbackBytes": 511,
+      "readbackSha256": "b081da09ad0d062f0ccee1839ddf967ca4d5459b52bcf9cf7256fbc528ca96f1",
+      "total": 1
+    }
+  ],
+  "checkedCount": 3,
+  "nameMatchCount": 3,
+  "trueReadback": "done",
+  "sendJudge": "pending",
+  "baweiVerdict": "pending",
+  "accepted": false,
+  "price": null
+}

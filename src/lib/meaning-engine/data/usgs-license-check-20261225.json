@@ -1,0 +1,21 @@
+{
+  "source": "usgs-earthquake",
+  "kind": "usgs-license-check",
+  "cmd": "CMD20261225252",
+  "catalogSha256": "ecde43343c8216eeee14eefadfd0e144a5e90875b1b2d17afdce00b5af318f75",
+  "checkedAt": "2026-12-24T18:37:52Z",
+  "evidenceUrl": "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits",
+  "httpStatus": 403,
+  "bytes": 919,
+  "sha256": "a720f33be65ba7826fe269127e47c0f31dd4c81adec72f5c3fa768bc98bf44e8",
+  "fallbackUrl": "https://earthquake.usgs.gov/data/comcat/",
+  "fallbackHttpStatus": 200,
+  "fallbackBytes": 44189,
+  "fallbackSha256": "b11eb7249acd5cfbbef272ba7316cfcfc4a01d52cf36bf5cdcf5d23d9088e115",
+  "licenseStatementFound": false,
+  "commercialAll": false,
+  "verdict": "pending-official-copyright-page-403-comcat-no-license-statement",
+  "note": "官方版权页403挡、ComCat页200无许可声明;不猜public domain,许可维pending,涉商用停报掌舵人。",
+  "accepted": false,
+  "price": null
+}

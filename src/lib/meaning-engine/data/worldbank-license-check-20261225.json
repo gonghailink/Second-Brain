@@ -1,0 +1,20 @@
+{
+  "source": "worldbank",
+  "kind": "worldbank-license-check",
+  "cmd": "CMD20261225252",
+  "catalogSha256": "232a9ba699e7ffb5b9d6de79944afa688da5762bcf259f57090c993ea58973d1",
+  "checkedAt": "2026-12-24T18:34:15.865970Z",
+  "evidenceUrl": "https://datacatalog.worldbank.org/public-licenses",
+  "httpStatus": 200,
+  "bytes": 17657,
+  "sha256": "f7106582fe705d8ea31c2bd7ef726636942b870104a88d882563b16bcece3910",
+  "defaultLicense": "CC-BY-4.0",
+  "commercialUseDefault": true,
+  "attributionRequired": true,
+  "indicateChangesRequired": true,
+  "datasetSpecificLabel": "pending",
+  "commercialAll": false,
+  "verdict": "checked-default-dataset-label-pending",
+  "accepted": false,
+  "price": null
+}

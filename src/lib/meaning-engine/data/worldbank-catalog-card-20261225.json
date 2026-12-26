@@ -1,0 +1,55 @@
+{
+  "source": "worldbank",
+  "door": "official-open-api",
+  "endpoint": "https://api.worldbank.org/v2/country/all",
+  "query": "format=json&per_page=3",
+  "fetchedAt": "2026-12-24T18:29:32.014953Z",
+  "httpStatus": 200,
+  "bytes": 1226,
+  "sha256": "232a9ba699e7ffb5b9d6de79944afa688da5762bcf259f57090c993ea58973d1",
+  "totalResults": 296,
+  "sampleCount": 3,
+  "entries": [
+    {
+      "id": "ABW",
+      "iso2Code": "AW",
+      "name": "Aruba",
+      "region": "Latin America & Caribbean",
+      "incomeLevel": "High income",
+      "capitalCity": "Oranjestad",
+      "longitude": "-70.0167",
+      "latitude": "12.5167",
+      "url": "https://api.worldbank.org/v2/country/ABW?format=json"
+    },
+    {
+      "id": "AFE",
+      "iso2Code": "ZH",
+      "name": "Africa Eastern and Southern",
+      "region": "Aggregates",
+      "incomeLevel": "Aggregates",
+      "capitalCity": "",
+      "longitude": "",
+      "latitude": "",
+      "url": "https://api.worldbank.org/v2/country/AFE?format=json"
+    },
+    {
+      "id": "AFG",
+      "iso2Code": "AF",
+      "name": "Afghanistan",
+      "region": "Middle East, North Africa, Afghanistan & Pakistan",
+      "incomeLevel": "Low income",
+      "capitalCity": "Kabul",
+      "longitude": "69.1761",
+      "latitude": "34.5228",
+      "url": "https://api.worldbank.org/v2/country/AFG?format=json"
+    }
+  ],
+  "route": "gw_bus",
+  "sendJudge": "pending",
+  "baweiVerdict": "pending",
+  "trueReadback": "pending",
+  "accepted": false,
+  "price": null,
+  "cmd": "CMD20261225252",
+  "status": "catalog-registered-not-sent"
+}

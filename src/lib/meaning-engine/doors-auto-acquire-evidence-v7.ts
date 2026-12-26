@@ -1,0 +1,101 @@
+// doors-auto-acquire-evidence-v7 — 自动化获取升级第三十八片：三十六片证据快照
+// 掌舵人 2026-12-25 16:09 设计律 + 指挥官 16:14 订正：现役农场加引擎管线
+// 升级成总线触发、会员开关、偏差验收，增源只改队列。
+// 本片只钉三十六片证据快照：逐片路径/字节/sha256/判定一处可查；
+// sha 钉快照时点实查值（2026-12-25 17:10 CST 全实查），漂移须刷新；
+// 未实查恒 null 占位不垫数，null≠已核验≠通过。consumer-v7 第三十七片与 source-onboard/ignition-guard/daily-summary/weekly-summary/monthly-summary
+// 等并行新片未计入本轮三十六片，不双计。
+// 默认关 fail-closed，不真跑、不抓取、不碰 D1、不点火。
+// 证据快照≠自动化已跑通≠偏差已修复≠已送达≠闭环≠验收。
+// delivered=false accepted=false price=null chainClosed=false local-unpushed
+
+export interface AutoAcquirePieceEvidenceV7 {
+  order: number; piece: string; path: string; bytes: number;
+  sha256: string | null; verdict: string;
+}
+const P = 'src/lib/meaning-engine/doors-auto-acquire-';
+export const AUTO_ACQUIRE_EVIDENCE_V7_SNAPSHOT = {
+  snapshotAt: '2026-12-25T17:10:00+08:00',
+  code: 'liudi-auto-s1w55-1225',
+  enabled: false, delivered: false, accepted: false, price: null, chainClosed: false,
+  shaPlaceholderRule: 'sha256 钉快照时点实查值；漂移须刷新；未实查恒 null 占位不垫数，null≠已核验≠通过',
+  pieces: [
+    { order: 1, piece: 'queue', path: `${P}queue.ts`, bytes: 8273, sha256: '51111dbb46c149753a5113fbdeb18a10f06f43eb4b3b5460d70bab23b2fd6911', verdict: '队列登记模型，增源只改队列、合法门优先；登记≠抓取≠入仓' },
+    { order: 2, piece: 'bus-trigger', path: `${P}bus-trigger.ts`, bytes: 10390, sha256: '08c044366b646a47cfc853490095f2c3e8a86fe179789a4d7e6b44a22f6e0188', verdict: '总线触发+会员开关+偏差验收建模，五闸 fail-closed；模型≠已真触发' },
+    { order: 3, piece: 'deviation-ledger', path: `${P}deviation-ledger.ts`, bytes: 6210, sha256: '4e51ab7f9882cede858e66b032b5344941845bc5c22bea192e7a26c7f9f79930', verdict: '偏差清单台账，未销清零才过；台账≠偏差已修复' },
+    { order: 4, piece: 'consumer', path: `${P}consumer.ts`, bytes: 8941, sha256: '78fc4e3dab2caf874c4e61e583faec0d756ae661daea2eefc774a7412a272c06', verdict: '四步消费口径串通，三开关默认全关；串通≠真抓取已跑' },
+    { order: 5, piece: 'evidence', path: `${P}evidence.ts`, bytes: 3431, sha256: '806b92f16a2b038c381000134689e0437dceba329d2b8c84283aa3de18cb6b60', verdict: '四片证据快照；快照≠已跑通≠验收' },
+    { order: 6, piece: 'gate-shape', path: `${P}gate-shape.ts`, bytes: 7222, sha256: '8ac62de08e9504fcd0a9618c0f94c82bc842394061da1558473bf306233d50b1', verdict: '门形识别只认显式信号，unknown 进偏差不可跑' },
+    { order: 7, piece: 'parser-compat', path: `${P}parser-compat.ts`, bytes: 10108, sha256: 'd35cccfde1060634ba21099d6f34c560e9793876cf383d6316f000bef87e9136', verdict: '解析器新旧字段双读，坏行进偏差不吞、新旧冲突拒绝' },
+    { order: 8, piece: 'schedule', path: `${P}schedule.ts`, bytes: 8313, sha256: 'ebe8d0c6dad2af6288c6702a81dca5c292a4c7774c3792b5296cfda564678519', verdict: '农场一天四跑+管线每日闹钟口径，漏跑合并欠一跑；口径≠已定时真跑' },
+    { order: 9, piece: 'catalog-readback', path: `${P}catalog-readback.ts`, bytes: 10963, sha256: 'cf0ee6353be0dd4ae19a49b43746ec149dba0fe78ee5e21014159b1a86c3be18', verdict: '目录卡读回批量入仓，版本/sha/引用全等才入；模型≠已入仓' },
+    { order: 10, piece: 'legal-gate', path: `${P}legal-gate.ts`, bytes: 11201, sha256: '6d08fa145145b1ca929bda751326aeeb8182f1bf09ac0abba5fcbbd2ae2d0b23', verdict: '合法门优先 official>licensed>public，许可未查挡下' },
+    { order: 11, piece: 'queue-only-add', path: `${P}queue-only-add.ts`, bytes: 10261, sha256: 'a6201f4233d0ccf16745a77a545792c1c3ac422852ae3cc9bb68f0f5a902897a', verdict: '增源只改队列，手工逐源派单拒绝并记账' },
+    { order: 12, piece: 'deviation-accept', path: `${P}deviation-accept.ts`, bytes: 9091, sha256: '30f366fc5c7f03a126d0589d2475b109a8dbd8cdef13116947733b38980713a1', verdict: '偏差验收状态机，指挥官逐项销、不自验，未闭合挡放行' },
+    { order: 13, piece: 'bus-membership-wire', path: `${P}bus-membership-wire.ts`, bytes: 9251, sha256: 'ddfe705572bd8a0534e6512e492221b3bb613834b03e0bf6f6713ad03eabcd3d', verdict: '总线只发触发信封、会员唯一控制面写开关，用户=用户AI同一开关' },
+    { order: 14, piece: 'farm-pipeline-wire', path: `${P}farm-pipeline-wire.ts`, bytes: 11713, sha256: 'aba628242c447aa9f4ef18bc5c18f753d325ebbc179fdb20c4dc71839a00aa88', verdict: '农场四跑推 GitHub 湖+管线每日 D1 五表口径；口径≠已真跑' },
+    { order: 15, piece: 'five-lanes', path: `${P}five-lanes.ts`, bytes: 14721, sha256: '30522a687ddb0d45214cf4dcaa8109a77914c3af9218c27f8189e4e295eb240e', verdict: '现役五路分工+分道入池，派错路/越界交接进偏差' },
+    { order: 16, piece: 'three-writes', path: `${P}three-writes.ts`, bytes: 8848, sha256: '61474a237cfa72406c50bb96d23a98ab0aaa8e384be3144f1cb03f262751d2c5', verdict: '新增源三写齐才算登记，先入账再点火；模型≠已真登记' },
+    { order: 17, piece: 'unified-flow', path: `${P}unified-flow.ts`, bytes: 15476, sha256: '74bbb51093ccf00155559c2181b859edab793859cc9ebf3e17145622476091d1', verdict: '统一流程四阶段口径；口径≠已真跑' },
+    { order: 18, piece: 'brain-ledger', path: `${P}brain-ledger.ts`, bytes: 10616, sha256: 'df9cf4cd8b4559a7cc63efe69117a4a1934735c5c310f34de22fb6db40dab67a', verdict: '大脑记账机器干活、台账先入账；记账≠已点火' },
+    { order: 19, piece: 'consumer-v2', path: `${P}consumer-v2.ts`, bytes: 15752, sha256: '3506e48654d7652f77da021a90bf33284fefe2f990c856e94800e80852fe1c53', verdict: '消费口径二版串通十九片；串通≠真抓取已跑' },
+    { order: 20, piece: 'evidence-v2', path: `${P}evidence-v2.ts`, bytes: 8409, sha256: '92beec219bd0a6d3a9076525a9a92ad9c0e2973565c69659ea01e6b529d8c48f', verdict: '十九片证据快照；快照≠已跑通≠验收' },
+    { order: 21, piece: 'deviation-repair', path: `${P}deviation-repair.ts`, bytes: 10499, sha256: 'a192a3cd2d23502de2a7ac1bf8d9260d0c4839bd45dea5cb2b188a52a36bdfc1', verdict: '偏差三处修复证据槽口径，槽齐才 repair-ready；口径≠已真修复' },
+    { order: 22, piece: 'queue-parser-v2', path: `${P}queue-parser-v2.ts`, bytes: 15930, sha256: '9359cc0f16e768b4fbdfc041a05cf0dc4c5f08030a48ee7b54d075beeae62bb1', verdict: '队列解析器兼容二版，版本钉+旧字段迁移留记录；模型≠队列已真迁二版' },
+    { order: 23, piece: 'official-registry', path: `${P}official-registry.ts`, bytes: 12004, sha256: '70a4ba8977077a689ca1a8d9ee26298b81c59759581e7a49d48c4692c37548ba', verdict: '官方门登记四件齐口径；口径≠官方门已真登记' },
+    { order: 24, piece: 'disconnected-reconnect', path: `${P}disconnected-reconnect.ts`, bytes: 12034, sha256: 'ef2e0dac3fc152c4ce99ac00e3cf4dc0b2fc04c2bdfb1724f85865a7384d30a2', verdict: '断连待补重连三件齐口径；口径≠断连已真修复≠已探活' },
+    { order: 25, piece: 'consumer-v3', path: `${P}consumer-v3.ts`, bytes: 13264, sha256: 'cc2988448db61640a355e78eb647c574b779a3abd832659ddba1ec7a92df4a7c', verdict: '消费口径三版串通二十四片，逐片偏差点名、空不通过；串通≠真抓取已跑' },
+    { order: 26, piece: 'evidence-v3', path: `${P}evidence-v3.ts`, bytes: 10099, sha256: '2f58a370bc369d4a1c67f92bc05e4f3f74d94db3788444754e461cace262b9ff', verdict: '二十五片证据快照；快照≠已跑通≠验收' },
+    { order: 27, piece: 'alarm-routine', path: `${P}alarm-routine.ts`, bytes: 9388, sha256: 'd706ce1e83c41d522937543d991889bf246692002972806baeaeed78ae56abba', verdict: '闹钟响铃口径，漏跑合并一铃、确认须证据；口径≠已真设定时跑通' },
+    { order: 28, piece: 'queue-health', path: `${P}queue-health.ts`, bytes: 9524, sha256: 'cef4e9bbc35cb3d1625a83d3e4a6d3431d6a8da8d9cee62f5ed8280b3eb9d390', verdict: '队列健康口径，积压/偏差率/停摆逐项点名、空不健康；口径≠队列已真健康' },
+    { order: 29, piece: 'deviation-dashboard', path: `${P}deviation-dashboard.ts`, bytes: 8229, sha256: 'c82b06cfc58f82cb4486763aeed570f6bce548e3ada947ae62f73e70cf64700f', verdict: '偏差看板口径，三处分类/最老未销/闭合率、空不通过；看板≠偏差已修复' },
+    { order: 30, piece: 'consumer-v4', path: `${P}consumer-v4.ts`, bytes: 11473, sha256: '578a90abdf5ef7e353d3ef72034909b7424dc2ddf50f7307ca2a8000bacfea52', verdict: '消费口径四版登记二十九片；串通≠真抓取已跑' },
+    { order: 31, piece: 'evidence-v4', path: `${P}evidence-v4.ts`, bytes: 11358, sha256: '277c9bd4c12b707177f2c6b67add9e742aeb220ae98b348cab27f3879478daae', verdict: '三十片证据快照；快照≠已跑通≠验收' },
+    { order: 32, piece: 'source-retire', path: `${P}source-retire.ts`, bytes: 12416, sha256: '57864749f1c21653db1194881be8d29e219287ca0f7e8dafbe1ba26a7ad93c3b', verdict: '源退役口径，停队列/关开关/留账不删；口径≠已真退役' },
+    { order: 33, piece: 'consumer-v5', path: `${P}consumer-v5.ts`, bytes: 10750, sha256: 'c509cb3d7ea9bd0ffbac2862fdf0bc8094d3da1f4749acde7f2603e0da698de3', verdict: '消费口径五版登记三十二片；串通≠真抓取已跑' },
+    { order: 34, piece: 'evidence-v5', path: `${P}evidence-v5.ts`, bytes: 11871, sha256: 'b56b40da9bb1743d8c1dafe28e2aaab9191c88628787caa373ea1fe4e6920c0f', verdict: '三十二片证据快照；快照≠已跑通≠验收' },
+    { order: 35, piece: 'consumer-v6', path: `${P}consumer-v6.ts`, bytes: 9962, sha256: '534e2e1b45671c4bcda2b0ceb74eedd52c18f55d9f9e90639876455e0e0e123e', verdict: '消费口径六版登记三十四片；串通≠真抓取已跑' },
+    { order: 36, piece: 'evidence-v6', path: `${P}evidence-v6.ts`, bytes: 12332, sha256: '63758633be952a798c87dba137affb1de18e3bd25be8f77627b08bdfaa66fa19', verdict: '三十四片证据快照；快照≠已跑通≠验收' },
+  ] as AutoAcquirePieceEvidenceV7[],
+  totalBytes: 380323,
+  commanderReported: {
+    rwanda220: { gateStatus: 200, sampleEntries: 5, total: 282 },
+    burundi221: 'disconnected-pending', southSudan222: 'disconnected-pending',
+    independentlyVerified: false, repaired: false,
+  },
+  deviationsOpen: ['parser-compat', 'official-gate-registry', 'disconnected-pending'],
+  trueNumbers: { membership: '0/15', threeLocks: '0/17', semantic: '0/68', strategist: '0/31', erp: '0/29', backup: '1/4', clerical: '196/201', delivered: 0, chainClosed: 0, d1ReadPercent: 86.2 },
+} as const;
+export function assertAutoAcquireEvidenceV7Allowed(enabled: boolean): void {
+  if (!enabled) throw new Error('auto-acquire evidence-v7 disabled (fail-closed)');
+}
+export function autoAcquireEvidenceV7Summary(enabled = false) {
+  assertAutoAcquireEvidenceV7Allowed(enabled);
+  const s = AUTO_ACQUIRE_EVIDENCE_V7_SNAPSHOT;
+  return { pieces: s.pieces.length, totalBytes: s.pieces.reduce((n,p)=>n+p.bytes,0),
+    shaPinned: s.pieces.filter(p=>p.sha256!==null).length,
+    shaPlaceholderNull: s.pieces.filter(p=>p.sha256===null).length,
+    deviationsOpen: s.deviationsOpen.length, delivered: s.delivered, accepted: s.accepted,
+    price: s.price, chainClosed: s.chainClosed,
+    independentlyVerified: s.commanderReported.independentlyVerified };
+}
+export function verifyAutoAcquireEvidenceV7Sha(actual: Readonly<Record<string,string>>, enabled=false) {
+  assertAutoAcquireEvidenceV7Allowed(enabled);
+  const matched:string[]=[]; const drifted:string[]=[]; const pending:string[]=[];
+  for (const p of AUTO_ACQUIRE_EVIDENCE_V7_SNAPSHOT.pieces) {
+    const got=actual[p.piece];
+    if (p.sha256===null||got===undefined) pending.push(p.piece);
+    else if (got===p.sha256) matched.push(p.piece); else drifted.push(p.piece);
+  }
+  return { matched, drifted, pending, verified: drifted.length===0&&pending.length===0&&matched.length>0 };
+}
+export function verifyAutoAcquireEvidenceV7Bytes(actual: Readonly<Record<string,number>>, enabled=false) {
+  assertAutoAcquireEvidenceV7Allowed(enabled);
+  const matched:string[]=[]; const drifted:string[]=[]; const pending:string[]=[];
+  for (const p of AUTO_ACQUIRE_EVIDENCE_V7_SNAPSHOT.pieces) {
+    const got=actual[p.piece];
+    if (got===undefined) pending.push(p.piece);
+    else if (got===p.bytes) matched.push(p.piece); else drifted.push(p.piece);
+  }
+  return { matched, drifted, pending, verified: drifted.length===0&&pending.length===0&&matched.length>0 };
+}

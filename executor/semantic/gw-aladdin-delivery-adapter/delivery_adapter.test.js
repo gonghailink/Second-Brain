@@ -6,15 +6,14 @@ const os = require('os');
 const path = require('path');
 const { buildDeliveryPackage, evaluateWriteBudget, LocalSimulatedTransport, deliverPackage } = require('./delivery_adapter');
 
-const root = path.resolve(__dirname, '../../..');
-const arxivDir = path.join(root, 'semantic-true-fetch-arxiv-20261225');
+const arxivDir = path.resolve(__dirname, '..');
 function makePackage() {
   const entriesRawBytes = fs.readFileSync(path.join(arxivDir, 'arxiv-electron-entries.json'));
   return buildDeliveryPackage({
     catalogueCard: JSON.parse(fs.readFileSync(path.join(arxivDir, 'catalogue-card.json'), 'utf8')),
     entriesDocument: JSON.parse(entriesRawBytes.toString('utf8')),
     entriesRawBytes,
-    sourceFiles: ['semantic-true-fetch-arxiv-20261225/catalogue-card.json', 'semantic-true-fetch-arxiv-20261225/arxiv-electron-entries.json'],
+    sourceFiles: ['executor/semantic/catalogue-card.json', 'executor/semantic/arxiv-electron-entries.json'],
     createdAt: '2026-12-25T10:54:36+08:00',
   });
 }

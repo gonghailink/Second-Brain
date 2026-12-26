@@ -24,7 +24,8 @@
   }
   var NS = "http://www.w3.org/2000/svg";
   function el(name, attrs) {
-    var n = document.createElementNS(NS, name);
+    var n = typeof document.createElementNS === "function"
+      ? document.createElementNS(NS, name) : document.createElement(name);
     for (var k in attrs) n.setAttribute(k, attrs[k]);
     return n;
   }

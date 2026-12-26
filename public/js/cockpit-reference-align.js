@@ -457,13 +457,16 @@
       marketplace_districts: "Districts", virtual_stores: "Stores",
     };
     function sbIcon(id) {
-      var svg = doc.createElementNS("http://www.w3.org/2000/svg", "svg");
+      var makeSvg = typeof doc.createElementNS === "function"
+        ? function (tag) { return doc.createElementNS("http://www.w3.org/2000/svg", tag); }
+        : function (tag) { return doc.createElement(tag); };
+      var svg = makeSvg("svg");
       svg.setAttribute("viewBox", "0 0 24 24");
       svg.setAttribute("width", "20"); svg.setAttribute("height", "20");
       svg.setAttribute("fill", "none"); svg.setAttribute("stroke", "currentColor");
       svg.setAttribute("stroke-width", "1.7"); svg.setAttribute("stroke-linecap", "round");
       svg.setAttribute("stroke-linejoin", "round"); svg.setAttribute("aria-hidden", "true");
-      var path = doc.createElementNS("http://www.w3.org/2000/svg", "path");
+      var path = makeSvg("path");
       path.setAttribute("d", sbIcons[id] || sbIcons.agent_metrics);
       svg.appendChild(path);
       return svg;

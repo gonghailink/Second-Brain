@@ -701,7 +701,7 @@ async function renderGraphPanel(board, brief) {
   const sx = (v) => v * scale + ox, sy = (v) => v * scale + oy
 
   const byId = new Map(nodes.map((n) => [n.id, n]))
-  const svgEl = (tag) => document.createElementNS(GRAPH_SVG_NS, tag)
+  const svgEl = typeof document.createElementNS === 'function' ? (tag) => document.createElementNS(GRAPH_SVG_NS, tag) : (tag) => document.createElement(tag)
 
   const svg = svgEl('svg')
   svg.setAttribute('class', 'graph-svg')

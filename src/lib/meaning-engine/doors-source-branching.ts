@@ -280,7 +280,7 @@ export function evaluateSourceBranching(
     const seen = new Set<string>();
     while (cur !== null && !seen.has(cur)) {
       seen.add(cur);
-      const kids = (children.get(cur) ?? []).filter((c) => reachable.has(c));
+      const kids: string[] = (children.get(cur) ?? []).filter((c) => reachable.has(c));
       if (kids.length !== 1) break;
       run++;
       cur = kids[0];

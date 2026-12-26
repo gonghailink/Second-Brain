@@ -210,12 +210,12 @@ export function evaluateMembershipInvoice(
     msSincePaymentAtRequest:
       paid !== null && requested !== null ? requested - paid : null,
     sameInvoiceForUserAndAi: true as const,
-    invoiceAmount: null as const,
+    invoiceAmount: null,
     realInvoiceIssued: false as const,
     charged: false as const,
     delivered: false as const,
     accepted: false as const,
-    price: null as const,
+    price: null,
     chainClosed: false as const,
   };
 

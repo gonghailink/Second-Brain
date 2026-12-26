@@ -58,7 +58,7 @@ export function parseSecSubmissions(jsonText: string, limit = 3): {
     entries.push({
       accessionNumber,
       filingDate: str(arrays[1][i], 'filingDate'),
-      reportDate: typeof arrays[2][i] === 'string' ? arrays[2][i] : '',
+      reportDate: typeof arrays[2][i] === 'string' ? (arrays[2][i] as string) : '',
       form: str(arrays[3][i], 'form'),
       primaryDocument: str(arrays[4][i], 'primaryDocument'),
       isXBRL: Number(arrays[5][i]),

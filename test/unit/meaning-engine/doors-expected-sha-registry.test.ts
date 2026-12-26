@@ -34,7 +34,7 @@ function fakeOverview(doors: Partial<DoorsOverview['doors'][number]>[]): DoorsOv
       ...d,
     })) as DoorsOverview['doors'],
     totals: {
-      doors: 177, reconInProgress: 0, baweiPass: 0, catalogRegistered: 0, draft: 0,
+      doors: 208, reconInProgress: 0, baweiPass: 0, catalogRegistered: 0, draft: 0,
       sendJudgeReady: 0, trueReadbackDone: 0, delivered: 0, chainClosed: 0,
       sampleEntries: 0, totalResultsSum: 0,
     },

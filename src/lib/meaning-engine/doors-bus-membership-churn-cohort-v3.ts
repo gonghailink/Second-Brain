@@ -449,7 +449,7 @@ export function judgeChurnCohortV3(
   }
   const restrictedMeanRetainedPeriods = completePeriods > 0 &&
     cumulativeRates.slice(0, completePeriods).every((r) => r != null)
-    ? cumulativeRates.slice(0, completePeriods).reduce((a, r) => a + (1 - r!), 0)
+    ? cumulativeRates.slice(0, completePeriods).reduce<number>((a, r) => a + (1 - r!), 0)
     : null;
   const hazardAcceleration = completePeriods >= 2 &&
     hazards[completePeriods - 1] != null && hazards[completePeriods - 2] != null

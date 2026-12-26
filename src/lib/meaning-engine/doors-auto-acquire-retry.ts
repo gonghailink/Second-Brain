@@ -386,7 +386,7 @@ export function assessAutoAcquireRetry(
       incomplete.push(`verify ${v.eventId} 核验清单未全过`);
       continue;
     }
-    if (successAttempt.resultDigest && v.digest !== successAttempt.resultDigest) {
+    if ((successAttempt as AutoAcquireRetryEvent).resultDigest && v.digest !== (successAttempt as AutoAcquireRetryEvent).resultDigest) {
       compromised.push(`verify ${v.eventId} 实查摘要不等于成功摘要,拿到的东西被换了`);
       continue;
     }

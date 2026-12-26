@@ -220,12 +220,12 @@ export function evaluateMembershipReceipt(
         ? (receipt.reissueCount ?? 0)
         : 0,
     sameReceiptForUserAndAi: true as const,
-    receiptAmount: null as const,
+    receiptAmount: null,
     realReceiptIssued: false as const,
     charged: false as const,
     delivered: false as const,
     accepted: false as const,
-    price: null as const,
+    price: null,
     chainClosed: false as const,
   };
 

@@ -6,6 +6,7 @@
 // delivered/accepted/chainClosed 恒 false。
 import { describe, it, expect } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { DOORS_WIRING_BATCH17_PLAN } from '../../../src/lib/meaning-engine/doors-wiring-batch17-plan';
 import { DOORS_WIRING_BATCH16_PLAN } from '../../../src/lib/meaning-engine/doors-wiring-batch16-plan';
 import { DOORS_WIRING_BATCH15_PLAN } from '../../../src/lib/meaning-engine/doors-wiring-batch15-plan';
@@ -24,8 +25,8 @@ import { DOORS_WIRING_BATCH3_PLAN } from '../../../src/lib/meaning-engine/doors-
 import { DOORS_WIRING_BATCH2_PLAN } from '../../../src/lib/meaning-engine/doors-wiring-batch2-plan';
 
 const srcDir = new URL('../../../src/lib/meaning-engine/', import.meta.url);
-const diskTrueChain = readdirSync(srcDir).filter((f) => f.endsWith('-true-chain.ts')).sort();
-const overviewSrc = readFileSync(new URL('doors-overview.ts', srcDir), 'utf8');
+const diskTrueChain = readdirSync(fileURLToPath(srcDir.href)).filter((f) => f.endsWith('-true-chain.ts')).sort();
+const overviewSrc = readFileSync(fileURLToPath(new URL('doors-overview.ts', srcDir).href), 'utf8');
 const overviewImports = new Set(
   [...overviewSrc.matchAll(/from '\.\/([a-z0-9-]+-true-chain)'/g)].map((m) => `${m[1]}.ts`),
 );

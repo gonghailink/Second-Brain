@@ -91,7 +91,7 @@ export function buildUserUsableDoors(
     { actor, doorId: probeDoorId, userSwitch, ticket, now },
     opts,
   );
-  const blockedReasons = probe.reasons.filter(
+  const blockedReasons: BusGateDenyReason[] = probe.reasons.filter(
     (r) => r !== 'door-not-wired' && r !== 'tier-door-not-included',
   );
   if (ticket && policy[ticket.tier] === 'none' && blockedReasons.length === 0) {

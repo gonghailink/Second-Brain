@@ -168,6 +168,7 @@ export interface PooledConversionV2Age {
   cumulativeRate: number | null;
   freeToPaidRate: number | null;
   lapseRate: number | null;
+  substituteShare: number | null;
 }
 
 export interface ConversionCohortV2Summary {

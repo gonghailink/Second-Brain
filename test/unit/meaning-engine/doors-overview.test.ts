@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { buildDoorsOverview } from '../../../src/lib/meaning-engine/doors-overview';
-const load = (p: string) => JSON.parse(readFileSync(new URL(p, import.meta.url), 'utf8'));
+const load = (p: string) => JSON.parse(readFileSync(fileURLToPath(new URL(p, import.meta.url).href), 'utf8'));
 const arxiv = {
   catalog: load('../../../src/lib/meaning-engine/data/arxiv-catalog-card-20261225.json'),
   authors: load('../../../src/lib/meaning-engine/data/arxiv-authors-20261225.json'),

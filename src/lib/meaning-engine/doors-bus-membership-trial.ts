@@ -230,7 +230,7 @@ export function evaluateMembershipTrial(
     charged: false as const,
     delivered: false as const,
     accepted: false as const,
-    price: null as const,
+    price: null,
     chainClosed: false as const,
   };
 

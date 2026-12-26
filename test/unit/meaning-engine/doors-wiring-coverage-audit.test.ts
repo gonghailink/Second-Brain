@@ -4,6 +4,7 @@
 // delivered/accepted/chainClosed 恒 false,price 恒 null。
 import { describe, it, expect } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import {
   DOORS_WIRING_COVERAGE_AUDIT,
   WIRING_BATCH_2_TO_18_DOOR_IDS,
@@ -11,11 +12,11 @@ import {
 } from '../../../src/lib/meaning-engine/doors-wiring-coverage-audit';
 
 const srcDir = new URL('../../../src/lib/meaning-engine/', import.meta.url);
-const trueChainIds = readdirSync(srcDir)
+const trueChainIds = readdirSync(fileURLToPath(srcDir.href))
   .filter((f) => f.endsWith('-true-chain.ts'))
   .map((f) => f.replace(/-true-chain\.ts$/, ''))
   .sort();
-const overviewSrc = readFileSync(new URL('doors-overview.ts', srcDir), 'utf8');
+const overviewSrc = readFileSync(fileURLToPath(new URL('doors-overview.ts', srcDir).href), 'utf8');
 const wiredIds = [
   ...new Set(
     [...overviewSrc.matchAll(/from '\.\/([a-z0-9-]+)-true-chain'/g)].map((m) => m[1]),

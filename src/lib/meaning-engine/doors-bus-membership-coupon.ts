@@ -177,11 +177,11 @@ export function evaluateMembershipCoupon(
     discountBps: coupon?.discountBps ?? 0,
     targetTier,
     sameCouponForUserAndAi: true as const,
-    discountedPrice: null as const,
+    discountedPrice: null,
     charged: false as const,
     delivered: false as const,
     accepted: false as const,
-    price: null as const,
+    price: null,
     chainClosed: false as const,
   };
 

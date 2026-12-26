@@ -434,7 +434,7 @@ export function summarizeSendPacketMirroring(
 export function assertSendPacketMirroringClear(
   cases: SendPacketMirroringCase[],
   now: string,
-  config: SendPacketMirroringConfig = DEFAULT_SEND_PACKET_MIRRING_CONFIG,
+  config: SendPacketMirroringConfig = DEFAULT_SEND_PACKET_MIRRORING_CONFIG,
 ): void {
   const s = summarizeSendPacketMirroring(cases, now, config);
   if (!s.passed) throw new Error('send packet mirroring not clear');

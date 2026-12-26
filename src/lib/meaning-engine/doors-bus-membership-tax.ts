@@ -267,12 +267,12 @@ export function evaluateMembershipTax(
     rateBps: record ? configuredRateBps(record.jurisdiction, config) : null,
     filingDueAt: dueMs !== null ? new Date(dueMs).toISOString() : null,
     sameTaxRecordForUserAndAi: true as const,
-    taxAmount: null as const,
+    taxAmount: null,
     realTaxFiled: false as const,
     charged: false as const,
     delivered: false as const,
     accepted: false as const,
-    price: null as const,
+    price: null,
     chainClosed: false as const,
   };
 

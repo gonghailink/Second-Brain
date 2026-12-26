@@ -288,7 +288,7 @@ export function evaluateMembershipGift(
     sameGiftForUserAndAi: true as const,
     delivered: false as const,
     accepted: false as const,
-    price: null as const,
+    price: null,
     chainClosed: false as const,
   };
 

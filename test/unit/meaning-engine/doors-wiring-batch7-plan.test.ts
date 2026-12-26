@@ -7,6 +7,7 @@
 // 第六批(第41-50门)名单文件并行在制,本测以其字母序名单内联剔除,不依赖其文件。
 import { describe, it, expect } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { DOORS_WIRING_BATCH7_PLAN } from '../../../src/lib/meaning-engine/doors-wiring-batch7-plan';
 import { DOORS_WIRING_BATCH5_PLAN } from '../../../src/lib/meaning-engine/doors-wiring-batch5-plan';
 import { DOORS_WIRING_BATCH4_PLAN } from '../../../src/lib/meaning-engine/doors-wiring-batch4-plan';
@@ -14,8 +15,8 @@ import { DOORS_WIRING_BATCH3_PLAN } from '../../../src/lib/meaning-engine/doors-
 import { DOORS_WIRING_BATCH2_PLAN } from '../../../src/lib/meaning-engine/doors-wiring-batch2-plan';
 
 const srcDir = new URL('../../../src/lib/meaning-engine/', import.meta.url);
-const diskTrueChain = readdirSync(srcDir).filter((f) => f.endsWith('-true-chain.ts')).sort();
-const overviewSrc = readFileSync(new URL('doors-overview.ts', srcDir), 'utf8');
+const diskTrueChain = readdirSync(fileURLToPath(srcDir.href)).filter((f) => f.endsWith('-true-chain.ts')).sort();
+const overviewSrc = readFileSync(fileURLToPath(new URL('doors-overview.ts', srcDir).href), 'utf8');
 const overviewImports = new Set(
   [...overviewSrc.matchAll(/from '\.\/([a-z0-9-]+-true-chain)'/g)].map((m) => `${m[1]}.ts`),
 );

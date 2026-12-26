@@ -55,6 +55,8 @@ export interface DowngradeCohortV2 {
   /** 降级目标档标签,只作标签不带价格,须与起始档不同。 */
   toTier: string;
   windowKind: DowngradeCohortV2WindowKind;
+  channel?: string | null;
+  segment?: string | null;
   windowStartAt: string;
   size: number;
   periods: DowngradeCohortV2Period[];

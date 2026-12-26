@@ -5,6 +5,7 @@
 // 快照内部对账与已接两批在总览内,不钉未接批永不接。
 import { describe, it, expect } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { DOORS_WIRING_BATCHES_SUMMARY } from '../../../src/lib/meaning-engine/doors-wiring-batches-summary';
 import { DOORS_WIRING_BATCH2_PLAN } from '../../../src/lib/meaning-engine/doors-wiring-batch2-plan';
 import { DOORS_WIRING_BATCH9_PLAN } from '../../../src/lib/meaning-engine/doors-wiring-batch9-plan';
@@ -16,7 +17,7 @@ import { DOORS_WIRING_BATCH17_PLAN } from '../../../src/lib/meaning-engine/doors
 import { DOORS_WIRING_BATCH18_PLAN } from '../../../src/lib/meaning-engine/doors-wiring-batch18-plan';
 
 const srcDir = new URL('../../../src/lib/meaning-engine/', import.meta.url);
-const overviewSrc = readFileSync(new URL('doors-overview.ts', srcDir), 'utf8');
+const overviewSrc = readFileSync(fileURLToPath(new URL('doors-overview.ts', srcDir).href), 'utf8');
 const overviewIds = new Set(
   [...overviewSrc.matchAll(/from '\.\/([a-z0-9-]+)-true-chain'/g)].map((m) => m[1]),
 );
@@ -29,7 +30,7 @@ describe('doors-wiring-batches-summary 真接线批次总表', () => {
     expect(landed).toHaveLength(17);
     for (const b of landed) {
       expect(b.doorCount).toBe(b.batch === 15 ? 6 : b.batch === 16 ? 11 : b.batch === 17 ? 9 : b.batch === 18 ? 4 : 10);
-      expect(existsSync(new URL(b.planFile, srcDir))).toBe(true);
+      expect(existsSync(fileURLToPath(new URL(b.planFile, srcDir).href))).toBe(true);
     }
     const ids = landed.flatMap((b) => b.doorIds);
     expect(ids).toHaveLength(160);

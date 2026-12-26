@@ -27,7 +27,7 @@ export type AutoAcquireDeviationLedgerKind =
 export interface AutoAcquireDeviationInput {
   /** 偏差唯一 id;重复登记直接抛。 */
   deviationId: string;
-  kind: AutoAcquireDeviationKind;
+  kind: AutoAcquireDeviationLedgerKind;
   /** 出偏差的源/门 id,如 220 卢旺达、221 布隆迪。 */
   sourceId: string;
   detail: string;

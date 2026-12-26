@@ -53,6 +53,8 @@ export interface UpgradeCohortV2 {
   /** 起始档标签,只作标签不带价格。 */
   fromTier: string;
   windowKind: UpgradeCohortV2WindowKind;
+  channel?: string | null;
+  segment?: string | null;
   windowStartAt: string;
   size: number;
   periods: UpgradeCohortV2Period[];
@@ -116,6 +118,7 @@ export interface PooledUpgradeV2Age {
   upgraded: number;
   upgradeRate: number | null;
   cumulativeRate: number | null;
+  alternativeShare: number | null;
 }
 
 export interface UpgradeCohortV2Summary {

@@ -86,7 +86,7 @@ export function buildGhibliFilmsSendJudgePack(
     baweiVerdict: 'pending', trueReadback: 'pending', accepted: false, price: null,
     catalog: { source: 'ghibli-films', door: 'official-open-api', endpoint: c.endpoint,
       fetchedAt: c.fetchedAt, httpStatus: 200, bytes: c.bytes, sha256: c.sha256,
-      totalResults: c.totalResults, totalResultsScope: c.totalResultsScope,
+      totalResults: c.totalResults as null, totalResultsScope: c.totalResultsScope,
       sampleCount: c.sampleCount, entryKeys: c.entries.map(x => `${x.id}:${x.title}`) },
     entries: c.entries.map(x => ({ ...x })), baweiInitial };
 }

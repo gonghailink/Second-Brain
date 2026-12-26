@@ -133,7 +133,7 @@ export interface SendPacketRetentionVerdict {
   chainClosed: false;
 }
 
-const CLASSES = new Set(['standard', 'audit', 'legal']);
+const CLASSES = new Set<SendPacketRetentionClass>(['standard', 'audit', 'legal']);
 const DAY_MS = 86_400_000;
 
 function parseTime(v: unknown, what: string): number {
@@ -236,7 +236,7 @@ export function evaluateSendPacketRetention(
     let state: SendPacketRetentionState = 'unknown';
     if (retentionUntil !== null) {
       retentionDays = Math.floor((retentionUntil - archivedAt) / DAY_MS);
-      const minDays = cfg.minDaysByClass[r.retentionClass];
+      const minDays = cfg.minDaysByClass[r.retentionClass as SendPacketRetentionClass];
       if (retentionDays < minDays) {
         blockReasons.push(`retention-too-short:${r.retentionClass}-${retentionDays}-under-${minDays}`);
       }
@@ -275,7 +275,7 @@ export function evaluateSendPacketRetention(
 
     // 销毁候选硬门:到期+无保留+复核未逾期+开关开,缺一不列。
     const disposalCandidate = cfg.enabled && state === 'expired' && !legalHold && !reviewOverdue
-      && retentionDays !== null && retentionDays >= cfg.minDaysByClass[r.retentionClass];
+      && retentionDays !== null && retentionDays >= cfg.minDaysByClass[r.retentionClass as SendPacketRetentionClass];
     if (disposalCandidate) disposalCandidateIds.push(r.archiveId);
 
     items.push({

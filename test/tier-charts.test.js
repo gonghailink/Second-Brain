@@ -3,7 +3,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const m = require('./tier_charts.js');
+const m = require('../src/lib/tier_charts.js');
 
 test('显示数：普通2 入门4 中级6 高级6', () => {
   assert.equal(m.visibleChartCount('free'), 2);
@@ -64,7 +64,7 @@ test('未知等级抛错，不静默降级', () => {
 });
 
 test('公共面无内部方法名', () => {
-  const src = fs.readFileSync(path.join(__dirname, 'tier_charts.js'), 'utf8');
+  const src = fs.readFileSync(path.join(__dirname, '../src/lib/tier_charts.js'), 'utf8');
   assert.ok(!src.includes('八维'), 'public code must not expose internal method name');
   assert.ok(m.INDICATORS.some((i) => i.label === '成长趋势'));
 });

@@ -16,7 +16,7 @@
  *  - 管理员超集同路；矩阵社交 OFF_RESERVED 不解锁；
  *  - 入口个人中心永不去市场；price=null、sellable=0、charge=0；
  *    凭证字段递归拒绝只报字段名不回显。 */
-const { TIERS } = require('./tier_charts.js');
+const { TIERS } = require('../src/lib/tier_charts.js');
 const TIER_IDS = TIERS.map((t) => t.id);
 const CATEGORIES = Object.freeze(['brain_articles', 'files',
   'settings', 'membership_history', 'developer_products',

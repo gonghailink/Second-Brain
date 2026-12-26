@@ -16,7 +16,7 @@
  *  - 入口驾驶舱/个人中心，升级去商店永不去市场；
  *    矩阵社交 OFF_RESERVED 不解锁；price=null、
  *    sellable=0、alertSent=false；凭证字段递归拒绝。 */
-const { TIERS } = require('./tier_charts.js');
+const { TIERS } = require('../src/lib/tier_charts.js');
 const TIER_IDS = TIERS.map((t) => t.id);
 const KINDS = Object.freeze(['storage', 'iot_devices',
   'groups', 'sources', 'charts']);

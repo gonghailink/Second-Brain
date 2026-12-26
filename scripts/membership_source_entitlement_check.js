@@ -17,7 +17,7 @@
  *    OFF_RESERVED 不随数据源解锁；入口个人中心，升级/
  *    单买去商店永不去市场；price=null、sellable=0、
  *    sourceAccessGranted=false；凭证字段递归拒绝不回显。 */
-const { TIERS } = require('./tier_charts.js');
+const { TIERS } = require('../src/lib/tier_charts.js');
 const TIER_IDS = TIERS.map((t) => t.id);
 const ACCESS_KINDS = Object.freeze(['headlines',
   'self_chosen_source', 'own_source', 'purchased_interface',

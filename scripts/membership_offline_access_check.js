@@ -25,7 +25,7 @@
  *  - 入口个人中心永不去市场，升级去商店；
  *    price=null、sellable=0；凭证字段递归拒绝
  *    只报字段名不回显。 */
-const { TIERS } = require('./tier_charts.js');
+const { TIERS } = require('../src/lib/tier_charts.js');
 const STORAGE_MB = Object.freeze({
   free: 4, entry: 300, medium: 1024, advanced: 10240 });
 const CATEGORIES = Object.freeze(['profile',

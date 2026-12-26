@@ -19,7 +19,7 @@
  *    管理员超集同路试用不占用户名额；
  *  - 入口个人中心/设置永不去市场；凭证字段递归
  *    拒绝只报字段名不回显；price=null、sellable=0。 */
-const { TIERS } = require('./tier_charts.js');
+const { TIERS } = require('../src/lib/tier_charts.js');
 const TIER_IDS = TIERS.map((t) => t.id);
 const VENUES = Object.freeze(['personal_center', 'settings']);
 const FORBIDDEN_FIELDS = ['apiKey', 'api_key', 'keyValue',

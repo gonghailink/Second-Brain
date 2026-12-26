@@ -22,7 +22,7 @@
  *    不落库，price=null、sellable=0，
  *    真数仍会员0/15，回读对版≠已真接线。 */
 const { deriveMembershipSwitches } =
-  require('./membership_switch_check.js');
+  require('../src/lib/membership_switch_check.js');
 // 草案默认（宿主可配置，未定版不冒充承诺）
 const DEFAULT_MAX_READBACK_AGE_MS = 5 * 60 * 1000;
 const FORBIDDEN_FIELDS = ['apiKey', 'api_key', 'keyValue',

@@ -19,7 +19,7 @@
  *  - 入口驾驶舱/个人中心，永不去市场；本件只判定不真
  *    发送不真开通：reminderSent=false、charge=0、
  *    price=null、sellable=0；凭证字段递归拒绝只报字段名。 */
-const { TIERS } = require('./tier_charts.js');
+const { TIERS } = require('../src/lib/tier_charts.js');
 const TIER_IDS = TIERS.map((t) => t.id);
 const BASE_STEPS = Object.freeze([
   'profile_setup', 'security_setup', 'choose_charts']);

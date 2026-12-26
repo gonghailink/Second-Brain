@@ -2,7 +2,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { deriveMembershipSwitches } =
-  require('./membership_switch_check.js');
+  require('../src/lib/membership_switch_check.js');
 const { validateReadbackPolicy, checkSwitchReadback } =
   require('../scripts/membership_switch_readback_check.js');
 

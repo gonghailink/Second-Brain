@@ -24,7 +24,7 @@
  *    真数仍会员0/15，计划对版≠已真接线。 */
 const crypto = require('node:crypto');
 const { deriveMembershipSwitches } =
-  require('./membership_switch_check.js');
+  require('../src/lib/membership_switch_check.js');
 const DEFAULT_MAX_ATTEMPTS = 3;
 const FORBIDDEN_FIELDS = ['apiKey', 'api_key', 'keyValue',
   'password', 'secret', 'token', 'authorization', 'bearer',

@@ -1,7 +1,7 @@
 'use strict';
 const assert = require('node:assert');
 const { validateMembershipSwitchPolicy, deriveMembershipSwitches,
-  checkTierChange, checkUserAiPermission } = require('./membership_switch_check.js');
+  checkTierChange, checkUserAiPermission } = require('../src/lib/membership_switch_check.js');
 let n = 0; const t = (name, fn) => { fn(); n++; console.log('ok', name); };
 const sw = (r, id) => r.switches.find((s) => s.feature === id);
 t('policy clean', () => assert.strictEqual(validateMembershipSwitchPolicy({}).ok, true));

@@ -21,7 +21,7 @@
  *    同意；去商店永不去市场；price=null、sellable=0、
  *    charge=0；凭证字段递归拒绝只报字段名。
  * 本件只判定不落库不真开通不真收款。 */
-const { TIERS } = require('./tier_charts.js');
+const { TIERS } = require('../src/lib/tier_charts.js');
 const TIER_IDS = TIERS.map((t) => t.id);
 const PAID_TIERS = TIER_IDS.filter((id) => id !== 'free');
 const ITEM_KINDS = Object.freeze(

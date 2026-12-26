@@ -4,7 +4,7 @@ const assert = require('node:assert');
 const { validateDriftPolicy, checkSwitchDrift } =
   require('../scripts/membership_switch_drift_check.js');
 const { deriveMembershipSwitches } =
-  require('./membership_switch_check.js');
+  require('../src/lib/membership_switch_check.js');
 function cells(mutate) {
   const d = deriveMembershipSwitches({ tier: 'entry' });
   let rows = d.switches.map((s) =>

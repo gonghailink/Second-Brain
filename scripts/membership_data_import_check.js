@@ -18,7 +18,7 @@
  *  - 入口个人中心永不去市场，矩阵社交 OFF_RESERVED
  *    不解锁；本件只判定：imported=false、charge=0、
  *    price=null、sellable=0。 */
-const { TIERS } = require('./tier_charts.js');
+const { TIERS } = require('../src/lib/tier_charts.js');
 const TIER_IDS = TIERS.map((t) => t.id);
 const CAPACITY_MB = Object.freeze({
   free: 4, entry: 300, medium: 1024, advanced: 10240 });

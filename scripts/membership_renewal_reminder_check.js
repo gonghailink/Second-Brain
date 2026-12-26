@@ -20,7 +20,7 @@
  *  - 本件只判定排期不真发送不真扣款：reminderSent=false、
  *    charge=0、price=null、sellable=0，矩阵社交
  *    OFF_RESERVED；凭证字段递归拒绝只报字段名。 */
-const { TIERS } = require('./tier_charts.js');
+const { TIERS } = require('../src/lib/tier_charts.js');
 const TIER_IDS = TIERS.map((t) => t.id);
 const PAID_TIERS = TIER_IDS.filter((id) => id !== 'free');
 const CHANNELS = Object.freeze(['email', 'in_app', 'push']);

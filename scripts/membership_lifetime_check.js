@@ -22,7 +22,7 @@
  *  - 回本月数/折扣声称全派生复算，声明对不上即停；
  *  - 入口商店/个人中心永不去市场；凭证字段递归
  *    拒绝只报字段名不回显。 */
-const { TIERS } = require('./tier_charts.js');
+const { TIERS } = require('../src/lib/tier_charts.js');
 const PAID_TIERS = TIERS.map((t) => t.id)
   .filter((id) => id !== 'free');
 const VENUES = Object.freeze(['shop', 'personal_center']);

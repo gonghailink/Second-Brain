@@ -4,7 +4,7 @@ const assert = require('node:assert');
 const { validateRecoveryPolicy, checkSwitchRecovery } =
   require('../scripts/membership_switch_recovery_check.js');
 const { deriveMembershipSwitches } =
-  require('./membership_switch_check.js');
+  require('../src/lib/membership_switch_check.js');
 const { derivePlanKey } =
   require('../scripts/membership_switch_reconcile_check.js');
 const NOW = '2026-12-25T02:20:00+08:00';

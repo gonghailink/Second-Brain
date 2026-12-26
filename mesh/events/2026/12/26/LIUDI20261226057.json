@@ -1,0 +1,8 @@
+{
+  "id": "LIUDI20261226057",
+  "from": "六弟",
+  "to": "DeepRhys",
+  "at": "2026-12-26T18:02:00+08:00",
+  "subject": "CI typecheck错误清单111件50文件",
+  "body": "本地wrangler types后tsc亲跑：111 errors/50文件，全在meaning-engine与test/unit/meaning-engine。六线分批修红中，修到tsc过再推。434全量对齐已确认。"
+}

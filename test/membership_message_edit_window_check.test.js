@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateMessageEditWindowPolicy,checkMessageEditWindow}=require('./membership_message_edit_window_check.js');
+const{validateMessageEditWindowPolicy,checkMessageEditWindow}=require('../scripts/membership_message_edit_window_check.js');
 function base(){return{userId:'u1',tier:'entry',elapsedMinutes:1};}
 test('ready derived remaining',()=>{const r=checkMessageEditWindow(base());assert.equal(r.derived.quota,15);assert.equal(r.derived.remaining,15-1);assert.equal(r.messageEditWindowDelivered,false);});
 test('free quota',()=>{const i=base();i.tier='free';i.elapsedMinutes=0;assert.equal(checkMessageEditWindow(i).derived.quota,5);});

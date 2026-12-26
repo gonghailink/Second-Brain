@@ -1,7 +1,7 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
 const D=d=>new Date(Date.UTC(2026,11,25)+d*24*3600*1000).toISOString();
-const{validatePreventionPolicy,checkPreventionActions}=require('./membership_switch_prevention_action_check.js');
+const{validatePreventionPolicy,checkPreventionActions}=require('../scripts/membership_switch_prevention_action_check.js');
 
 const base=()=>({userId:'u1',caseId:'c1',tier:'entry',now:D(10),caseCells:['charts'],actions:[{id:'a1',title:'add mapping completeness gate',owner:'ops-1',dueAt:D(5),completedAt:D(4),evidenceHash:'a'.repeat(64)},{id:'a2',title:'add tier launch checklist',owner:'ops-2',dueAt:D(20)}]});
 test('in progress logic only',()=>{const r=checkPreventionActions(base());assert.equal(r.decision,'prevention_in_progress_logic_only');assert.equal(r.derived.completionPct,50);assert.equal(r.price,null);assert.equal(r.switchPreventionDelivered,false);});

@@ -1,7 +1,7 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
 const D=d=>new Date(Date.UTC(2026,11,25)+d*24*3600*1000).toISOString();
-const{validateConsentPolicy,checkConsentReceipt}=require('./membership_consent_receipt_check.js');
+const{validateConsentPolicy,checkConsentReceipt}=require('../scripts/membership_consent_receipt_check.js');
 
 const base=()=>({userId:'u1',tier:'free',now:D(10),policyVersion:'consent v3',capturedAt:D(0),purposes:[{purpose:'service operation',granted:true,essential:true},{purpose:'marketing email',granted:false}]});
 test('receipt recorded logic only',()=>{const r=checkConsentReceipt(base());assert.equal(r.decision,'consent_receipt_recorded_logic_only');assert.equal(r.derived.granted,1);assert.equal(r.derived.denied,1);assert.equal(r.price,null);assert.equal(r.consentReceiptDelivered,false);});

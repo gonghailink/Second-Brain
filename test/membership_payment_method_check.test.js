@@ -1,7 +1,7 @@
 'use strict';
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
-const {validatePaymentMethodPolicy,checkPaymentMethod}=require('./membership_payment_method_check.js');
+const {validatePaymentMethodPolicy,checkPaymentMethod}=require('../scripts/membership_payment_method_check.js');
 const D=(d)=>new Date(Date.UTC(2026,11,25)+d*24*3600*1000).toISOString();
 function base(){return {userId:'u1',tier:'entry',now:D(0),methods:[{label:'card visa',fingerprint:'fp-abc123',isDefault:true,expiresAt:D(365)}]};}
 test('ready',()=>{const r=checkPaymentMethod(base());assert.equal(r.decision,'payment_method_ready_logic_only');});

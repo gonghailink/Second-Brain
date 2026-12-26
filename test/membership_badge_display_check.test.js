@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateBadgeDisplayPolicy:validate,checkBadgeDisplay:check}=require('./membership_badge_display_check.js');
+const{validateBadgeDisplayPolicy:validate,checkBadgeDisplay:check}=require('../scripts/membership_badge_display_check.js');
 const D=d=>new Date(Date.UTC(2026,11,25)+d*24*3600*1000).toISOString();
 const H='e'.repeat(64);
 function base(){return {userId:'u1',tier:'medium',now:D(0),badgeIds:['a','b','c']};}

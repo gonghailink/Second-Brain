@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateCertificateLimitPolicy,checkCertificateLimit}=require('./membership_certificate_limit_check.js');
+const{validateCertificateLimitPolicy,checkCertificateLimit}=require('../scripts/membership_certificate_limit_check.js');
 function base(){return{userId:'u1',tier:'entry',usedCertificates:1};}
 test('ready derived remaining',()=>{const r=checkCertificateLimit(base());assert.equal(r.derived.quota,10);assert.equal(r.derived.remaining,10-1);assert.equal(r.certificateLimitDelivered,false);});
 test('free quota',()=>{const i=base();i.tier='free';i.usedCertificates=0;assert.equal(checkCertificateLimit(i).derived.quota,1);});

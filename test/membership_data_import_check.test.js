@@ -2,7 +2,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { checkMembershipDataImport, validateImportPolicy } =
-  require('./membership_data_import_check.js');
+  require('../scripts/membership_data_import_check.js');
 
 const base = { userId: 'u1', tier: 'entry',
   items: [{ category: 'brain_articles', format: 'markdown', sizeMB: 12.5 },

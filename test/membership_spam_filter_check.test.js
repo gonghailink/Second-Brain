@@ -1,7 +1,7 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
 
-const{validateSpamFilterPolicy,checkSpamFilter}=require('./membership_spam_filter_check.js');
+const{validateSpamFilterPolicy,checkSpamFilter}=require('../scripts/membership_spam_filter_check.js');
 function base(){return{userId:'u1',tier:'entry',scanned:1000,flagged:100,falsePositives:5};}
 test('ready derived rates quarantine',()=>{const r=checkSpamFilter(base());assert.equal(r.decision,'spam_filter_ready_logic_only');assert.equal(r.derived.spamRatePercent,10);assert.equal(r.derived.falsePositivePercent,0.5);assert.equal(r.derived.quarantined,95);assert.equal(r.derived.deleted,0);assert.equal(r.price,null);assert.equal(r.spamFilterDelivered,false);assert.equal(r.matrixSocial,'OFF_RESERVED');});
 test('fp too high stops',()=>{const i=base();i.falsePositives=50;assert.equal(checkSpamFilter(i).reason,'false_positive_rate_too_high');});

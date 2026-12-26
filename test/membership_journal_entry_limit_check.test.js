@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateJournalEntryLimitPolicy,checkJournalEntryLimit}=require('./membership_journal_entry_limit_check.js');
+const{validateJournalEntryLimitPolicy,checkJournalEntryLimit}=require('../scripts/membership_journal_entry_limit_check.js');
 function base(){return{userId:'u1',tier:'entry',usedJournalEntries:1};}
 test('ready derived remaining',()=>{const r=checkJournalEntryLimit(base());assert.equal(r.derived.quota,1000);assert.equal(r.derived.remaining,1000-1);assert.equal(r.journalEntryLimitDelivered,false);});
 test('free quota',()=>{const i=base();i.tier='free';i.usedJournalEntries=0;assert.equal(checkJournalEntryLimit(i).derived.quota,100);});

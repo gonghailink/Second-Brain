@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateCalorieEntryLimitPolicy,checkCalorieEntryLimit}=require('./membership_calorie_entry_limit_check.js');
+const{validateCalorieEntryLimitPolicy,checkCalorieEntryLimit}=require('../scripts/membership_calorie_entry_limit_check.js');
 function base(){return{userId:'u1',tier:'entry',usedCalorieEntries:1};}
 test('ready derived remaining',()=>{const r=checkCalorieEntryLimit(base());assert.equal(r.derived.quota,1000);assert.equal(r.derived.remaining,1000-1);assert.equal(r.calorieEntryLimitDelivered,false);});
 test('free quota',()=>{const i=base();i.tier='free';i.usedCalorieEntries=0;assert.equal(checkCalorieEntryLimit(i).derived.quota,100);});

@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateMovieWatchlistLimitPolicy,checkMovieWatchlistLimit}=require('./membership_movie_watchlist_limit_check.js');
+const{validateMovieWatchlistLimitPolicy,checkMovieWatchlistLimit}=require('../scripts/membership_movie_watchlist_limit_check.js');
 function base(){return{userId:'u1',tier:'entry',usedMovies:1};}
 test('ready derived remaining',()=>{const r=checkMovieWatchlistLimit(base());assert.equal(r.derived.quota,500);assert.equal(r.derived.remaining,500-1);assert.equal(r.movieWatchlistLimitDelivered,false);});
 test('free quota',()=>{const i=base();i.tier='free';i.usedMovies=0;assert.equal(checkMovieWatchlistLimit(i).derived.quota,50);});

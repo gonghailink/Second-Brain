@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateAutoBackupIntervalPolicy,checkAutoBackupInterval}=require('./membership_auto_backup_interval_check.js');
+const{validateAutoBackupIntervalPolicy,checkAutoBackupInterval}=require('../scripts/membership_auto_backup_interval_check.js');
 function base(){return{userId:'u1',tier:'entry',requestedHours:1};}
 test('ready derived remaining',()=>{const r=checkAutoBackupInterval(base());assert.equal(r.derived.quota,30);assert.equal(r.derived.remaining,30-1);assert.equal(r.autoBackupIntervalDelivered,false);});
 test('free quota',()=>{const i=base();i.tier='free';i.requestedHours=0;assert.equal(checkAutoBackupInterval(i).derived.quota,4);});

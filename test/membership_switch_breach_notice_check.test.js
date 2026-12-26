@@ -2,7 +2,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { validateNoticePolicy, checkBreachNotice } =
-  require('./membership_switch_breach_notice_check.js');
+  require('../scripts/membership_switch_breach_notice_check.js');
 const H = (h) => new Date(Date.UTC(2026, 11, 25) + h * 3600 * 1000).toISOString();
 const D = (c) => c.repeat(64);
 function notice(audience, h, digest) {

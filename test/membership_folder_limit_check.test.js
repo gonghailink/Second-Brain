@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateFolderLimitPolicy:validate,checkFolderLimit:check}=require('./membership_folder_limit_check.js');
+const{validateFolderLimitPolicy:validate,checkFolderLimit:check}=require('../scripts/membership_folder_limit_check.js');
 const D=d=>new Date(Date.UTC(2026,11,25)+d*24*3600*1000).toISOString();
 const H='e'.repeat(64);
 function base(){return {userId:'u1',tier:'entry',now:D(0),usedFolders:90,addFolders:10,depth:3};}

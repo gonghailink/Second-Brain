@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateAlertChannelPolicy,checkAlertChannel}=require('./membership_alert_channel_check.js');
+const{validateAlertChannelPolicy,checkAlertChannel}=require('../scripts/membership_alert_channel_check.js');
 const H='a'.repeat(64);
 function base(){return{userId:'u1',tier:'entry',channel:'email',verified:true,destinationHash:H,existingChannels:['in_app']};}
 test('ready derived count',()=>{const r=checkAlertChannel(base());assert.equal(r.decision,'alert_channel_ready_logic_only');assert.equal(r.derived.channelCountAfter,2);assert.equal(r.price,null);assert.equal(r.alertChannelDelivered,false);assert.equal(r.matrixSocial,'OFF_RESERVED');});

@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateReportSchedulePolicy,checkReportSchedule}=require('./membership_report_schedule_check.js');
+const{validateReportSchedulePolicy,checkReportSchedule}=require('../scripts/membership_report_schedule_check.js');
 function base(){return{userId:'u1',tier:'medium',frequency:'weekly',timezone:'Asia/Shanghai',recipients:['a@example.com','b@example.com'],existingSchedules:1};}
 test('ready derived',()=>{const r=checkReportSchedule(base());assert.equal(r.decision,'report_schedule_ready_logic_only');assert.equal(r.derived.recipientCount,2);assert.equal(r.derived.remainingAfter,1);assert.equal(r.price,null);assert.equal(r.sellable,0);assert.equal(r.reportScheduleDelivered,false);assert.equal(r.flipsTrueNumber,false);assert.equal(r.matrixSocial,'OFF_RESERVED');});
 test('free stops',()=>{const i=base();i.tier='free';i.existingSchedules=0;assert.equal(checkReportSchedule(i).reason,'schedule_count_over_tier_cap');});

@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateDisplayNameChangePolicy,checkDisplayNameChange}=require('./membership_display_name_change_check.js');
+const{validateDisplayNameChangePolicy,checkDisplayNameChange}=require('../scripts/membership_display_name_change_check.js');
 function base(){return{userId:'u1',tier:'entry',newName:'new name',daysSinceLast:30};}
 test('ready',()=>{const r=checkDisplayNameChange(base());assert.equal(r.derived.waitDays,0);assert.equal(r.displayNameChangeDelivered,false);});
 test('cooldown',()=>{const i=base();i.daysSinceLast=10;const r=checkDisplayNameChange(i);assert.equal(r.reason,'display_name_cooldown');assert.equal(r.derived.waitDays,20);});

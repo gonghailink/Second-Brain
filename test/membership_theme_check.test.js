@@ -2,7 +2,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert');
 const { validateThemePolicy, checkTheme, contrastRatio } =
-  require('./membership_theme_check.js');
+  require('../scripts/membership_theme_check.js');
 const base = { venue: 'settings', tier: 'free',
   ownerId: 'u1', requesterId: 'u1' };
 test('basic modes free all tiers incl admin, default system', () => {

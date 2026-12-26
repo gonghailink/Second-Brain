@@ -1,7 +1,7 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
 const D=d=>new Date(Date.UTC(2026,11,25)+d*24*3600*1000).toISOString();
-const{validateBanAppealPolicy,checkBanAppeal}=require('./membership_ban_appeal_check.js');
+const{validateBanAppealPolicy,checkBanAppeal}=require('../scripts/membership_ban_appeal_check.js');
 const base=()=>({userId:'u1',tier:'free',now:D(0),bannedAt:D(-5),grounds:'误判申诉说明',evidenceHash:'a'.repeat(64),bannerId:'admin1',reviewerId:'admin2',priorAppeals:0,outcome:'pending'});
 test('pending logic only',()=>{const r=checkBanAppeal(base());assert.equal(r.decision,'appeal_pending_logic_only');assert.equal(r.derived.daysSinceBan,5);assert.equal(r.banAppealDelivered,false);assert.equal(r.price,null);});
 test('overturned named',()=>{const i=base();i.outcome='overturned';assert.equal(checkBanAppeal(i).decision,'appeal_overturned_logic_only');});

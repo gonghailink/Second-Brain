@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateMapPinLimitPolicy,checkMapPinLimit}=require('./membership_map_pin_limit_check.js');
+const{validateMapPinLimitPolicy,checkMapPinLimit}=require('../scripts/membership_map_pin_limit_check.js');
 function base(){return{userId:'u1',tier:'entry',usedMapPins:1};}
 test('ready derived remaining',()=>{const r=checkMapPinLimit(base());assert.equal(r.derived.quota,100);assert.equal(r.derived.remaining,100-1);assert.equal(r.mapPinLimitDelivered,false);});
 test('free quota',()=>{const i=base();i.tier='free';i.usedMapPins=0;assert.equal(checkMapPinLimit(i).derived.quota,10);});

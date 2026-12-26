@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateMemberInvitationPolicy,checkMemberInvitation}=require('./membership_member_invitation_check.js');
+const{validateMemberInvitationPolicy,checkMemberInvitation}=require('../scripts/membership_member_invitation_check.js');
 const D=d=>new Date(Date.UTC(2026,11,25)+d*24*3600*1000).toISOString();
 const H='b'.repeat(64);
 function base(){return{userId:'u1',tier:'medium',now:D(0),inviteeEmailHash:H,currentMembers:0,pendingInvites:0};}

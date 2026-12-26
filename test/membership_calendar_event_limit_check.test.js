@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateCalendarEventLimitPolicy,checkCalendarEventLimit}=require('./membership_calendar_event_limit_check.js');
+const{validateCalendarEventLimitPolicy,checkCalendarEventLimit}=require('../scripts/membership_calendar_event_limit_check.js');
 function base(){return{userId:'u1',tier:'entry',usedEvents:1};}
 test('ready derived remaining',()=>{const r=checkCalendarEventLimit(base());assert.equal(r.derived.quota,1000);assert.equal(r.derived.remaining,1000-1);assert.equal(r.calendarEventLimitDelivered,false);});
 test('free quota',()=>{const i=base();i.tier='free';i.usedEvents=0;assert.equal(checkCalendarEventLimit(i).derived.quota,100);});

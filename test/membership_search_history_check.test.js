@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { validateSearchHistoryPolicy, checkSearchHistory } =
-  require('./membership_search_history_check.js');
+  require('../scripts/membership_search_history_check.js');
 const base = { venue: 'personal_center', tier: 'free',
   ownerId: 'u1', requesterId: 'u1' };
 

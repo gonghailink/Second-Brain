@@ -1,7 +1,7 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
 
-const{validateWatermarkPolicy,checkWatermark}=require('./membership_watermark_check.js');
+const{validateWatermarkPolicy,checkWatermark}=require('../scripts/membership_watermark_check.js');
 const H='a'.repeat(64);
 function base(){return{userId:'u1',tier:'entry',custom:true,watermarkText:'my studio mark',contentHash:H,opacity:30};}
 test('ready derived visible',()=>{const r=checkWatermark(base());assert.equal(r.decision,'watermark_ready_logic_only');assert.equal(r.derived.visible,true);assert.equal(r.derived.contentHashPrefix,'aaaaaaaa');assert.equal(r.price,null);assert.equal(r.watermarkDelivered,false);assert.equal(r.matrixSocial,'OFF_RESERVED');});

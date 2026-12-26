@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateChannelLimitPolicy,checkChannelLimit}=require('./membership_channel_limit_check.js');
+const{validateChannelLimitPolicy,checkChannelLimit}=require('../scripts/membership_channel_limit_check.js');
 function base(){return{userId:'u1',tier:'entry',usedChannels:1};}
 test('ready derived remaining',()=>{const r=checkChannelLimit(base());assert.equal(r.derived.quota,20);assert.equal(r.derived.remaining,20-1);assert.equal(r.channelLimitDelivered,false);});
 test('free quota',()=>{const i=base();i.tier='free';i.usedChannels=0;assert.equal(checkChannelLimit(i).derived.quota,3);});

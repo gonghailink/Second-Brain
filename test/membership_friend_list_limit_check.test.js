@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateFriendListLimitPolicy,checkFriendListLimit}=require('./membership_friend_list_limit_check.js');
+const{validateFriendListLimitPolicy,checkFriendListLimit}=require('../scripts/membership_friend_list_limit_check.js');
 function base(){return{userId:'u1',tier:'entry',usedFriends:1};}
 test('ready derived remaining',()=>{const r=checkFriendListLimit(base());assert.equal(r.derived.quota,500);assert.equal(r.derived.remaining,500-1);assert.equal(r.friendListLimitDelivered,false);});
 test('free quota',()=>{const i=base();i.tier='free';i.usedFriends=0;assert.equal(checkFriendListLimit(i).derived.quota,50);});

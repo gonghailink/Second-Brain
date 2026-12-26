@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateExpenseReceiptLimitPolicy,checkExpenseReceiptLimit}=require('./membership_expense_receipt_limit_check.js');
+const{validateExpenseReceiptLimitPolicy,checkExpenseReceiptLimit}=require('../scripts/membership_expense_receipt_limit_check.js');
 function base(){return{userId:'u1',tier:'entry',usedReceipts:1};}
 test('ready derived remaining',()=>{const r=checkExpenseReceiptLimit(base());assert.equal(r.derived.quota,100);assert.equal(r.derived.remaining,100-1);assert.equal(r.expenseReceiptLimitDelivered,false);});
 test('free quota',()=>{const i=base();i.tier='free';i.usedReceipts=0;assert.equal(checkExpenseReceiptLimit(i).derived.quota,10);});

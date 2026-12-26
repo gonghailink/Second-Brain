@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateLoginAlertPolicy,checkLoginAlert}=require('./membership_login_alert_check.js');
+const{validateLoginAlertPolicy,checkLoginAlert}=require('../scripts/membership_login_alert_check.js');
 const H='d'.repeat(64);
 function base(){return{userId:'u1',tier:'free',deviceHash:H,knownDevice:false,recentFailures:0};}
 test('new device alerts free tier',()=>{const r=checkLoginAlert(base());assert.equal(r.decision,'login_alert_send_logic_only');assert.equal(r.derived.newDeviceAlert,true);assert.equal(r.price,null);assert.equal(r.loginAlertDelivered,false);});

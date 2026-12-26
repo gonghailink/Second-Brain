@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateWidgetSlotLimitPolicy,checkWidgetSlotLimit}=require('./membership_widget_slot_limit_check.js');
+const{validateWidgetSlotLimitPolicy,checkWidgetSlotLimit}=require('../scripts/membership_widget_slot_limit_check.js');
 function base(){return{userId:'u1',tier:'entry',usedWidgetSlots:1};}
 test('ready derived remaining',()=>{const r=checkWidgetSlotLimit(base());assert.equal(r.derived.quota,6);assert.equal(r.derived.remaining,6-1);assert.equal(r.widgetSlotLimitDelivered,false);});
 test('free quota',()=>{const i=base();i.tier='free';i.usedWidgetSlots=0;assert.equal(checkWidgetSlotLimit(i).derived.quota,2);});

@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateApprovalWorkflowPolicy,checkApprovalWorkflow}=require('./membership_approval_workflow_check.js');
+const{validateApprovalWorkflowPolicy,checkApprovalWorkflow}=require('../scripts/membership_approval_workflow_check.js');
 const D=d=>new Date(Date.UTC(2026,11,25)+d*24*3600*1000).toISOString();
 function base(){return{userId:'u1',tier:'medium',now:D(0),action:'delete-workspace',approvals:['u2','u3'],submittedAt:D(-1)};}
 test('passed derived',()=>{const r=checkApprovalWorkflow(base());assert.equal(r.decision,'approval_passed_logic_only');assert.equal(r.derived.remaining,0);assert.equal(r.price,null);assert.equal(r.approvalWorkflowDelivered,false);});

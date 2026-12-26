@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateEmailTemplateLimitPolicy,checkEmailTemplateLimit}=require('./membership_email_template_limit_check.js');
+const{validateEmailTemplateLimitPolicy,checkEmailTemplateLimit}=require('../scripts/membership_email_template_limit_check.js');
 function base(){return{userId:'u1',tier:'entry',usedEmailTemplates:1};}
 test('ready derived remaining',()=>{const r=checkEmailTemplateLimit(base());assert.equal(r.derived.quota,20);assert.equal(r.derived.remaining,20-1);assert.equal(r.emailTemplateLimitDelivered,false);});
 test('free quota',()=>{const i=base();i.tier='free';i.usedEmailTemplates=0;assert.equal(checkEmailTemplateLimit(i).derived.quota,3);});

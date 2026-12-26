@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateNewsletterSubscriberLimitPolicy,checkNewsletterSubscriberLimit}=require('./membership_newsletter_subscriber_limit_check.js');
+const{validateNewsletterSubscriberLimitPolicy,checkNewsletterSubscriberLimit}=require('../scripts/membership_newsletter_subscriber_limit_check.js');
 function base(){return{userId:'u1',tier:'entry',usedSubscribers:1};}
 test('ready derived remaining',()=>{const r=checkNewsletterSubscriberLimit(base());assert.equal(r.derived.quota,100);assert.equal(r.derived.remaining,100-1);assert.equal(r.newsletterSubscriberLimitDelivered,false);});
 test('free quota',()=>{const i=base();i.tier='free';i.usedSubscribers=0;assert.equal(checkNewsletterSubscriberLimit(i).derived.quota,0);});

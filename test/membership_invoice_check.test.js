@@ -2,7 +2,7 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 
-const {validateInvoicePolicy,checkInvoice}=require('./membership_invoice_check.js');
+const {validateInvoicePolicy,checkInvoice}=require('../scripts/membership_invoice_check.js');
 const D=(d)=>new Date(Date.UTC(2026,11,25)+d*24*3600*1000).toISOString();
 function base(){return{userId:'u1',tier:'entry',now:D(5),paymentConfirmed:true,
  paidCents:1500,invoiceNo:'INV-1',existingInvoiceNos:['INV-0'],paymentAt:D(0),

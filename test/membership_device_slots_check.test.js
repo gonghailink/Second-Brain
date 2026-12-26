@@ -1,7 +1,7 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
 const D=d=>new Date(Date.UTC(2026,11,25)+d*24*3600*1000).toISOString();
-const{validateDeviceSlotsPolicy,checkDeviceSlots}=require('./membership_device_slots_check.js');
+const{validateDeviceSlotsPolicy,checkDeviceSlots}=require('../scripts/membership_device_slots_check.js');
 const base=()=>({userId:'u1',tier:'entry',now:D(0),devices:[{id:'tv1'}],newDeviceId:'tv2'});
 test('slot available logic only',()=>{const r=checkDeviceSlots(base());assert.equal(r.decision,'device_slot_available_logic_only');assert.equal(r.derived.quota,2);assert.equal(r.deviceSlotsDelivered,false);});
 test('slot full named',()=>{const i=base();i.devices=[{id:'a'},{id:'b'}];assert.equal(checkDeviceSlots(i).decision,'device_slot_full_logic_only');});

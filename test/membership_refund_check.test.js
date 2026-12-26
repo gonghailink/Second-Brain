@@ -2,7 +2,7 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 
-const {validateRefundPolicy,checkRefund}=require('./membership_refund_check.js');
+const {validateRefundPolicy,checkRefund}=require('../scripts/membership_refund_check.js');
 const D=(d)=>new Date(Date.UTC(2026,11,25)+d*24*3600*1000).toISOString();
 function base(){return{userId:'u1',tier:'entry',now:D(5),paidCents:1500,
  refundMethod:'original',paidAt:D(0),expiresAt:D(30)};}

@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateAlbumLimitPolicy,checkAlbumLimit}=require('./membership_album_limit_check.js');
+const{validateAlbumLimitPolicy,checkAlbumLimit}=require('../scripts/membership_album_limit_check.js');
 function base(){return{userId:'u1',tier:'entry',usedAlbums:1};}
 test('ready derived remaining',()=>{const r=checkAlbumLimit(base());assert.equal(r.derived.quota,30);assert.equal(r.derived.remaining,30-1);assert.equal(r.albumLimitDelivered,false);});
 test('free quota',()=>{const i=base();i.tier='free';i.usedAlbums=0;assert.equal(checkAlbumLimit(i).derived.quota,3);});

@@ -1,7 +1,7 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
 const D=d=>new Date(Date.UTC(2026,11,25)+d*24*3600*1000).toISOString();
-const{validateAppealPolicy,checkSwitchAppeal}=require('./membership_switch_appeal_check.js');
+const{validateAppealPolicy,checkSwitchAppeal}=require('../scripts/membership_switch_appeal_check.js');
 
 const base=()=>({userId:'u1',caseId:'c1',tier:'entry',now:D(10),caseCells:['charts'],decidedAt:D(0),grounds:'switch was already paid and active',originalDecider:'a',reviewer:'b'});
 test('pending review logic only',()=>{const r=checkSwitchAppeal(base());assert.equal(r.decision,'appeal_pending_review_logic_only');assert.equal(r.price,null);assert.equal(r.switchAppealDelivered,false);assert.equal(r.matrixSocial,'OFF_RESERVED');});

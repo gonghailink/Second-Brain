@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateShareExpiryPolicy,checkShareExpiry}=require('./membership_share_expiry_check.js');
+const{validateShareExpiryPolicy,checkShareExpiry}=require('../scripts/membership_share_expiry_check.js');
 function base(){return{userId:'u1',tier:'entry',requestedDays:1};}
 test('ready derived remaining',()=>{const r=checkShareExpiry(base());assert.equal(r.derived.quota,7);assert.equal(r.derived.remaining,7-1);assert.equal(r.shareExpiryDelivered,false);});
 test('free quota',()=>{const i=base();i.tier='free';i.requestedDays=0;assert.equal(checkShareExpiry(i).derived.quota,1);});

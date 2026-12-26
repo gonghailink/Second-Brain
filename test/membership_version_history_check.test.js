@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateVersionHistoryPolicy,checkVersionHistory}=require('./membership_version_history_check.js');
+const{validateVersionHistoryPolicy,checkVersionHistory}=require('../scripts/membership_version_history_check.js');
 function base(){return{userId:'u1',tier:'entry',versionAgesDays:[1,30,31],targetAgeDays:30};}
 test('ready derived counts',()=>{const r=checkVersionHistory(base());assert.equal(r.decision,'version_restore_ready_logic_only');assert.equal(r.derived.restorable,2);assert.equal(r.derived.expired,1);assert.equal(r.derived.keepsCurrentCopy,true);assert.equal(r.versionHistoryDelivered,false);});
 test('expired target stops',()=>{const i=base();i.targetAgeDays=31;assert.equal(checkVersionHistory(i).reason,'version_expired');});

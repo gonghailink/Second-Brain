@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateSubtitleMinutesPolicy,checkSubtitleMinutes}=require('./membership_subtitle_minutes_check.js');
+const{validateSubtitleMinutesPolicy,checkSubtitleMinutes}=require('../scripts/membership_subtitle_minutes_check.js');
 function base(){return{userId:'u1',tier:'entry',usedCount:1};}
 test('ready derived remaining',()=>{const r=checkSubtitleMinutes(base());assert.equal(r.derived.quota,60);assert.equal(r.derived.remaining,60-1);assert.equal(r.subtitleMinutesDelivered,false);assert.equal(r.price,null);assert.equal(r.sellable,0);});
 test('free quota',()=>{const i=base();i.tier='free';i.usedCount=0;assert.equal(checkSubtitleMinutes(i).derived.quota,0);});

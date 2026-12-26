@@ -1,7 +1,7 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
 
-const{validateMessageLimitPolicy,checkMessageLimit}=require('./membership_message_limit_check.js');
+const{validateMessageLimitPolicy,checkMessageLimit}=require('../scripts/membership_message_limit_check.js');
 const D=d=>new Date(Date.UTC(2026,11,25)+d*24*3600*1000).toISOString();
 function base(){return{userId:'u1',tier:'entry',now:D(0),sentToday:99,charCount:500};}
 test('ready derived usage',()=>{const r=checkMessageLimit(base());assert.equal(r.decision,'message_limit_ready_logic_only');assert.equal(r.derived.usageRate,50);assert.equal(r.derived.remainingAfter,100);assert.equal(r.price,null);assert.equal(r.messageLimitDelivered,false);assert.equal(r.matrixSocial,'OFF_RESERVED');});

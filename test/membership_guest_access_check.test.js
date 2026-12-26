@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateGuestAccessPolicy,checkGuestAccess}=require('./membership_guest_access_check.js');
+const{validateGuestAccessPolicy,checkGuestAccess}=require('../scripts/membership_guest_access_check.js');
 function base(){return{userId:'u1',tier:'entry',currentGuests:1,guestRole:'viewer',guestDays:7};}
 test('ready derived remaining',()=>{const r=checkGuestAccess(base());assert.equal(r.decision,'guest_invite_ready_logic_only');assert.equal(r.derived.remaining,1);assert.equal(r.guestAccessDelivered,false);});
 test('at limit stops',()=>{const i=base();i.currentGuests=2;assert.equal(checkGuestAccess(i).reason,'guest_limit_reached');});

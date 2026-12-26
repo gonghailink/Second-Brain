@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateAutomationPolicy,checkAutomationLimit}=require('./membership_automation_limit_check.js');
+const{validateAutomationPolicy,checkAutomationLimit}=require('../scripts/membership_automation_limit_check.js');
 function base(){return{userId:'u1',tier:'medium',trigger:'schedule',enabledRules:4,runsToday:50};}
 test('ready derived',()=>{const r=checkAutomationLimit(base());assert.equal(r.decision,'automation_ready_logic_only');assert.equal(r.derived.remainingRules,5);assert.equal(r.derived.remainingRuns,150);assert.equal(r.price,null);assert.equal(r.sellable,0);assert.equal(r.automationDelivered,false);assert.equal(r.flipsTrueNumber,false);assert.equal(r.matrixSocial,'OFF_RESERVED');});
 test('free stops',()=>{const i=base();i.tier='free';i.enabledRules=0;i.runsToday=0;assert.equal(checkAutomationLimit(i).reason,'rule_count_over_tier_cap');});

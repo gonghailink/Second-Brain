@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validatePdfAnnotationLimitPolicy,checkPdfAnnotationLimit}=require('./membership_pdf_annotation_limit_check.js');
+const{validatePdfAnnotationLimitPolicy,checkPdfAnnotationLimit}=require('../scripts/membership_pdf_annotation_limit_check.js');
 function base(){return{userId:'u1',tier:'entry',usedCount:1};}
 test('ready derived remaining',()=>{const r=checkPdfAnnotationLimit(base());assert.equal(r.derived.quota,500);assert.equal(r.derived.remaining,500-1);assert.equal(r.pdfAnnotationLimitDelivered,false);assert.equal(r.price,null);assert.equal(r.sellable,0);});
 test('free quota',()=>{const i=base();i.tier='free';i.usedCount=0;assert.equal(checkPdfAnnotationLimit(i).derived.quota,50);});

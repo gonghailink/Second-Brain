@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateEmojiPackPolicy,checkEmojiPack}=require('./membership_emoji_pack_check.js');
+const{validateEmojiPackPolicy,checkEmojiPack}=require('../scripts/membership_emoji_pack_check.js');
 function base(){return{userId:'u1',tier:'entry',current:19,imageHash:'a'.repeat(64)};}
 test('ready',()=>{const r=checkEmojiPack(base());assert.equal(r.decision,'emoji_pack_add_ready_logic_only');assert.equal(r.derived.remaining,1);assert.equal(r.price,null);assert.equal(r.emojiPackDelivered,false);});
 test('at limit',()=>{const i=base();i.current=20;assert.equal(checkEmojiPack(i).reason,'emoji_pack_limit_reached');});

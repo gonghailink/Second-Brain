@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validatePhoneVerificationPolicy,checkPhoneVerification}=require('./membership_phone_verification_check.js');
+const{validatePhoneVerificationPolicy,checkPhoneVerification}=require('../scripts/membership_phone_verification_check.js');
 const H='c'.repeat(64);const T=s=>new Date(Date.UTC(2026,11,25)+s*1000).toISOString();
 function base(){return{userId:'u1',tier:'entry',now:T(60),phone:'+8613800000000',codeHash:H,sentAt:T(0),attempts:0};}
 test('sent logic only',()=>{const r=checkPhoneVerification(base());assert.equal(r.decision,'phone_code_sent_logic_only');assert.equal(r.derived.attemptsRemaining,5);assert.equal(r.price,null);assert.equal(r.phoneVerificationDelivered,false);assert.equal(r.matrixSocial,'OFF_RESERVED');});

@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateMaintenanceWindowPolicy,checkMaintenanceWindow}=require('./membership_maintenance_window_check.js');
+const{validateMaintenanceWindowPolicy,checkMaintenanceWindow}=require('../scripts/membership_maintenance_window_check.js');
 const H=h=>new Date(Date.UTC(2026,11,25)+h*3600000).toISOString();
 function base(){return{userId:'u1',tier:'advanced',now:H(0),startsAt:H(72),durationHours:8,reasonText:'database upgrade window',paidUsersNotified:true};}
 test('ready derived ends',()=>{const r=checkMaintenanceWindow(base());assert.equal(r.decision,'maintenance_window_ready_logic_only');assert.equal(r.derived.noticeHours,72);assert.equal(r.derived.endsAt,H(80));assert.equal(r.maintenanceWindowDelivered,false);assert.equal(r.price,null);});

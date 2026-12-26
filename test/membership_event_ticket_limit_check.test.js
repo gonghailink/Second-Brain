@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateEventTicketLimitPolicy,checkEventTicketLimit}=require('./membership_event_ticket_limit_check.js');
+const{validateEventTicketLimitPolicy,checkEventTicketLimit}=require('../scripts/membership_event_ticket_limit_check.js');
 function base(){return{userId:'u1',tier:'entry',usedTickets:1};}
 test('ready derived remaining',()=>{const r=checkEventTicketLimit(base());assert.equal(r.derived.quota,50);assert.equal(r.derived.remaining,50-1);assert.equal(r.eventTicketLimitDelivered,false);});
 test('free quota',()=>{const i=base();i.tier='free';i.usedTickets=0;assert.equal(checkEventTicketLimit(i).derived.quota,5);});

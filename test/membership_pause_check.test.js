@@ -2,7 +2,7 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 
-const {validatePausePolicy,checkPause}=require('./membership_pause_check.js');
+const {validatePausePolicy,checkPause}=require('../scripts/membership_pause_check.js');
 const D=(d)=>new Date(Date.UTC(2026,11,25)+d*24*3600*1000).toISOString();
 function base(){return{userId:'u1',tier:'medium',now:D(0),resumeAt:D(30),pausesUsedThisYear:0};}
 test('pause allowed logic only',()=>{const r=checkPause(base());

@@ -2,7 +2,7 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 
-const {validateTrialPolicy,checkTrial}=require('./membership_trial_check.js');
+const {validateTrialPolicy,checkTrial}=require('../scripts/membership_trial_check.js');
 const D=(d)=>new Date(Date.UTC(2026,11,25)+d*24*3600*1000).toISOString();
 function base(){return{userId:'u1',tier:'free',now:D(5),startedAt:D(0),
  identityHash:'a'.repeat(64),priorTrialIdentityHashes:[]};}

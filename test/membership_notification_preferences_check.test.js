@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { validateNotificationPolicy,
   checkNotificationPreferences } =
-  require('./membership_notification_preferences_check.js');
+  require('../scripts/membership_notification_preferences_check.js');
 
 const essential = () => ([
   { category: 'billing', channels: ['in_app', 'email'] },

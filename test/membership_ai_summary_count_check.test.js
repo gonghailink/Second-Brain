@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateAiSummaryCountPolicy,checkAiSummaryCount}=require('./membership_ai_summary_count_check.js');
+const{validateAiSummaryCountPolicy,checkAiSummaryCount}=require('../scripts/membership_ai_summary_count_check.js');
 function base(){return{userId:'u1',tier:'entry',usedCount:1};}
 test('ready derived remaining',()=>{const r=checkAiSummaryCount(base());assert.equal(r.derived.quota,50);assert.equal(r.derived.remaining,50-1);assert.equal(r.aiSummaryCountDelivered,false);assert.equal(r.price,null);assert.equal(r.sellable,0);});
 test('free quota',()=>{const i=base();i.tier='free';i.usedCount=0;assert.equal(checkAiSummaryCount(i).derived.quota,5);});

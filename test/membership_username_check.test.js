@@ -2,7 +2,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert');
 const { validateUsernamePolicy, checkUsername } =
-  require('./membership_username_check.js');
+  require('../scripts/membership_username_check.js');
 const base = { venue: 'settings', tier: 'free',
   ownerId: 'u1', requesterId: 'u1',
   requestedUsername: 'James.Yoon' };

@@ -1,7 +1,7 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
 const D=d=>new Date(Date.UTC(2026,11,25)+d*24*3600*1000).toISOString();
-const{validatePasskeyPolicy,checkPasskey}=require('./membership_passkey_check.js');
+const{validatePasskeyPolicy,checkPasskey}=require('../scripts/membership_passkey_check.js');
 const H=c=>c.repeat(64);
 const base=()=>({userId:'u1',tier:'entry',now:D(0),credentials:[{credentialIdHash:H('a'),transports:['internal']}],action:'add',newCredentialIdHash:H('b'),attestationVerified:true,recoveryCodeSet:true});
 test('add allowed logic only',()=>{const r=checkPasskey(base());assert.equal(r.decision,'passkey_add_allowed_logic_only');assert.equal(r.derived.passkeyCount,1);assert.equal(r.passkeyDelivered,false);});

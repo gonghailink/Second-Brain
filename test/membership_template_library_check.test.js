@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateTemplateLibraryPolicy,checkTemplateLibrary}=require('./membership_template_library_check.js');
+const{validateTemplateLibraryPolicy,checkTemplateLibrary}=require('../scripts/membership_template_library_check.js');
 function base(){return{userId:'u1',tier:'free',current:2,templateName:'weekly report'};}
 test('ready',()=>{const r=checkTemplateLibrary(base());assert.equal(r.derived.remaining,1);assert.equal(r.sellable,0);assert.equal(r.templateLibraryDelivered,false);});
 test('at limit',()=>{const i=base();i.current=3;assert.equal(checkTemplateLibrary(i).reason,'template_library_limit_reached');});

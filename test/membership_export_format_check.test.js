@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateExportFormatPolicy,checkExportFormat}=require('./membership_export_format_check.js');
+const{validateExportFormatPolicy,checkExportFormat}=require('../scripts/membership_export_format_check.js');
 function base(){return{userId:'u1',tier:'free',format:'md'};}
 test('ready',()=>{const r=checkExportFormat(base());assert.equal(r.derived.allowedCount,2);assert.equal(r.exportFormatDelivered,false);});
 test('free pdf stops',()=>{const i=base();i.format='pdf';assert.equal(checkExportFormat(i).reason,'export_format_not_in_tier');});

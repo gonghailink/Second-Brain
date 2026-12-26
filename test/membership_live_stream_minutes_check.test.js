@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateLiveStreamMinutesPolicy,checkLiveStreamMinutes}=require('./membership_live_stream_minutes_check.js');
+const{validateLiveStreamMinutesPolicy,checkLiveStreamMinutes}=require('../scripts/membership_live_stream_minutes_check.js');
 function base(){return{userId:'u1',tier:'entry',usedLiveMinutes:1};}
 test('ready derived remaining',()=>{const r=checkLiveStreamMinutes(base());assert.equal(r.derived.quota,120);assert.equal(r.derived.remaining,120-1);assert.equal(r.liveStreamMinutesDelivered,false);});
 test('free quota',()=>{const i=base();i.tier='free';i.usedLiveMinutes=0;assert.equal(checkLiveStreamMinutes(i).derived.quota,0);});

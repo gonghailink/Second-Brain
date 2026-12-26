@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateIntegrationPolicy,checkIntegrationLimit}=require('./membership_integration_limit_check.js');
+const{validateIntegrationPolicy,checkIntegrationLimit}=require('../scripts/membership_integration_limit_check.js');
 function base(){return{userId:'u1',tier:'medium',provider:'notion',activeProviders:['github','rss']};}
 test('ready derived',()=>{const r=checkIntegrationLimit(base());assert.equal(r.decision,'integration_ready_logic_only');assert.equal(r.derived.remainingAfter,0);assert.equal(r.price,null);assert.equal(r.sellable,0);assert.equal(r.integrationDelivered,false);assert.equal(r.flipsTrueNumber,false);assert.equal(r.matrixSocial,'OFF_RESERVED');});
 test('free stops cap0',()=>{const i=base();i.tier='free';i.activeProviders=[];assert.equal(checkIntegrationLimit(i).reason,'integration_count_over_tier_cap');});

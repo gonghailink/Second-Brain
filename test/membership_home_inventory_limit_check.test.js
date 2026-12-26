@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateHomeInventoryLimitPolicy,checkHomeInventoryLimit}=require('./membership_home_inventory_limit_check.js');
+const{validateHomeInventoryLimitPolicy,checkHomeInventoryLimit}=require('../scripts/membership_home_inventory_limit_check.js');
 function base(){return{userId:'u1',tier:'entry',usedHomeInventoryItems:1};}
 test('ready derived remaining',()=>{const r=checkHomeInventoryLimit(base());assert.equal(r.derived.quota,500);assert.equal(r.derived.remaining,500-1);assert.equal(r.homeInventoryLimitDelivered,false);});
 test('free quota',()=>{const i=base();i.tier='free';i.usedHomeInventoryItems=0;assert.equal(checkHomeInventoryLimit(i).derived.quota,50);});

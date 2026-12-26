@@ -1,7 +1,7 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
 
-const{validateDownloadLimitPolicy,checkDownloadLimit}=require('./membership_download_limit_check.js');
+const{validateDownloadLimitPolicy,checkDownloadLimit}=require('../scripts/membership_download_limit_check.js');
 const D=d=>new Date(Date.UTC(2026,11,25)+d*24*3600*1000).toISOString();
 function base(){return{userId:'u1',tier:'entry',now:D(0),usedToday:10,fileMb:50};}
 test('ready derived remaining',()=>{const r=checkDownloadLimit(base());assert.equal(r.decision,'download_limit_ready_logic_only');assert.equal(r.derived.cap,50);assert.equal(r.derived.remainingAfter,39);assert.equal(r.price,null);assert.equal(r.sellable,0);assert.equal(r.downloadLimitDelivered,false);assert.equal(r.flipsTrueNumber,false);assert.equal(r.matrixSocial,'OFF_RESERVED');});

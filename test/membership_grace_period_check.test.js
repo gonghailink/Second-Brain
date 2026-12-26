@@ -2,7 +2,7 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 
-const {validateGracePolicy,checkGracePeriod}=require('./membership_grace_period_check.js');
+const {validateGracePolicy,checkGracePeriod}=require('../scripts/membership_grace_period_check.js');
 const D=(d)=>new Date(Date.UTC(2026,11,25)+d*24*3600*1000).toISOString();
 function base(){return{userId:'u1',tier:'entry',now:D(3),expiredAt:D(0)};}
 test('in grace read only logic only',()=>{const r=checkGracePeriod(base());

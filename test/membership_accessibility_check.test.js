@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { validateAccessibilityPolicy, checkAccessibility } =
-  require('./membership_accessibility_check.js');
+  require('../scripts/membership_accessibility_check.js');
 
 const base = () => ({
   preferences: [

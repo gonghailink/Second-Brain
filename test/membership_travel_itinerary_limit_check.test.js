@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateTravelItineraryLimitPolicy,checkTravelItineraryLimit}=require('./membership_travel_itinerary_limit_check.js');
+const{validateTravelItineraryLimitPolicy,checkTravelItineraryLimit}=require('../scripts/membership_travel_itinerary_limit_check.js');
 function base(){return{userId:'u1',tier:'entry',usedItineraries:1};}
 test('ready derived remaining',()=>{const r=checkTravelItineraryLimit(base());assert.equal(r.derived.quota,20);assert.equal(r.derived.remaining,20-1);assert.equal(r.travelItineraryLimitDelivered,false);});
 test('free quota',()=>{const i=base();i.tier='free';i.usedItineraries=0;assert.equal(checkTravelItineraryLimit(i).derived.quota,2);});

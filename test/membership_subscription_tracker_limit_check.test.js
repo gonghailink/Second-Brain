@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateSubscriptionTrackerLimitPolicy,checkSubscriptionTrackerLimit}=require('./membership_subscription_tracker_limit_check.js');
+const{validateSubscriptionTrackerLimitPolicy,checkSubscriptionTrackerLimit}=require('../scripts/membership_subscription_tracker_limit_check.js');
 function base(){return{userId:'u1',tier:'entry',usedTrackedSubscriptions:1};}
 test('ready derived remaining',()=>{const r=checkSubscriptionTrackerLimit(base());assert.equal(r.derived.quota,50);assert.equal(r.derived.remaining,50-1);assert.equal(r.subscriptionTrackerLimitDelivered,false);});
 test('free quota',()=>{const i=base();i.tier='free';i.usedTrackedSubscriptions=0;assert.equal(checkSubscriptionTrackerLimit(i).derived.quota,5);});

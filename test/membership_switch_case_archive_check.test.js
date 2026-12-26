@@ -2,7 +2,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { validateArchivePolicy, checkCaseArchive } =
-  require('./membership_switch_case_archive_check.js');
+  require('../scripts/membership_switch_case_archive_check.js');
 const D = (d) => new Date(Date.UTC(2026, 11, 25) +
   d * 24 * 3600 * 1000).toISOString();
 function base() {

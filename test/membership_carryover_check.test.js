@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { validateCarryoverPolicy, checkCarryover } =
-  require('./membership_carryover_check.js');
+  require('../scripts/membership_carryover_check.js');
 
 test('basic carryover capped at draft 50% of next quota', () => {
   const r = checkCarryover({ tier: 'entry',

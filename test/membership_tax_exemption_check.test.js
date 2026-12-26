@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateTaxExemptionPolicy:validate,checkTaxExemption:check}=require('./membership_tax_exemption_check.js');
+const{validateTaxExemptionPolicy:validate,checkTaxExemption:check}=require('../scripts/membership_tax_exemption_check.js');
 const D=d=>new Date(Date.UTC(2026,11,25)+d*24*3600*1000).toISOString();
 const H='e'.repeat(64);
 function base(){return {userId:'u1',tier:'entry',now:D(0),certificateHash:H,approverId:'admin1',expiresAt:D(365)};}

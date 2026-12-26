@@ -2,7 +2,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { validateSlaPolicy, checkSwitchSla } =
-  require('./membership_switch_sla_check.js');
+  require('../scripts/membership_switch_sla_check.js');
 const H = (h) => new Date(Date.UTC(2026, 11, 25, h)).toISOString();
 function base() {
   return { userId: 'u1', caseId: 'case-1', tier: 'entry',

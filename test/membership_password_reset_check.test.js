@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const { validatePasswordResetPolicy, checkPasswordReset } =
-  require('./membership_password_reset_check.js');
+  require('../scripts/membership_password_reset_check.js');
 const HASH = 'a'.repeat(64);
 const redeem = (extra = {}) => checkPasswordReset({
   phase: 'redeem', tokenHash: HASH, hashedOnly: true,

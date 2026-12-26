@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateDataResidencyPolicy,checkDataResidency}=require('./membership_data_residency_check.js');
+const{validateDataResidencyPolicy,checkDataResidency}=require('../scripts/membership_data_residency_check.js');
 function base(){return{userId:'u1',tier:'advanced',chosenRegion:'eu',storageRegion:'eu'};}
 test('compliant logic only',()=>{const r=checkDataResidency(base());assert.equal(r.decision,'residency_compliant_logic_only');assert.equal(r.derived.compliant,true);assert.equal(r.price,null);assert.equal(r.residencyDelivered,false);assert.equal(r.matrixSocial,'OFF_RESERVED');});
 test('noncompliant named',()=>{const i=base();i.storageRegion='us';assert.equal(checkDataResidency(i).decision,'residency_noncompliant_named_logic_only');});

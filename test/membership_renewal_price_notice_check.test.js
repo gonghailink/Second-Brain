@@ -1,7 +1,7 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
 const D=d=>new Date(Date.UTC(2026,11,25)+d*24*3600*1000).toISOString();
-const{validateRenewalNoticePolicy,checkRenewalPriceNotice}=require('./membership_renewal_price_notice_check.js');
+const{validateRenewalNoticePolicy,checkRenewalPriceNotice}=require('../scripts/membership_renewal_price_notice_check.js');
 
 const base=()=>({userId:'u1',tier:'entry',now:D(0),oldPriceCents:1500,newPriceCents:1650,renewalAt:D(60),noticeSentAt:D(0)});
 test('notified increase logic only',()=>{const r=checkRenewalPriceNotice(base());assert.equal(r.decision,'price_increase_notified_logic_only');assert.equal(r.derived.increasePct,10);assert.equal(r.price,null);assert.equal(r.renewalNoticeDelivered,false);});

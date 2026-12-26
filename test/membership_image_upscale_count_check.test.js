@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateImageUpscaleCountPolicy,checkImageUpscaleCount}=require('./membership_image_upscale_count_check.js');
+const{validateImageUpscaleCountPolicy,checkImageUpscaleCount}=require('../scripts/membership_image_upscale_count_check.js');
 function base(){return{userId:'u1',tier:'entry',usedCount:1};}
 test('ready derived remaining',()=>{const r=checkImageUpscaleCount(base());assert.equal(r.derived.quota,20);assert.equal(r.derived.remaining,20-1);assert.equal(r.imageUpscaleCountDelivered,false);assert.equal(r.price,null);assert.equal(r.sellable,0);});
 test('free quota',()=>{const i=base();i.tier='free';i.usedCount=0;assert.equal(checkImageUpscaleCount(i).derived.quota,0);});

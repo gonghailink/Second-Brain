@@ -2,7 +2,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert');
 const { validateVisibilityPolicy, checkProfileVisibility } =
-  require('./membership_profile_visibility_check.js');
+  require('../scripts/membership_profile_visibility_check.js');
 const base = { venue: 'settings', tier: 'free',
   ownerId: 'u1', requesterId: 'u1' };
 test('default all private, not discoverable, free', () => {

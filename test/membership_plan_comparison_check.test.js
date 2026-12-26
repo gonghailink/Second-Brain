@@ -3,7 +3,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { checkMembershipPlanComparison,
   validateComparisonPolicy, derivedRows } =
-  require('./membership_plan_comparison_check.js');
+  require('../scripts/membership_plan_comparison_check.js');
 
 const ALL = ['free', 'entry', 'medium', 'advanced'];
 function base(extra = {}) {

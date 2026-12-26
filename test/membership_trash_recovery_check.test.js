@@ -1,7 +1,7 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
 const D=d=>new Date(Date.UTC(2026,11,25)+d*24*3600*1000).toISOString();
-const{validateTrashPolicy,checkTrashRecovery}=require('./membership_trash_recovery_check.js');
+const{validateTrashPolicy,checkTrashRecovery}=require('../scripts/membership_trash_recovery_check.js');
 const base=()=>({userId:'u1',tier:'entry',now:D(0),ownerId:'u1',deletedAt:D(-5),action:'restore'});
 test('restore allowed logic only',()=>{const r=checkTrashRecovery(base());assert.equal(r.decision,'trash_restore_allowed_logic_only');assert.equal(r.derived.daysRemaining,25);assert.equal(r.trashRecoveryDelivered,false);});
 test('expired named',()=>{const i=base();i.deletedAt=D(-40);assert.equal(checkTrashRecovery(i).decision,'trash_expired_logic_only');});

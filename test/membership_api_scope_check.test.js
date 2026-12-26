@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateApiScopePolicy,checkApiScope}=require('./membership_api_scope_check.js');
+const{validateApiScopePolicy,checkApiScope}=require('../scripts/membership_api_scope_check.js');
 function base(){return{userId:'u1',tier:'medium',requestedScopes:['brain.read','brain.write','data.read']};}
 test('ready derived',()=>{const r=checkApiScope(base());assert.equal(r.decision,'api_scope_ready_logic_only');assert.equal(r.derived.scopeCount,3);assert.equal(r.derived.remaining,2);assert.equal(r.derived.writeCount,1);assert.equal(r.price,null);assert.equal(r.sellable,0);assert.equal(r.apiScopeDelivered,false);assert.equal(r.flipsTrueNumber,false);assert.equal(r.matrixSocial,'OFF_RESERVED');});
 test('free read ok',()=>{const i=base();i.tier='free';i.requestedScopes=['brain.read'];assert.equal(checkApiScope(i).ok,true);});

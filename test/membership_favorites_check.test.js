@@ -2,7 +2,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert');
 const { validateFavoritesPolicy, checkFavorites } =
-  require('./membership_favorites_check.js');
+  require('../scripts/membership_favorites_check.js');
 const base = { venue: 'favorites', tier: 'free',
   ownerId: 'u1', requesterId: 'u1',
   currentFavoriteIds: ['a1', 'a2'] };

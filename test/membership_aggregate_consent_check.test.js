@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { validateAggregatePolicy, checkAggregateConsent } =
-  require('./membership_aggregate_consent_check.js');
+  require('../scripts/membership_aggregate_consent_check.js');
 
 const base = () => ({
   plainLanguageVersion: 'plain-v1',

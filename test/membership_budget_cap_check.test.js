@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateBudgetCapPolicy,checkBudgetCap}=require('./membership_budget_cap_check.js');
+const{validateBudgetCapPolicy,checkBudgetCap}=require('../scripts/membership_budget_cap_check.js');
 function base(){return{userId:'u1',tier:'entry',capCents:10000,spentCents:5000,requestCents:1000};}
 test('within derived',()=>{const r=checkBudgetCap(base());assert.equal(r.decision,'budget_within_cap_logic_only');assert.equal(r.derived.remainingCents,5000);assert.equal(r.derived.usedPercent,50);assert.equal(r.derived.warn,false);assert.equal(r.price,null);assert.equal(r.budgetCapDelivered,false);});
 test('warn derived',()=>{const i=base();i.spentCents=8500;i.requestCents=100;assert.equal(checkBudgetCap(i).derived.warn,true);});

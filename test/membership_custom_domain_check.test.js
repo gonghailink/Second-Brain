@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateCustomDomainPolicy,checkCustomDomain}=require('./membership_custom_domain_check.js');
+const{validateCustomDomainPolicy,checkCustomDomain}=require('../scripts/membership_custom_domain_check.js');
 const H='a'.repeat(64);
 function base(){return{userId:'u1',tier:'medium',domain:'brain.acme.example',ownershipVerified:true,txtRecordHash:H,sslEnabled:true,existingCount:0};}
 test('ready derived',()=>{const r=checkCustomDomain(base());assert.equal(r.decision,'custom_domain_ready_logic_only');assert.equal(r.derived.remainingAfter,0);assert.equal(r.price,null);assert.equal(r.sellable,0);assert.equal(r.customDomainDelivered,false);assert.equal(r.flipsTrueNumber,false);assert.equal(r.matrixSocial,'OFF_RESERVED');});

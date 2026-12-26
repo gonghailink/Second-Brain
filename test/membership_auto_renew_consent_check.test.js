@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateAutoRenewConsentPolicy,checkAutoRenewConsent}=require('./membership_auto_renew_consent_check.js');
+const{validateAutoRenewConsentPolicy,checkAutoRenewConsent}=require('../scripts/membership_auto_renew_consent_check.js');
 const D=d=>new Date(Date.UTC(2026,11,25)+d*24*3600*1000).toISOString();
 function base(){return{userId:'u1',tier:'entry',now:D(0),renewalAt:D(30),explicitConsent:true,consentVersion:'terms-v3',currentTermsVersion:'terms-v3',consentAt:D(-10)};}
 test('consented derived',()=>{const r=checkAutoRenewConsent(base());assert.equal(r.decision,'auto_renew_consented_logic_only');assert.equal(r.derived.willRenew,true);assert.equal(r.derived.daysUntilRenewal,30);assert.equal(r.price,null);assert.equal(r.autoRenewDelivered,false);assert.equal(r.matrixSocial,'OFF_RESERVED');});

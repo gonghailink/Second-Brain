@@ -1,7 +1,7 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
 
-const{validateSlaCreditPolicy,checkSlaCredit}=require('./membership_sla_credit_check.js');
+const{validateSlaCreditPolicy,checkSlaCredit}=require('../scripts/membership_sla_credit_check.js');
 const D=d=>new Date(Date.UTC(2026,11,25)+d*24*3600*1000).toISOString();
 function base(){return{userId:'u1',tier:'medium',now:D(0),periodMinutes:43200,downtimeMinutes:432,periodEndsAt:D(-1)};}
 test('ready derived credit 10',()=>{const r=checkSlaCredit(base());assert.equal(r.decision,'sla_credit_ready_logic_only');assert.equal(r.derived.uptimePercent,99);assert.equal(r.derived.creditPercent,10);assert.equal(r.derived.cashPayout,false);assert.equal(r.price,null);assert.equal(r.slaCreditDelivered,false);assert.equal(r.matrixSocial,'OFF_RESERVED');});

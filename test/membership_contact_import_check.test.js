@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateContactImportPolicy:validate,checkContactImport:check}=require('./membership_contact_import_check.js');
+const{validateContactImportPolicy:validate,checkContactImport:check}=require('../scripts/membership_contact_import_check.js');
 const D=d=>new Date(Date.UTC(2026,11,25)+d*24*3600*1000).toISOString();
 const H='e'.repeat(64);
 function base(){return {userId:'u1',tier:'medium',now:D(0),consent:true,contactCount:1000,fileHash:H};}

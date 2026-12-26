@@ -1,7 +1,7 @@
 'use strict';
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
-const {validateProrationPolicy,checkProration}=require('./membership_proration_check.js');
+const {validateProrationPolicy,checkProration}=require('../scripts/membership_proration_check.js');
 const D=(d)=>new Date(Date.UTC(2026,11,25)+d*24*3600*1000).toISOString();
 function base(){return {userId:'u1',tier:'entry',now:D(0),fromTier:'entry',toTier:'medium',oldCents:1500,newCents:3500,remainingDays:15,paymentConfirmed:true};}
 test('upgrade prorated derived',()=>{const r=checkProration(base());assert.equal(r.decision,'proration_upgrade_ready_logic_only');assert.equal(r.derived.creditCents,750);assert.equal(r.derived.chargeDueCents,1000);});

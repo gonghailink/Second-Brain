@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateKanbanBoardLimitPolicy,checkKanbanBoardLimit}=require('./membership_kanban_board_limit_check.js');
+const{validateKanbanBoardLimitPolicy,checkKanbanBoardLimit}=require('../scripts/membership_kanban_board_limit_check.js');
 function base(){return{userId:'u1',tier:'entry',usedCount:1};}
 test('ready derived remaining',()=>{const r=checkKanbanBoardLimit(base());assert.equal(r.derived.quota,10);assert.equal(r.derived.remaining,10-1);assert.equal(r.kanbanBoardLimitDelivered,false);assert.equal(r.price,null);assert.equal(r.sellable,0);});
 test('free quota',()=>{const i=base();i.tier='free';i.usedCount=0;assert.equal(checkKanbanBoardLimit(i).derived.quota,2);});

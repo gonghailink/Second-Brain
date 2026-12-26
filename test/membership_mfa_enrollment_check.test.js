@@ -1,7 +1,7 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
 
-const{validateMfaEnrollmentPolicy,checkMfaEnrollment}=require('./membership_mfa_enrollment_check.js');
+const{validateMfaEnrollmentPolicy,checkMfaEnrollment}=require('../scripts/membership_mfa_enrollment_check.js');
 const D=d=>new Date(Date.UTC(2026,11,25)+d*24*3600*1000).toISOString();
 const H='d'.repeat(64);
 function base(){return{userId:'u1',tier:'free',now:D(0),method:'totp',verified:true,deviceHash:H,recoveryCodesSaved:true};}

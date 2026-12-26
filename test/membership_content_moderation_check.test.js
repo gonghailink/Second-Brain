@@ -1,7 +1,7 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
 
-const{validateContentModerationPolicy,checkContentModeration}=require('./membership_content_moderation_check.js');
+const{validateContentModerationPolicy,checkContentModeration}=require('../scripts/membership_content_moderation_check.js');
 function base(){return{userId:'u1',tier:'medium',items:[{id:'c1',severity:'critical',humanReviewed:true},{id:'c2',severity:'high'},{id:'c3',severity:'low'}]};}
 test('ready derived counts',()=>{const r=checkContentModeration(base());assert.equal(r.decision,'content_moderation_ready_logic_only');assert.equal(r.derived.total,3);assert.equal(r.derived.critical,1);assert.equal(r.derived.autoRemoved,0);assert.equal(r.derived.appealAvailable,true);assert.equal(r.price,null);assert.equal(r.contentModerationDelivered,false);assert.equal(r.matrixSocial,'OFF_RESERVED');});
 test('critical unreviewed stops named',()=>{const i=base();i.items[0].humanReviewed=false;const r=checkContentModeration(i);assert.equal(r.reason,'critical_requires_human_review');assert.deepEqual(r.items,['c1']);});

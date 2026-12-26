@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { checkMembershipRenewalReminder, validateReminderPolicy } =
-  require('./membership_renewal_reminder_check.js');
+  require('../scripts/membership_renewal_reminder_check.js');
 
 const base = () => ({
   userId: 'u-1', cycleId: 'c-1', venue: 'personal_center',

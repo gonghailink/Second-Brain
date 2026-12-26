@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validatePhotoCollectionLimitPolicy,checkPhotoCollectionLimit}=require('./membership_photo_collection_limit_check.js');
+const{validatePhotoCollectionLimitPolicy,checkPhotoCollectionLimit}=require('../scripts/membership_photo_collection_limit_check.js');
 function base(){return{userId:'u1',tier:'entry',usedPhotos:1};}
 test('ready derived remaining',()=>{const r=checkPhotoCollectionLimit(base());assert.equal(r.derived.quota,1000);assert.equal(r.derived.remaining,1000-1);assert.equal(r.photoCollectionLimitDelivered,false);});
 test('free quota',()=>{const i=base();i.tier='free';i.usedPhotos=0;assert.equal(checkPhotoCollectionLimit(i).derived.quota,100);});

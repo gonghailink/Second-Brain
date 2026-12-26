@@ -1,7 +1,7 @@
 'use strict';
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
-const {validateDunningPolicy,checkDunning}=require('./membership_dunning_check.js');
+const {validateDunningPolicy,checkDunning}=require('../scripts/membership_dunning_check.js');
 const D=(d)=>new Date(Date.UTC(2026,11,25)+d*24*3600*1000).toISOString();
 function base(){return {userId:'u1',tier:'entry',now:D(0),attempts:1,noticeSent:true};}
 test('retry scheduled',()=>{const r=checkDunning(base());assert.equal(r.decision,'dunning_retry_scheduled_logic_only');assert.equal(r.derived.retriesLeft,2);});

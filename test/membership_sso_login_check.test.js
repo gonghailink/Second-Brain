@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateSsoLoginPolicy,checkSsoLogin}=require('./membership_sso_login_check.js');
+const{validateSsoLoginPolicy,checkSsoLogin}=require('../scripts/membership_sso_login_check.js');
 const H='b'.repeat(64);
 function base(){return{userId:'u1',tier:'advanced',protocol:'oidc',domainVerified:true,domain:'example.com',email:'a@example.com',idpMetadataHash:H,loginMethod:'sso',ssoEnforced:true};}
 test('ready logic only',()=>{const r=checkSsoLogin(base());assert.equal(r.decision,'sso_ready_logic_only');assert.equal(r.price,null);assert.equal(r.ssoDelivered,false);assert.equal(r.matrixSocial,'OFF_RESERVED');});

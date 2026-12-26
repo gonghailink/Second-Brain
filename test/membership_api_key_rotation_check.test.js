@@ -2,7 +2,7 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 
-const {validateApiKeyRotationPolicy,checkApiKeyRotation}=require('./membership_api_key_rotation_check.js');
+const {validateApiKeyRotationPolicy,checkApiKeyRotation}=require('../scripts/membership_api_key_rotation_check.js');
 const D=(d)=>new Date(Date.UTC(2026,11,25)+d*24*3600*1000).toISOString();
 function base(){return{userId:'u1',tier:'medium',now:D(10),createdAt:D(0),
  keyFingerprint:'f'.repeat(64),keyHome:'personal_center'};}

@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateImageUploadLimitPolicy,checkImageUploadLimit}=require('./membership_image_upload_limit_check.js');
+const{validateImageUploadLimitPolicy,checkImageUploadLimit}=require('../scripts/membership_image_upload_limit_check.js');
 function base(){return{userId:'u1',tier:'entry',usedImageUploads:1};}
 test('ready derived remaining',()=>{const r=checkImageUploadLimit(base());assert.equal(r.derived.quota,500);assert.equal(r.derived.remaining,500-1);assert.equal(r.imageUploadLimitDelivered,false);});
 test('free quota',()=>{const i=base();i.tier='free';i.usedImageUploads=0;assert.equal(checkImageUploadLimit(i).derived.quota,50);});

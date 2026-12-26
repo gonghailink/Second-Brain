@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateCardExpiryAlertPolicy:validate,checkCardExpiryAlert:check}=require('./membership_card_expiry_alert_check.js');
+const{validateCardExpiryAlertPolicy:validate,checkCardExpiryAlert:check}=require('../scripts/membership_card_expiry_alert_check.js');
 const D=d=>new Date(Date.UTC(2026,11,25)+d*24*3600*1000).toISOString();
 const H='e'.repeat(64);
 function base(){return {userId:'u1',tier:'entry',now:D(0),cardHash:H,last4:'4242',expiryMonth:'2027-01',leadDays:30};}

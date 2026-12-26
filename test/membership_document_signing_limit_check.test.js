@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateDocumentSigningLimitPolicy,checkDocumentSigningLimit}=require('./membership_document_signing_limit_check.js');
+const{validateDocumentSigningLimitPolicy,checkDocumentSigningLimit}=require('../scripts/membership_document_signing_limit_check.js');
 function base(){return{userId:'u1',tier:'entry',usedSignings:1};}
 test('ready derived remaining',()=>{const r=checkDocumentSigningLimit(base());assert.equal(r.derived.quota,5);assert.equal(r.derived.remaining,5-1);assert.equal(r.documentSigningLimitDelivered,false);});
 test('free quota',()=>{const i=base();i.tier='free';i.usedSignings=0;assert.equal(checkDocumentSigningLimit(i).derived.quota,0);});

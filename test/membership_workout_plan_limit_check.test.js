@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateWorkoutPlanLimitPolicy,checkWorkoutPlanLimit}=require('./membership_workout_plan_limit_check.js');
+const{validateWorkoutPlanLimitPolicy,checkWorkoutPlanLimit}=require('../scripts/membership_workout_plan_limit_check.js');
 function base(){return{userId:'u1',tier:'entry',usedWorkoutPlans:1};}
 test('ready derived remaining',()=>{const r=checkWorkoutPlanLimit(base());assert.equal(r.derived.quota,20);assert.equal(r.derived.remaining,20-1);assert.equal(r.workoutPlanLimitDelivered,false);});
 test('free quota',()=>{const i=base();i.tier='free';i.usedWorkoutPlans=0;assert.equal(checkWorkoutPlanLimit(i).derived.quota,3);});

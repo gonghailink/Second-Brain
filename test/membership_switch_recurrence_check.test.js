@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const { validateRecurrencePolicy, checkSwitchRecurrence } =
-  require('./membership_switch_recurrence_check.js');
+  require('../scripts/membership_switch_recurrence_check.js');
 const NOW = '2026-12-25T02:16:00+08:00';
 function ep(day, cells, key) {
   const d = String(day).padStart(2, '0');

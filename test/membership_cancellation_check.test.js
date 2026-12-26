@@ -2,7 +2,7 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 
-const {validateCancellationPolicy,checkCancellation}=require('./membership_cancellation_check.js');
+const {validateCancellationPolicy,checkCancellation}=require('../scripts/membership_cancellation_check.js');
 const D=(d)=>new Date(Date.UTC(2026,11,25)+d*24*3600*1000).toISOString();
 function base(){return{userId:'u1',tier:'entry',now:D(0),expiresAt:D(30),explicitConfirm:true};}
 test('scheduled period end logic only',()=>{const r=checkCancellation(base());

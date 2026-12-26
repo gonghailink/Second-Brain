@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateReminderLimitPolicy:validate,checkReminderLimit:check}=require('./membership_reminder_limit_check.js');
+const{validateReminderLimitPolicy:validate,checkReminderLimit:check}=require('../scripts/membership_reminder_limit_check.js');
 const D=d=>new Date(Date.UTC(2026,11,25)+d*24*3600*1000).toISOString();
 const H='e'.repeat(64);
 function base(){return {userId:'u1',tier:'medium',now:D(0),usedReminders:499,leadDays:30,dueAt:D(40)};}

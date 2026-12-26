@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateMilestoneLimitPolicy,checkMilestoneLimit}=require('./membership_milestone_limit_check.js');
+const{validateMilestoneLimitPolicy,checkMilestoneLimit}=require('../scripts/membership_milestone_limit_check.js');
 function base(){return{userId:'u1',tier:'entry',usedMilestones:1};}
 test('ready derived remaining',()=>{const r=checkMilestoneLimit(base());assert.equal(r.derived.quota,100);assert.equal(r.derived.remaining,100-1);assert.equal(r.milestoneLimitDelivered,false);});
 test('free quota',()=>{const i=base();i.tier='free';i.usedMilestones=0;assert.equal(checkMilestoneLimit(i).derived.quota,10);});

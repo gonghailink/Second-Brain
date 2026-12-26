@@ -1,7 +1,7 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
 const D=d=>new Date(Date.UTC(2026,11,25)+d*24*3600*1000).toISOString();
-const{validatePriceLockPolicy,checkPriceLock}=require('./membership_price_lock_check.js');
+const{validatePriceLockPolicy,checkPriceLock}=require('../scripts/membership_price_lock_check.js');
 
 const base=()=>({userId:'u1',tier:'entry',now:D(10),lockedPriceCents:1500,lockStartsAt:D(0),lockEndsAt:D(365)});
 test('price locked logic only',()=>{const r=checkPriceLock(base());assert.equal(r.decision,'price_locked_logic_only');assert.equal(r.derived.lockedPriceCents,1500);assert.equal(r.price,null);assert.equal(r.priceLockDelivered,false);});

@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validatePlaylistLimitPolicy,checkPlaylistLimit}=require('./membership_playlist_limit_check.js');
+const{validatePlaylistLimitPolicy,checkPlaylistLimit}=require('../scripts/membership_playlist_limit_check.js');
 function base(){return{userId:'u1',tier:'entry',usedPlaylists:1};}
 test('ready derived remaining',()=>{const r=checkPlaylistLimit(base());assert.equal(r.derived.quota,50);assert.equal(r.derived.remaining,50-1);assert.equal(r.playlistLimitDelivered,false);});
 test('free quota',()=>{const i=base();i.tier='free';i.usedPlaylists=0;assert.equal(checkPlaylistLimit(i).derived.quota,5);});

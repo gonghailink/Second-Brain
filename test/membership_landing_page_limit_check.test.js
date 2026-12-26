@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateLandingPageLimitPolicy,checkLandingPageLimit}=require('./membership_landing_page_limit_check.js');
+const{validateLandingPageLimitPolicy,checkLandingPageLimit}=require('../scripts/membership_landing_page_limit_check.js');
 function base(){return{userId:'u1',tier:'entry',usedPages:1};}
 test('ready derived remaining',()=>{const r=checkLandingPageLimit(base());assert.equal(r.derived.quota,5);assert.equal(r.derived.remaining,5-1);assert.equal(r.landingPageLimitDelivered,false);});
 test('free quota',()=>{const i=base();i.tier='free';i.usedPages=0;assert.equal(checkLandingPageLimit(i).derived.quota,1);});

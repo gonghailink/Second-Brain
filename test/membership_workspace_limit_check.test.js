@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateWorkspaceLimitPolicy,checkWorkspaceLimit}=require('./membership_workspace_limit_check.js');
+const{validateWorkspaceLimitPolicy,checkWorkspaceLimit}=require('../scripts/membership_workspace_limit_check.js');
 function base(){return{userId:'u1',tier:'entry',current:2};}
 test('ready derived remaining',()=>{const r=checkWorkspaceLimit(base());assert.equal(r.decision,'workspace_create_ready_logic_only');assert.equal(r.derived.limit,3);assert.equal(r.derived.remaining,1);assert.equal(r.derived.afterCreate,3);assert.equal(r.price,null);assert.equal(r.sellable,0);assert.equal(r.workspaceLimitDelivered,false);assert.equal(r.flipsTrueNumber,false);assert.equal(r.matrixSocial,'OFF_RESERVED');});
 test('at limit stops',()=>{const i=base();i.current=3;assert.equal(checkWorkspaceLimit(i).reason,'workspace_limit_reached');});

@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const { deriveMembershipSwitches } =
   require('./membership_switch_check.js');
 const { validateReconcilePolicy, checkSwitchReconcile } =
-  require('./membership_switch_reconcile_check.js');
+  require('../scripts/membership_switch_reconcile_check.js');
 
 function observedFor(tier, extra = {}) {
   const r = deriveMembershipSwitches({ tier, ...extra });

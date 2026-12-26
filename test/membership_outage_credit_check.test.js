@@ -1,7 +1,7 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
 const D=d=>new Date(Date.UTC(2026,11,25)+d*24*3600*1000).toISOString();
-const{validateOutagePolicy,checkOutageCredit}=require('./membership_outage_credit_check.js');
+const{validateOutagePolicy,checkOutageCredit}=require('../scripts/membership_outage_credit_check.js');
 const base=()=>({userId:'u1',tier:'entry',now:D(0),outageMinutes:4320,paidCents:1500,outageEndedAt:D(-1)});
 test('credit due derived',()=>{const r=checkOutageCredit(base());assert.equal(r.decision,'outage_credit_due_logic_only');assert.equal(r.derived.creditPct,10);assert.equal(r.derived.creditCents,150);assert.equal(r.outageCreditDelivered,false);});
 test('below threshold named',()=>{const i=base();i.outageMinutes=30;const r=checkOutageCredit(i);assert.equal(r.decision,'outage_below_credit_threshold_logic_only');assert.equal(r.derived.creditCents,0);});

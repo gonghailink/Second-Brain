@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateProfileBannerPolicy,checkProfileBanner}=require('./membership_profile_banner_check.js');
+const{validateProfileBannerPolicy,checkProfileBanner}=require('../scripts/membership_profile_banner_check.js');
 function base(){return{userId:'u1',tier:'entry',imageHash:'c'.repeat(64)};}
 test('ready',()=>{const r=checkProfileBanner(base());assert.equal(r.derived.custom,true);assert.equal(r.profileBannerDelivered,false);});
 test('free stops',()=>{const i=base();i.tier='free';assert.equal(checkProfileBanner(i).reason,'profile_banner_requires_paid_tier');});

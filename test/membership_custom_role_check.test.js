@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateCustomRolePolicy,checkCustomRole}=require('./membership_custom_role_check.js');
+const{validateCustomRolePolicy,checkCustomRole}=require('../scripts/membership_custom_role_check.js');
 function base(){return{userId:'u1',tier:'medium',roleName:'data-editor',permissions:['read','write'],existingRoleCount:2};}
 test('ready derived',()=>{const r=checkCustomRole(base());assert.equal(r.decision,'custom_role_ready_logic_only');assert.equal(r.derived.permissionCount,2);assert.equal(r.derived.roleCountAfter,3);assert.equal(r.price,null);assert.equal(r.customRoleDelivered,false);});
 test('free stops',()=>{const i=base();i.tier='free';assert.equal(checkCustomRole(i).reason,'custom_role_requires_medium_or_above');});

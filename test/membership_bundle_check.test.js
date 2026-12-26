@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { checkMembershipBundle, validateBundlePolicy } =
-  require('./membership_bundle_check.js');
+  require('../scripts/membership_bundle_check.js');
 
 const END = '2027-01-25T00:00:00+08:00';
 const base = () => ({

@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateReadingListPolicy,checkReadingList}=require('./membership_reading_list_check.js');
+const{validateReadingListPolicy,checkReadingList}=require('../scripts/membership_reading_list_check.js');
 function base(){return{userId:'u1',tier:'free',current:49,urlHash:'b'.repeat(64)};}
 test('ready',()=>{const r=checkReadingList(base());assert.equal(r.derived.remaining,1);assert.equal(r.readingListDelivered,false);});
 test('at limit',()=>{const i=base();i.current=50;assert.equal(checkReadingList(i).reason,'reading_list_limit_reached');});

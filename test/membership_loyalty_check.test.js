@@ -1,7 +1,7 @@
 'use strict';
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
-const {validateLoyaltyPolicy,checkLoyalty}=require('./membership_loyalty_check.js');
+const {validateLoyaltyPolicy,checkLoyalty}=require('../scripts/membership_loyalty_check.js');
 const D=(d)=>new Date(Date.UTC(2026,11,25)+d*24*3600*1000).toISOString();
 function base(){return {userId:'u1',tier:'free',now:D(0),activeMonths:24};}
 test('gold derived',()=>{const r=checkLoyalty(base());assert.equal(r.derived.level,'gold');});

@@ -1,7 +1,7 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
 
-const{validateAuditExportPolicy,checkAuditExport}=require('./membership_audit_export_check.js');
+const{validateAuditExportPolicy,checkAuditExport}=require('../scripts/membership_audit_export_check.js');
 const D=d=>new Date(Date.UTC(2026,11,25)+d*24*3600*1000).toISOString();
 const H='e'.repeat(64);
 function base(){return{userId:'u1',tier:'medium',now:D(0),format:'csv',masked:true,rangeDays:73,requestHash:H};}

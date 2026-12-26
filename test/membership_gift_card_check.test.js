@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { validateGiftCardPolicy, checkGiftCard } =
-  require('./membership_gift_card_check.js');
+  require('../scripts/membership_gift_card_check.js');
 const base = { faceCents: 5000, currency: 'USD',
   codeHash: 'a'.repeat(64) };
 const bought = { ...base, paymentConfirmed: true,

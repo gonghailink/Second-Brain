@@ -2,7 +2,7 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 
-const {validateCouponPolicy,checkCoupon}=require('./membership_coupon_check.js');
+const {validateCouponPolicy,checkCoupon}=require('../scripts/membership_coupon_check.js');
 const D=(d)=>new Date(Date.UTC(2026,11,25)+d*24*3600*1000).toISOString();
 function base(){return{userId:'u1',tier:'entry',now:D(0),couponHash:'c'.repeat(64),
  listCents:1500,discountPct:20,expiresAt:D(30)};}

@@ -1,7 +1,7 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
 
-const{validateDataSyncPolicy,checkDataSync}=require('./membership_data_sync_check.js');
+const{validateDataSyncPolicy,checkDataSync}=require('../scripts/membership_data_sync_check.js');
 const D=d=>new Date(Date.UTC(2026,11,25)+d*24*3600*1000).toISOString();
 const H='c'.repeat(64);
 function base(){return{userId:'u1',tier:'medium',now:D(0),deviceHash:H,encrypted:true,deviceCount:3,intervalMinutes:60};}

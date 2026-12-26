@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateAnalyticsPolicy,checkAnalyticsAccess}=require('./membership_analytics_access_check.js');
+const{validateAnalyticsPolicy,checkAnalyticsAccess}=require('../scripts/membership_analytics_access_check.js');
 function base(){return{userId:'u1',tier:'medium',level:'advanced'};}
 test('ready derived',()=>{const r=checkAnalyticsAccess(base());assert.equal(r.decision,'analytics_ready_logic_only');assert.equal(r.derived.retentionDays,90);assert.equal(r.price,null);assert.equal(r.sellable,0);assert.equal(r.analyticsDelivered,false);assert.equal(r.flipsTrueNumber,false);assert.equal(r.matrixSocial,'OFF_RESERVED');});
 test('free basic ok',()=>{const i=base();i.tier='free';i.level='basic';assert.equal(checkAnalyticsAccess(i).derived.retentionDays,7);});

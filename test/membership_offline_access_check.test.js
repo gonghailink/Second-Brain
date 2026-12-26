@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { validateOfflinePolicy, checkOfflineAccess } =
-  require('./membership_offline_access_check.js');
+  require('../scripts/membership_offline_access_check.js');
 const base = { tier: 'medium', deviceEncrypted: true,
   deviceBound: true,
   items: [{ category: 'brain_articles', sizeMB: 100 },

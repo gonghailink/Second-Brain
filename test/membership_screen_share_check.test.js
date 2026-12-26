@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateScreenSharePolicy,checkScreenShare}=require('./membership_screen_share_check.js');
+const{validateScreenSharePolicy,checkScreenShare}=require('../scripts/membership_screen_share_check.js');
 function base(){return{userId:'u1',tier:'entry',usedMinutes:1};}
 test('ready derived remaining',()=>{const r=checkScreenShare(base());assert.equal(r.derived.quota,60);assert.equal(r.derived.remaining,60-1);assert.equal(r.screenShareDelivered,false);});
 test('free quota',()=>{const i=base();i.tier='free';i.usedMinutes=0;assert.equal(checkScreenShare(i).derived.quota,0);});

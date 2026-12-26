@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateMindmapLimitPolicy,checkMindmapLimit}=require('./membership_mindmap_limit_check.js');
+const{validateMindmapLimitPolicy,checkMindmapLimit}=require('../scripts/membership_mindmap_limit_check.js');
 function base(){return{userId:'u1',tier:'entry',usedCount:1};}
 test('ready derived remaining',()=>{const r=checkMindmapLimit(base());assert.equal(r.derived.quota,50);assert.equal(r.derived.remaining,50-1);assert.equal(r.mindmapLimitDelivered,false);assert.equal(r.price,null);assert.equal(r.sellable,0);});
 test('free quota',()=>{const i=base();i.tier='free';i.usedCount=0;assert.equal(checkMindmapLimit(i).derived.quota,5);});

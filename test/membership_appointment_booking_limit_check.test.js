@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateAppointmentBookingLimitPolicy,checkAppointmentBookingLimit}=require('./membership_appointment_booking_limit_check.js');
+const{validateAppointmentBookingLimitPolicy,checkAppointmentBookingLimit}=require('../scripts/membership_appointment_booking_limit_check.js');
 function base(){return{userId:'u1',tier:'entry',usedBookings:1};}
 test('ready derived remaining',()=>{const r=checkAppointmentBookingLimit(base());assert.equal(r.derived.quota,50);assert.equal(r.derived.remaining,50-1);assert.equal(r.appointmentBookingLimitDelivered,false);});
 test('free quota',()=>{const i=base();i.tier='free';i.usedBookings=0;assert.equal(checkAppointmentBookingLimit(i).derived.quota,5);});

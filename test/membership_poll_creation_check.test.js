@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validatePollCreationPolicy,checkPollCreation}=require('./membership_poll_creation_check.js');
+const{validatePollCreationPolicy,checkPollCreation}=require('../scripts/membership_poll_creation_check.js');
 function base(){return{userId:'u1',tier:'entry',usedPolls:1};}
 test('ready derived remaining',()=>{const r=checkPollCreation(base());assert.equal(r.derived.quota,50);assert.equal(r.derived.remaining,50-1);assert.equal(r.pollCreationDelivered,false);});
 test('free quota',()=>{const i=base();i.tier='free';i.usedPolls=0;assert.equal(checkPollCreation(i).derived.quota,5);});

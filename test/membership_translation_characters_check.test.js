@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateTranslationCharactersPolicy,checkTranslationCharacters}=require('./membership_translation_characters_check.js');
+const{validateTranslationCharactersPolicy,checkTranslationCharacters}=require('../scripts/membership_translation_characters_check.js');
 function base(){return{userId:'u1',tier:'entry',usedCount:1};}
 test('ready derived remaining',()=>{const r=checkTranslationCharacters(base());assert.equal(r.derived.quota,20000);assert.equal(r.derived.remaining,20000-1);assert.equal(r.translationCharactersDelivered,false);assert.equal(r.price,null);assert.equal(r.sellable,0);});
 test('free quota',()=>{const i=base();i.tier='free';i.usedCount=0;assert.equal(checkTranslationCharacters(i).derived.quota,1000);});

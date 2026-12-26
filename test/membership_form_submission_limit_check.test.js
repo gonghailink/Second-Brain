@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateFormSubmissionLimitPolicy,checkFormSubmissionLimit}=require('./membership_form_submission_limit_check.js');
+const{validateFormSubmissionLimitPolicy,checkFormSubmissionLimit}=require('../scripts/membership_form_submission_limit_check.js');
 function base(){return{userId:'u1',tier:'entry',usedSubmissions:1};}
 test('ready derived remaining',()=>{const r=checkFormSubmissionLimit(base());assert.equal(r.derived.quota,500);assert.equal(r.derived.remaining,500-1);assert.equal(r.formSubmissionLimitDelivered,false);});
 test('free quota',()=>{const i=base();i.tier='free';i.usedSubmissions=0;assert.equal(checkFormSubmissionLimit(i).derived.quota,50);});

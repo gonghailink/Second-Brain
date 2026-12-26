@@ -1,7 +1,7 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
 const D=d=>new Date(Date.UTC(2026,11,25)+d*24*3600*1000).toISOString();
-const{validateDeletionPolicy,checkAccountDeletion}=require('./membership_account_deletion_check.js');
+const{validateDeletionPolicy,checkAccountDeletion}=require('../scripts/membership_account_deletion_check.js');
 
 const base=()=>({userId:'u1',tier:'entry',now:D(10),exportOffered:true,requestedAt:D(0)});
 test('in grace logic only',()=>{const r=checkAccountDeletion(base());assert.equal(r.decision,'deletion_in_grace_logic_only');assert.equal(r.derived.daysLeft,20);assert.equal(r.price,null);assert.equal(r.accountDeletionDelivered,false);});

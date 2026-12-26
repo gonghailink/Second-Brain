@@ -1,7 +1,7 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
 const D=d=>new Date(Date.UTC(2026,11,25)+d*24*3600*1000).toISOString();
-const{validateReopenPolicy,checkCaseReopen}=require('./membership_switch_case_reopen_check.js');
+const{validateReopenPolicy,checkCaseReopen}=require('../scripts/membership_switch_case_reopen_check.js');
 
 const base=()=>({userId:'u1',caseId:'c1',tier:'entry',now:D(30),caseCells:['charts'],archived:true,closedAt:D(0),reason:'new vendor evidence arrived',requestedBy:'a',approvedBy:'b',archiveEvidenceHashes:['a'.repeat(64)],newEvidenceHashes:['b'.repeat(64)],priorReopens:0});
 test('reopen allowed logic only',()=>{const r=checkCaseReopen(base());assert.equal(r.decision,'case_reopen_allowed_logic_only');assert.equal(r.derived.reopenNumber,1);assert.equal(r.price,null);assert.equal(r.sellable,0);assert.equal(r.switchCaseReopenDelivered,false);assert.equal(r.flipsTrueNumber,false);assert.equal(r.matrixSocial,'OFF_RESERVED');});

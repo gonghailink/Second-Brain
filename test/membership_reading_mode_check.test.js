@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateReadingModePolicy:validate,checkReadingMode:check}=require('./membership_reading_mode_check.js');
+const{validateReadingModePolicy:validate,checkReadingMode:check}=require('../scripts/membership_reading_mode_check.js');
 const D=d=>new Date(Date.UTC(2026,11,25)+d*24*3600*1000).toISOString();
 const H='e'.repeat(64);
 function base(){return {userId:'u1',tier:'medium',now:D(0),mode:'night'};}

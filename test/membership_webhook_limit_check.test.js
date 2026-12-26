@@ -1,7 +1,7 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
 
-const{validateWebhookLimitPolicy,checkWebhookLimit}=require('./membership_webhook_limit_check.js');
+const{validateWebhookLimitPolicy,checkWebhookLimit}=require('../scripts/membership_webhook_limit_check.js');
 const D=d=>new Date(Date.UTC(2026,11,25)+d*24*3600*1000).toISOString();
 const H='b'.repeat(64);
 function base(){return{userId:'u1',tier:'medium',now:D(0),eventType:'order',endpointHash:H,signatureEnabled:true,existingEndpoints:2};}

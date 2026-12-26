@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateQuietHoursPolicy,checkQuietHours}=require('./membership_quiet_hours_check.js');
+const{validateQuietHoursPolicy,checkQuietHours}=require('../scripts/membership_quiet_hours_check.js');
 function base(){return{userId:'u1',tier:'free',startHour:22,endHour:7};}
 test('ready overnight',()=>{const r=checkQuietHours(base());assert.equal(r.derived.durationHours,9);assert.equal(r.derived.emergencyBreaks,true);assert.equal(r.quietHoursDelivered,false);});
 test('same day',()=>{const i=base();i.startHour=13;i.endHour=14;assert.equal(checkQuietHours(i).derived.durationHours,1);});

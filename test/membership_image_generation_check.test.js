@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateImageGenerationPolicy,checkImageGeneration}=require('./membership_image_generation_check.js');
+const{validateImageGenerationPolicy,checkImageGeneration}=require('../scripts/membership_image_generation_check.js');
 function base(){return{userId:'u1',tier:'entry',used:199,request:1,megapixels:4};}
 test('ready derived remaining',()=>{const r=checkImageGeneration(base());assert.equal(r.decision,'image_generation_ready_logic_only');assert.equal(r.derived.remainingAfter,0);assert.equal(r.imageGenerationDelivered,false);});
 test('over count stops',()=>{const i=base();i.request=2;assert.equal(checkImageGeneration(i).reason,'image_generation_exceeded');});

@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { validateTwoFactorPolicy, checkTwoFactor } =
-  require('./membership_two_factor_check.js');
+  require('../scripts/membership_two_factor_check.js');
 
 const base = () => ({
   methods: [

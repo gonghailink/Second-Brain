@@ -1,7 +1,7 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
 
-const{validateSupportTicketPolicy,checkSupportTicket}=require('./membership_support_ticket_check.js');
+const{validateSupportTicketPolicy,checkSupportTicket}=require('../scripts/membership_support_ticket_check.js');
 const H='c'.repeat(64);const D=d=>new Date(Date.UTC(2026,11,25)+d*24*3600*1000).toISOString();
 function base(){return{userId:'u1',tier:'medium',now:D(0),priority:'normal',subject:'cannot open my brain page',ticketHash:H,reopens:1};}
 test('ready derived response target',()=>{const r=checkSupportTicket(base());assert.equal(r.decision,'support_ticket_ready_logic_only');assert.equal(r.derived.responseTargetHours,24);assert.equal(r.derived.responseDueAt,D(1));assert.equal(r.derived.reopensRemaining,2);assert.equal(r.price,null);assert.equal(r.supportTicketDelivered,false);assert.equal(r.matrixSocial,'OFF_RESERVED');});

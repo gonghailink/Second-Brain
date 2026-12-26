@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateCostAlertPolicy,checkCostAlert}=require('./membership_cost_alert_check.js');
+const{validateCostAlertPolicy,checkCostAlert}=require('../scripts/membership_cost_alert_check.js');
 const D=d=>new Date(Date.UTC(2026,11,25)+d*24*3600*1000).toISOString();
 function base(){return{userId:'u1',tier:'entry',now:D(0),budgetCents:10000,spentCents:8500};}
 test('send derived',()=>{const r=checkCostAlert(base());assert.equal(r.decision,'cost_alert_send_logic_only');assert.equal(r.derived.usedPercent,85);assert.equal(r.derived.shouldSend,true);assert.equal(r.price,null);assert.equal(r.costAlertDelivered,false);});

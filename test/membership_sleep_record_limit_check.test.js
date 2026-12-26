@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateSleepRecordLimitPolicy,checkSleepRecordLimit}=require('./membership_sleep_record_limit_check.js');
+const{validateSleepRecordLimitPolicy,checkSleepRecordLimit}=require('../scripts/membership_sleep_record_limit_check.js');
 function base(){return{userId:'u1',tier:'entry',usedSleepRecords:1};}
 test('ready derived remaining',()=>{const r=checkSleepRecordLimit(base());assert.equal(r.derived.quota,365);assert.equal(r.derived.remaining,365-1);assert.equal(r.sleepRecordLimitDelivered,false);});
 test('free quota',()=>{const i=base();i.tier='free';i.usedSleepRecords=0;assert.equal(checkSleepRecordLimit(i).derived.quota,30);});

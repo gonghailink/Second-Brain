@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateWebhookDeliveryPolicy,checkWebhookDelivery}=require('./membership_webhook_delivery_check.js');
+const{validateWebhookDeliveryPolicy,checkWebhookDelivery}=require('../scripts/membership_webhook_delivery_check.js');
 const H='a'.repeat(64);
 function base(){return{userId:'u1',tier:'entry',eventType:'membership.activated',endpoint:'https://example.com/hook',signatureHash:H,idempotencyKey:'evt-001',deliveredKeys:['evt-000'],attempt:1};}
 test('ready logic only',()=>{const r=checkWebhookDelivery(base());assert.equal(r.decision,'webhook_ready_logic_only');assert.equal(r.derived.remainingAttempts,4);assert.equal(r.price,null);assert.equal(r.webhookDelivered,false);assert.equal(r.matrixSocial,'OFF_RESERVED');});

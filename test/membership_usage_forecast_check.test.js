@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { validateForecastPolicy, checkUsageForecast } =
-  require('./membership_usage_forecast_check.js');
+  require('../scripts/membership_usage_forecast_check.js');
 
 test('steady use projects exhaustion before cycle end', () => {
   const r = checkUsageForecast({ tier: 'entry',

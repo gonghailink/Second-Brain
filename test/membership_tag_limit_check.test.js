@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateTagLimitPolicy:validate,checkTagLimit:check}=require('./membership_tag_limit_check.js');
+const{validateTagLimitPolicy:validate,checkTagLimit:check}=require('../scripts/membership_tag_limit_check.js');
 const D=d=>new Date(Date.UTC(2026,11,25)+d*24*3600*1000).toISOString();
 const H='e'.repeat(64);
 function base(){return {userId:'u1',tier:'medium',now:D(0),usedTags:450,newTags:50,tagsOnNote:20};}

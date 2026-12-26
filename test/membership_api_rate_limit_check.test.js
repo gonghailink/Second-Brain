@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { validateRateLimitPolicy, checkApiRateLimit } =
-  require('./membership_api_rate_limit_check.js');
+  require('../scripts/membership_api_rate_limit_check.js');
 
 const base = () => ({ tier: 'entry',
   endpointClass: 'standard', usedInWindow: 10 });

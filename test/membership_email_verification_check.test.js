@@ -3,7 +3,7 @@ const { test } = require('node:test');
 const assert = require('node:assert');
 const { validateEmailVerificationPolicy,
   checkEmailVerification, normalizeEmail } =
-  require('./membership_email_verification_check.js');
+  require('../scripts/membership_email_verification_check.js');
 const NOW = 1798200000;
 const HASH = 'a'.repeat(64);
 const base = { venue: 'personal_center',

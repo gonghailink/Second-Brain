@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateOcrPagesPolicy,checkOcrPages}=require('./membership_ocr_pages_check.js');
+const{validateOcrPagesPolicy,checkOcrPages}=require('../scripts/membership_ocr_pages_check.js');
 function base(){return{userId:'u1',tier:'entry',usedCount:1};}
 test('ready derived remaining',()=>{const r=checkOcrPages(base());assert.equal(r.derived.quota,100);assert.equal(r.derived.remaining,100-1);assert.equal(r.ocrPagesDelivered,false);assert.equal(r.price,null);assert.equal(r.sellable,0);});
 test('free quota',()=>{const i=base();i.tier='free';i.usedCount=0;assert.equal(checkOcrPages(i).derived.quota,10);});

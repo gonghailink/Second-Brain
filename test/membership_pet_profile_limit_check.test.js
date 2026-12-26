@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validatePetProfileLimitPolicy,checkPetProfileLimit}=require('./membership_pet_profile_limit_check.js');
+const{validatePetProfileLimitPolicy,checkPetProfileLimit}=require('../scripts/membership_pet_profile_limit_check.js');
 function base(){return{userId:'u1',tier:'entry',usedPetProfiles:1};}
 test('ready derived remaining',()=>{const r=checkPetProfileLimit(base());assert.equal(r.derived.quota,5);assert.equal(r.derived.remaining,5-1);assert.equal(r.petProfileLimitDelivered,false);});
 test('free quota',()=>{const i=base();i.tier='free';i.usedPetProfiles=0;assert.equal(checkPetProfileLimit(i).derived.quota,1);});

@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateFontLibraryLimitPolicy,checkFontLibraryLimit}=require('./membership_font_library_limit_check.js');
+const{validateFontLibraryLimitPolicy,checkFontLibraryLimit}=require('../scripts/membership_font_library_limit_check.js');
 function base(){return{userId:'u1',tier:'entry',usedFonts:1};}
 test('ready derived remaining',()=>{const r=checkFontLibraryLimit(base());assert.equal(r.derived.quota,50);assert.equal(r.derived.remaining,50-1);assert.equal(r.fontLibraryLimitDelivered,false);});
 test('free quota',()=>{const i=base();i.tier='free';i.usedFonts=0;assert.equal(checkFontLibraryLimit(i).derived.quota,5);});

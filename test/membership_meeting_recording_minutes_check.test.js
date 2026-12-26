@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateMeetingRecordingMinutesPolicy,checkMeetingRecordingMinutes}=require('./membership_meeting_recording_minutes_check.js');
+const{validateMeetingRecordingMinutesPolicy,checkMeetingRecordingMinutes}=require('../scripts/membership_meeting_recording_minutes_check.js');
 function base(){return{userId:'u1',tier:'entry',usedMinutes:1};}
 test('ready derived remaining',()=>{const r=checkMeetingRecordingMinutes(base());assert.equal(r.derived.quota,120);assert.equal(r.derived.remaining,120-1);assert.equal(r.meetingRecordingMinutesDelivered,false);});
 test('free quota',()=>{const i=base();i.tier='free';i.usedMinutes=0;assert.equal(checkMeetingRecordingMinutes(i).derived.quota,0);});

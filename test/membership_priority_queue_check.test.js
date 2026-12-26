@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validatePriorityQueuePolicy,checkPriorityQueue}=require('./membership_priority_queue_check.js');
+const{validatePriorityQueuePolicy,checkPriorityQueue}=require('../scripts/membership_priority_queue_check.js');
 function base(){return{userId:'u1',tier:'medium',jobsAheadSameTier:8,jobsAheadHigherTier:3};}
 test('ready derived',()=>{const r=checkPriorityQueue(base());assert.equal(r.decision,'priority_queue_ready_logic_only');assert.equal(r.derived.weight,4);assert.equal(r.derived.effectiveAhead,5);assert.equal(r.derived.estimatedWaitSeconds,150);assert.equal(r.derived.waitGuaranteed,false);assert.equal(r.price,null);assert.equal(r.sellable,0);assert.equal(r.priorityQueueDelivered,false);assert.equal(r.flipsTrueNumber,false);assert.equal(r.matrixSocial,'OFF_RESERVED');});
 test('free weight floor',()=>{const i=base();i.tier='free';const r=checkPriorityQueue(i);assert.equal(r.derived.weight,1);assert.equal(r.derived.freeFloorPercent,10);});

@@ -1,7 +1,7 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
 
-const{validateGroupLimitPolicy,checkGroupLimit}=require('./membership_group_limit_check.js');
+const{validateGroupLimitPolicy,checkGroupLimit}=require('../scripts/membership_group_limit_check.js');
 const D=d=>new Date(Date.UTC(2026,11,25)+d*24*3600*1000).toISOString();
 function base(){return{userId:'u1',tier:'advanced',now:D(0),groupName:'study group',existingGroups:3,memberCount:100};}
 test('ready derived remaining',()=>{const r=checkGroupLimit(base());assert.equal(r.decision,'group_limit_ready_logic_only');assert.equal(r.derived.remainingAfter,6);assert.equal(r.derived.memberRemaining,400);assert.equal(r.price,null);assert.equal(r.groupLimitDelivered,false);assert.equal(r.matrixSocial,'OFF_RESERVED');});

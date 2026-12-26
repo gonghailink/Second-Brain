@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateDocumentLimitPolicy,checkDocumentLimit}=require('./membership_document_limit_check.js');
+const{validateDocumentLimitPolicy,checkDocumentLimit}=require('../scripts/membership_document_limit_check.js');
 function base(){return{userId:'u1',tier:'entry',usedDocuments:1};}
 test('ready derived remaining',()=>{const r=checkDocumentLimit(base());assert.equal(r.derived.quota,500);assert.equal(r.derived.remaining,500-1);assert.equal(r.documentLimitDelivered,false);});
 test('free quota',()=>{const i=base();i.tier='free';i.usedDocuments=0;assert.equal(checkDocumentLimit(i).derived.quota,50);});

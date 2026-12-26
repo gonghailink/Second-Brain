@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateScholarshipPolicy,checkScholarship}=require('./membership_scholarship_check.js');
+const{validateScholarshipPolicy,checkScholarship}=require('../scripts/membership_scholarship_check.js');
 const D=d=>new Date(Date.UTC(2026,11,25)+d*24*3600*1000).toISOString();
 function base(){return{userId:'u1',tier:'entry',now:D(0),category:'student',identityVerified:true,proofRef:'student-card-2026',proofExpiresAt:D(180),priceCents:1500,discountPercent:50};}
 test('ready derived payable',()=>{const r=checkScholarship(base());assert.equal(r.decision,'scholarship_ready_logic_only');assert.equal(r.derived.discountCents,750);assert.equal(r.derived.payableCents,750);assert.equal(r.price,null);assert.equal(r.sellable,0);assert.equal(r.scholarshipDelivered,false);assert.equal(r.flipsTrueNumber,false);assert.equal(r.matrixSocial,'OFF_RESERVED');});

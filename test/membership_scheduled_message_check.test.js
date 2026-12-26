@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateScheduledMessagePolicy,checkScheduledMessage}=require('./membership_scheduled_message_check.js');
+const{validateScheduledMessagePolicy,checkScheduledMessage}=require('../scripts/membership_scheduled_message_check.js');
 function base(){return{userId:'u1',tier:'entry',usedScheduled:1};}
 test('ready derived remaining',()=>{const r=checkScheduledMessage(base());assert.equal(r.derived.quota,50);assert.equal(r.derived.remaining,50-1);assert.equal(r.scheduledMessageDelivered,false);});
 test('free quota',()=>{const i=base();i.tier='free';i.usedScheduled=0;assert.equal(checkScheduledMessage(i).derived.quota,5);});

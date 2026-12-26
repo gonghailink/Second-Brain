@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateWhiteLabelPolicy,checkWhiteLabel}=require('./membership_white_label_check.js');
+const{validateWhiteLabelPolicy,checkWhiteLabel}=require('../scripts/membership_white_label_check.js');
 const H='b'.repeat(64);
 function base(){return{userId:'u1',tier:'advanced',brandName:'Acme Brain',logoHash:H,primaryColor:'#123abc',removeAttribution:true};}
 test('ready derived',()=>{const r=checkWhiteLabel(base());assert.equal(r.decision,'white_label_ready_logic_only');assert.equal(r.derived.attributionRemoved,true);assert.equal(r.price,null);assert.equal(r.sellable,0);assert.equal(r.whiteLabelDelivered,false);assert.equal(r.flipsTrueNumber,false);assert.equal(r.matrixSocial,'OFF_RESERVED');});

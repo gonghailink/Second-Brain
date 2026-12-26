@@ -2,7 +2,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { validateAuditPolicy, checkSwitchCaseAudit } =
-  require('./membership_switch_case_audit_check.js');
+  require('../scripts/membership_switch_case_audit_check.js');
 const D = (d) => new Date(Date.UTC(2026, 11, 25 + d)).toISOString();
 const H = (n) => n.toString(16).padStart(64, '0');
 const STAGES = ['switch', 'readback', 'reconcile',

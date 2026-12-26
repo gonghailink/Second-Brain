@@ -2,7 +2,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert');
 const { validateLoginHistoryPolicy, checkLoginHistory } =
-  require('./membership_login_history_check.js');
+  require('../scripts/membership_login_history_check.js');
 const NOW = 1798200000;
 const HASH = 'b'.repeat(64);
 const entry = (id, over = {}) => ({ id,

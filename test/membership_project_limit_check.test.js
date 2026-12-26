@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateProjectLimitPolicy,checkProjectLimit}=require('./membership_project_limit_check.js');
+const{validateProjectLimitPolicy,checkProjectLimit}=require('../scripts/membership_project_limit_check.js');
 function base(){return{userId:'u1',tier:'entry',active:19,archived:50};}
 test('ready archived not counted',()=>{const r=checkProjectLimit(base());assert.equal(r.decision,'project_create_ready_logic_only');assert.equal(r.derived.remaining,1);assert.equal(r.derived.archived,50);assert.equal(r.price,null);assert.equal(r.projectLimitDelivered,false);assert.equal(r.flipsTrueNumber,false);});
 test('at limit stops',()=>{const i=base();i.active=20;assert.equal(checkProjectLimit(i).reason,'project_limit_reached');});

@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateBookCollectionLimitPolicy,checkBookCollectionLimit}=require('./membership_book_collection_limit_check.js');
+const{validateBookCollectionLimitPolicy,checkBookCollectionLimit}=require('../scripts/membership_book_collection_limit_check.js');
 function base(){return{userId:'u1',tier:'entry',usedBooks:1};}
 test('ready derived remaining',()=>{const r=checkBookCollectionLimit(base());assert.equal(r.derived.quota,500);assert.equal(r.derived.remaining,500-1);assert.equal(r.bookCollectionLimitDelivered,false);});
 test('free quota',()=>{const i=base();i.tier='free';i.usedBooks=0;assert.equal(checkBookCollectionLimit(i).derived.quota,50);});

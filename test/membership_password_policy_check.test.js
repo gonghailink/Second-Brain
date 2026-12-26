@@ -1,7 +1,7 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
 
-const{validatePasswordPolicyPolicy,checkPasswordPolicy}=require('./membership_password_policy_check.js');
+const{validatePasswordPolicyPolicy,checkPasswordPolicy}=require('../scripts/membership_password_policy_check.js');
 const D=d=>new Date(Date.UTC(2026,11,25)+d*24*3600*1000).toISOString();
 function base(){return{userId:'u1',tier:'free',now:D(0),length:14,hasUpper:true,hasLower:true,hasDigit:true,hasSymbol:false};}
 test('ready derived score',()=>{const r=checkPasswordPolicy(base());assert.equal(r.decision,'password_policy_ready_logic_only');assert.equal(r.derived.classes,3);assert.equal(r.derived.score,86);assert.equal(r.price,null);assert.equal(r.passwordPolicyDelivered,false);assert.equal(r.matrixSocial,'OFF_RESERVED');});

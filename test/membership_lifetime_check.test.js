@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { validateLifetimePolicy, checkLifetime } =
-  require('./membership_lifetime_check.js');
+  require('../scripts/membership_lifetime_check.js');
 const base = { tier: 'medium', priceCents: 99900,
   currency: 'USD', monthlyPriceCents: 3500 };
 

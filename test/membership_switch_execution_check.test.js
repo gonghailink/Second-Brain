@@ -2,9 +2,9 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { derivePlanKey } =
-  require('./membership_switch_reconcile_check.js');
+  require('../scripts/membership_switch_reconcile_check.js');
 const { validateExecutionPolicy, checkSwitchExecution } =
-  require('./membership_switch_execution_check.js');
+  require('../scripts/membership_switch_execution_check.js');
 
 const FLIPS = [
   { feature: 'charts6', fromOn: false, toOn: true },

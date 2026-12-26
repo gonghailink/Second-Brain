@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { validateRetentionPolicy, checkDataRetention } =
-  require('./membership_data_retention_check.js');
+  require('../scripts/membership_data_retention_check.js');
 
 const cats = [{ category: 'brain_articles', bytes: 100 },
   { category: 'files', bytes: 50 }];

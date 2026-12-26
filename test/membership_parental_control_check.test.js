@@ -1,7 +1,7 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
 
-const{validateParentalControlPolicy,checkParentalControl}=require('./membership_parental_control_check.js');
+const{validateParentalControlPolicy,checkParentalControl}=require('../scripts/membership_parental_control_check.js');
 function base(){return{userId:'child1',tier:'free',guardianId:'parent1',guardianConsent:true,childAge:12,dailyMinutes:120,blockedCategories:['adult','gambling']};}
 test('ready derived blocked count',()=>{const r=checkParentalControl(base());assert.equal(r.decision,'parental_control_ready_logic_only');assert.equal(r.derived.blockedCount,2);assert.equal(r.derived.childDataSold,false);assert.equal(r.price,null);assert.equal(r.parentalControlDelivered,false);assert.equal(r.matrixSocial,'OFF_RESERVED');});
 test('no consent stops',()=>{const i=base();i.guardianConsent=false;assert.equal(checkParentalControl(i).reason,'guardian_consent_required');});

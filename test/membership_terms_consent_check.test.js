@@ -1,7 +1,7 @@
 'use strict';
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
-const {validateTermsConsentPolicy,checkTermsConsent}=require('./membership_terms_consent_check.js');
+const {validateTermsConsentPolicy,checkTermsConsent}=require('../scripts/membership_terms_consent_check.js');
 const D=(d)=>new Date(Date.UTC(2026,11,25)+d*24*3600*1000).toISOString();
 function base(){return {userId:'u1',tier:'free',now:D(0),termsVersion:'terms-2026-12',acceptedVersion:'terms-2026-12',explicitAccept:true};}
 test('consent recorded',()=>{assert.equal(checkTermsConsent(base()).decision,'terms_consent_recorded_logic_only');});

@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validatePackingListLimitPolicy,checkPackingListLimit}=require('./membership_packing_list_limit_check.js');
+const{validatePackingListLimitPolicy,checkPackingListLimit}=require('../scripts/membership_packing_list_limit_check.js');
 function base(){return{userId:'u1',tier:'entry',usedPackingLists:1};}
 test('ready derived remaining',()=>{const r=checkPackingListLimit(base());assert.equal(r.derived.quota,10);assert.equal(r.derived.remaining,10-1);assert.equal(r.packingListLimitDelivered,false);});
 test('free quota',()=>{const i=base();i.tier='free';i.usedPackingLists=0;assert.equal(checkPackingListLimit(i).derived.quota,2);});

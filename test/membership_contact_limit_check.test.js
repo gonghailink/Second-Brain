@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateContactLimitPolicy,checkContactLimit}=require('./membership_contact_limit_check.js');
+const{validateContactLimitPolicy,checkContactLimit}=require('../scripts/membership_contact_limit_check.js');
 function base(){return{userId:'u1',tier:'entry',usedContacts:1};}
 test('ready derived remaining',()=>{const r=checkContactLimit(base());assert.equal(r.derived.quota,500);assert.equal(r.derived.remaining,500-1);assert.equal(r.contactLimitDelivered,false);});
 test('free quota',()=>{const i=base();i.tier='free';i.usedContacts=0;assert.equal(checkContactLimit(i).derived.quota,50);});

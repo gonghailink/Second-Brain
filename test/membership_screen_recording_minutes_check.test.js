@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateScreenRecordingMinutesPolicy,checkScreenRecordingMinutes}=require('./membership_screen_recording_minutes_check.js');
+const{validateScreenRecordingMinutesPolicy,checkScreenRecordingMinutes}=require('../scripts/membership_screen_recording_minutes_check.js');
 function base(){return{userId:'u1',tier:'entry',usedScreenRecordingMinutes:1};}
 test('ready derived remaining',()=>{const r=checkScreenRecordingMinutes(base());assert.equal(r.derived.quota,120);assert.equal(r.derived.remaining,120-1);assert.equal(r.screenRecordingMinutesDelivered,false);});
 test('free quota',()=>{const i=base();i.tier='free';i.usedScreenRecordingMinutes=0;assert.equal(checkScreenRecordingMinutes(i).derived.quota,0);});

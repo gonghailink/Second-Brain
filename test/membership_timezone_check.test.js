@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const { checkMembershipTimezone } =
-  require('./membership_timezone_check.js');
+  require('../scripts/membership_timezone_check.js');
 const base = { tier: 'free', venue: 'settings' };
 const JAN = Date.UTC(2026, 0, 15, 12, 0, 0);
 const JUL = Date.UTC(2026, 6, 15, 12, 0, 0);

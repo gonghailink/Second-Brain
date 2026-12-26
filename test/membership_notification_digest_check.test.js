@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateNotificationDigestPolicy,checkNotificationDigest}=require('./membership_notification_digest_check.js');
+const{validateNotificationDigestPolicy,checkNotificationDigest}=require('../scripts/membership_notification_digest_check.js');
 function base(){return{userId:'u1',tier:'free',frequency:'daily'};}
 test('ready',()=>{const r=checkNotificationDigest(base());assert.equal(r.derived.allowedCount,1);assert.equal(r.notificationDigestDelivered,false);});
 test('free realtime stops',()=>{const i=base();i.frequency='realtime';assert.equal(checkNotificationDigest(i).reason,'digest_frequency_not_in_tier');});

@@ -1,7 +1,7 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
 
-const{validateDataMaskingPolicy,checkDataMasking}=require('./membership_data_masking_check.js');
+const{validateDataMaskingPolicy,checkDataMasking}=require('../scripts/membership_data_masking_check.js');
 function base(){return{userId:'u1',tier:'entry',fields:[{name:'email',masked:true},{name:'phone',masked:true},{name:'nickname',masked:false}]};}
 test('ready derived coverage',()=>{const r=checkDataMasking(base());assert.equal(r.decision,'data_masking_ready_logic_only');assert.equal(r.derived.sensitiveFields,2);assert.equal(r.derived.coveragePercent,100);assert.equal(r.derived.rawExported,false);assert.equal(r.price,null);assert.equal(r.dataMaskingDelivered,false);assert.equal(r.matrixSocial,'OFF_RESERVED');});
 test('unmasked sensitive stops named',()=>{const i=base();i.fields[0].masked=false;const r=checkDataMasking(i);assert.equal(r.reason,'sensitive_field_unmasked');assert.deepEqual(r.fields,['email']);});

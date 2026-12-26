@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateMedicationReminderLimitPolicy,checkMedicationReminderLimit}=require('./membership_medication_reminder_limit_check.js');
+const{validateMedicationReminderLimitPolicy,checkMedicationReminderLimit}=require('../scripts/membership_medication_reminder_limit_check.js');
 function base(){return{userId:'u1',tier:'entry',usedMedicationReminders:1};}
 test('ready derived remaining',()=>{const r=checkMedicationReminderLimit(base());assert.equal(r.derived.quota,50);assert.equal(r.derived.remaining,50-1);assert.equal(r.medicationReminderLimitDelivered,false);});
 test('free quota',()=>{const i=base();i.tier='free';i.usedMedicationReminders=0;assert.equal(checkMedicationReminderLimit(i).derived.quota,5);});

@@ -2,7 +2,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { validateCompensationPolicy, checkCompensation } =
-  require('./membership_switch_compensation_check.js');
+  require('../scripts/membership_switch_compensation_check.js');
 const H = (h) => new Date(Date.UTC(2026, 11, 25) +
   h * 3600 * 1000).toISOString();
 function base() {

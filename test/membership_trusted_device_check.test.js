@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { validateTrustedDevicePolicy, checkTrustedDevice } =
-  require('./membership_trusted_device_check.js');
+  require('../scripts/membership_trusted_device_check.js');
 
 const dev = (id, extra = {}) => ({
   id, verified: true, fingerprintHashed: true,

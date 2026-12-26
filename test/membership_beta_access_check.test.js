@@ -2,7 +2,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { validateBetaPolicy, checkBetaAccess } =
-  require('./membership_beta_access_check.js');
+  require('../scripts/membership_beta_access_check.js');
 const base = { tier: 'entry', featureId: 'chart_v2',
   optedIn: true };
 

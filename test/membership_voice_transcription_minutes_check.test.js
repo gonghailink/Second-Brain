@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateVoiceTranscriptionMinutesPolicy,checkVoiceTranscriptionMinutes}=require('./membership_voice_transcription_minutes_check.js');
+const{validateVoiceTranscriptionMinutesPolicy,checkVoiceTranscriptionMinutes}=require('../scripts/membership_voice_transcription_minutes_check.js');
 function base(){return{userId:'u1',tier:'entry',usedCount:1};}
 test('ready derived remaining',()=>{const r=checkVoiceTranscriptionMinutes(base());assert.equal(r.derived.quota,120);assert.equal(r.derived.remaining,120-1);assert.equal(r.voiceTranscriptionMinutesDelivered,false);assert.equal(r.price,null);assert.equal(r.sellable,0);});
 test('free quota',()=>{const i=base();i.tier='free';i.usedCount=0;assert.equal(checkVoiceTranscriptionMinutes(i).derived.quota,10);});

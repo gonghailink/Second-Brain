@@ -2,7 +2,7 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 
-const {validateStorageQuotaPolicy,checkStorageQuota}=require('./membership_storage_quota_check.js');
+const {validateStorageQuotaPolicy,checkStorageQuota}=require('../scripts/membership_storage_quota_check.js');
 function base(){return{userId:'u1',tier:'entry',usedMBx100:10000};}
 test('within quota logic only',()=>{const r=checkStorageQuota(base());
  assert.equal(r.decision,'within_quota_logic_only');assert.equal(r.derived.quotaMB,300);

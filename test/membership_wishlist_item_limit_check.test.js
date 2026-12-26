@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateWishlistItemLimitPolicy,checkWishlistItemLimit}=require('./membership_wishlist_item_limit_check.js');
+const{validateWishlistItemLimitPolicy,checkWishlistItemLimit}=require('../scripts/membership_wishlist_item_limit_check.js');
 function base(){return{userId:'u1',tier:'entry',usedWishlistItems:1};}
 test('ready derived remaining',()=>{const r=checkWishlistItemLimit(base());assert.equal(r.derived.quota,200);assert.equal(r.derived.remaining,200-1);assert.equal(r.wishlistItemLimitDelivered,false);});
 test('free quota',()=>{const i=base();i.tier='free';i.usedWishlistItems=0;assert.equal(checkWishlistItemLimit(i).derived.quota,20);});

@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateAudioUploadLimitPolicy,checkAudioUploadLimit}=require('./membership_audio_upload_limit_check.js');
+const{validateAudioUploadLimitPolicy,checkAudioUploadLimit}=require('../scripts/membership_audio_upload_limit_check.js');
 function base(){return{userId:'u1',tier:'entry',usedAudioUploads:1};}
 test('ready derived remaining',()=>{const r=checkAudioUploadLimit(base());assert.equal(r.derived.quota,100);assert.equal(r.derived.remaining,100-1);assert.equal(r.audioUploadLimitDelivered,false);});
 test('free quota',()=>{const i=base();i.tier='free';i.usedAudioUploads=0;assert.equal(checkAudioUploadLimit(i).derived.quota,10);});

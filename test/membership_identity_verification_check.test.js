@@ -1,7 +1,7 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
 const D=d=>new Date(Date.UTC(2026,11,25)+d*24*3600*1000).toISOString();
-const{validateIdentityPolicy,checkIdentityVerification}=require('./membership_identity_verification_check.js');
+const{validateIdentityPolicy,checkIdentityVerification}=require('../scripts/membership_identity_verification_check.js');
 const base=()=>({userId:'u1',tier:'entry',now:D(0),method:'document',documentHash:'b'.repeat(64),attempts:1,verified:true,verifiedAt:D(-10)});
 test('verified logic only',()=>{const r=checkIdentityVerification(base());assert.equal(r.decision,'identity_verified_logic_only');assert.equal(r.derived.ageDays,10);assert.equal(r.identityVerificationDelivered,false);});
 test('pending named',()=>{const i=base();i.verified=false;assert.equal(checkIdentityVerification(i).decision,'verification_pending_logic_only');});

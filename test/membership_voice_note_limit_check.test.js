@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateVoiceNoteLimitPolicy,checkVoiceNoteLimit}=require('./membership_voice_note_limit_check.js');
+const{validateVoiceNoteLimitPolicy,checkVoiceNoteLimit}=require('../scripts/membership_voice_note_limit_check.js');
 function base(){return{userId:'u1',tier:'entry',usedVoiceNotes:1};}
 test('ready derived remaining',()=>{const r=checkVoiceNoteLimit(base());assert.equal(r.derived.quota,200);assert.equal(r.derived.remaining,200-1);assert.equal(r.voiceNoteLimitDelivered,false);});
 test('free quota',()=>{const i=base();i.tier='free';i.usedVoiceNotes=0;assert.equal(checkVoiceNoteLimit(i).derived.quota,20);});

@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateFileSizeLimitPolicy,checkFileSizeLimit}=require('./membership_file_size_limit_check.js');
+const{validateFileSizeLimitPolicy,checkFileSizeLimit}=require('../scripts/membership_file_size_limit_check.js');
 function base(){return{userId:'u1',tier:'entry',fileType:'document',sizeMb:80};}
 test('ready derived headroom',()=>{const r=checkFileSizeLimit(base());assert.equal(r.decision,'file_upload_ready_logic_only');assert.equal(r.derived.headroomMb,20);assert.equal(r.price,null);assert.equal(r.fileSizeLimitDelivered,false);});
 test('too large stops derived over',()=>{const i=base();i.sizeMb=101;const r=checkFileSizeLimit(i);assert.equal(r.reason,'file_too_large');assert.equal(r.derived.overMb,1);});

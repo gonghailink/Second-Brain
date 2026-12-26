@@ -1,7 +1,7 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
 const D=d=>new Date(Date.UTC(2026,11,25)+d*24*3600*1000).toISOString();
-const{validateRootCausePolicy,checkRootCause}=require('./membership_switch_root_cause_check.js');
+const{validateRootCausePolicy,checkRootCause}=require('../scripts/membership_switch_root_cause_check.js');
 
 const base=()=>({userId:'u1',caseId:'c1',tier:'entry',now:D(10),caseCells:['charts'],category:'config',symptom:'charts switch stayed off',rootCause:'tier mapping table missing entry row',whyChain:['mapping lookup returned empty','new tier added without mapping row','no mapping completeness gate existed'],evidenceHashes:['a'.repeat(64)],owner:'ops-1'});
 test('root cause recorded logic only',()=>{const r=checkRootCause(base());assert.equal(r.decision,'root_cause_recorded_logic_only');assert.equal(r.derived.whyDepth,3);assert.equal(r.price,null);assert.equal(r.switchRootCauseDelivered,false);});

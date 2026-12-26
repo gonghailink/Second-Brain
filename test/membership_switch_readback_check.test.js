@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const { deriveMembershipSwitches } =
   require('./membership_switch_check.js');
 const { validateReadbackPolicy, checkSwitchReadback } =
-  require('./membership_switch_readback_check.js');
+  require('../scripts/membership_switch_readback_check.js');
 
 function observedFor(tier, extra = {}) {
   const r = deriveMembershipSwitches({ tier, ...extra });

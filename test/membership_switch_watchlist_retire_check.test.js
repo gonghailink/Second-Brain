@@ -2,7 +2,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { validateRetirePolicy, checkSwitchWatchlistRetire } =
-  require('./membership_switch_watchlist_retire_check.js');
+  require('../scripts/membership_switch_watchlist_retire_check.js');
 const D = (d) => new Date(Date.UTC(2026, 11, 25 + d)).toISOString();
 function base() {
   return { userId: 'u1', tier: 'entry', now: D(45),

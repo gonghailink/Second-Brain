@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateFollowerLimitPolicy,checkFollowerLimit}=require('./membership_follower_limit_check.js');
+const{validateFollowerLimitPolicy,checkFollowerLimit}=require('../scripts/membership_follower_limit_check.js');
 function base(){return{userId:'u1',tier:'entry',usedFollowers:1};}
 test('ready derived remaining',()=>{const r=checkFollowerLimit(base());assert.equal(r.derived.quota,1000);assert.equal(r.derived.remaining,1000-1);assert.equal(r.followerLimitDelivered,false);});
 test('free quota',()=>{const i=base();i.tier='free';i.usedFollowers=0;assert.equal(checkFollowerLimit(i).derived.quota,100);});

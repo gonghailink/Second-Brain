@@ -2,7 +2,7 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 
-const {validatePointsPolicy,checkPoints}=require('./membership_points_check.js');
+const {validatePointsPolicy,checkPoints}=require('../scripts/membership_points_check.js');
 const D=(d)=>new Date(Date.UTC(2026,11,25)+d*24*3600*1000).toISOString();
 function base(){return{userId:'u1',tier:'entry',now:D(10),entries:[
  {id:'e1',kind:'earn',points:100,at:D(0)},{id:'e2',kind:'spend',points:30,at:D(1)}]};}

@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validatePodcastEpisodeLimitPolicy,checkPodcastEpisodeLimit}=require('./membership_podcast_episode_limit_check.js');
+const{validatePodcastEpisodeLimitPolicy,checkPodcastEpisodeLimit}=require('../scripts/membership_podcast_episode_limit_check.js');
 function base(){return{userId:'u1',tier:'entry',usedEpisodes:1};}
 test('ready derived remaining',()=>{const r=checkPodcastEpisodeLimit(base());assert.equal(r.derived.quota,10);assert.equal(r.derived.remaining,10-1);assert.equal(r.podcastEpisodeLimitDelivered,false);});
 test('free quota',()=>{const i=base();i.tier='free';i.usedEpisodes=0;assert.equal(checkPodcastEpisodeLimit(i).derived.quota,0);});

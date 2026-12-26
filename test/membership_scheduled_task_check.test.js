@@ -1,7 +1,7 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
 
-const{validateScheduledTaskPolicy,checkScheduledTask}=require('./membership_scheduled_task_check.js');
+const{validateScheduledTaskPolicy,checkScheduledTask}=require('../scripts/membership_scheduled_task_check.js');
 const D=d=>new Date(Date.UTC(2026,11,25)+d*24*3600*1000).toISOString();
 function base(){return{userId:'u1',tier:'medium',now:D(0),taskName:'daily digest',existingTasks:2,intervalMinutes:60};}
 test('ready derived runs',()=>{const r=checkScheduledTask(base());assert.equal(r.decision,'scheduled_task_ready_logic_only');assert.equal(r.derived.runsPerDay,24);assert.equal(r.derived.remainingAfter,7);assert.equal(r.price,null);assert.equal(r.scheduledTaskDelivered,false);assert.equal(r.matrixSocial,'OFF_RESERVED');});

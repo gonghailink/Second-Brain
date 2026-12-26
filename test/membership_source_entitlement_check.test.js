@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { validateSourcePolicy, checkSourceEntitlement } =
-  require('./membership_source_entitlement_check.js');
+  require('../scripts/membership_source_entitlement_check.js');
 
 test('free headlines only, self-chosen over cap stops', () => {
   const r = checkSourceEntitlement({ tier: 'free' });

@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateRecoveryCodePolicy,checkRecoveryCode}=require('./membership_recovery_code_check.js');
+const{validateRecoveryCodePolicy,checkRecoveryCode}=require('../scripts/membership_recovery_code_check.js');
 const H=n=>String(n).padStart(64,'0');
 function gen(){return{userId:'u1',tier:'entry',action:'generate',codeHashes:Array.from({length:10},(_,i)=>H(i+1))};}
 test('generate ready',()=>{const r=checkRecoveryCode(gen());assert.equal(r.decision,'recovery_codes_generate_ready_logic_only');assert.equal(r.derived.remainingCount,10);assert.equal(r.price,null);assert.equal(r.recoveryCodeDelivered,false);assert.equal(r.matrixSocial,'OFF_RESERVED');});

@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateIpAllowlistPolicy,checkIpAllowlist}=require('./membership_ip_allowlist_check.js');
+const{validateIpAllowlistPolicy,checkIpAllowlist}=require('../scripts/membership_ip_allowlist_check.js');
 function base(){return{userId:'u1',tier:'medium',entries:['203.0.113.10','198.51.100.0/24'],enforce:true,currentIp:'203.0.113.10'};}
 test('ready derived',()=>{const r=checkIpAllowlist(base());assert.equal(r.decision,'ip_allowlist_ready_logic_only');assert.equal(r.derived.entryCount,2);assert.equal(r.derived.remaining,3);assert.equal(r.price,null);assert.equal(r.sellable,0);assert.equal(r.ipAllowlistDelivered,false);assert.equal(r.flipsTrueNumber,false);assert.equal(r.matrixSocial,'OFF_RESERVED');});
 test('free stops',()=>{const i=base();i.tier='free';assert.equal(checkIpAllowlist(i).reason,'ip_allowlist_entry_tier_up');});

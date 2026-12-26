@@ -2,7 +2,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert');
 const { validateLanguagePolicy, checkLanguage } =
-  require('./membership_language_check.js');
+  require('../scripts/membership_language_check.js');
 const base = { venue: 'settings', tier: 'free',
   ownerId: 'u1', requesterId: 'u1' };
 test('default english free tier, no ip guessing', () => {

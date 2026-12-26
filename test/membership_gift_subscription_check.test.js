@@ -1,7 +1,7 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
 
-const{validateGiftSubscriptionPolicy,checkGiftSubscription}=require('./membership_gift_subscription_check.js');
+const{validateGiftSubscriptionPolicy,checkGiftSubscription}=require('../scripts/membership_gift_subscription_check.js');
 const D=d=>new Date(Date.UTC(2026,11,25)+d*24*3600*1000).toISOString();
 function base(){return{userId:'u1',tier:'entry',now:D(0),giftTier:'medium',receiverId:'u2',months:3,paymentConfirmed:true,orderId:'order-1234',receiverConsent:true};}
 test('ready derived expiry no auto renew',()=>{const r=checkGiftSubscription(base());assert.equal(r.decision,'gift_subscription_ready_logic_only');assert.equal(r.derived.months,3);assert.equal(r.derived.expiresAt,D(90));assert.equal(r.derived.autoRenew,false);assert.equal(r.price,null);assert.equal(r.sellable,0);assert.equal(r.giftSubscriptionDelivered,false);assert.equal(r.flipsTrueNumber,false);assert.equal(r.matrixSocial,'OFF_RESERVED');});

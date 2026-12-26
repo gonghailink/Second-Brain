@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validatePresentationLimitPolicy,checkPresentationLimit}=require('./membership_presentation_limit_check.js');
+const{validatePresentationLimitPolicy,checkPresentationLimit}=require('../scripts/membership_presentation_limit_check.js');
 function base(){return{userId:'u1',tier:'entry',usedPresentations:1};}
 test('ready derived remaining',()=>{const r=checkPresentationLimit(base());assert.equal(r.derived.quota,100);assert.equal(r.derived.remaining,100-1);assert.equal(r.presentationLimitDelivered,false);});
 test('free quota',()=>{const i=base();i.tier='free';i.usedPresentations=0;assert.equal(checkPresentationLimit(i).derived.quota,10);});

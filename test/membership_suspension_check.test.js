@@ -1,7 +1,7 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
 const D=d=>new Date(Date.UTC(2026,11,25)+d*24*3600*1000).toISOString();
-const{validateSuspensionPolicy,checkSuspension}=require('./membership_suspension_check.js');
+const{validateSuspensionPolicy,checkSuspension}=require('../scripts/membership_suspension_check.js');
 const base=()=>({userId:'u1',tier:'entry',now:D(0),reasonCategory:'spam',startedAt:D(-1),endsAt:D(6),noticeSent:true,appealRightGranted:true,dataDeleted:false});
 test('active logic only',()=>{const r=checkSuspension(base());assert.equal(r.decision,'suspension_active_logic_only');assert.equal(r.derived.durationDays,7);assert.equal(r.suspensionDelivered,false);});
 test('expired restore named',()=>{const i=base();i.endsAt=D(-0);i.startedAt=D(-7);i.now=D(1);assert.equal(checkSuspension(i).decision,'suspension_expired_restore_logic_only');});

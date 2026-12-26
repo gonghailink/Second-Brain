@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateGameLibraryLimitPolicy,checkGameLibraryLimit}=require('./membership_game_library_limit_check.js');
+const{validateGameLibraryLimitPolicy,checkGameLibraryLimit}=require('../scripts/membership_game_library_limit_check.js');
 function base(){return{userId:'u1',tier:'entry',usedGames:1};}
 test('ready derived remaining',()=>{const r=checkGameLibraryLimit(base());assert.equal(r.derived.quota,200);assert.equal(r.derived.remaining,200-1);assert.equal(r.gameLibraryLimitDelivered,false);});
 test('free quota',()=>{const i=base();i.tier='free';i.usedGames=0;assert.equal(checkGameLibraryLimit(i).derived.quota,20);});

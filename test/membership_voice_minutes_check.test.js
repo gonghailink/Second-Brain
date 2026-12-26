@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateVoiceMinutesPolicy,checkVoiceMinutes}=require('./membership_voice_minutes_check.js');
+const{validateVoiceMinutesPolicy,checkVoiceMinutes}=require('../scripts/membership_voice_minutes_check.js');
 function base(){return{userId:'u1',tier:'entry',used:290,request:10};}
 test('ready derived remaining',()=>{const r=checkVoiceMinutes(base());assert.equal(r.decision,'voice_ready_logic_only');assert.equal(r.derived.remainingAfter,0);assert.equal(r.voiceMinutesDelivered,false);});
 test('over stops',()=>{const i=base();i.request=11;assert.equal(checkVoiceMinutes(i).reason,'voice_minutes_exceeded');});

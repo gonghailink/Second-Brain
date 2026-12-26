@@ -1,7 +1,7 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
 const D=d=>new Date(Date.UTC(2026,11,25)+d*24*3600*1000).toISOString();
-const{validateInvitePolicy,checkInviteCode}=require('./membership_invite_code_check.js');
+const{validateInvitePolicy,checkInviteCode}=require('../scripts/membership_invite_code_check.js');
 const base=()=>({userId:'u1',tier:'entry',now:D(0),codeHash:'c'.repeat(64),issuedAt:D(-2),redemptions:['u2'],redeemerId:'u3'});
 test('redeemable logic only',()=>{const r=checkInviteCode(base());assert.equal(r.decision,'invite_code_redeemable_logic_only');assert.equal(r.derived.usedCount,1);assert.equal(r.inviteCodeDelivered,false);});
 test('expired named',()=>{const i=base();i.issuedAt=D(-40);assert.equal(checkInviteCode(i).decision,'invite_code_expired_logic_only');});

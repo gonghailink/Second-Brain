@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateGoalLimitPolicy,checkGoalLimit}=require('./membership_goal_limit_check.js');
+const{validateGoalLimitPolicy,checkGoalLimit}=require('../scripts/membership_goal_limit_check.js');
 function base(){return{userId:'u1',tier:'entry',usedGoals:1};}
 test('ready derived remaining',()=>{const r=checkGoalLimit(base());assert.equal(r.derived.quota,20);assert.equal(r.derived.remaining,20-1);assert.equal(r.goalLimitDelivered,false);});
 test('free quota',()=>{const i=base();i.tier='free';i.usedGoals=0;assert.equal(checkGoalLimit(i).derived.quota,3);});

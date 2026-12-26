@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateSurveyResponseLimitPolicy,checkSurveyResponseLimit}=require('./membership_survey_response_limit_check.js');
+const{validateSurveyResponseLimitPolicy,checkSurveyResponseLimit}=require('../scripts/membership_survey_response_limit_check.js');
 function base(){return{userId:'u1',tier:'entry',usedResponses:1};}
 test('ready derived remaining',()=>{const r=checkSurveyResponseLimit(base());assert.equal(r.derived.quota,1000);assert.equal(r.derived.remaining,1000-1);assert.equal(r.surveyResponseLimitDelivered,false);});
 test('free quota',()=>{const i=base();i.tier='free';i.usedResponses=0;assert.equal(checkSurveyResponseLimit(i).derived.quota,50);});

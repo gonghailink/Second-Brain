@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateCommentLimitPolicy,checkCommentLimit}=require('./membership_comment_limit_check.js');
+const{validateCommentLimitPolicy,checkCommentLimit}=require('../scripts/membership_comment_limit_check.js');
 function base(){return{userId:'u1',tier:'free',todayCount:19};}
 test('ready',()=>{const r=checkCommentLimit(base());assert.equal(r.derived.remaining,1);assert.equal(r.commentLimitDelivered,false);});
 test('at limit',()=>{const i=base();i.todayCount=20;assert.equal(checkCommentLimit(i).reason,'comment_daily_limit_reached');});

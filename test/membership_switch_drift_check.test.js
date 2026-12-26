@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const { validateDriftPolicy, checkSwitchDrift } =
-  require('./membership_switch_drift_check.js');
+  require('../scripts/membership_switch_drift_check.js');
 const { deriveMembershipSwitches } =
   require('./membership_switch_check.js');
 function cells(mutate) {

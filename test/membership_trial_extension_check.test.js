@@ -1,7 +1,7 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
 
-const{validateTrialExtensionPolicy,checkTrialExtension}=require('./membership_trial_extension_check.js');
+const{validateTrialExtensionPolicy,checkTrialExtension}=require('../scripts/membership_trial_extension_check.js');
 const D=d=>new Date(Date.UTC(2026,11,25)+d*24*3600*1000).toISOString();
 function base(){return{userId:'u1',tier:'free',now:D(0),trialEndsAt:D(3),extensionsUsed:0,extensionDays:7,reason:'need more evaluation time'};}
 test('ready derived new end',()=>{const r=checkTrialExtension(base());assert.equal(r.decision,'trial_extension_ready_logic_only');assert.equal(r.derived.newTrialEndsAt,D(10));assert.equal(r.derived.extensionsRemaining,0);assert.equal(r.derived.autoCharge,false);assert.equal(r.price,null);assert.equal(r.trialExtensionDelivered,false);assert.equal(r.matrixSocial,'OFF_RESERVED');});

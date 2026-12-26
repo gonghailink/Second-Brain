@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validatePinnedMessagePolicy,checkPinnedMessage}=require('./membership_pinned_message_check.js');
+const{validatePinnedMessagePolicy,checkPinnedMessage}=require('../scripts/membership_pinned_message_check.js');
 function base(){return{userId:'u1',tier:'entry',usedPins:1};}
 test('ready derived remaining',()=>{const r=checkPinnedMessage(base());assert.equal(r.derived.quota,20);assert.equal(r.derived.remaining,20-1);assert.equal(r.pinnedMessageDelivered,false);});
 test('free quota',()=>{const i=base();i.tier='free';i.usedPins=0;assert.equal(checkPinnedMessage(i).derived.quota,3);});

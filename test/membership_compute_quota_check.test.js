@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateComputeQuotaPolicy,checkComputeQuota}=require('./membership_compute_quota_check.js');
+const{validateComputeQuotaPolicy,checkComputeQuota}=require('../scripts/membership_compute_quota_check.js');
 const D=d=>new Date(Date.UTC(2026,11,25)+d*24*3600*1000).toISOString();
 function base(){return{userId:'u1',tier:'entry',usedUnits:100,requestUnits:50,resetAt:D(30)};}
 test('ok derived',()=>{const r=checkComputeQuota(base());assert.equal(r.decision,'compute_quota_ok_logic_only');assert.equal(r.derived.quotaUnits,1000);assert.equal(r.derived.remainingUnits,900);assert.equal(r.derived.usagePercent,10);assert.equal(r.price,null);assert.equal(r.computeQuotaDelivered,false);assert.equal(r.matrixSocial,'OFF_RESERVED');});

@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateSpreadsheetLimitPolicy,checkSpreadsheetLimit}=require('./membership_spreadsheet_limit_check.js');
+const{validateSpreadsheetLimitPolicy,checkSpreadsheetLimit}=require('../scripts/membership_spreadsheet_limit_check.js');
 function base(){return{userId:'u1',tier:'entry',usedSpreadsheets:1};}
 test('ready derived remaining',()=>{const r=checkSpreadsheetLimit(base());assert.equal(r.derived.quota,200);assert.equal(r.derived.remaining,200-1);assert.equal(r.spreadsheetLimitDelivered,false);});
 test('free quota',()=>{const i=base();i.tier='free';i.usedSpreadsheets=0;assert.equal(checkSpreadsheetLimit(i).derived.quota,20);});

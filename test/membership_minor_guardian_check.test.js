@@ -1,7 +1,7 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
 const D=d=>new Date(Date.UTC(2026,11,25)+d*24*3600*1000).toISOString();
-const{validateMinorPolicy,checkMinorGuardian}=require('./membership_minor_guardian_check.js');
+const{validateMinorPolicy,checkMinorGuardian}=require('../scripts/membership_minor_guardian_check.js');
 const base=()=>({userId:'u1',tier:'free',now:D(0),ageYears:15,guardianConsent:true,guardianRelation:'parent',consentAt:D(-1)});
 test('minor with consent logic only',()=>{const r=checkMinorGuardian(base());assert.equal(r.decision,'minor_with_guardian_consent_logic_only');assert.equal(r.derived.isMinor,true);assert.equal(r.minorGuardianDelivered,false);});
 test('adult named',()=>{const i=base();i.ageYears=20;assert.equal(checkMinorGuardian(i).decision,'adult_no_guardian_needed_logic_only');});

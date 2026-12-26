@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { checkMembershipOnboarding, validateOnboardingPolicy,
-  applicableSteps } = require('./membership_onboarding_check.js');
+  applicableSteps } = require('../scripts/membership_onboarding_check.js');
 
 const base = { userId: 'u1', tier: 'free' };
 

@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateChecklistLimitPolicy,checkChecklistLimit}=require('./membership_checklist_limit_check.js');
+const{validateChecklistLimitPolicy,checkChecklistLimit}=require('../scripts/membership_checklist_limit_check.js');
 function base(){return{userId:'u1',tier:'entry',usedChecklists:1};}
 test('ready derived remaining',()=>{const r=checkChecklistLimit(base());assert.equal(r.derived.quota,50);assert.equal(r.derived.remaining,50-1);assert.equal(r.checklistLimitDelivered,false);});
 test('free quota',()=>{const i=base();i.tier='free';i.usedChecklists=0;assert.equal(checkChecklistLimit(i).derived.quota,5);});

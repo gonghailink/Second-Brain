@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { checkMembershipUsageAlert, validateUsageAlertPolicy } =
-  require('./membership_usage_alert_check.js');
+  require('../scripts/membership_usage_alert_check.js');
 const base = { userId: 'u1', tier: 'entry',
   kind: 'storage', used: 50, quota: 100 };
 test('within quota no alert', () => {

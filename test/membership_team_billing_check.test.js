@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateTeamBillingPolicy,checkTeamBilling}=require('./membership_team_billing_check.js');
+const{validateTeamBillingPolicy,checkTeamBilling}=require('../scripts/membership_team_billing_check.js');
 function base(){return{userId:'u1',tier:'medium',ownerId:'owner-1',payerId:'owner-1',memberIds:['m1','m2'],perSeatCents:1000};}
 test('ready total derived',()=>{const r=checkTeamBilling(base());assert.equal(r.decision,'team_billing_ready_logic_only');assert.equal(r.derived.seatCount,2);assert.equal(r.derived.totalCents,2000);assert.equal(r.price,null);assert.equal(r.teamBillingDelivered,false);assert.equal(r.matrixSocial,'OFF_RESERVED');});
 test('member cannot pay',()=>{const i=base();i.payerId='m1';assert.equal(checkTeamBilling(i).reason,'team_billing_owner_pays_only');});

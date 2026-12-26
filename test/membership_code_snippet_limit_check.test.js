@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateCodeSnippetLimitPolicy,checkCodeSnippetLimit}=require('./membership_code_snippet_limit_check.js');
+const{validateCodeSnippetLimitPolicy,checkCodeSnippetLimit}=require('../scripts/membership_code_snippet_limit_check.js');
 function base(){return{userId:'u1',tier:'entry',usedCodeSnippets:1};}
 test('ready derived remaining',()=>{const r=checkCodeSnippetLimit(base());assert.equal(r.derived.quota,200);assert.equal(r.derived.remaining,200-1);assert.equal(r.codeSnippetLimitDelivered,false);});
 test('free quota',()=>{const i=base();i.tier='free';i.usedCodeSnippets=0;assert.equal(checkCodeSnippetLimit(i).derived.quota,20);});

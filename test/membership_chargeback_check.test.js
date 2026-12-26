@@ -1,7 +1,7 @@
 'use strict';
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
-const {validateChargebackPolicy,checkChargeback}=require('./membership_chargeback_check.js');
+const {validateChargebackPolicy,checkChargeback}=require('../scripts/membership_chargeback_check.js');
 const D=(d)=>new Date(Date.UTC(2026,11,25)+d*24*3600*1000).toISOString();
 function base(){return {userId:'u1',tier:'entry',now:D(1),amountCents:1500,caseId:'CB-2026-1',openedAt:D(0),evidenceSubmitted:true};}
 test('under review',()=>{const r=checkChargeback(base());assert.equal(r.decision,'chargeback_under_review_logic_only');});

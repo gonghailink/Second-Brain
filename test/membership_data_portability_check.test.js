@@ -1,7 +1,7 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
 const D=d=>new Date(Date.UTC(2026,11,25)+d*24*3600*1000).toISOString();
-const{validatePortabilityPolicy,checkDataPortability}=require('./membership_data_portability_check.js');
+const{validatePortabilityPolicy,checkDataPortability}=require('../scripts/membership_data_portability_check.js');
 
 const base=()=>({userId:'u1',tier:'entry',now:D(3),identityVerified:true,format:'json',scope:['profile data','brain articles'],generatedAt:D(0),exportHash:'a'.repeat(64)});
 test('export ready logic only',()=>{const r=checkDataPortability(base());assert.equal(r.decision,'export_ready_logic_only');assert.equal(r.derived.scopeCount,2);assert.equal(r.price,null);assert.equal(r.dataPortabilityDelivered,false);});

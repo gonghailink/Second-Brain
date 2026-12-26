@@ -1,7 +1,7 @@
 'use strict';
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
-const {validateWinbackPolicy,checkWinback}=require('./membership_winback_check.js');
+const {validateWinbackPolicy,checkWinback}=require('../scripts/membership_winback_check.js');
 const D=(d)=>new Date(Date.UTC(2026,11,25)+d*24*3600*1000).toISOString();
 function base(){return {userId:'u1',tier:'free',now:D(0),previouslyPaid:true,contactsSent:0};}
 test('contact allowed',()=>{assert.equal(checkWinback(base()).decision,'winback_contact_allowed_logic_only');});

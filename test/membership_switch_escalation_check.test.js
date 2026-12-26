@@ -2,7 +2,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { validateEscalationPolicy, checkSwitchEscalation } =
-  require('./membership_switch_escalation_check.js');
+  require('../scripts/membership_switch_escalation_check.js');
 const T = (h) => new Date(Date.UTC(2026, 11, 25, h)).toISOString();
 function base() {
   return { userId: 'u1', tier: 'entry', now: T(72),

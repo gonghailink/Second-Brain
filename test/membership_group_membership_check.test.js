@@ -1,7 +1,7 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
 const D=d=>new Date(Date.UTC(2026,11,25)+d*24*3600*1000).toISOString();
-const{validateGroupPolicy,checkGroupMembership}=require('./membership_group_membership_check.js');
+const{validateGroupPolicy,checkGroupMembership}=require('../scripts/membership_group_membership_check.js');
 const base=()=>({userId:'u1',tier:'medium',now:D(0),ownedGroups:0,members:['u1'],action:'create_group'});
 test('create allowed logic only',()=>{const r=checkGroupMembership(base());assert.equal(r.decision,'group_create_allowed_logic_only');assert.equal(r.derived.groupQuota,1);assert.equal(r.groupMembershipDelivered,false);assert.equal(r.matrixSocial,'OFF_RESERVED');});
 test('medium one group full',()=>{const i=base();i.ownedGroups=1;assert.equal(checkGroupMembership(i).decision,'group_quota_full_logic_only');});

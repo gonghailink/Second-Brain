@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateTrashRetentionPolicy,checkTrashRetention}=require('./membership_trash_retention_check.js');
+const{validateTrashRetentionPolicy,checkTrashRetention}=require('../scripts/membership_trash_retention_check.js');
 function base(){return{userId:'u1',tier:'entry',itemAgeDays:30,action:'purge',confirmed:true};}
 test('purge due ready',()=>{const r=checkTrashRetention(base());assert.equal(r.decision,'trash_purge_ready_logic_only');assert.equal(r.derived.daysLeft,0);assert.equal(r.trashRetentionDelivered,false);assert.equal(r.price,null);});
 test('not due stops',()=>{const i=base();i.itemAgeDays=29;assert.equal(checkTrashRetention(i).reason,'trash_not_due_for_purge');});

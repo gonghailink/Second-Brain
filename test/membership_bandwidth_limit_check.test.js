@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateBandwidthLimitPolicy,checkBandwidthLimit}=require('./membership_bandwidth_limit_check.js');
+const{validateBandwidthLimitPolicy,checkBandwidthLimit}=require('../scripts/membership_bandwidth_limit_check.js');
 function base(){return{userId:'u1',tier:'entry',usedGb:90,requestGb:10};}
 test('ready derived remaining after',()=>{const r=checkBandwidthLimit(base());assert.equal(r.decision,'bandwidth_ready_logic_only');assert.equal(r.derived.remainingAfter,0);assert.equal(r.price,null);assert.equal(r.bandwidthLimitDelivered,false);});
 test('over stops',()=>{const i=base();i.requestGb=11;assert.equal(checkBandwidthLimit(i).reason,'bandwidth_limit_exceeded');});

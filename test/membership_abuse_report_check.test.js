@@ -1,7 +1,7 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
 
-const{validateAbuseReportPolicy,checkAbuseReport}=require('./membership_abuse_report_check.js');
+const{validateAbuseReportPolicy,checkAbuseReport}=require('../scripts/membership_abuse_report_check.js');
 const H='b'.repeat(64);
 function base(){return{userId:'u1',tier:'free',reportedId:'u2',category:'spam',evidenceHash:H,priorEvidenceHashes:[],reportsToday:3};}
 test('ready derived remaining hidden',()=>{const r=checkAbuseReport(base());assert.equal(r.decision,'abuse_report_ready_logic_only');assert.equal(r.derived.reportsRemaining,16);assert.equal(r.derived.reporterIdentityHidden,true);assert.equal(r.price,null);assert.equal(r.abuseReportDelivered,false);assert.equal(r.matrixSocial,'OFF_RESERVED');});

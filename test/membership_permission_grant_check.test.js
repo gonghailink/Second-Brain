@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validatePermissionGrantPolicy,checkPermissionGrant}=require('./membership_permission_grant_check.js');
+const{validatePermissionGrantPolicy,checkPermissionGrant}=require('../scripts/membership_permission_grant_check.js');
 const D=d=>new Date(Date.UTC(2026,11,25)+d*24*3600*1000).toISOString();
 function base(){return{userId:'u1',tier:'medium',now:D(0),permission:'export-data',grantorHasPermission:true,granteeId:'u2',grantDays:7};}
 test('ready derived expiry',()=>{const r=checkPermissionGrant(base());assert.equal(r.decision,'permission_grant_ready_logic_only');assert.equal(r.derived.expiresAt,D(7));assert.equal(r.derived.autoRevoke,true);assert.equal(r.price,null);assert.equal(r.permissionGrantDelivered,false);});

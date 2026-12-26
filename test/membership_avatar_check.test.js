@@ -2,7 +2,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert');
 const { validateAvatarPolicy, checkAvatar } =
-  require('./membership_avatar_check.js');
+  require('../scripts/membership_avatar_check.js');
 const base = { venue: 'personal_center', tier: 'free',
   ownerId: 'u1', requesterId: 'u1' };
 const img = { format: 'png', bytes: 204800,

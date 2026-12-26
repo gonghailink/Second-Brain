@@ -1,7 +1,7 @@
 'use strict';
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
-const {validateSeatAllocationPolicy,checkSeatAllocation}=require('./membership_seat_allocation_check.js');
+const {validateSeatAllocationPolicy,checkSeatAllocation}=require('../scripts/membership_seat_allocation_check.js');
 const D=(d)=>new Date(Date.UTC(2026,11,25)+d*24*3600*1000).toISOString();
 function base(){return {userId:'u1',tier:'medium',now:D(0),memberIds:['m1','m2']};}
 test('within cap',()=>{const r=checkSeatAllocation(base());assert.equal(r.decision,'seat_allocation_within_cap_logic_only');assert.equal(r.derived.seatsLeft,0);});

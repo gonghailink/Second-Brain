@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { validateAuditLogPolicy, checkAuditLog } =
-  require('./membership_audit_log_check.js');
+  require('../scripts/membership_audit_log_check.js');
 const base = { tier: 'free', ownerId: 'u1', requesterId: 'u1' };
 
 test('free tier basic security events free, draft 30d', () => {

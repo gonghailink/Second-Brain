@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateSessionRevokePolicy,checkSessionRevoke}=require('./membership_session_revoke_check.js');
+const{validateSessionRevokePolicy,checkSessionRevoke}=require('../scripts/membership_session_revoke_check.js');
 function base(){return{userId:'u1',tier:'entry',sessions:[{id:'sess-1',ownerId:'u1',current:true},{id:'sess-2',ownerId:'u1'}],targetSessionId:'sess-2'};}
 test('revoke ready derived',()=>{const r=checkSessionRevoke(base());assert.equal(r.decision,'session_revoke_ready_logic_only');assert.equal(r.derived.remainingCount,1);assert.equal(r.price,null);assert.equal(r.sessionRevokeDelivered,false);assert.equal(r.matrixSocial,'OFF_RESERVED');});
 test('own only',()=>{const i=base();i.sessions[1].ownerId='u2';assert.equal(checkSessionRevoke(i).reason,'session_revoke_own_only');});

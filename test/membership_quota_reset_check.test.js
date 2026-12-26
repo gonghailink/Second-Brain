@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateQuotaResetPolicy,checkQuotaReset}=require('./membership_quota_reset_check.js');
+const{validateQuotaResetPolicy,checkQuotaReset}=require('../scripts/membership_quota_reset_check.js');
 const D=d=>new Date(Date.UTC(2026,11,25)+d*24*3600*1000).toISOString();
 function base(){return{userId:'u1',tier:'entry',now:D(0),cycleEndsAt:D(-1),quota:1000,used:600};}
 test('ready derived carryover capped',()=>{const r=checkQuotaReset(base());assert.equal(r.decision,'quota_reset_ready_logic_only');assert.equal(r.derived.unused,400);assert.equal(r.derived.carryover,200);assert.equal(r.derived.forfeited,200);assert.equal(r.derived.newQuota,1200);assert.equal(r.price,null);assert.equal(r.sellable,0);assert.equal(r.quotaResetDelivered,false);assert.equal(r.flipsTrueNumber,false);assert.equal(r.matrixSocial,'OFF_RESERVED');});

@@ -1,7 +1,7 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
 const D=d=>new Date(Date.UTC(2026,11,25)+d*24*3600*1000).toISOString();
-const{validateLessonPolicy,checkLessonLearned}=require('./membership_switch_lesson_learned_check.js');
+const{validateLessonPolicy,checkLessonLearned}=require('../scripts/membership_switch_lesson_learned_check.js');
 
 const base=()=>({userId:'u1',caseId:'c1',tier:'entry',now:D(10),caseCells:['charts'],closedAt:D(0),lessons:[{text:'new tier launch needs mapping gate',linkedActionIds:['a1']}],sharedToTeam:true,publishedAt:D(2)});
 test('lesson shared logic only',()=>{const r=checkLessonLearned(base());assert.equal(r.decision,'lesson_shared_logic_only');assert.equal(r.price,null);assert.equal(r.switchLessonDelivered,false);});

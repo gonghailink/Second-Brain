@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateAttachmentLimitPolicy:validate,checkAttachmentLimit:check}=require('./membership_attachment_limit_check.js');
+const{validateAttachmentLimitPolicy:validate,checkAttachmentLimit:check}=require('../scripts/membership_attachment_limit_check.js');
 const D=d=>new Date(Date.UTC(2026,11,25)+d*24*3600*1000).toISOString();
 const H='e'.repeat(64);
 function base(){return {userId:'u1',tier:'medium',now:D(0),usedCount:400,addCount:50,fileSizeMB:80};}

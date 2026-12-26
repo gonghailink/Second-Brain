@@ -1,6 +1,6 @@
 'use strict';
 const{test}=require('node:test');const assert=require('node:assert/strict');
-const{validateWarrantyRecordLimitPolicy,checkWarrantyRecordLimit}=require('./membership_warranty_record_limit_check.js');
+const{validateWarrantyRecordLimitPolicy,checkWarrantyRecordLimit}=require('../scripts/membership_warranty_record_limit_check.js');
 function base(){return{userId:'u1',tier:'entry',usedWarrantyRecords:1};}
 test('ready derived remaining',()=>{const r=checkWarrantyRecordLimit(base());assert.equal(r.derived.quota,100);assert.equal(r.derived.remaining,100-1);assert.equal(r.warrantyRecordLimitDelivered,false);});
 test('free quota',()=>{const i=base();i.tier='free';i.usedWarrantyRecords=0;assert.equal(checkWarrantyRecordLimit(i).derived.quota,10);});

@@ -1,0 +1,23 @@
+{
+  "source": "us-treasury-fiscaldata",
+  "kind": "treasury-license-check",
+  "cmd": "CMD20261225254",
+  "catalogSha256": "26b0b6c9b50b1dadcedceffcf70e5ab1f2f75c1a37f6f9e2b33dd5ffa378c9cb",
+  "checkedAt": "2026-12-24T18:48:35Z",
+  "evidenceUrl": "https://fiscaldata.treasury.gov/api-documentation/",
+  "httpStatus": 200,
+  "bytes": 568563,
+  "sha256": "cbede993b5af4055da06fc7e40e01c68d8a552483e4164df607ef6703a1a3c75",
+  "secondaryEvidenceUrl": "https://fiscaldata.treasury.gov/about-us/",
+  "secondaryHttpStatus": 200,
+  "secondaryBytes": 543747,
+  "secondarySha256": "9758bbf923450da1994c0e67f8f3225e0ab405862357c0f57a924f0797f0b38b",
+  "freeWithoutRestriction": true,
+  "copyAdaptRedistribute": true,
+  "commercialUse": true,
+  "clause": "data is offered free, without restriction, and available to copy, adapt, redistribute, or otherwise use for non-commercial or commercial purposes",
+  "commercialAll": true,
+  "verdict": "checked-open-data-commercial-allowed",
+  "accepted": false,
+  "price": null
+}

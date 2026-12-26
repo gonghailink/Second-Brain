@@ -1,0 +1,19 @@
+{
+  "source": "sec-edgar",
+  "kind": "sec-edgar-license-check",
+  "cmd": "CMD20261225252",
+  "catalogSha256": "221a81c10669d7a810d5ced67d05a99b87751a0ea497564b2c52ac51786ee0b6",
+  "checkedAt": "2026-12-24T18:43:24Z",
+  "evidenceUrl": "https://www.sec.gov/search-filings/edgar-search-assistance/accessing-edgar-data",
+  "httpStatus": 200,
+  "bytes": 80103,
+  "sha256": "dc3fc2ce92dc18f1c9318a20c97166a049fd76c064e7eea78d483b5f50d524ba",
+  "freeDownload": true,
+  "maxRequestsPerSecond": 10,
+  "declaredUserAgentRequired": true,
+  "commercialRedistribution": "pending-not-explicitly-granted-on-fetched-pages",
+  "commercialAll": false,
+  "verdict": "checked-free-fair-access-commercial-pending",
+  "accepted": false,
+  "price": null
+}

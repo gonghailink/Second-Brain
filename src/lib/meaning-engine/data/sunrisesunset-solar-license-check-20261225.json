@@ -1,0 +1,20 @@
+{
+  "accepted": false,
+  "attributionRequired": true,
+  "catalogSha256": "d2ed67e95a9cf8dca6ca69aeeab2fc944a7dec43907c8ba7fe5469a5e5fe6156",
+  "cmd": "CMD20261225254",
+  "commercialAll": false,
+  "institution": "Sunrise-Sunset.org",
+  "license": "Sunrise-Sunset.org official api page states API is free to use, no sign up or API key required, free of charge for reasonable request volumes; attribution required with visible link to sunrise-sunset.org where data is shown; no blanket commercial redistribution statement",
+  "pages": [
+    {
+      "bytes": 116217,
+      "httpStatus": 200,
+      "sha256": "8cf3253bba3c57e6421d33ea9bc38dfa0c8bb51571c8ac65f418453f85b538fb",
+      "url": "https://sunrise-sunset.org/api"
+    }
+  ],
+  "price": null,
+  "source": "sunrisesunset-solar",
+  "verdict": "checked-restricted"
+}

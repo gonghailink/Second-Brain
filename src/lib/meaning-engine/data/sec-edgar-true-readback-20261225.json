@@ -1,0 +1,59 @@
+{
+  "source": "sec-edgar",
+  "kind": "sec-edgar-true-readback",
+  "cmd": "CMD20261225252",
+  "catalogSha256": "221a81c10669d7a810d5ced67d05a99b87751a0ea497564b2c52ac51786ee0b6",
+  "readbackAt": "2026-12-24T18:43:24Z",
+  "method": "archives-primary-doc-true-fetch",
+  "entries": [
+    {
+      "accessionNumber": "0001140361-26-049485",
+      "form": "4",
+      "filingDate": "2026-12-23",
+      "reportDate": "2026-12-22",
+      "url": "https://www.sec.gov/Archives/edgar/data/320193/000114036126049485/form4.xml",
+      "issuerName": "Apple Inc.",
+      "issuerMatch": true,
+      "documentType": "4",
+      "formMatch": true,
+      "readbackHttpStatus": 200,
+      "readbackBytes": 3293,
+      "readbackSha256": "56405037252f460f209d22bff9f78691a99ef83e864f57e774a39cfd81202406"
+    },
+    {
+      "accessionNumber": "0001950047-26-012600",
+      "form": "144",
+      "filingDate": "2026-12-22",
+      "reportDate": "",
+      "url": "https://www.sec.gov/Archives/edgar/data/320193/000195004726012600/primary_doc.xml",
+      "issuerName": "Apple Inc.",
+      "issuerMatch": true,
+      "documentType": null,
+      "formMatch": null,
+      "readbackHttpStatus": 200,
+      "readbackBytes": 12006,
+      "readbackSha256": "ae188c04eb7b1ad2b25687366925becc43fd532dec119b680e5ee758dcb55343"
+    },
+    {
+      "accessionNumber": "0001140361-26-048649",
+      "form": "4",
+      "filingDate": "2026-12-17",
+      "reportDate": "2026-12-15",
+      "url": "https://www.sec.gov/Archives/edgar/data/320193/000114036126048649/form4.xml",
+      "issuerName": "Apple Inc.",
+      "issuerMatch": true,
+      "documentType": "4",
+      "formMatch": true,
+      "readbackHttpStatus": 200,
+      "readbackBytes": 8805,
+      "readbackSha256": "65ac488254b868ea8ad138b3cad0bbbda491c123362bebb8be1928e71cdefa21"
+    }
+  ],
+  "checkedCount": 3,
+  "issuerMatchCount": 3,
+  "trueReadback": "done",
+  "sendJudge": "pending",
+  "baweiVerdict": "pending",
+  "accepted": false,
+  "price": null
+}

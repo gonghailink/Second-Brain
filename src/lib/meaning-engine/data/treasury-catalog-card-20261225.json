@@ -1,0 +1,57 @@
+{
+  "source": "us-treasury-fiscaldata",
+  "door": "official-open-api",
+  "endpoint": "https://api.fiscaldata.treasury.gov/services/api/fiscal_service/v1/accounting/od/rates_of_exchange",
+  "query": "sort=-record_date&page[size]=3&format=json",
+  "fetchedAt": "2026-12-24T18:42:40.220066Z",
+  "httpStatus": 200,
+  "bytes": 2582,
+  "sha256": "26b0b6c9b50b1dadcedceffcf70e5ab1f2f75c1a37f6f9e2b33dd5ffa378c9cb",
+  "auth": "no-key",
+  "totalResults": 19154,
+  "sampleCount": 3,
+  "entries": [
+    {
+      "id": "Afghanistan-Afghani",
+      "country": "Afghanistan",
+      "currency": "Afghani",
+      "exchangeRate": "65.15",
+      "recordDate": "2026-09-30",
+      "effectiveDate": "2026-09-30"
+    },
+    {
+      "id": "Albania-Lek",
+      "country": "Albania",
+      "currency": "Lek",
+      "exchangeRate": "80.75",
+      "recordDate": "2026-09-30",
+      "effectiveDate": "2026-09-30"
+    },
+    {
+      "id": "Algeria-Dinar",
+      "country": "Algeria",
+      "currency": "Dinar",
+      "exchangeRate": "133.126",
+      "recordDate": "2026-09-30",
+      "effectiveDate": "2026-09-30"
+    }
+  ],
+  "scoutedRejected": [
+    {
+      "source": "ecb-data-api",
+      "httpStatus": 400,
+      "bytes": 289,
+      "sha256": "aa5ca3a25608b75a3d87dc79d6a3ba9753d2a467d0a3ccc034d6f21d246ce6e3",
+      "reason": "series key dimension mismatch on scouted FM series; needs correct 7-dimension key before use"
+    }
+  ],
+  "route": "gw_bus",
+  "sendJudge": "pending",
+  "baweiVerdict": "pending",
+  "trueReadback": "pending",
+  "accepted": false,
+  "price": null,
+  "cmd": "CMD20261225254",
+  "status": "catalog-registered-not-sent",
+  "note": "Seventh door formal catalog card: US Treasury Fiscal Data official API, no key. Send-judge pack ready not sent; bawei/trueReadback pending, not delivered to gw/Aladdin."
+}

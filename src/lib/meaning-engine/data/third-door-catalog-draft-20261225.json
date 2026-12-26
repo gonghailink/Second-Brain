@@ -1,0 +1,74 @@
+{
+  "source": "europepmc",
+  "door": "official-open-api",
+  "endpoint": "https://www.ebi.ac.uk/europepmc/webservices/rest/search",
+  "query": "query=artificial intelligence agents&format=json&pageSize=3&resultType=core",
+  "fetchedAt": "2026-12-24T18:20:52.726Z",
+  "httpStatus": 200,
+  "bytes": 15937,
+  "sha256": "f063b7eb908246ce5771a720335046af4fc13a41322fe552cf59fc650b80161f",
+  "totalResults": 110288,
+  "sampleCount": 3,
+  "entries": [
+    {
+      "id": "43123561",
+      "source": "MED",
+      "pmid": "43123561",
+      "doi": "10.1001/jamapsychiatry.2026.4064",
+      "title": "Protecting Individual Agency in an Ecosystem of Artificial Intelligence Agents.",
+      "authorString": "Gorelik AJ, Bogdan R, Bullis JR.",
+      "journal": "JAMA psychiatry",
+      "pubYear": "2026",
+      "url": "https://europepmc.org/article/MED/43123561"
+    },
+    {
+      "id": "43224043",
+      "source": "MED",
+      "pmid": "43224043",
+      "doi": "10.1038/s41586-026-11551-y",
+      "title": "Author Correction: Towards autonomous medical artificial intelligence agents.",
+      "authorString": "Ferber D, Hilgers L, Höper C, Kinny-Köster B, Eckardt JN, Egger-Heidrich K, Bill M, Schneider MMK, Clusmann J, Kadric L, Oehme M, Mayrhofer-Schmid M, Oeser A, Wölflein G, Wiest IC, Middeke JM, Iafrate AJ, Truhn D, Jäger D, Kather JN.",
+      "journal": "Nature",
+      "pubYear": "2026",
+      "url": "https://europepmc.org/article/MED/43224043"
+    },
+    {
+      "id": "42888106",
+      "source": "MED",
+      "pmid": "42888106",
+      "doi": "10.1016/j.landig.2026.101123",
+      "title": "Keeping artificial intelligence agents within the clinical task.",
+      "authorString": "Omar M, Klang E, Nadkarni GN.",
+      "journal": "The Lancet. Digital health",
+      "pubYear": "2026",
+      "url": "https://europepmc.org/article/MED/42888106"
+    }
+  ],
+  "route": "gw_bus",
+  "sendJudge": "pending",
+  "baweiVerdict": "pending",
+  "trueReadback": "pending",
+  "accepted": false,
+  "price": null,
+  "cmd": "CMD20261225251",
+  "status": "draft-not-sent",
+  "note": "第三小门:SemanticScholar与OpenAlex同轮429留证后,EuropePMC官方开放API真抓3条;未送判未判定未真读,不称真链已通。不取key。",
+  "alternativesTried": [
+    {
+      "source": "semanticscholar",
+      "endpoint": "https://api.semanticscholar.org/graph/v1/paper/search",
+      "httpStatus": 429,
+      "bytes": 174,
+      "sha256": "65ab993d12c5c2cc9b68e6da2bb79b326930283e520363ffcdc145f88cd5a148",
+      "reason": "too_many_requests_no_key_taken"
+    },
+    {
+      "source": "openalex",
+      "endpoint": "https://api.openalex.org/works",
+      "httpStatus": 429,
+      "bytes": 823,
+      "sha256": "917120835b7ea4405da6d303fce1a0a9ff477baf2f3dc2030440efe4a6577e36",
+      "reason": "daily_budget_shared_ip_exhausted_no_key_taken"
+    }
+  ]
+}

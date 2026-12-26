@@ -1,0 +1,47 @@
+{
+  "accepted": false,
+  "catalogSha256": "d2ed67e95a9cf8dca6ca69aeeab2fc944a7dec43907c8ba7fe5469a5e5fe6156",
+  "checked": 3,
+  "cmd": "CMD20261225254",
+  "entries": [
+    {
+      "dayLengthSeconds": 28236,
+      "event": "sunrise",
+      "httpStatus": 200,
+      "match": true,
+      "refetchBytes": 495,
+      "refetchSha256": "d2ed67e95a9cf8dca6ca69aeeab2fc944a7dec43907c8ba7fe5469a5e5fe6156",
+      "status": "OK",
+      "time": "2026-12-25T08:05:15+00:00",
+      "tzid": "UTC"
+    },
+    {
+      "dayLengthSeconds": 28236,
+      "event": "solar_noon",
+      "httpStatus": 200,
+      "match": true,
+      "refetchBytes": 495,
+      "refetchSha256": "d2ed67e95a9cf8dca6ca69aeeab2fc944a7dec43907c8ba7fe5469a5e5fe6156",
+      "status": "OK",
+      "time": "2026-12-25T12:00:33+00:00",
+      "tzid": "UTC"
+    },
+    {
+      "dayLengthSeconds": 28236,
+      "event": "sunset",
+      "httpStatus": 200,
+      "match": true,
+      "refetchBytes": 495,
+      "refetchSha256": "d2ed67e95a9cf8dca6ca69aeeab2fc944a7dec43907c8ba7fe5469a5e5fe6156",
+      "status": "OK",
+      "time": "2026-12-25T15:55:51+00:00",
+      "tzid": "UTC"
+    }
+  ],
+  "matchCount": 3,
+  "price": null,
+  "refetchSha256": "d2ed67e95a9cf8dca6ca69aeeab2fc944a7dec43907c8ba7fe5469a5e5fe6156",
+  "refetchTotalResults": null,
+  "source": "sunrisesunset-solar",
+  "trueReadback": "done"
+}

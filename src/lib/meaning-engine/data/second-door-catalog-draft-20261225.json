@@ -1,0 +1,72 @@
+{
+  "source": "crossref",
+  "door": "official-open-api",
+  "endpoint": "https://api.crossref.org/works",
+  "query": "query.bibliographic=artificial+intelligence+agents&rows=3&select=DOI,title,published,issued,type,publisher,URL,license,author",
+  "fetchedAt": "2026-12-24T18:15:31.878Z",
+  "httpStatus": 200,
+  "bytes": 1674,
+  "sha256": "378a4aea98c6c66aa300942ca70f9f2983c3eae161d47dde307780988db2e5ca",
+  "totalResults": 1807713,
+  "sampleCount": 3,
+  "entries": [
+    {
+      "doi": "10.1017/9781108164085.002",
+      "title": "Artificial Intelligence and Agents",
+      "type": "book-chapter",
+      "publisher": "Cambridge University Press",
+      "published": [
+        2017,
+        9,
+        25
+      ],
+      "url": "https://doi.org/10.1017/9781108164085.002",
+      "licenseUrl": "https://www.cambridge.org/core/terms"
+    },
+    {
+      "doi": "10.1017/9781009258227.003",
+      "title": "Artificial Intelligence and Agents",
+      "type": "book-chapter",
+      "publisher": "Cambridge University Press",
+      "published": [
+        2023,
+        7,
+        13
+      ],
+      "url": "https://doi.org/10.1017/9781009258227.003",
+      "licenseUrl": "https://www.cambridge.org/core/terms"
+    },
+    {
+      "doi": "10.1017/cbo9780511794797.002",
+      "title": "Artificial Intelligence and Agents",
+      "type": "book-chapter",
+      "publisher": "Cambridge University Press",
+      "published": [
+        2010,
+        4,
+        19
+      ],
+      "url": "https://doi.org/10.1017/cbo9780511794797.002",
+      "licenseUrl": "https://www.cambridge.org/core/terms"
+    }
+  ],
+  "route": "gw_bus",
+  "sendJudge": "pending",
+  "baweiVerdict": "pending",
+  "trueReadback": "pending",
+  "accepted": false,
+  "price": null,
+  "cmd": "CMD20261225251",
+  "status": "draft-not-sent",
+  "note": "第二小门侦察草案:Crossref官方开放API真抓3条;未送判未判定未真读,不称真链已通。OpenAlex同轮429预算耗尽已留证,不取key。",
+  "alternativesTried": [
+    {
+      "source": "openalex",
+      "endpoint": "https://api.openalex.org/works",
+      "httpStatus": 429,
+      "bytes": 823,
+      "sha256": "46f87833526dcc2d90c707c13a78047e210f6b67c6f7d4dac55f88428010d4c1",
+      "reason": "daily_budget_shared_ip_exhausted_no_key_taken"
+    }
+  ]
+}

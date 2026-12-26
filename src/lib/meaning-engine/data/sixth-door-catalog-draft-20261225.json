@@ -1,0 +1,68 @@
+{
+  "source": "sec-edgar",
+  "door": "official-open-api",
+  "endpoint": "https://data.sec.gov/submissions/CIK0000320193.json",
+  "fetchedAt": "2026-12-24T18:37:37Z",
+  "httpStatus": 200,
+  "bytes": 163474,
+  "sha256": "221a81c10669d7a810d5ced67d05a99b87751a0ea497564b2c52ac51786ee0b6",
+  "auth": "no-key; declared User-Agent required by SEC fair-access policy",
+  "cik": "0000320193",
+  "name": "Apple Inc.",
+  "tickers": [
+    "AAPL"
+  ],
+  "exchanges": [
+    "Nasdaq"
+  ],
+  "sic": "3571",
+  "sicDescription": "Electronic Computers",
+  "recentCount": 1000,
+  "archiveFiles": [
+    {
+      "name": "CIK0000320193-submissions-001.json",
+      "filingCount": 1293,
+      "filingFrom": "1994-01-26",
+      "filingTo": "2015-10-28"
+    }
+  ],
+  "sampleCount": 3,
+  "entries": [
+    {
+      "accessionNumber": "0001140361-26-049485",
+      "filingDate": "2026-12-23",
+      "reportDate": "2026-12-22",
+      "form": "4",
+      "primaryDocument": "xslF345X06/form4.xml",
+      "isXBRL": 0,
+      "isInlineXBRL": 0
+    },
+    {
+      "accessionNumber": "0001950047-26-012600",
+      "filingDate": "2026-12-22",
+      "reportDate": "",
+      "form": "144",
+      "primaryDocument": "xsl144X01/primary_doc.xml",
+      "isXBRL": 0,
+      "isInlineXBRL": 0
+    },
+    {
+      "accessionNumber": "0001140361-26-048649",
+      "filingDate": "2026-12-17",
+      "reportDate": "2026-12-15",
+      "form": "4",
+      "primaryDocument": "xslF345X06/form4.xml",
+      "isXBRL": 0,
+      "isInlineXBRL": 0
+    }
+  ],
+  "route": "gw_bus",
+  "sendJudge": "pending",
+  "baweiVerdict": "pending",
+  "trueReadback": "pending",
+  "accepted": false,
+  "price": null,
+  "cmd": "CMD20261225252",
+  "status": "draft-not-sent",
+  "note": "第六小门:SEC EDGAR官方submissions API(无key,须声明User-Agent)真抓CIK0000320193最近3条申报;recentCount=1000为该CIK recent段条数,archive另有1293条(1994-2015),均非全EDGAR总数,不冒充totalResults;与前五门不同域(上市公司财务申报硬数据);未送判未判定未真读,不称真链已通。样本hidden_files/sixth-door-probe-20261225/sec-submissions.json。草案不含EIN/电话/地址等非必要字段。"
+}

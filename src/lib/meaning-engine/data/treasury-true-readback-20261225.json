@@ -1,0 +1,56 @@
+{
+  "source": "us-treasury-fiscaldata",
+  "kind": "treasury-true-readback",
+  "cmd": "CMD20261225254",
+  "catalogSha256": "26b0b6c9b50b1dadcedceffcf70e5ab1f2f75c1a37f6f9e2b33dd5ffa378c9cb",
+  "readbackAt": "2026-12-24T18:48:35Z",
+  "method": "per-entry-filter-true-fetch",
+  "entries": [
+    {
+      "id": "Afghanistan-Afghani",
+      "country": "Afghanistan",
+      "currency": "Afghani",
+      "exchangeRate": "65.15",
+      "recordDate": "2026-09-30",
+      "effectiveDate": "2026-09-30",
+      "query": "filter=country:eq:Afghanistan,currency:eq:Afghani,record_date:eq:2026-09-30&format=json",
+      "match": true,
+      "readbackHttpStatus": 200,
+      "readbackBytes": 1840,
+      "readbackSha256": "2a07e58f61f56954fbff5f7a7614434515245163a7309e92549475b48b822b65"
+    },
+    {
+      "id": "Albania-Lek",
+      "country": "Albania",
+      "currency": "Lek",
+      "exchangeRate": "80.75",
+      "recordDate": "2026-09-30",
+      "effectiveDate": "2026-09-30",
+      "query": "filter=country:eq:Albania,currency:eq:Lek,record_date:eq:2026-09-30&format=json",
+      "match": true,
+      "readbackHttpStatus": 200,
+      "readbackBytes": 1824,
+      "readbackSha256": "21a93e46d089c3895d3a30348956e629137428f1f7883655accd5187da2bc4f8"
+    },
+    {
+      "id": "Algeria-Dinar",
+      "country": "Algeria",
+      "currency": "Dinar",
+      "exchangeRate": "133.126",
+      "recordDate": "2026-09-30",
+      "effectiveDate": "2026-09-30",
+      "query": "filter=country:eq:Algeria,currency:eq:Dinar,record_date:eq:2026-09-30&format=json",
+      "match": true,
+      "readbackHttpStatus": 200,
+      "readbackBytes": 1830,
+      "readbackSha256": "2b1ba420984744320d326983d304d9516c28e2927ca6f952ab303bcc83fee314"
+    }
+  ],
+  "checkedCount": 3,
+  "matchCount": 3,
+  "trueReadback": "done",
+  "sendJudge": "pending",
+  "baweiVerdict": "pending",
+  "accepted": false,
+  "price": null
+}

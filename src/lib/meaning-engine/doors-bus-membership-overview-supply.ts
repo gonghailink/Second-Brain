@@ -1,5 +1,5 @@
 // 意义引擎总线会员总览供数片 · 真接线(liudi-real-s3w10-1225,
-// 刷新 liudi-real-s3w37-1225 对实盘:总览 208 门/注册表追平 208 门)
+// 刷新 liudi-real-s3w77-1225 对实盘:总览 208 门/注册表追平 208 门)
 //
 // 承消费片 doors-bus-membership-consumer(掌舵人2026-12-25 14:54
 // 「线是总线接会员系统给用户使用的」):可用门清单此前只接注册表索引,
@@ -41,14 +41,14 @@ export const REGISTRY_ID_TO_OVERVIEW_SOURCE: Readonly<Record<string, string>> = 
 };
 
 /**
- * 供数快照钉数(2026-12-25 16:06 CST 实盘对账):总览已扩接 208 门
+ * 供数快照钉数(2026-12-25 16:57 CST 实盘对账):总览已扩接 208 门
  * (true-chain import 208 + send-judge-only 0,未接 0),注册表已追平
  * 208 门,供数按注册表已接集 208 门。别名 15 门,
  * 已接集供数零缺。
  * 快照≠已送达≠闭环。
  */
 export const OVERVIEW_SUPPLY_SNAPSHOT = {
-  snapshotAt: '2026-12-25T16:05:00+08:00',
+  snapshotAt: '2026-12-25T16:57:00+08:00',
   overviewDoors: 208,
   overviewWiredTrueChain: 208,
   unwiredTrueChain: 0,

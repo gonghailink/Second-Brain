@@ -14,11 +14,11 @@
 //   重复门 96/138/139/143/145/172 与 190 pending 永不放行。
 // - 本片只验票判定,不真发出、不碰 D1、不部署;
 //   delivered=false accepted=false price=null chainClosed=false 真数未翻。
-// 验票刷新片 liudi-real-s6w28-1225:快照对实盘刷新(2026-12-25T15:59:00+08:00),
-// 总览已扩接 204 门(true-chain import 199 + send-judge 5),注册表已追平 204 门
-// =199+5,pendingRegistryDoors=0(第十二至十六批均已入注册表进验票可用);
-// 注册表未接 9、总览口径未接 9,true-chain 实盘 208 件;
-// 高级档可用门=204、免费档=0、开关关=0,
+// 验票刷新片 liudi-real-s6w71-1225:快照对实盘刷新(2026-12-25T16:58:00+08:00),
+// 总览已扩接 208 门(true-chain import 208,第十七批落盘后全接),注册表已追平 208 门
+// =208+0,pendingRegistryDoors=0(原 send-judge 5 门 true-chain 已被总览 import);
+// 注册表未接 0、总览口径未接 0,true-chain 实盘 208 件;
+// 高级档可用门=208、免费档=0、开关关=0,
 // 未接/重复/pending 永不在可用清单。并行扩接再推进后快照须再刷新,
 // test 以注册表实盘对账,漂移即红,不冒充已送达/已闭环/已售卖。
 import { DOORS_REGISTRY, type DoorRegistryEntry } from './doors-registry';
@@ -66,26 +66,26 @@ export interface MembershipTicket {
 }
 
 /**
- * 验票快照钉数(对注册表/总览实盘,liudi-real-s6w28-1225):
- * 注册表已接 204 = 真链 import 199 + send-judge 路径 5;注册表未接 9 不放行;
- * 总览 204 门(真链 import 199+5),pendingRegistryDoors=0 注册表已追平,
- * 第十二至十六批 47 门均已进验票可用清单;总览口径未接 9。
+ * 验票快照钉数(对注册表/总览实盘,liudi-real-s6w71-1225):
+ * 注册表已接 208 = 真链 import 208 + send-judge 路径 0;注册表未接 0;
+ * 总览 208 门(真链 import 208+0),pendingRegistryDoors=0 注册表已追平,
+ * 第十二至十七批均已进验票可用清单;总览口径未接 0。
  * 重复门 6 + pending 1 单列排除。快照≠已送达/已闭环/已售卖。
  */
 export const BUS_MEMBERSHIP_GATE_SNAPSHOT = {
-  snapshotAt: '2026-12-25T15:59:00+08:00',
-  wiredDoors: 204,
-  wiredTrueChain: 199,
-  overviewDoors: 204,
-  overviewWiredTrueChain: 199,
+  snapshotAt: '2026-12-25T16:58:00+08:00',
+  wiredDoors: 208,
+  wiredTrueChain: 208,
+  overviewDoors: 208,
+  overviewWiredTrueChain: 208,
   pendingRegistryDoors: 0,
-  sendJudgeOnly: 5,
-  unwiredTrueChain: 9,
-  overviewUnwiredTrueChain: 9,
+  sendJudgeOnly: 0,
+  unwiredTrueChain: 0,
+  overviewUnwiredTrueChain: 0,
   trueChainFiles: 208,
   duplicateExcluded: 6,
   pendingExcluded: 1,
-  highTierUsableDoors: 204,
+  highTierUsableDoors: 208,
   freeTierUsableDoors: 0,
   switchOffUsableDoors: 0,
   delivered: false,

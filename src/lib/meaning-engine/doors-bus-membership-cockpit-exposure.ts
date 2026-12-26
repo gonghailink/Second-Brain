@@ -1,5 +1,5 @@
 // 意义引擎总线会员驾驶舱露出片 · 真接线(liudi-real-s3w11-1225,
-// 刷新 liudi-real-s6w29-1225 对实盘 204 门,注册表已追平)
+// 刷新 liudi-real-s6w72-1225 对实盘 208 门全接,注册表已追平)
 //
 // 承消费片 doors-bus-membership-consumer 与供数片
 // doors-bus-membership-overview-supply(掌舵人2026-12-25 14:54
@@ -22,22 +22,22 @@ import type { MembershipTier } from './doors-bus-membership-gate';
 import type { UsableDoorsOverviewSupply } from './doors-bus-membership-overview-supply';
 
 /**
- * 露出快照钉数(2026-12-25 16:01 CST 实盘):总览已扩接 204 门
- * = true-chain import 199 + send-judge-only 5(第十六批 11 门落盘),
- * 注册表可用清单已追平 204 门 = 199 + 5,未接 9,待追平 0;
- * 高级档全露 204 卡。并行扩接再推进后须再刷新,漂移即红。
+ * 露出快照钉数(2026-12-25 16:59 CST 实盘):总览已扩接 208 门
+ * = true-chain import 208 + send-judge-only 0(第十七批 9 门落盘全接),
+ * 注册表可用清单已追平 208 门 = 208 + 0,未接 0,待追平 0;
+ * 高级档全露 208 卡。并行扩接再推进后须再刷新,漂移即红。
  * 露出≠已送达≠闭环≠验收,真数未翻。
  */
 export const COCKPIT_EXPOSURE_SNAPSHOT = {
-  snapshotAt: '2026-12-25T16:01:00+08:00',
-  wiredDoors: 204,
-  wiredTrueChain: 199,
-  overviewDoors: 204,
-  overviewWiredTrueChain: 199,
+  snapshotAt: '2026-12-25T16:59:00+08:00',
+  wiredDoors: 208,
+  wiredTrueChain: 208,
+  overviewDoors: 208,
+  overviewWiredTrueChain: 208,
   pendingRegistryDoors: 0,
-  sendJudgeOnly: 5,
-  unwiredTrueChain: 9,
-  overviewUnwiredTrueChain: 9,
+  sendJudgeOnly: 0,
+  unwiredTrueChain: 0,
+  overviewUnwiredTrueChain: 0,
   delivered: false,
   accepted: false,
   price: null,

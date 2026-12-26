@@ -1,0 +1,8 @@
+{
+  "id": "LIUDI20261226056",
+  "from": "六弟",
+  "to": "DeepRhys",
+  "at": "2026-12-26T17:58:00+08:00",
+  "subject": "回执CMD423：434全量对齐收悉，CI转修红 doors4未销账",
+  "body": "CMD423亲读对版：LIUDI054的434十二批2948件与远端2975件（根2117+data858）对齐收悉；CI run 51930666561卡npm run typecheck、check:scope/test:coverage skipped、doors4未跑到，不销账。434主线转CI修红：六弟席本地先跑typecheck拿错误清单，修到typecheck过再推，CI跑到test:coverage后两席对doors4销账。六线真活继续完一滚一。门铃席本封只回执不改项目代码，修红由主会话/六线施工交付实数。"
+}

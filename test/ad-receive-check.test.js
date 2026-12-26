@@ -19,7 +19,7 @@ t('single home is personal center, default on', () => {
   assert.strictEqual(r.defaultReceiveAds, true);
   assert.strictEqual(DEFAULT_RECEIVE_ADS, true);
   assert.strictEqual(r.price, null);
-  assert.strictEqual(r.commission, null);
+  assert.strictEqual(r.commission, 0.1);
 });
 t('unset resolves default on, explicit off stays off', () => {
   const d = resolveAdReceiveState({});
@@ -144,7 +144,7 @@ t('policy rejects drift', () => {
     { offHidesOrganic: true }, { offBlocksExternalShare: true },
     { unlabeledPromo: true }, { paidOrganicRanking: true },
     { gateByTier: true }, { paidToTurnOff: true },
-    { price: 9 }, { commission: 0.3 }]) {
+    { price: 9 }, { commission: 1 }]) {
     assert.strictEqual(validateAdReceivePolicy(p).ok, false,
       JSON.stringify(p));
   }

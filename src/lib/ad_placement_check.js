@@ -20,8 +20,8 @@
  * 链接不受位置与接收开关限制（分享出去、别人点进来
  * 都照常），但把分享内容嵌回驾驶舱等站内界面展示，
  * 那就成了站内广告，仍按站内规矩拒绝。判定只到
- * intent，不真展示不落库，price=null、commission=null。 */
-const { COMMISSION } = require('./market_logic.js');
+ * intent，不真展示不落库，price=null、commission=0.10（卖出抽成默认、可配置明示；广告费取消、charge=0，没卖不收）。 */
+const { COMMISSION, isValidCommissionRate } = require('./market_logic.js');
 const ALLOWED_SURFACE = 'dev_market';
 const ALLOWED_PLACEMENT = 'dev_market_main_top';
 const ALLOWED_PLACEMENT_PATH = '🏪开发者市场 › 主界面上方推广位';
@@ -87,8 +87,11 @@ function validateAdPlacementPolicy(p = {}) {
     errors.push('paid_promo_never_buys_organic_ranking');
   }
   if (p.price !== undefined && p.price !== null) errors.push('price_null');
-  if (p.commission !== undefined && p.commission !== null) {
-    errors.push('commission_null');
+  if (p.commission !== undefined && !isValidCommissionRate(p.commission)) {
+    errors.push('commission_rate_invalid_default_0_10_configurable');
+  }
+  if (p.commissionRate !== undefined && !isValidCommissionRate(p.commissionRate)) {
+    errors.push('commission_rate_invalid_default_0_10_configurable');
   }
   return { ok: errors.length === 0, errors,
     allowedSurface: ALLOWED_SURFACE,

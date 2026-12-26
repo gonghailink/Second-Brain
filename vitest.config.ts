@@ -20,11 +20,21 @@ export default defineConfig({
     // docs/aladdin-caam-fix/caam.test.mjs is the same shape and also reads the
     // aladdin engine's ../worker.js, which does not exist in this repo (the
     // mirror here is patch+test only); it runs in the engine repo.
+    // test/*.test.js (366 files: 325 node:test + 41 plain node:assert scripts),
+    // executor/**/*.test.js and docs/**/*.test.mjs are the same shape at scale:
+    // every .ts suite imports vitest and every .js/.mjs suite is node-runner,
+    // so vitest collecting them only reports "No test suite found" per file.
+    // They are NOT dropped: `npm run test:node` runs test/*.test.js under
+    // `node --test` and CI runs it as its own step. A future vitest suite
+    // must be .ts (or this exclude narrowed) or it will be silently skipped.
     exclude: [
       ...configDefaults.exclude,
       ".worktrees/**",
       "tools/heartbeat-artifact-guard/**",
       "docs/aladdin-caam-fix/**",
+      "test/**/*.test.js",
+      "executor/**/*.test.js",
+      "docs/**/*.test.mjs",
     ],
     // Processed by Vite rather than loaded by node directly, so a test that
     // needs the real OAuth provider (test/integration/oauth-client-expiry.test.ts)

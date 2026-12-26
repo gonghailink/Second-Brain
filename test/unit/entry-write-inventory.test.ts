@@ -137,10 +137,10 @@ const REVIEWED_TABLE: { file: string; line: number; kind: string; standing: stri
   { file: 'src/integrations/mirror.ts', line: 207, kind: 'snapshot', standing: 'exempt: mirrors cannot carry standing:active — 1.3 strips it via stripT7CallerTags before mirror tags are built' },
   // ADDED (2026-12-24): cockpit creation faces insert brand-new entry rows (document/dev/design/
   // image creation + sovereignty put); no prior version exists, tags are creation-kind only.
-  { file: 'src/lib/cockpit-ui-backends-batch10.ts', line: 1575, kind: 'exempt', standing: 'exempt: new document_creation row, tags never carry standing:active' },
-  { file: 'src/lib/cockpit-ui-backends-batch10.ts', line: 1662, kind: 'exempt', standing: 'exempt: new dev_assistant row, tags never carry standing:active' },
-  { file: 'src/lib/cockpit-ui-backends-batch10.ts', line: 1728, kind: 'exempt', standing: 'exempt: new design_creation row, tags never carry standing:active' },
-  { file: 'src/lib/cockpit-ui-backends-batch10.ts', line: 1793, kind: 'exempt', standing: 'exempt: new image_creation row, tags never carry standing:active' },
+  { file: 'src/lib/cockpit-ui-backends-batch10.ts', line: 1530, kind: 'exempt', standing: 'exempt: new document_creation row, tags never carry standing:active' },
+  { file: 'src/lib/cockpit-ui-backends-batch10.ts', line: 1617, kind: 'exempt', standing: 'exempt: new dev_assistant row, tags never carry standing:active' },
+  { file: 'src/lib/cockpit-ui-backends-batch10.ts', line: 1683, kind: 'exempt', standing: 'exempt: new design_creation row, tags never carry standing:active' },
+  { file: 'src/lib/cockpit-ui-backends-batch10.ts', line: 1748, kind: 'exempt', standing: 'exempt: new image_creation row, tags never carry standing:active' },
   { file: 'src/lib/cockpit-ui-backends-batch11.ts', line: 468, kind: 'exempt', standing: 'exempt: new sovereignty_put row with empty tags, never standing:active' },
   { file: 'src/lib/team-admin.ts', line: 658, kind: 'hard-delete', standing: 'touch' },
   { file: 'src/lib/tenancy.ts', line: 128, kind: 'exempt', standing: 'exempt: one-time pre-v3 tenancy bootstrap moving every legacy "" row to the new owner workspace; a legacy standing row would need a cache rebuild after migration, which the 24h revalidation (P7.4) supplies on its own' },

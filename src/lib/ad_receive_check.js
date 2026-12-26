@@ -19,8 +19,8 @@
  * 平台/管理员/卖家不能替用户打开或覆盖用户的关闭，升级/
  * 续费/重新登录也不自动重开；站内推广展示必须明标
  * 「推广」，付费不买自然排名。判定只到 intent，不落库
- * 不真展示，price=null、commission=null。 */
-const { COMMISSION } = require('./market_logic.js');
+ * 不真展示，price=null、commission=0.10（卖出抽成默认、可配置明示；广告费取消、charge=0，没卖不收）。 */
+const { COMMISSION, isValidCommissionRate } = require('./market_logic.js');
 const SWITCH_HOME = 'personal_center';
 const SWITCH_HOME_PATH = '👤个人中心 › 📣接收产品广告';
 const QUICK_CLOSE_SURFACE = 'dev_market_promo_top';
@@ -102,8 +102,11 @@ function validateAdReceivePolicy(p = {}) {
   }
   if (p.gateByTier || p.paidToTurnOff) errors.push('never_gated_or_charged');
   if (p.price !== undefined && p.price !== null) errors.push('price_null');
-  if (p.commission !== undefined && p.commission !== null) {
-    errors.push('commission_null');
+  if (p.commission !== undefined && !isValidCommissionRate(p.commission)) {
+    errors.push('commission_rate_invalid_default_0_10_configurable');
+  }
+  if (p.commissionRate !== undefined && !isValidCommissionRate(p.commissionRate)) {
+    errors.push('commission_rate_invalid_default_0_10_configurable');
   }
   return { ok: errors.length === 0, errors, switchHome: SWITCH_HOME,
     path: SWITCH_HOME_PATH, defaultReceiveAds: DEFAULT_RECEIVE_ADS,

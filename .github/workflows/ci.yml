@@ -48,6 +48,10 @@ jobs:
       # drifting away from its SQL shows up in the diff.
       - run: npm run check:scope -- --inventory
       - run: npm run test:coverage
+      # node:test / node:assert suites (test/*.test.js) are excluded from
+      # vitest collection (see vitest.config.ts); run them with their own
+      # runner so the exclusion never buries a real failure.
+      - run: npm run test:node
       # The CPU-budget tests above skip their timing assertions under coverage
       # instrumentation (v8 coverage adds per-call overhead the budgets were
       # never meant to absorb); this re-run, without --coverage, is what

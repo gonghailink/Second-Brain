@@ -83,8 +83,12 @@ describe('doors-expected-sha-registry', () => {
     expect(byId.get('pubchem')?.expectedSha256).toBe(SHA_B);
     expect(reg.totals.registeredSha).toBe(3);
     const unwired = reg.entries.filter((e) => !e.wiredInOverview && !e.inOverviewViaSendJudgeOnly);
-    expect(unwired.length).toBeGreaterThan(0);
+    // 208 门已全接总览(2026-12-25 快照 unwiredTrueChain=0),未接集为空集;
+    // 未供数的已接门同样恒 null,只登记供数的 3 门,不垫数。
+    expect(unwired.length).toBe(EXPECTED_SHA_SNAPSHOT.unwiredTrueChain);
     expect(unwired.every((e) => e.expectedSha256 === null)).toBe(true);
+    expect(reg.entries.filter((e) => e.expectedSha256 !== null)).toHaveLength(3);
+    expect(reg.entries.filter((e) => !['arxiv', 'usgs', 'pubchem'].includes(e.doorId)).every((e) => e.expectedSha256 === null)).toBe(true);
     const exp = expectedShaExpectations(reg);
     expect(exp).toHaveLength(reg.entries.length);
     expect(exp.find((e) => e.doorId === 'arxiv')?.expectedSha256).toBe(SHA_A);

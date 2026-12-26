@@ -14,7 +14,7 @@ test('开关家在个人中心，×在市场主界面上方推广旁，非第二
   assert.match(r.path, /开发者商品广告开关/);
   assert.equal(r.closePlacement, CLOSE_PLACEMENT);
   assert.equal(r.shortcutIsSecondHome, false);
-  assert.equal(r.price, null); assert.equal(r.commission, null);
+  assert.equal(r.price, null); assert.equal(r.commission, 0.1);
 });
 test('本人一点×即关开关本身，带撤销提示', () => {
   const r = checkAdClose({ ...at, receiveAds: true });
@@ -73,7 +73,8 @@ test('政策：开关家写回市场拒绝，价格/分成非null拒绝', () => 
   assert.equal(validateAdClosePolicy(
     { switchHome: 'dev_market' }).ok, false);
   assert.equal(validateAdClosePolicy({ price: 1 }).ok, false);
-  assert.equal(validateAdClosePolicy({ commission: 0.1 }).ok, false);
+  assert.equal(validateAdClosePolicy({ commission: 0.1 }).ok, true);
+  assert.equal(validateAdClosePolicy({ commission: null }).ok, false);
   assert.equal(validateAdClosePolicy(
     { switchHome: SWITCH_HOME, price: null }).ok, true);
 });

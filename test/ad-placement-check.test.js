@@ -17,7 +17,7 @@ t('single placement is dev market main top', () => {
   assert.strictEqual(ALLOWED_SURFACE, 'dev_market');
   assert.strictEqual(ALLOWED_PLACEMENT, 'dev_market_main_top');
   assert.strictEqual(r.price, null);
-  assert.strictEqual(r.commission, null);
+  assert.strictEqual(r.commission, 0.1);
 });
 t('main top shows when switch on and labeled', () => {
   const r = checkAdPlacement({ ...top });
@@ -27,7 +27,7 @@ t('main top shows when switch on and labeled', () => {
   assert.strictEqual(r.sponsoredLabel, true);
   assert.strictEqual(r.organicRankingAffected, false);
   assert.strictEqual(r.price, null);
-  assert.strictEqual(r.commission, null);
+  assert.strictEqual(r.commission, 0.1);
 });
 t('cockpit chat personal center shop all rejected', () => {
   for (const surface of ['cockpit', 'cockpit_home', 'home', 'chat',
@@ -111,7 +111,7 @@ t('policy rejects ads elsewhere, feed, popup, switch-off show', () => {
     { switchOffStillShows: true }, { unlabeledPromo: true },
     { paidOrganicRanking: true },
     { placementGovernsExternalShare: true },
-    { adPlacement: 'chat' }, { price: 9 }, { commission: 0.3 }]) {
+    { adPlacement: 'chat' }, { price: 9 }, { commission: 1 }]) {
     assert.strictEqual(validateAdPlacementPolicy(p).ok, false,
       JSON.stringify(p));
   }

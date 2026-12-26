@@ -12,8 +12,8 @@
  * 防误触，撤销窗过了想再开回个人中心拨。关广告不罚卖家、
  * 不影响自然产品/站外分享/自己店铺；平台/卖家/他人不能
  * 代关代开。广告不进主聊天界面，× 也不出现在聊天里。
- * 判定只到 intent，不真关不落库，price=null、commission=null。 */
-const { COMMISSION } = require('./market_logic.js');
+ * 判定只到 intent，不真关不落库，price=null、commission=0.10（卖出抽成默认、可配置明示；广告费取消、charge=0，没卖不收）。 */
+const { COMMISSION, isValidCommissionRate } = require('./market_logic.js');
 const SWITCH_HOME = 'personal_center';
 const SWITCH_PATH = '👤个人中心 › 📣开发者商品广告开关';
 const CLOSE_SURFACE = 'dev_market';
@@ -75,8 +75,11 @@ function validateAdClosePolicy(p = {}) {
     errors.push('ads_never_in_main_chat');
   }
   if (p.price !== undefined && p.price !== null) errors.push('price_null');
-  if (p.commission !== undefined && p.commission !== null) {
-    errors.push('commission_null');
+  if (p.commission !== undefined && !isValidCommissionRate(p.commission)) {
+    errors.push('commission_rate_invalid_default_0_10_configurable');
+  }
+  if (p.commissionRate !== undefined && !isValidCommissionRate(p.commissionRate)) {
+    errors.push('commission_rate_invalid_default_0_10_configurable');
   }
   return { ok: errors.length === 0, errors,
     switchHome: SWITCH_HOME, path: SWITCH_PATH,

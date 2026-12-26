@@ -15,7 +15,15 @@ import { isWiredDoor } from '../../../src/lib/meaning-engine/doors-send-queue';
 const NOW = '2026-12-25T15:00:00+08:00';
 const wired = DOORS_REGISTRY.entries.filter(isWiredDoor);
 const wiredId = wired[0].id;
-const unwiredId = DOORS_REGISTRY.entries.find((e) => !isWiredDoor(e))!.id;
+// 208 门已全接总览,注册表内无未接门;未接拒放行用合成条目验判定逻辑,不冒充实盘门。
+const unwiredEntries = DOORS_REGISTRY.entries.filter((e) => !isWiredDoor(e));
+const syntheticUnwired = {
+  ...wired[0],
+  id: 'synthetic-unwired-door',
+  wiredInOverview: false,
+  inOverviewViaSendJudgeOnly: false,
+};
+const entriesWithSyntheticUnwired = [...DOORS_REGISTRY.entries, syntheticUnwired];
 
 const onSwitch: UserDoorSwitch = { switchId: 'sw-user-1', userId: 'user-1', enabled: true };
 const offSwitch: UserDoorSwitch = { ...onSwitch, enabled: false };
@@ -90,10 +98,11 @@ describe('doors-bus-membership-gate 真接线总线会员验票', () => {
   });
 
   it('未接/重复/pending 门永不放行,过期票与用户对不上拒', () => {
+    expect(unwiredEntries).toEqual([]);
     const unwired = evaluateBusMembershipGate({
-      actor: 'user', doorId: unwiredId, userSwitch: onSwitch,
-      ticket: ticket({ tier: 'high', selectedDoorIds: [unwiredId] }), now: NOW,
-    });
+      actor: 'user', doorId: syntheticUnwired.id, userSwitch: onSwitch,
+      ticket: ticket({ tier: 'high', selectedDoorIds: [syntheticUnwired.id] }), now: NOW,
+    }, { entries: entriesWithSyntheticUnwired });
     expect(unwired.allowed).toBe(false);
     expect(unwired.reasons).toContain('door-not-wired');
     for (const ex of DOORS_REGISTRY.excludedSlots) {
@@ -126,14 +135,17 @@ describe('doors-bus-membership-gate 真接线总线会员验票', () => {
     expect(d.chainClosed).toBe(false);
   });
 
-  it('快照对实盘204门:注册表204=199+5/总览204待追平0/未接9总览未接9/高级204免费0开关关0,真数未翻', () => {
+  it('快照对实盘208门:注册表208=208+0/总览208待追平0/未接0总览未接0/高级208免费0开关关0,真数未翻', () => {
     const s = BUS_MEMBERSHIP_GATE_SNAPSHOT;
     const t = DOORS_REGISTRY.totals;
-    expect(s.wiredDoors).toBe(204);
-    expect(s.overviewDoors).toBe(204);
-    expect(s.overviewWiredTrueChain).toBe(199);
+    expect(s.wiredDoors).toBe(208);
+    expect(s.overviewDoors).toBe(208);
+    expect(s.overviewWiredTrueChain).toBe(208);
     expect(s.pendingRegistryDoors).toBe(0);
-    expect(s.overviewUnwiredTrueChain).toBe(9);
+    expect(s.overviewUnwiredTrueChain).toBe(0);
+    expect(s.unwiredTrueChain).toBe(0);
+    expect(s.highTierUsableDoors).toBe(208);
+    expect(unwiredEntries).toEqual([]);
     expect(s.overviewDoors).toBe(s.wiredDoors + s.pendingRegistryDoors);
     expect(s.overviewDoors).toBe(s.overviewWiredTrueChain + s.sendJudgeOnly);
     expect(s.trueChainFiles - s.overviewWiredTrueChain).toBe(s.overviewUnwiredTrueChain);
@@ -148,7 +160,11 @@ describe('doors-bus-membership-gate 真接线总线会员验票', () => {
     expect(wired.length).toBe(s.wiredDoors);
     const high = listUsableDoors(onSwitch, ticket({ tier: 'high', selectedDoorIds: [] }), NOW);
     expect(high.length).toBe(s.highTierUsableDoors);
-    expect(high).not.toContain(unwiredId);
+    expect(high).not.toContain(syntheticUnwired.id);
+    expect(listUsableDoors(
+      onSwitch, ticket({ tier: 'high', selectedDoorIds: [] }), NOW,
+      { entries: entriesWithSyntheticUnwired },
+    )).not.toContain(syntheticUnwired.id);
     // 第十二至十六批已入总览且注册表已追平:47 门均进验票可用清单。
     for (const caughtUpId of [
       'nyfed-ref-rates', 'obis-occurrence', 'ons-datasets', 'openaire-publications',

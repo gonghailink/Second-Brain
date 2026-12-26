@@ -1,7 +1,7 @@
 'use strict';
 const assert = require('node:assert');
 const { validateGiftPolicy, issueGift, redeemGift, revokeGift } =
-  require('./gift_membership_check.js');
+  require('../src/lib/gift_membership_check.js');
 let n = 0; const t = (name, fn) => { fn(); n++; console.log('ok', name); };
 const issue = (over = {}) => issueGift({ giftId: 'g1', buyerId: 'buyer',
   recipientId: 'friend', tier: 'medium',

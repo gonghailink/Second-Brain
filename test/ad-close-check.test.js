@@ -3,7 +3,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { SWITCH_HOME, SWITCH_PATH, CLOSE_PLACEMENT,
   validateAdClosePolicy, locateAdClose, checkAdClose,
-  checkAdCloseUndo } = require('./ad_close_check.js');
+  checkAdCloseUndo } = require('../src/lib/ad_close_check.js');
 const at = { userId: 'u1', surface: 'dev_market',
   placement: 'dev_market_main_top' };
 

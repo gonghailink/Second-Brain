@@ -3,7 +3,7 @@
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
-const P = require('./panel_collapse.js');
+const P = require('../public/js/panel_collapse.js');
 let n = 0;
 function ok(name, fn) { fn(); n++; console.log('ok -', name); }
 
@@ -107,7 +107,7 @@ ok('与桌面原型口径防漂移', () => {
    'width:44px;height:44px'].forEach(s => assert.ok(html.includes(s), s));
 });
 ok('无外链无内部方法名', () => {
-  const src = fs.readFileSync(path.join(__dirname, 'panel_collapse.js'), 'utf8');
+  const src = fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'panel_collapse.js'), 'utf8');
   assert.ok(!/https?:\/\//.test(src));
   assert.ok(!/八维|判决器/.test(src));
 });

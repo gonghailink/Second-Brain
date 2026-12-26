@@ -2,7 +2,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert');
 const { checkMembershipSnapshot, validateSnapshotPolicy, snapshotHash,
-  BASIC_IDS } = require('./membership_snapshot_check.js');
+  BASIC_IDS } = require('../src/lib/membership_snapshot_check.js');
 const HASH = 'a'.repeat(64);
 function snap(over = {}) {
   const s = { userId: 'u1', tier: 'medium',

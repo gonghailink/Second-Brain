@@ -3,7 +3,7 @@ const assert = require('node:assert');
 const { ALLOWED_SURFACE, ALLOWED_PLACEMENT, FORBIDDEN_SURFACES,
   validateAdPlacementPolicy, locateAdPlacement,
   validateAdPlacementSet, checkAdPlacement } =
-  require('./ad_placement_check.js');
+  require('../src/lib/ad_placement_check.js');
 let n = 0;
 function t(name, fn) { fn(); n += 1; console.log('ok', name); }
 const top = { surface: 'dev_market', placement: 'dev_market_main_top',

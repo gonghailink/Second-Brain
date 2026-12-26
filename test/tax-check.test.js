@@ -2,7 +2,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert');
 const { checkTax, validateTaxPolicy, taxIdFormatOk }
-  = require('./tax_check.js');
+  = require('../src/lib/tax_check.js');
 
 const evidenceDE = [{ type: 'billing_country', country: 'DE' },
   { type: 'ip_country', country: 'DE' }];

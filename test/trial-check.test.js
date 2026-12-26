@@ -3,7 +3,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const m = require('./trial_check.js');
+const m = require('../src/lib/trial_check.js');
 
 const intent = {
   currentTier: 'free', targetTier: 'medium', today: '2027-01-01',
@@ -150,6 +150,6 @@ test('动作校验：试用内读写放行，延长/重开/删恒拒，回落写
 });
 
 test('公共面无内部方法名、无市场转化', () => {
-  const src = fs.readFileSync(path.join(__dirname, 'trial_check.js'), 'utf8');
+  const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'lib', 'trial_check.js'), 'utf8');
   assert.equal(/八维|market/i.test(src), false);
 });

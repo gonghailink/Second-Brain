@@ -2,7 +2,7 @@
 const assert = require('node:assert');
 const { validateRegionalPolicy, alignmentGaps,
   checkMembershipAvailability, checkCountryChange } =
-  require('./regional_availability_check.js');
+  require('../src/lib/regional_availability_check.js');
 let n = 0; const t = (name, fn) => { fn(); n++; console.log('ok', name); };
 const aligned = { language: true, legal: true, payment: true, tax: true };
 const paid = (over = {}) => checkMembershipAvailability({

@@ -1,6 +1,6 @@
 'use strict';
 const test=require('node:test');const assert=require('node:assert');
-const s=require('./invite_check.js');
+const s=require('../src/lib/invite_check.js');
 const base={accountId:'u1',inviterId:'u1',requestId:'r1',inviteeKey:'friend@example.com',channel:'email',history:[]};
 test('invite allowed free consent required',()=>{const d=s.inviteDecision(base);assert.equal(d.decision,'invite_allowed');assert.equal(d.charge,0);assert.equal(d.price,null);assert.equal(d.autoJoin,false);assert.equal(d.consentRequired,true);});
 test('cannot invite self',()=>{assert.equal(s.inviteDecision({...base,inviteeKey:'u1'}).reason,'cannot_invite_self');});

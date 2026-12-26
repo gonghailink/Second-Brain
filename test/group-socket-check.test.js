@@ -1,6 +1,6 @@
 'use strict';
 const assert = require('node:assert');
-const { validateGroupSocketPolicy, checkJoin } = require('./group_socket_check.js');
+const { validateGroupSocketPolicy, checkJoin } = require('../src/lib/group_socket_check.js');
 let n = 0; const t = (name, fn) => { fn(); n++; console.log('ok', name); };
 const base = { memberId: 'm1', groupId: 'g1', matrixSwitchOn: true, tier: 'medium' };
 t('policy clean', () => assert.strictEqual(validateGroupSocketPolicy({ protocol: 'mcp' }).ok, true));

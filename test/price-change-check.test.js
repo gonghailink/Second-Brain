@@ -2,7 +2,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert');
 const { checkPriceChange, validatePriceChangePolicy }
-  = require('./price_change_check.js');
+  = require('../src/lib/price_change_check.js');
 
 const base = { userId: 'u1', tier: 'entry', source: 'paid_subscription',
   oldMonthlyCents: 1500, newMonthlyCents: 1650, currency: 'USD',

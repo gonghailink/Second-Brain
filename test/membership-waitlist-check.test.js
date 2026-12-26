@@ -2,7 +2,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert');
 const { checkMembershipWaitlistJoin, checkMembershipWaitlistClaim,
-  validateWaitlistPolicy } = require('./membership_waitlist_check.js');
+  validateWaitlistPolicy } = require('../src/lib/membership_waitlist_check.js');
 function join(over = {}) {
   return { userId: 'u1', targetTier: 'medium', capacityFull: true,
     entriesAhead: 4, declaredPosition: 5,

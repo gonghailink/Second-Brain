@@ -3,7 +3,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const m = require('./refund_check.js');
+const m = require('../src/lib/refund_check.js');
 
 // 合成订单仅验逻辑，明标非定价决定：30 天期、实付 30（合成）
 const order = { tier: 'medium', orderStatus: 'paid', amountPaid: 30,
@@ -106,6 +106,6 @@ test('价格待定阶段：金额未知资格不过，不冒充可退', () => {
 });
 
 test('公共面无内部方法名', () => {
-  const src = fs.readFileSync(path.join(__dirname, 'refund_check.js'), 'utf8');
+  const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'lib', 'refund_check.js'), 'utf8');
   assert.equal(/八维|gw\.|octafuse/i.test(src), false);
 });

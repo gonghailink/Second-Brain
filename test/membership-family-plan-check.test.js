@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { checkMembershipFamilyPlan, validateFamilyPolicy } =
-  require('./membership_family_plan_check.js');
+  require('../src/lib/membership_family_plan_check.js');
 
 const base = () => ({
   organizerId: 'org-1', memberId: 'mem-1', familyId: 'fam-1',

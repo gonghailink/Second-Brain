@@ -6,7 +6,7 @@ const path = require('node:path');
 const {
   validateRejoinPolicy, rejoinDecision, rejoinState,
   validateRejoinIntent, validateRejoinAction,
-} = require('./rejoin_check.js');
+} = require('../src/lib/rejoin_check.js');
 
 // 合成老会员仅验逻辑，明标非定价决定
 const base = { accountId: 'u1', today: '2026-12-24', targetTier: 'medium',
@@ -178,6 +178,6 @@ test('动作闸：惩罚类恒拒，rejoin 走资格', () => {
 });
 
 test('公共面无内部方法名、无市场 venue', () => {
-  const src = fs.readFileSync(path.join(__dirname, 'rejoin_check.js'), 'utf8');
+  const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'lib', 'rejoin_check.js'), 'utf8');
   assert.equal(/八维|market/.test(src.replace(/永不指市场/g, '')), false);
 });

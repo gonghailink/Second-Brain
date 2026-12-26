@@ -3,7 +3,7 @@
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
-const T = require('./topbar.js');
+const T = require('../public/js/topbar.js');
 let n = 0;
 function ok(name, fn) { fn(); n++; console.log('ok', name); }
 const NOW = new Date('2026-12-24T10:30:00Z'); /* 纽约 05:30 / 上海 18:30 */
@@ -124,7 +124,7 @@ ok('与双端原型口径防漂移', () => {
   }
 });
 ok('无外链无内部方法名', () => {
-  const src = fs.readFileSync(path.join(__dirname, 'topbar.js'), 'utf8');
+  const src = fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'topbar.js'), 'utf8');
   assert.ok(!/https?:\/\//.test(src));
   assert.ok(!src.includes('八维'));
 });

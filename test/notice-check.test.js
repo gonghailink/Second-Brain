@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const N = require('./notice_check.js');
+const N = require('../src/lib/notice_check.js');
 
 const autoBase = {
   accountId: 'u1', tier: 'entry', today: '2026-12-24',
@@ -241,7 +241,7 @@ test('动作闸：发/查/退订提醒放行，收费退essential营销冒充悄
 test('未知档抛 RangeError；公共面无内部方法名', () => {
   assert.throws(() => N.noticeDecision({ ...autoBase, tier: 'gold' }),
     RangeError);
-  const src = fs.readFileSync(path.join(__dirname, 'notice_check.js'),
+  const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'lib', 'notice_check.js'),
     'utf8');
   assert.equal(/八维|判决器|判官/.test(src), false);
 });

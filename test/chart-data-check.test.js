@@ -1,6 +1,6 @@
 'use strict';
 const assert = require('node:assert');
-const { validateChartDataPolicy, deriveChartData } = require('./chart_data_check.js');
+const { validateChartDataPolicy, deriveChartData } = require('../src/lib/chart_data_check.js');
 const NOW = '2026-12-24T21:00:00+08:00';
 const cell = (over = {}) => ({ source: { kind: 'brain_db', label: '我的大脑库' },
   unit: '个', window: '30d', updatedAt: '2026-12-24T20:00:00+08:00',

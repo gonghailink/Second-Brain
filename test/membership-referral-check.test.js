@@ -2,7 +2,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert');
 const { checkMembershipReferralReward, validateReferralPolicy } =
-  require('./membership_referral_check.js');
+  require('../src/lib/membership_referral_check.js');
 function base(over = {}) {
   return { referrerId: 'u1', refereeId: 'u2',
     referrerTier: 'medium', refereeTier: 'entry',

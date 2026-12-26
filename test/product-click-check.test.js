@@ -2,7 +2,7 @@
 const assert = require('node:assert');
 const { SWITCH_LABEL, validateProductClickPolicy,
   checkProductClick, checkProductInterest } =
-  require('./product_click_check.js');
+  require('../src/lib/product_click_check.js');
 let n = 0;
 function t(name, fn) { fn(); n += 1; console.log('ok', name); }
 const base = { userId: 'u1', productId: 'p1', sellerId: 's1',

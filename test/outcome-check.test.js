@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const O = require('./outcome_check.js');
+const O = require('../src/lib/outcome_check.js');
 
 const base = {
   accountId: 'u1', tier: 'entry', today: '2026-12-24',
@@ -180,7 +180,7 @@ test('动作闸：执行/通知/查进度放行，收费悄悄删自动判罚恒
 test('未知档抛 RangeError；公共面无内部方法名', () => {
   assert.throws(() => O.outcomeDecision({ ...base, tier: 'gold' }),
     RangeError);
-  const src = fs.readFileSync(path.join(__dirname, 'outcome_check.js'),
+  const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'lib', 'outcome_check.js'),
     'utf8');
   assert.equal(/八维|判决器|判官/.test(src), false);
 });

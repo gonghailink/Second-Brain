@@ -2,7 +2,7 @@
 const assert = require('node:assert');
 const { KEY_HOME, MANAGE_ACTIONS, validateKeyHomePolicy,
   locateKeySetting, validateKeyPlacement, checkKeyHome,
-  checkKeyHomeMigration } = require('./key_home_check.js');
+  checkKeyHomeMigration } = require('../src/lib/key_home_check.js');
 let n = 0;
 function t(name, fn) { fn(); n += 1; console.log('ok', name); }
 const own = { ownerId: 'u1' };

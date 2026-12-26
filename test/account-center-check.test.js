@@ -1,7 +1,7 @@
 'use strict';
 const assert = require('node:assert');
 const { validateAccountCenterPolicy, checkAccountCenter, SECTIONS } =
-  require('./account_center_check.js');
+  require('../src/lib/account_center_check.js');
 let n = 0;
 function t(name, fn) { fn(); n += 1; console.log('ok', name); }
 const own = { ownerId: 'u1' };

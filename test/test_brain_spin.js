@@ -5,7 +5,7 @@
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
-const B = require('./brain_spin.js');
+const B = require('../public/js/brain_spin.js');
 
 let n = 0;
 function ok(name, fn) { fn(); n++; console.log('ok -', name); }
@@ -186,7 +186,7 @@ ok('双端原型口径不漂移（默认/三档/摆幅/透视/存储键/按钮�
 });
 
 ok('无外链无版面属性无内部方法名', () => {
-  const src = fs.readFileSync(path.join(__dirname, 'brain_spin.js'), 'utf8');
+  const src = fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'brain_spin.js'), 'utf8');
   const code = src.replace(/\/\*[\s\S]*?\*\//g, '');
   assert.ok(!/https?:\/\//.test(src), '外链');
   assert.ok(!/\b(width|height|position|margin|padding|top|left)\s*:/.test(code), '版面属性');

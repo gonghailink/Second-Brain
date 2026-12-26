@@ -3,7 +3,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const m = require('./coupon_check.js');
+const m = require('../src/lib/coupon_check.js');
 
 // 合成券/订单仅验逻辑，明标非定价决定：八折券抵合成订单 100
 const coupon = { code: 'WELCOME20', kind: 'percent', value: 20,
@@ -152,6 +152,6 @@ test('套券意图：叠加拒、支付未开拒，全过才出 shop intent', ()
 });
 
 test('公共面无内部方法名', () => {
-  const src = fs.readFileSync(path.join(__dirname, 'coupon_check.js'), 'utf8');
+  const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'lib', 'coupon_check.js'), 'utf8');
   assert.equal(/八维|gw\.|octafuse/i.test(src), false);
 });

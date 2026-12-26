@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const m = require('./resume_check.js');
+const m = require('../src/lib/resume_check.js');
 
 const base = { accountId: 'u1', tier: 'medium', expiresAt: '2027-03-31',
   today: '2027-03-08',
@@ -193,7 +193,7 @@ test('动作面：恢复走判定、暂停中写/续先恢复、存银行/收费
 });
 
 test('公共面无内部方法名，恢复永不指市场', () => {
-  const src = fs.readFileSync(path.join(__dirname, 'resume_check.js'), 'utf8');
+  const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'lib', 'resume_check.js'), 'utf8');
   assert.equal(/八维|判决器|军师|gw\.|octafuse/i.test(src), false);
   assert.equal(/venue:\s*'market'/.test(src), false);
 });

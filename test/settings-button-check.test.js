@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const S = require('./settings_button_check.js');
+const S = require('../src/lib/settings_button_check.js');
 
 test('注册表自检：无孤儿无重复、每按钮有设置、不超上限', () => {
   const r = S.checkRegistry();

@@ -1,7 +1,7 @@
 'use strict';
 const assert = require('node:assert');
 const { validateMembershipLedgerPolicy, deriveMembershipFromLedger } =
-  require('./membership_ledger_check.js');
+  require('../src/lib/membership_ledger_check.js');
 let n = 0; const t = (name, fn) => { fn(); n++; console.log('ok', name); };
 const ev = (seq, type, tier, effectiveAt, periodEnd, extra = {}) =>
   ({ seq, eventId: 'e' + seq, type, tier, effectiveAt, periodEnd, source: 'shop', ...extra });

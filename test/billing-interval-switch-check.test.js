@@ -3,7 +3,7 @@ const { test } = require('node:test');
 const assert = require('node:assert');
 const { checkIntervalSwitch, validateIntervalPolicy,
   derivePeriodAmountCents, INTERVAL_MONTHS }
-  = require('./billing_interval_switch_check.js');
+  = require('../src/lib/billing_interval_switch_check.js');
 const base = { tier: 'medium', fromMonths: 1, toMonths: 12,
   source: 'paid', consentToNewTerms: true, monthlyPriceCents: 3500 };
 test('lengthen defaults next cycle, switches unchanged, annual derived', () => {

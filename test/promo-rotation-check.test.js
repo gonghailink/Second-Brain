@@ -3,7 +3,7 @@ const assert = require('node:assert');
 const { ALLOWED_PLACEMENT, SLOT_CAPACITY, PRICING_MODEL,
   DEFAULT_TIER_WEIGHTS, resolveTierWeights,
   validatePromoRotationPolicy, buildPromoRotation,
-  checkPromoRotationDisplay } = require('./promo_rotation_check.js');
+  checkPromoRotationDisplay } = require('../src/lib/promo_rotation_check.js');
 let n = 0;
 function t(name, fn) { fn(); n += 1; console.log('ok', name); }
 const entry = (promoId, source, queuedAt, extra) => ({

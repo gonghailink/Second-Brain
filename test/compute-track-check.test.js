@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const C = require('./compute_track_check.js');
+const C = require('../src/lib/compute_track_check.js');
 const TODAY = '2026-12-24';
 const KEY = { state: 'verified', provider: 'openai',
   fingerprint: 'fp_abc12345', lastVerifiedAt: '2026-12-20' };

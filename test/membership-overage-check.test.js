@@ -2,7 +2,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert');
 const { checkMembershipOverage, validateOveragePolicy } =
-  require('./membership_overage_check.js');
+  require('../src/lib/membership_overage_check.js');
 function over(overrides = {}) {
   // medium 付费，配额100+加购50，用了180 => 超额30，单价宿主下发10分
   return { userId: 'u1', currentTier: 'medium',

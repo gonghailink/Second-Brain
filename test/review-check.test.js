@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const R = require('./review_check.js');
+const R = require('../src/lib/review_check.js');
 
 const base = {
   accountId: 'u1', tier: 'entry', today: '2026-12-24',
@@ -188,6 +188,6 @@ test('动作闸：开复核/补证据/查进度/回应放行，收费自动确�
 test('未知档抛 RangeError；公共面无内部方法名', () => {
   assert.throws(() => R.reviewDecision({ ...base, tier: 'gold' }),
     RangeError);
-  const src = fs.readFileSync(path.join(__dirname, 'review_check.js'), 'utf8');
+  const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'lib', 'review_check.js'), 'utf8');
   assert.equal(/八维|判决器|军师/.test(src), false);
 });

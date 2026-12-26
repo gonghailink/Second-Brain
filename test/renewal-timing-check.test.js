@@ -1,7 +1,7 @@
 'use strict';
 const assert = require('node:assert');
 const { validateRenewalTimingPolicy, deriveRenewalTiming } =
-  require('./renewal_timing_check.js');
+  require('../src/lib/renewal_timing_check.js');
 let n = 0;
 function t(name, fn) { fn(); n++; console.log('ok -', name); }
 const on = { masterSwitchOn: true, tier: 'medium' };

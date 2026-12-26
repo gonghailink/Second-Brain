@@ -3,7 +3,7 @@
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
-const B = require('./bg_image.js');
+const B = require('../public/js/bg_image.js');
 let n = 0;
 function ok(name, fn) { fn(); n++; console.log('ok', name); }
 
@@ -97,7 +97,7 @@ ok('与双端原型口径防漂移', () => {
   }
 });
 ok('无外链无内部方法名', () => {
-  const src = fs.readFileSync(path.join(__dirname, 'bg_image.js'), 'utf8');
+  const src = fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'bg_image.js'), 'utf8');
   assert.ok(!/https?:\/\//.test(src));
   assert.ok(!src.includes('八维'));
 });

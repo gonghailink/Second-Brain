@@ -2,7 +2,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert');
 const { checkMembershipAccountMerge, validateAccountMergePolicy } =
-  require('./membership_account_merge_check.js');
+  require('../src/lib/membership_account_merge_check.js');
 const MIB = 1024 * 1024;
 function merge(over = {}) {
   // 同人两账号：来源 medium 到 2027-01-24，目标 entry 到 2027-03-25

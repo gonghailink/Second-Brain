@@ -4,7 +4,7 @@ const { SWITCH_HOME, QUICK_CLOSE_SURFACE, DEFAULT_RECEIVE_ADS,
   validateAdReceivePolicy,
   locateAdReceiveSetting, validateAdReceivePlacement,
   resolveAdReceiveState, checkAdReceiveToggle,
-  checkAdDisplay } = require('./ad_receive_check.js');
+  checkAdDisplay } = require('../src/lib/ad_receive_check.js');
 let n = 0;
 function t(name, fn) { fn(); n += 1; console.log('ok', name); }
 const own = { ownerId: 'u1' };

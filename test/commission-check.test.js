@@ -2,7 +2,7 @@
 const assert = require('node:assert');
 const { DEFAULT_COMMISSION_RATE, SETTING_HOME,
   validateCommissionPolicy, checkCommissionSetting,
-  checkSaleCommission } = require('./commission_check.js');
+  checkSaleCommission } = require('../src/lib/commission_check.js');
 let n = 0;
 function t(name, fn) { fn(); n += 1; console.log('ok', name); }
 const sale = { event: 'sale_completed', buyerId: 'u1',

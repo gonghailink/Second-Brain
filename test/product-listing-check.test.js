@@ -1,7 +1,7 @@
 'use strict';
 const assert = require('node:assert');
 const { validateProductListingPolicy, checkProductListing,
-  checkListingLifecycle } = require('./product_listing_check.js');
+  checkListingLifecycle } = require('../src/lib/product_listing_check.js');
 const base = { listingId: 'l1', sellerId: 'u1', category: 'skill',
   title: 'Brain Chart Skill', summary: 'Charts for your own brain data',
   description: 'Install into your brain and chart knowledge growth by week.',

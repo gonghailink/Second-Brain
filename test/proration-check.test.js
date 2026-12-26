@@ -1,6 +1,6 @@
 'use strict';
 const assert = require('node:assert');
-const { validateProrationPolicy, checkProration } = require('./proration_check.js');
+const { validateProrationPolicy, checkProration } = require('../src/lib/proration_check.js');
 let n = 0; const t = (name, fn) => { fn(); n++; console.log('ok', name); };
 // 30 天周期，正中换档：剩余比例 0.5
 const base = { changeId: 'chg-1', userId: 'u1',

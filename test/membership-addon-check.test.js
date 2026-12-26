@@ -2,7 +2,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert');
 const { checkMembershipAddon, validateAddonPolicy } =
-  require('./membership_addon_check.js');
+  require('../src/lib/membership_addon_check.js');
 function buy(over = {}) {
   // medium 付费期到 2027-01-25，12-25 加购 2 包存储（每包宿主下发 100 单位）
   return { userId: 'u1', currentTier: 'medium',

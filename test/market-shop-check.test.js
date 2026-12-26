@@ -1,7 +1,7 @@
 'use strict';
 const assert = require('node:assert');
 const { validateMarketShopPolicy, checkMarketShopOpen,
-  checkMarketShopTierChange } = require('./market_shop_check.js');
+  checkMarketShopTierChange } = require('../src/lib/market_shop_check.js');
 let n = 0; const t = (name, fn) => { fn(); n++; console.log('ok', name); };
 const base = { ownerId: 'u1', shopName: '星尘小铺', marketOpen: true };
 t('policy clean commission null', () => { const r = validateMarketShopPolicy({}); assert.strictEqual(r.ok, true); assert.strictEqual(r.commission, null); });

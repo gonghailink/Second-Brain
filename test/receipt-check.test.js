@@ -6,7 +6,7 @@ const path = require('node:path');
 const {
   validateReceiptPolicy, receiptDecision, buildReceiptDraft,
   receiptState, validateReceiptIntent, validateReceiptAction,
-} = require('./receipt_check.js');
+} = require('../src/lib/receipt_check.js');
 
 const base = {
   tier: 'entry', orderId: 'ord-1', accountId: 'acct-1',
@@ -187,6 +187,6 @@ test('actions: allow, deny, redirect to neighbours', () => {
 });
 
 test('public surface has no internal method name', () => {
-  const src = fs.readFileSync(path.join(__dirname, 'receipt_check.js'), 'utf8');
+  const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'lib', 'receipt_check.js'), 'utf8');
   assert.equal(src.includes('八' + '维'), false);
 });

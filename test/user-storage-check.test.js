@@ -1,7 +1,7 @@
 'use strict';
 const assert = require('node:assert');
 const { validateUserStoragePolicy, checkContentStore,
-  checkContentDelete, checkStorageTierChange } = require('./user_storage_check.js');
+  checkContentDelete, checkStorageTierChange } = require('../src/lib/user_storage_check.js');
 const MIB = 1024 * 1024;
 let n = 0; const t = (name, fn) => { fn(); n++; console.log('ok', name); };
 const base = { ownerId: 'u1', tier: 'entry', contentKind: 'shop_listing', contentBytes: MIB };

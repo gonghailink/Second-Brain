@@ -1,7 +1,7 @@
 'use strict';
 const assert = require('node:assert');
 const { validateListingReviewPolicy, checkListingReview,
-  checkListingChange } = require('./listing_review_check.js');
+  checkListingChange } = require('../src/lib/listing_review_check.js');
 const base = { listingId: 'l1', sellerId: 'u1', listingState: 'pending_review',
   reviewerId: 'r1', reviewerRole: 'platform_reviewer', outcome: 'approve',
   category: 'skill', ownsRights: true, licenseType: 'proprietary',

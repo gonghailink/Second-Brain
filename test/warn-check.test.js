@@ -1,6 +1,6 @@
 'use strict';
 const test = require('node:test'); const assert = require('node:assert');
-const s = require('./warn_check.js');
+const s = require('../src/lib/warn_check.js');
 const base = { actorId: 'm1', actorRole: 'platform_moderator', targetUserId: 'u2',
   requestId: 'r1', scope: 'matrix_social', reason: 'spam', evidenceRef: 'ev1',
   confirm: true, today: '2026-12-24', history: [] };

@@ -1,7 +1,7 @@
 'use strict';
 const assert = require('assert');
 const { validateMasterSwitchPolicy, deriveMasterVisibility,
-  toggleMasterSwitch, checkEntryAttempt } = require('./master_switch_check.js');
+  toggleMasterSwitch, checkEntryAttempt } = require('../src/lib/master_switch_check.js');
 let n = 0; const t = (name, fn) => { fn(); n++; console.log('ok', name); };
 
 t('policy ok / violations rejected', () => {

@@ -2,7 +2,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert');
 const { checkCurrencySwitch, validateCurrencySwitchPolicy }
-  = require('./membership_currency_switch_check.js');
+  = require('../src/lib/membership_currency_switch_check.js');
 
 const base = { userId: 'u1', switchId: 's1', tier: 'entry',
   currentSource: 'paid', fromCurrency: 'USD', toCurrency: 'EUR',

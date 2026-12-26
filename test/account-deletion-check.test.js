@@ -2,7 +2,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert');
 const { checkAccountDeletion, validateDeletionPolicy }
-  = require('./account_deletion_check.js');
+  = require('../src/lib/account_deletion_check.js');
 
 const base = { userId: 'u1', tier: 'entry', phase: 'request',
   requestedBySelf: true, identityVerified: true,

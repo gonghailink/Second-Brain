@@ -1,7 +1,7 @@
 'use strict';
 const assert = require('node:assert');
 const { validateAdminGrantPolicy, deriveEffectiveTier,
-  checkAdminGrant, checkAdminGrantRevoke } = require('./admin_grant_check.js');
+  checkAdminGrant, checkAdminGrantRevoke } = require('../src/lib/admin_grant_check.js');
 let n = 0; const t = (name, fn) => { fn(); n++; console.log('ok', name); };
 const base = { actorId: 'admin1', actorRole: 'platform_admin',
   targetUserId: 'u1', grantId: 'g1', tier: 'medium',

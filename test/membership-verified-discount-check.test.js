@@ -3,7 +3,7 @@ const { test } = require('node:test');
 const assert = require('node:assert');
 const { checkMembershipVerifiedDiscount,
   validateVerifiedDiscountPolicy } =
-  require('./membership_verified_discount_check.js');
+  require('../src/lib/membership_verified_discount_check.js');
 function claim(over = {}) {
   return { userId: 'u1', tier: 'medium', termSource: 'paid',
     category: 'student', declaredDiscountBps: 1500,

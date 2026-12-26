@@ -4,7 +4,7 @@
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
-const G = require('./glass_templates.js');
+const G = require('../public/js/glass_templates.js');
 
 let n = 0;
 function ok(name, fn) { fn(); n++; console.log('ok -', name); }
@@ -111,7 +111,7 @@ ok('双端原型数值不漂移（BASE alpha + CSS 变量逐字）', () => {
 });
 
 ok('无外链无版面属性', () => {
-  const src = fs.readFileSync(path.join(__dirname, 'glass_templates.js'), 'utf8');
+  const src = fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'glass_templates.js'), 'utf8');
   assert.ok(!/https?:\/\//.test(src), '外链');
   assert.ok(!/width|height|position|margin|padding/.test(src.replace(/\/\*[\s\S]*?\*\//g, '')), '版面属性');
 });

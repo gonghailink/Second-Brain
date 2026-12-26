@@ -4,7 +4,7 @@
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
-const M = require('./intent_media.js');
+const M = require('../public/js/intent_media.js');
 
 let n = 0;
 const ok = (name, fn) => { fn(); n++; console.log('ok', name); };
@@ -94,7 +94,7 @@ ok('both prototypes load the module', () => {
   }
 });
 ok('public face has no internal method name', () => {
-  const src = fs.readFileSync(path.join(__dirname, 'intent_media.js'), 'utf8');
+  const src = fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'intent_media.js'), 'utf8');
   const publicText = Object.values(M.INTENTS).map(x => x.name + x.prompt + x.example).join('');
   assert.ok(!/八维/.test(publicText));
   assert.ok(!/price\s*=\s*[0-9]/.test(src), 'price stays null, no invented price');

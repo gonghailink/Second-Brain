@@ -3,7 +3,7 @@
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
-const I = require('./intent.js');
+const I = require('../public/js/intent.js');
 
 let n = 0;
 const ok = (name, fn) => { fn(); n++; console.log('ok', name); };
@@ -112,14 +112,14 @@ ok('css never hides brain stars chat input', () => {
     css.replace('#intentDock::-webkit-scrollbar{display:none}', '')));
 });
 ok('agrees with intent_media on smart three', () => {
-  const M = require('./intent_media.js');
+  const M = require('../public/js/intent_media.js');
   for (const text of ['听周杰伦的歌', '看视频 星际穿越预告', '导航去机场',
                       '听歌', '暂停', '今天大脑有什么新发现？']) {
     assert.strictEqual(I.parseIntent(text).kind, M.parseIntent(text).kind, text);
   }
 });
 ok('public face clean, no invented price', () => {
-  const src = fs.readFileSync(path.join(__dirname, 'intent.js'), 'utf8');
+  const src = fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'intent.js'), 'utf8');
   const publicText = Object.values(I.INTENTS)
     .map(x => x.name + x.prompt + x.example).join('');
   assert.ok(!/八维/.test(publicText));

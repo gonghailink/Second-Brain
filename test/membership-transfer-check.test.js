@@ -2,7 +2,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert');
 const { checkMembershipTransfer, validateTransferPolicy }
-  = require('./membership_transfer_check.js');
+  = require('../src/lib/membership_transfer_check.js');
 const base = { fromUserId: 'u1', toUserId: 'u2', tier: 'medium',
   source: 'paid', remainingDays: 40, fromConsent: true, toConsent: true,
   toAccountExists: true, toTier: 'free', transfersThisPeriod: 0 };

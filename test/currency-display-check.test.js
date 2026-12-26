@@ -1,7 +1,7 @@
 'use strict';
 const assert = require('node:assert');
 const { validateCurrencyPolicy, checkCurrencyDisplay } =
-  require('./currency_display_check.js');
+  require('../src/lib/currency_display_check.js');
 let n = 0; const t = (name, fn) => { fn(); n++; console.log('ok', name); };
 const base = (over = {}) => checkCurrencyDisplay({
   tier: 'entry', usdAmountCents: 1500, displayCurrency: 'EUR',

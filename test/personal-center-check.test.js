@@ -1,7 +1,7 @@
 'use strict';
 const assert = require('node:assert');
 const { STORAGE_SURFACE, validatePersonalCenterPolicy,
-  checkStorageDisplay } = require('./personal_center_check.js');
+  checkStorageDisplay } = require('../src/lib/personal_center_check.js');
 const MIB = 1024 * 1024;
 let n = 0; const t = (name, fn) => { fn(); n++; console.log('ok', name); };
 const base = { ownerId: 'u1', tier: 'entry', usedBytes: 100 * MIB };

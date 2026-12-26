@@ -1,7 +1,7 @@
 'use strict';
 const assert = require('assert');
 const { validateStoreSwitchPolicy, deriveActivationVisibility,
-  toggleStoreSwitch, checkActivationAttempt } = require('./store_switch_check.js');
+  toggleStoreSwitch, checkActivationAttempt } = require('../src/lib/store_switch_check.js');
 let n = 0; const t = (name, fn) => { fn(); n++; console.log('ok', name); };
 
 t('policy ok / violations rejected', () => {

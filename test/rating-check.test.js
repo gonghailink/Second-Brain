@@ -2,7 +2,7 @@
 const assert = require('node:assert');
 const { DEFAULT_COMMISSION_RATE, validateRatingPolicy,
   checkRatingSubmit, checkRatingModeration,
-  summarizeRatings } = require('./rating_check.js');
+  summarizeRatings } = require('../src/lib/rating_check.js');
 let n = 0;
 function t(name, fn) { fn(); n += 1; console.log('ok', name); }
 const buy = { buyerId: 'u1', sellerId: 's1', productId: 'p1',

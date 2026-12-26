@@ -6,7 +6,7 @@ const path = require('node:path');
 const {
   validateDeliveryPolicy, deliveryDecision, buildDeliveryReceipt,
   deliveryState, validateDeliveryIntent, validateDeliveryAction,
-} = require('./delivery_check.js');
+} = require('../src/lib/delivery_check.js');
 
 const base = { accountId: 'u1', orderId: 'o1', currentTier: 'free',
   targetTier: 'entry', durationMonths: 1, orderStatus: 'paid',
@@ -159,7 +159,7 @@ test('动作闸：降档/收费/删数据恒拒，退款转出，未付款交付
 });
 
 test('公共面无内部方法名、无市场误指', () => {
-  const src = fs.readFileSync(path.join(__dirname, 'delivery_check.js'), 'utf8');
+  const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'lib', 'delivery_check.js'), 'utf8');
   assert.equal(/八维|判决器|军师/.test(src), false);
   const d = deliveryDecision(base);
   assert.equal(d.venue, 'shop');

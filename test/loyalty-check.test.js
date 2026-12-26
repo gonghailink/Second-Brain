@@ -1,7 +1,7 @@
 'use strict';
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { checkLoyaltyDiscount, validateLoyaltyPolicy } = require('./loyalty_check.js');
+const { checkLoyaltyDiscount, validateLoyaltyPolicy } = require('../src/lib/loyalty_check.js');
 
 const base = { userId: 'u1', tier: 'medium', source: 'paid',
   currentlyActive: true, tenureVerified: true, paidTenureMonths: 18,

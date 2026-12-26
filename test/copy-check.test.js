@@ -1,6 +1,6 @@
 'use strict';
 const test=require('node:test');const assert=require('node:assert');
-const c=require('./copy_check.js');
+const c=require('../src/lib/copy_check.js');
 const H='a'.repeat(64);
 const base={accountId:'u1',ownerId:'u1',requestId:'r1',tierId:'free',sourceHash:H,sourceBytes:100,history:[]};
 test('policy free keep original',()=>{assert.equal(c.validateCopyPolicy({}).ok,true);assert.equal(c.validateCopyPolicy({chargeForCopy:true}).ok,false);assert.equal(c.validateCopyPolicy({deleteOriginalAfterCopy:true}).ok,false);});

@@ -2,7 +2,7 @@
 const assert = require('node:assert');
 const { validateProductSecurityPolicy, checkPermissionManifest,
   checkEgressWhitelist, checkProductSecurityGate, checkRuntimeAccess,
-  checkSecurityIncident } = require('./product_security_check.js');
+  checkSecurityIncident } = require('../src/lib/product_security_check.js');
 let n = 0;
 function t(name, fn) { fn(); n += 1; console.log('ok', name); }
 const HASH = 'a'.repeat(64);

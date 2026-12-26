@@ -2,7 +2,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert');
 const { checkMembershipInstallment, validateInstallmentPolicy } =
-  require('./membership_installment_check.js');
+  require('../src/lib/membership_installment_check.js');
 function plan(over = {}) {
   // medium 年费宿主下发 36000 分 + 明示费用 0，12 期每月 3000
   const schedule = [];

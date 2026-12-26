@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const { DEFAULT_ADDRESS, buildCompanionPrompt, validatePromptText,
-  validateCompanionPolicy, reminderDecision } = require('./companion_prompt_check.js');
+  validateCompanionPolicy, reminderDecision } = require('../src/lib/companion_prompt_check.js');
 
 test('默认称呼主人，提示词含陪伴+大脑用法+套餐解锁', () => {
   const r = buildCompanionPrompt({});

@@ -3,7 +3,7 @@ const assert = require('node:assert');
 const { DEFAULT_COMMISSION_RATE, DEFAULT_HOLD_DAYS, SETTING_HOME,
   validateSettlementPolicy, checkSettlementIntent,
   checkReleaseIntent, checkRefundClawback } =
-  require('./settlement_check.js');
+  require('../src/lib/settlement_check.js');
 let n = 0;
 function t(name, fn) { fn(); n += 1; console.log('ok', name); }
 const sale = { orderId: 'o1', buyerId: 'b1', sellerId: 's1',

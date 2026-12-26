@@ -3,7 +3,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const m = require('./auto_check.js');
+const m = require('../src/lib/auto_check.js');
 
 // 合成会员仅验逻辑，明标非定价决定：中级档 2027-03-31 到期、已同意自动续
 const base = { accountId: 'acct-1', tier: 'medium', durationMonths: 12,
@@ -181,7 +181,7 @@ test('动作面：取消随时放行、暂停有界、恢复走同意闸、删�
 });
 
 test('公共面无内部方法名，自动扣款永不指市场', () => {
-  const src = fs.readFileSync(path.join(__dirname, 'auto_check.js'), 'utf8');
+  const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'lib', 'auto_check.js'), 'utf8');
   assert.equal(/八维/.test(src), false);
   assert.equal(/venue:\s*'market'/.test(src), false);
 });

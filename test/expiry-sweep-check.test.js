@@ -1,6 +1,6 @@
 'use strict';
 const assert = require('node:assert');
-const { validateExpirySweepPolicy, planExpirySweep } = require('./expiry_sweep_check.js');
+const { validateExpirySweepPolicy, planExpirySweep } = require('../src/lib/expiry_sweep_check.js');
 let n = 0; const t = (name, fn) => { fn(); n++; console.log('ok', name); };
 const AS_OF = '2026-12-24T23:00:00+08:00';
 const PAST = '2026-12-20T23:00:00+08:00';

@@ -1,6 +1,6 @@
 'use strict';
 const test=require('node:test');const assert=require('node:assert');
-const s=require('./share_check.js');
+const s=require('../src/lib/share_check.js');
 const base={accountId:'u1',ownerId:'u1',requestId:'r1',scopeId:'scope1',scopeVisibility:'authorized',audience:'group',audienceId:'g1',history:[]};
 test('authorized share allowed free revocable',()=>{const d=s.shareDecision(base);assert.equal(d.decision,'share_allowed');assert.equal(d.charge,0);assert.equal(d.price,null);assert.equal(d.revocable,true);});
 test('private scope never shared',()=>{assert.equal(s.shareDecision({...base,scopeVisibility:'private'}).reason,'private_scope_never_shared');});

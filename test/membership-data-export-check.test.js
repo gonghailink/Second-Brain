@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { checkMembershipDataExport, validateExportPolicy } =
-  require('./membership_data_export_check.js');
+  require('../src/lib/membership_data_export_check.js');
 
 const MB = 1024 * 1024;
 const base = () => ({
@@ -136,7 +136,7 @@ test('empty export still one part; host part size respected', () => {
 test('grep: only tier_charts required, no network/fs/process', () => {
   const src = require('node:fs').readFileSync(
     require('node:path').join(__dirname,
-      'membership_data_export_check.js'), 'utf8');
+      '..', 'src', 'lib', 'membership_data_export_check.js'), 'utf8');
   const reqs = [...src.matchAll(/require\('([^']+)'\)/g)]
     .map((m) => m[1]);
   assert.deepEqual(reqs, ['./tier_charts.js']);

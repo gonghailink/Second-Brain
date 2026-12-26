@@ -6,7 +6,7 @@ const path = require('node:path');
 const {
   validateCancelPolicy, cancelDecision, cancelState,
   validateCancelIntent, validateCancelAction,
-} = require('./cancel_check.js');
+} = require('../src/lib/cancel_check.js');
 
 const base = { accountId: 'u1', tier: 'medium', today: '2026-12-24',
   expiresAt: '2027-01-24', confirmed: true, cancelHistory: [] };
@@ -130,6 +130,6 @@ test('删数据/取消费/强制挽留恒拒；退款转出本件', () => {
 });
 
 test('公共面无内部方法名、无市场 venue', () => {
-  const src = fs.readFileSync(path.join(__dirname, 'cancel_check.js'), 'utf8');
+  const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'lib', 'cancel_check.js'), 'utf8');
   assert.equal(/八维|market/.test(src.replace(/永不指市场/g, '')), false);
 });

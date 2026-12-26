@@ -1,7 +1,7 @@
 'use strict';
 const assert = require('node:assert');
 const { validateChargebackPolicy, evidenceChecklist, openChargeback,
-  resolveChargeback } = require('./chargeback_check.js');
+  resolveChargeback } = require('../src/lib/chargeback_check.js');
 let n = 0; const t = (name, fn) => { fn(); n++; console.log('ok', name); };
 const OPENED = '2026-12-24T23:00:00+08:00';
 const DEADLINE = '2027-01-03T23:00:00+08:00';

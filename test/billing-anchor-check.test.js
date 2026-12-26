@@ -1,7 +1,7 @@
 'use strict';
 const assert = require('node:assert');
 const { parseDate, validateBillingAnchorPolicy, periodEnd,
-  periodSchedule, changeAnchor } = require('./billing_anchor_check.js');
+  periodSchedule, changeAnchor } = require('../src/lib/billing_anchor_check.js');
 let n = 0; const t = (name, fn) => { fn(); n++; console.log('ok', name); };
 const end = (over = {}) => periodEnd({ tier: 'entry',
   period: 'monthly', startDate: '2026-01-31', ...over });

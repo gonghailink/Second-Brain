@@ -1,7 +1,7 @@
 'use strict';
 const assert = require('node:assert');
 const { validateShareLinkPolicy, checkShareLinkCreate,
-  checkShareLinkView, checkShareLinkRevoke } = require('./share_link_check.js');
+  checkShareLinkView, checkShareLinkRevoke } = require('../src/lib/share_link_check.js');
 let n = 0; const t = (name, fn) => { fn(); n++; console.log('ok', name); };
 const base = { ownerId: 'u1', requestId: 'r1', targetId: 'item1',
   targetKind: 'shop_listing', targetVisibility: 'public',

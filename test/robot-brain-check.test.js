@@ -1,7 +1,7 @@
 'use strict';
 const assert = require('assert');
 const { validateRobotBrainPolicy, checkPairRobot,
-  checkRobotCommand, checkUnpairRobot } = require('./robot_brain_check.js');
+  checkRobotCommand, checkUnpairRobot } = require('../src/lib/robot_brain_check.js');
 let n = 0; const t = (name, fn) => { fn(); n++; console.log('ok', name); };
 const pair = { userId: 'u1', robotId: 'r1', deviceFingerprint: 'fp-abc123',
   protocol: 'mcp', ownerConsent: true, tierId: 'entry', connectedDevices: 1 };

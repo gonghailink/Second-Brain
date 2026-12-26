@@ -3,7 +3,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const m = require('./entitlement.js');
+const m = require('../src/lib/entitlement.js');
 
 const NOW = '2026-12-24T12:00:00Z';
 
@@ -159,6 +159,6 @@ test('price=null 不写死金额，公共面无内部方法名，不改输入', 
   const snapshot = JSON.stringify(grants);
   m.canUse('iot_connect', { tierId: 'entry', grants, now: NOW });
   assert.equal(JSON.stringify(grants), snapshot);
-  const src = fs.readFileSync(path.join(__dirname, 'entitlement.js'), 'utf8');
+  const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'lib', 'entitlement.js'), 'utf8');
   assert.ok(!src.includes('八维'), 'public code must not expose internal method name');
 });

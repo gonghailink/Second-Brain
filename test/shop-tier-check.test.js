@@ -1,7 +1,7 @@
 'use strict';
 const assert = require('node:assert');
 const { validateShopTierPolicy, validateTierTable,
-  deriveShopTierEntitlement, checkShopTierChange } = require('./shop_tier_check.js');
+  deriveShopTierEntitlement, checkShopTierChange } = require('../src/lib/shop_tier_check.js');
 // 示例配置仅供测试（正式数字未定版、宿主配置传入）
 const TABLE = { free: { shopSlots: 0, adSlots: 0 }, entry: { shopSlots: 1, adSlots: 1 },
   medium: { shopSlots: 2, adSlots: 3 }, advanced: { shopSlots: 5, adSlots: 10 } };

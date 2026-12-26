@@ -1,7 +1,7 @@
 'use strict';
 const assert = require('node:assert');
 const { validatePaymentMethodPolicy, checkPaymentMethods } =
-  require('./payment_method_check.js');
+  require('../src/lib/payment_method_check.js');
 let n = 0; const t = (name, fn) => { fn(); n++; console.log('ok', name); };
 const card = (over = {}) => ({ id: 'pm1', kind: 'card', brand: 'visa',
   last4: '4242', expMonth: 6, expYear: 2028, status: 'active',

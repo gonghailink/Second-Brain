@@ -1,6 +1,6 @@
 'use strict';
 const test=require('node:test');const assert=require('node:assert');
-const s=require('./leave_check.js');
+const s=require('../src/lib/leave_check.js');
 const hist=[{requestId:'j1',targetId:'g1',kind:'group',status:'joined'}];
 const base={accountId:'u1',leaverId:'u1',requestId:'r1',targetId:'g1',kind:'group',confirm:true,history:hist};
 test('leave allowed free data+membership kept',()=>{const d=s.leaveDecision(base);assert.equal(d.decision,'leave_allowed');assert.equal(d.charge,0);assert.equal(d.price,null);assert.equal(d.dataKept,true);assert.equal(d.membershipKept,true);assert.equal(d.rejoinable,true);assert.equal(d.groupBrainAccessRevoked,true);});

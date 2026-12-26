@@ -4,7 +4,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { classifyChange, quoteChange, validateChangeIntent, upgradePaths } = require('./upgrade_check.js');
+const { classifyChange, quoteChange, validateChangeIntent, upgradePaths } = require('../src/lib/upgrade_check.js');
 
 const PRICES = { free: 0, entry: 10, medium: 20, advanced: 50 };
 
@@ -77,6 +77,6 @@ test('坏日期与未知时长拒绝', () => {
 test('升级路径与公共面无内部方法名', () => {
   assert.deepEqual(upgradePaths('entry').map((p) => p.tier), ['medium', 'advanced']);
   assert.deepEqual(upgradePaths('advanced'), []);
-  const src = fs.readFileSync(path.join(__dirname, 'upgrade_check.js'), 'utf8');
+  const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'lib', 'upgrade_check.js'), 'utf8');
   assert.equal(/八维|判决器|gw\.333200/.test(src), false);
 });

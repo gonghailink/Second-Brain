@@ -4,7 +4,7 @@
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
-const V = require('./smart_voice.js');
+const V = require('../public/js/smart_voice.js');
 
 let n = 0;
 const ok = (name, fn) => { fn(); n++; console.log('ok', name); };
@@ -63,7 +63,7 @@ ok('both prototypes load smart voice after intent media', () => {
   }
 });
 ok('no internal method name on public face', () => {
-  const src = fs.readFileSync(path.join(__dirname, 'smart_voice.js'), 'utf8');
+  const src = fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'smart_voice.js'), 'utf8');
   assert.ok(!src.includes('八维'));
 });
 console.log(n + '/' + n + ' OK');

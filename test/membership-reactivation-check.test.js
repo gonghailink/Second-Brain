@@ -2,7 +2,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert');
 const { checkMembershipReactivation, validateReactivationPolicy } =
-  require('./membership_reactivation_check.js');
+  require('../src/lib/membership_reactivation_check.js');
 function back(over = {}) {
   // 上一段 medium 2026-11-25 到期，12-25 回来：空档 30 天
   return { userId: 'u1', previousTier: 'medium', currentTier: 'free',

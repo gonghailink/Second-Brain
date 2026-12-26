@@ -2,7 +2,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert');
 const { checkCreditApplication, checkCreditGrant, validateCreditPolicy }
-  = require('./membership_credit_check.js');
+  = require('../src/lib/membership_credit_check.js');
 
 const credit = (over = {}) => ({ creditId: 'c1', ownerId: 'u1',
   source: 'proration', status: 'active', amountCents: 1000,

@@ -1,7 +1,7 @@
 'use strict';
 const assert = require('node:assert');
 const { validateDunningPolicy, planRetry, resolveDunning } =
-  require('./dunning_check.js');
+  require('../src/lib/dunning_check.js');
 let n = 0; const t = (name, fn) => { fn(); n++; console.log('ok', name); };
 const FAILED = '2026-12-24T23:00:00+08:00';
 const PERIOD_END = '2026-12-24T23:00:00+08:00';

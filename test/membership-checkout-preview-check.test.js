@@ -3,7 +3,7 @@ const { test } = require('node:test');
 const assert = require('node:assert');
 const { checkMembershipCheckoutPreview,
   validateCheckoutPreviewPolicy } =
-  require('./membership_checkout_preview_check.js');
+  require('../src/lib/membership_checkout_preview_check.js');
 function quote(over = {}) {
   // 1500 − 150 券 − 300 抵扣 + 90 税 = 1140
   return { userId: 'u1', tier: 'entry', intervalMonths: 1, currency: 'USD',

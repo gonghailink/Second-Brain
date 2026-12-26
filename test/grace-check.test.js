@@ -3,7 +3,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const m = require('./grace_check.js');
+const m = require('../src/lib/grace_check.js');
 
 const base = { tier: 'medium', expiresAt: '2027-01-24', graceDays: 7 };
 
@@ -80,6 +80,6 @@ test('动作校验：宽限内读/导出/续费放行，写拒，删/延宽限�
 });
 
 test('公共面无内部方法名、无市场续费', () => {
-  const src = fs.readFileSync(path.join(__dirname, 'grace_check.js'), 'utf8');
+  const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'lib', 'grace_check.js'), 'utf8');
   assert.equal(/八维|market.*renew|renew.*market/i.test(src), false);
 });

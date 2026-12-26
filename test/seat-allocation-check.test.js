@@ -1,7 +1,7 @@
 'use strict';
 const assert = require('node:assert');
 const { seatTable, validateSeatPolicy, allocateSeat, reclaimSeat } =
-  require('./seat_allocation_check.js');
+  require('../src/lib/seat_allocation_check.js');
 let n = 0; const t = (name, fn) => { fn(); n++; console.log('ok', name); };
 const alloc = (over = {}) => allocateSeat({ ownerId: 'owner',
   memberId: 'member', actorId: 'owner', ownerTier: 'medium',

@@ -2,7 +2,7 @@
 const assert = require('node:assert');
 const { ALLOWED_PLACEMENT, PRICING_MODEL, PLACEMENTS, RETIRED_PLACEMENTS,
   validatePromoSlotPolicy, checkPromoSlot,
-  checkPromoSlotFreeze } = require('./promo_slot_check.js');
+  checkPromoSlotFreeze } = require('../src/lib/promo_slot_check.js');
 const base = { promoId: 'p1', sellerId: 'u1', listingId: 'l1',
   category: 'skill', listingState: 'listed',
   placement: 'dev_market_main_top', marketOpen: true, tier: 'entry',

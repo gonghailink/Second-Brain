@@ -2,7 +2,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert');
 const { checkMembershipSupportPriority, validateSupportPolicy } =
-  require('./membership_support_priority_check.js');
+  require('../src/lib/membership_support_priority_check.js');
 function base(over = {}) {
   return { accountId: 'u1', ticketId: 't1', tier: 'medium',
     category: 'how_to', urgency: 3, hostSlaHours: 48,

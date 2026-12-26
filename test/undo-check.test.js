@@ -6,7 +6,7 @@ const path = require('node:path');
 const {
   validateUndoPolicy, undoDecision, undoState,
   validateUndoIntent, validateUndoAction,
-} = require('./undo_check.js');
+} = require('../src/lib/undo_check.js');
 
 const base = { accountId: 'u1', tier: 'medium', today: '2026-12-24',
   expiresAt: '2027-01-24', undoHistory: [],
@@ -159,7 +159,7 @@ test('动作闸：生效前放行，删数据/收费/强制挽留/无同意恢�
 });
 
 test('公共面无内部方法名、无市场指向、无编造价格', () => {
-  const src = fs.readFileSync(path.join(__dirname, 'undo_check.js'), 'utf8');
+  const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'lib', 'undo_check.js'), 'utf8');
   assert.equal(/八维|market/i.test(src.replace(/永不指市场/g, '')), false);
   assert.equal(/price:\s*\d/.test(src), false);
 });

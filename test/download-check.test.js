@@ -1,6 +1,6 @@
 'use strict';
 const test=require('node:test');const assert=require('node:assert');const fs=require('node:fs');const path=require('node:path');
-const d=require('./download_check.js');
+const d=require('../src/lib/download_check.js');
 const H='a'.repeat(64);
 const base={accountId:'u1',ownerId:'u1',requestId:'r1',copyId:'c1',tierId:'free',copyStatus:'active',copyHash:H,copyBytes:1000,now:'2026-12-24T20:00:00+08:00',copyExpiresAt:'2026-12-31T20:00:00+08:00',history:[]};
 test('policy free no paywall short link',()=>{assert.equal(d.validateDownloadPolicy({}).ok,true);assert.equal(d.validateDownloadPolicy({chargeForDownload:true}).ok,false);assert.equal(d.validateDownloadPolicy({paywallOwnData:true}).ok,false);assert.equal(d.validateDownloadPolicy({permanentLink:true}).ok,false);assert.equal(d.validateDownloadPolicy({publicLink:true}).ok,false);assert.equal(d.validateDownloadPolicy({linkTtlMinutes:61}).ok,false);});
@@ -19,4 +19,4 @@ test('reissue limit routes to new copy',()=>{const h=[1,2,3,4].map(i=>({requestI
 test('grant draft token by host',()=>{const g=d.buildDownloadGrant(base);assert.equal(g.status,'draft_not_issued');assert.equal(g.token,null);assert.equal(g.charge,0);assert.equal(d.buildDownloadGrant({...base,ownerId:'u2'}).grant,null);});
 test('intent fail closed',()=>{assert.equal(d.validateDownloadIntent(base).reason,'download_not_open');assert.equal(d.validateDownloadIntent({...base,downloadOpen:true}).ok,true);assert.equal(d.validateDownloadIntent({...base,downloadOpen:true,history:[{requestId:'r1',copyId:'c1',status:'issued'}]}).duplicate,true);});
 test('actions and state',()=>{assert.equal(d.validateDownloadAction('resume_download').ok,true);assert.equal(d.validateDownloadAction('public_link').ok,false);assert.equal(d.validateDownloadAction('delete_original').ok,false);assert.equal(d.downloadState({history:[]}).state,'none');assert.equal(d.downloadState({}).state,'unknown');});
-test('unknown tier throws, public surface clean',()=>{assert.throws(()=>d.downloadDecision({...base,tierId:'x'}),RangeError);const src=fs.readFileSync(path.join(__dirname,'download_check.js'),'utf8');assert.equal(src.includes('八'+'维'),false);});
+test('unknown tier throws, public surface clean',()=>{assert.throws(()=>d.downloadDecision({...base,tierId:'x'}),RangeError);const src=fs.readFileSync(path.join(__dirname,'..', 'src', 'lib', 'download_check.js'),'utf8');assert.equal(src.includes('八'+'维'),false);});

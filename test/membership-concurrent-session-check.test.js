@@ -2,7 +2,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert');
 const { checkMembershipConcurrentSession, validateSessionPolicy } =
-  require('./membership_concurrent_session_check.js');
+  require('../src/lib/membership_concurrent_session_check.js');
 function base(over = {}) {
   return { accountId: 'u1', deviceId: 'd2', sessionId: 's2',
     tier: 'medium', purpose: 'full',

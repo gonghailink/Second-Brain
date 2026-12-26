@@ -2,7 +2,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { checkTermsConsent, validateTermsPolicy } =
-  require('./terms_consent_check.js');
+  require('../src/lib/terms_consent_check.js');
 const consent = { version: 'v3', explicit: true, locale: 'en',
   acceptedAt: '2026-12-25T00:00:00+08:00' };
 const base = { tier: 'entry', currentVersion: 'v3', consent,

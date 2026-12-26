@@ -2,7 +2,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert');
 const { checkWinbackInvite, checkWinbackReturn,
-  checkWinbackOptOut } = require('./winback_check.js');
+  checkWinbackOptOut } = require('../src/lib/winback_check.js');
 
 const base = { userId: 'u1', currentTier: 'free',
   previousPaidTier: 'medium', daysSinceExpiry: 3,

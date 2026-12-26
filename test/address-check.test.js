@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const A = require('./address_check.js');
+const A = require('../src/lib/address_check.js');
 
 test('默认称呼主人：未设/空/清空都恢复主人', () => {
   assert.equal(A.DEFAULT_ADDRESS, '主人');

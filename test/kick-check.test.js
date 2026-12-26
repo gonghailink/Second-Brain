@@ -1,6 +1,6 @@
 'use strict';
 const test = require('node:test'); const assert = require('node:assert');
-const s = require('./kick_check.js');
+const s = require('../src/lib/kick_check.js');
 const hist = [{ requestId: 'j1', targetId: 'g1', targetUserId: 'u2', kind: 'group', status: 'joined' }];
 const base = { actorId: 'u1', actorRole: 'owner', targetUserId: 'u2', targetRole: 'member',
   requestId: 'r1', targetId: 'g1', kind: 'group', reason: 'spam', confirm: true, history: hist };

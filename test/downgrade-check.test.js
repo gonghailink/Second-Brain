@@ -1,7 +1,7 @@
 'use strict';
 const assert = require('node:assert');
 const { validateDowngradePolicy, scheduleDowngrade,
-  cancelScheduledDowngrade, applyDowngrade } = require('./downgrade_check.js');
+  cancelScheduledDowngrade, applyDowngrade } = require('../src/lib/downgrade_check.js');
 let n = 0; const t = (name, fn) => { fn(); n++; console.log('ok', name); };
 const NOW = '2026-12-24T23:00:00+08:00';
 const END = '2027-01-24T23:00:00+08:00';

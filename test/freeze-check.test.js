@@ -6,7 +6,7 @@ const path = require('node:path');
 const {
   validateFreezePolicy, freezeDecision, unfreezeDecision,
   freezeState, validateFreezeIntent, validateFreezeAction,
-} = require('./freeze_check.js');
+} = require('../src/lib/freeze_check.js');
 
 const base = { accountId: 'u1', tier: 'medium', today: '2026-12-24',
   expiresAt: '2027-01-24', reason: 'security_risk', noticeSent: true,
@@ -163,7 +163,7 @@ test('冻结期动作：只读/导出/申诉放行，写/购/续/转账/扣款�
 });
 
 test('公共面无内部方法名、无市场误指', () => {
-  const src = fs.readFileSync(path.join(__dirname, 'freeze_check.js'), 'utf8');
+  const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'lib', 'freeze_check.js'), 'utf8');
   assert.equal(/八维|判决器|军师/.test(src), false);
   const d = freezeDecision(base);
   assert.equal(JSON.stringify(d).includes('market'), false);

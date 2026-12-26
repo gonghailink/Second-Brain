@@ -1,6 +1,6 @@
 'use strict';
 const test=require('node:test');const assert=require('node:assert');
-const s=require('./join_check.js');
+const s=require('../src/lib/join_check.js');
 const base={accountId:'u1',joinerId:'u1',requestId:'r1',targetId:'t1',kind:'team',consent:true,history:[]};
 test('join allowed free consent leavable',()=>{const d=s.joinDecision(base);assert.equal(d.decision,'join_allowed');assert.equal(d.charge,0);assert.equal(d.price,null);assert.equal(d.leavable,true);assert.equal(d.privateShared,false);});
 test('consent required',()=>{assert.equal(s.joinDecision({...base,consent:false}).reason,'consent_required');});

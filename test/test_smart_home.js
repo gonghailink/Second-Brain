@@ -4,8 +4,8 @@
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
-const H = require('./smart_home.js');
-const M = require('./intent_media.js');
+const H = require('../public/js/smart_home.js');
+const M = require('../public/js/intent_media.js');
 
 let n = 0;
 const ok = (name, fn) => { fn(); n++; console.log('ok', name); };
@@ -117,7 +117,7 @@ ok('both prototypes load smart home before intent media', () => {
   }
 });
 ok('public face has no internal method name or invented price', () => {
-  const src = fs.readFileSync(path.join(__dirname, 'smart_home.js'), 'utf8');
+  const src = fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'smart_home.js'), 'utf8');
   assert.ok(!/八维/.test(H.HOME.name + H.HOME.prompt));
   assert.ok(!/price\s*=\s*[0-9]/.test(src));
 });

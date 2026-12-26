@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const A = require('./appeal_check.js');
+const A = require('../src/lib/appeal_check.js');
 
 const base = {
   accountId: 'u1', tier: 'entry', today: '2026-12-24',
@@ -153,6 +153,6 @@ test('动作闸：提交/补证据/查进度/撤回放行，收费弃权加重�
 test('未知档抛 RangeError；公共面无内部方法名', () => {
   assert.throws(() => A.appealDecision({ ...base, tier: 'gold' }),
     RangeError);
-  const src = fs.readFileSync(path.join(__dirname, 'appeal_check.js'), 'utf8');
+  const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'lib', 'appeal_check.js'), 'utf8');
   assert.equal(/八维|判决器|军师/.test(src), false);
 });

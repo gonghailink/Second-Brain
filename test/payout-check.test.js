@@ -1,7 +1,7 @@
 'use strict';
 const assert = require('node:assert');
 const { DEFAULT_COMMISSION_RATE, SETTING_HOME,
-  validatePayoutPolicy, checkPayoutIntent } = require('./payout_check.js');
+  validatePayoutPolicy, checkPayoutIntent } = require('../src/lib/payout_check.js');
 let n = 0;
 function t(name, fn) { fn(); n += 1; console.log('ok', name); }
 const base = { sellerId: 's1', actorId: 's1', requestId: 'r1',

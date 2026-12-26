@@ -1,6 +1,6 @@
 // 意义引擎真接线批次覆盖对账 · 第二至十八批名单全集 × 未接集
 // (掌舵人2026-12-25 14:38令开始真接线、14:40全权授权 · liudi-real-s6w9-1225)
-// 快照 2026-12-25T16:05+08:00 刷新(liudi-real-s2w40-1225) 实查:实盘 *true-chain.ts 208 件,
+// 快照 2026-12-25T16:59+08:00 刷新(liudi-real-s2w84-1225) 实查:实盘 *true-chain.ts 208 件,
 // doors-overview.ts 已 import 真接线 208 件,未接 0 件(第十七批落盘,总览名单208)。
 // 第二至十八批 plan 名单全集 160 门(第二至十四批各10+第十五批6+第十六批11
 // +第十七批9+第十八批4),唯一 156、重门 4(第十八批4门与第十七批重复登记,
@@ -122,10 +122,10 @@ export interface DoorsWiringCoverageAudit {
 
 export const DOORS_WIRING_COVERAGE_AUDIT: DoorsWiringCoverageAudit = {
   kind: 'meaning-engine-doors-wiring-coverage-audit',
-  snapshotAt: '2026-12-25T16:05:00+08:00',
+  snapshotAt: '2026-12-25T16:59:00+08:00',
   batchRange: '2-18',
   batchDoorCounts: ALL_PLANS.map((p) => ({ batch: p.batch, doorCount: p.doors.length })),
-  sendJudgeOnlyIds: ['bls-labor', 'cdc-mortality', 'federalregister', 'loc', 'pubchem'],
+  sendJudgeOnlyIds: [], // 原send-judge5门已真接true-chain,send-judge-only清零
   missingDoorIds: [],
   duplicateDoorIds: ['thecocktaildb-search', 'themealdb-search', 'tvmaze-shows-search', 'ucsc-genomes'],
   excludedSlots: DOORS_WIRING_BATCH2_PLAN.excludedSlots,
@@ -139,7 +139,7 @@ export const DOORS_WIRING_COVERAGE_AUDIT: DoorsWiringCoverageAudit = {
     plannedWired: 156,
     plannedUnwired: 0,
     unwiredNotPlanned: 0,
-    sendJudgeOnly: 5,
+    sendJudgeOnly: 0,
     missingDoors: 0,
     wiredNotPlanned: 52,
     delivered: 0,

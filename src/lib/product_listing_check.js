@@ -15,8 +15,8 @@
  * →approved→listed，卖家可暂停/下架（内容保留），恢复
  * 上架须会员开关仍开，驳回/退回改回 draft 编辑；到期
  * 冻结隐藏不删除。判定只到 intent，不真上架不扣款，
- * price=null、commission=null、sellable=0。 */
-const { COMMISSION } = require('./market_logic.js');
+ * price=null、commission=0.10（卖出抽成10%默认、商店设置可配置明示、没卖不收）、sellable=0。 */
+const { COMMISSION, isValidCommissionRate } = require('./market_logic.js');
 const { DEV_CATEGORIES, REJECTED_CATEGORIES } = require('./dev_market_check.js');
 const DELIVERY_TYPES = ['digital_download', 'api_access', 'in_brain_install'];
 const TRADITIONAL_FIELDS = ['stock', 'inventory', 'shippingFee',
@@ -62,7 +62,8 @@ function validateProductListingPolicy(p = {}) {
   if (p.delistDeletesContent) errors.push('delist_retains_content');
   if (p.resumeWithoutMembershipCheck) errors.push('resume_requires_membership_switch');
   if (p.price !== undefined && p.price !== null) errors.push('price_null_pending_ruling');
-  if (p.commission !== undefined && p.commission !== null) errors.push('commission_null_pending_ruling');
+  if (p.commission !== undefined && !isValidCommissionRate(p.commission)) errors.push('commission_rate_invalid_default_0_10_configurable');
+  if (p.commissionRate !== undefined && !isValidCommissionRate(p.commissionRate)) errors.push('commission_rate_invalid_default_0_10_configurable');
   return { ok: errors.length === 0, errors, charge: 0, price: null,
     commission: COMMISSION, sellable: 0 };
 }

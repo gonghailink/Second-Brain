@@ -132,6 +132,6 @@ t('credential and payment rejected not echoed price null', () => {
     amount: 1 }).ok, false);
   const ok = checkProductSecurityGate(base);
   assert.strictEqual(ok.price, null);
-  assert.strictEqual(ok.commission, null);
+  assert.strictEqual(ok.commission, 0.1);
 });
 console.log(`product_security ${n}/${n} pass`);

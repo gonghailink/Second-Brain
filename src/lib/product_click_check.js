@@ -9,8 +9,8 @@
  * 不把好奇当成交；有兴趣是用户另点明确动作；真购买再从
  * 商品详情明确确认。开关唯一家个人中心「📣开发者商品」，
  * 关了上方不展示；自然产品照常看；站外分享不受开关管；
- * 不进主聊天。判定只到 intent，price=null、commission=null。 */
-const { COMMISSION } = require('./market_logic.js');
+ * 不进主聊天。判定只到 intent，price=null、commission=0.10（卖出抽成10%默认、可配置明示）。 */
+const { COMMISSION, isValidCommissionRate } = require('./market_logic.js');
 const SWITCH_HOME = 'personal_center';
 const SWITCH_LABEL = '📣开发者商品';
 const SWITCH_PATH = '👤个人中心 › 📣开发者商品';
@@ -66,8 +66,11 @@ function validateProductClickPolicy(p = {}) {
   if (p.hideCloseButton) errors.push('close_button_must_stay_visible');
   if (p.paidBuysOrganicRanking) errors.push('paid_never_buys_organic_rank');
   if (p.price !== undefined && p.price !== null) errors.push('price_null');
-  if (p.commission !== undefined && p.commission !== null) {
-    errors.push('commission_null');
+  if (p.commission !== undefined && !isValidCommissionRate(p.commission)) {
+    errors.push('commission_rate_invalid_default_0_10_configurable');
+  }
+  if (p.commissionRate !== undefined && !isValidCommissionRate(p.commissionRate)) {
+    errors.push('commission_rate_invalid_default_0_10_configurable');
   }
   return { ok: errors.length === 0, errors,
     switchHome: SWITCH_HOME, switchLabel: SWITCH_LABEL,

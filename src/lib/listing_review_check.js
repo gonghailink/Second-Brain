@@ -16,8 +16,8 @@
  * 放行）；已批产品实质变更（类目/许可证/目标国/大版本）
  * 触发重审，小修不触发；内容仍存卖家空间，平台只审
  * 不代写不代卖。判定只到 intent，不真上架不扣款，
- * price=null、commission=null、sellable=0。 */
-const { COMMISSION } = require('./market_logic.js');
+ * price=null、commission=0.10（卖出抽成10%默认、商店设置可配置明示、没卖不收）、sellable=0。 */
+const { COMMISSION, isValidCommissionRate } = require('./market_logic.js');
 const { DEV_CATEGORIES, REJECTED_CATEGORIES,
   checkCountryCompliance } = require('./dev_market_check.js');
 const REVIEWER_ROLES = ['platform_reviewer', 'platform_admin'];
@@ -55,7 +55,8 @@ function validateListingReviewPolicy(p = {}) {
   if (p.rejectWithoutReasonOrAppeal) errors.push('reject_reason_notice_appeal_required');
   if (p.platformWritesOrSellsForUser) errors.push('platform_reviews_only_seller_responsible');
   if (p.price !== undefined && p.price !== null) errors.push('price_null_pending_ruling');
-  if (p.commission !== undefined && p.commission !== null) errors.push('commission_null_pending_ruling');
+  if (p.commission !== undefined && !isValidCommissionRate(p.commission)) errors.push('commission_rate_invalid_default_0_10_configurable');
+  if (p.commissionRate !== undefined && !isValidCommissionRate(p.commissionRate)) errors.push('commission_rate_invalid_default_0_10_configurable');
   return { ok: errors.length === 0, errors, charge: 0, price: null,
     commission: COMMISSION, sellable: 0 };
 }

@@ -78,7 +78,7 @@ t('buy needs confirm and price null not executable', () => {
   assert.strictEqual(r.decision, 'buy_intent');
   assert.strictEqual(r.executable, false);
   assert.strictEqual(r.price, null);
-  assert.strictEqual(r.commission, null);
+  assert.strictEqual(r.commission, 0.1);
 });
 t('credential and payment rejected not echoed', () => {
   const r = checkProductClick({ ...base, nested: { token: 'x' } });

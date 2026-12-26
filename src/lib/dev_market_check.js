@@ -15,8 +15,8 @@
  * 产品与权利负责：须声明自有权利或授权、带许可证类型；
  * 含凭证/含他人个人数据/金融医疗博彩等受监管类一律拒
  * 待法律审核。上架只到待审 intent，不真上架不扣款，
- * price=null、commission=null、sellable=0。 */
-const { COMMISSION } = require('./market_logic.js');
+ * price=null、commission=0.10（卖出抽成10%默认、商店设置可配置明示、没卖不收）、sellable=0。 */
+const { COMMISSION, isValidCommissionRate } = require('./market_logic.js');
 const DEV_CATEGORIES = ['app', 'skill', 'data_product', 'api_service',
   'plugin', 'template', 'ai_agent_config'];
 const REJECTED_CATEGORIES = ['physical_goods', 'virtual_life_goods',
@@ -47,7 +47,8 @@ function validateDevMarketPolicy(p = {}) {
   if (p.contentOnMothership) errors.push('product_content_in_seller_space');
   if (p.marketSellsMembership) errors.push('membership_at_shop_never_market');
   if (p.price !== undefined && p.price !== null) errors.push('price_null_pending_ruling');
-  if (p.commission !== undefined && p.commission !== null) errors.push('commission_null_pending_ruling');
+  if (p.commission !== undefined && !isValidCommissionRate(p.commission)) errors.push('commission_rate_invalid_default_0_10_configurable');
+  if (p.commissionRate !== undefined && !isValidCommissionRate(p.commissionRate)) errors.push('commission_rate_invalid_default_0_10_configurable');
   return { ok: errors.length === 0, errors, charge: 0, price: null,
     commission: COMMISSION, sellable: 0 };
 }

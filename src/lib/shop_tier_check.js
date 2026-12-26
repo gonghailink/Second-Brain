@@ -17,7 +17,7 @@
  * 商店买套餐/加购，永不去市场买会员；商品/广告内容存
  * 用户自己空间，平台只提供系统功能。 */
 const { TIERS } = require('./tier_charts.js');
-const { COMMISSION } = require('./market_logic.js');
+const { COMMISSION, isValidCommissionRate } = require('./market_logic.js');
 const CREDENTIAL_FIELDS = ['apiKey', 'api_key', 'keyValue', 'key_value',
   'secret', 'token', 'password', 'authorization', 'bearer'];
 function stop(reason, extra) {
@@ -44,7 +44,8 @@ function validateShopTierPolicy(p = {}) {
   if (p.hardcodedSlotNumbers) errors.push('slot_numbers_host_config_not_hardcoded');
   if (p.contentOnMothership) errors.push('shop_ad_content_in_user_space');
   if (p.price !== undefined && p.price !== null) errors.push('price_null_pending_ruling');
-  if (p.commission !== undefined && p.commission !== null) errors.push('commission_null_pending_ruling');
+  if (p.commission !== undefined && !isValidCommissionRate(p.commission)) errors.push('commission_rate_invalid_default_0_10_configurable');
+  if (p.commissionRate !== undefined && !isValidCommissionRate(p.commissionRate)) errors.push('commission_rate_invalid_default_0_10_configurable');
   return { ok: errors.length === 0, errors, charge: 0, price: null,
     commission: COMMISSION, sellable: 0 };
 }

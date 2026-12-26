@@ -10,10 +10,11 @@
  * 会员）；③店主自己管自己的店（店名/上下架草稿），平台与
  * 他人不得代管，合规冻结是平台保留动作、须留理由。单项
  * 已购授权降档不没收。店铺数/商品数上限未定版：只认宿主
- * 配置传入，不写死数字。分成/价格/支付保留域：commission
- * =null、price=null、sellable=0，不接支付不扣款不上架。 */
+ * 配置传入，不写死数字。价格/支付保留域 price=null、
+ * sellable=0，不接支付不扣款不上架；卖出抽成 commission
+ * =0.10 默认（商店设置可配置明示、没卖不收）。 */
 const { deriveMembershipSwitches } = require('./membership_switch_check.js');
-const { validateShopfrontName, COMMISSION } = require('./market_logic.js');
+const { validateShopfrontName, COMMISSION, isValidCommissionRate } = require('./market_logic.js');
 const FEATURE = 'virtual_shop';
 const CREDENTIAL_FIELDS = ['apiKey', 'api_key', 'keyValue', 'key_value',
   'secret', 'token', 'password', 'authorization', 'bearer'];
@@ -40,7 +41,8 @@ function validateMarketShopPolicy(p = {}) {
   if (p.tierBypassesMarketClosed) errors.push('market_platform_switch_highest');
   if (p.platformManagesUserShop) errors.push('owner_manages_own_shop');
   if (p.hardcodedShopLimit) errors.push('shop_limit_host_config_not_hardcoded');
-  if (p.commission !== undefined && p.commission !== null) errors.push('commission_null_pending_ruling');
+  if (p.commission !== undefined && !isValidCommissionRate(p.commission)) errors.push('commission_rate_invalid_default_0_10_configurable');
+  if (p.commissionRate !== undefined && !isValidCommissionRate(p.commissionRate)) errors.push('commission_rate_invalid_default_0_10_configurable');
   if (p.price !== undefined && p.price !== null) errors.push('price_null');
   return { ok: errors.length === 0, errors, charge: 0, price: null,
     commission: COMMISSION, sellable: 0 };

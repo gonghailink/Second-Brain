@@ -4,7 +4,7 @@ const { validateMarketShopPolicy, checkMarketShopOpen,
   checkMarketShopTierChange } = require('../src/lib/market_shop_check.js');
 let n = 0; const t = (name, fn) => { fn(); n++; console.log('ok', name); };
 const base = { ownerId: 'u1', shopName: '星尘小铺', marketOpen: true };
-t('policy clean commission null', () => { const r = validateMarketShopPolicy({}); assert.strictEqual(r.ok, true); assert.strictEqual(r.commission, null); });
+t('policy clean commission 0.10', () => { const r = validateMarketShopPolicy({}); assert.strictEqual(r.ok, true); assert.strictEqual(r.commission, 0.1); });
 t('policy rejects market sells membership', () => assert.ok(validateMarketShopPolicy({ marketSellsMembership: true }).errors.includes('membership_at_shop_never_market')));
 t('policy rejects expiry deletes shop', () => assert.ok(validateMarketShopPolicy({ expiryDeletesShop: true }).errors.length));
 t('market closed locks even advanced and admin', () => { const r = checkMarketShopOpen({ ...base, tier: 'advanced', isAdmin: true, marketOpen: false }); assert.strictEqual(r.reason, 'market_not_open'); assert.strictEqual(r.goTo, null); assert.strictEqual(r.membershipWouldOpen, true); });

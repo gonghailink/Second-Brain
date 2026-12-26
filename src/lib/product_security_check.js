@@ -12,9 +12,9 @@
  * 授权范围，碰不到 API Key、私密知识与总线；外发只许
  * 白名单域名且不许带私密数据；确认出事一键下架、封店、
  * 通知买过的人、留痕追责，卖家可申诉、复检过才恢复。
- * 判定只到 intent，price=null、commission=null，不真扫描、
+ * 判定只到 intent，price=null、commission=0.10（卖出抽成10%默认、可配置明示），不真扫描、
  * 不真下架、不联网。 */
-const { COMMISSION } = require('./market_logic.js');
+const { COMMISSION, isValidCommissionRate } = require('./market_logic.js');
 
 /** 可申请权限（逐项声明+理由，用户授权才给，默认全无）。 */
 const ALLOWED_PERMISSIONS = Object.freeze([
@@ -84,8 +84,11 @@ function validateProductSecurityPolicy(p = {}) {
   }
   if (p.deleteEvidence) errors.push('evidence_preserved_for_accountability');
   if (p.price !== undefined && p.price !== null) errors.push('price_null');
-  if (p.commission !== undefined && p.commission !== null) {
-    errors.push('commission_null');
+  if (p.commission !== undefined && !isValidCommissionRate(p.commission)) {
+    errors.push('commission_rate_invalid_default_0_10_configurable');
+  }
+  if (p.commissionRate !== undefined && !isValidCommissionRate(p.commissionRate)) {
+    errors.push('commission_rate_invalid_default_0_10_configurable');
   }
   return { ok: errors.length === 0, errors,
     price: null, commission: COMMISSION, sellable: 0 };

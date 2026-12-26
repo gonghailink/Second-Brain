@@ -47,9 +47,9 @@ describe('doors-send-expected-sha-consumer', () => {
   it('默认账本期望 sha 全 null,回执无法对账不翻牌,真数未翻', () => {
     const consumer = createDefaultExpectedShaConsumer();
     expect(consumer.totals.doors).toBe(DOORS_REGISTRY.totals.trueChainFiles);
-    expect(EXPECTED_SHA_CONSUMER_SNAPSHOT.wiredDoors).toBe(204);
-    expect(EXPECTED_SHA_CONSUMER_SNAPSHOT.wiredTrueChain + EXPECTED_SHA_CONSUMER_SNAPSHOT.sendJudgeOnly).toBe(204);
-    expect(EXPECTED_SHA_CONSUMER_SNAPSHOT.overviewDoors).toBe(204);
+    expect(EXPECTED_SHA_CONSUMER_SNAPSHOT.wiredDoors).toBe(208);
+    expect(EXPECTED_SHA_CONSUMER_SNAPSHOT.wiredTrueChain + EXPECTED_SHA_CONSUMER_SNAPSHOT.sendJudgeOnly).toBe(208);
+    expect(EXPECTED_SHA_CONSUMER_SNAPSHOT.overviewDoors).toBe(208);
     expect(EXPECTED_SHA_CONSUMER_SNAPSHOT.pendingRegistryDoors).toBe(0);
     expect(EXPECTED_SHA_CONSUMER_SNAPSHOT.unwiredTrueChain).toBe(DOORS_REGISTRY.totals.unwiredTrueChain);
     expect(consumer.totals.registeredSha).toBe(0);

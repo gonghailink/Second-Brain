@@ -83,7 +83,7 @@ export interface UsableDoorSupply {
     totalResults: number | null;
     queryScopedCount: number | null;
     sampleCount: number;
-    entryKeys: string[];
+    entryKeys: (string | number)[];
     sendJudge: DoorOverview['sendJudge'];
     baweiVerdict: DoorOverview['baweiVerdict'];
     trueReadback: DoorOverview['trueReadback'];

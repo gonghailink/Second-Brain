@@ -49,9 +49,9 @@ describe('doors-expected-sha-registry', () => {
     expect(reg.entries).toHaveLength(DOORS_REGISTRY.entries.length);
     expect(reg.totals.doors).toBe(DOORS_REGISTRY.totals.trueChainFiles);
     expect(reg.totals.wiredDoors).toBe(DOORS_REGISTRY.totals.overviewDoorList);
-    // 实盘快照钉数 注册表已追平总览204=199+5,未接 9,别名 15,pending0(2026-12-25 16:02 对实盘)
-    expect(EXPECTED_SHA_SNAPSHOT.wiredDoors).toBe(204);
-    expect(EXPECTED_SHA_SNAPSHOT.overviewDoors).toBe(204);
+    // 实盘快照钉数 注册表已追平总览208=208+0,未接 0,别名 15,pending0(2026-12-25 16:02 对实盘)
+    expect(EXPECTED_SHA_SNAPSHOT.wiredDoors).toBe(208);
+    expect(EXPECTED_SHA_SNAPSHOT.overviewDoors).toBe(208);
     expect(EXPECTED_SHA_SNAPSHOT.pendingRegistryDoors).toBe(0);
     expect(EXPECTED_SHA_SNAPSHOT.wiredDoors + EXPECTED_SHA_SNAPSHOT.pendingRegistryDoors).toBe(EXPECTED_SHA_SNAPSHOT.overviewDoors);
     expect(EXPECTED_SHA_SNAPSHOT.wiredTrueChain).toBe(DOORS_REGISTRY.totals.wiredInOverview);

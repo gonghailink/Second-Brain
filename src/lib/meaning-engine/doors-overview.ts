@@ -463,7 +463,7 @@ export interface DoorOverview {
   recentCount?: number;
   queryScopedCount?: number;
   sampleCount: number;
-  entryKeys: string[];
+  entryKeys: (string | number)[];
   sendJudge: 'ready' | 'pending';
   baweiVerdict: 'pass' | 'pending' | 'fail';
   trueReadback: 'done' | 'pending';
@@ -2683,7 +2683,7 @@ export function buildDoorsOverview(input: DoorsOverviewInput): DoorsOverview {
     source: 'opendota-heroes', door: 'official-open-api', endpoint: opendotachain.sendJudgePack.catalog.endpoint,
     catalogState: 'registered', sha256: opendotachain.catalogSha256, bytes: opendotachain.sendJudgePack.catalog.bytes,
     totalResults: opendotachain.sendJudgePack.catalog.totalResults,
-    sampleCount: opendotachain.sendJudgePack.catalog.sampleCount, entryKeys: opendotachain.entryKeys.map(String),
+    sampleCount: opendotachain.sendJudgePack.catalog.sampleCount, entryKeys: opendotachain.entryKeys,
     sendJudge: 'ready', baweiVerdict: opendotachain.bawei.verdict, trueReadback: stageDone(opendotachain.stages, '真读回读'),
     delivered: false, chainClosed: false,
     pendingItems: [...opendotachain.pendingItems,
@@ -2695,7 +2695,7 @@ export function buildDoorsOverview(input: DoorsOverviewInput): DoorsOverview {
     source: 'openligadb-leagues', door: 'official-open-api', endpoint: openligadbchain.sendJudgePack.catalog.endpoint,
     catalogState: 'registered', sha256: openligadbchain.catalogSha256, bytes: openligadbchain.sendJudgePack.catalog.bytes,
     totalResults: openligadbchain.sendJudgePack.catalog.totalResults,
-    sampleCount: openligadbchain.sendJudgePack.catalog.sampleCount, entryKeys: openligadbchain.entryKeys.map(String),
+    sampleCount: openligadbchain.sendJudgePack.catalog.sampleCount, entryKeys: openligadbchain.entryKeys,
     sendJudge: 'ready', baweiVerdict: openligadbchain.bawei.verdict, trueReadback: stageDone(openligadbchain.stages, '真读回读'),
     delivered: false, chainClosed: false,
     pendingItems: [...openligadbchain.pendingItems,
@@ -2707,7 +2707,7 @@ export function buildDoorsOverview(input: DoorsOverviewInput): DoorsOverview {
     source: 'openmeteo-geocoding', door: 'official-open-api', endpoint: openmeteochain.sendJudgePack.catalog.endpoint,
     catalogState: 'registered', sha256: openmeteochain.catalogSha256, bytes: openmeteochain.sendJudgePack.catalog.bytes,
     totalResults: null,
-    sampleCount: openmeteochain.sendJudgePack.catalog.sampleCount, entryKeys: openmeteochain.entryKeys.map(String),
+    sampleCount: openmeteochain.sendJudgePack.catalog.sampleCount, entryKeys: openmeteochain.entryKeys,
     sendJudge: 'ready', baweiVerdict: openmeteochain.bawei.verdict, trueReadback: stageDone(openmeteochain.stages, '真读回读'),
     delivered: false, chainClosed: false,
     pendingItems: [...openmeteochain.pendingItems,
@@ -2863,7 +2863,7 @@ export function buildDoorsOverview(input: DoorsOverviewInput): DoorsOverview {
     source: 'pokeapi-pokemon', door: 'official-open-api', endpoint: pokeapichain.sendJudgePack.catalog.endpoint,
     catalogState: 'registered', sha256: pokeapichain.catalogSha256, bytes: pokeapichain.sendJudgePack.catalog.bytes,
     totalResults: pokeapichain.sendJudgePack.catalog.totalResults,
-    sampleCount: pokeapichain.sendJudgePack.catalog.sampleCount, entryKeys: pokeapichain.entryKeys.map(String),
+    sampleCount: pokeapichain.sendJudgePack.catalog.sampleCount, entryKeys: pokeapichain.entryKeys,
     sendJudge: 'ready', baweiVerdict: pokeapichain.bawei.verdict, trueReadback: stageDone(pokeapichain.stages, '真读回读'),
     delivered: false, chainClosed: false,
     pendingItems: [...pokeapichain.pendingItems,
@@ -2935,7 +2935,7 @@ export function buildDoorsOverview(input: DoorsOverviewInput): DoorsOverview {
     source: 'rickandmorty-characters', door: 'official-open-api', endpoint: rickandmortychain.sendJudgePack.catalog.endpoint,
     catalogState: 'registered', sha256: rickandmortychain.catalogSha256, bytes: rickandmortychain.sendJudgePack.catalog.bytes,
     totalResults: rickandmortychain.sendJudgePack.catalog.totalResults,
-    sampleCount: rickandmortychain.sendJudgePack.catalog.sampleCount, entryKeys: rickandmortychain.entryKeys.map(String),
+    sampleCount: rickandmortychain.sendJudgePack.catalog.sampleCount, entryKeys: rickandmortychain.entryKeys,
     sendJudge: 'ready', baweiVerdict: rickandmortychain.bawei.verdict, trueReadback: stageDone(rickandmortychain.stages, '真读回读'),
     delivered: false, chainClosed: false,
     pendingItems: [...rickandmortychain.pendingItems,
@@ -2959,7 +2959,7 @@ export function buildDoorsOverview(input: DoorsOverviewInput): DoorsOverview {
     source: 'sampleapis-coffee', door: 'official-open-api', endpoint: sampleapischain.sendJudgePack.catalog.endpoint,
     catalogState: 'registered', sha256: sampleapischain.catalogSha256, bytes: sampleapischain.sendJudgePack.catalog.bytes,
     totalResults: null,
-    sampleCount: sampleapischain.sendJudgePack.catalog.sampleCount, entryKeys: sampleapischain.entryKeys.map(String),
+    sampleCount: sampleapischain.sendJudgePack.catalog.sampleCount, entryKeys: sampleapischain.entryKeys,
     sendJudge: 'ready', baweiVerdict: sampleapischain.bawei.verdict, trueReadback: stageDone(sampleapischain.stages, '真读回读'),
     delivered: false, chainClosed: false,
     pendingItems: [...sampleapischain.pendingItems,
@@ -2995,7 +2995,7 @@ export function buildDoorsOverview(input: DoorsOverviewInput): DoorsOverview {
     source: 'spaceflight-articles', door: 'official-open-api', endpoint: spaceflightchain.sendJudgePack.catalog.endpoint,
     catalogState: 'registered', sha256: spaceflightchain.catalogSha256, bytes: spaceflightchain.sendJudgePack.catalog.bytes,
     totalResults: null, queryScopedCount: spaceflightchain.sendJudgePack.catalog.totalResults,
-    sampleCount: spaceflightchain.sendJudgePack.catalog.sampleCount, entryKeys: spaceflightchain.entryKeys.map(String),
+    sampleCount: spaceflightchain.sendJudgePack.catalog.sampleCount, entryKeys: spaceflightchain.entryKeys,
     sendJudge: 'ready', baweiVerdict: spaceflightchain.bawei.verdict, trueReadback: stageDone(spaceflightchain.stages, '真读回读'),
     delivered: false, chainClosed: false,
     pendingItems: [...spaceflightchain.pendingItems,
@@ -3115,7 +3115,7 @@ export function buildDoorsOverview(input: DoorsOverviewInput): DoorsOverview {
     source: 'wikipedia-search', door: 'official-open-api', endpoint: wikipediachain.sendJudgePack.catalog.endpoint,
     catalogState: 'registered', sha256: wikipediachain.catalogSha256, bytes: wikipediachain.sendJudgePack.catalog.bytes,
     totalResults: null, queryScopedCount: wikipediachain.sendJudgePack.catalog.totalResults,
-    sampleCount: wikipediachain.sendJudgePack.catalog.sampleCount, entryKeys: wikipediachain.entryKeys.map(String),
+    sampleCount: wikipediachain.sendJudgePack.catalog.sampleCount, entryKeys: wikipediachain.entryKeys,
     sendJudge: 'ready', baweiVerdict: wikipediachain.bawei.verdict, trueReadback: stageDone(wikipediachain.stages, '真读回读'),
     delivered: false, chainClosed: false,
     pendingItems: [...wikipediachain.pendingItems,
@@ -3151,7 +3151,7 @@ export function buildDoorsOverview(input: DoorsOverviewInput): DoorsOverview {
     source: 'ygoprodeck-cards', door: 'official-open-api', endpoint: ygoprodeckchain.sendJudgePack.catalog.endpoint,
     catalogState: 'registered', sha256: ygoprodeckchain.catalogSha256, bytes: ygoprodeckchain.sendJudgePack.catalog.bytes,
     totalResults: ygoprodeckchain.sendJudgePack.catalog.totalResults,
-    sampleCount: ygoprodeckchain.sendJudgePack.catalog.sampleCount, entryKeys: ygoprodeckchain.entryKeys.map(String),
+    sampleCount: ygoprodeckchain.sendJudgePack.catalog.sampleCount, entryKeys: ygoprodeckchain.entryKeys,
     sendJudge: 'ready', baweiVerdict: ygoprodeckchain.bawei.verdict, trueReadback: stageDone(ygoprodeckchain.stages, '真读回读'),
     delivered: false, chainClosed: false,
     pendingItems: [...ygoprodeckchain.pendingItems,
@@ -3163,7 +3163,7 @@ export function buildDoorsOverview(input: DoorsOverviewInput): DoorsOverview {
     source: 'zenodo-records', door: 'official-open-api', endpoint: zenodochain.sendJudgePack.catalog.endpoint,
     catalogState: 'registered', sha256: zenodochain.catalogSha256, bytes: zenodochain.sendJudgePack.catalog.bytes,
     totalResults: null, queryScopedCount: zenodochain.sendJudgePack.catalog.totalResults,
-    sampleCount: zenodochain.sendJudgePack.catalog.sampleCount, entryKeys: zenodochain.entryKeys.map(String),
+    sampleCount: zenodochain.sendJudgePack.catalog.sampleCount, entryKeys: zenodochain.entryKeys,
     sendJudge: 'ready', baweiVerdict: zenodochain.bawei.verdict, trueReadback: stageDone(zenodochain.stages, '真读回读'),
     delivered: false, chainClosed: false,
     pendingItems: [...zenodochain.pendingItems,

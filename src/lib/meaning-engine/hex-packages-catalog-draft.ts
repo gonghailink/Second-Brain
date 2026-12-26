@@ -52,7 +52,7 @@ export function parseHex(jsonText: string, limit = 3): { total: number | null; e
       latestStableVersion: str(e.latest_stable_version, 'latest_stable_version'),
       repository: str(e.repository, 'repository'),
       licenses, downloadsAll: downloads.all,
-      updatedAt: str(e.updated_at, 'updated_at'),
+      updatedAt: str(e.updated_at ?? e.created_at, 'updated_at'),
     });
   }
   return { total: null, entries };

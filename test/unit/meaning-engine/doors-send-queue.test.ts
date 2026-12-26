@@ -28,17 +28,17 @@ describe('doors-send-queue 真接线 gw 送判通道', () => {
     expect(q.items.length).toBe(
       DOORS_REGISTRY.totals.wiredInOverview + DOORS_REGISTRY.totals.inOverviewViaSendJudgeOnly,
     );
-    // 2026-12-25 16:03 刷新钉数:总览 204 = 真链 199 + 送判 5;
-    // 注册表/入队 204 = 真链 199 + 送判 5,第十六批已追平,入队全 ready
-    expect(SEND_QUEUE_SNAPSHOT.overviewDoors).toBe(204);
-    expect(SEND_QUEUE_SNAPSHOT.overviewWiredTrueChain).toBe(199);
-    expect(SEND_QUEUE_SNAPSHOT.enqueuedDoors).toBe(204);
-    expect(SEND_QUEUE_SNAPSHOT.wiredTrueChain).toBe(199);
-    expect(SEND_QUEUE_SNAPSHOT.viaSendJudgeOnly).toBe(5);
+    // 2026-12-26 刷新钉数:总览 208 = 真链 208 + 送判 0;
+    // 注册表/入队 208 全真链接入,未接 0,入队全 ready
+    expect(SEND_QUEUE_SNAPSHOT.overviewDoors).toBe(208);
+    expect(SEND_QUEUE_SNAPSHOT.overviewWiredTrueChain).toBe(208);
+    expect(SEND_QUEUE_SNAPSHOT.enqueuedDoors).toBe(208);
+    expect(SEND_QUEUE_SNAPSHOT.wiredTrueChain).toBe(208);
+    expect(SEND_QUEUE_SNAPSHOT.viaSendJudgeOnly).toBe(0);
     expect(SEND_QUEUE_SNAPSHOT.pendingRegistryDoors).toBe(0);
     expect(SEND_QUEUE_SNAPSHOT.trueChainFiles).toBe(208);
-    expect(SEND_QUEUE_SNAPSHOT.unwiredTrueChain).toBe(9);
-    expect(SEND_QUEUE_SNAPSHOT.overviewUnwiredTrueChain).toBe(9);
+    expect(SEND_QUEUE_SNAPSHOT.unwiredTrueChain).toBe(0);
+    expect(SEND_QUEUE_SNAPSHOT.overviewUnwiredTrueChain).toBe(0);
     expect(SEND_QUEUE_SNAPSHOT.overviewDoors).toBe(
       SEND_QUEUE_SNAPSHOT.enqueuedDoors + SEND_QUEUE_SNAPSHOT.pendingRegistryDoors,
     );
@@ -52,10 +52,10 @@ describe('doors-send-queue 真接线 gw 送判通道', () => {
     expect(SEND_QUEUE_SNAPSHOT.chainClosed).toBe(0);
     expect(SEND_QUEUE_SNAPSHOT.accepted).toBe(false);
     expect(SEND_QUEUE_SNAPSHOT.price).toBeNull();
-    expect(DOORS_REGISTRY.totals.overviewDoorList).toBe(204);
-    expect(q.items).toHaveLength(204);
-    expect(q.items.filter((i) => i.via === 'overview-true-chain')).toHaveLength(199);
-    expect(q.items.filter((i) => i.via === 'overview-send-judge-only')).toHaveLength(5);
+    expect(DOORS_REGISTRY.totals.overviewDoorList).toBe(208);
+    expect(q.items).toHaveLength(208);
+    expect(q.items.filter((i) => i.via === 'overview-true-chain')).toHaveLength(208);
+    expect(q.items.filter((i) => i.via === 'overview-send-judge-only')).toHaveLength(0);
     expect(q.items.some((i) => i.doorId === 'arxiv')).toBe(true);
     for (const ex of DOORS_REGISTRY.excludedSlots) {
       expect(q.items.some((i) => i.doorId === ex.id)).toBe(false);

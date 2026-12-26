@@ -48,12 +48,12 @@ function wired(backends: UiBackends, column: string, method: string): boolean {
   );
 }
 
-export function planMembershipCockpitCloseCheck(backends: UiBackends) {
+export function planMembershipCockpitCloseCheck(backends: UiBackends, today?: string) {
   if (!backends || typeof backends !== "object" || Array.isArray(backends)) {
     throw new Error("bad_membership_cockpit_close_check_input");
   }
   const fin = planCockpitMembershipFinalAcceptance(backends);
-  const mother = planMothershipClose(backends);
+  const mother = planMothershipClose(backends, today);
   const membershipWired = MEMBERSHIP_OPS.filter((m) =>
     wired(backends, "membership-switch", m),
   ).length;

@@ -26,7 +26,7 @@ describe('doors-wiring-batch18-plan 真接线漏门补批4门', () => {
     ]);
     expect(new Set(files).size).toBe(4);
     for (const d of DOORS_WIRING_BATCH18_PLAN.doors) {
-      expect(unwired).toContain(d.trueChainFile);
+      expect(overviewImports.has(d.trueChainFile)).toBe(true); // 已真接进总览(208全接)
       expect(d.id).toBe(d.trueChainFile.replace(/-true-chain\.ts$/, ''));
       expect(d.status).toBe('pending');
       expect(d.note).toBe('batch15-tail-unregistered');

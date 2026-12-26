@@ -58,7 +58,7 @@ export function evaluateMembershipClose(
     agent_share_units: 14, running_cost_units: 34.4, development_units: 25.8,
     survival_reserve_units: 17.2, owner_living_units: 8.6, cashout_units: 0,
   });
-  const ops = planMembershipCockpitCloseCheck(backends);
+  const ops = planMembershipCockpitCloseCheck(backends, typeof input.today === "string" ? input.today : undefined);
   // 真跑补核: same-ledger 12-month and renewal 24-month
   // monthly faces landed after this verdict; without truly
   // running them here their regression would not fail the

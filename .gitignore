@@ -15,6 +15,13 @@ coverage/
 # The two files below are meant to be tracked.
 docs/*
 !docs/dashboard-architecture.md
+# Tracked docs force-added since (2026-12-25/26): re-include by name.
+!docs/chair-control-board.md
+!docs/prevention-implemented.md
+!docs/evidence/
+!docs/evidence/**
+!docs/meaning-engine/
+!docs/meaning-engine/**
 # Team evidence bundles force-added under docs/ (2026-12-21/22) must be
 # re-included by exact name, or test/eval/privacy.test.ts guard 1
 # ("no tracked file is also ignored") fails CI on every push.

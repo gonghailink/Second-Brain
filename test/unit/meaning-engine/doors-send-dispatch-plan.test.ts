@@ -1,5 +1,5 @@
 // 首批送判计划对账 (真接线送判队列消费片 · liudi-real-s3w3-1225)
-// 消费送判队列:总览已接57门全ready,首批限10;开关默认关+D1 86.2%双挡批量,
+// 消费送判队列:总览已接208门全ready(2026-12-26钉数刷新208=208+0),首批限10;开关默认关+D1 86.2%双挡批量,
 // ready清单≠已送达,计划≠发出。
 import { describe, it, expect } from 'vitest';
 import {
@@ -12,17 +12,17 @@ import { buildDoorsSendQueue, planSendBatch } from '../../../src/lib/meaning-eng
 import { DOORS_REGISTRY } from '../../../src/lib/meaning-engine/doors-registry';
 
 describe('doors-send-dispatch-plan 真接线首批送判计划', () => {
-  it('已接57门与注册表对账,ready全量,首批限10且为队列ready序前10', () => {
+  it('已接208门与注册表对账,ready全量,首批限10且为队列ready序前10', () => {
     const plan = buildDoorsSendDispatchPlan();
-    expect(DOORS_REGISTRY.totals.overviewDoorList).toBe(57);
-    expect(plan.overviewWiredDoors).toBe(57);
+    expect(DOORS_REGISTRY.totals.overviewDoorList).toBe(208);
+    expect(plan.overviewWiredDoors).toBe(208);
     expect(plan.overviewWiredDoors).toBe(
       DOORS_REGISTRY.totals.wiredInOverview + DOORS_REGISTRY.totals.inOverviewViaSendJudgeOnly,
     );
-    expect(plan.readyCount).toBe(57);
+    expect(plan.readyCount).toBe(208);
     expect(plan.batchLimit).toBe(FIRST_SEND_BATCH_LIMIT);
     expect(plan.firstBatch).toHaveLength(10);
-    expect(plan.remainingReady).toBe(47);
+    expect(plan.remainingReady).toBe(198);
     const queue = buildDoorsSendQueue();
     expect(plan.firstBatch.map((i) => i.doorId)).toEqual(
       planSendBatch(queue, 10).map((i) => i.doorId),
@@ -78,6 +78,6 @@ describe('doors-send-dispatch-plan 真接线首批送判计划', () => {
     expect(() => buildDoorsSendDispatchPlan({ batchLimit: 2.5 })).toThrow(/batchLimit/);
     const small = buildDoorsSendDispatchPlan({ batchLimit: 3 });
     expect(small.firstBatch).toHaveLength(3);
-    expect(small.remainingReady).toBe(54);
+    expect(small.remainingReady).toBe(205);
   });
 });

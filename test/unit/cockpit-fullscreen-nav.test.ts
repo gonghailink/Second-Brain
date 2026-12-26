@@ -160,7 +160,7 @@ describe("cockpit fullscreen nav", () => {
     expect(css).toContain('.cockpit-panel-buttons>button[aria-expanded="true"]{');
     expect(css).toContain("prefers-reduced-motion:reduce){.cockpit-panel-buttons>button::before{animation:none");
     // Paint only: texture block must not move/resize the row.
-    const block = css.slice(css.indexOf("Bottom six hologram texture"));
+    const start = css.indexOf("Bottom six hologram texture"); const block = css.slice(start, css.indexOf("Chat bar hologram texture", start));
     expect(block).not.toContain("height:");
     expect(block).not.toContain("bottom:");
     const js = readFileSync(join(process.cwd(), "public/js/cockpit-fullscreen-nav.js"), "utf8");

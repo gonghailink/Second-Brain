@@ -123,7 +123,7 @@ export function evaluateCockpitCloseGrandAcceptance(
   }
   const total = evaluateCockpitCloseTotalAcceptance(backends, input);
   const membership = evaluateMembershipClose(backends, input);
-  const wiring = planMembershipCockpitCloseCheck(backends);
+  const wiring = planMembershipCockpitCloseCheck(backends, typeof input.today === "string" ? input.today : undefined);
   // Newer faces landed after the grand verdict (all-development
   // acceptance incl. same-ledger monthly, mothership total,
   // revenue renewal 24-month) were in no grand total — a

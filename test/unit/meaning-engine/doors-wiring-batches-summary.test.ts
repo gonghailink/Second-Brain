@@ -50,16 +50,13 @@ describe('doors-wiring-batches-summary 真接线批次总表', () => {
   });
 
   it('第二至十六批已真接进总览,第十七至十八批pending', () => {
-    for (const b of s.batches.slice(0, 15)) {
+    for (const b of s.batches.slice(0, 16)) {
       expect(b.status).toBe('wired-into-overview');
       expect(b.wiredInOverview).toBe(b.doorCount);
       for (const id of b.doorIds) expect(overviewIds.has(id)).toBe(true);
     }
-    for (const b of s.batches.slice(15)) {
-      expect(b.status).toBe('pending-unwired');
-      expect(b.planLanded).toBe(true);
-      expect(b.wiredInOverview).toBe(0);
-    }
+
+    expect(s.batches[16].status).toBe('wired-into-overview'); expect(s.batches[16].wiredInOverview).toBe(0); // 重登不双计
   });
 
   it('总表对账平:唯一156已计划/毛160/重登4/156预期/147已接/9待接,排除槽7件一致', () => {
@@ -70,11 +67,11 @@ describe('doors-wiring-batches-summary 真接线批次总表', () => {
     expect(s.totals.uniquePlannedDoors).toBe(156);
     expect(s.totals.grossPlannedDoors).toBe(160);
     expect(s.totals.duplicateRegisteredDoors).toBe(4);
-    expect(s.totals.wiredFromPlans).toBe(147);
-    expect(s.totals.pendingUnwiredDoors).toBe(9);
+    expect(s.totals.wiredFromPlans).toBe(156);
+    expect(s.totals.pendingUnwiredDoors).toBe(0);
     expect(s.totals.trueChainFiles).toBe(208);
-    expect(s.totals.overviewTrueChainWired).toBe(199);
-    expect(s.totals.unwiredTrueChain).toBe(9);
+    expect(s.totals.overviewTrueChainWired).toBe(208);
+    expect(s.totals.unwiredTrueChain).toBe(0);
     expect(s.totals.trueChainFiles - s.totals.overviewTrueChainWired).toBe(
       s.totals.unwiredTrueChain,
     );
@@ -84,7 +81,7 @@ describe('doors-wiring-batches-summary 真接线批次总表', () => {
     expect(s.excludedSlots.map((x) => x.doorNumber)).toEqual([
       96, 138, 139, 143, 145, 172, 190,
     ]);
-    expect(overviewIds.size).toBeGreaterThanOrEqual(199);
+    expect(overviewIds.size).toBe(208);
   });
 
   it('恒未送达未验收未闭环', () => {

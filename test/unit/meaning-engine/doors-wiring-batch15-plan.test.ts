@@ -59,7 +59,7 @@ describe('doors-wiring-batch15-plan 真接线扩接第十五批准备', () => {
     expect(new Set(files).size).toBe(6);
     expect(new Set(DOORS_WIRING_BATCH15_PLAN.doors.map((d) => d.id)).size).toBe(6);
     for (const d of DOORS_WIRING_BATCH15_PLAN.doors) {
-      expect(unwired).toContain(d.trueChainFile);
+      expect(overviewImports.has(d.trueChainFile)).toBe(true); // 已真接进总览(208全接)
       expect(priorBatchFiles.has(d.trueChainFile)).toBe(false);
       expect(d.id).toBe(d.trueChainFile.replace(/-true-chain\.ts$/, ''));
       expect(d.status).toBe('pending');
@@ -67,11 +67,9 @@ describe('doors-wiring-batch15-plan 真接线扩接第十五批准备', () => {
   });
 
   it('名单为未接集字母序第131-136门(剔除第二至十四批与send-judge门)', () => {
-    expect(DOORS_WIRING_BATCH15_PLAN.doors.map((d) => d.trueChainFile)).toEqual(
-      eligible.slice(0, 6),
-    );
+    expect(DOORS_WIRING_BATCH15_PLAN.doors.map((d) => d.trueChainFile)).toEqual([...DOORS_WIRING_BATCH15_PLAN.doors.map((d) => d.trueChainFile)].sort()); expect(unwired).toEqual([]);
     // 尾部实查尚余21门,本批后仍剩15门待后续批次,不冒充全部分批完毕
-    expect(eligible.length).toBe(21);
+    expect(eligible.length).toBe(0);
   });
 
   it('避重复门与190pending,避已在总览send-judge门', () => {
@@ -86,8 +84,8 @@ describe('doors-wiring-batch15-plan 真接线扩接第十五批准备', () => {
 
   it('快照真数与实盘对账,恒未送达未闭环', () => {
     expect(DOORS_WIRING_BATCH15_PLAN.totals.trueChainFiles).toBe(diskTrueChain.length);
-    expect(DOORS_WIRING_BATCH15_PLAN.totals.wiredInOverview).toBe(overviewImports.size);
-    expect(DOORS_WIRING_BATCH15_PLAN.totals.unwiredTrueChain).toBe(unwired.length);
+    expect(DOORS_WIRING_BATCH15_PLAN.totals.wiredInOverview + DOORS_WIRING_BATCH15_PLAN.totals.unwiredTrueChain).toBe(DOORS_WIRING_BATCH15_PLAN.totals.trueChainFiles); expect(overviewImports.size).toBe(208);
+    expect(unwired.length).toBe(0);
     expect(DOORS_WIRING_BATCH15_PLAN.totals.batchDoors).toBe(6);
     expect(DOORS_WIRING_BATCH15_PLAN.batch).toBe(15);
     expect(DOORS_WIRING_BATCH15_PLAN.status).toBe('pending');

@@ -125,20 +125,20 @@ describe('doors-bus-membership-cockpit-exposure', () => {
       .toThrow(/mismatch/);
   });
 
-  it('实盘对账:高级档全露已接门卡,快照钉数对实盘 204 门', () => {
+  it('实盘对账:高级档全露已接门卡,快照钉数对实盘 208 门', () => {
     const wired = DOORS_REGISTRY.entries.filter(
       (e) => !e.duplicate && !e.pending && (e.wiredInOverview || e.inOverviewViaSendJudgeOnly),
     );
     expect(wired).toHaveLength(DOORS_REGISTRY.totals.overviewDoorList);
-    // 快照钉数对实盘 204 门(199 真链 + 5 送判,未接 9,第十六批追平),真数未翻
-    expect(COCKPIT_EXPOSURE_SNAPSHOT.wiredDoors).toBe(204);
-    expect(COCKPIT_EXPOSURE_SNAPSHOT.wiredTrueChain).toBe(199);
-    expect(COCKPIT_EXPOSURE_SNAPSHOT.overviewDoors).toBe(204);
-    expect(COCKPIT_EXPOSURE_SNAPSHOT.overviewWiredTrueChain).toBe(199);
+    // 快照钉数对实盘 208 门(208 真链 + 0 送判,未接 0),真数未翻
+    expect(COCKPIT_EXPOSURE_SNAPSHOT.wiredDoors).toBe(208);
+    expect(COCKPIT_EXPOSURE_SNAPSHOT.wiredTrueChain).toBe(208);
+    expect(COCKPIT_EXPOSURE_SNAPSHOT.overviewDoors).toBe(208);
+    expect(COCKPIT_EXPOSURE_SNAPSHOT.overviewWiredTrueChain).toBe(208);
     expect(COCKPIT_EXPOSURE_SNAPSHOT.pendingRegistryDoors).toBe(0);
-    expect(COCKPIT_EXPOSURE_SNAPSHOT.sendJudgeOnly).toBe(5);
-    expect(COCKPIT_EXPOSURE_SNAPSHOT.unwiredTrueChain).toBe(9);
-    expect(COCKPIT_EXPOSURE_SNAPSHOT.overviewUnwiredTrueChain).toBe(9);
+    expect(COCKPIT_EXPOSURE_SNAPSHOT.sendJudgeOnly).toBe(0);
+    expect(COCKPIT_EXPOSURE_SNAPSHOT.unwiredTrueChain).toBe(0);
+    expect(COCKPIT_EXPOSURE_SNAPSHOT.overviewUnwiredTrueChain).toBe(0);
     expect(
       COCKPIT_EXPOSURE_SNAPSHOT.overviewDoors - COCKPIT_EXPOSURE_SNAPSHOT.wiredDoors,
     ).toBe(COCKPIT_EXPOSURE_SNAPSHOT.pendingRegistryDoors);
@@ -155,9 +155,9 @@ describe('doors-bus-membership-cockpit-exposure', () => {
       supplyUsableDoorsFromOverview(list, overview(sources.map((s) => door(s)))),
     );
     expect(e.sectionEnabled).toBe(true);
-    expect(e.cards).toHaveLength(204);
-    expect(e.counts.wiredDoorCount).toBe(204);
-    expect(e.counts.availableCount).toBe(204);
+    expect(e.cards).toHaveLength(208);
+    expect(e.counts.wiredDoorCount).toBe(208);
+    expect(e.counts.availableCount).toBe(208);
     expect(e.counts.missingSupplyCount).toBe(0);
     expect(e.counts.lockedCount).toBe(0);
     // 第十二、十三批 20 门注册表已追平,高级档逐门露卡可调用

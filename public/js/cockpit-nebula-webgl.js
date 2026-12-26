@@ -8,9 +8,7 @@
 import { nebula } from "./vendor/ittybitty/nebula.js";
 
 const NEBULA_CONFIG = Object.freeze({
-  palette: "custom",
-  colorA: "#1d4ed8",
-  colorB: "#22d3ee",
+  palette: "cosmic",
   form: "clouds",
   density: 0.32,
   glow: 0.55,

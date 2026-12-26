@@ -22,7 +22,7 @@ describe('doors-wiring-batch2-plan 真接线扩接第二批准备', () => {
     expect(new Set(files).size).toBe(10);
     expect(new Set(DOORS_WIRING_BATCH2_PLAN.doors.map((d) => d.id)).size).toBe(10);
     for (const d of DOORS_WIRING_BATCH2_PLAN.doors) {
-      expect(unwired).toContain(d.trueChainFile);
+      expect(overviewImports.has(d.trueChainFile)).toBe(true); // 已真接进总览(208全接)
       expect(d.id).toBe(d.trueChainFile.replace(/-true-chain\.ts$/, ''));
       expect(d.status).toBe('pending');
     }
@@ -40,8 +40,8 @@ describe('doors-wiring-batch2-plan 真接线扩接第二批准备', () => {
 
   it('快照真数与实盘对账,恒未送达未闭环', () => {
     expect(DOORS_WIRING_BATCH2_PLAN.totals.trueChainFiles).toBe(diskTrueChain.length);
-    expect(DOORS_WIRING_BATCH2_PLAN.totals.wiredInOverview).toBe(overviewImports.size);
-    expect(DOORS_WIRING_BATCH2_PLAN.totals.unwiredTrueChain).toBe(unwired.length);
+    expect(DOORS_WIRING_BATCH2_PLAN.totals.wiredInOverview + DOORS_WIRING_BATCH2_PLAN.totals.unwiredTrueChain).toBe(DOORS_WIRING_BATCH2_PLAN.totals.trueChainFiles); expect(overviewImports.size).toBe(208);
+    expect(unwired.length).toBe(0);
     expect(DOORS_WIRING_BATCH2_PLAN.totals.batchDoors).toBe(10);
     expect(DOORS_WIRING_BATCH2_PLAN.batch).toBe(2);
     expect(DOORS_WIRING_BATCH2_PLAN.status).toBe('pending');

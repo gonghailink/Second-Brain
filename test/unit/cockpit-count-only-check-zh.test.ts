@@ -13,6 +13,9 @@ import membershipCockpitClose from "../../public/js/membership-cockpit-close-che
 import packageAlignment from "../../public/js/membership-package-alignment.js";
 import packageFinal from "../../public/js/membership-package-final-acceptance.js";
 
+// Pin within record freshness grace (record 2026-12-23, grace 1d):
+// this suite tests Chinese rendering, not wall-clock staleness.
+const TODAY = "2026-12-24";
 const fullBackends = () =>
   Object.fromEntries(
     UI_COLUMNS.map((c) => [
@@ -28,7 +31,7 @@ const faces: Array<[string, any, () => any, string]> = [
   ["cockpit-final-acceptance", cockpitFinal, () => planCockpitFinalAcceptance(fullBackends()), "renderCockpitFinalAcceptance"],
   ["cockpit-finish-record", cockpitFinish, () => planCockpitFinishRecord(fullBackends()), "renderCockpitFinishRecord"],
   ["cockpit-membership-final-acceptance", cockpitMembershipFinal, () => planCockpitMembershipFinalAcceptance(fullBackends()), "renderCockpitMembershipFinalAcceptance"],
-  ["membership-cockpit-close-check", membershipCockpitClose, () => planMembershipCockpitCloseCheck(fullBackends()), "renderMembershipCockpitCloseCheck"],
+  ["membership-cockpit-close-check", membershipCockpitClose, () => planMembershipCockpitCloseCheck(fullBackends(), TODAY), "renderMembershipCockpitCloseCheck"],
   ["membership-package-alignment", packageAlignment, () => planPackageAlignment(), "renderPackageAlignment"],
   ["membership-package-final-acceptance", packageFinal, () => planPackageFinalAcceptance(), "renderPackageFinalAcceptance"],
 ];

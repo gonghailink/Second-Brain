@@ -5645,4 +5645,4 @@ body.cockpit-fullscreen-nav{background:var(--holo-deep,#02030a)}
    deep base always wins; never screen-blended, never white. */
 .cockpit-nebula-webgl{position:absolute;inset:0;width:100%;height:100%;z-index:0;opacity:.45;pointer-events:none}
 body.cockpit-fullscreen-nav #navbar{background:rgba(4,8,24,.92);border-top:1px solid rgba(34,211,238,.35)}
-body.cockpit-fullscreen-nav #navbar .nav-tab{color:#a5f3fc}
+body.cockpit-fullscreen-nav #navbar .nav-tab{color:var(--holo-cyan-pale,#a5f3fc)}

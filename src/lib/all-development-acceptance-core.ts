@@ -539,7 +539,7 @@ export function evaluateAllDevelopmentAcceptance(
   const mothership = planMothershipFinalAcceptance(backends, today);
   const progress = planProgressAlignmentAcceptance(backends, today);
   const revenue = planRevenueTotalAcceptance();
-  const opsCheck = planMembershipCockpitCloseCheck(backends);
+  const opsCheck = planMembershipCockpitCloseCheck(backends, today);
   const membershipClose = planMembershipClose(backends, today);
   const revenueTrue = planRevenueTrueClose();
   const cockpitTotal = planCockpitCloseTotalAcceptance(backends, today);

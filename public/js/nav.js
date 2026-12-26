@@ -251,4 +251,4 @@ document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return
   document.querySelectorAll('.card-overflow-menu').forEach((m) => (m.hidden = true))
   document.querySelectorAll('.card--menu-open').forEach((c) => c.classList.remove('card--menu-open'))
-})
+});

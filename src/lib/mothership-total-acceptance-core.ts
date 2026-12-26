@@ -329,7 +329,7 @@ export function evaluateMothershipTotalAcceptance(
   }
   const closeout = evaluateMothershipAcceptanceCloseout(backends, input);
   const allDev = evaluateAllDevelopmentAcceptance(backends, input);
-  const mc = planMembershipCockpitCloseCheck(backends);
+  const mc = planMembershipCockpitCloseCheck(backends, typeof input.today === "string" ? input.today : undefined);
   const member = evaluateMembershipClose(backends, input);
   const renewal = planRevenueRenewalLedger();
   const same = planRevenueSameLedger();

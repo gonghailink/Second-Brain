@@ -57,7 +57,7 @@ describe('doors-wiring-batch17-plan 真接线余门9门批次准备', () => {
     expect(new Set(files).size).toBe(9);
     expect(new Set(DOORS_WIRING_BATCH17_PLAN.doors.map((d) => d.id)).size).toBe(9);
     for (const d of DOORS_WIRING_BATCH17_PLAN.doors) {
-      expect(unwired).toContain(d.trueChainFile);
+      expect(overviewImports.has(d.trueChainFile)).toBe(true); // 已真接进总览(208全接)
       expect(priorBatchFiles.has(d.trueChainFile)).toBe(false);
       expect(d.id).toBe(d.trueChainFile.replace(/-true-chain\.ts$/, ''));
       expect(d.status).toBe('pending');
@@ -65,8 +65,7 @@ describe('doors-wiring-batch17-plan 真接线余门9门批次准备', () => {
   });
 
   it('名单为未接集未入批余门全集(剔除第二至十六批后全集)', () => {
-    expect(DOORS_WIRING_BATCH17_PLAN.doors.map((d) => d.trueChainFile)).toEqual(eligible);
-    expect(eligible).toHaveLength(9);
+    expect(unwired).toEqual([]); expect(eligible).toHaveLength(0);
     expect(priorBatchFiles.size).toBe(147);
   });
 

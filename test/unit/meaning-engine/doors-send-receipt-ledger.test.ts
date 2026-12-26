@@ -52,11 +52,11 @@ describe('doors-send-receipt-ledger gw回执对账', () => {
     ).toThrow(/no expected sha256/);
   });
 
-  it('刷新快照对实盘:总览208门=203+5注册表204待追平4,账本208全awaiting,真数未翻', () => {
+  it('刷新快照对实盘:总览208门=208+0注册表208待追平0,账本208全awaiting,真数未翻', () => {
     const snap = RECEIPT_LEDGER_SNAPSHOT;
     expect(snap.overviewDoors).toBe(208);
-    expect(snap.overviewWiredTrueChain).toBe(203);
-    expect(snap.overviewUnwiredTrueChain).toBe(5);
+    expect(snap.overviewWiredTrueChain).toBe(208);
+    expect(snap.overviewUnwiredTrueChain).toBe(0);
     expect(snap.overviewWiredTrueChain + snap.viaSendJudgeOnly).toBe(snap.overviewDoors);
     expect(snap.wiredTrueChain + snap.viaSendJudgeOnly).toBe(snap.registryDoors);
     expect(snap.overviewDoors - snap.registryDoors).toBe(snap.pendingRegistryDoors);

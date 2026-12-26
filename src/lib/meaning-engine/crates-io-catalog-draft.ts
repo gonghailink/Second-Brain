@@ -52,7 +52,7 @@ export function parseCratesIo(jsonText: string, limit = 3): { total: number; ent
     if (entries.length < limit) entries.push({
       id, name: str(it.name, 'name'), downloads, recentDownloads,
       maxVersion: str(it.max_version, 'max_version'), numVersions,
-      description: str(it.description, 'description'), updatedAt: str(it.updated_at, 'updated_at'),
+      description: str(it.description, 'description'), updatedAt: str(it.updated_at ?? it.created_at, 'updated_at'),
     });
   }
   return { total, entries };

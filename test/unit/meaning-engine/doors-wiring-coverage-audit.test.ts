@@ -22,7 +22,7 @@ const wiredIds = [
     [...overviewSrc.matchAll(/from '\.\/([a-z0-9-]+)-true-chain'/g)].map((m) => m[1]),
   ),
 ].sort();
-const sendJudgeOnlyIds = ['bls-labor', 'cdc-mortality', 'federalregister', 'loc', 'pubchem'];
+const sendJudgeOnlyIds: string[] = []; // 原send-judge5门已真接清零
 const result = auditWiringCoverage({
   trueChainIds,
   wiredInOverviewIds: wiredIds,
@@ -88,7 +88,7 @@ describe('doors-wiring-coverage-audit 真接线批次对账', () => {
       plannedWired: 156,
       plannedUnwired: 0,
       unwiredNotPlanned: 0,
-      sendJudgeOnly: 5,
+      sendJudgeOnly: 0,
       missingDoors: 0,
       wiredNotPlanned: 52,
       delivered: 0,

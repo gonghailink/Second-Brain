@@ -142,7 +142,7 @@ describe("backdrop mount guarantee 背景兜底入镜", () => {
     const js = readFileSync("public/js/cockpit-body-backdrop.js", "utf8");
     expect(js).toContain("fallbackCfg(reduced)");
     const css = readFileSync("public/css/main.css", "utf8");
-    expect(css).toContain("canvas[data-cockpit-holo-frame-bg]{z-index:4!important}");
+    expect(css).toContain("#cockpit-control-room>canvas[data-cockpit-holo-frame-bg]{z-index:0!important}");
   });
 });
 
@@ -204,7 +204,7 @@ describe("dark deep-space base, never light base", () => {
     expect(fb.background).toContain("#02030c");
     expect((client as any).validBackdrop(fb)).toBe(true);
     const css = readFileSync("public/css/main.css", "utf8");
-    expect(css).toContain("html[data-theme='dark'] #cockpit-control-room[data-fullscreen-nav]");
+    expect(css).toContain("#cockpit-control-room[data-fullscreen-nav]{background:radial-gradient");
     expect(css).toContain("#02030c 100%)!important");
   });
 });

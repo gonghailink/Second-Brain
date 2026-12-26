@@ -23,6 +23,9 @@ import mothershipFinal from "../../public/js/mothership-final-acceptance.js";
 import progressAlignAcc from "../../public/js/progress-alignment-acceptance.js";
 import progressRecordAlign from "../../public/js/progress-record-alignment.js";
 
+// Pin within record freshness grace (record 2026-12-23, grace 1d):
+// this suite tests Chinese rendering, not wall-clock staleness.
+const TODAY = "2026-12-24";
 const fullBackends = () =>
   Object.fromEntries(
     UI_COLUMNS.map((c) => [
@@ -35,17 +38,17 @@ const fullBackends = () =>
 // validate only counted checks.length>=N + pass, so filler / renamed /
 // reordered checks passed and rendered as unknown. Pin exact order.
 const faces: Array<[string, any, () => any, string]> = [
-  ["all-development-close", allDevClose, () => planAllDevelopmentClose(fullBackends()), "renderAllDevelopmentClose"],
-  ["cockpit-acceptance-close", cockpitAccClose, () => planCockpitAcceptanceClose(fullBackends()), "renderCockpitAcceptanceClose"],
-  ["cockpit-close-total-acceptance", cockpitCloseTotal, () => planCockpitCloseTotalAcceptance(fullBackends()), "renderCockpitCloseTotalAcceptance"],
-  ["cockpit-closing-stage-acceptance", cockpitClosing, () => planCockpitClosingStageAcceptance(fullBackends()), "renderCockpitClosingStageAcceptance"],
-  ["membership-close", membershipClose, () => planMembershipClose(fullBackends()), "renderMembershipClose"],
-  ["membership-progress-record-acceptance", progressRecordAcc, () => planProgressRecordAcceptance(fullBackends()), "renderProgressRecordAcceptance"],
-  ["mothership-acceptance-closeout", mothershipCloseout, () => planMothershipAcceptanceCloseout(fullBackends()), "renderMothershipAcceptanceCloseout"],
-  ["mothership-close", mothershipClose, () => planMothershipClose(fullBackends()), "renderMothershipClose"],
-  ["mothership-final-acceptance", mothershipFinal, () => planMothershipFinalAcceptance(fullBackends()), "renderMothershipFinalAcceptance"],
-  ["progress-alignment-acceptance", progressAlignAcc, () => planProgressAlignmentAcceptance(fullBackends()), "renderProgressAlignmentAcceptance"],
-  ["progress-record-alignment", progressRecordAlign, () => planProgressRecordAlignment(fullBackends()), "renderProgressRecordAlignment"],
+  ["all-development-close", allDevClose, () => planAllDevelopmentClose(fullBackends(), TODAY), "renderAllDevelopmentClose"],
+  ["cockpit-acceptance-close", cockpitAccClose, () => planCockpitAcceptanceClose(fullBackends(), TODAY), "renderCockpitAcceptanceClose"],
+  ["cockpit-close-total-acceptance", cockpitCloseTotal, () => planCockpitCloseTotalAcceptance(fullBackends(), TODAY), "renderCockpitCloseTotalAcceptance"],
+  ["cockpit-closing-stage-acceptance", cockpitClosing, () => planCockpitClosingStageAcceptance(fullBackends(), TODAY), "renderCockpitClosingStageAcceptance"],
+  ["membership-close", membershipClose, () => planMembershipClose(fullBackends(), TODAY), "renderMembershipClose"],
+  ["membership-progress-record-acceptance", progressRecordAcc, () => planProgressRecordAcceptance(fullBackends(), TODAY), "renderProgressRecordAcceptance"],
+  ["mothership-acceptance-closeout", mothershipCloseout, () => planMothershipAcceptanceCloseout(fullBackends(), TODAY), "renderMothershipAcceptanceCloseout"],
+  ["mothership-close", mothershipClose, () => planMothershipClose(fullBackends(), TODAY), "renderMothershipClose"],
+  ["mothership-final-acceptance", mothershipFinal, () => planMothershipFinalAcceptance(fullBackends(), TODAY), "renderMothershipFinalAcceptance"],
+  ["progress-alignment-acceptance", progressAlignAcc, () => planProgressAlignmentAcceptance(fullBackends(), TODAY), "renderProgressAlignmentAcceptance"],
+  ["progress-record-alignment", progressRecordAlign, () => planProgressRecordAlignment(fullBackends(), TODAY), "renderProgressRecordAlignment"],
 ];
 
 describe("cockpit count faces exact order + Chinese check names", () => {

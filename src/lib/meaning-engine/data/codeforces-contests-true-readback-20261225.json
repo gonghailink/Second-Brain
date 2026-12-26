@@ -1,0 +1,55 @@
+{
+  "accepted": false,
+  "catalogSha256": "bf4358e016b555378d5e13b959d1031ca5ef4b019ca487597841acdb8de8e70d",
+  "checked": 3,
+  "cmd": "CMD20261225254",
+  "entries": [
+    {
+      "durationSeconds": 7200,
+      "httpStatus": 200,
+      "id": 2307,
+      "match": true,
+      "name": "Codeforces Round (Div. 2)",
+      "phase": "BEFORE",
+      "refetchBytes": 416283,
+      "refetchSha256": "8c7eb486dd1d95ec0c043ed1731c9c03610ee76afdb0a3a90437a1cacd38c327",
+      "relativeTimeSeconds": -1169010,
+      "startTimeSeconds": 1799332500,
+      "type": "CF"
+    },
+    {
+      "durationSeconds": 10800,
+      "httpStatus": 200,
+      "id": 2306,
+      "match": true,
+      "name": "Hello 2027",
+      "phase": "BEFORE",
+      "refetchBytes": 416283,
+      "refetchSha256": "8c7eb486dd1d95ec0c043ed1731c9c03610ee76afdb0a3a90437a1cacd38c327",
+      "relativeTimeSeconds": -996210,
+      "startTimeSeconds": 1799159700,
+      "type": "CF"
+    },
+    {
+      "durationSeconds": 10800,
+      "httpStatus": 200,
+      "id": 2301,
+      "match": true,
+      "name": "Good Bye 2026",
+      "phase": "BEFORE",
+      "refetchBytes": 416283,
+      "refetchSha256": "8c7eb486dd1d95ec0c043ed1731c9c03610ee76afdb0a3a90437a1cacd38c327",
+      "relativeTimeSeconds": -391410,
+      "startTimeSeconds": 1798554900,
+      "type": "CF"
+    }
+  ],
+  "matchCount": 3,
+  "note": "refetch sha differs from catalog sha only due relativeTimeSeconds ticking (excluded from catalog sample); bytes/total/first-3 fields unchanged",
+  "price": null,
+  "refetchBytes": 416283,
+  "refetchSha256": "8c7eb486dd1d95ec0c043ed1731c9c03610ee76afdb0a3a90437a1cacd38c327",
+  "refetchTotalResults": 2185,
+  "source": "codeforces-contests",
+  "trueReadback": "done"
+}

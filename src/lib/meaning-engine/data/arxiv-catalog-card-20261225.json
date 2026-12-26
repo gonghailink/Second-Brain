@@ -1,0 +1,39 @@
+{
+  "source": "arxiv",
+  "door": "official-open-api",
+  "endpoint": "https://export.arxiv.org/api/query",
+  "query": "search_query=cat:cs.AI&start=0&max_results=3",
+  "fetchedAt": "2026-12-25T01:53:18+08:00",
+  "httpStatus": 200,
+  "bytes": 7504,
+  "sha256": "ca54258138965ccda40e134f694404c72930daf159254f971cece867f9dddffe",
+  "totalResults": 221740,
+  "sampleCount": 3,
+  "entries": [
+    {
+      "id": "2612.39769v1",
+      "title": "Busy Agents Act Like Humans: Embedding Psychology Experiments in Ordinary Work",
+      "updated": "2026-12-23T18:59:57Z",
+      "absUrl": "https://arxiv.org/abs/2612.39769v1"
+    },
+    {
+      "id": "2612.39768v1",
+      "title": "MimicNow: Full-Coverage, Large-Scale Motion Tracking in Minutes via World-Model Curricula",
+      "updated": "2026-12-23T18:59:52Z",
+      "absUrl": "https://arxiv.org/abs/2612.39768v1"
+    },
+    {
+      "id": "2612.39754v1",
+      "title": "Helpful to the User, Harmless to Others? A Live-Service Benchmark for Helpful and Harmless Web Agents When the Two Conflict",
+      "updated": "2026-12-23T18:58:02Z",
+      "absUrl": "https://arxiv.org/abs/2612.39754v1"
+    }
+  ],
+  "route": "gw_bus",
+  "sendJudge": "pending",
+  "baweiVerdict": "pending",
+  "trueReadback": "pending",
+  "accepted": false,
+  "price": null,
+  "cmd": "CMD20261225251"
+}

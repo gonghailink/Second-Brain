@@ -1,0 +1,26 @@
+{
+  "accepted": false,
+  "attributionRequired": true,
+  "catalogSha256": "4b30c747e3db332b4f18757aeee6d77b825dd0c55f1866811b4e1ddcaf0fb203",
+  "cmd": "CMD20261225254",
+  "commercialAll": false,
+  "institution": "Hipo (hipolabs.com, sponsor of university-domains-list)",
+  "license": "Hipolabs Universities data from Hipo/university-domains-list; README states sponsored by Hipo and free, big projects should host on own server; repo LICENSE.txt is MIT License Copyright (c) 2014-2025 Hipo covering the Software/list with copyright notice retention; no blanket commercial redistribution statement for hosted API service assumed",
+  "pages": [
+    {
+      "bytes": 3679,
+      "httpStatus": 200,
+      "sha256": "8b5523777b8e220c99026f51d918641cec90a07d98af78bd338f895379be3445",
+      "url": "https://raw.githubusercontent.com/Hipo/university-domains-list/master/README.md"
+    },
+    {
+      "bytes": 1076,
+      "httpStatus": 200,
+      "sha256": "b198cb6593caf8a299e107232710a11a7331ef4795e3e47ca0aeb0f018e23e90",
+      "url": "https://raw.githubusercontent.com/Hipo/university-domains-list/master/LICENSE.txt"
+    }
+  ],
+  "price": null,
+  "source": "hipolabs-universities",
+  "verdict": "checked-restricted"
+}

@@ -1,0 +1,58 @@
+{
+  "source": "europepmc",
+  "door": "official-open-api",
+  "endpoint": "https://www.ebi.ac.uk/europepmc/webservices/rest/search",
+  "query": "query=artificial intelligence agents&format=json&pageSize=3&resultType=core",
+  "fetchedAt": "2026-12-24T18:20:52.726Z",
+  "httpStatus": 200,
+  "bytes": 15937,
+  "sha256": "f063b7eb908246ce5771a720335046af4fc13a41322fe552cf59fc650b80161f",
+  "totalResults": 110288,
+  "sampleCount": 3,
+  "entries": [
+    {
+      "id": "43123561",
+      "source": "MED",
+      "pmid": "43123561",
+      "doi": "10.1001/jamapsychiatry.2026.4064",
+      "title": "Protecting Individual Agency in an Ecosystem of Artificial Intelligence Agents.",
+      "authorString": "Gorelik AJ, Bogdan R, Bullis JR.",
+      "journal": "JAMA psychiatry",
+      "pubYear": "2026",
+      "isOpenAccess": "N",
+      "url": "https://europepmc.org/article/MED/43123561"
+    },
+    {
+      "id": "43224043",
+      "source": "MED",
+      "pmid": "43224043",
+      "doi": "10.1038/s41586-026-11551-y",
+      "title": "Author Correction: Towards autonomous medical artificial intelligence agents.",
+      "authorString": "Ferber D, Hilgers L, Höper C, Kinny-Köster B, Eckardt JN, Egger-Heidrich K, Bill M, Schneider MMK, Clusmann J, Kadric L, Oehme M, Mayrhofer-Schmid M, Oeser A, Wölflein G, Wiest IC, Middeke JM, Iafrate AJ, Truhn D, Jäger D, Kather JN.",
+      "journal": "Nature",
+      "pubYear": "2026",
+      "isOpenAccess": "N",
+      "url": "https://europepmc.org/article/MED/43224043"
+    },
+    {
+      "id": "42888106",
+      "source": "MED",
+      "pmid": "42888106",
+      "doi": "10.1016/j.landig.2026.101123",
+      "title": "Keeping artificial intelligence agents within the clinical task.",
+      "authorString": "Omar M, Klang E, Nadkarni GN.",
+      "journal": "The Lancet. Digital health",
+      "pubYear": "2026",
+      "isOpenAccess": "N",
+      "url": "https://europepmc.org/article/MED/42888106"
+    }
+  ],
+  "route": "gw_bus",
+  "sendJudge": "pending",
+  "baweiVerdict": "pending",
+  "trueReadback": "pending",
+  "accepted": false,
+  "price": null,
+  "cmd": "CMD20261225251",
+  "status": "catalog-registered-not-sent"
+}

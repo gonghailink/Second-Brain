@@ -1,0 +1,50 @@
+{
+  "accepted": false,
+  "catalogSha256": "8bf1deef720c3d406bee7cfb42820ec4f077e143df43227b6f349b7a09cc9f7b",
+  "checked": 3,
+  "cmd": "CMD20261225254",
+  "entries": [
+    {
+      "definitionCount": 44,
+      "firstDefinition": "To put (something) down, to rest.",
+      "httpStatus": 200,
+      "match": true,
+      "meaningCount": 1,
+      "partOfSpeech": "verb",
+      "phonetic": "/sɛt/",
+      "refetchBytes": 13920,
+      "refetchSha256": "8bf1deef720c3d406bee7cfb42820ec4f077e143df43227b6f349b7a09cc9f7b",
+      "word": "set"
+    },
+    {
+      "definitionCount": 16,
+      "firstDefinition": "A punch for setting nails in wood.",
+      "httpStatus": 200,
+      "match": true,
+      "meaningCount": 2,
+      "partOfSpeech": "noun",
+      "phonetic": "/sɛt/",
+      "refetchBytes": 13920,
+      "refetchSha256": "8bf1deef720c3d406bee7cfb42820ec4f077e143df43227b6f349b7a09cc9f7b",
+      "word": "set"
+    },
+    {
+      "definitionCount": 7,
+      "firstDefinition": "Fixed in position.",
+      "httpStatus": 200,
+      "match": true,
+      "meaningCount": 1,
+      "partOfSpeech": "adjective",
+      "phonetic": "/sɛt/",
+      "refetchBytes": 13920,
+      "refetchSha256": "8bf1deef720c3d406bee7cfb42820ec4f077e143df43227b6f349b7a09cc9f7b",
+      "word": "set"
+    }
+  ],
+  "matchCount": 3,
+  "price": null,
+  "refetchSha256": "8bf1deef720c3d406bee7cfb42820ec4f077e143df43227b6f349b7a09cc9f7b",
+  "refetchTotalResults": 5,
+  "source": "dictionaryapi-entries",
+  "trueReadback": "done"
+}

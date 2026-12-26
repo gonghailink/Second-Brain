@@ -1,0 +1,132 @@
+{
+  "source": "arxiv",
+  "door": "official-html-fulltext",
+  "cmd": "CMD20261225252",
+  "fetchedAt": "2026-12-25T02:32:55.519748+08:00",
+  "entries": [
+    {
+      "id": "2612.39769",
+      "htmlUrl": "https://arxiv.org/html/2612.39769",
+      "httpStatus": 200,
+      "bytes": 426759,
+      "sha256": "414517b948049e4ea93ccd75fa89141ffc04fc6cddce6a803a68a57aa9015dce",
+      "absHttpStatus": 200,
+      "absBytes": 41287,
+      "absSha256": "74a7775428ba4912bb76bac00be525f85ceb10749f9ef905a7b5f37d42f7adff",
+      "absHasInstitution": false,
+      "authors": [
+        {
+          "name": "Weijie Lyu",
+          "affiliations": [
+            "Department of Electrical Engineering and Computer Science, University of California, Merced, CA, USA"
+          ]
+        },
+        {
+          "name": "Dingyi Dai",
+          "affiliations": [
+            "School of Electrical and Computer Engineering, Cornell University, Ithaca, NY, USA"
+          ]
+        },
+        {
+          "name": "Ming-Hsuan Yang",
+          "affiliations": [
+            "Department of Electrical Engineering and Computer Science, University of California, Merced, CA, USA"
+          ]
+        }
+      ],
+      "paperAffiliations": [
+        "Department of Electrical Engineering and Computer Science, University of California, Merced, CA, USA",
+        "School of Electrical and Computer Engineering, Cornell University, Ithaca, NY, USA"
+      ],
+      "mappingState": "per-author-complete"
+    },
+    {
+      "id": "2612.39768",
+      "htmlUrl": "https://arxiv.org/html/2612.39768",
+      "httpStatus": 200,
+      "bytes": 744373,
+      "sha256": "d443062b861039a8ebc03c88e36e092fc24572b676487332227ef776eed03841",
+      "absHttpStatus": 200,
+      "absBytes": 42153,
+      "absSha256": "0e8ac1b604cb4061815a07fce742f7d0e91d08be533c5d8a656600f5f37ad365",
+      "absHasInstitution": false,
+      "authors": [
+        {
+          "name": "Yen-Jen Wang",
+          "affiliations": []
+        },
+        {
+          "name": "Shuying Deng",
+          "affiliations": []
+        },
+        {
+          "name": "Haozhe Jiang",
+          "affiliations": []
+        },
+        {
+          "name": "S. Shankar Sastry",
+          "affiliations": []
+        },
+        {
+          "name": "Haozhi Qi",
+          "affiliations": [
+            "University of California, Berkeley University of Chicago"
+          ]
+        },
+        {
+          "name": "Pieter Abbeel",
+          "affiliations": []
+        }
+      ],
+      "paperAffiliations": [
+        "University of California, Berkeley University of Chicago"
+      ],
+      "mappingState": "paper-level-only"
+    },
+    {
+      "id": "2612.39754",
+      "htmlUrl": "https://arxiv.org/html/2612.39754",
+      "httpStatus": 200,
+      "bytes": 376722,
+      "sha256": "d0099263316a697b727104759c93e48839beea9d52593ec9518b60a7cc14cd8c",
+      "absHttpStatus": 200,
+      "absBytes": 41045,
+      "absSha256": "ec20bfed745397182a41447d4b9f5af08ab09978c5ec32f144c39d65a3abaee7",
+      "absHasInstitution": false,
+      "authors": [
+        {
+          "name": "Jihyuk Byun",
+          "affiliations": [
+            "NAVER CLOUD AI",
+            "Yonsei University"
+          ]
+        },
+        {
+          "name": "Jungmyung Wi",
+          "affiliations": [
+            "NAVER CLOUD AI",
+            "Korea University"
+          ]
+        },
+        {
+          "name": "Geewook Kim",
+          "affiliations": [
+            "NAVER CLOUD AI"
+          ]
+        }
+      ],
+      "paperAffiliations": [
+        "NAVER CLOUD AI",
+        "Yonsei University",
+        "Korea University"
+      ],
+      "mappingState": "per-author-complete"
+    }
+  ],
+  "totalAuthors": 12,
+  "perAuthorMapped": 7,
+  "affiliationState": "pending",
+  "missing": "机构待补:HTML全文版有论文级机构,逐人映射未齐(2612.39768两机构挂单节点),不猜映射,八维作者机构维仍pending",
+  "accepted": false,
+  "price": null
+}

@@ -1,0 +1,99 @@
+{
+  "source": "crossref",
+  "kind": "crossref-author-affiliation",
+  "cmd": "CMD20261225254",
+  "catalogSha256": "378a4aea98c6c66aa300942ca70f9f2983c3eae161d47dde307780988db2e5ca",
+  "fetchedAt": "2026-12-25T03:09:00+08:00",
+  "method": "crossref-works-doi-author-field-check+openalex-works-doi-authorships+cambridge-core-crosscheck",
+  "honestNote": "Crossref逐DOI官方记录无author/editor字段(0/3),不拿publisher垫作者;作者机构经OpenAlex逐DOI authorships真抓,第三条另经Cambridge Core官方页与Semantic Scholar交叉核",
+  "entries": [
+    {
+      "doi": "10.1017/9781108164085.002",
+      "crossrefHttpStatus": 200,
+      "crossrefBytes": 80393,
+      "crossrefSha256": "92d92dc23b61c0c82ec47ba46f7458e85df89a9c8c0d85812a72396b49396ebf",
+      "crossrefAuthorFieldPresent": false,
+      "openAlexId": "https://openalex.org/W4211215363",
+      "openAlexHttpStatus": 200,
+      "openAlexBytes": 21908,
+      "openAlexSha256": "62a692b2ea2f42e8b7944c890a6a11cfbd5ad3ec22ff1548a61b5cec38ffaedf",
+      "authors": [
+        {
+          "name": "David L. Poole",
+          "affiliation": "University of British Columbia, Vancouver"
+        },
+        {
+          "name": "Alan K. Mackworth",
+          "affiliation": "University of British Columbia, Vancouver"
+        }
+      ]
+    },
+    {
+      "doi": "10.1017/9781009258227.003",
+      "crossrefHttpStatus": 200,
+      "crossrefBytes": 1690,
+      "crossrefSha256": "c60e7bb3433ac79515ea743ebfed484d96bc776876a9fc6863501b9ec3ad0d6f",
+      "crossrefAuthorFieldPresent": false,
+      "openAlexId": "https://openalex.org/W4385791603",
+      "openAlexHttpStatus": 200,
+      "openAlexBytes": 12172,
+      "openAlexSha256": "bd10f4c849c33a9d3e927f29d64fee8241c416fd75750bfc6cd46cd91abcaf68",
+      "authors": [
+        {
+          "name": "David L. Poole",
+          "affiliation": "University of British Columbia, Vancouver"
+        },
+        {
+          "name": "Alan K. Mackworth",
+          "affiliation": "University of British Columbia, Vancouver"
+        }
+      ]
+    },
+    {
+      "doi": "10.1017/cbo9780511794797.002",
+      "crossrefHttpStatus": 200,
+      "crossrefBytes": 1923,
+      "crossrefSha256": "56393f0aa0db9f6077605831acc96f643a90a8259f5b13ac23961cb7e80c6209",
+      "crossrefAuthorFieldPresent": false,
+      "openAlexId": "https://openalex.org/W770249697",
+      "openAlexHttpStatus": 200,
+      "openAlexBytes": 11236,
+      "openAlexSha256": "913873393bdd42a74f85c00492c5fc681f888c84bdf587b0b5304c7e38d56041",
+      "authors": [
+        {
+          "name": "David L. Poole",
+          "affiliation": "University of British Columbia, Vancouver"
+        },
+        {
+          "name": "Alan K. Mackworth",
+          "affiliation": "University of British Columbia, Vancouver"
+        }
+      ],
+      "cambridgeCrosscheck": {
+        "url": "https://www.cambridge.org/core/product/identifier/CBO9780511794797A008/type/book_part",
+        "httpStatus": 200,
+        "bytes": 860230,
+        "sha256": "766dffdc9ad6b8db169a85d54c4090036cf3a6a8a70eb551f8873a7dfdf112a9",
+        "containsAuthorNames": true,
+        "containsAffiliation": true
+      },
+      "semanticScholarCrosscheck": {
+        "httpStatus": 200,
+        "bytes": 355,
+        "authorNames": [
+          "D. Poole",
+          "Alan K. Mackworth"
+        ]
+      }
+    }
+  ],
+  "checkedCount": 3,
+  "authorCount": 6,
+  "affiliationPresentCount": 6,
+  "crossrefAuthorFieldPresentCount": 0,
+  "authorAffiliation": "done",
+  "sendJudge": "pending",
+  "baweiVerdict": "pending",
+  "accepted": false,
+  "price": null
+}

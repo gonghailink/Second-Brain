@@ -1,0 +1,56 @@
+{
+  "source": "arxiv",
+  "cmd": "CMD20261225251",
+  "checkedAt": "2026-12-25T02:17:17.966235+08:00",
+  "method": "arXiv OAI-PMH GetRecord metadataPrefix=arXivRaw <license>; Atom API sample had no license element; abs page CC BY icon cross-check for 2612.39768v1",
+  "catalogSha256": "ca54258138965ccda40e134f694404c72930daf159254f971cece867f9dddffe",
+  "entries": [
+    {
+      "id": "2612.39769v1",
+      "licenseUri": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+      "licenseClass": "arxiv-nonexclusive-1.0",
+      "commercialUse": false,
+      "redistribution": false,
+      "attributionRequired": false,
+      "evidenceUrl": "https://export.arxiv.org/oai2?verb=GetRecord&metadataPrefix=arXivRaw&identifier=oai:arXiv.org:2612.39769",
+      "httpStatus": 200,
+      "bytes": 3051,
+      "sha256": "d10e7cd752d391d43d97e544602b3ce447251a7c1d699ca6554529dd514a60e2"
+    },
+    {
+      "id": "2612.39768v1",
+      "licenseUri": "http://creativecommons.org/licenses/by/4.0/",
+      "licenseClass": "cc-by-4.0",
+      "commercialUse": true,
+      "redistribution": true,
+      "attributionRequired": true,
+      "evidenceUrl": "https://export.arxiv.org/oai2?verb=GetRecord&metadataPrefix=arXivRaw&identifier=oai:arXiv.org:2612.39768",
+      "httpStatus": 200,
+      "bytes": 3142,
+      "sha256": "8a99ad914938dc2d615efe3abbbb1f64cb04a7a82ca36dec96628100942eb102"
+    },
+    {
+      "id": "2612.39754v1",
+      "licenseUri": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+      "licenseClass": "arxiv-nonexclusive-1.0",
+      "commercialUse": false,
+      "redistribution": false,
+      "attributionRequired": false,
+      "evidenceUrl": "https://export.arxiv.org/oai2?verb=GetRecord&metadataPrefix=arXivRaw&identifier=oai:arXiv.org:2612.39754",
+      "httpStatus": 200,
+      "bytes": 2883,
+      "sha256": "a4429a27a9ee45c0d25e9d49705c3f7188d59cd776fae7fdddb8ab83a506681c"
+    }
+  ],
+  "summary": {
+    "total": 3,
+    "ccBy": 1,
+    "nonexclusive": 2,
+    "pending": 0,
+    "commercialAll": false,
+    "verdict": "checked"
+  },
+  "note": "nonexclusive-distrib only licenses arXiv to distribute; no commercial/redistribution right for us. CC BY 4.0 requires attribution. Metadata CC0 does not change per-paper license.",
+  "accepted": false,
+  "price": null
+}

@@ -1,0 +1,20 @@
+{
+  "accepted": false,
+  "attributionRequired": false,
+  "catalogSha256": "bf4358e016b555378d5e13b959d1031ca5ef4b019ca487597841acdb8de8e70d",
+  "cmd": "CMD20261225254",
+  "commercialAll": false,
+  "institution": "CODEFORCES GLOBAL - FZCO (United Arab Emirates)",
+  "license": "Codeforces Terms and Conditions (codeforces.com/terms): agreement with CODEFORCES GLOBAL - FZCO; restrictions expressly prohibit selling, sublicensing and/or otherwise commercializing any Website material; no blanket commercial redistribution statement; copyright 2010-2026 Mike Mirzayanov",
+  "pages": [
+    {
+      "bytes": 48223,
+      "httpStatus": 200,
+      "sha256": "f4313da073d05efd4ef324aae94239a7c1d4c3d48a646864a5671dd4b34798a6",
+      "url": "https://codeforces.com/terms"
+    }
+  ],
+  "price": null,
+  "source": "codeforces-contests",
+  "verdict": "checked-restricted"
+}

@@ -1,0 +1,90 @@
+{
+  "source": "crossref",
+  "kind": "crossref-license-check",
+  "cmd": "CMD20261225252",
+  "catalogSha256": "378a4aea98c6c66aa300942ca70f9f2983c3eae161d47dde307780988db2e5ca",
+  "checkedAt": "2026-12-25T02:31:59+08:00",
+  "terms": {
+    "url": "https://www.cambridge.org/core/terms",
+    "finalUrl": "https://www.cambridge.org/core/legal-notices/terms",
+    "httpStatus": 200,
+    "bytes": 665994,
+    "sha256": "246e94bf818c443e982d3f872e7bb3196575b9e3ab38471493e3f9cb6c271afa",
+    "findings": [
+      "licenseUrl for all 3 DOIs is Cambridge Core terms, not a Creative Commons licence",
+      "Restrictions: no use for direct/indirect financial gain by sale/resale/loan/transfer/hire/exploitation (commercial research funding exception noted)",
+      "TDM: download/extract/store/index only for non-commercial purpose with lawful access, link to underlying content, delete local copies at project end",
+      "Cambridge opts out of commercial TDM rights; TDM results must not be used in commercial exploitation/context",
+      "No display/distribution of Restricted Content on electronic networks outside Secure Network; no database creation by downloading/storing Content"
+    ]
+  },
+  "entries": [
+    {
+      "doi": "10.1017/9781108164085.002",
+      "title": "Artificial Intelligence and Agents",
+      "type": "book-chapter",
+      "publisher": "Cambridge University Press",
+      "licenseUrl": "https://www.cambridge.org/core/terms",
+      "licenseStart": "2019-08-12T00:00:00Z",
+      "contentVersion": "unspecified",
+      "licenseClass": "cambridge-terms-not-cc",
+      "commercialUse": false,
+      "redistribution": false,
+      "commercialTdm": false,
+      "nonCommercialTdmLawfulAccess": true,
+      "evidenceUrl": "https://api.crossref.org/works/10.1017/9781108164085.002",
+      "httpStatus": 200,
+      "bytes": 80393,
+      "sha256": "92d92dc23b61c0c82ec47ba46f7458e85df89a9c8c0d85812a72396b49396ebf"
+    },
+    {
+      "doi": "10.1017/9781009258227.003",
+      "title": "Artificial Intelligence and Agents",
+      "type": "book-chapter",
+      "publisher": "Cambridge University Press",
+      "licenseUrl": "https://www.cambridge.org/core/terms",
+      "licenseStart": "2023-08-14T00:00:00Z",
+      "contentVersion": "unspecified",
+      "licenseClass": "cambridge-terms-not-cc",
+      "commercialUse": false,
+      "redistribution": false,
+      "commercialTdm": false,
+      "nonCommercialTdmLawfulAccess": true,
+      "evidenceUrl": "https://api.crossref.org/works/10.1017/9781009258227.003",
+      "httpStatus": 200,
+      "bytes": 1690,
+      "sha256": "c60e7bb3433ac79515ea743ebfed484d96bc776876a9fc6863501b9ec3ad0d6f"
+    },
+    {
+      "doi": "10.1017/cbo9780511794797.002",
+      "title": "Artificial Intelligence and Agents",
+      "type": "book-chapter",
+      "publisher": "Cambridge University Press",
+      "licenseUrl": "https://www.cambridge.org/core/terms",
+      "licenseStart": "2012-06-05T00:00:00Z",
+      "contentVersion": "unspecified",
+      "licenseClass": "cambridge-terms-not-cc",
+      "commercialUse": false,
+      "redistribution": false,
+      "commercialTdm": false,
+      "nonCommercialTdmLawfulAccess": true,
+      "evidenceUrl": "https://api.crossref.org/works/10.1017/cbo9780511794797.002",
+      "httpStatus": 200,
+      "bytes": 1923,
+      "sha256": "56393f0aa0db9f6077605831acc96f643a90a8259f5b13ac23961cb7e80c6209"
+    }
+  ],
+  "summary": {
+    "total": 3,
+    "cambridgeTerms": 3,
+    "creativeCommons": 0,
+    "pending": 0,
+    "commercialAll": false,
+    "commercialAny": false,
+    "verdict": "checked"
+  },
+  "metadataNote": "Catalog metadata (DOI/title/publisher) recorded from Crossref official API; chapter full-text/content commercial use and redistribution NOT granted by these terms. Permission/licensing via Cambridge required for commercial content use.",
+  "sendJudge": "pending",
+  "accepted": false,
+  "price": null
+}

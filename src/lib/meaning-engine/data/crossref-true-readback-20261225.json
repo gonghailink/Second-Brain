@@ -1,0 +1,101 @@
+{
+  "source": "crossref",
+  "kind": "crossref-true-readback",
+  "cmd": "CMD20261225252",
+  "catalogSha256": "378a4aea98c6c66aa300942ca70f9f2983c3eae161d47dde307780988db2e5ca",
+  "readbackAt": "2026-12-25T02:25:35+08:00",
+  "method": "crossref-works-doi-true-fetch",
+  "entries": [
+    {
+      "doi": "10.1017/9781108164085.002",
+      "url": "https://doi.org/10.1017/9781108164085.002",
+      "title": "Artificial Intelligence and Agents",
+      "type": "book-chapter",
+      "publisher": "Cambridge University Press",
+      "published": [
+        2017,
+        9,
+        25
+      ],
+      "licenseUrl": "https://www.cambridge.org/core/terms",
+      "containerTitle": "Artificial Intelligence",
+      "page": "3-48",
+      "isbn": [
+        "9781107195394",
+        "9781108164085"
+      ],
+      "catalogTitle": "Artificial Intelligence and Agents",
+      "titleMatch": true,
+      "publishedMatch": true,
+      "httpStatus": 200,
+      "bytes": 80393,
+      "sha256": "92d92dc23b61c0c82ec47ba46f7458e85df89a9c8c0d85812a72396b49396ebf",
+      "fetchedAt": "2026-12-25T02:24:22+08:00",
+      "authors": "pending",
+      "affiliation": "pending"
+    },
+    {
+      "doi": "10.1017/9781009258227.003",
+      "url": "https://doi.org/10.1017/9781009258227.003",
+      "title": "Artificial Intelligence and Agents",
+      "type": "book-chapter",
+      "publisher": "Cambridge University Press",
+      "published": [
+        2023,
+        7,
+        13
+      ],
+      "licenseUrl": "https://www.cambridge.org/core/terms",
+      "containerTitle": "Artificial Intelligence",
+      "page": "3-50",
+      "isbn": [
+        "9781009258227",
+        "9781009258197"
+      ],
+      "catalogTitle": "Artificial Intelligence and Agents",
+      "titleMatch": true,
+      "publishedMatch": true,
+      "httpStatus": 200,
+      "bytes": 1690,
+      "sha256": "c60e7bb3433ac79515ea743ebfed484d96bc776876a9fc6863501b9ec3ad0d6f",
+      "fetchedAt": "2026-12-25T02:25:12+08:00",
+      "authors": "pending",
+      "affiliation": "pending"
+    },
+    {
+      "doi": "10.1017/cbo9780511794797.002",
+      "url": "https://doi.org/10.1017/cbo9780511794797.002",
+      "title": "Artificial Intelligence and Agents",
+      "type": "book-chapter",
+      "publisher": "Cambridge University Press",
+      "published": [
+        2010,
+        4,
+        19
+      ],
+      "licenseUrl": "https://www.cambridge.org/core/terms",
+      "containerTitle": "Artificial Intelligence",
+      "page": "3-42",
+      "isbn": [
+        "9780521519007",
+        "9780511794797"
+      ],
+      "catalogTitle": "Artificial Intelligence and Agents",
+      "titleMatch": true,
+      "publishedMatch": true,
+      "httpStatus": 200,
+      "bytes": 1923,
+      "sha256": "56393f0aa0db9f6077605831acc96f643a90a8259f5b13ac23961cb7e80c6209",
+      "fetchedAt": "2026-12-25T02:25:35+08:00",
+      "authors": "pending",
+      "affiliation": "pending"
+    }
+  ],
+  "checkedCount": 3,
+  "titleMatchCount": 3,
+  "trueReadback": "done",
+  "sendJudge": "pending",
+  "baweiVerdict": "pending",
+  "accepted": false,
+  "price": null
+}

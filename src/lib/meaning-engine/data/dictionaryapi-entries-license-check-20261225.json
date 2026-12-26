@@ -1,0 +1,26 @@
+{
+  "accepted": false,
+  "attributionRequired": false,
+  "catalogSha256": "8bf1deef720c3d406bee7cfb42820ec4f077e143df43227b6f349b7a09cc9f7b",
+  "cmd": "CMD20261225254",
+  "commercialAll": false,
+  "institution": "Free Dictionary API (dictionaryapi.dev)",
+  "license": "Free Dictionary API official site states Dictionary API is and always will be free for building games/learning apps; linked GitHub repo meetDeveloper/googleDictionaryAPI carries GPL-3.0 software license; no blanket commercial redistribution statement for definition data",
+  "pages": [
+    {
+      "bytes": 7062,
+      "httpStatus": 200,
+      "sha256": "d46c03d8650465eb3be409d613e6432a22c1f49cbd5f2b49ec3e2142c9fc9742",
+      "url": "https://dictionaryapi.dev/"
+    },
+    {
+      "bytes": 35149,
+      "httpStatus": 200,
+      "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
+      "url": "https://raw.githubusercontent.com/meetDeveloper/googleDictionaryAPI/master/LICENSE"
+    }
+  ],
+  "price": null,
+  "source": "dictionaryapi-entries",
+  "verdict": "checked-restricted"
+}

@@ -1,0 +1,55 @@
+{
+  "source": "loc-search",
+  "door": "official-open-api",
+  "endpoint": "https://www.loc.gov/search/",
+  "query": "q=artificial+intelligence&fo=json&c=3&sp=1",
+  "fetchedAt": "2026-12-24T19:10:46Z",
+  "httpStatus": 200,
+  "bytes": 43126,
+  "sha256": "fd17716a8dad4318dcecc634d800e5567eb088f87ec54028cbb63bd484943ac1",
+  "auth": "no-key",
+  "totalResults": 108051,
+  "totalResultsScope": "pagination.total for query artificial intelligence, not whole LOC collection",
+  "sampleCount": 3,
+  "entries": [
+    {
+      "id": "http://lccn.loc.gov/2022303183",
+      "title": "Robotics & artificial intelligence",
+      "date": "2020",
+      "url": "//lccn.loc.gov/2022303183",
+      "originalFormat": [
+        "book"
+      ],
+      "accessRestricted": false
+    },
+    {
+      "id": "https://www.copyright.gov/policy/artificial-intelligence/",
+      "title": "Artificial Intelligence Study",
+      "date": null,
+      "url": "https://www.copyright.gov/policy/artificial-intelligence/",
+      "originalFormat": [
+        "web page"
+      ],
+      "accessRestricted": false
+    },
+    {
+      "id": "http://www.loc.gov/item/2024739895/",
+      "title": "Evaluating the effectiveness of artificial intelligence systems in intelligence analysis",
+      "date": "2021",
+      "url": "https://www.loc.gov/item/2024739895/",
+      "originalFormat": [
+        "book"
+      ],
+      "accessRestricted": false
+    }
+  ],
+  "route": "gw_bus",
+  "sendJudge": "pending",
+  "baweiVerdict": "pending",
+  "trueReadback": "pending",
+  "accepted": false,
+  "price": null,
+  "cmd": "CMD20261225254",
+  "status": "draft-not-sent",
+  "note": "Library of Congress official loc.gov JSON API, no key; license unchecked, commercial not assumed; draft only, not sent to gw/Aladdin"
+}

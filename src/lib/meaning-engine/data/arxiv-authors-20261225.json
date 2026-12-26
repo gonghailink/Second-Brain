@@ -1,0 +1,85 @@
+{
+  "source": "arxiv",
+  "door": "official-open-api",
+  "cmd": "CMD20261225251",
+  "sampleSha256": "ca54258138965ccda40e134f694404c72930daf159254f971cece867f9dddffe",
+  "idListSha256": "634b454e87d3ac4be87f5f2f6367b45f8262545f5ba4b31c0afa025543cda31e",
+  "idListHttpStatus": 200,
+  "entries": [
+    {
+      "id": "2612.39769v1",
+      "authors": [
+        {
+          "name": "Weijie Lyu",
+          "affiliation": null
+        },
+        {
+          "name": "Dingyi Dai",
+          "affiliation": null
+        },
+        {
+          "name": "Ming-Hsuan Yang",
+          "affiliation": null
+        }
+      ],
+      "authorCount": 3,
+      "affiliationState": "pending"
+    },
+    {
+      "id": "2612.39768v1",
+      "authors": [
+        {
+          "name": "Yen-Jen Wang",
+          "affiliation": null
+        },
+        {
+          "name": "Shuying Deng",
+          "affiliation": null
+        },
+        {
+          "name": "Haozhe Jiang",
+          "affiliation": null
+        },
+        {
+          "name": "S. Shankar Sastry",
+          "affiliation": null
+        },
+        {
+          "name": "Haozhi Qi",
+          "affiliation": null
+        },
+        {
+          "name": "Pieter Abbeel",
+          "affiliation": null
+        }
+      ],
+      "authorCount": 6,
+      "affiliationState": "pending"
+    },
+    {
+      "id": "2612.39754v1",
+      "authors": [
+        {
+          "name": "Jihyuk Byun",
+          "affiliation": null
+        },
+        {
+          "name": "Jungmyung Wi",
+          "affiliation": null
+        },
+        {
+          "name": "Geewook Kim",
+          "affiliation": null
+        }
+      ],
+      "authorCount": 3,
+      "affiliationState": "pending"
+    }
+  ],
+  "totalAuthors": 12,
+  "authorState": "present",
+  "affiliationState": "pending",
+  "missing": "机构待补:官方API样本与id_list复抓均无arxiv:affiliation,待回原文核,不垫数",
+  "accepted": false,
+  "price": null
+}

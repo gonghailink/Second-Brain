@@ -1,0 +1,63 @@
+{
+  "source": "gbif-occurrence",
+  "kind": "gbif-true-readback",
+  "cmd": "CMD20261225254",
+  "catalogSha256": "ae82a324480d386010f82c2b55eb9fb5be931fa7889d6bd8943c6addcf389fad",
+  "readbackAt": "2026-12-24T18:50:00Z",
+  "method": "per-occurrence-key-true-fetch",
+  "endpointTemplate": "https://api.gbif.org/v1/occurrence/{key}",
+  "entries": [
+    {
+      "id": "182368733",
+      "scientificName": "Frangula dodonei subsp. dodonei",
+      "species": "Frangula alnus",
+      "kingdom": "Plantae",
+      "country": "France",
+      "eventDate": "2026-01-20",
+      "datasetKey": "857aa892-f762-11e1-a439-00145eb45e9a",
+      "license": "http://creativecommons.org/licenses/by/4.0/legalcode",
+      "institutionCode": "Conservatoire botanique national du Bassin parisien",
+      "match": true,
+      "readbackHttpStatus": 200,
+      "readbackBytes": 5049,
+      "readbackSha256": "173729bf0c77bdb9ebb3f39e1b5e69780e17e6438a8a8a047603a2ab11a9125d"
+    },
+    {
+      "id": "1826325281",
+      "scientificName": "Agriopis marginaria (Fabricius)",
+      "species": "Agriopis marginaria",
+      "kingdom": "Animalia",
+      "country": "Ireland",
+      "eventDate": "2026-01",
+      "datasetKey": "7e380070-f762-11e1-a439-00145eb45e9a",
+      "license": "http://creativecommons.org/publicdomain/zero/1.0/legalcode",
+      "institutionCode": "NHMUK",
+      "match": true,
+      "readbackHttpStatus": 200,
+      "readbackBytes": 6929,
+      "readbackSha256": "4475bf8853e5b3ddec198feed325f79bb129d12b5c8506900379c2c739e631c2"
+    },
+    {
+      "id": "2238275141",
+      "scientificName": "Hypholoma subericaeum (Fr.) Kühner",
+      "species": "Hypholoma subericaeum",
+      "kingdom": "Fungi",
+      "country": "Denmark",
+      "eventDate": "2026-01-10",
+      "datasetKey": "84d26682-f762-11e1-a439-00145eb45e9a",
+      "license": "http://creativecommons.org/licenses/by-nc/4.0/legalcode",
+      "institutionCode": null,
+      "match": true,
+      "readbackHttpStatus": 200,
+      "readbackBytes": 5722,
+      "readbackSha256": "4368d654fa9c2643dc1e4a162244246036a1ebd11a6ed09bb729144ab1d856ab"
+    }
+  ],
+  "checkedCount": 3,
+  "matchCount": 3,
+  "trueReadback": "done",
+  "sendJudge": "pending",
+  "baweiVerdict": "pending",
+  "accepted": false,
+  "price": null
+}

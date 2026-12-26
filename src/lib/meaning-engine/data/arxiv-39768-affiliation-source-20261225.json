@@ -1,0 +1,99 @@
+{
+  "source": "arxiv",
+  "id": "2612.39768v1",
+  "cmd": "CMD20261225252",
+  "fetchedAt": "2026-12-25T02:35:24.653508+08:00",
+  "pdf": {
+    "url": "https://arxiv.org/pdf/2612.39768",
+    "httpStatus": 200,
+    "bytes": 13875939,
+    "sha256": "f53278ce0c34c98df819ec0a56d7e2cc73eaae0007e40fd9d248292bd7df7d94",
+    "firstPageCrossCheck": true
+  },
+  "eprintSource": {
+    "url": "https://export.arxiv.org/e-print/2612.39768",
+    "httpStatus": 200,
+    "bytes": 13233909,
+    "sha256": "267c8243f3f566bb419c27e35685d37121bc137f1fa70d4343211a312fb81114",
+    "mainTexBytes": 3019,
+    "mainTexSha256": "e519c1421d2171743ae1c3672408dbb1f4c7bf3b180ab13f309fec40b1c62ae0"
+  },
+  "affiliationTable": {
+    "1": "University of California, Berkeley",
+    "2": "University of Chicago"
+  },
+  "authors": [
+    {
+      "name": "Yen-Jen Wang",
+      "markers": [
+        "1"
+      ],
+      "affiliations": [
+        "University of California, Berkeley"
+      ],
+      "equalAdvising": false
+    },
+    {
+      "name": "Shuying Deng",
+      "markers": [
+        "1"
+      ],
+      "affiliations": [
+        "University of California, Berkeley"
+      ],
+      "equalAdvising": false
+    },
+    {
+      "name": "Haozhe Jiang",
+      "markers": [
+        "1"
+      ],
+      "affiliations": [
+        "University of California, Berkeley"
+      ],
+      "equalAdvising": false
+    },
+    {
+      "name": "S. Shankar Sastry",
+      "markers": [
+        "1"
+      ],
+      "affiliations": [
+        "University of California, Berkeley"
+      ],
+      "equalAdvising": false
+    },
+    {
+      "name": "Haozhi Qi",
+      "markers": [
+        "2",
+        "\\dagger"
+      ],
+      "affiliations": [
+        "University of Chicago"
+      ],
+      "equalAdvising": true
+    },
+    {
+      "name": "Pieter Abbeel",
+      "markers": [
+        "1",
+        "\\dagger"
+      ],
+      "affiliations": [
+        "University of California, Berkeley"
+      ],
+      "equalAdvising": true
+    }
+  ],
+  "authorCount": 6,
+  "perAuthorMapped": 6,
+  "mappingState": "per-author-complete",
+  "equalAdvising": [
+    "Haozhi Qi",
+    "Pieter Abbeel"
+  ],
+  "note": "源码main.tex第60-63行上标映射+PDF首页交叉核一致;与HTML reprobe另两篇逐人齐合并为12/12,八维作者机构维翻pass待主席/指挥官合并验收,本件不自翻不自销账",
+  "accepted": false,
+  "price": null
+}

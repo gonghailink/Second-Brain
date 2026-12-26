@@ -1,0 +1,71 @@
+{
+  "accepted": false,
+  "baweiVerdict": "pending",
+  "catalogSha256": "ca54258138965ccda40e134f694404c72930daf159254f971cece867f9dddffe",
+  "checkedCount": 3,
+  "cmd": "CMD20261225251",
+  "entries": [
+    {
+      "absUrl": "https://arxiv.org/abs/2612.39769v1",
+      "affiliation": "pending",
+      "authorCount": 3,
+      "authors": [
+        "Weijie Lyu",
+        "Dingyi Dai",
+        "Ming-Hsuan Yang"
+      ],
+      "catalogTitle": "Busy Agents Act Like Humans: Embedding Psychology Experiments in Ordinary Work",
+      "id": "2612.39769v1",
+      "licence": "pending",
+      "primaryCategory": "cs.AI",
+      "submittedUtc": "23 Dec 2026 18:59:57 UTC",
+      "title": "Busy Agents Act Like Humans: Embedding Psychology Experiments in Ordinary Work",
+      "titleMatch": true
+    },
+    {
+      "absUrl": "https://arxiv.org/abs/2612.39768v1",
+      "affiliation": "pending",
+      "authorCount": 6,
+      "authors": [
+        "Yen-Jen Wang",
+        "Shuying Deng",
+        "Haozhe Jiang",
+        "S. Shankar Sastry",
+        "Haozhi Qi",
+        "Pieter Abbeel"
+      ],
+      "catalogTitle": "MimicNow: Full-Coverage, Large-Scale Motion Tracking in Minutes via World-Model Curricula",
+      "id": "2612.39768v1",
+      "licence": "pending",
+      "primaryCategory": "cs.RO",
+      "submittedUtc": "23 Dec 2026 18:59:52 UTC",
+      "title": "MimicNow: Full-Coverage, Large-Scale Motion Tracking in Minutes via World-Model Curricula",
+      "titleMatch": true
+    },
+    {
+      "absUrl": "https://arxiv.org/abs/2612.39754v1",
+      "affiliation": "pending",
+      "authorCount": 3,
+      "authors": [
+        "Jihyuk Byun",
+        "Jungmyung Wi",
+        "Geewook Kim"
+      ],
+      "catalogTitle": "Helpful to the User, Harmless to Others? A Live-Service Benchmark for Helpful and Harmless Web Agents When the Two Conflict",
+      "id": "2612.39754v1",
+      "licence": "pending",
+      "primaryCategory": "cs.AI",
+      "submittedUtc": "23 Dec 2026 18:58:02 UTC",
+      "title": "Helpful to the User, Harmless to Others? A Live-Service Benchmark for Helpful and Harmless Web Agents When the Two Conflict",
+      "titleMatch": true
+    }
+  ],
+  "kind": "arxiv-true-readback",
+  "method": "abs-page-true-fetch",
+  "price": null,
+  "readbackAt": "2026-12-25T02:14:00+08:00",
+  "sendJudge": "pending",
+  "source": "arxiv",
+  "titleMatchCount": 3,
+  "trueReadback": "done"
+}

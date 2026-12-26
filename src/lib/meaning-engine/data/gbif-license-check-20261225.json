@@ -1,0 +1,68 @@
+{
+  "source": "gbif-occurrence",
+  "kind": "gbif-license-check",
+  "cmd": "CMD20261225254",
+  "catalogSha256": "ae82a324480d386010f82c2b55eb9fb5be931fa7889d6bd8943c6addcf389fad",
+  "checkedAt": "2026-12-24T18:51:00Z",
+  "method": "per-dataset-metadata-license-cross-check",
+  "entries": [
+    {
+      "id": "182368733",
+      "datasetKey": "857aa892-f762-11e1-a439-00145eb45e9a",
+      "datasetTitle": "Observations du Conservatoire botanique national du Bassin parisien.",
+      "recordLicense": "http://creativecommons.org/licenses/by/4.0/legalcode",
+      "datasetLicense": "http://creativecommons.org/licenses/by/4.0/legalcode",
+      "licenseMatch": true,
+      "licenseName": "CC BY 4.0",
+      "commercialUse": true,
+      "attributionRequired": true,
+      "datasetHttpStatus": 200,
+      "datasetBytes": 4134,
+      "datasetSha256": "b4b251e580fe49f2498a1cdfce130c414c08a29a0cac1ce5df4a92b86340def9"
+    },
+    {
+      "id": "1826325281",
+      "datasetKey": "7e380070-f762-11e1-a439-00145eb45e9a",
+      "datasetTitle": "Natural History Museum (London) Collection Specimens",
+      "recordLicense": "http://creativecommons.org/publicdomain/zero/1.0/legalcode",
+      "datasetLicense": "http://creativecommons.org/publicdomain/zero/1.0/legalcode",
+      "licenseMatch": true,
+      "licenseName": "CC0 1.0",
+      "commercialUse": true,
+      "attributionRequired": false,
+      "datasetHttpStatus": 200,
+      "datasetBytes": 31502,
+      "datasetSha256": "1bf3757c17dca072d19608a8c186b62db7709df1762eb08fbb37aec3473590c8"
+    },
+    {
+      "id": "2238275141",
+      "datasetKey": "84d26682-f762-11e1-a439-00145eb45e9a",
+      "datasetTitle": "Danish Mycological Society, fungal records database",
+      "recordLicense": "http://creativecommons.org/licenses/by-nc/4.0/legalcode",
+      "datasetLicense": "http://creativecommons.org/licenses/by-nc/4.0/legalcode",
+      "licenseMatch": true,
+      "licenseName": "CC BY-NC 4.0",
+      "commercialUse": false,
+      "attributionRequired": true,
+      "datasetHttpStatus": 200,
+      "datasetBytes": 55905,
+      "datasetSha256": "a72fe066cac70826ab9608ae04f8427e8f632ff2c1f9b33223feebeb75fbda3e"
+    }
+  ],
+  "ccByCount": 1,
+  "cc0Count": 1,
+  "ccByNcCount": 1,
+  "commercialCount": 2,
+  "noncommercialCount": 1,
+  "commercialAll": false,
+  "termsPage": {
+    "url": "https://www.gbif.org/terms",
+    "httpStatus": 403,
+    "bytes": 5963,
+    "sha256": "44fb9b558f60a46fd87894fca05f5cdda6daafe8be8eb64b03a303d1aca7563d",
+    "note": "terms page 403, not relied on; per-record/dataset license fields are the evidence"
+  },
+  "verdict": "checked-per-record-mixed-cc-by-nc-noncommercial",
+  "accepted": false,
+  "price": null
+}

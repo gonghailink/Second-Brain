@@ -1,0 +1,50 @@
+{
+  "accepted": false,
+  "catalogSha256": "4b30c747e3db332b4f18757aeee6d77b825dd0c55f1866811b4e1ddcaf0fb203",
+  "checked": 3,
+  "cmd": "CMD20261225254",
+  "entries": [
+    {
+      "alphaTwoCode": "DE",
+      "country": "Germany",
+      "domainCount": 1,
+      "firstDomain": "iubh-fernstudium.de",
+      "httpStatus": 200,
+      "match": true,
+      "name": "IU Internationale Hochschule GmbH",
+      "refetchBytes": 60856,
+      "refetchSha256": "4b30c747e3db332b4f18757aeee6d77b825dd0c55f1866811b4e1ddcaf0fb203",
+      "stateProvince": "Thuringia"
+    },
+    {
+      "alphaTwoCode": "DE",
+      "country": "Germany",
+      "domainCount": 1,
+      "firstDomain": "akad.de",
+      "httpStatus": 200,
+      "match": true,
+      "name": "AKAD Hochschulen für Berufstätige, Fachhochschule Leipzig",
+      "refetchBytes": 60856,
+      "refetchSha256": "4b30c747e3db332b4f18757aeee6d77b825dd0c55f1866811b4e1ddcaf0fb203",
+      "stateProvince": null
+    },
+    {
+      "alphaTwoCode": "DE",
+      "country": "Germany",
+      "domainCount": 1,
+      "firstDomain": "asfh-berlin.de",
+      "httpStatus": 200,
+      "match": true,
+      "name": "Alice-Salomon-Fachhochschule für Sozialarbeit und Sozialpädagogik Berlin",
+      "refetchBytes": 60856,
+      "refetchSha256": "4b30c747e3db332b4f18757aeee6d77b825dd0c55f1866811b4e1ddcaf0fb203",
+      "stateProvince": null
+    }
+  ],
+  "matchCount": 3,
+  "price": null,
+  "refetchSha256": "4b30c747e3db332b4f18757aeee6d77b825dd0c55f1866811b4e1ddcaf0fb203",
+  "refetchTotalResults": 321,
+  "source": "hipolabs-universities",
+  "trueReadback": "done"
+}

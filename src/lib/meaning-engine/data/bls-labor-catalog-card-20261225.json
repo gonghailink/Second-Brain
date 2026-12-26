@@ -1,0 +1,49 @@
+{
+  "source": "bls-labor",
+  "door": "official-open-api",
+  "endpoint": "https://api.bls.gov/publicAPI/v2/timeseries/data/LNS14000000",
+  "query": "startyear=2025&endyear=2026",
+  "fetchedAt": "2026-12-24T19:22:39Z",
+  "httpStatus": 200,
+  "bytes": 2313,
+  "sha256": "9ea758c331e5a1843ff59ec19880b4e2bc4dce3b3b6e00b7d5bb99b5490b0449",
+  "auth": "no-key",
+  "totalResults": 23,
+  "totalResultsScope": "monthly data points returned for series LNS14000000 startyear=2025 endyear=2026, not all BLS series",
+  "sampleCount": 3,
+  "entries": [
+    {
+      "seriesId": "LNS14000000",
+      "year": "2026",
+      "period": "M11",
+      "periodName": "November",
+      "value": "4.0",
+      "latest": true
+    },
+    {
+      "seriesId": "LNS14000000",
+      "year": "2026",
+      "period": "M10",
+      "periodName": "October",
+      "value": "4.1",
+      "latest": false
+    },
+    {
+      "seriesId": "LNS14000000",
+      "year": "2026",
+      "period": "M09",
+      "periodName": "September",
+      "value": "4.2",
+      "latest": false
+    }
+  ],
+  "route": "gw_bus",
+  "sendJudge": "pending",
+  "baweiVerdict": "pending",
+  "trueReadback": "pending",
+  "accepted": false,
+  "price": null,
+  "cmd": "CMD20261225254",
+  "status": "catalog-registered-not-sent",
+  "note": "BLS api.bls.gov public API v2 official, no key (catalog disabled without registration key, series title not in response); labor statistics domain; license unchecked, commercial not assumed; draft only, not sent to gw/Aladdin"
+}

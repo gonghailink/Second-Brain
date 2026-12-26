@@ -1,0 +1,133 @@
+{
+  "kind": "gw-send-judge-dry-run-evidence",
+  "cmd": "CMD20261225252",
+  "generatedAt": "2026-12-24T18:29:35.348Z",
+  "mode": "dry-run",
+  "networkCalls": 0,
+  "delivered": false,
+  "accepted": false,
+  "price": null,
+  "note": "night no real send, no approval card; topic=meaning-engine-send-judge proposed pending commander confirm; recipient resolved: mesh_publish has no to field",
+  "runs": [
+    {
+      "kind": "gw-send-judge-dry-run",
+      "cmd": "CMD20261225251",
+      "mode": "dry-run",
+      "dryRun": true,
+      "networkCalls": 0,
+      "delivered": false,
+      "sendJudge": "ready",
+      "baweiVerdict": "pending",
+      "trueReadback": "pending",
+      "accepted": false,
+      "price": null,
+      "route": "gw_bus",
+      "keyIssuer": "gw_assigned",
+      "directConnection": false,
+      "wouldCall": {
+        "connector": "custom.nexus-prime-gw",
+        "client": "client_mesh.py",
+        "tool": "mesh_publish",
+        "host": "gw.333200.xyz",
+        "commandPreview": "python3 ~/workspace/custom-connectors/custom.nexus-prime-gw/bin/client_mesh.py call-tool --name mesh_publish --arguments-file <envelope.json>"
+      },
+      "envelope": {
+        "level": "routine",
+        "kind": "message",
+        "topic": "meaning-engine-send-judge",
+        "topicStatus": "proposed-pending-commander-confirm: not created/subscribed by this draft; do not pollute aladdin-daily",
+        "body": "【送判·arxiv】目录卡 3 条送 gw/阿拉丁判定（CMD251/252）:catalogSha256=ca54258138965ccda40e134f694404c72930daf159254f971cece867f9dddffe entries=2612.39769v1,2612.39768v1,2612.39754v1 fingerprint=fnv:8b9576cca8a995a4 route=gw_bus key=gw_assigned baweiVerdict=pending trueReadback=pending accepted=false price=null",
+        "evidence_ref": "ca54258138965ccda40e134f694404c72930daf159254f971cece867f9dddffe",
+        "reply_to": null,
+        "to": null,
+        "recipientResolution": "resolved-no-recipient-field: mesh_publish has no to/recipient field (broadcast ledger); route by topic=meaning-engine-send-judge + level=routine; do not invent an Aladdin id",
+        "judgeAudience": "DeepRhys usr-db02a2a6-7122-470e-92b1-009414ff66f8 (commander / aladdin-side routine owner; subscription topics=null=all, wake routine)",
+        "title": "【送判·arxiv】目录卡送 gw/阿拉丁判定（CMD251/252）"
+      },
+      "meshPublishArgs": {
+        "level": "routine",
+        "kind": "message",
+        "topic": "meaning-engine-send-judge",
+        "body": "【送判·arxiv】目录卡 3 条送 gw/阿拉丁判定（CMD251/252）:catalogSha256=ca54258138965ccda40e134f694404c72930daf159254f971cece867f9dddffe entries=2612.39769v1,2612.39768v1,2612.39754v1 fingerprint=fnv:8b9576cca8a995a4 route=gw_bus key=gw_assigned baweiVerdict=pending trueReadback=pending accepted=false price=null",
+        "evidence_ref": "ca54258138965ccda40e134f694404c72930daf159254f971cece867f9dddffe"
+      },
+      "pack": {
+        "kind": "arxiv-send-judge-pack",
+        "source": "arxiv",
+        "catalogSha256": "ca54258138965ccda40e134f694404c72930daf159254f971cece867f9dddffe",
+        "sampleCount": 3,
+        "entryRefs": [
+          "2612.39769v1",
+          "2612.39768v1",
+          "2612.39754v1"
+        ],
+        "fingerprint": "fnv:8b9576cca8a995a4"
+      },
+      "blockers": [
+        "topic pending commander confirm: meaning-engine-send-judge is a draft proposal, not created/subscribed; do not pollute aladdin-daily",
+        "night rule: no real send, no approval card; real send needs named operator in daytime",
+        "after real send: mesh_read(topic=meaning-engine-send-judge) readback of event id + bawei verdict + true readback still pending"
+      ]
+    },
+    {
+      "kind": "gw-send-judge-dry-run",
+      "cmd": "CMD20261225251",
+      "mode": "dry-run",
+      "dryRun": true,
+      "networkCalls": 0,
+      "delivered": false,
+      "sendJudge": "ready",
+      "baweiVerdict": "pending",
+      "trueReadback": "pending",
+      "accepted": false,
+      "price": null,
+      "route": "gw_bus",
+      "keyIssuer": "gw_assigned",
+      "directConnection": false,
+      "wouldCall": {
+        "connector": "custom.nexus-prime-gw",
+        "client": "client_mesh.py",
+        "tool": "mesh_publish",
+        "host": "gw.333200.xyz",
+        "commandPreview": "python3 ~/workspace/custom-connectors/custom.nexus-prime-gw/bin/client_mesh.py call-tool --name mesh_publish --arguments-file <envelope.json>"
+      },
+      "envelope": {
+        "level": "routine",
+        "kind": "message",
+        "topic": "meaning-engine-send-judge",
+        "topicStatus": "proposed-pending-commander-confirm: not created/subscribed by this draft; do not pollute aladdin-daily",
+        "body": "【送判·crossref】目录卡 3 条送 gw/阿拉丁判定（CMD251/252）:catalogSha256=378a4aea98c6c66aa300942ca70f9f2983c3eae161d47dde307780988db2e5ca entries=10.1017/9781108164085.002,10.1017/9781009258227.003,10.1017/cbo9780511794797.002 fingerprint=fnv:342ad9ddbff61583 route=gw_bus key=gw_assigned baweiVerdict=pending trueReadback=pending accepted=false price=null",
+        "evidence_ref": "378a4aea98c6c66aa300942ca70f9f2983c3eae161d47dde307780988db2e5ca",
+        "reply_to": null,
+        "to": null,
+        "recipientResolution": "resolved-no-recipient-field: mesh_publish has no to/recipient field (broadcast ledger); route by topic=meaning-engine-send-judge + level=routine; do not invent an Aladdin id",
+        "judgeAudience": "DeepRhys usr-db02a2a6-7122-470e-92b1-009414ff66f8 (commander / aladdin-side routine owner; subscription topics=null=all, wake routine)",
+        "title": "【送判·crossref】目录卡送 gw/阿拉丁判定（CMD251/252）"
+      },
+      "meshPublishArgs": {
+        "level": "routine",
+        "kind": "message",
+        "topic": "meaning-engine-send-judge",
+        "body": "【送判·crossref】目录卡 3 条送 gw/阿拉丁判定（CMD251/252）:catalogSha256=378a4aea98c6c66aa300942ca70f9f2983c3eae161d47dde307780988db2e5ca entries=10.1017/9781108164085.002,10.1017/9781009258227.003,10.1017/cbo9780511794797.002 fingerprint=fnv:342ad9ddbff61583 route=gw_bus key=gw_assigned baweiVerdict=pending trueReadback=pending accepted=false price=null",
+        "evidence_ref": "378a4aea98c6c66aa300942ca70f9f2983c3eae161d47dde307780988db2e5ca"
+      },
+      "pack": {
+        "kind": "crossref-send-judge-pack",
+        "source": "crossref",
+        "catalogSha256": "378a4aea98c6c66aa300942ca70f9f2983c3eae161d47dde307780988db2e5ca",
+        "sampleCount": 3,
+        "entryRefs": [
+          "10.1017/9781108164085.002",
+          "10.1017/9781009258227.003",
+          "10.1017/cbo9780511794797.002"
+        ],
+        "fingerprint": "fnv:342ad9ddbff61583"
+      },
+      "blockers": [
+        "topic pending commander confirm: meaning-engine-send-judge is a draft proposal, not created/subscribed; do not pollute aladdin-daily",
+        "night rule: no real send, no approval card; real send needs named operator in daytime",
+        "after real send: mesh_read(topic=meaning-engine-send-judge) readback of event id + bawei verdict + true readback still pending"
+      ]
+    }
+  ]
+}

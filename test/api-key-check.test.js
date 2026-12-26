@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const K = require('./api_key_check.js');
+const K = require('../src/lib/api_key_check.js');
 const REC = { state: 'verified', provider: 'openai',
   fingerprint: 'fp_abc12345', lastVerifiedAt: '2026-12-20' };
 const TODAY = '2026-12-24';

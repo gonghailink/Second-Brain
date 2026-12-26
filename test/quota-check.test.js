@@ -3,7 +3,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const m = require('./quota_check.js');
+const m = require('../src/lib/quota_check.js');
 
 const MIB = m.MIB;
 
@@ -141,6 +141,6 @@ test('不改输入，公共面无内部方法名', () => {
   m.checkQuota('entry', { usage, increment: { devices: 1 }, config });
   assert.deepEqual(usage, { devices: 1 });
   assert.deepEqual(config, { entry: { devices: 3 }, medium: { devices: 6 } });
-  const src = fs.readFileSync(path.join(__dirname, 'quota_check.js'), 'utf8');
+  const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'lib', 'quota_check.js'), 'utf8');
   assert.equal(src.includes('八维'), false);
 });

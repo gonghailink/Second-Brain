@@ -3,7 +3,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const m = require('./invoice_check.js');
+const m = require('../src/lib/invoice_check.js');
 
 // 合成订单仅验逻辑，明标非定价决定：中级年付、实付 120（合成）
 const order = { tier: 'medium', orderStatus: 'paid', amountPaid: 120,
@@ -110,6 +110,6 @@ test('意图双闸 fail-closed：通道未开拒，开后只出意图不开票',
 });
 
 test('公共面无内部方法名', () => {
-  const src = fs.readFileSync(path.join(__dirname, 'invoice_check.js'), 'utf8');
+  const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'lib', 'invoice_check.js'), 'utf8');
   assert.equal(/八维|判决器|军师|gw\.|octafuse/i.test(src), false);
 });

@@ -3,7 +3,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const m = require('./shop_logic.js');
+const m = require('../src/lib/shop_logic.js');
 
 test('商店只卖会员、市场只做虚拟世界购物/开店/广告，不混卖', () => {
   assert.deepEqual([...m.SHOP.sells], ['membership_tier']);
@@ -109,6 +109,6 @@ test('会员状态：active/宽限只读/expired，宽限天数由宿主配置',
 
 test('未知等级抛错不静默降级；公共面无内部方法名', () => {
   assert.throws(() => m.shopCatalog('vip'), RangeError);
-  const src = fs.readFileSync(path.join(__dirname, 'shop_logic.js'), 'utf8');
+  const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'lib', 'shop_logic.js'), 'utf8');
   assert.ok(!src.includes('八维'), 'public code must not expose internal method name');
 });

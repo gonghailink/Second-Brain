@@ -1,7 +1,7 @@
 'use strict';
 const assert = require('node:assert');
 const { DEFAULT_QUOTAS, validateActivationPolicy,
-  checkActivation, checkExpiry } = require('./activation_check.js');
+  checkActivation, checkExpiry } = require('../src/lib/activation_check.js');
 let n = 0; const t = (name, fn) => { fn(); n++; console.log('ok', name); };
 const base = { activationId: 'act-1', userId: 'u1', event: 'payment_confirmed',
   orderId: 'ord-1', startsAt: '2026-12-24T23:00:00+08:00',

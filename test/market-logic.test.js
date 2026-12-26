@@ -3,7 +3,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const m = require('./market_logic.js');
+const m = require('../src/lib/market_logic.js');
 
 test('市场三区与 shop_logic 边界对平：购物/开店/广告，不卖会员', () => {
   assert.deepEqual(m.ZONES.map((z) => z.id), [...m.MARKET.zones]);
@@ -148,6 +148,6 @@ test('市场自身设置：默认三区序，坏顺序/坏开关拒绝', () => {
 });
 
 test('公共面无内部方法名', () => {
-  const src = fs.readFileSync(path.join(__dirname, 'market_logic.js'), 'utf8');
+  const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'lib', 'market_logic.js'), 'utf8');
   assert.ok(!src.includes('八维'), 'public code must not expose internal method name');
 });

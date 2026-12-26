@@ -1,7 +1,7 @@
 'use strict';
 const assert = require('node:assert');
 const { validateDevMarketPolicy, checkCountryCompliance,
-  checkDevProductListing } = require('./dev_market_check.js');
+  checkDevProductListing } = require('../src/lib/dev_market_check.js');
 const base = { sellerId: 'u1', marketOpen: true, category: 'skill',
   tier: 'entry', ownsRights: true, licenseType: 'proprietary',
   sellerCountry: 'US', targetCountries: ['US', 'GB'],

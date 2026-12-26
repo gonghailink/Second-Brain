@@ -3,7 +3,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const m = require('./renew_check.js');
+const m = require('../src/lib/renew_check.js');
 
 // 合成会员仅验逻辑，明标非定价决定：中级档 2027-03-31 到期
 const base = { tier: 'medium', expiresAt: '2027-03-31', today: '2027-03-01',
@@ -148,7 +148,7 @@ test('动作面：取消自动续随时放行不罚没，倒签/删数据恒拒'
 });
 
 test('公共面无内部方法名，续费永不指市场', () => {
-  const src = fs.readFileSync(path.join(__dirname, 'renew_check.js'), 'utf8');
+  const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'lib', 'renew_check.js'), 'utf8');
   assert.equal(/八维/.test(src), false);
   assert.equal(/venue:\s*'market'|venueFor\('market'\)/.test(src), false);
 });

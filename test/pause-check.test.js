@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const m = require('./pause_check.js');
+const m = require('../src/lib/pause_check.js');
 
 const base = { tier: 'medium', expiresAt: '2027-03-31', today: '2027-03-01',
   pauseDays: 14, history: [] };
@@ -183,7 +183,7 @@ test('动作面：恢复随时放行、延长有界、暂停中写/续拒、删�
 });
 
 test('公共面无内部方法名，暂停永不指市场', () => {
-  const src = fs.readFileSync(path.join(__dirname, 'pause_check.js'), 'utf8');
+  const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'lib', 'pause_check.js'), 'utf8');
   assert.equal(/八维|判决器|军师|gw\.|octafuse/i.test(src), false);
   assert.equal(/venue:\s*'market'/.test(src), false);
 });

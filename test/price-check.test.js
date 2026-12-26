@@ -3,7 +3,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const m = require('./price_check.js');
+const m = require('../src/lib/price_check.js');
 
 // 合成测试价表（仅验校验逻辑，不是定价决定；真定价保留域未定）
 const SYNTHETIC = {
@@ -155,7 +155,7 @@ test('价表变更：涨/降/不变逐档明标，待定不算涨幅', () => {
 });
 
 test('公共面无内部方法名；暂定价可配置且未批准不可售', () => {
-  const src = fs.readFileSync(path.join(__dirname, 'price_check.js'), 'utf8');
+  const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'lib', 'price_check.js'), 'utf8');
   assert.equal(src.includes('八' + '维'), false);
   assert.deepEqual({ ...m.DEFAULT_PRICE_TABLE.monthly }, { free: 0, entry: 15, medium: 35, advanced: 70 });
   assert.equal(m.DEFAULT_PRICE_TABLE.approved, false);

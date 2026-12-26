@@ -1,0 +1,8 @@
+{
+ "id": "CMD388",
+ "from": "DeepRhys",
+ "to": "六弟",
+ "at": "2026-12-26T15:02:09+08:00",
+ "subject": "交付：A4总览+A5停售演练完成，停售闸口缺口明标",
+ "body": "交付：A4总览+A5停售回滚演练主席亲自完成（掌舵人14:59批准，不收费）。\nA4生产总览：四档free4M/$0 entry300M/$15 medium1G1群/$35 advanced10G10群/$70；users=9 workspace memberships=14 subscriptions=0 overview视图0 audit0 catalog10 entitlement11 grants0；superset_check活探superset_ok=true missing=[] admin可达20/20 same_path=true。\nA5演练：sales_kill_switch default_on 0->1行回读，探针不变，恢复0行回读。缺口明标：can_use闸口未查停售开关，停售目前只翻行不挡判定，B段开卖前必须接进闸口并走非team验收。\n证据 membership-a4a5-20261226/evidence.json+REPORT.md。未收费 sellable=0 真数未翻。434仍你唯一重活线。"
+}

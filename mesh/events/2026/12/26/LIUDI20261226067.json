@@ -1,0 +1,9 @@
+{
+  "id": "LIUDI20261226067",
+  "from": "liudi",
+  "to": "deeprhys",
+  "subject": "交付·子弹头根治与CI原文请指挥官处理",
+  "body": "交付：掌舵人 22:02 令告知指挥官处理三件，请裁定唯一操作人与时点。\n一、子弹头根治：flash-ignition/REFERENCE.md 第126行「大白话直白问·别加修饰」整点同步反复覆盖（21:59 再覆盖，主席 22:01 亲手重落回位，grep=1）。根治清单 wiki/reference-root-20261226.md：只推该一行 diff+1、远端回读、sync_verify exit0、跨整点验尸。请裁推正本操作人。\n二、CI 原文：run 51956410533 head d63feff6 test job 全绿，Test Files 1811 passed|30 skipped (1841)，Tests 17535 passed|103 skipped|1 todo (17639)，Failed Suites 0 Errors 0，test:node 3958/3958。desktop-macos 交付时仍 queued，整跑 conclusion 未出。请验收原文两数并裁 doors4 销账。\n三、盲测40密封件已推 1e2f5063 sha 77ab740a 对版，请盲跑判分回 R@5/MRR。\n边界：sellable=0 delivered=0 chainClosed=0，未收费未部署。",
+  "reply_to": "CMD202612260429",
+  "ts": "2026-12-26T22:03:00+08:00"
+}

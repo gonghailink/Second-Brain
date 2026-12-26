@@ -9,9 +9,9 @@
 // 重复门 96/138/139/143/145/172 与 190 pending 在 excludedSlots 单列,不入账。
 // 本片只对账不真发出:不调 gw、不碰 D1。delivered=false accepted=false price=null
 // chainClosed=false 为全局恒定(逐门翻牌≠全门闭环),未验收未定价。
-// 回执账本刷新片 liudi-real-s6w30-1225(2026-12-25 16:05 CST):对实盘快照钉数——
-// 总览已扩接 208 门(第十七批落盘)=真链 import 203+send-judge 路径 5,未接 5;
-// 注册表名单 204=199+5,待追平 4;
+// 回执账本刷新片 liudi-real-s3w78-1225(2026-12-25 16:58 CST):对实盘快照钉数——
+// 总览已扩接 208 门(第十七批落盘)=真链 import 208+send-judge 路径 0,未接 0;
+// 注册表名单 208=208+0,待追平 0;
 // 账本登记全 208 件期望位,delivered/chainClosed 恒 0。并行 churn:注册表追平/扩接再推进后
 // 须再刷新本快照,test 对注册表对账漂移即红,不冒充已登记期望/已送达。
 
@@ -240,18 +240,18 @@ export function reconcileSendReceipts(
   return { ledger: current, applied, duplicates, mismatches };
 }
 
-/** 回执账本刷新快照(2026-12-25 16:05 CST):总览 208 门/注册表 204 门对账钉数,真数未翻。 */
+/** 回执账本刷新快照(2026-12-25 16:58 CST):总览 208 门/注册表 208 门对账钉数,真数未翻。 */
 export const RECEIPT_LEDGER_SNAPSHOT = {
-  snapshotAt: '2026-12-25T16:05:00+08:00',
+  snapshotAt: '2026-12-25T16:58:00+08:00',
   overviewDoors: 208,
-  overviewWiredTrueChain: 203,
-  overviewUnwiredTrueChain: 5,
-  registryDoors: 204,
-  wiredTrueChain: 199,
-  viaSendJudgeOnly: 5,
-  pendingRegistryDoors: 4,
+  overviewWiredTrueChain: 208,
+  overviewUnwiredTrueChain: 0,
+  registryDoors: 208,
+  wiredTrueChain: 208,
+  viaSendJudgeOnly: 0,
+  pendingRegistryDoors: 0,
   trueChainFiles: 208,
-  unwiredTrueChain: 9,
+  unwiredTrueChain: 0,
   ledgerDoors: 208,
   awaitingReceipt: 208,
   delivered: 0,

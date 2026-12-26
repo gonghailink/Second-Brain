@@ -1,14 +1,14 @@
 // 意义引擎批量送判队列骨架 · 真接线 gw 送判通道施工片
 // (掌舵人2026-12-25 14:38令开始真接线、14:40全权授权 · liudi-real-s3w1-1225)
 //
-// 盘点快照(2026-12-25 16:03 CST 刷新实查 · liudi-real-s2w39-1225):
+// 盘点快照(2026-12-25 16:58 CST 刷新实查 · liudi-real-s2w83-1225):
 // - 送判包 src/lib/meaning-engine/*send-judge-pack.ts 共 210 件,全部 route='gw_bus'
 //   (keyIssuer='gw_assigned',不直连,delivered=false,sendJudge 只许 pending→ready)。
-// - true-chain 共 208 件;doors-overview.ts 已接 204 门 = 199 件 true-chain import
-//   + 5 件送判路径(pubchem/federalregister/loc/bls-labor/cdc-mortality),
-//   总览口径未接 true-chain 9 件;注册表 doors-registry.ts 逐门登记
-//   wiredInOverview / inOverviewViaSendJudgeOnly,注册表已追平 204 门(199+5),
-//   pendingRegistryDoors=0;本队列入队 204 门与总览/注册表对账。
+// - true-chain 共 208 件;doors-overview.ts 已接 208 门 = 208 件 true-chain import
+//   (第十七批落盘,原 5 件送判路径 pubchem/federalregister/loc/bls-labor/cdc-mortality
+//   已真接 true-chain,viaSendJudgeOnly=0),总览口径未接 true-chain 0 件;
+//   注册表 doors-registry.ts 已追平 208 门,pendingRegistryDoors=0;
+//   本队列入队 208 门与总览/注册表对账。
 // - arXiv 单件真送达先例:2026-12-25 10:53 topic=meaning-engine-send-judge
 //   event=01MANHVKP5Q2ZTPJ7NDSP9QXNX delivered=1 readback=1。
 //   这是单件实证,不是批量通道已开;本队列不把先例计入批量 delivered 数。
@@ -93,18 +93,18 @@ export interface DoorsSendQueue {
   price: null;
 }
 
-/** 送判队列刷新快照(2026-12-25 16:03 CST):总览/注册表 204 门,入队 204 门,真数未翻。 */
+/** 送判队列刷新快照(2026-12-25 16:57 CST):总览/注册表 208 门,入队 208 门,真数未翻。 */
 export const SEND_QUEUE_SNAPSHOT = {
-  snapshotAt: '2026-12-25T16:03:00+08:00',
-  overviewDoors: 204,
-  overviewWiredTrueChain: 199,
-  enqueuedDoors: 204,
-  wiredTrueChain: 199,
-  viaSendJudgeOnly: 5,
+  snapshotAt: '2026-12-25T16:58:00+08:00',
+  overviewDoors: 208,
+  overviewWiredTrueChain: 208,
+  enqueuedDoors: 208,
+  wiredTrueChain: 208,
+  viaSendJudgeOnly: 0,
   pendingRegistryDoors: 0,
   trueChainFiles: 208,
-  unwiredTrueChain: 9,
-  overviewUnwiredTrueChain: 9,
+  unwiredTrueChain: 0,
+  overviewUnwiredTrueChain: 0,
   delivered: 0,
   chainClosed: 0,
   accepted: false,

@@ -17,7 +17,7 @@ import {
   type DoorsExpectedShaRegistry,
 } from './doors-expected-sha-registry';
 
-/** 消费片实盘快照钉数:与期望 sha 登记表同源(注册表已追平总览 204=199+5,未接 9,pendingRegistryDoors=0)。 */
+/** 消费片实盘快照钉数:与期望 sha 登记表同源(注册表已追平总览 208=208+0,未接 0,pendingRegistryDoors=0)。 */
 export const EXPECTED_SHA_CONSUMER_SNAPSHOT = EXPECTED_SHA_SNAPSHOT;
 import type { DoorsOverview } from './doors-overview';
 import { DOORS_REGISTRY, type DoorsRegistry } from './doors-registry';

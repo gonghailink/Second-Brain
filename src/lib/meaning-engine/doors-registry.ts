@@ -1,5 +1,5 @@
 // 意义引擎小门注册表索引 · 真接线第一片 (掌舵人2026-12-25 14:38令开始真接线 · liudi-real-s2w1-1225)
-// 注册表刷新片 liudi-real-s4w42-1225:总览扩接推进中,快照对实盘刷新(2026-12-25T16:05:00+08:00)。
+// 注册表刷新片 liudi-real-s4w88-1225:总览扩接推进中,快照对实盘刷新(2026-12-25T16:59:00+08:00)。
 // 快照口径:盘点实盘 src/lib/meaning-engine/*true-chain.ts 共 208 件;
 // doors-overview.ts 以 true-chain import 真接线 208 件(wiredInOverview=true,第十七批落盘后全接),
 // 未接 0 件——注册表只是索引,接进总览≠已送达≠闭环,不冒充送达完成。
@@ -45,7 +45,7 @@ export interface DoorsRegistry {
 
 export const DOORS_REGISTRY: DoorsRegistry = {
   kind: 'meaning-engine-doors-registry',
-  snapshotAt: '2026-12-25T16:05:00+08:00',
+  snapshotAt: '2026-12-25T16:59:00+08:00',
   entries:   [
     {
       "id": "adviceslip-search",

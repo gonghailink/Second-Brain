@@ -14,21 +14,21 @@ import { DOORS_REGISTRY, type DoorsRegistry } from './doors-registry';
 import type { DoorsOverview } from './doors-overview';
 
 /**
- * 实盘快照钉数(2026-12-25 16:02 CST 对实盘刷新 · liudi-real-s3w36-1225):
- * 注册表已追平总览 204 门 = true-chain import 199 + send-judge-only 5,未接 9 件,
- * true-chain 实盘 208 件;别名 15 门、其余 189 门同名直通。
- * 总览实盘已扩接 204 门(199+5),pendingRegistryDoors=0。并行扩接再推进后须再刷新,
+ * 实盘快照钉数(2026-12-25 16:59 CST 对实盘刷新 · liudi-real-s3w79-1225):
+ * 注册表已追平总览 208 门 = true-chain import 208 + send-judge-only 0,未接 0 件,
+ * true-chain 实盘 208 件;别名 15 门、其余 193 门同名直通。
+ * 总览实盘已扩接 208 门(208+0),pendingRegistryDoors=0。并行扩接再推进后须再刷新,
  * test 以注册表实盘对账漂移即红。
  */
 export const EXPECTED_SHA_SNAPSHOT = {
-  snapshotAt: '2026-12-25T16:02:00+08:00',
-  wiredDoors: 204,
-  wiredTrueChain: 199,
-  sendJudgeOnly: 5,
-  unwiredTrueChain: 9,
+  snapshotAt: '2026-12-25T16:59:00+08:00',
+  wiredDoors: 208,
+  wiredTrueChain: 208,
+  sendJudgeOnly: 0,
+  unwiredTrueChain: 0,
   trueChainFiles: 208,
-  overviewDoors: 204,
-  overviewWiredTrueChain: 199,
+  overviewDoors: 208,
+  overviewWiredTrueChain: 208,
   pendingRegistryDoors: 0,
   aliasDoors: 15,
   delivered: false,
@@ -37,7 +37,7 @@ export const EXPECTED_SHA_SNAPSHOT = {
   chainClosed: false,
 } as const;
 
-/** 总览 DoorSource → 注册表 id 别名(其余 189 门同名直通)。 */
+/** 总览 DoorSource → 注册表 id 别名(其余 193 门同名直通)。 */
 export const OVERVIEW_SOURCE_TO_REGISTRY_ID: Readonly<Record<string, string>> = {
   'usgs-earthquake': 'usgs',
   'us-treasury-fiscaldata': 'treasury',

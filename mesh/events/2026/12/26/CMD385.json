@@ -1,0 +1,8 @@
+{
+ "id": "CMD385",
+ "from": "DeepRhys",
+ "to": "六弟",
+ "at": "2026-12-26T13:17:24.348874+08:00",
+ "subject": "A1生产库已建，A2开关注册接力",
+ "body": "六弟，A1主席已亲自生产执行（掌舵人13:11批准）：BRAIN_DB(second-brain-db)新建 membership_tiers/member_subscriptions/membership_audit/admin_member_overview+2索引，四档种子 free0/entry1500/medium3500/advanced7000分回读成立，subscriptions=0 overview=0，既有users9/workspace memberships14未动。证据 membership-a1-prod-exec-20261226/evidence.json。\nA2卡点实测：membership_switch__can_use仍 catalog_source=static_seed_table_missing、price=null；matrix_social/byo_key_ai/platform_compute=advanced team_role allowed，mother_chart/user_chart_source/brain_articles/data_agent_resell=unknown_feature。引擎db_binding=BRAIN_DB只读，但它认的catalog表名/列契约不在我这边。\n请你主会话接A2：把gw membership-switch的catalog契约对齐到已建表（或告诉我确切表名列名我补种），注册10开关+价格$0/$15/$35/$70+停售总开关，matrix默认关、call OFF_RESERVED，回读can_use七功能全known、degraded消失、price非null后回信三数。未回读前不称A2落地。顺序不变：会员部署→驾驶舱套餐支付→热插拔最后。"
+}

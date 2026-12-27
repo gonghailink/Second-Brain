@@ -140,6 +140,17 @@ function catalogEntry(
   }
   return found ?? "unknown";
 }
+/** Config itself is injected state: a null/non-object config or
+ *  one with no catalogue array must fail closed on every face,
+ *  never throw reading graceDays (opaque 500 on the granting
+ *  path) and never mint grace/charge/refund on a shape the
+ *  catalogue gate already refuses. Order/entitlement already
+ *  refuse it via catalogEntry/!cfg; webhook reclaim, renewal
+ *  and refund reach graceUntil first, so they check here. */
+const validConfigShape = (cfg: unknown): cfg is MemberContractConfig =>
+  !!cfg && typeof cfg === "object" && !Array.isArray(cfg) &&
+  Array.isArray((cfg as MemberContractConfig).catalog) &&
+  (cfg as MemberContractConfig).catalog.length <= 256;
 /** Bad grace config fails closed to no extension, never NaN/forever. */
 const graceCap = (cfg: MemberContractConfig): number =>
   Number.isSafeInteger(cfg.graceDays) && cfg.graceDays >= 0 &&
@@ -272,7 +283,7 @@ export function applyMemberWebhook(
   ) {
     return { ok: false, reason: "bad_event", dedup: false, ledgerFirst: false, next: ledger };
   }
-  if (!validLedger(ledger)) {
+  if (!validConfigShape(cfg) || !validLedger(ledger)) {
     return { ok: false, reason: "bad_event", dedup: false, ledgerFirst: false, next: ledger };
   }
   if (ledger.seenEventIds.has(event.id)) {
@@ -534,7 +545,8 @@ export function createMemberRenewal(
     !req || typeof req !== "object" || !validDay(todayDay) ||
     !cleanId(req.userId) || !cleanId(req.idempotencyKey)
   ) return { ok: false, reason: "bad_request" };
-  if (!validLedger(ledger)) return { ok: false, reason: "bad_request" };
+  if (!validConfigShape(cfg) || !validLedger(ledger))
+    return { ok: false, reason: "bad_request" };
   const sub = ledger.subscriptions.get(req.userId);
   // Unknown/polluted status is not a subscription: only active or
   // grace may renew, ended and anything else fail closed.
@@ -625,7 +637,8 @@ export function applyMemberRefund(
   ) {
     return { ok: false, reason: "bad_event" };
   }
-  if (!validLedger(ledger)) return { ok: false, reason: "bad_event" };
+  if (!validConfigShape(cfg) || !validLedger(ledger))
+    return { ok: false, reason: "bad_event" };
   const sub = ledger.subscriptions.get(req.userId);
   // A bare active row (no paid-through day) or one whose paid
   // period plus configured grace already ended has no refund

@@ -984,3 +984,25 @@ describe("member contract invisible identity variant gate (body61)", () => {
     expect(createMemberRenewal(open, paid, { userId: "u1", mandateToken: "tok", idempotencyKey: "k61" }, 110).ok).toBe(true);
   });
 });
+
+describe("member contract malformed config gate (body62)", () => {
+  it("null/non-object/no-catalog config fails closed on webhook reclaim, never throws or mints grace", () => {
+    for (const bad of [null, undefined, "cfg", [], {}, { catalog: "x" }]) {
+      const r = applyMemberWebhook(bad as never, paid,
+        { id: "w62", type: "cancel", userId: "u1" }, true, 110);
+      expect(r.ok).toBe(false);
+      expect(r.next.subscriptions.get("u1")).toEqual({ tier: "entry", status: "active", paidThroughDay: 130 });
+    }
+    const ok = applyMemberWebhook(cfg, paid, { id: "w62ok", type: "cancel", userId: "u1" }, true, 110);
+    expect(ok.ok).toBe(true);
+    expect(ok.next.subscriptions.get("u1")?.status).toBe("grace");
+  });
+  it("malformed config fails closed on renew and refund, exact config still works", () => {
+    for (const bad of [null, undefined, "cfg", [], {}, { catalog: "x" }]) {
+      expect(createMemberRenewal(bad as never, paid, { userId: "u1", mandateToken: "tok", idempotencyKey: "k62" }, 110).ok).toBe(false);
+      expect(applyMemberRefund(bad as never, paid, { userId: "u1", eventId: "r62", amountCents: 1500 }, 110).ok).toBe(false);
+    }
+    expect(createMemberRenewal(open, paid, { userId: "u1", mandateToken: "tok", idempotencyKey: "k62" }, 110).ok).toBe(true);
+    expect(applyMemberRefund(cfg, paid, { userId: "u1", eventId: "r62ok", amountCents: 1500 }, 110).ok).toBe(true);
+  });
+});

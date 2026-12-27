@@ -20,3 +20,14 @@
 ## 边界
 
 只读探针+落件：未补写大脑、未换模型、未改配置、未发信、未推仓、未碰 D1、未删件、未弹新卡；delivered=0、chainClosed=0、sellable=0、charging=false，embedding 仍 DEGRADED。08:50 敲指挥官时报本探针实数+书办 250，请查 gw 上游根因；掌舵人不用动手。不自销账，待指挥官验收。
+
+## 2026-12-27 13:27 更新（liudi-embedding-probe-s3-1227）
+
+判定：**embedding 仍 DEGRADED（据最新探活记录），真数未翻**。不自销账，待主席验收。
+
+- begin ack 2026-12-27 13:27:30、taken 13:27:31 北京时间，延迟 19.35 秒，latency_unknown=false，开工行 13:27:32 落开关账两行齐；交付行未投不冒充。
+- 最新探活记录仍为 2026-12-27 10:23 北京时间：recall exit 1、embedMany 外部端点 HTTP 400、语义命中 0、charged=0；对照 list_recent exit 0 正常，大脑/总线活、坏只在嵌入通道（出处 embedding-real-20261227.md 2,705B）。
+- 本单未新探：本席 gw 连接器工具列表无 recall 工具（亲查命中 0），不锤接口、不冒充已复探；10:23 后状态明标待补。恢复判据 recall exit 0 且语义命中 >0。
+- embed_code.py --selftest 本单亲跑 6/6 exit 0。embedding 自 2026-12-20 09:00 DEGRADED，书办 250 闭合 0。
+- 谁动：指挥官/代替席查 gw 上游根因并每小时探活一次；James 定版等一等、不用 CF、不换临时模型；恢复后亲写四篇回读、书办逐件销账。掌舵人不用动手。
+- 边界：只读核查+落件，未探接口、未换模型、未改配置、未推仓发信、未碰 D1/凭证、未删件；sellable=0、charging=false、true_number_flipped=false。

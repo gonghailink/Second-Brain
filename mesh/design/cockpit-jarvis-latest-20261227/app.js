@@ -765,7 +765,8 @@ function brainSpinBoard(){return{rotating:state.brainSpin.on,secondsPerTurn:stat
  centreBrain:'never_swapped',starsAreKnowledgePoints:true,decorativeRings:false,
  langs:LANGS7.slice(),lang:state.lang,matrixSocial:'Off · reserved 灰锁',
  deployed:false,charged:false,sellable:0};}
-function localDayKey(now){const t=now||new Date();const p=n=>String(n).padStart(2,'0');return t.getFullYear()+'-'+p(t.getMonth()+1)+'-'+p(t.getDate());}
+function localDayKey(now){const t=(now===undefined||now===null)?new Date():now; // local_day_key_gate: only a real valid Date, junk never throws or fakes NaN-NaN-NaN
+ if(!(t instanceof Date)||Number.isNaN(t.getTime()))return null;const p=n=>String(n).padStart(2,'0');return t.getFullYear()+'-'+p(t.getMonth()+1)+'-'+p(t.getDate());}
 function initDailyReminder(day){const d=(day===undefined||day===null||day==='')?localDayKey():(typeof day==='string'?day.trim():'');
  if(!validDayKey(d))return{ok:false,day:null,fired:false,reminder:null,error:'bad_day'};
  const r=matrixDailyReminder(d);return{ok:true,day:d,fired:!!r,reminder:r};}

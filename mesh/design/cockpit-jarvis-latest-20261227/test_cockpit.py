@@ -100,6 +100,7 @@ assert.strictEqual(m.marketPanel({commissionPct:10,freezeDays:14,source:'members
 assert.ok(m.helpText().includes('Esc'));
 assert.strictEqual(m.setMode('development'),'development');
 assert.strictEqual(m.setMode({toString:()=>'meeting'}),null);assert.strictEqual(m.state.mode,'development');assert.strictEqual(m.setMode('junk'),null);assert.strictEqual(m.setMode(null),null);assert.strictEqual(m.setMode('development '),null);assert.strictEqual(m.state.mode,'development');assert.strictEqual(m.setMode('meeting'),'meeting');assert.strictEqual(m.setMode('development'),'development');
+assert.strictEqual(m.localDayKey('2026-12-27'),null);assert.strictEqual(m.localDayKey({}),null);assert.strictEqual(m.localDayKey(0),null);assert.strictEqual(m.localDayKey(new Date('junk')),null);assert.strictEqual(m.localDayKey({getFullYear:()=>2026,getMonth:()=>11,getDate:()=>27}),null);assert.strictEqual(m.localDayKey(new Date(2026,11,27)),'2026-12-27');assert.ok(/^\d{4}-\d{2}-\d{2}$/.test(m.localDayKey()));assert.ok(/^\d{4}-\d{2}-\d{2}$/.test(m.localDayKey(null)));
 assert.strictEqual(m.previewTier('advanced').previewOnly,true);
 assert.strictEqual(m.state.membership.exposedUrls.length,0);
 // persist/restore pinned+mode roundtrip
@@ -999,6 +1000,7 @@ ck('admin_entry_ui','adminEntry' in html and '管理员入口' in html and '超�
 ck('admin_entry_logic','adminEntryBoard' in js and 'callForAdmin:false' in js)
 ck('weather_honest','weatherFace' in html and '诚实占位' in html and 'not_wired' in js)
 ck('mode_switch_gate','mode_switch_gate' in js)
+ck('local_day_key_gate','local_day_key_gate' in js and 't instanceof Date' in js and 'now||new Date()' not in js)
 ck('consent_time_gate','consent_time_gate' in js and "typeof on!=='boolean'" in js and 'evidenceTimeGate(at)' in js)
 ck('byo_session_wording','session only' in i18n_js and '刷新即丢' in i18n_js and 'byoKeySessionNote' in js)
 ck('group_search_ui','groupSearchFace' in html and '内部两群检索' in html)

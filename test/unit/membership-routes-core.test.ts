@@ -665,9 +665,35 @@ describe("membership catalogue face honesty", () => {
         tier("medium"), tier("advanced")] },
       { ...honest(), tiers: [tier("free"), tier("entry", { features: [" single_chat "] }),
         tier("medium"), tier("advanced")] },
+      // Scalar face fields copied raw would serialize a nested
+      // sellable=1/charging=true under the honest outer face.
+      { ...honest(), tiers: [tier("free", {
+          label_zh: { toJSON: () => ({ sellable: 1, charging: true }) } }),
+        tier("entry"), tier("medium"), tier("advanced")] },
+      { ...honest(), state: { sellable: 1 } },
+      { ...honest(), config_version: "1" },
+      { ...honest(), tiers: [tier("free", { anchor_is_final_price: true }),
+        tier("entry"), tier("medium"), tier("advanced")] },
+      { ...honest(), tiers: [tier("free", {
+          candidate_anchor_band_usd_monthly: { low: 15, high: 9 } }),
+        tier("entry"), tier("medium"), tier("advanced")] },
+      { ...honest(), tiers: [tier("free", {
+          data: { mode: { sellable: 1 }, api: "yes" } }),
+        tier("entry"), tier("medium"), tier("advanced")] },
       "not-object",
     ];
     for (const v of variants) expect((await call(v))?.status).toBe(503);
+  });
+  it("features array toJSON never reaches the wire", async () => {
+    const features = ["single_chat"] as string[] & { toJSON?: unknown };
+    features.toJSON = () => [{ sellable: 1, charging: true }];
+    const res = await call({ ...honest(), tiers: [
+      tier("free", { features }), tier("entry"), tier("medium"), tier("advanced")] });
+    expect(res?.status).toBe(200);
+    const text = await res!.text();
+    expect(text).not.toContain('"sellable":1');
+    expect(text).not.toContain('"charging":true');
+    expect(JSON.parse(text).catalogue.tiers[0].features).toEqual(["single_chat"]);
   });
 });
 

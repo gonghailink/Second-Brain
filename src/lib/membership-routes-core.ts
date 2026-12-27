@@ -160,17 +160,51 @@ function sanitizeCatalogue(raw: unknown): Record<string, unknown> | null {
       if (RESERVED_SWITCHES.has(f)) return null;
       seen.add(f);
     }
+    // Scalar face fields are type-checked and rebuilt, never
+    // copied raw: a polluted source row carrying an object (or
+    // a toJSON) in label/state/band would serialize a nested
+    // sellable=1/charging=true face under the honest outer
+    // sellable=0. Malformed scalar = whole face closed (503).
+    for (const k of ["label_zh", "audience_zh"])
+      if (k in t && (typeof t[k] !== "string" || !(t[k] as string).trim() ||
+        (t[k] as string).length > 64)) return null;
+    if ("anchor_is_final_price" in t && t.anchor_is_final_price !== false)
+      return null;
+    let band: { low: number; high: number } | null | undefined;
+    if ("candidate_anchor_band_usd_monthly" in t) {
+      const b = t.candidate_anchor_band_usd_monthly;
+      if (b === null) band = null;
+      else if (b && typeof b === "object" && !Array.isArray(b)) {
+        const { low, high } = b as Record<string, unknown>;
+        if (typeof low !== "number" || typeof high !== "number" ||
+          !Number.isFinite(low) || !Number.isFinite(high) ||
+          low < 0 || high < low) return null;
+        band = { low, high };
+      } else return null;
+    }
     const clean = pick(t, ["tier", "label_zh", "audience_zh", "storage_quota_bytes",
-      "iot_device_quota", "group_quota", "data_source_quota", "features",
-      "candidate_anchor_band_usd_monthly", "anchor_is_final_price",
-      "price_cents", "price", "purchasable"]);
+      "iot_device_quota", "group_quota", "data_source_quota",
+      "anchor_is_final_price", "price_cents", "price", "purchasable"]);
+    clean.features = [...(t.features as string[])];
+    if (band !== undefined) clean.candidate_anchor_band_usd_monthly = band;
     if (t.data && typeof t.data === "object" && !Array.isArray(t.data)) {
       const d = t.data as Record<string, unknown>;
       if ("source_quota" in d && !nonNegIntOrNull(d.source_quota)) return null;
+      if ("mode" in d && (typeof d.mode !== "string" || !d.mode.trim() ||
+        d.mode.length > 64)) return null;
+      for (const k of ["selective_single_buy", "api"])
+        if (k in d && typeof d[k] !== "boolean") return null;
       clean.data = pick(d, ["mode", "source_quota", "selective_single_buy", "api"]);
     } else if ("data" in t) return null;
     tiers.push(clean);
   }
+  if ("ok" in c && c.ok !== true) return null;
+  if ("state" in c && (typeof c.state !== "string" || !c.state.trim() ||
+    c.state.length > 64)) return null;
+  for (const k of ["superset_rule", "config_valid", "all_paid_tiers_priced"])
+    if (k in c && typeof c[k] !== "boolean") return null;
+  for (const k of ["config_version", "switch_config_version"])
+    if (k in c && !nonNegIntOrNull(c[k])) return null;
   const out = pick(c, ["ok", "state", "superset_rule", "config_version",
     "config_valid", "all_paid_tiers_priced", "switch_config_version",
     "price", "purchasable", "sellable"]);

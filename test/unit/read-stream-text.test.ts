@@ -299,4 +299,22 @@ describe("readStreamText()", () => {
     ]);
     expect(await readStreamText(normal)).toBe("ok");
   });
+  it("rejects data after the terminal sentinel or stop chunk (brain body47)", async () => {
+    for (const lines of [
+      ['data: {"response":"ok"}\n', "data: [DONE]\n", 'data: {"response":"poison"}\n'],
+      ['data: {"choices":[{"delta":{"content":"ok"},"finish_reason":"stop"}]}\n', 'data: {"choices":[{"delta":{"content":"poison"},"finish_reason":null}]}\n'],
+      ['data: {"response":"ok","finish_reason":"stop"}\n', 'data: {"response":"poison"}\n'],
+      ["data: [DONE]\n", 'data: {"error":"late"}\n'],
+    ]) {
+      await expect(readStreamText(streamFromStrings(lines))).rejects.toThrow(/incomplete.*data_after_terminal/);
+    }
+    // The OpenAI usage chunk (empty choices) after stop, then [DONE], is
+    // the legitimate tail and still passes.
+    const normal = streamFromStrings([
+      'data: {"choices":[{"delta":{"content":"ok"},"finish_reason":"stop"}]}\n',
+      'data: {"choices":[],"usage":{"total_tokens":3}}\n',
+      "data: [DONE]\n",
+    ]);
+    expect(await readStreamText(normal)).toBe("ok");
+  });
 });

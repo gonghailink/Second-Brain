@@ -155,24 +155,36 @@ function hasDuplicateKeys(text: string): boolean {
   return false;
 }
 
-function consumeSseLine(line: string, onText: (chunk: string) => void): string | null {
+function consumeSseLine(line: string, onText: (chunk: string) => void, state: { done: boolean; stopped: boolean }): string | null {
   if (!line.startsWith("data:")) return null;
   // SSE permits exactly one optional space after the field colon.
   const payload = line.slice(line.startsWith("data: ") ? 6 : 5);
   // The completion sentinel is the WHOLE payload, never a substring of one —
   // an answer may legitimately contain the text "[DONE]". trimEnd() tolerates
   // the trailing \r a CRLF stream leaves after splitting on \n.
-  if (payload.trimEnd() === "[DONE]") return null;
+  if (payload.trimEnd() === "[DONE]") { state.done = true; return null; }
+  // Brain blueprint body47: the terminal signals were not terminal —
+  // a data line after [DONE], or a text-bearing chunk after a
+  // finish_reason "stop" chunk, still appended to the answer, so a
+  // broken/compromised upstream could tack poison onto a finished
+  // answer callers then digest as complete. [DONE] ends the stream
+  // (any further payload fails closed); after "stop" only the
+  // legitimate empty tail (the OpenAI usage chunk, empty choices)
+  // may follow, never more answer text.
+  if (state.done) return payload.trim() === "" ? null : "data_after_terminal";
   if (hasDuplicateKeys(payload)) return "duplicate_keys";
   try {
     const d = JSON.parse(payload);
     const text = extractChunkText(d);
+    const reason = incompleteReason(d);
+    if (state.stopped) return reason ?? (text ? "data_after_terminal" : null);
     if (text) onText(text);
+    if (!reason && (d?.finish_reason === "stop" || d?.choices?.[0]?.finish_reason === "stop")) state.stopped = true;
     // Brain blueprint body10: finish_reason "length" means the budget cut
     // the answer mid-text. The external path already fails closed on it
     // (body8); the Workers stream must not hand callers a partial answer
     // as if complete (they JSON.parse / digest it as finished text).
-    return incompleteReason(d);
+    return reason;
   } catch (e) {
     // A parse failure here is on a COMPLETE line (buffering already held back
     // any partial one), so it's a genuine anomaly rather than a chunk-boundary
@@ -230,6 +242,7 @@ export async function readStreamText(stream: ReadableStream, timeoutMs: number =
   let buffer = "";
   let total = 0;
   let incomplete: string | null = null;
+  const streamState = { done: false, stopped: false };
   const deadline = Date.now() + timeoutMs;
   try {
   while (true) {
@@ -268,7 +281,7 @@ export async function readStreamText(stream: ReadableStream, timeoutMs: number =
     // incomplete line — either way it isn't a complete line yet, so it stays
     // buffered for the next read rather than being parsed now.
     buffer = lines.pop() ?? "";
-    for (const line of lines) incomplete = consumeSseLine(line, chunk => { text += chunk; }) ?? incomplete;
+    for (const line of lines) incomplete = consumeSseLine(line, chunk => { text += chunk; }, streamState) ?? incomplete;
   }
   // Flush any bytes the decoder was holding back for a not-yet-complete
   // multi-byte character.
@@ -280,7 +293,7 @@ export async function readStreamText(stream: ReadableStream, timeoutMs: number =
   }
   // The stream may end without a trailing newline after its last line —
   // process whatever is left in the buffer rather than dropping it.
-  if (buffer) incomplete = consumeSseLine(buffer, chunk => { text += chunk; }) ?? incomplete;
+  if (buffer) incomplete = consumeSseLine(buffer, chunk => { text += chunk; }, streamState) ?? incomplete;
   if (incomplete === "length") throw new Error("readStreamText: AI stream was truncated (finish_reason length)");
   if (incomplete) throw new Error(`readStreamText: AI stream ended incomplete (finish_reason ${incomplete})`);
   return text;

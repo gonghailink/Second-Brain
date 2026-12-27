@@ -735,6 +735,14 @@ export interface MemberRefundRequest {
   amountCents: number;
   /** When named, must match the catalogue currency (body63). */
   currency?: string;
+  /** When named, must match the subscription on record (body74
+   *  reclaim naming, refund face): a refund naming another tier,
+   *  an unknown period, or another period's paid-through day is
+   *  not this subscription's refund and must not reclaim its
+   *  switches. Bare requests naming none keep the old rule. */
+  tier?: MemberTierId;
+  period?: MemberPeriod;
+  paidThroughDay?: number;
 }
 export type MemberRefundResult =
   | { ok: true; status: "grace"; graceUntilDay: number; deleteData: false }
@@ -780,7 +788,11 @@ export function applyMemberRefund(
   if (
     entry === "unknown" || entry === null || entry.priceCents === null ||
     req.amountCents !== entry.priceCents ||
-    (req.currency !== undefined && req.currency !== entry.currency)
+    (req.currency !== undefined && req.currency !== entry.currency) ||
+    (req.tier !== undefined && req.tier !== sub.tier) ||
+    (req.period !== undefined && !PERIODS.has(req.period)) ||
+    (req.paidThroughDay !== undefined &&
+      req.paidThroughDay !== sub.paidThroughDay)
   ) {
     return { ok: false, reason: "amount_mismatch" };
   }

@@ -1010,12 +1010,12 @@ describe("member contract currency gate (body63)", () => {
   it("payment webhook naming a foreign currency never activates the USD tier", () => {
     for (const currency of ["EUR", "JPY", "usd", "US", 840]) {
       const r = applyMemberWebhook(cfg, empty,
-        { id: "c63", type: "payment_succeeded", userId: "u1", tier: "entry", amountCents: 1500, currency, paidThroughDay: 130 } as never, true, 100);
+        { id: "c63", type: "payment_succeeded", userId: "u1", tier: "entry", amountCents: 1500, currency, paidThroughDay: 130 }, true, 100);
       expect(r.ok).toBe(false);
       expect(r.next.subscriptions.size).toBe(0);
     }
     const ok = applyMemberWebhook(cfg, empty,
-      { id: "c63ok", type: "payment_succeeded", userId: "u1", tier: "entry", amountCents: 1500, currency: "USD", paidThroughDay: 130 } as never, true, 100);
+      { id: "c63ok", type: "payment_succeeded", userId: "u1", tier: "entry", amountCents: 1500, currency: "USD", paidThroughDay: 130 }, true, 100);
     expect(ok.ok).toBe(true);
     expect(ok.next.subscriptions.get("u1")?.tier).toBe("entry");
   });
@@ -1343,5 +1343,28 @@ describe("member contract reclaim period/paid-through naming gate (body74)", () 
       { id: "w74f", type: "refund", userId: "u1", period: "month", paidThroughDay: 130 }, true, 110);
     expect(good.ok).toBe(true);
     expect(good.next.subscriptions.get("u1")?.status).toBe("grace");
+  });
+});
+
+describe("member contract refund-face naming gate (body75)", () => {
+  it("refund naming another tier/paid-through day never reclaims, matching/bare still does", () => {
+    expect(applyMemberRefund(cfg, paid,
+      { userId: "u1", eventId: "r75a", amountCents: 1500, tier: "high", paidThroughDay: 130 }, 110))
+      .toEqual({ ok: false, reason: "amount_mismatch" });
+    expect(applyMemberRefund(cfg, paid,
+      { userId: "u1", eventId: "r75b", amountCents: 1500, tier: "entry", paidThroughDay: 999 }, 110))
+      .toEqual({ ok: false, reason: "amount_mismatch" });
+    expect(memberEntitlement(cfg, paid, "u1", "data1", false, 130)).toBe(true);
+    expect(applyMemberRefund(cfg, paid,
+      { userId: "u1", eventId: "r75c", amountCents: 1500, tier: "entry", period: "month", paidThroughDay: 130 }, 110))
+      .toEqual({ ok: true, status: "grace", graceUntilDay: 117, deleteData: false });
+    expect(applyMemberRefund(cfg, paid,
+      { userId: "u1", eventId: "r75d", amountCents: 1500 }, 110).ok).toBe(true);
+  });
+  it("refund naming an unknown period never reclaims", () => {
+    expect(applyMemberRefund(cfg, paid,
+      { userId: "u1", eventId: "r75e", amountCents: 1500, period: "weekly" } as never, 110))
+      .toEqual({ ok: false, reason: "amount_mismatch" });
+    expect(memberEntitlement(cfg, paid, "u1", "data1", false, 130)).toBe(true);
   });
 });

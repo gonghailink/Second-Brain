@@ -8,7 +8,7 @@
 // with a real injected backend.
 import { isSameOriginRequest, type CockpitSession } from "./cockpit-gate-core";
 import { buildMotherPanelData } from "./mother-panel-core";
-import { MembershipRateLimiter, readBodyCapped } from "./membership-firewall";
+import { MembershipRateLimiter, readBodyCappedUtf8 } from "./membership-firewall";
 import {
   degradedGuestSession,
   isDegradedVisualMethod,
@@ -190,8 +190,17 @@ export async function handleCockpitApi(
     // whitelist: request.json() read unbounded, and unknown fields were
     // ignored — a giant body must not reach JSON parsing / backends, and
     // a smuggled field (session/role/...) is refused, not dropped.
-    const raw = await readBodyCapped(request, COCKPIT_CALL_MAX_BODY_BYTES);
-    if (raw === null) return json(413, { ok: false, error: "body_too_large" });
+    // Fatal UTF-8: the lossy decoder collapses distinct invalid
+    // bytes (0xff vs 0xfe) to the same U+FFFD inside args, so a
+    // state-changing whitelist method would run on text the client
+    // never sent. Invalid encoding is bad_json, zero dispatch.
+    const read = await readBodyCappedUtf8(request, COCKPIT_CALL_MAX_BODY_BYTES);
+    if (!read.ok) {
+      return read.error === "body_too_large"
+        ? json(413, { ok: false, error: "body_too_large" })
+        : json(400, { ok: false, error: "bad_json" });
+    }
+    const raw = read.text;
     let d: { column?: unknown; method?: unknown; args?: unknown };
     try {
       d = JSON.parse(raw) as typeof d;
@@ -224,8 +233,13 @@ export async function handleCockpitApi(
     if (!isSameOriginRequest(request.headers.get("origin"), url.origin, request.headers.get("host")) || ct !== "application/json") {
       return json(403, { ok: false, error: "cross_origin" });
     }
-    const raw = await readBodyCapped(request, COCKPIT_BATCH_MAX_BODY_BYTES);
-    if (raw === null) return json(413, { ok: false, error: "body_too_large" });
+    const read = await readBodyCappedUtf8(request, COCKPIT_BATCH_MAX_BODY_BYTES);
+    if (!read.ok) {
+      return read.error === "body_too_large"
+        ? json(413, { ok: false, error: "body_too_large" })
+        : json(400, { ok: false, error: "bad_json" });
+    }
+    const raw = read.text;
     let d: { calls?: unknown };
     try { d = JSON.parse(raw) as typeof d; } catch {
       return json(400, { ok: false, error: "bad_json" });
@@ -269,9 +283,14 @@ export async function handleDegradedCockpitApi(
   if (!isSameOriginRequest(request.headers.get("origin"), url.origin, request.headers.get("host")) || ct !== "application/json") {
     return null;
   }
-  const raw = await readBodyCapped(
+  const read = await readBodyCappedUtf8(
     request, isBatch ? COCKPIT_BATCH_MAX_BODY_BYTES : COCKPIT_CALL_MAX_BODY_BYTES);
-  if (raw === null) return json(413, { ok: false, error: "body_too_large" });
+  if (!read.ok) {
+    return read.error === "body_too_large"
+      ? json(413, { ok: false, error: "body_too_large" })
+      : null;
+  }
+  const raw = read.text;
   let parsed: unknown;
   try { parsed = JSON.parse(raw); } catch { return null; }
   if (isBatch) {

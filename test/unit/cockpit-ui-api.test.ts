@@ -146,6 +146,44 @@ describe("cockpit UI production API", () => {
     expect(manyArgs!.status).toBe(400);
   });
 
+  it("call/batch invalid UTF-8 refused zero dispatch, valid U+FFFD runs", async () => {
+    let ran = 0;
+    const backends = {
+      health: { check: async () => { ran++; return { ok: true }; } },
+    };
+    const enc = new TextEncoder();
+    const mk = (path: string, prefix: string, byte: number, suffix: string) =>
+      req(path, {
+        method: "POST",
+        headers: { "content-type": "application/json", origin: "https://brain.example" },
+        body: new Uint8Array([...enc.encode(prefix), byte, ...enc.encode(suffix)]),
+      });
+    for (const byte of [0xff, 0xfe, 0xc3]) {
+      const r = await handleCockpitApi(
+        mk("/cockpit/api/call",
+          '{"column":"health","method":"check","args":["', byte, '"]}'),
+        new URL("https://brain.example/cockpit/api/call"),
+        session, backends,
+      );
+      expect(r!.status).toBe(400);
+    }
+    const b = await handleCockpitApi(
+      mk("/cockpit/api/batch",
+        '{"calls":[{"column":"health","method":"check","args":["', 0xff, '"]}]}'),
+      new URL("https://brain.example/cockpit/api/batch"),
+      session, backends,
+    );
+    expect(b!.status).toBe(400);
+    expect(ran).toBe(0);
+    const ok = await handleCockpitApi(
+      call({ column: "health", method: "check", args: ["\uFFFD"] }),
+      new URL("https://brain.example/cockpit/api/call"),
+      session, backends,
+    );
+    expect(ok!.status).toBe(200);
+    expect(ran).toBe(1);
+  });
+
   it("per-user brake: call 60/min and read 120/min separate buckets", () => {
     let t = 1_000_000;
     const limiter = createCockpitApiLimiter(() => t);

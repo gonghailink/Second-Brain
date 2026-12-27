@@ -382,6 +382,18 @@ function mediaRightsHonest(m){ // media_rights_gate: expired/unlicensed/DRM/regi
    if(['drm','drmprotected','protected','copyprotected','regionrestricted','georestricted','regionblocked','geoblocked','agerestricted','agegated'].includes(nk)&&v===true)return false;
    if(['regionallowed','geoallowed','licensed','entitled','rightsgranted'].includes(nk)&&v===false)return false;}}
  return true;}
+function mediaMeasureHonest(m){ // media_measure_gate: declared empty/impossible media measure never registers as playing
+ const norm=k=>String(k).toLowerCase().replace(/[^a-z0-9]/g,'');
+ const positive=new Set(['durationseconds','duration','durationms','sizebytes','filesize','contentlength','bytes','bitrate','bitratekbps','width','height','samplerate','channels','framerate','fps']);
+ const objs=[m];if(m&&typeof m==='object')for(const k of ['detail','meta','metadata','claim','claims','measure','measures'])if(m[k]&&typeof m[k]==='object'&&!Array.isArray(m[k]))objs.push(m[k]);
+ for(const o of objs){if(!o||typeof o!=='object')continue;let dur=null,pos=null;
+  for(const [k,v] of Object.entries(o)){const nk=norm(k);
+   if(positive.has(nk)&&(typeof v!=='number'||!Number.isFinite(v)||v<=0))return false;
+   if(nk==='durationseconds'||nk==='duration')dur=v;
+   if(['positionseconds','currenttime','position','elapsedseconds'].includes(nk)){if(typeof v!=='number'||!Number.isFinite(v)||v<0)return false;pos=v;}
+   if(['progresspercent','percentcomplete','progresspct'].includes(nk)&&(typeof v!=='number'||!Number.isFinite(v)||v<0||v>=100))return false;}
+  if(dur!==null&&pos!==null&&pos>dur)return false;}
+ return true;}
 function mediaFreshnessHonest(at){ // media_freshness_gate: stale media evidence never registers as playing now
  if(!evidenceTimeGate(at))return false;
  const age=Date.now()-Date.parse(String(at).trim());
@@ -392,7 +404,7 @@ function toggleMediaPlay(media){if(state.media.playing){state.media.playing=fals
  const url=m&&typeof m.url==='string'?m.url.trim():'';
  const src=cleanPersonText(m&&m.source,200)||''; // evidence_source_variant_gate
  const at=m&&typeof m.observed_at==='string'?m.observed_at.trim():'';
- let clean=false;try{const u=new URL(url);clean=u.protocol==='https:'&&mediaHostPublic(u.hostname)&&mediaHostIdentityHonest(u,url)&&mediaUrlCredentialFree(u)&&mediaUrlPathHonest(u,url)&&mediaUrlQueryHonest(u)&&mediaKindExtHonest(u,state.media.kind)&&mediaClaimHonest(m,state.media.kind)&&mediaRightsHonest(m)&&!u.username&&!u.password&&!/[\u0000-\u0020\u007f\u00ad\u034f\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff\uff01-\uff5e]/.test(url);}catch(e){clean=false;} // media_url_variant_gate: zero-width/format/fullwidth dressing never forges a media URL as playing media_host_gate media_url_credential_gate media_url_path_gate media_url_query_gate media_kind_ext_gate media_host_identity_gate media_claim_gate media_rights_gate media_freshness_gate
+ let clean=false;try{const u=new URL(url);clean=u.protocol==='https:'&&mediaHostPublic(u.hostname)&&mediaHostIdentityHonest(u,url)&&mediaUrlCredentialFree(u)&&mediaUrlPathHonest(u,url)&&mediaUrlQueryHonest(u)&&mediaKindExtHonest(u,state.media.kind)&&mediaClaimHonest(m,state.media.kind)&&mediaRightsHonest(m)&&mediaMeasureHonest(m)&&!u.username&&!u.password&&!/[\u0000-\u0020\u007f\u00ad\u034f\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff\uff01-\uff5e]/.test(url);}catch(e){clean=false;} // media_url_variant_gate: zero-width/format/fullwidth dressing never forges a media URL as playing media_host_gate media_url_credential_gate media_url_path_gate media_url_query_gate media_kind_ext_gate media_host_identity_gate media_claim_gate media_rights_gate media_freshness_gate media_measure_gate media_measure_gate
  if(!clean||url.length>2000||!src||!mediaFreshnessHonest(at)||(m.kind&&m.kind!==state.media.kind)){
   state.media.playing=false;
   return {kind:state.media.kind,playing:false,previewOnly:true,status:'pending',error:'media_source_required',source:null,observed_at:null};}

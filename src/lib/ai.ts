@@ -1051,6 +1051,18 @@ export async function embedMany(texts: readonly string[], env: Env, config: Read
     }
     const data = result?.data as number[][] | undefined;
     if (!Array.isArray(data) || data.length !== batch.length) throw new Error(`embedMany: expected ${batch.length} vectors, got ${data?.length ?? 0}`);
+    // Brain blueprint body59: body58 allowed the Workers shape field
+    // but never read it — a result claiming shape [2, dim] or
+    // [batch, otherDim] beside one batch of vectors was paired with
+    // texts and written to the index, the upstream's own declaration
+    // contradicting the payload it shipped. A present shape must say
+    // exactly [batch, EMBEDDING_DIM]; absent/null passes (not every
+    // model reports it).
+    if (result?.shape !== undefined && result?.shape !== null &&
+        (!Array.isArray(result.shape) || result.shape.length !== 2 ||
+         result.shape[0] !== batch.length || result.shape[1] !== dim)) {
+      throw new Error("embedMany: Workers AI embeddings response shape does not match the vectors");
+    }
     // Brain blueprint body2: same fail-closed contract as external path.
     // A non-finite, empty or all-zero Workers AI vector would silently
     // poison cosine recall; reject whole batch, never pair partial.

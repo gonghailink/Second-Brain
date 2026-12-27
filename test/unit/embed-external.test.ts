@@ -526,4 +526,25 @@ const env = makeTestEnv(undefined, { EMBEDDING_API_KEY: "test-key" });
     const env = makeTestEnv(undefined, { AI: { run: vi.fn().mockResolvedValue({ shape: [1, 2], thinking: null, data: [[3, 4]] }) } as unknown as Ai });
     await expect(embedMany(["a"], env, cfg)).resolves.toEqual([[3, 4]]);
   });
+  it("brain body59: Workers AI shape claim contradicting the vectors fails closed", async () => {
+    const cfg = { ...DEFAULTS, EMBEDDING_DIM: 2 };
+    for (const result of [
+      { shape: [2, 2], data: [[3, 4]] },
+      { shape: [1, 3], data: [[3, 4]] },
+      { shape: [1], data: [[3, 4]] },
+      { shape: "1x2", data: [[3, 4]] },
+      { shape: [1.5, 2], data: [[3, 4]] },
+    ]) {
+      const env = makeTestEnv(undefined, { AI: { run: vi.fn().mockResolvedValue(result) } as unknown as Ai });
+      await expect(embedMany(["a"], env, cfg)).rejects.toThrow(/shape/);
+    }
+    for (const result of [
+      { shape: [1, 2], data: [[3, 4]] },
+      { shape: null, data: [[3, 4]] },
+      { data: [[3, 4]] },
+    ]) {
+      const env = makeTestEnv(undefined, { AI: { run: vi.fn().mockResolvedValue(result) } as unknown as Ai });
+      await expect(embedMany(["a"], env, cfg)).resolves.toEqual([[3, 4]]);
+    }
+  });
 });

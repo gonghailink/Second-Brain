@@ -52,7 +52,7 @@ import type { Env } from "../env";
 import { DEFAULTS, resolveConfig, type Config } from "../config";
 import { WHEN_PASS_MAX_TOKENS } from "../constants";
 import { chatComplete } from "../lib/ai";
-import { sliceWholeChars } from "../text/chunk";
+import { sliceWholeChars, stripLoneSurrogates } from "../text/chunk";
 import { initializeDatabase } from "../db/init";
 import { zonedMidnightMs } from "./timezone";
 import { openLoopSql } from "../memory/loops";
@@ -217,7 +217,11 @@ function parseCommitmentJson(raw: string, timezone: string): {
 
   const confidence = typeof parsed.confidence === "number" && parsed.confidence >= 0 && parsed.confidence <= 1
     ? parsed.confidence : 0;
-  const what = typeof parsed.what === "string" ? parsed.what.trim().slice(0, MAX_WHAT_CHARS) : "";
+  // Brain blueprint body122: the 120-char cap was a raw slice — an
+  // astral character straddling it split into a lone high surrogate
+  // stored/displayed as U+FFFD, and a model-emitted lone surrogate
+  // passed through raw. Strip halves, cut whole characters only.
+  const what = typeof parsed.what === "string" ? sliceWholeChars(stripLoneSurrogates(parsed.what.trim()), MAX_WHAT_CHARS) : "";
   let dueAt: number | null = null;
   const dueAtMatch = typeof parsed.due_at === "string" ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(parsed.due_at.trim()) : null;
   // Anchored in the brain's configured TIMEZONE (src/when/timezone.ts), not

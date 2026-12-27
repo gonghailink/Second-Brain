@@ -1,5 +1,6 @@
 import type { Env } from "../env";
 import { hashToken } from "../lib/identity";
+import { sliceWholeChars, stripLoneSurrogates } from "../text/chunk";
 
 /**
  * OAuth grant props carrying the client name resolved at authorize time
@@ -30,13 +31,15 @@ const MAX_CLIENT_LABEL_LENGTH = 48;
  */
 function clampClientLabel(raw: unknown): string | null {
   if (typeof raw !== "string") return null;
-  const cleaned = raw
+  // Brain blueprint body122: the 48-char cap was a raw slice — an
+  // astral character straddling it split into a lone high surrogate
+  // stored as U+FFFD, and a registered lone surrogate passed raw.
+  const cleaned = sliceWholeChars(stripLoneSurrogates(raw
     // eslint-disable-next-line no-control-regex
     .replace(/[\x00-\x1f\x7f]/g, "")
     .replace(/[<>]/g, "")
     .replace(/\s+/g, " ")
-    .trim()
-    .slice(0, MAX_CLIENT_LABEL_LENGTH);
+    .trim()), MAX_CLIENT_LABEL_LENGTH);
   return cleaned || null;
 }
 

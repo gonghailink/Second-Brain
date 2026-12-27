@@ -370,15 +370,22 @@ assert.strictEqual(m.setErpTier('semi-auto','helmsman').ok,true);
 assert.strictEqual(m.createWorkorder('public','x','liudi'),null);
 const wo=m.createWorkorder('office','撤退总线会员','liudi');
 assert.strictEqual(wo.status,'awaiting_approval');assert.strictEqual(wo.publicVisible,false);
-assert.strictEqual(m.completeWorkorder(wo.id,'evidence.md').error,'not_running');
+assert.strictEqual(m.completeWorkorder(wo.id,'evidence.md','liudi').error,'not_running');
 assert.strictEqual(m.createWorkorder('office','绕全自动','liudi','auto').error,'helmsman_only_full_auto');
 assert.strictEqual(m.createWorkorder('office','外人单','mallory').error,'not_member');
 assert.strictEqual(m.approveWorkorder(wo.id).error,'helmsman_only_approval');
 assert.strictEqual(m.approveWorkorder(wo.id,'mallory').error,'helmsman_only_approval');
 assert.strictEqual(m.approveWorkorder(wo.id,'helmsman').ok,true);
 assert.strictEqual(m.claimErpWorkorder(wo.id,'deeprhys').reason,'unique_operator');
-assert.strictEqual(m.completeWorkorder(wo.id,'').error,'artifact_required');
-assert.strictEqual(m.completeWorkorder(wo.id,'bus-evac19/REPORT.md').status,'done');
+assert.strictEqual(m.completeWorkorder(wo.id,'','liudi').error,'artifact_required');
+assert.strictEqual(m.createWorkorder('office','撤退总线会员','deeprhys').error,'duplicate_active_workorder');
+assert.strictEqual(m.createWorkorder('office','x'.repeat(201),'liudi').error,'title_too_long');
+assert.strictEqual(m.completeWorkorder(wo.id,'fake.md').error,'operator_only_completion');
+assert.strictEqual(m.completeWorkorder(wo.id,'fake.md','mallory').error,'operator_only_completion');
+assert.strictEqual(m.completeWorkorder(wo.id,'x'.repeat(501),'liudi').error,'evidence_too_long');
+assert.strictEqual(m.completeWorkorder(wo.id,' bus-evac19/REPORT.md ','liudi').status,'done');
+assert.strictEqual(m.claimErpWorkorder(wo.id,'mallory').error,'not_member');
+assert.strictEqual(m.claimErpWorkorder(wo.id,'liudi').error,'already_done');
 assert.strictEqual(m.erpWorkorderBoard().done,1);
 assert.ok(m.commandPalette('erpworkorders').includes('erpworkorders'));
 assert.strictEqual(m.fiveLightsBoard().lights.length,5);
@@ -632,6 +639,7 @@ ck('presence_source_gate','presence_source_required' in js and 'stale_heartbeat'
 ck('group_relay_reply_authz','chair_dispatch_only' in js and "dispatchedBy:by==='deeprhys'?undefined:'deeprhys'" not in js and 'text_too_long' in js)
 ck('group_p0_quiet_gate','p0_pin_helmsman_only' in js and 'quiet_too_long' in js and 'quiet_owned' in js)
 ck('group_announce_decision_gate','announce_chair_only' in js and 'duplicate_announcement' in js and 'duplicate_pending_decision' in js and 'stale_handover' in js)
+ck('erp_workorder_completion_gate','operator_only_completion' in js and 'duplicate_active_workorder' in js and 'evidence_too_long' in js and 'already_done' in js)
 for n, v in checks: print(n, 'PASS' if v else 'FAIL')
 ok = sum(v for _, v in checks)
 print(f"{ok}/{len(checks)}")

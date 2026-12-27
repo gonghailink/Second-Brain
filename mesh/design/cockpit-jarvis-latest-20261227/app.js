@@ -757,7 +757,10 @@ function setErpTier(tier,by){if(!ERP_TIERS.includes(tier))return{ok:false,error:
  return{ok:true,tier,by:by||null};}
 function createWorkorder(groupId,title,operator,tier){if(!['office','dev'].includes(groupId))return null;
  const t=String(title||'').trim();if(!t||!operator)return null;
+ if(t.length>200)return{ok:false,error:'title_too_long'};
  if(!state.internalGroups[groupId].members.includes(operator))return{ok:false,error:'not_member'};
+ if(Object.values(state.erpWorkorders.orders).some(o=>o.groupId===groupId&&o.title===t&&o.status!=='done'))
+  return{ok:false,error:'duplicate_active_workorder'};
  if(tier==='auto'&&operator!=='helmsman')return{ok:false,error:'helmsman_only_full_auto'};
  const tr=ERP_TIERS.includes(tier)?tier:state.erpWorkorders.defaultTier;
  const id='WO'+(++state.erpWorkorders.seq);
@@ -770,12 +773,17 @@ function approveWorkorder(id,by){const o=state.erpWorkorders.orders[id];if(!o)re
  if(by!=='helmsman')return{ok:false,error:'helmsman_only_approval'};
  o.status='running';o.approvedBy=by;return{ok:true,id,status:o.status};}
 function claimErpWorkorder(id,operator){const o=state.erpWorkorders.orders[id];if(!o)return null;
+ if(!state.internalGroups[o.groupId].members.includes(operator))return{ok:false,error:'not_member'};
+ if(o.status==='done')return{ok:false,error:'already_done',operator:o.operator};
  if(o.operator&&o.operator!==operator)return{ok:false,reason:'unique_operator',operator:o.operator};
  o.operator=operator;return{ok:true,id,operator};}
-function completeWorkorder(id,evidence){const o=state.erpWorkorders.orders[id];if(!o)return null;
+function completeWorkorder(id,evidence,by){const o=state.erpWorkorders.orders[id];if(!o)return null;
  if(o.status!=='running')return{ok:false,error:'not_running'};
- if(!evidence||!String(evidence).trim())return{ok:false,error:'artifact_required'};
- o.evidence=String(evidence);o.status='done';return{ok:true,id,status:'done',evidence:o.evidence};}
+ if(by!==o.operator&&by!=='helmsman')return{ok:false,error:'operator_only_completion',operator:o.operator};
+ const ev=String(evidence||'').trim();
+ if(!ev)return{ok:false,error:'artifact_required'};
+ if(ev.length>500)return{ok:false,error:'evidence_too_long'};
+ o.evidence=ev;o.completedBy=by;o.status='done';return{ok:true,id,status:'done',evidence:o.evidence,completedBy:by};}
 function erpWorkorderBoard(){const os=Object.values(state.erpWorkorders.orders);
  return{defaultTier:state.erpWorkorders.defaultTier,tiers:ERP_TIERS.slice(),
   helmsmanOverride:state.erpWorkorders.helmsmanOverride,internalOnly:true,publicVisible:false,

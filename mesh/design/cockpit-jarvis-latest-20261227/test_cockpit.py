@@ -948,6 +948,22 @@ for(const bad64 of [{toString:()=>'@liudi forged'},12345,['@deeprhys','hi'],true
 assert.strictEqual(m.groupMessages('office').length+m.groupMessages('dev').length,cnt64);
 assert.strictEqual(m.postInternal('office','helmsman','@liudi post text gate 64').ok,true);
 assert.deepStrictEqual(m.parseMentions('@liudi hi'),['liudi']);
+
+const now65=new Date().toISOString();
+assert.strictEqual(m.setPresence('liudi','online',{source:'bus\u0007fake',observed_at:now65}),null);
+assert.strictEqual(m.setPresence('liudi','online',Object.assign([],{source:'bus',observed_at:now65})),null);
+assert.strictEqual(m.setPresence('liudi','online',{source:'bus-presence',observed_at:now65}).status,'online');
+assert.strictEqual(m.setLight('chat','green',{source:'gw\u001bfake',observed_at:now65}).error,'light_source_required');
+assert.strictEqual(m.setLight('chat','green',Object.assign([],{source:'gw',observed_at:now65})).error,'light_source_required');
+assert.strictEqual(m.setLight('chat','green',{source:'gw_bus',observed_at:now65}).ok,true);
+assert.strictEqual(m.groupUnread('dev','evil'),null);
+assert.strictEqual(m.groupUnread('dev','__proto__'),null);
+assert.strictEqual(m.groupUnread('dev',{toString:()=>'helmsman'}),null);
+assert.ok(typeof m.groupUnread('dev','helmsman')==='number');
+assert.strictEqual(m.claimWorkorder('dev','WO\u0007x','liudi'),null);
+assert.strictEqual(m.claimWorkorder('dev','WO65','liudi').ok,true);
+const t65=Date.now();
+assert.strictEqual(m.presenceHeartbeat('liudi',t65,{source:'bus\u0007fake',observed_at:new Date(t65).toISOString()}).ok,false);
 console.log('node ok');
 """, str(H/'app.js'), str(H.parents[2]/'public/js/i18n.js')], capture_output=True, text=True)
 if node.returncode != 0:
@@ -1005,7 +1021,7 @@ ck('erp_workorder_authz','helmsman_only_approval' in js and "by||'helmsman'" not
 ck('group_watch_only_unified','postInternal(groupId,from,t,opts||{})' in js and 'state.teamGroups.office.messages' not in js)
 ck('group_speak_forge_gate','o.dispatchedBy' not in js and 'o.mentions||parseMentions' not in js and 'o.quota' not in js)
 ck('presence_heartbeat_source_gate','presence_heartbeat_source_required' in js)
-ck('presence_source_gate','presence_source_required' in js and 'stale_heartbeat' in js and "state.presence[m]!=='offline'" not in js)
+ck('presence_source_text_gate','presence_source_required' in js and 'stale_heartbeat' in js and "state.presence[m]!=='offline'" not in js)
 ck('group_relay_reply_authz','chair_dispatch_only' in js and "dispatchedBy:by==='deeprhys'?undefined:'deeprhys'" not in js and 'text_too_long' in js)
 ck('group_p0_quiet_gate','p0_pin_helmsman_only' in js and 'quiet_too_long' in js and 'quiet_owned' in js)
 ck('group_announce_decision_gate','announce_chair_only' in js and 'duplicate_announcement' in js and 'duplicate_pending_decision' in js and 'stale_handover' in js)
@@ -1021,7 +1037,7 @@ ck('junshi_honesty_gate','triangulationReady' in js and "sources.length>=3?'过'
 ck('status_snapshot_gate','statusFreshness' in js and 'stale snapshot, not current truth' in js and 'TRUE_NUMBERS[k].total' in js)
 ck('display_hologram_gate','cleanFinite' in js and 'bad_density' in js and 'bad_spin' in js and 'Number(v)||0' not in js)
 ck('group_time_gate','groupTimeGate' in js and 'duty_log_full' in js and 'announce_log_full' in js and 'decision_log_full' in js)
-ck('presence_light_time_gate','evidenceTimeGate(observed_at)' in js and 'evidenceTimeGate(observed)' in js and 'source.length>200' in js)
+ck('presence_light_time_gate','evidenceTimeGate(observed_at)' in js and 'evidenceTimeGate(observed)' in js and 'cleanPersonText(ev.source,200)' in js)
 ck('byo_key_gate','byo_key_gate' in js and "typeof raw!=='string'" in js and 'k.length>512' in js and "String(raw||'')" not in js)
 ck('personal_source_gate','personal_source_gate' in js and 'cleanPersonText' in js and 'source_limit' in js and "hasOwnProperty.call(STORAGE" in js)
 ck('catalogue_price_gate','catalogue_price_gate' in js and 'cleanCataloguePrices' in js and 'Number.isSafeInteger(x.price_cents)' in js and "o.sellable!==0" in js)
@@ -1039,6 +1055,7 @@ ck('evidence_source_alias_gate','evidence_source_alias_gate' in js and 'evidence
 ck('group_index_gate','group_index_gate' in js and 'Number.isSafeInteger(index)' in js and js.count('g.messages[index]')==2 and 'g.messages[rootIndex]' not in js)
 ck('group_post_text_gate','group_post_text_gate' in js and "typeof text==='string'?text.trim():''" in js and "String(text||'')" not in js)
 ck('settings_restore_alias_gate','settings_restore_alias_gate' in js and 'cleanPersonText(v.owner,24)' in js and 'return Object.assign({},state.skin)' in js and 'String(day||' not in js and 'COCKPIT_LANGS.includes(patch.lang)' in js)
+ck('presence_source_text_gate','presence_source_text_gate' in js and 'cleanPersonText(ev.source,200)' in js and 'cleanPersonText(o.source,200)' in js and '!g.members.includes(member))return null' in js and 'source.length>200' not in js)
 for n, v in checks: print(n, 'PASS' if v else 'FAIL')
 ok = sum(v for _, v in checks)
 print(f"{ok}/{len(checks)}")

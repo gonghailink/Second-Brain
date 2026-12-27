@@ -790,11 +790,11 @@ state.presenceEvidence=state.presenceEvidence||{};
 function setPresence(member,status,evidence){if(!PRESENCE.includes(status)||!(typeof member==='string'&&Object.prototype.hasOwnProperty.call(state.presence,member)))return null;
  if(status==='unknown'){state.presence[member]='unknown';delete state.presenceEvidence[member];
   if(state.presenceBeat)delete state.presenceBeat[member];return {member,status,source:null,observed_at:null};}
- const ev=(evidence&&typeof evidence==='object')?evidence:{};
- const source=typeof ev.source==='string'?ev.source.trim():'';
+ const ev=(evidence&&typeof evidence==='object'&&!Array.isArray(evidence))?evidence:{}; // presence_source_text_gate: evidence plain object, source real bounded text no control
+ const source=cleanPersonText(ev.source,200)||'';
  const observed_at=typeof (ev.observed_at||ev.observedAt)==='string'?(ev.observed_at||ev.observedAt).trim():'';
  const ts=Date.parse(observed_at);
- if(!source||source.length>200||!evidenceTimeGate(observed_at))return null; // presence_source_required: no fake online/busy/offline
+ if(!source||!evidenceTimeGate(observed_at))return null; // presence_source_required: no fake online/busy/offline
  state.presence[member]=status;state.presenceEvidence[member]={source,observed_at};
  state.presenceBeat=state.presenceBeat||{};state.presenceBeat[member]=ts;
  return {member,status,source,observed_at};}
@@ -844,8 +844,8 @@ function resolveResponder(opts){const o=opts||{};const members=['helmsman','deep
  if(members.includes(o.dispatchedTo))return {responder:o.dispatchedTo,via:'chair-dispatch'};
  return {responder:null,via:'watch-only'};}
 function claimWorkorder(groupId,orderId,operator){const g=internalGroupOf(groupId);
- const id=typeof orderId==='string'?orderId.trim():'';
- if(!g||!id||id.length>64||['__proto__','constructor','prototype'].includes(id)
+ const id=cleanPersonText(orderId,64)||''; // presence_source_text_gate: workorder id real bounded text no control
+ if(!g||!id||['__proto__','constructor','prototype'].includes(id)
   ||!g.members.includes(operator))return null;
  const cur=Object.prototype.hasOwnProperty.call(g.workorders,id)?g.workorders[id]:null;
  if(cur&&cur.operator!==operator)return {ok:false,reason:'unique_operator',operator:cur.operator};
@@ -928,10 +928,10 @@ const LIGHT_STALE_MS=300000;
 function setLight(id,color,opts){if(!FIVE_LIGHTS.includes(id))return{ok:false,error:'unknown_light'};
  if(!LIGHT_COLORS.includes(color))return{ok:false,error:'unknown_color'};
  if(color==='unknown'){state.fiveLights[id]={color:'unknown',source:null,observed_at:null};return{ok:true,id,color};}
- const o=(opts&&typeof opts==='object')?opts:{};
- const source=typeof o.source==='string'?o.source.trim():'';
+ const o=(opts&&typeof opts==='object'&&!Array.isArray(opts))?opts:{};
+ const source=cleanPersonText(o.source,200)||'';
  const observed=typeof o.observed_at==='string'?o.observed_at.trim():'';
- if(!source||source.length>200||!evidenceTimeGate(observed))return{ok:false,error:'light_source_required',id};
+ if(!source||!evidenceTimeGate(observed))return{ok:false,error:'light_source_required',id};
  state.fiveLights[id]={color,source,observed_at:observed};return{ok:true,id,color,source,observed_at:observed};}
 function fiveLightsBoard(nowIso){const now=nowIso?Date.parse(nowIso):Date.now();
  const ls=FIVE_LIGHTS.map(id=>{const l=state.fiveLights[id]||{color:'unknown',source:null,observed_at:null};
@@ -996,7 +996,7 @@ if(typeof module!=='undefined')Object.assign(module.exports,{BLUEPRINT_ITEMS,blu
 
 // v21b: internal two groups digest/ack/escalation (blueprint, groups separate never mixed)
 state.groupAcks={office:{},dev:{}};state.groupDigestSeq=0;
-function groupUnread(groupId,member){const g=internalGroupOf(groupId);if(!g)return null;
+function groupUnread(groupId,member){const g=internalGroupOf(groupId);if(!g||!g.members.includes(member))return null; // presence_source_text_gate: unread only for real members, no nonmember/prototype leak
  const ack=state.groupAcks[groupId][member]||0;
  return g.messages.filter((m,i)=>i>=ack&&m.from!==member).length;}
 function ackGroup(groupId,member){const g=internalGroupOf(groupId);
@@ -1217,11 +1217,11 @@ function renderPresenceLights(){
 function presenceHeartbeat(member,nowMs,evidence){
  if(!(typeof member==='string'&&Object.prototype.hasOwnProperty.call(state.presence,member)))return{ok:false,error:'unknown_member'};
  const t=Number(nowMs);if(!Number.isFinite(t)||t<=0)return{ok:false,error:'bad_time'};
- const ev=(evidence&&typeof evidence==='object')?evidence:{};
- const source=typeof ev.source==='string'?ev.source.trim():'';
+ const ev=(evidence&&typeof evidence==='object'&&!Array.isArray(evidence))?evidence:{};
+ const source=cleanPersonText(ev.source,200)||'';
  const observed_at=typeof (ev.observed_at||ev.observedAt)==='string'?(ev.observed_at||ev.observedAt).trim():'';
  const ts=Date.parse(observed_at);
- if(!source||source.length>200||!evidenceTimeGate(observed_at)||ts!==t)return{ok:false,error:'presence_heartbeat_source_required'};
+ if(!source||!evidenceTimeGate(observed_at)||ts!==t)return{ok:false,error:'presence_heartbeat_source_required'};
  if(state.presenceBeat[member]!==undefined&&t<state.presenceBeat[member])return{ok:false,error:'stale_heartbeat'};
  state.presenceBeat[member]=t;state.presenceEvidence=state.presenceEvidence||{};
  state.presenceEvidence[member]={source,observed_at};

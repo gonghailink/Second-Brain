@@ -68,9 +68,9 @@ ck('aladdin_registry','aladdinStatus' in js and 'weeklyIgnited:false' in js)
 ck('backup_face','backupStatus' in js and 'proofsDone' in js)
 ck('status_snapshot_honest','setStatusSnapshot' in js and 'status_snapshot_source_required' in js and 'waiting for bus snapshot' in js)
 ck('brain_answer_honest','brain_answer_source_required' in js and 'waiting for brain source' in js)
-node = subprocess.run(['node','-e',"""
-const fs=require('fs'),vm=require('vm');vm.runInThisContext(fs.readFileSync(process.argv[2],'utf8'));globalThis.t=t;globalThis.initI18n=initI18n;
-const m=require(process.argv[1]);const assert=require('assert');
+node = subprocess.run(['node','-',str(H/'app.js'),str(H.parents[2]/'public/js/i18n.js')],input="""
+const fs=require('fs'),vm=require('vm');vm.runInThisContext(fs.readFileSync(process.argv[3],'utf8'));globalThis.t=t;globalThis.initI18n=initI18n;
+const m=require(process.argv[2]);const assert=require('assert');
 assert.strictEqual(m.POINTS.length,8);
 assert.deepStrictEqual(m.togglePin('junshi'),['junshi']);
 assert.deepStrictEqual(m.togglePin('junshi'),[]);
@@ -1132,8 +1132,10 @@ const now131=new Date().toISOString();for(const bad131 of [{castFailed:true},{ca
 m.selectMedia('music');assert.strictEqual(m.toggleMediaPlay({url:'https://media.example.com/music131.mp3',source:'bus-media',observed_at:now131,kind:'music',castFailed:false,castDisconnected:false,airplayFailed:false,mirroringFailed:false,receiverUnavailable:false,castStatus:'connected',airplayStatus:'connected',castConnected:true,receiverAvailable:true}).playing,true);assert.strictEqual(m.toggleMediaPlay().playing,false);
 const n132=new Date().toISOString(),u132='https://media.example.com/a132.mp3';for(const b132 of ['batteryLow','batteryCritical','lowBattery','lowPowerMode','powerSavingMode','batterySaverOn','thermalThrottling','deviceOverheating','overheating','thermalShutdownPending'].map(k=>({[k]:true})).concat([{powerStatus:'low_battery'},{batteryStatus:'critical'},{thermalStatus:'throttled'},{batteryOk:false},{powerOk:false},{detail:{batteryLow:true}}])){m.selectMedia('music');assert.strictEqual(m.toggleMediaPlay({url:u132,source:'bus-media',observed_at:n132,kind:'music',...b132}).error,'media_source_required',JSON.stringify(b132));assert.deepStrictEqual(m.state.media.externalUrls,[]);}
 m.selectMedia('music');assert.strictEqual(m.toggleMediaPlay({url:u132,source:'bus-media',observed_at:n132,kind:'music',batteryLow:false,lowPowerMode:false,thermalThrottling:false,powerStatus:'normal',batteryStatus:'charged',batteryOk:true,powerOk:true}).playing,true);assert.strictEqual(m.toggleMediaPlay().playing,false);
+const n133=new Date().toISOString(),u133='https://media.example.com/a133.mp3';for(const b133 of ['storageFull','diskFull','cacheFull','noStorageSpace','storageExhausted','insufficientStorage','storageQuotaExceeded','cacheEvicted','downloadStorageUnavailable','storageUnavailable'].map(k=>({[k]:true})).concat([{storageStatus:'full'},{diskStatus:'no_space'},{cacheStatus:'exhausted'},{storageAvailable:false},{diskOk:false},{detail:{storageFull:true}}])){m.selectMedia('music');assert.strictEqual(m.toggleMediaPlay({url:u133,source:'bus-media',observed_at:n133,kind:'music',...b133}).error,'media_source_required',JSON.stringify(b133));assert.deepStrictEqual(m.state.media.externalUrls,[]);}
+m.selectMedia('music');assert.strictEqual(m.toggleMediaPlay({url:u133,source:'bus-media',observed_at:n133,kind:'music',storageFull:false,diskFull:false,cacheFull:false,storageStatus:'ok',diskStatus:'ok',storageAvailable:true,diskOk:true,cacheOk:true}).playing,true);assert.strictEqual(m.toggleMediaPlay().playing,false);
 (async()=>{globalThis.fetch=async()=>({ok:true,json:async()=>({sellable:0,charging:false,catalogue:{sellable:0,charging:false,tiers:[{tier:'free',price_cents:0},{tier:'entry',price_cents:1500},{tier:'medium',price_cents:3500},{tier:'advanced',price_cents:7000}]}})});const cp75=await m.loadCatalogue();assert.strictEqual(m.tierPriceLabel('advanced'),'$70');cp75.advanced=1;cp75.free=999;assert.strictEqual(m.tierPriceLabel('advanced'),'$70');assert.strictEqual(m.tierPriceLabel('free'),'$0');assert.strictEqual(m.previewTier('advanced').price,70);globalThis.fetch=async()=>{throw new Error('down')};const cq75=await m.loadCatalogue();assert.strictEqual(m.tierPriceLabel('advanced'),'—');cq75.advanced=1;assert.strictEqual(m.tierPriceLabel('advanced'),'—');console.log('node ok');})().catch(e=>{console.error(e);process.exit(1);});
-""", str(H/'app.js'), str(H.parents[2]/'public/js/i18n.js')], capture_output=True, text=True)
+""", capture_output=True, text=True)
 if node.returncode != 0:
     print(node.stdout); print(node.stderr)
 ck('brain_spin','brainSpin' in html and 'brainSpin 24s' in html and '@keyframes brainSpin' in html)
@@ -1285,6 +1287,7 @@ ck('media_capacity_gate','media_capacity_gate' in js and 'mediaCapacityHonest(m)
 ck('media_billing_gate','media_billing_gate' in js and 'mediaBillingHonest(m)' in js and 'externalUrls' in js)
 ck('media_account_gate','media_account_gate' in js and 'mediaAccountHonest(m)' in js and 'externalUrls' in js)
 ck('media_interruption_gate','media_interruption_gate' in js and 'mediaInterruptionHonest(m)' in js and 'externalUrls' in js)
+ck('media_storage_gate','media_storage_gate' in js and 'mediaStorageHonest(m)' in js and 'externalUrls' in js)
 ck('media_power_gate','media_power_gate' in js and 'mediaPowerHonest(m)' in js and 'externalUrls' in js)
 ck('media_cast_gate','media_cast_gate' in js and 'mediaCastHonest(m)' in js and 'externalUrls' in js)
 ck('media_latency_gate','media_latency_gate' in js and 'mediaLatencyHonest(m)' in js and 'externalUrls' in js)

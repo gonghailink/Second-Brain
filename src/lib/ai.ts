@@ -275,7 +275,16 @@ const CONTROL_CHARS = /[\u0000-\u001f\u007f]/;
 function cleanExternalBase(value: unknown, label: string): string {
   if (typeof value !== "string") throw new Error(`${label} must be a valid https URL`);
   const base = value.trim();
-  if (CONTROL_CHARS.test(base)) throw new Error(`${label} must be a valid https URL`);
+  // Brain blueprint body33: body26/body32 trimmed pad and refused
+  // controls, but a base carrying dot segments ("v1/../admin",
+  // "v1/%2e%2e/admin"), backslashes or internal whitespace still
+  // passed — fetch's URL parser then normalized the request OUT of
+  // the configured /v1 prefix ("/admin/chat/completions"), sending
+  // the Bearer key to a route nobody configured, and an encoded
+  // slash ("%2f") can be decoded back into a separator upstream.
+  // No shipped base (https://gw.333200.xyz/v1) contains any of
+  // these; refuse before any call, on both faces.
+  if (CONTROL_CHARS.test(base) || /\s/.test(base) || base.includes("\\") || /(^|\/|%2f|%5c)(\.|%2e){1,2}(\/|$)/i.test(base) || /%2f|%5c/i.test(base)) throw new Error(`${label} must be a valid https URL`);
   let parsed: URL;
   try { parsed = new URL(base); } catch { throw new Error(`${label} must be a valid https URL`); }
   if (parsed.protocol !== "https:" || parsed.username || parsed.password || parsed.search || parsed.hash) throw new Error(`${label} must be a valid https URL`);

@@ -340,4 +340,21 @@ describe("chatComplete() external provider (fork patch #4)", () => {
     expect(await chatComplete(env, EXTERNAL, OPTS)).toBe("ok");
     expect(fetchMock.mock.calls[0][1].headers.Authorization).toBe("Bearer good-key");
   });
+  it("brain body33: dot-segment/backslash/space base never reroutes upstream", async () => {
+    const fetchMock = stubChatFetch("ok");
+    const env = makeTestEnv(undefined, { CHAT_API_KEY: "test-key" });
+    for (const base of [
+      "https://gw.example.test/v1/../admin",
+      "https://gw.example.test/v1/%2e%2e/admin",
+      "https://gw.example.test/v1/%2E./admin",
+      "https://gw.example.test/v1\\..\\admin",
+      "https://gw.example.test/v 1",
+      "https://gw.example.test/v1%2fadmin",
+    ]) {
+      await expect(chatComplete(env, { ...EXTERNAL, CHAT_API_BASE: base }, OPTS)).rejects.toThrow(/valid https/);
+    }
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(await chatComplete(env, EXTERNAL, OPTS)).toBe("ok");
+    expect(fetchMock.mock.calls[0][0]).toBe("https://gw.example.test/v1/chat/completions");
+  });
 });

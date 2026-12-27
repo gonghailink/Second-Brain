@@ -330,4 +330,17 @@ describe("embedMany() external provider (fork patch #3)", () => {
     await expect(embedMany(["a"], badKey, EXTERNAL)).rejects.toThrow(/secret is not set/);
     expect(fetchMock).not.toHaveBeenCalled();
   });
+  it("brain body33: dot-segment/backslash/space base rejects before any embedding call", async () => {
+    const fetchMock = stubEmbeddingsFetch([{ index: 0, embedding: [3, 4, 99] }]);
+    const env = makeTestEnv(undefined, { EMBEDDING_API_KEY: "test-key" });
+    for (const base of [
+      "https://gw.example.test/v1/../admin",
+      "https://gw.example.test/v1/%2e%2e/admin",
+      "https://gw.example.test/v1\\..\\admin",
+      "https://gw.example.test/v 1",
+    ]) {
+      await expect(embedMany(["a"], env, { ...EXTERNAL, EMBEDDING_API_BASE: base })).rejects.toThrow(/valid https/);
+    }
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
 });

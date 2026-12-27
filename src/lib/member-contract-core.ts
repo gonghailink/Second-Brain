@@ -351,9 +351,21 @@ export interface MemberWebhookOutcome {
   period?: MemberPeriod;
   paidThroughDay?: number;
 }
+const WEBHOOK_TYPES: ReadonlySet<string> = new Set([
+  "payment_succeeded", "payment_failed", "refund", "cancel",
+]);
 const webhookCarry = (event: MemberWebhookEvent) => ({
   eventId: event.id,
-  eventType: event.type,
+  // The type travels only when it is a known webhook type
+  // (body86): every other named field already travels only
+  // when well-formed (body82), yet an unknown/malformed type
+  // ("chargeback", a case variant, a non-string) rode into
+  // the ledger outcome typed as MemberWebhookType, so the
+  // ledger organ recorded an event kind this contract never
+  // judged. Unknown events still refuse unknown_event and
+  // duplicate replays still dedup, both carrying id/user
+  // identity alone; known types carry as before.
+  ...(WEBHOOK_TYPES.has(event.type) ? { eventType: event.type } : {}),
   userId: event.userId,
   ...(cleanId(event.tier) ? { tier: event.tier } : {}),
   ...(Number.isSafeInteger(event.amountCents)

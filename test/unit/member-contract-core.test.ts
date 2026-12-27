@@ -1658,3 +1658,24 @@ describe("member contract reclaim expired-row gate (body85)", () => {
     expect(applyMemberWebhook(cfg, paid, { id: "e85d", type: "payment_failed", userId: "u1" }, true, 200).ok).toBe(true);
   });
 });
+describe("member contract webhook carry type gate (body86)", () => {
+  it("unknown/malformed event type never travels in the ledger outcome, known type still does", () => {
+    for (const type of ["chargeback", "Payment_Succeeded", "", 123, null, undefined]) {
+      const r = applyMemberWebhook(cfg, paid,
+        { id: `e86-${String(type)}`, type, userId: "u1" } as never, true, 110);
+      expect(r.ok).toBe(false); expect(r.reason).toBe("unknown_event");
+      expect(r.eventType).toBeUndefined();
+      expect(r.eventId).toBe(`e86-${String(type)}`); expect(r.userId).toBe("u1");
+      expect(r.next.subscriptions.get("u1")).toEqual(paid.subscriptions.get("u1"));
+    }
+    // duplicate replay naming a malformed type carries no type either
+    const dup = applyMemberWebhook(cfg, paid,
+      { id: "e1", type: "chargeback", userId: "u1" } as never, true, 110);
+    expect(dup.dedup).toBe(true); expect(dup.eventType).toBeUndefined();
+    // known types still carry, success and refusal alike
+    const ok = applyMemberWebhook(cfg, paid, { id: "e86ok", type: "cancel", userId: "u1" }, true, 110);
+    expect(ok.ok).toBe(true); expect(ok.eventType).toBe("cancel");
+    const refused = applyMemberWebhook(cfg, empty, { id: "e86no", type: "refund", userId: "u9" }, true, 110);
+    expect(refused.ok).toBe(false); expect(refused.eventType).toBe("refund");
+  });
+});

@@ -171,6 +171,9 @@ describe("chatComplete() external provider (fork patch #4)", () => {
     // Brain body21: a non-conversation role fails closed too.
     await expect(chatComplete(env, EXTERNAL, { ...OPTS, messages: [{ role: "tool", content: "hello" }] })).rejects.toThrow(/messages/);
     await expect(chatComplete(env, EXTERNAL, { ...OPTS, messages: [{ role: " user", content: "hello" }] })).rejects.toThrow(/messages/);
+    // Brain body27: message count / total size ceilings fail closed too.
+    await expect(chatComplete(env, EXTERNAL, { ...OPTS, messages: Array.from({ length: 33 }, () => ({ role: "user", content: "hello" })) })).rejects.toThrow(/messages/);
+    await expect(chatComplete(env, EXTERNAL, { ...OPTS, messages: [{ role: "user", content: "x".repeat(256 * 1024 + 1) }] })).rejects.toThrow(/messages/);
     await expect(chatComplete(env, EXTERNAL, { ...OPTS, maxTokens: 0 })).rejects.toThrow(/maxTokens/);
     // Brain body20: an oversized budget (extra zeros) fails closed too.
     await expect(chatComplete(env, EXTERNAL, { ...OPTS, maxTokens: 120000 })).rejects.toThrow(/maxTokens/);

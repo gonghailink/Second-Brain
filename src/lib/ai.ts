@@ -243,6 +243,17 @@ export const EXTERNAL_CHAT_MIN_MAX_TOKENS = 4000;
 // for any real tuning; anything above fails closed before any call.
 export const MAX_CHAT_MAX_TOKENS = 16000;
 
+// Brain blueprint body27: body7/body21 checked message shape and roles,
+// but neither the count nor the total size — a caller concatenating full
+// stored memories into one prompt (recall insight joins whole row content)
+// could forward megabytes upstream, burning quota on a call the model's
+// context window then truncates or rejects. Every shipped caller sends
+// one message; the largest prompt (digest, 50 rows x 400 chars) is ~20k
+// chars. 32 messages / 256k chars is wide headroom for any real caller;
+// anything above fails closed before any call, like the budget ceiling.
+export const MAX_CHAT_MESSAGES = 32;
+export const MAX_CHAT_MESSAGE_CHARS = 256 * 1024;
+
 // Brain blueprint body26: body24/body25 trimmed pasted keys and model
 // names, but the external API base was forwarded as-is. The URL parser
 // silently strips surrounding whitespace, so a padded base passed
@@ -313,6 +324,8 @@ export async function chatComplete(
   // caller sends system/user only; assistant stays allowed for a future
   // few-shot caller. Anything else fails closed before any call.
   if (!Array.isArray(opts.messages) || opts.messages.length === 0 || opts.messages.some(m => (m?.role !== "system" && m?.role !== "user" && m?.role !== "assistant") || typeof m?.content !== "string" || m.content.trim() === "")) throw new Error("chatComplete: messages must not be blank and roles must be system, user or assistant");
+  // Brain blueprint body27: count/total-size ceiling (see constants).
+  if (opts.messages.length > MAX_CHAT_MESSAGES || opts.messages.reduce((sum, m) => sum + m.content.length, 0) > MAX_CHAT_MESSAGE_CHARS) throw new Error(`chatComplete: messages must be at most ${MAX_CHAT_MESSAGES} totalling ${MAX_CHAT_MESSAGE_CHARS} chars`);
   if (!Number.isInteger(opts.maxTokens) || opts.maxTokens < 1 || opts.maxTokens > MAX_CHAT_MAX_TOKENS) throw new Error(`chatComplete: maxTokens must be a positive integer up to ${MAX_CHAT_MAX_TOKENS}`);
   if (config.CHAT_PROVIDER === "external" && !externalModel.startsWith("@cf/")) {
     const chatApiBase = cleanExternalBase(config.CHAT_API_BASE, "chatComplete: CHAT_API_BASE");

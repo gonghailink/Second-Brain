@@ -627,3 +627,41 @@ describe("member contract refund polluted/expired active gate (body50)", () => {
       { userId: "u1", eventId: "r50c", amountCents: 1500 }, 137).ok).toBe(true);
   });
 });
+
+describe("member contract webhook reclaim polluted/expired active gate (body51)", () => {
+  const ledgerOf = (sub: unknown): MemberLedger => ({
+    seenEventIds: new Set(),
+    subscriptions: new Map([["u1", sub as never]]),
+  });
+  it("bare or long-expired active row cannot refund-webhook into fresh grace", () => {
+    for (const type of ["refund"] as const) {
+      for (const [sub, today] of [
+        [{ tier: "high", status: "active" }, 100],
+        [{ tier: "high", status: "active", paidThroughDay: 130 }, 138],
+        [{ tier: "high", status: "active", paidThroughDay: 130 }, 500],
+      ] as const) {
+        const r = applyMemberWebhook(cfg, ledgerOf(sub),
+          { id: `r51-${type}-${today}`, type, userId: "u1" }, true, today);
+        expect(r.ok).toBe(false);
+        expect(r.reason).toBe("no_active_subscription");
+        expect(r.next.subscriptions.get("u1")?.status).toBe("active");
+        expect(memberEntitlement(cfg, r.next, "u1", "api", false, today)).toBe(false);
+      }
+    }
+  });
+  it("well-formed active still cancel/refund webhook into grace", () => {
+    const cancel = applyMemberWebhook(cfg, paid,
+      { id: "r51b", type: "cancel", userId: "u1" }, true, 110);
+    expect(cancel.ok).toBe(true);
+    expect(cancel.next.subscriptions.get("u1")?.graceUntilDay).toBe(137);
+    expect(memberEntitlement(cfg, cancel.next, "u1", "data1", false, 137)).toBe(true);
+    const refund = applyMemberWebhook(cfg, paid,
+      { id: "r51c", type: "refund", userId: "u1" }, true, 110);
+    expect(refund.ok).toBe(true);
+    expect(refund.next.subscriptions.get("u1")?.graceUntilDay).toBe(117);
+    const lateFailure = applyMemberWebhook(cfg, paid,
+      { id: "r51d", type: "payment_failed", userId: "u1" }, true, 200);
+    expect(lateFailure.ok).toBe(true);
+    expect(memberEntitlement(cfg, lateFailure.next, "u1", "data1", false, 207)).toBe(true);
+  });
+});

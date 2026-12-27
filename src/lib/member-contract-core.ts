@@ -360,6 +360,20 @@ export function applyMemberWebhook(
         return { ok: false, reason: "amount_mismatch", dedup: false, ledgerFirst: true, next: { seenEventIds: seen, subscriptions: subs } };
       }
     }
+    // A bare active row (no paid-through day) or one whose paid
+    // period plus configured grace already ended has no refund
+    // basis: a late refund webhook must not mint fresh grace
+    // from today and resurrect entitlement with the money back,
+    // the same row the refund face already refuses (body50).
+    // Late cancel/failure remains the overdue organ's legit
+    // grace trigger (body48). Ledger first records the event.
+    if (
+      event.type === "refund" && cur && cur.status === "active" &&
+      (!validDay(cur.paidThroughDay) ||
+        graceUntil(cfg, cur.paidThroughDay as number) < todayDay)
+    ) {
+      return { ok: false, reason: "no_active_subscription", dedup: false, ledgerFirst: true, next: { seenEventIds: seen, subscriptions: subs } };
+    }
     if (cur && cur.status === "grace" && event.type === "refund") {
       // Refund after cancel/failure: the money is back, so the
       // paid-period grace preserved by body39 ends — grace runs

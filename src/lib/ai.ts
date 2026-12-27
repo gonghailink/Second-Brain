@@ -50,6 +50,10 @@ function incompleteReason(d: any): string | null {
     // an unknown non-stop reason (abort/cancelled/max_tokens/...) still
     // passed as a finished answer. Only "stop" (or no reason yet) is
     // complete; any other non-empty string fails closed.
+    // Brain blueprint body15: a present-but-non-string reason (number/
+    // object/bool from a broken upstream) is not "no reason yet" — it
+    // previously passed as a finished answer on both paths.
+    if (reason !== null && reason !== undefined && typeof reason !== "string") return "invalid_finish_reason";
     if (typeof reason === "string" && reason.trim() !== "" && reason !== "stop") return reason;
   }
   return null;
@@ -291,12 +295,13 @@ async function chatExternal(
   const payload = await readJsonCapped(response, MAX_EXTERNAL_CHAT_RESPONSE_BYTES, "chatComplete: external chat");
   // Brain blueprint body13: a 200 carrying an error payload, or a finish
   // reason other than stop, is not a finished answer (see stream path).
-  if (payload?.error) throw new Error("chatComplete: external chat response ended incomplete (finish_reason error)");
+  // Brain blueprint body15: reuse the stream gate so a top-level
+  // finish_reason (previously ignored here) and a non-string reason
+  // fail closed exactly as on the Workers stream path.
+  const incomplete = incompleteReason(payload);
+  if (incomplete === "length") throw new Error("chatComplete: external chat response was truncated (finish_reason length)");
+  if (incomplete) throw new Error(`chatComplete: external chat response ended incomplete (finish_reason ${incomplete})`);
   const choice = payload?.choices?.[0];
-  if (choice?.finish_reason === "length") throw new Error("chatComplete: external chat response was truncated (finish_reason length)");
-  if (typeof choice?.finish_reason === "string" && choice.finish_reason.trim() !== "" && choice.finish_reason !== "stop") {
-    throw new Error(`chatComplete: external chat response ended incomplete (finish_reason ${choice.finish_reason})`);
-  }
   const content = choice?.message?.content;
   // Brain blueprint body8: a blank answer is no answer (callers JSON.parse
   // or digest it as finished text), and finish_reason "length" means the

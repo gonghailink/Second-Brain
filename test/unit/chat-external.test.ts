@@ -159,6 +159,15 @@ describe("chatComplete() external provider (fork patch #4)", () => {
       choices: [{ finish_reason: "abort", message: { role: "assistant", content: "partial" } }],
     }), { status: 200, headers: { "Content-Type": "application/json" } })));
     await expect(chatComplete(env, EXTERNAL, OPTS)).rejects.toThrow(/incomplete.*abort/);
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({
+      finish_reason: "abort",
+      choices: [{ finish_reason: "stop", message: { role: "assistant", content: "partial" } }],
+    }), { status: 200, headers: { "Content-Type": "application/json" } })));
+    await expect(chatComplete(env, EXTERNAL, OPTS)).rejects.toThrow(/incomplete.*abort/);
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({
+      choices: [{ finish_reason: 123, message: { role: "assistant", content: "partial" } }],
+    }), { status: 200, headers: { "Content-Type": "application/json" } })));
+    await expect(chatComplete(env, EXTERNAL, OPTS)).rejects.toThrow(/incomplete.*invalid_finish_reason/);
   });
 
   it("refuses a blank Workers AI answer instead of returning empty text", async () => {

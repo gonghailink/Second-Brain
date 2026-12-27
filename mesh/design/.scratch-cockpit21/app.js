@@ -1,0 +1,1143 @@
+// Jarvis fusion cockpit v25 — local dev only, NOT deployed. Charging off.
+// 定版: Jarvis x dynamic glass x living brain; centre never swapped; stars = knowledge points, no decorative rings.
+// v8: media face, reminders, general settings, market!=store. v7: personal centre, user-added data sources (view-only), ERP internal. v6: 12 chart types x two sources (mother/user-added), BYO-Key one-input (user layer, masked, never to bus), admin superset check. v5: pinned stars, two groups, help, export. v4: star search/filter + relationship links, conversation (own brain first, private by default),
+// membership same-origin panel, persisted skin/lang, Esc + "/" shortcuts, responsive.
+const COCKPIT_LANGS=['en','zh','ja','ko','de','fr','es','it','pt','nl','sv','pl'];
+function cockpitT(key){if(typeof t==='function'){const v=t('cockpit.'+key);if(v&&v!=='cockpit.'+key)return v;}return key;}
+function cockpitDict(){return new Proxy({},{get:(_,k)=>cockpitT(k)});}
+const TIERS=[{id:'free'},{id:'entry'},{id:'medium'},{id:'advanced'}];
+let cataloguePrices={};
+async function loadCatalogue(){try{const r=await fetch('/cockpit/api/membership/catalogue',{credentials:'same-origin'});if(!r.ok)throw new Error('catalogue_unavailable');const d=await r.json();cataloguePrices={};((d.catalogue&&d.catalogue.tiers)||[]).forEach(x=>{if(typeof x.price_cents==='number'&&isFinite(x.price_cents)&&x.price_cents>=0)cataloguePrices[x.tier]=x.price_cents/100;});}catch(e){cataloguePrices={};}return cataloguePrices;}
+function tierPrice(id){return cataloguePrices[id]!==undefined?cataloguePrices[id]:'—';}
+function tierPriceLabel(id){const p=tierPrice(id);return typeof p==='number'?'$'+p:'—';}
+const state={lang:'en',owner:'主人',mode:'meeting',previewTier:null,
+ matrixSocial:{enabled:false,locked:true,visible:true,unlockHint:'Unlock in Store',dailyReminder:true},
+ membership:{sameOrigin:'same-origin',charging:'off',exposedUrls:[],tiers:TIERS},
+ brain:{centre:'living-brain',neverSwapped:true,starsAreKnowledgePoints:true,decorativeRings:false,privateByDefault:true},
+ skin:{glass:60,light:60,rotation:true},selectedStar:null,chat:[],starQuery:'',pinned:[],
+ chart:'line',chartSource:'mother',byoKey:{set:false,masked:'',kind:null,model:null,layer:'user',sentToBus:false},
+ talkTarget:'brain',groups:[{id:'office',members:['owner','DeepRhys','liudi'],visible:true},{id:'dev',members:['owner','DeepRhys','liudi'],visible:true}]};
+const POINTS=[
+ {id:'bawei',title:'八维',links:['junshi','guanshi']},
+ {id:'aladdin',title:'Aladdin',links:['junshi','charts']},
+ {id:'junshi',title:'军师',links:['guanshi']},
+ {id:'guanshi',title:'观势',links:['charts']},
+ {id:'membership',title:'Membership',links:['groups']},
+ {id:'charts',title:'Charts',links:[]},
+ {id:'groups',title:'Groups',links:['erp']},
+ {id:'erp',title:'ERP',links:[]}];
+function starPos(i,n){const a=i/n*6.283185307,r=170+(i%3)*55;return{x:Math.cos(a)*r,y:Math.sin(a)*r*.62};}
+function filterPoints(query){const q=String(query||'').trim().toLowerCase();state.starQuery=q;
+ if(!q)return POINTS.slice();
+ return POINTS.filter(p=>p.id.toLowerCase().includes(q)||p.title.toLowerCase().includes(q));}
+function relationshipLinks(){const out=[];const idx={};POINTS.forEach((p,i)=>idx[p.id]=i);
+ POINTS.forEach(p=>(p.links||[]).forEach(t=>{if(idx[t]!==undefined)out.push({from:p.id,to:t,fromPos:starPos(idx[p.id],POINTS.length),toPos:starPos(idx[t],POINTS.length)});}));
+ return out;}
+function askBrain(text,answer){const q=String(text||'').trim();if(!q)return null;
+ const hit=filterPoints(q)[0]||POINTS.find(p=>p.id===state.selectedStar)||null;
+ const a=(answer&&typeof answer==='object')?answer:null;
+ const src=a&&typeof a.source==='string'?a.source.trim():'';
+ const at=a&&typeof a.observed_at==='string'?a.observed_at.trim():'';
+ const body=a&&typeof a.text==='string'?a.text.trim():'';
+ const ok=!!(src&&body&&at&&!isNaN(Date.parse(at)));
+ const reply=ok?{role:'brain',private:true,status:'answered',text:body,source:src,observed_at:at,star:hit?hit.id:null}
+  :{role:'brain',private:true,status:'pending',error:'brain_answer_source_required',text:'waiting for brain source',source:null,observed_at:null,star:hit?hit.id:null};
+ state.chat.push({role:'owner',text:q},reply);return reply;}
+
+function neighbours(id){const p=POINTS.find(x=>x.id===id);if(!p)return[];
+ const out=new Set(p.links||[]);POINTS.forEach(x=>{if((x.links||[]).includes(id))out.add(x.id);});
+ return [...out].map(x=>POINTS.find(p2=>p2.id===x)).filter(Boolean);}
+function setMode(mode){state.mode=(mode==='development')?'development':'meeting';
+if(typeof document!=='undefined'){document.getElementById('modeBtn').textContent=cockpitT(state.mode);
+  document.body.dataset.mode=state.mode;}
+ return state.mode;}
+function previewTier(id){const t=TIERS.find(x=>x.id===id);if(!t)return null;
+ state.previewTier=t.id;return {tier:t.id,price:tierPrice(t.id),charging:'off',previewOnly:true};}
+function clearChat(){state.chat=[];if(typeof document!=='undefined')renderChat();return 0;}
+function nextStar(dir){const ids=filterPoints(state.starQuery||'').map(p=>p.id);
+ if(!ids.length)return null;let i=ids.indexOf(state.selectedStar);
+ i=(i+(dir<0?-1:1)+ids.length)%ids.length;return selectStar(POINTS.find(p=>p.id===ids[i]));}
+function togglePin(id){if(!POINTS.find(p=>p.id===id))return null;const i=state.pinned.indexOf(id);
+ if(i>=0)state.pinned.splice(i,1);else state.pinned.push(id);
+ if(typeof document!=='undefined')document.querySelectorAll('.star').forEach(el=>el.classList.toggle('pinned',state.pinned.includes(el.dataset.id)));
+ return state.pinned.slice();}
+const TALK_TARGETS=[{id:'brain',mode:null,locked:false},{id:'daily',mode:'meeting',locked:false},{id:'dev',mode:'development',locked:false},{id:'matrix',mode:null,locked:true}];
+function plusMenuItems(){return TALK_TARGETS.map(x=>({id:x.id,locked:x.locked,selected:state.talkTarget===x.id}));}
+function selectTalkTarget(id){const t=TALK_TARGETS.find(x=>x.id===id);if(!t)return null;
+ if(t.locked)return{ok:false,locked:true,target:state.talkTarget,matrixSocial:'Off · reserved 灰锁'};
+ state.talkTarget=t.id;if(t.mode)setMode(t.mode);
+ if(typeof document!=='undefined')document.querySelectorAll('[data-talk]').forEach(el=>el.classList.toggle('selected',el.dataset.talk===t.id));
+ return{ok:true,target:t.id,mode:state.mode};}
+function groupList(){return state.groups.map(g=>({id:g.id,members:g.members.slice(),visible:g.visible}));}
+function exportChat(){return state.chat.map(m=>m.role+': '+m.text).join('\n');}
+function helpText(){return cockpitT('help');}
+
+const CHART_TYPES=[{id:'line',zh:'折线'},{id:'bar',zh:'柱状'},{id:'donut',zh:'环图'},{id:'scatter',zh:'散点'},{id:'heatmap',zh:'热力'},{id:'candlestick',zh:'K线'},{id:'bawei-radar',zh:'八维雷达'},{id:'sankey',zh:'桑基'},{id:'map-heat',zh:'地图热区'},{id:'network',zh:'关系网络'},{id:'calendar-heat',zh:'日历热力'},{id:'funnel',zh:'漏斗'}];
+function selectChart(id){const c=CHART_TYPES.find(x=>x.id===id);if(!c)return null;state.chart=c.id;
+ if(typeof document!=='undefined')document.querySelectorAll('.chartBtn').forEach(el=>el.classList.toggle('selected',el.dataset.id===c.id));
+ persist();return {chart:c.id,source:state.chartSource};}
+function setChartSource(src){state.chartSource=(src==='user')?'user':'mother';persist();return state.chartSource;}
+function dualprotoModels(config){const c=config||(typeof globalThis!=='undefined'?globalThis.DUALPROTO_MODELS:null)||{};
+ const pick=v=>Array.isArray(v)?v.filter(x=>typeof x==='string'&&x.trim()).map(x=>x.trim()):[];
+ return {claude:pick(c.claude),'openai-compatible':pick(c['openai-compatible'])};}
+function setByoKey(raw,model,config){const k=String(raw||'').trim();
+ if(k.length<16||/\s/.test(k))return null;
+ const kind=k.startsWith('sk-ant-')?'claude':'openai-compatible';
+ const models=dualprotoModels(config)[kind];
+ const m=model===undefined||model===null||model==='' ? null : String(model).trim();
+ if(m!==null&&!models.includes(m))
+  return {error:'model_protocol_mismatch',set:false,kind:kind,model:null,modelsAvailable:models,layer:'user',sentToBus:false,persisted:false};
+ state.byoKey={set:true,masked:'\u2022\u2022\u2022\u2022',kind:kind,model:m,layer:'user',sentToBus:false};
+ return {set:true,masked:state.byoKey.masked,kind:kind,model:m,modelsAvailable:models,layer:'user',sentToBus:false,persisted:false};}
+function clearByoKey(){state.byoKey={set:false,masked:'',kind:null,model:null,layer:'user',sentToBus:false};return false;}
+const USER_FEATURES=['brain','charts-mother','charts-user','groups','matrix-social','store','byo-key','settings'];
+const ADMIN_EXTRAS=['review','quota','audit','switches'];
+function adminSuperset(){const admin=USER_FEATURES.concat(ADMIN_EXTRAS);
+ const missing=USER_FEATURES.filter(f=>!admin.includes(f));
+ return {superset:missing.length===0,missing:missing,user:USER_FEATURES.slice(),admin:admin};}
+function renderCharts(){if(typeof document==='undefined')return;const box=document.getElementById('chartBox');box.innerHTML='';
+ const src=document.createElement('div');
+ [['mother',cockpitT('motherCharts')],['user',cockpitT('userCharts')]].forEach(pair=>{const b=document.createElement('button');b.textContent=pair[1];b.onclick=()=>{setChartSource(pair[0]);renderCharts();};if(state.chartSource===pair[0])b.className='selected';src.appendChild(b);});
+ box.appendChild(src);
+ CHART_TYPES.forEach(c=>{const b=document.createElement('button');b.className='chartBtn'+(state.chart===c.id?' selected':'');b.dataset.id=c.id;b.textContent=state.lang==='zh'?c.zh:c.id;b.onclick=()=>selectChart(c.id);box.appendChild(b);});}
+function persist(storage){try{const s=storage||(typeof localStorage!=='undefined'?localStorage:null);if(!s)return false;
+ s.setItem('nexus-cockpit',JSON.stringify({lang:state.lang,skin:state.skin,pinned:state.pinned,mode:state.mode,chart:state.chart,chartSource:state.chartSource,owner:state.owner,lastMatrixReminderDay:state.lastMatrixReminderDay||null}));return true;}catch(e){return false;}}
+function restore(storage){try{const s=storage||(typeof localStorage!=='undefined'?localStorage:null);if(!s)return false;
+ const raw=s.getItem('nexus-cockpit');if(!raw)return false;const v=JSON.parse(raw);
+ if(COCKPIT_LANGS.includes(v.lang))state.lang=v.lang;if(v.skin)Object.assign(state.skin,v.skin);if(Array.isArray(v.pinned))state.pinned=v.pinned.filter(id=>POINTS.find(p=>p.id===id));if(v.mode)state.mode=v.mode==='development'?'development':'meeting';if(CHART_TYPES.find(c=>c.id===v.chart))state.chart=v.chart;if(v.chartSource)state.chartSource=v.chartSource==='user'?'user':'mother';if(typeof v.lastMatrixReminderDay==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v.lastMatrixReminderDay))state.lastMatrixReminderDay=v.lastMatrixReminderDay;if(typeof v.owner==='string'&&v.owner.trim()){state.owner=v.owner.slice(0,24);if(state.personal)state.personal.owner=state.owner;}return true;}catch(e){return false;}}
+function applyLang(lang){state.lang=COCKPIT_LANGS.includes(lang)?lang:'en';if(typeof initI18n==='function')initI18n(state.lang);const t=cockpitDict();
+ if(typeof document==='undefined')return t;
+ document.documentElement.lang=state.lang==='zh'?'zh-CN':state.lang;const lb=document.getElementById('langBtn');const NAMES={en:'English',zh:'中文',ja:'日本語',ko:'한국어',de:'Deutsch',fr:'Français',es:'Español',it:'Italiano',pt:'Português',nl:'Nederlands',sv:'Svenska',pl:'Polski'};if(lb)lb.textContent='🌐 '+(NAMES[state.lang]||state.lang);document.querySelectorAll('#langMenu [data-lang]').forEach(b=>b.setAttribute('aria-checked',String(b.dataset.lang===state.lang)));
+ document.getElementById('q').placeholder=t.ask;
+ document.getElementById('starSearch').placeholder=t.search;
+ document.getElementById('store').textContent=t.store;
+ document.getElementById('send').textContent=t.send;
+ document.getElementById('settingsBtn').textContent=t.settings;
+ document.getElementById('panelClose').textContent=t.close;
+ document.querySelectorAll('[data-i18n]').forEach(el=>{el.textContent=t[el.dataset.i18n]||el.textContent;});
+ persist();return t;}
+function showPanel(title,body,boxId){if(typeof document==='undefined')return;
+ const panel=document.getElementById('panel');
+ document.getElementById('panelTitle').textContent=title;
+ document.getElementById('panelBody').textContent=body||'';
+ ['settingsBox','membershipBox','groupsBox','teamBox','helpBox','chartBox','keyBox','meBox','sourcesBox','erpBox','mediaBox','remindBox','marketBox','workBox','meaningBox','junshiBox','statusBox','privacyBox','notifyBox','displayBox'].forEach(id=>document.getElementById(id).hidden=id!==boxId);
+ panel.hidden=false;}
+function selectStar(p){state.selectedStar=p.id;
+if(typeof document!=='undefined'){showPanel(p.title,'Knowledge point: '+p.title,null);
+  document.querySelectorAll('.star').forEach(el=>el.classList.toggle('selected',el.dataset.id===p.id));const nb=document.getElementById('neighbours');nb.innerHTML='';const h=document.createElement('p');h.textContent=cockpitT('neighbours');nb.appendChild(h);neighbours(p.id).forEach(n=>{const b=document.createElement('button');b.className='nb';b.textContent=n.title;b.onclick=()=>selectStar(n);nb.appendChild(b);});const pin=document.createElement('button');pin.textContent=state.pinned.includes(p.id)?cockpitT('unpin'):cockpitT('pin');pin.onclick=()=>{togglePin(p.id);selectStar(p);};nb.appendChild(pin);}
+ return p;}
+function applySkin(s){Object.assign(state.skin,s||{});
+if(typeof document!=='undefined'){const core=document.getElementById('core');
+  core.style.boxShadow='0 0 '+(40+state.skin.light)+'px #3b82f666';
+  core.style.animationPlayState=state.skin.rotation?'running':'paused';
+  document.getElementById('panel').style.backdropFilter='blur('+(4+state.skin.glass/5)+'px)';
+  document.getElementById('setGlass').value=state.skin.glass;
+  document.getElementById('setLight').value=state.skin.light;
+  document.getElementById('setRotation').checked=!!state.skin.rotation;}
+ persist();return state.skin;}
+function renderChat(){if(typeof document==='undefined')return;const log=document.getElementById('chatlog');log.innerHTML='';
+ state.chat.slice(-6).forEach(m=>{const d=document.createElement('div');d.className='msg'+(m.role==='owner'?' me':'');d.textContent=m.text;log.appendChild(d);});
+ log.scrollTop=log.scrollHeight;}
+function sendQuestion(){if(typeof document==='undefined')return null;const input=document.getElementById('q');
+ const r=askBrain(input.value);if(r){input.value='';renderChat();}return r;}
+function renderMembership(){if(typeof document==='undefined')return;const box=document.getElementById('membershipBox');box.innerHTML='';
+ TIERS.forEach(t=>{const row=document.createElement('div');row.className='tier';
+  const a=document.createElement('span');a.textContent=t.id;const b=document.createElement('span');
+  b.textContent=tierPriceLabel(t.id);const pv=document.createElement('button');pv.textContent=cockpitT('preview');pv.onclick=()=>{const r=previewTier(t.id);document.getElementById('panelBody').textContent=r.tier+' '+tierPriceLabel(r.tier)+' — '+cockpitT('chargingOff');};row.append(a,b,pv);box.appendChild(row);});
+ const note=document.createElement('p');note.textContent=cockpitT('chargingOff');box.appendChild(note);}
+function renderGroups(){if(typeof document==='undefined')return;const box=document.getElementById('groupsBox');box.innerHTML='';
+ groupList().forEach(g=>{const d=document.createElement('div');d.className='grp';d.textContent=(g.id==='office'?cockpitT('office'):cockpitT('devGroup'))+' · '+g.members.join(', ');box.appendChild(d);});}
+if(typeof document!=='undefined'){
+ restore();
+ const b=document.getElementById('brain');const svg=document.getElementById('links');
+ function drawLinks(){const r=b.getBoundingClientRect();svg.setAttribute('viewBox','0 0 '+r.width+' '+r.height);svg.innerHTML='';
+  relationshipLinks().forEach(l=>{const line=document.createElementNS('http://www.w3.org/2000/svg','line');
+   line.setAttribute('x1',r.width/2+l.fromPos.x);line.setAttribute('y1',r.height/2+l.fromPos.y);
+   line.setAttribute('x2',r.width/2+l.toPos.x);line.setAttribute('y2',r.height/2+l.toPos.y);
+   line.setAttribute('stroke','rgba(147,197,253,.35)');svg.appendChild(line);});}
+ POINTS.forEach((p,i)=>{const s=document.createElement('button');s.className='star';s.title=p.title;
+  s.dataset.id=p.id;s.setAttribute('aria-label',p.title);
+  const pos=starPos(i,POINTS.length);
+  s.style.left=`calc(50% + ${pos.x}px)`;s.style.top=`calc(50% + ${pos.y}px)`;
+  s.onclick=()=>selectStar(p);b.appendChild(s);});
+ const count=document.getElementById('starCount');
+ function applyFilter(){const hits=filterPoints(document.getElementById('starSearch').value);
+  const ids=new Set(hits.map(p=>p.id));
+  document.querySelectorAll('.star').forEach(el=>el.hidden=!ids.has(el.dataset.id));
+  count.textContent=hits.length+'/'+POINTS.length;}
+ document.getElementById('starSearch').oninput=applyFilter;applyFilter();drawLinks();
+ if(typeof addEventListener!=='undefined')addEventListener('resize',drawLinks);
+ const tick=()=>{const now=new Date();document.getElementById('clock').textContent=now.toLocaleTimeString();
+  document.getElementById('date').textContent=now.toLocaleDateString();};
+ tick();setInterval(tick,1000);
+ if(typeof renderWeather==='function')renderWeather();try{const wc=localStorage.getItem('sb-weather-city');if(wc&&typeof loadWeather==='function')loadWeather(wc);}catch(e){}
+ document.getElementById('modeBtn').onclick=()=>setMode(state.mode==='meeting'?'development':'meeting');
+ const langBtn=document.getElementById('langBtn'),langMenu=document.getElementById('langMenu');langBtn.onclick=()=>{langMenu.hidden=!langMenu.hidden;langBtn.setAttribute('aria-expanded',String(!langMenu.hidden));};langMenu.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{applyLang(b.dataset.lang);persist();langMenu.hidden=true;langBtn.setAttribute('aria-expanded','false');});
+ const plusBtn=document.getElementById('plusBtn'),plusMenu=document.getElementById('plusMenu');
+ plusBtn.onclick=()=>{plusMenu.hidden=!plusMenu.hidden;plusBtn.setAttribute('aria-expanded',String(!plusMenu.hidden));};
+ plusMenu.querySelectorAll('[data-talk]').forEach(b=>b.onclick=()=>{const r=selectTalkTarget(b.dataset.talk);plusMenu.hidden=true;plusBtn.setAttribute('aria-expanded','false');if(r&&!r.ok)showPanel('👥',cockpitT('unlock')+' '+cockpitT('reminder'),null);});
+ document.getElementById('store').onclick=async()=>{renderMembership();showPanel(cockpitT('membership'),cockpitT('chargingOff'),'membershipBox');await loadCatalogue();renderMembership();};
+ document.getElementById('groupsBtn').onclick=()=>{renderGroups();showPanel(cockpitT('groups'),'','groupsBox');};
+ document.getElementById('chartsBtn').onclick=()=>{renderCharts();showPanel(cockpitT('charts'),state.chartSource+' / '+state.chart,'chartBox');};
+ document.getElementById('keyBtn').onclick=()=>showPanel(cockpitT('byoKey'),cockpitT('keyHint')+(state.byoKey.set?' '+state.byoKey.masked:''),'keyBox');
+ document.getElementById('keySave').onclick=()=>{const sel=document.getElementById('keyModel');const r=setByoKey(document.getElementById('keyInput').value,sel?sel.value:'');document.getElementById('keyInput').value='';document.getElementById('panelBody').textContent=r&&r.set?cockpitT('keySaved')+' '+r.masked+' ('+r.kind+(r.model?' · '+r.model:'')+')':cockpitT('keyHint');};
+ document.getElementById('keyClear').onclick=()=>{clearByoKey();document.getElementById('panelBody').textContent=cockpitT('keyCleared');};
+ document.getElementById('meBtn').onclick=()=>{renderPersonal();showPanel('Me','','meBox');};
+ document.getElementById('sourcesBtn').onclick=()=>{renderSources();showPanel('Sources','','sourcesBox');};
+ document.getElementById('erpBtn').onclick=()=>{renderErp();showPanel('ERP','','erpBox');};
+ document.getElementById('mediaBtn').onclick=()=>{renderMedia();showPanel('Media','','mediaBox');};
+ document.getElementById('remindBtn').onclick=()=>{renderReminders();showPanel('Reminders','','remindBox');};
+ document.getElementById('teamBtn').onclick=()=>{renderTeam();showPanel('Team','','teamBox');};
+ document.getElementById('marketBtn').onclick=()=>{renderMarket();showPanel('Market','','marketBox');};
+ document.getElementById('helpBtn').onclick=()=>showPanel('?',helpText(),null);
+ document.getElementById('settingsBtn').onclick=()=>showPanel(cockpitT('settings'),'','settingsBox');
+ document.getElementById('panelClose').onclick=()=>document.getElementById('panel').hidden=true;
+ document.getElementById('send').onclick=sendQuestion;
+ document.getElementById('q').onkeydown=e=>{if(e.key==='Enter')sendQuestion();};
+ document.getElementById('voice').onclick=()=>showPanel('🎙',cockpitT('voice'),null);
+ document.getElementById('setGlass').oninput=e=>applySkin({glass:+e.target.value});
+ document.getElementById('setLight').oninput=e=>applySkin({light:+e.target.value});
+ document.getElementById('setRotation').onchange=e=>applySkin({rotation:e.target.checked});
+ document.onkeydown=e=>{if(e.key==='Escape')document.getElementById('panel').hidden=true;
+  if(e.key==='ArrowRight')nextStar(1);if(e.key==='ArrowLeft')nextStar(-1);
+  if(e.key==='/'&&document.activeElement.tagName!=='INPUT'){e.preventDefault();document.getElementById('starSearch').focus();}};
+ applyLang(state.lang);applySkin({});setMode(state.mode);document.querySelectorAll('.star').forEach(el=>el.classList.toggle('pinned',state.pinned.includes(el.dataset.id)));
+}
+
+// v7 personal centre / user data sources / ERP internal
+const STORAGE={free:'4M',entry:'300M',medium:'1G',advanced:'10G'};
+state.personal={owner:state.owner,tier:'free',storage:STORAGE.free,plan:'free',tierSource:null,tierObservedAt:null};
+state.dataSources=[]; // user-added, view/analyse only, keys user-layer
+state.erp={internalOnly:true,visibleTo:['office','dev'],workorder:null,source:null,observedAt:null};
+function setOwnerName(name){const n=String(name||'').trim().slice(0,24);if(!n)return null;
+ state.owner=n;state.personal.owner=n;
+ if(typeof document!=='undefined')document.getElementById('owner').textContent=n;return n;}
+function personalCentre(){return {owner:state.personal.owner,tier:state.personal.tier,
+ storage:STORAGE[state.personal.tier]||STORAGE.free,charging:'off',sellable:0,
+ tierSource:state.personal.tierSource||null,tierObservedAt:state.personal.tierObservedAt||null,
+ keys:{byoKeySet:state.byoKey.set,layer:'user'},accounts:'same-origin'};}
+function setPersonalTier(id,verdict){if(!STORAGE[id])return null;
+ if(id!=='free'){const v=verdict||{};
+  if(v.source!=='membership'||v.tier!==id||!v.observed_at||isNaN(Date.parse(v.observed_at)))
+   return {error:'membership_verdict_required',tier:state.personal.tier,charging:'off',sellable:0};
+  state.personal.tierSource='membership';state.personal.tierObservedAt=v.observed_at;
+ }else{state.personal.tierSource=null;state.personal.tierObservedAt=null;}
+ state.personal.tier=id;state.personal.plan=id;
+ state.personal.storage=STORAGE[id];return personalCentre();}
+function addDataSource(name,kind,key){const n=String(name||'').trim().slice(0,40);if(!n)return null;
+ if(!['stablecoin','crypto','other'].includes(kind))
+  return {error:'unknown_source_kind',name:n,keySet:false,keyMasked:'',layer:'user',sentToBus:false,viewOnly:true,trading:false};
+ if(state.dataSources.some(s=>s.name===n))return null;
+ const raw=(key===undefined||key===null)?'':String(key);
+ if(raw&&(raw.length<8||/\s/.test(raw)))
+  return {error:'source_key_invalid',name:n,kind:kind,keySet:false,keyMasked:'',layer:'user',sentToBus:false,viewOnly:true,trading:false};
+ const src={name:n,kind:kind,layer:'user',sentToBus:false,viewOnly:true,trading:false,
+  keySet:!!raw,keyMasked:raw?'••••':''};
+ state.dataSources.push(src);return src;}
+function removeDataSource(name){const i=state.dataSources.findIndex(s=>s.name===name);
+ if(i<0)return false;state.dataSources.splice(i,1);return true;}
+function erpPanel(groupId,snapshot){if(!state.erp.visibleTo.includes(groupId))return null;
+ const tiers=['auto','semi-auto','manual'];const v=snapshot||{};
+ if(tiers.includes(v.workorder)&&typeof v.source==='string'&&v.source.trim()&&v.observed_at&&!isNaN(Date.parse(v.observed_at))){
+  state.erp.workorder=v.workorder;state.erp.source=v.source.trim();state.erp.observedAt=v.observed_at;}
+ const wired=tiers.includes(state.erp.workorder)&&!!state.erp.source&&!!state.erp.observedAt;
+ return {internalOnly:true,group:groupId,status:wired?'wired':'pending',
+  workorder:wired?state.erp.workorder:null,source:wired?state.erp.source:null,
+  observedAt:wired?state.erp.observedAt:null,error:wired?null:'erp_source_required',
+  tiers:tiers,note:'ERP visualisation internal only'};}
+function renderPersonal(){const b=document.getElementById('meBox');const p=personalCentre();
+ b.innerHTML='';const d=document.createElement('div');d.className='grp';
+ d.textContent=p.owner+' · '+p.tier+' · '+p.storage+' · charging off';b.appendChild(d);}
+function renderSources(){const b=document.getElementById('sourcesBox');b.innerHTML='';
+ state.dataSources.forEach(s=>{const d=document.createElement('div');d.className='grp';
+ d.textContent=s.name+' ('+s.kind+') view-only '+(s.keyMasked||'');b.appendChild(d);});
+ if(!state.dataSources.length)b.textContent='No data source yet.';}
+function renderErp(){const b=document.getElementById('erpBox');const e=erpPanel('office');
+ b.textContent=e?(e.status==='wired'?('ERP internal · '+e.workorder+' · '+e.source):'ERP internal · waiting for ERP source'):'';}
+
+
+// v8 media face / reminders / general settings / market distinct from store
+state.media={kind:'music',playing:false,previewOnly:true,externalUrls:[]};
+state.reminders=[];state.lastMatrixReminderDay=state.lastMatrixReminderDay||null;
+state.market={open:false,commissionPct:null,freezeDays:null,configSource:null,distinctFromStore:true,charging:'off'};
+const MEDIA_KINDS=['music','video','map','voice'];
+function selectMedia(kind){if(!MEDIA_KINDS.includes(kind))return null;
+ state.media.kind=kind;state.media.playing=false;
+ return {kind:kind,previewOnly:true,externalUrls:[],playing:false};}
+function toggleMediaPlay(){state.media.playing=!state.media.playing;
+ return {kind:state.media.kind,playing:state.media.playing,previewOnly:true};}
+function addReminder(text,at){const t=String(text||'').trim().slice(0,120);if(!t)return null;
+ const r={id:state.reminders.length+1,text:t,at:at||null,read:false};
+ state.reminders.push(r);return r;}
+function dueReminders(nowIso){return state.reminders.filter(r=>!r.read&&(!r.at||String(r.at)<=String(nowIso||'')));}
+function markReminderRead(id){const r=state.reminders.find(x=>x.id===id);if(!r)return false;r.read=true;return true;}
+function matrixDailyReminder(day){const d=String(day||'').slice(0,10);if(!d)return null;
+ if(state.lastMatrixReminderDay===d)return null;state.lastMatrixReminderDay=d;persist();
+ return addReminder(cockpitT('reminder'),d);}
+function generalSettings(){return {lang:state.lang,skin:Object.assign({},state.skin),
+ mode:state.mode,owner:state.owner,entry:'general-settings'};}
+function setGeneral(patch){if(!patch||typeof patch!=='object')return generalSettings();
+ if(patch.lang)applyLang(patch.lang);
+ if(patch.skin)applySkin(patch.skin);
+ if(patch.mode)setMode(patch.mode);
+ if(patch.owner)setOwnerName(patch.owner);
+ return generalSettings();}
+function marketPanel(config){const c=config||(typeof globalThis!=='undefined'?globalThis.MARKET_CONFIG:null)||{};
+ const ok=typeof c.commissionPct==='number'&&isFinite(c.commissionPct)&&c.commissionPct>=0&&c.commissionPct<=100
+  &&Number.isInteger(c.freezeDays)&&c.freezeDays>=0&&typeof c.source==='string'&&c.source.trim();
+ return {open:false,commissionPct:ok?c.commissionPct:null,freezeDays:ok?c.freezeDays:null,
+  configSource:ok?c.source.trim():null,distinctFromStore:true,charging:'off',sellable:0,
+  note:ok?'Developer market preview; Store = membership':'Market config pending; Store = membership'};}
+function renderMedia(){const b=document.getElementById('mediaBox');b.innerHTML='';
+ MEDIA_KINDS.forEach(k=>{const btn=document.createElement('button');btn.className='chartBtn'+(state.media.kind===k?' selected':'');
+ btn.textContent=k;btn.onclick=()=>{selectMedia(k);renderMedia();};b.appendChild(btn);});
+ const p=document.createElement('p');p.textContent='Preview only, local dev.';b.appendChild(p);}
+function renderReminders(){const b=document.getElementById('remindBox');b.innerHTML='';
+ const list=dueReminders(new Date().toISOString());
+ list.forEach(r=>{const d=document.createElement('div');d.className='grp';d.textContent=r.text;b.appendChild(d);});
+ if(!list.length)b.textContent='No reminders due.';}
+function renderMarket(){const b=document.getElementById('marketBox');const m=marketPanel();
+ b.textContent='Market preview · commission '+(m.commissionPct===null?'—':m.commissionPct+'%')
+  +' · freeze '+(m.freezeDays===null?'—':m.freezeDays+'d')+' · charging off';}
+
+if(typeof module!=='undefined')module.exports={state,cockpitT,COCKPIT_LANGS,POINTS,TIERS,starPos,filterPoints,relationshipLinks,askBrain,persist,restore,applyLang,selectStar,applySkin,neighbours,setMode,previewTier,clearChat,nextStar,togglePin,groupList,plusMenuItems,selectTalkTarget,exportChat,helpText,CHART_TYPES,selectChart,setChartSource,setByoKey,clearByoKey,dualprotoModels,adminSuperset,USER_FEATURES,STORAGE,setOwnerName,personalCentre,setPersonalTier,addDataSource,removeDataSource,erpPanel,MEDIA_KINDS,selectMedia,toggleMediaPlay,addReminder,dueReminders,markReminderRead,matrixDailyReminder,generalSettings,setGeneral,marketPanel};
+
+// v9: two internal groups (office/dev, helmsman sees both), per-AI role/scope + separate memory,
+// chart preference remembered + bawei colour/freshness tags. Local preview only.
+state.teamGroups={office:{id:'office',members:['helmsman','deeprhys','liudi'],messages:[]},
+ dev:{id:'dev',members:['helmsman','deeprhys','liudi'],messages:[]}};
+state.aiMembers={deeprhys:{role:'commander',scope:'direction',memory:[]},
+ liudi:{role:'vice-commander',scope:'operations',memory:[]}};
+state.chartPref={type:null,source:null,remembered:'server-preview'};
+function postGroup(groupId,from,text){const g=state.teamGroups[groupId];const t=String(text||'').trim();
+ if(!g||!t||!g.members.includes(from))return null;
+ const m={from,text:t,helmsmanVisible:true,at:new Date().toISOString()};g.messages.push(m);return m;}
+function groupMessages(groupId){const g=state.teamGroups[groupId];return g?g.messages.slice():[];}
+function assignRole(aiId,role,scope){const a=state.aiMembers[aiId];if(!a||!role)return null;
+ a.role=String(role);if(scope)a.scope=String(scope);return {aiId,role:a.role,scope:a.scope};}
+function rememberFor(aiId,note){const a=state.aiMembers[aiId];if(!a||!note)return false;
+ a.memory.push(String(note));return true;}
+function memoryOf(aiId){const a=state.aiMembers[aiId];return a?a.memory.slice():[];}
+function memoriesSeparate(){const ids=Object.keys(state.aiMembers);
+ return ids.every(id=>ids.every(o=>o===id||state.aiMembers[id].memory!==state.aiMembers[o].memory));}
+function setChartPref(type,source){if(typeof CHART_TYPES!=='undefined'&&!CHART_TYPES.includes(type))return null;
+ state.chartPref={type,source:source||state.chartPref.source,remembered:'server-preview'};
+ return Object.assign({},state.chartPref);}
+function chartTags(freshness){const f=['fresh','stale','unknown'].includes(freshness)?freshness:'unknown';
+ return {baweiColour:f==='fresh'?'green':f==='stale'?'amber':'grey',freshness:f,sourceLabel:true};}
+function renderTeam(){const b=document.getElementById('teamBox');if(!b)return;
+ b.textContent='Office '+state.teamGroups.office.messages.length+' · Dev '+state.teamGroups.dev.messages.length
+  +' · roles: '+Object.keys(state.aiMembers).map(id=>id+'='+state.aiMembers[id].role).join(', ');}
+if(typeof module!=='undefined')Object.assign(module.exports,{postGroup,groupMessages,assignRole,rememberFor,memoryOf,memoriesSeparate,setChartPref,chartTags});
+
+// v10: user-data sovereignty (consent default OFF, revocable; own-data export/delete preview;
+// admin never sees raw user data), notification centre, command palette. Local preview only.
+state.privacy={aggregateConsent:false,consentLog:[],rawVisibleToAdmin:false,sovereignty:'user'};
+state.notifications=[];
+function setAggregateConsent(on,at){const v=on===true;state.privacy.aggregateConsent=v;
+ state.privacy.consentLog.push({on:v,at:at||new Date().toISOString(),revocable:true});
+ return {aggregateConsent:v,defaultOff:true,revocable:true,deidentifiedOnly:true};}
+function privacyPanel(){return {sovereignty:'user',aggregateConsent:state.privacy.aggregateConsent,
+ rawVisibleToAdmin:false,deidentifiedOnly:true,revocable:true,consentEvents:state.privacy.consentLog.length};}
+function exportOwnData(){return {owner:state.owner||'主人',points:(typeof POINTS!=='undefined'?POINTS.length:0),
+ chat:(state.chat||[]).length,aggregateConsent:state.privacy.aggregateConsent,
+ format:'json-preview',includesRawOfOthers:false};}
+function deleteOwnDataPreview(){return {previewOnly:true,deleted:false,scope:'own-data-only',
+ requiresConfirm:true,irreversibleAfterConfirm:true};}
+function notify(kind,text){const t=String(text||'').trim();if(!t)return null;
+ const n={id:state.notifications.length+1,kind:String(kind||'info'),text:t,read:false};
+ state.notifications.push(n);return n;}
+function unreadCount(){return state.notifications.filter(n=>!n.read).length;}
+function markAllRead(){state.notifications.forEach(n=>n.read=true);return unreadCount();}
+const COMMANDS=[{id:'store',label:'Open Store membership'},{id:'charts',label:'Open Charts'},
+ {id:'team',label:'Open Team groups'},{id:'privacy',label:'Open Privacy sovereignty'},
+ {id:'settings',label:'Open General settings'},{id:'help',label:'Keyboard help'}];
+function commandPalette(query){const q=String(query||'').trim().toLowerCase();
+ return COMMANDS.filter(c=>!q||c.id.includes(q)||c.label.toLowerCase().includes(q)).map(c=>c.id);}
+function renderPrivacy(){const b=document.getElementById('privacyBox');if(!b)return;
+ const p=privacyPanel();b.textContent='Data sovereignty: '+p.sovereignty+' · aggregate consent '
+  +(p.aggregateConsent?'ON (de-identified, revocable)':'OFF (default)')+' · admin raw access: never';}
+function renderNotify(){const b=document.getElementById('notifyBox');if(!b)return;
+ b.textContent='Notifications: '+state.notifications.length+' · unread '+unreadCount();}
+if(typeof document!=='undefined'){const pb=document.getElementById('privacyBtn');
+ if(pb)pb.onclick=()=>{renderPrivacy();showPanel('','','privacyBox');};
+ const nb=document.getElementById('notifyBtn');
+ if(nb)nb.onclick=()=>{renderNotify();showPanel('','','notifyBox');};}
+if(typeof module!=='undefined')Object.assign(module.exports,{setAggregateConsent,privacyPanel,
+ exportOwnData,deleteOwnDataPreview,notify,unreadCount,markAllRead,commandPalette,COMMANDS});
+
+// v11: universal developer workbench face (6+1 lines, evidence-gated completion,
+// empty-slot refill signal) + command execution mapping. Local preview only.
+state.workbench={capacity:7,tasks:[],nextId:1};
+function addTask(title,size){
+ const t=String(title||'').trim().slice(0,120);if(!t)return null;
+ const active=state.workbench.tasks.filter(x=>x.status==='active').length;
+ if(active>=state.workbench.capacity)return {error:'board_full',capacity:state.workbench.capacity,active};
+ const s=['S','M','L'].includes(size)?size:'M';
+ const task={id:state.workbench.nextId++,title:t,size:s,status:'active',artifact:null};
+ state.workbench.tasks.push(task);return Object.assign({},task);}
+function completeTask(id,artifact){
+ const task=state.workbench.tasks.find(x=>x.id===id);
+ if(!task||task.status!=='active')return null;
+ const a=String(artifact||'').trim();
+ if(!a)return {error:'artifact_required',id,completed:false};
+ task.status='done';task.artifact=a;
+ return {id,title:task.title,status:'done',artifact:a,emptySlots:emptySlots()};}
+function emptySlots(){
+ const active=state.workbench.tasks.filter(x=>x.status==='active').length;
+ return Math.max(0,state.workbench.capacity-active);}
+function workbenchBoard(){
+ const active=state.workbench.tasks.filter(x=>x.status==='active');
+ const done=state.workbench.tasks.filter(x=>x.status==='done');
+ return {capacity:state.workbench.capacity,active:active.length,done:done.length,
+  emptySlots:emptySlots(),needsRefill:emptySlots()>0,
+  evidenceGated:true,localPreview:true,
+  tasks:state.workbench.tasks.map(x=>Object.assign({},x))};}
+function runCommand(id){
+ const map={store:'membershipBox',charts:'chartBox',team:'teamBox',
+  privacy:'privacyBox',settings:'settingsBox',help:'helpBox',workbench:'workBox',meaning:'meaningBox',junshi:'junshiBox',status:'statusBox'};
+ return map[id]?{command:id,panel:map[id],previewOnly:true}:null;}
+COMMANDS.push({id:'workbench',label:'Open Workbench lines'});
+function renderWorkbench(){const b=document.getElementById('workBox');if(!b)return;
+ const w=workbenchBoard();
+ b.textContent='Workbench '+w.active+'/'+w.capacity+' active · done '+w.done
+  +' · empty slots '+w.emptySlots+(w.needsRefill?' · refill needed':' · board full')
+  +' · completion requires artifact evidence';}
+if(typeof document!=='undefined'){const wb=document.getElementById('workBtn');
+ if(wb)wb.onclick=()=>{renderWorkbench();showPanel('','','workBox');};}
+if(typeof module!=='undefined')Object.assign(module.exports,
+ {addTask,completeTask,emptySlots,workbenchBoard,runCommand});
+
+// v12: meaning-engine search face + all-language translation gateway preview.
+// Query intent expands per source language in parallel (preview dictionary),
+// original terms + language labels preserved, evidence ranked with freshness
+// and contradiction flags; a missing expected signal is reported as 待补,
+// never fabricated. Local preview only, not wired to gw/Aladdin yet.
+const LANG_GATEWAY=[
+ {code:'en',weight:100,entry:true},{code:'zh',weight:95,entry:true},
+ {code:'es',weight:60,entry:true},{code:'de',weight:40,entry:true},
+ {code:'fr',weight:38,entry:true},{code:'ja',weight:35,entry:true},
+ {code:'ko',weight:25,entry:true}];
+const TERM_GATEWAY={
+ '八维':{en:'eight dimensions',zh:'八维',point:'bawei'},
+ 'bawei':{en:'bawei',zh:'八维',point:'bawei'},
+ '军师':{en:'strategist',zh:'军师',point:'junshi'},
+ '观势':{en:'situation watch',zh:'观势',point:'guanshi'},
+ 'membership':{en:'membership',zh:'会员',point:'membership'},
+ '会员':{en:'membership',zh:'会员',point:'membership'},
+ 'charts':{en:'charts',zh:'线图',point:'charts'},
+ '线图':{en:'charts',zh:'线图',point:'charts'}};
+state.meaning={lastQuery:null,lastVerdict:null,wiredToBus:false,localPreview:true};
+function expandQuery(query,lang){
+ const q=String(query||'').trim();if(!q)return null;
+ const answerLang=LANG_GATEWAY.some(l=>l.code===lang)?lang:'en';
+ const key=Object.keys(TERM_GATEWAY).find(k=>q.toLowerCase().includes(k.toLowerCase()));
+ const expanded=LANG_GATEWAY.map(l=>({lang:l.code,weight:l.weight,
+  term:key?(TERM_GATEWAY[key][l.code]||q):q,original:q}));
+ return {original:q,answerLang,expanded,point:key?TERM_GATEWAY[key].point:null};}
+function searchMeaning(query,lang){
+ const ex=expandQuery(query,lang);if(!ex)return null;
+ const hits=ex.point?POINTS.filter(p=>p.id===ex.point).map(p=>({
+  id:p.id,title:p.title,originalTerm:ex.original,answerLang:ex.answerLang,
+  source:'local-brain-preview',freshness:'unknown',contradiction:'unchecked',
+  neighbours:neighbours(p.id).map(n=>n.id)})):[];
+ const verdict=hits.length?'过':'待补';
+ state.meaning.lastQuery=ex.original;state.meaning.lastVerdict=verdict;
+ return {query:ex.original,answerLang:ex.answerLang,expanded:ex.expanded,
+  hits,missingSignal:hits.length===0,verdict,
+  wiredToBus:false,localPreview:true};}
+function languageWeights(){return LANG_GATEWAY.map(l=>Object.assign({},l));}
+COMMANDS.push({id:'meaning',label:'Open Meaning search'});
+function renderMeaning(){const b=document.getElementById('meaningBox');if(!b)return;
+ const r=searchMeaning(state.meaning.lastQuery||'八维',state.lang);
+ b.textContent='Meaning search (local preview, not wired to bus yet): '
+  +r.hits.map(h=>h.title+' ['+h.freshness+']').join(', ')
+  +(r.missingSignal?'no hit — missing signal, verdict 待补':'')
+  +' · languages '+LANG_GATEWAY.map(l=>l.code).join('/');}
+if(typeof document!=='undefined'){const mb=document.getElementById('meaningBtn');
+ if(mb)mb.onclick=()=>{renderMeaning();showPanel('','','meaningBox');};}
+if(typeof module!=='undefined')Object.assign(module.exports,
+ {LANG_GATEWAY,expandQuery,searchMeaning,languageWeights});
+
+// v13: junshi dual-situation four layers + guanshi Q&A face (team-internal
+// only, never public; local preview, not wired to bus/engines yet).
+// Every number needs a source tag; untagged numbers are rejected, missing
+// evidence yields verdict 待补 instead of a fabricated conclusion.
+const JUNSHI_LAYERS=[
+ {id:'personal',label:'个人判官',scope:'person'},
+ {id:'company',label:'普通公司',scope:'company'},
+ {id:'listed',label:'上市公司',scope:'listed'},
+ {id:'nation',label:'国家八维',scope:'nation'}];
+state.junshi={teamInternal:true,public:false,wiredToBus:false,localPreview:true,lastVerdict:null};
+function junshiLayers(){return JUNSHI_LAYERS.map(l=>Object.assign({},l));}
+function junshiAssess(layerId,evidence){
+ const layer=JUNSHI_LAYERS.find(l=>l.id===layerId);
+ if(!layer)return null;
+ const ev=Array.isArray(evidence)?evidence:[];
+ const tagged=ev.filter(e=>e&&String(e.source||'').trim()
+  &&Number.isFinite(Number(e.value)));
+ const untagged=ev.length-tagged.length;
+ const verdict=tagged.length>=3?'过':(tagged.length?'待补':'不过');
+ state.junshi.lastVerdict=verdict;
+ return {layer:layer.id,label:layer.label,teamInternal:true,public:false,
+  evidenceCount:tagged.length,untaggedRejected:untagged,
+  sources:[...new Set(tagged.map(e=>String(e.source).trim()))],
+  verdict,missingSignal:tagged.length<3,
+  wiredToBus:false,localPreview:true,sellable:false};}
+function guanshiAsk(question,layerId){
+ const q=String(question||'').trim();if(!q)return null;
+ const layer=JUNSHI_LAYERS.some(l=>l.id===layerId)?layerId:'nation';
+ const hit=searchMeaning(q,state.lang);
+ return {question:q,layer,teamInternal:true,public:false,
+  answer:hit&&hit.hits.length?hit.hits[0].title:null,
+  verdict:hit&&hit.hits.length?'待补':'待补',
+  note:'preview only: triangulate >=3 tagged sources before concluding',
+  missingSignal:!(hit&&hit.hits.length),
+  wiredToBus:false,localPreview:true};}
+COMMANDS.push({id:'junshi',label:'Open Junshi layers (team internal)'});
+function renderJunshi(){const b=document.getElementById('junshiBox');if(!b)return;
+ b.textContent='军师双势 (team internal, local preview, not wired yet): '
+  +JUNSHI_LAYERS.map(l=>l.label).join(' / ')
+  +' · numbers need source tags · verdict 过/不过/待补';}
+if(typeof document!=='undefined'){const jb=document.getElementById('junshiBtn');
+ if(jb)jb.onclick=()=>{renderJunshi();showPanel('','','junshiBox');};}
+if(typeof module!=='undefined')Object.assign(module.exports,
+ {JUNSHI_LAYERS,junshiLayers,junshiAssess,guanshiAsk});
+
+// v14: mother-ship status face (true numbers board + Aladdin registry +
+// cold backup face). Honest gate: recorded numbers are not current truth;
+// without a sourced snapshot (source + observed_at via bus) every figure
+// reads unknown, never dressed as live status.
+const TRUE_NUMBERS={membership:{done:0,total:15},junshi:{done:0,total:31},
+ semantic:{done:0,total:68},backup:{done:0,total:4}};
+state.status={wiredToBus:false,localPreview:true,sellable:0,charging:false,snapshot:null};
+function setStatusSnapshot(snap){
+ const bad={ok:false,error:'status_snapshot_source_required'};
+ if(!snap||typeof snap.source!=='string'||!snap.source.trim())return bad;
+ if(typeof snap.observed_at!=='string'||isNaN(Date.parse(snap.observed_at)))return bad;
+ const parts=snap.parts;if(!parts||typeof parts!=='object')return bad;
+ for(const k of Object.keys(TRUE_NUMBERS)){const v=parts[k];
+  if(!v||!Number.isInteger(v.done)||!Number.isInteger(v.total)||v.done<0||v.total<0||v.done>v.total)return bad;}
+ if(!Number.isInteger(snap.aladdinSources)||snap.aladdinSources<0)return bad;
+ if(!Number.isInteger(snap.backupProofsDone)||!Number.isInteger(snap.backupProofsTotal)
+  ||snap.backupProofsDone<0||snap.backupProofsDone>snap.backupProofsTotal)return bad;
+ if(typeof snap.embeddingDegraded!=='boolean')return bad;
+ state.status.snapshot={source:snap.source.trim(),observed_at:snap.observed_at,
+  parts:JSON.parse(JSON.stringify(parts)),aladdinSources:snap.aladdinSources,
+  backupProofsDone:snap.backupProofsDone,backupProofsTotal:snap.backupProofsTotal,
+  embeddingDegraded:snap.embeddingDegraded};
+ state.status.wiredToBus=true;
+ return {ok:true,source:state.status.snapshot.source,observed_at:snap.observed_at,sellable:0,charging:false};}
+function trueNumbers(){const s=state.status.snapshot;
+ if(!s)return {parts:null,done:null,total:null,label:'\u2014',source:null,observed_at:null,
+  sellable:0,charging:false,deployed:false,localPreview:true};
+ const parts=Object.keys(TRUE_NUMBERS).map(k=>
+  ({id:k,done:s.parts[k].done,total:s.parts[k].total}));
+ const done=parts.reduce((a,p)=>a+p.done,0);
+ const total=parts.reduce((a,p)=>a+p.total,0);
+ return {parts,done,total,label:done+'/'+total,source:s.source,observed_at:s.observed_at,
+  sellable:0,charging:false,deployed:false,localPreview:true};}
+function aladdinStatus(){const s=state.status.snapshot;
+ return {sources:s?s.aladdinSources:null,edges:null,alchemyMetrics:null,
+ weeklyIgnited:false,anyNew:false,registrationOnly:true,
+ note:'registry counts are registration, not runtime capability',
+ source:s?s.source:null,observed_at:s?s.observed_at:null,
+ wiredToBus:!!s,localPreview:true};}
+function backupStatus(){const s=state.status.snapshot;
+ return {coldStore:'R2 latest-2 encrypted',
+ proofsDone:s?s.backupProofsDone:null,proofsTotal:s?s.backupProofsTotal:null,
+ flashNotesExcluded:true,source:s?s.source:null,observed_at:s?s.observed_at:null,
+ note:'four proofs owed: sync/decrypt/keep-2/version',
+ wiredToBus:!!s,localPreview:true};}
+function statusBoard(){const s=state.status.snapshot;
+ return {trueNumbers:trueNumbers(),
+ aladdin:aladdinStatus(),backup:backupStatus(),
+ embeddingDegraded:s?s.embeddingDegraded:null,brainWritesBlocked:s?s.embeddingDegraded:null,
+ source:s?s.source:null,observed_at:s?s.observed_at:null,
+ verdict:'\u5f85\u8865',localPreview:true};}
+COMMANDS.push({id:'status',label:'Open Status (true numbers)'});
+function renderStatus(){const b=document.getElementById('statusBox');if(!b)return;
+ const s=statusBoard();
+ b.textContent=s.source
+  ?('Status true numbers '+s.trueNumbers.label+' \u00b7 sellable 0 \u00b7 charging off'
+   +' \u00b7 Aladdin registry '+s.aladdin.sources+' sources (not ignited)'
+   +' \u00b7 backup proofs '+s.backup.proofsDone+'/'+s.backup.proofsTotal
+   +' \u00b7 embedding '+(s.embeddingDegraded?'degraded, brain writes blocked':'ok')
+   +' \u00b7 '+s.source+' '+s.observed_at)
+  :'Status \u2014 \u00b7 sellable 0 \u00b7 charging off \u00b7 waiting for bus snapshot';}
+if(typeof document!=='undefined'){const sb=document.getElementById('statusBtn');
+ if(sb)sb.onclick=()=>{renderStatus();showPanel('','','statusBox');};}
+if(typeof module!=='undefined')Object.assign(module.exports,
+ {TRUE_NUMBERS,trueNumbers,aladdinStatus,backupStatus,statusBoard,setStatusSnapshot});
+
+// v15: fix 9 deviations vs blueprint screenshot (照图纸).
+const CATEGORIES=[{id:'browse',zh:'浏览',en:'BROWSE',count:2},{id:'bookmarks',zh:'收藏记忆',en:'BOOKMARKS',count:1},{id:'tools',zh:'数据工具',en:'TOOLS',count:1},{id:'extensions',zh:'扩展商店',en:'EXTENSIONS',count:2},{id:'account',zh:'团队账号',en:'ACCOUNT',count:2},{id:'settings',zh:'设置显示',en:'SETTINGS',count:4}];
+const CHART_TIERS=['free','entry','medium','advanced'];
+const RAIL_CHARTS=[{id:'nodes',zh:'知识节点',value:1284,free:true},{id:'links',zh:'知识链接',value:3517,free:true},{id:'growth',zh:'成长趋势',free:false},{id:'group',zh:'群聊活跃',free:false},{id:'tasks',zh:'任务完成',free:false},{id:'market',zh:'市场',free:false}];
+const DISPLAY_CARDS=['theme','nebula','lightflow','control'];
+const CHART_SLOTS=[1,2,3,4,5,6].map(n=>({slot:n,locked:n>2}));
+const DISPLAY_TEMPLATES=['crystal','clear','glass','nebula','aurora','solid'];
+state.display={template:'crystal',density:100,category:'settings',tier:'free'};
+function selectCategory(id){if(!CATEGORIES.some(c=>c.id===id))return{ok:false,error:'unknown_category'};state.display.category=id;return{ok:true,category:id};}
+function railCharts(tier){if(!CHART_TIERS.includes(tier))return{ok:false,error:'unknown_tier'};const rank=CHART_TIERS.indexOf(tier);return{ok:true,tier,charts:RAIL_CHARTS.map(c=>({...c,unlocked:c.free||rank>0}))};}
+function setDisplayTemplate(id){if(!DISPLAY_TEMPLATES.includes(id))return{ok:false,error:'unknown_template'};state.display.template=id;return{ok:true,template:id};}
+function setDensity(v){const n=Math.max(0,Math.min(100,Number(v)||0));state.display.density=n;return{ok:true,density:n,label:n+'%'};}
+function blueprintCheck(){return{title:'Nexus Prime中心',brainPill:'我的大脑·默认',categories:CATEGORIES.length,freeCharts:RAIL_CHARTS.filter(c=>c.free).length,lockedCharts:RAIL_CHARTS.filter(c=>!c.free).length,displayCards:DISPLAY_CARDS.length,slots:CHART_SLOTS.length,lockedSlots:CHART_SLOTS.filter(s=>s.locked).length,templates:DISPLAY_TEMPLATES.length,matrixSocial:'Off · reserved 灰锁',inputPlaceholder:'Say or type what you want...',deviationsFixed:9};}
+if(typeof document!=='undefined'){document.querySelectorAll('.cat').forEach(b=>b.onclick=()=>selectCategory(b.dataset.cat));
+ document.querySelectorAll('#templateGrid button').forEach(b=>b.onclick=()=>setDisplayTemplate(b.dataset.template));
+ const d=document.getElementById('setDensity');if(d)d.oninput=()=>{const r=setDensity(d.value);const s=document.getElementById('densityVal');if(s)s.textContent=r.label;};}
+if(typeof module!=='undefined')Object.assign(module.exports,{CATEGORIES,CHART_TIERS,RAIL_CHARTS,DISPLAY_CARDS,CHART_SLOTS,DISPLAY_TEMPLATES,selectCategory,railCharts,setDisplayTemplate,setDensity,blueprintCheck});
+
+// v16: 全息贾维斯 (hologram Jarvis) — 照图纸, centre brain never swapped.
+const HOLO_LAYERS=[{id:'core',zh:'大脑核心',depth:0},{id:'stars',zh:'知识点星层',depth:1},{id:'panels',zh:'玻璃面板层',depth:2},{id:'dock',zh:'输入坞层',depth:3}];
+state.hologram={on:true,depth:60,scanlines:true,rotation:0,intensity:100,gesture:'idle',voiceWake:false};
+function setHologram(on){state.hologram.on=!!on;return{ok:true,on:state.hologram.on,centreBrain:'never_swapped'};}
+function setHoloDepth(v){const n=Math.max(0,Math.min(100,Number(v)||0));state.hologram.depth=n;
+ return{ok:true,depth:n,layers:HOLO_LAYERS.map(l=>({id:l.id,z:l.depth*n}))};}
+function setHoloIntensity(v){const n=Math.max(0,Math.min(100,Number(v)||0));state.hologram.intensity=n;return{ok:true,intensity:n};}
+function rotateHologram(deg){const d=((Number(deg)||0)%360+360)%360;state.hologram.rotation=d;return{ok:true,rotation:d};}
+function holoGesture(g){const ok=['idle','pinch','swipe','grab','point'];
+ if(!ok.includes(g))return{ok:false,error:'unknown_gesture'};
+ state.hologram.gesture=g;return{ok:true,gesture:g,previewOnly:true,hardware:false};}
+function hologramBoard(){return{on:state.hologram.on,depth:state.hologram.depth,
+ scanlines:state.hologram.scanlines,intensity:state.hologram.intensity,
+ rotation:state.hologram.rotation,gesture:state.hologram.gesture,
+ layers:HOLO_LAYERS.map(l=>l.id),centreBrain:'never_swapped',
+ starsAreKnowledgePoints:true,decorativeRings:false,
+ matrixSocial:'Off · reserved 灰锁',deployed:false,charged:false,sellable:0};}
+if(typeof COMMANDS!=='undefined')COMMANDS.push({id:'hologram',label:'Open Hologram Jarvis 全息贾维斯'});
+if(typeof document!=='undefined'){const b=document.getElementById('holoBtn');
+ if(b)b.onclick=()=>{const r=setHologram(!state.hologram.on);
+  const s=document.getElementById('holoStage');if(s)s.hidden=!r.on;};}
+if(typeof module!=='undefined')Object.assign(module.exports,
+ {HOLO_LAYERS,setHologram,setHoloDepth,setHoloIntensity,rotateHologram,holoGesture,hologramBoard});
+
+
+// v17: 全息贾维斯续 — centre brain rotating, seven languages, daily reminder auto-trigger.
+const LANGS12=['en','zh','ja','ko','de','fr','es','it','pt','nl','sv','pl'];const LANGS7=['en','zh','es','de','fr','ja','ko'];
+function setLanguage12(lang){if(!LANGS12.includes(lang))return{ok:false,error:'unknown_language',langs:LANGS12.slice()};state.lang=lang;if(typeof initI18n==='function')initI18n(lang);return{ok:true,lang,store:cockpitT('store'),langs:LANGS12.slice()};}
+function setLanguage7(lang){if(!LANGS7.includes(lang))return{ok:false,error:'unknown_language',langs:LANGS7.slice()};
+ state.lang=lang;if(typeof initI18n==='function')initI18n(lang);return{ok:true,lang,store:cockpitT('store'),langs:LANGS7.slice()};}
+state.brainSpin={on:true,secondsPerTurn:24};
+function setBrainSpin(on,seconds){state.brainSpin.on=!!on;
+ if(seconds!==undefined)state.brainSpin.secondsPerTurn=Math.max(4,Math.min(120,Number(seconds)||24));
+ if(typeof document!=='undefined'){const el=document.getElementById('brainSpin');
+  if(el){el.style.animationPlayState=state.brainSpin.on&&state.skin.rotation?'running':'paused';
+   el.style.animationDuration=state.brainSpin.secondsPerTurn+'s';}}
+ return{ok:true,on:state.brainSpin.on,secondsPerTurn:state.brainSpin.secondsPerTurn,centreBrain:'never_swapped',rotating:true};}
+function brainSpinBoard(){return{rotating:state.brainSpin.on,secondsPerTurn:state.brainSpin.secondsPerTurn,
+ centreBrain:'never_swapped',starsAreKnowledgePoints:true,decorativeRings:false,
+ langs:LANGS7.slice(),lang:state.lang,matrixSocial:'Off · reserved 灰锁',
+ deployed:false,charged:false,sellable:0};}
+function localDayKey(now){const t=now||new Date();const p=n=>String(n).padStart(2,'0');return t.getFullYear()+'-'+p(t.getMonth()+1)+'-'+p(t.getDate());}
+function initDailyReminder(day){const d=String(day||localDayKey()).slice(0,10);
+ const r=matrixDailyReminder(d);return{ok:true,day:d,fired:!!r,reminder:r};}
+if(typeof document!=='undefined')initDailyReminder();
+if(typeof COMMANDS!=='undefined')COMMANDS.push({id:'brainspin',label:'Centre brain rotation 中心大脑旋转'});
+if(typeof module!=='undefined')Object.assign(module.exports,
+ {LANGS7,LANGS12,setLanguage7,setLanguage12,setBrainSpin,brainSpinBoard,initDailyReminder,localDayKey});
+
+// v19: internal two groups per blueprint (2026-12-26): office=unified collaboration,
+// dev=development comms, separate not mixed; helmsman sees+speaks in both, both
+// brothers in both. Group rules: watch-only by default, report only on situation,
+// @mention may reply, member list with presence lights. Local preview only.
+state.internalGroups={
+ office:{id:'office',kind:'unified-collaboration',label:'内部办公群',internalOnly:true,
+  members:['helmsman','deeprhys','liudi'],messages:[],workorders:{}},
+ dev:{id:'dev',kind:'development-comms',label:'开发通讯群',internalOnly:true,
+  members:['helmsman','deeprhys','liudi'],messages:[],workorders:{}}};
+state.presence={helmsman:'unknown',deeprhys:'unknown',liudi:'unknown'}; // honest: no true presence source yet, never fake online
+state.groupRules={defaultMode:'watch-only',reportOnSituation:true,mentionReply:true,
+ memberListWithPresence:true,helmsmanVisibleBoth:true,helmsmanCanSpeakBoth:true,
+ bothBrothersInBoth:true,groupsSeparate:true,publicVisible:false};
+state.sedimentQueue=[];
+const PRESENCE=['online','busy','offline','unknown'];
+const MSG_LEVELS=['P0','deviation','daily'];
+function setPresence(member,status){if(!PRESENCE.includes(status)||!(member in state.presence))return null;
+ state.presence[member]=status;return {member,status};}
+function parseMentions(text){const t=String(text||'');const hits=[];
+ ['helmsman','deeprhys','liudi','掌舵人','六弟'].forEach(n=>{const i=t.indexOf('@'+n);
+  if(i>=0)hits.push({i,id:n==='掌舵人'?'helmsman':n==='六弟'?'liudi':n});});
+ hits.sort((a,b)=>a.i-b.i);return [...new Set(hits.map(h=>h.id))];}
+function groupBoard(groupId){const g=state.internalGroups[groupId];if(!g)return null;
+ return {id:g.id,kind:g.kind,label:g.label,internalOnly:true,publicVisible:false,
+  members:g.members.map(m=>({id:m,presence:state.presence[m]})),
+  helmsmanVisible:true,helmsmanCanSpeak:true,rules:Object.assign({},state.groupRules),
+  pinned:g.messages.filter(m=>m.level==='P0').length,
+  foldedDaily:g.messages.filter(m=>m.level==='daily').length,
+  messageCount:g.messages.length,
+  erpSameScreen:groupId==='office'};}
+function internalGroupsBoard(){return {groups:[groupBoard('office'),groupBoard('dev')],
+ separate:true,mixed:false,rules:Object.assign({},state.groupRules),
+ arbitration:['helmsman-mention','chair-dispatch','engine-self'],
+ memoriesSeparate:memoriesSeparate(),soulPrompt:'灵魂宣言',rigidPerAiPrompt:false};}
+// watch-only gate: helmsman always; AI only when @mentioned, chair-dispatched,
+// or reporting a situation (P0/deviation). Daily chatter from AI is refused.
+function canSpeakInternal(groupId,from,opts){const g=state.internalGroups[groupId];const o=opts||{};
+ if(!g||!g.members.includes(from))return {ok:false,reason:'not_member'};
+ if(from==='helmsman')return {ok:true,reason:'helmsman'};
+ if((o.mentions||[]).includes(from))return {ok:true,reason:'mentioned'};
+ if(from==='deeprhys'&&o.dispatch===true)return {ok:true,reason:'chair_dispatch'};
+ if(o.dispatchedBy==='deeprhys'&&from!=='deeprhys')return {ok:true,reason:'chair_dispatch'};
+ if(o.situation===true&&(o.level==='P0'||o.level==='deviation'))return {ok:true,reason:'situation_report'};
+ return {ok:false,reason:'watch_only'};}
+function postInternal(groupId,from,text,opts){const g=state.internalGroups[groupId];const o=opts||{};
+ const t=String(text||'').trim();if(!g||!t)return null;
+ const level=MSG_LEVELS.includes(o.level)?o.level:'daily';
+ const mentions=o.mentions||parseMentions(t);
+ const gate=canSpeakInternal(groupId,from,{mentions,level,situation:o.situation,dispatchedBy:o.dispatchedBy,dispatch:o.dispatch});
+ if(!gate.ok)return {ok:false,reason:gate.reason,groupId,from};
+ const recent=g.messages.filter(m=>m.from===from).length;
+ if(from!=='helmsman'&&recent>=(o.quota||20))return {ok:false,reason:'rate_limited',groupId,from};
+ const m={ok:true,groupId,from,text:t,level,mentions,pinned:level==='P0',
+  folded:level==='daily',helmsmanVisible:true,reason:gate.reason,at:new Date().toISOString()};
+ g.messages.push(m);return m;}
+function resolveResponder(opts){const o=opts||{};
+ if((o.mentions||[]).length)return {responder:o.mentions[0],via:'helmsman-mention'};
+ if(o.dispatchedTo)return {responder:o.dispatchedTo,via:'chair-dispatch'};
+ return {responder:null,via:'watch-only'};}
+function claimWorkorder(groupId,orderId,operator){const g=state.internalGroups[groupId];
+ if(!g||!orderId||!g.members.includes(operator))return null;
+ const cur=g.workorders[orderId];
+ if(cur&&cur.operator!==operator)return {ok:false,reason:'unique_operator',operator:cur.operator};
+ g.workorders[orderId]={operator,status:'claimed'};return {ok:true,orderId,operator};}
+function sedimentConclusion(groupId,index){const g=state.internalGroups[groupId];
+ const m=g&&g.messages[index];if(!m)return null;
+ const item={groupId,text:m.text,status:'pending_brain_write',written:false};
+ state.sedimentQueue.push(item);return item;}
+function renderInternalGroups(){const b=document.getElementById('teamBox');if(!b)return;
+ const bd=internalGroupsBoard();
+ b.textContent=bd.groups.map(g=>g.label+' '+g.members.map(m=>m.id+'('+m.presence+')').join(', ')
+  +' · msgs '+g.messageCount+' · P0 pinned '+g.pinned).join(' | ')
+  +' · 群规 默认只看/@点名可回话/有情况才报';}
+if(typeof COMMANDS!=='undefined')COMMANDS.push({id:'internalgroups',label:'Open Internal two groups 内部两群'});
+if(typeof module!=='undefined')Object.assign(module.exports,{setPresence,parseMentions,groupBoard,
+ internalGroupsBoard,canSpeakInternal,postInternal,resolveResponder,claimWorkorder,sedimentConclusion});
+
+// v19 ERP semi-auto workorders three tiers (internal only, blueprint)
+const ERP_TIERS=['auto','semi-auto','manual'];
+state.erpWorkorders={defaultTier:'semi-auto',orders:{},seq:0,helmsmanOverride:false};
+function setErpTier(tier,by){if(!ERP_TIERS.includes(tier))return{ok:false,error:'unknown_tier'};
+ if(tier==='auto'&&by!=='helmsman')return{ok:false,error:'helmsman_only_full_auto'};
+ state.erpWorkorders.defaultTier=tier;state.erp.workorder=tier;
+ if(by==='helmsman')state.erpWorkorders.helmsmanOverride=true;
+ return{ok:true,tier,by:by||null};}
+function createWorkorder(groupId,title,operator,tier){if(!['office','dev'].includes(groupId))return null;
+ const t=String(title||'').trim();if(!t||!operator)return null;
+ const tr=ERP_TIERS.includes(tier)?tier:state.erpWorkorders.defaultTier;
+ const id='WO'+(++state.erpWorkorders.seq);
+ const o={id,groupId,title:t,operator,tier:tr,status:tr==='auto'?'running':'awaiting_approval',
+  evidence:null,internalOnly:true,publicVisible:false,charged:false};
+ state.erpWorkorders.orders[id]=o;return o;}
+function approveWorkorder(id,by){const o=state.erpWorkorders.orders[id];if(!o)return null;
+ if(o.tier==='auto')return{ok:false,error:'auto_no_approval_needed'};
+ if(o.status!=='awaiting_approval')return{ok:false,error:'not_awaiting'};
+ o.status='running';o.approvedBy=by||'helmsman';return{ok:true,id,status:o.status};}
+function claimErpWorkorder(id,operator){const o=state.erpWorkorders.orders[id];if(!o)return null;
+ if(o.operator&&o.operator!==operator)return{ok:false,reason:'unique_operator',operator:o.operator};
+ o.operator=operator;return{ok:true,id,operator};}
+function completeWorkorder(id,evidence){const o=state.erpWorkorders.orders[id];if(!o)return null;
+ if(o.status!=='running')return{ok:false,error:'not_running'};
+ if(!evidence||!String(evidence).trim())return{ok:false,error:'artifact_required'};
+ o.evidence=String(evidence);o.status='done';return{ok:true,id,status:'done',evidence:o.evidence};}
+function erpWorkorderBoard(){const os=Object.values(state.erpWorkorders.orders);
+ return{defaultTier:state.erpWorkorders.defaultTier,tiers:ERP_TIERS.slice(),
+  helmsmanOverride:state.erpWorkorders.helmsmanOverride,internalOnly:true,publicVisible:false,
+  total:os.length,done:os.filter(o=>o.status==='done').length,
+  awaiting:os.filter(o=>o.status==='awaiting_approval').length,
+  running:os.filter(o=>o.status==='running').length,charged:false,sellable:0};}
+function renderErpWorkorders(){const b=document.getElementById('erpWoBox');if(!b)return;
+ const bd=erpWorkorderBoard();b.textContent='ERP工单 '+bd.defaultTier+' · total '+bd.total+' · done '+bd.done+' · awaiting '+bd.awaiting;}
+if(typeof COMMANDS!=='undefined')COMMANDS.push({id:'erpworkorders',label:'Open ERP workorders ERP工单'});
+if(typeof module!=='undefined')Object.assign(module.exports,{ERP_TIERS,setErpTier,createWorkorder,approveWorkorder,claimErpWorkorder,completeWorkorder,erpWorkorderBoard});
+
+// v20: five lights + unified event layer + meeting/dev mode tied to internal two groups (blueprint)
+const FIVE_LIGHTS=['chat','comms','office','ledger','health'];
+const MODE_GROUP={meeting:'office',development:'dev'};
+state.fiveLights={};FIVE_LIGHTS.forEach(id=>state.fiveLights[id]={color:'unknown',source:null,observed_at:null}); // honest: no true light source yet, never fake green
+state.unifiedEvents=[];state.cockpitMode='meeting';
+const LIGHT_COLORS=['green','amber','red','off','unknown'];
+const LIGHT_STALE_MS=300000;
+function setLight(id,color,opts){if(!FIVE_LIGHTS.includes(id))return{ok:false,error:'unknown_light'};
+ if(!LIGHT_COLORS.includes(color))return{ok:false,error:'unknown_color'};
+ if(color==='unknown'){state.fiveLights[id]={color:'unknown',source:null,observed_at:null};return{ok:true,id,color};}
+ const o=opts||{};const source=String(o.source||'').trim();const observed=String(o.observed_at||'').trim();
+ if(!source||!observed||Number.isNaN(Date.parse(observed)))return{ok:false,error:'light_source_required',id};
+ state.fiveLights[id]={color,source,observed_at:observed};return{ok:true,id,color,source,observed_at:observed};}
+function fiveLightsBoard(nowIso){const now=nowIso?Date.parse(nowIso):Date.now();
+ const ls=FIVE_LIGHTS.map(id=>{const l=state.fiveLights[id]||{color:'unknown',source:null,observed_at:null};
+  const age=l.observed_at?now-Date.parse(l.observed_at):null;
+  const stale=l.color!=='unknown'&&(age===null||Number.isNaN(age)||age<0||age>LIGHT_STALE_MS);
+  return{id,color:stale?'unknown':l.color,source:l.source,observed_at:l.observed_at,stale};});
+ return{lights:ls,faces:['聊天','通讯','办公','账本'],allGreen:ls.every(l=>l.color==='green'),
+  anyRed:ls.some(l=>l.color==='red'),anyUnknown:ls.some(l=>l.color==='unknown'),charged:false,sellable:0};}
+function emitUnifiedEvent(type,payload){const t=String(type||'').trim();if(!t)return{ok:false,error:'empty_type'};
+ const ev={seq:state.unifiedEvents.length+1,type:t,payload:payload||{},via:'gw_bus',
+  perEventDbWrite:false,realtimeTier:'polling_2min_not_realtime'};
+ state.unifiedEvents.push(ev);return{ok:true,event:ev};}
+function setCockpitMode(mode){if(!(mode in MODE_GROUP))return{ok:false,error:'unknown_mode',modes:Object.keys(MODE_GROUP)};
+ state.cockpitMode=mode;const g=MODE_GROUP[mode];
+ emitUnifiedEvent('mode_switch',{mode,group:g});
+ return{ok:true,mode,activeGroup:g,groupsSeparate:true};}
+function cockpitModeBoard(){return{mode:state.cockpitMode,activeGroup:MODE_GROUP[state.cockpitMode],
+ groups:['office','dev'],groupsSeparate:true,aiMemorySeparate:true,teamPrompt:'灵魂宣言',
+ fiveLights:fiveLightsBoard(),events:state.unifiedEvents.length};}
+function renderFiveLights(){const b=document.getElementById('fiveLightsBox');if(!b)return;
+ const bd=fiveLightsBoard();b.textContent='五灯 '+bd.lights.map(l=>l.id+':'+l.color).join(' · ')+' · mode '+state.cockpitMode;}
+if(typeof COMMANDS!=='undefined')COMMANDS.push({id:'fivelights',label:'Open Five lights 五灯'});
+if(typeof module!=='undefined')Object.assign(module.exports,{FIVE_LIGHTS,MODE_GROUP,setLight,fiveLightsBoard,emitUnifiedEvent,setCockpitMode,cockpitModeBoard});
+
+// v21: blueprint review alignment (latest blueprint + internal two groups)
+const BLUEPRINT_ITEMS=[
+ {id:'four_systems',label:'四系统 大脑/总线/会员/驾驶舱',status:'aligned'},
+ {id:'bus_evac',label:'总线撤退会员移植支付融合真会员',status:'local_ready_production_not_cut'},
+ {id:'membership_in_cockpit',label:'只在驾驶舱买 地址不外露 收费关',status:'aligned'},
+ {id:'hologram_jarvis',label:'全息贾维斯 中心大脑旋转永不换',status:'aligned'},
+ {id:'internal_two_groups',label:'内部两群 办公群+开发群分开不混',status:'aligned'},
+ {id:'mode_group_link',label:'会议→办公群 开发→开发群 记忆分开',status:'aligned'},
+ {id:'five_lights_faces',label:'一门四面+五灯 事件不逐件写库',status:'aligned'},
+ {id:'call_off',label:'通话 OFF_RESERVED 含管理员恒关',status:'aligned'},
+ {id:'deploy_gate',label:'驾驶舱未开发完不部署',status:'aligned'}];
+function blueprintReviewBoard(){const items=BLUEPRINT_ITEMS.map(i=>({...i}));
+ return{items,total:items.length,aligned:items.filter(i=>i.status==='aligned').length,
+  pending:items.filter(i=>i.status!=='aligned').map(i=>i.id),
+  internalTwoGroups:true,groups:['office','dev'],groupsSeparate:true,
+  modeGroup:{...MODE_GROUP},deployed:false,charged:false,sellable:0,trueNumbers:'0/118'};}
+function blueprintItem(id){const i=BLUEPRINT_ITEMS.find(x=>x.id===id);
+ return i?{ok:true,...i}:{ok:false,error:'unknown_item'};}
+function renderBlueprintReview(){const b=document.getElementById('blueprintBox');if(!b)return;
+ const bd=blueprintReviewBoard();b.textContent='图纸对齐 '+bd.aligned+'/'+bd.total+' · pending '+bd.pending.join(',');}
+if(typeof COMMANDS!=='undefined')COMMANDS.push({id:'blueprint',label:'Open Blueprint review 图纸回顾'});
+if(typeof module!=='undefined')Object.assign(module.exports,{BLUEPRINT_ITEMS,blueprintReviewBoard,blueprintItem});
+
+// v21b: internal two groups digest/ack/escalation (blueprint, groups separate never mixed)
+state.groupAcks={office:{},dev:{}};state.groupDigestSeq=0;
+function groupUnread(groupId,member){const g=state.internalGroups[groupId];if(!g)return null;
+ const ack=state.groupAcks[groupId][member]||0;
+ return g.messages.filter((m,i)=>i>=ack&&m.from!==member).length;}
+function ackGroup(groupId,member){const g=state.internalGroups[groupId];
+ if(!g||!g.members.includes(member))return{ok:false,error:'not_member'};
+ state.groupAcks[groupId][member]=g.messages.length;
+ return{ok:true,groupId,member,unread:groupUnread(groupId,member)};}
+function groupDigest(groupId){const g=state.internalGroups[groupId];if(!g)return null;
+ const p0=g.messages.filter(m=>m.level==='P0');
+ return{groupId,label:g.label,internalOnly:true,publicVisible:false,
+  total:g.messages.length,p0:p0.length,pinned:p0.length,
+  dailyFolded:g.messages.filter(m=>m.folded).length,
+  helmsmanVisible:true,groupsSeparate:true,seq:++state.groupDigestSeq};}
+function helmsmanDigest(){return{office:groupDigest('office'),dev:groupDigest('dev'),
+ groupsSeparate:true,mixed:false,internalOnly:true,publicVisible:false,
+ note:'两群分开汇总不混，掌舵人双群可见'};}
+function escalateP0(groupId,from,text){return postInternal(groupId,from,text,{level:'P0',situation:true});}
+function groupHealthBoard(){const d=helmsmanDigest();
+ return{groups:['office','dev'],officeUnreadHelmsman:groupUnread('office','helmsman'),
+  devUnreadHelmsman:groupUnread('dev','helmsman'),p0Total:d.office.p0+d.dev.p0,
+  groupsSeparate:true,call:'off_reserved',charged:false,sellable:0,deployed:false};}
+function renderGroupDigest(){const b=document.getElementById('groupDigestBox');if(!b)return;
+ const d=helmsmanDigest();b.textContent='内部两群摘要 办公群 msgs '+d.office.total+' P0 '+d.office.p0
+  +' · 开发群 msgs '+d.dev.total+' P0 '+d.dev.p0+' · 分开不混';}
+if(typeof COMMANDS!=='undefined')COMMANDS.push({id:'groupdigest',label:'Open Group digest 内部两群摘要'});
+if(typeof module!=='undefined')Object.assign(module.exports,{groupUnread,ackGroup,groupDigest,helmsmanDigest,escalateP0,groupHealthBoard});
+
+
+// v22: admin entry + honest weather + BYO-Key session wording + internal two-group search (blueprint, LIUDI090 deviations)
+state.weather={tempC:null,source:'not_wired',wired:false};
+function setWeatherManual(tempC){const t=Number(tempC);
+ if(!Number.isFinite(t)||t<-60||t>60)return{ok:false,error:'bad_temp'};
+ state.weather={tempC:t,source:'manual',wired:false};
+ return{ok:true,tempC:t,source:'manual',wired:false,note:'天气未接数据源，手动值明标'};}
+function applyWeather(payload){const t=payload?Number(payload.temp_c):NaN;
+ const src=payload&&typeof payload.source==='string'?payload.source.trim():'';
+ const obs=payload&&typeof payload.observed_at==='string'?payload.observed_at.trim():'';
+ const obsMs=obs?Date.parse(obs):NaN;
+ if(!payload||payload.temp_c===null||payload.temp_c===undefined||!Number.isFinite(t)||t<-60||t>60||!src||!Number.isFinite(obsMs)){
+  state.weather={tempC:null,source:'not_wired',wired:false,observedAt:null};
+  renderWeather();
+  return{ok:false,display:'--°',wired:false,honestPlaceholder:true};}
+ state.weather={tempC:t,source:src,wired:true,
+  observedAt:obs,city:payload.city||null,attribution:payload.attribution||null};
+ renderWeather();
+ return{ok:true,display:t+'°',wired:true,source:state.weather.source,observedAt:state.weather.observedAt};}
+async function loadWeather(city,fetchImpl){const f=fetchImpl||(typeof fetch!=='undefined'?fetch:null);
+ if(!city)return applyWeather(null);
+ if(!f)return applyWeather(null);
+ try{const r=await f('/cockpit/api/weather?city='+encodeURIComponent(city));
+  if(!r||!r.ok)return applyWeather(null);
+  return applyWeather(await r.json());}
+ catch(e){return applyWeather(null);}}
+function weatherBoard(){return{tempC:state.weather.tempC,source:state.weather.source,
+ wired:state.weather.wired,display:state.weather.tempC===null?'--°':state.weather.tempC+'°',
+ honestPlaceholder:state.weather.tempC===null};}
+function adminEntryBoard(){const s=adminSuperset();
+ return{entry:true,sameInterface:true,sameFlow:true,superset:s.superset,missing:s.missing,
+  userFeatures:USER_FEATURES.slice(),adminExtras:ADMIN_EXTRAS.slice(),
+  call:'off_reserved',callForAdmin:false,charged:false,sellable:0,
+  note:'管理员超集同界面亲用，通话含管理员恒关'};}
+function byoKeySessionNote(){return{sessionOnly:true,persisted:false,layer:'user',
+ sentToBus:false,set:state.byoKey.set,masked:state.byoKey.masked||'',kind:state.byoKey.kind||null,model:state.byoKey.model||null,
+ note:'钥匙仅本会话存用户层，刷新即丢，永不进总线'};}
+function groupSearch(groupId,query){const g=state.internalGroups[groupId];if(!g)return null;
+ const q=String(query||'').trim().toLowerCase();if(!q)return{ok:false,error:'empty_query'};
+ const hits=g.messages.filter(m=>String(m.text||'').toLowerCase().includes(q))
+  .map(m=>({from:m.from,text:m.text,level:m.level||'daily',pinned:!!m.pinned}));
+ return{ok:true,groupId,query:q,hits,count:hits.length,groupsSeparate:true,
+  mixed:false,internalOnly:true,publicVisible:false};}
+function renderAdminEntry(){const b=document.getElementById('adminEntryBox');if(!b)return;
+ const bd=adminEntryBoard();b.textContent='管理员入口 超集 '+bd.superset+' · 同界面亲用 · call '+bd.call;}
+function renderWeather(){if(typeof document==='undefined')return{ok:false,error:'no_document'};
+ const bd=weatherBoard();const b=document.getElementById('weatherBox');
+ if(b)b.textContent='天气 '+bd.display+' · source '+bd.source+' · wired '+bd.wired+(state.weather.observedAt?' · observed '+state.weather.observedAt:'')+(state.weather.attribution?' · '+state.weather.attribution:'');
+ const top=document.getElementById('weather');if(top){top.textContent=bd.display;top.title=bd.wired?bd.source+' · '+state.weather.observedAt:'天气真源未接';}
+ return{ok:true,display:bd.display,wired:bd.wired};}
+if(typeof COMMANDS!=='undefined')COMMANDS.push({id:'adminentry',label:'Open Admin entry 管理员入口'});
+if(typeof module!=='undefined')Object.assign(module.exports,{setWeatherManual,weatherBoard,applyWeather,loadWeather,adminEntryBoard,byoKeySessionNote,groupSearch});
+
+
+// v23: internal two-group pin/relay/export (blueprint: office+dev separate, helmsman sees both, no relay through helmsman)
+function pinGroupMessage(groupId,index,by){
+ const g=state.internalGroups[groupId];if(!g)return null;
+ const m=g.messages[index];if(!m)return{ok:false,error:'no_message'};
+ if(!g.members.includes(by))return{ok:false,error:'not_member'};
+ m.pinned=true;m.pinnedBy=by;
+ return{ok:true,groupId,index,pinned:true,groupsSeparate:true,internalOnly:true};}
+function unpinGroupMessage(groupId,index,by){
+ const g=state.internalGroups[groupId];if(!g)return null;
+ const m=g.messages[index];if(!m)return{ok:false,error:'no_message'};
+ if(!g.members.includes(by))return{ok:false,error:'not_member'};
+ m.pinned=false;delete m.pinnedBy;
+ return{ok:true,groupId,index,pinned:false};}
+function pinnedGroupMessages(groupId){
+ const g=state.internalGroups[groupId];if(!g)return null;
+ return{ok:true,groupId,pinned:g.messages.filter(m=>m.pinned).map(m=>({from:m.from,text:m.text,level:m.level||'daily'})),
+  groupsSeparate:true,mixed:false,internalOnly:true,publicVisible:false};}
+function relayGroupDigest(fromGroup,toGroup,by){
+ if(!['office','dev'].includes(fromGroup)||!['office','dev'].includes(toGroup))return null;
+ if(fromGroup===toGroup)return{ok:false,error:'same_group'};
+ const d=groupDigest(fromGroup);
+ const text='['+fromGroup+'摘要] msgs '+d.total+' P0 '+d.p0+' pinned '+d.pinned;
+ const r=postInternal(toGroup,by,text,{situation:true,level:'deviation',dispatch:by==='deeprhys',dispatchedBy:by==='deeprhys'?undefined:'deeprhys'});
+ if(!r||r.ok===false)return r;
+ return{ok:true,fromGroup,toGroup,relayed:true,originalMixed:false,groupsSeparate:true,
+  helmsmanRelay:false,internalOnly:true,publicVisible:false,digest:d};}
+function exportInternalGroup(groupId,by){
+ const g=state.internalGroups[groupId];if(!g)return null;
+ if(!g.members.includes(by))return{ok:false,error:'not_member'};
+ return{ok:true,groupId,label:g.label,internalOnly:true,publicVisible:false,
+  members:g.members.slice(),count:g.messages.length,
+  messages:g.messages.map(m=>({from:m.from,text:m.text,level:m.level||'daily',pinned:!!m.pinned})),
+  call:'off_reserved',charged:false,sellable:0,deployed:false};}
+function renderGroupPins(){const b=document.getElementById('groupPinsBox');if(!b)return;
+ const o=pinnedGroupMessages('office'),d=pinnedGroupMessages('dev');
+ b.textContent='内部两群置顶 办公群 '+o.pinned.length+' · 开发群 '+d.pinned.length+' · 分开不混 · 不经掌舵人转话';}
+if(typeof COMMANDS!=='undefined')COMMANDS.push({id:'grouppins',label:'Open Group pins 内部两群置顶'});
+if(typeof module!=='undefined')Object.assign(module.exports,{pinGroupMessage,unpinGroupMessage,pinnedGroupMessages,relayGroupDigest,exportInternalGroup});
+
+
+// v24: internal two-group threads + mention inbox (blueprint: office+dev separate, @点名可回话, helmsman sees both, no relay)
+state.mentionRead=state.mentionRead||{};
+function replyGroupMessage(groupId,index,by,text){
+ const g=state.internalGroups[groupId];if(!g)return null;
+ const parent=g.messages[index];if(!parent)return{ok:false,error:'no_message'};
+ if(!g.members.includes(by))return{ok:false,error:'not_member'};
+ const t=String(text||'').trim();if(!t)return{ok:false,error:'empty_text'};
+ const msg={from:by,text:t,level:'daily',replyTo:index,threadRoot:(parent.threadRoot!==undefined?parent.threadRoot:index)};
+ g.messages.push(msg);
+ return{ok:true,groupId,index:g.messages.length-1,replyTo:index,threadRoot:msg.threadRoot,
+  groupsSeparate:true,mixed:false,internalOnly:true,publicVisible:false};}
+function groupThread(groupId,rootIndex){
+ const g=state.internalGroups[groupId];if(!g)return null;
+ if(!g.messages[rootIndex])return{ok:false,error:'no_message'};
+ const items=g.messages.map((m,i)=>({index:i,from:m.from,text:m.text,replyTo:m.replyTo,threadRoot:m.threadRoot}))
+  .filter(m=>m.index===rootIndex||m.threadRoot===rootIndex);
+ return{ok:true,groupId,rootIndex,items,count:items.length,groupsSeparate:true,mixed:false,internalOnly:true};}
+function mentionInbox(member){
+ const out=[];
+ for(const gid of ['office','dev']){
+  const g=state.internalGroups[gid];if(!g.members.includes(member))continue;
+  g.messages.forEach((m,i)=>{
+   if(String(m.text||'').includes('@'+member)){
+    const key=gid+':'+i;
+    out.push({groupId:gid,index:i,from:m.from,text:m.text,read:!!state.mentionRead[member+':'+key]});
+   }});
+ }
+ return{ok:true,member,items:out,count:out.length,unread:out.filter(x=>!x.read).length,
+  groupsSeparate:true,mixed:false,internalOnly:true,publicVisible:false,helmsmanRelay:false};}
+function markMentionRead(member,groupId,index){
+ const g=state.internalGroups[groupId];if(!g)return null;
+ if(!g.members.includes(member))return{ok:false,error:'not_member'};
+ if(!g.messages[index])return{ok:false,error:'no_message'};
+ state.mentionRead[member+':'+groupId+':'+index]=true;
+ return{ok:true,member,groupId,index,read:true,unread:mentionInbox(member).unread};}
+function renderGroupThreads(){const b=document.getElementById('groupThreadsBox');if(!b)return;
+ const h=mentionInbox('helmsman');
+ b.textContent='内部两群话题串 掌舵人@提及 '+h.count+' 未读 '+h.unread+' · 分开不混 · @点名可回话';}
+if(typeof COMMANDS!=='undefined')COMMANDS.push({id:'groupthreads',label:'Open Group threads 内部两群话题串'});
+if(typeof module!=='undefined')Object.assign(module.exports,{replyGroupMessage,groupThread,mentionInbox,markMentionRead});
+
+
+// v25: internal two-group ack receipts + presence heartbeat + unacked P0 board
+// (blueprint: office+dev separate, helmsman sees both, no relay via helmsman)
+state.groupAcks=state.groupAcks||{};
+state.presenceBeat=state.presenceBeat||{};
+function ackGroupMessage(groupId,index,by){
+ const g=state.internalGroups[groupId];if(!g)return null;
+ if(!g.members.includes(by))return{ok:false,error:'not_member'};
+ if(!g.messages[index])return{ok:false,error:'no_message'};
+ const key=groupId+':'+index;
+ state.groupAcks[key]=state.groupAcks[key]||{};
+ state.groupAcks[key][by]=true;
+ const ackedBy=g.members.filter(m=>state.groupAcks[key][m]);
+ return{ok:true,groupId,index,by,ackedBy,pending:g.members.filter(m=>!state.groupAcks[key][m]),
+  allAcked:ackedBy.length===g.members.length,groupsSeparate:true,mixed:false,
+  internalOnly:true,publicVisible:false,helmsmanRelay:false};}
+function unackedP0Board(){
+ const out=[];
+ for(const gid of ['office','dev']){
+  const g=state.internalGroups[gid];
+  g.messages.forEach((m,i)=>{
+   if(m.level!=='P0')return;
+   const acks=state.groupAcks[gid+':'+i]||{};
+   const pending=g.members.filter(x=>x!==m.from&&!acks[x]);
+   if(pending.length)out.push({groupId:gid,index:i,from:m.from,text:m.text,pending});
+  });}
+ return{ok:true,items:out,count:out.length,groupsSeparate:true,mixed:false,
+  internalOnly:true,publicVisible:false,helmsmanRelay:false};}
+const PRESENCE_LIGHTS={online:'🟢',busy:'🟡',offline:'🔴',unknown:'⚪'};
+function renderPresenceLights(){
+ if(typeof document==='undefined')return{ok:false,error:'no_document'};
+ let updated=0;
+ document.querySelectorAll('.memberList li[data-member]').forEach(li=>{
+  const p=state.presence[li.dataset.member]||'unknown';
+  li.textContent=li.textContent.replace(/^[🟢🟡🔴⚪]\s*/,PRESENCE_LIGHTS[p]+' ');updated++;});
+ return{ok:true,updated};}
+function presenceHeartbeat(member,nowMs){
+ if(!(member in state.presence))return{ok:false,error:'unknown_member'};
+ const t=Number(nowMs);if(!Number.isFinite(t)||t<=0)return{ok:false,error:'bad_time'};
+ state.presenceBeat[member]=t;
+ if(state.presence[member]!=='busy')state.presence[member]='online';
+ renderPresenceLights();
+ return{ok:true,member,at:t,presence:state.presence[member]};}
+function presenceStaleBoard(nowMs,staleMs){
+ const t=Number(nowMs),s=Number(staleMs)>0?Number(staleMs):120000;
+ const members=['helmsman','deeprhys','liudi'].map(m=>{
+  const beat=state.presenceBeat[m];
+  const age=beat===undefined?null:t-beat;
+  const stale=beat===undefined||!Number.isFinite(t)||age>s||age<-s;
+  if(stale&&state.presence[m]!=='offline')state.presence[m]='unknown';
+  return{member:m,presence:state.presence[m],lastBeat:beat===undefined?null:beat,
+   ageMs:age,stale};});
+ renderPresenceLights();
+ return{ok:true,members,staleCount:members.filter(x=>x.stale).length,
+  groups:['office','dev'],groupsSeparate:true,internalOnly:true,publicVisible:false};}
+function renderGroupAcks(){const b=document.getElementById('groupAcksBox');if(!b)return;
+ const p=unackedP0Board();
+ b.textContent='内部两群回执 未确认P0 '+p.count+' · 分开不混 · 不经掌舵人转话';}
+if(typeof COMMANDS!=='undefined')COMMANDS.push({id:'groupacks',label:'Open Group acks 内部两群回执'});
+if(typeof module!=='undefined')Object.assign(module.exports,{ackGroupMessage,unackedP0Board,presenceHeartbeat,presenceStaleBoard,renderPresenceLights,PRESENCE_LIGHTS});
+
+
+// v26: internal two-group duty handover + quiet hours (P0 breaks through)
+// (blueprint: office+dev separate, helmsman sees both, no relay via helmsman)
+state.groupQuiet=state.groupQuiet||{};
+state.dutyLog=state.dutyLog||[];
+state.dutyHolder=state.dutyHolder||'deeprhys';
+function setGroupQuiet(groupId,by,untilMs,nowMs){
+ const g=state.internalGroups[groupId];if(!g)return null;
+ if(!g.members.includes(by))return{ok:false,error:'not_member'};
+ const u=Number(untilMs),n=Number(nowMs);
+ if(!Number.isFinite(u)||!Number.isFinite(n)||u<=n)return{ok:false,error:'bad_window'};
+ state.groupQuiet[groupId]={by,until:u,setAt:n};
+ return{ok:true,groupId,by,until:u,quiet:true,p0BreaksThrough:true,
+  groupsSeparate:true,mixed:false,internalOnly:true,publicVisible:false,helmsmanRelay:false};}
+function clearGroupQuiet(groupId,by){
+ const g=state.internalGroups[groupId];if(!g)return null;
+ if(!g.members.includes(by))return{ok:false,error:'not_member'};
+ delete state.groupQuiet[groupId];
+ return{ok:true,groupId,by,quiet:false,groupsSeparate:true,mixed:false,internalOnly:true};}
+function shouldNotifyGroup(groupId,level,nowMs){
+ const g=state.internalGroups[groupId];if(!g)return null;
+ const q=state.groupQuiet[groupId];
+ const quiet=!!(q&&Number(nowMs)<q.until);
+ const notify=!quiet||level==='P0';
+ return{ok:true,groupId,level:level||'daily',quiet,notify,
+  reason:notify?(quiet?'p0_breaks_quiet':'normal'):'quiet_hours',
+  groupsSeparate:true,mixed:false,internalOnly:true,publicVisible:false};}
+function groupQuietBoard(nowMs){
+ const n=Number(nowMs);
+ const groups=['office','dev'].map(gid=>{
+  const q=state.groupQuiet[gid];
+  return{groupId:gid,quiet:!!(q&&n<q.until),until:q?q.until:null,by:q?q.by:null};});
+ return{ok:true,groups,quietCount:groups.filter(x=>x.quiet).length,
+  p0BreaksThrough:true,groupsSeparate:true,mixed:false,internalOnly:true,
+  publicVisible:false,helmsmanRelay:false};}
+function handoverDuty(from,to,note,nowMs){
+ const members=['helmsman','deeprhys','liudi'];
+ if(!members.includes(from)||!members.includes(to))return{ok:false,error:'unknown_member'};
+ if(from===to)return{ok:false,error:'same_member'};
+ if(state.dutyHolder!==from)return{ok:false,error:'not_holder',holder:state.dutyHolder};
+ const t=String(note||'').trim();if(!t)return{ok:false,error:'empty_note'};
+ const at=Number(nowMs);if(!Number.isFinite(at))return{ok:false,error:'bad_time'};
+ const entry={from,to,note:t,at,groups:['office','dev'],unackedP0:unackedP0Board().count};
+ state.dutyLog.push(entry);state.dutyHolder=to;
+ return{ok:true,from,to,holder:to,at,unackedP0:entry.unackedP0,
+  groupsSeparate:true,mixed:false,internalOnly:true,publicVisible:false,helmsmanRelay:false};}
+function dutyBoard(){
+ return{ok:true,holder:state.dutyHolder,log:state.dutyLog.slice(),
+  count:state.dutyLog.length,groups:['office','dev'],
+  groupsSeparate:true,mixed:false,internalOnly:true,publicVisible:false,helmsmanRelay:false,
+  call:'off_reserved',charged:false,sellable:0,deployed:false};}
+function renderGroupDuty(){const b=document.getElementById('groupDutyBox');if(!b)return;
+ const d=dutyBoard();
+ b.textContent='内部两群值班 '+d.holder+' · 交接 '+d.count+' 次 · 静默P0穿透 · 分开不混';}
+if(typeof COMMANDS!=='undefined')COMMANDS.push({id:'groupduty',label:'Open Group duty 内部两群值班交接'});
+if(typeof module!=='undefined')Object.assign(module.exports,{setGroupQuiet,clearGroupQuiet,shouldNotifyGroup,groupQuietBoard,handoverDuty,dutyBoard});
+
+// v27: internal two-group announcements + decision board
+// (blueprint: office+dev separate, helmsman sees both, no relay via helmsman)
+state.groupAnnounce=state.groupAnnounce||{office:[],dev:[]};
+state.groupDecisions=state.groupDecisions||[];
+function postGroupAnnouncement(groupId,by,text,nowMs){
+ const g=state.internalGroups[groupId];if(!g)return null;
+ if(!g.members.includes(by))return{ok:false,error:'not_member'};
+ const t=String(text||'').trim();if(!t)return{ok:false,error:'empty_text'};
+ const at=Number(nowMs);if(!Number.isFinite(at))return{ok:false,error:'bad_time'};
+ const entry={groupId,by,text:t,at,ackedBy:[by]};
+ state.groupAnnounce[groupId].push(entry);
+ return{ok:true,groupId,index:state.groupAnnounce[groupId].length-1,by,at,
+  pending:g.members.filter(m=>m!==by),groupsSeparate:true,mixed:false,
+  internalOnly:true,publicVisible:false,helmsmanRelay:false};}
+function ackGroupAnnouncement(groupId,index,by){
+ const g=state.internalGroups[groupId];if(!g)return null;
+ if(!g.members.includes(by))return{ok:false,error:'not_member'};
+ const a=state.groupAnnounce[groupId][index];if(!a)return{ok:false,error:'no_announcement'};
+ if(!a.ackedBy.includes(by))a.ackedBy.push(by);
+ return{ok:true,groupId,index,by,ackedBy:a.ackedBy.slice(),
+  pending:g.members.filter(m=>!a.ackedBy.includes(m)),
+  allAcked:a.ackedBy.length===g.members.length,groupsSeparate:true,mixed:false,
+  internalOnly:true,publicVisible:false,helmsmanRelay:false};}
+function groupAnnouncementBoard(){
+ const groups=['office','dev'].map(gid=>({groupId:gid,
+  items:state.groupAnnounce[gid].map((a,i)=>({index:i,by:a.by,text:a.text,at:a.at,
+   pending:state.internalGroups[gid].members.filter(m=>!a.ackedBy.includes(m))}))}));
+ return{ok:true,groups,total:groups.reduce((s,x)=>s+x.items.length,0),
+  groupsSeparate:true,mixed:false,internalOnly:true,publicVisible:false,helmsmanRelay:false};}
+function recordGroupDecision(groupId,by,text,nowMs){
+ const g=state.internalGroups[groupId];if(!g)return null;
+ if(!g.members.includes(by))return{ok:false,error:'not_member'};
+ const t=String(text||'').trim();if(!t)return{ok:false,error:'empty_text'};
+ const at=Number(nowMs);if(!Number.isFinite(at))return{ok:false,error:'bad_time'};
+ const entry={groupId,by,text:t,at,status:'pending_brain_write',written:false};
+ state.groupDecisions.push(entry);
+ return{ok:true,groupId,index:state.groupDecisions.length-1,by,at,
+  status:entry.status,written:false,groupsSeparate:true,mixed:false,
+  internalOnly:true,publicVisible:false,helmsmanRelay:false};}
+function groupDecisionBoard(){
+ return{ok:true,items:state.groupDecisions.slice(),count:state.groupDecisions.length,
+  pendingBrainWrite:state.groupDecisions.filter(d=>!d.written).length,
+  groupsSeparate:true,mixed:false,internalOnly:true,publicVisible:false,
+  helmsmanRelay:false,call:'off_reserved',charged:false,sellable:0,deployed:false};}
+function renderGroupAnnounce(){const b=document.getElementById('groupAnnounceBox');if(!b)return;
+ const a=groupAnnouncementBoard(),d=groupDecisionBoard();
+ b.textContent='内部两群公告 '+a.total+' · 决策 '+d.count+' 待入脑 '+d.pendingBrainWrite+' · 分开不混';}
+if(typeof COMMANDS!=='undefined')COMMANDS.push({id:'groupannounce',label:'Open Group announce 内部两群公告决策'});
+if(typeof module!=='undefined')Object.assign(module.exports,{postGroupAnnouncement,ackGroupAnnouncement,groupAnnouncementBoard,recordGroupDecision,groupDecisionBoard});

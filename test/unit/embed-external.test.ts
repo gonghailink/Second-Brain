@@ -248,4 +248,19 @@ describe("embedMany() external provider (fork patch #3)", () => {
     await embedMany(["a"], padded, EXTERNAL);
     expect(fetchMock.mock.calls[0][1].headers).toEqual(expect.objectContaining({ Authorization: "Bearer test-key" }));
   });
+  it("brain body25: a padded EMBEDDING_MODEL trims before routing and sending", async () => {
+    const fetchMock = stubEmbeddingsFetch([{ index: 0, embedding: [1, 0, 0] }]);
+    const env = makeTestEnv(undefined, { EMBEDDING_API_KEY: "test-key" });
+    await embedMany(["a"], env, { ...EXTERNAL, EMBEDDING_MODEL: "  nvidia/nemotron-3.5-embed-8b\n" });
+    expect(JSON.parse(String(fetchMock.mock.calls[0][1].body)).model).toBe("nvidia/nemotron-3.5-embed-8b");
+    // A padded @cf/ model stays on Workers AI under an external provider.
+    const held = makeTestEnv();
+    held.AI.run = vi.fn().mockResolvedValue({ data: [[1, 0]] }) as any;
+    const vectors = await embedMany(["a"], held, { ...EXTERNAL, EMBEDDING_MODEL: " @cf/baai/bge-m3 " });
+    expect(vectors).toEqual([[1, 0]]);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const run = vi.mocked(held.AI.run);
+    expect(run.mock.calls[0][0]).toBe("@cf/baai/bge-m3");
+    expect(run.mock.calls[0][1]).toEqual({ text: ["a"], truncate_inputs: true });
+  });
 });

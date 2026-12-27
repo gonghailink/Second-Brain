@@ -86,6 +86,19 @@ describe("chatComplete() external provider (fork patch #4)", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
+  it("brain body25: padded model names trim before routing and sending", async () => {
+    const fetchMock = stubChatFetch("ok");
+    const env = makeTestEnv(undefined, { CHAT_API_KEY: "test-key" });
+    await chatComplete(env, EXTERNAL, { ...OPTS, externalModel: "  nvidia/nemotron-3-ultra-550b-a55b\n" });
+    expect(JSON.parse(String(fetchMock.mock.calls[0][1].body)).model).toBe("nvidia/nemotron-3-ultra-550b-a55b");
+    // A padded @cf/ external model still holds the slot back on Workers AI.
+    const held = makeTestEnv();
+    const text = await chatComplete(held, EXTERNAL, { ...OPTS, externalModel: " @cf/meta/llama-4-scout-17b-16e-instruct " });
+    expect(text).toBe("3");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(held.AI.run).mock.calls[0][0]).toBe("@cf/meta/llama-4-scout-17b-16e-instruct");
+  });
+
   it("throws before any fetch when neither chat nor embedding key is set", async () => {
     const fetchMock = stubChatFetch("ok");
     const env = makeTestEnv();

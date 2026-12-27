@@ -282,6 +282,14 @@ export async function chatComplete(
   // nothing, and the external base must be a clean https URL before fetch.
   if (config.CHAT_PROVIDER !== "workers-ai" && config.CHAT_PROVIDER !== "external") throw new Error("chatComplete: CHAT_PROVIDER must be workers-ai or external");
   if (typeof opts.model !== "string" || opts.model.trim() === "" || typeof opts.externalModel !== "string" || opts.externalModel.trim() === "") throw new Error("chatComplete: model must not be blank");
+  // Brain blueprint body25: body24 trimmed pasted keys, but model names
+  // were forwarded as-is — a padded " @cf/..." external model failed the
+  // startsWith("@cf/") hold-back check and was routed external under a
+  // bogus name, and a padded Workers model burned the call the same way.
+  // Surrounding whitespace is never part of a model name; trim once here
+  // so routing and the upstream call see the same name.
+  const modelOpt = opts.model.trim();
+  const externalModel = opts.externalModel.trim();
   // Brain blueprint body21: body7 only refused a blank role — any other
   // string ("tool", "developer", a typo, injected text) was forwarded
   // upstream to burn a call on a shape no shipped caller uses. Every
@@ -289,15 +297,15 @@ export async function chatComplete(
   // few-shot caller. Anything else fails closed before any call.
   if (!Array.isArray(opts.messages) || opts.messages.length === 0 || opts.messages.some(m => (m?.role !== "system" && m?.role !== "user" && m?.role !== "assistant") || typeof m?.content !== "string" || m.content.trim() === "")) throw new Error("chatComplete: messages must not be blank and roles must be system, user or assistant");
   if (!Number.isInteger(opts.maxTokens) || opts.maxTokens < 1 || opts.maxTokens > MAX_CHAT_MAX_TOKENS) throw new Error(`chatComplete: maxTokens must be a positive integer up to ${MAX_CHAT_MAX_TOKENS}`);
-  if (config.CHAT_PROVIDER === "external" && !opts.externalModel.startsWith("@cf/")) {
+  if (config.CHAT_PROVIDER === "external" && !externalModel.startsWith("@cf/")) {
     let base: URL;
     try { base = new URL(config.CHAT_API_BASE); } catch { throw new Error("chatComplete: CHAT_API_BASE must be a valid https URL"); }
     if (base.protocol !== "https:" || base.username || base.password || base.search || base.hash) throw new Error("chatComplete: CHAT_API_BASE must be a valid https URL");
-    return chatExternal(env, config, opts);
+    return chatExternal(env, config, { ...opts, externalModel });
   }
   // Workers AI path: the shipped model by default; under an external
   // provider, a slot held back by a "@cf/" external model uses that model.
-  const model = config.CHAT_PROVIDER === "external" ? opts.externalModel : opts.model;
+  const model = config.CHAT_PROVIDER === "external" ? externalModel : modelOpt;
   const stream = await withWorkersTimeout(env.AI.run(model as any, {
     messages: opts.messages,
     max_tokens: opts.maxTokens,
@@ -485,12 +493,17 @@ export async function embedMany(texts: readonly string[], env: Env, config: Read
   // forwarded as a bogus input_type to the external endpoint.
   if (!Number.isInteger(config.EMBEDDING_DIM) || config.EMBEDDING_DIM < 1 || config.EMBEDDING_DIM > MAX_EMBEDDING_DIM) throw new Error(`embedMany: EMBEDDING_DIM must be a positive integer up to ${MAX_EMBEDDING_DIM}`);
   if (typeof config.EMBEDDING_MODEL !== "string" || config.EMBEDDING_MODEL.trim() === "") throw new Error("embedMany: EMBEDDING_MODEL must not be blank");
+  // Brain blueprint body25: same padded-model hole on the embeddings
+  // face — " @cf/..." failed the startsWith hold-back, the batch-size
+  // regex and the bge-m3 equality (dropping truncate_inputs), routing
+  // a bogus name external. Trim once; every check below uses this name.
+  const embeddingModel = config.EMBEDDING_MODEL.trim();
   if (kind !== "passage" && kind !== "query") throw new Error("embedMany: kind must be passage or query");
   // Brain blueprint body6: an unknown provider must not silently fall back
   // to Workers AI with a non-@cf model (bogus route, burned quota), and the
   // external base must be a clean https URL before any call is made.
   if (config.EMBEDDING_PROVIDER !== "workers-ai" && config.EMBEDDING_PROVIDER !== "external") throw new Error("embedMany: EMBEDDING_PROVIDER must be workers-ai or external");
-  const external = config.EMBEDDING_PROVIDER === "external" && !config.EMBEDDING_MODEL.startsWith("@cf/");
+  const external = config.EMBEDDING_PROVIDER === "external" && !embeddingModel.startsWith("@cf/");
   if (external) {
     let base: URL;
     try { base = new URL(config.EMBEDDING_API_BASE); } catch { throw new Error("embedMany: EMBEDDING_API_BASE must be a valid https URL"); }
@@ -499,18 +512,18 @@ export async function embedMany(texts: readonly string[], env: Env, config: Read
   // The external path batches at a conservative 25 whatever the model: the
   // endpoint behind gw allows 40 calls/minute, and small batches keep a long
   // note's chunks to a handful of calls.
-  const size = external ? 25 : embedBatchSize(config.EMBEDDING_MODEL);
+  const size = external ? 25 : embedBatchSize(embeddingModel);
   const out: number[][] = [];
   let workersDim: number | undefined;
   for (let i = 0; i < texts.length; i += size) {
     const batch = texts.slice(i, i + size);
     if (external) {
-      out.push(...(await embedExternalBatch(batch, env, config, kind)));
+      out.push(...(await embedExternalBatch(batch, env, { ...config, EMBEDDING_MODEL: embeddingModel }, kind)));
       continue;
     }
-    const input = config.EMBEDDING_MODEL === "@cf/baai/bge-m3" ? { text: batch, truncate_inputs: true } : { text: batch };
+    const input = embeddingModel === "@cf/baai/bge-m3" ? { text: batch, truncate_inputs: true } : { text: batch };
     // Workers AI requires `as any` here — the SDK types don't cover all models
-    const result = (await withWorkersTimeout(env.AI.run(config.EMBEDDING_MODEL as any, input as any), WORKERS_EMBEDDING_TIMEOUT_MS, "embedMany")) as any;
+    const result = (await withWorkersTimeout(env.AI.run(embeddingModel as any, input as any), WORKERS_EMBEDDING_TIMEOUT_MS, "embedMany")) as any;
     const data = result?.data as number[][] | undefined;
     if (!Array.isArray(data) || data.length !== batch.length) throw new Error(`embedMany: expected ${batch.length} vectors, got ${data?.length ?? 0}`);
     // Brain blueprint body2: same fail-closed contract as external path.

@@ -24,6 +24,7 @@ import {
 } from "./membership-firewall";
 import { RESERVED_SWITCHES } from "./membership-tier-switch-core";
 import { createMemberOrder, type MemberContractConfig } from "./member-contract-core";
+import { shadowMemberPayWire, type PayWireResult } from "./member-pay-wire-core";
 
 function maxBodyBytes(kind: string): number {
   return MEMBERSHIP_ROUTES.find((r) => r.kind === kind)?.maxBodyBytes ?? 0;
@@ -556,6 +557,7 @@ export async function handleMembershipSessionRoute(
     // (sellable=0 / charging=false / reserved or hard-off switch
     // in tier). Contract fault fails closed, grants nothing.
     let contractOrder: ReturnType<typeof createMemberOrder> | null = null;
+    let payWire: PayWireResult | null = null;
     if (deps.loadContract) {
       let contract: MemberContractConfig | null;
       try {
@@ -576,6 +578,23 @@ export async function handleMembershipSessionRoute(
         const status = contractOrder.reason === "unknown_tier" ? 404 : 503;
         return json(status, {
           ok: false, error: contractOrder.reason, granted: false,
+        });
+      }
+      // Payment organ shadow wire on the true intent chain: the
+      // contract order must reconcile with the stripeflare organ
+      // request (amount/currency/idempotency) before any intent
+      // is minted. Shadow only — sellable stays 0 on the wire,
+      // charging stays false, nothing is charged here.
+      payWire = shadowMemberPayWire(contract, {
+        userId: effective.userId,
+        tier: packageId,
+        period: "month",
+        idempotencyKey: `intent:${effective.userId}:${packageId}`,
+      });
+      if (!payWire.ok) {
+        return json(503, {
+          ok: false, error: payWire.reason, granted: false,
+          sellable: 0, charging: false,
         });
       }
     }
@@ -635,6 +654,15 @@ export async function handleMembershipSessionRoute(
             currency: contractOrder.currency,
             organ: contractOrder.organ,
             card: contractOrder.card,
+            ...(payWire && payWire.ok
+              ? {
+                  pay_organ: payWire.request.organ,
+                  pay_shadow: true,
+                  pay_reconciled: true,
+                  sellable: 0,
+                  charging: false,
+                }
+              : {}),
           }
         : {}),
     });

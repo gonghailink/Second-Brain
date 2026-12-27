@@ -1,0 +1,49 @@
+import { describe, expect, it } from "vitest";
+import { handleMembershipSessionRoute } from "./membership-routes-core";
+
+const session = { userId: "u1", role: "member" as const, exp: 9999999999 };
+const contract = (sellable: 0 | 1, charging: boolean) => ({
+  catalog: [{ tier: "entry", priceCents: 1500, currency: "USD", switches: ["data_basic"] }],
+  sellable, charging, hardOff: [], neverSold: [], graceDays: 7,
+});
+const deps = (sellable: 0 | 1, charging: boolean) => ({
+  canUse: async () => ({ allowed: false }),
+  features: ["data_basic"],
+  catalogue: [],
+  loadContract: async () => contract(sellable, charging),
+  enabledChannels: ["stripe"],
+  intentLimiter: { check: () => true },
+  newIntentId: () => "intent-1",
+});
+const call = (sellable: 0 | 1, charging: boolean) =>
+  handleMembershipSessionRoute(
+    new Request("https://x/cockpit/api/membership/intent", {
+      method: "POST",
+      body: JSON.stringify({ package_id: "entry" }),
+    }),
+    new URL("https://x/cockpit/api/membership/intent"),
+    session,
+    deps(sellable, charging),
+  );
+
+describe("membership intent pay-organ shadow wire", () => {
+  it("sellable=0 refuses on the true chain, grants nothing", async () => {
+    const r = await call(0, true);
+    expect(r?.status).toBe(503);
+    expect(await r?.json()).toMatchObject({ ok: false, error: "sellable_closed", granted: false });
+  });
+  it("charging=false refuses", async () => {
+    const r = await call(1, false);
+    expect(r?.status).toBe(503);
+    expect(await r?.json()).toMatchObject({ ok: false, error: "charging_closed", granted: false });
+  });
+  it("open contract mints intent with reconciled shadow organ, never charges", async () => {
+    const r = await call(1, true);
+    expect(r?.status).toBe(201);
+    expect(await r?.json()).toMatchObject({
+      ok: true, granted: false, amount_cents: 1500,
+      pay_organ: "stripeflare.checkout", pay_shadow: true,
+      pay_reconciled: true, sellable: 0, charging: false,
+    });
+  });
+});

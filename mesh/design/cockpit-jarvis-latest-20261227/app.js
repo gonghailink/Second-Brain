@@ -392,20 +392,32 @@ if(typeof module!=='undefined')Object.assign(module.exports,{setAggregateConsent
 // evidence-gated completion, empty board hangs a waiting sign, never urges
 // slot-filling) + command execution mapping. Local preview only.
 state.workbench={capacity:null,adaptive:true,tasks:[],nextId:1};
-function addTask(title,size){
- const t=String(title||'').trim().slice(0,120);if(!t)return null;
- if(state.workbench.tasks.some(x=>x.status==='active'&&x.title.toLowerCase()===t.toLowerCase()))
+function addTask(title,size,owner){
+ const t=String(title||'').trim();if(!t)return null;
+ if(t.length>120)return {error:'title_too_long',completed:false};
+ const norm=t.toLowerCase().replace(/\s+/g,' ');
+ if(state.workbench.tasks.some(x=>x.status==='active'&&x.title.toLowerCase().replace(/\s+/g,' ')===norm))
   return {error:'duplicate_active',title:t,completed:false};
+ const o=String(owner||'').trim();
+ if(o.length>40)return {error:'owner_too_long',completed:false};
  const s=['S','M','L'].includes(size)?size:'M';
- const task={id:state.workbench.nextId++,title:t,size:s,status:'active',artifact:null};
+ const task={id:state.workbench.nextId++,title:t,size:s,status:'active',artifact:null,
+  owner:o||null,completedBy:null};
  state.workbench.tasks.push(task);return Object.assign({},task);}
-function completeTask(id,artifact){
+function completeTask(id,artifact,by){
  const task=state.workbench.tasks.find(x=>x.id===id);
  if(!task||task.status!=='active')return null;
  const a=String(artifact||'').trim();
  if(!a)return {error:'artifact_required',id,completed:false};
- task.status='done';task.artifact=a;
- return {id,title:task.title,status:'done',artifact:a,emptySlots:null,
+ if(a.length>500)return {error:'artifact_too_long',id,completed:false};
+ if(a.length<5||!/[\/.]/.test(a)||/^(done|ok|完成)$/i.test(a))
+  return {error:'artifact_not_evidence',id,completed:false};
+ const who=String(by||'').trim();
+ if(!who)return {error:'completer_required',id,completed:false};
+ if(task.owner&&who!==task.owner&&who!=='helmsman')
+  return {error:'operator_only_completion',id,completed:false};
+ task.status='done';task.artifact=a;task.completedBy=who;
+ return {id,title:task.title,status:'done',artifact:a,completedBy:who,emptySlots:null,
   waitingSign:state.workbench.tasks.some(x=>x.status==='active')?null:'waiting_for_real_work'};}
 function emptySlots(){return null;} // adaptive: no fixed slots to fill
 function workbenchBoard(){

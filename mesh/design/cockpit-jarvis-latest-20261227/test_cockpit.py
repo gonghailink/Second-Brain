@@ -240,13 +240,22 @@ const t1=m.addTask('membership dev','L');assert.strictEqual(t1.status,'active');
 assert.strictEqual(m.addTask('  '),null);
 assert.strictEqual(m.completeTask(t1.id,'').error,'artifact_required');
 assert.strictEqual(m.workbenchBoard().active,1);
-const done1=m.completeTask(t1.id,'membership-dev/REPORT.md');
+assert.strictEqual(m.completeTask(t1.id,'x','liudi').error,'artifact_not_evidence');
+assert.strictEqual(m.completeTask(t1.id,'membership-dev/REPORT.md').error,'completer_required');
+const done1=m.completeTask(t1.id,'membership-dev/REPORT.md','liudi');
 assert.strictEqual(done1.status,'done');assert.strictEqual(done1.emptySlots,null);
 assert.strictEqual(done1.waitingSign,'waiting_for_real_work');
 assert.strictEqual(m.completeTask(t1.id,'x'),null);
 for(let i=0;i<9;i++)assert.ok(m.addTask('line '+(i+1),'M').id);
 assert.strictEqual(m.workbenchBoard().active,9);
 assert.strictEqual(m.addTask('Line 1').error,'duplicate_active');
+assert.strictEqual(m.addTask('line  1').error,'duplicate_active');
+assert.strictEqual(m.addTask('y'.repeat(121)).error,'title_too_long');
+const tOwn=m.addTask('owned line','M','liudi');assert.strictEqual(tOwn.owner,'liudi');
+assert.strictEqual(m.completeTask(tOwn.id,'wiki/owned.md','outsider').error,'operator_only_completion');
+assert.strictEqual(m.completeTask(tOwn.id,'z'.repeat(501),'liudi').error,'artifact_too_long');
+const doneOwn=m.completeTask(tOwn.id,'wiki/owned.md','liudi');
+assert.strictEqual(doneOwn.status,'done');assert.strictEqual(doneOwn.completedBy,'liudi');
 assert.strictEqual(m.workbenchBoard().needsRefill,false);
 assert.strictEqual(m.workbenchBoard().waitingSign,null);
 assert.strictEqual(m.runCommand('workbench').panel,'workBox');
@@ -639,6 +648,7 @@ ck('presence_source_gate','presence_source_required' in js and 'stale_heartbeat'
 ck('group_relay_reply_authz','chair_dispatch_only' in js and "dispatchedBy:by==='deeprhys'?undefined:'deeprhys'" not in js and 'text_too_long' in js)
 ck('group_p0_quiet_gate','p0_pin_helmsman_only' in js and 'quiet_too_long' in js and 'quiet_owned' in js)
 ck('group_announce_decision_gate','announce_chair_only' in js and 'duplicate_announcement' in js and 'duplicate_pending_decision' in js and 'stale_handover' in js)
+ck('workbench_evidence_gate','artifact_not_evidence' in js and 'completer_required' in js and 'title_too_long' in js and 'completedBy' in js)
 ck('erp_workorder_completion_gate','operator_only_completion' in js and 'duplicate_active_workorder' in js and 'evidence_too_long' in js and 'already_done' in js)
 for n, v in checks: print(n, 'PASS' if v else 'FAIL')
 ok = sum(v for _, v in checks)

@@ -350,13 +350,19 @@ function mediaKindExtHonest(u,kind){ // media_kind_ext_gate: container extension
  const seg=path.toLowerCase().split('/').filter(Boolean).pop()||'';
  const dot=seg.lastIndexOf('.');if(dot<=0)return true;
  return allowed.includes(seg.slice(dot+1));}
+function mediaHostIdentityHonest(u,rawUrl){ // media_host_identity_gate: punycode/homograph host never registers as a named external media source
+ const authority=String(rawUrl||'').replace(/^https:\/\//i,'').split(/[\/?#]/)[0];
+ if(/[^\x21-\x7e]/.test(authority))return false;
+ const h=String(u.hostname||'').toLowerCase();
+ if(!h||/[^a-z0-9.\-]/.test(h))return false;
+ return !h.split('.').some(label=>label.startsWith('xn--')||label.startsWith('-')||label.endsWith('-')||label.includes('--'));}
 function toggleMediaPlay(media){if(state.media.playing){state.media.playing=false;
   return {kind:state.media.kind,playing:false,previewOnly:true,status:'paused',source:state.media.source,observed_at:state.media.observedAt};}
  const m=(media&&typeof media==='object')?media:null;
  const url=m&&typeof m.url==='string'?m.url.trim():'';
  const src=cleanPersonText(m&&m.source,200)||''; // evidence_source_variant_gate
  const at=m&&typeof m.observed_at==='string'?m.observed_at.trim():'';
- let clean=false;try{const u=new URL(url);clean=u.protocol==='https:'&&mediaHostPublic(u.hostname)&&mediaUrlCredentialFree(u)&&mediaUrlPathHonest(u,url)&&mediaUrlQueryHonest(u)&&mediaKindExtHonest(u,state.media.kind)&&!u.username&&!u.password&&!/[\u0000-\u0020\u007f\u00ad\u034f\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff\uff01-\uff5e]/.test(url);}catch(e){clean=false;} // media_url_variant_gate: zero-width/format/fullwidth dressing never forges a media URL as playing media_host_gate media_url_credential_gate media_url_path_gate media_url_query_gate media_kind_ext_gate
+ let clean=false;try{const u=new URL(url);clean=u.protocol==='https:'&&mediaHostPublic(u.hostname)&&mediaHostIdentityHonest(u,url)&&mediaUrlCredentialFree(u)&&mediaUrlPathHonest(u,url)&&mediaUrlQueryHonest(u)&&mediaKindExtHonest(u,state.media.kind)&&!u.username&&!u.password&&!/[\u0000-\u0020\u007f\u00ad\u034f\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff\uff01-\uff5e]/.test(url);}catch(e){clean=false;} // media_url_variant_gate: zero-width/format/fullwidth dressing never forges a media URL as playing media_host_gate media_url_credential_gate media_url_path_gate media_url_query_gate media_kind_ext_gate media_host_identity_gate
  if(!clean||url.length>2000||!src||!evidenceTimeGate(at)||(m.kind&&m.kind!==state.media.kind)){
   state.media.playing=false;
   return {kind:state.media.kind,playing:false,previewOnly:true,status:'pending',error:'media_source_required',source:null,observed_at:null};}

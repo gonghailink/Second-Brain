@@ -1055,6 +1055,8 @@ const now94=new Date().toISOString();for(const [kind94,bad94] of [['music','http
 m.selectMedia('music');assert.strictEqual(m.toggleMediaPlay({url:'https://example.com/media/music94.mp3',source:'bus-media',observed_at:now94,kind:'music'}).playing,true);assert.strictEqual(m.toggleMediaPlay().playing,false);
 m.selectMedia('video');assert.strictEqual(m.toggleMediaPlay({url:'https://example.com/media/clip94.mp4',source:'bus-media',observed_at:now94,kind:'video'}).playing,true);assert.strictEqual(m.toggleMediaPlay().playing,false);
 m.selectMedia('music');assert.strictEqual(m.toggleMediaPlay({url:'https://example.com/live94',source:'bus-media',observed_at:now94,kind:'music'}).playing,true);assert.strictEqual(m.toggleMediaPlay().playing,false);
+const now95=new Date().toISOString();for(const bad95 of ['https://g\u043e\u043egle.com/a95.mp3','https://xn--80ak6aa92e.com/a95.mp3','https://\u0435xample.com/a95.mp3','https://example\u3002com/a95.mp3','https://sub.xn--n3h.example.com/a95.mp3']){m.selectMedia('music');assert.strictEqual(m.toggleMediaPlay({url:bad95,source:'bus-media',observed_at:now95,kind:'music'}).error,'media_source_required',bad95);assert.strictEqual(m.state.media.playing,false);assert.deepStrictEqual(m.state.media.externalUrls,[]);}
+m.selectMedia('music');assert.strictEqual(m.toggleMediaPlay({url:'https://media.example.com/music95.mp3',source:'bus-media',observed_at:now95,kind:'music'}).playing,true);assert.strictEqual(m.toggleMediaPlay().playing,false);
 (async()=>{globalThis.fetch=async()=>({ok:true,json:async()=>({sellable:0,charging:false,catalogue:{sellable:0,charging:false,tiers:[{tier:'free',price_cents:0},{tier:'entry',price_cents:1500},{tier:'medium',price_cents:3500},{tier:'advanced',price_cents:7000}]}})});const cp75=await m.loadCatalogue();assert.strictEqual(m.tierPriceLabel('advanced'),'$70');cp75.advanced=1;cp75.free=999;assert.strictEqual(m.tierPriceLabel('advanced'),'$70');assert.strictEqual(m.tierPriceLabel('free'),'$0');assert.strictEqual(m.previewTier('advanced').price,70);globalThis.fetch=async()=>{throw new Error('down')};const cq75=await m.loadCatalogue();assert.strictEqual(m.tierPriceLabel('advanced'),'—');cq75.advanced=1;assert.strictEqual(m.tierPriceLabel('advanced'),'—');console.log('node ok');})().catch(e=>{console.error(e);process.exit(1);});
 """, str(H/'app.js'), str(H.parents[2]/'public/js/i18n.js')], capture_output=True, text=True)
 if node.returncode != 0:
@@ -1176,6 +1178,7 @@ ck('media_url_credential_gate','media_url_credential_gate' in js and 'mediaUrlCr
 ck('media_url_query_gate','media_url_query_gate' in js and 'mediaUrlQueryHonest(u)' in js and 'externalUrls' in js)
 ck('media_url_path_gate','media_url_path_gate' in js and 'mediaUrlPathHonest(u,url)' in js and 'externalUrls' in js)
 ck('media_kind_ext_gate','media_kind_ext_gate' in js and 'mediaKindExtHonest(u,state.media.kind)' in js and 'externalUrls' in js)
+ck('media_host_identity_gate','media_host_identity_gate' in js and 'mediaHostIdentityHonest(u,url)' in js and 'externalUrls' in js)
 for n, v in checks: print(n, 'PASS' if v else 'FAIL')
 ok = sum(v for _, v in checks)
 print(f"{ok}/{len(checks)}")

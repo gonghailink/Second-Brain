@@ -217,3 +217,31 @@ describe("reserved switches hard closed in accounts column", () => {
     expect(r.accounts[0].tier_switches).toEqual(["iot_connect"]);
   });
 });
+
+describe("accounts frontend payload honesty gate", () => {
+  it("polluted payload rejected, honest backend payload accepted", async () => {
+    const { createRequire } = await import("node:module");
+    const req = createRequire(import.meta.url);
+    const api = req("../../public/js/membership-accounts.js");
+    const honest: any = planMemberAccountsFace(admin, [
+      { account_id: "u1", tier: "advanced", expires_at: null,
+        switches: [{ feature: "matrix_social", on: true }, { feature: "iot_connect", on: true }],
+        tier_switches: ["iot_connect"] },
+    ], Date.parse("2026-12-27T00:00:00Z"));
+    expect(api.validAccounts(honest)).toBe(true);
+    // Regression: frontend valid() only checked ok/price/total,
+    // so reserved-opened + duplicate account + gold-as-高级 +
+    // bad-date payloads rendered as real member status.
+    const bad = JSON.parse(JSON.stringify(honest));
+    bad.accounts.push(bad.accounts[0]); bad.total = 2; bad.active_count = 2;
+    bad.accounts[0].tier = "gold";
+    bad.accounts[0].expires_at = "not-a-date";
+    bad.accounts[0].switches[0] = { feature: "matrix_social", on: true, reserved: false, state_zh: "已开通" };
+    bad.accounts[0].switch_on_count = 2; bad.accounts[0].switch_off_count = 0;
+    expect(api.validAccounts(bad)).toBe(false);
+    const reservedOnly = JSON.parse(JSON.stringify(honest));
+    reservedOnly.accounts[0].switches[0] = { feature: "call", on: true, reserved: false, state_zh: "已开通" };
+    reservedOnly.accounts[0].switch_on_count = 2; reservedOnly.accounts[0].switch_off_count = 0;
+    expect(api.validAccounts(reservedOnly)).toBe(false);
+  });
+});

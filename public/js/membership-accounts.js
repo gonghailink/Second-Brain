@@ -2,7 +2,64 @@
 (function () {
   "use strict";
   function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
-  function valid(r){return r&&r.ok===true&&r.price===null&&Array.isArray(r.accounts)&&r.total===r.accounts.length;}
+  // Frontend mirror of the backend row-honesty gate: a polluted
+  // payload must not render reserved switches opened, duplicate
+  // accounts double-counted, or an unknown tier as 高级. The
+  // reserved list mirrors RESERVED_SWITCHES in
+  // membership-tier-switch-core.ts (frontend cannot import it).
+  var RESERVED={matrix:1,call:1,strategist_api:1,matrix_social:1,matrix_group_chat:1};
+  function validDate(v){return v===null||(typeof v==="string"&&isFinite(Date.parse(v)));}
+  function valid(r){
+    if(!r||r.ok!==true||r.price!==null||r.sellable!==0||r.charging!==false
+      ||!Array.isArray(r.accounts)||r.total!==r.accounts.length) return false;
+    var seen={},counts={active:0,inactive:0,grace:0,expired:0},tiers={free:0,entry:0,medium:0,advanced:0};
+    for(var i=0;i<r.accounts.length;i++){
+      var a=r.accounts[i];
+      if(!a||typeof a.account_id!=="string"||!a.account_id.trim()
+        ||a.account_id!==a.account_id.trim()||seen[a.account_id]) return false;
+      seen[a.account_id]=1;
+      if(a.tier===null){if(a.tier_zh!=="档位未知")return false;}
+      else if(TIER_ZH[a.tier]){if(a.tier_zh!==TIER_ZH[a.tier])return false;tiers[a.tier]++;}
+      else return false;
+      if(!STATUS_ZH[a.status]||a.status_zh!==STATUS_ZH[a.status]) return false;
+      counts[a.status]++;
+      if(!validDate(a.expires_at)||!validDate(a.grace_until)) return false;
+      if(!Array.isArray(a.switches)) return false;
+      var feats={},on=0;
+      for(var j=0;j<a.switches.length;j++){
+        var sw=a.switches[j];
+        if(!sw||typeof sw.feature!=="string"||!sw.feature.trim()
+          ||sw.feature!==sw.feature.trim()||feats[sw.feature]
+          ||typeof sw.on!=="boolean") return false;
+        feats[sw.feature]=1;
+        if(RESERVED[sw.feature]){
+          if(sw.on!==false||sw.reserved!==true||sw.state_zh!=="预留关闭") return false;
+        }else{
+          if(sw.reserved===true) return false;
+          if(sw.state_zh!==(sw.on?"已开通":"未开通")) return false;
+          if(sw.on) on++;
+        }
+      }
+      if(a.switch_on_count!==on||a.switch_off_count!==a.switches.length-on) return false;
+      if(a.tier_switches!==null){
+        if(!Array.isArray(a.tier_switches)) return false;
+        var ts={};
+        for(var k=0;k<a.tier_switches.length;k++){
+          var f=a.tier_switches[k];
+          if(typeof f!=="string"||!f.trim()||f!==f.trim()||ts[f]||RESERVED[f]) return false;
+          ts[f]=1;
+        }
+      }
+    }
+    if(r.active_count!==counts.active||r.inactive_count!==counts.inactive
+      ||r.grace_count!==counts.grace||r.expired_count!==counts.expired) return false;
+    if(!Array.isArray(r.tier_summary)||r.tier_summary.length!==4) return false;
+    for(var m=0;m<4;m++){
+      var t=r.tier_summary[m];
+      if(!t||tiers[t.tier]!==t.count) return false;
+    }
+    return true;
+  }
   async function callAccounts(fetchFn,offset,query,tier,status){
     var res=await fetchFn("/cockpit/api/call",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({column:"membership-switch",method:"member_accounts",args:[50,offset||0,String(query||"").trim().slice(0,128),TIER_ZH[tier]?tier:"",STATUS_ZH[status]?status:""]})});
     var data=await res.json(); var result=data&&data.result;
@@ -56,7 +113,7 @@
       expired_count:accounts.filter(function(a){return a.status==="expired";}).length,
       has_more:next.has_more===true,next_offset:next.next_offset,query:next.query||r.query||null,tier_filter:next.tier_filter||r.tier_filter||null,status_filter:next.status_filter||r.status_filter||null};
   }
-  var api={callAccounts:callAccounts,renderAccounts:renderAccounts,filterAccounts:filterAccounts,mergeAccounts:mergeAccounts};
+  var api={validAccounts:valid,callAccounts:callAccounts,renderAccounts:renderAccounts,filterAccounts:filterAccounts,mergeAccounts:mergeAccounts};
   if(typeof module!=="undefined"&&module.exports) module.exports=api;
   if(typeof window!=="undefined"){
     window.MembershipAccounts=api;

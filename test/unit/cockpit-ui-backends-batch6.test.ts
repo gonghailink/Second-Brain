@@ -158,3 +158,53 @@ describe("collab-chat write face (post/create/join ledger)", () => {
     expect(polled.realtime).toBe(false);
   });
 });
+
+describe("batch6 stored face rebuild", () => {
+  it("polluted backup/status/poll rows rebuilt, future never green/cursor", async () => {
+    const now = Date.now();
+    const DB = {
+      prepare(sql: string) {
+        return {
+          bind() { return this; },
+          async all() {
+            if (sql.includes("entry_versions")) return { results: [
+              { workspace_id: "ws-1", entries: 3.9, versions: Number.NaN, latest_at: now + 3_600_000 },
+              { workspace_id: "ws-\ud800", entries: 99, versions: 99, latest_at: now },
+              { workspace_id: "ws-2", entries: -5, versions: 2, latest_at: now },
+            ]};
+            if (sql.includes("collab_message_posted")) return { results: [
+              { id: "m1", actor_id: "usr-x", payload: JSON.stringify({ channel_id: "ch-abcd1234", body: "hi\ud800" + "😀".repeat(1500) }), created_at: now },
+              { id: "m2", actor_id: "usr-\ud800", payload: JSON.stringify({ channel_id: "ch-abcd1234", body: "x" }), created_at: now },
+              { id: "m3", actor_id: "usr-y", payload: JSON.stringify({ channel_id: "bad channel!", body: "x" }), created_at: now },
+              { id: "m4", actor_id: "usr-y", payload: "x".repeat(20_000), created_at: now },
+              { id: "m5", actor_id: "usr-y", payload: JSON.stringify({ channel_id: "ch-abcd1234", body: "future" }), created_at: now + 3_600_000 },
+            ]};
+            return { results: [
+              { id: "ev1", entry_id: "e1", actor_id: "usr-x", event: "update", created_at: now - 1000 },
+              { id: "ev2", entry_id: "e1", actor_id: "usr-x", event: "update", created_at: now + 3_600_000 },
+              { id: "ev\ud800", entry_id: "e1", actor_id: "usr-x", event: "update", created_at: now },
+            ]};
+          },
+          async first() { return { members: Number.NaN, workspaces: -2, latest_at: now + 3_600_000 }; },
+        };
+      },
+    };
+    const b = buildCockpitBackendsBatch6({ DB } as never);
+    const bk = (await b.backup!.verify_readback({ session: member })) as any;
+    expect(bk.workspaces).toHaveLength(2);
+    expect(bk.total_entries).toBe(3);
+    expect(bk.total_versions).toBe(2);
+    expect(bk.workspaces[0].latest_at).toBeNull();
+    const st = (await b["collab-chat"]!.status_light({ session: member })) as any;
+    expect(st.light).toBe("grey");
+    expect(st.members).toBe(0);
+    expect(st.latest_at).toBeNull();
+    const polled = (await b["collab-chat"]!.poll(0, 50, { session: member })) as any;
+    expect(polled.events).toHaveLength(1);
+    expect(polled.cursor).toBe(now - 1000);
+    expect(polled.messages).toHaveLength(1);
+    expect(polled.messages[0].body).not.toContain("\ud800");
+    expect(polled.messages[0].body.length).toBeLessThanOrEqual(2000);
+    expect(JSON.stringify(polled)).not.toContain("\ud800");
+  });
+});

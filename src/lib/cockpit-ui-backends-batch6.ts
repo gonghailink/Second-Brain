@@ -15,6 +15,7 @@ import type { Env } from "../env";
 import type { CockpitSession } from "./cockpit-gate-core";
 import type { UiBackends } from "./cockpit-ui-api-core";
 import { buildPresenceSignals, PRESENCE_SEATS, type PresenceEventRow } from "./presence-core";
+import { hasLoneSurrogate, sliceWholeChars, stripLoneSurrogates } from "../text/chunk";
 
 type Ctx = { session: CockpitSession };
 
@@ -27,6 +28,23 @@ function ctxOf(args: unknown[]): Ctx {
 function clampLimit(v: unknown, def: number, max: number): number {
   const n = typeof v === "number" && Number.isFinite(v) ? Math.floor(v) : def;
   return Math.min(Math.max(n, 1), max);
+}
+
+
+const CLOCK_SKEW_MS = 60_000;
+
+// Stored rows (old writes / hand-edited DB) are rebuilt to producer
+// shape before leaving: bad identity rows skip whole (never strip
+// into a colliding id), counts clamp finite, future/NaN times
+// never fake fresh activity or a poll cursor.
+function storedId(v: unknown, max = 128): string | null {
+  return typeof v === "string" && v && v.trim() === v && v.length <= max && !hasLoneSurrogate(v) ? v : null;
+}
+function storedCount(v: unknown): number {
+  return typeof v === "number" && Number.isFinite(v) && v > 0 ? Math.floor(v) : 0;
+}
+function storedAt(v: unknown, now: number): number | null {
+  return typeof v === "number" && Number.isFinite(v) && v > 0 && v <= now + CLOCK_SKEW_MS ? v : null;
 }
 
 export function buildCockpitBackendsBatch6(env: Env): UiBackends {
@@ -104,11 +122,22 @@ export function buildCockpitBackendsBatch6(env: Env): UiBackends {
             versions: number;
             latest_at: number | null;
           }>();
+        const now = Date.now();
+        const workspaces = (results ?? []).flatMap((r) => {
+          const workspace_id = storedId(r?.workspace_id);
+          if (!workspace_id) return [];
+          return [{
+            workspace_id,
+            entries: storedCount(r.entries),
+            versions: storedCount(r.versions),
+            latest_at: storedAt(r.latest_at, now),
+          }];
+        });
         return {
           readback_ok: true,
-          workspaces: results,
-          total_entries: results.reduce((s, r) => s + r.entries, 0),
-          total_versions: results.reduce((s, r) => s + r.versions, 0),
+          workspaces,
+          total_entries: workspaces.reduce((s, r) => s + r.entries, 0),
+          total_versions: workspaces.reduce((s, r) => s + r.versions, 0),
           r2_package_verified: false,
           r2_reason: "no_r2_binding_in_ui",
           keep_latest: 2,
@@ -162,13 +191,13 @@ export function buildCockpitBackendsBatch6(env: Env): UiBackends {
             workspaces: number;
             latest_at: number | null;
           }>();
-        const latest = row?.latest_at ?? null;
+        const latest = storedAt(row?.latest_at, Date.now());
         const ageMs = latest === null ? null : Date.now() - latest;
         return {
           light:
             ageMs === null ? "grey" : ageMs < 86_400_000 ? "green" : "yellow",
-          members: row?.members ?? 0,
-          workspaces: row?.workspaces ?? 0,
+          members: storedCount(row?.members),
+          workspaces: storedCount(row?.workspaces),
           latest_at: latest,
           realtime: false,
           poll_interval: "2min_ledger",
@@ -222,34 +251,44 @@ export function buildCockpitBackendsBatch6(env: Env): UiBackends {
             payload: string;
             created_at: number;
           }>();
-        const messages = msg.results.flatMap((r) => {
+        const now = Date.now();
+        const seenEv = new Set<string>();
+        const events = (results ?? []).flatMap((r) => {
+          const id = storedId(r?.id);
+          const entry_id = storedId(r?.entry_id);
+          const actor_id = storedId(r?.actor_id);
+          const event = storedId(r?.event, 64);
+          const created_at = storedAt(r?.created_at, now);
+          if (!id || !entry_id || !actor_id || !event || created_at === null || seenEv.has(id)) return [];
+          seenEv.add(id);
+          return [{ id, entry_id, actor_id, event, created_at }];
+        });
+        const seenMsg = new Set<string>();
+        const messages = (msg.results ?? []).flatMap((r) => {
+          const id = storedId(r?.id);
+          const author_id = storedId(r?.actor_id);
+          const created_at = storedAt(r?.created_at, now);
+          if (!id || !author_id || created_at === null || seenMsg.has(id)) return [];
+          if (typeof r.payload !== "string" || r.payload.length > 16_384) return [];
           try {
             const d = JSON.parse(r.payload) as {
               channel_id?: unknown;
               body?: unknown;
             };
-            if (typeof d.channel_id !== "string" || typeof d.body !== "string")
-              return [];
-            return [
-              {
-                id: r.id,
-                channel_id: d.channel_id,
-                author_id: r.actor_id,
-                body: d.body,
-                created_at: r.created_at,
-              },
-            ];
+            if (typeof d.channel_id !== "string" || !CHANNEL_ID.test(d.channel_id)) return [];
+            if (typeof d.body !== "string") return [];
+            const body = sliceWholeChars(stripLoneSurrogates(d.body), 2000);
+            if (!body.trim()) return [];
+            seenMsg.add(id);
+            return [{ id, channel_id: d.channel_id, author_id, body, created_at }];
           } catch {
             return [];
           }
         });
         return {
-          events: results,
+          events,
           messages,
-          cursor:
-            results.length > 0
-              ? results[results.length - 1].created_at
-              : since,
+          cursor: events.length > 0 ? Math.max(...events.map((e) => e.created_at)) : since,
           limit,
           realtime: false,
           poll_interval: "2min_ledger",

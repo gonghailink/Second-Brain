@@ -94,6 +94,47 @@ describe("membership narrow routes", () => {
     }
   });
 
+  it("status allowed beside past expiry fails closed, grace/free pass", async () => {
+    const url = new URL("https://brain.333200.xyz/cockpit/api/membership/status");
+    const past = Date.now() - 86_400_000;
+    // Expired entitlement grant / active term already past its
+    // expiry: no producer emits allowed here, tasks face shares
+    // this sanitizer so it must not unlock.
+    for (const verdict of [
+      { allowed: true, feature: "chart_basic", tier: "advanced_entitlement",
+        expires_at: past, price: null },
+      { allowed: true, feature: "chart_basic", tier: "tier_switch",
+        membership_tier: "medium", paid_term_state: "active",
+        expires_at: new Date(past).toISOString(), price: null },
+      { allowed: true, feature: "chart_basic", tier: "tier_switch",
+        membership_tier: "medium", paid_term_state: "expiring",
+        expires_at: past, price: null },
+    ]) {
+      const res = await handleMembershipSessionRoute(
+        req("/cockpit/api/membership/status"), url, session,
+        { ...deps, statusLimiter: new MembershipRateLimiter(100),
+          canUseMany: async () => ({
+            chart_basic: verdict,
+            matrix_social: { allowed: false, feature: "matrix_social", price: null },
+          }) });
+      expect(res?.status).toBe(503);
+    }
+    // Grace keeps switches past expiry, free has no paid term:
+    // both producer shapes stay allowed on the face.
+    for (const state of ["grace", "free"]) {
+      const res = await handleMembershipSessionRoute(
+        req("/cockpit/api/membership/status"), url, session,
+        { ...deps, statusLimiter: new MembershipRateLimiter(100),
+          canUseMany: async () => ({
+            chart_basic: { allowed: true, feature: "chart_basic",
+              tier: "tier_switch", membership_tier: "medium",
+              paid_term_state: state, expires_at: past, price: null },
+            matrix_social: { allowed: false, feature: "matrix_social", price: null },
+          }) });
+      expect(res?.status).toBe(200);
+    }
+  });
+
   it("status polluted verdicts fail closed 503", async () => {
     const url = new URL("https://brain.333200.xyz/cockpit/api/membership/status");
     const polluted: Record<string, unknown>[] = [

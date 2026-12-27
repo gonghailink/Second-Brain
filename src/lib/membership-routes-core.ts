@@ -426,6 +426,20 @@ function sanitizeStatusFeatures(
         expiresAt = t;
       } else return null;
     }
+    // Allowed must agree with the expiry it carries: an
+    // entitlement grant only allows while expires_at is null
+    // or future, and an active/expiring paid term is unexpired
+    // by definition (account-record paidState). Shape checks
+    // alone let allowed=true beside a long-past expiry — the
+    // tasks face reads this same sanitizer, so an expired
+    // grant would unlock task titles. Grace (宽限内仍可用)
+    // and free (no paid term; a stale expiry may ride) are
+    // the two producer states that legitimately allow past
+    // the named expiry.
+    if (r.allowed && typeof expiresAt === "number" &&
+      expiresAt <= Date.now() &&
+      r.paid_term_state !== "grace" && r.paid_term_state !== "free")
+      return null;
     if ("quota" in r && r.quota !== null &&
       !(Number.isSafeInteger(r.quota) && (r.quota as number) >= 0))
       return null;

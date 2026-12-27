@@ -37,6 +37,35 @@ describe("cockpit weather fallback organ", () => {
     const organ = createOpenMeteoWeatherOrgan({ fetchFn: bad, nowMs: () => NOW });
     await expect(organ.fetchWeather("beijing")).rejects.toThrow("open_meteo_source_503");
   });
+  it("caches per city and dedups inflight, errors not cached", async () => {
+    let calls = 0;
+    let nowMs = NOW;
+    const counting = (async () => {
+      calls++;
+      return openMeteoFetch(9)();
+    }) as typeof fetch;
+    const organ = createOpenMeteoWeatherOrgan({ fetchFn: counting, nowMs: () => nowMs });
+    const [a, b] = await Promise.all([organ.fetchWeather("shanghai"), organ.fetchWeather("Shanghai ")]);
+    expect(a.tempC).toBe(9);
+    expect(b.tempC).toBe(9);
+    expect(calls).toBe(1);
+    await organ.fetchWeather("shanghai");
+    expect(calls).toBe(1);
+    nowMs += 10 * 60_000 + 1;
+    await organ.fetchWeather("shanghai");
+    expect(calls).toBe(2);
+    let failCalls = 0;
+    const flaky = (async () => {
+      failCalls++;
+      return failCalls === 1
+        ? new Response("no", { status: 503 })
+        : openMeteoFetch(7)();
+    }) as typeof fetch;
+    const organ2 = createOpenMeteoWeatherOrgan({ fetchFn: flaky, nowMs: () => NOW });
+    await expect(organ2.fetchWeather("beijing")).rejects.toThrow("open_meteo_source_503");
+    expect((await organ2.fetchWeather("beijing")).tempC).toBe(7);
+    expect(failCalls).toBe(2);
+  });
   it("primary success is used, fallback untouched", async () => {
     let fallbackHit = false;
     const organ = createFallbackWeatherOrgan(

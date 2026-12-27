@@ -126,20 +126,42 @@ export function createMetWeatherOrgan(deps: WeatherOrganDeps = {}) {
 
 export const OPEN_METEO_ATTRIBUTION = "Weather data: Open-Meteo (CC BY 4.0)";
 
+export const OPEN_METEO_CACHE_MS = 10 * 60_000;
+
 export function createOpenMeteoWeatherOrgan(deps: WeatherOrganDeps = {}) {
   const fetchFn = deps.fetchFn ?? fetch;
   const now = deps.nowMs ?? Date.now;
+  // Same discipline as the MET organ: cache + inflight dedup so many
+  // cockpit users in one city do not hammer the free upstream on
+  // every top-bar refresh. Errors are never cached.
+  const cache = new Map<string, { reading: WeatherReading; expiresMs: number }>();
+  const inflight = new Map<string, Promise<WeatherReading>>();
   async function fetchWeather(city: string): Promise<WeatherReading> {
     const coords = resolveCityCoords(city);
     if (!coords) throw new Error("weather_city_unknown");
-    const r = await fetchOpenMeteo(coords[0], coords[1], "en", fetchFn, now());
-    if (!r.available) throw new Error(`open_meteo_${r.reason}`);
-    return {
-      tempC: r.temp_c,
-      source: r.source,
-      observedAt: r.freshness,
-      attribution: OPEN_METEO_ATTRIBUTION,
-    };
+    const key = coords.map((n) => n.toFixed(4)).join(",");
+    const hit = cache.get(key);
+    if (hit && now() < hit.expiresMs) return hit.reading;
+    const pending = inflight.get(key);
+    if (pending) return pending;
+    const job = (async (): Promise<WeatherReading> => {
+      const r = await fetchOpenMeteo(coords[0], coords[1], "en", fetchFn, now());
+      if (!r.available) throw new Error(`open_meteo_${r.reason}`);
+      const reading: WeatherReading = {
+        tempC: r.temp_c,
+        source: r.source,
+        observedAt: r.freshness,
+        attribution: OPEN_METEO_ATTRIBUTION,
+      };
+      cache.set(key, { reading, expiresMs: now() + OPEN_METEO_CACHE_MS });
+      return reading;
+    })();
+    inflight.set(key, job);
+    try {
+      return await job;
+    } finally {
+      inflight.delete(key);
+    }
   }
   return { fetchWeather };
 }

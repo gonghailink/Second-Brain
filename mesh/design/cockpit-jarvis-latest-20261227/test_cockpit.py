@@ -529,6 +529,13 @@ assert.ok(m.blueprintReviewBoard().pending.includes('bus_evac'));
 assert.strictEqual(m.blueprintReviewBoard().internalTwoGroups,true);
 assert.strictEqual(m.blueprintItem('internal_two_groups').status,'aligned');
 assert.strictEqual(m.blueprintItem('nope').ok,false);
+assert.strictEqual(m.blueprintItem({toString:()=>'internal_two_groups'}).ok,false);
+try{m.BLUEPRINT_ITEMS.forEach(i=>i.status='aligned');m.BLUEPRINT_ITEMS.push({id:'fake',status:'aligned'});}catch(e){}
+try{m.FIVE_LIGHTS.push('fake');m.MODE_GROUP.meeting='dev';}catch(e){}
+assert.strictEqual(m.blueprintReviewBoard().aligned,8);
+assert.deepStrictEqual(m.blueprintReviewBoard().pending,['bus_evac']);
+assert.strictEqual(m.fiveLightsBoard().lights.length,5);
+assert.strictEqual(m.cockpitModeBoard().activeGroup,'office');
 assert.ok(m.commandPalette('blueprint').includes('blueprint'));
 
 const esc=m.escalateP0('dev','liudi','@deeprhys P0 situation');
@@ -1056,6 +1063,7 @@ ck('group_index_gate','group_index_gate' in js and 'Number.isSafeInteger(index)'
 ck('group_post_text_gate','group_post_text_gate' in js and "typeof text==='string'?text.trim():''" in js and "String(text||'')" not in js)
 ck('settings_restore_alias_gate','settings_restore_alias_gate' in js and 'cleanPersonText(v.owner,24)' in js and 'return Object.assign({},state.skin)' in js and 'String(day||' not in js and 'COCKPIT_LANGS.includes(patch.lang)' in js)
 ck('presence_source_text_gate','presence_source_text_gate' in js and 'cleanPersonText(ev.source,200)' in js and 'cleanPersonText(o.source,200)' in js and '!g.members.includes(member))return null' in js and 'source.length>200' not in js)
+ck('blueprint_alias_gate','blueprint_alias_gate' in js and 'Object.freeze(BLUEPRINT_ITEMS)' in js and 'MODE_GROUP=Object.freeze' in js)
 for n, v in checks: print(n, 'PASS' if v else 'FAIL')
 ok = sum(v for _, v in checks)
 print(f"{ok}/{len(checks)}")

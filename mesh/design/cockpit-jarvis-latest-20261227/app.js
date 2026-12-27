@@ -919,8 +919,8 @@ if(typeof COMMANDS!=='undefined')COMMANDS.push({id:'erpworkorders',label:'Open E
 if(typeof module!=='undefined')Object.assign(module.exports,{ERP_TIERS,setErpTier,createWorkorder,approveWorkorder,claimErpWorkorder,completeWorkorder,erpWorkorderBoard});
 
 // v20: five lights + unified event layer + meeting/dev mode tied to internal two groups (blueprint)
-const FIVE_LIGHTS=['chat','comms','office','ledger','health'];
-const MODE_GROUP={meeting:'office',development:'dev'};
+const FIVE_LIGHTS=Object.freeze(['chat','comms','office','ledger','health']); // blueprint_alias_gate: exported constants frozen, no forged lights/modes/blueprint alignment
+const MODE_GROUP=Object.freeze({meeting:'office',development:'dev'});
 state.fiveLights={};FIVE_LIGHTS.forEach(id=>state.fiveLights[id]={color:'unknown',source:null,observed_at:null}); // honest: no true light source yet, never fake green
 state.unifiedEvents=[];state.cockpitMode='meeting';
 const LIGHT_COLORS=['green','amber','red','off','unknown'];
@@ -982,12 +982,13 @@ const BLUEPRINT_ITEMS=[
  {id:'five_lights_faces',label:'一门四面+五灯 事件不逐件写库',status:'aligned'},
  {id:'call_off',label:'通话 OFF_RESERVED 含管理员恒关',status:'aligned'},
  {id:'deploy_gate',label:'驾驶舱未开发完不部署',status:'aligned'}];
+BLUEPRINT_ITEMS.forEach(i=>Object.freeze(i));Object.freeze(BLUEPRINT_ITEMS);
 function blueprintReviewBoard(){const items=BLUEPRINT_ITEMS.map(i=>({...i}));
  return{items,total:items.length,aligned:items.filter(i=>i.status==='aligned').length,
   pending:items.filter(i=>i.status!=='aligned').map(i=>i.id),
   internalTwoGroups:true,groups:['office','dev'],groupsSeparate:true,
   modeGroup:{...MODE_GROUP},deployed:false,charged:false,sellable:0,trueNumbers:'0/118'};}
-function blueprintItem(id){const i=BLUEPRINT_ITEMS.find(x=>x.id===id);
+function blueprintItem(id){const i=typeof id==='string'?BLUEPRINT_ITEMS.find(x=>x.id===id):undefined;
  return i?{ok:true,...i}:{ok:false,error:'unknown_item'};}
 function renderBlueprintReview(){const b=document.getElementById('blueprintBox');if(!b)return;
  const bd=blueprintReviewBoard();b.textContent='图纸对齐 '+bd.aligned+'/'+bd.total+' · pending '+bd.pending.join(',');}

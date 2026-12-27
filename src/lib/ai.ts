@@ -210,6 +210,25 @@ function incompleteReason(d: any): string | null {
     };
     if (extraGate(choice, ["index", "message", "delta", "finish_reason", "text", "logprobs"])) return "invalid_channel";
     if (extraGate(d, ["id", "object", "created", "model", "choices", "usage", "response", "finish_reason", "system_fingerprint", "error", "output_text", "output", "message", "delta", "content", "text", "refusal", "tool_calls", "function_call", "audio"])) return "invalid_channel";
+  } else if (d && typeof d === "object") {
+    // Brain blueprint body56: every channel gate above lived inside
+    // the choices-present branch, so a no-choices payload — the
+    // shipped Workers stream shape {response:"ok"} — could hide a
+    // second channel beside the answer (thinking / citations /
+    // message / output_text) and pass as finished on both faces.
+    // Same top-level channel + extra-field gates apply with no
+    // choices; empty placeholders pass.
+    for (const top of [d?.message, d?.delta, d?.content, d?.text, d?.refusal, d?.tool_calls, d?.function_call, d?.audio, d?.output_text, d?.output]) {
+      if (top === undefined || top === null || top === "") continue;
+      if (Array.isArray(top) && top.length === 0) continue;
+      return "invalid_channel";
+    }
+    for (const [k, v] of Object.entries(d)) {
+      if (["id", "object", "created", "model", "choices", "usage", "response", "finish_reason", "system_fingerprint", "error", "output_text", "output", "message", "delta", "content", "text", "refusal", "tool_calls", "function_call", "audio"].includes(k)) continue;
+      if (v === undefined || v === null || v === "") continue;
+      if (Array.isArray(v) && v.length === 0) continue;
+      return "invalid_channel";
+    }
   }
   for (const reason of [d?.finish_reason, d?.choices?.[0]?.finish_reason]) {
     // Brain blueprint body14: body13 listed known incomplete reasons, but

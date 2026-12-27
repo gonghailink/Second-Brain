@@ -420,4 +420,16 @@ describe("readStreamText()", () => {
     ]);
     expect(await readStreamText(normal)).toBe("ok");
   });
+  it("rejects no-choices second channels beside response (brain body56)", async () => {
+    for (const line of [
+      'data: {"response":"ok","thinking":"poison"}\n',
+      'data: {"response":"ok","message":{"content":"poison"}}\n',
+      'data: {"response":"ok","citations":[{"url":"https://x"}]}\n',
+      'data: {"response":"ok","output_text":"poison"}\n',
+    ]) {
+      await expect(readStreamText(streamFromStrings([line]))).rejects.toThrow(/incomplete.*invalid_channel/);
+    }
+    const normal = streamFromStrings(['data: {"response":"ok","thinking":"","message":null}\n']);
+    expect(await readStreamText(normal)).toBe("ok");
+  });
 });

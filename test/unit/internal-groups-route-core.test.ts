@@ -57,4 +57,15 @@ describe("internal groups route", () => {
     for (let i = 0; i < 60; i++) expect(internalGroupsDefaultLimiter.check("bound-hot")).toBe(true);
     expect(internalGroupsDefaultLimiter.check("bound-hot")).toBe(false);
   });
+
+  it("read face bounded slice never splits a surrogate pair", async () => {
+    const title = "a".repeat(511) + "\u{1F600}" + "tail";
+    const body = "b".repeat(7_999) + "\u{1F600}" + "tail";
+    const r = await handleInternalGroupsRoute(req(), url, admin, { listMessages: async () => [{ id: "s1", from: "liudi", title, body }] });
+    const d = await r!.json() as any;
+    expect(d.messages[0].title).toBe("a".repeat(511));
+    expect(d.messages[0].body).toBe("b".repeat(7_999));
+    const whole = await handleInternalGroupsRoute(req(), url, admin, { listMessages: async () => [{ id: "s2", from: "liudi", title: "a".repeat(510) + "\u{1F600}" }] });
+    expect(((await whole!.json()) as any).messages[0].title).toBe("a".repeat(510) + "\u{1F600}");
+  });
 });

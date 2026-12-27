@@ -70,4 +70,15 @@ describe("internal organs route", () => {
     for (let i = 0; i < 60; i++) expect(internalOrgansDefaultLimiter.check("bound-hot")).toBe(true);
     expect(internalOrgansDefaultLimiter.check("bound-hot")).toBe(false);
   });
+
+  it("read face bounded slice never splits a surrogate pair", async () => {
+    const title = "a".repeat(511) + "\u{1F600}" + "tail";
+    const status = "s".repeat(127) + "\u{1F600}" + "tail";
+    const r = await handleInternalOrgansRoute(req("audit"), url("audit"), admin, { listRows: async () => [{ id: "s1", title, status }] });
+    const d = await r!.json() as any;
+    expect(d.rows[0].title).toBe("a".repeat(511));
+    expect(d.rows[0].status).toBe("s".repeat(127));
+    const whole = await handleInternalOrgansRoute(req("audit"), url("audit"), admin, { listRows: async () => [{ id: "s2", title: "a".repeat(510) + "\u{1F600}" }] });
+    expect(((await whole!.json()) as any).rows[0].title).toBe("a".repeat(510) + "\u{1F600}");
+  });
 });

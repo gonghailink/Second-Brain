@@ -99,8 +99,20 @@ export async function handleInternalOrgansRoute(
   // the groups read face): a polluted source row with object,
   // oversized or toJSON fields must not reach the cockpit face,
   // and a throwing getter is a source fault, not an uncaught 500.
-  const str = (v: unknown, max: number): string =>
-    typeof v === "string" ? v.slice(0, max) : "";
+  // Bounded slice must not split a surrogate pair: a title/status
+  // whose astral character straddles the cap would otherwise ship
+  // a lone surrogate, which every UTF-8 encode downstream silently
+  // rewrites to U+FFFD — tampered text on the cockpit face
+  // (brain103/104 same disease, read face was the remaining leak).
+  const str = (v: unknown, max: number): string => {
+    if (typeof v !== "string") return "";
+    if (v.length <= max) return v;
+    const cut = v.slice(0, max);
+    const last = cut.charCodeAt(max - 1);
+    return last >= 0xd800 && last <= 0xdbff ? cut.slice(0, -1) : cut;
+  };
+  const optStr = (v: unknown, max: number): string | undefined =>
+    typeof v === "string" ? str(v, max) : undefined;
   const seen = new Set<string>();
   const out: InternalOrganRow[] = [];
   try {
@@ -111,8 +123,8 @@ export async function handleInternalOrgansRoute(
       out.push({
         id: r.id,
         title: str(r.title, 512),
-        status: typeof r.status === "string" ? r.status.slice(0, 128) : undefined,
-        ts: typeof r.ts === "string" ? r.ts.slice(0, 64) : undefined,
+        status: optStr(r.status, 128),
+        ts: optStr(r.ts, 64),
       });
     }
   } catch {

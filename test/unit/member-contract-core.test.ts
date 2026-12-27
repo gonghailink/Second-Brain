@@ -842,10 +842,15 @@ describe("member contract cancel grace base gate (body57)", () => {
     expect(memberEntitlement(cfg, at135, "u1", "data1", false, 137)).toBe(true);
     expect(memberEntitlement(cfg, at135, "u1", "data1", false, 138)).toBe(false);
     for (const todayDay of [138, 500]) {
+      // body85: past paid-through plus grace the row is expired
+      // and cancel reclaims nothing — refuse, state untouched,
+      // instead of minting a grace row already in the past.
       const late = applyMemberWebhook(cfg, paid,
-        { id: `c57b${todayDay}`, type: "cancel", userId: "u1" }, true, todayDay).next;
-      expect(late.subscriptions.get("u1")?.graceUntilDay).toBe(137);
-      expect(memberEntitlement(cfg, late, "u1", "data1", false, todayDay)).toBe(false);
+        { id: `c57b${todayDay}`, type: "cancel", userId: "u1" }, true, todayDay);
+      expect(late.ok).toBe(false);
+      expect(late.reason).toBe("no_active_subscription");
+      expect(late.next.subscriptions.get("u1")).toEqual(paid.subscriptions.get("u1"));
+      expect(memberEntitlement(cfg, late.next, "u1", "data1", false, todayDay)).toBe(false);
     }
   });
   it("cancel before expiry and late payment failure keep their settled grace", () => {
@@ -1631,5 +1636,25 @@ describe("member contract reclaim dead-row gate (body84)", () => {
     expect(cancel.next.subscriptions.get("u1")?.status).toBe("grace");
     const refund = applyMemberWebhook(cfg, cancel.next, { id: "e84live2", type: "refund", userId: "u1" }, true, 111);
     expect(refund.ok).toBe(true);
+  });
+});
+describe("member contract reclaim expired-row gate (body85)", () => {
+  it("cancel/failure on expired rows never reports success, live/late-failure still does", () => {
+    // active paid through 130, grace cap 137; at 200 entitlement/renew/refund all refuse
+    const c = applyMemberWebhook(cfg, paid, { id: "e85a", type: "cancel", userId: "u1" }, true, 200);
+    expect(c.ok).toBe(false); expect(c.reason).toBe("no_active_subscription");
+    expect(c.ledgerFirst).toBe(true);
+    expect(c.next.subscriptions.get("u1")).toEqual(paid.subscriptions.get("u1"));
+    const grace: MemberLedger = { seenEventIds: new Set(), subscriptions: new Map([["u1",
+      { tier: "entry", status: "grace" as const, paidThroughDay: 130, graceUntilDay: 137 }]]) };
+    for (const type of ["cancel", "payment_failed"] as const) {
+      const r = applyMemberWebhook(cfg, grace, { id: `e85-${type}`, type, userId: "u1" }, true, 200);
+      expect(r.ok).toBe(false); expect(r.reason).toBe("no_active_subscription");
+      expect(r.next.subscriptions.get("u1")).toEqual(grace.subscriptions.get("u1"));
+    }
+    // last entitled day still cancels; late failure on active stays legit retry trigger
+    expect(applyMemberWebhook(cfg, paid, { id: "e85b", type: "cancel", userId: "u1" }, true, 137).ok).toBe(true);
+    expect(applyMemberWebhook(cfg, grace, { id: "e85c", type: "payment_failed", userId: "u1" }, true, 137).ok).toBe(true);
+    expect(applyMemberWebhook(cfg, paid, { id: "e85d", type: "payment_failed", userId: "u1" }, true, 200).ok).toBe(true);
   });
 });

@@ -561,6 +561,27 @@ export function applyMemberWebhook(
     ) {
       return { ok: false, reason: "no_active_subscription", dedup: false, ledgerFirst: true, next: { seenEventIds: seen, subscriptions: subs }, ...webhookCarry(event) };
     }
+    // Expired rows reclaim nothing either (body85): an active
+    // row whose paid period plus configured grace already ended,
+    // or a grace row past its grace day, entitles nothing and
+    // cannot renew or refund — yet cancel minted a grace row
+    // already in the past and reported ok, and payment_failed
+    // on expired grace fell through ok untouched, ledgering a
+    // reclaim that never happened. The last entitled day still
+    // reclaims, and late payment failure on an active row stays
+    // the overdue organ's legit retry trigger (body39/48), so
+    // only cancel (active/grace) and failure (grace) refuse.
+    if (
+      (event.type === "cancel" &&
+        ((cur.status === "active" &&
+          graceUntil(cfg, cur.paidThroughDay as number) < todayDay) ||
+          (cur.status === "grace" &&
+            (cur.graceUntilDay as number) < todayDay))) ||
+      (event.type === "payment_failed" && cur.status === "grace" &&
+        (cur.graceUntilDay as number) < todayDay)
+    ) {
+      return { ok: false, reason: "no_active_subscription", dedup: false, ledgerFirst: true, next: { seenEventIds: seen, subscriptions: subs }, ...webhookCarry(event) };
+    }
     // A reclaim event that names a tier/amount/currency must
     // match the subscription on record: an entry-tier refund
     // (or an over-price/negative amount, or a refund settled

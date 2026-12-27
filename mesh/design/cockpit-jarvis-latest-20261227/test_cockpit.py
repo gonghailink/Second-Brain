@@ -64,6 +64,7 @@ ck('true_numbers','TRUE_NUMBERS' in js and 'sellable:0' in js)
 ck('aladdin_registry','aladdinStatus' in js and 'weeklyIgnited:false' in js)
 ck('backup_face','backupStatus' in js and 'proofsDone' in js)
 ck('status_snapshot_honest','setStatusSnapshot' in js and 'status_snapshot_source_required' in js and 'waiting for bus snapshot' in js)
+ck('brain_answer_honest','brain_answer_source_required' in js and 'waiting for brain source' in js)
 node = subprocess.run(['node','-e',"""
 const fs=require('fs'),vm=require('vm');vm.runInThisContext(fs.readFileSync(process.argv[2],'utf8'));globalThis.t=t;globalThis.initI18n=initI18n;
 const m=require(process.argv[1]);const assert=require('assert');
@@ -74,7 +75,10 @@ assert.strictEqual(m.togglePin('nope'),null);
 const g=m.groupList();assert.strictEqual(g.length,2);
 assert.deepStrictEqual(g.map(x=>x.id),['office','dev']);
 assert.ok(g.every(x=>x.visible&&x.members.includes('owner')));
-m.askBrain('军师');assert.ok(m.exportChat().includes('owner:'));
+const bp=m.askBrain('军师');assert.strictEqual(bp.status,'pending');assert.strictEqual(bp.source,null);assert.ok(!bp.text.includes('军师'));assert.ok(m.exportChat().includes('owner:'));
+assert.strictEqual(m.askBrain('军师',{text:'x',source:'',observed_at:'2026-12-27T15:00:00+08:00'}).status,'pending');
+assert.strictEqual(m.askBrain('军师',{text:'x',source:'brain',observed_at:'junk'}).status,'pending');
+const ba=m.askBrain('军师',{text:'真回答',source:'brain',observed_at:'2026-12-27T15:00:00+08:00'});assert.strictEqual(ba.status,'answered');assert.strictEqual(ba.text,'真回答');assert.strictEqual(ba.source,'brain');
 assert.ok(m.helpText().includes('Esc'));
 assert.strictEqual(m.setMode('development'),'development');
 assert.strictEqual(m.previewTier('advanced').previewOnly,true);

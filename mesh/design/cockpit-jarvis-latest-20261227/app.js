@@ -33,9 +33,15 @@ function filterPoints(query){const q=String(query||'').trim().toLowerCase();stat
 function relationshipLinks(){const out=[];const idx={};POINTS.forEach((p,i)=>idx[p.id]=i);
  POINTS.forEach(p=>(p.links||[]).forEach(t=>{if(idx[t]!==undefined)out.push({from:p.id,to:t,fromPos:starPos(idx[p.id],POINTS.length),toPos:starPos(idx[t],POINTS.length)});}));
  return out;}
-function askBrain(text){const q=String(text||'').trim();if(!q)return null;
+function askBrain(text,answer){const q=String(text||'').trim();if(!q)return null;
  const hit=filterPoints(q)[0]||POINTS.find(p=>p.id===state.selectedStar)||null;
- const reply={role:'brain',private:true,text:cockpitT('brainReply')+q,star:hit?hit.id:null};
+ const a=(answer&&typeof answer==='object')?answer:null;
+ const src=a&&typeof a.source==='string'?a.source.trim():'';
+ const at=a&&typeof a.observed_at==='string'?a.observed_at.trim():'';
+ const body=a&&typeof a.text==='string'?a.text.trim():'';
+ const ok=!!(src&&body&&at&&!isNaN(Date.parse(at)));
+ const reply=ok?{role:'brain',private:true,status:'answered',text:body,source:src,observed_at:at,star:hit?hit.id:null}
+  :{role:'brain',private:true,status:'pending',error:'brain_answer_source_required',text:'waiting for brain source',source:null,observed_at:null,star:hit?hit.id:null};
  state.chat.push({role:'owner',text:q},reply);return reply;}
 
 function neighbours(id){const p=POINTS.find(x=>x.id===id);if(!p)return[];

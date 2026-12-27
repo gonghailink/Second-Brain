@@ -6,7 +6,7 @@
 // unknown column 404, non-whitelist method 403, backend not injected
 // 503 (never fake success). production_connected counts only columns
 // with a real injected backend.
-import { isSameOriginRequest, type CockpitSession } from "./cockpit-gate-core";
+import { hasLoneSurrogate, isSameOriginRequest, type CockpitSession } from "./cockpit-gate-core";
 import { buildMotherPanelData } from "./mother-panel-core";
 import { MembershipRateLimiter, readBodyCappedUtf8 } from "./membership-firewall";
 import {
@@ -129,6 +129,36 @@ async function dispatchCall(
   }
 }
 
+/** Deep lone-surrogate scan over parsed args (values and object
+ *  keys), iterative with a node budget so a deeply nested body
+ *  cannot blow the stack here. A JSON "\ud800" escape is legal
+ *  bytes, so the fatal-UTF-8 body read does not catch it; the
+ *  first UTF-8 encode downstream (D1 bind, upstream fetch) would
+ *  silently rewrite it to U+FFFD and a state-changing whitelist
+ *  method would run/store text the client never sent — the same
+ *  tamper the invalid-UTF-8 face closed, one layer in. Over
+ *  budget counts as bad shape, never a partial pass. */
+export const COCKPIT_CALL_MAX_ARG_NODES = 10_000;
+export function argsHaveLoneSurrogate(args: unknown[]): boolean {
+  const stack: unknown[] = [...args];
+  let nodes = 0;
+  while (stack.length > 0) {
+    if (++nodes > COCKPIT_CALL_MAX_ARG_NODES) return true;
+    const v = stack.pop();
+    if (typeof v === "string") {
+      if (hasLoneSurrogate(v)) return true;
+    } else if (Array.isArray(v)) {
+      for (const item of v) stack.push(item);
+    } else if (v && typeof v === "object") {
+      for (const [k, item] of Object.entries(v as Record<string, unknown>)) {
+        if (hasLoneSurrogate(k)) return true;
+        stack.push(item);
+      }
+    }
+  }
+  return false;
+}
+
 function parseCallItem(d: unknown): { column: string; method: string; args: unknown[] } | null {
   if (!d || typeof d !== "object" || Array.isArray(d)) return null;
   const o = d as { column?: unknown; method?: unknown; args?: unknown };
@@ -136,11 +166,20 @@ function parseCallItem(d: unknown): { column: string; method: string; args: unkn
     if (key !== "column" && key !== "method" && key !== "args") return null;
   }
   if (o.args !== undefined && (!Array.isArray(o.args) || o.args.length > COCKPIT_CALL_MAX_ARGS)) return null;
-  return {
-    column: typeof o.column === "string" ? o.column : "",
-    method: typeof o.method === "string" ? o.method : "",
-    args: Array.isArray(o.args) ? o.args : [],
-  };
+  // Column/method are whitelist names (short, plain); anything
+  // longer or carrying a lone surrogate is bad shape, not a name
+  // to echo back unbounded in unknown_column/ui_cannot_call.
+  const column = typeof o.column === "string" ? o.column : "";
+  const method = typeof o.method === "string" ? o.method : "";
+  if (
+    column.length > 128 || method.length > 128 ||
+    hasLoneSurrogate(column) || hasLoneSurrogate(method)
+  ) {
+    return null;
+  }
+  const args = Array.isArray(o.args) ? o.args : [];
+  if (argsHaveLoneSurrogate(args)) return null;
+  return { column, method, args };
 }
 
 /** Handle /cockpit/api/* for an already gate-approved session.
@@ -212,7 +251,10 @@ export async function handleCockpitApi(
     }
     for (const key of Object.keys(d)) {
       if (key !== "column" && key !== "method" && key !== "args") {
-        return json(400, { ok: false, error: `unknown_field:${key}` });
+        // Echo only a bounded plain key; a giant/lone-surrogate key
+        // is refused without reflecting it back unbounded/tampered.
+        const echo = key.length <= 128 && !hasLoneSurrogate(key) ? `:${key}` : "";
+        return json(400, { ok: false, error: `unknown_field${echo}` });
       }
     }
     if (
@@ -336,6 +378,9 @@ export async function handleDegradedCockpitApi(
   const column = d.column as string;
   const method = d.method as string;
   const args = Array.isArray(d.args) ? d.args : [];
+  // Same args face as the authed call: no lone-surrogate text
+  // reaches a backend on the degraded road either.
+  if (argsHaveLoneSurrogate(args)) return null;
   const fn = backends[column]?.[method];
   if (typeof fn !== "function") return null;
   try {

@@ -184,6 +184,56 @@ describe("cockpit UI production API", () => {
     expect(ran).toBe(1);
   });
 
+  it("call/batch lone-surrogate args refused zero dispatch, astral pair runs", async () => {
+    let ran = 0;
+    const backends = {
+      health: { check: async () => { ran++; return { ok: true }; } },
+    };
+    const url = new URL("https://brain.example/cockpit/api/call");
+    // Top-level, nested value, nested key, and batch forms: the
+    // JSON "\ud800" escape is legal bytes, so only the deep scan
+    // keeps tampered text out of state-changing backends.
+    for (const args of [
+      ["a\ud800b"],
+      [{ note: "a\udc00b" }],
+      [{ ["k\ud800"]: 1 }],
+      [["deep", { x: ["\ud800"] }]],
+    ]) {
+      const r = await handleCockpitApi(
+        call({ column: "health", method: "check", args }),
+        url, session, backends,
+      );
+      expect(r!.status).toBe(400);
+    }
+    const b = await handleCockpitApi(
+      req("/cockpit/api/batch", {
+        method: "POST",
+        headers: { "content-type": "application/json", origin: "https://brain.example" },
+        body: JSON.stringify({
+          calls: [{ column: "health", method: "check", args: ["\ud800"] }],
+        }),
+      }),
+      new URL("https://brain.example/cockpit/api/batch"),
+      session, backends,
+    );
+    const bd = (await b!.json()) as { results: { status: number }[] };
+    expect(bd.results[0].status).toBe(400);
+    // Oversized column/method names are bad shape, not echoed back.
+    const bigName = await handleCockpitApi(
+      call({ column: "x".repeat(5000), method: "check" }),
+      url, session, backends,
+    );
+    expect(bigName!.status).toBe(400);
+    expect((await bigName!.text()).length).toBeLessThan(200);
+    expect(ran).toBe(0);
+    const ok = await handleCockpitApi(
+      call({ column: "health", method: "check", args: [{ note: "ok 😀" }] }),
+      url, session, backends,
+    );
+    expect(ok!.status).toBe(200);
+    expect(ran).toBe(1);
+  });
+
   it("per-user brake: call 60/min and read 120/min separate buckets", () => {
     let t = 1_000_000;
     const limiter = createCockpitApiLimiter(() => t);

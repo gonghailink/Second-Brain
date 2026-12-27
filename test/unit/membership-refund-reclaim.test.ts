@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildCockpitBackendsBatch10 } from "../../src/lib/cockpit-ui-backends-batch10";
-import { planRefundReclaim } from "../../src/lib/membership-refund-reclaim-core";
+import { planRefundReclaim, refundCoveredByOtherOrder } from "../../src/lib/membership-refund-reclaim-core";
 
 const member = { userId: "usr-m", role: "member" as const, exp: 1_900_000_000 };
 const admin = { userId: "usr-a", role: "admin" as const, exp: 1_900_000_000 };
@@ -76,6 +76,31 @@ describe("refund reclaim full chain (price=null)", () => {
       .toMatchObject({ revoke_features: ["virtual_shop"], downgrade_to_free: false });
     expect(planRefundReclaim({ sku: "mystery", feature_key: "mystery" }))
       .toMatchObject({ revoke_features: [], downgrade_to_free: false, reclaim_unknown: true });
+  });
+
+  it("prototype tier sku reclaims unknown, never throws; bad sku not echoed", () => {
+    for (const sku of ["tier:toString", "tier:constructor", "tier:__proto__", "tier:hasOwnProperty"]) {
+      expect(planRefundReclaim({ sku, feature_key: sku }))
+        .toMatchObject({ kind: "unknown", revoke_features: [], downgrade_to_free: false, reclaim_unknown: true, sellable: 0 });
+    }
+    // A covering-order row with a prototype sku must not
+    // throw either, and does not cover a real tier refund.
+    const plan = planRefundReclaim({ sku: "tier:advanced" });
+    expect(refundCoveredByOtherOrder(plan, [
+      { sku: "tier:toString", feature_key: "tier:toString", status: "paid" },
+    ])).toBe(false);
+    expect(refundCoveredByOtherOrder(plan, [
+      { sku: "tier:entry", feature_key: "tier:entry", status: "paid" },
+    ])).toBe(true);
+    // Overlong / lone-surrogate sku is not echoed raw.
+    for (const sku of ["x".repeat(5000), "tier:advanced\ud800"]) {
+      const p = planRefundReclaim({ sku, feature_key: sku });
+      expect(p.sku).toBe("");
+      expect(p.reclaim_unknown).toBe(true);
+    }
+    // Real tier still plans its switches.
+    expect(planRefundReclaim({ sku: "tier:entry" }).revoke_features)
+      .toEqual(["iot_connect"]);
   });
 
   it("tier refund: all tier switches off, ledger downgrade, readonly+export, pack kept", async () => {

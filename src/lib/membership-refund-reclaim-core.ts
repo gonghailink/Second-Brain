@@ -17,6 +17,7 @@
 // in the mother — provider refund stays reserved.
 import { packKeyOfSku, dataPackFeature } from "./membership-data-pack-grant-core";
 import { merchantFeatureOfSku } from "./virtual-shop-ads-core";
+import { hasLoneSurrogate } from "../text/chunk";
 
 // Tier switch sets mirror the gates that read them:
 // entry = iot only, medium adds storage expansion,
@@ -37,16 +38,30 @@ const ADVANCED_FEATURES = new Set([
 export function planRefundReclaim(input: {
   sku: unknown; feature_key?: unknown;
 }) {
-  const sku = typeof input.sku === "string" ? input.sku : "";
-  const featureKey = typeof input.feature_key === "string"
-    ? input.feature_key : "";
+  // Stored sku/feature_key are producer-shaped identifiers:
+  // overlong or lone-surrogate values are not echoed back
+  // (UTF-8 encoding would rewrite them to U+FFFD and
+  // collide with a replacement-char sku) and reclaim
+  // nothing by name.
+  const boundedId = (v: unknown): string =>
+    typeof v === "string" && v.length <= 128 && !hasLoneSurrogate(v)
+      ? v : "";
+  const sku = boundedId(input.sku);
+  const featureKey = boundedId(input.feature_key);
   const base = {
     sku, price: null, sellable: 0 as const,
     data_deleted: false as const,
   };
   if (sku.startsWith("tier:")) {
     const tier = sku.slice("tier:".length);
-    const features = TIER_RECLAIM_FEATURES[tier];
+    // Own keys only: tier:toString / tier:constructor /
+    // tier:__proto__ must not resolve through the prototype
+    // chain — the inherited value is truthy but not
+    // iterable, and spreading it threw after the caller had
+    // already flipped the order to refunded, leaving a
+    // half-applied refund with no revoke and no audit row.
+    const features = Object.hasOwn(TIER_RECLAIM_FEATURES, tier)
+      ? TIER_RECLAIM_FEATURES[tier] : undefined;
     if (features) {
       return {
         ...base, kind: "tier" as const, tier,

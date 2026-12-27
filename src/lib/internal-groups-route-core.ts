@@ -8,7 +8,7 @@
 // fabricated messages. Internal collaboration has no layered
 // permission inside the team; the admin gate here is the external
 // boundary (public/member accounts stay out), not a team-internal one.
-import type { CockpitSession } from "./cockpit-gate-core";
+import { isSameOriginJsonRequest, type CockpitSession } from "./cockpit-gate-core";
 import { MembershipRateLimiter, readBodyCapped } from "./membership-firewall";
 
 export const INTERNAL_GROUPS_MESSAGES_PATH = "/cockpit/api/groups/messages";
@@ -69,6 +69,22 @@ export async function handleInternalGroupsRoute(
 ): Promise<Response | null> {
   if (url.pathname.toLowerCase() !== INTERNAL_GROUPS_MESSAGES_PATH) return null;
   if (request.method === "POST") {
+    // State-changing write face (mesh_publish on the team ledger):
+    // same-origin JSON only, like login/ticket/admin faces. Without
+    // it a cross-site simple request (text/plain, no preflight)
+    // riding the session cookie could post into the internal
+    // groups; SameSite=Lax is one layer, Origin the next. Checked
+    // before the brake so forged traffic burns no allowance.
+    if (
+      !isSameOriginJsonRequest(
+        request.headers.get("origin"),
+        url.origin,
+        request.headers.get("content-type"),
+        request.headers.get("host"),
+      )
+    ) {
+      return json(403, { ok: false, error: "cross_origin" });
+    }
     if (!(deps.limiter ?? defaultLimiter).check(session.userId)) {
       return json(429, { ok: false, error: "rate_limited" });
     }

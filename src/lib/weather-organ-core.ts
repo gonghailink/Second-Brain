@@ -89,6 +89,21 @@ export function setBoundedCacheEntry<V extends { expiresMs: number }>(
   cache.set(key, value);
 }
 
+// MET Expires is upstream-controlled: a far-future value would lock a
+// stale reading in cache (route freshness gate then 503s forever and
+// the top bar never recovers), a past value would hammer upstream on
+// every request. Clamp the cache TTL to [1min, 60min]; missing or
+// unparseable Expires keeps the 30min default.
+export const MET_CACHE_MIN_MS = 60_000;
+export const MET_CACHE_MAX_MS = 60 * 60_000;
+export const MET_CACHE_DEFAULT_MS = 30 * 60_000;
+
+export function metCacheExpiryMs(expiresHeader: string | null, nowMs: number): number {
+  const exp = Date.parse(expiresHeader ?? "");
+  if (!Number.isFinite(exp)) return nowMs + MET_CACHE_DEFAULT_MS;
+  return Math.min(Math.max(exp, nowMs + MET_CACHE_MIN_MS), nowMs + MET_CACHE_MAX_MS);
+}
+
 export interface WeatherOrganDeps {
   userAgent?: string;
   fetchFn?: typeof fetch;
@@ -119,16 +134,14 @@ export function createMetWeatherOrgan(deps: WeatherOrganDeps = {}) {
         signal: AbortSignal.timeout(5000),
       });
       if (res.status === 304 && hit) {
-        const exp = Date.parse(res.headers.get("expires") ?? "");
-        hit.expiresMs = Number.isFinite(exp) ? exp : now() + 30 * 60_000;
+        hit.expiresMs = metCacheExpiryMs(res.headers.get("expires"), now());
         return hit.reading;
       }
       if (!res.ok) throw new Error(`met_${res.status}`);
       const reading = parseMetResponse(await res.json());
-      const exp = Date.parse(res.headers.get("expires") ?? "");
       setBoundedCacheEntry(cache, key, {
         reading,
-        expiresMs: Number.isFinite(exp) ? exp : now() + 30 * 60_000,
+        expiresMs: metCacheExpiryMs(res.headers.get("expires"), now()),
         lastModified: res.headers.get("last-modified"),
       }, now());
       return reading;

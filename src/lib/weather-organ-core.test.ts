@@ -84,6 +84,38 @@ describe("cockpit weather fallback organ", () => {
     await organ.fetchWeather(coord(0));
     expect(calls).toBe(WEATHER_CACHE_MAX_ENTRIES + 2);
   });
+  it("MET far-future Expires is clamped: stale cache cannot lock the top bar", async () => {
+    let calls = 0;
+    let nowMs = NOW;
+    const met = (async () => {
+      calls++;
+      return new Response(
+        JSON.stringify({ properties: { timeseries: [{ time: "2026-12-27T16:00:00Z", data: { instant: { details: { air_temperature: 4 } } } }] } }),
+        { status: 200, headers: { expires: new Date(NOW + 24 * 3600_000).toUTCString() } },
+      );
+    }) as typeof fetch;
+    const organ = createMetWeatherOrgan({ userAgent: "nexus-test/1.0 contact@example.com", fetchFn: met, nowMs: () => nowMs });
+    await organ.fetchWeather("oslo");
+    await organ.fetchWeather("oslo");
+    expect(calls).toBe(1);
+    nowMs += 60 * 60_000 + 1;
+    await organ.fetchWeather("oslo");
+    expect(calls).toBe(2);
+  });
+  it("MET past Expires is clamped: upstream is not hammered per request", async () => {
+    let calls = 0;
+    const met = (async () => {
+      calls++;
+      return new Response(
+        JSON.stringify({ properties: { timeseries: [{ time: "2026-12-27T16:00:00Z", data: { instant: { details: { air_temperature: 4 } } } }] } }),
+        { status: 200, headers: { expires: new Date(NOW - 3600_000).toUTCString() } },
+      );
+    }) as typeof fetch;
+    const organ = createMetWeatherOrgan({ userAgent: "nexus-test/1.0 contact@example.com", fetchFn: met, nowMs: () => NOW });
+    await organ.fetchWeather("oslo");
+    await organ.fetchWeather("oslo");
+    expect(calls).toBe(1);
+  });
   it("primary success is used, fallback untouched", async () => {
     let fallbackHit = false;
     const organ = createFallbackWeatherOrgan(

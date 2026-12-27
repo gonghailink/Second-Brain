@@ -390,8 +390,16 @@ m.ackGroupMessage('office',p0idx,'liudi');m.ackGroupMessage('office',p0idx,'helm
 ub=m.unackedP0Board();assert.ok(!ub.items.some(x=>x.groupId==='office'&&x.index===p0idx));
 assert.strictEqual(m.presenceHeartbeat('liudi',1000000).ok,true);
 assert.strictEqual(m.presenceHeartbeat('nobody',1).ok,false);
+assert.strictEqual(m.presenceHeartbeat('deeprhys',1000000).presence,'online');
+m.setPresence('liudi','busy');assert.strictEqual(m.presenceHeartbeat('liudi',1000000).presence,'busy');
+assert.strictEqual(m.presenceHeartbeat('liudi',-1).ok,false);
+const fresh25=m.presenceStaleBoard(1000000+60000,120000);
+assert.strictEqual(fresh25.members.find(x=>x.member==='deeprhys').presence,'online');
+assert.strictEqual(fresh25.members.find(x=>x.member==='helmsman').presence,'unknown');
 const stale25=m.presenceStaleBoard(1000000+300000,120000);
 assert.ok(stale25.members.find(x=>x.member==='liudi').stale===true);
+assert.strictEqual(stale25.members.find(x=>x.member==='deeprhys').presence,'unknown');
+assert.strictEqual(m.groupBoard('office').members.find(x=>x.id==='deeprhys').presence,'unknown');
 assert.strictEqual(stale25.groupsSeparate,true);
 assert.ok(m.commandPalette('groupacks').includes('groupacks'));
 assert.strictEqual(m.setGroupQuiet('dev','liudi',2000000,1000000).ok,true);
@@ -473,6 +481,7 @@ ck('mention_inbox_logic','mentionInbox' in js and 'markMentionRead' in js and 'h
 ck('group_acks_ui','groupAcksFace' in html and '内部两群回执' in html and '不经掌舵人转话' in html)
 ck('group_acks_logic','ackGroupMessage' in js and 'unackedP0Board' in js and 'helmsmanRelay:false' in js)
 ck('presence_heartbeat_logic','presenceHeartbeat' in js and 'presenceStaleBoard' in js)
+ck('presence_lights_live','renderPresenceLights' in js and 'data-member=' in html and 'PRESENCE_LIGHTS' in js)
 ck('group_duty_ui','groupDutyFace' in html and '内部两群值班交接' in html and '静默时段P0穿透' in html)
 ck('group_duty_logic','handoverDuty' in js and 'dutyBoard' in js and 'helmsmanRelay:false' in js)
 ck('group_quiet_logic','setGroupQuiet' in js and 'shouldNotifyGroup' in js and 'p0_breaks_quiet' in js)

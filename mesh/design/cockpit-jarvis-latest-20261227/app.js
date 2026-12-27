@@ -916,24 +916,38 @@ function unackedP0Board(){
   });}
  return{ok:true,items:out,count:out.length,groupsSeparate:true,mixed:false,
   internalOnly:true,publicVisible:false,helmsmanRelay:false};}
+const PRESENCE_LIGHTS={online:'🟢',busy:'🟡',offline:'🔴',unknown:'⚪'};
+function renderPresenceLights(){
+ if(typeof document==='undefined')return{ok:false,error:'no_document'};
+ let updated=0;
+ document.querySelectorAll('.memberList li[data-member]').forEach(li=>{
+  const p=state.presence[li.dataset.member]||'unknown';
+  li.textContent=li.textContent.replace(/^[🟢🟡🔴⚪]\s*/,PRESENCE_LIGHTS[p]+' ');updated++;});
+ return{ok:true,updated};}
 function presenceHeartbeat(member,nowMs){
  if(!(member in state.presence))return{ok:false,error:'unknown_member'};
- const t=Number(nowMs);if(!Number.isFinite(t))return{ok:false,error:'bad_time'};
+ const t=Number(nowMs);if(!Number.isFinite(t)||t<=0)return{ok:false,error:'bad_time'};
  state.presenceBeat[member]=t;
+ if(state.presence[member]!=='busy')state.presence[member]='online';
+ renderPresenceLights();
  return{ok:true,member,at:t,presence:state.presence[member]};}
 function presenceStaleBoard(nowMs,staleMs){
  const t=Number(nowMs),s=Number(staleMs)>0?Number(staleMs):120000;
  const members=['helmsman','deeprhys','liudi'].map(m=>{
   const beat=state.presenceBeat[m];
+  const age=beat===undefined?null:t-beat;
+  const stale=beat===undefined||!Number.isFinite(t)||age>s||age<-s;
+  if(stale&&state.presence[m]!=='offline')state.presence[m]='unknown';
   return{member:m,presence:state.presence[m],lastBeat:beat===undefined?null:beat,
-   stale:beat===undefined?true:(t-beat>s)};});
+   ageMs:age,stale};});
+ renderPresenceLights();
  return{ok:true,members,staleCount:members.filter(x=>x.stale).length,
   groups:['office','dev'],groupsSeparate:true,internalOnly:true,publicVisible:false};}
 function renderGroupAcks(){const b=document.getElementById('groupAcksBox');if(!b)return;
  const p=unackedP0Board();
  b.textContent='内部两群回执 未确认P0 '+p.count+' · 分开不混 · 不经掌舵人转话';}
 if(typeof COMMANDS!=='undefined')COMMANDS.push({id:'groupacks',label:'Open Group acks 内部两群回执'});
-if(typeof module!=='undefined')Object.assign(module.exports,{ackGroupMessage,unackedP0Board,presenceHeartbeat,presenceStaleBoard});
+if(typeof module!=='undefined')Object.assign(module.exports,{ackGroupMessage,unackedP0Board,presenceHeartbeat,presenceStaleBoard,renderPresenceLights,PRESENCE_LIGHTS});
 
 
 // v26: internal two-group duty handover + quiet hours (P0 breaks through)

@@ -914,4 +914,28 @@ const env = makeTestEnv(undefined, { EMBEDDING_API_KEY: "test-key" });
     await expect(embedMany(["a"], env, EXTERNAL)).rejects.toThrow(/fetch failed/);
     expect(fn).toHaveBeenCalledTimes(3);
   });
+
+  it("body89: duplicate texts are embedded once and mapped back in order", async () => {
+    const fn = stubEmbeddingsFetch((input: string[]) =>
+      input.map((t, index) => ({ index, embedding: t === "a" ? [7, 0, 0] : [0, 7, 0] })));
+    const env = makeTestEnv(undefined, { EMBEDDING_API_KEY: "test-key" });
+    const vectors = await embedMany(["a", "b", "a", "a", "b"], env, EXTERNAL);
+    expect(vectors).toEqual([[1, 0], [0, 1], [1, 0], [1, 0], [0, 1]]);
+    expect(fn).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(String(fn.mock.calls[0][1]?.body)).input).toEqual(["a", "b"]);
+    vectors[0][0] = 99;
+    expect(vectors[2][0]).toBe(1);
+  });
+
+  it("body89: duplicate texts on the Workers face are embedded once", async () => {
+    const cfg = { ...DEFAULTS, EMBEDDING_DIM: 2, EMBEDDING_MODEL: "@cf/baai/bge-m3" };
+    const run = vi.fn().mockImplementation(async (_m: string, input: any) => ({
+      data: (input.text as string[]).map((t: string) => (t === "a" ? [1, 0] : [0, 1])),
+    }));
+    const env = makeTestEnv(undefined, { AI: { run } as unknown as Ai });
+    const vectors = await embedMany(["b", "a", "b"], env, cfg);
+    expect(vectors).toEqual([[0, 1], [1, 0], [0, 1]]);
+    expect(run).toHaveBeenCalledTimes(1);
+    expect(run.mock.calls[0][1].text).toEqual(["b", "a"]);
+  });
 });

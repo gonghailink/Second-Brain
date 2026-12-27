@@ -1406,14 +1406,22 @@ export async function embedMany(texts: readonly string[], env: Env, config: Read
   // endpoint behind gw allows 40 calls/minute, and small batches keep a long
   // note's chunks to a handful of calls.
   const size = external ? 25 : embedBatchSize(embeddingModel);
+  // Brain blueprint body89: identical texts in one call (repeated chunks
+  // in a long note, the same query text twice) were embedded once per
+  // occurrence, burning quota and rate-limit budget for vectors that
+  // are identical by construction. Embed each distinct text once, in
+  // first-occurrence order, then map back to the caller's order with a
+  // copy per position so a caller mutating one vector cannot poison
+  // its duplicates.
+  const unique: string[] = [...new Set(snapshot)];
   const out: number[][] = [];
   let workersDim: number | undefined;
   // Brain blueprint body60: shared across external batches so a raw
   // dimension change between batches is caught, not just within one.
   const externalTarget = { model: embeddingModel, base: embeddingApiBase, dim, rawDim: undefined as number | undefined, identity: {} as Record<string, unknown> };
   const workersIdentity: Record<string, unknown> = {};
-  for (let i = 0; i < snapshot.length; i += size) {
-    const batch = snapshot.slice(i, i + size);
+  for (let i = 0; i < unique.length; i += size) {
+    const batch = unique.slice(i, i + size);
     if (external) {
       out.push(...(await embedExternalBatch(batch, env, externalTarget, kind)));
       continue;
@@ -1509,7 +1517,9 @@ export async function embedMany(texts: readonly string[], env: Env, config: Read
     }
     out.push(...data);
   }
-  return out;
+  if (unique.length === snapshot.length) return out;
+  const byText = new Map(unique.map((t, i) => [t, out[i]]));
+  return snapshot.map(t => [...byText.get(t)!]);
 }
 
 /**

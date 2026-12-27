@@ -603,6 +603,20 @@ assert.strictEqual(m.recordGroupDecision('dev','liudi','y'.repeat(2001),6000011)
 assert.strictEqual(m.handoverDuty('liudi','deeprhys','z'.repeat(501),6000020).error,'note_too_long');
 assert.strictEqual(m.handoverDuty('liudi','deeprhys','stale',2999999).error,'stale_handover');
 assert.strictEqual(m.dutyBoard().holder,'liudi');
+// skin/restore gate: bad types, unknown keys, dup pins, fake day all rejected/cleaned
+m.applySkin({glass:'evil',light:1e12,rotation:'yes',hacked:1});
+assert.strictEqual(typeof m.state.skin.glass,'number');assert.strictEqual(m.state.skin.light,100);
+assert.strictEqual(typeof m.state.skin.rotation,'boolean');assert.strictEqual('hacked' in m.state.skin,false);
+const sBad={v:JSON.stringify({skin:{glass:-999,light:'x',rotation:1,evil:2},pinned:['bawei','bawei','junk'],lastMatrixReminderDay:'2026-99-99',owner:'  abc  '}),getItem(){return this.v},setItem(k,v){this.v=v}};
+const dayBefore=m.state.lastMatrixReminderDay;
+assert.strictEqual(m.restore(sBad),true);
+assert.strictEqual(m.state.skin.glass,0);assert.strictEqual(typeof m.state.skin.light,'number');
+assert.strictEqual('evil' in m.state.skin,false);assert.deepStrictEqual(m.state.pinned,['bawei']);
+assert.strictEqual(m.state.lastMatrixReminderDay,dayBefore);assert.strictEqual(m.state.owner,'abc');
+const sArr={v:'[1,2]',getItem(){return this.v},setItem(k,v){this.v=v}};
+assert.strictEqual(m.restore(sArr),false);
+m.applySkin({glass:70,light:50,rotation:false});
+assert.deepStrictEqual(m.state.skin,{glass:70,light:50,rotation:false});
 console.log('node ok');
 """, str(H/'app.js'), str(H.parents[2]/'public/js/i18n.js')], capture_output=True, text=True)
 if node.returncode != 0:
@@ -668,6 +682,7 @@ ck('workbench_evidence_gate','artifact_not_evidence' in js and 'completer_requir
 ck('erp_workorder_completion_gate','operator_only_completion' in js and 'duplicate_active_workorder' in js and 'evidence_too_long' in js and 'already_done' in js)
 ck('junshi_triangulation_gate','duplicateSourceRejected' in js and 'evidence_too_many' in js and "typeof e.value==='number'" in js)
 ck('weather_freshness_gate','WEATHER_MAX_AGE_MS' in js and 'weatherFresh' in js and "typeof t!=='number'" in js)
+ck('skin_restore_gate','cleanSkin' in js and 'validDayKey' in js and 'Object.assign(state.skin' not in js)
 for n, v in checks: print(n, 'PASS' if v else 'FAIL')
 ok = sum(v for _, v in checks)
 print(f"{ok}/{len(checks)}")

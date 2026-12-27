@@ -176,4 +176,27 @@ describe("member center overview face", () => {
     expect(r.tier_switches).toEqual(["iot_connect"]);
     expect(r.summary_zh).toContain("开关开1个");
   });
+
+  it("malformed verdict identities dropped, reason/tier switches bounded", async () => {
+    const r: any = await planMemberCenterFace(dbOf(ledger()) as any,
+      { userId: "u1", role: "member" }, undefined, {
+        "bad\ud800name": { allowed: true },
+        ["x".repeat(129)]: { allowed: true },
+        iot_connect: { allowed: true, reason: "why\udc00" },
+        chart_basic: { allowed: false, reason: "y".repeat(257) },
+        "emoji_😀": { allowed: true, reason: "ok" },
+      }, NOW, { version: 1, tiers: { medium: [
+        "iot_connect", "bad\ud800", "z".repeat(65), "emoji_😀",
+        ...Array.from({ length: 200 }, (_, i) => `f${i}`)] } });
+    expect(r.switches.map((s: any) => s.feature))
+      .toEqual(["chart_basic", "emoji_😀", "iot_connect"]);
+    expect(r.switches.every((s: any) => s.reason === null ||
+      s.reason === "ok")).toBe(true);
+    expect(r.tier_switches).not.toContain("bad\ud800");
+    expect(r.tier_switches).toContain("emoji_😀");
+    expect(r.tier_switches.length).toBeLessThanOrEqual(128);
+    expect(r.tier_switches.every((f: string) =>
+      !/[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/.test(f)))
+      .toBe(true);
+  });
 });

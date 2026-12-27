@@ -16,6 +16,7 @@ import { planAccountRecordFace } from "./membership-account-record-face-core";
 import { planPackageFourTier } from "./package-four-tier-core";
 import { MEMBERSHIP_BASIC_FEATURES } from "./feature-registry-core";
 import { RESERVED_SWITCHES } from "./membership-tier-switch-core";
+import { hasLoneSurrogate } from "../text/chunk";
 
 type MemberCenterDb = {
   prepare(sql: string): {
@@ -75,7 +76,11 @@ export async function planMemberCenterFace(
   const switches = Object.entries(verdicts)
     .filter(([feature, v]) => {
       const name = feature.trim();
-      if (!name || seenFeatures.has(name) || !v ||
+      // Malformed identity dropped whole, never stripped into
+      // a collision with the replacement-char name; list capped
+      // at producer shape.
+      if (!name || name.length > 128 || hasLoneSurrogate(name) ||
+          seenFeatures.size >= 128 || seenFeatures.has(name) || !v ||
           typeof v.allowed !== "boolean") return false;
       seenFeatures.add(name);
       return true;
@@ -92,7 +97,8 @@ export async function planMemberCenterFace(
         on,
         reserved,
         state_zh: reserved ? "预留关闭" : on ? "已开通" : "未开通",
-        reason: typeof v.reason === "string" ? v.reason : null,
+        reason: typeof v.reason === "string" && v.reason.length <= 256 &&
+            !hasLoneSurrogate(v.reason) ? v.reason : null,
       };
     })
     .sort((a, b) =>
@@ -109,10 +115,11 @@ export async function planMemberCenterFace(
     ? tierSwitchConfig.tiers[tier]
     : undefined;
   const tier_switches = Array.isArray(tierSwitchList)
-    ? [...new Set(tierSwitchList
+    ? [...new Set(tierSwitchList.slice(0, 128)
         .filter((f) => typeof f === "string" && f.trim().length > 0)
         .map((f) => (f as string).trim())
-        .filter((f) => !RESERVED_SWITCHES.has(f)))]
+        .filter((f) => f.length <= 64 && !hasLoneSurrogate(f) &&
+          !RESERVED_SWITCHES.has(f)))]
     : null;
   const tier_switch_config_version =
     tier_switches && Number.isSafeInteger(tierSwitchConfig?.version)

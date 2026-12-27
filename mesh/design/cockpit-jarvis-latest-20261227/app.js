@@ -15,7 +15,7 @@ const state={lang:'en',owner:'主人',mode:'meeting',previewTier:null,
  brain:{centre:'living-brain',neverSwapped:true,starsAreKnowledgePoints:true,decorativeRings:false,privateByDefault:true},
  skin:{glass:60,light:60,rotation:true},selectedStar:null,chat:[],starQuery:'',pinned:[],
  chart:'line',chartSource:'mother',byoKey:{set:false,masked:'',kind:null,layer:'user',sentToBus:false},
- groups:[{id:'office',members:['owner','DeepRhys','liudi'],visible:true},{id:'dev',members:['owner','DeepRhys','liudi'],visible:true}]};
+ talkTarget:'brain',groups:[{id:'office',members:['owner','DeepRhys','liudi'],visible:true},{id:'dev',members:['owner','DeepRhys','liudi'],visible:true}]};
 const POINTS=[
  {id:'bawei',title:'八维',links:['junshi','guanshi']},
  {id:'aladdin',title:'Aladdin',links:['junshi','charts']},
@@ -54,6 +54,13 @@ function togglePin(id){if(!POINTS.find(p=>p.id===id))return null;const i=state.p
  if(i>=0)state.pinned.splice(i,1);else state.pinned.push(id);
  if(typeof document!=='undefined')document.querySelectorAll('.star').forEach(el=>el.classList.toggle('pinned',state.pinned.includes(el.dataset.id)));
  return state.pinned.slice();}
+const TALK_TARGETS=[{id:'brain',mode:null,locked:false},{id:'daily',mode:'meeting',locked:false},{id:'dev',mode:'development',locked:false},{id:'matrix',mode:null,locked:true}];
+function plusMenuItems(){return TALK_TARGETS.map(x=>({id:x.id,locked:x.locked,selected:state.talkTarget===x.id}));}
+function selectTalkTarget(id){const t=TALK_TARGETS.find(x=>x.id===id);if(!t)return null;
+ if(t.locked)return{ok:false,locked:true,target:state.talkTarget,matrixSocial:'Off · reserved 灰锁'};
+ state.talkTarget=t.id;if(t.mode)setMode(t.mode);
+ if(typeof document!=='undefined')document.querySelectorAll('[data-talk]').forEach(el=>el.classList.toggle('selected',el.dataset.talk===t.id));
+ return{ok:true,target:t.id,mode:state.mode};}
 function groupList(){return state.groups.map(g=>({id:g.id,members:g.members.slice(),visible:g.visible}));}
 function exportChat(){return state.chat.map(m=>m.role+': '+m.text).join('\n');}
 function helpText(){return cockpitT('help');}
@@ -150,7 +157,9 @@ if(typeof document!=='undefined'){
  tick();setInterval(tick,1000);
  document.getElementById('modeBtn').onclick=()=>setMode(state.mode==='meeting'?'development':'meeting');
  const langBtn=document.getElementById('langBtn'),langMenu=document.getElementById('langMenu');langBtn.onclick=()=>{langMenu.hidden=!langMenu.hidden;langBtn.setAttribute('aria-expanded',String(!langMenu.hidden));};langMenu.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{applyLang(b.dataset.lang);persist();langMenu.hidden=true;langBtn.setAttribute('aria-expanded','false');});
- document.getElementById('matrix').onclick=()=>showPanel('👥',cockpitT('unlock')+' '+cockpitT('reminder'),null);
+ const plusBtn=document.getElementById('plusBtn'),plusMenu=document.getElementById('plusMenu');
+ plusBtn.onclick=()=>{plusMenu.hidden=!plusMenu.hidden;plusBtn.setAttribute('aria-expanded',String(!plusMenu.hidden));};
+ plusMenu.querySelectorAll('[data-talk]').forEach(b=>b.onclick=()=>{const r=selectTalkTarget(b.dataset.talk);plusMenu.hidden=true;plusBtn.setAttribute('aria-expanded','false');if(r&&!r.ok)showPanel('👥',cockpitT('unlock')+' '+cockpitT('reminder'),null);});
  document.getElementById('store').onclick=()=>{renderMembership();showPanel(cockpitT('membership'),cockpitT('chargingOff'),'membershipBox');};
  document.getElementById('groupsBtn').onclick=()=>{renderGroups();showPanel(cockpitT('groups'),'','groupsBox');};
  document.getElementById('chartsBtn').onclick=()=>{renderCharts();showPanel(cockpitT('charts'),state.chartSource+' / '+state.chart,'chartBox');};
@@ -253,7 +262,7 @@ function renderReminders(){const b=document.getElementById('remindBox');b.innerH
 function renderMarket(){const b=document.getElementById('marketBox');const m=marketPanel();
  b.textContent='Market preview · commission '+m.commissionPct+'% · freeze '+m.freezeDays+'d · charging off';}
 
-if(typeof module!=='undefined')module.exports={state,cockpitT,COCKPIT_LANGS,POINTS,TIERS,starPos,filterPoints,relationshipLinks,askBrain,persist,restore,applyLang,selectStar,applySkin,neighbours,setMode,previewTier,clearChat,nextStar,togglePin,groupList,exportChat,helpText,CHART_TYPES,selectChart,setChartSource,setByoKey,clearByoKey,adminSuperset,USER_FEATURES,STORAGE,setOwnerName,personalCentre,setPersonalTier,addDataSource,removeDataSource,erpPanel,MEDIA_KINDS,selectMedia,toggleMediaPlay,addReminder,dueReminders,markReminderRead,matrixDailyReminder,generalSettings,setGeneral,marketPanel};
+if(typeof module!=='undefined')module.exports={state,cockpitT,COCKPIT_LANGS,POINTS,TIERS,starPos,filterPoints,relationshipLinks,askBrain,persist,restore,applyLang,selectStar,applySkin,neighbours,setMode,previewTier,clearChat,nextStar,togglePin,groupList,plusMenuItems,selectTalkTarget,exportChat,helpText,CHART_TYPES,selectChart,setChartSource,setByoKey,clearByoKey,adminSuperset,USER_FEATURES,STORAGE,setOwnerName,personalCentre,setPersonalTier,addDataSource,removeDataSource,erpPanel,MEDIA_KINDS,selectMedia,toggleMediaPlay,addReminder,dueReminders,markReminderRead,matrixDailyReminder,generalSettings,setGeneral,marketPanel};
 
 // v9: two internal groups (office/dev, helmsman sees both), per-AI role/scope + separate memory,
 // chart preference remembered + bawei colour/freshness tags. Local preview only.

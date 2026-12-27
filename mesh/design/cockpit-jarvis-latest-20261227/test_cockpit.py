@@ -11,6 +11,7 @@ ck('no_decorative_rings', 'decorativeRings:false' in js)
 ck('stars_knowledge', 'starsAreKnowledgePoints:true' in js and 'selectStar' in js)
 ck('matrix_locked_visible', 'locked:true' in js and 'visible:true' in js)
 ck('daily_reminder', 'dailyReminder:true' in js)
+ck('matrix_in_plus_menu', 'id="plusMenu"' in html and html.index('id="plusMenu"')<html.index('id="matrix"')<html.index('id="q"') and 'plusBtn' in js and 'selectTalkTarget' in js)
 ck('own_brain_private', 'private by default' in html and 'privateByDefault:true' in js)
 ck('default_owner_english', '主人' in html and 'lang="en"' in html)
 ck('membership_same_origin', "'same-origin'" in js)
@@ -124,6 +125,12 @@ assert.ok(!m.dueReminders('2026-12-27').some(x=>x.id===r1.id));
 assert.ok(m.matrixDailyReminder('2026-12-27'));
 assert.strictEqual(m.matrixDailyReminder('2026-12-27'),null);
 assert.ok(m.matrixDailyReminder('2026-12-28'));
+assert.deepStrictEqual(m.plusMenuItems().map(x=>x.id),['brain','daily','dev','matrix']);
+assert.strictEqual(m.selectTalkTarget('matrix').ok,false);
+assert.strictEqual(m.state.talkTarget,'brain');
+assert.strictEqual(m.selectTalkTarget('dev').mode,'development');
+assert.strictEqual(m.selectTalkTarget('daily').mode,'meeting');
+assert.strictEqual(m.selectTalkTarget('nope'),null);
 const gs=m.setGeneral({lang:'zh',mode:'meeting',owner:'主人',skin:{glass:70}});
 assert.strictEqual(gs.lang,'zh');assert.strictEqual(gs.skin.glass,70);assert.strictEqual(gs.entry,'general-settings');
 m.setGeneral({lang:'en'});

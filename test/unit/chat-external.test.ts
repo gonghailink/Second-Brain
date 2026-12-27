@@ -1143,6 +1143,14 @@ const env = makeTestEnv(undefined, { CHAT_API_KEY: "test-key" });
     expect(fn).toHaveBeenCalledTimes(2);
   });
 
+  it("body103: rejects a lone surrogate in the external answer, valid pair passes", async () => {
+    stubChatFetch("ok\ud800x");
+    const env = makeTestEnv(undefined, { CHAT_API_KEY: "test-key-123" });
+    await expect(chatComplete(env, EXTERNAL, OPTS)).rejects.toThrow(/lone_surrogate/);
+    stubChatFetch("ok\u{1F600}!");
+    await expect(chatComplete(env, EXTERNAL, OPTS)).resolves.toBe("ok\u{1F600}!");
+  });
+
   it("body85: Retry-After is honoured, capped, and garbage ignored", () => {
     expect(retryAfterMs("2")).toBe(2000);
     expect(retryAfterMs("3600")).toBe(MAX_RETRY_AFTER_MS);

@@ -58,6 +58,26 @@ function contentText(content: any): string {
   return out;
 }
 
+// Brain blueprint body103: body99 fatal-decodes the stream/response
+// BYTES, but a JSON "\ud800" escape is valid ASCII bytes that parse
+// into a lone surrogate in the answer text — every downstream
+// UTF-8 encode (storage, digest, JSON response) silently rewrites
+// it to U+FFFD, altering the finished answer exactly as body99's
+// replacement decoding did. Gate the ASSEMBLED text (a surrogate
+// pair legitimately split across two stream chunks reassembles
+// first); a still-lone surrogate fails closed on both chat faces.
+function hasLoneSurrogate(text: string): boolean {
+  for (let i = 0; i < text.length; i++) {
+    const code = text.charCodeAt(i);
+    if (code >= 0xd800 && code <= 0xdbff) {
+      const next = text.charCodeAt(i + 1);
+      if (!(next >= 0xdc00 && next <= 0xdfff)) return true;
+      i++;
+    } else if (code >= 0xdc00 && code <= 0xdfff) return true;
+  }
+  return false;
+}
+
 function extractChunkText(d: any): string {
   // Brain blueprint body8: upstream chunk fields are untrusted shapes; a
   // non-string response (number/object) must not be coerced into the answer.
@@ -862,6 +882,7 @@ export async function readStreamText(stream: ReadableStream, timeoutMs: number =
   if (incomplete === "invalid_model") throw new Error("readStreamText: AI stream model does not match the requested model");
   if (incomplete === "length") throw new Error("readStreamText: AI stream was truncated (finish_reason length)");
   if (incomplete) throw new Error(`readStreamText: AI stream ended incomplete (finish_reason ${incomplete})`);
+  if (hasLoneSurrogate(text)) throw new Error("readStreamText: AI stream ended incomplete (finish_reason lone_surrogate)");
   return text;
 }
 
@@ -1429,6 +1450,7 @@ async function chatExternal(
   // text was truncated mid-answer — fail closed instead of returning a
   // partial result as if complete.
   if (content.trim() === "") throw new Error("chatComplete: external chat response has no message content");
+  if (hasLoneSurrogate(content)) throw new Error("chatComplete: external chat response ended incomplete (finish_reason lone_surrogate)");
   return content;
 }
 

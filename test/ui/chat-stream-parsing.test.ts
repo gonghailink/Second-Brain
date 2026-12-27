@@ -77,6 +77,14 @@ describe("consumeChatSseLine()", () => {
     expect(() => ctx.consumeChatSseLine("thinking: poison", () => {})).toThrow(/invalid SSE/);
   });
 
+  it("detects a lone surrogate in assembled text, split pair passes (brain body103 mirror)", () => {
+    const ctx = load();
+    expect(ctx.hasLoneSurrogate("ok\ud800x")).toBe(true);
+    expect(ctx.hasLoneSurrogate("ok\udc00x")).toBe(true);
+    expect(ctx.hasLoneSurrogate("ok\u{1F600}!")).toBe(false);
+    expect(ctx.hasLoneSurrogate("ok")).toBe(false);
+  });
+
   it("keeps literal [DONE] text inside a JSON payload (response shape)", () => {
     const ctx = load();
     let out = "";

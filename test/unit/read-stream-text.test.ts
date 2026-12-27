@@ -508,4 +508,17 @@ describe("readStreamText()", () => {
     ]);
     expect(await readStreamText(normal)).toBe("ok");
   });
+
+  it("rejects a lone surrogate in the assembled answer, pair split across chunks passes (brain body103)", async () => {
+    for (const payload of ['{"response":"ok\\ud800x"}', '{"response":"ok\\udc00x"}', '{"choices":[{"delta":{"content":"ok\\ud800"}}]}']) {
+      const stream = streamFromStrings([`data: ${payload}\n`, "data: [DONE]\n"]);
+      await expect(readStreamText(stream)).rejects.toThrow(/incomplete.*lone_surrogate/);
+    }
+    const splitPair = streamFromStrings([
+      'data: {"response":"ok\\ud83d"}\n',
+      'data: {"response":"\\ude00!"}\n',
+      "data: [DONE]\n",
+    ]);
+    expect(await readStreamText(splitPair)).toBe("ok\u{1F600}!");
+  });
 });

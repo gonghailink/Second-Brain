@@ -42,6 +42,22 @@ function extractChatChunkText(d) {
   return out
 }
 
+// Mirror of src/lib/ai.ts body103: a JSON "\ud800" escape parses to a
+// lone surrogate the fatal UTF-8 decoder never sees; rendering/storage
+// would silently rewrite it to U+FFFD. Checked on the assembled text
+// so a pair split across chunks reassembles first.
+function hasLoneSurrogate(text) {
+  for (let i = 0; i < text.length; i++) {
+    const code = text.charCodeAt(i)
+    if (code >= 0xd800 && code <= 0xdbff) {
+      const next = text.charCodeAt(i + 1)
+      if (!(next >= 0xdc00 && next <= 0xdfff)) return true
+      i++
+    } else if (code >= 0xdc00 && code <= 0xdfff) return true
+  }
+  return false
+}
+
 function consumeChatSseLine(line, onText) {
   // Mirror of src/lib/ai.ts body96/100/102: blank lines, comments, id/retry
   // fields and the default message event are framing; any other event or
@@ -229,6 +245,8 @@ async function sendRecall(retryQuery) {
       } finally {
         reader.releaseLock()
       }
+
+      if (hasLoneSurrogate(fullText)) throw new Error('sendRecall: lone surrogate in answer text')
 
       // Render markdown once the stream is complete (kept plain while streaming for speed)
       answerEl.innerHTML = renderAnswerMarkdown(fullText)

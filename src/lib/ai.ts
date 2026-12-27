@@ -318,6 +318,12 @@ export async function chatComplete(
   // so routing and the upstream call see the same name.
   const modelOpt = opts.model.trim();
   const externalModel = opts.externalModel.trim();
+  // Brain blueprint body29: body25 trimmed surrounding pad, but a model
+  // name with INTERNAL whitespace ("nvidia/ nemotron", a pasted line
+  // break mid-name) is still no model at all — it routed under a bogus
+  // name and burned the call. No shipped model name contains whitespace;
+  // anything that does fails closed before any call, both slots.
+  if (/\s/.test(modelOpt) || /\s/.test(externalModel)) throw new Error("chatComplete: model must not contain whitespace");
   // Brain blueprint body21: body7 only refused a blank role — any other
   // string ("tool", "developer", a typo, injected text) was forwarded
   // upstream to burn a call on a shape no shipped caller uses. Every
@@ -411,7 +417,15 @@ export const EXTERNAL_EMBEDDING_TIMEOUT_MS = 60000;
 // First candidate with real content wins, trimmed; none means not set.
 function externalKey(...candidates: (string | undefined)[]): string | undefined {
   for (const candidate of candidates) {
-    if (typeof candidate === "string" && candidate.trim() !== "") return candidate.trim();
+    if (typeof candidate !== "string") continue;
+    const key = candidate.trim();
+    // Brain blueprint body29: body24 trimmed surrounding pad, but a key
+    // with INTERNAL whitespace (a paste that wrapped mid-key) is still
+    // no key — it went into the Bearer header as-is, where a line break
+    // makes fetch throw and a space burns the call on a 401, and on the
+    // chat face it shadowed a valid EMBEDDING_API_KEY fallback exactly
+    // like the blank key body24 fixed. Skip it like a blank candidate.
+    if (key !== "" && !/\s/.test(key)) return key;
   }
   return undefined;
 }
@@ -539,6 +553,10 @@ export async function embedMany(texts: readonly string[], env: Env, config: Read
   // regex and the bge-m3 equality (dropping truncate_inputs), routing
   // a bogus name external. Trim once; every check below uses this name.
   const embeddingModel = config.EMBEDDING_MODEL.trim();
+  // Brain blueprint body29: same internal-whitespace hole on the
+  // embeddings face (see chatComplete) — no shipped embedding model
+  // name contains whitespace; fail closed before any call.
+  if (/\s/.test(embeddingModel)) throw new Error("embedMany: EMBEDDING_MODEL must not contain whitespace");
   if (kind !== "passage" && kind !== "query") throw new Error("embedMany: kind must be passage or query");
   // Brain blueprint body6: an unknown provider must not silently fall back
   // to Workers AI with a non-@cf model (bogus route, burned quota), and the

@@ -266,6 +266,17 @@ describe("embedMany() external provider (fork patch #3)", () => {
     expect(run.mock.calls[0][0]).toBe("@cf/baai/bge-m3");
     expect(run.mock.calls[0][1]).toEqual({ text: ["a"], truncate_inputs: true });
   });
+  it("brain body29: internal-whitespace model or key rejects before any embedding call", async () => {
+    const fetchMock = stubEmbeddingsFetch([{ index: 0, embedding: [1, 0, 0] }]);
+    const env = makeTestEnv(undefined, { EMBEDDING_API_KEY: "good-key" });
+    env.AI.run = vi.fn();
+    await expect(embedMany(["a"], env, { ...EXTERNAL, EMBEDDING_MODEL: "nvidia/ nemotron" })).rejects.toThrow(/whitespace/);
+    const badKey = makeTestEnv(undefined, { EMBEDDING_API_KEY: "bad\nkey" });
+    badKey.AI.run = vi.fn();
+    await expect(embedMany(["a"], badKey, EXTERNAL)).rejects.toThrow(/EMBEDDING_API_KEY/);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(vi.mocked(env.AI.run).mock.calls).toHaveLength(0);
+  });
   it("brain body28: refuses oversized text count or total size before any embedding call", async () => {
     const fetchMock = stubEmbeddingsFetch([{ index: 0, embedding: [1, 0, 0] }]);
     const env = makeTestEnv(undefined, { EMBEDDING_API_KEY: "k" });

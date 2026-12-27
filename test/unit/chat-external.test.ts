@@ -99,6 +99,19 @@ describe("chatComplete() external provider (fork patch #4)", () => {
     expect(vi.mocked(held.AI.run).mock.calls[0][0]).toBe("@cf/meta/llama-4-scout-17b-16e-instruct");
   });
 
+  it("brain body29: internal-whitespace model names reject, internal-whitespace key falls back", async () => {
+    const fetchMock = stubChatFetch("ok");
+    const env = makeTestEnv(undefined, { CHAT_API_KEY: "bad key", EMBEDDING_API_KEY: "good-key" });
+    env.AI.run = vi.fn();
+    await expect(chatComplete(env, EXTERNAL, { ...OPTS, externalModel: "nvidia/ nemotron" })).rejects.toThrow(/whitespace/);
+    await expect(chatComplete(env, DEFAULTS, { ...OPTS, model: "@cf/meta/llama 4" })).rejects.toThrow(/whitespace/);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(vi.mocked(env.AI.run).mock.calls).toHaveLength(0);
+    // The wrapped-paste CHAT key is no key: the valid fallback wins.
+    await chatComplete(env, EXTERNAL, OPTS);
+    expect(fetchMock.mock.calls[0][1].headers).toEqual(expect.objectContaining({ Authorization: "Bearer good-key" }));
+  });
+
   it("throws before any fetch when neither chat nor embedding key is set", async () => {
     const fetchMock = stubChatFetch("ok");
     const env = makeTestEnv();

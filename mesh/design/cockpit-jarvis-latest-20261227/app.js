@@ -672,21 +672,22 @@ state.display={template:'crystal',density:100,category:'settings',tier:'free'};
 function selectCategory(id){if(!CATEGORIES.some(c=>c.id===id))return{ok:false,error:'unknown_category'};state.display.category=id;return{ok:true,category:id};}
 function railCharts(tier){if(!CHART_TIERS.includes(tier))return{ok:false,error:'unknown_tier'};const rank=CHART_TIERS.indexOf(tier);return{ok:true,tier,charts:RAIL_CHARTS.map(c=>({...c,unlocked:c.free||rank>0}))};}
 function setDisplayTemplate(id){if(!DISPLAY_TEMPLATES.includes(id))return{ok:false,error:'unknown_template'};state.display.template=id;return{ok:true,template:id};}
-function setDensity(v){const n=Math.max(0,Math.min(100,Number(v)||0));state.display.density=n;return{ok:true,density:n,label:n+'%'};}
+function cleanFinite(v){return (typeof v==='number'&&Number.isFinite(v))?v:null;} // display_hologram_gate: no bool/string/object coercion
+function setDensity(v){const f=cleanFinite(v);if(f===null)return{ok:false,error:'bad_density',density:state.display.density,label:state.display.density+'%'};const n=Math.max(0,Math.min(100,f));state.display.density=n;return{ok:true,density:n,label:n+'%'};}
 function blueprintCheck(){return{title:'Nexus Prime中心',brainPill:'我的大脑·默认',categories:CATEGORIES.length,freeCharts:RAIL_CHARTS.filter(c=>c.free).length,lockedCharts:RAIL_CHARTS.filter(c=>!c.free).length,displayCards:DISPLAY_CARDS.length,slots:CHART_SLOTS.length,lockedSlots:CHART_SLOTS.filter(s=>s.locked).length,templates:DISPLAY_TEMPLATES.length,matrixSocial:'Off · reserved 灰锁',inputPlaceholder:'Say or type what you want...',deviationsFixed:9};}
 if(typeof document!=='undefined'){document.querySelectorAll('.cat').forEach(b=>b.onclick=()=>selectCategory(b.dataset.cat));
  document.querySelectorAll('#templateGrid button').forEach(b=>b.onclick=()=>setDisplayTemplate(b.dataset.template));
- const d=document.getElementById('setDensity');if(d)d.oninput=()=>{const r=setDensity(d.value);const s=document.getElementById('densityVal');if(s)s.textContent=r.label;};}
+ const d=document.getElementById('setDensity');if(d)d.oninput=()=>{const r=setDensity(Number(d.value));const s=document.getElementById('densityVal');if(s)s.textContent=r.label;};}
 if(typeof module!=='undefined')Object.assign(module.exports,{CATEGORIES,CHART_TIERS,RAIL_CHARTS,DISPLAY_CARDS,CHART_SLOTS,DISPLAY_TEMPLATES,selectCategory,railCharts,setDisplayTemplate,setDensity,blueprintCheck});
 
 // v16: 全息贾维斯 (hologram Jarvis) — 照图纸, centre brain never swapped.
 const HOLO_LAYERS=[{id:'core',zh:'大脑核心',depth:0},{id:'stars',zh:'知识点星层',depth:1},{id:'panels',zh:'玻璃面板层',depth:2},{id:'dock',zh:'输入坞层',depth:3}];
 state.hologram={on:true,depth:60,scanlines:true,rotation:0,intensity:100,gesture:'idle',voiceWake:false};
-function setHologram(on){state.hologram.on=!!on;return{ok:true,on:state.hologram.on,centreBrain:'never_swapped'};}
-function setHoloDepth(v){const n=Math.max(0,Math.min(100,Number(v)||0));state.hologram.depth=n;
+function setHologram(on){if(typeof on!=='boolean')return{ok:false,error:'bad_switch',on:state.hologram.on,centreBrain:'never_swapped'};state.hologram.on=on;return{ok:true,on:state.hologram.on,centreBrain:'never_swapped'};}
+function setHoloDepth(v){const f=cleanFinite(v);if(f===null)return{ok:false,error:'bad_depth',depth:state.hologram.depth};const n=Math.max(0,Math.min(100,f));state.hologram.depth=n;
  return{ok:true,depth:n,layers:HOLO_LAYERS.map(l=>({id:l.id,z:l.depth*n}))};}
-function setHoloIntensity(v){const n=Math.max(0,Math.min(100,Number(v)||0));state.hologram.intensity=n;return{ok:true,intensity:n};}
-function rotateHologram(deg){const d=((Number(deg)||0)%360+360)%360;state.hologram.rotation=d;return{ok:true,rotation:d};}
+function setHoloIntensity(v){const f=cleanFinite(v);if(f===null)return{ok:false,error:'bad_intensity',intensity:state.hologram.intensity};const n=Math.max(0,Math.min(100,f));state.hologram.intensity=n;return{ok:true,intensity:n};}
+function rotateHologram(deg){const f=cleanFinite(deg);if(f===null)return{ok:false,error:'bad_rotation',rotation:state.hologram.rotation};const d=((f%360)+360)%360;state.hologram.rotation=d;return{ok:true,rotation:d};}
 function holoGesture(g){const ok=['idle','pinch','swipe','grab','point'];
  if(!ok.includes(g))return{ok:false,error:'unknown_gesture'};
  state.hologram.gesture=g;return{ok:true,gesture:g,previewOnly:true,hardware:false};}
@@ -710,12 +711,13 @@ function setLanguage12(lang){if(!LANGS12.includes(lang))return{ok:false,error:'u
 function setLanguage7(lang){if(!LANGS7.includes(lang))return{ok:false,error:'unknown_language',langs:LANGS7.slice()};
  state.lang=lang;if(typeof initI18n==='function')initI18n(lang);return{ok:true,lang,store:cockpitT('store'),langs:LANGS7.slice()};}
 state.brainSpin={on:true,secondsPerTurn:24};
-function setBrainSpin(on,seconds){state.brainSpin.on=!!on;
- if(seconds!==undefined)state.brainSpin.secondsPerTurn=Math.max(4,Math.min(120,Number(seconds)||24));
+function setBrainSpin(on,seconds){if(typeof on!=='boolean'||(seconds!==undefined&&cleanFinite(seconds)===null))return{ok:false,error:'bad_spin',on:state.brainSpin.on,secondsPerTurn:state.brainSpin.secondsPerTurn,centreBrain:'never_swapped',rotating:state.brainSpin.on};
+ state.brainSpin.on=on;
+ if(seconds!==undefined)state.brainSpin.secondsPerTurn=Math.max(4,Math.min(120,seconds));
  if(typeof document!=='undefined'){const el=document.getElementById('brainSpin');
   if(el){el.style.animationPlayState=state.brainSpin.on&&state.skin.rotation?'running':'paused';
    el.style.animationDuration=state.brainSpin.secondsPerTurn+'s';}}
- return{ok:true,on:state.brainSpin.on,secondsPerTurn:state.brainSpin.secondsPerTurn,centreBrain:'never_swapped',rotating:true};}
+ return{ok:true,on:state.brainSpin.on,secondsPerTurn:state.brainSpin.secondsPerTurn,centreBrain:'never_swapped',rotating:state.brainSpin.on};}
 function brainSpinBoard(){return{rotating:state.brainSpin.on,secondsPerTurn:state.brainSpin.secondsPerTurn,
  centreBrain:'never_swapped',starsAreKnowledgePoints:true,decorativeRings:false,
  langs:LANGS7.slice(),lang:state.lang,matrixSocial:'Off · reserved 灰锁',

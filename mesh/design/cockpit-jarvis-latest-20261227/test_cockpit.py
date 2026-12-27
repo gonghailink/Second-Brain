@@ -397,6 +397,16 @@ assert.strictEqual(bs.centreBrain,'never_swapped');assert.strictEqual(bs.langs.l
 assert.strictEqual(m.setBrainSpin(true,999).secondsPerTurn,120);
 assert.strictEqual(m.setBrainSpin(false).on,false);
 assert.strictEqual(m.setBrainSpin(true,24).rotating,true);
+assert.strictEqual(m.setDensity(50).density,50);
+assert.strictEqual(m.setDensity(true).ok,false);assert.strictEqual(m.setDensity('').ok,false);
+assert.strictEqual(m.setDensity('80').ok,false);assert.strictEqual(m.setDensity({valueOf:()=>42}).ok,false);
+assert.strictEqual(m.setDensity(NaN).density,50);
+assert.strictEqual(m.setHoloDepth('80').ok,false);assert.strictEqual(m.setHoloIntensity(true).ok,false);
+assert.strictEqual(m.rotateHologram('90').ok,false);assert.strictEqual(m.rotateHologram(Infinity).ok,false);
+assert.strictEqual(m.setHologram('false').ok,false);assert.strictEqual(m.hologramBoard().on,true);
+assert.strictEqual(m.setBrainSpin('false').ok,false);assert.strictEqual(m.setBrainSpin(true,'30').ok,false);
+assert.strictEqual(m.setBrainSpin(false).rotating,false);assert.strictEqual(m.brainSpinBoard().rotating,false);
+assert.strictEqual(m.setBrainSpin(true,24).rotating,true);
 const d1=m.initDailyReminder('2026-12-27');assert.strictEqual(d1.fired,true);
 const d2=m.initDailyReminder('2026-12-27');assert.strictEqual(d2.fired,false);
 assert.ok(m.commandPalette('brainspin').includes('brainspin'));
@@ -771,6 +781,7 @@ ck('event_responder_gate','duplicate_pending_sediment' in js and 'payload_bad' i
 ck('meaning_honesty_gate','local_preview_unwired' in js and 'original_untranslated' in js and "hits.length?'过'" not in js)
 ck('junshi_honesty_gate','triangulationReady' in js and "sources.length>=3?'过'" not in js and 'no_tagged_evidence' in js)
 ck('status_snapshot_gate','statusFreshness' in js and 'stale snapshot, not current truth' in js and 'TRUE_NUMBERS[k].total' in js)
+ck('display_hologram_gate','cleanFinite' in js and 'bad_density' in js and 'bad_spin' in js and 'Number(v)||0' not in js)
 ck('group_time_gate','groupTimeGate' in js and 'duty_log_full' in js and 'announce_log_full' in js and 'decision_log_full' in js)
 ck('presence_light_time_gate','evidenceTimeGate(observed_at)' in js and 'evidenceTimeGate(observed)' in js and 'source.length>200' in js)
 ck('evidence_time_gate','evidenceTimeGate' in js and 'EVIDENCE_FUTURE_SKEW_MS' in js and "isNaN(Date.parse(at))" not in js)

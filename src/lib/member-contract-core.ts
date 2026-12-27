@@ -51,10 +51,16 @@ export type ContractRefusal =
  *  is a different string to Set/Map dedup and subscription lookup,
  *  so accepting it lets a replay bypass dedup or mint a shadow
  *  subscription the real account never sees. No trimming into
- *  validity — the caller sends the exact id or fails closed. */
+ *  validity — the caller sends the exact id or fails closed.
+ *  Invisible format characters (zero-width, BOM, soft hyphen,
+ *  word joiner, bidi controls) are the same variant in disguise:
+ *  "e1\u200b" reads as the seen event yet dedups as a new one,
+ *  and "u1\u200b" mints a shadow subscription. */
+const INVISIBLE_RE = /[\u00ad\u180e\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff]/;
 const cleanId = (v: unknown): v is string =>
   typeof v === "string" && v.length > 0 && v.length <= 128 &&
-  v === v.trim() && !/[\u0000-\u001f\u007f]/.test(v);
+  v === v.trim() && !/[\u0000-\u001f\u007f]/.test(v) &&
+  !INVISIBLE_RE.test(v);
 /** Switch names are canonical snake_case or refused: a padded or
  *  respelled reserved name (" call ", "Call") must never slip past
  *  the hardOff/neverSold lists and be trimmed open downstream. */
@@ -98,7 +104,8 @@ const PERIODS: ReadonlySet<string> = new Set(["month", "quarter", "half", "year"
  *  validity (same canonical rule as ids). */
 const cleanMandate = (v: unknown): v is string =>
   typeof v === "string" && v.length > 0 && v.length <= 512 &&
-  v === v.trim() && !/[\s\u0000-\u001f\u007f]/.test(v);
+  v === v.trim() && !/[\s\u0000-\u001f\u007f]/.test(v) &&
+  !INVISIBLE_RE.test(v);
 
 /** Catalogue entries are injected config: never trust them raw.
  *  Fractional/negative cents, a blank currency, non-string switches,

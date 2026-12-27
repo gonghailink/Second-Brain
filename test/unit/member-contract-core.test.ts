@@ -962,3 +962,25 @@ describe("member contract unknown-tier dead record gate (body60)", () => {
     expect(year.next.subscriptions.get("u1")?.paidThroughDay).toBe(476);
   });
 });
+
+describe("member contract invisible identity variant gate (body61)", () => {
+  it("zero-width/format variant event id cannot bypass dedup, variant user creates no shadow sub", () => {
+    for (const badId of ["e1\u200b", "e1\ufeff", "e1\u00ad", "e1\u2060"]) {
+      const dup = applyMemberWebhook(cfg, paid, { id: badId, type: "payment_succeeded", userId: "u1", tier: "high", amountCents: 7000, paidThroughDay: 200 }, true, 101);
+      expect(dup.ok).toBe(false);
+      expect(dup.next.subscriptions.get("u1")?.tier).toBe("entry");
+    }
+    const shadow = applyMemberWebhook(cfg, empty, { id: "s61", type: "payment_succeeded", userId: "u1\u200b", tier: "entry", amountCents: 1500, paidThroughDay: 130 }, true, 100);
+    expect(shadow.ok).toBe(false);
+    expect(shadow.next.subscriptions.size).toBe(0);
+    expect(memberEntitlement(cfg, paid, "u1\u200b", "data1", false, 100)).toBe(false);
+  });
+  it("invisible variant ids and mandate refused on order/renew/refund, exact ids still work", () => {
+    expect(createMemberOrder(open, { userId: "u1\u200b", tier: "entry", period: "month", idempotencyKey: "k" }).ok).toBe(false);
+    expect(createMemberOrder(open, { userId: "u1", tier: "entry", period: "month", idempotencyKey: "k\ufeff" }).ok).toBe(false);
+    expect(createMemberRenewal(open, paid, { userId: "u1", mandateToken: "tok\u200b", idempotencyKey: "k61" }, 110).ok).toBe(false);
+    expect(applyMemberRefund(cfg, paid, { userId: "u1", eventId: "r61\u200b", amountCents: 1500 }, 110).ok).toBe(false);
+    expect(createMemberOrder(open, { userId: "u1", tier: "entry", period: "month", idempotencyKey: "k61" }).ok).toBe(true);
+    expect(createMemberRenewal(open, paid, { userId: "u1", mandateToken: "tok", idempotencyKey: "k61" }, 110).ok).toBe(true);
+  });
+});

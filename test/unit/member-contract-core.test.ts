@@ -1539,3 +1539,39 @@ describe("member contract refund carry gate (body81)", () => {
     expect(r.ok && r.paidThroughDay).toBeUndefined();
   });
 });
+
+describe("member contract webhook outcome carry gate (body82)", () => {
+  it("webhook success outcome carries event identity and named fields into the ledger result", () => {
+    const r = applyMemberWebhook(cfg, empty,
+      { id: "e82a", type: "payment_succeeded", userId: "u82", tier: "entry", amountCents: 1500, currency: "USD", period: "month", paidThroughDay: 130 }, true, 100);
+    expect(r.ok).toBe(true);
+    expect(r.eventId).toBe("e82a");
+    expect(r.eventType).toBe("payment_succeeded");
+    expect(r.userId).toBe("u82");
+    expect(r.tier).toBe("entry");
+    expect(r.amountCents).toBe(1500);
+    expect(r.currency).toBe("USD");
+    expect(r.period).toBe("month");
+    expect(r.paidThroughDay).toBe(130);
+  });
+  it("bare reclaim and ledger-first refusal carry identity, untrusted events carry none", () => {
+    const bare = applyMemberWebhook(cfg, paid,
+      { id: "e82b", type: "cancel", userId: "u1" }, true, 110);
+    expect(bare.ok).toBe(true);
+    expect(bare.eventId).toBe("e82b");
+    expect(bare.eventType).toBe("cancel");
+    expect(bare.userId).toBe("u1");
+    expect(bare.tier).toBeUndefined();
+    expect(bare.amountCents).toBeUndefined();
+    const refused = applyMemberWebhook(cfg, empty,
+      { id: "e82c", type: "payment_succeeded", userId: "u82", tier: "entry", amountCents: 1, currency: "USD", period: "month", paidThroughDay: 130 }, true, 100);
+    expect(refused.ok).toBe(false);
+    expect(refused.ledgerFirst).toBe(true);
+    expect(refused.eventId).toBe("e82c");
+    expect(refused.amountCents).toBe(1);
+    const untrusted = applyMemberWebhook(cfg, empty,
+      { id: "e82d", type: "payment_succeeded", userId: "u82", tier: "entry", amountCents: 1500, paidThroughDay: 130 }, false, 100);
+    expect(untrusted.ok).toBe(false);
+    expect(untrusted.eventId).toBeUndefined();
+  });
+});

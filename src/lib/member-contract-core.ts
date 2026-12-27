@@ -333,7 +333,43 @@ export interface MemberWebhookOutcome {
   /** Ledger entry appended before any state change; never dual-write. */
   ledgerFirst: boolean;
   next: MemberLedger;
+  /** Event identity travels with the outcome (body82): the
+   *  ledger organ records and reconciles from this result, so
+   *  validating the event naming (body74) and then dropping
+   *  id/type/user/tier/amount/currency/period/paid-through
+   *  leaves it recording blind — a refused or deduped event
+   *  cannot be told from any other. Only a signature-verified,
+   *  clean-id event carries identity; bad-signature/bad-event
+   *  outcomes carry none, and named fields travel only when
+   *  well-formed. Bare events carry identity alone. */
+  eventId?: string;
+  eventType?: MemberWebhookType;
+  userId?: string;
+  tier?: MemberTierId;
+  amountCents?: number;
+  currency?: string;
+  period?: MemberPeriod;
+  paidThroughDay?: number;
 }
+const webhookCarry = (event: MemberWebhookEvent) => ({
+  eventId: event.id,
+  eventType: event.type,
+  userId: event.userId,
+  ...(cleanId(event.tier) ? { tier: event.tier } : {}),
+  ...(Number.isSafeInteger(event.amountCents)
+    ? { amountCents: event.amountCents }
+    : {}),
+  ...(typeof event.currency === "string" &&
+    /^[A-Z]{3}$/.test(event.currency)
+    ? { currency: event.currency }
+    : {}),
+  ...(event.period !== undefined && PERIODS.has(event.period)
+    ? { period: event.period }
+    : {}),
+  ...(validDay(event.paidThroughDay)
+    ? { paidThroughDay: event.paidThroughDay }
+    : {}),
+});
 
 export function applyMemberWebhook(
   cfg: MemberContractConfig,
@@ -356,7 +392,7 @@ export function applyMemberWebhook(
     return { ok: false, reason: "bad_event", dedup: false, ledgerFirst: false, next: ledger };
   }
   if (ledger.seenEventIds.has(event.id)) {
-    return { ok: true, reason: "duplicate_event", dedup: true, ledgerFirst: false, next: ledger };
+    return { ok: true, reason: "duplicate_event", dedup: true, ledgerFirst: false, next: ledger, ...webhookCarry(event) };
   }
   const seen = new Set(ledger.seenEventIds);
   seen.add(event.id);
@@ -364,7 +400,7 @@ export function applyMemberWebhook(
   if (event.type === "payment_succeeded") {
     const entry = catalogEntry(cfg, event.tier);
     if (entry === "unknown") {
-      return { ok: false, reason: "unknown_tier", dedup: false, ledgerFirst: true, next: { seenEventIds: seen, subscriptions: subs } };
+      return { ok: false, reason: "unknown_tier", dedup: false, ledgerFirst: true, next: { seenEventIds: seen, subscriptions: subs }, ...webhookCarry(event) };
     }
     if (
       entry === null ||
@@ -372,7 +408,7 @@ export function applyMemberWebhook(
       event.amountCents !== entry.priceCents ||
       (event.currency !== undefined && event.currency !== entry.currency)
     ) {
-      return { ok: false, reason: "amount_mismatch", dedup: false, ledgerFirst: true, next: { seenEventIds: seen, subscriptions: subs } };
+      return { ok: false, reason: "amount_mismatch", dedup: false, ledgerFirst: true, next: { seenEventIds: seen, subscriptions: subs }, ...webhookCarry(event) };
     }
     // Activation records when the paid period ends: a payment
     // event with no paid-through day (or one already past) would
@@ -450,7 +486,7 @@ export function applyMemberWebhook(
       (!deadRecord && cur && validDay(cur.paidThroughDay) &&
         event.paidThroughDay < cur.paidThroughDay)
     ) {
-      return { ok: false, reason: "bad_event", dedup: false, ledgerFirst: true, next: { seenEventIds: seen, subscriptions: subs } };
+      return { ok: false, reason: "bad_event", dedup: false, ledgerFirst: true, next: { seenEventIds: seen, subscriptions: subs }, ...webhookCarry(event) };
     }
     // A cheaper/narrower payment never downgrades a tier already
     // paid ahead: the switches bought through paidThroughDay stay
@@ -479,7 +515,7 @@ export function applyMemberWebhook(
         curEntry === "unknown" || curEntry === null ||
         !curEntry.switches.every((sw) => entry.switches.includes(sw))
       ) {
-        return { ok: false, reason: "bad_event", dedup: false, ledgerFirst: true, next: { seenEventIds: seen, subscriptions: subs } };
+        return { ok: false, reason: "bad_event", dedup: false, ledgerFirst: true, next: { seenEventIds: seen, subscriptions: subs }, ...webhookCarry(event) };
       }
     }
     subs.set(event.userId, {
@@ -488,7 +524,7 @@ export function applyMemberWebhook(
   } else if (event.type === "refund" || event.type === "cancel" || event.type === "payment_failed") {
     const cur = subs.get(event.userId);
     if (pollutedActive(cur)) {
-      return { ok: false, reason: "no_active_subscription", dedup: false, ledgerFirst: true, next: { seenEventIds: seen, subscriptions: subs } };
+      return { ok: false, reason: "no_active_subscription", dedup: false, ledgerFirst: true, next: { seenEventIds: seen, subscriptions: subs }, ...webhookCarry(event) };
     }
     // A reclaim event that names a tier/amount/currency must
     // match the subscription on record: an entry-tier refund
@@ -533,7 +569,7 @@ export function applyMemberWebhook(
             // enters grace.
             event.amountCents !== entry.priceCents))
       ) {
-        return { ok: false, reason: "amount_mismatch", dedup: false, ledgerFirst: true, next: { seenEventIds: seen, subscriptions: subs } };
+        return { ok: false, reason: "amount_mismatch", dedup: false, ledgerFirst: true, next: { seenEventIds: seen, subscriptions: subs }, ...webhookCarry(event) };
       }
     }
     // A bare active row (no paid-through day) or one whose paid
@@ -548,7 +584,7 @@ export function applyMemberWebhook(
       (!validDay(cur.paidThroughDay) ||
         graceUntil(cfg, cur.paidThroughDay as number) < todayDay)
     ) {
-      return { ok: false, reason: "no_active_subscription", dedup: false, ledgerFirst: true, next: { seenEventIds: seen, subscriptions: subs } };
+      return { ok: false, reason: "no_active_subscription", dedup: false, ledgerFirst: true, next: { seenEventIds: seen, subscriptions: subs }, ...webhookCarry(event) };
     }
     // Same rule on the grace branch below: a polluted grace row
     // the entitlement face already refuses (no paid-through day,
@@ -564,7 +600,7 @@ export function applyMemberWebhook(
         (cur.graceUntilDay as number) >
           Math.max(todayDay, cur.paidThroughDay as number) + graceCap(cfg))
     ) {
-      return { ok: false, reason: "no_active_subscription", dedup: false, ledgerFirst: true, next: { seenEventIds: seen, subscriptions: subs } };
+      return { ok: false, reason: "no_active_subscription", dedup: false, ledgerFirst: true, next: { seenEventIds: seen, subscriptions: subs }, ...webhookCarry(event) };
     }
     // Same rule for cancel: a polluted grace row the entitlement
     // face already refuses (no grace day, or a horizon past the
@@ -580,7 +616,7 @@ export function applyMemberWebhook(
         (cur.graceUntilDay as number) >
           Math.max(todayDay, cur.paidThroughDay as number) + graceCap(cfg))
     ) {
-      return { ok: false, reason: "no_active_subscription", dedup: false, ledgerFirst: true, next: { seenEventIds: seen, subscriptions: subs } };
+      return { ok: false, reason: "no_active_subscription", dedup: false, ledgerFirst: true, next: { seenEventIds: seen, subscriptions: subs }, ...webhookCarry(event) };
     }
     if (cur && cur.status === "grace" && event.type === "refund") {
       // Refund after cancel/failure: the money is back, so the
@@ -648,9 +684,9 @@ export function applyMemberWebhook(
       });
     }
   } else {
-    return { ok: false, reason: "unknown_event", dedup: false, ledgerFirst: true, next: { seenEventIds: seen, subscriptions: subs } };
+    return { ok: false, reason: "unknown_event", dedup: false, ledgerFirst: true, next: { seenEventIds: seen, subscriptions: subs }, ...webhookCarry(event) };
   }
-  return { ok: true, dedup: false, ledgerFirst: true, next: { seenEventIds: seen, subscriptions: subs } };
+  return { ok: true, dedup: false, ledgerFirst: true, next: { seenEventIds: seen, subscriptions: subs }, ...webhookCarry(event) };
 }
 
 // ---- Face 3: renew (CIT stored card, off-session MIT via mandate) ----

@@ -6,6 +6,7 @@
 // any change here is a criteria revision and must be recorded as one.
 
 import type { JevVerdict} from "./tags";
+import { sliceWholeChars, sliceWholeRange } from "../text/chunk";
 
 export const JEV_CRITERIA_VERSION = "v0.3";
 
@@ -89,9 +90,14 @@ machine: boolean;
 let body = entry.content;
 let truncated = false;
 if (body.length > JEV_CONTENT_HEAD_CHARS + JEV_CONTENT_TAIL_CHARS) {
-body = body.slice(0, JEV_CONTENT_HEAD_CHARS)
+// Brain blueprint body112: raw head/tail slice split an astral
+// character straddling either cut into a lone surrogate in the
+// judge prompt, which body106's chatComplete gate refuses
+// outright, killing the whole judging call over one emoji at a
+// boundary. Whole-char cuts drop the straddling pair intact.
+body = sliceWholeChars(body, JEV_CONTENT_HEAD_CHARS)
 + "\n……（中段因判决输入预算省略）……\n"
-+ body.slice(body.length - JEV_CONTENT_TAIL_CHARS);
++ sliceWholeRange(body, body.length - JEV_CONTENT_TAIL_CHARS, body.length);
 truncated = true;
 }
 const user = [

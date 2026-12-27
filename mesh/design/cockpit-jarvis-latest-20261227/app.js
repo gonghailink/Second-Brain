@@ -577,12 +577,12 @@ state.internalGroups={
   members:['helmsman','deeprhys','liudi'],messages:[],workorders:{}},
  dev:{id:'dev',kind:'development-comms',label:'开发通讯群',internalOnly:true,
   members:['helmsman','deeprhys','liudi'],messages:[],workorders:{}}};
-state.presence={helmsman:'online',deeprhys:'online',liudi:'busy'};
+state.presence={helmsman:'unknown',deeprhys:'unknown',liudi:'unknown'}; // honest: no true presence source yet, never fake online
 state.groupRules={defaultMode:'watch-only',reportOnSituation:true,mentionReply:true,
  memberListWithPresence:true,helmsmanVisibleBoth:true,helmsmanCanSpeakBoth:true,
  bothBrothersInBoth:true,groupsSeparate:true,publicVisible:false};
 state.sedimentQueue=[];
-const PRESENCE=['online','busy','offline'];
+const PRESENCE=['online','busy','offline','unknown'];
 const MSG_LEVELS=['P0','deviation','daily'];
 function setPresence(member,status){if(!PRESENCE.includes(status)||!(member in state.presence))return null;
  state.presence[member]=status;return {member,status};}

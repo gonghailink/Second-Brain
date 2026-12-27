@@ -422,6 +422,28 @@ function sanitizeStatusFeatures(
       (!(r.tier as string in tierAllowed) ||
         tierAllowed[r.tier as string] !== r.allowed))
       return null;
+    // Fields are producer combos, not free mix-and-match
+    // (canUseVerdict): membership_tier/paid_term_state ride
+    // only the tier-switch verdict, as a pair; quota rides
+    // only an entitlement grant; the admin/reserved/unknown
+    // reasons carry no tier identity at all. Per-field checks
+    // alone let a locked verdict display an advanced active
+    // membership, a basic verdict claim tier-switch opening,
+    // or a locked face carry a grant quota — cockpit and
+    // contract naming different verdicts again.
+    const hasMembership = "membership_tier" in r;
+    const hasPaidState = "paid_term_state" in r;
+    if (hasMembership !== hasPaidState) return null;
+    if (hasMembership && r.tier !== "tier_switch") return null;
+    if (r.tier === "tier_switch" && !hasMembership) return null;
+    if (r.reason === "tier_switch_auto_open" &&
+      r.tier !== "tier_switch") return null;
+    if ("quota" in r && r.tier !== "advanced_entitlement")
+      return null;
+    if ((r.reason === "admin_superset_no_membership_gate" ||
+      r.reason === "off_reserved" ||
+      r.reason === "unknown_feature") && "tier" in r)
+      return null;
     // Two producer shapes name the same expiry: an entitlement
     // grant carries epoch ms, a tier-switch verdict carries the
     // paid term's ISO string. Accepting only the number made

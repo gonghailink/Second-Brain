@@ -177,6 +177,27 @@ describe("membership narrow routes", () => {
       { chart_basic: { allowed: true, feature: "chart_basic",
           reason: "vip_free_forever", tier: "platinum", price: null },
         matrix_social: { allowed: false, feature: "matrix_social", price: null } },
+      // producer-combo breaks: identity/quota/reason fields
+      // riding verdicts that never carry them
+      { chart_basic: { allowed: false, feature: "chart_basic", tier: "advanced",
+          membership_tier: "advanced", paid_term_state: "active",
+          reason: "switch_off", price: null },
+        matrix_social: { allowed: false, feature: "matrix_social", price: null } },
+      { chart_basic: { allowed: true, feature: "chart_basic", tier: "basic_free",
+          reason: "tier_switch_auto_open", price: null },
+        matrix_social: { allowed: false, feature: "matrix_social", price: null } },
+      { chart_basic: { allowed: true, feature: "chart_basic", tier: "basic_free",
+          quota: 10, price: null },
+        matrix_social: { allowed: false, feature: "matrix_social", price: null } },
+      { chart_basic: { allowed: true, feature: "chart_basic", tier: "basic_free",
+          reason: "admin_superset_no_membership_gate", price: null },
+        matrix_social: { allowed: false, feature: "matrix_social", price: null } },
+      { chart_basic: { allowed: true, feature: "chart_basic", tier: "tier_switch",
+          price: null },
+        matrix_social: { allowed: false, feature: "matrix_social", price: null } },
+      { chart_basic: { allowed: true, feature: "chart_basic", tier: "tier_switch",
+          membership_tier: "medium", price: null },
+        matrix_social: { allowed: false, feature: "matrix_social", price: null } },
     ];
     for (const map of polluted) {
       const res = await handleMembershipSessionRoute(

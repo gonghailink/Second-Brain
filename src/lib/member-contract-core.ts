@@ -115,7 +115,21 @@ const closedRecord = (
   allowed: ReadonlySet<string>,
 ): v is Record<string, unknown> =>
   plainRecord(v) &&
-  Object.keys(v).every((key) => allowed.has(key));
+  Object.keys(v).every((key) => allowed.has(key)) &&
+  // Fields are own or refused (body97): body96 shut unknown
+  // extra own fields, yet a contract field supplied only by
+  // the prototype chain still ordered, activated, entitled
+  // (admin included), renewed and refunded — a config missing
+  // sellable/charging inherited both open, a subscription row
+  // missing paidThroughDay inherited its paid basis, and an
+  // event/request missing amountCents or mandateToken
+  // inherited the very value each face then judged. The
+  // inherited field serialises nowhere, so the state judged
+  // here is not the state recorded downstream. Every
+  // contract field is either an own field or truly absent;
+  // genuine records (own fields, bare optionals) untouched.
+  [...allowed].every((key) =>
+    Object.prototype.hasOwnProperty.call(v, key) || !(key in v));
 const CONFIG_KEYS: ReadonlySet<string> = new Set([
   "catalog", "sellable", "charging", "hardOff", "neverSold", "graceDays",
 ]);

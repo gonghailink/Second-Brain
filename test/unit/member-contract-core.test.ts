@@ -2092,3 +2092,67 @@ describe("member contract closed-shape gate (body96)", () => {
     expect(applyMemberRefund(cfg, paid, { userId: "u1", eventId: "r96ok", amountCents: 1500 }, 110).ok).toBe(true);
   });
 });
+
+describe("member contract inherited-field carrier gate (body97)", () => {
+  it("fields supplied only by the prototype chain fail every face, own fields still work", () => {
+    const proto = Object.prototype as Record<string, unknown>;
+    const badCfg = { ...open } as Record<string, unknown>;
+    delete badCfg.sellable;
+    delete badCfg.charging;
+    const badSub: MemberLedger = { seenEventIds: new Set(), subscriptions: new Map([["u1",
+      { tier: "entry", status: "active" as const } as never]]) };
+    const got: Record<string, unknown> = {};
+    try {
+      proto.sellable = 1;
+      proto.charging = true;
+      proto.paidThroughDay = 130;
+      proto.amountCents = 1500;
+      proto.mandateToken = "tok";
+      got.orderCfg = createMemberOrder(badCfg as never,
+        { userId: "u1", tier: "entry", period: "month", idempotencyKey: "k97a" }).ok;
+      got.entitleCfg = memberEntitlement(badCfg as never, paid, "u1", "data1", true, 100);
+      const wr = applyMemberWebhook(badCfg as never, empty,
+        { id: "w97cfg", type: "payment_succeeded", userId: "u2", tier: "entry", amountCents: 1500, paidThroughDay: 130 }, true, 100);
+      got.webhookCfg = wr.ok;
+      got.webhookCfgSubs = wr.next.subscriptions.size;
+      got.renewCfg = createMemberRenewal(badCfg as never, paid,
+        { userId: "u1", mandateToken: "tok", idempotencyKey: "k97r" }, 110).ok;
+      got.refundCfg = applyMemberRefund(badCfg as never, paid,
+        { userId: "u1", eventId: "r97cfg", amountCents: 1500 }, 110).ok;
+      got.entitleSub = memberEntitlement(cfg, badSub, "u1", "data1", false, 100);
+      got.renewSub = createMemberRenewal(open, badSub,
+        { userId: "u1", mandateToken: "tok", idempotencyKey: "k97d" }, 110).ok;
+      got.refundSub = applyMemberRefund(cfg, badSub,
+        { userId: "u1", eventId: "r97sub", amountCents: 1500 }, 110).ok;
+      const wr2 = applyMemberWebhook(cfg, empty,
+        { id: "w97", type: "payment_succeeded", userId: "u2", tier: "entry", paidThroughDay: 130 } as never, true, 100);
+      got.webhookAmount = wr2.ok;
+      got.webhookAmountSubs = wr2.next.subscriptions.size;
+      got.orderAmount = createMemberOrder(open,
+        { userId: "u1", tier: "entry", period: "month", idempotencyKey: "k97c" }).ok;
+      got.renewMandate = createMemberRenewal(open, paid,
+        { userId: "u1", idempotencyKey: "k97f" } as never, 110).ok;
+      got.refundAmount = applyMemberRefund(cfg, paid,
+        { userId: "u1", eventId: "r97" } as never, 110).ok;
+    } finally {
+      delete proto.sellable;
+      delete proto.charging;
+      delete proto.paidThroughDay;
+      delete proto.amountCents;
+      delete proto.mandateToken;
+    }
+    expect(got).toEqual({
+      orderCfg: false, entitleCfg: false, webhookCfg: false, webhookCfgSubs: 0,
+      renewCfg: false, refundCfg: false,
+      entitleSub: false, renewSub: false, refundSub: false,
+      webhookAmount: false, webhookAmountSubs: 0,
+      orderAmount: false, renewMandate: false, refundAmount: false,
+    });
+    // genuine own-field records still work on every face
+    expect(createMemberOrder(open, { userId: "u1", tier: "entry", period: "month", idempotencyKey: "k97ok" }).ok).toBe(true);
+    expect(memberEntitlement(cfg, paid, "u1", "data1", false, 100)).toBe(true);
+    expect(memberEntitlement(cfg, paid, "u1", "data1", true, 100)).toBe(true);
+    expect(createMemberRenewal(open, paid, { userId: "u1", mandateToken: "tok", idempotencyKey: "k97okr" }, 110).ok).toBe(true);
+    expect(applyMemberRefund(cfg, paid, { userId: "u1", eventId: "r97ok", amountCents: 1500 }, 110).ok).toBe(true);
+  });
+});

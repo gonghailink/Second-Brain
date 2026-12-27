@@ -665,6 +665,16 @@ describe("membership catalogue face honesty", () => {
         tier("medium"), tier("advanced")] },
       { ...honest(), tiers: [tier("free"), tier("entry", { features: [" single_chat "] }),
         tier("medium"), tier("advanced")] },
+      // Reserved variants evading the exact check, and unbounded
+      // feature strings, fail the same shape gate as intent.
+      { ...honest(), tiers: [tier("free"), tier("entry"),
+        tier("medium"), tier("advanced", { features: ["Matrix"] })] },
+      { ...honest(), tiers: [tier("free"), tier("entry"),
+        tier("medium"), tier("advanced", { features: ["matrix-group-chat"] })] },
+      { ...honest(), tiers: [tier("free", { features: ["a".repeat(65)] }),
+        tier("entry"), tier("medium"), tier("advanced")] },
+      { ...honest(), tiers: [tier("free", { features: ["single chat"] }),
+        tier("entry"), tier("medium"), tier("advanced")] },
       // Scalar face fields copied raw would serialize a nested
       // sellable=1/charging=true under the honest outer face.
       { ...honest(), tiers: [tier("free", {

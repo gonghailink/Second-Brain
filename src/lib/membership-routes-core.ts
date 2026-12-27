@@ -135,6 +135,9 @@ function sanitizeTasks(raw: unknown): { id: string; title: string; status: strin
 // fields, four tiers in order, reserved switches never listed;
 // any malformed row fails the whole face closed (503).
 const CATALOGUE_TIERS = ["free", "entry", "medium", "advanced"] as const;
+// Switch names are snake_case identifiers everywhere else
+// (intent entry, tier-switch config): one shared shape.
+const FEATURE_NAME_RE = /^[a-z][a-z0-9_]{0,63}$/;
 function pick(r: Record<string, unknown>, keys: readonly string[]) {
   const out: Record<string, unknown> = {};
   for (const k of keys) if (k in r) out[k] = r[k];
@@ -161,7 +164,14 @@ function sanitizeCatalogue(raw: unknown): Record<string, unknown> | null {
     if (!Array.isArray(t.features) || t.features.length > 64) return null;
     const seen = new Set<string>();
     for (const f of t.features) {
-      if (typeof f !== "string" || !f || f !== f.trim() || seen.has(f)) return null;
+      // Shape, not just trim/dup: an uppercase or hyphenated
+      // reserved variant ("Matrix", "matrix-group-chat") evaded
+      // the exact reserved check and listed a reserved switch
+      // on the cockpit catalogue face, and an unbounded string
+      // rode the face unchecked. Same identifier shape the
+      // intent entry already enforces.
+      if (typeof f !== "string" || !FEATURE_NAME_RE.test(f) || seen.has(f))
+        return null;
       if (RESERVED_SWITCHES.has(f)) return null;
       seen.add(f);
     }
@@ -272,7 +282,7 @@ function sanitizeStatusFeatures(
 // first-wins. Exactly one well-formed entry, whitelisted fields
 // only; anything else fails closed. Unknown package stays 404,
 // a malformed catalogue is 503 — the two are not the same lie.
-const INTENT_FEATURE_RE = /^[a-z][a-z0-9_]{0,63}$/;
+const INTENT_FEATURE_RE = FEATURE_NAME_RE;
 function sanitizeIntentEntry(
   catalogue: unknown,
   packageId: string,

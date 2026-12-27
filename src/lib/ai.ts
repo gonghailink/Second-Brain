@@ -31,24 +31,30 @@ function extractChunkText(d: any): string {
   return typeof content === "string" ? content : "";
 }
 
-function consumeSseLine(line: string, onText: (chunk: string) => void): void {
-  if (!line.startsWith("data:")) return;
+function consumeSseLine(line: string, onText: (chunk: string) => void): boolean {
+  if (!line.startsWith("data:")) return false;
   // SSE permits exactly one optional space after the field colon.
   const payload = line.slice(line.startsWith("data: ") ? 6 : 5);
   // The completion sentinel is the WHOLE payload, never a substring of one —
   // an answer may legitimately contain the text "[DONE]". trimEnd() tolerates
   // the trailing \r a CRLF stream leaves after splitting on \n.
-  if (payload.trimEnd() === "[DONE]") return;
+  if (payload.trimEnd() === "[DONE]") return false;
   try {
     const d = JSON.parse(payload);
     const text = extractChunkText(d);
     if (text) onText(text);
+    // Brain blueprint body10: finish_reason "length" means the budget cut
+    // the answer mid-text. The external path already fails closed on it
+    // (body8); the Workers stream must not hand callers a partial answer
+    // as if complete (they JSON.parse / digest it as finished text).
+    return d?.finish_reason === "length" || d?.choices?.[0]?.finish_reason === "length";
   } catch (e) {
     // A parse failure here is on a COMPLETE line (buffering already held back
     // any partial one), so it's a genuine anomaly rather than a chunk-boundary
     // artifact — worth a log, but it must not interrupt the stream: dropping
     // one malformed SSE line is far better than losing everything read so far.
     console.error("readStreamText: malformed SSE line (non-fatal):", e);
+    return false;
   }
 }
 
@@ -66,6 +72,7 @@ export async function readStreamText(stream: ReadableStream): Promise<string> {
   let text = "";
   let buffer = "";
   let total = 0;
+  let truncated = false;
   while (true) {
     const { done, value } = await reader.read();
     if (done) break;
@@ -82,7 +89,7 @@ export async function readStreamText(stream: ReadableStream): Promise<string> {
     // incomplete line — either way it isn't a complete line yet, so it stays
     // buffered for the next read rather than being parsed now.
     buffer = lines.pop() ?? "";
-    for (const line of lines) consumeSseLine(line, chunk => { text += chunk; });
+    for (const line of lines) truncated = consumeSseLine(line, chunk => { text += chunk; }) || truncated;
   }
   // Flush any bytes the decoder was holding back for a not-yet-complete
   // multi-byte character.
@@ -90,7 +97,8 @@ export async function readStreamText(stream: ReadableStream): Promise<string> {
   reader.releaseLock();
   // The stream may end without a trailing newline after its last line —
   // process whatever is left in the buffer rather than dropping it.
-  if (buffer) consumeSseLine(buffer, chunk => { text += chunk; });
+  if (buffer) truncated = consumeSseLine(buffer, chunk => { text += chunk; }) || truncated;
+  if (truncated) throw new Error("readStreamText: AI stream was truncated (finish_reason length)");
   return text;
 }
 

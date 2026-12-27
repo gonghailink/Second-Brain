@@ -210,4 +210,17 @@ describe("readStreamText()", () => {
     const input = 'data: {"response":42}\ndata: {"response":{"x":1}}\ndata: {"response":"ok"}\n';
     expect(await readStreamText(new Response(input).body!)).toBe("ok");
   });
+
+  it("rejects a finish_reason length stream instead of returning partial text", async () => {
+    const openAiShape = streamFromStrings([
+      'data: {"choices":[{"delta":{"content":"{\\"importance\\":"},"finish_reason":null,"index":0}]}\n',
+      'data: {"choices":[{"delta":{},"finish_reason":"length","index":0}]}\n',
+      "data: [DONE]\n",
+    ]);
+    await expect(readStreamText(openAiShape)).rejects.toThrow(/truncated/);
+    const topLevel = streamFromStrings([
+      'data: {"response":"partial","finish_reason":"length"}\n',
+    ]);
+    await expect(readStreamText(topLevel)).rejects.toThrow(/truncated/);
+  });
 });

@@ -165,6 +165,22 @@ describe("chatComplete() external provider (fork patch #4)", () => {
     await expect(chatComplete(env, EXTERNAL, { ...OPTS, externalModel: "@cf/meta/llama-4-scout-17b-16e-instruct" })).rejects.toThrow(/no message content/);
   });
 
+  it("refuses a truncated Workers AI answer instead of returning partial text", async () => {
+    const env = makeTestEnv();
+    const truncatedStream = () => new ReadableStream({
+      start(c) {
+        c.enqueue(new TextEncoder().encode('data: {"choices":[{"delta":{"content":"{\\"importance\\":"},"finish_reason":null}]}\n\n'));
+        c.enqueue(new TextEncoder().encode('data: {"choices":[{"delta":{},"finish_reason":"length"}]}\n\n'));
+        c.enqueue(new TextEncoder().encode("data: [DONE]\n\n"));
+        c.close();
+      },
+    });
+    vi.mocked(env.AI.run).mockImplementation(async () => truncatedStream() as any);
+    await expect(chatComplete(env, DEFAULTS, OPTS)).rejects.toThrow(/truncated/);
+    vi.mocked(env.AI.run).mockImplementation(async () => truncatedStream() as any);
+    await expect(chatComplete(env, EXTERNAL, { ...OPTS, externalModel: "@cf/meta/llama-4-scout-17b-16e-instruct" })).rejects.toThrow(/truncated/);
+  });
+
   it("classifyEntry parses the external model's JSON exactly as it parsed Workers AI output", async () => {
     stubChatFetch('{"importance": 5, "canonical": true, "kind": "episodic"}');
     const env = makeTestEnv(undefined, { CHAT_API_KEY: "test-key" });

@@ -634,7 +634,11 @@ describe("membership catalogue face honesty", () => {
   });
   const call = (catalogue: unknown) => handleMembershipSessionRoute(
     req("/cockpit/api/membership/catalogue"), url, session,
-    { ...deps, loadCatalogue: async () => catalogue });
+    // Fresh brake per call: the shared default status limiter
+    // (60/min) is exhausted by the polluted-variant loop and
+    // would 429 later suites in this file.
+    { ...deps, statusLimiter: new MembershipRateLimiter(1000),
+      loadCatalogue: async () => catalogue });
   it("honest catalogue passes, extra fields stripped", async () => {
     const res = await call(honest());
     expect(res?.status).toBe(200);
@@ -759,6 +763,20 @@ describe("membership catalogue face honesty", () => {
       { ...honest(), tiers: [tier("free", {
           data: { mode: { sellable: 1 }, api: "yes" } }),
         tier("entry"), tier("medium"), tier("advanced")] },
+      // Data entitlement identity is producer-fixed per tier:
+      // free claiming API, entry claiming selective single-buy,
+      // or medium wearing the advanced all-data mode displays
+      // a data entitlement the contract never grants that tier.
+      { ...honest(), tiers: [tier("free", { data: { api: true } }),
+        tier("entry"), tier("medium"), tier("advanced")] },
+      { ...honest(), tiers: [tier("free"),
+        tier("entry", { data: { selective_single_buy: true } }),
+        tier("medium"), tier("advanced")] },
+      { ...honest(), tiers: [tier("free"), tier("entry"),
+        tier("medium", { data: { mode: "all_data_by_category_single_buy_api" } }),
+        tier("advanced")] },
+      { ...honest(), tiers: [tier("free"), tier("entry"), tier("medium"),
+        tier("advanced", { data: { api: false } })] },
       "not-object",
     ];
     for (const v of variants) expect((await call(v))?.status).toBe(503);

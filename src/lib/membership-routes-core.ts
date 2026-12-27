@@ -254,10 +254,21 @@ function sanitizeCatalogue(raw: unknown): Record<string, unknown> | null {
         if ("data_source_quota" in t && t.data_source_quota !== v)
           return null;
       }
-      if ("mode" in d && (typeof d.mode !== "string" || !d.mode.trim() ||
-        d.mode.length > 64)) return null;
-      for (const k of ["selective_single_buy", "api"])
-        if (k in d && typeof d[k] !== "boolean") return null;
+      // Data entitlement identity is producer-fixed per tier
+      // (planPackageFourTier): type checks alone let a polluted
+      // free row claim api:true / an all-data mode, and the
+      // cockpit would display a data entitlement the contract
+      // never grants that tier. Present fields must name the
+      // tier's own mode/selective/api truth, absent stays absent.
+      const dataIdentity = [
+        { mode: "headline_shallow", selective_single_buy: false, api: false },
+        { mode: "choose_one_source", selective_single_buy: false, api: false },
+        { mode: "iot_data_selective_single_buy", selective_single_buy: true, api: false },
+        { mode: "all_data_by_category_single_buy_api", selective_single_buy: true, api: true },
+      ][i];
+      if ("mode" in d && d.mode !== dataIdentity.mode) return null;
+      for (const k of ["selective_single_buy", "api"] as const)
+        if (k in d && d[k] !== dataIdentity[k]) return null;
       clean.data = pick(d, ["mode", "source_quota", "selective_single_buy", "api"]);
     } else if ("data" in t) return null;
     tiers.push(clean);

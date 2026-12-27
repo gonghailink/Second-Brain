@@ -552,11 +552,16 @@ export function memberEntitlement(
   // minting faces add exactly that many days). The old flat +366
   // ceiling let a polluted row mint up to a year of entitlement
   // under a 7-day grace config; bound it by the config itself.
+  // A bare grace row with no paid-through day has no paid basis
+  // at all: the active and renewal faces already refuse such
+  // legacy/polluted rows, so grace must not entitle on a lone
+  // graceUntilDay inside the configured window either.
   if (
     sub.status === "grace" &&
-    (!validDay(sub.graceUntilDay) || (sub.graceUntilDay as number) < todayDay ||
+    (!validDay(sub.paidThroughDay) ||
+      !validDay(sub.graceUntilDay) || (sub.graceUntilDay as number) < todayDay ||
       (sub.graceUntilDay as number) >
-        Math.max(todayDay, validDay(sub.paidThroughDay) ? sub.paidThroughDay : todayDay) + graceCap(cfg))
+        Math.max(todayDay, sub.paidThroughDay as number) + graceCap(cfg))
   ) {
     return false;
   }

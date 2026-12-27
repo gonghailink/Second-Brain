@@ -586,3 +586,19 @@ describe("member contract grace config horizon gate (body48)", () => {
     expect(memberEntitlement(cfg, late, "u1", "data1", false, 208)).toBe(false);
   });
 });
+
+describe("member contract bare grace entitlement gate (body49)", () => {
+  it("grace row without paid-through basis never entitles, even within configured grace", () => {
+    for (const graceUntilDay of [100, 107]) {
+      const bare: MemberLedger = { seenEventIds: new Set(), subscriptions: new Map([["u1",
+        { tier: "high", status: "grace" as const, graceUntilDay }]]) };
+      expect(memberEntitlement(cfg, bare, "u1", "api", false, 100)).toBe(false);
+    }
+  });
+  it("well-formed grace with paid-through basis still entitles until grace day", () => {
+    const grace = applyMemberWebhook(cfg, paid,
+      { id: "r49a", type: "cancel", userId: "u1" }, true, 110).next;
+    expect(memberEntitlement(cfg, grace, "u1", "data1", false, 137)).toBe(true);
+    expect(memberEntitlement(cfg, grace, "u1", "data1", false, 138)).toBe(false);
+  });
+});

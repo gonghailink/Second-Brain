@@ -388,8 +388,22 @@ export async function handleMembershipSessionRoute(
     : isTasks
       ? (deps.tasksLimiter ?? defaultTasksLimiter)
       : (deps.statusLimiter ?? defaultStatusLimiter);
-  if (!limiter.check(session.userId)) {
+  // Only an exact boolean true passes the brake: a polluted/
+  // regressed limiter returning a truthy non-boolean ("yes", 1,
+  // an object) must not wave traffic past the per-user brake into
+  // the account-row re-read, and a throwing brake fails closed
+  // private 503, never an unhandled 500. Honest false is the 429.
+  let brake: unknown;
+  try {
+    brake = limiter.check(session.userId);
+  } catch {
+    return json(503, { ok: false, error: "membership_backend_unavailable" });
+  }
+  if (brake === false) {
     return json(429, { ok: false, error: "rate_limited" });
+  }
+  if (brake !== true) {
+    return json(503, { ok: false, error: "membership_backend_unavailable" });
   }
 
   // Effective session from the account row, never the login snapshot:
@@ -482,11 +496,16 @@ export async function handleMembershipSessionRoute(
     } catch {
       return json(503, { ok: false, error: "membership_backend_unavailable" });
     }
-    const allowed =
-      verdict === true ||
-      (typeof verdict === "object" && verdict !== null &&
-        (verdict as { allowed?: unknown }).allowed === true);
-    if (!allowed) return json(200, { ok: true, locked: true, tasks: [] });
+    // Same honest gate as the status face: a verdict for another
+    // feature, a priced verdict, a non-boolean allowed, or a bare
+    // boolean is a malformed backend answer (503, titles never
+    // listed), never an unlock. Honest allowed=false stays locked.
+    const cleanVerdict = sanitizeStatusFeatures(
+      ["task_center"], { task_center: verdict });
+    if (cleanVerdict === null)
+      return json(503, { ok: false, error: "membership_backend_unavailable" });
+    if (!cleanVerdict.task_center.allowed)
+      return json(200, { ok: true, locked: true, tasks: [] });
     let tasks: readonly { id: string; title: string; status: string }[] = [];
     if (deps.listTasks) {
       let raw: unknown;

@@ -449,6 +449,42 @@ describe("membership narrow routes", () => {
     for (const s of seen) expect(s).toEqual(session);
   });
 
+  it("brake verdicts pass honest gate, truthy is not a pass", async () => {
+    const statusUrl = new URL("https://brain.333200.xyz/cockpit/api/membership/status");
+    let resolverCalls = 0;
+    const base = {
+      ...deps,
+      resolveEffectiveSession: async (s: { userId: string; role: "admin" | "member"; exp: number }) => {
+        resolverCalls += 1;
+        return s;
+      },
+    };
+    // A regressed brake returning a truthy non-boolean must not wave
+    // traffic past the per-user brake into the account-row re-read,
+    // and a throwing brake is a private 503, never an unhandled 500.
+    for (const verdict of ["yes", 1, {}, []]) {
+      const res = await handleMembershipSessionRoute(
+        req("/cockpit/api/membership/status"), statusUrl, session,
+        { ...base, statusLimiter: { check: () => verdict as never } });
+      expect(res?.status).toBe(503);
+    }
+    const thrown = await handleMembershipSessionRoute(
+      req("/cockpit/api/membership/status"), statusUrl, session,
+      { ...base, statusLimiter: { check: () => { throw new Error("brake down"); } } });
+    expect(thrown?.status).toBe(503);
+    expect(thrown?.headers.get("cache-control")).toContain("no-store");
+    expect(resolverCalls).toBe(0);
+    // Honest false is still the 429 brake, honest true still passes.
+    const limited = await handleMembershipSessionRoute(
+      req("/cockpit/api/membership/status"), statusUrl, session,
+      { ...base, statusLimiter: { check: () => false } });
+    expect(limited?.status).toBe(429);
+    const ok = await handleMembershipSessionRoute(
+      req("/cockpit/api/membership/status"), statusUrl, session,
+      { ...base, statusLimiter: { check: () => true } });
+    expect(ok?.status).toBe(200);
+  });
+
   it("per-user brake fires before the account-row re-read, not after", async () => {
     // The re-read is itself a D1 read: a brake checked after it would
     // leave that read hammerable by one session rotating IPs.
@@ -525,6 +561,31 @@ describe("membership tasks honest gate", () => {
         req("/cockpit/api/membership/tasks"), url, session, taskDeps(async () => rows));
       expect(res?.status).toBe(503);
     }
+  });
+  it("task verdict passes the same honest gate as status", async () => {
+    // A verdict for another feature, a priced verdict, or a bare
+    // boolean must not unlock titles: the task face reads the same
+    // can_use verdict shape the status face already gates.
+    for (const verdict of [
+      { allowed: true, feature: "chart_basic", price: null },
+      { allowed: true, feature: "task_center", price: 100 },
+      { allowed: "yes", feature: "task_center", price: null },
+      true,
+    ]) {
+      let listed = 0;
+      const res = await handleMembershipSessionRoute(
+        req("/cockpit/api/membership/tasks"), url, session,
+        { ...deps, canUse: async () => verdict,
+          listTasks: async () => { listed++; return [{ id: "t1", title: "x", status: "pending" }]; } });
+      expect(res?.status).toBe(503);
+      expect(listed).toBe(0);
+    }
+    const honest = await handleMembershipSessionRoute(
+      req("/cockpit/api/membership/tasks"), url, session,
+      { ...deps, canUse: async () => ({ allowed: true, feature: "task_center", price: null }),
+        listTasks: async () => [{ id: "t1", title: "x", status: "pending" }] });
+    expect(honest?.status).toBe(200);
+    expect(((await honest!.json()) as any).locked).toBe(false);
   });
   it("frontend refuses locked payload carrying titles", async () => {
     const { createRequire } = await import("node:module");

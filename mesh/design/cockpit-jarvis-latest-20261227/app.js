@@ -436,27 +436,32 @@ if(typeof module!=='undefined')Object.assign(module.exports,{setAggregateConsent
 // evidence-gated completion, empty board hangs a waiting sign, never urges
 // slot-filling) + command execution mapping. Local preview only.
 state.workbench={capacity:null,adaptive:true,tasks:[],nextId:1};
-function addTask(title,size,owner){
- const t=String(title||'').trim();if(!t)return null;
+function addTask(title,size,owner){ // workbench_task_gate: real strings only, no coercion/control, bounded log
+ if(typeof title!=='string')return null;
+ const t=title.trim();if(!t)return null;
  if(t.length>120)return {error:'title_too_long',completed:false};
+ if(/[\u0000-\u001f\u007f]/.test(t))return {error:'title_bad',completed:false};
+ if(state.workbench.tasks.length>=500)return {error:'task_log_full',completed:false};
  const norm=t.toLowerCase().replace(/\s+/g,' ');
  if(state.workbench.tasks.some(x=>x.status==='active'&&x.title.toLowerCase().replace(/\s+/g,' ')===norm))
   return {error:'duplicate_active',title:t,completed:false};
- const o=String(owner||'').trim();
- if(o.length>40)return {error:'owner_too_long',completed:false};
+ const o=(owner===undefined||owner===null||owner==='')?null:cleanPersonText(owner,40);
+ if(owner!==undefined&&owner!==null&&owner!==''&&!o)
+  return {error:(typeof owner==='string'&&owner.trim().length>40)?'owner_too_long':'owner_bad',completed:false};
  const s=['S','M','L'].includes(size)?size:'M';
  const task={id:state.workbench.nextId++,title:t,size:s,status:'active',artifact:null,
-  owner:o||null,completedBy:null};
+  owner:o,completedBy:null};
  state.workbench.tasks.push(task);return Object.assign({},task);}
 function completeTask(id,artifact,by){
  const task=state.workbench.tasks.find(x=>x.id===id);
  if(!task||task.status!=='active')return null;
- const a=String(artifact||'').trim();
- if(!a)return {error:'artifact_required',id,completed:false};
+ if(typeof artifact!=='string'||!artifact.trim())
+  return {error:'artifact_required',id,completed:false};
+ const a=artifact.trim();
  if(a.length>500)return {error:'artifact_too_long',id,completed:false};
- if(a.length<5||!/[\/.]/.test(a)||/^(done|ok|完成)$/i.test(a))
+ if(a.length<5||!/[\/.]/.test(a)||/^(done|ok|完成)$/i.test(a)||/[\u0000-\u001f\u007f]/.test(a))
   return {error:'artifact_not_evidence',id,completed:false};
- const who=String(by||'').trim();
+ const who=cleanPersonText(by,40);
  if(!who)return {error:'completer_required',id,completed:false};
  if(task.owner&&who!==task.owner&&who!=='helmsman')
   return {error:'operator_only_completion',id,completed:false};
@@ -475,7 +480,7 @@ function workbenchBoard(){
 function runCommand(id){
  const map={store:'membershipBox',charts:'chartBox',team:'teamBox',
   privacy:'privacyBox',settings:'settingsBox',help:'helpBox',workbench:'workBox',meaning:'meaningBox',junshi:'junshiBox',status:'statusBox'};
- return map[id]?{command:id,panel:map[id],previewOnly:true}:null;}
+ return (typeof id==='string'&&Object.prototype.hasOwnProperty.call(map,id))?{command:id,panel:map[id],previewOnly:true}:null;}
 COMMANDS.push({id:'workbench',label:'Open Workbench lines'});
 function renderWorkbench(){const b=document.getElementById('workBox');if(!b)return;
  const w=workbenchBoard();

@@ -298,6 +298,16 @@ assert.strictEqual(m.workbenchBoard().waitingSign,null);
 assert.strictEqual(m.runCommand('workbench').panel,'workBox');
 assert.strictEqual(m.runCommand('store').panel,'membershipBox');
 assert.strictEqual(m.runCommand('junk'),null);
+assert.strictEqual(m.addTask({toString:()=>'fake task'},'M','liudi'),null);
+assert.strictEqual(m.addTask('bad\u0001title').error,'title_bad');
+assert.strictEqual(m.addTask('owned bad','M',{toString:()=>'liudi'}).error,'owner_bad');
+const tGate=m.addTask('gate line','M','liudi');
+assert.strictEqual(m.completeTask(tGate.id,{toString:()=>'wiki/x.md'},'liudi').error,'artifact_required');
+assert.strictEqual(m.completeTask(tGate.id,'wiki/x.md',{toString:()=>'liudi'}).error,'completer_required');
+assert.strictEqual(m.completeTask(tGate.id,'wiki/x\u0001.md','liudi').error,'artifact_not_evidence');
+assert.strictEqual(m.runCommand('__proto__'),null);
+assert.strictEqual(m.runCommand('constructor'),null);
+assert.strictEqual(m.completeTask(tGate.id,'wiki/gate.md','liudi').status,'done');
 assert.ok(m.commandPalette('workbench').includes('workbench'));
 
 const ms=m.searchMeaning('八维','zh');
@@ -838,6 +848,7 @@ ck('byo_key_gate','byo_key_gate' in js and "typeof raw!=='string'" in js and 'k.
 ck('personal_source_gate','personal_source_gate' in js and 'cleanPersonText' in js and 'source_limit' in js and "hasOwnProperty.call(STORAGE" in js)
 ck('catalogue_price_gate','catalogue_price_gate' in js and 'cleanCataloguePrices' in js and 'Number.isSafeInteger(x.price_cents)' in js and "o.sellable!==0" in js)
 ck('ai_role_memory_gate','ai_role_memory_gate' in js and 'aiMemberOf' in js and 'memory.length>=500' in js)
+ck('workbench_task_gate','workbench_task_gate' in js and 'task_log_full' in js and 'title_bad' in js and 'hasOwnProperty.call(map,id)' in js)
 ck('evidence_time_gate','evidenceTimeGate' in js and 'EVIDENCE_FUTURE_SKEW_MS' in js and "isNaN(Date.parse(at))" not in js)
 for n, v in checks: print(n, 'PASS' if v else 'FAIL')
 ok = sum(v for _, v in checks)

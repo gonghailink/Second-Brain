@@ -230,6 +230,17 @@ assert.strictEqual(m.markAllRead(),0);
 assert.deepStrictEqual(m.commandPalette('privacy'),['privacy']);
 assert.strictEqual(m.commandPalette('').length,23);
 assert.deepStrictEqual(m.commandPalette('zzzz'),[]);
+assert.strictEqual(m.addReminder('bad','2026-99-99'),null);
+assert.strictEqual(m.addReminder('bad2','not-a-date'),null);
+assert.strictEqual(m.addReminder('bad3',{evil:1}),null);
+assert.strictEqual(m.matrixDailyReminder('2026-99-99'),null);
+assert.strictEqual(m.state.lastMatrixReminderDay,'2026-12-28');
+const imm=m.addReminder('immediate');assert.ok(m.dueReminders('garbage').some(x=>x.id===imm.id));
+assert.ok(!m.dueReminders('garbage').some(x=>x.at));
+assert.strictEqual(m.setAggregateConsent(true,'1999-99-99'),null);
+assert.strictEqual(m.privacyPanel().aggregateConsent,false);
+const nn=m.notify('k'.repeat(100),'y'.repeat(5000));
+assert.strictEqual(nn.kind.length,24);assert.strictEqual(nn.text.length,500);
 
 assert.strictEqual(m.workbenchBoard().capacity,null);
 assert.strictEqual(m.workbenchBoard().adaptive,true);
@@ -683,6 +694,7 @@ ck('erp_workorder_completion_gate','operator_only_completion' in js and 'duplica
 ck('junshi_triangulation_gate','duplicateSourceRejected' in js and 'evidence_too_many' in js and "typeof e.value==='number'" in js)
 ck('weather_freshness_gate','WEATHER_MAX_AGE_MS' in js and 'weatherFresh' in js and "typeof t!=='number'" in js)
 ck('skin_restore_gate','cleanSkin' in js and 'validDayKey' in js and 'Object.assign(state.skin' not in js)
+ck('time_evidence_gate','validTimeEvidence' in js and 'reminderNextId' in js and 'notifyNextId' in js)
 for n, v in checks: print(n, 'PASS' if v else 'FAIL')
 ok = sum(v for _, v in checks)
 print(f"{ok}/{len(checks)}")

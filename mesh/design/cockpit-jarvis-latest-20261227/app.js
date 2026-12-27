@@ -284,12 +284,19 @@ function toggleMediaPlay(media){if(state.media.playing){state.media.playing=fals
  state.media.playing=true;state.media.sourceUrl=url;state.media.source=src;state.media.observedAt=at;
  state.media.externalUrls=[url];
  return {kind:state.media.kind,playing:true,previewOnly:true,status:'playing',source:src,observed_at:at};}
+function validTimeEvidence(v){if(typeof v!=='string')return false;const t=v.trim();
+ if(!t||t.length>40||!/^\d{4}-\d{2}-\d{2}([T ].*)?$/.test(t))return false;
+ return validDayKey(t.slice(0,10))&&Number.isFinite(Date.parse(t));}
 function addReminder(text,at){const t=String(text||'').trim().slice(0,120);if(!t)return null;
- const r={id:state.reminders.length+1,text:t,at:at||null,read:false};
- state.reminders.push(r);return r;}
-function dueReminders(nowIso){return state.reminders.filter(r=>!r.read&&(!r.at||String(r.at)<=String(nowIso||'')));}
+ if(at!==undefined&&at!==null&&at!==''&&!validTimeEvidence(at))return null;
+ state.reminderNextId=state.reminderNextId||state.reminders.reduce((a,r)=>Math.max(a,r.id||0),0)+1;
+ const r={id:state.reminderNextId++,text:t,at:at?String(at).trim():null,read:false};
+ state.reminders.push(r);if(state.reminders.length>200)state.reminders.splice(0,state.reminders.length-200);return r;}
+function dueReminders(nowIso){const now=nowIso===undefined||nowIso===null||nowIso===''?Date.now():Date.parse(nowIso);
+ return state.reminders.filter(r=>{if(r.read)return false;if(!r.at)return true;
+  if(!validTimeEvidence(r.at)||!Number.isFinite(now))return false;return Date.parse(r.at)<=now;});}
 function markReminderRead(id){const r=state.reminders.find(x=>x.id===id);if(!r)return false;r.read=true;return true;}
-function matrixDailyReminder(day){const d=String(day||'').slice(0,10);if(!d)return null;
+function matrixDailyReminder(day){const d=String(day||'').trim().slice(0,10);if(!validDayKey(d))return null;
  if(state.lastMatrixReminderDay===d)return null;state.lastMatrixReminderDay=d;persist();
  return addReminder(cockpitT('reminder'),d);}
 function generalSettings(){return {lang:state.lang,skin:Object.assign({},state.skin),
@@ -362,8 +369,10 @@ if(typeof module!=='undefined')Object.assign(module.exports,{postGroup,groupMess
 // admin never sees raw user data), notification centre, command palette. Local preview only.
 state.privacy={aggregateConsent:false,consentLog:[],rawVisibleToAdmin:false,sovereignty:'user'};
 state.notifications=[];
-function setAggregateConsent(on,at){const v=on===true;state.privacy.aggregateConsent=v;
- state.privacy.consentLog.push({on:v,at:at||new Date().toISOString(),revocable:true});
+function setAggregateConsent(on,at){if(at!==undefined&&at!==null&&at!==''&&!validTimeEvidence(at))return null;
+ const v=on===true;state.privacy.aggregateConsent=v;
+ state.privacy.consentLog.push({on:v,at:at?String(at).trim():new Date().toISOString(),revocable:true});
+ if(state.privacy.consentLog.length>500)state.privacy.consentLog.splice(0,state.privacy.consentLog.length-500);
  return {aggregateConsent:v,defaultOff:true,revocable:true,deidentifiedOnly:true};}
 function privacyPanel(){return {sovereignty:'user',aggregateConsent:state.privacy.aggregateConsent,
  rawVisibleToAdmin:false,deidentifiedOnly:true,revocable:true,consentEvents:state.privacy.consentLog.length};}
@@ -372,9 +381,11 @@ function exportOwnData(){return {owner:state.owner||'主人',points:(typeof POIN
  format:'json-preview',includesRawOfOthers:false};}
 function deleteOwnDataPreview(){return {previewOnly:true,deleted:false,scope:'own-data-only',
  requiresConfirm:true,irreversibleAfterConfirm:true};}
-function notify(kind,text){const t=String(text||'').trim();if(!t)return null;
- const n={id:state.notifications.length+1,kind:String(kind||'info'),text:t,read:false};
- state.notifications.push(n);return n;}
+function notify(kind,text){const t=String(text||'').trim().slice(0,500);if(!t)return null;
+ const k=String(kind||'info').trim().slice(0,24)||'info';
+ state.notifyNextId=state.notifyNextId||state.notifications.reduce((a,n)=>Math.max(a,n.id||0),0)+1;
+ const n={id:state.notifyNextId++,kind:k,text:t,read:false};
+ state.notifications.push(n);if(state.notifications.length>200)state.notifications.splice(0,state.notifications.length-200);return n;}
 function unreadCount(){return state.notifications.filter(n=>!n.read).length;}
 function markAllRead(){state.notifications.forEach(n=>n.read=true);return unreadCount();}
 const COMMANDS=[{id:'store',label:'Open Store membership'},{id:'charts',label:'Open Charts'},

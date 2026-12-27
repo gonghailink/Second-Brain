@@ -122,7 +122,7 @@ describe("readStreamText()", () => {
       'data: {"choices":[{"delta":{"content":"Hello","role":"assistant"},"finish_reason":null,"index":0,"logprobs":null}],"object":"chat.completion.chunk"}\n',
       'data: {"choices":[{"delta":{"content":" from"},"finish_reason":null,"index":0}]}\n',
       'data: {"choices":[{"delta":{"content":" gpt-oss"},"finish_reason":null,"index":0}]}\n',
-      'data: {"choices":[],"created":1,"object":"chat.completion.chunk","usage":{"prompt_tokens":1,"completion_tokens":1,"total_tokens":2}}\n',
+      'data: {"choices":[],"created":1700000000,"object":"chat.completion.chunk","usage":{"prompt_tokens":1,"completion_tokens":1,"total_tokens":2}}\n',
       'data: {"response":"","usage":{"prompt_tokens":1,"completion_tokens":1,"total_tokens":2}}\n',
       "data: [DONE]\n",
     ]);
@@ -153,7 +153,7 @@ describe("readStreamText()", () => {
 
   it("tolerates choices: [] and a missing delta without throwing", async () => {
     const stream = streamFromStrings([
-      'data: {"choices":[],"created":1,"object":"chat.completion.chunk"}\n',
+      'data: {"choices":[],"created":1700000000,"object":"chat.completion.chunk"}\n',
       'data: {"choices":[{"finish_reason":null,"index":0}]}\n',
       'data: {"choices":[{"delta":{},"finish_reason":null,"index":0}]}\n',
       'data: {"choices":[{"delta":{"content":"ok"}}]}\n',
@@ -416,7 +416,7 @@ describe("readStreamText()", () => {
       await expect(readStreamText(streamFromStrings([line]))).rejects.toThrow(/incomplete.*invalid_channel/);
     }
     const normal = streamFromStrings([
-      'data: {"id":"x","object":"chat.completion.chunk","created":1,"model":"m","thinking":"","citations":[],"choices":[{"index":0,"delta":{"content":"ok"},"logprobs":null,"finish_reason":"stop"}]}\n',
+      'data: {"id":"x","object":"chat.completion.chunk","created":1700000000,"model":"m","thinking":"","citations":[],"choices":[{"index":0,"delta":{"content":"ok"},"logprobs":null,"finish_reason":"stop"}]}\n',
     ]);
     expect(await readStreamText(normal)).toBe("ok");
   });
@@ -437,14 +437,14 @@ describe("readStreamText()", () => {
     const chunk = (id: string, created: number, model: string, content: string, finish = "null") =>
       `data: {"id":"${id}","object":"chat.completion.chunk","created":${created},"model":"${model}","choices":[{"index":0,"delta":{"content":"${content}"},"finish_reason":${finish}}]}\n`;
     for (const lines of [
-      [chunk("a", 1, "m", "ok "), chunk("b", 1, "m", "poison", '"stop"')],
-      [chunk("a", 1, "m", "ok "), chunk("a", 2, "m", "poison", '"stop"')],
-      [chunk("a", 1, "m", "ok "), chunk("a", 1, "other", "poison", '"stop"')],
+      [chunk("a", 1700000001, "m", "ok "), chunk("b", 1700000001, "m", "poison", '"stop"')],
+      [chunk("a", 1700000001, "m", "ok "), chunk("a", 1700000002, "m", "poison", '"stop"')],
+      [chunk("a", 1700000001, "m", "ok "), chunk("a", 1700000001, "other", "poison", '"stop"')],
     ]) {
       await expect(readStreamText(streamFromStrings(lines))).rejects.toThrow(/incomplete.*invalid_identity/);
     }
     const normal = streamFromStrings([
-      chunk("a", 1, "m", "ok "),
+      chunk("a", 1700000001, "m", "ok "),
       'data: {"choices":[{"index":0,"delta":{"content":"done"},"finish_reason":"stop"}]}\n',
     ]);
     expect(await readStreamText(normal)).toBe("ok done");

@@ -649,7 +649,7 @@ const env = makeTestEnv(undefined, { EMBEDDING_API_KEY: "test-key" });
       const wenv = makeTestEnv(undefined, { AI: { run: vi.fn().mockResolvedValue(result) } as unknown as Ai });
       await expect(embedMany(["a"], wenv, cfg)).rejects.toThrow(/identity/);
     }
-    const wenv = makeTestEnv(undefined, { AI: { run: vi.fn().mockResolvedValue({ id: "x", created: 1, data: [[3, 4]] }) } as unknown as Ai });
+    const wenv = makeTestEnv(undefined, { AI: { run: vi.fn().mockResolvedValue({ id: "x", created: 1700000000, data: [[3, 4]] }) } as unknown as Ai });
     await expect(embedMany(["a"], wenv, cfg)).resolves.toEqual([[3, 4]]);
   });
 
@@ -711,6 +711,21 @@ const env = makeTestEnv(undefined, { EMBEDDING_API_KEY: "test-key" });
     const wenv = makeTestEnv(undefined, { AI: { run: vi.fn().mockResolvedValue({ id: "emb-" + "x".repeat(300), data: [[3, 4]] }) } as unknown as Ai });
     await expect(embedMany(["a"], wenv, cfg)).rejects.toThrow(/identity/);
     const ok = makeTestEnv(undefined, { AI: { run: vi.fn().mockResolvedValue({ id: "emb-" + "x".repeat(100), system_fingerprint: "fp_123", data: [[3, 4]] }) } as unknown as Ai });
+    await expect(embedMany(["a"], ok, cfg)).resolves.toEqual([[3, 4]]);
+  });
+
+  it("brain body80: ancient created identity claim fails closed on both embedding faces", async () => {
+    const env = makeTestEnv(undefined, { EMBEDDING_API_KEY: "k" });
+    for (const created of [0, 946684800]) {
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({
+        object: "list", created, data: [{ index: 0, embedding: [3, 4, 99] }],
+      }), { status: 200, headers: { "Content-Type": "application/json" } })));
+      await expect(embedMany(["a"], env, EXTERNAL)).rejects.toThrow(/identity/);
+    }
+    const cfg = { ...DEFAULTS, EMBEDDING_DIM: 2 };
+    const wenv = makeTestEnv(undefined, { AI: { run: vi.fn().mockResolvedValue({ created: 0, data: [[3, 4]] }) } as unknown as Ai });
+    await expect(embedMany(["a"], wenv, cfg)).rejects.toThrow(/identity/);
+    const ok = makeTestEnv(undefined, { AI: { run: vi.fn().mockResolvedValue({ created: Math.floor(Date.now() / 1000), data: [[3, 4]] }) } as unknown as Ai });
     await expect(embedMany(["a"], ok, cfg)).resolves.toEqual([[3, 4]]);
   });
 
@@ -804,14 +819,14 @@ const env = makeTestEnv(undefined, { EMBEDDING_API_KEY: "test-key" });
     const texts = Array.from({ length: 26 }, (_, i) => `t${i}`);
     const env = makeTestEnv(undefined, { EMBEDDING_API_KEY: "test-key" });
     for (const second of [
-      { id: "emb-2", created: 100, system_fingerprint: "fp-1" },
-      { id: "emb-1", created: 200, system_fingerprint: "fp-1" },
-      { id: "emb-1", created: 100, system_fingerprint: "fp-2" },
+      { id: "emb-2", created: 1700000100, system_fingerprint: "fp-1" },
+      { id: "emb-1", created: 1700000200, system_fingerprint: "fp-1" },
+      { id: "emb-1", created: 1700000100, system_fingerprint: "fp-2" },
     ]) {
       let call = 0;
       vi.stubGlobal("fetch", vi.fn().mockImplementation(async (_url: string, init?: RequestInit) => {
         const input = JSON.parse(String(init?.body ?? "{}")).input as string[];
-        const identity = call++ === 0 ? { id: "emb-1", created: 100, system_fingerprint: "fp-1" } : second;
+        const identity = call++ === 0 ? { id: "emb-1", created: 1700000100, system_fingerprint: "fp-1" } : second;
         return new Response(JSON.stringify({
           object: "list", ...identity,
           data: input.map((_, i) => ({ index: i, embedding: [3, 4, 99] })),
@@ -823,7 +838,7 @@ const env = makeTestEnv(undefined, { EMBEDDING_API_KEY: "test-key" });
     let call = 0;
     vi.stubGlobal("fetch", vi.fn().mockImplementation(async (_url: string, init?: RequestInit) => {
       const input = JSON.parse(String(init?.body ?? "{}")).input as string[];
-      const identity = call++ === 0 ? { id: "emb-1", created: 100, system_fingerprint: "fp-1" } : { id: "emb-1", created: 100 };
+      const identity = call++ === 0 ? { id: "emb-1", created: 1700000100, system_fingerprint: "fp-1" } : { id: "emb-1", created: 1700000100 };
       return new Response(JSON.stringify({
         object: "list", ...identity,
         data: input.map((_, i) => ({ index: i, embedding: [3, 4, 99] })),

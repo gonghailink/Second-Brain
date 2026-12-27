@@ -182,8 +182,14 @@ function invalidIdentity(d: any): boolean {
   // created must be a non-negative integer epoch no more than a
   // day ahead of now (wide clock-skew headroom); absent/null and
   // past epochs pass.
+  // Brain blueprint body80: body77 gated created against the
+  // future, but an ancient epoch still passed — created 0 / 2000
+  // beside a clean answer or vector batch was digested as a fresh
+  // complete result on all four faces, a replayed identity
+  // declaration no caller could date. A present created must be
+  // no earlier than 2020-01-01; absent/null passes.
   if (d.created !== undefined && d.created !== null &&
-      (!Number.isInteger(d.created) || d.created < 0 ||
+      (!Number.isInteger(d.created) || d.created < 1577836800 ||
        d.created > Math.floor(Date.now() / 1000) + 86400)) return true;
   if (d.system_fingerprint !== undefined && d.system_fingerprint !== null && blankClaim(d.system_fingerprint)) return true;
   return false;

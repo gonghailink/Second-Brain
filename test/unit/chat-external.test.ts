@@ -698,7 +698,7 @@ const env = makeTestEnv(undefined, { CHAT_API_KEY: "k" });
     ).body;
     workers.AI.run = vi.fn().mockImplementation(async () => streamOf({ created: "now" })) as any;
     await expect(chatComplete(workers, DEFAULTS, OPTS)).rejects.toThrow(/identity/);
-    workers.AI.run = vi.fn().mockImplementation(async () => streamOf({ id: "x", created: 1 })) as any;
+    workers.AI.run = vi.fn().mockImplementation(async () => streamOf({ id: "x", created: 1700000000 })) as any;
     expect(await chatComplete(workers, DEFAULTS, OPTS)).toBe("ok");
   });
 
@@ -735,7 +735,7 @@ const env = makeTestEnv(undefined, { CHAT_API_KEY: "k" });
       }), { status: 200, headers: { "Content-Type": "application/json" } })));
       await expect(chatComplete(env, EXTERNAL, OPTS)).rejects.toThrow(/identity/);
     }
-    for (const created of [Math.floor(Date.now() / 1000), 0, null]) {
+    for (const created of [Math.floor(Date.now() / 1000), 1700000000, null]) {
       vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({
         created, choices: [{ finish_reason: "stop", message: { role: "assistant", content: "ok" } }],
       }), { status: 200, headers: { "Content-Type": "application/json" } })));
@@ -785,6 +785,25 @@ const env = makeTestEnv(undefined, { CHAT_API_KEY: "test-key" });
     const workers = makeTestEnv();
     workers.AI.run = vi.fn().mockImplementation(async () => new Response(
       `data: ${JSON.stringify({ id: "chatcmpl-" + "x".repeat(300), response: "ok", finish_reason: "stop" })}\n\ndata: [DONE]\n\n`,
+    ).body) as any;
+    await expect(chatComplete(workers, DEFAULTS, OPTS)).rejects.toThrow(/identity/);
+  });
+
+  it("brain body80: ancient created identity claim fails closed on both chat faces", async () => {
+    const env = makeTestEnv(undefined, { CHAT_API_KEY: "k" });
+    for (const created of [0, 1, 946684800]) {
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({
+        created, choices: [{ finish_reason: "stop", message: { role: "assistant", content: "ok" } }],
+      }), { status: 200, headers: { "Content-Type": "application/json" } })));
+      await expect(chatComplete(env, EXTERNAL, OPTS)).rejects.toThrow(/identity/);
+    }
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({
+      created: Math.floor(Date.now() / 1000), choices: [{ finish_reason: "stop", message: { role: "assistant", content: "ok" } }],
+    }), { status: 200, headers: { "Content-Type": "application/json" } })));
+    expect(await chatComplete(env, EXTERNAL, OPTS)).toBe("ok");
+    const workers = makeTestEnv();
+    workers.AI.run = vi.fn().mockImplementation(async () => new Response(
+      `data: ${JSON.stringify({ created: 0, response: "ok", finish_reason: "stop" })}\n\ndata: [DONE]\n\n`,
     ).body) as any;
     await expect(chatComplete(workers, DEFAULTS, OPTS)).rejects.toThrow(/identity/);
   });

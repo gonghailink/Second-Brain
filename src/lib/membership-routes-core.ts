@@ -151,6 +151,7 @@ function sanitizeCatalogue(raw: unknown): Record<string, unknown> | null {
   const c = raw as Record<string, unknown>;
   if (c.sellable !== 0 || c.purchasable !== false || c.price !== null) return null;
   if (!Array.isArray(c.tiers) || c.tiers.length !== CATALOGUE_TIERS.length) return null;
+  const invalidConfig = c.config_valid === false;
   const tiers: Record<string, unknown>[] = [];
   for (let i = 0; i < CATALOGUE_TIERS.length; i++) {
     const row = c.tiers[i];
@@ -172,8 +173,29 @@ function sanitizeCatalogue(raw: unknown): Record<string, unknown> | null {
           ? t.price_cents === 0
           : t.price_cents > 0 && t.price_cents <= 99_999_999)))
       return null;
-    for (const q of ["storage_quota_bytes", "iot_device_quota", "group_quota", "data_source_quota"])
-      if (q in t && !nonNegIntOrNull(t[q])) return null;
+    // Quota face must be a shape the tier-config producer can
+    // emit: safe integers only (1e21 is an integer float64 but
+    // loses precision as a stored quota), storage positive,
+    // and the data-source identity (free fixed 0, entry a
+    // finite count >=1, medium/advanced null=unlimited or
+    // >=1). On an invalid config every quota is null (checked
+    // again below); a null storage/device/group quota beside
+    // a valid/absent validity claim is a shape no producer
+    // emits, and the cockpit would render it as real.
+    for (const q of ["storage_quota_bytes", "iot_device_quota", "group_quota", "data_source_quota"]) {
+      if (!(q in t)) continue;
+      const v = t[q];
+      if (invalidConfig) {
+        if (v !== null) return null;
+      } else if (q === "data_source_quota") {
+        if (i === 0 ? v !== 0
+          : i === 1 ? !(Number.isSafeInteger(v) && (v as number) >= 1)
+          : !(v === null || (Number.isSafeInteger(v) && (v as number) >= 1)))
+          return null;
+      } else if (!Number.isSafeInteger(v) ||
+        (q === "storage_quota_bytes" ? (v as number) <= 0 : (v as number) < 0))
+        return null;
+    }
     if (!Array.isArray(t.features) || t.features.length > 64) return null;
     const seen = new Set<string>();
     for (const f of t.features) {
@@ -217,7 +239,21 @@ function sanitizeCatalogue(raw: unknown): Record<string, unknown> | null {
     if (band !== undefined) clean.candidate_anchor_band_usd_monthly = band;
     if (t.data && typeof t.data === "object" && !Array.isArray(t.data)) {
       const d = t.data as Record<string, unknown>;
-      if ("source_quota" in d && !nonNegIntOrNull(d.source_quota)) return null;
+      // Nested source_quota follows the same identity as the
+      // top-level data_source_quota and must agree with it:
+      // the producer derives both from one config value, so a
+      // split face (top 1, nested 2 / free nested 5) is two
+      // truths in one row.
+      if ("source_quota" in d) {
+        const v = d.source_quota;
+        if (invalidConfig ? v !== null
+          : i === 0 ? v !== 0
+          : i === 1 ? !(Number.isSafeInteger(v) && (v as number) >= 1)
+          : !(v === null || (Number.isSafeInteger(v) && (v as number) >= 1)))
+          return null;
+        if ("data_source_quota" in t && t.data_source_quota !== v)
+          return null;
+      }
       if ("mode" in d && (typeof d.mode !== "string" || !d.mode.trim() ||
         d.mode.length > 64)) return null;
       for (const k of ["selective_single_buy", "api"])
@@ -225,6 +261,29 @@ function sanitizeCatalogue(raw: unknown): Record<string, unknown> | null {
       clean.data = pick(d, ["mode", "source_quota", "selective_single_buy", "api"]);
     } else if ("data" in t) return null;
     tiers.push(clean);
+  }
+  // Superset monotonicity, same rule the tier config enforces
+  // at write: no numeric (quota or priced price) may shrink
+  // up the tiers. An inverted face (advanced storage below
+  // free, entry priced above medium) is a catalogue the
+  // contract could never have produced. Null data-source
+  // quota is unlimited (infinity); unpriced rows are skipped
+  // for price order, never treated as 0.
+  if (!invalidConfig) {
+    for (const q of ["storage_quota_bytes", "iot_device_quota",
+      "group_quota", "data_source_quota", "price_cents"]) {
+      let last = -Infinity;
+      for (const t of tiers) {
+        if (!(q in t)) continue;
+        const v = t[q];
+        if (v === null) {
+          if (q === "data_source_quota") last = Infinity;
+          continue;
+        }
+        if (typeof v !== "number" || v < last) return null;
+        last = v;
+      }
+    }
   }
   if ("ok" in c && c.ok !== true) return null;
   if ("state" in c && (typeof c.state !== "string" || !c.state.trim() ||

@@ -305,3 +305,31 @@ describe("member contract paid-through expiry gate (body37)", () => {
     expect(extend.next.subscriptions.get("u1")?.paidThroughDay).toBe(430);
   });
 });
+
+describe("member contract paid-through horizon gate (body38)", () => {
+  it("one payment never mints a far-future paid-through day", () => {
+    for (const day of [467, 99999, Number.MAX_SAFE_INTEGER]) {
+      const r = applyMemberWebhook(cfg, empty,
+        { id: `h${day}`, type: "payment_succeeded", userId: "u2", tier: "entry", amountCents: 1500, paidThroughDay: day }, true, 100);
+      expect(r.ok).toBe(false);
+      expect(r.next.subscriptions.size).toBe(0);
+    }
+    // a full year period from today is the longest single purchase
+    const year = applyMemberWebhook(cfg, empty,
+      { id: "h-year", type: "payment_succeeded", userId: "u2", tier: "entry", amountCents: 1500, paidThroughDay: 466 }, true, 100);
+    expect(year.ok).toBe(true);
+    expect(memberEntitlement(cfg, year.next, "u2", "data1", false, 466)).toBe(true);
+  });
+  it("stacked renewal extends at most one year beyond the day on record", () => {
+    const cur = applyMemberWebhook(cfg, empty,
+      { id: "h1", type: "payment_succeeded", userId: "u1", tier: "high", amountCents: 7000, paidThroughDay: 400 }, true, 100).next;
+    const jump = applyMemberWebhook(cfg, cur,
+      { id: "h2", type: "payment_succeeded", userId: "u1", tier: "high", amountCents: 7000, paidThroughDay: 767 }, true, 101);
+    expect(jump.ok).toBe(false);
+    expect(jump.next.subscriptions.get("u1")?.paidThroughDay).toBe(400);
+    const stack = applyMemberWebhook(cfg, cur,
+      { id: "h3", type: "payment_succeeded", userId: "u1", tier: "high", amountCents: 7000, paidThroughDay: 766 }, true, 101);
+    expect(stack.ok).toBe(true);
+    expect(stack.next.subscriptions.get("u1")?.paidThroughDay).toBe(766);
+  });
+});

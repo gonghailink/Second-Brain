@@ -290,8 +290,18 @@ export function applyMemberWebhook(
     // later cheaper/shorter payment must never shorten the
     // paid-through day already on record.
     const cur = subs.get(event.userId);
+    // One payment buys at most the longest period (year): a
+    // far-future paid-through day would mint near-eternal
+    // entitlement from a single period price. Stacked renewal
+    // may extend one year beyond the day already on record,
+    // never jump further in one event.
+    const horizonBase = Math.max(
+      todayDay,
+      cur && validDay(cur.paidThroughDay) ? cur.paidThroughDay : todayDay,
+    );
     if (
       !validDay(event.paidThroughDay) || event.paidThroughDay < todayDay ||
+      event.paidThroughDay > horizonBase + 366 ||
       (cur && validDay(cur.paidThroughDay) &&
         event.paidThroughDay < cur.paidThroughDay)
     ) {

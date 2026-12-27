@@ -9,6 +9,8 @@
 // Decisions are admin-only, never self-review, never
 // re-decided. price=null, purchasable=false until payment.
 
+import { hasLoneSurrogate, sliceWholeChars } from "../text/chunk";
+
 export const CONTENT_REVIEW_FEATURE = "content_review";
 export const CONTENT_REVIEW_CATEGORIES = [
   { key: "document", name_zh: "文档" },
@@ -32,7 +34,8 @@ export function decideContentReviewSubmit(
   if (typeof category !== "string" || !Object.hasOwn(CATEGORY_ZH, category)) {
     return { ok: false as const, reason: "unknown_review_category", price: null };
   }
-  const t = typeof title === "string" ? title.trim().slice(0, 80) : "";
+  const t = typeof title === "string" && !hasLoneSurrogate(title)
+    ? sliceWholeChars(title.trim(), 80) : "";
   if (!t) return { ok: false as const, reason: "invalid_review_title", price: null };
   return {
     ok: true as const, category, category_zh: CATEGORY_ZH[category],
@@ -127,14 +130,15 @@ export async function planContentReviewFace(
       try { p = JSON.parse(row.payload); } catch { continue; }
       const id = typeof p.review_id === "string" ? p.review_id : "";
       const cat = typeof p.category === "string" ? p.category : "";
-      if (!id || seen.has(id) || !Object.hasOwn(CATEGORY_ZH, cat)) continue;
+      if (!id || hasLoneSurrogate(id) || seen.has(id) || !Object.hasOwn(CATEGORY_ZH, cat)) continue;
       seen.add(id);
       const status = decided.get(id) ?? "pending";
       counts[status as keyof typeof counts]++;
       submissions.push({
         review_id: id, category: cat, category_zh: CATEGORY_ZH[cat],
         title: typeof p.title === "string" && p.title
-          ? p.title.slice(0, 80) : id,
+          && !hasLoneSurrogate(p.title)
+          ? sliceWholeChars(p.title, 80) : id,
         status, created_at: row.created_at,
       });
     }

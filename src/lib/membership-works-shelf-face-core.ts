@@ -8,6 +8,7 @@
 // (no body leaves). Free basic latest 20, paid/admin full.
 // price=null, purchasable=false.
 import { planAccountRecordFace } from "./membership-account-record-face-core";
+import { hasLoneSurrogate, sliceWholeChars } from "../text/chunk";
 type Db={prepare(sql:string):{bind(...a:unknown[]):{all<T>():Promise<{results?:T[]}>}}};
 export const WORKS_FREE_LIMIT=20;
 const FULL_LIMIT=200;
@@ -29,7 +30,8 @@ export function classifyWork(tagsJson:string,source:string):WorkKind{
 }
 function titleLine(content:string):string{
  const line=content.split("\n").map(s=>s.trim()).find(s=>s.length>0)??"";
- return line.replace(/^#+\s*/,"").slice(0,80)||"未命名作品";
+ const t=line.replace(/^#+\s*/,"");
+ return (hasLoneSurrogate(t)?"":sliceWholeChars(t,80))||"未命名作品";
 }
 export async function planWorksShelfFace(db:Db,session:{userId:string;role:string},targetUserId?:string,filterKind?:string,nowMs:number=Date.now()){
  if(filterKind!==undefined&&!(KINDS as string[]).includes(filterKind))

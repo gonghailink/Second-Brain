@@ -10,6 +10,8 @@
 // Amounts are integer cents, never fabricated.
 // price=null, purchasable=false until payment opening.
 
+import { hasLoneSurrogate, sliceWholeChars } from "../text/chunk";
+
 export const FINANCE_CENTER_FEATURE = "finance_center";
 export const FINANCE_CENTER_CATEGORIES = [
   { key: "income", name_zh: "收入" },
@@ -34,7 +36,8 @@ export function decideFinanceCenterRecord(
   if (typeof category !== "string" || !Object.hasOwn(CATEGORY_ZH, category)) {
     return { ok: false as const, reason: "unknown_finance_category", price: null };
   }
-  const t = typeof title === "string" ? title.trim().slice(0, 80) : "";
+  const t = typeof title === "string" && !hasLoneSurrogate(title)
+    ? sliceWholeChars(title.trim(), 80) : "";
   if (!t) return { ok: false as const, reason: "invalid_finance_title", price: null };
   if (typeof amount !== "number" || !Number.isInteger(amount) ||
       amount <= 0 || amount > MAX_AMOUNT_CENTS) {
@@ -91,7 +94,7 @@ export async function planFinanceCenterFace(
       const id = typeof p.entry_id === "string" ? p.entry_id : "";
       const cat = typeof p.category === "string" ? p.category : "";
       const amt = p.amount_cents;
-      if (!id || seen.has(id) || !Object.hasOwn(CATEGORY_ZH, cat)) continue;
+      if (!id || hasLoneSurrogate(id) || seen.has(id) || !Object.hasOwn(CATEGORY_ZH, cat)) continue;
       if (typeof amt !== "number" || !Number.isInteger(amt) ||
           amt <= 0 || amt > MAX_AMOUNT_CENTS) continue;
       seen.add(id);
@@ -101,7 +104,8 @@ export async function planFinanceCenterFace(
       entries.push({
         entry_id: id, category: cat, category_zh: CATEGORY_ZH[cat],
         title: typeof p.title === "string" && p.title
-          ? p.title.slice(0, 80) : id,
+          && !hasLoneSurrogate(p.title)
+          ? sliceWholeChars(p.title, 80) : id,
         amount_cents: amt,
         created_at: row.created_at,
       });

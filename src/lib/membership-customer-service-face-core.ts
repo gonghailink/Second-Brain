@@ -9,6 +9,8 @@
 // AI初核 then team终裁), never auto-decided here.
 // price=null, purchasable=false until payment opening.
 
+import { hasLoneSurrogate, sliceWholeChars } from "../text/chunk";
+
 export const CUSTOMER_SERVICE_FEATURE = "ai_customer_service";
 export const CUSTOMER_SERVICE_TOPICS = [
   { key: "account", name_zh: "账号会员", needs_human_review: false },
@@ -31,7 +33,8 @@ export function decideCustomerServiceSubmit(
   if (typeof topic !== "string" || !Object.hasOwn(TOPIC, topic)) {
     return { ok: false as const, reason: "unknown_customer_service_topic", price: null };
   }
-  const t = typeof title === "string" ? title.trim().slice(0, 80) : "";
+  const t = typeof title === "string" && !hasLoneSurrogate(title)
+    ? sliceWholeChars(title.trim(), 80) : "";
   if (!t) return { ok: false as const, reason: "invalid_ticket_title", price: null };
   return {
     ok: true as const, topic, topic_zh: TOPIC[topic].name_zh,
@@ -82,13 +85,14 @@ export async function planCustomerServiceFace(
       try { p = JSON.parse(row.payload); } catch { continue; }
       const id = typeof p.ticket_id === "string" ? p.ticket_id : "";
       const topic = typeof p.topic === "string" ? p.topic : "";
-      if (!id || seen.has(id) || !Object.hasOwn(TOPIC, topic)) continue;
+      if (!id || hasLoneSurrogate(id) || seen.has(id) || !Object.hasOwn(TOPIC, topic)) continue;
       seen.add(id);
       counts[topic]++;
       tickets.push({
         ticket_id: id, topic, topic_zh: TOPIC[topic].name_zh,
         title: typeof p.title === "string" && p.title
-          ? p.title.slice(0, 80) : id,
+          && !hasLoneSurrogate(p.title)
+          ? sliceWholeChars(p.title, 80) : id,
         needs_human_review: TOPIC[topic].needs_human_review,
         created_at: row.created_at,
       });

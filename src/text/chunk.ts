@@ -17,6 +17,24 @@ function splitsPair(text: string, at: number): boolean {
   return before >= 0xd800 && before <= 0xdbff && after >= 0xdc00 && after <= 0xdfff;
 }
 
+// A lone surrogate (JSON "\ud800" escape, or a caller slicing an
+// astral pair in half) is silently rewritten to U+FFFD by the first
+// UTF-8 encode downstream, so text carrying one is not the text its
+// author sent and distinct ids collapse onto the replacement-char
+// id. Faces that dispatch, store, or display member text check with
+// this before the text leaves.
+export function hasLoneSurrogate(text: string): boolean {
+  for (let i = 0; i < text.length; i++) {
+    const code = text.charCodeAt(i);
+    if (code >= 0xd800 && code <= 0xdbff) {
+      const next = text.charCodeAt(i + 1);
+      if (!(next >= 0xdc00 && next <= 0xdfff)) return true;
+      i++;
+    } else if (code >= 0xdc00 && code <= 0xdfff) return true;
+  }
+  return false;
+}
+
 // Brain blueprint body109: prompt builders slice stored rows to a
 // char budget (digest 400, classify 500) with raw slice — an astral
 // character straddling the cut left a lone high surrogate in the

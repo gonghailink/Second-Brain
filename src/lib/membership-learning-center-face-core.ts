@@ -9,6 +9,8 @@
 // mirror brain/skill/data/business/creation knowledge lines.
 // price=null, purchasable=false until payment opening.
 
+import { hasLoneSurrogate, sliceWholeChars } from "../text/chunk";
+
 export const LEARNING_CENTER_FEATURE = "learning_center";
 export const LEARNING_CATEGORIES = [
   { key: "brain", name_zh: "大脑知识" },
@@ -34,7 +36,8 @@ export function decideLearningProgress(
   if (typeof category !== "string" || !Object.hasOwn(CATEGORY, category)) {
     return { ok: false as const, reason: "unknown_learning_category", price: null };
   }
-  const t = typeof title === "string" ? title.trim().slice(0, 80) : "";
+  const t = typeof title === "string" && !hasLoneSurrogate(title)
+    ? sliceWholeChars(title.trim(), 80) : "";
   if (!t) return { ok: false as const, reason: "invalid_lesson_title", price: null };
   return {
     ok: true as const, action, category,
@@ -86,7 +89,7 @@ export async function planLearningCenterFace(
       try { p = JSON.parse(row.payload); } catch { continue; }
       const id = typeof p.lesson_id === "string" ? p.lesson_id : "";
       const category = typeof p.category === "string" ? p.category : "";
-      if (!id || !Object.hasOwn(CATEGORY, category)) continue;
+      if (!id || hasLoneSurrogate(id) || !Object.hasOwn(CATEGORY, category)) continue;
       const status = row.event === "learning_lesson_completed"
         ? "completed" as const : "in_progress" as const;
       const prev = byId.get(id);
@@ -96,7 +99,8 @@ export async function planLearningCenterFace(
       byId.set(id, {
         lesson_id: id, category, category_zh: CATEGORY[category].name_zh,
         title: typeof p.title === "string" && p.title
-          ? p.title.slice(0, 80) : prev?.title ?? id,
+          && !hasLoneSurrogate(p.title)
+          ? sliceWholeChars(p.title, 80) : prev?.title ?? id,
         status, updated_at: row.created_at,
       });
     }

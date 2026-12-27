@@ -8,6 +8,8 @@
 // video creation is not offered (playback mouth only).
 // price=null, purchasable=false until payment opening.
 
+import { hasLoneSurrogate, sliceWholeChars } from "../text/chunk";
+
 export const MARKETING_COPY_FEATURE = "marketing_copy";
 export const MARKETING_COPY_CATEGORIES = [
   { key: "product", name_zh: "产品文案" },
@@ -31,7 +33,8 @@ export function decideMarketingCopyCreate(
   if (typeof category !== "string" || !Object.hasOwn(CATEGORY_ZH, category)) {
     return { ok: false as const, reason: "unknown_marketing_category", price: null };
   }
-  const t = typeof title === "string" ? title.trim().slice(0, 80) : "";
+  const t = typeof title === "string" && !hasLoneSurrogate(title)
+    ? sliceWholeChars(title.trim(), 80) : "";
   if (!t) return { ok: false as const, reason: "invalid_copy_title", price: null };
   return {
     ok: true as const, category, category_zh: CATEGORY_ZH[category],
@@ -81,13 +84,14 @@ export async function planMarketingCopyFace(
       try { p = JSON.parse(row.payload); } catch { continue; }
       const id = typeof p.copy_id === "string" ? p.copy_id : "";
       const cat = typeof p.category === "string" ? p.category : "";
-      if (!id || seen.has(id) || !Object.hasOwn(CATEGORY_ZH, cat)) continue;
+      if (!id || hasLoneSurrogate(id) || seen.has(id) || !Object.hasOwn(CATEGORY_ZH, cat)) continue;
       seen.add(id);
       counts[cat]++;
       copies.push({
         copy_id: id, category: cat, category_zh: CATEGORY_ZH[cat],
         title: typeof p.title === "string" && p.title
-          ? p.title.slice(0, 80) : id,
+          && !hasLoneSurrogate(p.title)
+          ? sliceWholeChars(p.title, 80) : id,
         created_at: row.created_at,
       });
     }

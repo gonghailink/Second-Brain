@@ -7,6 +7,8 @@
 // admin_events ledger single source. price=null,
 // purchasable=false until payment opening.
 
+import { hasLoneSurrogate, sliceWholeChars } from "../text/chunk";
+
 export const BUSINESS_ASSISTANT_FEATURE = "business_assistant";
 export const BUSINESS_ASSISTANT_CATEGORIES = [
   { key: "customer", name_zh: "客户跟进" },
@@ -30,7 +32,8 @@ export function decideBusinessAssistantDispatch(
   if (typeof category !== "string" || !Object.hasOwn(CATEGORY_ZH, category)) {
     return { ok: false as const, reason: "unknown_business_category", price: null };
   }
-  const t = typeof title === "string" ? title.trim().slice(0, 80) : "";
+  const t = typeof title === "string" && !hasLoneSurrogate(title)
+    ? sliceWholeChars(title.trim(), 80) : "";
   if (!t) return { ok: false as const, reason: "invalid_task_title", price: null };
   return {
     ok: true as const, category, category_zh: CATEGORY_ZH[category],
@@ -80,13 +83,14 @@ export async function planBusinessAssistantFace(
       try { p = JSON.parse(row.payload); } catch { continue; }
       const id = typeof p.task_id === "string" ? p.task_id : "";
       const cat = typeof p.category === "string" ? p.category : "";
-      if (!id || seen.has(id) || !Object.hasOwn(CATEGORY_ZH, cat)) continue;
+      if (!id || hasLoneSurrogate(id) || seen.has(id) || !Object.hasOwn(CATEGORY_ZH, cat)) continue;
       seen.add(id);
       counts[cat]++;
       tasks.push({
         task_id: id, category: cat, category_zh: CATEGORY_ZH[cat],
         title: typeof p.title === "string" && p.title
-          ? p.title.slice(0, 80) : id,
+          && !hasLoneSurrogate(p.title)
+          ? sliceWholeChars(p.title, 80) : id,
         created_at: row.created_at,
       });
     }

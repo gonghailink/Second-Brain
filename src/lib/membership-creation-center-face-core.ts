@@ -9,6 +9,7 @@
 // tier basic view (latest 20), paid tiers and admin full.
 // price=null, purchasable=false until payment opening.
 import { planAccountRecordFace } from "./membership-account-record-face-core";
+import { hasLoneSurrogate, sliceWholeChars } from "../text/chunk";
 
 type CreationDb = {
   prepare(sql: string): {
@@ -36,7 +37,8 @@ type Kind = keyof typeof KIND_ZH;
 function titleLine(content: string): string {
   const line = content.split("\n").map((s) => s.trim())
     .find((s) => s.length > 0) ?? "";
-  return line.replace(/^#+\s*/, "").slice(0, 80) || "未命名创作";
+  const t = line.replace(/^#+\s*/, "");
+  return (hasLoneSurrogate(t) ? "" : sliceWholeChars(t, 80)) || "未命名创作";
 }
 function entryKind(tagsJson: string): Kind {
   let tags: unknown = [];
@@ -82,17 +84,18 @@ export async function planCreationCenterFace(
     if (row.event.startsWith("erp_order_")) {
       if (p.creator !== accountId) continue;
       const orderId = typeof p.order_id === "string" ? p.order_id : "";
-      if (!orderId || seenOrders.has(orderId)) continue;
+      if (!orderId || hasLoneSurrogate(orderId) || seenOrders.has(orderId)) continue;
       seenOrders.add(orderId);
       items.push({
         kind: "work_order", kind_zh: KIND_ZH.work_order, id: orderId,
-        title: typeof p.title === "string" && p.title ? p.title.slice(0, 80) : orderId,
+        title: typeof p.title === "string" && p.title && !hasLoneSurrogate(p.title)
+          ? sliceWholeChars(p.title, 80) : orderId,
         state_zh: ERP_STATE_ZH[row.event] ?? row.event,
         created_at: row.created_at,
       });
     } else if (row.event === "collab_channel_created" && row.actor_id === accountId) {
       const channelId = typeof p.channel_id === "string" ? p.channel_id : "";
-      if (!channelId || seenChannels.has(channelId)) continue;
+      if (!channelId || hasLoneSurrogate(channelId) || seenChannels.has(channelId)) continue;
       seenChannels.add(channelId);
       items.push({
         kind: "channel", kind_zh: KIND_ZH.channel, id: channelId,

@@ -1392,3 +1392,30 @@ describe("member contract renewal naming gate (body76)", () => {
       .toEqual({ ok: false, reason: "amount_mismatch" });
   });
 });
+
+describe("member contract order-face naming gate (body77)", () => {
+  it("order naming another amount/currency never mints intent, matching/bare still does", () => {
+    expect(createMemberOrder(open,
+      { userId: "u1", tier: "entry", period: "month", idempotencyKey: "k77a", amountCents: 1, currency: "USD" }))
+      .toEqual({ ok: false, reason: "amount_mismatch", granted: false });
+    expect(createMemberOrder(open,
+      { userId: "u1", tier: "entry", period: "month", idempotencyKey: "k77b", amountCents: 1500, currency: "EUR" }))
+      .toEqual({ ok: false, reason: "amount_mismatch", granted: false });
+    const good = createMemberOrder(open,
+      { userId: "u1", tier: "entry", period: "month", idempotencyKey: "k77c", amountCents: 1500, currency: "USD" });
+    expect(good.ok && good.amountCents).toBe(1500);
+    expect(createMemberOrder(open,
+      { userId: "u1", tier: "entry", period: "month", idempotencyKey: "k77d" }).ok).toBe(true);
+  });
+  it("order naming a partial/negative amount for free tier never mints, zero still does", () => {
+    expect(createMemberOrder(open,
+      { userId: "u1", tier: "free", period: "month", idempotencyKey: "k77e", amountCents: 1500 }))
+      .toEqual({ ok: false, reason: "amount_mismatch", granted: false });
+    expect(createMemberOrder(open,
+      { userId: "u1", tier: "entry", period: "month", idempotencyKey: "k77f", amountCents: -1500 }))
+      .toEqual({ ok: false, reason: "amount_mismatch", granted: false });
+    const free = createMemberOrder(open,
+      { userId: "u1", tier: "free", period: "month", idempotencyKey: "k77g", amountCents: 0, currency: "USD" });
+    expect(free.ok && free.amountCents).toBe(0);
+  });
+});

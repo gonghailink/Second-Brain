@@ -213,6 +213,13 @@ export interface MemberOrderRequest {
   tier: MemberTierId;
   period: MemberPeriod;
   idempotencyKey: string;
+  /** When named, must match the catalogue on record (body74-76
+   *  naming, order face): an order naming another amount or
+   *  currency is not the order the user confirmed and must not
+   *  silently mint an intent at the catalogue price. Bare
+   *  requests naming neither keep the old rule. */
+  amountCents?: number;
+  currency?: string;
 }
 export interface MemberOrderIntent {
   ok: true;
@@ -250,6 +257,12 @@ export function createMemberOrder(
     (entry.priceCents === 0 && req.tier !== "free")
   ) {
     return { ok: false, reason: "pricing_not_set", granted: false };
+  }
+  if (
+    (req.amountCents !== undefined && req.amountCents !== entry.priceCents) ||
+    (req.currency !== undefined && req.currency !== entry.currency)
+  ) {
+    return { ok: false, reason: "amount_mismatch", granted: false };
   }
   if (cfg.sellable !== 1) {
     return { ok: false, reason: "sellable_closed", granted: false };

@@ -286,6 +286,13 @@ assert.strictEqual(ja13.teamInternal,true);assert.strictEqual(ja13.public,false)
 assert.strictEqual(m.junshiAssess('nation',[]).verdict,'不过');
 assert.strictEqual(m.junshiAssess('nation',[{value:1,source:'a'}]).verdict,'待补');
 assert.strictEqual(m.junshiAssess('junk',[]),null);
+const jaDup=m.junshiAssess('nation',[{value:1,source:'a'},{value:2,source:'a'},{value:3,source:' A '}]);
+assert.strictEqual(jaDup.verdict,'待补');assert.strictEqual(jaDup.evidenceCount,1);
+assert.strictEqual(jaDup.duplicateSourceRejected,2);assert.strictEqual(jaDup.missingSignal,true);
+const jaFake=m.junshiAssess('nation',[{value:'',source:'a'},{value:true,source:'b'},{value:'9',source:'c'}]);
+assert.strictEqual(jaFake.verdict,'不过');assert.strictEqual(jaFake.untaggedRejected,3);
+const jaMany=m.junshiAssess('nation',Array.from({length:101},(_,i)=>({value:i,source:'s'+i})));
+assert.strictEqual(jaMany.verdict,'待补');assert.strictEqual(jaMany.error,'evidence_too_many');
 const guan13=m.guanshiAsk('八维','nation');
 assert.strictEqual(guan13.verdict,'待补');assert.strictEqual(guan13.wiredToBus,false);
 assert.strictEqual(m.guanshiAsk('  '),null);
@@ -650,6 +657,7 @@ ck('group_p0_quiet_gate','p0_pin_helmsman_only' in js and 'quiet_too_long' in js
 ck('group_announce_decision_gate','announce_chair_only' in js and 'duplicate_announcement' in js and 'duplicate_pending_decision' in js and 'stale_handover' in js)
 ck('workbench_evidence_gate','artifact_not_evidence' in js and 'completer_required' in js and 'title_too_long' in js and 'completedBy' in js)
 ck('erp_workorder_completion_gate','operator_only_completion' in js and 'duplicate_active_workorder' in js and 'evidence_too_long' in js and 'already_done' in js)
+ck('junshi_triangulation_gate','duplicateSourceRejected' in js and 'evidence_too_many' in js and "typeof e.value==='number'" in js)
 for n, v in checks: print(n, 'PASS' if v else 'FAIL')
 ok = sum(v for _, v in checks)
 print(f"{ok}/{len(checks)}")

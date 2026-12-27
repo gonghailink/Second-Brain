@@ -509,15 +509,28 @@ function junshiAssess(layerId,evidence){
  const layer=JUNSHI_LAYERS.find(l=>l.id===layerId);
  if(!layer)return null;
  const ev=Array.isArray(evidence)?evidence:[];
- const tagged=ev.filter(e=>e&&String(e.source||'').trim()
-  &&Number.isFinite(Number(e.value)));
+ if(ev.length>100){state.junshi.lastVerdict='待补';
+  return {layer:layer.id,label:layer.label,teamInternal:true,public:false,
+   evidenceCount:0,taggedCount:0,untaggedRejected:ev.length,
+   duplicateSourceRejected:0,sources:[],error:'evidence_too_many',
+   verdict:'待补',missingSignal:true,
+   wiredToBus:false,localPreview:true,sellable:false};}
+ const tagged=ev.filter(e=>e&&typeof e==='object'
+  &&typeof e.source==='string'&&e.source.trim()
+  &&e.source.trim().length<=200
+  &&typeof e.value==='number'&&Number.isFinite(e.value));
  const untagged=ev.length-tagged.length;
- const verdict=tagged.length>=3?'过':(tagged.length?'待补':'不过');
+ const seen=new Map();
+ tagged.forEach(e=>{const s=e.source.trim().replace(/\s+/g,' ');
+  const k=s.toLowerCase();if(!seen.has(k))seen.set(k,s);});
+ const sources=[...seen.values()];
+ const verdict=sources.length>=3?'过':(sources.length?'待补':'不过');
  state.junshi.lastVerdict=verdict;
  return {layer:layer.id,label:layer.label,teamInternal:true,public:false,
-  evidenceCount:tagged.length,untaggedRejected:untagged,
-  sources:[...new Set(tagged.map(e=>String(e.source).trim()))],
-  verdict,missingSignal:tagged.length<3,
+  evidenceCount:sources.length,taggedCount:tagged.length,
+  untaggedRejected:untagged,
+  duplicateSourceRejected:tagged.length-sources.length,sources,
+  verdict,missingSignal:sources.length<3,
   wiredToBus:false,localPreview:true,sellable:false};}
 function guanshiAsk(question,layerId){
  const q=String(question||'').trim();if(!q)return null;

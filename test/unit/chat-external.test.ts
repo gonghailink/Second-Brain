@@ -379,4 +379,29 @@ describe("chatComplete() external provider (fork patch #4)", () => {
     expect(await chatComplete(env, EXTERNAL, OPTS)).toBe("ok");
     expect(fetchMock.mock.calls[0][1].headers.Authorization).toBe("Bearer good-key");
   });
+  it("brain body36: private/local/metadata base host never receives the bearer key", async () => {
+    const fetchMock = stubChatFetch("ok");
+    const env = makeTestEnv(undefined, { CHAT_API_KEY: "chat-key" });
+    for (const base of [
+      "https://localhost/v1",
+      "https://localhost./v1",
+      "https://metadata.google.internal/v1",
+      "https://instance-data/v1",
+      "https://127.0.0.1/v1",
+      "https://2130706433/v1",
+      "https://10.0.0.8/v1",
+      "https://172.16.0.8/v1",
+      "https://192.168.1.8/v1",
+      "https://169.254.169.254/v1",
+      "https://[::1]/v1",
+      "https://[fe80::1]/v1",
+      "https://[fd00::1]/v1",
+      "https://[::ffff:7f00:1]/v1",
+      "https://[64:ff9b::a9fe:a9fe]/v1",
+    ]) {
+      await expect(chatComplete(env, { ...EXTERNAL, CHAT_API_BASE: base }, OPTS)).rejects.toThrow(/valid https/);
+    }
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(await chatComplete(env, EXTERNAL, OPTS)).toBe("ok");
+  });
 });

@@ -294,6 +294,71 @@ export const MAX_MODEL_CHARS = 256;
 export const MAX_EXTERNAL_BASE_CHARS = 2048;
 export const MAX_EXTERNAL_KEY_CHARS = 4096;
 
+
+// Brain blueprint body36: body26/32-35 cleaned the external base's
+// shape, but not its host — https://localhost, a private/link-local
+// IP literal (including parser-normalized forms like 2130706433 and
+// [::ffff:7f00:1]), or a cloud metadata name passed as a "valid https
+// URL", so a mis-pasted or regressed config sent the Bearer key to a
+// local/internal endpoint nobody meant to trust. The shipped base is
+// the public gw host; only a public FQDN or public IP literal passes,
+// on both faces (cleanExternalBase is the one gate).
+function nonPublicIpv4(o: number[]): boolean {
+  const [a, b, c] = o;
+  return a === 0 || a === 10 || a === 127 || a >= 224
+    || (a === 100 && b >= 64 && b <= 127)
+    || (a === 169 && b === 254)
+    || (a === 172 && b >= 16 && b <= 31)
+    || (a === 192 && b === 0 && (c === 0 || c === 2))
+    || (a === 192 && b === 88 && c === 99)
+    || (a === 192 && b === 168)
+    || (a === 198 && (b === 18 || b === 19 || (b === 51 && c === 100)))
+    || (a === 203 && b === 0 && c === 113);
+}
+
+function nonPublicHost(hostname: string): boolean {
+  const host = hostname.toLowerCase().replace(/^\[|\]$/g, "").replace(/\.$/, "");
+  if (host.includes(":")) {
+    // IPv6 literal: expand to eight groups (the URL parser has already
+    // normalized embedded IPv4 to hex groups, e.g. ::ffff:7f00:1).
+    const halves = host.split("::");
+    if (halves.length > 2) return true;
+    const head = halves[0] ? halves[0].split(":") : [];
+    const tail = halves.length === 2 && halves[1] ? halves[1].split(":") : [];
+    if (halves.length === 1 && head.length !== 8) return true;
+    const groups = [...head, ...Array(8 - head.length - tail.length).fill("0"), ...tail]
+      .map(g => parseInt(g, 16));
+    if (groups.length !== 8 || groups.some(g => !Number.isInteger(g) || g < 0 || g > 0xffff)) return true;
+    const [g0, g1, g2, g3, g4, g5, g6, g7] = groups;
+    if (groups.every(g => g === 0)) return true; // ::
+    if (groups.slice(0, 7).every(g => g === 0) && g7 === 1) return true; // ::1
+    if ((g0 & 0xffc0) === 0xfe80) return true; // link-local fe80::/10
+    if ((g0 & 0xfe00) === 0xfc00) return true; // unique-local fc00::/7
+    if ((g0 & 0xff00) === 0xff00) return true; // multicast ff00::/8
+    if (g0 === 0x2001 && g1 === 0x0db8) return true; // documentation
+    if (g0 === 0x0100 && g1 === 0 && g2 === 0 && g3 === 0) return true; // discard 100::/64
+    if (g0 === 0x2001 && g1 === 0) return true; // Teredo embeds an IPv4
+    if (g0 === 0x2002) return true; // 6to4 embeds an IPv4
+    if (g0 === 0x0064 && g1 === 0xff9b) return true; // NAT64 translation
+    // IPv4-mapped ::ffff:a.b.c.d: judge the embedded IPv4.
+    if (g0 === 0 && g1 === 0 && g2 === 0 && g3 === 0 && g4 === 0 && g5 === 0xffff) {
+      return nonPublicIpv4([g6 >> 8, g6 & 0xff, g7 >> 8, g7 & 0xff]);
+    }
+    return false;
+  }
+  if (/^\d+\.\d+\.\d+\.\d+$/.test(host)) {
+    return nonPublicIpv4(host.split(".").map(Number));
+  }
+  // Names: a public FQDN only — no single label (metadata,
+  // instance-data, an intranet short name), no local/internal suffix,
+  // no underscore or empty/hyphen-edged label the resolver would
+  // interpret differently from what was configured.
+  if (!host.includes(".")) return true;
+  if (host === "localhost" || /\.(localhost|local|internal|home|lan|corp|intranet)$/.test(host)) return true;
+  if (/^(metadata|instance-data)\./.test(host)) return true;
+  return host.split(".").some(label => !/^[a-z0-9]([a-z0-9-]*[a-z0-9])?$/.test(label));
+}
+
 function cleanExternalBase(value: unknown, label: string): string {
   if (typeof value !== "string") throw new Error(`${label} must be a valid https URL`);
   const base = value.trim();
@@ -309,7 +374,7 @@ function cleanExternalBase(value: unknown, label: string): string {
   if (base.length > MAX_EXTERNAL_BASE_CHARS || NON_ASCII.test(base) || CONTROL_CHARS.test(base) || /\s/.test(base) || base.includes("\\") || /(^|\/|%2f|%5c)(\.|%2e){1,2}(\/|$)/i.test(base) || /%2f|%5c/i.test(base)) throw new Error(`${label} must be a valid https URL`);
   let parsed: URL;
   try { parsed = new URL(base); } catch { throw new Error(`${label} must be a valid https URL`); }
-  if (parsed.protocol !== "https:" || parsed.username || parsed.password || parsed.search || parsed.hash) throw new Error(`${label} must be a valid https URL`);
+  if (parsed.protocol !== "https:" || parsed.username || parsed.password || parsed.search || parsed.hash || nonPublicHost(parsed.hostname)) throw new Error(`${label} must be a valid https URL`);
   return base;
 }
 

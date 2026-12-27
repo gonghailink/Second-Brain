@@ -12,8 +12,8 @@ const reply = (events: unknown[]) =>
   );
 
 describe("internal organs gw true source", () => {
-  it("audit wired only", () => {
-    expect(WIRED_INTERNAL_ORGANS).toEqual(["audit"]);
+  it("audit+developer wired", () => {
+    expect(WIRED_INTERNAL_ORGANS).toEqual(["audit", "developer"]);
   });
   it("audit maps mesh ledger rows", async () => {
     const rows = await listInternalOrganRows(
@@ -33,12 +33,33 @@ describe("internal organs gw true source", () => {
       ts: "2026-12-27T14:00:00+08:00",
     });
   });
-  it("backup/developer not connected throw (503 honest)", async () => {
+  it("developer maps gw tools/list catalogue", async () => {
+    const rows = await listInternalOrganRows(
+      { MESH_ANNOUNCE_TOKEN: "t" },
+      "developer",
+      async (_url: string, init: RequestInit) => {
+        expect(JSON.parse(String(init.body)).method).toBe("tools/list");
+        return new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, result: { tools: [
+          { name: "mesh_read", description: "Read ledger" },
+          { name: "mesh_publish" },
+          { description: "no name dropped" },
+        ] } }), { status: 200 });
+      },
+    );
+    expect(rows).toEqual([
+      { id: "mesh_read", title: "Read ledger", status: "gw" },
+      { id: "mesh_publish", title: "mesh_publish", status: "gw" },
+    ]);
+  });
+  it("developer unparseable reply throws fail-closed", async () => {
+    await expect(listInternalOrganRows(
+      { MESH_ANNOUNCE_TOKEN: "t" }, "developer",
+      async () => new Response("nope", { status: 200 }),
+    )).rejects.toThrow("unparseable");
+  });
+  it("backup not connected throw (503 honest)", async () => {
     await expect(
       listInternalOrganRows({ MESH_ANNOUNCE_TOKEN: "t" }, "backup", async () => reply([])),
-    ).rejects.toThrow("not connected");
-    await expect(
-      listInternalOrganRows({ MESH_ANNOUNCE_TOKEN: "t" }, "developer", async () => reply([])),
     ).rejects.toThrow("not connected");
   });
   it("absent token throws fail-closed", async () => {

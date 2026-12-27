@@ -1023,6 +1023,16 @@ export async function embedMany(texts: readonly string[], env: Env, config: Read
     const input = embeddingModel === "@cf/baai/bge-m3" ? { text: batch, truncate_inputs: true } : { text: batch };
     // Workers AI requires `as any` here — the SDK types don't cover all models
     const result = (await withWorkersTimeout(env.AI.run(embeddingModel as any, input as any), WORKERS_EMBEDDING_TIMEOUT_MS, "embedMany")) as any;
+    // Brain blueprint body57: body13 gated an error payload beside a
+    // chat answer, but both embedding faces ignored an error channel
+    // beside clean vectors — a partial/degraded upstream result was
+    // paired with texts and written to the index as if complete.
+    // Present non-empty error fields fail closed on both faces;
+    // null/empty placeholders pass.
+    if (result?.error !== undefined && result?.error !== null && result.error !== "" &&
+        (!Array.isArray(result.error) || result.error.length > 0)) {
+      throw new Error("embedMany: Workers AI embeddings response carries an error");
+    }
     const data = result?.data as number[][] | undefined;
     if (!Array.isArray(data) || data.length !== batch.length) throw new Error(`embedMany: expected ${batch.length} vectors, got ${data?.length ?? 0}`);
     // Brain blueprint body2: same fail-closed contract as external path.
@@ -1077,7 +1087,13 @@ async function embedExternalBatch(batch: readonly string[], env: Env, target: { 
   if (payload?.object !== undefined && payload?.object !== null && payload.object !== "list") {
     throw new Error("embedMany: external embeddings response object is not a list");
   }
-  const rows = payload?.data as { index?: number; embedding?: number[]; object?: string }[] | undefined;
+  // Brain blueprint body57: same error-channel gate as the Workers
+  // face above, at payload and row level.
+  if (payload?.error !== undefined && payload?.error !== null && payload.error !== "" &&
+      (!Array.isArray(payload.error) || payload.error.length > 0)) {
+    throw new Error("embedMany: external embeddings response carries an error");
+  }
+  const rows = payload?.data as { index?: number; embedding?: number[]; object?: string; error?: unknown }[] | undefined;
   if (!Array.isArray(rows) || rows.length !== batch.length) throw new Error(`embedMany: expected ${batch.length} vectors, got ${rows?.length ?? 0}`);
   // Brain blueprint: a vector paired with the wrong text silently poisons
   // recall. Sorting alone does not prove the pairing — duplicate, missing,
@@ -1087,6 +1103,10 @@ async function embedExternalBatch(batch: readonly string[], env: Env, target: { 
   for (const row of rows) {
     if (row.object !== undefined && row.object !== null && row.object !== "embedding") {
       throw new Error("embedMany: external embeddings response row object is not an embedding");
+    }
+    if (row.error !== undefined && row.error !== null && row.error !== "" &&
+        (!Array.isArray(row.error) || row.error.length > 0)) {
+      throw new Error("embedMany: external embeddings response row carries an error");
     }
     if (!Number.isInteger(row.index) || row.index < 0 || row.index >= batch.length || seen.has(row.index)) {
       throw new Error("embedMany: external embeddings response has duplicate or out-of-range index");

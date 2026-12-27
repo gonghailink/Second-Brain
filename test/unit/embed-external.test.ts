@@ -468,4 +468,31 @@ const env = makeTestEnv(undefined, { EMBEDDING_API_KEY: "test-key" });
     }), { status: 200, headers: { "Content-Type": "application/json" } })));
     await embedMany(["a"], env, EXTERNAL);
   });
+  it("brain body57: error channel beside external embedding vectors fails closed", async () => {
+    const env = makeTestEnv(undefined, { EMBEDDING_API_KEY: "test-key" });
+    for (const payload of [
+      { error: { message: "partial failure" }, data: [{ index: 0, embedding: [3, 4, 99] }] },
+      { error: "upstream degraded", data: [{ index: 0, embedding: [3, 4, 99] }] },
+      { data: [{ index: 0, embedding: [3, 4, 99], error: { message: "row failed" } }] },
+    ]) {
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify(payload), { status: 200, headers: { "Content-Type": "application/json" } })));
+      await expect(embedMany(["a"], env, EXTERNAL)).rejects.toThrow(/error/);
+    }
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({
+      error: null, data: [{ index: 0, embedding: [3, 4, 99], error: "" }],
+    }), { status: 200, headers: { "Content-Type": "application/json" } })));
+    await embedMany(["a"], env, EXTERNAL);
+  });
+  it("brain body57: error channel beside Workers AI embedding vectors fails closed", async () => {
+    const cfg = { ...DEFAULTS, EMBEDDING_DIM: 2 };
+    for (const result of [
+      { error: { message: "partial failure" }, data: [[3, 4]] },
+      { error: "upstream degraded", data: [[3, 4]] },
+    ]) {
+      const env = makeTestEnv(undefined, { AI: { run: vi.fn().mockResolvedValue(result) } as unknown as Ai });
+      await expect(embedMany(["a"], env, cfg)).rejects.toThrow(/error/);
+    }
+    const env = makeTestEnv(undefined, { AI: { run: vi.fn().mockResolvedValue({ error: null, data: [[3, 4]] }) } as unknown as Ai });
+    await expect(embedMany(["a"], env, cfg)).resolves.toEqual([[3, 4]]);
+  });
 });

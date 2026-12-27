@@ -713,10 +713,10 @@ describe("membership tasks honest gate", () => {
   it("clean rows pass, extra fields stripped", async () => {
     const res = await handleMembershipSessionRoute(
       req("/cockpit/api/membership/tasks"), url, session,
-      taskDeps(async () => [{ id: " t1 ", title: " 任务一 ", status: "pending", owner_id: "usr-2" }]));
+      taskDeps(async () => [{ id: " t1 ", title: " 任务一🛸 ", status: "pending", owner_id: "usr-2" }]));
     expect(res?.status).toBe(200);
     const body = (await res!.json()) as any;
-    expect(body.tasks).toEqual([{ id: "t1", title: "任务一", status: "pending" }]);
+    expect(body.tasks).toEqual([{ id: "t1", title: "任务一🛸", status: "pending" }]);
   });
   it("duplicate or malformed rows fail closed 503", async () => {
     for (const rows of [
@@ -724,6 +724,12 @@ describe("membership tasks honest gate", () => {
       [{ id: " ", title: "a", status: "pending" }],
       [{ id: "t1", title: "", status: "pending" }],
       [{ id: "t1", title: "a", status: 3 }],
+      // Source-carried lone surrogates inside the bounds: any
+      // downstream UTF-8 encoding rewrites them to U+FFFD, so
+      // the face would render tampered text. Whole face 503.
+      [{ id: "t\ud800", title: "a", status: "pending" }],
+      [{ id: "t1", title: "任务\udc00", status: "pending" }],
+      [{ id: "t1", title: "a", status: "pend\ud800ing" }],
       "not-array",
     ]) {
       const res = await handleMembershipSessionRoute(
@@ -900,6 +906,14 @@ describe("membership catalogue face honesty", () => {
           label_zh: { toJSON: () => ({ sellable: 1, charging: true }) } }),
         tier("entry"), tier("medium"), tier("advanced")] },
       { ...honest(), state: { sellable: 1 } },
+      // Free-text face fields carrying a lone surrogate render
+      // as U+FFFD downstream — tampered labels/state, 503.
+      { ...honest(), tiers: [tier("free", { label_zh: "免费\ud800" }),
+        tier("entry"), tier("medium"), tier("advanced")] },
+      { ...honest(), tiers: [tier("free"),
+        tier("entry", { audience_zh: "个人\udc00" }),
+        tier("medium"), tier("advanced")] },
+      { ...honest(), state: "ok\ud800" },
       { ...honest(), config_version: "1" },
       { ...honest(), tiers: [tier("free", { anchor_is_final_price: true }),
         tier("entry"), tier("medium"), tier("advanced")] },

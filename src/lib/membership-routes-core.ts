@@ -30,6 +30,27 @@ function maxBodyBytes(kind: string): number {
   return MEMBERSHIP_ROUTES.find((r) => r.kind === kind)?.maxBodyBytes ?? 0;
 }
 
+// Source text can carry a lone surrogate inside the length
+// bounds (a JSON "\ud800" escape is legal bytes, an upstream
+// slice can split an astral character): every downstream
+// UTF-8 encoding silently rewrites it to U+FFFD, so the
+// cockpit would render tampered text the source never held.
+// Status verdict identity fields are producer-closed sets and
+// already exclude it; the free-text faces (tasks, catalogue
+// labels/state, intent packageId) are the remaining hole.
+// Reject the whole face, never strip-and-pretend.
+function hasLoneSurrogate(s: string): boolean {
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i);
+    if (c >= 0xd800 && c <= 0xdbff) {
+      const n = s.charCodeAt(i + 1);
+      if (!(n >= 0xdc00 && n <= 0xdfff)) return true;
+      i++;
+    } else if (c >= 0xdc00 && c <= 0xdfff) return true;
+  }
+  return false;
+}
+
 export interface MembershipCatalogueEntry {
   packageId: string;
   features: readonly string[];
@@ -122,6 +143,8 @@ function sanitizeTasks(raw: unknown): { id: string; title: string; status: strin
     if (!id || id.length > 128 || seen.has(id)) return null;
     if (!title || title.length > 200) return null;
     if (!status || status.length > 64) return null;
+    if (hasLoneSurrogate(id) || hasLoneSurrogate(title) ||
+      hasLoneSurrogate(status)) return null;
     seen.add(id);
     out.push({ id, title, status });
   }
@@ -217,7 +240,8 @@ function sanitizeCatalogue(raw: unknown): Record<string, unknown> | null {
     // sellable=0. Malformed scalar = whole face closed (503).
     for (const k of ["label_zh", "audience_zh"])
       if (k in t && (typeof t[k] !== "string" || !(t[k] as string).trim() ||
-        (t[k] as string).length > 64)) return null;
+        (t[k] as string).length > 64 ||
+        hasLoneSurrogate(t[k] as string))) return null;
     if ("anchor_is_final_price" in t && t.anchor_is_final_price !== false)
       return null;
     let band: { low: number; high: number } | null | undefined;
@@ -310,7 +334,7 @@ function sanitizeCatalogue(raw: unknown): Record<string, unknown> | null {
   }
   if ("ok" in c && c.ok !== true) return null;
   if ("state" in c && (typeof c.state !== "string" || !c.state.trim() ||
-    c.state.length > 64)) return null;
+    c.state.length > 64 || hasLoneSurrogate(c.state))) return null;
   for (const k of ["superset_rule", "config_valid", "all_paid_tiers_priced"])
     if (k in c && typeof c[k] !== "boolean") return null;
   // The priced claim must match the rows: all_paid_tiers_priced
@@ -537,7 +561,8 @@ function sanitizeIntentEntry(
     if (!row || typeof row !== "object" || Array.isArray(row)) return null;
     const e = row as Record<string, unknown>;
     if (typeof e.packageId !== "string" || !e.packageId ||
-      e.packageId !== e.packageId.trim() || e.packageId.length > 128)
+      e.packageId !== e.packageId.trim() || e.packageId.length > 128 ||
+      hasLoneSurrogate(e.packageId))
       return null;
     if (e.packageId !== packageId) continue;
     if (found) return null; // duplicate packageId: ambiguous price

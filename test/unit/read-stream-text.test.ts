@@ -407,4 +407,17 @@ describe("readStreamText()", () => {
     ]);
     expect(await readStreamText(normal)).toBe("ok");
   });
+  it("rejects choice/top-level extra-field second channels (brain body55)", async () => {
+    for (const line of [
+      'data: {"choices":[{"delta":{"content":"ok"},"thinking":"poison","finish_reason":"stop"}]}\n',
+      'data: {"citations":[{"url":"https://x"}],"choices":[{"delta":{"content":"ok"},"finish_reason":"stop"}]}\n',
+      'data: {"thinking":"poison","choices":[{"delta":{"content":"ok"},"finish_reason":"stop"}]}\n',
+    ]) {
+      await expect(readStreamText(streamFromStrings([line]))).rejects.toThrow(/incomplete.*invalid_channel/);
+    }
+    const normal = streamFromStrings([
+      'data: {"id":"x","object":"chat.completion.chunk","created":1,"model":"m","thinking":"","citations":[],"choices":[{"index":0,"delta":{"content":"ok"},"logprobs":null,"finish_reason":"stop"}]}\n',
+    ]);
+    expect(await readStreamText(normal)).toBe("ok");
+  });
 });

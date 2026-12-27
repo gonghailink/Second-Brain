@@ -191,6 +191,25 @@ function incompleteReason(d: any): string | null {
       if (Array.isArray(top) && top.length === 0) continue;
       return "invalid_channel";
     }
+    // Brain blueprint body55: body54 gated holder extra fields, but
+    // the choice object and the top-level payload could still hide a
+    // second channel in extra fields beside the clean choices text
+    // (thinking / citations / image_url) — silently dropped while
+    // the text passed as the finished answer. Known shipped fields
+    // pass; other non-empty extra fields fail closed, empty
+    // placeholders pass.
+    const extraGate = (obj: any, allowed: string[]) => {
+      if (!obj || typeof obj !== "object") return false;
+      for (const [k, v] of Object.entries(obj)) {
+        if (allowed.includes(k)) continue;
+        if (v === undefined || v === null || v === "") continue;
+        if (Array.isArray(v) && v.length === 0) continue;
+        return true;
+      }
+      return false;
+    };
+    if (extraGate(choice, ["index", "message", "delta", "finish_reason", "text", "logprobs"])) return "invalid_channel";
+    if (extraGate(d, ["id", "object", "created", "model", "choices", "usage", "response", "finish_reason", "system_fingerprint", "error", "output_text", "output", "message", "delta", "content", "text", "refusal", "tool_calls", "function_call", "audio"])) return "invalid_channel";
   }
   for (const reason of [d?.finish_reason, d?.choices?.[0]?.finish_reason]) {
     // Brain blueprint body14: body13 listed known incomplete reasons, but

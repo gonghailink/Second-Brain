@@ -719,4 +719,23 @@ const env = makeTestEnv(undefined, { EMBEDDING_API_KEY: "test-key" });
     const wenv = makeTestEnv(undefined, { AI: { run: vi.fn().mockResolvedValue({ usage: { prompt_tokens: 1, thinking: null }, data: [[3, 4]] }) } as unknown as Ai });
     await expect(embedMany(["a"], wenv, cfg)).resolves.toEqual([[3, 4]]);
   });
+  it("brain body73: object-identity claim beside Workers AI embedding vectors fails closed", async () => {
+    const cfg = { ...DEFAULTS, EMBEDDING_DIM: 2 };
+    for (const result of [
+      { object: "chat.completion", data: [[3, 4]] },
+      { object: "embedding", data: [[3, 4]] },
+      { object: 42, data: [[3, 4]] },
+    ]) {
+      const env = makeTestEnv(undefined, { AI: { run: vi.fn().mockResolvedValue(result) } as unknown as Ai });
+      await expect(embedMany(["a"], env, cfg)).rejects.toThrow(/object/);
+    }
+    for (const result of [
+      { object: "list", data: [[3, 4]] },
+      { object: null, shape: [1, 2], data: [[3, 4]] },
+      { data: [[3, 4]] },
+    ]) {
+      const env = makeTestEnv(undefined, { AI: { run: vi.fn().mockResolvedValue(result) } as unknown as Ai });
+      await expect(embedMany(["a"], env, cfg)).resolves.toEqual([[3, 4]]);
+    }
+  });
 });

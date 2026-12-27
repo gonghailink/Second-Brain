@@ -1216,6 +1216,18 @@ export async function embedMany(texts: readonly string[], env: Env, config: Read
         throw new Error("embedMany: Workers AI embeddings response carries an extra channel field");
       }
     }
+    // Brain blueprint body73: body46 gated the object-identity claim
+    // on the external embeddings face, and body58 allowed the field
+    // on the Workers face without reading it — a Workers result
+    // claiming object "chat.completion" (or a non-string claim)
+    // beside clean vectors was paired with texts and written to the
+    // index, the upstream's own identity declaration contradicting
+    // the payload. A present object must say list, mirroring the
+    // external face; absent/null passes (the shipped Workers shape
+    // reports shape/data, no object).
+    if (result?.object !== undefined && result?.object !== null && result.object !== "list") {
+      throw new Error("embedMany: Workers AI embeddings response object is not a list");
+    }
     // Brain blueprint body61: body58 allowed the model field on both
     // embedding faces but never read it — a result claiming a
     // different model beside clean vectors was paired with texts and

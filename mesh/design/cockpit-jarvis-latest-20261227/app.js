@@ -343,13 +343,20 @@ function mediaUrlQueryHonest(u){ // media_url_query_gate: redirect/proxy/scheme-
   if(low.includes('://')||low.startsWith('//')||/^(?:javascript|data|file|blob|vbscript):/.test(low))return false;
   if(redir.has(norm(k))&&(low.includes('/')||low.includes('.')||low.startsWith('..')))return false;}
  return true;}
+function mediaKindExtHonest(u,kind){ // media_kind_ext_gate: container extension must match selected media kind, image/pdf/archive/other-kind file never registers as playing
+ const exts={music:['mp3','wav','ogg','oga','m4a','aac','flac','opus','weba'],voice:['mp3','wav','ogg','oga','m4a','aac','flac','opus','weba'],video:['mp4','webm','mov','m4v','mkv','ogv'],map:['png','jpg','jpeg','webp','gif','avif']};
+ const allowed=exts[kind];if(!allowed)return false;
+ let path='';try{path=decodeURIComponent(u.pathname||'');}catch(e){return false;}
+ const seg=path.toLowerCase().split('/').filter(Boolean).pop()||'';
+ const dot=seg.lastIndexOf('.');if(dot<=0)return true;
+ return allowed.includes(seg.slice(dot+1));}
 function toggleMediaPlay(media){if(state.media.playing){state.media.playing=false;
   return {kind:state.media.kind,playing:false,previewOnly:true,status:'paused',source:state.media.source,observed_at:state.media.observedAt};}
  const m=(media&&typeof media==='object')?media:null;
  const url=m&&typeof m.url==='string'?m.url.trim():'';
  const src=cleanPersonText(m&&m.source,200)||''; // evidence_source_variant_gate
  const at=m&&typeof m.observed_at==='string'?m.observed_at.trim():'';
- let clean=false;try{const u=new URL(url);clean=u.protocol==='https:'&&mediaHostPublic(u.hostname)&&mediaUrlCredentialFree(u)&&mediaUrlPathHonest(u,url)&&mediaUrlQueryHonest(u)&&!u.username&&!u.password&&!/[\u0000-\u0020\u007f\u00ad\u034f\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff\uff01-\uff5e]/.test(url);}catch(e){clean=false;} // media_url_variant_gate: zero-width/format/fullwidth dressing never forges a media URL as playing media_host_gate media_url_credential_gate media_url_path_gate media_url_query_gate
+ let clean=false;try{const u=new URL(url);clean=u.protocol==='https:'&&mediaHostPublic(u.hostname)&&mediaUrlCredentialFree(u)&&mediaUrlPathHonest(u,url)&&mediaUrlQueryHonest(u)&&mediaKindExtHonest(u,state.media.kind)&&!u.username&&!u.password&&!/[\u0000-\u0020\u007f\u00ad\u034f\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff\uff01-\uff5e]/.test(url);}catch(e){clean=false;} // media_url_variant_gate: zero-width/format/fullwidth dressing never forges a media URL as playing media_host_gate media_url_credential_gate media_url_path_gate media_url_query_gate media_kind_ext_gate
  if(!clean||url.length>2000||!src||!evidenceTimeGate(at)||(m.kind&&m.kind!==state.media.kind)){
   state.media.playing=false;
   return {kind:state.media.kind,playing:false,previewOnly:true,status:'pending',error:'media_source_required',source:null,observed_at:null};}

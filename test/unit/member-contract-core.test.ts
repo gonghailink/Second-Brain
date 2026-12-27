@@ -828,3 +828,36 @@ describe("member contract renewal expiry floor gate (body56)", () => {
       .toEqual({ ok: false, reason: "no_active_subscription" });
   });
 });
+
+describe("member contract cancel grace base gate (body57)", () => {
+  it("cancel after paid period never extends grace past paid-through plus configured grace", () => {
+    // paid entry through 130, graceDays 7: cancel preserves the
+    // paid period (grace to 137), it is not a late-failure retry
+    // trigger and must not mint grace from the cancel day.
+    const at135 = applyMemberWebhook(cfg, paid,
+      { id: "c57a", type: "cancel", userId: "u1" }, true, 135).next;
+    expect(at135.subscriptions.get("u1")).toEqual({
+      tier: "entry", status: "grace", graceUntilDay: 137, paidThroughDay: 130,
+    });
+    expect(memberEntitlement(cfg, at135, "u1", "data1", false, 137)).toBe(true);
+    expect(memberEntitlement(cfg, at135, "u1", "data1", false, 138)).toBe(false);
+    for (const todayDay of [138, 500]) {
+      const late = applyMemberWebhook(cfg, paid,
+        { id: `c57b${todayDay}`, type: "cancel", userId: "u1" }, true, todayDay).next;
+      expect(late.subscriptions.get("u1")?.graceUntilDay).toBe(137);
+      expect(memberEntitlement(cfg, late, "u1", "data1", false, todayDay)).toBe(false);
+    }
+  });
+  it("cancel before expiry and late payment failure keep their settled grace", () => {
+    const early = applyMemberWebhook(cfg, paid,
+      { id: "c57c", type: "cancel", userId: "u1" }, true, 110).next;
+    expect(early.subscriptions.get("u1")?.graceUntilDay).toBe(137);
+    expect(memberEntitlement(cfg, early, "u1", "data1", false, 137)).toBe(true);
+    // body39/48 overdue organ: failure after paid period ended
+    // still mints grace from the failure day.
+    const lateFail = applyMemberWebhook(cfg, paid,
+      { id: "c57d", type: "payment_failed", userId: "u1" }, true, 200).next;
+    expect(lateFail.subscriptions.get("u1")?.graceUntilDay).toBe(207);
+    expect(memberEntitlement(cfg, lateFail, "u1", "data1", false, 207)).toBe(true);
+  });
+});

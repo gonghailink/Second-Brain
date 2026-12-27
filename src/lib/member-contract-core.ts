@@ -432,9 +432,17 @@ export function applyMemberWebhook(
       // claw back a period already paid for: grace runs from the
       // paid-through day when that is still ahead. A refund returns
       // the money, so its grace runs from the refund day instead.
+      // Cancel only preserves the paid period: its grace base is
+      // the paid-through day itself, never the cancel day, so a
+      // cancel inside/after the grace window cannot extend grace
+      // past paid-through plus configured grace or resurrect an
+      // expired row. Late payment failure remains the overdue
+      // organ's retry trigger (body39/48), grace from failure day.
       const graceBase = event.type === "refund"
         ? todayDay
-        : Math.max(todayDay, validDay(cur.paidThroughDay) ? cur.paidThroughDay : todayDay);
+        : event.type === "cancel"
+          ? (validDay(cur.paidThroughDay) ? cur.paidThroughDay : todayDay)
+          : Math.max(todayDay, validDay(cur.paidThroughDay) ? cur.paidThroughDay : todayDay);
       subs.set(event.userId, {
         tier: cur.tier,
         status: "grace",

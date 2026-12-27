@@ -59,6 +59,41 @@ describe("membership narrow routes", () => {
     expect(body.features.matrix_social.allowed).toBe(false);
   });
 
+  it("status expiry: tier-switch ISO and grant epoch ms both pass, normalized", async () => {
+    const url = new URL("https://brain.333200.xyz/cockpit/api/membership/status");
+    // Production tier-switch verdicts carry the paid term's ISO
+    // expires_at; entitlement grants carry epoch ms. The face
+    // must accept both producer shapes (paid members were 503)
+    // and name one normalized epoch-ms expiry.
+    const iso = "2027-01-23T00:00:00Z";
+    const res = await handleMembershipSessionRoute(
+      req("/cockpit/api/membership/status"), url, session,
+      { ...deps, canUseMany: async () => ({
+        chart_basic: { allowed: true, feature: "chart_basic", tier: "tier_switch",
+          membership_tier: "medium", paid_term_state: "active",
+          expires_at: iso, reason: "tier_switch_auto_open", price: null },
+        matrix_social: { allowed: false, feature: "matrix_social",
+          reason: "off_reserved", expires_at: 1_800_000_000_000, price: null },
+      }) });
+    expect(res?.status).toBe(200);
+    const body = (await res!.json()) as any;
+    expect(body.features.chart_basic.expires_at).toBe(Date.parse(iso));
+    expect(body.features.matrix_social.expires_at).toBe(1_800_000_000_000);
+    expect(body.sellable).toBe(0);
+    // Malformed expiry shapes still fail the whole face closed.
+    for (const expires_at of ["2027-02-30T00:00:00Z", "tomorrow",
+      "2027-01-23", true, { at: iso }, -1]) {
+      const bad = await handleMembershipSessionRoute(
+        req("/cockpit/api/membership/status"), url, session,
+        { ...deps, statusLimiter: new MembershipRateLimiter(100),
+          canUseMany: async () => ({
+            chart_basic: { allowed: true, feature: "chart_basic", expires_at, price: null },
+            matrix_social: { allowed: false, feature: "matrix_social", price: null },
+          }) });
+      expect(bad?.status).toBe(503);
+    }
+  });
+
   it("status polluted verdicts fail closed 503", async () => {
     const url = new URL("https://brain.333200.xyz/cockpit/api/membership/status");
     const polluted: Record<string, unknown>[] = [

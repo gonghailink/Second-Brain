@@ -379,13 +379,40 @@ function sanitizeStatusFeatures(
     for (const k of ["reason", "tier", "membership_tier", "paid_term_state"])
       if (k in r && (typeof r[k] !== "string" || !(r[k] as string).trim() ||
         (r[k] as string).length > 128)) return null;
-    if ("expires_at" in r && r.expires_at !== null &&
-      !(typeof r.expires_at === "number" && Number.isFinite(r.expires_at) &&
-        r.expires_at >= 0)) return null;
+    // Two producer shapes name the same expiry: an entitlement
+    // grant carries epoch ms, a tier-switch verdict carries the
+    // paid term's ISO string. Accepting only the number made
+    // every paid member's status (and task_center) face fail
+    // closed 503. Normalize both to epoch ms on this face;
+    // anything else (bad/impossible ISO, boolean, object) is
+    // a malformed verdict, never a guessed expiry.
+    let expiresAt: number | null | undefined;
+    if ("expires_at" in r) {
+      const v = r.expires_at;
+      if (v === null) expiresAt = null;
+      else if (typeof v === "number" && Number.isFinite(v) && v >= 0)
+        expiresAt = v;
+      else if (typeof v === "string") {
+        const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(\.\d{1,3})?(Z|[+-]\d{2}:\d{2})$/.exec(v);
+        if (!m) return null;
+        const [y, mo, da, h, mi, se] = m.slice(1, 7).map(Number);
+        const days = new Date(Date.UTC(y, mo, 0)).getUTCDate();
+        if (y < 2000 || y > 2100 || mo < 1 || mo > 12 || da < 1 ||
+          da > days || h > 23 || mi > 59 || se > 59) return null;
+        if (m[8] !== "Z") {
+          const oh = Number(m[8].slice(1, 3)), om = Number(m[8].slice(4, 6));
+          if (oh > 14 || om > 59 || (oh === 14 && om !== 0)) return null;
+        }
+        const t = Date.parse(v);
+        if (Number.isNaN(t)) return null;
+        expiresAt = t;
+      } else return null;
+    }
     if ("quota" in r && r.quota !== null && !nonNegIntOrNull(r.quota))
       return null;
     out[feature] = pick(r, ["allowed", "feature", "reason", "tier",
-      "membership_tier", "paid_term_state", "expires_at", "quota", "price"]);
+      "membership_tier", "paid_term_state", "quota", "price"]);
+    if (expiresAt !== undefined) out[feature].expires_at = expiresAt;
     if (!("feature" in out[feature])) out[feature].feature = feature;
     if (!("price" in out[feature])) out[feature].price = null;
   }

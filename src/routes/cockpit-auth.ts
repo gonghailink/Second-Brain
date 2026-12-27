@@ -51,6 +51,10 @@ import {
   saveStoredTierConfig,
 } from "../lib/membership-tier-config-store";
 import {
+  defaultTierConfig,
+  planPackageFourTierWithConfig,
+} from "../lib/membership-tier-config-core";
+import {
   handleFlexiblePricingAdminRoute,
   FLEXIBLE_PRICING_ADMIN_PATH,
   type FlexiblePricingAdminDeps,
@@ -97,6 +101,10 @@ function membershipDeps(cenv: CockpitEnv): MembershipRouteDeps {
       return resolveTicketSession(session, row);
     },
     catalogue: [],
+    loadCatalogue: async () =>
+      planPackageFourTierWithConfig(
+        (await loadStoredTierConfig(cenv.DB)) ?? defaultTierConfig(),
+      ),
     enabledChannels: (cenv.PAYMENT_CHANNELS_ENABLED ?? "")
       .split(",")
       .map((s) => s.trim().toLowerCase())

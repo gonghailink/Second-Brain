@@ -7,7 +7,7 @@ function cockpitT(key){if(typeof t==='function'){const v=t('cockpit.'+key);if(v&
 function cockpitDict(){return new Proxy({},{get:(_,k)=>cockpitT(k)});}
 const TIERS=[{id:'free'},{id:'entry'},{id:'medium'},{id:'advanced'}];
 let cataloguePrices={};
-async function loadCatalogue(){try{const r=await fetch('/api/membership/catalogue');const d=await r.json();cataloguePrices={};(d.tiers||[]).forEach(x=>{cataloguePrices[x.id]=x.price_cents/100;});}catch(e){cataloguePrices={};}return cataloguePrices;}
+async function loadCatalogue(){try{const r=await fetch('/cockpit/api/membership/catalogue',{credentials:'same-origin'});const d=await r.json();cataloguePrices={};((d.catalogue&&d.catalogue.tiers)||[]).forEach(x=>{cataloguePrices[x.tier]=x.price_cents==null?undefined:x.price_cents/100;});}catch(e){cataloguePrices={};}return cataloguePrices;}
 function tierPrice(id){return cataloguePrices[id]!==undefined?cataloguePrices[id]:'—';}
 const state={lang:'en',owner:'主人',mode:'meeting',previewTier:null,
  matrixSocial:{enabled:false,locked:true,visible:true,unlockHint:'Unlock in Store',dailyReminder:true},

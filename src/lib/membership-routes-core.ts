@@ -47,6 +47,8 @@ export interface MembershipRouteDeps {
   ) => Promise<Record<string, unknown>>;
   features: readonly string[];
   catalogue: readonly MembershipCatalogueEntry[];
+  /** Catalogue unique source: tier-config derived plan face. Absent = closed. */
+  loadCatalogue?: () => Promise<unknown>;
   /** Enabled payment channel names only (env hot-plug); never secrets. */
   enabledChannels: readonly string[];
   /** Payment layer: verify signature over the raw body. Absent = closed. */
@@ -190,7 +192,8 @@ export async function handleMembershipSessionRoute(
   const isStatus = path === `${MEMBERSHIP_PREFIX}/status` && request.method === "GET";
   const isIntent = path === `${MEMBERSHIP_PREFIX}/intent` && request.method === "POST";
   const isTasks = path === `${MEMBERSHIP_PREFIX}/tasks` && request.method === "GET";
-  if (!isStatus && !isIntent && !isTasks) return null;
+  const isCatalogue = path === `${MEMBERSHIP_PREFIX}/catalogue` && request.method === "GET";
+  if (!isStatus && !isIntent && !isTasks && !isCatalogue) return null;
 
   // Per-user brake BEFORE the account-row re-read below: that re-read is
   // itself a backend (D1) read, so a brake checked after it protects
@@ -198,11 +201,11 @@ export async function handleMembershipSessionRoute(
   // session rotating IPs past the gate's per-IP brake. The key is the
   // session-bound userId (identity fixed at login); role/frozen truth
   // still comes from the row re-read, never the snapshot.
-  const limiter = isStatus
-    ? (deps.statusLimiter ?? defaultStatusLimiter)
+  const limiter = isIntent
+    ? (deps.intentLimiter ?? defaultIntentLimiter)
     : isTasks
       ? (deps.tasksLimiter ?? defaultTasksLimiter)
-      : (deps.intentLimiter ?? defaultIntentLimiter);
+      : (deps.statusLimiter ?? defaultStatusLimiter);
   if (!limiter.check(session.userId)) {
     return json(429, { ok: false, error: "rate_limited" });
   }
@@ -220,6 +223,19 @@ export async function handleMembershipSessionRoute(
     }
     if (!resolved) return json(403, { ok: false, error: "account_frozen" });
     effective = resolved;
+  }
+
+  if (isCatalogue) {
+    if (!deps.loadCatalogue) {
+      return json(503, { ok: false, error: "catalogue_closed", sellable: 0, price: null });
+    }
+    let catalogue: unknown;
+    try {
+      catalogue = await deps.loadCatalogue();
+    } catch {
+      return json(503, { ok: false, error: "catalogue_unavailable", sellable: 0, price: null });
+    }
+    return json(200, { ok: true, catalogue, sellable: 0, price: null });
   }
 
   if (isStatus) {

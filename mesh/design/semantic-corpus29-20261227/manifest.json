@@ -1,0 +1,184 @@
+{
+ "kind": "semantic_corpus_manifest",
+ "files": 29,
+ "total_bytes": 133234,
+ "entries": [
+  {
+   "source": "/home/hatch/workspace/custom-skills/flash-ignition/grids/00-地图头.md",
+   "corpus": "00-地图头.md",
+   "sha256": "74e436f68a5dcbafec387cd8879494716c1062ca7ffc137b7e8ea0bbbba8e0ca",
+   "bytes": 578
+  },
+  {
+   "source": "/home/hatch/workspace/custom-skills/flash-ignition/grids/01a-触发-日常.md",
+   "corpus": "01a-触发-日常.md",
+   "sha256": "3a543b13d284a09f87ed8e44fd25346c4faee872aed940b7f26bf86e0e84fcc9",
+   "bytes": 2772
+  },
+  {
+   "source": "/home/hatch/workspace/custom-skills/flash-ignition/grids/01b-触发-专项.md",
+   "corpus": "01b-触发-专项.md",
+   "sha256": "d2e38817ac9988b0199d397f2501613ef59c5db54bbf5bb7497c996589e1eabb",
+   "bytes": 2289
+  },
+  {
+   "source": "/home/hatch/workspace/custom-skills/flash-ignition/grids/02-方向.md",
+   "corpus": "02-方向.md",
+   "sha256": "60cec384a5c7d5bc8b7cc35d754bd7240dde22fc534e5f40ece447914f055f0e",
+   "bytes": 1092
+  },
+  {
+   "source": "/home/hatch/workspace/custom-skills/flash-ignition/grids/03-推演.md",
+   "corpus": "03-推演.md",
+   "sha256": "55f74bb0c452e73570e453c943b36f9fca4105c88bd507f574aff964653a2c8a",
+   "bytes": 390
+  },
+  {
+   "source": "/home/hatch/workspace/custom-skills/flash-ignition/grids/04a1a-效率-派单结构.md",
+   "corpus": "04a1a-效率-派单结构.md",
+   "sha256": "35557c54b3d66774370cc8cbfdd831f7f5e4eb6d92c3c6f4c392cb7b6abd960c",
+   "bytes": 3153
+  },
+  {
+   "source": "/home/hatch/workspace/custom-skills/flash-ignition/grids/04a1b-效率-协同拼口.md",
+   "corpus": "04a1b-效率-协同拼口.md",
+   "sha256": "066ba3ddb834782eacbcfd610e3103cf752e5be6b8a37c2d9f9fb1ea12525ea5",
+   "bytes": 1696
+  },
+  {
+   "source": "/home/hatch/workspace/custom-skills/flash-ignition/grids/04a2-效率-补位卡死判定.md",
+   "corpus": "04a2-效率-补位卡死判定.md",
+   "sha256": "3f9b1e8a2460b660ec2194c181e06d56f62d21203206578c07c4399134083a68",
+   "bytes": 3475
+  },
+  {
+   "source": "/home/hatch/workspace/custom-skills/flash-ignition/grids/04b-效率-双账.md",
+   "corpus": "04b-效率-双账.md",
+   "sha256": "7cbc53293387f0d092f393e64e1e115bdf544bdf9f418ff123ea50c21e934f2f",
+   "bytes": 2142
+  },
+  {
+   "source": "/home/hatch/workspace/custom-skills/flash-ignition/grids/04c1-效率-自己带队.md",
+   "corpus": "04c1-效率-自己带队.md",
+   "sha256": "ef1c26082047a69feab22b258f2c4e40589d9b48c7d10c8d36b94fd9d19adc92",
+   "bytes": 2823
+  },
+  {
+   "source": "/home/hatch/workspace/custom-skills/flash-ignition/grids/04c2-效率-自施工监管.md",
+   "corpus": "04c2-效率-自施工监管.md",
+   "sha256": "c763dfe269eae8e6bd3ddee07d5012b704dcd96b40e1194f81a46ff4ea2a28dd",
+   "bytes": 3112
+  },
+  {
+   "source": "/home/hatch/workspace/custom-skills/flash-ignition/grids/04d-效率-三件套.md",
+   "corpus": "04d-效率-三件套.md",
+   "sha256": "18724a74164ab0115634c1baaa538d70dc7c64a51901ce7e22428635af5175c4",
+   "bytes": 1714
+  },
+  {
+   "source": "/home/hatch/workspace/custom-skills/flash-ignition/grids/05-监管.md",
+   "corpus": "05-监管.md",
+   "sha256": "6360fb6385d87439c95a913b96091bd986fc9bdaeb7dd8b8ba6792fec129a9c7",
+   "bytes": 545
+  },
+  {
+   "source": "/home/hatch/workspace/custom-skills/flash-ignition/grids/06-团队讨论.md",
+   "corpus": "06-团队讨论.md",
+   "sha256": "f8a47e075234cc77d2e605754b7835ca88d16835ed995997353deb23eb850ca3",
+   "bytes": 3267
+  },
+  {
+   "source": "/home/hatch/workspace/custom-skills/flash-ignition/grids/07-保留.md",
+   "corpus": "07-保留.md",
+   "sha256": "f7fded8aaff0b5c99dc16b26673f01e826c42226f70f69baa4af23ab1267d03e",
+   "bytes": 947
+  },
+  {
+   "source": "/home/hatch/workspace/custom-skills/flash-ignition/grids/08-对齐.md",
+   "corpus": "08-对齐.md",
+   "sha256": "3f806e26fd0f946a822e4782d66c8b8cb27411bf8114b7b10cf499868d1144c0",
+   "bytes": 1538
+  },
+  {
+   "source": "/home/hatch/workspace/custom-skills/flash-ignition/grids/09-恢复.md",
+   "corpus": "09-恢复.md",
+   "sha256": "9d3e75309e6e2b59ed8b302664c9bf82ed1409694b4e9f43fda8735bafa55dac",
+   "bytes": 983
+  },
+  {
+   "source": "/home/hatch/workspace/custom-skills/flash-ignition/grids/10a-融合-设计文档.md",
+   "corpus": "10a-融合-设计文档.md",
+   "sha256": "1df4ed2ff53e22b80757e8d4c5a3cf630e89898e1c4ad4a185229c493fe48cca",
+   "bytes": 1052
+  },
+  {
+   "source": "/home/hatch/workspace/custom-skills/flash-ignition/grids/10b-融合-营销增长.md",
+   "corpus": "10b-融合-营销增长.md",
+   "sha256": "1aa5403e8d25718561977769c34aef0069df2f64e3cd2379b03f0cf47b62a347",
+   "bytes": 914
+  },
+  {
+   "source": "/home/hatch/workspace/custom-skills/flash-ignition/grids/10c-融合-文风简写.md",
+   "corpus": "10c-融合-文风简写.md",
+   "sha256": "4ccec41106aefe4fb1cc2b2eaec276514d41c72d025a68b2baa68c4d3ced256d",
+   "bytes": 853
+  },
+  {
+   "source": "/home/hatch/workspace/custom-skills/flash-ignition/grids/10d-融合-开发研究.md",
+   "corpus": "10d-融合-开发研究.md",
+   "sha256": "44c1cba96db1bd7b95d0b20e1843018fd22260ec638b51540b38c0c647abc3ab",
+   "bytes": 1064
+  },
+  {
+   "source": "/home/hatch/workspace/custom-skills/flash-ignition/grids/10e-融合-外部技能元格.md",
+   "corpus": "10e-融合-外部技能元格.md",
+   "sha256": "af1b303e6788375ba1a22f2a26c2cfd33593d92d6872baec9854ba30b1415d35",
+   "bytes": 984
+  },
+  {
+   "source": "/home/hatch/workspace/custom-skills/flash-ignition/grids/10f-融合-运维数据语义.md",
+   "corpus": "10f-融合-运维数据语义.md",
+   "sha256": "e67da68a6e22428ce1b46d70fbd2b3b4a491dfc51ad09d106585465dc5f7c63b",
+   "bytes": 995
+  },
+  {
+   "source": "/home/hatch/workspace/custom-skills/flash-ignition/grids/10g-融合-视频提示词.md",
+   "corpus": "10g-融合-视频提示词.md",
+   "sha256": "dbe6da11524121c00eae9961eabd19d32c15bba0e18d5ab60d8fe52febb17a0c",
+   "bytes": 1588
+  },
+  {
+   "source": "/home/hatch/workspace/custom-skills/flash-ignition/NAV-MAP.md",
+   "corpus": "NAV-MAP.md",
+   "sha256": "dfc4d07805d1a11f0070717714e1c493d46ea3402a21daaaebc70c8d0026d693",
+   "bytes": 15537
+  },
+  {
+   "source": "/home/hatch/workspace/brain-maintenance/grand-plan-2026-12-08/RULINGS.md",
+   "corpus": "RULINGS-blueprint.md",
+   "sha256": "ceae519b4eb040336bb1c0a7f8a87be189575c78d6d4ef3a1245836865b8a189",
+   "bytes": 28843
+  },
+  {
+   "source": "/home/hatch/workspace/brain-maintenance/hot-sense-cockpit-group-20261226/DESIGN.md",
+   "corpus": "DESIGN-cockpit-group.md",
+   "sha256": "09311d5eea0a5288ed83cbbd6290bb15c0d04c18c7462468358737da002a486e",
+   "bytes": 6772
+  },
+  {
+   "source": "/home/hatch/workspace/brain-maintenance/cockpit-jarvis17-20261227/REPORT.md",
+   "corpus": "COCKPIT-jarvis17.md",
+   "sha256": "948714ef56755aba9c4a27108c998329355bd9359310fc604f2a1842284f8e1e",
+   "bytes": 1398
+  },
+  {
+   "source": "/home/hatch/workspace/brain-maintenance/grand-plan-2026-12-08/DRAFT.md",
+   "corpus": "DRAFT-grand-plan.md",
+   "sha256": "2c74083a74ea3751afc953fb6a7557d2f3d8c59646ae49b744fa670885165ea7",
+   "bytes": 40718
+  }
+ ],
+ "extra_corpus": [],
+ "deployed": false,
+ "sellable": 0
+}

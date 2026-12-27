@@ -134,12 +134,14 @@ function catalogEntry(
   return found ?? "unknown";
 }
 /** Bad grace config fails closed to no extension, never NaN/forever. */
+const graceCap = (cfg: MemberContractConfig): number =>
+  Number.isSafeInteger(cfg.graceDays) && cfg.graceDays >= 0 &&
+    cfg.graceDays <= 366
+    ? cfg.graceDays
+    : 0;
 const graceUntil = (cfg: MemberContractConfig, todayDay: number): number =>
   todayDay +
-  (Number.isSafeInteger(cfg.graceDays) && cfg.graceDays >= 0 &&
-    cfg.graceDays <= 366 && Number.isSafeInteger(todayDay + cfg.graceDays)
-    ? cfg.graceDays
-    : 0);
+  (Number.isSafeInteger(todayDay + graceCap(cfg)) ? graceCap(cfg) : 0);
 
 // ---- Face 1: order (cockpit-only purchase, address never exposed) ----
 export interface MemberOrderRequest {
@@ -546,14 +548,15 @@ export function memberEntitlement(
   // Unknown/polluted status never entitles.
   if (sub.status !== "active" && sub.status !== "grace") return false;
   // Grace horizon: a legit grace day is at most the configured
-  // grace (capped 366) past the later of today and the paid-through
-  // day. A polluted far-future graceUntilDay must never mint
-  // near-eternal entitlement from a one-period payment.
+  // grace past the later of today and the paid-through day (the
+  // minting faces add exactly that many days). The old flat +366
+  // ceiling let a polluted row mint up to a year of entitlement
+  // under a 7-day grace config; bound it by the config itself.
   if (
     sub.status === "grace" &&
     (!validDay(sub.graceUntilDay) || (sub.graceUntilDay as number) < todayDay ||
       (sub.graceUntilDay as number) >
-        Math.max(todayDay, validDay(sub.paidThroughDay) ? sub.paidThroughDay : todayDay) + 366)
+        Math.max(todayDay, validDay(sub.paidThroughDay) ? sub.paidThroughDay : todayDay) + graceCap(cfg))
   ) {
     return false;
   }

@@ -563,3 +563,26 @@ describe("member contract renewal polluted-row gate (body47)", () => {
       { userId: "u1", mandateToken: "tok", idempotencyKey: "k47c" }).ok).toBe(true);
   });
 });
+
+describe("member contract grace config horizon gate (body48)", () => {
+  it("polluted grace day beyond configured grace never entitles for a year", () => {
+    for (const graceUntilDay of [138, 200, 466]) {
+      const bad: MemberLedger = { seenEventIds: new Set(), subscriptions: new Map([["u1",
+        { tier: "high", status: "grace" as const, graceUntilDay, paidThroughDay: 130 }]]) };
+      expect(memberEntitlement(cfg, bad, "u1", "api", false, 100)).toBe(false);
+    }
+    const bare: MemberLedger = { seenEventIds: new Set(), subscriptions: new Map([["u1",
+      { tier: "high", status: "grace" as const, graceUntilDay: 466 }]]) };
+    expect(memberEntitlement(cfg, bare, "u1", "api", false, 100)).toBe(false);
+  });
+  it("legit cancel grace and late-failure grace still entitle until grace day", () => {
+    const grace = applyMemberWebhook(cfg, paid,
+      { id: "r48a", type: "cancel", userId: "u1" }, true, 110).next;
+    expect(memberEntitlement(cfg, grace, "u1", "data1", false, 137)).toBe(true);
+    expect(memberEntitlement(cfg, grace, "u1", "data1", false, 138)).toBe(false);
+    const late = applyMemberWebhook(cfg, paid,
+      { id: "r48b", type: "payment_failed", userId: "u1" }, true, 200).next;
+    expect(memberEntitlement(cfg, late, "u1", "data1", false, 207)).toBe(true);
+    expect(memberEntitlement(cfg, late, "u1", "data1", false, 208)).toBe(false);
+  });
+});

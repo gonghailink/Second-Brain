@@ -172,6 +172,14 @@ describe("cockpit gate", () => {
     expect(parseLoginToken(JSON.stringify({ token: "x".repeat(LOGIN_MAX_TOKEN_CHARS) }))).toHaveLength(LOGIN_MAX_TOKEN_CHARS);
     expect(parseLoginToken("not-json")).toBeNull();
     expect(parseLoginToken('["token"]')).toBeNull();
+    // Lone surrogate token: UTF-8 encode rewrites it to U+FFFD, so it
+    // would hash identically to the replacement-char token.
+    expect(parseLoginToken('{"token":"a\\ud800b"}')).toBeNull();
+    expect(parseLoginToken('{"token":"a\\udc00b"}')).toBeNull();
+    expect(parseLoginToken(JSON.stringify({ token: "a\u{1f600}b" }))).toBe("a\u{1f600}b");
+    // Stored session userId carrying a lone surrogate is anonymous.
+    expect(parseSession('{"userId":"u\\ud800","role":"member","exp":999999999}')).toBeNull();
+    expect(parseSession(JSON.stringify({ userId: "u\u{1f600}", role: "member", exp: now }))).not.toBeNull();
   });
   it("navigation brake: 60/min per session user, separate users, window resets", () => {
     // Navigation re-reads the users row (D1) and forwards to the asset

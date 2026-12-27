@@ -157,6 +157,26 @@ export function parseTicketMintBody(raw: string): boolean {
   );
 }
 
+/** A lone surrogate (JSON "\ud800" escape is legal bytes) has no
+ *  UTF-8 encoding: the first encode downstream silently rewrites it
+ *  to U+FFFD, so a login token carrying one hashes identically to
+ *  the replacement-char token, and a stored session userId carrying
+ *  one keys brakes/lookups under a tampered id. Complete astral
+ *  pairs are fine. */
+export function hasLoneSurrogate(s: string): boolean {
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i);
+    if (c >= 0xd800 && c <= 0xdbff) {
+      const d = s.charCodeAt(i + 1);
+      if (!(d >= 0xdc00 && d <= 0xdfff)) return true;
+      i++;
+    } else if (c >= 0xdc00 && c <= 0xdfff) {
+      return true;
+    }
+  }
+  return false;
+}
+
 /** Strict login body: exactly one string field, bounded length. Extra
  *  fields are refused, not ignored, same whitelist face as membership
  *  intent; an oversized token never reaches hashing / D1 lookup. */
@@ -171,7 +191,12 @@ export function parseLoginToken(raw: string): string | null {
   const keys = Object.keys(body as Record<string, unknown>);
   if (keys.length !== 1 || keys[0] !== "token") return null;
   const token = (body as { token?: unknown }).token;
-  if (typeof token !== "string" || token.length === 0 || token.length > LOGIN_MAX_TOKEN_CHARS) {
+  if (
+    typeof token !== "string" ||
+    token.length === 0 ||
+    token.length > LOGIN_MAX_TOKEN_CHARS ||
+    hasLoneSurrogate(token)
+  ) {
     return null;
   }
   return token;
@@ -351,6 +376,7 @@ export function parseSession(raw: string | null): CockpitSession | null {
       v.userId.length > 0 &&
       v.userId.length <= SESSION_MAX_USER_ID_CHARS &&
       !/[\s\u0000-\u001f\u007f]/.test(v.userId) &&
+      !hasLoneSurrogate(v.userId) &&
       (v.role === "admin" || v.role === "member") &&
       typeof v.exp === "number" &&
       Number.isSafeInteger(v.exp) &&

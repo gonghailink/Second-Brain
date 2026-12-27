@@ -124,6 +124,20 @@ describe("chatComplete() external provider (fork patch #4)", () => {
     await expect(chatComplete(env, EXTERNAL, OPTS)).rejects.toThrow(/too large/);
   });
 
+  it("refuses bad provider/model/messages/budget/base before any call", async () => {
+    const fetchMock = stubChatFetch("must not be called");
+    const env = makeTestEnv(undefined, { CHAT_API_KEY: "test-key" });
+    await expect(chatComplete(env, { ...EXTERNAL, CHAT_PROVIDER: "externa" }, OPTS)).rejects.toThrow(/CHAT_PROVIDER/);
+    await expect(chatComplete(env, EXTERNAL, { ...OPTS, externalModel: " " })).rejects.toThrow(/model/);
+    await expect(chatComplete(env, EXTERNAL, { ...OPTS, messages: [] })).rejects.toThrow(/messages/);
+    await expect(chatComplete(env, EXTERNAL, { ...OPTS, maxTokens: 0 })).rejects.toThrow(/maxTokens/);
+    await expect(chatComplete(env, { ...EXTERNAL, CHAT_API_BASE: "http://gw.example.test/v1" }, OPTS)).rejects.toThrow(/CHAT_API_BASE/);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(vi.mocked(env.AI.run).mock.calls).toHaveLength(0);
+    await chatComplete(env, { ...EXTERNAL, CHAT_API_BASE: "https://gw.example.test/v1///" }, OPTS);
+    expect(fetchMock.mock.calls[0][0]).toBe("https://gw.example.test/v1/chat/completions");
+  });
+
   it("classifyEntry parses the external model's JSON exactly as it parsed Workers AI output", async () => {
     stubChatFetch('{"importance": 5, "canonical": true, "kind": "episodic"}');
     const env = makeTestEnv(undefined, { CHAT_API_KEY: "test-key" });

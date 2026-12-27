@@ -145,7 +145,20 @@ export async function chatComplete(
   config: Readonly<Config>,
   opts: { model: string; externalModel: string; messages: readonly ChatMessage[]; maxTokens: number },
 ): Promise<string> {
-  if (config.CHAT_PROVIDER === "external" && !opts.externalModel.startsWith("@cf/")) return chatExternal(env, config, opts);
+  // Brain blueprint body7: same fail-closed config contract as embeddings.
+  // An unknown provider must not silently fall back to Workers AI, a blank
+  // model/message cannot be routed, a non-positive budget burns a call for
+  // nothing, and the external base must be a clean https URL before fetch.
+  if (config.CHAT_PROVIDER !== "workers-ai" && config.CHAT_PROVIDER !== "external") throw new Error("chatComplete: CHAT_PROVIDER must be workers-ai or external");
+  if (typeof opts.model !== "string" || opts.model.trim() === "" || typeof opts.externalModel !== "string" || opts.externalModel.trim() === "") throw new Error("chatComplete: model must not be blank");
+  if (!Array.isArray(opts.messages) || opts.messages.length === 0 || opts.messages.some(m => typeof m?.role !== "string" || m.role.trim() === "" || typeof m?.content !== "string" || m.content.trim() === "")) throw new Error("chatComplete: messages must not be blank");
+  if (!Number.isInteger(opts.maxTokens) || opts.maxTokens < 1) throw new Error("chatComplete: maxTokens must be a positive integer");
+  if (config.CHAT_PROVIDER === "external" && !opts.externalModel.startsWith("@cf/")) {
+    let base: URL;
+    try { base = new URL(config.CHAT_API_BASE); } catch { throw new Error("chatComplete: CHAT_API_BASE must be a valid https URL"); }
+    if (base.protocol !== "https:" || base.username || base.password || base.search || base.hash) throw new Error("chatComplete: CHAT_API_BASE must be a valid https URL");
+    return chatExternal(env, config, opts);
+  }
   // Workers AI path: the shipped model by default; under an external
   // provider, a slot held back by a "@cf/" external model uses that model.
   const model = config.CHAT_PROVIDER === "external" ? opts.externalModel : opts.model;
@@ -211,7 +224,7 @@ async function chatExternal(
 ): Promise<string> {
   const key = env.CHAT_API_KEY ?? env.EMBEDDING_API_KEY;
   if (!key) throw new Error("chatComplete: the external chat provider is configured but neither the CHAT_API_KEY nor the EMBEDDING_API_KEY secret is set");
-  const response = await fetch(`${config.CHAT_API_BASE}/chat/completions`, {
+  const response = await fetch(`${config.CHAT_API_BASE.replace(/\/+$/, "")}/chat/completions`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
     body: JSON.stringify({

@@ -275,7 +275,7 @@ assert.strictEqual(m.runCommand('junk'),null);
 assert.ok(m.commandPalette('workbench').includes('workbench'));
 
 const ms=m.searchMeaning('八维','zh');
-assert.strictEqual(ms.verdict,'过');assert.strictEqual(ms.hits[0].id,'bawei');
+assert.strictEqual(ms.verdict,'待补');assert.strictEqual(ms.verdictReason,'local_preview_unwired');assert.strictEqual(ms.hits[0].id,'bawei');
 assert.strictEqual(ms.hits[0].originalTerm,'八维');
 assert.strictEqual(ms.expanded.length,7);
 assert.ok(ms.expanded.every(e=>e.original==='八维'&&e.term));
@@ -287,6 +287,12 @@ assert.strictEqual(miss.missingSignal,true);assert.strictEqual(miss.verdict,'待
 assert.deepStrictEqual(miss.hits,[]);
 assert.strictEqual(m.searchMeaning('  '),null);
 assert.strictEqual(m.expandQuery('军师','xx').answerLang,'en');
+assert.strictEqual(ms.expanded.find(e=>e.lang==='en').translated,true);
+assert.strictEqual(ms.expanded.find(e=>e.lang==='es').translated,false);
+assert.strictEqual(ms.expanded.find(e=>e.lang==='es').fallback,'original_untranslated');
+assert.strictEqual(m.searchMeaning('八维'.repeat(101),'zh'),null);
+assert.strictEqual(m.searchMeaning({toString:()=>'八维'},'zh'),null);
+assert.strictEqual(m.expandQuery(123,'en'),null);
 assert.ok(m.languageWeights().every(l=>l.entry&&l.weight>0));
 assert.strictEqual(m.runCommand('meaning').panel,'meaningBox');
 assert.ok(m.commandPalette('meaning').includes('meaning'));
@@ -706,6 +712,7 @@ ck('weather_freshness_gate','WEATHER_MAX_AGE_MS' in js and 'weatherFresh' in js 
 ck('skin_restore_gate','cleanSkin' in js and 'validDayKey' in js and 'Object.assign(state.skin' not in js)
 ck('time_evidence_gate','validTimeEvidence' in js and 'reminderNextId' in js and 'notifyNextId' in js)
 ck('event_responder_gate','duplicate_pending_sediment' in js and 'payload_bad' in js and 'unifiedEventSeq' in js)
+ck('meaning_honesty_gate','local_preview_unwired' in js and 'original_untranslated' in js and "hits.length?'过'" not in js)
 for n, v in checks: print(n, 'PASS' if v else 'FAIL')
 ok = sum(v for _, v in checks)
 print(f"{ok}/{len(checks)}")

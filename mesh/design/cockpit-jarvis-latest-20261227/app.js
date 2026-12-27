@@ -481,11 +481,13 @@ const TERM_GATEWAY={
  '线图':{en:'charts',zh:'线图',point:'charts'}};
 state.meaning={lastQuery:null,lastVerdict:null,wiredToBus:false,localPreview:true};
 function expandQuery(query,lang){
- const q=String(query||'').trim();if(!q)return null;
+ const q=typeof query==='string'?query.trim():'';
+ if(!q||q.length>200)return null;
  const answerLang=LANG_GATEWAY.some(l=>l.code===lang)?lang:'en';
  const key=Object.keys(TERM_GATEWAY).find(k=>q.toLowerCase().includes(k.toLowerCase()));
- const expanded=LANG_GATEWAY.map(l=>({lang:l.code,weight:l.weight,
-  term:key?(TERM_GATEWAY[key][l.code]||q):q,original:q}));
+ const expanded=LANG_GATEWAY.map(l=>{const tr=key?TERM_GATEWAY[key][l.code]:null;
+  return {lang:l.code,weight:l.weight,term:tr||q,original:q,
+   translated:!!tr,fallback:tr?null:'original_untranslated'};});
  return {original:q,answerLang,expanded,point:key?TERM_GATEWAY[key].point:null};}
 function searchMeaning(query,lang){
  const ex=expandQuery(query,lang);if(!ex)return null;
@@ -493,10 +495,13 @@ function searchMeaning(query,lang){
   id:p.id,title:p.title,originalTerm:ex.original,answerLang:ex.answerLang,
   source:'local-brain-preview',freshness:'unknown',contradiction:'unchecked',
   neighbours:neighbours(p.id).map(n=>n.id)})):[];
- const verdict=hits.length?'过':'待补';
+ // Local preview only: freshness unknown + contradiction unchecked +
+ // not wired to bus, so a local hit can never earn verdict 过 yet.
+ const verdict='待补';
+ const verdictReason=hits.length?'local_preview_unwired':'missing_signal';
  state.meaning.lastQuery=ex.original;state.meaning.lastVerdict=verdict;
  return {query:ex.original,answerLang:ex.answerLang,expanded:ex.expanded,
-  hits,missingSignal:hits.length===0,verdict,
+  hits,missingSignal:hits.length===0,verdict,verdictReason,
   wiredToBus:false,localPreview:true};}
 function languageWeights(){return LANG_GATEWAY.map(l=>Object.assign({},l));}
 COMMANDS.push({id:'meaning',label:'Open Meaning search'});

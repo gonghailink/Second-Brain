@@ -763,6 +763,20 @@ function setWeatherManual(tempC){const t=Number(tempC);
  if(!Number.isFinite(t)||t<-60||t>60)return{ok:false,error:'bad_temp'};
  state.weather={tempC:t,source:'manual',wired:false};
  return{ok:true,tempC:t,source:'manual',wired:false,note:'天气未接数据源，手动值明标'};}
+function applyWeather(payload){const t=payload?Number(payload.temp_c):NaN;
+ if(!payload||payload.temp_c===null||payload.temp_c===undefined||!Number.isFinite(t)||t<-60||t>60){
+  state.weather={tempC:null,source:'not_wired',wired:false,observedAt:null};
+  return{ok:false,display:'--°',wired:false,honestPlaceholder:true};}
+ state.weather={tempC:t,source:String(payload.source||'bus'),wired:true,
+  observedAt:payload.observed_at||null,city:payload.city||null};
+ return{ok:true,display:t+'°',wired:true,source:state.weather.source,observedAt:state.weather.observedAt};}
+async function loadWeather(city,fetchImpl){const f=fetchImpl||(typeof fetch!=='undefined'?fetch:null);
+ if(!city)return applyWeather(null);
+ if(!f)return applyWeather(null);
+ try{const r=await f('/api/weather?city='+encodeURIComponent(city));
+  if(!r||!r.ok)return applyWeather(null);
+  return applyWeather(await r.json());}
+ catch(e){return applyWeather(null);}}
 function weatherBoard(){return{tempC:state.weather.tempC,source:state.weather.source,
  wired:state.weather.wired,display:state.weather.tempC===null?'--°':state.weather.tempC+'°',
  honestPlaceholder:state.weather.tempC===null};}
@@ -783,9 +797,9 @@ function groupSearch(groupId,query){const g=state.internalGroups[groupId];if(!g)
 function renderAdminEntry(){const b=document.getElementById('adminEntryBox');if(!b)return;
  const bd=adminEntryBoard();b.textContent='管理员入口 超集 '+bd.superset+' · 同界面亲用 · call '+bd.call;}
 function renderWeather(){const b=document.getElementById('weatherBox');if(!b)return;
- const bd=weatherBoard();b.textContent='天气 '+bd.display+' · source '+bd.source+' · wired '+bd.wired;}
+ const bd=weatherBoard();b.textContent='天气 '+bd.display+' · source '+bd.source+' · wired '+bd.wired+(state.weather.observedAt?' · observed '+state.weather.observedAt:'');const top=document.getElementById('weather');if(top)top.textContent=bd.display;}
 if(typeof COMMANDS!=='undefined')COMMANDS.push({id:'adminentry',label:'Open Admin entry 管理员入口'});
-if(typeof module!=='undefined')Object.assign(module.exports,{setWeatherManual,weatherBoard,adminEntryBoard,byoKeySessionNote,groupSearch});
+if(typeof module!=='undefined')Object.assign(module.exports,{setWeatherManual,weatherBoard,applyWeather,loadWeather,adminEntryBoard,byoKeySessionNote,groupSearch});
 
 
 // v23: internal two-group pin/relay/export (blueprint: office+dev separate, helmsman sees both, no relay through helmsman)

@@ -46,4 +46,16 @@ describe("member accounts column", () => {
     expect(r.accounts[0].tier_switches).toEqual(["iot_connect", "group_chat"]);
     expect(r.accounts[1].tier_switches).toBeNull();
   });
+  it("pagination is explicit, never a silent cap", () => {
+    const r: any = planMemberAccountsFace(admin, rows,
+      Date.parse("2026-12-27T00:00:00Z"), { offset: 50, limit: 50, has_more: true });
+    expect(r.has_more).toBe(true); expect(r.offset).toBe(50);
+    expect(r.next_offset).toBe(53);
+    const last: any = planMemberAccountsFace(admin, rows,
+      Date.parse("2026-12-27T00:00:00Z"), { offset: 50, limit: 50, has_more: false });
+    expect(last.has_more).toBe(false); expect(last.next_offset).toBeNull();
+    const bad: any = planMemberAccountsFace(admin, rows,
+      Date.parse("2026-12-27T00:00:00Z"), { offset: -3, limit: "x", has_more: "yes" } as any);
+    expect(bad.offset).toBe(0); expect(bad.has_more).toBe(false);
+  });
 });

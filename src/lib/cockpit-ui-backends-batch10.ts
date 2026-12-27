@@ -1919,9 +1919,15 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         const { session } = ctxOf(args);
         if (session.role !== "admin") return planMemberAccountsFace(session, []);
         const limit = clamp(args[0], 50, 200);
-        const users = (await db.prepare(
-          `SELECT id AS user_id, name FROM users ORDER BY created_at ASC LIMIT ?`,
-        ).bind(limit).all<{ user_id: string; name: string | null }>()).results ?? [];
+        const offset = typeof args[1] === "number" && Number.isFinite(args[1])
+          ? Math.min(Math.max(0, Math.floor(args[1])), 100000) : 0;
+        // Fetch one extra row so truncation is explicit (has_more),
+        // never a silent cap: blueprint is one table seeing all.
+        const fetched = (await db.prepare(
+          `SELECT id AS user_id, name FROM users ORDER BY created_at ASC, id ASC LIMIT ? OFFSET ?`,
+        ).bind(limit + 1, offset).all<{ user_id: string; name: string | null }>()).results ?? [];
+        const hasMore = fetched.length > limit;
+        const users = hasMore ? fetched.slice(0, limit) : fetched;
         const tierSwitchConfig = await tierSwitchConfigOrNull(db);
         const rows = [];
         for (const u of users) {
@@ -1942,7 +1948,7 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
             tier_switches: center.tier_switches ?? null,
           });
         }
-        return planMemberAccountsFace(session, rows);
+        return planMemberAccountsFace(session, rows, Date.now(), { offset, limit, has_more: hasMore });
       },
 
       // Skill center face （技能中心）: own AI skills list /

@@ -1088,15 +1088,16 @@ if(typeof module!=='undefined')Object.assign(module.exports,{setWeatherManual,we
 
 
 // v23: internal two-group pin/relay/export (blueprint: office+dev separate, helmsman sees both, no relay through helmsman)
+function groupIndexGate(g,index){return Number.isSafeInteger(index)&&index>=0&&index<g.messages.length?g.messages[index]:null;} // group_index_gate: message index only real safe integer, no string/object/'length' coercion
 function pinGroupMessage(groupId,index,by){
  const g=internalGroupOf(groupId);if(!g)return null;
- const m=g.messages[index];if(!m)return{ok:false,error:'no_message'};
+ const m=groupIndexGate(g,index);if(!m)return{ok:false,error:'no_message'};
  if(!g.members.includes(by))return{ok:false,error:'not_member'};
  m.pinned=true;m.pinnedBy=by;
  return{ok:true,groupId,index,pinned:true,groupsSeparate:true,internalOnly:true};}
 function unpinGroupMessage(groupId,index,by){
  const g=internalGroupOf(groupId);if(!g)return null;
- const m=g.messages[index];if(!m)return{ok:false,error:'no_message'};
+ const m=groupIndexGate(g,index);if(!m)return{ok:false,error:'no_message'};
  if(!g.members.includes(by))return{ok:false,error:'not_member'};
  if(m.level==='P0'&&by!=='helmsman')return{ok:false,error:'p0_pin_helmsman_only',pinned:true};
  m.pinned=false;delete m.pinnedBy;
@@ -1133,7 +1134,7 @@ if(typeof module!=='undefined')Object.assign(module.exports,{pinGroupMessage,unp
 state.mentionRead=state.mentionRead||{};
 function replyGroupMessage(groupId,index,by,text,opts){
  const g=internalGroupOf(groupId);if(!g)return null;
- const parent=g.messages[index];if(!parent)return{ok:false,error:'no_message'};
+ const parent=groupIndexGate(g,index);if(!parent)return{ok:false,error:'no_message'};
  if(!g.members.includes(by))return{ok:false,error:'not_member'};
  const t=typeof text==='string'?text.trim():'';if(!t)return{ok:false,error:'empty_text'};
  if(t.length>2000)return{ok:false,error:'text_too_long'};
@@ -1149,7 +1150,7 @@ function replyGroupMessage(groupId,index,by,text,opts){
   groupsSeparate:true,mixed:false,internalOnly:true,publicVisible:false};}
 function groupThread(groupId,rootIndex){
  const g=internalGroupOf(groupId);if(!g)return null;
- if(!g.messages[rootIndex])return{ok:false,error:'no_message'};
+ if(!groupIndexGate(g,rootIndex))return{ok:false,error:'no_message'};
  const items=g.messages.map((m,i)=>({index:i,from:m.from,text:m.text,replyTo:m.replyTo,threadRoot:m.threadRoot}))
   .filter(m=>m.index===rootIndex||m.threadRoot===rootIndex);
  return{ok:true,groupId,rootIndex,items,count:items.length,groupsSeparate:true,mixed:false,internalOnly:true};}
@@ -1168,7 +1169,7 @@ function mentionInbox(member){
 function markMentionRead(member,groupId,index){
  const g=internalGroupOf(groupId);if(!g)return null;
  if(!g.members.includes(member))return{ok:false,error:'not_member'};
- if(!g.messages[index])return{ok:false,error:'no_message'};
+ if(!groupIndexGate(g,index))return{ok:false,error:'no_message'};
  state.mentionRead[member+':'+groupId+':'+index]=true;
  return{ok:true,member,groupId,index,read:true,unread:mentionInbox(member).unread};}
 function renderGroupThreads(){const b=document.getElementById('groupThreadsBox');if(!b)return;
@@ -1185,7 +1186,7 @@ state.presenceBeat=state.presenceBeat||{};
 function ackGroupMessage(groupId,index,by){
  const g=internalGroupOf(groupId);if(!g)return null;
  if(!g.members.includes(by))return{ok:false,error:'not_member'};
- if(!g.messages[index])return{ok:false,error:'no_message'};
+ if(!groupIndexGate(g,index))return{ok:false,error:'no_message'};
  const key=groupId+':'+index;
  state.groupAcks[key]=state.groupAcks[key]||{};
  state.groupAcks[key][by]=true;

@@ -925,6 +925,21 @@ assert.strictEqual(m.initDailyReminder({toString:()=>'2026-12-29'}).ok,false);
 assert.strictEqual(m.initDailyReminder('2026-12-29x').ok,false);
 assert.strictEqual(m.initDailyReminder('2026-12-29').ok,true);
 m.setGeneral({lang:'en',mode:'meeting'});assert.strictEqual(m.state.lang,'en');assert.strictEqual(m.state.mode,'meeting');
+m.postInternal('dev','liudi','@liudi index gate 63',{level:'deviation',situation:true});
+const idx63=m.exportInternalGroup('dev','liudi').count-1;
+for(const bad63 of [String(idx63),'length',{toString:()=>String(idx63)},idx63+0.5,-1,true,null]){
+ assert.strictEqual(m.pinGroupMessage('dev',bad63,'liudi').ok,false);
+ assert.strictEqual(m.unpinGroupMessage('dev',bad63,'liudi').ok,false);
+ assert.strictEqual(m.ackGroupMessage('dev',bad63,'deeprhys').ok,false);
+ assert.strictEqual(m.markMentionRead('liudi','dev',bad63).ok,false);
+ assert.strictEqual(m.groupThread('dev',bad63).ok,false);
+ assert.strictEqual(m.replyGroupMessage('dev',bad63,'liudi','bad index reply').ok,false);}
+assert.strictEqual(m.pinGroupMessage('dev',idx63,'liudi').pinned,true);
+assert.strictEqual(m.ackGroupMessage('dev',idx63,'deeprhys').ok,true);
+assert.strictEqual(m.groupThread('dev',idx63).ok,true);
+const rep63=m.replyGroupMessage('dev',idx63,'liudi','index gate reply');assert.strictEqual(rep63.ok,true);assert.strictEqual(rep63.threadRoot,idx63);
+assert.ok(m.groupThread('dev',idx63).count>=2);
+assert.strictEqual(m.unpinGroupMessage('dev',idx63,'liudi').pinned,false);
 console.log('node ok');
 """, str(H/'app.js'), str(H.parents[2]/'public/js/i18n.js')], capture_output=True, text=True)
 if node.returncode != 0:
@@ -1013,6 +1028,7 @@ ck('unified_event_alias_gate','unified_event_alias_gate' in js and 'unifiedEvent
 ck('star_point_alias_gate','star_point_alias_gate' in js and 'pointCopy(p)' in js and 'filterPoints(query){const q=String' not in js)
 ck('reminder_notify_gate','reminder_notify_gate' in js and 'cleanPersonText(text,120)' in js and 'cleanPersonText(text,500)' in js and "trim().slice(0,120)" not in js and "String(kind||'info')" not in js and "String(query||'')" not in js)
 ck('evidence_source_alias_gate','evidence_source_alias_gate' in js and 'evidenceTextBad' in js and 'return Object.assign({},reply)' in js and 'state.dataSources.push(src);return src' not in js)
+ck('group_index_gate','group_index_gate' in js and 'Number.isSafeInteger(index)' in js and js.count('g.messages[index]')==2 and 'g.messages[rootIndex]' not in js)
 ck('settings_restore_alias_gate','settings_restore_alias_gate' in js and 'cleanPersonText(v.owner,24)' in js and 'return Object.assign({},state.skin)' in js and 'String(day||' not in js and 'COCKPIT_LANGS.includes(patch.lang)' in js)
 for n, v in checks: print(n, 'PASS' if v else 'FAIL')
 ok = sum(v for _, v in checks)

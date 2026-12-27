@@ -239,6 +239,18 @@ export function isCockpitLoginPath(pathname: string): boolean {
   return segs.length === 2 && segs[0] === "cockpit" && segs[1] === "login";
 }
 
+/** Logout dispatch on the same normalized spelling as login: the
+ *  route judged the raw exact "/cockpit/logout", so an encoded
+ *  /%63ockpit/logout or /cockpit/%6cogout passed the gate as a
+ *  cockpit path, missed the logout handler, and fell through to
+ *  the asset face (405 on POST) — the session KV row was never
+ *  deleted and the cookie never cleared, i.e. logout silently did
+ *  not happen on a spelling the asset layer treats as the same. */
+export function isCockpitLogoutPath(pathname: string): boolean {
+  const segs = normalizedPathSegments(pathname);
+  return segs.length === 2 && segs[0] === "cockpit" && segs[1] === "logout";
+}
+
 /** Static cockpit assets are read-only: a write method falling through
  *  the API faces must not be forwarded to the asset layer with a body. */
 export function isSafeCockpitAssetMethod(method: string): boolean {

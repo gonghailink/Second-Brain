@@ -18,6 +18,7 @@ import {
   parseLoginToken,
   isAdminCockpitPath,
   isCockpitLoginPath,
+  isCockpitLogoutPath,
   isCockpitPath,
   isSafeCockpitAssetMethod,
   parseCookie,
@@ -92,6 +93,16 @@ describe("cockpit gate", () => {
     expect(isCockpitLoginPath("/cockpit/%6cogin")).toBe(true);
     expect(isCockpitLoginPath("/cockpit/login/extra")).toBe(false);
     expect(decideGate("/%63ockpit/login", null, true, now).action).toBe("login-page");
+    // Encoded logout is the logout face (route dispatches on the
+    // same normalized spelling): raw-exact dispatch missed it and
+    // the session row was never deleted.
+    expect(isCockpitLogoutPath("/cockpit/logout")).toBe(true);
+    expect(isCockpitLogoutPath("/%63ockpit/logout")).toBe(true);
+    expect(isCockpitLogoutPath("/cockpit/%6cogout")).toBe(true);
+    expect(isCockpitLogoutPath("/cockpit%2flogout")).toBe(true);
+    expect(isCockpitLogoutPath("/cockpit/logout/extra")).toBe(false);
+    expect(isCockpitLogoutPath("/cockpit/login")).toBe(false);
+    expect(isCockpitLogoutPath("/cockpitfoo/logout")).toBe(false);
   });
   it("cookie parse + 7d header + session parse guards", () => {
     expect(parseCookie("a=1; sb_cockpit=abc123; b=2", "sb_cockpit")).toBe("abc123");

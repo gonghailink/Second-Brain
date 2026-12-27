@@ -21,6 +21,7 @@ import {
   decideGate,
   isAdminCockpitPath,
   isCockpitLoginPath,
+  isCockpitLogoutPath,
   isCockpitPath,
   isSafeCockpitAssetMethod,
   isNavigationRequest,
@@ -461,7 +462,7 @@ export async function handleCockpitRoutes(
     return handleMembershipWebhook(request, membershipDeps(cenv));
   }
   if (isCockpitLoginPath(url.pathname)) return handleLogin(request, cenv);
-  if (url.pathname === "/cockpit/logout") {
+  if (isCockpitLogoutPath(url.pathname)) {
     if (request.method !== "POST") return jsonError(405, "method_not_allowed");
     // Same-origin only: a cross-site simple request must not kill the
     // session (logout CSRF); SameSite=Lax is one layer, Origin the next.

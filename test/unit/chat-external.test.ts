@@ -76,6 +76,16 @@ describe("chatComplete() external provider (fork patch #4)", () => {
     expect(fetchMock.mock.calls[0][1].headers).toEqual(expect.objectContaining({ Authorization: "Bearer embed-key" }));
   });
 
+  it("brain body24: a blank CHAT_API_KEY falls back, whitespace keys reject, padded keys trim", async () => {
+    const fetchMock = stubChatFetch("ok");
+    const blankChat = makeTestEnv(undefined, { CHAT_API_KEY: "  ", EMBEDDING_API_KEY: " embed-key\n" });
+    await chatComplete(blankChat, EXTERNAL, OPTS);
+    expect(fetchMock.mock.calls[0][1].headers).toEqual(expect.objectContaining({ Authorization: "Bearer embed-key" }));
+    const bothBlank = makeTestEnv(undefined, { CHAT_API_KEY: "", EMBEDDING_API_KEY: " \t" });
+    await expect(chatComplete(bothBlank, EXTERNAL, OPTS)).rejects.toThrow(/CHAT_API_KEY/);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it("throws before any fetch when neither chat nor embedding key is set", async () => {
     const fetchMock = stubChatFetch("ok");
     const env = makeTestEnv();

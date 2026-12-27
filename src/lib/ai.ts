@@ -367,12 +367,25 @@ async function readJsonCapped(response: Response, maxBytes: number, label: strin
 export const EXTERNAL_CHAT_TIMEOUT_MS = 120000;
 export const EXTERNAL_EMBEDDING_TIMEOUT_MS = 60000;
 
+// Brain blueprint body24: a secret pasted blank or whitespace-only is not
+// a key. "??" only fell back on null/undefined, so a blank CHAT_API_KEY
+// shadowed a valid EMBEDDING_API_KEY and threw, while a whitespace-only
+// key was sent as a bogus Bearer header and burned the call on a 401.
+// Surrounding whitespace from a paste is likewise never part of a key.
+// First candidate with real content wins, trimmed; none means not set.
+function externalKey(...candidates: (string | undefined)[]): string | undefined {
+  for (const candidate of candidates) {
+    if (typeof candidate === "string" && candidate.trim() !== "") return candidate.trim();
+  }
+  return undefined;
+}
+
 async function chatExternal(
   env: Env,
   config: Readonly<Config>,
   opts: { externalModel: string; messages: readonly ChatMessage[]; maxTokens: number },
 ): Promise<string> {
-  const key = env.CHAT_API_KEY ?? env.EMBEDDING_API_KEY;
+  const key = externalKey(env.CHAT_API_KEY, env.EMBEDDING_API_KEY);
   if (!key) throw new Error("chatComplete: the external chat provider is configured but neither the CHAT_API_KEY nor the EMBEDDING_API_KEY secret is set");
   const response = await fetch(`${config.CHAT_API_BASE.replace(/\/+$/, "")}/chat/completions`, {
     method: "POST",
@@ -531,7 +544,7 @@ export async function embedMany(texts: readonly string[], env: Env, config: Read
  * count mismatch throws rather than pairing a vector with the wrong text.
  */
 async function embedExternalBatch(batch: readonly string[], env: Env, config: Readonly<Config>, kind: EmbedKind): Promise<number[][]> {
-  const key = env.EMBEDDING_API_KEY;
+  const key = externalKey(env.EMBEDDING_API_KEY);
   if (!key) throw new Error("embedMany: the external embedding provider is configured but the EMBEDDING_API_KEY secret is not set");
   const response = await fetch(`${config.EMBEDDING_API_BASE.replace(/\/+$/, "")}/embeddings`, {
     method: "POST",

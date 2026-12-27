@@ -238,4 +238,14 @@ describe("embedMany() external provider (fork patch #3)", () => {
     expect(fetchMock).not.toHaveBeenCalled();
     expect(vi.mocked(env.AI.run).mock.calls).toHaveLength(0);
   });
+
+  it("brain body24: a whitespace-only EMBEDDING_API_KEY throws before any fetch, padded keys trim", async () => {
+    const fetchMock = stubEmbeddingsFetch([{ index: 0, embedding: [1, 0, 0] }]);
+    const blank = makeTestEnv(undefined, { EMBEDDING_API_KEY: "  \n" });
+    await expect(embedMany(["a"], blank, EXTERNAL)).rejects.toThrow(/EMBEDDING_API_KEY/);
+    expect(fetchMock).not.toHaveBeenCalled();
+    const padded = makeTestEnv(undefined, { EMBEDDING_API_KEY: " test-key " });
+    await embedMany(["a"], padded, EXTERNAL);
+    expect(fetchMock.mock.calls[0][1].headers).toEqual(expect.objectContaining({ Authorization: "Bearer test-key" }));
+  });
 });

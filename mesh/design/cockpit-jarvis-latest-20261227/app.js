@@ -303,13 +303,19 @@ const MEDIA_KINDS=Object.freeze(['music','video','map','voice']);
 function selectMedia(kind){if(!MEDIA_KINDS.includes(kind))return null;
  state.media={kind:kind,playing:false,previewOnly:true,externalUrls:[],sourceUrl:null,source:null,observedAt:null};
  return {kind:kind,previewOnly:true,externalUrls:[],playing:false,status:'pending',source:null,observed_at:null};}
+function mediaHostPublic(host){const h=String(host||'').toLowerCase().replace(/\.$/,'').replace(/^\[|\]$/g,''); // media_host_gate: private/loopback/link-local/metadata/intranet host never registers as external media playing
+ if(!h||h==='localhost'||h.endsWith('.localhost')||h.endsWith('.local')||h.endsWith('.internal')||h.endsWith('.home.arpa'))return false;
+ if(h.includes(':')){if(h==='::1'||h==='::'||h.startsWith('fe8')||h.startsWith('fe9')||h.startsWith('fea')||h.startsWith('feb')||h.startsWith('fc')||h.startsWith('fd')||h.startsWith('ff')||h.startsWith('2001:db8:')||h.startsWith('::ffff:'))return false;return true;}
+ const m=h.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+ if(m){const a=+m[1],b=+m[2];if(a===0||a===10||a===127||a>=224||(a===169&&b===254)||(a===172&&b>=16&&b<=31)||(a===192&&b===168)||(a===100&&b>=64&&b<=127)||(a===198&&(b===18||b===19))||(a===192&&b===0)||(a===198&&b===51)||(a===203&&b===0))return false;return true;}
+ return h.includes('.');}
 function toggleMediaPlay(media){if(state.media.playing){state.media.playing=false;
   return {kind:state.media.kind,playing:false,previewOnly:true,status:'paused',source:state.media.source,observed_at:state.media.observedAt};}
  const m=(media&&typeof media==='object')?media:null;
  const url=m&&typeof m.url==='string'?m.url.trim():'';
  const src=cleanPersonText(m&&m.source,200)||''; // evidence_source_variant_gate
  const at=m&&typeof m.observed_at==='string'?m.observed_at.trim():'';
- let clean=false;try{const u=new URL(url);clean=u.protocol==='https:'&&!u.username&&!u.password&&!/[\u0000-\u0020\u007f\u00ad\u034f\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff\uff01-\uff5e]/.test(url);}catch(e){clean=false;} // media_url_variant_gate: zero-width/format/fullwidth dressing never forges a media URL as playing
+ let clean=false;try{const u=new URL(url);clean=u.protocol==='https:'&&mediaHostPublic(u.hostname)&&!u.username&&!u.password&&!/[\u0000-\u0020\u007f\u00ad\u034f\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff\uff01-\uff5e]/.test(url);}catch(e){clean=false;} // media_url_variant_gate: zero-width/format/fullwidth dressing never forges a media URL as playing media_host_gate
  if(!clean||url.length>2000||!src||!evidenceTimeGate(at)||(m.kind&&m.kind!==state.media.kind)){
   state.media.playing=false;
   return {kind:state.media.kind,playing:false,previewOnly:true,status:'pending',error:'media_source_required',source:null,observed_at:null};}

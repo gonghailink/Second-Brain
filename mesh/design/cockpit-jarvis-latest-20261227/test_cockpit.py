@@ -183,6 +183,7 @@ assert.strictEqual(m.toggleMediaPlay({url:'https://example.com/a.mp3',source:'bu
 assert.strictEqual(m.toggleMediaPlay({url:'https://example.com/a.mp3',source:'bus-media',observed_at:'2999-01-01T00:00:00Z'}).playing,false);
 assert.strictEqual(m.toggleMediaPlay({url:'https://example.com/a.mp3',source:'bus-media',observed_at:'Dec 27, 2026'}).playing,false);
 assert.strictEqual(m.toggleMediaPlay({url:'https://example.com/a.mp3',source:'s'.repeat(5000),observed_at:'2026-12-27T15:00:00+08:00'}).playing,false);
+for(const badUrl of ['https://localhost/a.mp3','https://sub.localhost/a.mp3','https://127.0.0.1/a.mp3','https://0x7f.1/a.mp3','https://10.0.0.1/a.mp3','https://172.16.0.1/a.mp3','https://192.168.1.1/a.mp3','https://169.254.169.254/latest','https://100.64.0.1/a.mp3','https://[::1]/a.mp3','https://[fe80::1]/a.mp3','https://[fd00::1]/a.mp3','https://foo.local/a.mp3','https://intranet/a.mp3']){const br=m.toggleMediaPlay({url:badUrl,source:'bus-media',observed_at:'2026-12-27T15:00:00+08:00'});assert.strictEqual(br.playing,false,badUrl);assert.strictEqual(br.error,'media_source_required',badUrl);}
 const mp=m.toggleMediaPlay({url:'https://example.com/a.mp3',source:'bus-media',observed_at:'2026-12-27T15:00:00+08:00'});
 assert.strictEqual(mp.playing,true);assert.strictEqual(mp.source,'bus-media');
 assert.strictEqual(m.toggleMediaPlay().playing,false);
@@ -1160,6 +1161,7 @@ ck('byo_key_variant_gate','byo_key_variant_gate' in js and 'dualprotoModels' in 
 ck('evidence_source_variant_gate','evidence_source_variant_gate' in js and 'cleanPersonText(v.source,200)' in js and 'cleanPersonText(m&&m.source,200)' in js and 'cleanPersonText(c.source,200)' in js)
 ck('source_key_variant_gate','source_key_variant_gate' in js and 'addDataSource' in js)
 ck('media_url_variant_gate','media_url_variant_gate' in js and 'toggleMediaPlay' in js)
+ck('media_host_gate','media_host_gate' in js and 'mediaHostPublic(u.hostname)' in js and '169' in js)
 for n, v in checks: print(n, 'PASS' if v else 'FAIL')
 ok = sum(v for _, v in checks)
 print(f"{ok}/{len(checks)}")

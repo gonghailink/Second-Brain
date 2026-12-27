@@ -1,7 +1,10 @@
 // Internal two-groups message render. Same-origin only; honest empty on failure.
 (function () {
   function routeGroup(msg) {
+    if (msg && (msg.group === 'daily' || msg.group === 'dev')) return msg.group;
     var text = String((msg && (msg.title || msg.body)) || '');
+    if (text.indexOf('【日常群】') === 0) return 'daily';
+    if (text.indexOf('【开发群】') === 0) return 'dev';
     return /开发|交付|施工|代码|验收/.test(text) ? 'dev' : 'daily';
   }
   function dedup(list) {

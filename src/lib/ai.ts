@@ -280,7 +280,16 @@ export async function embedMany(texts: readonly string[], env: Env, config: Read
   if (!Number.isInteger(config.EMBEDDING_DIM) || config.EMBEDDING_DIM < 1) throw new Error("embedMany: EMBEDDING_DIM must be a positive integer");
   if (typeof config.EMBEDDING_MODEL !== "string" || config.EMBEDDING_MODEL.trim() === "") throw new Error("embedMany: EMBEDDING_MODEL must not be blank");
   if (kind !== "passage" && kind !== "query") throw new Error("embedMany: kind must be passage or query");
+  // Brain blueprint body6: an unknown provider must not silently fall back
+  // to Workers AI with a non-@cf model (bogus route, burned quota), and the
+  // external base must be a clean https URL before any call is made.
+  if (config.EMBEDDING_PROVIDER !== "workers-ai" && config.EMBEDDING_PROVIDER !== "external") throw new Error("embedMany: EMBEDDING_PROVIDER must be workers-ai or external");
   const external = config.EMBEDDING_PROVIDER === "external" && !config.EMBEDDING_MODEL.startsWith("@cf/");
+  if (external) {
+    let base: URL;
+    try { base = new URL(config.EMBEDDING_API_BASE); } catch { throw new Error("embedMany: EMBEDDING_API_BASE must be a valid https URL"); }
+    if (base.protocol !== "https:" || base.username || base.password || base.search || base.hash) throw new Error("embedMany: EMBEDDING_API_BASE must be a valid https URL");
+  }
   // The external path batches at a conservative 25 whatever the model: the
   // endpoint behind gw allows 40 calls/minute, and small batches keep a long
   // note's chunks to a handful of calls.
@@ -331,7 +340,7 @@ export async function embedMany(texts: readonly string[], env: Env, config: Read
 async function embedExternalBatch(batch: readonly string[], env: Env, config: Readonly<Config>, kind: EmbedKind): Promise<number[][]> {
   const key = env.EMBEDDING_API_KEY;
   if (!key) throw new Error("embedMany: the external embedding provider is configured but the EMBEDDING_API_KEY secret is not set");
-  const response = await fetch(`${config.EMBEDDING_API_BASE}/embeddings`, {
+  const response = await fetch(`${config.EMBEDDING_API_BASE.replace(/\/+$/, "")}/embeddings`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
     body: JSON.stringify({ model: config.EMBEDDING_MODEL, input: batch, input_type: kind, encoding_format: "float" }),

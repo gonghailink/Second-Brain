@@ -196,4 +196,18 @@ describe("embedMany() external provider (fork patch #3)", () => {
     env.AI.run = vi.fn().mockResolvedValue({ data: [[0, 0]] });
     await expect(embedMany(["a"], env, { ...EXTERNAL, EMBEDDING_MODEL: "@cf/baai/bge-m3" })).rejects.toThrow(/finite non-zero/);
   });
+
+  it("refuses unknown provider and bad external API base before any embedding call", async () => {
+    const fetchMock = stubEmbeddingsFetch([{ index: 0, embedding: [1, 0, 0] }]);
+    const env = makeTestEnv(undefined, { EMBEDDING_API_KEY: "test-key" });
+    env.AI.run = vi.fn();
+    await expect(embedMany(["a"], env, { ...EXTERNAL, EMBEDDING_PROVIDER: "externa" })).rejects.toThrow(/EMBEDDING_PROVIDER/);
+    await expect(embedMany(["a"], env, { ...EXTERNAL, EMBEDDING_API_BASE: "http://gw.example.test/v1" })).rejects.toThrow(/EMBEDDING_API_BASE/);
+    await expect(embedMany(["a"], env, { ...EXTERNAL, EMBEDDING_API_BASE: "not a url" })).rejects.toThrow(/EMBEDDING_API_BASE/);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(vi.mocked(env.AI.run).mock.calls).toHaveLength(0);
+    const [vector] = await embedMany(["a"], env, { ...EXTERNAL, EMBEDDING_API_BASE: "https://gw.example.test/v1///" });
+    expect(vector).toEqual([1, 0]);
+    expect(fetchMock.mock.calls[0][0]).toBe("https://gw.example.test/v1/embeddings");
+  });
 });

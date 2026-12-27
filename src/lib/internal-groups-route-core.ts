@@ -18,6 +18,7 @@ export interface InternalGroupMessage {
   title: string;
   body?: string;
   ts?: string;
+  group?: "daily" | "dev";
 }
 
 export interface InternalGroupsRouteDeps {
@@ -111,7 +112,7 @@ export async function handleInternalGroupsRoute(
   for (const m of messages) {
     if (!m || !m.id || seen.has(m.id)) continue;
     seen.add(m.id);
-    out.push({ id: m.id, from: m.from ?? "", title: m.title ?? "", body: m.body, ts: m.ts });
+    out.push({ id: m.id, from: m.from ?? "", title: m.title ?? "", body: m.body, ts: m.ts, group: m.group === "daily" || m.group === "dev" ? m.group : undefined });
   }
   return json(200, { ok: true, messages: out });
 }

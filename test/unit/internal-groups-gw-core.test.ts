@@ -26,6 +26,11 @@ describe("internal groups gw source", () => {
     });
     expect(mapMeshEvent({ body: "x" })).toBeNull();
   });
+  it("keeps explicit group from topic/prefix over keywords", () => {
+    expect(mapMeshEvent({ id: "1", topic: "cockpit-daily-group", body: "标题：【日常群】@六弟 开发进度怎样" })?.group).toBe("daily");
+    expect(mapMeshEvent({ id: "2", body: "标题：【开发群】@指挥官 在吗" })?.group).toBe("dev");
+    expect(mapMeshEvent(events[0])?.group).toBeUndefined();
+  });
   it("parses JSON-RPC content payload", () => {
     const out = parseMeshReadReply(reply(events));
     expect(out.map((m) => m.id)).toEqual(["01B", "01A"]);

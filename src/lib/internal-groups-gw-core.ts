@@ -40,10 +40,17 @@ function titleOf(body: string): string {
 export function mapMeshEvent(row: MeshEventRow): InternalGroupMessage | null {
   if (!row || typeof row.id !== "string" || !row.id) return null;
   const body = typeof row.body === "string" ? row.body : "";
+  const title = titleOf(body);
+  const group = row.topic === "cockpit-dev-group" || title.startsWith("【开发群】")
+    ? "dev" as const
+    : row.topic === "cockpit-daily-group" || title.startsWith("【日常群】")
+      ? "daily" as const
+      : undefined;
   return {
     id: row.id,
     from: typeof row.from_member === "string" ? row.from_member : "",
-    title: titleOf(body),
+    title,
+    group,
     body,
     ts: typeof row.ts_bj === "string" ? row.ts_bj : undefined,
   };

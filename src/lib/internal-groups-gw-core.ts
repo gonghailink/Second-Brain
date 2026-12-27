@@ -1,4 +1,5 @@
-// Internal two-groups true source: gw bus mesh ledger (mesh_read).
+// Internal two-groups true source: gw bus mesh ledger (mesh_read /
+// mesh_publish).
 // Cockpit internal functions dock to the gw bus (helmsman 2026-12-27):
 // the daily/development groups read the same team ledger the seats
 // write, no second message store. Server-side only: the browser
@@ -124,4 +125,79 @@ export async function listGwGroupMessages(
   }
   if (!resp.ok) throw new Error(`groups gw: mesh_read HTTP ${resp.status}`);
   return parseMeshReadReply(text);
+}
+
+/** Extract published event id from a mesh_publish reply; throws if absent. */
+export function parseMeshPublishReply(text: string): string {
+  for (const line of text.split("\n")) {
+    const t = line.trim();
+    const raw = t.startsWith("data:") ? t.slice(5).trim() : t;
+    if (!raw.startsWith("{")) continue;
+    let p: unknown;
+    try { p = JSON.parse(raw); } catch { continue; }
+    const result = (p as { result?: unknown })?.result as
+      | { structuredContent?: Record<string, unknown>; content?: Array<{ text?: unknown }> }
+      | undefined;
+    const sc = result?.structuredContent;
+    for (const k of ["id", "event_id", "eventId"]) {
+      if (typeof sc?.[k] === "string" && sc[k]) return sc[k] as string;
+    }
+    for (const c of result?.content ?? []) {
+      if (typeof c?.text !== "string") continue;
+      try {
+        const inner = JSON.parse(c.text) as Record<string, unknown>;
+        for (const k of ["id", "event_id", "eventId"]) {
+          if (typeof inner[k] === "string" && inner[k]) return inner[k] as string;
+        }
+      } catch { /* not the publish payload */ }
+    }
+  }
+  throw new Error("groups gw: unparseable mesh_publish reply");
+}
+
+/**
+ * Publish one @ message to the gw bus mesh ledger (mesh_publish,
+ * broadcast team ledger; sender decided by token, no recipient
+ * field). Topic routes the two groups; title prefix keeps the
+ * cockpit keyword routing honest (dev title carries 开发).
+ * Throws on absent token / gw fault / no event id: caller 503.
+ */
+export async function sendGwGroupMessage(
+  env: GroupsGwEnv,
+  msg: { group: "daily" | "dev"; mention: string; body: string },
+  fetchFn: FetchFn = fetch,
+): Promise<{ id: string }> {
+  if (!env.MESH_ANNOUNCE_TOKEN) {
+    throw new Error("groups gw: MESH_ANNOUNCE_TOKEN not configured");
+  }
+  const label = msg.group === "dev" ? "开发群" : "日常群";
+  const resp = await fetchFn(GW_MESH_URL, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${env.MESH_ANNOUNCE_TOKEN}`,
+      "Content-Type": "application/json",
+      "User-Agent": "NexusPrime/1.0",
+      Accept: "application/json, text/event-stream",
+    },
+    body: JSON.stringify({
+      jsonrpc: "2.0",
+      id: 1,
+      method: "tools/call",
+      params: {
+        name: "mesh_publish",
+        arguments: {
+          level: "routine",
+          kind: "message",
+          topic: msg.group === "dev" ? "cockpit-dev-group" : "cockpit-daily-group",
+          body: `标题：【${label}】${msg.body}`,
+        },
+      },
+    }),
+  });
+  const text = await resp.text();
+  if (new TextEncoder().encode(text).byteLength > MAX_GROUPS_GW_RESPONSE_BYTES) {
+    throw new Error("groups gw: mesh_publish reply over cap");
+  }
+  if (!resp.ok) throw new Error(`groups gw: mesh_publish HTTP ${resp.status}`);
+  return { id: parseMeshPublishReply(text) };
 }

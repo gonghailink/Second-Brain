@@ -42,7 +42,7 @@ import {
   type MembershipRouteDeps,
 } from "../lib/membership-routes-core";
 import { handleInternalGroupsRoute, INTERNAL_GROUPS_MESSAGES_PATH } from "../lib/internal-groups-route-core";
-import { listGwGroupMessages } from "../lib/internal-groups-gw-core";
+import { listGwGroupMessages, sendGwGroupMessage } from "../lib/internal-groups-gw-core";
 import { handleWeatherRoute, WEATHER_PATH } from "../lib/weather-route-core";
 import { handleInternalOrgansRoute, INTERNAL_ORGANS_PREFIX } from "../lib/internal-organs-route-core";
 import { listInternalOrganRows } from "../lib/internal-organs-gw-core";
@@ -580,6 +580,9 @@ export async function handleCockpitRoutes(
           // True source: gw bus mesh ledger (internal functions dock
           // to gw). Absent token / gw fault -> route 503 fail-closed.
           listMessages: () => listGwGroupMessages(cenv),
+          // Write face: mesh_publish on the same gw bus ledger.
+          // Absent token / gw fault -> route 503, never fake-sent.
+          sendMessage: (_session, msg) => sendGwGroupMessage(cenv, msg),
         });
         if (groupsRes) return groupsRes;
         return jsonError(404, "not_found");

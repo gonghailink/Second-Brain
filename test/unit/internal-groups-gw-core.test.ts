@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   listGwGroupMessages,
   mapMeshEvent,
+  parseMeshPublishReply,
   parseMeshReadReply,
+  sendGwGroupMessage,
 } from "../../src/lib/internal-groups-gw-core";
 
 const events = [
@@ -53,5 +55,37 @@ describe("internal groups gw source", () => {
     await expect(
       listGwGroupMessages({ MESH_ANNOUNCE_TOKEN: "t" }, async () => new Response("x", { status: 502 })),
     ).rejects.toThrow();
+  });
+
+  it("publishes @ message via mesh_publish with group topic/title", async () => {
+    let seen = "";
+    const out = await sendGwGroupMessage(
+      { MESH_ANNOUNCE_TOKEN: "t" },
+      { group: "dev", mention: "指挥官", body: "@指挥官 看进度" },
+      async (url, init) => {
+        seen = `${url} ${String(init.body)}`;
+        return new Response(JSON.stringify({
+          jsonrpc: "2.0", id: 1,
+          result: { content: [{ type: "text", text: JSON.stringify({ id: "01C" }) }] },
+        }));
+      },
+    );
+    expect(out).toEqual({ id: "01C" });
+    expect(seen).toContain("mesh_publish");
+    expect(seen).toContain("cockpit-dev-group");
+    expect(seen).toContain("【开发群】@指挥官 看进度");
+  });
+  it("publish absent token / no id / HTTP fault throw fail-closed", async () => {
+    const msg = { group: "daily" as const, mention: "六弟", body: "@六弟 在吗" };
+    await expect(sendGwGroupMessage({}, msg, async () => new Response("{}"))).rejects.toThrow();
+    await expect(
+      sendGwGroupMessage({ MESH_ANNOUNCE_TOKEN: "t" }, msg, async () =>
+        new Response(JSON.stringify({ result: { content: [{ text: "{}" }] } }))),
+    ).rejects.toThrow();
+    await expect(
+      sendGwGroupMessage({ MESH_ANNOUNCE_TOKEN: "t" }, msg, async () =>
+        new Response("err", { status: 500 })),
+    ).rejects.toThrow();
+    expect(() => parseMeshPublishReply("nope")).toThrow();
   });
 });

@@ -100,6 +100,18 @@ export function findForbiddenField(value: unknown): string | null {
  *  smuggling surface; unknown fields are refused, not ignored.
  *  Returns a deny reason, or null when the body is exactly
  *  `{ package_id: <non-empty string> }`. */
+function hasLoneSurrogate(s: string): boolean {
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i);
+    if (c >= 0xd800 && c <= 0xdbff) {
+      const n = s.charCodeAt(i + 1);
+      if (!(n >= 0xdc00 && n <= 0xdfff)) return true;
+      i++;
+    } else if (c >= 0xdc00 && c <= 0xdfff) return true;
+  }
+  return false;
+}
+
 export function validateIntentBody(body: unknown): string | null {
   if (body === null || typeof body !== "object" || Array.isArray(body)) {
     return "bad_body";
@@ -118,7 +130,14 @@ export function validateIntentBody(body: unknown): string | null {
     return "bad_period";
   }
   const packageId = (body as Record<string, unknown>).package_id;
-  if (typeof packageId !== "string" || packageId.length === 0 || packageId.length > 128) {
+  // A lone surrogate (JSON "\ud800" escape is legal bytes) passes
+  // type/length checks, then encodeURIComponent in the route's
+  // idempotency key throws URIError — an unhandled 500 with no
+  // sellable face — and any UTF-8 encoding would silently rewrite
+  // it to U+FFFD, colliding distinct package ids. Refuse here,
+  // before either; complete astral characters pass.
+  if (typeof packageId !== "string" || packageId.length === 0 ||
+    packageId.length > 128 || hasLoneSurrogate(packageId)) {
     return "bad_package_id";
   }
   return null;

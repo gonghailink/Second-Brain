@@ -178,6 +178,33 @@ describe("membership intent pay-organ shadow wire", () => {
       });
     }
   });
+  it("lone-surrogate package_id refused 400, never URIError 500", async () => {
+    for (const package_id of ["entry\ud800", "\udc00entry"]) {
+      const r = await handleMembershipSessionRoute(
+        new Request("https://x/cockpit/api/membership/intent", {
+          method: "POST", body: JSON.stringify({ package_id }),
+        }),
+        new URL("https://x/cockpit/api/membership/intent"),
+        session,
+        deps(1, true),
+      );
+      expect(r?.status).toBe(400);
+      expect(await r?.json()).toMatchObject({
+        ok: false, error: "bad_package_id", sellable: 0, charging: false,
+      });
+    }
+    // Complete astral character passes the gate (unknown package,
+    // not bad_package_id).
+    const ok = await handleMembershipSessionRoute(
+      new Request("https://x/cockpit/api/membership/intent", {
+        method: "POST", body: JSON.stringify({ package_id: "entry😀" }),
+      }),
+      new URL("https://x/cockpit/api/membership/intent"),
+      session,
+      { ...deps(1, true), loadContract: undefined },
+    );
+    expect(ok?.status).toBe(404);
+  });
   it("oversized encoded idempotency key fails closed, sellable stays 0", async () => {
     const r = await handleMembershipSessionRoute(
       new Request("https://x/cockpit/api/membership/intent", {

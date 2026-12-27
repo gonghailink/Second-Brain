@@ -69,7 +69,8 @@ function askBrain(text,answer){const q=typeof text==='string'?text.trim():'';if(
 function neighbours(id){if(typeof id!=='string')return[];const p=POINTS.find(x=>x.id===id);if(!p)return[];
  const out=new Set(p.links||[]);POINTS.forEach(x=>{if((x.links||[]).includes(id))out.add(x.id);});
  return [...out].map(x=>POINTS.find(p2=>p2.id===x)).filter(Boolean).map(pointCopy);}
-function setMode(mode){state.mode=(mode==='development')?'development':'meeting';
+function setMode(mode){if(mode!=='meeting'&&mode!=='development')return null; // mode_switch_gate: only real meeting/development, junk never silently flips mode
+ state.mode=mode;
 if(typeof document!=='undefined'){document.getElementById('modeBtn').textContent=cockpitT(state.mode);
   document.body.dataset.mode=state.mode;}
  return state.mode;}

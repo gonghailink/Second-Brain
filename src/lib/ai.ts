@@ -1150,12 +1150,33 @@ function externalKey(...candidates: (string | undefined)[]): string | undefined 
 export const EXTERNAL_RETRY_ATTEMPTS = 3;
 const TRANSIENT_HTTP = new Set([429, 502, 503, 504]);
 
+// Brain blueprint body85: body83 retried transient failures after a
+// fixed 200/400ms, ignoring the upstream's own Retry-After — during
+// a 429 rate-limit stretch that hammers the limiter and can extend
+// the ban, the opposite of recovery. Honour Retry-After (delta
+// seconds or HTTP-date) as the retry delay, capped at 5s so a
+// hostile/broken header cannot stall brain write/recall; the fixed
+// backoff stays the floor when the header is absent or unparsable.
+export const MAX_RETRY_AFTER_MS = 5000;
+
+export function retryAfterMs(header: string | null, now: number = Date.now()): number | null {
+  if (!header) return null;
+  const value = header.trim();
+  if (/^\d+$/.test(value)) return Math.min(Number(value) * 1000, MAX_RETRY_AFTER_MS);
+  if (!/GMT$/i.test(value)) return null;
+  const at = Date.parse(value);
+  if (Number.isNaN(at)) return null;
+  return Math.min(Math.max(at - now, 0), MAX_RETRY_AFTER_MS);
+}
+
 async function fetchExternal(url: string, init: Omit<RequestInit, "signal">, timeoutMs: number): Promise<Response> {
   let lastError: unknown;
   for (let attempt = 1; attempt <= EXTERNAL_RETRY_ATTEMPTS; attempt++) {
+    let delay = attempt * 200;
     try {
       const response = await fetch(url, { ...init, signal: AbortSignal.timeout(timeoutMs) });
       if (!TRANSIENT_HTTP.has(response.status) || attempt === EXTERNAL_RETRY_ATTEMPTS) return response;
+      delay = Math.max(delay, retryAfterMs(response.headers.get("retry-after")) ?? 0);
       await response.body?.cancel().catch(() => {});
     } catch (e) {
       // Timeout aborts and redirect refusals are definitive; only a
@@ -1163,7 +1184,7 @@ async function fetchExternal(url: string, init: Omit<RequestInit, "signal">, tim
       if (!(e instanceof TypeError) || attempt === EXTERNAL_RETRY_ATTEMPTS) throw e;
       lastError = e;
     }
-    await new Promise(resolve => setTimeout(resolve, attempt * 200));
+    await new Promise(resolve => setTimeout(resolve, delay));
   }
   throw lastError;
 }

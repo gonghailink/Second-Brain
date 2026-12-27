@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { chatComplete, EXTERNAL_CHAT_MIN_MAX_TOKENS } from "../../src/lib/ai";
+import { chatComplete, EXTERNAL_CHAT_MIN_MAX_TOKENS, retryAfterMs, MAX_RETRY_AFTER_MS } from "../../src/lib/ai";
 import { classifyEntry } from "../../src/capture/classify";
 import { DEFAULTS, type Config } from "../../src/config";
 import { makeTestEnv } from "../helpers/make-env";
@@ -1076,6 +1076,32 @@ const env = makeTestEnv(undefined, { CHAT_API_KEY: "test-key" });
     const fn = vi.fn().mockImplementation(async () => {
       call++;
       if (call === 1) return new Response("slow down", { status: 429 });
+      return new Response(JSON.stringify({ choices: [{ message: { role: "assistant", content: "ok" } }] }), { status: 200, headers: { "Content-Type": "application/json" } });
+    });
+    vi.stubGlobal("fetch", fn);
+    const env = makeTestEnv(undefined, { CHAT_API_KEY: "test-key" });
+    await expect(chatComplete(env, EXTERNAL, OPTS)).resolves.toBe("ok");
+    expect(fn).toHaveBeenCalledTimes(2);
+  });
+
+  it("body85: Retry-After is honoured, capped, and garbage ignored", () => {
+    expect(retryAfterMs("2")).toBe(2000);
+    expect(retryAfterMs("3600")).toBe(MAX_RETRY_AFTER_MS);
+    expect(retryAfterMs("0")).toBe(0);
+    const now = Date.parse("2026-12-28T00:00:00Z");
+    expect(retryAfterMs("Mon, 28 Dec 2026 00:00:03 GMT", now)).toBe(3000);
+    expect(retryAfterMs("Mon, 28 Dec 2026 01:00:00 GMT", now)).toBe(MAX_RETRY_AFTER_MS);
+    expect(retryAfterMs("Mon, 27 Dec 2026 23:59:00 GMT", now)).toBe(0);
+    expect(retryAfterMs("soon")).toBeNull();
+    expect(retryAfterMs("-5")).toBeNull();
+    expect(retryAfterMs(null)).toBeNull();
+  });
+
+  it("body85: a 429 carrying Retry-After still retries to the answer", async () => {
+    let call = 0;
+    const fn = vi.fn().mockImplementation(async () => {
+      call++;
+      if (call === 1) return new Response("slow down", { status: 429, headers: { "Retry-After": "0" } });
       return new Response(JSON.stringify({ choices: [{ message: { role: "assistant", content: "ok" } }] }), { status: 200, headers: { "Content-Type": "application/json" } });
     });
     vi.stubGlobal("fetch", fn);

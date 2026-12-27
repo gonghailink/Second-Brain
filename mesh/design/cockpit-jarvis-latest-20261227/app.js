@@ -15,7 +15,7 @@ const state={lang:'en',owner:'主人',mode:'meeting',previewTier:null,
  membership:{sameOrigin:'same-origin',charging:'off',exposedUrls:[],tiers:TIERS},
  brain:{centre:'living-brain',neverSwapped:true,starsAreKnowledgePoints:true,decorativeRings:false,privateByDefault:true},
  skin:{glass:60,light:60,rotation:true},selectedStar:null,chat:[],starQuery:'',pinned:[],
- chart:'line',chartSource:'mother',byoKey:{set:false,masked:'',kind:null,layer:'user',sentToBus:false},
+ chart:'line',chartSource:'mother',byoKey:{set:false,masked:'',kind:null,model:null,layer:'user',sentToBus:false},
  talkTarget:'brain',groups:[{id:'office',members:['owner','DeepRhys','liudi'],visible:true},{id:'dev',members:['owner','DeepRhys','liudi'],visible:true}]};
 const POINTS=[
  {id:'bawei',title:'八维',links:['junshi','guanshi']},
@@ -71,11 +71,19 @@ function selectChart(id){const c=CHART_TYPES.find(x=>x.id===id);if(!c)return nul
  if(typeof document!=='undefined')document.querySelectorAll('.chartBtn').forEach(el=>el.classList.toggle('selected',el.dataset.id===c.id));
  persist();return {chart:c.id,source:state.chartSource};}
 function setChartSource(src){state.chartSource=(src==='user')?'user':'mother';persist();return state.chartSource;}
-function setByoKey(raw){const k=String(raw||'').trim();if(k.length<8)return null;
+function dualprotoModels(config){const c=config||(typeof globalThis!=='undefined'?globalThis.DUALPROTO_MODELS:null)||{};
+ const pick=v=>Array.isArray(v)?v.filter(x=>typeof x==='string'&&x.trim()).map(x=>x.trim()):[];
+ return {claude:pick(c.claude),'openai-compatible':pick(c['openai-compatible'])};}
+function setByoKey(raw,model,config){const k=String(raw||'').trim();
+ if(k.length<16||/\s/.test(k))return null;
  const kind=k.startsWith('sk-ant-')?'claude':'openai-compatible';
- state.byoKey={set:true,masked:k.slice(0,4)+'\u2026'+k.slice(-2),kind:kind,layer:'user',sentToBus:false};
- return {set:true,masked:state.byoKey.masked,kind:kind,layer:'user',sentToBus:false};}
-function clearByoKey(){state.byoKey={set:false,masked:'',kind:null,layer:'user',sentToBus:false};return false;}
+ const models=dualprotoModels(config)[kind];
+ const m=model===undefined||model===null||model==='' ? null : String(model).trim();
+ if(m!==null&&!models.includes(m))
+  return {error:'model_protocol_mismatch',set:false,kind:kind,model:null,modelsAvailable:models,layer:'user',sentToBus:false,persisted:false};
+ state.byoKey={set:true,masked:'\u2022\u2022\u2022\u2022',kind:kind,model:m,layer:'user',sentToBus:false};
+ return {set:true,masked:state.byoKey.masked,kind:kind,model:m,modelsAvailable:models,layer:'user',sentToBus:false,persisted:false};}
+function clearByoKey(){state.byoKey={set:false,masked:'',kind:null,model:null,layer:'user',sentToBus:false};return false;}
 const USER_FEATURES=['brain','charts-mother','charts-user','groups','matrix-social','store','byo-key','settings'];
 const ADMIN_EXTRAS=['review','quota','audit','switches'];
 function adminSuperset(){const admin=USER_FEATURES.concat(ADMIN_EXTRAS);
@@ -166,7 +174,7 @@ if(typeof document!=='undefined'){
  document.getElementById('groupsBtn').onclick=()=>{renderGroups();showPanel(cockpitT('groups'),'','groupsBox');};
  document.getElementById('chartsBtn').onclick=()=>{renderCharts();showPanel(cockpitT('charts'),state.chartSource+' / '+state.chart,'chartBox');};
  document.getElementById('keyBtn').onclick=()=>showPanel(cockpitT('byoKey'),cockpitT('keyHint')+(state.byoKey.set?' '+state.byoKey.masked:''),'keyBox');
- document.getElementById('keySave').onclick=()=>{const r=setByoKey(document.getElementById('keyInput').value);document.getElementById('keyInput').value='';document.getElementById('panelBody').textContent=r?cockpitT('keySaved')+' '+r.masked+' ('+r.kind+')':cockpitT('keyHint');};
+ document.getElementById('keySave').onclick=()=>{const sel=document.getElementById('keyModel');const r=setByoKey(document.getElementById('keyInput').value,sel?sel.value:'');document.getElementById('keyInput').value='';document.getElementById('panelBody').textContent=r&&r.set?cockpitT('keySaved')+' '+r.masked+' ('+r.kind+(r.model?' · '+r.model:'')+')':cockpitT('keyHint');};
  document.getElementById('keyClear').onclick=()=>{clearByoKey();document.getElementById('panelBody').textContent=cockpitT('keyCleared');};
  document.getElementById('meBtn').onclick=()=>{renderPersonal();showPanel('Me','','meBox');};
  document.getElementById('sourcesBtn').onclick=()=>{renderSources();showPanel('Sources','','sourcesBox');};
@@ -276,7 +284,7 @@ function renderMarket(){const b=document.getElementById('marketBox');const m=mar
  b.textContent='Market preview · commission '+(m.commissionPct===null?'—':m.commissionPct+'%')
   +' · freeze '+(m.freezeDays===null?'—':m.freezeDays+'d')+' · charging off';}
 
-if(typeof module!=='undefined')module.exports={state,cockpitT,COCKPIT_LANGS,POINTS,TIERS,starPos,filterPoints,relationshipLinks,askBrain,persist,restore,applyLang,selectStar,applySkin,neighbours,setMode,previewTier,clearChat,nextStar,togglePin,groupList,plusMenuItems,selectTalkTarget,exportChat,helpText,CHART_TYPES,selectChart,setChartSource,setByoKey,clearByoKey,adminSuperset,USER_FEATURES,STORAGE,setOwnerName,personalCentre,setPersonalTier,addDataSource,removeDataSource,erpPanel,MEDIA_KINDS,selectMedia,toggleMediaPlay,addReminder,dueReminders,markReminderRead,matrixDailyReminder,generalSettings,setGeneral,marketPanel};
+if(typeof module!=='undefined')module.exports={state,cockpitT,COCKPIT_LANGS,POINTS,TIERS,starPos,filterPoints,relationshipLinks,askBrain,persist,restore,applyLang,selectStar,applySkin,neighbours,setMode,previewTier,clearChat,nextStar,togglePin,groupList,plusMenuItems,selectTalkTarget,exportChat,helpText,CHART_TYPES,selectChart,setChartSource,setByoKey,clearByoKey,dualprotoModels,adminSuperset,USER_FEATURES,STORAGE,setOwnerName,personalCentre,setPersonalTier,addDataSource,removeDataSource,erpPanel,MEDIA_KINDS,selectMedia,toggleMediaPlay,addReminder,dueReminders,markReminderRead,matrixDailyReminder,generalSettings,setGeneral,marketPanel};
 
 // v9: two internal groups (office/dev, helmsman sees both), per-AI role/scope + separate memory,
 // chart preference remembered + bawei colour/freshness tags. Local preview only.
@@ -850,7 +858,7 @@ function adminEntryBoard(){const s=adminSuperset();
   call:'off_reserved',callForAdmin:false,charged:false,sellable:0,
   note:'管理员超集同界面亲用，通话含管理员恒关'};}
 function byoKeySessionNote(){return{sessionOnly:true,persisted:false,layer:'user',
- sentToBus:false,set:state.byoKey.set,masked:state.byoKey.masked||'',
+ sentToBus:false,set:state.byoKey.set,masked:state.byoKey.masked||'',kind:state.byoKey.kind||null,model:state.byoKey.model||null,
  note:'钥匙仅本会话存用户层，刷新即丢，永不进总线'};}
 function groupSearch(groupId,query){const g=state.internalGroups[groupId];if(!g)return null;
  const q=String(query||'').trim().toLowerCase();if(!q)return{ok:false,error:'empty_query'};

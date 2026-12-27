@@ -94,6 +94,16 @@ assert.ok(!JSON.stringify(m.state).includes('testkey1234'));
 assert.strictEqual(m.setByoKey('sk-proj-abcdefgh').kind,'openai-compatible');
 assert.strictEqual(m.setByoKey('short'),null);
 assert.strictEqual(m.clearByoKey(),false);assert.strictEqual(m.state.byoKey.set,false);
+const cfg={claude:['claude-test-model'],'openai-compatible':['compat-test-model']};
+assert.strictEqual(m.setByoKey('x'.repeat(20),'claude-test-model',cfg).error,'model_protocol_mismatch');
+assert.strictEqual(m.state.byoKey.set,false);
+const kk=m.setByoKey('sk-ant-'+'y'.repeat(12),'claude-test-model',cfg);
+assert.strictEqual(kk.kind,'claude');assert.strictEqual(kk.model,'claude-test-model');assert.strictEqual(kk.masked,'\u2022\u2022\u2022\u2022');
+assert.ok(!JSON.stringify(m.state).includes('yyyy'));
+assert.strictEqual(m.setByoKey('has space key value!!'),null);
+assert.deepStrictEqual(m.dualprotoModels(cfg).claude,['claude-test-model']);
+assert.deepStrictEqual(m.dualprotoModels({}).claude,[]);
+m.clearByoKey();assert.strictEqual(m.state.byoKey.model,null);
 const sup=m.adminSuperset();assert.strictEqual(sup.superset,true);assert.deepStrictEqual(sup.missing,[]);
 assert.ok(sup.admin.length>sup.user.length);
 m.selectChart('sankey');m.setChartSource('user');
@@ -529,6 +539,7 @@ ck('group_decision_logic','recordGroupDecision' in js and 'pending_brain_write' 
 ck('five_lights_honest_source',"color:'unknown'" in js and 'light_source_required' in js and "chat:'green'" not in js)
 ck('membership_price_honest','tierPriceLabel' in js and "'$'+t.price" not in js and 'await loadCatalogue();renderMembership();' in js and 'catalogue_unavailable' in js)
 ck('personal_tier_honest_verdict','membership_verdict_required' in js and 'tierSource' in js)
+ck('dualproto_model_honest','dualprotoModels' in js and 'model_protocol_mismatch' in js and 'id="keyModel"' in html and "k.slice(0,4)" not in js)
 for n, v in checks: print(n, 'PASS' if v else 'FAIL')
 ok = sum(v for _, v in checks)
 print(f"{ok}/{len(checks)}")

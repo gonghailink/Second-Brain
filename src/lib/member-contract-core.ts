@@ -487,7 +487,11 @@ export function applyMemberWebhook(
             event.currency !== entry.currency)) ||
         (event.amountCents !== undefined &&
           (!Number.isSafeInteger(event.amountCents) ||
-            event.amountCents <= 0 || entry === "unknown" ||
+            // Zero is the free tier's full price (body65 zero-price
+            // alignment): naming it reclaims like any full-price
+            // event, while zero against a paid tier still fails
+            // the equality check below as a partial amount.
+            event.amountCents < 0 || entry === "unknown" ||
             entry === null || entry.priceCents === null ||
             event.amountCents > entry.priceCents ||
             // A partial amount never reclaims (settled design,
@@ -754,7 +758,9 @@ export function applyMemberRefund(
     return { ok: false, reason: "no_active_subscription" };
   }
   if (ledger.seenEventIds.has(req.eventId)) return { ok: false, reason: "duplicate_event" };
-  if (!Number.isSafeInteger(req.amountCents) || req.amountCents <= 0) {
+  // Zero is the free tier's full price: the equality check below
+  // admits it for free and refuses it as partial for paid tiers.
+  if (!Number.isSafeInteger(req.amountCents) || req.amountCents < 0) {
     return { ok: false, reason: "amount_mismatch" };
   }
   // Never refund more than the tier price on record, and a

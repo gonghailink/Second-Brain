@@ -1286,3 +1286,29 @@ describe("member contract partial-amount reclaim gate (body72)", () => {
     expect(full.next.subscriptions.get("u1")?.status).toBe("grace");
   });
 });
+
+describe("member contract free zero-amount reclaim gate (body73)", () => {
+  const freePaid = applyMemberWebhook(cfg, empty,
+    { id: "w73a", type: "payment_succeeded", userId: "u1", tier: "free", amountCents: 0, currency: "USD", paidThroughDay: 130 }, true, 100).next;
+  it("cancel naming the free tier full price (0) reclaims into grace", () => {
+    const r = applyMemberWebhook(cfg, freePaid,
+      { id: "w73b", type: "cancel", userId: "u1", tier: "free", amountCents: 0, currency: "USD" }, true, 110);
+    expect(r.ok).toBe(true);
+    expect(r.next.subscriptions.get("u1")?.status).toBe("grace");
+    expect(memberEntitlement(cfg, r.next, "u1", "basic", false, 137)).toBe(true);
+    expect(memberEntitlement(cfg, r.next, "u1", "basic", false, 138)).toBe(false);
+    const zeroPaid = applyMemberWebhook(cfg, paid,
+      { id: "w73c", type: "cancel", userId: "u1", tier: "entry", amountCents: 0, currency: "USD" }, true, 110);
+    expect(zeroPaid.ok).toBe(false);
+    expect(zeroPaid.next.subscriptions.get("u1")?.status).toBe("active");
+  });
+  it("refund face at the free tier full price (0) mints grace, paid zero still refused", () => {
+    expect(applyMemberRefund(cfg, freePaid,
+      { userId: "u1", eventId: "r73a", amountCents: 0, currency: "USD" }, 110))
+      .toEqual({ ok: true, status: "grace", graceUntilDay: 117, deleteData: false });
+    expect(applyMemberRefund(cfg, paid,
+      { userId: "u1", eventId: "r73b", amountCents: 0 }, 110))
+      .toEqual({ ok: false, reason: "amount_mismatch" });
+    expect(memberEntitlement(cfg, paid, "u1", "data1", false, 130)).toBe(true);
+  });
+});

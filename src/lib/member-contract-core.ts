@@ -489,7 +489,14 @@ export function applyMemberWebhook(
           (!Number.isSafeInteger(event.amountCents) ||
             event.amountCents <= 0 || entry === "unknown" ||
             entry === null || entry.priceCents === null ||
-            event.amountCents > entry.priceCents))
+            event.amountCents > entry.priceCents ||
+            // Partial refund never downgrades (settled design):
+            // a 1-cent goodwill refund naming its amount must not
+            // reclaim switches bought at the full tier price.
+            // Only a full-price refund (or a bare refund event
+            // naming no amount, as before) enters grace.
+            (event.type === "refund" &&
+              event.amountCents !== entry.priceCents)))
       ) {
         return { ok: false, reason: "amount_mismatch", dedup: false, ledgerFirst: true, next: { seenEventIds: seen, subscriptions: subs } };
       }
@@ -749,11 +756,13 @@ export function applyMemberRefund(
   if (!Number.isSafeInteger(req.amountCents) || req.amountCents <= 0) {
     return { ok: false, reason: "amount_mismatch" };
   }
-  // Never refund more than the tier price on record.
+  // Never refund more than the tier price on record, and a
+  // partial refund never downgrades: only the full tier price
+  // returned enters grace and reclaims switches after it.
   const entry = catalogEntry(cfg, sub.tier);
   if (
     entry === "unknown" || entry === null || entry.priceCents === null ||
-    req.amountCents > entry.priceCents ||
+    req.amountCents !== entry.priceCents ||
     (req.currency !== undefined && req.currency !== entry.currency)
   ) {
     return { ok: false, reason: "amount_mismatch" };

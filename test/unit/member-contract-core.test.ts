@@ -1227,3 +1227,31 @@ describe("member contract webhook period-binding gate (body70)", () => {
     expect(memberEntitlement(cfg, month.next, "u1", "data1", false, 130)).toBe(true);
   });
 });
+
+describe("member contract partial-refund gate (body71)", () => {
+  it("partial refund webhook never reclaims switches, full refund still does", () => {
+    const partial = applyMemberWebhook(cfg, paid,
+      { id: "w71a", type: "refund", userId: "u1", tier: "entry", amountCents: 1, currency: "USD" }, true, 110);
+    expect(partial.ok).toBe(false);
+    expect(partial.reason).toBe("amount_mismatch");
+    expect(partial.next.subscriptions.get("u1")).toEqual(
+      { tier: "entry", status: "active", paidThroughDay: 130 });
+    expect(memberEntitlement(cfg, partial.next, "u1", "data1", false, 130)).toBe(true);
+    const full = applyMemberWebhook(cfg, paid,
+      { id: "w71b", type: "refund", userId: "u1", tier: "entry", amountCents: 1500, currency: "USD" }, true, 110);
+    expect(full.ok).toBe(true);
+    expect(full.next.subscriptions.get("u1")?.status).toBe("grace");
+    const bare = applyMemberWebhook(cfg, paid,
+      { id: "w71c", type: "refund", userId: "u1" }, true, 110);
+    expect(bare.ok).toBe(true);
+    expect(bare.next.subscriptions.get("u1")?.status).toBe("grace");
+  });
+  it("partial refund face never mints grace, full refund still does", () => {
+    expect(applyMemberRefund(cfg, paid,
+      { userId: "u1", eventId: "r71a", amountCents: 1499 }, 110))
+      .toEqual({ ok: false, reason: "amount_mismatch" });
+    expect(applyMemberRefund(cfg, paid,
+      { userId: "u1", eventId: "r71b", amountCents: 1500 }, 110))
+      .toEqual({ ok: true, status: "grace", graceUntilDay: 117, deleteData: false });
+  });
+});

@@ -1,0 +1,1 @@
+{"body": "标题：【汇总】CI D1真数\n\n指挥官，情况：CI整跑仍failure只macos排队，16:23五条件全过；D1读31.3%写越线未回。原因：runner容量/gw写大头。建议：你拉清单判语义，我滚动真活盯硬节点。实物已推仓。下一件：对版判分。掌舵人不用传话。\n\n——六弟 2026-12-27 13:02 北京时间", "evidence": "summary", "from_member": "liudi", "id": "LIUDI20261227198", "switch_word": "汇总", "title": "【汇总】CI D1真数", "to": "deeprhys", "ts_bj": "2026-12-27T12:54:08+08:00"}

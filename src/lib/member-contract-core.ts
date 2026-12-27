@@ -292,6 +292,11 @@ export interface MemberWebhookEvent {
    *  currency is not the USD tier price. Bare events without a
    *  currency keep the amount-only rule, same as tier/amount. */
   currency?: string;
+  /** Period the payment organ sold; when named the paid-through
+   *  day must fit that period's horizon — a month payment must
+   *  not activate a year of entitlement. Bare events without a
+   *  period keep the longest-period rule, same as currency. */
+  period?: MemberPeriod;
   /** Inclusive last entitled day, computed by the payment organ
    *  from the purchased period; required to activate. */
   paidThroughDay?: number;
@@ -410,9 +415,18 @@ export function applyMemberWebhook(
       todayDay,
       cur && validDay(cur.paidThroughDay) ? cur.paidThroughDay : todayDay,
     );
+    // A named period binds the horizon to that period (calendar
+    // maximum days, stacked on the day already on record); an
+    // unknown period name is a malformed event, never silently
+    // widened to the year horizon.
+    const PERIOD_DAYS: Record<MemberPeriod, number> = {
+      month: 31, quarter: 92, half: 183, year: 366,
+    };
     if (
+      (event.period !== undefined && !PERIODS.has(event.period)) ||
       !validDay(event.paidThroughDay) || event.paidThroughDay < todayDay ||
-      event.paidThroughDay > horizonBase + 366 ||
+      event.paidThroughDay > horizonBase +
+        (event.period === undefined ? 366 : PERIOD_DAYS[event.period]) ||
       (!deadRecord && cur && validDay(cur.paidThroughDay) &&
         event.paidThroughDay < cur.paidThroughDay)
     ) {

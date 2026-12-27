@@ -1199,3 +1199,31 @@ describe("member contract cancel polluted-grace gate (body69)", () => {
     expect(memberEntitlement(cfg, paid, "u1", "data1", false, 100)).toBe(true);
   });
 });
+
+describe("member contract webhook period-binding gate (body70)", () => {
+  it("a named month period cannot activate a year of entitlement", () => {
+    const r = applyMemberWebhook(cfg, empty,
+      { id: "w70a", type: "payment_succeeded", userId: "u1", tier: "entry", amountCents: 1500, period: "month", paidThroughDay: 466 }, true, 100);
+    expect(r.ok).toBe(false);
+    expect(r.next.subscriptions.size).toBe(0);
+    const bad = applyMemberWebhook(cfg, empty,
+      { id: "w70b", type: "payment_succeeded", userId: "u1", tier: "entry", amountCents: 1500, period: "weekly" as never, paidThroughDay: 130 }, true, 100);
+    expect(bad.ok).toBe(false);
+    expect(bad.next.subscriptions.size).toBe(0);
+  });
+  it("named period within its horizon and stacked month renewal still activate", () => {
+    const month = applyMemberWebhook(cfg, empty,
+      { id: "w70c", type: "payment_succeeded", userId: "u1", tier: "entry", amountCents: 1500, period: "month", paidThroughDay: 130 }, true, 100);
+    expect(month.ok).toBe(true);
+    const stacked = applyMemberWebhook(cfg, month.next,
+      { id: "w70d", type: "payment_succeeded", userId: "u1", tier: "entry", amountCents: 1500, period: "month", paidThroughDay: 161 }, true, 110);
+    expect(stacked.ok).toBe(true);
+    const jump = applyMemberWebhook(cfg, month.next,
+      { id: "w70e", type: "payment_succeeded", userId: "u1", tier: "entry", amountCents: 1500, period: "month", paidThroughDay: 200 }, true, 110);
+    expect(jump.ok).toBe(false);
+    const year = applyMemberWebhook(cfg, empty,
+      { id: "w70f", type: "payment_succeeded", userId: "u2", tier: "entry", amountCents: 1500, period: "year", paidThroughDay: 466 }, true, 100);
+    expect(year.ok).toBe(true);
+    expect(memberEntitlement(cfg, month.next, "u1", "data1", false, 130)).toBe(true);
+  });
+});

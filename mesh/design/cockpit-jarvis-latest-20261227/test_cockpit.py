@@ -727,6 +727,27 @@ const kb=m.setByoKey('  sk-ant-'+'f'.repeat(20)+'  ','claude-test-model',cfg);
 assert.strictEqual(kb.set,true);assert.strictEqual(kb.kind,'claude');assert.strictEqual(kb.model,'claude-test-model');
 assert.ok(!JSON.stringify(m.state).includes('ffffffff'));
 m.clearByoKey();
+// personal/source gate: coerced owner/tier/source/key all rejected, state unchanged
+const ownerBefore=m.state.owner;
+assert.strictEqual(m.setOwnerName({toString:()=>'FakeOwner'}),null);
+assert.strictEqual(m.setOwnerName(12345),null);
+assert.strictEqual(m.setOwnerName('a\u0001b'),null);
+assert.strictEqual(m.setOwnerName('x'.repeat(5000)),null);
+assert.strictEqual(m.state.owner,ownerBefore);
+assert.strictEqual(m.setPersonalTier('constructor',{source:'membership',tier:'constructor',observed_at:new Date().toISOString()}),null);
+assert.strictEqual(m.setPersonalTier('__proto__',null),null);
+assert.strictEqual(m.personalCentre().tier,'free');assert.strictEqual(m.personalCentre().storage,'4M');
+const srcBefore=m.state.dataSources.length;
+assert.strictEqual(m.addDataSource({toString:()=>'evil-src'},'crypto','12345678'),null);
+assert.strictEqual(m.addDataSource('gate-src','crypto',{toString:()=>'12345678'}).error,'source_key_invalid');
+assert.strictEqual(m.addDataSource('gate-src','crypto','k'.repeat(100000)).error,'source_key_invalid');
+assert.strictEqual(m.addDataSource('gate-src','crypto','abcd\u0001efgh').error,'source_key_invalid');
+assert.strictEqual(m.state.dataSources.length,srcBefore);
+const savedSources=m.state.dataSources.slice();
+while(m.state.dataSources.length<50)m.addDataSource('fill-'+m.state.dataSources.length,'other');
+assert.strictEqual(m.addDataSource('one-too-many','other').error,'source_limit');
+m.state.dataSources=savedSources;
+assert.strictEqual(m.setOwnerName('主人'),'主人');
 console.log('node ok');
 """, str(H/'app.js'), str(H.parents[2]/'public/js/i18n.js')], capture_output=True, text=True)
 if node.returncode != 0:
@@ -802,6 +823,7 @@ ck('display_hologram_gate','cleanFinite' in js and 'bad_density' in js and 'bad_
 ck('group_time_gate','groupTimeGate' in js and 'duty_log_full' in js and 'announce_log_full' in js and 'decision_log_full' in js)
 ck('presence_light_time_gate','evidenceTimeGate(observed_at)' in js and 'evidenceTimeGate(observed)' in js and 'source.length>200' in js)
 ck('byo_key_gate','byo_key_gate' in js and "typeof raw!=='string'" in js and 'k.length>512' in js and "String(raw||'')" not in js)
+ck('personal_source_gate','personal_source_gate' in js and 'cleanPersonText' in js and 'source_limit' in js and "hasOwnProperty.call(STORAGE" in js)
 ck('catalogue_price_gate','catalogue_price_gate' in js and 'cleanCataloguePrices' in js and 'Number.isSafeInteger(x.price_cents)' in js and "o.sellable!==0" in js)
 ck('evidence_time_gate','evidenceTimeGate' in js and 'EVIDENCE_FUTURE_SKEW_MS' in js and "isNaN(Date.parse(at))" not in js)
 for n, v in checks: print(n, 'PASS' if v else 'FAIL')

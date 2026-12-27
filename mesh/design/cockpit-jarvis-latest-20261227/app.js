@@ -234,27 +234,32 @@ const STORAGE={free:'4M',entry:'300M',medium:'1G',advanced:'10G'};
 state.personal={owner:state.owner,tier:'free',storage:STORAGE.free,plan:'free',tierSource:null,tierObservedAt:null};
 state.dataSources=[]; // user-added, view/analyse only, keys user-layer
 state.erp={internalOnly:true,visibleTo:['office','dev'],workorder:null,source:null,observedAt:null};
-function setOwnerName(name){const n=String(name||'').trim().slice(0,24);if(!n)return null;
+function cleanPersonText(v,max){ // personal_source_gate: real strings only, no coercion/control/overlong
+ if(typeof v!=='string')return null;const n=v.trim();
+ if(!n||n.length>max||/[\u0000-\u001f\u007f]/.test(n))return null;return n;}
+function setOwnerName(name){const n=cleanPersonText(name,24);if(!n)return null;
  state.owner=n;state.personal.owner=n;
  if(typeof document!=='undefined')document.getElementById('owner').textContent=n;return n;}
 function personalCentre(){return {owner:state.personal.owner,tier:state.personal.tier,
- storage:STORAGE[state.personal.tier]||STORAGE.free,charging:'off',sellable:0,
+ storage:Object.prototype.hasOwnProperty.call(STORAGE,state.personal.tier)?STORAGE[state.personal.tier]:STORAGE.free,charging:'off',sellable:0,
  tierSource:state.personal.tierSource||null,tierObservedAt:state.personal.tierObservedAt||null,
  keys:{byoKeySet:state.byoKey.set,layer:'user'},accounts:'same-origin'};}
-function setPersonalTier(id,verdict){if(!STORAGE[id])return null;
- if(id!=='free'){const v=verdict||{};
+function setPersonalTier(id,verdict){if(typeof id!=='string'||!Object.prototype.hasOwnProperty.call(STORAGE,id))return null;
+ if(id!=='free'){const v=(verdict&&typeof verdict==='object'&&!Array.isArray(verdict))?verdict:{};
   if(v.source!=='membership'||v.tier!==id||!evidenceTimeGate(v.observed_at))
    return {error:'membership_verdict_required',tier:state.personal.tier,charging:'off',sellable:0};
   state.personal.tierSource='membership';state.personal.tierObservedAt=String(v.observed_at).trim();
  }else{state.personal.tierSource=null;state.personal.tierObservedAt=null;}
  state.personal.tier=id;state.personal.plan=id;
  state.personal.storage=STORAGE[id];return personalCentre();}
-function addDataSource(name,kind,key){const n=String(name||'').trim().slice(0,40);if(!n)return null;
+function addDataSource(name,kind,key){const n=cleanPersonText(name,40);if(!n)return null;
  if(!['stablecoin','crypto','other'].includes(kind))
   return {error:'unknown_source_kind',name:n,keySet:false,keyMasked:'',layer:'user',sentToBus:false,viewOnly:true,trading:false};
  if(state.dataSources.some(s=>s.name===n))return null;
- const raw=(key===undefined||key===null)?'':String(key);
- if(raw&&(raw.length<8||/\s/.test(raw)))
+ if(state.dataSources.length>=50)
+  return {error:'source_limit',name:n,kind:kind,keySet:false,keyMasked:'',layer:'user',sentToBus:false,viewOnly:true,trading:false};
+ const raw=(key===undefined||key===null||key==='')?'':key;
+ if(raw&&(typeof raw!=='string'||raw.length<8||raw.length>512||/[\s\u0000-\u001f\u007f]/.test(raw)))
   return {error:'source_key_invalid',name:n,kind:kind,keySet:false,keyMasked:'',layer:'user',sentToBus:false,viewOnly:true,trading:false};
  const src={name:n,kind:kind,layer:'user',sentToBus:false,viewOnly:true,trading:false,
   keySet:!!raw,keyMasked:raw?'••••':''};

@@ -92,6 +92,29 @@ describe("灵活定价后台 (price=null未开售)", () => {
     expect(h.row).toBeNull();
   });
 
+  it("坏 UTF-8 理由整单400不落盘, 合法替换字符照常", async () => {
+    const h = harness();
+    const enc = new TextEncoder();
+    const prefix = '{"field":"tier:medium","value":2500,"reason":"';
+    const suffix = '","expected_version":0}';
+    for (const bad of [0xff, 0xfe, 0xc3]) {
+      const bytes = new Uint8Array([...enc.encode(prefix), bad, ...enc.encode(suffix)]);
+      const r = await handleFlexiblePricingAdminRoute(new Request(
+        `https://mother.example${FLEXIBLE_PRICING_ADMIN_PATH}`,
+        { method: "POST", headers: { "content-type": "application/json" }, body: bytes as BodyInit },
+      ), admin, h.deps);
+      expect(r.status).toBe(400);
+      const b: any = await r.json();
+      expect(b.reason).toBe("body_invalid");
+      expect(b.sellable).toBe(0);
+      expect(h.row).toBeNull();
+    }
+    const ok = await handleFlexiblePricingAdminRoute(
+      req({ field: "tier:medium", value: 2500, reason: "�", expected_version: 0 }), admin, h.deps);
+    expect(ok.status).toBe(200);
+    expect(h.row?.version).toBe(1);
+  });
+
   it("核心拒绝带中文: 免费档改价/数值未变", async () => {
     const h = harness();
     const free = await handleFlexiblePricingAdminRoute(

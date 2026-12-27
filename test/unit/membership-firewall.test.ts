@@ -6,6 +6,7 @@ import {
   membershipDenyResponse,
   MembershipRateLimiter,
   readBodyCapped,
+  readBodyCappedUtf8,
 } from "../../src/lib/membership-firewall";
 
 const base = {
@@ -144,6 +145,25 @@ describe("membership firewall gate", () => {
     expect(await readBodyCapped(big, 16)).toBeNull();
     const exact = new Request("https://x.example/", { method: "POST", body: "x".repeat(16) });
     expect(await readBodyCapped(exact, 16)).toBe("x".repeat(16));
+  });
+
+  it("strict UTF-8 body reader refuses invalid bytes, keeps valid U+FFFD", async () => {
+    const enc = new TextEncoder();
+    const mk = (bytes: Uint8Array) => new Request("https://x.example/", {
+      method: "POST", body: bytes as BodyInit,
+    });
+    for (const bad of [0xff, 0xfe, 0xc3]) {
+      const bytes = new Uint8Array([...enc.encode('{"reason":"'), bad, ...enc.encode('"}')]);
+      expect(await readBodyCappedUtf8(mk(bytes), 64)).toEqual({
+        ok: false, error: "invalid_utf8",
+      });
+    }
+    expect(await readBodyCappedUtf8(mk(enc.encode('{"reason":"�"}')), 64)).toEqual({
+      ok: true, text: '{"reason":"�"}',
+    });
+    expect(await readBodyCappedUtf8(mk(enc.encode("x".repeat(65))), 64)).toEqual({
+      ok: false, error: "body_too_large",
+    });
   });
 
   it("deny responses are private and CORS-free (no denial oracle)", async () => {

@@ -6,7 +6,7 @@
 // never overwritten. Saving switches never opens payment:
 // sellable=0, price=null, reserved switches refused in core.
 import type { CockpitSession } from "./cockpit-gate-core";
-import { readBodyCapped } from "./membership-firewall";
+import { readBodyCappedUtf8 } from "./membership-firewall";
 import {
   adminSetTierSwitches,
   defaultTierSwitchConfig,
@@ -87,8 +87,13 @@ export async function handleTierSwitchAdminRoute(
     effective = resolved;
   }
   if (effective.role !== "admin") return fail(403, "admin_only");
-  const raw = await readBodyCapped(request, MAX_BODY_BYTES);
-  if (raw === null) return fail(413, "body_too_large");
+  const read = await readBodyCappedUtf8(request, MAX_BODY_BYTES);
+  if (!read.ok) {
+    return read.error === "body_too_large"
+      ? fail(413, "body_too_large")
+      : fail(400, "body_invalid");
+  }
+  const raw = read.text;
   let body: {
     changes?: unknown; reason?: unknown; expected_version?: unknown;
   };

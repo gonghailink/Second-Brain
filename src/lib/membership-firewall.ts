@@ -262,6 +262,31 @@ export async function readBodyCapped(
   return buf === null ? null : new TextDecoder().decode(buf);
 }
 
+/** Strict UTF-8 form for membership admin JSON bodies. The lossy
+ *  decoder above collapses distinct invalid byte sequences to the
+ *  same U+FFFD, so a corrupted audit reason would be stored as text
+ *  the admin never sent while the config change still proceeds.
+ *  Keep too-large distinct from invalid encoding so callers can
+ *  answer 413 vs 400 honestly. */
+export async function readBodyCappedUtf8(
+  request: Request,
+  maxBytes: number,
+): Promise<
+  | { ok: true; text: string }
+  | { ok: false; error: "body_too_large" | "invalid_utf8" }
+> {
+  const buf = await readBodyCappedBytes(request, maxBytes);
+  if (buf === null) return { ok: false, error: "body_too_large" };
+  try {
+    return {
+      ok: true,
+      text: new TextDecoder("utf-8", { fatal: true }).decode(buf),
+    };
+  } catch {
+    return { ok: false, error: "invalid_utf8" };
+  }
+}
+
 /** Denial response for the membership prefix: private and CORS-free.
  *  The shared json() helper adds Access-Control-Allow-Origin: *, which
  *  would let any origin read membership denial oracles (which fields /

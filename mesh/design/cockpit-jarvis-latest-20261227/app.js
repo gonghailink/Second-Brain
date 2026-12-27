@@ -276,8 +276,9 @@ function removeDataSource(name){const k=typeof name==='string'?personTextKey(nam
  if(i<0)return false;state.dataSources.splice(i,1);return true;}
 function erpPanel(groupId,snapshot){if(!state.erp.visibleTo.includes(groupId))return null;
  const tiers=['auto','semi-auto','manual'];const v=(snapshot&&typeof snapshot==='object'&&!Array.isArray(snapshot))?snapshot:{};
- if(tiers.includes(v.workorder)&&typeof v.source==='string'&&v.source.trim()&&v.source.trim().length<=200&&!/[\u0000-\u001f\u007f]/.test(v.source.trim())&&evidenceTimeGate(v.observed_at)){
-  state.erp.workorder=v.workorder;state.erp.source=v.source.trim();state.erp.observedAt=String(v.observed_at).trim();}
+ const erpSrc=cleanPersonText(v.source,200); // evidence_source_variant_gate: invisible/format-only source never wires ERP/media/market, invisible artifact/event type never counts as evidence
+ if(tiers.includes(v.workorder)&&erpSrc&&evidenceTimeGate(v.observed_at)){
+  state.erp.workorder=v.workorder;state.erp.source=erpSrc;state.erp.observedAt=String(v.observed_at).trim();}
  const wired=tiers.includes(state.erp.workorder)&&!!state.erp.source&&!!state.erp.observedAt;
  return {internalOnly:true,group:groupId,status:wired?'wired':'pending',
   workorder:wired?state.erp.workorder:null,source:wired?state.erp.source:null,
@@ -306,10 +307,10 @@ function toggleMediaPlay(media){if(state.media.playing){state.media.playing=fals
   return {kind:state.media.kind,playing:false,previewOnly:true,status:'paused',source:state.media.source,observed_at:state.media.observedAt};}
  const m=(media&&typeof media==='object')?media:null;
  const url=m&&typeof m.url==='string'?m.url.trim():'';
- const src=m&&typeof m.source==='string'?m.source.trim():'';
+ const src=cleanPersonText(m&&m.source,200)||''; // evidence_source_variant_gate
  const at=m&&typeof m.observed_at==='string'?m.observed_at.trim():'';
  let clean=false;try{const u=new URL(url);clean=u.protocol==='https:'&&!u.username&&!u.password;}catch(e){clean=false;}
- if(!clean||url.length>2000||!src||src.length>200||!evidenceTimeGate(at)||(m.kind&&m.kind!==state.media.kind)){
+ if(!clean||url.length>2000||!src||!evidenceTimeGate(at)||(m.kind&&m.kind!==state.media.kind)){
   state.media.playing=false;
   return {kind:state.media.kind,playing:false,previewOnly:true,status:'pending',error:'media_source_required',source:null,observed_at:null};}
  state.media.playing=true;state.media.sourceUrl=url;state.media.source=src;state.media.observedAt=at;
@@ -346,9 +347,9 @@ function setGeneral(patch){if(!patch||typeof patch!=='object'||Array.isArray(pat
 function marketPanel(config){const raw=config===undefined?(typeof globalThis!=='undefined'?globalThis.MARKET_CONFIG:null):config;
  const c=(raw&&typeof raw==='object'&&!Array.isArray(raw))?raw:{};
  const ok=typeof c.commissionPct==='number'&&isFinite(c.commissionPct)&&c.commissionPct>=0&&c.commissionPct<=100
-  &&Number.isInteger(c.freezeDays)&&c.freezeDays>=0&&c.freezeDays<=3660&&typeof c.source==='string'&&c.source.trim()&&c.source.trim().length<=200&&!/[\u0000-\u001f\u007f]/.test(c.source.trim());
+  &&Number.isInteger(c.freezeDays)&&c.freezeDays>=0&&c.freezeDays<=3660&&!!cleanPersonText(c.source,200); // evidence_source_variant_gate
  return {open:false,commissionPct:ok?c.commissionPct:null,freezeDays:ok?c.freezeDays:null,
-  configSource:ok?c.source.trim():null,distinctFromStore:true,charging:'off',sellable:0,
+  configSource:ok?cleanPersonText(c.source,200):null,distinctFromStore:true,charging:'off',sellable:0,
   note:ok?'Developer market preview; Store = membership':'Market config pending; Store = membership'};}
 function renderMedia(){const b=document.getElementById('mediaBox');b.innerHTML='';
  MEDIA_KINDS.forEach(k=>{const btn=document.createElement('button');btn.className='chartBtn'+(state.media.kind===k?' selected':'');
@@ -476,7 +477,7 @@ function completeTask(id,artifact,by){
   return {error:'artifact_required',id,completed:false};
  const a=artifact.trim();
  if(a.length>500)return {error:'artifact_too_long',id,completed:false};
- if(a.length<5||!/[\/.]/.test(a)||/^(done|ok|完成)$/i.test(a)||/[\u0000-\u001f\u007f]/.test(a))
+ if(a.length<5||!/[\/.]/.test(a)||/^(done|ok|完成)$/i.test(a)||/[\u0000-\u001f\u007f\u00ad\u034f\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff]/.test(a)||!personTextKey(a)) // evidence_source_variant_gate
   return {error:'artifact_not_evidence',id,completed:false};
  const who=cleanPersonText(by,40);
  if(!who)return {error:'completer_required',id,completed:false};
@@ -959,7 +960,7 @@ function emitUnifiedEvent(type,payload){if(typeof type!=='string')return{ok:fals
  const t=type.trim();
  if(!t)return{ok:false,error:'empty_type'};
  if(t.length>64)return{ok:false,error:'type_too_long'};
- if(groupTextBad(t))return{ok:false,error:'type_bad'};
+ if(groupTextBad(t)||!personTextKey(t)||/[\u00ad\u034f\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff]/.test(t))return{ok:false,error:'type_bad'}; // evidence_source_variant_gate
  let clean;
  try{const raw=JSON.stringify(payload===undefined?{}:payload,(k,v)=>{
    if(typeof v==='function'||typeof v==='symbol'||typeof v==='bigint'||v===undefined

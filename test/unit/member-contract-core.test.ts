@@ -1148,3 +1148,25 @@ describe("member contract tier-name canonical gate (body67)", () => {
     expect(memberEntitlement(cfg, paid, "u1", "data1", false, 100)).toBe(true);
   });
 });
+
+describe("member contract active-row grace-field gate (body68)", () => {
+  const polluted: MemberLedger = { seenEventIds: new Set(), subscriptions: new Map([["u1", { tier: "entry", status: "active" as const, paidThroughDay: 130, graceUntilDay: 90 }]]) };
+  it("active row carrying a grace day never entitles, renews, refunds or reclaims", () => {
+    expect(memberEntitlement(cfg, polluted, "u1", "data1", false, 100)).toBe(false);
+    expect(createMemberRenewal(open, polluted, { userId: "u1", mandateToken: "tok", idempotencyKey: "k68" }, 100).ok).toBe(false);
+    expect(applyMemberRefund(cfg, polluted, { userId: "u1", eventId: "r68", amountCents: 1500 }, 100).ok).toBe(false);
+    for (const type of ["refund", "cancel", "payment_failed"] as const) {
+      const r = applyMemberWebhook(cfg, polluted, { id: `w68-${type}`, type, userId: "u1" }, true, 100);
+      expect(r.ok).toBe(false);
+      expect(r.next.subscriptions.get("u1")).toEqual(polluted.subscriptions.get("u1"));
+    }
+  });
+  it("fresh payment rejoins over the polluted row, genuine active still works", () => {
+    const r = applyMemberWebhook(cfg, polluted,
+      { id: "w68ok", type: "payment_succeeded", userId: "u1", tier: "free", amountCents: 0, paidThroughDay: 110 }, true, 100);
+    expect(r.ok).toBe(true);
+    expect(r.next.subscriptions.get("u1")).toEqual({ tier: "free", status: "active", paidThroughDay: 110 });
+    expect(memberEntitlement(cfg, paid, "u1", "data1", false, 100)).toBe(true);
+    expect(createMemberRenewal(open, paid, { userId: "u1", mandateToken: "tok", idempotencyKey: "k68ok" }, 110).ok).toBe(true);
+  });
+});

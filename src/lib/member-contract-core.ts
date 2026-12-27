@@ -193,6 +193,19 @@ const graceCap = (cfg: MemberContractConfig): number =>
 const graceUntil = (cfg: MemberContractConfig, todayDay: number): number =>
   todayDay +
   (Number.isSafeInteger(todayDay + graceCap(cfg)) ? graceCap(cfg) : 0);
+/** No minting face ever writes an active row carrying a grace
+ *  day: activation records tier/status/paid-through only, and
+ *  cancel/failure/refund move the row to grace. An active row
+ *  with graceUntilDay is a polluted/legacy row whose grace may
+ *  already have run out (money back, window closed) while the
+ *  status still reads active — entitlement, renewal, refund
+ *  and reclaim must not honour it, and a fresh payment rejoins
+ *  over it as a dead record instead of being blocked by its
+ *  stale paid-through day. */
+const pollutedActive = (
+  sub: { status: string; graceUntilDay?: number } | undefined,
+): boolean => !!sub && sub.status === "active" &&
+  sub.graceUntilDay !== undefined;
 
 // ---- Face 1: order (cockpit-only purchase, address never exposed) ----
 export interface MemberOrderRequest {
@@ -387,7 +400,7 @@ export function applyMemberWebhook(
       (() => { const e = catalogEntry(cfg, cur.tier);
         return e === "unknown" || e === null; })();
     const deadRecord = refundedGrace || endedRow || pollutedGrace ||
-      unknownTierRow;
+      unknownTierRow || pollutedActive(cur);
     // One payment buys at most the longest period (year): a
     // far-future paid-through day would mint near-eternal
     // entitlement from a single period price. Stacked renewal
@@ -440,6 +453,9 @@ export function applyMemberWebhook(
     });
   } else if (event.type === "refund" || event.type === "cancel" || event.type === "payment_failed") {
     const cur = subs.get(event.userId);
+    if (pollutedActive(cur)) {
+      return { ok: false, reason: "no_active_subscription", dedup: false, ledgerFirst: true, next: { seenEventIds: seen, subscriptions: subs } };
+    }
     // A reclaim event that names a tier/amount/currency must
     // match the subscription on record: an entry-tier refund
     // (or an over-price/negative amount, or a refund settled
@@ -594,7 +610,8 @@ export function createMemberRenewal(
   const sub = ledger.subscriptions.get(req.userId);
   // Unknown/polluted status is not a subscription: only active or
   // grace may renew, ended and anything else fail closed.
-  if (!sub || (sub.status !== "active" && sub.status !== "grace"))
+  if (!sub || (sub.status !== "active" && sub.status !== "grace") ||
+    pollutedActive(sub))
     return { ok: false, reason: "no_active_subscription" };
   // Refund-shortened grace (graceUntilDay before the paid-through
   // day) means the money is already back: off-session MIT renewal
@@ -692,7 +709,8 @@ export function applyMemberRefund(
   // such legacy/polluted/expired rows, so the refund face must
   // not mint fresh grace (or return the money) on them either.
   if (
-    !sub || sub.status !== "active" || !validDay(sub.paidThroughDay) ||
+    !sub || sub.status !== "active" || pollutedActive(sub) ||
+    !validDay(sub.paidThroughDay) ||
     graceUntil(cfg, sub.paidThroughDay as number) < todayDay
   ) {
     return { ok: false, reason: "no_active_subscription" };
@@ -767,7 +785,7 @@ export function memberEntitlement(
   // stops — never forever on a one-period payment.
   if (
     sub.status === "active" &&
-    (!validDay(sub.paidThroughDay) ||
+    (pollutedActive(sub) || !validDay(sub.paidThroughDay) ||
       graceUntil(cfg, sub.paidThroughDay as number) < todayDay)
   ) {
     return false;

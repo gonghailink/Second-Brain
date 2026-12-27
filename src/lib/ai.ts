@@ -1105,6 +1105,36 @@ function externalKey(...candidates: (string | undefined)[]): string | undefined 
   return undefined;
 }
 
+// Brain blueprint body83: both external faces treated a transient
+// upstream failure (429 rate limit, 502/503/504 gateway blip, a
+// network TypeError) as terminal — during the embedding DEGRADED
+// stretch every brain write/recall died on the first blip even when
+// the upstream recovered a second later. Retry only those transient
+// shapes, at most twice with short backoff; a definitive answer
+// (400/401/403/404, a timeout abort, any 2xx payload) is never
+// retried, so a bad key/config still fails closed immediately and
+// no call is ever duplicated past a real response.
+export const EXTERNAL_RETRY_ATTEMPTS = 3;
+const TRANSIENT_HTTP = new Set([429, 502, 503, 504]);
+
+async function fetchExternal(url: string, init: Omit<RequestInit, "signal">, timeoutMs: number): Promise<Response> {
+  let lastError: unknown;
+  for (let attempt = 1; attempt <= EXTERNAL_RETRY_ATTEMPTS; attempt++) {
+    try {
+      const response = await fetch(url, { ...init, signal: AbortSignal.timeout(timeoutMs) });
+      if (!TRANSIENT_HTTP.has(response.status) || attempt === EXTERNAL_RETRY_ATTEMPTS) return response;
+      await response.body?.cancel().catch(() => {});
+    } catch (e) {
+      // Timeout aborts and redirect refusals are definitive; only a
+      // network-level TypeError is transient.
+      if (!(e instanceof TypeError) || attempt === EXTERNAL_RETRY_ATTEMPTS) throw e;
+      lastError = e;
+    }
+    await new Promise(resolve => setTimeout(resolve, attempt * 200));
+  }
+  throw lastError;
+}
+
 // Brain blueprint body37: body33/36 gated the configured base's path
 // and host, but fetch still followed redirects by default — a 307/308
 // from the configured host (compromised, misrouted, or a trailing-slash
@@ -1120,9 +1150,8 @@ async function chatExternal(
 ): Promise<string> {
   const key = externalKey(env.CHAT_API_KEY, env.EMBEDDING_API_KEY);
   if (!key) throw new Error("chatComplete: the external chat provider is configured but neither the CHAT_API_KEY nor the EMBEDDING_API_KEY secret is set");
-  const response = await fetch(`${chatApiBase.replace(/\/+$/, "")}/chat/completions`, {
+  const response = await fetchExternal(`${chatApiBase.replace(/\/+$/, "")}/chat/completions`, {
     method: "POST",
-    signal: AbortSignal.timeout(EXTERNAL_CHAT_TIMEOUT_MS),
     redirect: "error",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
     body: JSON.stringify({
@@ -1131,7 +1160,7 @@ async function chatExternal(
       max_tokens: Math.max(opts.maxTokens, EXTERNAL_CHAT_MIN_MAX_TOKENS),
       reasoning_effort: "low",
     }),
-  });
+  }, EXTERNAL_CHAT_TIMEOUT_MS);
   if (!response.ok) {
     await response.body?.cancel().catch(() => {});
     throw new Error(`chatComplete: external chat endpoint returned HTTP ${response.status}`);
@@ -1393,13 +1422,12 @@ export async function embedMany(texts: readonly string[], env: Env, config: Read
 async function embedExternalBatch(batch: readonly string[], env: Env, target: { model: string; base: string; dim: number; rawDim?: number; identity?: Record<string, unknown> }, kind: EmbedKind): Promise<number[][]> {
   const key = externalKey(env.EMBEDDING_API_KEY);
   if (!key) throw new Error("embedMany: the external embedding provider is configured but the EMBEDDING_API_KEY secret is not set");
-  const response = await fetch(`${target.base.replace(/\/+$/, "")}/embeddings`, {
+  const response = await fetchExternal(`${target.base.replace(/\/+$/, "")}/embeddings`, {
     method: "POST",
-    signal: AbortSignal.timeout(EXTERNAL_EMBEDDING_TIMEOUT_MS),
     redirect: "error",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
     body: JSON.stringify({ model: target.model, input: batch, input_type: kind, encoding_format: "float" }),
-  });
+  }, EXTERNAL_EMBEDDING_TIMEOUT_MS);
   if (!response.ok) {
     await response.body?.cancel().catch(() => {});
     throw new Error(`embedMany: external embeddings endpoint returned HTTP ${response.status}`);

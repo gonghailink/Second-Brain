@@ -1070,4 +1070,17 @@ const env = makeTestEnv(undefined, { CHAT_API_KEY: "test-key" });
       expect(await chatComplete(workers, DEFAULTS, OPTS)).toBe("ok");
     }
   });
+
+  it("body83: retries a transient 429 then returns the answer", async () => {
+    let call = 0;
+    const fn = vi.fn().mockImplementation(async () => {
+      call++;
+      if (call === 1) return new Response("slow down", { status: 429 });
+      return new Response(JSON.stringify({ choices: [{ message: { role: "assistant", content: "ok" } }] }), { status: 200, headers: { "Content-Type": "application/json" } });
+    });
+    vi.stubGlobal("fetch", fn);
+    const env = makeTestEnv(undefined, { CHAT_API_KEY: "test-key" });
+    await expect(chatComplete(env, EXTERNAL, OPTS)).resolves.toBe("ok");
+    expect(fn).toHaveBeenCalledTimes(2);
+  });
 });

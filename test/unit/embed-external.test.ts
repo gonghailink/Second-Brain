@@ -884,4 +884,34 @@ const env = makeTestEnv(undefined, { EMBEDDING_API_KEY: "test-key" });
     })) } as unknown as Ai });
     await expect(embedMany(texts, wenv, cfg)).rejects.toThrow(/identity/);
   });
+
+  it("body83: retries a transient 503 then succeeds", async () => {
+    let call = 0;
+    const fn = vi.fn().mockImplementation(async () => {
+      call++;
+      if (call < 3) return new Response("busy", { status: 503 });
+      return new Response(JSON.stringify({ data: [{ index: 0, embedding: [3, 4, 99] }] }), { status: 200, headers: { "Content-Type": "application/json" } });
+    });
+    vi.stubGlobal("fetch", fn);
+    const env = makeTestEnv(undefined, { EMBEDDING_API_KEY: "test-key" });
+    const [vector] = await embedMany(["a"], env, EXTERNAL);
+    expect(vector[0]).toBeCloseTo(0.6);
+    expect(fn).toHaveBeenCalledTimes(3);
+  });
+
+  it("body83: a definitive 401 is never retried", async () => {
+    const fn = vi.fn().mockImplementation(async () => new Response("no", { status: 401 }));
+    vi.stubGlobal("fetch", fn);
+    const env = makeTestEnv(undefined, { EMBEDDING_API_KEY: "test-key" });
+    await expect(embedMany(["a"], env, EXTERNAL)).rejects.toThrow(/HTTP 401/);
+    expect(fn).toHaveBeenCalledTimes(1);
+  });
+
+  it("body83: transient failures exhausting retries still fail closed", async () => {
+    const fn = vi.fn().mockImplementation(async () => { throw new TypeError("fetch failed"); });
+    vi.stubGlobal("fetch", fn);
+    const env = makeTestEnv(undefined, { EMBEDDING_API_KEY: "test-key" });
+    await expect(embedMany(["a"], env, EXTERNAL)).rejects.toThrow(/fetch failed/);
+    expect(fn).toHaveBeenCalledTimes(3);
+  });
 });

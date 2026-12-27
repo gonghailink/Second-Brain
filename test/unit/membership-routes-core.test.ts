@@ -82,7 +82,7 @@ describe("membership narrow routes", () => {
     expect(body.sellable).toBe(0);
     // Malformed expiry shapes still fail the whole face closed.
     for (const expires_at of ["2027-02-30T00:00:00Z", "tomorrow",
-      "2027-01-23", true, { at: iso }, -1]) {
+      "2027-01-23", true, { at: iso }, -1, 1e21, 1_800_000_000_000.5]) {
       const bad = await handleMembershipSessionRoute(
         req("/cockpit/api/membership/status"), url, session,
         { ...deps, statusLimiter: new MembershipRateLimiter(100),
@@ -112,6 +112,16 @@ describe("membership narrow routes", () => {
       { chart_basic: { allowed: true, feature: "other", price: null },
         matrix_social: { allowed: false, feature: "matrix_social", price: null } },
       { chart_basic: { allowed: true, feature: "chart_basic", price: 100 },
+        matrix_social: { allowed: false, feature: "matrix_social", price: null } },
+      // ended paid term claimed allowed (tasks face unlock shape)
+      { chart_basic: { allowed: true, feature: "chart_basic", tier: "tier_switch",
+          membership_tier: "medium", paid_term_state: "ended", price: null },
+        matrix_social: { allowed: false, feature: "matrix_social", price: null } },
+      // invented membership tier / unsafe quota
+      { chart_basic: { allowed: true, feature: "chart_basic", tier: "tier_switch",
+          membership_tier: "premium", paid_term_state: "active", price: null },
+        matrix_social: { allowed: false, feature: "matrix_social", price: null } },
+      { chart_basic: { allowed: true, feature: "chart_basic", quota: 1e21, price: null },
         matrix_social: { allowed: false, feature: "matrix_social", price: null } },
     ];
     for (const map of polluted) {

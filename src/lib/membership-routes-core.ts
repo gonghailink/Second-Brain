@@ -379,6 +379,20 @@ function sanitizeStatusFeatures(
     for (const k of ["reason", "tier", "membership_tier", "paid_term_state"])
       if (k in r && (typeof r[k] !== "string" || !(r[k] as string).trim() ||
         (r[k] as string).length > 128)) return null;
+    // Identity fields are producer-closed sets, not free text:
+    // membership_tier is one of the four tiers and
+    // paid_term_state only rides an allowed tier-switch verdict
+    // in free/active/expiring/grace (resolveTierSwitchGrant).
+    // Type checks alone let allowed=true beside
+    // paid_term_state="ended" — the tasks face reads the same
+    // sanitizer, so an ended term would unlock task titles —
+    // or an invented tier the catalogue never sold.
+    if ("membership_tier" in r &&
+      !(CATALOGUE_TIERS as readonly string[]).includes(r.membership_tier as string))
+      return null;
+    if ("paid_term_state" in r &&
+      !["free", "active", "expiring", "grace"].includes(r.paid_term_state as string))
+      return null;
     // Two producer shapes name the same expiry: an entitlement
     // grant carries epoch ms, a tier-switch verdict carries the
     // paid term's ISO string. Accepting only the number made
@@ -390,7 +404,11 @@ function sanitizeStatusFeatures(
     if ("expires_at" in r) {
       const v = r.expires_at;
       if (v === null) expiresAt = null;
-      else if (typeof v === "number" && Number.isFinite(v) && v >= 0)
+      // Numeric form gets the same bound as the ISO form
+      // (<=2100): a fractional or 1e21 epoch is a shape no
+      // producer emits and loses precision as a stored expiry.
+      else if (typeof v === "number" && Number.isSafeInteger(v) &&
+        v >= 0 && v <= 4_102_444_800_000)
         expiresAt = v;
       else if (typeof v === "string") {
         const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(\.\d{1,3})?(Z|[+-]\d{2}:\d{2})$/.exec(v);
@@ -408,7 +426,8 @@ function sanitizeStatusFeatures(
         expiresAt = t;
       } else return null;
     }
-    if ("quota" in r && r.quota !== null && !nonNegIntOrNull(r.quota))
+    if ("quota" in r && r.quota !== null &&
+      !(Number.isSafeInteger(r.quota) && (r.quota as number) >= 0))
       return null;
     out[feature] = pick(r, ["allowed", "feature", "reason", "tier",
       "membership_tier", "paid_term_state", "quota", "price"]);

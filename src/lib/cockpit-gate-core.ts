@@ -191,8 +191,14 @@ export type GateDecision =
   | { action: "forbidden" }
   | { action: "not-cockpit" };
 
+/** Cockpit membership is judged on the normalized segments, not the
+ *  raw spelling: the asset layer decodes percent-escapes before
+ *  serving, so /%63ockpit/admin or /cockpit%2fadmin reaches the same
+ *  assets as /cockpit/admin while a raw-prefix check returned
+ *  not-cockpit and the route fell through ungated. The admin segment
+ *  was already normalized; the root segment was the remaining hole. */
 export function isCockpitPath(pathname: string): boolean {
-  return pathname === "/cockpit" || pathname.startsWith("/cockpit/");
+  return normalizedPathSegments(pathname)[0] === "cockpit";
 }
 
 /** Normalized path segments for gate decisions: the asset layer decodes
@@ -221,6 +227,16 @@ export function normalizedPathSegments(pathname: string): string[] {
 export function isAdminCockpitPath(pathname: string): boolean {
   const segs = normalizedPathSegments(pathname);
   return segs[0] === "cockpit" && segs[1] === "admin";
+}
+
+/** Login dispatch on the same normalized spelling: an encoded
+ *  /%63ockpit/login is the login page, and the route must hand it to
+ *  the login handler — judging it login-page in decideGate while
+ *  dispatching on the raw spelling would fall through to assets
+ *  unauthenticated. */
+export function isCockpitLoginPath(pathname: string): boolean {
+  const segs = normalizedPathSegments(pathname);
+  return segs.length === 2 && segs[0] === "cockpit" && segs[1] === "login";
 }
 
 /** Static cockpit assets are read-only: a write method falling through
@@ -264,7 +280,7 @@ export function decideGate(
   nowSeconds: number,
 ): GateDecision {
   if (!isCockpitPath(pathname)) return { action: "not-cockpit" };
-  if (pathname === "/cockpit/login") return { action: "login-page" };
+  if (isCockpitLoginPath(pathname)) return { action: "login-page" };
   const live = session !== null && session.exp > nowSeconds;
   if (!live) {
     return navigation ? { action: "redirect-login" } : { action: "unauthorized" };

@@ -17,6 +17,8 @@ import {
   parseTicketMintBody,
   parseLoginToken,
   isAdminCockpitPath,
+  isCockpitLoginPath,
+  isCockpitPath,
   isSafeCockpitAssetMethod,
   parseCookie,
   parseSession,
@@ -69,6 +71,27 @@ describe("cockpit gate", () => {
   it("login page reachable, non-cockpit untouched", () => {
     expect(decideGate("/cockpit/login", null, true, now).action).toBe("login-page");
     expect(decideGate("/entries", null, true, now).action).toBe("not-cockpit");
+  });
+  it("encoded root segment cannot fall through ungated", () => {
+    // Asset layer decodes %63 -> c and %2f -> /, so the raw-prefix
+    // check let /%63ockpit/admin return not-cockpit and the route
+    // fell through to assets with no session gate at all.
+    expect(isCockpitPath("/%63ockpit/admin")).toBe(true);
+    expect(isCockpitPath("/cockpit%2fadmin")).toBe(true);
+    expect(isCockpitPath("/x/%2e%2e/cockpit/admin")).toBe(true);
+    expect(decideGate("/%63ockpit/admin", null, true, now).action).toBe("redirect-login");
+    expect(decideGate("/%63ockpit/admin", member, true, now).action).toBe("forbidden");
+    expect(decideGate("/cockpit%2fadmin", member, true, now).action).toBe("forbidden");
+    expect(decideGate("/%63ockpit/index.html", admin, true, now).action).toBe("allow");
+    // Boundary: a lookalike first segment is still not cockpit.
+    expect(isCockpitPath("/cockpitfoo/admin")).toBe(false);
+    expect(decideGate("/cockpitfoo/admin", null, true, now).action).toBe("not-cockpit");
+    // Encoded login is the login page (route dispatches on the same
+    // normalized spelling, never falls through to assets).
+    expect(isCockpitLoginPath("/%63ockpit/login")).toBe(true);
+    expect(isCockpitLoginPath("/cockpit/%6cogin")).toBe(true);
+    expect(isCockpitLoginPath("/cockpit/login/extra")).toBe(false);
+    expect(decideGate("/%63ockpit/login", null, true, now).action).toBe("login-page");
   });
   it("cookie parse + 7d header + session parse guards", () => {
     expect(parseCookie("a=1; sb_cockpit=abc123; b=2", "sb_cockpit")).toBe("abc123");

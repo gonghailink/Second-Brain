@@ -964,4 +964,30 @@ const env = makeTestEnv(undefined, { EMBEDDING_API_KEY: "test-key" });
     const auths = fn.mock.calls.map((c: any) => c[1]?.headers?.Authorization);
     expect(auths).toEqual(["Bearer key-one", "Bearer key-one"]);
   });
+
+  it("body92: batches run with bounded concurrency and caller order is exact", async () => {
+    let inFlight = 0;
+    let maxInFlight = 0;
+    const fn = vi.fn().mockImplementation(async (_url: string, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body ?? "{}"));
+      const input = body.input as string[];
+      inFlight++;
+      maxInFlight = Math.max(maxInFlight, inFlight);
+      // Later batches finish first: order must come from batch index,
+      // not completion order. Vector encodes the text number.
+      await new Promise(r => setTimeout(r, 30 - Number(input[0].slice(1)) / 25));
+      inFlight--;
+      const data = input.map((t, i) => ({ index: i, embedding: [1, Number(t.slice(1)), 0] }));
+      return new Response(JSON.stringify({ data }), { status: 200, headers: { "Content-Type": "application/json" } });
+    });
+    vi.stubGlobal("fetch", fn);
+    const env = makeTestEnv(undefined, { EMBEDDING_API_KEY: "test-key" });
+    const texts = Array.from({ length: 150 }, (_, i) => `t${i}`);
+    const vectors = await embedMany(texts, env, EXTERNAL);
+    expect(fn).toHaveBeenCalledTimes(6);
+    expect(maxInFlight).toBeGreaterThan(1);
+    expect(maxInFlight).toBeLessThanOrEqual(4);
+    expect(vectors).toHaveLength(150);
+    expect(vectors.every((v, i) => Math.abs(v[1] / v[0] - i) < 1e-9)).toBe(true);
+  });
 });

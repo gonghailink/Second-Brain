@@ -1414,7 +1414,6 @@ export async function embedMany(texts: readonly string[], env: Env, config: Read
   // copy per position so a caller mutating one vector cannot poison
   // its duplicates.
   const unique: string[] = [...new Set(snapshot)];
-  const out: number[][] = [];
   let workersDim: number | undefined;
   // Brain blueprint body60: shared across external batches so a raw
   // dimension change between batches is caught, not just within one.
@@ -1428,11 +1427,17 @@ export async function embedMany(texts: readonly string[], env: Env, config: Read
   if (external && !externalKeyOnce) throw new Error("embedMany: the external embedding provider is configured but the EMBEDDING_API_KEY secret is not set");
   const externalTarget = { model: embeddingModel, base: embeddingApiBase, dim, key: externalKeyOnce, rawDim: undefined as number | undefined, identity: {} as Record<string, unknown> };
   const workersIdentity: Record<string, unknown> = {};
-  for (let i = 0; i < unique.length; i += size) {
-    const batch = unique.slice(i, i + size);
+  // Brain blueprint body92: batches ran strictly one after another, so
+  // a long note paid every batch's upstream latency in series on the
+  // brain-write path. Run batches with bounded concurrency (4: well
+  // inside the gw 40/min budget, retries still absorb 429s), keep
+  // results indexed by batch so caller order is exact, and let any
+  // batch failure reject the whole call — no partial pairing. Shared
+  // rawDim/identity pinning still catches cross-batch swaps: whichever
+  // batch lands first pins, the rest must match.
+  const runBatch = async (batch: string[]): Promise<number[][]> => {
     if (external) {
-      out.push(...(await embedExternalBatch(batch, env, externalTarget, kind)));
-      continue;
+      return embedExternalBatch(batch, env, externalTarget, kind);
     }
     const input = embeddingModel === "@cf/baai/bge-m3" ? { text: batch, truncate_inputs: true } : { text: batch };
     // Workers AI requires `as any` here — the SDK types don't cover all models
@@ -1528,8 +1533,21 @@ export async function embedMany(texts: readonly string[], env: Env, config: Read
     // object (shared/cached by the binding) and could poison a later
     // call reusing it. Copy each row; external rows are already fresh
     // arrays from truncateRenormalize.
-    out.push(...data.map(row => [...row]));
-  }
+    return data.map(row => [...row]);
+  };
+  const batches: string[][] = [];
+  for (let i = 0; i < unique.length; i += size) batches.push(unique.slice(i, i + size));
+  const batchResults: number[][][] = new Array(batches.length);
+  let nextBatch = 0;
+  const poolWorker = async (): Promise<void> => {
+    for (;;) {
+      const index = nextBatch++;
+      if (index >= batches.length) return;
+      batchResults[index] = await runBatch(batches[index]);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(4, batches.length) }, () => poolWorker()));
+  const out: number[][] = batchResults.flat();
   if (unique.length === snapshot.length) return out;
   const byText = new Map(unique.map((t, i) => [t, out[i]]));
   return snapshot.map(t => [...byText.get(t)!]);

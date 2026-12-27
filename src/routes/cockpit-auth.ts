@@ -648,6 +648,9 @@ export async function handleCockpitRoutes(
         return jsonError(404, "not_found");
       }
       if (url.pathname.toLowerCase().startsWith("/cockpit/api/membership/")) {
+        if (!cockpitApiLimiter.check(decision.session.userId, request.method)) {
+          return jsonError(429, "rate_limited");
+        }
         const membershipRes = await handleMembershipSessionRoute(
           request,
           url,

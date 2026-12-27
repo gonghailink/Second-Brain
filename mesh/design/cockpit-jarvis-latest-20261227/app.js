@@ -8,7 +8,7 @@ const I18N={
 const TIERS=[{id:'free',price:0},{id:'entry',price:15},{id:'medium',price:35},{id:'advanced',price:70}];
 const state={lang:'en',owner:'主人',mode:'meeting',previewTier:null,
  matrixSocial:{enabled:false,locked:true,visible:true,unlockHint:'Unlock in Store',dailyReminder:true},
- membership:{sameOrigin:'/cockpit/membership',charging:'off',exposedUrls:[],tiers:TIERS},
+ membership:{sameOrigin:'same-origin',charging:'off',exposedUrls:[],tiers:TIERS},
  brain:{centre:'living-brain',neverSwapped:true,starsAreKnowledgePoints:true,decorativeRings:false,privateByDefault:true},
  skin:{glass:60,light:60,rotation:true},selectedStar:null,chat:[],starQuery:'',pinned:[],
  chart:'line',chartSource:'mother',byoKey:{set:false,masked:'',kind:null,layer:'user',sentToBus:false},

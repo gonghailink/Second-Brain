@@ -7,6 +7,7 @@
 // City -> coordinates: preset table or cached "lat,lon" from user
 // settings; no per-request geocoding (Nominatim public limit 1/s).
 import type { WeatherReading } from "./weather-route-core";
+import { fetchWeather as fetchOpenMeteo } from "./weather-core";
 
 export const MET_SOURCE = "MET Norway";
 export const MET_ATTRIBUTION = "Weather data: MET Norway (CC BY 4.0)";
@@ -112,6 +113,49 @@ export function createMetWeatherOrgan(deps: WeatherOrganDeps = {}) {
       return await job;
     } finally {
       inflight.delete(key);
+    }
+  }
+  return { fetchWeather };
+}
+
+// Open-Meteo fallback organ (no key, no UA requirement): used when
+// WEATHER_USER_AGENT is unconfigured or MET faults, so the cockpit
+// top bar shows a real temperature instead of a permanent --°.
+// Still fail-closed: unknown city / stale / source fault throws,
+// route answers 503 honest placeholder. Never fabricate.
+
+export const OPEN_METEO_ATTRIBUTION = "Weather data: Open-Meteo (CC BY 4.0)";
+
+export function createOpenMeteoWeatherOrgan(deps: WeatherOrganDeps = {}) {
+  const fetchFn = deps.fetchFn ?? fetch;
+  const now = deps.nowMs ?? Date.now;
+  async function fetchWeather(city: string): Promise<WeatherReading> {
+    const coords = resolveCityCoords(city);
+    if (!coords) throw new Error("weather_city_unknown");
+    const r = await fetchOpenMeteo(coords[0], coords[1], "en", fetchFn, now());
+    if (!r.available) throw new Error(`open_meteo_${r.reason}`);
+    return {
+      tempC: r.temp_c,
+      source: r.source,
+      observedAt: r.freshness,
+      attribution: OPEN_METEO_ATTRIBUTION,
+    };
+  }
+  return { fetchWeather };
+}
+
+// Primary (MET) with Open-Meteo fallback: primary fault falls
+// through once; both faulting rethrows the fallback error so the
+// route stays 503 honest.
+export function createFallbackWeatherOrgan(
+  primary: { fetchWeather(city: string): Promise<WeatherReading> },
+  fallback: { fetchWeather(city: string): Promise<WeatherReading> },
+) {
+  async function fetchWeather(city: string): Promise<WeatherReading> {
+    try {
+      return await primary.fetchWeather(city);
+    } catch {
+      return fallback.fetchWeather(city);
     }
   }
   return { fetchWeather };

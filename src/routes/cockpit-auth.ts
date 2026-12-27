@@ -46,7 +46,7 @@ import { listGwGroupMessages, sendGwGroupMessage } from "../lib/internal-groups-
 import { handleWeatherRoute, WEATHER_PATH } from "../lib/weather-route-core";
 import { handleInternalOrgansRoute, INTERNAL_ORGANS_PREFIX } from "../lib/internal-organs-route-core";
 import { listInternalOrganRows } from "../lib/internal-organs-gw-core";
-import { createMetWeatherOrgan } from "../lib/weather-organ-core";
+import { createMetWeatherOrgan, createOpenMeteoWeatherOrgan, createFallbackWeatherOrgan } from "../lib/weather-organ-core";
 import {
   handleTierConfigAdminRoute,
   TIER_CONFIG_ADMIN_PATH,
@@ -240,7 +240,7 @@ function tierSwitchAdminDeps(cenv: CockpitEnv): TierSwitchAdminDeps {
 // Login reuses the existing member token; no new keys are issued.
 type CockpitEnv = Env & { ASSETS: { fetch: (req: Request) => Promise<Response> } };
 // Weather organ singleton: Expires cache must survive across requests.
-let weatherOrgan: ReturnType<typeof createMetWeatherOrgan> | null = null;
+let weatherOrgan: ReturnType<typeof createFallbackWeatherOrgan> | null = null;
 let weatherOrganUa = "";
 
 const LOGIN_HTML = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
@@ -617,7 +617,7 @@ export async function handleCockpitRoutes(
         // throws -> 503 honest placeholder, never fabricated temp.
         const weatherUa = (cenv as { WEATHER_USER_AGENT?: string }).WEATHER_USER_AGENT ?? "";
         if (!weatherOrgan || weatherOrganUa !== weatherUa) {
-          weatherOrgan = createMetWeatherOrgan({ userAgent: weatherUa });
+          weatherOrgan = createFallbackWeatherOrgan(createMetWeatherOrgan({ userAgent: weatherUa }), createOpenMeteoWeatherOrgan());
           weatherOrganUa = weatherUa;
         }
         const weatherRes = await handleWeatherRoute(request, url, decision.session, {

@@ -1051,21 +1051,25 @@ function renderPresenceLights(){
   const p=state.presence[li.dataset.member]||'unknown';
   li.textContent=li.textContent.replace(/^[🟢🟡🔴⚪]\s*/,PRESENCE_LIGHTS[p]+' ');updated++;});
  return{ok:true,updated};}
-function presenceHeartbeat(member,nowMs){
+function presenceHeartbeat(member,nowMs,evidence){
  if(!(member in state.presence))return{ok:false,error:'unknown_member'};
  const t=Number(nowMs);if(!Number.isFinite(t)||t<=0)return{ok:false,error:'bad_time'};
+ const ev=evidence||{};const source=String(ev.source||'').trim();
+ const observed_at=String(ev.observed_at||ev.observedAt||'').trim();const ts=Date.parse(observed_at);
+ if(!source||!Number.isFinite(ts)||ts!==t)return{ok:false,error:'presence_heartbeat_source_required'};
  if(state.presenceBeat[member]!==undefined&&t<state.presenceBeat[member])return{ok:false,error:'stale_heartbeat'};
- state.presenceBeat[member]=t;
+ state.presenceBeat[member]=t;state.presenceEvidence=state.presenceEvidence||{};
+ state.presenceEvidence[member]={source,observed_at};
  if(state.presence[member]!=='busy')state.presence[member]='online';
  renderPresenceLights();
- return{ok:true,member,at:t,presence:state.presence[member]};}
+ return{ok:true,member,at:t,presence:state.presence[member],source,observed_at};}
 function presenceStaleBoard(nowMs,staleMs){
  const t=Number(nowMs),s=Number(staleMs)>0?Number(staleMs):120000;
  const members=['helmsman','deeprhys','liudi'].map(m=>{
   const beat=state.presenceBeat[m];
   const age=beat===undefined?null:t-beat;
   const stale=beat===undefined||!Number.isFinite(t)||age>s||age<-s;
-  if(stale)state.presence[m]='unknown';
+  if(stale){state.presence[m]='unknown';if(state.presenceEvidence)delete state.presenceEvidence[m];}
   return{member:m,presence:state.presence[m],lastBeat:beat===undefined?null:beat,
    ageMs:age,stale};});
  renderPresenceLights();

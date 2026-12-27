@@ -298,6 +298,11 @@ for(let i=0;i<9;i++)assert.ok(m.addTask('line '+(i+1),'M').id);
 assert.strictEqual(m.workbenchBoard().active,9);
 assert.strictEqual(m.addTask('Line 1').error,'duplicate_active');
 assert.strictEqual(m.addTask('line  1').error,'duplicate_active');
+assert.strictEqual(m.addTask('line\u200b 1').error,'duplicate_active');
+assert.strictEqual(m.addTask('ｌｉｎｅ 1').error,'duplicate_active');
+assert.strictEqual(m.addTask('\u200b').error,'title_bad');
+const tVar=m.addTask('variant line','M');assert.strictEqual(tVar.status,'active');
+assert.strictEqual(m.completeTask(tVar.id,'wiki/variant.md','liudi').status,'done');
 assert.strictEqual(m.addTask('y'.repeat(121)).error,'title_too_long');
 const tOwn=m.addTask('owned line','M','liudi');assert.strictEqual(tOwn.owner,'liudi');
 assert.strictEqual(m.completeTask(tOwn.id,'wiki/owned.md','outsider').error,'operator_only_completion');
@@ -514,6 +519,9 @@ assert.strictEqual(m.approveWorkorder(wo.id,'helmsman').ok,true);
 assert.strictEqual(m.claimErpWorkorder(wo.id,'deeprhys').reason,'unique_operator');
 assert.strictEqual(m.completeWorkorder(wo.id,'','liudi').error,'artifact_required');
 assert.strictEqual(m.createWorkorder('office','撤退总线会员','deeprhys').error,'duplicate_active_workorder');
+assert.strictEqual(m.createWorkorder('office','撤退\u200b总线会员','deeprhys').error,'duplicate_active_workorder');
+assert.strictEqual(m.createWorkorder('office','\u200b','liudi'),null);
+const woVar=m.createWorkorder('dev','变体异名工单','liudi');assert.strictEqual(woVar.status,'awaiting_approval');
 assert.strictEqual(m.createWorkorder('office','x'.repeat(201),'liudi').error,'title_too_long');
 assert.strictEqual(m.completeWorkorder(wo.id,'fake.md').error,'operator_only_completion');
 assert.strictEqual(m.completeWorkorder(wo.id,'fake.md','mallory').error,'operator_only_completion');
@@ -1117,6 +1125,7 @@ ck('board_time_type_gate','board_time_type_gate' in js and 'boardNowMs(nowIso)' 
 ck('status_time_gate','status_time_gate' in js and 'evidenceTimeGate(snap.observed_at)' in js and 'age<-EVIDENCE_FUTURE_SKEW_MS' in js)
 ck('junshi_source_variant_gate','junshi_source_variant_gate' in js and 'junshiSourceKey(e.source)' in js and "normalize('NFKC')" in js)
 ck('identity_variant_gate','identity_variant_gate' in js and 'personTextKey(r)' in js and 'personTextKey(s.name)' in js)
+ck('task_title_variant_gate','task_title_variant_gate' in js and 'personTextKey(x.title)===norm' in js and 'personTextKey(o.title)===personTextKey(t)' in js)
 for n, v in checks: print(n, 'PASS' if v else 'FAIL')
 ok = sum(v for _, v in checks)
 print(f"{ok}/{len(checks)}")

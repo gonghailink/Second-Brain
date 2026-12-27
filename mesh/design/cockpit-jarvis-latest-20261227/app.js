@@ -453,14 +453,14 @@ if(typeof module!=='undefined')Object.assign(module.exports,{setAggregateConsent
 // evidence-gated completion, empty board hangs a waiting sign, never urges
 // slot-filling) + command execution mapping. Local preview only.
 state.workbench={capacity:null,adaptive:true,tasks:[],nextId:1};
-function addTask(title,size,owner){ // workbench_task_gate: real strings only, no coercion/control, bounded log
+function addTask(title,size,owner){ // workbench_task_gate: real strings only, no coercion/control, bounded log; task_title_variant_gate: zero-width/fullwidth dressing never duplicates an active task or workorder, invisible title never registers
  if(typeof title!=='string')return null;
  const t=title.trim();if(!t)return null;
  if(t.length>120)return {error:'title_too_long',completed:false};
  if(/[\u0000-\u001f\u007f]/.test(t))return {error:'title_bad',completed:false};
  if(state.workbench.tasks.length>=500)return {error:'task_log_full',completed:false};
- const norm=t.toLowerCase().replace(/\s+/g,' ');
- if(state.workbench.tasks.some(x=>x.status==='active'&&x.title.toLowerCase().replace(/\s+/g,' ')===norm))
+ const norm=personTextKey(t);if(!norm)return {error:'title_bad',completed:false};
+ if(state.workbench.tasks.some(x=>x.status==='active'&&personTextKey(x.title)===norm))
   return {error:'duplicate_active',title:t,completed:false};
  const o=(owner===undefined||owner===null||owner==='')?null:cleanPersonText(owner,40);
  if(owner!==undefined&&owner!==null&&owner!==''&&!o)
@@ -894,9 +894,9 @@ function erpWorkorderOf(id){ // erp_workorder_gate: own orders only, real string
  return state.erpWorkorders.orders[id];}
 function createWorkorder(groupId,title,operator,tier){if(!['office','dev'].includes(groupId))return null;
  if(typeof title==='string'&&title.trim().length>200)return{ok:false,error:'title_too_long'};
- const t=cleanPersonText(title,200);if(!t||!operator)return null;
+ const t=cleanPersonText(title,200);if(!t||!personTextKey(t)||!operator)return null; // task_title_variant_gate
  if(!internalGroupOf(groupId).members.includes(operator))return{ok:false,error:'not_member'};
- if(Object.values(state.erpWorkorders.orders).some(o=>o.groupId===groupId&&o.title===t&&o.status!=='done'))
+ if(Object.values(state.erpWorkorders.orders).some(o=>o.groupId===groupId&&personTextKey(o.title)===personTextKey(t)&&o.status!=='done'))
   return{ok:false,error:'duplicate_active_workorder'};
  if(tier==='auto'&&operator!=='helmsman')return{ok:false,error:'helmsman_only_full_auto'};
  const tr=ERP_TIERS.includes(tier)?tier:state.erpWorkorders.defaultTier;

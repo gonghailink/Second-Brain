@@ -24,6 +24,17 @@ function fakeEnv() {
           return { success: true };
         },
         async all() {
+          if (sql.includes("ROW_NUMBER")) {
+            const [role, uid, , limit] = call.binds as [string, string, string, number];
+            const latest = new Map<string, Record<string, unknown>>();
+            for (const r of ledger) {
+              const pl = JSON.parse(String(r.payload));
+              if (!(role === "admin" || pl.creator === uid || pl.assignee === uid)) continue;
+              latest.set(String(pl.order_id), r);
+            }
+            return { results: [...latest.values()].reverse().slice(0, limit)
+              .map((r) => ({ event: r.event, payload: r.payload, created_at: r.created_at })) };
+          }
           if (sql.includes("admin_events")) {
             const [role, uid, , , limit] = call.binds as [string, string, string, string, number];
             const rows = ledger.filter((r) => {
@@ -93,6 +104,26 @@ describe("cockpit UI backends batch8 (UI注入七)", () => {
     expect(hidden.events).toHaveLength(0);
     const ghost = (await b.erp!.advance(c.order_id, { session: stranger })) as { ok: boolean };
     expect(ghost.ok).toBe(false);
+  });
+
+  it("erp overview reads latest per order, scoped, counts by state", async () => {
+    const { env } = fakeEnv();
+    const b = buildCockpitBackendsBatch8(env);
+    const c = (await b.erp!.create("修水管", { session: member })) as { order_id: string };
+    await b.erp!.assign(c.order_id, "usr-m", { session: member });
+    const o = (await b.erp!.overview(50, { session: member })) as {
+      total: number; counts: Record<string, number>;
+      orders: { order_id: string; state: string }[]; price: null;
+    };
+    expect(o.total).toBe(1);
+    expect(o.counts).toEqual({ erp_order_assigned: 1 });
+    expect(o.orders[0]).toMatchObject({ order_id: c.order_id, state: "erp_order_assigned" });
+    expect(o.price).toBeNull();
+    const stranger = { userId: "usr-z", role: "member" as const, exp: 1_900_000_000 };
+    const hidden = (await b.erp!.overview(50, { session: stranger })) as { total: number };
+    expect(hidden.total).toBe(0);
+    const all = (await b.erp!.overview(50, { session: admin })) as { total: number; scope: string };
+    expect(all.total).toBe(1); expect(all.scope).toBe("admin_panel");
   });
 
   it("data-sale catalogue metadata, sellable honestly 0 pricing null", async () => {

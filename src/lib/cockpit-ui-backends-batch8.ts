@@ -187,6 +187,47 @@ export function buildCockpitBackendsBatch8(env: Env): UiBackends {
           scope: "session_workspaces",
         };
       },
+      // Bus blueprint erp organ (gw.erp.overview): read-only overview
+      // over the same ERP ledger latest-row-per-order, internal direct
+      // via cockpit call; visibility scoped (admin all, else creator
+      // or assignee), corrupt rows skipped never faked, price null.
+      overview: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const limit = clampLimit(args[0], 50, 200);
+        const { results } = await db.prepare(
+          `SELECT event, payload, created_at FROM (
+             SELECT *, ROW_NUMBER() OVER (
+               PARTITION BY json_extract(payload, '$.order_id')
+               ORDER BY created_at DESC, rowid DESC) AS rn
+               FROM admin_events
+              WHERE event LIKE 'erp_order_%' AND json_valid(payload)
+                AND (? = 'admin'
+                     OR json_extract(payload, '$.creator') = ?
+                     OR json_extract(payload, '$.assignee') = ?)
+           ) WHERE rn = 1 ORDER BY created_at DESC LIMIT ?`,
+        ).bind(session.role, session.userId, session.userId, limit)
+         .all<{ event: string; payload: string; created_at: number }>();
+        const orders: Record<string, unknown>[] = [];
+        const counts: Record<string, number> = {};
+        for (const r of results ?? []) {
+          try {
+            const pl = JSON.parse(r.payload) as Record<string, unknown>;
+            const orderId = String(pl.order_id ?? "");
+            if (!orderId) continue;
+            orders.push({
+              order_id: orderId, title: String(pl.title ?? ""),
+              creator: String(pl.creator ?? ""), assignee: String(pl.assignee ?? ""),
+              state: r.event, updated_at: r.created_at,
+            });
+            counts[r.event] = (counts[r.event] ?? 0) + 1;
+          } catch { /* corrupt ledger row skipped, never faked */ }
+        }
+        return {
+          ok: true, orders, counts, total: orders.length, limit,
+          scope: session.role === "admin" ? "admin_panel" : "session_workspaces",
+          price: null,
+        };
+      },
       audit_log: async (...args: unknown[]) => {
         const { session } = ctxOf(args);
         const limit = clampLimit(args[0], 50, 200);

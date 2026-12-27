@@ -235,7 +235,7 @@ function renderErp(){const b=document.getElementById('erpBox');const e=erpPanel(
 // v8 media face / reminders / general settings / market distinct from store
 state.media={kind:'music',playing:false,previewOnly:true,externalUrls:[]};
 state.reminders=[];state.lastMatrixReminderDay=state.lastMatrixReminderDay||null;
-state.market={open:false,commissionPct:10,freezeDays:7,distinctFromStore:true,charging:'off'};
+state.market={open:false,commissionPct:null,freezeDays:null,configSource:null,distinctFromStore:true,charging:'off'};
 const MEDIA_KINDS=['music','video','map','voice'];
 function selectMedia(kind){if(!MEDIA_KINDS.includes(kind))return null;
  state.media.kind=kind;state.media.playing=false;
@@ -258,8 +258,12 @@ function setGeneral(patch){if(!patch||typeof patch!=='object')return generalSett
  if(patch.mode)setMode(patch.mode);
  if(patch.owner)setOwnerName(patch.owner);
  return generalSettings();}
-function marketPanel(){return {open:false,commissionPct:10,freezeDays:7,
- distinctFromStore:true,charging:'off',note:'Developer market preview; Store = membership'};}
+function marketPanel(config){const c=config||(typeof globalThis!=='undefined'?globalThis.MARKET_CONFIG:null)||{};
+ const ok=typeof c.commissionPct==='number'&&isFinite(c.commissionPct)&&c.commissionPct>=0&&c.commissionPct<=100
+  &&Number.isInteger(c.freezeDays)&&c.freezeDays>=0&&typeof c.source==='string'&&c.source.trim();
+ return {open:false,commissionPct:ok?c.commissionPct:null,freezeDays:ok?c.freezeDays:null,
+  configSource:ok?c.source.trim():null,distinctFromStore:true,charging:'off',sellable:0,
+  note:ok?'Developer market preview; Store = membership':'Market config pending; Store = membership'};}
 function renderMedia(){const b=document.getElementById('mediaBox');b.innerHTML='';
  MEDIA_KINDS.forEach(k=>{const btn=document.createElement('button');btn.className='chartBtn'+(state.media.kind===k?' selected':'');
  btn.textContent=k;btn.onclick=()=>{selectMedia(k);renderMedia();};b.appendChild(btn);});
@@ -269,7 +273,8 @@ function renderReminders(){const b=document.getElementById('remindBox');b.innerH
  list.forEach(r=>{const d=document.createElement('div');d.className='grp';d.textContent=r.text;b.appendChild(d);});
  if(!list.length)b.textContent='No reminders due.';}
 function renderMarket(){const b=document.getElementById('marketBox');const m=marketPanel();
- b.textContent='Market preview · commission '+m.commissionPct+'% · freeze '+m.freezeDays+'d · charging off';}
+ b.textContent='Market preview · commission '+(m.commissionPct===null?'—':m.commissionPct+'%')
+  +' · freeze '+(m.freezeDays===null?'—':m.freezeDays+'d')+' · charging off';}
 
 if(typeof module!=='undefined')module.exports={state,cockpitT,COCKPIT_LANGS,POINTS,TIERS,starPos,filterPoints,relationshipLinks,askBrain,persist,restore,applyLang,selectStar,applySkin,neighbours,setMode,previewTier,clearChat,nextStar,togglePin,groupList,plusMenuItems,selectTalkTarget,exportChat,helpText,CHART_TYPES,selectChart,setChartSource,setByoKey,clearByoKey,adminSuperset,USER_FEATURES,STORAGE,setOwnerName,personalCentre,setPersonalTier,addDataSource,removeDataSource,erpPanel,MEDIA_KINDS,selectMedia,toggleMediaPlay,addReminder,dueReminders,markReminderRead,matrixDailyReminder,generalSettings,setGeneral,marketPanel};
 

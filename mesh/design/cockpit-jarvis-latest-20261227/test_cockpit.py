@@ -42,7 +42,8 @@ ck('media_ui','mediaBtn' in html and 'mediaBox' in html and 'MEDIA_KINDS' in js)
 ck('media_four',all(s in js for s in ("'music'","'video'","'map'","'voice'")))
 ck('reminders_ui','remindBtn' in html and 'addReminder' in js and 'matrixDailyReminder' in js)
 ck('general_settings','generalSettings' in js and "entry:'general-settings'" in js)
-ck('market_distinct','marketBtn' in html and 'distinctFromStore:true' in js and 'commissionPct:10' in js)
+ck('market_distinct','marketBtn' in html and 'distinctFromStore:true' in js and 'commissionPct:10' not in js and 'MARKET_CONFIG' in js)
+ck('market_config_honest','configSource' in js and 'Market config pending' in js)
 ck('team_ui','teamBtn' in html and 'teamBox' in html and 'postGroup' in js)
 ck('ai_roles_memory','assignRole' in js and 'memoriesSeparate' in js)
 ck('chart_pref_tags','setChartPref' in js and 'chartTags' in js and 'baweiColour' in js)
@@ -141,8 +142,13 @@ assert.strictEqual(m.selectTalkTarget('nope'),null);
 const gs=m.setGeneral({lang:'zh',mode:'meeting',owner:'主人',skin:{glass:70}});
 assert.strictEqual(gs.lang,'zh');assert.strictEqual(gs.skin.glass,70);assert.strictEqual(gs.entry,'general-settings');
 m.setGeneral({lang:'en'});
-const mk=m.marketPanel();assert.strictEqual(mk.open,false);assert.strictEqual(mk.commissionPct,10);
-assert.strictEqual(mk.freezeDays,7);assert.strictEqual(mk.distinctFromStore,true);
+const mk=m.marketPanel();assert.strictEqual(mk.open,false);assert.strictEqual(mk.commissionPct,null);
+assert.strictEqual(mk.freezeDays,null);assert.strictEqual(mk.configSource,null);assert.strictEqual(mk.distinctFromStore,true);
+const mk2=m.marketPanel({commissionPct:12,freezeDays:14,source:'membership-config'});
+assert.strictEqual(mk2.commissionPct,12);assert.strictEqual(mk2.freezeDays,14);assert.strictEqual(mk2.configSource,'membership-config');
+assert.strictEqual(m.marketPanel({commissionPct:-1,freezeDays:7,source:'x'}).commissionPct,null);
+assert.strictEqual(m.marketPanel({commissionPct:10,freezeDays:1.5,source:'x'}).freezeDays,null);
+assert.strictEqual(m.marketPanel({commissionPct:10,freezeDays:7}).configSource,null);
 
 assert.strictEqual(m.postGroup('office','deeprhys','hello').helmsmanVisible,true);
 assert.strictEqual(m.postGroup('dev','liudi','build').from,'liudi');

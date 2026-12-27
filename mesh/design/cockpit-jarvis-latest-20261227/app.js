@@ -2,10 +2,10 @@
 // 定版: Jarvis x dynamic glass x living brain; centre never swapped; stars = knowledge points, no decorative rings.
 // v8: media face, reminders, general settings, market!=store. v7: personal centre, user-added data sources (view-only), ERP internal. v6: 12 chart types x two sources (mother/user-added), BYO-Key one-input (user layer, masked, never to bus), admin superset check. v5: pinned stars, two groups, help, export. v4: star search/filter + relationship links, conversation (own brain first, private by default),
 // membership same-origin panel, persisted skin/lang, Esc + "/" shortcuts, responsive.
-const COCKPIT_LANGS=['en','zh','ja','ko','de','fr','es','it','pt','nl','sv','pl'];
+const COCKPIT_LANGS=Object.freeze(['en','zh','ja','ko','de','fr','es','it','pt','nl','sv','pl']); // core_constant_alias_gate: exported constants frozen, no forged langs/tiers/stars/storage/features
 function cockpitT(key){if(typeof t==='function'){const v=t('cockpit.'+key);if(v&&v!=='cockpit.'+key)return v;}return key;}
 function cockpitDict(){return new Proxy({},{get:(_,k)=>cockpitT(k)});}
-const TIERS=[{id:'free'},{id:'entry'},{id:'medium'},{id:'advanced'}];
+const TIERS=Object.freeze([{id:'free'},{id:'entry'},{id:'medium'},{id:'advanced'}].map(Object.freeze));
 let cataloguePrices={};
 function cleanCataloguePrices(d){ // catalogue_price_gate: whole payload honest or no prices shown
  const plain=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
@@ -43,6 +43,7 @@ const POINTS=[
  {id:'charts',title:'Charts',links:[]},
  {id:'groups',title:'Groups',links:['erp']},
  {id:'erp',title:'ERP',links:[]}];
+POINTS.forEach(p=>{Object.freeze(p.links);Object.freeze(p);});Object.freeze(POINTS);
 function starPos(i,n){const a=i/n*6.283185307,r=170+(i%3)*55;return{x:Math.cos(a)*r,y:Math.sin(a)*r*.62};}
 function pointCopy(p){return{id:p.id,title:p.title,links:(p.links||[]).slice()};} // star_point_alias_gate: stars are knowledge points, never handed out live or forged
 function filterPoints(query){if(query===undefined||query===null)query='';
@@ -82,7 +83,7 @@ function togglePin(id){if(!POINTS.find(p=>p.id===id))return null;const i=state.p
  if(i>=0)state.pinned.splice(i,1);else state.pinned.push(id);
  if(typeof document!=='undefined')document.querySelectorAll('.star').forEach(el=>el.classList.toggle('pinned',state.pinned.includes(el.dataset.id)));
  return state.pinned.slice();}
-const TALK_TARGETS=[{id:'brain',mode:null,locked:false},{id:'daily',mode:'meeting',locked:false},{id:'dev',mode:'development',locked:false},{id:'matrix',mode:null,locked:true}];
+const TALK_TARGETS=Object.freeze([{id:'brain',mode:null,locked:false},{id:'daily',mode:'meeting',locked:false},{id:'dev',mode:'development',locked:false},{id:'matrix',mode:null,locked:true}].map(Object.freeze));
 function plusMenuItems(){return TALK_TARGETS.map(x=>({id:x.id,locked:x.locked,selected:state.talkTarget===x.id}));}
 function selectTalkTarget(id){const t=TALK_TARGETS.find(x=>x.id===id);if(!t)return null;
  if(t.locked)return{ok:false,locked:true,target:state.talkTarget,matrixSocial:'Off · reserved 灰锁'};
@@ -93,7 +94,7 @@ function groupList(){return state.groups.map(g=>({id:g.id,members:g.members.slic
 function exportChat(){return state.chat.map(m=>m.role+': '+m.text).join('\n');}
 function helpText(){return cockpitT('help');}
 
-const CHART_TYPES=[{id:'line',zh:'折线'},{id:'bar',zh:'柱状'},{id:'donut',zh:'环图'},{id:'scatter',zh:'散点'},{id:'heatmap',zh:'热力'},{id:'candlestick',zh:'K线'},{id:'bawei-radar',zh:'八维雷达'},{id:'sankey',zh:'桑基'},{id:'map-heat',zh:'地图热区'},{id:'network',zh:'关系网络'},{id:'calendar-heat',zh:'日历热力'},{id:'funnel',zh:'漏斗'}];
+const CHART_TYPES=Object.freeze([{id:'line',zh:'折线'},{id:'bar',zh:'柱状'},{id:'donut',zh:'环图'},{id:'scatter',zh:'散点'},{id:'heatmap',zh:'热力'},{id:'candlestick',zh:'K线'},{id:'bawei-radar',zh:'八维雷达'},{id:'sankey',zh:'桑基'},{id:'map-heat',zh:'地图热区'},{id:'network',zh:'关系网络'},{id:'calendar-heat',zh:'日历热力'},{id:'funnel',zh:'漏斗'}].map(Object.freeze));
 function selectChart(id){const c=CHART_TYPES.find(x=>x.id===id);if(!c)return null;state.chart=c.id;state.chartPref={type:c.id,source:state.chartSource,remembered:'local'};
  if(typeof document!=='undefined')document.querySelectorAll('.chartBtn').forEach(el=>el.classList.toggle('selected',el.dataset.id===c.id));
  persist();return {chart:c.id,source:state.chartSource};}
@@ -113,8 +114,8 @@ function setByoKey(raw,model,config){ // byo_key_gate: key/model only real strin
  state.byoKey={set:true,masked:'\u2022\u2022\u2022\u2022',kind:kind,model:m,layer:'user',sentToBus:false};
  return {set:true,masked:state.byoKey.masked,kind:kind,model:m,modelsAvailable:models,layer:'user',sentToBus:false,persisted:false};}
 function clearByoKey(){state.byoKey={set:false,masked:'',kind:null,model:null,layer:'user',sentToBus:false};return false;}
-const USER_FEATURES=['brain','charts-mother','charts-user','groups','matrix-social','store','byo-key','settings'];
-const ADMIN_EXTRAS=['review','quota','audit','switches'];
+const USER_FEATURES=Object.freeze(['brain','charts-mother','charts-user','groups','matrix-social','store','byo-key','settings']);
+const ADMIN_EXTRAS=Object.freeze(['review','quota','audit','switches']);
 function adminSuperset(){const admin=USER_FEATURES.concat(ADMIN_EXTRAS);
  const missing=USER_FEATURES.filter(f=>!admin.includes(f));
  return {superset:missing.length===0,missing:missing,user:USER_FEATURES.slice(),admin:admin};}
@@ -235,7 +236,7 @@ if(typeof document!=='undefined'){
 }
 
 // v7 personal centre / user data sources / ERP internal
-const STORAGE={free:'4M',entry:'300M',medium:'1G',advanced:'10G'};
+const STORAGE=Object.freeze({free:'4M',entry:'300M',medium:'1G',advanced:'10G'});
 state.personal={owner:state.owner,tier:'free',storage:STORAGE.free,plan:'free',tierSource:null,tierObservedAt:null};
 state.dataSources=[]; // user-added, view/analyse only, keys user-layer
 state.erp={internalOnly:true,visibleTo:['office','dev'],workorder:null,source:null,observedAt:null};
@@ -295,7 +296,7 @@ function renderErp(){const b=document.getElementById('erpBox');const e=erpPanel(
 state.media={kind:'music',playing:false,previewOnly:true,externalUrls:[],sourceUrl:null,source:null,observedAt:null};
 state.reminders=[];state.lastMatrixReminderDay=state.lastMatrixReminderDay||null;
 state.market={open:false,commissionPct:null,freezeDays:null,configSource:null,distinctFromStore:true,charging:'off'};
-const MEDIA_KINDS=['music','video','map','voice'];
+const MEDIA_KINDS=Object.freeze(['music','video','map','voice']);
 function selectMedia(kind){if(!MEDIA_KINDS.includes(kind))return null;
  state.media={kind:kind,playing:false,previewOnly:true,externalUrls:[],sourceUrl:null,source:null,observedAt:null};
  return {kind:kind,previewOnly:true,externalUrls:[],playing:false,status:'pending',source:null,observed_at:null};}
@@ -923,7 +924,7 @@ const FIVE_LIGHTS=Object.freeze(['chat','comms','office','ledger','health']); //
 const MODE_GROUP=Object.freeze({meeting:'office',development:'dev'});
 state.fiveLights={};FIVE_LIGHTS.forEach(id=>state.fiveLights[id]={color:'unknown',source:null,observed_at:null}); // honest: no true light source yet, never fake green
 state.unifiedEvents=[];state.cockpitMode='meeting';
-const LIGHT_COLORS=['green','amber','red','off','unknown'];
+const LIGHT_COLORS=Object.freeze(['green','amber','red','off','unknown']);
 const LIGHT_STALE_MS=300000;
 function setLight(id,color,opts){if(!FIVE_LIGHTS.includes(id))return{ok:false,error:'unknown_light'};
  if(!LIGHT_COLORS.includes(color))return{ok:false,error:'unknown_color'};
@@ -1207,7 +1208,7 @@ function unackedP0Board(){
   });}
  return{ok:true,items:out,count:out.length,groupsSeparate:true,mixed:false,
   internalOnly:true,publicVisible:false,helmsmanRelay:false};}
-const PRESENCE_LIGHTS={online:'🟢',busy:'🟡',offline:'🔴',unknown:'⚪'};
+const PRESENCE_LIGHTS=Object.freeze({online:'🟢',busy:'🟡',offline:'🔴',unknown:'⚪'});
 function renderPresenceLights(){
  if(typeof document==='undefined')return{ok:false,error:'no_document'};
  let updated=0;

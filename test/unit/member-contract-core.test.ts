@@ -1751,3 +1751,35 @@ describe("member contract whole-catalogue malformed gate (body88)", () => {
     expect(createMemberOrder(open, { userId: "u1", tier: "entry", period: "month", idempotencyKey: "k88g" }).ok).toBe(true);
   });
 });
+
+describe("member contract tier superset gate (body89)", () => {
+  it("a pricier tier missing a cheaper tier switch fails every face, superset and unpriced still work", () => {
+    const genuine = { tier: "entry", priceCents: 1500, currency: "USD", switches: ["basic", "data1"] };
+    const bads = [
+      // pricier high drops data1: paying more loses a switch
+      { ...open, catalog: [genuine, { tier: "high", priceCents: 7000, currency: "USD", switches: ["basic", "api"] }] },
+      // paid tier drops a free switch
+      { ...open, catalog: [{ tier: "free", priceCents: 0, currency: "USD", switches: ["basic", "data1"] }, { tier: "entry", priceCents: 1500, currency: "USD", switches: ["basic"] }] },
+      // cheaper sibling wider than the genuine tier itself
+      { ...open, catalog: [{ tier: "mini", priceCents: 500, currency: "USD", switches: ["basic", "data1", "api"] }, genuine] },
+    ];
+    for (const [i, bad] of bads.entries()) {
+      expect(createMemberOrder(bad, { userId: "u1", tier: "entry", period: "month", idempotencyKey: `k89-${i}` }).ok).toBe(false);
+      const r = applyMemberWebhook(bad, empty,
+        { id: `w89-${i}`, type: "payment_succeeded", userId: "u1", tier: "entry", amountCents: 1500, paidThroughDay: 130 }, true, 100);
+      expect(r.ok).toBe(false);
+      expect(r.next.subscriptions.size).toBe(0);
+      expect(memberEntitlement(bad, paid, "u1", "data1", false, 100)).toBe(false);
+      expect(createMemberRenewal(bad, paid, { userId: "u1", mandateToken: "tok", idempotencyKey: `k89r-${i}` }, 110).ok).toBe(false);
+      expect(applyMemberRefund(bad, paid, { userId: "u1", eventId: `r89-${i}`, amountCents: 1500 }, 110).ok).toBe(false);
+    }
+    // unpriced pricier-looking sibling stays well-formed (body78/88): blocks only itself
+    const unpriced = { ...open, catalog: [genuine,
+      { tier: "high", priceCents: null, currency: "USD", switches: ["basic", "api"] }] };
+    expect(createMemberOrder(unpriced, { userId: "u1", tier: "entry", period: "month", idempotencyKey: "k89ok" }).ok).toBe(true);
+    expect(memberEntitlement(unpriced, paid, "u1", "data1", false, 100)).toBe(true);
+    // genuine superset catalogue still works on every face
+    expect(createMemberOrder(open, { userId: "u1", tier: "high", period: "month", idempotencyKey: "k89g" }).ok).toBe(true);
+    expect(memberEntitlement(cfg, paid, "u1", "data1", false, 100)).toBe(true);
+  });
+});

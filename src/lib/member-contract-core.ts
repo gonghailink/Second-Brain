@@ -182,6 +182,24 @@ function catalogEntry(
       cfg.hardOff.includes(sw) || cfg.neverSold.includes(sw))) return null;
     if (row.tier === tier) found = row;
   }
+  // Tiers are a superset chain (body89, same rule the canvas
+  // switch save face enforces): a pricier tier missing a
+  // cheaper tier's switch sells "pay more, lose a switch" —
+  // order/webhook/renew/refund/entitlement all honoured such
+  // a catalogue whole (body88), so an upgrade payment
+  // reclaimed switches the cheaper tier had already opened.
+  // Priced rows in one currency must nest by price; an
+  // unpriced (null) row stays well-formed and blocks only
+  // itself (body78/88), equal-price bundles are untouched.
+  for (const lo of cfg.catalog) {
+    if (lo.priceCents === null) continue;
+    for (const hi of cfg.catalog) {
+      if (hi.priceCents === null || hi.currency !== lo.currency ||
+        (hi.priceCents as number) <= (lo.priceCents as number)) continue;
+      if (!lo.switches.every((sw) => hi.switches.includes(sw)))
+        return null;
+    }
+  }
   return found ?? "unknown";
 }
 /** Config itself is injected state: a null/non-object config or

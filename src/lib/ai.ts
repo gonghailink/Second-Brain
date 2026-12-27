@@ -390,7 +390,16 @@ function cleanExternalBase(value: unknown, label: string): string {
   // route nobody literally configured, Bearer <redacted> included. The
   // shipped base contains no "%" at all; refuse any percent-encoding
   // before any call, on both faces.
-  if (base.length > MAX_EXTERNAL_BASE_CHARS || NON_ASCII.test(base) || CONTROL_CHARS.test(base) || /\s/.test(base) || base.includes("\\") || /(^|\/)(\.){1,2}(\/|$)/.test(base) || base.includes("%")) throw new Error(`${label} must be a valid https URL`);
+  // Brain blueprint body44: body33/39/41 gated the path shape, but an
+  // EMPTY query/fragment/userinfo delimiter (".../v1?", ".../v1#",
+  // "https://@host/v1") parses to empty search/hash/username and
+  // slipped every parsed-field check below — the call template then
+  // appended its route after the delimiter, so "/chat/completions"
+  // rode as query/fragment text and the request went to the bare
+  // base path (or burned on a 404) with the Bearer key attached.
+  // The shipped base contains no "?", "#" or "@" at all; refuse any
+  // of them in the raw base before any call, on both faces.
+  if (base.length > MAX_EXTERNAL_BASE_CHARS || NON_ASCII.test(base) || CONTROL_CHARS.test(base) || /\s/.test(base) || base.includes("\\") || /(^|\/)(\.){1,2}(\/|$)/.test(base) || base.includes("%") || /[?#@]/.test(base)) throw new Error(`${label} must be a valid https URL`);
   let parsed: URL;
   try { parsed = new URL(base); } catch { throw new Error(`${label} must be a valid https URL`); }
   // Brain blueprint body38: body36 gated the host, but any port on

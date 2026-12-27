@@ -463,4 +463,13 @@ const env = makeTestEnv(undefined, { CHAT_API_KEY: "test-key" });
       expect(fetchMock.mock.calls.at(-1)[1].headers.Authorization).toBe("Bearer good-key_1.2~+/=");
     }
   });
+  it("brain body44: empty-delimiter base never reaches upstream", async () => {
+    const fetchMock = stubChatFetch("ok");
+    const env = makeTestEnv(undefined, { CHAT_API_KEY: "k" });
+    for (const base of ["https://gw.example.test/v1?", "https://gw.example.test/v1#", "https://@gw.example.test/v1", "https://gw.example.test/v1?#"]) {
+      await expect(chatComplete(env, { ...EXTERNAL, CHAT_API_BASE: base }, OPTS)).rejects.toThrow(/valid https/);
+    }
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(await chatComplete(env, EXTERNAL, OPTS)).toBe("ok");
+  });
 });

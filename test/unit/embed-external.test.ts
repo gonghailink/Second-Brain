@@ -437,4 +437,13 @@ const env = makeTestEnv(undefined, { EMBEDDING_API_KEY: "test-key" });
     const env = makeTestEnv(undefined, { EMBEDDING_API_KEY: "good-key_1.2~+/=" });
     await embedMany(["a"], env, EXTERNAL);
   });
+  it("brain body44: empty-delimiter embedding base rejects before any call", async () => {
+    const fetchMock = stubEmbeddingsFetch([{ index: 0, embedding: [3, 4, 99] }]);
+    const env = makeTestEnv(undefined, { EMBEDDING_API_KEY: "k" });
+    for (const base of ["https://gw.example.test/v1?", "https://gw.example.test/v1#", "https://@gw.example.test/v1"]) {
+      await expect(embedMany(["a"], env, { ...EXTERNAL, EMBEDDING_API_BASE: base })).rejects.toThrow(/valid https/);
+    }
+    expect(fetchMock).not.toHaveBeenCalled();
+    await embedMany(["a"], env, EXTERNAL);
+  });
 });

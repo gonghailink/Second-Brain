@@ -9,7 +9,7 @@
 - `mesh/design/hot-sense-cockpit-group-DESIGN.md`（两群/群规/会员纠偏/贾维斯融合+四系统）
 
 ## 核对口径
-Jarvis×动态玻璃×活大脑；中心大脑永不换、知识点是星、无装饰环；顶边 🧠Nexus Prime+时间天气；
+Jarvis×动态玻璃×活大脑；中心大脑旋转永不换（brainSpin 24s、rotate(360deg)）、知识点是星、无装饰环；顶边 🧠Nexus Prime+时间天气；
 矩阵社交在输入钮锁显可见+每日解锁提醒；默认主人、默认英文（总设置多语言）；会议/开发双模式；
 两群 office/dev 分开；十二图两类；BYO-Key 一输入口用户层；管理员超集；
 会员同源 `same-origin（不外露）` 内购买、地址零外露、收费关。

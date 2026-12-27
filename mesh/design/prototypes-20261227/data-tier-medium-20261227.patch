@@ -1,0 +1,23 @@
+--- a/wiki/scripts/five_centers.py
++++ b/wiki/scripts/five_centers.py
+@@ -3,7 +3,7 @@
+ 基础免费, 高级默认关 fail-closed. price 不写死 (flexible config)."""
+ CENTERS = {
+  "skill":    {"zh":"技能中心","tier":"free","default_on":True, "features":["skill_list","skill_install"]},
+- "data":     {"zh":"数据中心","tier":"entry","default_on":False,"features":["data_source_pick","data_api"]},
++ "data":     {"zh":"数据中心","tier":"medium","default_on":False,"features":["data_source_pick","data_api"]},
+  "creation": {"zh":"创作中心","tier":"entry","default_on":False,"features":["doc_create","doc_edit"]},  # 不搞视频创作
+  "task":     {"zh":"任务中心","tier":"free","default_on":True, "features":["task_list","task_dispatch"]},
+  "member":   {"zh":"会员中心","tier":"free","default_on":True, "features":["tier_view","switch_manage"]},
+@@ -20,8 +20,9 @@
+ def selftest():
+     assert can_open("skill","free")["allowed"]
+     assert not can_open("data","free")["allowed"]          # 档位不够
+-    assert not can_open("data","entry")["allowed"]         # 高级默认关
+-    assert can_open("data","entry",True)["allowed"]
++    assert not can_open("data","entry",True)["allowed"]    # 裁 medium 后 entry 不够
++    assert not can_open("data","medium")["allowed"]        # 高级默认关
++    assert can_open("data","medium",True)["allowed"]
+     assert not can_open("nope","advanced",True)["allowed"] # fail-closed
+     assert "video" not in str(CENTERS)
+     print("selftest ok 5 centers")

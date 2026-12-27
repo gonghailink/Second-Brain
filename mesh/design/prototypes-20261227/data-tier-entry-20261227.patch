@@ -1,0 +1,20 @@
+--- a/src/lib/entitlement.js
++++ b/src/lib/entitlement.js
+@@ -33,7 +33,7 @@
+ 
+ const { PRICE, TIERS } = require('./tier_charts.js');
+ 
+-// Registry 29 行（顺序照 REGISTRY-TIER-MAP 逐行表；分布 free6/entry8/medium15）
++// Registry 29 行（顺序照 REGISTRY-TIER-MAP 逐行表；分布 free6/entry9/medium14）
+ const FEATURES = Object.freeze([
+   // basic 6：全员免费
+   Object.freeze({ id: 'chart_basic', level: 'basic', minTier: 'free', minTierStatus: 'finalized' }),
+@@ -52,7 +52,7 @@
+   Object.freeze({ id: 'virtual_shop', level: 'advanced', minTier: 'entry', minTierStatus: 'finalized' }),
+   Object.freeze({ id: 'virtual_ads', level: 'advanced', minTier: 'entry', minTierStatus: 'finalized' }),
+   Object.freeze({ id: 'iot_connect', level: 'advanced', minTier: 'entry', minTierStatus: 'finalized' }),
+-  Object.freeze({ id: 'data_interface', level: 'advanced', minTier: 'medium', minTierStatus: 'finalized' }),
++  Object.freeze({ id: 'data_interface', level: 'advanced', minTier: 'entry', minTierStatus: 'finalized' }),
+   Object.freeze({ id: 'task_center', level: 'advanced', minTier: 'medium', minTierStatus: 'draft' }),
+   Object.freeze({ id: 'document_creation_advanced', level: 'advanced', minTier: 'medium', minTierStatus: 'draft' }),
+   Object.freeze({ id: 'marketing_copy', level: 'advanced', minTier: 'medium', minTierStatus: 'draft' }),

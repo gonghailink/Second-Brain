@@ -1,0 +1,39 @@
+--- a/src/lib/entitlement.js
++++ b/src/lib/entitlement.js
+@@ -3,7 +3,7 @@
+  * entitlement.js — 功能授权判定（会员面 can_use 纯逻辑）
+  *
+  * 现行口径（REGISTRY-TIER-MAP.md 2026-12-24 + 指挥官裁定同日）：
+- *  - Registry 29 行：basic 6 行全员免费（basic_free）；advanced 23 行
++ *  - Registry 30 行：basic 7 行全员免费（basic_free）；advanced 23 行
+  *    只认逐项 entitlement grant（advanced_entitlement），过期/撤销/未授
+  *    一律 switch_off。会员档位本身不授予任何 advanced 行——四档管配额
+  *    与购买/授权资格面，minTier 是可购买/可授权的最低档，不是自动开通。
+@@ -33,15 +33,16 @@
+ 
+ const { PRICE, TIERS } = require('./tier_charts.js');
+ 
+-// Registry 29 行（顺序照 REGISTRY-TIER-MAP 逐行表；分布 free6/entry8/medium15）
++// Registry 30 行（顺序照 REGISTRY-TIER-MAP 逐行表；分布 free6/entry8/medium15）
+ const FEATURES = Object.freeze([
+-  // basic 6：全员免费
++  // basic 7：全员免费
+   Object.freeze({ id: 'chart_basic', level: 'basic', minTier: 'free', minTierStatus: 'finalized' }),
+   Object.freeze({ id: 'brain_navigate', level: 'basic', minTier: 'free', minTierStatus: 'finalized' }),
+   Object.freeze({ id: 'document_creation', level: 'basic', minTier: 'free', minTierStatus: 'finalized' }),
+   Object.freeze({ id: 'design_creation', level: 'basic', minTier: 'free', minTierStatus: 'finalized' }),
+   Object.freeze({ id: 'image_creation', level: 'basic', minTier: 'free', minTierStatus: 'finalized' }),
+   Object.freeze({ id: 'dev_assistant', level: 'basic', minTier: 'free', minTierStatus: 'finalized' }),
++  Object.freeze({ id: 'skill_center', level: 'basic', minTier: 'free', minTierStatus: 'draft' }),
+   // advanced 23：只认逐项 grant
+   Object.freeze({ id: 'matrix_social', level: 'advanced', minTier: 'medium', minTierStatus: 'finalized', column: 'matrix-social', reservedOff: true }),
+   Object.freeze({ id: 'data_sale', level: 'advanced', minTier: 'medium', minTierStatus: 'draft', column: 'data-sale' }),
+@@ -251,7 +252,7 @@
+   };
+ }
+ 
+-/** 全量汇总：29 行逐项判定 + 计数（可用/锁定/保留关/草案行数）。 */
++/** 全量汇总：30 行逐项判定 + 计数（可用/锁定/保留关/草案行数）。 */
+ function summarizeEntitlements(ctx = {}) {
+   const verdicts = FEATURES.map((f) => canUse(f.id, ctx));
+   return Object.freeze({

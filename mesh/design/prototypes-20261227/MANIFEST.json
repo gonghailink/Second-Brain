@@ -363,5 +363,70 @@
   "path": "mesh/design/prototypes-20261227/scripts/trial_slots.py",
   "bytes": 3749,
   "sha256": "b4b536508519922ffe018bb864eb356120788414738a44525014be167c4c8782"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/batch4-manifest-20261227.md",
+  "bytes": 11197,
+  "sha256": "6bfb86d29b5190a83e63ddaa20a1f3cc52e57fa9e27594593fe68d3723594445"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/lang-entry-removal-20261227.patch",
+  "bytes": 373181,
+  "sha256": "ecab79a9d3d3220a1ad70be3ead494a2ab1c66f06036abcbf30ee86b8e04703e"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/star-index-proto-20261227.json",
+  "bytes": 576433,
+  "sha256": "95625e99e6f546248e0ecb590f65adc5b862aebc42e2910de2e098720cbe5b25"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/star-index-rebuild-20261227.md",
+  "bytes": 3378,
+  "sha256": "b93125b1cbb8501af77bd32901ec0b5adaeb94a281a784af483671d4c9302b1b"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/skill-switch-free-20261227.patch",
+  "bytes": 2439,
+  "sha256": "4f832a9eae92de0c68eb00f3d3701fd4389d8781d30c5a8bf5eeeb320fb00ab8"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/skill-switch-advanced-20261227.patch",
+  "bytes": 3029,
+  "sha256": "66fcd5a509fb49e86b7243b649ba48bb30a42a314c5c2655f43972cef3635968"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/data-tier-entry-20261227.patch",
+  "bytes": 1371,
+  "sha256": "08d3e7cc3c90e478a8bc558ceb5e189fcb5e136394d4238164d25e28c6c01404"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/data-tier-medium-20261227.patch",
+  "bytes": 1535,
+  "sha256": "7fa0da8b8ebdf005a4d63a96bdbc8dc4798102228980c026f7cf750a0243a942"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/creation-tier-entry-20261227.patch",
+  "bytes": 2284,
+  "sha256": "3d93d704c9642c4e4a8f49d37ceca3abc4f1cc54a5f6f50cdc8361c964b58ef5"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/creation-tier-free-20261227.patch",
+  "bytes": 1254,
+  "sha256": "4f69c8cb8a5c37bc4a6b9ac7b961abb358b95031c68e316ac7e51bfd95973e01"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/shop-ads-tier-caseA-20261227.patch",
+  "bytes": 991,
+  "sha256": "7ee360c002fbfa972f470faebec88e2e1ff371be15de0b357b0ce3171bddcd9a"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/shop-ads-tier-caseB-20261227.patch",
+  "bytes": 861,
+  "sha256": "84930c21cb0cc87aa6b5ebb9304597f1303fe01bd4e24fe0e21bafbc9cee79eb"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/gba-guard-20261227.patch",
+  "bytes": 2708,
+  "sha256": "493d6206517778d24ab93a2c7937495a063fb2280e3e998273618f0301ea8412"
  }
 ]

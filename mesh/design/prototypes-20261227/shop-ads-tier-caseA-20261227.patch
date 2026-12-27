@@ -1,0 +1,11 @@
+--- entitlement.orig.js	2026-12-27 00:08:33.976443629 +0000
++++ entitlement.caseA.js	2026-12-27 00:08:34.014657177 +0000
+@@ -50,7 +50,7 @@
+   Object.freeze({ id: 'advanced_charts', level: 'advanced', minTier: 'entry', minTierStatus: 'draft' }),
+   Object.freeze({ id: 'storage_expanded', level: 'advanced', minTier: 'entry', minTierStatus: 'draft' }),
+   Object.freeze({ id: 'virtual_shop', level: 'advanced', minTier: 'entry', minTierStatus: 'finalized' }),
+-  Object.freeze({ id: 'virtual_ads', level: 'advanced', minTier: 'entry', minTierStatus: 'finalized' }),
++  Object.freeze({ id: 'virtual_ads', level: 'advanced', minTier: 'medium', minTierStatus: 'finalized' }),
+   Object.freeze({ id: 'iot_connect', level: 'advanced', minTier: 'entry', minTierStatus: 'finalized' }),
+   Object.freeze({ id: 'data_interface', level: 'advanced', minTier: 'medium', minTierStatus: 'finalized' }),
+   Object.freeze({ id: 'task_center', level: 'advanced', minTier: 'medium', minTierStatus: 'draft' }),

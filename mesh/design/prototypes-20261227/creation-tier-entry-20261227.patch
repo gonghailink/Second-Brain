@@ -1,0 +1,30 @@
+--- a/src/lib/entitlement.js
++++ b/src/lib/entitlement.js
+@@ -33,16 +33,15 @@
+ 
+ const { PRICE, TIERS } = require('./tier_charts.js');
+ 
+-// Registry 29 行（顺序照 REGISTRY-TIER-MAP 逐行表；分布 free6/entry8/medium15）
++// Registry 29 行（顺序照 REGISTRY-TIER-MAP 逐行表；分布 free5/entry9/medium15）
+ const FEATURES = Object.freeze([
+-  // basic 6：全员免费
++  // basic 5：全员免费
+   Object.freeze({ id: 'chart_basic', level: 'basic', minTier: 'free', minTierStatus: 'finalized' }),
+   Object.freeze({ id: 'brain_navigate', level: 'basic', minTier: 'free', minTierStatus: 'finalized' }),
+-  Object.freeze({ id: 'document_creation', level: 'basic', minTier: 'free', minTierStatus: 'finalized' }),
+   Object.freeze({ id: 'design_creation', level: 'basic', minTier: 'free', minTierStatus: 'finalized' }),
+   Object.freeze({ id: 'image_creation', level: 'basic', minTier: 'free', minTierStatus: 'finalized' }),
+   Object.freeze({ id: 'dev_assistant', level: 'basic', minTier: 'free', minTierStatus: 'finalized' }),
+-  // advanced 23：只认逐项 grant
++  // advanced 24：只认逐项 grant
+   Object.freeze({ id: 'matrix_social', level: 'advanced', minTier: 'medium', minTierStatus: 'finalized', column: 'matrix-social', reservedOff: true }),
+   Object.freeze({ id: 'data_sale', level: 'advanced', minTier: 'medium', minTierStatus: 'draft', column: 'data-sale' }),
+   Object.freeze({ id: 'byo_key_ai', level: 'advanced', minTier: 'entry', minTierStatus: 'draft' }),
+@@ -54,6 +53,7 @@
+   Object.freeze({ id: 'iot_connect', level: 'advanced', minTier: 'entry', minTierStatus: 'finalized' }),
+   Object.freeze({ id: 'data_interface', level: 'advanced', minTier: 'medium', minTierStatus: 'finalized' }),
+   Object.freeze({ id: 'task_center', level: 'advanced', minTier: 'medium', minTierStatus: 'draft' }),
++  Object.freeze({ id: 'document_creation', level: 'advanced', minTier: 'entry', minTierStatus: 'finalized' }),
+   Object.freeze({ id: 'document_creation_advanced', level: 'advanced', minTier: 'medium', minTierStatus: 'draft' }),
+   Object.freeze({ id: 'marketing_copy', level: 'advanced', minTier: 'medium', minTierStatus: 'draft' }),
+   Object.freeze({ id: 'business_assistant', level: 'advanced', minTier: 'medium', minTierStatus: 'draft' }),

@@ -1,0 +1,17 @@
+--- shop_ads.orig.py	2026-12-27 00:08:34.003932189 +0000
++++ shop_ads.caseB.py	2026-12-27 00:08:42.060657365 +0000
+@@ -4,12 +4,12 @@
+ def can_open_shop(tier, kill=False):
+     return (not kill) and tier in ("entry","medium","advanced")
+ def can_advertise(tier, kill=False):
+-    return (not kill) and tier in ("medium","advanced")
++    return (not kill) and tier in ("entry","medium","advanced")
+ def share_link(user, item):
+     return f"https://share.example/u/{user}/i/{item}?ref={user}"
+ def selftest():
+     assert not can_open_shop("free"); assert can_open_shop("entry")
+-    assert not can_advertise("entry"); assert can_advertise("medium")
++    assert can_advertise("entry"); assert can_advertise("medium")
+     assert not can_open_shop("advanced", kill=True)
+     assert "ref=u1" in share_link("u1","i2")
+     print("selftest ok shop/ads tiers share")

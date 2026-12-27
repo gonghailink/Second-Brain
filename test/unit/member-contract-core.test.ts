@@ -861,3 +861,40 @@ describe("member contract cancel grace base gate (body57)", () => {
     expect(memberEntitlement(cfg, lateFail, "u1", "data1", false, 207)).toBe(true);
   });
 });
+
+describe("member contract cancel-on-grace gate (body58)", () => {
+  it("cancel during late-failure grace reclaims switches at paid-through plus configured grace", () => {
+    // paid entry through 130, graceDays 7: failure at 200 mints
+    // overdue grace to 207 (body39/48), but a cancel at 201 only
+    // preserves the paid period (grace to 137) — the retry window
+    // must not keep switches open after the user cancelled.
+    const lateFail = applyMemberWebhook(cfg, paid,
+      { id: "c58a", type: "payment_failed", userId: "u1" }, true, 200).next;
+    expect(lateFail.subscriptions.get("u1")?.graceUntilDay).toBe(207);
+    expect(memberEntitlement(cfg, lateFail, "u1", "data1", false, 201)).toBe(true);
+    const cancelled = applyMemberWebhook(cfg, lateFail,
+      { id: "c58b", type: "cancel", userId: "u1" }, true, 201);
+    expect(cancelled.ok).toBe(true);
+    expect(cancelled.next.subscriptions.get("u1")).toEqual({
+      tier: "entry", status: "grace", graceUntilDay: 137, paidThroughDay: 130,
+    });
+    expect(memberEntitlement(cfg, cancelled.next, "u1", "data1", false, 201)).toBe(false);
+    expect(memberEntitlement(cfg, cancelled.next, "u1", "data1", false, 207)).toBe(false);
+  });
+  it("cancel never extends refund or cancel grace already on record", () => {
+    const cancelGrace = applyMemberWebhook(cfg, paid,
+      { id: "c58c", type: "cancel", userId: "u1" }, true, 110).next;
+    const recancel = applyMemberWebhook(cfg, cancelGrace,
+      { id: "c58d", type: "cancel", userId: "u1" }, true, 111).next;
+    expect(recancel.subscriptions.get("u1")?.graceUntilDay).toBe(137);
+    expect(memberEntitlement(cfg, recancel, "u1", "data1", false, 137)).toBe(true);
+    const refundGrace = applyMemberWebhook(cfg, paid,
+      { id: "c58e", type: "refund", userId: "u1" }, true, 110).next;
+    expect(refundGrace.subscriptions.get("u1")?.graceUntilDay).toBe(117);
+    const cancelAfterRefund = applyMemberWebhook(cfg, refundGrace,
+      { id: "c58f", type: "cancel", userId: "u1" }, true, 111).next;
+    expect(cancelAfterRefund.subscriptions.get("u1")?.graceUntilDay).toBe(117);
+    expect(memberEntitlement(cfg, cancelAfterRefund, "u1", "data1", false, 117)).toBe(true);
+    expect(memberEntitlement(cfg, cancelAfterRefund, "u1", "data1", false, 118)).toBe(false);
+  });
+});

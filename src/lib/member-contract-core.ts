@@ -425,6 +425,27 @@ export function applyMemberWebhook(
           ? { paidThroughDay: cur.paidThroughDay }
           : {}),
       });
+    } else if (cur && cur.status === "grace" && event.type === "cancel" &&
+      validDay(cur.paidThroughDay)) {
+      // Cancel during grace only preserves the paid period
+      // (body57): late-failure grace minted from the failure day
+      // is a retry window, not paid entitlement, so cancelling
+      // inside it reclaims switches at paid-through plus the
+      // configured grace instead of leaving them open to the
+      // failure-day horizon. Taking the earlier of the grace on
+      // record and that cap means cancel after a refund or an
+      // earlier cancel never extends grace either. A bare grace
+      // row with no paid-through day stays untouched below: the
+      // entitlement face already refuses it.
+      const cancelCap = graceUntil(cfg, cur.paidThroughDay as number);
+      subs.set(event.userId, {
+        tier: cur.tier,
+        status: "grace",
+        graceUntilDay: validDay(cur.graceUntilDay)
+          ? Math.min(cur.graceUntilDay, cancelCap)
+          : cancelCap,
+        paidThroughDay: cur.paidThroughDay,
+      });
     } else if (cur && cur.status === "active") {
       // Overdue organ: grace first, downgrade after, never delete data.
       // Grace/ended subs are never re-extended or resurrected here.

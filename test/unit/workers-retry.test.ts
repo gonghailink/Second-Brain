@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { chatComplete, embedMany } from "../../src/lib/ai";
+import { chatComplete, embedMany, workersRetryDelayMs } from "../../src/lib/ai";
 import { DEFAULTS } from "../../src/config";
 import { makeTestEnv } from "../helpers/make-env";
 
@@ -60,5 +60,14 @@ describe("Workers AI transient retry (brain84)", () => {
     (env as any).AI = { run };
     await expect(embedMany(["hello brain"], env, DEFAULTS)).rejects.toThrow("overloaded");
     expect(run).toHaveBeenCalledTimes(3);
+  });
+
+  // Brain86: Workers retry honours the error's own retry hint, capped.
+  it("retry delay honours hints with floor and cap", () => {
+    expect(workersRetryDelayMs(new Error("503"), 1)).toBe(200);
+    expect(workersRetryDelayMs(Object.assign(new Error("429"), { retryAfter: 2 }), 1)).toBe(2000);
+    expect(workersRetryDelayMs(Object.assign(new Error("429"), { retryAfterMs: 60000 }), 1)).toBe(5000);
+    expect(workersRetryDelayMs(Object.assign(new Error("429"), { retryAfter: -5 }), 2)).toBe(400);
+    expect(workersRetryDelayMs(Object.assign(new Error("429"), { headers: new Headers({ "retry-after": "3" }) }), 1)).toBe(3000);
   });
 });

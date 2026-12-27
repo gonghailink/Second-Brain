@@ -639,13 +639,32 @@ function transientWorkersError(e: unknown): boolean {
   return typeof err.message === "string" && !/timed out/.test(err.message) && TRANSIENT_WORKERS.test(err.message);
 }
 
+// Brain blueprint body86: body85 honoured Retry-After on the external
+// faces, but body84's Workers retry still used fixed 200/400ms even
+// when the binding error carried its own retry hint — hammering a
+// rate limiter the same way. Honour a numeric retryAfter/retry_after
+// (seconds), retryAfterMs, or a retry-after header on the error,
+// capped like body85; fixed backoff stays the floor.
+export function workersRetryDelayMs(e: unknown, attempt: number): number {
+  const floor = attempt * 200;
+  if (!e || typeof e !== "object") return floor;
+  const err = e as { retryAfter?: unknown; retry_after?: unknown; retryAfterMs?: unknown; headers?: unknown };
+  let hint: number | null = null;
+  if (typeof err.retryAfterMs === "number" && Number.isFinite(err.retryAfterMs) && err.retryAfterMs >= 0) hint = err.retryAfterMs;
+  else if (typeof err.retryAfter === "number" && Number.isFinite(err.retryAfter) && err.retryAfter >= 0) hint = err.retryAfter * 1000;
+  else if (typeof err.retry_after === "number" && Number.isFinite(err.retry_after) && err.retry_after >= 0) hint = err.retry_after * 1000;
+  else if (err.headers && typeof (err.headers as Headers).get === "function") hint = retryAfterMs((err.headers as Headers).get("retry-after"));
+  if (hint === null) return floor;
+  return Math.max(floor, Math.min(hint, MAX_RETRY_AFTER_MS));
+}
+
 async function runWorkers<T>(env: Env, model: string, input: unknown, timeoutMs: number, label: string): Promise<T> {
   for (let attempt = 1; ; attempt++) {
     try {
       return await withWorkersTimeout(env.AI.run(model as any, input as any), timeoutMs, label) as T;
     } catch (e) {
       if (attempt >= WORKERS_RETRY_ATTEMPTS || !transientWorkersError(e)) throw e;
-      await new Promise(resolve => setTimeout(resolve, attempt * 200));
+      await new Promise(resolve => setTimeout(resolve, workersRetryDelayMs(e, attempt)));
     }
   }
 }

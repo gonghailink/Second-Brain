@@ -382,14 +382,18 @@ function mediaRightsHonest(m){ // media_rights_gate: expired/unlicensed/DRM/regi
    if(['drm','drmprotected','protected','copyprotected','regionrestricted','georestricted','regionblocked','geoblocked','agerestricted','agegated'].includes(nk)&&v===true)return false;
    if(['regionallowed','geoallowed','licensed','entitled','rightsgranted'].includes(nk)&&v===false)return false;}}
  return true;}
+function mediaFreshnessHonest(at){ // media_freshness_gate: stale media evidence never registers as playing now
+ if(!evidenceTimeGate(at))return false;
+ const age=Date.now()-Date.parse(String(at).trim());
+ return age>=-5*60*1000&&age<=15*60*1000;}
 function toggleMediaPlay(media){if(state.media.playing){state.media.playing=false;
   return {kind:state.media.kind,playing:false,previewOnly:true,status:'paused',source:state.media.source,observed_at:state.media.observedAt};}
  const m=(media&&typeof media==='object')?media:null;
  const url=m&&typeof m.url==='string'?m.url.trim():'';
  const src=cleanPersonText(m&&m.source,200)||''; // evidence_source_variant_gate
  const at=m&&typeof m.observed_at==='string'?m.observed_at.trim():'';
- let clean=false;try{const u=new URL(url);clean=u.protocol==='https:'&&mediaHostPublic(u.hostname)&&mediaHostIdentityHonest(u,url)&&mediaUrlCredentialFree(u)&&mediaUrlPathHonest(u,url)&&mediaUrlQueryHonest(u)&&mediaKindExtHonest(u,state.media.kind)&&mediaClaimHonest(m,state.media.kind)&&mediaRightsHonest(m)&&!u.username&&!u.password&&!/[\u0000-\u0020\u007f\u00ad\u034f\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff\uff01-\uff5e]/.test(url);}catch(e){clean=false;} // media_url_variant_gate: zero-width/format/fullwidth dressing never forges a media URL as playing media_host_gate media_url_credential_gate media_url_path_gate media_url_query_gate media_kind_ext_gate media_host_identity_gate media_claim_gate media_rights_gate
- if(!clean||url.length>2000||!src||!evidenceTimeGate(at)||(m.kind&&m.kind!==state.media.kind)){
+ let clean=false;try{const u=new URL(url);clean=u.protocol==='https:'&&mediaHostPublic(u.hostname)&&mediaHostIdentityHonest(u,url)&&mediaUrlCredentialFree(u)&&mediaUrlPathHonest(u,url)&&mediaUrlQueryHonest(u)&&mediaKindExtHonest(u,state.media.kind)&&mediaClaimHonest(m,state.media.kind)&&mediaRightsHonest(m)&&!u.username&&!u.password&&!/[\u0000-\u0020\u007f\u00ad\u034f\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff\uff01-\uff5e]/.test(url);}catch(e){clean=false;} // media_url_variant_gate: zero-width/format/fullwidth dressing never forges a media URL as playing media_host_gate media_url_credential_gate media_url_path_gate media_url_query_gate media_kind_ext_gate media_host_identity_gate media_claim_gate media_rights_gate media_freshness_gate
+ if(!clean||url.length>2000||!src||!mediaFreshnessHonest(at)||(m.kind&&m.kind!==state.media.kind)){
   state.media.playing=false;
   return {kind:state.media.kind,playing:false,previewOnly:true,status:'pending',error:'media_source_required',source:null,observed_at:null};}
  state.media.playing=true;state.media.sourceUrl=url;state.media.source=src;state.media.observedAt=at;

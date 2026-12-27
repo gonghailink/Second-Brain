@@ -238,6 +238,23 @@ function sanitizeCatalogue(raw: unknown): Record<string, unknown> | null {
     tiers.slice(1).some((t) =>
       typeof t.price_cents !== "number" || t.price_cents <= 0))
     return null;
+  // The validity claim must match the rows too: the producer
+  // (planPackageFourTierWithConfig) nulls every price, quota
+  // and config_version on an invalid config, so config_valid
+  // false beside priced/quota-bearing tiers would let the
+  // cockpit display prices from a config already judged
+  // invalid — intent judges the contract, never this face.
+  if (c.config_valid === false) {
+    if (c.all_paid_tiers_priced === true) return null;
+    if ("config_version" in c && c.config_version !== null) return null;
+    for (const t of tiers) {
+      for (const k of ["price_cents", "storage_quota_bytes",
+        "iot_device_quota", "group_quota", "data_source_quota"])
+        if (k in t && t[k] !== null) return null;
+      const d = t.data as Record<string, unknown> | undefined;
+      if (d && "source_quota" in d && d.source_quota !== null) return null;
+    }
+  }
   for (const k of ["config_version", "switch_config_version"])
     if (k in c && !nonNegIntOrNull(c[k])) return null;
   const out = pick(c, ["ok", "state", "superset_rule", "config_version",

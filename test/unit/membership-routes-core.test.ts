@@ -677,6 +677,23 @@ describe("membership catalogue face honesty", () => {
       { ...honest(), all_paid_tiers_priced: true,
         tiers: [tier("free"), tier("entry", { price_cents: null }),
           tier("medium"), tier("advanced")] },
+      // config_valid false beside priced tiers, a quota, or a
+      // config_version: the producer nulls all three on an
+      // invalid config, so the face must not display prices
+      // from a config already judged invalid.
+      { ...honest(), config_valid: false },
+      { ...honest(), config_valid: false, config_version: null,
+        all_paid_tiers_priced: false,
+        tiers: [tier("free", { price_cents: null }),
+          tier("entry", { price_cents: null, storage_quota_bytes: 1024 }),
+          tier("medium", { price_cents: null }),
+          tier("advanced", { price_cents: null })] },
+      { ...honest(), config_valid: false, config_version: 3,
+        all_paid_tiers_priced: false,
+        tiers: [tier("free", { price_cents: null }),
+          tier("entry", { price_cents: null }),
+          tier("medium", { price_cents: null }),
+          tier("advanced", { price_cents: null })] },
       { ...honest(), tiers: [tier("free"), tier("entry", { features: [" single_chat "] }),
         tier("medium"), tier("advanced")] },
       // Reserved variants evading the exact check, and unbounded
@@ -707,6 +724,19 @@ describe("membership catalogue face honesty", () => {
       "not-object",
     ];
     for (const v of variants) expect((await call(v))?.status).toBe(503);
+  });
+  it("honest invalid-config catalogue passes, values nulled", async () => {
+    const res = await call({ ...honest(), config_valid: false,
+      config_version: null, all_paid_tiers_priced: false,
+      tiers: ["free", "entry", "medium", "advanced"].map((n) =>
+        tier(n, { price_cents: null, storage_quota_bytes: null,
+          iot_device_quota: null, group_quota: null,
+          data_source_quota: null, data: { source_quota: null } })) });
+    expect(res?.status).toBe(200);
+    const body = (await res!.json()) as any;
+    expect(body.sellable).toBe(0);
+    expect(body.catalogue.config_valid).toBe(false);
+    expect(body.catalogue.tiers[1].price_cents).toBeNull();
   });
   it("features array toJSON never reaches the wire", async () => {
     const features = ["single_chat"] as string[] & { toJSON?: unknown };

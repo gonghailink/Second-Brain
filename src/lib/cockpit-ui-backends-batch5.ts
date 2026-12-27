@@ -22,6 +22,7 @@ import {
   dataPackReclaimNotice,
 } from "./membership-data-pack-reclaim-core";
 import { recordDataPackReclaim } from "./membership-account-record-store";
+import { hasLoneSurrogate } from "../text/chunk";
 
 type Ctx = { session: CockpitSession };
 
@@ -34,6 +35,48 @@ function ctxOf(args: unknown[]): Ctx {
 function clampLimit(v: unknown, def: number, max: number): number {
   const n = typeof v === "number" && Number.isFinite(v) ? Math.floor(v) : def;
   return Math.min(Math.max(n, 1), max);
+}
+
+
+const SKEW_MS = 60_000;
+function storedId(v: unknown): string | null {
+  return typeof v === "string" && v.length > 0 && v.length <= 128 &&
+    v.trim() === v && !hasLoneSurrogate(v) ? v : null;
+}
+function storedCount(v: unknown): number {
+  return typeof v === "number" && Number.isFinite(v) && v > 0
+    ? Math.floor(v) : 0;
+}
+function storedAt(v: unknown, now: number): number | null {
+  return typeof v === "number" && Number.isFinite(v) && v > 0 &&
+    v <= now + SKEW_MS ? Math.floor(v) : null;
+}
+type SourceRow = { source: string; entries: number; latest_at: number | null };
+function cleanSourceRows(rows: unknown, now: number): SourceRow[] {
+  if (!Array.isArray(rows)) return [];
+  const out: SourceRow[] = []; const seen = new Set<string>();
+  for (const r of rows as Record<string, unknown>[]) {
+    const source = storedId(r?.source);
+    if (!source || seen.has(source)) continue;
+    seen.add(source);
+    out.push({ source, entries: storedCount(r.entries),
+      latest_at: storedAt(r.latest_at, now) });
+  }
+  return out;
+}
+function cleanBuckets(rows: unknown, now: number) {
+  if (!Array.isArray(rows)) return [];
+  return (rows as Record<string, unknown>[]).flatMap((b) => {
+    const source = storedId(b?.source);
+    const day = typeof b?.day_idx === "number" && Number.isFinite(b.day_idx)
+      ? Math.floor(b.day_idx) : -1;
+    const at = day * 86_400_000;
+    return source && day >= 0 && at <= now + SKEW_MS
+      ? [{ source, day_idx: day, entries: storedCount(b.entries) }] : [];
+  });
+}
+function cadenceOf(cadence: Record<string, unknown>, source: string) {
+  return Object.hasOwn(cadence, source) ? cadence[source] : undefined;
 }
 
 export function buildCockpitBackendsBatch5(env: Env): UiBackends {
@@ -96,6 +139,7 @@ export function buildCockpitBackendsBatch5(env: Env): UiBackends {
       const rows = results ?? [];
       const parse = (raw: string): Record<string, unknown> => {
         try {
+          if (typeof raw !== "string" || raw.length > 16_384) return {};
           const v = JSON.parse(raw) as unknown;
           return v && typeof v === "object" && !Array.isArray(v)
             ? (v as Record<string, unknown>) : {};
@@ -175,10 +219,11 @@ export function buildCockpitBackendsBatch5(env: Env): UiBackends {
           )
           .bind(session.userId)
           .all<{ source: string; entries: number; latest_at: number }>();
+        const sources = cleanSourceRows(results, Date.now());
         return {
-          sources: results,
-          source_count: results.length,
-          total_entries: results.reduce((s, r) => s + r.entries, 0),
+          sources,
+          source_count: sources.length,
+          total_entries: sources.reduce((s, r) => s + r.entries, 0),
           ignition: "commander_order_only",
           scope: "session_workspaces",
         };
@@ -201,7 +246,7 @@ export function buildCockpitBackendsBatch5(env: Env): UiBackends {
           .bind(session.userId)
           .all<{ source: string; entries: number; latest_at: number | null }>();
         return {
-          ...evaluateCollectionSteady(results, Date.now()),
+          ...evaluateCollectionSteady(cleanSourceRows(results, Date.now()), Date.now()),
           scope: "session_workspaces",
         };
       },
@@ -237,10 +282,11 @@ export function buildCockpitBackendsBatch5(env: Env): UiBackends {
           )
           .bind(session.userId, since)
           .all<{ source: string; day_idx: number; entries: number }>();
+        const cleanSources = cleanSourceRows(sourceRows, now);
         const bySource = new Map<string, number[]>(
-          sourceRows.map((r) => [r.source, []]),
+          cleanSources.map((r) => [r.source, []]),
         );
-        for (const b of buckets) {
+        for (const b of cleanBuckets(buckets, now)) {
           const list = bySource.get(b.source);
           if (list) list.push(b.day_idx * 86400_000);
         }
@@ -288,16 +334,17 @@ export function buildCockpitBackendsBatch5(env: Env): UiBackends {
           )
           .bind(session.userId, since)
           .all<{ source: string; day_idx: number; entries: number }>();
+        const cleanSources = cleanSourceRows(sourceRows, now);
         const bySource = new Map<string, number[]>(
-          sourceRows.map((r) => [r.source, []]),
+          cleanSources.map((r) => [r.source, []]),
         );
-        for (const b of buckets) {
+        for (const b of cleanBuckets(buckets, now)) {
           const list = bySource.get(b.source);
           if (list) list.push(b.day_idx * 86400_000);
         }
         return {
           ...evaluateCollectionRhythm(
-            sourceRows.map((r) => ({
+            cleanSources.map((r) => ({
               source: r.source,
               entries: r.entries,
               latest_at: r.latest_at,
@@ -331,8 +378,8 @@ export function buildCockpitBackendsBatch5(env: Env): UiBackends {
           .bind(session.userId)
           .all<{ source: string; entries: number; latest_at: number | null }>();
         const defaulted: string[] = [];
-        const rows = results.map((r) => {
-          const v = cadence[r.source];
+        const rows = cleanSourceRows(results, Date.now()).map((r) => {
+          const v = cadenceOf(cadence, r.source);
           if (v === undefined) defaulted.push(r.source);
           return {
             source: r.source, entries: r.entries, latest_at: r.latest_at,
@@ -383,16 +430,17 @@ export function buildCockpitBackendsBatch5(env: Env): UiBackends {
           )
           .bind(session.userId, since)
           .all<{ source: string; day_idx: number; entries: number }>();
+        const cleanSources = cleanSourceRows(sourceRows, now);
         const bySource = new Map<string, number[]>(
-          sourceRows.map((r) => [r.source, []]),
+          cleanSources.map((r) => [r.source, []]),
         );
-        for (const b of buckets) {
+        for (const b of cleanBuckets(buckets, now)) {
           const list = bySource.get(b.source);
           if (list) list.push(b.day_idx * 86400_000);
         }
         const defaulted: string[] = [];
-        const rows = sourceRows.map((r) => {
-          const v = cadence[r.source];
+        const rows = cleanSources.map((r) => {
+          const v = cadenceOf(cadence, r.source);
           if (v === undefined) defaulted.push(r.source);
           return {
             source: r.source, entries: r.entries, latest_at: r.latest_at,
@@ -448,10 +496,14 @@ export function buildCockpitBackendsBatch5(env: Env): UiBackends {
           inbox: [
             ...(reminder ? [reminder] : []),
             ...reclaimNotices,
-            ...results.map(({ read_flag, ...row }) => ({
-              ...row,
-              read: read_flag === 1,
-            })),
+            ...results.flatMap((row) => {
+              const id = storedId(row.id), entry_id = storedId(row.entry_id);
+              const actor_id = storedId(row.actor_id), event = storedId(row.event);
+              const created_at = storedAt(row.created_at, Date.now());
+              return id && entry_id && actor_id && event && created_at !== null
+                ? [{ id, entry_id, actor_id, event, created_at,
+                     read: row.read_flag === 1 }] : [];
+            }),
           ],
           limit,
           read_state: "ack_ledger",
@@ -460,10 +512,11 @@ export function buildCockpitBackendsBatch5(env: Env): UiBackends {
       },
       unread: async (...args: unknown[]) => {
         const { session } = ctxOf(args);
+        const nowMs = Date.now();
         const since =
           typeof args[0] === "number" && Number.isFinite(args[0])
-            ? Math.floor(args[0])
-            : Date.now() - 86_400_000;
+            ? Math.min(Math.max(Math.floor(args[0]), 0), nowMs)
+            : nowMs - 86_400_000;
         const row = await db
           .prepare(
             `SELECT COUNT(*) AS n
@@ -483,7 +536,7 @@ export function buildCockpitBackendsBatch5(env: Env): UiBackends {
         const reminder = await renewalReminder(session.userId);
         const reclaimNotices = await dataPackReclaimNotices(session.userId);
         return {
-          unread: (row?.n ?? 0) + (reminder && !reminder.read ? 1 : 0)
+          unread: storedCount(row?.n) + (reminder && !reminder.read ? 1 : 0)
             + reclaimNotices.filter((n) => !n.read).length,
           since,
           read_state: "ack_ledger",
@@ -515,10 +568,18 @@ export function buildCockpitBackendsBatch5(env: Env): UiBackends {
             entries: number;
             latest_at: number;
           }>();
+        const now = Date.now();
+        const groups = (Array.isArray(results) ? results : []).flatMap((r) => {
+          const workspace_id = storedId(r?.workspace_id);
+          const source = storedId(r?.source);
+          return workspace_id && source ? [{ workspace_id, source,
+            entries: storedCount(r.entries),
+            latest_at: storedAt(r.latest_at, now) }] : [];
+        });
         return {
           owner: session.userId,
-          groups: results,
-          total_entries: results.reduce((s, r) => s + r.entries, 0),
+          groups,
+          total_entries: groups.reduce((s, r) => s + r.entries, 0),
           raw_content_included: false,
           admin_can_read_others_raw: false,
           scope: "session_workspaces",

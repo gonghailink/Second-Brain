@@ -121,4 +121,39 @@ describe("cockpit UI backends batch5 (UI注入五)", () => {
     await expect(b.notification!.unread()).rejects.toThrow("no_session");
     expect(calls).toHaveLength(0);
   });
+
+  it("polluted stored rows rebuilt: lone/future dropped, prototype cadence defaulted", async () => {
+    const future = Date.now() + 86_400_000;
+    const DB = { prepare(sql: string) { return { bind() { return this; },
+      async all() {
+        if (sql.includes("GROUP BY e.workspace_id")) return { results: [
+          { workspace_id: "ws\ud800", source: "api", entries: 5, latest_at: 9 },
+          { workspace_id: "ws-1", source: "api\u{1f600}", entries: 2.9, latest_at: future }] };
+        if (sql.includes("GROUP BY e.source")) return { results: [
+          { source: "bad\ud800", entries: 9, latest_at: 9 },
+          { source: "toString", entries: -5, latest_at: future },
+          { source: "api\u{1f600}", entries: 3, latest_at: 9 }] };
+        if (sql.includes("entry_events")) return { results: [
+          { id: "ev-f", entry_id: "e1", actor_id: "usr-x", event: "update", created_at: future, read_flag: 0 },
+          { id: "ev-b", entry_id: "e1", actor_id: "usr\ud800", event: "update", created_at: 9, read_flag: 0 },
+          { id: "ev1", entry_id: "e1", actor_id: "usr-x", event: "update", created_at: 9, read_flag: 1 }] };
+        return { results: [] };
+      },
+      async first() { return { n: -3 }; } }; } };
+    const b = buildCockpitBackendsBatch5({ DB } as never);
+    const cat = await b.collection!.catalogue({ session: member }) as any;
+    expect(cat.sources).toEqual([
+      { source: "toString", entries: 0, latest_at: null },
+      { source: "api\u{1f600}", entries: 3, latest_at: 9 }]);
+    expect(cat.total_entries).toBe(3);
+    const fresh = await b.collection!.freshness_check({}, { session: member }) as any;
+    expect(fresh.cadence_defaulted).toContain("toString");
+    const inbox = await b.notification!.list_inbox(10, { session: member }) as any;
+    expect(inbox.inbox.map((r: any) => r.id)).toEqual(["ev1"]);
+    const un = await b.notification!.unread(future, { session: member }) as any;
+    expect(un.unread).toBe(0); expect(un.since).toBeLessThanOrEqual(Date.now());
+    const sov = await b["user-data-sovereignty"]!.export({ session: member }) as any;
+    expect(sov.groups).toEqual([{ workspace_id: "ws-1", source: "api\u{1f600}", entries: 2, latest_at: null }]);
+    expect(JSON.stringify([cat, inbox, sov])).not.toContain("\ufffd");
+  });
 });

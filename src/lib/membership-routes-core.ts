@@ -393,6 +393,35 @@ function sanitizeStatusFeatures(
     if ("paid_term_state" in r &&
       !["free", "active", "expiring", "grace"].includes(r.paid_term_state as string))
       return null;
+    // Reason/tier are producer-closed too (canUseVerdict /
+    // reservedOffGate), and each names its allowed truth:
+    // type checks alone let allowed=true beside
+    // reason="switch_off"/"off_reserved" or tier="advanced"
+    // (the locked shapes), or an invented reason/tier no
+    // producer emits — cockpit and contract naming different
+    // verdicts, tasks face reading the same allowed.
+    const reasonAllowed: Record<string, boolean> = {
+      admin_superset_no_membership_gate: true,
+      tier_switch_auto_open: true,
+      off_reserved: false,
+      unknown_feature: false,
+      switch_off: false,
+      entitlement_expired: false,
+    };
+    if ("reason" in r &&
+      (!(r.reason as string in reasonAllowed) ||
+        reasonAllowed[r.reason as string] !== r.allowed))
+      return null;
+    const tierAllowed: Record<string, boolean> = {
+      basic_free: true,
+      advanced_entitlement: true,
+      tier_switch: true,
+      advanced: false,
+    };
+    if ("tier" in r &&
+      (!(r.tier as string in tierAllowed) ||
+        tierAllowed[r.tier as string] !== r.allowed))
+      return null;
     // Two producer shapes name the same expiry: an entitlement
     // grant carries epoch ms, a tier-switch verdict carries the
     // paid term's ISO string. Accepting only the number made

@@ -164,6 +164,19 @@ describe("membership narrow routes", () => {
         matrix_social: { allowed: false, feature: "matrix_social", price: null } },
       { chart_basic: { allowed: true, feature: "chart_basic", quota: 1e21, price: null },
         matrix_social: { allowed: false, feature: "matrix_social", price: null } },
+      // allowed beside a locked reason/tier, invented reason/tier
+      { chart_basic: { allowed: true, feature: "chart_basic",
+          reason: "switch_off", price: null },
+        matrix_social: { allowed: false, feature: "matrix_social", price: null } },
+      { chart_basic: { allowed: true, feature: "chart_basic",
+          tier: "advanced", price: null },
+        matrix_social: { allowed: false, feature: "matrix_social", price: null } },
+      { chart_basic: { allowed: false, feature: "chart_basic",
+          reason: "tier_switch_auto_open", price: null },
+        matrix_social: { allowed: false, feature: "matrix_social", price: null } },
+      { chart_basic: { allowed: true, feature: "chart_basic",
+          reason: "vip_free_forever", tier: "platinum", price: null },
+        matrix_social: { allowed: false, feature: "matrix_social", price: null } },
     ];
     for (const map of polluted) {
       const res = await handleMembershipSessionRoute(

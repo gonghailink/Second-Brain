@@ -5,6 +5,8 @@ import {
   handleMembershipWebhook,
   type MembershipRouteDeps,
 } from "../../src/lib/membership-routes-core";
+import { defaultTierConfig, planPackageFourTierWithConfig } from "../../src/lib/membership-tier-config-core";
+import { defaultTierSwitchConfig } from "../../src/lib/membership-tier-switch-core";
 
 const session = { userId: "usr-1", role: "member" as const, exp: 9999999999 };
 const deps: MembershipRouteDeps = {
@@ -363,5 +365,55 @@ describe("membership tasks honest gate", () => {
     expect(api.validTasks({ ok: false, locked: false, tasks: [] })).toBe(false);
     expect(api.validTasks({ ok: true, locked: false, tasks: [{ id: "t1", title: "x", status: "pending" }, { id: "t1", title: "y", status: "pending" }] })).toBe(false);
     expect(api.validTasks({ ok: true, locked: false, tasks: [{ id: "t1", title: "x", status: "pending" }] })).toBe(true);
+  });
+});
+
+describe("membership catalogue face honesty", () => {
+  const url = new URL("https://brain.333200.xyz/cockpit/api/membership/catalogue");
+  const tier = (name: string, over: Record<string, unknown> = {}) => ({
+    tier: name, label_zh: name, price_cents: name === "free" ? 0 : 1500,
+    price: null, purchasable: false, features: ["single_chat"], ...over,
+  });
+  const honest = () => ({
+    ok: true, sellable: 0, purchasable: false, price: null,
+    tiers: [tier("free"), tier("entry"), tier("medium"), tier("advanced")],
+    internal_note: "must-not-leak",
+  });
+  const call = (catalogue: unknown) => handleMembershipSessionRoute(
+    req("/cockpit/api/membership/catalogue"), url, session,
+    { ...deps, loadCatalogue: async () => catalogue });
+  it("honest catalogue passes, extra fields stripped", async () => {
+    const res = await call(honest());
+    expect(res?.status).toBe(200);
+    const body = (await res!.json()) as any;
+    expect(body.sellable).toBe(0);
+    expect(body.catalogue.tiers).toHaveLength(4);
+    expect(body.catalogue.internal_note).toBeUndefined();
+  });
+  it("production catalogue shape passes the gate", async () => {
+    const plan = planPackageFourTierWithConfig(defaultTierConfig());
+    const switches = defaultTierSwitchConfig();
+    const catalogue = { ...plan, switch_config_version: 1,
+      tiers: plan.tiers.map((t) => ({ ...t,
+        features: [...switches.tiers[t.tier as keyof typeof switches.tiers]] })) };
+    const res = await call(catalogue);
+    expect(res?.status).toBe(200);
+    const body = (await res!.json()) as any;
+    expect(body.catalogue.tiers[3].features).not.toContain("matrix_group_chat");
+  });
+  it("polluted catalogue fails closed 503", async () => {
+    const variants: unknown[] = [
+      { ...honest(), sellable: 1 },
+      { ...honest(), purchasable: true },
+      { ...honest(), tiers: honest().tiers.slice(0, 3) },
+      { ...honest(), tiers: [tier("free"), tier("entry"), tier("medium"),
+        tier("advanced", { features: ["matrix_group_chat"] })] },
+      { ...honest(), tiers: [tier("free"), tier("entry", { price_cents: -5 }),
+        tier("medium"), tier("advanced")] },
+      { ...honest(), tiers: [tier("free"), tier("entry", { features: [" single_chat "] }),
+        tier("medium"), tier("advanced")] },
+      "not-object",
+    ];
+    for (const v of variants) expect((await call(v))?.status).toBe(503);
   });
 });

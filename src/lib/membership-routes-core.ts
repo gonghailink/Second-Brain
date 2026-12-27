@@ -22,6 +22,7 @@ import {
   readBodyCappedBytes,
   validateIntentBody,
 } from "./membership-firewall";
+import { RESERVED_SWITCHES } from "./membership-tier-switch-core";
 
 function maxBodyBytes(kind: string): number {
   return MEMBERSHIP_ROUTES.find((r) => r.kind === kind)?.maxBodyBytes ?? 0;
@@ -110,6 +111,61 @@ function sanitizeTasks(raw: unknown): { id: string; title: string; status: strin
     seen.add(id);
     out.push({ id, title, status });
   }
+  return out;
+}
+
+// Catalogue rows come from an injected source: never pass them
+// through raw. A polluted/regressed source must not tell the
+// cockpit sellable=1 / purchasable / reserved switches open
+// while the outer face honestly says sellable=0. Whitelist
+// fields, four tiers in order, reserved switches never listed;
+// any malformed row fails the whole face closed (503).
+const CATALOGUE_TIERS = ["free", "entry", "medium", "advanced"] as const;
+function pick(r: Record<string, unknown>, keys: readonly string[]) {
+  const out: Record<string, unknown> = {};
+  for (const k of keys) if (k in r) out[k] = r[k];
+  return out;
+}
+function nonNegIntOrNull(v: unknown): boolean {
+  return v === null || (typeof v === "number" && Number.isInteger(v) && v >= 0);
+}
+function sanitizeCatalogue(raw: unknown): Record<string, unknown> | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const c = raw as Record<string, unknown>;
+  if (c.sellable !== 0 || c.purchasable !== false || c.price !== null) return null;
+  if (!Array.isArray(c.tiers) || c.tiers.length !== CATALOGUE_TIERS.length) return null;
+  const tiers: Record<string, unknown>[] = [];
+  for (let i = 0; i < CATALOGUE_TIERS.length; i++) {
+    const row = c.tiers[i];
+    if (!row || typeof row !== "object" || Array.isArray(row)) return null;
+    const t = row as Record<string, unknown>;
+    if (t.tier !== CATALOGUE_TIERS[i]) return null;
+    if (t.price !== null || t.purchasable !== false) return null;
+    if ("price_cents" in t && !nonNegIntOrNull(t.price_cents)) return null;
+    for (const q of ["storage_quota_bytes", "iot_device_quota", "group_quota", "data_source_quota"])
+      if (q in t && !nonNegIntOrNull(t[q])) return null;
+    if (!Array.isArray(t.features) || t.features.length > 64) return null;
+    const seen = new Set<string>();
+    for (const f of t.features) {
+      if (typeof f !== "string" || !f || f !== f.trim() || seen.has(f)) return null;
+      if (RESERVED_SWITCHES.has(f)) return null;
+      seen.add(f);
+    }
+    const clean = pick(t, ["tier", "label_zh", "audience_zh", "storage_quota_bytes",
+      "iot_device_quota", "group_quota", "data_source_quota", "features",
+      "candidate_anchor_band_usd_monthly", "anchor_is_final_price",
+      "price_cents", "price", "purchasable"]);
+    if (t.data && typeof t.data === "object" && !Array.isArray(t.data)) {
+      const d = t.data as Record<string, unknown>;
+      if ("source_quota" in d && !nonNegIntOrNull(d.source_quota)) return null;
+      clean.data = pick(d, ["mode", "source_quota", "selective_single_buy", "api"]);
+    } else if ("data" in t) return null;
+    tiers.push(clean);
+  }
+  const out = pick(c, ["ok", "state", "superset_rule", "config_version",
+    "config_valid", "all_paid_tiers_priced", "switch_config_version",
+    "price", "purchasable", "sellable"]);
+  out.tiers = tiers;
   return out;
 }
 
@@ -258,7 +314,11 @@ export async function handleMembershipSessionRoute(
     } catch {
       return json(503, { ok: false, error: "catalogue_unavailable", sellable: 0, price: null });
     }
-    return json(200, { ok: true, catalogue, sellable: 0, price: null });
+    const clean = sanitizeCatalogue(catalogue);
+    if (clean === null) {
+      return json(503, { ok: false, error: "catalogue_unavailable", sellable: 0, price: null });
+    }
+    return json(200, { ok: true, catalogue: clean, sellable: 0, price: null });
   }
 
   if (isStatus) {

@@ -395,7 +395,14 @@ function cleanExternalBase(value: unknown, label: string): string {
   // 404). Trailing slashes stay allowed (stripped before the call
   // template appends its route); any internal "//" fails closed,
   // on both faces.
-  if (parsed.protocol !== "https:" || parsed.port !== "" || parsed.username || parsed.password || parsed.search || parsed.hash || nonPublicHost(parsed.hostname) || parsed.pathname.replace(/\/+$/, "").includes("//")) throw new Error(`${label} must be a valid https URL`);
+  // Brain blueprint body41: body39/40 gated percent-encoding and
+  // empty segments, but separator characters inside a segment
+  // ("v1;admin", "v1=admin", "v1&admin", "v1+admin") still passed —
+  // some upstream layer parses ";" matrix params or "+"-as-space
+  // and routes the Bearer key somewhere never literally configured.
+  // The shipped base path is plain segments; only unreserved
+  // segment characters pass, on both faces.
+  if (parsed.protocol !== "https:" || parsed.port !== "" || parsed.username || parsed.password || parsed.search || parsed.hash || nonPublicHost(parsed.hostname) || parsed.pathname.replace(/\/+$/, "").includes("//") || !/^\/[A-Za-z0-9._~-]*(\/[A-Za-z0-9._~-]+)*\/*$/.test(parsed.pathname)) throw new Error(`${label} must be a valid https URL`);
   return base;
 }
 

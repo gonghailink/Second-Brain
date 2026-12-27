@@ -409,4 +409,13 @@ describe("embedMany() external provider (fork patch #3)", () => {
     expect(fetchMock).not.toHaveBeenCalled();
     await embedMany(["a"], env, EXTERNAL);
   });
+  it("brain body41: separator base path segment rejects before any embedding call", async () => {
+    const fetchMock = stubEmbeddingsFetch([{ index: 0, embedding: [3, 4, 99] }]);
+const env = makeTestEnv(undefined, { EMBEDDING_API_KEY: "k" });
+    for (const base of ["https://gw.example.test/v1;admin", "https://gw.example.test/v1=admin", "https://gw.example.test/v1&admin"]) {
+      await expect(embedMany(["a"], env, { ...EXTERNAL, EMBEDDING_API_BASE: base })).rejects.toThrow(/valid https/);
+    }
+    expect(fetchMock).not.toHaveBeenCalled();
+    await embedMany(["a"], env, EXTERNAL);
+  });
 });

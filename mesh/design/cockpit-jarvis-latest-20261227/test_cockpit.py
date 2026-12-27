@@ -663,6 +663,19 @@ assert.strictEqual(m.recordGroupDecision('dev','liudi','y'.repeat(2001),6000011)
 assert.strictEqual(m.handoverDuty('liudi','deeprhys','z'.repeat(501),6000020).error,'note_too_long');
 assert.strictEqual(m.handoverDuty('liudi','deeprhys','stale',2999999).error,'stale_handover');
 assert.strictEqual(m.dutyBoard().holder,'liudi');
+// group time gate: future/coerced time and object text all rejected, state unchanged
+const FUT47=Date.parse('2999-01-01T00:00:00Z');
+assert.strictEqual(m.setGroupQuiet('dev','liudi',FUT47+3600000,FUT47).ok,false);
+assert.strictEqual(m.shouldNotifyGroup('dev','daily','1500000').ok,false);
+assert.strictEqual(m.groupQuietBoard(FUT47).ok,false);
+assert.strictEqual(m.handoverDuty('liudi','deeprhys',{toString:()=>'n'},7000000).ok,false);
+assert.strictEqual(m.handoverDuty('liudi','deeprhys','future',FUT47).ok,false);
+assert.strictEqual(m.dutyBoard().holder,'liudi');
+assert.strictEqual(m.postGroupAnnouncement('office','deeprhys',{toString:()=>'hi'},7000001).ok,false);
+assert.strictEqual(m.postGroupAnnouncement('office','deeprhys','future-note',FUT47).ok,false);
+assert.strictEqual(m.recordGroupDecision('dev','liudi','bool-time',true).ok,false);
+assert.strictEqual(m.recordGroupDecision('dev','liudi','string-time','7000002').ok,false);
+assert.strictEqual(m.ackGroupAnnouncement('office','0','helmsman').ok,false);
 // skin/restore gate: bad types, unknown keys, dup pins, fake day all rejected/cleaned
 m.applySkin({glass:'evil',light:1e12,rotation:'yes',hacked:1});
 assert.strictEqual(typeof m.state.skin.glass,'number');assert.strictEqual(m.state.skin.light,100);
@@ -758,6 +771,7 @@ ck('event_responder_gate','duplicate_pending_sediment' in js and 'payload_bad' i
 ck('meaning_honesty_gate','local_preview_unwired' in js and 'original_untranslated' in js and "hits.length?'过'" not in js)
 ck('junshi_honesty_gate','triangulationReady' in js and "sources.length>=3?'过'" not in js and 'no_tagged_evidence' in js)
 ck('status_snapshot_gate','statusFreshness' in js and 'stale snapshot, not current truth' in js and 'TRUE_NUMBERS[k].total' in js)
+ck('group_time_gate','groupTimeGate' in js and 'duty_log_full' in js and 'announce_log_full' in js and 'decision_log_full' in js)
 ck('presence_light_time_gate','evidenceTimeGate(observed_at)' in js and 'evidenceTimeGate(observed)' in js and 'source.length>200' in js)
 ck('evidence_time_gate','evidenceTimeGate' in js and 'EVIDENCE_FUTURE_SKEW_MS' in js and "isNaN(Date.parse(at))" not in js)
 for n, v in checks: print(n, 'PASS' if v else 'FAIL')

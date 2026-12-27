@@ -1086,7 +1086,7 @@ function replyGroupMessage(groupId,index,by,text,opts){
  const g=state.internalGroups[groupId];if(!g)return null;
  const parent=g.messages[index];if(!parent)return{ok:false,error:'no_message'};
  if(!g.members.includes(by))return{ok:false,error:'not_member'};
- const t=String(text||'').trim();if(!t)return{ok:false,error:'empty_text'};
+ const t=typeof text==='string'?text.trim():'';if(!t)return{ok:false,error:'empty_text'};
  if(t.length>2000)return{ok:false,error:'text_too_long'};
  const o=opts||{};
  const mentioned=(parent.mentions||parseMentions(parent.text)).includes(by);
@@ -1201,11 +1201,12 @@ if(typeof module!=='undefined')Object.assign(module.exports,{ackGroupMessage,una
 state.groupQuiet=state.groupQuiet||{};
 state.dutyLog=state.dutyLog||[];
 state.dutyHolder=state.dutyHolder||'deeprhys';
+function groupTimeGate(v){return typeof v==='number'&&Number.isFinite(v)&&v>0&&v<=Date.now()+EVIDENCE_FUTURE_SKEW_MS;}
 function setGroupQuiet(groupId,by,untilMs,nowMs){
  const g=state.internalGroups[groupId];if(!g)return null;
  if(!g.members.includes(by))return{ok:false,error:'not_member'};
- const u=Number(untilMs),n=Number(nowMs);
- if(!Number.isFinite(u)||!Number.isFinite(n)||u<=n)return{ok:false,error:'bad_window'};
+ const u=untilMs,n=nowMs;
+ if(typeof u!=='number'||!Number.isFinite(u)||!groupTimeGate(n)||u<=n)return{ok:false,error:'bad_window'};
  if(u-n>12*3600*1000)return{ok:false,error:'quiet_too_long',maxMs:12*3600*1000};
  const cur=state.groupQuiet[groupId];
  if(cur&&cur.until>n&&cur.by!==by&&by!=='helmsman')return{ok:false,error:'quiet_owned',by:cur.by};
@@ -1221,14 +1222,16 @@ function clearGroupQuiet(groupId,by){
  return{ok:true,groupId,by,quiet:false,groupsSeparate:true,mixed:false,internalOnly:true};}
 function shouldNotifyGroup(groupId,level,nowMs){
  const g=state.internalGroups[groupId];if(!g)return null;
+ if(!groupTimeGate(nowMs))return{ok:false,error:'bad_time'};
  const q=state.groupQuiet[groupId];
- const quiet=!!(q&&Number(nowMs)<q.until);
+ const quiet=!!(q&&nowMs<q.until);
  const notify=!quiet||level==='P0';
  return{ok:true,groupId,level:level||'daily',quiet,notify,
   reason:notify?(quiet?'p0_breaks_quiet':'normal'):'quiet_hours',
   groupsSeparate:true,mixed:false,internalOnly:true,publicVisible:false};}
 function groupQuietBoard(nowMs){
- const n=Number(nowMs);
+ if(!groupTimeGate(nowMs))return{ok:false,error:'bad_time'};
+ const n=nowMs;
  const groups=['office','dev'].map(gid=>{
   const q=state.groupQuiet[gid];
   return{groupId:gid,quiet:!!(q&&n<q.until),until:q?q.until:null,by:q?q.by:null};});
@@ -1240,9 +1243,10 @@ function handoverDuty(from,to,note,nowMs){
  if(!members.includes(from)||!members.includes(to))return{ok:false,error:'unknown_member'};
  if(from===to)return{ok:false,error:'same_member'};
  if(state.dutyHolder!==from)return{ok:false,error:'not_holder',holder:state.dutyHolder};
- const t=String(note||'').trim();if(!t)return{ok:false,error:'empty_note'};
+ const t=typeof note==='string'?note.trim():'';if(!t)return{ok:false,error:'empty_note'};
  if(t.length>500)return{ok:false,error:'note_too_long'};
- const at=Number(nowMs);if(!Number.isFinite(at)||at<=0)return{ok:false,error:'bad_time'};
+ const at=nowMs;if(!groupTimeGate(at))return{ok:false,error:'bad_time'};
+ if(state.dutyLog.length>=500)return{ok:false,error:'duty_log_full'};
  const lastDuty=state.dutyLog[state.dutyLog.length-1];
  if(lastDuty&&at<=lastDuty.at)return{ok:false,error:'stale_handover',holder:state.dutyHolder};
  const entry={from,to,note:t,at,groups:['office','dev'],unackedP0:unackedP0Board().count};
@@ -1268,9 +1272,10 @@ function postGroupAnnouncement(groupId,by,text,nowMs){
  const g=state.internalGroups[groupId];if(!g)return null;
  if(!g.members.includes(by))return{ok:false,error:'not_member'};
  if(!['helmsman','deeprhys'].includes(by))return{ok:false,error:'announce_chair_only'};
- const t=String(text||'').trim();if(!t)return{ok:false,error:'empty_text'};
+ const t=typeof text==='string'?text.trim():'';if(!t)return{ok:false,error:'empty_text'};
  if(t.length>2000)return{ok:false,error:'text_too_long'};
- const at=Number(nowMs);if(!Number.isFinite(at)||at<=0)return{ok:false,error:'bad_time'};
+ const at=nowMs;if(!groupTimeGate(at))return{ok:false,error:'bad_time'};
+ if(state.groupAnnounce[groupId].length>=500)return{ok:false,error:'announce_log_full'};
  if(state.groupAnnounce[groupId].some(a=>a.by===by&&a.text===t))return{ok:false,error:'duplicate_announcement'};
  const entry={groupId,by,text:t,at,ackedBy:[by]};
  state.groupAnnounce[groupId].push(entry);
@@ -1280,7 +1285,7 @@ function postGroupAnnouncement(groupId,by,text,nowMs){
 function ackGroupAnnouncement(groupId,index,by){
  const g=state.internalGroups[groupId];if(!g)return null;
  if(!g.members.includes(by))return{ok:false,error:'not_member'};
- const a=state.groupAnnounce[groupId][index];if(!a)return{ok:false,error:'no_announcement'};
+ const a=Number.isInteger(index)&&index>=0?state.groupAnnounce[groupId][index]:undefined;if(!a)return{ok:false,error:'no_announcement'};
  if(!a.ackedBy.includes(by))a.ackedBy.push(by);
  return{ok:true,groupId,index,by,ackedBy:a.ackedBy.slice(),
   pending:g.members.filter(m=>!a.ackedBy.includes(m)),
@@ -1295,9 +1300,10 @@ function groupAnnouncementBoard(){
 function recordGroupDecision(groupId,by,text,nowMs){
  const g=state.internalGroups[groupId];if(!g)return null;
  if(!g.members.includes(by))return{ok:false,error:'not_member'};
- const t=String(text||'').trim();if(!t)return{ok:false,error:'empty_text'};
+ const t=typeof text==='string'?text.trim():'';if(!t)return{ok:false,error:'empty_text'};
  if(t.length>2000)return{ok:false,error:'text_too_long'};
- const at=Number(nowMs);if(!Number.isFinite(at)||at<=0)return{ok:false,error:'bad_time'};
+ const at=nowMs;if(!groupTimeGate(at))return{ok:false,error:'bad_time'};
+ if(state.groupDecisions.length>=500)return{ok:false,error:'decision_log_full'};
  if(state.groupDecisions.some(d=>d.groupId===groupId&&d.text===t&&!d.written))return{ok:false,error:'duplicate_pending_decision'};
  const entry={groupId,by,text:t,at,status:'pending_brain_write',written:false};
  state.groupDecisions.push(entry);

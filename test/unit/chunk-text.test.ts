@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { chunkText } from "../../src/text/chunk";
+import { chunkText, sliceWholeChars } from "../../src/text/chunk";
 
 describe("chunkText", () => {
   it("returns a single chunk for short text", () => {
@@ -90,6 +90,22 @@ describe("chunkText", () => {
     const zeroChunks = chunkText("a".repeat(79) + "\u{1F600}" + "b".repeat(50), 80, 0);
     zeroChunks.forEach(c => expect(lone(c)).toBe(false));
     expect(zeroChunks.some(c => c.includes("\u{1F600}"))).toBe(true);
+  });
+
+  it("brain body109: sliceWholeChars never splits a surrogate pair at the budget cut", () => {
+    // Digest budget 400 / classify budget 500: astral char straddling
+    // the cut is dropped whole, never left as a lone high surrogate
+    // (which body106 would refuse, killing the whole call).
+    const digestCut = sliceWholeChars("a".repeat(399) + "\u{1F600}" + "b".repeat(50), 400);
+    expect(digestCut).toBe("a".repeat(399));
+    const classifyCut = sliceWholeChars("a".repeat(499) + "\u{1F600}" + "b".repeat(50), 500);
+    expect(classifyCut).toBe("a".repeat(499));
+    // Pair wholly inside the budget is kept intact.
+    const inside = sliceWholeChars("a".repeat(398) + "\u{1F600}" + "b".repeat(50), 400);
+    expect(inside).toBe("a".repeat(398) + "\u{1F600}");
+    // Short text and plain cuts pass through unchanged.
+    expect(sliceWholeChars("short \u{1F600}", 400)).toBe("short \u{1F600}");
+    expect(sliceWholeChars("a".repeat(500), 400)).toBe("a".repeat(400));
   });
 
   it("produces non-overlapping chunks when overlapChars is 0", () => {

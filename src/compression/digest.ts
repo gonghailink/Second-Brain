@@ -3,6 +3,7 @@ import { DEFAULTS, resolveConfig, type Config } from "../config";
 import { captureEntry } from "../capture/entry";
 import { DIGEST_MAX_TOKENS, LLM_MODEL, SYSTEM_SOURCE } from "../constants";
 import { chatComplete } from "../lib/ai";
+import { sliceWholeChars } from "../text/chunk";
 import { TAG_LIKE_ESCAPE, tagLikePattern } from "../memory/tag-sql";
 import { MAX_PROJECT_PATTERNS, expandProjectFilter, projectFilterSql } from "../projects/filter";
 import type { ProjectRow } from "../projects/registry";
@@ -26,7 +27,7 @@ export async function synthesizeDigest(
   if (!rows.length) return "";
 
   const memoriesList = rows
-    .map((r, i) => `[${i + 1}] ${r.content.slice(0, 400)}`)
+    .map((r, i) => `[${i + 1}] ${sliceWholeChars(r.content, 400)}`)
     .join("\n\n");
 
   const subject = label === undefined ? `tagged "${tag}"` : `in the project "${label}"`;

@@ -17,6 +17,19 @@ function splitsPair(text: string, at: number): boolean {
   return before >= 0xd800 && before <= 0xdbff && after >= 0xdc00 && after <= 0xdfff;
 }
 
+// Brain blueprint body109: prompt builders slice stored rows to a
+// char budget (digest 400, classify 500) with raw slice — an astral
+// character straddling the cut left a lone high surrogate in the
+// prompt, which body106's chatComplete gate now refuses outright,
+// killing the whole digest/classify call over one emoji at the
+// boundary (before body106 the half-character was silently rewritten
+// to U+FFFD upstream). Pull a split cut back before the pair; a pair
+// wholly inside the budget is kept intact.
+export function sliceWholeChars(text: string, maxChars: number): string {
+  if (text.length <= maxChars) return text;
+  return text.slice(0, splitsPair(text, maxChars) ? maxChars - 1 : maxChars);
+}
+
 export function chunkText(text: string, maxChars = CHUNK_MAX_CHARS, overlapChars = CHUNK_OVERLAP_CHARS): string[] {
   if (text.length <= maxChars) return [text];
 

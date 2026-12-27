@@ -2,6 +2,7 @@ import type { Env } from "../env";
 import { DEFAULTS, type Config } from "../config";
 import { CLASSIFY_MAX_TOKENS, LLM_MODEL } from "../constants";
 import { chatComplete } from "../lib/ai";
+import { sliceWholeChars } from "../text/chunk";
 import { withKind, type MemoryKind } from "../memory/kind";
 import { hasCapsuleTag } from "../tags/system";
 import { getStatus, withStatus } from "../memory/status";
@@ -66,7 +67,7 @@ export async function classifyEntry(content: string, env: Env, config: Readonly<
     text = await chatComplete(env, config, {
       model: config.LLM_MODEL,
       externalModel: config.CHAT_MODEL,
-      messages: [{ role: "user", content: CLASSIFY_PROMPT_HEAD + content.slice(0, 500) }],
+      messages: [{ role: "user", content: CLASSIFY_PROMPT_HEAD + sliceWholeChars(content, 500) }],
       maxTokens: CLASSIFY_MAX_TOKENS,
     });
   } catch {

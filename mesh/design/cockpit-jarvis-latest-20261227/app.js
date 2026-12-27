@@ -133,7 +133,7 @@ function validDayKey(d){if(typeof d!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(d))r
 function restore(storage){try{const s=storage||(typeof localStorage!=='undefined'?localStorage:null);if(!s)return false;
  const raw=s.getItem('nexus-cockpit');if(!raw||typeof raw!=='string'||raw.length>65536)return false;const v=JSON.parse(raw);
  if(!v||typeof v!=='object'||Array.isArray(v))return false;
- if(COCKPIT_LANGS.includes(v.lang))state.lang=v.lang;state.skin=cleanSkin(v.skin,state.skin);if(Array.isArray(v.pinned))state.pinned=[...new Set(v.pinned.filter(id=>POINTS.find(p=>p.id===id)))];if(v.mode)state.mode=v.mode==='development'?'development':'meeting';if(CHART_TYPES.find(c=>c.id===v.chart))state.chart=v.chart;if(['mother','user'].includes(v.chartSource))state.chartSource=v.chartSource;if(v.chartPref&&typeof v.chartPref==='object'&&CHART_TYPES.find(c=>c.id===v.chartPref.type)&&['mother','user'].includes(v.chartPref.source)){state.chart=v.chartPref.type;state.chartSource=v.chartPref.source;}state.chartPref={type:state.chart,source:state.chartSource,remembered:'local'};if(validDayKey(v.lastMatrixReminderDay))state.lastMatrixReminderDay=v.lastMatrixReminderDay;if(typeof v.owner==='string'&&v.owner.trim()){state.owner=v.owner.trim().slice(0,24);if(state.personal)state.personal.owner=state.owner;}return true;}catch(e){return false;}}
+ if(COCKPIT_LANGS.includes(v.lang))state.lang=v.lang;state.skin=cleanSkin(v.skin,state.skin);if(Array.isArray(v.pinned))state.pinned=[...new Set(v.pinned.filter(id=>POINTS.find(p=>p.id===id)))];if(v.mode)state.mode=v.mode==='development'?'development':'meeting';if(CHART_TYPES.find(c=>c.id===v.chart))state.chart=v.chart;if(['mother','user'].includes(v.chartSource))state.chartSource=v.chartSource;if(v.chartPref&&typeof v.chartPref==='object'&&CHART_TYPES.find(c=>c.id===v.chartPref.type)&&['mother','user'].includes(v.chartPref.source)){state.chart=v.chartPref.type;state.chartSource=v.chartPref.source;}state.chartPref={type:state.chart,source:state.chartSource,remembered:'local'};if(validDayKey(v.lastMatrixReminderDay))state.lastMatrixReminderDay=v.lastMatrixReminderDay;const restoredOwner=cleanPersonText(v.owner,24);/*settings_restore_alias_gate: restored owner real bounded text only, settings never handed out live, no coercion*/if(restoredOwner){state.owner=restoredOwner;if(state.personal)state.personal.owner=state.owner;}return true;}catch(e){return false;}}
 function applyLang(lang){state.lang=COCKPIT_LANGS.includes(lang)?lang:'en';if(typeof initI18n==='function')initI18n(state.lang);const t=cockpitDict();
  if(typeof document==='undefined')return t;
  document.documentElement.lang=state.lang==='zh'?'zh-CN':state.lang;const lb=document.getElementById('langBtn');const NAMES={en:'English',zh:'中文',ja:'日本語',ko:'한국어',de:'Deutsch',fr:'Français',es:'Español',it:'Italiano',pt:'Português',nl:'Nederlands',sv:'Svenska',pl:'Polski'};if(lb)lb.textContent='🌐 '+(NAMES[state.lang]||state.lang);document.querySelectorAll('#langMenu [data-lang]').forEach(b=>b.setAttribute('aria-checked',String(b.dataset.lang===state.lang)));
@@ -164,7 +164,7 @@ if(typeof document!=='undefined'){const core=document.getElementById('core');
   document.getElementById('setGlass').value=state.skin.glass;
   document.getElementById('setLight').value=state.skin.light;
   document.getElementById('setRotation').checked=!!state.skin.rotation;}
- persist();return state.skin;}
+ persist();return Object.assign({},state.skin);}
 function renderChat(){if(typeof document==='undefined')return;const log=document.getElementById('chatlog');log.innerHTML='';
  state.chat.slice(-6).forEach(m=>{const d=document.createElement('div');d.className='msg'+(m.role==='owner'?' me':'');d.textContent=m.text;log.appendChild(d);});
  log.scrollTop=log.scrollHeight;}
@@ -326,15 +326,15 @@ function dueReminders(nowIso){const now=nowIso===undefined||nowIso===null||nowIs
  return state.reminders.filter(r=>{if(r.read)return false;if(!r.at)return true;
   if(!validTimeEvidence(r.at)||!Number.isFinite(now))return false;return Date.parse(r.at)<=now;}).map(r=>Object.assign({},r));}
 function markReminderRead(id){const r=state.reminders.find(x=>x.id===id);if(!r)return false;r.read=true;return true;}
-function matrixDailyReminder(day){const d=String(day||'').trim().slice(0,10);if(!validDayKey(d))return null;
+function matrixDailyReminder(day){const d=typeof day==='string'?day.trim():'';if(!validDayKey(d))return null;
  if(state.lastMatrixReminderDay===d)return null;state.lastMatrixReminderDay=d;persist();
  return addReminder(cockpitT('reminder'),d);}
 function generalSettings(){return {lang:state.lang,skin:Object.assign({},state.skin),
  mode:state.mode,owner:state.owner,entry:'general-settings'};}
-function setGeneral(patch){if(!patch||typeof patch!=='object')return generalSettings();
- if(patch.lang)applyLang(patch.lang);
- if(patch.skin)applySkin(patch.skin);
- if(patch.mode)setMode(patch.mode);
+function setGeneral(patch){if(!patch||typeof patch!=='object'||Array.isArray(patch))return generalSettings();
+ if(COCKPIT_LANGS.includes(patch.lang))applyLang(patch.lang);
+ if(patch.skin&&typeof patch.skin==='object'&&!Array.isArray(patch.skin))applySkin(patch.skin);
+ if(patch.mode==='meeting'||patch.mode==='development')setMode(patch.mode);
  if(patch.owner)setOwnerName(patch.owner);
  return generalSettings();}
 function marketPanel(config){const raw=config===undefined?(typeof globalThis!=='undefined'?globalThis.MARKET_CONFIG:null):config;
@@ -762,7 +762,8 @@ function brainSpinBoard(){return{rotating:state.brainSpin.on,secondsPerTurn:stat
  langs:LANGS7.slice(),lang:state.lang,matrixSocial:'Off · reserved 灰锁',
  deployed:false,charged:false,sellable:0};}
 function localDayKey(now){const t=now||new Date();const p=n=>String(n).padStart(2,'0');return t.getFullYear()+'-'+p(t.getMonth()+1)+'-'+p(t.getDate());}
-function initDailyReminder(day){const d=String(day||localDayKey()).slice(0,10);
+function initDailyReminder(day){const d=(day===undefined||day===null||day==='')?localDayKey():(typeof day==='string'?day.trim():'');
+ if(!validDayKey(d))return{ok:false,day:null,fired:false,reminder:null,error:'bad_day'};
  const r=matrixDailyReminder(d);return{ok:true,day:d,fired:!!r,reminder:r};}
 if(typeof document!=='undefined')initDailyReminder();
 if(typeof COMMANDS!=='undefined')COMMANDS.push({id:'brainspin',label:'Centre brain rotation 中心大脑旋转'});

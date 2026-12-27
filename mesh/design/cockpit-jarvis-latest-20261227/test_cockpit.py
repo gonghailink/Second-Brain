@@ -906,6 +906,25 @@ assert.strictEqual(m.groupSearch('office',{toString:()=>'图纸'}).ok,false);
 assert.strictEqual(m.groupSearch('office','图\\u0000纸').ok,false);
 assert.strictEqual(m.groupSearch('office','图'.repeat(5000)).ok,false);
 assert.strictEqual(m.groupSearch('office','图纸').ok,true);
+const sk62=m.applySkin({glass:70,light:55,rotation:false});sk62.glass=9999;sk62.rotation='yes';
+assert.strictEqual(m.state.skin.glass,70);assert.strictEqual(m.state.skin.rotation,false);
+assert.strictEqual(m.generalSettings().skin.glass,70);
+assert.strictEqual(m.matrixDailyReminder({toString:()=>'2026-12-28'}),null);
+assert.strictEqual(m.matrixDailyReminder(20261228),null);
+assert.strictEqual(m.matrixDailyReminder('2026-12-28x'),null);
+const owner62=m.state.owner;
+const store62={v:JSON.stringify({owner:'bad\\u0001owner'+'x'.repeat(100)}),getItem(){return this.v},setItem(k,v){this.v=v}};
+assert.strictEqual(m.restore(store62),true);assert.strictEqual(m.state.owner,owner62);
+const store62b={v:JSON.stringify({owner:'  Gate Owner  '}),getItem(){return this.v},setItem(k,v){this.v=v}};
+assert.strictEqual(m.restore(store62b),true);assert.strictEqual(m.state.owner,'Gate Owner');
+m.applyLang('zh');m.setMode('development');
+m.setGeneral({lang:{toString:()=>'en'},mode:{toString:()=>'meeting'},skin:[{glass:1}],owner:{toString:()=>'evil'}});
+assert.strictEqual(m.state.lang,'zh');assert.strictEqual(m.state.mode,'development');
+assert.strictEqual(m.state.skin.glass,70);assert.strictEqual(m.state.owner,'Gate Owner');
+assert.strictEqual(m.initDailyReminder({toString:()=>'2026-12-29'}).ok,false);
+assert.strictEqual(m.initDailyReminder('2026-12-29x').ok,false);
+assert.strictEqual(m.initDailyReminder('2026-12-29').ok,true);
+m.setGeneral({lang:'en',mode:'meeting'});assert.strictEqual(m.state.lang,'en');assert.strictEqual(m.state.mode,'meeting');
 console.log('node ok');
 """, str(H/'app.js'), str(H.parents[2]/'public/js/i18n.js')], capture_output=True, text=True)
 if node.returncode != 0:
@@ -994,6 +1013,7 @@ ck('unified_event_alias_gate','unified_event_alias_gate' in js and 'unifiedEvent
 ck('star_point_alias_gate','star_point_alias_gate' in js and 'pointCopy(p)' in js and 'filterPoints(query){const q=String' not in js)
 ck('reminder_notify_gate','reminder_notify_gate' in js and 'cleanPersonText(text,120)' in js and 'cleanPersonText(text,500)' in js and "trim().slice(0,120)" not in js and "String(kind||'info')" not in js and "String(query||'')" not in js)
 ck('evidence_source_alias_gate','evidence_source_alias_gate' in js and 'evidenceTextBad' in js and 'return Object.assign({},reply)' in js and 'state.dataSources.push(src);return src' not in js)
+ck('settings_restore_alias_gate','settings_restore_alias_gate' in js and 'cleanPersonText(v.owner,24)' in js and 'return Object.assign({},state.skin)' in js and 'String(day||' not in js and 'COCKPIT_LANGS.includes(patch.lang)' in js)
 for n, v in checks: print(n, 'PASS' if v else 'FAIL')
 ok = sum(v for _, v in checks)
 print(f"{ok}/{len(checks)}")

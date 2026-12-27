@@ -2,6 +2,16 @@ import type { Env } from "../env";
 import { DEFAULTS, type Config } from "../config";
 import { EMBEDDING_MODEL } from "../constants";
 
+// Brain blueprint body19: body11 honoured any clean non-negative integer,
+// but an oversized value (a few extra zeros typed into the var) pushes the
+// pending cutoff so far into the past that no row ever becomes eligible —
+// brain write stalls silently, the mirror image of the negative bypass.
+// Number() also accepted non-decimal shapes ("1e9", "0x10", "+60000") the
+// "clean integer" contract never meant. Only a plain decimal integer up to
+// one hour (12x the default, wide headroom for any real tuning) is honoured;
+// anything else is the default.
+export const MAX_GRACE_MS = 3600000;
+
 export function graceMs(env: Env): number {
   // Brain blueprint body11: parseInt(...) || default swallowed an explicit
   // "0" (tests/eval set it to mean no grace) back to five minutes, let a
@@ -9,9 +19,9 @@ export function graceMs(env: Env): number {
   // eligible at once, grace bypassed), and read "60000ms" as 60000. Only a
   // clean non-negative integer is honoured; anything else is the default.
   const raw = env.VECTORIZE_GRACE_MS?.trim();
-  if (!raw) return 300000;
+  if (!raw || !/^\d+$/.test(raw)) return 300000;
   const parsed = Number(raw);
-  return Number.isInteger(parsed) && parsed >= 0 ? parsed : 300000;
+  return parsed <= MAX_GRACE_MS ? parsed : 300000;
 }
 
 /**

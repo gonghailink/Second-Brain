@@ -19,4 +19,14 @@ describe("graceMs()", () => {
     expect(graceMs(env("1.5"))).toBe(300000);
     expect(graceMs(env("soon"))).toBe(300000);
   });
+
+  it("falls back to the default for oversized or non-decimal values (body19)", () => {
+    expect(graceMs(env("3600000"))).toBe(3600000);
+    expect(graceMs(env("3600001"))).toBe(300000);
+    expect(graceMs(env("300000000"))).toBe(300000);
+    expect(graceMs(env("99999999999999999999"))).toBe(300000);
+    expect(graceMs(env("1e6"))).toBe(300000);
+    expect(graceMs(env("0x10"))).toBe(300000);
+    expect(graceMs(env("+60000"))).toBe(300000);
+  });
 });

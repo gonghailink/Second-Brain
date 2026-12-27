@@ -10,6 +10,7 @@
  */
 import { describe, expect, it } from "vitest";
 import {
+  buildCockpitBackendsBatch10,
   MEMBERSHIP_ADVANCED_FEATURES,
   MEMBERSHIP_BASIC_FEATURES,
   membershipCanUseMany,
@@ -112,7 +113,7 @@ describe("membership can_use batch read", () => {
 
 import { appendAccountRecord } from "../../src/lib/membership-account-record-core";
 
-function tierEnv(expiresAt: string, entitlement: any[] = []) {
+function tierEnv(expiresAt: string, entitlement: any[] = [], switchConfigJson: string | null = null) {
   let ledger: any[] = [];
   const add = (e: any) => {
     const r: any = appendAccountRecord(ledger, e);
@@ -127,8 +128,25 @@ function tierEnv(expiresAt: string, entitlement: any[] = []) {
       let binds: unknown[] = [];
       const stmt: any = {
         bind(...b: unknown[]) { binds = b; return stmt; },
-        async first() { return null; },
+        async first() {
+          if (sql.includes("membership_tier_switch_config")) {
+            if (switchConfigJson === null) return null;
+            return { config_json: switchConfigJson,
+              version: JSON.parse(switchConfigJson).version,
+              updated_at: Date.now() };
+          }
+          if (sql.includes("membership_entitlement_set")) {
+            return entitlement.find(
+              (e) => JSON.parse(e.payload).feature === binds[1]) ?? null;
+          }
+          return null;
+        },
+        async run() { return { success: true, meta: { changes: 1 } }; },
         async all() {
+          if (sql.includes("membership_orders") ||
+              sql.includes("learning_lesson")) {
+            return { results: [] };
+          }
           if (sql.includes("membership_account_record_events")) {
             return { results: ledger.filter((r) => r.account_id === binds[0]) };
           }
@@ -182,5 +200,61 @@ describe("tier switch auto-open (付款→等级→自动开开关)", () => {
     const expired = await membershipCanUseMany(
       tierEnv("2026-12-01T00:00:00Z"), member, ["group_chat"]) as Record<string, any>;
     expect(expired.group_chat.allowed).toBe(false);
+  });
+});
+
+import {
+  adminSetTierSwitches,
+  defaultTierSwitchConfig,
+} from "../../src/lib/membership-tier-switch-core";
+
+describe("tier switch on every internal face (会员本体九)", () => {
+  const backend = (env: never) =>
+    buildCockpitBackendsBatch10(env)["membership-switch"]! as any;
+
+  it("medium tier sku already owned, no duplicate order gate", async () => {
+    const b = backend(tierEnv("2027-01-23T00:00:00Z"));
+    const r = await b.place_order("group_chat", { session: member });
+    expect(r.ok).toBe(false);
+    expect(r.code).toBe("ORDER_ALREADY_OWNED");
+    expect(r.price).toBeNull();
+  });
+
+  it("canvas-saved center switch opens the center face by tier", async () => {
+    const base = defaultTierSwitchConfig();
+    const saved = adminSetTierSwitches(base, {
+      actor_is_admin: true, actor: "usr-a",
+      changes: [
+        { tier: "medium", switches: [...base.tiers.medium, "learning_center"] },
+        { tier: "advanced", switches: [...base.tiers.advanced, "learning_center"] },
+      ],
+      at: new Date().toISOString(), reason: "画布保存学习中心开关",
+    });
+    if (!saved.ok) throw new Error(saved.reason);
+    const b = backend(tierEnv(
+      "2027-01-23T00:00:00Z", [], JSON.stringify(saved.config)));
+    const face = await b.learning_center_face({ session: member });
+    expect(face.ok).toBe(true);
+    expect(face.can_learn).toBe(true);
+    expect(face.price).toBeNull();
+  });
+
+  it("explicit revoke still shuts the center face", async () => {
+    const base = defaultTierSwitchConfig();
+    const saved = adminSetTierSwitches(base, {
+      actor_is_admin: true, actor: "usr-a",
+      changes: [
+        { tier: "medium", switches: [...base.tiers.medium, "learning_center"] },
+        { tier: "advanced", switches: [...base.tiers.advanced, "learning_center"] },
+      ],
+      at: new Date().toISOString(), reason: "画布保存学习中心开关",
+    });
+    if (!saved.ok) throw new Error(saved.reason);
+    const b = backend(tierEnv("2027-01-23T00:00:00Z", [
+      { payload: JSON.stringify({ feature: "learning_center", action: "revoke", expires_at: null, quota: null }) },
+    ], JSON.stringify(saved.config)));
+    const face = await b.learning_center_face({ session: member });
+    expect(face.can_learn).toBe(false);
+    expect(face.can_learn_reason).toBe("switch_off");
   });
 });

@@ -582,6 +582,21 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
     return r ? { row: r, payload: parsePayload(r.payload) } : null;
   }
 
+  // Single verdict road for every internal face (会员本体九):
+  // tier auto-open switches must judge the same on center
+  // faces and sku-owned gates as on can_use — body8 wired
+  // only can_use/batch, so a paid tier (or canvas-saved
+  // switch) still read switch_off inside the centers.
+  // Admin/basic/unknown pay no entitlement or tier query.
+  async function verdictFor(session: CockpitSession, feature: string) {
+    const gated = session.role !== "admin" && ADVANCED.has(feature);
+    const latest = gated
+      ? await latestEntitlement(session.userId, feature) : null;
+    const tierGrant = gated
+      ? await resolveTierSwitchGrant(db, session) : null;
+    return canUseVerdict(session, feature, latest, undefined, tierGrant);
+  }
+
   type PendingOrder = {
     id: string; user_id: string; feature_key: string; sku: string;
     status: string; created_at: number;
@@ -1170,8 +1185,7 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
             return mReject("price_null_not_purchasable", "ORDER_PRICE_PENDING", "价格待定，暂不可下单", null);
           }
           if (session.role !== "admin") {
-            const latest = await latestEntitlement(session.userId, sku);
-            if (canUseVerdict(session, sku, latest).allowed === true) {
+            if ((await verdictFor(session, sku)).allowed === true) {
               return mReject("already_owned", "ORDER_ALREADY_OWNED", "已开通，无需重复下单", cents);
             }
           }
@@ -1359,8 +1373,7 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
           return reject("sellable_off", "ORDER_NOT_SELLABLE", "该套餐暂未开放购买");
         }
         if (session.role !== "admin") {
-          const latest = await latestEntitlement(session.userId, sku);
-          if (canUseVerdict(session, sku, latest).allowed === true) {
+          if ((await verdictFor(session, sku)).allowed === true) {
             return reject("already_owned", "ORDER_ALREADY_OWNED", "已开通，无需重复下单");
           }
         }
@@ -2580,16 +2593,12 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         const subject = target && target !== session.userId
           ? { ...session, userId: target, role: "member" as const }
           : session;
-        const latest = subject.role === "admin" ? null
-          : await latestEntitlement(subject.userId, MARKETING_COPY_FEATURE);
         return planMarketingCopyFace(db, session,
-          canUseVerdict(subject, MARKETING_COPY_FEATURE, latest), target);
+          await verdictFor(subject, MARKETING_COPY_FEATURE), target);
       },
       marketing_copy_create: async (...args: unknown[]) => {
         const { session } = ctxOf(args);
-        const latest = session.role === "admin" ? null
-          : await latestEntitlement(session.userId, MARKETING_COPY_FEATURE);
-        const verdict = canUseVerdict(session, MARKETING_COPY_FEATURE, latest);
+        const verdict = await verdictFor(session, MARKETING_COPY_FEATURE);
         const gate = decideMarketingCopyCreate(verdict, args[0], args[1]);
         if (!gate.ok) return gate;
         const copyId = `mc-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
@@ -2646,16 +2655,12 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         const subject = target && target !== session.userId
           ? { ...session, userId: target, role: "member" as const }
           : session;
-        const latest = subject.role === "admin" ? null
-          : await latestEntitlement(subject.userId, CUSTOMER_SERVICE_FEATURE);
         return planCustomerServiceFace(db, session,
-          canUseVerdict(subject, CUSTOMER_SERVICE_FEATURE, latest), target);
+          await verdictFor(subject, CUSTOMER_SERVICE_FEATURE), target);
       },
       customer_service_submit: async (...args: unknown[]) => {
         const { session } = ctxOf(args);
-        const latest = session.role === "admin" ? null
-          : await latestEntitlement(session.userId, CUSTOMER_SERVICE_FEATURE);
-        const verdict = canUseVerdict(session, CUSTOMER_SERVICE_FEATURE, latest);
+        const verdict = await verdictFor(session, CUSTOMER_SERVICE_FEATURE);
         const gate = decideCustomerServiceSubmit(verdict, args[0], args[1]);
         if (!gate.ok) return gate;
         const ticketId = `cs-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
@@ -2677,16 +2682,12 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         const subject = target && target !== session.userId
           ? { ...session, userId: target, role: "member" as const }
           : session;
-        const latest = subject.role === "admin" ? null
-          : await latestEntitlement(subject.userId, LEARNING_CENTER_FEATURE);
         return planLearningCenterFace(db, session,
-          canUseVerdict(subject, LEARNING_CENTER_FEATURE, latest), target);
+          await verdictFor(subject, LEARNING_CENTER_FEATURE), target);
       },
       learning_center_progress: async (...args: unknown[]) => {
         const { session } = ctxOf(args);
-        const latest = session.role === "admin" ? null
-          : await latestEntitlement(session.userId, LEARNING_CENTER_FEATURE);
-        const verdict = canUseVerdict(session, LEARNING_CENTER_FEATURE, latest);
+        const verdict = await verdictFor(session, LEARNING_CENTER_FEATURE);
         const gate = decideLearningProgress(verdict, args[0], args[1], args[2]);
         if (!gate.ok) return gate;
         const lessonId = str(args[3], 128)
@@ -2712,16 +2713,12 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         const subject = target && target !== session.userId
           ? { ...session, userId: target, role: "member" as const }
           : session;
-        const latest = subject.role === "admin" ? null
-          : await latestEntitlement(subject.userId, CONTENT_REVIEW_FEATURE);
         return planContentReviewFace(db, session,
-          canUseVerdict(subject, CONTENT_REVIEW_FEATURE, latest), target);
+          await verdictFor(subject, CONTENT_REVIEW_FEATURE), target);
       },
       content_review_submit: async (...args: unknown[]) => {
         const { session } = ctxOf(args);
-        const latest = session.role === "admin" ? null
-          : await latestEntitlement(session.userId, CONTENT_REVIEW_FEATURE);
-        const verdict = canUseVerdict(session, CONTENT_REVIEW_FEATURE, latest);
+        const verdict = await verdictFor(session, CONTENT_REVIEW_FEATURE);
         const gate = decideContentReviewSubmit(verdict, args[0], args[1]);
         if (!gate.ok) return gate;
         const reviewId = `cr-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
@@ -2779,16 +2776,12 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         const subject = target && target !== session.userId
           ? { ...session, userId: target, role: "member" as const }
           : session;
-        const latest = subject.role === "admin" ? null
-          : await latestEntitlement(subject.userId, BUSINESS_ASSISTANT_FEATURE);
         return planBusinessAssistantFace(db, session,
-          canUseVerdict(subject, BUSINESS_ASSISTANT_FEATURE, latest), target);
+          await verdictFor(subject, BUSINESS_ASSISTANT_FEATURE), target);
       },
       business_assistant_dispatch: async (...args: unknown[]) => {
         const { session } = ctxOf(args);
-        const latest = session.role === "admin" ? null
-          : await latestEntitlement(session.userId, BUSINESS_ASSISTANT_FEATURE);
-        const verdict = canUseVerdict(session, BUSINESS_ASSISTANT_FEATURE, latest);
+        const verdict = await verdictFor(session, BUSINESS_ASSISTANT_FEATURE);
         const gate = decideBusinessAssistantDispatch(verdict, args[0], args[1]);
         if (!gate.ok) return gate;
         const taskId = `ba-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
@@ -2806,16 +2799,12 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
       health_center_face: async (...args: unknown[]) => {
         const { session } = ctxOf(args);
         const target = str(args[0], 128) || undefined;
-        const latest = session.role === "admin" ? null
-          : await latestEntitlement(session.userId, HEALTH_CENTER_FEATURE);
         return planHealthCenterFace(db, session,
-          canUseVerdict(session, HEALTH_CENTER_FEATURE, latest), target);
+          await verdictFor(session, HEALTH_CENTER_FEATURE), target);
       },
       health_center_record: async (...args: unknown[]) => {
         const { session } = ctxOf(args);
-        const latest = session.role === "admin" ? null
-          : await latestEntitlement(session.userId, HEALTH_CENTER_FEATURE);
-        const verdict = canUseVerdict(session, HEALTH_CENTER_FEATURE, latest);
+        const verdict = await verdictFor(session, HEALTH_CENTER_FEATURE);
         const gate = decideHealthCenterRecord(verdict, args[0], args[1]);
         if (!gate.ok) return gate;
         const entryId = `hc-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
@@ -2833,16 +2822,12 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
       finance_center_face: async (...args: unknown[]) => {
         const { session } = ctxOf(args);
         const target = str(args[0], 128) || undefined;
-        const latest = session.role === "admin" ? null
-          : await latestEntitlement(session.userId, FINANCE_CENTER_FEATURE);
         return planFinanceCenterFace(db, session,
-          canUseVerdict(session, FINANCE_CENTER_FEATURE, latest), target);
+          await verdictFor(session, FINANCE_CENTER_FEATURE), target);
       },
       finance_center_record: async (...args: unknown[]) => {
         const { session } = ctxOf(args);
-        const latest = session.role === "admin" ? null
-          : await latestEntitlement(session.userId, FINANCE_CENTER_FEATURE);
-        const verdict = canUseVerdict(session, FINANCE_CENTER_FEATURE, latest);
+        const verdict = await verdictFor(session, FINANCE_CENTER_FEATURE);
         const gate = decideFinanceCenterRecord(verdict, args[0], args[1], args[2]);
         if (!gate.ok) return gate;
         const entryId = `fc-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
@@ -2861,16 +2846,12 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
       theme_skin_face: async (...args: unknown[]) => {
         const { session } = ctxOf(args);
         const target = str(args[0], 128) || undefined;
-        const latest = session.role === "admin" ? null
-          : await latestEntitlement(session.userId, THEME_SKINS_FEATURE);
         return planThemeSkinFace(db, session,
-          canUseVerdict(session, THEME_SKINS_FEATURE, latest), target);
+          await verdictFor(session, THEME_SKINS_FEATURE), target);
       },
       theme_skin_select: async (...args: unknown[]) => {
         const { session } = ctxOf(args);
-        const latest = session.role === "admin" ? null
-          : await latestEntitlement(session.userId, THEME_SKINS_FEATURE);
-        const verdict = canUseVerdict(session, THEME_SKINS_FEATURE, latest);
+        const verdict = await verdictFor(session, THEME_SKINS_FEATURE);
         const gate = decideThemeSkinSelect(
           verdict, args[0], session.role === "admin");
         if (!gate.ok) return gate;

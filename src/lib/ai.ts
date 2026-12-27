@@ -1597,9 +1597,26 @@ export async function embedMany(texts: readonly string[], env: Env, config: Read
     // Brain blueprint body2: same fail-closed contract as external path.
     // A non-finite, empty or all-zero Workers AI vector would silently
     // poison cosine recall; reject whole batch, never pair partial.
+    // Brain blueprint body98: body2's every() gate skipped sparse holes
+    // (copied onward as undefined) and passed extreme magnitudes —
+    // [1e308, 1e308] or [5e-324, 0] are finite non-zero float64, but
+    // the float32 index casts them to Inf / 0, the exact zero-vector
+    // poison body2 exists to refuse (the external face renormalizes
+    // to unit length; Workers rows go in as-is). Every slot must hold
+    // a finite number and the largest component must survive float32
+    // finite and non-zero; shipped unit vectors sit near 0.1.
     for (const row of data) {
-      if (!Array.isArray(row) || row.length === 0 || !row.every(v => typeof v === "number" && Number.isFinite(v)) || row.every(v => v === 0)) {
-        throw new Error("embedMany: Workers AI embeddings response has no finite non-zero vector");
+      let maxAbs = 0;
+      let denseFinite = Array.isArray(row) && row.length > 0;
+      if (denseFinite) {
+        for (let i = 0; i < row.length; i++) {
+          const v = row[i];
+          if (typeof v !== "number" || !Number.isFinite(v)) { denseFinite = false; break; }
+          if (Math.abs(v) > maxAbs) maxAbs = Math.abs(v);
+        }
+      }
+      if (!denseFinite || maxAbs < 1.4e-45 || maxAbs > 3.4e38) {
+        throw new Error("embedMany: Workers AI embeddings response has no finite non-zero float32-survivable vector");
       }
       // Brain blueprint body3: vectors of mixed dimension cannot share one
       // cosine index; a short/long row would poison recall silently.

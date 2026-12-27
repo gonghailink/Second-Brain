@@ -212,6 +212,14 @@ describe("embedMany() external provider (fork patch #3)", () => {
     await expect(embedMany(["a"], env, { ...EXTERNAL, EMBEDDING_MODEL: "@cf/baai/bge-m3" })).rejects.toThrow(/finite non-zero/);
     env.AI.run = vi.fn().mockResolvedValue({ data: [[0, 0]] });
     await expect(embedMany(["a"], env, { ...EXTERNAL, EMBEDDING_MODEL: "@cf/baai/bge-m3" })).rejects.toThrow(/finite non-zero/);
+    // Brain body98: finite-non-zero float64 extremes cast to Inf/0 in
+    // the float32 index, and a sparse hole copies onward as undefined.
+    for (const row of [[1e308, 1e308], [5e-324, 0], [1, ,] as unknown as number[]]) {
+      env.AI.run = vi.fn().mockResolvedValue({ data: [row] });
+      await expect(embedMany(["a"], env, { ...EXTERNAL, EMBEDDING_MODEL: "@cf/baai/bge-m3" })).rejects.toThrow(/float32-survivable/);
+    }
+    env.AI.run = vi.fn().mockResolvedValue({ data: [[0.6, 0.8]] });
+    await expect(embedMany(["a"], env, { ...EXTERNAL, EMBEDDING_MODEL: "@cf/baai/bge-m3" })).resolves.toEqual([[0.6, 0.8]]);
   });
 
   it("refuses unknown provider and bad external API base before any embedding call", async () => {

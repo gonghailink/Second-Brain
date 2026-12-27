@@ -24,7 +24,9 @@ export function graceMs(env: Env): number {
  * in sync: a change here is a prompt to check there, and vice versa.
  */
 function extractChunkText(d: any): string {
-  if (d?.response) return d.response;
+  // Brain blueprint body8: upstream chunk fields are untrusted shapes; a
+  // non-string response (number/object) must not be coerced into the answer.
+  if (typeof d?.response === "string" && d.response) return d.response;
   const content = d?.choices?.[0]?.delta?.content;
   return typeof content === "string" ? content : "";
 }
@@ -239,8 +241,14 @@ async function chatExternal(
     throw new Error(`chatComplete: external chat endpoint returned HTTP ${response.status}`);
   }
   const payload = await readJsonCapped(response, MAX_EXTERNAL_CHAT_RESPONSE_BYTES, "chatComplete: external chat");
-  const content = payload?.choices?.[0]?.message?.content;
-  if (typeof content !== "string") throw new Error("chatComplete: external chat response has no message content");
+  const choice = payload?.choices?.[0];
+  const content = choice?.message?.content;
+  // Brain blueprint body8: a blank answer is no answer (callers JSON.parse
+  // or digest it as finished text), and finish_reason "length" means the
+  // text was truncated mid-answer — fail closed instead of returning a
+  // partial result as if complete.
+  if (typeof content !== "string" || content.trim() === "") throw new Error("chatComplete: external chat response has no message content");
+  if (choice?.finish_reason === "length") throw new Error("chatComplete: external chat response was truncated (finish_reason length)");
   return content;
 }
 

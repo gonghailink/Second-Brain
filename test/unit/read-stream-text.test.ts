@@ -205,4 +205,9 @@ describe("readStreamText()", () => {
     const stream = streamFromStrings(Array.from({ length: 80 }, () => line));
     await expect(readStreamText(stream)).rejects.toThrow(/too large/);
   });
+
+  it("ignores non-string response fields instead of coercing them into the answer", async () => {
+    const input = 'data: {"response":42}\ndata: {"response":{"x":1}}\ndata: {"response":"ok"}\n';
+    expect(await readStreamText(new Response(input).body!)).toBe("ok");
+  });
 });

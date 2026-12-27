@@ -138,6 +138,16 @@ describe("chatComplete() external provider (fork patch #4)", () => {
     expect(fetchMock.mock.calls[0][0]).toBe("https://gw.example.test/v1/chat/completions");
   });
 
+  it("refuses blank or truncated external answers instead of returning partial text", async () => {
+    const env = makeTestEnv(undefined, { CHAT_API_KEY: "test-key" });
+    stubChatFetch("   ");
+    await expect(chatComplete(env, EXTERNAL, OPTS)).rejects.toThrow(/no message content/);
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({
+      choices: [{ finish_reason: "length", message: { role: "assistant", content: "{\"importance\":" } }],
+    }), { status: 200, headers: { "Content-Type": "application/json" } })));
+    await expect(chatComplete(env, EXTERNAL, OPTS)).rejects.toThrow(/truncated/);
+  });
+
   it("classifyEntry parses the external model's JSON exactly as it parsed Workers AI output", async () => {
     stubChatFetch('{"importance": 5, "canonical": true, "kind": "episodic"}');
     const env = makeTestEnv(undefined, { CHAT_API_KEY: "test-key" });

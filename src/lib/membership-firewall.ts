@@ -49,11 +49,39 @@ function normalizeFieldKey(key: string): string {
   return key.toLowerCase().replace(/[_-]/g, "");
 }
 
+/** Canonical membership path, judged on normalized segments like the
+ *  cockpit gate/dispatch: percent-escapes decoded (encoded slashes and
+ *  backslashes split too), dot segments resolved, lowercased. The
+ *  cockpit faces dispatch on that canonical spelling, so judging the
+ *  raw pathname here let /cockpit/api/%6dembership/intent or
+ *  /cockpit/api/membership/%77ebhook reach the intent/webhook faces
+ *  while skipping this gate entirely — per-IP brake, origin/CSRF,
+ *  content-type and the smuggled-field scan all silently did not run
+ *  on a spelling the dispatcher treats as the same route. Mirrored
+ *  here rather than imported: cockpit-gate-core imports this module. */
+export function canonicalMembershipPath(pathname: string): string {
+  const out: string[] = [];
+  for (const raw of pathname.split("/")) {
+    let decoded = raw;
+    try {
+      decoded = decodeURIComponent(raw);
+    } catch {
+      /* malformed escape: judge the raw segment */
+    }
+    for (const seg of decoded.split(/[\\/]/)) {
+      if (seg === "" || seg === ".") continue;
+      if (seg === "..") out.pop();
+      else out.push(seg.toLowerCase());
+    }
+  }
+  return "/" + out.join("/");
+}
+
 /** True only for the membership prefix itself or paths under it; a sibling
  *  like /cockpit/api/membership-status is not membership surface and must
  *  not be hijacked (or rate-limited) by this gate. */
 export function isMembershipPath(pathname: string): boolean {
-  const path = pathname.toLowerCase();
+  const path = canonicalMembershipPath(pathname);
   return path === MEMBERSHIP_PREFIX || path.startsWith(`${MEMBERSHIP_PREFIX}/`);
 }
 
@@ -161,7 +189,7 @@ export function inspectMembershipRequest(input: {
   signatureHeader?: string | null;
   body?: unknown;
 }): FirewallVerdict {
-  const path = input.pathname.toLowerCase();
+  const path = canonicalMembershipPath(input.pathname);
   if (PROBE_MARKERS.some((m) => path.includes(m))) return deny(404, "not_found");
   if (!isMembershipPath(path)) return deny(404, "not_found");
 

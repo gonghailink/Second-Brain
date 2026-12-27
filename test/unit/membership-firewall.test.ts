@@ -97,6 +97,37 @@ describe("membership firewall gate", () => {
     expect(isMembershipPath("/cockpit/api/membershipXYZ")).toBe(false);
   });
 
+  it("encoded spellings are judged as the route the dispatcher runs", () => {
+    // The cockpit faces dispatch on the canonical (decoded) spelling,
+    // so an encoded membership path reaches intent/webhook — the gate
+    // must judge the same spelling or brake/origin/CSRF/scan skip.
+    for (const p of [
+      "/cockpit/api/%6dembership/intent",
+      "/cockpit/api/membership/%69ntent",
+      "/cockpit%2fapi%2fmembership%2fintent",
+      "/cockpit/api/x/../membership/intent",
+    ]) {
+      expect(isMembershipPath(p)).toBe(true);
+      expect(inspectMembershipRequest({ ...base, method: "POST", pathname: p }).allow).toBe(true);
+      expect(inspectMembershipRequest({ ...base, method: "POST", pathname: p, csrfHeader: null }))
+        .toMatchObject({ status: 403 });
+      expect(inspectMembershipRequest({ ...base, method: "POST", pathname: p, body: { price: 1 } }))
+        .toMatchObject({ status: 400 });
+    }
+    // Encoded webhook still needs a signature; encoded internal
+    // surfaces and probe markers stay generic 404.
+    expect(inspectMembershipRequest({
+      ...base, method: "POST", pathname: "/cockpit/api/membership/%77ebhook",
+    })).toMatchObject({ status: 401 });
+    expect(inspectMembershipRequest({
+      ...base, method: "POST", pathname: "/cockpit/api/membership/%67rant",
+    })).toEqual({ allow: false, status: 404, reason: "not_found" });
+    expect(inspectMembershipRequest({
+      ...base, method: "GET", pathname: "/cockpit/api/membership/%2eenv",
+    })).toEqual({ allow: false, status: 404, reason: "not_found" });
+    expect(isMembershipPath("/cockpit/api/membership%2dstatus")).toBe(false);
+  });
+
   it("content-type must be exactly application/json, parameters allowed", () => {
     const intent = "/cockpit/api/membership/intent";
     expect(inspectMembershipRequest({ ...base, method: "POST", pathname: intent, contentType: "application/jsonx" })).toMatchObject({ status: 415 });

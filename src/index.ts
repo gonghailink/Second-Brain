@@ -31,7 +31,7 @@ import { defaultHandler } from "./routes";
 import { classifyD1DailyLimitError, dailyLimitMcpResponse, dailyLimitRestResponse } from "./lib/daily-limit";
 import { json } from "./lib/http";
 import { withSecurityHeaders } from "./lib/security-headers";
-import { inspectMembershipRequest, isMembershipPath, membershipDenyResponse, MembershipRateLimiter, MEMBERSHIP_ROUTES, readBodyCapped } from "./lib/membership-firewall";
+import { canonicalMembershipPath, inspectMembershipRequest, isMembershipPath, membershipDenyResponse, MembershipRateLimiter, MEMBERSHIP_ROUTES, readBodyCapped } from "./lib/membership-firewall";
 import { COCKPIT_COOKIE } from "./lib/cockpit-gate-core";
 import { ScopeWriteError, ScopeReadError } from "./lib/scope";
 
@@ -126,16 +126,17 @@ export default {
         if (!membershipLimiter.check(ip)) {
           return withSecurityHeaders(membershipDenyResponse(429, "rate_limited"), req.url);
         }
-        // Case-insensitive route match (the gate lowercases paths, so an
-        // uppercase INTENT must not skip the smuggled-field scan), and the
-        // body is measured on the actual stream — content-length alone is
+        // Canonical route match (the gate and the cockpit dispatcher
+        // both judge the decoded spelling, so an uppercase or encoded
+        // INTENT must not skip the smuggled-field scan), and the body
+        // is measured on the actual stream — content-length alone is
         // bypassed by chunked/headerless bodies.
         let body: unknown;
         let measuredLength = Number(req.headers.get("content-length")) || null;
         const intentRoute = MEMBERSHIP_ROUTES.find((r) => r.kind === "intent")!;
         if (
           req.method === "POST" &&
-          url.pathname.toLowerCase() === intentRoute.path
+          canonicalMembershipPath(url.pathname) === intentRoute.path
         ) {
           const raw = await readBodyCapped(req.clone(), intentRoute.maxBodyBytes);
           if (raw === null) {

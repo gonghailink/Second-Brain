@@ -7,8 +7,9 @@ function cockpitT(key){if(typeof t==='function'){const v=t('cockpit.'+key);if(v&
 function cockpitDict(){return new Proxy({},{get:(_,k)=>cockpitT(k)});}
 const TIERS=[{id:'free'},{id:'entry'},{id:'medium'},{id:'advanced'}];
 let cataloguePrices={};
-async function loadCatalogue(){try{const r=await fetch('/cockpit/api/membership/catalogue',{credentials:'same-origin'});const d=await r.json();cataloguePrices={};((d.catalogue&&d.catalogue.tiers)||[]).forEach(x=>{cataloguePrices[x.tier]=x.price_cents==null?undefined:x.price_cents/100;});}catch(e){cataloguePrices={};}return cataloguePrices;}
+async function loadCatalogue(){try{const r=await fetch('/cockpit/api/membership/catalogue',{credentials:'same-origin'});if(!r.ok)throw new Error('catalogue_unavailable');const d=await r.json();cataloguePrices={};((d.catalogue&&d.catalogue.tiers)||[]).forEach(x=>{if(typeof x.price_cents==='number'&&isFinite(x.price_cents)&&x.price_cents>=0)cataloguePrices[x.tier]=x.price_cents/100;});}catch(e){cataloguePrices={};}return cataloguePrices;}
 function tierPrice(id){return cataloguePrices[id]!==undefined?cataloguePrices[id]:'—';}
+function tierPriceLabel(id){const p=tierPrice(id);return typeof p==='number'?'$'+p:'—';}
 const state={lang:'en',owner:'主人',mode:'meeting',previewTier:null,
  matrixSocial:{enabled:false,locked:true,visible:true,unlockHint:'Unlock in Store',dailyReminder:true},
  membership:{sameOrigin:'same-origin',charging:'off',exposedUrls:[],tiers:TIERS},
@@ -128,7 +129,7 @@ function sendQuestion(){if(typeof document==='undefined')return null;const input
 function renderMembership(){if(typeof document==='undefined')return;const box=document.getElementById('membershipBox');box.innerHTML='';
  TIERS.forEach(t=>{const row=document.createElement('div');row.className='tier';
   const a=document.createElement('span');a.textContent=t.id;const b=document.createElement('span');
-  b.textContent='$'+t.price;const pv=document.createElement('button');pv.textContent=cockpitT('preview');pv.onclick=()=>{const r=previewTier(t.id);document.getElementById('panelBody').textContent=r.tier+' $'+r.price+' — '+cockpitT('chargingOff');};row.append(a,b,pv);box.appendChild(row);});
+  b.textContent=tierPriceLabel(t.id);const pv=document.createElement('button');pv.textContent=cockpitT('preview');pv.onclick=()=>{const r=previewTier(t.id);document.getElementById('panelBody').textContent=r.tier+' '+tierPriceLabel(r.tier)+' — '+cockpitT('chargingOff');};row.append(a,b,pv);box.appendChild(row);});
  const note=document.createElement('p');note.textContent=cockpitT('chargingOff');box.appendChild(note);}
 function renderGroups(){if(typeof document==='undefined')return;const box=document.getElementById('groupsBox');box.innerHTML='';
  groupList().forEach(g=>{const d=document.createElement('div');d.className='grp';d.textContent=(g.id==='office'?cockpitT('office'):cockpitT('devGroup'))+' · '+g.members.join(', ');box.appendChild(d);});}
@@ -161,7 +162,7 @@ if(typeof document!=='undefined'){
  const plusBtn=document.getElementById('plusBtn'),plusMenu=document.getElementById('plusMenu');
  plusBtn.onclick=()=>{plusMenu.hidden=!plusMenu.hidden;plusBtn.setAttribute('aria-expanded',String(!plusMenu.hidden));};
  plusMenu.querySelectorAll('[data-talk]').forEach(b=>b.onclick=()=>{const r=selectTalkTarget(b.dataset.talk);plusMenu.hidden=true;plusBtn.setAttribute('aria-expanded','false');if(r&&!r.ok)showPanel('👥',cockpitT('unlock')+' '+cockpitT('reminder'),null);});
- document.getElementById('store').onclick=()=>{renderMembership();showPanel(cockpitT('membership'),cockpitT('chargingOff'),'membershipBox');};
+ document.getElementById('store').onclick=async()=>{renderMembership();showPanel(cockpitT('membership'),cockpitT('chargingOff'),'membershipBox');await loadCatalogue();renderMembership();};
  document.getElementById('groupsBtn').onclick=()=>{renderGroups();showPanel(cockpitT('groups'),'','groupsBox');};
  document.getElementById('chartsBtn').onclick=()=>{renderCharts();showPanel(cockpitT('charts'),state.chartSource+' / '+state.chart,'chartBox');};
  document.getElementById('keyBtn').onclick=()=>showPanel(cockpitT('byoKey'),cockpitT('keyHint')+(state.byoKey.set?' '+state.byoKey.masked:''),'keyBox');

@@ -503,6 +503,7 @@ ck('group_announce_ui','groupAnnounceFace' in html and '内部两群公告' in h
 ck('group_announce_logic','postGroupAnnouncement' in js and 'ackGroupAnnouncement' in js and 'helmsmanRelay:false' in js)
 ck('group_decision_logic','recordGroupDecision' in js and 'pending_brain_write' in js and 'groupDecisionBoard' in js)
 ck('five_lights_honest_source',"color:'unknown'" in js and 'light_source_required' in js and "chat:'green'" not in js)
+ck('membership_price_honest','tierPriceLabel' in js and "'$'+t.price" not in js and 'await loadCatalogue();renderMembership();' in js and 'catalogue_unavailable' in js)
 for n, v in checks: print(n, 'PASS' if v else 'FAIL')
 ok = sum(v for _, v in checks)
 print(f"{ok}/{len(checks)}")

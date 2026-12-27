@@ -842,7 +842,7 @@ function canSpeakInternal(groupId,from,opts){const g=internalGroupOf(groupId);co
 function postInternal(groupId,from,text,opts){const g=internalGroupOf(groupId);const o=(opts&&typeof opts==='object'&&!Array.isArray(opts))?opts:{};
  const t=typeof text==='string'?text.trim():'';if(!g||!t)return null;
  if(t.length>2000)return {ok:false,reason:'text_too_long',groupId,from};
- if(groupTextBad(t))return {ok:false,reason:'text_bad',groupId,from};
+ if(groupTextBad(t)||!personTextKey(t))return {ok:false,reason:'text_bad',groupId,from}; // group_text_variant_gate: invisible group text never posts/pins/replies, variant dressing never duplicates announcement/decision, invisible handover note never transfers duty
  const level=MSG_LEVELS.includes(o.level)?o.level:'daily';
  const mentions=parseMentions(t);
  const gate=canSpeakInternal(groupId,from,{level,situation:o.situation,dispatch:o.dispatch});
@@ -1154,7 +1154,7 @@ function replyGroupMessage(groupId,index,by,text,opts){
  if(!g.members.includes(by))return{ok:false,error:'not_member'};
  const t=typeof text==='string'?text.trim():'';if(!t)return{ok:false,error:'empty_text'};
  if(t.length>2000)return{ok:false,error:'text_too_long'};
- if(groupTextBad(t))return{ok:false,error:'text_bad'};
+ if(groupTextBad(t)||!personTextKey(t))return{ok:false,error:'text_bad'}; // group_text_variant_gate
  const o=opts||{};
  const mentioned=(parent.mentions||parseMentions(parent.text)).includes(by);
  const gate=canSpeakInternal(groupId,by,{_parentMentioned:mentioned,_replyOnly:true,
@@ -1315,7 +1315,7 @@ function handoverDuty(from,to,note,nowMs){
  if(state.dutyHolder!==from)return{ok:false,error:'not_holder',holder:state.dutyHolder};
  const t=typeof note==='string'?note.trim():'';if(!t)return{ok:false,error:'empty_note'};
  if(t.length>500)return{ok:false,error:'note_too_long'};
- if(groupTextBad(t))return{ok:false,error:'note_bad'};
+ if(groupTextBad(t)||!personTextKey(t))return{ok:false,error:'note_bad'}; // group_text_variant_gate
  const at=nowMs;if(!groupTimeGate(at))return{ok:false,error:'bad_time'};
  if(state.dutyLog.length>=500)return{ok:false,error:'duty_log_full'};
  const lastDuty=state.dutyLog[state.dutyLog.length-1];
@@ -1345,10 +1345,10 @@ function postGroupAnnouncement(groupId,by,text,nowMs){
  if(!['helmsman','deeprhys'].includes(by))return{ok:false,error:'announce_chair_only'};
  const t=typeof text==='string'?text.trim():'';if(!t)return{ok:false,error:'empty_text'};
  if(t.length>2000)return{ok:false,error:'text_too_long'};
- if(groupTextBad(t))return{ok:false,error:'text_bad'};
+ if(groupTextBad(t)||!personTextKey(t))return{ok:false,error:'text_bad'}; // group_text_variant_gate
  const at=nowMs;if(!groupTimeGate(at))return{ok:false,error:'bad_time'};
  if(state.groupAnnounce[groupId].length>=500)return{ok:false,error:'announce_log_full'};
- if(state.groupAnnounce[groupId].some(a=>a.by===by&&a.text===t))return{ok:false,error:'duplicate_announcement'};
+ if(state.groupAnnounce[groupId].some(a=>a.by===by&&personTextKey(a.text)===personTextKey(t)))return{ok:false,error:'duplicate_announcement'}; // group_text_variant_gate
  const entry={groupId,by,text:t,at,ackedBy:[by]};
  state.groupAnnounce[groupId].push(entry);
  return{ok:true,groupId,index:state.groupAnnounce[groupId].length-1,by,at,
@@ -1374,10 +1374,10 @@ function recordGroupDecision(groupId,by,text,nowMs){
  if(!g.members.includes(by))return{ok:false,error:'not_member'};
  const t=typeof text==='string'?text.trim():'';if(!t)return{ok:false,error:'empty_text'};
  if(t.length>2000)return{ok:false,error:'text_too_long'};
- if(groupTextBad(t))return{ok:false,error:'text_bad'};
+ if(groupTextBad(t)||!personTextKey(t))return{ok:false,error:'text_bad'}; // group_text_variant_gate
  const at=nowMs;if(!groupTimeGate(at))return{ok:false,error:'bad_time'};
  if(state.groupDecisions.length>=500)return{ok:false,error:'decision_log_full'};
- if(state.groupDecisions.some(d=>d.groupId===groupId&&d.text===t&&!d.written))return{ok:false,error:'duplicate_pending_decision'};
+ if(state.groupDecisions.some(d=>d.groupId===groupId&&personTextKey(d.text)===personTextKey(t)&&!d.written))return{ok:false,error:'duplicate_pending_decision'}; // group_text_variant_gate
  const entry={groupId,by,text:t,at,status:'pending_brain_write',written:false};
  state.groupDecisions.push(entry);
  return{ok:true,groupId,index:state.groupDecisions.length-1,by,at,

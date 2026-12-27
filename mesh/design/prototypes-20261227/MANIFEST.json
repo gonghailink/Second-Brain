@@ -663,5 +663,70 @@
   "path": "mesh/design/prototypes-20261227/scripts/presence_proto.mjs",
   "bytes": 8767,
   "sha256": "37022c28c592d62502f8ba8b1dd2b4eaa4781bbd880946c6ed5ad420ff7075f0"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/batch7-manifest-20261227.md",
+  "bytes": 3780,
+  "sha256": "aa6e5b2a914c023e35b3bf18b81d5f682532c49e2ab3003af0758df9427beb3f"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/knock-watch-20261227.md",
+  "bytes": 2560,
+  "sha256": "023838b86de237059db2b616c382abe659f30493f5dad7aed7942455fa56c910"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/skillcenter-20261227.md",
+  "bytes": 3632,
+  "sha256": "f32bfdf2e87ae90b4d364e004b6d48f72158dec73079d56562b666a225a1d47a"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/backup-noon-20261227.md",
+  "bytes": 4088,
+  "sha256": "1cc077ce206af7a756516789166c0310d48707762de8f91d25950ed688e6c3a3"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/workbench-space-20261227.md",
+  "bytes": 4357,
+  "sha256": "4d8022d69bfc5086c64ea588fa755e485777471c59a7a1b064cb1fd077ca6974"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/workbench-space-refresh-20261227.json",
+  "bytes": 3644,
+  "sha256": "6fcd840e0c31b60351a41577b9d9a8bd57d3cb265e07e25e31b95a63aa0158f5"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/ci-alarm-prep-20261227.md",
+  "bytes": 2521,
+  "sha256": "e44c0b9f2509d66cdde3d8bda6f2897d5d52565b0cf6094ad4df42927c4ac6a2"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/reference-0900-20261227.md",
+  "bytes": 2033,
+  "sha256": "7cb2bc8b3089093e5474ddde15a6f9690b44b2415ac1cfb1a52701e3860be1bf"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/reply-watch-20261227.md",
+  "bytes": 2667,
+  "sha256": "35acb6fc06c98c16372542d669e93bebce6a3cf2b5489c7d5a33b2cd387f0110"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/d1-noon-20261227.md",
+  "bytes": 3275,
+  "sha256": "1fa1650970e3faab54221da7f8328daf7289af5484d53a9a59a4f2d2f155e274"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/gba-window-20261227.md",
+  "bytes": 4820,
+  "sha256": "7414694d978aaf80a2dac45688a127d621ab46c422f46228ea119fddd834a379"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/scripts/workbench_space_refresh.py",
+  "bytes": 10306,
+  "sha256": "f5b3f256b851915c2dbfccdd46255a4fb868ce928c56a487bec390de365195dd"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/scripts/d1_noon_gate.py",
+  "bytes": 4020,
+  "sha256": "95eb8197756c8945a606a856c872ee4875ef120d6018a9f369a8f8e1231fc49e"
  }
 ]

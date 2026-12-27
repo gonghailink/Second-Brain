@@ -1,0 +1,166 @@
+{
+ "schema": "workbench.space.refresh.v1",
+ "generated_at": "2026-12-27T08:55:58.087339+08:00",
+ "timezone": "Asia/Shanghai",
+ "ok": true,
+ "production_ready": false,
+ "deployed": false,
+ "stale_after_seconds": 180,
+ "lease_seconds": 600,
+ "fresh_ruling": "pending_commander_ruling",
+ "seats": [
+  {
+   "seat": "liudi",
+   "ok": true,
+   "missing": [],
+   "presence": {
+    "status": "working",
+    "currentWork": "非常6+1六线真样机/补丁滚动+08:50敲指挥官核恢复",
+    "artifactPath": "mesh/design/evac-precheck-20261227.md",
+    "at": "2026-12-27T08:06:18+08:00",
+    "age_s": 2980.1,
+    "stale": true,
+    "within_lease": false,
+    "fresh_renew150": false,
+    "fresh_fresh330": false,
+    "bytes": 214
+   },
+   "tasks": {
+    "at": "2026-12-25T22:20:48+08:00",
+    "age_s": 124510.1,
+    "stale": true,
+    "total": 2,
+    "counts5": {
+     "todo": 1,
+     "doing": 0,
+     "review": 1,
+     "done": 0,
+     "blocked": 0
+    },
+    "unknown_statuses": [],
+    "rows": [
+     {
+      "id": "CMD355",
+      "status": "done-pending-verify",
+      "state5": "review",
+      "title": "数据面打通:主席心跳已写账本"
+     },
+     {
+      "id": "CMD356",
+      "status": "pending-main-seat",
+      "state5": "todo",
+      "title": "裁:metacog第二轮新窗"
+     }
+    ],
+    "bytes": 439
+   }
+  },
+  {
+   "seat": "deeprhys",
+   "ok": true,
+   "missing": [],
+   "presence": {
+    "status": "working",
+    "currentWork": "防假死sweep节律+gw对接",
+    "artifactPath": "workspace/brain-maintenance/anti-stall-gate-20261225/sweep_rhythm.py",
+    "at": "2026-12-25T22:42:00+08:00",
+    "age_s": 123238.1,
+    "stale": true,
+    "within_lease": false,
+    "fresh_renew150": false,
+    "fresh_fresh330": false,
+    "bytes": 203
+   },
+   "tasks": {
+    "at": "2026-12-26T07:09:59+08:00",
+    "age_s": 92759.1,
+    "stale": true,
+    "total": 8,
+    "counts5": {
+     "todo": 2,
+     "doing": 1,
+     "review": 1,
+     "done": 3,
+     "blocked": 1
+    },
+    "unknown_statuses": [],
+    "rows": [
+     {
+      "id": "L1",
+      "status": "done-pending-verify",
+      "state5": "review",
+      "title": "CI推仓包23步组装"
+     },
+     {
+      "id": "L2",
+      "status": "done",
+      "state5": "done",
+      "title": "verify存量收编100%"
+     },
+     {
+      "id": "L3",
+      "status": "done",
+      "state5": "done",
+      "title": "影子registry合并入正本195件"
+     },
+     {
+      "id": "L4",
+      "status": "done",
+      "state5": "done",
+      "title": "派单注册门模板"
+     },
+     {
+      "id": "L5",
+      "status": "running",
+      "state5": "doing",
+      "title": "工作台任务板推送准备"
+     },
+     {
+      "id": "B1",
+      "status": "blocked",
+      "state5": "blocked",
+      "title": "六弟434真链整批补推"
+     },
+     {
+      "id": "Q1",
+      "status": "queued",
+      "state5": "todo",
+      "title": "三件套哨装机与归档执行"
+     },
+     {
+      "id": "Q2",
+      "status": "queued",
+      "state5": "todo",
+      "title": "阿拉丁周源首跑点火"
+     }
+    ],
+    "bytes": 1686
+   }
+  }
+ ],
+ "local_liudi": {
+  "heartbeat": {
+   "bj": "2026-12-27T08:55:38+08:00",
+   "age_s": 20.1,
+   "stale": false
+  },
+  "presence_renew": {
+   "last_ok_bj": "2026-12-27T08:54:58+08:00",
+   "age_s": 65.8,
+   "within_lease": true,
+   "fail_streak": 0,
+   "note": "六弟席施工中: 工作台刷新准备 (2026-12-27T08:54:53+08:00)"
+  }
+ },
+ "paired_fresh_renew150": false,
+ "paired_fresh_fresh330": false,
+ "paired_within_lease": false,
+ "task_totals5": {
+  "todo": 3,
+  "doing": 1,
+  "review": 2,
+  "done": 3,
+  "blocked": 1
+ },
+ "sellable": 0
+}

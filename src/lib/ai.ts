@@ -443,6 +443,14 @@ export function embedBatchSize(model: string): number {
  * ignored on the Workers AI path. The default provider keeps the shipped
  * behaviour byte for byte.
  */
+// Brain blueprint body22: body5 refused a non-positive dimension, but no
+// ceiling — a config value with a few extra zeros (384000 for 384) burned
+// an embedding call whose vectors could never match the index, the mirror
+// of body19/body20. The config rule already caps EMBEDDING_DIM at 4096;
+// enforce the same ceiling here so a directly-passed config cannot bypass
+// it. Anything above fails closed before any call.
+export const MAX_EMBEDDING_DIM = 4096;
+
 export async function embedMany(texts: readonly string[], env: Env, config: Readonly<Config> = DEFAULTS, kind: EmbedKind = "passage"): Promise<number[][]> {
   // Brain blueprint body4: a blank text has no meaning to embed; pairing it
   // with a vector would poison recall and burn quota. Reject before any call.
@@ -454,7 +462,7 @@ export async function embedMany(texts: readonly string[], env: Env, config: Read
   // truncate external vectors to an empty/short prefix (silent recall
   // poison), a blank model cannot be routed, and an unknown kind would be
   // forwarded as a bogus input_type to the external endpoint.
-  if (!Number.isInteger(config.EMBEDDING_DIM) || config.EMBEDDING_DIM < 1) throw new Error("embedMany: EMBEDDING_DIM must be a positive integer");
+  if (!Number.isInteger(config.EMBEDDING_DIM) || config.EMBEDDING_DIM < 1 || config.EMBEDDING_DIM > MAX_EMBEDDING_DIM) throw new Error(`embedMany: EMBEDDING_DIM must be a positive integer up to ${MAX_EMBEDDING_DIM}`);
   if (typeof config.EMBEDDING_MODEL !== "string" || config.EMBEDDING_MODEL.trim() === "") throw new Error("embedMany: EMBEDDING_MODEL must not be blank");
   if (kind !== "passage" && kind !== "query") throw new Error("embedMany: kind must be passage or query");
   // Brain blueprint body6: an unknown provider must not silently fall back

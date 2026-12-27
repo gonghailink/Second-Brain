@@ -198,6 +198,8 @@ describe("embedMany() external provider (fork patch #3)", () => {
     env.AI.run = vi.fn();
     await expect(embedMany(["a"], env, { ...EXTERNAL, EMBEDDING_DIM: 0 })).rejects.toThrow(/positive integer/);
     await expect(embedMany(["a"], env, { ...EXTERNAL, EMBEDDING_DIM: 1.5 })).rejects.toThrow(/positive integer/);
+    await expect(embedMany(["a"], env, { ...EXTERNAL, EMBEDDING_DIM: 4097 })).rejects.toThrow(/positive integer up to 4096/);
+    await expect(embedMany(["a"], env, { ...EXTERNAL, EMBEDDING_DIM: 384000 })).rejects.toThrow(/positive integer up to 4096/);
     await expect(embedMany(["a"], env, { ...EXTERNAL, EMBEDDING_MODEL: "  " })).rejects.toThrow(/must not be blank/);
     await expect(embedMany(["a"], env, EXTERNAL, "document" as never)).rejects.toThrow(/kind must be/);
     expect(fetchMock).not.toHaveBeenCalled();

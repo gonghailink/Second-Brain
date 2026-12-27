@@ -563,6 +563,14 @@ assert.strictEqual(m.setGroupQuiet('dev','liudi',5000000+3600*1000,5000000).ok,t
 assert.strictEqual(m.setGroupQuiet('dev','deeprhys',5000000+3600*1000,5001000).error,'quiet_owned');
 assert.strictEqual(m.clearGroupQuiet('dev','deeprhys').error,'quiet_owned');
 assert.strictEqual(m.clearGroupQuiet('dev','liudi').quiet,false);
+assert.strictEqual(m.postGroupAnnouncement('office','liudi','x-announce',6000000).error,'announce_chair_only');
+assert.strictEqual(m.postGroupAnnouncement('office','helmsman','x'.repeat(2001),6000001).error,'text_too_long');
+assert.strictEqual(m.postGroupAnnouncement('office','deeprhys',m.groupAnnouncementBoard().groups[0].items[0].text,6000002).error,'duplicate_announcement');
+assert.strictEqual(m.recordGroupDecision('dev','liudi',m.groupDecisionBoard().items[0].text,6000010).error,'duplicate_pending_decision');
+assert.strictEqual(m.recordGroupDecision('dev','liudi','y'.repeat(2001),6000011).error,'text_too_long');
+assert.strictEqual(m.handoverDuty('liudi','deeprhys','z'.repeat(501),6000020).error,'note_too_long');
+assert.strictEqual(m.handoverDuty('liudi','deeprhys','stale',2999999).error,'stale_handover');
+assert.strictEqual(m.dutyBoard().holder,'liudi');
 console.log('node ok');
 """, str(H/'app.js'), str(H.parents[2]/'public/js/i18n.js')], capture_output=True, text=True)
 if node.returncode != 0:
@@ -623,6 +631,7 @@ ck('presence_heartbeat_source_gate','presence_heartbeat_source_required' in js)
 ck('presence_source_gate','presence_source_required' in js and 'stale_heartbeat' in js and "state.presence[m]!=='offline'" not in js)
 ck('group_relay_reply_authz','chair_dispatch_only' in js and "dispatchedBy:by==='deeprhys'?undefined:'deeprhys'" not in js and 'text_too_long' in js)
 ck('group_p0_quiet_gate','p0_pin_helmsman_only' in js and 'quiet_too_long' in js and 'quiet_owned' in js)
+ck('group_announce_decision_gate','announce_chair_only' in js and 'duplicate_announcement' in js and 'duplicate_pending_decision' in js and 'stale_handover' in js)
 for n, v in checks: print(n, 'PASS' if v else 'FAIL')
 ok = sum(v for _, v in checks)
 print(f"{ok}/{len(checks)}")

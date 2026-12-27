@@ -1130,7 +1130,10 @@ function handoverDuty(from,to,note,nowMs){
  if(from===to)return{ok:false,error:'same_member'};
  if(state.dutyHolder!==from)return{ok:false,error:'not_holder',holder:state.dutyHolder};
  const t=String(note||'').trim();if(!t)return{ok:false,error:'empty_note'};
- const at=Number(nowMs);if(!Number.isFinite(at))return{ok:false,error:'bad_time'};
+ if(t.length>500)return{ok:false,error:'note_too_long'};
+ const at=Number(nowMs);if(!Number.isFinite(at)||at<=0)return{ok:false,error:'bad_time'};
+ const lastDuty=state.dutyLog[state.dutyLog.length-1];
+ if(lastDuty&&at<=lastDuty.at)return{ok:false,error:'stale_handover',holder:state.dutyHolder};
  const entry={from,to,note:t,at,groups:['office','dev'],unackedP0:unackedP0Board().count};
  state.dutyLog.push(entry);state.dutyHolder=to;
  return{ok:true,from,to,holder:to,at,unackedP0:entry.unackedP0,
@@ -1153,8 +1156,11 @@ state.groupDecisions=state.groupDecisions||[];
 function postGroupAnnouncement(groupId,by,text,nowMs){
  const g=state.internalGroups[groupId];if(!g)return null;
  if(!g.members.includes(by))return{ok:false,error:'not_member'};
+ if(!['helmsman','deeprhys'].includes(by))return{ok:false,error:'announce_chair_only'};
  const t=String(text||'').trim();if(!t)return{ok:false,error:'empty_text'};
- const at=Number(nowMs);if(!Number.isFinite(at))return{ok:false,error:'bad_time'};
+ if(t.length>2000)return{ok:false,error:'text_too_long'};
+ const at=Number(nowMs);if(!Number.isFinite(at)||at<=0)return{ok:false,error:'bad_time'};
+ if(state.groupAnnounce[groupId].some(a=>a.by===by&&a.text===t))return{ok:false,error:'duplicate_announcement'};
  const entry={groupId,by,text:t,at,ackedBy:[by]};
  state.groupAnnounce[groupId].push(entry);
  return{ok:true,groupId,index:state.groupAnnounce[groupId].length-1,by,at,
@@ -1179,7 +1185,9 @@ function recordGroupDecision(groupId,by,text,nowMs){
  const g=state.internalGroups[groupId];if(!g)return null;
  if(!g.members.includes(by))return{ok:false,error:'not_member'};
  const t=String(text||'').trim();if(!t)return{ok:false,error:'empty_text'};
- const at=Number(nowMs);if(!Number.isFinite(at))return{ok:false,error:'bad_time'};
+ if(t.length>2000)return{ok:false,error:'text_too_long'};
+ const at=Number(nowMs);if(!Number.isFinite(at)||at<=0)return{ok:false,error:'bad_time'};
+ if(state.groupDecisions.some(d=>d.groupId===groupId&&d.text===t&&!d.written))return{ok:false,error:'duplicate_pending_decision'};
  const entry={groupId,by,text:t,at,status:'pending_brain_write',written:false};
  state.groupDecisions.push(entry);
  return{ok:true,groupId,index:state.groupDecisions.length-1,by,at,

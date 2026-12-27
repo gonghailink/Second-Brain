@@ -1227,7 +1227,7 @@ function renderPresenceLights(){
  return{ok:true,updated};}
 function presenceHeartbeat(member,nowMs,evidence){
  if(!(typeof member==='string'&&Object.prototype.hasOwnProperty.call(state.presence,member)))return{ok:false,error:'unknown_member'};
- const t=Number(nowMs);if(!Number.isFinite(t)||t<=0)return{ok:false,error:'bad_time'};
+ const t=nowMs;if(typeof t!=='number'||!Number.isFinite(t)||t<=0)return{ok:false,error:'bad_time'}; // presence_time_type_gate: real numeric ms only, no coerced heartbeat/stale mutation
  const ev=(evidence&&typeof evidence==='object'&&!Array.isArray(evidence))?evidence:{};
  const source=cleanPersonText(ev.source,200)||'';
  const observed_at=typeof (ev.observed_at||ev.observedAt)==='string'?(ev.observed_at||ev.observedAt).trim():'';
@@ -1240,7 +1240,8 @@ function presenceHeartbeat(member,nowMs,evidence){
  renderPresenceLights();
  return{ok:true,member,at:t,presence:state.presence[member],source,observed_at};}
 function presenceStaleBoard(nowMs,staleMs){
- const t=Number(nowMs),s=Number(staleMs)>0?Number(staleMs):120000;
+ const t=nowMs;if(typeof t!=='number'||!Number.isFinite(t)||t<=0)return{ok:false,error:'bad_time'};
+ const s=staleMs===undefined?120000:staleMs;if(typeof s!=='number'||!Number.isFinite(s)||s<=0||s>86400000)return{ok:false,error:'bad_stale_window'};
  const members=['helmsman','deeprhys','liudi'].map(m=>{
   const beat=state.presenceBeat[m];
   const age=beat===undefined?null:t-beat;

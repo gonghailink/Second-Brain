@@ -664,6 +664,10 @@ export async function handleMembershipSessionRoute(
       features: entry.features,
       channel: channels[0],
       granted: false,
+      // Hard face on every minted intent, contract or not: the
+      // cockpit must never read a 201 as sellable/charging.
+      sellable: 0,
+      charging: false,
       ...(contractOrder && contractOrder.ok
         ? {
             amount_cents: contractOrder.amountCents,
@@ -675,8 +679,6 @@ export async function handleMembershipSessionRoute(
                   pay_organ: payWire.request.organ,
                   pay_shadow: true,
                   pay_reconciled: true,
-                  sellable: 0,
-                  charging: false,
                 }
               : {}),
           }

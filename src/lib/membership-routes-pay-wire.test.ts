@@ -67,6 +67,21 @@ describe("membership intent pay-organ shadow wire", () => {
       sellable: 0, charging: false,
     });
   });
+  it("no-contract catalogue mint still carries sellable=0 charging=false face", async () => {
+    const r = await handleMembershipSessionRoute(
+      new Request("https://x/cockpit/api/membership/intent", {
+        method: "POST", body: JSON.stringify({ package_id: "entry" }),
+      }),
+      new URL("https://x/cockpit/api/membership/intent"),
+      session,
+      { ...deps(0, false, [{ packageId: "entry", features: [], price: 1500 }]),
+        loadContract: undefined },
+    );
+    expect(r?.status).toBe(201);
+    expect(await r?.json()).toMatchObject({
+      ok: true, granted: false, sellable: 0, charging: false,
+    });
+  });
   it("catalogue price matching contract mints reconciled intent", async () => {
     const r = await call(1, true, undefined,
       [{ packageId: "entry", features: ["data_basic"], price: 1500 }]);

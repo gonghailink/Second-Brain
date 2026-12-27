@@ -315,10 +315,17 @@ export function applyMemberWebhook(
     if (cur && cur.status === "active") {
       // Overdue organ: grace first, downgrade after, never delete data.
       // Grace/ended subs are never re-extended or resurrected here.
+      // Cancel / payment failure stops future charging, it does not
+      // claw back a period already paid for: grace runs from the
+      // paid-through day when that is still ahead. A refund returns
+      // the money, so its grace runs from the refund day instead.
+      const graceBase = event.type === "refund"
+        ? todayDay
+        : Math.max(todayDay, validDay(cur.paidThroughDay) ? cur.paidThroughDay : todayDay);
       subs.set(event.userId, {
         tier: cur.tier,
         status: "grace",
-        graceUntilDay: graceUntil(cfg, todayDay),
+        graceUntilDay: graceUntil(cfg, graceBase),
         ...(validDay(cur.paidThroughDay)
           ? { paidThroughDay: cur.paidThroughDay }
           : {}),

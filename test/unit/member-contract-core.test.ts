@@ -333,3 +333,26 @@ describe("member contract paid-through horizon gate (body38)", () => {
     expect(stack.next.subscriptions.get("u1")?.paidThroughDay).toBe(766);
   });
 });
+
+describe("member contract paid-period preservation gate (body39)", () => {
+  it("cancel keeps the paid-through period plus grace, never reclaims early", () => {
+    const c = applyMemberWebhook(cfg, paid, { id: "c39", type: "cancel", userId: "u1" }, true, 110).next;
+    expect(c.subscriptions.get("u1")).toEqual({
+      tier: "entry", status: "grace", graceUntilDay: 137, paidThroughDay: 130,
+    });
+    expect(memberEntitlement(cfg, c, "u1", "data1", false, 130)).toBe(true);
+    expect(memberEntitlement(cfg, c, "u1", "data1", false, 137)).toBe(true);
+    expect(memberEntitlement(cfg, c, "u1", "data1", false, 138)).toBe(false);
+  });
+  it("payment failure before expiry keeps paid period; refund still reclaims after grace from refund day", () => {
+    const f = applyMemberWebhook(cfg, paid, { id: "f39", type: "payment_failed", userId: "u1" }, true, 110).next;
+    expect(f.subscriptions.get("u1")?.graceUntilDay).toBe(137);
+    expect(memberEntitlement(cfg, f, "u1", "data1", false, 130)).toBe(true);
+    const r = applyMemberWebhook(cfg, paid, { id: "r39", type: "refund", userId: "u1" }, true, 110).next;
+    expect(r.subscriptions.get("u1")?.graceUntilDay).toBe(117);
+    expect(memberEntitlement(cfg, r, "u1", "data1", false, 118)).toBe(false);
+    // failure after the paid period already ended: grace from today only
+    const late = applyMemberWebhook(cfg, paid, { id: "f40", type: "payment_failed", userId: "u1" }, true, 200).next;
+    expect(late.subscriptions.get("u1")?.graceUntilDay).toBe(207);
+  });
+});

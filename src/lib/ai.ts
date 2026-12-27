@@ -687,6 +687,31 @@ export function jitterRetryDelayMs(delayMs: number, rand: () => number = Math.ra
   return delayMs + Math.floor(unit * Math.min(250, delayMs / 2));
 }
 
+// Brain blueprint body95: body94 aborted in-flight fetches/Workers
+// calls on the first batch failure, but a batch sitting in retry
+// backoff (up to the 5s capped Retry-After) slept straight through
+// the abort, and the pool's Promise.all rejected while sibling
+// workers were still running — orphan batches outliving the
+// embedMany call that spawned them, timers and quota burn trailing
+// a caller that had already moved on. Backoff sleep is abortable
+// on both faces, and the pool settles every worker before the
+// first error rejects (see embedMany).
+function sleepAbortable(ms: number, signal?: AbortSignal): Promise<void> {
+  signal?.throwIfAborted();
+  if (!signal) return new Promise(resolve => setTimeout(resolve, ms));
+  return new Promise((resolve, reject) => {
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(signal.reason ?? new Error("aborted"));
+    };
+    const timer = setTimeout(() => {
+      signal.removeEventListener("abort", onAbort);
+      resolve();
+    }, ms);
+    signal.addEventListener("abort", onAbort, { once: true });
+  });
+}
+
 async function runWorkers<T>(env: Env, model: string, input: unknown, timeoutMs: number, label: string, signal?: AbortSignal): Promise<T> {
   for (let attempt = 1; ; attempt++) {
     // Brain blueprint body94: a sibling batch already failed — do not
@@ -697,7 +722,7 @@ async function runWorkers<T>(env: Env, model: string, input: unknown, timeoutMs:
       return await withWorkersTimeout(env.AI.run(model as any, input as any), timeoutMs, label, signal) as T;
     } catch (e) {
       if (signal?.aborted || attempt >= WORKERS_RETRY_ATTEMPTS || !transientWorkersError(e)) throw e;
-      await new Promise(resolve => setTimeout(resolve, jitterRetryDelayMs(workersRetryDelayMs(e, attempt))));
+      await sleepAbortable(jitterRetryDelayMs(workersRetryDelayMs(e, attempt)), signal);
     }
   }
 }
@@ -1244,7 +1269,7 @@ async function fetchExternal(url: string, init: Omit<RequestInit, "signal">, tim
       if (signal?.aborted || !(e instanceof TypeError) || attempt === EXTERNAL_RETRY_ATTEMPTS) throw e;
       lastError = e;
     }
-    await new Promise(resolve => setTimeout(resolve, jitterRetryDelayMs(delay)));
+    await sleepAbortable(jitterRetryDelayMs(delay), signal);
   }
   throw lastError;
 }
@@ -1565,6 +1590,7 @@ export async function embedMany(texts: readonly string[], env: Env, config: Read
   // is degraded. First failure stops new batches from starting;
   // in-flight batches settle, the original error still rejects.
   let batchFailed = false;
+  let firstError: unknown;
   const poolWorker = async (): Promise<void> => {
     for (;;) {
       if (batchFailed) return;
@@ -1575,13 +1601,22 @@ export async function embedMany(texts: readonly string[], env: Env, config: Read
       } catch (e) {
         if (!batchFailed) {
           batchFailed = true;
+          firstError = e;
           poolAbort.abort(e);
         }
-        throw e;
+        return;
       }
     }
   };
-  await Promise.all(Array.from({ length: Math.min(4, batches.length) }, () => poolWorker()));
+  // Brain blueprint body95: Promise.all rejected on the first
+  // worker while its siblings were still in flight — orphan
+  // batches kept burning quota after embedMany had already thrown
+  // to a caller that moved on (or whose isolate was torn down
+  // mid-write). Settle every worker first; body94's abort plus
+  // abortable backoff keep that wait short, and the first error
+  // still rejects unchanged.
+  await Promise.allSettled(Array.from({ length: Math.min(4, batches.length) }, () => poolWorker()));
+  if (batchFailed) throw firstError;
   const out: number[][] = batchResults.flat();
   if (unique.length === snapshot.length) return out;
   const byText = new Map(unique.map((t, i) => [t, out[i]]));

@@ -1032,4 +1032,55 @@ const env = makeTestEnv(undefined, { EMBEDDING_API_KEY: "test-key" });
     expect(signals.length).toBeGreaterThan(1);
     expect(signals.every(sig => sig.aborted)).toBe(true);
   });
+
+  it("body95: pool settles in-flight batches and backoff sleep is abortable", async () => {
+    const env = makeTestEnv(undefined, { EMBEDDING_API_KEY: "k" });
+    const texts = Array.from({ length: 150 }, (_, i) => `t${i}`);
+    // Phase 1: siblings ignore the abort signal and finish at 300ms.
+    // embedMany must not reject at the 30ms failure while they are
+    // still running as orphans.
+    let startedCalls = 0;
+    let settledCalls = 0;
+    const hangFn = vi.fn().mockImplementation(async (_url: string, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body ?? "{}"));
+      const input = body.input as string[];
+      startedCalls++;
+      try {
+        if (input[0] === "t0") {
+          await new Promise(r => setTimeout(r, 30));
+          return new Response("bad", { status: 400 });
+        }
+        await new Promise(r => setTimeout(r, 300));
+        const data = input.map((t, i) => ({ index: i, embedding: [1, 0, 0] }));
+        return new Response(JSON.stringify({ data }), { status: 200, headers: { "Content-Type": "application/json" } });
+      } finally {
+        settledCalls++;
+      }
+    });
+    vi.stubGlobal("fetch", hangFn);
+    await expect(embedMany(texts, env, EXTERNAL)).rejects.toThrow("HTTP 400");
+    expect(startedCalls).toBeLessThanOrEqual(4);
+    expect(settledCalls).toBe(startedCalls);
+    // Phase 2: siblings sit in 5s Retry-After backoff when the first
+    // batch fails. Pool settle must not wait out the backoff — the
+    // sleep itself is abortable.
+    const busyFn = vi.fn().mockImplementation(async (_url: string, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body ?? "{}"));
+      const input = body.input as string[];
+      if (input[0] === "t0") {
+        await new Promise(r => setTimeout(r, 30));
+        return new Response("bad", { status: 400 });
+      }
+      return new Response("busy", { status: 503, headers: { "Retry-After": "5" } });
+    });
+    vi.stubGlobal("fetch", busyFn);
+    const started = Date.now();
+    await expect(embedMany(texts, env, EXTERNAL)).rejects.toThrow("HTTP 400");
+    expect(Date.now() - started).toBeLessThan(2000);
+    expect(busyFn.mock.calls.length).toBeLessThanOrEqual(4);
+    // No retry fetch fires after the rejection either.
+    const callsAtReject = busyFn.mock.calls.length;
+    await new Promise(r => setTimeout(r, 300));
+    expect(busyFn.mock.calls.length).toBe(callsAtReject);
+  });
 });

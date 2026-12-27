@@ -267,6 +267,19 @@ export function normalizedPathSegments(pathname: string): string[] {
   return out;
 }
 
+/** Canonical cockpit path for API-face dispatch, same normalized
+ *  spelling the gate judges: login/logout already dispatch on it,
+ *  but the API faces compared the raw pathname, so an encoded
+ *  /%63ockpit/api/weather or /cockpit/%61pi/gw-ticket passed the
+ *  gate as a cockpit path, missed every API face, and fell through
+ *  to the asset face (GET served/404ed as a file, POST 405) — the
+ *  face silently did not run on a spelling the asset layer treats
+ *  as the same. Case is preserved: faces that were case-sensitive
+ *  stay so, faces that lowercased keep lowercasing this. */
+export function canonicalCockpitPath(pathname: string): string {
+  return "/" + normalizedPathSegments(pathname).join("/");
+}
+
 export function isAdminCockpitPath(pathname: string): boolean {
   const segs = normalizedPathSegments(pathname);
   return segs[0] === "cockpit" && segs[1] === "admin";

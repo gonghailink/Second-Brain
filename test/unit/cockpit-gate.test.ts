@@ -21,6 +21,7 @@ import {
   isCockpitLoginPath,
   isCockpitLogoutPath,
   isCockpitPath,
+  canonicalCockpitPath,
   isSafeCockpitAssetMethod,
   parseCookie,
   parseSession,
@@ -104,6 +105,14 @@ describe("cockpit gate", () => {
     expect(isCockpitLogoutPath("/cockpit/logout/extra")).toBe(false);
     expect(isCockpitLogoutPath("/cockpit/login")).toBe(false);
     expect(isCockpitLogoutPath("/cockpitfoo/logout")).toBe(false);
+    // API-face dispatch canonicalizes the same way: encoded or
+    // dot-segment spellings name the same face, case preserved.
+    expect(canonicalCockpitPath("/cockpit/api/weather")).toBe("/cockpit/api/weather");
+    expect(canonicalCockpitPath("/%63ockpit/api/weather")).toBe("/cockpit/api/weather");
+    expect(canonicalCockpitPath("/cockpit/%61pi/gw-ticket")).toBe("/cockpit/api/gw-ticket");
+    expect(canonicalCockpitPath("/cockpit%2fapi%2fweather")).toBe("/cockpit/api/weather");
+    expect(canonicalCockpitPath("/cockpit/api/../api/weather")).toBe("/cockpit/api/weather");
+    expect(canonicalCockpitPath("/cockpit/API/weather")).toBe("/cockpit/API/weather");
   });
   it("cookie parse + 7d header + session parse guards", () => {
     expect(parseCookie("a=1; sb_cockpit=abc123; b=2", "sb_cockpit")).toBe("abc123");

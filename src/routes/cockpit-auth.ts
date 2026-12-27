@@ -24,6 +24,7 @@ import {
   isCockpitLoginPath,
   isCockpitLogoutPath,
   isCockpitPath,
+  canonicalCockpitPath,
   isSafeCockpitAssetMethod,
   isNavigationRequest,
   parseCookie,
@@ -460,12 +461,22 @@ export async function handleCockpitRoutes(
 ): Promise<Response | null> {
   if (!isCockpitPath(url.pathname)) return null;
   const cenv = env as CockpitEnv;
+  // API faces dispatch on the canonical (decoded, dot-resolved)
+  // spelling the gate judges, like login/logout: comparing the raw
+  // pathname let an encoded /%63ockpit/api/weather pass the gate,
+  // miss every API face, and fall through to the asset face.
+  // Handlers get the canonical URL too — several re-judge the
+  // pathname themselves and would return null on the raw spelling.
+  const facePath = canonicalCockpitPath(url.pathname);
+  const facePathLower = facePath.toLowerCase();
+  const faceUrl = new URL(url);
+  faceUrl.pathname = facePath;
 
   // Payment webhook: channels carry no cockpit session, so this one
   // narrow route runs before the session gate. The firewall gate in
   // src/index.ts has already refused unsigned/oversized traffic; the
   // core refuses again and fails closed while no verifier is wired.
-  if (url.pathname.toLowerCase() === "/cockpit/api/membership/webhook") {
+  if (facePathLower === "/cockpit/api/membership/webhook") {
     if (request.method !== "POST") return jsonError(405, "method_not_allowed");
     return handleMembershipWebhook(request, membershipDeps(cenv));
   }
@@ -529,13 +540,13 @@ export async function handleCockpitRoutes(
       // 401 degraded rendering: pure visual plans (particle
       // brain, colorful backdrop) serve without a session,
       // per-IP braked; everything else keeps its 401.
-      if ((url.pathname === "/cockpit/api/call" || url.pathname === "/cockpit/api/batch") && request.method === "POST") {
+      if ((facePath === "/cockpit/api/call" || facePath === "/cockpit/api/batch") && request.method === "POST") {
         const ip = request.headers.get("cf-connecting-ip") ?? "unknown";
         if (!checkDegradedVisualBrake(ip)) {
           return jsonError(429, "rate_limited");
         }
         const degraded = await handleDegradedCockpitApi(
-          request, url, buildCockpitBackends(cenv));
+          request, faceUrl, buildCockpitBackends(cenv));
         if (degraded) return degraded;
       }
       return jsonError(401, "unauthorized");
@@ -548,7 +559,7 @@ export async function handleCockpitRoutes(
       // cockpit-ui-backends.ts: health + brain-article/audit/chart read
       // real D1, session-workspace scoped); the rest fail closed 503 in
       // the core. production_connected therefore reads 20/20.
-      if (url.pathname === TIER_CONFIG_ADMIN_PATH) {
+      if (facePath === TIER_CONFIG_ADMIN_PATH) {
         // State-changing admin face: same-origin JSON only before any
         // D1 work (a cross-site simple request riding the session
         // cookie must not retune tier values), per-user brake like
@@ -574,7 +585,7 @@ export async function handleCockpitRoutes(
           tierConfigAdminDeps(cenv),
         );
       }
-      if (url.pathname === FLEXIBLE_PRICING_ADMIN_PATH) {
+      if (facePath === FLEXIBLE_PRICING_ADMIN_PATH) {
         // Same state-changing admin road as tier values: same-origin
         // JSON only before any D1 work, per-user brake, core
         // re-checks the effective role. Setting a price never
@@ -599,7 +610,7 @@ export async function handleCockpitRoutes(
           flexiblePricingAdminDeps(cenv),
         );
       }
-      if (url.pathname === TIER_SWITCH_ADMIN_PATH) {
+      if (facePath === TIER_SWITCH_ADMIN_PATH) {
         // Same state-changing admin road as tier values/pricing:
         // same-origin JSON only, per-user brake, core re-checks
         // effective role. Saving switches never opens payment.
@@ -623,7 +634,7 @@ export async function handleCockpitRoutes(
           tierSwitchAdminDeps(cenv),
         );
       }
-      if (url.pathname === "/cockpit/api/gw-ticket") {
+      if (facePath === "/cockpit/api/gw-ticket") {
         if (request.method !== "POST") return jsonError(405, "method_not_allowed");
         // Ticket minting burns a users-row re-read + signing; brake
         // per user like every other data face, before that work.
@@ -632,7 +643,7 @@ export async function handleCockpitRoutes(
         }
         return handleGwTicket(request, cenv, decision.session);
       }
-      if (url.pathname.toLowerCase() === INTERNAL_GROUPS_MESSAGES_PATH) {
+      if (facePathLower === INTERNAL_GROUPS_MESSAGES_PATH) {
         if (!cockpitApiLimiter.check(decision.session.userId, request.method)) {
           return jsonError(429, "rate_limited");
         }
@@ -642,7 +653,7 @@ export async function handleCockpitRoutes(
         const groupsEffective = await effectiveSession(cenv, decision.session);
         if (groupsEffective === "fault") return jsonError(503, "cockpit_backend_unavailable");
         if (!groupsEffective) return jsonError(403, "account_frozen");
-        const groupsRes = await handleInternalGroupsRoute(request, url, groupsEffective, {
+        const groupsRes = await handleInternalGroupsRoute(request, faceUrl, groupsEffective, {
           // True source: gw bus mesh ledger (internal functions dock
           // to gw). Absent token / gw fault -> route 503 fail-closed.
           listMessages: () => listGwGroupMessages(cenv),
@@ -653,7 +664,7 @@ export async function handleCockpitRoutes(
         if (groupsRes) return groupsRes;
         return jsonError(404, "not_found");
       }
-      if (url.pathname.toLowerCase() === WEATHER_PATH) {
+      if (facePathLower === WEATHER_PATH) {
         if (!cockpitApiLimiter.check(decision.session.userId, request.method)) {
           return jsonError(429, "rate_limited");
         }
@@ -672,13 +683,13 @@ export async function handleCockpitRoutes(
           weatherOrgan = createFallbackWeatherOrgan(createMetWeatherOrgan({ userAgent: weatherUa }), createOpenMeteoWeatherOrgan());
           weatherOrganUa = weatherUa;
         }
-        const weatherRes = await handleWeatherRoute(request, url, weatherEffective, {
+        const weatherRes = await handleWeatherRoute(request, faceUrl, weatherEffective, {
           fetchWeather: weatherOrgan.fetchWeather,
         });
         if (weatherRes) return weatherRes;
         return jsonError(404, "not_found");
       }
-      if (url.pathname.toLowerCase().startsWith(INTERNAL_ORGANS_PREFIX)) {
+      if (facePathLower.startsWith(INTERNAL_ORGANS_PREFIX)) {
         if (!cockpitApiLimiter.check(decision.session.userId, request.method)) {
           return jsonError(429, "rate_limited");
         }
@@ -691,26 +702,26 @@ export async function handleCockpitRoutes(
         const organsEffective = await effectiveSession(cenv, decision.session);
         if (organsEffective === "fault") return jsonError(503, "cockpit_backend_unavailable");
         if (!organsEffective) return jsonError(403, "account_frozen");
-        const organsRes = await handleInternalOrgansRoute(request, url, organsEffective, {
+        const organsRes = await handleInternalOrgansRoute(request, faceUrl, organsEffective, {
           listRows: (organ) => listInternalOrganRows(cenv, organ),
         });
         if (organsRes) return organsRes;
         return jsonError(404, "not_found");
       }
-      if (url.pathname.toLowerCase().startsWith("/cockpit/api/membership/")) {
+      if (facePathLower.startsWith("/cockpit/api/membership/")) {
         if (!cockpitApiLimiter.check(decision.session.userId, request.method)) {
           return jsonError(429, "rate_limited");
         }
         const membershipRes = await handleMembershipSessionRoute(
           request,
-          url,
+          faceUrl,
           decision.session,
           membershipDeps(cenv),
         );
         if (membershipRes) return membershipRes;
         return jsonError(404, "not_found");
       }
-      if (url.pathname.startsWith("/cockpit/api/")) {
+      if (facePath.startsWith("/cockpit/api/")) {
         // Per-user brake before the users-row re-read below (same order
         // as status/intent/ticket): the re-read itself is a D1 read, so
         // a brake after it would still let one session rotating IPs
@@ -737,7 +748,7 @@ export async function handleCockpitRoutes(
         }
         if (!effective) return jsonError(403, "account_frozen");
         const backends = buildCockpitBackends(cenv);
-        const apiRes = await handleCockpitApi(request, url, effective, backends);
+        const apiRes = await handleCockpitApi(request, faceUrl, effective, backends);
         if (apiRes) return apiRes;
       }
       // Static asset face: read methods only (a write method falling

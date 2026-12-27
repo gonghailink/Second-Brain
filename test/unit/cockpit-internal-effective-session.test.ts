@@ -79,6 +79,22 @@ describe("cockpit internal effective session", () => {
     expect(r2?.status).toBe(400);
   });
 
+  it("encoded API spellings dispatch to the face, not the asset layer", async () => {
+    const env = envWith(
+      { role: "admin", suspended: 1, removed_at: null },
+      "frozen-encoded-s4-night",
+    );
+    for (const path of [
+      "/%63ockpit/api/groups/messages",
+      "/cockpit/%61pi/weather?city=beijing",
+      "/cockpit/api/../api/internal/audit",
+    ]) {
+      const r = await handleCockpitRoutes(req(path), new URL(req(path).url), env);
+      expect(r?.status).toBe(403);
+      expect(await r?.json()).toMatchObject({ error: "account_frozen" });
+    }
+  });
+
   it("active admin passes the gate (gw absent fails closed, not frozen)", async () => {
     const env = envWith(
       { role: "admin", suspended: 0, removed_at: null },

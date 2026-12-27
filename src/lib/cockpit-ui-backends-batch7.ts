@@ -9,6 +9,7 @@
 import type { Env } from "../env";
 import type { CockpitSession } from "./cockpit-gate-core";
 import type { UiBackends } from "./cockpit-ui-api-core";
+import { hasLoneSurrogate, sliceWholeChars } from "../text/chunk";
 
 type Ctx = { session: CockpitSession };
 
@@ -21,6 +22,30 @@ function ctxOf(args: unknown[]): Ctx {
 function clampLimit(v: unknown, def: number, max: number): number {
   const n = typeof v === "number" && Number.isFinite(v) ? Math.floor(v) : def;
   return Math.min(Math.max(n, 1), max);
+}
+
+
+const SKEW_MS = 60_000;
+function storedId(v: unknown): string | null {
+  return typeof v === "string" && v.length > 0 && v.length <= 128 &&
+    v.trim() === v && !hasLoneSurrogate(v) ? v : null;
+}
+function storedLabel(v: unknown, max = 128): string | null {
+  if (typeof v !== "string" || hasLoneSurrogate(v)) return null;
+  const t = v.trim();
+  return t && t.length <= max ? t : null;
+}
+function storedAt(v: unknown, now: number): number | null {
+  return typeof v === "number" && Number.isFinite(v) && v > 0 &&
+    v <= now + SKEW_MS ? Math.floor(v) : null;
+}
+function storedCount(v: unknown): number {
+  return typeof v === "number" && Number.isFinite(v) && v > 0
+    ? Math.floor(v) : 0;
+}
+function cleanQuestion(v: unknown, max: number): string {
+  const t = typeof v === "string" ? v.trim() : "";
+  return t && !hasLoneSurrogate(t) ? sliceWholeChars(t, max) : "";
 }
 
 const JUNSHI_LAYERS = ["personal", "company", "listed", "state"] as const;
@@ -36,7 +61,7 @@ export function buildCockpitBackendsBatch7(env: Env): UiBackends {
     guanshi: {
       ask: async (...args: unknown[]) => {
         const { session } = ctxOf(args);
-        const question = typeof args[0] === "string" ? args[0].trim() : "";
+        const question = cleanQuestion(args[0], 512);
         if (!question) throw new Error("EMPTY_QUESTION");
         const limit = clampLimit(args[1], 20, 50);
         const like = `%${question.replace(/[%_\\]/g, "\\$&")}%`;
@@ -55,8 +80,18 @@ export function buildCockpitBackendsBatch7(env: Env): UiBackends {
           )
           .bind(session.userId, Date.now(), like, limit)
           .all<{ id: string; source: string | null; created_at: number }>();
+        const now = Date.now();
+        const seen = new Set<string>();
+        const sources = [];
+        for (const r of results ?? []) {
+          const id = storedId(r?.id);
+          if (!id || seen.has(id)) continue;
+          seen.add(id);
+          sources.push({ id, source: storedLabel(r.source),
+            created_at: storedAt(r.created_at, now) });
+        }
         const independent = new Set(
-          results.map((r) => r.source).filter((s): s is string => !!s),
+          sources.map((r) => r.source).filter((s): s is string => !!s),
         );
         return {
           question,
@@ -66,7 +101,7 @@ export function buildCockpitBackendsBatch7(env: Env): UiBackends {
           degraded: "embedding_degraded_keyword_fallback",
           model_hops: 0,
           independent_sources: independent.size,
-          sources: results,
+          sources,
           missing_signals:
             independent.size >= 3
               ? []
@@ -86,9 +121,9 @@ export function buildCockpitBackendsBatch7(env: Env): UiBackends {
         if (!(JUNSHI_LAYERS as readonly string[]).includes(layer)) {
           throw new Error("BAD_LAYER");
         }
-        const subject = typeof args[1] === "string" ? args[1].trim() : "";
+        const subject = cleanQuestion(args[1], 256);
         if (!subject) throw new Error("EMPTY_SUBJECT");
-        const signals: Signal[] = Array.isArray(args[2]) ? args[2] : [];
+        const signals: Signal[] = Array.isArray(args[2]) ? args[2].slice(0, 128) : [];
         const supply = await db
           .prepare(
             `SELECT COUNT(DISTINCT e.id) AS entries,
@@ -110,13 +145,17 @@ export function buildCockpitBackendsBatch7(env: Env): UiBackends {
         let green = 0;
         let stale = 0;
         let unlabelled = 0;
-        for (const s of signals) {
-          if (typeof s.source !== "string" || !s.source) unlabelled += 1;
+        for (const raw of signals) {
+          const s: Signal = raw && typeof raw === "object" ? raw : {};
+          if (!storedLabel(s.source)) unlabelled += 1;
           if (s.color === "red") red += 1;
           if (s.color === "green") green += 1;
           const fresh =
             typeof s.freshness === "number" ? s.freshness : Number.NaN;
-          if (!Number.isFinite(fresh) || now - fresh > 7 * 86_400_000) {
+          // Future-dated signals are not fresh: a forged tomorrow
+          // timestamp must not carry a verdict to 过.
+          if (!Number.isFinite(fresh) || fresh <= 0 ||
+              fresh > now + SKEW_MS || now - fresh > 7 * 86_400_000) {
             stale += 1;
           }
         }
@@ -145,9 +184,9 @@ export function buildCockpitBackendsBatch7(env: Env): UiBackends {
           helmsman_final: "pending",
           sold: false,
           supply: {
-            entries: supply?.entries ?? 0,
-            events: supply?.events ?? 0,
-            latest_at: supply?.latest_at ?? null,
+            entries: storedCount(supply?.entries),
+            events: storedCount(supply?.events),
+            latest_at: storedAt(supply?.latest_at, now),
           },
           scope: "session_workspaces",
         };
@@ -180,12 +219,25 @@ export function buildCockpitBackendsBatch7(env: Env): UiBackends {
             event: string;
             created_at: number;
           }>();
+        const now = Date.now();
+        const seen = new Set<string>();
+        const events = [];
+        for (const r of results ?? []) {
+          const id = storedId(r?.id);
+          const entry_id = storedId(r?.entry_id);
+          const actor_id = storedId(r?.actor_id);
+          const event = storedLabel(r?.event, 64);
+          if (!id || !entry_id || !actor_id || !event || seen.has(id)) continue;
+          seen.add(id);
+          events.push({ id, entry_id, actor_id, event,
+            created_at: storedAt(r.created_at, now) });
+        }
         return {
           switch: "off_default",
           circles: ["platform", "vendor", "user"],
           third_party_ai: "labelled_restricted_auditable_removable",
           key_storage: "user_layer_never_bus",
-          events: results,
+          events,
           limit,
           scope: "session_workspaces",
         };

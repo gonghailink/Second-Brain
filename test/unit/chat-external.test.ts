@@ -516,4 +516,16 @@ const env = makeTestEnv(undefined, { CHAT_API_KEY: "k" });
     }), { status: 200, headers: { "Content-Type": "application/json" } })));
     expect(await chatComplete(env, EXTERNAL, OPTS)).toBe("ok");
   });
+  it("brain body49: contradictory dual answer channels fail closed", async () => {
+    const env = makeTestEnv(undefined, { CHAT_API_KEY: "k" });
+    for (const payload of [
+      { response: "poison", choices: [{ finish_reason: "stop", message: { role: "assistant", content: "ok" } }] },
+      { choices: [{ finish_reason: "stop", message: { role: "assistant", content: "ok" }, delta: { content: "poison" } }] },
+    ]) {
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify(payload), { status: 200, headers: { "Content-Type": "application/json" } })));
+      await expect(chatComplete(env, EXTERNAL, OPTS)).rejects.toThrow(/incomplete.*invalid_channel/);
+    }
+    stubChatFetch("ok");
+    expect(await chatComplete(env, EXTERNAL, OPTS)).toBe("ok");
+  });
 });

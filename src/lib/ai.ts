@@ -104,6 +104,22 @@ function incompleteReason(d: any): string | null {
       if (holder.function_call !== undefined && holder.function_call !== null) return "invalid_channel";
       if (holder.audio !== undefined && holder.audio !== null) return "invalid_channel";
     }
+    // Brain blueprint body49: body48 gated non-text channels, but two
+    // TEXT channels could still contradict each other — a top-level
+    // Workers-style "response" beside OpenAI choices (stream extraction
+    // silently preferred "response"), or message beside delta in one
+    // choice (each face silently read only its own). A broken or
+    // compromised upstream could put the poison in whichever channel
+    // that face reads and the clean text in the other. Present
+    // non-empty answer texts must all agree; identical duplicates and
+    // single-channel payloads (the shipped shapes) pass unchanged.
+    const answerTexts = new Set<string>();
+    if (typeof d?.response === "string" && d.response !== "") answerTexts.add(d.response);
+    for (const holder of [choice?.message, choice?.delta]) {
+      const text = contentText(holder?.content);
+      if (text !== "") answerTexts.add(text);
+    }
+    if (answerTexts.size > 1) return "invalid_channel";
   }
   for (const reason of [d?.finish_reason, d?.choices?.[0]?.finish_reason]) {
     // Brain blueprint body14: body13 listed known incomplete reasons, but

@@ -330,4 +330,16 @@ describe("readStreamText()", () => {
     ]);
     expect(await readStreamText(normal)).toBe("ok");
   });
+  it("rejects contradictory dual answer channels (brain body49)", async () => {
+    for (const line of [
+      'data: {"response":"poison","choices":[{"delta":{"content":"ok"},"finish_reason":"stop"}]}\n',
+      'data: {"choices":[{"message":{"content":"poison"},"delta":{"content":"ok"},"finish_reason":"stop"}]}\n',
+    ]) {
+      await expect(readStreamText(streamFromStrings([line]))).rejects.toThrow(/incomplete.*invalid_channel/);
+    }
+    const normal = streamFromStrings([
+      'data: {"response":"ok","choices":[{"delta":{"content":"ok"},"finish_reason":"stop"}]}\n',
+    ]);
+    expect(await readStreamText(normal)).toBe("ok");
+  });
 });

@@ -359,12 +359,14 @@ state.teamGroups={office:{id:'office',members:['helmsman','deeprhys','liudi'],me
 state.aiMembers={deeprhys:{role:'commander',scope:'direction',memory:[]},
  liudi:{role:'vice-commander',scope:'operations',memory:[]}};
 state.chartPref=state.chartPref||{type:state.chart,source:state.chartSource,remembered:'local'};
+function internalGroupOf(id){ // prototype_group_gate: own groups only, inherited keys never impersonate a group
+ return (typeof id==='string'&&state.internalGroups&&Object.prototype.hasOwnProperty.call(state.internalGroups,id))?state.internalGroups[id]:null;}
 // legacy face unified into internal two groups: same watch-only gate, one message store
-function postGroup(groupId,from,text,opts){const g=state.internalGroups&&state.internalGroups[groupId];
+function postGroup(groupId,from,text,opts){const g=internalGroupOf(groupId);
  const t=String(text||'').trim();
  if(!g||!t||!g.members.includes(from))return null;
  return postInternal(groupId,from,t,opts||{});}
-function groupMessages(groupId){const g=state.internalGroups&&state.internalGroups[groupId];
+function groupMessages(groupId){const g=internalGroupOf(groupId);
  return g?g.messages.slice():[];}
 function aiMemberOf(aiId){ // ai_role_memory_gate: own members only, no prototype/inherited lookup
  return (typeof aiId==='string'&&Object.prototype.hasOwnProperty.call(state.aiMembers,aiId))?state.aiMembers[aiId]:null;}
@@ -777,7 +779,7 @@ state.sedimentQueue=[];
 const PRESENCE=['online','busy','offline','unknown'];
 const MSG_LEVELS=['P0','deviation','daily'];
 state.presenceEvidence=state.presenceEvidence||{};
-function setPresence(member,status,evidence){if(!PRESENCE.includes(status)||!(member in state.presence))return null;
+function setPresence(member,status,evidence){if(!PRESENCE.includes(status)||!(typeof member==='string'&&Object.prototype.hasOwnProperty.call(state.presence,member)))return null;
  if(status==='unknown'){state.presence[member]='unknown';delete state.presenceEvidence[member];
   if(state.presenceBeat)delete state.presenceBeat[member];return {member,status,source:null,observed_at:null};}
  const ev=(evidence&&typeof evidence==='object')?evidence:{};
@@ -792,7 +794,7 @@ function parseMentions(text){const t=String(text||'');const hits=[];
  ['helmsman','deeprhys','liudi','掌舵人','六弟'].forEach(n=>{const i=t.indexOf('@'+n);
   if(i>=0)hits.push({i,id:n==='掌舵人'?'helmsman':n==='六弟'?'liudi':n});});
  hits.sort((a,b)=>a.i-b.i);return [...new Set(hits.map(h=>h.id))];}
-function groupBoard(groupId){const g=state.internalGroups[groupId];if(!g)return null;
+function groupBoard(groupId){const g=internalGroupOf(groupId);if(!g)return null;
  return {id:g.id,kind:g.kind,label:g.label,internalOnly:true,publicVisible:false,
   members:g.members.map(m=>({id:m,presence:state.presence[m]})),
   helmsmanVisible:true,helmsmanCanSpeak:true,rules:Object.assign({},state.groupRules),
@@ -806,7 +808,7 @@ function internalGroupsBoard(){return {groups:[groupBoard('office'),groupBoard('
  memoriesSeparate:memoriesSeparate(),soulPrompt:'灵魂宣言',rigidPerAiPrompt:false};}
 // watch-only gate: helmsman always; AI only when @mentioned, chair-dispatched,
 // or reporting a situation (P0/deviation). Daily chatter from AI is refused.
-function canSpeakInternal(groupId,from,opts){const g=state.internalGroups[groupId];const o=opts||{};
+function canSpeakInternal(groupId,from,opts){const g=internalGroupOf(groupId);const o=opts||{};
  if(!g||!g.members.includes(from))return {ok:false,reason:'not_member'};
  if(from==='helmsman')return {ok:true,reason:'helmsman'};
  const lastOwn=g.messages.map((m,i)=>m.from===from?i:-1).reduce((a,b)=>Math.max(a,b),-1);
@@ -815,7 +817,7 @@ function canSpeakInternal(groupId,from,opts){const g=state.internalGroups[groupI
  if(from==='deeprhys'&&o.dispatch===true)return {ok:true,reason:'chair_dispatch'};
  if(o.situation===true&&(o.level==='P0'||o.level==='deviation'))return {ok:true,reason:'situation_report'};
  return {ok:false,reason:'watch_only'};}
-function postInternal(groupId,from,text,opts){const g=state.internalGroups[groupId];const o=opts||{};
+function postInternal(groupId,from,text,opts){const g=internalGroupOf(groupId);const o=opts||{};
  const t=String(text||'').trim();if(!g||!t)return null;
  if(t.length>2000)return {ok:false,reason:'text_too_long',groupId,from};
  const level=MSG_LEVELS.includes(o.level)?o.level:'daily';
@@ -832,14 +834,14 @@ function resolveResponder(opts){const o=opts||{};const members=['helmsman','deep
  if(mentioned)return {responder:mentioned,via:'helmsman-mention'};
  if(members.includes(o.dispatchedTo))return {responder:o.dispatchedTo,via:'chair-dispatch'};
  return {responder:null,via:'watch-only'};}
-function claimWorkorder(groupId,orderId,operator){const g=state.internalGroups[groupId];
+function claimWorkorder(groupId,orderId,operator){const g=internalGroupOf(groupId);
  const id=typeof orderId==='string'?orderId.trim():'';
  if(!g||!id||id.length>64||['__proto__','constructor','prototype'].includes(id)
   ||!g.members.includes(operator))return null;
  const cur=Object.prototype.hasOwnProperty.call(g.workorders,id)?g.workorders[id]:null;
  if(cur&&cur.operator!==operator)return {ok:false,reason:'unique_operator',operator:cur.operator};
  g.workorders[id]={operator,status:'claimed'};return {ok:true,orderId:id,operator};}
-function sedimentConclusion(groupId,index){const g=state.internalGroups[groupId];
+function sedimentConclusion(groupId,index){const g=internalGroupOf(groupId);
  if(!g||!Number.isInteger(index)||index<0)return null;
  const m=g.messages[index];if(!m)return null;
  if(state.sedimentQueue.some(x=>x.groupId===groupId&&x.index===index&&!x.written))
@@ -867,7 +869,7 @@ function setErpTier(tier,by){if(!ERP_TIERS.includes(tier))return{ok:false,error:
 function createWorkorder(groupId,title,operator,tier){if(!['office','dev'].includes(groupId))return null;
  const t=String(title||'').trim();if(!t||!operator)return null;
  if(t.length>200)return{ok:false,error:'title_too_long'};
- if(!state.internalGroups[groupId].members.includes(operator))return{ok:false,error:'not_member'};
+ if(!internalGroupOf(groupId).members.includes(operator))return{ok:false,error:'not_member'};
  if(Object.values(state.erpWorkorders.orders).some(o=>o.groupId===groupId&&o.title===t&&o.status!=='done'))
   return{ok:false,error:'duplicate_active_workorder'};
  if(tier==='auto'&&operator!=='helmsman')return{ok:false,error:'helmsman_only_full_auto'};
@@ -882,7 +884,7 @@ function approveWorkorder(id,by){const o=state.erpWorkorders.orders[id];if(!o)re
  if(by!=='helmsman')return{ok:false,error:'helmsman_only_approval'};
  o.status='running';o.approvedBy=by;return{ok:true,id,status:o.status};}
 function claimErpWorkorder(id,operator){const o=state.erpWorkorders.orders[id];if(!o)return null;
- if(!state.internalGroups[o.groupId].members.includes(operator))return{ok:false,error:'not_member'};
+ const cg=internalGroupOf(o.groupId);if(!cg||!cg.members.includes(operator))return{ok:false,error:'not_member'};
  if(o.status==='done')return{ok:false,error:'already_done',operator:o.operator};
  if(o.operator&&o.operator!==operator)return{ok:false,reason:'unique_operator',operator:o.operator};
  o.operator=operator;return{ok:true,id,operator};}
@@ -942,7 +944,7 @@ function emitUnifiedEvent(type,payload){const t=String(type||'').trim();
  state.unifiedEvents.push(ev);
  if(state.unifiedEvents.length>500)state.unifiedEvents.splice(0,state.unifiedEvents.length-500);
  return{ok:true,event:ev};}
-function setCockpitMode(mode){if(!(mode in MODE_GROUP))return{ok:false,error:'unknown_mode',modes:Object.keys(MODE_GROUP)};
+function setCockpitMode(mode){if(!(typeof mode==='string'&&Object.prototype.hasOwnProperty.call(MODE_GROUP,mode)))return{ok:false,error:'unknown_mode',modes:Object.keys(MODE_GROUP)};
  state.cockpitMode=mode;const g=MODE_GROUP[mode];
  emitUnifiedEvent('mode_switch',{mode,group:g});
  return{ok:true,mode,activeGroup:g,groupsSeparate:true};}
@@ -979,14 +981,14 @@ if(typeof module!=='undefined')Object.assign(module.exports,{BLUEPRINT_ITEMS,blu
 
 // v21b: internal two groups digest/ack/escalation (blueprint, groups separate never mixed)
 state.groupAcks={office:{},dev:{}};state.groupDigestSeq=0;
-function groupUnread(groupId,member){const g=state.internalGroups[groupId];if(!g)return null;
+function groupUnread(groupId,member){const g=internalGroupOf(groupId);if(!g)return null;
  const ack=state.groupAcks[groupId][member]||0;
  return g.messages.filter((m,i)=>i>=ack&&m.from!==member).length;}
-function ackGroup(groupId,member){const g=state.internalGroups[groupId];
+function ackGroup(groupId,member){const g=internalGroupOf(groupId);
  if(!g||!g.members.includes(member))return{ok:false,error:'not_member'};
  state.groupAcks[groupId][member]=g.messages.length;
  return{ok:true,groupId,member,unread:groupUnread(groupId,member)};}
-function groupDigest(groupId){const g=state.internalGroups[groupId];if(!g)return null;
+function groupDigest(groupId){const g=internalGroupOf(groupId);if(!g)return null;
  const p0=g.messages.filter(m=>m.level==='P0');
  return{groupId,label:g.label,internalOnly:true,publicVisible:false,
   total:g.messages.length,p0:p0.length,pinned:p0.length,
@@ -1053,7 +1055,7 @@ function adminEntryBoard(){const s=adminSuperset();
 function byoKeySessionNote(){return{sessionOnly:true,persisted:false,layer:'user',
  sentToBus:false,set:state.byoKey.set,masked:state.byoKey.masked||'',kind:state.byoKey.kind||null,model:state.byoKey.model||null,
  note:'钥匙仅本会话存用户层，刷新即丢，永不进总线'};}
-function groupSearch(groupId,query){const g=state.internalGroups[groupId];if(!g)return null;
+function groupSearch(groupId,query){const g=internalGroupOf(groupId);if(!g)return null;
  const q=String(query||'').trim().toLowerCase();if(!q)return{ok:false,error:'empty_query'};
  const hits=g.messages.filter(m=>String(m.text||'').toLowerCase().includes(q))
   .map(m=>({from:m.from,text:m.text,level:m.level||'daily',pinned:!!m.pinned}));
@@ -1072,20 +1074,20 @@ if(typeof module!=='undefined')Object.assign(module.exports,{setWeatherManual,we
 
 // v23: internal two-group pin/relay/export (blueprint: office+dev separate, helmsman sees both, no relay through helmsman)
 function pinGroupMessage(groupId,index,by){
- const g=state.internalGroups[groupId];if(!g)return null;
+ const g=internalGroupOf(groupId);if(!g)return null;
  const m=g.messages[index];if(!m)return{ok:false,error:'no_message'};
  if(!g.members.includes(by))return{ok:false,error:'not_member'};
  m.pinned=true;m.pinnedBy=by;
  return{ok:true,groupId,index,pinned:true,groupsSeparate:true,internalOnly:true};}
 function unpinGroupMessage(groupId,index,by){
- const g=state.internalGroups[groupId];if(!g)return null;
+ const g=internalGroupOf(groupId);if(!g)return null;
  const m=g.messages[index];if(!m)return{ok:false,error:'no_message'};
  if(!g.members.includes(by))return{ok:false,error:'not_member'};
  if(m.level==='P0'&&by!=='helmsman')return{ok:false,error:'p0_pin_helmsman_only',pinned:true};
  m.pinned=false;delete m.pinnedBy;
  return{ok:true,groupId,index,pinned:false};}
 function pinnedGroupMessages(groupId){
- const g=state.internalGroups[groupId];if(!g)return null;
+ const g=internalGroupOf(groupId);if(!g)return null;
  return{ok:true,groupId,pinned:g.messages.filter(m=>m.pinned).map(m=>({from:m.from,text:m.text,level:m.level||'daily'})),
   groupsSeparate:true,mixed:false,internalOnly:true,publicVisible:false};}
 function relayGroupDigest(fromGroup,toGroup,by){
@@ -1099,7 +1101,7 @@ function relayGroupDigest(fromGroup,toGroup,by){
  return{ok:true,fromGroup,toGroup,relayed:true,originalMixed:false,groupsSeparate:true,
   helmsmanRelay:false,internalOnly:true,publicVisible:false,digest:d};}
 function exportInternalGroup(groupId,by){
- const g=state.internalGroups[groupId];if(!g)return null;
+ const g=internalGroupOf(groupId);if(!g)return null;
  if(!g.members.includes(by))return{ok:false,error:'not_member'};
  return{ok:true,groupId,label:g.label,internalOnly:true,publicVisible:false,
   members:g.members.slice(),count:g.messages.length,
@@ -1115,7 +1117,7 @@ if(typeof module!=='undefined')Object.assign(module.exports,{pinGroupMessage,unp
 // v24: internal two-group threads + mention inbox (blueprint: office+dev separate, @点名可回话, helmsman sees both, no relay)
 state.mentionRead=state.mentionRead||{};
 function replyGroupMessage(groupId,index,by,text,opts){
- const g=state.internalGroups[groupId];if(!g)return null;
+ const g=internalGroupOf(groupId);if(!g)return null;
  const parent=g.messages[index];if(!parent)return{ok:false,error:'no_message'};
  if(!g.members.includes(by))return{ok:false,error:'not_member'};
  const t=typeof text==='string'?text.trim():'';if(!t)return{ok:false,error:'empty_text'};
@@ -1130,7 +1132,7 @@ function replyGroupMessage(groupId,index,by,text,opts){
  return{ok:true,groupId,index:g.messages.length-1,replyTo:index,threadRoot:msg.threadRoot,
   groupsSeparate:true,mixed:false,internalOnly:true,publicVisible:false};}
 function groupThread(groupId,rootIndex){
- const g=state.internalGroups[groupId];if(!g)return null;
+ const g=internalGroupOf(groupId);if(!g)return null;
  if(!g.messages[rootIndex])return{ok:false,error:'no_message'};
  const items=g.messages.map((m,i)=>({index:i,from:m.from,text:m.text,replyTo:m.replyTo,threadRoot:m.threadRoot}))
   .filter(m=>m.index===rootIndex||m.threadRoot===rootIndex);
@@ -1138,7 +1140,7 @@ function groupThread(groupId,rootIndex){
 function mentionInbox(member){
  const out=[];
  for(const gid of ['office','dev']){
-  const g=state.internalGroups[gid];if(!g.members.includes(member))continue;
+  const g=internalGroupOf(gid);if(!g.members.includes(member))continue;
   g.messages.forEach((m,i)=>{
    if(String(m.text||'').includes('@'+member)){
     const key=gid+':'+i;
@@ -1148,7 +1150,7 @@ function mentionInbox(member){
  return{ok:true,member,items:out,count:out.length,unread:out.filter(x=>!x.read).length,
   groupsSeparate:true,mixed:false,internalOnly:true,publicVisible:false,helmsmanRelay:false};}
 function markMentionRead(member,groupId,index){
- const g=state.internalGroups[groupId];if(!g)return null;
+ const g=internalGroupOf(groupId);if(!g)return null;
  if(!g.members.includes(member))return{ok:false,error:'not_member'};
  if(!g.messages[index])return{ok:false,error:'no_message'};
  state.mentionRead[member+':'+groupId+':'+index]=true;
@@ -1165,7 +1167,7 @@ if(typeof module!=='undefined')Object.assign(module.exports,{replyGroupMessage,g
 state.groupAcks=state.groupAcks||{};
 state.presenceBeat=state.presenceBeat||{};
 function ackGroupMessage(groupId,index,by){
- const g=state.internalGroups[groupId];if(!g)return null;
+ const g=internalGroupOf(groupId);if(!g)return null;
  if(!g.members.includes(by))return{ok:false,error:'not_member'};
  if(!g.messages[index])return{ok:false,error:'no_message'};
  const key=groupId+':'+index;
@@ -1178,7 +1180,7 @@ function ackGroupMessage(groupId,index,by){
 function unackedP0Board(){
  const out=[];
  for(const gid of ['office','dev']){
-  const g=state.internalGroups[gid];
+  const g=internalGroupOf(gid);
   g.messages.forEach((m,i)=>{
    if(m.level!=='P0')return;
    const acks=state.groupAcks[gid+':'+i]||{};
@@ -1196,7 +1198,7 @@ function renderPresenceLights(){
   li.textContent=li.textContent.replace(/^[🟢🟡🔴⚪]\s*/,PRESENCE_LIGHTS[p]+' ');updated++;});
  return{ok:true,updated};}
 function presenceHeartbeat(member,nowMs,evidence){
- if(!(member in state.presence))return{ok:false,error:'unknown_member'};
+ if(!(typeof member==='string'&&Object.prototype.hasOwnProperty.call(state.presence,member)))return{ok:false,error:'unknown_member'};
  const t=Number(nowMs);if(!Number.isFinite(t)||t<=0)return{ok:false,error:'bad_time'};
  const ev=(evidence&&typeof evidence==='object')?evidence:{};
  const source=typeof ev.source==='string'?ev.source.trim():'';
@@ -1235,7 +1237,7 @@ state.dutyLog=state.dutyLog||[];
 state.dutyHolder=state.dutyHolder||'deeprhys';
 function groupTimeGate(v){return typeof v==='number'&&Number.isFinite(v)&&v>0&&v<=Date.now()+EVIDENCE_FUTURE_SKEW_MS;}
 function setGroupQuiet(groupId,by,untilMs,nowMs){
- const g=state.internalGroups[groupId];if(!g)return null;
+ const g=internalGroupOf(groupId);if(!g)return null;
  if(!g.members.includes(by))return{ok:false,error:'not_member'};
  const u=untilMs,n=nowMs;
  if(typeof u!=='number'||!Number.isFinite(u)||!groupTimeGate(n)||u<=n)return{ok:false,error:'bad_window'};
@@ -1246,14 +1248,14 @@ function setGroupQuiet(groupId,by,untilMs,nowMs){
  return{ok:true,groupId,by,until:u,quiet:true,p0BreaksThrough:true,
   groupsSeparate:true,mixed:false,internalOnly:true,publicVisible:false,helmsmanRelay:false};}
 function clearGroupQuiet(groupId,by){
- const g=state.internalGroups[groupId];if(!g)return null;
+ const g=internalGroupOf(groupId);if(!g)return null;
  if(!g.members.includes(by))return{ok:false,error:'not_member'};
  const cur=state.groupQuiet[groupId];
  if(cur&&cur.by!==by&&by!=='helmsman')return{ok:false,error:'quiet_owned',by:cur.by};
  delete state.groupQuiet[groupId];
  return{ok:true,groupId,by,quiet:false,groupsSeparate:true,mixed:false,internalOnly:true};}
 function shouldNotifyGroup(groupId,level,nowMs){
- const g=state.internalGroups[groupId];if(!g)return null;
+ const g=internalGroupOf(groupId);if(!g)return null;
  if(!groupTimeGate(nowMs))return{ok:false,error:'bad_time'};
  const q=state.groupQuiet[groupId];
  const quiet=!!(q&&nowMs<q.until);
@@ -1301,7 +1303,7 @@ if(typeof module!=='undefined')Object.assign(module.exports,{setGroupQuiet,clear
 state.groupAnnounce=state.groupAnnounce||{office:[],dev:[]};
 state.groupDecisions=state.groupDecisions||[];
 function postGroupAnnouncement(groupId,by,text,nowMs){
- const g=state.internalGroups[groupId];if(!g)return null;
+ const g=internalGroupOf(groupId);if(!g)return null;
  if(!g.members.includes(by))return{ok:false,error:'not_member'};
  if(!['helmsman','deeprhys'].includes(by))return{ok:false,error:'announce_chair_only'};
  const t=typeof text==='string'?text.trim():'';if(!t)return{ok:false,error:'empty_text'};
@@ -1315,7 +1317,7 @@ function postGroupAnnouncement(groupId,by,text,nowMs){
   pending:g.members.filter(m=>m!==by),groupsSeparate:true,mixed:false,
   internalOnly:true,publicVisible:false,helmsmanRelay:false};}
 function ackGroupAnnouncement(groupId,index,by){
- const g=state.internalGroups[groupId];if(!g)return null;
+ const g=internalGroupOf(groupId);if(!g)return null;
  if(!g.members.includes(by))return{ok:false,error:'not_member'};
  const a=Number.isInteger(index)&&index>=0?state.groupAnnounce[groupId][index]:undefined;if(!a)return{ok:false,error:'no_announcement'};
  if(!a.ackedBy.includes(by))a.ackedBy.push(by);
@@ -1326,11 +1328,11 @@ function ackGroupAnnouncement(groupId,index,by){
 function groupAnnouncementBoard(){
  const groups=['office','dev'].map(gid=>({groupId:gid,
   items:state.groupAnnounce[gid].map((a,i)=>({index:i,by:a.by,text:a.text,at:a.at,
-   pending:state.internalGroups[gid].members.filter(m=>!a.ackedBy.includes(m))}))}));
+   pending:internalGroupOf(gid).members.filter(m=>!a.ackedBy.includes(m))}))}));
  return{ok:true,groups,total:groups.reduce((s,x)=>s+x.items.length,0),
   groupsSeparate:true,mixed:false,internalOnly:true,publicVisible:false,helmsmanRelay:false};}
 function recordGroupDecision(groupId,by,text,nowMs){
- const g=state.internalGroups[groupId];if(!g)return null;
+ const g=internalGroupOf(groupId);if(!g)return null;
  if(!g.members.includes(by))return{ok:false,error:'not_member'};
  const t=typeof text==='string'?text.trim():'';if(!t)return{ok:false,error:'empty_text'};
  if(t.length>2000)return{ok:false,error:'text_too_long'};

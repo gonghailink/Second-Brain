@@ -770,6 +770,19 @@ while(m.state.dataSources.length<50)m.addDataSource('fill-'+m.state.dataSources.
 assert.strictEqual(m.addDataSource('one-too-many','other').error,'source_limit');
 m.state.dataSources=savedSources;
 assert.strictEqual(m.setOwnerName('主人'),'主人');
+const pev={source:'probe',observed_at:new Date().toISOString()};
+assert.strictEqual(m.setPresence('__proto__','online',pev),null);
+assert.strictEqual(m.setPresence('constructor','online',pev),null);
+assert.strictEqual(m.presenceHeartbeat('__proto__',Date.parse(pev.observed_at),pev).error,'unknown_member');
+assert.strictEqual(m.setCockpitMode('__proto__').error,'unknown_mode');
+assert.strictEqual(m.setCockpitMode('constructor').error,'unknown_mode');
+assert.strictEqual(m.groupBoard('__proto__'),null);
+assert.strictEqual(m.groupSearch('constructor','x'),null);
+assert.strictEqual(m.postInternal('__proto__','helmsman','hi'),null);
+assert.strictEqual(m.postGroup('constructor','helmsman','hi'),null);
+assert.deepStrictEqual(m.groupMessages('__proto__'),[]);
+assert.strictEqual(m.setCockpitMode('meeting').activeGroup,'office');
+assert.strictEqual(m.groupBoard('office').id,'office');
 console.log('node ok');
 """, str(H/'app.js'), str(H.parents[2]/'public/js/i18n.js')], capture_output=True, text=True)
 if node.returncode != 0:
@@ -849,6 +862,7 @@ ck('personal_source_gate','personal_source_gate' in js and 'cleanPersonText' in 
 ck('catalogue_price_gate','catalogue_price_gate' in js and 'cleanCataloguePrices' in js and 'Number.isSafeInteger(x.price_cents)' in js and "o.sellable!==0" in js)
 ck('ai_role_memory_gate','ai_role_memory_gate' in js and 'aiMemberOf' in js and 'memory.length>=500' in js)
 ck('workbench_task_gate','workbench_task_gate' in js and 'task_log_full' in js and 'title_bad' in js and 'hasOwnProperty.call(map,id)' in js)
+ck('prototype_group_gate','prototype_group_gate' in js and 'internalGroupOf' in js and js.count('internalGroups[')==1 and 'in MODE_GROUP' not in js)
 ck('evidence_time_gate','evidenceTimeGate' in js and 'EVIDENCE_FUTURE_SKEW_MS' in js and "isNaN(Date.parse(at))" not in js)
 for n, v in checks: print(n, 'PASS' if v else 'FAIL')
 ok = sum(v for _, v in checks)

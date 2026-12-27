@@ -17,6 +17,7 @@ import { scoreWrite, type SignalHit } from "../quarantine/score";
 import { holdDecision, heldTagsFor, holdStatements, type PlaceholderSink } from "../quarantine/hold";
 import { Params, pruneStatement, snapshotStatement } from "../memory/versions";
 import { changedRows } from "../memory/trash";
+import { sliceWholeChars, stripLoneSurrogates } from "../text/chunk";
 
 /**
  * Default page size: array positions examined per call, inserts and skips alike.
@@ -268,7 +269,9 @@ export function parseRequiredString(
 
 export function formatDbError(error: unknown): string {
   const message = error instanceof Error ? error.message : String(error);
-  return message.slice(0, 200);
+  // body120: raw slice(0, 200) split an astral character straddling
+  // the cap into a lone surrogate in the import failure detail.
+  return sliceWholeChars(stripLoneSurrogates(message), 200);
 }
 
 export function parseImportBody(

@@ -9,7 +9,7 @@
 
 import type { IntegrationEnv, IntegrationProvider, ItemMapEntry, MirrorStore, SyncOutcome } from "./framework";
 import { ItemMapDeltas, loadIntegration, updateIntegration } from "./framework";
-import { sliceWholeChars } from "../text/chunk";
+import { sliceWholeChars, stripLoneSurrogates } from "../text/chunk";
 
 // ─── API client ───────────────────────────────────────────────────────────────
 
@@ -78,7 +78,7 @@ async function notionFetch(token: string, path: string, init?: RequestInit): Pro
     let message = `Notion API error (${res.status})`;
     try {
       const body = await readNotionJsonCapped(res);
-      if (body?.message) message = `Notion: ${String(body.message).slice(0, 500)}`;
+      if (body?.message) message = `Notion: ${sliceWholeChars(stripLoneSurrogates(String(body.message)), 500)}`; // body120 whole-char cap
     } catch { /* non-JSON/oversized error body — keep the status message */ }
     throw new Error(message);
   }

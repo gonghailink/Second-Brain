@@ -4,7 +4,7 @@ import { CHUNK_MAX_CHARS, MIRRORED_SOURCES, VECTORIZE_UPSERT_BATCH, WRITE_CAS_AT
 import { embed, embedMany } from "../lib/ai";
 import { inferEdgesOnWrite } from "../graph/edges";
 import { neighborsFromVectorQuery } from "../graph/traverse";
-import { chunkText } from "../text/chunk";
+import { chunkText, sliceWholeRange, stripLoneSurrogates } from "../text/chunk";
 import { deleteEntryVectors } from "../vectorize/batch";
 import { newVectorIds as mintVectorIds } from "../vectorize/ids";
 import { rememberTags } from "../tags/vocabulary";
@@ -668,6 +668,18 @@ export class HeldRowEmbedRefusedError extends Error {
  * the whole entry — bounded, regardless of how long the entry already is. */
 export const APPEND_SCORE_CONTEXT_CHARS = 2000;
 
+// Brain blueprint body120: the tail cut was a raw slice(-2000), so an
+// astral character straddling the window start left a lone low
+// surrogate at the head of the scored context (UTF-8 encode rewrites
+// it to U+FFFD) — the quarantine scorer judged text the entry never
+// contained. Move a split start past the pair and strip any stored
+// half-characters; pairs wholly inside are kept intact.
+export function appendScoreContext(content: string): string {
+  return stripLoneSurrogates(
+    sliceWholeRange(content, Math.max(0, content.length - APPEND_SCORE_CONTEXT_CHARS), content.length),
+  );
+}
+
 export interface AppendResult {
   indexed: boolean;
   /** Track 4 (5.4 W-c): set when this append scored high enough to be held. */
@@ -768,7 +780,7 @@ export async function appendToEntry(
         : undefined;
       score = scoreWrite(
         {
-          content: readContent.slice(-APPEND_SCORE_CONTEXT_CHARS) + addition,
+          content: appendScoreContext(readContent) + addition,
           tags: refreshedTags, source, channel, kind: "append", mcpWritesInWindow,
         },
         config,

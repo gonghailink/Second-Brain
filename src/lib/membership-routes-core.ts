@@ -306,7 +306,16 @@ export function sanitizeEnabledChannels(
 }
 
 function json(status: number, body: unknown): Response {
-  return new Response(JSON.stringify(body), {
+  // Hard face at the single exit: every membership response —
+  // success, refusal, webhook — carries sellable=0/charging=false
+  // until James rules first charge. A regressed handler body
+  // claiming sellable=1/charging=true is overridden here, never
+  // echoed to cockpit or payment channel as truth.
+  const faced =
+    body && typeof body === "object" && !Array.isArray(body)
+      ? { ...(body as Record<string, unknown>), sellable: 0, charging: false }
+      : body;
+  return new Response(JSON.stringify(faced), {
     status,
     headers: {
       "content-type": "application/json",

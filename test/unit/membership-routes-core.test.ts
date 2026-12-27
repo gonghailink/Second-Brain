@@ -263,7 +263,7 @@ describe("membership narrow routes", () => {
       applyWebhook: async () => ({ applied: false, internal_note: "x" }),
     });
     expect(honest.status).toBe(200);
-    expect(await honest.json()).toEqual({ ok: true, applied: false });
+    expect(await honest.json()).toEqual({ ok: true, applied: false, sellable: 0, charging: false });
   });
 
   it("oversized bodies are refused on actual bytes, header or not", async () => {

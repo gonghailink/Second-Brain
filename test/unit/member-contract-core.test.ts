@@ -1170,3 +1170,32 @@ describe("member contract active-row grace-field gate (body68)", () => {
     expect(createMemberRenewal(open, paid, { userId: "u1", mandateToken: "tok", idempotencyKey: "k68ok" }, 110).ok).toBe(true);
   });
 });
+
+describe("member contract cancel polluted-grace gate (body69)", () => {
+  const ledgerOf = (sub: unknown): MemberLedger => ({
+    seenEventIds: new Set(),
+    subscriptions: new Map([["u1", sub as never]]),
+  });
+  it("cancel never repairs a polluted grace row into entitlement", () => {
+    for (const sub of [
+      { tier: "entry", status: "grace", paidThroughDay: 130 },
+      { tier: "entry", status: "grace", paidThroughDay: 130, graceUntilDay: 500 },
+    ]) {
+      const bad = ledgerOf(sub);
+      expect(memberEntitlement(cfg, bad, "u1", "data1", false, 100)).toBe(false);
+      const r = applyMemberWebhook(cfg, bad,
+        { id: `w69-${sub.graceUntilDay ?? "none"}`, type: "cancel", userId: "u1" }, true, 100);
+      expect(r.ok).toBe(false);
+      expect(r.next.subscriptions.get("u1")).toEqual(sub);
+      expect(memberEntitlement(cfg, r.next, "u1", "data1", false, 100)).toBe(false);
+    }
+  });
+  it("cancel still caps well-formed grace, genuine active still works", () => {
+    const lateFail = applyMemberWebhook(cfg, paid,
+      { id: "w69a", type: "payment_failed", userId: "u1" }, true, 200).next;
+    const capped = applyMemberWebhook(cfg, lateFail,
+      { id: "w69b", type: "cancel", userId: "u1" }, true, 201).next;
+    expect(capped.subscriptions.get("u1")?.graceUntilDay).toBe(137);
+    expect(memberEntitlement(cfg, paid, "u1", "data1", false, 100)).toBe(true);
+  });
+});

@@ -510,6 +510,22 @@ export function applyMemberWebhook(
     ) {
       return { ok: false, reason: "no_active_subscription", dedup: false, ledgerFirst: true, next: { seenEventIds: seen, subscriptions: subs } };
     }
+    // Same rule for cancel: a polluted grace row the entitlement
+    // face already refuses (no grace day, or a horizon past the
+    // configured grace) must not cancel-webhook into a repaired
+    // grace row that entitles — the cancel cap below would mint
+    // paid-through plus configured grace onto a row with no
+    // well-formed grace basis. Well-formed cancel/late-failure
+    // grace still caps as before; ledger first records the event.
+    if (
+      event.type === "cancel" && cur && cur.status === "grace" &&
+      validDay(cur.paidThroughDay) &&
+      (!validDay(cur.graceUntilDay) ||
+        (cur.graceUntilDay as number) >
+          Math.max(todayDay, cur.paidThroughDay as number) + graceCap(cfg))
+    ) {
+      return { ok: false, reason: "no_active_subscription", dedup: false, ledgerFirst: true, next: { seenEventIds: seen, subscriptions: subs } };
+    }
     if (cur && cur.status === "grace" && event.type === "refund") {
       // Refund after cancel/failure: the money is back, so the
       // paid-period grace preserved by body39 ends — grace runs

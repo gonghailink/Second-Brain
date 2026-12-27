@@ -3,6 +3,7 @@ import {
   createMetWeatherOrgan,
   createOpenMeteoWeatherOrgan,
   createFallbackWeatherOrgan,
+  WEATHER_CACHE_MAX_ENTRIES,
 } from "./weather-organ-core";
 
 const NOW = Date.parse("2026-12-27T16:00:00Z");
@@ -65,6 +66,23 @@ describe("cockpit weather fallback organ", () => {
     await expect(organ2.fetchWeather("beijing")).rejects.toThrow("open_meteo_source_503");
     expect((await organ2.fetchWeather("beijing")).tempC).toBe(7);
     expect(failCalls).toBe(2);
+  });
+  it("cache is bounded: oldest coordinate evicted past the cap, newest retained", async () => {
+    let calls = 0;
+    const counting = (async () => {
+      calls++;
+      return openMeteoFetch(9)();
+    }) as typeof fetch;
+    const organ = createOpenMeteoWeatherOrgan({ fetchFn: counting, nowMs: () => NOW });
+    const coord = (i: number) => `${(i / 100).toFixed(4)},0.0000`;
+    for (let i = 0; i <= WEATHER_CACHE_MAX_ENTRIES; i++) {
+      await organ.fetchWeather(coord(i));
+    }
+    expect(calls).toBe(WEATHER_CACHE_MAX_ENTRIES + 1);
+    await organ.fetchWeather(coord(WEATHER_CACHE_MAX_ENTRIES));
+    expect(calls).toBe(WEATHER_CACHE_MAX_ENTRIES + 1);
+    await organ.fetchWeather(coord(0));
+    expect(calls).toBe(WEATHER_CACHE_MAX_ENTRIES + 2);
   });
   it("primary success is used, fallback untouched", async () => {
     let fallbackHit = false;

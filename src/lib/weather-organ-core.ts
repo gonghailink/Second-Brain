@@ -64,6 +64,31 @@ interface CacheEntry {
   lastModified: string | null;
 }
 
+// Geolocation sends arbitrary "lat,lon" (4dp), so distinct cache keys
+// are unbounded: without a cap a long-lived isolate accumulates one
+// entry per coordinate ever seen. Cap both organs' caches; on insert
+// drop expired entries first, then oldest-inserted (Map order).
+export const WEATHER_CACHE_MAX_ENTRIES = 128;
+
+export function setBoundedCacheEntry<V extends { expiresMs: number }>(
+  cache: Map<string, V>,
+  key: string,
+  value: V,
+  nowMs: number,
+  maxEntries: number = WEATHER_CACHE_MAX_ENTRIES,
+): void {
+  cache.delete(key);
+  for (const [k, v] of cache) {
+    if (nowMs >= v.expiresMs) cache.delete(k);
+  }
+  while (cache.size >= maxEntries) {
+    const oldest = cache.keys().next().value;
+    if (oldest === undefined) break;
+    cache.delete(oldest);
+  }
+  cache.set(key, value);
+}
+
 export interface WeatherOrganDeps {
   userAgent?: string;
   fetchFn?: typeof fetch;
@@ -101,11 +126,11 @@ export function createMetWeatherOrgan(deps: WeatherOrganDeps = {}) {
       if (!res.ok) throw new Error(`met_${res.status}`);
       const reading = parseMetResponse(await res.json());
       const exp = Date.parse(res.headers.get("expires") ?? "");
-      cache.set(key, {
+      setBoundedCacheEntry(cache, key, {
         reading,
         expiresMs: Number.isFinite(exp) ? exp : now() + 30 * 60_000,
         lastModified: res.headers.get("last-modified"),
-      });
+      }, now());
       return reading;
     })();
     inflight.set(key, job);
@@ -153,7 +178,7 @@ export function createOpenMeteoWeatherOrgan(deps: WeatherOrganDeps = {}) {
         observedAt: r.freshness,
         attribution: OPEN_METEO_ATTRIBUTION,
       };
-      cache.set(key, { reading, expiresMs: now() + OPEN_METEO_CACHE_MS });
+      setBoundedCacheEntry(cache, key, { reading, expiresMs: now() + OPEN_METEO_CACHE_MS }, now());
       return reading;
     })();
     inflight.set(key, job);

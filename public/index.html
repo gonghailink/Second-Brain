@@ -401,6 +401,9 @@
                 <h4 id="cockpit-membership-member-center-head">我的会员中心</h4>
                 <div id="cockpit-membership-member-center"></div>
                 <p class="digest-note" id="cockpit-membership-member-center-msg" role="status" aria-live="polite"></p>
+                <h4 id="cockpit-membership-accounts-head">会员信息账号</h4>
+                <div id="cockpit-membership-accounts"></div>
+                <p class="digest-note" id="cockpit-membership-accounts-msg" role="status" aria-live="polite"></p>
                 <h4 id="cockpit-membership-marketing-copy-head">我的营销文案</h4>
                 <div id="cockpit-membership-marketing-copy"></div>
                 <p class="digest-note" id="cockpit-membership-marketing-copy-msg" role="status" aria-live="polite"></p>
@@ -1328,6 +1331,35 @@ function dualprotoDetect(raw,baseUrl){
   baseUrl:kind==='claude'?'':String(baseUrl||'').trim(),
   layer:'user',sentToBus:false,persisted:false};
 }
+const dualprotoModels=(window.DUALPROTO_MODELS&&typeof window.DUALPROTO_MODELS==='object')?window.DUALPROTO_MODELS:{claude:[],'openai-compatible':[]};
+function dualprotoPopulateModels(kind){
+ const sel=document.getElementById('dualproto-model'); if(!sel) return 0;
+ const list=Array.isArray(dualprotoModels[kind])?dualprotoModels[kind]:[];
+ sel.innerHTML='<option value="">Select model</option>'+list.map(m=>'<option value="'+String(m).replace(/"/g,'&quot;')+'">'+String(m).replace(/</g,'&lt;')+'</option>').join('');
+ return list.length;
+}
+function dualprotoSave(){
+ const key=document.getElementById('dualproto-key'),base=document.getElementById('dualproto-base-url'),sel=document.getElementById('dualproto-model');
+ const d=dualprotoDetect(key?key.value:'',base?base.value:''); if(!d) return {ok:false,error:'key_too_short'};
+ dualprotoPopulateModels(d.kind);
+ const model=sel?sel.value:'';
+ if(dualprotoModels[d.kind].length&&!dualprotoModels[d.kind].includes(model)) return {ok:false,error:'model_required',kind:d.kind};
+ Object.assign(dualprotoState,d,{model:model});
+ if(key) key.value='';
+ return {ok:true,kind:d.kind,masked:d.masked,model:model,layer:'user',sentToBus:false,persisted:false};
+}
+function dualprotoClear(){
+ Object.assign(dualprotoState,{set:false,masked:'',kind:null,model:'',layer:'user',sentToBus:false,persisted:false});
+ const key=document.getElementById('dualproto-key'),sel=document.getElementById('dualproto-model');
+ if(key) key.value=''; if(sel) sel.innerHTML='<option value="">Select model</option>';
+ return {ok:true,cleared:true};
+}
+document.addEventListener('DOMContentLoaded',function(){
+ const save=document.getElementById('dualproto-save'),clear=document.getElementById('dualproto-clear'),key=document.getElementById('dualproto-key');
+ if(save) save.addEventListener('click',dualprotoSave);
+ if(clear) clear.addEventListener('click',dualprotoClear);
+ if(key) key.addEventListener('change',function(){const d=dualprotoDetect(key.value,''); if(d) dualprotoPopulateModels(d.kind);});
+});
 </script>
 <div id="settings-sheet">
       <div class="menu-inner">
@@ -1592,6 +1624,7 @@ function dualprotoDetect(raw,baseUrl){
     <script src="js/membership-creation-center.js" defer></script>
     <script src="js/membership-works-shelf.js" defer></script>
     <script src="js/membership-member-center.js" defer></script>
+    <script src="js/membership-accounts.js" defer></script>
     <script src="js/membership-marketing-copy.js" defer></script>
     <script src="js/membership-lightup-moment.js" defer></script>
     <script src="js/membership-business-assistant.js" defer></script>

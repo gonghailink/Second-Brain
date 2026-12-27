@@ -1,0 +1,47 @@
+// Member accounts column (会员信息账号栏目 2026-12-27):
+// admin/internal-bus face listing every member account with
+// tier, expiry and switch activation status. Rows are
+// injected from membership single source; this core never
+// re-derives entitlement. Non-admin gets nothing (external
+// boundary; internal trusted seats use gw bus direct).
+export type MemberAccountRow = {
+  account_id?: unknown; tier?: unknown; tier_zh?: unknown;
+  expires_at?: unknown; switches?: unknown;
+};
+export function planMemberAccountsFace(
+  session: { userId: string; role: string },
+  rows: MemberAccountRow[] = [],
+  nowMs: number = Date.now(),
+) {
+  if (!session || session.role !== "admin") {
+    return { ok: false as const, reason: "admin_only", accounts: [], price: null, sellable: 0 };
+  }
+  const accounts = (Array.isArray(rows) ? rows : [])
+    .filter((r) => r && typeof r.account_id === "string" && r.account_id.length > 0)
+    .map((r) => {
+      const sw = Array.isArray(r.switches) ? r.switches : [];
+      const switches = sw
+        .filter((s: any) => s && typeof s.feature === "string" && typeof s.on === "boolean")
+        .map((s: any) => ({ feature: s.feature, on: s.on, state_zh: s.on ? "已开通" : "未开通" }));
+      const on = switches.filter((s) => s.on).length;
+      const expires = typeof r.expires_at === "string" ? r.expires_at : null;
+      const expired = expires ? Date.parse(expires) <= nowMs : false;
+      return {
+        account_id: r.account_id as string,
+        tier: typeof r.tier === "string" ? r.tier : null,
+        tier_zh: typeof r.tier_zh === "string" ? r.tier_zh : "档位未知",
+        expires_at: expires,
+        status_zh: expired ? "已到期" : on > 0 ? "已开通" : "未开通",
+        switch_on_count: on,
+        switch_off_count: switches.length - on,
+        switches,
+      };
+    })
+    .sort((a, b) => a.account_id.localeCompare(b.account_id));
+  return {
+    ok: true as const, scope: "admin_panel", accounts,
+    total: accounts.length,
+    active_count: accounts.filter((a) => a.status_zh === "已开通").length,
+    price: null, sellable: 0, charging: false,
+  };
+}

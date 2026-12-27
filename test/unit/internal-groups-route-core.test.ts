@@ -10,6 +10,23 @@ describe("internal groups route", () => {
   it("admin honest empty absent source", async () => { const r = await handleInternalGroupsRoute(req(), url, admin); expect(r!.status).toBe(200); expect((await r!.json() as any).messages).toEqual([]); });
   it("admin dedup messages", async () => { const r = await handleInternalGroupsRoute(req(), url, admin, { listMessages: async () => [{id:"1",from:"liudi",title:"交付"},{id:"1",from:"liudi",title:"交付"},{id:"2",from:"deeprhys",title:"情况"}] }); const d = await r!.json() as any; expect(d.messages).toHaveLength(2); });
   it("source fault 503", async () => { const r = await handleInternalGroupsRoute(req(), url, admin, { listMessages: async () => { throw new Error("x"); } }); expect(r!.status).toBe(503); });
+  it("read face bounded newest window, polluted fields rebuilt", async () => {
+    const many = Array.from({ length: 250 }, (_, i) => ({ id: `m${i}`, from: "liudi", title: `t${i}` }));
+    const r = await handleInternalGroupsRoute(req(), url, admin, { listMessages: async () => many });
+    const d = await r!.json() as any;
+    expect(d.messages).toHaveLength(200);
+    expect(d.messages[0].id).toBe("m50");
+    expect(d.messages[199].id).toBe("m249");
+    const bad = await handleInternalGroupsRoute(req(), url, admin, { listMessages: async () => [{ id: "x", from: { evil: 1 }, title: "y".repeat(600), body: { evil: 1 }, ts: 123 } as any, { id: 42 } as any] });
+    const bd = await bad!.json() as any;
+    expect(bd.messages).toHaveLength(1);
+    expect(bd.messages[0].from).toBe("");
+    expect(bd.messages[0].title).toHaveLength(512);
+    expect(bd.messages[0].body).toBeUndefined();
+    expect(bd.messages[0].ts).toBeUndefined();
+    const notArr = await handleInternalGroupsRoute(req(), url, admin, { listMessages: async () => ({}) as any });
+    expect(notArr!.status).toBe(503);
+  });
   const post = (body: unknown) => new Request("https://x/cockpit/api/groups/messages", { method: "POST", headers: {"content-type":"application/json", origin:"https://x"}, body: JSON.stringify(body) });
   it("POST cross-origin / simple-request / missing origin 403 before send", async () => { let sent = false; const deps = { sendMessage: async () => { sent = true; return {id:"1"}; } }; const body = JSON.stringify({group:"dev",body:"@指挥官 hi"}); for (const headers of [{"content-type":"application/json",origin:"https://evil.example"},{"content-type":"text/plain",origin:"https://x"},{"content-type":"application/json"}]) { const r = await handleInternalGroupsRoute(new Request("https://x/cockpit/api/groups/messages", { method:"POST", headers, body }), url, admin, deps); expect(r!.status).toBe(403); expect((await r!.json() as any).error).toBe("cross_origin"); } expect(sent).toBe(false); });
   it("POST member 403", async () => { const r = await handleInternalGroupsRoute(post({group:"daily",body:"@六弟 hi"}), url, member, { sendMessage: async () => ({id:"1"}) }); expect(r!.status).toBe(403); });

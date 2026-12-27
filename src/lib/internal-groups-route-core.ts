@@ -21,6 +21,12 @@ export const INTERNAL_GROUPS_MESSAGES_PATH = "/cockpit/api/groups/messages";
 // 2000-char check ever ran.
 export const INTERNAL_GROUPS_MAX_BODY_BYTES = 16_384;
 
+// Read-face bound: the mesh ledger grows forever, so an unbounded
+// listMessages result would ship the whole history (and any polluted
+// oversized/non-string fields) to the cockpit on every poll. Keep
+// the newest window and rebuild each row from validated strings.
+export const INTERNAL_GROUPS_MAX_MESSAGES = 200;
+
 export interface InternalGroupMessage {
   id: string;
   from: string;
@@ -133,13 +139,27 @@ export async function handleInternalGroupsRoute(
       return json(503, { ok: false, error: "groups_backend_unavailable", messages: [] });
     }
   }
-  // Dedupe by id, newest last kept in source order; strip extras.
+  if (!Array.isArray(messages)) {
+    return json(503, { ok: false, error: "groups_backend_unavailable", messages: [] });
+  }
+  // Dedupe by id, newest last kept in source order; strip extras and
+  // rebuild fields as bounded strings (a polluted source row with
+  // object/oversized fields must not reach the cockpit face).
+  const str = (v: unknown, max: number): string =>
+    typeof v === "string" ? v.slice(0, max) : "";
   const seen = new Set<string>();
   const out: InternalGroupMessage[] = [];
   for (const m of messages) {
-    if (!m || !m.id || seen.has(m.id)) continue;
+    if (!m || typeof m.id !== "string" || !m.id || m.id.length > 128 || seen.has(m.id)) continue;
     seen.add(m.id);
-    out.push({ id: m.id, from: m.from ?? "", title: m.title ?? "", body: m.body, ts: m.ts, group: m.group === "daily" || m.group === "dev" ? m.group : undefined });
+    out.push({
+      id: m.id,
+      from: str(m.from, 128),
+      title: str(m.title, 512),
+      body: typeof m.body === "string" ? m.body.slice(0, 8_000) : undefined,
+      ts: typeof m.ts === "string" ? m.ts.slice(0, 64) : undefined,
+      group: m.group === "daily" || m.group === "dev" ? m.group : undefined,
+    });
   }
-  return json(200, { ok: true, messages: out });
+  return json(200, { ok: true, messages: out.slice(-INTERNAL_GROUPS_MAX_MESSAGES) });
 }

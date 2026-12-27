@@ -1,0 +1,11 @@
+--- a/all_language_retrieval/SKILL.md
++++ b/all_language_retrieval/SKILL.md
+@@ -1,3 +1,8 @@
++---
++name: all_language_retrieval
++description: 全语言检索：查询前登记语言、用源语言查、零结果先怀疑语言、原文证据带语言标签；国际引擎路线，覆盖率未满标待补。
++---
++
+ # All Language Retrieval
+ 
+ ## Register the language before you query

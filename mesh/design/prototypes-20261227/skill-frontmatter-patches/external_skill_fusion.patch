@@ -1,0 +1,11 @@
+--- a/external_skill_fusion/SKILL.md
++++ b/external_skill_fusion/SKILL.md
+@@ -1,3 +1,8 @@
++---
++name: external_skill_fusion
++description: 外部技能融合：先按缺口找多个候选、评估再融、按功能融不整包移植、冲突审计取长补短、融成器官不换骨架；只认 GitHub 开源源头逐件核查，永不 Skill.sh。
++---
++
+ # External Skill Fusion
+ 
+ ## Find several candidates for each gap first

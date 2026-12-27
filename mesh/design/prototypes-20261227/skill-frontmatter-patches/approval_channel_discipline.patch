@@ -1,0 +1,11 @@
+--- a/approval_channel_discipline/SKILL.md
++++ b/approval_channel_discipline/SKILL.md
+@@ -1,3 +1,8 @@
++---
++name: approval_channel_discipline
++description: 批准通道授权卡预检：部署升级开启下载装机拉模型前先算卡数合并脚本，绝不连环弹窗，重部署前先查配置变量段防变量被冲走，推仓发信合并少推编号防撞，夜里不弹新卡卡住换线攒晨包。
++---
++
+ # Approval Channel Discipline
+ 
+ ## Count every card the job can spring

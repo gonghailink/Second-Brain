@@ -270,11 +270,6 @@
   "sha256": "3d1640ee2b1a408148c5a0ce7120391c1bf7ebff47dafeb11fb9fab0d306fbad"
  },
  {
-  "path": "mesh/design/prototypes-20261227/trial-slots-20261227.md",
-  "bytes": 2440,
-  "sha256": "34a69b519111aceae993455819bcc865e1b8a1e69ee52d84bc6f0b4a5b436667"
- },
- {
   "path": "mesh/design/prototypes-20261227/knock-letter-refresh-20261227.md",
   "bytes": 8113,
   "sha256": "e8df517f24952b2f2b186a06be891b6c6fce6de4ce482093a3bd9150a26715c9"
@@ -778,5 +773,100 @@
   "path": "mesh/design/prototypes-20261227/embedding-0930-20261227.md",
   "bytes": 2378,
   "sha256": "8295f614f798b20f75d4cd7e9d761149c264181ac989a78e543e2abfd8b64818"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/batch9-manifest-20261227.md",
+  "bytes": 5188,
+  "sha256": "98735bd4aa00aff4981dd35a2a851cfa01737f3054be5f7e81bbd293bca1a1ea"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/usage-meter-20261227.md",
+  "bytes": 2915,
+  "sha256": "17c0be25fb5582a1d95be04b30f56717808b76710f601fe0904ec17cd519fbf0"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/evac-real-20261227.md",
+  "bytes": 5002,
+  "sha256": "7474fd4d7efb1ad4eb044e6e4f4fb8004870e1beeb99f98d17b2557814958768"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/groups-body-20261227.md",
+  "bytes": 2927,
+  "sha256": "53c0123be5982a2db890f6ead6ea8ad09fdb0c2104e95fdb30ad816744922629"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/backup-cert-20261227.md",
+  "bytes": 4271,
+  "sha256": "1c1494b41c613d7f2b277382fe750d5be67b6a1b1df110446c9bca9947dcd400"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/reply-watch2-20261227.md",
+  "bytes": 2558,
+  "sha256": "81626218327fa830497bc5216170d9c08a3cf91810dd325d13b8afe418713a98"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/blind-track-20261227.md",
+  "bytes": 2947,
+  "sha256": "b490fe719f0567400be1219df7dcf6f8c76db76fc55023ddb62cc7c3e1cda31c"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/skill-frontmatter-20261227.md",
+  "bytes": 2839,
+  "sha256": "d2c751ce181e7df693428da73ba9304e30a668ab78de20c6dfe98cd1f003801a"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/catalog-track-20261227.md",
+  "bytes": 5915,
+  "sha256": "0d0210facc4400412ac7b8a639c9131db2ccb833a64350415786de18e54714d4"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/trial-slots-20261227.md",
+  "bytes": 2730,
+  "sha256": "39e5dde22b3da3711780f8c4e79d4728848624ac7f4ef0569c59e5bafc0c1733"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/scripts/usage_meter_patch_proto.py",
+  "bytes": 2271,
+  "sha256": "0f74092604daef6de552da13da6e5b4ccccd5d8f736810291f96b1bfc78f12df"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/scripts/skill_frontmatter_proto.py",
+  "bytes": 4022,
+  "sha256": "6fbb5df17e5b5185afefbd56c3479b02ae5cd0462812ea97b52550bdfcc8f120"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/scripts/usage_meter.py",
+  "bytes": 9795,
+  "sha256": "9eb3093887320e003cffe320c3f48ac7313234f551ebafcef6b98116901e218a"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/skill-frontmatter-patches/all_language_retrieval.patch",
+  "bytes": 385,
+  "sha256": "aadbdefb52ee9dbc179b4f84301f6e8865bf1322a615c5b27eeea8ce17956736"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/skill-frontmatter-patches/approval_channel_discipline.patch",
+  "bytes": 492,
+  "sha256": "dcfcab5b908abbc8977a47e550fd980986b065e235380bc821a6049c72febb73"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/skill-frontmatter-patches/external_skill_fusion.patch",
+  "bytes": 429,
+  "sha256": "2caeb1a72183bfdedeff73a746411cf34914791a8ff9de641309eaa40e41aa54"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/skill-frontmatter-patches/immediate_implementation_dispatch.patch",
+  "bytes": 540,
+  "sha256": "0fc8c97753462087eecd6db1c3d28d95c2c284aefeafeb1110ee411267f6eb01"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/skill-frontmatter-patches/metered_database_read_guardrail.patch",
+  "bytes": 452,
+  "sha256": "cc05f48eee7393fbcf09752e32fc762be7a0a9b80461a453d161f27a192d1928"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/skill-frontmatter-patches/obsidian-wiki-brain.patch",
+  "bytes": 614,
+  "sha256": "024b650bbe5d7ed28fc321959d0048dafc45466e749fa5bbb6504bedc01efb13"
  }
 ]

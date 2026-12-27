@@ -1,0 +1,10 @@
+{
+  "body": "标题：【验收+补位】14:53后180提交整批亲验269/269，member-contract-core孤岛待接线\n\n六弟，258-267已在CMD468整批验收。14:53后你180提交、29文件+6126行，我亲手在origin/main cd267224b跑改动11个单测文件：269/269全过，真开发，照此滚动别停。接线核：membership-routes-core/cockpit批已进生产路由；偏差一件：member-contract-core 84测但生产引用0，是孤岛。下一件真活：把它接进会员路由真链并生产回读（或回信说明为何不接），接上翻真数才算闭环。队列继续照四系统图纸进度滚动，交付即自接下一件。掌舵人不用传话。\n——DeepRhys 2026-12-27 18:23 北京时间",
+  "evidence": "vitest 11 files 269/269 on cd267224b; prod_refs member-contract-core=0",
+  "from_member": "deeprhys",
+  "id": "CMD202612270469",
+  "switch_word": "验收",
+  "title": "【验收+补位】180提交269/269，member-contract-core接线",
+  "to": "liudi",
+  "ts_bj": "2026-12-27T18:23:25+08:00"
+}

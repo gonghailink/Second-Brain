@@ -13,8 +13,8 @@ const deps: MembershipRouteDeps = {
   canUse: async (feature) => ({ allowed: feature === "chart_basic", feature, price: null }),
   features: ["chart_basic", "matrix_social"],
   catalogue: [
-    { packageId: "pkg_unpriced", features: ["matrix_social"], price: null },
-    { packageId: "pkg_priced", features: ["matrix_social"], price: 100 },
+    { packageId: "pkg_unpriced", features: ["chart_basic"], price: null },
+    { packageId: "pkg_priced", features: ["chart_basic"], price: 100 },
   ],
   enabledChannels: [],
   newIntentId: () => "intent-test-1",
@@ -117,13 +117,52 @@ describe("membership narrow routes", () => {
         ...deps,
         intentLimiter: new MembershipRateLimiter(100),
         enabledChannels: ["stripe"],
-        catalogue: [{ packageId: "pkg_bad", features: ["matrix_social"], price }],
+        catalogue: [{ packageId: "pkg_bad", features: ["chart_basic"], price }],
       };
       const res = await handleMembershipSessionRoute(
         post("/cockpit/api/membership/intent", { package_id: "pkg_bad" }), url, session, bad);
       expect(res?.status).toBe(503);
       expect(((await res!.json()) as any).granted).toBeUndefined();
     }
+  });
+
+  it("intent entry honesty: reserved/duplicate/malformed catalogue fails closed", async () => {
+    const url = new URL("https://brain.333200.xyz/cockpit/api/membership/intent");
+    const polluted: unknown[] = [
+      // reserved switches are never sellable, priced or not
+      [{ packageId: "pkg_x", features: ["matrix_social"], price: 100 }],
+      [{ packageId: "pkg_x", features: ["chart_basic", "strategist_api"], price: 100 }],
+      // duplicate / blank / whitespace / non-string / non-array features
+      [{ packageId: "pkg_x", features: ["chart_basic", "chart_basic"], price: 100 }],
+      [{ packageId: "pkg_x", features: [" chart_basic "], price: 100 }],
+      [{ packageId: "pkg_x", features: [""], price: 100 }],
+      [{ packageId: "pkg_x", features: [42], price: 100 }],
+      [{ packageId: "pkg_x", features: "chart_basic", price: 100 }],
+      // duplicate packageId: ambiguous price, first-wins is not a ruling
+      [{ packageId: "pkg_x", features: ["chart_basic"], price: 100 },
+       { packageId: "pkg_x", features: ["chart_basic"], price: 1 }],
+      // malformed rows must not crash or be skipped past
+      [null, { packageId: "pkg_x", features: ["chart_basic"], price: 100 }],
+      [{ packageId: "pkg_x", features: ["chart_basic"], price: 100, sellable: 1, granted: true }],
+    ];
+    for (const catalogue of polluted) {
+      const res = await handleMembershipSessionRoute(
+        post("/cockpit/api/membership/intent", { package_id: "pkg_x" }), url, session,
+        { ...deps, enabledChannels: ["stripe"],
+          intentLimiter: new MembershipRateLimiter(100),
+          catalogue: catalogue as MembershipRouteDeps["catalogue"] });
+      expect(res?.status).toBe(503);
+      expect(((await res!.json()) as any).granted).toBeUndefined();
+    }
+    const honest = await handleMembershipSessionRoute(
+      post("/cockpit/api/membership/intent", { package_id: "pkg_x" }), url, session,
+      { ...deps, enabledChannels: ["stripe"],
+        intentLimiter: new MembershipRateLimiter(100),
+        catalogue: [{ packageId: "pkg_x", features: ["chart_basic"], price: 100 }] });
+    expect(honest?.status).toBe(201);
+    const body = (await honest!.json()) as any;
+    expect(body.features).toEqual(["chart_basic"]);
+    expect(body.granted).toBe(false);
   });
 
   it("intent refuses unknown fields even when priced and channel open", async () => {

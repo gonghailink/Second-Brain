@@ -215,6 +215,49 @@ function sanitizeStatusFeatures(
   return out;
 }
 
+// Intent catalogue entries come from injected config: never trust
+// them raw. A polluted/regressed entry must not put a reserved
+// switch (matrix/call/strategist_api/matrix_social/
+// matrix_group_chat — never sellable) on a priced checkout intent,
+// smuggle duplicate/blank/non-string features into the cockpit
+// face, or hide an ambiguous duplicate packageId behind
+// first-wins. Exactly one well-formed entry, whitelisted fields
+// only; anything else fails closed. Unknown package stays 404,
+// a malformed catalogue is 503 — the two are not the same lie.
+const INTENT_FEATURE_RE = /^[a-z][a-z0-9_]{0,63}$/;
+function sanitizeIntentEntry(
+  catalogue: unknown,
+  packageId: string,
+): MembershipCatalogueEntry | "unknown" | null {
+  if (!Array.isArray(catalogue) || catalogue.length > 256) return null;
+  let found: MembershipCatalogueEntry | null = null;
+  for (const row of catalogue) {
+    if (!row || typeof row !== "object" || Array.isArray(row)) return null;
+    const e = row as Record<string, unknown>;
+    if (typeof e.packageId !== "string" || !e.packageId ||
+      e.packageId !== e.packageId.trim() || e.packageId.length > 128)
+      return null;
+    if (e.packageId !== packageId) continue;
+    if (found) return null; // duplicate packageId: ambiguous price
+    for (const k of Object.keys(e))
+      if (k !== "packageId" && k !== "features" && k !== "price") return null;
+    if (!Array.isArray(e.features) || e.features.length > 64) return null;
+    const seen = new Set<string>();
+    for (const f of e.features) {
+      if (typeof f !== "string" || !INTENT_FEATURE_RE.test(f) ||
+        seen.has(f) || RESERVED_SWITCHES.has(f)) return null;
+      seen.add(f);
+    }
+    if (e.price !== null && typeof e.price !== "number") return null;
+    found = {
+      packageId: e.packageId,
+      features: [...(e.features as string[])],
+      price: e.price as number | null,
+    };
+  }
+  return found ?? "unknown";
+}
+
 const defaultIntentLimiter = new MembershipRateLimiter(10);
 const defaultStatusLimiter = new MembershipRateLimiter(60);
 const defaultTasksLimiter = new MembershipRateLimiter(60);
@@ -461,8 +504,11 @@ export async function handleMembershipSessionRoute(
     const invalid = validateIntentBody(body);
     if (invalid) return json(400, { ok: false, error: invalid });
     const packageId = body.package_id as string;
-    const entry = deps.catalogue.find((e) => e.packageId === packageId);
-    if (!entry) return json(404, { ok: false, error: "unknown_package" });
+    const entry = sanitizeIntentEntry(deps.catalogue, packageId);
+    if (entry === "unknown")
+      return json(404, { ok: false, error: "unknown_package" });
+    if (entry === null)
+      return json(503, { ok: false, error: "catalogue_unavailable", price: null });
     // Pricing undecided or no channel hot-plugged in: refuse, grant nothing.
     // A non-null price is not automatically a sane price: a catalogue
     // misconfiguration (0 / negative / NaN / Infinity) must fail closed

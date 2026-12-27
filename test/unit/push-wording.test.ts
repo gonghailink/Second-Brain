@@ -125,6 +125,16 @@ describe("push wording by kind", () => {
     expect(payload.body).toBe("Due Sep 1. From your Second Brain.");
   });
 
+  it("brain body123: fallback push title never splits an astral pair at 80 chars", async () => {
+    sq = await migrated();
+    seedDue(sq, "e1", "a".repeat(79) + "\u{1F600}tail", Date.now() - DAY, null, ["task"]);
+    seedSubscription(sq, "sub-1", "", "https://push.example.com/s1");
+
+    const payload = await sentPayload(sq);
+    expect(payload.title).toBe("a".repeat(79));
+    expect(payload.title).not.toContain("\ufffd");
+  });
+
   it("says 'today' when the due date is today in the brain's timezone, with no year or month/day", async () => {
     sq = await migrated();
     seedDue(sq, "e1", "File the report", Date.now() - 60_000, "File the report", ["task"]);

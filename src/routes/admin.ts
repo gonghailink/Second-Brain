@@ -36,7 +36,7 @@ import { createMember, listMembers, listRoster, listTeamWorkspaces, lookupAuditN
 import { checkActivityBrake, checkAdminBatchBrake, checkEntryWriteBrake, checkGraphDeepBrake, checkGraphStatsBrake, checkRecalledBrake, checkReviewQueueBrake, checkStatsBrake, checkHealthBrake, checkStatsNightBrake, checkTeamActivityBrake, checkTeamDirectoryBrake, checkTeamMeBrake, expensiveReadDenyResponse } from "../lib/expensive-read-firewall";
 import { readNightSummaries, type NightSummary } from "../runtime/night-summary";
 import { readWhenCursor, fetchWhenCandidates, judgeCommitment } from "../when/pass";
-import { DUE_WITHIN_MS, dueSql, parseExplicitWhen } from "../when/input";
+import { DUE_WITHIN_MS, dueContentPreview, dueLabel, dueSql, parseExplicitWhen } from "../when/input";
 
 /**
  * Ids accepted by one bulk resolve. D1 allows 100 bound parameters per
@@ -1464,11 +1464,12 @@ export async function handleAdminRoutes(
       const tags = parseTags(r.tags as string);
       return {
         id: r.id as string,
-        content: (r.content as string).slice(0, DUE_CONTENT_CHARS),
+        content: dueContentPreview(r.content, DUE_CONTENT_CHARS),
         // The nightly pass's short label when it set the when (src/when/pass.ts),
         // else the first 80 characters of content as a fallback for the
-        // explicit/regex paths, which never generate one.
-        label: (r.when_label as string | null) || (r.content as string).slice(0, 80),
+        // explicit/regex paths, which never generate one. dueLabel rebuilds
+        // stored text whole-char (body123), never splitting an astral pair.
+        label: dueLabel(r.when_label, r.content),
         tags,
         when_at: r.when_at as number,
         when_kind: r.when_kind as string,
@@ -1602,7 +1603,7 @@ export async function handleAdminRoutes(
       const outcome = await judgeCommitment(candidate.content, Date.now(), env, cfg);
       verdicts.push({
         id: candidate.id,
-        content: candidate.content.slice(0, DUE_CONTENT_CHARS),
+        content: dueContentPreview(candidate.content, DUE_CONTENT_CHARS),
         outcome: outcome.outcome,
         what: outcome.outcome === "commitment" ? outcome.what : null,
         due_at: outcome.outcome === "commitment" ? outcome.dueAt : null,

@@ -19,6 +19,7 @@
  * zone.
  */
 import { zonedMsFromBareIso } from "./timezone";
+import { sliceWholeChars, stripLoneSurrogates } from "../text/chunk";
 
 export const WHEN_KIND_VALUES = ["due", "event", "wake"] as const;
 export type WhenKind = (typeof WHEN_KIND_VALUES)[number];
@@ -60,6 +61,31 @@ export const DUE_WITHIN_MS = 48 * 60 * 60 * 1000;
  */
 export const dueSql = (now: number) =>
   `when_at IS NOT NULL AND tags NOT LIKE '%"status:deprecated"%' AND tags NOT LIKE '%"task:done"%' AND (valid_until IS NULL OR valid_until > ${now})`;
+
+// Brain blueprint body123: the due feed and push sender each rebuilt a
+// reminder label with raw slice(0, 80), so an astral character straddling
+// the cut became a lone high surrogate and the first UTF-8 encode silently
+// rewrote it to U+FFFD. Stored labels/content can also carry a lone half
+// from an older writer. Rebuild both faces through one producer-shaped
+// helper: stored labels are at most 120 chars (when/pass what; decision
+// labels are shorter), the content fallback stays 80, and whole pairs
+// inside either budget are kept intact.
+export function dueLabel(whenLabel: unknown, content: unknown): string {
+  if (typeof whenLabel === "string") {
+    const label = sliceWholeChars(stripLoneSurrogates(whenLabel), 120);
+    if (label) return label;
+  }
+  return typeof content === "string"
+    ? sliceWholeChars(stripLoneSurrogates(content), 80)
+    : "";
+}
+
+/** Due/extract content preview: strip stored halves, never split a pair. */
+export function dueContentPreview(content: unknown, maxChars: number): string {
+  return typeof content === "string"
+    ? sliceWholeChars(stripLoneSurrogates(content), maxChars)
+    : "";
+}
 
 export interface ExplicitWhen {
   at: number;

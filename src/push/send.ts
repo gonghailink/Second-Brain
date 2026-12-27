@@ -6,7 +6,7 @@
  */
 import type { Env } from "../env";
 import { resolveConfig, type Config } from "../config";
-import { dueSql } from "../when/input";
+import { dueLabel, dueSql } from "../when/input";
 import { NOT_HELD_SQL } from "../quarantine/tags";
 import { encryptWebPush } from "./crypto";
 import { vapidAuthHeader } from "./vapid";
@@ -571,7 +571,7 @@ function computeTasks(push: WorkspacePush): void {
     const candidate: DueCandidate = {
       id: row.id as string,
       when_at: row.when_at as number,
-      label: (row.when_label as string | null) || (row.content as string).slice(0, 80),
+      label: dueLabel(row.when_label, row.content),
       tags: parseTags(row.tags),
     };
     push.candidates.push(candidate);

@@ -110,6 +110,19 @@ describe("GET /due", () => {
     expect(data.overdue[0].label).toBe("File the report");
   });
 
+  it("brain body123: due content/label cuts never split an astral pair", async () => {
+    sq = await migrated();
+    const now = Date.now();
+    const content = "a".repeat(79) + "\u{1F600}" + "b".repeat(150);
+    seedWhen(sq, "astral", content, now - DAY);
+
+    const data = await (await worker.fetch(req("GET", "/due"), envOf(sq), ctx)).json() as any;
+
+    expect(data.overdue[0].label).toBe("a".repeat(79));
+    expect(data.overdue[0].content).toBe("a".repeat(79) + "\u{1F600}" + "b".repeat(119));
+    expect(JSON.stringify(data)).not.toContain("\ufffd");
+  });
+
   it("treats the exact 48-hour boundary as upcoming, not excluded", async () => {
     sq = await migrated();
     const now = Date.now();

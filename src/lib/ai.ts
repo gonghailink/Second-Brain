@@ -171,6 +171,18 @@ function incompleteReason(d: any, expectedModel?: string): string | null {
     // callers may digest. Present non-empty non-text channels fail
     // closed; null/empty placeholders stay tolerated. (Refusal content
     // PARTS keep body16 behaviour: they simply never join the text.)
+    // Brain blueprint body67: body48-54 gated fields INSIDE the
+    // message/delta holders, but a holder that is not an object at
+    // all (delta:"poison" beside a clean message, message:"poison"
+    // beside a clean delta, or a number/bool/array holder) was
+    // skipped by every holder gate and silently dropped while the
+    // other face's clean text passed as the finished answer — a
+    // second channel in holder clothing. Present holders must be
+    // plain objects; null/absent/empty-object placeholders pass.
+    for (const holder of [choice?.message, choice?.delta]) {
+      if (holder !== undefined && holder !== null &&
+          (typeof holder !== "object" || Array.isArray(holder))) return "invalid_channel";
+    }
     for (const holder of [choice?.message, choice?.delta]) {
       if (!holder || typeof holder !== "object") continue;
       if (holder.refusal !== undefined && holder.refusal !== null && holder.refusal !== "") return "invalid_channel";

@@ -82,6 +82,38 @@ describe("membership intent pay-organ shadow wire", () => {
       ok: true, granted: false, sellable: 0, charging: false,
     });
   });
+  it("mint carries idempotency key and expiry for reconciliation", async () => {
+    const r = await handleMembershipSessionRoute(
+      new Request("https://x/cockpit/api/membership/intent", {
+        method: "POST", body: JSON.stringify({ package_id: "entry" }),
+      }),
+      new URL("https://x/cockpit/api/membership/intent"),
+      session,
+      { ...deps(1, true), nowMs: () => 1_700_000_000_000, intentTtlMs: 60_000 },
+    );
+    expect(r?.status).toBe(201);
+    expect(await r?.json()).toMatchObject({
+      idempotency_key: "intent:u1:entry:month",
+      expires_at: new Date(1_700_000_060_000).toISOString(),
+      sellable: 0, charging: false,
+    });
+  });
+  it("broken clock or TTL fails closed, never a 201 without expiry", async () => {
+    for (const extra of [{ nowMs: () => NaN }, { intentTtlMs: 0 }]) {
+      const r = await handleMembershipSessionRoute(
+        new Request("https://x/cockpit/api/membership/intent", {
+          method: "POST", body: JSON.stringify({ package_id: "entry" }),
+        }),
+        new URL("https://x/cockpit/api/membership/intent"),
+        session,
+        { ...deps(1, true), ...extra },
+      );
+      expect(r?.status).toBe(503);
+      expect(await r?.json()).toMatchObject({
+        ok: false, granted: false, sellable: 0, charging: false,
+      });
+    }
+  });
   it("catalogue price matching contract mints reconciled intent", async () => {
     const r = await call(1, true, undefined,
       [{ packageId: "entry", features: ["data_basic"], price: 1500 }]);

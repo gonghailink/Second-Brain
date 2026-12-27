@@ -66,6 +66,11 @@ export interface MembershipRouteDeps {
   /** Payment layer: apply a verified event (idempotent there). */
   applyWebhook?: (rawBody: string) => Promise<{ applied: boolean }>;
   newIntentId?: () => string;
+  /** Clock for intent expiry; injectable for tests. */
+  nowMs?: () => number;
+  /** Intent lifetime; a stale intent must never be paid against.
+   *  Invalid (non-positive/non-finite) fails closed at mint. */
+  intentTtlMs?: number;
   /** Per-user intent brake; injectable for tests. Default: shared
    *  per-isolate limiter, 10 intents/minute/session user. The gate's
    *  per-IP brake alone lets one account behind many IPs (or one NAT
@@ -703,9 +708,31 @@ export async function handleMembershipSessionRoute(
         ok: false, error: "membership_backend_unavailable", granted: false,
       });
     }
+    // Reconciliation face: cockpit and the payment organ dedupe on
+    // the same idempotency key the contract/shadow wire used, and
+    // the intent carries an expiry so a stale checkout page can
+    // never be paid against after prices/switches move. A broken
+    // clock or TTL fails closed — never a 201 without expiry.
+    const ttlMs = deps.intentTtlMs ?? 30 * 60 * 1000;
+    let nowMs: unknown;
+    try {
+      nowMs = (deps.nowMs ?? Date.now)();
+    } catch {
+      nowMs = null;
+    }
+    if (
+      typeof nowMs !== "number" || !Number.isFinite(nowMs) || nowMs <= 0 ||
+      !Number.isFinite(ttlMs) || ttlMs <= 0
+    ) {
+      return json(503, {
+        ok: false, error: "membership_backend_unavailable", granted: false,
+      });
+    }
     return json(201, {
       ok: true,
       intent_id: cleanIntentId,
+      idempotency_key: `intent:${effective.userId}:${packageId}:${period}`,
+      expires_at: new Date(nowMs + ttlMs).toISOString(),
       package_id: entry.packageId,
       period,
       features: entry.features,

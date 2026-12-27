@@ -321,4 +321,13 @@ describe("embedMany() external provider (fork patch #3)", () => {
     await embedMany(["a"], env, evilModel);
     expect(JSON.parse(String(fetchMock.mock.calls[1][1].body)).model).toBe(EXTERNAL.EMBEDDING_MODEL);
   });
+  it("brain body32: control characters in model/base/key reject before any call", async () => {
+    const fetchMock = stubEmbeddingsFetch([{ index: 0, embedding: [3, 4, 99] }]);
+    const env = makeTestEnv(undefined, { EMBEDDING_API_KEY: "good-key" });
+    await expect(embedMany(["a"], env, { ...EXTERNAL, EMBEDDING_MODEL: "nvidia/\u0001embed" })).rejects.toThrow(/control/);
+    await expect(embedMany(["a"], env, { ...EXTERNAL, EMBEDDING_API_BASE: "https://gw.example.test/v\u007f1" })).rejects.toThrow(/valid https/);
+    const badKey = makeTestEnv(undefined, { EMBEDDING_API_KEY: "bad\u0001key" });
+    await expect(embedMany(["a"], badKey, EXTERNAL)).rejects.toThrow(/secret is not set/);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
 });

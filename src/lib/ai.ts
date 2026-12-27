@@ -262,9 +262,20 @@ export const MAX_CHAT_MESSAGE_CHARS = 256 * 1024;
 // a 404. Surrounding whitespace is never part of a base URL; trim once
 // here so validation and the upstream call see the same base. A
 // non-string base (directly-passed config) fails closed the same way.
+// Brain blueprint body32: body29 refused internal whitespace in model
+// names and keys, but non-whitespace control characters (\u0001, \u007f
+// from a corrupted paste) are not \s — they rode into the model name,
+// the base path (where the URL parser silently strips some) and the
+// Bearer header (where fetch throws or the call burns on a 401, and a
+// bad CHAT_API_KEY shadowed the valid fallback exactly like body24).
+// No shipped model, base or key contains a C0/DEL control; refuse or
+// skip before any call, on both faces.
+const CONTROL_CHARS = /[\u0000-\u001f\u007f]/;
+
 function cleanExternalBase(value: unknown, label: string): string {
   if (typeof value !== "string") throw new Error(`${label} must be a valid https URL`);
   const base = value.trim();
+  if (CONTROL_CHARS.test(base)) throw new Error(`${label} must be a valid https URL`);
   let parsed: URL;
   try { parsed = new URL(base); } catch { throw new Error(`${label} must be a valid https URL`); }
   if (parsed.protocol !== "https:" || parsed.username || parsed.password || parsed.search || parsed.hash) throw new Error(`${label} must be a valid https URL`);
@@ -335,7 +346,7 @@ export async function chatComplete(
   // break mid-name) is still no model at all — it routed under a bogus
   // name and burned the call. No shipped model name contains whitespace;
   // anything that does fails closed before any call, both slots.
-  if (/\s/.test(modelOpt) || /\s/.test(externalModel)) throw new Error("chatComplete: model must not contain whitespace");
+  if (/\s/.test(modelOpt) || /\s/.test(externalModel) || CONTROL_CHARS.test(modelOpt) || CONTROL_CHARS.test(externalModel)) throw new Error("chatComplete: model must not contain whitespace or control characters");
   // Brain blueprint body21: body7 only refused a blank role — any other
   // string ("tool", "developer", a typo, injected text) was forwarded
   // upstream to burn a call on a shape no shipped caller uses. Every
@@ -448,7 +459,7 @@ function externalKey(...candidates: (string | undefined)[]): string | undefined 
     // makes fetch throw and a space burns the call on a 401, and on the
     // chat face it shadowed a valid EMBEDDING_API_KEY fallback exactly
     // like the blank key body24 fixed. Skip it like a blank candidate.
-    if (key !== "" && !/\s/.test(key)) return key;
+    if (key !== "" && !/\s/.test(key) && !CONTROL_CHARS.test(key)) return key;
   }
   return undefined;
 }
@@ -595,7 +606,7 @@ export async function embedMany(texts: readonly string[], env: Env, config: Read
   // Brain blueprint body29: same internal-whitespace hole on the
   // embeddings face (see chatComplete) — no shipped embedding model
   // name contains whitespace; fail closed before any call.
-  if (/\s/.test(embeddingModel)) throw new Error("embedMany: EMBEDDING_MODEL must not contain whitespace");
+  if (/\s/.test(embeddingModel) || CONTROL_CHARS.test(embeddingModel)) throw new Error("embedMany: EMBEDDING_MODEL must not contain whitespace or control characters");
   if (kind !== "passage" && kind !== "query") throw new Error("embedMany: kind must be passage or query");
   // Brain blueprint body6: an unknown provider must not silently fall back
   // to Workers AI with a non-@cf model (bogus route, burned quota), and the

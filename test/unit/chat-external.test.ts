@@ -330,4 +330,14 @@ describe("chatComplete() external provider (fork patch #4)", () => {
     }), { status: 200, headers: { "Content-Type": "application/json" } })));
     await expect(chatComplete(env, EXTERNAL, OPTS)).rejects.toThrow(/no message content/);
   });
+  it("brain body32: control characters in model/base/key never reach upstream", async () => {
+    const fetchMock = stubChatFetch("ok");
+    const env = makeTestEnv(undefined, { CHAT_API_KEY: "bad\u0001key", EMBEDDING_API_KEY: "good-key" });
+    await expect(chatComplete(env, EXTERNAL, { ...OPTS, externalModel: "nvidia/\u0001nemotron" })).rejects.toThrow(/control/);
+    await expect(chatComplete(env, DEFAULTS, { ...OPTS, model: "@cf/meta/\u007fllama" })).rejects.toThrow(/control/);
+    await expect(chatComplete(env, { ...EXTERNAL, CHAT_API_BASE: "https://gw.example.test/v\u00011" }, OPTS)).rejects.toThrow(/valid https/);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(await chatComplete(env, EXTERNAL, OPTS)).toBe("ok");
+    expect(fetchMock.mock.calls[0][1].headers.Authorization).toBe("Bearer good-key");
+  });
 });

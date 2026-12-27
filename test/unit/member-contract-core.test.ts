@@ -1368,3 +1368,27 @@ describe("member contract refund-face naming gate (body75)", () => {
     expect(memberEntitlement(cfg, paid, "u1", "data1", false, 130)).toBe(true);
   });
 });
+
+describe("member contract renewal naming gate (body76)", () => {
+  it("renewal naming another tier/amount/day never charges, matching/bare still does", () => {
+    expect(createMemberRenewal(open, paid,
+      { userId: "u1", mandateToken: "tok", idempotencyKey: "k76a", tier: "high", amountCents: 7000, currency: "USD", period: "month", paidThroughDay: 130 }, 110))
+      .toEqual({ ok: false, reason: "amount_mismatch" });
+    expect(createMemberRenewal(open, paid,
+      { userId: "u1", mandateToken: "tok", idempotencyKey: "k76b", tier: "entry", amountCents: 1500, paidThroughDay: 999 }, 110))
+      .toEqual({ ok: false, reason: "amount_mismatch" });
+    const good = createMemberRenewal(open, paid,
+      { userId: "u1", mandateToken: "tok", idempotencyKey: "k76c", tier: "entry", amountCents: 1500, currency: "USD", period: "month", paidThroughDay: 130 }, 110);
+    expect(good.ok && good.amountCents).toBe(1500);
+    expect(createMemberRenewal(open, paid,
+      { userId: "u1", mandateToken: "tok", idempotencyKey: "k76d" }, 110).ok).toBe(true);
+  });
+  it("renewal naming unknown period or wrong currency never charges", () => {
+    expect(createMemberRenewal(open, paid,
+      { userId: "u1", mandateToken: "tok", idempotencyKey: "k76e", period: "weekly" } as never, 110))
+      .toEqual({ ok: false, reason: "amount_mismatch" });
+    expect(createMemberRenewal(open, paid,
+      { userId: "u1", mandateToken: "tok", idempotencyKey: "k76f", currency: "EUR" }, 110))
+      .toEqual({ ok: false, reason: "amount_mismatch" });
+  });
+});

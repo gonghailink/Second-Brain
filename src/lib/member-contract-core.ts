@@ -638,6 +638,17 @@ export interface MemberRenewRequest {
   userId: string;
   mandateToken: string | null;
   idempotencyKey: string;
+  /** When named, must match the subscription/catalogue on record
+   *  (body74/75 naming, renewal face): a renewal naming another
+   *  tier, amount, currency, unknown period, or another
+   *  period's paid-through day is not this subscription's
+   *  renewal and must not charge its mandate. Bare requests
+   *  naming none keep the old rule. */
+  tier?: MemberTierId;
+  amountCents?: number;
+  currency?: string;
+  period?: MemberPeriod;
+  paidThroughDay?: number;
 }
 export type MemberRenewResult =
   | { ok: true; organ: "hyperswitch.mandate"; mode: "off_session_mit"; amountCents: number; currency: string; card: "token_only"; idempotencyKey: string; mandateToken: string; userId: string; tier: MemberTierId }
@@ -708,6 +719,14 @@ export function createMemberRenewal(
     entry === "unknown" || entry === null || entry.priceCents === null ||
     (entry.priceCents === 0 && sub.tier !== "free")
   ) return { ok: false, reason: "pricing_not_set" };
+  if (
+    (req.tier !== undefined && req.tier !== sub.tier) ||
+    (req.amountCents !== undefined && req.amountCents !== entry.priceCents) ||
+    (req.currency !== undefined && req.currency !== entry.currency) ||
+    (req.period !== undefined && !PERIODS.has(req.period)) ||
+    (req.paidThroughDay !== undefined &&
+      req.paidThroughDay !== sub.paidThroughDay)
+  ) return { ok: false, reason: "amount_mismatch" };
   if (cfg.sellable !== 1) return { ok: false, reason: "sellable_closed" };
   if (cfg.charging !== true) return { ok: false, reason: "charging_closed" };
   return {

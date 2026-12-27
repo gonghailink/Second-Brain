@@ -12,6 +12,29 @@ import type { ProjectRow } from "../projects/registry";
 import { edgeLabel } from "./edges";
 import type { Connection, EdgeProvenance, GraphNeighbor, GraphView } from "./types";
 import { isHeld, NOT_HELD_SQL } from "../quarantine/tags";
+import { hasLoneSurrogate, sliceWholeChars, stripLoneSurrogates } from "../text/chunk";
+
+// Brain blueprint body117: the canvas node label was a raw
+// slice(0, 80) of stored content — an astral character straddling
+// the cut split into a lone high surrogate (UTF-8 encode rewrites
+// it to U+FFFD, node-proven efbfbd), and stored lone surrogates
+// passed through raw, so the canvas showed text the note never
+// contained. Strip stored halves, then cut whole-char.
+export function graphNodeLabel(content: unknown): string {
+  return sliceWholeChars(stripLoneSurrogates(typeof content === "string" ? content : ""), 80);
+}
+
+// Stored tags ride to the canvas raw: keep only producer-shaped
+// strings (bounded, no lone surrogate). Unparseable/non-array tags
+// return null — held/machine-authored state is unverifiable, so
+// the caller skips the node rather than showing it unchecked.
+export function graphNodeTags(raw: unknown): string[] | null {
+  let parsed: unknown;
+  try { parsed = JSON.parse(typeof raw === "string" ? raw : "[]"); } catch { return null; }
+  if (!Array.isArray(parsed)) return null;
+  return parsed.filter((t): t is string =>
+    typeof t === "string" && t.length > 0 && t.length <= 512 && !hasLoneSurrogate(t));
+}
 
 export const GRAPH_MAX_HOPS = 3;
 const GRAPH_FANOUT_CAP = 8;
@@ -440,8 +463,8 @@ export async function buildGraph(opts: { seed?: string; limit?: number; only?: "
   for (const id of nodeIds) {
     const r = nodeRows.get(id);
     if (!r) continue;
-    const tags: string[] = JSON.parse(r.tags ?? "[]");
-    if (tags.some(t => MACHINE_AUTHORED_TAGS.has(t)) || isHeld(tags)) continue;
+    const tags = graphNodeTags(r.tags);
+    if (!tags || tags.some(t => MACHINE_AUTHORED_TAGS.has(t)) || isHeld(tags)) continue;
     // Exactly GET /list's layer rule, because it is that function: the canvas
     // and the list badge the same row the same way. Without an Identity there
     // is no personal or company layer to be in — the cron and unit callers get
@@ -449,7 +472,7 @@ export async function buildGraph(opts: { seed?: string; limit?: number; only?: "
     const workspace = layerOf(identity, r.workspace_id);
     nodes.push({
       id,
-      label: (r.content as string).slice(0, 80),
+      label: graphNodeLabel(r.content),
       tags,
       kind: getKind(tags),
       status: getStatus(tags),

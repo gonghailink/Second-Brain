@@ -35,6 +35,21 @@ export function hasLoneSurrogate(text: string): boolean {
   return false;
 }
 
+// Display faces rebuild stored text for the canvas/list: a stored
+// lone surrogate cannot be shown as authored (UTF-8 encode rewrites
+// it to U+FFFD), so drop the half-character and keep whole pairs.
+export function stripLoneSurrogates(text: string): string {
+  let out = "";
+  for (let i = 0; i < text.length; i++) {
+    const code = text.charCodeAt(i);
+    if (code >= 0xd800 && code <= 0xdbff) {
+      const next = text.charCodeAt(i + 1);
+      if (next >= 0xdc00 && next <= 0xdfff) { out += text[i] + text[i + 1]; i++; }
+    } else if (!(code >= 0xdc00 && code <= 0xdfff)) out += text[i];
+  }
+  return out;
+}
+
 // Brain blueprint body109: prompt builders slice stored rows to a
 // char budget (digest 400, classify 500) with raw slice — an astral
 // character straddling the cut left a lone high surrogate in the

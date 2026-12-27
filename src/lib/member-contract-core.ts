@@ -45,8 +45,45 @@ export type ContractRefusal =
   | "bad_event"
   | "bad_request";
 
+/** Identity is canonical or refused: a padded id (" e1 ", " u1 ")
+ *  is a different string to Set/Map dedup and subscription lookup,
+ *  so accepting it lets a replay bypass dedup or mint a shadow
+ *  subscription the real account never sees. No trimming into
+ *  validity — the caller sends the exact id or fails closed. */
 const cleanId = (v: unknown): v is string =>
-  typeof v === "string" && v.trim().length > 0 && v.trim().length <= 128;
+  typeof v === "string" && v.length > 0 && v.length <= 128 &&
+  v === v.trim() && !/[\u0000-\u001f\u007f]/.test(v);
+/** Switch names are canonical snake_case or refused: a padded or
+ *  respelled reserved name (" call ", "Call") must never slip past
+ *  the hardOff/neverSold lists and be trimmed open downstream. */
+const SWITCH_RE = /^[a-z][a-z0-9_]{0,63}$/;
+const validSwitch = (v: unknown): v is string =>
+  typeof v === "string" && SWITCH_RE.test(v);
+const validSwitchList = (v: unknown): v is readonly string[] =>
+  Array.isArray(v) && v.length <= 128 && v.every(validSwitch) &&
+  new Set(v).size === v.length;
+/** Ledger shape is injected state: a null/malformed ledger (seen
+ *  ids not a Set, subscriptions not a Map, a null subscription row)
+ *  fails closed on every face, never an unhandled throw surfacing
+ *  as an opaque 500 on the only granting path. */
+function validLedger(ledger: unknown): ledger is MemberLedger {
+  if (!ledger || typeof ledger !== "object") return false;
+  const l = ledger as Record<string, unknown>;
+  if (!(l.seenEventIds instanceof Set) || !(l.subscriptions instanceof Map))
+    return false;
+  for (const id of l.seenEventIds) if (!cleanId(id)) return false;
+  for (const [userId, sub] of l.subscriptions) {
+    if (!cleanId(userId) || !sub || typeof sub !== "object" ||
+      Array.isArray(sub)) return false;
+    const r = sub as Record<string, unknown>;
+    if (!cleanId(r.tier) ||
+      (r.status !== "active" && r.status !== "grace" && r.status !== "ended"))
+      return false;
+    if ("graceUntilDay" in r && r.graceUntilDay !== undefined &&
+      !validDay(r.graceUntilDay)) return false;
+  }
+  return true;
+}
 /** Day counters are integers; NaN/fractional today must never make
  *  grace eternal or mint a NaN graceUntilDay. */
 const validDay = (v: unknown): v is number =>
@@ -76,9 +113,7 @@ function catalogEntry(
     ) return null;
     if (typeof row.currency !== "string" || !/^[A-Z]{3}$/.test(row.currency))
       return null;
-    if (!Array.isArray(row.switches) || row.switches.length > 128)
-      return null;
-    for (const sw of row.switches) if (!cleanId(sw)) return null;
+    if (!validSwitchList(row.switches)) return null;
     found = row;
   }
   return found ?? "unknown";
@@ -201,6 +236,9 @@ export function applyMemberWebhook(
   ) {
     return { ok: false, reason: "bad_event", dedup: false, ledgerFirst: false, next: ledger };
   }
+  if (!validLedger(ledger)) {
+    return { ok: false, reason: "bad_event", dedup: false, ledgerFirst: false, next: ledger };
+  }
   if (ledger.seenEventIds.has(event.id)) {
     return { ok: true, reason: "duplicate_event", dedup: true, ledgerFirst: false, next: ledger };
   }
@@ -256,6 +294,7 @@ export function createMemberRenewal(
     !req || typeof req !== "object" ||
     !cleanId(req.userId) || !cleanId(req.idempotencyKey)
   ) return { ok: false, reason: "bad_request" };
+  if (!validLedger(ledger)) return { ok: false, reason: "bad_request" };
   const sub = ledger.subscriptions.get(req.userId);
   // Unknown/polluted status is not a subscription: only active or
   // grace may renew, ended and anything else fail closed.
@@ -304,6 +343,7 @@ export function applyMemberRefund(
   ) {
     return { ok: false, reason: "bad_event" };
   }
+  if (!validLedger(ledger)) return { ok: false, reason: "bad_event" };
   const sub = ledger.subscriptions.get(req.userId);
   if (!sub || sub.status !== "active") {
     return { ok: false, reason: "no_active_subscription" };
@@ -333,8 +373,9 @@ export function memberEntitlement(
   todayDay: number,
 ): boolean {
   if (
-    !cfg || !Array.isArray(cfg.hardOff) || !Array.isArray(cfg.neverSold) ||
-    !cleanId(userId) || !cleanId(switchName) || !validDay(todayDay)
+    !cfg || !validSwitchList(cfg.hardOff) || !validSwitchList(cfg.neverSold) ||
+    !cleanId(userId) || !validSwitch(switchName) || !validDay(todayDay) ||
+    !validLedger(ledger)
   ) return false;
   if (cfg.hardOff.includes(switchName) || cfg.neverSold.includes(switchName)) {
     return false;

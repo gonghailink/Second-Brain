@@ -182,3 +182,42 @@ describe("member contract honesty gate (body33)", () => {
     expect(applyMemberRefund(cfg, paid, { userId: "u1", eventId: "rx2", amountCents: 1500 }, NaN).ok).toBe(false);
   });
 });
+
+describe("member contract canonical identity gate (body34)", () => {
+  it("padded event id cannot bypass dedup, padded user creates no shadow sub", () => {
+    const dup = applyMemberWebhook(cfg, paid, { id: " e1 ", type: "payment_succeeded", userId: "u1", tier: "high", amountCents: 7000 }, true, 101);
+    expect(dup.ok).toBe(false);
+    expect(dup.next.subscriptions.get("u1")?.tier).toBe("entry");
+    const shadow = applyMemberWebhook(cfg, empty, { id: "s1", type: "payment_succeeded", userId: " u1 ", tier: "entry", amountCents: 1500 }, true, 100);
+    expect(shadow.ok).toBe(false);
+    expect(shadow.next.subscriptions.size).toBe(0);
+    expect(createMemberOrder(open, { userId: " u1", tier: "entry", period: "month", idempotencyKey: "k" }).ok).toBe(false);
+    expect(applyMemberRefund(cfg, paid, { userId: "u1 ", eventId: "r9", amountCents: 1500 }, 110).ok).toBe(false);
+  });
+  it("padded reserved names never open, even for admin", () => {
+    expect(memberEntitlement({ ...cfg, hardOff: [" call "] }, paid, "u1", "call", true, 100)).toBe(false);
+    expect(memberEntitlement({ ...cfg, neverSold: [" strategist_api"] }, paid, "u1", "strategist_api", true, 100)).toBe(false);
+    expect(memberEntitlement(cfg, paid, "u1", " call ", true, 100)).toBe(false);
+    expect(memberEntitlement(cfg, paid, "u1", "Call", true, 100)).toBe(false);
+    const paddedSwitch = { ...cfg, catalog: [{ tier: "entry", priceCents: 1500, currency: "USD", switches: [" data1"] }] };
+    expect(memberEntitlement(paddedSwitch, paid, "u1", "data1", false, 100)).toBe(false);
+    const dupSwitch = { ...cfg, catalog: [{ tier: "entry", priceCents: 1500, currency: "USD", switches: ["data1", "data1"] }] };
+    expect(memberEntitlement(dupSwitch, paid, "u1", "data1", false, 100)).toBe(false);
+  });
+  it("malformed ledger fails closed on every face, never throws", () => {
+    const badLedgers = [
+      null, undefined, {}, { seenEventIds: [], subscriptions: new Map() },
+      { seenEventIds: new Set(), subscriptions: {} },
+      { seenEventIds: new Set(), subscriptions: new Map([["u1", null]]) },
+    ] as never[];
+    for (const bad of badLedgers) {
+      expect(() => applyMemberWebhook(cfg, bad, { id: "z1", type: "refund", userId: "u1" }, true, 100)).not.toThrow();
+      expect(applyMemberWebhook(cfg, bad, { id: "z1", type: "refund", userId: "u1" }, true, 100).ok).toBe(false);
+      expect(createMemberRenewal(open, bad, { userId: "u1", mandateToken: "tok", idempotencyKey: "k" }).ok).toBe(false);
+      expect(applyMemberRefund(cfg, bad, { userId: "u1", eventId: "z2", amountCents: 1500 }, 100).ok).toBe(false);
+      expect(memberEntitlement(cfg, bad, "u1", "data1", false, 100)).toBe(false);
+    }
+    // honest ledger still works
+    expect(memberEntitlement(cfg, paid, "u1", "data1", false, 100)).toBe(true);
+  });
+});

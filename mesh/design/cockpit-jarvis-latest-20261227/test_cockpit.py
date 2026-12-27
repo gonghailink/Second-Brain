@@ -139,6 +139,11 @@ assert.strictEqual(m.addDataSource('USDT','crypto'),null);
 assert.strictEqual(m.addDataSource('','crypto'),null);
 assert.strictEqual(m.removeDataSource('USDT'),true);assert.strictEqual(m.removeDataSource('USDT'),false);
 assert.strictEqual(m.erpPanel('office').internalOnly,true);
+assert.strictEqual(m.erpPanel('office').status,'pending');assert.strictEqual(m.erpPanel('office').workorder,null);
+assert.strictEqual(m.erpPanel('office',{workorder:'auto'}).status,'pending');
+assert.strictEqual(m.erpPanel('office',{workorder:'auto',source:'gw-erp',observed_at:'bad'}).status,'pending');
+assert.strictEqual(m.erpPanel('office',{workorder:'semi-auto',source:'gw-erp',observed_at:'2026-12-27T15:00:00+08:00'}).status,'wired');
+assert.strictEqual(m.erpPanel('dev').workorder,'semi-auto');
 assert.strictEqual(m.erpPanel('public'),null);
 
 assert.deepStrictEqual(m.MEDIA_KINDS,['music','video','map','voice']);
@@ -550,6 +555,7 @@ ck('five_lights_honest_source',"color:'unknown'" in js and 'light_source_require
 ck('membership_price_honest','tierPriceLabel' in js and "'$'+t.price" not in js and 'await loadCatalogue();renderMembership();' in js and 'catalogue_unavailable' in js)
 ck('personal_tier_honest_verdict','membership_verdict_required' in js and 'tierSource' in js)
 ck('dualproto_model_honest','dualprotoModels' in js and 'model_protocol_mismatch' in js and 'id="keyModel"' in html and "k.slice(0,4)" not in js)
+ck('erp_honest_source','erp_source_required' in js and 'waiting for ERP source' in js and "workorder:'semi-auto'" not in js)
 for n, v in checks: print(n, 'PASS' if v else 'FAIL')
 ok = sum(v for _, v in checks)
 print(f"{ok}/{len(checks)}")

@@ -208,7 +208,7 @@ if(typeof document!=='undefined'){
 const STORAGE={free:'4M',entry:'300M',medium:'1G',advanced:'10G'};
 state.personal={owner:state.owner,tier:'free',storage:STORAGE.free,plan:'free',tierSource:null,tierObservedAt:null};
 state.dataSources=[]; // user-added, view/analyse only, keys user-layer
-state.erp={internalOnly:true,visibleTo:['office','dev'],workorder:'semi-auto'};
+state.erp={internalOnly:true,visibleTo:['office','dev'],workorder:null,source:null,observedAt:null};
 function setOwnerName(name){const n=String(name||'').trim().slice(0,24);if(!n)return null;
  state.owner=n;state.personal.owner=n;
  if(typeof document!=='undefined')document.getElementById('owner').textContent=n;return n;}
@@ -236,9 +236,15 @@ function addDataSource(name,kind,key){const n=String(name||'').trim().slice(0,40
  state.dataSources.push(src);return src;}
 function removeDataSource(name){const i=state.dataSources.findIndex(s=>s.name===name);
  if(i<0)return false;state.dataSources.splice(i,1);return true;}
-function erpPanel(groupId){if(!state.erp.visibleTo.includes(groupId))return null;
- return {internalOnly:true,group:groupId,workorder:state.erp.workorder,
-  tiers:['auto','semi-auto','manual'],note:'ERP visualisation internal only'};}
+function erpPanel(groupId,snapshot){if(!state.erp.visibleTo.includes(groupId))return null;
+ const tiers=['auto','semi-auto','manual'];const v=snapshot||{};
+ if(tiers.includes(v.workorder)&&typeof v.source==='string'&&v.source.trim()&&v.observed_at&&!isNaN(Date.parse(v.observed_at))){
+  state.erp.workorder=v.workorder;state.erp.source=v.source.trim();state.erp.observedAt=v.observed_at;}
+ const wired=tiers.includes(state.erp.workorder)&&!!state.erp.source&&!!state.erp.observedAt;
+ return {internalOnly:true,group:groupId,status:wired?'wired':'pending',
+  workorder:wired?state.erp.workorder:null,source:wired?state.erp.source:null,
+  observedAt:wired?state.erp.observedAt:null,error:wired?null:'erp_source_required',
+  tiers:tiers,note:'ERP visualisation internal only'};}
 function renderPersonal(){const b=document.getElementById('meBox');const p=personalCentre();
  b.innerHTML='';const d=document.createElement('div');d.className='grp';
  d.textContent=p.owner+' · '+p.tier+' · '+p.storage+' · charging off';b.appendChild(d);}
@@ -247,7 +253,7 @@ function renderSources(){const b=document.getElementById('sourcesBox');b.innerHT
  d.textContent=s.name+' ('+s.kind+') view-only '+(s.keyMasked||'');b.appendChild(d);});
  if(!state.dataSources.length)b.textContent='No data source yet.';}
 function renderErp(){const b=document.getElementById('erpBox');const e=erpPanel('office');
- b.textContent=e?('ERP internal · '+e.workorder):'';}
+ b.textContent=e?(e.status==='wired'?('ERP internal · '+e.workorder+' · '+e.source):'ERP internal · waiting for ERP source'):'';}
 
 
 // v8 media face / reminders / general settings / market distinct from store

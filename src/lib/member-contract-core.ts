@@ -82,7 +82,23 @@ const validSwitchList = (v: unknown): v is readonly string[] =>
 const plainRecord = (v: unknown): v is Record<string, unknown> => {
   if (!v || typeof v !== "object" || Array.isArray(v)) return false;
   const proto = Object.getPrototypeOf(v);
-  return proto === Object.prototype || proto === null;
+  if (proto !== Object.prototype && proto !== null) return false;
+  // Fields are plain data or refused (body94): body93 shut
+  // non-plain carriers, yet a plain object whose judged fields
+  // sit behind a getter, a non-enumerable slot or a symbol key
+  // still ordered, activated, entitled (admin included),
+  // renewed and refunded — a getter can answer one value to
+  // the gate and another to the face that records it, and
+  // hidden/symbol fields drop out of serialisation entirely,
+  // so the state judged here is not the state recorded
+  // downstream. Every own key must be an enumerable string
+  // data property; genuine records are untouched.
+  for (const key of Reflect.ownKeys(v)) {
+    if (typeof key !== "string") return false;
+    const desc = Object.getOwnPropertyDescriptor(v, key);
+    if (!desc || !desc.enumerable || !("value" in desc)) return false;
+  }
+  return true;
 };
 /** Ledger shape is injected state: a null/malformed ledger (seen
  *  ids not a Set, subscriptions not a Map, a null subscription row)

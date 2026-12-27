@@ -110,6 +110,29 @@ describe("membership narrow routes", () => {
     expect(((await open!.json()) as any).granted).toBe(false);
   });
 
+  it("intent judged by member contract core when wired", async () => {
+    const url = new URL("https://brain.333200.xyz/cockpit/api/membership/intent");
+    const contract = (sellable: 0 | 1, charging: boolean) => async () => ({
+      catalog: [{ tier: "pkg_priced", priceCents: 1500, currency: "USD", switches: ["chart_basic"] }],
+      sellable, charging, hardOff: ["call"], neverSold: ["strategist_api"], graceDays: 7,
+    });
+    const closed = await handleMembershipSessionRoute(
+      post("/cockpit/api/membership/intent", { package_id: "pkg_priced" }), url, session,
+      { ...deps, enabledChannels: ["stripe"], intentLimiter: new MembershipRateLimiter(10),
+        loadContract: contract(0, false) });
+    expect(closed?.status).toBe(503);
+    expect(((await closed!.json()) as any).error).toBe("sellable_closed");
+    const open = await handleMembershipSessionRoute(
+      post("/cockpit/api/membership/intent", { package_id: "pkg_priced" }), url, session,
+      { ...deps, catalogue: [], enabledChannels: ["stripe"],
+        intentLimiter: new MembershipRateLimiter(10), loadContract: contract(1, true) });
+    expect(open?.status).toBe(201);
+    const body = (await open!.json()) as any;
+    expect(body.amount_cents).toBe(1500);
+    expect(body.currency).toBe("USD");
+    expect(body.granted).toBe(false);
+  });
+
   it("intent refuses insane catalogue prices even when channel open", async () => {
     const url = new URL("https://brain.333200.xyz/cockpit/api/membership/intent");
     for (const price of [0, -100, Number.NaN, Number.POSITIVE_INFINITY]) {

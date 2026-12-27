@@ -134,6 +134,29 @@ function membershipDeps(cenv: CockpitEnv): MembershipRouteDeps {
         switch_config_version: switches.version,
       };
     },
+    // Member contract core wired into the intent true chain:
+    // catalogue from tier config (price_cents) + switch config
+    // (features), sellable=0 / charging=false until helmsman
+    // first charge + legal gate — intent refuses via contract.
+    loadContract: async () => {
+      const plan = planPackageFourTierWithConfig(
+        (await loadStoredTierConfig(cenv.DB)) ?? defaultTierConfig(),
+      );
+      const switches = await resolveTierSwitchConfig(cenv.DB);
+      return {
+        catalog: plan.tiers.map((t) => ({
+          tier: t.tier,
+          priceCents: t.price_cents,
+          currency: "USD",
+          switches: [...switches.tiers[t.tier as keyof typeof switches.tiers]],
+        })),
+        sellable: 0 as const,
+        charging: false,
+        hardOff: ["call", "matrix_social", "matrix_group_chat"],
+        neverSold: ["strategist_api"],
+        graceDays: 7,
+      };
+    },
     enabledChannels: (cenv.PAYMENT_CHANNELS_ENABLED ?? "")
       .split(",")
       .map((s) => s.trim().toLowerCase())

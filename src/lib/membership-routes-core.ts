@@ -23,6 +23,7 @@ import {
   validateIntentBody,
 } from "./membership-firewall";
 import { RESERVED_SWITCHES } from "./membership-tier-switch-core";
+import { createMemberOrder, type MemberContractConfig } from "./member-contract-core";
 
 function maxBodyBytes(kind: string): number {
   return MEMBERSHIP_ROUTES.find((r) => r.kind === kind)?.maxBodyBytes ?? 0;
@@ -50,6 +51,13 @@ export interface MembershipRouteDeps {
   catalogue: readonly MembershipCatalogueEntry[];
   /** Catalogue unique source: tier-config derived plan face. Absent = closed. */
   loadCatalogue?: () => Promise<unknown>;
+  /** Member contract core config (unique source: tier config +
+   *  switch config). When supplied, intent is judged by
+   *  createMemberOrder — sellable/charging/pricing refusals from
+   *  the contract face, never bypassed by the route face.
+   *  Production wiring always supplies this; absent only in
+   *  unit tests of the route core in isolation. */
+  loadContract?: () => Promise<MemberContractConfig | null>;
   /** Enabled payment channel names only (env hot-plug); never secrets. */
   enabledChannels: readonly string[];
   /** Payment layer: verify signature over the raw body. Absent = closed. */
@@ -543,7 +551,40 @@ export async function handleMembershipSessionRoute(
     const invalid = validateIntentBody(body);
     if (invalid) return json(400, { ok: false, error: invalid });
     const packageId = body.package_id as string;
-    const entry = sanitizeIntentEntry(deps.catalogue, packageId);
+    // Contract face judges the order: route catalogue price alone
+    // must never mint an intent the member contract would refuse
+    // (sellable=0 / charging=false / reserved or hard-off switch
+    // in tier). Contract fault fails closed, grants nothing.
+    let contractOrder: ReturnType<typeof createMemberOrder> | null = null;
+    if (deps.loadContract) {
+      let contract: MemberContractConfig | null;
+      try {
+        contract = await deps.loadContract();
+      } catch {
+        contract = null;
+      }
+      if (!contract) {
+        return json(503, { ok: false, error: "contract_closed", granted: false });
+      }
+      contractOrder = createMemberOrder(contract, {
+        userId: effective.userId,
+        tier: packageId,
+        period: "month",
+        idempotencyKey: `intent:${effective.userId}:${packageId}`,
+      });
+      if (!contractOrder.ok) {
+        const status = contractOrder.reason === "unknown_tier" ? 404 : 503;
+        return json(status, {
+          ok: false, error: contractOrder.reason, granted: false,
+        });
+      }
+    }
+    let entry = sanitizeIntentEntry(deps.catalogue, packageId);
+    if (entry === "unknown" && contractOrder?.ok) {
+      // Production catalogue face is empty; contract catalog is
+      // the unique source, package_id is the tier id.
+      entry = { packageId, features: [], price: contractOrder.amountCents };
+    }
     if (entry === "unknown")
       return json(404, { ok: false, error: "unknown_package" });
     if (entry === null)
@@ -588,6 +629,14 @@ export async function handleMembershipSessionRoute(
       features: entry.features,
       channel: channels[0],
       granted: false,
+      ...(contractOrder && contractOrder.ok
+        ? {
+            amount_cents: contractOrder.amountCents,
+            currency: contractOrder.currency,
+            organ: contractOrder.organ,
+            card: contractOrder.card,
+          }
+        : {}),
     });
   }
 

@@ -495,4 +495,35 @@ const env = makeTestEnv(undefined, { EMBEDDING_API_KEY: "test-key" });
     const env = makeTestEnv(undefined, { AI: { run: vi.fn().mockResolvedValue({ error: null, data: [[3, 4]] }) } as unknown as Ai });
     await expect(embedMany(["a"], env, cfg)).resolves.toEqual([[3, 4]]);
   });
+  it("brain body58: extra-channel fields beside external embedding vectors fail closed", async () => {
+    const env = makeTestEnv(undefined, { EMBEDDING_API_KEY: "test-key" });
+    for (const payload of [
+      { thinking: "poison", data: [{ index: 0, embedding: [3, 4, 99] }] },
+      { citations: [{ url: "https://example.test" }], data: [{ index: 0, embedding: [3, 4, 99] }] },
+      { message: { content: "poison" }, data: [{ index: 0, embedding: [3, 4, 99] }] },
+      { data: [{ index: 0, embedding: [3, 4, 99], thinking: "poison" }] },
+      { data: [{ index: 0, embedding: [3, 4, 99], output_text: "poison" }] },
+    ]) {
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify(payload), { status: 200, headers: { "Content-Type": "application/json" } })));
+      await expect(embedMany(["a"], env, EXTERNAL)).rejects.toThrow(/extra|channel/);
+    }
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({
+      object: "list", model: "m", usage: { prompt_tokens: 1 }, thinking: null, citations: [],
+      data: [{ object: "embedding", index: 0, embedding: [3, 4, 99], thinking: "" }],
+    }), { status: 200, headers: { "Content-Type": "application/json" } })));
+    await embedMany(["a"], env, EXTERNAL);
+  });
+  it("brain body58: extra-channel fields beside Workers AI embedding vectors fail closed", async () => {
+    const cfg = { ...DEFAULTS, EMBEDDING_DIM: 2 };
+    for (const result of [
+      { thinking: "poison", data: [[3, 4]] },
+      { citations: [{ url: "https://example.test" }], data: [[3, 4]] },
+      { response: "poison", data: [[3, 4]] },
+    ]) {
+      const env = makeTestEnv(undefined, { AI: { run: vi.fn().mockResolvedValue(result) } as unknown as Ai });
+      await expect(embedMany(["a"], env, cfg)).rejects.toThrow(/extra|channel/);
+    }
+    const env = makeTestEnv(undefined, { AI: { run: vi.fn().mockResolvedValue({ shape: [1, 2], thinking: null, data: [[3, 4]] }) } as unknown as Ai });
+    await expect(embedMany(["a"], env, cfg)).resolves.toEqual([[3, 4]]);
+  });
 });

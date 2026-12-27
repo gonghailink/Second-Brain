@@ -1033,6 +1033,22 @@ export async function embedMany(texts: readonly string[], env: Env, config: Read
         (!Array.isArray(result.error) || result.error.length > 0)) {
       throw new Error("embedMany: Workers AI embeddings response carries an error");
     }
+    // Brain blueprint body58: body55 gated extra-channel fields beside
+    // a chat answer, but both embedding faces silently dropped them
+    // beside clean vectors — thinking / citations / message /
+    // response / output_text on the Workers result, the external
+    // payload or a row passed as a complete result and was written
+    // to the index. We never request those channels; known shipped
+    // fields pass, other non-empty extra fields fail closed, empty
+    // placeholders pass.
+    if (result && typeof result === "object") {
+      for (const [k, v] of Object.entries(result)) {
+        if (["data", "shape", "error", "usage", "model", "object", "id"].includes(k)) continue;
+        if (v === undefined || v === null || v === "") continue;
+        if (Array.isArray(v) && v.length === 0) continue;
+        throw new Error("embedMany: Workers AI embeddings response carries an extra channel field");
+      }
+    }
     const data = result?.data as number[][] | undefined;
     if (!Array.isArray(data) || data.length !== batch.length) throw new Error(`embedMany: expected ${batch.length} vectors, got ${data?.length ?? 0}`);
     // Brain blueprint body2: same fail-closed contract as external path.
@@ -1093,6 +1109,21 @@ async function embedExternalBatch(batch: readonly string[], env: Env, target: { 
       (!Array.isArray(payload.error) || payload.error.length > 0)) {
     throw new Error("embedMany: external embeddings response carries an error");
   }
+  // Brain blueprint body58: same extra-channel gate as the Workers
+  // face above, at payload and row level.
+  const extraChannel = (obj: any, allowed: string[]) => {
+    if (!obj || typeof obj !== "object") return false;
+    for (const [k, v] of Object.entries(obj)) {
+      if (allowed.includes(k)) continue;
+      if (v === undefined || v === null || v === "") continue;
+      if (Array.isArray(v) && v.length === 0) continue;
+      return true;
+    }
+    return false;
+  };
+  if (extraChannel(payload, ["id", "object", "data", "model", "usage", "error"])) {
+    throw new Error("embedMany: external embeddings response carries an extra channel field");
+  }
   const rows = payload?.data as { index?: number; embedding?: number[]; object?: string; error?: unknown }[] | undefined;
   if (!Array.isArray(rows) || rows.length !== batch.length) throw new Error(`embedMany: expected ${batch.length} vectors, got ${rows?.length ?? 0}`);
   // Brain blueprint: a vector paired with the wrong text silently poisons
@@ -1107,6 +1138,9 @@ async function embedExternalBatch(batch: readonly string[], env: Env, target: { 
     if (row.error !== undefined && row.error !== null && row.error !== "" &&
         (!Array.isArray(row.error) || row.error.length > 0)) {
       throw new Error("embedMany: external embeddings response row carries an error");
+    }
+    if (extraChannel(row, ["index", "embedding", "object", "error"])) {
+      throw new Error("embedMany: external embeddings response row carries an extra channel field");
     }
     if (!Number.isInteger(row.index) || row.index < 0 || row.index >= batch.length || seen.has(row.index)) {
       throw new Error("embedMany: external embeddings response has duplicate or out-of-range index");

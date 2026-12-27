@@ -32,6 +32,7 @@ import { isMachineSource } from "./machine";
 import { JEV_CRITERIA_VERSION, type JevJudgment } from "./criteria";
 import { makeJevJudge, type JevJudgeFn } from "./judge";
 import { jevVerdictOf, withJevVerdict, type JevVerdict } from "./tags";
+import { sliceWholeChars } from "../text/chunk";
 
 /** Entries whose content must never leave for an external judge model. */
 export const JEV_NEVER_JUDGE_ID_PREFIXES: readonly string[] = [
@@ -176,7 +177,7 @@ export async function runJevPass(env: Env, opts: JevPassOptions = {}): Promise<J
       await env.DB.batch([auditEventStatement(env, {
         entryId: row.id, actorId: "", event: "jev_verdict",
         payload: {
-          final: 0, error: e instanceof Error ? e.message.slice(0, 300) : String(e).slice(0, 300),
+          final: 0, error: sliceWholeChars(e instanceof Error ? e.message : String(e), 300),
           machine, mode, criteria: JEV_CRITERIA_VERSION, judge: cfg.JEV_MODEL,
         },
       })]);
@@ -266,8 +267,8 @@ export async function runJevPass(env: Env, opts: JevPassOptions = {}): Promise<J
         hard_gate: judgment.hardGate,
         prediction_issue: judgment.predictionIssue,
         divergence: judgment.divergence,
-        reasons: judgment.reasons.slice(0, 5).map(r => r.slice(0, 300)),
-        risks: judgment.risks.slice(0, 5).map(r => r.slice(0, 300)),
+        reasons: judgment.reasons.slice(0, 5).map(r => sliceWholeChars(r, 300)),
+        risks: judgment.risks.slice(0, 5).map(r => sliceWholeChars(r, 300)),
         machine, mode, action,
         criteria: JEV_CRITERIA_VERSION, judge: cfg.JEV_MODEL,
         prior_verdict: jevVerdictOf(committedTags),

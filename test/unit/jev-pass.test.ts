@@ -226,4 +226,27 @@ describe("runJevPass modes (D7 two-stage gate)", () => {
     expect(db.entries.get("m1")!.tags).toBe("[]");
     expect(JSON.parse(db.events[0].payload).final).toBe(0);
   });
+
+  it("body116: reasons/risks/error caps never split an astral pair into the audit payload", async () => {
+    const { db, env } = await setup("tag");
+    add(db, { id: "m1", actor_id: ALADDIN, source: "aladdin-engine" });
+    const crossing = "x".repeat(299) + "\u{1F600}" + "tail";
+    const inside = "x".repeat(298) + "\u{1F600}";
+    const j = judgment("pass", 0.9);
+    j.reasons = [crossing, inside];
+    j.risks = [crossing];
+    await runJevPass(env, { now: NOW, judge: async () => j });
+    const payload = JSON.parse(db.events[0].payload);
+    expect(payload.reasons[0]).toBe("x".repeat(299));
+    expect(payload.reasons[1]).toBe(inside);
+    expect(payload.risks[0]).toBe("x".repeat(299));
+
+    const second = await setup("tag");
+    add(second.db, { id: "m2", actor_id: ALADDIN, source: "aladdin-engine" });
+    await runJevPass(second.env, {
+      now: NOW,
+      judge: async () => { throw new Error(crossing); },
+    });
+    expect(JSON.parse(second.db.events[0].payload).error).toBe("x".repeat(299));
+  });
 });

@@ -48,20 +48,20 @@ function starPos(i,n){const a=i/n*6.283185307,r=170+(i%3)*55;return{x:Math.cos(a
 function pointCopy(p){return{id:p.id,title:p.title,links:(p.links||[]).slice()};} // star_point_alias_gate: stars are knowledge points, never handed out live or forged
 function filterPoints(query){if(query===undefined||query===null)query='';
  if(typeof query!=='string'||query.length>200||/[\u0000-\u001f\u007f]/.test(query))return[];
- const q=query.trim().toLowerCase();state.starQuery=q;
+ const q=personTextKey(query);if(query.trim()&&!q)return[];state.starQuery=q; // query_variant_gate: invisible query never registers, zero-width/fullwidth dressing still finds the real star/command/group text, invisible brain question/answer/source never counts
  if(!q)return POINTS.map(pointCopy);
- return POINTS.filter(p=>p.id.toLowerCase().includes(q)||p.title.toLowerCase().includes(q)).map(pointCopy);}
+ return POINTS.filter(p=>personTextKey(p.id).includes(q)||personTextKey(p.title).includes(q)).map(pointCopy);}
 function relationshipLinks(){const out=[];const idx={};POINTS.forEach((p,i)=>idx[p.id]=i);
  POINTS.forEach(p=>(p.links||[]).forEach(t=>{if(idx[t]!==undefined)out.push({from:p.id,to:t,fromPos:starPos(idx[p.id],POINTS.length),toPos:starPos(idx[t],POINTS.length)});}));
  return out;}
 function evidenceTextBad(t){return /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(t);} // evidence_source_alias_gate: source text never control-forged, stored replies/sources never handed out live
-function askBrain(text,answer){const q=typeof text==='string'?text.trim():'';if(!q||q.length>500||evidenceTextBad(q))return null;
+function askBrain(text,answer){const q=typeof text==='string'?text.trim():'';if(!q||!personTextKey(q)||q.length>500||evidenceTextBad(q))return null; // query_variant_gate
  const hit=filterPoints(q)[0]||POINTS.find(p=>p.id===state.selectedStar)||null;
  const a=(answer&&typeof answer==='object'&&!Array.isArray(answer))?answer:null;
  const src=a&&typeof a.source==='string'?a.source.trim():'';
  const at=a&&typeof a.observed_at==='string'?a.observed_at.trim():'';
  const body=a&&typeof a.text==='string'?a.text.trim():'';
- const ok=!!(src&&src.length<=200&&!/[\u0000-\u001f\u007f]/.test(src)&&body&&body.length<=4000&&!evidenceTextBad(body)&&evidenceTimeGate(at));
+ const ok=!!(src&&personTextKey(src)&&src.length<=200&&!/[\u0000-\u001f\u007f]/.test(src)&&body&&personTextKey(body)&&body.length<=4000&&!evidenceTextBad(body)&&evidenceTimeGate(at)); // query_variant_gate
  const reply=ok?{role:'brain',private:true,status:'answered',text:body,source:src,observed_at:at,star:hit?hit.id:null}
   :{role:'brain',private:true,status:'pending',error:'brain_answer_source_required',text:'waiting for brain source',source:null,observed_at:null,star:hit?hit.id:null};
  state.chat.push({role:'owner',text:q},reply);if(state.chat.length>200)state.chat.splice(0,state.chat.length-200);return Object.assign({},reply);}
@@ -435,8 +435,8 @@ function markAllRead(){state.notifications.forEach(n=>n.read=true);return unread
 const COMMANDS=[{id:'store',label:'Open Store membership'},{id:'charts',label:'Open Charts'},
  {id:'team',label:'Open Team groups'},{id:'privacy',label:'Open Privacy sovereignty'},
  {id:'settings',label:'Open General settings'},{id:'help',label:'Keyboard help'}];
-function commandPalette(query){if(query===undefined||query===null)query='';if(typeof query!=='string')return[];const q=query.trim().toLowerCase();if(q.length>100||/[\u0000-\u001f\u007f]/.test(q))return[];
- return COMMANDS.filter(c=>!q||c.id.includes(q)||c.label.toLowerCase().includes(q)).map(c=>c.id);}
+function commandPalette(query){if(query===undefined||query===null)query='';if(typeof query!=='string')return[];const q=personTextKey(query);if(query.trim()&&!q)return[];if(q.length>100||/[\u0000-\u001f\u007f]/.test(q))return[]; // query_variant_gate
+ return COMMANDS.filter(c=>!q||personTextKey(c.id).includes(q)||personTextKey(c.label).includes(q)).map(c=>c.id);}
 function renderPrivacy(){const b=document.getElementById('privacyBox');if(!b)return;
  const p=privacyPanel();b.textContent='Data sovereignty: '+p.sovereignty+' · aggregate consent '
   +(p.aggregateConsent?'ON (de-identified, revocable)':'OFF (default)')+' · admin raw access: never';}
@@ -531,9 +531,9 @@ const TERM_GATEWAY=Object.freeze({
 state.meaning={lastQuery:null,lastVerdict:null,wiredToBus:false,localPreview:true};
 function expandQuery(query,lang){
  const q=typeof query==='string'?query.trim():'';
- if(!q||q.length>200)return null;
+ if(!q||!personTextKey(q)||q.length>200)return null; // query_variant_gate
  const answerLang=LANG_GATEWAY.some(l=>l.code===lang)?lang:'en';
- const key=Object.keys(TERM_GATEWAY).find(k=>q.toLowerCase().includes(k.toLowerCase()));
+ const key=Object.keys(TERM_GATEWAY).find(k=>personTextKey(q).includes(personTextKey(k))); // query_variant_gate
  const expanded=LANG_GATEWAY.map(l=>{const tr=key?TERM_GATEWAY[key][l.code]:null;
   return {lang:l.code,weight:l.weight,term:tr||q,original:q,
    translated:!!tr,fallback:tr?null:'original_untranslated'};});
@@ -612,7 +612,7 @@ function junshiAssess(layerId,evidence){
   wiredToBus:false,localPreview:true,sellable:false};}
 function guanshiAsk(question,layerId){
  const q=typeof question==='string'?question.trim():'';
- if(!q||q.length>200||evidenceTextBad(q))return null; // junshi_source_text_gate
+ if(!q||!personTextKey(q)||q.length>200||evidenceTextBad(q))return null; // junshi_source_text_gate query_variant_gate
  const layer=JUNSHI_LAYERS.some(l=>l.id===layerId)?layerId:'nation';
  const hit=searchMeaning(q,state.lang);
  return {question:q,layer,teamInternal:true,public:false,
@@ -1087,8 +1087,9 @@ function byoKeySessionNote(){return{sessionOnly:true,persisted:false,layer:'user
  sentToBus:false,set:state.byoKey.set,masked:state.byoKey.masked||'',kind:state.byoKey.kind||null,model:state.byoKey.model||null,
  note:'钥匙仅本会话存用户层，刷新即丢，永不进总线'};}
 function groupSearch(groupId,query){const g=internalGroupOf(groupId);if(!g)return null;
- if(typeof query!=='string')return{ok:false,error:'query_bad'};const q=query.trim().toLowerCase();if(!q)return{ok:false,error:'empty_query'};if(q.length>100||/[\u0000-\u001f\u007f]/.test(q))return{ok:false,error:'query_bad'};
- const hits=g.messages.filter(m=>String(m.text||'').toLowerCase().includes(q))
+ if(typeof query!=='string')return{ok:false,error:'query_bad'};const q=personTextKey(query);if(!q)return{ok:false,error:'empty_query'}; // query_variant_gate
+ if(q.length>100||/[\u0000-\u001f\u007f]/.test(q))return{ok:false,error:'query_bad'};
+ const hits=g.messages.filter(m=>personTextKey(String(m.text||'')).includes(q))
   .map(m=>({from:m.from,text:m.text,level:m.level||'daily',pinned:!!m.pinned}));
  return{ok:true,groupId,query:q,hits,count:hits.length,groupsSeparate:true,
   mixed:false,internalOnly:true,publicVisible:false};}

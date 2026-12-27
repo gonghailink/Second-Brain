@@ -1027,6 +1027,11 @@ const msg84=m.groupMessages('office').length;assert.strictEqual(m.postInternal('
 assert.strictEqual(m.postGroupAnnouncement('office','deeprhys','\u200b',8000000).error,'text_bad');assert.strictEqual(m.postGroupAnnouncement('office','deeprhys','Gate84 notice',8000001).ok,true);assert.strictEqual(m.postGroupAnnouncement('office','deeprhys','Ｇａｔｅ８４\u200b notice',8000002).error,'duplicate_announcement');
 assert.strictEqual(m.recordGroupDecision('dev','liudi','\u200b',8000010).error,'text_bad');assert.strictEqual(m.recordGroupDecision('dev','liudi','Gate84 decision',8000011).ok,true);assert.strictEqual(m.recordGroupDecision('dev','liudi','gate84\u200b decision',8000012).error,'duplicate_pending_decision');
 assert.strictEqual(m.handoverDuty('liudi','deeprhys','\u200b',8000020).error,'note_bad');assert.strictEqual(m.dutyBoard().holder,'liudi');
+const chat85=m.exportChat().length;assert.strictEqual(m.askBrain('\u200b\ufeff'),null);assert.strictEqual(m.exportChat().length,chat85);assert.strictEqual(m.askBrain('军师',{text:'\u200b',source:'\u200b',observed_at:new Date().toISOString()}).status,'pending');assert.strictEqual(m.askBrain('军师',{text:'真回答85',source:'brain',observed_at:new Date().toISOString()}).status,'answered');
+assert.strictEqual(m.searchMeaning('\u200b','en'),null);assert.strictEqual(m.expandQuery('\u2060','en'),null);assert.strictEqual(m.guanshiAsk('\u200b','nation'),null);assert.ok(m.searchMeaning('八维','zh').hits.length>=1);assert.ok(m.guanshiAsk('八维','nation'));
+assert.deepStrictEqual(m.filterPoints('\u200b'),[]);assert.deepStrictEqual(m.filterPoints('Ａｌａｄｄｉｎ').map(x=>x.id),['aladdin']);assert.deepStrictEqual(m.filterPoints('aladdin\u200b').map(x=>x.id),['aladdin']);assert.strictEqual(m.filterPoints('').length,8);
+assert.deepStrictEqual(m.commandPalette('\u200b'),[]);assert.deepStrictEqual(m.commandPalette('ｐｒｉｖａｃｙ'),['privacy']);assert.deepStrictEqual(m.commandPalette('privacy\u200b'),['privacy']);
+assert.strictEqual(m.groupSearch('office','\u200b').error,'empty_query');assert.strictEqual(m.postInternal('office','helmsman','Gate85 search note').ok,true);assert.ok(m.groupSearch('office','Ｇａｔｅ８５').count>=1);assert.ok(m.groupSearch('office','gate85\u200b').count>=1);
 (async()=>{globalThis.fetch=async()=>({ok:true,json:async()=>({sellable:0,charging:false,catalogue:{sellable:0,charging:false,tiers:[{tier:'free',price_cents:0},{tier:'entry',price_cents:1500},{tier:'medium',price_cents:3500},{tier:'advanced',price_cents:7000}]}})});const cp75=await m.loadCatalogue();assert.strictEqual(m.tierPriceLabel('advanced'),'$70');cp75.advanced=1;cp75.free=999;assert.strictEqual(m.tierPriceLabel('advanced'),'$70');assert.strictEqual(m.tierPriceLabel('free'),'$0');assert.strictEqual(m.previewTier('advanced').price,70);globalThis.fetch=async()=>{throw new Error('down')};const cq75=await m.loadCatalogue();assert.strictEqual(m.tierPriceLabel('advanced'),'—');cq75.advanced=1;assert.strictEqual(m.tierPriceLabel('advanced'),'—');console.log('node ok');})().catch(e=>{console.error(e);process.exit(1);});
 """, str(H/'app.js'), str(H.parents[2]/'public/js/i18n.js')], capture_output=True, text=True)
 if node.returncode != 0:
@@ -1138,6 +1143,7 @@ ck('identity_variant_gate','identity_variant_gate' in js and 'personTextKey(r)' 
 ck('task_title_variant_gate','task_title_variant_gate' in js and 'personTextKey(x.title)===norm' in js and 'personTextKey(o.title)===personTextKey(t)' in js)
 ck('invisible_text_gate','invisible_text_gate' in js and 'personTextKey(n)' in js)
 ck('group_text_variant_gate','group_text_variant_gate' in js and 'personTextKey(a.text)===personTextKey(t)' in js and 'personTextKey(d.text)===personTextKey(t)' in js)
+ck('query_variant_gate','query_variant_gate' in js and 'personTextKey(query)' in js and 'personTextKey(q)' in js)
 for n, v in checks: print(n, 'PASS' if v else 'FAIL')
 ok = sum(v for _, v in checks)
 print(f"{ok}/{len(checks)}")

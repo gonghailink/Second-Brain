@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
+  MAX_GROUPS_GW_RESPONSE_BYTES,
   listGwGroupMessages,
   mapMeshEvent,
   parseMeshPublishReply,
   parseMeshReadReply,
+  readGwReplyCapped,
   sendGwGroupMessage,
 } from "../../src/lib/internal-groups-gw-core";
 
@@ -55,6 +57,32 @@ describe("internal groups gw source", () => {
     expect(seen).toContain("gw.333200.xyz/mcp/mesh");
     expect(seen).toContain("mesh_read");
     expect(seen).toContain('"order":"desc"');
+  });
+  it("reply cap bites while streaming, not after whole-body buffer", async () => {
+    let pulls = 0;
+    let cancelled = false;
+    const stream = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        pulls += 1;
+        controller.enqueue(new Uint8Array(64 * 1024).fill(0x61));
+      },
+      cancel() { cancelled = true; },
+    });
+    await expect(readGwReplyCapped(new Response(stream), "groups gw: mesh_read"))
+      .rejects.toThrow("over cap");
+    // 256KiB cap / 64KiB chunks: stops at the 5th chunk, never drains.
+    expect(pulls).toBeLessThanOrEqual(6);
+    expect(cancelled).toBe(true);
+    const exact = new Uint8Array(MAX_GROUPS_GW_RESPONSE_BYTES).fill(0x61);
+    await expect(readGwReplyCapped(new Response(exact), "x"))
+      .resolves.toHaveLength(MAX_GROUPS_GW_RESPONSE_BYTES);
+  });
+  it("invalid UTF-8 gw reply rejects instead of U+FFFD collapse", async () => {
+    for (const bad of [new Uint8Array([0xff]), new Uint8Array([0xfe]), new Uint8Array([0xc3])]) {
+      await expect(
+        listGwGroupMessages({ MESH_ANNOUNCE_TOKEN: "t" }, async () => new Response(bad)),
+      ).rejects.toThrow();
+    }
   });
   it("gw HTTP fault throws", async () => {
     await expect(

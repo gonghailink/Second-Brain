@@ -28,6 +28,39 @@ interface MeshEventRow {
   topic?: unknown;
 }
 
+/**
+ * Read one gw reply body under the byte cap while streaming: the
+ * cap must bite during the read, not after a whole-body text read
+ * has already buffered an unbounded reply into memory. Invalid
+ * UTF-8 rejects (fatal decode) instead of collapsing distinct bad
+ * bytes into U+FFFD text the ledger never sent. Over-cap cancels.
+ */
+export async function readGwReplyCapped(resp: Response, label: string): Promise<string> {
+  if (!resp.body) return "";
+  const reader = resp.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!value) continue;
+      total += value.byteLength;
+      if (total > MAX_GROUPS_GW_RESPONSE_BYTES) {
+        await reader.cancel().catch(() => undefined);
+        throw new Error(`${label} reply over cap`);
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const buf = new Uint8Array(total);
+  let off = 0;
+  for (const c of chunks) { buf.set(c, off); off += c.byteLength; }
+  return new TextDecoder("utf-8", { fatal: true }).decode(buf);
+}
+
 function titleOf(body: string): string {
   for (const line of body.split("\n")) {
     const t = line.replace(/^标题[:：]\s*/, "").trim();
@@ -126,10 +159,7 @@ export async function listGwGroupMessages(
       },
     }),
   });
-  const text = await resp.text();
-  if (new TextEncoder().encode(text).byteLength > MAX_GROUPS_GW_RESPONSE_BYTES) {
-    throw new Error("groups gw: mesh_read reply over cap");
-  }
+  const text = await readGwReplyCapped(resp, "groups gw: mesh_read");
   if (!resp.ok) throw new Error(`groups gw: mesh_read HTTP ${resp.status}`);
   return parseMeshReadReply(text);
 }
@@ -201,10 +231,7 @@ export async function sendGwGroupMessage(
       },
     }),
   });
-  const text = await resp.text();
-  if (new TextEncoder().encode(text).byteLength > MAX_GROUPS_GW_RESPONSE_BYTES) {
-    throw new Error("groups gw: mesh_publish reply over cap");
-  }
+  const text = await readGwReplyCapped(resp, "groups gw: mesh_publish");
   if (!resp.ok) throw new Error(`groups gw: mesh_publish HTTP ${resp.status}`);
   return { id: parseMeshPublishReply(text) };
 }

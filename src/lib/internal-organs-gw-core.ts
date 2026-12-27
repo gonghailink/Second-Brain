@@ -7,8 +7,8 @@
 // the groups gw core); bus never self-judges membership.
 import {
   GW_MESH_URL,
-  MAX_GROUPS_GW_RESPONSE_BYTES,
   listGwGroupMessages,
+  readGwReplyCapped,
   type GroupsGwEnv,
 } from "./internal-groups-gw-core";
 import type { InternalOrgan, InternalOrganRow } from "./internal-organs-route-core";
@@ -87,10 +87,7 @@ export async function listGwToolCatalogue(
     },
     body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list", params: {} }),
   });
-  const text = await resp.text();
-  if (new TextEncoder().encode(text).byteLength > MAX_GROUPS_GW_RESPONSE_BYTES) {
-    throw new Error("internal organs gw: tools/list reply over cap");
-  }
+  const text = await readGwReplyCapped(resp, "internal organs gw: tools/list");
   if (!resp.ok) throw new Error(`internal organs gw: tools/list HTTP ${resp.status}`);
   return parseToolsListReply(text);
 }

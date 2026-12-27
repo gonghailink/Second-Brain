@@ -31,6 +31,17 @@ const ENTRY_FEATURES = [...FREE_FEATURES, "choose_one_data_source", "iot_connect
 const MEDIUM_FEATURES = [...ENTRY_FEATURES, "group_chat", "iot_data", "own_data_source"] as const;
 const ADVANCED_FEATURES = [...MEDIUM_FEATURES, "all_data_by_category", "data_api", "matrix_group_chat"] as const;
 
+// Single truth for default tier switches: the tier-switch
+// config core (membership-tier-switch-core) derives its
+// defaults from here; admin-saved switches overlay these in
+// the catalogue, never a second hardcoded copy.
+export const PACKAGE_FOUR_TIER_FEATURES = {
+  free: FREE_FEATURES,
+  entry: ENTRY_FEATURES,
+  medium: MEDIUM_FEATURES,
+  advanced: ADVANCED_FEATURES,
+} as const;
+
 export function planPackageFourTier() {
   const tier = <T extends Record<string, unknown>>(t: T) => ({
     ...t, anchor_is_final_price: false, price: null, purchasable: false,

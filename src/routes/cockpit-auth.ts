@@ -69,6 +69,16 @@ import {
   loadStoredFlexiblePricing,
   saveStoredFlexiblePricing,
 } from "../lib/membership-flexible-pricing-store";
+import {
+  handleTierSwitchAdminRoute,
+  TIER_SWITCH_ADMIN_PATH,
+  type TierSwitchAdminDeps,
+} from "../lib/membership-tier-switch-admin-core";
+import {
+  loadStoredTierSwitchConfig,
+  resolveTierSwitchConfig,
+  saveStoredTierSwitchConfig,
+} from "../lib/membership-tier-switch-store";
 import { verifyStripeWebhookSignature } from "../lib/stripe-webhook-verify";
 import { readBodyCapped } from "../lib/membership-firewall";
 import {
@@ -107,10 +117,23 @@ function membershipDeps(cenv: CockpitEnv): MembershipRouteDeps {
       return resolveTicketSession(session, row);
     },
     catalogue: [],
-    loadCatalogue: async () =>
-      planPackageFourTierWithConfig(
+    loadCatalogue: async () => {
+      const plan = planPackageFourTierWithConfig(
         (await loadStoredTierConfig(cenv.DB)) ?? defaultTierConfig(),
-      ),
+      );
+      // Canvas-saved switches overlay catalogue features (unique
+      // source); absent row = defaults, corrupt row throws and
+      // the catalogue route fails closed 503, never stale lies.
+      const switches = await resolveTierSwitchConfig(cenv.DB);
+      return {
+        ...plan,
+        tiers: plan.tiers.map((t) => ({
+          ...t,
+          features: [...switches.tiers[t.tier as keyof typeof switches.tiers]],
+        })),
+        switch_config_version: switches.version,
+      };
+    },
     enabledChannels: (cenv.PAYMENT_CHANNELS_ENABLED ?? "")
       .split(",")
       .map((s) => s.trim().toLowerCase())
@@ -159,6 +182,24 @@ function flexiblePricingAdminDeps(cenv: CockpitEnv): FlexiblePricingAdminDeps {
     loadConfig: () => loadStoredFlexiblePricing(cenv.DB),
     saveConfig: (config, expectedVersion) =>
       saveStoredFlexiblePricing(cenv.DB, config, expectedVersion),
+    resolveEffectiveSession: async (session) => {
+      const row = await cenv.DB.prepare(
+        `SELECT role, suspended, removed_at FROM users WHERE id = ? LIMIT 1`,
+      )
+        .bind(session.userId)
+        .first<{ role: string; suspended: number; removed_at: number | null }>();
+      return resolveTicketSession(session, row);
+    },
+  };
+}
+
+// Tier switch admin deps (可视化画布开关保存面): same one-row
+// store road; saving switches never opens payment.
+function tierSwitchAdminDeps(cenv: CockpitEnv): TierSwitchAdminDeps {
+  return {
+    loadConfig: () => loadStoredTierSwitchConfig(cenv.DB),
+    saveConfig: (config, expectedVersion) =>
+      saveStoredTierSwitchConfig(cenv.DB, config, expectedVersion),
     resolveEffectiveSession: async (session) => {
       const row = await cenv.DB.prepare(
         `SELECT role, suspended, removed_at FROM users WHERE id = ? LIMIT 1`,
@@ -504,6 +545,30 @@ export async function handleCockpitRoutes(
           request,
           decision.session,
           flexiblePricingAdminDeps(cenv),
+        );
+      }
+      if (url.pathname === TIER_SWITCH_ADMIN_PATH) {
+        // Same state-changing admin road as tier values/pricing:
+        // same-origin JSON only, per-user brake, core re-checks
+        // effective role. Saving switches never opens payment.
+        if (
+          request.method === "POST" &&
+          !isSameOriginJsonRequest(
+            request.headers.get("origin"),
+            url.origin,
+            request.headers.get("content-type"),
+            request.headers.get("host"),
+          )
+        ) {
+          return jsonError(403, "cross_origin");
+        }
+        if (!cockpitApiLimiter.check(decision.session.userId, request.method)) {
+          return jsonError(429, "rate_limited");
+        }
+        return handleTierSwitchAdminRoute(
+          request,
+          decision.session,
+          tierSwitchAdminDeps(cenv),
         );
       }
       if (url.pathname === "/cockpit/api/gw-ticket") {

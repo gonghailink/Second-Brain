@@ -292,6 +292,10 @@ const SCHEMA_OBJECTS: Record<string, string> = {
   // outranks profile in code. Additive.
   membership_billing_country: `CREATE TABLE IF NOT EXISTS membership_billing_country (user_id TEXT PRIMARY KEY, country TEXT NOT NULL CHECK (length(country) = 2), source TEXT NOT NULL CHECK (source IN ('profile','payment')), updated_at INTEGER NOT NULL)`,
   membership_flexible_pricing: `CREATE TABLE IF NOT EXISTS membership_flexible_pricing (id INTEGER PRIMARY KEY CHECK (id = 1), config_json TEXT NOT NULL, version INTEGER NOT NULL, updated_at INTEGER NOT NULL)`,
+  // Tier switch config (可视化画布开关保存面): one row, whole
+  // config JSON + audit, same shape as tier config; absent row =
+  // catalogue default switches. Additive; sellable pinned 0.
+  membership_tier_switch_config: `CREATE TABLE IF NOT EXISTS membership_tier_switch_config (id INTEGER PRIMARY KEY CHECK (id = 1), config_json TEXT NOT NULL, version INTEGER NOT NULL, updated_at INTEGER NOT NULL)`,
   // Per-trigram document counts over entries_fts, read by distillation to price its df counts (src/recall/distill.ts).
   // Stores nothing and resolves entries_fts by name at query time, so it may exist before, and survive a rebuild of, the index.
   entries_fts_vocab: ENTRIES_FTS_VOCAB_DDL,

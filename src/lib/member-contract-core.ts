@@ -70,6 +70,20 @@ const validSwitch = (v: unknown): v is string =>
 const validSwitchList = (v: unknown): v is readonly string[] =>
   Array.isArray(v) && v.length <= 128 && v.every(validSwitch) &&
   new Set(v).size === v.length;
+/** Records are plain objects or refused (body93): body92 shut
+ *  array-carried state, yet a Date/Map/Set with the judged
+ *  fields assigned onto it still ordered, activated, entitled
+ *  (admin included), renewed and refunded — a carrier whose
+ *  own shape (time value, entries) no face judges and whose
+ *  serialised form drops the fields entirely, so the state
+ *  judged here is not the state recorded downstream. Config,
+ *  catalogue rows, requests, events, ledger and subscription
+ *  rows must be plain (or null-prototype) records. */
+const plainRecord = (v: unknown): v is Record<string, unknown> => {
+  if (!v || typeof v !== "object" || Array.isArray(v)) return false;
+  const proto = Object.getPrototypeOf(v);
+  return proto === Object.prototype || proto === null;
+};
 /** Ledger shape is injected state: a null/malformed ledger (seen
  *  ids not a Set, subscriptions not a Map, a null subscription row)
  *  fails closed on every face, never an unhandled throw surfacing
@@ -79,15 +93,13 @@ function validLedger(ledger: unknown): ledger is MemberLedger {
   // judges (body92): an array with seenEventIds/subscriptions
   // assigned onto it passed here and entitled/renewed, while
   // an array subscription row below already failed closed.
-  if (!ledger || typeof ledger !== "object" || Array.isArray(ledger))
-    return false;
+  if (!plainRecord(ledger)) return false;
   const l = ledger as Record<string, unknown>;
   if (!(l.seenEventIds instanceof Set) || !(l.subscriptions instanceof Map))
     return false;
   for (const id of l.seenEventIds) if (!cleanId(id)) return false;
   for (const [userId, sub] of l.subscriptions) {
-    if (!cleanId(userId) || !sub || typeof sub !== "object" ||
-      Array.isArray(sub)) return false;
+    if (!cleanId(userId) || !plainRecord(sub)) return false;
     const r = sub as Record<string, unknown>;
     if (!cleanId(r.tier) ||
       (r.status !== "active" && r.status !== "grace" && r.status !== "ended"))
@@ -127,7 +139,7 @@ function catalogEntry(
   // it via validConfigShape (body62) — one injected config,
   // judged the same on every face.
   if (
-    !cfg || typeof cfg !== "object" || Array.isArray(cfg) ||
+    !plainRecord(cfg) ||
     !Array.isArray(cfg.catalog) || cfg.catalog.length > 256
   ) return null;
   if (!cleanId(tier)) return "unknown";
@@ -135,8 +147,8 @@ function catalogEntry(
   const seenTiers = new Set<string>();
   let pricedCurrency: string | null = null;
   for (const row of cfg.catalog) {
-    if (!row || typeof row !== "object" || Array.isArray(row))
-      return null; // array-carried catalogue row (body92)
+    if (!plainRecord(row))
+      return null; // non-plain catalogue row (body92/93)
     // The catalogue is one injected config, judged whole
     // (body88): a malformed sibling row (negative price, bad
     // currency, empty/reserved switches, a shadow tier name,
@@ -266,7 +278,7 @@ function catalogEntry(
  *  refuse it via catalogEntry/!cfg; webhook reclaim, renewal
  *  and refund reach graceUntil first, so they check here. */
 const validConfigShape = (cfg: unknown): cfg is MemberContractConfig =>
-  !!cfg && typeof cfg === "object" && !Array.isArray(cfg) &&
+  plainRecord(cfg) &&
   Array.isArray((cfg as MemberContractConfig).catalog) &&
   (cfg as MemberContractConfig).catalog.length <= 256;
 /** Bad grace config fails closed to no extension, never NaN/forever. */
@@ -327,7 +339,7 @@ export function createMemberOrder(
   req: MemberOrderRequest,
 ): MemberOrderResult {
   if (
-    !req || typeof req !== "object" || Array.isArray(req) ||
+    !plainRecord(req) ||
     !cleanId(req.userId) || !cleanId(req.idempotencyKey) ||
     !PERIODS.has(req.period)
   ) {
@@ -489,7 +501,7 @@ export function applyMemberWebhook(
     return { ok: false, reason: "bad_signature", dedup: false, ledgerFirst: false, next: ledger };
   }
   if (
-    !event || typeof event !== "object" || Array.isArray(event) ||
+    !plainRecord(event) ||
     !validDay(todayDay) ||
     !cleanId(event.id) || !cleanId(event.userId)
   ) {
@@ -893,7 +905,7 @@ export function createMemberRenewal(
   // faces: without today it cannot tell a polluted future grace
   // day from legit late-failure grace minted today.
   if (
-    !req || typeof req !== "object" || Array.isArray(req) ||
+    !plainRecord(req) ||
     !validDay(todayDay) ||
     !cleanId(req.userId) || !cleanId(req.idempotencyKey)
   ) return { ok: false, reason: "bad_request" };
@@ -1018,7 +1030,7 @@ export function applyMemberRefund(
   todayDay: number,
 ): MemberRefundResult {
   if (
-    !req || typeof req !== "object" || Array.isArray(req) ||
+    !plainRecord(req) ||
     !validDay(todayDay) ||
     !cleanId(req.eventId) || !cleanId(req.userId)
   ) {

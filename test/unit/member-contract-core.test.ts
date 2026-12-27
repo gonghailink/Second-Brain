@@ -1880,3 +1880,46 @@ describe("member contract array-carried shape gate (body92)", () => {
     expect(applyMemberRefund(cfg, paid, { userId: "u1", eventId: "r92ok", amountCents: 1500 }, 110).ok).toBe(true);
   });
 });
+
+describe("member contract non-plain carrier gate (body93)", () => {
+  it("Date/Map/Set-carried config/request/event/ledger/catalog row/sub fails every face, plain and null-proto still work", () => {
+    const asDate = <T extends object>(o: T): T => Object.assign(new Date(0), o) as T;
+    const asMap = <T extends object>(o: T): T => Object.assign(new Map(), o) as T;
+    const asSet = <T extends object>(o: T): T => Object.assign(new Set(), o) as T;
+    for (const badCfg of [asDate(open), asMap(open), asSet(open)]) {
+      expect(createMemberOrder(badCfg, { userId: "u1", tier: "entry", period: "month", idempotencyKey: "k93a" }).ok).toBe(false);
+      expect(memberEntitlement(badCfg, paid, "u1", "data1", false, 100)).toBe(false);
+      expect(memberEntitlement(badCfg, paid, "u1", "data1", true, 100)).toBe(false);
+      const wr = applyMemberWebhook(badCfg, empty,
+        { id: "w93cfg", type: "payment_succeeded", userId: "u2", tier: "entry", amountCents: 1500, paidThroughDay: 130 }, true, 100);
+      expect(wr.ok).toBe(false);
+      expect(wr.next.subscriptions.size).toBe(0);
+      expect(createMemberRenewal(badCfg, paid, { userId: "u1", mandateToken: "tok", idempotencyKey: "k93r" }, 110).ok).toBe(false);
+      expect(applyMemberRefund(badCfg, paid, { userId: "u1", eventId: "r93cfg", amountCents: 1500 }, 110).ok).toBe(false);
+    }
+    const badRow = { ...open, catalog: [asDate({ tier: "entry", priceCents: 1500, currency: "USD", switches: ["basic", "data1"] })] };
+    expect(createMemberOrder(badRow, { userId: "u1", tier: "entry", period: "month", idempotencyKey: "k93b" }).ok).toBe(false);
+    expect(memberEntitlement(badRow, paid, "u1", "data1", false, 100)).toBe(false);
+    expect(createMemberOrder(open, asDate({ userId: "u1", tier: "entry", period: "month", idempotencyKey: "k93c" })).ok).toBe(false);
+    const badEvent = asMap({ id: "w93", type: "payment_succeeded" as const, userId: "u2", tier: "entry", amountCents: 1500, paidThroughDay: 130 });
+    const wr = applyMemberWebhook(cfg, empty, badEvent, true, 100);
+    expect(wr.ok).toBe(false);
+    expect(wr.next.subscriptions.size).toBe(0);
+    const badLedger = asDate({ seenEventIds: new Set<string>(), subscriptions: paid.subscriptions });
+    expect(memberEntitlement(cfg, badLedger, "u1", "data1", false, 100)).toBe(false);
+    expect(createMemberRenewal(open, badLedger, { userId: "u1", mandateToken: "tok", idempotencyKey: "k93d" }, 110).ok).toBe(false);
+    const badSub: MemberLedger = { seenEventIds: new Set(), subscriptions: new Map([["u1",
+      asDate({ tier: "entry", status: "active" as const, paidThroughDay: 130 })]]) };
+    expect(memberEntitlement(cfg, badSub, "u1", "data1", false, 100)).toBe(false);
+    expect(createMemberRenewal(open, badSub, { userId: "u1", mandateToken: "tok", idempotencyKey: "k93e" }, 110).ok).toBe(false);
+    expect(applyMemberRefund(cfg, badSub, { userId: "u1", eventId: "r93sub", amountCents: 1500 }, 110).ok).toBe(false);
+    expect(createMemberRenewal(open, paid, asSet({ userId: "u1", mandateToken: "tok", idempotencyKey: "k93f" }), 110).ok).toBe(false);
+    expect(applyMemberRefund(cfg, paid, asDate({ userId: "u1", eventId: "r93", amountCents: 1500 }), 110).ok).toBe(false);
+    // genuine plain and null-prototype records still work
+    const nullProto = Object.assign(Object.create(null), open) as MemberContractConfig;
+    expect(createMemberOrder(nullProto, { userId: "u1", tier: "entry", period: "month", idempotencyKey: "k93ok" }).ok).toBe(true);
+    expect(memberEntitlement(cfg, paid, "u1", "data1", false, 100)).toBe(true);
+    expect(createMemberRenewal(open, paid, { userId: "u1", mandateToken: "tok", idempotencyKey: "k93okr" }, 110).ok).toBe(true);
+    expect(applyMemberRefund(cfg, paid, { userId: "u1", eventId: "r93ok", amountCents: 1500 }, 110).ok).toBe(true);
+  });
+});

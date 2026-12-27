@@ -652,4 +652,38 @@ const env = makeTestEnv(undefined, { EMBEDDING_API_KEY: "test-key" });
     const wenv = makeTestEnv(undefined, { AI: { run: vi.fn().mockResolvedValue({ id: "x", created: 1, data: [[3, 4]] }) } as unknown as Ai });
     await expect(embedMany(["a"], wenv, cfg)).resolves.toEqual([[3, 4]]);
   });
+
+  it("brain body65: usage detail sub-claims contradicting themselves fail closed on both embedding faces", async () => {
+    const env = makeTestEnv(undefined, { EMBEDDING_API_KEY: "k" });
+    for (const usage of [
+      { prompt_tokens: 5, prompt_tokens_details: { cached_tokens: -1 } },
+      { prompt_tokens: 5, prompt_tokens_details: { cached_tokens: 99 } },
+      { prompt_tokens: 5, prompt_tokens_details: "lots" },
+      { input_tokens: 5, input_tokens_details: { cached_tokens: "3" } },
+    ]) {
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({
+        object: "list", usage, data: [{ index: 0, embedding: [3, 4, 99] }],
+      }), { status: 200, headers: { "Content-Type": "application/json" } })));
+      await expect(embedMany(["a"], env, EXTERNAL)).rejects.toThrow(/usage/);
+    }
+    for (const usage of [
+      { prompt_tokens: 5, total_tokens: 5, prompt_tokens_details: { cached_tokens: 3 } },
+      { prompt_tokens_details: null },
+    ]) {
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({
+        object: "list", usage, data: [{ index: 0, embedding: [3, 4, 99] }],
+      }), { status: 200, headers: { "Content-Type": "application/json" } })));
+      await expect(embedMany(["a"], env, EXTERNAL)).resolves.toHaveLength(1);
+    }
+    const cfg = { ...DEFAULTS, EMBEDDING_DIM: 2 };
+    for (const result of [
+      { usage: { prompt_tokens: 5, prompt_tokens_details: { cached_tokens: 99 } }, data: [[3, 4]] },
+      { usage: { completion_tokens: 5, completion_tokens_details: { reasoning_tokens: -1 } }, data: [[3, 4]] },
+    ]) {
+      const wenv = makeTestEnv(undefined, { AI: { run: vi.fn().mockResolvedValue(result) } as unknown as Ai });
+      await expect(embedMany(["a"], wenv, cfg)).rejects.toThrow(/usage/);
+    }
+    const wenv = makeTestEnv(undefined, { AI: { run: vi.fn().mockResolvedValue({ usage: { prompt_tokens: 5, prompt_tokens_details: { cached_tokens: 3 } }, data: [[3, 4]] }) } as unknown as Ai });
+    await expect(embedMany(["a"], wenv, cfg)).resolves.toEqual([[3, 4]]);
+  });
 });

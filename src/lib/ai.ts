@@ -87,8 +87,34 @@ function invalidUsage(u: any): boolean {
   }
   const sum = (a: any, b: any, t: any) =>
     Number.isInteger(a) && Number.isInteger(b) && Number.isInteger(t) && a + b !== t;
-  return sum(u.prompt_tokens, u.completion_tokens, u.total_tokens) ||
-    sum(u.input_tokens, u.output_tokens, u.total_tokens);
+  if (sum(u.prompt_tokens, u.completion_tokens, u.total_tokens) ||
+      sum(u.input_tokens, u.output_tokens, u.total_tokens)) return true;
+  // Brain blueprint body65: body63 gated the top-level usage counts,
+  // but the detail sub-claims (prompt/completion/input/output
+  // *_tokens_details: cached / audio / reasoning / prediction token
+  // counts) were never read — a result claiming cached_tokens -1,
+  // "3", or 99 of 5 prompt tokens beside a clean answer/vector
+  // batch was digested as complete, the upstream's own accounting
+  // declaration contradicting itself one level down. A present
+  // details claim must be an object whose counts are non-negative
+  // integers no larger than their parent count when that is
+  // reported; absent/null details and counts pass.
+  for (const [detailsKey, parentKey] of [
+    ["prompt_tokens_details", "prompt_tokens"],
+    ["completion_tokens_details", "completion_tokens"],
+    ["input_tokens_details", "input_tokens"],
+    ["output_tokens_details", "output_tokens"],
+  ] as const) {
+    const details = u[detailsKey];
+    if (details === undefined || details === null) continue;
+    if (typeof details !== "object" || Array.isArray(details)) return true;
+    for (const v of Object.values(details)) {
+      if (v === undefined || v === null) continue;
+      if (!Number.isInteger(v) || (v as number) < 0) return true;
+      if (Number.isInteger(u[parentKey]) && (v as number) > u[parentKey]) return true;
+    }
+  }
+  return false;
 }
 
 // Brain blueprint body64: body59/61/62/63 gated shape/model/usage

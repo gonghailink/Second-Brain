@@ -776,6 +776,13 @@ export async function handleMembershipSessionRoute(
       expires_at: new Date(nowMs + ttlMs).toISOString(),
       package_id: entry.packageId,
       period,
+      // Amount face on every mint, contract or catalogue-only:
+      // entry.price is the validated integer-cents amount (and
+      // equals the contract amount whenever a contract judged
+      // it — drift refused above), so the cockpit confirmation
+      // and the payment organ reconcile on one named amount,
+      // never a blank the panel fills from a stale catalogue.
+      amount_cents: entry.price,
       features: entry.features,
       channel: channels[0],
       granted: false,
@@ -785,7 +792,6 @@ export async function handleMembershipSessionRoute(
       charging: false,
       ...(contractOrder && contractOrder.ok
         ? {
-            amount_cents: contractOrder.amountCents,
             currency: contractOrder.currency,
             organ: contractOrder.organ,
             card: contractOrder.card,

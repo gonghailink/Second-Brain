@@ -79,7 +79,8 @@ describe("membership intent pay-organ shadow wire", () => {
     );
     expect(r?.status).toBe(201);
     expect(await r?.json()).toMatchObject({
-      ok: true, granted: false, sellable: 0, charging: false,
+      ok: true, granted: false, amount_cents: 1500,
+      sellable: 0, charging: false,
     });
   });
   it("mint carries idempotency key and expiry for reconciliation", async () => {

@@ -10,6 +10,8 @@
 // current state from that same ledger. Data is retained at
 // every level, never deleted here. price=null, sellable=0.
 
+import { hasLoneSurrogate, sliceWholeChars, stripLoneSurrogates } from "../text/chunk";
+
 export const MODERATION_LEVELS = [
   "none",
   "warning",
@@ -52,7 +54,7 @@ export function decideSanction(input: {
   if (!validLevel(input?.currentLevel) || !validLevel(input?.requestedLevel))
     return { ok: false as const, reason: "invalid_level" as const, price: null };
   const reason = typeof input?.reason === "string" ? input.reason.trim() : "";
-  if (!reason)
+  if (!reason || hasLoneSurrogate(reason))
     return { ok: false as const, reason: "reason_required" as const, price: null };
   const cur = input.currentLevel;
   const req = input.requestedLevel;
@@ -73,7 +75,7 @@ export function decideSanction(input: {
     ok: true as const,
     level_before: cur,
     severe: input?.severe === true,
-    sanction_reason: reason.slice(0, 500),
+    sanction_reason: sliceWholeChars(reason, 500),
     restored: req < cur,
     ...levelEffects(req),
   };
@@ -87,7 +89,7 @@ export function decideAppeal(input: {
   if (!validLevel(input?.currentLevel) || input.currentLevel === 0)
     return { ok: false as const, reason: "no_sanction_to_appeal" as const, price: null };
   const statement = typeof input?.statement === "string" ? input.statement.trim() : "";
-  if (!statement)
+  if (!statement || hasLoneSurrogate(statement))
     return { ok: false as const, reason: "statement_required" as const, price: null };
   if (input?.hasOpenAppeal === true)
     return { ok: false as const, reason: "appeal_already_open" as const, price: null };
@@ -95,7 +97,7 @@ export function decideAppeal(input: {
     ok: true as const,
     state: "open" as const,
     level: input.currentLevel,
-    statement: statement.slice(0, 2000),
+    statement: sliceWholeChars(statement, 2000),
     audit_required: true,
     price: null,
   };
@@ -150,7 +152,9 @@ export function deriveModerationState(
     } catch { continue; }
     if (row?.event === "moderation_sanction" && validLevel(p.level)) {
       level = p.level;
-      lastReason = typeof p.sanction_reason === "string" ? p.sanction_reason : null;
+      lastReason = typeof p.sanction_reason === "string"
+        ? sliceWholeChars(stripLoneSurrogates(p.sanction_reason), 500) || null
+        : null;
     } else if (row?.event === "moderation_appeal") {
       hasOpenAppeal = true;
     } else if (row?.event === "moderation_appeal_review") {

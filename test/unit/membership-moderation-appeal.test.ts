@@ -118,3 +118,24 @@ describe("moderation sanction + appeal enforcement", () => {
       .toMatchObject({ level: 0, has_open_appeal: false });
   });
 });
+
+describe("moderation text lone surrogate", () => {
+  it("whole-char caps, lone source rejected, stored reason stripped", () => {
+    const s: any = decideSanction({ actorRole: "admin", currentLevel: 0, requestedLevel: 1, reason: "a".repeat(499) + "\u{1F600}tail" });
+    expect(s.ok).toBe(true);
+    expect(s.sanction_reason).toBe("a".repeat(499));
+    const s2: any = decideSanction({ actorRole: "admin", currentLevel: 0, requestedLevel: 1, reason: "ok\u{1F600}" });
+    expect(s2.sanction_reason).toBe("ok\u{1F600}");
+    expect(decideSanction({ actorRole: "admin", currentLevel: 0, requestedLevel: 1, reason: "bad\ud800" }))
+      .toMatchObject({ ok: false, reason: "reason_required" });
+    const a: any = decideAppeal({ currentLevel: 1, hasOpenAppeal: false, statement: "b".repeat(1999) + "\u{1F600}tail" });
+    expect(a.ok).toBe(true);
+    expect(a.statement).toBe("b".repeat(1999));
+    expect(decideAppeal({ currentLevel: 1, hasOpenAppeal: false, statement: "bad\udc00" }))
+      .toMatchObject({ ok: false, reason: "statement_required" });
+    const st: any = deriveModerationState([
+      { event: "moderation_sanction", created_at: 1, payload: JSON.stringify({ level: 1, sanction_reason: "x\ud800y" + "z".repeat(600) }) },
+    ]);
+    expect(st.last_reason).toBe("xy" + "z".repeat(498));
+  });
+});

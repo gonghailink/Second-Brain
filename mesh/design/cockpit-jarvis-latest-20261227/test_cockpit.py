@@ -569,6 +569,12 @@ assert.strictEqual(m.setWeatherManual(true).ok,false);assert.strictEqual(m.setWe
 assert.strictEqual(m.applyWeather({temp_c:18,source:'MET Norway',observed_at:wobs,city:{x:1},attribution:'x'.repeat(500)}).ok,true);
 assert.strictEqual(m.weatherBoard(Date.now()+4*3600*1000).display,'--°');assert.strictEqual(m.weatherBoard(Date.now()+4*3600*1000).stale,true);
 assert.strictEqual(m.weatherBoard().display,'18°');
+const wobs72=new Date().toISOString();
+assert.strictEqual(m.applyWeather({temp_c:20,source:'MET\u0007fake',observed_at:wobs72}).ok,false);assert.strictEqual(m.weatherBoard().wired,false);
+assert.strictEqual(m.applyWeather(Object.assign([],{temp_c:20,source:'MET Norway',observed_at:wobs72})).ok,false);
+assert.strictEqual(m.applyWeather({temp_c:20,source:'MET Norway',observed_at:wobs72+'\u0007'}).ok,false);
+assert.strictEqual(m.applyWeather({temp_c:19,source:'MET Norway',observed_at:wobs72,city:'Oslo\u001bfake',attribution:'x\u0007y'}).ok,true);
+assert.strictEqual(m.weatherBoard().display,'19°');assert.strictEqual(m.weatherBoard().source,'MET Norway');
 const ae22=m.adminEntryBoard();assert.strictEqual(ae22.superset,true);assert.strictEqual(ae22.sameInterface,true);
 assert.strictEqual(ae22.callForAdmin,false);assert.strictEqual(ae22.missing.length,0);
 const bk22=m.byoKeySessionNote();assert.strictEqual(bk22.sessionOnly,true);assert.strictEqual(bk22.persisted,false);
@@ -1071,6 +1077,7 @@ ck('presence_source_text_gate','presence_source_text_gate' in js and 'cleanPerso
 ck('blueprint_alias_gate','blueprint_alias_gate' in js and 'Object.freeze(BLUEPRINT_ITEMS)' in js and 'MODE_GROUP=Object.freeze' in js)
 ck('remaining_constant_alias_gate','remaining_constant_alias_gate' in js and 'LANG_GATEWAY=Object.freeze' in js and 'TRUE_NUMBERS=Object.freeze' in js and 'RAIL_CHARTS=Object.freeze' in js and 'LANGS12=Object.freeze' in js and 'PRESENCE=Object.freeze' in js)
 ck('core_constant_alias_gate','core_constant_alias_gate' in js and 'COCKPIT_LANGS=Object.freeze' in js and 'Object.freeze(POINTS)' in js and 'STORAGE=Object.freeze' in js)
+ck('weather_source_text_gate','weather_source_text_gate' in js and 'cleanPersonText(payload.source,200)' in js and 'payload.source.trim()' not in js)
 for n, v in checks: print(n, 'PASS' if v else 'FAIL')
 ok = sum(v for _, v in checks)
 print(f"{ok}/{len(checks)}")

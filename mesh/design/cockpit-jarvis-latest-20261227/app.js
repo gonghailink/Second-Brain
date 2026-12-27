@@ -1039,24 +1039,25 @@ function setWeatherManual(tempC){const t=tempC;
  if(typeof t!=='number'||!Number.isFinite(t)||t<-60||t>60)return{ok:false,error:'bad_temp'};
  state.weather={tempC:t,source:'manual',wired:false,observedAt:new Date().toISOString()};
  return{ok:true,tempC:t,source:'manual',wired:false,note:'天气未接数据源，手动值明标'};}
-function applyWeather(payload){const t=payload?payload.temp_c:NaN;
- const src=payload&&typeof payload.source==='string'?payload.source.trim():'';
- const obs=payload&&typeof payload.observed_at==='string'?payload.observed_at.trim():'';
+function applyWeather(payload){const plain=payload&&typeof payload==='object'&&!Array.isArray(payload); // weather_source_text_gate: plain payload only, source/labels real text no control-forge
+ const t=plain?payload.temp_c:NaN;
+ const src=plain?cleanPersonText(payload.source,200):null;
+ const obs=plain?cleanPersonText(payload.observed_at,64):null;
  const obsMs=obs?Date.parse(obs):NaN;
- if(!payload||typeof t!=='number'||!Number.isFinite(t)||t<-60||t>60
-  ||!src||src.length>200||!weatherFresh(obsMs)){
+ if(!plain||typeof t!=='number'||!Number.isFinite(t)||t<-60||t>60
+  ||!src||!obs||!weatherFresh(obsMs)){
   state.weather={tempC:null,source:'not_wired',wired:false,observedAt:null};
   renderWeather();
   return{ok:false,display:'--°',wired:false,honestPlaceholder:true};}
- const cleanLabel=v=>(typeof v==='string'&&v.trim()&&v.trim().length<=200)?v.trim():null;
+ const cleanLabel=v=>cleanPersonText(v,200);
  state.weather={tempC:t,source:src,wired:true,
   observedAt:obs,city:cleanLabel(payload.city),attribution:cleanLabel(payload.attribution)};
  renderWeather();
  return{ok:true,display:t+'°',wired:true,source:state.weather.source,observedAt:state.weather.observedAt};}
-async function loadWeather(city,fetchImpl){const f=fetchImpl||(typeof fetch!=='undefined'?fetch:null);
- if(typeof city!=='string'||!city.trim()||city.trim().length>100)return applyWeather(null);
- if(!f)return applyWeather(null);
- try{const r=await f('/cockpit/api/weather?city='+encodeURIComponent(city.trim()));
+async function loadWeather(city,fetchImpl){const f=fetchImpl===undefined?(typeof fetch!=='undefined'?fetch:null):fetchImpl;
+ const c=cleanPersonText(city,100);if(!c)return applyWeather(null);
+ if(typeof f!=='function')return applyWeather(null);
+ try{const r=await f('/cockpit/api/weather?city='+encodeURIComponent(c));
   if(!r||!r.ok)return applyWeather(null);
   return applyWeather(await r.json());}
  catch(e){return applyWeather(null);}}

@@ -84,7 +84,7 @@ import {
   saveStoredTierSwitchConfig,
 } from "../lib/membership-tier-switch-store";
 import { verifyStripeWebhookSignature } from "../lib/stripe-webhook-verify";
-import { readBodyCapped } from "../lib/membership-firewall";
+import { readBodyCappedUtf8 } from "../lib/membership-firewall";
 import {
   MEMBERSHIP_ADVANCED_FEATURES,
   MEMBERSHIP_BASIC_FEATURES,
@@ -319,8 +319,13 @@ async function handleLogin(request: Request, env: CockpitEnv): Promise<Response>
   // Body measured on the actual stream and capped, strict one-field
   // whitelist, token length bounded: an unbounded body / giant token
   // must not reach hashing or the D1 identity lookup.
-  const raw = await readBodyCapped(request, LOGIN_MAX_BODY_BYTES);
-  const token = raw === null ? null : parseLoginToken(raw);
+  // Fatal UTF-8: the lossy decoder collapsed distinct invalid bytes
+  // (0xff, 0xfe, truncated sequences) into the same U+FFFD token, so
+  // a corrupted body could hash-match a replacement-char token the
+  // caller never sent. Invalid encoding keeps the uniform refusal
+  // and never reaches hashing or the D1 identity lookup.
+  const body = await readBodyCappedUtf8(request, LOGIN_MAX_BODY_BYTES);
+  const token = body.ok ? parseLoginToken(body.text) : null;
   const identity = token ? await resolveIdentityFromToken(token, env) : null;
   if (!identity) return jsonError(401, "invalid_token");
 
@@ -367,9 +372,13 @@ async function handleGwTicket(
   ) {
     return jsonError(403, "cross_origin");
   }
-  const raw = await readBodyCapped(request, 1024);
-  if (raw === null) return jsonError(413, "body_too_large");
-  if (!parseTicketMintBody(raw)) return jsonError(400, "bad_body");
+  const body = await readBodyCappedUtf8(request, 1024);
+  if (!body.ok) {
+    return body.error === "body_too_large"
+      ? jsonError(413, "body_too_large")
+      : jsonError(400, "bad_body");
+  }
+  if (!parseTicketMintBody(body.text)) return jsonError(400, "bad_body");
   if (!env.CAPABILITY_TICKET_SECRET) {
     return jsonError(503, "ticket_channel_closed");
   }

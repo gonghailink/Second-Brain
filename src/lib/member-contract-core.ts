@@ -124,6 +124,12 @@ function catalogEntry(
     if (!row || typeof row !== "object") return null;
     if (row.tier !== tier) continue;
     if (found) return null; // duplicate tier: ambiguous price
+    // Tier names are canonical lowercase like switch names: a
+    // case variant ("Entry", priced "Free") is a shadow tier
+    // distinct from the catalogue tier to every lookup, and a
+    // priced "Free" slips past the zero-price alignment below
+    // that only recognises the exact "free" name.
+    if (!validSwitch(row.tier)) return null;
     if (
       row.priceCents !== null &&
       !(Number.isSafeInteger(row.priceCents) && row.priceCents >= 0)

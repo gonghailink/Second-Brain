@@ -108,6 +108,20 @@ describe("chatComplete() external provider (fork patch #4)", () => {
     expect(run.mock.calls[0][1]).toEqual(expect.objectContaining({ max_tokens: 80, stream: true }));
   });
 
+  it("fails closed when the Workers AI run call itself hangs (body18)", async () => {
+    vi.useFakeTimers();
+    try {
+      const env = makeTestEnv();
+      env.AI.run = vi.fn().mockImplementation(() => new Promise(() => {})) as any;
+      const pending = chatComplete(env, DEFAULTS, OPTS);
+      const assertion = expect(pending).rejects.toThrow(/Workers AI call timed out/);
+      await vi.advanceTimersByTimeAsync(120000);
+      await assertion;
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("keeps a slot on Workers AI when its external model is a @cf/ model, using that model", async () => {
     const fetchMock = stubChatFetch("must not be called");
     const env = makeTestEnv();

@@ -144,3 +144,24 @@ describe("status filter frontend wiring", () => {
     expect(src.match(/callAccounts\(window\.fetch\.bind\(window\),0,qv,tv,sv\)/g)).toHaveLength(2);
   });
 });
+
+describe("empty result keeps filter controls", () => {
+  it("zero-result render still shows search/tier/status", async () => {
+    const { createRequire } = await import("node:module");
+    const req = createRequire(import.meta.url);
+    const api = req("../../public/js/membership-accounts.js");
+    const empty = { accounts: [], tier_summary: [], total: 0,
+      active_count: 0, has_more: false, query: "xyz",
+      tier_filter: "medium", status_filter: "grace" };
+    const html = api.renderAccounts(empty, "xyz", "medium", "grace");
+    // Regression: empty accounts used to return only
+    // "<p>暂无会员账号</p>", dropping every control and trapping
+    // the admin on a filtered zero-result page.
+    expect(html).toContain("data-member-search");
+    expect(html).toContain('value="xyz"');
+    expect(html).toContain("data-member-tier");
+    expect(html).toContain("data-member-status");
+    expect(html).toContain("无符合账号");
+    expect(html).not.toBe("<p>暂无会员账号</p>");
+  });
+});

@@ -162,6 +162,20 @@ describe("embedMany() external provider (fork patch #3)", () => {
     expect(vectors).toEqual([[1, 0]]);
   });
 
+  it("fails closed when the Workers AI embedding call itself hangs (body18)", async () => {
+    vi.useFakeTimers();
+    try {
+      const env = makeTestEnv(undefined, {});
+      env.AI.run = vi.fn().mockImplementation(() => new Promise(() => {}));
+      const pending = embedMany(["a"], env, { ...EXTERNAL, EMBEDDING_MODEL: "@cf/baai/bge-m3" });
+      const assertion = expect(pending).rejects.toThrow(/Workers AI call timed out/);
+      await vi.advanceTimersByTimeAsync(60000);
+      await assertion;
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("fails closed when Workers AI dimension does not match EMBEDDING_DIM", async () => {
     const env = makeTestEnv(undefined, {});
     env.AI.run = vi.fn().mockResolvedValue({ data: [[1, 0, 0]] });

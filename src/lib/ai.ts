@@ -117,6 +117,30 @@ export const MAX_STREAM_BYTES = 4 * 1024 * 1024;
 // drip that never finishes is bounded too, not just a silent hang.
 export const STREAM_TIMEOUT_MS = 120000;
 
+// Brain blueprint body18: body12/body17 bounded the external calls and
+// the Workers stream, but the env.AI.run promise itself had no deadline
+// on either Workers path — a hung binding stalled brain write/recall
+// before readStreamText's clock even started, and embeddings likewise.
+// Same budgets as their external counterparts; the race only bounds the
+// wait (the binding call itself cannot be cancelled from here), and the
+// timer is always cleared so a fast call leaks nothing.
+export const WORKERS_CHAT_TIMEOUT_MS = 120000;
+export const WORKERS_EMBEDDING_TIMEOUT_MS = 60000;
+
+async function withWorkersTimeout<T>(call: Promise<T>, timeoutMs: number, label: string): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      call,
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error(`${label}: Workers AI call timed out after ${timeoutMs}ms`)), timeoutMs);
+      }),
+    ]);
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+  }
+}
+
 export async function readStreamText(stream: ReadableStream, timeoutMs: number = STREAM_TIMEOUT_MS): Promise<string> {
   if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) throw new Error("readStreamText: timeoutMs must be positive");
   const reader = stream.getReader();
@@ -251,11 +275,11 @@ export async function chatComplete(
   // Workers AI path: the shipped model by default; under an external
   // provider, a slot held back by a "@cf/" external model uses that model.
   const model = config.CHAT_PROVIDER === "external" ? opts.externalModel : opts.model;
-  const stream = await env.AI.run(model as any, {
+  const stream = await withWorkersTimeout(env.AI.run(model as any, {
     messages: opts.messages,
     max_tokens: opts.maxTokens,
     stream: true,
-  });
+  }), WORKERS_CHAT_TIMEOUT_MS, "chatComplete");
   const text = await readStreamText(stream as ReadableStream);
   // Brain blueprint body9: same blank-answer contract as the external path
   // (body8). A stream of only reasoning/blank chunks is no answer — callers
@@ -434,7 +458,7 @@ export async function embedMany(texts: readonly string[], env: Env, config: Read
     }
     const input = config.EMBEDDING_MODEL === "@cf/baai/bge-m3" ? { text: batch, truncate_inputs: true } : { text: batch };
     // Workers AI requires `as any` here — the SDK types don't cover all models
-    const result = (await env.AI.run(config.EMBEDDING_MODEL as any, input as any)) as any;
+    const result = (await withWorkersTimeout(env.AI.run(config.EMBEDDING_MODEL as any, input as any), WORKERS_EMBEDDING_TIMEOUT_MS, "embedMany")) as any;
     const data = result?.data as number[][] | undefined;
     if (!Array.isArray(data) || data.length !== batch.length) throw new Error(`embedMany: expected ${batch.length} vectors, got ${data?.length ?? 0}`);
     // Brain blueprint body2: same fail-closed contract as external path.

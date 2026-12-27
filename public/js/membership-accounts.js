@@ -21,8 +21,10 @@
     });
   }
   function renderAccounts(r,q,tier,status){
-    if(!r.accounts.length) return "<p>暂无会员账号</p>";
-    var summary=(r.tier_summary||[]).map(function(t){return esc(TIER_ZH[t.tier]||t.tier)+" "+t.count;}).join(" · ");
+    // Never drop the controls on an empty result: a filtered
+    // zero-result page must keep search/tier/status so the admin
+    // can clear the filter instead of being trapped on a dead end.
+    var summary=(r.tier_summary||[]).map(function(t){return esc(TIER_ZH[t.tier]||t.tier)+" "+t.count;}).join(" · ")||"—";
     var list=filterAccounts(r,q,tier,status);
     var rows=list.map(function(a){
       var detail=(a.switches||[]).map(function(sw){return esc(sw.feature)+"："+esc(sw.state_zh);}).join("；")||"无开关记录";
@@ -37,7 +39,7 @@
       +'<label>档位 <select data-member-tier>'+opts+"</select></label> "
       +'<label>状态 <select data-member-status>'+sopts+"</select></label>"
       +"<table class=\"member-accounts\"><thead><tr><th>账号</th><th>名称</th><th>档位</th><th>开通情况</th><th>开关</th><th>到期</th><th>宽限</th></tr></thead><tbody>"+(rows||'<tr><td colspan="7">无符合账号</td></tr>')+"</tbody></table>"
-      +"<p>已加载"+r.total+"个会员，已开通"+r.active_count+"个，当前显示"+list.length+"个。点行看开关详情。"
+      +"<p>已加载"+(r.total||0)+"个会员，已开通"+(r.active_count||0)+"个，当前显示"+list.length+"个。点行看开关详情。"
       +(r.query?'（全库搜索：'+esc(r.query)+'）':"")
       +(r.tier_filter?'（全库档位筛选：'+esc(TIER_ZH[r.tier_filter]||r.tier_filter)+'）':"")
       +(r.status_filter?'（全库状态筛选：'+esc(STATUS_ZH[r.status_filter]||r.status_filter)+'）':"")

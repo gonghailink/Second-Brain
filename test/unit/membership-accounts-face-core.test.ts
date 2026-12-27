@@ -58,4 +58,14 @@ describe("member accounts column", () => {
       Date.parse("2026-12-27T00:00:00Z"), { offset: -3, limit: "x", has_more: "yes" } as any);
     expect(bad.offset).toBe(0); expect(bad.has_more).toBe(false);
   });
+  it("server search query echoes, bad query stays null", () => {
+    const r: any = planMemberAccountsFace(admin, rows,
+      Date.parse("2026-12-27T00:00:00Z"), { offset: 0, limit: 50, has_more: false, query: "  u1  " });
+    expect(r.query).toBe("u1");
+    const bad: any = planMemberAccountsFace(admin, rows,
+      Date.parse("2026-12-27T00:00:00Z"), { query: 42 } as any);
+    expect(bad.query).toBeNull();
+    const none: any = planMemberAccountsFace(admin, rows);
+    expect(none.query).toBeNull();
+  });
 });

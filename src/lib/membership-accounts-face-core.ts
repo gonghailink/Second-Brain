@@ -13,7 +13,7 @@ export function planMemberAccountsFace(
   session: { userId: string; role: string },
   rows: MemberAccountRow[] = [],
   nowMs: number = Date.now(),
-  page: { offset?: unknown; limit?: unknown; has_more?: unknown } = {},
+  page: { offset?: unknown; limit?: unknown; has_more?: unknown; query?: unknown } = {},
 ) {
   if (!session || session.role !== "admin") {
     return { ok: false as const, reason: "admin_only", accounts: [], price: null, sellable: 0 };
@@ -57,9 +57,11 @@ export function planMemberAccountsFace(
   const limit = typeof page.limit === "number" && Number.isFinite(page.limit)
     ? Math.max(1, Math.floor(page.limit)) : accounts.length;
   const hasMore = page.has_more === true;
+  const query = typeof page.query === "string" && page.query.trim()
+    ? page.query.trim().slice(0, 128) : null;
   return {
     ok: true as const, scope: "admin_panel", accounts, tier_summary,
-    total: accounts.length, offset, limit, has_more: hasMore,
+    total: accounts.length, offset, limit, has_more: hasMore, query,
     next_offset: hasMore ? offset + accounts.length : null,
     active_count: accounts.filter((a) => a.status_zh === "已开通").length,
     grace_count: accounts.filter((a) => a.status_zh === "宽限中").length,

@@ -1921,11 +1921,19 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         const limit = clamp(args[0], 50, 200);
         const offset = typeof args[1] === "number" && Number.isFinite(args[1])
           ? Math.min(Math.max(0, Math.floor(args[1])), 100000) : 0;
+        // Search runs over ALL members server-side: filtering only
+        // the loaded page would silently miss members past page 1.
+        const query = typeof args[2] === "string" ? args[2].trim().slice(0, 128) : "";
+        const like = "%" + query.replace(/[\\%_]/g, "\\$&") + "%";
         // Fetch one extra row so truncation is explicit (has_more),
         // never a silent cap: blueprint is one table seeing all.
-        const fetched = (await db.prepare(
-          `SELECT id AS user_id, name FROM users ORDER BY created_at ASC, id ASC LIMIT ? OFFSET ?`,
-        ).bind(limit + 1, offset).all<{ user_id: string; name: string | null }>()).results ?? [];
+        const fetched = (await db.prepare(query
+          ? `SELECT id AS user_id, name FROM users
+             WHERE id LIKE ? ESCAPE '\\' OR name LIKE ? ESCAPE '\\'
+             ORDER BY created_at ASC, id ASC LIMIT ? OFFSET ?`
+          : `SELECT id AS user_id, name FROM users ORDER BY created_at ASC, id ASC LIMIT ? OFFSET ?`,
+        ).bind(...(query ? [like, like, limit + 1, offset] : [limit + 1, offset]))
+          .all<{ user_id: string; name: string | null }>()).results ?? [];
         const hasMore = fetched.length > limit;
         const users = hasMore ? fetched.slice(0, limit) : fetched;
         const tierSwitchConfig = await tierSwitchConfigOrNull(db);
@@ -1948,7 +1956,7 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
             tier_switches: center.tier_switches ?? null,
           });
         }
-        return planMemberAccountsFace(session, rows, Date.now(), { offset, limit, has_more: hasMore });
+        return planMemberAccountsFace(session, rows, Date.now(), { offset, limit, has_more: hasMore, query });
       },
 
       // Skill center face （技能中心）: own AI skills list /

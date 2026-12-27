@@ -109,3 +109,78 @@ describe("membership can_use batch read", () => {
     expect(body.price).toBeNull();
   });
 });
+
+import { appendAccountRecord } from "../../src/lib/membership-account-record-core";
+
+function tierEnv(expiresAt: string, entitlement: any[] = []) {
+  let ledger: any[] = [];
+  const add = (e: any) => {
+    const r: any = appendAccountRecord(ledger, e);
+    if (!r.ok) throw new Error(r.reason);
+    ledger = r.ledger;
+  };
+  add({ accountId: "usr-m", kind: "register", at: "2026-11-01T00:00:00Z", tier: "free", detailZh: "注册" });
+  add({ accountId: "usr-m", kind: "payment", at: "2026-11-02T00:00:00Z", orderRef: "ord-1", detailZh: "付费成功" });
+  add({ accountId: "usr-m", kind: "upgrade", at: "2026-11-02T00:00:01Z", tier: "medium", expiresAt, detailZh: "自动升级中级档" });
+  const DB = {
+    prepare(sql: string) {
+      let binds: unknown[] = [];
+      const stmt: any = {
+        bind(...b: unknown[]) { binds = b; return stmt; },
+        async first() { return null; },
+        async all() {
+          if (sql.includes("membership_account_record_events")) {
+            return { results: ledger.filter((r) => r.account_id === binds[0]) };
+          }
+          const wanted = new Set(binds.slice(1));
+          const seen = new Set<string>();
+          return {
+            results: entitlement.filter((e) => {
+              const f = JSON.parse(e.payload).feature;
+              if (!wanted.has(f) || seen.has(f)) return false;
+              seen.add(f);
+              return true;
+            }),
+          };
+        },
+      };
+      return stmt;
+    },
+  };
+  return { DB } as never;
+}
+
+describe("tier switch auto-open (付款→等级→自动开开关)", () => {
+  it("active medium tier opens its switches without grant events", async () => {
+    const out = await membershipCanUseMany(
+      tierEnv("2027-01-23T00:00:00Z"), member,
+      ["group_chat", "data_api", "matrix_group_chat"]) as Record<string, any>;
+    expect(out.group_chat.allowed).toBe(true);
+    expect(out.group_chat.reason).toBe("tier_switch_auto_open");
+    expect(out.group_chat.membership_tier).toBe("medium");
+    // Advanced-tier switch stays off for medium; reserved stays shut.
+    expect(out.data_api.allowed).toBe(false);
+    expect(out.matrix_group_chat.allowed).toBe(false);
+    expect(out.matrix_group_chat.reason).toBe("off_reserved");
+  });
+
+  it("explicit latest revoke overrides the tier switch", async () => {
+    const env = tierEnv("2027-01-23T00:00:00Z", [
+      { payload: JSON.stringify({ feature: "group_chat", action: "revoke", expires_at: null, quota: null }) },
+    ]);
+    const out = await membershipCanUseMany(env, member, ["group_chat"]) as Record<string, any>;
+    expect(out.group_chat.allowed).toBe(false);
+    expect(out.group_chat.reason).toBe("switch_off");
+  });
+
+  it("grace keeps switches, past grace reclaims them", async () => {
+    const grace = await membershipCanUseMany(
+      tierEnv(new Date(Date.now() - 2 * 86400000).toISOString()),
+      member, ["group_chat"]) as Record<string, any>;
+    expect(grace.group_chat.allowed).toBe(true);
+    expect(grace.group_chat.paid_term_state).toBe("grace");
+    const expired = await membershipCanUseMany(
+      tierEnv("2026-12-01T00:00:00Z"), member, ["group_chat"]) as Record<string, any>;
+    expect(expired.group_chat.allowed).toBe(false);
+  });
+});

@@ -341,11 +341,61 @@ export function reservedOffGate(
   return null;
 }
 
+// Tier auto-open (会员图纸 付款成功→会员等级→自动开开关，
+// 付哪档开哪档，到期退款宽限后收回): the effective tier's
+// canvas-saved switches open by tier alone, no per-feature
+// grant event needed. Resolved once per batch from the ledger
+// face (tier_effective_now + paid_term state) and the switch
+// config single source; any read failure resolves null and
+// per-feature grants still judge — never invented switches.
+export type TierSwitchGrant = {
+  tier: string;
+  switches: ReadonlySet<string>;
+  state: string;
+  expires_at: string | null;
+} | null;
+
+async function resolveTierSwitchGrant(
+  db: Env["DB"],
+  session: CockpitSession,
+): Promise<TierSwitchGrant> {
+  if (session.role === "admin") return null;
+  try {
+    const record: any = await planAccountRecordFace(
+      db as never, session, undefined, new Date().toISOString());
+    if (!record?.ok) return null;
+    const summary = record.summary ?? {};
+    const tier = summary.paid_term?.effective_tier ??
+      summary.tier_effective_now ?? summary.tier ?? null;
+    const state = summary.paid_term?.state ?? null;
+    if (typeof tier !== "string" || !tier) return null;
+    // Active/expiring/grace keep switches (宽限后才收回);
+    // free opens its own configured switches; expired and
+    // unknown fail closed.
+    if (!["free", "active", "expiring", "grace"].includes(state)) {
+      return null;
+    }
+    const config = await resolveTierSwitchConfig(db as never);
+    const list = config.tiers[tier as keyof typeof config.tiers];
+    if (!Array.isArray(list)) return null;
+    return {
+      tier,
+      switches: new Set(list.filter((f) => typeof f === "string")),
+      state,
+      expires_at: typeof summary.paid_term?.expires_at === "string"
+        ? summary.paid_term.expires_at : null,
+    };
+  } catch {
+    return null;
+  }
+}
+
 function canUseVerdict(
   session: CockpitSession,
   feature: string,
   latest: EntitlementLatest,
   switchState?: string,
+  tierGrant: TierSwitchGrant = null,
 ): Record<string, unknown> {
   const reserved = reservedOffGate(feature, switchState);
   if (reserved) return reserved;
@@ -363,6 +413,15 @@ function canUseVerdict(
   if (!ADVANCED.has(feature)) {
     return { allowed: false, feature, reason: "unknown_feature", price: null };
   }
+  // Explicit latest revoke shuts the feature even when the
+  // tier would auto-open it; an expired grant does not block
+  // the tier switch.
+  if (latest?.payload.action === "revoke") {
+    return {
+      allowed: false, feature, tier: "advanced",
+      reason: "switch_off", price: null,
+    };
+  }
   const expiresAt =
     typeof latest?.payload.expires_at === "number"
       ? latest.payload.expires_at
@@ -377,6 +436,18 @@ function canUseVerdict(
       tier: "advanced_entitlement",
       expires_at: expiresAt,
       quota: latest.payload.quota ?? null,
+      price: null,
+    };
+  }
+  if (tierGrant?.switches.has(feature)) {
+    return {
+      allowed: true,
+      feature,
+      tier: "tier_switch",
+      membership_tier: tierGrant.tier,
+      paid_term_state: tierGrant.state,
+      expires_at: tierGrant.expires_at,
+      reason: "tier_switch_auto_open",
       price: null,
     };
   }
@@ -441,10 +512,15 @@ export async function membershipCanUseMany(
       }
     }
   }
+  const tierGrant = advanced.length
+    ? await resolveTierSwitchGrant(env.DB, session)
+    : null;
   return Object.fromEntries(
     wanted.map((feature) => [
       feature,
-      canUseVerdict(session, feature, latestByFeature.get(feature) ?? null),
+      canUseVerdict(
+        session, feature, latestByFeature.get(feature) ?? null,
+        undefined, tierGrant),
     ]),
   );
 }
@@ -659,7 +735,11 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
           session.role !== "admin" && ADVANCED.has(feature)
             ? await latestEntitlement(session.userId, feature)
             : null;
-        return canUseVerdict(session, feature, latest);
+        const tierGrant =
+          session.role !== "admin" && ADVANCED.has(feature)
+            ? await resolveTierSwitchGrant(db, session)
+            : null;
+        return canUseVerdict(session, feature, latest, undefined, tierGrant);
       },
 
       // IoT device-connect gate (掌舵人 2026-12-23: 入门2台/

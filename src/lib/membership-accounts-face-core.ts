@@ -5,6 +5,27 @@
 // re-derives entitlement. Non-admin gets nothing (external
 // boundary; internal trusted seats use gw bus direct).
 import { RESERVED_SWITCHES } from "./membership-tier-switch-core";
+import { sliceWholeChars } from "../text/chunk";
+// Source text carrying a lone surrogate (JSON "\ud800" escape or an
+// upstream slice) is silently rewritten to U+FFFD by any UTF-8
+// encoding downstream: a lone-surrogate account id collides with
+// the replacement-char id, and name/feature text renders as text
+// the member never had. Identity rows are skipped whole (never
+// stripped into a colliding id); display text falls to null.
+function hasLoneSurrogate(s: string): boolean {
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i);
+    if (c >= 0xd800 && c <= 0xdbff) {
+      const n = s.charCodeAt(i + 1);
+      if (!(n >= 0xdc00 && n <= 0xdfff)) return true;
+      i++;
+    } else if (c >= 0xdc00 && c <= 0xdfff) return true;
+  }
+  return false;
+}
+const cleanText = (v: unknown, max: number): string | null =>
+  typeof v === "string" && v.trim() && v.trim().length <= max
+    && !hasLoneSurrogate(v.trim()) ? v.trim() : null;
 export type MemberAccountRow = {
   account_id?: unknown; name?: unknown; tier?: unknown; tier_zh?: unknown;
   expires_at?: unknown; grace_until?: unknown; switches?: unknown;
@@ -105,16 +126,18 @@ export function planMemberAccountsFace(
     .filter((r) => {
       if (!r || typeof r.account_id !== "string") return false;
       const id = r.account_id.trim();
-      if (!id || seenAccounts.has(id)) return false;
+      if (!id || id.length > 128 || hasLoneSurrogate(id)
+        || seenAccounts.has(id)) return false;
       seenAccounts.add(id);
       return true;
     })
     .map((r) => {
-      const sw = Array.isArray(r.switches) ? r.switches : [];
+      const sw = Array.isArray(r.switches) ? r.switches.slice(0, 128) : [];
       const seenFeatures = new Set<string>();
       const switches = sw
         .filter((s: any) => {
           if (!s || typeof s.feature !== "string" || !s.feature.trim()
+            || s.feature.trim().length > 64 || hasLoneSurrogate(s.feature.trim())
             || typeof s.on !== "boolean" || seenFeatures.has(s.feature.trim())) return false;
           seenFeatures.add(s.feature.trim());
           return true;
@@ -140,7 +163,7 @@ export function planMemberAccountsFace(
       const tier = typeof r.tier === "string" && r.tier in TIER_ZH ? r.tier : null;
       return {
         account_id: (r.account_id as string).trim(),
-        name: typeof r.name === "string" && r.name.trim() ? r.name.trim() : null,
+        name: cleanText(r.name, 256),
         tier,
         tier_zh: tier ? TIER_ZH[tier] : "档位未知",
         expires_at: expires,
@@ -153,8 +176,9 @@ export function planMemberAccountsFace(
         // Canvas-saved switches for this member's tier, injected
         // from member-center single source; absent stays null.
         tier_switches: Array.isArray(r.tier_switches)
-          ? [...new Set(r.tier_switches
-              .filter((f: any) => typeof f === "string" && f.trim().length > 0)
+          ? [...new Set(r.tier_switches.slice(0, 128)
+              .filter((f: any) => typeof f === "string" && f.trim().length > 0
+                && f.trim().length <= 64 && !hasLoneSurrogate(f.trim()))
               .map((f: string) => f.trim())
               .filter((f: string) => !RESERVED_SWITCHES.has(f)))]
           : null,
@@ -169,8 +193,12 @@ export function planMemberAccountsFace(
   const limit = typeof page.limit === "number" && Number.isFinite(page.limit)
     ? Math.max(1, Math.floor(page.limit)) : accounts.length;
   const hasMore = page.has_more === true;
+  // Whole-char cap: a raw slice(0, 128) splits an astral pair
+  // straddling the bound and echoes a lone surrogate as the
+  // search text; a query already carrying one echoes null.
   const query = typeof page.query === "string" && page.query.trim()
-    ? page.query.trim().slice(0, 128) : null;
+    && !hasLoneSurrogate(page.query.trim())
+    ? sliceWholeChars(page.query.trim(), 128) : null;
   const tierFilter = ["free", "entry", "medium", "advanced"].includes(page.tier_filter as string)
     ? page.tier_filter as string : null;
   const statusFilter = (MEMBER_STATUS_FILTERS as readonly string[]).includes(page.status_filter as string)

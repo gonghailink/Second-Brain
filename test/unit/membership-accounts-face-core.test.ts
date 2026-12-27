@@ -245,3 +245,34 @@ describe("accounts frontend payload honesty gate", () => {
     expect(api.validAccounts(reservedOnly)).toBe(false);
   });
 });
+
+describe("accounts face lone surrogate text", () => {
+  it("lone identity row skipped, lone name/feature/tier-switch dropped, whole astral kept", () => {
+    const r: any = planMemberAccountsFace(admin, [
+      { account_id: "a\ud800b", name: "x", tier: "free", switches: [] },
+      { account_id: "u1", name: "a\udc00b", tier: "entry",
+        switches: [
+          { feature: "data\ud800", on: true },
+          { feature: "iot_connect", on: true },
+        ],
+        tier_switches: ["bad\ud800", "iot_connect"] },
+      { account_id: "u2", name: "ok \u{1F600}", tier: "free", switches: [] },
+    ], Date.parse("2026-12-27T00:00:00Z"));
+    expect(r.accounts.map((a: any) => a.account_id)).toEqual(["u1", "u2"]);
+    expect(r.accounts[0].name).toBeNull();
+    expect(r.accounts[0].switches.map((s: any) => s.feature)).toEqual(["iot_connect"]);
+    expect(r.accounts[0].switch_on_count).toBe(1);
+    expect(r.accounts[0].tier_switches).toEqual(["iot_connect"]);
+    expect(r.accounts[1].name).toBe("ok \u{1F600}");
+    expect(r.sellable).toBe(0); expect(r.charging).toBe(false);
+  });
+  it("query cap never splits astral pair, lone query echoes null", () => {
+    const q = "a".repeat(127) + "\u{1F600}";
+    const r: any = planMemberAccountsFace(admin, [],
+      Date.parse("2026-12-27T00:00:00Z"), { query: q });
+    expect(r.query).toBe("a".repeat(127));
+    const bad: any = planMemberAccountsFace(admin, [],
+      Date.parse("2026-12-27T00:00:00Z"), { query: "a\ud800" });
+    expect(bad.query).toBeNull();
+  });
+});

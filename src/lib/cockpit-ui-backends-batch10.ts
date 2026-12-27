@@ -118,6 +118,7 @@ import {
 } from "./membership-dev-assistant-core";
 import { planMemberCenterFace } from "./membership-member-center-face-core";
 import { planMemberAccountsFace, scanMatches, memberAccountStatus, MEMBER_STATUS_FILTERS } from "./membership-accounts-face-core";
+import { sliceWholeChars } from "../text/chunk";
 import { decideGraceAction } from "./membership-grace-readonly-core";
 import { planRefundReclaim, refundCoveredByOtherOrder } from "./membership-refund-reclaim-core";
 import type { AccountRecordEvent } from "./membership-account-record-core";
@@ -1923,7 +1924,8 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
           ? Math.min(Math.max(0, Math.floor(args[1])), 100000) : 0;
         // Search runs over ALL members server-side: filtering only
         // the loaded page would silently miss members past page 1.
-        const query = typeof args[2] === "string" ? args[2].trim().slice(0, 128) : "";
+        const query = typeof args[2] === "string"
+          ? sliceWholeChars(args[2].trim(), 128) : "";
         // Tier filter runs server-side over ALL members too: tier
         // is derived per member from the ledger, so filtering
         // only the loaded page would miss everyone past page 1

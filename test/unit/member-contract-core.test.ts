@@ -602,3 +602,28 @@ describe("member contract bare grace entitlement gate (body49)", () => {
     expect(memberEntitlement(cfg, grace, "u1", "data1", false, 138)).toBe(false);
   });
 });
+
+describe("member contract refund polluted/expired active gate (body50)", () => {
+  const ledgerOf = (sub: unknown): MemberLedger => ({
+    seenEventIds: new Set(),
+    subscriptions: new Map([["u1", sub as never]]),
+  });
+  it("bare or long-expired active row cannot refund-mint grace", () => {
+    for (const [sub, today] of [
+      [{ tier: "entry", status: "active" }, 100],
+      [{ tier: "entry", status: "active", paidThroughDay: 130 }, 138],
+      [{ tier: "entry", status: "active", paidThroughDay: 130 }, 500],
+    ] as const) {
+      expect(applyMemberRefund(cfg, ledgerOf(sub),
+        { userId: "u1", eventId: "r50", amountCents: 1500 }, today))
+        .toEqual({ ok: false, reason: "no_active_subscription" });
+    }
+  });
+  it("well-formed active within paid period plus grace still refunds", () => {
+    expect(applyMemberRefund(cfg, paid,
+      { userId: "u1", eventId: "r50b", amountCents: 1500 }, 110))
+      .toEqual({ ok: true, status: "grace", graceUntilDay: 117, deleteData: false });
+    expect(applyMemberRefund(cfg, paid,
+      { userId: "u1", eventId: "r50c", amountCents: 1500 }, 137).ok).toBe(true);
+  });
+});

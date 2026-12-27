@@ -498,7 +498,15 @@ export function applyMemberRefund(
   }
   if (!validLedger(ledger)) return { ok: false, reason: "bad_event" };
   const sub = ledger.subscriptions.get(req.userId);
-  if (!sub || sub.status !== "active") {
+  // A bare active row (no paid-through day) or one whose paid
+  // period plus configured grace already ended has no refund
+  // basis: the entitlement and renewal faces already refuse
+  // such legacy/polluted/expired rows, so the refund face must
+  // not mint fresh grace (or return the money) on them either.
+  if (
+    !sub || sub.status !== "active" || !validDay(sub.paidThroughDay) ||
+    graceUntil(cfg, sub.paidThroughDay as number) < todayDay
+  ) {
     return { ok: false, reason: "no_active_subscription" };
   }
   if (ledger.seenEventIds.has(req.eventId)) return { ok: false, reason: "duplicate_event" };

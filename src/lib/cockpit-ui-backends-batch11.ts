@@ -10,12 +10,12 @@
 //    change, price stays null.
 //  - auth register/login/logout are route-owned faces: injected here
 //    as explicit refusals pointing at the public auth face, never
-//    fake success. Matrix-social stays switch-gated (admin direct,
-//    member needs matrix_social entitlement).
+//    fake success. Matrix-social stays switch-gated (A案: OFF_RESERVED
+//    全关含管理员，开关面优先于管理员直通；待指挥官裁定落字).
 import type { Env } from "../env";
 import type { CockpitSession } from "./cockpit-gate-core";
 import { UI_COLUMNS, type UiBackends } from "./cockpit-ui-api-core";
-import { membershipCanUseMany } from "./cockpit-ui-backends-batch10";
+import { membershipCanUseMany, reservedOffGate } from "./cockpit-ui-backends-batch10";
 import { decideMatrixGroupCreate } from "./matrix-group-create-gate-core";
 import { resolveTierConfig } from "./membership-tier-config-store";
 
@@ -159,6 +159,16 @@ export function buildCockpitBackendsBatch11(env: Env): UiBackends {
   // counts already-created groups in the ledger against the
   // quota. Corrupt config fails closed, no invented quota.
   async function matrixTierGate(session: CockpitSession) {
+    // A案：开关面优先于管理员配额直通，OFF_RESERVED 时写面全拒。
+    if (reservedOffGate("matrix_social")) {
+      return {
+        refusal: {
+          ok: false, reason: "off_reserved", feature: "matrix_social",
+          price: null,
+        },
+        config: null, entitlements: {} as Record<string, boolean>,
+      };
+    }
     const { config } = await resolveTierConfig(env.DB);
     if (!config) {
       return { refusal: { ok: false, reason: "tier_config_invalid", price: null }, config: null, entitlements: {} as Record<string, boolean> };
@@ -281,6 +291,10 @@ export function buildCockpitBackendsBatch11(env: Env): UiBackends {
         const column = str(args[0]);
         if (!UI_COLUMNS.includes(column)) {
           return { ok: false, allowed: false, reason: "unknown_column", column, price: null };
+        }
+        // A案：matrix-social 开关面优先，管理员也不直通。
+        if (column === "matrix-social" && reservedOffGate("matrix_social")) {
+          return { ok: true, allowed: false, column, reason: "off_reserved", price: null };
         }
         if (session.role === "admin") {
           return { ok: true, allowed: true, column, reason: "admin_superset", price: null };

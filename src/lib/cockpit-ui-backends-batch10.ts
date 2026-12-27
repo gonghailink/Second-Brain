@@ -320,11 +320,32 @@ function parsePayload(raw: string): Record<string, unknown> {
 
 type EntitlementLatest = { row: EventRow; payload: Record<string, unknown> } | null;
 
+// A案（开关面优先，待指挥官裁定落字后施工）：OFF_RESERVED 全关含
+// 管理员，与 entitlement.js:46 matrix_social reservedOff:true 及
+// 其判定序一致。宿主未显式传 switchState="on" 时永远关；开关
+// 真开另走法律审核+首收裁，本闸不负责开开关。price=null 不变。
+export const RESERVED_OFF_FEATURES: ReadonlySet<string> = new Set([
+  "matrix_social",
+]);
+
+export function reservedOffGate(
+  feature: string,
+  switchState?: string,
+): Record<string, unknown> | null {
+  if (RESERVED_OFF_FEATURES.has(feature) && switchState !== "on") {
+    return { allowed: false, feature, reason: "off_reserved", price: null };
+  }
+  return null;
+}
+
 function canUseVerdict(
   session: CockpitSession,
   feature: string,
   latest: EntitlementLatest,
+  switchState?: string,
 ): Record<string, unknown> {
+  const reserved = reservedOffGate(feature, switchState);
+  if (reserved) return reserved;
   if (session.role === "admin") {
     return {
       allowed: true,

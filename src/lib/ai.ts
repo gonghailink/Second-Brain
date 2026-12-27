@@ -254,6 +254,18 @@ function incompleteReason(d: any, expectedModel?: string): string | null {
           if (typeof part === "string") continue;
           const t = part?.type;
           if (t !== "text" && t !== "output_text" && t !== "refusal") return "invalid_channel";
+          // Brain blueprint body71: body50/51 gated part types and
+          // extra part fields, but a part's own payload was never
+          // shape-checked — a text part carrying text {text:"poison"}
+          // or ["poison"], or a refusal part carrying an object/array
+          // refusal, beside a clean text part was silently
+          // dropped by contentText while the clean text passed as the
+          // finished answer, a second channel in part-payload
+          // clothing. An object/array part payload fails closed
+          // (body16's shipped tolerance of a numeric text payload
+          // stays; a string refusal part never joins the text).
+          const payload = t === "refusal" ? part.refusal : part.text;
+          if (payload !== null && typeof payload === "object") return "invalid_channel";
           const allowed = t === "refusal" ? ["type", "refusal"] : ["type", "text"];
           for (const [k, v] of Object.entries(part)) {
             if (allowed.includes(k)) continue;

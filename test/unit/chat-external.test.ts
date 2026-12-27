@@ -871,4 +871,37 @@ const env = makeTestEnv(undefined, { CHAT_API_KEY: "test-key" });
     workers.AI.run = vi.fn().mockImplementation(async () => streamOf({ total_tokens: 2, thinking: null })) as any;
     expect(await chatComplete(workers, DEFAULTS, OPTS)).toBe("ok");
   });
+
+  it("brain body71: malformed content-part payloads beside clean text fail closed on both chat faces", async () => {
+    const env = makeTestEnv(undefined, { CHAT_API_KEY: "test-key" });
+    for (const content of [
+      [{ type: "text", text: "ok" }, { type: "text", text: { text: "poison" } }],
+      [{ type: "text", text: "ok" }, { type: "output_text", text: ["poison"] }],
+      [{ type: "text", text: "ok" }, { type: "refusal", refusal: { text: "poison" } }],
+      [{ type: "text", text: "ok" }, { type: "refusal", refusal: ["poison"] }],
+    ]) {
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({
+        choices: [{ finish_reason: "stop", message: { role: "assistant", content } }],
+      }), { status: 200, headers: { "Content-Type": "application/json" } })));
+      await expect(chatComplete(env, EXTERNAL, OPTS)).rejects.toThrow(/incomplete.*invalid_channel/);
+    }
+    for (const content of [
+      [{ type: "text", text: "ok" }, { type: "text", text: "" }],
+      [{ type: "text", text: "ok" }, { type: "refusal", refusal: "" }],
+      [{ type: "text", text: "ok" }, { type: "text", text: 42 }],
+    ]) {
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({
+        choices: [{ finish_reason: "stop", message: { role: "assistant", content } }],
+      }), { status: 200, headers: { "Content-Type": "application/json" } })));
+      expect(await chatComplete(env, EXTERNAL, OPTS)).toBe("ok");
+    }
+    const workers = makeTestEnv();
+    const streamOf = (content: unknown) => new Response(
+      `data: ${JSON.stringify({ choices: [{ index: 0, finish_reason: "stop", delta: { role: "assistant", content } }] })}\n\ndata: [DONE]\n\n`,
+    ).body;
+    workers.AI.run = vi.fn().mockImplementation(async () => streamOf([{ type: "text", text: "ok" }, { type: "text", text: ["poison"] }])) as any;
+    await expect(chatComplete(workers, DEFAULTS, OPTS)).rejects.toThrow(/incomplete.*invalid_channel/);
+    workers.AI.run = vi.fn().mockImplementation(async () => streamOf([{ type: "text", text: "ok" }])) as any;
+    expect(await chatComplete(workers, DEFAULTS, OPTS)).toBe("ok");
+  });
 });

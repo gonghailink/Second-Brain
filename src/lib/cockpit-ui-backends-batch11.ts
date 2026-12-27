@@ -381,6 +381,50 @@ export function buildCockpitBackendsBatch11(env: Env): UiBackends {
       approve: erpTransition("erp_order_approved", true),
       reject: erpTransition("erp_order_rejected", true),
     },
+    // Bus blueprint admin organ (gw.admin.overview): read-only admin
+    // overview/health over the admin_events ledger metadata (payload
+    // never selected), internal direct via cockpit call; non-admin
+    // refused before any DB read, no counts leaked, price null.
+    "admin-superset": {
+      overview: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        if (session.role !== "admin") return { ok: false, reason: "admin_only", price: null };
+        const limit = clamp(args[0], 50, 200);
+        const { results } = await db
+          .prepare(
+            `SELECT event, COUNT(*) AS n, MAX(created_at) AS latest_at
+               FROM admin_events
+              GROUP BY event
+              ORDER BY latest_at DESC
+              LIMIT ?`,
+          )
+          .bind(limit)
+          .all<{ event: string; n: number; latest_at: number }>();
+        const families = (results ?? []).map((r) => ({
+          event: String(r.event ?? ""), n: Number(r.n ?? 0),
+          latest_at: Number(r.latest_at ?? 0),
+        })).filter((r) => r.event);
+        return {
+          ok: true, families,
+          total_events: families.reduce((s, r) => s + r.n, 0),
+          limit, scope: "admin_panel", payload_included: false, price: null,
+        };
+      },
+      health: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        if (session.role !== "admin") return { ok: false, reason: "admin_only", price: null };
+        const ping = await db.prepare(`SELECT 1 AS ok`).first<{ ok: number }>();
+        const row = await db
+          .prepare(`SELECT COUNT(*) AS n, MAX(created_at) AS latest_at FROM admin_events`)
+          .first<{ n: number; latest_at: number | null }>();
+        return {
+          ok: ping?.ok === 1, db: ping?.ok === 1 ? "up" : "unknown",
+          ledger_events: Number(row?.n ?? 0),
+          latest_event_at: row?.latest_at ?? null,
+          scope: "admin_panel", price: null,
+        };
+      },
+    },
     guanshi: { audit_log: auditLog("guanshi") },
     health: { audit_log: auditLog("health") },
     junshi: { audit_log: auditLog("junshi") },

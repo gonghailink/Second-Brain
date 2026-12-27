@@ -58,7 +58,7 @@ export function checkDegradedVisualBrake(ip: string): boolean {
 }
 
 export const UI_WHITELIST: Record<string, readonly string[]> = {
-  "admin-superset": ["can_use", "superset_check", "cockpit_final_acceptance", "cockpit_finish_record", "development_progress_record", "progress_record_alignment", "progress_alignment_acceptance", "cockpit_acceptance_close", "mothership_close", "all_development_close", "cockpit_membership_final_acceptance", "mothership_final_acceptance", "mothership_acceptance_closeout", "admin_action", "audit_log", "deploy_total_acceptance", "cockpit_closing_stage_acceptance", "membership_cockpit_close_check", "cockpit_close_total_acceptance", "all_development_acceptance", "mothership_total_acceptance", "cockpit_close_grand_acceptance"],
+  "admin-superset": ["overview", "health", "can_use", "superset_check", "cockpit_final_acceptance", "cockpit_finish_record", "development_progress_record", "progress_record_alignment", "progress_alignment_acceptance", "cockpit_acceptance_close", "mothership_close", "all_development_close", "cockpit_membership_final_acceptance", "mothership_final_acceptance", "mothership_acceptance_closeout", "admin_action", "audit_log", "deploy_total_acceptance", "cockpit_closing_stage_acceptance", "membership_cockpit_close_check", "cockpit_close_total_acceptance", "all_development_acceptance", "mothership_total_acceptance", "cockpit_close_grand_acceptance"],
   "audit": ["query", "verify_chain", "audit_log"],
   "auth": ["register", "login", "verify_session", "logout", "authorize", "audit_log"],
   "backup": ["verify_readback", "keep2_plan", "audit_log"],

@@ -109,6 +109,34 @@ describe("panel true ticket", () => {
     expect(resolveTicketSession(member, { role: "admin", suspended: 0 })?.role).toBe("admin");
   });
 
+  it("effective-session row shape: polluted users row fails closed like identity SQL", () => {
+    // Identity SQL admits only suspended = 0 AND removed_at null/0.
+    // Number() coercion used to wave polluted shapes past this
+    // resolver (the effective-session root for every cockpit face):
+    // removed_at "abc" -> NaN not > 0, suspended ""/false/[] -> 0.
+    const polluted: Array<Record<string, unknown>> = [
+      { role: "admin", suspended: 0, removed_at: "abc" },
+      { role: "admin", suspended: 0, removed_at: -5 },
+      { role: "admin", suspended: 0, removed_at: 0.5 },
+      { role: "admin", suspended: 0, removed_at: "0" },
+      { role: "admin", suspended: "", removed_at: null },
+      { role: "admin", suspended: false, removed_at: null },
+      { role: "admin", suspended: null, removed_at: null },
+      { role: "admin", suspended: [], removed_at: null },
+      { role: "admin", suspended: "0", removed_at: null },
+      { role: "admin", removed_at: null },
+    ];
+    for (const row of polluted) {
+      expect(resolveTicketSession(admin, row)).toBeNull();
+    }
+    expect(resolveTicketSession(admin, "admin" as never)).toBeNull();
+    expect(resolveTicketSession(admin, [] as never)).toBeNull();
+    // Producer shapes still pass: suspended 0, removed_at null/0/absent.
+    expect(resolveTicketSession(admin, { role: "admin", suspended: 0, removed_at: null })?.role).toBe("admin");
+    expect(resolveTicketSession(admin, { role: "admin", suspended: 0, removed_at: 0 })?.role).toBe("admin");
+    expect(resolveTicketSession(member, { role: "member", suspended: 0 })?.role).toBe("member");
+  });
+
   it("mint brake: per-user cap, other user unaffected, window resets", () => {
     // Gap this closes: status/intent brake per session user, the ticket
     // face re-minted unbounded (each mint = D1 re-read + can_use fan-out).

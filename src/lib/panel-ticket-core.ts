@@ -166,8 +166,24 @@ export function resolveTicketSession(
   session: CockpitSession,
   row: TicketUserRow | null | undefined,
 ): CockpitSession | null {
-  if (!row) return null;
-  if (Number(row.removed_at ?? 0) > 0 || Number(row.suspended ?? 0) !== 0) return null;
+  if (!row || typeof row !== "object" || Array.isArray(row)) return null;
+  // Producer shape only, same truth as the identity SQL face
+  // (suspended = 0 AND (removed_at IS NULL OR removed_at = 0)):
+  // suspended is INTEGER NOT NULL, removed_at INTEGER-or-null epoch.
+  // The old Number() coercion failed open on a polluted row where
+  // the SQL face refuses -- removed_at "abc"/negative, suspended
+  // ""/false/[] all coerced past the frozen check, and this
+  // resolver is the effective-session root for every cockpit face
+  // (ticket, groups, weather, organs, API, navigation, membership).
+  if (row.suspended !== 0) return null;
+  const removedAt = row.removed_at;
+  if (
+    removedAt !== null &&
+    removedAt !== undefined &&
+    !(typeof removedAt === "number" && Number.isSafeInteger(removedAt) && removedAt === 0)
+  ) {
+    return null;
+  }
   return { ...session, role: row.role === "admin" ? "admin" : "member" };
 }
 

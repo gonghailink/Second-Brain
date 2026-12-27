@@ -83,6 +83,8 @@ function validLedger(ledger: unknown): ledger is MemberLedger {
       return false;
     if ("graceUntilDay" in r && r.graceUntilDay !== undefined &&
       !validDay(r.graceUntilDay)) return false;
+    if ("paidThroughDay" in r && r.paidThroughDay !== undefined &&
+      !validDay(r.paidThroughDay)) return false;
   }
   return true;
 }
@@ -219,11 +221,17 @@ export interface MemberWebhookEvent {
   userId: string;
   tier?: MemberTierId;
   amountCents?: number;
+  /** Inclusive last entitled day, computed by the payment organ
+   *  from the purchased period; required to activate. */
+  paidThroughDay?: number;
 }
 export interface MemberSubscriptionState {
   tier: MemberTierId;
   status: "active" | "grace" | "ended";
   graceUntilDay?: number;
+  /** Inclusive last entitled day on record; an active row without
+   *  one is a legacy/polluted row and never entitles forever. */
+  paidThroughDay?: number;
 }
 export interface MemberLedger {
   seenEventIds: ReadonlySet<string>;
@@ -276,7 +284,22 @@ export function applyMemberWebhook(
     ) {
       return { ok: false, reason: "amount_mismatch", dedup: false, ledgerFirst: true, next: { seenEventIds: seen, subscriptions: subs } };
     }
-    subs.set(event.userId, { tier: entry.tier, status: "active" });
+    // Activation records when the paid period ends: a payment
+    // event with no paid-through day (or one already past) would
+    // mint an active row whose entitlement never expires, and a
+    // later cheaper/shorter payment must never shorten the
+    // paid-through day already on record.
+    const cur = subs.get(event.userId);
+    if (
+      !validDay(event.paidThroughDay) || event.paidThroughDay < todayDay ||
+      (cur && validDay(cur.paidThroughDay) &&
+        event.paidThroughDay < cur.paidThroughDay)
+    ) {
+      return { ok: false, reason: "bad_event", dedup: false, ledgerFirst: true, next: { seenEventIds: seen, subscriptions: subs } };
+    }
+    subs.set(event.userId, {
+      tier: entry.tier, status: "active", paidThroughDay: event.paidThroughDay,
+    });
   } else if (event.type === "refund" || event.type === "cancel" || event.type === "payment_failed") {
     const cur = subs.get(event.userId);
     if (cur && cur.status === "active") {
@@ -286,6 +309,9 @@ export function applyMemberWebhook(
         tier: cur.tier,
         status: "grace",
         graceUntilDay: graceUntil(cfg, todayDay),
+        ...(validDay(cur.paidThroughDay)
+          ? { paidThroughDay: cur.paidThroughDay }
+          : {}),
       });
     }
   } else {
@@ -422,6 +448,16 @@ export function memberEntitlement(
   if (
     sub.status === "grace" &&
     (!validDay(sub.graceUntilDay) || (sub.graceUntilDay as number) < todayDay)
+  ) {
+    return false;
+  }
+  // Expiry reclaims switches: active entitles through the
+  // paid-through day plus the configured grace window, then
+  // stops — never forever on a one-period payment.
+  if (
+    sub.status === "active" &&
+    (!validDay(sub.paidThroughDay) ||
+      graceUntil(cfg, sub.paidThroughDay as number) < todayDay)
   ) {
     return false;
   }

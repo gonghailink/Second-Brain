@@ -25,7 +25,7 @@ const open: MemberContractConfig = { ...cfg, sellable: 1, charging: true };
 const empty: MemberLedger = { seenEventIds: new Set(), subscriptions: new Map() };
 const paid = applyMemberWebhook(
   cfg, empty,
-  { id: "e1", type: "payment_succeeded", userId: "u1", tier: "entry", amountCents: 1500 },
+  { id: "e1", type: "payment_succeeded", userId: "u1", tier: "entry", amountCents: 1500, paidThroughDay: 130 },
   true, 100,
 ).next;
 
@@ -49,7 +49,7 @@ describe("member four-face contract", () => {
     expect(r.next.subscriptions.size).toBe(0);
   });
   it("webhook payment activates tier, ledger first", () => {
-    expect(paid.subscriptions.get("u1")).toEqual({ tier: "entry", status: "active" });
+    expect(paid.subscriptions.get("u1")).toEqual({ tier: "entry", status: "active", paidThroughDay: 130 });
     expect(memberEntitlement(cfg, paid, "u1", "data1", false, 100)).toBe(true);
     expect(memberEntitlement(cfg, paid, "u1", "api", false, 100)).toBe(false);
   });
@@ -269,5 +269,39 @@ describe("member contract mandate echo + safe money gate (body36)", () => {
     expect(g.subscriptions.get("u1")?.graceUntilDay).toBe(110);
     expect(applyMemberRefund(eternal, paid, { userId: "u1", eventId: "rg36", amountCents: 1500 }, 110))
       .toMatchObject({ ok: true, graceUntilDay: 110 });
+  });
+});
+
+describe("member contract paid-through expiry gate (body37)", () => {
+  it("payment without a current paid-through day never activates; active entitlement expires after grace", () => {
+    for (const ev of [
+      { id: "p1", type: "payment_succeeded" as const, userId: "u2", tier: "entry", amountCents: 1500 },
+      { id: "p2", type: "payment_succeeded" as const, userId: "u2", tier: "entry", amountCents: 1500, paidThroughDay: 99 },
+      { id: "p3", type: "payment_succeeded" as const, userId: "u2", tier: "entry", amountCents: 1500, paidThroughDay: 130.5 },
+    ]) {
+      const r = applyMemberWebhook(cfg, empty, ev, true, 100);
+      expect(r.ok).toBe(false);
+      expect(r.next.subscriptions.size).toBe(0);
+    }
+    // paid through day 130, graceDays=7: entitled to 137, reclaimed 138
+    expect(memberEntitlement(cfg, paid, "u1", "data1", false, 130)).toBe(true);
+    expect(memberEntitlement(cfg, paid, "u1", "data1", false, 137)).toBe(true);
+    expect(memberEntitlement(cfg, paid, "u1", "data1", false, 138)).toBe(false);
+    expect(memberEntitlement(cfg, paid, "u1", "data1", false, 99999)).toBe(false);
+    // legacy active row with no paid-through day never entitles forever
+    const legacy: MemberLedger = { seenEventIds: new Set(), subscriptions: new Map([["u1", { tier: "entry", status: "active" as const }]]) };
+    expect(memberEntitlement(cfg, legacy, "u1", "data1", false, 100)).toBe(false);
+  });
+  it("a later payment never shortens the paid-through day on record", () => {
+    const high = applyMemberWebhook(cfg, empty,
+      { id: "p4", type: "payment_succeeded", userId: "u1", tier: "high", amountCents: 7000, paidThroughDay: 400 }, true, 100).next;
+    const shorten = applyMemberWebhook(cfg, high,
+      { id: "p5", type: "payment_succeeded", userId: "u1", tier: "entry", amountCents: 1500, paidThroughDay: 130 }, true, 101);
+    expect(shorten.ok).toBe(false);
+    expect(shorten.next.subscriptions.get("u1")).toEqual({ tier: "high", status: "active", paidThroughDay: 400 });
+    const extend = applyMemberWebhook(cfg, high,
+      { id: "p6", type: "payment_succeeded", userId: "u1", tier: "high", amountCents: 7000, paidThroughDay: 430 }, true, 101);
+    expect(extend.ok).toBe(true);
+    expect(extend.next.subscriptions.get("u1")?.paidThroughDay).toBe(430);
   });
 });

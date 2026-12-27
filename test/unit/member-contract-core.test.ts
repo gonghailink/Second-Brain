@@ -1783,3 +1783,40 @@ describe("member contract tier superset gate (body89)", () => {
     expect(memberEntitlement(cfg, paid, "u1", "data1", false, 100)).toBe(true);
   });
 });
+
+describe("member contract single-currency catalogue gate (body90)", () => {
+  it("a priced sibling in another currency fails every face, unpriced foreign sibling still only blocks itself", () => {
+    const genuine = { tier: "entry", priceCents: 1500, currency: "USD", switches: ["basic", "data1"] };
+    const bads = [
+      // pricier-looking foreign tier drops data1: body89 superset
+      // chain only compares same-currency rows, so relabelling the
+      // currency evaded the ladder gate whole
+      { ...open, catalog: [genuine, { tier: "high", priceCents: 7000, currency: "EUR", switches: ["basic", "api"] }] },
+      // even a switch-superset foreign row makes one catalogue
+      // carry two currencies: the ladder cannot be judged whole
+      { ...open, catalog: [genuine, { tier: "high", priceCents: 7000, currency: "EUR", switches: ["basic", "data1", "api"] }] },
+      // cheaper foreign sibling wider than the genuine tier
+      { ...open, catalog: [{ tier: "mini", priceCents: 500, currency: "EUR", switches: ["basic", "data1", "api"] }, genuine] },
+    ];
+    for (const [i, bad] of bads.entries()) {
+      expect(createMemberOrder(bad, { userId: "u1", tier: "entry", period: "month", idempotencyKey: `k90-${i}` }).ok).toBe(false);
+      const r = applyMemberWebhook(bad, empty,
+        { id: `w90-${i}`, type: "payment_succeeded", userId: "u1", tier: "entry", amountCents: 1500, paidThroughDay: 130 }, true, 100);
+      expect(r.ok).toBe(false);
+      expect(r.next.subscriptions.size).toBe(0);
+      expect(memberEntitlement(bad, paid, "u1", "data1", false, 100)).toBe(false);
+      expect(createMemberRenewal(bad, paid, { userId: "u1", mandateToken: "tok", idempotencyKey: `k90r-${i}` }, 110).ok).toBe(false);
+      expect(applyMemberRefund(bad, paid, { userId: "u1", eventId: `r90-${i}`, amountCents: 1500 }, 110).ok).toBe(false);
+    }
+    // unpriced foreign sibling stays well-formed (body78/88/89):
+    // no price, no currency ladder to judge; blocks only itself
+    const unpriced = { ...open, catalog: [genuine,
+      { tier: "high", priceCents: null, currency: "EUR", switches: ["basic", "api"] }] };
+    expect(createMemberOrder(unpriced, { userId: "u1", tier: "entry", period: "month", idempotencyKey: "k90ok" }).ok).toBe(true);
+    expect(createMemberOrder(unpriced, { userId: "u1", tier: "high", period: "month", idempotencyKey: "k90no" }).ok).toBe(false);
+    expect(memberEntitlement(unpriced, paid, "u1", "data1", false, 100)).toBe(true);
+    // genuine single-currency superset catalogue still works
+    expect(createMemberOrder(open, { userId: "u1", tier: "high", period: "month", idempotencyKey: "k90g" }).ok).toBe(true);
+    expect(memberEntitlement(cfg, paid, "u1", "data1", false, 100)).toBe(true);
+  });
+});

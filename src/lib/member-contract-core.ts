@@ -121,6 +121,7 @@ function catalogEntry(
   if (!cleanId(tier)) return "unknown";
   let found: MemberCatalogEntry | null = null;
   const seenTiers = new Set<string>();
+  let pricedCurrency: string | null = null;
   for (const row of cfg.catalog) {
     if (!row || typeof row !== "object") return null;
     // The catalogue is one injected config, judged whole
@@ -158,6 +159,21 @@ function catalogEntry(
     ) return null;
     if (typeof row.currency !== "string" || !/^[A-Z]{3}$/.test(row.currency))
       return null;
+    // One catalogue, one currency (body90): the superset chain
+    // below only compares same-currency rows (body89), so a
+    // priced sibling relabelled in another currency evaded the
+    // ladder gate whole — a pricier foreign tier dropping a
+    // cheaper tier's switch, or a cheaper foreign tier wider
+    // than the genuine one, ordered, activated, entitled,
+    // renewed and refunded on a catalogue no face could judge
+    // as one ladder. Priced rows must share one currency; an
+    // unpriced (null) row has no ladder to judge and stays
+    // well-formed, blocking only itself (body78/88/89).
+    if (row.priceCents !== null) {
+      if (pricedCurrency !== null && pricedCurrency !== row.currency)
+        return null;
+      pricedCurrency = row.currency;
+    }
     // A tier with no switches at all is malformed config, not a
     // sellable bundle: order/webhook/renew would charge and
     // activate it while the entitlement face opens nothing —

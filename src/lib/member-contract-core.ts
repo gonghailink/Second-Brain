@@ -413,10 +413,17 @@ export function applyMemberWebhook(
     // change away from an unknown entry, which without this
     // exemption locked the account out until the stale day
     // passed instead of letting a fresh payment rejoin.
+    // Same rule for an unpriced tier (body78): the row entitles
+    // nothing and renewal/refund refuse it pricing_not_set, so
+    // its stale paid-through day is likewise a dead record —
+    // without this exemption a fresh payment at a priced or
+    // free tier had to buy through the stale day (or jump a
+    // year beyond it in one payment) to rejoin at all.
     const unknownTierRow = !!cur &&
       (cur.status === "active" || cur.status === "grace") &&
       (() => { const e = catalogEntry(cfg, cur.tier);
-        return e === "unknown" || e === null; })();
+        return e === "unknown" || e === null ||
+          e.priceCents === null; })();
     const deadRecord = refundedGrace || endedRow || pollutedGrace ||
       unknownTierRow || pollutedActive(cur);
     // One payment buys at most the longest period (year): a

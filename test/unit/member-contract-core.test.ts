@@ -1442,3 +1442,42 @@ describe("member contract unpriced-tier entitlement gate (body78)", () => {
     expect(memberEntitlement(unpriced, empty, "boss", "call", true, 100)).toBe(false);
   });
 });
+
+describe("member contract unpriced-tier dead record gate (body79)", () => {
+  const unpriced: MemberContractConfig = {
+    ...open,
+    catalog: [
+      { tier: "free", priceCents: 0, currency: "USD", switches: ["basic"] },
+      { tier: "entry", priceCents: null, currency: "USD", switches: ["basic", "data1"] },
+      { tier: "high", priceCents: 7000, currency: "USD", switches: ["basic", "data1", "api"] },
+    ],
+  };
+  const ledgerOf = (sub: MemberLedger["subscriptions"] extends ReadonlyMap<string, infer V> ? V : never): MemberLedger =>
+    ({ seenEventIds: new Set(), subscriptions: new Map([["u1", sub]]) });
+  it("unpriced-tier row stale paid-through day never blocks shorter rejoin", () => {
+    for (const [i, sub] of [
+      { tier: "entry", status: "active" as const, paidThroughDay: 400 },
+      { tier: "entry", status: "grace" as const, graceUntilDay: 407, paidThroughDay: 400 },
+    ].entries()) {
+      const before = ledgerOf(sub);
+      // The row entitles nothing (body78) and cannot renew or refund.
+      expect(memberEntitlement(unpriced, before, "u1", "data1", false, 110)).toBe(false);
+      expect(createMemberRenewal(unpriced, before, { userId: "u1", mandateToken: "tok", idempotencyKey: "k79" }, 110).ok).toBe(false);
+      const r = applyMemberWebhook(unpriced, before,
+        { id: `w79a${i}`, type: "payment_succeeded", userId: "u1", tier: "free", amountCents: 0, paidThroughDay: 142 }, true, 110);
+      expect(r.ok).toBe(true);
+      expect(r.next.subscriptions.get("u1")).toEqual({ tier: "free", status: "active", paidThroughDay: 142 });
+    }
+  });
+  it("rejoin after unpriced-tier row cannot jump beyond one year from today using the stale day", () => {
+    const dead = ledgerOf({ tier: "entry", status: "active", paidThroughDay: 400 });
+    const jump = applyMemberWebhook(unpriced, dead,
+      { id: "w79b", type: "payment_succeeded", userId: "u1", tier: "high", amountCents: 7000, paidThroughDay: 700 }, true, 110);
+    expect(jump.ok).toBe(false);
+    expect(jump.next.subscriptions.get("u1")?.tier).toBe("entry");
+    const year = applyMemberWebhook(unpriced, dead,
+      { id: "w79c", type: "payment_succeeded", userId: "u1", tier: "high", amountCents: 7000, paidThroughDay: 476 }, true, 110);
+    expect(year.ok).toBe(true);
+    expect(year.next.subscriptions.get("u1")?.paidThroughDay).toBe(476);
+  });
+});

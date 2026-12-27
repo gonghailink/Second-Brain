@@ -80,6 +80,38 @@ describe("data center cockpit face", () => {
     expect(audit.ok).toBe(true);
     expect(audit.scope).toBe("admin_panel");
   });
+  it("polluted stored rows rebuilt: bad payload/expiry skipped, no crash, no fake permanent", async () => {
+    const grants = [
+      { payload: "null", created_at: 600 },
+      { payload: JSON.stringify({ feature: "data_pack:big", action: "grant",
+          expires_at: NOW + 86400000, pad: "x".repeat(20000) }), created_at: 590 },
+      grant("huge", "grant", 9000000000000000, 580),
+      { payload: JSON.stringify({ feature: "data_pack:str", action: "grant",
+          expires_at: "2999-01-01" }), created_at: 570 },
+      grant("neg", "grant", -1000, 560),
+      grant("energy", "grant", NOW + 40 * 86400000, 300),
+      grant("perm", "grant", null, 200),
+    ];
+    const r: any = await planDataCenterFace(dbOf(ledger(), grants) as any,
+      { userId: "u1", role: "member" }, undefined, NOW);
+    expect(r.ok).toBe(true);
+    expect(r.packs.map((p: any) => [p.pack, p.state])).toEqual([
+      ["energy", "active"], ["perm", "active"],
+    ]);
+    expect(r.summary_zh).toContain("生效中2个");
+    expect(JSON.stringify(r)).not.toContain("�");
+    const nanClock: any = await planDataCenterFace(
+      dbOf(ledger(), [grant("energy", "grant", Date.parse("2028-01-01T00:00:00Z"), 300)]) as any,
+      { userId: "u1", role: "member" }, undefined, NaN);
+    expect(nanClock.ok).toBe(true);
+    expect(nanClock.packs[0].state).toBe("active");
+    const badId: any = await planDataCenterFace(dbOf(ledger(), []) as any,
+      { userId: "u\ud800", role: "member" }, undefined, NOW);
+    expect(badId).toMatchObject({ ok: false, reason: "account_id_invalid", price: null });
+    const longTarget: any = await planDataCenterFace(dbOf(ledger(), []) as any,
+      { userId: "a1", role: "admin" }, "x".repeat(200), NOW);
+    expect(longTarget).toMatchObject({ ok: false, reason: "account_id_invalid" });
+  });
   it("frontend posts data_center, renders backend fields, refuses malformed", async () => {
     let body: any;
     const payload = {

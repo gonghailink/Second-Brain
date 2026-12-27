@@ -13,6 +13,7 @@
 // target. price=null, purchasable=false until payment opening.
 import { dataPackGrantVerdict, packKeyOfSku } from "./membership-data-pack-grant-core";
 import { planAccountRecordFace } from "./membership-account-record-face-core";
+import { hasLoneSurrogate } from "../text/chunk";
 
 type DataCenterDb = {
   prepare(sql: string): {
@@ -24,6 +25,23 @@ type DataCenterDb = {
 
 const DAY = 86400000;
 const STATE_ZH = { active: "生效中", expired: "已到期", revoked: "已回收" } as const;
+// Stored-row rebuild bounds (producer shape): grant payloads
+// are small JSON, account ids are bounded identities, and
+// expires_at is an integer epoch-ms inside the Date range —
+// a polluted row outside that shape must not crash the face
+// (null payload TypeError, huge expiry RangeError in the
+// summary) or fake a permanent grant (string expiry read as
+// no expiry). Null/absent expiry stays a permanent grant.
+const MAX_PAYLOAD_CHARS = 16 * 1024;
+const DATE_MAX_MS = 8640000000000000;
+
+function storedAccountId(value: unknown): string | null {
+  return typeof value === "string" && value.length > 0
+    && value.length <= 128 && value.trim() === value
+    && !hasLoneSurrogate(value)
+    ? value
+    : null;
+}
 
 export async function planDataCenterFace(
   db: DataCenterDb,
@@ -31,7 +49,13 @@ export async function planDataCenterFace(
   targetUserId?: string,
   nowMs: number = Date.now(),
 ) {
-  const accountId = targetUserId || session.userId;
+  const accountId = storedAccountId(targetUserId || session.userId);
+  if (accountId === null) {
+    return { ok: false as const, reason: "account_id_invalid", price: null };
+  }
+  if (!Number.isFinite(nowMs) || nowMs <= 0 || nowMs > DATE_MAX_MS) {
+    nowMs = Date.now();
+  }
   if (session.role !== "admin" && accountId !== session.userId) {
     return { ok: false as const, reason: "cannot_read_other_user", price: null };
   }
@@ -56,14 +80,26 @@ export async function planDataCenterFace(
       )
       .bind(accountId)
       .all<{ payload: string; created_at: number }>()
-  ).results ?? [];
+  ).results;
   const seen = new Set<string>();
   const packs = [];
-  for (const row of rows) {
+  for (const row of Array.isArray(rows) ? rows : []) {
+    if (!row || typeof row.payload !== "string"
+      || row.payload.length > MAX_PAYLOAD_CHARS) continue;
     let payload: Record<string, unknown>;
     try {
       payload = JSON.parse(row.payload);
     } catch {
+      continue;
+    }
+    if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+      continue;
+    }
+    const rawExpiry = payload.expires_at;
+    if (rawExpiry !== null && rawExpiry !== undefined
+      && (!Number.isSafeInteger(rawExpiry)
+        || (rawExpiry as number) <= 0
+        || (rawExpiry as number) > DATE_MAX_MS)) {
       continue;
     }
     const feature = typeof payload.feature === "string" ? payload.feature : "";

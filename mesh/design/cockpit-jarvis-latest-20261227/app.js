@@ -939,9 +939,10 @@ function pinnedGroupMessages(groupId){
 function relayGroupDigest(fromGroup,toGroup,by){
  if(!['office','dev'].includes(fromGroup)||!['office','dev'].includes(toGroup))return null;
  if(fromGroup===toGroup)return{ok:false,error:'same_group'};
+ if(by!=='deeprhys')return{ok:false,error:'chair_dispatch_only',helmsmanRelay:false};
  const d=groupDigest(fromGroup);
  const text='['+fromGroup+'摘要] msgs '+d.total+' P0 '+d.p0+' pinned '+d.pinned;
- const r=postInternal(toGroup,by,text,{situation:true,level:'deviation',dispatch:by==='deeprhys',dispatchedBy:by==='deeprhys'?undefined:'deeprhys'});
+ const r=postInternal(toGroup,by,text,{situation:true,level:'deviation',dispatch:true});
  if(!r||r.ok===false)return r;
  return{ok:true,fromGroup,toGroup,relayed:true,originalMixed:false,groupsSeparate:true,
   helmsmanRelay:false,internalOnly:true,publicVisible:false,digest:d};}
@@ -961,11 +962,17 @@ if(typeof module!=='undefined')Object.assign(module.exports,{pinGroupMessage,unp
 
 // v24: internal two-group threads + mention inbox (blueprint: office+dev separate, @点名可回话, helmsman sees both, no relay)
 state.mentionRead=state.mentionRead||{};
-function replyGroupMessage(groupId,index,by,text){
+function replyGroupMessage(groupId,index,by,text,opts){
  const g=state.internalGroups[groupId];if(!g)return null;
  const parent=g.messages[index];if(!parent)return{ok:false,error:'no_message'};
  if(!g.members.includes(by))return{ok:false,error:'not_member'};
  const t=String(text||'').trim();if(!t)return{ok:false,error:'empty_text'};
+ if(t.length>2000)return{ok:false,error:'text_too_long'};
+ const o=opts||{};
+ const mentioned=(parent.mentions||parseMentions(parent.text)).includes(by);
+ const gate=canSpeakInternal(groupId,by,{mentions:mentioned?[by]:[],
+  level:o.level,situation:o.situation,dispatch:o.dispatch===true&&by==='deeprhys'});
+ if(!gate.ok)return{ok:false,error:gate.reason,reason:gate.reason,groupId,from:by};
  const msg={from:by,text:t,level:'daily',replyTo:index,threadRoot:(parent.threadRoot!==undefined?parent.threadRoot:index)};
  g.messages.push(msg);
  return{ok:true,groupId,index:g.messages.length-1,replyTo:index,threadRoot:msg.threadRoot,

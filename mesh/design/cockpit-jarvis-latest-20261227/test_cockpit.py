@@ -446,6 +446,9 @@ assert.strictEqual(relay23.ok,true);assert.strictEqual(relay23.helmsmanRelay,fal
 assert.strictEqual(relay23.originalMixed,false);
 assert.strictEqual(m.relayGroupDigest('dev','dev','deeprhys').ok,false);
 assert.strictEqual(m.relayGroupDigest('public','dev','deeprhys'),null);
+assert.strictEqual(m.relayGroupDigest('dev','office','liudi').error,'chair_dispatch_only');
+assert.strictEqual(m.relayGroupDigest('dev','office','helmsman').error,'chair_dispatch_only');
+assert.strictEqual(m.relayGroupDigest('dev','office','outsider').error,'chair_dispatch_only');
 const exp23=m.exportInternalGroup('office','helmsman');
 assert.strictEqual(exp23.internalOnly,true);assert.strictEqual(exp23.publicVisible,false);
 assert.strictEqual(m.exportInternalGroup('office','outsider').ok,false);
@@ -453,8 +456,11 @@ assert.strictEqual(m.unpinGroupMessage('dev',devIdx,'liudi').pinned,false);
 assert.ok(m.commandPalette('grouppins').includes('grouppins'));
 
 const thRoot=m.exportInternalGroup('dev','liudi').count-1;
-const rep24=m.replyGroupMessage('dev',thRoot,'deeprhys','@liudi 话题串回复');
+assert.strictEqual(m.replyGroupMessage('dev',thRoot,'deeprhys','未点名回复').error,'watch_only');
+const rep24=m.replyGroupMessage('dev',thRoot,'liudi','@liudi 话题串回复');
 assert.strictEqual(rep24.ok,true);assert.strictEqual(rep24.threadRoot,thRoot);
+assert.strictEqual(m.replyGroupMessage('dev',thRoot,'helmsman','掌舵人回复').ok,true);
+assert.strictEqual(m.replyGroupMessage('dev',thRoot,'liudi','x'.repeat(2001)).error,'text_too_long');
 assert.strictEqual(m.replyGroupMessage('dev',thRoot,'outsider','x').ok,false);
 assert.strictEqual(m.replyGroupMessage('public',0,'liudi','x'),null);
 const thread24=m.groupThread('dev',thRoot);assert.strictEqual(thread24.ok,true);
@@ -589,6 +595,7 @@ ck('erp_honest_source','erp_source_required' in js and 'waiting for ERP source' 
 ck('workbench_adaptive','adaptive:true' in js and 'waiting_for_real_work' in js and 'board_full' not in js and 'capacity:7' not in js)
 ck('erp_workorder_authz','helmsman_only_approval' in js and "by||'helmsman'" not in js)
 ck('group_watch_only_unified','postInternal(groupId,from,t,opts||{})' in js and 'state.teamGroups.office.messages' not in js)
+ck('group_relay_reply_authz','chair_dispatch_only' in js and "dispatchedBy:by==='deeprhys'?undefined:'deeprhys'" not in js and 'text_too_long' in js)
 for n, v in checks: print(n, 'PASS' if v else 'FAIL')
 ok = sum(v for _, v in checks)
 print(f"{ok}/{len(checks)}")

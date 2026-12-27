@@ -720,9 +720,14 @@ export async function handleMembershipSessionRoute(
     } catch {
       nowMs = null;
     }
+    // TTL is bounded too: an unbounded/misconfigured lifetime
+    // (e.g. 1e20) overflows Date and throws on toISOString, and
+    // a multi-year intent defeats the stale-checkout guard.
+    // Checkout intents live at most 24h; beyond that fail closed.
     if (
       typeof nowMs !== "number" || !Number.isFinite(nowMs) || nowMs <= 0 ||
-      !Number.isFinite(ttlMs) || ttlMs <= 0
+      !Number.isFinite(ttlMs) || ttlMs <= 0 || ttlMs > 24 * 60 * 60 * 1000 ||
+      !Number.isFinite(nowMs + ttlMs)
     ) {
       return json(503, {
         ok: false, error: "membership_backend_unavailable", granted: false,

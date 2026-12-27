@@ -99,7 +99,10 @@ describe("membership intent pay-organ shadow wire", () => {
     });
   });
   it("broken clock or TTL fails closed, never a 201 without expiry", async () => {
-    for (const extra of [{ nowMs: () => NaN }, { intentTtlMs: 0 }]) {
+    for (const extra of [
+      { nowMs: () => NaN }, { intentTtlMs: 0 },
+      { intentTtlMs: 1e20 }, { intentTtlMs: 25 * 60 * 60 * 1000 },
+    ]) {
       const r = await handleMembershipSessionRoute(
         new Request("https://x/cockpit/api/membership/intent", {
           method: "POST", body: JSON.stringify({ package_id: "entry" }),

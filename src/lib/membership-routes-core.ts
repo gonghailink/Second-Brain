@@ -444,6 +444,20 @@ function sanitizeStatusFeatures(
       r.reason === "off_reserved" ||
       r.reason === "unknown_feature") && "tier" in r)
       return null;
+    // Expiry is a producer combo too: canUseVerdict emits
+    // expires_at only on an entitlement grant (epoch ms or
+    // null) and a tier-switch verdict (paid-term ISO string
+    // or null). Shape checks alone let a basic/admin/locked/
+    // reserved verdict carry a future expiry the cockpit
+    // could render as a paid term, and let the two producer
+    // shapes swap faces. Absent stays absent.
+    if ("expires_at" in r) {
+      if (r.tier === "advanced_entitlement") {
+        if (typeof r.expires_at === "string") return null;
+      } else if (r.tier === "tier_switch") {
+        if (typeof r.expires_at === "number") return null;
+      } else return null;
+    }
     // Two producer shapes name the same expiry: an entitlement
     // grant carries epoch ms, a tier-switch verdict carries the
     // paid term's ISO string. Accepting only the number made

@@ -73,12 +73,12 @@ describe("membership narrow routes", () => {
           membership_tier: "medium", paid_term_state: "active",
           expires_at: iso, reason: "tier_switch_auto_open", price: null },
         matrix_social: { allowed: false, feature: "matrix_social",
-          reason: "off_reserved", expires_at: 1_800_000_000_000, price: null },
+          reason: "off_reserved", price: null },
       }) });
     expect(res?.status).toBe(200);
     const body = (await res!.json()) as any;
     expect(body.features.chart_basic.expires_at).toBe(Date.parse(iso));
-    expect(body.features.matrix_social.expires_at).toBe(1_800_000_000_000);
+    expect(body.features.matrix_social.expires_at).toBeUndefined();
     expect(body.sellable).toBe(0);
     // Malformed expiry shapes still fail the whole face closed.
     for (const expires_at of ["2027-02-30T00:00:00Z", "tomorrow",
@@ -87,7 +87,12 @@ describe("membership narrow routes", () => {
         req("/cockpit/api/membership/status"), url, session,
         { ...deps, statusLimiter: new MembershipRateLimiter(100),
           canUseMany: async () => ({
-            chart_basic: { allowed: true, feature: "chart_basic", expires_at, price: null },
+            chart_basic: typeof expires_at === "string"
+              ? { allowed: true, feature: "chart_basic", tier: "tier_switch",
+                  membership_tier: "medium", paid_term_state: "active",
+                  expires_at, price: null }
+              : { allowed: true, feature: "chart_basic",
+                  tier: "advanced_entitlement", expires_at, price: null },
             matrix_social: { allowed: false, feature: "matrix_social", price: null },
           }) });
       expect(bad?.status).toBe(503);
@@ -108,7 +113,7 @@ describe("membership narrow routes", () => {
         expires_at: new Date(past).toISOString(), price: null },
       { allowed: true, feature: "chart_basic", tier: "tier_switch",
         membership_tier: "medium", paid_term_state: "expiring",
-        expires_at: past, price: null },
+        expires_at: new Date(past).toISOString(), price: null },
     ]) {
       const res = await handleMembershipSessionRoute(
         req("/cockpit/api/membership/status"), url, session,
@@ -128,7 +133,8 @@ describe("membership narrow routes", () => {
           canUseMany: async () => ({
             chart_basic: { allowed: true, feature: "chart_basic",
               tier: "tier_switch", membership_tier: "medium",
-              paid_term_state: state, expires_at: past, price: null },
+              paid_term_state: state,
+              expires_at: new Date(past).toISOString(), price: null },
             matrix_social: { allowed: false, feature: "matrix_social", price: null },
           }) });
       expect(res?.status).toBe(200);
@@ -197,6 +203,26 @@ describe("membership narrow routes", () => {
         matrix_social: { allowed: false, feature: "matrix_social", price: null } },
       { chart_basic: { allowed: true, feature: "chart_basic", tier: "tier_switch",
           membership_tier: "medium", price: null },
+        matrix_social: { allowed: false, feature: "matrix_social", price: null } },
+      // expiry riding verdicts that never carry it, and the
+      // two producer expiry shapes swapped between faces
+      { chart_basic: { allowed: true, feature: "chart_basic", tier: "basic_free",
+          expires_at: 1_800_000_000_000, price: null },
+        matrix_social: { allowed: false, feature: "matrix_social", price: null } },
+      { chart_basic: { allowed: false, feature: "chart_basic", tier: "advanced",
+          reason: "switch_off", expires_at: 1_800_000_000_000, price: null },
+        matrix_social: { allowed: false, feature: "matrix_social", price: null } },
+      { chart_basic: { allowed: true, feature: "chart_basic",
+          reason: "admin_superset_no_membership_gate",
+          expires_at: null, price: null },
+        matrix_social: { allowed: false, feature: "matrix_social", price: null } },
+      { chart_basic: { allowed: true, feature: "chart_basic",
+          tier: "advanced_entitlement",
+          expires_at: "2027-01-23T00:00:00Z", price: null },
+        matrix_social: { allowed: false, feature: "matrix_social", price: null } },
+      { chart_basic: { allowed: true, feature: "chart_basic", tier: "tier_switch",
+          membership_tier: "medium", paid_term_state: "active",
+          expires_at: 1_800_000_000_000, price: null },
         matrix_social: { allowed: false, feature: "matrix_social", price: null } },
     ];
     for (const map of polluted) {

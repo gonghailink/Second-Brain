@@ -333,6 +333,11 @@ assert.ok(m.commandPalette('groupdigest').includes('groupdigest'));
 assert.strictEqual(m.weatherBoard().display,'--°');assert.strictEqual(m.weatherBoard().wired,false);
 assert.strictEqual(m.setWeatherManual(999).ok,false);
 assert.strictEqual(m.setWeatherManual(21).source,'manual');assert.strictEqual(m.weatherBoard().display,'21°');
+assert.strictEqual(m.applyWeather({temp_c:20}).ok,false);assert.strictEqual(m.weatherBoard().display,'--°');assert.strictEqual(m.weatherBoard().wired,false);
+assert.strictEqual(m.applyWeather({temp_c:20,source:'MET Norway'}).ok,false);
+assert.strictEqual(m.applyWeather({temp_c:20,source:'MET Norway',observed_at:'not-a-date'}).ok,false);
+const wobs=new Date().toISOString();const wok=m.applyWeather({temp_c:20,source:'MET Norway',observed_at:wobs,city:'test',attribution:'CC BY 4.0'});
+assert.strictEqual(wok.ok,true);assert.strictEqual(m.weatherBoard().display,'20°');assert.strictEqual(m.weatherBoard().source,'MET Norway');
 const ae22=m.adminEntryBoard();assert.strictEqual(ae22.superset,true);assert.strictEqual(ae22.sameInterface,true);
 assert.strictEqual(ae22.callForAdmin,false);assert.strictEqual(ae22.missing.length,0);
 const bk22=m.byoKeySessionNote();assert.strictEqual(bk22.sessionOnly,true);assert.strictEqual(bk22.persisted,false);
@@ -482,6 +487,7 @@ ck('group_acks_ui','groupAcksFace' in html and '内部两群回执' in html and 
 ck('group_acks_logic','ackGroupMessage' in js and 'unackedP0Board' in js and 'helmsmanRelay:false' in js)
 ck('presence_heartbeat_logic','presenceHeartbeat' in js and 'presenceStaleBoard' in js)
 ck('presence_lights_live','renderPresenceLights' in js and 'data-member=' in html and 'PRESENCE_LIGHTS' in js)
+ck('weather_honest_source','observed_at' in js and "payload.source||'bus'" not in js and 'sb-weather-city' in js)
 ck('group_duty_ui','groupDutyFace' in html and '内部两群值班交接' in html and '静默时段P0穿透' in html)
 ck('group_duty_logic','handoverDuty' in js and 'dutyBoard' in js and 'helmsmanRelay:false' in js)
 ck('group_quiet_logic','setGroupQuiet' in js and 'shouldNotifyGroup' in js and 'p0_breaks_quiet' in js)

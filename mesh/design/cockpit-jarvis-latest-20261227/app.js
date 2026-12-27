@@ -155,6 +155,7 @@ if(typeof document!=='undefined'){
  const tick=()=>{const now=new Date();document.getElementById('clock').textContent=now.toLocaleTimeString();
   document.getElementById('date').textContent=now.toLocaleDateString();};
  tick();setInterval(tick,1000);
+ if(typeof renderWeather==='function')renderWeather();try{const wc=localStorage.getItem('sb-weather-city');if(wc&&typeof loadWeather==='function')loadWeather(wc);}catch(e){}
  document.getElementById('modeBtn').onclick=()=>setMode(state.mode==='meeting'?'development':'meeting');
  const langBtn=document.getElementById('langBtn'),langMenu=document.getElementById('langMenu');langBtn.onclick=()=>{langMenu.hidden=!langMenu.hidden;langBtn.setAttribute('aria-expanded',String(!langMenu.hidden));};langMenu.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{applyLang(b.dataset.lang);persist();langMenu.hidden=true;langBtn.setAttribute('aria-expanded','false');});
  const plusBtn=document.getElementById('plusBtn'),plusMenu=document.getElementById('plusMenu');
@@ -769,11 +770,16 @@ function setWeatherManual(tempC){const t=Number(tempC);
  state.weather={tempC:t,source:'manual',wired:false};
  return{ok:true,tempC:t,source:'manual',wired:false,note:'天气未接数据源，手动值明标'};}
 function applyWeather(payload){const t=payload?Number(payload.temp_c):NaN;
- if(!payload||payload.temp_c===null||payload.temp_c===undefined||!Number.isFinite(t)||t<-60||t>60){
+ const src=payload&&typeof payload.source==='string'?payload.source.trim():'';
+ const obs=payload&&typeof payload.observed_at==='string'?payload.observed_at.trim():'';
+ const obsMs=obs?Date.parse(obs):NaN;
+ if(!payload||payload.temp_c===null||payload.temp_c===undefined||!Number.isFinite(t)||t<-60||t>60||!src||!Number.isFinite(obsMs)){
   state.weather={tempC:null,source:'not_wired',wired:false,observedAt:null};
+  renderWeather();
   return{ok:false,display:'--°',wired:false,honestPlaceholder:true};}
- state.weather={tempC:t,source:String(payload.source||'bus'),wired:true,
-  observedAt:payload.observed_at||null,city:payload.city||null};
+ state.weather={tempC:t,source:src,wired:true,
+  observedAt:obs,city:payload.city||null,attribution:payload.attribution||null};
+ renderWeather();
  return{ok:true,display:t+'°',wired:true,source:state.weather.source,observedAt:state.weather.observedAt};}
 async function loadWeather(city,fetchImpl){const f=fetchImpl||(typeof fetch!=='undefined'?fetch:null);
  if(!city)return applyWeather(null);
@@ -801,8 +807,11 @@ function groupSearch(groupId,query){const g=state.internalGroups[groupId];if(!g)
   mixed:false,internalOnly:true,publicVisible:false};}
 function renderAdminEntry(){const b=document.getElementById('adminEntryBox');if(!b)return;
  const bd=adminEntryBoard();b.textContent='管理员入口 超集 '+bd.superset+' · 同界面亲用 · call '+bd.call;}
-function renderWeather(){const b=document.getElementById('weatherBox');if(!b)return;
- const bd=weatherBoard();b.textContent='天气 '+bd.display+' · source '+bd.source+' · wired '+bd.wired+(state.weather.observedAt?' · observed '+state.weather.observedAt:'');const top=document.getElementById('weather');if(top)top.textContent=bd.display;}
+function renderWeather(){if(typeof document==='undefined')return{ok:false,error:'no_document'};
+ const bd=weatherBoard();const b=document.getElementById('weatherBox');
+ if(b)b.textContent='天气 '+bd.display+' · source '+bd.source+' · wired '+bd.wired+(state.weather.observedAt?' · observed '+state.weather.observedAt:'')+(state.weather.attribution?' · '+state.weather.attribution:'');
+ const top=document.getElementById('weather');if(top){top.textContent=bd.display;top.title=bd.wired?bd.source+' · '+state.weather.observedAt:'天气真源未接';}
+ return{ok:true,display:bd.display,wired:bd.wired};}
 if(typeof COMMANDS!=='undefined')COMMANDS.push({id:'adminentry',label:'Open Admin entry 管理员入口'});
 if(typeof module!=='undefined')Object.assign(module.exports,{setWeatherManual,weatherBoard,applyWeather,loadWeather,adminEntryBoard,byoKeySessionNote,groupSearch});
 

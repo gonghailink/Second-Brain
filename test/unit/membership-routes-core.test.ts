@@ -201,6 +201,48 @@ describe("membership narrow routes", () => {
     expect(((await good.json()) as any).applied).toBe(true);
   });
 
+  it("webhook verdicts pass honest gate, truthy is not verified", async () => {
+    const hook = (over: Record<string, unknown>, sig = "good") =>
+      handleMembershipWebhook(
+        post("/cockpit/api/membership/webhook", "{}", { "stripe-signature": sig }),
+        { ...deps, ...over } as MembershipRouteDeps);
+    // A regressed verifier returning a truthy non-boolean must not
+    // open the only granting path, and apply must never be reached.
+    for (const verdict of ["yes", 1, {}, []]) {
+      let applied = 0;
+      const res = await hook({
+        verifyWebhook: async () => verdict,
+        applyWebhook: async () => { applied++; return { applied: true }; },
+      });
+      expect(res.status).toBe(401);
+      expect(applied).toBe(0);
+    }
+    // Blank signature is unsigned, never handed to the verifier.
+    let verified = 0;
+    const blank = await hook({
+      verifyWebhook: async () => { verified++; return true; },
+      applyWebhook: async () => ({ applied: true }),
+    }, "   ");
+    expect(blank.status).toBe(401);
+    expect(verified).toBe(0);
+    // A malformed apply result is a retryable private 503, never an
+    // unhandled throw or a non-boolean applied echoed to the channel.
+    for (const result of [null, "done", { applied: "yes" }, {}]) {
+      const res = await hook({
+        verifyWebhook: async () => true,
+        applyWebhook: async () => result,
+      });
+      expect(res.status).toBe(503);
+      expect(((await res.json()) as any).error).toBe("payment_apply_failed");
+    }
+    const honest = await hook({
+      verifyWebhook: async () => true,
+      applyWebhook: async () => ({ applied: false, internal_note: "x" }),
+    });
+    expect(honest.status).toBe(200);
+    expect(await honest.json()).toEqual({ ok: true, applied: false });
+  });
+
   it("oversized bodies are refused on actual bytes, header or not", async () => {
     const url = new URL("https://brain.333200.xyz/cockpit/api/membership/intent");
     const bigIntent = await handleMembershipSessionRoute(

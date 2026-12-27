@@ -313,7 +313,9 @@ export async function handleMembershipWebhook(
 ): Promise<Response> {
   const signature =
     request.headers.get("stripe-signature") ?? request.headers.get("x-signature");
-  if (!signature) return json(401, { ok: false, error: "unsigned_webhook" });
+  if (!signature || !signature.trim()) {
+    return json(401, { ok: false, error: "unsigned_webhook" });
+  }
   if (!deps.verifyWebhook || !deps.applyWebhook) {
     return json(503, { ok: false, error: "payment_channel_closed" });
   }
@@ -324,13 +326,16 @@ export async function handleMembershipWebhook(
   // check the HMAC over bytes the channel never signed.
   const rawBytes = await readBodyCappedBytes(request, maxBodyBytes("webhook"));
   if (rawBytes === null) return json(413, { ok: false, error: "body_too_large" });
-  let verified = false;
+  // Only an exact boolean true opens the only granting path: a
+  // polluted/regressed verifier returning a truthy non-boolean
+  // ("yes", 1, an object) is a failed verification, never a pass.
+  let verified: unknown = false;
   try {
     verified = await deps.verifyWebhook(rawBytes, signature);
   } catch {
     verified = false;
   }
-  if (!verified) return json(401, { ok: false, error: "bad_signature" });
+  if (verified !== true) return json(401, { ok: false, error: "bad_signature" });
   let rawBody: string;
   try {
     rawBody = new TextDecoder("utf-8", { fatal: true, ignoreBOM: false }).decode(rawBytes);
@@ -340,13 +345,22 @@ export async function handleMembershipWebhook(
   // Apply failure is fail-closed and retryable: a private 503 (channel
   // retries, idempotency there absorbs the replay), never an unhandled
   // throw surfacing as an opaque 500 without the private/no-store face.
-  let result: { applied: boolean };
+  let result: unknown;
   try {
     result = await deps.applyWebhook(rawBody);
   } catch {
     return json(503, { ok: false, error: "payment_apply_failed" });
   }
-  return json(200, { ok: true, applied: result.applied });
+  // A malformed apply result (null, a string, non-boolean applied)
+  // is the same retryable failure, never an unhandled throw or a
+  // non-boolean applied echoed back to the channel as truth.
+  if (
+    !result || typeof result !== "object" || Array.isArray(result) ||
+    typeof (result as { applied?: unknown }).applied !== "boolean"
+  ) {
+    return json(503, { ok: false, error: "payment_apply_failed" });
+  }
+  return json(200, { ok: true, applied: (result as { applied: boolean }).applied });
 }
 
 /** Status + intent: session already gate-approved by cockpit-auth. */

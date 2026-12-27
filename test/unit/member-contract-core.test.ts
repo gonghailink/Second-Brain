@@ -1679,3 +1679,36 @@ describe("member contract webhook carry type gate (body86)", () => {
     expect(refused.ok).toBe(false); expect(refused.eventType).toBe("refund");
   });
 });
+describe("member contract webhook carry tier/amount gate (body87)", () => {
+  it("non-canonical tier and negative amount never travel in the ledger outcome, canonical naming still does", () => {
+    for (const tier of ["Entry", "HIGH", "high tier", "high-tier", "9high", ""]) {
+      const r = applyMemberWebhook(cfg, empty,
+        { id: `e87t-${tier}`, type: "payment_succeeded", userId: "u87", tier, amountCents: 1500, paidThroughDay: 130 }, true, 100);
+      expect(r.ok).toBe(false);
+      expect(r.tier).toBeUndefined();
+      expect(r.eventId).toBe(`e87t-${tier}`); expect(r.userId).toBe("u87");
+      expect(r.next.subscriptions.size).toBe(0);
+    }
+    for (const amountCents of [-1500, -1]) {
+      const r = applyMemberWebhook(cfg, paid,
+        { id: `e87a${amountCents}`, type: "refund", userId: "u1", tier: "entry", amountCents, currency: "USD" }, true, 110);
+      expect(r.ok).toBe(false); expect(r.reason).toBe("amount_mismatch");
+      expect(r.amountCents).toBeUndefined();
+      expect(r.tier).toBe("entry");
+      expect(r.next.subscriptions.get("u1")).toEqual(paid.subscriptions.get("u1"));
+    }
+    // duplicate replay naming a shadow tier / negative amount carries neither
+    const dup = applyMemberWebhook(cfg, paid,
+      { id: "e1", type: "payment_succeeded", userId: "u1", tier: "Entry", amountCents: -1500 }, true, 110);
+    expect(dup.dedup).toBe(true);
+    expect(dup.tier).toBeUndefined(); expect(dup.amountCents).toBeUndefined();
+    // canonical unknown tier and non-negative amounts still travel for reconciliation
+    const unknown = applyMemberWebhook(cfg, empty,
+      { id: "e87u", type: "payment_succeeded", userId: "u87", tier: "nope", amountCents: 1, paidThroughDay: 130 }, true, 100);
+    expect(unknown.ok).toBe(false); expect(unknown.reason).toBe("unknown_tier");
+    expect(unknown.tier).toBe("nope"); expect(unknown.amountCents).toBe(1);
+    const ok = applyMemberWebhook(cfg, empty,
+      { id: "e87ok", type: "payment_succeeded", userId: "u87", tier: "entry", amountCents: 1500, paidThroughDay: 130 }, true, 100);
+    expect(ok.ok).toBe(true); expect(ok.tier).toBe("entry"); expect(ok.amountCents).toBe(1500);
+  });
+});

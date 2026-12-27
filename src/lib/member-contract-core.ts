@@ -367,8 +367,17 @@ const webhookCarry = (event: MemberWebhookEvent) => ({
   // identity alone; known types carry as before.
   ...(WEBHOOK_TYPES.has(event.type) ? { eventType: event.type } : {}),
   userId: event.userId,
-  ...(cleanId(event.tier) ? { tier: event.tier } : {}),
-  ...(Number.isSafeInteger(event.amountCents)
+  // Tier and amount travel only when well-formed (body87):
+  // tier names are canonical lowercase (catalogue gate), so a
+  // shadow spelling ("Entry", "high tier") riding into the
+  // outcome ledgers a tier this contract never judged, and a
+  // negative amount ledgers negative money no face accepts.
+  // A canonical unknown tier and any non-negative amount
+  // (partial, full, over-price) still travel so refusals
+  // reconcile; duplicate replays follow the same rule.
+  ...(validSwitch(event.tier) ? { tier: event.tier } : {}),
+  ...(Number.isSafeInteger(event.amountCents) &&
+    (event.amountCents as number) >= 0
     ? { amountCents: event.amountCents }
     : {}),
   ...(typeof event.currency === "string" &&

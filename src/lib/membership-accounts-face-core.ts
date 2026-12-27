@@ -5,8 +5,8 @@
 // re-derives entitlement. Non-admin gets nothing (external
 // boundary; internal trusted seats use gw bus direct).
 export type MemberAccountRow = {
-  account_id?: unknown; tier?: unknown; tier_zh?: unknown;
-  expires_at?: unknown; switches?: unknown;
+  account_id?: unknown; name?: unknown; tier?: unknown; tier_zh?: unknown;
+  expires_at?: unknown; grace_until?: unknown; switches?: unknown;
 };
 export function planMemberAccountsFace(
   session: { userId: string; role: string },
@@ -25,13 +25,17 @@ export function planMemberAccountsFace(
         .map((s: any) => ({ feature: s.feature, on: s.on, state_zh: s.on ? "已开通" : "未开通" }));
       const on = switches.filter((s) => s.on).length;
       const expires = typeof r.expires_at === "string" ? r.expires_at : null;
+      const grace = typeof r.grace_until === "string" ? r.grace_until : null;
       const expired = expires ? Date.parse(expires) <= nowMs : false;
+      const inGrace = expired && grace ? Date.parse(grace) > nowMs : false;
       return {
         account_id: r.account_id as string,
+        name: typeof r.name === "string" && r.name ? r.name : null,
         tier: typeof r.tier === "string" ? r.tier : null,
         tier_zh: typeof r.tier_zh === "string" ? r.tier_zh : "档位未知",
         expires_at: expires,
-        status_zh: expired ? "已到期" : on > 0 ? "已开通" : "未开通",
+        grace_until: grace,
+        status_zh: inGrace ? "宽限中" : expired ? "已到期" : on > 0 ? "已开通" : "未开通",
         switch_on_count: on,
         switch_off_count: switches.length - on,
         switches,
@@ -45,6 +49,7 @@ export function planMemberAccountsFace(
     ok: true as const, scope: "admin_panel", accounts, tier_summary,
     total: accounts.length,
     active_count: accounts.filter((a) => a.status_zh === "已开通").length,
+    grace_count: accounts.filter((a) => a.status_zh === "宽限中").length,
     price: null, sellable: 0, charging: false,
   };
 }

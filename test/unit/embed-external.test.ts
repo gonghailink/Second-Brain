@@ -113,6 +113,20 @@ describe("embedMany() external provider (fork patch #3)", () => {
     await expect(embedMany(["a"], env, EXTERNAL)).rejects.toThrow(/too large/);
   });
 
+  it("fails closed on duplicate or out-of-range response indices", async () => {
+    stubEmbeddingsFetch([{ index: 0, embedding: [1, 0] }, { index: 0, embedding: [0, 1] }]);
+    const env = makeTestEnv(undefined, { EMBEDDING_API_KEY: "test-key" });
+    await expect(embedMany(["a", "b"], env, EXTERNAL)).rejects.toThrow(/duplicate or out-of-range/);
+    stubEmbeddingsFetch([{ index: 2, embedding: [1, 0] }]);
+    await expect(embedMany(["a"], env, EXTERNAL)).rejects.toThrow(/duplicate or out-of-range/);
+  });
+
+  it("fails closed on non-finite embedding components", async () => {
+    stubEmbeddingsFetch([{ index: 0, embedding: [Number.NaN, 0] }]);
+    const env = makeTestEnv(undefined, { EMBEDDING_API_KEY: "test-key" });
+    await expect(embedMany(["a"], env, EXTERNAL)).rejects.toThrow(/finite embedding/);
+  });
+
   it("keeps the Workers AI path for a @cf/ model even when the provider is external", async () => {
     const fetchMock = stubEmbeddingsFetch([]);
     const env = makeTestEnv(undefined, { EMBEDDING_API_KEY: "test-key" });

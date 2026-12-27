@@ -1,8 +1,9 @@
 // Cockpit header strip (驾驶舱图纸 2026-12-16: 日期/天气顶部居中).
-// Date is the client's real clock. Weather source is the mother
-// health.weather face (Open-Meteo, fixed host, coords rounded ~1km):
-// the slot is fail-closed and only renders a complete sourced reading
-// {temp_c, condition, source, freshness}. Never a fabricated temp.
+// Date is the client's real clock. Weather source is the same-origin
+// gw weather organ route GET /cockpit/api/weather?city= (MET Norway
+// primary, CC BY 4.0 attribution): the slot is fail-closed and only
+// renders a complete sourced reading {temp_c, source, observed_at}.
+// Never a fabricated temp; failure keeps the honest pending label.
 // No polling, no secret; refreshWeather() is explicit and location is
 // requested only on the user's click on the weather slot.
 (function (global) {
@@ -33,14 +34,16 @@
     if (!weather || typeof weather !== 'object') return { available: false, label: pending };
     var temp = weather.temp_c;
     if (typeof temp !== 'number' || !isFinite(temp)) return { available: false, label: pending };
-    if (!weather.condition || !weather.source || !weather.freshness) {
+    var freshness = weather.freshness || weather.observed_at;
+    if (!weather.source || !freshness) {
       return { available: false, label: pending };
     }
     return {
       available: true,
-      label: String(weather.condition) + ' ' + Math.round(temp) + '°C',
+      label: (weather.condition ? String(weather.condition) + ' ' : '') + Math.round(temp) + '°C',
       source: String(weather.source),
-      freshness: String(weather.freshness),
+      freshness: String(freshness),
+      attribution: weather.attribution ? String(weather.attribution) : '',
     };
   }
 
@@ -53,9 +56,10 @@
     };
   }
 
-  // Explicit weather refresh via the mother whitelist face. Bad coords
-  // refused locally with zero requests; backend available:false and
+  // Explicit weather refresh via the same-origin gw weather organ
+  // route. Bad coords refused locally with zero requests; route 503 /
   // transport errors keep the pending label, never fake success.
+  // Coordinates go as city="lat,lon" (organ preset/cache form, 4dp).
   function refreshWeather(el, opts) {
     opts = opts || {};
     var locale = opts.locale || 'en';
@@ -67,17 +71,13 @@
     }
     var fetchFn = opts.fetchFn || (typeof fetch === 'function' ? fetch : null);
     if (!fetchFn) return Promise.resolve(mount(el, { locale: locale }));
-    return fetchFn('/cockpit/api/call', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({
-        column: 'health', method: 'weather', args: [lat, lon, locale],
-      }),
+    var city = lat.toFixed(4) + ',' + lon.toFixed(4);
+    return fetchFn('/cockpit/api/weather?city=' + encodeURIComponent(city), {
+      credentials: 'same-origin',
     }).then(function (res) { return res.json(); }).then(function (data) {
-      var result = data && data.ok ? data.result : null;
       return mount(el, {
         locale: locale,
-        weather: result && result.available ? result : null,
+        weather: data && data.ok ? data : null,
       });
     }).catch(function () {
       return mount(el, { locale: locale });
@@ -101,7 +101,8 @@
     weatherEl.className = 'cockpit-header-weather';
     weatherEl.textContent = view.weather.label;
     if (view.weather.available) {
-      weatherEl.title = view.weather.source + ' · ' + view.weather.freshness;
+      weatherEl.title = view.weather.source + ' · ' + view.weather.freshness +
+        (view.weather.attribution ? ' · ' + view.weather.attribution : '');
     }
     el.appendChild(weatherEl);
     return view;

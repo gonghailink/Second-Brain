@@ -1812,8 +1812,8 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         if (session.role !== "admin") return planMemberAccountsFace(session, []);
         const limit = clamp(args[0], 50, 200);
         const users = (await db.prepare(
-          `SELECT id AS user_id FROM users ORDER BY created_at ASC LIMIT ?`,
-        ).bind(limit).all<{ user_id: string }>()).results ?? [];
+          `SELECT id AS user_id, name FROM users ORDER BY created_at ASC LIMIT ?`,
+        ).bind(limit).all<{ user_id: string; name: string | null }>()).results ?? [];
         const rows = [];
         for (const u of users) {
           const subject = { ...session, userId: u.user_id, role: "member" as const };
@@ -1823,6 +1823,8 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
           const center: any = await planMemberCenterFace(db, session, u.user_id, verdicts);
           rows.push({
             account_id: u.user_id,
+            name: u.name ?? null,
+            grace_until: center.grace_until ?? null,
             tier: center.current_tier ?? null,
             tier_zh: center.current_tier_zh ?? "档位未知",
             expires_at: center.tier_expires_at ?? null,

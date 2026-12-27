@@ -313,11 +313,22 @@ async function embedExternalBatch(batch: readonly string[], env: Env, config: Re
   const payload = await readJsonCapped(response, MAX_EXTERNAL_EMBEDDING_RESPONSE_BYTES, "embedMany: external embeddings");
   const rows = payload?.data as { index?: number; embedding?: number[] }[] | undefined;
   if (!Array.isArray(rows) || rows.length !== batch.length) throw new Error(`embedMany: expected ${batch.length} vectors, got ${rows?.length ?? 0}`);
-  const ordered = [...rows].sort((a, b) => (a.index ?? 0) - (b.index ?? 0));
-  return ordered.map(row => {
-    if (!Array.isArray(row.embedding)) throw new Error("embedMany: external embeddings response row has no embedding array");
-    return truncateRenormalize(row.embedding, config.EMBEDDING_DIM);
-  });
+  // Brain blueprint: a vector paired with the wrong text silently poisons
+  // recall. Sorting alone does not prove the pairing — duplicate, missing,
+  // out-of-range or non-integer indices must fail closed, as must non-finite
+  // components (NaN/Infinity would survive truncation and corrupt cosine).
+  const seen = new Set<number>();
+  for (const row of rows) {
+    if (!Number.isInteger(row.index) || row.index < 0 || row.index >= batch.length || seen.has(row.index)) {
+      throw new Error("embedMany: external embeddings response has duplicate or out-of-range index");
+    }
+    seen.add(row.index);
+    if (!Array.isArray(row.embedding) || row.embedding.length === 0 || !row.embedding.every(v => typeof v === "number" && Number.isFinite(v))) {
+      throw new Error("embedMany: external embeddings response row has no finite embedding array");
+    }
+  }
+  const ordered = [...rows].sort((a, b) => a.index - b.index);
+  return ordered.map(row => truncateRenormalize(row.embedding as number[], config.EMBEDDING_DIM));
 }
 
 /** The first `dim` components of `vector`, scaled back to unit length. A

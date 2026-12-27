@@ -23,4 +23,18 @@ describe("member accounts column", () => {
     expect(r.tier_summary).toEqual([{tier:"free",count:1},{tier:"entry",count:1},{tier:"medium",count:0},{tier:"advanced",count:0}]);
     expect(r.sellable).toBe(0); expect(r.charging).toBe(false); expect(r.price).toBeNull();
   });
+  it("name and grace column per blueprint", () => {
+    const r: any = planMemberAccountsFace(admin, [
+      { account_id: "u9", name: "甲", tier: "entry", tier_zh: "入门",
+        expires_at: "2026-12-20T00:00:00Z", grace_until: "2026-12-30T00:00:00Z",
+        switches: [{ feature: "data_center", on: true }] },
+      { account_id: "u8", tier: "free", tier_zh: "免费", expires_at: null, switches: [] },
+    ], Date.parse("2026-12-27T00:00:00Z"));
+    expect(r.accounts[1].name).toBe("甲");
+    expect(r.accounts[1].status_zh).toBe("宽限中");
+    expect(r.accounts[1].grace_until).toBe("2026-12-30T00:00:00Z");
+    expect(r.grace_count).toBe(1);
+    expect(r.accounts[0].name).toBeNull();
+    expect(r.accounts[0].grace_until).toBeNull();
+  });
 });

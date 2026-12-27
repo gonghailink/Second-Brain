@@ -498,4 +498,22 @@ const env = makeTestEnv(undefined, { CHAT_API_KEY: "test-key" });
     stubChatFetch("ok");
     expect(await chatComplete(env, EXTERNAL, OPTS)).toBe("ok");
   });
+  it("brain body48: refusal/tool-call channels beside text fail closed", async () => {
+const env = makeTestEnv(undefined, { CHAT_API_KEY: "k" });
+    for (const message of [
+      { role: "assistant", content: "ok", refusal: "no" },
+      { role: "assistant", content: "ok", tool_calls: [{ id: "1", type: "function", function: { name: "x", arguments: "{}" } }] },
+      { role: "assistant", content: "ok", function_call: { name: "x", arguments: "{}" } },
+      { role: "assistant", content: "ok", audio: { id: "a1", transcript: "ok" } },
+    ]) {
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({
+        choices: [{ finish_reason: "stop", message }],
+      }), { status: 200, headers: { "Content-Type": "application/json" } })));
+      await expect(chatComplete(env, EXTERNAL, OPTS)).rejects.toThrow(/incomplete.*invalid_channel/);
+    }
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({
+      choices: [{ finish_reason: "stop", message: { role: "assistant", content: "ok", refusal: null, tool_calls: [] } }],
+    }), { status: 200, headers: { "Content-Type": "application/json" } })));
+    expect(await chatComplete(env, EXTERNAL, OPTS)).toBe("ok");
+  });
 });

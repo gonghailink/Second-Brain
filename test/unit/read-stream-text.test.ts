@@ -317,4 +317,17 @@ describe("readStreamText()", () => {
     ]);
     expect(await readStreamText(normal)).toBe("ok");
   });
+  it("rejects refusal/tool-call delta channels beside text (brain body48)", async () => {
+    for (const line of [
+      'data: {"choices":[{"delta":{"content":"ok","refusal":"no"},"finish_reason":"stop"}]}\n',
+      'data: {"choices":[{"delta":{"content":"ok","tool_calls":[{"index":0,"id":"1"}]},"finish_reason":"stop"}]}\n',
+      'data: {"choices":[{"delta":{"content":"ok","function_call":{"name":"x"}},"finish_reason":"stop"}]}\n',
+    ]) {
+      await expect(readStreamText(streamFromStrings([line]))).rejects.toThrow(/incomplete.*invalid_channel/);
+    }
+    const normal = streamFromStrings([
+      'data: {"choices":[{"delta":{"content":"ok","refusal":null,"tool_calls":[]},"finish_reason":"stop"}]}\n',
+    ]);
+    expect(await readStreamText(normal)).toBe("ok");
+  });
 });

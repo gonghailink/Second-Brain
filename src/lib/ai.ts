@@ -89,6 +89,21 @@ function incompleteReason(d: any): string | null {
     for (const role of [choice?.message?.role, choice?.delta?.role]) {
       if (role !== undefined && role !== null && role !== "assistant") return "invalid_role";
     }
+    // Brain blueprint body48: identity/finish gates never checked the
+    // answer CHANNEL — a message/delta carrying a refusal, tool_calls,
+    // function_call or audio payload BESIDE plain text (finish_reason
+    // "stop") passed as a finished text answer on both faces, though
+    // we never request tools/audio and a refusal is not an answer
+    // callers may digest. Present non-empty non-text channels fail
+    // closed; null/empty placeholders stay tolerated. (Refusal content
+    // PARTS keep body16 behaviour: they simply never join the text.)
+    for (const holder of [choice?.message, choice?.delta]) {
+      if (!holder || typeof holder !== "object") continue;
+      if (holder.refusal !== undefined && holder.refusal !== null && holder.refusal !== "") return "invalid_channel";
+      if (holder.tool_calls !== undefined && holder.tool_calls !== null && (!Array.isArray(holder.tool_calls) || holder.tool_calls.length > 0)) return "invalid_channel";
+      if (holder.function_call !== undefined && holder.function_call !== null) return "invalid_channel";
+      if (holder.audio !== undefined && holder.audio !== null) return "invalid_channel";
+    }
   }
   for (const reason of [d?.finish_reason, d?.choices?.[0]?.finish_reason]) {
     // Brain blueprint body14: body13 listed known incomplete reasons, but

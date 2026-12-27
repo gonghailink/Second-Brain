@@ -272,6 +272,14 @@ export async function embedMany(texts: readonly string[], env: Env, config: Read
   for (const text of texts) {
     if (typeof text !== "string" || text.trim() === "") throw new Error("embedMany: refusing to embed blank text");
   }
+  // Brain blueprint body5: config/kind are validated before any call, not
+  // after quota is burned. A non-positive or fractional EMBEDDING_DIM would
+  // truncate external vectors to an empty/short prefix (silent recall
+  // poison), a blank model cannot be routed, and an unknown kind would be
+  // forwarded as a bogus input_type to the external endpoint.
+  if (!Number.isInteger(config.EMBEDDING_DIM) || config.EMBEDDING_DIM < 1) throw new Error("embedMany: EMBEDDING_DIM must be a positive integer");
+  if (typeof config.EMBEDDING_MODEL !== "string" || config.EMBEDDING_MODEL.trim() === "") throw new Error("embedMany: EMBEDDING_MODEL must not be blank");
+  if (kind !== "passage" && kind !== "query") throw new Error("embedMany: kind must be passage or query");
   const external = config.EMBEDDING_PROVIDER === "external" && !config.EMBEDDING_MODEL.startsWith("@cf/");
   // The external path batches at a conservative 25 whatever the model: the
   // endpoint behind gw allows 40 calls/minute, and small batches keep a long

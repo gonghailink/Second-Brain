@@ -177,6 +177,18 @@ describe("embedMany() external provider (fork patch #3)", () => {
     expect(vi.mocked(env.AI.run).mock.calls).toHaveLength(0);
   });
 
+  it("refuses invalid dim, blank model and unknown kind before any embedding call", async () => {
+    const fetchMock = stubEmbeddingsFetch([]);
+    const env = makeTestEnv(undefined, {});
+    env.AI.run = vi.fn();
+    await expect(embedMany(["a"], env, { ...EXTERNAL, EMBEDDING_DIM: 0 })).rejects.toThrow(/positive integer/);
+    await expect(embedMany(["a"], env, { ...EXTERNAL, EMBEDDING_DIM: 1.5 })).rejects.toThrow(/positive integer/);
+    await expect(embedMany(["a"], env, { ...EXTERNAL, EMBEDDING_MODEL: "  " })).rejects.toThrow(/must not be blank/);
+    await expect(embedMany(["a"], env, EXTERNAL, "document" as never)).rejects.toThrow(/kind must be/);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(vi.mocked(env.AI.run).mock.calls).toHaveLength(0);
+  });
+
   it("fails closed on non-finite or zero Workers AI vectors", async () => {
     const env = makeTestEnv(undefined, {});
     env.AI.run = vi.fn().mockResolvedValue({ data: [[Number.NaN, 0]] });

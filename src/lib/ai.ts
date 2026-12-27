@@ -153,6 +153,18 @@ function incompleteReason(d: any): string | null {
       if (text !== "") answerTexts.add(text);
     }
     if (answerTexts.size > 1) return "invalid_channel";
+    // Brain blueprint body52: body49 reconciled response/message/delta,
+    // but legacy and Responses-API text channels beside choices —
+    // choice.text (legacy completion), top-level output_text and the
+    // output array — were silently dropped while the choices text
+    // passed as the finished answer, the same second-channel
+    // contradiction in other clothing. We never request those shapes;
+    // present non-empty ones fail closed, empty placeholders pass.
+    for (const legacy of [choice?.text, d?.output_text, d?.output]) {
+      if (legacy === undefined || legacy === null || legacy === "") continue;
+      if (Array.isArray(legacy) && legacy.length === 0) continue;
+      return "invalid_channel";
+    }
   }
   for (const reason of [d?.finish_reason, d?.choices?.[0]?.finish_reason]) {
     // Brain blueprint body14: body13 listed known incomplete reasons, but

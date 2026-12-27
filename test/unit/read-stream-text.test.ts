@@ -368,4 +368,17 @@ describe("readStreamText()", () => {
     ]);
     expect(await readStreamText(normal)).toBe("ok");
   });
+  it("rejects legacy/top-level second text channels (brain body52)", async () => {
+    for (const line of [
+      'data: {"choices":[{"text":"poison","delta":{"content":"ok"},"finish_reason":"stop"}]}\n',
+      'data: {"output_text":"poison","choices":[{"delta":{"content":"ok"},"finish_reason":"stop"}]}\n',
+      'data: {"output":[{"type":"message","content":[{"type":"output_text","text":"poison"}]}],"choices":[{"delta":{"content":"ok"},"finish_reason":"stop"}]}\n',
+    ]) {
+      await expect(readStreamText(streamFromStrings([line]))).rejects.toThrow(/incomplete.*invalid_channel/);
+    }
+    const normal = streamFromStrings([
+      'data: {"output_text":"","output":[],"choices":[{"text":"","delta":{"content":"ok"},"finish_reason":"stop"}]}\n',
+    ]);
+    expect(await readStreamText(normal)).toBe("ok");
+  });
 });

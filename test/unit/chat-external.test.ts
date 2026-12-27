@@ -558,4 +558,17 @@ const env = makeTestEnv(undefined, { CHAT_API_KEY: "test-key" });
     stubChatFetch("ok");
     expect(await chatComplete(env, EXTERNAL, OPTS)).toBe("ok");
   });
+  it("brain body52: legacy/top-level second text channels fail closed", async () => {
+    const env = makeTestEnv(undefined, { CHAT_API_KEY: "test-key" });
+    for (const payload of [
+      { choices: [{ finish_reason: "stop", text: "poison", message: { role: "assistant", content: "ok" } }] },
+      { output_text: "poison", choices: [{ finish_reason: "stop", message: { role: "assistant", content: "ok" } }] },
+      { output: [{ type: "message" }], choices: [{ finish_reason: "stop", message: { role: "assistant", content: "ok" } }] },
+    ]) {
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify(payload), { status: 200, headers: { "Content-Type": "application/json" } })));
+      await expect(chatComplete(env, EXTERNAL, OPTS)).rejects.toThrow(/incomplete.*invalid_channel/);
+    }
+    stubChatFetch("ok");
+    expect(await chatComplete(env, EXTERNAL, OPTS)).toBe("ok");
+  });
 });

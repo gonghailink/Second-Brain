@@ -1515,7 +1515,12 @@ export async function embedMany(texts: readonly string[], env: Env, config: Read
       // model swap silently writes vectors the index cannot compare.
       if (row.length !== dim) throw new Error("embedMany: Workers AI vector dimension does not match EMBEDDING_DIM");
     }
-    out.push(...data);
+    // Brain blueprint body90: Workers rows were returned by reference,
+    // so a caller mutating a vector also mutated the upstream result
+    // object (shared/cached by the binding) and could poison a later
+    // call reusing it. Copy each row; external rows are already fresh
+    // arrays from truncateRenormalize.
+    out.push(...data.map(row => [...row]));
   }
   if (unique.length === snapshot.length) return out;
   const byText = new Map(unique.map((t, i) => [t, out[i]]));

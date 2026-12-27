@@ -938,4 +938,15 @@ const env = makeTestEnv(undefined, { EMBEDDING_API_KEY: "test-key" });
     expect(run).toHaveBeenCalledTimes(1);
     expect(run.mock.calls[0][1].text).toEqual(["b", "a"]);
   });
+
+  it("body90: Workers vectors are copies, not upstream row references", async () => {
+    const cfg = { ...DEFAULTS, EMBEDDING_DIM: 2, EMBEDDING_MODEL: "@cf/baai/bge-m3" };
+    const upstream = [[1, 0], [0, 1]];
+    const run = vi.fn().mockImplementation(async () => ({ data: upstream }));
+    const env = makeTestEnv(undefined, { AI: { run } as unknown as Ai });
+    const vectors = await embedMany(["a", "b"], env, cfg);
+    vectors[0][0] = 99;
+    expect(upstream[0][0]).toBe(1);
+    expect(vectors[1]).toEqual([0, 1]);
+  });
 });

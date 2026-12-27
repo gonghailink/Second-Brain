@@ -343,4 +343,13 @@ describe("embedMany() external provider (fork patch #3)", () => {
     }
     expect(fetchMock).not.toHaveBeenCalled();
   });
+  it("brain body34: non-ASCII in model/base/key rejects before any embedding call", async () => {
+    const fetchMock = stubEmbeddingsFetch([{ index: 0, embedding: [3, 4, 99] }]);
+    const env = makeTestEnv(undefined, { EMBEDDING_API_KEY: "good-key" });
+    await expect(embedMany(["a"], env, { ...EXTERNAL, EMBEDDING_MODEL: "nvidia/embed\u00e9" })).rejects.toThrow(/non-ASCII/);
+    await expect(embedMany(["a"], env, { ...EXTERNAL, EMBEDDING_API_BASE: "https://gw.example.test/v\uff11" })).rejects.toThrow(/valid https/);
+    const badKey = makeTestEnv(undefined, { EMBEDDING_API_KEY: "bad\u201ckey" });
+    await expect(embedMany(["a"], badKey, EXTERNAL)).rejects.toThrow(/secret is not set/);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
 });

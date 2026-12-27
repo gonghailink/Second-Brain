@@ -271,6 +271,17 @@ export const MAX_CHAT_MESSAGE_CHARS = 256 * 1024;
 // No shipped model, base or key contains a C0/DEL control; refuse or
 // skip before any call, on both faces.
 const CONTROL_CHARS = /[\u0000-\u001f\u007f]/;
+// Brain blueprint body34: body32 refused controls, but non-ASCII from a
+// corrupted paste still rode through — a smart-quote in a key makes
+// fetch throw building the Bearer header (and shadowed the valid
+// fallback), a Latin-1 key is mangled byte-wise into a 401, fullwidth/
+// ideographic lookalikes in the base ("\uff47w", "gw\u3002example")
+// are normalized by the URL parser to a host nobody literally
+// configured (Bearer key sent there), a non-ASCII path segment is
+// percent-encoded into a route that 404s, and a non-ASCII model name
+// routes under a bogus name. No shipped model, base or key is
+// non-ASCII; refuse or skip before any call, on both faces.
+const NON_ASCII = /[^\x00-\x7f]/;
 
 function cleanExternalBase(value: unknown, label: string): string {
   if (typeof value !== "string") throw new Error(`${label} must be a valid https URL`);
@@ -284,7 +295,7 @@ function cleanExternalBase(value: unknown, label: string): string {
   // slash ("%2f") can be decoded back into a separator upstream.
   // No shipped base (https://gw.333200.xyz/v1) contains any of
   // these; refuse before any call, on both faces.
-  if (CONTROL_CHARS.test(base) || /\s/.test(base) || base.includes("\\") || /(^|\/|%2f|%5c)(\.|%2e){1,2}(\/|$)/i.test(base) || /%2f|%5c/i.test(base)) throw new Error(`${label} must be a valid https URL`);
+  if (NON_ASCII.test(base) || CONTROL_CHARS.test(base) || /\s/.test(base) || base.includes("\\") || /(^|\/|%2f|%5c)(\.|%2e){1,2}(\/|$)/i.test(base) || /%2f|%5c/i.test(base)) throw new Error(`${label} must be a valid https URL`);
   let parsed: URL;
   try { parsed = new URL(base); } catch { throw new Error(`${label} must be a valid https URL`); }
   if (parsed.protocol !== "https:" || parsed.username || parsed.password || parsed.search || parsed.hash) throw new Error(`${label} must be a valid https URL`);
@@ -355,7 +366,7 @@ export async function chatComplete(
   // break mid-name) is still no model at all — it routed under a bogus
   // name and burned the call. No shipped model name contains whitespace;
   // anything that does fails closed before any call, both slots.
-  if (/\s/.test(modelOpt) || /\s/.test(externalModel) || CONTROL_CHARS.test(modelOpt) || CONTROL_CHARS.test(externalModel)) throw new Error("chatComplete: model must not contain whitespace or control characters");
+  if (/\s/.test(modelOpt) || /\s/.test(externalModel) || CONTROL_CHARS.test(modelOpt) || CONTROL_CHARS.test(externalModel) || NON_ASCII.test(modelOpt) || NON_ASCII.test(externalModel)) throw new Error("chatComplete: model must not contain whitespace, control or non-ASCII characters");
   // Brain blueprint body21: body7 only refused a blank role — any other
   // string ("tool", "developer", a typo, injected text) was forwarded
   // upstream to burn a call on a shape no shipped caller uses. Every
@@ -468,7 +479,7 @@ function externalKey(...candidates: (string | undefined)[]): string | undefined 
     // makes fetch throw and a space burns the call on a 401, and on the
     // chat face it shadowed a valid EMBEDDING_API_KEY fallback exactly
     // like the blank key body24 fixed. Skip it like a blank candidate.
-    if (key !== "" && !/\s/.test(key) && !CONTROL_CHARS.test(key)) return key;
+    if (key !== "" && !/\s/.test(key) && !CONTROL_CHARS.test(key) && !NON_ASCII.test(key)) return key;
   }
   return undefined;
 }
@@ -615,7 +626,7 @@ export async function embedMany(texts: readonly string[], env: Env, config: Read
   // Brain blueprint body29: same internal-whitespace hole on the
   // embeddings face (see chatComplete) — no shipped embedding model
   // name contains whitespace; fail closed before any call.
-  if (/\s/.test(embeddingModel) || CONTROL_CHARS.test(embeddingModel)) throw new Error("embedMany: EMBEDDING_MODEL must not contain whitespace or control characters");
+  if (/\s/.test(embeddingModel) || CONTROL_CHARS.test(embeddingModel) || NON_ASCII.test(embeddingModel)) throw new Error("embedMany: EMBEDDING_MODEL must not contain whitespace, control or non-ASCII characters");
   if (kind !== "passage" && kind !== "query") throw new Error("embedMany: kind must be passage or query");
   // Brain blueprint body6: an unknown provider must not silently fall back
   // to Workers AI with a non-@cf model (bogus route, burned quota), and the

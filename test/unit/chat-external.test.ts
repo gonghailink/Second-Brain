@@ -357,4 +357,16 @@ describe("chatComplete() external provider (fork patch #4)", () => {
     expect(await chatComplete(env, EXTERNAL, OPTS)).toBe("ok");
     expect(fetchMock.mock.calls[0][0]).toBe("https://gw.example.test/v1/chat/completions");
   });
+  it("brain body34: non-ASCII in model/base/key never reaches upstream", async () => {
+    const fetchMock = stubChatFetch("ok");
+    const env = makeTestEnv(undefined, { CHAT_API_KEY: "bad\u201ckey", EMBEDDING_API_KEY: "good-key" });
+    await expect(chatComplete(env, EXTERNAL, { ...OPTS, externalModel: "nvidia/nemotron\u201d" })).rejects.toThrow(/non-ASCII/);
+    await expect(chatComplete(env, DEFAULTS, { ...OPTS, model: "@cf/meta/llama\u00e9" })).rejects.toThrow(/non-ASCII/);
+    // Fullwidth/ideographic lookalikes normalize to a different host.
+    await expect(chatComplete(env, { ...EXTERNAL, CHAT_API_BASE: "https://\uff47w.example.test/v1" }, OPTS)).rejects.toThrow(/valid https/);
+    await expect(chatComplete(env, { ...EXTERNAL, CHAT_API_BASE: "https://gw\u3002example.test/v1" }, OPTS)).rejects.toThrow(/valid https/);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(await chatComplete(env, EXTERNAL, OPTS)).toBe("ok");
+    expect(fetchMock.mock.calls[0][1].headers.Authorization).toBe("Bearer good-key");
+  });
 });

@@ -218,6 +218,26 @@ describe("chatComplete() external provider (fork patch #4)", () => {
     await expect(chatComplete(env, EXTERNAL, OPTS)).rejects.toThrow(/too large/);
   });
 
+  it("brain body97: a no-stream body over the cap rejects even with no content-length, a small one still parses", async () => {
+    const env = makeTestEnv(undefined, { CHAT_API_KEY: "test-key" });
+    const noStream = (text: string) => ({
+      ok: true, status: 200, headers: new Headers(), body: null,
+      text: async () => text,
+    });
+    const huge = JSON.stringify({ choices: [{ message: { role: "assistant", content: "x".repeat(5 * 1024 * 1024) } }] });
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(noStream(huge)));
+    await expect(chatComplete(env, EXTERNAL, OPTS)).rejects.toThrow(/too large/);
+    // Multibyte chars undercount bytes: 1.5M three-byte chars is over
+    // the 4MiB cap in UTF-8 even though the char count is under it.
+    const multibyte = JSON.stringify({ choices: [{ message: { role: "assistant", content: "界".repeat(1500000) } }] });
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(noStream(multibyte)));
+    await expect(chatComplete(env, EXTERNAL, OPTS)).rejects.toThrow(/too large/);
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(noStream(JSON.stringify({
+      choices: [{ message: { role: "assistant", content: "ok" } }],
+    }))));
+    await expect(chatComplete(env, EXTERNAL, OPTS)).resolves.toBe("ok");
+  });
+
   it("refuses bad provider/model/messages/budget/base before any call", async () => {
     const fetchMock = stubChatFetch("must not be called");
     const env = makeTestEnv(undefined, { CHAT_API_KEY: "test-key" });

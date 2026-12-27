@@ -1174,22 +1174,43 @@ async function readJsonCapped(response: Response, maxBytes: number, label: strin
     // No stream to count (e.g. a 204-style empty body): read the text so
     // the duplicate-key gate below still applies, only when nothing was
     // declared over the cap.
+    // Brain blueprint body97: that path never re-checked the cap after
+    // text() — with content-length absent or lying small, a multi-MB
+    // no-stream body was parsed and digested whole, the one route
+    // around the byte cap both external faces rely on. Measure the
+    // UTF-8 bytes (chars undercount multibyte text) and fail closed
+    // over the same cap before parsing.
     const text = await response.text();
+    if (new TextEncoder().encode(text).byteLength > maxBytes) {
+      throw new Error(`${label}: response too large (over ${maxBytes} bytes)`);
+    }
     if (hasDuplicateKeys(text)) throw new Error(`${label}: duplicate keys in response`);
     return JSON.parse(text);
   }
   const reader = response.body.getReader();
   const chunks: Uint8Array[] = [];
   let total = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    total += value.byteLength;
-    if (total > maxBytes) {
-      await reader.cancel().catch(() => {});
-      throw new Error(`${label}: response too large (over ${maxBytes} bytes)`);
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel().catch(() => {});
+        throw new Error(`${label}: response too large (over ${maxBytes} bytes)`);
+      }
+      chunks.push(value);
     }
-    chunks.push(value);
+  } catch (e) {
+    // Body97: a mid-body read error (connection reset during the
+    // DEGRADED stretch) left the reader locked and the body
+    // uncancelled, holding the connection for a response nobody
+    // will finish reading. Cancel on every error exit; the
+    // original error still rejects unchanged.
+    await reader.cancel().catch(() => {});
+    throw e;
+  } finally {
+    try { reader.releaseLock(); } catch { /* already released */ }
   }
   const merged = new Uint8Array(total);
   let offset = 0;

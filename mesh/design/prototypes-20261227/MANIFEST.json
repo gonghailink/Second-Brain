@@ -138,5 +138,230 @@
   "path": "mesh/design/prototypes-20261227/scripts/warehouse_lifecycle.mjs",
   "bytes": 10112,
   "sha256": "39bd21767c5268914d0f62e8d65dc4a9ac5d59bbe264e5367eacf82b4c317dba"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/lang-entry-patch-20261227.md",
+  "bytes": 3712,
+  "sha256": "c8e328431bd95bebb08cea49eb8f399cb5df00816cfeaf4849bb54e7ed3ce1aa"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/lang-server-mem-20261227.md",
+  "bytes": 2756,
+  "sha256": "a47a456bd3805ffc20d37428978d13c1e3b1d59a3dd10c5b87bc9a5e58938ed8"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/matrix-fix-patch-20261227.md",
+  "bytes": 4864,
+  "sha256": "ed0fd61ae664b9af3e6f1ac792f897a8b0de6a16ee4c7fd3e161d75dd477fb9e"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/matrix-fix-A-20261227.patch",
+  "bytes": 3648,
+  "sha256": "c0022f4c37241db366f28299f5086666b6d5528a016b25cfe53b38d73a62ccea"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/ab2h-proto-20261227.md",
+  "bytes": 3807,
+  "sha256": "1f81c21c0de4a68c30c8bb2aaa812bc6f7bbc511eacb2e2991b0009fcc242579"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/hotlights-ledger-20261227.md",
+  "bytes": 3660,
+  "sha256": "cc576d9046db6af0c60eb3f72592694d743b763498669f6d8ed1e5d09390e076"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/centers-tier-check-20261227.md",
+  "bytes": 3534,
+  "sha256": "0c39d9572bfbd0f42eda0d2c682164dac10e8b92c8c35ba02aad77577bd502e7"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/skill-switch-patch-20261227.md",
+  "bytes": 3519,
+  "sha256": "9eef5ea5e65db7d3b092dee4eb90e9e2487be8d13a366c4e7fbbf36d0f0b1b07"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/data-tier-patch-20261227.md",
+  "bytes": 3083,
+  "sha256": "439001bf704dbb38d9b326133a83b947c4c6a851194c721092d03918a25f370e"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/creation-tier-patch-20261227.md",
+  "bytes": 2706,
+  "sha256": "e4e41b9d31a1719ec0ec2527c2331b247fdc29751884dae69d3b0999581dd2eb"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/shop-ads-tier-20261227.md",
+  "bytes": 2324,
+  "sha256": "037528ceb2ab22b04d3a3b9405f7b2a3b54c48371635aa87f7c48ce94c40342b"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/service-cats-patch-20261227.md",
+  "bytes": 4390,
+  "sha256": "9d37bb9f7ea886a4e0f9e72c6ffb3f6f5a1884d824de3e7d901d0828c3481a3c"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/star-doorplate-patch-20261227.md",
+  "bytes": 3871,
+  "sha256": "e74b06a10063e87e55bf41c5802eaeda73d92b87297f6892ed2b12986ce8a963"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/gba-guard-patch-20261227.md",
+  "bytes": 2759,
+  "sha256": "3adf2f43785246bf5d47fbf4e2ccd3dae5646cef3dcaf2181eed16f424282f34"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/backup-decrypt-prep-20261227.md",
+  "bytes": 3278,
+  "sha256": "72f65c0fa6152bb014d6923d87cf309fdf81115489d09068e215a133885f5a7a"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/d1-write-probe-20261227.md",
+  "bytes": 2879,
+  "sha256": "76cf5bb4d181b6bb4fbf990587e747d681ac0e72e11439c7bce984b2492b4e5d"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/agency-proto-20261227.md",
+  "bytes": 2671,
+  "sha256": "aa1a0bce5ef58f6a76eca5ebe06b8b6cecf7b7ecbee70ecf5f81fbcd35e6ac8e"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/erp-proto-20261227.md",
+  "bytes": 2281,
+  "sha256": "928f45a3621204641c0e7eaaafa09496ea1ac675a7d0030df84a3c927a005ad9"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/ruling-refresh-20261227.md",
+  "bytes": 10328,
+  "sha256": "91226ff4be0b8d01543e87738bdcdc3232f9c3f5b90d4bc93b9a31fe78c2ca7c"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/accept-refresh-20261227.md",
+  "bytes": 7623,
+  "sha256": "72797b6ef9187a5b0812df0f01edec38b8df063689fe7115965a27a594b617ab"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/morning17-20261227.md",
+  "bytes": 3953,
+  "sha256": "5f4dd1d1f7adc0acda5b64f5a74c701d6d601f075aeab42c14e4927e81013d2c"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/dual-ledger-0802-20261227.md",
+  "bytes": 4371,
+  "sha256": "e88c45dc2144876f436c201a9f0816ce55283a6541afe7a6f8d313e9ef7ad60c"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/evac-step1-inventory-20261227.md",
+  "bytes": 3208,
+  "sha256": "ada87e2323638f4e1f5dca082eedea5e190bf5a48754ebeef1cf8d4cb94fb17f"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/reference-rootfix-20261227.md",
+  "bytes": 3605,
+  "sha256": "5cb7e94bdea092ea5b1fa3a370f62e813221d215aa2a3f7ca4e91b304b1e5054"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/reference-canonical-20261227.patch",
+  "bytes": 1362,
+  "sha256": "d3efd5c8e1dede809b5522b917ec9d696aaefa479e41dab6e0e08cff36a38957"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/ci-suites369-20261227.md",
+  "bytes": 4447,
+  "sha256": "3d1640ee2b1a408148c5a0ce7120391c1bf7ebff47dafeb11fb9fab0d306fbad"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/trial-slots-20261227.md",
+  "bytes": 2440,
+  "sha256": "34a69b519111aceae993455819bcc865e1b8a1e69ee52d84bc6f0b4a5b436667"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/knock-letter-refresh-20261227.md",
+  "bytes": 8113,
+  "sha256": "e8df517f24952b2f2b186a06be891b6c6fce6de4ce482093a3bd9150a26715c9"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/scripts/lang_server_mem.mjs",
+  "bytes": 7010,
+  "sha256": "c2edbd9d83bfccd1c3e27da64ac6d4483f68ce2b64eba98094fbf02270bd162e"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/scripts/matrix_fix_check.mjs",
+  "bytes": 6882,
+  "sha256": "42e7524a2754ccfcad2c0b1595fdcec103881a75ef87e1791092116349fc9b4c"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/scripts/ab2h_proto.mjs",
+  "bytes": 9229,
+  "sha256": "fb4625f342b550fd912aca16d277a44fae4ffde18ee54ae94cb24bc257a3c716"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/scripts/hotlights_ledger.mjs",
+  "bytes": 12512,
+  "sha256": "29d4250f651f2288df9edcf131d4ff646524ab01f01d2475519865634548fd41"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/scripts/centers_tier_check.py",
+  "bytes": 8037,
+  "sha256": "6d54d6adac355277409f7bde57b2e9024a57bc0c767f0952192f7a210abc7c5e"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/scripts/skill_switch_patch_check.py",
+  "bytes": 7925,
+  "sha256": "d92e488a33be4a348825030bce85952fb14901db0918b17a5b37b547d6f1f14c"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/scripts/data_tier_patch_check.py",
+  "bytes": 7294,
+  "sha256": "cb417045db42f2def100485bdebe2ff5b2207008c085b1dd9412ccea87247a85"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/scripts/creation_tier_patch_check.py",
+  "bytes": 8516,
+  "sha256": "1fdc084d7767b3aa0002b8f3bc81f38ea928108c015658c7b9b7afeebf5cf530"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/scripts/shop_ads_tier_check.py",
+  "bytes": 4543,
+  "sha256": "bccbbf08768b99a1adc1ab5c5b997dbb10b4e79270900cc8de517a5d7c2dfc49"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/scripts/service_cats_patch.py",
+  "bytes": 7698,
+  "sha256": "11fbdd415afa5703fc85f143ef7e57b71e8a1ce2325f51663ca00e6eae328981"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/scripts/star_doorplate_patch.py",
+  "bytes": 4062,
+  "sha256": "220620cbbbb7aca9d330fa9b69c967132e7e9fec51fc4a2392b83ffb9db320f7"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/scripts/gba_guard_check.py",
+  "bytes": 2290,
+  "sha256": "cb9845676a86713607096f03fbfbd95172d82b2c0fcfb39bbe37266f80d881c9"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/scripts/backup_decrypt_prep.py",
+  "bytes": 8816,
+  "sha256": "ab2de4a90aa091b1a29811f17e7a69dca537091ca8428265b326a3e6bff6b1f3"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/scripts/d1_write_probe.py",
+  "bytes": 9529,
+  "sha256": "bda28a4f3c5f6e60b67afae0a3d114cb16bc372ed19f6099a2de789734be6e76"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/scripts/agency_proto.mjs",
+  "bytes": 8730,
+  "sha256": "a391e2bcbee475db7c999722afb0e1562bb177a6cba533a132b4607e0399b6df"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/scripts/erp_proto.mjs",
+  "bytes": 6573,
+  "sha256": "933c93bbc874bb331bdcbc0a12f999301f55414eec7d5bd69790d553218095cc"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/scripts/trial_slots.py",
+  "bytes": 3749,
+  "sha256": "b4b536508519922ffe018bb864eb356120788414738a44525014be167c4c8782"
  }
 ]

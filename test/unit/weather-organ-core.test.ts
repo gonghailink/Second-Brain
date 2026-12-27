@@ -101,7 +101,7 @@ describe("weather organ (MET, mock only, no first fetch)", () => {
       new Request("https://x/cockpit/api/weather?city=Oslo"),
       new URL("https://x/cockpit/api/weather?city=Oslo"),
       session,
-      { fetchWeather: organ.fetchWeather },
+      { fetchWeather: organ.fetchWeather, nowMs: () => Date.parse("2026-12-27T14:05:00Z") },
     );
     expect(r!.status).toBe(200);
     const d = await r!.json() as any;

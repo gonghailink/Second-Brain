@@ -17,3 +17,18 @@ describe("weather route", () => {
   it("bad temp 503", async () => { const r = await handleWeatherRoute(req(), url(), session, { fetchWeather: async () => ({ tempC: 999, source: "x", observedAt: "t" }) }); expect(r!.status).toBe(503); });
   it("limiter 429", async () => { const r = await handleWeatherRoute(req(), url(), session, { fetchWeather: good, limiter: { check: () => false } }); expect(r!.status).toBe(429); });
 });
+import { createWeatherLimiter } from "../../src/lib/weather-route-core";
+describe("weather limiter bound", () => {
+  it("caps distinct keys, keeps current", () => {
+    let now = 1_000_000;
+    const lim = createWeatherLimiter(3, () => now);
+    for (const k of ["a","b","c","d","e"]) expect(lim.check(k)).toBe(true);
+    expect(lim.size).toBeLessThanOrEqual(3);
+    expect(lim.check("e")).toBe(true);
+  });
+  it("still limits 60/min per key", () => {
+    const lim = createWeatherLimiter(10, () => 2_000_000);
+    for (let i=0;i<60;i++) expect(lim.check("u")).toBe(true);
+    expect(lim.check("u")).toBe(false);
+  });
+});

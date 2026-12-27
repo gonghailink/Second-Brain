@@ -27,17 +27,38 @@ export interface WeatherRouteDeps {
 export const WEATHER_MAX_AGE_MS = 3 * 60 * 60_000;
 export const WEATHER_MAX_FUTURE_MS = 60 * 60_000;
 
-const buckets = new Map<string, number[]>();
-const defaultLimiter = {
-  check(key: string): boolean {
-    const now = Date.now();
-    const hits = (buckets.get(key) ?? []).filter((t) => now - t < 60_000);
-    if (hits.length >= 60) return false;
-    hits.push(now);
-    buckets.set(key, hits);
-    return true;
-  },
-};
+// Per-user buckets in a long-lived isolate: cap distinct keys so
+// unbounded userIds cannot grow memory forever. On overflow drop
+// expired buckets first, then oldest-inserted.
+export const WEATHER_LIMITER_MAX_KEYS = 1024;
+
+export function createWeatherLimiter(maxKeys: number = WEATHER_LIMITER_MAX_KEYS, nowMs: () => number = Date.now) {
+  const buckets = new Map<string, number[]>();
+  return {
+    get size() { return buckets.size; },
+    check(key: string): boolean {
+      const now = nowMs();
+      const hits = (buckets.get(key) ?? []).filter((t) => now - t < 60_000);
+      if (hits.length >= 60) { buckets.set(key, hits); return false; }
+      hits.push(now);
+      buckets.delete(key);
+      buckets.set(key, hits);
+      if (buckets.size > maxKeys) {
+        for (const [k, v] of buckets) {
+          if (k !== key && v.every((t) => now - t >= 60_000)) buckets.delete(k);
+        }
+        while (buckets.size > maxKeys) {
+          const oldest = buckets.keys().next().value;
+          if (oldest === undefined || oldest === key) break;
+          buckets.delete(oldest);
+        }
+      }
+      return true;
+    },
+  };
+}
+
+const defaultLimiter = createWeatherLimiter();
 
 function json(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), {

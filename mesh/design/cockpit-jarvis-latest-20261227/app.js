@@ -34,16 +34,16 @@ function filterPoints(query){const q=String(query||'').trim().toLowerCase();stat
 function relationshipLinks(){const out=[];const idx={};POINTS.forEach((p,i)=>idx[p.id]=i);
  POINTS.forEach(p=>(p.links||[]).forEach(t=>{if(idx[t]!==undefined)out.push({from:p.id,to:t,fromPos:starPos(idx[p.id],POINTS.length),toPos:starPos(idx[t],POINTS.length)});}));
  return out;}
-function askBrain(text,answer){const q=String(text||'').trim();if(!q)return null;
+function askBrain(text,answer){const q=typeof text==='string'?text.trim():'';if(!q||q.length>500)return null;
  const hit=filterPoints(q)[0]||POINTS.find(p=>p.id===state.selectedStar)||null;
  const a=(answer&&typeof answer==='object')?answer:null;
  const src=a&&typeof a.source==='string'?a.source.trim():'';
  const at=a&&typeof a.observed_at==='string'?a.observed_at.trim():'';
  const body=a&&typeof a.text==='string'?a.text.trim():'';
- const ok=!!(src&&body&&at&&!isNaN(Date.parse(at)));
+ const ok=!!(src&&src.length<=200&&body&&body.length<=4000&&evidenceTimeGate(at));
  const reply=ok?{role:'brain',private:true,status:'answered',text:body,source:src,observed_at:at,star:hit?hit.id:null}
   :{role:'brain',private:true,status:'pending',error:'brain_answer_source_required',text:'waiting for brain source',source:null,observed_at:null,star:hit?hit.id:null};
- state.chat.push({role:'owner',text:q},reply);return reply;}
+ state.chat.push({role:'owner',text:q},reply);if(state.chat.length>200)state.chat.splice(0,state.chat.length-200);return reply;}
 
 function neighbours(id){const p=POINTS.find(x=>x.id===id);if(!p)return[];
  const out=new Set(p.links||[]);POINTS.forEach(x=>{if((x.links||[]).includes(id))out.add(x.id);});
@@ -225,9 +225,9 @@ function personalCentre(){return {owner:state.personal.owner,tier:state.personal
  keys:{byoKeySet:state.byoKey.set,layer:'user'},accounts:'same-origin'};}
 function setPersonalTier(id,verdict){if(!STORAGE[id])return null;
  if(id!=='free'){const v=verdict||{};
-  if(v.source!=='membership'||v.tier!==id||!v.observed_at||isNaN(Date.parse(v.observed_at)))
+  if(v.source!=='membership'||v.tier!==id||!evidenceTimeGate(v.observed_at))
    return {error:'membership_verdict_required',tier:state.personal.tier,charging:'off',sellable:0};
-  state.personal.tierSource='membership';state.personal.tierObservedAt=v.observed_at;
+  state.personal.tierSource='membership';state.personal.tierObservedAt=String(v.observed_at).trim();
  }else{state.personal.tierSource=null;state.personal.tierObservedAt=null;}
  state.personal.tier=id;state.personal.plan=id;
  state.personal.storage=STORAGE[id];return personalCentre();}
@@ -245,8 +245,8 @@ function removeDataSource(name){const i=state.dataSources.findIndex(s=>s.name===
  if(i<0)return false;state.dataSources.splice(i,1);return true;}
 function erpPanel(groupId,snapshot){if(!state.erp.visibleTo.includes(groupId))return null;
  const tiers=['auto','semi-auto','manual'];const v=snapshot||{};
- if(tiers.includes(v.workorder)&&typeof v.source==='string'&&v.source.trim()&&v.observed_at&&!isNaN(Date.parse(v.observed_at))){
-  state.erp.workorder=v.workorder;state.erp.source=v.source.trim();state.erp.observedAt=v.observed_at;}
+ if(tiers.includes(v.workorder)&&typeof v.source==='string'&&v.source.trim()&&v.source.trim().length<=200&&evidenceTimeGate(v.observed_at)){
+  state.erp.workorder=v.workorder;state.erp.source=v.source.trim();state.erp.observedAt=String(v.observed_at).trim();}
  const wired=tiers.includes(state.erp.workorder)&&!!state.erp.source&&!!state.erp.observedAt;
  return {internalOnly:true,group:groupId,status:wired?'wired':'pending',
   workorder:wired?state.erp.workorder:null,source:wired?state.erp.source:null,
@@ -278,7 +278,7 @@ function toggleMediaPlay(media){if(state.media.playing){state.media.playing=fals
  const src=m&&typeof m.source==='string'?m.source.trim():'';
  const at=m&&typeof m.observed_at==='string'?m.observed_at.trim():'';
  let clean=false;try{const u=new URL(url);clean=u.protocol==='https:'&&!u.username&&!u.password;}catch(e){clean=false;}
- if(!clean||!src||!at||isNaN(Date.parse(at))||(m.kind&&m.kind!==state.media.kind)){
+ if(!clean||url.length>2000||!src||src.length>200||!evidenceTimeGate(at)||(m.kind&&m.kind!==state.media.kind)){
   state.media.playing=false;
   return {kind:state.media.kind,playing:false,previewOnly:true,status:'pending',error:'media_source_required',source:null,observed_at:null};}
  state.media.playing=true;state.media.sourceUrl=url;state.media.source=src;state.media.observedAt=at;
@@ -287,6 +287,8 @@ function toggleMediaPlay(media){if(state.media.playing){state.media.playing=fals
 function validTimeEvidence(v){if(typeof v!=='string')return false;const t=v.trim();
  if(!t||t.length>40||!/^\d{4}-\d{2}-\d{2}([T ].*)?$/.test(t))return false;
  return validDayKey(t.slice(0,10))&&Number.isFinite(Date.parse(t));}
+const EVIDENCE_FUTURE_SKEW_MS=5*60*1000;
+function evidenceTimeGate(v){return validTimeEvidence(v)&&Date.parse(String(v).trim())<=Date.now()+EVIDENCE_FUTURE_SKEW_MS;}
 function addReminder(text,at){const t=String(text||'').trim().slice(0,120);if(!t)return null;
  if(at!==undefined&&at!==null&&at!==''&&!validTimeEvidence(at))return null;
  state.reminderNextId=state.reminderNextId||state.reminders.reduce((a,r)=>Math.max(a,r.id||0),0)+1;

@@ -82,6 +82,11 @@ const bp=m.askBrain('军师');assert.strictEqual(bp.status,'pending');assert.str
 assert.strictEqual(m.askBrain('军师',{text:'x',source:'',observed_at:'2026-12-27T15:00:00+08:00'}).status,'pending');
 assert.strictEqual(m.askBrain('军师',{text:'x',source:'brain',observed_at:'junk'}).status,'pending');
 const ba=m.askBrain('军师',{text:'真回答',source:'brain',observed_at:'2026-12-27T15:00:00+08:00'});assert.strictEqual(ba.status,'answered');assert.strictEqual(ba.text,'真回答');assert.strictEqual(ba.source,'brain');
+assert.strictEqual(m.askBrain('军师',{text:'假答',source:'brain',observed_at:'2999-01-01T00:00:00Z'}).status,'pending');
+assert.strictEqual(m.askBrain('军师',{text:'假答',source:'brain',observed_at:'Dec 27, 2026'}).status,'pending');
+assert.strictEqual(m.askBrain('军师',{text:'x',source:'s'.repeat(5000),observed_at:'2026-12-27T15:00:00+08:00'}).status,'pending');
+assert.strictEqual(m.askBrain('军师',{text:'x'.repeat(5000),source:'brain',observed_at:'2026-12-27T15:00:00+08:00'}).status,'pending');
+assert.strictEqual(m.askBrain({toString:()=>'军师'}),null);assert.strictEqual(m.askBrain('x'.repeat(600)),null);
 assert.ok(m.helpText().includes('Esc'));
 assert.strictEqual(m.setMode('development'),'development');
 assert.strictEqual(m.previewTier('advanced').previewOnly,true);
@@ -127,6 +132,9 @@ assert.strictEqual(m.setPersonalTier('advanced',{source:'membership',tier:'advan
 const pc=m.setPersonalTier('advanced',{source:'membership',tier:'advanced',observed_at:'2026-12-27T14:57:00+08:00'});
 assert.strictEqual(pc.storage,'10G');assert.strictEqual(pc.tierSource,'membership');assert.strictEqual(pc.sellable,0);
 assert.strictEqual(m.setPersonalTier('free').tier,'free');
+assert.strictEqual(m.setPersonalTier('advanced',{source:'membership',tier:'advanced',observed_at:'2999-01-01T00:00:00Z'}).error,'membership_verdict_required');
+assert.strictEqual(m.setPersonalTier('advanced',{source:'membership',tier:'advanced',observed_at:'Dec 27, 2026'}).error,'membership_verdict_required');
+assert.strictEqual(m.personalCentre().tier,'free');
 assert.strictEqual(m.personalCentre().tierSource,null);
 assert.strictEqual(m.setPersonalTier('junk'),null);
 const ds=m.addDataSource('USDT','stablecoin','secretkey9999');
@@ -145,6 +153,9 @@ assert.strictEqual(m.erpPanel('office').internalOnly,true);
 assert.strictEqual(m.erpPanel('office').status,'pending');assert.strictEqual(m.erpPanel('office').workorder,null);
 assert.strictEqual(m.erpPanel('office',{workorder:'auto'}).status,'pending');
 assert.strictEqual(m.erpPanel('office',{workorder:'auto',source:'gw-erp',observed_at:'bad'}).status,'pending');
+assert.strictEqual(m.erpPanel('office',{workorder:'auto',source:'gw-erp',observed_at:'2999-01-01T00:00:00Z'}).status,'pending');
+assert.strictEqual(m.erpPanel('office',{workorder:'auto',source:'gw-erp',observed_at:'Dec 27, 2026'}).status,'pending');
+assert.strictEqual(m.erpPanel('office',{workorder:'auto',source:'s'.repeat(5000),observed_at:'2026-12-27T15:00:00+08:00'}).status,'pending');
 assert.strictEqual(m.erpPanel('office',{workorder:'semi-auto',source:'gw-erp',observed_at:'2026-12-27T15:00:00+08:00'}).status,'wired');
 assert.strictEqual(m.erpPanel('dev').workorder,'semi-auto');
 assert.strictEqual(m.erpPanel('public'),null);
@@ -157,6 +168,9 @@ assert.strictEqual(m.toggleMediaPlay().error,'media_source_required');
 assert.strictEqual(m.toggleMediaPlay({url:'http://example.com/a.mp3',source:'bus-media',observed_at:'2026-12-27T15:00:00+08:00'}).playing,false);
 assert.strictEqual(m.toggleMediaPlay({kind:'video',url:'https://example.com/a.mp3',source:'bus-media',observed_at:'2026-12-27T15:00:00+08:00'}).playing,false);
 assert.strictEqual(m.toggleMediaPlay({url:'https://example.com/a.mp3',source:'bus-media',observed_at:'bad'}).playing,false);
+assert.strictEqual(m.toggleMediaPlay({url:'https://example.com/a.mp3',source:'bus-media',observed_at:'2999-01-01T00:00:00Z'}).playing,false);
+assert.strictEqual(m.toggleMediaPlay({url:'https://example.com/a.mp3',source:'bus-media',observed_at:'Dec 27, 2026'}).playing,false);
+assert.strictEqual(m.toggleMediaPlay({url:'https://example.com/a.mp3',source:'s'.repeat(5000),observed_at:'2026-12-27T15:00:00+08:00'}).playing,false);
 const mp=m.toggleMediaPlay({url:'https://example.com/a.mp3',source:'bus-media',observed_at:'2026-12-27T15:00:00+08:00'});
 assert.strictEqual(mp.playing,true);assert.strictEqual(mp.source,'bus-media');
 assert.strictEqual(m.toggleMediaPlay().playing,false);
@@ -734,6 +748,7 @@ ck('event_responder_gate','duplicate_pending_sediment' in js and 'payload_bad' i
 ck('meaning_honesty_gate','local_preview_unwired' in js and 'original_untranslated' in js and "hits.length?'过'" not in js)
 ck('junshi_honesty_gate','triangulationReady' in js and "sources.length>=3?'过'" not in js and 'no_tagged_evidence' in js)
 ck('status_snapshot_gate','statusFreshness' in js and 'stale snapshot, not current truth' in js and 'TRUE_NUMBERS[k].total' in js)
+ck('evidence_time_gate','evidenceTimeGate' in js and 'EVIDENCE_FUTURE_SKEW_MS' in js and "isNaN(Date.parse(at))" not in js)
 for n, v in checks: print(n, 'PASS' if v else 'FAIL')
 ok = sum(v for _, v in checks)
 print(f"{ok}/{len(checks)}")

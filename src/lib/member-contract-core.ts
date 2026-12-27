@@ -307,6 +307,22 @@ export function applyMemberWebhook(
     ) {
       return { ok: false, reason: "bad_event", dedup: false, ledgerFirst: true, next: { seenEventIds: seen, subscriptions: subs } };
     }
+    // A cheaper/narrower payment never downgrades a tier already
+    // paid ahead: the switches bought through paidThroughDay stay
+    // until that day passes. Upgrade (superset switches) and any
+    // tier change after the paid period ends remain allowed.
+    if (
+      cur && cur.status === "active" && cur.tier !== entry.tier &&
+      validDay(cur.paidThroughDay) && cur.paidThroughDay >= todayDay
+    ) {
+      const curEntry = catalogEntry(cfg, cur.tier);
+      if (
+        curEntry === "unknown" || curEntry === null ||
+        !curEntry.switches.every((sw) => entry.switches.includes(sw))
+      ) {
+        return { ok: false, reason: "bad_event", dedup: false, ledgerFirst: true, next: { seenEventIds: seen, subscriptions: subs } };
+      }
+    }
     subs.set(event.userId, {
       tier: entry.tier, status: "active", paidThroughDay: event.paidThroughDay,
     });

@@ -184,6 +184,19 @@ describe("scoreRerankCandidates", () => {
     expect(ai.run).toHaveBeenCalledTimes(1);
     expect(ai.run).toHaveBeenCalledWith(RERANK_MODEL, { query: "q", contexts: [{ text: "one" }, { text: "two" }], top_k: 2 });
   });
+  it("body121: query cap drops a split astral char whole and strips stored lone surrogates", async () => {
+    const seen: string[] = [];
+    const ai = aiReturning(async (_model, input) => {
+      seen.push((input as { query: string }).query);
+      return { response: [{ id: 0, score: 1 }, { id: 1, score: 0 }] };
+    });
+    // Astral char straddling the 256 cap is dropped whole, never sent as a lone high surrogate.
+    await scoreRerankCandidates("a".repeat(255) + "\u{1F600}", cands, envWith(ai));
+    expect(seen[0]).toBe("a".repeat(255));
+    // A complete astral char inside the cap is kept; a stored lone surrogate is stripped.
+    await scoreRerankCandidates("ok \u{1F600}\ud800 end", cands, envWith(ai));
+    expect(seen[1]).toBe("ok \u{1F600} end");
+  });
   it("rejects a malformed answer and an AI error", async () => {
     await expect(scoreRerankCandidates("q", cands, envWith(aiReturning(async () => ({ data: [[1]] }))))).rejects.toThrow();
     await expect(scoreRerankCandidates("q", cands, envWith(aiReturning(async () => { throw new Error("3040: capacity"); })))).rejects.toThrow(/capacity/);

@@ -3,6 +3,7 @@ import type { RerankMode } from "../config";
 import type { Env } from "../env";
 import type { VectorizeMatch } from "./math";
 import { queryRelevantWindow } from "./snippet";
+import { sliceWholeChars, stripLoneSurrogates } from "../text/chunk";
 import type { RerankRoute, RerankTuning } from "./types";
 import { vectorSortKey } from "../vectorize/ids";
 
@@ -172,7 +173,7 @@ export async function scoreRerankCandidates(query: string, candidates: readonly 
   try {
     // Inside the try: a synchronous throw from AI.run (absent binding, a mock returning a non-promise) must still clear the timer.
     const call = Promise.resolve((env.AI as unknown as { run(model: string, input: unknown): unknown })
-      .run(RERANK_MODEL, { query: query.slice(0, RERANK_QUERY_MAX_CHARS), contexts: candidates.map(c => ({ text: c.text })), top_k: candidates.length }));
+      .run(RERANK_MODEL, { query: sliceWholeChars(stripLoneSurrogates(query), RERANK_QUERY_MAX_CHARS), contexts: candidates.map(c => ({ text: c.text })), top_k: candidates.length }));
     call.catch(() => undefined);
     const raw = await Promise.race([call, guard]);
     if (raw === TIMED_OUT) throw new RerankTimeout("reranker timed out");
@@ -359,7 +360,7 @@ export async function rerankStep(o: RerankStepInput): Promise<RerankStepResult> 
   } catch (e) {
     const route = e instanceof RerankTimeout ? "timeout" : "error";
     const ms = performance.now() - started;
-    console.error(JSON.stringify({ rerank: route, ms: Math.round(ms), reason: route === "error" && e instanceof Error ? e.message.slice(0, 120) : undefined }));
+    console.error(JSON.stringify({ rerank: route, ms: Math.round(ms), reason: route === "error" && e instanceof Error ? sliceWholeChars(stripLoneSurrogates(e.message), 120) : undefined }));
     if (++consecutiveFailures >= RERANK_BREAKER_FAILURES) tripBreaker(o);
     return { route, ms };
   }

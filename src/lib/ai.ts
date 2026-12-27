@@ -175,6 +175,16 @@ function incompleteReason(d: any, expectedModel?: string): string | null {
   if (d?.choices !== undefined && d?.choices !== null) {
     if (!Array.isArray(d.choices) || d.choices.length > 1) return "invalid_choices";
     const choice = d.choices[0];
+    // Brain blueprint body72: body67 gated non-object message/delta
+    // holders, but the choice itself was never shape-checked — a
+    // choice that is not an object at all ("poison" / 42 / true
+    // beside a clean top-level response on the stream face) was
+    // skipped by every choice gate and silently dropped while the
+    // clean text passed as the finished answer, a second channel
+    // in choice clothing. A present choice must be a plain object;
+    // null/empty-object placeholders pass.
+    if (choice !== undefined && choice !== null &&
+        (typeof choice !== "object" || Array.isArray(choice))) return "invalid_channel";
     if (choice?.index !== undefined && choice?.index !== null && choice.index !== 0) return "invalid_choice_index";
     for (const role of [choice?.message?.role, choice?.delta?.role]) {
       if (role !== undefined && role !== null && role !== "assistant") return "invalid_role";

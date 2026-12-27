@@ -904,4 +904,26 @@ const env = makeTestEnv(undefined, { CHAT_API_KEY: "test-key" });
     workers.AI.run = vi.fn().mockImplementation(async () => streamOf([{ type: "text", text: "ok" }])) as any;
     expect(await chatComplete(workers, DEFAULTS, OPTS)).toBe("ok");
   });
+
+  it("brain body72: non-object choice beside clean text fails closed on both chat faces", async () => {
+    const env = makeTestEnv(undefined, { CHAT_API_KEY: "test-key" });
+    for (const choice of ["poison", 42, true, ["poison"]]) {
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({
+        response: "ok", choices: [choice],
+      }), { status: 200, headers: { "Content-Type": "application/json" } })));
+      await expect(chatComplete(env, EXTERNAL, OPTS)).rejects.toThrow(/incomplete.*invalid_channel/);
+    }
+    const workers = makeTestEnv();
+    const streamOf = (choice: unknown) => new Response(
+      `data: ${JSON.stringify({ response: "ok", choices: [choice], finish_reason: "stop" })}\n\ndata: [DONE]\n\n`,
+    ).body;
+    for (const choice of ["poison", 42, true]) {
+      workers.AI.run = vi.fn().mockImplementation(async () => streamOf(choice)) as any;
+      await expect(chatComplete(workers, DEFAULTS, OPTS)).rejects.toThrow(/incomplete.*invalid_channel/);
+    }
+    for (const choice of [null, {}]) {
+      workers.AI.run = vi.fn().mockImplementation(async () => streamOf(choice)) as any;
+      expect(await chatComplete(workers, DEFAULTS, OPTS)).toBe("ok");
+    }
+  });
 });

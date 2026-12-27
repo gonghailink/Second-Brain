@@ -464,9 +464,14 @@ export function createMemberRenewal(
   cfg: MemberContractConfig,
   ledger: MemberLedger,
   req: MemberRenewRequest,
+  todayDay: number,
 ): MemberRenewResult {
+  // Renewal judges the row against the configured grace horizon,
+  // so it takes the same clock as the webhook/refund/entitlement
+  // faces: without today it cannot tell a polluted future grace
+  // day from legit late-failure grace minted today.
   if (
-    !req || typeof req !== "object" ||
+    !req || typeof req !== "object" || !validDay(todayDay) ||
     !cleanId(req.userId) || !cleanId(req.idempotencyKey)
   ) return { ok: false, reason: "bad_request" };
   if (!validLedger(ledger)) return { ok: false, reason: "bad_request" };
@@ -487,13 +492,19 @@ export function createMemberRenewal(
   ) return { ok: false, reason: "no_active_subscription" };
   // A legacy/polluted row the entitlement face already refuses
   // (active with no paid-through day, grace with no grace day or
-  // a far-future horizon) must not mint an off-session charge:
-  // renewal follows the same well-formed-row rule as entitlement.
+  // a grace horizon past the configured grace) must not mint an
+  // off-session charge: renewal follows the same well-formed-row
+  // rule as entitlement (body48), not the old flat +366 ceiling
+  // that let a 7-day-grace config renew on a grace day 200 days
+  // out. Cancel grace (paid-through + configured grace) and
+  // late-failure grace (failure day + configured grace) both
+  // stay inside max(today, paidThroughDay) + graceCap.
   if (
     !validDay(sub.paidThroughDay) ||
     (sub.status === "grace" &&
       (!validDay(sub.graceUntilDay) ||
-        (sub.graceUntilDay as number) > (sub.paidThroughDay as number) + 366))
+        (sub.graceUntilDay as number) >
+          Math.max(todayDay, sub.paidThroughDay as number) + graceCap(cfg)))
   ) return { ok: false, reason: "no_active_subscription" };
   if (!cleanMandate(req.mandateToken))
     return { ok: false, reason: "no_mandate" };

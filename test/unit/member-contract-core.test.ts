@@ -64,12 +64,12 @@ describe("member four-face contract", () => {
     expect(r.reason).toBe("amount_mismatch");
   });
   it("renew refuses closed, no mandate, no subscription", () => {
-    expect(createMemberRenewal(cfg, paid, { userId: "u1", mandateToken: "tok", idempotencyKey: "k" })).toEqual({ ok: false, reason: "sellable_closed" });
-    expect(createMemberRenewal(open, paid, { userId: "u1", mandateToken: null, idempotencyKey: "k" })).toEqual({ ok: false, reason: "no_mandate" });
-    expect(createMemberRenewal(open, empty, { userId: "u9", mandateToken: "tok", idempotencyKey: "k" })).toEqual({ ok: false, reason: "no_active_subscription" });
+    expect(createMemberRenewal(cfg, paid, { userId: "u1", mandateToken: "tok", idempotencyKey: "k" }, 110)).toEqual({ ok: false, reason: "sellable_closed" });
+    expect(createMemberRenewal(open, paid, { userId: "u1", mandateToken: null, idempotencyKey: "k" }, 110)).toEqual({ ok: false, reason: "no_mandate" });
+    expect(createMemberRenewal(open, empty, { userId: "u9", mandateToken: "tok", idempotencyKey: "k" }, 110)).toEqual({ ok: false, reason: "no_active_subscription" });
   });
   it("renew open: off-session MIT token only", () => {
-    const r = createMemberRenewal(open, paid, { userId: "u1", mandateToken: "tok", idempotencyKey: "k" });
+    const r = createMemberRenewal(open, paid, { userId: "u1", mandateToken: "tok", idempotencyKey: "k" }, 110);
     expect(r.ok && r.mode).toBe("off_session_mit");
     expect(r.ok && r.amountCents).toBe(1500);
   });
@@ -154,13 +154,13 @@ describe("member contract honesty gate (body33)", () => {
   });
   it("renewal refuses negative/fractional price, blank mandate, unknown sub status", () => {
     const neg = { ...open, catalog: [{ tier: "entry", priceCents: -1500, currency: "USD", switches: ["data1"] }] };
-    expect(createMemberRenewal(neg, paid, { userId: "u1", mandateToken: "tok", idempotencyKey: "k" }).ok).toBe(false);
+    expect(createMemberRenewal(neg, paid, { userId: "u1", mandateToken: "tok", idempotencyKey: "k" }, 110).ok).toBe(false);
     const frac = { ...open, catalog: [{ tier: "entry", priceCents: 1500.5, currency: "USD", switches: ["data1"] }] };
-    expect(createMemberRenewal(frac, paid, { userId: "u1", mandateToken: "tok", idempotencyKey: "k" }).ok).toBe(false);
-    expect(createMemberRenewal(open, paid, { userId: "u1", mandateToken: "  ", idempotencyKey: "k" }))
+    expect(createMemberRenewal(frac, paid, { userId: "u1", mandateToken: "tok", idempotencyKey: "k" }, 110).ok).toBe(false);
+    expect(createMemberRenewal(open, paid, { userId: "u1", mandateToken: "  ", idempotencyKey: "k" }, 110))
       .toEqual({ ok: false, reason: "no_mandate" });
     const weird: MemberLedger = { seenEventIds: new Set(), subscriptions: new Map([["u1", { tier: "entry", status: "trial" as never }]]) };
-    expect(createMemberRenewal(open, weird, { userId: "u1", mandateToken: "tok", idempotencyKey: "k" }).ok).toBe(false);
+    expect(createMemberRenewal(open, weird, { userId: "u1", mandateToken: "tok", idempotencyKey: "k" }, 110).ok).toBe(false);
   });
   it("entitlement: truthy admin, unknown status, NaN today never grant", () => {
     expect(memberEntitlement(cfg, paid, "u1", "api", "yes" as never, 100)).toBe(false);
@@ -213,7 +213,7 @@ describe("member contract canonical identity gate (body34)", () => {
     for (const bad of badLedgers) {
       expect(() => applyMemberWebhook(cfg, bad, { id: "z1", type: "refund", userId: "u1" }, true, 100)).not.toThrow();
       expect(applyMemberWebhook(cfg, bad, { id: "z1", type: "refund", userId: "u1" }, true, 100).ok).toBe(false);
-      expect(createMemberRenewal(open, bad, { userId: "u1", mandateToken: "tok", idempotencyKey: "k" }).ok).toBe(false);
+      expect(createMemberRenewal(open, bad, { userId: "u1", mandateToken: "tok", idempotencyKey: "k" }, 110).ok).toBe(false);
       expect(applyMemberRefund(cfg, bad, { userId: "u1", eventId: "z2", amountCents: 1500 }, 100).ok).toBe(false);
       expect(memberEntitlement(cfg, bad, "u1", "data1", false, 100)).toBe(false);
     }
@@ -235,7 +235,7 @@ describe("member contract reserved floor + idempotency echo gate (body35)", () =
     ] };
     expect(memberEntitlement(polluted, paid, "u1", "data1", false, 100)).toBe(false);
     expect(createMemberOrder(polluted, { userId: "u1", tier: "entry", period: "month", idempotencyKey: "k" }).ok).toBe(false);
-    expect(createMemberRenewal(polluted, paid, { userId: "u1", mandateToken: "tok", idempotencyKey: "k" }).ok).toBe(false);
+    expect(createMemberRenewal(polluted, paid, { userId: "u1", mandateToken: "tok", idempotencyKey: "k" }, 110).ok).toBe(false);
     // honest config still works
     expect(memberEntitlement(cfg, paid, "u1", "data1", false, 100)).toBe(true);
   });
@@ -244,26 +244,26 @@ describe("member contract reserved floor + idempotency echo gate (body35)", () =
     expect(o.ok && o.metadata.idempotencyKey).toBe("ord-123");
     const o2 = createMemberOrder(open, { userId: "u1", tier: "entry", period: "month", idempotencyKey: "ord-123" });
     expect(o2).toEqual(o);
-    const r = createMemberRenewal(open, paid, { userId: "u1", mandateToken: "tok", idempotencyKey: "ren-9" });
+    const r = createMemberRenewal(open, paid, { userId: "u1", mandateToken: "tok", idempotencyKey: "ren-9" }, 110);
     expect(r.ok && r.idempotencyKey).toBe("ren-9");
   });
 });
 
 describe("member contract mandate echo + safe money gate (body36)", () => {
   it("renewal intent carries exact mandate token and identity downstream", () => {
-    const r = createMemberRenewal(open, paid, { userId: "u1", mandateToken: "tok_abc-123", idempotencyKey: "ren-10" });
+    const r = createMemberRenewal(open, paid, { userId: "u1", mandateToken: "tok_abc-123", idempotencyKey: "ren-10" }, 110);
     expect(r.ok && r.mandateToken).toBe("tok_abc-123");
     expect(r.ok && r.userId).toBe("u1");
     expect(r.ok && r.tier).toBe("entry");
     for (const bad of [" tok_abc-123", "tok_abc-123 ", "tok abc", "tok\nabc"]) {
-      expect(createMemberRenewal(open, paid, { userId: "u1", mandateToken: bad, idempotencyKey: "k" }))
+      expect(createMemberRenewal(open, paid, { userId: "u1", mandateToken: bad, idempotencyKey: "k" }, 110))
         .toEqual({ ok: false, reason: "no_mandate" });
     }
   });
   it("unsafe-integer price and grace config never mint unsafe money or eternal grace", () => {
     const huge = { ...open, catalog: [{ tier: "entry", priceCents: Number.MAX_SAFE_INTEGER + 1, currency: "USD", switches: ["data1"] }] };
     expect(createMemberOrder(huge, { userId: "u1", tier: "entry", period: "month", idempotencyKey: "k" }).ok).toBe(false);
-    expect(createMemberRenewal(huge, paid, { userId: "u1", mandateToken: "tok", idempotencyKey: "k" }).ok).toBe(false);
+    expect(createMemberRenewal(huge, paid, { userId: "u1", mandateToken: "tok", idempotencyKey: "k" }, 110).ok).toBe(false);
     const eternal = { ...cfg, graceDays: Number.MAX_SAFE_INTEGER };
     const g = applyMemberWebhook(eternal, paid, { id: "g36", type: "refund", userId: "u1" }, true, 110).next;
     expect(g.subscriptions.get("u1")?.graceUntilDay).toBe(110);
@@ -523,17 +523,17 @@ describe("member contract renewal-after-refund gate (body46)", () => {
     expect(grace.subscriptions.get("u1")).toEqual(
       { tier: "entry", status: "grace", graceUntilDay: 117, paidThroughDay: 130 });
     expect(createMemberRenewal(open, grace,
-      { userId: "u1", mandateToken: "tok", idempotencyKey: "k46" }))
+      { userId: "u1", mandateToken: "tok", idempotencyKey: "k46" }, 110))
       .toEqual({ ok: false, reason: "no_active_subscription" });
   });
   it("cancel/failure grace still renews (retry), active still renews", () => {
     const grace = applyMemberWebhook(cfg, paid,
       { id: "r46b", type: "payment_failed", userId: "u1" }, true, 110).next;
     const r = createMemberRenewal(open, grace,
-      { userId: "u1", mandateToken: "tok", idempotencyKey: "k46b" });
+      { userId: "u1", mandateToken: "tok", idempotencyKey: "k46b" }, 110);
     expect(r.ok).toBe(true);
     expect(createMemberRenewal(open, paid,
-      { userId: "u1", mandateToken: "tok", idempotencyKey: "k46c" }).ok).toBe(true);
+      { userId: "u1", mandateToken: "tok", idempotencyKey: "k46c" }, 110).ok).toBe(true);
   });
 });
 
@@ -550,17 +550,17 @@ describe("member contract renewal polluted-row gate (body47)", () => {
       { tier: "entry", status: "grace", graceUntilDay: 99999, paidThroughDay: 130 },
     ]) {
       expect(createMemberRenewal(open, ledgerOf(sub),
-        { userId: "u1", mandateToken: "tok", idempotencyKey: "k47" }))
+        { userId: "u1", mandateToken: "tok", idempotencyKey: "k47" }, 110))
         .toEqual({ ok: false, reason: "no_active_subscription" });
     }
   });
   it("well-formed active and cancel-grace rows still renew", () => {
     expect(createMemberRenewal(open, paid,
-      { userId: "u1", mandateToken: "tok", idempotencyKey: "k47b" }).ok).toBe(true);
+      { userId: "u1", mandateToken: "tok", idempotencyKey: "k47b" }, 110).ok).toBe(true);
     const grace = applyMemberWebhook(cfg, paid,
       { id: "r47c", type: "cancel", userId: "u1" }, true, 110).next;
     expect(createMemberRenewal(open, grace,
-      { userId: "u1", mandateToken: "tok", idempotencyKey: "k47c" }).ok).toBe(true);
+      { userId: "u1", mandateToken: "tok", idempotencyKey: "k47c" }, 110).ok).toBe(true);
   });
 });
 
@@ -757,5 +757,38 @@ describe("member contract polluted grace rejoin gate (body54)", () => {
     const shorten = applyMemberWebhook(cfg, cancelGrace,
       { id: "r54e", type: "payment_succeeded", userId: "u1", tier: "entry", amountCents: 1500, paidThroughDay: 120 }, true, 112);
     expect(shorten.ok).toBe(false);
+  });
+});
+
+describe("member contract renewal grace config horizon gate (body55)", () => {
+  const ledgerOf = (sub: unknown): MemberLedger => ({
+    seenEventIds: new Set(),
+    subscriptions: new Map([["u1", sub as never]]),
+  });
+  it("polluted grace beyond configured horizon cannot mandate-renew", () => {
+    for (const graceUntilDay of [138, 200, 466]) {
+      const bad = ledgerOf({ tier: "high", status: "grace", graceUntilDay, paidThroughDay: 130 });
+      expect(memberEntitlement(cfg, bad, "u1", "api", false, 100)).toBe(false);
+      expect(createMemberRenewal(open, bad,
+        { userId: "u1", mandateToken: "tok", idempotencyKey: "k55" }, 100))
+        .toEqual({ ok: false, reason: "no_active_subscription" });
+    }
+  });
+  it("cancel grace, late-failure grace and active still renew; bad clock refused", () => {
+    const cancelGrace = applyMemberWebhook(cfg, paid,
+      { id: "r55a", type: "cancel", userId: "u1" }, true, 110).next;
+    expect(createMemberRenewal(open, cancelGrace,
+      { userId: "u1", mandateToken: "tok", idempotencyKey: "k55b" }, 110).ok).toBe(true);
+    const lateGrace = applyMemberWebhook(cfg, paid,
+      { id: "r55b", type: "payment_failed", userId: "u1" }, true, 200).next;
+    expect(lateGrace.subscriptions.get("u1")?.graceUntilDay).toBe(207);
+    expect(createMemberRenewal(open, lateGrace,
+      { userId: "u1", mandateToken: "tok", idempotencyKey: "k55c" }, 200).ok).toBe(true);
+    expect(createMemberRenewal(open, paid,
+      { userId: "u1", mandateToken: "tok", idempotencyKey: "k55d" }, 110).ok).toBe(true);
+    for (const todayDay of [NaN, -1, 110.5]) {
+      expect(createMemberRenewal(open, paid,
+        { userId: "u1", mandateToken: "tok", idempotencyKey: "k55e" }, todayDay).ok).toBe(false);
+    }
   });
 });

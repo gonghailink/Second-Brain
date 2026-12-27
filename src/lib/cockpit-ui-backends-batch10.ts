@@ -1924,19 +1924,45 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         // Search runs over ALL members server-side: filtering only
         // the loaded page would silently miss members past page 1.
         const query = typeof args[2] === "string" ? args[2].trim().slice(0, 128) : "";
+        // Tier filter runs server-side over ALL members too: tier
+        // is derived per member from the ledger, so filtering
+        // only the loaded page would miss everyone past page 1
+        // and claim none exist. Scan (bounded) deriving tier
+        // cheaply, then verdicts only for the matched page.
+        const tierFilter = ["free", "entry", "medium", "advanced"].includes(args[3] as string)
+          ? args[3] as string : null;
         const like = "%" + query.replace(/[\\%_]/g, "\\$&") + "%";
-        // Fetch one extra row so truncation is explicit (has_more),
-        // never a silent cap: blueprint is one table seeing all.
-        const fetched = (await db.prepare(query
-          ? `SELECT id AS user_id, name FROM users
-             WHERE id LIKE ? ESCAPE '\\' OR name LIKE ? ESCAPE '\\'
-             ORDER BY created_at ASC, id ASC LIMIT ? OFFSET ?`
-          : `SELECT id AS user_id, name FROM users ORDER BY created_at ASC, id ASC LIMIT ? OFFSET ?`,
-        ).bind(...(query ? [like, like, limit + 1, offset] : [limit + 1, offset]))
-          .all<{ user_id: string; name: string | null }>()).results ?? [];
-        const hasMore = fetched.length > limit;
-        const users = hasMore ? fetched.slice(0, limit) : fetched;
         const tierSwitchConfig = await tierSwitchConfigOrNull(db);
+        let users: { user_id: string; name: string | null }[];
+        let hasMore: boolean;
+        if (tierFilter) {
+          const SCAN_CAP = 2000;
+          const scanned = (await db.prepare(query
+            ? `SELECT id AS user_id, name FROM users
+               WHERE id LIKE ? ESCAPE '\\' OR name LIKE ? ESCAPE '\\'
+               ORDER BY created_at ASC, id ASC LIMIT ?`
+            : `SELECT id AS user_id, name FROM users ORDER BY created_at ASC, id ASC LIMIT ?`,
+          ).bind(...(query ? [like, like, SCAN_CAP + 1] : [SCAN_CAP + 1]))
+            .all<{ user_id: string; name: string | null }>()).results ?? [];
+          const matched = [];
+          for (const u of scanned.slice(0, SCAN_CAP)) {
+            const c: any = await planMemberCenterFace(
+              db, session, u.user_id, [], Date.now(), tierSwitchConfig);
+            if (c.current_tier === tierFilter) matched.push(u);
+          }
+          hasMore = matched.length > offset + limit || scanned.length > SCAN_CAP;
+          users = matched.slice(offset, offset + limit);
+        } else {
+          const fetched = (await db.prepare(query
+            ? `SELECT id AS user_id, name FROM users
+               WHERE id LIKE ? ESCAPE '\\' OR name LIKE ? ESCAPE '\\'
+               ORDER BY created_at ASC, id ASC LIMIT ? OFFSET ?`
+            : `SELECT id AS user_id, name FROM users ORDER BY created_at ASC, id ASC LIMIT ? OFFSET ?`,
+          ).bind(...(query ? [like, like, limit + 1, offset] : [limit + 1, offset]))
+            .all<{ user_id: string; name: string | null }>()).results ?? [];
+          hasMore = fetched.length > limit;
+          users = hasMore ? fetched.slice(0, limit) : fetched;
+        }
         const rows = [];
         for (const u of users) {
           const subject = { ...session, userId: u.user_id, role: "member" as const };
@@ -1956,7 +1982,7 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
             tier_switches: center.tier_switches ?? null,
           });
         }
-        return planMemberAccountsFace(session, rows, Date.now(), { offset, limit, has_more: hasMore, query });
+        return planMemberAccountsFace(session, rows, Date.now(), { offset, limit, has_more: hasMore, query, tier_filter: tierFilter });
       },
 
       // Skill center face （技能中心）: own AI skills list /

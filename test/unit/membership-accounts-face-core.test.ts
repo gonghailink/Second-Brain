@@ -67,5 +67,11 @@ describe("member accounts column", () => {
     expect(bad.query).toBeNull();
     const none: any = planMemberAccountsFace(admin, rows);
     expect(none.query).toBeNull();
+    const tf = planMemberAccountsFace(admin, rows,
+      Date.parse("2026-12-27T00:00:00Z"), { tier_filter: "medium" });
+    expect(tf.tier_filter).toBe("medium");
+    const badTf = planMemberAccountsFace(admin, rows,
+      Date.parse("2026-12-27T00:00:00Z"), { tier_filter: "gold" } as any);
+    expect(badTf.tier_filter).toBeNull();
   });
 });

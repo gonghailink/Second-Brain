@@ -3,8 +3,8 @@
   "use strict";
   function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
   function valid(r){return r&&r.ok===true&&r.price===null&&Array.isArray(r.accounts)&&r.total===r.accounts.length;}
-  async function callAccounts(fetchFn,offset,query){
-    var res=await fetchFn("/cockpit/api/call",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({column:"membership-switch",method:"member_accounts",args:[50,offset||0,String(query||"").trim().slice(0,128)]})});
+  async function callAccounts(fetchFn,offset,query,tier){
+    var res=await fetchFn("/cockpit/api/call",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({column:"membership-switch",method:"member_accounts",args:[50,offset||0,String(query||"").trim().slice(0,128),TIER_ZH[tier]?tier:""]})});
     var data=await res.json(); var result=data&&data.result;
     if(!res.ok||!valid(result)) throw new Error("bad_member_accounts_response");
     return result;
@@ -35,6 +35,7 @@
       +"<table class=\"member-accounts\"><thead><tr><th>账号</th><th>名称</th><th>档位</th><th>开通情况</th><th>开关</th><th>到期</th><th>宽限</th></tr></thead><tbody>"+(rows||'<tr><td colspan="7">无符合账号</td></tr>')+"</tbody></table>"
       +"<p>已加载"+r.total+"个会员，已开通"+r.active_count+"个，当前显示"+list.length+"个。点行看开关详情。"
       +(r.query?'（全库搜索：'+esc(r.query)+'）':"")
+      +(r.tier_filter?'（全库档位筛选：'+esc(TIER_ZH[r.tier_filter]||r.tier_filter)+'）':"")
       +(r.has_more?' 还有更多会员未加载。<button type="button" data-member-more>加载更多</button>':"")+"</p>";
   }
   function mergeAccounts(r,next){
@@ -44,7 +45,7 @@
     return {ok:true,price:null,sellable:0,charging:false,accounts:accounts,tier_summary:summary,
       total:accounts.length,active_count:accounts.filter(function(a){return a.status_zh==="已开通";}).length,
       grace_count:accounts.filter(function(a){return a.status_zh==="宽限中";}).length,
-      has_more:next.has_more===true,next_offset:next.next_offset,query:next.query||r.query||null};
+      has_more:next.has_more===true,next_offset:next.next_offset,query:next.query||r.query||null,tier_filter:next.tier_filter||r.tier_filter||null};
   }
   var api={callAccounts:callAccounts,renderAccounts:renderAccounts,filterAccounts:filterAccounts,mergeAccounts:mergeAccounts};
   if(typeof module!=="undefined"&&module.exports) module.exports=api;
@@ -61,12 +62,20 @@
         host.innerHTML=renderAccounts(r,qv,tv);
         var nq=host.querySelector("[data-member-search]");
         if(nq&&e.target===q){nq.focus();try{nq.setSelectionRange(pos,pos);}catch(_){}}
+        if(e.target===t){
+          var tseq=++searchSeq;
+          callAccounts(window.fetch.bind(window),0,qv,tv).then(function(next){
+            if(tseq!==searchSeq) return;
+            r=next;host.innerHTML=renderAccounts(r,qv,tv);
+          }).catch(function(){});
+          return;
+        }
         if(e.target!==q) return;
         // Search all members server-side (debounced); local filter
         // alone would miss everyone past the loaded page.
         clearTimeout(searchTimer); var seq=++searchSeq;
         searchTimer=setTimeout(function(){
-          callAccounts(window.fetch.bind(window),0,qv).then(function(next){
+          callAccounts(window.fetch.bind(window),0,qv,tv).then(function(next){
             if(seq!==searchSeq) return;
             r=next;host.innerHTML=renderAccounts(r,qv,tv);
             var sq=host.querySelector("[data-member-search]");
@@ -77,8 +86,8 @@
       host.addEventListener("click",function(e){
         if(e.target.closest&&e.target.closest("[data-member-more]")){
           e.target.disabled=true;
-          callAccounts(window.fetch.bind(window),r.next_offset,r.query||"").then(function(next){
-            r=mergeAccounts(r,next);host.innerHTML=renderAccounts(r);
+          callAccounts(window.fetch.bind(window),r.next_offset,r.query||"",r.tier_filter||"").then(function(next){
+            r=mergeAccounts(r,next);host.innerHTML=renderAccounts(r,r.query||"",r.tier_filter||"");
           }).catch(function(){e.target.disabled=false;});
           return;
         }

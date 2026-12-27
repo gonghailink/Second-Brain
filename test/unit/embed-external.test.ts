@@ -990,4 +990,21 @@ const env = makeTestEnv(undefined, { EMBEDDING_API_KEY: "test-key" });
     expect(vectors).toHaveLength(150);
     expect(vectors.every((v, i) => Math.abs(v[1] / v[0] - i) < 1e-9)).toBe(true);
   });
+
+  it("body93: first batch failure stops remaining batches from starting", async () => {
+    const fn = vi.fn().mockImplementation(async (_url: string, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body ?? "{}"));
+      const input = body.input as string[];
+      if (input[0] === "t0") return new Response("bad", { status: 400 });
+      await new Promise(r => setTimeout(r, 20));
+      const data = input.map((t, i) => ({ index: i, embedding: [1, 0, 0] }));
+      return new Response(JSON.stringify({ data }), { status: 200, headers: { "Content-Type": "application/json" } });
+    });
+    vi.stubGlobal("fetch", fn);
+    const env = makeTestEnv(undefined, { EMBEDDING_API_KEY: "test-key" });
+    const texts = Array.from({ length: 150 }, (_, i) => `t${i}`);
+    await expect(embedMany(texts, env, EXTERNAL)).rejects.toThrow("HTTP 400");
+    // Only the initial pool of 4 batches started; batches 5-6 never ran.
+    expect(fn.mock.calls.length).toBeLessThanOrEqual(4);
+  });
 });

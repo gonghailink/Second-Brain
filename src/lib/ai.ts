@@ -1539,11 +1539,24 @@ export async function embedMany(texts: readonly string[], env: Env, config: Read
   for (let i = 0; i < unique.length; i += size) batches.push(unique.slice(i, i + size));
   const batchResults: number[][][] = new Array(batches.length);
   let nextBatch = 0;
+  // Brain blueprint body93: body92's pool rejected on the first batch
+  // failure via Promise.all, but the other pool workers kept claiming
+  // and running the remaining batches — burning quota/rate budget on
+  // a call already doomed to throw, worst exactly when the upstream
+  // is degraded. First failure stops new batches from starting;
+  // in-flight batches settle, the original error still rejects.
+  let batchFailed = false;
   const poolWorker = async (): Promise<void> => {
     for (;;) {
+      if (batchFailed) return;
       const index = nextBatch++;
       if (index >= batches.length) return;
-      batchResults[index] = await runBatch(batches[index]);
+      try {
+        batchResults[index] = await runBatch(batches[index]);
+      } catch (e) {
+        batchFailed = true;
+        throw e;
+      }
     }
   };
   await Promise.all(Array.from({ length: Math.min(4, batches.length) }, () => poolWorker()));

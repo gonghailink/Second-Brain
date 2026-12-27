@@ -1793,14 +1793,17 @@ document.addEventListener('DOMContentLoaded',function(){
 var NODES=[["catalog","目录"],["subscription","订阅"],["entitlement","开关"],["payment","支付"],["invoice","账单"],["overdue","宽限"],["bus_ticket","总线验票"],["cockpit_buy","驾驶舱购买"]];
 var EDGES=[["catalog","subscription"],["subscription","entitlement"],["payment","subscription"],["payment","invoice"],["subscription","overdue"],["entitlement","bus_ticket"],["cockpit_buy","payment"]];
 var RESERVED=["matrix","call","strategist_api"];
-var tiers=[{id:"free",price_cents:0,switches:["data"]},{id:"entry",price_cents:1500,switches:["data"]},{id:"medium",price_cents:3500,switches:["data"]},{id:"advanced",price_cents:7000,switches:["data"]}];
+var tiers=["free","entry","medium","advanced"].map(function(id){return{id:id,price_cents:null,switches:["data"]};});
+function applyCatalogue(c){if(!c||!Array.isArray(c.tiers))return false;c.tiers.forEach(function(row){var t=tiers.find(function(x){return x.id===(row.tier||row.id);});if(t)t.price_cents=Number.isInteger(row.price_cents)?row.price_cents:null;});renderTiers();return true;}
+function loadCatalogue(f){return (f||fetch)("/cockpit/api/membership/catalogue").then(function(r){if(!r.ok)throw new Error("catalogue");return r.json();}).then(applyCatalogue).catch(function(){renderTiers();return false;});}
 var board=document.getElementById("mvc-board"); if(!board) return;
 NODES.forEach(function(n,i){var d=document.createElement("div");d.textContent=n[1];d.dataset.node=n[0];d.draggable=true;d.style.cssText="position:absolute;padding:8px 12px;border:1px solid currentColor;border-radius:999px;cursor:grab;left:"+(20+(i%4)*180)+"px;top:"+(20+Math.floor(i/4)*110)+"px";d.addEventListener("dragend",function(e){d.style.left=Math.max(0,e.offsetX)+"px";d.style.top=Math.max(0,e.offsetY)+"px";});board.appendChild(d);});
 var box=document.getElementById("mvc-tiers");
-tiers.forEach(function(t){var l=document.createElement("label");l.textContent=t.id+" 价格(分) ";var inp=document.createElement("input");inp.type="number";inp.min="0";inp.value=t.price_cents;inp.dataset.tier=t.id;l.appendChild(inp);box.appendChild(l);});
+function renderTiers(){box.innerHTML="";tiers.forEach(function(t){var l=document.createElement("label");l.textContent=t.id+" 价格(分) ";var inp=document.createElement("input");inp.type="number";inp.min="0";inp.value=t.price_cents===null?"":t.price_cents;inp.placeholder="—";inp.dataset.tier=t.id;l.appendChild(inp);box.appendChild(l);});}
+renderTiers();loadCatalogue();
 function validate(g){if(g.sellable!==0||g.charging!==false)return "stop_sale";if(g.buy_surface!=="cockpit_only"||g.address_exposed)return "surface";for(var i=0;i<g.tiers.length;i++){var t=g.tiers[i];if(!Number.isInteger(t.price_cents)||t.price_cents<0)return "price";if(t.switches.some(function(x){return RESERVED.indexOf(x)>=0;}))return "reserved";}return "ok";}
 document.getElementById("mvc-export").addEventListener("click",function(){document.querySelectorAll("#mvc-tiers input").forEach(function(inp){var t=tiers.find(function(x){return x.id===inp.dataset.tier;});t.price_cents=Number(inp.value);});var g={nodes:NODES.map(function(n){return{id:n[0]};}),edges:EDGES,tiers:tiers,sellable:0,charging:false,buy_surface:"cockpit_only",address_exposed:false};var v=validate(g);document.getElementById("mvc-out").textContent=v==="ok"?JSON.stringify(g,null,1):"拒绝："+v;});
-window.__mvcValidate=validate;
+window.__mvcValidate=validate;window.__mvcApplyCatalogue=applyCatalogue;window.__mvcLoadCatalogue=loadCatalogue;window.__mvcTiers=function(){return tiers;};
 })();
 </script>
 </body>

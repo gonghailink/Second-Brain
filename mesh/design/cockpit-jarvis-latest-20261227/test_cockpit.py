@@ -367,6 +367,12 @@ assert.strictEqual(m.guanshiAsk('x'.repeat(201),'nation'),null);
 const jaCtrl=m.junshiAssess('nation',[{value:1,source:'a\u0007evil'},{value:2,source:'b'},{value:3,source:'c'}]);
 assert.strictEqual(jaCtrl.taggedCount,2);assert.strictEqual(jaCtrl.triangulationReady,false);
 assert.strictEqual(m.guanshiAsk('八维\u0007','nation'),null);
+const jaVar=m.junshiAssess('nation',[{value:1,source:'bus'},{value:2,source:'bus\u200b'},{value:3,source:'ｂｕｓ'}]);
+assert.strictEqual(jaVar.evidenceCount,1);assert.strictEqual(jaVar.duplicateSourceRejected,2);assert.strictEqual(jaVar.triangulationReady,false);assert.strictEqual(jaVar.missingSignal,true);
+const jaInvisible=m.junshiAssess('nation',[{value:1,source:'\u200b'},{value:2,source:'b'},{value:3,source:'c'}]);
+assert.strictEqual(jaInvisible.taggedCount,2);assert.strictEqual(jaInvisible.triangulationReady,false);
+const jaReal3=m.junshiAssess('nation',[{value:1,source:'bus'},{value:2,source:'gw'},{value:3,source:'brain'}]);
+assert.strictEqual(jaReal3.evidenceCount,3);assert.strictEqual(jaReal3.triangulationReady,true);
 assert.deepStrictEqual(m.parseMentions('@liudix hi'),[]);assert.deepStrictEqual(m.parseMentions('x@liudi.com'),[]);
 assert.deepStrictEqual(m.parseMentions('@liudi hi'),['liudi']);assert.deepStrictEqual(m.parseMentions('@六弟你好'),['liudi']);
 const inbox74=m.mentionInbox('liudi').count;m.postInternal('office','helmsman','@六弟 body74');
@@ -1098,6 +1104,7 @@ ck('command_palette_alias_gate','command_palette_alias_gate' in js and 'Object.f
 ck('presence_time_type_gate','presence_time_type_gate' in js and 'bad_stale_window' in js and 'Number(nowMs)' not in js and 'Number(staleMs)' not in js)
 ck('board_time_type_gate','board_time_type_gate' in js and 'boardNowMs(nowIso)' in js and 'Date.parse(nowIso)' not in js)
 ck('status_time_gate','status_time_gate' in js and 'evidenceTimeGate(snap.observed_at)' in js and 'age<-EVIDENCE_FUTURE_SKEW_MS' in js)
+ck('junshi_source_variant_gate','junshi_source_variant_gate' in js and 'junshiSourceKey(e.source)' in js and "normalize('NFKC')" in js)
 for n, v in checks: print(n, 'PASS' if v else 'FAIL')
 ok = sum(v for _, v in checks)
 print(f"{ok}/{len(checks)}")

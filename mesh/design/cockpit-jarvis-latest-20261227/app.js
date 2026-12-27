@@ -575,6 +575,7 @@ const JUNSHI_LAYERS=Object.freeze([
  {id:'nation',label:'国家八维',scope:'nation'}].map(Object.freeze));
 state.junshi={teamInternal:true,public:false,wiredToBus:false,localPreview:true,lastVerdict:null};
 function junshiLayers(){return JUNSHI_LAYERS.map(l=>Object.assign({},l));}
+function junshiSourceKey(s){return s.normalize('NFKC').replace(/[\u00ad\u034f\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff]/g,'').trim().replace(/\s+/g,' ').toLowerCase();} // junshi_source_variant_gate: zero-width/fullwidth dressing of one source never forges triangulation, invisible source never tagged
 function junshiAssess(layerId,evidence){
  const layer=JUNSHI_LAYERS.find(l=>l.id===layerId);
  if(!layer)return null;
@@ -586,12 +587,12 @@ function junshiAssess(layerId,evidence){
    verdict:'待补',missingSignal:true,
    wiredToBus:false,localPreview:true,sellable:false};}
  const tagged=ev.filter(e=>e&&typeof e==='object'&&!Array.isArray(e) // junshi_source_text_gate: evidence source real bounded text, no control-forge triangulation
-  &&cleanPersonText(e.source,200)
+  &&cleanPersonText(e.source,200)&&junshiSourceKey(e.source)
   &&typeof e.value==='number'&&Number.isFinite(e.value));
  const untagged=ev.length-tagged.length;
  const seen=new Map();
  tagged.forEach(e=>{const s=e.source.trim().replace(/\s+/g,' ');
-  const k=s.toLowerCase();if(!seen.has(k))seen.set(k,s);});
+  const k=junshiSourceKey(e.source);if(!seen.has(k))seen.set(k,s);});
  const sources=[...seen.values()];
  // Local preview only: not wired to bus/engines, freshness and
  // contradiction unchecked, so >=3 tagged sources is triangulation-ready

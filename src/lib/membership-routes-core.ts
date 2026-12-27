@@ -770,8 +770,14 @@ export async function handleMembershipSessionRoute(
     // (e.g. 1e20) overflows Date and throws on toISOString, and
     // a multi-year intent defeats the stale-checkout guard.
     // Checkout intents live at most 24h; beyond that fail closed.
+    // The clock itself is bounded the same way: a far-future
+    // nowMs (1e16) overflows Date and throws RangeError on
+    // toISOString — an unhandled 500 with no sellable face —
+    // and a stale epoch clock mints an intent already expired
+    // decades ago. Sane wall-clock window or fail closed.
     if (
-      typeof nowMs !== "number" || !Number.isFinite(nowMs) || nowMs <= 0 ||
+      typeof nowMs !== "number" || !Number.isFinite(nowMs) ||
+      nowMs < 946_684_800_000 || nowMs > 4_102_444_800_000 ||
       !Number.isFinite(ttlMs) || ttlMs <= 0 || ttlMs > 24 * 60 * 60 * 1000 ||
       !Number.isFinite(nowMs + ttlMs)
     ) {

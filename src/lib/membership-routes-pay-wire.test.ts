@@ -103,6 +103,9 @@ describe("membership intent pay-organ shadow wire", () => {
     for (const extra of [
       { nowMs: () => NaN }, { intentTtlMs: 0 },
       { intentTtlMs: 1e20 }, { intentTtlMs: 25 * 60 * 60 * 1000 },
+      // Far-future clock overflows Date (RangeError 500, no face);
+      // stale epoch clock mints an already-expired intent.
+      { nowMs: () => 1e16 }, { nowMs: () => 1 },
     ]) {
       const r = await handleMembershipSessionRoute(
         new Request("https://x/cockpit/api/membership/intent", {

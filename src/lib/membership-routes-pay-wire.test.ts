@@ -205,6 +205,37 @@ describe("membership intent pay-organ shadow wire", () => {
     );
     expect(ok?.status).toBe(404);
   });
+  it("invalid UTF-8 intent bytes refused, never collapse to U+FFFD package", async () => {
+    const catalogue = [{ packageId: "�", features: [], price: 1500 }];
+    for (const bad of [0xff, 0xfe, 0xc3]) {
+      const bytes = new Uint8Array([
+        ...new TextEncoder().encode('{"package_id":"'), bad,
+        ...new TextEncoder().encode('"}'),
+      ]);
+      const r = await handleMembershipSessionRoute(
+        new Request("https://x/cockpit/api/membership/intent", {
+          method: "POST", body: bytes,
+        }),
+        new URL("https://x/cockpit/api/membership/intent"),
+        session,
+        { ...deps(0, false, catalogue), loadContract: undefined },
+      );
+      expect(r?.status).toBe(400);
+      expect(await r?.json()).toMatchObject({
+        ok: false, error: "bad_json", sellable: 0, charging: false,
+      });
+    }
+    // The same package named in valid UTF-8 still mints.
+    const ok = await handleMembershipSessionRoute(
+      new Request("https://x/cockpit/api/membership/intent", {
+        method: "POST", body: JSON.stringify({ package_id: "�" }),
+      }),
+      new URL("https://x/cockpit/api/membership/intent"),
+      session,
+      { ...deps(0, false, catalogue), loadContract: undefined },
+    );
+    expect(ok?.status).toBe(201);
+  });
   it("oversized encoded idempotency key fails closed, sellable stays 0", async () => {
     const r = await handleMembershipSessionRoute(
       new Request("https://x/cockpit/api/membership/intent", {

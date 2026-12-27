@@ -18,7 +18,6 @@ import {
   MembershipRateLimiter,
   MEMBERSHIP_PREFIX,
   MEMBERSHIP_ROUTES,
-  readBodyCapped,
   readBodyCappedBytes,
   validateIntentBody,
 } from "./membership-firewall";
@@ -869,11 +868,17 @@ export async function handleMembershipSessionRoute(
   }
 
   if (isIntent) {
-    const raw = await readBodyCapped(request, maxBodyBytes("intent"));
-    if (raw === null) return json(413, { ok: false, error: "body_too_large" });
+    const rawBytes = await readBodyCappedBytes(request, maxBodyBytes("intent"));
+    if (rawBytes === null) return json(413, { ok: false, error: "body_too_large" });
     let body: { package_id?: unknown; period?: unknown };
     try {
-      body = JSON.parse(raw) as typeof body;
+      // Fatal UTF-8: the default decoder collapses every invalid
+      // byte sequence to U+FFFD, so distinct wire bytes would
+      // parse as the same package_id and could mint against a
+      // replacement-char catalogue entry the client never named.
+      body = JSON.parse(
+        new TextDecoder("utf-8", { fatal: true }).decode(rawBytes),
+      ) as typeof body;
     } catch {
       return json(400, { ok: false, error: "bad_json" });
     }

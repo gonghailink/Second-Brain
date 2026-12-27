@@ -500,9 +500,15 @@ export function memberEntitlement(
   if (!sub) return false;
   // Unknown/polluted status never entitles.
   if (sub.status !== "active" && sub.status !== "grace") return false;
+  // Grace horizon: a legit grace day is at most the configured
+  // grace (capped 366) past the later of today and the paid-through
+  // day. A polluted far-future graceUntilDay must never mint
+  // near-eternal entitlement from a one-period payment.
   if (
     sub.status === "grace" &&
-    (!validDay(sub.graceUntilDay) || (sub.graceUntilDay as number) < todayDay)
+    (!validDay(sub.graceUntilDay) || (sub.graceUntilDay as number) < todayDay ||
+      (sub.graceUntilDay as number) >
+        Math.max(todayDay, validDay(sub.paidThroughDay) ? sub.paidThroughDay : todayDay) + 366)
   ) {
     return false;
   }

@@ -439,3 +439,22 @@ describe("member contract webhook reclaim match gate (body42)", () => {
     expect(cancel.next.subscriptions.get("u1")?.status).toBe("grace");
   });
 });
+
+describe("member contract grace horizon gate (body43)", () => {
+  it("polluted far-future grace day never entitles forever", () => {
+    for (const graceUntilDay of [99999, Number.MAX_SAFE_INTEGER]) {
+      const bad: MemberLedger = { seenEventIds: new Set(), subscriptions: new Map([["u1",
+        { tier: "high", status: "grace" as const, graceUntilDay, paidThroughDay: 130 }]]) };
+      expect(memberEntitlement(cfg, bad, "u1", "api", false, 200)).toBe(false);
+    }
+    const noPaid: MemberLedger = { seenEventIds: new Set(), subscriptions: new Map([["u1",
+      { tier: "high", status: "grace" as const, graceUntilDay: 99999 }]]) };
+    expect(memberEntitlement(cfg, noPaid, "u1", "api", false, 200)).toBe(false);
+  });
+  it("legit grace through paid period plus grace still entitles, then reclaims", () => {
+    const grace: MemberLedger = { seenEventIds: new Set(), subscriptions: new Map([["u1",
+      { tier: "high", status: "grace" as const, graceUntilDay: 137, paidThroughDay: 130 }]]) };
+    expect(memberEntitlement(cfg, grace, "u1", "api", false, 137)).toBe(true);
+    expect(memberEntitlement(cfg, grace, "u1", "api", false, 138)).toBe(false);
+  });
+});

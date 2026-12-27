@@ -284,4 +284,19 @@ describe("readStreamText()", () => {
     ]);
     expect(await readStreamText(normal)).toBe('see {"finish_reason":"length"} here');
   });
+  it("rejects answer-identity claims instead of returning them as the answer (brain body46)", async () => {
+    for (const line of [
+      'data: {"choices":[{"delta":{"role":"user","content":"ok"},"finish_reason":"stop","index":0}]}\n',
+      'data: {"choices":[{"delta":{"content":"ok"},"finish_reason":"stop","index":1}]}\n',
+      'data: {"choices":[{"delta":{"content":"ok"},"finish_reason":"stop"},{"delta":{"content":"partial"},"finish_reason":"length"}]}\n',
+      'data: {"choices":{"0":{"delta":{"content":"ok"},"finish_reason":"stop"}}}\n',
+      'data: {"object":"list","choices":[{"delta":{"content":"ok"},"finish_reason":"stop"}]}\n',
+    ]) {
+      await expect(readStreamText(streamFromStrings([line]))).rejects.toThrow(/incomplete.*invalid/);
+    }
+    const normal = streamFromStrings([
+      'data: {"choices":[{"delta":{"role":"assistant","content":"ok"},"finish_reason":"stop","index":0}]}\n',
+    ]);
+    expect(await readStreamText(normal)).toBe("ok");
+  });
 });

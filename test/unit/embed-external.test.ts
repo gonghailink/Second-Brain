@@ -454,4 +454,18 @@ const env = makeTestEnv(undefined, { EMBEDDING_API_KEY: "test-key" });
     stubEmbeddingsFetch([{ index: 0, embedding: [3, 4, 99] }]);
     await embedMany(["a"], env, EXTERNAL);
   });
+  it("brain body46: object-identity claims in the external embeddings response fail closed", async () => {
+    const env = makeTestEnv(undefined, { EMBEDDING_API_KEY: "test-key" });
+    for (const payload of [
+      { object: "chat.completion", data: [{ index: 0, embedding: [3, 4, 99] }] },
+      { object: "list", data: [{ object: "chat.completion", index: 0, embedding: [3, 4, 99] }] },
+    ]) {
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify(payload), { status: 200, headers: { "Content-Type": "application/json" } })));
+      await expect(embedMany(["a"], env, EXTERNAL)).rejects.toThrow(/object/);
+    }
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({
+      object: "list", data: [{ object: "embedding", index: 0, embedding: [3, 4, 99] }],
+    }), { status: 200, headers: { "Content-Type": "application/json" } })));
+    await embedMany(["a"], env, EXTERNAL);
+  });
 });

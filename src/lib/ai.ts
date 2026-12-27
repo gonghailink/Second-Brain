@@ -71,6 +71,25 @@ function extractChunkText(d: any): string {
 // answer; only "stop" (or no reason yet) may pass as complete.
 function incompleteReason(d: any): string | null {
   if (d?.error) return "error";
+  // Brain blueprint body46: the finish/error gates never checked the
+  // answer's identity claims — a message/delta carrying role "user"
+  // (echoed prompt, not the model's answer), a choice claiming
+  // index 1, a second contradictory choice (only [0] was read, the
+  // rest silently dropped), a non-array choices object, or a payload
+  // object that is not a chat completion all passed as a finished
+  // answer on both faces. We never request n>1; identity fields that
+  // are present must say assistant / index 0 / chat completion, and
+  // choices must be the one-element (or stream usage-chunk empty)
+  // array. Absent identity fields stay tolerated, like finish_reason.
+  if (d?.object !== undefined && d?.object !== null && d.object !== "chat.completion" && d.object !== "chat.completion.chunk") return "invalid_object";
+  if (d?.choices !== undefined && d?.choices !== null) {
+    if (!Array.isArray(d.choices) || d.choices.length > 1) return "invalid_choices";
+    const choice = d.choices[0];
+    if (choice?.index !== undefined && choice?.index !== null && choice.index !== 0) return "invalid_choice_index";
+    for (const role of [choice?.message?.role, choice?.delta?.role]) {
+      if (role !== undefined && role !== null && role !== "assistant") return "invalid_role";
+    }
+  }
   for (const reason of [d?.finish_reason, d?.choices?.[0]?.finish_reason]) {
     // Brain blueprint body14: body13 listed known incomplete reasons, but
     // an unknown non-stop reason (abort/cancelled/max_tokens/...) still
@@ -898,7 +917,14 @@ async function embedExternalBatch(batch: readonly string[], env: Env, target: { 
     throw new Error(`embedMany: external embeddings endpoint returned HTTP ${response.status}`);
   }
   const payload = await readJsonCapped(response, MAX_EXTERNAL_EMBEDDING_RESPONSE_BYTES, "embedMany: external embeddings");
-  const rows = payload?.data as { index?: number; embedding?: number[] }[] | undefined;
+  // Brain blueprint body46: same identity hole on the embeddings face —
+  // a payload/row object claiming to be something else (a chat
+  // completion shape carrying a data array) was paired with texts and
+  // written to the index. Present object fields must say list/embedding.
+  if (payload?.object !== undefined && payload?.object !== null && payload.object !== "list") {
+    throw new Error("embedMany: external embeddings response object is not a list");
+  }
+  const rows = payload?.data as { index?: number; embedding?: number[]; object?: string }[] | undefined;
   if (!Array.isArray(rows) || rows.length !== batch.length) throw new Error(`embedMany: expected ${batch.length} vectors, got ${rows?.length ?? 0}`);
   // Brain blueprint: a vector paired with the wrong text silently poisons
   // recall. Sorting alone does not prove the pairing — duplicate, missing,
@@ -906,6 +932,9 @@ async function embedExternalBatch(batch: readonly string[], env: Env, target: { 
   // components (NaN/Infinity would survive truncation and corrupt cosine).
   const seen = new Set<number>();
   for (const row of rows) {
+    if (row.object !== undefined && row.object !== null && row.object !== "embedding") {
+      throw new Error("embedMany: external embeddings response row object is not an embedding");
+    }
     if (!Number.isInteger(row.index) || row.index < 0 || row.index >= batch.length || seen.has(row.index)) {
       throw new Error("embedMany: external embeddings response has duplicate or out-of-range index");
     }

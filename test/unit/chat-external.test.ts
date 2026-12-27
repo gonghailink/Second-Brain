@@ -480,4 +480,22 @@ const env = makeTestEnv(undefined, { CHAT_API_KEY: "test-key" });
     stubChatFetch("ok");
     expect(await chatComplete(env, EXTERNAL, OPTS)).toBe("ok");
   });
+  it("brain body46: answer-identity claims in the external chat response fail closed", async () => {
+    const env = makeTestEnv(undefined, { CHAT_API_KEY: "test-key" });
+    for (const payload of [
+      { choices: [{ finish_reason: "stop", message: { role: "user", content: "ok" } }] },
+      { choices: [{ index: 1, finish_reason: "stop", message: { role: "assistant", content: "ok" } }] },
+      { choices: [
+        { finish_reason: "stop", message: { role: "assistant", content: "ok" } },
+        { finish_reason: "length", message: { role: "assistant", content: "partial" } },
+      ] },
+      { choices: { 0: { finish_reason: "stop", message: { role: "assistant", content: "ok" } } } },
+      { object: "list", choices: [{ finish_reason: "stop", message: { role: "assistant", content: "ok" } }] },
+    ]) {
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify(payload), { status: 200, headers: { "Content-Type": "application/json" } })));
+      await expect(chatComplete(env, EXTERNAL, OPTS)).rejects.toThrow(/incomplete.*invalid/);
+    }
+    stubChatFetch("ok");
+    expect(await chatComplete(env, EXTERNAL, OPTS)).toBe("ok");
+  });
 });

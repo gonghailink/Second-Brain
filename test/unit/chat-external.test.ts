@@ -839,4 +839,36 @@ const env = makeTestEnv(undefined, { CHAT_API_KEY: "test-key" });
     workers.AI.run = vi.fn().mockImplementation(async () => streamOf(null)) as any;
     expect(await chatComplete(workers, DEFAULTS, OPTS)).toBe("ok");
   });
+
+  it("brain body70: extra usage fields beside clean text fail closed on both chat faces", async () => {
+    const env = makeTestEnv(undefined, { CHAT_API_KEY: "test-key" });
+    for (const usage of [
+      { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2, thinking: "poison" },
+      { prompt_tokens: 1, citations: ["https://example.invalid"] },
+      { total_tokens: 2, shadow_answer: { text: "poison" } },
+      { prompt_tokens: 1, cost: 42 },
+    ]) {
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({
+        usage, choices: [{ finish_reason: "stop", message: { role: "assistant", content: "ok" } }],
+      }), { status: 200, headers: { "Content-Type": "application/json" } })));
+      await expect(chatComplete(env, EXTERNAL, OPTS)).rejects.toThrow(/usage/);
+    }
+    for (const usage of [
+      { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2, thinking: null, citations: [] },
+      { prompt_tokens: 5, prompt_tokens_details: { cached_tokens: 3 } },
+    ]) {
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({
+        usage, choices: [{ finish_reason: "stop", message: { role: "assistant", content: "ok" } }],
+      }), { status: 200, headers: { "Content-Type": "application/json" } })));
+      expect(await chatComplete(env, EXTERNAL, OPTS)).toBe("ok");
+    }
+    const workers = makeTestEnv();
+    const streamOf = (usage: unknown) => new Response(
+      `data: ${JSON.stringify({ usage, response: "ok", finish_reason: "stop" })}\n\ndata: [DONE]\n\n`,
+    ).body;
+    workers.AI.run = vi.fn().mockImplementation(async () => streamOf({ total_tokens: 2, thinking: "poison" })) as any;
+    await expect(chatComplete(workers, DEFAULTS, OPTS)).rejects.toThrow(/usage/);
+    workers.AI.run = vi.fn().mockImplementation(async () => streamOf({ total_tokens: 2, thinking: null })) as any;
+    expect(await chatComplete(workers, DEFAULTS, OPTS)).toBe("ok");
+  });
 });

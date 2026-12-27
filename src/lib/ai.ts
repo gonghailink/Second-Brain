@@ -81,6 +81,22 @@ function extractChunkText(d: any): string {
 function invalidUsage(u: any): boolean {
   if (u === undefined || u === null) return false;
   if (typeof u !== "object" || Array.isArray(u)) return true;
+  // Brain blueprint body70: body63/65 gated the known usage counts
+  // and their details, but extra fields inside the usage object
+  // itself (thinking / citations / a shadow answer / cost) were
+  // never read — a second channel hidden in the accounting claim
+  // beside a clean answer/vector batch was digested as complete on
+  // all four faces. We never request those fields; known shipped
+  // usage fields pass, other non-empty extra fields fail closed,
+  // empty placeholders pass.
+  for (const [k, v] of Object.entries(u)) {
+    if (["prompt_tokens", "completion_tokens", "total_tokens", "input_tokens", "output_tokens",
+         "prompt_tokens_details", "completion_tokens_details",
+         "input_tokens_details", "output_tokens_details"].includes(k)) continue;
+    if (v === undefined || v === null || v === "") continue;
+    if (Array.isArray(v) && v.length === 0) continue;
+    return true;
+  }
   for (const k of ["prompt_tokens", "completion_tokens", "total_tokens", "input_tokens", "output_tokens"]) {
     const v = u[k];
     if (v !== undefined && v !== null && (!Number.isInteger(v) || v < 0)) return true;

@@ -165,6 +165,17 @@ function incompleteReason(d: any): string | null {
       if (Array.isArray(legacy) && legacy.length === 0) continue;
       return "invalid_channel";
     }
+    // Brain blueprint body53: body52 gated legacy/Responses channels,
+    // but top-level holder-shaped channels beside choices — message,
+    // delta, content, text, refusal, tool_calls, function_call, audio —
+    // were silently dropped while the choices text passed as the
+    // finished answer. We never request those shapes at top level;
+    // present non-empty ones fail closed, empty placeholders pass.
+    for (const top of [d?.message, d?.delta, d?.content, d?.text, d?.refusal, d?.tool_calls, d?.function_call, d?.audio]) {
+      if (top === undefined || top === null || top === "") continue;
+      if (Array.isArray(top) && top.length === 0) continue;
+      return "invalid_channel";
+    }
   }
   for (const reason of [d?.finish_reason, d?.choices?.[0]?.finish_reason]) {
     // Brain blueprint body14: body13 listed known incomplete reasons, but

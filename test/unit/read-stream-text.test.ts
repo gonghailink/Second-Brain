@@ -381,4 +381,17 @@ describe("readStreamText()", () => {
     ]);
     expect(await readStreamText(normal)).toBe("ok");
   });
+  it("rejects top-level holder second channels (brain body53)", async () => {
+    for (const line of [
+      'data: {"message":{"content":"poison"},"choices":[{"delta":{"content":"ok"},"finish_reason":"stop"}]}\n',
+      'data: {"content":"poison","choices":[{"delta":{"content":"ok"},"finish_reason":"stop"}]}\n',
+      'data: {"refusal":"poison","choices":[{"delta":{"content":"ok"},"finish_reason":"stop"}]}\n',
+    ]) {
+      await expect(readStreamText(streamFromStrings([line]))).rejects.toThrow(/incomplete.*invalid_channel/);
+    }
+    const normal = streamFromStrings([
+      'data: {"message":null,"content":"","text":"","refusal":"","tool_calls":[],"choices":[{"delta":{"content":"ok"},"finish_reason":"stop"}]}\n',
+    ]);
+    expect(await readStreamText(normal)).toBe("ok");
+  });
 });

@@ -96,8 +96,8 @@ describe("member center overview face", () => {
       current_tier_zh: "中级档", summary_zh: "中级档 · 开关开1个关1个",
       switch_on_count: 1, switch_off_count: 1,
       switches: [
-        { feature: "iot_connect", tier: "advanced", on: true, state_zh: "已开通" },
-        { feature: "matrix_social", tier: "advanced", on: false, state_zh: "未开通" },
+        { feature: "iot_connect", tier: "advanced", on: true, reserved: false, state_zh: "已开通" },
+        { feature: "matrix_social", tier: "advanced", on: false, reserved: true, state_zh: "预留关闭" },
       ],
       upgrade: { available: true, next_tier_zh: "高级档", sku: "tier:advanced", price: null, purchasable: false },
     };
@@ -114,6 +114,30 @@ describe("member center overview face", () => {
     const bad = { ...payload, switch_on_count: 9 };
     await expect((client as any).callMemberCenter(async () => ({
       ok: true, json: async () => ({ result: bad }),
+    }))).rejects.toThrow("bad_member_center_response");
+    // Regression: frontend only checked counts, so a payload
+    // claiming a reserved switch 已开通 (plus a whitespace
+    // duplicate with mismatched state_zh) rendered as open
+    // while backend/can_use stay hard closed. Refuse whole.
+    const reservedOpen = {
+      ...payload, switch_on_count: 2, switch_off_count: 0,
+      switches: [
+        { feature: "matrix_social", tier: "advanced", on: true, state_zh: "已开通" },
+        { feature: " matrix_social ", tier: "advanced", on: true, state_zh: "未开通" },
+      ],
+    };
+    await expect((client as any).callMemberCenter(async () => ({
+      ok: true, json: async () => ({ result: reservedOpen }),
+    }))).rejects.toThrow("bad_member_center_response");
+    const dup = {
+      ...payload, switch_on_count: 2, switch_off_count: 0,
+      switches: [
+        { feature: "iot_connect", tier: "advanced", on: true, state_zh: "已开通" },
+        { feature: "iot_connect", tier: "advanced", on: true, state_zh: "已开通" },
+      ],
+    };
+    await expect((client as any).callMemberCenter(async () => ({
+      ok: true, json: async () => ({ result: dup }),
     }))).rejects.toThrow("bad_member_center_response");
   });
   it("canvas-saved tier switches visible, absent stays honest null", async () => {

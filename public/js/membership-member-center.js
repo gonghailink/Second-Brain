@@ -14,10 +14,23 @@
       .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   }
   function isStr(v) { return typeof v === "string" && v.length > 0; }
+  // Reserved switches hard closed on the render side too
+  // (mirror of backend RESERVED_SWITCHES; frontend cannot
+  // import it): a payload claiming matrix/call/strategist_api/
+  // matrix_social/matrix_group_chat is on must be refused
+  // whole, never rendered 已开通, even if counts agree.
+  var RESERVED = {
+    matrix: true, call: true, strategist_api: true,
+    matrix_social: true, matrix_group_chat: true,
+  };
   function validSwitch(s) {
-    return s && isStr(s.feature) && isStr(s.state_zh) &&
-      typeof s.on === "boolean" &&
-      (s.tier === "basic" || s.tier === "advanced");
+    if (!s || !isStr(s.feature) || s.feature !== s.feature.trim() ||
+        typeof s.on !== "boolean" ||
+        (s.tier !== "basic" && s.tier !== "advanced")) return false;
+    var reserved = RESERVED[s.feature] === true;
+    if (s.reserved !== undefined && s.reserved !== reserved) return false;
+    var expectZh = reserved ? "预留关闭" : s.on ? "已开通" : "未开通";
+    return (!reserved || s.on === false) && s.state_zh === expectZh;
   }
   function validCenter(r) {
     if (!r || r.ok !== true || r.price !== null || r.purchasable !== false)
@@ -25,6 +38,21 @@
     if (!isStr(r.current_tier_zh) || !isStr(r.summary_zh)) return false;
     if (!Array.isArray(r.switches) || !r.switches.every(validSwitch))
       return false;
+    var seen = {};
+    for (var i = 0; i < r.switches.length; i++) {
+      if (seen[r.switches[i].feature]) return false;
+      seen[r.switches[i].feature] = true;
+    }
+    if (r.tier_switches !== undefined && r.tier_switches !== null) {
+      if (!Array.isArray(r.tier_switches)) return false;
+      var seenTier = {};
+      for (var j = 0; j < r.tier_switches.length; j++) {
+        var f = r.tier_switches[j];
+        if (!isStr(f) || f !== f.trim() || RESERVED[f] || seenTier[f])
+          return false;
+        seenTier[f] = true;
+      }
+    }
     var on = r.switches.filter(function (s) { return s.on; }).length;
     if (r.switch_on_count !== on ||
         r.switch_off_count !== r.switches.length - on) return false;

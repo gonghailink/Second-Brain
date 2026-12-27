@@ -27,6 +27,11 @@ export interface InternalGroupsRouteDeps {
   ) => Promise<readonly InternalGroupMessage[]>;
   /** Per-user brake; default shared 60/min like status/tasks. */
   limiter?: { check(key: string): boolean };
+  /** Bus write face. Absent = honest 503, never fake-sent. */
+  sendMessage?: (
+    session: CockpitSession,
+    msg: { group: "daily" | "dev"; mention: string; body: string },
+  ) => Promise<{ id: string }>;
 }
 
 const buckets = new Map<string, number[]>();
@@ -58,6 +63,33 @@ export async function handleInternalGroupsRoute(
   deps: InternalGroupsRouteDeps = {},
 ): Promise<Response | null> {
   if (url.pathname.toLowerCase() !== INTERNAL_GROUPS_MESSAGES_PATH) return null;
+  if (request.method === "POST") {
+    if (!(deps.limiter ?? defaultLimiter).check(session.userId)) {
+      return json(429, { ok: false, error: "rate_limited" });
+    }
+    if (session.role !== "admin") {
+      return json(403, { ok: false, error: "internal_only" });
+    }
+    let payload: { group?: unknown; body?: unknown };
+    try { payload = await request.json(); } catch {
+      return json(400, { ok: false, error: "bad_json" });
+    }
+    const group = payload.group === "daily" || payload.group === "dev" ? payload.group : null;
+    const body = typeof payload.body === "string" ? payload.body.trim() : "";
+    const mention = body.match(/^@(\S+)\s+/)?.[1] ?? "";
+    if (!group || !mention || body.length > 2000) {
+      return json(400, { ok: false, error: "mention_required" });
+    }
+    if (!deps.sendMessage) {
+      return json(503, { ok: false, error: "groups_write_unavailable" });
+    }
+    try {
+      const sent = await deps.sendMessage(session, { group, mention, body });
+      return json(200, { ok: true, id: sent.id, group, mention });
+    } catch {
+      return json(503, { ok: false, error: "groups_write_unavailable" });
+    }
+  }
   if (request.method !== "GET") return json(405, { ok: false, error: "method_not_allowed" });
   if (!(deps.limiter ?? defaultLimiter).check(session.userId)) {
     return json(429, { ok: false, error: "rate_limited" });

@@ -10,6 +10,11 @@ describe("internal groups route", () => {
   it("admin honest empty absent source", async () => { const r = await handleInternalGroupsRoute(req(), url, admin); expect(r!.status).toBe(200); expect((await r!.json() as any).messages).toEqual([]); });
   it("admin dedup messages", async () => { const r = await handleInternalGroupsRoute(req(), url, admin, { listMessages: async () => [{id:"1",from:"liudi",title:"交付"},{id:"1",from:"liudi",title:"交付"},{id:"2",from:"deeprhys",title:"情况"}] }); const d = await r!.json() as any; expect(d.messages).toHaveLength(2); });
   it("source fault 503", async () => { const r = await handleInternalGroupsRoute(req(), url, admin, { listMessages: async () => { throw new Error("x"); } }); expect(r!.status).toBe(503); });
-  it("POST 405", async () => { const r = await handleInternalGroupsRoute(req("POST"), url, admin); expect(r!.status).toBe(405); });
+  const post = (body: unknown) => new Request("https://x/cockpit/api/groups/messages", { method: "POST", headers: {"content-type":"application/json"}, body: JSON.stringify(body) });
+  it("POST member 403", async () => { const r = await handleInternalGroupsRoute(post({group:"daily",body:"@六弟 hi"}), url, member, { sendMessage: async () => ({id:"1"}) }); expect(r!.status).toBe(403); });
+  it("POST no mention 400", async () => { const r = await handleInternalGroupsRoute(post({group:"daily",body:"hi"}), url, admin, { sendMessage: async () => ({id:"1"}) }); expect(r!.status).toBe(400); });
+  it("POST absent write face honest 503", async () => { const r = await handleInternalGroupsRoute(post({group:"dev",body:"@指挥官 情况"}), url, admin); expect(r!.status).toBe(503); });
+  it("POST send ok", async () => { const r = await handleInternalGroupsRoute(post({group:"dev",body:"@指挥官 情况"}), url, admin, { sendMessage: async (_s,m) => ({id:"m1"}) }); expect(r!.status).toBe(200); expect((await r!.json() as any).mention).toBe("指挥官"); });
+  it("PUT 405", async () => { const r = await handleInternalGroupsRoute(req("PUT"), url, admin); expect(r!.status).toBe(405); });
   it("limiter 429", async () => { const r = await handleInternalGroupsRoute(req(), url, admin, { limiter: { check: () => false } }); expect(r!.status).toBe(429); });
 });

@@ -7,6 +7,7 @@
 export type MemberAccountRow = {
   account_id?: unknown; name?: unknown; tier?: unknown; tier_zh?: unknown;
   expires_at?: unknown; grace_until?: unknown; switches?: unknown;
+  tier_switches?: unknown;
 };
 export function planMemberAccountsFace(
   session: { userId: string; role: string },
@@ -39,6 +40,11 @@ export function planMemberAccountsFace(
         switch_on_count: on,
         switch_off_count: switches.length - on,
         switches,
+        // Canvas-saved switches for this member's tier, injected
+        // from member-center single source; absent stays null.
+        tier_switches: Array.isArray(r.tier_switches)
+          ? r.tier_switches.filter((f: any) => typeof f === "string" && f.length > 0)
+          : null,
       };
     })
     .sort((a, b) => a.account_id.localeCompare(b.account_id));

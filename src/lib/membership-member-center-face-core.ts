@@ -23,6 +23,11 @@ type MemberCenterDb = {
   };
 };
 
+export type TierSwitchConfigLike = {
+  tiers?: Record<string, readonly string[]>;
+  version?: unknown;
+} | null;
+
 export type SwitchVerdict = {
   allowed?: unknown;
   tier?: unknown;
@@ -35,6 +40,7 @@ export async function planMemberCenterFace(
   targetUserId?: string,
   verdicts: Record<string, SwitchVerdict> = {},
   nowMs: number = Date.now(),
+  tierSwitchConfig: TierSwitchConfigLike = null,
 ) {
   const accountId = targetUserId || session.userId;
   if (session.role !== "admin" && accountId !== session.userId) {
@@ -66,6 +72,21 @@ export async function planMemberCenterFace(
         ? (a.on === b.on ? a.feature.localeCompare(b.feature) : a.on ? -1 : 1)
         : a.tier === "basic" ? -1 : 1);
   const on = switches.filter((s) => s.on).length;
+
+  // Canvas-saved tier switches (会员图纸可视化开关落会员系统后
+  // 账号栏目要看得到): injected from the switch-config single
+  // source, never re-derived here. Unknown tier or no injected
+  // config stays honest null, never invented switches.
+  const tierSwitchList = tier && tierSwitchConfig?.tiers
+    ? tierSwitchConfig.tiers[tier]
+    : undefined;
+  const tier_switches = Array.isArray(tierSwitchList)
+    ? tierSwitchList.filter((f) => typeof f === "string" && f.length > 0)
+    : null;
+  const tier_switch_config_version =
+    tier_switches && Number.isSafeInteger(tierSwitchConfig?.version)
+      ? (tierSwitchConfig?.version as number)
+      : null;
 
   const next = idx >= 0 && idx < tiers.length - 1 ? tiers[idx + 1] : null;
   const upgrade = isAdmin
@@ -102,6 +123,8 @@ export async function planMemberCenterFace(
     paid_term_state: summary?.paid_term?.state ?? null,
     grace_days_remaining: summary?.paid_term?.grace_days_remaining ?? null,
     switches,
+    tier_switches,
+    tier_switch_config_version,
     switch_on_count: on,
     switch_off_count: switches.length - on,
     upgrade,

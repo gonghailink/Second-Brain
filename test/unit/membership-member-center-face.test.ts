@@ -114,4 +114,18 @@ describe("member center overview face", () => {
       ok: true, json: async () => ({ result: bad }),
     }))).rejects.toThrow("bad_member_center_response");
   });
+  it("canvas-saved tier switches visible, absent stays honest null", async () => {
+    const cfg = { version: 3, tiers: { medium: ["buy_goods", "iot_connect", "group_chat"] } };
+    const r: any = await planMemberCenterFace(dbOf(ledger()) as any,
+      { userId: "u1", role: "member" }, undefined, {}, NOW, cfg);
+    expect(r.tier_switches).toEqual(["buy_goods", "iot_connect", "group_chat"]);
+    expect(r.tier_switch_config_version).toBe(3);
+    const none: any = await planMemberCenterFace(dbOf(ledger()) as any,
+      { userId: "u1", role: "member" }, undefined, {}, NOW);
+    expect(none.tier_switches).toBeNull();
+    expect(none.tier_switch_config_version).toBeNull();
+    const unknown: any = await planMemberCenterFace(dbOf([]) as any,
+      { userId: "u9", role: "member" }, undefined, {}, NOW, cfg);
+    expect(unknown.tier_switches).toBeNull();
+  });
 });

@@ -21,6 +21,7 @@ import { planMatrixGroupChat } from "./matrix-group-chat-core";
 import { planTierPricingTable } from "./tier-pricing-table-core";
 import { planTierConfigFace } from "./membership-tier-config-face-core";
 import { resolveTierConfig } from "./membership-tier-config-store";
+import { resolveTierSwitchConfig } from "./membership-tier-switch-store";
 import { resolveFlexiblePricing } from "./membership-flexible-pricing-store";
 import { planDataPackGrant, dataPackGrantVerdict, packKeyOfSku, dataPackFeature } from "./membership-data-pack-grant-core";
 import type { TierConfig } from "./membership-tier-config-core";
@@ -445,6 +446,17 @@ export async function membershipCanUseMany(
       canUseVerdict(session, feature, latestByFeature.get(feature) ?? null),
     ]),
   );
+}
+
+// Canvas-saved tier switches for member faces: corrupt stored
+// row resolves to null (honest absent), never stale invented
+// switches and never blocks the whole accounts column.
+async function tierSwitchConfigOrNull(db: Env["DB"]) {
+  try {
+    return await resolveTierSwitchConfig(db);
+  } catch {
+    return null;
+  }
 }
 
 export function buildCockpitBackendsBatch10(env: Env): UiBackends {
@@ -1799,7 +1811,9 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         const verdicts = await membershipCanUseMany(env, subject, [
           ...MEMBERSHIP_BASIC_FEATURES, ...MEMBERSHIP_ADVANCED_FEATURES,
         ]);
-        return planMemberCenterFace(db, session, target, verdicts);
+        return planMemberCenterFace(
+          db, session, target, verdicts, Date.now(),
+          await tierSwitchConfigOrNull(db));
       },
 
       // Member accounts column (会员信息账号栏目): admin/internal
@@ -1814,13 +1828,15 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         const users = (await db.prepare(
           `SELECT id AS user_id, name FROM users ORDER BY created_at ASC LIMIT ?`,
         ).bind(limit).all<{ user_id: string; name: string | null }>()).results ?? [];
+        const tierSwitchConfig = await tierSwitchConfigOrNull(db);
         const rows = [];
         for (const u of users) {
           const subject = { ...session, userId: u.user_id, role: "member" as const };
           const verdicts = await membershipCanUseMany(env, subject, [
             ...MEMBERSHIP_BASIC_FEATURES, ...MEMBERSHIP_ADVANCED_FEATURES,
           ]);
-          const center: any = await planMemberCenterFace(db, session, u.user_id, verdicts);
+          const center: any = await planMemberCenterFace(
+            db, session, u.user_id, verdicts, Date.now(), tierSwitchConfig);
           rows.push({
             account_id: u.user_id,
             name: u.name ?? null,
@@ -1829,6 +1845,7 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
             tier_zh: center.current_tier_zh ?? "档位未知",
             expires_at: center.tier_expires_at ?? null,
             switches: center.switches ?? [],
+            tier_switches: center.tier_switches ?? null,
           });
         }
         return planMemberAccountsFace(session, rows);

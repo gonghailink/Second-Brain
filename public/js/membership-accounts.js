@@ -24,6 +24,7 @@
     var list=filterAccounts(r,q,tier);
     var rows=list.map(function(a){
       var detail=(a.switches||[]).map(function(sw){return esc(sw.feature)+"："+esc(sw.state_zh);}).join("；")||"无开关记录";
+      detail+="｜档位开关："+(Array.isArray(a.tier_switches)?(a.tier_switches.map(esc).join("、")||"无"):"待读入");
       return "<tr data-account=\""+esc(a.account_id)+"\"><td>"+esc(a.account_id)+"</td><td>"+esc(a.name||"—")+"</td><td>"+esc(a.tier_zh)+"</td><td>"+esc(a.status_zh)+"</td><td>开"+a.switch_on_count+" 关"+a.switch_off_count+"</td><td>"+esc(a.expires_at?a.expires_at.slice(0,10):"—")+"</td><td>"+esc(a.grace_until?a.grace_until.slice(0,10):"—")+"</td></tr>"
         +"<tr class=\"member-account-detail\" hidden><td colspan=\"7\">"+detail+"</td></tr>";
     }).join("");
@@ -31,7 +32,7 @@
     return '<p class="member-tier-summary">'+summary+"</p>"
       +'<label>搜索账号 <input type="search" data-member-search value="'+esc(q||"")+'"></label> '
       +'<label>档位 <select data-member-tier>'+opts+"</select></label>"
-      +"<table class=\"member-accounts\"><thead><tr><th>账号</th><th>名称</th><th>档位</th><th>开通情况</th><th>开关</th><th>到期</th><th>宽限</th><th>宽限</th></tr></thead><tbody>"+(rows||'<tr><td colspan="7">无符合账号</td></tr>')+"</tbody></table>"
+      +"<table class=\"member-accounts\"><thead><tr><th>账号</th><th>名称</th><th>档位</th><th>开通情况</th><th>开关</th><th>到期</th><th>宽限</th></tr></thead><tbody>"+(rows||'<tr><td colspan="7">无符合账号</td></tr>')+"</tbody></table>"
       +"<p>共"+r.total+"个会员，已开通"+r.active_count+"个，当前显示"+list.length+"个。点行看开关详情。</p>";
   }
   var api={callAccounts:callAccounts,renderAccounts:renderAccounts,filterAccounts:filterAccounts};

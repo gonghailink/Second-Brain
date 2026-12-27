@@ -37,4 +37,13 @@ describe("member accounts column", () => {
     expect(r.accounts[0].name).toBeNull();
     expect(r.accounts[0].grace_until).toBeNull();
   });
+  it("tier switches pass through, absent stays null", () => {
+    const r: any = planMemberAccountsFace(admin, [
+      { account_id: "u1", tier: "medium", tier_zh: "中级", switches: [],
+        tier_switches: ["iot_connect", "group_chat", 42, ""] },
+      { account_id: "u2", tier: "free", tier_zh: "免费", switches: [] },
+    ]);
+    expect(r.accounts[0].tier_switches).toEqual(["iot_connect", "group_chat"]);
+    expect(r.accounts[1].tier_switches).toBeNull();
+  });
 });

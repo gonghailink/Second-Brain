@@ -490,13 +490,14 @@ export function applyMemberWebhook(
             event.amountCents <= 0 || entry === "unknown" ||
             entry === null || entry.priceCents === null ||
             event.amountCents > entry.priceCents ||
-            // Partial refund never downgrades (settled design):
-            // a 1-cent goodwill refund naming its amount must not
-            // reclaim switches bought at the full tier price.
-            // Only a full-price refund (or a bare refund event
-            // naming no amount, as before) enters grace.
-            (event.type === "refund" &&
-              event.amountCents !== entry.priceCents)))
+            // A partial amount never reclaims (settled design,
+            // body71 refund): a 1-cent goodwill refund, a cancel
+            // naming a partial amount, or a failed partial
+            // attempt must not reclaim switches bought at the
+            // full tier price. Only a full-price reclaim event
+            // (or a bare event naming no amount, as before)
+            // enters grace.
+            event.amountCents !== entry.priceCents))
       ) {
         return { ok: false, reason: "amount_mismatch", dedup: false, ledgerFirst: true, next: { seenEventIds: seen, subscriptions: subs } };
       }

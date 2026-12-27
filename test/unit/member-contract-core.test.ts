@@ -1255,3 +1255,34 @@ describe("member contract partial-refund gate (body71)", () => {
       .toEqual({ ok: true, status: "grace", graceUntilDay: 117, deleteData: false });
   });
 });
+
+describe("member contract partial-amount reclaim gate (body72)", () => {
+  it("cancel naming a partial amount never reclaims, full/bare cancel still does", () => {
+    const partial = applyMemberWebhook(cfg, paid,
+      { id: "w72a", type: "cancel", userId: "u1", tier: "entry", amountCents: 1, currency: "USD" }, true, 110);
+    expect(partial.ok).toBe(false);
+    expect(partial.reason).toBe("amount_mismatch");
+    expect(partial.next.subscriptions.get("u1")).toEqual(
+      { tier: "entry", status: "active", paidThroughDay: 130 });
+    const full = applyMemberWebhook(cfg, paid,
+      { id: "w72b", type: "cancel", userId: "u1", tier: "entry", amountCents: 1500, currency: "USD" }, true, 110);
+    expect(full.ok).toBe(true);
+    expect(full.next.subscriptions.get("u1")?.status).toBe("grace");
+    const bare = applyMemberWebhook(cfg, paid,
+      { id: "w72c", type: "cancel", userId: "u1" }, true, 110);
+    expect(bare.ok).toBe(true);
+    expect(bare.next.subscriptions.get("u1")?.status).toBe("grace");
+  });
+  it("payment_failed naming a partial amount never reclaims, full failure still does", () => {
+    const partial = applyMemberWebhook(cfg, paid,
+      { id: "w72d", type: "payment_failed", userId: "u1", tier: "entry", amountCents: 1499, currency: "USD" }, true, 110);
+    expect(partial.ok).toBe(false);
+    expect(partial.reason).toBe("amount_mismatch");
+    expect(partial.next.subscriptions.get("u1")?.status).toBe("active");
+    expect(memberEntitlement(cfg, partial.next, "u1", "data1", false, 130)).toBe(true);
+    const full = applyMemberWebhook(cfg, paid,
+      { id: "w72e", type: "payment_failed", userId: "u1", tier: "entry", amountCents: 1500, currency: "USD" }, true, 110);
+    expect(full.ok).toBe(true);
+    expect(full.next.subscriptions.get("u1")?.status).toBe("grace");
+  });
+});

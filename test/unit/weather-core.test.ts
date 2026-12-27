@@ -59,11 +59,11 @@ describe("weather-core (Open-Meteo face)", () => {
   });
 
   it("whitelist + backend + frontend wiring present", () => {
-    expect(readFileSync("src/lib/cockpit-ui-api-core.ts", "utf8")).toContain('"health": ["check", "weather", "get_sound_pref", "set_sound_pref", "audit_log"]');
+    expect(readFileSync("src/lib/cockpit-ui-api-core.ts", "utf8")).toContain('"health": ["check", "weather", "get_sound_pref", "set_sound_pref", "get_language_pref", "set_language_pref", "clear_language_pref", "audit_log"]');
     expect(readFileSync("src/lib/cockpit-ui-backends.ts", "utf8")).toContain("fetchWeather(args[0], args[1], args[2])");
     const js = readFileSync("public/js/cockpit-header.js", "utf8");
     expect(js).toContain("refreshWeather");
-    expect(js).toContain("method: 'weather'");
+    expect(js).toContain("/cockpit/api/weather?city=");
     expect(js).toContain("navigator.geolocation.getCurrentPosition");
   });
 });

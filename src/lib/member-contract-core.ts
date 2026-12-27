@@ -89,8 +89,14 @@ function validLedger(ledger: unknown): ledger is MemberLedger {
 /** Day counters are integers; NaN/fractional today must never make
  *  grace eternal or mint a NaN graceUntilDay. */
 const validDay = (v: unknown): v is number =>
-  typeof v === "number" && Number.isInteger(v) && v >= 0;
+  typeof v === "number" && Number.isSafeInteger(v) && v >= 0;
 const PERIODS: ReadonlySet<string> = new Set(["month", "quarter", "half", "year"]);
+/** Mandate tokens are exact vault references: a padded or spaced
+ *  token is a different reference downstream, never trimmed into
+ *  validity (same canonical rule as ids). */
+const cleanMandate = (v: unknown): v is string =>
+  typeof v === "string" && v.length > 0 && v.length <= 512 &&
+  v === v.trim() && !/[\s\u0000-\u001f\u007f]/.test(v);
 
 /** Catalogue entries are injected config: never trust them raw.
  *  Fractional/negative cents, a blank currency, non-string switches,
@@ -111,7 +117,7 @@ function catalogEntry(
     if (found) return null; // duplicate tier: ambiguous price
     if (
       row.priceCents !== null &&
-      !(Number.isInteger(row.priceCents) && row.priceCents >= 0)
+      !(Number.isSafeInteger(row.priceCents) && row.priceCents >= 0)
     ) return null;
     if (typeof row.currency !== "string" || !/^[A-Z]{3}$/.test(row.currency))
       return null;
@@ -128,7 +134,10 @@ function catalogEntry(
 /** Bad grace config fails closed to no extension, never NaN/forever. */
 const graceUntil = (cfg: MemberContractConfig, todayDay: number): number =>
   todayDay +
-  (Number.isInteger(cfg.graceDays) && cfg.graceDays >= 0 ? cfg.graceDays : 0);
+  (Number.isSafeInteger(cfg.graceDays) && cfg.graceDays >= 0 &&
+    cfg.graceDays <= 366 && Number.isSafeInteger(todayDay + cfg.graceDays)
+    ? cfg.graceDays
+    : 0);
 
 // ---- Face 1: order (cockpit-only purchase, address never exposed) ----
 export interface MemberOrderRequest {
@@ -292,7 +301,7 @@ export interface MemberRenewRequest {
   idempotencyKey: string;
 }
 export type MemberRenewResult =
-  | { ok: true; organ: "hyperswitch.mandate"; mode: "off_session_mit"; amountCents: number; currency: string; card: "token_only"; idempotencyKey: string }
+  | { ok: true; organ: "hyperswitch.mandate"; mode: "off_session_mit"; amountCents: number; currency: string; card: "token_only"; idempotencyKey: string; mandateToken: string; userId: string; tier: MemberTierId }
   | { ok: false; reason: ContractRefusal };
 
 export function createMemberRenewal(
@@ -310,10 +319,8 @@ export function createMemberRenewal(
   // grace may renew, ended and anything else fail closed.
   if (!sub || (sub.status !== "active" && sub.status !== "grace"))
     return { ok: false, reason: "no_active_subscription" };
-  if (
-    typeof req.mandateToken !== "string" ||
-    !req.mandateToken.trim() || req.mandateToken.trim().length > 512
-  ) return { ok: false, reason: "no_mandate" };
+  if (!cleanMandate(req.mandateToken))
+    return { ok: false, reason: "no_mandate" };
   const entry = catalogEntry(cfg, sub.tier);
   if (
     entry === "unknown" || entry === null || entry.priceCents === null ||
@@ -329,6 +336,13 @@ export function createMemberRenewal(
     currency: entry.currency,
     card: "token_only",
     idempotencyKey: req.idempotencyKey,
+    // The mandate token and identity travel with the intent:
+    // validating the token and then dropping it leaves the payment
+    // organ with nothing to charge off-session (same dropped-field
+    // failure as the idempotency key in body35).
+    mandateToken: req.mandateToken,
+    userId: req.userId,
+    tier: sub.tier,
   };
 }
 
@@ -360,7 +374,7 @@ export function applyMemberRefund(
     return { ok: false, reason: "no_active_subscription" };
   }
   if (ledger.seenEventIds.has(req.eventId)) return { ok: false, reason: "duplicate_event" };
-  if (!Number.isInteger(req.amountCents) || req.amountCents <= 0) {
+  if (!Number.isSafeInteger(req.amountCents) || req.amountCents <= 0) {
     return { ok: false, reason: "amount_mismatch" };
   }
   // Never refund more than the tier price on record.

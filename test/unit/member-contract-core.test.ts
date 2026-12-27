@@ -248,3 +248,26 @@ describe("member contract reserved floor + idempotency echo gate (body35)", () =
     expect(r.ok && r.idempotencyKey).toBe("ren-9");
   });
 });
+
+describe("member contract mandate echo + safe money gate (body36)", () => {
+  it("renewal intent carries exact mandate token and identity downstream", () => {
+    const r = createMemberRenewal(open, paid, { userId: "u1", mandateToken: "tok_abc-123", idempotencyKey: "ren-10" });
+    expect(r.ok && r.mandateToken).toBe("tok_abc-123");
+    expect(r.ok && r.userId).toBe("u1");
+    expect(r.ok && r.tier).toBe("entry");
+    for (const bad of [" tok_abc-123", "tok_abc-123 ", "tok abc", "tok\nabc"]) {
+      expect(createMemberRenewal(open, paid, { userId: "u1", mandateToken: bad, idempotencyKey: "k" }))
+        .toEqual({ ok: false, reason: "no_mandate" });
+    }
+  });
+  it("unsafe-integer price and grace config never mint unsafe money or eternal grace", () => {
+    const huge = { ...open, catalog: [{ tier: "entry", priceCents: Number.MAX_SAFE_INTEGER + 1, currency: "USD", switches: ["data1"] }] };
+    expect(createMemberOrder(huge, { userId: "u1", tier: "entry", period: "month", idempotencyKey: "k" }).ok).toBe(false);
+    expect(createMemberRenewal(huge, paid, { userId: "u1", mandateToken: "tok", idempotencyKey: "k" }).ok).toBe(false);
+    const eternal = { ...cfg, graceDays: Number.MAX_SAFE_INTEGER };
+    const g = applyMemberWebhook(eternal, paid, { id: "g36", type: "refund", userId: "u1" }, true, 110).next;
+    expect(g.subscriptions.get("u1")?.graceUntilDay).toBe(110);
+    expect(applyMemberRefund(eternal, paid, { userId: "u1", eventId: "rg36", amountCents: 1500 }, 110))
+      .toMatchObject({ ok: true, graceUntilDay: 110 });
+  });
+});

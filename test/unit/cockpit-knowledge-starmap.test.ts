@@ -145,3 +145,18 @@ describe("knowledge starmap face", () => {
     expect((client as any).validKnowledgeStarmap({ ...r, touch: { ...r.touch, ripple: undefined } })).toBe(false);
   });
 });
+describe("knowledge starmap lone surrogate face", () => {
+  it("title whole-char, stored lone stripped, bad id/tag skipped", async () => {
+    const bad = [
+      { id: "a\ud800", content: "坏id星", tags: '["八维"]', created_at: NOW },
+      { id: "ok", content: "x".repeat(79) + "\u{1F600}题", tags: '["八维","坏\ud800"]', created_at: NOW },
+      { id: "ok2", content: "题\ud800尾", tags: '["八维"]', created_at: NOW },
+    ];
+    const r: any = await planKnowledgeStarmapFace(fakeDb(bad), { userId: "u1", role: "member" }, undefined, true, false, NOW);
+    expect(r.stars.map((s: any) => s.entry_id)).toEqual(["ok", "ok2"]);
+    expect(r.stars[0].title).toBe("x".repeat(79));
+    expect(r.stars[0].tags).toEqual(["八维"]);
+    expect(r.stars[1].title).toBe("题尾");
+    expect(r.edge_count).toBe(1);
+  });
+});

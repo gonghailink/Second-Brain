@@ -7,6 +7,7 @@
 // denser the more the user accumulates. Touching a star
 // opens that knowledge entry. Empty map = nebula guide.
 // price=null, purchasable=false.
+import{hasLoneSurrogate,sliceWholeChars}from"../text/chunk";
 type Db={prepare(sql:string):{bind(...a:unknown[]):{all<T>():Promise<{results?:T[]}>}}};
 export const KB_STAR_CAP=300;
 const EDGE_CAP=1500;
@@ -14,12 +15,16 @@ export const KB_WEB_EDGE_CAP=900;
 export const KB_TINTS=["#22d3ee","#f59e0b","#a78bfa","#34d399","#f472b6","#93c5fd","#e879f9","#2dd4bf","#fb7185","#facc15"];
 function seedHash(s:string):number{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
 function rng(seed:string){let s=seedHash(seed)||1;return()=>{s^=s<<13;s^=s>>>17;s^=s<<5;return(s>>>0)/4294967296;};}
+function stripLone(v:string):string{let out="";for(let i=0;i<v.length;i++){const c=v.charCodeAt(i);
+ if(c>=0xd800&&c<=0xdbff){const n=v.charCodeAt(i+1);
+  if(n>=0xdc00&&n<=0xdfff){out+=v[i]+v[i+1];i++;}}
+ else if(!(c>=0xdc00&&c<=0xdfff))out+=v[i];}return out;}
 function titleLine(content:string):string{
  const line=(content||"").split("\n").map(s=>s.trim()).find(s=>s.length>0)??"";
- return line.replace(/^#+\s*/,"").slice(0,80)||"未命名知识";
+ return sliceWholeChars(stripLone(line.replace(/^#+\s*/,"")),80)||"未命名知识";
 }
 function parseTags(raw:string):string[]{
- try{const t=JSON.parse(raw);return Array.isArray(t)?t.map(x=>String(x).trim().toLowerCase()).filter(Boolean).slice(0,12):[];}
+ try{const t=JSON.parse(raw);return Array.isArray(t)?t.map(x=>String(x).trim().toLowerCase()).filter(x=>x.length>0&&x.length<=64&&!hasLoneSurrogate(x)).slice(0,12):[];}
  catch{return[];}
 }
 export function densityLevel(count:number){
@@ -46,7 +51,7 @@ export async function planKnowledgeStarmapFace(
    WHERE m.user_id=? AND (e.valid_until IS NULL OR e.valid_until>?)
    ORDER BY e.created_at DESC LIMIT 400`).bind(accountId,nowMs)
   .all<{id:string;content:string;tags:string;created_at:number}>()).results??[];
- const shown=rows.slice(0,KB_STAR_CAP);
+ const shown=rows.filter(e=>typeof e.id==="string"&&e.id.length>0&&e.id.length<=128&&!hasLoneSurrogate(e.id)).slice(0,KB_STAR_CAP);
  const tagSets=shown.map(e=>new Set(parseTags(e.tags)));
  const degree=new Array(shown.length).fill(0);
  const edges:{a:number;b:number;weight:number;kind:string;tint:string;shared_tags:string[];alpha:number;width:number}[]=[];

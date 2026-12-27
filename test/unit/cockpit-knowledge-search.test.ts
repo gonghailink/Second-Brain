@@ -58,3 +58,20 @@ describe("knowledge search pill", () => {
     expect(api).toContain('"cockpit_knowledge_search"');
   });
 });
+describe("knowledge search lone surrogate face", () => {
+  it("title/snippet whole-char, stored lone stripped, bad id skipped, lone query refused", async () => {
+    const bad = [
+      { id: "a\ud800", content: "八维坏id", tags: '["八维"]', created_at: NOW },
+      { id: "ok", content: "x".repeat(79) + "\u{1F600}八维\n" + "y".repeat(200) + "八维\ud800尾", tags: '["八维","坏\ud800","' + "z".repeat(65) + '"]', created_at: NOW },
+    ];
+    const r: any = await planKnowledgeSearch(fakeDb(bad), session, "八维", undefined, NOW);
+    expect(r.results.map((x: any) => x.entry_id)).toEqual(["ok"]);
+    expect(r.results[0].title).toBe("x".repeat(79));
+    expect(r.results[0].tags).toEqual(["八维"]);
+    expect(r.results[0].snippet).not.toContain("\ud800");
+    const lone: any = await planKnowledgeSearch(fakeDb(bad), session, "八\ud800", undefined, NOW);
+    expect(lone.ok).toBe(false); expect(lone.reason).toBe("query_lone_surrogate");
+    const q: any = await planKnowledgeSearch(fakeDb(rows), session, "八".repeat(127) + "\u{1F600}", undefined, NOW);
+    expect(q.query).toBe("八".repeat(127));
+  });
+});

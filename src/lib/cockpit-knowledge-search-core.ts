@@ -5,25 +5,37 @@
 // the matched context, click opens that entry (same open action
 // as touching its star). No fake results: empty query and
 // no-hit are named honest states. price=null, not deployed.
+import { hasLoneSurrogate, sliceWholeChars, sliceWholeRange } from "../text/chunk";
 type Db = { prepare(sql: string): { bind(...a: unknown[]): { all<T>(): Promise<{ results?: T[] }> } } };
 export const KB_SEARCH_CAP = 20;
 const SCAN_CAP = 400;
+function stripLone(v: string): string {
+  let out = "";
+  for (let i = 0; i < v.length; i++) {
+    const c = v.charCodeAt(i);
+    if (c >= 0xd800 && c <= 0xdbff) {
+      const n = v.charCodeAt(i + 1);
+      if (n >= 0xdc00 && n <= 0xdfff) { out += v[i] + v[i + 1]; i++; }
+    } else if (!(c >= 0xdc00 && c <= 0xdfff)) out += v[i];
+  }
+  return out;
+}
 function titleLine(content: string): string {
   const line = (content || "").split("\n").map((s) => s.trim()).find((s) => s.length > 0) ?? "";
-  return line.replace(/^#+\s*/, "").slice(0, 80) || "Untitled knowledge";
+  return sliceWholeChars(stripLone(line.replace(/^#+\s*/, "")), 80) || "Untitled knowledge";
 }
 function parseTags(raw: string): string[] {
-  try { const t = JSON.parse(raw); return Array.isArray(t) ? t.map((x) => String(x).trim()).filter(Boolean).slice(0, 12) : []; }
+  try { const t = JSON.parse(raw); return Array.isArray(t) ? t.map((x) => String(x).trim()).filter((x) => x.length > 0 && x.length <= 64 && !hasLoneSurrogate(x)).slice(0, 12) : []; }
   catch { return []; }
 }
 function snippet(content: string, tokens: string[]): string {
-  const flat = (content || "").replace(/\s+/g, " ").trim();
+  const flat = stripLone((content || "").replace(/\s+/g, " ").trim());
   const low = flat.toLowerCase();
   let i = -1, len = 0;
   for (const t of tokens) { const j = low.indexOf(t); if (j >= 0 && (i < 0 || j < i)) { i = j; len = t.length; } }
-  if (i < 0) return flat.slice(0, 120);
+  if (i < 0) return sliceWholeChars(flat, 120);
   const start = Math.max(0, i - 40);
-  return (start > 0 ? "…" : "") + flat.slice(start, i + len + 80);
+  return (start > 0 ? "…" : "") + sliceWholeRange(flat, start, i + len + 80);
 }
 // Multi-token AND: every token must hit title/tag/body somewhere,
 // so "八维 方法" finds entries carrying both, not either.
@@ -38,7 +50,9 @@ export async function planKnowledgeSearch(
   query?: unknown, limit?: unknown, nowMs: number = Date.now()) {
   if (query !== undefined && typeof query !== "string")
     return { ok: false as const, reason: "query_must_be_string", price: null };
-  const q = (query ?? "").trim().slice(0, 128);
+  if (typeof query === "string" && hasLoneSurrogate(query))
+    return { ok: false as const, reason: "query_lone_surrogate", price: null };
+  const q = sliceWholeChars((query ?? "").trim(), 128);
   const cap = limit === undefined ? KB_SEARCH_CAP
     : (typeof limit === "number" && Number.isInteger(limit) && limit >= 1 && limit <= KB_SEARCH_CAP)
       ? limit : null;
@@ -64,6 +78,7 @@ export async function planKnowledgeSearch(
      ORDER BY e.created_at DESC LIMIT ${SCAN_CAP}`).bind(...binds)
     .all<{ id: string; content: string; tags: string; created_at: number }>()).results ?? [];
   const scored = rows.flatMap((e) => {
+    if (typeof e.id !== "string" || !e.id || e.id.length > 128 || hasLoneSurrogate(e.id)) return [];
     const title = titleLine(e.content);
     const tags = parseTags(e.tags);
     const titleLow = title.toLowerCase(), bodyLow = (e.content || "").toLowerCase();

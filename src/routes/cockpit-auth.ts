@@ -651,12 +651,18 @@ export async function handleCockpitRoutes(
         // commercial, CC BY 4.0). Real User-Agent must be configured
         // (WEATHER_USER_AGENT: app+version+contact); absent -> organ
         // throws -> 503 honest placeholder, never fabricated temp.
+        // Effective session re-read like every other data face: a
+        // frozen account must not keep burning the upstream weather
+        // source on the 7-day login snapshot.
+        const weatherEffective = await effectiveSession(cenv, decision.session);
+        if (weatherEffective === "fault") return jsonError(503, "cockpit_backend_unavailable");
+        if (!weatherEffective) return jsonError(403, "account_frozen");
         const weatherUa = (cenv as { WEATHER_USER_AGENT?: string }).WEATHER_USER_AGENT ?? "";
         if (!weatherOrgan || weatherOrganUa !== weatherUa) {
           weatherOrgan = createFallbackWeatherOrgan(createMetWeatherOrgan({ userAgent: weatherUa }), createOpenMeteoWeatherOrgan());
           weatherOrganUa = weatherUa;
         }
-        const weatherRes = await handleWeatherRoute(request, url, decision.session, {
+        const weatherRes = await handleWeatherRoute(request, url, weatherEffective, {
           fetchWeather: weatherOrgan.fetchWeather,
         });
         if (weatherRes) return weatherRes;

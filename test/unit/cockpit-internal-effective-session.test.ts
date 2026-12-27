@@ -55,6 +55,30 @@ describe("cockpit internal effective session", () => {
     expect(r?.status).toBe(403);
   });
 
+  it("frozen snapshot is refused on weather, active passes to city check", async () => {
+    const frozen = envWith(
+      { role: "member", suspended: 1, removed_at: null },
+      "frozen-weather-s4-night",
+    );
+    const r1 = await handleCockpitRoutes(
+      req("/cockpit/api/weather?city=beijing"),
+      new URL(req("/cockpit/api/weather?city=beijing").url),
+      frozen,
+    );
+    expect(r1?.status).toBe(403);
+    expect(await r1?.json()).toMatchObject({ error: "account_frozen" });
+    const active = envWith(
+      { role: "member", suspended: 0, removed_at: null },
+      "active-weather-s4-night",
+    );
+    const r2 = await handleCockpitRoutes(
+      req("/cockpit/api/weather"),
+      new URL(req("/cockpit/api/weather").url),
+      active,
+    );
+    expect(r2?.status).toBe(400);
+  });
+
   it("active admin passes the gate (gw absent fails closed, not frozen)", async () => {
     const env = envWith(
       { role: "admin", suspended: 0, removed_at: null },

@@ -374,7 +374,13 @@ function cleanExternalBase(value: unknown, label: string): string {
   if (base.length > MAX_EXTERNAL_BASE_CHARS || NON_ASCII.test(base) || CONTROL_CHARS.test(base) || /\s/.test(base) || base.includes("\\") || /(^|\/|%2f|%5c)(\.|%2e){1,2}(\/|$)/i.test(base) || /%2f|%5c/i.test(base)) throw new Error(`${label} must be a valid https URL`);
   let parsed: URL;
   try { parsed = new URL(base); } catch { throw new Error(`${label} must be a valid https URL`); }
-  if (parsed.protocol !== "https:" || parsed.username || parsed.password || parsed.search || parsed.hash || nonPublicHost(parsed.hostname)) throw new Error(`${label} must be a valid https URL`);
+  // Brain blueprint body38: body36 gated the host, but any port on
+  // that host passed — a mis-pasted :8443/:2375 base sent the Bearer
+  // key to a different service sharing the public hostname, never
+  // the configured gw route. The shipped base is plain https (the
+  // URL parser normalizes an explicit :443 away, so any surviving
+  // port is nonstandard); refuse before any call, on both faces.
+  if (parsed.protocol !== "https:" || parsed.port !== "" || parsed.username || parsed.password || parsed.search || parsed.hash || nonPublicHost(parsed.hostname)) throw new Error(`${label} must be a valid https URL`);
   return base;
 }
 

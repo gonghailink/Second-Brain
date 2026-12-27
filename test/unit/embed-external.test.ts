@@ -382,4 +382,13 @@ describe("embedMany() external provider (fork patch #3)", () => {
     await embedMany(["a"], env, EXTERNAL);
     expect(fetchMock.mock.calls[0][1].redirect).toBe("error");
   });
+  it("brain body38: nonstandard base port rejects before any embedding call", async () => {
+    const fetchMock = stubEmbeddingsFetch([{ index: 0, embedding: [3, 4, 99] }]);
+    const env = makeTestEnv(undefined, { EMBEDDING_API_KEY: "k" });
+    for (const base of ["https://gw.example.test:8443/v1", "https://gw.example.test:2375/v1"]) {
+      await expect(embedMany(["a"], env, { ...EXTERNAL, EMBEDDING_API_BASE: base })).rejects.toThrow(/valid https/);
+    }
+    expect(fetchMock).not.toHaveBeenCalled();
+    await embedMany(["a"], env, { ...EXTERNAL, EMBEDDING_API_BASE: "https://gw.example.test:443/v1" });
+  });
 });

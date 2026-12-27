@@ -410,4 +410,13 @@ describe("chatComplete() external provider (fork patch #4)", () => {
     expect(await chatComplete(env, EXTERNAL, OPTS)).toBe("ok");
     expect(fetchMock.mock.calls[0][1].redirect).toBe("error");
   });
+  it("brain body38: nonstandard base port never receives the bearer key", async () => {
+    const fetchMock = stubChatFetch("ok");
+    const env = makeTestEnv(undefined, { CHAT_API_KEY: "k" });
+    for (const base of ["https://gw.example.test:8443/v1", "https://gw.example.test:22/v1", "https://gw.example.test:080/v1"]) {
+      await expect(chatComplete(env, { ...EXTERNAL, CHAT_API_BASE: base }, OPTS)).rejects.toThrow(/valid https/);
+    }
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(await chatComplete(env, { ...EXTERNAL, CHAT_API_BASE: "https://gw.example.test:443/v1" }, OPTS)).toBe("ok");
+  });
 });

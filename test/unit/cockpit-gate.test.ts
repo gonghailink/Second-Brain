@@ -15,6 +15,7 @@ import {
   isSameOriginJsonRequest,
   isSameOriginRequest,
   parseTicketMintBody,
+  parseLoginRateAttempts,
   parseLoginToken,
   isAdminCockpitPath,
   isCockpitLoginPath,
@@ -248,5 +249,22 @@ describe("cockpit gate", () => {
     expect(limiter.check("203.0.113.1")).toBe(true);
     t += 60_000;
     expect(limiter.check("203.0.113.1")).toBe(true);
+  });
+  it("login KV counter shape: polluted values fail closed, never NaN-refresh", () => {
+    // The route writes String(attempts + 1) with attempts below the
+    // limit, so the stored counter is a canonical decimal
+    // 1..LOGIN_RATE_LIMIT, absent = 0. The old Number() parse let
+    // "abc"/"NaN" become NaN: NaN >= limit is false, and writing
+    // String(NaN + 1) back refreshed the TTL on every attempt, so
+    // the cross-isolate backstop never fired and never expired; a
+    // negative value extended the allowance. Malformed is null and
+    // the route refuses without writing.
+    expect(parseLoginRateAttempts(null)).toBe(0);
+    expect(parseLoginRateAttempts("0")).toBe(0);
+    expect(parseLoginRateAttempts("1")).toBe(1);
+    expect(parseLoginRateAttempts("10")).toBe(10);
+    for (const bad of ["abc", "NaN", "-5", "3.5", "1e999", " 7", "7 ", "0x10", "", "007", "+7", "11", "999999999999999999999"]) {
+      expect(parseLoginRateAttempts(bad)).toBeNull();
+    }
   });
 });

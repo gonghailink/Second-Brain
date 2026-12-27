@@ -177,6 +177,24 @@ export function parseLoginToken(raw: string): string | null {
   return token;
 }
 
+/** Stored login-rate counter, exactly as the route writes it
+ *  (String(attempts + 1) with attempts below the limit, so a
+ *  canonical decimal 1..LOGIN_RATE_LIMIT; absent = 0). The old
+ *  Number() parse let a polluted KV value kill the cross-isolate
+ *  backstop: "abc"/"NaN" parse to NaN, NaN >= limit is false, and
+ *  String(NaN + 1) wrote "NaN" back with a fresh TTL on every
+ *  attempt, so the counter never reached the limit and never
+ *  expired while attempts continued; a negative value silently
+ *  extended the allowance. Anything the route never writes is
+ *  null, and the route refuses without writing, so a polluted
+ *  value stops refreshing its TTL and expires on its own. */
+export function parseLoginRateAttempts(raw: string | null): number | null {
+  if (raw === null) return 0;
+  if (!/^(0|[1-9][0-9]*)$/.test(raw)) return null;
+  const attempts = Number(raw);
+  return attempts <= LOGIN_RATE_LIMIT ? attempts : null;
+}
+
 export interface CockpitSession {
   userId: string;
   role: "admin" | "member";

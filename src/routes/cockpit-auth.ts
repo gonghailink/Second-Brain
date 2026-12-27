@@ -9,6 +9,7 @@ import {
   isSameOriginJsonRequest,
   isSameOriginRequest,
   parseTicketMintBody,
+  parseLoginRateAttempts,
   parseLoginToken,
   SESSION_KV_PREFIX,
   SESSION_TTL_SECONDS,
@@ -301,8 +302,15 @@ async function handleLogin(request: Request, env: CockpitEnv): Promise<Response>
   if (!cockpitLoginLimiter.check(ip)) return jsonError(429, "invalid_token");
   // Rate limit per IP in KV; uniform invalid_token either way (no existence leak).
   const rateKey = `cockpit-login-rate:${ip}`;
-  const attempts = Number((await env.OAUTH_KV.get(rateKey)) ?? "0");
-  if (attempts >= LOGIN_RATE_LIMIT) return jsonError(429, "invalid_token");
+  // Counter shape exactly as written below: a polluted value
+  // ("abc" -> NaN under Number()) never reached the limit and
+  // wrote "NaN" back with a fresh TTL every attempt, killing
+  // this cross-isolate backstop. Malformed refuses without
+  // writing, so the polluted value expires instead of refreshing.
+  const attempts = parseLoginRateAttempts(await env.OAUTH_KV.get(rateKey));
+  if (attempts === null || attempts >= LOGIN_RATE_LIMIT) {
+    return jsonError(429, "invalid_token");
+  }
   await env.OAUTH_KV.put(rateKey, String(attempts + 1), {
     expirationTtl: LOGIN_RATE_WINDOW_SECONDS,
   });

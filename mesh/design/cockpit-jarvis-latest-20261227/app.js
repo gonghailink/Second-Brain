@@ -940,6 +940,7 @@ function unpinGroupMessage(groupId,index,by){
  const g=state.internalGroups[groupId];if(!g)return null;
  const m=g.messages[index];if(!m)return{ok:false,error:'no_message'};
  if(!g.members.includes(by))return{ok:false,error:'not_member'};
+ if(m.level==='P0'&&by!=='helmsman')return{ok:false,error:'p0_pin_helmsman_only',pinned:true};
  m.pinned=false;delete m.pinnedBy;
  return{ok:true,groupId,index,pinned:false};}
 function pinnedGroupMessages(groupId){
@@ -1094,12 +1095,17 @@ function setGroupQuiet(groupId,by,untilMs,nowMs){
  if(!g.members.includes(by))return{ok:false,error:'not_member'};
  const u=Number(untilMs),n=Number(nowMs);
  if(!Number.isFinite(u)||!Number.isFinite(n)||u<=n)return{ok:false,error:'bad_window'};
+ if(u-n>12*3600*1000)return{ok:false,error:'quiet_too_long',maxMs:12*3600*1000};
+ const cur=state.groupQuiet[groupId];
+ if(cur&&cur.until>n&&cur.by!==by&&by!=='helmsman')return{ok:false,error:'quiet_owned',by:cur.by};
  state.groupQuiet[groupId]={by,until:u,setAt:n};
  return{ok:true,groupId,by,until:u,quiet:true,p0BreaksThrough:true,
   groupsSeparate:true,mixed:false,internalOnly:true,publicVisible:false,helmsmanRelay:false};}
 function clearGroupQuiet(groupId,by){
  const g=state.internalGroups[groupId];if(!g)return null;
  if(!g.members.includes(by))return{ok:false,error:'not_member'};
+ const cur=state.groupQuiet[groupId];
+ if(cur&&cur.by!==by&&by!=='helmsman')return{ok:false,error:'quiet_owned',by:cur.by};
  delete state.groupQuiet[groupId];
  return{ok:true,groupId,by,quiet:false,groupsSeparate:true,mixed:false,internalOnly:true};}
 function shouldNotifyGroup(groupId,level,nowMs){

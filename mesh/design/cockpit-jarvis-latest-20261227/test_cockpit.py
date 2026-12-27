@@ -551,6 +551,18 @@ const dcb27=m.groupDecisionBoard();assert.strictEqual(dcb27.count,1);
 assert.strictEqual(dcb27.pendingBrainWrite,1);assert.strictEqual(dcb27.call,'off_reserved');
 assert.strictEqual(dcb27.charged,false);assert.strictEqual(dcb27.deployed,false);
 assert.ok(m.commandPalette('groupannounce').includes('groupannounce'));
+const p0pin=m.postInternal('dev','deeprhys','P0置顶保护测试',{level:'P0',situation:true});
+assert.strictEqual(p0pin.pinned,true);
+const p0Idx=m.exportInternalGroup('dev','liudi').count-1;
+assert.strictEqual(m.unpinGroupMessage('dev',p0Idx,'liudi').error,'p0_pin_helmsman_only');
+assert.strictEqual(m.unpinGroupMessage('dev',p0Idx,'deeprhys').error,'p0_pin_helmsman_only');
+assert.ok(m.pinnedGroupMessages('dev').pinned.some(x=>x.text==='P0置顶保护测试'));
+assert.strictEqual(m.unpinGroupMessage('dev',p0Idx,'helmsman').pinned,false);
+assert.strictEqual(m.setGroupQuiet('dev','liudi',5000000+13*3600*1000,5000000).error,'quiet_too_long');
+assert.strictEqual(m.setGroupQuiet('dev','liudi',5000000+3600*1000,5000000).ok,true);
+assert.strictEqual(m.setGroupQuiet('dev','deeprhys',5000000+3600*1000,5001000).error,'quiet_owned');
+assert.strictEqual(m.clearGroupQuiet('dev','deeprhys').error,'quiet_owned');
+assert.strictEqual(m.clearGroupQuiet('dev','liudi').quiet,false);
 console.log('node ok');
 """, str(H/'app.js'), str(H.parents[2]/'public/js/i18n.js')], capture_output=True, text=True)
 if node.returncode != 0:
@@ -610,6 +622,7 @@ ck('group_speak_forge_gate','o.dispatchedBy' not in js and 'o.mentions||parseMen
 ck('presence_heartbeat_source_gate','presence_heartbeat_source_required' in js)
 ck('presence_source_gate','presence_source_required' in js and 'stale_heartbeat' in js and "state.presence[m]!=='offline'" not in js)
 ck('group_relay_reply_authz','chair_dispatch_only' in js and "dispatchedBy:by==='deeprhys'?undefined:'deeprhys'" not in js and 'text_too_long' in js)
+ck('group_p0_quiet_gate','p0_pin_helmsman_only' in js and 'quiet_too_long' in js and 'quiet_owned' in js)
 for n, v in checks: print(n, 'PASS' if v else 'FAIL')
 ok = sum(v for _, v in checks)
 print(f"{ok}/{len(checks)}")

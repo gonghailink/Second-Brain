@@ -243,6 +243,23 @@ export const EXTERNAL_CHAT_MIN_MAX_TOKENS = 4000;
 // for any real tuning; anything above fails closed before any call.
 export const MAX_CHAT_MAX_TOKENS = 16000;
 
+// Brain blueprint body26: body24/body25 trimmed pasted keys and model
+// names, but the external API base was forwarded as-is. The URL parser
+// silently strips surrounding whitespace, so a padded base passed
+// validation, then the fetch template turned the trailing pad into a
+// "%20" path segment ("/v1%20/chat/completions") and burned the call on
+// a 404. Surrounding whitespace is never part of a base URL; trim once
+// here so validation and the upstream call see the same base. A
+// non-string base (directly-passed config) fails closed the same way.
+function cleanExternalBase(value: unknown, label: string): string {
+  if (typeof value !== "string") throw new Error(`${label} must be a valid https URL`);
+  const base = value.trim();
+  let parsed: URL;
+  try { parsed = new URL(base); } catch { throw new Error(`${label} must be a valid https URL`); }
+  if (parsed.protocol !== "https:" || parsed.username || parsed.password || parsed.search || parsed.hash) throw new Error(`${label} must be a valid https URL`);
+  return base;
+}
+
 /**
  * Fork patch #4: one chat completion, as text. Every background chat caller
  * (classify, contradiction, smart merge, digest, recall synthesis, insight
@@ -298,10 +315,8 @@ export async function chatComplete(
   if (!Array.isArray(opts.messages) || opts.messages.length === 0 || opts.messages.some(m => (m?.role !== "system" && m?.role !== "user" && m?.role !== "assistant") || typeof m?.content !== "string" || m.content.trim() === "")) throw new Error("chatComplete: messages must not be blank and roles must be system, user or assistant");
   if (!Number.isInteger(opts.maxTokens) || opts.maxTokens < 1 || opts.maxTokens > MAX_CHAT_MAX_TOKENS) throw new Error(`chatComplete: maxTokens must be a positive integer up to ${MAX_CHAT_MAX_TOKENS}`);
   if (config.CHAT_PROVIDER === "external" && !externalModel.startsWith("@cf/")) {
-    let base: URL;
-    try { base = new URL(config.CHAT_API_BASE); } catch { throw new Error("chatComplete: CHAT_API_BASE must be a valid https URL"); }
-    if (base.protocol !== "https:" || base.username || base.password || base.search || base.hash) throw new Error("chatComplete: CHAT_API_BASE must be a valid https URL");
-    return chatExternal(env, config, { ...opts, externalModel });
+    const chatApiBase = cleanExternalBase(config.CHAT_API_BASE, "chatComplete: CHAT_API_BASE");
+    return chatExternal(env, { ...config, CHAT_API_BASE: chatApiBase }, { ...opts, externalModel });
   }
   // Workers AI path: the shipped model by default; under an external
   // provider, a slot held back by a "@cf/" external model uses that model.
@@ -504,11 +519,8 @@ export async function embedMany(texts: readonly string[], env: Env, config: Read
   // external base must be a clean https URL before any call is made.
   if (config.EMBEDDING_PROVIDER !== "workers-ai" && config.EMBEDDING_PROVIDER !== "external") throw new Error("embedMany: EMBEDDING_PROVIDER must be workers-ai or external");
   const external = config.EMBEDDING_PROVIDER === "external" && !embeddingModel.startsWith("@cf/");
-  if (external) {
-    let base: URL;
-    try { base = new URL(config.EMBEDDING_API_BASE); } catch { throw new Error("embedMany: EMBEDDING_API_BASE must be a valid https URL"); }
-    if (base.protocol !== "https:" || base.username || base.password || base.search || base.hash) throw new Error("embedMany: EMBEDDING_API_BASE must be a valid https URL");
-  }
+  // Brain blueprint body26: same padded-base hole on the embeddings face.
+  const embeddingApiBase = external ? cleanExternalBase(config.EMBEDDING_API_BASE, "embedMany: EMBEDDING_API_BASE") : config.EMBEDDING_API_BASE;
   // The external path batches at a conservative 25 whatever the model: the
   // endpoint behind gw allows 40 calls/minute, and small batches keep a long
   // note's chunks to a handful of calls.
@@ -518,7 +530,7 @@ export async function embedMany(texts: readonly string[], env: Env, config: Read
   for (let i = 0; i < texts.length; i += size) {
     const batch = texts.slice(i, i + size);
     if (external) {
-      out.push(...(await embedExternalBatch(batch, env, { ...config, EMBEDDING_MODEL: embeddingModel }, kind)));
+      out.push(...(await embedExternalBatch(batch, env, { ...config, EMBEDDING_MODEL: embeddingModel, EMBEDDING_API_BASE: embeddingApiBase }, kind)));
       continue;
     }
     const input = embeddingModel === "@cf/baai/bge-m3" ? { text: batch, truncate_inputs: true } : { text: batch };

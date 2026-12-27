@@ -226,6 +226,9 @@ describe("embedMany() external provider (fork patch #3)", () => {
     const [vector] = await embedMany(["a"], env, { ...EXTERNAL, EMBEDDING_API_BASE: "https://gw.example.test/v1///" });
     expect(vector).toEqual([1, 0]);
     expect(fetchMock.mock.calls[0][0]).toBe("https://gw.example.test/v1/embeddings");
+    // Brain body26: same padded-base trim on the embeddings face.
+    await embedMany(["a"], env, { ...EXTERNAL, EMBEDDING_API_BASE: "  https://gw.example.test/v1/  " });
+    expect(fetchMock.mock.calls[1][0]).toBe("https://gw.example.test/v1/embeddings");
   });
 
   it("refuses a bare string or empty texts before any embedding call (body23)", async () => {

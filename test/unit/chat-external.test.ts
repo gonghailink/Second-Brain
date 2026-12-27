@@ -180,6 +180,10 @@ describe("chatComplete() external provider (fork patch #4)", () => {
     expect(vi.mocked(env.AI.run).mock.calls).toHaveLength(0);
     await chatComplete(env, { ...EXTERNAL, CHAT_API_BASE: "https://gw.example.test/v1///" }, OPTS);
     expect(fetchMock.mock.calls[0][0]).toBe("https://gw.example.test/v1/chat/completions");
+    // Brain body26: a pasted base with surrounding whitespace trims once,
+    // so the fetch path never carries a "%20" segment.
+    await chatComplete(env, { ...EXTERNAL, CHAT_API_BASE: "  https://gw.example.test/v1/  " }, OPTS);
+    expect(fetchMock.mock.calls[1][0]).toBe("https://gw.example.test/v1/chat/completions");
   });
 
   it("refuses blank or truncated external answers instead of returning partial text", async () => {

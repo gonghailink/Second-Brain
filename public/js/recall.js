@@ -58,13 +58,21 @@ function hasLoneSurrogate(text) {
   return false
 }
 
-function consumeChatSseLine(line, onText) {
+function consumeChatSseLine(line, onText, state) {
   // Mirror of src/lib/ai.ts body96/100/102: blank lines, comments, id/retry
   // fields and the default message event are framing; any other event or
   // field, a non-object chunk, or a complete data line that is not JSON
   // means the rendered text may be missing its middle or terminal error,
   // so throw into sendRecall's error path instead of splicing partial
   // text into a seemingly finished answer.
+  // Mirror of body107 (ai.ts body10/13/14/15/47): the terminal gates were
+  // never mirrored — a finish_reason "length"/unknown/non-string chunk or
+  // a non-empty error beside partial text rendered that partial text as
+  // the finished answer (sources and all), and payload after [DONE] or
+  // text after a "stop" chunk was appended to a completed answer. Only
+  // "stop" (or no reason yet) completes; [DONE] ends the stream and after
+  // "stop" only an empty tail may follow. `state` ({done, stopped}) is
+  // threaded by feedChatStream/sendRecall across lines.
   if (!line.startsWith('data:')) {
     const field = line.replace(/\r$/, '')
     if (field === '' || field.startsWith(':')) return
@@ -77,7 +85,14 @@ function consumeChatSseLine(line, onText) {
   // SSE permits exactly one optional space after the field colon.
   const payload = line.slice(line.startsWith('data: ') ? 6 : 5)
   // Sentinel = the WHOLE payload, never a substring; trimEnd tolerates CRLF.
-  if (payload.trimEnd() === '[DONE]') return
+  if (payload.trimEnd() === '[DONE]') {
+    if (state) state.done = true
+    return
+  }
+  if (state && state.done) {
+    if (payload.trim() === '') return
+    throw new Error('sendRecall: data after terminal [DONE]')
+  }
   let d
   try {
     d = JSON.parse(payload)
@@ -85,8 +100,24 @@ function consumeChatSseLine(line, onText) {
     throw new Error('sendRecall: malformed SSE data line')
   }
   if (!d || typeof d !== 'object' || Array.isArray(d)) throw new Error('sendRecall: malformed SSE data line')
+  if (d.error !== undefined && d.error !== null && d.error !== '' &&
+      (!Array.isArray(d.error) || d.error.length > 0)) {
+    throw new Error('sendRecall: chat stream carries an error')
+  }
+  const reasons = [d.finish_reason, d.choices && d.choices[0] && d.choices[0].finish_reason]
+  for (const reason of reasons) {
+    if (reason === null || reason === undefined) continue
+    if (typeof reason !== 'string' || (reason.trim() !== '' && reason !== 'stop')) {
+      throw new Error('sendRecall: chat stream ended incomplete')
+    }
+  }
   const text = extractChatChunkText(d)
+  if (state && state.stopped) {
+    if (text) throw new Error('sendRecall: data after terminal stop')
+    return
+  }
   if (text) onText(text)
+  if (state && reasons.some((r) => r === 'stop')) state.stopped = true
 }
 
 /**
@@ -97,13 +128,13 @@ function consumeChatSseLine(line, onText) {
  * consumeChatSseLine once the stream ends. Mirrors the buffering loop in
  * src/lib/ai.ts's readStreamText.
  */
-function feedChatStream(buffer, decodedChunk, onText) {
+function feedChatStream(buffer, decodedChunk, onText, state) {
   buffer += decodedChunk
   const lines = buffer.split('\n')
   // The last element is either "" (buffer ended on a newline) or an
   // incomplete line — either way it stays buffered for the next call.
   buffer = lines.pop() ?? ''
-  for (const line of lines) consumeChatSseLine(line, onText)
+  for (const line of lines) consumeChatSseLine(line, onText, state)
   return buffer
 }
 
@@ -222,6 +253,7 @@ async function sendRecall(retryQuery) {
       const decoder = new TextDecoder('utf-8', { fatal: true })
       let fullText = ''
       let buffer = ''
+      const streamState = { done: false, stopped: false }
       const onText = (chunk) => {
         fullText += chunk
         answerEl.textContent = fullText
@@ -232,13 +264,13 @@ async function sendRecall(retryQuery) {
           if (done) break
           // { stream: true } holds back a trailing partial multi-byte
           // sequence until the bytes that complete it arrive next read.
-          buffer = feedChatStream(buffer, decoder.decode(value, { stream: true }), onText)
+          buffer = feedChatStream(buffer, decoder.decode(value, { stream: true }), onText, streamState)
           msgs.scrollTop = msgs.scrollHeight
         }
         // Flush any bytes the decoder was holding back, then process a
         // final line that may have arrived with no trailing newline.
         buffer += decoder.decode()
-        if (buffer) consumeChatSseLine(buffer, onText)
+        if (buffer) consumeChatSseLine(buffer, onText, streamState)
       } catch (e) {
         await reader.cancel().catch(() => {})
         throw e

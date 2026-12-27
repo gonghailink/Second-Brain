@@ -106,6 +106,44 @@ describe("consumeChatSseLine()", () => {
     expect(out).toBe("before ");
   });
 
+  it("throws on incomplete/error terminal chunks beside partial text (brain body107 mirror)", () => {
+    const ctx = load();
+    const lines = [
+      'data: {"choices":[{"delta":{"content":"part"},"finish_reason":"length"}]}',
+      'data: {"response":"part","finish_reason":"abort"}',
+      'data: {"response":"part","finish_reason":42}',
+      'data: {"response":"part","error":{"message":"boom"}}',
+      'data: {"response":"part","error":"boom"}',
+    ];
+    for (const line of lines) {
+      expect(() => ctx.consumeChatSseLine(line, () => {}, { done: false, stopped: false })).toThrow(/incomplete|error/);
+    }
+    // Empty error placeholders and a stop chunk carrying final text pass.
+    let out = "";
+    const state = { done: false, stopped: false };
+    ctx.consumeChatSseLine('data: {"response":"ok","error":null}', (t: string) => (out += t), state);
+    ctx.consumeChatSseLine('data: {"choices":[{"delta":{"content":"!"},"finish_reason":"stop"}]}', (t: string) => (out += t), state);
+    expect(out).toBe("ok!");
+    expect(state.stopped).toBe(true);
+  });
+
+  it("refuses payload after [DONE] and text after stop, empty tail passes (brain body107 mirror)", () => {
+    const ctx = load();
+    let out = "";
+    const onText = (t: string) => (out += t);
+    const state = { done: false, stopped: false };
+    ctx.feedChatStream("", 'data: {"response":"hi"}\ndata: [DONE]\n', onText, state);
+    expect(() => ctx.consumeChatSseLine('data: {"response":"poison"}', onText, state)).toThrow(/after terminal/);
+    expect(out).toBe("hi");
+
+    const stopped = { done: false, stopped: false };
+    ctx.feedChatStream("", 'data: {"choices":[{"delta":{"content":"hi"},"finish_reason":"stop"}]}\n', onText, stopped);
+    // Empty usage tail after stop passes; more answer text does not.
+    ctx.consumeChatSseLine('data: {"choices":[],"usage":{"total_tokens":3}}', onText, stopped);
+    expect(() => ctx.consumeChatSseLine('data: {"response":"poison"}', onText, stopped)).toThrow(/after terminal/);
+    expect(out).toBe("hihi");
+  });
+
   it("parses a data: line without the optional space after the colon", () => {
     const ctx = load();
     let out = "";

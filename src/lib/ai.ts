@@ -69,6 +69,28 @@ function extractChunkText(d: any): string {
 // content_filter / tool_calls / function_call / error finish reasons and a
 // mid-stream error payload all mean the text so far is NOT a finished
 // answer; only "stop" (or no reason yet) may pass as complete.
+// Brain blueprint body63: every face allowed the usage field but never
+// read it — a result claiming usage "lots", negative/fractional/string
+// token counts, or a total that contradicts prompt+completion beside a
+// clean answer/vector batch was digested as complete, the upstream's own
+// accounting declaration contradicting itself (the body59 shape /
+// body61-62 model identity mirror, on the billing claim). A present
+// usage must be an object whose token counts are non-negative integers
+// and whose total, when all three are reported, adds up; absent/null
+// passes (not every model reports it).
+function invalidUsage(u: any): boolean {
+  if (u === undefined || u === null) return false;
+  if (typeof u !== "object" || Array.isArray(u)) return true;
+  for (const k of ["prompt_tokens", "completion_tokens", "total_tokens", "input_tokens", "output_tokens"]) {
+    const v = u[k];
+    if (v !== undefined && v !== null && (!Number.isInteger(v) || v < 0)) return true;
+  }
+  const sum = (a: any, b: any, t: any) =>
+    Number.isInteger(a) && Number.isInteger(b) && Number.isInteger(t) && a + b !== t;
+  return sum(u.prompt_tokens, u.completion_tokens, u.total_tokens) ||
+    sum(u.input_tokens, u.output_tokens, u.total_tokens);
+}
+
 function incompleteReason(d: any, expectedModel?: string): string | null {
   if (d?.error) return "error";
   // Brain blueprint body62: body61 gated the model claim on both
@@ -78,6 +100,7 @@ function incompleteReason(d: any, expectedModel?: string): string | null {
   // a model swap no caller could see. A present model must name the
   // requested model; absent/null passes (not every model reports it).
   if (expectedModel !== undefined && d?.model !== undefined && d?.model !== null && d.model !== expectedModel) return "invalid_model";
+  if (invalidUsage(d?.usage)) return "invalid_usage";
   // Brain blueprint body46: the finish/error gates never checked the
   // answer's identity claims — a message/delta carrying role "user"
   // (echoed prompt, not the model's answer), a choice claiming
@@ -1075,6 +1098,10 @@ export async function embedMany(texts: readonly string[], env: Env, config: Read
     if (result?.model !== undefined && result?.model !== null && result.model !== embeddingModel) {
       throw new Error("embedMany: Workers AI embeddings response model does not match the requested model");
     }
+    // Brain blueprint body63: same usage-claim gate as the chat faces.
+    if (invalidUsage(result?.usage)) {
+      throw new Error("embedMany: Workers AI embeddings response usage is inconsistent");
+    }
     const data = result?.data as number[][] | undefined;
     if (!Array.isArray(data) || data.length !== batch.length) throw new Error(`embedMany: expected ${batch.length} vectors, got ${data?.length ?? 0}`);
     // Brain blueprint body59: body58 allowed the Workers shape field
@@ -1166,6 +1193,10 @@ async function embedExternalBatch(batch: readonly string[], env: Env, target: { 
   // face above.
   if (payload?.model !== undefined && payload?.model !== null && payload.model !== target.model) {
     throw new Error("embedMany: external embeddings response model does not match the requested model");
+  }
+  // Brain blueprint body63: same usage-claim gate as the chat faces.
+  if (invalidUsage(payload?.usage)) {
+    throw new Error("embedMany: external embeddings response usage is inconsistent");
   }
   const rows = payload?.data as { index?: number; embedding?: number[]; object?: string; error?: unknown }[] | undefined;
   if (!Array.isArray(rows) || rows.length !== batch.length) throw new Error(`embedMany: expected ${batch.length} vectors, got ${rows?.length ?? 0}`);

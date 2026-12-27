@@ -10,6 +10,8 @@
 // nebula guide flag, never fake metrics. Session-scoped;
 // admin may audit a target. price=null, not deployed.
 
+import { hasLoneSurrogate, sliceWholeChars, stripLoneSurrogates } from "../text/chunk";
+
 type LeftColumnDb = {
   prepare(sql: string): {
     bind(...args: unknown[]): {
@@ -20,6 +22,18 @@ type LeftColumnDb = {
 
 const DAY = 86400000;
 const MINI_NODES = 12;
+
+// Stored-row rebuild (污染存量行): counts are producer
+// COUNT(*) integers — negative/fractional/non-finite is
+// corruption, never a metric the client must reject whole.
+function count(v: unknown): number {
+  const n = Number(v);
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
+}
+function cleanId(v: unknown): string | null {
+  return typeof v === "string" && v.length > 0 && v.length <= 128 &&
+    v === v.trim() && !hasLoneSurrogate(v) ? v : null;
+}
 
 export async function planCockpitLeftColumnStatus(
   db: LeftColumnDb,
@@ -33,6 +47,9 @@ export async function planCockpitLeftColumnStatus(
   }
   if (!Number.isFinite(nowMs) || nowMs <= 0) {
     return { ok: false as const, reason: "invalid_now", price: null };
+  }
+  if (!cleanId(accountId)) {
+    return { ok: false as const, reason: "invalid_account_id", price: null };
   }
   const since = nowMs - DAY;
   const metricRows = (
@@ -50,7 +67,9 @@ export async function planCockpitLeftColumnStatus(
       .bind(since, accountId)
       .all<{ nodes: number; fresh_24h: number | null; sources: number; latest_at: number | null }>()
   ).results ?? [];
-  const m = metricRows[0] ?? { nodes: 0, fresh_24h: 0, sources: 0, latest_at: null };
+  const rawM = Array.isArray(metricRows) ? metricRows[0] : undefined;
+  const m = rawM && typeof rawM === "object"
+    ? rawM : { nodes: 0, fresh_24h: 0, sources: 0, latest_at: null };
   const edgeRows = (
     await db
       .prepare(
@@ -61,7 +80,7 @@ export async function planCockpitLeftColumnStatus(
       .bind(accountId)
       .all<{ links: number }>()
   ).results ?? [];
-  const links = edgeRows[0]?.links ?? 0;
+  const links = count(Array.isArray(edgeRows) ? edgeRows[0]?.links : 0);
 
   const topRows = (
     await db
@@ -83,8 +102,18 @@ export async function planCockpitLeftColumnStatus(
       .all<{ id: string; title: string; source: string; created_at: number; degree: number }>()
   ).results ?? [];
 
-  const topIds = new Set(topRows.map((r) => r.id));
-  const rawEdges = topRows.length > 1
+  // Bad identity rows skipped whole (never stripped into a
+  // colliding id); duplicate ids keep the first, matching
+  // the client validator's unique-id rule.
+  const seenIds = new Set<string>();
+  const cleanTop = (Array.isArray(topRows) ? topRows : []).filter((r) => {
+    const id = r && typeof r === "object" ? cleanId(r.id) : null;
+    if (!id || seenIds.has(id)) return false;
+    seenIds.add(id);
+    return true;
+  }).slice(0, MINI_NODES);
+  const topIds = new Set(cleanTop.map((r) => r.id));
+  const rawEdges = cleanTop.length > 1
     ? (
         await db
           .prepare(
@@ -100,29 +129,39 @@ export async function planCockpitLeftColumnStatus(
           .all<{ from_id: string; to_id: string; weight: number }>()
       ).results ?? []
     : [];
-  const miniEdges = rawEdges
-    .filter((e) => topIds.has(e.from_id) && topIds.has(e.to_id) && e.from_id !== e.to_id)
-    .map((e) => ({
-      from: e.from_id,
-      to: e.to_id,
-      weight: Math.min(1, Math.max(0, Number(e.weight) || 0)),
-    }));
+  const miniEdges = (Array.isArray(rawEdges) ? rawEdges : [])
+    .filter((e) => e && typeof e === "object" &&
+      topIds.has(e.from_id) && topIds.has(e.to_id) && e.from_id !== e.to_id)
+    .map((e) => {
+      const w = Number(e.weight);
+      return {
+        from: e.from_id,
+        to: e.to_id,
+        weight: Number.isFinite(w) ? Math.min(1, Math.max(0, w)) : 0,
+      };
+    });
 
-  const maxDegree = Math.max(1, ...topRows.map((r) => r.degree));
-  const miniNodes = topRows.map((r, i) => {
-    const ring = topRows.length > 1 ? 0.31 : 0;
-    const angle = topRows.length > 1
-      ? ((i - 1) / Math.max(1, topRows.length - 1)) * Math.PI * 2 - Math.PI / 2
+  const maxDegree = Math.max(1, ...cleanTop.map((r) => count(r.degree)));
+  const miniNodes = cleanTop.map((r, i) => {
+    const ring = cleanTop.length > 1 ? 0.31 : 0;
+    const angle = cleanTop.length > 1
+      ? ((i - 1) / Math.max(1, cleanTop.length - 1)) * Math.PI * 2 - Math.PI / 2
       : 0;
+    const degree = count(r.degree);
+    const source = typeof r.source === "string" && r.source.trim().length > 0 &&
+      r.source.trim().length <= 64 && !hasLoneSurrogate(r.source)
+      ? r.source.trim() : null;
     return {
       id: r.id,
-      title_zh: (r.title || "").replace(/\s+/g, " ").trim().slice(0, 24) || "知识节点",
-      source: r.source,
-      degree: r.degree,
+      title_zh: sliceWholeChars(
+        stripLoneSurrogates(typeof r.title === "string" ? r.title : "")
+          .replace(/\s+/g, " ").trim(), 24) || "知识节点",
+      source,
+      degree,
       x: i === 0 ? 0.5 : 0.5 + Math.cos(angle) * ring,
       y: i === 0 ? 0.5 : 0.5 + Math.sin(angle) * ring * 0.82,
-      r: 4 + (r.degree / maxDegree) * 8,
-      brightness: 0.35 + (r.degree / maxDegree) * 0.65,
+      r: 4 + (degree / maxDegree) * 8,
+      brightness: 0.35 + (degree / maxDegree) * 0.65,
     };
   });
 
@@ -136,7 +175,7 @@ export async function planCockpitLeftColumnStatus(
   ): Promise<{ key: string; label_zh: string; value: number | null; data_state: string }> {
     try {
       const rows = (await db.prepare(sql).bind(accountId).all<{ n: number }>()).results ?? [];
-      const n = Number(rows[0]?.n) || 0;
+      const n = count(Array.isArray(rows) ? rows[0]?.n : 0);
       return { key, label_zh: label, value: n, data_state: n > 0 ? "live" : "empty" };
     } catch {
       return { key, label_zh: label, value: null, data_state: "unavailable" };
@@ -151,10 +190,16 @@ export async function planCockpitLeftColumnStatus(
       `SELECT COUNT(*) AS n FROM admin_events WHERE target_user_id = ? AND event IN ('erp_order_created','erp_order_assigned')`),
   ]);
 
-  const nodes = Number(m.nodes) || 0;
-  const fresh24h = Number(m.fresh_24h) || 0;
-  const sources = Number(m.sources) || 0;
-  const latestAt = m.latest_at === null ? null : Number(m.latest_at);
+  const nodes = count(m.nodes);
+  // Producer shapes: fresh/sources are subsets of nodes;
+  // latest is MAX(created_at) over those rows, so it
+  // cannot exist with zero nodes or sit in the future
+  // (60s clock skew) faking fresh activity.
+  const fresh24h = Math.min(count(m.fresh_24h), nodes);
+  const sources = Math.min(count(m.sources), nodes);
+  const rawLatest = Number(m.latest_at);
+  const latestAt = nodes > 0 && Number.isFinite(rawLatest) &&
+    rawLatest > 0 && rawLatest <= nowMs + 60000 ? rawLatest : null;
   return {
     ok: true as const,
     account_id: accountId,

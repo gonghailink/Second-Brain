@@ -90,4 +90,49 @@ describe("cockpit left-column status face", () => {
     expect(admin.ok).toBe(true);
     expect(admin.scope).toBe("admin_panel");
   });
+  it("corrupt stored rows rebuilt, never fake metrics or split titles", async () => {
+    const astral = "星".repeat(23) + "\u{1F600}尾";
+    const db = {
+      prepare: (sql: string) => ({
+        bind: () => ({
+          all: async () => {
+            if (sql.includes("COUNT(DISTINCT"))
+              return { results: [{ nodes: 5, fresh_24h: 99, sources: -2, latest_at: NOW + 86400000 }] };
+            if (sql.includes("COUNT(*) AS links")) return { results: [{ links: Number.NaN }] };
+            if (sql.includes("membership_account_record_events")) return { results: [{ n: -7 }] };
+            if (sql.includes("LEFT JOIN edges"))
+              return { results: [
+                { id: "e1", title: astral, source: "api", created_at: NOW, degree: 4 },
+                { id: "e1", title: "dup", source: "api", created_at: NOW, degree: 9 },
+                { id: "bad\ud800id", title: "x", source: "api", created_at: NOW, degree: 9 },
+                { id: "e2", title: "坏\ud800题", source: "s".repeat(200), created_at: NOW, degree: Number.NaN },
+                null,
+              ] };
+            return { results: [
+              { from_id: "e1", to_id: "e2", weight: Number.POSITIVE_INFINITY },
+              null,
+            ] };
+          },
+        }),
+      }),
+    };
+    const r: any = await planCockpitLeftColumnStatus(db as any,
+      { userId: "u1", role: "member" }, undefined, NOW);
+    expect(r.ok).toBe(true);
+    // fresh clamped to nodes, negative sources/links/ledger to 0
+    expect(r.metrics.map((m: any) => m.value)).toEqual([5, 0, 5, 0, 0, 0, 0]);
+    // future latest cannot fake fresh activity
+    expect(r.latest_activity_at).toBeNull();
+    expect(r.latest_activity_age_ms).toBeNull();
+    // dup + lone-surrogate id rows skipped, null row skipped
+    expect(r.mini_graph.nodes.map((n: any) => n.id)).toEqual(["e1", "e2"]);
+    // astral across the 24-char boundary dropped whole, no lone half
+    expect(r.mini_graph.nodes[0].title_zh).toBe("星".repeat(23));
+    expect(r.mini_graph.nodes[1].title_zh).toBe("坏题");
+    expect(r.mini_graph.nodes[1].source).toBeNull();
+    expect(r.mini_graph.nodes[1].degree).toBe(0);
+    expect(Number.isFinite(r.mini_graph.nodes[1].r)).toBe(true);
+    expect(r.mini_graph.edges).toEqual([{ from: "e1", to: "e2", weight: 0 }]);
+    expect(client.validLeftColumn(r)).toBe(true);
+  });
 });

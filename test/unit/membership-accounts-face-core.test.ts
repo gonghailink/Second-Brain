@@ -77,6 +77,34 @@ describe("member accounts column", () => {
   });
 });
 
+describe("account row honesty", () => {
+  it("duplicates, unknown tier and bad dates never inflate the column", () => {
+    const r: any = planMemberAccountsFace(admin, [
+      { account_id: "u1", name: "  ", tier: "gold", tier_zh: "高级",
+        expires_at: "not-a-date", grace_until: "also-bad",
+        switches: [{ feature: "data", on: true }, { feature: "data", on: false }],
+        tier_switches: ["iot_connect", "iot_connect"] },
+      { account_id: "u1", tier: "free", tier_zh: "免费", expires_at: null, switches: [] },
+      { account_id: " ", tier: "free", tier_zh: "免费", switches: [] },
+    ], Date.parse("2026-12-27T00:00:00Z"));
+    // Regression: duplicate rows double-counted the member,
+    // duplicate switch counted on+off, unknown tier displayed
+    // injected 高级， bad dates rendered as real expiry/grace.
+    expect(r.total).toBe(1);
+    expect(r.accounts[0].name).toBeNull();
+    expect(r.accounts[0].tier).toBeNull();
+    expect(r.accounts[0].tier_zh).toBe("档位未知");
+    expect(r.accounts[0].expires_at).toBeNull();
+    expect(r.accounts[0].grace_until).toBeNull();
+    expect(r.accounts[0].switch_on_count).toBe(1);
+    expect(r.accounts[0].switch_off_count).toBe(0);
+    expect(r.accounts[0].tier_switches).toEqual(["iot_connect"]);
+    expect(r.tier_summary.every((t: any) => t.count === 0)).toBe(true);
+    expect(memberAccountStatus("not-a-date", "also-bad", 0,
+      Date.parse("2026-12-27T00:00:00Z"))).toBe("inactive");
+  });
+});
+
 describe("tier filter chunked scan", () => {
   const all = Array.from({ length: 2500 }, (_, i) => ({ user_id: "u" + i }));
   const fetchChunk = async (off: number, size: number) => all.slice(off, off + size);

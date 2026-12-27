@@ -22,8 +22,12 @@ export function memberAccountStatus(
   expiresAt: string | null, graceUntil: string | null,
   switchOnCount: number, nowMs: number,
 ): MemberStatusFilter {
-  const expired = expiresAt ? Date.parse(expiresAt) <= nowMs : false;
-  if (expired && graceUntil && Date.parse(graceUntil) > nowMs) return "grace";
+  // Unparseable dates are no date at all: NaN comparisons are
+  // always false, which silently read as "not expired".
+  const expMs = expiresAt ? Date.parse(expiresAt) : NaN;
+  const graceMs = graceUntil ? Date.parse(graceUntil) : NaN;
+  const expired = Number.isFinite(expMs) && expMs <= nowMs;
+  if (expired && Number.isFinite(graceMs) && graceMs > nowMs) return "grace";
   if (expired) return "expired";
   return switchOnCount > 0 ? "active" : "inactive";
 }
@@ -84,22 +88,49 @@ export function planMemberAccountsFace(
   if (!session || session.role !== "admin") {
     return { ok: false as const, reason: "admin_only", accounts: [], price: null, sellable: 0 };
   }
+  // Row honesty: injected rows are not trusted beyond shape.
+  // Duplicate account rows double-counted a member in total and
+  // tier summary; a duplicate switch feature counted both on
+  // and off; an unknown tier still displayed its injected
+  // tier_zh (gold tier shown as 高级）; unparseable expiry/grace
+  // strings rendered as real dates. First row/feature wins,
+  // tier name derives from the four-tier whitelist only, bad
+  // dates stay null.
+  const TIER_ZH: Record<string, string> = {
+    free: "免费", entry: "入门", medium: "中级", advanced: "高级",
+  };
+  const seenAccounts = new Set<string>();
   const accounts = (Array.isArray(rows) ? rows : [])
-    .filter((r) => r && typeof r.account_id === "string" && r.account_id.length > 0)
+    .filter((r) => {
+      if (!r || typeof r.account_id !== "string") return false;
+      const id = r.account_id.trim();
+      if (!id || seenAccounts.has(id)) return false;
+      seenAccounts.add(id);
+      return true;
+    })
     .map((r) => {
       const sw = Array.isArray(r.switches) ? r.switches : [];
+      const seenFeatures = new Set<string>();
       const switches = sw
-        .filter((s: any) => s && typeof s.feature === "string" && typeof s.on === "boolean")
+        .filter((s: any) => {
+          if (!s || typeof s.feature !== "string" || !s.feature.trim()
+            || typeof s.on !== "boolean" || seenFeatures.has(s.feature)) return false;
+          seenFeatures.add(s.feature);
+          return true;
+        })
         .map((s: any) => ({ feature: s.feature, on: s.on, state_zh: s.on ? "已开通" : "未开通" }));
       const on = switches.filter((s) => s.on).length;
-      const expires = typeof r.expires_at === "string" ? r.expires_at : null;
-      const grace = typeof r.grace_until === "string" ? r.grace_until : null;
+      const validDate = (v: unknown) =>
+        typeof v === "string" && Number.isFinite(Date.parse(v)) ? v : null;
+      const expires = validDate(r.expires_at);
+      const grace = validDate(r.grace_until);
       const status = memberAccountStatus(expires, grace, on, nowMs);
+      const tier = typeof r.tier === "string" && r.tier in TIER_ZH ? r.tier : null;
       return {
-        account_id: r.account_id as string,
-        name: typeof r.name === "string" && r.name ? r.name : null,
-        tier: typeof r.tier === "string" ? r.tier : null,
-        tier_zh: typeof r.tier_zh === "string" ? r.tier_zh : "档位未知",
+        account_id: (r.account_id as string).trim(),
+        name: typeof r.name === "string" && r.name.trim() ? r.name.trim() : null,
+        tier,
+        tier_zh: tier ? TIER_ZH[tier] : "档位未知",
         expires_at: expires,
         grace_until: grace,
         status,
@@ -110,7 +141,8 @@ export function planMemberAccountsFace(
         // Canvas-saved switches for this member's tier, injected
         // from member-center single source; absent stays null.
         tier_switches: Array.isArray(r.tier_switches)
-          ? r.tier_switches.filter((f: any) => typeof f === "string" && f.length > 0)
+          ? [...new Set(r.tier_switches.filter(
+              (f: any) => typeof f === "string" && f.trim().length > 0))]
           : null,
       };
     })

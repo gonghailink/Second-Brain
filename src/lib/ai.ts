@@ -649,11 +649,28 @@ export function workersRetryDelayMs(e: unknown, attempt: number): number {
   const floor = attempt * 200;
   if (!e || typeof e !== "object") return floor;
   const err = e as { retryAfter?: unknown; retry_after?: unknown; retryAfterMs?: unknown; headers?: unknown };
+  // Brain blueprint body88: body86 only honoured numeric hints and a
+  // real Headers object, but binding/SDK errors also surface the hint
+  // as a numeric string ("2") or a plain header record
+  // ({ "Retry-After": "3" }) after serialization — those fell back to
+  // 200ms and hammered the limiter the hint was meant to spare.
+  // Parse those shapes too; garbage/negative stays ignored (floor).
+  const num = (v: unknown): number | null => {
+    if (typeof v === "number" && Number.isFinite(v) && v >= 0) return v;
+    if (typeof v === "string" && /^\d+(\.\d+)?$/.test(v.trim())) return Number(v.trim());
+    return null;
+  };
   let hint: number | null = null;
-  if (typeof err.retryAfterMs === "number" && Number.isFinite(err.retryAfterMs) && err.retryAfterMs >= 0) hint = err.retryAfterMs;
-  else if (typeof err.retryAfter === "number" && Number.isFinite(err.retryAfter) && err.retryAfter >= 0) hint = err.retryAfter * 1000;
-  else if (typeof err.retry_after === "number" && Number.isFinite(err.retry_after) && err.retry_after >= 0) hint = err.retry_after * 1000;
+  const ms = num(err.retryAfterMs);
+  const sec = num(err.retryAfter) ?? num(err.retry_after);
+  if (ms !== null) hint = ms;
+  else if (sec !== null) hint = sec * 1000;
   else if (err.headers && typeof (err.headers as Headers).get === "function") hint = retryAfterMs((err.headers as Headers).get("retry-after"));
+  else if (err.headers && typeof err.headers === "object") {
+    for (const [k, v] of Object.entries(err.headers as Record<string, unknown>)) {
+      if (k.toLowerCase() === "retry-after" && typeof v === "string") { hint = retryAfterMs(v); break; }
+    }
+  }
   if (hint === null) return floor;
   return Math.max(floor, Math.min(hint, MAX_RETRY_AFTER_MS));
 }

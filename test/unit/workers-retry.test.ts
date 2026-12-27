@@ -82,4 +82,15 @@ describe("Workers AI transient retry (brain84)", () => {
     expect(jitterRetryDelayMs(400, () => 99)).toBe(600);
     expect(jitterRetryDelayMs(400, () => -1)).toBe(400);
   });
+
+  // Brain88: string/plain-record retry hints honoured, garbage ignored.
+  it("retry delay honours string and plain-record hints", () => {
+    expect(workersRetryDelayMs(Object.assign(new Error("429"), { retryAfter: "2" }), 1)).toBe(2000);
+    expect(workersRetryDelayMs(Object.assign(new Error("429"), { retry_after: "1.5" }), 1)).toBe(1500);
+    expect(workersRetryDelayMs(Object.assign(new Error("429"), { retryAfterMs: "3000" }), 1)).toBe(3000);
+    expect(workersRetryDelayMs(Object.assign(new Error("429"), { headers: { "Retry-After": "3" } }), 1)).toBe(3000);
+    expect(workersRetryDelayMs(Object.assign(new Error("429"), { retryAfter: "soon" }), 2)).toBe(400);
+    expect(workersRetryDelayMs(Object.assign(new Error("429"), { retryAfter: "-2" }), 2)).toBe(400);
+    expect(workersRetryDelayMs(Object.assign(new Error("429"), { headers: { "retry-after": 3 } }), 1)).toBe(200);
+  });
 });

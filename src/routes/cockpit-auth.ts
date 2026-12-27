@@ -424,6 +424,25 @@ async function handleGwTicket(
   );
 }
 
+// Effective session from the users row: the 7-day login snapshot must
+// not let a frozen/removed account keep using internal faces, nor a
+// demoted admin keep the snapshot role. Resolver fault fails closed.
+async function effectiveSession(
+  cenv: CockpitEnv,
+  session: CockpitSession,
+): Promise<CockpitSession | null | "fault"> {
+  try {
+    const row = await cenv.DB.prepare(
+      `SELECT role, suspended, removed_at FROM users WHERE id = ? LIMIT 1`,
+    )
+      .bind(session.userId)
+      .first<{ role: string; suspended: number; removed_at: number | null }>();
+    return resolveTicketSession(session, row);
+  } catch {
+    return "fault";
+  }
+}
+
 export async function handleCockpitRoutes(
   request: Request,
   url: URL,
@@ -607,7 +626,13 @@ export async function handleCockpitRoutes(
         if (!cockpitApiLimiter.check(decision.session.userId, request.method)) {
           return jsonError(429, "rate_limited");
         }
-        const groupsRes = await handleInternalGroupsRoute(request, url, decision.session, {
+        // Internal write face (mesh_publish): effective session
+        // re-read like ticket/API faces — a frozen account must not
+        // keep reading/sending team messages on the login snapshot.
+        const groupsEffective = await effectiveSession(cenv, decision.session);
+        if (groupsEffective === "fault") return jsonError(503, "cockpit_backend_unavailable");
+        if (!groupsEffective) return jsonError(403, "account_frozen");
+        const groupsRes = await handleInternalGroupsRoute(request, url, groupsEffective, {
           // True source: gw bus mesh ledger (internal functions dock
           // to gw). Absent token / gw fault -> route 503 fail-closed.
           listMessages: () => listGwGroupMessages(cenv),
@@ -646,7 +671,11 @@ export async function handleCockpitRoutes(
         // true source; backup/developer not wired yet throw
         // in the gw core so the route answers 503 honest,
         // never fabricated rows.
-        const organsRes = await handleInternalOrgansRoute(request, url, decision.session, {
+        // Audit rows are sensitive: same effective-session re-read.
+        const organsEffective = await effectiveSession(cenv, decision.session);
+        if (organsEffective === "fault") return jsonError(503, "cockpit_backend_unavailable");
+        if (!organsEffective) return jsonError(403, "account_frozen");
+        const organsRes = await handleInternalOrgansRoute(request, url, organsEffective, {
           listRows: (organ) => listInternalOrganRows(cenv, organ),
         });
         if (organsRes) return organsRes;

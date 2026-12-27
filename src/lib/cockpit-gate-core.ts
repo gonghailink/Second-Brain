@@ -275,14 +275,41 @@ export function decideGate(
   return { action: "allow", session };
 }
 
+/** Stored-session shape, exactly as minted at login
+ *  ({userId, role, exp = now + 7d integer epoch seconds}). The old
+ *  type-only check let a polluted KV value carry exp 1e999
+ *  (JSON.parse -> Infinity, live forever in decideGate), a
+ *  far-future/fractional exp, an empty/oversized userId, or smuggled
+ *  extra fields; anything the minter never writes is anonymous. */
+export const SESSION_MAX_USER_ID_CHARS = 256;
+// 2100-01-01 epoch seconds: minted exp is now+7d, so anything past
+// this is not a cockpit session whatever the KV TTL says.
+export const SESSION_MAX_EXP_SECONDS = 4_102_444_800;
+
 export function parseSession(raw: string | null): CockpitSession | null {
   if (!raw) return null;
   try {
-    const v = JSON.parse(raw) as Partial<CockpitSession>;
+    const v = JSON.parse(raw) as Partial<CockpitSession> | null;
+    if (!v || typeof v !== "object" || Array.isArray(v)) return null;
+    const keys = Object.keys(v);
+    if (
+      keys.length !== 3 ||
+      !keys.includes("userId") ||
+      !keys.includes("role") ||
+      !keys.includes("exp")
+    ) {
+      return null;
+    }
     if (
       typeof v.userId === "string" &&
+      v.userId.length > 0 &&
+      v.userId.length <= SESSION_MAX_USER_ID_CHARS &&
+      !/[\s\u0000-\u001f\u007f]/.test(v.userId) &&
       (v.role === "admin" || v.role === "member") &&
-      typeof v.exp === "number"
+      typeof v.exp === "number" &&
+      Number.isSafeInteger(v.exp) &&
+      v.exp > 0 &&
+      v.exp <= SESSION_MAX_EXP_SECONDS
     ) {
       return { userId: v.userId, role: v.role, exp: v.exp };
     }

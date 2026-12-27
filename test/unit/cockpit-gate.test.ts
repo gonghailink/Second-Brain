@@ -79,6 +79,25 @@ describe("cockpit gate", () => {
     expect(parseSession('{"userId":"u","role":"root","exp":1}')).toBeNull();
     expect(parseSession("not-json")).toBeNull();
   });
+  it("stored session shape: exactly as minted, polluted KV values are anonymous", () => {
+    // Minted sessions are exactly {userId, role, integer exp=now+7d}.
+    // The old type-only check let exp 1e999 (JSON.parse -> Infinity,
+    // live forever in decideGate), far-future/fractional exp,
+    // empty/oversized userId and smuggled fields through.
+    const good = JSON.stringify({ userId: "usr-m", role: "member", exp: now + 604800 });
+    expect(parseSession(good)).toEqual({ userId: "usr-m", role: "member", exp: now + 604800 });
+    expect(parseSession('{"userId":"u","role":"admin","exp":1e999}')).toBeNull();
+    expect(parseSession(JSON.stringify({ userId: "u", role: "admin", exp: 9999999999 }))).toBeNull();
+    expect(parseSession(JSON.stringify({ userId: "u", role: "member", exp: now + 0.5 }))).toBeNull();
+    expect(parseSession(JSON.stringify({ userId: "u", role: "member", exp: 0 }))).toBeNull();
+    expect(parseSession(JSON.stringify({ userId: "", role: "member", exp: now }))).toBeNull();
+    expect(parseSession(JSON.stringify({ userId: "x".repeat(257), role: "member", exp: now }))).toBeNull();
+    expect(parseSession(JSON.stringify({ userId: "u m", role: "member", exp: now }))).toBeNull();
+    expect(parseSession(JSON.stringify({ userId: "u", role: "admin", exp: now, caps: ["admin"] }))).toBeNull();
+    expect(parseSession(JSON.stringify({ userId: "u", role: "member" }))).toBeNull();
+    expect(parseSession('["u","member",1]')).toBeNull();
+    expect(parseSession("null")).toBeNull();
+  });
   it("login face: same-origin JSON only (login CSRF / simple-request refused)", () => {
     const self = "https://brain.example";
     expect(isCockpitLoginRequest(self, self, "application/json")).toBe(true);

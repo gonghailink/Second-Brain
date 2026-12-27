@@ -100,13 +100,13 @@ function selectChart(id){const c=CHART_TYPES.find(x=>x.id===id);if(!c)return nul
  if(typeof document!=='undefined')document.querySelectorAll('.chartBtn').forEach(el=>el.classList.toggle('selected',el.dataset.id===c.id));
  persist();return {chart:c.id,source:state.chartSource};}
 function setChartSource(src){if(!['mother','user'].includes(src))return null;state.chartSource=src;state.chartPref={type:state.chart,source:src,remembered:'local'};persist();return state.chartSource;}
-function dualprotoModels(config){const raw=config===undefined?(typeof globalThis!=='undefined'?globalThis.DUALPROTO_MODELS:null):config;
+function dualprotoModels(config){const raw=config===undefined?(typeof globalThis!=='undefined'?globalThis.DUALPROTO_MODELS:null):config; // byo_key_variant_gate: zero-width/fullwidth dressing never forges a model id or a key, protocol kind never misread
  const c=(raw&&typeof raw==='object'&&!Array.isArray(raw))?raw:{};
- const pick=v=>{const out=[];if(!Array.isArray(v))return out;for(const x of v){if(typeof x!=='string')continue;const t=x.trim();if(!t||t.length>128||/[\s\u0000-\u001f\u007f]/.test(t)||out.includes(t))continue;out.push(t);if(out.length>=100)break;}return out;};
+ const pick=v=>{const out=[];if(!Array.isArray(v))return out;for(const x of v){if(typeof x!=='string')continue;const t=x.trim();if(!t||t.length>128||/[^\x21-\x7e]/.test(t)||out.includes(t))continue;out.push(t);if(out.length>=100)break;}return out;};
  return {claude:pick(c.claude),'openai-compatible':pick(c['openai-compatible'])};}
 function setByoKey(raw,model,config){ // byo_key_gate: key/model only real strings, no coercion, bounded, no control chars
  if(typeof raw!=='string')return null;const k=raw.trim();
- if(k.length<16||k.length>512||/[\s\u0000-\u001f\u007f]/.test(k))return null;
+ if(k.length<16||k.length>512||/[^\x21-\x7e]/.test(k))return null; // byo_key_variant_gate
  const kind=k.startsWith('sk-ant-')?'claude':'openai-compatible';
  const models=dualprotoModels(config)[kind];
  const m=model===undefined||model===null||model==='' ? null : (typeof model==='string'?model.trim():'');

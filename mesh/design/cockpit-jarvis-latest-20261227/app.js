@@ -244,6 +244,7 @@ state.erp={internalOnly:true,visibleTo:['office','dev'],workorder:null,source:nu
 function cleanPersonText(v,max){ // personal_source_gate: real strings only, no coercion/control/overlong
  if(typeof v!=='string')return null;const n=v.trim();
  if(!n||n.length>max||/[\u0000-\u001f\u007f]/.test(n))return null;return n;}
+function personTextKey(v){return v.normalize('NFKC').replace(/[\u00ad\u034f\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff]/g,'').trim().replace(/\s+/g,' ').toLowerCase();} // identity_variant_gate: zero-width/fullwidth/case dressing never forges a reserved role or duplicates a data source, invisible names never register
 function setOwnerName(name){const n=cleanPersonText(name,24);if(!n)return null;
  state.owner=n;state.personal.owner=n;
  if(typeof document!=='undefined')document.getElementById('owner').textContent=n;return n;}
@@ -259,10 +260,10 @@ function setPersonalTier(id,verdict){if(typeof id!=='string'||!Object.prototype.
  }else{state.personal.tierSource=null;state.personal.tierObservedAt=null;}
  state.personal.tier=id;state.personal.plan=id;
  state.personal.storage=STORAGE[id];return personalCentre();}
-function addDataSource(name,kind,key){const n=cleanPersonText(name,40);if(!n)return null;
+function addDataSource(name,kind,key){const n=cleanPersonText(name,40);if(!n||!personTextKey(n))return null;
  if(!['stablecoin','crypto','other'].includes(kind))
   return {error:'unknown_source_kind',name:n,keySet:false,keyMasked:'',layer:'user',sentToBus:false,viewOnly:true,trading:false};
- if(state.dataSources.some(s=>s.name===n))return null;
+ if(state.dataSources.some(s=>personTextKey(s.name)===personTextKey(n)))return null;
  if(state.dataSources.length>=50)
   return {error:'source_limit',name:n,kind:kind,keySet:false,keyMasked:'',layer:'user',sentToBus:false,viewOnly:true,trading:false};
  const raw=(key===undefined||key===null||key==='')?'':key;
@@ -271,7 +272,7 @@ function addDataSource(name,kind,key){const n=cleanPersonText(name,40);if(!n)ret
  const src={name:n,kind:kind,layer:'user',sentToBus:false,viewOnly:true,trading:false,
   keySet:!!raw,keyMasked:raw?'••••':''};
  state.dataSources.push(src);return Object.assign({},src);}
-function removeDataSource(name){const i=state.dataSources.findIndex(s=>s.name===name);
+function removeDataSource(name){const k=typeof name==='string'?personTextKey(name):'';if(!k)return false;const i=state.dataSources.findIndex(s=>personTextKey(s.name)===k);
  if(i<0)return false;state.dataSources.splice(i,1);return true;}
 function erpPanel(groupId,snapshot){if(!state.erp.visibleTo.includes(groupId))return null;
  const tiers=['auto','semi-auto','manual'];const v=(snapshot&&typeof snapshot==='object'&&!Array.isArray(snapshot))?snapshot:{};
@@ -383,7 +384,7 @@ function groupMessages(groupId){const g=internalGroupOf(groupId);
 function aiMemberOf(aiId){ // ai_role_memory_gate: own members only, no prototype/inherited lookup
  return (typeof aiId==='string'&&Object.prototype.hasOwnProperty.call(state.aiMembers,aiId))?state.aiMembers[aiId]:null;}
 function assignRole(aiId,role,scope,by){const a=aiMemberOf(aiId);const r=cleanPersonText(role,40);
- if(!a||!r||by!=='helmsman'||r.toLowerCase()==='helmsman')return null;
+ if(!a||!r||!personTextKey(r)||by!=='helmsman'||personTextKey(r)==='helmsman')return null;
  const sc=(scope===undefined||scope===null||scope==='')?a.scope:cleanPersonText(scope,40);
  if(!sc)return null;a.role=r;a.scope=sc;return {aiId,role:a.role,scope:a.scope};}
 function rememberFor(aiId,note,by){const a=aiMemberOf(aiId);const n=cleanPersonText(note,500);

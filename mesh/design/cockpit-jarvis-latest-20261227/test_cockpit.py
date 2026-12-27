@@ -373,6 +373,17 @@ const jaInvisible=m.junshiAssess('nation',[{value:1,source:'\u200b'},{value:2,so
 assert.strictEqual(jaInvisible.taggedCount,2);assert.strictEqual(jaInvisible.triangulationReady,false);
 const jaReal3=m.junshiAssess('nation',[{value:1,source:'bus'},{value:2,source:'gw'},{value:3,source:'brain'}]);
 assert.strictEqual(jaReal3.evidenceCount,3);assert.strictEqual(jaReal3.triangulationReady,true);
+assert.strictEqual(m.assignRole('liudi','helmsman\u200b','all','helmsman'),null);
+assert.strictEqual(m.assignRole('liudi','ｈｅｌｍｓｍａｎ','all','helmsman'),null);
+assert.strictEqual(m.assignRole('liudi','body81-lead','dev','helmsman').role,'body81-lead');
+assert.ok(m.addDataSource('SRC81','crypto'));
+assert.strictEqual(m.addDataSource('SRC81\u200b','crypto'),null);
+assert.strictEqual(m.addDataSource('ｓｒｃ８１','crypto'),null);
+assert.strictEqual(m.addDataSource('src81','crypto'),null);
+assert.strictEqual(m.addDataSource('\u200b','crypto'),null);
+assert.ok(m.addDataSource('SRC82','crypto'));
+assert.strictEqual(m.removeDataSource('ｓｒｃ８２'),true);
+assert.strictEqual(m.removeDataSource('SRC81'),true);
 assert.deepStrictEqual(m.parseMentions('@liudix hi'),[]);assert.deepStrictEqual(m.parseMentions('x@liudi.com'),[]);
 assert.deepStrictEqual(m.parseMentions('@liudi hi'),['liudi']);assert.deepStrictEqual(m.parseMentions('@六弟你好'),['liudi']);
 const inbox74=m.mentionInbox('liudi').count;m.postInternal('office','helmsman','@六弟 body74');
@@ -1105,6 +1116,7 @@ ck('presence_time_type_gate','presence_time_type_gate' in js and 'bad_stale_wind
 ck('board_time_type_gate','board_time_type_gate' in js and 'boardNowMs(nowIso)' in js and 'Date.parse(nowIso)' not in js)
 ck('status_time_gate','status_time_gate' in js and 'evidenceTimeGate(snap.observed_at)' in js and 'age<-EVIDENCE_FUTURE_SKEW_MS' in js)
 ck('junshi_source_variant_gate','junshi_source_variant_gate' in js and 'junshiSourceKey(e.source)' in js and "normalize('NFKC')" in js)
+ck('identity_variant_gate','identity_variant_gate' in js and 'personTextKey(r)' in js and 'personTextKey(s.name)' in js)
 for n, v in checks: print(n, 'PASS' if v else 'FAIL')
 ok = sum(v for _, v in checks)
 print(f"{ok}/{len(checks)}")

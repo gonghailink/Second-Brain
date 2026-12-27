@@ -617,6 +617,39 @@ export const STREAM_TIMEOUT_MS = 120000;
 export const WORKERS_CHAT_TIMEOUT_MS = 120000;
 export const WORKERS_EMBEDDING_TIMEOUT_MS = 60000;
 
+// Brain blueprint body84: body83 retried transient failures on the
+// external faces, but the Workers AI faces (the shipped default for
+// both chat and embeddings) still treated a 429/503 blip from
+// env.AI.run as terminal — one rate-limit spike killed the brain
+// write/recall even though the binding recovers a second later.
+// Retry only transient shapes (429/502/503/504 status/code, or a
+// rate-limit/unavailable/overloaded message), at most twice with
+// short backoff, mirroring body83. Definitive errors (bad model,
+// validation, our own timeout) fail closed immediately; a chat
+// stream that already started is never retried, so no partial
+// answer is ever duplicated.
+export const WORKERS_RETRY_ATTEMPTS = 3;
+const TRANSIENT_WORKERS = /\b(429|502|503|504)\b|rate.?limit|too many requests|service unavailable|temporarily unavailable|overloaded|internal server error/i;
+
+function transientWorkersError(e: unknown): boolean {
+  if (!e || typeof e !== "object") return false;
+  const err = e as { status?: unknown; code?: unknown; message?: unknown };
+  if (typeof err.status === "number" && [429, 502, 503, 504].includes(err.status)) return true;
+  if (typeof err.code === "number" && [429, 502, 503, 504].includes(err.code)) return true;
+  return typeof err.message === "string" && !/timed out/.test(err.message) && TRANSIENT_WORKERS.test(err.message);
+}
+
+async function runWorkers<T>(env: Env, model: string, input: unknown, timeoutMs: number, label: string): Promise<T> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await withWorkersTimeout(env.AI.run(model as any, input as any), timeoutMs, label) as T;
+    } catch (e) {
+      if (attempt >= WORKERS_RETRY_ATTEMPTS || !transientWorkersError(e)) throw e;
+      await new Promise(resolve => setTimeout(resolve, attempt * 200));
+    }
+  }
+}
+
 async function withWorkersTimeout<T>(call: Promise<T>, timeoutMs: number, label: string): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
@@ -1002,11 +1035,11 @@ export async function chatComplete(
   // Workers AI path: the shipped model by default; under an external
   // provider, a slot held back by a "@cf/" external model uses that model.
   const model = provider === "external" ? externalModel : modelOpt;
-  const stream = await withWorkersTimeout(env.AI.run(model as any, {
+  const stream = await runWorkers<ReadableStream>(env, model, {
     messages,
     max_tokens: maxTokens,
     stream: true,
-  }), WORKERS_CHAT_TIMEOUT_MS, "chatComplete");
+  }, WORKERS_CHAT_TIMEOUT_MS, "chatComplete");
   const text = await readStreamText(stream as ReadableStream, STREAM_TIMEOUT_MS, model);
   // Brain blueprint body9: same blank-answer contract as the external path
   // (body8). A stream of only reasoning/blank chunks is no answer — callers
@@ -1318,7 +1351,7 @@ export async function embedMany(texts: readonly string[], env: Env, config: Read
     }
     const input = embeddingModel === "@cf/baai/bge-m3" ? { text: batch, truncate_inputs: true } : { text: batch };
     // Workers AI requires `as any` here — the SDK types don't cover all models
-    const result = (await withWorkersTimeout(env.AI.run(embeddingModel as any, input as any), WORKERS_EMBEDDING_TIMEOUT_MS, "embedMany")) as any;
+    const result = await runWorkers<any>(env, embeddingModel, input, WORKERS_EMBEDDING_TIMEOUT_MS, "embedMany");
     // Brain blueprint body57: body13 gated an error payload beside a
     // chat answer, but both embedding faces ignored an error channel
     // beside clean vectors — a partial/degraded upstream result was

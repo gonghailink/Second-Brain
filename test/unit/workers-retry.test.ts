@@ -1,0 +1,64 @@
+import { describe, it, expect, vi } from "vitest";
+import { chatComplete, embedMany } from "../../src/lib/ai";
+import { DEFAULTS } from "../../src/config";
+import { makeTestEnv } from "../helpers/make-env";
+
+// Brain blueprint body84: Workers AI faces retry transient env.AI.run
+// failures (429/503 blips) like the external faces (body83); definitive
+// errors fail closed immediately, never duplicated.
+const OPTS = {
+  model: "@cf/meta/llama-4-scout-17b-16e-instruct",
+  externalModel: "nvidia/nemotron-3-ultra-550b-a55b",
+  messages: [{ role: "user", content: "hello" }],
+  maxTokens: 80,
+};
+
+function chatStream() {
+  return new ReadableStream({
+    start(c) {
+      c.enqueue(new TextEncoder().encode('data: {"response":"ok"}\n\n'));
+      c.enqueue(new TextEncoder().encode("data: [DONE]\n\n"));
+      c.close();
+    },
+  });
+}
+
+describe("Workers AI transient retry (brain84)", () => {
+  it("chat retries a 503 then returns the answer", async () => {
+    const env = makeTestEnv();
+    const run = vi.fn()
+      .mockRejectedValueOnce(Object.assign(new Error("503 service unavailable"), { status: 503 }))
+      .mockResolvedValueOnce(chatStream());
+    (env as any).AI = { run };
+    await expect(chatComplete(env, DEFAULTS, OPTS)).resolves.toBe("ok");
+    expect(run).toHaveBeenCalledTimes(2);
+  });
+
+  it("chat does not retry a definitive error", async () => {
+    const env = makeTestEnv();
+    const run = vi.fn().mockRejectedValue(new Error("400 invalid model"));
+    (env as any).AI = { run };
+    await expect(chatComplete(env, DEFAULTS, OPTS)).rejects.toThrow("400 invalid model");
+    expect(run).toHaveBeenCalledTimes(1);
+  });
+
+  it("embeddings retry a rate limit then return vectors", async () => {
+    const env = makeTestEnv();
+    const run = vi.fn()
+      .mockRejectedValueOnce(new Error("429 rate limit exceeded"))
+      .mockResolvedValueOnce({ data: [new Array(384).fill(0.1)] });
+    (env as any).AI = { run };
+    const out = await embedMany(["hello brain"], env, DEFAULTS);
+    expect(out).toHaveLength(1);
+    expect(out[0]).toHaveLength(384);
+    expect(run).toHaveBeenCalledTimes(2);
+  });
+
+  it("embeddings exhaust retries and still fail closed", async () => {
+    const env = makeTestEnv();
+    const run = vi.fn().mockRejectedValue(Object.assign(new Error("overloaded"), { code: 503 }));
+    (env as any).AI = { run };
+    await expect(embedMany(["hello brain"], env, DEFAULTS)).rejects.toThrow("overloaded");
+    expect(run).toHaveBeenCalledTimes(3);
+  });
+});

@@ -12,7 +12,7 @@ ck('matrix_locked_visible', 'locked:true' in js and 'visible:true' in js)
 ck('daily_reminder', 'dailyReminder:true' in js)
 ck('own_brain_private', 'private by default' in html and 'privateByDefault:true' in js)
 ck('default_owner_english', '主人' in html and 'lang="en"' in html)
-ck('membership_same_origin', "'/cockpit/membership'" in js)
+ck('membership_same_origin', "'same-origin'" in js)
 ck('charging_off', "charging:'off'" in js)
 ck('tiers_prices', all(s in js for s in ("price:0","price:15","price:35","price:70")))
 ck('no_exposed_urls', not any(s in html+js for s in ('workers.dev','333200','gw-admin','nexus-membership')))
@@ -55,6 +55,10 @@ ck('meaning_not_wired','wiredToBus:false' in js)
 ck('junshi_ui','junshiBtn' in html and 'junshiBox' in html and 'junshiAssess' in js)
 ck('junshi_four_layers',all(s in js for s in ('个人判官','普通公司','上市公司','国家八维')))
 ck('junshi_team_internal','teamInternal:true' in js and 'public:false' in js)
+ck('status_ui','statusBtn' in html and 'statusBox' in html and 'statusBoard' in js)
+ck('true_numbers','TRUE_NUMBERS' in js and 'sellable:0' in js)
+ck('aladdin_registry','aladdinStatus' in js and 'weeklyIgnited:false' in js)
+ck('backup_face','backupStatus' in js and 'proofsDone:0' in js)
 node = subprocess.run(['node','-e',"""
 const m=require(process.argv[1]);const assert=require('assert');
 assert.strictEqual(m.POINTS.length,8);
@@ -155,7 +159,7 @@ assert.strictEqual(m.notify('info','  '),null);
 assert.strictEqual(m.unreadCount(),1);
 assert.strictEqual(m.markAllRead(),0);
 assert.deepStrictEqual(m.commandPalette('privacy'),['privacy']);
-assert.strictEqual(m.commandPalette('').length,9);
+assert.strictEqual(m.commandPalette('').length,23);
 assert.deepStrictEqual(m.commandPalette('zzzz'),[]);
 
 assert.strictEqual(m.workbenchBoard().capacity,7);
@@ -203,12 +207,270 @@ assert.strictEqual(guan13.verdict,'待补');assert.strictEqual(guan13.wiredToBus
 assert.strictEqual(m.guanshiAsk('  '),null);
 assert.strictEqual(m.runCommand('junshi').panel,'junshiBox');
 assert.ok(m.commandPalette('junshi').includes('junshi'));
+const tn=m.trueNumbers();assert.strictEqual(tn.label,'0/118');
+assert.strictEqual(tn.done,0);assert.strictEqual(tn.total,118);
+assert.strictEqual(tn.sellable,0);assert.strictEqual(tn.charging,false);
+assert.strictEqual(tn.deployed,false);
+const al=m.aladdinStatus();assert.strictEqual(al.sources,89);
+assert.strictEqual(al.weeklyIgnited,false);assert.strictEqual(al.registrationOnly,true);
+const bk=m.backupStatus();assert.strictEqual(bk.proofsDone,0);
+assert.strictEqual(bk.proofsTotal,4);assert.strictEqual(bk.flashNotesExcluded,true);
+const sb=m.statusBoard();assert.strictEqual(sb.verdict,'待补');
+assert.strictEqual(sb.embeddingDegraded,true);
+assert.strictEqual(m.runCommand('status').panel,'statusBox');
+assert.ok(m.commandPalette('status').includes('status'));
+
+const hb=m.hologramBoard();assert.strictEqual(hb.on,true);
+assert.strictEqual(hb.centreBrain,'never_swapped');
+assert.strictEqual(hb.starsAreKnowledgePoints,true);
+assert.strictEqual(hb.decorativeRings,false);
+assert.strictEqual(hb.layers.length,4);
+assert.strictEqual(m.setHoloDepth(150).depth,100);
+assert.strictEqual(m.setHoloDepth(-5).depth,0);
+assert.strictEqual(m.setHoloIntensity(80).intensity,80);
+assert.strictEqual(m.rotateHologram(370).rotation,10);
+assert.strictEqual(m.rotateHologram(-10).rotation,350);
+assert.strictEqual(m.holoGesture('pinch').previewOnly,true);
+assert.strictEqual(m.holoGesture('pinch').hardware,false);
+assert.strictEqual(m.holoGesture('bad').ok,false);
+assert.strictEqual(m.setHologram(false).on,false);
+assert.strictEqual(m.setHologram(true).centreBrain,'never_swapped');
+assert.ok(m.commandPalette('hologram').includes('hologram'));
+
+assert.strictEqual(m.LANGS7.length,7);
+assert.strictEqual(m.setLanguage7('ja').ok,true);
+assert.strictEqual(m.setLanguage7('xx').ok,false);
+assert.strictEqual(m.setLanguage7('en').lang,'en');
+const bs=m.brainSpinBoard();assert.strictEqual(bs.rotating,true);
+assert.strictEqual(bs.centreBrain,'never_swapped');assert.strictEqual(bs.langs.length,7);
+assert.strictEqual(m.setBrainSpin(true,999).secondsPerTurn,120);
+assert.strictEqual(m.setBrainSpin(false).on,false);
+assert.strictEqual(m.setBrainSpin(true,24).rotating,true);
+const d1=m.initDailyReminder('2026-12-27');assert.strictEqual(d1.fired,true);
+const d2=m.initDailyReminder('2026-12-27');assert.strictEqual(d2.fired,false);
+assert.ok(m.commandPalette('brainspin').includes('brainspin'));
+
+const ig=m.internalGroupsBoard();
+assert.strictEqual(ig.groups.length,2);assert.strictEqual(ig.separate,true);assert.strictEqual(ig.mixed,false);
+assert.strictEqual(ig.groups[0].kind,'unified-collaboration');
+assert.strictEqual(ig.groups[1].kind,'development-comms');
+assert.strictEqual(ig.rules.defaultMode,'watch-only');
+assert.strictEqual(ig.groups[0].members.length,3);
+assert.strictEqual(ig.groups[0].erpSameScreen,true);
+assert.strictEqual(ig.memoriesSeparate,true);
+assert.strictEqual(m.postInternal('office','helmsman','@六弟 看一下').ok,true);
+assert.deepStrictEqual(m.parseMentions('@六弟 @deeprhys hi'),['liudi','deeprhys']);
+assert.strictEqual(m.postInternal('office','liudi','收到',{mentions:['liudi']}).ok,true);
+assert.strictEqual(m.postInternal('office','liudi','日常闲聊').reason,'watch_only');
+assert.strictEqual(m.postInternal('dev','liudi','P0 故障',{level:'P0',situation:true}).pinned,true);
+assert.strictEqual(m.postInternal('dev','deeprhys','派单给六弟',{dispatch:true}).ok,true);
+assert.strictEqual(m.postInternal('dev','deeprhys','日常闲聊').reason,'watch_only');
+assert.strictEqual(m.canSpeakInternal('dev','liudi',{dispatchedBy:'deeprhys'}).ok,true);
+assert.strictEqual(m.postInternal('public','helmsman','x'),null);
+assert.strictEqual(m.resolveResponder({mentions:['liudi']}).via,'helmsman-mention');
+assert.strictEqual(m.resolveResponder({dispatchedTo:'liudi'}).via,'chair-dispatch');
+assert.strictEqual(m.resolveResponder({}).responder,null);
+assert.strictEqual(m.setPresence('liudi','online').status,'online');
+assert.strictEqual(m.setPresence('liudi','bad'),null);
+assert.strictEqual(m.claimWorkorder('dev','WO1','liudi').ok,true);
+assert.strictEqual(m.claimWorkorder('dev','WO1','deeprhys').reason,'unique_operator');
+const sed=m.sedimentConclusion('dev',0);assert.strictEqual(sed.written,false);
+assert.strictEqual(sed.status,'pending_brain_write');
+assert.ok(m.commandPalette('internalgroups').includes('internalgroups'));
+assert.strictEqual(m.erpWorkorderBoard().defaultTier,'semi-auto');
+assert.strictEqual(m.setErpTier('auto','liudi').ok,false);
+assert.strictEqual(m.setErpTier('auto','helmsman').ok,true);
+assert.strictEqual(m.setErpTier('semi-auto','helmsman').ok,true);
+assert.strictEqual(m.createWorkorder('public','x','liudi'),null);
+const wo=m.createWorkorder('office','撤退总线会员','liudi');
+assert.strictEqual(wo.status,'awaiting_approval');assert.strictEqual(wo.publicVisible,false);
+assert.strictEqual(m.completeWorkorder(wo.id,'evidence.md').error,'not_running');
+assert.strictEqual(m.approveWorkorder(wo.id,'helmsman').ok,true);
+assert.strictEqual(m.claimErpWorkorder(wo.id,'deeprhys').reason,'unique_operator');
+assert.strictEqual(m.completeWorkorder(wo.id,'').error,'artifact_required');
+assert.strictEqual(m.completeWorkorder(wo.id,'bus-evac19/REPORT.md').status,'done');
+assert.strictEqual(m.erpWorkorderBoard().done,1);
+assert.ok(m.commandPalette('erpworkorders').includes('erpworkorders'));
+assert.strictEqual(m.fiveLightsBoard().lights.length,5);
+assert.strictEqual(m.setLight('nope','green').ok,false);
+assert.strictEqual(m.setLight('office','green').ok,true);
+assert.strictEqual(m.emitUnifiedEvent('').ok,false);
+const ev=m.emitUnifiedEvent('workorder_done',{id:'WO1'});assert.strictEqual(ev.event.perEventDbWrite,false);
+assert.strictEqual(m.setCockpitMode('development').activeGroup,'dev');
+assert.strictEqual(m.setCockpitMode('meeting').activeGroup,'office');
+assert.strictEqual(m.setCockpitMode('bogus').ok,false);
+assert.strictEqual(m.cockpitModeBoard().aiMemorySeparate,true);
+assert.ok(m.commandPalette('fivelights').includes('fivelights'));
+assert.strictEqual(m.blueprintReviewBoard().total,9);
+assert.strictEqual(m.blueprintReviewBoard().aligned,8);
+assert.ok(m.blueprintReviewBoard().pending.includes('bus_evac'));
+assert.strictEqual(m.blueprintReviewBoard().internalTwoGroups,true);
+assert.strictEqual(m.blueprintItem('internal_two_groups').status,'aligned');
+assert.strictEqual(m.blueprintItem('nope').ok,false);
+assert.ok(m.commandPalette('blueprint').includes('blueprint'));
+
+const esc=m.escalateP0('dev','liudi','@deeprhys P0 situation');
+assert.strictEqual(esc.ok,true);assert.strictEqual(esc.pinned,true);assert.strictEqual(esc.level,'P0');
+assert.ok(m.groupUnread('dev','helmsman')>=1);
+assert.strictEqual(m.ackGroup('dev','helmsman').unread,0);
+assert.strictEqual(m.ackGroup('dev','outsider').ok,false);
+assert.strictEqual(m.groupDigest('office').groupsSeparate,true);
+assert.strictEqual(m.groupDigest('nope'),null);
+const hd=m.helmsmanDigest();assert.strictEqual(hd.mixed,false);assert.strictEqual(hd.publicVisible,false);
+assert.ok(hd.dev.p0>=1);assert.strictEqual(m.groupHealthBoard().call,'off_reserved');
+assert.strictEqual(m.groupHealthBoard().charged,false);
+assert.ok(m.commandPalette('groupdigest').includes('groupdigest'));
+
+assert.strictEqual(m.weatherBoard().display,'--°');assert.strictEqual(m.weatherBoard().wired,false);
+assert.strictEqual(m.setWeatherManual(999).ok,false);
+assert.strictEqual(m.setWeatherManual(21).source,'manual');assert.strictEqual(m.weatherBoard().display,'21°');
+const ae22=m.adminEntryBoard();assert.strictEqual(ae22.superset,true);assert.strictEqual(ae22.sameInterface,true);
+assert.strictEqual(ae22.callForAdmin,false);assert.strictEqual(ae22.missing.length,0);
+const bk22=m.byoKeySessionNote();assert.strictEqual(bk22.sessionOnly,true);assert.strictEqual(bk22.persisted,false);
+assert.strictEqual(bk22.sentToBus,false);
+m.postInternal('office','helmsman','@deeprhys 办公群图纸核对',{situation:true});
+const gs22=m.groupSearch('office','图纸');assert.strictEqual(gs22.ok,true);assert.ok(gs22.count>=1);
+assert.strictEqual(gs22.mixed,false);assert.strictEqual(m.groupSearch('public','x'),null);
+assert.strictEqual(m.groupSearch('dev','').ok,false);
+assert.ok(m.commandPalette('adminentry').includes('adminentry'));
+
+m.postInternal('dev','liudi','@liudi 开发群置顶测试',{situation:true});
+const devIdx=m.exportInternalGroup('dev','liudi').count-1;
+assert.strictEqual(m.pinGroupMessage('dev',devIdx,'liudi').pinned,true);
+assert.strictEqual(m.pinGroupMessage('dev',devIdx,'outsider').ok,false);
+assert.strictEqual(m.pinGroupMessage('public',0,'liudi'),null);
+assert.ok(m.pinnedGroupMessages('dev').pinned.length>=1);
+assert.strictEqual(m.pinnedGroupMessages('office').mixed,false);
+const relay23=m.relayGroupDigest('dev','office','deeprhys');
+assert.strictEqual(relay23.ok,true);assert.strictEqual(relay23.helmsmanRelay,false);
+assert.strictEqual(relay23.originalMixed,false);
+assert.strictEqual(m.relayGroupDigest('dev','dev','deeprhys').ok,false);
+assert.strictEqual(m.relayGroupDigest('public','dev','deeprhys'),null);
+const exp23=m.exportInternalGroup('office','helmsman');
+assert.strictEqual(exp23.internalOnly,true);assert.strictEqual(exp23.publicVisible,false);
+assert.strictEqual(m.exportInternalGroup('office','outsider').ok,false);
+assert.strictEqual(m.unpinGroupMessage('dev',devIdx,'liudi').pinned,false);
+assert.ok(m.commandPalette('grouppins').includes('grouppins'));
+
+const thRoot=m.exportInternalGroup('dev','liudi').count-1;
+const rep24=m.replyGroupMessage('dev',thRoot,'deeprhys','@liudi 话题串回复');
+assert.strictEqual(rep24.ok,true);assert.strictEqual(rep24.threadRoot,thRoot);
+assert.strictEqual(m.replyGroupMessage('dev',thRoot,'outsider','x').ok,false);
+assert.strictEqual(m.replyGroupMessage('public',0,'liudi','x'),null);
+const thread24=m.groupThread('dev',thRoot);assert.strictEqual(thread24.ok,true);
+assert.ok(thread24.count>=2);assert.strictEqual(thread24.mixed,false);
+const inbox24=m.mentionInbox('liudi');assert.strictEqual(inbox24.ok,true);
+assert.ok(inbox24.count>=1);assert.strictEqual(inbox24.helmsmanRelay,false);
+const beforeUnread=inbox24.unread;
+const first=inbox24.items.find(x=>!x.read);
+if(first){const mk=m.markMentionRead('liudi',first.groupId,first.index);
+ assert.strictEqual(mk.ok,true);assert.strictEqual(mk.unread,beforeUnread-1);}
+assert.strictEqual(m.markMentionRead('outsider','dev',0).ok,false);
+assert.ok(m.commandPalette('groupthreads').includes('groupthreads'));
+
+
+const p0idx=m.exportInternalGroup('office','helmsman').count;
+m.postInternal('office','helmsman','P0回执测试',{level:'P0',situation:true});
+let ub=m.unackedP0Board();assert.ok(ub.items.some(x=>x.groupId==='office'&&x.index===p0idx));
+assert.strictEqual(ub.helmsmanRelay,false);assert.strictEqual(ub.mixed,false);
+const ack25=m.ackGroupMessage('office',p0idx,'deeprhys');
+assert.strictEqual(ack25.ok,true);assert.ok(ack25.pending.includes('liudi'));
+assert.strictEqual(m.ackGroupMessage('office',p0idx,'outsider').ok,false);
+assert.strictEqual(m.ackGroupMessage('public',0,'liudi'),null);
+m.ackGroupMessage('office',p0idx,'liudi');m.ackGroupMessage('office',p0idx,'helmsman');
+ub=m.unackedP0Board();assert.ok(!ub.items.some(x=>x.groupId==='office'&&x.index===p0idx));
+assert.strictEqual(m.presenceHeartbeat('liudi',1000000).ok,true);
+assert.strictEqual(m.presenceHeartbeat('nobody',1).ok,false);
+const stale25=m.presenceStaleBoard(1000000+300000,120000);
+assert.ok(stale25.members.find(x=>x.member==='liudi').stale===true);
+assert.strictEqual(stale25.groupsSeparate,true);
+assert.ok(m.commandPalette('groupacks').includes('groupacks'));
+assert.strictEqual(m.setGroupQuiet('dev','liudi',2000000,1000000).ok,true);
+assert.strictEqual(m.setGroupQuiet('dev','outsider',2000000,1000000).ok,false);
+assert.strictEqual(m.setGroupQuiet('public','liudi',2000000,1000000),null);
+assert.strictEqual(m.setGroupQuiet('dev','liudi',500,1000000).ok,false);
+assert.strictEqual(m.shouldNotifyGroup('dev','daily',1500000).notify,false);
+assert.strictEqual(m.shouldNotifyGroup('dev','P0',1500000).notify,true);
+assert.strictEqual(m.shouldNotifyGroup('dev','P0',1500000).reason,'p0_breaks_quiet');
+assert.strictEqual(m.shouldNotifyGroup('office','daily',1500000).notify,true);
+assert.strictEqual(m.shouldNotifyGroup('dev','daily',2500000).quiet,false);
+const qb26=m.groupQuietBoard(1500000);assert.strictEqual(qb26.quietCount,1);
+assert.strictEqual(qb26.mixed,false);assert.strictEqual(qb26.helmsmanRelay,false);
+assert.strictEqual(m.clearGroupQuiet('dev','liudi').quiet,false);
+assert.strictEqual(m.shouldNotifyGroup('dev','daily',1500000).notify,true);
+const ho26=m.handoverDuty('deeprhys','liudi','夜班交接:未确认P0看板',3000000);
+assert.strictEqual(ho26.ok,true);assert.strictEqual(ho26.holder,'liudi');
+assert.strictEqual(m.handoverDuty('deeprhys','helmsman','x',3000001).ok,false);
+assert.strictEqual(m.handoverDuty('liudi','liudi','x',3000002).ok,false);
+assert.strictEqual(m.handoverDuty('liudi','deeprhys','',3000003).ok,false);
+assert.strictEqual(m.handoverDuty('nobody','deeprhys','x',3000004).ok,false);
+const db26=m.dutyBoard();assert.strictEqual(db26.holder,'liudi');
+assert.strictEqual(db26.count,1);assert.strictEqual(db26.mixed,false);
+assert.strictEqual(db26.call,'off_reserved');assert.strictEqual(db26.charged,false);
+assert.ok(m.commandPalette('groupduty').includes('groupduty'));
+const an27=m.postGroupAnnouncement('office','deeprhys','值班交接已完成',4000000);
+assert.strictEqual(an27.ok,true);assert.deepStrictEqual(an27.pending,['helmsman','liudi']);
+assert.strictEqual(m.postGroupAnnouncement('public','deeprhys','x',4000001),null);
+assert.strictEqual(m.postGroupAnnouncement('office','nobody','x',4000002).ok,false);
+assert.strictEqual(m.postGroupAnnouncement('office','deeprhys','',4000003).ok,false);
+assert.strictEqual(m.ackGroupAnnouncement('office',an27.index,'helmsman').allAcked,false);
+assert.strictEqual(m.ackGroupAnnouncement('office',an27.index,'liudi').allAcked,true);
+assert.strictEqual(m.ackGroupAnnouncement('dev',0,'liudi').ok,false);
+const ab27=m.groupAnnouncementBoard();assert.strictEqual(ab27.total,1);
+assert.strictEqual(ab27.mixed,false);assert.strictEqual(ab27.helmsmanRelay,false);
+const dc27=m.recordGroupDecision('dev','liudi','中心大脑旋转已落地',4000010);
+assert.strictEqual(dc27.ok,true);assert.strictEqual(dc27.written,false);
+assert.strictEqual(dc27.status,'pending_brain_write');
+assert.strictEqual(m.recordGroupDecision('public','liudi','x',4000011),null);
+const dcb27=m.groupDecisionBoard();assert.strictEqual(dcb27.count,1);
+assert.strictEqual(dcb27.pendingBrainWrite,1);assert.strictEqual(dcb27.call,'off_reserved');
+assert.strictEqual(dcb27.charged,false);assert.strictEqual(dcb27.deployed,false);
+assert.ok(m.commandPalette('groupannounce').includes('groupannounce'));
 console.log('node ok');
 """, str(H/'app.js')], capture_output=True, text=True)
 if node.returncode != 0:
     print(node.stdout); print(node.stderr)
+ck('brain_spin','brainSpin' in html and 'brainSpin 24s' in html and '@keyframes brainSpin' in html)
+ck('seven_langs','LANGS7' in js and 'setLanguage7' in js)
+ck('addr_not_shown',"showPanel(I18N[state.lang].membership,state.membership.sameOrigin" not in js)
+ck('hologram_ui','holoStage' in html and '全息贾维斯' in html and 'hologramBoard' in js)
+ck('hologram_layers','HOLO_LAYERS' in js and 'decorativeRings:false' in js)
 ck('node_logic', node.returncode == 0 and 'node ok' in node.stdout)
+ck('internal_two_groups','internalGroups' in html and '内部办公群' in html and '开发通讯群' in html and '分开不混' in html)
+ck('group_rules','默认只看' in html and '@成员点名可回话' in html and 'watch-only' in js and 'canSpeakInternal' in js)
+ck('presence_lights','memberList' in html and 'setPresence' in js and 'presence' in js)
+ck('unique_operator','claimWorkorder' in js and 'unique_operator' in js)
+ck('erp_workorders_ui','erpWorkorders' in html and '半自动三档' in html and '唯一操作人' in html)
+ck('erp_workorders_logic','setErpTier' in js and 'helmsman_only_full_auto' in js and 'artifact_required' in js)
+ck('five_lights_ui','fiveLights' in html and '五灯' in html and '一门四面' in html)
+ck('five_lights_logic','FIVE_LIGHTS' in js and 'perEventDbWrite:false' in js and 'MODE_GROUP' in js)
+ck('blueprint_review_ui','blueprintReview' in html and '图纸回顾' in html and '内部两个群' in html)
+ck('group_digest_ui','groupDigest' in html and '内部两群摘要' in html and '分开不混' in html)
+ck('group_digest_logic','helmsmanDigest' in js and 'escalateP0' in js and 'mixed:false' in js)
+ck('blueprint_review_logic','BLUEPRINT_ITEMS' in js and 'blueprintReviewBoard' in js and 'local_ready_production_not_cut' in js)
+ck('admin_entry_ui','adminEntry' in html and '管理员入口' in html and '超集同界面' in html)
+ck('admin_entry_logic','adminEntryBoard' in js and 'callForAdmin:false' in js)
+ck('weather_honest','weatherFace' in html and '诚实占位' in html and 'not_wired' in js)
+ck('byo_session_wording','session only' in js and '刷新即丢' in js and 'byoKeySessionNote' in js)
+ck('group_search_ui','groupSearchFace' in html and '内部两群检索' in html)
+ck('group_search_logic','groupSearch' in js and 'mixed:false' in js)
+ck('group_pins_ui','groupPinsFace' in html and '内部两群置顶' in html and '不经掌舵人转话' in html)
+ck('group_pins_logic','pinGroupMessage' in js and 'relayGroupDigest' in js and 'helmsmanRelay:false' in js)
+ck('group_export_logic','exportInternalGroup' in js and 'publicVisible:false' in js)
+ck('group_threads_ui','groupThreadsFace' in html and '内部两群话题串' in html and '@点名可回话' in html)
+ck('group_threads_logic','replyGroupMessage' in js and 'groupThread' in js and 'threadRoot' in js)
+ck('mention_inbox_logic','mentionInbox' in js and 'markMentionRead' in js and 'helmsmanRelay:false' in js)
+ck('group_acks_ui','groupAcksFace' in html and '内部两群回执' in html and '不经掌舵人转话' in html)
+ck('group_acks_logic','ackGroupMessage' in js and 'unackedP0Board' in js and 'helmsmanRelay:false' in js)
+ck('presence_heartbeat_logic','presenceHeartbeat' in js and 'presenceStaleBoard' in js)
+ck('group_duty_ui','groupDutyFace' in html and '内部两群值班交接' in html and '静默时段P0穿透' in html)
+ck('group_duty_logic','handoverDuty' in js and 'dutyBoard' in js and 'helmsmanRelay:false' in js)
+ck('group_quiet_logic','setGroupQuiet' in js and 'shouldNotifyGroup' in js and 'p0_breaks_quiet' in js)
+ck('group_announce_ui','groupAnnounceFace' in html and '内部两群公告' in html and '决策板' in html)
+ck('group_announce_logic','postGroupAnnouncement' in js and 'ackGroupAnnouncement' in js and 'helmsmanRelay:false' in js)
+ck('group_decision_logic','recordGroupDecision' in js and 'pending_brain_write' in js and 'groupDecisionBoard' in js)
 for n, v in checks: print(n, 'PASS' if v else 'FAIL')
 ok = sum(v for _, v in checks)
 print(f"{ok}/{len(checks)}")
 raise SystemExit(0 if ok == len(checks) else 1)
+

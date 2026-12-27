@@ -663,6 +663,20 @@ describe("membership catalogue face honesty", () => {
         tier("advanced", { features: ["matrix_group_chat"] })] },
       { ...honest(), tiers: [tier("free"), tier("entry", { price_cents: -5 }),
         tier("medium"), tier("advanced")] },
+      // Price face must be settleable: paid tier at 0, over the
+      // pay-organ cap, or free tier priced, all fail closed —
+      // intent would refuse what the catalogue advertised.
+      { ...honest(), tiers: [tier("free"), tier("entry", { price_cents: 0 }),
+        tier("medium"), tier("advanced")] },
+      { ...honest(), tiers: [tier("free"),
+        tier("entry", { price_cents: 100_000_000 }),
+        tier("medium"), tier("advanced")] },
+      { ...honest(), tiers: [tier("free", { price_cents: 1500 }),
+        tier("entry"), tier("medium"), tier("advanced")] },
+      // all_paid_tiers_priced claim vs an unpriced paid row.
+      { ...honest(), all_paid_tiers_priced: true,
+        tiers: [tier("free"), tier("entry", { price_cents: null }),
+          tier("medium"), tier("advanced")] },
       { ...honest(), tiers: [tier("free"), tier("entry", { features: [" single_chat "] }),
         tier("medium"), tier("advanced")] },
       // Reserved variants evading the exact check, and unbounded

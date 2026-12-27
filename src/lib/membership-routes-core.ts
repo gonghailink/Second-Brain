@@ -158,7 +158,20 @@ function sanitizeCatalogue(raw: unknown): Record<string, unknown> | null {
     const t = row as Record<string, unknown>;
     if (t.tier !== CATALOGUE_TIERS[i]) return null;
     if (t.price !== null || t.purchasable !== false) return null;
-    if ("price_cents" in t && !nonNegIntOrNull(t.price_cents)) return null;
+    // Price face must be settleable, same calibre as the intent
+    // gate and tier-config producer: free is 0 (or null on an
+    // invalid config), a paid tier is null (unpriced) or a
+    // positive integer within the pay-organ cap. A paid tier
+    // at 0 or over 99,999,999 cents passed this face while
+    // intent refused it pricing_not_set — catalogue and
+    // checkout naming different truths.
+    if ("price_cents" in t && t.price_cents !== null &&
+      !(typeof t.price_cents === "number" &&
+        Number.isInteger(t.price_cents) &&
+        (i === 0
+          ? t.price_cents === 0
+          : t.price_cents > 0 && t.price_cents <= 99_999_999)))
+      return null;
     for (const q of ["storage_quota_bytes", "iot_device_quota", "group_quota", "data_source_quota"])
       if (q in t && !nonNegIntOrNull(t[q])) return null;
     if (!Array.isArray(t.features) || t.features.length > 64) return null;
@@ -218,6 +231,13 @@ function sanitizeCatalogue(raw: unknown): Record<string, unknown> | null {
     c.state.length > 64)) return null;
   for (const k of ["superset_rule", "config_valid", "all_paid_tiers_priced"])
     if (k in c && typeof c[k] !== "boolean") return null;
+  // The priced claim must match the rows: all_paid_tiers_priced
+  // true while a paid tier is unpriced (null/absent) tells the
+  // cockpit pricing is done when intent would still refuse.
+  if (c.all_paid_tiers_priced === true &&
+    tiers.slice(1).some((t) =>
+      typeof t.price_cents !== "number" || t.price_cents <= 0))
+    return null;
   for (const k of ["config_version", "switch_config_version"])
     if (k in c && !nonNegIntOrNull(c[k])) return null;
   const out = pick(c, ["ok", "state", "superset_rule", "config_version",

@@ -144,9 +144,19 @@ function invalidUsage(u: any): boolean {
 // (not every model reports them).
 function invalidIdentity(d: any): boolean {
   if (!d || typeof d !== "object") return false;
-  if (d.id !== undefined && d.id !== null && (typeof d.id !== "string" || d.id === "")) return true;
+  // Brain blueprint body76: body64 gated the identity claims' types,
+  // but a blank claim still passed — id " " / "a b" / control-carrying,
+  // system_fingerprint "" / " " / "fp 1" beside a clean answer or
+  // vector batch was digested as complete on all four faces, an
+  // identity declaration that names nothing (the body24/25 blank /
+  // padded-name mirror, on the identity claim). A present id or
+  // fingerprint must be one non-blank token with no whitespace or
+  // control characters; absent/null passes.
+  const blankClaim = (v: unknown) =>
+    typeof v !== "string" || v.trim() === "" || /\s/.test(v) || CONTROL_CHARS.test(v);
+  if (d.id !== undefined && d.id !== null && blankClaim(d.id)) return true;
   if (d.created !== undefined && d.created !== null && (!Number.isInteger(d.created) || d.created < 0)) return true;
-  if (d.system_fingerprint !== undefined && d.system_fingerprint !== null && typeof d.system_fingerprint !== "string") return true;
+  if (d.system_fingerprint !== undefined && d.system_fingerprint !== null && blankClaim(d.system_fingerprint)) return true;
   return false;
 }
 

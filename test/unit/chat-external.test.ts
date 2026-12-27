@@ -702,6 +702,30 @@ const env = makeTestEnv(undefined, { CHAT_API_KEY: "k" });
     expect(await chatComplete(workers, DEFAULTS, OPTS)).toBe("ok");
   });
 
+  it("brain body76: blank identity claim fails closed on both chat faces", async () => {
+    const env = makeTestEnv(undefined, { CHAT_API_KEY: "k" });
+    for (const claim of [{ id: " " }, { id: "a b" }, { id: "a\u0001b" }, { system_fingerprint: "" }, { system_fingerprint: " " }, { system_fingerprint: "fp 1" }]) {
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({
+        ...claim, choices: [{ finish_reason: "stop", message: { role: "assistant", content: "ok" } }],
+      }), { status: 200, headers: { "Content-Type": "application/json" } })));
+      await expect(chatComplete(env, EXTERNAL, OPTS)).rejects.toThrow(/identity/);
+    }
+    for (const claim of [{ id: "chatcmpl-1", system_fingerprint: "fp_1" }, { id: null, system_fingerprint: null }, {}]) {
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({
+        ...claim, choices: [{ finish_reason: "stop", message: { role: "assistant", content: "ok" } }],
+      }), { status: 200, headers: { "Content-Type": "application/json" } })));
+      expect(await chatComplete(env, EXTERNAL, OPTS)).toBe("ok");
+    }
+    const workers = makeTestEnv();
+    const streamOf = (claim: unknown) => new Response(
+      `data: ${JSON.stringify({ ...(claim as object), response: "ok", finish_reason: "stop" })}\n\ndata: [DONE]\n\n`,
+    ).body;
+    workers.AI.run = vi.fn().mockImplementation(async () => streamOf({ id: " " })) as any;
+    await expect(chatComplete(workers, DEFAULTS, OPTS)).rejects.toThrow(/identity/);
+    workers.AI.run = vi.fn().mockImplementation(async () => streamOf({ id: "x", system_fingerprint: "fp_1" })) as any;
+    expect(await chatComplete(workers, DEFAULTS, OPTS)).toBe("ok");
+  });
+
   it("brain body65: usage detail sub-claims contradicting themselves fail closed on both chat faces", async () => {
     const env = makeTestEnv(undefined, { CHAT_API_KEY: "k" });
     for (const usage of [

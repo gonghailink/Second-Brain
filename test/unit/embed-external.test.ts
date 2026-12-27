@@ -653,6 +653,21 @@ const env = makeTestEnv(undefined, { EMBEDDING_API_KEY: "test-key" });
     await expect(embedMany(["a"], wenv, cfg)).resolves.toEqual([[3, 4]]);
   });
 
+  it("brain body76: blank identity claim fails closed on both embedding faces", async () => {
+    const env = makeTestEnv(undefined, { EMBEDDING_API_KEY: "k" });
+    for (const claim of [{ id: " " }, { system_fingerprint: "" }, { system_fingerprint: "fp 1" }]) {
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({
+        object: "list", ...claim, data: [{ index: 0, embedding: [3, 4, 99] }],
+      }), { status: 200, headers: { "Content-Type": "application/json" } })));
+      await expect(embedMany(["a"], env, EXTERNAL)).rejects.toThrow(/identity/);
+    }
+    const cfg = { ...DEFAULTS, EMBEDDING_DIM: 2 };
+    const wenv = makeTestEnv(undefined, { AI: { run: vi.fn().mockResolvedValue({ system_fingerprint: " ", data: [[3, 4]] }) } as unknown as Ai });
+    await expect(embedMany(["a"], wenv, cfg)).rejects.toThrow(/identity/);
+    const ok = makeTestEnv(undefined, { AI: { run: vi.fn().mockResolvedValue({ id: "x", system_fingerprint: "fp_1", data: [[3, 4]] }) } as unknown as Ai });
+    await expect(embedMany(["a"], ok, cfg)).resolves.toEqual([[3, 4]]);
+  });
+
   it("brain body65: usage detail sub-claims contradicting themselves fail closed on both embedding faces", async () => {
     const env = makeTestEnv(undefined, { EMBEDDING_API_KEY: "k" });
     for (const usage of [

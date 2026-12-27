@@ -222,18 +222,24 @@ assert.deepStrictEqual(m.commandPalette('privacy'),['privacy']);
 assert.strictEqual(m.commandPalette('').length,23);
 assert.deepStrictEqual(m.commandPalette('zzzz'),[]);
 
-assert.strictEqual(m.workbenchBoard().capacity,7);
-assert.strictEqual(m.workbenchBoard().emptySlots,7);
+assert.strictEqual(m.workbenchBoard().capacity,null);
+assert.strictEqual(m.workbenchBoard().adaptive,true);
+assert.strictEqual(m.workbenchBoard().emptySlots,null);
+assert.strictEqual(m.workbenchBoard().needsRefill,false);
+assert.strictEqual(m.workbenchBoard().waitingSign,'waiting_for_real_work');
 const t1=m.addTask('membership dev','L');assert.strictEqual(t1.status,'active');
 assert.strictEqual(m.addTask('  '),null);
 assert.strictEqual(m.completeTask(t1.id,'').error,'artifact_required');
 assert.strictEqual(m.workbenchBoard().active,1);
 const done1=m.completeTask(t1.id,'membership-dev/REPORT.md');
-assert.strictEqual(done1.status,'done');assert.strictEqual(done1.emptySlots,7);
+assert.strictEqual(done1.status,'done');assert.strictEqual(done1.emptySlots,null);
+assert.strictEqual(done1.waitingSign,'waiting_for_real_work');
 assert.strictEqual(m.completeTask(t1.id,'x'),null);
-for(let i=0;i<7;i++)assert.ok(m.addTask('line '+(i+1),'M').id);
-assert.strictEqual(m.addTask('overflow').error,'board_full');
+for(let i=0;i<9;i++)assert.ok(m.addTask('line '+(i+1),'M').id);
+assert.strictEqual(m.workbenchBoard().active,9);
+assert.strictEqual(m.addTask('Line 1').error,'duplicate_active');
 assert.strictEqual(m.workbenchBoard().needsRefill,false);
+assert.strictEqual(m.workbenchBoard().waitingSign,null);
 assert.strictEqual(m.runCommand('workbench').panel,'workBox');
 assert.strictEqual(m.runCommand('store').panel,'membershipBox');
 assert.strictEqual(m.runCommand('junk'),null);
@@ -569,6 +575,7 @@ ck('personal_tier_honest_verdict','membership_verdict_required' in js and 'tierS
 ck('dualproto_model_honest','dualprotoModels' in js and 'model_protocol_mismatch' in js and 'id="keyModel"' in html and "k.slice(0,4)" not in js)
 ck('media_honest_source','media_source_required' in js and 'waiting for media source' in js)
 ck('erp_honest_source','erp_source_required' in js and 'waiting for ERP source' in js and "workorder:'semi-auto'" not in js)
+ck('workbench_adaptive','adaptive:true' in js and 'waiting_for_real_work' in js and 'board_full' not in js and 'capacity:7' not in js)
 for n, v in checks: print(n, 'PASS' if v else 'FAIL')
 ok = sum(v for _, v in checks)
 print(f"{ok}/{len(checks)}")

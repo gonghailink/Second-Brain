@@ -41,6 +41,7 @@ import {
   handleMembershipWebhook,
   type MembershipRouteDeps,
 } from "../lib/membership-routes-core";
+import { handleInternalGroupsRoute, INTERNAL_GROUPS_MESSAGES_PATH } from "../lib/internal-groups-route-core";
 import {
   handleTierConfigAdminRoute,
   TIER_CONFIG_ADMIN_PATH,
@@ -500,6 +501,11 @@ export async function handleCockpitRoutes(
       if (url.pathname === "/cockpit/api/gw-ticket") {
         if (request.method !== "POST") return jsonError(405, "method_not_allowed");
         return handleGwTicket(request, cenv, decision.session);
+      }
+      if (url.pathname.toLowerCase() === INTERNAL_GROUPS_MESSAGES_PATH) {
+        const groupsRes = await handleInternalGroupsRoute(request, url, decision.session);
+        if (groupsRes) return groupsRes;
+        return jsonError(404, "not_found");
       }
       if (url.pathname.toLowerCase().startsWith("/cockpit/api/membership/")) {
         const membershipRes = await handleMembershipSessionRoute(

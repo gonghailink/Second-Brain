@@ -26,24 +26,24 @@ button{border:0;border-radius:12px;padding:10px 14px;cursor:pointer}
 .tier{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.1)}
 @media(max-width:640px){#core{width:104px;height:104px;font-size:40px}#chatlog{bottom:168px;max-height:28vh}}
 .chartBtn{margin:4px 4px 0 0}.chartBtn.selected{background:#3b82f6;color:#fff}#keyInput{width:100%;padding:10px;margin:8px 0;border:1px solid rgba(255,255,255,.2);border-radius:12px}.nb{margin:4px 4px 0 0}.star.pinned{background:#fbbf24;box-shadow:0 0 18px #fbbf24}.grp{padding:8px 0;border-bottom:1px solid rgba(255,255,255,.1)} .tier button{padding:6px 10px} #modeBtn.locked{opacity:.75}#catRail{position:absolute;left:14px;top:76px;width:210px;z-index:2;display:flex;flex-direction:column;gap:8px}.cat{text-align:left;background:rgba(20,60,90,.55);color:#e8ecf4;border:1px solid #38bdf866;border-radius:14px}#chartRail{position:absolute;right:14px;top:76px;width:250px;z-index:2;background:rgba(10,40,70,.55);border:1px solid #38bdf866;border-radius:16px;padding:12px}.railCard{border:1px solid #38bdf855;border-radius:12px;padding:8px;margin:6px 0}.lockedCard{opacity:.55}#brainCard{position:absolute;left:14px;bottom:18px;width:210px;z-index:2;background:rgba(10,40,70,.6);border-radius:14px;padding:10px}@media(max-width:900px){#catRail,#chartRail,#brainCard{display:none}}.residentFace{position:absolute;left:18px;top:76px;width:min(440px,92vw);max-height:calc(100vh - 270px);overflow:auto;z-index:4;padding:14px 16px;border-radius:18px;background:rgba(10,20,40,.88);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.16)}.residentFace[hidden]{display:none}#residentMenu{position:absolute;left:18px;bottom:150px;z-index:5;display:flex;flex-wrap:wrap;gap:6px;width:min(440px,92vw);padding:10px;border-radius:16px;background:rgba(10,20,40,.92);border:1px solid rgba(255,255,255,.16)}#residentMenu[hidden]{display:none}#residentMenu button{padding:7px 10px;font-size:13px}#topMenu{position:absolute;right:18px;top:60px;z-index:6;display:flex;flex-wrap:wrap;gap:6px;width:min(440px,92vw);padding:10px;border-radius:16px;background:rgba(10,20,40,.94);border:1px solid rgba(255,255,255,.16)}#topMenu[hidden]{display:none}#topMenu button{padding:7px 10px;font-size:13px}#top button{padding:8px 10px}#langMenu{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}#langMenu[hidden]{display:none}#langMenu button[aria-checked="true"]{background:#3b82f6;color:#fff}</style></head><body>
-<header id="top"><span>NEXUS PRIME</span><b>🧠Nexus Prime中心</b><span id="clock"></span><span id="date"></span><span id="weather">--°</span><span style="flex:1"></span><span id="owner">主人</span><span id="brainPill">🧠我的大脑·默认</span><button id="topMoreBtn" aria-haspopup="true" aria-expanded="false">更多 More</button><button id="groupsBtn">Groups</button><button id="teamBtn">Team</button><button id="settingsBtn">Settings</button></header><nav id="topMenu" hidden aria-label="More top actions"><button id="mediaBtn">Media</button><button id="remindBtn">Reminders</button><button id="marketBtn">Market</button><button id="meBtn">Me</button><button id="sourcesBtn">Sources</button><button id="erpBtn">ERP</button><button id="chartsBtn">Charts</button><button id="keyBtn">Key</button><button id="workBtn">Workbench</button><button id="meaningBtn">Meaning</button><button id="junshiBtn">军师</button><button id="statusBtn">Status</button><button id="privacyBtn">Privacy</button><button id="notifyBtn">Notify</button><button id="helpBtn" title="Keyboard help">?</button><button id="modeBtn" title="Meeting / Development mode">Meeting</button></nav>
-<nav id="catRail" aria-label="Categories 浏览器大类"><small>CATEGORIES · 浏览器大类</small>
-<button class="cat" data-cat="browse">🌐 浏览 BROWSE <span>2</span></button>
-<button class="cat" data-cat="bookmarks">⭐ 收藏记忆 BOOKMARKS <span>1</span></button>
-<button class="cat" data-cat="tools">🧰 数据工具 TOOLS <span>1</span></button>
-<button class="cat" data-cat="extensions">🧩 扩展商店 EXTENSIONS <span>2</span></button>
-<button class="cat" data-cat="account">👥 团队账号 ACCOUNT <span>2</span></button>
-<button class="cat" data-cat="settings">⚙️ 设置显示 SETTINGS <span>4</span></button></nav>
-<aside id="chartRail" aria-label="Charts 数据图表"><small>CHARTS · 数据图表</small>
-<div id="tierTabs"><button data-tier="free">普通</button><button data-tier="entry">入门</button><button data-tier="medium">中级</button><button data-tier="advanced">高级</button></div>
-<p>普通免费 · 基础图表 2 格 · 升级解锁更多</p>
-<div class="railCard">🧠 知识节点 <b>1,284</b><br>Nodes · 本周 +86 · 折线</div>
-<div class="railCard">🔗 知识链接 <b>3,517</b><br>Links · 新链 3 · 柱状</div>
-<div class="railCard lockedCard">📈 成长趋势 🔒 升级会员解锁</div>
-<div class="railCard lockedCard">💬 群聊活跃 🔒 升级会员解锁</div>
-<div class="railCard lockedCard">✅ 任务完成 🔒 升级会员解锁</div>
-<div class="railCard lockedCard">🏪 市场 🔒 升级会员解锁</div></aside>
-<div id="brainCard"><b>🧠我的大脑·默认对话</b><p>直接打字就是问自己的大脑；左下＋切换说话对象。</p><p>矩阵社交 Off · reserved 灰锁</p></div>
+<header id="top"><span>NEXUS PRIME</span><b>🧠Nexus Prime中心</b><span id="clock"></span><span id="date"></span><span id="weather">--°</span><span style="flex:1"></span><span id="owner" data-i18n="owner">主人</span><span id="brainPill" data-i18n="myBrain">🧠我的大脑·默认</span><button id="topMoreBtn" data-i18n="more" aria-haspopup="true" aria-expanded="false">更多 More</button><button id="groupsBtn" data-i18n="groups">Groups</button><button id="teamBtn" data-i18n="team">Team</button><button id="settingsBtn" data-i18n="settings">Settings</button></header><nav id="topMenu" hidden aria-label="More top actions"><button id="mediaBtn" data-i18n="media">Media</button><button id="remindBtn" data-i18n="reminders">Reminders</button><button id="marketBtn" data-i18n="market">Market</button><button id="meBtn" data-i18n="me">Me</button><button id="sourcesBtn" data-i18n="sources">Sources</button><button id="erpBtn">ERP</button><button id="chartsBtn" data-i18n="charts">Charts</button><button id="keyBtn">Key</button><button id="workBtn" data-i18n="workbench">Workbench</button><button id="meaningBtn" data-i18n="meaning">Meaning</button><button id="junshiBtn" data-i18n="strategist">军师</button><button id="statusBtn" data-i18n="status">Status</button><button id="privacyBtn" data-i18n="privacy">Privacy</button><button id="notifyBtn" data-i18n="notify">Notify</button><button id="helpBtn" title="Keyboard help">?</button><button id="modeBtn" title="Meeting / Development mode">Meeting</button></nav>
+<nav id="catRail" aria-label="Categories 浏览器大类"><small data-i18n="categories">CATEGORIES · 浏览器大类</small>
+<button class="cat" data-cat="browse"><span data-i18n="catBrowse">🌐 浏览 BROWSE</span> <span>2</span></button>
+<button class="cat" data-cat="bookmarks"><span data-i18n="catBookmarks">⭐ 收藏记忆 BOOKMARKS</span> <span>1</span></button>
+<button class="cat" data-cat="tools"><span data-i18n="catTools">🧰 数据工具 TOOLS</span> <span>1</span></button>
+<button class="cat" data-cat="extensions"><span data-i18n="catExtensions">🧩 扩展商店 EXTENSIONS</span> <span>2</span></button>
+<button class="cat" data-cat="account"><span data-i18n="catAccount">👥 团队账号 ACCOUNT</span> <span>2</span></button>
+<button class="cat" data-cat="settings"><span data-i18n="catSettings">⚙️ 设置显示 SETTINGS</span> <span>4</span></button></nav>
+<aside id="chartRail" aria-label="Charts 数据图表"><small data-i18n="chartsTitle">CHARTS · 数据图表</small>
+<div id="tierTabs"><button data-tier="free" data-i18n="tierFree">普通</button><button data-tier="entry" data-i18n="tierEntry">入门</button><button data-tier="medium" data-i18n="tierMedium">中级</button><button data-tier="advanced" data-i18n="tierAdvanced">高级</button></div>
+<p data-i18n="tierNote">普通免费 · 基础图表 2 格 · 升级解锁更多</p>
+<div class="railCard"><span data-i18n="metricNodes">🧠 知识节点</span> <b>1,284</b><br>Nodes · 本周 +86 · 折线</div>
+<div class="railCard"><span data-i18n="metricLinks">🔗 知识链接</span> <b>3,517</b><br>Links · 新链 3 · 柱状</div>
+<div class="railCard lockedCard" data-i18n="metricGrowth">📈 成长趋势 🔒 升级会员解锁</div>
+<div class="railCard lockedCard" data-i18n="metricChat">💬 群聊活跃 🔒 升级会员解锁</div>
+<div class="railCard lockedCard" data-i18n="metricTasks">✅ 任务完成 🔒 升级会员解锁</div>
+<div class="railCard lockedCard" data-i18n="metricMarket">🏪 市场 🔒 升级会员解锁</div></aside>
+<div id="brainCard"><b data-i18n="brainCardTitle">🧠我的大脑·默认对话</b><p data-i18n="brainCardHint">直接打字就是问自己的大脑；左下＋切换说话对象。</p><p data-i18n="matrixOff">矩阵社交 Off · reserved 灰锁</p></div>
 <main id="brain" aria-label="Living brain knowledge star map"><svg id="links" aria-hidden="true"></svg><div id="core" title="Living brain — centre never swapped, rotating"><span class="brain-spin" id="brainSpin">🧠</span></div></main>
 <section id="chatlog" aria-live="polite" aria-label="Conversation"></section>
 <aside id="panel" hidden aria-live="polite"><h2 id="panelTitle"></h2><p id="panelBody"></p>
@@ -54,18 +54,18 @@ button{border:0;border-radius:12px;padding:10px 14px;cursor:pointer}
 <label><span data-i18n="rotation">Rotation</span><input id="setRotation" type="checkbox" checked></label>
 </div>
 <div id="displayBox">
-<h3>⚙️ 设置显示 SETTINGS</h3><p>显示就是设置：主题、星云、光流、控制都在这里。</p>
-<div id="displayCards"><button data-display="theme">🖼️ 主题 THEME 换整套玻璃模板</button>
-<button data-display="nebula">🌌 星云 NEBULA 背景星云与星星</button>
-<button data-display="lightflow">✨ 光流 LIGHT FLOW 全息光流速度强度</button>
-<button data-display="control">🎛️ 控制·设置 CONTROL 玻璃浓度操作手感</button></div>
-<h4>⚙️ 显示设置总入口</h4><p>六格图表（自己设置）</p>
+<h3 data-i18n="catSettings">⚙️ 设置显示 SETTINGS</h3><p data-i18n="displayIntro">显示就是设置：主题、星云、光流、控制都在这里。</p>
+<div id="displayCards"><button data-display="theme" data-i18n="displayTheme">🖼️ 主题 THEME 换整套玻璃模板</button>
+<button data-display="nebula" data-i18n="displayNebula">🌌 星云 NEBULA 背景星云与星星</button>
+<button data-display="lightflow" data-i18n="displayLightflow">✨ 光流 LIGHT FLOW 全息光流速度强度</button>
+<button data-display="control" data-i18n="displayControl">🎛️ 控制·设置 CONTROL 玻璃浓度操作手感</button></div>
+<h4 data-i18n="displayEntry">⚙️ 显示设置总入口</h4><p data-i18n="sixSlots">六格图表（自己设置）</p>
 <div id="slotGrid"><button data-slot="1">第1格 🧠折线</button><button data-slot="2">第2格 🔗柱状</button><button data-slot="3">🔒第3格 升级解锁</button><button data-slot="4">🔒第4格 升级解锁</button><button data-slot="5">🔒第5格 升级解锁</button><button data-slot="6">🔒第6格 升级解锁</button></div>
-<p>图标数据</p><div id="metricGrid"><button>🧠知识节点</button><button>🔗知识链接</button><button>📈成长趋势</button><button>💬群聊活跃</button><button>✅任务完成</button><button>🏪市场</button></div>
-<p>图表类型</p><div id="typeGrid"><button data-type="line">折线</button><button data-type="bar">柱状</button><button data-type="donut">环图</button><button data-type="radar">雷达</button><button data-type="heat">热力</button><button data-type="scatter">散点</button></div>
-<p>SETTINGS · 显示模板（自己设置）</p>
+<p data-i18n="iconData">图标数据</p><div id="metricGrid"><button data-i18n="metricNodes">🧠知识节点</button><button data-i18n="metricLinks">🔗知识链接</button><button data-i18n="metricGrowth">📈成长趋势</button><button data-i18n="metricChat">💬群聊活跃</button><button data-i18n="metricTasks">✅任务完成</button><button data-i18n="metricMarket">🏪市场</button></div>
+<p data-i18n="chartType">图表类型</p><div id="typeGrid"><button data-type="line">折线</button><button data-type="bar">柱状</button><button data-type="donut">环图</button><button data-type="radar">雷达</button><button data-type="heat">热力</button><button data-type="scatter">散点</button></div>
+<p data-i18n="templates">SETTINGS · 显示模板（自己设置）</p>
 <div id="templateGrid"><button data-template="crystal">全透明 Crystal·默认</button><button data-template="clear">清透 Clear</button><button data-template="glass">磨砂玻璃 Glass</button><button data-template="nebula">星云 Nebula·紫</button><button data-template="aurora">极光 Aurora·青绿</button><button data-template="solid">实底 Solid</button></div>
-<label>浓度 <input id="setDensity" type="range" min="0" max="100" value="100"><span id="densityVal">100%</span></label>
+<label><span data-i18n="density">浓度</span> <input id="setDensity" type="range" min="0" max="100" value="100"><span id="densityVal">100%</span></label>
 </div>
 <div id="mediaBox" hidden></div><div id="remindBox" hidden></div><div id="marketBox" hidden></div><div id="meBox" hidden></div><div id="sourcesBox" hidden></div><div id="erpBox" hidden></div><div id="membershipBox" hidden></div><div id="groupsBox" hidden></div><div id="teamBox" hidden></div><div id="workBox" hidden></div><div id="meaningBox" hidden></div><div id="junshiBox" hidden></div><div id="statusBox" hidden></div><div id="privacyBox" hidden></div><div id="notifyBox" hidden></div><div id="helpBox" hidden></div><div id="chartBox" hidden></div><div id="keyBox" hidden><input id="keyInput" type="password" autocomplete="off" placeholder="Claude / OpenAI-compatible key"><button id="keySave">Save</button><button id="keyClear">Clear key</button></div><div id="neighbours"></div>
 <button id="panelClose">Close</button></aside>
@@ -89,7 +89,7 @@ button{border:0;border-radius:12px;padding:10px 14px;cursor:pointer}
 .holo-scanlines{height:40px;background:repeating-linear-gradient(0deg,rgba(120,220,255,.18) 0 2px,transparent 2px 6px)}
 @media (prefers-reduced-motion:reduce){.holo-core{transform:none}}#topMenu{position:absolute;right:18px;top:60px;z-index:6;display:flex;flex-wrap:wrap;gap:6px;width:min(440px,92vw);padding:10px;border-radius:16px;background:rgba(10,20,40,.94);border:1px solid rgba(255,255,255,.16)}#topMenu[hidden]{display:none}#topMenu button{padding:7px 10px;font-size:13px}#top button{padding:8px 10px}</style>
 <div id="dock">
-<div id="searchbar"><input id="starSearch" type="search" placeholder="Search knowledge points…" aria-label="Search knowledge points"><span id="starCount"></span><button id="residentBtn" aria-expanded="false" title="常驻面收纳 More faces">更多面</button></div><div id="residentMenu" hidden></div>
+<div id="searchbar"><input id="starSearch" type="search" placeholder="Search knowledge points…" aria-label="Search knowledge points"><span id="starCount"></span><button id="residentBtn" data-i18n="moreFaces" aria-expanded="false" title="常驻面收纳 More faces">更多面</button></div><div id="residentMenu" hidden></div>
 <div id="inputbar"><button id="plusBtn" title="切换说话对象">＋</button><button id="matrix" class="locked" title="Matrix social Off · reserved 灰锁">👥 🔒</button><input id="q" placeholder="Say or type what you want..." title="Ask your brain first — private by default"><button id="voice" title="Voice">🎙</button><button id="store">Store</button><button id="send">Send</button></div>
 </div>
 <script src="/js/i18n.js"></script><script src="app.js"></script><section id="erpWorkorders" aria-label="ERP工单 ERP workorders" class="residentFace" hidden>

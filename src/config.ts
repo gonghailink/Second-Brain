@@ -452,7 +452,7 @@ export function coerce(key: ConfigKey, value: unknown): { value: Config[ConfigKe
     if (typeof value !== "string" || value.trim() === "") {
       return { value: fallback, note: `${key}: expected a non-empty string, got ${typeof value}` };
     }
-    if (key === "UI_LANGUAGE") return UI_LANGUAGES.includes(value as string) ? null : `${key} must be one of ${UI_LANGUAGES.join(", ")}`;
+    if (key === "UI_LANGUAGE" && !(UI_LANGUAGES as readonly string[]).includes(value as string)) { return { value: fallback, note: `${key} must be one of ${UI_LANGUAGES.join(", ")}` }; }
     if (key === "TIMEZONE" && !isValidTimeZone(value)) {
       return { value: fallback, note: `${key}: "${value}" is not a recognized IANA timezone` };
     }

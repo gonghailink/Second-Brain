@@ -65,3 +65,10 @@ Skill 层（团队干活的本领，不是系统）：Wiki 大脑（本地记事
 仓库层：主仓 Second-Brain、总线仓 octafuse-gateway、Skill 私有仓、会员仓
 展示层：网盘私人工作台（只读摘要）→ 以后进驾驶舱管理员页
 Wiki 不是第五系统，是 Skill 层的记事本；工作台只读它生成的摘要。
+
+## 定版（2026-12-27 18:20-18:26 掌舵人）
+- 名字：Nexus Prime 团队工作台，简称团队工作台。
+- 不建 Muse 空间版（已停建删除）；总线 MCP 连网盘，工作台放网盘 NexusPrime/团队工作台。
+- 本地 Skill 内容自动同步摘要到网盘变成网站显示；不公开，先查清密码保护再报掌舵人。
+- 已同步 index.html + README，publish_site slug=team-workbench；sitesHost=null、passwordProtected=false，公开地址打不开、无分享链接。
+- 密码保护查清：MCP sites_config 只能改 SPA，不能设密码；公开地址前须先有密码门（网盘站点设置或 Cloudflare Access 只放掌舵人），未验未登录被挡前不配 SITES_HOST。

@@ -42,6 +42,28 @@ describe("internal organs route", () => {
     expect((await handleInternalOrgansRoute(req("audit", "POST"), url("audit"), admin))!.status).toBe(405);
     expect((await handleInternalOrgansRoute(req("audit"), url("audit"), admin, { limiter: { check: () => false } }))!.status).toBe(429);
   });
+  it("read face bounded window, polluted fields rebuilt, non-array 503", async () => {
+    const many = Array.from({ length: 600 }, (_, i) => ({ id: `r${i}`, title: "t".repeat(900), status: "s".repeat(200), ts: "x".repeat(100) }));
+    const r = await handleInternalOrgansRoute(req("audit"), url("audit"), admin, { listRows: async () => many });
+    const d = await r!.json() as any;
+    expect(d.rows).toHaveLength(500);
+    expect(d.rows[0].id).toBe("r0");
+    expect(d.rows[0].title).toHaveLength(512);
+    expect(d.rows[0].status).toHaveLength(128);
+    expect(d.rows[0].ts).toHaveLength(64);
+    const bad = await handleInternalOrgansRoute(req("audit"), url("audit"), admin, {
+      listRows: async () => [
+        { id: "1", title: { toJSON: () => "evil" }, status: 42, ts: null },
+        { id: { toString: () => "2" }, title: "obj id" },
+        { id: "y".repeat(300), title: "long id" },
+        null,
+      ] as any,
+    });
+    const bd = await bad!.json() as any;
+    expect(bd.rows).toEqual([{ id: "1", title: "" }]);
+    const na = await handleInternalOrgansRoute(req("audit"), url("audit"), admin, { listRows: async () => ({ rows: [] }) as any });
+    expect(na!.status).toBe(503);
+  });
   it("default limiter keys bounded, 60/min still enforced", () => {
     for (let i = 0; i < 10_050; i++) internalOrgansDefaultLimiter.check(`bound-${i}`);
     expect(internalOrgansDefaultLimiter.size).toBeLessThanOrEqual(10_000);

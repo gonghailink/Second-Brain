@@ -15,6 +15,13 @@ export const INTERNAL_ORGANS = ["audit", "backup", "developer"] as const;
 export type InternalOrgan = (typeof INTERNAL_ORGANS)[number];
 export const INTERNAL_ORGANS_PREFIX = "/cockpit/api/internal/";
 
+// Read-face bound: audit rows come newest-first and the developer
+// catalogue is a few hundred tools, so the first window keeps both
+// whole. Without it a polluted/unbounded source shipped every row
+// (and oversized/non-string/toJSON fields) to the cockpit face on
+// every poll, unlike the groups read face which already bounds.
+export const INTERNAL_ORGANS_MAX_ROWS = 500;
+
 export interface InternalOrganRow {
   id: string;
   title: string;
@@ -85,12 +92,31 @@ export async function handleInternalOrgansRoute(
   } catch {
     return json(503, { ok: false, error: "organ_backend_unavailable", organ, rows: [] });
   }
+  if (!Array.isArray(rows)) {
+    return json(503, { ok: false, error: "organ_backend_unavailable", organ, rows: [] });
+  }
+  // Rebuild each row from validated bounded strings (same road as
+  // the groups read face): a polluted source row with object,
+  // oversized or toJSON fields must not reach the cockpit face,
+  // and a throwing getter is a source fault, not an uncaught 500.
+  const str = (v: unknown, max: number): string =>
+    typeof v === "string" ? v.slice(0, max) : "";
   const seen = new Set<string>();
   const out: InternalOrganRow[] = [];
-  for (const r of rows) {
-    if (!r || !r.id || seen.has(r.id)) continue;
-    seen.add(r.id);
-    out.push({ id: r.id, title: r.title ?? "", status: r.status, ts: r.ts });
+  try {
+    for (const r of rows) {
+      if (out.length >= INTERNAL_ORGANS_MAX_ROWS) break;
+      if (!r || typeof r.id !== "string" || !r.id || r.id.length > 256 || seen.has(r.id)) continue;
+      seen.add(r.id);
+      out.push({
+        id: r.id,
+        title: str(r.title, 512),
+        status: typeof r.status === "string" ? r.status.slice(0, 128) : undefined,
+        ts: typeof r.ts === "string" ? r.ts.slice(0, 64) : undefined,
+      });
+    }
+  } catch {
+    return json(503, { ok: false, error: "organ_backend_unavailable", organ, rows: [] });
   }
   return json(200, { ok: true, organ, rows: out });
 }

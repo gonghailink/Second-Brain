@@ -16,6 +16,29 @@ describe("weather route", () => {
   it("fault 503", async () => { const r = await handleWeatherRoute(req(), url(), session, { fetchWeather: async () => { throw new Error("x"); } }); expect(r!.status).toBe(503); });
   it("bad temp 503", async () => { const r = await handleWeatherRoute(req(), url(), session, { fetchWeather: async () => ({ tempC: 999, source: "x", observedAt: "t" }) }); expect(r!.status).toBe(503); });
   it("limiter 429", async () => { const r = await handleWeatherRoute(req(), url(), session, { fetchWeather: good, limiter: { check: () => false } }); expect(r!.status).toBe(429); });
+  it("polluted source/attribution shape 503 honest", async () => {
+    const nowMs = () => Date.parse("2026-12-27T14:30:00Z");
+    const base = { tempC: 3.5, source: "MET Norway", observedAt: "2026-12-27T14:00:00Z" };
+    for (const bad of [
+      { ...base, source: { toJSON: () => "x" } },
+      { ...base, source: "s".repeat(129) },
+      { ...base, source: "   " },
+      { ...base, attribution: { toJSON: () => "CC" } },
+      { ...base, attribution: "a".repeat(257) },
+      { ...base, observedAt: 1798401600000 },
+      { ...base, observedAt: "2026-12-27T14:00:00Z" + " ".repeat(50) },
+    ]) {
+      const r = await handleWeatherRoute(req(), url(), session, { fetchWeather: async () => bad as any, nowMs });
+      expect(r!.status).toBe(503);
+      expect((await r!.json() as any).tempC).toBeNull();
+    }
+    // Getter that answers good once, junk after: snapshot must win.
+    let reads = 0;
+    const flip = { ...base, get source() { return ++reads === 1 ? "MET Norway" : { evil: 1 }; } };
+    const r = await handleWeatherRoute(req(), url(), session, { fetchWeather: async () => flip as any, nowMs });
+    expect(r!.status).toBe(200);
+    expect((await r!.json() as any).source).toBe("MET Norway");
+  });
 });
 import { createWeatherLimiter } from "../../src/lib/weather-route-core";
 describe("weather limiter bound", () => {

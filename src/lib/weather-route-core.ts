@@ -85,12 +85,35 @@ export async function handleWeatherRoute(
   }
   try {
     const r = await deps.fetchWeather(city);
-    const observedMs = r?.observedAt ? Date.parse(r.observedAt) : NaN;
+    // Snapshot each field once and shape-check before it reaches the
+    // cockpit face: the freshness/temp checks alone let a polluted
+    // organ put an object/toJSON/oversized source or attribution
+    // straight on the wire (groups/organs read faces already rebuild
+    // bounded strings; this face was the remaining leak), and a
+    // getter returning a good value first, junk second, must not
+    // split the check from the emitted body.
+    const tempC = r?.tempC;
+    const source = r?.source;
+    const observedAt = r?.observedAt;
+    const attribution = r?.attribution;
+    const observedMs =
+      typeof observedAt === "string" && observedAt.length <= 64
+        ? Date.parse(observedAt)
+        : NaN;
     const ageMs = (deps.nowMs ?? Date.now)() - observedMs;
-    if (!r || typeof r.tempC !== "number" || !Number.isFinite(r.tempC) || r.tempC < -90 || r.tempC > 60 || !r.source || !Number.isFinite(observedMs) || ageMs > WEATHER_MAX_AGE_MS || ageMs < -WEATHER_MAX_FUTURE_MS) {
+    if (
+      typeof tempC !== "number" || !Number.isFinite(tempC) ||
+      tempC < -90 || tempC > 60 ||
+      typeof source !== "string" || source.trim().length === 0 ||
+      source.length > 128 ||
+      (attribution !== undefined && attribution !== null &&
+        (typeof attribution !== "string" || attribution.length > 256)) ||
+      !Number.isFinite(observedMs) ||
+      ageMs > WEATHER_MAX_AGE_MS || ageMs < -WEATHER_MAX_FUTURE_MS
+    ) {
       return json(503, { ok: false, error: "weather_backend_unavailable", tempC: null });
     }
-    return json(200, { ok: true, city, tempC: r.tempC, temp_c: r.tempC, source: r.source, observed_at: r.observedAt, attribution: r.attribution ?? null });
+    return json(200, { ok: true, city, tempC, temp_c: tempC, source, observed_at: observedAt, attribution: attribution ?? null });
   } catch {
     return json(503, { ok: false, error: "weather_backend_unavailable", tempC: null });
   }

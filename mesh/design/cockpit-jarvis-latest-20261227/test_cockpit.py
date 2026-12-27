@@ -187,12 +187,14 @@ assert.strictEqual(m.marketPanel({commissionPct:10,freezeDays:7}).configSource,n
 
 assert.strictEqual(m.postGroup('office','deeprhys','hello').reason,'watch_only');
 assert.strictEqual(m.postGroup('office','helmsman','hello').helmsmanVisible,true);
-assert.strictEqual(m.postGroup('dev','liudi','build',{dispatchedBy:'deeprhys'}).from,'liudi');
+assert.strictEqual(m.postGroup('dev','liudi','build',{dispatchedBy:'deeprhys'}).reason,'watch_only');
+assert.strictEqual(m.postInternal('dev','deeprhys','@liudi build',{dispatch:true}).ok,true);
+assert.strictEqual(m.postGroup('dev','liudi','build').from,'liudi');
 assert.strictEqual(m.postGroup('office','outsider','x'),null);
 assert.strictEqual(m.postGroup('junk','deeprhys','x'),null);
 assert.strictEqual(m.postGroup('office','deeprhys','  '),null);
 assert.strictEqual(m.groupMessages('office').length,1);
-assert.strictEqual(m.groupMessages('dev').length,1);
+assert.strictEqual(m.groupMessages('dev').length,2);
 assert.strictEqual(m.groupBoard('office').messageCount,1);
 assert.strictEqual(m.assignRole('liudi','operations-lead','dev'),null);
 assert.strictEqual(m.state.aiMembers.liudi.role,'vice-commander');
@@ -348,7 +350,8 @@ assert.strictEqual(m.postInternal('office','liudi','日常闲聊').reason,'watch
 assert.strictEqual(m.postInternal('dev','liudi','P0 故障',{level:'P0',situation:true}).pinned,true);
 assert.strictEqual(m.postInternal('dev','deeprhys','派单给六弟',{dispatch:true}).ok,true);
 assert.strictEqual(m.postInternal('dev','deeprhys','日常闲聊').reason,'watch_only');
-assert.strictEqual(m.canSpeakInternal('dev','liudi',{dispatchedBy:'deeprhys'}).ok,true);
+assert.strictEqual(m.canSpeakInternal('dev','liudi',{dispatchedBy:'deeprhys'}).ok,false); // forged opts no grant, mention consumed
+assert.strictEqual(m.postInternal('office','liudi','x'.repeat(2001)).reason,'text_too_long');
 assert.strictEqual(m.postInternal('public','helmsman','x'),null);
 assert.strictEqual(m.resolveResponder({mentions:['liudi']}).via,'helmsman-mention');
 assert.strictEqual(m.resolveResponder({dispatchedTo:'liudi'}).via,'chair-dispatch');
@@ -434,7 +437,7 @@ assert.strictEqual(gs22.mixed,false);assert.strictEqual(m.groupSearch('public','
 assert.strictEqual(m.groupSearch('dev','').ok,false);
 assert.ok(m.commandPalette('adminentry').includes('adminentry'));
 
-m.postInternal('dev','liudi','@liudi 开发群置顶测试',{situation:true});
+m.postInternal('dev','liudi','@liudi 开发群置顶测试',{level:'deviation',situation:true});
 const devIdx=m.exportInternalGroup('dev','liudi').count-1;
 assert.strictEqual(m.pinGroupMessage('dev',devIdx,'liudi').pinned,true);
 assert.strictEqual(m.pinGroupMessage('dev',devIdx,'outsider').ok,false);
@@ -603,6 +606,7 @@ ck('erp_honest_source','erp_source_required' in js and 'waiting for ERP source' 
 ck('workbench_adaptive','adaptive:true' in js and 'waiting_for_real_work' in js and 'board_full' not in js and 'capacity:7' not in js)
 ck('erp_workorder_authz','helmsman_only_approval' in js and "by||'helmsman'" not in js)
 ck('group_watch_only_unified','postInternal(groupId,from,t,opts||{})' in js and 'state.teamGroups.office.messages' not in js)
+ck('group_speak_forge_gate','o.dispatchedBy' not in js and 'o.mentions||parseMentions' not in js and 'o.quota' not in js)
 ck('presence_heartbeat_source_gate','presence_heartbeat_source_required' in js)
 ck('presence_source_gate','presence_source_required' in js and 'stale_heartbeat' in js and "state.presence[m]!=='offline'" not in js)
 ck('group_relay_reply_authz','chair_dispatch_only' in js and "dispatchedBy:by==='deeprhys'?undefined:'deeprhys'" not in js and 'text_too_long' in js)

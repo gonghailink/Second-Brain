@@ -707,19 +707,21 @@ function internalGroupsBoard(){return {groups:[groupBoard('office'),groupBoard('
 function canSpeakInternal(groupId,from,opts){const g=state.internalGroups[groupId];const o=opts||{};
  if(!g||!g.members.includes(from))return {ok:false,reason:'not_member'};
  if(from==='helmsman')return {ok:true,reason:'helmsman'};
- if((o.mentions||[]).includes(from))return {ok:true,reason:'mentioned'};
+ const lastOwn=g.messages.map((m,i)=>m.from===from?i:-1).reduce((a,b)=>Math.max(a,b),-1);
+ if(o._parentMentioned===true)return {ok:true,reason:'mentioned'};
+ if(o._replyOnly!==true&&g.messages.some((m,i)=>i>lastOwn&&m.from!==from&&(m.mentions||parseMentions(m.text)).includes(from)))return {ok:true,reason:'mentioned'};
  if(from==='deeprhys'&&o.dispatch===true)return {ok:true,reason:'chair_dispatch'};
- if(o.dispatchedBy==='deeprhys'&&from!=='deeprhys')return {ok:true,reason:'chair_dispatch'};
  if(o.situation===true&&(o.level==='P0'||o.level==='deviation'))return {ok:true,reason:'situation_report'};
  return {ok:false,reason:'watch_only'};}
 function postInternal(groupId,from,text,opts){const g=state.internalGroups[groupId];const o=opts||{};
  const t=String(text||'').trim();if(!g||!t)return null;
+ if(t.length>2000)return {ok:false,reason:'text_too_long',groupId,from};
  const level=MSG_LEVELS.includes(o.level)?o.level:'daily';
- const mentions=o.mentions||parseMentions(t);
- const gate=canSpeakInternal(groupId,from,{mentions,level,situation:o.situation,dispatchedBy:o.dispatchedBy,dispatch:o.dispatch});
+ const mentions=parseMentions(t);
+ const gate=canSpeakInternal(groupId,from,{level,situation:o.situation,dispatch:o.dispatch});
  if(!gate.ok)return {ok:false,reason:gate.reason,groupId,from};
  const recent=g.messages.filter(m=>m.from===from).length;
- if(from!=='helmsman'&&recent>=(o.quota||20))return {ok:false,reason:'rate_limited',groupId,from};
+ if(from!=='helmsman'&&recent>=20)return {ok:false,reason:'rate_limited',groupId,from};
  const m={ok:true,groupId,from,text:t,level,mentions,pinned:level==='P0',
   folded:level==='daily',helmsmanVisible:true,reason:gate.reason,at:new Date().toISOString()};
  g.messages.push(m);return m;}
@@ -978,7 +980,7 @@ function replyGroupMessage(groupId,index,by,text,opts){
  if(t.length>2000)return{ok:false,error:'text_too_long'};
  const o=opts||{};
  const mentioned=(parent.mentions||parseMentions(parent.text)).includes(by);
- const gate=canSpeakInternal(groupId,by,{mentions:mentioned?[by]:[],
+ const gate=canSpeakInternal(groupId,by,{_parentMentioned:mentioned,_replyOnly:true,
   level:o.level,situation:o.situation,dispatch:o.dispatch===true&&by==='deeprhys'});
  if(!gate.ok)return{ok:false,error:gate.reason,reason:gate.reason,groupId,from:by};
  const msg={from:by,text:t,level:'daily',replyTo:index,threadRoot:(parent.threadRoot!==undefined?parent.threadRoot:index)};

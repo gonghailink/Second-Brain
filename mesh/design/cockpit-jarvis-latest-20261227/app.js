@@ -257,15 +257,26 @@ function renderErp(){const b=document.getElementById('erpBox');const e=erpPanel(
 
 
 // v8 media face / reminders / general settings / market distinct from store
-state.media={kind:'music',playing:false,previewOnly:true,externalUrls:[]};
+state.media={kind:'music',playing:false,previewOnly:true,externalUrls:[],sourceUrl:null,source:null,observedAt:null};
 state.reminders=[];state.lastMatrixReminderDay=state.lastMatrixReminderDay||null;
 state.market={open:false,commissionPct:null,freezeDays:null,configSource:null,distinctFromStore:true,charging:'off'};
 const MEDIA_KINDS=['music','video','map','voice'];
 function selectMedia(kind){if(!MEDIA_KINDS.includes(kind))return null;
- state.media.kind=kind;state.media.playing=false;
- return {kind:kind,previewOnly:true,externalUrls:[],playing:false};}
-function toggleMediaPlay(){state.media.playing=!state.media.playing;
- return {kind:state.media.kind,playing:state.media.playing,previewOnly:true};}
+ state.media={kind:kind,playing:false,previewOnly:true,externalUrls:[],sourceUrl:null,source:null,observedAt:null};
+ return {kind:kind,previewOnly:true,externalUrls:[],playing:false,status:'pending',source:null,observed_at:null};}
+function toggleMediaPlay(media){if(state.media.playing){state.media.playing=false;
+  return {kind:state.media.kind,playing:false,previewOnly:true,status:'paused',source:state.media.source,observed_at:state.media.observedAt};}
+ const m=(media&&typeof media==='object')?media:null;
+ const url=m&&typeof m.url==='string'?m.url.trim():'';
+ const src=m&&typeof m.source==='string'?m.source.trim():'';
+ const at=m&&typeof m.observed_at==='string'?m.observed_at.trim():'';
+ let clean=false;try{const u=new URL(url);clean=u.protocol==='https:'&&!u.username&&!u.password;}catch(e){clean=false;}
+ if(!clean||!src||!at||isNaN(Date.parse(at))||(m.kind&&m.kind!==state.media.kind)){
+  state.media.playing=false;
+  return {kind:state.media.kind,playing:false,previewOnly:true,status:'pending',error:'media_source_required',source:null,observed_at:null};}
+ state.media.playing=true;state.media.sourceUrl=url;state.media.source=src;state.media.observedAt=at;
+ state.media.externalUrls=[url];
+ return {kind:state.media.kind,playing:true,previewOnly:true,status:'playing',source:src,observed_at:at};}
 function addReminder(text,at){const t=String(text||'').trim().slice(0,120);if(!t)return null;
  const r={id:state.reminders.length+1,text:t,at:at||null,read:false};
  state.reminders.push(r);return r;}
@@ -291,7 +302,7 @@ function marketPanel(config){const c=config||(typeof globalThis!=='undefined'?gl
 function renderMedia(){const b=document.getElementById('mediaBox');b.innerHTML='';
  MEDIA_KINDS.forEach(k=>{const btn=document.createElement('button');btn.className='chartBtn'+(state.media.kind===k?' selected':'');
  btn.textContent=k;btn.onclick=()=>{selectMedia(k);renderMedia();};b.appendChild(btn);});
- const p=document.createElement('p');p.textContent='Preview only, local dev.';b.appendChild(p);}
+ const p=document.createElement('p');p.textContent=state.media.source?('Preview only · '+state.media.source+' · '+state.media.observedAt):'waiting for media source';b.appendChild(p);}
 function renderReminders(){const b=document.getElementById('remindBox');b.innerHTML='';
  const list=dueReminders(new Date().toISOString());
  list.forEach(r=>{const d=document.createElement('div');d.className='grp';d.textContent=r.text;b.appendChild(d);});

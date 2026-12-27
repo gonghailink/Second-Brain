@@ -149,7 +149,13 @@ assert.strictEqual(m.erpPanel('public'),null);
 assert.deepStrictEqual(m.MEDIA_KINDS,['music','video','map','voice']);
 assert.strictEqual(m.selectMedia('map').previewOnly,true);
 assert.strictEqual(m.selectMedia('junk'),null);
-assert.strictEqual(m.toggleMediaPlay().playing,true);
+assert.strictEqual(m.toggleMediaPlay().playing,false);
+assert.strictEqual(m.toggleMediaPlay().error,'media_source_required');
+assert.strictEqual(m.toggleMediaPlay({url:'http://example.com/a.mp3',source:'bus-media',observed_at:'2026-12-27T15:00:00+08:00'}).playing,false);
+assert.strictEqual(m.toggleMediaPlay({kind:'video',url:'https://example.com/a.mp3',source:'bus-media',observed_at:'2026-12-27T15:00:00+08:00'}).playing,false);
+assert.strictEqual(m.toggleMediaPlay({url:'https://example.com/a.mp3',source:'bus-media',observed_at:'bad'}).playing,false);
+const mp=m.toggleMediaPlay({url:'https://example.com/a.mp3',source:'bus-media',observed_at:'2026-12-27T15:00:00+08:00'});
+assert.strictEqual(mp.playing,true);assert.strictEqual(mp.source,'bus-media');
 assert.strictEqual(m.toggleMediaPlay().playing,false);
 const r1=m.addReminder('unlock check','2026-12-27');assert.ok(r1.id>=1);
 assert.strictEqual(m.addReminder('  '),null);
@@ -555,6 +561,7 @@ ck('five_lights_honest_source',"color:'unknown'" in js and 'light_source_require
 ck('membership_price_honest','tierPriceLabel' in js and "'$'+t.price" not in js and 'await loadCatalogue();renderMembership();' in js and 'catalogue_unavailable' in js)
 ck('personal_tier_honest_verdict','membership_verdict_required' in js and 'tierSource' in js)
 ck('dualproto_model_honest','dualprotoModels' in js and 'model_protocol_mismatch' in js and 'id="keyModel"' in html and "k.slice(0,4)" not in js)
+ck('media_honest_source','media_source_required' in js and 'waiting for media source' in js)
 ck('erp_honest_source','erp_source_required' in js and 'waiting for ERP source' in js and "workorder:'semi-auto'" not in js)
 for n, v in checks: print(n, 'PASS' if v else 'FAIL')
 ok = sum(v for _, v in checks)

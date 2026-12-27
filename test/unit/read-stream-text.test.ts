@@ -394,4 +394,17 @@ describe("readStreamText()", () => {
     ]);
     expect(await readStreamText(normal)).toBe("ok");
   });
+  it("rejects holder extra-field second channels (brain body54)", async () => {
+    for (const line of [
+      'data: {"choices":[{"delta":{"content":"ok","thinking":"poison"},"finish_reason":"stop"}]}\n',
+      'data: {"choices":[{"delta":{"content":"ok","citations":[{"url":"https://x"}]},"finish_reason":"stop"}]}\n',
+      'data: {"choices":[{"delta":{"content":"ok","image_url":{"url":"https://x"}},"finish_reason":"stop"}]}\n',
+    ]) {
+      await expect(readStreamText(streamFromStrings([line]))).rejects.toThrow(/incomplete.*invalid_channel/);
+    }
+    const normal = streamFromStrings([
+      'data: {"choices":[{"delta":{"content":"ok","thinking":"","citations":[]},"finish_reason":"stop"}]}\n',
+    ]);
+    expect(await readStreamText(normal)).toBe("ok");
+  });
 });

@@ -122,6 +122,21 @@ function incompleteReason(d: any): string | null {
       // holder annotations fail closed, empty placeholders pass.
       if (holder.annotations !== undefined && holder.annotations !== null &&
           (!Array.isArray(holder.annotations) || holder.annotations.length > 0)) return "invalid_channel";
+      // Brain blueprint body54: body51 gated extra fields inside
+      // content PARTS and holder annotations, but a holder itself
+      // could hide a second channel in extra fields beside plain
+      // text (thinking / citations / image_url / file)
+      // — all silently dropped while the text passed as the finished
+      // answer. Reasoning fields are the shipped excluded shape; we never
+      // request citations/media, so other holder
+      // fields outside the known shape fail closed when non-empty,
+      // empty placeholders pass.
+      for (const [k, v] of Object.entries(holder)) {
+        if (["role", "content", "refusal", "tool_calls", "function_call", "audio", "annotations", "reasoning", "reasoning_content"].includes(k)) continue;
+        if (v === undefined || v === null || v === "") continue;
+        if (Array.isArray(v) && v.length === 0) continue;
+        return "invalid_channel";
+      }
       if (Array.isArray(holder.content)) {
         for (const part of holder.content) {
           if (typeof part === "string") continue;

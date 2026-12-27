@@ -587,4 +587,19 @@ const env = makeTestEnv(undefined, { CHAT_API_KEY: "test-key" });
     stubChatFetch("ok");
     expect(await chatComplete(env, EXTERNAL, OPTS)).toBe("ok");
   });
+  it("brain body54: holder extra-field second channels fail closed", async () => {
+const env = makeTestEnv(undefined, { CHAT_API_KEY: "k" });
+    for (const extra of [
+      { file: { id: "x" } },
+      { thinking: "poison" },
+      { citations: [{ url: "https://x" }] },
+      { image_url: { url: "https://x" } },
+    ]) {
+      const payload = { choices: [{ finish_reason: "stop", message: { role: "assistant", content: "ok", ...extra } }] };
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify(payload), { status: 200, headers: { "Content-Type": "application/json" } })));
+      await expect(chatComplete(env, EXTERNAL, OPTS)).rejects.toThrow(/incomplete.*invalid_channel/);
+    }
+    stubChatFetch("ok");
+    expect(await chatComplete(env, EXTERNAL, OPTS)).toBe("ok");
+  });
 });

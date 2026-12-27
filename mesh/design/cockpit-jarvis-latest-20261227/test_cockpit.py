@@ -367,6 +367,11 @@ assert.strictEqual(m.guanshiAsk('x'.repeat(201),'nation'),null);
 const jaCtrl=m.junshiAssess('nation',[{value:1,source:'a\u0007evil'},{value:2,source:'b'},{value:3,source:'c'}]);
 assert.strictEqual(jaCtrl.taggedCount,2);assert.strictEqual(jaCtrl.triangulationReady,false);
 assert.strictEqual(m.guanshiAsk('八维\u0007','nation'),null);
+assert.deepStrictEqual(m.parseMentions('@liudix hi'),[]);assert.deepStrictEqual(m.parseMentions('x@liudi.com'),[]);
+assert.deepStrictEqual(m.parseMentions('@liudi hi'),['liudi']);assert.deepStrictEqual(m.parseMentions('@六弟你好'),['liudi']);
+const inbox74=m.mentionInbox('liudi').count;m.postInternal('office','helmsman','@六弟 body74');
+assert.strictEqual(m.mentionInbox('liudi').count,inbox74+1);assert.strictEqual(m.mentionInbox('evil').ok,false);
+assert.strictEqual(m.mentionInbox({toString:()=>'liudi'}).ok,false);
 assert.strictEqual(m.setStatusSnapshot({source:'bus\u0007fake',observed_at:new Date().toISOString(),parts:{membership:{done:0,total:15},junshi:{done:0,total:31},semantic:{done:23,total:68},backup:{done:0,total:4}},aladdinSources:89,backupProofsDone:0,backupProofsTotal:4,embeddingDegraded:true}).ok,false);
 assert.strictEqual(m.runCommand('junshi').panel,'junshiBox');
 assert.ok(m.commandPalette('junshi').includes('junshi'));
@@ -1083,6 +1088,7 @@ ck('remaining_constant_alias_gate','remaining_constant_alias_gate' in js and 'LA
 ck('core_constant_alias_gate','core_constant_alias_gate' in js and 'COCKPIT_LANGS=Object.freeze' in js and 'Object.freeze(POINTS)' in js and 'STORAGE=Object.freeze' in js)
 ck('weather_source_text_gate','weather_source_text_gate' in js and 'cleanPersonText(payload.source,200)' in js and 'payload.source.trim()' not in js)
 ck('junshi_source_text_gate','junshi_source_text_gate' in js and 'cleanPersonText(e.source,200)' in js and 'cleanPersonText(snap.source,200)' in js)
+ck('mention_boundary_gate','mention_boundary_gate' in js and 'parseMentions(m.text)' in js and "includes('@'+member)" not in js)
 for n, v in checks: print(n, 'PASS' if v else 'FAIL')
 ok = sum(v for _, v in checks)
 print(f"{ok}/{len(checks)}")

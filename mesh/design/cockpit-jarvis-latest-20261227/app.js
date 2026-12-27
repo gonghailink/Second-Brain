@@ -802,9 +802,13 @@ function setPresence(member,status,evidence){if(!PRESENCE.includes(status)||!(ty
  state.presence[member]=status;state.presenceEvidence[member]={source,observed_at};
  state.presenceBeat=state.presenceBeat||{};state.presenceBeat[member]=ts;
  return {member,status,source,observed_at};}
-function parseMentions(text){const t=typeof text==='string'?text:'';const hits=[];
- ['helmsman','deeprhys','liudi','掌舵人','六弟'].forEach(n=>{const i=t.indexOf('@'+n);
-  if(i>=0)hits.push({i,id:n==='掌舵人'?'helmsman':n==='六弟'?'liudi':n});});
+function parseMentions(text){const t=typeof text==='string'?text:'';const hits=[]; // mention_boundary_gate: @liudix/email never forge a mention, aliases count
+ ['helmsman','deeprhys','liudi','掌舵人','六弟'].forEach(n=>{let i=t.indexOf('@'+n);
+  while(i>=0){const before=i>0?t[i-1]:'';const after=t[i+1+n.length]||'';
+   const badBefore=/[A-Za-z0-9._%+\-]/.test(before);
+   const badAfter=/^[A-Za-z]/.test(n)&&/[A-Za-z0-9_\-]/.test(after);
+   if(!badBefore&&!badAfter){hits.push({i,id:n==='掌舵人'?'helmsman':n==='六弟'?'liudi':n});break;}
+   i=t.indexOf('@'+n,i+1);}});
  hits.sort((a,b)=>a.i-b.i);return [...new Set(hits.map(h=>h.id))];}
 function groupBoard(groupId){const g=internalGroupOf(groupId);if(!g)return null;
  return {id:g.id,kind:g.kind,label:g.label,internalOnly:true,publicVisible:false,
@@ -1160,12 +1164,13 @@ function groupThread(groupId,rootIndex){
  const items=g.messages.map((m,i)=>({index:i,from:m.from,text:m.text,replyTo:m.replyTo,threadRoot:m.threadRoot}))
   .filter(m=>m.index===rootIndex||m.threadRoot===rootIndex);
  return{ok:true,groupId,rootIndex,items,count:items.length,groupsSeparate:true,mixed:false,internalOnly:true};}
-function mentionInbox(member){
+function mentionInbox(member){ // mention_boundary_gate: real members only, alias mentions land in inbox
+ if(!['helmsman','deeprhys','liudi'].includes(member))return{ok:false,error:'unknown_member',member:typeof member==='string'?member:null,items:[],count:0,unread:0,groupsSeparate:true,mixed:false,internalOnly:true,publicVisible:false,helmsmanRelay:false};
  const out=[];
  for(const gid of ['office','dev']){
   const g=internalGroupOf(gid);if(!g.members.includes(member))continue;
   g.messages.forEach((m,i)=>{
-   if(String(m.text||'').includes('@'+member)){
+   if((m.mentions||parseMentions(m.text)).includes(member)){
     const key=gid+':'+i;
     out.push({groupId:gid,index:i,from:m.from,text:m.text,read:!!state.mentionRead[member+':'+key]});
    }});

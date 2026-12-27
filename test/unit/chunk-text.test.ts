@@ -56,6 +56,42 @@ describe("chunkText", () => {
     expect(chunks.length).toBeGreaterThan(1);
   });
 
+  it("brain body104: never splits a surrogate pair at the end or overlap boundary", () => {
+    const lone = (s: string) => {
+      for (let i = 0; i < s.length; i++) {
+        const c = s.charCodeAt(i);
+        if (c >= 0xd800 && c <= 0xdbff) {
+          const n = s.charCodeAt(i + 1);
+          if (!(n >= 0xdc00 && n <= 0xdfff)) return true;
+          i++;
+        } else if (c >= 0xdc00 && c <= 0xdfff) return true;
+      }
+      return false;
+    };
+    // Astral char straddling the 1600-char end boundary.
+    const endStraddle = "a".repeat(1599) + "\u{1F600}" + "b".repeat(500);
+    const endChunks = chunkText(endStraddle);
+    expect(endChunks.length).toBeGreaterThan(1);
+    endChunks.forEach(c => {
+      expect(lone(c)).toBe(false);
+      expect(c.length).toBeLessThanOrEqual(1600);
+    });
+    expect(endChunks.some(c => c.includes("\u{1F600}"))).toBe(true);
+    // Astral char straddling the overlap start (1600 - 200 = 1400).
+    const startStraddle = "a".repeat(1399) + "\u{1F600}" + "b".repeat(1000);
+    const startChunks = chunkText(startStraddle);
+    expect(startChunks.length).toBeGreaterThan(1);
+    startChunks.forEach(c => {
+      expect(lone(c)).toBe(false);
+      expect(c.length).toBeLessThanOrEqual(1600);
+    });
+    expect(startChunks[0]).toContain("\u{1F600}");
+    // Zero overlap: the pair moves whole into the next chunk.
+    const zeroChunks = chunkText("a".repeat(79) + "\u{1F600}" + "b".repeat(50), 80, 0);
+    zeroChunks.forEach(c => expect(lone(c)).toBe(false));
+    expect(zeroChunks.some(c => c.includes("\u{1F600}"))).toBe(true);
+  });
+
   it("produces non-overlapping chunks when overlapChars is 0", () => {
     const text = "ab".repeat(100); // 200 chars, no sentence breaks
     const chunks = chunkText(text, 80, 0);

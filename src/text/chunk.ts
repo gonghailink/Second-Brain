@@ -1,5 +1,22 @@
 import { CHUNK_MAX_CHARS, CHUNK_OVERLAP_CHARS } from "../constants";
 
+// Brain blueprint body104: chunk boundaries were raw UTF-16 code-unit
+// offsets, so an astral character (emoji, CJK ext) straddling the
+// maxChars end — or the overlap start of the next chunk — was split
+// into lone surrogates. The mangled chunk is what gets embedded (and
+// any UTF-8 encode of it silently rewrites the half-character to
+// U+FFFD, the body103 alteration on the write path), so recall
+// indexes text the note never contained. Pull a split end back
+// before the pair (the overlap carries it whole into the next
+// chunk) and push a split overlap start past it (the previous chunk
+// already holds the pair whole).
+function splitsPair(text: string, at: number): boolean {
+  if (at <= 0 || at >= text.length) return false;
+  const before = text.charCodeAt(at - 1);
+  const after = text.charCodeAt(at);
+  return before >= 0xd800 && before <= 0xdbff && after >= 0xdc00 && after <= 0xdfff;
+}
+
 export function chunkText(text: string, maxChars = CHUNK_MAX_CHARS, overlapChars = CHUNK_OVERLAP_CHARS): string[] {
   if (text.length <= maxChars) return [text];
 
@@ -13,9 +30,11 @@ export function chunkText(text: string, maxChars = CHUNK_MAX_CHARS, overlapChars
       const lastNewline = text.lastIndexOf("\n", end);
       const breakPoint = Math.max(lastPeriod, lastNewline);
       if (breakPoint > start + maxChars / 2) end = breakPoint + 1;
+      if (end - 1 > start && splitsPair(text, end)) end--;
     }
     chunks.push(text.slice(start, Math.min(end, text.length)).trim());
     start = end - overlapChars;
+    if (splitsPair(text, start)) start++;
   }
 
   return chunks.filter((c) => c.length > 0);

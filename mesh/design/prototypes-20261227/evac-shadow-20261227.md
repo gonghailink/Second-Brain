@@ -1,0 +1,27 @@
+# 撤离影子对账施工包（S6，2026-12-27）
+
+代码 `liudi-evac-shadow-s6-1227`。指挥官已恢复、掌舵人令开始撤退；本包为撤离第 2 步本地施工件：会员系统先立判定接口 + 档位目录唯一源，影子对账不切流量、不双写、不碰生产。仓头亲核 `a7c34526`（LIUDI083 commander recovered evacuation align）。
+
+## 实物
+
+- `wiki/scripts/evac_shadow_pack.py` 7,211B，sha256 `059cc1f4…f5c9`，自测 **12/12** exit 0。
+- 承接已入仓件亲跑复核：`evac_step2.py` 15/15、`evac_step2_shadow_run.py` 12/12（合成 1,856 格全一致）、`evac_shadow_attr.py` 16/16。
+
+## 施工内容
+
+1. **会员判定接口** `membership_verdict(user_tier, feature, grants, sales_stopped, admin)`：输出 allowed/reason/tier/switch/judge=shadow_only。OFF_RESERVED 全关含 admin（矩阵 A 案口径，待指挥官裁）；未知功能 fail-closed 拒绝；停售闸、授权 grant、档位 rank 判定齐。
+2. **档位目录唯一源**：free/entry/medium/advanced 四档（目录价 0/1500/3500/7000 分，读目录不写死售卖），开关目录 14 件含 matrix_social/call reserved。目录 sha `78b49585b383…` 冻结对版。
+3. **差异归因**：四码 RESERVED_OFF_FACE / TIER_DRAFT / GRANT_MISSING / SALES_STOPPED；未归因 >0 自动拒切（cutover_allowed=false）。
+
+## 本地影子对账实跑
+
+合成矩阵 480 格（4 档 × 15 功能含未知 × admin × 停售 × grant）：一致 400、差异 80、**未归因 0**。差异构成：RESERVED_OFF_FACE 32（现行面 admin 超集放行 reserved、会员面全关）、SALES_STOPPED 48（现行面 admin 先行绕停售、会员面停售先行）。两类均为已知面分歧、逐条有码，不是新 bug；矩阵 A/B 裁定落字后差异口径随裁收敛。
+
+## 边界与下一步
+
+- 本地合成对账 ≠ 生产真对账；指挥官 728 影子（704/24）原件未亲核不冒充真数。
+- 生产真对账等指挥官给 gw 只读核查路径后同输入复算；切判仍须掌舵人放行 + 冻结窗 + 单开关回滚 + 第 6 步回读。
+- shadow_judges=false、production_judge=current_only、sellable=0、charging=false；未部署、未收费、未改本体、未推仓、未发信。
+- 旁证：triad all PASS；REFERENCE 24,699B 子弹头 grep=1。
+
+复跑：`python3 wiki/scripts/evac_shadow_pack.py --selftest`

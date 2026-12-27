@@ -868,5 +868,60 @@
   "path": "mesh/design/prototypes-20261227/skill-frontmatter-patches/obsidian-wiki-brain.patch",
   "bytes": 614,
   "sha256": "024b650bbe5d7ed28fc321959d0048dafc45466e749fa5bbb6504bedc01efb13"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/batch10-manifest-20261227.md",
+  "bytes": 3224,
+  "sha256": "0432e3743d3ca2486603c42533d696b9d38b3daee8ebead824f5975dd117e3ec"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/legal-track-20261227.md",
+  "bytes": 3652,
+  "sha256": "be0a0aa6ef63d914a70a099037255b281ad3100b3e9f275c831f7136b75671bc"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/matrix-track-20261227.md",
+  "bytes": 3648,
+  "sha256": "d3fd5bd9e889292b3b584f2611787dbb75bb6bfc2745def77c70d38c43157d11"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/oauth-track-20261227.md",
+  "bytes": 2694,
+  "sha256": "d23913dfed158ca76b6ae00c5aebc2152e551871d8d694e7fcd845a4d9e35db5"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/evac-shadow-20261227.md",
+  "bytes": 2362,
+  "sha256": "81d8894cfee98c67063fffea377aedf7f3a5e8bc9bd4ceb7040aa9bd0a2ac7a3"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/drawing-check-20261227.md",
+  "bytes": 2504,
+  "sha256": "f0e15e4ef1057baa4198229d435c6f716051c15800bfc0d2bbcca5aab7f51211"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/evac-step3-prep-20261227.md",
+  "bytes": 3749,
+  "sha256": "96b1c62dad3403d7426efe352da96da50578579d9c218d379f66650275a2eef9"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/member-dev-20261227.md",
+  "bytes": 1505,
+  "sha256": "7346c10696b9ee4c06d408563ef2682e0e0bc51d21cc9ef6f5e31475919c19da"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/commander-reply-20261227.md",
+  "bytes": 2221,
+  "sha256": "b686dc6b7c0d80b8ef53e75d60b9b685a2a75ebefe2205354aaa4b2ea4828555"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/scripts/evac_shadow_pack.py",
+  "bytes": 7211,
+  "sha256": "059cc1f4e74efc9b8319f89ea38d34ce1200606ed508b9d2b6a6a8583cfdf5c9"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/scripts/member_dev_proto.py",
+  "bytes": 1785,
+  "sha256": "b1796ce095d8fe0a1a2ab1e835be9a8a9d060fa3ea9d3f90a9afb0eed72b41ad"
  }
 ]

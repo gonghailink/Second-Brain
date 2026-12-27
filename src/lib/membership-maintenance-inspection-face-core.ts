@@ -9,6 +9,7 @@
 // writes nothing and invents no signal. Admin only. price=null.
 import { resolveTierConfig } from "./membership-tier-config-store";
 import { resolveFlexiblePricing } from "./membership-flexible-pricing-store";
+import { hasLoneSurrogate } from "../text/chunk";
 
 type Db = {
   prepare(sql: string): {
@@ -39,8 +40,15 @@ export async function planMaintenanceInspectionFace(
   if (session.role !== "admin") {
     return { ok: false as const, reason: "admin_only", price: null };
   }
-  const windowMs = Math.min(24 * 30, Math.max(1, windowHours)) * 3600_000;
-  const since = nowMs - windowMs;
+  // Stored rows / caller clock are rebuilt to producer shape:
+  // a NaN clock or window made since NaN (every row counted),
+  // future rows faked the latest signal, a lone-surrogate
+  // target id went out raw (UTF-8 rewrites it to U+FFFD), and
+  // a NaN stale count made attention NaN -> verdict "green".
+  const now = Number.isFinite(nowMs) && nowMs > 0 ? nowMs : Date.now();
+  const hours = Number.isFinite(windowHours) ? windowHours : 24;
+  const windowMs = Math.min(24 * 30, Math.max(1, hours)) * 3600_000;
+  const since = now - windowMs;
   const [tier, pricing, rows, stale] = await Promise.all([
     resolveTierConfig(db as never),
     resolveFlexiblePricing(db as never),
@@ -54,25 +62,38 @@ export async function planMaintenanceInspectionFace(
     db.prepare(
       `SELECT COUNT(*) AS n FROM membership_orders
         WHERE status = 'pending' AND created_at <= ?`,
-    ).bind(nowMs - PENDING_TTL_MS).first<{ n: number }>(),
+    ).bind(now - PENDING_TTL_MS).first<{ n: number }>(),
   ]);
 
   const counts: Record<Category, number> = { failure: 0, expiry: 0, denial: 0 };
-  const latest: Record<Category, { event: string; target_user_id: string; at_ms: number } | null> =
+  const latest: Record<Category, { event: string; target_user_id: string | null; at_ms: number } | null> =
     { failure: null, expiry: null, denial: null };
   for (const r of rows) {
     const cat = (Object.keys(CATEGORIES) as Category[])
       .find((c) => (CATEGORIES[c] as readonly string[]).includes(r.event));
-    if (!cat || r.created_at < since) continue;
+    if (!cat || !Number.isFinite(r.created_at)
+      || r.created_at < since || r.created_at > now + 60_000) continue;
     counts[cat] += 1;
-    if (!latest[cat]) latest[cat] = { event: r.event, target_user_id: r.target_user_id, at_ms: r.created_at };
+    if (!latest[cat]) {
+      const target = typeof r.target_user_id === "string"
+        && r.target_user_id.length > 0 && r.target_user_id.length <= 128
+        && r.target_user_id.trim() === r.target_user_id
+        && !hasLoneSurrogate(r.target_user_id)
+        ? r.target_user_id : null;
+      latest[cat] = { event: r.event, target_user_id: target, at_ms: r.created_at };
+    }
   }
   const corruptSections = [
     ...(tier.config ? [] : ["numeric"]),
     ...(pricing.config ? [] : ["price"]),
   ];
-  const stalePending = Math.max(0, Math.floor(stale?.n ?? 0));
-  const attention = counts.failure + counts.expiry + counts.denial + stalePending + corruptSections.length;
+  const staleRaw = stale?.n;
+  const staleKnown = typeof staleRaw === "number"
+    && Number.isFinite(staleRaw) && staleRaw >= 0;
+  const stalePending = staleKnown ? Math.floor(staleRaw) : 0;
+  // An unreadable stale count is itself attention, never green.
+  const attention = counts.failure + counts.expiry + counts.denial
+    + stalePending + corruptSections.length + (staleKnown ? 0 : 1);
   const verdict = corruptSections.length > 0 || counts.failure >= 5
     ? "red" : attention > 0 ? "yellow" : "green";
   return {

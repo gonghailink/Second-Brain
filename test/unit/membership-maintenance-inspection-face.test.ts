@@ -49,4 +49,23 @@ describe("maintenance inspection face", () => {
     expect(f.verdict).toBe("green");
     expect(f.attention).toBe(0);
   });
+
+  it("stored pollution: future/NaN rows never fake latest, lone target nulled, NaN stale never green", async () => {
+    const polluted = [
+      { actor_id: "sys", target_user_id: "future", event: "payment_apply_failed", payload: "{}", created_at: NOW + 24 * H },
+      { actor_id: "sys", target_user_id: "nan", event: "payment_apply_failed", payload: "{}", created_at: NaN },
+      { actor_id: "sys", target_user_id: "\ud800bad", event: "payment_apply_failed", payload: "{}", created_at: NOW - H },
+      { actor_id: "sys", target_user_id: "u\u{1f600}", event: "membership_order_expired", payload: "{}", created_at: NOW - H },
+    ];
+    const db = { prepare: (sql: string) => ({ bind: () => ({ all: async () => ({ results: sql.includes("admin_events") ? polluted : [] }), first: async () => sql.includes("membership_orders") ? { n: NaN } : null, run: async () => ({ meta: {} }) }), first: async () => null }) };
+    const f: any = await planMaintenanceInspectionFace(db as never, admin, NOW, NaN);
+    expect(f.window_hours).toBe(24);
+    expect(f.counts.failure).toBe(1);
+    expect(f.latest.failure).toEqual({ event: "payment_apply_failed", target_user_id: null, at_ms: NOW - H });
+    expect(f.latest.expiry.target_user_id).toBe("u\u{1f600}");
+    expect(f.counts.stale_pending).toBe(0);
+    expect(f.verdict).toBe("yellow");
+    expect(Number.isFinite(f.attention)).toBe(true);
+    expect(JSON.stringify(f)).not.toContain("\ud800");
+  });
 });

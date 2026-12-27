@@ -219,6 +219,18 @@ assert.strictEqual(m.rememberFor('deeprhys','poison note','liudi'),false);
 assert.strictEqual(m.rememberFor('deeprhys','direction note','deeprhys'),true);
 assert.deepStrictEqual(m.memoryOf('liudi'),[]);
 assert.strictEqual(m.memoriesSeparate(),true);
+assert.strictEqual(m.assignRole('__proto__','polluted','all','helmsman'),null);
+assert.strictEqual({}.role,undefined);
+assert.strictEqual(m.assignRole('constructor','x','y','helmsman'),null);
+assert.strictEqual(m.assignRole('liudi',{toString:()=>'FakeRole'},'dev','helmsman'),null);
+assert.strictEqual(m.assignRole('liudi','r'.repeat(5000),'dev','helmsman'),null);
+assert.strictEqual(m.assignRole('liudi','a\u0001b','dev','helmsman'),null);
+assert.strictEqual(m.assignRole('liudi','operations-lead',{toString:()=>'dev'},'helmsman'),null);
+assert.strictEqual(m.state.aiMembers.liudi.role,'operations-lead');
+assert.strictEqual(m.rememberFor('liudi',{toString:()=>'fake note'},'liudi'),false);
+assert.strictEqual(m.rememberFor('liudi','n'.repeat(10000),'liudi'),false);
+assert.deepStrictEqual(m.memoryOf('__proto__'),[]);
+assert.deepStrictEqual(m.memoryOf('liudi'),[]);
 assert.strictEqual(m.setChartPref(m.CHART_TYPES[0],'mother').remembered,'local');
 assert.strictEqual(m.setChartPref('bar','user').type,'bar');
 assert.strictEqual(m.state.chart,'bar');assert.strictEqual(m.state.chartSource,'user');
@@ -825,6 +837,7 @@ ck('presence_light_time_gate','evidenceTimeGate(observed_at)' in js and 'evidenc
 ck('byo_key_gate','byo_key_gate' in js and "typeof raw!=='string'" in js and 'k.length>512' in js and "String(raw||'')" not in js)
 ck('personal_source_gate','personal_source_gate' in js and 'cleanPersonText' in js and 'source_limit' in js and "hasOwnProperty.call(STORAGE" in js)
 ck('catalogue_price_gate','catalogue_price_gate' in js and 'cleanCataloguePrices' in js and 'Number.isSafeInteger(x.price_cents)' in js and "o.sellable!==0" in js)
+ck('ai_role_memory_gate','ai_role_memory_gate' in js and 'aiMemberOf' in js and 'memory.length>=500' in js)
 ck('evidence_time_gate','evidenceTimeGate' in js and 'EVIDENCE_FUTURE_SKEW_MS' in js and "isNaN(Date.parse(at))" not in js)
 for n, v in checks: print(n, 'PASS' if v else 'FAIL')
 ok = sum(v for _, v in checks)

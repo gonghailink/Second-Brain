@@ -366,14 +366,16 @@ function postGroup(groupId,from,text,opts){const g=state.internalGroups&&state.i
  return postInternal(groupId,from,t,opts||{});}
 function groupMessages(groupId){const g=state.internalGroups&&state.internalGroups[groupId];
  return g?g.messages.slice():[];}
-function assignRole(aiId,role,scope,by){const a=state.aiMembers[aiId];const r=String(role||'').trim().slice(0,40);
+function aiMemberOf(aiId){ // ai_role_memory_gate: own members only, no prototype/inherited lookup
+ return (typeof aiId==='string'&&Object.prototype.hasOwnProperty.call(state.aiMembers,aiId))?state.aiMembers[aiId]:null;}
+function assignRole(aiId,role,scope,by){const a=aiMemberOf(aiId);const r=cleanPersonText(role,40);
  if(!a||!r||by!=='helmsman'||r.toLowerCase()==='helmsman')return null;
- const sc=scope===undefined||scope===null||scope===''?a.scope:String(scope).trim().slice(0,40);
+ const sc=(scope===undefined||scope===null||scope==='')?a.scope:cleanPersonText(scope,40);
  if(!sc)return null;a.role=r;a.scope=sc;return {aiId,role:a.role,scope:a.scope};}
-function rememberFor(aiId,note,by){const a=state.aiMembers[aiId];const n=String(note||'').trim().slice(0,500);
- if(!a||!n||(by!==aiId&&by!=='helmsman'))return false;
+function rememberFor(aiId,note,by){const a=aiMemberOf(aiId);const n=cleanPersonText(note,500);
+ if(!a||!n||(by!==aiId&&by!=='helmsman')||a.memory.length>=500)return false;
  a.memory.push(n);return true;}
-function memoryOf(aiId){const a=state.aiMembers[aiId];return a?a.memory.slice():[];}
+function memoryOf(aiId){const a=aiMemberOf(aiId);return a?a.memory.slice():[];}
 function memoriesSeparate(){const ids=Object.keys(state.aiMembers);
  return ids.every(id=>ids.every(o=>o===id||state.aiMembers[id].memory!==state.aiMembers[o].memory));}
 function setChartPref(type,source){const id=typeof type==='string'?type.trim():(type&&typeof type.id==='string'?type.id.trim():'');

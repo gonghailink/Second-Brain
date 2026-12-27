@@ -428,6 +428,16 @@ assert.strictEqual(staleLight.color,'unknown');assert.strictEqual(staleLight.sta
 assert.strictEqual(m.setLight('office','unknown').ok,true);
 assert.strictEqual(m.emitUnifiedEvent('').ok,false);
 const ev=m.emitUnifiedEvent('workorder_done',{id:'WO1'});assert.strictEqual(ev.event.perEventDbWrite,false);
+assert.strictEqual(m.resolveResponder({mentions:['outsider']}).responder,null);
+assert.strictEqual(m.resolveResponder({dispatchedTo:'__proto__'}).responder,null);
+assert.strictEqual(m.claimWorkorder('dev','__proto__','liudi'),null);
+assert.strictEqual(m.claimWorkorder('dev','x'.repeat(65),'liudi'),null);
+assert.strictEqual(m.sedimentConclusion('dev',0).error,'duplicate_pending_sediment');
+const circ={};circ.self=circ;
+assert.strictEqual(m.emitUnifiedEvent('x'.repeat(65),{}).error,'type_too_long');
+assert.strictEqual(m.emitUnifiedEvent('bad',circ).error,'payload_bad');
+assert.strictEqual(m.emitUnifiedEvent('bad',{f:()=>1}).error,'payload_bad');
+assert.strictEqual(m.emitUnifiedEvent('bad',{n:Infinity}).error,'payload_bad');
 assert.strictEqual(m.setCockpitMode('development').activeGroup,'dev');
 assert.strictEqual(m.setCockpitMode('meeting').activeGroup,'office');
 assert.strictEqual(m.setCockpitMode('bogus').ok,false);
@@ -695,6 +705,7 @@ ck('junshi_triangulation_gate','duplicateSourceRejected' in js and 'evidence_too
 ck('weather_freshness_gate','WEATHER_MAX_AGE_MS' in js and 'weatherFresh' in js and "typeof t!=='number'" in js)
 ck('skin_restore_gate','cleanSkin' in js and 'validDayKey' in js and 'Object.assign(state.skin' not in js)
 ck('time_evidence_gate','validTimeEvidence' in js and 'reminderNextId' in js and 'notifyNextId' in js)
+ck('event_responder_gate','duplicate_pending_sediment' in js and 'payload_bad' in js and 'unifiedEventSeq' in js)
 for n, v in checks: print(n, 'PASS' if v else 'FAIL')
 ok = sum(v for _, v in checks)
 print(f"{ok}/{len(checks)}")

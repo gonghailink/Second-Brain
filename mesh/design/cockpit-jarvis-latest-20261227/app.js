@@ -767,18 +767,25 @@ function postInternal(groupId,from,text,opts){const g=state.internalGroups[group
  const m={ok:true,groupId,from,text:t,level,mentions,pinned:level==='P0',
   folded:level==='daily',helmsmanVisible:true,reason:gate.reason,at:new Date().toISOString()};
  g.messages.push(m);return m;}
-function resolveResponder(opts){const o=opts||{};
- if((o.mentions||[]).length)return {responder:o.mentions[0],via:'helmsman-mention'};
- if(o.dispatchedTo)return {responder:o.dispatchedTo,via:'chair-dispatch'};
+function resolveResponder(opts){const o=opts||{};const members=['helmsman','deeprhys','liudi'];
+ const mentioned=Array.isArray(o.mentions)?o.mentions.find(x=>members.includes(x)):null;
+ if(mentioned)return {responder:mentioned,via:'helmsman-mention'};
+ if(members.includes(o.dispatchedTo))return {responder:o.dispatchedTo,via:'chair-dispatch'};
  return {responder:null,via:'watch-only'};}
 function claimWorkorder(groupId,orderId,operator){const g=state.internalGroups[groupId];
- if(!g||!orderId||!g.members.includes(operator))return null;
- const cur=g.workorders[orderId];
+ const id=typeof orderId==='string'?orderId.trim():'';
+ if(!g||!id||id.length>64||['__proto__','constructor','prototype'].includes(id)
+  ||!g.members.includes(operator))return null;
+ const cur=Object.prototype.hasOwnProperty.call(g.workorders,id)?g.workorders[id]:null;
  if(cur&&cur.operator!==operator)return {ok:false,reason:'unique_operator',operator:cur.operator};
- g.workorders[orderId]={operator,status:'claimed'};return {ok:true,orderId,operator};}
+ g.workorders[id]={operator,status:'claimed'};return {ok:true,orderId:id,operator};}
 function sedimentConclusion(groupId,index){const g=state.internalGroups[groupId];
- const m=g&&g.messages[index];if(!m)return null;
- const item={groupId,text:m.text,status:'pending_brain_write',written:false};
+ if(!g||!Number.isInteger(index)||index<0)return null;
+ const m=g.messages[index];if(!m)return null;
+ if(state.sedimentQueue.some(x=>x.groupId===groupId&&x.index===index&&!x.written))
+  return {ok:false,error:'duplicate_pending_sediment',groupId,index,written:false};
+ if(state.sedimentQueue.length>=500)return {ok:false,error:'sediment_queue_full',groupId,index,written:false};
+ const item={ok:true,groupId,index,text:m.text,status:'pending_brain_write',written:false};
  state.sedimentQueue.push(item);return item;}
 function renderInternalGroups(){const b=document.getElementById('teamBox');if(!b)return;
  const bd=internalGroupsBoard();
@@ -857,10 +864,22 @@ function fiveLightsBoard(nowIso){const now=nowIso?Date.parse(nowIso):Date.now();
   return{id,color:stale?'unknown':l.color,source:l.source,observed_at:l.observed_at,stale};});
  return{lights:ls,faces:['聊天','通讯','办公','账本'],allGreen:ls.every(l=>l.color==='green'),
   anyRed:ls.some(l=>l.color==='red'),anyUnknown:ls.some(l=>l.color==='unknown'),charged:false,sellable:0};}
-function emitUnifiedEvent(type,payload){const t=String(type||'').trim();if(!t)return{ok:false,error:'empty_type'};
- const ev={seq:state.unifiedEvents.length+1,type:t,payload:payload||{},via:'gw_bus',
+function emitUnifiedEvent(type,payload){const t=String(type||'').trim();
+ if(!t)return{ok:false,error:'empty_type'};
+ if(t.length>64)return{ok:false,error:'type_too_long'};
+ let clean;
+ try{const raw=JSON.stringify(payload===undefined?{}:payload,(k,v)=>{
+   if(typeof v==='function'||typeof v==='symbol'||typeof v==='bigint'||v===undefined
+    ||(typeof v==='number'&&!Number.isFinite(v)))throw new Error('non_json');
+   return v;});
+  if(raw===undefined||raw.length>8192)return{ok:false,error:'payload_bad'};
+  clean=JSON.parse(raw);}catch(e){return{ok:false,error:'payload_bad'};}
+ state.unifiedEventSeq=(state.unifiedEventSeq||0)+1;
+ const ev={seq:state.unifiedEventSeq,type:t,payload:clean,via:'gw_bus',
   perEventDbWrite:false,realtimeTier:'polling_2min_not_realtime'};
- state.unifiedEvents.push(ev);return{ok:true,event:ev};}
+ state.unifiedEvents.push(ev);
+ if(state.unifiedEvents.length>500)state.unifiedEvents.splice(0,state.unifiedEvents.length-500);
+ return{ok:true,event:ev};}
 function setCockpitMode(mode){if(!(mode in MODE_GROUP))return{ok:false,error:'unknown_mode',modes:Object.keys(MODE_GROUP)};
  state.cockpitMode=mode;const g=MODE_GROUP[mode];
  emitUnifiedEvent('mode_switch',{mode,group:g});

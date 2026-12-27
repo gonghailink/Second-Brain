@@ -29,6 +29,11 @@ export function buildCockpitBackendsBatch4(_env: Env): UiBackends {
       can_use: async (...args: unknown[]) => {
         const { session } = ctxOf(args);
         const feature = typeof args[0] === "string" ? args[0] : "";
+        // OFF_RESERVED matrix faces stay off for every role,
+        // admin included (same gate as batch10 reservedOffGate).
+        if (feature === "matrix_social" || feature === "matrix_group_chat") {
+          return { allowed: false, feature, reason: "off_reserved", price: null };
+        }
         if (session.role === "admin") {
           return { allowed: true, feature, reason: "admin_superset_no_membership_gate" };
         }

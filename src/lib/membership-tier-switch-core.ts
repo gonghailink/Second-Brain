@@ -18,6 +18,7 @@ import {
   PACKAGE_FOUR_TIER_FEATURES,
   type PackageFourTierName,
 } from "./package-four-tier-core";
+import { featureEntry } from "./feature-registry-core";
 
 export const TIER_ORDER: PackageFourTierName[] = [
   "free", "entry", "medium", "advanced",
@@ -75,9 +76,12 @@ function attribution(v: unknown): boolean {
 }
 
 function switchesValid(v: unknown): v is string[] {
+  // Namespace alignment (member body7): a tier switch must be a
+  // registered public feature, so canvas saves land in the same
+  // namespace can_use judges; invented names refuse fail-closed.
   return Array.isArray(v) && v.length <= MAX_SWITCHES_PER_TIER &&
     v.every((s) => typeof s === "string" && SWITCH_NAME_RE.test(s) &&
-      !RESERVED_SWITCHES.has(s)) &&
+      !RESERVED_SWITCHES.has(s) && featureEntry(s)?.public === true) &&
     new Set(v).size === v.length;
 }
 

@@ -34,6 +34,13 @@ describe("tier switch config (canvas save face)", () => {
       expect(validateTierSwitchConfig(r.config).ok).toBe(true);
     }
   });
+  it("unregistered switch names refused (namespace alignment)", () => {
+    const r = adminSetTierSwitches(defaultTierSwitchConfig(), {
+      actor_is_admin: true, actor: "root", changes: addAll("invented_switch"),
+      at: AT, reason: "x",
+    });
+    expect(r).toEqual({ ok: false, reason: "switches_invalid" });
+  });
   it("reserved switches refused, nothing lands", () => {
     for (const bad of ["matrix", "call", "strategist_api", "matrix_social"]) {
       const r = adminSetTierSwitches(defaultTierSwitchConfig(), {
@@ -47,7 +54,7 @@ describe("tier switch config (canvas save face)", () => {
     const c = defaultTierSwitchConfig();
     const r = adminSetTierSwitches(c, {
       actor_is_admin: true, actor: "root",
-      changes: [{ tier: "free", switches: [...c.tiers.free, "only_free"] }],
+      changes: [{ tier: "free", switches: [...c.tiers.free, "task_center"] }],
       at: AT, reason: "x",
     });
     expect(r.ok).toBe(false);

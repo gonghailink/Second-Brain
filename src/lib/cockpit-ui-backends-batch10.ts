@@ -328,6 +328,7 @@ type EntitlementLatest = { row: EventRow; payload: Record<string, unknown> } | n
 // 真开另走法律审核+首收裁，本闸不负责开开关。price=null 不变。
 export const RESERVED_OFF_FEATURES: ReadonlySet<string> = new Set([
   "matrix_social",
+  "matrix_group_chat",
 ]);
 
 export function reservedOffGate(

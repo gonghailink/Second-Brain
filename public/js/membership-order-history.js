@@ -23,6 +23,13 @@
     bundle_data_charts: "数据+线图",
     iot_connect: "万物互联",
     data_interface: "数据接口",
+    choose_one_data_source: "自选一个数据源",
+    group_chat: "群聊",
+    iot_data: "万物互联数据",
+    own_data_source: "自带数据源",
+    all_data_by_category: "所有数据按类型",
+    data_api: "数据接口大额度",
+    matrix_group_chat: "矩阵群聊（预留）",
   };
   var STATUS_ZH = {
     pending: "待支付",

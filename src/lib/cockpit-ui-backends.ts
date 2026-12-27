@@ -406,6 +406,13 @@ export function buildCockpitBackends(env: Env): UiBackends {
       can_use: async (...args: unknown[]) => {
         const { session } = ctxOf(args);
         const feature = typeof args[0] === "string" ? args[0] : "";
+        if (feature === "matrix_social" || feature === "matrix_group_chat") {
+          return {
+            feature, can_use: false, role: session.role,
+            membership_gate: true, tier: "advanced",
+            reason: "off_reserved",
+          };
+        }
         const advancedFeature =
           advancedFeatureForColumn(feature) ??
           ((MEMBERSHIP_ADVANCED_FEATURES as readonly string[]).includes(feature)

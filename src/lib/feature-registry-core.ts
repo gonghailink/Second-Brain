@@ -2,6 +2,8 @@
 // 2026-12-24). Every public feature registers exactly once here:
 // name x public x advanced x panel column. Membership basic/advanced
 // lists, can_use, superset_check and the panel all read this table;
+// tier-switch canvas names register here too (member body7), so a
+// saved tier switch is a can_use feature, never a second namespace;
 // a new public feature not registered here is an inversion (功能倒挂)
 // waiting to happen, so registration is the gate. Lists below mirror
 // the origin batch10 membership lists as of 2026-12-24 (basic 6,
@@ -20,6 +22,10 @@ export const FEATURE_REGISTRY: readonly FeatureEntry[] = [
   { name: "design_creation", public: true, advanced: false },
   { name: "image_creation", public: true, advanced: false },
   { name: "dev_assistant", public: true, advanced: false },
+  // Free-tier switches (package-four-tier-core FREE_FEATURES).
+  { name: "buy_goods", public: true, advanced: false },
+  { name: "single_chat", public: true, advanced: false },
+  { name: "data_headline", public: true, advanced: false },
   { name: "matrix_social", public: true, advanced: true, column: "matrix-social" },
   { name: "data_sale", public: true, advanced: true, column: "data-sale" },
   { name: "byo_key_ai", public: true, advanced: true },
@@ -43,6 +49,16 @@ export const FEATURE_REGISTRY: readonly FeatureEntry[] = [
   { name: "learning_center", public: true, advanced: true },
   { name: "finance_center", public: true, advanced: true },
   { name: "theme_skins", public: true, advanced: true },
+  // Paid-tier switches (entry/medium/advanced tier features;
+  // iot_connect already registered above). matrix_group_chat
+  // stays OFF_RESERVED at the can_use gate, admin included.
+  { name: "choose_one_data_source", public: true, advanced: true },
+  { name: "group_chat", public: true, advanced: true },
+  { name: "iot_data", public: true, advanced: true },
+  { name: "own_data_source", public: true, advanced: true },
+  { name: "all_data_by_category", public: true, advanced: true },
+  { name: "data_api", public: true, advanced: true },
+  { name: "matrix_group_chat", public: true, advanced: true },
 ] as const;
 
 export const MEMBERSHIP_BASIC_FEATURES: readonly string[] = FEATURE_REGISTRY

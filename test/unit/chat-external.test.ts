@@ -369,4 +369,14 @@ describe("chatComplete() external provider (fork patch #4)", () => {
     expect(await chatComplete(env, EXTERNAL, OPTS)).toBe("ok");
     expect(fetchMock.mock.calls[0][1].headers.Authorization).toBe("Bearer good-key");
   });
+  it("brain body35: oversized model/base/key never reaches upstream", async () => {
+    const fetchMock = stubChatFetch("ok");
+    const env = makeTestEnv(undefined, { CHAT_API_KEY: "k".repeat(5000), EMBEDDING_API_KEY: "good-key" });
+    await expect(chatComplete(env, EXTERNAL, { ...OPTS, externalModel: "nvidia/" + "a".repeat(300) })).rejects.toThrow(/too long/);
+    await expect(chatComplete(env, DEFAULTS, { ...OPTS, model: "@cf/" + "a".repeat(300) })).rejects.toThrow(/too long/);
+    await expect(chatComplete(env, { ...EXTERNAL, CHAT_API_BASE: "https://gw.example.test/" + "a".repeat(2100) }, OPTS)).rejects.toThrow(/valid https/);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(await chatComplete(env, EXTERNAL, OPTS)).toBe("ok");
+    expect(fetchMock.mock.calls[0][1].headers.Authorization).toBe("Bearer good-key");
+  });
 });

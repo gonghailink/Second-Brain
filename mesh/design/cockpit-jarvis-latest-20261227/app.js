@@ -368,8 +368,8 @@ state.chartPref=state.chartPref||{type:state.chart,source:state.chartSource,reme
 function internalGroupOf(id){ // prototype_group_gate: own groups only, inherited keys never impersonate a group
  return (typeof id==='string'&&state.internalGroups&&Object.prototype.hasOwnProperty.call(state.internalGroups,id))?state.internalGroups[id]:null;}
 // legacy face unified into internal two groups: same watch-only gate, one message store
-function postGroup(groupId,from,text,opts){const g=internalGroupOf(groupId);
- const t=String(text||'').trim();
+function postGroup(groupId,from,text,opts){const g=internalGroupOf(groupId); // group_post_text_gate: real string text only, no object/number/array coercion forging mentions
+ const t=typeof text==='string'?text.trim():'';
  if(!g||!t||!g.members.includes(from))return null;
  return postInternal(groupId,from,t,opts||{});}
 function groupMessageCopy(m){return Object.assign({},m,{mentions:(m.mentions||[]).slice()});} // group_message_alias_gate: stored messages never handed out live, control text rejected
@@ -798,7 +798,7 @@ function setPresence(member,status,evidence){if(!PRESENCE.includes(status)||!(ty
  state.presence[member]=status;state.presenceEvidence[member]={source,observed_at};
  state.presenceBeat=state.presenceBeat||{};state.presenceBeat[member]=ts;
  return {member,status,source,observed_at};}
-function parseMentions(text){const t=String(text||'');const hits=[];
+function parseMentions(text){const t=typeof text==='string'?text:'';const hits=[];
  ['helmsman','deeprhys','liudi','掌舵人','六弟'].forEach(n=>{const i=t.indexOf('@'+n);
   if(i>=0)hits.push({i,id:n==='掌舵人'?'helmsman':n==='六弟'?'liudi':n});});
  hits.sort((a,b)=>a.i-b.i);return [...new Set(hits.map(h=>h.id))];}
@@ -825,8 +825,8 @@ function canSpeakInternal(groupId,from,opts){const g=internalGroupOf(groupId);co
  if(from==='deeprhys'&&o.dispatch===true)return {ok:true,reason:'chair_dispatch'};
  if(o.situation===true&&(o.level==='P0'||o.level==='deviation'))return {ok:true,reason:'situation_report'};
  return {ok:false,reason:'watch_only'};}
-function postInternal(groupId,from,text,opts){const g=internalGroupOf(groupId);const o=opts||{};
- const t=String(text||'').trim();if(!g||!t)return null;
+function postInternal(groupId,from,text,opts){const g=internalGroupOf(groupId);const o=(opts&&typeof opts==='object'&&!Array.isArray(opts))?opts:{};
+ const t=typeof text==='string'?text.trim():'';if(!g||!t)return null;
  if(t.length>2000)return {ok:false,reason:'text_too_long',groupId,from};
  if(groupTextBad(t))return {ok:false,reason:'text_bad',groupId,from};
  const level=MSG_LEVELS.includes(o.level)?o.level:'daily';

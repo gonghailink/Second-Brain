@@ -940,6 +940,14 @@ assert.strictEqual(m.groupThread('dev',idx63).ok,true);
 const rep63=m.replyGroupMessage('dev',idx63,'liudi','index gate reply');assert.strictEqual(rep63.ok,true);assert.strictEqual(rep63.threadRoot,idx63);
 assert.ok(m.groupThread('dev',idx63).count>=2);
 assert.strictEqual(m.unpinGroupMessage('dev',idx63,'liudi').pinned,false);
+const cnt64=m.groupMessages('office').length+m.groupMessages('dev').length;
+for(const bad64 of [{toString:()=>'@liudi forged'},12345,['@deeprhys','hi'],true,null,undefined]){
+ assert.strictEqual(m.postGroup('office','helmsman',bad64),null);
+ assert.strictEqual(m.postInternal('dev','helmsman',bad64),null);
+ assert.deepStrictEqual(m.parseMentions(bad64),[]);}
+assert.strictEqual(m.groupMessages('office').length+m.groupMessages('dev').length,cnt64);
+assert.strictEqual(m.postInternal('office','helmsman','@liudi post text gate 64').ok,true);
+assert.deepStrictEqual(m.parseMentions('@liudi hi'),['liudi']);
 console.log('node ok');
 """, str(H/'app.js'), str(H.parents[2]/'public/js/i18n.js')], capture_output=True, text=True)
 if node.returncode != 0:
@@ -1029,6 +1037,7 @@ ck('star_point_alias_gate','star_point_alias_gate' in js and 'pointCopy(p)' in j
 ck('reminder_notify_gate','reminder_notify_gate' in js and 'cleanPersonText(text,120)' in js and 'cleanPersonText(text,500)' in js and "trim().slice(0,120)" not in js and "String(kind||'info')" not in js and "String(query||'')" not in js)
 ck('evidence_source_alias_gate','evidence_source_alias_gate' in js and 'evidenceTextBad' in js and 'return Object.assign({},reply)' in js and 'state.dataSources.push(src);return src' not in js)
 ck('group_index_gate','group_index_gate' in js and 'Number.isSafeInteger(index)' in js and js.count('g.messages[index]')==2 and 'g.messages[rootIndex]' not in js)
+ck('group_post_text_gate','group_post_text_gate' in js and "typeof text==='string'?text.trim():''" in js and "String(text||'')" not in js)
 ck('settings_restore_alias_gate','settings_restore_alias_gate' in js and 'cleanPersonText(v.owner,24)' in js and 'return Object.assign({},state.skin)' in js and 'String(day||' not in js and 'COCKPIT_LANGS.includes(patch.lang)' in js)
 for n, v in checks: print(n, 'PASS' if v else 'FAIL')
 ok = sum(v for _, v in checks)

@@ -241,6 +241,11 @@ export interface MemberWebhookEvent {
   userId: string;
   tier?: MemberTierId;
   amountCents?: number;
+  /** Currency the payment organ settled in; when named it must
+   *  match the catalogue currency — 1500 minor units of another
+   *  currency is not the USD tier price. Bare events without a
+   *  currency keep the amount-only rule, same as tier/amount. */
+  currency?: string;
   /** Inclusive last entitled day, computed by the payment organ
    *  from the purchased period; required to activate. */
   paidThroughDay?: number;
@@ -300,7 +305,8 @@ export function applyMemberWebhook(
     if (
       entry === null ||
       entry.priceCents === null ||
-      event.amountCents !== entry.priceCents
+      event.amountCents !== entry.priceCents ||
+      (event.currency !== undefined && event.currency !== entry.currency)
     ) {
       return { ok: false, reason: "amount_mismatch", dedup: false, ledgerFirst: true, next: { seenEventIds: seen, subscriptions: subs } };
     }
@@ -401,16 +407,21 @@ export function applyMemberWebhook(
     });
   } else if (event.type === "refund" || event.type === "cancel" || event.type === "payment_failed") {
     const cur = subs.get(event.userId);
-    // A reclaim event that names a tier/amount must match the
-    // subscription on record: an entry-tier refund (or an
-    // over-price/negative amount) must never reclaim switches
-    // bought at the high tier. Bare cancel/failure events with
-    // no tier/amount remain accepted as before.
+    // A reclaim event that names a tier/amount/currency must
+    // match the subscription on record: an entry-tier refund
+    // (or an over-price/negative amount, or a refund settled
+    // in another currency) must never reclaim switches bought
+    // at the high tier. Bare cancel/failure events with no
+    // tier/amount/currency remain accepted as before.
     if (cur && (cur.status === "active" || cur.status === "grace") &&
-      (event.tier !== undefined || event.amountCents !== undefined)) {
+      (event.tier !== undefined || event.amountCents !== undefined ||
+        event.currency !== undefined)) {
       const entry = catalogEntry(cfg, cur.tier);
       if (
         (event.tier !== undefined && event.tier !== cur.tier) ||
+        (event.currency !== undefined &&
+          (entry === "unknown" || entry === null ||
+            event.currency !== entry.currency)) ||
         (event.amountCents !== undefined &&
           (!Number.isSafeInteger(event.amountCents) ||
             event.amountCents <= 0 || entry === "unknown" ||
@@ -620,6 +631,8 @@ export interface MemberRefundRequest {
   userId: string;
   eventId: string;
   amountCents: number;
+  /** When named, must match the catalogue currency (body63). */
+  currency?: string;
 }
 export type MemberRefundResult =
   | { ok: true; status: "grace"; graceUntilDay: number; deleteData: false }
@@ -659,7 +672,8 @@ export function applyMemberRefund(
   const entry = catalogEntry(cfg, sub.tier);
   if (
     entry === "unknown" || entry === null || entry.priceCents === null ||
-    req.amountCents > entry.priceCents
+    req.amountCents > entry.priceCents ||
+    (req.currency !== undefined && req.currency !== entry.currency)
   ) {
     return { ok: false, reason: "amount_mismatch" };
   }

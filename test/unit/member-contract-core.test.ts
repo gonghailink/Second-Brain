@@ -1006,3 +1006,25 @@ describe("member contract malformed config gate (body62)", () => {
     expect(applyMemberRefund(cfg, paid, { userId: "u1", eventId: "r62ok", amountCents: 1500 }, 110).ok).toBe(true);
   });
 });
+describe("member contract currency gate (body63)", () => {
+  it("payment webhook naming a foreign currency never activates the USD tier", () => {
+    for (const currency of ["EUR", "JPY", "usd", "US", 840]) {
+      const r = applyMemberWebhook(cfg, empty,
+        { id: "c63", type: "payment_succeeded", userId: "u1", tier: "entry", amountCents: 1500, currency, paidThroughDay: 130 } as never, true, 100);
+      expect(r.ok).toBe(false);
+      expect(r.next.subscriptions.size).toBe(0);
+    }
+    const ok = applyMemberWebhook(cfg, empty,
+      { id: "c63ok", type: "payment_succeeded", userId: "u1", tier: "entry", amountCents: 1500, currency: "USD", paidThroughDay: 130 } as never, true, 100);
+    expect(ok.ok).toBe(true);
+    expect(ok.next.subscriptions.get("u1")?.tier).toBe("entry");
+  });
+  it("reclaim and refund naming a foreign currency never reclaim or refund", () => {
+    const r = applyMemberWebhook(cfg, paid,
+      { id: "c63r", type: "refund", userId: "u1", amountCents: 1500, currency: "EUR" } as never, true, 110);
+    expect(r.ok).toBe(false);
+    expect(r.next.subscriptions.get("u1")).toEqual({ tier: "entry", status: "active", paidThroughDay: 130 });
+    expect(applyMemberRefund(cfg, paid, { userId: "u1", eventId: "c63f", amountCents: 1500, currency: "EUR" } as never, 110).ok).toBe(false);
+    expect(applyMemberRefund(cfg, paid, { userId: "u1", eventId: "c63fok", amountCents: 1500, currency: "USD" } as never, 110).ok).toBe(true);
+  });
+});

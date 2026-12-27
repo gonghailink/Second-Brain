@@ -15,8 +15,9 @@ import type { Identity } from "../lib/identity";
 import { readScopeWorkspaces } from "../lib/scope";
 import { resolveConfig, type Config } from "../config";
 import { scoreWrite } from "../quarantine/score";
-import { INTEGRATION_PROVIDERS } from "../integrations";
-import { isHeld } from "../quarantine/tags";
+import { getProvider } from "../integrations";
+import { isHeld, isHoldReasonValue } from "../quarantine/tags";
+import { hasLoneSurrogate, sliceWholeChars, stripLoneSurrogates } from "../text/chunk";
 
 /** Matches src/brief/compute.ts's RECENT_WINDOW_MS window. */
 export const BRIEF_CHANGES_WINDOW_HOURS = 48;
@@ -110,12 +111,17 @@ interface RawRow {
 export function safeClient(rawClient: unknown, cfg: Readonly<Config>): string | null {
   if (typeof rawClient !== "string") return null;
   const name = rawClient.trim();
-  if (!name) return null;
+  // Brain blueprint body124: a stored client name is display text bound for
+  // agent context; an overlong or lone-surrogate name (JSON "\\ud800" in a
+  // polluted payload) is not a name a producer wrote -- show "an AI tool".
+  if (!name || name.length > 128 || hasLoneSurrogate(name)) return null;
   const result = scoreWrite({ content: name, tags: [], source: undefined, channel: "mcp", kind: "create" }, cfg);
   return result.hold ? null : name;
 }
 
 function parsePayload(raw: string): Record<string, unknown> {
+  // body124: never parse an unbounded stored payload whole.
+  if (typeof raw !== "string" || raw.length > 16_384) return {};
   try {
     const parsed = JSON.parse(raw);
     return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed as Record<string, unknown> : {};
@@ -164,8 +170,39 @@ interface Classified {
 
 const STATUS_VALUES = new Set(["canonical", "draft", "deprecated"]);
 
+/** body124: held reasons a producer can write are the closed HoldReason set;
+ * a polluted payload's free-text reasons must not ride into agent context or
+ * the REST shape verbatim (unbounded, lone surrogates and all). */
+export function storedChangeReasons(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  return [...new Set(raw.filter((r): r is string => typeof r === "string" && isHoldReasonValue(r)))].slice(0, 6);
+}
+
+/** Identity fields are emitted and matched (undo groups), never stripped:
+ * a malformed stored id skips the row rather than colliding with the
+ * replacement-char id downstream UTF-8 encoding would make of it. */
+function storedChangeId(raw: unknown): string | null {
+  return typeof raw === "string" && raw.length > 0 && raw.length <= 128
+    && raw.trim() === raw && !hasLoneSurrogate(raw) ? raw : null;
+}
+
+function storedChangePreview(raw: unknown): string | null {
+  // SQL already caps at 160 characters; 320 UTF-16 units keeps a whole
+  // astral pair per character while bounding a polluted row's preview.
+  return typeof raw === "string" ? sliceWholeChars(stripLoneSurrogates(raw), 320) : null;
+}
+
+function storedChangeSource(raw: unknown): string | null {
+  return typeof raw === "string" && raw.length > 0 && raw.length <= 128 && !hasLoneSurrogate(raw) ? raw : null;
+}
+
 /** One row's classification, or null when it does not qualify for the line at all (5.8's "not listed"). */
 function classify(row: RawRow, identity: Identity, cfg: Readonly<Config>): Classified | null {
+  const entryId = storedChangeId(row.entry_id);
+  const eventId = storedChangeId(row.id);
+  const actorId = storedChangeId(row.actor_id);
+  if (!entryId || !eventId || !actorId) return null;
+  if (!Number.isSafeInteger(row.created_at) || row.created_at <= 0) return null;
   const payload = parsePayload(row.payload);
   const client = safeClient(payload.client, cfg);
   // Mirrors trash-list.ts's trashRestoreClauseFor / Q10: admin, their own personal workspace, or
@@ -175,16 +212,14 @@ function classify(row: RawRow, identity: Identity, cfg: Readonly<Config>): Class
     || row.entry_workspace_id === identity.personalWorkspaceId
     || row.author_id === identity.userId;
   const base = {
-    id: row.entry_id, eventId: row.id, event: row.event, actorId: row.actor_id, client,
-    createdAt: row.created_at, preview: row.preview, heldNow: isHeld(parseTagsJson(row.tags_json)), canAct,
+    id: entryId, eventId, event: row.event, actorId, client,
+    createdAt: row.created_at, preview: storedChangePreview(row.preview),
+    heldNow: isHeld(parseTagsJson(row.tags_json)), canAct,
   };
 
   switch (row.event) {
     case "held": {
-      const reasons = Array.isArray(payload.reasons)
-        ? payload.reasons.filter((r): r is string => typeof r === "string")
-        : [];
-      return { ...base, family: "held", reasons, source: row.source };
+      return { ...base, family: "held", reasons: storedChangeReasons(payload.reasons), source: storedChangeSource(row.source) };
     }
     case "released":
       return { ...base, family: "released" };
@@ -211,10 +246,16 @@ function classify(row: RawRow, identity: Identity, cfg: Readonly<Config>): Class
 }
 
 function toBase64Url(json: string): string {
-  return btoa(json).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  // body124: btoa alone throws on any non-Latin1 client/actor name (a CJK or
+  // emoji client name killed the whole brief at group time); encode UTF-8
+  // first. ASCII keys are byte-identical to the old form.
+  const bytes = new TextEncoder().encode(json);
+  let binary = "";
+  for (const b of bytes) binary += String.fromCharCode(b);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
-function groupKey(family: ChangeFamily, actorId: string, client: string | null, startMs: number, endMs: number): string {
+export function groupKey(family: ChangeFamily, actorId: string, client: string | null, startMs: number, endMs: number): string {
   return toBase64Url(JSON.stringify({ f: family, a: actorId, c: client, s: startMs, e: endMs }));
 }
 
@@ -471,7 +512,9 @@ export interface DecodedGroup { family: ChangeFamily; actorId: string; client: s
 export const GROUP_FAMILIES: readonly ChangeFamily[] = ["held", "released", "canonical_edit", "capsule_changed", "status", "trash", "revert"];
 
 function fromBase64Url(key: string): string {
-  return atob(key.replace(/-/g, "+").replace(/_/g, "/"));
+  const binary = atob(key.replace(/-/g, "+").replace(/_/g, "/"));
+  const bytes = Uint8Array.from(binary, ch => ch.charCodeAt(0));
+  return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
 }
 
 /** The inverse of groupKey() above. Never trusts the decoded fields as-is beyond their shape --
@@ -479,11 +522,20 @@ function fromBase64Url(key: string): string {
  * key just narrows to nothing rather than reading anything it should not (5.9). */
 export function decodeGroupKey(key: string): DecodedGroup | null {
   try {
+    if (typeof key !== "string" || key.length === 0 || key.length > 1024) return null;
     const parsed = JSON.parse(fromBase64Url(key)) as { f?: unknown; a?: unknown; c?: unknown; s?: unknown; e?: unknown };
     if (typeof parsed.f !== "string" || !GROUP_FAMILIES.includes(parsed.f as ChangeFamily)) return null;
-    if (typeof parsed.a !== "string" || typeof parsed.s !== "number" || typeof parsed.e !== "number") return null;
-    if (parsed.c !== null && typeof parsed.c !== "string") return null;
-    return { family: parsed.f as ChangeFamily, actorId: parsed.a, client: (parsed.c as string | null) ?? null, start: parsed.s, end: parsed.e };
+    const actorId = storedChangeId(parsed.a);
+    if (!actorId) return null;
+    if (!Number.isSafeInteger(parsed.s) || !Number.isSafeInteger(parsed.e)) return null;
+    const start = parsed.s as number;
+    const end = parsed.e as number;
+    // A real key bounds rows that already happened; a future end would let a
+    // crafted key widen the re-derivation read past now.
+    if (start <= 0 || end < start || end > Date.now() + 60_000) return null;
+    if (parsed.c !== null && (typeof parsed.c !== "string" || parsed.c.length === 0
+      || parsed.c.length > 128 || parsed.c.trim() !== parsed.c || hasLoneSurrogate(parsed.c))) return null;
+    return { family: parsed.f as ChangeFamily, actorId, client: (parsed.c as string | null) ?? null, start, end };
   } catch {
     return null;
   }
@@ -592,13 +644,15 @@ const GROUP_NOUN: Record<ChangeFamily, (n: number) => string> = {
  * (api, mcp writes) render no suffix at all. */
 function providerLabel(source: string | null | undefined): string | null {
   if (!source) return null;
-  return INTEGRATION_PROVIDERS[source]?.name ?? null;
+  // Own-key only: a stored source of "toString" must not label "from toString".
+  return getProvider(source)?.name ?? null;
 }
 
 function itemText(r: ChangeItem): string {
   switch (r.family) {
     case "held": {
-      const reason = r.reasons?.length ? r.reasons.join(", ") : "unknown";
+      const reasons = storedChangeReasons(r.reasons);
+      const reason = reasons.length ? reasons.join(", ") : "unknown";
       const from = providerLabel(r.source);
       return `Held: ${reason}${from ? ` from ${from}` : ""}`;
     }

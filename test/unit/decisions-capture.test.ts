@@ -56,6 +56,16 @@ describe("shortDecision", () => {
   it("strips trailing punctuation", () => {
     expect(shortDecision("Ship it.")).toBe("Ship it");
   });
+
+  // Brain blueprint body115: an astral character straddling the
+  // 60-char cut must be dropped whole, never split into a lone
+  // surrogate in the stored label; a pair inside the cut is kept.
+  it("never splits an astral character at the 60-char cut", () => {
+    const straddling = "a".repeat(59) + "\u{1F600}rest of the decision";
+    expect(shortDecision(straddling)).toBe("a".repeat(59));
+    const inside = "a".repeat(58) + "\u{1F600}rest of the decision";
+    expect(shortDecision(inside)).toBe("a".repeat(58) + "\u{1F600}");
+  });
 });
 
 describe("reviewLabel: 'Review: ' plus the short form", () => {

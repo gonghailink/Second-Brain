@@ -5,6 +5,7 @@
  */
 import { parseExplicitWhen } from "../when/input";
 import { zonedTimeMs } from "../when/timezone";
+import { sliceWholeChars } from "../text/chunk";
 
 // Literal for now, not imported from a shared reserved-tag list: Track 7's
 // Lane A (src/tags/t7.ts) owns that list and lands separately. Reconcile once
@@ -92,7 +93,13 @@ export function shortDecision(content: string): string {
   const trimmed = content.trim();
   const sentenceEnd = trimmed.search(/[.!?](?:\s|$)/);
   const firstSentence = sentenceEnd === -1 ? trimmed : trimmed.slice(0, sentenceEnd + 1);
-  let cut = firstSentence.slice(0, 60);
+  // Brain blueprint body115: the 60-char cut was a raw slice, so an
+  // astral character straddling it left a lone high surrogate in the
+  // stored when_label / review label — any UTF-8 encode downstream
+  // silently rewrites the half-character to U+FFFD, and the label
+  // shown is text the decision never contained. Whole-char cut:
+  // a split pair is dropped whole, a pair inside is kept intact.
+  let cut = sliceWholeChars(firstSentence, 60);
   if (firstSentence.length > 60 && firstSentence[60] !== " ") {
     const lastSpace = cut.lastIndexOf(" ");
     if (lastSpace > 0) cut = cut.slice(0, lastSpace);

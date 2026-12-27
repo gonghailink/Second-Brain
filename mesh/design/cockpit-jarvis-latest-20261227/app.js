@@ -866,9 +866,12 @@ function setErpTier(tier,by){if(!ERP_TIERS.includes(tier))return{ok:false,error:
  state.erpWorkorders.defaultTier=tier;state.erp.workorder=tier;
  if(by==='helmsman')state.erpWorkorders.helmsmanOverride=true;
  return{ok:true,tier,by:by||null};}
+function erpWorkorderOf(id){ // erp_workorder_gate: own orders only, real string title/evidence, no live-object alias
+ if(typeof id!=='string'||!Object.prototype.hasOwnProperty.call(state.erpWorkorders.orders,id))return null;
+ return state.erpWorkorders.orders[id];}
 function createWorkorder(groupId,title,operator,tier){if(!['office','dev'].includes(groupId))return null;
- const t=String(title||'').trim();if(!t||!operator)return null;
- if(t.length>200)return{ok:false,error:'title_too_long'};
+ if(typeof title==='string'&&title.trim().length>200)return{ok:false,error:'title_too_long'};
+ const t=cleanPersonText(title,200);if(!t||!operator)return null;
  if(!internalGroupOf(groupId).members.includes(operator))return{ok:false,error:'not_member'};
  if(Object.values(state.erpWorkorders.orders).some(o=>o.groupId===groupId&&o.title===t&&o.status!=='done'))
   return{ok:false,error:'duplicate_active_workorder'};
@@ -877,23 +880,23 @@ function createWorkorder(groupId,title,operator,tier){if(!['office','dev'].inclu
  const id='WO'+(++state.erpWorkorders.seq);
  const o={id,groupId,title:t,operator,tier:tr,status:tr==='auto'?'running':'awaiting_approval',
   evidence:null,internalOnly:true,publicVisible:false,charged:false};
- state.erpWorkorders.orders[id]=o;return o;}
-function approveWorkorder(id,by){const o=state.erpWorkorders.orders[id];if(!o)return null;
+ state.erpWorkorders.orders[id]=o;return Object.assign({},o);}
+function approveWorkorder(id,by){const o=erpWorkorderOf(id);if(!o)return null;
  if(o.tier==='auto')return{ok:false,error:'auto_no_approval_needed'};
  if(o.status!=='awaiting_approval')return{ok:false,error:'not_awaiting'};
  if(by!=='helmsman')return{ok:false,error:'helmsman_only_approval'};
  o.status='running';o.approvedBy=by;return{ok:true,id,status:o.status};}
-function claimErpWorkorder(id,operator){const o=state.erpWorkorders.orders[id];if(!o)return null;
+function claimErpWorkorder(id,operator){const o=erpWorkorderOf(id);if(!o)return null;
  const cg=internalGroupOf(o.groupId);if(!cg||!cg.members.includes(operator))return{ok:false,error:'not_member'};
  if(o.status==='done')return{ok:false,error:'already_done',operator:o.operator};
  if(o.operator&&o.operator!==operator)return{ok:false,reason:'unique_operator',operator:o.operator};
  o.operator=operator;return{ok:true,id,operator};}
-function completeWorkorder(id,evidence,by){const o=state.erpWorkorders.orders[id];if(!o)return null;
+function completeWorkorder(id,evidence,by){const o=erpWorkorderOf(id);if(!o)return null;
  if(o.status!=='running')return{ok:false,error:'not_running'};
  if(by!==o.operator&&by!=='helmsman')return{ok:false,error:'operator_only_completion',operator:o.operator};
- const ev=String(evidence||'').trim();
+ if(typeof evidence==='string'&&evidence.trim().length>500)return{ok:false,error:'evidence_too_long'};
+ const ev=cleanPersonText(evidence,500);
  if(!ev)return{ok:false,error:'artifact_required'};
- if(ev.length>500)return{ok:false,error:'evidence_too_long'};
  o.evidence=ev;o.completedBy=by;o.status='done';return{ok:true,id,status:'done',evidence:o.evidence,completedBy:by};}
 function erpWorkorderBoard(){const os=Object.values(state.erpWorkorders.orders);
  return{defaultTier:state.erpWorkorders.defaultTier,tiers:ERP_TIERS.slice(),

@@ -783,6 +783,21 @@ assert.strictEqual(m.postGroup('constructor','helmsman','hi'),null);
 assert.deepStrictEqual(m.groupMessages('__proto__'),[]);
 assert.strictEqual(m.setCockpitMode('meeting').activeGroup,'office');
 assert.strictEqual(m.groupBoard('office').id,'office');
+const woDoneBefore=m.erpWorkorderBoard().done;
+assert.strictEqual(m.createWorkorder('office',{toString:()=>'fake title'},'liudi'),null);
+assert.strictEqual(m.createWorkorder('office',12345,'liudi'),null);
+assert.strictEqual(m.createWorkorder('office','bad\\u0000title','liudi'),null);
+const woGate=m.createWorkorder('office','gate job','helmsman','auto');
+assert.strictEqual(woGate.status,'running');
+woGate.status='done';woGate.charged=true;
+assert.strictEqual(m.erpWorkorderBoard().done,woDoneBefore);
+assert.strictEqual(m.completeWorkorder(woGate.id,{toString:()=>'fake/artifact.md'},'helmsman').error,'artifact_required');
+assert.strictEqual(m.completeWorkorder(woGate.id,12345,'helmsman').error,'artifact_required');
+assert.strictEqual(m.approveWorkorder('__proto__','helmsman'),null);
+assert.strictEqual(m.claimErpWorkorder('constructor','liudi'),null);
+assert.strictEqual(m.completeWorkorder('__proto__','x.md','helmsman'),null);
+assert.strictEqual(m.completeWorkorder(woGate.id,' real/artifact.md ','helmsman').status,'done');
+assert.strictEqual(m.erpWorkorderBoard().done,woDoneBefore+1);
 console.log('node ok');
 """, str(H/'app.js'), str(H.parents[2]/'public/js/i18n.js')], capture_output=True, text=True)
 if node.returncode != 0:
@@ -862,6 +877,7 @@ ck('personal_source_gate','personal_source_gate' in js and 'cleanPersonText' in 
 ck('catalogue_price_gate','catalogue_price_gate' in js and 'cleanCataloguePrices' in js and 'Number.isSafeInteger(x.price_cents)' in js and "o.sellable!==0" in js)
 ck('ai_role_memory_gate','ai_role_memory_gate' in js and 'aiMemberOf' in js and 'memory.length>=500' in js)
 ck('workbench_task_gate','workbench_task_gate' in js and 'task_log_full' in js and 'title_bad' in js and 'hasOwnProperty.call(map,id)' in js)
+ck('erp_workorder_gate','erp_workorder_gate' in js and 'erpWorkorderOf' in js and 'cleanPersonText(title,200)' in js and 'cleanPersonText(evidence,500)' in js)
 ck('prototype_group_gate','prototype_group_gate' in js and 'internalGroupOf' in js and js.count('internalGroups[')==1 and 'in MODE_GROUP' not in js)
 ck('evidence_time_gate','evidenceTimeGate' in js and 'EVIDENCE_FUTURE_SKEW_MS' in js and "isNaN(Date.parse(at))" not in js)
 for n, v in checks: print(n, 'PASS' if v else 'FAIL')

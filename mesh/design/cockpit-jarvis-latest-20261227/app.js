@@ -85,7 +85,7 @@ function restore(storage){try{const s=storage||(typeof localStorage!=='undefined
  if(I18N[v.lang])state.lang=v.lang;if(v.skin)Object.assign(state.skin,v.skin);if(Array.isArray(v.pinned))state.pinned=v.pinned.filter(id=>POINTS.find(p=>p.id===id));if(v.mode)state.mode=v.mode==='development'?'development':'meeting';if(CHART_TYPES.find(c=>c.id===v.chart))state.chart=v.chart;if(v.chartSource)state.chartSource=v.chartSource==='user'?'user':'mother';if(typeof v.owner==='string'&&v.owner.trim()){state.owner=v.owner.slice(0,24);if(state.personal)state.personal.owner=state.owner;}return true;}catch(e){return false;}}
 function applyLang(lang){state.lang=I18N[lang]?lang:'en';const t=I18N[state.lang];
  if(typeof document==='undefined')return t;
- document.documentElement.lang=state.lang==='zh'?'zh-CN':'en';
+ document.documentElement.lang=state.lang==='zh'?'zh-CN':state.lang;const ls=document.getElementById('lang');if(ls&&ls.tagName==='SELECT')ls.value=state.lang;
  document.getElementById('q').placeholder=t.ask;
  document.getElementById('starSearch').placeholder=t.search;
  document.getElementById('store').textContent=t.store;
@@ -149,7 +149,7 @@ if(typeof document!=='undefined'){
   document.getElementById('date').textContent=now.toLocaleDateString();};
  tick();setInterval(tick,1000);
  document.getElementById('modeBtn').onclick=()=>setMode(state.mode==='meeting'?'development':'meeting');
- document.getElementById('lang').onclick=()=>applyLang(state.lang==='en'?'zh':'en');
+ document.getElementById('lang').onchange=e=>{applyLang(e.target.value);persist();};
  document.getElementById('matrix').onclick=()=>showPanel('👥',I18N[state.lang].unlock+' '+I18N[state.lang].reminder,null);
  document.getElementById('store').onclick=()=>{renderMembership();showPanel(I18N[state.lang].membership,I18N[state.lang].chargingOff,'membershipBox');};
  document.getElementById('groupsBtn').onclick=()=>{renderGroups();showPanel(I18N[state.lang].groups,'','groupsBox');};
@@ -536,13 +536,19 @@ if(typeof module!=='undefined')Object.assign(module.exports,
 
 
 // v17: 全息贾维斯续 — centre brain rotating, seven languages, daily reminder auto-trigger.
-const LANGS7=['en','zh','es','de','fr','ja','ko'];
+const LANGS12=['en','zh','ja','ko','de','fr','es','it','pt','nl','sv','pl'];const LANGS7=['en','zh','es','de','fr','ja','ko'];
 const LANG_LABEL={es:{store:'Tienda',settings:'Ajustes',send:'Enviar',membership:'Membresía'},
  de:{store:'Shop',settings:'Einstellungen',send:'Senden',membership:'Mitgliedschaft'},
  fr:{store:'Boutique',settings:'Réglages',send:'Envoyer',membership:'Abonnement'},
  ja:{store:'ストア',settings:'設定',send:'送信',membership:'メンバーシップ'},
- ko:{store:'스토어',settings:'설정',send:'보내기',membership:'멤버십'}};
-LANGS7.forEach(l=>{if(!I18N[l])I18N[l]=Object.assign({},I18N.en,LANG_LABEL[l]||{});});
+ ko:{store:'스토어',settings:'설정',send:'보내기',membership:'멤버십'},
+ it:{store:'Negozio',settings:'Impostazioni',send:'Invia',membership:'Abbonamento'},
+ pt:{store:'Loja',settings:'Definições',send:'Enviar',membership:'Assinatura'},
+ nl:{store:'Winkel',settings:'Instellingen',send:'Verzenden',membership:'Lidmaatschap'},
+ sv:{store:'Butik',settings:'Inställningar',send:'Skicka',membership:'Medlemskap'},
+ pl:{store:'Sklep',settings:'Ustawienia',send:'Wyślij',membership:'Członkostwo'}};
+LANGS12.forEach(l=>{if(!I18N[l])I18N[l]=Object.assign({},I18N.en,LANG_LABEL[l]||{});});
+function setLanguage12(lang){if(!LANGS12.includes(lang))return{ok:false,error:'unknown_language',langs:LANGS12.slice()};state.lang=lang;return{ok:true,lang,store:I18N[lang].store,langs:LANGS12.slice()};}
 function setLanguage7(lang){if(!LANGS7.includes(lang))return{ok:false,error:'unknown_language',langs:LANGS7.slice()};
  state.lang=lang;return{ok:true,lang,store:I18N[lang].store,langs:LANGS7.slice()};}
 state.brainSpin={on:true,secondsPerTurn:24};
@@ -561,7 +567,7 @@ function initDailyReminder(day){const d=String(day||new Date().toISOString()).sl
 if(typeof document!=='undefined')initDailyReminder();
 if(typeof COMMANDS!=='undefined')COMMANDS.push({id:'brainspin',label:'Centre brain rotation 中心大脑旋转'});
 if(typeof module!=='undefined')Object.assign(module.exports,
- {LANGS7,setLanguage7,setBrainSpin,brainSpinBoard,initDailyReminder});
+ {LANGS7,LANGS12,setLanguage7,setLanguage12,setBrainSpin,brainSpinBoard,initDailyReminder});
 
 // v19: internal two groups per blueprint (2026-12-26): office=unified collaboration,
 // dev=development comms, separate not mixed; helmsman sees+speaks in both, both

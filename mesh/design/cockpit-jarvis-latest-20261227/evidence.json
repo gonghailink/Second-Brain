@@ -1,39 +1,33 @@
 {
-  "cell": "cockpit-jarvis27-20261227",
-  "tests": "93/93",
-  "charged": false,
-  "sellable": 0,
-  "deployed": false,
-  "regenerated": "2026-12-27",
-  "files": {
-    "BLUEPRINT-POINTER.md": {
-      "bytes": 1242,
-      "sha256": "9bca7458a6798f1906106fcba8d958bc639c93089c09a6b4d32f44acabf70762"
-    },
-    "REPORT.md": {
-      "bytes": 1388,
-      "sha256": "978dd045d5d4d9a9669bacfe8ed783ce3c3be5b1e789af1802a5accae7806ffa"
-    },
-    "app.js": {
-      "bytes": 80905,
-      "sha256": "698f7f3008df102cf34402a5cfad2f96e8d6e1a628f1153e775e55ca84015171"
-    },
-    "index.html": {
-      "bytes": 15795,
-      "sha256": "d8507a8cf97e72da9f27806a289163c3a025ede87d6e9b556fdcfed1a68baefb"
-    },
-    "screenshot.png": {
-      "bytes": 101004,
-      "sha256": "1b6deab1537d268a38d6c588e632bf485bdbeb3e4494c6299291c4ce85fc22b5"
-    },
-    "test_cockpit.py": {
-      "bytes": 32447,
-      "sha256": "a2bfeed136b28401fba17196f4af9c26310104ddbc9099994376ebe0e2f11879"
-    },
-    "verify.py": {
-      "bytes": 743,
-      "sha256": "eefe40e094c8838f07b85f5f63d465a202837820fde94fe9b445f665bda99706"
-    }
+ "files": {
+  "BLUEPRINT-POINTER.md": {
+   "bytes": 1242,
+   "sha256": "9bca7458a6798f1906106fcba8d958bc639c93089c09a6b4d32f44acabf70762"
   },
-  "note": "evidence.json excludes itself"
+  "REPORT.md": {
+   "bytes": 1388,
+   "sha256": "978dd045d5d4d9a9669bacfe8ed783ce3c3be5b1e789af1802a5accae7806ffa"
+  },
+  "app.js": {
+   "bytes": 82541,
+   "sha256": "504e93933612195adc8cd8513603559579593a1224ac672d4b0569f1afd166ba"
+  },
+  "index.html": {
+   "bytes": 18512,
+   "sha256": "01e0d696a6e0644c275119a6b185742a8b8291fdfa018ab78f27e0fd4875b17f"
+  },
+  "screenshot.png": {
+   "bytes": 194181,
+   "sha256": "04a6c601f8790bd6771bea8a598000d2d7993bcade76c54f6c8cc5b1640fca62"
+  },
+  "test_cockpit.py": {
+   "bytes": 32447,
+   "sha256": "a2bfeed136b28401fba17196f4af9c26310104ddbc9099994376ebe0e2f11879"
+  },
+  "verify.py": {
+   "bytes": 743,
+   "sha256": "eefe40e094c8838f07b85f5f63d465a202837820fde94fe9b445f665bda99706"
+  }
+ },
+ "note": "evidence.json excluded itself"
 }

@@ -2841,9 +2841,30 @@ function readStoredLocale() {
   return 'en'
 }
 
+function syncLocaleFromServer() {
+  // Server copy (UI_LANGUAGE in GET /config) wins over localStorage so the
+  // choice survives device/cache changes. Reload at most once per session.
+  try {
+    if (typeof WORKER_URL === 'undefined' || typeof AUTH_TOKEN === 'undefined' || !AUTH_TOKEN) return
+    if (sessionStorage.getItem('sb-locale-synced')) return
+    sessionStorage.setItem('sb-locale-synced', '1')
+  } catch (_) { return }
+  fetch(`${WORKER_URL}/config`, { headers: { Authorization: `Bearer ${AUTH_TOKEN}` } })
+    .then((r) => (r.ok ? r.json() : null))
+    .then((data) => {
+      const server = data && data.config && data.config.UI_LANGUAGE
+      if (SB_SUPPORTED_LOCALES.includes(server) && server !== currentLocale) {
+        try { localStorage.setItem(SB_LOCALE_KEY, server) } catch (_) {}
+        location.reload()
+      }
+    })
+    .catch(() => {})
+}
+
 function initI18n(forceLocale) {
   currentLocale =
     SB_SUPPORTED_LOCALES.includes(forceLocale) ? forceLocale : readStoredLocale()
+  if (!SB_SUPPORTED_LOCALES.includes(forceLocale)) syncLocaleFromServer()
   try {
     localStorage.setItem(SB_LOCALE_KEY, currentLocale)
   } catch (_) {
@@ -2855,10 +2876,24 @@ function initI18n(forceLocale) {
   return currentLocale
 }
 
-function setLocale(loc) {
+async function setLocale(loc) {
   if (!SB_SUPPORTED_LOCALES.includes(loc)) return
+  // Persist server-side first (PATCH /config UI_LANGUAGE); on any failure
+  // fall back to local-only so the switch still works offline/non-admin.
+  try {
+    if (typeof WORKER_URL !== 'undefined' && typeof AUTH_TOKEN !== 'undefined' && AUTH_TOKEN) {
+      await fetch(`${WORKER_URL}/config`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${AUTH_TOKEN}` },
+        body: JSON.stringify({ UI_LANGUAGE: loc }),
+      })
+    }
+  } catch (_) {
+    /* local fallback below */
+  }
   try {
     localStorage.setItem(SB_LOCALE_KEY, loc)
+    sessionStorage.setItem('sb-locale-synced', '1')
   } catch (_) {
     /* ignore */
   }

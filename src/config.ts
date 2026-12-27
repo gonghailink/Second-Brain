@@ -18,6 +18,8 @@ import type { Env } from "./env";
 // and the integrations: blobs in the same namespace.
 export const CONFIG_KEY = "config:overrides";
 
+export const UI_LANGUAGES = ["en","zh","ja","ko","de","fr","es","it","pt","nl","sv","pl"] as const;
+
 export const DEFAULTS = {
   // ── Ranking (src/recall/math.ts) ──
   RECENCY_FLOOR: 0.6,
@@ -202,6 +204,9 @@ export const DEFAULTS = {
   // string — an unrecognized zone name would silently anchor every future due
   // date at the wrong instant instead of failing the write that set it.
   TIMEZONE: "UTC",
+  // UI language (12 codes, whitelist in validateStrict). Server copy wins
+  // over localStorage so the choice survives device/cache changes.
+  UI_LANGUAGE: "en",
 
   // ── Web Push (src/push/vapid.ts) ──
   // VAPID JWT contact: a mailto:<address> or an https: URL, RFC 8292's own
@@ -338,6 +343,7 @@ export const RULES: Record<ConfigKey, Rule> = {
   TEAM_INSIGHTS: { kind: "string" },
   TEAM_MODE: { kind: "string" },
   TIMEZONE: { kind: "string" },
+  UI_LANGUAGE: { kind: "string" },
   PUSH_CONTACT: { kind: "string" },
   RECALL_LOG: { kind: "string" },
   VERSION_KEEP: { kind: "number", min: 5, max: 500, integer: true },
@@ -446,6 +452,7 @@ export function coerce(key: ConfigKey, value: unknown): { value: Config[ConfigKe
     if (typeof value !== "string" || value.trim() === "") {
       return { value: fallback, note: `${key}: expected a non-empty string, got ${typeof value}` };
     }
+    if (key === "UI_LANGUAGE") return UI_LANGUAGES.includes(value as string) ? null : `${key} must be one of ${UI_LANGUAGES.join(", ")}`;
     if (key === "TIMEZONE" && !isValidTimeZone(value)) {
       return { value: fallback, note: `${key}: "${value}" is not a recognized IANA timezone` };
     }

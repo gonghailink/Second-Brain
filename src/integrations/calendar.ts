@@ -21,6 +21,7 @@ import type {
 } from "./framework";
 import { ItemMapDeltas, loadIntegration, updateIntegration } from "./framework";
 import { isPublicHttpsUrl } from "../lib/public-https-url";
+import { sliceWholeChars } from "../text/chunk";
 
 // ── Tunable constants ──────────────────────────────────────────────────────
 const DAY_MS = 86_400_000;
@@ -134,7 +135,7 @@ function pushSingle(ev: any, startMs: number, endMs: number, out: Occurrence[]):
     end: e,
     allDay: ev.startDate.isDate === true,
     location: cleanText(ev.location),
-    description: stripConferencingBlock(cleanText(ev.description)).slice(0, MAX_DESCRIPTION_CHARS),
+    description: sliceWholeChars(stripConferencingBlock(cleanText(ev.description)), MAX_DESCRIPTION_CHARS),
     version: eventVersion(ev),
   });
 }
@@ -225,7 +226,7 @@ function expandRecurring(ev: any, startMs: number, endMs: number, out: Occurrenc
       end: e,
       allDay: details.startDate.isDate === true,
       location: cleanText(details.item.location),
-      description: stripConferencingBlock(cleanText(details.item.description)).slice(0, MAX_DESCRIPTION_CHARS),
+      description: sliceWholeChars(stripConferencingBlock(cleanText(details.item.description)), MAX_DESCRIPTION_CHARS),
       version: `${eventVersion(details.item)}::${startISO}`,
     });
     if (++emitted >= MAX_OCCURRENCES_PER_EVENT) break;

@@ -211,6 +211,16 @@ describe("cleanEmailBody", () => {
     expect(result.startsWith("x".repeat(4000))).toBe(true);
   });
 
+  // Brain blueprint body114: an astral char straddling the 4000 cap was
+  // split into a lone surrogate in stored/embedded content.
+  it("never splits an astral pair at the cap", () => {
+    const straddle = "a".repeat(3999) + "\u{1F600}" + "b".repeat(10);
+    const cut = cleanEmailBody(straddle);
+    expect(cut).toBe("a".repeat(3999) + "\n…");
+    const inside = "a".repeat(3998) + "\u{1F600}" + "b".repeat(10);
+    expect(cleanEmailBody(inside)).toBe("a".repeat(3998) + "\u{1F600}" + "\n…");
+  });
+
   it("keeps ordinary body text untouched", () => {
     const raw = "Just a normal short message with no quoting or signature.";
     expect(cleanEmailBody(raw)).toBe(raw);

@@ -80,6 +80,14 @@ describe("buildPageContent", () => {
     expect(content).toBe("# My Note\nhttps://notion.so/abc\n\nbody text");
   });
 
+  // Brain blueprint body114: whole-char cap at 8000, pair never split.
+  it("never splits an astral pair at the cap", () => {
+    const straddle = "a".repeat(7999) + "\u{1F600}" + "b".repeat(10);
+    expect(buildPageContent("T", "u", straddle).endsWith("a".repeat(7999) + "\n…")).toBe(true);
+    const inside = "a".repeat(7998) + "\u{1F600}" + "b".repeat(10);
+    expect(buildPageContent("T", "u", inside).endsWith("\u{1F600}\n…")).toBe(true);
+  });
+
   it("truncates very long bodies", () => {
     const content = buildPageContent("T", "u", "x".repeat(10000));
     expect(content.length).toBeLessThan(9000);

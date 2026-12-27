@@ -11,6 +11,7 @@ import PostalMime from "postal-mime";
 import { ImapClient } from "./imap";
 import type { IntegrationEnv, IntegrationProvider, IntegrationRecord, MirrorStore, SyncOutcome } from "./framework";
 import { loadIntegration, updateIntegration } from "./framework";
+import { sliceWholeChars } from "../text/chunk";
 
 const DAY_MS = 86_400_000;
 export const FIRST_SYNC_LOOKBACK_MS = 7 * DAY_MS;  // how far back the very first sync reaches
@@ -185,7 +186,9 @@ export function cleanEmailBody(text: string): string {
   if (sig >= 0) t = t.slice(0, sig);
   t = t.split("\n").filter((l) => !/^[ \t]*>/.test(l)).join("\n");
   t = t.replace(/\n{3,}/g, "\n\n").trim();
-  return t.length > MAX_EMAIL_CHARS ? `${t.slice(0, MAX_EMAIL_CHARS)}\n…` : t;
+  // Brain blueprint body114: raw slice at the cap can split an astral
+  // pair, leaving a lone surrogate in stored/embedded content.
+  return t.length > MAX_EMAIL_CHARS ? `${sliceWholeChars(t, MAX_EMAIL_CHARS)}\n…` : t;
 }
 
 // Lead with subject + sender + date so the embedding keys on them.

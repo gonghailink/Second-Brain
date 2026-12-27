@@ -9,6 +9,7 @@
 
 import type { IntegrationEnv, IntegrationProvider, ItemMapEntry, MirrorStore, SyncOutcome } from "./framework";
 import { ItemMapDeltas, loadIntegration, updateIntegration } from "./framework";
+import { sliceWholeChars } from "../text/chunk";
 
 // ─── API client ───────────────────────────────────────────────────────────────
 
@@ -219,7 +220,8 @@ export async function notionFetchPageText(token: string, pageId: string): Promis
 // Title + source URL lead the content: the title sharpens embedding quality,
 // and the URL lets recall results link back to the live page.
 export function buildPageContent(title: string, url: string, text: string): string {
-  const body = text.length > MAX_PAGE_CONTENT_CHARS ? `${text.slice(0, MAX_PAGE_CONTENT_CHARS)}\n…` : text;
+  // Brain blueprint body114: whole-char cap, never split an astral pair.
+  const body = text.length > MAX_PAGE_CONTENT_CHARS ? `${sliceWholeChars(text, MAX_PAGE_CONTENT_CHARS)}\n…` : text;
   return [`# ${title}`, url, "", body].join("\n").trim();
 }
 

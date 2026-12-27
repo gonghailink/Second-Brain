@@ -42,10 +42,47 @@ export type ContractRefusal =
   | "no_mandate"
   | "no_active_subscription"
   | "amount_mismatch"
-  | "bad_event";
+  | "bad_event"
+  | "bad_request";
 
 const cleanId = (v: unknown): v is string =>
   typeof v === "string" && v.trim().length > 0 && v.trim().length <= 128;
+/** Day counters are integers; NaN/fractional today must never make
+ *  grace eternal or mint a NaN graceUntilDay. */
+const validDay = (v: unknown): v is number =>
+  typeof v === "number" && Number.isInteger(v) && v >= 0;
+const PERIODS: ReadonlySet<string> = new Set(["month", "quarter", "half", "year"]);
+
+/** Catalogue entries are injected config: never trust them raw.
+ *  Fractional/negative cents, a blank currency, non-string switches,
+ *  or a duplicate tier (ambiguous price, first-wins) must fail
+ *  closed on every face, not just the webhook amount check.
+ *  Returns the one well-formed entry, "unknown", or null (malformed). */
+function catalogEntry(
+  cfg: MemberContractConfig,
+  tier: unknown,
+): MemberCatalogEntry | "unknown" | null {
+  if (!cfg || !Array.isArray(cfg.catalog) || cfg.catalog.length > 256)
+    return null;
+  if (!cleanId(tier)) return "unknown";
+  let found: MemberCatalogEntry | null = null;
+  for (const row of cfg.catalog) {
+    if (!row || typeof row !== "object") return null;
+    if (row.tier !== tier) continue;
+    if (found) return null; // duplicate tier: ambiguous price
+    if (
+      row.priceCents !== null &&
+      !(Number.isInteger(row.priceCents) && row.priceCents >= 0)
+    ) return null;
+    if (typeof row.currency !== "string" || !/^[A-Z]{3}$/.test(row.currency))
+      return null;
+    if (!Array.isArray(row.switches) || row.switches.length > 128)
+      return null;
+    for (const sw of row.switches) if (!cleanId(sw)) return null;
+    found = row;
+  }
+  return found ?? "unknown";
+}
 /** Bad grace config fails closed to no extension, never NaN/forever. */
 const graceUntil = (cfg: MemberContractConfig, todayDay: number): number =>
   todayDay +
@@ -78,12 +115,19 @@ export function createMemberOrder(
   cfg: MemberContractConfig,
   req: MemberOrderRequest,
 ): MemberOrderResult {
-  const entry = cfg.catalog.find((e) => e.tier === req.tier);
-  if (!entry) return { ok: false, reason: "unknown_tier", granted: false };
   if (
+    !req || typeof req !== "object" ||
+    !cleanId(req.userId) || !cleanId(req.idempotencyKey) ||
+    !PERIODS.has(req.period)
+  ) {
+    return { ok: false, reason: "bad_request", granted: false };
+  }
+  const entry = catalogEntry(cfg, req.tier);
+  if (entry === "unknown")
+    return { ok: false, reason: "unknown_tier", granted: false };
+  if (
+    entry === null ||
     entry.priceCents === null ||
-    !Number.isFinite(entry.priceCents) ||
-    entry.priceCents < 0 ||
     (entry.priceCents === 0 && req.tier !== "free")
   ) {
     return { ok: false, reason: "pricing_not_set", granted: false };
@@ -91,7 +135,9 @@ export function createMemberOrder(
   if (cfg.sellable !== 1) {
     return { ok: false, reason: "sellable_closed", granted: false };
   }
-  if (!cfg.charging) {
+  // Only exact boolean true charges: a truthy non-boolean config
+  // value ("yes", 1) is a closed charging face, never an open one.
+  if (cfg.charging !== true) {
     return { ok: false, reason: "charging_closed", granted: false };
   }
   return {
@@ -145,10 +191,14 @@ export function applyMemberWebhook(
   signatureValid: boolean,
   todayDay: number,
 ): MemberWebhookOutcome {
-  if (!signatureValid) {
+  // Only exact boolean true is a verified signature.
+  if (signatureValid !== true) {
     return { ok: false, reason: "bad_signature", dedup: false, ledgerFirst: false, next: ledger };
   }
-  if (!cleanId(event.id) || !cleanId(event.userId)) {
+  if (
+    !event || typeof event !== "object" || !validDay(todayDay) ||
+    !cleanId(event.id) || !cleanId(event.userId)
+  ) {
     return { ok: false, reason: "bad_event", dedup: false, ledgerFirst: false, next: ledger };
   }
   if (ledger.seenEventIds.has(event.id)) {
@@ -158,14 +208,13 @@ export function applyMemberWebhook(
   seen.add(event.id);
   const subs = new Map(ledger.subscriptions);
   if (event.type === "payment_succeeded") {
-    const entry = cfg.catalog.find((e) => e.tier === event.tier);
-    if (!entry) {
+    const entry = catalogEntry(cfg, event.tier);
+    if (entry === "unknown") {
       return { ok: false, reason: "unknown_tier", dedup: false, ledgerFirst: true, next: { seenEventIds: seen, subscriptions: subs } };
     }
     if (
+      entry === null ||
       entry.priceCents === null ||
-      !Number.isInteger(entry.priceCents) ||
-      entry.priceCents < 0 ||
       event.amountCents !== entry.priceCents
     ) {
       return { ok: false, reason: "amount_mismatch", dedup: false, ledgerFirst: true, next: { seenEventIds: seen, subscriptions: subs } };
@@ -203,13 +252,26 @@ export function createMemberRenewal(
   ledger: MemberLedger,
   req: MemberRenewRequest,
 ): MemberRenewResult {
+  if (
+    !req || typeof req !== "object" ||
+    !cleanId(req.userId) || !cleanId(req.idempotencyKey)
+  ) return { ok: false, reason: "bad_request" };
   const sub = ledger.subscriptions.get(req.userId);
-  if (!sub || sub.status === "ended") return { ok: false, reason: "no_active_subscription" };
-  if (!req.mandateToken) return { ok: false, reason: "no_mandate" };
-  const entry = cfg.catalog.find((e) => e.tier === sub.tier);
-  if (!entry || entry.priceCents === null) return { ok: false, reason: "pricing_not_set" };
+  // Unknown/polluted status is not a subscription: only active or
+  // grace may renew, ended and anything else fail closed.
+  if (!sub || (sub.status !== "active" && sub.status !== "grace"))
+    return { ok: false, reason: "no_active_subscription" };
+  if (
+    typeof req.mandateToken !== "string" ||
+    !req.mandateToken.trim() || req.mandateToken.trim().length > 512
+  ) return { ok: false, reason: "no_mandate" };
+  const entry = catalogEntry(cfg, sub.tier);
+  if (
+    entry === "unknown" || entry === null || entry.priceCents === null ||
+    (entry.priceCents === 0 && sub.tier !== "free")
+  ) return { ok: false, reason: "pricing_not_set" };
   if (cfg.sellable !== 1) return { ok: false, reason: "sellable_closed" };
-  if (!cfg.charging) return { ok: false, reason: "charging_closed" };
+  if (cfg.charging !== true) return { ok: false, reason: "charging_closed" };
   return {
     ok: true,
     organ: "hyperswitch.mandate",
@@ -236,7 +298,10 @@ export function applyMemberRefund(
   req: MemberRefundRequest,
   todayDay: number,
 ): MemberRefundResult {
-  if (!cleanId(req.eventId) || !cleanId(req.userId)) {
+  if (
+    !req || typeof req !== "object" || !validDay(todayDay) ||
+    !cleanId(req.eventId) || !cleanId(req.userId)
+  ) {
     return { ok: false, reason: "bad_event" };
   }
   const sub = ledger.subscriptions.get(req.userId);
@@ -245,6 +310,14 @@ export function applyMemberRefund(
   }
   if (ledger.seenEventIds.has(req.eventId)) return { ok: false, reason: "duplicate_event" };
   if (!Number.isInteger(req.amountCents) || req.amountCents <= 0) {
+    return { ok: false, reason: "amount_mismatch" };
+  }
+  // Never refund more than the tier price on record.
+  const entry = catalogEntry(cfg, sub.tier);
+  if (
+    entry === "unknown" || entry === null || entry.priceCents === null ||
+    req.amountCents > entry.priceCents
+  ) {
     return { ok: false, reason: "amount_mismatch" };
   }
   return { ok: true, status: "grace", graceUntilDay: graceUntil(cfg, todayDay), deleteData: false };
@@ -259,19 +332,28 @@ export function memberEntitlement(
   isAdmin: boolean,
   todayDay: number,
 ): boolean {
+  if (
+    !cfg || !Array.isArray(cfg.hardOff) || !Array.isArray(cfg.neverSold) ||
+    !cleanId(userId) || !cleanId(switchName) || !validDay(todayDay)
+  ) return false;
   if (cfg.hardOff.includes(switchName) || cfg.neverSold.includes(switchName)) {
     return false;
   }
-  if (isAdmin) return true;
+  // Only exact boolean true is admin; a truthy polluted flag grants
+  // nothing beyond the subscription itself.
+  if (isAdmin === true) return true;
   const sub = ledger.subscriptions.get(userId);
   if (!sub) return false;
-  if (sub.status === "ended") return false;
+  // Unknown/polluted status never entitles.
+  if (sub.status !== "active" && sub.status !== "grace") return false;
   if (
     sub.status === "grace" &&
-    (!Number.isFinite(sub.graceUntilDay) || (sub.graceUntilDay as number) < todayDay)
+    (!validDay(sub.graceUntilDay) || (sub.graceUntilDay as number) < todayDay)
   ) {
     return false;
   }
-  const entry = cfg.catalog.find((e) => e.tier === sub.tier);
-  return entry ? entry.switches.includes(switchName) : false;
+  const entry = catalogEntry(cfg, sub.tier);
+  return entry !== "unknown" && entry !== null
+    ? entry.switches.includes(switchName)
+    : false;
 }

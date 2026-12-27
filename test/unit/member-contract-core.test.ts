@@ -134,3 +134,51 @@ describe("member four-face contract", () => {
     expect(memberEntitlement(cfg, paid, "u1", "api", true, 100)).toBe(true);
   });
 });
+
+describe("member contract honesty gate (body33)", () => {
+  it("order refuses fractional cents, bad currency, blank identity, bad period, truthy charging", () => {
+    const frac = { ...open, catalog: [{ tier: "entry", priceCents: 1500.5, currency: "USD", switches: ["data1"] }] };
+    expect(createMemberOrder(frac, { userId: "u1", tier: "entry", period: "month", idempotencyKey: "k" }).ok).toBe(false);
+    const badCur = { ...open, catalog: [{ tier: "entry", priceCents: 1500, currency: " ", switches: ["data1"] }] };
+    expect(createMemberOrder(badCur, { userId: "u1", tier: "entry", period: "month", idempotencyKey: "k" }).ok).toBe(false);
+    expect(createMemberOrder(open, { userId: " ", tier: "entry", period: "month", idempotencyKey: "k" }).ok).toBe(false);
+    expect(createMemberOrder(open, { userId: "u1", tier: "entry", period: "month", idempotencyKey: "" }).ok).toBe(false);
+    expect(createMemberOrder(open, { userId: "u1", tier: "entry", period: "weekly" as never, idempotencyKey: "k" }).ok).toBe(false);
+    expect(createMemberOrder({ ...open, charging: "yes" as never }, { userId: "u1", tier: "entry", period: "month", idempotencyKey: "k" }))
+      .toEqual({ ok: false, reason: "charging_closed", granted: false });
+    const dup = { ...open, catalog: [
+      { tier: "entry", priceCents: 1500, currency: "USD", switches: ["data1"] },
+      { tier: "entry", priceCents: 1, currency: "USD", switches: ["data1"] },
+    ] };
+    expect(createMemberOrder(dup, { userId: "u1", tier: "entry", period: "month", idempotencyKey: "k" }).ok).toBe(false);
+  });
+  it("renewal refuses negative/fractional price, blank mandate, unknown sub status", () => {
+    const neg = { ...open, catalog: [{ tier: "entry", priceCents: -1500, currency: "USD", switches: ["data1"] }] };
+    expect(createMemberRenewal(neg, paid, { userId: "u1", mandateToken: "tok", idempotencyKey: "k" }).ok).toBe(false);
+    const frac = { ...open, catalog: [{ tier: "entry", priceCents: 1500.5, currency: "USD", switches: ["data1"] }] };
+    expect(createMemberRenewal(frac, paid, { userId: "u1", mandateToken: "tok", idempotencyKey: "k" }).ok).toBe(false);
+    expect(createMemberRenewal(open, paid, { userId: "u1", mandateToken: "  ", idempotencyKey: "k" }))
+      .toEqual({ ok: false, reason: "no_mandate" });
+    const weird: MemberLedger = { seenEventIds: new Set(), subscriptions: new Map([["u1", { tier: "entry", status: "trial" as never }]]) };
+    expect(createMemberRenewal(open, weird, { userId: "u1", mandateToken: "tok", idempotencyKey: "k" }).ok).toBe(false);
+  });
+  it("entitlement: truthy admin, unknown status, NaN today never grant", () => {
+    expect(memberEntitlement(cfg, paid, "u1", "api", "yes" as never, 100)).toBe(false);
+    const weird: MemberLedger = { seenEventIds: new Set(), subscriptions: new Map([["u1", { tier: "entry", status: "trial" as never }]]) };
+    expect(memberEntitlement(cfg, weird, "u1", "data1", false, 100)).toBe(false);
+    const grace: MemberLedger = { seenEventIds: new Set(), subscriptions: new Map([["u1", { tier: "entry", status: "grace" as const, graceUntilDay: 107 }]]) };
+    expect(memberEntitlement(cfg, grace, "u1", "data1", false, NaN)).toBe(false);
+    expect(memberEntitlement({ ...cfg, hardOff: "call" as never }, paid, "u1", "data1", false, 100)).toBe(false);
+  });
+  it("webhook truthy signature and NaN day refused; refund over paid refused", () => {
+    const r = applyMemberWebhook(cfg, empty, { id: "x1", type: "payment_succeeded", userId: "u2", tier: "entry", amountCents: 1500 }, "yes" as never, 100);
+    expect(r).toMatchObject({ ok: false, reason: "bad_signature" });
+    expect(r.next.subscriptions.size).toBe(0);
+    const r2 = applyMemberWebhook(cfg, paid, { id: "x2", type: "refund", userId: "u1" }, true, NaN);
+    expect(r2.ok).toBe(false);
+    expect(r2.next.subscriptions.get("u1")?.status).toBe("active");
+    expect(applyMemberRefund(cfg, paid, { userId: "u1", eventId: "rx1", amountCents: 999999 }, 110))
+      .toEqual({ ok: false, reason: "amount_mismatch" });
+    expect(applyMemberRefund(cfg, paid, { userId: "u1", eventId: "rx2", amountCents: 1500 }, NaN).ok).toBe(false);
+  });
+});

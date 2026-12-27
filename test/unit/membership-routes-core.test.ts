@@ -328,6 +328,46 @@ describe("membership narrow routes", () => {
     expect(faultStatus?.headers.get("cache-control")).toContain("no-store");
   });
 
+  it("effective session cannot swap identity, invent role, or extend expiry", async () => {
+    const statusUrl = new URL("https://brain.333200.xyz/cockpit/api/membership/status");
+    let canUseCalls = 0;
+    const seen: unknown[] = [];
+    const base = {
+      ...deps,
+      canUse: async (feature: string, s: unknown) => {
+        canUseCalls += 1;
+        seen.push(s);
+        return { allowed: false, feature, price: null };
+      },
+    };
+    // Polluted/regressed resolver: another user's id, a role outside
+    // admin|member, an extended expiry, or a non-object must fail the
+    // whole face closed before any entitlement read — never let the
+    // re-read become an identity swap.
+    for (const bad of [
+      { userId: "usr-other", role: "admin", exp: session.exp },
+      { userId: session.userId, role: "superadmin", exp: session.exp },
+      { userId: session.userId, role: "member", exp: session.exp + 999999 },
+      { userId: session.userId, role: "member", exp: Number.NaN },
+      "usr-1",
+      [session],
+    ]) {
+      const res = await handleMembershipSessionRoute(
+        req("/cockpit/api/membership/status"), statusUrl, session,
+        { ...base, resolveEffectiveSession: async () => bad as never });
+      expect(res?.status).toBe(503);
+    }
+    expect(canUseCalls).toBe(0);
+    // Honest re-read passes, extra fields stripped before can_use.
+    const ok = await handleMembershipSessionRoute(
+      req("/cockpit/api/membership/status"), statusUrl, session,
+      { ...base, resolveEffectiveSession: async () =>
+        ({ ...session, internal_note: "x" }) as never });
+    expect(ok?.status).toBe(200);
+    expect(seen.length).toBeGreaterThan(0);
+    for (const s of seen) expect(s).toEqual(session);
+  });
+
   it("per-user brake fires before the account-row re-read, not after", async () => {
     // The re-read is itself a D1 read: a brake checked after it would
     // leave that read hammerable by one session rotating IPs.

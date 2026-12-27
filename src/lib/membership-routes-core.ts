@@ -338,6 +338,11 @@ export async function handleMembershipSessionRoute(
   // Effective session from the account row, never the login snapshot:
   // frozen/removed accounts get nothing, demoted admins lose the
   // snapshot role before can_use sees it. Resolver fault fails closed.
+  // The re-read may only refresh the role of the SAME account: a
+  // polluted/regressed resolver returning another userId, a role
+  // outside admin|member, or a later expiry must not become an
+  // identity swap or a session extension — fail closed before any
+  // entitlement read, and strip extra fields before can_use.
   let effective = session;
   if (deps.resolveEffectiveSession) {
     let resolved: CockpitSession | null;
@@ -347,7 +352,16 @@ export async function handleMembershipSessionRoute(
       return json(503, { ok: false, error: "membership_backend_unavailable" });
     }
     if (!resolved) return json(403, { ok: false, error: "account_frozen" });
-    effective = resolved;
+    const r = resolved as unknown as Record<string, unknown>;
+    if (
+      typeof resolved !== "object" || Array.isArray(resolved) ||
+      r.userId !== session.userId ||
+      (r.role !== "admin" && r.role !== "member") ||
+      r.exp !== session.exp
+    ) {
+      return json(503, { ok: false, error: "membership_backend_unavailable" });
+    }
+    effective = { userId: session.userId, role: r.role, exp: session.exp };
   }
 
   if (isCatalogue) {

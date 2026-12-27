@@ -35,6 +35,20 @@ describe("internal groups route", () => {
   it("POST send ok", async () => { const r = await handleInternalGroupsRoute(post({group:"dev",body:"@指挥官 情况"}), url, admin, { sendMessage: async (_s,m) => ({id:"m1"}) }); expect(r!.status).toBe(200); expect((await r!.json() as any).mention).toBe("指挥官"); });
   it("POST oversized body 413 before send", async () => { let sent = false; const r = await handleInternalGroupsRoute(post({group:"dev",body:"@指挥官 " + "x".repeat(20_000)}), url, admin, { sendMessage: async () => { sent = true; return {id:"1"}; } }); expect(r!.status).toBe(413); expect(sent).toBe(false); });
   it("POST null/array payload 400 not 500", async () => { for (const b of [null, [], "x", 1]) { const r = await handleInternalGroupsRoute(post(b), url, admin, { sendMessage: async () => ({id:"1"}) }); expect(r!.status).toBe(400); } });
+  it("polluted source shape: throwing getter 503, sent id rebuilt", async () => {
+    const evil: any = { id: "e1" };
+    Object.defineProperty(evil, "title", { get() { throw new Error("boom"); } });
+    const r = await handleInternalGroupsRoute(req(), url, admin, { listMessages: async () => [evil] });
+    expect(r!.status).toBe(503);
+    expect((await r!.json() as any).messages).toEqual([]);
+    for (const badId of [{ evil: 1 }, "x".repeat(129), "", 42]) {
+      const s = await handleInternalGroupsRoute(post({group:"dev",body:"@指挥官 hi"}), url, admin, { sendMessage: async () => ({ id: badId }) as any });
+      expect(s!.status).toBe(200);
+      expect((await s!.json() as any).id).toBeNull();
+    }
+    const ok = await handleInternalGroupsRoute(post({group:"dev",body:"@指挥官 hi"}), url, admin, { sendMessage: async () => ({ id: "m9" }) });
+    expect((await ok!.json() as any).id).toBe("m9");
+  });
   it("PUT 405", async () => { const r = await handleInternalGroupsRoute(req("PUT"), url, admin); expect(r!.status).toBe(405); });
   it("limiter 429", async () => { const r = await handleInternalGroupsRoute(req(), url, admin, { limiter: { check: () => false } }); expect(r!.status).toBe(429); });
   it("default limiter keys bounded, 60/min still enforced", () => {

@@ -119,7 +119,15 @@ export async function handleInternalGroupsRoute(
     }
     try {
       const sent = await deps.sendMessage(session, { group, mention, body });
-      return json(200, { ok: true, id: sent.id, group, mention });
+      // Rebuild the id like the read face: a polluted source id
+      // (object/toJSON/oversized) must not reach the cockpit face.
+      // The send itself succeeded, so an unnameable id reads null
+      // rather than a 503 that would invite a duplicate resend.
+      const id =
+        sent && typeof sent.id === "string" && sent.id && sent.id.length <= 128
+          ? sent.id
+          : null;
+      return json(200, { ok: true, id, group, mention });
     } catch {
       return json(503, { ok: false, error: "groups_write_unavailable" });
     }
@@ -149,17 +157,23 @@ export async function handleInternalGroupsRoute(
     typeof v === "string" ? v.slice(0, max) : "";
   const seen = new Set<string>();
   const out: InternalGroupMessage[] = [];
-  for (const m of messages) {
-    if (!m || typeof m.id !== "string" || !m.id || m.id.length > 128 || seen.has(m.id)) continue;
-    seen.add(m.id);
-    out.push({
-      id: m.id,
-      from: str(m.from, 128),
-      title: str(m.title, 512),
-      body: typeof m.body === "string" ? m.body.slice(0, 8_000) : undefined,
-      ts: typeof m.ts === "string" ? m.ts.slice(0, 64) : undefined,
-      group: m.group === "daily" || m.group === "dev" ? m.group : undefined,
-    });
+  try {
+    for (const m of messages) {
+      if (!m || typeof m.id !== "string" || !m.id || m.id.length > 128 || seen.has(m.id)) continue;
+      seen.add(m.id);
+      out.push({
+        id: m.id,
+        from: str(m.from, 128),
+        title: str(m.title, 512),
+        body: typeof m.body === "string" ? m.body.slice(0, 8_000) : undefined,
+        ts: typeof m.ts === "string" ? m.ts.slice(0, 64) : undefined,
+        group: m.group === "daily" || m.group === "dev" ? m.group : undefined,
+      });
+    }
+  } catch {
+    // Throwing getter on a polluted source row is a source fault
+    // (503, same road as the organs read face), not an uncaught 500.
+    return json(503, { ok: false, error: "groups_backend_unavailable", messages: [] });
   }
   return json(200, { ok: true, messages: out.slice(-INTERNAL_GROUPS_MAX_MESSAGES) });
 }

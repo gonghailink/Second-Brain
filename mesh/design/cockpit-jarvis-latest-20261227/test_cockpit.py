@@ -997,6 +997,7 @@ ck('blueprint_review_logic','BLUEPRINT_ITEMS' in js and 'blueprintReviewBoard' i
 ck('admin_entry_ui','adminEntry' in html and '管理员入口' in html and '超集同界面' in html)
 ck('admin_entry_logic','adminEntryBoard' in js and 'callForAdmin:false' in js)
 ck('weather_honest','weatherFace' in html and '诚实占位' in html and 'not_wired' in js)
+ck('consent_time_gate','consent_time_gate' in js and "typeof on!=='boolean'" in js and 'evidenceTimeGate(at)' in js)
 ck('byo_session_wording','session only' in i18n_js and '刷新即丢' in i18n_js and 'byoKeySessionNote' in js)
 ck('group_search_ui','groupSearchFace' in html and '内部两群检索' in html)
 ck('group_search_logic','groupSearch' in js and 'mixed:false' in js)

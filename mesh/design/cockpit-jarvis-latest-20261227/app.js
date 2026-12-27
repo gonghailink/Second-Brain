@@ -406,8 +406,10 @@ if(typeof module!=='undefined')Object.assign(module.exports,{postGroup,groupMess
 // admin never sees raw user data), notification centre, command palette. Local preview only.
 state.privacy={aggregateConsent:false,consentLog:[],rawVisibleToAdmin:false,sovereignty:'user'};
 state.notifications=[];
-function setAggregateConsent(on,at){if(at!==undefined&&at!==null&&at!==''&&!validTimeEvidence(at))return null;
- const v=on===true;state.privacy.aggregateConsent=v;
+function setAggregateConsent(on,at){ // consent_time_gate: consent only real boolean, never future-dated
+ if(typeof on!=='boolean')return null;
+ if(at!==undefined&&at!==null&&at!==''&&!evidenceTimeGate(at))return null;
+ const v=on;state.privacy.aggregateConsent=v;
  state.privacy.consentLog.push({on:v,at:at?String(at).trim():new Date().toISOString(),revocable:true});
  if(state.privacy.consentLog.length>500)state.privacy.consentLog.splice(0,state.privacy.consentLog.length-500);
  return {aggregateConsent:v,defaultOff:true,revocable:true,deidentifiedOnly:true};}

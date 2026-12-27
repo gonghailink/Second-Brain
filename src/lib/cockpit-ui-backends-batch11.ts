@@ -18,6 +18,7 @@ import { UI_COLUMNS, type UiBackends } from "./cockpit-ui-api-core";
 import { membershipCanUseMany, reservedOffGate } from "./cockpit-ui-backends-batch10";
 import { decideMatrixGroupCreate } from "./matrix-group-create-gate-core";
 import { resolveTierConfig } from "./membership-tier-config-store";
+import { hasLoneSurrogate, sliceWholeChars, stripLoneSurrogates } from "../text/chunk";
 
 type Ctx = { session: CockpitSession };
 function ctxOf(args: unknown[]): Ctx {
@@ -26,7 +27,12 @@ function ctxOf(args: unknown[]): Ctx {
   return last;
 }
 function str(v: unknown, max = 80): string {
-  return typeof v === "string" ? v.trim().slice(0, max) : "";
+  // A lone surrogate in the source (JSON "\ud800" escape) must never
+  // reach a ledger row: UTF-8 encoding silently rewrites it to U+FFFD.
+  // The cap cut is whole-char so an astral character straddling the
+  // boundary is dropped intact instead of split into a lone half.
+  if (typeof v !== "string" || hasLoneSurrogate(v)) return "";
+  return sliceWholeChars(v.trim(), max);
 }
 function clamp(v: unknown, def: number, max: number): number {
   const n = typeof v === "number" && Number.isFinite(v) ? Math.floor(v) : def;
@@ -121,11 +127,12 @@ export function buildCockpitBackendsBatch11(env: Env): UiBackends {
       .bind(session.userId, id)
       .first<Record<string, unknown>>();
     if (!row) return { ok: false, reason: "not_found_in_scope", price: null };
+    const stored = stripLoneSurrogates(String(row.content ?? ""));
     return {
       ok: true,
       id: row.id,
-      content: String(row.content ?? "").slice(0, 4000),
-      truncated: String(row.content ?? "").length > 4000,
+      content: sliceWholeChars(stored, 4000),
+      truncated: stored.length > 4000,
       source: row.source,
       workspace_id: row.workspace_id,
       created_at: row.created_at,
@@ -508,7 +515,9 @@ export function buildCockpitBackendsBatch11(env: Env): UiBackends {
       put: async (...args: unknown[]) => {
         const { session } = ctxOf(args);
         const workspaceId = str(args[0], 120);
-        const content = typeof args[1] === "string" ? args[1].slice(0, 8000) : "";
+        const content = typeof args[1] === "string" && !hasLoneSurrogate(args[1])
+          ? sliceWholeChars(args[1], 8000)
+          : "";
         if (!workspaceId || !content.trim()) {
           return { ok: false, reason: "invalid_args", price: null };
         }

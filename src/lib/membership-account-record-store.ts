@@ -171,7 +171,7 @@ export async function recordScheduledDowngrade(
   db: LedgerDb,
   input: { accountId: string; targetTier: string; at: string },
 ) {
-  if (!(input.targetTier in TIER_RANK))
+  if (!Object.hasOwn(TIER_RANK, input.targetTier))
     return { ok: false as const, duplicate: false,
       reason: "unknown_tier", price: null };
   const rows = await loadRows(db, input.accountId);

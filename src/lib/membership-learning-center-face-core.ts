@@ -31,7 +31,7 @@ export function decideLearningProgress(
   if (action !== "start" && action !== "complete") {
     return { ok: false as const, reason: "unknown_learning_action", price: null };
   }
-  if (typeof category !== "string" || !(category in CATEGORY)) {
+  if (typeof category !== "string" || !Object.hasOwn(CATEGORY, category)) {
     return { ok: false as const, reason: "unknown_learning_category", price: null };
   }
   const t = typeof title === "string" ? title.trim().slice(0, 80) : "";
@@ -86,7 +86,7 @@ export async function planLearningCenterFace(
       try { p = JSON.parse(row.payload); } catch { continue; }
       const id = typeof p.lesson_id === "string" ? p.lesson_id : "";
       const category = typeof p.category === "string" ? p.category : "";
-      if (!id || !(category in CATEGORY)) continue;
+      if (!id || !Object.hasOwn(CATEGORY, category)) continue;
       const status = row.event === "learning_lesson_completed"
         ? "completed" as const : "in_progress" as const;
       const prev = byId.get(id);

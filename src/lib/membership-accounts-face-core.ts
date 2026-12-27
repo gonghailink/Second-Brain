@@ -160,7 +160,7 @@ export function planMemberAccountsFace(
       const expires = validDate(r.expires_at);
       const grace = validDate(r.grace_until);
       const status = memberAccountStatus(expires, grace, on, nowMs);
-      const tier = typeof r.tier === "string" && r.tier in TIER_ZH ? r.tier : null;
+      const tier = typeof r.tier === "string" && Object.hasOwn(TIER_ZH, r.tier) ? r.tier : null;
       return {
         account_id: (r.account_id as string).trim(),
         name: cleanText(r.name, 256),

@@ -136,8 +136,8 @@ export async function planLightupFace(
     if (row.expiresAt !== null && row.expiresAt <= now) continue;
     const tierKey = feature.startsWith("tier:")
       ? feature.slice(5) : "";
-    const isTier = tierKey in TIER_ZH;
-    if (!isTier && !(feature in LIGHTUP_FEATURE_ZH)) continue;
+    const isTier = Object.hasOwn(TIER_ZH, tierKey);
+    if (!isTier && !Object.hasOwn(LIGHTUP_FEATURE_ZH, feature)) continue;
     const kind = isTier ? "tier_upgrade" as const : "switch_on" as const;
     const nameZh = isTier ? TIER_ZH[tierKey] : LIGHTUP_FEATURE_ZH[feature];
     pending.push({

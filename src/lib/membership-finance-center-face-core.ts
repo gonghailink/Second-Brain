@@ -31,7 +31,7 @@ export function decideFinanceCenterRecord(
   if (!verdict || verdict.allowed !== true) {
     return { ok: false as const, reason: "finance_center_switch_off", price: null };
   }
-  if (typeof category !== "string" || !(category in CATEGORY_ZH)) {
+  if (typeof category !== "string" || !Object.hasOwn(CATEGORY_ZH, category)) {
     return { ok: false as const, reason: "unknown_finance_category", price: null };
   }
   const t = typeof title === "string" ? title.trim().slice(0, 80) : "";
@@ -91,7 +91,7 @@ export async function planFinanceCenterFace(
       const id = typeof p.entry_id === "string" ? p.entry_id : "";
       const cat = typeof p.category === "string" ? p.category : "";
       const amt = p.amount_cents;
-      if (!id || seen.has(id) || !(cat in CATEGORY_ZH)) continue;
+      if (!id || seen.has(id) || !Object.hasOwn(CATEGORY_ZH, cat)) continue;
       if (typeof amt !== "number" || !Number.isInteger(amt) ||
           amt <= 0 || amt > MAX_AMOUNT_CENTS) continue;
       seen.add(id);

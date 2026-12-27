@@ -28,7 +28,7 @@ export function decideCustomerServiceSubmit(
   if (!verdict || verdict.allowed !== true) {
     return { ok: false as const, reason: "customer_service_switch_off", price: null };
   }
-  if (typeof topic !== "string" || !(topic in TOPIC)) {
+  if (typeof topic !== "string" || !Object.hasOwn(TOPIC, topic)) {
     return { ok: false as const, reason: "unknown_customer_service_topic", price: null };
   }
   const t = typeof title === "string" ? title.trim().slice(0, 80) : "";
@@ -82,7 +82,7 @@ export async function planCustomerServiceFace(
       try { p = JSON.parse(row.payload); } catch { continue; }
       const id = typeof p.ticket_id === "string" ? p.ticket_id : "";
       const topic = typeof p.topic === "string" ? p.topic : "";
-      if (!id || seen.has(id) || !(topic in TOPIC)) continue;
+      if (!id || seen.has(id) || !Object.hasOwn(TOPIC, topic)) continue;
       seen.add(id);
       counts[topic]++;
       tickets.push({

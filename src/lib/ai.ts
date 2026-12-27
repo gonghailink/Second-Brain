@@ -185,6 +185,16 @@ function incompleteReason(d: any, expectedModel?: string): string | null {
     }
     for (const holder of [choice?.message, choice?.delta]) {
       if (!holder || typeof holder !== "object") continue;
+      // Brain blueprint body68: body67 gated the holder shape, but
+      // the content carrier inside it was never shape-checked — a
+      // delta carrying content {text:"poison"} / 42 / true beside a
+      // clean message (or the mirror on the stream face) was
+      // silently dropped by contentText while the clean text passed
+      // as the finished answer, a second channel in content
+      // clothing. Present content must be a string or a parts
+      // array; null/absent/empty placeholders pass.
+      if (holder.content !== undefined && holder.content !== null &&
+          typeof holder.content !== "string" && !Array.isArray(holder.content)) return "invalid_channel";
       if (holder.refusal !== undefined && holder.refusal !== null && holder.refusal !== "") return "invalid_channel";
       if (holder.tool_calls !== undefined && holder.tool_calls !== null && (!Array.isArray(holder.tool_calls) || holder.tool_calls.length > 0)) return "invalid_channel";
       if (holder.function_call !== undefined && holder.function_call !== null) return "invalid_channel";

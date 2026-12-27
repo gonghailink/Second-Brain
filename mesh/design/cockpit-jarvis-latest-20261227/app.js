@@ -458,6 +458,17 @@ function mediaCodecHonest(m){ // media_codec_gate: declared unsupported-codec/tr
    if(['unsupportedcodec','codecincompatible','incompatible','undecodable','decodefailed','decodeerror','transcodepending','transcoding','requiresplugin','pluginrequired','requiresflash','flashrequired','requirescodec','codecmissing'].includes(nk)&&v===true)return false;
    if(['browserplayable','playableinbrowser','codecsupported','supported','compatible','decodable'].includes(nk)&&v===false)return false;}}
  return true;}
+function mediaDeliveryHonest(m){ // media_delivery_gate: declared http-error/origin-down/cdn-unreachable/buffering/stalled media never registers as playing
+ const norm=k=>String(k).toLowerCase().replace(/[^a-z0-9]/g,'');
+ const badKind=new Set(['down','offline','unreachable','origindown','cdnunreachable','failed','failure','error','timeout','timedout','buffering','stalled','stalling','unavailable','notfound','forbidden','servererror','gatewayerror','networkerror','fetchfailed','connectionfailed','disconnected']);
+ const objs=[m];if(m&&typeof m==='object')for(const k of ['detail','meta','metadata','claim','claims','delivery','network','cdn','origin','fetch','stream'])if(m[k]&&typeof m[k]==='object'&&!Array.isArray(m[k]))objs.push(m[k]);
+ for(const o of objs){if(!o||typeof o!=='object')continue;
+  for(const [k,v] of Object.entries(o)){const nk=norm(k);
+   if(['httpstatus','statuscode','responsecode','httpcode','fetchstatuscode'].includes(nk)){if(typeof v!=='number'||!Number.isFinite(v)||v<200||v>=300)return false;}
+   if(['deliverystatus','cdnstatus','originstatus','fetchstatus','networkstatus','streamstatus','connectionstatus','transportstatus'].includes(nk)&&typeof v==='string'&&badKind.has(norm(v)))return false;
+   if(['buffering','isbuffering','stalled','isstalling','stalling','origindown','cdnunreachable','networkoffline','fetchfailed','connectionfailed','disconnected','timedout','timeout'].includes(nk)&&v===true)return false;
+   if(['reachable','originreachable','cdnreachable','networkonline','connected','deliverable','streamable'].includes(nk)&&v===false)return false;}}
+ return true;}
 function mediaFreshnessHonest(at){ // media_freshness_gate: stale media evidence never registers as playing now
  if(!evidenceTimeGate(at))return false;
  const age=Date.now()-Date.parse(String(at).trim());
@@ -468,7 +479,7 @@ function toggleMediaPlay(media){if(state.media.playing){state.media.playing=fals
  const url=m&&typeof m.url==='string'?m.url.trim():'';
  const src=cleanPersonText(m&&m.source,200)||''; // evidence_source_variant_gate
  const at=m&&typeof m.observed_at==='string'?m.observed_at.trim():'';
- let clean=false;try{const u=new URL(url);clean=u.protocol==='https:'&&mediaHostPublic(u.hostname)&&mediaHostIdentityHonest(u,url)&&mediaUrlCredentialFree(u)&&mediaUrlPathHonest(u,url)&&mediaUrlQueryHonest(u)&&mediaKindExtHonest(u,state.media.kind)&&mediaClaimHonest(m,state.media.kind)&&mediaRightsHonest(m)&&mediaMeasureHonest(m)&&mediaPlaybackHonest(m)&&mediaProvenanceHonest(m)&&mediaSafetyHonest(m)&&mediaAccessHonest(m)&&mediaIntegrityHonest(m)&&mediaCodecHonest(m)&&!u.username&&!u.password&&!/[\u0000-\u0020\u007f\u00ad\u034f\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff\uff01-\uff5e]/.test(url);}catch(e){clean=false;} // media_url_variant_gate: zero-width/format/fullwidth dressing never forges a media URL as playing media_host_gate media_url_credential_gate media_url_path_gate media_url_query_gate media_kind_ext_gate media_host_identity_gate media_claim_gate media_rights_gate media_freshness_gate media_measure_gate media_playback_gate media_provenance_gate media_safety_gate media_access_gate media_integrity_gate media_codec_gate
+ let clean=false;try{const u=new URL(url);clean=u.protocol==='https:'&&mediaHostPublic(u.hostname)&&mediaHostIdentityHonest(u,url)&&mediaUrlCredentialFree(u)&&mediaUrlPathHonest(u,url)&&mediaUrlQueryHonest(u)&&mediaKindExtHonest(u,state.media.kind)&&mediaClaimHonest(m,state.media.kind)&&mediaRightsHonest(m)&&mediaMeasureHonest(m)&&mediaPlaybackHonest(m)&&mediaProvenanceHonest(m)&&mediaSafetyHonest(m)&&mediaAccessHonest(m)&&mediaIntegrityHonest(m)&&mediaCodecHonest(m)&&mediaDeliveryHonest(m)&&!u.username&&!u.password&&!/[\u0000-\u0020\u007f\u00ad\u034f\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff\uff01-\uff5e]/.test(url);}catch(e){clean=false;} // media_url_variant_gate: zero-width/format/fullwidth dressing never forges a media URL as playing media_host_gate media_url_credential_gate media_url_path_gate media_url_query_gate media_kind_ext_gate media_host_identity_gate media_claim_gate media_rights_gate media_freshness_gate media_measure_gate media_playback_gate media_provenance_gate media_safety_gate media_access_gate media_integrity_gate media_codec_gate media_delivery_gate
  if(!clean||url.length>2000||!src||!mediaFreshnessHonest(at)||(m.kind&&m.kind!==state.media.kind)){
   state.media.playing=false;
   return {kind:state.media.kind,playing:false,previewOnly:true,status:'pending',error:'media_source_required',source:null,observed_at:null};}

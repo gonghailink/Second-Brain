@@ -463,6 +463,11 @@ export interface MemberOrderIntent {
   amountCents: number;
   currency: string;
   metadata: { userId: string; tier: MemberTierId; period: MemberPeriod; idempotencyKey: string };
+  /** Switches this tier buys, copied from the catalogue row:
+   *  the intent face must name the entitlement being bought,
+   *  never an empty list the cockpit renders as "buys nothing"
+   *  while the contract would grant switches on payment. */
+  switches: readonly string[];
   /** Card data never enters cockpit/bus/D1; vault token only. */
   card: "token_only";
   granted: false;
@@ -517,6 +522,7 @@ export function createMemberOrder(
     // then dropping it leaves the payment organ unable to dedupe a
     // retried submission, so the same order could charge twice.
     metadata: { userId: req.userId, tier: req.tier, period: req.period, idempotencyKey: req.idempotencyKey },
+    switches: [...entry.switches],
     card: "token_only",
     granted: false,
     sellable: cfg.sellable,

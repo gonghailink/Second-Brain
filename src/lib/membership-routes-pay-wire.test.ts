@@ -141,6 +141,22 @@ describe("membership intent pay-organ shadow wire", () => {
     expect(b.idempotency_key).toBe("intent:u1%253Aentry:entry:month");
     expect(a.idempotency_key).not.toBe(b.idempotency_key);
   });
+  it("empty catalogue intent names contract switches, never buys-nothing", async () => {
+    const r = await call(1, true);
+    expect(r?.status).toBe(201);
+    expect(await r?.json()).toMatchObject({
+      features: ["data_basic"], sellable: 0, charging: false,
+    });
+  });
+  it("catalogue features drift vs contract switches refuses", async () => {
+    const r = await call(1, true, undefined,
+      [{ packageId: "entry", features: ["other_switch"], price: 1500 }]);
+    expect(r?.status).toBe(503);
+    expect(await r?.json()).toMatchObject({
+      ok: false, error: "features_mismatch", granted: false,
+      sellable: 0, charging: false,
+    });
+  });
   it("oversized encoded idempotency key fails closed, sellable stays 0", async () => {
     const r = await handleMembershipSessionRoute(
       new Request("https://x/cockpit/api/membership/intent", {

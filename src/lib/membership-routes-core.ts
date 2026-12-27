@@ -672,7 +672,11 @@ export async function handleMembershipSessionRoute(
     if (entry === "unknown" && contractOrder?.ok) {
       // Production catalogue face is empty; contract catalog is
       // the unique source, package_id is the tier id.
-      entry = { packageId, features: [], price: contractOrder.amountCents };
+      entry = {
+        packageId,
+        features: [...contractOrder.switches],
+        price: contractOrder.amountCents,
+      };
     }
     if (entry === "unknown")
       return json(404, { ok: false, error: "unknown_package" });
@@ -687,6 +691,17 @@ export async function handleMembershipSessionRoute(
       entry.price !== contractOrder.amountCents) {
       return json(503, {
         ok: false, error: "price_mismatch", granted: false,
+        sellable: 0, charging: false,
+      });
+    }
+    // Same for the entitlement face: catalogue features that
+    // differ from the contract tier switches would show the
+    // user one bundle while payment grants another.
+    if (contractOrder?.ok &&
+      (entry.features.length !== contractOrder.switches.length ||
+        !contractOrder.switches.every((sw) => entry.features.includes(sw)))) {
+      return json(503, {
+        ok: false, error: "features_mismatch", granted: false,
         sellable: 0, charging: false,
       });
     }

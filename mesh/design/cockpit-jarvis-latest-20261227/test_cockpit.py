@@ -14,7 +14,7 @@ ck('own_brain_private', 'private by default' in html and 'privateByDefault:true'
 ck('default_owner_english', '主人' in html and 'lang="en"' in html)
 ck('membership_same_origin', "'same-origin'" in js)
 ck('charging_off', "charging:'off'" in js)
-ck('tiers_prices', all(s in js for s in ("price:0","price:15","price:35","price:70")))
+ck('tiers_prices', 'price:15' not in js and 'catalogue' in js and 'tierPrice' in js)
 ck('no_exposed_urls', not any(s in html+js for s in ('workers.dev','333200','gw-admin','nexus-membership')))
 ck('mode_switch_ui', 'modeBtn' in html and 'setMode' in js)
 ck('neighbours_ui', 'neighbours' in html and 'function neighbours' in js)

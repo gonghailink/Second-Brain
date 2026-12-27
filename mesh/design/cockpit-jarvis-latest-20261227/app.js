@@ -5,7 +5,10 @@
 const I18N={
  en:{ask:'Ask your brain first… (private by default)',store:'Store',send:'Send',settings:'Settings',close:'Close',glass:'Glass',light:'Light',rotation:'Rotation',search:'Search knowledge points…',unlock:'Matrix social is locked. Unlock in Store.',reminder:'Daily reminder: matrix social can be unlocked in Store.',membership:'Membership',chargingOff:'Charging is off — preview only.',brainReply:'Your brain (private, local preview): ',noStar:'No knowledge point matches.',voice:'Voice input is a reserved preview in local dev.',meeting:'Meeting',development:'Development',neighbours:'Linked knowledge',preview:'Preview tier (charging off)',clear:'Clear chat',groups:'Groups',office:'Office group',devGroup:'Development group',pin:'Pin star',unpin:'Unpin star',help:'Keyboard: / search, arrows select star, Esc close, ? help',exportChat:'Export chat',charts:'Charts',motherCharts:'Mother charts',userCharts:'My data charts',byoKey:'My AI Key',keyHint:'Paste a Claude or OpenAI-compatible key. Stored in your layer only, never sent to the bus.',keySaved:'Key held for this session only in your layer (masked, not persisted).',keyCleared:'Key cleared.',save:'Save',clearKey:'Clear key',adminNote:'Admin = all user features + management.'},
  zh:{ask:'先问自家大脑…（默认私密）',store:'商店',send:'发送',settings:'设置',close:'关闭',glass:'玻璃',light:'光效',rotation:'旋转',search:'搜索知识点…',unlock:'矩阵社交已锁，在商店解锁。',reminder:'每日提醒：矩阵社交可在商店解锁。',membership:'会员',chargingOff:'收费未开 — 仅预览。',brainReply:'自家大脑（私密，本地预览）：',noStar:'没有匹配的知识点。',voice:'语音输入为本地开发预留预览。',meeting:'会议',development:'开发',neighbours:'关联知识点',preview:'预览档位（收费未开）',clear:'清空对话',groups:'群组',office:'办公群',devGroup:'开发群',pin:'钉住星',unpin:'取消钉住',help:'键盘：/ 搜索，方向键选星，Esc 关闭，? 帮助',exportChat:'导出对话',charts:'线图',motherCharts:'母体线图',userCharts:'我的数据线图',byoKey:'我的AI钥匙',keyHint:'粘贴 Claude 或 OpenAI 兼容钥匙。只存你的层，永不进总线。',keySaved:'钥匙仅本会话存你的层（已打码，刷新即丢）。',keyCleared:'钥匙已清除。',save:'保存',clearKey:'清除钥匙',adminNote:'管理员=用户全部功能+管理面。'}};
-const TIERS=[{id:'free',price:0},{id:'entry',price:15},{id:'medium',price:35},{id:'advanced',price:70}];
+const TIERS=[{id:'free'},{id:'entry'},{id:'medium'},{id:'advanced'}];
+let cataloguePrices={};
+async function loadCatalogue(){try{const r=await fetch('/api/membership/catalogue');const d=await r.json();cataloguePrices={};(d.tiers||[]).forEach(x=>{cataloguePrices[x.id]=x.price_cents/100;});}catch(e){cataloguePrices={};}return cataloguePrices;}
+function tierPrice(id){return cataloguePrices[id]!==undefined?cataloguePrices[id]:'—';}
 const state={lang:'en',owner:'主人',mode:'meeting',previewTier:null,
  matrixSocial:{enabled:false,locked:true,visible:true,unlockHint:'Unlock in Store',dailyReminder:true},
  membership:{sameOrigin:'same-origin',charging:'off',exposedUrls:[],tiers:TIERS},
@@ -42,7 +45,7 @@ if(typeof document!=='undefined'){document.getElementById('modeBtn').textContent
   document.body.dataset.mode=state.mode;}
  return state.mode;}
 function previewTier(id){const t=TIERS.find(x=>x.id===id);if(!t)return null;
- state.previewTier=t.id;return {tier:t.id,price:t.price,charging:'off',previewOnly:true};}
+ state.previewTier=t.id;return {tier:t.id,price:tierPrice(t.id),charging:'off',previewOnly:true};}
 function clearChat(){state.chat=[];if(typeof document!=='undefined')renderChat();return 0;}
 function nextStar(dir){const ids=filterPoints(state.starQuery||'').map(p=>p.id);
  if(!ids.length)return null;let i=ids.indexOf(state.selectedStar);

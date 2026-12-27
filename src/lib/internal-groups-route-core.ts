@@ -9,8 +9,17 @@
 // permission inside the team; the admin gate here is the external
 // boundary (public/member accounts stay out), not a team-internal one.
 import type { CockpitSession } from "./cockpit-gate-core";
+import { readBodyCapped } from "./membership-firewall";
 
 export const INTERNAL_GROUPS_MESSAGES_PATH = "/cockpit/api/groups/messages";
+
+// Write-face body cap: message body is at most 2000 chars, so 16KiB
+// covers worst-case JSON unicode escaping with room to spare. The
+// stream is measured as it arrives (same road as login/ticket/
+// membership faces); an unbounded request.json() let one session
+// stream an arbitrarily large body into isolate memory before the
+// 2000-char check ever ran.
+export const INTERNAL_GROUPS_MAX_BODY_BYTES = 16_384;
 
 export interface InternalGroupMessage {
   id: string;
@@ -71,8 +80,15 @@ export async function handleInternalGroupsRoute(
     if (session.role !== "admin") {
       return json(403, { ok: false, error: "internal_only" });
     }
+    const raw = await readBodyCapped(request, INTERNAL_GROUPS_MAX_BODY_BYTES);
+    if (raw === null) return json(413, { ok: false, error: "body_too_large" });
     let payload: { group?: unknown; body?: unknown };
-    try { payload = await request.json(); } catch {
+    try { payload = JSON.parse(raw); } catch {
+      return json(400, { ok: false, error: "bad_json" });
+    }
+    // JSON null/array/scalar parses fine but is not a message object;
+    // reading .group off null threw an uncaught 500 instead of 400.
+    if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
       return json(400, { ok: false, error: "bad_json" });
     }
     const group = payload.group === "daily" || payload.group === "dev" ? payload.group : null;

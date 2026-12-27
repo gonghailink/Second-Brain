@@ -15,6 +15,8 @@ describe("internal groups route", () => {
   it("POST no mention 400", async () => { const r = await handleInternalGroupsRoute(post({group:"daily",body:"hi"}), url, admin, { sendMessage: async () => ({id:"1"}) }); expect(r!.status).toBe(400); });
   it("POST absent write face honest 503", async () => { const r = await handleInternalGroupsRoute(post({group:"dev",body:"@指挥官 情况"}), url, admin); expect(r!.status).toBe(503); });
   it("POST send ok", async () => { const r = await handleInternalGroupsRoute(post({group:"dev",body:"@指挥官 情况"}), url, admin, { sendMessage: async (_s,m) => ({id:"m1"}) }); expect(r!.status).toBe(200); expect((await r!.json() as any).mention).toBe("指挥官"); });
+  it("POST oversized body 413 before send", async () => { let sent = false; const r = await handleInternalGroupsRoute(post({group:"dev",body:"@指挥官 " + "x".repeat(20_000)}), url, admin, { sendMessage: async () => { sent = true; return {id:"1"}; } }); expect(r!.status).toBe(413); expect(sent).toBe(false); });
+  it("POST null/array payload 400 not 500", async () => { for (const b of [null, [], "x", 1]) { const r = await handleInternalGroupsRoute(post(b), url, admin, { sendMessage: async () => ({id:"1"}) }); expect(r!.status).toBe(400); } });
   it("PUT 405", async () => { const r = await handleInternalGroupsRoute(req("PUT"), url, admin); expect(r!.status).toBe(405); });
   it("limiter 429", async () => { const r = await handleInternalGroupsRoute(req(), url, admin, { limiter: { check: () => false } }); expect(r!.status).toBe(429); });
 });

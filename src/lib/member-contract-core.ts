@@ -128,6 +128,17 @@ function catalogEntry(
       row.priceCents !== null &&
       !(Number.isSafeInteger(row.priceCents) && row.priceCents >= 0)
     ) return null;
+    // Zero price belongs to the free tier alone, and the free
+    // tier is zero-priced: a zero-price paid tier was refused by
+    // order/renew yet a 0-amount webhook activated it and the
+    // entitlement face granted its switches for no payment, and
+    // a priced "free" tier charged for the free bundle. Both
+    // shapes are malformed config on every face; an unpriced
+    // (null) tier stays pricing_not_set as before.
+    if (
+      row.priceCents !== null &&
+      ((row.tier === "free") !== (row.priceCents === 0))
+    ) return null;
     if (typeof row.currency !== "string" || !/^[A-Z]{3}$/.test(row.currency))
       return null;
     if (!validSwitchList(row.switches)) return null;

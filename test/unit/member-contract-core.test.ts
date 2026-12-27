@@ -1060,3 +1060,34 @@ describe("member contract hard-off/never-sold tier gate (body64)", () => {
     expect(applyMemberRefund(cfg, paid, { userId: "u1", eventId: "r64ok", amountCents: 1500 }, 110).ok).toBe(true);
   });
 });
+
+describe("member contract zero-price tier gate (body65)", () => {
+  it("zero-price paid tier cannot be ordered, activated, renewed, refunded or entitled", () => {
+    const zero = { ...open, catalog: [
+      { tier: "free", priceCents: 0, currency: "USD", switches: ["basic"] },
+      { tier: "entry", priceCents: 0, currency: "USD", switches: ["basic", "data1"] },
+    ] };
+    expect(createMemberOrder(zero, { userId: "u1", tier: "entry", period: "month", idempotencyKey: "k65" }).ok).toBe(false);
+    const r = applyMemberWebhook(zero, empty,
+      { id: "w65", type: "payment_succeeded", userId: "u1", tier: "entry", amountCents: 0, paidThroughDay: 130 }, true, 100);
+    expect(r.ok).toBe(false);
+    expect(r.next.subscriptions.size).toBe(0);
+    expect(memberEntitlement(zero, paid, "u1", "data1", false, 100)).toBe(false);
+    expect(createMemberRenewal(zero, paid, { userId: "u1", mandateToken: "tok", idempotencyKey: "k65" }, 110).ok).toBe(false);
+    expect(applyMemberRefund(zero, paid, { userId: "u1", eventId: "r65", amountCents: 1 }, 110).ok).toBe(false);
+  });
+  it("priced free tier is malformed, genuine free tier still activates basic", () => {
+    const pricedFree = { ...open, catalog: [
+      { tier: "free", priceCents: 1500, currency: "USD", switches: ["basic"] },
+      { tier: "entry", priceCents: 1500, currency: "USD", switches: ["basic", "data1"] },
+    ] };
+    expect(createMemberOrder(pricedFree, { userId: "u1", tier: "free", period: "month", idempotencyKey: "k65f" }).ok).toBe(false);
+    expect(applyMemberWebhook(pricedFree, empty,
+      { id: "w65f", type: "payment_succeeded", userId: "u1", tier: "free", amountCents: 1500, paidThroughDay: 130 }, true, 100).ok).toBe(false);
+    const ok = applyMemberWebhook(cfg, empty,
+      { id: "w65ok", type: "payment_succeeded", userId: "u2", tier: "free", amountCents: 0, paidThroughDay: 130 }, true, 100);
+    expect(ok.ok).toBe(true);
+    expect(memberEntitlement(cfg, ok.next, "u2", "basic", false, 100)).toBe(true);
+    expect(createMemberOrder(open, { userId: "u1", tier: "entry", period: "month", idempotencyKey: "k65ok" }).ok).toBe(true);
+  });
+});

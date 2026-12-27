@@ -1481,3 +1481,29 @@ describe("member contract unpriced-tier dead record gate (body79)", () => {
     expect(year.next.subscriptions.get("u1")?.paidThroughDay).toBe(476);
   });
 });
+
+describe("member contract renewal period carry gate (body80)", () => {
+  it("renewal naming a period carries it (and the record day) into the mandate intent", () => {
+    const r = createMemberRenewal(open, paid,
+      { userId: "u1", mandateToken: "tok", idempotencyKey: "k80a", tier: "entry", amountCents: 1500, currency: "USD", period: "year", paidThroughDay: 130 }, 110);
+    expect(r.ok).toBe(true);
+    // The payment organ must know which period it charged for:
+    // dropping the named period leaves the follow-up webhook
+    // bare, where the horizon widens to a full year (body70),
+    // so a month renewal could activate a year of switches.
+    expect(r.ok && r.period).toBe("year");
+    expect(r.ok && r.paidThroughDay).toBe(130);
+    expect(r.ok && r.amountCents).toBe(1500);
+  });
+  it("bare renewal carries no period, month naming carries month only", () => {
+    const bare = createMemberRenewal(open, paid,
+      { userId: "u1", mandateToken: "tok", idempotencyKey: "k80b" }, 110);
+    expect(bare.ok).toBe(true);
+    expect(bare.ok && bare.period).toBeUndefined();
+    expect(bare.ok && bare.paidThroughDay).toBeUndefined();
+    const month = createMemberRenewal(open, paid,
+      { userId: "u1", mandateToken: "tok", idempotencyKey: "k80c", period: "month" }, 110);
+    expect(month.ok && month.period).toBe("month");
+    expect(month.ok && month.paidThroughDay).toBeUndefined();
+  });
+});

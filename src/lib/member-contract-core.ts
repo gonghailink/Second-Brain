@@ -671,7 +671,16 @@ export interface MemberRenewRequest {
   paidThroughDay?: number;
 }
 export type MemberRenewResult =
-  | { ok: true; organ: "hyperswitch.mandate"; mode: "off_session_mit"; amountCents: number; currency: string; card: "token_only"; idempotencyKey: string; mandateToken: string; userId: string; tier: MemberTierId }
+  | { ok: true; organ: "hyperswitch.mandate"; mode: "off_session_mit"; amountCents: number; currency: string; card: "token_only"; idempotencyKey: string; mandateToken: string; userId: string; tier: MemberTierId;
+      /** Named period / record paid-through day travel with the
+       *  intent (body80): validating the naming (body76) and then
+       *  dropping it leaves the payment organ charging without
+       *  knowing which period it sold, so the follow-up webhook
+       *  arrives bare and its horizon widens to a full year
+       *  (body70) — a month renewal could activate a year of
+       *  switches, and a year renewal could stack from the
+       *  wrong base day. Bare renewals carry neither, as before. */
+      period?: MemberPeriod; paidThroughDay?: number }
   | { ok: false; reason: ContractRefusal };
 
 export function createMemberRenewal(
@@ -764,6 +773,10 @@ export function createMemberRenewal(
     mandateToken: req.mandateToken,
     userId: req.userId,
     tier: sub.tier,
+    ...(req.period !== undefined ? { period: req.period } : {}),
+    ...(req.paidThroughDay !== undefined
+      ? { paidThroughDay: req.paidThroughDay }
+      : {}),
   };
 }
 

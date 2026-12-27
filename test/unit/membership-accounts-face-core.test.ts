@@ -204,11 +204,12 @@ describe("reserved switches hard closed in accounts column", () => {
           { feature: "call", on: true },
           { feature: "strategist_api", on: true },
           { feature: "matrix", on: true },
+          { feature: "matrix_group_chat", on: true },
         ],
-        tier_switches: [" matrix_social ", "iot_connect", " iot_connect ", "call"] },
+        tier_switches: [" matrix_social ", "iot_connect", " iot_connect ", "call", "matrix_group_chat"] },
     ], Date.parse("2026-12-27T00:00:00Z"));
     expect(r.accounts[0].switch_on_count).toBe(0);
-    expect(r.accounts[0].switch_off_count).toBe(4);
+    expect(r.accounts[0].switch_off_count).toBe(5);
     expect(r.accounts[0].status).toBe("inactive");
     expect(r.active_count).toBe(0);
     expect(r.accounts[0].switches.every((s: any) =>

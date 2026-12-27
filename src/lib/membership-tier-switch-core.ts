@@ -24,9 +24,15 @@ export const TIER_ORDER: PackageFourTierName[] = [
   "free", "entry", "medium", "advanced",
 ];
 
-/** Reserved switches: never sellable/openable via canvas save. */
+/** Reserved switches: never sellable/openable via canvas save.
+ * matrix_group_chat is OFF_RESERVED at the can_use gate (legal
+ * review + first charge before opening), so it belongs here too:
+ * without it the canvas could save it as an advanced tier switch
+ * and the accounts column would display an injected on=true row
+ * as opened/active while can_use stays hard closed. */
 export const RESERVED_SWITCHES: ReadonlySet<string> = new Set([
   "matrix", "call", "strategist_api", "matrix_social",
+  "matrix_group_chat",
 ]);
 
 const SWITCH_NAME_RE = /^[a-z][a-z0-9_]{0,63}$/;
@@ -50,13 +56,19 @@ export interface TierSwitchConfig {
 }
 
 export function defaultTierSwitchConfig(): TierSwitchConfig {
+  // Catalogue constants minus reserved switches: the advanced
+  // catalogue list still names matrix_group_chat (future matrix
+  // groups), but a reserved switch is never a default-open tier
+  // switch, and defaults must pass validateTierSwitchConfig.
+  const openable = (list: readonly string[]) =>
+    list.filter((f) => !RESERVED_SWITCHES.has(f));
   return {
     version: 0,
     tiers: {
-      free: [...PACKAGE_FOUR_TIER_FEATURES.free],
-      entry: [...PACKAGE_FOUR_TIER_FEATURES.entry],
-      medium: [...PACKAGE_FOUR_TIER_FEATURES.medium],
-      advanced: [...PACKAGE_FOUR_TIER_FEATURES.advanced],
+      free: openable(PACKAGE_FOUR_TIER_FEATURES.free),
+      entry: openable(PACKAGE_FOUR_TIER_FEATURES.entry),
+      medium: openable(PACKAGE_FOUR_TIER_FEATURES.medium),
+      advanced: openable(PACKAGE_FOUR_TIER_FEATURES.advanced),
     },
     audit: [],
     sellable: 0,

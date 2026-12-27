@@ -122,7 +122,8 @@ export function planMemberAccountsFace(
         .map((s: any) => {
           const feature = s.feature.trim();
           // Reserved switches (matrix/call OFF_RESERVED,
-          // strategist_api NEVER_SOLD, matrix_social) are hard
+          // strategist_api NEVER_SOLD, matrix_social and
+          // matrix_group_chat OFF_RESERVED) are hard
           // closed in every face: an injected on=true row must
           // never display opened or make the member active.
           const reserved = RESERVED_SWITCHES.has(feature);

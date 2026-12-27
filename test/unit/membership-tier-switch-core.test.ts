@@ -21,6 +21,7 @@ describe("tier switch config (canvas save face)", () => {
     expect(validateTierSwitchConfig(c).ok).toBe(true);
     expect(c.sellable).toBe(0);
     expect(c.tiers.advanced).toContain("data_api");
+    expect(c.tiers.advanced).not.toContain("matrix_group_chat");
   });
   it("batch add across tiers lands atomically with audit", () => {
     const r = adminSetTierSwitches(defaultTierSwitchConfig(), {
@@ -42,7 +43,7 @@ describe("tier switch config (canvas save face)", () => {
     expect(r).toEqual({ ok: false, reason: "switches_invalid" });
   });
   it("reserved switches refused, nothing lands", () => {
-    for (const bad of ["matrix", "call", "strategist_api", "matrix_social"]) {
+    for (const bad of ["matrix", "call", "strategist_api", "matrix_social", "matrix_group_chat"]) {
       const r = adminSetTierSwitches(defaultTierSwitchConfig(), {
         actor_is_admin: true, actor: "root", changes: addAll(bad),
         at: AT, reason: "x",

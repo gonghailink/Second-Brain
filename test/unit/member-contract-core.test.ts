@@ -380,3 +380,32 @@ describe("member contract paid-tier downgrade gate (body40)", () => {
     expect(downLate.next.subscriptions.get("u1")?.tier).toBe("entry");
   });
 });
+
+describe("member contract grace downgrade gate (body41)", () => {
+  it("narrower payment during grace never downgrades a tier paid ahead", () => {
+    const high = applyMemberWebhook(cfg, empty,
+      { id: "g1", type: "payment_succeeded", userId: "u1", tier: "high", amountCents: 7000, paidThroughDay: 400 }, true, 100).next;
+    const grace = applyMemberWebhook(cfg, high,
+      { id: "g2", type: "cancel", userId: "u1" }, true, 110).next;
+    expect(grace.subscriptions.get("u1")?.status).toBe("grace");
+    const down = applyMemberWebhook(cfg, grace,
+      { id: "g3", type: "payment_succeeded", userId: "u1", tier: "entry", amountCents: 1500, paidThroughDay: 430 }, true, 111);
+    expect(down.ok).toBe(false);
+    expect(down.next.subscriptions.get("u1")?.tier).toBe("high");
+    expect(memberEntitlement(cfg, down.next, "u1", "api", false, 200)).toBe(true);
+  });
+  it("upgrade during grace and downgrade after paid period still work", () => {
+    const entry = applyMemberWebhook(cfg, empty,
+      { id: "g4", type: "payment_succeeded", userId: "u1", tier: "entry", amountCents: 1500, paidThroughDay: 400 }, true, 100).next;
+    const grace = applyMemberWebhook(cfg, entry,
+      { id: "g5", type: "cancel", userId: "u1" }, true, 110).next;
+    const up = applyMemberWebhook(cfg, grace,
+      { id: "g6", type: "payment_succeeded", userId: "u1", tier: "high", amountCents: 7000, paidThroughDay: 430 }, true, 111);
+    expect(up.ok).toBe(true);
+    expect(up.next.subscriptions.get("u1")?.tier).toBe("high");
+    const downLate = applyMemberWebhook(cfg, up.next,
+      { id: "g7", type: "payment_succeeded", userId: "u1", tier: "entry", amountCents: 1500, paidThroughDay: 500 }, true, 431);
+    expect(downLate.ok).toBe(true);
+    expect(downLate.next.subscriptions.get("u1")?.tier).toBe("entry");
+  });
+});

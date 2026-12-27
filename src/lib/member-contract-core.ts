@@ -309,10 +309,13 @@ export function applyMemberWebhook(
     }
     // A cheaper/narrower payment never downgrades a tier already
     // paid ahead: the switches bought through paidThroughDay stay
-    // until that day passes. Upgrade (superset switches) and any
-    // tier change after the paid period ends remain allowed.
+    // until that day passes, in grace after cancel/failure too —
+    // grace preserves the paid period, it is not a downgrade door.
+    // Upgrade (superset switches) and any tier change after the
+    // paid period ends remain allowed.
     if (
-      cur && cur.status === "active" && cur.tier !== entry.tier &&
+      cur && (cur.status === "active" || cur.status === "grace") &&
+      cur.tier !== entry.tier &&
       validDay(cur.paidThroughDay) && cur.paidThroughDay >= todayDay
     ) {
       const curEntry = catalogEntry(cfg, cur.tier);

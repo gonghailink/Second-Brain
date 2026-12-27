@@ -27,7 +27,7 @@ describe("embedMany() input shape", () => {
   it("sends every text in one AI.run call and returns one vector per text, in order", async () => {
     const env = makeTestEnv();
     env.AI.run = vi.fn().mockResolvedValue({ data: [[1, 0], [0, 1]] });
-    const vectors = await embedMany(["a", "b"], env, DEFAULTS);
+    const vectors = await embedMany(["a", "b"], env, { ...DEFAULTS, EMBEDDING_DIM: 2 });
     expect(vi.mocked(env.AI.run).mock.calls).toHaveLength(1);
     expect(vi.mocked(env.AI.run).mock.calls[0][1]).toEqual({ text: ["a", "b"] });
     expect(vectors).toEqual([[1, 0], [0, 1]]);
@@ -41,8 +41,10 @@ describe("embedMany() input shape", () => {
 
   it("preserves order for identical or near-identical texts", async () => {
     const env = makeTestEnv();
-    env.AI.run = vi.fn().mockResolvedValue({ data: [[1, 1], [2, 2], [3, 3]] });
-    const vectors = await embedMany(["same", "same", "different"], env, DEFAULTS);
-    expect(vectors).toEqual([[1, 1], [2, 2], [3, 3]]);
+    // body89 dedup: identical texts embed once, mapped back per position.
+    env.AI.run = vi.fn().mockResolvedValue({ data: [[1, 1], [3, 3]] });
+    const vectors = await embedMany(["same", "same", "different"], env, { ...DEFAULTS, EMBEDDING_DIM: 2 });
+    expect(vi.mocked(env.AI.run).mock.calls[0][1]).toEqual({ text: ["same", "different"] });
+    expect(vectors).toEqual([[1, 1], [1, 1], [3, 3]]);
   });
 });

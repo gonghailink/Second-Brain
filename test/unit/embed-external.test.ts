@@ -192,6 +192,21 @@ describe("embedMany() external provider (fork patch #3)", () => {
     expect(vi.mocked(env.AI.run).mock.calls).toHaveLength(0);
   });
 
+  it("brain body105: refuses lone-surrogate embed input before any call, whole astral text passes", async () => {
+    const fetchMock = stubEmbeddingsFetch([]);
+    const env = makeTestEnv(undefined, { EMBEDDING_API_KEY: "test-key" });
+    env.AI.run = vi.fn();
+    await expect(embedMany(["ok", "bad\ud800text"], env, EXTERNAL)).rejects.toThrow(/lone surrogate/);
+    await expect(embed("bad\udc00", env, EXTERNAL)).rejects.toThrow(/lone surrogate/);
+    await expect(embedMany(["bad\ud800"], env, DEFAULTS)).rejects.toThrow(/lone surrogate/);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(vi.mocked(env.AI.run).mock.calls).toHaveLength(0);
+    // A whole astral character is not a lone surrogate: it embeds.
+    const okEnv = makeTestEnv();
+    okEnv.AI.run = vi.fn().mockResolvedValue({ data: [[1, 0, 0]] });
+    await expect(embedMany(["emoji \u{1f600} ok"], okEnv, { ...DEFAULTS, EMBEDDING_DIM: 3 })).resolves.toEqual([[1, 0, 0]]);
+  });
+
   it("refuses invalid dim, blank model and unknown kind before any embedding call", async () => {
     const fetchMock = stubEmbeddingsFetch([]);
     const env = makeTestEnv(undefined, {});

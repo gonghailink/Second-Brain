@@ -1530,6 +1530,17 @@ export async function embedMany(texts: readonly string[], env: Env, config: Read
   for (const text of snapshot) {
     if (typeof text !== "string" || text.trim() === "") throw new Error("embedMany: refusing to embed blank text");
   }
+  // Brain blueprint body105: body103/104 closed lone surrogates on the
+  // answer and chunk-boundary faces, but the embed input itself was
+  // never checked — a note/query carrying a JSON "\ud800" escape (or a
+  // caller-side slice) passed the blank check, and the first UTF-8
+  // encode on the way upstream silently rewrote the half-character
+  // to U+FFFD, so the stored vector indexes text the note never
+  // contained and recall can never match it honestly. Refuse before
+  // any batch/key read; whole astral characters pass untouched.
+  for (const text of snapshot) {
+    if (hasLoneSurrogate(text)) throw new Error("embedMany: refusing to embed text with a lone surrogate");
+  }
   // Brain blueprint body28: count/total-size ceiling (see constants).
   if (snapshot.length > MAX_EMBED_TEXTS || snapshot.reduce((sum, t) => sum + t.length, 0) > MAX_EMBED_TEXT_CHARS) throw new Error(`embedMany: texts must be at most ${MAX_EMBED_TEXTS} totalling ${MAX_EMBED_TEXT_CHARS} chars`);
   // Brain blueprint body5: config/kind are validated before any call, not

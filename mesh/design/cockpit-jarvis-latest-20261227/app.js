@@ -78,14 +78,16 @@ function selectChart(id){const c=CHART_TYPES.find(x=>x.id===id);if(!c)return nul
  if(typeof document!=='undefined')document.querySelectorAll('.chartBtn').forEach(el=>el.classList.toggle('selected',el.dataset.id===c.id));
  persist();return {chart:c.id,source:state.chartSource};}
 function setChartSource(src){if(!['mother','user'].includes(src))return null;state.chartSource=src;state.chartPref={type:state.chart,source:src,remembered:'local'};persist();return state.chartSource;}
-function dualprotoModels(config){const c=config||(typeof globalThis!=='undefined'?globalThis.DUALPROTO_MODELS:null)||{};
- const pick=v=>Array.isArray(v)?v.filter(x=>typeof x==='string'&&x.trim()).map(x=>x.trim()):[];
+function dualprotoModels(config){const raw=config===undefined?(typeof globalThis!=='undefined'?globalThis.DUALPROTO_MODELS:null):config;
+ const c=(raw&&typeof raw==='object'&&!Array.isArray(raw))?raw:{};
+ const pick=v=>{const out=[];if(!Array.isArray(v))return out;for(const x of v){if(typeof x!=='string')continue;const t=x.trim();if(!t||t.length>128||/[\s\u0000-\u001f\u007f]/.test(t)||out.includes(t))continue;out.push(t);if(out.length>=100)break;}return out;};
  return {claude:pick(c.claude),'openai-compatible':pick(c['openai-compatible'])};}
-function setByoKey(raw,model,config){const k=String(raw||'').trim();
- if(k.length<16||/\s/.test(k))return null;
+function setByoKey(raw,model,config){ // byo_key_gate: key/model only real strings, no coercion, bounded, no control chars
+ if(typeof raw!=='string')return null;const k=raw.trim();
+ if(k.length<16||k.length>512||/[\s\u0000-\u001f\u007f]/.test(k))return null;
  const kind=k.startsWith('sk-ant-')?'claude':'openai-compatible';
  const models=dualprotoModels(config)[kind];
- const m=model===undefined||model===null||model==='' ? null : String(model).trim();
+ const m=model===undefined||model===null||model==='' ? null : (typeof model==='string'?model.trim():'');
  if(m!==null&&!models.includes(m))
   return {error:'model_protocol_mismatch',set:false,kind:kind,model:null,modelsAvailable:models,layer:'user',sentToBus:false,persisted:false};
  state.byoKey={set:true,masked:'\u2022\u2022\u2022\u2022',kind:kind,model:m,layer:'user',sentToBus:false};

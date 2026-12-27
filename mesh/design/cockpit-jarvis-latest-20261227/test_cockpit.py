@@ -710,6 +710,23 @@ assert.strictEqual(m.setLight('chat','green',{source:'gw_bus',observed_at:'Dec 2
 assert.strictEqual(m.setLight('chat','green',{source:'y'.repeat(201),observed_at:'2026-12-27T14:50:00+08:00'}).error,'light_source_required');
 assert.strictEqual(m.presenceHeartbeat('helmsman',Date.parse('2999-01-01T00:00:00Z'),{source:'bus-presence',observed_at:'2999-01-01T00:00:00Z'}).ok,false);
 assert.strictEqual(m.presenceHeartbeat('helmsman',Date.parse('Dec 27, 2026'),{source:'bus-presence',observed_at:'Dec 27, 2026'}).ok,false);
+// byo key gate: coerced/overlong/control key and object model all rejected, state unchanged
+m.clearByoKey();
+assert.strictEqual(m.setByoKey({toString:()=>'sk-ant-'+'a'.repeat(20)}),null);
+assert.strictEqual(m.setByoKey(1234567890123456),null);
+assert.strictEqual(m.setByoKey(['sk-ant-'+'b'.repeat(20)]),null);
+assert.strictEqual(m.setByoKey(true),null);
+assert.strictEqual(m.setByoKey('x'.repeat(100000)),null);
+assert.strictEqual(m.setByoKey('sk-ant-'+'d'.repeat(10)+'\u0001'+'e'.repeat(10)),null);
+assert.strictEqual(m.state.byoKey.set,false);
+assert.strictEqual(m.setByoKey('sk-ant-'+'c'.repeat(20),{toString:()=>'claude-test-model'},cfg).error,'model_protocol_mismatch');
+assert.strictEqual(m.state.byoKey.set,false);
+assert.deepStrictEqual(m.dualprotoModels({claude:['a','a',' b c ','x'.repeat(5000),' ok-model ']}).claude,['a','ok-model']);
+assert.deepStrictEqual(m.dualprotoModels([]),{claude:[],'openai-compatible':[]});
+const kb=m.setByoKey('  sk-ant-'+'f'.repeat(20)+'  ','claude-test-model',cfg);
+assert.strictEqual(kb.set,true);assert.strictEqual(kb.kind,'claude');assert.strictEqual(kb.model,'claude-test-model');
+assert.ok(!JSON.stringify(m.state).includes('ffffffff'));
+m.clearByoKey();
 console.log('node ok');
 """, str(H/'app.js'), str(H.parents[2]/'public/js/i18n.js')], capture_output=True, text=True)
 if node.returncode != 0:
@@ -784,6 +801,7 @@ ck('status_snapshot_gate','statusFreshness' in js and 'stale snapshot, not curre
 ck('display_hologram_gate','cleanFinite' in js and 'bad_density' in js and 'bad_spin' in js and 'Number(v)||0' not in js)
 ck('group_time_gate','groupTimeGate' in js and 'duty_log_full' in js and 'announce_log_full' in js and 'decision_log_full' in js)
 ck('presence_light_time_gate','evidenceTimeGate(observed_at)' in js and 'evidenceTimeGate(observed)' in js and 'source.length>200' in js)
+ck('byo_key_gate','byo_key_gate' in js and "typeof raw!=='string'" in js and 'k.length>512' in js and "String(raw||'')" not in js)
 ck('evidence_time_gate','evidenceTimeGate' in js and 'EVIDENCE_FUTURE_SKEW_MS' in js and "isNaN(Date.parse(at))" not in js)
 for n, v in checks: print(n, 'PASS' if v else 'FAIL')
 ok = sum(v for _, v in checks)

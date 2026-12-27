@@ -1747,5 +1747,28 @@ function dualprotoDetect(raw,baseUrl){
  <ul class="member-list"><li>指挥官</li><li>六弟</li><li>军师引擎</li></ul></div>
 <div id="daily-group-msgs" data-wire="mesh"></div><div id="dev-group-msgs" data-wire="mesh"></div></section>
 <section id="cockpit-membership-task-center-head"><h2>任务中心</h2><div id="cockpit-membership-task-center"></div><p id="cockpit-membership-task-center-msg"></p></section><script defer src="js/membership-task-center.js"></script><script src="js/internal-groups.js"></script>
+<section id="member-visual-canvas" class="panel team-panel" data-internal-only="true" data-public-visible="false">
+<h2>会员可视化画布（内部总线直通）</h2>
+<p>拖节点排版，改档位价格与开关，导出配置先校验后落会员系统；停售 sellable=0、未收费，用户只在驾驶舱购买、会员地址不暴露。</p>
+<div id="mvc-board" style="position:relative;min-height:260px;border:1px solid currentColor;border-radius:12px;overflow:hidden"></div>
+<div id="mvc-tiers"></div>
+<button type="button" id="mvc-export">校验并导出配置</button>
+<pre id="mvc-out" role="status" aria-live="polite"></pre>
+</section>
+<script>
+(function(){
+var NODES=[["catalog","目录"],["subscription","订阅"],["entitlement","开关"],["payment","支付"],["invoice","账单"],["overdue","宽限"],["bus_ticket","总线验票"],["cockpit_buy","驾驶舱购买"]];
+var EDGES=[["catalog","subscription"],["subscription","entitlement"],["payment","subscription"],["payment","invoice"],["subscription","overdue"],["entitlement","bus_ticket"],["cockpit_buy","payment"]];
+var RESERVED=["matrix","call","strategist_api"];
+var tiers=[{id:"free",price_cents:0,switches:["data"]},{id:"entry",price_cents:1500,switches:["data"]},{id:"medium",price_cents:3500,switches:["data"]},{id:"advanced",price_cents:7000,switches:["data"]}];
+var board=document.getElementById("mvc-board"); if(!board) return;
+NODES.forEach(function(n,i){var d=document.createElement("div");d.textContent=n[1];d.dataset.node=n[0];d.draggable=true;d.style.cssText="position:absolute;padding:8px 12px;border:1px solid currentColor;border-radius:999px;cursor:grab;left:"+(20+(i%4)*180)+"px;top:"+(20+Math.floor(i/4)*110)+"px";d.addEventListener("dragend",function(e){d.style.left=Math.max(0,e.offsetX)+"px";d.style.top=Math.max(0,e.offsetY)+"px";});board.appendChild(d);});
+var box=document.getElementById("mvc-tiers");
+tiers.forEach(function(t){var l=document.createElement("label");l.textContent=t.id+" 价格(分) ";var inp=document.createElement("input");inp.type="number";inp.min="0";inp.value=t.price_cents;inp.dataset.tier=t.id;l.appendChild(inp);box.appendChild(l);});
+function validate(g){if(g.sellable!==0||g.charging!==false)return "stop_sale";if(g.buy_surface!=="cockpit_only"||g.address_exposed)return "surface";for(var i=0;i<g.tiers.length;i++){var t=g.tiers[i];if(!Number.isInteger(t.price_cents)||t.price_cents<0)return "price";if(t.switches.some(function(x){return RESERVED.indexOf(x)>=0;}))return "reserved";}return "ok";}
+document.getElementById("mvc-export").addEventListener("click",function(){document.querySelectorAll("#mvc-tiers input").forEach(function(inp){var t=tiers.find(function(x){return x.id===inp.dataset.tier;});t.price_cents=Number(inp.value);});var g={nodes:NODES.map(function(n){return{id:n[0]};}),edges:EDGES,tiers:tiers,sellable:0,charging:false,buy_surface:"cockpit_only",address_exposed:false};var v=validate(g);document.getElementById("mvc-out").textContent=v==="ok"?JSON.stringify(g,null,1):"拒绝："+v;});
+window.__mvcValidate=validate;
+})();
+</script>
 </body>
 </html>

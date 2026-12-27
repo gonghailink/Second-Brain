@@ -60,7 +60,7 @@ export async function handleWeatherRoute(
     if (!r || typeof r.tempC !== "number" || !Number.isFinite(r.tempC) || r.tempC < -90 || r.tempC > 60 || !r.source || !r.observedAt) {
       return json(503, { ok: false, error: "weather_backend_unavailable", tempC: null });
     }
-    return json(200, { ok: true, city, tempC: r.tempC, source: r.source, observed_at: r.observedAt, attribution: r.attribution ?? null });
+    return json(200, { ok: true, city, tempC: r.tempC, temp_c: r.tempC, source: r.source, observed_at: r.observedAt, attribution: r.attribution ?? null });
   } catch {
     return json(503, { ok: false, error: "weather_backend_unavailable", tempC: null });
   }

@@ -44,6 +44,7 @@ import {
 import { handleInternalGroupsRoute, INTERNAL_GROUPS_MESSAGES_PATH } from "../lib/internal-groups-route-core";
 import { listGwGroupMessages } from "../lib/internal-groups-gw-core";
 import { handleWeatherRoute, WEATHER_PATH } from "../lib/weather-route-core";
+import { createMetWeatherOrgan } from "../lib/weather-organ-core";
 import {
   handleTierConfigAdminRoute,
   TIER_CONFIG_ADMIN_PATH,
@@ -172,6 +173,9 @@ function flexiblePricingAdminDeps(cenv: CockpitEnv): FlexiblePricingAdminDeps {
 // so every /cockpit/* request passes here before static assets are served.
 // Login reuses the existing member token; no new keys are issued.
 type CockpitEnv = Env & { ASSETS: { fetch: (req: Request) => Promise<Response> } };
+// Weather organ singleton: Expires cache must survive across requests.
+let weatherOrgan: ReturnType<typeof createMetWeatherOrgan> | null = null;
+let weatherOrganUa = "";
 
 const LOGIN_HTML = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>驾驶舱登录</title></head>
@@ -514,9 +518,18 @@ export async function handleCockpitRoutes(
         return jsonError(404, "not_found");
       }
       if (url.pathname.toLowerCase() === WEATHER_PATH) {
-        // Weather organ via gw bus; no source wired yet -> 503 honest
-        // placeholder, never fabricated temperature.
-        const weatherRes = await handleWeatherRoute(request, url, decision.session);
+        // Weather organ via gw bus: MET Norway primary (free incl.
+        // commercial, CC BY 4.0). Real User-Agent must be configured
+        // (WEATHER_USER_AGENT: app+version+contact); absent -> organ
+        // throws -> 503 honest placeholder, never fabricated temp.
+        const weatherUa = (cenv as { WEATHER_USER_AGENT?: string }).WEATHER_USER_AGENT ?? "";
+        if (!weatherOrgan || weatherOrganUa !== weatherUa) {
+          weatherOrgan = createMetWeatherOrgan({ userAgent: weatherUa });
+          weatherOrganUa = weatherUa;
+        }
+        const weatherRes = await handleWeatherRoute(request, url, decision.session, {
+          fetchWeather: weatherOrgan.fetchWeather,
+        });
         if (weatherRes) return weatherRes;
         return jsonError(404, "not_found");
       }

@@ -1602,3 +1602,34 @@ describe("member contract reclaim no-subscription gate (body83)", () => {
     expect(live.next.subscriptions.get("u1")?.status).toBe("grace");
   });
 });
+
+describe("member contract reclaim dead-row gate (body84)", () => {
+  it("reclaim webhook on bare/unknown-tier/polluted-grace rows never reports success", () => {
+    const rows: MemberLedger[] = [
+      { seenEventIds: new Set(), subscriptions: new Map([["u1", { tier: "entry", status: "active" as const }]]) },
+      { seenEventIds: new Set(), subscriptions: new Map([["u1", { tier: "nope", status: "active" as const, paidThroughDay: 130 }]]) },
+      { seenEventIds: new Set(), subscriptions: new Map([["u1", { tier: "entry", status: "grace" as const, graceUntilDay: 107 }]]) },
+      { seenEventIds: new Set(), subscriptions: new Map([["u1", { tier: "entry", status: "grace" as const, paidThroughDay: 130, graceUntilDay: 999 }]]) },
+    ];
+    rows.forEach((ledger, i) => {
+      for (const type of ["refund", "cancel", "payment_failed"] as const) {
+        const r = applyMemberWebhook(cfg, ledger, { id: `e84-${i}-${type}`, type, userId: "u1" }, true, 110);
+        expect(r.ok).toBe(false);
+        expect(r.reason).toBe("no_active_subscription");
+        expect(r.ledgerFirst).toBe(true);
+        expect(r.next.subscriptions.get("u1")).toEqual(ledger.subscriptions.get("u1"));
+      }
+    });
+    const unpriced: MemberContractConfig = { ...cfg, catalog: cfg.catalog.map((e) => e.tier === "entry" ? { ...e, priceCents: null } : e) };
+    const r = applyMemberWebhook(unpriced, paid, { id: "e84-unpriced", type: "cancel", userId: "u1" }, true, 110);
+    expect(r.ok).toBe(false);
+    expect(r.reason).toBe("no_active_subscription");
+  });
+  it("well-formed live reclaim still works", () => {
+    const cancel = applyMemberWebhook(cfg, paid, { id: "e84live", type: "cancel", userId: "u1" }, true, 110);
+    expect(cancel.ok).toBe(true);
+    expect(cancel.next.subscriptions.get("u1")?.status).toBe("grace");
+    const refund = applyMemberWebhook(cfg, cancel.next, { id: "e84live2", type: "refund", userId: "u1" }, true, 111);
+    expect(refund.ok).toBe(true);
+  });
+});

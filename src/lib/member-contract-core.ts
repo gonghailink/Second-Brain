@@ -536,6 +536,31 @@ export function applyMemberWebhook(
     if (pollutedActive(cur)) {
       return { ok: false, reason: "no_active_subscription", dedup: false, ledgerFirst: true, next: { seenEventIds: seen, subscriptions: subs }, ...webhookCarry(event) };
     }
+    // Same dead-record rule for the other rows the entitlement
+    // face already refuses wholesale (body83 missing/ended,
+    // body78/79 unknown/unpriced tier, body49 bare grace): a
+    // bare active row (no paid-through basis), an active/grace
+    // row on an unknown/malformed/unpriced tier, or a polluted
+    // grace row (no paid-through day, no grace day, or a grace
+    // horizon past the configured grace) entitles nothing, so
+    // a reclaim webhook against it reclaims nothing — yet
+    // cancel/failure minted a bare grace row and reported ok,
+    // and payment_failed on polluted grace fell through ok
+    // untouched, ledgering a reclaim that never happened.
+    // Well-formed active/grace rows reclaim as before; ledger
+    // first still records the event, state stays untouched.
+    const reclaimEntry = catalogEntry(cfg, cur.tier);
+    if (
+      !validDay(cur.paidThroughDay) ||
+      reclaimEntry === "unknown" || reclaimEntry === null ||
+      reclaimEntry.priceCents === null ||
+      (cur.status === "grace" &&
+        (!validDay(cur.graceUntilDay) ||
+          (cur.graceUntilDay as number) >
+            Math.max(todayDay, cur.paidThroughDay as number) + graceCap(cfg)))
+    ) {
+      return { ok: false, reason: "no_active_subscription", dedup: false, ledgerFirst: true, next: { seenEventIds: seen, subscriptions: subs }, ...webhookCarry(event) };
+    }
     // A reclaim event that names a tier/amount/currency must
     // match the subscription on record: an entry-tier refund
     // (or an over-price/negative amount, or a refund settled

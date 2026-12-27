@@ -732,6 +732,18 @@ describe("membership catalogue face honesty", () => {
         tier("entry"), tier("medium"), tier("advanced")] },
       { ...honest(), tiers: [tier("free", { features: ["single chat"] }),
         tier("entry"), tier("medium"), tier("advanced")] },
+      // Feature superset chain broken: a higher tier missing a
+      // lower tier's feature lists a shrinking bundle the
+      // switch config (catalogue features' source) never emits.
+      { ...honest(), tiers: [
+        tier("free", { features: ["single_chat", "chart_basic"] }),
+        tier("entry"), tier("medium"), tier("advanced")] },
+      { ...honest(), tiers: [tier("free"),
+        tier("entry", { features: ["single_chat", "web_search"] }),
+        tier("medium"), tier("advanced")] },
+      { ...honest(), tiers: [tier("free"), tier("entry"),
+        tier("medium", { features: ["single_chat", "data_basic"] }),
+        tier("advanced")] },
       // Scalar face fields copied raw would serialize a nested
       // sellable=1/charging=true under the honest outer face.
       { ...honest(), tiers: [tier("free", {

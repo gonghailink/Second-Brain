@@ -285,6 +285,18 @@ function sanitizeCatalogue(raw: unknown): Record<string, unknown> | null {
       }
     }
   }
+  // Feature superset chain, same rule the tier-switch config
+  // enforces at write (supersetOk): catalogue features are the
+  // switch overlay, so a higher tier missing a lower tier's
+  // feature lists a shrinking bundle the contract would never
+  // grant that way — cockpit and contract naming different
+  // bundles. Applies on an invalid config too: the overlay is
+  // still the switch config, whose chain never breaks.
+  for (let i = 1; i < tiers.length; i++) {
+    const hi = new Set(tiers[i].features as string[]);
+    if ((tiers[i - 1].features as string[]).some((f) => !hi.has(f)))
+      return null;
+  }
   if ("ok" in c && c.ok !== true) return null;
   if ("state" in c && (typeof c.state !== "string" || !c.state.trim() ||
     c.state.length > 64)) return null;

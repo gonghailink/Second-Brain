@@ -91,6 +91,23 @@ function invalidUsage(u: any): boolean {
     sum(u.input_tokens, u.output_tokens, u.total_tokens);
 }
 
+// Brain blueprint body64: body59/61/62/63 gated shape/model/usage
+// claims, but every face allowed the identity claims (id / created /
+// system_fingerprint) without reading them — a result claiming
+// id 42, id "", created "now" or a numeric fingerprint beside a
+// clean answer/vector batch was digested as complete, the
+// upstream's own identity declaration contradicting itself. A
+// present id must be a non-empty string, created a non-negative
+// integer epoch, system_fingerprint a string; absent/null passes
+// (not every model reports them).
+function invalidIdentity(d: any): boolean {
+  if (!d || typeof d !== "object") return false;
+  if (d.id !== undefined && d.id !== null && (typeof d.id !== "string" || d.id === "")) return true;
+  if (d.created !== undefined && d.created !== null && (!Number.isInteger(d.created) || d.created < 0)) return true;
+  if (d.system_fingerprint !== undefined && d.system_fingerprint !== null && typeof d.system_fingerprint !== "string") return true;
+  return false;
+}
+
 function incompleteReason(d: any, expectedModel?: string): string | null {
   if (d?.error) return "error";
   // Brain blueprint body62: body61 gated the model claim on both
@@ -101,6 +118,7 @@ function incompleteReason(d: any, expectedModel?: string): string | null {
   // requested model; absent/null passes (not every model reports it).
   if (expectedModel !== undefined && d?.model !== undefined && d?.model !== null && d.model !== expectedModel) return "invalid_model";
   if (invalidUsage(d?.usage)) return "invalid_usage";
+  if (invalidIdentity(d)) return "invalid_identity";
   // Brain blueprint body46: the finish/error gates never checked the
   // answer's identity claims — a message/delta carrying role "user"
   // (echoed prompt, not the model's answer), a choice claiming
@@ -1082,7 +1100,7 @@ export async function embedMany(texts: readonly string[], env: Env, config: Read
     // placeholders pass.
     if (result && typeof result === "object") {
       for (const [k, v] of Object.entries(result)) {
-        if (["data", "shape", "error", "usage", "model", "object", "id"].includes(k)) continue;
+        if (["data", "shape", "error", "usage", "model", "object", "id", "created", "system_fingerprint"].includes(k)) continue;
         if (v === undefined || v === null || v === "") continue;
         if (Array.isArray(v) && v.length === 0) continue;
         throw new Error("embedMany: Workers AI embeddings response carries an extra channel field");
@@ -1101,6 +1119,10 @@ export async function embedMany(texts: readonly string[], env: Env, config: Read
     // Brain blueprint body63: same usage-claim gate as the chat faces.
     if (invalidUsage(result?.usage)) {
       throw new Error("embedMany: Workers AI embeddings response usage is inconsistent");
+    }
+    // Brain blueprint body64: same identity-claim gate as chat.
+    if (invalidIdentity(result)) {
+      throw new Error("embedMany: Workers AI embeddings response identity is inconsistent");
     }
     const data = result?.data as number[][] | undefined;
     if (!Array.isArray(data) || data.length !== batch.length) throw new Error(`embedMany: expected ${batch.length} vectors, got ${data?.length ?? 0}`);
@@ -1186,7 +1208,7 @@ async function embedExternalBatch(batch: readonly string[], env: Env, target: { 
     }
     return false;
   };
-  if (extraChannel(payload, ["id", "object", "data", "model", "usage", "error"])) {
+  if (extraChannel(payload, ["id", "object", "data", "model", "usage", "error", "created", "system_fingerprint"])) {
     throw new Error("embedMany: external embeddings response carries an extra channel field");
   }
   // Brain blueprint body61: same model-claim gate as the Workers
@@ -1197,6 +1219,10 @@ async function embedExternalBatch(batch: readonly string[], env: Env, target: { 
   // Brain blueprint body63: same usage-claim gate as the chat faces.
   if (invalidUsage(payload?.usage)) {
     throw new Error("embedMany: external embeddings response usage is inconsistent");
+  }
+  // Brain blueprint body64: same identity-claim gate as chat.
+  if (invalidIdentity(payload)) {
+    throw new Error("embedMany: external embeddings response identity is inconsistent");
   }
   const rows = payload?.data as { index?: number; embedding?: number[]; object?: string; error?: unknown }[] | undefined;
   if (!Array.isArray(rows) || rows.length !== batch.length) throw new Error(`embedMany: expected ${batch.length} vectors, got ${rows?.length ?? 0}`);

@@ -988,6 +988,7 @@ assert.strictEqual(m.claimWorkorder('dev','WO\u0007x','liudi'),null);
 assert.strictEqual(m.claimWorkorder('dev','WO65','liudi').ok,true);
 const t65=Date.now();
 assert.strictEqual(m.presenceHeartbeat('liudi',t65,{source:'bus\u0007fake',observed_at:new Date(t65).toISOString()}).ok,false);
+try{m.COMMANDS.push({id:'evil',label:'Open Evil'});}catch(e){} try{m.COMMANDS[0].id='forged';}catch(e){} assert.strictEqual(m.COMMANDS.length,23);assert.strictEqual(m.COMMANDS[0].id,'store');assert.deepStrictEqual(m.commandPalette('evil'),[]);assert.deepStrictEqual(m.commandPalette('forged'),[]);assert.deepStrictEqual(m.commandPalette('store'),['store']);assert.ok(Object.isFrozen(m.COMMANDS)&&m.COMMANDS.every(c=>Object.isFrozen(c)));
 (async()=>{globalThis.fetch=async()=>({ok:true,json:async()=>({sellable:0,charging:false,catalogue:{sellable:0,charging:false,tiers:[{tier:'free',price_cents:0},{tier:'entry',price_cents:1500},{tier:'medium',price_cents:3500},{tier:'advanced',price_cents:7000}]}})});const cp75=await m.loadCatalogue();assert.strictEqual(m.tierPriceLabel('advanced'),'$70');cp75.advanced=1;cp75.free=999;assert.strictEqual(m.tierPriceLabel('advanced'),'$70');assert.strictEqual(m.tierPriceLabel('free'),'$0');assert.strictEqual(m.previewTier('advanced').price,70);globalThis.fetch=async()=>{throw new Error('down')};const cq75=await m.loadCatalogue();assert.strictEqual(m.tierPriceLabel('advanced'),'—');cq75.advanced=1;assert.strictEqual(m.tierPriceLabel('advanced'),'—');console.log('node ok');})().catch(e=>{console.error(e);process.exit(1);});
 """, str(H/'app.js'), str(H.parents[2]/'public/js/i18n.js')], capture_output=True, text=True)
 if node.returncode != 0:
@@ -1090,6 +1091,7 @@ ck('weather_source_text_gate','weather_source_text_gate' in js and 'cleanPersonT
 ck('junshi_source_text_gate','junshi_source_text_gate' in js and 'cleanPersonText(e.source,200)' in js and 'cleanPersonText(snap.source,200)' in js)
 ck('mention_boundary_gate','mention_boundary_gate' in js and 'parseMentions(m.text)' in js and "includes('@'+member)" not in js)
 ck('catalogue_alias_gate','catalogue_alias_gate' in js and 'return Object.assign({},cataloguePrices)' in js and 'return cataloguePrices' not in js)
+ck('command_palette_alias_gate','command_palette_alias_gate' in js and 'Object.freeze(COMMANDS)' in js)
 for n, v in checks: print(n, 'PASS' if v else 'FAIL')
 ok = sum(v for _, v in checks)
 print(f"{ok}/{len(checks)}")

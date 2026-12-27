@@ -1386,3 +1386,4 @@ function renderGroupAnnounce(){const b=document.getElementById('groupAnnounceBox
  b.textContent='内部两群公告 '+a.total+' · 决策 '+d.count+' 待入脑 '+d.pendingBrainWrite+' · 分开不混';}
 if(typeof COMMANDS!=='undefined')COMMANDS.push({id:'groupannounce',label:'Open Group announce 内部两群公告决策'});
 if(typeof module!=='undefined')Object.assign(module.exports,{postGroupAnnouncement,ackGroupAnnouncement,groupAnnouncementBoard,recordGroupDecision,groupDecisionBoard});
+COMMANDS.forEach(c=>Object.freeze(c));Object.freeze(COMMANDS); // command_palette_alias_gate: palette commands frozen after all registrations, no forged/renamed commands

@@ -84,6 +84,35 @@ describe("skill center cockpit face", () => {
     expect(audit.scope).toBe("admin_panel");
     expect(audit.can_annotate).toBe(true);
   });
+  it("stored polluted rows rebuild: bad key skipped, text stripped/capped, future use not frequent", async () => {
+    const polluted = [
+      ev("user_skill_registered", { skill_key: "bad\ud800key", name_zh: "坏", category: "x" }, 100),
+      ev("user_skill_registered", { skill_key: "k".repeat(129), name_zh: "长", category: "x" }, 101),
+      { event: "user_skill_registered", payload: "null", created_at: 102 },
+      { event: "user_skill_registered",
+        payload: JSON.stringify({ skill_key: "big", name_zh: "n".repeat(20000) }),
+        created_at: 103 },
+      ev("user_skill_registered",
+        { skill_key: "real", name_zh: "真\ud800技能😀", category: "类\udc00别", self_built: true }, 104),
+      ev("user_skill_used", { skill_key: "real" }, NOW + 86400000),
+      ev("user_skill_annotated",
+        { skill_key: "real", note_zh: "注\ud800" + "x".repeat(600), watch: true }, NOW),
+    ];
+    const r: any = await planSkillCenterFace(dbOf(ledger(), polluted) as any,
+      { userId: "u1", role: "member" }, undefined, NOW);
+    expect(r.ok).toBe(true);
+    expect(r.total_count).toBe(1);
+    const real = r.skills[0];
+    expect(real.skill_key).toBe("real");
+    expect(real.name_zh).toBe("真技能😀");
+    expect(real.category).toBe("类别");
+    expect(real.use_count).toBe(1);
+    expect(real.last_used_at).toBeNull();
+    expect(real.usage).toBe("dusty");
+    expect(real.note_zh.length).toBe(500);
+    expect(real.note_zh.startsWith("注x")).toBe(true);
+    expect(JSON.stringify(r)).not.toMatch(/[\ud800-\udfff]/u);
+  });
   it("frontend posts skill_center, renders backend fields, refuses malformed", async () => {
     let body: any;
     const payload = {

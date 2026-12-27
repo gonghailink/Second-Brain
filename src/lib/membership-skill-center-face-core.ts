@@ -11,6 +11,9 @@
 // scoped; admin may audit a target. price=null,
 // purchasable=false until payment opening.
 import { planAccountRecordFace } from "./membership-account-record-face-core";
+import {
+  hasLoneSurrogate, sliceWholeChars, stripLoneSurrogates,
+} from "../text/chunk";
 
 type SkillCenterDb = {
   prepare(sql: string): {
@@ -52,23 +55,43 @@ export async function planSkillCenterFace(
     last_used_at: number | null; note_zh: string | null;
     watch: boolean;
   };
+  // Stored rows rebuild to producer shape (会员技能中心存量面):
+  // a polluted ledger row (old writer, hand-edited DB) carried
+  // unbounded lone-surrogate skill_key/name/category/note raw to
+  // the cockpit — the first UTF-8 encode rewrites the half-char
+  // to U+FFFD, so the face shows text the ledger never held and
+  // a lone-surrogate key collides with the replacement-char key.
+  // Payload was parsed unbounded and a "null" payload threw the
+  // whole face; a future used_at faked 常用. Bad identity rows
+  // skip whole (never strip-and-collide); display text strips
+  // half-chars and whole-char caps; bad/future use time counts
+  // the use but never sets last_used_at.
+  const cleanText = (v: unknown, max: number): string | null => {
+    if (typeof v !== "string") return null;
+    const cleaned = sliceWholeChars(stripLoneSurrogates(v), max);
+    return cleaned ? cleaned : null;
+  };
   const byKey = new Map<string, Skill>();
   for (const row of rows) {
+    if (typeof row.payload !== "string" ||
+        row.payload.length > 16384) continue;
     let p: Record<string, unknown>;
     try {
       p = JSON.parse(row.payload);
     } catch {
       continue;
     }
+    if (!p || typeof p !== "object" || Array.isArray(p)) continue;
     const key = typeof p.skill_key === "string" ? p.skill_key : "";
-    if (!key) continue;
+    if (!key || key.length > 128 || key.trim() !== key ||
+        hasLoneSurrogate(key)) continue;
     if (row.event === "user_skill_registered") {
       // Re-register refreshes name/category, keeps usage.
       const prev = byKey.get(key);
       byKey.set(key, {
         skill_key: key,
-        name_zh: typeof p.name_zh === "string" && p.name_zh ? p.name_zh : key,
-        category: typeof p.category === "string" && p.category ? p.category : "未分类",
+        name_zh: cleanText(p.name_zh, 256) ?? key,
+        category: cleanText(p.category, 64) ?? "未分类",
         self_built: p.self_built === true,
         use_count: prev?.use_count ?? 0,
         last_used_at: prev?.last_used_at ?? null,
@@ -79,11 +102,14 @@ export async function planSkillCenterFace(
       const s = byKey.get(key);
       if (!s) continue; // use of unregistered skill: no fake row
       s.use_count += 1;
-      s.last_used_at = Math.max(s.last_used_at ?? 0, row.created_at);
+      if (Number.isFinite(row.created_at) && row.created_at > 0 &&
+          row.created_at <= nowMs + 60000) {
+        s.last_used_at = Math.max(s.last_used_at ?? 0, row.created_at);
+      }
     } else if (row.event === "user_skill_annotated") {
       const s = byKey.get(key);
       if (!s) continue;
-      s.note_zh = typeof p.note_zh === "string" && p.note_zh ? p.note_zh : null;
+      s.note_zh = cleanText(p.note_zh, 500);
       s.watch = p.watch === true;
     }
   }

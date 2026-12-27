@@ -308,16 +308,28 @@ export async function chatComplete(
   // An unknown provider must not silently fall back to Workers AI, a blank
   // model/message cannot be routed, a non-positive budget burns a call for
   // nothing, and the external base must be a clean https URL before fetch.
-  if (config.CHAT_PROVIDER !== "workers-ai" && config.CHAT_PROVIDER !== "external") throw new Error("chatComplete: CHAT_PROVIDER must be workers-ai or external");
-  if (typeof opts.model !== "string" || opts.model.trim() === "" || typeof opts.externalModel !== "string" || opts.externalModel.trim() === "") throw new Error("chatComplete: model must not be blank");
+  // Brain blueprint body31: body30 snapshotted the messages, but the
+  // scalar opts/config fields were still re-read — a getter-backed
+  // maxTokens validated at 80 and sent 100000000 upstream (body20's
+  // ceiling bypassed), and a getter externalModel validated non-blank
+  // then routed under "". Read each scalar exactly once; validation,
+  // routing and both send paths use only the snapshot. Every shipped
+  // caller passes plain values.
+  const provider = config.CHAT_PROVIDER;
+  const rawModel = opts.model;
+  const rawExternalModel = opts.externalModel;
+  const maxTokens = opts.maxTokens;
+  const rawMessages = opts.messages;
+  if (provider !== "workers-ai" && provider !== "external") throw new Error("chatComplete: CHAT_PROVIDER must be workers-ai or external");
+  if (typeof rawModel !== "string" || rawModel.trim() === "" || typeof rawExternalModel !== "string" || rawExternalModel.trim() === "") throw new Error("chatComplete: model must not be blank");
   // Brain blueprint body25: body24 trimmed pasted keys, but model names
   // were forwarded as-is — a padded " @cf/..." external model failed the
   // startsWith("@cf/") hold-back check and was routed external under a
   // bogus name, and a padded Workers model burned the call the same way.
   // Surrounding whitespace is never part of a model name; trim once here
   // so routing and the upstream call see the same name.
-  const modelOpt = opts.model.trim();
-  const externalModel = opts.externalModel.trim();
+  const modelOpt = rawModel.trim();
+  const externalModel = rawExternalModel.trim();
   // Brain blueprint body29: body25 trimmed surrounding pad, but a model
   // name with INTERNAL whitespace ("nvidia/ nemotron", a pasted line
   // break mid-name) is still no model at all — it routed under a bogus
@@ -329,7 +341,7 @@ export async function chatComplete(
   // upstream to burn a call on a shape no shipped caller uses. Every
   // caller sends system/user only; assistant stays allowed for a future
   // few-shot caller. Anything else fails closed before any call.
-  if (!Array.isArray(opts.messages) || opts.messages.length === 0) throw new Error("chatComplete: messages must not be blank and roles must be system, user or assistant");
+  if (!Array.isArray(rawMessages) || rawMessages.length === 0) throw new Error("chatComplete: messages must not be blank and roles must be system, user or assistant");
   // Brain blueprint body30: body21/body27 validated role and total size,
   // but the caller's objects were forwarded as-is — extra fields (a huge
   // name, tool_calls) rode upstream uncounted, and a getter-backed
@@ -339,21 +351,21 @@ export async function chatComplete(
   // holes with undefined so they fail below instead of forwarding as
   // null); validation and both send paths use only the snapshot. Every
   // shipped caller sends plain {role, content} objects.
-  const messages: ChatMessage[] = Array.from(opts.messages, m => ({ role: m?.role as string, content: m?.content as string }));
+  const messages: ChatMessage[] = Array.from(rawMessages, m => ({ role: m?.role as string, content: m?.content as string }));
   if (messages.some(m => (m.role !== "system" && m.role !== "user" && m.role !== "assistant") || typeof m.content !== "string" || m.content.trim() === "")) throw new Error("chatComplete: messages must not be blank and roles must be system, user or assistant");
   // Brain blueprint body27: count/total-size ceiling (see constants).
   if (messages.length > MAX_CHAT_MESSAGES || messages.reduce((sum, m) => sum + m.content.length, 0) > MAX_CHAT_MESSAGE_CHARS) throw new Error(`chatComplete: messages must be at most ${MAX_CHAT_MESSAGES} totalling ${MAX_CHAT_MESSAGE_CHARS} chars`);
-  if (!Number.isInteger(opts.maxTokens) || opts.maxTokens < 1 || opts.maxTokens > MAX_CHAT_MAX_TOKENS) throw new Error(`chatComplete: maxTokens must be a positive integer up to ${MAX_CHAT_MAX_TOKENS}`);
-  if (config.CHAT_PROVIDER === "external" && !externalModel.startsWith("@cf/")) {
+  if (!Number.isInteger(maxTokens) || maxTokens < 1 || maxTokens > MAX_CHAT_MAX_TOKENS) throw new Error(`chatComplete: maxTokens must be a positive integer up to ${MAX_CHAT_MAX_TOKENS}`);
+  if (provider === "external" && !externalModel.startsWith("@cf/")) {
     const chatApiBase = cleanExternalBase(config.CHAT_API_BASE, "chatComplete: CHAT_API_BASE");
-    return chatExternal(env, { ...config, CHAT_API_BASE: chatApiBase }, { ...opts, externalModel, messages });
+    return chatExternal(env, chatApiBase, { externalModel, messages, maxTokens });
   }
   // Workers AI path: the shipped model by default; under an external
   // provider, a slot held back by a "@cf/" external model uses that model.
-  const model = config.CHAT_PROVIDER === "external" ? externalModel : modelOpt;
+  const model = provider === "external" ? externalModel : modelOpt;
   const stream = await withWorkersTimeout(env.AI.run(model as any, {
     messages,
-    max_tokens: opts.maxTokens,
+    max_tokens: maxTokens,
     stream: true,
   }), WORKERS_CHAT_TIMEOUT_MS, "chatComplete");
   const text = await readStreamText(stream as ReadableStream);
@@ -443,12 +455,12 @@ function externalKey(...candidates: (string | undefined)[]): string | undefined 
 
 async function chatExternal(
   env: Env,
-  config: Readonly<Config>,
+  chatApiBase: string,
   opts: { externalModel: string; messages: readonly ChatMessage[]; maxTokens: number },
 ): Promise<string> {
   const key = externalKey(env.CHAT_API_KEY, env.EMBEDDING_API_KEY);
   if (!key) throw new Error("chatComplete: the external chat provider is configured but neither the CHAT_API_KEY nor the EMBEDDING_API_KEY secret is set");
-  const response = await fetch(`${config.CHAT_API_BASE.replace(/\/+$/, "")}/chat/completions`, {
+  const response = await fetch(`${chatApiBase.replace(/\/+$/, "")}/chat/completions`, {
     method: "POST",
     signal: AbortSignal.timeout(EXTERNAL_CHAT_TIMEOUT_MS),
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
@@ -565,13 +577,21 @@ export async function embedMany(texts: readonly string[], env: Env, config: Read
   // truncate external vectors to an empty/short prefix (silent recall
   // poison), a blank model cannot be routed, and an unknown kind would be
   // forwarded as a bogus input_type to the external endpoint.
-  if (!Number.isInteger(config.EMBEDDING_DIM) || config.EMBEDDING_DIM < 1 || config.EMBEDDING_DIM > MAX_EMBEDDING_DIM) throw new Error(`embedMany: EMBEDDING_DIM must be a positive integer up to ${MAX_EMBEDDING_DIM}`);
-  if (typeof config.EMBEDDING_MODEL !== "string" || config.EMBEDDING_MODEL.trim() === "") throw new Error("embedMany: EMBEDDING_MODEL must not be blank");
+  // Brain blueprint body31: same scalar re-read hole as chatComplete —
+  // a getter EMBEDDING_DIM validated at 2 and read 0 at truncation,
+  // returning an empty vector to poison recall, and a getter model
+  // validated non-blank then routed under "". Snapshot once.
+  const dim = config.EMBEDDING_DIM;
+  const rawEmbeddingModel = config.EMBEDDING_MODEL;
+  const embeddingProvider = config.EMBEDDING_PROVIDER;
+  const rawEmbeddingApiBase = config.EMBEDDING_API_BASE;
+  if (!Number.isInteger(dim) || dim < 1 || dim > MAX_EMBEDDING_DIM) throw new Error(`embedMany: EMBEDDING_DIM must be a positive integer up to ${MAX_EMBEDDING_DIM}`);
+  if (typeof rawEmbeddingModel !== "string" || rawEmbeddingModel.trim() === "") throw new Error("embedMany: EMBEDDING_MODEL must not be blank");
   // Brain blueprint body25: same padded-model hole on the embeddings
   // face — " @cf/..." failed the startsWith hold-back, the batch-size
   // regex and the bge-m3 equality (dropping truncate_inputs), routing
   // a bogus name external. Trim once; every check below uses this name.
-  const embeddingModel = config.EMBEDDING_MODEL.trim();
+  const embeddingModel = rawEmbeddingModel.trim();
   // Brain blueprint body29: same internal-whitespace hole on the
   // embeddings face (see chatComplete) — no shipped embedding model
   // name contains whitespace; fail closed before any call.
@@ -580,10 +600,10 @@ export async function embedMany(texts: readonly string[], env: Env, config: Read
   // Brain blueprint body6: an unknown provider must not silently fall back
   // to Workers AI with a non-@cf model (bogus route, burned quota), and the
   // external base must be a clean https URL before any call is made.
-  if (config.EMBEDDING_PROVIDER !== "workers-ai" && config.EMBEDDING_PROVIDER !== "external") throw new Error("embedMany: EMBEDDING_PROVIDER must be workers-ai or external");
-  const external = config.EMBEDDING_PROVIDER === "external" && !embeddingModel.startsWith("@cf/");
+  if (embeddingProvider !== "workers-ai" && embeddingProvider !== "external") throw new Error("embedMany: EMBEDDING_PROVIDER must be workers-ai or external");
+  const external = embeddingProvider === "external" && !embeddingModel.startsWith("@cf/");
   // Brain blueprint body26: same padded-base hole on the embeddings face.
-  const embeddingApiBase = external ? cleanExternalBase(config.EMBEDDING_API_BASE, "embedMany: EMBEDDING_API_BASE") : config.EMBEDDING_API_BASE;
+  const embeddingApiBase = external ? cleanExternalBase(rawEmbeddingApiBase, "embedMany: EMBEDDING_API_BASE") : rawEmbeddingApiBase;
   // The external path batches at a conservative 25 whatever the model: the
   // endpoint behind gw allows 40 calls/minute, and small batches keep a long
   // note's chunks to a handful of calls.
@@ -593,7 +613,7 @@ export async function embedMany(texts: readonly string[], env: Env, config: Read
   for (let i = 0; i < snapshot.length; i += size) {
     const batch = snapshot.slice(i, i + size);
     if (external) {
-      out.push(...(await embedExternalBatch(batch, env, { ...config, EMBEDDING_MODEL: embeddingModel, EMBEDDING_API_BASE: embeddingApiBase }, kind)));
+      out.push(...(await embedExternalBatch(batch, env, { model: embeddingModel, base: embeddingApiBase, dim }, kind)));
       continue;
     }
     const input = embeddingModel === "@cf/baai/bge-m3" ? { text: batch, truncate_inputs: true } : { text: batch };
@@ -615,7 +635,7 @@ export async function embedMany(texts: readonly string[], env: Env, config: Read
       // Brain blueprint body4: consistent with each other is not enough —
       // the vector must match the index dimension (EMBEDDING_DIM), or a
       // model swap silently writes vectors the index cannot compare.
-      if (row.length !== config.EMBEDDING_DIM) throw new Error("embedMany: Workers AI vector dimension does not match EMBEDDING_DIM");
+      if (row.length !== dim) throw new Error("embedMany: Workers AI vector dimension does not match EMBEDDING_DIM");
     }
     out.push(...data);
   }
@@ -631,14 +651,14 @@ export async function embedMany(texts: readonly string[], env: Env, config: Read
  * (cosine) at unit length. Same contract as the Workers AI path above: a
  * count mismatch throws rather than pairing a vector with the wrong text.
  */
-async function embedExternalBatch(batch: readonly string[], env: Env, config: Readonly<Config>, kind: EmbedKind): Promise<number[][]> {
+async function embedExternalBatch(batch: readonly string[], env: Env, target: { model: string; base: string; dim: number }, kind: EmbedKind): Promise<number[][]> {
   const key = externalKey(env.EMBEDDING_API_KEY);
   if (!key) throw new Error("embedMany: the external embedding provider is configured but the EMBEDDING_API_KEY secret is not set");
-  const response = await fetch(`${config.EMBEDDING_API_BASE.replace(/\/+$/, "")}/embeddings`, {
+  const response = await fetch(`${target.base.replace(/\/+$/, "")}/embeddings`, {
     method: "POST",
     signal: AbortSignal.timeout(EXTERNAL_EMBEDDING_TIMEOUT_MS),
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
-    body: JSON.stringify({ model: config.EMBEDDING_MODEL, input: batch, input_type: kind, encoding_format: "float" }),
+    body: JSON.stringify({ model: target.model, input: batch, input_type: kind, encoding_format: "float" }),
   });
   if (!response.ok) {
     await response.body?.cancel().catch(() => {});
@@ -657,12 +677,12 @@ async function embedExternalBatch(batch: readonly string[], env: Env, config: Re
       throw new Error("embedMany: external embeddings response has duplicate or out-of-range index");
     }
     seen.add(row.index);
-    if (!Array.isArray(row.embedding) || row.embedding.length < config.EMBEDDING_DIM || !row.embedding.every(v => typeof v === "number" && Number.isFinite(v))) {
+    if (!Array.isArray(row.embedding) || row.embedding.length < target.dim || !row.embedding.every(v => typeof v === "number" && Number.isFinite(v))) {
       throw new Error("embedMany: external embeddings response row has no finite embedding array");
     }
   }
   const ordered = [...rows].sort((a, b) => a.index - b.index);
-  return ordered.map(row => truncateRenormalize(row.embedding as number[], config.EMBEDDING_DIM));
+  return ordered.map(row => truncateRenormalize(row.embedding as number[], target.dim));
 }
 
 /** The first `dim` components of `vector`, scaled back to unit length.

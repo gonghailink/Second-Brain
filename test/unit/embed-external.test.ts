@@ -301,4 +301,24 @@ describe("embedMany() external provider (fork patch #3)", () => {
     await expect(embedMany(sparse, env, EXTERNAL)).rejects.toThrow(/blank text/);
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
+  it("brain body31: scalar config snapshot once, getter second-reads never reach upstream", async () => {
+    const fetchMock = stubEmbeddingsFetch([{ index: 0, embedding: [3, 4, 99] }]);
+    const env = makeTestEnv(); (env as any).EMBEDDING_API_KEY = "test-key";
+    // EMBEDDING_DIM validates at 2; the 0 second read must not truncate
+    // the vector to empty.
+    let dimReads = 0;
+    const evilDim: any = { ...EXTERNAL };
+    Object.defineProperty(evilDim, "EMBEDDING_DIM", { enumerable: true, get: () => (++dimReads <= 1 ? 2 : 0) });
+    const [vector] = await embedMany(["a"], env, evilDim);
+    expect(vector).toHaveLength(2);
+    expect(vector[0]).toBeCloseTo(0.6);
+    expect(vector[1]).toBeCloseTo(0.8);
+    // EMBEDDING_MODEL validates non-blank; the blank second read must
+    // not route under "".
+    let modelReads = 0;
+    const evilModel: any = { ...EXTERNAL };
+    Object.defineProperty(evilModel, "EMBEDDING_MODEL", { enumerable: true, get: () => (++modelReads <= 1 ? EXTERNAL.EMBEDDING_MODEL : "") });
+    await embedMany(["a"], env, evilModel);
+    expect(JSON.parse(String(fetchMock.mock.calls[1][1].body)).model).toBe(EXTERNAL.EMBEDDING_MODEL);
+  });
 });

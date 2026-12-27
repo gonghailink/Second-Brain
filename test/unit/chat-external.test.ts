@@ -132,6 +132,29 @@ describe("chatComplete() external provider (fork patch #4)", () => {
     expect(vi.mocked(held.AI.run).mock.calls[0][1].messages).toEqual([{ role: "user", content: "hello" }]);
   });
 
+  it("brain body31: scalar opts/config snapshot once, getter second-reads never reach upstream", async () => {
+    const fetchMock = stubChatFetch("ok");
+    const env = makeTestEnv(); (env as any).CHAT_API_KEY = "test-key";
+    // maxTokens validates at 80; the huge second read must not be sent.
+    let tokenReads = 0;
+    const evilTokens: any = { ...OPTS };
+    Object.defineProperty(evilTokens, "maxTokens", { enumerable: true, get: () => (++tokenReads <= 1 ? 80 : 100000000) });
+    await chatComplete(env, EXTERNAL, evilTokens);
+    expect(JSON.parse(String(fetchMock.mock.calls[0][1].body)).max_tokens).toBe(EXTERNAL_CHAT_MIN_MAX_TOKENS);
+    // externalModel validates non-blank; the blank second read must not route.
+    let modelReads = 0;
+    const evilModel: any = { ...OPTS };
+    Object.defineProperty(evilModel, "externalModel", { enumerable: true, get: () => (++modelReads <= 1 ? OPTS.externalModel : "") });
+    await chatComplete(env, EXTERNAL, evilModel);
+    expect(JSON.parse(String(fetchMock.mock.calls[1][1].body)).model).toBe(OPTS.externalModel);
+    // CHAT_PROVIDER flips after validation; routing keeps the snapshot.
+    let providerReads = 0;
+    const evilConfig: any = { ...EXTERNAL };
+    Object.defineProperty(evilConfig, "CHAT_PROVIDER", { enumerable: true, get: () => (++providerReads <= 1 ? "external" : "workers-ai") });
+    await chatComplete(env, evilConfig, OPTS);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
   it("throws before any fetch when neither chat nor embedding key is set", async () => {
     const fetchMock = stubChatFetch("ok");
     const env = makeTestEnv();

@@ -381,6 +381,22 @@ export function applyMemberWebhook(
     ) {
       return { ok: false, reason: "no_active_subscription", dedup: false, ledgerFirst: true, next: { seenEventIds: seen, subscriptions: subs } };
     }
+    // Same rule on the grace branch below: a polluted grace row
+    // the entitlement face already refuses (no paid-through day,
+    // no grace day, a horizon past the configured grace, or
+    // grace already expired) must not refund-webhook into fresh
+    // grace from today — that resurrects switches the row never
+    // entitled, with the money already back. Well-formed cancel
+    // grace and late-failure grace (body48) still refund.
+    if (
+      event.type === "refund" && cur && cur.status === "grace" &&
+      (!validDay(cur.paidThroughDay) || !validDay(cur.graceUntilDay) ||
+        (cur.graceUntilDay as number) < todayDay ||
+        (cur.graceUntilDay as number) >
+          Math.max(todayDay, cur.paidThroughDay as number) + graceCap(cfg))
+    ) {
+      return { ok: false, reason: "no_active_subscription", dedup: false, ledgerFirst: true, next: { seenEventIds: seen, subscriptions: subs } };
+    }
     if (cur && cur.status === "grace" && event.type === "refund") {
       // Refund after cancel/failure: the money is back, so the
       // paid-period grace preserved by body39 ends — grace runs

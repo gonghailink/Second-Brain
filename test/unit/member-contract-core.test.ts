@@ -687,3 +687,41 @@ describe("member contract ended-row rejoin gate (body52)", () => {
     expect(year.ok).toBe(true);
   });
 });
+
+describe("member contract refund webhook polluted grace gate (body53)", () => {
+  const ledgerOf = (sub: unknown): MemberLedger => ({
+    seenEventIds: new Set(),
+    subscriptions: new Map([["u1", sub as never]]),
+  });
+  it("polluted or expired grace row cannot refund-webhook into fresh grace", () => {
+    for (const [sub, today] of [
+      [{ tier: "high", status: "grace", paidThroughDay: 130 }, 110],
+      [{ tier: "high", status: "grace", graceUntilDay: 117 }, 110],
+      [{ tier: "high", status: "grace", paidThroughDay: 130, graceUntilDay: 500 }, 110],
+      [{ tier: "high", status: "grace", paidThroughDay: 130, graceUntilDay: 137 }, 200],
+    ] as const) {
+      const r = applyMemberWebhook(cfg, ledgerOf(sub),
+        { id: `r53-${today}-${JSON.stringify(sub).length}`, type: "refund", userId: "u1" }, true, today);
+      expect(r.ok).toBe(false);
+      expect(r.reason).toBe("no_active_subscription");
+      expect(r.next.subscriptions.get("u1")).toEqual(sub);
+      expect(memberEntitlement(cfg, r.next, "u1", "api", false, today)).toBe(false);
+    }
+  });
+  it("well-formed cancel and late-failure grace still refund-webhook", () => {
+    const cancelGrace = applyMemberWebhook(cfg, paid,
+      { id: "r53b", type: "cancel", userId: "u1" }, true, 110).next;
+    const refund = applyMemberWebhook(cfg, cancelGrace,
+      { id: "r53c", type: "refund", userId: "u1" }, true, 111);
+    expect(refund.ok).toBe(true);
+    expect(refund.next.subscriptions.get("u1")?.graceUntilDay).toBe(118);
+    expect(memberEntitlement(cfg, refund.next, "u1", "data1", false, 118)).toBe(true);
+    const lateGrace = applyMemberWebhook(cfg, paid,
+      { id: "r53d", type: "payment_failed", userId: "u1" }, true, 200).next;
+    const lateRefund = applyMemberWebhook(cfg, lateGrace,
+      { id: "r53e", type: "refund", userId: "u1" }, true, 201);
+    expect(lateRefund.ok).toBe(true);
+    expect(lateRefund.next.subscriptions.get("u1")?.graceUntilDay).toBe(207);
+    expect(memberEntitlement(cfg, lateRefund.next, "u1", "data1", false, 207)).toBe(true);
+  });
+});

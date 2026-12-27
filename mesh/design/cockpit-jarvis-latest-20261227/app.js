@@ -316,13 +316,27 @@ function mediaUrlCredentialFree(u){ // media_url_credential_gate: credential-bea
  for(const k of u.searchParams.keys())if(bad.has(norm(k)))return false;
  let raw='';try{raw=decodeURIComponent((u.search||'')+'&'+String(u.hash||'').replace(/^#/,'')).toLowerCase();}catch(e){return false;}
  return !/(?:^|[?&#;])(?:[a-z0-9_-]*(?:token|api[_-]?key|secret|password|passwd|authorization|signature|credential|private[_-]?key)[a-z0-9_-]*)\s*=/.test(raw);}
+function mediaUrlPathHonest(u,rawUrl){if(/%2e|%5c|%00/i.test(rawUrl||''))return false; // media_url_path_gate: credential/traversal/executable path never registers as playing media
+ let path='';try{path=decodeURIComponent(u.pathname||'');path=decodeURIComponent(path);}catch(e){return false;}
+ const low=path.toLowerCase();
+ if(/[\u0000-\u0020\u007f\\]/.test(path)||low.includes(';'))return false;
+ const segs=low.split('/').filter(Boolean);
+ const cred=new Set(['token','accesstoken','refreshtoken','apikey','secret','password','passwd','auth','authorization','signature','session','sessionid','credential','credentials','privatekey','clientsecret']);
+ const norm=k=>String(k).replace(/[^a-z0-9]/g,'');
+ const badExt=new Set(['exe','dll','so','dylib','sh','bat','cmd','ps1','msi','dmg','pkg','deb','rpm','apk','html','htm','xhtml','js','mjs','php','jsp','asp','aspx','svg','jar','com','scr']);
+ for(let i=0;i<segs.length;i++){const seg=segs[i];
+  if(seg==='.'||seg==='..')return false;
+  const kv=seg.split('=');if(kv.length>1&&cred.has(norm(kv[0])))return false;
+  if(cred.has(norm(seg))&&i<segs.length-1)return false;
+  const dot=seg.lastIndexOf('.');if(dot>0&&badExt.has(seg.slice(dot+1)))return false;}
+ return true;}
 function toggleMediaPlay(media){if(state.media.playing){state.media.playing=false;
   return {kind:state.media.kind,playing:false,previewOnly:true,status:'paused',source:state.media.source,observed_at:state.media.observedAt};}
  const m=(media&&typeof media==='object')?media:null;
  const url=m&&typeof m.url==='string'?m.url.trim():'';
  const src=cleanPersonText(m&&m.source,200)||''; // evidence_source_variant_gate
  const at=m&&typeof m.observed_at==='string'?m.observed_at.trim():'';
- let clean=false;try{const u=new URL(url);clean=u.protocol==='https:'&&mediaHostPublic(u.hostname)&&mediaUrlCredentialFree(u)&&!u.username&&!u.password&&!/[\u0000-\u0020\u007f\u00ad\u034f\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff\uff01-\uff5e]/.test(url);}catch(e){clean=false;} // media_url_variant_gate: zero-width/format/fullwidth dressing never forges a media URL as playing media_host_gate media_url_credential_gate
+ let clean=false;try{const u=new URL(url);clean=u.protocol==='https:'&&mediaHostPublic(u.hostname)&&mediaUrlCredentialFree(u)&&mediaUrlPathHonest(u,url)&&!u.username&&!u.password&&!/[\u0000-\u0020\u007f\u00ad\u034f\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff\uff01-\uff5e]/.test(url);}catch(e){clean=false;} // media_url_variant_gate: zero-width/format/fullwidth dressing never forges a media URL as playing media_host_gate media_url_credential_gate media_url_path_gate
  if(!clean||url.length>2000||!src||!evidenceTimeGate(at)||(m.kind&&m.kind!==state.media.kind)){
   state.media.playing=false;
   return {kind:state.media.kind,playing:false,previewOnly:true,status:'pending',error:'media_source_required',source:null,observed_at:null};}

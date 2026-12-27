@@ -1041,6 +1041,7 @@ m.clearByoKey();const cfg87={claude:['claude-x','claude-x\u200b','ｃｌａｕ�
 assert.strictEqual(m.setByoKey('sk-ant-\u200b'+'a'.repeat(20),'claude-x',cfg87),null);assert.strictEqual(m.setByoKey('ｓｋ-ａｎｔ-'+'a'.repeat(20),null,cfg87),null);assert.strictEqual(m.setByoKey('sk-'+'b'.repeat(10)+'\ufeff'+'b'.repeat(10),null,cfg87),null);assert.strictEqual(m.state.byoKey.set,false);
 assert.strictEqual(m.setByoKey('sk-ant-'+'c'.repeat(20),'claude-x\u200b',cfg87).error,'model_protocol_mismatch');assert.strictEqual(m.state.byoKey.set,false);
 const kb87=m.setByoKey('sk-ant-'+'d'.repeat(20),'claude-x',cfg87);assert.strictEqual(kb87.set,true);assert.strictEqual(kb87.kind,'claude');assert.strictEqual(kb87.model,'claude-x');m.clearByoKey();
+const ds88before=m.state.dataSources.length;assert.strictEqual(m.addDataSource('ZW88','crypto','secret\u200bkey9999').error,'source_key_invalid');assert.strictEqual(m.addDataSource('FW88','crypto','ｓｅｃｒｅｔｋｅｙ９９９９').error,'source_key_invalid');assert.strictEqual(m.addDataSource('WJ88','crypto','secret\u2060key9999').error,'source_key_invalid');assert.strictEqual(m.addDataSource('SH88','crypto','secret\u00adkey9999').error,'source_key_invalid');assert.strictEqual(m.state.dataSources.length,ds88before);const ds88=m.addDataSource('REAL88','crypto','secretkey9999');assert.strictEqual(ds88.keySet,true);assert.strictEqual(m.removeDataSource('REAL88'),true);
 (async()=>{globalThis.fetch=async()=>({ok:true,json:async()=>({sellable:0,charging:false,catalogue:{sellable:0,charging:false,tiers:[{tier:'free',price_cents:0},{tier:'entry',price_cents:1500},{tier:'medium',price_cents:3500},{tier:'advanced',price_cents:7000}]}})});const cp75=await m.loadCatalogue();assert.strictEqual(m.tierPriceLabel('advanced'),'$70');cp75.advanced=1;cp75.free=999;assert.strictEqual(m.tierPriceLabel('advanced'),'$70');assert.strictEqual(m.tierPriceLabel('free'),'$0');assert.strictEqual(m.previewTier('advanced').price,70);globalThis.fetch=async()=>{throw new Error('down')};const cq75=await m.loadCatalogue();assert.strictEqual(m.tierPriceLabel('advanced'),'—');cq75.advanced=1;assert.strictEqual(m.tierPriceLabel('advanced'),'—');console.log('node ok');})().catch(e=>{console.error(e);process.exit(1);});
 """, str(H/'app.js'), str(H.parents[2]/'public/js/i18n.js')], capture_output=True, text=True)
 if node.returncode != 0:
@@ -1155,6 +1156,7 @@ ck('group_text_variant_gate','group_text_variant_gate' in js and 'personTextKey(
 ck('query_variant_gate','query_variant_gate' in js and 'personTextKey(query)' in js and 'personTextKey(q)' in js)
 ck('byo_key_variant_gate','byo_key_variant_gate' in js and 'dualprotoModels' in js)
 ck('evidence_source_variant_gate','evidence_source_variant_gate' in js and 'cleanPersonText(v.source,200)' in js and 'cleanPersonText(m&&m.source,200)' in js and 'cleanPersonText(c.source,200)' in js)
+ck('source_key_variant_gate','source_key_variant_gate' in js and 'addDataSource' in js)
 for n, v in checks: print(n, 'PASS' if v else 'FAIL')
 ok = sum(v for _, v in checks)
 print(f"{ok}/{len(checks)}")

@@ -267,7 +267,7 @@ function addDataSource(name,kind,key){const n=cleanPersonText(name,40);if(!n||!p
  if(state.dataSources.length>=50)
   return {error:'source_limit',name:n,kind:kind,keySet:false,keyMasked:'',layer:'user',sentToBus:false,viewOnly:true,trading:false};
  const raw=(key===undefined||key===null||key==='')?'':key;
- if(raw&&(typeof raw!=='string'||raw.length<8||raw.length>512||/[\s\u0000-\u001f\u007f]/.test(raw)))
+ if(raw&&(typeof raw!=='string'||raw.length<8||raw.length>512||/[^\x21-\x7e]/.test(raw))) // source_key_variant_gate: zero-width/fullwidth/format dressing never forges a data-source key as set
   return {error:'source_key_invalid',name:n,kind:kind,keySet:false,keyMasked:'',layer:'user',sentToBus:false,viewOnly:true,trading:false};
  const src={name:n,kind:kind,layer:'user',sentToBus:false,viewOnly:true,trading:false,
   keySet:!!raw,keyMasked:raw?'••••':''};

@@ -128,7 +128,29 @@ function consumeChatSseLine(line, onText, state) {
  * consumeChatSseLine once the stream ends. Mirrors the buffering loop in
  * src/lib/ai.ts's readStreamText.
  */
+// Mirror of src/lib/ai.ts MAX_STREAM_BYTES (brain108): readStreamText
+// refuses a stream over 4MiB, but this browser mirror accumulated
+// fullText/buffer with no cap — a broken or hostile upstream could grow
+// the tab's memory and rendered answer without bound. Count UTF-8 bytes
+// of each decoded chunk into state.bytes and throw into sendRecall's
+// error path (which cancels the reader) before buffering past the cap.
+const MAX_CHAT_STREAM_BYTES = 4 * 1024 * 1024
+function utf8ByteLength(text) {
+  let bytes = 0
+  for (let i = 0; i < text.length; i++) {
+    const code = text.charCodeAt(i)
+    if (code < 0x80) bytes += 1
+    else if (code < 0x800) bytes += 2
+    else if (code >= 0xd800 && code <= 0xdbff) { bytes += 4; i++ }
+    else bytes += 3
+  }
+  return bytes
+}
 function feedChatStream(buffer, decodedChunk, onText, state) {
+  if (state) {
+    state.bytes = (state.bytes || 0) + utf8ByteLength(decodedChunk)
+    if (state.bytes > MAX_CHAT_STREAM_BYTES) throw new Error('sendRecall: chat stream too large')
+  }
   buffer += decodedChunk
   const lines = buffer.split('\n')
   // The last element is either "" (buffer ended on a newline) or an

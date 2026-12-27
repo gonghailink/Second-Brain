@@ -144,6 +144,21 @@ describe("consumeChatSseLine()", () => {
     expect(out).toBe("hihi");
   });
 
+  it("caps total stream bytes at 4MiB like readStreamText (brain body108 mirror)", () => {
+    const ctx = load();
+    const cap = 4 * 1024 * 1024;
+    // Exactly at the cap passes; one more byte throws before buffering.
+    const state: any = { done: false, stopped: false, bytes: cap - 8 };
+    ctx.feedChatStream("", 'data: {"response":"hi"}\n'.slice(0, 8), () => {}, state);
+    expect(state.bytes).toBe(cap);
+    expect(() => ctx.feedChatStream("", "x", () => {}, state)).toThrow(/too large/);
+    // Multi-byte text counts bytes, not UTF-16 code units: 3-byte CJK
+    // chars and a 4-byte astral char push a near-cap stream over.
+    const near: any = { done: false, stopped: false, bytes: cap - 6 };
+    expect(() => ctx.feedChatStream("", "中文😀", () => {}, near)).toThrow(/too large/);
+    expect(near.bytes).toBe(cap + 4);
+  });
+
   it("parses a data: line without the optional space after the colon", () => {
     const ctx = load();
     let out = "";

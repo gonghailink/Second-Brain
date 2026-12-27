@@ -427,4 +427,14 @@ const env = makeTestEnv(undefined, { EMBEDDING_API_KEY: "test-key" });
     expect(fetchMock).not.toHaveBeenCalled();
     await embedMany(["a"], env, EXTERNAL);
   });
+  it("brain body43: separator embedding key rejects before any call", async () => {
+    const fetchMock = stubEmbeddingsFetch([{ index: 0, embedding: [3, 4, 99] }]);
+    for (const bad of ['bad"key', "bad;key", "bad#key"]) {
+      const env = makeTestEnv(undefined, { EMBEDDING_API_KEY: bad });
+      await expect(embedMany(["a"], env, EXTERNAL)).rejects.toThrow(/EMBEDDING_API_KEY/);
+    }
+    expect(fetchMock).not.toHaveBeenCalled();
+    const env = makeTestEnv(undefined, { EMBEDDING_API_KEY: "good-key_1.2~+/=" });
+    await embedMany(["a"], env, EXTERNAL);
+  });
 });

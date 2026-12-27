@@ -455,4 +455,12 @@ const env = makeTestEnv(undefined, { CHAT_API_KEY: "test-key" });
     expect(fetchMock).not.toHaveBeenCalled();
     expect(await chatComplete(env, EXTERNAL, OPTS)).toBe("ok");
   });
+  it("brain body43: separator characters in key never reach upstream", async () => {
+    const fetchMock = stubChatFetch("ok");
+    for (const bad of ['bad"key', "bad;key", "bad,key", "bad<key", "bad\\key", "bad#key"]) {
+      const env = makeTestEnv(undefined, { CHAT_API_KEY: bad, EMBEDDING_API_KEY: "good-key_1.2~+/=" });
+      expect(await chatComplete(env, EXTERNAL, OPTS)).toBe("ok");
+      expect(fetchMock.mock.calls.at(-1)[1].headers.Authorization).toBe("Bearer good-key_1.2~+/=");
+    }
+  });
 });

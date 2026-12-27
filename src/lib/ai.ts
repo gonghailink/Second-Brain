@@ -596,7 +596,15 @@ function externalKey(...candidates: (string | undefined)[]): string | undefined 
     // makes fetch throw and a space burns the call on a 401, and on the
     // chat face it shadowed a valid EMBEDDING_API_KEY fallback exactly
     // like the blank key body24 fixed. Skip it like a blank candidate.
-    if (key !== "" && key.length <= MAX_EXTERNAL_KEY_CHARS && !/\s/.test(key) && !CONTROL_CHARS.test(key) && !NON_ASCII.test(key)) return key;
+    // Brain blueprint body43: body29/32/34/35 gated whitespace, controls,
+    // non-ASCII and length in keys, but separator characters still passed
+    // — a key carrying a quote, semicolon, comma, angle bracket, backslash
+    // or hash (a corrupted paste) went into the Bearer header as-is, where
+    // some upstream layer parses it as a different credential or burns the
+    // call on a 401, and on the chat face it shadowed a valid fallback
+    // exactly like body24. Bearer tokens are token68-shaped; only
+    // unreserved plus "+" "/" "=" pass, skip anything else like a blank.
+    if (/^[A-Za-z0-9._~+\/=\-]+$/.test(key) && key.length <= MAX_EXTERNAL_KEY_CHARS) return key;
   }
   return undefined;
 }

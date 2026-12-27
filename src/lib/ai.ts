@@ -995,8 +995,25 @@ function nonPublicHost(hostname: string): boolean {
     if (g0 === 0x2001 && g1 === 0) return true; // Teredo embeds an IPv4
     if (g0 === 0x2002) return true; // 6to4 embeds an IPv4
     if (g0 === 0x0064 && g1 === 0xff9b) return true; // NAT64 translation
-    // IPv4-mapped ::ffff:a.b.c.d: judge the embedded IPv4.
-    if (g0 === 0 && g1 === 0 && g2 === 0 && g3 === 0 && g4 === 0 && g5 === 0xffff) {
+    // Brain blueprint body101: body36 listed the common non-public
+    // IPv6 ranges, but the rest of the IANA special-purpose registry
+    // still passed as a "public" base — site-local fec0::/10 (the
+    // deprecated internal range some stacks still route), ORCHID
+    // 2001:10::/28 + 2001:20::/28, benchmarking 2001:2::/48,
+    // documentation 3fff::/20 and SRv6 SIDs 5f00::/16 — and the
+    // deprecated IPv4-compatible form ::a9fe:a9fe embedded the
+    // metadata address past every check (only the ::ffff: mapped
+    // form was judged). None of these is a public endpoint a base
+    // may legitimately name; refuse them like the body36 ranges,
+    // and judge an IPv4-compatible embedding by its IPv4.
+    if ((g0 & 0xffc0) === 0xfec0) return true; // site-local fec0::/10
+    if (g0 === 0x2001 && g1 >= 0x0010 && g1 <= 0x002f) return true; // ORCHID /28s
+    if (g0 === 0x2001 && g1 === 0x0002 && g2 === 0) return true; // benchmarking 2001:2::/48
+    if (g0 === 0x3fff && g1 <= 0x0fff) return true; // documentation 3fff::/20
+    if (g0 === 0x5f00) return true; // SRv6 SIDs 5f00::/16
+    // IPv4-mapped ::ffff:a.b.c.d and IPv4-compatible ::a.b.c.d:
+    // judge the embedded IPv4.
+    if (g0 === 0 && g1 === 0 && g2 === 0 && g3 === 0 && g4 === 0 && (g5 === 0xffff || g5 === 0)) {
       return nonPublicIpv4([g6 >> 8, g6 & 0xff, g7 >> 8, g7 & 0xff]);
     }
     return false;

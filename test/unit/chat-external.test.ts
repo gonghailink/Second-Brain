@@ -444,6 +444,25 @@ describe("chatComplete() external provider (fork patch #4)", () => {
     expect(fetchMock).not.toHaveBeenCalled();
     expect(await chatComplete(env, EXTERNAL, OPTS)).toBe("ok");
   });
+  it("brain body101: IPv6 special-purpose and IPv4-compatible base hosts never receive the bearer key", async () => {
+    const fetchMock = stubChatFetch("ok");
+    const env = makeTestEnv(undefined, { CHAT_API_KEY: "sk-test" });
+    for (const base of [
+      "https://[fec0::1]/v1",
+      "https://[2001:10::1]/v1",
+      "https://[2001:20::1]/v1",
+      "https://[2001:2::1]/v1",
+      "https://[3fff::1]/v1",
+      "https://[5f00::1]/v1",
+      "https://[::a9fe:a9fe]/v1",
+      "https://[::7f00:1]/v1",
+    ]) {
+      await expect(chatComplete(env, { ...EXTERNAL, CHAT_API_BASE: base }, OPTS)).rejects.toThrow(/valid https/);
+    }
+    expect(fetchMock).not.toHaveBeenCalled();
+    // A genuinely global IPv6 literal still passes the gate.
+    expect(await chatComplete(env, { ...EXTERNAL, CHAT_API_BASE: "https://[2606:4700:4700::1111]/v1" }, OPTS)).toBe("ok");
+  });
   it("brain body37: external chat fetch refuses redirects out of the configured route", async () => {
     const fetchMock = stubChatFetch("ok");
     const env = makeTestEnv(undefined, { CHAT_API_KEY: "k" });
